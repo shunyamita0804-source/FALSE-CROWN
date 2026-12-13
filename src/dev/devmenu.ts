@@ -890,7 +890,7 @@ export function devMenu(): Promise<GameState | null> {
           // 確認の台本（scripts/check-*.cjs）が使う入口。DAY1 の朝、生活棟の廊下から（2026-12-03 戻した）
           row(h('small', { class: 'dim' }, '館内から（確認用）'), b('生活棟 廊下', () => startIn('living_hallway')))),
         sec('【DAY2】', '11 人（DAY1 は自動対戦）。探索・感染・議論・匿名投票の新版',
-          row(h('span',{class:'pill'},'試遊'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('PANDEMIC ARK（正式背景・壁・設備反映／受付から）', () => void mainAt(2, 'ark')), b('パンデミック・アーク新（会議なしの追いかけっこ／受付から）', () => void mainAt(2, 'ark', { arkChase: true })), b('ARK 内装ラフ7室を見る', () => void import('../ui/games/arkartgallery').then(m => m.openArkArtGallery())), b('ARK 新しい会議の試作（1議題）', () => void import('../ui/games/arkcouncilpreview').then(m => m.openArkCouncilPreview()))),
+          row(h('span',{class:'pill'},'試遊'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('パンデミック・アーク新（本編・会議なしの追いかけっこ／受付から）', () => void mainAt(2, 'ark')), b('PANDEMIC ARK 旧（会議あり・古いセーブ用／受付から）', () => void mainAt(2, 'ark', { arkChase: false })), b('ARK 内装ラフ7室を見る', () => void import('../ui/games/arkartgallery').then(m => m.openArkArtGallery())), b('ARK 新しい会議の試作（1議題）', () => void import('../ui/games/arkcouncilpreview').then(m => m.openArkCouncilPreview()))),
           prisonRow(2)),
         sec('【DAY3】', '10 人（DAY1・2 は自動対戦）',
           row(tag('正式'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('クラウン・ゲート', () => void mainAt(3, 'cg'))),
@@ -902,10 +902,11 @@ export function devMenu(): Promise<GameState | null> {
           row(tag('仮'), h('small', { class: 'dim' }, '誕生日会'), b('持ちかけから（DAY2 午後）', () => void birthdayCase('ask')), b('言い出し役 4 人がいない棟', () => void birthdayCase('noOrg')), b('夜の会から', () => void birthdayCase('party'))),
           row(tag('仮'), h('small', { class: 'dim' }, '番組'), b('朝の番組（生活棟）', () => void tvCase('show')), b('朝の番組（奈落棟）', () => void tvCase('showPrison')), b('告白部屋（夜）', () => void tvCase('conf')), b('告白部屋（奈落棟）', () => void tvCase('confPrison')), b('合コンの夜（夕食）', () => void tvCase('goukon'))),
           row(tag('仮'), h('small', { class: 'dim' }, '夜'), b('ナイト・ブラフ', () => void nightCase('bluff')), b('直談判（奈落棟）', () => void nightCase('petition')), b('深夜ラジオ', () => void nightCase('radio')), b('ナイト・ブラフ・代わりの人', () => void nightCase('bluff', true)), b('直談判・代わりの人', () => void nightCase('petition', true)), b('深夜ラジオ・代わりの人', () => void nightCase('radio', true)))),
-        // フォールス・ハンド（2026-12-11 本人、docs/fh.md）。DAY5 のクラウン・マッチ（8 人）。DAY4 は本人が考え中で保留
-        sec('【DAY4】', '9人・3チーム（DAY1〜3は自動対戦）', row(tag('仮'), b('四択の回廊（仮）', () => void mainAt(4, 'cq')))),
+        // DAY4 クラウン・サバイバル・DAY5 フォールス・ハンドは 2026-12-13 本人の指示で本編入り（docs/ls.md・docs/fh.md）
+        sec('【DAY4】', '9人・3チーム（DAY1〜3は自動対戦）', row(tag('正式'), b('クラウン・サバイバル', () => void mainAt(4, 'ls')), h('small', { class: 'dim' }, '旧'), b('四択の回廊（仮）', () => void mainAt(4, 'cq')))),
         sec('【DAY5】', '8 人（DAY1〜4 は自動対戦）',
-          row(tag('仮'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('フォールス・ハンド（受付でカードから）', () => void mainAt(5, 'fh')))),
+          row(tag('正式'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('フォールス・ハンド（受付でカードから）', () => void mainAt(5, 'fh'))),
+          row(h('small', { class: 'dim' }, '確認用'), b('DAY5 の夜（生活棟）', () => void startAt(5, 'night', 'living', undefined, true)))),
         sec('【DAY6】', '7 人（DAY1〜5 は自動対戦）',
           row(tag('仮'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('クラウン・テリトリー（7 人・1 卓）', () => void mainAt(6, 'ct')))),
         // 2026-12-09 本人：タイトルはメンテナンス中。試遊はここから（本編と同じ流れ）

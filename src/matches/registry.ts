@@ -54,6 +54,7 @@ import { ARK_CURRENT as ARK } from './ark_current';
 import { QUEST } from './quest';
 import { FH } from './fh';
 import { CQ } from './cq';
+import { LS } from './ls';
 import { CC } from './cc';
 import { applyArkSocial, applyCtSocial, applyQuestSocial, applyCcSocial } from '../core/match_social';
 
@@ -134,6 +135,7 @@ export const MATCHES: Record<string, MatchEngine> = {
   fh: FH,
   cc: withSocial(CC, applyCcSocial),
   cq: CQ,
+  ls: LS,
   // クラウン・マッチが準備中の日の代わり（棟分けだけ。matches/hold.ts）
   hold: HOLD,
 };

@@ -1,0 +1,18 @@
+/* 赤い丸の決定ボタン（src/ui/redbtn.ts）。--rb＝表示の直径。画像はすべて同じ原点で重ねる */
+.fc-redbtn { isolation: isolate; position: relative; width: var(--rb); height: var(--rb); padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+.fc-redbtn img { position: absolute; pointer-events: none; -webkit-user-drag: none; }
+.fc-redbtn-base { inset: 0; width: 100%; height: 100%; }
+.fc-redbtn-base.pressed, .fc-redbtn-base.disabled { opacity: 0; }
+.fc-redbtn.on .fc-redbtn-base.pressed, .fc-redbtn:active:not(:disabled) .fc-redbtn-base.pressed { opacity: 1; transition: opacity 0.06s; }
+.fc-redbtn:disabled .fc-redbtn-base.disabled { opacity: 1; }
+.fc-redbtn:disabled .fc-redbtn-base.idle { opacity: 0; }
+/* 後ろの光：260/176 の大きさ。押している間だけ 0.8 秒で脈打つ */
+.fc-redbtn-glow { left: 50%; top: 50%; width: calc(var(--rb) * 1.477); height: calc(var(--rb) * 1.477); transform: translate(-50%, -50%); mix-blend-mode: screen; opacity: 0.25; z-index: -1; }
+.fc-redbtn.on .fc-redbtn-glow { animation: fc-redbtn-pulse 0.8s ease-in-out infinite; }
+.fc-redbtn:disabled .fc-redbtn-glow { opacity: 0; animation: none; }
+@keyframes fc-redbtn-pulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.65; } }
+/* 記号は上 6 割（64/176）、文字は下 1/4 */
+.fc-redbtn-ic { left: 50%; top: 17%; width: 36.4%; height: 36.4%; transform: translateX(-50%); }
+.fc-redbtn:disabled .fc-redbtn-ic { filter: grayscale(1) brightness(0.6); }
+.fc-redbtn-label { position: absolute; left: 0; right: 0; top: 62%; text-align: center; color: #fff; font-size: calc(var(--rb) * 0.17); font-weight: 800; letter-spacing: 0.08em; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85); pointer-events: none; }
+.fc-redbtn:disabled .fc-redbtn-label { color: #b9b9b9; }

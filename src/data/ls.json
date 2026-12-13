@@ -1,0 +1,161 @@
+{
+  "approved": {
+    "players": 9,
+    "teamSize": 3,
+    "stages": 7,
+    "start": 60,
+    "max": 100,
+    "decay": {
+      "w": 25,
+      "f": 20,
+      "r": 12,
+      "rStay": 6
+    },
+    "restRoomDecay": 0.8,
+    "value": {
+      "water": 15,
+      "bread": 10,
+      "cook": 25,
+      "cookFail": 8,
+      "rest": 40
+    },
+    "ranges": {
+      "water": [
+        [
+          3,
+          4
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "bread": [
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "cook": [
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ]
+    },
+    "skew": 1,
+    "box": {
+      "water": 1
+    },
+    "bagCap": 6,
+    "fill": [
+      0,
+      1,
+      3,
+      6
+    ]
+  },
+  "provisional": {
+    "cookFailRate": 0.15,
+    "trust": {
+      "gave": 6,
+      "withheld": -6,
+      "lieCaught": -20,
+      "refuseShow": -10,
+      "cleanShow": -8,
+      "defied": -12,
+      "emptyBox": -3,
+      "pactKept": 8,
+      "pactBroken": -15,
+      "trueAlly": 15,
+      "cap": 90
+    },
+    "ms": {
+      "meet": 60000,
+      "rooms": 40000,
+      "rest": 45000,
+      "declare": 15000,
+      "talk": 20000,
+      "appeal": 20000,
+      "give": 25000,
+      "meal": 15000,
+      "next": 30000,
+      "skip": 10000
+    },
+    "danger": {
+      "safe": 30,
+      "uneasy": 10
+    },
+    "foodSpots": 6,
+    "blanketRate": 0.3,
+    "blanket": 10
+  }
+}

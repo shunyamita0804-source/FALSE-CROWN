@@ -46,6 +46,33 @@ export function drawDailyMains(state: GameState, days: number[] = CONFIG.schedul
   if (changed) redrawPrisons(state);
 }
 
+/**
+ * 既存のセーブで、まだ始まっていない日のクラウン・マッチを今の候補（data/lineup.json の daily）に合わせる。
+ * 2026-12-13 本人「本編に入れてください」：DAY4 を四択の回廊（cq）→ クラウン・サバイバル（ls）、DAY5 をフォールス・ハンド（fh）へ。
+ * drawDailyMains は新しい大会（useNewDay1）でしか呼ばれず、抽選済みの日（lineup.daily）は引き直さないため、ここで読み込み時に差し替える。
+ * - 対象は「はじめから」の新しい大会（flags.proto === 'day1'）だけ。終わった日・今日の競技が始まった後（説明に入った後）は変えない。
+ * - 今の割り当てが候補に入っていればそのまま（候補が複数の日に引き直さない）。奈落マッチは変えない（ls・fh は系統を持たない）。
+ * 戻り値は差し替えた日。
+ */
+export function refreshFutureMains(state: GameState): number[] {
+  const L = state.lineup;
+  if (!L || state.flags?.proto !== 'day1') return [];
+  L.daily ??= {};
+  const out: number[] = [];
+  const started = (day: number) =>
+    day < state.day || (day === state.day && (!['prologue', 'morning', 'gather'].includes(state.phase) || (state.match?.kind === 'main' && state.match.day === day)));
+  for (const d of CONFIG.schedule) {
+    const cands = dailyCandidates(d.day);
+    if (!cands.length || started(d.day)) continue;
+    const cur = L.main[dayIndex(d.day)];
+    if (cands.includes(cur)) { L.daily[String(d.day)] = [...cands]; continue; }
+    L.main[dayIndex(d.day)] = Rng.derive(state.seed, `daily:${d.day}`).pick(cands);
+    L.daily[String(d.day)] = [...cands];
+    out.push(d.day);
+  }
+  return out;
+}
+
 /** 奈落マッチの割り当てを、今のメインの並びに合わせて引き直す（同じ系統はメインと奈落で 1 回だけ） */
 export function redrawPrisons(state: GameState, prison: Pool = PRISON_POOL): void {
   const L = state.lineup;
