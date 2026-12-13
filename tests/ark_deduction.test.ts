@@ -388,8 +388,11 @@ describe("ARK v2 deduction rules", () => {
     expect(ark2Sight({ x: 6, y: 15 }, { x: 17, y: 15 })).toBe(false);
     expect(ark2Sight({ x: 4, y: 12 }, { x: 8, y: 12 })).toBe(true);
   });
-  it("new registry states use v2 while an old saved match still runs with the original engine", () => {
-    expect(ARK_CURRENT.init(ids, Rng.from(4)).protocol).toBe(2);
+  it("new registry states use the chase version (12-13), v2 only on request, and old saved matches still run with their original engine", () => {
+    expect(ARK_CURRENT.init(ids, Rng.from(4)).protocol).toBe(3);
+    const v2 = ARK_CURRENT.init(ids, Rng.from(4), { chase: false });
+    expect(v2.protocol).toBe(2);
+    expect(ARK_CURRENT.view(v2, "hero").phase).toBe(v2.phase);
     const old = ARK.init(ids, Rng.from(5));
     expect(ARK_CURRENT.view(old, "hero").phase).toBe(old.phase);
   });
