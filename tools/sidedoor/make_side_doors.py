@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""
+横の壁の扉を「扉の厚みの板（閉）／部屋の側へ斜めに開いた板（開）」の絵にする（2026-12-13 本人ルール、全棟共通）。
+python3 tools/sidedoor/make_side_doors.py   （リポジトリの一番上で。もう一度走らせても同じ結果）
+
+- 扉の面は、同じ部屋の正面向きの扉の絵から板の部分を切り出して貼る（新しい絵は頼まない）。
+- 出力：public/assets/props/sidedoor/<id>_{closed,open}.webp（閉と開は同じ大きさ・同じ位置）。
+  クラウン・サバイバルの共用部屋だけは public/assets/ui/ls/field/common/door_wc_side_{closed,open}.webp（2 倍の画素）。
+- 置く位置（x, y, w, h）は furniture.json に書き込み、画面にも出す。共用部屋（lshall.ts）の数字は手で合わせる。
+- リビングの左の壁の背景に描かれていた扉の穴は、右の壁（左の壁を反転して作った薄い壁）を反転して埋める。
+"""
+import json
+import sys
+from pathlib import Path
+from PIL import Image
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from sidedoor import render, bounds  # noqa: E402
+
+A = ROOT / 'public/assets'
+OPEN_DEG = 30  # 開いた角（0＝壁ぞい、90＝正面向き）。本人のスケッチ「左下へ斜めに」。歩いて通る人に重ならない角度
+
+
+def save(im: Image.Image, path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    im.save(path, 'WEBP', lossless=True, quality=100, method=6, exact=True)
+
+
+def leaf(path, box, flip=False):
+    """正面向きの扉の絵から扉の板を切り出す。返す絵は「右の端が蝶番」の向き。"""
+    im = Image.open(A / path).convert('RGBA').crop(box)
+    return im.transpose(Image.FLIP_LEFT_RIGHT) if flip else im
+
+
+# 部屋ごとの扉。hinge＝蝶番の床の点（開口部の奥の端・壁の内側の線）。W・H・Lf・t は画面の画素（部屋の原寸）
+DOORS = [
+    # クラウン・サバイバル 共用部屋の右の壁のトイレ（論理 1280×768、絵は 2 倍）。床は右の端まで、壁の線は x≈1266（板は壁の中＝右へ厚み）
+    dict(id='ls_wc', out='ui/ls/field/common/door_wc_side', scale=2,
+         face=('ui/ls/field/common/door_food_closed.webp', (36, 26, 250, 384), False),
+         side='right', hinge=(1266, 432), W=100, Lf=100, H=196, t=12),
+    # 生活棟 3F リビング（3584×1152）。右の壁の線は x≈3519＋0.06×(y−400)。扉の面はゲームホールへの両開きの左の板
+    dict(id='living_toilet', out='props/sidedoor/living_toilet', scale=1,
+         face=('props/living/door_game_hall_closed.webp', (10, 4, 150, 252), True),
+         side='right', hinge=(3521, 436), W=104, Lf=104, H=210, t=12),
+    dict(id='living_shower', out='props/sidedoor/living_shower', scale=1,
+         face=('props/living/door_game_hall_closed.webp', (10, 4, 150, 252), True),
+         side='right', hinge=(3540, 756), W=104, Lf=104, H=210, t=12),
+    # 左の壁（生活棟 廊下へ）。壁の線は右の壁の反転で x≈57
+    dict(id='living_corridor', out='props/sidedoor/living_corridor', scale=1,
+         face=('props/living/door_game_hall_closed.webp', (10, 4, 150, 252), True),
+         side='left', hinge=(58, 540), W=104, Lf=104, H=210, t=12),
+    # 1F ゲームホールの右の壁（2240×1152）。会議室 B・C。壁の線は x≈2200＋0.068×(y−285)。扉の面は会議室 A の両開きの左の板
+    dict(id='hall_meeting_b', out='props/sidedoor/hall_meeting_b', scale=1,
+         face=('props/hall/door_meeting_a_top_closed.webp', (6, 4, 128, 210), True),
+         side='right', hinge=(2206, 378), W=108, Lf=108, H=205, t=12),
+    dict(id='hall_meeting_c', out='props/sidedoor/hall_meeting_c', scale=1,
+         face=('props/hall/door_meeting_a_top_closed.webp', (6, 4, 128, 210), True),
+         side='right', hinge=(2224, 634), W=108, Lf=108, H=205, t=12),
+]
+
+
+def hall_edge(y):
+    return 2200 + 0.068 * (y - 285)
+
+
+def patch_hall_right():
+    """ゲームホールの右の壁に描かれていた会議室 B・C の扉（正面を向いた大きな板）を消す。
+    床は 2 マス（128px）左の床を写し、壁の線より右は扉のすぐ上の壁の帯を、その高さの幅に縮めて並べる。"""
+    p = A / 'maps/1f/game_hall.webp'
+    g = np.array(Image.open(p).convert('RGB')).astype(float)
+    if float(g[400:500, 2150:2190].mean()) > 95:   # 扉が消えていれば床の明るさ（もう済んでいる）
+        print('hall right wall: already patched')
+        return
+    W = g.shape[1]
+    y0, y1, fy = 282, 812, 10
+    fyb = 40  # 下の継ぎ目は床の明るさが違うので長くぼかす
+    yref = 278
+    ref = g[yref, int(round(hall_edge(yref))):W].copy()
+    out = g.copy()
+    for y in range(y0 - fy, y1 + fyb):
+        ay = 1.0 if y0 <= y <= y1 else max(0.0, 1 - ((y0 - y) / fy if y < y0 else (y - y1) / fyb))
+        xe = hall_edge(y)
+        row = out[y].copy()
+        for x in range(2100, W):
+            if x < xe - 1:
+                src = g[y, x - 128]
+                a = ay * min(1.0, (x - 2100) / 20)
+            else:
+                bw = max(1.0, W - xe)
+                u = (x - xe) / bw
+                src = ref[min(len(ref) - 1, int(u * len(ref)))]
+                a = ay
+            row[x] = row[x] * (1 - a) + src * a
+        out[y] = row
+    save(Image.fromarray(out.round().astype('uint8')), p)
+
+
+def patch_living_left():
+    """リビングの左の壁に描かれていた扉の穴を、右の壁の反転で埋める（右の壁は左の壁を反転した薄い壁）。"""
+    p = A / 'maps/3f/living.webp'
+    l = np.array(Image.open(p).convert('RGB')).astype(float)
+    W = l.shape[1]
+    if int((l[460:700, 5:40].sum(2) < 40).sum()) < 200:
+        print('living left wall: already patched')
+        return
+    R = l[:, W - 120:W][:, ::-1]
+    y0, y1, xw, fy, fx = 440, 740, 84, 24, 14
+    out = l.copy()
+    for y in range(y0 - fy, y1 + fy):
+        ay = 1.0 if y0 <= y <= y1 else max(0.0, 1 - ((y0 - y) if y < y0 else (y - y1)) / fy)
+        ax = np.clip((xw - np.arange(xw)) / fx, 0, 1)
+        a = (ay * ax)[:, None]
+        out[y, :xw] = out[y, :xw] * (1 - a) + R[y, :xw] * a
+    save(Image.fromarray(out.round().astype('uint8')), p)
+
+
+# furniture.json の扉（部屋, 部品の id）。位置・大きさ・絵・並びの深さ（開口部の手前の y）をここから書く
+FURN = {
+    'living_toilet': ('dining', 'door_toilet'),
+    'living_shower': ('dining', 'door_shower'),
+    'living_corridor': ('dining', 'door_private_corridor'),
+    'hall_meeting_b': ('main_arena', 'door_meeting_b'),
+    'hall_meeting_c': ('main_arena', 'door_meeting_c'),
+}
+
+
+def write_furniture(placed):
+    p = ROOT / 'src/data/furniture.json'
+    d = json.loads(p.read_text())
+    for k, (room, pid) in FURN.items():
+        g = placed[k]
+        for pr in d['rooms'][room]['props']:
+            if pr.get('id') == pid:
+                pr.update(x=g['x'], y=g['y'], w=g['w'], h=g['h'], img=f'props/sidedoor/{k}_closed', depth=g['front'])
+                pr['door']['open'] = f'props/sidedoor/{k}_open'
+                pr['door']['closed'] = f'props/sidedoor/{k}_closed'
+    p.write_text(json.dumps(d, indent=1, ensure_ascii=False))
+
+
+def main():
+    placed = {}
+    for d in DOORS:
+        face = leaf(*d['face'])
+        geo = dict(side=d['side'], W=d['W'], Lf=d['Lf'], H=d['H'], t=d['t'], hinge=d['hinge'])
+        box = bounds(thetas=[0, OPEN_DEG], **geo)
+        for state, theta in (('closed', 0), ('open', OPEN_DEG)):
+            im = render(face, theta=theta, box=box, gap=theta > 0, out_scale=d['scale'], **geo)
+            save(im, A / f"{d['out']}_{state}.webp")
+        x0, y0, x1, y1 = box
+        placed[d['id']] = dict(x=x0, y=y0, w=x1 - x0, h=y1 - y0, front=d['hinge'][1] + d['Lf'])
+    write_furniture(placed)
+    if '--no-bg' not in sys.argv:
+        patch_living_left()
+        patch_hall_right()
+    print(json.dumps(placed, indent=1))
+
+
+if __name__ == '__main__':
+    main()

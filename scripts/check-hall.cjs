@@ -88,7 +88,9 @@ const R = 'main_arena';
   }, [R]);
   const bg = info.layer.filter((k) => k.includes('maps/'));
   // 壇・スクリーンの枠・王冠・影・扉 5 枚（会議室 A は上の壁の扉）
-  const V2 = ['stage', 'stage_shadow', 'screen_frame', 'screen_crown', 'door_reception_closed', 'door_living_closed', 'door_meeting_a_top_closed', 'door_meeting_b_closed', 'door_meeting_c_closed'];
+  // 会議室 B・C は右の壁の扉＝全棟共通の「扉の厚みの板」（2026-12-13、props/sidedoor/hall_meeting_*、tools/sidedoor）
+  const V2 = ['stage', 'stage_shadow', 'screen_frame', 'screen_crown', 'door_reception_closed', 'door_living_closed', 'door_meeting_a_top_closed'];
+  check('会議室 B・C の扉（横の壁の板）を 1 枚ずつ', ['hall_meeting_b', 'hall_meeting_c'].every((k) => info.layer.filter((x) => x === `asset:props/sidedoor/${k}_closed`).length === 1), JSON.stringify(info.layer.filter((k) => k.includes('sidedoor'))));
   const hall = info.layer.filter((k) => k.includes('props/hall/') && !k.endsWith('front_wall_foreground') && !V2.some((v) => k.endsWith('/' + v)));
   check('壇・影・スクリーンの枠・王冠と扉 5 枚を 1 枚ずつ', V2.every((v) => info.layer.filter((k) => k === 'asset:props/hall/' + v).length === 1), JSON.stringify(info.layer.filter((k) => V2.some((v) => k.endsWith('/' + v)))));
   check('手前の壁・柱の前景 1 枚（props/hall/front_wall_foreground）', info.layer.filter((k) => k === 'asset:props/hall/front_wall_foreground').length === 1, '');
@@ -284,13 +286,14 @@ const R = 'main_arena';
     await page.waitForTimeout(300);
     const keys = () => page.evaluate(() => window.__fc.G.field.children.list.filter((o) => o.type === 'Image' && o.visible).map((o) => o.texture.key));
     const k1 = await keys();
-    check(`${prop}：人が通る間は開いた絵`, k1.includes(`asset:props/hall/${prop}_open`) && !k1.includes(`asset:props/hall/${prop}_closed`), JSON.stringify(k1.filter((k) => k.includes(prop))));
+    const art = prop === 'door_meeting_b' || prop === 'door_meeting_c' ? `props/sidedoor/hall_${prop.slice(5)}` : `props/hall/${prop}`;
+    check(`${prop}：人が通る間は開いた絵`, k1.includes(`asset:${art}_open`) && !k1.includes(`asset:${art}_closed`), JSON.stringify(k1.filter((k) => k.includes(prop) || k.includes(art))));
     // 写真を撮る間に閉じないよう、もう一度通す（開いている間に通ると閉じる時刻が延びるだけ）
     await page.evaluate(([R, door]) => { const F = window.__fc.G.field; F.openDoor(window.__fc.rooms[R].doors.find((d) => d.id === door), 'hero'); }, [R, door]);
     await shot(`16_${prop}_open`);
     await page.waitForTimeout(1200);
     const k2 = await keys();
-    check(`${prop}：通ったあとは閉じた絵に戻る`, k2.includes(`asset:props/hall/${prop}_closed`) && !k2.includes(`asset:props/hall/${prop}_open`), JSON.stringify(k2.filter((k) => k.includes(prop))));
+    check(`${prop}：通ったあとは閉じた絵に戻る`, k2.includes(`asset:${art}_closed`) && !k2.includes(`asset:${art}_open`), JSON.stringify(k2.filter((k) => k.includes(prop) || k.includes(art))));
     await shot(`17_${prop}_closed`);
   }
   check('ページのエラーなし', errs.length === 0, errs.join(' | '));

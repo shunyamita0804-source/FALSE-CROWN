@@ -29,11 +29,13 @@ const { newPhoneContext } = require('./iphone.cjs');
       sim.placeIn(G.state, 'hero', 'dining', { x: t.x + (d.dir === 'left' ? 2 : d.dir === 'right' ? -2 : 0), y: t.y });
     }, [door]);
     await page.waitForTimeout(1200);
-    const tex = () => page.evaluate((pid) => {
+    // 横の壁の扉は全棟共通の「扉の厚みの板」（2026-12-13、props/sidedoor、tools/sidedoor）
+    const art = { door_private_corridor: 'living_corridor', door_shower: 'living_shower', door_toilet: 'living_toilet' }[pid];
+    const tex = () => page.evaluate((art) => {
       const F = window.__fc.field();
-      const im = F.children.list.find((o) => o.type === 'Image' && o.texture && o.texture.key.startsWith(`asset:props/living/${pid}_`));
+      const im = F.children.list.find((o) => o.type === 'Image' && o.texture && o.texture.key.startsWith(`asset:props/sidedoor/${art}_`));
       return im ? { key: im.texture.key, x: im.x, y: im.y, w: im.displayWidth, h: im.displayHeight } : null;
-    }, pid);
+    }, art);
     const c0 = await tex();
     check(`${pid}：閉じた絵`, c0 && c0.key.endsWith('_closed'), JSON.stringify(c0));
     await shot(`${pid}_closed`);
