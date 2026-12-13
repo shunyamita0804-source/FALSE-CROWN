@@ -2,7 +2,7 @@
  * クラウン・サバイバル（docs/ls.md）の操作の窓：卓（3人のアップ絵＋台詞＋選択）・小部屋の中・結果。
  *
  * 会場（ui/games/lshall.ts）からは卓の窓として重ねて開く。練習卓などの会場を使わない時は、競技の画面（RENDERERS）としてそのまま使う。
- * 段階①の仮の絵（CSS）。正式な絵は依頼ZIP 5〜7（docs/ls.md の「必要な絵」）。
+ * 卓の窓・リュック・ゲージは段階①の仮の絵（CSS）。品目のアイコンは正式（docs/ls.md の「正式な絵の一覧」）。
  */
 import { shortName } from '../../core/state';
 import type { CharId } from '../../data/characters';
@@ -46,9 +46,10 @@ export const itemsText = (b: Bag | undefined) => {
   return xs.length ? xs.join('・') : t('ls.none');
 };
 
-/** 品目の小さな絵（仮：CSS の形） */
+/** 品目の小さな絵（依頼ZIP「小部屋の大画面」v1 の小さい版。調理する物は肉の絵で代表） */
+const ITEM_ART: Record<LsItem, string> = { water: 'ls_item_water_s', bread: 'ls_item_bread_can_s', cook: 'ls_item_cook_meat_s' };
 export function itemIcon(it: LsItem, n?: number): HTMLElement {
-  return h('span', { class: `ls-item ls-item-${it}` }, h('i'), n === undefined ? null : h('b', null, String(n)));
+  return h('span', { class: `ls-item ls-item-${it}` }, h('i', { style: `background-image:url(${import.meta.env.BASE_URL}assets/ui/ls/${ITEM_ART[it]}.webp)` }), n === undefined ? null : h('b', null, String(n)));
 }
 
 /** リュックの絵（膨らみ 0〜3 段、人ごとの色と飾り）。手に持っている物は横に並べる */
