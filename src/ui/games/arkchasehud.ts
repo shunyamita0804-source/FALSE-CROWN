@@ -11,9 +11,12 @@ import { ARK2_ROOM, ARK2_SIZE, ark2Ground, type Ark2Point } from "../../matches/
 import { h, openLayer, closeLayer, closeX, uiScale, type Layer } from "../dom";
 import { face } from "../art";
 import { worldToClient } from "../worldscreen";
+import { canvasImage } from "../worldcanvas";
 import { Sound } from "../../audio/audio";
 
 const T = 6; // 地図の 1 マスの画素
+const ART = (n: string) => `${import.meta.env.BASE_URL}assets/ui/ark/chase/${n}.png`;
+const artReady = () => ["minimap_you", "minimap_mark_lock", "minimap_mark_sealed"].every((n) => !!canvasImage(ART(n)));
 const ROOM_COLOR: Record<string, string> = {
   lounge: "#8c6c4c",
   library: "#86512e",
@@ -69,41 +72,19 @@ function drawMarks(g: CanvasRenderingContext2D, s: ArkcState, k: number): void {
   for (const d of ARKC_DOORS) {
     const locked = arkcLocked(s, d.room), sealed = arkcSealed(s, d.room);
     if (!locked && !sealed) continue;
-    const x = (d.center.x + 0.5) * T * k, y = (d.center.y + 0.5) * T * k, r = Math.max(4, 2.2 * T * k * 0.5);
-    g.beginPath();
-    g.arc(x, y, r, 0, Math.PI * 2);
-    g.fillStyle = sealed ? "#596070" : "#e23a3a";
-    g.fill();
-    g.lineWidth = Math.max(1.2, r * 0.28);
-    g.strokeStyle = sealed ? "#f2c94c" : "#ffd6d6";
-    g.stroke();
-    if (sealed) {
-      g.beginPath();
-      g.moveTo(x - r * 0.55, y - r * 0.55);
-      g.lineTo(x + r * 0.55, y + r * 0.55);
-      g.stroke();
-    }
+    const x = (d.center.x + 0.5) * T * k, y = (d.center.y + 0.5) * T * k, r = Math.max(7, 2.6 * T * k * 0.5);
+    const im = canvasImage(ART(sealed ? "minimap_mark_sealed" : "minimap_mark_lock"));
+    if (im) g.drawImage(im, x - r, y - r, r * 2, r * 2);
   }
 }
 const DIR_ANGLE: Record<string, number> = { up: -Math.PI / 2, down: Math.PI / 2, left: Math.PI, right: 0 };
 function drawYou(g: CanvasRenderingContext2D, x: number, y: number, dir: string, r: number): void {
+  const im = canvasImage(ART("minimap_you"));
+  if (!im) return;
   g.save();
   g.translate(x, y);
   g.rotate((DIR_ANGLE[dir] ?? -Math.PI / 2) + Math.PI / 2);
-  g.beginPath();
-  g.moveTo(0, -r);
-  g.lineTo(r * 0.78, r * 0.75);
-  g.lineTo(0, r * 0.35);
-  g.lineTo(-r * 0.78, r * 0.75);
-  g.closePath();
-  g.fillStyle = "#fff";
-  g.shadowColor = "rgba(0,0,0,.8)";
-  g.shadowBlur = r * 0.5;
-  g.fill();
-  g.shadowBlur = 0;
-  g.lineWidth = Math.max(1.5, r * 0.18);
-  g.strokeStyle = "#d4a84a";
-  g.stroke();
+  g.drawImage(im, -r, -r, r * 2, r * 2);
   g.restore();
 }
 
@@ -146,10 +127,10 @@ export function installArkcHud(ctx: ArkcHudCtx): ArkcHud {
   // ---------------------------------------------------------------- 右上の小さい地図（押すと全体）
   const mini = h("canvas", { class: "arkc-minimap-canvas" }) as HTMLCanvasElement;
   const plate = h("b", { class: "arkc-minimap-name" }, "");
-  const miniBox = h("button", { class: "arkc-minimap", type: "button", "aria-label": "館全体の地図", "data-testid": "arkc-minimap", onclick: (e: Event) => { e.stopPropagation(); openFull(); } }, mini, plate);
+  const miniBox = h("button", { class: "arkc-minimap", type: "button", "aria-label": "館全体の地図", "data-testid": "arkc-minimap", onclick: (e: Event) => { e.stopPropagation(); openFull(); } }, mini, h("img", { class: "arkc-minimap-frame", src: ART("minimap_frame"), alt: "" }), plate);
   const miniLayer = openLayer(h("div", { class: "arkc-minimap-root" }, miniBox), { name: "arkcMinimap", modal: false, pausesClock: false });
   let miniKey = "";
-  const VIEW = 30; // 地図に入るマスの幅
+  const VIEW = 26; // 地図に入るマスの幅
   const syncMini = () => {
     const on = s.phase === "explore";
     (miniLayer.el as HTMLElement).hidden = !on;
@@ -159,8 +140,8 @@ export function installArkcHud(ctx: ArkcHudCtx): ArkcHud {
     const room = arkcRoomAt(me);
     const name = room ? arkcRoomName(room) : "廊下";
     if (plate.textContent !== name) plate.textContent = name;
-    const px = Math.max(1, Math.round(150 * uiScale() * (window.devicePixelRatio || 1)));
-    const key = `${me.x},${me.y}|${ctx.heroDir()}|${s.locks.map((l) => l.room).join(",")}|${s.sealed.join(",")}|${px}|${ctx.ghost()}`;
+    const px = Math.max(1, Math.round(131 * uiScale() * (window.devicePixelRatio || 1)));
+    const key = `${me.x},${me.y}|${ctx.heroDir()}|${s.locks.map((l) => l.room).join(",")}|${s.sealed.join(",")}|${px}|${ctx.ghost()}|${artReady()}`;
     if (key === miniKey) return;
     miniKey = key;
     if (mini.width !== px) mini.width = mini.height = px;
@@ -175,7 +156,7 @@ export function installArkcHud(ctx: ArkcHudCtx): ArkcHud {
     g.drawImage(mapBase(), 0, 0, ARK2_SIZE.w * T * k, ARK2_SIZE.h * T * k);
     drawMarks(g, s, k);
     g.restore();
-    drawYou(g, px / 2, px / 2, ctx.ghost() ? "up" : ctx.heroDir(), px * 0.07);
+    drawYou(g, px / 2, px / 2, ctx.ghost() ? "up" : ctx.heroDir(), px * 0.085);
   };
   // 館全体の地図
   let full: Layer | undefined;

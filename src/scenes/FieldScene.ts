@@ -2227,7 +2227,7 @@ export class FieldScene extends Phaser.Scene {
       v.bubble.setAlpha(dots || v.bubble.text.startsWith('§') ? 0 : 1);
       if (!dots && !stamp) { v.bubbleImg?.setVisible(false); continue; }
       v.bubbleImg ??= this.add.image(0, 0, tex).setOrigin(0.5, 1);
-      if (stamp) v.bubbleImg.setTexture(stamp).setDisplaySize(66, 72);
+      if (stamp) v.bubbleImg.setTexture(stamp).setDisplaySize(64, 72);
       else v.bubbleImg.setTexture(tex).setDisplaySize(44, 36);
       v.bubbleImg.setPosition(v.bubble.x, v.bubble.y + 4).setDepth(v.bubble.depth).setVisible(true);
     }
@@ -2236,14 +2236,12 @@ export class FieldScene extends Phaser.Scene {
   private stampTexture(kind: string): string | null {
     const key = `ark_stamp_bubble_${kind}`;
     if (this.textures.exists(key)) return key;
+    // 12-13 から頭の上用の専用の絵（吹き出しとスタンプが 1 枚、128×144、design_1213）
     const base = `${import.meta.env.BASE_URL}assets/ui/ark/explore/`;
-    const bub = canvasImage(`${base}stamp_head_bubble.png`);
-    const st = canvasImage(`${base}stamp_${kind}.png`);
-    if (!bub || !st) return null;
-    const tex = this.textures.createCanvas(key, 176, 192)!;
-    const g = tex.getContext();
-    g.drawImage(bub, 0, 0, 176, 192);
-    g.drawImage(st, 22, 14, 132, 132);
+    const head = canvasImage(`${base}stamp_head_${kind}.png`);
+    if (!head) return null;
+    const tex = this.textures.createCanvas(key, 128, 144)!;
+    tex.getContext().drawImage(head, 0, 0, 128, 144);
     tex.refresh();
     return key;
   }

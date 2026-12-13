@@ -158,7 +158,7 @@ const fs = require("node:fs");
       const k = s.players.find((id) => id !== "hero" && s.p[id].role === "killer"); s.p.hero.knows = [];
     });
     await page.waitForTimeout(5200);
-    const p1 = await page.locator('.arkc-act.main[data-act="infect"] .arkc-btn-lit').evaluate((e) => Number(getComputedStyle(e).getPropertyValue("--p"))).catch(() => -1);
+    const p1 = await page.locator('.arkc-act.main[data-act="infect"]').evaluate((e) => Number(getComputedStyle(e).getPropertyValue("--p"))).catch(() => -1);
     check("infect is a round main button that fills while cooling down", p1 > 0.1 && p1 < 0.6 && (await page.locator('.arkc-act.main.cool[data-act="infect"]').count()) === 1, `p=${p1}`);
     check("mate is shown at the screen edge with an arrow", await page.locator(".arkc-mate:not([hidden])").count() >= 1);
     await shot("06c-killer-cooldown");
