@@ -22,7 +22,10 @@
 - **扉**：閉じた扉の板（ロック中は赤、封鎖は灰に黄黒の帯）を扉ごとの絵にして人と前後を合わせる。ランプは柱の頭。
 - ラウンドの間は **10 秒**（15 秒から）で、大きな数字のカウントダウンのあと自動で次へ。
 - 部品：`src/ui/games/arkchasehud.ts`（顔の列・地図・相方）、`worldscreen.ts` の `worldToClient`（フィールドの点 → 画面）。
-- 正式の絵は `design_1213/` の依頼 ZIP 2 個（UI 54 枚：act_*・stamp_*・minimap_*・map_panel・roster_*・mate_*／建物 32 枚：door_<部屋>_<h|v>_frame・shut、door_sealed_*、lamp_*）。届くまでは CSS とコードの仮の見た目。
+- 正式の絵（12-13 納品、86 枚とも合格。原本は共有フォルダ `design_1213/納品/`）：
+  - `public/assets/ui/ark/chase/`：act_*（丸いボタン：idle・pressed・cool・ring_track・ring_fill・主ボタンの光）、minimap_*、map_panel、roster_*、mate_*。
+  - `public/assets/ui/ark/chase/doors/`：door_<部屋>_<h|v>_frame・shut、door_sealed_h/v、lamp_*（緑・赤・灰と光）。扉は扉ごとの world canvas（`arkc_door_<id>`、横 256×140・縦 64×280 の 2 倍）。扉の絵がある間は ARK 共通の仮の柱（`setArkDoorJambsHidden`）を隠す。
+  - `public/assets/ui/ark/explore/`：stamp_btn・slot・4 種を差し替え、頭の上は stamp_head_*。**今の ARK（DAY2 本番）のスタンプも同じ絵になる。**
 
 ## 設計書から変えた数（自動対戦の結果）
 
@@ -46,3 +49,4 @@
 
 - 2026-12-12 v0.187.0 試作。開発者メニューに「パンデミック・アーク新」。
 - 2026-12-13 v0.190.0 試遊の直し：役職名（感染者・医師・ワクチン）、丸い主ボタンと待ち時間、歩きながら感染・ワクチン、顔の列、小さい地図と全体地図、相方の顔と矢印、倒れた人の姿、仮の扉、ラウンドの間 10 秒のカウントダウン、スタンプを右上へ。
+- 2026-12-13 v0.191.0 納品の絵を組み込み（UI 54 枚・扉 32 枚）。スタンプの絵は今の ARK にも入る。

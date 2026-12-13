@@ -59,6 +59,7 @@ import { addFieldPop } from "../fieldpop";
 import type { MatchUi } from "../matchui";
 import { ark2Asset } from "./arkdeduction";
 import { installArkExploreHud } from "./arkexplorehud";
+import { setArkDoorJambsHidden } from "./arkarchitecture";
 import { arkcRoleCard } from "./arkchase";
 import { installArkcHud } from "./arkchasehud";
 import { assetUrl, charFolder } from "../../assets/registry";
@@ -173,97 +174,41 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     });
 
   // ---------------------------------------------------------------- 入口のランプ・ロック・封鎖・死体・鐘・仲間の向き（床の上の絵）
-  const doorKey = () => `${s.locks.map((l) => l.room + l.until).join(",")}|${s.sealed.join(",")}|${Math.floor(s.t / 400) % 2}`;
-  setWorldCanvas("arkc_doors", {
-    room: ARK2_ROOM,
-    rect: { x: 0, y: 0, w: ARK2_SIZE.w * 64, h: ARK2_SIZE.h * 64 },
-    base: { w: ARK2_SIZE.w * 32, h: ARK2_SIZE.h * 32 },
-    depth: 9000 - 1,
-    get: () => {
-      const me = focusPos();
-      if (!me) return null;
-      return {
-        key: `${doorKey()}:${Math.round(me.x / 3)},${Math.round(me.y / 3)}:${ghost()}`,
-        draw(g) {
-          // 仮の扉（正式の絵は design_1213 の建物の依頼：部屋ごとの枠と閉じた扉・封鎖の印・ランプ）
-          const blink = Math.floor(s.t / 400) % 2 === 0;
-          for (const d of ARKC_DOORS) {
-            if (!ghost() && !ark2Sight(me, d.center, ARKC_RULES.sight + 2)) continue;
-            const locked = arkcLocked(s, d.room), sealed = arkcSealed(s, d.room);
-            const e = d.edge, v = d.lamp.vertical;
-            // ランプ（扉の柱の頭）
-            const lx = v ? e.x1 / 2 : e.x1 / 2 - 5, ly = v ? e.y1 / 2 - 14 : e.y1 / 2 - 36;
-            g.fillStyle = "#1a1f27";
-            g.beginPath();
-            g.arc(lx, ly, 7.5, 0, Math.PI * 2);
-            g.fill();
-            g.beginPath();
-            g.arc(lx, ly, 5.5, 0, Math.PI * 2);
-            g.fillStyle = sealed ? "#5a606c" : locked ? (blink ? "#ff4a4a" : "#a82424") : "#4fd7ff";
-            g.shadowColor = sealed ? "transparent" : locked ? "#ff3030" : "#2fc4ff";
-            g.shadowBlur = sealed ? 0 : locked && blink ? 16 : 9;
-            g.fill();
-            g.shadowBlur = 0;
-            g.lineWidth = 1.5;
-            g.strokeStyle = "#c6aa68";
-            g.stroke();
-          }
-        },
-      };
-    },
-  });
-  // 閉じた扉の板（ロック中・封鎖）。扉ごとの絵にして、人と前後を合わせる（壁の線の深さ）
+  // 部屋ごとの扉（design_1213 の建物の納品：枠 → ロック中・封鎖は閉じた扉 → 封鎖の印 → ランプ → 赤の光）。
+  // 扉ごとの絵にして、人と前後を合わせる（壁の線の深さ）。今の ARK の仮の柱は隠す。
+  const DOOR_ART = `${import.meta.env.BASE_URL}assets/ui/ark/chase/doors/`;
+  const doorImg = (n: string) => canvasImage(`${DOOR_ART}${n}.png`);
+  setArkDoorJambsHidden(true);
   for (const d of ARKC_DOORS) {
     const e = d.edge, v = d.lamp.vertical;
-    const rect = v ? { x: e.x1 - 20, y: e.y1 - 4, w: 40, h: e.y2 - e.y1 + 8 } : { x: e.x1 - 4, y: e.y1 - 70, w: e.x2 - e.x1 + 8, h: 76 };
+    // 横長：画布 256×140（PNG 512×280）、敷居の線の中央が (128,116)。縦長：64×280（PNG 128×560）、戸口の中心が (32,140)
+    const rect = v ? { x: e.x1 - 32, y: (e.y1 + e.y2) / 2 - 140, w: 64, h: 280 } : { x: (e.x1 + e.x2) / 2 - 128, y: e.y1 - 116, w: 256, h: 140 };
+    const name = `door_${d.room}_${v ? "v" : "h"}`;
+    const lamp = v ? { x: 28, y: 32 } : { x: 24, y: 24 };
     setWorldCanvas(`arkc_door_${d.id}`, {
       room: ARK2_ROOM,
       rect,
-      base: { w: rect.w / 2, h: rect.h / 2 },
+      base: { w: rect.w * 2, h: rect.h * 2 },
       depth: (v ? e.y2 : e.y1) + 0.3,
       get: () => {
         const locked = arkcLocked(s, d.room), sealed = arkcSealed(s, d.room);
-        if (!locked && !sealed) return null;
-        const blink = Math.floor(s.t / 400) % 2 === 0;
+        const blink = locked && Math.floor(s.t / 400) % 2 === 0;
+        const frame = doorImg(`${name}_frame`), shut = doorImg(`${name}_shut`), seal = doorImg(`door_sealed_${v ? "v" : "h"}`);
+        const lampIm = doorImg(sealed ? "lamp_sealed" : locked ? "lamp_locked" : "lamp_open"), glow = doorImg("lamp_locked_glow");
         return {
-          key: `${locked ? 1 : 0}${sealed ? 1 : 0}${blink ? 1 : 0}`,
-          draw(g) {
-            g.translate(-rect.x / 2, -rect.y / 2);
-            g.save();
-            // 閉じた扉の板（横長は壁より少し高い引き戸、縦長は細い板）
-            const x = v ? e.x1 / 2 - 6 : e.x1 / 2, y = v ? e.y1 / 2 : e.y1 / 2 - 30, w = v ? 12 : (e.x2 - e.x1) / 2, hh = v ? (e.y2 - e.y1) / 2 : 32;
-            const grad = v ? g.createLinearGradient(x, 0, x + w, 0) : g.createLinearGradient(0, y, 0, y + hh);
-            grad.addColorStop(0, sealed ? "#6b7280" : "#7b2b31");
-            grad.addColorStop(0.5, sealed ? "#3d434e" : "#4a141a");
-            grad.addColorStop(1, sealed ? "#23272f" : "#2a0b0f");
-            g.fillStyle = grad;
-            g.fillRect(x, y, w, hh);
-            g.strokeStyle = "rgba(0,0,0,.5)";
-            g.lineWidth = 1;
-            for (let i = 1; i < 6; i++) {
-              g.beginPath();
-              if (v) { g.moveTo(x, y + (hh * i) / 6); g.lineTo(x + w, y + (hh * i) / 6); }
-              else { g.moveTo(x + (w * i) / 6, y); g.lineTo(x + (w * i) / 6, y + hh); }
-              g.stroke();
-            }
-            g.strokeStyle = sealed ? "#c9cdd4" : blink ? "#ff6a6a" : "#c94848";
-            g.lineWidth = 2;
-            g.strokeRect(x + 1, y + 1, w - 2, hh - 2);
-            if (sealed) {
-              // 黄と黒の斜めの帯
+          key: `${locked ? 1 : 0}${sealed ? 1 : 0}${blink ? 1 : 0}|${[frame, shut, seal, lampIm, glow].map((x) => (x ? 1 : 0)).join("")}`,
+          draw(g, w, hh) {
+            if (frame) g.drawImage(frame, 0, 0, w, hh);
+            if ((locked || sealed) && shut) g.drawImage(shut, 0, 0, w, hh);
+            if (sealed && seal) g.drawImage(seal, 0, 0, w, hh);
+            const lx = lamp.x * 2, ly = lamp.y * 2;
+            if (lampIm) g.drawImage(lampIm, lx - 28, ly - 28, 56, 56);
+            if (blink && glow) {
               g.save();
-              g.beginPath();
-              g.rect(x, y, w, hh);
-              g.clip();
-              g.translate(x + w / 2, y + hh / 2);
-              g.rotate(v ? Math.PI / 3 : -Math.PI / 8);
-              for (let i = -8; i < 8; i++) {
-                g.fillStyle = i % 2 ? "#f2c230" : "#1b1b1b";
-                g.fillRect(i * 8, -5, 8, 10);
-              }
+              g.globalCompositeOperation = "lighter";
+              g.drawImage(glow, lx - 56, ly - 56, 112, 112);
               g.restore();
             }
-            g.restore();
           },
         };
       },
@@ -562,7 +507,6 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     accomplice: { key: "lock", readyAt: () => hero().lockReadyAt, blocked: () => (s.locks.some((l) => l.until > s.t) ? "ほかの部屋がロック中" : null), none: "部屋の入口のランプのそばで押す" },
   };
   const mainOf = () => MAIN[hero().role];
-  const ICON = (ic: string) => ark2Asset(`ark_ic_${ic === "lock" || ic === "unlock" ? "private" : ic}`);
   let pending: { a: Act; until: number } | null = null;
   const press = (a: Act) => {
     if (G.heroBusy) return;
@@ -580,8 +524,12 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     Sound.se("select");
     void a.run();
   };
+  // 丸いボタンの絵（design_1213 の UI 納品）。主ボタンは cool の上に idle を 12 時から時計回りに --p の分だけ重ねる
+  const ACT_ART: Record<string, string> = { infect: "act_infect", shield: "act_vaccine", lock: "act_lock", unlock: "act_unlock", bell: "act_bell", hide: "act_hide", unhide: "act_unhide", inspect: "act_inspect", passage: "act_passage", cancel: "act_cancel" };
+  const CHASE_ART = (n: string) => `${import.meta.env.BASE_URL}assets/ui/ark/chase/${n}.png`;
   const mkBtn = (a: Act, main: boolean) => {
-    const lit = h("i", { class: "arkc-btn-lit" });
+    const art = ACT_ART[a.key] ?? "act_cancel";
+    const img = (n: string, cls: string) => h("img", { class: cls, src: CHASE_ART(n), alt: "", draggable: false });
     const el = h(
       "button",
       {
@@ -597,12 +545,15 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         },
         onclick: (e: Event) => e.stopPropagation(),
       },
-      h("i", { class: "arkc-btn-dim" }),
-      lit,
-      h("img", { src: ICON(a.ic), alt: "" }),
+      main ? img(`${art}_cool`, "b-cool") : null,
+      img(`${art}_idle`, "b-idle"),
+      img(`${art}_pressed`, "b-pressed"),
+      main ? img("act_ring_track", "b-ring-track") : null,
+      main ? img("act_ring_fill", "b-ring-fill") : null,
+      main ? img("fx_act_ready", "b-fx") : null,
       h("span", null, a.label),
     );
-    return { a, el, lit };
+    return { a, el, lit: el };
   };
   const progressEl = h("div", { class: "arkc-progress" }, h("i"), h("span"));
   const actWrap = h("div", { class: "arkc-acts" });
@@ -670,9 +621,10 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
 
   // ---------------------------------------------------------------- 幽霊の画面：顔の一覧で見る人を選ぶ・応援する
   const ghostFaces = h("div", { class: "arkc-ghost-faces" });
-  const cheerBtn = h("button", { class: "arkc-cheer", type: "button", onclick: () => {
+  const cheerArt = (n: string, cls: string) => h("img", { class: cls, src: `${import.meta.env.BASE_URL}assets/ui/ark/chase/${n}.png`, alt: "", draggable: false });
+  const cheerBtn = h("button", { class: "arkc-act main arkc-cheer", type: "button", onclick: () => {
     if (focus && act({ t: "cheer", target: focus })) Sound.se("arkcCheer");
-  } }, "応援する");
+  } }, cheerArt("act_cheer_cool", "b-cool"), cheerArt("act_cheer_idle", "b-idle"), cheerArt("act_cheer_pressed", "b-pressed"), h("span", null, "応援"));
   const cheerNote = h("small", { class: "arkc-ghost-note" });
   const skipBtn = h("button", { class: "arkc-ghost-skip", type: "button", onclick: () => void skipToEnd() }, "結果まで早送り");
   const ghostRoot = h("div", { class: "arkc-ghost", "data-testid": "arkc-ghost" }, h("b", { class: "arkc-ghost-title" }, "幽霊 · 見守る人を選ぶ"), ghostFaces, h("div", { class: "arkc-ghost-row" }, cheerBtn, cheerNote, skipBtn));
@@ -701,6 +653,8 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const me = hero();
     const can = !!focus && arkcValid(s, "hero", { t: "cheer", target: focus });
     cheerBtn.toggleAttribute("disabled", !can);
+    cheerBtn.classList.toggle("cool", !can);
+    cheerBtn.style.setProperty("--p", (me.cheerReadyAt > s.t ? 1 - (me.cheerReadyAt - s.t) / ARKC_RULES.cheerCd : can ? 1 : 0).toFixed(3));
     cheerNote.textContent = me.cheerReadyAt > s.t ? `次の応援まで ${sec(me.cheerReadyAt - s.t)}秒` : focus && arkcBlack(arkcP(s, focus).role) ? "黒は応援できません" : focus && !arkcP(s, focus).alive ? "倒れた人は見るだけ" : !can ? "今は応援できません（同時に2人まで・同じ人は少し間をあける）" : "足が4秒だけ1.2倍になります";
   };
   const skipToEnd = async () => {
@@ -977,13 +931,14 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     hud.dispose();
     for (const id of bodyIds) setWorldCanvas(id, null);
     for (const d of ARKC_DOORS) setWorldCanvas(`arkc_door_${d.id}`, null);
+    setArkDoorJambsHidden(false);
     closeNotice();
     closeOverlay();
     document.documentElement.classList.remove("ark-field-controls", "arkc-field");
     closeTalkLayers();
     setFieldRules(null);
     G.camFocus = null;
-    for (const id of ["arkc_doors", "arkc_marks", "arkc_sight", "arkc_wall_screen"]) setWorldCanvas(id, null);
+    for (const id of ["arkc_marks", "arkc_sight", "arkc_wall_screen"]) setWorldCanvas(id, null);
     clearFieldArt();
     fieldGrid.forEach((row, y) => row.splice(0, row.length, ...originalGrid[y]));
     setScreenProvider("main_arena", null);

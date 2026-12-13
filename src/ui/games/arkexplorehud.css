@@ -29,7 +29,7 @@
 .akx-stamp {position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;padding:0;border:0;background:none;pointer-events:none;opacity:0;transform:translate(0,0) scale(.4);transition:transform .18s ease-out,opacity .18s;}
 .akx-stamp img {position:absolute;}
 .akx-stamp .bg {inset:0;width:100%;height:100%;}
-.akx-stamp .ic {left:4px;top:4px;width:56px;height:56px;}
+.akx-stamp .ic {inset:0;width:100%;height:100%;}
 .akx-stamp small {position:absolute;left:50%;top:62px;transform:translateX(-50%);white-space:nowrap;font-size:13px;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000;}
 .akx-stamp.pressed .bg {content:url('/assets/ui/ark/explore/stamp_slot_pressed.png');}
 .akx-stampbox.open .akx-stamp {opacity:1;pointer-events:auto;}
