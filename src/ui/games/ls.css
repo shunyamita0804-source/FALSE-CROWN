@@ -187,3 +187,22 @@
 .ls-cf-hand img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ls-cf-hand .grab, .ls-cf-hand.grab .open { opacity: 0; }
 .ls-cf-hand.grab .grab { opacity: 1; }
+
+/* ---- 段階②：調理の担当・キッチン・トイレ・壁ごしの声（仮の絵。正式は依頼ZIP「キッチンとトイレ」④） ---- */
+.ls-board.ph-cook .ls-portrait, .ls-board.ph-cookAsk .ls-portrait { height: 96px; }
+.ls-kitchen { align-items: center; text-align: center; background: linear-gradient(180deg, #2a2118, #15100b); border-color: #8a6a44; }
+.ls-kit-pot { display: flex; gap: 10px; justify-content: center; padding: 10px 22px; background: radial-gradient(ellipse at 50% 40%, #4a4440, #1f1c1a); border-radius: 50% / 40%; min-width: 220px; }
+.ls-kit-pot .ls-item i { transform: scale(1.5); margin: 0 8px; }
+.ls-kit-row { display: flex; gap: 72px; justify-content: center; align-items: flex-start; }
+.ls-kit-opt { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.ls-kit-opt small { font-size: 19px; color: #ffe2a8; max-width: 260px; }
+.ls-wc-bg { background: rgba(8, 10, 14, 0.82); }
+.ls-wc { width: min(820px, 100%); background: linear-gradient(180deg, #1c2328, #0f1417); border-color: #6b7a84; }
+.ls-wall { background: rgba(0, 0, 0, 0.86); }
+.ls-wall-box { width: min(900px, 100%); display: flex; flex-direction: column; align-items: center; gap: 16px; color: #dfe6ee; text-align: center; }
+.ls-wall-head { font-size: 30px; letter-spacing: 0.1em; color: #9fb4c8; }
+.ls-wall-note { font-size: 19px; color: #7f92a4; }
+.ls-wall-line { min-height: 132px; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; font-size: 25px; }
+.ls-wall-line .old { opacity: 0.4; font-size: 21px; }
+.ls-wall-line .now { animation: ls-wall-in 0.8s ease-out; filter: blur(0.3px); }
+@keyframes ls-wall-in { 0% { opacity: 0; } 100% { opacity: 1; } }

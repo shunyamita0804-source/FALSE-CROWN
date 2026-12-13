@@ -91,9 +91,10 @@ describe('DAY4・DAY5 の本編入り（2026-12-13）', () => {
       expect(d5.main).toBe('fh');
       expect(d4.mainRanking.length).toBe(scheduleFor(4).players);
       expect(d5.mainRanking.length).toBe(scheduleFor(5).players);
-      // 下位（奈落棟の人数分）が奈落マッチに出て、1 人が脱落する
+      // 下位（奈落棟の人数分）が奈落マッチに出て、1 人が脱落する。救いのメダル（core/rescue.ts）で1人入れ替わることがある
       const n4 = scheduleFor(4).prison;
-      expect(new Set(d4.prisonRanking)).toEqual(new Set(d4.mainRanking.slice(-n4)));
+      expect(d4.prisonRanking.length).toBe(n4);
+      expect(d4.prisonRanking.filter((id) => d4.mainRanking.slice(-n4).includes(id)).length).toBeGreaterThanOrEqual(n4 - 1);
       expect(d4.eliminated.length).toBe(1);
       expect(d5.eliminated.length).toBe(1);
       expect(aliveIds(s).length).toBe(scheduleFor(6).players);
