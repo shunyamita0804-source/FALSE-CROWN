@@ -1303,7 +1303,30 @@ export const lsDepth = (s: LsState, id: CharId) => (s.p[id].alive && s.phase ===
 
 export function lsTick(s: LsState, dt: number) {
   s.t += Math.max(0, dt);
-  if (s.phase === 'forming' && s.formation.phase === 'forming') ccTick(s.formation, dt);
+  if (s.phase === 'forming' && s.formation.phase === 'forming') {
+    ccTick(s.formation, dt);
+    if (s.t >= lsFormingMs()) lsFormFill(s);
+  }
+}
+
+/** チーム結成の持ち時間（2026-12-13 本人「時間が無限で終わらない」→ 仮 90 秒。data/ls.json provisional.ms.forming） */
+export const lsFormingMs = () => (P.ms as Record<string, number>).forming ?? 90000;
+
+/** 結成の時間切れ：組めた3人はそのまま、2人組には1人を足し、残りは3人ずつ（並びは今の順）。そのまま試合を始める */
+export function lsFormFill(s: LsState) {
+  if (s.phase !== 'forming') return;
+  const full = s.formation.groups.filter((g) => g.length >= 3).map((g) => [...g]);
+  const pairs = s.formation.groups.filter((g) => g.length === 2).map((g) => [...g]);
+  const singles = s.formation.groups.filter((g) => g.length === 1).map((g) => g[0]);
+  while (pairs.length) {
+    if (!singles.length) singles.push(...pairs.pop()!);
+    else full.push([...pairs.shift()!, singles.shift()!]);
+  }
+  while (singles.length >= 3) full.push(singles.splice(0, 3));
+  if (singles.length || full.length * 3 !== s.players.length) return; // 9人でなければ動かさない（起きない）
+  s.formation.groups = full;
+  s.formation.invites = [];
+  startGame(s);
 }
 
 /** 締切：今の場面でまだ決めていない人に、時間切れの手を出す（次の場面には進めるだけで、手は出さない） */

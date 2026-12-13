@@ -340,7 +340,8 @@ function formingMove(v: LsView, ctx: AiCtx): LsMove {
   if (!f) return { t: 'pulse' };
   const state = { ...CC.init(f.players, ctx.rng, {}), groups: f.groups, invites: f.invites, rejected: f.rejected, social: f.social } as CcState;
   const move = ccAi(state, ctx.self, ctx);
-  if (ctx.self !== 'hero' && move.t === 'invite' && (f.social < 45000 || (move.to !== 'hero' && f.social < 60000))) return { t: 'pulse' };
+  // 主人公が先に動けるよう少し待つ（主人公へは 15 秒、NPC どうしは 30 秒から）。持ち時間は 90 秒（lsFormingMs）
+  if (ctx.self !== 'hero' && move.t === 'invite' && (f.social < 15000 || (move.to !== 'hero' && f.social < 30000))) return { t: 'pulse' };
   if (move.t === 'pulse') return { t: 'pulse' };
   return { t: 'form', move };
 }
