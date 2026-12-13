@@ -9,9 +9,9 @@ import type { CharId } from '../../data/characters';
 import { G } from '../../app/game';
 import { t } from '../../i18n/i18n';
 import { Sound } from '../../audio/audio';
-import { bagSum, emptyBag, itemsOf, lsDanger, LS_CONF, LS_NAME, LS_OPEN, LS_STAGES, type Bag, type LsDest, type LsEvent, type LsItem, type LsMove, type LsReason, type LsView } from '../../matches/ls';
+import { bagSum, emptyBag, itemsOf, LS_CONF, LS_NAME, LS_OPEN, LS_STAGES, type Bag, type LsDest, type LsEvent, type LsItem, type LsMove, type LsReason, type LsView } from '../../matches/ls';
 import { button, h } from '../dom';
-import { face, portraitUrl } from '../art';
+import { face } from '../art';
 import type { MatchUi } from '../matchui';
 import { redButton } from '../redbtn';
 import './ls.css';
@@ -150,7 +150,7 @@ export interface LsChatLine {
   who: CharId | null;
   text: string;
   /** sys＝出来事の帯、decl＝報告の札（全員の申告）、give＝分け方の札（from の分け方） */
-  kind?: 'sys' | 'decl' | 'give';
+  kind?: 'sys' | 'decl' | 'give' | 'report';
   from?: CharId;
 }
 /** 会場が出す選択肢（行き先が重なった時の話し合いなど。卓の場面の選択肢の代わりに出す） */
@@ -183,13 +183,11 @@ export interface LsBoardOpts {
   choices?: { ask: string; items: LsChoice[]; note?: string; title?: string } | null;
   /** 状況の画面の「決める」（会議。押すと重なりの話し合いへ） */
   decide?: () => void;
+  /** いつでも開ける「チーム」（3人のゲージ）と「バッグ」（自分の中身）。12-14 本人 */
+  team?: () => void;
+  bag?: () => void;
 }
 
-const exprOf = (g: { w: number; f: number; r: number }, alive: boolean) => {
-  if (!alive) return 'sad';
-  const d = lsDanger(g);
-  return d === 'danger' ? 'pale' : d === 'uneasy' ? 'tired' : 'normal';
-};
 /** 会議の札が重なっている人（主人公のチームの中で、残る以外） */
 export function lsOverlaps(v: LsView): { room: LsDest; ids: CharId[] }[] {
   const out: { room: LsDest; ids: CharId[] }[] = [];
@@ -226,6 +224,7 @@ function statusScreen(v: LsView, o: LsBoardOpts): HTMLElement {
     v.box ? h('span', { class: `ls-box ${v.box}` }, v.box === 'full' ? t('ls.box.full', { name: o.name(v.boxTo ?? v.members[0].id) }) : t('ls.box.empty')) : null,
     h('span', { class: 'ls-sp' }),
     o.time ? h('span', { class: 'ls-time' }, t('ls.time.left'), h('b', null, o.time)) : null,
+    ...cmdBtns(o),
     o.close ? button('×', () => o.close!(), { small: true, kind: 'ghost', cls: 'ls-x' }) : null);
   const cards = h('div', { class: 'ls-st-seats' }, ...seatOrder(v).map((m) => {
     const self = m.id === v.me;
@@ -272,13 +271,9 @@ function chatScreen(v: LsView, o: LsBoardOpts): HTMLElement {
       h('span', { class: 'ls-c-mem-g' }, h('b', null, o.name(m.id)), m.alive ? gaugeBars(m.g, m.id === v.me) : null),
       m.alive ? bagIcon(m.id, m.fill, m.hand) : null)),
     o.time ? h('span', { class: 'ls-time' }, t('ls.time.left'), h('b', null, o.time)) : null,
+    ...cmdBtns(o),
     o.close ? button('×', () => o.close!(), { small: true, kind: 'ghost', cls: 'ls-x' }) : null);
-  // 話している人：いちばん新しい発言の人（自分以外）。無ければ仲間の1人目
-  const sp = [...chat].reverse().find((l) => l.who && l.who !== v.me && !l.kind)?.who ?? v.members.find((m) => m.id !== v.me && m.alive)?.id ?? null;
-  const spm = sp ? v.members.find((m) => m.id === sp) : null;
-  const left = h('div', { class: 'ls-c-left' },
-    sp ? h('img', { class: 'ls-c-portrait', src: portraitUrl(sp, exprOf(spm?.g ?? { w: 60, f: 60, r: 60 }, spm?.alive ?? true)), alt: '' }) : null,
-    sp ? h('div', { class: 'ls-c-plate' }, o.name(sp)) : null);
+  // 12-14 本人：アップ絵は無しにして、チャットを横長に
   const log = h('div', { class: 'ls-c-log' }, ...chat.slice(-14).map((l) => chatLine(v, l, o)));
   const side = h('div', { class: 'ls-c-side' });
   if (o.choices) {
@@ -287,10 +282,13 @@ function chatScreen(v: LsView, o: LsBoardOpts): HTMLElement {
     if (o.choices.note) side.append(h('div', { class: 'ls-c-note' }, o.choices.note));
   } else if (me?.alive) buildAct(v, o, side);
   else side.append(h('div', { class: 'ls-c-note' }, t('ls.dead.note')));
-  const el = h('div', { class: `ls-board ls-chatv ph-${v.phase}` }, top, h('div', { class: 'ls-c-body' }, left, log, side));
+  const el = h('div', { class: `ls-board ls-chatv ph-${v.phase}` }, top, h('div', { class: 'ls-c-body' }, log, side));
   // いちばん新しい発言が見えるように（積み上がる）
   requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
   return el;
+}
+function cmdBtns(o: LsBoardOpts): HTMLElement[] {
+  return [o.team ? button(t('ls.cmd.team'), () => o.team!(), { small: true, cls: 'ls-cmd' }) : null, o.bag ? button(t('ls.cmd.bag'), () => o.bag!(), { small: true, cls: 'ls-cmd' }) : null].filter((x): x is HTMLButtonElement => !!x);
 }
 function choiceBtn(c: LsChoice): HTMLElement {
   return button(h('span', { class: 'ls-choice' }, h('b', null, c.label), c.sub ? h('small', null, c.sub) : null), () => c.run(), { kind: c.primary ? 'primary' : undefined, disabled: c.disabled, cls: 'ls-c-btn' });
@@ -305,6 +303,17 @@ function chatLine(v: LsView, l: LsChatLine, o: LsBoardOpts): HTMLElement {
       return h('span', { class: 'ls-c-card-to' }, face(m.id, 'ls-face-xs'), h('span', null, m.room ? roomName(m.room) : '—'),
         ...(m.decl && its.length ? its.map((it) => { const [lo, hi] = ranges?.[it] ?? [0, 99]; const out = m.decl![it] < lo || m.decl![it] > hi; return h('span', { class: out ? 'out' : '' }, itemIcon(it, m.decl![it])); }) : [h('small', null, t('ls.none'))]));
     })));
+  }
+  if (l.kind === 'report' && l.from) {
+    // 収穫の報告（12-14 本人：部屋ごとに色。給水所＝水色）
+    const m = v.members.find((x) => x.id === l.from);
+    if (!m) return h('div', { class: 'ls-c-sys' }, l.text);
+    const its = m.room ? itemsOf(m.room) : [];
+    const ranges = v.ranges;
+    const mine = m.id === v.me;
+    return h('div', { class: `ls-c-line${mine ? ' me' : ''}` }, face(m.id, 'ls-face-s'), h('div', null, h('small', null, `${o.name(m.id)}・${m.room ? roomName(m.room) : '—'}`),
+      h('div', { class: `ls-c-bub ls-c-rep ${m.room ?? 'stay'}` }, h('b', null, t('ls.report.tag')),
+        ...(m.decl && its.length ? its.map((it) => { const [lo, hi] = ranges?.[it] ?? [0, 99]; const out = m.decl![it] < lo || m.decl![it] > hi; return h('span', { class: out ? 'out' : '' }, itemIcon(it, m.decl![it])); }) : [h('span', null, m.room === 'rest' ? t('ls.report.rest') : t('ls.report.none'))]))));
   }
   if (l.kind === 'give' && l.from) {
     const g = v.gives.find((x) => x.from === l.from);

@@ -546,3 +546,20 @@ describe('クラウン・サバイバル：12-14 の作り直し（抗議の決�
     expect(lsCanToilet(s, A, emptyBag())).toBe(false);
   });
 });
+
+describe('クラウン・サバイバル：その場で口にする（12-14 本人：いつでも・人前は見える・隠し分はトイレだけ）', () => {
+  it('知られている数までは見えるだけ、超えると隠し持ちがばれる。小部屋の中では口にできない', () => {
+    const s = formed(41);
+    s.p[A].bag.water = 3;
+    s.p[A].known.water = 1;
+    expect(LS.validate(s, A, { t: 'snack', eat: { water: 1, bread: 0, cook: 0 } })).toBe(true);
+    LS.submit(s, A, { t: 'snack', eat: { water: 1, bread: 0, cook: 0 } });
+    expect(s.events[0].some((e) => e.kind === 'ate' && e.who === A)).toBe(true);
+    expect(s.events[0].some((e) => e.kind === 'ateStash' && e.who === A)).toBe(false);
+    LS.submit(s, A, { t: 'snack', eat: { water: 1, bread: 0, cook: 0 } });
+    expect(s.events[0].some((e) => e.kind === 'ateStash' && e.who === A)).toBe(true);
+    meet(s);
+    LS.submit(s, A, { t: 'enter', room: 'water' });
+    expect(LS.validate(s, A, { t: 'snack', eat: { water: 1, bread: 0, cook: 0 } })).toBe(false);
+  });
+});

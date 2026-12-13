@@ -322,3 +322,58 @@
 .ls-up-side { position: absolute; right: calc(40px + var(--safe-right)); top: 120px; width: 470px; display: flex; flex-direction: column; gap: 16px; }
 .ls-up-pick { min-height: 74px; font-size: 23px; }
 .ls-up-skip { position: absolute; right: calc(24px + var(--safe-right)); top: calc(18px + var(--safe-top)); }
+/* 12-14 本人：会話の画面はアップ絵なしでチャットを横長に。報告は部屋ごとの色、ふつうの発言は紺 */
+.ls-c-body { grid-template-columns: 1fr 400px; }
+.ls-c-rep { display: flex; align-items: center; gap: 12px; font-weight: bold; }
+.ls-c-rep b { font-size: 16px; padding: 1px 10px; border-radius: 10px; background: rgba(0, 0, 0, 0.25); }
+.ls-c-line .ls-c-rep.water { background: #2f8fc9; color: #fff; }
+.ls-c-line .ls-c-rep.food { background: #9a6a2a; color: #fff; }
+.ls-c-line .ls-c-rep.rest { background: #6e52a8; color: #fff; }
+.ls-c-line .ls-c-rep.stay, .ls-c-line .ls-c-rep.info { background: #4d5a66; color: #fff; }
+.ls-c-rep .out { outline: 3px solid #ff3a3a; border-radius: 6px; background: rgba(255, 60, 60, 0.35); }
+.ls-cmd { white-space: nowrap; }
+/* チーム・バッグの窓 */
+.ls-pane { box-sizing: border-box; width: min(1100px, 100%); max-height: 100%; overflow-y: auto; padding: 18px 28px 20px; display: flex; flex-direction: column; gap: 14px; color: #e8edf2; font-size: 21px; border-image: url('/assets/ui/ls/hud/ls_board_frame.webp') 80 fill / 40px stretch; }
+.ls-pane h2 { margin: 0; font-size: 26px; display: flex; align-items: center; gap: 12px; }
+.ls-pane h2 .ls-x { margin-left: auto; }
+.ls-pane-row { display: flex; align-items: center; gap: 16px; padding: 8px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); }
+.ls-pane-row.me { outline: 2px solid rgba(201, 168, 106, 0.7); }
+.ls-pane-row.gone { opacity: 0.45; filter: grayscale(1); }
+.ls-pane-row .ls-gauges { flex: 1; max-width: 420px; }
+.ls-pane-row > b { width: 150px; font-size: 23px; }
+.ls-pane-row small { color: #9fb0c4; font-size: 17px; }
+.ls-pane-note { font-size: 17px; color: #aab4c6; line-height: 1.5; }
+.ls-pane-warn { color: #ffb08a; }
+.ls-st-dests { min-width: 0; }
+.ls-st-dests .ls-dest-btn { flex: 1 1 0; min-width: 0; max-width: 220px; padding-left: 6px; padding-right: 6px; }
+.ls-st-dests .ls-dest small { white-space: normal; line-height: 1.2; }
+.ls-st-dests .ls-sp { flex: 0 0 4px; }
+.ls-st-seat .ls-gauges { min-width: 0; }
+.ls-up .ls-up-skip { position: absolute; left: auto; right: calc(24px + var(--safe-right)); top: calc(18px + var(--safe-top)); }
+.ls-up-plate { bottom: 226px; }
+.ls-st-red { flex: none; margin: 0 38px 0 30px; }
+.ls-c-top { gap: 10px; min-width: 0; }
+.ls-c-ph { font-size: 20px; padding: 4px 18px; }
+.ls-c-st { font-size: 16px; }
+.ls-c-mem { gap: 4px; flex: 0 1 auto; min-width: 0; }
+.ls-c-mem-g { width: 96px; }
+.ls-c-mem .ls-bag-art { width: 38px; height: 38px; margin: -4px 0 -2px; }
+.ls-c-top .ls-time b { font-size: 22px; }
+.ls-c-top .ls-cmd, .ls-head .ls-cmd { padding-left: 10px; padding-right: 10px; }
+/* トイレの中（12-14 本人：あまり綺麗ではない和式の便器が背景、赤い丸ボタン「こっそり食べる」） */
+.ls-overlay.ls-wc-room { display: block; background: #0a0c0e; z-index: 45; padding: 0; }
+.ls-wc-art { position: absolute; inset: 0; }
+.ls-wc-art svg { width: 100%; height: 100%; display: block; }
+.ls-wc-head { position: absolute; left: calc(30px + var(--safe-left)); top: calc(20px + var(--safe-top)); max-width: 760px; display: flex; flex-direction: column; gap: 6px; padding: 12px 20px; border-radius: 12px; background: rgba(10, 14, 20, 0.78); color: #e8edf2; }
+.ls-wc-head b { font-size: 26px; }
+.ls-wc-head span { font-size: 18px; color: #c3ccd6; line-height: 1.5; }
+.ls-wc-side { position: absolute; right: calc(40px + var(--safe-right)); bottom: calc(26px + var(--safe-bottom)); width: 420px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.ls-wc-bag { display: flex; align-items: center; gap: 10px; padding: 6px 16px; border-radius: 12px; background: rgba(10, 14, 20, 0.78); color: #e8edf2; font-size: 19px; }
+.ls-wc-out { width: 100%; min-height: 64px; font-size: 22px; }
+.ls-wc-pick { width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 14px 18px; border-radius: 14px; background: rgba(10, 14, 20, 0.88); color: #e8edf2; font-size: 20px; }
+.ls-wc-pick small { color: #9fb0c4; font-size: 16px; }
+.ls-wc-red .fc-redbtn-label { top: 50%; transform: translateY(-50%); font-size: 24px; }
+.ls-c-st { display: none; }
+.ls-c-mem-g { width: 118px; }
+.ls-c-mem-g .ls-g { grid-template-columns: 14px 1fr auto; }
+.ls-c-mem-g .ls-g-bar { height: 9px; }
