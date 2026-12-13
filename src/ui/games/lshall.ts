@@ -34,7 +34,7 @@ import type { HallCommand, HallHooks, HallTalkApi } from '../hall';
 import type { MatchUi } from '../matchui';
 import { setWorldCanvas } from '../worldcanvas';
 import { hslice, lsArt, put, tinted } from './lsart';
-import { bagIcon, eventText, itemIcon, itemName, lsBoard, roomName } from './ls';
+import { bagIcon, bagOpenIcon, eventText, itemIcon, itemName, lsBoard, roomName } from './ls';
 import { lsRooms, type LsSmallRoom } from './lsroom';
 
 export const LS_COMMON = 'ls_common';
@@ -206,15 +206,15 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     }
     // キッチン（左の壁ぎわ）。鍋と火は ls-kitchen-fx
     put(c, lsArt('common', 'kitchen_counter'), 0, 280, 112, 272);
-    // トイレ（右の壁）：使用中は赤いランプ
-    put(c, lsArt('common', 'wc_sign'), 1178, 330, 28, 28);
-    put(c, lsArt('common', `door_wc_${wcOpen() ? 'open' : 'closed'}`), 1208, 330, 72, 200);
+    // トイレ（右の細い壁の、横から見た扉＝依頼ZIP v2）。突き出し札の上のランプが使用中は赤
+    put(c, lsArt('common', `door_wc_side_${wcOpen() ? 'open' : 'closed'}`), 1232, 310, 48, 220);
+    put(c, lsArt('common', 'wc_sign_flag'), 1200, 292, 40, 40);
     const busy = wcBusy();
     if (busy) {
       const glow = tinted(lsArt('common', 'lamp_glow'), '#ff3b30');
-      if (glow) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.45; c.drawImage(glow, 1244 - 32, 322 - 32, 64, 64); c.restore(); }
+      if (glow) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.45; c.drawImage(glow, 1217 - 32, 287 - 32, 64, 64); c.restore(); }
     }
-    put(c, lsArt('common', busy ? 'lamp_used' : 'lamp_off'), 1232, 310, 24, 24);
+    put(c, lsArt('common', busy ? 'lamp_used' : 'lamp_off'), 1205, 275, 24, 24);
     c.textBaseline = 'alphabetic';
   }
 
@@ -436,10 +436,11 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   function deathScene(id: CharId): Promise<void> {
     return new Promise((res) => {
       const e = (s.events[s.p[id].team] ?? []).find((x) => x.kind === 'bagOpened' && x.who === id);
-      const el = h('div', { class: 'ls-overlay' }, h('div', { class: 'ls-dead' },
+      const el = h('div', { class: 'ls-overlay ls-dead-bg' }, h('div', { class: 'ls-dead' },
         h('h2', null, t('ls.ev.died', { name: name(id) })),
         id === 'hero' ? null : h('div', { class: 'ls-say' }, lastWords(id)),
         h('div', { class: 'ls-portrait' }, h('img', { src: portraitUrl(id, 'sad'), alt: '' })),
+        e ? bagOpenIcon(id) : null,
         e ? h('div', { class: 'ls-note' }, eventText(e, name) ?? '') : null,
         h('button', { class: 'btn primary', onclick: () => { closeLayer(layer); res(); } }, t('common.close'))));
       Sound.se('gong');
@@ -451,13 +452,21 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   async function enterVoid() {
     busy = true;
     closeTalk();
-    await fade(true, 420, t('ls.void.enter'));
+    await fade(true, 300);
     if (dead) return;
+    // 仮想空間に入る一枚絵（ゲームホールがほどけて古い施設の廊下へ）と光の帯。約1.6秒
+    const v = h('div', { class: 'ls-void' }, h('i'), h('b', null, t('ls.void.enter')));
+    document.body.append(v);
+    void v.offsetWidth;
+    v.classList.add('on');
+    Sound.se('latch');
     for (const id of s.players) placeIn(game, id, LS_COMMON, { x: 10, y: 9 });
     seatTeam(true);
     applyRules();
     arenaOn = true;
-    Sound.se('latch');
+    await new Promise((r) => setTimeout(r, 1600));
+    v.classList.remove('on');
+    setTimeout(() => v.remove(), 360);
     await fade(false, 360);
     busy = false;
     sceneKey = '';

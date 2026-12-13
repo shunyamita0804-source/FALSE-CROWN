@@ -52,19 +52,37 @@ export function itemIcon(it: LsItem, n?: number): HTMLElement {
   return h('span', { class: `ls-item ls-item-${it}` }, h('i', { style: `background-image:url(${import.meta.env.BASE_URL}assets/ui/ls/${ITEM_ART[it]}.webp)` }), n === undefined ? null : h('b', null, String(n)));
 }
 
-/** リュックの絵（膨らみ 0〜3 段、人ごとの色と飾り）。手に持っている物は横に並べる */
+/** 卓の UI の正式な絵（依頼ZIP「リュック・ゲージ・卓・倒れる演出」v1、public/assets/ui/ls/hud/） */
+export const LS_HUD = (name: string) => `${import.meta.env.BASE_URL}assets/ui/ls/hud/${name}.webp`;
+/** 飾りを付ける所（納品の 128×128 の画素。リング＝飾りの絵の (20,4)） */
+const CHARM_AT: [number, number][] = [[44, 103], [43, 100], [42, 103], [41, 103]];
+
+/** リュックの絵（膨らみ 0〜3 段、人ごとの色と飾り。布は白い絵に色を乗算）。手に持っている物は横に並べる */
 export function bagIcon(id: CharId, fill: number, hand?: Bag): HTMLElement {
   const [c, acc] = LS_BAG_COLORS[id] ?? ['#666', '#ccc'];
-  const el = h('span', { class: `ls-bag ls-fill-${fill}`, title: t(`ls.fill.${fill}`) }, h('i', { class: 'ls-bag-body', style: `--bag:${c};--acc:${acc}` }, h('i', { class: 'ls-bag-flap' }), h('i', { class: 'ls-bag-charm' })));
+  const f = Math.max(0, Math.min(3, fill));
+  const [cx, cy] = CHARM_AT[f];
+  const el = h('span', { class: `ls-bag ls-fill-${f}`, title: t(`ls.fill.${f}`) },
+    h('i', { class: 'ls-bag-art', style: `--bag:${c};--acc:${acc};--body:url("${LS_HUD(`ls_bag_${f}_body`)}");--detail:url("${LS_HUD(`ls_bag_${f}_detail`)}");--charm:url("${LS_HUD('ls_bag_charm')}")` },
+      h('i', { class: 'ls-bag-charm', style: `left:${((cx - 20 * 0.4) / 128) * 100}%;top:${((cy - 4 * 0.4) / 128) * 100}%` })));
   if (hand && bagSum(hand) > 0) el.append(h('span', { class: 'ls-hand' }, ...(['water', 'bread', 'cook'] as const).filter((it) => hand[it] > 0).map((it) => itemIcon(it, hand[it]))));
   return el;
 }
 
-/** ゲージ3本（自分は数字、仲間は棒だけ） */
+/** 開いて倒れたリュック（倒れた人の窓） */
+export function bagOpenIcon(id: CharId): HTMLElement {
+  const [c] = LS_BAG_COLORS[id] ?? ['#666', '#ccc'];
+  return h('i', { class: 'ls-bag-art ls-bag-open', style: `--bag:${c};--body:url("${LS_HUD('ls_bag_open_body')}");--detail:url("${LS_HUD('ls_bag_open_detail')}")` });
+}
+
+/** ゲージ3本（自分は数字、仲間は棒だけ）。名前の代わりにアイコン（しずく・乾パン・三日月） */
 export function gaugeBars(g: { w: number; f: number; r: number }, exact: boolean): HTMLElement {
   return h('div', { class: 'ls-gauges' }, ...(['w', 'f', 'r'] as const).map((k) => {
     const v = Math.max(0, Math.min(100, g[k]));
-    return h('div', { class: `ls-g ls-g-${k}${v < 20 ? ' low' : ''}` }, h('span', null, t(`ls.g.${k}`)), h('div', { class: 'ls-g-bar' }, h('i', { style: `width:${v}%` })), exact ? h('b', null, String(Math.round(g[k]))) : null);
+    return h('div', { class: `ls-g ls-g-${k}${v < 20 ? ' low' : ''}`, title: t(`ls.g.${k}`) },
+      h('img', { class: 'ls-g-ic', src: LS_HUD(`ls_gauge_ic_${k}`), alt: t(`ls.g.${k}`) }),
+      h('div', { class: 'ls-g-bar' }, h('i', { style: `background-image:url("${LS_HUD(`ls_gauge_fill_${k}`)}");clip-path:inset(0 ${100 - v}% 0 0)` })),
+      exact ? h('b', null, String(Math.round(g[k]))) : null);
   }));
 }
 
