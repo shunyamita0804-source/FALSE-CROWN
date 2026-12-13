@@ -56,6 +56,9 @@ export function arkArchitectureEdges():ArkWallEdge[]{
  }
  return edgeCache=[...out,...diagonal];
 }
+/** PANDEMIC ARK 新は部屋ごとの扉の絵（枠・閉じた扉・ランプ）を自分で描くので、ここの仮の柱を隠す（2026-12-13） */
+let hideDoorJambs=false;
+export const setArkDoorJambsHidden=(v:boolean)=>{hideDoorJambs=v;};
 export function installArkArchitecture(s:Ark2State):()=>void{
  const ids:string[]=[];const put=(id:string,d:WorldCanvasDef)=>{ids.push(id);setWorldCanvas(id,d);};
  const near=(x:number,y:number,w:number,h:number)=>{
@@ -112,7 +115,7 @@ export function installArkArchitecture(s:Ark2State):()=>void{
   for(const [i,run] of runs.entries()){
    const a=run[0],length=run.length*64;
    const rect=a.vertical?{x:a.x-18,y:a.y-42,w:36,h:length+84}:{x:a.x-20,y:a.y-82,w:length+40,h:100};
-   put(`ark_arch_door_${key}_${i}`,{room:ARK2_ROOM,rect,base:{w:rect.w,h:rect.h},depth:a.y+(a.vertical?length:0)+.2,get:()=>!near(rect.x,rect.y,rect.w,rect.h)?null:{key:'door-jamb-v1',draw(g,w,h){
+   put(`ark_arch_door_${key}_${i}`,{room:ARK2_ROOM,rect,base:{w:rect.w,h:rect.h},depth:a.y+(a.vertical?length:0)+.2,get:()=>hideDoorJambs||!near(rect.x,rect.y,rect.w,rect.h)?null:{key:'door-jamb-v1',draw(g,w,h){
     const stone=['garden','medical','lab','storage'].includes(a.room),im=canvasImage(url(`ark_wall_material_${stone?'stone':'wood'}`));if(!im)return;
     g.strokeStyle='#c6aa68';g.lineWidth=2;
     if(a.vertical){g.drawImage(im,150,stone?238:190,1750,80,0,0,w,42);g.drawImage(im,150,stone?238:190,1750,80,0,h-42,w,42);g.fillStyle='#b99a5966';g.fillRect(14,42,8,h-84);g.strokeRect(.5,.5,w-1,41);g.strokeRect(.5,h-42,w-1,41);}
