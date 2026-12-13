@@ -11,7 +11,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   const tick = async (n = 20) => { await page.evaluate((n) => { for (let k = 0; k < n; k++) window.__fc.G.tick(100); }, n); await page.waitForTimeout(40); };
   const tap = async (re, required = true) => { for (let k = 0; k < 5; k++) { const loc = page.getByRole('button', { name: re }); for (let i = (await loc.count()) - 1; i >= 0; i--) { const e = loc.nth(i); if ((await e.isVisible().catch(() => false)) && (await e.isEnabled().catch(() => false))) { try { await e.tap(); return true; } catch (error) { if (!/attached|intercepts|stable/.test(String(error))) throw error; } } } await page.waitForTimeout(120); } if (required) throw Error('button unavailable ' + re); return false; };
   const shot = (n) => page.screenshot({ path: `${out}/${n}.png` });
-  const fits = async (label) => { const bad = await offscreen(page, '.ls-board,.ls-room-ctl,.ls-dead'); if (bad.length) throw Error(label + ' outside safe area ' + bad); const scroll = await page.evaluate(() => [...document.querySelectorAll('.ls-board')].filter((e) => e.scrollWidth > e.clientWidth + 2).map((e) => e.className)); if (scroll.length) throw Error(label + ' scrolls sideways ' + scroll); };
+  const fits = async (label) => { const bad = await offscreen(page, '.ls-board,.ls-room-ctl,.ls-dead'); if (bad.length) throw Error(label + ' outside safe area ' + bad); const scroll = await page.evaluate(() => [...document.querySelectorAll('.ls-board')].filter((e) => e.scrollWidth > e.clientWidth + 2).map((e) => e.className)); if (scroll.length) { const wide = await page.evaluate(() => { const b = document.querySelector('.ls-board'); const r = b.getBoundingClientRect(); return [...b.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > r.right + 1).slice(0, 5).map((e) => e.className + ':' + Math.round(e.getBoundingClientRect().right - r.right)); }); throw Error(label + ' scrolls sideways ' + scroll + ' ' + wide); } };
   const walk = async (key, ms = 700) => { await page.keyboard.down(key); await page.waitForTimeout(ms); await page.keyboard.up(key); await page.waitForTimeout(300); };
   const setPos = (x, y) => page.evaluate(({ x, y }) => { const a = window.__fc.G.state.actors.hero; a.pos.x = x; a.pos.y = y; a.path = []; a.route = []; a.step = undefined; a.goal = undefined; }, { x, y });
   const auto = () => page.evaluate(() => (window.__fcAuto ? window.__fcAuto() : false));
@@ -95,13 +95,43 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     for (const to of others) { if ((await snap()).top === 'talk') { await shot('01b-invite'); if (!(await tap(/^一緒に組む$/, false))) await page.keyboard.press('Escape'); await page.waitForTimeout(200); } await page.evaluate((to) => window.__fcSubmit({ t: 'form', move: { t: 'invite', to } }), to); await tick(40); }
     for (let k = 0; k < 120 && (await snap()).ls.phase === 'forming'; k++) { if ((await snap()).top === 'talk') { if (!(await tap(/^一緒に組む$/, false))) await page.keyboard.press('Escape'); await page.waitForTimeout(200); } await tick(50); }
     s = await snap(); if (s.ls.phase !== 'meet' || s.ls.teams !== 3) throw Error('formation did not finish ' + JSON.stringify(s.ls));
-    await page.waitForTimeout(900);
-    if (s.top) { await fits('meet board'); await shot('02-meet-board'); }
-    // 会議：給水所のカードを出す（主人公の手は CPU と同じ考え方でもよいが、扉まで歩く確認のため給水所に固定）
-    await page.evaluate(() => window.__fcSubmit({ t: 'plan', dest: 'water' }));
-    await page.evaluate(() => window.__fcSubmit({ t: 'ready' }));
-    for (let k = 0; k < 60 && (await snap()).ls.phase === 'meet'; k++) await tick(10);
+    // 12-14：部屋に入るとまずアップ絵の会話（タップで送る→返事3つ→相手の返事）
+    await page.locator('.ls-up').waitFor({ state: 'visible', timeout: 8000 });
+    await page.waitForTimeout(500); await shot('02-up-start');
+    for (let k = 0; k < 6 && !(await page.locator('.ls-up-pick').count()); k++) { await page.locator('.ls-up-box').click(); await page.waitForTimeout(250); }
+    await shot('02-up-picks');
+    await page.locator('.ls-up-pick').first().click(); await page.waitForTimeout(1300);
+    await shot('02-up-reply');
+    await page.locator('.ls-up-box').click();
+    await page.locator('.ls-up').waitFor({ state: 'detached', timeout: 5000 });
+    // 共用部屋を歩ける（トイレだけ）。卓に着くと会議
+    await tick(10); await shot('02-walk');
+    if ((await snap()).top) throw Error('board opened before sitting');
+    await tap(/^卓に着く$/);
+    await page.locator('.ls-statusv').waitFor({ state: 'visible', timeout: 5000 });
+    for (let k = 0; k < 40; k++) { await tick(5); const n = await page.evaluate(() => { const st = window.__fc.G.state.match.state; return st.teams[st.p.hero.team].ids.filter((id) => id !== 'hero' && st.p[id].plan).length; }); if (n >= 2) break; }
+    await page.waitForTimeout(300); await fits('meet board'); await shot('02-meet-board');
+    // 会議：仲間の1人と同じ部屋を選んで「決める」→ 会話の画面で話し合い（譲る→空いている部屋）
+    const mateRoom = await page.evaluate(() => { const st = window.__fc.G.state.match.state; const id = st.teams[st.p.hero.team].ids.find((x) => x !== 'hero' && ['water', 'food', 'rest'].includes(st.p[x].plan)); return id ? st.p[id].plan : 'water'; });
+    const roomLabel = { water: '給水所', food: '食糧庫', rest: '仮眠室' }[mateRoom];
+    await page.locator('.ls-dest-btn.' + mateRoom).tap(); await page.waitForTimeout(200);
+    await shot('02-meet-dup');
+    await page.locator('.ls-st-red').tap();
+    await page.locator('.ls-chatv').waitFor({ state: 'visible', timeout: 5000 });
+    for (let k = 0; k < 30 && !(await page.getByRole('button', { name: /^譲る/ }).count()); k++) { await page.waitForTimeout(250); }
+    await fits('dup talk'); await shot('02-dup-talk');
+    await tap(/^譲る/); await page.waitForTimeout(300); await shot('02-dup-where');
+    await page.locator('.ls-c-side .ls-c-btn').first().tap();
+    for (let k = 0; k < 40 && (await snap()).ls.phase === 'meet'; k++) { await page.waitForTimeout(150); await tick(5); }
     s = await snap(); if (s.ls.phase !== 'rooms') throw Error('meeting did not resolve ' + JSON.stringify(s.ls));
+    const yielded = await page.evaluate(() => { const st = window.__fc.G.state.match.state; return st.events[st.p.hero.team].some((e) => e.kind === 'yielded' && e.who === 'hero'); });
+    if (!yielded) throw Error('yield not recorded ' + roomLabel);
+    // いつでも開ける「チーム」「バッグ」
+    if ((await snap()).top) await page.keyboard.press('Escape');
+    await page.waitForTimeout(300);
+    await tap(/^チーム$/); await page.locator('.ls-pane').waitFor({ state: 'visible', timeout: 3000 }); await page.waitForTimeout(200); await shot('03-team'); await page.keyboard.press('Escape');
+    await tap(/^バッグ$/); await page.locator('.ls-pane').waitFor({ state: 'visible', timeout: 3000 }); await page.waitForTimeout(200); await shot('03-bag'); await page.keyboard.press('Escape');
+    await page.waitForTimeout(200);
     if ((await snap()).top) await page.keyboard.press('Escape');
     await page.waitForTimeout(300);
     await shot('03-common-room');
@@ -126,6 +156,12 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
         continue;
       }
       if (s.top === 'lsDead') { await page.locator('.ls-dead .btn').first().tap(); await page.waitForTimeout(200); continue; }
+      if (s.top === 'lsUp') { if (!shots.has('upend') && s.ls.phase === 'next') { shots.add('upend'); await page.waitForTimeout(400); await shot('05-up-end'); } await page.locator('.ls-up-skip').click(); await page.waitForTimeout(200); continue; }
+      // 抗議：受け入れる／抗議する → 誰の何に・理由
+      if (s.ls.phase === 'appeal' && s.top === 'lsBoard' && !shots.has('protest') && (await page.getByRole('button', { name: /^抗議する/ }).isEnabled().catch(() => false))) {
+        shots.add('protest'); await tap(/^抗議する/); await page.waitForTimeout(300); await fits('protest'); await shot('05-protest-pick'); await tap(/^もう限界$/); await tick(5); continue;
+      }
+      if (s.ls.phase === 'side' && s.top === 'lsBoard' && !shots.has('side') && (await page.locator('.ls-c-btn').count())) { shots.add('side'); await page.waitForTimeout(300); await shot('05-side'); }
       const want = { 2: 'food', 3: 'rest' }[s.ls.stage];
       if (want && s.ls.phase === 'meet' && !s.ls.hero.plan) { await page.evaluate((d) => { window.__fcSubmit({ t: 'plan', dest: d }); window.__fcSubmit({ t: 'ready' }); }, want); await tick(5); continue; }
       if (want && s.ls.phase === 'rooms' && !s.ls.hero.room && !visited.has(s.ls.stage)) { await roomVisit(s.ls.hero.plan, s.ls.stage); continue; }
@@ -153,16 +189,18 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
         // トイレ：右の壁の入口で右へ歩くと入る。入ったのは全員に見える
         shots.add('wc' + s.ls.stage);
         await setPos(17, 7); await walk('ArrowRight', 500);
-        await page.locator('.ls-wc').waitFor({ state: 'visible', timeout: 5000 });
-        await fits('wc'); await shot('05-wc');
+        await page.locator('.ls-wc-room').waitFor({ state: 'visible', timeout: 5000 });
+        await page.waitForTimeout(300); await shot('05-wc');
+        if (await page.locator('.ls-wc-red:enabled').count()) { await page.locator('.ls-wc-red').tap(); await page.waitForTimeout(200); await shot('05-wc-sneak'); }
         await tap(/^出る$/);
-        await page.locator('.ls-wc').waitFor({ state: 'detached', timeout: 3000 });
+        await page.locator('.ls-wc-room').waitFor({ state: 'detached', timeout: 3000 });
         await page.waitForTimeout(600);
         const seen = await page.evaluate(() => { const st = window.__fc.G.state.match.state; return st.events[st.p.hero.team].some((e) => e.kind === 'toilet' && e.who === 'hero' && e.stage === st.stage); });
         if (!seen) throw Error('toilet visit not recorded');
         continue;
       }
-      const moved = await auto();
+      // 次の部屋へは歩いて（自動の手で「次へ」を出すと、トイレの確認の前に進んでしまう）
+      const moved = s.ls.phase === 'next' ? false : await auto();
       if (!moved) await tick(30);
       if (s.ls.phase === 'next' && !(await snap()).top) { await setPos(10, 4); await walk('ArrowUp', 600); await page.waitForTimeout(800); }
     }

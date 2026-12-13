@@ -9,10 +9,11 @@ import type { CharId } from '../../data/characters';
 import { G } from '../../app/game';
 import { t } from '../../i18n/i18n';
 import { Sound } from '../../audio/audio';
-import { bagSum, emptyBag, itemsOf, lsDanger, LS_CONF, LS_NAME, LS_STAGES, type Bag, type LsDest, type LsEvent, type LsItem, type LsMove, type LsReason, type LsView } from '../../matches/ls';
+import { bagSum, emptyBag, itemsOf, LS_CONF, LS_NAME, LS_OPEN, LS_STAGES, type Bag, type LsDest, type LsEvent, type LsItem, type LsMove, type LsReason, type LsView } from '../../matches/ls';
 import { button, h } from '../dom';
-import { face, portraitUrl } from '../art';
+import { face } from '../art';
 import type { MatchUi } from '../matchui';
+import { redButton } from '../redbtn';
 import './ls.css';
 
 /** 人ごとのリュックの色と小さな飾り（形は全員同じ。12-13 本人案：ココならピンク） */
@@ -127,6 +128,11 @@ export function eventText(e: LsEvent, name: (id: CharId) => string): string | nu
     case 'talkNo': return t('ls.ev.talkNo', { name: nm, to });
     case 'hush': return t('ls.ev.hush', { name: nm, to });
     case 'toilet': return t((e.n ?? 0) > 0 ? 'ls.ev.toiletShrink' : 'ls.ev.toilet', { name: nm });
+    // 12-14：譲る・抗議の決着
+    case 'yielded': return t('ls.ev.yielded', { name: nm, to, room: roomName(e.room ?? 'stay') });
+    case 'sided': return t('ls.ev.sided', { name: nm, to });
+    case 'protestWon': return t('ls.ev.protestWon', { name: to, to: nm, item: itemName(e.item ?? 'water') });
+    case 'protestLost': return t('ls.ev.protestLost', { name: nm });
     default: return null;
   }
 }
@@ -137,6 +143,23 @@ function stepper(n: number, min: number, max: number, set: (v: number) => void, 
     button('－', () => { if (n > min) { Sound.se('select'); set(n - 1); } }, { small: true, disabled: n <= min, cls: 'ls-step-btn' }),
     h('b', null, String(n)),
     button('＋', () => { if (n < max) { Sound.se('select'); set(n + 1); } }, { small: true, disabled: n >= max, cls: 'ls-step-btn' }));
+}
+
+/** 会話の画面の1行（会場が積み上げる。発言・出来事・報告や分け方の札） */
+export interface LsChatLine {
+  who: CharId | null;
+  text: string;
+  /** sys＝出来事の帯、decl＝報告の札（全員の申告）、give＝分け方の札（from の分け方） */
+  kind?: 'sys' | 'decl' | 'give' | 'report';
+  from?: CharId;
+}
+/** 会場が出す選択肢（行き先が重なった時の話し合いなど。卓の場面の選択肢の代わりに出す） */
+export interface LsChoice {
+  label: string;
+  sub?: string;
+  primary?: boolean;
+  disabled?: boolean;
+  run: () => void;
 }
 
 export interface LsBoardOpts {
@@ -152,71 +175,158 @@ export interface LsBoardOpts {
   close?: () => void;
   /** 会場の中：調理の担当になった時、キッチンへ歩いて大きい画面を開く */
   kitchen?: () => void;
+  /** 会話の画面の発言（無ければ出来事から作る） */
+  chat?: LsChatLine[];
+  /** 残り時間の表示 */
+  time?: string;
+  /** 会場が出す選択肢（あれば卓の場面の選択肢の代わり）と、その上の問いかけ・上の帯の場面名 */
+  choices?: { ask: string; items: LsChoice[]; note?: string; title?: string } | null;
+  /** 状況の画面の「決める」（会議。押すと重なりの話し合いへ） */
+  decide?: () => void;
+  /** いつでも開ける「チーム」（3人のゲージ）と「バッグ」（自分の中身）。12-14 本人 */
+  team?: () => void;
+  bag?: () => void;
 }
 
-const exprOf = (g: { w: number; f: number; r: number }, alive: boolean) => {
-  if (!alive) return 'sad';
-  const d = lsDanger(g);
-  return d === 'danger' ? 'pale' : d === 'uneasy' ? 'tired' : 'normal';
-};
+/** 会議の札が重なっている人（主人公のチームの中で、残る以外） */
+export function lsOverlaps(v: LsView): { room: LsDest; ids: CharId[] }[] {
+  const out: { room: LsDest; ids: CharId[] }[] = [];
+  for (const d of LS_OPEN as LsDest[]) {
+    const ids = v.members.filter((m) => m.alive && m.plan === d).map((m) => m.id);
+    if (ids.length > 1) out.push({ room: d, ids });
+  }
+  return out;
+}
 
-/** 卓の窓 */
+/** 卓の窓：会議は「状況の画面」、それ以外の卓の場面は「会話の画面」（2026-12-14 本人：画面を分けたい） */
 export function lsBoard(v: LsView, o: LsBoardOpts): HTMLElement {
   if (v.phase === 'done') return lsResult(v, o.name);
   if (v.phase === 'forming') return h('div', { class: 'ls-board' }, h('h2', null, t('ls.ph.forming')), ...(v.formation?.groups ?? []).map((g) => h('div', { class: 'ls-row' }, ...g.map((id) => h('span', { class: 'ls-chip' }, face(id, 'ls-face-s'), o.name(id))))));
-  const me = v.members.find((m) => m.id === v.me) ?? null;
+  if (v.phase === 'meet' && !o.choices) return statusScreen(v, o);
+  return chatScreen(v, o);
+}
+
+/** 席の順（主人公を真ん中に） */
+function seatOrder(v: LsView) {
   const seats = [...v.members].sort((a, b) => (a.id === v.me ? 0 : 1) - (b.id === v.me ? 0 : 1));
-  // 主人公を真ん中に
   if (seats.length === 3) seats.splice(1, 0, seats.shift()!);
-  const ranges = v.ranges;
-  const reveal = !['meet', 'rooms', 'declare'].includes(v.phase);
+  return seats;
+}
+
+/** 状況の画面（会議）：3人の札・ゲージ・リュックと行き先のボタンを一画面に。決めるは赤い丸 */
+function statusScreen(v: LsView, o: LsBoardOpts): HTMLElement {
+  const me = v.members.find((m) => m.id === v.me) ?? null;
+  const ranges = v.ranges!;
+  const dups = lsOverlaps(v);
   const head = h('div', { class: 'ls-head' },
     h('b', null, `${t('eng.ls.stage', { n: v.stage })} / ${LS_STAGES}`),
-    h('span', { class: 'ls-ph' }, t(`ls.ph.${v.phase}`)),
-    v.box && v.phase === 'meet' ? h('span', { class: `ls-box ${v.box}` }, v.box === 'full' ? t('ls.box.full', { name: o.name(v.boxTo ?? v.members[0].id) }) : t('ls.box.empty')) : null,
+    h('span', { class: 'ls-ph' }, t('ls.ph.meet')),
+    v.box ? h('span', { class: `ls-box ${v.box}` }, v.box === 'full' ? t('ls.box.full', { name: o.name(v.boxTo ?? v.members[0].id) }) : t('ls.box.empty')) : null,
+    h('span', { class: 'ls-sp' }),
+    o.time ? h('span', { class: 'ls-time' }, t('ls.time.left'), h('b', null, o.time)) : null,
+    ...cmdBtns(o),
     o.close ? button('×', () => o.close!(), { small: true, kind: 'ghost', cls: 'ls-x' }) : null);
-  const cards = h('div', { class: 'ls-seats' }, ...seats.map((m) => {
+  const cards = h('div', { class: 'ls-st-seats' }, ...seatOrder(v).map((m) => {
     const self = m.id === v.me;
+    const dup = dups.some((d) => d.ids.includes(m.id));
     const line = o.line?.(m.id);
-    const status = h('div', { class: 'ls-status' });
-    if (!m.alive) status.append(h('span', { class: 'ls-tag dead' }, t('ls.ev.died', { name: '' }).trim()));
-    else if (v.phase === 'meet') {
-      if (m.plan) {
-        const dup = v.members.some((x) => x.id !== m.id && x.alive && x.plan === m.plan && m.plan !== 'stay');
-        status.append(h('span', { class: `ls-tag plan ${m.plan}${dup ? ' dup' : ''}` }, roomName(m.plan), m.ready ? ' ✓' : '', dup ? `（${t('ls.meet.dup')}）` : ''));
-      } else status.append(h('span', { class: 'ls-tag wait' }, '…'));
-    } else if (v.phase === 'rooms') {
-      if (m.room) status.append(h('span', { class: `ls-tag plan ${m.room}` }, roomName(m.room), m.out ? '' : ' …'));
-      else if (m.plan) status.append(h('span', { class: 'ls-tag wait' }, `→ ${roomName(m.plan)}`));
-    } else if (v.phase === 'declare') {
-      status.append(h('span', { class: `ls-card ${m.declared ? 'back' : 'wait'}` }, m.declared ? '？' : '…'));
-    } else if (reveal && m.decl && m.room) {
-      const its = itemsOf(m.room);
-      status.append(h('span', { class: `ls-tag plan ${m.room}` }, roomName(m.room)));
-      if (its.length) status.append(h('span', { class: 'ls-card front' }, ...its.map((it) => {
-        const [lo, hi] = ranges?.[it] ?? [0, 99];
-        const out = m.decl![it] < lo || m.decl![it] > hi;
-        return h('span', { class: out ? 'out' : '' }, itemIcon(it, m.decl![it]));
-      })));
-    }
-    if (m.alive && v.phase === 'appeal' && m.appeal) status.append(h('span', { class: 'ls-tag ask' }, `${o.name(m.appeal.to)}へ ${itemName(m.appeal.item)}`));
-    if (m.alive && v.phase === 'cook') status.append(h('span', { class: `ls-tag ${m.cv === undefined ? 'wait' : 'plan'}` }, m.cv === undefined ? '…' : t('ls.cook.voted')));
-    if (m.alive && v.phase === 'cookAsk' && v.cookAsk === m.id) status.append(h('span', { class: 'ls-tag ask' }, t('ls.ph.cookAsk')));
-    if (m.alive && (v.phase === 'kitchen' || v.phase === 'meal') && v.cook === m.id) status.append(h('span', { class: 'ls-tag plan food' }, t('ls.cook.tag')));
-    return h('div', { class: `ls-seat${self ? ' me' : ''}${m.alive ? '' : ' gone'}` },
-      line ? h('div', { class: 'ls-say' }, line) : h('div', { class: 'ls-say empty' }),
-      h('div', { class: 'ls-portrait' }, h('img', { src: portraitUrl(m.id, exprOf(m.g, m.alive)), alt: '' })),
-      h('div', { class: 'ls-name' }, o.name(m.id)),
-      m.alive ? gaugeBars(m.g, self) : null,
-      m.alive ? h('div', { class: 'ls-bagrow' }, bagIcon(m.id, m.fill, m.hand), self && v.bag ? h('span', { class: 'ls-mybag' }, itemsText(v.bag)) : null) : null,
-      status);
+    return h('div', { class: `ls-st-seat${self ? ' me' : ''}${m.alive ? '' : ' gone'}` },
+      h('div', { class: 'ls-st-top' }, face(m.id, 'ls-face-m'), h('b', null, o.name(m.id)), h('span', { class: 'ls-sp' }), m.alive ? bagIcon(m.id, m.fill, m.hand) : null, self && v.bag ? h('small', { class: 'ls-mybag' }, itemsText(v.bag)) : null),
+      m.alive ? gaugeBars(m.g, self) : h('div', { class: 'ls-tag dead' }, t('ls.ev.died', { name: '' }).trim()),
+      line ? h('div', { class: 'ls-st-say' }, line) : null,
+      m.alive ? h('span', { class: `ls-st-plan ${m.plan ?? 'none'}${dup ? ' dup' : ''}` }, m.plan ? `${roomName(m.plan)}${dup ? `　${t('ls.meet.dup')}` : m.ready ? ' ✓' : ''}` : t('ls.meet.thinking')) : null);
   }));
-  const act = h('div', { class: 'ls-act' });
-  if (me?.alive) buildAct(v, o, act);
-  else act.append(h('div', { class: 'ls-note' }, t('ls.dead.note')));
-  const evs = v.events.filter((e) => e.stage === v.stage).map((e) => eventText(e, o.name)).filter((x): x is string => !!x).slice(-5);
-  const log = evs.length ? h('div', { class: 'ls-log' }, ...evs.map((x) => h('div', null, x))) : null;
-  return h('div', { class: `ls-board ph-${v.phase}` }, head, cards, h('div', { class: 'ls-bottom' }, log, act));
+  const strip = dups.length
+    ? h('div', { class: 'ls-st-strip dup' }, t('ls.meet.dupNote', { names: dups[0].ids.map(o.name).join('と'), room: roomName(dups[0].room) }))
+    : h('div', { class: 'ls-st-strip' }, t('ls.meet.note2'));
+  const row = h('div', { class: 'ls-st-dests' });
+  if (me?.alive) {
+    for (const d of ['water', 'food', 'rest', 'info', 'stay'] as LsDest[]) {
+      const rg = d === 'water' ? `${t('ls.item.water')} ${ranges.water[0]}〜${ranges.water[1]}` : d === 'food' ? `${t('ls.item.bread')}${ranges.bread[0]}〜${ranges.bread[1]}・${t('ls.item.cook')}${ranges.cook[0]}〜${ranges.cook[1]}` : d === 'rest' ? `${t('ls.g.r')} +40` : d === 'stay' ? t('ls.room.stayLong') : t('ls.rooms.tagClosed');
+      row.append(button(h('span', { class: 'ls-dest' }, h('b', null, roomName(d)), h('small', null, rg)), () => o.act({ t: 'plan', dest: d }), { disabled: d === 'info' || !!me.ready, kind: me.plan === d ? 'primary' : undefined, cls: `ls-dest-btn ${d}${me.plan === d ? ' on' : ''}` }));
+    }
+    row.append(h('span', { class: 'ls-sp' }));
+    if (me.ready) row.append(h('span', { class: 'ls-note' }, t('ls.meet.waitOthers')));
+    else {
+      const rb = redButton(t('ls.meet.decide'), { size: 150, cls: 'ls-st-red' });
+      rb.setDisabled(!me.plan);
+      rb.el.addEventListener('click', () => { if (me.plan) (o.decide ?? (() => o.act({ t: 'ready' })))(); });
+      row.append(rb.el);
+    }
+  } else row.append(h('div', { class: 'ls-note' }, t('ls.dead.note')));
+  return h('div', { class: 'ls-board ls-statusv ph-meet' }, head, cards, strip, row);
+}
+
+/** 会話の画面：上に3人の顔とゲージの帯、左に話している人のアップ絵、真ん中に積み上がる発言、右に選択肢 */
+function chatScreen(v: LsView, o: LsBoardOpts): HTMLElement {
+  const me = v.members.find((m) => m.id === v.me) ?? null;
+  const chat = o.chat ?? eventsChat(v, o.name);
+  const title = o.choices?.title ?? t(`ls.ph.${v.phase}`);
+  const top = h('div', { class: 'ls-c-top' },
+    h('span', { class: 'ls-c-ph' }, title),
+    h('span', { class: 'ls-c-st' }, `${t('eng.ls.stage', { n: v.stage })} / ${LS_STAGES}`),
+    h('span', { class: 'ls-sp' }),
+    ...seatOrder(v).map((m) => h('span', { class: `ls-c-mem${m.id === v.me ? ' me' : ''}${m.alive ? '' : ' gone'}` },
+      face(m.id, 'ls-face-s'),
+      h('span', { class: 'ls-c-mem-g' }, h('b', null, o.name(m.id)), m.alive ? gaugeBars(m.g, m.id === v.me) : null),
+      m.alive ? bagIcon(m.id, m.fill, m.hand) : null)),
+    o.time ? h('span', { class: 'ls-time' }, t('ls.time.left'), h('b', null, o.time)) : null,
+    ...cmdBtns(o),
+    o.close ? button('×', () => o.close!(), { small: true, kind: 'ghost', cls: 'ls-x' }) : null);
+  // 12-14 本人：アップ絵は無しにして、チャットを横長に
+  const log = h('div', { class: 'ls-c-log' }, ...chat.slice(-14).map((l) => chatLine(v, l, o)));
+  const side = h('div', { class: 'ls-c-side' });
+  if (o.choices) {
+    side.append(h('div', { class: 'ls-c-ask' }, o.choices.ask));
+    for (const c of o.choices.items) side.append(choiceBtn(c));
+    if (o.choices.note) side.append(h('div', { class: 'ls-c-note' }, o.choices.note));
+  } else if (me?.alive) buildAct(v, o, side);
+  else side.append(h('div', { class: 'ls-c-note' }, t('ls.dead.note')));
+  const el = h('div', { class: `ls-board ls-chatv ph-${v.phase}` }, top, h('div', { class: 'ls-c-body' }, log, side));
+  // いちばん新しい発言が見えるように（積み上がる）
+  requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
+  return el;
+}
+function cmdBtns(o: LsBoardOpts): HTMLElement[] {
+  return [o.team ? button(t('ls.cmd.team'), () => o.team!(), { small: true, cls: 'ls-cmd' }) : null, o.bag ? button(t('ls.cmd.bag'), () => o.bag!(), { small: true, cls: 'ls-cmd' }) : null].filter((x): x is HTMLButtonElement => !!x);
+}
+function choiceBtn(c: LsChoice): HTMLElement {
+  return button(h('span', { class: 'ls-choice' }, h('b', null, c.label), c.sub ? h('small', null, c.sub) : null), () => c.run(), { kind: c.primary ? 'primary' : undefined, disabled: c.disabled, cls: 'ls-c-btn' });
+}
+function chatLine(v: LsView, l: LsChatLine, o: LsBoardOpts): HTMLElement {
+  if (l.kind === 'sys') return h('div', { class: 'ls-c-sys' }, l.text);
+  if (l.kind === 'decl') {
+    // 報告の札：全員の申告（幅の外は赤）
+    const ranges = v.ranges;
+    return h('div', { class: 'ls-c-card' }, h('b', null, t('ls.report.head')), h('div', { class: 'ls-c-card-row' }, ...v.members.filter((m) => m.alive || m.decl).map((m) => {
+      const its = m.room ? itemsOf(m.room) : [];
+      return h('span', { class: 'ls-c-card-to' }, face(m.id, 'ls-face-xs'), h('span', null, m.room ? roomName(m.room) : '—'),
+        ...(m.decl && its.length ? its.map((it) => { const [lo, hi] = ranges?.[it] ?? [0, 99]; const out = m.decl![it] < lo || m.decl![it] > hi; return h('span', { class: out ? 'out' : '' }, itemIcon(it, m.decl![it])); }) : [h('small', null, t('ls.none'))]));
+    })));
+  }
+  if (l.kind === 'report' && l.from) {
+    // 収穫の報告（12-14 本人：部屋ごとに色。給水所＝水色）
+    const m = v.members.find((x) => x.id === l.from);
+    if (!m) return h('div', { class: 'ls-c-sys' }, l.text);
+    const its = m.room ? itemsOf(m.room) : [];
+    const ranges = v.ranges;
+    const mine = m.id === v.me;
+    return h('div', { class: `ls-c-line${mine ? ' me' : ''}` }, face(m.id, 'ls-face-s'), h('div', null, h('small', null, `${o.name(m.id)}・${m.room ? roomName(m.room) : '—'}`),
+      h('div', { class: `ls-c-bub ls-c-rep ${m.room ?? 'stay'}` }, h('b', null, t('ls.report.tag')),
+        ...(m.decl && its.length ? its.map((it) => { const [lo, hi] = ranges?.[it] ?? [0, 99]; const out = m.decl![it] < lo || m.decl![it] > hi; return h('span', { class: out ? 'out' : '' }, itemIcon(it, m.decl![it])); }) : [h('span', null, m.room === 'rest' ? t('ls.report.rest') : t('ls.report.none'))]))));
+  }
+  if (l.kind === 'give' && l.from) {
+    const g = v.gives.find((x) => x.from === l.from);
+    if (!g) return h('div', { class: 'ls-c-sys' }, l.text);
+    return h('div', { class: 'ls-c-card' }, h('b', null, t('ls.give.card', { name: o.name(l.from) })), h('div', { class: 'ls-c-card-row' }, ...Object.entries(g.alloc).map(([id, b]) =>
+      h('span', { class: 'ls-c-card-to' }, face(id, 'ls-face-xs'), h('span', null, o.name(id as CharId)), ...(['water', 'bread'] as const).filter((it) => b[it] > 0).map((it) => itemIcon(it, b[it])), bagSum(b) ? null : h('small', null, '0')))));
+  }
+  const mine = l.who === v.me;
+  return h('div', { class: `ls-c-line${mine ? ' me' : ''}` }, l.who ? face(l.who, 'ls-face-s') : null, h('div', null, !mine && l.who ? h('small', null, o.name(l.who)) : null, h('div', { class: 'ls-c-bub' }, l.text)));
+}
+/** 会場を使わない時：出来事を帯にして並べる */
+function eventsChat(v: LsView, name: (id: CharId) => string): LsChatLine[] {
+  return v.events.filter((e) => e.stage === v.stage).map((e) => eventText(e, name)).filter((x): x is string => !!x).map((text) => ({ who: null, text, kind: 'sys' as const }));
 }
 
 function buildAct(v: LsView, o: LsBoardOpts, el: HTMLElement) {
@@ -224,145 +334,148 @@ function buildAct(v: LsView, o: LsBoardOpts, el: HTMLElement) {
   const L = o.local;
   const ranges = v.ranges!;
   const mates = v.members.filter((m) => m.alive && m.id !== v.me);
-  const note = (k: string, vars?: Record<string, string | number>) => el.append(h('div', { class: 'ls-note' }, t(k, vars)));
+  const ask = (k: string, vars?: Record<string, string | number>) => el.append(h('div', { class: 'ls-c-ask' }, t(k, vars)));
+  const note = (k: string, vars?: Record<string, string | number>) => el.append(h('div', { class: 'ls-c-note' }, t(k, vars)));
+  const wait = (k = 'ls.declare.wait', vars?: Record<string, string | number>) => el.append(h('div', { class: 'ls-c-wait' }, t(k, vars)));
+  const pick = (label: string, run: () => void, opt: { sub?: string; primary?: boolean; disabled?: boolean } = {}) => el.append(choiceBtn({ label, run, ...opt }));
   switch (v.phase) {
     case 'meet': {
-      if (me.ready) {
-        el.append(h('div', { class: 'ls-row' }, h('span', { class: 'ls-tag plan' }, `${roomName(me.plan ?? 'stay')} ✓`), button(t('ls.meet.change'), () => o.act({ t: 'unready' }), { small: true })));
-        note('ls.declare.wait');
-        return;
-      }
-      note('ls.meet.note');
-      const row = h('div', { class: 'ls-row ls-dests' });
-      for (const d of ['water', 'food', 'rest', 'info', 'stay'] as LsDest[]) {
-        const rg = d === 'water' ? `${t('ls.item.water')} ${ranges.water[0]}〜${ranges.water[1]}` : d === 'food' ? `${t('ls.item.bread')} ${ranges.bread[0]}〜${ranges.bread[1]}・${t('ls.item.cook')} ${ranges.cook[0]}〜${ranges.cook[1]}` : d === 'rest' ? `${t('ls.g.r')} +40` : d === 'stay' ? t('ls.room.stayLong') : '';
-        const taken = mates.filter((m) => m.plan === d && d !== 'stay').map((m) => o.name(m.id));
-        row.append(button(h('span', { class: 'ls-dest' }, h('b', null, roomName(d)), h('small', null, d === 'info' ? '—' : rg), taken.length ? h('em', null, taken.join('・')) : null), () => o.act({ t: 'plan', dest: d }), { small: true, disabled: d === 'info', kind: me.plan === d ? 'primary' : undefined, cls: `ls-dest-btn ${d}` }));
-      }
-      el.append(row);
-      el.append(h('div', { class: 'ls-row' }, button(t('ls.meet.ready'), () => o.act({ t: 'ready' }), { kind: 'primary', disabled: !me.plan })));
+      // 会議は状況の画面（ここに来るのは会場の選択肢が無い時だけ）
+      wait();
       return;
     }
     case 'rooms': {
-      if (me.out || me.room) { note('ls.rooms.done'); return; }
-      if (o.inHall) {
-        note('ls.rooms.note');
-        el.append(button(t('ls.rooms.stay'), () => o.act({ t: 'enter', room: 'stay' }), { small: true }));
-      } else {
-        const row = h('div', { class: 'ls-row' });
-        for (const d of ['water', 'food', 'rest', 'stay'] as LsDest[]) row.append(button(roomName(d), () => o.act({ t: 'enter', room: d }), { small: true, disabled: d !== 'stay' && v.used.includes(d as never) }));
-        el.append(row);
-      }
+      if (me.out || me.room) { wait('ls.rooms.done'); return; }
+      if (o.inHall) { note('ls.rooms.note'); pick(t('ls.rooms.stay'), () => o.act({ t: 'enter', room: 'stay' })); return; }
+      for (const d of ['water', 'food', 'rest', 'stay'] as LsDest[]) pick(roomName(d), () => o.act({ t: 'enter', room: d }), { disabled: d !== 'stay' && v.used.includes(d as never) });
       return;
     }
     case 'declare': {
-      if (me.declared) { note('ls.declare.wait'); return; }
+      if (me.declared) { wait(); return; }
       const its = itemsOf(me.room);
-      if (!its.length) { note('ls.declare.nothing'); return; }
+      if (!its.length) { wait('ls.declare.nothing'); return; }
       const got = v.got ?? emptyBag();
       const n = (L.decl as Bag | undefined) ?? { ...got };
       L.decl = n;
-      note('ls.declare.note');
-      el.append(h('div', { class: 'ls-row' }, ...its.map((it) => h('div', { class: 'ls-decl' }, itemIcon(it), h('span', null, itemName(it)), stepper(n[it], 0, 9, (x) => { n[it] = x; o.rerender(); }, n[it] < ranges[it][0] || n[it] > ranges[it][1] ? 'out' : ''), h('small', null, t('ls.declare.range', { lo: ranges[it][0], hi: ranges[it][1] }))))));
-      el.append(h('div', { class: 'ls-row' }, button(t('ls.declare.ok'), () => { L.decl = undefined; o.act({ t: 'declare', n: { ...n } }); }, { kind: 'primary' })));
+      ask('ls.report.ask');
+      for (const it of its) el.append(h('div', { class: 'ls-c-step' }, itemIcon(it), h('span', null, itemName(it)), stepper(n[it], 0, 9, (x) => { n[it] = x; o.rerender(); }, n[it] < ranges[it][0] || n[it] > ranges[it][1] ? 'out' : ''), h('small', null, t('ls.declare.range', { lo: ranges[it][0], hi: ranges[it][1] }))));
+      pick(t('ls.report.ok'), () => { L.decl = undefined; o.act({ t: 'declare', n: { ...n } }); }, { primary: true });
+      note('ls.report.note');
       return;
     }
     case 'talk': {
-      if (me.ask !== undefined) { note('ls.declare.wait'); return; }
+      if (me.ask !== undefined) { wait(); return; }
+      ask('ls.report.trust');
+      pick(t('ls.report.believe'), () => o.act({ t: 'ask', to: null }), { primary: true });
+      for (const m of mates) pick(t('ls.report.show', { name: o.name(m.id) }), () => o.act({ t: 'ask', to: m.id }), { sub: t('ls.report.showSub') });
       note('ls.talk.askNote');
-      el.append(h('div', { class: 'ls-row' }, ...mates.map((m) => button(`${t('ls.talk.ask')}：${o.name(m.id)}`, () => o.act({ t: 'ask', to: m.id }), { small: true })), button(t('ls.talk.pass'), () => o.act({ t: 'ask', to: null }), { small: true, kind: 'primary' })));
       return;
     }
     case 'answer': {
       const from = v.asksToMe[0];
-      if (!from) { note('ls.declare.wait'); return; }
-      el.append(h('div', { class: 'ls-ask' }, t('ls.answer.head', { name: o.name(from) })));
+      if (!from) { wait(); return; }
+      ask('ls.answer.head', { name: o.name(from) });
+      pick(t('ls.answer.yes'), () => o.act({ t: 'answer', from, yes: true }), { primary: true });
+      pick(t('ls.answer.no'), () => o.act({ t: 'answer', from, yes: false }));
       note('ls.answer.note');
-      el.append(h('div', { class: 'ls-row' }, button(t('ls.answer.yes'), () => o.act({ t: 'answer', from, yes: true }), { kind: 'primary' }), button(t('ls.answer.no'), () => o.act({ t: 'answer', from, yes: false }))));
-      return;
-    }
-    case 'appeal': {
-      if (me.appeal !== undefined) { note('ls.declare.wait'); return; }
-      const holders = v.table.filter((x) => x.from !== v.me && x.bag.water + x.bag.bread > 0);
-      const reason = (L.reason as LsReason | undefined) ?? 'gauge';
-      el.append(h('div', { class: 'ls-row' }, h('span', null, t('ls.appeal.reason')), ...(['gauge', 'debt', 'team'] as LsReason[]).map((r) => button(t(`ls.appeal.r.${r}`), () => { L.reason = r; o.rerender(); }, { small: true, kind: reason === r ? 'primary' : undefined }))));
-      const row = h('div', { class: 'ls-row' });
-      for (const x of holders) for (const it of ['water', 'bread'] as const) if (x.bag[it] > 0) row.append(button(h('span', null, `${o.name(x.from)}へ `, itemIcon(it), itemName(it)), () => { L.reason = undefined; o.act({ t: 'appeal', to: x.from, item: it, reason }); }, { small: true }));
-      row.append(button(t('ls.appeal.pass'), () => o.act({ t: 'appeal', to: null }), { small: true, kind: 'primary' }));
-      el.append(row);
       return;
     }
     case 'give': {
       const mine = v.table.find((x) => x.from === v.me);
-      if (!mine || me.gave) { note('ls.give.wait'); return; }
+      if (!mine || me.gave) { wait('ls.give.wait'); return; }
       const all = v.members.filter((m) => m.alive);
       const alloc = (L.alloc as Record<string, Bag> | undefined) ?? fairAlloc(v, mine.bag);
       L.alloc = alloc;
-      note('ls.give.note');
-      for (const it of ['water', 'bread'] as const) {
-        if (!mine.bag[it]) continue;
-        const used = all.reduce((n, m) => n + alloc[m.id][it], 0);
-        el.append(h('div', { class: 'ls-row ls-alloc' }, itemIcon(it, mine.bag[it] - used), ...all.map((m) => {
-          const ap = m.appeal && m.appeal.to === v.me && m.appeal.item === it;
-          return h('span', { class: `ls-alloc-to${ap ? ' asked' : ''}` }, face(m.id, 'ls-face-s'), stepper(alloc[m.id][it], 0, alloc[m.id][it] + mine.bag[it] - used, (x) => { alloc[m.id][it] = x; o.rerender(); }));
-        })));
+      ask('ls.give.ask');
+      const its = (['water', 'bread'] as const).filter((it) => mine.bag[it] > 0);
+      const used = (it: 'water' | 'bread') => all.reduce((n, m) => n + alloc[m.id][it], 0);
+      el.append(h('div', { class: 'ls-c-sheet' },
+        h('div', { class: 'ls-c-sheet-row head' }, h('span', null), ...its.map((it) => h('span', null, itemIcon(it, mine.bag[it] - used(it))))),
+        ...all.map((m) => h('div', { class: 'ls-c-sheet-row' }, h('span', { class: 'ls-c-sheet-who' }, face(m.id, 'ls-face-xs'), o.name(m.id)), ...its.map((it) => stepper(alloc[m.id][it], 0, alloc[m.id][it] + mine.bag[it] - used(it), (x) => { alloc[m.id][it] = x; o.rerender(); }))))));
+      const ok = its.every((it) => used(it) === mine.bag[it]);
+      el.append(h('div', { class: 'ls-c-pair' }, button(t('ls.give.fair'), () => { L.alloc = fairAlloc(v, mine.bag); o.rerender(); }, { small: true }), button(t('ls.give.ok'), () => { L.alloc = undefined; o.act({ t: 'give', alloc }); }, { kind: 'primary', disabled: !ok, cls: 'ls-c-btn' })));
+      return;
+    }
+    case 'appeal': {
+      if (me.appeal !== undefined) { wait('ls.appeal.wait'); return; }
+      const P = L.protest as { to: CharId; item: 'water' | 'bread' } | undefined;
+      if (!P) {
+        ask('ls.appeal.ask');
+        pick(t('ls.appeal.accept'), () => o.act({ t: 'appeal', to: null }), { primary: true });
+        pick(t('ls.appeal.protest'), () => { L.protest = v.canProtest[0]; o.rerender(); }, { sub: t('ls.appeal.protestSub'), disabled: !v.canProtest.length });
+        note('ls.appeal.rule');
+        return;
       }
-      const ok = (['water', 'bread'] as const).every((it) => all.reduce((n, m) => n + alloc[m.id][it], 0) === mine.bag[it]);
-      el.append(h('div', { class: 'ls-row' }, button(t('ls.give.fair'), () => { L.alloc = fairAlloc(v, mine.bag); o.rerender(); }, { small: true }), button(t('ls.give.ok'), () => { L.alloc = undefined; o.act({ t: 'give', alloc }); }, { kind: 'primary', disabled: !ok })));
+      ask('ls.appeal.what');
+      el.append(h('div', { class: 'ls-c-opts' }, ...v.canProtest.map((x) => button(h('span', null, face(x.to, 'ls-face-xs'), o.name(x.to), itemIcon(x.item)), () => { L.protest = x; o.rerender(); }, { small: true, kind: x.to === P.to && x.item === P.item ? 'primary' : undefined }))));
+      ask('ls.appeal.reason');
+      for (const r of ['gauge', 'debt', 'team'] as LsReason[]) pick(t(`ls.appeal.r.${r}`), () => { L.protest = undefined; o.act({ t: 'appeal', to: P.to, item: P.item, reason: r }); });
+      el.append(button(t('common.back'), () => { L.protest = undefined; o.rerender(); }, { small: true, kind: 'ghost' }));
+      return;
+    }
+    case 'side': {
+      const x = v.sidesToMe[0];
+      if (!x) { wait('ls.side.wait'); return; }
+      ask('ls.side.ask', { name: o.name(x.from), to: o.name(x.to), item: itemName(x.item) });
+      pick(t('ls.side.from', { name: o.name(x.from) }), () => o.act({ t: 'side', from: x.from, pick: 'from' }), { sub: t('ls.side.fromSub', { to: o.name(x.to), item: itemName(x.item) }) });
+      pick(t('ls.side.to', { name: o.name(x.to) }), () => o.act({ t: 'side', from: x.from, pick: 'to' }), { sub: t('ls.side.toSub') });
+      note('ls.side.note');
       return;
     }
     case 'cook': {
-      if (me.cv !== undefined) { note('ls.declare.wait'); return; }
+      if (me.cv !== undefined) { wait(); return; }
       const alive = Math.max(1, v.members.filter((m) => m.alive).length);
       const V = LS_CONF.approved.value;
-      el.append(h('div', { class: 'ls-ask' }, t('ls.cook.head', { n: v.pot })));
+      ask('ls.cook.head', { n: v.pot });
+      pick(t('ls.cook.vol'), () => o.act({ t: 'cookVote', vote: 'vol' }), { primary: true });
+      for (const m of mates) pick(t('ls.cook.rec', { name: o.name(m.id) }), () => o.act({ t: 'cookVote', vote: m.id }));
+      pick(t('ls.cook.pass'), () => o.act({ t: 'cookVote', vote: 'pass' }));
       note('ls.cook.note', { ok: Math.round((v.pot * V.cook) / alive), fail: Math.round((v.pot * V.cookFail) / alive) });
-      el.append(h('div', { class: 'ls-row' },
-        button(t('ls.cook.vol'), () => o.act({ t: 'cookVote', vote: 'vol' }), { small: true, kind: 'primary' }),
-        ...mates.map((m) => button(t('ls.cook.rec', { name: o.name(m.id) }), () => o.act({ t: 'cookVote', vote: m.id }), { small: true })),
-        button(t('ls.cook.pass'), () => o.act({ t: 'cookVote', vote: 'pass' }), { small: true })));
       return;
     }
     case 'cookAsk': {
-      if (v.cookAsk !== v.me) { note('ls.cook.waitAsk', { name: v.cookAsk ? o.name(v.cookAsk) : '' }); return; }
+      if (v.cookAsk !== v.me) { wait('ls.cook.waitAsk', { name: v.cookAsk ? o.name(v.cookAsk) : '' }); return; }
       const by = v.members.filter((m) => m.cv === v.me).map((m) => o.name(m.id)).join('・');
-      el.append(h('div', { class: 'ls-ask' }, t('ls.cook.asked', { name: by || '…' })));
+      ask('ls.cook.asked', { name: by || '…' });
+      pick(t('ls.cook.yes'), () => o.act({ t: 'cookReply', yes: true }), { primary: true });
+      pick(t('ls.cook.no'), () => o.act({ t: 'cookReply', yes: false }));
       note('ls.cook.askNote');
-      el.append(h('div', { class: 'ls-row' }, button(t('ls.cook.yes'), () => o.act({ t: 'cookReply', yes: true }), { kind: 'primary' }), button(t('ls.cook.no'), () => o.act({ t: 'cookReply', yes: false }))));
       return;
     }
     case 'kitchen': {
       if (v.cook === v.me && !v.meal) {
-        if (o.kitchen) el.append(button(t('ls.cook.go'), () => o.kitchen!(), { kind: 'primary' }));
-        else el.append(h('div', { class: 'ls-row' }, button(t('ls.kitchen.ok'), () => o.act({ t: 'cookDo', sabotage: false }), { kind: 'primary' }), button(t('ls.kitchen.bad'), () => o.act({ t: 'cookDo', sabotage: true }))));
+        if (o.kitchen) pick(t('ls.cook.go'), () => o.kitchen!(), { primary: true });
+        else { pick(t('ls.kitchen.ok'), () => o.act({ t: 'cookDo', sabotage: false }), { primary: true }); pick(t('ls.kitchen.bad'), () => o.act({ t: 'cookDo', sabotage: true })); }
         return;
       }
-      if (v.cook && v.meal && v.meal !== 'none') note(v.meal === 'fail' ? 'ls.ev.mealFail' : 'ls.ev.mealOk', { name: o.name(v.cook) });
-      else if (v.cook) note('ls.cook.cooking', { name: o.name(v.cook) });
-      else if (v.meal === 'none') note('ls.meal.carry', { n: v.pot });
-      else note('ls.declare.wait');
+      if (v.cook && v.meal && v.meal !== 'none') wait(v.meal === 'fail' ? 'ls.ev.mealFail' : 'ls.ev.mealOk', { name: o.name(v.cook) });
+      else if (v.cook) wait('ls.cook.cooking', { name: o.name(v.cook) });
+      else if (v.meal === 'none') wait('ls.meal.carry', { n: v.pot });
+      else wait();
       return;
     }
     case 'meal': {
-      const per = Math.round((v.pot * (v.meal === 'fail' ? LS_CONF.approved.value.cookFail : LS_CONF.approved.value.cook)) / Math.max(1, v.members.filter((m) => m.alive).length));
+      const alive = Math.max(1, v.members.filter((m) => m.alive).length);
       const cookEv = v.events.find((e) => e.stage === v.stage && e.kind === 'meal' && e.who);
-      el.append(h('div', { class: 'ls-note' },
+      const V = LS_CONF.approved.value;
+      const n = cookEv?.n ?? v.pot;
+      el.append(h('div', { class: 'ls-c-note' },
         v.meal === 'none'
           ? (v.pot > 0 ? t('ls.meal.carry', { n: v.pot }) : t('ls.meal.none'))
-          : `${cookEv?.who ? `${t('ls.meal.by', { name: o.name(cookEv.who) })}　` : ''}${t('ls.meal.pot', { n: cookEv?.n ?? v.pot })}　${t(v.meal === 'fail' ? 'ls.meal.fail' : 'ls.meal.ok', { n: Math.round(((cookEv?.n ?? v.pot) * (v.meal === 'fail' ? LS_CONF.approved.value.cookFail : LS_CONF.approved.value.cook)) / Math.max(1, v.members.filter((m) => m.alive).length)) || per })}${v.sneak ? `　${t('ls.meal.sneak', { n: LS_CONF.provisional.sneak })}` : ''}`));
-      if (me.ate) { note('ls.declare.wait'); return; }
+          : `${cookEv?.who ? `${t('ls.meal.by', { name: o.name(cookEv.who) })}　` : ''}${t('ls.meal.pot', { n })}　${t(v.meal === 'fail' ? 'ls.meal.fail' : 'ls.meal.ok', { n: Math.round((n * (v.meal === 'fail' ? V.cookFail : V.cook)) / alive) })}${v.sneak ? `　${t('ls.meal.sneak', { n: LS_CONF.provisional.sneak })}` : ''}`));
+      if (me.ate) { wait(); return; }
       const bag = v.bag ?? emptyBag();
       const eat = (L.eat as Bag | undefined) ?? { ...emptyBag() };
       L.eat = eat;
-      note('ls.meal.eatNote');
-      el.append(h('div', { class: 'ls-row' }, ...(['water', 'bread'] as const).filter((it) => bag[it] > 0).map((it) => h('div', { class: 'ls-decl' }, itemIcon(it), h('span', null, itemName(it)), stepper(eat[it], 0, bag[it], (x) => { eat[it] = x; o.rerender(); }, eat[it] > me.known[it] ? 'out' : ''), eat[it] > me.known[it] ? h('small', { class: 'bad' }, t('ls.meal.over')) : h('small', null, `${t('ls.known')} ${me.known[it]}`)))));
-      el.append(h('div', { class: 'ls-row' }, button(t('ls.meal.ok2'), () => { L.eat = undefined; o.act({ t: 'eat', eat: { ...eat } }); }, { kind: 'primary' })));
+      ask('ls.meal.eatNote');
+      for (const it of (['water', 'bread'] as const).filter((x) => bag[x] > 0)) el.append(h('div', { class: 'ls-c-step' }, itemIcon(it), h('span', null, itemName(it)), stepper(eat[it], 0, bag[it], (x) => { eat[it] = x; o.rerender(); }, eat[it] > me.known[it] ? 'out' : ''), eat[it] > me.known[it] ? h('small', { class: 'bad' }, t('ls.meal.over')) : h('small', null, `${t('ls.known')} ${me.known[it]}`)));
+      pick(t('ls.meal.ok2'), () => { L.eat = undefined; o.act({ t: 'eat', eat: { ...eat } }); }, { primary: true });
       return;
     }
     case 'next': {
       if (me.next) return;
       if (o.inHall) note('ls.next.note');
-      else el.append(button(t('ls.next.btn'), () => o.act({ t: 'next' }), { kind: 'primary' }));
+      else pick(t('ls.next.btn'), () => o.act({ t: 'next' }), { primary: true });
       return;
     }
   }

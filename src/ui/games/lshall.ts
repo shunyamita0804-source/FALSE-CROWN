@@ -21,8 +21,8 @@ import { requestRender } from '../../display/renderGate';
 import { t } from '../../i18n/i18n';
 import { Input } from '../../input/InputState';
 import { ccGroup } from '../../matches/cc';
-import { emptyBag, LS, LS_CONF, lsFill, lsWeakSpeech, LS_NAME, LS_STAGES, lsAlive, lsCanTalk, lsCanToilet, lsDanger, lsPending, lsFormingMs, lsPhaseMs, lsSubmit, lsTalk, lsTeamOf, lsThird, lsTick, lsTimeout, lsValid, lsView, type Bag, type LsDest, type LsMove, type LsRoom, type LsState, type LsTalkKind } from '../../matches/ls';
-import { lsAcceptTalk, lsTrustOf } from '../../matches/ls_npc';
+import { emptyBag, LS, LS_CONF, lsTrust, lsFill, lsWeakSpeech, LS_NAME, LS_STAGES, lsAlive, lsCanSnack, lsCanTalk, lsCanToilet, lsDanger, lsPending, lsFormingMs, lsPhaseMs, lsSubmit, lsTalk, lsTeamOf, lsThird, lsTick, lsTimeout, lsValid, lsView, type Bag, type LsDest, type LsMove, type LsRoom, type LsState, type LsTalkKind } from '../../matches/ls';
+import { lsAcceptTalk, lsToiletEat, lsTrustOf, lsWillYield, lsYieldDest } from '../../matches/ls_npc';
 import { tn } from '../../npc/speech';
 import { setFieldRules } from '../../world/fieldrules';
 import { ROOMS } from '../../world/maps';
@@ -34,16 +34,22 @@ import type { HallCommand, HallHooks, HallTalkApi } from '../hall';
 import type { MatchUi } from '../matchui';
 import { setWorldCanvas } from '../worldcanvas';
 import { hslice, lsArt, put, tinted } from './lsart';
-import { bagIcon, bagOpenIcon, eventText, itemIcon, itemName, lsBoard, roomName } from './ls';
+import { bagIcon, bagOpenIcon, eventText, gaugeBars, itemIcon, itemName, itemsText, lsBoard, lsOverlaps, roomName, type LsChatLine, type LsChoice } from './ls';
 import { lsRooms, type LsSmallRoom } from './lsroom';
 
 export const LS_COMMON = 'ls_common';
+/** トイレの中の仮の絵（あまり綺麗ではない和式の便器。正式は依頼ZIP「キッチンとトイレの大画面」の和式版） */
+const WC_ART = `<svg viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="wt" width="80" height="80" patternUnits="userSpaceOnUse"><rect width="80" height="80" fill="#8f9a92"/><path d="M0 0H80V80" fill="none" stroke="#5d665f" stroke-width="3"/></pattern><radialGradient id="wv" cx="50%" cy="55%" r="70%"><stop offset="55%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".75"/></radialGradient></defs><rect width="1280" height="300" fill="#b9b49a"/><rect y="0" width="1280" height="300" fill="#6b5a3a" opacity=".18"/><rect y="300" width="1280" height="420" fill="url(#wt)"/><path d="M0 300H1280" stroke="#4a4a40" stroke-width="6"/><circle cx="210" cy="120" r="40" fill="#8a7a50" opacity=".25"/><path d="M980 60q30 80 10 200" stroke="#7a6a44" stroke-width="10" opacity=".25" fill="none"/><rect x="1060" y="150" width="70" height="90" rx="8" fill="#d8d2bc" stroke="#6a6450" stroke-width="4"/><circle cx="1095" cy="195" r="22" fill="#ece6d0" stroke="#8a826a" stroke-width="3"/><g transform="translate(470 330)"><ellipse cx="170" cy="150" rx="210" ry="110" fill="#d9d4c2" stroke="#6f6a5a" stroke-width="6"/><ellipse cx="170" cy="160" rx="150" ry="70" fill="#a9a48f"/><ellipse cx="170" cy="175" rx="70" ry="32" fill="#4c5a4e"/><path d="M-30 120q200-150 400 0q-40-110-200-120q-160 10-200 120z" fill="#ebe6d4" stroke="#6f6a5a" stroke-width="6"/><path d="M40 210q40 20 80 5" stroke="#8a6a30" stroke-width="6" opacity=".45" fill="none"/></g><circle cx="300" cy="640" r="34" fill="#6a5a30" opacity=".2"/><circle cx="960" cy="600" r="24" fill="#6a5a30" opacity=".18"/><rect width="1280" height="720" fill="url(#wv)"/></svg>`;
 /** 扉の x（マス）。左から 給水所・食糧庫・次の部屋・仮眠室・情報室 */
 const DOOR_X: Record<LsRoom | 'next', number> = { water: 3, food: 7, next: 10, rest: 13, info: 17 };
 const DOOR_ORDER: (LsRoom | 'next')[] = ['water', 'food', 'next', 'rest', 'info'];
 /** 卓の席（3人） */
 const SEATS = [{ x: 8, y: 7 }, { x: 10, y: 9 }, { x: 12, y: 7 }];
-const TABLE_PHASES = ['meet', 'declare', 'talk', 'answer', 'appeal', 'give', 'cook', 'cookAsk', 'kitchen', 'meal'];
+const TABLE_PHASES = ['meet', 'declare', 'talk', 'answer', 'give', 'appeal', 'side', 'cook', 'cookAsk', 'kitchen', 'meal'];
+/** 卓の真ん中（主人公がここに近づくと会議が始まる） */
+const TABLE_C = { x: 10, y: 7.5 };
+/** 会話の画面に帯として出す出来事 */
+const CHAT_SYS = new Set(['box', 'boxEmpty', 'defied', 'lockedOut', 'outOfRange', 'short', 'missed', 'underHand', 'showAsk', 'shown', 'stash', 'clean', 'refused', 'appeal', 'withheld', 'sided', 'protestWon', 'protestLost', 'yielded', 'cookBy', 'cookRec', 'cookRefused', 'noCook', 'meal', 'toilet', 'died', 'bagOpened', 'pactBroken', 'pactKept', 'ate', 'ateStash']);
 /** キッチン（左の壁）の前・トイレ（右の壁）の入口（マス） */
 const KITCHEN = { x: 1, y: 6 };
 const WC = { x: 18, y: 7 };
@@ -66,7 +72,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   /** NPC が次に手を出す時刻（s.t） */
   const nextAt = new Map<CharId, number>();
   /** 共用部屋の中の NPC の動き（扉へ歩く→部屋の中→卓へ戻る） */
-  const walk = new Map<CharId, { state: 'toDoor' | 'inside' | 'back' | 'toWc' | 'wc'; room: LsDest; until: number; ret?: 'back' }>();
+  const walk = new Map<CharId, { state: 'toDoor' | 'inside' | 'back' | 'toWc' | 'wc'; room: LsDest; until: number; ret?: 'back'; eat?: Bag }>();
   /** 主人公がトイレの中・キッチンの大きい画面 */
   let inWc = false;
   /** キッチンへ向かう NPC の担当（手を出す時刻） */
@@ -76,6 +82,28 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   /** チームの出来事を台詞にしたところ */
   let seenEvents = 0;
   const formNext = new Map<CharId, number>();
+  /**
+   * 2026-12-14 本人：部屋に入っていきなり卓は嫌。アップ絵の会話（event）→ 共用部屋を歩く・トイレだけ（walk）→ 卓に近づくと会議（table）
+   * → 行き先が重なったら話し合い（talk）→ 全員が決めた（done）。
+   */
+  let gather: 'event' | 'walk' | 'table' | 'talk' | 'done' = 'done';
+  let gatherAt = 0;
+  /** 会話の画面の発言（このステージの分） */
+  let chat: LsChatLine[] = [];
+  let chatStage = -1;
+  /** 会場が出す選択肢（行き先が重なった時の話し合い） */
+  let choices: { ask: string; items: LsChoice[]; note?: string; title?: string } | null = null;
+  let choiceSeq = 0;
+  const setChoices = (c: typeof choices) => { choices = c; choiceSeq++; paintBoard(true); };
+  const pushChat = (l: LsChatLine) => {
+    if (chatStage !== s.stage) { chat = []; chatStage = s.stage; }
+    const last = chat[chat.length - 1];
+    if (last && last.who === l.who && last.text === l.text && last.kind === l.kind) return;
+    chat.push(l);
+    if (chat.length > 60) chat.splice(0, chat.length - 60);
+  };
+  /** 会話の画面が出ている場面（会議の話し合いを含む） */
+  const chatOn = () => (TABLE_PHASES.includes(s.phase) && s.phase !== 'meet') || gather === 'talk';
   const hashOf = (id: string, salt = 0) => { let x = salt * 7 + s.stage * 13; for (const c of `${id}|${s.phase}`) x = (x * 31 + c.charCodeAt(0)) >>> 0; return x; };
   const heroTeam = () => lsTeamOf(s, 'hero');
   const heroAlive = () => !!s.p.hero?.alive;
@@ -242,6 +270,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     lines.set(id, { text, until: game.simTime + ms });
     const a = game.actors[id];
     if (a) a.bubble = { text, until: game.simTime + ms };
+    if (chatOn()) pushChat({ who: id, text });
   };
   /**
    * 弱った口調（設計書 8 章）：不安＝最初の一文だけ・「！」を落とす、危ない＝途切れる（「……」で始まって終わる）。
@@ -279,6 +308,13 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       const e = evs[seenEvents];
       if (e.vis && !e.vis.includes('hero')) continue;
       const other = (not: CharId[]) => lsAlive(s, g).find((x) => x !== 'hero' && !not.includes(x));
+      // 会話の画面：出来事の帯（分け方は1人1枚の札にまとめる）
+      if (e.stage === s.stage) {
+        if ((e.kind === 'gave' || e.kind === 'withheld') && e.who) {
+          if (!chat.some((l) => l.kind === 'give' && l.from === e.who)) pushChat({ who: null, text: eventText(e, name) ?? '', kind: 'give', from: e.who });
+          if (e.kind === 'withheld') pushChat({ who: null, text: eventText(e, name) ?? '', kind: 'sys' });
+        } else if (CHAT_SYS.has(e.kind)) { const tx = eventText(e, name); if (tx) pushChat({ who: null, text: tx, kind: 'sys' }); }
+      }
       switch (e.kind) {
         case 'box': { const sp = other([]); if (sp) say(sp, tl('boxFull', sp)); break; }
         case 'boxEmpty': { const sp = other([]); if (sp) say(sp, tl('boxEmpty', sp)); Sound.se('error'); break; }
@@ -305,6 +341,11 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
           break;
         }
         case 'share': if (e.who && e.who !== 'hero' && e.to === 'hero') say(e.who, tl('share', e.who)); break;
+        // 抗議の決着：3人目の一言・渡した人／通らなかった人の一言
+        case 'sided': if (e.who && e.who !== 'hero' && e.to) say(e.who, tl(e.about && s.p[e.to]?.appeal?.to === e.about ? 'side.from' : 'side.to', e.who, { name: name(e.to) })); break;
+        case 'protestWon': if (e.to && e.to !== 'hero') setTimeout(() => !dead && say(e.to!, tl('protest.give', e.to!, { item: itemName(e.item ?? 'water') })), 1200); break;
+        case 'protestLost': if (e.who && e.who !== 'hero') setTimeout(() => !dead && say(e.who!, tl('protest.lost', e.who!)), 1200); break;
+        case 'yielded': if (e.to && e.to !== 'hero' && e.who === 'hero') say(e.to, tl('dup.thanks', e.to)); break;
         default: break;
       }
     }
@@ -313,6 +354,9 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   function reactDeclares() {
     const g = heroTeam();
     if (!g) return;
+    // 収穫の報告：数を出し終わったら、1人ずつ部屋の色の吹き出しで（12-14 本人）
+    pushChat({ who: null, text: t('ls.report.open'), kind: 'sys' });
+    for (const id of g.ids) if (s.p[id].alive && s.p[id].decl) pushChat({ who: id, text: '', kind: 'report', from: id });
     const al = lsAlive(s, g);
     for (const id of al) {
       const p = s.p[id];
@@ -323,7 +367,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       const [lo, hi] = g.ranges[it];
       const n = p.decl[it];
       if (n < lo || n > hi) continue; // 幅の外は出来事の方で言う
-      say(sp, tl(n === lo && hi > lo ? 'react.low' : 'react.good', sp, { n: `${t(`ls.item.${it}`)}${n}` }));
+      say(sp, tl(n === lo && hi > lo ? 'react.low' : 'react.good', sp, { n: `${name(id)}の${t(`ls.item.${it}`)}${n}` }));
     }
   }
   /** 最後の一言（関係と直前の行動で変わる） */
@@ -354,17 +398,35 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (!boardEl) return;
     const v = lsView(s, 'hero');
     const ls = [...lines.entries()].filter(([, l]) => l.until > game.simTime).map(([id, l]) => `${id}:${l.text}`).join('|');
-    const key = `${s.seq}|${ls}|${JSON.stringify(ui.local)}`;
+    const lim = lsPhaseMs(s);
+    const time = lim ? fmtTime(Math.max(0, lim - (s.t - s.phaseAt))) : '';
+    const key = `${s.seq}|${ls}|${JSON.stringify(ui.local)}|${chat.length}|${choiceSeq}|${time}`;
     if (!force && key === boardKey) return;
     boardKey = key;
-    boardEl.replaceChildren(lsBoard(v, { act, name, local: ui.local, rerender: () => paintBoard(true), line: lineOf, inHall: true, close: closeBoard, kitchen: () => void heroKitchen() }));
+    boardEl.replaceChildren(lsBoard(v, { act, name, local: ui.local, rerender: () => paintBoard(true), line: lineOf, inHall: true, close: closeBoard, kitchen: () => void heroKitchen(), chat: chatStage === s.stage ? chat : [], time, choices, decide, team: () => openTeam(), bag: () => openBag() }));
   }
   function act(m: LsMove) {
     if (dead || !lsValid(s, 'hero', m)) { Sound.se('error'); return; }
     ui.submit(m);
+    const said = heroLine(m);
+    if (said) pushChat({ who: 'hero', text: said });
     Sound.se(m.t === 'ready' || m.t === 'declare' || m.t === 'give' ? 'confirm' : 'select');
     afterMove();
     paintBoard(true);
+  }
+  /** 主人公の選んだことを、会話の画面に自分の発言として残す */
+  function heroLine(m: LsMove): string | null {
+    switch (m.t) {
+      case 'ask': return m.to ? t('ls.me.show', { name: name(m.to) }) : t('ls.me.believe');
+      case 'answer': return t(m.yes ? 'ls.me.showYes' : 'ls.me.showNo');
+      case 'give': return t('ls.me.give');
+      case 'appeal': return m.to ? t(`ls.me.protest.${m.reason ?? 'team'}`, { name: name(m.to), item: itemName(m.item ?? 'water') }) : t('ls.me.accept');
+      case 'side': return t(m.pick === 'from' ? 'ls.me.sideFrom' : 'ls.me.sideTo', { name: name(m.pick === 'from' ? m.from : ((heroTeam()?.protests ?? []).find((x) => x.from === m.from)?.to ?? m.from)) });
+      case 'cookVote': return m.vote === 'vol' ? t('ls.me.cookVol') : m.vote === 'pass' ? t('ls.me.cookPass') : t('ls.me.cookRec', { name: name(m.vote) });
+      case 'cookReply': return t(m.yes ? 'ls.me.cookYes' : 'ls.me.cookNo');
+      case 'snack': return null;
+      default: return null;
+    }
   }
   function npcAct(id: CharId, m: LsMove): boolean {
     if (!lsValid(s, id, m)) return false;
@@ -393,20 +455,81 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       const base = heroIds.has(id) ? 1500 + (hashOf(id) % 8) * 450 : 400 + (hashOf(id) % 6) * 250;
       nextAt.set(id, s.t + base);
     }
+    if (prev.endsWith(':appeal')) acceptLines();
     if (s.phase === 'meet' && prev && !prev.startsWith(`${s.stage}:`)) void newStage();
-    else if (s.phase === 'rooms') { closeBoard(); walk.clear(); }
+    else if (s.phase === 'rooms') { closeBoard(); walk.clear(); gather = 'done'; setChoices(null); }
     else if (s.phase === 'talk') { reactDeclares(); seatTeam(); maybeBoard(); }
-    else if (s.phase === 'next') { closeBoard(); }
-    else if (s.phase === 'kitchen') { cookAt = s.t + 5200; maybeBoard(); if (heroTeam()?.cook === 'hero') void heroKitchen(); }
+    else if (s.phase === 'next') { closeBoard(); void upEvent('end').then(() => afterMealToilet()); }
+    else if (s.phase === 'kitchen') { cookAt = s.t + 5200; closeBoard(); if (heroTeam()?.cook === 'hero') void heroKitchen(); else if (heroTeam()?.cook) toast(t('ls.cook.watch', { name: name(heroTeam()!.cook!) })); }
+    else if (s.phase === 'meal') { closeBoard(); void mealScene(); }
     else maybeBoard();
   }
+  /**
+   * 食事の後は NPC もトイレへ（12-14 本人：本当のトイレか、つまみ食いか分からなくする）。
+   * 隠し持ちを口にしたい人はその分を、そうでない人も半分くらいはただ行く。入ったこととリュックのしぼみだけが見える。
+   */
+  function afterMealToilet() {
+    if (dead || s.phase !== 'next') return;
+    for (const [k, id] of mates().entries()) {
+      if (!s.p[id].alive || walk.has(id)) continue;
+      const eat = lsToiletEat(lsView(s, id), ctx(id));
+      if (!eat && hashOf(id, 11) % 100 >= 50) continue;
+      const e = eat ?? emptyBag();
+      if (!lsCanToilet(s, id, e)) continue;
+      setTimeout(() => { if (!dead && s.phase === 'next' && !walk.has(id)) { walk.set(id, { state: 'toWc', room: 'stay', until: 0, eat: e }); requestRender(); } }, 600 + k * 2600);
+    }
+  }
+  /** 分け方を受け入れた仲間のひとこと（抗議の場面が終わった時） */
+  function acceptLines() {
+    const g = heroTeam();
+    if (!g?.gives?.length) return;
+    for (const id of lsAlive(s, g)) if (id !== 'hero' && s.p[id].appeal === null && g.gives.some((x) => x.from !== id)) say(id, tl('accept', id));
+  }
+  /** 食事（12-14 本人）：卓の画面は閉じたまま、3人が卓で食べる。頭の上に 🍽（生活棟と同じ）。鍋は自動で等分、数の入力はない */
+  async function mealScene() {
+    const g = heroTeam();
+    if (!g || !heroAlive()) return;
+    seatTeam();
+    for (const id of lsAlive(s, g)) { const a = game.actors[id]; if (a) a.bubble = { text: '🍽', until: game.simTime + 4200 }; }
+    const e = (s.events[s.p.hero.team] ?? []).find((x) => x.stage === s.stage && x.kind === 'meal');
+    const tx = e ? eventText(e, name) : null;
+    if (tx) toast(tx);
+    else if (g.meal === 'none') toast(t(g.pot > 0 ? 'ls.meal.carry' : 'ls.meal.none', { n: g.pot }));
+    requestRender();
+    await sleep(3200);
+    if (dead || s.phase !== 'meal') return;
+    if (lsValid(s, 'hero', { t: 'eat', eat: emptyBag() })) { ui.submit({ t: 'eat', eat: emptyBag() }); afterMove(); }
+  }
   function maybeBoard() {
+    if (s.phase === 'meet' && gather !== 'table' && gather !== 'talk') return;
+    if (s.phase === 'kitchen' || s.phase === 'meal') return;
     if (heroAlive() && TABLE_PHASES.includes(s.phase)) {
       if (s.phase === 'declare') seatTeam();
       openBoard();
       paintBoard(true);
     }
   }
+  /** 新しい部屋に入ってきた所：3人とも奥の扉（次の部屋）の前に並ぶ。仲間は卓へ歩き、主人公は自分で卓へ（12-14 本人：来た感） */
+  function arrive() {
+    const g = heroTeam();
+    if (!g) return;
+    for (const [i, id] of g.ids.entries()) {
+      if (!s.p[id].alive) continue;
+      placeIn(game, id, LS_COMMON, { x: DOOR_X.next - 1 + i, y: 5 });
+      const a = game.actors[id];
+      a.pos.dir = 'down';
+      a.path = [];
+      a.step = undefined;
+      a.goal = undefined;
+    }
+  }
+  /** 主人公が自分の席の近くにいる */
+  const heroNearSeat = (r = 1.3) => {
+    const g = heroTeam();
+    const hp = game.actors.hero.pos;
+    const i = g ? g.ids.indexOf('hero') : -1;
+    return i >= 0 && hp.room === LS_COMMON && Math.hypot(hp.x - SEATS[i].x, hp.y - SEATS[i].y) <= r;
+  };
   /** 卓に座らせる（席を立っている人は席へ） */
   function seatTeam(teleport = false) {
     const g = heroTeam();
@@ -427,12 +550,12 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const fallen = g ? g.ids.filter((id) => !s.p[id].alive && s.p[id].died === s.stage - 1) : [];
     await fade(true, 260, t('ls.void.stage', { n: s.stage }));
     if (dead) return;
-    seatTeam(true);
+    arrive();
     applyRules();
     await fade(false, 260);
     for (const id of fallen) await deathScene(id);
     busy = false;
-    maybeBoard();
+    await upEvent('start');
   }
   function deathScene(id: CharId): Promise<void> {
     return new Promise((res) => {
@@ -462,7 +585,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     v.classList.add('on');
     Sound.se('latch');
     for (const id of s.players) placeIn(game, id, LS_COMMON, { x: 10, y: 9 });
-    seatTeam(true);
+    arrive();
     applyRules();
     arenaOn = true;
     await new Promise((r) => setTimeout(r, 1600));
@@ -471,7 +594,9 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     await fade(false, 360);
     busy = false;
     sceneKey = '';
+    if (s.phase === 'meet') gather = 'event';
     onScene();
+    if (s.phase === 'meet') await upEvent('start');
   }
   function closeTalk() {
     for (let i = 0; i < 4; i++) {
@@ -521,6 +646,12 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (s.phase === 'forming') { moveForming(dt); return; }
     if (!arenaOn) { void enterVoid(); return; }
     onScene();
+    // ステージの始め：アップ絵の会話の後は歩ける（トイレだけ）。卓に近づくか30秒で会議。それまで会議の持ち時間は進めない
+    if (s.phase === 'meet' && heroAlive() && (gather === 'event' || gather === 'walk')) {
+      s.phaseAt = s.t;
+      const hp = game.actors.hero.pos;
+      if (gather === 'walk' && !inWc && (heroNearSeat() || (hp.room === LS_COMMON && Math.hypot(hp.x - TABLE_C.x, hp.y - TABLE_C.y) <= 1.6) || s.t - gatherAt >= (LS_CONF.provisional.ms as Record<string, number>).gather)) startTable();
+    }
     // 締切（主人公のチームの持ち時間）
     const limit = lsPhaseMs(s);
     if (limit && s.t - s.phaseAt >= limit && s.phase !== 'next') {
@@ -545,10 +676,14 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       if (s.phase === 'rooms' && heroIds.includes(id) && walk.get(id)?.state === 'back' && !atSeat(id)) continue; // 席に戻ってから
       if (s.phase === 'kitchen' && heroIds.includes(id)) continue; // キッチンへ歩いてから作る
       if (s.phase === 'next' && heroIds.includes(id)) continue; // 主人公についてくる
+      // 会議：主人公が卓に着くまで待つ。札は出すが、決めるのは主人公の「決める」の時（重なったら話し合い）
+      const heldMeet = s.phase === 'meet' && heroIds.includes(id) && heroAlive() && !s.p.hero.ready;
+      if (heldMeet && gather !== 'table') continue;
       if ((nextAt.get(id) ?? 0) > s.t) continue;
       const v = lsView(s, id);
       let m = LS.ai(v, ctx(id)) as LsMove;
       if (!lsValid(s, id, m)) m = LS.defaultMove(s, id);
+      if (heldMeet && m.t !== 'plan') { nextAt.set(id, s.t + 4000); continue; }
       if (m.t === 'pulse') { nextAt.set(id, s.t + 800); continue; }
       const ok = npcAct(id, m);
       if (ok && heroIds.includes(id) && m.t === 'plan') say(id, tl(`plan.${m.dest}`, id));
@@ -574,6 +709,8 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
           if (room === 'stay') { npcAct(id, { t: 'enter', room: 'stay' }); say(id, tl('plan.stay', id)); walk.set(id, { state: 'back', room, until: 0 }); }
           else { w = { state: 'toDoor', room, until: 0 }; walk.set(id, w); setPathTo(game, a, DOOR_X[room as LsRoom], 4); }
         }
+        // 主人公が卓に座って待っていれば、中の仲間はやることを済ませてすぐ戻る（12-14 本人。打ち切りではない：出る時に残りの手を全部出す）
+        if (w?.state === 'inside' && s.p.hero.out && heroNearSeat(1.1)) w.until = Math.min(w.until, s.t + 1500 + (hashOf(id, 9) % 3) * 700);
         if (w?.state === 'toDoor') {
           const tx = DOOR_X[w.room as LsRoom];
           if (Math.abs(a.pos.x - tx) <= 0.6 && a.pos.y <= 4.6 && !a.step) {
@@ -609,7 +746,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         // トイレへ歩く・中にいる・戻る（どの場面でも）
         const w = walk.get(id)!;
         if (w.state === 'toWc' && !a.path.length && !a.step) {
-          if (Math.abs(a.pos.x - WC.x) <= 0.6 && Math.abs(a.pos.y - WC.y) <= 0.6) { w.state = 'wc'; w.until = s.t + 4500; Sound.se('doorOpen'); requestRender(); }
+          if (Math.abs(a.pos.x - WC.x) <= 0.6 && Math.abs(a.pos.y - WC.y) <= 0.6) { w.state = 'wc'; w.until = s.t + 4500; Sound.se('doorOpen'); if (w.eat && lsValid(s, id, { t: 'toilet', eat: w.eat })) npcAct(id, { t: 'toilet', eat: w.eat }); requestRender(); }
           else setPathTo(game, a, WC.x, WC.y);
         } else if (w.state === 'wc' && s.t >= w.until) {
           walk.delete(id);
@@ -706,6 +843,21 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   };
 
   // ---- 会話（共用部屋：話す・耳打ち） ----
+  /**
+   * 話しかけた時のあいさつ（2026-12-14 本人：生活棟の「さっきぶり」がそのまま出ていた）。
+   * 今の様子（結成中・戻ってきた・弱っている・主人公を信用していない）から、人ごとの言い方で（locales/ja/ls_lines.json）。
+   */
+  function greet(npc: NpcId): { text: string; expr?: string } | null {
+    if (s.phase === 'forming') return { text: tn('ls.say.greet.form', npc), expr: 'normal' };
+    const p = s.p[npc];
+    if (!arena() || !p?.alive || !heroTeam()?.ids.includes(npc)) return null;
+    const d = lsDanger(p.g);
+    if (d === 'danger') return { text: tn('ls.say.greet.danger', npc), expr: 'sad' };
+    if (lsTrustOf(lsView(s, npc), ctx(npc), 'hero') < 30) return { text: tn('ls.say.greet.cold', npc), expr: 'wary' };
+    if (d === 'uneasy') return { text: tn('ls.say.greet.uneasy', npc), expr: 'normal' };
+    if (s.phase === 'rooms' && p.out && s.p.hero.out) return { text: tn('ls.say.greet.back', npc), expr: 'normal' };
+    return { text: tn('ls.say.greet.fine', npc), expr: 'normal' };
+  }
   function talk(npc: NpcId): HallCommand[] {
     if (s.phase === 'forming') {
       const incoming = s.formation.invites.some((i) => i.from === npc && i.to === 'hero');
@@ -801,20 +953,30 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     await fade(false, 200);
     busy = false;
     const eat = await new Promise<Bag>((res) => {
+      // 12-14 本人：あまり綺麗ではない和式の便器を背景に、赤い丸ボタン「こっそり食べる」→ バッグから選んで口にする（見られない）
       const p = s.p.hero;
       const pick = emptyBag();
-      const panel = h('div', { class: 'ls-room ls-wc' });
-      const el = h('div', { class: 'ls-overlay ls-wc-bg' }, panel);
+      let picking = false;
+      const side = h('div', { class: 'ls-wc-side' });
+      const el = h('div', { class: 'ls-overlay ls-wc-room' }, h('div', { class: 'ls-wc-art', innerHTML: WC_ART }),
+        h('div', { class: 'ls-wc-head' }, h('b', null, t('ls.wc.name')), h('span', null, t('ls.wc.note2'))), side);
       const layer = openLayer(el, { name: 'lsWc', pausesClock: false, onCancel: () => { closeLayer(layer); res(pick); } });
       const render = () => {
+        const out = button(t('ls.wc.leave'), () => { closeLayer(layer); res(pick); }, { kind: picking ? undefined : 'secondary', cls: 'ls-wc-out' });
+        if (!picking) {
+          const rb = redButton(t('ls.wc.sneak'), { size: 170, cls: 'ls-wc-red' });
+          rb.setDisabled(p.bag.water + p.bag.bread <= 0);
+          rb.el.addEventListener('click', () => { Sound.se('select'); picking = true; render(); });
+          side.replaceChildren(h('div', { class: 'ls-wc-bag' }, bagIcon('hero', lsFill(p.bag), undefined), h('small', null, itemsText(p.bag))), rb.el, out);
+          return;
+        }
         const rows = (['water', 'bread'] as const).filter((it) => p.bag[it] > 0).map((it) => h('div', { class: 'ls-decl' }, itemIcon(it), h('span', null, itemName(it)),
           button('－', () => { if (pick[it] > 0) { pick[it]--; render(); } }, { small: true, disabled: pick[it] <= 0, cls: 'ls-step-btn' }),
           h('b', null, String(pick[it])),
           button('＋', () => { if (pick[it] < p.bag[it]) { pick[it]++; render(); } }, { small: true, disabled: pick[it] >= p.bag[it], cls: 'ls-step-btn' }),
-          h('small', null, `${t('ls.known')} ${p.known[it]}`)));
-        panel.replaceChildren(h('h2', null, t('ls.wc.name')), h('div', { class: 'ls-note' }, t('ls.wc.note')),
-          h('div', { class: 'ls-row' }, bagIcon('hero', lsFill(p.bag), undefined), ...(rows.length ? rows : [h('span', { class: 'dim' }, t('ls.none'))])),
-          h('div', { class: 'ls-row' }, button(t('ls.wc.leave'), () => { closeLayer(layer); res(pick); }, { kind: 'primary' })));
+          h('small', null, `/ ${p.bag[it]}`)));
+        side.replaceChildren(h('div', { class: 'ls-wc-pick' }, h('b', null, t('ls.wc.pickHead')), ...(rows.length ? rows : [h('span', { class: 'dim' }, t('ls.none'))]), h('small', null, t('ls.wc.pickNote'))),
+          button(t('ls.wc.eatLeave'), () => { closeLayer(layer); res(pick); }, { kind: 'primary', disabled: pick.water + pick.bread <= 0, cls: 'ls-wc-out' }), out);
       };
       render();
     });
@@ -883,31 +1045,384 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     maybeBoard();
   }
 
-  /** 仮眠室で横になっている間に、壁ごしに聞こえる卓の声（実際の様子から：戻っている人・2人の密談・主人公への信頼） */
+  // ---- ステージの始め：歩く → 卓に着くと会議（2026-12-14 本人） ----
+  /** 卓に着いた：会議の持ち時間はここから。主人公も席へ */
+  function startTable() {
+    const g = heroTeam();
+    if (!g || gather !== 'walk') return;
+    gather = 'table';
+    s.phaseAt = s.t;
+    const i = g.ids.indexOf('hero');
+    const hero = game.actors.hero;
+    if (hero.pos.room === LS_COMMON) { hero.path = []; hero.step = undefined; placeIn(game, 'hero', LS_COMMON, SEATS[i]); }
+    seatTeam();
+    for (const id of mates()) nextAt.set(id, s.t + 900 + (hashOf(id) % 4) * 600);
+    Sound.se('select');
+    maybeBoard();
+  }
+  const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+  /** 状況の画面の「決める」：重なっていなければ全員の札を確定。重なっていたら会話の画面で話し合い */
+  function decide() {
+    if (dead || s.phase !== 'meet' || !s.p.hero.plan || s.p.hero.ready || gather === 'talk') return;
+    // まだ札を出していない仲間は今決める
+    for (const id of mates()) {
+      if (!s.p[id].alive || s.p[id].plan) continue;
+      let m = LS.ai(lsView(s, id), ctx(id)) as LsMove;
+      if (m.t !== 'plan' || !lsValid(s, id, m)) m = { t: 'plan', dest: 'stay' };
+      npcAct(id, m);
+    }
+    Sound.se('confirm');
+    const dup = lsOverlaps(lsView(s, 'hero'))[0];
+    if (!dup) { readyAll(); return; }
+    void overlapTalk(dup.room, dup.ids);
+  }
+  function readyAll() {
+    if (dead || s.phase !== 'meet') return;
+    for (const id of mates()) if (s.p[id].alive && lsValid(s, id, { t: 'ready' })) npcAct(id, { t: 'ready' });
+    gather = 'done';
+    choices = null;
+    if (lsValid(s, 'hero', { t: 'ready' })) act({ t: 'ready' });
+  }
+  /** 譲ってもらった・分けてもらったことがあるか（前の言い分が本当か） */
+  const owedBy = (from: CharId, to: CharId) => (s.events[s.p.hero.team] ?? []).some((e) => (e.kind === 'yielded' || e.kind === 'gave') && e.who === from && e.to === to);
+  /** 行き先が重なった時の話し合い（会話の画面）。重なった人が言い分を言い、3人目が一言。主人公は 譲る／理由を言って譲らない（3人目なら どちらに行ってもらうか） */
+  async function overlapTalk(room: LsDest, ids: CharId[]) {
+    const g = heroTeam();
+    if (!g) return;
+    gather = 'talk';
+    s.phaseAt = s.t;
+    const title = t('ls.dup.title', { room: roomName(room) });
+    const k = room === 'water' ? 'w' : room === 'food' ? 'f' : 'r';
+    const byNeed = [...ids].sort((a, b) => s.p[a].g[k] - s.p[b].g[k]);
+    const third = lsAlive(s, g).find((x) => !ids.includes(x)) ?? null;
+    pushChat({ who: null, text: t('ls.dup.sys', { names: ids.map(name).join('と'), room: roomName(room) }), kind: 'sys' });
+    setChoices({ title, ask: '', items: [] });
+    openBoard();
+    for (const id of ids) {
+      if (id === 'hero') continue;
+      await sleep(900);
+      if (dead || gather !== 'talk') return;
+      say(id, tl(lsDanger(s.p[id].g) === 'safe' && s.p[id].g[k] >= 45 ? 'dup.claim.ok' : 'dup.claim.low', id, { room: roomName(room) }), 6000);
+      paintBoard(true);
+    }
+    if (third && third !== 'hero') {
+      await sleep(1100);
+      if (dead || gather !== 'talk') return;
+      say(third, tl('dup.third', third, { name: name(byNeed[0]) }), 6000);
+      paintBoard(true);
+    }
+    await sleep(500);
+    if (dead || gather !== 'talk') return;
+    if (ids.includes('hero')) {
+      const others = ids.filter((x) => x !== 'hero');
+      const owed = others.some((o) => owedBy('hero', o));
+      setChoices({ title, ask: t('ls.dup.askHero'), note: t('ls.dup.rule'), items: [
+        { label: t('ls.dup.yield'), sub: t('ls.dup.yieldSub'), primary: true, run: () => yieldPick(room, title) },
+        { label: t('ls.dup.keepDebt'), sub: owed ? t('ls.dup.keepDebtOk') : t('ls.dup.keepDebtNo'), run: () => void heroKeeps(room, others, 'debt', title) },
+        { label: t('ls.dup.keepTeam'), sub: t('ls.dup.keepTeamSub'), run: () => void heroKeeps(room, others, 'team', title) },
+      ] });
+    } else {
+      setChoices({ title, ask: t('ls.dup.askThird'), note: t('ls.dup.rule'), items: [
+        ...ids.map((id) => ({ label: t('ls.dup.letGo', { name: name(id) }), sub: id === byNeed[0] ? t('ls.dup.lowSub') : undefined, run: () => void thirdPicks(room, ids, id, title) })),
+        { label: t('ls.dup.noComment'), run: () => void thirdPicks(room, ids, null, title) },
+      ] });
+    }
+  }
+  const takenBy = (not: CharId) => (heroTeam()?.ids ?? []).filter((x) => x !== not && s.p[x].alive).map((x) => s.p[x].plan).filter((x): x is LsDest => !!x);
+  function yieldPick(room: LsDest, title: string) {
+    const taken = takenBy('hero');
+    const opts = (['water', 'food', 'rest', 'stay'] as LsDest[]).filter((d) => d !== room && (d === 'stay' || !taken.includes(d)));
+    setChoices({ title, ask: t('ls.dup.where'), items: opts.map((d) => ({ label: roomName(d), run: () => void heroYield(d) })) });
+  }
+  async function heroYield(dest: LsDest) {
+    if (dead || !lsValid(s, 'hero', { t: 'yield', dest })) { finishTalk(); return; }
+    ui.submit({ t: 'yield', dest });
+    pushChat({ who: 'hero', text: t('ls.me.yield', { room: roomName(dest) }) });
+    afterMove();
+    setChoices({ title: choices?.title, ask: '', items: [] });
+    await sleep(1500);
+    finishTalk();
+  }
+  /** NPC が譲るなら、空いている部屋へ札を替える */
+  function npcYield(id: CharId, room: LsDest): boolean {
+    const dest = lsYieldDest(lsView(s, id), takenBy(id).concat(room));
+    if (!npcAct(id, { t: 'yield', dest })) return false;
+    say(id, tl('dup.yield', id, { room: roomName(dest) }), 6000);
+    return true;
+  }
+  async function heroKeeps(room: LsDest, others: CharId[], reason: 'debt' | 'team', title: string) {
+    pushChat({ who: 'hero', text: t(`ls.me.keep.${reason}`) });
+    setChoices({ title, ask: '', items: [] });
+    for (const id of others) {
+      await sleep(1000);
+      if (dead || gather !== 'talk') return;
+      if (!(lsWillYield(lsView(s, id), ctx(id), 'hero', room, reason) && npcYield(id, room))) say(id, tl('dup.keep', id), 6000);
+      paintBoard(true);
+    }
+    await sleep(900);
+    finishTalk();
+  }
+  async function thirdPicks(room: LsDest, ids: CharId[], pick: CharId | null, title: string) {
+    pushChat({ who: 'hero', text: pick ? t('ls.me.letGo', { name: name(pick), room: roomName(room) }) : t('ls.me.noComment') });
+    setChoices({ title, ask: '', items: [] });
+    const k = room === 'water' ? 'w' : room === 'food' ? 'f' : 'r';
+    // 頼まれた時は頼まれなかった方が、何も言わなければゲージに余裕のある方が考える
+    const asked = pick ? ids.filter((x) => x !== pick) : [[...ids].sort((a, b) => s.p[b].g[k] - s.p[a].g[k])[0]];
+    for (const id of asked) {
+      await sleep(1000);
+      if (dead || gather !== 'talk') return;
+      const other = pick ?? ids.find((x) => x !== id)!;
+      const v = lsView(s, id);
+      const yes = lsWillYield(v, ctx(id), other, room, pick ? 'ask' : null) || (!!pick && lsTrustOf(v, ctx(id), 'hero') >= 62);
+      if (!(yes && npcYield(id, room))) say(id, tl('dup.keep', id), 6000);
+      paintBoard(true);
+    }
+    await sleep(900);
+    finishTalk();
+  }
+  function finishTalk() {
+    if (dead || s.phase !== 'meet' || gather !== 'talk') return;
+    const rest = lsOverlaps(lsView(s, 'hero'));
+    if (rest.length) pushChat({ who: null, text: t('ls.dup.byGauge', { room: roomName(rest[0].room) }), kind: 'sys' });
+    paintBoard(true);
+    setTimeout(() => readyAll(), rest.length ? 1800 : 1000);
+  }
+
+  // ---- アップ絵の会話（ステージの始めと終わり。2026-12-14 本人：一通り終わったら寂しいのでまたアップ絵の会話→次へ） ----
+  type UpPick = { kind: 'warm' | 'self' | 'plain'; label: string };
+  interface UpScript { tag: string; speaker: CharId; lines: { who: CharId; text: string; expr: string }[]; picks: UpPick[]; vars: Record<string, string> }
+  const minG = (id: CharId) => Math.min(s.p[id].g.w, s.p[id].g.f, s.p[id].g.r);
+  const needRoom = (id: CharId): LsDest => { const g = s.p[id].g; return g.w <= g.f && g.w <= g.r ? 'water' : g.f <= g.r ? 'food' : 'rest'; };
+  const exprFor = (id: CharId) => { const d = lsDanger(s.p[id].g); return d === 'danger' ? 'pale' : d === 'uneasy' ? 'tired' : 'normal'; };
+  function upPicks(topic: string, vars: Record<string, string>): UpPick[] {
+    return (['warm', 'self', 'plain'] as const).map((kind) => ({ kind, label: t(`ls.up.pick.${topic}.${kind}`, vars) }));
+  }
+  function startScript(al: CharId[]): UpScript {
+    const g = heroTeam()!;
+    const fallen = g.ids.filter((id) => !s.p[id].alive && s.p[id].died === s.stage - 1);
+    const byLow = [...al].sort((a, b) => minG(a) - minG(b));
+    let topic = 'fine';
+    let speaker = al[hashOf('up', 1) % al.length];
+    const vars: Record<string, string> = {};
+    if (s.stage === 1) topic = 'first';
+    else if (fallen.length) { topic = 'loss'; vars.name = name(fallen[0]); }
+    else if (lsDanger(s.p[byLow[0]].g) !== 'safe') { topic = 'need'; speaker = byLow[0]; vars.room = roomName(needRoom(speaker)); }
+    else if (g.box === 'empty') topic = 'boxEmpty';
+    else if (g.box === 'full') topic = 'box';
+    const lines = [{ who: speaker, text: tl(`ev.start.${topic}`, speaker, vars), expr: topic === 'loss' ? 'sad' : exprFor(speaker) }];
+    const other = al.find((x) => x !== speaker);
+    if (other) lines.push({ who: other, text: tl(['need', 'loss', 'boxEmpty'].includes(topic) ? 'ev.chime.grim' : 'ev.chime.up', other), expr: exprFor(other) });
+    return { tag: t('ls.up.start', { n: s.stage }), speaker, lines, picks: upPicks(topic, vars), vars };
+  }
+  function endScript(al: CharId[]): UpScript {
+    const ev = (s.events[s.p.hero.team] ?? []).filter((e) => e.stage === s.stage);
+    const find = (f: (e: (typeof ev)[number]) => boolean) => ev.find((e) => f(e));
+    let topic = 'fine';
+    let speaker = al[hashOf('up', 2) % al.length];
+    const vars: Record<string, string> = {};
+    const mate = (id?: CharId) => !!id && al.includes(id);
+    const took = find((e) => e.kind === 'protestWon' && e.who === 'hero' && mate(e.to));
+    const held = find((e) => e.kind === 'withheld' && e.who === 'hero' && mate(e.to)) ?? find((e) => e.kind === 'pactBroken' && e.who === 'hero' && mate(e.to));
+    const lost = find((e) => e.kind === 'protestWon' && e.to === 'hero' && mate(e.who));
+    const backed = find((e) => e.kind === 'sided' && e.who === 'hero' && mate(e.to));
+    const gave = find((e) => e.kind === 'gave' && e.who === 'hero' && mate(e.to) && !!e.bag && e.bag.water + e.bag.bread > 0);
+    const yielded = find((e) => e.kind === 'yielded' && e.who === 'hero' && mate(e.to));
+    const meal = find((e) => e.kind === 'meal' && !!e.who && e.reason === 'gauge');
+    const low = [...al].sort((a, b) => minG(a) - minG(b))[0];
+    if (took) { topic = 'grudge'; speaker = took.to!; vars.what = t('ls.what.protest', { item: itemName(took.item ?? 'water') }); }
+    else if (held) { topic = 'grudge'; speaker = held.to!; vars.what = t(held.kind === 'withheld' ? 'ls.what.withheld' : 'ls.what.pact'); }
+    else if (lost) { topic = 'took'; speaker = lost.who!; vars.item = itemName(lost.item ?? 'water'); }
+    else if (backed) { topic = 'thanks'; speaker = backed.to!; vars.what = t('ls.what.side'); }
+    else if (gave) { topic = 'thanks'; speaker = gave.to!; vars.what = t('ls.what.gave', { item: itemName(gave.bag!.water ? 'water' : 'bread') }); }
+    else if (yielded) { topic = 'thanks'; speaker = yielded.to!; vars.what = t('ls.what.yield', { room: roomName(yielded.room ?? 'water') }); }
+    else if (meal && mate(meal.who) && meal.who !== 'hero') { topic = 'mealFail'; speaker = al.find((x) => x !== meal.who) ?? speaker; vars.name = name(meal.who!); }
+    else if (lsDanger(s.p[low].g) !== 'safe') { topic = 'low'; speaker = low; vars.room = roomName(needRoom(low)); }
+    const expr = topic === 'grudge' ? 'wary' : topic === 'thanks' ? 'smile' : exprFor(speaker);
+    return { tag: t('ls.up.end', { n: s.stage }), speaker, lines: [{ who: speaker, text: tl(`ev.end.${topic}`, speaker, vars), expr }], picks: upPicks(`end.${topic}`, vars), vars };
+  }
+  /** アップ絵の会話の窓。台詞はタップで送る。最後に主人公の返事3つ（やさしい返事は信頼が少し上がる） */
+  function showUp(sc: UpScript): Promise<void> {
+    return new Promise((res) => {
+      const img = h('img', { class: 'ls-up-portrait', alt: '' }) as HTMLImageElement;
+      const plate = h('div', { class: 'ls-up-plate' });
+      const box = h('div', { class: 'ls-up-box' });
+      const side = h('div', { class: 'ls-up-side' });
+      const el = h('div', { class: 'ls-overlay ls-up' }, h('div', { class: 'ls-up-bg' }),
+        h('div', { class: 'ls-up-tag' }, h('b', null, `${t('eng.ls.stage', { n: s.stage })} / ${LS_STAGES}`), h('span', null, sc.tag)),
+        img, plate, box, side,
+        button(t('common.skip'), () => done(), { small: true, kind: 'ghost', cls: 'ls-up-skip' }));
+      const layer = openLayer(el, { name: 'lsUp', pausesClock: false, onCancel: () => done() });
+      let i = 0;
+      let phase: 'lines' | 'pick' | 'reply' = 'lines';
+      const show = (who: CharId, text: string, expr: string) => {
+        if (who !== 'hero') { img.src = portraitUrl(who, expr); plate.replaceChildren(h('b', null, name(who))); }
+        box.replaceChildren(...(who === 'hero' ? [h('small', null, name('hero'))] : []), h('div', null, text), h('i', { class: 'ls-up-next' }, '▼'));
+      };
+      const next = () => {
+        if (phase === 'lines') {
+          if (i < sc.lines.length) { const l = sc.lines[i++]; show(l.who, l.text, l.expr); return; }
+          phase = 'pick';
+          const l = sc.lines[0];
+          show(l.who, l.text, l.expr);
+          box.querySelector('.ls-up-next')?.remove();
+          side.replaceChildren(...sc.picks.map((p, k) => button(p.label, () => pickIt(p), { kind: k === 0 ? 'primary' : undefined, cls: 'ls-up-pick' })));
+          return;
+        }
+        if (phase === 'reply') done();
+      };
+      const pickIt = (p: UpPick) => {
+        if (phase !== 'pick') return;
+        phase = 'reply';
+        side.replaceChildren();
+        Sound.se('select');
+        if (p.kind === 'warm') lsTrust(s, sc.speaker, 'hero', 2);
+        box.replaceChildren(h('small', null, name('hero')), h('div', null, p.label));
+        setTimeout(() => { if (phase === 'reply' && !dead) show(sc.speaker, tl(`ev.re.${p.kind}`, sc.speaker, sc.vars), p.kind === 'warm' ? 'smile' : exprFor(sc.speaker)); }, 900);
+      };
+      let closed = false;
+      const done = () => { if (closed) return; closed = true; closeLayer(layer); res(); };
+      box.addEventListener('click', () => next());
+      img.addEventListener('click', () => next());
+      next();
+    });
+  }
+  async function upEvent(kind: 'start' | 'end') {
+    if (dead) return;
+    const g = heroTeam();
+    const al = g ? lsAlive(s, g).filter((x) => x !== 'hero') : [];
+    if (!heroAlive() || !al.length) { if (kind === 'start') { gather = 'table'; maybeBoard(); } return; }
+    if (kind === 'start') gather = 'event';
+    busy = true;
+    closeBoard();
+    await showUp(kind === 'start' ? startScript(al) : endScript(al));
+    busy = false;
+    if (dead) return;
+    if (kind === 'start' && s.phase === 'meet') {
+      gather = 'walk';
+      gatherAt = s.t;
+      applyRules();
+      toast(t('ls.gather.toast'));
+    }
+  }
+
+  // ---- 仮眠室の壁ごしの声（2026-12-14 本人：よく分からなかった→作り直し） ----
+  /**
+   * 横になっている間、仲間が卓に戻ると扉の音。2人そろうと、実際にあったこと（主人公が譲った・分けた・自分に多く残した・抗議した・
+   * 見せるのを断った・隠していた・トイレに何度も・会議と違う部屋）を1つ取り上げて3行ほど話す。言い方は2人から主人公への信頼で変わる。
+   * 2人が密談した時は声が小さくなって聞き取れない。起きると話は止まる（同じステージでもう一度横になっても繰り返さない）。
+   */
+  const wall = { stage: -1, seen: new Set<CharId>(), queue: [] as string[], talked: false, said: false };
   function wallLine(): string {
     const g = heroTeam();
-    if (!g) return t('ls.wall.quiet');
+    if (!g) return '';
+    if (wall.stage !== s.stage) { wall.stage = s.stage; wall.seen.clear(); wall.queue = []; wall.talked = false; wall.said = false; }
+    if (wall.queue.length) return wall.queue.shift()!;
     const back = mates().filter((id) => s.p[id].alive && s.p[id].out);
-    if (!back.length) return t('ls.wall.quiet');
-    if (back.length === 1) {
-      const id = back[0];
-      const d = lsDanger(s.p[id].g);
-      if (d === 'safe') return t('ls.wall.one');
-      const low = s.p[id].g.w <= s.p[id].g.f && s.p[id].g.w <= s.p[id].g.r ? 'thirst' : s.p[id].g.f <= s.p[id].g.r ? 'hungry' : 'tired';
-      return `${name(id)}：${tl(`mur.${low}`, id)}`;
+    const fresh = back.find((id) => !wall.seen.has(id));
+    if (fresh) { wall.seen.add(fresh); return t('ls.wall.door', { name: name(fresh) }); }
+    if (back.length < 2) {
+      if (!back.length) return wall.said ? '' : ((wall.said = true), t('ls.wall.quiet'));
+      return '';
     }
-    const [a, b] = back;
+    if (wall.talked) return '';
+    wall.talked = true;
+    wall.queue = wallScript(back[0], back[1]);
+    return wall.queue.shift() ?? '';
+  }
+  function wallScript(a0: CharId, b0: CharId): string[] {
+    const ti = s.p.hero.team;
     const hn = name('hero');
-    const talk = s.pacts.find((x) => x.stage === s.stage && ((x.a === a && x.b === b) || (x.a === b && x.b === a)));
-    const who = hashOf(a, s.t >> 12) % 2 ? a : b;
-    if (talk) {
-      const k = (talk.kind ?? 'pact') === 'suspect' && talk.about === 'hero' ? 'suspect' : talk.kind ?? 'pact';
-      return `${name(who)}：${t(`ls.wall.${k}`, { name: hn })}`;
+    const say2 = (id: CharId, key: string, vars: Record<string, string | number> = {}) => `${name(id)}：${tn(`ls.say.wall.${key}`, id, { name: hn, ...vars })}`;
+    const hushed = s.pacts.some((x) => x.stage === s.stage && ((x.a === a0 && x.b === b0) || (x.a === b0 && x.b === a0)));
+    if (hushed) return [say2(a0, 'hush'), t('ls.wall.whisper')];
+    // 取り上げる出来事（新しい順）。about＝その出来事に関わった仲間（その人が話し出す）
+    const evs = (s.events[ti] ?? []).filter((e) => e.stage >= s.stage - 1).reverse();
+    type Fact = { key: string; good: boolean; about?: CharId; vars?: Record<string, string> };
+    const facts: Fact[] = [];
+    for (const e of evs) {
+      if (e.who !== 'hero') continue;
+      if (e.kind === 'yielded' && e.to) facts.push({ key: 'yield', good: true, about: e.to, vars: { room: roomName(e.room ?? 'water') } });
+      else if (e.kind === 'gave' && e.to && e.to !== 'hero' && e.bag && e.bag.water + e.bag.bread > 0) facts.push({ key: 'gave', good: true, about: e.to, vars: { item: itemName(e.bag.water ? 'water' : 'bread') } });
+      else if (e.kind === 'sided' && e.to && e.to !== 'hero') facts.push({ key: 'side', good: true, about: e.to });
+      else if (e.kind === 'appeal' && e.to) facts.push({ key: 'protest', good: false, about: e.to });
+      else if (e.kind === 'withheld' && e.to) facts.push({ key: 'kept', good: false, about: e.to });
+      else if (e.kind === 'refused') facts.push({ key: 'refused', good: false });
+      else if (e.kind === 'stash') facts.push({ key: 'stash', good: false });
+      else if (e.kind === 'defied') facts.push({ key: 'defied', good: false });
     }
-    const tr = (lsTrustOf(lsView(s, a), ctx(a), 'hero') + lsTrustOf(lsView(s, b), ctx(b), 'hero')) / 2;
-    const mood = tr >= 55 ? 'good' : tr < 35 ? 'bad' : 'plain';
-    const n = 1 + (hashOf(who, (s.t / 4000) | 0) % 3);
-    return `${name(who)}：${t(`ls.wall.${mood}.${n}`, { name: hn })}`;
+    if ((s.p.hero.wc ?? 0) >= 2) facts.push({ key: 'wc', good: false });
+    const f: Fact = facts.find((x) => !x.about || x.about === a0 || x.about === b0) ?? { key: 'none', good: true };
+    const a = f.about === b0 ? b0 : a0;
+    const b = a === a0 ? b0 : a0;
+    const trB = lsTrustOf(lsView(s, b), ctx(b), 'hero');
+    const trA = lsTrustOf(lsView(s, a), ctx(a), 'hero');
+    const out = [say2(a, `f.${f.key}`, f.vars ?? {})];
+    if (f.key === 'none') out.push(say2(b, trB >= 55 ? 'agree.good' : trB < 38 ? 'doubt' : 'agree.plain'));
+    else if (f.good) out.push(say2(b, trB >= 45 ? 'agree.good' : 'agree.plain'));
+    else out.push(say2(b, trB < 45 ? 'neg.agree' : 'neg.defend'));
+    const avg = (trA + trB) / 2;
+    out.push(say2(a, avg >= 55 ? 'close.good' : avg < 38 ? 'close.bad' : 'close.plain'));
+    return out;
+  }
+
+  // ---- いつでも開ける「チーム」「バッグ」（12-14 本人） ----
+  function openPane(build: (close: () => void) => HTMLElement[], cls = '') {
+    const box = h('div', { class: `ls-pane ${cls}` });
+    const el = h('div', { class: 'ls-overlay' }, box);
+    const close = () => closeLayer(layer);
+    const layer = openLayer(el, { name: 'lsPane', pausesClock: false, onCancel: close });
+    const paint = () => box.replaceChildren(...build(() => close()));
+    paint();
+    return paint;
+  }
+  /** チーム：3人の水分・満腹・休養（自分は数字、仲間は棒）、リュックの膨らみ、今どこにいるか */
+  function openTeam() {
+    Sound.se('select');
+    openPane((close) => {
+      const g = heroTeam();
+      const where = (id: CharId) => {
+        const p = s.p[id];
+        if (!p.alive) return t('ls.ev.died', { name: '' }).trim();
+        if (s.phase === 'rooms') return p.room && !p.out ? roomName(p.room) : p.plan ? `${t('ls.team.plan')} ${roomName(p.plan)}` : '';
+        if (s.phase === 'meet') return p.plan ? `${t('ls.team.plan')} ${roomName(p.plan)}` : '';
+        return '';
+      };
+      return [h('h2', null, t('ls.cmd.team'), button('×', close, { small: true, kind: 'ghost', cls: 'ls-x' })),
+        ...(g?.ids ?? []).map((id) => { const p = s.p[id]; return h('div', { class: `ls-pane-row${id === 'hero' ? ' me' : ''}${p.alive ? '' : ' gone'}` }, faceOf(id), h('b', null, name(id)), p.alive ? gaugeBars(p.g, id === 'hero') : h('span'), p.alive ? bagIcon(id, lsFill(p.bag), p.hand) : null, h('small', null, where(id))); }),
+        h('div', { class: 'ls-pane-note' }, t('ls.team.note'))];
+    });
+  }
+  /** バッグ：自分の中身と数、みんなが知っている数。水と乾パンはここで口にできる（人前なので見える） */
+  function openBag() {
+    Sound.se('select');
+    const paint = openPane((close) => {
+      const p = s.p.hero;
+      const rows = (['water', 'bread', 'cook'] as const).map((it) => {
+        const n = p.bag[it];
+        const one = { ...emptyBag(), [it]: 1 } as Bag;
+        const can = it !== 'cook' && n > 0 && lsCanSnack(s, 'hero', one);
+        const over = it !== 'cook' && n > 0 && p.known[it] < 1;
+        return h('div', { class: 'ls-pane-row' }, itemIcon(it, n), h('b', null, itemName(it)),
+          it === 'cook' ? h('small', null, t('ls.bag.cookNote')) : h('small', { class: over ? 'ls-pane-warn' : '' }, over ? t('ls.bag.hidden') : t('ls.bag.known', { n: p.known[it] })),
+          h('span', { class: 'ls-sp' }),
+          it === 'cook' ? null : button(t('ls.bag.eat'), () => { if (snack(one)) paint(); }, { small: true, disabled: !can, kind: over ? 'danger' : undefined }));
+      });
+      return [h('h2', null, t('ls.cmd.bag'), bagIcon('hero', lsFill(p.bag), p.hand), button('×', close, { small: true, kind: 'ghost', cls: 'ls-x' })),
+        ...rows,
+        bagSumOf(p.hand) ? h('div', { class: 'ls-pane-note' }, `${t('ls.bag.hand')}：${itemsText(p.hand)}`) : null,
+        h('div', { class: 'ls-pane-note' }, t(lsCanSnack(s, 'hero', { ...emptyBag(), water: Math.min(1, p.bag.water) }) || !p.bag.water ? 'ls.bag.note' : 'ls.bag.noteRoom'))].filter((x): x is HTMLDivElement => !!x);
+    });
+  }
+  const bagSumOf = (b: Bag) => b.water + b.bread + b.cook;
+  const faceOf = (id: CharId) => h('img', { class: 'ls-face-m', src: portraitUrl(id, 'normal'), alt: '', style: 'object-fit:cover;object-position:top;border-radius:50%' });
+  function snack(eat: Bag): boolean {
+    const m: LsMove = { t: 'snack', eat };
+    if (dead || !lsValid(s, 'hero', m)) { Sound.se('error'); return false; }
+    ui.submit(m);
+    Sound.se('confirm');
+    afterMove();
+    paintBoard(true);
+    return true;
   }
 
   // ---- 後片付け ----
@@ -933,6 +1448,9 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       rooms.resume();
       arenaOn = true;
       seenEvents = (s.events[s.p.hero.team] ?? []).length;
+      // 会話の画面は、このステージの出来事から作り直す（発言は残っていない）
+      for (const e of (s.events[s.p.hero.team] ?? []).filter((x) => x.stage === s.stage && CHAT_SYS.has(x.kind) && (!x.vis || x.vis.includes('hero')))) { const tx = eventText(e, name); if (tx) pushChat({ who: null, text: tx, kind: 'sys' }); }
+      if (s.phase === 'meet') gather = s.p.hero.ready ? 'done' : 'table';
       onScene();
     });
   }
@@ -967,12 +1485,14 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     title: () => (s.phase === 'forming' ? t('ls.titleForming', { name: LS_NAME }) : t('ls.title', { name: LS_NAME, n: s.stage, max: LS_STAGES, ph: t(`ls.ph.${s.phase}`) })),
     timeText: () => {
       if (s.phase === 'forming') return fmtTime(Math.max(0, lsFormingMs() - s.t));
+      if (s.phase === 'meet' && gather === 'walk') return fmtTime(Math.max(0, (LS_CONF.provisional.ms as Record<string, number>).gather - (s.t - gatherAt)));
       const lim = lsPhaseMs(s);
       return lim ? fmtTime(Math.max(0, lim - (s.t - s.phaseAt))) : '';
     },
     notes: () => {
       if (s.phase === 'forming') return [ccGroup(s.formation, 'hero').length === 3 ? 'ほかのチームがそろうのを待っています。' : '仲間に近づいて誘うか、届いた誘いに答えます。時間切れになると、残った人で自動でチームが組まれます。', ...s.formation.invites.filter((i) => i.to === 'hero').map((i) => `${name(i.from)}からチームへの誘い`)];
       if (!heroAlive()) return [t('ls.dead.note')];
+      if (s.phase === 'meet' && gather === 'walk') return [t('ls.gather.note')];
       if (s.phase === 'rooms' && !s.p.hero.room) return [t('ls.rooms.note'), s.p.hero.plan ? `→ ${roomName(s.p.hero.plan)}` : ''];
       if (s.phase === 'next') return [t('ls.next.note')];
       return [];
@@ -986,6 +1506,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     approach,
     wants: (id) => (s.phase === 'forming' ? s.formation.invites.some((i) => i.from === id && i.to === 'hero') : pendingPact.has(id)),
     talk,
+    greet,
     opening,
     murmur: (id) => {
       if (!arena() || !heroTeam()?.ids.includes(id) || !s.p[id]?.alive || TABLE_PHASES.includes(s.phase)) return null;
@@ -995,7 +1516,11 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       return tl(`mur.${low}`, id);
     },
     extras: [
-      { label: t('ls.btn.table'), show: () => arena() && heroAlive() && TABLE_PHASES.includes(s.phase) && !board, run: async () => openBoard() },
+      { label: t('ls.cmd.team'), show: () => arena() && heroAlive() && !rooms.active() && !inWc, run: async () => openTeam() },
+      { label: t('ls.cmd.bag'), show: () => arena() && heroAlive() && !rooms.active() && !inWc, run: async () => openBag() },
+      { label: t('ls.rooms.sitWait'), show: () => arena() && heroAlive() && s.phase === 'rooms' && s.p.hero.out && !heroNearSeat(1.1) && !inWc, run: async () => { const g = heroTeam()!; placeIn(game, 'hero', LS_COMMON, SEATS[g.ids.indexOf('hero')]); requestRender(); } },
+      { label: t('ls.gather.sit'), show: () => arena() && heroAlive() && s.phase === 'meet' && gather === 'walk' && !inWc, run: async () => startTable() },
+      { label: t('ls.btn.table'), show: () => arena() && heroAlive() && TABLE_PHASES.includes(s.phase) && !(s.phase === 'meet' && (gather === 'walk' || gather === 'event')) && !board, run: async () => openBoard() },
       { label: t('ls.rooms.stay'), show: () => arena() && heroAlive() && s.phase === 'rooms' && !s.p.hero.room, run: async () => { await heroEnter('stay'); } },
       { label: t('ls.wc.go'), show: () => arena() && heroAlive() && !inWc && !rooms.active() && lsCanToilet(s, 'hero', emptyBag()) && game.actors.hero.pos.x >= WC.x - 2.5, run: async () => { await heroToilet(); } },
       { label: t('ls.cook.go'), show: () => arena() && heroAlive() && s.phase === 'kitchen' && heroTeam()?.cook === 'hero' && !heroTeam()?.meal && !kitchenOpen, run: async () => { await heroKitchen(); } },

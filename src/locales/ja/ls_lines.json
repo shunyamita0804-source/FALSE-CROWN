@@ -1,0 +1,1210 @@
+{
+  "_note": "クラウン・サバイバル（docs/ls.md）の人ごとの台詞。npc_lines.json と同じ形（src/npc/lineCtx.ts が読む）。族は locales/ja/ls.json の ls.say.* と同じ名前。仮想空間の古い施設で、水も食べ物も足りない場面の言い方。生活棟の言い回し（さっきぶり等）は使わない。{you} は主人公の呼び方、{nameS} は名前＋さん。",
+  "npc_02_kanzaki": {
+    "ls.say.greet.fine": [
+      "どうしました。手短にお願いします",
+      "何か気づいたことでも？"
+    ],
+    "ls.say.greet.uneasy": [
+      "……少し、数字が厳しくなってきました",
+      "話なら聞きます。座ったままでよければ"
+    ],
+    "ls.say.greet.danger": [
+      "……すみません。今は、頭が回らない",
+      "……後に、してもらえますか"
+    ],
+    "ls.say.greet.back": [
+      "戻りましたか。中はどうでした？",
+      "全員そろうまで、少し整理しておきましょう"
+    ],
+    "ls.say.greet.form": [
+      "チームの話ですか。条件次第です",
+      "組む相手は、慎重に選びたいので"
+    ],
+    "ls.say.greet.cold": [
+      "……何でしょう。用件だけ聞きます",
+      "あなたのことは、まだ測りかねています"
+    ],
+    "ls.say.ev.start.first": [
+      "最初の部屋ですね。焦らず、行き先から決めましょう"
+    ],
+    "ls.say.ev.start.loss": [
+      "……{nameS}が抜けた。計算を、全部やり直さないと"
+    ],
+    "ls.say.ev.start.need": [
+      "……{room}の数字が危ない。今回は、私に行かせてください"
+    ],
+    "ls.say.ev.start.boxEmpty": [
+      "補給の箱が空でした。誰かの申告が、事実と違ったということです"
+    ],
+    "ls.say.ev.start.box": [
+      "補給の箱が届いています。今のところ、全員正直だったようですね"
+    ],
+    "ls.say.ev.start.fine": [
+      "まだ余裕はあります。ただ、余裕があるうちに決めておきたい"
+    ],
+    "ls.say.ev.end.grudge": [
+      "……{what}こと。理由があったなら、聞かせてください"
+    ],
+    "ls.say.ev.end.took": [
+      "……先ほどは、すみません。数字の上で、どうしても足りなかった"
+    ],
+    "ls.say.ev.end.thanks": [
+      "{what}こと、助かりました。きちんと覚えておきます"
+    ],
+    "ls.say.ev.end.mealFail": [
+      "……料理は失敗でしたか。{nameS}の手際、少し気になりますね"
+    ],
+    "ls.say.ev.end.low": [
+      "……次は{room}を優先させてください。数字がもう持ちません"
+    ],
+    "ls.say.ev.end.fine": [
+      "ひとつ越えました。この調子なら、まだ組み立てられます"
+    ],
+    "ls.say.ev.re.warm": [
+      "……ありがとうございます。少し、肩の力が抜けました"
+    ],
+    "ls.say.ev.re.self": [
+      "……ええ。誰もが、ぎりぎりのところで判断しています"
+    ],
+    "ls.say.ev.re.plain": [
+      "……はい。次の判断に移りましょう"
+    ]
+  },
+  "npc_03_kurose": {
+    "ls.say.greet.fine": [
+      "あ、{you}！　どうしました？",
+      "まだまだ元気です！　何かあります？"
+    ],
+    "ls.say.greet.uneasy": [
+      "えへへ……ちょっとお腹すいてきちゃいました",
+      "大丈夫です、まだ笑えてます……たぶん"
+    ],
+    "ls.say.greet.danger": [
+      "……ごめんなさい、今ちょっと……笑えないかも",
+      "……声、出すのもしんどくて"
+    ],
+    "ls.say.greet.back": [
+      "おかえりなさい！　何かありました？",
+      "戻ってきてくれてよかったあ"
+    ],
+    "ls.say.greet.form": [
+      "チームですか？　一緒だったら心強いです！",
+      "誰と組むか、まだ迷ってて……"
+    ],
+    "ls.say.greet.cold": [
+      "……あ、はい。なんですか？",
+      "……今は、ちょっと話しづらいです"
+    ],
+    "ls.say.ev.start.first": [
+      "わあ、ほんとに古い施設って感じ……！　{you}、まずどこ行きます？"
+    ],
+    "ls.say.ev.start.loss": [
+      "……{nameS}、ほんとにいなくなっちゃった……。笑えないです"
+    ],
+    "ls.say.ev.start.need": [
+      "……ごめんなさい、{room}、今回だけは私に行かせてもらえませんか"
+    ],
+    "ls.say.ev.start.boxEmpty": [
+      "補給の箱、空っぽでした……。誰か、嘘ついちゃったのかなあ"
+    ],
+    "ls.say.ev.start.box": [
+      "見てください、補給の箱！　みんな正直だったってことですよね！"
+    ],
+    "ls.say.ev.start.fine": [
+      "まだまだ元気です！　次の部屋も、がんばりましょ"
+    ],
+    "ls.say.ev.end.grudge": [
+      "……さっき{what}こと、ちょっと悲しかったです"
+    ],
+    "ls.say.ev.end.took": [
+      "……さっきはごめんなさい。どうしても、足りなくて……"
+    ],
+    "ls.say.ev.end.thanks": [
+      "{you}、さっき{what}の、ほんとに助かりました！"
+    ],
+    "ls.say.ev.end.mealFail": [
+      "……ごはん、失敗でしたね。{nameS}、わざとじゃないですよね……？"
+    ],
+    "ls.say.ev.end.low": [
+      "……次は{room}に行かないと、私、ほんとに倒れちゃいそう"
+    ],
+    "ls.say.ev.end.fine": [
+      "ひとつ越えましたね！　えへへ、ちょっと自信ついたかも"
+    ],
+    "ls.say.ev.re.warm": [
+      "……えへへ、ありがとうございます。元気出ました"
+    ],
+    "ls.say.ev.re.self": [
+      "……ですよね。みんな、ほんとはぎりぎりですもんね"
+    ],
+    "ls.say.ev.re.plain": [
+      "……はい！　行きましょ"
+    ]
+  },
+  "npc_04_mido": {
+    "ls.say.greet.fine": [
+      "何だ。用件を言え",
+      "手短にしろ。時間は無い"
+    ],
+    "ls.say.greet.uneasy": [
+      "……喉が渇く。用があるなら早く言え",
+      "ふん。まだ動ける"
+    ],
+    "ls.say.greet.danger": [
+      "……話しかけるな。今は……",
+      "……少し、黙っていてくれ"
+    ],
+    "ls.say.greet.back": [
+      "戻ったか。報告は卓でしろ",
+      "中で何を見た"
+    ],
+    "ls.say.greet.form": [
+      "組むなら、足を引っ張るな",
+      "私と組みたいのか。理由を言え"
+    ],
+    "ls.say.greet.cold": [
+      "……君に話すことは無い",
+      "何の用だ。言っておくが、信用はしていない"
+    ],
+    "ls.say.ev.start.first": [
+      "ここが最初か。無駄口はいい、行き先を決めろ"
+    ],
+    "ls.say.ev.start.loss": [
+      "……{name}が抜けたか。感傷に浸る暇は無い"
+    ],
+    "ls.say.ev.start.need": [
+      "……{room}は私が行く。今回は譲れん"
+    ],
+    "ls.say.ev.start.boxEmpty": [
+      "箱は空だ。誰かが嘘をついた。私は忘れんぞ"
+    ],
+    "ls.say.ev.start.box": [
+      "補給の箱か。正直にやれば、報われるということだ"
+    ],
+    "ls.say.ev.start.fine": [
+      "まだ動ける。次へ行くぞ"
+    ],
+    "ls.say.ev.end.grudge": [
+      "……{what}こと、君への評価は改めさせてもらう"
+    ],
+    "ls.say.ev.end.took": [
+      "……さっきの分は、借りにしておく。返す気はある"
+    ],
+    "ls.say.ev.end.thanks": [
+      "……{what}な。借りは返す主義だ"
+    ],
+    "ls.say.ev.end.mealFail": [
+      "……料理は失敗か。{name}、わざとなら許さん"
+    ],
+    "ls.say.ev.end.low": [
+      "……次は{room}だ。でなければ、私が持たん"
+    ],
+    "ls.say.ev.end.fine": [
+      "ひとつ越えた。だが、ここからが本番だ"
+    ],
+    "ls.say.ev.re.warm": [
+      "……ふん。悪くない返事だ"
+    ],
+    "ls.say.ev.re.self": [
+      "……誰も楽ではない、か。分かっている"
+    ],
+    "ls.say.ev.re.plain": [
+      "……行くぞ"
+    ]
+  },
+  "npc_05_shiraishi": {
+    "ls.say.greet.fine": [
+      "どうしました？　顔に何か書いてありますよ",
+      "お話ですか。ちょうど退屈していたところです"
+    ],
+    "ls.say.greet.uneasy": [
+      "……さすがに、少し疲れてきました",
+      "人って、お腹がすくと本音が出るんですよね"
+    ],
+    "ls.say.greet.danger": [
+      "……ごめんなさい。今は……観察どころじゃなくて",
+      "……少しだけ、静かにさせてください"
+    ],
+    "ls.say.greet.back": [
+      "おかえりなさい。何か見つかりました？",
+      "戻ってきましたね。……顔を見れば、だいたい分かりますけど"
+    ],
+    "ls.say.greet.form": [
+      "チーム決め、面白いですね。誰が誰を選ぶか",
+      "私と組みたいんですか？　理由、聞かせてください"
+    ],
+    "ls.say.greet.cold": [
+      "……何か用ですか",
+      "今のあなたとは、あまり話したくないです"
+    ],
+    "ls.say.ev.start.first": [
+      "最初の部屋ですか。ここから、皆さんの本音が見えてきそうですね"
+    ],
+    "ls.say.ev.start.loss": [
+      "……{nameS}がいなくなって、空気が変わりましたね"
+    ],
+    "ls.say.ev.start.need": [
+      "……{room}、今回は私に行かせてもらえますか。冗談抜きで"
+    ],
+    "ls.say.ev.start.boxEmpty": [
+      "補給の箱が空でした。さて、誰の申告が違ったんでしょうね"
+    ],
+    "ls.say.ev.start.box": [
+      "補給の箱が届いています。皆さん、案外正直なんですね"
+    ],
+    "ls.say.ev.start.fine": [
+      "まだ余裕はありますよ。だからこそ、今のうちに見ておきたい"
+    ],
+    "ls.say.ev.end.grudge": [
+      "……{what}こと。あれで、あなたのことが少し分かりました"
+    ],
+    "ls.say.ev.end.took": [
+      "……さっきはすみません。お腹がすくと、本音が出るみたいです"
+    ],
+    "ls.say.ev.end.thanks": [
+      "{what}こと、覚えておきますよ。いい意味で"
+    ],
+    "ls.say.ev.end.mealFail": [
+      "……料理、失敗でしたね。{nameS}の手元、見ていました？"
+    ],
+    "ls.say.ev.end.low": [
+      "……次は{room}に行かないと、さすがに笑えなくなりそうです"
+    ],
+    "ls.say.ev.end.fine": [
+      "ひとつ越えましたね。顔色、皆さんよく見ておきましょう"
+    ],
+    "ls.say.ev.re.warm": [
+      "……ふふ。そう言われると、悪い気はしませんね"
+    ],
+    "ls.say.ev.re.self": [
+      "……ですね。皆さん、顔に出てますから"
+    ],
+    "ls.say.ev.re.plain": [
+      "……行きましょうか"
+    ]
+  },
+  "npc_06_kiryu": {
+    "ls.say.greet.fine": [
+      "おう、どうした？",
+      "HPはまだ残ってるぜ。何か用か？"
+    ],
+    "ls.say.greet.uneasy": [
+      "……腹減ったな。で、何だ？",
+      "ちょっときつくなってきたぜ"
+    ],
+    "ls.say.greet.danger": [
+      "……わりい、今は……しゃべる元気がねえ",
+      "……ちょっと、休ませてくれ"
+    ],
+    "ls.say.greet.back": [
+      "お、戻ったか！　どうだった？",
+      "おかえり。中、何かあったか？"
+    ],
+    "ls.say.greet.form": [
+      "チームか？　組もうぜ、細かいことはいいからよ",
+      "誰と組むかなあ。お前はどうすんだ？"
+    ],
+    "ls.say.greet.cold": [
+      "……何だよ",
+      "悪いけど、今はお前と話す気分じゃねえ"
+    ],
+    "ls.say.ev.start.first": [
+      "最初のステージか。まずはルート決めだな"
+    ],
+    "ls.say.ev.start.loss": [
+      "……{name}が脱落か。リスポーンは無いんだよな、これ"
+    ],
+    "ls.say.ev.start.need": [
+      "……悪い、{room}は俺に行かせてくれ。HPが赤ゲージだ"
+    ],
+    "ls.say.ev.start.boxEmpty": [
+      "補給の箱、空っぽだったぜ。誰かチートしてんじゃねえか"
+    ],
+    "ls.say.ev.start.box": [
+      "補給の箱が来てる！　全員正直プレイってことだな"
+    ],
+    "ls.say.ev.start.fine": [
+      "まだHPは残ってる。次のステージ行こうぜ"
+    ],
+    "ls.say.ev.end.grudge": [
+      "……{what}こと、正直ムカついてる"
+    ],
+    "ls.say.ev.end.took": [
+      "……さっきは悪かった。どうしても足りなかったんだ"
+    ],
+    "ls.say.ev.end.thanks": [
+      "{what}の、マジで助かった。借りな"
+    ],
+    "ls.say.ev.end.mealFail": [
+      "……メシ失敗か。{name}、わざとじゃねえよな？"
+    ],
+    "ls.say.ev.end.low": [
+      "……次は{room}行かねえと、ゲームオーバーだ"
+    ],
+    "ls.say.ev.end.fine": [
+      "ひとつクリアだな。この調子でいこうぜ"
+    ],
+    "ls.say.ev.re.warm": [
+      "……へへ、サンキュ。ちょっと回復した"
+    ],
+    "ls.say.ev.re.self": [
+      "……だよな。みんな、ぎりぎりだ"
+    ],
+    "ls.say.ev.re.plain": [
+      "……おう。行くか"
+    ]
+  },
+  "npc_07_tachibana": {
+    "ls.say.greet.fine": [
+      "お、どしたの。笑いでも取りに来た？",
+      "まだ平気平気。で、何？"
+    ],
+    "ls.say.greet.uneasy": [
+      "……ツッコむ元気が減ってきたわ",
+      "腹の虫が、俺より先にしゃべりそう"
+    ],
+    "ls.say.greet.danger": [
+      "……今はボケも出ない。ごめん",
+      "……ちょっと、マジでしんどい"
+    ],
+    "ls.say.greet.back": [
+      "おかえり〜。お土産は？",
+      "戻ったね。何か面白いもんあった？"
+    ],
+    "ls.say.greet.form": [
+      "チーム？　俺と組むと、少なくとも退屈はしないよ",
+      "あんた、誰と組むの？"
+    ],
+    "ls.say.greet.cold": [
+      "……何。今はあんたと話したくないんだけど",
+      "悪いけど、パスで"
+    ],
+    "ls.say.ev.start.first": [
+      "ここが最初の部屋？　セットにしては古すぎんだろ。……で、どこ行く？"
+    ],
+    "ls.say.ev.start.loss": [
+      "……{name}、ほんまにおらんようになったな。ツッコむ相手が減ったわ"
+    ],
+    "ls.say.ev.start.need": [
+      "……{room}、今回は俺に行かせてくれ。ボケる元気も無いわ"
+    ],
+    "ls.say.ev.start.boxEmpty": [
+      "補給の箱、空やったで。誰かが盛った申告したってことやな"
+    ],
+    "ls.say.ev.start.box": [
+      "補給の箱、来てるやん！　みんな正直者か、ええチームや"
+    ],
+    "ls.say.ev.start.fine": [
+      "まだ平気平気。次の部屋もいっとこか"
+    ],
+    "ls.say.ev.end.grudge": [
+      "……{what}こと、笑いにはできへんで"
+    ],
+    "ls.say.ev.end.took": [
+      "……さっきは悪かった。腹の虫が先に動いてもうた"
+    ],
+    "ls.say.ev.end.thanks": [
+      "{what}の、ほんまに助かったわ。今度ネタにさせて"
+    ],
+    "ls.say.ev.end.mealFail": [
+      "……メシ失敗か。{name}、わざとやったら笑えへんで"
+    ],
+    "ls.say.ev.end.low": [
+      "……次は{room}行かな、俺もう持たへんわ"
+    ],
+    "ls.say.ev.end.fine": [
+      "ひとつ越えたな。拍手くらい欲しいとこやわ"
+    ],
+    "ls.say.ev.re.warm": [
+      "……おおきに。ちょっと笑えるようになったわ"
+    ],
+    "ls.say.ev.re.self": [
+      "……せやな。みんな、ぎりぎりや"
+    ],
+    "ls.say.ev.re.plain": [
+      "……ほな、行こか"
+    ]
+  },
+  "npc_08_dojima": {
+    "ls.say.greet.fine": [
+      "どうした。何かあったか",
+      "落ち着いていこう。用件は？"
+    ],
+    "ls.say.greet.uneasy": [
+      "……少し、こたえてきたな",
+      "大丈夫だ。まだ持つ"
+    ],
+    "ls.say.greet.danger": [
+      "……すまない。今は……話せそうにない",
+      "……少し、目を閉じさせてくれ"
+    ],
+    "ls.say.greet.back": [
+      "戻ったか。無事で何よりだ",
+      "中の様子を聞かせてくれ"
+    ],
+    "ls.say.greet.form": [
+      "チームの話か。君となら、悪くない",
+      "焦らずに決めよう。誰と組むかは大事だ"
+    ],
+    "ls.say.greet.cold": [
+      "……悪いが、今は君と話す気はない",
+      "何だ。用件だけ聞こう"
+    ],
+    "ls.say.ev.start.first": [
+      "最初の部屋だな。落ち着いて、行き先から決めよう"
+    ],
+    "ls.say.ev.start.loss": [
+      "……{name}が抜けた。残った三人で、立て直そう"
+    ],
+    "ls.say.ev.start.need": [
+      "……すまない、今回は{room}に行かせてくれ。少しこたえてきた"
+    ],
+    "ls.say.ev.start.boxEmpty": [
+      "補給の箱は空だった。誰かが正直じゃなかった。責めるより、次をどうするかだ"
+    ],
+    "ls.say.ev.start.box": [
+      "補給の箱が届いている。よくやった、全員の手柄だ"
+    ],
+    "ls.say.ev.start.fine": [
+      "まだ持つ。焦らずにいこう"
+    ],
+    "ls.say.ev.end.grudge": [
+      "……{what}こと、理由は聞かせてもらうぞ"
+    ],
+    "ls.say.ev.end.took": [
+      "……さっきはすまなかった。どうしても足りなかった"
+    ],
+    "ls.say.ev.end.thanks": [
+      "{what}こと、ありがとう。助かった"
+    ],
+    "ls.say.ev.end.mealFail": [
+      "……料理は失敗か。{name}を疑いたくはないが"
+    ],
+    "ls.say.ev.end.low": [
+      "……次は{room}に行かせてくれ。そろそろ限界だ"
+    ],
+    "ls.say.ev.end.fine": [
+      "ひとつ越えた。この調子で、全員で行こう"
+    ],
+    "ls.say.ev.re.warm": [
+      "……ありがとう。少し、楽になった"
+    ],
+    "ls.say.ev.re.self": [
+      "……そうだな。皆、ぎりぎりでやっている"
+    ],
+    "ls.say.ev.re.plain": [
+      "……ああ。行こう"
+    ]
+  },
+  "npc_09_asahina": {
+    "ls.say.greet.fine": [
+      "なになに？　どうしたの？",
+      "まだ元気だよ！　お話？"
+    ],
+    "ls.say.greet.uneasy": [
+      "……お腹すいたなあ",
+      "ちょっと、疲れてきちゃった……"
+    ],
+    "ls.say.greet.danger": [
+      "……ごめん、今は……むり……",
+      "……ちょっとだけ、そっとしといて"
+    ],
+    "ls.say.greet.back": [
+      "おかえり！　何かあった？",
+      "よかった、戻ってきた！"
+    ],
+    "ls.say.greet.form": [
+      "チーム？　一緒がいいな！",
+      "まだ決めてないの。どうしよう……"
+    ],
+    "ls.say.greet.cold": [
+      "……なに？",
+      "……今は、話したくない"
+    ],
+    "ls.say.ev.start.first": [
+      "わ、ここが最初のお部屋？　まずはどこ行くか決めよっか"
+    ],
+    "ls.say.ev.start.loss": [
+      "……{nameS}、もういないんだ……。なんか、こわいね"
+    ],
+    "ls.say.ev.start.need": [
+      "……ごめん、{room}、今回は私に行かせて。もうへとへとなの"
+    ],
+    "ls.say.ev.start.boxEmpty": [
+      "補給の箱、からっぽだった……。誰かうそついたのかなあ"
+    ],
+    "ls.say.ev.start.box": [
+      "補給の箱、来てたよ！　みんな正直だったんだね"
+    ],
+    "ls.say.ev.start.fine": [
+      "まだ元気だよ！　次もがんばろうね"
+    ],
+    "ls.say.ev.end.grudge": [
+      "……さっき{what}こと、ちょっとショックだった"
+    ],
+    "ls.say.ev.end.took": [
+      "……さっきはごめんね。どうしても足りなくて……"
+    ],
+    "ls.say.ev.end.thanks": [
+      "さっき{what}の、すっごく助かった！　ありがとね"
+    ],
+    "ls.say.ev.end.mealFail": [
+      "……ごはん、失敗しちゃったね。{nameS}、わざとじゃないよね？"
+    ],
+    "ls.say.ev.end.low": [
+      "……次は{room}に行かないと、もうむりかも……"
+    ],
+    "ls.say.ev.end.fine": [
+      "ひとつ越えたね！　ちょっとほっとしちゃった"
+    ],
+    "ls.say.ev.re.warm": [
+      "……えへへ、ありがと。元気出たよ"
+    ],
+    "ls.say.ev.re.self": [
+      "……だよね。みんな、つらいよね"
+    ],
+    "ls.say.ev.re.plain": [
+      "……うん！　行こ"
+    ]
+  },
+  "npc_10_kujo": {
+    "ls.say.greet.fine": [
+      "何だ。賭けの話か？",
+      "まだ手札は残ってる。用は？"
+    ],
+    "ls.say.greet.uneasy": [
+      "……分の悪い勝負になってきたな",
+      "喉が渇くと、判断が鈍る。手短に頼む"
+    ],
+    "ls.say.greet.danger": [
+      "……悪い。今は……降りさせてくれ",
+      "……少し、黙っててくれないか"
+    ],
+    "ls.say.greet.back": [
+      "戻ったな。中の引きはどうだった？",
+      "おかえり。顔色で大体分かるがな"
+    ],
+    "ls.say.greet.form": [
+      "組むかどうかは、お前の手札次第だ",
+      "チームか。悪くない賭けなら乗る"
+    ],
+    "ls.say.greet.cold": [
+      "……お前とは、今は組めないな",
+      "何の用だ。信用はまだ貸してない"
+    ],
+    "ls.say.ev.start.first": [
+      "最初の卓か。手札を確かめてから張るとしよう"
+    ],
+    "ls.say.ev.start.loss": [
+      "……{name}が降りたか。ここからは三人の勝負だな"
+    ],
+    "ls.say.ev.start.need": [
+      "……{room}は俺に張らせてくれ。今回は分が悪すぎる"
+    ],
+    "ls.say.ev.start.boxEmpty": [
+      "補給の箱は空だ。誰かがブラフを打ったってことだな"
+    ],
+    "ls.say.ev.start.box": [
+      "補給の箱が来てる。全員、正直に張ったわけだ"
+    ],
+    "ls.say.ev.start.fine": [
+      "まだ手札は残ってる。次へ行こう"
+    ],
+    "ls.say.ev.end.grudge": [
+      "……{what}こと、覚えておく。勝負は長いからな"
+    ],
+    "ls.say.ev.end.took": [
+      "……さっきは悪かった。どうしても足りなくてな"
+    ],
+    "ls.say.ev.end.thanks": [
+      "{what}な。いい張り方だった。借りにしておく"
+    ],
+    "ls.say.ev.end.mealFail": [
+      "……料理は外れか。{name}、わざと外したなら大したもんだ"
+    ],
+    "ls.say.ev.end.low": [
+      "……次は{room}だ。ここで外したら、終わりだ"
+    ],
+    "ls.say.ev.end.fine": [
+      "ひとつ越えた。まだ勝負は続く"
+    ],
+    "ls.say.ev.re.warm": [
+      "……悪くない返しだ。気が楽になった"
+    ],
+    "ls.say.ev.re.self": [
+      "……だな。全員、ぎりぎりの手で張ってる"
+    ],
+    "ls.say.ev.re.plain": [
+      "……行こう"
+    ]
+  },
+  "npc_11_kisaragi": {
+    "ls.say.greet.fine": [
+      "あら。私に何か用かしら",
+      "ふふっ、まだ余裕よ。どうしたの？"
+    ],
+    "ls.say.greet.uneasy": [
+      "……少し、きつくなってきたわね",
+      "美容には最悪の環境ね、ここ"
+    ],
+    "ls.say.greet.danger": [
+      "……ごめんなさい。今は……話せないわ",
+      "……少しだけ、ひとりにして"
+    ],
+    "ls.say.greet.back": [
+      "おかえりなさい。何かあったのかしら？",
+      "戻ったのね。中はどうだった？"
+    ],
+    "ls.say.greet.form": [
+      "チームの話？　私を選ぶなら、それなりの理由を聞かせて",
+      "誰と組むか、見極めているところよ"
+    ],
+    "ls.say.greet.cold": [
+      "……何かしら。今は気分じゃないの",
+      "あなたのこと、少し疑っているのよ"
+    ],
+    "ls.say.ev.start.first": [
+      "あら、ここが最初の部屋？　まずは行き先を決めましょうか"
+    ],
+    "ls.say.ev.start.loss": [
+      "……{nameS}、本当にいなくなったのね。少し、こたえるわ"
+    ],
+    "ls.say.ev.start.need": [
+      "……ごめんなさい、{room}は私に行かせてもらえる？　もう限界なの"
+    ],
+    "ls.say.ev.start.boxEmpty": [
+      "補給の箱、空だったわね。誰かさんが、少しお化粧した申告をしたのね"
+    ],
+    "ls.say.ev.start.box": [
+      "補給の箱、届いてたわよ。みんな素直でいい子ね"
+    ],
+    "ls.say.ev.start.fine": [
+      "ふふっ、まだ余裕よ。次の部屋も行きましょう"
+    ],
+    "ls.say.ev.end.grudge": [
+      "……{what}こと、忘れないわよ"
+    ],
+    "ls.say.ev.end.took": [
+      "……さっきはごめんなさいね。どうしても足りなかったの"
+    ],
+    "ls.say.ev.end.thanks": [
+      "{what}の、助かったわ。ありがとう"
+    ],
+    "ls.say.ev.end.mealFail": [
+      "……料理、失敗しちゃったわね。{nameS}、わざとじゃないわよね？"
+    ],
+    "ls.say.ev.end.low": [
+      "……次は{room}に行かないと、私、本当に倒れそうよ"
+    ],
+    "ls.say.ev.end.fine": [
+      "ひとつ越えたわね。まだ美しく生き残れそう"
+    ],
+    "ls.say.ev.re.warm": [
+      "……ふふっ、ありがとう。少し気分が良くなったわ"
+    ],
+    "ls.say.ev.re.self": [
+      "……そうね。みんな、ぎりぎりよね"
+    ],
+    "ls.say.ev.re.plain": [
+      "……ええ。行きましょう"
+    ]
+  },
+  "npc_12_kuze": {
+    "ls.say.greet.fine": [
+      "ふむ、どうしたかね",
+      "まだ頭は働くよ。用件は何かな"
+    ],
+    "ls.say.greet.uneasy": [
+      "……この年には、少々こたえるな",
+      "腹が減ると、考えが短くなっていかん"
+    ],
+    "ls.say.greet.danger": [
+      "……すまない。今は……少し、休ませてくれ",
+      "……話は、後にしてくれるかね"
+    ],
+    "ls.say.greet.back": [
+      "戻ったかね。中の様子を聞こう",
+      "無事で何よりだ"
+    ],
+    "ls.say.greet.form": [
+      "チームの組み方は、実に興味深いね",
+      "君と組むのも、悪くないかもしれん"
+    ],
+    "ls.say.greet.cold": [
+      "……すまないが、今は君と話すことはないよ",
+      "何かね。手短に頼むよ"
+    ],
+    "ls.say.ev.start.first": [
+      "ふむ、ここが最初の部屋か。まずは行き先を決めようかね"
+    ],
+    "ls.say.ev.start.loss": [
+      "……{nameS}がいなくなってしまったか。寂しいものだね"
+    ],
+    "ls.say.ev.start.need": [
+      "……すまないが、今回は{room}に行かせてもらえるかね。この年には、こたえる"
+    ],
+    "ls.say.ev.start.boxEmpty": [
+      "補給の箱が空だったな。誰かが、正直ではなかったということだね"
+    ],
+    "ls.say.ev.start.box": [
+      "補給の箱が届いているね。皆、正直にやった甲斐があった"
+    ],
+    "ls.say.ev.start.fine": [
+      "まだ頭は働くよ。次へ行こうかね"
+    ],
+    "ls.say.ev.end.grudge": [
+      "……{what}こと、覚えておくよ。理由があったのだろうがね"
+    ],
+    "ls.say.ev.end.took": [
+      "……さっきはすまなかった。どうしても足りなくてね"
+    ],
+    "ls.say.ev.end.thanks": [
+      "{what}こと、ありがたかったよ。礼を言う"
+    ],
+    "ls.say.ev.end.mealFail": [
+      "……料理は失敗か。{nameS}、わざとではないだろうね"
+    ],
+    "ls.say.ev.end.low": [
+      "……次は{room}に行かんと、私はもう持たんかもしれん"
+    ],
+    "ls.say.ev.end.fine": [
+      "ひとつ越えたね。まだまだ、これからだよ"
+    ],
+    "ls.say.ev.re.warm": [
+      "……ありがとう。気が楽になったよ"
+    ],
+    "ls.say.ev.re.self": [
+      "……そうだね。皆、ぎりぎりのところだ"
+    ],
+    "ls.say.ev.re.plain": [
+      "……うむ。行こうかね"
+    ]
+  },
+  "npc_15_helena": {
+    "ls.say.greet.fine": [
+      "何？　手短にね",
+      "数字の話なら聞くわ"
+    ],
+    "ls.say.greet.uneasy": [
+      "……残りが心もとないわね",
+      "計算が合わなくなってきたわ"
+    ],
+    "ls.say.greet.danger": [
+      "……今は、無理。後にして",
+      "……ごめんなさい。少し、黙らせて"
+    ],
+    "ls.say.greet.back": [
+      "戻ったのね。成果は？",
+      "中はどうだったの。数で教えて"
+    ],
+    "ls.say.greet.form": [
+      "組むなら、損はさせないで",
+      "チームは数で選ぶわ。あなたはどう？"
+    ],
+    "ls.say.greet.cold": [
+      "……何。今はあなたと話す気はないわ",
+      "用件だけ。信用はまだしていないから"
+    ],
+    "ls.say.ev.start.first": [
+      "最初の部屋ね。まずは数字を見て、行き先を決めましょう"
+    ],
+    "ls.say.ev.start.loss": [
+      "……{nameS}が抜けた。三人分で、計算し直しね"
+    ],
+    "ls.say.ev.start.need": [
+      "……{room}は私に行かせて。数字がもう合わないの"
+    ],
+    "ls.say.ev.start.boxEmpty": [
+      "補給の箱は空。誰かの申告が、数字と合わなかったのよ"
+    ],
+    "ls.say.ev.start.box": [
+      "補給の箱が届いてる。計算どおりね"
+    ],
+    "ls.say.ev.start.fine": [
+      "まだ数字に余裕はあるわ。次へ行きましょう"
+    ],
+    "ls.say.ev.end.grudge": [
+      "……{what}こと、帳簿につけておくわ"
+    ],
+    "ls.say.ev.end.took": [
+      "……さっきはごめんなさい。どうしても計算が合わなかったの"
+    ],
+    "ls.say.ev.end.thanks": [
+      "{what}こと、助かったわ。ちゃんと覚えておく"
+    ],
+    "ls.say.ev.end.mealFail": [
+      "……料理は失敗ね。{nameS}、数字が合わないのよ"
+    ],
+    "ls.say.ev.end.low": [
+      "……次は{room}。そうしないと、私の数字が尽きるわ"
+    ],
+    "ls.say.ev.end.fine": [
+      "ひとつ越えたわ。この調子なら、まだ計算が立つ"
+    ],
+    "ls.say.ev.re.warm": [
+      "……ありがとう。少し、楽になったわ"
+    ],
+    "ls.say.ev.re.self": [
+      "……そうね。誰の数字も、ぎりぎりよ"
+    ],
+    "ls.say.ev.re.plain": [
+      "……ええ。行きましょう"
+    ]
+  },
+  "npc_16_yulia": {
+    "ls.say.greet.fine": [
+      "なに？",
+      "まだ平気。用は？"
+    ],
+    "ls.say.greet.uneasy": [
+      "……喉、かわいた",
+      "ちょっと、きつい。で、なに？"
+    ],
+    "ls.say.greet.danger": [
+      "……いまは、むり",
+      "……少し、黙ってて"
+    ],
+    "ls.say.greet.back": [
+      "戻った。……どうだった？",
+      "おかえり。何かあった？"
+    ],
+    "ls.say.greet.form": [
+      "チーム？　……組むなら、裏切らないで",
+      "誰と組むか、まだ決めてない"
+    ],
+    "ls.say.greet.cold": [
+      "……なに。話すことない",
+      "今は、あなたを信じてない"
+    ],
+    "ls.say.ev.start.first": [
+      "最初の部屋。まず、行き先"
+    ],
+    "ls.say.ev.start.loss": [
+      "……{nameS}、いなくなった。次は、誰かな"
+    ],
+    "ls.say.ev.start.need": [
+      "……{room}、行かせて。もう、きつい"
+    ],
+    "ls.say.ev.start.boxEmpty": [
+      "箱、空だった。誰か、嘘ついた"
+    ],
+    "ls.say.ev.start.box": [
+      "箱、届いてた。みんな、正直だった"
+    ],
+    "ls.say.ev.start.fine": [
+      "まだ平気。次、行こ"
+    ],
+    "ls.say.ev.end.grudge": [
+      "……{what}こと、覚えてる"
+    ],
+    "ls.say.ev.end.took": [
+      "……さっきは、ごめん。足りなかった"
+    ],
+    "ls.say.ev.end.thanks": [
+      "{what}の、助かった。ありがと"
+    ],
+    "ls.say.ev.end.mealFail": [
+      "……ごはん、失敗。{nameS}、わざとじゃないよね"
+    ],
+    "ls.say.ev.end.low": [
+      "……次、{room}に行かないと、だめかも"
+    ],
+    "ls.say.ev.end.fine": [
+      "ひとつ、越えた。次も、行ける"
+    ],
+    "ls.say.ev.re.warm": [
+      "……ありがと。少し、楽になった"
+    ],
+    "ls.say.ev.re.self": [
+      "……うん。みんな、ぎりぎり"
+    ],
+    "ls.say.ev.re.plain": [
+      "……うん。行こ"
+    ]
+  },
+  "npc_17_allen": {
+    "ls.say.greet.fine": [
+      "おう、どうした？",
+      "まだいけるぜ。番組で見たのより、ずっときついけどな"
+    ],
+    "ls.say.greet.uneasy": [
+      "……腹減った。で、何だ？",
+      "ちょっと、こたえてきたな"
+    ],
+    "ls.say.greet.danger": [
+      "……わりい。今は……しゃべれねえ",
+      "……ちょっとだけ、休ませてくれ"
+    ],
+    "ls.say.greet.back": [
+      "お、戻ったか！　中どうだった？",
+      "おかえり。何か見つけたか？"
+    ],
+    "ls.say.greet.form": [
+      "チームか？　組もうぜ、お前となら面白くなりそうだ",
+      "誰と組むか、迷うよなあ"
+    ],
+    "ls.say.greet.cold": [
+      "……何だよ",
+      "悪いけど、今はお前と話したくねえ"
+    ],
+    "ls.say.ev.start.first": [
+      "ここが最初の部屋か。番組で見たのより、ずっと生々しいな。どこ行く？"
+    ],
+    "ls.say.ev.start.loss": [
+      "……{name}、本当にいなくなっちまったな。……くそ"
+    ],
+    "ls.say.ev.start.need": [
+      "……悪い、今回は{room}に行かせてくれ。ちょっとやばい"
+    ],
+    "ls.say.ev.start.boxEmpty": [
+      "補給の箱、空だったぜ。誰か、嘘ついたってことだよな"
+    ],
+    "ls.say.ev.start.box": [
+      "補給の箱が来てるぞ！　全員正直だったんだな"
+    ],
+    "ls.say.ev.start.fine": [
+      "まだいけるぜ。次の部屋も行こう"
+    ],
+    "ls.say.ev.end.grudge": [
+      "……{what}こと、正直、引っかかってる"
+    ],
+    "ls.say.ev.end.took": [
+      "……さっきは悪かった。どうしても足りなくてさ"
+    ],
+    "ls.say.ev.end.thanks": [
+      "{what}の、マジで助かった。ありがとな"
+    ],
+    "ls.say.ev.end.mealFail": [
+      "……メシ失敗か。{name}、わざとじゃねえよな"
+    ],
+    "ls.say.ev.end.low": [
+      "……次は{room}に行かないと、俺、倒れるかも"
+    ],
+    "ls.say.ev.end.fine": [
+      "ひとつ越えたな。この調子でいこうぜ"
+    ],
+    "ls.say.ev.re.warm": [
+      "……へへ、ありがとな。ちょっと元気出た"
+    ],
+    "ls.say.ev.re.self": [
+      "……だよな。みんな、ぎりぎりだよな"
+    ],
+    "ls.say.ev.re.plain": [
+      "……おう、行こうぜ"
+    ]
+  },
+  "npc_18_lance": {
+    "ls.say.greet.fine": [
+      "お、どしたの？",
+      "まだ全然いけるっしょ。で、なに？"
+    ],
+    "ls.say.greet.uneasy": [
+      "……ちょっと、肌荒れそう",
+      "さすがにきつくなってきたわ"
+    ],
+    "ls.say.greet.danger": [
+      "……ごめん、今は……マジで無理",
+      "……ちょっと、ほっといて"
+    ],
+    "ls.say.greet.back": [
+      "おかえり〜。どうだった？",
+      "戻ってきたじゃん。なんかあった？"
+    ],
+    "ls.say.greet.form": [
+      "チーム？　ゆるっと組もうよ",
+      "誰と組もっかなあ。迷うわ"
+    ],
+    "ls.say.greet.cold": [
+      "……なに？　今はちょっとね",
+      "悪いけど、パス"
+    ],
+    "ls.say.ev.start.first": [
+      "ここが最初の部屋？　照明最悪じゃん。で、どこ行く？"
+    ],
+    "ls.say.ev.start.loss": [
+      "……{name}、マジでいなくなったんだ。……ちょっと、笑えないわ"
+    ],
+    "ls.say.ev.start.need": [
+      "……ごめん、{room}は俺に行かせて。さすがにきついっしょ"
+    ],
+    "ls.say.ev.start.boxEmpty": [
+      "補給の箱、空だったんだけど。誰か盛ったっしょ、絶対"
+    ],
+    "ls.say.ev.start.box": [
+      "補給の箱、来てんじゃん！　みんな正直とか、意外とアツいね"
+    ],
+    "ls.say.ev.start.fine": [
+      "まだ全然いけるっしょ。次行こ"
+    ],
+    "ls.say.ev.end.grudge": [
+      "……{what}こと、ちょっと根に持ってるからね"
+    ],
+    "ls.say.ev.end.took": [
+      "……さっきはごめん。マジで足りなかったんだわ"
+    ],
+    "ls.say.ev.end.thanks": [
+      "{what}の、マジ助かった。今度カットしてあげる"
+    ],
+    "ls.say.ev.end.mealFail": [
+      "……メシ失敗かー。{name}、わざとじゃないよね？"
+    ],
+    "ls.say.ev.end.low": [
+      "……次は{room}行かないと、俺もう限界かも"
+    ],
+    "ls.say.ev.end.fine": [
+      "ひとつ越えたね。わりと、いいチームじゃん"
+    ],
+    "ls.say.ev.re.warm": [
+      "……サンキュ。ちょっとテンション戻ったわ"
+    ],
+    "ls.say.ev.re.self": [
+      "……だよね。みんな、ぎりぎりっしょ"
+    ],
+    "ls.say.ev.re.plain": [
+      "……よし、行こ"
+    ]
+  },
+  "npc_19_celine": {
+    "ls.say.greet.fine": [
+      "なに？　呼んだ？",
+      "まだ平気だよ？　どうしたの"
+    ],
+    "ls.say.greet.uneasy": [
+      "……お腹すいた。なんか持ってない？",
+      "ちょっと、しんどくなってきた"
+    ],
+    "ls.say.greet.danger": [
+      "……ごめん、今は……無理かも",
+      "……ちょっとだけ、そばにいないで"
+    ],
+    "ls.say.greet.back": [
+      "おかえり。……どうだった？",
+      "戻ってきたんだ。なんかあった？"
+    ],
+    "ls.say.greet.form": [
+      "チーム？　……私と組みたいの？",
+      "誰と組もうかな。決めてくれてもいいよ？"
+    ],
+    "ls.say.greet.cold": [
+      "……なに？　今は話したくない",
+      "ふーん。何か用？"
+    ],
+    "ls.say.ev.start.first": [
+      "ここが最初の部屋？　暗くてやだあ。ねえ、どこ行く？"
+    ],
+    "ls.say.ev.start.loss": [
+      "……{nameS}、ほんとにいなくなっちゃった。……やだな"
+    ],
+    "ls.say.ev.start.need": [
+      "……ねえ、{room}、今回は私に行かせて？　ほんとにもう無理なの"
+    ],
+    "ls.say.ev.start.boxEmpty": [
+      "補給の箱、空っぽだった。誰か嘘ついたんでしょ、ずるい"
+    ],
+    "ls.say.ev.start.box": [
+      "補給の箱、届いてたよ。みんな正直とか、えらいじゃん"
+    ],
+    "ls.say.ev.start.fine": [
+      "まだ平気だよ？　次の部屋も行こ"
+    ],
+    "ls.say.ev.end.grudge": [
+      "……{what}こと、ちょっと許してないから"
+    ],
+    "ls.say.ev.end.took": [
+      "……さっきはごめんね？　どうしても足りなかったの"
+    ],
+    "ls.say.ev.end.thanks": [
+      "{what}の、うれしかった。ありがと♡"
+    ],
+    "ls.say.ev.end.mealFail": [
+      "……ごはん失敗じゃん。{nameS}、わざとじゃないよね？"
+    ],
+    "ls.say.ev.end.low": [
+      "……次は{room}に行かないと、私ほんとに倒れちゃう"
+    ],
+    "ls.say.ev.end.fine": [
+      "ひとつ越えたね。ちょっと、ほっとした"
+    ],
+    "ls.say.ev.re.warm": [
+      "……ありがと。ちょっと元気出た"
+    ],
+    "ls.say.ev.re.self": [
+      "……だよね。みんな、しんどいよね"
+    ],
+    "ls.say.ev.re.plain": [
+      "……うん、行こ"
+    ]
+  },
+  "npc_20_marlene": {
+    "ls.say.greet.fine": [
+      "はいはい、どうしたの？",
+      "まだ大丈夫よ。何かあった？"
+    ],
+    "ls.say.greet.uneasy": [
+      "……さすがに、きつくなってきたわね",
+      "あなたはちゃんと飲んでる？　私はもう少しで限界よ"
+    ],
+    "ls.say.greet.danger": [
+      "……ごめんなさいね。今は……話せそうにないの",
+      "……少しだけ、休ませてちょうだい"
+    ],
+    "ls.say.greet.back": [
+      "おかえり。無事でよかったわ",
+      "戻ったのね。中はどうだった？"
+    ],
+    "ls.say.greet.form": [
+      "チームの話？　ちゃんと考えて決めなさいね",
+      "私と組む？　面倒は見るわよ"
+    ],
+    "ls.say.greet.cold": [
+      "……何かしら。今はあなたと話す気分じゃないの",
+      "用があるなら、手短にね"
+    ],
+    "ls.say.ev.start.first": [
+      "あらあら、ここが最初の部屋？　さ、まずは行き先を決めましょ"
+    ],
+    "ls.say.ev.start.loss": [
+      "……{nameS}、いなくなっちゃったのね。……ちゃんと食べてたのかしら"
+    ],
+    "ls.say.ev.start.need": [
+      "……ごめんなさいね、{room}は私に行かせて。さすがに限界よ"
+    ],
+    "ls.say.ev.start.boxEmpty": [
+      "補給の箱、空だったわよ。誰かさん、ちょっと多めに言ったわね"
+    ],
+    "ls.say.ev.start.box": [
+      "補給の箱、届いてたわよ。みんな正直で、えらいわ"
+    ],
+    "ls.say.ev.start.fine": [
+      "まだ大丈夫よ。あなたも、ちゃんと飲んでる？"
+    ],
+    "ls.say.ev.end.grudge": [
+      "……{what}こと、ちゃんと覚えてるわよ"
+    ],
+    "ls.say.ev.end.took": [
+      "……さっきはごめんなさいね。どうしても足りなかったの"
+    ],
+    "ls.say.ev.end.thanks": [
+      "{what}の、助かったわ。ありがとう"
+    ],
+    "ls.say.ev.end.mealFail": [
+      "……お料理、失敗しちゃったわね。{nameS}、わざとじゃないわよね？"
+    ],
+    "ls.say.ev.end.low": [
+      "……次は{room}に行かないと、私、倒れちゃうわ"
+    ],
+    "ls.say.ev.end.fine": [
+      "ひとつ越えたわね。この調子よ"
+    ],
+    "ls.say.ev.re.warm": [
+      "……ありがとう。少し気が楽になったわ"
+    ],
+    "ls.say.ev.re.self": [
+      "……そうよね。みんな、ぎりぎりよ"
+    ],
+    "ls.say.ev.re.plain": [
+      "……さ、行きましょ"
+    ]
+  }
+}

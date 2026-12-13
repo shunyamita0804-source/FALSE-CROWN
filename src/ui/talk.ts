@@ -1263,31 +1263,36 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     // 2 人で話せた（1 日 1 回）
     if (pairMode()) addFriend(s, 'hero', npc, FRIEND.gain.pair, daily(s, 'pair'));
     else {
-      // 朝、その日に初めて話しかけた時は朝のあいさつ（core/morning.ts）
-      const wary = r0.wary > 60 || r0.hostility > 40;
-      // 仲良し段（友好度 40〜）は、あいさつの言い方が変わる（本人の決定 2026-12-03）。朝のあいさつより先
-      const slot: CloseSlot = talkedToday ? 'again' : clockMinutes(s) < 600 ? 'morning' : 'hello';
-      const gm = !opts.event && !inMatch && !wary && !closeLine(s, npc, slot) && greetLineSrc(s, npc);
-      // 初めて 1 対 1 で話した時：主人公の職業を踏まえた一言（core/heroJob.ts。競技中は短い版）
-      const jf = jobFirstLine(s, npc, !!inMatch);
-      if (jf) {
-        jobShown = jf;
-        raw(jf.text, jf.e);
-        // 職業を踏まえた一言は録音が無い：頭にあいさつの一言（時間帯と段に合う声）を鳴らし、職業の一言はその下に続ける（2026-12-12）
-        if (!wary && hkFallback(hkGreet(s, npc))) follow(jf.text, jf.e);
-        else if (wary && hkFallback(['greet_wary'])) follow(jf.text, jf.e);
+      // 競技の会場は、競技に合ったあいさつを先に（クラウン・サバイバルで生活棟の「さっきぶり」が出ていた、2026-12-14 本人の指摘）
+      const hg = hall?.hooks.greet?.(npc) ?? null;
+      if (hg) raw(hg.text, hg.expr ?? 'normal');
+      else {
+        // 朝、その日に初めて話しかけた時は朝のあいさつ（core/morning.ts）
+        const wary = r0.wary > 60 || r0.hostility > 40;
+        // 仲良し段（友好度 40〜）は、あいさつの言い方が変わる（本人の決定 2026-12-03）。朝のあいさつより先
+        const slot: CloseSlot = talkedToday ? 'again' : clockMinutes(s) < 600 ? 'morning' : 'hello';
+        const gm = !opts.event && !inMatch && !wary && !closeLine(s, npc, slot) && greetLineSrc(s, npc);
+        // 初めて 1 対 1 で話した時：主人公の職業を踏まえた一言（core/heroJob.ts。競技中は短い版）
+        const jf = jobFirstLine(s, npc, !!inMatch);
+        if (jf) {
+          jobShown = jf;
+          raw(jf.text, jf.e);
+          // 職業を踏まえた一言は録音が無い：頭にあいさつの一言（時間帯と段に合う声）を鳴らし、職業の一言はその下に続ける（2026-12-12）
+          if (!wary && hkFallback(hkGreet(s, npc))) follow(jf.text, jf.e);
+          else if (wary && hkFallback(['greet_wary'])) follow(jf.text, jf.e);
+        }
+        else if (!inMatch && !wary && closeSay(slot)) { if (!talkedToday) s.flags[`greet:${s.day}:${npc}`] = nowM; }
+        else if (gm) {
+          raw(fillNames(gm.text).replace(/\{player\}/g, me), greetFace(npc));
+          // 朝のあいさつは録音済み（台本確定版）。鳴らしていなかった（2026-12-03）
+          // 主人公の性別で言い方を変えた朝のあいさつ（npc/heroAlt.ts）は録音が無いので、一言集の朝のあいさつ（性別で出し分け済み）を鳴らす
+          // 録っていない朝のあいさつ（録り直し中のユリアなど）も同じく一言集の朝のあいさつに（2026-12-12）
+          if (!playLineVoice(npc, gm.src, undefined, FORCE) && !hkOpen('greeting')) stopVoice();
+        }
+        else if (wary) line('greetWary');
+        // 同じ日の 2 回目からは「おはようございます」などの最初のあいさつではなく、再会のあいさつ（2026-12-01 本人の指摘）
+        else line(talkedToday ? 'greetAgain' : 'greeting');
       }
-      else if (!inMatch && !wary && closeSay(slot)) { if (!talkedToday) s.flags[`greet:${s.day}:${npc}`] = nowM; }
-      else if (gm) {
-        raw(fillNames(gm.text).replace(/\{player\}/g, me), greetFace(npc));
-        // 朝のあいさつは録音済み（台本確定版）。鳴らしていなかった（2026-12-03）
-        // 主人公の性別で言い方を変えた朝のあいさつ（npc/heroAlt.ts）は録音が無いので、一言集の朝のあいさつ（性別で出し分け済み）を鳴らす
-        // 録っていない朝のあいさつ（録り直し中のユリアなど）も同じく一言集の朝のあいさつに（2026-12-12）
-        if (!playLineVoice(npc, gm.src, undefined, FORCE) && !hkOpen('greeting')) stopVoice();
-      }
-      else if (wary) line('greetWary');
-      // 同じ日の 2 回目からは「おはようございます」などの最初のあいさつではなく、再会のあいさつ（2026-12-01 本人の指摘）
-      else line(talkedToday ? 'greetAgain' : 'greeting');
     }
     // ゲートで交わした約束と実際の選択：次に話した時に一度だけ触れる（競技中は触れない）
     const gp = s.flags[`gatePromise:${npc}`];

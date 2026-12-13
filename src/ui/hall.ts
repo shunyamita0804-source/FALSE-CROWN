@@ -83,6 +83,8 @@ export interface HallHooks {
   info?(): Promise<void>;
   /** その NPC との会話のコマンド */
   talk(npc: NpcId): HallCommand[];
+  /** 会話を開いた時のあいさつ（競技に合った一言と顔）。無ければ生活のあいさつ（ui/talk.ts） */
+  greet?(npc: NpcId): { text: string; expr?: string } | null;
   /** NPC から話しかけてきた時、会話を開いた直後に出す話（申し出など） */
   opening?(npc: NpcId, api: HallTalkApi): Promise<void>;
   /** 会議室（相談室 A/B/C）に入った（扉を通った）。これが無い競技では、会議室の扉は通れない */

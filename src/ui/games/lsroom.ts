@@ -501,9 +501,9 @@ export function lsRooms(host: LsRoomHost) {
   function wallTick() {
     const L = inside?.lying;
     if (!L || !host.wallLine) return;
-    L.next = s.t + 3600;
+    L.next = s.t + 3200;
     const line = host.wallLine();
-    if (L.lines[L.lines.length - 1] === line) return;
+    if (!line || L.lines[L.lines.length - 1] === line) return;
     L.lines.push(line);
     L.text.replaceChildren(...L.lines.slice(-3).map((x, i, a) => h('div', { class: i === a.length - 1 ? 'now' : 'old' }, x)));
   }

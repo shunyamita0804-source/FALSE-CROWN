@@ -189,29 +189,61 @@ function answerMove(v: LsView, ctx: AiCtx): LsMove {
   return { t: 'answer', from, yes: !ctx.rng.chance(c01((P2.pride - 70) / 100)) };
 }
 
+/**
+ * 分け方を見て、受け入れるか抗議するか（12-14：抗議は分け方の後）。
+ * 受け取った後でも次の減りで危ない品目があり、分けた人が自分の分を残していれば抗議する。欲の強い人はたまに危なくなくても。
+ * 分けた人への信頼が高いほど、言い出しにくい。
+ */
 function appealMove(v: LsView, ctx: AiCtx): LsMove {
   const me = meOf(v);
   const P2 = ctx.personality;
+  const bag = v.bag ?? emptyBag();
   const pr = lsProjected(me.g, me.room);
-  const al = mates(v);
+  const after = { w: pr.w + bag.water * A.value.water, f: pr.f + bag.bread * A.value.bread };
   const opts: { item: 'water' | 'bread'; need: number }[] = [
-    { item: 'water', need: 20 - pr.w },
-    { item: 'bread', need: 20 - pr.f },
+    { item: 'water', need: 15 - after.w },
+    { item: 'bread', need: 15 - after.f },
   ];
   opts.sort((a, b) => b.need - a.need);
-  const greedyAsk = P2.greed > 70 && ctx.rng.chance(0.25);
+  const greedyAsk = P2.greed > 70 && ctx.rng.chance(0.2);
   for (const o of opts) {
     if (o.need <= 0 && !greedyAsk) continue;
-    const holders = v.table.filter((x) => x.from !== me.id && x.bag[o.item] > 0);
+    const holders = v.gives.filter((x) => x.from !== me.id && (x.alloc[x.from]?.[o.item] ?? 0) > 0);
     if (!holders.length) continue;
-    const to = holders.sort((a, b) => b.bag[o.item] - a.bag[o.item] || lsTrustOf(v, ctx, b.from) - lsTrustOf(v, ctx, a.from))[0].from;
+    const h = holders.sort((a, b) => (b.alloc[b.from][o.item] ?? 0) - (a.alloc[a.from][o.item] ?? 0))[0].from;
+    // 信頼している相手には言い出しにくい（危ない時は別）
+    const tr = lsTrustOf(v, ctx, h);
+    if (o.need < 10 && tr > 65 && !ctx.rng.chance(P2.greed / 100 * 0.5)) continue;
     const key = o.item === 'water' ? 'w' : 'f';
-    const lowest = al.every((m) => m.id === me.id || m.g[key] >= me.g[key]);
-    const debt = v.events.some((e) => e.kind === 'gave' && e.who === me.id && e.to === to);
+    const lowest = mates(v).every((m) => m.id === me.id || m.g[key] >= me.g[key]);
+    const debt = v.events.some((e) => e.kind === 'gave' && e.who === me.id && e.to === h && e.stage < v.stage);
     const reason: LsReason = lowest ? 'gauge' : debt ? 'debt' : 'team';
-    return { t: 'appeal', to, item: o.item, reason };
+    return { t: 'appeal', to: h, item: o.item, reason };
   }
   return { t: 'appeal', to: null };
+}
+
+/**
+ * 抗議の3人目：どちらにつくか。理由が本当か（いちばん低い・前に分けてもらった）と、両方への信頼で決める。
+ * 自分の分が減るわけではないので、基本は「困っている方」。持ち主と手を組んでいれば持ち主寄り。
+ */
+export function lsSideMove(v: LsView, ctx: AiCtx): LsMove {
+  const me = meOf(v);
+  const x = v.sidesToMe[0];
+  if (!x) return { t: 'pulse' };
+  const a = v.members.find((m) => m.id === x.from)!;
+  const h = v.members.find((m) => m.id === x.to)!;
+  const key = x.item === 'water' ? 'w' : 'f';
+  const kept = v.gives.find((y) => y.from === x.to)?.alloc[x.to]?.[x.item] ?? 0;
+  let u = (h.g[key] - a.g[key]) * 0.6 + (kept - 1) * 8;
+  if (x.reason === 'gauge') u += a.g[key] <= h.g[key] && a.g[key] <= me.g[key] ? 10 : -10;
+  if (x.reason === 'debt') u += v.events.some((e) => e.kind === 'gave' && e.who === x.from && e.to === x.to && e.stage < v.stage) ? 10 : -10;
+  u += (lsTrustOf(v, ctx, x.from) - lsTrustOf(v, ctx, x.to)) * 0.4;
+  if (v.pacts.includes(x.to)) u -= 15;
+  if (v.pacts.includes(x.from)) u += 15;
+  u += ctx.rng.gauss(0, ctx.noise * 6);
+  void me;
+  return { t: 'side', from: x.from, pick: u > 0 ? 'from' : 'to' };
 }
 
 /** 分配：1つずつ「いちばん要る人」へ。自分への偏りは欲と危なさ、仲間へは信頼度と訴え */
@@ -315,6 +347,8 @@ export function lsAi(v: LsView, ctx: AiCtx): LsMove {
       return answerMove(v, ctx);
     case 'appeal':
       return appealMove(v, ctx);
+    case 'side':
+      return lsSideMove(v, ctx);
     case 'give':
       return { t: 'give', alloc: lsGiveAlloc(v, ctx) };
     case 'cook':
@@ -472,4 +506,32 @@ export function lsSabotage(v: LsView, ctx: AiCtx): boolean {
     - P2.morality / 100 * 0.3 - P2.honesty / 100 * 0.15 - P2.loyalty / 100 * 0.15
     - (avg - 50) / 100 * 0.5;
   return ctx.rng.chance(c01(t));
+}
+
+/**
+ * 行き先が重なった時に譲るか（2026-12-14 本人：重なったら話し合い）。
+ * その部屋のゲージが相手より高いほど・相手を信頼しているほど譲りやすい。「前に譲った」と言われたら、本当に恩がある時だけ効く。
+ * reason：相手の言い分（debt＝前に譲った・分けた、team＝チームのため、ask＝3人目の主人公から頼まれた、null＝何も言われていない）
+ */
+export function lsWillYield(v: LsView, ctx: AiCtx, other: CharId, room: LsDest, reason: 'debt' | 'team' | 'ask' | null): boolean {
+  const me = meOf(v);
+  const o = v.members.find((m) => m.id === other);
+  if (!o) return false;
+  const k = gaugeKey(room);
+  const diff = k ? me.g[k] - o.g[k] : 0;
+  if (lsDanger(me.g) === 'danger' && diff < 0) return false;
+  const tr = lsTrustOf(v, ctx, other);
+  const owed = v.events.some((e) => (e.kind === 'yielded' || e.kind === 'gave') && e.who === other && e.to === me.id);
+  const P2 = ctx.personality;
+  let p = 0.15 + diff / 60 + (tr - 50) / 120 + (P2.loyalty - 50) / 250 - (P2.greed - 50) / 250;
+  if (reason === 'debt') p += owed ? 0.35 : -0.15;
+  else if (reason === 'team') p += 0.05;
+  else if (reason === 'ask') p += 0.1;
+  return ctx.rng.chance(c01(p));
+}
+/** 譲った後に行く部屋：空いている部屋のうち、自分のゲージがいちばん低い所（無ければ残る） */
+export function lsYieldDest(v: LsView, taken: LsDest[]): LsDest {
+  const me = meOf(v);
+  const free = LS_OPEN.filter((r) => !taken.includes(r)).sort((a, b) => me.g[gaugeKey(a)!] - me.g[gaugeKey(b)!]);
+  return free[0] ?? 'stay';
 }

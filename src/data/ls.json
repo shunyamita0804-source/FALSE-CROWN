@@ -143,7 +143,12 @@
       "cookRefuse": -3,
       "share": 5,
       "suspect": -6,
-      "hush": -1
+      "hush": -1,
+      "yield": 3,
+      "protestHolder": -4,
+      "protestJudge": -3,
+      "protestBacked": 4,
+      "protestLost": -2
     },
     "ms": {
       "forming": 90000,
@@ -159,7 +164,9 @@
       "kitchen": 12000,
       "meal": 15000,
       "next": 30000,
-      "skip": 10000
+      "skip": 10000,
+      "side": 15000,
+      "gather": 30000
     },
     "danger": {
       "safe": 30,
