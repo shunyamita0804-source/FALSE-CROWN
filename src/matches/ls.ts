@@ -6,13 +6,15 @@
  *
  * 1ステージの場面（phase）：
  *   meet（行き先の会議）→ rooms（小部屋）→ declare（申告の一斉公開）→ talk（コメント・見せて）→ answer（見せての返事）
- *   → appeal（訴える）→ give（分配）→ cook（調理の担当：立候補・推薦・見送り）→ cookAsk（推薦された人が受ける・断る）
+ *   → give（分配：取ってきた人が分け方を出す）→ appeal（受け入れる／抗議する）→ side（抗議の決着：3人目がどちらにつくか）→ cook（調理の担当：立候補・推薦・見送り）→ cookAsk（推薦された人が受ける・断る）
  *   → kitchen（担当がキッチンで作る：ふつう／わざと失敗）→ meal（食事）→ next（次の部屋へ。ゲージが減り、尽きた人が倒れる）
  *
  * 段階②（12-13）：調理の担当とわざと失敗（つまみ食い）・誰も作らなければ鍋は次のステージへ持ち越し。
  * 小部屋から卓に戻った人どうしの密談（手を組む・本当の量を教え合う・3人目を疑う）。仮眠室で休んでいる人には壁ごしの気配だけ。
  * トイレ（ひとりになれる唯一の場所。入るのは全員に見える・小部屋の回数は使わない・リュックの物をこっそり口にできる）。
  * 情報室は閉じている（段階③）。
+ * 12-14 本人：抗議は分け方の後。3人目が抗議した側につけば（2対1）、持ち主は1つ渡す。抗議する人が2人なら、それだけで2対1。
+ * 行き先が重なった時の「譲る」（yield）。
  * 状態は JSON にできる形だけで持つ（保存と再開のため）。乱数は s.seed から引く。
  */
 import { CC, ccSubmit, ccTick, ccValid, type CcMove, type CcState } from './cc';
@@ -38,7 +40,7 @@ export const LS_DESTS: LsDest[] = ['water', 'food', 'rest', 'info', 'stay'];
 export const LS_OPEN: LsRoom[] = ['water', 'food', 'rest'];
 export type Bag = Record<LsItem, number>;
 export type Gauge = { w: number; f: number; r: number };
-export type LsPhase = 'forming' | 'meet' | 'rooms' | 'declare' | 'talk' | 'answer' | 'appeal' | 'give' | 'cook' | 'cookAsk' | 'kitchen' | 'meal' | 'next' | 'done';
+export type LsPhase = 'forming' | 'meet' | 'rooms' | 'declare' | 'talk' | 'answer' | 'give' | 'appeal' | 'side' | 'cook' | 'cookAsk' | 'kitchen' | 'meal' | 'next' | 'done';
 /** 密談の中身（段階②）：手を組む（次の分配で互いに優先）・本当の量を教え合う・3人目を疑う */
 export type LsTalkKind = 'pact' | 'share' | 'suspect';
 export const LS_TALKS: LsTalkKind[] = ['pact', 'share', 'suspect'];
@@ -140,7 +142,14 @@ export interface LsTeam {
   cookAsk?: CharId | null;
   /** 担当がわざと失敗したか（担当本人にしか分からない） */
   sneak?: boolean;
+  /** このステージの分け方（卓で全員に見える） */
+  gives?: { from: CharId; alloc: Record<string, Bag> }[];
+  /** このステージの抗議（judge＝決める3人目。2人で抗議した時は judge なしで決まり） */
+  protests?: LsProtest[];
 }
+
+/** 抗議：from が holder（分けた人）に item を1つ求める。judge が side を選ぶ（from＝抗議した側につく） */
+export interface LsProtest { from: CharId; to: CharId; item: 'water' | 'bread'; reason: LsReason; judge: CharId | null; side?: 'from' | 'to' }
 
 /** チームの中で起きた出来事（卓で見えた物だけ。vis があれば、その人たちだけが知っている） */
 export interface LsEvent {
@@ -149,7 +158,9 @@ export interface LsEvent {
     | 'box' | 'boxEmpty' | 'defied' | 'lockedOut' | 'outOfRange' | 'short' | 'showAsk' | 'shown' | 'refused' | 'stash'
     | 'clean' | 'underHand' | 'whisper' | 'pactKept' | 'pactBroken' | 'appeal' | 'gave' | 'withheld' | 'meal' | 'ate' | 'ateStash' | 'died' | 'bagOpened' | 'missed'
     // 段階②
-    | 'cookBy' | 'cookRec' | 'cookRefused' | 'noCook' | 'sneak' | 'talk' | 'talkNo' | 'share' | 'suspect' | 'hush' | 'toilet';
+    | 'cookBy' | 'cookRec' | 'cookRefused' | 'noCook' | 'sneak' | 'talk' | 'talkNo' | 'share' | 'suspect' | 'hush' | 'toilet'
+    // 12-14：行き先を譲った・抗議の決着（won＝1つ渡された、lost＝分け方のまま）・3人目がどちらについたか
+    | 'yielded' | 'protestWon' | 'protestLost' | 'sided';
   who?: CharId;
   to?: CharId;
   /** 密談の中身・疑われた人など */
@@ -208,7 +219,12 @@ export type LsMove =
   | { t: 'declare'; n: Bag }
   | { t: 'ask'; to: CharId | null }
   | { t: 'answer'; from: CharId; yes: boolean }
+  /** 分け方を受け入れる（to＝null）／分けた人に抗議する */
   | { t: 'appeal'; to: CharId | null; item?: 'water' | 'bread'; reason?: LsReason }
+  /** 抗議の3人目：抗議した側（from）につくか、分けた人（to）につくか */
+  | { t: 'side'; from: CharId; pick: 'from' | 'to' }
+  /** 行き先が重なった時に譲って、別の行き先にする */
+  | { t: 'yield'; dest: LsDest }
   | { t: 'give'; alloc: Record<string, Bag> }
   | { t: 'eat'; eat: Bag }
   | { t: 'next'; toilet?: Bag }
@@ -291,6 +307,11 @@ export interface LsView {
   cookAsk: CharId | null;
   /** 自分が担当で、わざと失敗した（本人だけ） */
   sneak: boolean;
+  /** このステージの分け方と抗議（卓で全員に見える） */
+  gives: { from: CharId; alloc: Record<string, Bag> }[];
+  protests: LsProtest[];
+  /** 自分が決める抗議（3人目として、まだ選んでいない物） */
+  sidesToMe: LsProtest[];
   /** 他チームの様子（人数とステージ。中身は見えない） */
   others: { team: number; alive: number; ids: CharId[] }[];
   ranking: CharId[] | null;
@@ -360,6 +381,8 @@ function beginStage(s: LsState) {
     g.stock = { water: { ...emptyBag(), water: draw('water') }, food: { ...emptyBag(), bread: draw('bread'), cook: draw('cook') } };
     g.used = {};
     g.table = [];
+    g.gives = [];
+    g.protests = [];
     // 鍋：前のステージで誰も作らなかった物は持ち越す（段階②）
     g.pot = g.pot ?? 0;
     g.meal = null;
@@ -486,7 +509,7 @@ function resolveTalk(s: LsState) {
     if (to) ev(s, s.p[id].team, { kind: 'showAsk', who: id, to });
   }
   if (any) setPhase(s, 'answer');
-  else toAppeal(s);
+  else toGive(s);
 }
 /** 見せての返事を1件ずつ解決する（答えた時点で中身が全員に見える） */
 function answerShow(s: LsState, target: CharId, from: CharId, yes: boolean) {
@@ -516,24 +539,85 @@ function answerShow(s: LsState, target: CharId, from: CharId, yes: boolean) {
   }
   t.known = { ...t.bag };
 }
+/** 分配：取ってきた人が分け方を出す（卓に何も無い人は出さない） */
+function toGive(s: LsState) {
+  for (const id of aliveAll(s)) {
+    const g = lsTeamOf(s, id)!;
+    if (!g.table.some((x) => x.from === id)) s.p[id].gave = true;
+  }
+  setPhase(s, 'give');
+  if (!pendingOf(s).length) toAppeal(s);
+}
+/** その人が holder に item で抗議できるか（holder が自分の分に残していて、まだ持っている） */
+export function lsCanProtest(s: LsState, id: CharId, holder: CharId, item: 'water' | 'bread'): boolean {
+  const g = lsTeamOf(s, id);
+  if (!g || holder === id || !s.p[holder]?.alive || s.p[holder].team !== s.p[id].team) return false;
+  const gv = (g.gives ?? []).find((x) => x.from === holder);
+  return !!gv && (gv.alloc[holder]?.[item] ?? 0) > 0 && s.p[holder].bag[item] > 0;
+}
+/** 分け方を見て、受け入れる／抗議する（12-14 本人：分け方の後に議論） */
 function toAppeal(s: LsState) {
   for (const id of aliveAll(s)) {
     const g = lsTeamOf(s, id)!;
-    // 卓に何も無ければ訴える物もない
-    if (!g.table.some((x) => x.from !== id && x.bag.water + x.bag.bread > 0)) s.p[id].appeal = null;
+    const can = (g.gives ?? []).some((x) => x.from !== id && (['water', 'bread'] as const).some((it) => lsCanProtest(s, id, x.from, it)));
+    s.p[id].appeal = can ? undefined : null;
   }
   setPhase(s, 'appeal');
-  if (!pendingOf(s).length) toGive(s);
+  if (!pendingOf(s).length) toSide(s);
 }
-function toGive(s: LsState) {
-  for (const id of aliveAll(s)) {
-    const p = s.p[id];
-    const g = lsTeamOf(s, id)!;
-    if (p.appeal) ev(s, p.team, { kind: 'appeal', who: id, to: p.appeal.to, item: p.appeal.item, reason: p.appeal.reason });
-    if (!g.table.some((x) => x.from === id)) p.gave = true;
+/**
+ * 抗議の決着（12-14 本人の決定）：2対1なら持ち主は1つ渡す。
+ * 同じ人に2人が抗議した＝それだけで2対1。1人の抗議は、残りの1人（judge）がどちらにつくかで決まる。
+ */
+function toSide(s: LsState) {
+  for (const [ti, g] of s.teams.entries()) {
+    const al = lsAlive(s, g);
+    g.protests = [];
+    for (const id of al) {
+      const a = s.p[id].appeal;
+      if (!a) continue;
+      ev(s, ti, { kind: 'appeal', who: id, to: a.to, item: a.item, reason: a.reason });
+      g.protests.push({ from: id, to: a.to, item: a.item, reason: a.reason, judge: null });
+    }
+    for (const x of g.protests) {
+      const others = g.protests.filter((y) => y.to === x.to && y.from !== x.from);
+      const third = al.find((o) => o !== x.from && o !== x.to) ?? null;
+      if (others.length) x.side = 'from';
+      else if (!third) x.side = 'to';
+      else x.judge = third;
+    }
   }
-  setPhase(s, 'give');
-  if (!pendingOf(s).length) toCook(s);
+  setPhase(s, 'side');
+  if (!pendingOf(s).length) resolveSide(s);
+}
+function resolveSide(s: LsState) {
+  for (const [ti, g] of s.teams.entries()) {
+    for (const x of g.protests ?? []) {
+      const h = s.p[x.to];
+      const a = s.p[x.from];
+      if (x.judge && x.side) ev(s, ti, { kind: 'sided', who: x.judge, to: x.side === 'from' ? x.from : x.to, about: x.side === 'from' ? x.to : x.from });
+      if (x.side === 'from' && h.alive && a.alive && h.bag[x.item] > 0) {
+        h.bag[x.item]--;
+        h.known[x.item] = Math.max(0, Math.min(h.known[x.item], h.bag[x.item]));
+        a.bag[x.item]++;
+        a.known[x.item]++;
+        ev(s, ti, { kind: 'protestWon', who: x.from, to: x.to, item: x.item });
+        lsTrust(s, x.to, x.from, P.trust.protestHolder ?? -4);
+        if (x.judge) {
+          lsTrust(s, x.to, x.judge, P.trust.protestJudge ?? -3);
+          lsTrust(s, x.from, x.judge, P.trust.protestBacked ?? 4);
+        }
+      } else {
+        ev(s, ti, { kind: 'protestLost', who: x.from, to: x.to, item: x.item });
+        lsTrust(s, x.from, x.to, P.trust.protestLost ?? -2);
+        if (x.judge) {
+          lsTrust(s, x.from, x.judge, P.trust.protestJudge ?? -3);
+          lsTrust(s, x.to, x.judge, P.trust.protestBacked ?? 4);
+        }
+      }
+    }
+  }
+  toCook(s);
 }
 
 // ---- 調理（段階②。設計書 3.6） ----
@@ -714,6 +798,8 @@ function pendingOf(s: LsState): CharId[] {
       return al.filter((id) => s.p[id].appeal === undefined);
     case 'give':
       return al.filter((id) => !s.p[id].gave);
+    case 'side':
+      return al.filter((id) => (lsTeamOf(s, id)?.protests ?? []).some((x) => x.judge === id && !x.side));
     case 'cook':
       return al.filter((id) => s.p[id].cv === undefined);
     case 'cookAsk':
@@ -768,7 +854,11 @@ export function lsValid(s: LsState, id: CharId, m: LsMove): boolean {
     case 'appeal':
       if (s.phase !== 'appeal' || p.appeal !== undefined) return false;
       if (m.to === null) return true;
-      return m.to !== id && mates.includes(m.to) && (m.item === 'water' || m.item === 'bread') && ['gauge', 'debt', 'team'].includes(m.reason ?? '') && g.table.some((x) => x.from === m.to && x.bag[m.item!] > 0);
+      return (m.item === 'water' || m.item === 'bread') && (m.reason === 'gauge' || m.reason === 'debt' || m.reason === 'team') && lsCanProtest(s, id, m.to, m.item);
+    case 'side':
+      return s.phase === 'side' && (m.pick === 'from' || m.pick === 'to') && (g.protests ?? []).some((x) => x.judge === id && x.from === m.from && !x.side);
+    case 'yield':
+      return s.phase === 'meet' && !p.ready && !!p.plan && p.plan !== 'stay' && m.dest !== p.plan && (LS_OPEN as LsDest[]).concat('stay').includes(m.dest) && mates.some((o) => o !== id && s.p[o].plan === p.plan);
     case 'give': {
       if (s.phase !== 'give' || p.gave || !m.alloc || typeof m.alloc !== 'object') return false;
       const mine = g.table.find((x) => x.from === id);
@@ -892,14 +982,32 @@ export function lsSubmit(s: LsState, id: CharId, m: LsMove): void {
       break;
     case 'answer':
       answerShow(s, id, m.from, m.yes);
-      if (!pendingOf(s).length) toAppeal(s);
+      if (!pendingOf(s).length) toGive(s);
       break;
     case 'appeal':
       p.appeal = m.to ? { to: m.to, item: m.item!, reason: m.reason! } : null;
-      if (!pendingOf(s).length) toGive(s);
+      if (!pendingOf(s).length) toSide(s);
       break;
+    case 'side': {
+      const x = (g.protests ?? []).find((y) => y.judge === id && y.from === m.from && !y.side)!;
+      x.side = m.pick;
+      if (!pendingOf(s).length) resolveSide(s);
+      break;
+    }
+    case 'yield': {
+      // 重なった相手（同じ部屋の札の人）から少し好感
+      const was = p.plan;
+      const other = lsAlive(s, g).find((o) => o !== id && s.p[o].plan === was);
+      p.plan = m.dest;
+      if (was && other) {
+        ev(s, ti, { kind: 'yielded', who: id, to: other, room: was });
+        lsTrust(s, other, id, P.trust.yield ?? 3);
+      }
+      break;
+    }
     case 'give': {
       const mine = g.table.find((x) => x.from === id)!;
+      (g.gives ??= []).push({ from: id, alloc: structuredClone(m.alloc) });
       for (const [to, b] of Object.entries(m.alloc)) {
         const q = s.p[to];
         for (const it of ['water', 'bread'] as const) {
@@ -912,13 +1020,12 @@ export function lsSubmit(s: LsState, id: CharId, m: LsMove): void {
           s.debts.push({ stage: s.stage, from: id, to: to as CharId, kind: 'gave', n: b.water + b.bread });
         }
       }
-      // 訴えたのに何ももらえなかった・弱っているのに何も分けなかった
+      // 弱っているのに何も分けなかった（抗議は分け方の後。12-14）
       for (const o of lsAlive(s, g)) {
         if (o === id) continue;
         const got = m.alloc[o] ? m.alloc[o].water + m.alloc[o].bread : 0;
-        const appealed = s.p[o].appeal?.to === id;
         const weak = lsDanger(s.p[o].g) !== 'safe';
-        if (!got && (appealed || weak) && mine.bag.water + mine.bag.bread >= 2) {
+        if (!got && weak && mine.bag.water + mine.bag.bread >= 2) {
           ev(s, ti, { kind: 'withheld', who: id, to: o });
           lsTrust(s, o, id, P.trust.withheld);
           s.debts.push({ stage: s.stage, from: id, to: o, kind: 'withheld' });
@@ -941,7 +1048,7 @@ export function lsSubmit(s: LsState, id: CharId, m: LsMove): void {
       }
       mine.bag = emptyBag();
       p.gave = true;
-      if (!pendingOf(s).length) toCook(s);
+      if (!pendingOf(s).length) toAppeal(s);
       break;
     }
     case 'eat': {
@@ -1016,7 +1123,8 @@ export function lsCanToilet(s: LsState, id: CharId, eat: Bag): boolean {
   const p = s.p[id];
   if (!p?.alive || p.team < 0 || !okBag(eat) || eat.cook > 0 || eat.water > p.bag.water || eat.bread > p.bag.bread) return false;
   if ((p.wc ?? 0) >= P.wcMax) return false;
-  return (s.phase === 'rooms' && p.out) || s.phase === 'kitchen' || s.phase === 'next';
+  // 12-14：ステージの始め（会議の札を決める前）もトイレだけは行ける
+  return (s.phase === 'meet' && !p.ready) || (s.phase === 'rooms' && p.out) || s.phase === 'kitchen' || s.phase === 'next';
 }
 /** トイレ：入ったことは全員に見える。中で口にした物は見えないが、リュックのしぼみは見える */
 function toiletVisit(s: LsState, id: CharId, eat: Bag) {
@@ -1130,6 +1238,10 @@ export function lsDefault(s: LsState, id: CharId): LsMove {
     }
     case 'appeal':
       return { t: 'appeal', to: null };
+    case 'side': {
+      const x = (g.protests ?? []).find((y) => y.judge === id && !y.side);
+      return x ? { t: 'side', from: x.from, pick: 'to' } : { t: 'pulse' };
+    }
     case 'give':
       return { t: 'give', alloc: lsFairAlloc(s, id) };
     case 'cook':
@@ -1186,7 +1298,7 @@ export function lsNeedEat(g: Gauge, have: Bag, room: LsDest | null, margin = 15)
 export function lsCanPact(s: LsState, a: CharId, b: CharId): boolean {
   const pa = s.p[a], pb = s.p[b];
   if (!pa?.alive || !pb?.alive || a === b || pa.team < 0 || pa.team !== pb.team) return false;
-  if (!['meet', 'rooms', 'declare', 'talk', 'answer', 'appeal'].includes(s.phase)) return false;
+  if (!['meet', 'rooms', 'declare', 'talk', 'answer'].includes(s.phase)) return false;
   if (s.phase === 'rooms' && (!pa.out || !pb.out)) return false;
   return !s.pacts.some((x) => x.stage === s.stage && ((x.a === a && x.b === b) || (x.a === b && x.b === a)));
 }
@@ -1276,6 +1388,9 @@ export function lsView(s: LsState, who: CharId | 'spectator'): LsView {
     cook: g?.cook ?? null,
     cookAsk: g?.cookAsk ?? null,
     sneak: !!(g && me && g.cook === me && g.sneak),
+    gives: g?.gives ? structuredClone(g.gives) : [],
+    protests: g?.protests ? structuredClone(g.protests) : [],
+    sidesToMe: me && g && s.phase === 'side' ? (g.protests ?? []).filter((x) => x.judge === me && !x.side).map((x) => ({ ...x })) : [],
     others: s.teams.map((x, i) => ({ team: i, alive: lsAlive(s, x).length, ids: [...x.ids] })).filter((x) => x.team !== ti),
     ranking: s.phase === 'done' ? lsRanking(s).flat() : null,
     fell: s.phase === 'done' ? Object.fromEntries(s.players.map((id) => [id, s.p[id].alive ? 0 : s.p[id].died])) : null,

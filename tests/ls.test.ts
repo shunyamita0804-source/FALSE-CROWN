@@ -149,7 +149,6 @@ describe('クラウン・サバイバル：決まり', () => {
     enterAll(t);
     for (const id of t.players) if (!t.p[id].decl) LS.submit(t, id, { t: 'declare', n: { ...t.p[id].got } });
     for (const id of t.players) LS.submit(t, id, { t: 'ask', to: null });
-    for (const id of t.players) if (t.p[id].appeal === undefined) LS.submit(t, id, { t: 'appeal', to: null });
     expect(t.phase).toBe('give');
     expect(LS.validate(t, A, { t: 'give', alloc: { [A]: { water: 3, bread: 0, cook: 0 } } })).toBe(false);
     expect(LS.validate(t, A, { t: 'give', alloc: { [A]: { water: 2, bread: 0, cook: 0 }, [B]: { water: 2, bread: 0, cook: 0 } } })).toBe(true);
@@ -309,8 +308,9 @@ describe('クラウン・サバイバル：段階②（調理・密談・トイ�
   function toCook(s: LsState) {
     for (const id of s.players) if (!s.p[id].decl && s.phase === 'declare') LS.submit(s, id, { t: 'declare', n: { ...s.p[id].got } });
     for (const id of s.players) if (s.phase === 'talk' && s.p[id].ask === undefined) LS.submit(s, id, { t: 'ask', to: null });
-    for (const id of s.players) if (s.phase === 'appeal' && s.p[id].appeal === undefined) LS.submit(s, id, { t: 'appeal', to: null });
     for (const id of s.players) if (s.phase === 'give' && !s.p[id].gave) LS.submit(s, id, LS.defaultMove(s, id));
+    for (const id of s.players) if (s.phase === 'appeal' && s.p[id].appeal === undefined) LS.submit(s, id, { t: 'appeal', to: null });
+    for (let k = 0; k < 9 && s.phase === 'side'; k++) for (const id of s.players) { const m = LS.defaultMove(s, id); if (m.t === 'side') LS.submit(s, id, m); }
   }
   function withPot(seed: number, cook: number) {
     const s = formed(seed);
@@ -469,5 +469,80 @@ describe('チーム結成の持ち時間（2026-12-13 本人「時間が無限�
     expect(team(a)).toEqual(expect.arrayContaining([a, b, c]));
     expect(team(d)).toEqual(expect.arrayContaining([d, e]));
     expect(s.teams.every((g) => g.ids.length === 3)).toBe(true);
+  });
+});
+
+describe('クラウン・サバイバル：12-14 の作り直し（抗議の決着・譲る・始めのトイレ）', () => {
+  /** A が水4本を取ってきて、自分3・B 1・C 0 で分けた所まで */
+  function greedy(seed: number) {
+    const t = formed(seed);
+    t.teams[0].stock.water = { water: 4, bread: 0, cook: 0 };
+    meet(t);
+    enterAll(t);
+    for (const id of t.players) if (!t.p[id].decl) LS.submit(t, id, { t: 'declare', n: { ...t.p[id].got } });
+    for (const id of t.players) LS.submit(t, id, { t: 'ask', to: null });
+    LS.submit(t, A, { t: 'give', alloc: { [A]: { water: 3, bread: 0, cook: 0 }, [B]: { water: 1, bread: 0, cook: 0 } } });
+    for (const id of t.players) if (t.phase === 'give' && !t.p[id].gave) LS.submit(t, id, LS.defaultMove(t, id));
+    return t;
+  }
+  it('抗議は分け方の後。持ち主が自分に残した物にだけ抗議できる', () => {
+    const t = greedy(31);
+    expect(t.phase).toBe('appeal');
+    expect(LS.validate(t, C, { t: 'appeal', to: A, item: 'water', reason: 'gauge' })).toBe(true);
+    expect(LS.validate(t, C, { t: 'appeal', to: A, item: 'bread', reason: 'gauge' })).toBe(false);
+    expect(LS.validate(t, C, { t: 'appeal', to: B, item: 'water', reason: 'gauge' })).toBe(false);
+  });
+  it('3人目が抗議した側につく（2対1）と、持ち主は1つ渡す', () => {
+    const t = greedy(32);
+    const a0 = t.p[A].bag.water;
+    const c0 = t.p[C].bag.water;
+    LS.submit(t, C, { t: 'appeal', to: A, item: 'water', reason: 'gauge' });
+    for (const id of t.players) if (t.phase === 'appeal' && t.p[id].appeal === undefined) LS.submit(t, id, { t: 'appeal', to: null });
+    expect(t.phase).toBe('side');
+    expect(LS.validate(t, B, { t: 'side', from: C, pick: 'from' })).toBe(true);
+    expect(LS.validate(t, A, { t: 'side', from: C, pick: 'from' })).toBe(false);
+    LS.submit(t, B, { t: 'side', from: C, pick: 'from' });
+    expect(t.p[A].bag.water).toBe(a0 - 1);
+    expect(t.p[C].bag.water).toBe(c0 + 1);
+    expect(t.events[0].some((e) => e.kind === 'protestWon' && e.who === C && e.to === A)).toBe(true);
+    expect(t.phase).not.toBe('side');
+  });
+  it('3人目が持ち主の側につくと、抗議は通らない', () => {
+    const t = greedy(33);
+    const a0 = t.p[A].bag.water;
+    LS.submit(t, C, { t: 'appeal', to: A, item: 'water', reason: 'gauge' });
+    for (const id of t.players) if (t.phase === 'appeal' && t.p[id].appeal === undefined) LS.submit(t, id, { t: 'appeal', to: null });
+    LS.submit(t, B, { t: 'side', from: C, pick: 'to' });
+    expect(t.p[A].bag.water).toBe(a0);
+    expect(t.events[0].some((e) => e.kind === 'protestLost' && e.who === C)).toBe(true);
+  });
+  it('2人が同じ人に抗議したら、それだけで2対1', () => {
+    const t = greedy(34);
+    const a0 = t.p[A].bag.water;
+    LS.submit(t, B, { t: 'appeal', to: A, item: 'water', reason: 'team' });
+    LS.submit(t, C, { t: 'appeal', to: A, item: 'water', reason: 'gauge' });
+    for (const id of t.players) if (t.phase === 'appeal' && t.p[id].appeal === undefined) LS.submit(t, id, { t: 'appeal', to: null });
+    expect(t.phase).not.toBe('side');
+    expect(t.p[A].bag.water).toBe(a0 - 2);
+  });
+  it('行き先が重なったら譲れる。譲られた人から少し好感', () => {
+    const s = formed(35);
+    LS.submit(s, A, { t: 'plan', dest: 'water' });
+    LS.submit(s, B, { t: 'plan', dest: 'water' });
+    const before = s.td[`${B}>${A}`] ?? 0;
+    expect(LS.validate(s, C, { t: 'yield', dest: 'food' })).toBe(false);
+    expect(LS.validate(s, A, { t: 'yield', dest: 'food' })).toBe(true);
+    LS.submit(s, A, { t: 'yield', dest: 'food' });
+    expect(s.p[A].plan).toBe('food');
+    expect((s.td[`${B}>${A}`] ?? 0)).toBeGreaterThan(before);
+    expect(s.events[0].some((e) => e.kind === 'yielded' && e.who === A && e.to === B)).toBe(true);
+  });
+  it('ステージの始め（札を決める前）はトイレに行ける', () => {
+    const s = formed(36);
+    expect(s.phase).toBe('meet');
+    expect(lsCanToilet(s, A, emptyBag())).toBe(true);
+    LS.submit(s, A, { t: 'plan', dest: 'water' });
+    LS.submit(s, A, { t: 'ready' });
+    expect(lsCanToilet(s, A, emptyBag())).toBe(false);
   });
 });
