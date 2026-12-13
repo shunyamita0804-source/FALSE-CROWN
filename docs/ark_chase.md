@@ -2,10 +2,18 @@
 
 2026-12-12 本人の案。設計書（Claude Doc）：「PANDEMIC ARK 追いかけっこ版 設計書」https://claude.ai/artifact/QSXdt5q5xLtdEabatEBA3A
 
-- 本番の DAY2 は今の ARK（会議あり）のまま。この版は開発者メニュー【DAY2】の「パンデミック・アーク新」だけで始まる（`s.flags.arkChase` → `mainOpts` の `chase` → `ARK_CURRENT.init` が `ARKC` を使う。状態は protocol 3）。
+- 12-13 から DAY2 の本編（下の「本編」）。`s.flags.arkChase`（既定で true 扱い）→ `mainOpts` の `chase` → `ARK_CURRENT.init` が `ARKC` を使う。状態は protocol 3。
 - 本体：`src/matches/ark_chase.ts`（決まり・NPC・自動対戦・点数）。会場：`src/ui/games/arkchasehall.ts`。役職の札・結果：`src/ui/games/arkchase.ts`。説明：`src/ui/arkguide.ts` の `arkChaseGuide`（字幕だけ、段階 ID は `chase_`）。
 - 地図・絵は今の ARK の館をそのまま使う（物資・納品・部屋の装置は置かない。動力室の装置が鐘。隠れ場所は今の 5 か所＋保管室）。
 - 効果音 25 個は `tools/se/ark_chase_se.py` の自作（仮、`arkc*`）。
+
+## 本編（12-13 本人「こっちの方が面白いので本編に」）
+
+- 新しい大会の DAY2 のメインはこの追いかけっこ版。`ARK_CURRENT.init` は `opts.chase === false` の時だけ会議ありの v2（`day1proto.ts` が `flags.arkChase !== false` を渡す）。
+- 進行中の v2・v1 のセーブは state の形（protocol）で振り分けるので、そのまま元のルールで終わる。
+- 開発者メニュー【DAY2】：「パンデミック・アーク新（本編）」と「PANDEMIC ARK 旧（会議あり・古いセーブ用）」（`flags.arkChase=false`）。
+- 説明スライド・役職の受け取り・BGM・結果・大会の順位と棟分け・奈落マッチへのつながりは、試作の時から本番の流れ（会場 `matchui.ts` の振り分け）を通っていた。通しの確認は `scripts/check-ark-chase-day2-end.cjs`（DAY2 の受付 → 3 ラウンド → 結果 → 棟分け → DAY3、11 項目）。
+- 競技の紹介文・ルールの一覧（`ARK_CURRENT.summary/rules`）は追いかけっこ版の物。
 
 ## 役職の名前（12-13 本人の決定）
 
@@ -50,3 +58,4 @@
 - 2026-12-12 v0.187.0 試作。開発者メニューに「パンデミック・アーク新」。
 - 2026-12-13 v0.190.0 試遊の直し：役職名（感染者・医師・ワクチン）、丸い主ボタンと待ち時間、歩きながら感染・ワクチン、顔の列、小さい地図と全体地図、相方の顔と矢印、倒れた人の姿、仮の扉、ラウンドの間 10 秒のカウントダウン、スタンプを右上へ。
 - 2026-12-13 v0.191.0 納品の絵を組み込み（UI 54 枚・扉 32 枚）。スタンプの絵は今の ARK にも入る。
+- 2026-12-13 v0.192.0 DAY2 の本編に。会議ありの v2 は古いセーブと開発メニューの「PANDEMIC ARK 旧」だけ。
