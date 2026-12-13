@@ -706,6 +706,21 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   };
 
   // ---- 会話（共用部屋：話す・耳打ち） ----
+  /**
+   * 話しかけた時のあいさつ（2026-12-14 本人：生活棟の「さっきぶり」がそのまま出ていた）。
+   * 今の様子（結成中・戻ってきた・弱っている・主人公を信用していない）から、人ごとの言い方で（locales/ja/ls_lines.json）。
+   */
+  function greet(npc: NpcId): { text: string; expr?: string } | null {
+    if (s.phase === 'forming') return { text: tn('ls.say.greet.form', npc), expr: 'normal' };
+    const p = s.p[npc];
+    if (!arena() || !p?.alive || !heroTeam()?.ids.includes(npc)) return null;
+    const d = lsDanger(p.g);
+    if (d === 'danger') return { text: tn('ls.say.greet.danger', npc), expr: 'sad' };
+    if (lsTrustOf(lsView(s, npc), ctx(npc), 'hero') < 30) return { text: tn('ls.say.greet.cold', npc), expr: 'wary' };
+    if (d === 'uneasy') return { text: tn('ls.say.greet.uneasy', npc), expr: 'normal' };
+    if (s.phase === 'rooms' && p.out && s.p.hero.out) return { text: tn('ls.say.greet.back', npc), expr: 'normal' };
+    return { text: tn('ls.say.greet.fine', npc), expr: 'normal' };
+  }
   function talk(npc: NpcId): HallCommand[] {
     if (s.phase === 'forming') {
       const incoming = s.formation.invites.some((i) => i.from === npc && i.to === 'hero');
@@ -986,6 +1001,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     approach,
     wants: (id) => (s.phase === 'forming' ? s.formation.invites.some((i) => i.from === id && i.to === 'hero') : pendingPact.has(id)),
     talk,
+    greet,
     opening,
     murmur: (id) => {
       if (!arena() || !heroTeam()?.ids.includes(id) || !s.p[id]?.alive || TABLE_PHASES.includes(s.phase)) return null;
