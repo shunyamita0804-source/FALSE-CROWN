@@ -1263,7 +1263,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     // 2 人で話せた（1 日 1 回）
     if (pairMode()) addFriend(s, 'hero', npc, FRIEND.gain.pair, daily(s, 'pair'));
     else {
-      // 競技の会場は、競技に合ったあいさつを先に（クラウン・サバイバルで生活棟の「さっきぶり」が出ていた、2026-12-14 本人の指摘）
+      // 競技の会場は、競技に合ったあいさつを先に（ラスト・サバイバルで生活棟の「さっきぶり」が出ていた、2026-12-14 本人の指摘）
       const hg = hall?.hooks.greet?.(npc) ?? null;
       if (hg) raw(hg.text, hg.expr ?? 'normal');
       else {

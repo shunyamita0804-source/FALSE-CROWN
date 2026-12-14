@@ -1,5 +1,5 @@
 {
-  "_note": "クラウン・サバイバル（docs/ls.md）の人ごとの台詞。npc_lines.json と同じ形（src/npc/lineCtx.ts が読む）。族は locales/ja/ls.json の ls.say.* と同じ名前。仮想空間の古い施設で、水も食べ物も足りない場面の言い方。生活棟の言い回し（さっきぶり等）は使わない。{you} は主人公の呼び方、{nameS} は名前＋さん。",
+  "_note": "ラスト・サバイバル（docs/ls.md）の人ごとの台詞。npc_lines.json と同じ形（src/npc/lineCtx.ts が読む）。族は locales/ja/ls.json の ls.say.* と同じ名前。仮想空間の古い施設で、水も食べ物も足りない場面の言い方。生活棟の言い回し（さっきぶり等）は使わない。{you} は主人公の呼び方、{nameS} は名前＋さん。",
   "npc_02_kanzaki": {
     "ls.say.greet.fine": [
       "どうしました。手短にお願いします",

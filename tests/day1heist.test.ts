@@ -37,7 +37,7 @@ describe('クラウン・マッチの日ごとの抽選', () => {
   it('開発者メニューから DAY1 のメインを決めて始められる。DAY4 以降の割り当ては変えない', () => {
     const a = freshState(5);
     const later = a.lineup!.main.slice(3);
-    later[0] = 'ls'; // DAY4 はクラウン・サバイバル（2026-12-13 本人の設計書 OK、docs/ls.md）
+    later[0] = 'ls'; // DAY4 はラスト・サバイバル（2026-12-13 本人の設計書 OK、docs/ls.md）
     later[1] = 'fh'; // DAY5 は日ごとの割り当てでフォールス・ハンド（2026-12-11）
     later[2] = 'ct'; // DAY6 は日ごとの割り当てでテリトリー
     expect(useNewDay1(a, { main: 'hs' }).lineup!.main[0]).toBe('hs');

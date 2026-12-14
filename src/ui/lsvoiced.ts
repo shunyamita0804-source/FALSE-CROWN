@@ -1,4 +1,4 @@
-/** クラウン・サバイバルの説明スライド（ls.slide.*）と、一斉公開の練習 1 問。 */
+/** ラスト・サバイバルの説明スライド（ls.slide.*）と、一斉公開の練習 1 問。 */
 import { t } from '../i18n/i18n';
 import { button, h } from './dom';
 import { titleCard } from './slidekit';
@@ -9,7 +9,7 @@ export function lsVoiced(): VoicedGuide {
     name: t('eng.ls.name'),
     plainHead: true,
     steps: [
-      { id: 'title', title: t('eng.ls.name'), text: t('ls.intro'), build: () => ({ el: titleCard(t('eng.ls.name'), 'CROWN SURVIVAL') }) },
+      { id: 'title', title: t('eng.ls.name'), text: t('ls.intro'), build: () => ({ el: titleCard(t('eng.ls.name'), 'LAST SURVIVAL', h('span', { class: 'sl-sub' }, t('eng.ls.sub'))) }) },
       ...['team', 'gauge', 'room', 'declare', 'share', 'cold', 'box'].map((id) => ({
         id,
         title: t(`ls.slide.${id}.title`),

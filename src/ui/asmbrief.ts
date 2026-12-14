@@ -105,7 +105,8 @@ export function screenZoom(title: string, dir: 'in' | 'out', labels?: { order: s
     const small = r ?? { left: vw * 0.39, top: 70, width: vw * 0.22, height: vh * 0.12 };
     const big = { left: vw * 0.04, top: vh * 0.05, width: vw * 0.92, height: vh * 0.88 };
     const place = (el: HTMLElement, q: { left: number; top: number; width: number; height: number }) => Object.assign(el.style, { left: `${q.left}px`, top: `${q.top}px`, width: `${q.width}px`, height: `${q.height}px` });
-    const letters = [...title].map((c, i) => h('span', { class: 'scr-zoom-ch', style: `--i:${i}` }, c));
+    // 空白は文字の札にすると詰まって消える（「LASTSURVIVAL」になっていた）ので、詰まらない空白にする
+    const letters = [...title].map((c, i) => h('span', { class: 'scr-zoom-ch', style: `--i:${i}` }, c === ' ' ? '\u00a0' : c));
     const titleEl = h('div', { class: 'scr-zoom-title' }, ...letters);
     const frame = h('div', { class: `scr-zoom-frame ${dir}` },
       h('div', { class: 'scr-zoom-sweep' }),

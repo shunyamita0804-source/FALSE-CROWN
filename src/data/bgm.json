@@ -501,7 +501,7 @@
       "gain": 1.0
     },
     "ls_common": {
-      "label": "クラウン・サバイバル極寒：共用部屋と卓（会議・分配・食事・次の部屋の前）。代案 Dreams Become Real（12-14 ChatGPT が探した候補の A/B から Claude が選んだ。未試聴。代案は docs/audio/ls_cold_v1 と共有フォルダの納品ZIP）",
+      "label": "ラスト・サバイバル極寒：共用部屋と卓（会議・分配・食事・次の部屋の前）。代案 Dreams Become Real（12-14 ChatGPT が探した候補の A/B から Claude が選んだ。未試聴。代案は docs/audio/ls_cold_v1 と共有フォルダの納品ZIP）",
       "file": "k_ls_immersed.mp3",
       "title": "Immersed",
       "loop": true,
@@ -511,7 +511,7 @@
       "gain": 1.047
     },
     "ls_search": {
-      "label": "クラウン・サバイバル極寒：小部屋の探索（給水所・食糧庫・備品室）。代案 Darkening Developments（12-14 ChatGPT が探した候補の A/B から Claude が選んだ。未試聴。代案は docs/audio/ls_cold_v1 と共有フォルダの納品ZIP）",
+      "label": "ラスト・サバイバル極寒：小部屋の探索（給水所・食糧庫・備品室）。代案 Darkening Developments（12-14 ChatGPT が探した候補の A/B から Claude が選んだ。未試聴。代案は docs/audio/ls_cold_v1 と共有フォルダの納品ZIP）",
       "file": "k_ls_scissors.mp3",
       "title": "Scissors",
       "loop": true,
@@ -521,7 +521,7 @@
       "gain": 1.047
     },
     "ls_substation": {
-      "label": "クラウン・サバイバル極寒：変電室（2分過ぎから電子音が鋭くなるので 0:00〜1:58 だけ使う）。代案 Mirage（12-14 ChatGPT が探した候補の A/B から Claude が選んだ。未試聴。代案は docs/audio/ls_cold_v1 と共有フォルダの納品ZIP）",
+      "label": "ラスト・サバイバル極寒：変電室（2分過ぎから電子音が鋭くなるので 0:00〜1:58 だけ使う）。代案 Mirage（12-14 ChatGPT が探した候補の A/B から Claude が選んだ。未試聴。代案は docs/audio/ls_cold_v1 と共有フォルダの納品ZIP）",
       "file": "k_ls_machine_thinks.mp3",
       "title": "The Machine Thinks",
       "loop": true,
@@ -531,7 +531,7 @@
       "gain": 1.059
     },
     "ls_night": {
-      "label": "クラウン・サバイバル極寒：寝室の夜。代案 Touching Moments Two - Higher（高音が目立つ）（12-14 ChatGPT が探した候補の A/B から Claude が選んだ。未試聴。代案は docs/audio/ls_cold_v1 と共有フォルダの納品ZIP）",
+      "label": "ラスト・サバイバル極寒：寝室の夜。代案 Touching Moments Two - Higher（高音が目立つ）（12-14 ChatGPT が探した候補の A/B から Claude が選んだ。未試聴。代案は docs/audio/ls_cold_v1 と共有フォルダの納品ZIP）",
       "file": "k_ls_loss.mp3",
       "title": "Loss",
       "loop": true,

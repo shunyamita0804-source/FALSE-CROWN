@@ -7,7 +7,7 @@ import { PERSONA_POOLS, familyOf, personaLine, setLineCtx } from '../src/npc/lin
 import { tn } from '../src/npc/speech';
 import { POOL_IDS } from '../src/data/characters';
 
-// 個別チャットの台詞（pm_lines.json）の元は chat.json、速報の応援（cheer_lines.json）の元は cheer.json、クラウン・サバイバル（ls_lines.json）の元は ls.json
+// 個別チャットの台詞（pm_lines.json）の元は chat.json、速報の応援（cheer_lines.json）の元は cheer.json、ラスト・サバイバル（ls_lines.json）の元は ls.json
 const dict = { ...(ja as Record<string, string>), ...(jaChat as Record<string, string>), ...(jaCheer as Record<string, string>), ...(jaLs as Record<string, string>) };
 const varsOf = (s: string) => new Set([...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]));
 const isWrapped = (s: string) => s.startsWith('「') && s.endsWith('」');

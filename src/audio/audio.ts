@@ -21,7 +21,7 @@ export type BgmId = 'title' | 'opening' | 'introduction' | 'corridor' | 'room' |
   | 'tv_show' | 'tv_confession' | 'tv_goukon' | 'prison_night' | 'night_living'
   /** PANDEMIC ARK の探索（match_ark）・会議・匿名投票 */
   | 'match_ark' | 'ark_council' | 'ark_vote'
-  /** クラウン・サバイバル極寒（12-14）：共用部屋と卓・小部屋の探索・変電室・寝室の夜 */
+  /** ラスト・サバイバル極寒（12-14）：共用部屋と卓・小部屋の探索・変電室・寝室の夜 */
   | 'ls_common' | 'ls_search' | 'ls_substation' | 'ls_night';
 export interface BgmDef { label: string; file: string; title: string; loop: boolean; xfade?: boolean; resume?: boolean; by: string; /** 曲ごとの音量の倍率（曲の大きさを揃えるため。scripts/level-bgm.py で測って書く） */ gain?: number }
 /** 場面 → 音源の対応は src/data/bgm.json で管理する（差し替え手順は docs/bgm.md） */
@@ -128,7 +128,7 @@ export const SE = {
   arkcWarn: ['arkc_warn'],
   arkcWinBlack: ['arkc_win_black'],
   arkcWinWhite: ['arkc_win_white'],
-  // クラウン・サバイバル極寒（2026-12-14）。本人「すべてのアクションに SE」。ChatGPT が探した CC0 の音（BigSoundBank・OwlishMedia、
+  // ラスト・サバイバル極寒（2026-12-14）。本人「すべてのアクションに SE」。ChatGPT が探した CC0 の音（BigSoundBank・OwlishMedia、
   // docs/audio/ls_cold_v1/）から使う所を切り出して音量をそろえた（/tmp の切り出しの手順は docs/ls.md の「音」）。
   // 見つからなかった3つ（空のタンクのゴボッ・木箱のふた・カイロ）は、木箱は前の仮の音、ゴボッは仮、カイロは袋を破る音と紙の音をつないで作った
   lsFaucet: ['ls_faucet'],
@@ -570,7 +570,7 @@ class AudioManager {
   private ambNow: { name: SeName; src: AudioBufferSourceNode; gain: GainNode } | null = null;
   private ambWant: { name: SeName | null; volume: number } = { name: null, volume: 1 };
   /**
-   * 環境音を繰り返し鳴らす（同時に1つ。null で止める）。同じ音なら音量だけ変える。効果音の音量に従う（クラウン・サバイバル極寒の風・変電室のうなり）
+   * 環境音を繰り返し鳴らす（同時に1つ。null で止める）。同じ音なら音量だけ変える。効果音の音量に従う（ラスト・サバイバル極寒の風・変電室のうなり）
    */
   amb(name: SeName | null, volume = 1, fadeMs = 1200): void {
     this.ambWant = { name, volume };
