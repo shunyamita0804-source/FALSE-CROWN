@@ -133,7 +133,8 @@ export interface HallHooks {
    * 会話・画面・個別チャットを開いている間は止め、閉じたら残り 5 秒以上から続ける。「待つ」で、その待ちの間は数えない（「早送り」でいつでも進める）。
    * key が変わると数え直す。what は「答え合わせ」など行き先（「あと 10 秒で{what}へ」）、how は進め方の添え書き（「ほかのチームは早送り」）
    */
-  idleSkip?(): { key: string; what: string; how?: string; go: () => void } | null;
+  /** silent：帯を出さずに、数え終わったら黙って進める（ラスト・サバイバル。12-14 本人「すぐ進む・待つはいらない」） */
+  idleSkip?(): { key: string; what: string; how?: string; go: () => void; silent?: boolean } | null;
   /** 主人公の歩く速さ（無ければいつもの速さ）。PANDEMIC ARK 新の追いかけっこは全員同じ速さ（2026-12-12） */
   heroSpeed?(): number;
 }
@@ -324,7 +325,7 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       for (const b of extraBtns) b.el.style.display = b.x.show?.() === false || topLayer() ? 'none' : '';
       subRow.style.display = (stack ? [menuBtn] : [menuBtn, recBtn, ready]).some((b) => b && b.style.display !== 'none') ? '' : 'none';
       const sk = hooks.idleSkip?.() ?? null;
-      const showSkip = !!sk && sk.key === skipKey && skipFired !== sk.key && !skipPaused;
+      const showSkip = !!sk && !sk.silent && sk.key === skipKey && skipFired !== sk.key && !skipPaused;
       skipEl.classList.toggle('on', showSkip);
       skipEl.classList.toggle('held', showSkip && skipHeld);
       if (showSkip) {

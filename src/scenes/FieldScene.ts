@@ -1730,7 +1730,9 @@ export class FieldScene extends Phaser.Scene {
     // 左右の壁の続き（side）がある部屋：右に寄せる部屋でも、左の余白が続きの幅を超える時は、右の続きも見せて左右に分ける
     const m = room.side?.margin ?? 0;
     const right = W - bw + Math.min(m, Math.max(0, bw - W - m));
-    cam.setBounds(room.viewAlign === 'right' ? right : (W - bw) / 2, k < 1 ? H - bh : (H - bh) / 2, bw, bh);
+    // 画面より縦に長い部屋：帯の分だけ上に余白を足す（奥の壁の扉の名札が帯に隠れない。ラスト・サバイバルの共用部屋、12-14 本人の試遊）
+    const top = room.belowHud && k < 1 && H >= vh / k ? band * (vh / k) : 0;
+    cam.setBounds(room.viewAlign === 'right' ? right : (W - bw) / 2, top ? -top : k < 1 ? H - bh : (H - bh) / 2, bw, bh + top);
   }
 
   /** 背景の上の小さな絵（トイレ前室の案内板など。maps.ts の decals）。原寸の位置に置き、絵は加工しない */

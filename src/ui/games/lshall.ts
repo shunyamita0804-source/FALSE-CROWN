@@ -21,7 +21,7 @@ import { requestRender } from '../../display/renderGate';
 import { t } from '../../i18n/i18n';
 import { Input } from '../../input/InputState';
 import { ccGroup } from '../../matches/cc';
-import { bagSum, emptyBag, LS, LS_CAP, LS_CARRY, LS_TODAY, LS_USE, lsItemGain, LS_CONF, lsTrust, lsFill, lsWeakSpeech, LS_NAME, LS_STAGES, lsAlive, lsCanSnack, lsCanTalk, lsCanToilet, lsDanger, lsPending, lsFormingMs, lsPhaseMs, lsSubmit, lsTalk, lsTeamOf, lsThird, lsTick, lsTimeout, lsInfoStay, lsValid, lsView, type Bag, type LsDest, type LsItem, type LsLockable, type LsMove, type LsRoom, type LsState, type LsTalkKind } from '../../matches/ls';
+import { bagSum, emptyBag, LS, lsFormFill, LS_CAP, LS_CARRY, LS_TODAY, LS_USE, lsItemGain, LS_CONF, lsTrust, lsFill, lsWeakSpeech, LS_NAME, LS_STAGES, lsAlive, lsCanSnack, lsCanTalk, lsCanToilet, lsDanger, lsPending, lsFormingMs, lsPhaseMs, lsSubmit, lsTalk, lsTeamOf, lsThird, lsTick, lsTimeout, lsInfoStay, lsValid, lsView, type Bag, type LsDest, type LsItem, type LsLockable, type LsMove, type LsRoom, type LsState, type LsTalkKind } from '../../matches/ls';
 import { lsAcceptTalk, lsToiletEat, lsTrustOf, lsWillYield, lsYieldDest } from '../../matches/ls_npc';
 import { tn } from '../../npc/speech';
 import { setFieldRules } from '../../world/fieldrules';
@@ -740,6 +740,29 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   }
 
   // ---- 仮想空間へ（チームがそろった時） ----
+  // ---- チームが決まった後：受付室の奥から仮想空間へ（12-14 本人の試遊） ----
+  const heroFormed = () => s.phase !== 'forming' || ccGroup(s.formation, 'hero').length >= 3;
+  const formedIds = (): CharId[] => (s.phase === 'forming' ? ccGroup(s.formation, 'hero') : heroTeam()?.ids ?? []) as CharId[];
+  let formedShown = false;
+  /** 受付室の奥（受付台を片付けた後の奥の壁の扉の前） */
+  const atBack = () => { const a = game.actors.hero.pos; return a.room === 'reception' && a.y <= 3.4 && Math.abs(a.x - 9.5) <= 3; };
+  function lobbyCheck() {
+    if (!heroFormed() || busy || dead) return;
+    if (!formedShown) { formedShown = true; showFormed(); }
+    if (!atBack()) return;
+    if (s.phase === 'forming') { lsFormFill(s); afterMove(); }
+    if (s.phase !== 'forming' && !arenaOn) void enterVoid();
+  }
+  /** チームが決まった時の全画面（右上の×で閉じる。あとは「チーム」ボタンでいつでも） */
+  function showFormed() {
+    Sound.se('confirm');
+    closeTalk();
+    openPane((close) => [
+      h('div', { class: 'ls-formed-head' }, h('h2', null, t('ls.formed.title')), button('×', close, { small: true, kind: 'ghost', cls: 'ls-x' })),
+      h('div', { class: 'ls-formed-row' }, ...formedIds().map((id) => h('div', { class: `ls-formed-card${id === 'hero' ? ' me' : ''}` }, h('img', { src: portraitUrl(id, 'normal'), alt: '' }), h('b', null, name(id))))),
+      h('p', { class: 'ls-formed-go' }, t('ls.formed.go')),
+    ], 'ls-formed');
+  }
   async function enterVoid() {
     busy = true;
     closeTalk();
@@ -844,8 +867,9 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const wasForming = s.phase === 'forming';
     lsTick(s, dt);
     if (wasForming && s.phase !== 'forming') { afterMove(); return; } // 結成の時間切れで自動のチーム
-    if (s.phase === 'forming') { moveForming(dt); return; }
-    if (!arenaOn) { void enterVoid(); return; }
+    if (s.phase === 'forming') { moveForming(dt); lobbyCheck(); return; }
+    // 12-14 本人：チームが決まったら受付室へ歩き、受付台を片付けた奥へ進むと仮想空間（共用部屋）。ほかのチームを待たない
+    if (!arenaOn) { lobbyCheck(); return; }
     onScene();
     // ステージの始め：アップ絵の会話の後は歩ける（トイレだけ）。卓に近づくか30秒で会議。それまで会議の持ち時間は進めない
     if (s.phase === 'meet' && heroAlive() && (gather === 'event' || gather === 'walk')) {
@@ -859,7 +883,12 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (limit && s.t - s.phaseAt >= limit && s.phase !== 'next') {
       if (rooms.active() && s.phase === 'rooms') void rooms.leave();
       else if (info.active() && s.phase === 'rooms') void info.leave();
-      else { lsTimeout(s); afterMove(); }
+      else if (s.phase === 'sleep' && heroAlive()) {
+        // 寝室：主人公が寝る（行動する）まで夜は終わらない。ほかの人だけ締める（12-14 本人：残り秒はいらない）
+        const before = s.seq;
+        lsTimeout(s, (id) => id === 'hero');
+        if (s.seq !== before) afterMove();
+      } else { lsTimeout(s); afterMove(); }
     } else if (s.phase === 'rooms' && limit > base && s.t - s.phaseAt >= base) {
       // 変電室の主人公だけ 120 秒。ほかの部屋の人は 90 秒で締める（主人公が小部屋なら、いつもの出方で出る）
       if (rooms.active()) void rooms.leave();
@@ -1925,16 +1954,16 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     timeText: () => {
       if (s.phase === 'forming') return fmtTime(Math.max(0, lsFormingMs() - s.t));
       if (s.phase === 'meet' && gather === 'walk') return fmtTime(Math.max(0, (LS_CONF.provisional.ms as Record<string, number>).gather - (s.t - gatherAt)));
+      if (s.phase === 'sleep') return '';
       const lim = lsPhaseMs(s, 'hero');
       return lim ? fmtTime(Math.max(0, lim - (s.t - s.phaseAt))) : '';
     },
     notes: () => {
-      if (s.phase === 'forming') return [ccGroup(s.formation, 'hero').length === 3 ? 'ほかのチームがそろうのを待っています。' : '仲間に近づいて誘うか、届いた誘いに答えます。時間切れになると、残った人で自動でチームが組まれます。', ...s.formation.invites.filter((i) => i.to === 'hero').map((i) => `${name(i.from)}からチームへの誘い`)];
+      if (heroFormed() && !arenaOn) return [t('ls.formed.go')];
+      if (s.phase === 'forming') return [t('ls.formed.how'), ...s.formation.invites.filter((i) => i.to === 'hero').map((i) => `${name(i.from)}からチームへの誘い`)];
       if (!heroAlive()) return [t('ls.dead.note')];
-      if (s.phase === 'meet' && gather === 'walk') return [t('ls.gather.note')];
-      if (s.phase === 'rooms' && !s.p.hero.room) return [t('ls.rooms.note'), s.p.hero.plan ? `→ ${roomName(s.p.hero.plan)}` : ''];
-      if (s.phase === 'next') return [t('ls.next.note')];
-      if (s.phase === 'sleep') return [t('ls.sleep.note')];
+      // 手順の説明は出さない（12-14 本人の試遊：見て分かる作りに）。行き先だけ
+      if (s.phase === 'rooms' && !s.p.hero.room && s.p.hero.plan) return [`→ ${roomName(s.p.hero.plan)}`];
       return [];
     },
     screenLabel: t('ls.btn.table'),
@@ -1961,7 +1990,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       return tl(lsKey(`mur.${low}`, lsDanger(p.g) === 'danger' && 'danger'), id);
     },
     extras: [
-      { label: t('ls.cmd.team'), show: () => arena() && heroAlive() && !inSide() && !inWc, run: async () => openTeam() },
+      { label: t('ls.cmd.team'), show: () => (arena() ? heroAlive() && !inSide() && !inWc : s.phase !== 'done' && heroFormed() && !arenaOn), run: async () => (arena() && arenaOn ? openTeam() : showFormed()) },
       { label: t('ls.cmd.bag'), show: () => arena() && heroAlive() && !inSide() && !inWc, run: async () => openBag() },
       { label: t('ls.rooms.sitWait'), show: () => arena() && heroAlive() && s.phase === 'rooms' && s.p.hero.out && !heroNearSeat(1.1) && !inWc, run: async () => { const g = heroTeam()!; placeIn(game, 'hero', LS_COMMON, SEATS[g.ids.indexOf('hero')]); requestRender(); } },
       { label: t('ls.gather.sit'), show: () => arena() && heroAlive() && s.phase === 'meet' && gather === 'walk' && !inWc, run: async () => startTable() },
@@ -1972,11 +2001,13 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       { label: t('ls.next.btn'), show: () => arena() && heroAlive() && s.phase === 'next', run: async () => { await goNext(); } },
       { label: t('ls.sleep.tatami'), show: () => bed.canTatami(), run: async () => bed.tatami() },
     ],
-    door: () => false,
+    // チームが決まったら、ホールと受付室のあいだを通れる（受付室の奥から仮想空間へ）
+    door: (from, to) => !arenaOn && heroFormed() && ((from === 'main_arena' && to === 'reception') || (from === 'reception' && to === 'main_arena')),
     idleSkip: () => {
       if (!heroWaiting() || busy || inSide() || s.phase === 'sleep') return null; // 寝室は30秒で終わる（左上の札と重なるので出さない）
-      if (!heroAlive()) return { key: `lsdead:${s.stage}`, what: t('ls.skip.result'), how: t('ls.skip.how'), go: () => fastForward(true) };
-      return { key: `ls:${s.stage}:${s.phase}`, what: t('ls.skip.next'), how: t('ls.skip.how'), go: () => fastForward() };
+      // 帯は出さない（12-14 本人の試遊）。待つだけの時は、数え終わったら黙ってほかの人の決定を早送りする
+      if (!heroAlive()) return { key: `lsdead:${s.stage}`, what: t('ls.skip.result'), how: t('ls.skip.how'), go: () => fastForward(true), silent: true };
+      return { key: `ls:${s.stage}:${s.phase}`, what: t('ls.skip.next'), how: t('ls.skip.how'), go: () => fastForward(), silent: true };
     },
     // 倍率ではなく速さ（タイル/秒）を返す。弱っている時だけ遅く（2026-12-13 倍率をそのまま返していて 1 タイル/秒になっていた）
     heroSpeed: () => speedOf('hero') * (s.phase === 'forming' ? 1 : lsDanger(s.p.hero.g) === 'danger' ? 0.65 : lsDanger(s.p.hero.g) === 'uneasy' ? 0.85 : 1),
