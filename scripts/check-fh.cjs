@@ -73,11 +73,12 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     await shot('zoom');
     // 説明（スライド）：最後の練習まで進める
     let practice = false;
+    let ringShot = false;
     for (let i = 0; i < 60; i++) {
       if (await page.locator('.vt .fh-practice .fh-card.c-red').count()) { practice = true; break; }
       await tapBtn(/^次へ$/);
       await page.waitForTimeout(500);
-      if (i === 2) await shot('tutorial_ring');
+      if (!ringShot && await page.locator('.vt .fh-ring-art').count()) { ringShot = true; await shot('tutorial_ring'); }
     }
     check('説明が練習（緑に勝つ札を押す）まで進む', practice);
     await shot('tutorial_practice');
@@ -141,7 +142,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     await tapBtn(/^手札を見る$/);
     await page.waitForTimeout(700);
     await shot('screen_hand');
-    bad = await offscreen(page, '.fh-hand, .fh-partner, .fh-table, .fh-ring');
+    bad = await offscreen(page, '.fh-hand, .fh-partner, .fh-table, .fh-ring, .fh-guess, .fh-back');
     check('手札の画面が画面の中（札・相手・全員の残り）', !bad.length, bad.slice(0, 3).join(' | '));
     check('相談では札を選べない（押せる札が無い）', (await page.locator('.fh-mine button.fh-card').count()) === 0);
     const fill = await page.evaluate(() => { const m = document.querySelector('.match-main').getBoundingClientRect(), f = document.querySelector('.fh-talk').getBoundingClientRect(); return Math.round((f.height / m.height) * 100); });
@@ -166,6 +167,17 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     await page.waitForTimeout(400);
     check('札を押すと出す札が決まる（まだめくらない）', await page.evaluate(() => window.__fc.G.state.match.state.pick.hero === 'blue' && window.__fc.G.state.match.state.phase === 'duel'));
     await shot('duel_pick');
+    // 正式な札の絵（design_1214 v1）：25 枚が読み込める・札に色の文字や「FH」が見えない
+    const art = await page.evaluate(async () => {
+      const names = ['card_red', 'card_blue', 'card_green', 'card_back', 'card_on', 'ic_red', 'ic_blue', 'ic_green', 'ring', 'ring_arrow', 'duel_frame', 'slot', 'seat_plate', 'vs_line', 'res_win', 'res_lose', 'res_same', 'fx_flip', 'fx_win', 'hand_tray', 'partner_plate', 'bout_plate', 'met_off', 'met_on', 'met_max'];
+      const card = document.querySelector('.fh-pickarea .fh-card.c-red');
+      const dir = (getComputedStyle(card).backgroundImage.match(/url\("?(.*\/)fh_card_red\.webp/) ?? [])[1] ?? '';
+      const bad = dir ? [] : ['(no card art)'];
+      await Promise.all(names.map((n) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(); im.onerror = () => { bad.push(n); ok(); }; im.src = `${dir}fh_${n}.webp`; })));
+      const name = card.querySelector('.fh-card-name').getBoundingClientRect();
+      return { bad, bg: getComputedStyle(card).backgroundImage, nameW: name.width, back: document.querySelector('.fh-back-card')?.textContent ?? '' };
+    });
+    check('正式な札の絵が読み込める（25 枚）・札に色の文字と「FH」が出ない', !art.bad.length && /fh_card_red/.test(art.bg) && art.nameW <= 1 && art.back === '', JSON.stringify(art));
     bad = await offscreen(page, '.fh-arena-row, .fh-pickarea .fh-card, .fh-lock, .fh-side .fh-row');
     check('対戦画面の札・ボタン・順位が画面の中', !bad.length, bad.slice(0, 3).join(' | '));
     // 締切まで待つ（数秒早める）：めくる

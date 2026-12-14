@@ -532,6 +532,16 @@ export function lsRooms(host: LsRoomHost) {
     if (inside.room === 'rest' && r.spots[0] && !r.spots[0].done && near(CLOSET.stand)) return { label: t('ls.rm.search'), run: () => spotView(0) };
     return null;
   }
+  /** 右下の丸い行動ボタンに出す行動（調べる・横になる） */
+  function fieldAct(): { act: string; prompt: string; run: () => void } | null {
+    if (!inside || inside.doing || inside.lying) return null;
+    const r = hero().inRoom;
+    if (!r) return null;
+    const sr = searchable();
+    if (sr) return { act: sr.label, prompt: t(inside.room === 'water' ? 'ls.rm.promptTank' : inside.room === 'rest' ? 'ls.rm.promptCloset' : 'ls.rm.promptShelf'), run: sr.run };
+    if (inside.room === 'rest' && !r.napped && Math.abs(game.actors.hero.pos.x - FUTON.x) <= 2 && Math.abs(game.actors.hero.pos.y - FUTON.y) <= 1) return { act: t('ls.rm.nap'), prompt: t('ls.rm.promptFuton'), run: nap };
+    return null;
+  }
   function paint(force = false) {
     if (!inside) return;
     const p = hero();
@@ -563,8 +573,7 @@ export function lsRooms(host: LsRoomHost) {
         ...(['water', 'bread', 'cook'] as const).filter((it) => p.got[it] > 0).map((it) => h('span', { class: 'ls-rhud-got' }, itemIcon(it, p.got[it])))),
       eatTxt ? h('div', { class: 'ls-rhud-eat' }, t('ls.rm.eatPlan', { items: eatTxt })) : null);
     const acts = h('div', { class: 'ls-rhud-acts' });
-    if (sr) acts.append(button(sr.label, () => sr.run(), { kind: 'primary', disabled: !!inside.doing }));
-    if (canNap) acts.append(button(t('ls.rm.nap'), nap, { kind: 'primary', disabled: !!inside.doing }));
+    // 「調べる」「横になる」は右下の丸い行動ボタン（fieldAct。2026-12-14 本人）。ここは口にする・出るだけ
     if (p.bag.water + p.bag.bread + p.hand.water + p.hand.bread > 0) acts.append(button(t('ls.rm.eat'), () => void eatPanel(), { disabled: !!inside.doing }));
     acts.append(button(t('ls.room.leave'), () => void leave(), { disabled: !!inside.doing }));
     inside.el.replaceChildren(info, acts);
@@ -582,9 +591,9 @@ export function lsRooms(host: LsRoomHost) {
         const rows = (['water', 'bread'] as const).filter((it) => p.bag[it] + p.hand[it] > 0).map((it) => {
           const max = p.bag[it] + p.hand[it];
           return h('div', { class: 'ls-decl' }, itemIcon(it), h('span', null, itemName(it)),
-            button('－', () => { if (eat[it] > 0) { eat[it]--; render(); } }, { small: true, disabled: eat[it] <= 0, cls: 'ls-step-btn' }),
+            button('－', () => { if (eat[it] > 0) { eat[it]--; render(); } }, { small: true, disabled: eat[it] <= 0, cls: 'ls-step-btn minus' }),
             h('b', null, String(eat[it])),
-            button('＋', () => { if (eat[it] < max) { eat[it]++; render(); } }, { small: true, disabled: eat[it] >= max, cls: 'ls-step-btn' }));
+            button('＋', () => { if (eat[it] < max) { eat[it]++; render(); } }, { small: true, disabled: eat[it] >= max, cls: 'ls-step-btn plus' }));
         });
         panel.replaceChildren(h('h2', null, t('ls.rm.eat')), h('div', { class: 'ls-note' }, t('ls.room.eatNote')), h('div', { class: 'ls-row' }, ...rows),
           h('div', { class: 'ls-row' }, button(t('ls.rm.eatOk'), () => { if (inside) inside.eat = { ...eat }; closeLayer(layer); paint(true); res(); }, { kind: 'primary' })));
@@ -623,5 +632,5 @@ export function lsRooms(host: LsRoomHost) {
     } else { at({ x: FUTON.x, y: FUTON.y + 1 }); nap(); }
     paint(true);
   }
-  return { enter, leave, move, resume, dispose, devAct, active: () => !!inside, room: () => inside?.room ?? null, lying: () => !!inside?.lying, getUp };
+  return { enter, leave, move, resume, dispose, devAct, fieldAct, active: () => !!inside, room: () => inside?.room ?? null, lying: () => !!inside?.lying, getUp };
 }

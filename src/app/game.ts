@@ -383,6 +383,8 @@ export const G = {
       }
     } else if (target.kind === 'table') {
       openMeetingTable();
+    } else if (target.kind === 'hallAct') {
+      G.hall?.hooks.fieldAct?.()?.run();
     } else if (target.kind === 'stand') {
       standUp(s, 'hero');
     } else if (target.kind === 'bed') {

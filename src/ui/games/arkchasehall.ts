@@ -238,6 +238,32 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
           const slab = doorImg(`door_${d.room}_v_shut`), face = doorImg(d.room === "power" ? "door_storage_h_shut" : `door_${d.room}_h_shut`);
           // 動いている間は毎コマ描き直す
           def.interval = Math.abs(doorTarget(d.room) - f) > 0.001 ? 0 : 200;
+          // 正式の絵（12-14 建物の納品、21 枚）：全開（90°）→ 半開き（45°、上と下で別の絵）→ 閉（縦の閉じた扉の半分）の 3 コマ。
+          // 絵どうしを重ねて薄くすると二重に見えるので切り替えだけ（納品の README）。PNG 256×496、蝶番の床の点 (32,320)＝表示 (16,160)、右へ開く絵を左は反転
+          const stage = f >= 2 / 3 ? "open" : f >= 1 / 3 ? "half" : "shut";
+          const art = stage === "shut" ? null : doorImg(`door_${d.room}_v_leaf_${stage === "open" ? "open" : `half_${leaf}`}`);
+          if (art || stage === "shut") {
+            def.depth = (stage === "open" ? hy : stage === "half" ? (leaf === "top" ? hy + L * Math.SQRT1_2 : hy) : leaf === "top" ? hy + L : hy) + 0.2;
+            return {
+              key: `${stage}|${art ? 1 : 0}${slab ? 1 : 0}`,
+              draw(g: CanvasRenderingContext2D) {
+                g.save();
+                g.scale(2, 2);
+                g.translate(M, M + H); // 蝶番
+                if (stage === "shut") {
+                  if (slab) {
+                    if (leaf === "top") g.drawImage(slab, 40, 88, 48, 192, -12, 0, 24, L);
+                    else g.drawImage(slab, 40, 280, 48, 192, -12, -L, 24, L);
+                  }
+                } else if (art) {
+                  if (sx < 0) g.scale(-1, 1);
+                  g.drawImage(art, -16, -160, 128, 248);
+                }
+                g.restore();
+              },
+            };
+          }
+          // 絵の読み込み前だけ：仮の絵（12-13、正面の閉じた扉の半分を平行四辺形に貼る）
           const ux = sx * Math.sin(th), uy = (leaf === "top" ? 1 : -1) * Math.cos(th);
           def.depth = Math.max(hy, hy + uy * L) + 0.2;
           return {

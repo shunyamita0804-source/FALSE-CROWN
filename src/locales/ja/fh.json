@@ -12,6 +12,7 @@
  "fh.res.win": "{w}の{cw}が{l}の{cl}に勝ち。{w}が2枚消化",
  "fh.me": "あなた",
  "fh.beats": "に勝つ",
+ "fh.ringHint": "矢印の先の色に勝つ",
  "fh.roundShort": "R{n}",
  "fh.rule.same": "同じ札",
  "fh.rule.sameN": "2人とも1枚",

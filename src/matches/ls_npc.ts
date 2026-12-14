@@ -4,7 +4,7 @@
  * 動く理由は3つ：自分の危なさ（次の減りの後のいちばん低いゲージ）・仲間への信頼度・性格。
  * 理由のないランダムな裏切りは入れない。危ないほど、欲・腹黒さが高いほど、素直・忠誠・道徳が低いほど揺れる。
  */
-import { CC, ccAi, type CcState } from './cc';
+import { CC, ccAi, ccValid, type CcState } from './cc';
 import { skill, type AiCtx } from './types';
 import type { CharId } from '../data/characters';
 import conf from '../data/ls.json';
@@ -368,15 +368,34 @@ export function lsAi(v: LsView, ctx: AiCtx): LsMove {
   }
 }
 
-/** チーム結成：四択の回廊と同じ（最初の45秒は主人公からの誘いを待つ。返事は関係で決まり、必ず受けるわけではない） */
+/**
+ * チーム結成（四択の回廊と同じ手）。12-14 本人：主人公が組みたい人に話しかけたら、もう組まれていた、を避けたい。NPC からも主人公を誘う。
+ * - NPC どうしの誘いは結成の後半から（provisional.ms.formNpc、仮 45 秒）。同時に 1 組だけ（一度に何組もそろわない）
+ * - 主人公への誘いは 8 秒から。主人公への気持ちが仲間候補の上位 4 人に入る人、12 秒を過ぎたら主人公を嫌っていない人が誘いに来る。
+ *   断られた人は二度は誘わない。返事は主人公が選ぶ（受ける・断る）
+ */
 function formingMove(v: LsView, ctx: AiCtx): LsMove {
   const f = v.formation;
   if (!f) return { t: 'pulse' };
   const state = { ...CC.init(f.players, ctx.rng, {}), groups: f.groups, invites: f.invites, rejected: f.rejected, social: f.social } as CcState;
-  const move = ccAi(state, ctx.self, ctx);
-  // 主人公が先に動けるよう少し待つ（主人公へは 15 秒、NPC どうしは 30 秒から）。持ち時間は 90 秒（lsFormingMs）
-  if (ctx.self !== 'hero' && move.t === 'invite' && (f.social < 15000 || (move.to !== 'hero' && f.social < 30000))) return { t: 'pulse' };
-  if (move.t === 'pulse') return { t: 'pulse' };
+  const me = ctx.self;
+  const move = ccAi(state, me, ctx);
+  if (me === 'hero') return move.t === 'pulse' ? { t: 'pulse' } : { t: 'form', move };
+  if (move.t === 'reply' || move.t === 'leave') return { t: 'form', move };
+  const npcFrom = ((conf.provisional.ms as Record<string, number>).formNpc ?? 45000);
+  // 主人公を誘う
+  if (f.players.includes('hero') && f.social >= 8000 && f.rejected[`${me}:hero`] === undefined && ccValid(state, me, { t: 'invite', to: 'hero' })) {
+    const score = (o: CharId) => ((ctx.friendship?.(o) ?? 40) * ctx.personality.warmth) / 100 + ((ctx.respect?.(o) ?? 40) * ctx.personality.rational) / 100 + ctx.relation(o).trust * 0.3;
+    const mine = score('hero');
+    const rank = f.players.filter((o) => o !== me && o !== 'hero' && score(o) > mine).length;
+    // 主人公への気持ちが上位 4 人に入る人から。12 秒を過ぎたら、主人公を嫌っていない人なら誰でも（毎回は来ない）
+    const cold = ctx.relation('hero').trust < 30;
+    if (!cold && (rank < 4 || f.social >= 12000) && ctx.rng.chance(rank < 4 ? 0.5 : 0.25)) return { t: 'form', move: { t: 'invite', to: 'hero' } };
+  }
+  if (move.t !== 'invite') return { t: 'pulse' };
+  if (move.to === 'hero') return f.social >= 8000 ? { t: 'form', move } : { t: 'pulse' };
+  // NPC どうし：後半から、同時に 1 組だけ
+  if (f.social < npcFrom || f.invites.some((i) => i.from !== 'hero' && i.to !== 'hero')) return { t: 'pulse' };
   return { t: 'form', move };
 }
 
