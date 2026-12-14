@@ -51,7 +51,7 @@ export const itemsText = (b: Bag | undefined) => {
  * 品目の小さな絵（依頼ZIP「小部屋の大画面」v1 の小さい版。調理する物は肉の絵で代表）。
  * 12-14 極寒の缶詰・カイロ・上着・暖房は仮の絵（依頼ZIP「UI_1214_4 物の絵・体温・寒さの縁」の納品で同じ名前に差し替える）
  */
-const ITEM_ART: Record<LsItem, string> = { water: 'ls_item_water_s', bread: 'ls_item_bread_can_s', cook: 'ls_item_cook_meat_s', can: 'ls_item_can_s', kairo: 'ls_item_kairo_s', coat1: 'ls_item_coat_thin_s', coat2: 'ls_item_coat_thick_s', blanket: 'ls_item_blanket_s', heater: 'ls_item_heater_s' };
+const ITEM_ART: Record<LsItem, string> = { water: 'ls_item_water_s', bread: 'ls_item_bread_can_s', cook: 'ls_item_cook_meat_s', can: 'ls_item_can_s', kairo: 'ls_item_kairo_s', coat1: 'ls_item_coat_thin_s', coat2: 'ls_item_coat_thick_s', blanket: 'ls_item_blanket_s', heater: 'ls_item_heater_s', spoiled: 'ls_item_spoiled_s' };
 /** 大きい絵（バッグの中・見つけた時） */
 export const itemArtBig = (it: LsItem) => `${import.meta.env.BASE_URL}assets/ui/ls/${ITEM_ART[it].replace(/_s$/, '')}.webp`;
 export function itemIcon(it: LsItem, n?: number): HTMLElement {
@@ -146,6 +146,11 @@ export function eventText(e: LsEvent, name: (id: CharId) => string): string | nu
     case 'bedShare': return t('ls.ev.bedShare', { name: nm, to });
     case 'leftOut': return null;
     case 'heater': return t('ls.ev.heater', { name: nm });
+    case 'chilled': return t(e.where === 'common' ? 'ls.ev.chilledCommon' : 'ls.ev.chilledBed', { n: e.n ?? 0 });
+    // 段階③
+    case 'sick': return t('ls.ev.sick', { name: nm, f: LS_CONF.approved.spoiled.f, r: LS_CONF.approved.spoiled.r });
+    case 'locked': return e.fac ? t('ls.ev.locked', { fac: t(`ls.fac.${e.fac}`) }) : null;
+    case 'tossed': return t('ls.ev.tossed', { name: nm });
     case 'slept': return e.sleep ? t('ls.ev.slept', { r: e.sleep.r, t: e.sleep.t, where: t(`ls.sleep.where.${e.sleep.where}${e.sleep.two ? '2' : ''}`) }) : null;
     default: return null;
   }
@@ -256,8 +261,10 @@ function statusScreen(v: LsView, o: LsBoardOpts): HTMLElement {
   if (me?.alive) {
     for (const d of ['water', 'food', 'supply', 'info', 'stay'] as LsDest[]) {
       // 12-14 極寒：扉の前の幅は見せない。何が出る部屋かだけ
-      const rg = d === 'stay' ? t('ls.room.stayLong') : d === 'info' ? t('ls.rooms.tagClosed') : t(`ls.room.${d}Sub`);
-      row.append(button(h('span', { class: 'ls-dest' }, h('b', null, roomName(d)), h('small', null, rg)), () => o.act({ t: 'plan', dest: d }), { disabled: d === 'info' || !!me.ready, kind: me.plan === d ? 'primary' : undefined, cls: `ls-dest-btn ${d}${me.plan === d ? ' on' : ''}${d === 'info' ? ' closed' : ''}${dups.some((x) => x.room === d) ? ' dup' : ''}` }));
+      // 段階③：ロックされている部屋は選べない
+      const lock = (v.locks ?? []).includes(d as never);
+      const rg = lock ? t('ls.rooms.tagClosed') : d === 'stay' ? t('ls.room.stayLong') : t(`ls.room.${d}Sub`);
+      row.append(button(h('span', { class: 'ls-dest' }, h('b', null, roomName(d)), h('small', null, rg)), () => o.act({ t: 'plan', dest: d }), { disabled: !!me.ready || lock, kind: me.plan === d ? 'primary' : undefined, cls: `ls-dest-btn ${d}${me.plan === d ? ' on' : ''}${dups.some((x) => x.room === d) ? ' dup' : ''}${lock ? ' lock' : ''}` }));
     }
     row.append(h('span', { class: 'ls-sp' }));
     if (me.ready) row.append(h('span', { class: 'ls-note' }, t('ls.meet.waitOthers')));

@@ -227,7 +227,7 @@ export function lsBedroom(host: LsBedHost) {
   }
   function lieDown(id: CharId) {
     lying.add(id);
-    Sound.se('chip');
+    Sound.se(s.p[id]?.bag.blanket > 0 ? 'lsBlanket' : 'lsFuton');
     requestRender();
     if (!murmured.has(id)) { murmured.add(id); speak(id, host.tl(`night.${nightKey(id)}`, id)); }
   }
@@ -313,6 +313,8 @@ export function lsBedroom(host: LsBedHost) {
     const el = h('div', { class: 'ls-rhud' });
     hud = { layer: openLayer(el, { name: 'lsBedHud', modal: false, pausesClock: false }), el, key: '' };
     Sound.se('doorOpen');
+    // 暖房を持っている人がいれば、入ってすぐ点ける音
+    if (heatNow() > 0) window.setTimeout(() => !disposed && Sound.se('lsHeaterOn'), 1200);
     paint(true);
     requestRender();
     await fade(false, 300);

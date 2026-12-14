@@ -149,7 +149,10 @@ export function lsRooms(host: LsRoomHost) {
     const bottle = lsArt('water', 'rack_bottle');
     for (let i = 0; i < Math.min(left, RACK_AT.length); i++) put(c, bottle, RACK_AT[i][0], RACK_AT[i][1], 16, 22);
     TAPS.forEach((q, k) => {
-      put(c, lsArt('water', tdry[k] ? 'tank_dry' : 'tank_normal'), q.x * T + 32 - 80, 3 * T - 136, 160, 136);
+      // 段階③：漏れているタンク（床に水たまり、全員に同じ絵）
+      const leaking = hero().inRoom?.leak === k && !tdry[k];
+      put(c, lsArt('water', tdry[k] ? 'tank_dry' : leaking ? 'tank_leak' : 'tank_normal'), q.x * T + 32 - 80, 3 * T - 136, 160, 136);
+      if (leaking) tag(c, t('ls.rm.tagLeak'), q.x * T + 32, 3 * T + 8);
       if (tdry[k]) tag(c, t('ls.rm.tagDry'), q.x * T + 32, 3 * T + 8);
     });
   }
@@ -266,11 +269,15 @@ export function lsRooms(host: LsRoomHost) {
     let timer: number | undefined;
     let frame = 0;
     let frameAt = 0;
+    let pour = 0;
     const layer = openLayer(el, { name: 'lsClose', pausesClock: false, onCancel: () => finish() });
     const head = h('div', { class: 'ls-close-head' });
     const faucet = h('div', { class: 'ls-cw-faucet' }, art('ls_faucet_closed', 'closed'), art('ls_faucet_open', 'open'));
     const stream = art('ls_water_stream_1', 'ls-cw-stream');
     const sputter = art('ls_water_sputter_1', 'ls-cw-sputter');
+    // 段階③：漏れているタンクは蛇口の根元から水が漏れる（ls_cw_leak は大画面と同じ大きさの重ね絵）
+    const leak = art('ls_cw_leak', 'ls-cw-leak');
+    const leaking = () => { const r = hero().inRoom; return !!r && r.leak === tk && !r.leaked && !tankDry(); };
     const splash = art('ls_water_splash_1', 'ls-cw-splash');
     const water = art('ls_pet_water', 'water');
     const bottle = h('div', { class: 'ls-cw-bottle' }, art('ls_pet_back'), water, art('ls_pet_front'), art('ls_pet_cap', 'cap'));
@@ -279,7 +286,7 @@ export function lsRooms(host: LsRoomHost) {
     const msg = h('div', { class: 'ls-close-msg' });
     const bag = h('div', { class: 'ls-cw-bagline' });
     const red = redButton(t('ls.rm.fillShort'), { icon: 'water', cls: 'ls-cw-red' });
-    const stage = h('div', { class: 'ls-cw-stage', style: `background-image:url(${ART('ls_cw_bg')})` }, faucet, empty, bottle, stream, sputter, splash, spares, red.el);
+    const stage = h('div', { class: 'ls-cw-stage', style: `background-image:url(${ART('ls_cw_bg')})` }, leak, faucet, empty, bottle, stream, sputter, splash, spares, red.el);
     // 水は ls_pet_water だけを下から切る（224×392 の画素で上端 27・下端 377）
     const setLevel = (f: number) => {
       const top = 377 - 350 * Math.max(0, Math.min(1, f));
@@ -300,10 +307,11 @@ export function lsRooms(host: LsRoomHost) {
       const n = rackLeft();
       spares.replaceChildren(...SPARE_AT.slice(0, n).map(([x, y]) => {
         const b = h('button', { class: 'ls-cw-spare', type: 'button', disabled: ins.holding, style: `left:${x}px;top:${y}px` }, art('ls_pet_spare'));
-        b.addEventListener('click', () => { if (!ins.holding) { ins.holding = true; ins.fill = 0; Sound.se('select'); render(); } });
+        b.addEventListener('click', () => { if (!ins.holding) { ins.holding = true; ins.fill = 0; Sound.se('lsBottle'); render(); } });
         return b;
       }));
-      msg.textContent = tankDry() ? t(r?.dry ? 'ls.rm.dry' : 'ls.rm.dryOne') : ins.holding ? t('ls.rm.holding') : t('ls.rm.pick');
+      leak.classList.toggle('on', leaking());
+      msg.textContent = tankDry() ? t(r?.dry ? 'ls.rm.dry' : 'ls.rm.dryOne') : leaking() ? t('ls.rm.leaking') : r?.leak === tk && r.leaked ? t('ls.rm.leaked') : ins.holding ? t('ls.rm.holding') : t('ls.rm.pick');
       red.setDisabled(!ins.holding || tankDry());
       red.setOn(filling);
       bag.replaceChildren(bagLine());
@@ -326,18 +334,23 @@ export function lsRooms(host: LsRoomHost) {
         sputter.src = ART('ls_water_sputter_1');
         window.setTimeout(() => { sputter.src = ART('ls_water_sputter_2'); }, 100);
         window.setTimeout(() => { sputter.classList.remove('on'); faucet.classList.remove('open'); }, 400);
-        Sound.se('error');
+        Sound.se('lsSputter');
         render();
         return;
       }
+      Sound.se('lsFaucet');
       filling = true;
       last = performance.now();
       timer = window.setInterval(step, 35);
+      // 注ぐ音（ボトル1本の間、1.4 秒ごとに重ねる）
+      Sound.se('lsFill', { volume: 0.8 });
+      pour = window.setInterval(() => filling && Sound.se('lsFill', { volume: 0.8 }), 1400);
       render();
     };
     const stop = () => {
       if (!filling && timer === undefined) return;
       filling = false;
+      window.clearInterval(pour);
       if (timer !== undefined) { window.clearInterval(timer); timer = undefined; }
       render();
     };
@@ -356,7 +369,7 @@ export function lsRooms(host: LsRoomHost) {
       host.after();
       stop();
       if (p.got.water > before) {
-        Sound.se('confirm');
+        Sound.se('lsCap');
         // キャップを閉めてから 0.12 秒待ち、リュックへ
         bottle.classList.add('full');
         window.setTimeout(() => bottle.classList.add('go'), 120);
@@ -367,8 +380,12 @@ export function lsRooms(host: LsRoomHost) {
     red.el.addEventListener('pointerdown', (e) => { e.preventDefault(); start(); });
     for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) red.el.addEventListener(ev, stop);
     panel.append(head, stage, h('div', { class: 'ls-close-foot' }, bag, msg));
+    // 漏れの滴る音（大画面を開いている間）
+    const drip = window.setInterval(() => { if (leaking()) Sound.se('lsLeak', { volume: 0.7 }); }, 3200);
+    if (leaking()) Sound.se('lsLeak', { volume: 0.7 });
     function finish() {
       stop();
+      window.clearInterval(drip);
       closeLayer(layer);
       close = null;
       paint(true);
@@ -420,6 +437,7 @@ export function lsRooms(host: LsRoomHost) {
     const panel = h('div', { class: `ls-close spot ${kind}` });
     const el = h('div', { class: 'ls-overlay' }, panel);
     const layer = openLayer(el, { name: 'lsClose', pausesClock: false, onCancel: () => finish() });
+    Sound.se(kind === 'locker' || kind === 'slocker' ? 'lsLocker' : kind === 'crate' ? 'lsCrate' : kind === 'case' ? 'lsCase' : 'lsRustle');
     const hand = h('div', { class: 'ls-cf-hand' }, art('ls_hand_open', 'open'), art('ls_hand_grab', 'grab'));
     const field = h('div', { class: 'ls-cf-stage', style: `background-image:url(${ART(`ls_cf_bg_${kind}`)})` });
     const head = h('div', { class: 'ls-close-head' });
@@ -454,7 +472,7 @@ export function lsRooms(host: LsRoomHost) {
       busy = true;
       hand.style.left = `${CLUTTER_X[i] + JUNK.w / 2 - 48}px`;
       hand.style.top = `${shelfY(kind, i) - 70}px`;
-      Sound.se('select');
+      Sound.se(kind === 'locker' || kind === 'slocker' || kind === 'crate' ? 'lsMetal' : 'lsRustle');
       const target = field.children[i] as HTMLElement | undefined;
       window.setTimeout(() => {
         hand.classList.add('grab');
@@ -466,7 +484,7 @@ export function lsRooms(host: LsRoomHost) {
         hand.style.top = '';
         moved[i] = true;
         busy = false;
-        if (under[i].length) Sound.se('confirm');
+        if (under[i].length) Sound.se('select');
         render();
       }, 680);
     };
@@ -475,7 +493,7 @@ export function lsRooms(host: LsRoomHost) {
       if (!o) return;
       under[i].splice(k, 1);
       taken[o.u]++;
-      Sound.se('confirm');
+      Sound.se('lsTake');
       render();
     };
     panel.append(head, field, msg, foot);
@@ -556,7 +574,7 @@ export function lsRooms(host: LsRoomHost) {
     if (LS_USE.some((it) => p.bag[it] + p.hand[it] > 0)) acts.append(button(t('ls.rm.eat'), () => void eatPanel()));
     // 見つけた上着はその場で着られる（着ているのは戻れば全員に見える）
     for (const coat of ['coat2', 'coat1'] as const) {
-      if (p.bag[coat] > 0 && (p.wear ?? 0) < (coat === 'coat2' ? 2 : 1)) acts.append(button(t('ls.rm.wear', { item: itemName(coat) }), () => { const m: LsMove = { t: 'wear', coat }; if (lsValid(s, 'hero', m)) { host.submit(m); host.after(); Sound.se('confirm'); say(t('ls.rm.worn', { item: itemName(coat) })); paint(true); } }));
+      if (p.bag[coat] > 0 && (p.wear ?? 0) < (coat === 'coat2' ? 2 : 1)) acts.append(button(t('ls.rm.wear', { item: itemName(coat) }), () => { const m: LsMove = { t: 'wear', coat }; if (lsValid(s, 'hero', m)) { host.submit(m); host.after(); Sound.se('lsCoat'); say(t('ls.rm.worn', { item: itemName(coat) })); paint(true); } }));
     }
     acts.append(button(t('ls.room.leave'), () => void leave()));
     inside.el.replaceChildren(info, acts);

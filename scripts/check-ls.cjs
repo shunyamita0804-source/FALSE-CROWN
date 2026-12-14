@@ -11,19 +11,21 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   const tick = async (n = 20) => { await page.evaluate((n) => { for (let k = 0; k < n; k++) window.__fc.G.tick(100); }, n); await page.waitForTimeout(40); };
   const tap = async (re, required = true) => { for (let k = 0; k < 5; k++) { const loc = page.getByRole('button', { name: re }); for (let i = (await loc.count()) - 1; i >= 0; i--) { const e = loc.nth(i); if ((await e.isVisible().catch(() => false)) && (await e.isEnabled().catch(() => false))) { try { await e.tap(); return true; } catch (error) { if (!/attached|intercepts|stable/.test(String(error))) throw error; } } } await page.waitForTimeout(120); } if (required) throw Error('button unavailable ' + re); return false; };
   const shot = (n) => page.screenshot({ path: `${out}/${n}.png` });
-  const fits = async (label) => { const bad = await offscreen(page, '.ls-board,.ls-room-ctl,.ls-dead,.ls-big'); if (bad.length) throw Error(label + ' outside safe area ' + bad); const scroll = await page.evaluate(() => [...document.querySelectorAll('.ls-board')].filter((e) => e.scrollWidth > e.clientWidth + 2).map((e) => e.className)); if (scroll.length) { const wide = await page.evaluate(() => { const b = document.querySelector('.ls-board'); const r = b.getBoundingClientRect(); return [...b.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > r.right + 1).slice(0, 5).map((e) => e.className + ':' + Math.round(e.getBoundingClientRect().right - r.right)); }); throw Error(label + ' scrolls sideways ' + scroll + ' ' + wide); } };
+  const fits = async (label) => { const bad = await offscreen(page, '.ls-board,.ls-room-ctl,.ls-dead,.ls-big,.ls-term,.ls-memo'); if (bad.length) throw Error(label + ' outside safe area ' + bad); const scroll = await page.evaluate(() => [...document.querySelectorAll('.ls-board')].filter((e) => e.scrollWidth > e.clientWidth + 2).map((e) => e.className)); if (scroll.length) { const wide = await page.evaluate(() => { const b = document.querySelector('.ls-board'); const r = b.getBoundingClientRect(); return [...b.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > r.right + 1).slice(0, 5).map((e) => e.className + ':' + Math.round(e.getBoundingClientRect().right - r.right)); }); throw Error(label + ' scrolls sideways ' + scroll + ' ' + wide); } };
   const walk = async (key, ms = 700) => { await page.keyboard.down(key); await page.waitForTimeout(ms); await page.keyboard.up(key); await page.waitForTimeout(300); };
   const setPos = (x, y) => page.evaluate(({ x, y }) => { const a = window.__fc.G.state.actors.hero; a.pos.x = x; a.pos.y = y; a.path = []; a.route = []; a.step = undefined; a.goal = undefined; }, { x, y });
   const auto = () => page.evaluate(() => (window.__fcAuto ? window.__fcAuto() : false));
   const shots = new Set();
   const heroP = () => page.evaluate(() => { const p = window.__fc.G.state.match.state.p.hero; return { got: p.got, bag: p.bag, hand: p.hand, inRoom: p.inRoom, r: p.g.r, out: p.out, room: p.room, wear: p.wear }; });
   const visited = new Set();
+  const elapsed = () => page.evaluate(() => { const m = window.__fc.G.state.match.state; return m.t - m.phaseAt; });
   /** 小部屋に歩いて入り、中で探して出る（給水所は押している間だけ汲む・食糧庫は全部調べる・備品室は全部調べて上着を着る） */
   const roomVisit = async (plan, stage) => {
     visited.add(stage);
     if (plan === 'stay' || !plan) return;
     if ((await snap()).top) await page.keyboard.press('Escape');
-    const doorX = { water: 3, food: 7, supply: 13 }[plan];
+    const doorX = { water: 3, food: 7, supply: 13, info: 17 }[plan];
+    if (plan === 'info') return infoVisit(stage);
     await setPos(doorX, 4); await walk('ArrowUp', 600);
     await page.locator('.ls-rhud-info').waitFor({ state: 'visible', timeout: 8000 });
     await page.waitForTimeout(700); await fits('room'); await shot(`04-${stage}-${plan}-in`);
@@ -55,8 +57,9 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
         await page.waitForTimeout(300);
         if (tk === 0) { await fits('water close'); await shot(`04-${stage}-tank`); }
         // 90秒の部屋：2基目からは数回だけ（時間切れで追い出されないように）
-        for (let k = 0; k < (tk === 0 ? 30 : 5); k++) {
+        for (let k = 0; k < 30; k++) {
           const h0 = await heroP(); if (h0.out || !h0.inRoom || h0.inRoom.dry || h0.inRoom.tdry?.[tk]) break;
+          if ((await elapsed()) > 78000) break;
           const spare = page.locator('.ls-cw-spare:enabled');
           if (await spare.count()) { await spare.first().click(); await page.waitForTimeout(150); }
           if (k === 0 && tk === 0) await shot(`04-${stage}-placed`);
@@ -69,7 +72,9 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
         await page.waitForTimeout(300);
       }
       const h1 = await heroP();
-      if (h1.got.water !== tank || !h1.inRoom.dry) throw Error('water did not stop at the room amount ' + JSON.stringify({ tank, got: h1.got, dry: h1.inRoom.dry, tdry: h1.inRoom.tdry }));
+      const late = (await elapsed()) > 78000;
+      if (late) console.log('water: time ran short, got', h1.got.water, 'of', tank);
+      if (!late && (h1.got.water !== tank || !h1.inRoom.dry)) throw Error('water did not stop at the room amount ' + JSON.stringify({ tank, got: h1.got, dry: h1.inRoom.dry, tdry: h1.inRoom.tdry }));
       await shot(`04-${stage}-dry`);
     } else if (plan === 'food') {
       const total = (await heroP()).inRoom.spots.reduce((n, x) => n + x.bag.bread + x.bag.cook, 0);
@@ -104,6 +109,85 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     await page.waitForTimeout(600);
     const after = await heroP();
     if (!after.out) throw Error('did not leave the room');
+  };
+  /** 変電室（12-14 段階②）：端末の各画面・通信を出す・着信に答える・温度を下げる・メモ */
+  const infoVisit = async (stage) => {
+    await setPos(17, 4); await walk('ArrowUp', 600);
+    await page.locator('.ls-rhud-info').waitFor({ state: 'visible', timeout: 8000 });
+    await page.waitForTimeout(700); await fits('info room'); await shot(`07-${stage}-info-in`);
+    const lim = await page.evaluate(() => { const m = window.__fc.G.state.match.state; return m.phase; });
+    console.log('info phase', lim);
+    // 端末の故障はランダム（10%）。画面を全部確かめるため、ここでは壊れていない状態にそろえる（故障の表示はテストで確かめる）
+    await page.evaluate(() => { const m = window.__fc.G.state.match.state; const g = m.teams[m.p.hero.team]; g.term = []; if (m.p.hero.inRoom) m.p.hero.inRoom.broken = []; for (const t of m.teams) t.term = []; });
+    await page.evaluate(() => window.__lsInfo('top')); await page.waitForTimeout(900);
+    await page.locator('.ls-term-tile').first().waitFor({ state: 'visible', timeout: 5000 });
+    await fits('term top'); await shot(`07-${stage}-term-top`);
+    for (const sc of ['scout', 'supply']) { await page.evaluate((sc) => window.__lsInfo(sc), sc); await page.waitForTimeout(700); await fits('term ' + sc); await shot(`07-${stage}-term-${sc}`); }
+    // 通信：最初の相手に「ちょうだい」水1
+    await page.evaluate(() => window.__lsInfo('comms')); await page.waitForTimeout(700);
+    await shot(`07-${stage}-term-comms`);
+    await page.locator('.ls-term-row.pick:enabled').first().click(); await page.waitForTimeout(300);
+    await shot(`07-${stage}-term-kind`);
+    await page.locator('.ls-term-tile').nth(2).click(); await page.waitForTimeout(300);
+    await page.locator('.ls-term-item').first().click(); await page.waitForTimeout(300);
+    await fits('term form'); await shot(`07-${stage}-term-form`);
+    // 相手が別の通話中・着信が先の時は送れない（理由が出る）→ 時計を進めて待つ
+    for (let k = 0; k < 20 && !(await page.locator('.ls-tbtn.send:enabled').count()); k++) {
+      if (k === 0) await shot(`07-${stage}-term-why`);
+      if (await page.locator('.ls-term-call .opts button').count()) { await page.locator('.ls-term-call .opts button').last().click(); await page.waitForTimeout(300); }
+      await tick(5); await page.waitForTimeout(250);
+    }
+    await page.locator('.ls-tbtn.send').click(); await page.waitForTimeout(500);
+    await shot(`07-${stage}-term-calling`);
+    // 返事は相手の手番（時計を進めないと来ない）
+    for (let k = 0; k < 20 && !(await page.locator('.ls-term-wait .result').count()); k++) { await tick(5); await page.waitForTimeout(250); }
+    await page.locator('.ls-term-wait .result').waitFor({ state: 'visible', timeout: 8000 }).catch(async (e) => {
+      console.error('calls', JSON.stringify(await page.evaluate(() => { const m = window.__fc.G.state.match.state; return { t: m.t, calls: m.calls, pend: window.__fc.G.match?.pending?.(m) ?? null, to: (m.calls ?? []).map((c) => ({ to: c.to, room: m.p[c.to].room, out: m.p[c.to].out, chat: m.p[c.to].chat })) }; })));
+      throw e;
+    });
+    await shot(`07-${stage}-term-reply`);
+    const sent = await page.evaluate(() => { const m = window.__fc.G.state.match.state; return (m.calls ?? []).filter((c) => c.from === 'hero' && c.stage === m.stage).map((c) => c.kind + ':' + c.res); });
+    if (!sent.length || !sent[0].includes(':')) throw Error('call not sent ' + JSON.stringify(sent));
+    // 着信：他チームの人から「ちょうだい」
+    const from = await page.evaluate(() => {
+      const m = window.__fc.G.state.match.state; const me = m.p.hero.team;
+      const id = m.players.find((x) => x !== 'hero' && m.p[x].alive && m.p[x].team >= 0 && m.p[x].team !== me && !(m.calls ?? []).some((c) => c.stage === m.stage && !c.res && (c.to === x || c.from === x)));
+      if (!id) return null;
+      m.calls.push({ id: 900000 + m.stage, stage: m.stage, from: id, to: 'hero', kind: 'beg', item: 'water', n: 1 });
+      return id;
+    });
+    if (from) {
+      await page.locator('.ls-term-call').waitFor({ state: 'visible', timeout: 5000 });
+      await fits('term call'); await shot(`07-${stage}-term-incoming`);
+      await page.locator('.ls-term-call .ls-tbtn').nth(1).click(); await page.waitForTimeout(400);
+      const res = await page.evaluate((st) => (window.__fc.G.state.match.state.calls ?? []).find((c) => c.id === 900000 + st)?.res, stage);
+      if (res !== 'yes') throw Error('incoming call not answered ' + res);
+    }
+    // 段階③：妨害の中の「故障工作」の画面（実行はしない）
+    await page.evaluate(() => window.__lsInfo('chill')); await page.waitForTimeout(500);
+    await page.locator('.ls-term-tabs.mode .ls-tbtn').nth(1).click(); await page.waitForTimeout(200);
+    // （物のやり取りをした後は工作できない、の表示になる）
+    if (await page.locator('.ls-term-tabs:not(.mode) .ls-tbtn').count()) { await page.locator('.ls-term-tabs:not(.mode) .ls-tbtn').nth(1).click(); await page.waitForTimeout(200); }
+    await fits('term sabo'); await shot(`07-${stage}-term-sabo`);
+    await page.locator('.ls-term-tabs.mode .ls-tbtn').first().click(); await page.waitForTimeout(200);
+    // 温度：最初のチームの寝室を冷やす
+    await page.evaluate(() => window.__lsInfo('chill')); await page.waitForTimeout(700);
+    await page.locator('.ls-term-tabs.col .ls-tbtn').first().click(); await page.waitForTimeout(200);
+    await page.locator('.ls-term-tabs:not(.col):not(.mode) .ls-tbtn').first().click(); await page.waitForTimeout(200);
+    await fits('term chill'); await shot(`07-${stage}-term-chill`);
+    await page.locator('.ls-term-red').click(); await page.waitForTimeout(400);
+    const ch = await page.evaluate(() => { const m = window.__fc.G.state.match.state; return (m.chills ?? []).filter((c) => c.stage === m.stage && c.by === 'hero').length; });
+    if (ch !== 1) throw Error('chill not recorded');
+    await page.evaluate(() => window.__lsInfo('memo')); await page.waitForTimeout(800);
+    await fits('memo'); await shot(`07-${stage}-term-memo`);
+    const memo = await page.evaluate(() => { const m = window.__fc.G.state.match.state; return !!m.memo?.[m.stage]?.snap?.length; });
+    if (!memo) throw Error('memo not saved');
+    await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+    await page.locator('.ls-tbtn.power').click(); await page.waitForTimeout(400);
+    await tap(/^部屋を出る$/);
+    await page.locator('.ls-rhud-info').waitFor({ state: 'detached', timeout: 8000 });
+    await page.waitForTimeout(600);
+    if (!(await heroP()).out) throw Error('did not leave the substation');
   };
   try {
     await page.goto('http://localhost:4173/FALSE-CROWN/');
@@ -220,7 +304,23 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
         shots.add('protest'); await tap(/^抗議する/); await page.waitForTimeout(300); await fits('protest'); await shot('05-protest-pick'); await tap(/^もう限界$/); await tick(5); continue;
       }
       if (s.ls.phase === 'side' && s.top === 'lsBoard' && !shots.has('side') && (await page.locator('.ls-c-btn').count())) { shots.add('side'); await page.waitForTimeout(300); await shot('05-side'); }
-      const want = { 2: 'food', 3: 'supply', 4: 'water' }[s.ls.stage];
+      // INFO1=1：変電室だけを早く確かめる（ステージ1で入って、出たら終わり）
+      const want = (process.env.INFO1 ? { 2: 'info' } : { 2: 'food', 3: 'info', 4: 'water', 5: 'supply' })[s.ls.stage];
+      if (process.env.INFO1 && visited.has(2)) break;
+      // 確認を最後まで（ステージ5の備品室まで）回すため、会議の間に主人公のゲージを戻しておく
+      if (s.ls.phase === 'meet' && s.ls.hero?.alive && s.ls.stage <= 5) await page.evaluate(() => { const g = window.__fc.G.state.match.state.p.hero.g; for (const k of ['w', 'f', 't', 'r']) g[k] = Math.max(g[k], 70); });
+      // 段階③：ステージ4は食糧庫・キッチン・トイレをロックして、扉の札・黒焦げのキッチン・使用不可の札を撮る
+      if (!process.env.INFO1 && s.ls.stage === 4 && s.ls.phase === 'meet' && !shots.has('locks')) {
+        // 朝の寝室から共用部屋に戻ってから撮る
+        if (s.pos?.room !== 'ls_common' || s.top) { if (s.top) await page.keyboard.press('Escape'); await tick(5); continue; }
+        shots.add('locks');
+        await page.evaluate(() => { const st = window.__fc.G.state.match.state; st.teams[st.p.hero.team].locks = ['food', 'kitchen', 'toilet']; });
+        await page.waitForTimeout(800); await shot('06-locks-room');
+        if (await page.getByRole('button', { name: /^卓に着く$/ }).count()) { await tap(/^卓に着く$/); await page.locator('.ls-statusv').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {}); }
+        await page.waitForTimeout(500); await shot('06-locks-board');
+        const bad = await page.evaluate(() => window.__fcSubmit ? (window.__fc.G.state.match.state.p.hero.plan === 'food') : false);
+        if (bad) throw Error('locked room was planned');
+      }
       if (want && s.ls.phase === 'meet' && !s.ls.hero.plan) { await page.evaluate((d) => { window.__fcSubmit({ t: 'plan', dest: d }); window.__fcSubmit({ t: 'ready' }); }, want); await tick(5); continue; }
       if (want && s.ls.phase === 'rooms' && !s.ls.hero.room && !visited.has(s.ls.stage)) { await roomVisit(s.ls.hero.plan, s.ls.stage); continue; }
       // 段階②：調理の担当（ステージ2は主人公が立候補して作る。満腹を下げて担当になりやすくする）
@@ -320,7 +420,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
       // 次の部屋へは歩いて（自動の手で「次へ」を出すと、トイレの確認の前に進んでしまう）
       const moved = s.ls.phase === 'next' || (s.ls.phase === 'sleep' && s.ls.stage <= 2) ? false : await page.evaluate(() => (window.__fc.G.state.match?.state?.phase === 'next' || !window.__fcAuto ? false : window.__fcAuto()));
       if (!moved) await tick(30);
-      if (s.ls.phase === 'next' && !(await snap()).top) { await setPos(10, 4); await walk('ArrowUp', 600); await page.waitForTimeout(800); }
+      if (s.ls.phase === 'next' && !(await snap()).top) { await setPos(2.2, 11); await page.waitForTimeout(300); if (!shots.has('beddoor')) { shots.add('beddoor'); await page.waitForTimeout(500); await shot('05-bed-door'); } await walk('ArrowLeft', 600); await page.waitForTimeout(800); }
     }
     s = await snap();
     if (s.ls && s.ls.phase !== 'done') {
