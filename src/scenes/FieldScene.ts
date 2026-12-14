@@ -2428,7 +2428,11 @@ export class FieldScene extends Phaser.Scene {
       const key = `${content.key}|${canvasImageVer()}`;
       if (!c) {
         const texKey = `wcanvas:${id}`;
-        const RES = Math.min(2, 2048 / Math.max(def.base.w, def.base.h));
+        // 描く細かさ：base の 2 倍まで・2048px まで、そして画面に出る大きさ（ワールドの px × 館内の倍率、0.5 刻みで切り上げ）まで。
+        // 2026-12-14 本人の実機「ARK で 2 回落ちた」：扉の板・枠は base をワールドの 2 倍にしたうえで 2 倍で描いていて（画面に要る細かさの約 2.5 倍）、
+        // 板と枠だけでキャンバスが約 22M 画素あった。iPhone の Safari のメモリ切れを減らすため、見た目が変わらない所まで下げる
+        const onScreen = Math.max(1, Math.ceil(Math.max(this.view?.zoom ?? 2, this.cameras.main.zoom) * 2) / 2) * Math.min(def.rect.w / def.base.w, def.rect.h / def.base.h);
+        const RES = Math.min(2, 2048 / Math.max(def.base.w, def.base.h), onScreen);
         let tex = this.textures.exists(texKey) ? (this.textures.get(texKey) as Phaser.Textures.CanvasTexture) : null;
         if (!tex || tex.width !== Math.floor(def.base.w * RES) || tex.height !== Math.floor(def.base.h * RES)) {
           if (tex) this.textures.remove(texKey);

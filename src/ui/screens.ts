@@ -35,7 +35,7 @@ import { sceneFor } from './scene';
 import { VOICED } from './voiceguides';
 import { announce } from '../audio/announce';
 import { describeDeal } from '../npc/negotiation';
-import { deleteSave, exportSave, hasSave, importSave, saveMeta } from '../save/save';
+import { deleteSave, exportSave, hasSave, importSave, saveMeta, wipeAllData } from '../save/save';
 import { ROOMS } from '../world/maps';
 import { setScreenOverride } from './worldscreen';
 import { fillVersionState, setOnTitle } from './updatePill';
@@ -160,6 +160,9 @@ export function titleScreen(): Promise<TitleChoice> {
     };
     render();
     layer = openLayer(root, { name: 'title' });
+    noticeWiped();
+    // 開発者メニューの「セーブだけ消す」で読み込み直した時は、開発者メニューへそのまま戻る（devmenu.ts）
+    if (CHANNEL === 'dev') { let back = false; try { back = sessionStorage.getItem('fc_dev_reopen') === '1'; sessionStorage.removeItem('fc_dev_reopen'); } catch { /* 無ければふつうのタイトル */ } if (back) done('dev'); }
   });
 }
 
@@ -852,6 +855,27 @@ function creditsBody(): HTMLElement {
   ]);
 }
 
+/**
+ * データを削除する（確認は 2 回）。消したら読み込み直して、タイトルから初めて遊ぶ状態にする（覚えている状態を残さない）。
+ * 読み込み直した後のタイトルで「削除しました」を出す
+ */
+async function askWipe(): Promise<void> {
+  if (!(await confirmDialog(t('set.wipe.title'), t('set.wipe.confirm1'), { ok: t('set.wipe.next'), cancel: t('common.cancel'), danger: true }))) return;
+  if (!(await confirmDialog(t('set.wipe.title2'), t('set.wipe.confirm2'), { ok: t('set.wipe.ok'), cancel: t('common.cancel'), danger: true }))) return;
+  wipeAllData();
+  try { sessionStorage.setItem(WIPED_KEY, '1'); } catch { /* 出せなくても消えている */ }
+  location.reload();
+}
+const WIPED_KEY = 'fc_wiped';
+/** データを消して読み込み直した直後なら、一度だけ知らせる */
+function noticeWiped(): void {
+  try {
+    if (sessionStorage.getItem(WIPED_KEY) !== '1') return;
+    sessionStorage.removeItem(WIPED_KEY);
+  } catch { return; }
+  toast(t('set.wipe.done'), 'good', 4200);
+}
+
 /** タイトルの歯車から開く設定：言語と画質。開発版は開発者メニューの入口も（発売時に消す）。下へスクロールするとクレジット */
 function titleSettingsScreen(): Promise<'dev' | void> {
   return new Promise((resolve) => {
@@ -865,6 +889,11 @@ function titleSettingsScreen(): Promise<'dev' | void> {
           h('div', { class: 'row', style: 'gap:6px' }, LANGS.map((l) => button(l.name, () => { applyLang(l.id); render(); }, { small: true, cls: getLang() === l.id ? 'selected' : '' }))),
           ...qualityRow(render),
           ...(CHANNEL === 'dev' ? [h('label', null, t('title.devShort')), h('div', null, button(t('title.dev'), () => { closeLayer(layer); resolve('dev'); }, { small: true, cls: 'title-settings-dev' }))] : []),
+          // データの削除（2026-12-14 本人「本番環境でもデータ削除は行えるように」「赤色で、他の UI と差が出ないように」）。製品版にも出す
+          h('label', null, t('set.wipe.head')),
+          h('div', { class: 'col', style: 'gap:4px' },
+            h('div', null, button(t('set.wipe'), () => void askWipe(), { small: true, kind: 'danger', cls: 'title-settings-wipe' })),
+            h('div', { class: 'small dim' }, t('set.wipe.note'))),
         ]),
         h('div', { class: 'title-settings-credits' }, h('h4', { class: 'gold' }, t('title.credits')), creditsBody()),
       );

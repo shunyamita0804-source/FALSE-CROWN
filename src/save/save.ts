@@ -169,6 +169,36 @@ export function deleteSave(): void {
   storage.removeItem(KEY_BACKUP);
 }
 
+/**
+ * 開発者メニューの切り替え（主人公の性別・職業・製品版の鍵・日の上限・顔ぶれ・確認用の人物）。開発版だけの物で、データの削除では消さない
+ */
+const KEEP_ON_WIPE = new Set(['fc.devDayLimitOff', 'fc.devGender', 'fc.devJob', 'fc.devLocks', 'fc.devPickCast', 'fc_dev_cast', 'fc.review']);
+/** このゲームが端末に置く物の名前（fc.save.* fc.meta、説明の音声を見た印 false-crown/*。ほかのサイトの物は触らない） */
+const isGameKey = (k: string): boolean => /^(fc[._]|false-crown\/)/.test(k) && !KEEP_ON_WIPE.has(k);
+
+/**
+ * データの削除（2026-12-14 本人「本番環境でもデータ削除は行えるように」）。タイトルの歯車の設定のいちばん下から。
+ * 消す物：セーブ（主・バックアップ）、周回の記録（図鑑・結末・クリア回数・遊んだ競技・開会式とオープニングを見た印・クエストの過去問・参加者のカスタマイズの顔ぶれ）、
+ * 説明の音声を見た印。残す物：設定（音量・文字の大きさ・画質・言語・難易度）、購入した物（端末ではなく App Store の記録。今は決済が未実装で何も保存していない）。
+ * 消した後は呼んだ側が読み込み直す（覚えている G.meta や遊んでいる途中の状態を残さないため）
+ */
+export function wipeAllData(): void {
+  const settings = loadMeta().settings;
+  storage.removeItem(KEY_MAIN);
+  storage.removeItem(KEY_BACKUP);
+  storage.removeItem(KEY_META);
+  // 端末の保存場所に残る、ほかの印も消す（ブラウザの localStorage。iOS のアプリで差し替えた保存先は上の 3 つ）
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const keys: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && isGameKey(k)) keys.push(k); }
+      for (const k of keys) localStorage.removeItem(k);
+    }
+  } catch { /* 保存できない端末 */ }
+  if (storage === memoryStorage) for (const k of [...memory.keys()]) if (isGameKey(k)) memory.delete(k);
+  saveMeta({ ...defaultMeta(), settings });
+}
+
 export function exportSave(): string | null {
   const raw = storage.getItem(KEY_MAIN);
   if (!raw || !validate(raw).ok) return null;

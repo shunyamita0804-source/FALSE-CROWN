@@ -129,6 +129,8 @@ export const SE = {
 } as const;
 export type SeName = keyof typeof SE;
 
+/** 音にしたまま持っておくボイスの本数 */
+const VOICE_KEEP = 24;
 const SE_GAIN: Partial<Record<SeName, number>> = { step: 0.35, click: 0.6, select: 0.45, tick: 0.5, page: 0.7 };
 
 /**
@@ -150,6 +152,7 @@ class AudioManager {
   /** ボイスの間だけ BGM を下げる */
   private duckGain: GainNode | null = null;
   private voiceEnd: (() => void) | null = null;
+  /** 音にしたボイス（最近使った順。VOICE_KEEP 本まで） */
   private voiceBuffers = new Map<string, Promise<AudioBuffer | null>>();
   private current: { id: BgmId; el: HTMLAudioElement; gain: GainNode } | null = null;
   private wanted: BgmId | null = null;
@@ -576,12 +579,19 @@ class AudioManager {
     const ctx = this.ctx;
     const seq = ++this.voiceSeq;
     let p = this.voiceBuffers.get(url);
-    if (!p) {
+    if (p) {
+      // 最近使った順に並べ直す（古い物から手放す）
+      this.voiceBuffers.delete(url);
+      this.voiceBuffers.set(url, p);
+    } else {
       p = fetch(url)
         .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
         .then((buf) => new Promise<AudioBuffer>((res, rej) => ctx.decodeAudioData(buf, res, rej)))
         .catch(() => null);
       this.voiceBuffers.set(url, p);
+      // 音にしたボイスは 1 本で数百 KB〜数 MB。全部持つと大会が長くなるほどメモリが増え続ける（2026-12-14 本人の実機「ARK で落ちる」の点検で見つけた）。
+      // 聞き直しに使う分だけ残し、古い物は手放す（もう一度鳴らす時は保存済みのファイルから作り直す）
+      while (this.voiceBuffers.size > VOICE_KEEP) this.voiceBuffers.delete(this.voiceBuffers.keys().next().value!);
     }
     void p.then((b) => {
       // 読み込みの間に次の会話や画面へ進んでいたら鳴らさない

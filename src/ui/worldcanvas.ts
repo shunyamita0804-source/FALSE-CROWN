@@ -47,6 +47,19 @@ export function canvasImage(url: string | null): HTMLImageElement | null {
   return im.complete && im.naturalWidth > 0 ? im : null;
 }
 
+/**
+ * 読み込んだ絵を手放す（その競技の会場を出た後。持ったままだと、元の絵の分のメモリが大会の最後まで残る）。
+ * 2026-12-14 本人の実機「ARK で落ちる」：ARK の家具・扉の絵は会場を出た後も全部残っていた
+ */
+export function releaseCanvasImages(test: (url: string) => boolean): void {
+  for (const [url, im] of imgs) {
+    if (!test(url)) continue;
+    im.onload = null;
+    im.removeAttribute('src');
+    imgs.delete(url);
+  }
+}
+
 /** 9 分割の枠を描く（slice は元画像の px、border は描く太さ） */
 export function drawNineSlice(g: CanvasRenderingContext2D, im: HTMLImageElement, slice: number, x: number, y: number, w: number, h: number, border: number): void {
   const W = im.naturalWidth, H = im.naturalHeight, s = slice, b = border;
