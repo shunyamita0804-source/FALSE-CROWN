@@ -4,7 +4,7 @@
  */
 import { canvasImage } from '../worldcanvas';
 
-export type LsFieldRoom = 'common' | 'water' | 'food' | 'rest';
+export type LsFieldRoom = 'common' | 'water' | 'food' | 'rest' | 'bedroom';
 
 /** 部屋の部品の絵（読み終わるまでは null。読み終わると worldcanvas が描き直す） */
 export function lsArt(room: LsFieldRoom, name: string): HTMLImageElement | null {

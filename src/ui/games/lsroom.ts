@@ -4,17 +4,16 @@
  *   1本満タンでリュックへ。今回の量を汲み終わると蛇口が止まる（止まるまで何本か分からない）。
  * - 食糧庫：棚・ロッカー・段ボールなど6か所。「調べる」と大きい画面で、手で物をどけて探し、見つけた物をタップで取る。
  *   空の所もある。取らなかった物・調べ残した所の物は消える。
- * - 仮眠室：押し入れも同じ大きい画面（たまに毛布＝休養 +10）。布団で「横になる」と休養 +40。
- * - どの部屋も1人。「口にする」でその場で飲み食いできる（誰にも見られない）。扉の前で下へ歩くか「部屋を出る」で卓へ。
- * 絵は段階①の仮（キャンバス）。正式な背景は依頼ZIP「小部屋4つ」。
+ * - 備品室（12-14 極寒で仮眠室と入れ替え）：棚・ロッカー・木箱6か所。カイロ・上着（薄手／厚手）・毛布・暖房。見つけた上着はその場で「着る」。
+ * - どの部屋も1人。「口にする」でその場で飲み食い・カイロを使える（誰にも見られない）。扉の前で下へ歩くか「部屋を出る」で卓へ。
+ * 備品室の絵は正式な絵（依頼ZIP 建物 A・建物② B）が届くまで食糧庫の絵を青みにして使う。
  */
 import { G } from '../../app/game';
 import { Sound } from '../../audio/audio';
 import { requestRender } from '../../display/renderGate';
 import { t } from '../../i18n/i18n';
 import { Input } from '../../input/InputState';
-import { bagSum, emptyBag, lsFill, lsValid, LS_CAP, LS_ITEMS, type Bag, type LsItem, type LsMove, type LsState } from '../../matches/ls';
-import conf from '../../data/ls.json';
+import { bagSum, emptyBag, lsFill, lsValid, LS_CAP, LS_ITEMS, LS_USE, type Bag, type LsItem, type LsMove, type LsState } from '../../matches/ls';
 import { setFieldRules } from '../../world/fieldrules';
 import { ROOMS } from '../../world/maps';
 import { placeIn } from '../../world/sim';
@@ -22,10 +21,11 @@ import { button, closeLayer, fade, h, openLayer, type Layer } from '../dom';
 import { redButton } from '../redbtn';
 import { setWorldCanvas } from '../worldcanvas';
 import { lsArt, put } from './lsart';
-import { bagIcon, itemIcon, itemName, roomName } from './ls';
+import { bagIcon, itemArtBig, itemIcon, itemName, roomName } from './ls';
 
-export type LsSmallRoom = 'water' | 'food' | 'rest';
-export const LS_ROOM_ID: Record<LsSmallRoom, string> = { water: 'ls_water', food: 'ls_food', rest: 'ls_rest' };
+export type LsSmallRoom = 'water' | 'food' | 'supply';
+export const LS_ROOM_ID: Record<LsSmallRoom, string> = { water: 'ls_water', food: 'ls_food', supply: 'ls_supply' };
+const SMALL: LsSmallRoom[] = ['water', 'food', 'supply'];
 const W = 12;
 const H = 8;
 const T = 64;
@@ -44,11 +44,10 @@ const FOOD_SPOTS: { x: number; y: number; stand: { x: number; y: number }; kind:
   { x: 0, y: 4, stand: { x: 1, y: 4 }, kind: 'rack' },
   { x: 11, y: 4, stand: { x: 10, y: 4 }, kind: 'rack' },
 ];
-/** 仮眠室：布団と押し入れ */
-const FUTON = { x: 5, y: 4 };
-const CLOSET = { x: 11, y: 3, stand: { x: 10, y: 3 } };
+/** 備品室の調べる所の種類（絵は食糧庫の物を使う。中を開いた画面は押し入れ・ロッカー・棚） */
+/** 備品室の調べる所（奥＝鉄のロッカー・横の棚＝布物の棚・ロッカー＝衣装ケース）。中の大きい画面は UI 4 の ls_cf_bg_slocker/cloth/case */
+const SUPPLY_KIND: Record<string, 'slocker' | 'cloth' | 'case'> = { shelf: 'slocker', locker: 'case', rack: 'cloth' };
 const FILL_MS = 1500;
-const NAP_MS = 1800;
 
 export interface LsRoomHost {
   s: LsState;
@@ -58,8 +57,6 @@ export interface LsRoomHost {
   backToCommon: (room: LsSmallRoom) => void;
   /** 持ち時間の残り（ミリ秒） */
   left: () => number;
-  /** 仮眠室で横になっている間、壁ごしに聞こえる卓の声（段階②） */
-  wallLine?: () => string;
 }
 
 interface Inside {
@@ -67,16 +64,10 @@ interface Inside {
   /** 蛇口の下にボトルを置いているか・たまり具合（0〜1） */
   holding: boolean;
   fill: number;
-  /** 調べている・横になっている途中（s.t のこの時刻まで動けない） */
-  until: number;
-  doing: null | { kind: 'search' | 'nap'; spot: number };
   eat: Bag;
   layer: Layer;
   el: HTMLElement;
   key: string;
-  bar?: HTMLElement;
-  /** 横になったまま（壁ごしの声を聞いている）。起きるか時間切れまで */
-  lying?: { layer: Layer; text: HTMLElement; lines: string[]; next: number };
 }
 
 /** 小部屋の大画面の絵（public/assets/ui/ls/、依頼ZIP「LAST SURVIVOR 小部屋の大画面」v1） */
@@ -98,9 +89,9 @@ export function lsRooms(host: LsRoomHost) {
   const say = (text: string, ms = 1400) => { game.actors.hero.bubble = { text, until: game.simTime + ms }; requestRender(); };
 
   // ---- 部屋の形（競技の間だけ足す） ----
-  for (const room of ['water', 'food', 'rest'] as const) {
+  for (const room of SMALL) {
     const id = LS_ROOM_ID[room];
-    const block: [number, number, number, number][] = room === 'rest' ? [[FUTON.x - 1, FUTON.y, FUTON.x + 1, FUTON.y]] : [];
+    const block: [number, number, number, number][] = [];
     ROOMS[id] = {
       id, name: roomName(room), floor: '1F', area: 'ground', theme: 'arena', w: W, h: H, belowHud: true,
       image: 'ui/cc/prototype', ghost: true, walk: [[1, 2, W - 2, H - 2]], block, doors: [], props: [], inspects: [], ambient: 1, spots: [{ x: EXIT.x, y: EXIT.y }],
@@ -117,22 +108,24 @@ export function lsRooms(host: LsRoomHost) {
   function drawKey(room: LsSmallRoom): string {
     const r = hero().inRoom;
     if (!inside || inside.room !== room || !r) return `${room}:off`;
-    return `${room}:${hero().got.water}:${inside.holding ? 1 : 0}:${r.dry ? 1 : 0}:${r.spots.map((x) => (x.done ? 1 : 0)).join('')}:${r.napped ? 1 : 0}`;
+    return `${room}:${hero().got.water}:${inside.holding ? 1 : 0}:${r.dry ? 1 : 0}:${r.spots.map((x) => (x.done ? 1 : 0)).join('')}`;
   }
 
   // ---- 部屋の絵（依頼ZIP「小部屋3つの中」v1、public/assets/ui/ls/field/<room>/） ----
   function draw(c: CanvasRenderingContext2D, w: number, hh: number, room: LsSmallRoom) {
     const r = hero().inRoom;
-    if (!put(c, lsArt(room, 'background'), 0, 0, w, hh)) {
+    const ar = room === 'supply' ? 'food' : room;
+    if (!put(c, lsArt(ar, 'background'), 0, 0, w, hh)) {
       c.fillStyle = '#2b333b';
       c.fillRect(0, 0, w, hh);
     }
     if (room === 'water') drawWater(c, r?.dry ?? false);
-    else if (room === 'food') drawFood(c, r?.spots ?? []);
-    else drawRest(c, r?.spots[0]?.done ?? false, r?.napped ?? false);
+    else drawFood(c, r?.spots ?? []);
+    // 備品室（仮）：食糧庫の絵を冷たい青みに
+    if (room === 'supply') { c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgba(150,180,215,0.55)'; c.fillRect(0, 0, w, hh); c.restore(); }
     // 手前の壁と出口
-    put(c, lsArt(room, 'front_wall'), 0, hh - T, w, T);
-    put(c, lsArt(room, 'door_exit'), EXIT.x * T - 6, hh - T - 4, 76, 68);
+    put(c, lsArt(ar, 'front_wall'), 0, hh - T, w, T);
+    put(c, lsArt(ar, 'door_exit'), EXIT.x * T - 6, hh - T - 4, 76, 68);
   }
   /** 替えの空きボトルの置き場（背景の棚の 2 段、placement.json の 1/2） */
   const RACK_AT: [number, number][] = [[94, 70], [154, 70], [214, 70], [94, 100], [154, 100], [214, 100]];
@@ -154,10 +147,6 @@ export function lsRooms(host: LsRoomHost) {
       if (done) tag(c, t('ls.rm.tagDone'), sp.x * T + 32, sp.kind === 'rack' ? 380 : 136);
     }
   }
-  function drawRest(c: CanvasRenderingContext2D, closetDone: boolean, napped: boolean) {
-    put(c, lsArt('rest', napped ? 'futon_napped' : 'futon'), (FUTON.x - 1) * T, FUTON.y * T, 3 * T, T);
-    put(c, lsArt('rest', closetDone ? 'closet_open' : 'closet_closed'), CLOSET.x * T, 132, 64, 176);
-  }
   /** 小さな札（調べた・止まった） */
   function tag(c: CanvasRenderingContext2D, text: string, x: number, y: number) {
     c.font = '14px sans-serif';
@@ -178,8 +167,8 @@ export function lsRooms(host: LsRoomHost) {
     game.actors.hero.pos.dir = 'up';
     const el = h('div', { class: 'ls-rhud' });
     const layer = openLayer(el, { name: 'lsRoomHud', modal: false, pausesClock: false });
-    inside = { room, holding: false, fill: 0, until: 0, doing: null, eat: emptyBag(), layer, el, key: '' };
-    setFieldRules({ room: LS_ROOM_ID[room], canStep: () => !!inside && !inside.doing && !close && !leaving, visible: () => true });
+    inside = { room, holding: false, fill: 0, eat: emptyBag(), layer, el, key: '' };
+    setFieldRules({ room: LS_ROOM_ID[room], canStep: () => !!inside && !close && !leaving, visible: () => true });
     paint(true);
     requestRender();
     await fade(false, 220);
@@ -187,7 +176,6 @@ export function lsRooms(host: LsRoomHost) {
   async function leave() {
     if (!inside || leaving) return;
     leaving = true;
-    getUp();
     // 大きい画面を開いたまま時間切れ：そこまでに取った物は持って出る
     if (close) close.finish();
     const room = inside.room;
@@ -208,25 +196,14 @@ export function lsRooms(host: LsRoomHost) {
   function move(_dt: number) {
     if (!inside || leaving) return;
     const p = hero();
-    const r = p.inRoom;
-    if (!r || p.out || s.phase !== 'rooms') { void leave(); return; }
+    if (!p.inRoom || p.out || s.phase !== 'rooms') { void leave(); return; }
     // 持ち時間切れ：取った物だけ持って出る
     if (host.left() <= 0) { void leave(); return; }
-    if (inside.doing && s.t >= inside.until) {
-      inside.doing = null;
-      host.submit({ t: 'nap' });
-      host.after();
-      say(`休養 +${conf.approved.value.rest + (r.blanket ? conf.provisional.blanket : 0)}`);
-      Sound.se('confirm');
-      requestRender();
-      if (host.wallLine) lieDown();
-    }
-    if (inside.lying && s.t >= inside.lying.next) wallTick();
     close?.tick();
     // 扉の前で下へ歩くと出る
     const a = game.actors.hero.pos;
     const down = Input.isDown('down') || (Input.stickVector()?.y ?? 0) > 0.3;
-    if (down && !close && !inside.doing && a.y >= EXIT.y && Math.abs(a.x - EXIT.x) <= 0.6 && !game.actors.hero.step) { void leave(); return; }
+    if (down && !close && a.y >= EXIT.y && Math.abs(a.x - EXIT.x) <= 0.6 && !game.actors.hero.step) { void leave(); return; }
     paint();
   }
 
@@ -240,7 +217,7 @@ export function lsRooms(host: LsRoomHost) {
   const bagLine = () => {
     const p = hero();
     return h('div', { class: 'ls-close-bag' }, bagIcon('hero', lsFill(p.bag), p.hand), h('span', null, `${t('ls.bag')} ${bagSum(p.bag)}/${LS_CAP}`),
-      ...(['water', 'bread', 'cook'] as const).filter((it) => p.got[it] > 0).map((it) => h('span', { class: 'ls-rhud-got' }, itemIcon(it, p.got[it]))));
+      ...LS_ITEMS.filter((it) => p.got[it] > 0).map((it) => h('span', { class: 'ls-rhud-got' }, itemIcon(it, p.got[it]))));
   };
 
   /** 給水タンク：下に空ボトルを置き、赤い丸ボタンを押している間だけ水が出る。満タンでリュックへ（絵は依頼ZIP v1、配置は preview_layout.json） */
@@ -374,38 +351,41 @@ export function lsRooms(host: LsRoomHost) {
     rack: ['box', 'can', 'cushion', 'paper', 'bag'],
     locker: ['cloth', 'helmet', 'toolbox', 'boots', 'bag'],
     closet: ['futon', 'pillow', 'box', 'cloth', 'paper'],
+    slocker: ['sweater', 'hanger', 'boots', 'helmet', 'bag'],
+    cloth: ['sheet', 'cloth', 'sweater', 'pillow', 'box'],
+    case: ['sweater', 'sheet', 'hanger', 'cloth', 'paper'],
   };
   /** がらくたの位置（論理 px の左端。上の段 3 つ・下の段 2 つ）と棚板の上面（背景 1136×400 の座標） */
   const CLUTTER_X = [115, 483, 851, 299, 667];
   const JUNK = { w: 170, h: 104 };
-  const shelfY = (kind: string, i: number) => (i < 3 ? (kind === 'closet' ? 184 : 160) : 374);
+  /** 棚板の上面（上の段・下の段）。極寒の 3 種は絵の棚板・底に合わせた */
+  const SHELF_Y: Record<string, [number, number]> = { closet: [184, 374], slocker: [206, 366], cloth: [100, 342], case: [250, 345] };
+  const shelfY = (kind: string, i: number) => (SHELF_Y[kind] ?? [160, 374])[i < 3 ? 0 : 1];
   /** 見つけた物の絵（乾パン2種・調理する物3種は場所ごとに決まる） */
-  const unitArt = (u: LsItem | 'blanket', seed: number) =>
-    u === 'blanket' ? 'ls_item_blanket' : u === 'water' ? 'ls_item_water' : u === 'bread' ? ['ls_item_bread_can', 'ls_item_bread_bag'][seed % 2] : ['ls_item_cook_meat', 'ls_item_cook_fish', 'ls_item_cook_egg'][seed % 3];
+  const unitArt = (u: LsItem, seed: number) =>
+    u === 'bread' ? ART(['ls_item_bread_can', 'ls_item_bread_bag'][seed % 2]) : u === 'cook' ? ART(['ls_item_cook_meat', 'ls_item_cook_fish', 'ls_item_cook_egg'][seed % 3]) : itemArtBig(u);
   function spotView(spot: number) {
     if (!inside || close) return;
     const ins = inside;
     const r = hero().inRoom;
     const sp = r?.spots[spot];
     if (!r || !sp || sp.done) return;
-    const kind = ins.room === 'rest' ? 'closet' : FOOD_SPOTS[spot].kind;
+    const kind = ins.room === 'supply' ? SUPPLY_KIND[FOOD_SPOTS[spot].kind] : FOOD_SPOTS[spot].kind;
     // 中身を物の下に隠す（並びは場所ごとに決まる）
-    const units: (LsItem | 'blanket')[] = [];
+    const units: LsItem[] = [];
     for (const it of LS_ITEMS) for (let k = 0; k < sp.bag[it]; k++) units.push(it);
-    if (sp.blanket) units.push('blanket');
     const junk = CLUTTER[kind];
-    const under: { u: LsItem | 'blanket'; a: string }[][] = junk.map(() => []);
+    const under: { u: LsItem; a: string }[][] = junk.map(() => []);
     let x = (s.stage * 131 + spot * 17 + ins.room.length * 7) >>> 0;
     for (const u of units) { x = (x * 1103515245 + 12345) >>> 0; under[(x >>> 8) % junk.length].push({ u, a: unitArt(u, x >>> 16) }); }
     const moved = junk.map(() => false);
     const taken: Bag = emptyBag();
-    let blanket = false;
     let busy = false;
     const panel = h('div', { class: `ls-close spot ${kind}` });
     const el = h('div', { class: 'ls-overlay' }, panel);
     const layer = openLayer(el, { name: 'lsClose', pausesClock: false, onCancel: () => finish() });
     const hand = h('div', { class: 'ls-cf-hand' }, art('ls_hand_open', 'open'), art('ls_hand_grab', 'grab'));
-    const field = h('div', { class: 'ls-cf-stage', style: `background-image:url(${ART(`ls_cf_bg_${kind === 'closet' ? 'closet' : kind}`)})` });
+    const field = h('div', { class: 'ls-cf-stage', style: `background-image:url(${ART(`ls_cf_bg_${kind}`)})` });
     const head = h('div', { class: 'ls-close-head' });
     const msg = h('div', { class: 'ls-close-msg' });
     const foot = h('div', { class: 'ls-close-foot' });
@@ -423,13 +403,12 @@ export function lsRooms(host: LsRoomHost) {
         const left = under[i];
         if (!left.length) return h('div', { class: 'ls-cf-none', style: box(i) }, art('ls_cf_nothing'), h('small', null, t('ls.rm.nothing')));
         return h('div', { class: `ls-cf-found n${Math.min(3, left.length)}`, style: box(i) }, ...left.map((o, k) => {
-          const b = h('button', { class: `ls-cf-item ${o.u}`, type: 'button' }, art(o.a), h('small', null, o.u === 'blanket' ? t('ls.rm.blanket') : itemName(o.u)));
+          const b = h('button', { class: `ls-cf-item ${o.u}`, type: 'button' }, h('img', { src: o.a, alt: '' }), h('small', null, itemName(o.u)));
           b.addEventListener('click', () => pick(i, k));
           return b;
         }));
       }), hand);
-      const found = (['water', 'bread', 'cook'] as const).filter((it) => taken[it] > 0).map((it) => `${itemName(it)}${taken[it]}`);
-      if (blanket) found.push(t('ls.rm.blanket'));
+      const found = LS_ITEMS.filter((it) => taken[it] > 0).map((it) => `${itemName(it)}${taken[it]}`);
       msg.textContent = found.length ? t('ls.rm.took', { items: found.join('・') }) : t('ls.rm.digHint');
       foot.replaceChildren(bagLine());
     };
@@ -459,8 +438,7 @@ export function lsRooms(host: LsRoomHost) {
       const o = under[i][k];
       if (!o) return;
       under[i].splice(k, 1);
-      if (o.u === 'blanket') blanket = true;
-      else taken[o.u]++;
+      taken[o.u]++;
       Sound.se('confirm');
       render();
     };
@@ -468,12 +446,11 @@ export function lsRooms(host: LsRoomHost) {
     function finish() {
       closeLayer(layer);
       close = null;
-      if (lsValid(s, 'hero', { t: 'search', spot, take: taken, blanket })) {
-        host.submit({ t: 'search', spot, take: { ...taken }, blanket });
+      if (lsValid(s, 'hero', { t: 'search', spot, take: taken })) {
+        host.submit({ t: 'search', spot, take: { ...taken } });
         host.after();
       }
-      const got = (['water', 'bread', 'cook'] as const).filter((it) => taken[it] > 0).map((it) => `${itemName(it)}+${taken[it]}`);
-      if (blanket) got.push(t('ls.rm.blanket'));
+      const got = LS_ITEMS.filter((it) => taken[it] > 0).map((it) => `${itemName(it)}+${taken[it]}`);
       say(got.length ? got.join(' ') : '……何もなかった');
       paint(true);
       requestRender();
@@ -483,63 +460,23 @@ export function lsRooms(host: LsRoomHost) {
     render();
   }
 
-  /**
-   * 横になったまま、壁ごしに卓の声を聞く（設計書 3.13）。画面を暗くして字幕だけ。「起きる」でいつでも終われる（休養は横になった時に入っている）。
-   * 2人が密談をすれば、その気配が聞こえる。戻ると話が止まる（卓の出来事に出る）。
-   */
-  function lieDown() {
-    if (!inside || inside.lying) return;
-    const text = h('div', { class: 'ls-wall-line' }, '……');
-    const el = h('div', { class: 'ls-overlay ls-wall' }, h('div', { class: 'ls-wall-box' },
-      h('div', { class: 'ls-wall-head' }, t('ls.wall.head')),
-      h('div', { class: 'ls-wall-note' }, t('ls.wall.note')),
-      text,
-      button(t('ls.wall.up'), () => { getUp(); paint(true); }, { kind: 'primary' })));
-    const layer = openLayer(el, { name: 'lsWall', pausesClock: false, onCancel: () => { getUp(); paint(true); } });
-    inside.lying = { layer, text, lines: [], next: s.t + 1200 };
-  }
-  function wallTick() {
-    const L = inside?.lying;
-    if (!L || !host.wallLine) return;
-    L.next = s.t + 3200;
-    const line = host.wallLine();
-    if (!line || L.lines[L.lines.length - 1] === line) return;
-    L.lines.push(line);
-    L.text.replaceChildren(...L.lines.slice(-3).map((x, i, a) => h('div', { class: i === a.length - 1 ? 'now' : 'old' }, x)));
-  }
-  function getUp() {
-    if (!inside?.lying) return;
-    closeLayer(inside.lying.layer);
-    inside.lying = undefined;
-  }
-
-  function nap() {
-    if (!inside || inside.doing) return;
-    inside.doing = { kind: 'nap', spot: -1 };
-    inside.until = s.t + NAP_MS;
-    say('横になった……', NAP_MS);
-  }
   /** 今できる「調べる」：一番近い物 */
   function searchable(): { label: string; run: () => void } | null {
     if (!inside) return null;
     const r = hero().inRoom;
     if (!r) return null;
     if (inside.room === 'water' && near(TAP)) return { label: t('ls.rm.search'), run: waterView };
-    if (inside.room === 'food') {
-      const i = FOOD_SPOTS.findIndex((sp, k) => !r.spots[k]?.done && near(sp.stand));
+    if (inside.room === 'food' || inside.room === 'supply') {
+      const i = FOOD_SPOTS.findIndex((sp, k) => !!r.spots[k] && !r.spots[k].done && near(sp.stand));
       if (i >= 0) return { label: t('ls.rm.search'), run: () => spotView(i) };
     }
-    if (inside.room === 'rest' && r.spots[0] && !r.spots[0].done && near(CLOSET.stand)) return { label: t('ls.rm.search'), run: () => spotView(0) };
     return null;
   }
-  /** 右下の丸い行動ボタンに出す行動（調べる・横になる） */
+  /** 右下の丸い行動ボタンに出す行動（調べる） */
   function fieldAct(): { act: string; prompt: string; run: () => void } | null {
-    if (!inside || inside.doing || inside.lying) return null;
-    const r = hero().inRoom;
-    if (!r) return null;
+    if (!inside || !hero().inRoom) return null;
     const sr = searchable();
-    if (sr) return { act: sr.label, prompt: t(inside.room === 'water' ? 'ls.rm.promptTank' : inside.room === 'rest' ? 'ls.rm.promptCloset' : 'ls.rm.promptShelf'), run: sr.run };
-    if (inside.room === 'rest' && !r.napped && Math.abs(game.actors.hero.pos.x - FUTON.x) <= 2 && Math.abs(game.actors.hero.pos.y - FUTON.y) <= 1) return { act: t('ls.rm.nap'), prompt: t('ls.rm.promptFuton'), run: nap };
+    if (sr) return { act: sr.label, prompt: t(inside.room === 'water' ? 'ls.rm.promptTank' : 'ls.rm.promptShelf'), run: sr.run };
     return null;
   }
   function paint(force = false) {
@@ -548,34 +485,29 @@ export function lsRooms(host: LsRoomHost) {
     const r = p.inRoom;
     if (!r) return;
     const sr = searchable();
-    const canNap = inside.room === 'rest' && !r.napped && Math.abs(game.actors.hero.pos.x - FUTON.x) <= 2 && Math.abs(game.actors.hero.pos.y - FUTON.y) <= 1;
     const sec = Math.max(0, Math.ceil(host.left() / 1000));
-    const key = `${sr ? 1 : 0}${canNap ? 1 : 0}:${inside.holding}:${!!inside.doing}:${r.dry}:${bagSum(p.bag)}:${bagSum(p.hand)}:${JSON.stringify(inside.eat)}:${sec}:${r.napped}:${r.spots.map((x) => (x.done ? 1 : 0)).join('')}`;
-    if (inside.bar) inside.bar.style.width = `${Math.round((inside.doing ? 1 - Math.max(0, inside.until - s.t) / NAP_MS : 0) * 100)}%`;
+    const key = `${sr ? 1 : 0}:${inside.holding}:${r.dry}:${bagSum(p.bag)}:${bagSum(p.hand)}:${p.bag.coat1}${p.bag.coat2}${p.wear ?? 0}:${JSON.stringify(inside.eat)}:${sec}:${r.spots.map((x) => (x.done ? 1 : 0)).join('')}`;
     if (!force && key === inside.key) return;
     inside.key = key;
     const room = inside.room;
-    const status = inside.doing
-      ? t('ls.rm.napping')
-      : room === 'water'
-        ? (r.dry ? t('ls.rm.dry') : t('ls.rm.waterHint'))
-        : room === 'food'
-          ? t('ls.rm.foodHint', { n: r.spots.filter((x) => !x.done).length })
-          : r.napped ? t('ls.rm.napped') : t('ls.rm.restHint');
-    const bar = h('i', { class: 'ls-rhud-fill' });
-    inside.bar = inside.doing ? bar : undefined;
-    const eatTxt = (['water', 'bread'] as const).filter((it) => inside!.eat[it] > 0).map((it) => `${itemName(it)}${inside!.eat[it]}`).join('・');
+    const status = room === 'water'
+      ? (r.dry ? t('ls.rm.dry') : t('ls.rm.waterHint'))
+      : t(room === 'food' ? 'ls.rm.foodHint' : 'ls.rm.supplyHint', { n: r.spots.filter((x) => !x.done).length });
+    const eatTxt = LS_USE.filter((it) => inside!.eat[it] > 0).map((it) => `${itemName(it)}${inside!.eat[it]}`).join('・');
     const info = h('div', { class: 'ls-rhud-info' },
       h('div', { class: 'ls-rhud-head' }, h('b', null, roomName(room)), h('span', { class: `ls-rhud-time${sec <= 10 ? ' low' : ''}` }, t('ls.rm.left', { n: sec }))),
       h('div', { class: 'ls-rhud-status' }, status),
-      inside.doing ? h('div', { class: 'ls-rhud-bar' }, bar) : null,
       h('div', { class: 'ls-rhud-bag' }, bagIcon('hero', lsFill(p.bag), p.hand), h('span', null, `${t('ls.bag')} ${bagSum(p.bag)}/${LS_CAP}`),
-        ...(['water', 'bread', 'cook'] as const).filter((it) => p.got[it] > 0).map((it) => h('span', { class: 'ls-rhud-got' }, itemIcon(it, p.got[it])))),
+        ...LS_ITEMS.filter((it) => p.got[it] > 0).map((it) => h('span', { class: 'ls-rhud-got' }, itemIcon(it, p.got[it])))),
       eatTxt ? h('div', { class: 'ls-rhud-eat' }, t('ls.rm.eatPlan', { items: eatTxt })) : null);
     const acts = h('div', { class: 'ls-rhud-acts' });
-    // 「調べる」「横になる」は右下の丸い行動ボタン（fieldAct。2026-12-14 本人）。ここは口にする・出るだけ
-    if (p.bag.water + p.bag.bread + p.hand.water + p.hand.bread > 0) acts.append(button(t('ls.rm.eat'), () => void eatPanel(), { disabled: !!inside.doing }));
-    acts.append(button(t('ls.room.leave'), () => void leave(), { disabled: !!inside.doing }));
+    // 「調べる」は右下の丸い行動ボタン（fieldAct。2026-12-14 本人）。ここは口にする・着る・出るだけ
+    if (LS_USE.some((it) => p.bag[it] + p.hand[it] > 0)) acts.append(button(t('ls.rm.eat'), () => void eatPanel()));
+    // 見つけた上着はその場で着られる（着ているのは戻れば全員に見える）
+    for (const coat of ['coat2', 'coat1'] as const) {
+      if (p.bag[coat] > 0 && (p.wear ?? 0) < (coat === 'coat2' ? 2 : 1)) acts.append(button(t('ls.rm.wear', { item: itemName(coat) }), () => { const m: LsMove = { t: 'wear', coat }; if (lsValid(s, 'hero', m)) { host.submit(m); host.after(); Sound.se('confirm'); say(t('ls.rm.worn', { item: itemName(coat) })); paint(true); } }));
+    }
+    acts.append(button(t('ls.room.leave'), () => void leave()));
     inside.el.replaceChildren(info, acts);
   }
   /** その場で口にする数（出る時にまとめて。小部屋の中は誰にも見えない） */
@@ -588,7 +520,7 @@ export function lsRooms(host: LsRoomHost) {
       const el = h('div', { class: 'ls-overlay' }, panel);
       const layer = openLayer(el, { name: 'lsEat', pausesClock: false, onCancel: () => { closeLayer(layer); res(); } });
       const render = () => {
-        const rows = (['water', 'bread'] as const).filter((it) => p.bag[it] + p.hand[it] > 0).map((it) => {
+        const rows = LS_USE.filter((it) => p.bag[it] + p.hand[it] > 0).map((it) => {
           const max = p.bag[it] + p.hand[it];
           return h('div', { class: 'ls-decl' }, itemIcon(it), h('span', null, itemName(it)),
             button('－', () => { if (eat[it] > 0) { eat[it]--; render(); } }, { small: true, disabled: eat[it] <= 0, cls: 'ls-step-btn minus' }),
@@ -612,25 +544,21 @@ export function lsRooms(host: LsRoomHost) {
   }
   function dispose() {
     if (close) close.finish();
-    getUp();
     if (inside) closeLayer(inside.layer);
     inside = null;
-    for (const room of ['water', 'food', 'rest'] as const) {
+    for (const room of SMALL) {
       setWorldCanvas(`ls-${room}`, null);
       delete ROOMS[LS_ROOM_ID[room]];
     }
   }
-  /** 開発版の自動確認用：調べる所の前まで飛んで、大きい画面を開く・横になる */
-  function devAct(kind: 'open' | 'nap', spot = 0) {
+  /** 開発版の自動確認用：調べる所の前まで飛んで、大きい画面を開く */
+  function devAct(_kind: 'open', spot = 0) {
     if (!inside) return;
     const a = game.actors.hero;
     const at = (q: { x: number; y: number }) => { a.pos.x = q.x; a.pos.y = q.y; a.path = []; a.step = undefined; };
-    if (kind === 'open') {
-      if (inside.room === 'water') { at(TAP); waterView(); }
-      else if (inside.room === 'rest') { at(CLOSET.stand); spotView(0); }
-      else { at(FOOD_SPOTS[spot].stand); spotView(spot); }
-    } else { at({ x: FUTON.x, y: FUTON.y + 1 }); nap(); }
+    if (inside.room === 'water') { at(TAP); waterView(); }
+    else { at(FOOD_SPOTS[spot].stand); spotView(spot); }
     paint(true);
   }
-  return { enter, leave, move, resume, dispose, devAct, fieldAct, active: () => !!inside, room: () => inside?.room ?? null, lying: () => !!inside?.lying, getUp };
+  return { enter, leave, move, resume, dispose, devAct, fieldAct, active: () => !!inside, room: () => inside?.room ?? null };
 }

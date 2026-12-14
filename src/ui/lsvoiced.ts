@@ -10,7 +10,7 @@ export function lsVoiced(): VoicedGuide {
     plainHead: true,
     steps: [
       { id: 'title', title: t('eng.ls.name'), text: t('ls.intro'), build: () => ({ el: titleCard(t('eng.ls.name'), 'CROWN SURVIVAL') }) },
-      ...['team', 'gauge', 'room', 'declare', 'share', 'box'].map((id) => ({
+      ...['team', 'gauge', 'room', 'declare', 'share', 'cold', 'box'].map((id) => ({
         id,
         title: t(`ls.slide.${id}.title`),
         text: t(`ls.slide.${id}.text`),

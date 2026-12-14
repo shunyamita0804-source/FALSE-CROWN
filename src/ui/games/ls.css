@@ -520,3 +520,20 @@
 .ls-bagv .ls-bagv-slot.on { background: none; box-shadow: none; }
 .ls-bagv .ls-bagv-slot.on::before { content: ''; position: absolute; left: -5.9%; top: -5.9%; width: 111.8%; height: 111.8%; background: url('/assets/ui/ls/bag/ls_inv_slot_on.webp') center / 100% 100% no-repeat; mix-blend-mode: screen; pointer-events: none; }
 .ls-bagv .ls-bagv-slot img { position: relative; width: 100%; height: 100%; max-width: none; max-height: none; }
+
+/* 12-14 極寒：備品室（依頼ZIP UI 4 の ls_dest/plan/rep_supply。枠の切り方は他の部屋と同じ） */
+.ls-tag.plan.supply, .ls-st-plan.supply { background: #2f5f78; }
+.ls-c-line .ls-c-rep.supply { background: #3f87a8; color: #fff; }
+.ls-board .ls-c-line .ls-c-rep.supply { background: none; border-image-source: url('/assets/ui/ls/talk/ls_rep_supply.webp'); }
+.ls-board .ls-st-dests .ls-dest-btn.supply { background-image: url('/assets/ui/ls/talk/ls_dest_supply.webp'); }
+.ls-board .ls-st-plan.supply { background: none; border-image-source: url('/assets/ui/ls/talk/ls_plan_supply.webp'); }
+/* 4つのゲージ（体温を足した分だけ詰める） */
+.ls-gauges.g4 { gap: 2px; }
+/* バッグ：今夜だけの物（毛布・暖房）を押せる札に */
+.ls-bagv-today { background: rgba(255, 255, 255, 0.08); border: 2px solid transparent; border-radius: 10px; padding: 2px 6px; color: inherit; }
+.ls-bagv-today.on { border-color: #ffd36a; }
+/* 寒さの縁（画面の四辺の霜。真ん中は透明。押せない） */
+.ls-cold-edge { position: fixed; inset: 0; z-index: 6; pointer-events: none; background: center / 100% 100% no-repeat; transition: opacity 1.2s ease; }
+.ls-cold-edge[data-lv='1'] { background-image: url('/assets/ui/ls/cold/ls_cold_edge_1.webp'); }
+.ls-cold-edge[data-lv='2'] { background-image: url('/assets/ui/ls/cold/ls_cold_edge_2.webp'); }
+.ls-cold-edge[data-lv='3'] { background-image: url('/assets/ui/ls/cold/ls_cold_edge_3.webp'); }
