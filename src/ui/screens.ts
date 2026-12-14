@@ -209,7 +209,7 @@ export function showCg(url: string): () => void {
 /** オブザーバーが話している間、姿を映す館内のスクリーン（ゲームホールの壇の後ろ、生活棟リビングの壁） */
 const OBSERVER_SCREENS = ['main_arena', 'dining'];
 
-export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string; cg?: boolean; noBust?: boolean; keepBust?: boolean | string; onSkip?: () => void } = {}): Promise<void> {
+export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string; cg?: boolean; noBust?: boolean; keepBust?: boolean | string; onSkip?: () => void; plainHk?: boolean } = {}): Promise<void> {
   if (!lines.length) return Promise.resolve();
   return new Promise((resolve) => {
     let layer: Layer;
@@ -269,8 +269,10 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
       heard.add(l0.speaker);
       if (/^[（(]/.test((sourceOf(l0.text) ?? l0.text).trim())) return false;
       const who = l0.speaker as NpcId;
-      const keys = reply ? hkEmo(l0.expr) : first ? hkSlot(s, who, 'start') : null;
-      return !!keys && !!playHitokoto(who, keys, s.hero.gender, undefined, { duck: true });
+      // 文の頭に重ねるので、中身の無い声（うん・はい・えへへ など）だけ。中身のある一言は字幕と食い違う（12-14 本人）。
+      // plainHk：打ち明け話でない台詞が続く場面（競技の卓の会話など）は、言い出しの「実はさ」も使わず表情の声だけ
+      const keys = reply || (first && opts.plainHk) ? hkEmo(l0.expr) : first ? hkSlot(s, who, 'start') : null;
+      return !!keys && !!playHitokoto(who, keys, s.hero.gender, undefined, { duck: true, tagOnly: reply || !!opts.plainHk });
     };
     const speak = (l0: StoryLine) => {
       // 台詞ごとの声（イベント）。無ければ、表情に合わせた短い声を頭に鳴らすだけ（自動では進めない）

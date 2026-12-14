@@ -8,6 +8,9 @@ import table from '../data/voice.json';
 import lineTable from '../data/voice_lines.json';
 import hitokotoTable from '../data/hitokoto.json';
 import { isFullVoice } from './voiceScope';
+import { isTagHk } from './hkTag';
+
+export { isTagHk };
 import { saysCurrentName } from '../data/characters';
 import { hasHeroAlt } from '../npc/heroAlt';
 import { Sound } from './audio';
@@ -178,24 +181,25 @@ let heroGender: 'm' | 'f' | undefined;
 export const setVoiceHero = (g: 'm' | 'f' | undefined): void => { heroGender = g; };
 const hkRe = new Map<string, RegExp>();
 
+
 /** 録ってある一言の候補（鍵の頭ごと。主人公の性別で出し分ける行は gender で絞る） */
-export function hitokotoCandidates(charId: string, prefix: string, gender?: 'm' | 'f', recorded = true): { code: string; text: string }[] {
+export function hitokotoCandidates(charId: string, prefix: string, gender?: 'm' | 'f', recorded = true, tagOnly = false): { code: string; text: string }[] {
   const all = HK[charId];
   if (!all) return [];
   let re = hkRe.get(prefix);
   if (!re) { re = new RegExp(`^${prefix}\\d*$`); hkRe.set(prefix, re); }
   const c = LINE_CHARS[charId];
   return Object.entries(all)
-    .filter(([k, e]) => re!.test(k) && (!e.g || e.g === (gender ?? heroGender)) && (!recorded || !!hkUrl(charId, c?.hitokoto?.[k])))
+    .filter(([k, e]) => re!.test(k) && (!e.g || e.g === (gender ?? heroGender)) && (!tagOnly || isTagHk(e.t)) && (!recorded || !!hkUrl(charId, c?.hitokoto?.[k])))
     .map(([k, e]) => ({ code: k, text: e.t }));
 }
 
 /** 鍵の頭を優先順に見て、録ってある一言を 1 つ選ぶ（直前と同じ物は避ける）。無ければ null */
-export function pickHitokoto(charId: string, prefixes: string[], gender?: 'm' | 'f', rand: () => number = Math.random): { code: string; text: string; url: string; gain: number } | null {
+export function pickHitokoto(charId: string, prefixes: string[], gender?: 'm' | 'f', rand: () => number = Math.random, tagOnly = false): { code: string; text: string; url: string; gain: number } | null {
   const c = LINE_CHARS[charId];
   if (!c?.hitokoto) return null;
   for (const pre of prefixes) {
-    const cands = hitokotoCandidates(charId, pre, gender);
+    const cands = hitokotoCandidates(charId, pre, gender, true, tagOnly);
     if (!cands.length) continue;
     const prev = lastHk.get(`${charId}:${pre}`);
     const pool = cands.length > 1 ? cands.filter((x) => x.code !== prev) : cands;
@@ -208,10 +212,10 @@ export function pickHitokoto(charId: string, prefixes: string[], gender?: 'm' | 
 }
 
 /** 一言を鳴らす。鳴らした一言の文（字幕をそろえる時に使う）を返す。鳴らさなければ null */
-export function playHitokoto(charId: string, prefixes: string[], gender?: 'm' | 'f', now = performance.now(), o: PlayOpts & { duck?: boolean } = {}): string | null {
+export function playHitokoto(charId: string, prefixes: string[], gender?: 'm' | 'f', now = performance.now(), o: PlayOpts & { duck?: boolean; tagOnly?: boolean } = {}): string | null {
   const k = `${charId}:hk:${prefixes[0]}`;
   if (blocked(k, now, o)) return null;
-  const p = pickHitokoto(charId, prefixes, gender);
+  const p = pickHitokoto(charId, prefixes, gender, Math.random, !!o.tagOnly);
   if (!p) return null;
   last.set(k, now);
   lastAny = now;

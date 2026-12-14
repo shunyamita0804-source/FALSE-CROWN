@@ -5,7 +5,7 @@ python3 tools/sidedoor/make_side_doors.py   （リポジトリの一番上で。
 
 - 扉の面は、同じ部屋の正面向きの扉の絵から板の部分を切り出して貼る（新しい絵は頼まない）。
 - 出力：public/assets/props/sidedoor/<id>_{closed,open}.webp（閉と開は同じ大きさ・同じ位置）。
-  クラウン・サバイバルの共用部屋だけは public/assets/ui/ls/field/common/door_wc_side_{closed,open}.webp（2 倍の画素）。
+  ラスト・サバイバルの共用部屋だけは public/assets/ui/ls/field/common/door_{wc_lside,bed_rside}_{closed,open}.webp（2 倍の画素）。
 - 置く位置（x, y, w, h）は furniture.json に書き込み、画面にも出す。共用部屋（lshall.ts）の数字は手で合わせる。
 - リビングの左の壁の背景に描かれていた扉の穴は、右の壁（左の壁を反転して作った薄い壁）を反転して埋め、左右の壁の線をまっすぐにする（本人「壁を自然にまっすぐに」）。
 """
@@ -36,10 +36,14 @@ def leaf(path, box, flip=False):
 
 # 部屋ごとの扉。hinge＝蝶番の床の点（開口部の奥の端・壁の内側の線）。W・H・Lf・t は画面の画素（部屋の原寸）
 DOORS = [
-    # クラウン・サバイバル 共用部屋の右の壁のトイレ（論理 1280×768、絵は 2 倍）。床は右の端まで、壁の線は x≈1266（板は壁の中＝右へ厚み）
-    dict(id='ls_wc', out='ui/ls/field/common/door_wc_side', scale=2,
-         face=('ui/ls/field/common/door_food_closed.webp', (36, 26, 250, 384), False),
-         side='right', hinge=(1266, 432), W=100, Lf=100, H=196, t=12),
+    # 12-14 本人「キッチンの隣にトイレ、部屋の右に寝室。リビングからトイレやシャワーへ行く扉と同じ形に」：
+    # トイレは左の壁のキッチンの下（開口部 y 752〜852。扉の上の端がキッチンの台の下の端 552 より下）、寝室は右の壁（前のトイレの所）。論理 1280×896、絵は 2 倍
+    dict(id='ls_wc_left', out='ui/ls/field/common/door_wc_lside', scale=2,
+         face=('ui/ls/field/common/door_food_closed.webp', (36, 26, 250, 384), True),
+         side='left', hinge=(14, 752), W=100, Lf=100, H=196, t=14),
+    dict(id='ls_bed_right', out='ui/ls/field/common/door_bed_rside', scale=2,
+         face=('ui/ls/field/common/door_supply_closed.webp', (36, 26, 250, 384), False),
+         side='right', hinge=(1266, 432), W=100, Lf=100, H=196, t=14),
     # 生活棟 3F リビング（3584×1152）。壁の線は patch_living でまっすぐにした x＝3518（左は 66）。扉の面はゲームホールへの両開きの左の板
     dict(id='living_toilet', out='props/sidedoor/living_toilet', scale=1,
          face=('props/living/door_game_hall_closed.webp', (10, 4, 150, 252), True),

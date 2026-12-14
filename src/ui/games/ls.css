@@ -718,3 +718,27 @@
 .ls-tut-items { display: flex; gap: 6px; }
 .ls-tut-items img { width: 74px; height: 74px; object-fit: contain; }
 .ls-tut-pair .ls-tut-shot { height: 150px; }
+
+/* ゲームホールの大型スクリーンの今のチーム（12-14 本人）。スクリーンの中は小さいので em で組む。big＝調べた時の大きな板 */
+.lsw { width: 100%; height: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 3%; padding: 3% 4%; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 0%, rgba(90, 140, 190, 0.35), transparent 60%), linear-gradient(180deg, #0b1626, #050a14); color: #eef4fa; font-size: 14px; }
+.lsw-head { display: flex; align-items: baseline; justify-content: center; gap: 0.8em; flex: none; }
+.lsw-head span { font-family: var(--serif); letter-spacing: 0.3em; color: #9cc8ec; font-size: 0.85em; }
+.lsw-head b { font-size: 1.2em; letter-spacing: 0.08em; }
+.lsw-teams { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6em; flex: 1 1 0; min-height: 0; align-content: start; }
+.lsw-team, .lsw-solo { display: flex; flex-direction: column; align-items: center; gap: 0.3em; padding: 0.4em 0.3em; border: 2px solid #4b6178; border-radius: 10px; background: rgba(10, 20, 34, 0.85); min-width: 0; }
+.lsw-team.done { border-color: #8fc3ea; }
+.lsw-team.me { border-color: #d8b25a; box-shadow: 0 0 12px rgba(216, 178, 90, 0.45); }
+.lsw-team small, .lsw-solo small { font-size: 0.72em; color: #b9cde0; }
+.lsw-team.done small { color: #8fc3ea; }
+.lsw-faces { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35em; }
+.lsw-p { display: flex; flex-direction: column; align-items: center; width: 3.6em; }
+.lsw:not(.big) .lsw-p { width: auto; padding: 0.15em 0.5em; border-radius: 6px; background: rgba(140, 180, 220, 0.14); }
+.lsw:not(.big) .lsw-p em { font-size: 0.8em; }
+.lsw-p em { font-style: normal; font-size: 0.66em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.lsw-p.me em { color: #f1d58a; }
+.lsw .lsw-face { width: 2.6em; height: 2.6em; border-radius: 50%; }
+.lsw-solo { flex: none; flex-direction: row; justify-content: center; gap: 0.8em; }
+.lsw.big { font-size: 24px; height: auto; border-radius: 14px; padding: 18px 20px; }
+.lsw.big .lsw-head { display: none; }
+.ls-pane.ls-wallpane { width: min(1060px, calc(100vw - 60px)); display: flex; flex-direction: column; gap: 14px; }

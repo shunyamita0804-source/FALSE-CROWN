@@ -208,6 +208,26 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     if (early) throw Error('NPCs paired too early');
     if (!invited) throw Error('no NPC invited the hero');
     await shot('01c-walking');
+    // 12-14 本人：ホールの大型スクリーンに今のチーム。スクリーンを調べると大きな板（右上の×で閉じる）
+    await setPos(17, 3); await page.waitForTimeout(700); await shot('01w-wall');
+    await page.evaluate(() => { void window.__fc.G.hall.screen(); });
+    await page.locator('.ls-wallpane').waitFor({ state: 'visible', timeout: 5000 });
+    await page.waitForTimeout(300); await shot('01w-wall-pane');
+    await page.locator('.ls-wallpane .ls-x').click(); await page.waitForTimeout(300);
+    if (await page.locator('.ls-wallpane').count()) throw Error('wall pane did not close');
+    if ((await snap()).top === 'hallScreen') throw Error('generic match screen opened');
+    // 12-14 本人：誘ったら、その場で組む／断るの返事（「考えておく」で後回しにしない）
+    const said = await page.evaluate(() => {
+      const G = window.__fc.G, st = G.state.match.state;
+      const free = st.players.find((id) => id !== 'hero' && st.formation.groups.find((g) => g.includes(id)).length === 1);
+      const cmd = G.hall.hooks.talk(free).find((c) => c.label === 'チームに誘う');
+      let text = '';
+      cmd.run({ say: (t) => { text = t; }, close: () => {} });
+      const pending = st.formation.invites.some((i) => i.from === 'hero' && i.to === free);
+      return { text, pending, together: st.formation.groups.find((g) => g.includes('hero')).includes(free) };
+    });
+    console.log('invite reply', JSON.stringify(said));
+    if (!said.text || said.pending || /考えておく/.test(said.text)) throw Error('invite not answered on the spot ' + JSON.stringify(said));
     const others = await page.evaluate(() => window.__fc.G.state.match.state.players.filter((id) => id !== 'hero').slice(0, 2));
     for (const to of others) { if ((await snap()).top === 'talk') { await shot('01b-invite'); if (!(await tap(/^一緒に組む$/, false))) await page.keyboard.press('Escape'); await page.waitForTimeout(200); } await page.evaluate((to) => window.__fcSubmit({ t: 'form', move: { t: 'invite', to } }), to); await tick(40); }
     // 12-14 本人の試遊：主人公のチームが決まったら全画面でチームを見せる（右上の×）。ほかのチームを待たずに受付室の奥から仮想空間へ
@@ -224,6 +244,9 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     await setPos(10, 5); await walk('ArrowUp', 1200);
     for (let k = 0; k < 60 && (await snap()).ls.phase === 'forming'; k++) await tick(10);
     for (let k = 0; k < 60 && (await snap()).pos.room !== 'ls_common'; k++) await page.waitForTimeout(100);
+    // 12-14 本人：手前の引き戸が開いて、一人ずつ上へ歩いて入ってくる
+    await page.waitForTimeout(2100); await shot('01f-enter-door');
+    await page.waitForTimeout(900); await shot('01g-enter-walk');
     s = await snap(); if (s.ls.phase !== 'meet' || s.ls.teams !== 3) throw Error('formation did not finish ' + JSON.stringify(s.ls));
     // 12-14：部屋に入るとまずアップ絵の会話（いつもの会話の画面→いつもの選択の窓で返事3つ→相手の返事・もう一人の一言）
     await page.locator('.dlg-screen').waitFor({ state: 'visible', timeout: 8000 });
@@ -359,9 +382,9 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
         continue;
       }
       if (s.ls.phase === 'next' && !(await snap()).top && s.ls.stage <= 2 && !shots.has('wc' + s.ls.stage)) {
-        // トイレ：右の壁の入口で右へ歩くと入る。入ったのは全員に見える
+        // トイレ：左の壁（キッチンの下）の入口で左へ歩くと入る。入ったのは全員に見える
         shots.add('wc' + s.ls.stage);
-        await setPos(17, 7); await walk('ArrowRight', 500);
+        await setPos(2, 12); await walk('ArrowLeft', 500);
         await page.locator('.ls-wc-room').waitFor({ state: 'visible', timeout: 5000 });
         await page.waitForTimeout(700); await fits('wc'); await shot('05-wc');
         if (await page.locator('.ls-wc-red:enabled').count()) { await page.locator('.ls-wc-red').tap(); await page.waitForTimeout(200); await shot('05-wc-sneak'); }
@@ -436,7 +459,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
       // 次の部屋へは歩いて（自動の手で「次へ」を出すと、トイレの確認の前に進んでしまう）
       const moved = s.ls.phase === 'next' || (s.ls.phase === 'sleep' && s.ls.stage <= 2) ? false : await page.evaluate(() => (window.__fc.G.state.match?.state?.phase === 'next' || !window.__fcAuto ? false : window.__fcAuto()));
       if (!moved) await tick(30);
-      if (s.ls.phase === 'next' && !(await snap()).top) { await setPos(2.2, 11); await page.waitForTimeout(300); if (!shots.has('beddoor')) { shots.add('beddoor'); await page.waitForTimeout(500); await shot('05-bed-door'); } await walk('ArrowLeft', 600); await page.waitForTimeout(800); }
+      if (s.ls.phase === 'next' && !(await snap()).top) { await setPos(16.8, 7); await page.waitForTimeout(300); if (!shots.has('beddoor')) { shots.add('beddoor'); await page.waitForTimeout(500); await shot('05-bed-door'); } await walk('ArrowRight', 600); await page.waitForTimeout(800); }
     }
     s = await snap();
     if (s.ls && s.ls.phase !== 'done') {
