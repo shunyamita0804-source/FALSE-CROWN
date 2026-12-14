@@ -13,6 +13,13 @@
  * 小部屋から卓に戻った人どうしの密談（手を組む・本当の量を教え合う・3人目を疑う）。仮眠室で休んでいる人には壁ごしの気配だけ。
  * トイレ（ひとりになれる唯一の場所。入るのは全員に見える・小部屋の回数は使わない・リュックの物をこっそり口にできる）。
  * 情報室は閉じている（段階③）。
+ *
+ * 12-14「～極寒の生存～」段階①（本人と ChatGPT の統合仕様・本人の決定）：
+ * - ゲージは4本（水分・満腹・体温 t・休養）。体温は100から始まり、ステージごとの減りが大きくなる（data/ls.json approved.decay）。
+ * - 仮眠室は無くなり「備品室」（supply）：カイロ（体温+25）・毛布（その夜だけ、寝た布団の人の体温+15）・防寒着（薄手/厚手、1人1着、着ると体温の減りが減る）・暖房器具（その夜だけ）。
+ * - 探索は120秒。扉の前の幅（ranges の表示）と探し残しの出来事は撤去。申告より少なく出した時（short）だけがその場で分かる。
+ * - 食事の後は夜（next：自由に過ごしてから寝室へ）→ 寝室（sleep：布団を選ぶ。1〜3枚、良い/粗末。2人で1枚・畳）→ 起きて回復 → 減り → 次のステージ。朝の場面は無い。
+ * - チームの組は毎ステージ少し薄れる（td に fade を掛ける）。布団を分け合った2人は近づき、外された3人目は離れる（2対1が自然に起きる元）。
  * 12-14 本人：抗議は分け方の後。3人目が抗議した側につけば（2対1）、持ち主は1つ渡す。抗議する人が2人なら、それだけで2対1。
  * 行き先が重なった時の「譲る」（yield）。
  * 状態は JSON にできる形だけで持つ（保存と再開のため）。乱数は s.seed から引く。
@@ -29,18 +36,60 @@ export const LS_CONF = conf;
 export const LS_NAME = 'クラウン・サバイバル';
 export const LS_STAGES = conf.approved.stages;
 
-export type LsItem = 'water' | 'bread' | 'cook';
-export const LS_ITEMS: LsItem[] = ['water', 'bread', 'cook'];
-export type LsRoom = 'water' | 'food' | 'rest' | 'info';
-/** 左から 給水所・食糧庫・（次の部屋）・仮眠室・情報室 */
-export const LS_ROOMS: LsRoom[] = ['water', 'food', 'rest', 'info'];
+/**
+ * 物（12-14 極寒）。water 水・bread 乾パン・cook 食材（鍋へ）・can 缶詰・kairo カイロ・coat1 薄手の上着・coat2 厚手のコート（リュックに入る）。
+ * blanket 毛布・heater 暖房器具は「その夜だけの物」：リュックの数に入らず、大きいので隠せない（いつも全員に見える）。ステージの終わりに消える。
+ */
+export type LsItem = 'water' | 'bread' | 'cook' | 'can' | 'kairo' | 'coat1' | 'coat2' | 'blanket' | 'heater' | 'spoiled';
+export const LS_ITEMS: LsItem[] = ['water', 'bread', 'cook', 'can', 'kairo', 'coat1', 'coat2', 'blanket', 'heater', 'spoiled'];
+/** リュックに入る物（数と膨らみに入る）。spoiled 傷んだ食材（段階③）：食べられない。料理に混ぜるか、通信で送るか、捨てる */
+export const LS_CARRY: LsItem[] = ['water', 'bread', 'cook', 'can', 'kairo', 'coat1', 'coat2', 'spoiled'];
+/** その夜だけの物（隠せない・持ち越さない） */
+export const LS_TODAY: LsItem[] = ['blanket', 'heater'];
+/** 卓で分ける物（食材は鍋へ入るので分けない。傷んだ食材は申告も分けもしない） */
+export type LsShare = Exclude<LsItem, 'cook' | 'spoiled'>;
+export const LS_SHARE: LsShare[] = ['water', 'bread', 'can', 'kairo', 'coat1', 'coat2', 'blanket', 'heater'];
+/** その場で口にする・使う物（カイロは体温） */
+export const LS_USE: LsItem[] = ['water', 'bread', 'can', 'kairo'];
+export type LsRoom = 'water' | 'food' | 'supply' | 'info';
+/** 左から 給水所・食糧庫・（次の部屋）・備品室・情報室 */
+export const LS_ROOMS: LsRoom[] = ['water', 'food', 'supply', 'info'];
 export type LsDest = LsRoom | 'stay';
-export const LS_DESTS: LsDest[] = ['water', 'food', 'rest', 'info', 'stay'];
-/** 段階①で開いている部屋（情報室は段階③） */
-export const LS_OPEN: LsRoom[] = ['water', 'food', 'rest'];
+export const LS_DESTS: LsDest[] = ['water', 'food', 'supply', 'info', 'stay'];
+/** 開いている部屋（'info' は変電室。段階②で開いた） */
+export const LS_OPEN: LsRoom[] = ['water', 'food', 'supply', 'info'];
+/** 変電室の通信（12-14 段階②）：協力（秘密の同盟）・情報交換（持ち物を聞く）・物資（あげる・もらう・交換）・依頼（相手のチームの誰かを助けて／助けないで／落として） */
+export type LsCallKind = 'ally' | 'info' | 'gift' | 'beg' | 'swap' | 'ask';
+export type LsAskKind = 'help' | 'hinder' | 'drop';
+export interface LsCall {
+  id: number;
+  stage: number;
+  from: CharId;
+  to: CharId;
+  kind: LsCallKind;
+  /** gift・beg・swap：from が出す物（beg は from が欲しい物）と数 */
+  item?: LsItem;
+  n?: number;
+  /** swap：from が欲しい物と数・from が実際に送る数（相手には見えない。0 なら騙し） */
+  want?: LsItem;
+  wn?: number;
+  send?: number;
+  /** ask：相手のチームの誰か・頼みの中身 */
+  about?: CharId;
+  ask?: LsAskKind;
+  /** 返事（undefined＝まだ）。back＝相手が実際に送った数。claim＝情報交換の答え（本当とは限らない） */
+  res?: 'yes' | 'no';
+  back?: number;
+  claim?: Bag | null;
+  /** 実際に動いた数（送った本人と受け取った本人だけが知る） */
+  got?: number;
+  gave?: number;
+}
+/** 変電室で温度を下げる所（その夜の寝室・食事の前の共用部屋） */
+export type LsChillWhere = 'bed' | 'common';
 export type Bag = Record<LsItem, number>;
-export type Gauge = { w: number; f: number; r: number };
-export type LsPhase = 'forming' | 'meet' | 'rooms' | 'declare' | 'talk' | 'answer' | 'give' | 'appeal' | 'side' | 'cook' | 'cookAsk' | 'kitchen' | 'meal' | 'next' | 'done';
+export type Gauge = { w: number; f: number; r: number; t: number };
+export type LsPhase = 'forming' | 'meet' | 'rooms' | 'declare' | 'talk' | 'answer' | 'give' | 'appeal' | 'side' | 'cook' | 'cookAsk' | 'kitchen' | 'meal' | 'next' | 'sleep' | 'done';
 /** 密談の中身（段階②）：手を組む（次の分配で互いに優先）・本当の量を教え合う・3人目を疑う */
 export type LsTalkKind = 'pact' | 'share' | 'suspect';
 export const LS_TALKS: LsTalkKind[] = ['pact', 'share', 'suspect'];
@@ -48,8 +97,19 @@ export const LS_TALKS: LsTalkKind[] = ['pact', 'share', 'suspect'];
 export type LsCookVote = 'vol' | 'pass' | CharId | null;
 export type LsReason = 'gauge' | 'debt' | 'team';
 
-export const emptyBag = (): Bag => ({ water: 0, bread: 0, cook: 0 });
-export const bagSum = (b: Bag) => b.water + b.bread + b.cook;
+export const emptyBag = (): Bag => ({ water: 0, bread: 0, cook: 0, can: 0, kairo: 0, coat1: 0, coat2: 0, blanket: 0, heater: 0, spoiled: 0 });
+/** 段階③：ロックされることのある設備（寝室・変電室・次の扉はロックされない） */
+export type LsLockable = 'water' | 'food' | 'supply' | 'kitchen' | 'toilet';
+export const LS_LOCKABLE: LsLockable[] = ['water', 'food', 'supply', 'kitchen', 'toilet'];
+/** 段階③：変電室の端末の4つの機能（chill＝妨害：温度を下げる・故障工作） */
+export type LsTermFn = 'scout' | 'supply' | 'comms' | 'chill';
+export const LS_TERM_FNS: LsTermFn[] = ['scout', 'supply', 'comms', 'chill'];
+/** 前の版の保存（3品目）にも足りない物を0で足す */
+export const fixBag = (b: Partial<Bag> | null | undefined): Bag => ({ ...emptyBag(), ...(b ?? {}) });
+/** リュックの数（その夜だけの物は入れない） */
+export const bagSum = (b: Bag) => LS_CARRY.reduce((n, it) => n + (b[it] ?? 0), 0);
+/** 全部の数（その夜だけの物も） */
+export const bagAll = (b: Bag) => LS_ITEMS.reduce((n, it) => n + (b[it] ?? 0), 0);
 /** リュックの膨らみ（0 くしゃ・1 少し・2 ふくらみ・3 パンパン）。数が分かるほど細かくしない（12-13 本人案、4段階は Claude 案） */
 export const lsFill = (b: Bag) => {
   const n = bagSum(b);
@@ -58,7 +118,9 @@ export const lsFill = (b: Bag) => {
 };
 export const LS_CAP = conf.approved.bagCap;
 /** その部屋で手に入る物 */
-export const itemsOf = (room: LsDest | null): LsItem[] => (room === 'water' ? ['water'] : room === 'food' ? ['bread', 'cook'] : []);
+export const itemsOf = (room: LsDest | null): LsItem[] => (room === 'water' ? ['water'] : room === 'food' ? ['bread', 'cook', 'can'] : room === 'supply' ? ['kairo', 'coat1', 'coat2', 'blanket', 'heater'] : []);
+/** 布団（寝室）。good＝良い布団。people＝寝ている人（2人まで）。ask＝寝ている人に「一緒に」と頼んで返事待ちの人 */
+export interface LsBed { good: boolean; people: CharId[] }
 
 export interface LsPerson {
   team: number;
@@ -89,7 +151,7 @@ export interface LsPerson {
   ask: CharId | null | undefined;
   /** 見せてで、もう使ったか（1人1ステージ1回） */
   asked: boolean;
-  appeal: { to: CharId; item: 'water' | 'bread'; reason: LsReason } | null | undefined;
+  appeal: { to: CharId; item: LsShare; reason: LsReason } | null | undefined;
   gave: boolean;
   ate: Bag | null;
   next: boolean;
@@ -101,31 +163,71 @@ export interface LsPerson {
   cookAnswered?: boolean;
   /** このステージにトイレへ行った回数（全員に見える） */
   wc?: number;
+  /** 着ている上着（0 なし・1 薄手・2 厚手。全員に見える。リュックの数に入らない） */
+  wear?: 0 | 1 | 2;
+  /** 寝室で選んだ所（undefined＝まだ、-1＝畳、0〜＝布団の番号） */
+  bed?: number;
+  /** 「一緒に寝ていい？」を頼んだ回数（1晩2回まで＝1回だけ食い下がれる） */
+  bedTries?: number;
+  /** 2人が1枚に寝て、外された（その夜、足元まで行ける） */
+  leftOut?: boolean;
+  /** 変電室でこのステージにしたこと（温度を下げる操作は1回・通信の回数） */
+  ic?: { chill?: boolean; calls?: number };
+  /** 足元まで行った時の言い方（-1 行かない・0 心配・1 皮肉・2 疑いをまく） */
+  visited?: number;
 }
 
 /** 小部屋の中の様子（入った本人だけ。調べる所の中身は調べるまで見えない） */
 export interface LsInRoom {
-  /** 給水所のタンクに残っている本数 */
+  /** 給水所のタンクに残っている本数（3基の合計） */
   tank: number;
-  /** 蛇口が止まったのを知ったか */
+  /** 蛇口が止まったのを知ったか（3基とも止まったのを知った） */
   dry: boolean;
-  /** 食糧庫の棚・箱、仮眠室の押し入れ */
-  spots: { bag: Bag; blanket: boolean; done: boolean }[];
-  napped: boolean;
-  blanket: boolean;
+  /** 給水所のタンク3基（12-14 極寒：120秒に合わせて3基に。基ごとに量と出の速さが違い、空のこともある）。古いセーブには無い */
+  tanks?: number[];
+  /** 基ごとの出の遅さ（1＝ふつう、大きいほど1本に時間がかかる。見た目だけ） */
+  flow?: number[];
+  /** 基ごとに止まったのを知ったか */
+  tdry?: boolean[];
+  /** 食糧庫・備品室の棚・箱・ロッカー */
+  spots: { bag: Bag; done: boolean }[];
+  /** 変電室：入った時の他チームの様子（偵察。同じステージ中は変わらない） */
+  snap?: LsScout[];
+  /** 変電室：今回の自チームの部屋の見込み（探す前の量の幅。品目ごと [下, 上]） */
+  est?: Partial<Record<LsItem, [number, number]>>;
+  /** 変電室：前のステージに温度が下げられた所（どのチームのどこか。誰がやったかは出ない） */
+  log?: { team: number; where: LsChillWhere }[];
+  /** 変電室：次のステージの自チームの設備でロックされる物（事前に決まった事実。S7 は null＝最終ステージ） */
+  next?: LsLockable[] | null;
+  /** 変電室：今回の端末で壊れている機能（原因は出ない） */
+  broken?: LsTermFn[];
+  /** 変電室：故障工作をした（端末が落ちて、行動が終わる） */
+  sabo?: LsTermFn;
+  /** 給水所：漏れているタンク（段階③。leakAt までに1本も汲まないと1本減る） */
+  leak?: number;
+  leakAt?: number;
+  leaked?: boolean;
 }
+/** 偵察で見える他チームの人（棒だけ。リュックの中身・隠し持ち・信頼は見えない） */
+export interface LsScout { id: CharId; team: number; alive: boolean; g: Gauge; wear: 0 | 1 | 2 }
 
 export interface LsTeam {
   ids: CharId[];
   /** 今回多めの側（水か食料） */
   skew: 'water' | 'food';
-  /** 扉の前の幅（偏りと人数を入れた後） */
-  ranges: Record<LsItem, [number, number]>;
-  /** 部屋の中身（実数、本人が入るまで誰にも見えない） */
-  stock: { water: Bag; food: Bag };
+  /** 部屋の中身（実数、本人が入るまで誰にも見えない。幅は見せない＝12-14 極寒で撤去） */
+  stock: { water: Bag; food: Bag; supply: Bag };
   used: Partial<Record<LsRoom, CharId>>;
-  /** 前のステージで幅の最小が出たか（運の下限） */
-  minPrev: Record<LsItem, boolean>;
+  /** 前のステージで最小が出たか（運の下限） */
+  minPrev: Partial<Record<LsItem, boolean>>;
+  /** 今夜の寝室の布団（1〜3枚） */
+  beds?: LsBed[];
+  /** 布団に寝ている人へ「一緒に」と頼んで、返事待ち */
+  bedAsks?: { from: CharId; to: CharId; bed: number }[];
+  /** 前の夜の寝床と暖房の数（画面が朝へ切り替わる間、夜の姿を見せるため） */
+  lastNight?: { beds: LsBed[]; heat: number };
+  /** このステージの始めの部屋の中身（変電室の見込みのもと） */
+  stock0?: { water: Bag; food: Bag; supply: Bag };
   /** 卓に出た水と乾パン（出した人ごと） */
   table: { from: CharId; bag: Bag }[];
   /** 鍋に入った調理物の数 */
@@ -146,10 +248,20 @@ export interface LsTeam {
   gives?: { from: CharId; alloc: Record<string, Bag> }[];
   /** このステージの抗議（judge＝決める3人目。2人で抗議した時は judge なしで決まり） */
   protests?: LsProtest[];
+  /** 段階③：このステージにロックされている設備・次のステージの分（事前に決まる。変電室の物資情報と一致する） */
+  locks?: LsLockable[];
+  nextLocks?: LsLockable[];
+  /** 段階③：このステージの端末で壊れている機能・次のステージの分（自然の故障＋故障工作） */
+  term?: LsTermFn[];
+  nextTerm?: LsTermFn[];
+  /** 段階③：このステージ、給水所のタンクが1基漏れている */
+  leak?: boolean;
+  /** 段階③：傷んだ食材を混ぜる相手（担当だけが知っている。食事の時に効く） */
+  spoil?: CharId | null;
 }
 
 /** 抗議：from が holder（分けた人）に item を1つ求める。judge が side を選ぶ（from＝抗議した側につく） */
-export interface LsProtest { from: CharId; to: CharId; item: 'water' | 'bread'; reason: LsReason; judge: CharId | null; side?: 'from' | 'to' }
+export interface LsProtest { from: CharId; to: CharId; item: LsShare; reason: LsReason; judge: CharId | null; side?: 'from' | 'to' }
 
 /** チームの中で起きた出来事（卓で見えた物だけ。vis があれば、その人たちだけが知っている） */
 export interface LsEvent {
@@ -160,7 +272,13 @@ export interface LsEvent {
     // 段階②
     | 'cookBy' | 'cookRec' | 'cookRefused' | 'noCook' | 'sneak' | 'talk' | 'talkNo' | 'share' | 'suspect' | 'hush' | 'toilet'
     // 12-14：行き先を譲った・抗議の決着（won＝1つ渡された、lost＝分け方のまま）・3人目がどちらについたか
-    | 'yielded' | 'protestWon' | 'protestLost' | 'sided';
+    | 'yielded' | 'protestWon' | 'protestLost' | 'sided'
+    // 12-14 極寒：上着を着た・カイロを使った・布団（取った・頼んだ・断られた・一緒に寝た・畳）・起きた時の回復・暖房
+    | 'wear' | 'warm' | 'bed' | 'bedAsk' | 'bedRefused' | 'bedShare' | 'tatami' | 'slept' | 'heater' | 'leftOut' | 'visit'
+    // 12-14 段階②：変電室で部屋の温度が下げられた（誰がやったかは出ない）
+    | 'chilled'
+    // 段階③：食後に体調を崩した（傷んだ食材。誰が混ぜたかは出ない）・設備のロック・傷んだ食材を捨てた
+    | 'sick' | 'locked' | 'tossed';
   who?: CharId;
   to?: CharId;
   /** 密談の中身・疑われた人など */
@@ -173,10 +291,19 @@ export interface LsEvent {
   room?: LsDest;
   reason?: LsReason;
   vis?: CharId[];
+  /** 起きた時：休養と体温の回復・寝た所 */
+  sleep?: { r: number; t: number; where: 'good' | 'poor' | 'tatami'; two: boolean };
+  /** 布団の番号 */
+  bed?: number;
+  /** 温度が下げられた所 */
+  where?: LsChillWhere;
+  /** ロックされた設備（段階③） */
+  fac?: LsLockable;
 }
 
 export interface LsState {
-  version: 1;
+  /** 2＝12-14 極寒（4ゲージ・備品室・寝室）。1 は前の版の保存（lsMigrate で直す） */
+  version: 1 | 2 | 3;
   phase: LsPhase;
   stage: number;
   players: CharId[];
@@ -200,7 +327,18 @@ export interface LsState {
   pacts: { stage: number; a: CharId; b: CharId; kind?: LsTalkKind; about?: CharId }[];
   /** 卓に戻った人からの、まだ返事のない密談の持ちかけ（段階②） */
   offers?: { from: CharId; to: CharId; kind: LsTalkKind }[];
+  /** 変電室の通信（全ステージ分。本人どうしにしか見えない） */
+  calls?: LsCall[];
+  /** チームをまたいだ秘密の同盟（通信の「協力」で結ぶ） */
+  allies?: { a: CharId; b: CharId; stage: number }[];
+  /** 変電室で温度を下げた記録（by は誰にも見せない） */
+  chills?: { stage: number; team: number; where: LsChillWhere; by: CharId }[];
+  /** 通信の依頼「落として」を受けた記録（段階③の傷んだ食材で使う） */
+  drops?: { stage: number; by: CharId; target: CharId; from: CharId }[];
+  /** 主人公の端末の個人メモ（会場だけが書く。ステージごとに偵察・見込み・温度の記録を残す） */
+  memo?: Record<number, LsMemo>;
 }
+export interface LsMemo { snap?: LsScout[]; est?: Partial<Record<LsItem, [number, number]>>; log?: { team: number; where: LsChillWhere }[]; /** 段階③：次のステージの設備（null＝最終ステージ） */ next?: LsLockable[] | null }
 
 export type LsMove =
   | { t: 'pulse' }
@@ -211,7 +349,7 @@ export type LsMove =
   | { t: 'enter'; room: LsDest }
   | { t: 'leave'; eat: Bag }
   /** 給水所：ボトル1本を満タンにする（タンクが空なら止まったと分かる） */
-  | { t: 'fill' }
+  | { t: 'fill'; tank?: number }
   /** 食糧庫の棚・箱、仮眠室の押し入れを調べる */
   | { t: 'search'; spot: number; take?: Bag; blanket?: boolean }
   /** 仮眠室の布団で横になる */
@@ -220,7 +358,7 @@ export type LsMove =
   | { t: 'ask'; to: CharId | null }
   | { t: 'answer'; from: CharId; yes: boolean }
   /** 分け方を受け入れる（to＝null）／分けた人に抗議する */
-  | { t: 'appeal'; to: CharId | null; item?: 'water' | 'bread'; reason?: LsReason }
+  | { t: 'appeal'; to: CharId | null; item?: LsShare; reason?: LsReason }
   /** 抗議の3人目：抗議した側（from）につくか、分けた人（to）につくか */
   | { t: 'side'; from: CharId; pick: 'from' | 'to' }
   /** 行き先が重なった時に譲って、別の行き先にする */
@@ -241,7 +379,25 @@ export type LsMove =
   /** 推薦された人が受ける・断る */
   | { t: 'cookReply'; yes: boolean }
   /** 担当がキッチンで作る（sabotage＝わざと失敗して1人分つまみ食い） */
-  | { t: 'cookDo'; sabotage: boolean };
+  | { t: 'cookDo'; sabotage: boolean; spoil?: CharId | null }
+  /** 段階③：傷んだ食材を捨てる */
+  | { t: 'toss' }
+  /** 段階③：変電室で故障工作（次のステージの自チームの端末の機能を1つ壊す。端末が落ちて、行動が終わる） */
+  | { t: 'sabo'; fn: LsTermFn }
+  /** 上着を着る（リュックの coat1/coat2 から。着ていた物はリュックへ戻る）。いつでも（小部屋の中でも） */
+  | { t: 'wear'; coat: 'coat1' | 'coat2' }
+  /** 寝室：布団（番号）か畳（-1）を選ぶ。人が1人寝ている布団なら「一緒に」と頼む（返事待ち） */
+  | { t: 'bed'; bed: number }
+  /** 「一緒に」と頼まれた人が答える */
+  | { t: 'bedReply'; from: CharId; yes: boolean }
+  /** 外された人が起きて、2人の足元まで行って一言（tone -1 は行かない） */
+  | { t: 'visit'; tone: number }
+  /** 変電室：チーム（-1＝やめておく）の寝室か共用部屋の温度を下げる（1ステージ1回） */
+  | { t: 'chill'; team: number; where?: LsChillWhere }
+  /** 変電室：他チームの人へ通信 */
+  | { t: 'call'; to: CharId; kind: LsCallKind; item?: LsItem; n?: number; want?: LsItem; wn?: number; send?: number; about?: CharId; ask?: LsAskKind }
+  /** 通信への返事（send＝実際に送る数、claim＝情報交換で答える持ち物） */
+  | { t: 'callReply'; id: number; yes: boolean; send?: number; claim?: Bag };
 
 /** 他人のゲージは棒だけ（5 刻み）。自分は数字 */
 export interface LsMemberView {
@@ -271,6 +427,10 @@ export interface LsMemberView {
   cv: LsCookVote | undefined;
   /** このステージにトイレへ行った回数 */
   wc: number;
+  /** 着ている上着（全員に見える） */
+  wear: 0 | 1 | 2;
+  /** 寝室で選んだ所（-1＝畳） */
+  bed: number | undefined;
 }
 export interface LsView {
   phase: LsPhase;
@@ -282,17 +442,32 @@ export interface LsView {
   formation: { groups: CharId[][]; invites: CcState['invites']; rejected: CcState['rejected']; social: number; players: CharId[] } | null;
   team: number;
   members: LsMemberView[];
-  ranges: Record<LsItem, [number, number]> | null;
   used: LsRoom[];
+  /** 今夜の布団（寝室の場面と、その後） */
+  beds: LsBed[];
+  /** 自分への「一緒に」の頼み（まだ答えていない） */
+  bedAsksToMe: CharId[];
+  /** 自分が頼んで返事待ちの布団 */
+  bedAsking: number | null;
+  /** 2人が1枚に寝て外された：足元まで行くか決める番 */
+  canVisit: boolean;
   table: LsTeam['table'];
   pot: number;
   meal: LsTeam['meal'];
   box: LsTeam['box'];
+  /** 段階③：このステージにロックされている自チームの設備（扉に札が出るので全員が知っている） */
+  locks: LsLockable[];
   boxTo: CharId | null;
   bag: Bag | null;
   got: Bag | null;
-  /** 小部屋の中（本人だけ。中身はまだ調べていない所は伏せる） */
-  inRoom: { dry: boolean; spots: { bag: Bag | null; blanket: boolean; done: boolean }[]; napped: boolean; blanket: boolean } | null;
+  /** 小部屋の中（本人だけ。中身はまだ調べていない所は伏せる）。変電室は偵察・見込み・温度の記録 */
+  inRoom: { dry: boolean; tdry?: boolean[]; spots: { bag: Bag | null; done: boolean }[]; snap?: LsScout[]; est?: Partial<Record<LsItem, [number, number]>>; log?: { team: number; where: LsChillWhere }[]; leak?: number; leaked?: boolean; broken?: LsTermFn[]; next?: LsLockable[] | null } | null;
+  /** 変電室の通信（自分が出した・受けたもの） */
+  calls: LsCall[];
+  /** チームをまたいだ秘密の同盟の相手 */
+  allies: CharId[];
+  /** 変電室でこのステージにしたこと */
+  ic: { chill?: boolean; calls?: number };
   /** 自分へ向いている見せての求め（まだ答えていない物） */
   asksToMe: CharId[];
   events: LsEvent[];
@@ -315,7 +490,7 @@ export interface LsView {
   /** 自分が決める抗議（3人目として、まだ選んでいない物） */
   sidesToMe: LsProtest[];
   /** 抗議できる相手と物（appeal の場面の自分だけ） */
-  canProtest: { to: CharId; item: 'water' | 'bread' }[];
+  canProtest: { to: CharId; item: LsShare }[];
   /** 他チームの様子（人数とステージ。中身は見えない） */
   others: { team: number; alive: number; ids: CharId[] }[];
   ranking: CharId[] | null;
@@ -344,25 +519,59 @@ const allTrust = (s: LsState, g: LsTeam, target: CharId, d: number) => {
   for (const id of lsAlive(s, g)) if (id !== target) lsTrust(s, id, target, d);
 };
 
-/** 危なさ：次のステージの減りを引いた後の、いちばん低いゲージ */
-export function lsProjected(g: Gauge, room: LsDest | null = null): Gauge {
-  const m = room === 'rest' ? A.restRoomDecay : 1;
-  return { w: g.w - A.decay.w * m, f: g.f - A.decay.f * m, r: g.r - (room === 'stay' ? A.decay.rStay : A.decay.r) };
+const atStage = (v: number | number[], stage: number) => (Array.isArray(v) ? v[Math.max(0, Math.min(v.length, Math.max(1, stage)) - 1)] : v);
+/** そのステージの終わりの減り（休養は「残る」で半分、体温は上着で減る） */
+export function lsDecay(stage: number, room: LsDest | null = null, wear: number = 0): Gauge {
+  const D = A.decay;
+  const coat = wear === 2 ? A.coat.coat2 : wear === 1 ? A.coat.coat1 : 0;
+  return { w: atStage(D.w, stage), f: atStage(D.f, stage), r: Math.round(atStage(D.r, stage) * (room === 'stay' ? D.stayR : 1)), t: Math.round(atStage(D.t, stage) * (1 - coat)) };
 }
-export function lsDanger(g: Gauge, room: LsDest | null = null): 'safe' | 'uneasy' | 'danger' {
-  const p = lsProjected(g, room);
-  const low = Math.min(p.w, p.f, p.r);
+/** 寝た所の回復 [休養, 体温] */
+export function lsSleepGain(good: boolean | null, two: boolean): [number, number] {
+  const S = A.sleep;
+  const v = good === null ? S.tatami : good ? (two ? S.good2 : S.good1) : two ? S.poor2 : S.poor1;
+  return [v[0], v[1]];
+}
+/**
+ * 危なさの見積もり：次のステージの終わりの減りを引いた後（寝る前なら、粗末な布団に1人で寝た分の回復を見込む）。
+ * stage・wear を渡さない時はステージ1・上着なし。
+ */
+export function lsProjected(g: Gauge, room: LsDest | null = null, stage = 1, wear = 0, sleep = true): Gauge {
+  const d = lsDecay(stage, room, wear);
+  const [sr, st] = sleep ? lsSleepGain(false, false) : [0, 0];
+  const t = g.t ?? 100;
+  return { w: g.w - d.w, f: g.f - d.f, r: Math.min(A.max, g.r + sr) - d.r, t: Math.min(A.max, t + st) - d.t };
+}
+export function lsDanger(g: Gauge, room: LsDest | null = null, stage = 1, wear = 0): 'safe' | 'uneasy' | 'danger' {
+  const p = lsProjected(g, room, stage, wear);
+  const low = Math.min(p.w, p.f, p.r, p.t);
   return low >= P.danger.safe ? 'safe' : low >= P.danger.uneasy ? 'uneasy' : 'danger';
 }
+/** その人の危なさ（ステージと上着を入れて） */
+export const lsDangerOf = (s: LsState, id: CharId) => lsDanger(s.p[id].g, s.p[id].room, s.stage, s.p[id].wear ?? 0);
 
 // ---- ステージの準備 ----
-/** 幅（3人の時の値）を、偏りと生きている人数で直す */
-function rangeOf(stage: number, item: LsItem, skew: number, n: number): { lo: number; hi: number; dlo: number; dhi: number } {
+/** 部屋の中身の範囲（3人の時の値）を、偏りと生きている人数で直す（12-14 極寒：範囲は誰にも見せない） */
+function rangeOf(stage: number, item: keyof typeof A.ranges, skew: number, n: number): { lo: number; hi: number; dlo: number; dhi: number } {
   const [blo, bhi] = A.ranges[item][Math.min(stage, A.ranges[item].length) - 1] as [number, number];
   const lo = Math.max(0, blo + skew);
   const hi = Math.max(lo, bhi + skew);
   return { lo, hi, dlo: Math.floor((lo * n) / 3), dhi: Math.ceil((hi * n) / 3) };
 }
+/** そのステージにロックする設備を決める（個数の確率は統合仕様の表。探す3部屋が同時にロックされない） */
+function rollLocks(r: ReturnType<typeof rng>, stage: number): LsLockable[] {
+  const pr = A.lock.count[Math.min(stage, A.lock.count.length) - 1] as number[];
+  let x = r.next();
+  let n = 0;
+  while (n < pr.length - 1 && x >= pr[n]) { x -= pr[n]; n++; }
+  for (let k = 0; k < 20; k++) {
+    const pick = r.shuffle([...LS_LOCKABLE]).slice(0, n);
+    if (!(['water', 'food', 'supply'] as const).every((f) => pick.includes(f))) return pick;
+  }
+  return [];
+}
+/** 設備がこのステージにロックされているか */
+export const lsLocked = (s: LsState, team: number, f: LsLockable) => (s.teams[team]?.locks ?? []).includes(f);
 function beginStage(s: LsState) {
   const r = rng(s);
   for (const [ti, g] of s.teams.entries()) {
@@ -370,8 +579,8 @@ function beginStage(s: LsState) {
     const n = alive.length;
     if (!n) continue;
     g.skew = r.chance(0.5) ? 'water' : 'food';
-    const sk = (it: LsItem) => (it === 'cook' ? 0 : (it === 'water') === (g.skew === 'water') ? A.skew : -A.skew);
-    const draw = (it: LsItem) => {
+    const sk = (it: LsItem) => (it !== 'water' && it !== 'bread' ? 0 : (it === 'water') === (g.skew === 'water') ? A.skew : -A.skew);
+    const draw = (it: keyof typeof A.ranges) => {
       const x = rangeOf(s.stage, it, sk(it), n);
       let v = r.int(x.lo, x.hi);
       // 運の下限：前のステージで最小が出た部屋は、続けて最小を出さない
@@ -379,10 +588,35 @@ function beginStage(s: LsState) {
       g.minPrev[it] = v === x.lo && x.hi > x.lo;
       const f = (v * n) / 3;
       const out = Math.floor(f) + (r.chance(f - Math.floor(f)) ? 1 : 0);
-      g.ranges[it] = [x.dlo, x.dhi];
       return Math.max(x.dlo, Math.min(x.dhi, out));
     };
-    g.stock = { water: { ...emptyBag(), water: draw('water') }, food: { ...emptyBag(), bread: draw('bread'), cook: draw('cook') } };
+    // 珍しい物は人数が減ると出にくい
+    const rare = (pr: number) => r.chance(pr * Math.min(1, n / 3));
+    const coat = rare(atStage(A.rare.coat, s.stage));
+    g.stock = {
+      water: { ...emptyBag(), water: draw('water') },
+      food: { ...emptyBag(), bread: draw('bread'), cook: draw('cook'), can: rare(A.rare.can) ? 1 : 0, spoiled: rare(atStage(A.rare.spoiled, s.stage)) ? 1 : 0 },
+      supply: { ...emptyBag(), kairo: draw('kairo'), blanket: draw('blanket'), heater: rare(A.rare.heater) ? 1 : 0, coat1: coat && !r.chance(A.rare.coatThick) ? 1 : 0, coat2: 0 },
+    };
+    if (coat && !g.stock.supply.coat1) g.stock.supply.coat2 = 1;
+    // 段階③：設備のロック（前のステージに決まっていた分。変電室の「次回設備」と一致する）・次のステージの分を今決める
+    g.locks = s.stage === 1 ? [] : [...(g.nextLocks ?? [])];
+    g.nextLocks = s.stage < LS_STAGES ? rollLocks(r, s.stage + 1) : [];
+    // ロックされた部屋の物は取れない（他の部屋へ移さない）
+    for (const k of ['water', 'food', 'supply'] as const) if (g.locks.includes(k)) g.stock[k] = emptyBag();
+    for (const f of g.locks) ev(s, ti, { kind: 'locked', fac: f });
+    // 端末：自然の故障（全部1%・機能ごと10%）＋前のステージの故障工作
+    const nat: LsTermFn[] = r.chance(A.terminal.whole) ? [...LS_TERM_FNS] : LS_TERM_FNS.filter(() => r.chance(A.terminal.each));
+    g.term = LS_TERM_FNS.filter((f) => nat.includes(f) || (g.nextTerm ?? []).includes(f));
+    g.nextTerm = [];
+    // 給水所のタンクが1基漏れている（20%）
+    g.leak = !g.locks.includes('water') && rare(A.rare.leak);
+    g.spoil = null;
+    g.stock0 = structuredClone(g.stock);
+    // 今夜の布団（1〜3枚、良い布団の出やすさはステージで下がる）
+    const [bmin, bmax] = A.sleep.beds[Math.min(s.stage, A.sleep.beds.length) - 1];
+    g.beds = Array.from({ length: Math.min(3, r.int(bmin, bmax)) }, () => ({ good: r.chance(atStage(A.sleep.goodChance, s.stage)), people: [] as CharId[] }));
+    g.bedAsks = [];
     g.used = {};
     g.table = [];
     g.gives = [];
@@ -411,7 +645,13 @@ function beginStage(s: LsState) {
     }
     g.honest = true;
     for (const id of alive) {
-      Object.assign(s.p[id], { plan: null, ready: false, room: null, out: false, got: emptyBag(), inRoom: null, hand: emptyBag(), lockedOut: null, decl: null, ask: undefined, asked: false, appeal: undefined, gave: false, ate: null, next: false, chat: false, cv: undefined, cookAnswered: false, wc: 0 });
+      Object.assign(s.p[id], { plan: null, ready: false, room: null, out: false, got: emptyBag(), inRoom: null, hand: emptyBag(), lockedOut: null, decl: null, ask: undefined, asked: false, appeal: undefined, gave: false, ate: null, next: false, chat: false, cv: undefined, cookAnswered: false, wc: 0, bed: undefined, bedTries: 0, leftOut: undefined, visited: undefined, ic: undefined });
+    }
+    // 組は毎ステージ少し薄れる（12-14：2対1が固まりきらない・組み替わりの余地）
+    const fade = P.trust.fade ?? 1;
+    for (const a of alive) for (const b of alive) {
+      const k = `${a}>${b}`;
+      if (s.td[k]) s.td[k] = Math.round(s.td[k] * fade * 10) / 10;
     }
   }
   s.offers = [];
@@ -428,7 +668,7 @@ function setPhase(s: LsState, ph: LsPhase) {
 function resolveMeet(s: LsState) {
   for (const g of s.teams) {
     const alive = lsAlive(s, g);
-    const need = (id: CharId, d: LsDest) => (d === 'water' ? s.p[id].g.w : d === 'food' ? s.p[id].g.f : d === 'rest' ? s.p[id].g.r : 999);
+    const need = (id: CharId, d: LsDest) => (d === 'water' ? s.p[id].g.w : d === 'food' ? s.p[id].g.f : d === 'supply' ? s.p[id].g.t : 999);
     for (const id of alive) if (!s.p[id].plan) s.p[id].plan = 'stay';
     for (const room of LS_ROOMS) {
       const on = alive.filter((id) => s.p[id].plan === room);
@@ -436,7 +676,7 @@ function resolveMeet(s: LsState) {
       on.sort((a, b) => need(a, room) - need(b, room) || s.priority.indexOf(a) - s.priority.indexOf(b));
       for (const loser of on.slice(1)) {
         const taken = new Set(alive.map((x) => s.p[x].plan));
-        const free = LS_OPEN.filter((r) => !taken.has(r)).sort((a, b) => need(loser, a) - need(loser, b));
+        const free = LS_OPEN.filter((r) => !taken.has(r) && !(g.locks ?? []).includes(r as LsLockable)).sort((a, b) => need(loser, a) - need(loser, b));
         s.p[loser].plan = free[0] ?? 'stay';
       }
     }
@@ -454,10 +694,17 @@ function resolveRooms(s: LsState) {
         allTrust(s, g, id, P.trust.defied);
       }
       if (p.lockedOut) ev(s, ti, { kind: 'lockedOut', who: id, room: p.lockedOut });
-      // 申告する物がない人（仮眠室・残る）は、自動で「なし」
+      // 申告する物がない人（残る）は、自動で「なし」
       if (!itemsOf(p.room).length) p.decl = emptyBag();
     }
+    // 変電室で共用部屋の温度を下げられた：戻った卓が冷え込む（誰がやったかは出ない）
+    if ((s.chills ?? []).some((c) => c.stage === s.stage && c.team === ti && c.where === 'common')) {
+      for (const id of lsAlive(s, g)) s.p[id].g.t = clamp(s.p[id].g.t - P.info.chillCommon);
+      ev(s, ti, { kind: 'chilled', where: 'common', n: P.info.chillCommon });
+    }
   }
+  // 返事のなかった通信は取り消し（時間切れ）
+  for (const c of s.calls ?? []) if (c.stage === s.stage && !c.res) c.res = 'no';
   setPhase(s, 'declare');
   if (pendingOf(s).length === 0) resolveDeclare(s);
 }
@@ -465,18 +712,12 @@ function resolveDeclare(s: LsState) {
   for (const [ti, g] of s.teams.entries()) {
     for (const id of lsAlive(s, g)) {
       const p = s.p[id];
-      const d = p.decl ?? emptyBag();
+      const d = fixBag(p.decl);
+      // その夜だけの物（毛布・暖房）は大きくて隠せない：持ち帰った数がそのまま見える
+      for (const it of LS_TODAY) if (itemsOf(p.room).includes(it)) d[it] = p.got[it];
       let lie = false;
-      for (const it of itemsOf(p.room)) {
-        if (d[it] !== p.got[it]) g.honest = false;
-        const [lo, hi] = g.ranges[it];
-        // 正直に申告して幅より少ない＝探し残し（嘘ではない）
-        if (d[it] < lo && d[it] === p.got[it]) ev(s, ti, { kind: 'missed', who: id, item: it, n: d[it] });
-        else if (d[it] < lo || d[it] > hi) {
-          lie = true;
-          ev(s, ti, { kind: 'outOfRange', who: id, item: it, n: d[it] });
-        }
-      }
+      // 12-14 極寒：扉の前の幅と探し残しは撤去。少なく言ったのは誰にも分からない（膨らみ・見せて・口にした数でばれる）
+      for (const it of itemsOf(p.room)) if (d[it] !== p.got[it]) g.honest = false;
       // 申告した数は必ず卓に出す。持っていない分は、その場で発覚。手に持っていた物は全部卓へ（見えているので隠せない）
       const put = emptyBag();
       for (const it of itemsOf(p.room)) {
@@ -501,7 +742,8 @@ function resolveDeclare(s: LsState) {
         for (const o of lsAlive(s, g)) if (o !== id) s.debts.push({ stage: s.stage, from: id, to: o, kind: 'lie' });
       }
       g.pot += put.cook;
-      if (put.water + put.bread > 0) g.table.push({ from: id, bag: { water: put.water, bread: put.bread, cook: 0 } });
+      const share = { ...put, cook: 0 };
+      if (bagAll(share) > 0) g.table.push({ from: id, bag: share });
     }
   }
   setPhase(s, 'talk');
@@ -553,7 +795,7 @@ function toGive(s: LsState) {
   if (!pendingOf(s).length) toAppeal(s);
 }
 /** その人が holder に item で抗議できるか（holder が自分の分に残していて、まだ持っている） */
-export function lsCanProtest(s: LsState, id: CharId, holder: CharId, item: 'water' | 'bread'): boolean {
+export function lsCanProtest(s: LsState, id: CharId, holder: CharId, item: LsShare): boolean {
   const g = lsTeamOf(s, id);
   if (!g || holder === id || !s.p[holder]?.alive || s.p[holder].team !== s.p[id].team) return false;
   const gv = (g.gives ?? []).find((x) => x.from === holder);
@@ -563,7 +805,7 @@ export function lsCanProtest(s: LsState, id: CharId, holder: CharId, item: 'wate
 function toAppeal(s: LsState) {
   for (const id of aliveAll(s)) {
     const g = lsTeamOf(s, id)!;
-    const can = (g.gives ?? []).some((x) => x.from !== id && (['water', 'bread'] as const).some((it) => lsCanProtest(s, id, x.from, it)));
+    const can = (g.gives ?? []).some((x) => x.from !== id && LS_SHARE.some((it) => lsCanProtest(s, id, x.from, it)));
     s.p[id].appeal = can ? undefined : null;
   }
   setPhase(s, 'appeal');
@@ -629,7 +871,9 @@ function resolveSide(s: LsState) {
 function toCook(s: LsState) {
   for (const g of s.teams) {
     const alive = lsAlive(s, g);
-    for (const id of alive) s.p[id].cv = g.pot > 0 ? undefined : null;
+    // 段階③：キッチンがロックされている（黒焦げ）。鍋の物は次のステージへ持ち越し
+    const burnt = (g.locks ?? []).includes('kitchen');
+    for (const id of alive) s.p[id].cv = g.pot > 0 && !burnt ? undefined : null;
     g.cook = null;
     g.cookAsk = null;
     g.sneak = false;
@@ -644,6 +888,7 @@ function resolveCook(s: LsState) {
   for (const [ti, g] of s.teams.entries()) {
     const alive = lsAlive(s, g);
     if (!alive.length || g.pot <= 0) continue;
+    if ((g.locks ?? []).includes('kitchen')) { noCook(s, ti, g); continue; }
     const vols = alive.filter((id) => s.p[id].cv === 'vol');
     if (vols.length) {
       vols.sort((a, b) => s.p[a].g.f - s.p[b].g.f || (r.chance(0.5) ? 1 : -1));
@@ -680,7 +925,7 @@ function toKitchen(s: LsState) {
   if (!pendingOf(s).length) toMeal(s);
 }
 /** 担当がキッチンで作った。失敗かどうかだけが全員に見える（わざとかは担当本人しか知らない） */
-function cookDone(s: LsState, id: CharId, sabotage: boolean) {
+function cookDone(s: LsState, id: CharId, sabotage: boolean, spoil: CharId | null = null) {
   const g = lsTeamOf(s, id)!;
   const ti = s.p[id].team;
   const alive = lsAlive(s, g);
@@ -696,6 +941,20 @@ function cookDone(s: LsState, id: CharId, sabotage: boolean) {
     ev(s, ti, { kind: 'sneak', who: id, vis: [id] });
   }
   ev(s, ti, { kind: 'meal', who: id, n: g.pot, item: 'cook', reason: fail ? 'gauge' : 'team' });
+  // 段階③：傷んだ食材を1人の皿に混ぜた（食事の回復の後に効く。誰が混ぜたかは出ない。体調を崩したのは全員に見える）
+  if (spoil && s.p[spoil]?.alive && (s.p[id].bag.spoiled ?? 0) > 0) {
+    const me = s.p[id];
+    me.bag.spoiled--;
+    me.known.spoiled = Math.min(me.known.spoiled, me.bag.spoiled);
+    const v = s.p[spoil];
+    v.g.f = clamp(v.g.f - A.spoiled.f);
+    v.g.r = clamp(v.g.r - A.spoiled.r);
+    g.spoil = spoil;
+    ev(s, ti, { kind: 'sick', who: spoil });
+    // 作った人へ疑いが向く（体調を崩した本人は強く、見ていた人は少し）
+    lsTrust(s, spoil, id, P.trust.sick);
+    for (const o of alive) if (o !== id && o !== spoil) lsTrust(s, o, id, P.trust.sickSeen);
+  }
   // 失敗はわざとでも自然でも同じに見える。担当は少し責められ、うまくいけば少し感謝される
   for (const o of alive) if (o !== id) lsTrust(s, o, id, fail ? P.trust.cookFail : P.trust.cookOk);
   g.pot = 0;
@@ -704,8 +963,88 @@ function toMeal(s: LsState) {
   for (const g of s.teams) if (lsAlive(s, g).length && !g.meal) g.meal = 'none';
   setPhase(s, 'meal');
 }
+/** 食事の後：夜（自由に過ごして、寝室の扉へ） */
 function toNext(s: LsState) {
   setPhase(s, 'next');
+}
+/** 寝室へ：布団を選ぶ */
+function toSleep(s: LsState) {
+  for (const g of s.teams) {
+    g.beds = (g.beds ?? [{ good: false, people: [] }]).map((b) => ({ good: b.good, people: [] }));
+    g.bedAsks = [];
+  }
+  for (const id of aliveAll(s)) Object.assign(s.p[id], { bed: undefined, bedTries: 0, leftOut: undefined, visited: undefined });
+  setPhase(s, 'sleep');
+  if (!pendingOf(s).length) resolveSleep(s);
+}
+/** 「一緒に」と頼める布団か（1人が寝ていて、頼んだ回数が2回まで＝断られても1回だけ食い下がれる） */
+export function lsCanBed(s: LsState, id: CharId, bed: number): boolean {
+  const p = s.p[id];
+  const g = lsTeamOf(s, id);
+  if (!g || s.phase !== 'sleep' || !p.alive || p.bed !== undefined || (g.bedAsks ?? []).some((x) => x.from === id)) return false;
+  if (bed === -1) return true;
+  const b = g.beds?.[bed];
+  if (!Number.isInteger(bed) || !b || b.people.length >= 2) return false;
+  if (b.people.length === 0) return true;
+  // 寝ている人が返事待ちの頼みを受けている時は、重ねて頼めない
+  return (p.bedTries ?? 0) < 2 && !(g.bedAsks ?? []).some((x) => x.bed === bed);
+}
+/** 外された人が、もう寝床を決めていて、まだ足元へ行くか決めていない（2人の布団がある時だけ） */
+export function lsCanVisit(s: LsState, id: CharId): boolean {
+  const p = s.p[id];
+  const g = lsTeamOf(s, id);
+  return s.phase === 'sleep' && !!p?.alive && !!p.leftOut && p.bed !== undefined && p.visited === undefined && !!g && (g.beds ?? []).some((b) => b.people.length >= 2 && !b.people.includes(id));
+}
+/** 朝：寝た所の回復・毛布・暖房 → 減り。その夜だけの物は消える */
+function resolveSleep(s: LsState) {
+  for (const [ti, g] of s.teams.entries()) {
+    const alive = lsAlive(s, g);
+    if (!alive.length) continue;
+    const beds = g.beds ?? [];
+    const where = (id: CharId) => beds.findIndex((b) => b.people.includes(id));
+    const mates = (id: CharId) => { const i = where(id); return i >= 0 ? beds[i].people : [id]; };
+    const gain = new Map<CharId, { r: number; t: number }>();
+    for (const id of alive) {
+      const i = where(id);
+      const [r, t] = i >= 0 ? lsSleepGain(beds[i].good, beds[i].people.length >= 2) : lsSleepGain(null, false);
+      gain.set(id, { r, t });
+    }
+    // 毛布：持っている人の寝た所（2人なら2人とも）。1つの寝床に2枚まで
+    const blanketOn = new Map<string, number>();
+    for (const id of alive) {
+      for (let k = 0; k < s.p[id].bag.blanket; k++) {
+        const key = String(where(id) >= 0 ? where(id) : `t:${id}`);
+        if ((blanketOn.get(key) ?? 0) >= 2) continue;
+        blanketOn.set(key, (blanketOn.get(key) ?? 0) + 1);
+        for (const o of mates(id)) gain.get(o)!.t += A.value.blanket;
+      }
+    }
+    // 暖房：部屋の全員が同じだけ温まる（12-14 本人：距離で変えない。置き場は部屋の左下・右下）。2つあっても1つ分
+    const heaters = alive.filter((id) => s.p[id].bag.heater > 0);
+    g.lastNight = { beds: structuredClone(beds), heat: heaters.length };
+    // 変電室で寝室の温度を下げられた夜（誰がやったかは出ない）
+    if ((s.chills ?? []).some((c) => c.stage === s.stage && c.team === ti && c.where === 'bed')) {
+      for (const id of alive) gain.get(id)!.t -= P.info.chillBed;
+      ev(s, ti, { kind: 'chilled', where: 'bed', n: P.info.chillBed });
+    }
+    if (heaters.length) {
+      for (const id of alive) gain.get(id)!.t += A.value.heater;
+      ev(s, ti, { kind: 'heater', who: heaters[0] });
+    }
+    for (const id of alive) {
+      const p = s.p[id];
+      const x = gain.get(id)!;
+      p.g.r = clamp(p.g.r + x.r);
+      p.g.t = clamp(p.g.t + x.t);
+      const i = where(id);
+      ev(s, ti, { kind: 'slept', who: id, sleep: { r: x.r, t: x.t, where: i < 0 ? 'tatami' : beds[i].good ? 'good' : 'poor', two: i >= 0 && beds[i].people.length >= 2 } });
+      p.bag.blanket = 0;
+      p.bag.heater = 0;
+      p.known.blanket = 0;
+      p.known.heater = 0;
+    }
+  }
+  endStage(s);
 }
 /** 次の部屋へ：ゲージが減り、尽きた人が倒れる。死んだ人のリュックは開かれ、残った人で分ける */
 function endStage(s: LsState) {
@@ -713,17 +1052,19 @@ function endStage(s: LsState) {
     const alive = lsAlive(s, g);
     for (const id of alive) {
       const p = s.p[id];
-      const m = p.room === 'rest' ? A.restRoomDecay : 1;
-      p.g.w = clamp(p.g.w - A.decay.w * m);
-      p.g.f = clamp(p.g.f - A.decay.f * m);
-      p.g.r = clamp(p.g.r - (p.room === 'stay' ? A.decay.rStay : A.decay.r));
+      const d = lsDecay(s.stage, p.room, p.wear ?? 0);
+      p.g.w = clamp(p.g.w - d.w);
+      p.g.f = clamp(p.g.f - d.f);
+      p.g.r = clamp(p.g.r - d.r);
+      p.g.t = clamp(p.g.t - d.t);
     }
-    const dead = alive.filter((id) => Math.min(s.p[id].g.w, s.p[id].g.f, s.p[id].g.r) <= 0);
+    const low = (g: Gauge) => Math.min(g.w, g.f, g.r, g.t);
+    const dead = alive.filter((id) => low(s.p[id].g) <= 0);
     for (const id of dead) {
       const p = s.p[id];
       p.alive = false;
       p.died = s.stage;
-      p.deficit = [p.g.w, p.g.f, p.g.r].reduce((n, v) => n + Math.max(0, -v), 0) + (Math.min(p.g.w, p.g.f, p.g.r) === 0 ? 0.5 : 0);
+      p.deficit = [p.g.w, p.g.f, p.g.r, p.g.t].reduce((n, v) => n + Math.max(0, -v), 0) + (low(p.g) === 0 ? 0.5 : 0);
       ev(s, ti, { kind: 'died', who: id });
     }
     const rest = alive.filter((id) => s.p[id].alive);
@@ -733,9 +1074,13 @@ function endStage(s: LsState) {
       for (const it of LS_ITEMS) hidden[it] = Math.max(0, p.bag[it] - p.known[it]);
       ev(s, ti, { kind: 'bagOpened', who: id, bag: { ...p.bag }, n: bagSum(hidden) });
       // 中身は残った人で分ける（いちばん低い人から順に1つずつ）
+      // 着ていた上着もリュックの物として分ける
+      if (p.wear) p.bag[p.wear === 2 ? 'coat2' : 'coat1']++;
+      p.wear = 0;
       for (const it of LS_ITEMS) {
+        const key = it === 'water' ? 'w' : it === 'kairo' || it === 'coat1' || it === 'coat2' ? 't' : 'f';
         for (let k = 0; k < p.bag[it] && rest.length; k++) {
-          const to = [...rest].sort((a, b) => (it === 'water' ? s.p[a].g.w - s.p[b].g.w : s.p[a].g.f - s.p[b].g.f) || s.p[a].bag[it] - s.p[b].bag[it])[0];
+          const to = [...rest].sort((a, b) => s.p[a].g[key] - s.p[b].g[key] || s.p[a].bag[it] - s.p[b].bag[it])[0];
           s.p[to].bag[it]++;
           s.p[to].known[it]++;
         }
@@ -752,27 +1097,81 @@ function endStage(s: LsState) {
   beginStage(s);
 }
 
-/** 小部屋に入った時：給水所はタンク、食糧庫は棚・箱に散らばる、仮眠室は押し入れ（たまに毛布） */
+/** 小部屋に入った時：給水所はタンク、食糧庫・備品室は棚・箱・ロッカーに散らばる */
 function enterRoom(s: LsState, g: LsTeam, room: LsDest): LsInRoom {
   const r = rng(s);
-  const out: LsInRoom = { tank: 0, dry: false, spots: [], napped: false, blanket: false };
+  const out: LsInRoom = { tank: 0, dry: false, spots: [] };
   if (room === 'water') {
     out.tank = g.stock.water.water;
+    // 3基に分ける（多い基・少ない基・空のこともある）。出の速さも基ごとに違う
+    const w = r.shuffle([5, 3, 2]);
+    out.tanks = [0, 0, 0];
+    for (let k = 0; k < out.tank; k++) {
+      let x = r.int(0, 9);
+      let i = 0;
+      while (x >= w[i]) { x -= w[i]; i++; }
+      out.tanks[i]++;
+    }
+    out.flow = r.shuffle([1, 1.6, 2.4]);
+    out.tdry = [false, false, false];
+    // 段階③：1基が漏れている（水の残っている基から）。leakMs までにその基から汲まないと1本減る
+    const wet = out.tanks.map((n, i) => (n > 0 ? i : -1)).filter((i) => i >= 0);
+    if (g.leak && wet.length) { out.leak = wet[r.int(0, wet.length - 1)]; out.leakAt = s.t + P.leakMs; }
     g.stock.water = emptyBag();
-  } else if (room === 'food') {
-    const n = P.foodSpots;
-    out.spots = Array.from({ length: n }, () => ({ bag: emptyBag(), blanket: false, done: false }));
-    for (const it of LS_ITEMS) for (let k = 0; k < g.stock.food[it]; k++) out.spots[r.int(0, n - 1)].bag[it]++;
-    g.stock.food = emptyBag();
-  } else if (room === 'rest') {
-    out.spots = [{ bag: emptyBag(), blanket: r.chance(P.blanketRate), done: false }];
+  } else if (room === 'food' || room === 'supply') {
+    const n = room === 'food' ? P.foodSpots : P.supplySpots;
+    const stock = fixBag(g.stock[room]);
+    out.spots = Array.from({ length: n }, () => ({ bag: emptyBag(), done: false }));
+    for (const it of LS_ITEMS) for (let k = 0; k < stock[it]; k++) out.spots[r.int(0, n - 1)].bag[it]++;
+    g.stock[room] = emptyBag();
+  } else if (room === 'info') {
+    // 変電室：偵察（入った時の他チームの様子）・自チームの部屋の見込み（幅2、本当の数を含む）・前のステージの温度の記録
+    const ti = s.teams.indexOf(g);
+    out.snap = s.players.filter((id) => s.p[id].team >= 0 && s.p[id].team !== ti).map((id) => ({ id, team: s.p[id].team, alive: s.p[id].alive, g: { ...s.p[id].g }, wear: s.p[id].wear ?? 0 }));
+    const st0 = g.stock0;
+    out.est = {};
+    if (st0) for (const k of ['water', 'food', 'supply'] as const) for (const it of LS_ITEMS) {
+      const n = st0[k][it] ?? 0;
+      if (!itemsOf(k).includes(it)) continue;
+      const off = r.int(0, 2);
+      out.est[it] = [Math.max(0, n - off), n + 2 - off];
+    }
+    out.log = (s.chills ?? []).filter((c) => c.stage === s.stage - 1).map((c) => ({ team: c.team, where: c.where }));
+    // 段階③：次のステージの設備（決まった事実）・今の端末の故障
+    out.next = s.stage < LS_STAGES ? [...(g.nextLocks ?? [])] : null;
+    out.broken = [...(g.term ?? [])];
   }
   return out;
 }
-/** 取った物をリュックへ。入るのは LS_CAP 個まで、入らない分は手に持つ（全員に見えるので隠せない） */
+/** 漏れているタンク：時間までにその基から汲まなかったら1本減る（1回だけ） */
+export function leakTick(s: LsState, r: LsInRoom) {
+  if (r.leak === undefined || r.leaked || r.leakAt === undefined || s.t < r.leakAt || !r.tanks) return;
+  r.leaked = true;
+  if (r.tanks[r.leak] > 0) { r.tanks[r.leak]--; r.tank--; }
+}
+/** 他チームの人へ通信できるか（相手が生きていて、返事待ちの着信がない） */
+const callOpen = (s: LsState, id: CharId) => (s.calls ?? []).some((c) => c.stage === s.stage && !c.res && (c.to === id || c.from === id));
+/** 物を相手のリュックへ（遠隔なので手には持てない。入らない分は送り主に残る）。動いた数を返す */
+function sendItems(s: LsState, from: CharId, to: CharId, it: LsItem, n: number): number {
+  const a = s.p[from];
+  const b = s.p[to];
+  let k = Math.max(0, Math.min(n, a.bag[it] ?? 0));
+  if (!LS_TODAY.includes(it)) k = Math.min(k, Math.max(0, LS_CAP - bagSum(b.bag)));
+  if (k <= 0) return 0;
+  a.bag[it] -= k;
+  a.known[it] = Math.min(a.known[it], a.bag[it]);
+  b.bag[it] += k;
+  return k;
+}
+/** 取った物をリュックへ。入るのは LS_CAP 個まで、入らない分は手に持つ（全員に見えるので隠せない）。その夜だけの物はリュックの外（隠せない） */
 function takeInto(p: LsPerson, b: Bag) {
   for (const it of LS_ITEMS) {
     if (!b[it]) continue;
+    if (LS_TODAY.includes(it)) {
+      p.bag[it] += b[it];
+      p.got[it] += b[it];
+      continue;
+    }
     const room = Math.max(0, LS_CAP - bagSum(p.bag));
     const into = Math.min(room, b[it]);
     p.bag[it] += into;
@@ -791,7 +1190,7 @@ function pendingOf(s: LsState): CharId[] {
       return al.filter((id) => !s.p[id].ready);
     case 'rooms':
       // 部屋の中・まだ過ごし方を決めていない・持ちかけられた密談に答えていない
-      return al.filter((id) => !s.p[id].out || !s.p[id].chat || (s.offers ?? []).some((o) => o.to === id));
+      return al.filter((id) => !s.p[id].out || !s.p[id].chat || (s.offers ?? []).some((o) => o.to === id) || (s.calls ?? []).some((c) => c.to === id && c.stage === s.stage && !c.res));
     case 'declare':
       return al.filter((id) => !s.p[id].decl);
     case 'talk':
@@ -814,6 +1213,10 @@ function pendingOf(s: LsState): CharId[] {
       return al.filter((id) => !s.p[id].ate);
     case 'next':
       return al.filter((id) => !s.p[id].next);
+    case 'sleep': {
+      const asks = s.teams.flatMap((g) => g.bedAsks ?? []);
+      return al.filter((id) => (s.p[id].bed === undefined && !asks.some((x) => x.from === id)) || asks.some((x) => x.to === id) || lsCanVisit(s, id));
+    }
     default:
       return [];
   }
@@ -821,8 +1224,18 @@ function pendingOf(s: LsState): CharId[] {
 export const lsPending = pendingOf;
 
 const okBag = (b: unknown): b is Bag => !!b && typeof b === 'object' && LS_ITEMS.every((it) => Number.isInteger((b as Bag)[it]) && (b as Bag)[it] >= 0 && (b as Bag)[it] <= 30);
+/** 手の中の物の数を、足りない品目を0で埋めた形にする（前の版の3品目の手・画面が一部だけ送った時） */
+function normMove(m: LsMove): LsMove {
+  if (!m || typeof m !== 'object') return m;
+  const fx = (b: unknown) => (b && typeof b === 'object' ? fixBag(b as Partial<Bag>) : b);
+  const o = { ...m } as Record<string, unknown>;
+  for (const k of ['eat', 'n', 'take', 'toilet']) if (o[k]) o[k] = fx(o[k]);
+  if (o.alloc && typeof o.alloc === 'object') o.alloc = Object.fromEntries(Object.entries(o.alloc as Record<string, unknown>).map(([k, v]) => [k, fx(v)]));
+  return o as LsMove;
+}
 
-export function lsValid(s: LsState, id: CharId, m: LsMove): boolean {
+export function lsValid(s: LsState, id: CharId, m0: LsMove): boolean {
+  const m = normMove(m0);
   if (!m || typeof m.t !== 'string' || !s.p[id]) return false;
   if (m.t === 'pulse') return s.phase !== 'done';
   if (s.phase === 'forming') return m.t === 'form' && s.formation.phase === 'forming' && ccValid(s.formation, id, m.move);
@@ -832,7 +1245,7 @@ export function lsValid(s: LsState, id: CharId, m: LsMove): boolean {
   const mates = lsAlive(s, g);
   switch (m.t) {
     case 'plan':
-      return s.phase === 'meet' && !p.ready && (LS_OPEN as LsDest[]).concat('stay').includes(m.dest);
+      return s.phase === 'meet' && !p.ready && (LS_OPEN as LsDest[]).concat('stay').includes(m.dest) && !(g.locks ?? []).includes(m.dest as LsLockable);
     case 'ready':
       return s.phase === 'meet' && !p.ready && !!p.plan;
     case 'unready':
@@ -840,15 +1253,55 @@ export function lsValid(s: LsState, id: CharId, m: LsMove): boolean {
     case 'enter':
       if (s.phase !== 'rooms' || p.room || p.out) return false;
       if (m.room === 'stay') return true;
-      return LS_OPEN.includes(m.room) && !g.used[m.room];
+      return LS_OPEN.includes(m.room) && !g.used[m.room] && !(g.locks ?? []).includes(m.room as LsLockable);
     case 'fill':
-      return s.phase === 'rooms' && p.room === 'water' && !p.out && !!p.inRoom && !p.inRoom.dry;
+      return s.phase === 'rooms' && p.room === 'water' && !p.out && !!p.inRoom && !p.inRoom.dry && (m.tank === undefined || (Number.isInteger(m.tank) && !!p.inRoom.tanks && m.tank >= 0 && m.tank < p.inRoom.tanks.length && !p.inRoom.tdry?.[m.tank]));
     case 'search':
-      return s.phase === 'rooms' && (p.room === 'food' || p.room === 'rest') && !p.out && !!p.inRoom && Number.isInteger(m.spot) && !!p.inRoom.spots[m.spot] && !p.inRoom.spots[m.spot].done && (!m.take || okBag(m.take));
-    case 'nap':
-      return s.phase === 'rooms' && p.room === 'rest' && !p.out && !!p.inRoom && !p.inRoom.napped;
+      return s.phase === 'rooms' && (p.room === 'food' || p.room === 'supply') && !p.out && !!p.inRoom && Number.isInteger(m.spot) && !!p.inRoom.spots[m.spot] && !p.inRoom.spots[m.spot].done && (!m.take || okBag(m.take));
+    case 'wear':
+      return s.phase !== 'done' && (m.coat === 'coat1' || m.coat === 'coat2') && p.bag[m.coat] > 0;
+    case 'bed':
+      return lsCanBed(s, id, m.bed);
+    case 'visit':
+      return lsCanVisit(s, id) && Number.isInteger(m.tone) && m.tone >= -1 && m.tone <= 2;
+    case 'chill': {
+      const inInfo = s.phase === 'rooms' && p.room === 'info' && !p.out && !p.ic?.chill && (m.team === -1 || !(g.term ?? []).includes('chill'));
+      if (!inInfo || !Number.isInteger(m.team)) return false;
+      if (m.team === -1) return true;
+      return m.team >= 0 && m.team < s.teams.length && lsAlive(s, s.teams[m.team]).length > 0 && (m.where === 'bed' || m.where === 'common');
+    }
+    case 'call': {
+      if (s.phase !== 'rooms' || p.room !== 'info' || p.out || (p.ic?.calls ?? 0) >= P.info.maxCalls || callOpen(s, id)) return false;
+      if ((g.term ?? []).includes('comms')) return false;
+      const q = s.p[m.to];
+      if (!q?.alive || q.team < 0 || q.team === p.team || callOpen(s, m.to)) return false;
+      // 段階③：相手チームの端末の通信が壊れていると、着信できない
+      if ((s.teams[q.team].term ?? []).includes('comms')) return false;
+      // 主人公（遊んでいる人）への着信は、変電室で端末の前にいる時だけ
+      if (m.to === 'hero' && !(q.room === 'info' && !q.out)) return false;
+      const nOk = (n: unknown) => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= P.info.maxN;
+      const itOk = (it: unknown) => LS_ITEMS.includes(it as LsItem);
+      switch (m.kind) {
+        case 'ally': return !(s.allies ?? []).some((x) => (x.a === id && x.b === m.to) || (x.a === m.to && x.b === id));
+        case 'info': return true;
+        case 'gift': return itOk(m.item) && nOk(m.n) && p.bag[m.item!] >= m.n!;
+        case 'beg': return itOk(m.item) && nOk(m.n);
+        case 'swap': return itOk(m.item) && nOk(m.n) && itOk(m.want) && nOk(m.wn) && m.item !== m.want && Number.isInteger(m.send) && m.send! >= 0 && m.send! <= m.n! && p.bag[m.item!] >= m.send!;
+        case 'ask': return (m.ask === 'help' || m.ask === 'hinder' || m.ask === 'drop') && !!m.about && m.about !== m.to && s.p[m.about]?.alive && s.p[m.about].team === q.team;
+        default: return false;
+      }
+    }
+    case 'callReply': {
+      const c = (s.calls ?? []).find((x) => x.id === m.id);
+      if (!c || c.to !== id || c.res || c.stage !== s.stage || s.phase !== 'rooms' || typeof m.yes !== 'boolean') return false;
+      if (m.send !== undefined && (!Number.isInteger(m.send) || m.send < 0)) return false;
+      if (m.claim !== undefined && !okBag(m.claim)) return false;
+      return true;
+    }
+    case 'bedReply':
+      return s.phase === 'sleep' && typeof m.yes === 'boolean' && (g.bedAsks ?? []).some((x) => x.from === m.from && x.to === id);
     case 'leave':
-      return s.phase === 'rooms' && !!p.room && p.room !== 'stay' && !p.out && okBag(m.eat) && m.eat.cook === 0 && m.eat.water <= p.bag.water + p.hand.water && m.eat.bread <= p.bag.bread + p.hand.bread;
+      return s.phase === 'rooms' && !!p.room && p.room !== 'stay' && !p.out && okBag(m.eat) && LS_ITEMS.every((it) => m.eat[it] === 0 || (LS_USE.includes(it) && m.eat[it] <= p.bag[it] + p.hand[it]));
     case 'declare':
       return s.phase === 'declare' && !p.decl && okBag(m.n) && LS_ITEMS.every((it) => itemsOf(p.room).includes(it) || m.n[it] === 0);
     case 'ask':
@@ -869,12 +1322,12 @@ export function lsValid(s: LsState, id: CharId, m: LsMove): boolean {
       if (!mine) return false;
       const keys = Object.keys(m.alloc);
       if (!keys.every((k) => mates.includes(k as CharId) && okBag(m.alloc[k]) && m.alloc[k].cook === 0)) return false;
-      return (['water', 'bread'] as const).every((it) => keys.reduce((n, k) => n + m.alloc[k][it], 0) === mine.bag[it]);
+      return LS_SHARE.every((it) => keys.reduce((n, k) => n + (m.alloc[k][it] ?? 0), 0) === (mine.bag[it] ?? 0));
     }
     case 'snack':
       return lsCanSnack(s, id, m.eat);
     case 'eat':
-      return s.phase === 'meal' && !p.ate && okBag(m.eat) && m.eat.cook === 0 && m.eat.water <= p.bag.water && m.eat.bread <= p.bag.bread;
+      return s.phase === 'meal' && !p.ate && okBag(m.eat) && LS_ITEMS.every((it) => m.eat[it] === 0 || (LS_USE.includes(it) && m.eat[it] <= p.bag[it]));
     case 'next':
       return s.phase === 'next' && !p.next && (!m.toilet || lsCanToilet(s, id, m.toilet));
     case 'chat':
@@ -891,46 +1344,77 @@ export function lsValid(s: LsState, id: CharId, m: LsMove): boolean {
     case 'cookReply':
       return s.phase === 'cookAsk' && g.cookAsk === id && !p.cookAnswered && typeof m.yes === 'boolean';
     case 'cookDo':
-      return s.phase === 'kitchen' && g.cook === id && !g.meal && typeof m.sabotage === 'boolean';
+      return s.phase === 'kitchen' && g.cook === id && !g.meal && typeof m.sabotage === 'boolean'
+        && (!m.spoil || ((p.bag.spoiled ?? 0) > 0 && m.spoil !== id && mates.includes(m.spoil)));
+    case 'toss':
+      return s.phase !== 'done' && (p.bag.spoiled ?? 0) + (p.hand.spoiled ?? 0) > 0;
+    case 'sabo':
+      return s.phase === 'rooms' && p.room === 'info' && !p.out && s.stage < LS_STAGES && LS_TERM_FNS.includes(m.fn) && !(g.term ?? []).includes('chill')
+        && !(s.calls ?? []).some((c) => c.stage === s.stage && (c.from === id || c.to === id) && c.res === 'yes' && (c.kind === 'gift' || c.kind === 'beg' || c.kind === 'swap'));
     default:
       return false;
   }
 }
 
-/** その場で口にできる物（12-14 本人の決め待ち。既定は水と乾パン） */
-export const LS_SNACK: ('water' | 'bread')[] = ['water', 'bread'];
+/** その場で口にできる・使える物（水・乾パン・缶詰・カイロ） */
+export const LS_SNACK: LsItem[] = LS_USE;
+/** 口にする・使う物の数だけ（ほかの物が0で、持っている数まで） */
+const okUse = (p: LsPerson, eat: Bag) => okBag(eat) && LS_ITEMS.every((it) => eat[it] === 0 || (LS_USE.includes(it) && eat[it] <= p.bag[it])) && LS_USE.some((it) => eat[it] > 0);
 /** リュックの物をその場で口にできるか：共用部屋にいる時（小部屋の中・結成・終わった後は不可） */
 export function lsCanSnack(s: LsState, id: CharId, eat: Bag): boolean {
   const p = s.p[id];
-  if (!p?.alive || p.team < 0 || s.phase === 'forming' || s.phase === 'done' || !okBag(eat) || eat.cook > 0) return false;
-  if (eat.water + eat.bread <= 0 || eat.water > p.bag.water || eat.bread > p.bag.bread) return false;
-  if ((['water', 'bread'] as const).some((it) => eat[it] > 0 && !LS_SNACK.includes(it))) return false;
+  if (!p?.alive || p.team < 0 || s.phase === 'forming' || s.phase === 'done' || !okUse(p, eat)) return false;
   return !(s.phase === 'rooms' && p.room && p.room !== 'stay' && !p.out);
 }
 /** 人前で口にする：全員に見える。チームが知っている数より多いと、隠し持ちがばれる */
 function eatInPublic(s: LsState, ti: number, id: CharId, eat: Bag) {
   const p = s.p[id];
   const g = s.teams[ti];
-  const over = (['water', 'bread'] as const).filter((it) => eat[it] > p.known[it]);
+  const over = LS_USE.filter((it) => eat[it] > p.known[it]);
   eatInto(p, eat);
-  if (eat.water + eat.bread > 0) ev(s, ti, { kind: 'ate', who: id, bag: { ...eat } });
+  if (eat.water + eat.bread + eat.can > 0) ev(s, ti, { kind: 'ate', who: id, bag: { ...eat, kairo: 0 } });
+  if (eat.kairo > 0) ev(s, ti, { kind: 'warm', who: id, n: eat.kairo });
   if (over.length) {
     const extra = emptyBag();
     for (const it of over) extra[it] = eat[it] - p.known[it];
     ev(s, ti, { kind: 'ateStash', who: id, bag: extra });
     allTrust(s, g, id, P.trust.lieCaught);
   }
-  p.known.water = Math.max(0, Math.min(p.bag.water, p.known.water - eat.water));
-  p.known.bread = Math.max(0, Math.min(p.bag.bread, p.known.bread - eat.bread));
+  for (const it of LS_USE) p.known[it] = Math.max(0, Math.min(p.bag[it], p.known[it] - eat[it]));
 }
+/** 口にする・使う（水 → 水分、乾パン・缶詰 → 満腹、カイロ → 体温） */
 function eatInto(p: LsPerson, eat: Bag) {
-  p.bag.water -= eat.water;
-  p.bag.bread -= eat.bread;
-  p.g.w = clamp(p.g.w + eat.water * A.value.water);
-  p.g.f = clamp(p.g.f + eat.bread * A.value.bread);
+  for (const it of LS_USE) p.bag[it] -= eat[it] ?? 0;
+  p.g.w = clamp(p.g.w + (eat.water ?? 0) * A.value.water);
+  p.g.f = clamp(p.g.f + (eat.bread ?? 0) * A.value.bread + (eat.can ?? 0) * A.value.can);
+  p.g.t = clamp(p.g.t + (eat.kairo ?? 0) * A.value.kairo);
+}
+/** 上着を着る：リュックの1着を着て、着ていた物はリュックへ（数は変わらない＝手に持つことはない） */
+function wearCoat(s: LsState, id: CharId, coat: 'coat1' | 'coat2') {
+  const p = s.p[id];
+  const was = p.wear ?? 0;
+  p.bag[coat]--;
+  // 備品室の中で見つけてすぐ着た：卓には出さないが、着ているのは戻れば全員に見える
+  const inRoom = s.phase === 'rooms' && !p.out && p.got[coat] > 0;
+  if (inRoom) p.got[coat]--;
+  const known = inRoom || p.known[coat] > 0;
+  if (!inRoom && p.known[coat] > 0) p.known[coat]--;
+  p.wear = coat === 'coat2' ? 2 : 1;
+  if (was) {
+    const back = was === 2 ? 'coat2' : 'coat1';
+    p.bag[back]++;
+    p.known[back]++;
+  }
+  // 着ている上着は全員に見える。チームが知らない上着を着たら、隠し持ちがばれる
+  ev(s, p.team, { kind: 'wear', who: id, item: coat });
+  if (!known && p.team >= 0 && s.phase !== 'rooms') {
+    ev(s, p.team, { kind: 'ateStash', who: id, bag: { ...emptyBag(), [coat]: 1 } });
+    allTrust(s, s.teams[p.team], id, P.trust.lieCaught);
+  }
 }
 
-export function lsSubmit(s: LsState, id: CharId, m: LsMove): void {
+export function lsSubmit(s: LsState, id: CharId, m0: LsMove): void {
+  const m = normMove(m0);
   if (!lsValid(s, id, m)) throw new Error(`クラウン・サバイバル: 出せない手 ${id} ${m?.t}`);
   s.seq++;
   if (m.t === 'pulse') return;
@@ -969,7 +1453,14 @@ export function lsSubmit(s: LsState, id: CharId, m: LsMove): void {
     }
     case 'fill': {
       const r = p.inRoom!;
-      if (r.tank > 0) { r.tank--; takeInto(p, { ...emptyBag(), water: 1 }); }
+      leakTick(s, r);
+      if (r.tanks && r.tdry) {
+        const k = m.tank ?? r.tdry.findIndex((x) => !x);
+        if (k === r.leak) r.leakAt = undefined;
+        if (k >= 0 && r.tanks[k] > 0) { r.tanks[k]--; r.tank--; takeInto(p, { ...emptyBag(), water: 1 }); }
+        else if (k >= 0) r.tdry[k] = true;
+        r.dry = r.tdry.every((x) => x);
+      } else if (r.tank > 0) { r.tank--; takeInto(p, { ...emptyBag(), water: 1 }); }
       else r.dry = true;
       break;
     }
@@ -977,28 +1468,149 @@ export function lsSubmit(s: LsState, id: CharId, m: LsMove): void {
       const sp = p.inRoom!.spots[m.spot];
       sp.done = true;
       // 見つけて取った物だけ（取らなかった物はそこに残って消える）。take が無ければ全部
-      const tk = m.take ? { water: Math.min(m.take.water, sp.bag.water), bread: Math.min(m.take.bread, sp.bag.bread), cook: Math.min(m.take.cook, sp.bag.cook) } : sp.bag;
+      const tk = emptyBag();
+      for (const it of LS_ITEMS) tk[it] = m.take ? Math.min(m.take[it] ?? 0, sp.bag[it]) : sp.bag[it];
       takeInto(p, tk);
-      if (sp.blanket && m.blanket !== false) p.inRoom!.blanket = true;
       break;
     }
-    case 'nap': {
-      p.inRoom!.napped = true;
-      p.g.r = clamp(p.g.r + A.value.rest + (p.inRoom!.blanket ? P.blanket : 0));
+    case 'wear':
+      wearCoat(s, id, m.coat);
+      break;
+    case 'bed': {
+      if (m.bed === -1) {
+        p.bed = -1;
+        ev(s, ti, { kind: 'tatami', who: id });
+      } else {
+        const b = g.beds![m.bed];
+        if (!b.people.length) {
+          b.people.push(id);
+          p.bed = m.bed;
+          ev(s, ti, { kind: 'bed', who: id, bed: m.bed, reason: b.good ? 'team' : 'gauge' });
+        } else {
+          p.bedTries = (p.bedTries ?? 0) + 1;
+          (g.bedAsks ??= []).push({ from: id, to: b.people[0], bed: m.bed });
+          ev(s, ti, { kind: 'bedAsk', who: id, to: b.people[0], bed: m.bed });
+        }
+      }
+      if (!pendingOf(s).length) resolveSleep(s);
+      break;
+    }
+    case 'visit': {
+      p.visited = m.tone;
+      const b = (g.beds ?? []).find((bb) => bb.people.length >= 2 && !bb.people.includes(id));
+      if (b && m.tone >= 0) {
+        const [a0, b0] = b.people;
+        ev(s, ti, { kind: 'visit', who: id, to: a0, about: b0, n: m.tone });
+        const toMe = [P.trust.visitWorry, P.trust.visitTease, P.trust.visitDoubt][m.tone];
+        for (const o of [a0, b0]) lsTrust(s, o, id, toMe);
+        // 疑いをまく：言われた2人のあいだにも小さなすき間（組の割れ目＝2対1の抜け道）
+        if (m.tone === 2) { lsTrust(s, a0, b0, P.trust.visitDoubtPair); lsTrust(s, b0, a0, P.trust.visitDoubtPair); }
+      }
+      if (!pendingOf(s).length) resolveSleep(s);
+      break;
+    }
+    case 'toss': {
+      // 手に持っている方から捨てる（見えている物）。リュックの中なら誰にも見えない
+      if (p.hand.spoiled > 0) p.hand.spoiled--;
+      else { p.bag.spoiled--; p.known.spoiled = Math.min(p.known.spoiled, p.bag.spoiled); }
+      ev(s, ti, { kind: 'tossed', who: id, vis: [id] });
+      break;
+    }
+    case 'sabo': {
+      // 端末が落ちる：変電室を出たのと同じ（口にする物はなし）
+      (g.nextTerm ??= []).includes(m.fn) || g.nextTerm.push(m.fn);
+      if (p.inRoom) p.inRoom.sabo = m.fn;
+      p.inRoom = null;
+      p.out = true;
+      if (!pendingOf(s).length) resolveRooms(s);
+      break;
+    }
+    case 'chill': {
+      p.ic = { ...(p.ic ?? {}), chill: true };
+      if (m.team >= 0) (s.chills ??= []).push({ stage: s.stage, team: m.team, where: m.where!, by: id });
+      break;
+    }
+    case 'call': {
+      p.ic = { ...(p.ic ?? {}), calls: (p.ic?.calls ?? 0) + 1 };
+      const c: LsCall = { id: s.seq, stage: s.stage, from: id, to: m.to, kind: m.kind };
+      for (const k of ['item', 'n', 'want', 'wn', 'send', 'about', 'ask'] as const) if (m[k] !== undefined) (c as unknown as Record<string, unknown>)[k] = m[k];
+      (s.calls ??= []).push(c);
+      break;
+    }
+    case 'callReply': {
+      const c = (s.calls ?? []).find((x) => x.id === m.id)!;
+      c.res = m.yes ? 'yes' : 'no';
+      const I = P.info;
+      if (!m.yes) lsTrust(s, c.from, id, I.trustNo);
+      else {
+        lsTrust(s, c.from, id, I.trustYes);
+        lsTrust(s, id, c.from, I.trustYes);
+        switch (c.kind) {
+          case 'ally':
+            (s.allies ??= []).push({ a: c.from, b: id, stage: s.stage });
+            lsTrust(s, c.from, id, I.ally);
+            lsTrust(s, id, c.from, I.ally);
+            break;
+          case 'info':
+            c.claim = m.claim ? fixBag(m.claim) : null;
+            break;
+          case 'gift':
+            c.gave = sendItems(s, c.from, id, c.item!, c.n!);
+            break;
+          case 'beg':
+            c.back = Math.min(m.send ?? c.n!, c.n!);
+            c.got = sendItems(s, id, c.from, c.item!, c.back);
+            break;
+          case 'swap':
+            c.back = Math.min(m.send ?? c.wn!, c.wn!);
+            c.gave = sendItems(s, c.from, id, c.item!, c.send ?? 0);
+            c.got = sendItems(s, id, c.from, c.want!, c.back);
+            break;
+          case 'ask':
+            lsTrust(s, id, c.about!, c.ask === 'help' ? I.askHelp : c.ask === 'hinder' ? I.askHinder : I.askDrop);
+            if (c.ask === 'drop') (s.drops ??= []).push({ stage: s.stage, by: id, target: c.about!, from: c.from });
+            break;
+        }
+      }
+      if (!pendingOf(s).length) resolveRooms(s);
+      break;
+    }
+    case 'bedReply': {
+      const asks = g.bedAsks ?? [];
+      const x = asks.splice(asks.findIndex((y) => y.from === m.from && y.to === id), 1)[0];
+      const b = g.beds![x.bed];
+      if (m.yes && b.people.length < 2) {
+        b.people.push(x.from);
+        s.p[x.from].bed = x.bed;
+        ev(s, ti, { kind: 'bedShare', who: x.from, to: id, bed: x.bed });
+        lsTrust(s, x.from, id, P.trust.bedShare);
+        lsTrust(s, id, x.from, P.trust.bedShare);
+        // 2人で1枚：3人目は外された（布団がまだ空いていれば気にしない）
+        const third = lsThird(s, x.from, id);
+        if (third && !g.beds!.some((bb) => bb.people.length === 0)) {
+          ev(s, ti, { kind: 'leftOut', who: third, to: x.from, about: id });
+          s.p[third].leftOut = true;
+          lsTrust(s, third, x.from, P.trust.bedLeftOut);
+          lsTrust(s, third, id, P.trust.bedLeftOut);
+        }
+      } else {
+        ev(s, ti, { kind: 'bedRefused', who: id, to: x.from, bed: x.bed });
+        lsTrust(s, x.from, id, P.trust.bedRefused);
+      }
+      if (!pendingOf(s).length) resolveSleep(s);
       break;
     }
     case 'leave': {
       // 取らずに出た物はその部屋に残って消える
       p.inRoom = null;
       // 小部屋の中は一人。誰にも見られずに口にできる（手に持っている物から先に）
-      const fromHand = { ...emptyBag(), water: Math.min(m.eat.water, p.hand.water), bread: Math.min(m.eat.bread, p.hand.bread) };
-      p.hand.water -= fromHand.water;
-      p.hand.bread -= fromHand.bread;
-      p.bag.water += fromHand.water;
-      p.bag.bread += fromHand.bread;
+      for (const it of LS_USE) {
+        const fromHand = Math.min(m.eat[it], p.hand[it]);
+        p.hand[it] -= fromHand;
+        p.bag[it] += fromHand;
+      }
       eatInto(p, m.eat);
-      p.known.water = Math.min(p.known.water, p.bag.water);
-      p.known.bread = Math.min(p.known.bread, p.bag.bread);
+      for (const it of LS_USE) p.known[it] = Math.min(p.known[it], p.bag[it]);
       p.out = true;
       if (!pendingOf(s).length) resolveRooms(s);
       break;
@@ -1040,24 +1652,26 @@ export function lsSubmit(s: LsState, id: CharId, m: LsMove): void {
     case 'give': {
       const mine = g.table.find((x) => x.from === id)!;
       (g.gives ??= []).push({ from: id, alloc: structuredClone(m.alloc) });
-      for (const [to, b] of Object.entries(m.alloc)) {
+      for (const [to, b0] of Object.entries(m.alloc)) {
         const q = s.p[to];
-        for (const it of ['water', 'bread'] as const) {
+        const b = fixBag(b0);
+        for (const it of LS_SHARE) {
           q.bag[it] += b[it];
           q.known[it] += b[it];
         }
-        if (to !== id && b.water + b.bread > 0) {
+        const n = bagAll(b);
+        if (to !== id && n > 0) {
           ev(s, ti, { kind: 'gave', who: id, to: to as CharId, bag: { ...b } });
           lsTrust(s, to as CharId, id, P.trust.gave);
-          s.debts.push({ stage: s.stage, from: id, to: to as CharId, kind: 'gave', n: b.water + b.bread });
+          s.debts.push({ stage: s.stage, from: id, to: to as CharId, kind: 'gave', n });
         }
       }
       // 弱っているのに何も分けなかった（抗議は分け方の後。12-14）
       for (const o of lsAlive(s, g)) {
         if (o === id) continue;
-        const got = m.alloc[o] ? m.alloc[o].water + m.alloc[o].bread : 0;
-        const weak = lsDanger(s.p[o].g) !== 'safe';
-        if (!got && weak && mine.bag.water + mine.bag.bread >= 2) {
+        const got = m.alloc[o] ? bagAll(fixBag(m.alloc[o])) : 0;
+        const weak = lsDangerOf(s, o) !== 'safe';
+        if (!got && weak && bagAll(mine.bag) >= 2) {
           ev(s, ti, { kind: 'withheld', who: id, to: o });
           lsTrust(s, o, id, P.trust.withheld);
           s.debts.push({ stage: s.stage, from: id, to: o, kind: 'withheld' });
@@ -1067,7 +1681,7 @@ export function lsSubmit(s: LsState, id: CharId, m: LsMove): void {
       for (const x of s.pacts.filter((x) => x.stage === s.stage && (x.kind ?? 'pact') === 'pact' && (x.a === id || x.b === id))) {
         const o = x.a === id ? x.b : x.a;
         if (!s.p[o]?.alive) continue;
-        const got = m.alloc[o] ? m.alloc[o].water + m.alloc[o].bread : 0;
+        const got = m.alloc[o] ? bagAll(fixBag(m.alloc[o])) : 0;
         if (got > 0) {
           ev(s, ti, { kind: 'pactKept', who: id, to: o, vis: [id, o] });
           lsTrust(s, o, id, P.trust.pactKept);
@@ -1096,7 +1710,7 @@ export function lsSubmit(s: LsState, id: CharId, m: LsMove): void {
     case 'next':
       if (m.toilet && bagSum(m.toilet) > 0) toiletVisit(s, id, m.toilet);
       p.next = true;
-      if (!pendingOf(s).length) endStage(s);
+      if (!pendingOf(s).length) toSleep(s);
       break;
     case 'chat':
       if (m.toilet) toiletVisit(s, id, m.toilet);
@@ -1136,7 +1750,7 @@ export function lsSubmit(s: LsState, id: CharId, m: LsMove): void {
       break;
     }
     case 'cookDo':
-      cookDone(s, id, m.sabotage);
+      cookDone(s, id, m.sabotage, m.spoil ?? null);
       if (!pendingOf(s).length) toMeal(s);
       break;
   }
@@ -1146,8 +1760,9 @@ export function lsSubmit(s: LsState, id: CharId, m: LsMove): void {
 /** トイレに入れるか：小部屋を済ませて卓に戻った後・調理を待つ間・次の部屋へ行く前。1ステージ2回まで。口にできるのは水と乾パン */
 export function lsCanToilet(s: LsState, id: CharId, eat: Bag): boolean {
   const p = s.p[id];
-  if (!p?.alive || p.team < 0 || !okBag(eat) || eat.cook > 0 || eat.water > p.bag.water || eat.bread > p.bag.bread) return false;
+  if (!p?.alive || p.team < 0 || !okBag(eat) || !LS_ITEMS.every((it) => eat[it] === 0 || (LS_USE.includes(it) && eat[it] <= p.bag[it]))) return false;
   if ((p.wc ?? 0) >= P.wcMax) return false;
+  if (lsLocked(s, p.team, 'toilet')) return false;
   // 12-14：ステージの始め（会議の札を決める前）もトイレだけは行ける
   return (s.phase === 'meet' && !p.ready) || (s.phase === 'rooms' && p.out) || s.phase === 'kitchen' || s.phase === 'next';
 }
@@ -1156,8 +1771,7 @@ function toiletVisit(s: LsState, id: CharId, eat: Bag) {
   const p = s.p[id];
   const before = lsFill(p.bag);
   eatInto(p, eat);
-  p.known.water = Math.min(p.known.water, p.bag.water);
-  p.known.bread = Math.min(p.known.bread, p.bag.bread);
+  for (const it of LS_USE) p.known[it] = Math.min(p.known[it], p.bag[it]);
   p.wc = (p.wc ?? 0) + 1;
   ev(s, p.team, { kind: 'toilet', who: id, n: before - lsFill(p.bag) });
 }
@@ -1202,8 +1816,8 @@ export function lsTalk(s: LsState, a: CharId, b: CharId, kind: LsTalkKind = 'pac
       ev(s, ti, { kind: 'whisper', who: a, to: b });
       lsTrust(s, third, a, -2);
       lsTrust(s, third, b, -2);
-    } else if (q.room === 'rest' && !(s.events[ti] ?? []).some((e) => e.stage === s.stage && e.kind === 'hush')) {
-      // 仮眠室は壁が薄い：話の中身は聞こえないが、戻ると2人の話が止まる
+    } else if (q.room === 'supply' && !(s.events[ti] ?? []).some((e) => e.stage === s.stage && e.kind === 'hush')) {
+      // 備品室は共用部屋と壁一枚：話の中身は聞こえないが、戻ると2人の話が止まる
       ev(s, ti, { kind: 'hush', who: a, to: b, vis: [third] });
       lsTrust(s, third, a, P.trust.hush);
       lsTrust(s, third, b, P.trust.hush);
@@ -1217,10 +1831,9 @@ function startGame(s: LsState) {
   s.teams = s.formation.groups.map((ids) => ({
     ids: [...ids],
     skew: 'water',
-    ranges: { water: [0, 0], bread: [0, 0], cook: [0, 0] },
-    stock: { water: emptyBag(), food: emptyBag() },
+    stock: { water: emptyBag(), food: emptyBag(), supply: emptyBag() },
     used: {},
-    minPrev: { water: false, bread: false, cook: false },
+    minPrev: {},
     table: [],
     pot: 0,
     meal: null,
@@ -1247,6 +1860,8 @@ export function lsDefault(s: LsState, id: CharId): LsMove {
     case 'meet':
       return p.plan ? { t: 'ready' } : { t: 'plan', dest: 'stay' };
     case 'rooms': {
+      const call = (s.calls ?? []).find((c) => c.to === id && c.stage === s.stage && !c.res);
+      if (call) return { t: 'callReply', id: call.id, yes: false };
       if (!p.room) return { t: 'enter', room: p.plan && p.plan !== 'stay' && !g.used[p.plan as LsRoom] && LS_OPEN.includes(p.plan as LsRoom) ? p.plan : 'stay' };
       if (!p.out) return { t: 'leave', eat: emptyBag() };
       const offer = (s.offers ?? []).find((o) => o.to === id);
@@ -1254,7 +1869,7 @@ export function lsDefault(s: LsState, id: CharId): LsMove {
       return { t: 'chat', to: null };
     }
     case 'declare':
-      return { t: 'declare', n: { ...p.got } };
+      return { t: 'declare', n: { ...p.got, spoiled: 0 } };
     case 'talk':
       return { t: 'ask', to: null };
     case 'answer': {
@@ -1276,46 +1891,73 @@ export function lsDefault(s: LsState, id: CharId): LsMove {
     case 'kitchen':
       return { t: 'cookDo', sabotage: false };
     case 'meal':
-      return { t: 'eat', eat: lsNeedEat(p.g, p.known, p.room) };
+      return { t: 'eat', eat: lsNeedEat(p.g, p.known, p.room, 15, s.stage, p.wear ?? 0) };
     case 'next':
       return { t: 'next' };
+    case 'sleep': {
+      const ask = (g.bedAsks ?? []).find((x) => x.to === id);
+      if (ask) return { t: 'bedReply', from: ask.from, yes: true };
+      if (lsCanVisit(s, id)) return { t: 'visit', tone: -1 };
+      if (p.bed !== undefined || (g.bedAsks ?? []).some((x) => x.from === id)) return { t: 'pulse' };
+      const free = (g.beds ?? []).findIndex((b) => b.people.length === 0);
+      return { t: 'bed', bed: free };
+    }
     default:
       return { t: 'pulse' };
   }
 }
 
-/** 公平な分け方：1つずつ、そのゲージがいちばん低い人へ */
+/** 物がどのゲージをどれだけ戻すか（上着は着た時の1ステージ分の減りの軽さ、毛布・暖房は今夜の分） */
+export function lsItemGain(it: LsItem, stage = 1): { key: keyof Gauge; v: number } {
+  const t = atStage(A.decay.t, stage);
+  switch (it) {
+    case 'water': return { key: 'w', v: A.value.water };
+    case 'bread': return { key: 'f', v: A.value.bread };
+    case 'can': return { key: 'f', v: A.value.can };
+    case 'cook': return { key: 'f', v: A.value.cook };
+    case 'kairo': return { key: 't', v: A.value.kairo };
+    case 'coat1': return { key: 't', v: Math.round(t * A.coat.coat1) };
+    case 'coat2': return { key: 't', v: Math.round(t * A.coat.coat2) };
+    case 'blanket': return { key: 't', v: A.value.blanket };
+    case 'heater': return { key: 't', v: A.value.heater };
+    case 'spoiled': return { key: 'f', v: -A.spoiled.f };
+  }
+}
+/** 公平な分け方：1つずつ、そのゲージがいちばん低い人へ（上着は着ていない人から） */
 export function lsFairAlloc(s: LsState, id: CharId): Record<string, Bag> {
   const p = s.p[id];
   const g = s.teams[p.team];
-  const mine = g.table.find((x) => x.from === id)?.bag ?? emptyBag();
+  const mine = fixBag(g.table.find((x) => x.from === id)?.bag);
   const mates = lsAlive(s, g);
   const out: Record<string, Bag> = Object.fromEntries(mates.map((m) => [m, emptyBag()]));
-  const proj = Object.fromEntries(mates.map((m) => [m, { ...s.p[m].g }]));
-  for (const it of ['water', 'bread'] as const) {
+  const proj = Object.fromEntries(mates.map((m) => [m, { ...s.p[m].g, t: s.p[m].g.t + (s.p[m].wear ? 40 : 0) }]));
+  for (const it of LS_SHARE) {
+    const { key, v } = lsItemGain(it, s.stage);
     for (let k = 0; k < mine[it]; k++) {
-      const key = it === 'water' ? 'w' : 'f';
       const to = [...mates].sort((a, b) => proj[a][key] - proj[b][key] || s.priority.indexOf(a) - s.priority.indexOf(b))[0];
       out[to][it]++;
-      proj[to][key] += it === 'water' ? A.value.water : A.value.bread;
+      proj[to][key] += it === 'coat1' || it === 'coat2' ? 40 : v;
     }
   }
   return out;
 }
-/** 次の減りで危なくならない分だけ口にする（持っている数まで） */
-export function lsNeedEat(g: Gauge, have: Bag, room: LsDest | null, margin = 15): Bag {
-  const pr = lsProjected(g, room);
+/** 次の減りで危なくならない分だけ口にする・使う（持っている数まで。満腹は乾パンから、足りなければ缶詰） */
+export function lsNeedEat(g: Gauge, have: Bag, room: LsDest | null, margin = 15, stage = 1, wear = 0): Bag {
+  const pr = lsProjected(g, room, stage, wear);
   const out = emptyBag();
-  let w = pr.w;
-  let f = pr.f;
-  while (out.water < have.water && w < margin && g.w + (out.water + 1) * A.value.water <= A.max + A.value.water / 2) {
-    out.water++;
-    w += A.value.water;
-  }
-  while (out.bread < have.bread && f < margin && g.f + (out.bread + 1) * A.value.bread <= A.max + A.value.bread / 2) {
-    out.bread++;
-    f += A.value.bread;
-  }
+  const fill = (it: LsItem, key: keyof Gauge) => {
+    const v = lsItemGain(it, stage).v;
+    let cur = pr[key];
+    while (out[it] < (have[it] ?? 0) && cur < margin && (g[key] ?? 100) + (out[it] + 1) * v <= A.max + v / 2) {
+      out[it]++;
+      cur += v;
+      pr[key] = cur;
+    }
+  };
+  fill('water', 'w');
+  fill('bread', 'f');
+  fill('can', 'f');
+  fill('kairo', 't');
   return out;
 }
 
@@ -1360,7 +2002,7 @@ export function lsView(s: LsState, who: CharId | 'spectator'): LsView {
       id,
       alive: q.alive,
       died: q.died,
-      g: self ? { ...q.g } : { w: bar(q.g.w), f: bar(q.g.f), r: bar(q.g.r) },
+      g: self ? { ...q.g } : { w: bar(q.g.w), f: bar(q.g.f), r: bar(q.g.r), t: bar(q.g.t) },
       plan: q.plan,
       ready: q.ready,
       // 部屋は卓に戻ってから全員に見える（残った人は扉に入るところを見ている）
@@ -1380,6 +2022,8 @@ export function lsView(s: LsState, who: CharId | 'spectator'): LsView {
       // 調理の札は締めの後に公開（自分の札は見える）
       cv: self || s.phase !== 'cook' ? q.cv : q.cv === undefined ? undefined : 'pass',
       wc: q.wc ?? 0,
+      wear: q.wear ?? 0,
+      bed: q.bed,
     };
   });
   const td: Record<string, number> = {};
@@ -1394,16 +2038,24 @@ export function lsView(s: LsState, who: CharId | 'spectator'): LsView {
     formation: s.phase === 'forming' ? { groups: s.formation.groups.map((x) => [...x]), invites: [...s.formation.invites], rejected: { ...s.formation.rejected }, social: s.formation.social, players: [...s.formation.players] } : null,
     team: ti,
     members,
-    ranges: g ? structuredClone(g.ranges) : null,
     used: g ? (Object.keys(g.used) as LsRoom[]) : [],
+    beds: g?.beds ? structuredClone(g.beds) : [],
+    bedAsksToMe: me && g && s.phase === 'sleep' ? (g.bedAsks ?? []).filter((x) => x.to === me).map((x) => x.from) : [],
+    bedAsking: me && g && s.phase === 'sleep' ? (g.bedAsks ?? []).find((x) => x.from === me)?.bed ?? null : null,
+    canVisit: !!me && lsCanVisit(s, me),
     table: g ? structuredClone(g.table) : [],
     pot: g?.pot ?? 0,
     meal: g?.meal ?? null,
     box: g?.box ?? null,
+    locks: [...(g?.locks ?? [])],
     boxTo: g?.boxTo ?? null,
     bag: p ? { ...p.bag } : null,
     got: p ? { ...p.got } : null,
-    inRoom: p?.inRoom && !p.out ? { dry: p.inRoom.dry, napped: p.inRoom.napped, blanket: p.inRoom.blanket, spots: p.inRoom.spots.map((x) => ({ done: x.done, bag: x.done ? { ...x.bag } : null, blanket: x.done && x.blanket })) } : null,
+    inRoom: p?.inRoom && !p.out ? { dry: p.inRoom.dry, tdry: p.inRoom.tdry ? [...p.inRoom.tdry] : undefined, spots: p.inRoom.spots.map((x) => ({ done: x.done, bag: x.done ? { ...x.bag } : null })), ...(p.inRoom.snap ? { snap: structuredClone(p.inRoom.snap), est: { ...p.inRoom.est }, log: [...(p.inRoom.log ?? [])], broken: [...(p.inRoom.broken ?? [])], next: p.inRoom.next === null ? null : p.inRoom.next ? [...p.inRoom.next] : undefined } : {}), ...(p.inRoom.leak !== undefined ? { leak: p.inRoom.leak, leaked: !!p.inRoom.leaked } : {}) } : null,
+    // 変電室の通信（自分が出した・受けたものだけ。相手が実際に送った数は、受け取った本人にだけ got で見える）
+    calls: me ? (s.calls ?? []).filter((c) => c.from === me || c.to === me).map((c) => (c.from === me ? { ...c } : { ...c, send: undefined, gave: c.gave, got: undefined })) : [],
+    allies: me ? (s.allies ?? []).filter((x) => x.a === me || x.b === me).map((x) => (x.a === me ? x.b : x.a)) : [],
+    ic: { ...(p?.ic ?? {}) },
     asksToMe: me && g ? lsAlive(s, g).filter((o) => s.p[o].ask === me && s.phase === 'answer') : [],
     events: ti >= 0 ? (s.events[ti] ?? []).filter((e) => !e.vis || (me && e.vis.includes(me))).map((e) => ({ ...e })) : [],
     td,
@@ -1416,7 +2068,7 @@ export function lsView(s: LsState, who: CharId | 'spectator'): LsView {
     gives: g?.gives ? structuredClone(g.gives) : [],
     protests: g?.protests ? structuredClone(g.protests) : [],
     sidesToMe: me && g && s.phase === 'side' ? (g.protests ?? []).filter((x) => x.judge === me && !x.side).map((x) => ({ ...x })) : [],
-    canProtest: me && g && s.phase === 'appeal' ? (g.gives ?? []).flatMap((x) => (['water', 'bread'] as const).filter((it) => lsCanProtest(s, me, x.from, it)).map((item) => ({ to: x.from, item }))) : [],
+    canProtest: me && g && s.phase === 'appeal' ? (g.gives ?? []).flatMap((x) => LS_SHARE.filter((it) => lsCanProtest(s, me, x.from, it)).map((item) => ({ to: x.from, item }))) : [],
     others: s.teams.map((x, i) => ({ team: i, alive: lsAlive(s, x).length, ids: [...x.ids] })).filter((x) => x.team !== ti),
     ranking: s.phase === 'done' ? lsRanking(s).flat() : null,
     fell: s.phase === 'done' ? Object.fromEntries(s.players.map((id) => [id, s.p[id].alive ? 0 : s.p[id].died])) : null,
@@ -1428,7 +2080,7 @@ export function lsRanking(s: LsState): CharId[][] {
   const key = (id: CharId) => {
     const p = s.p[id];
     const depth = p.alive ? LS_STAGES + 1 : p.died;
-    const sum = p.alive ? p.g.w + p.g.f + p.g.r : -p.deficit;
+    const sum = p.alive ? p.g.w + p.g.f + p.g.r + p.g.t : -p.deficit;
     return [depth, sum, -s.priority.indexOf(id)];
   };
   return [...s.players]
@@ -1442,7 +2094,32 @@ export function lsRanking(s: LsState): CharId[][] {
 /** 生き延びたステージ数（0〜7） */
 export const lsDepth = (s: LsState, id: CharId) => (s.p[id].alive && s.phase === 'done' ? LS_STAGES : s.p[id].alive ? s.stage - 1 : s.p[id].died - 1);
 
+/** 前の版（3ゲージ・仮眠室）の保存を、極寒の形に直す（12-14） */
+export function lsMigrate(s: LsState) {
+  if (s.version >= 3) return;
+  // 3（段階③）：品目に傷んだ食材が増えた。fixBag は何度かけても同じなので 2 の保存にもそのままかける
+  (s as { version: number }).version = 3;
+  for (const p of Object.values(s.p)) {
+    p.g.t ??= A.startT;
+    p.bag = fixBag(p.bag);
+    p.known = fixBag(p.known);
+    p.got = fixBag(p.got);
+    p.hand = fixBag(p.hand);
+    if (p.decl) p.decl = fixBag(p.decl);
+    if ((p.room as string) === 'rest') p.room = 'stay';
+    if ((p.plan as string) === 'rest') p.plan = 'stay';
+    p.wear ??= 0;
+  }
+  for (const g of s.teams) {
+    g.stock = { water: fixBag(g.stock?.water), food: fixBag(g.stock?.food), supply: fixBag((g.stock as { supply?: Bag })?.supply) };
+    delete (g as { ranges?: unknown }).ranges;
+    g.beds ??= [{ good: false, people: [] }, { good: false, people: [] }];
+    g.bedAsks ??= [];
+    for (const x of g.table) x.bag = fixBag(x.bag);
+  }
+}
 export function lsTick(s: LsState, dt: number) {
+  if (s.version !== 3) lsMigrate(s);
   s.t += Math.max(0, dt);
   if (s.phase === 'forming' && s.formation.phase === 'forming') {
     ccTick(s.formation, dt);
@@ -1471,12 +2148,13 @@ export function lsFormFill(s: LsState) {
 }
 
 /** 締切：今の場面でまだ決めていない人に、時間切れの手を出す（次の場面には進めるだけで、手は出さない） */
-export function lsTimeout(s: LsState) {
+export function lsTimeout(s: LsState, keep?: (id: CharId) => boolean) {
   const ph = s.phase;
   const st = s.stage;
   for (let guard = 0; guard < 60; guard++) {
     if (s.phase !== ph || s.stage !== st || s.phase === 'done' || s.phase === 'forming') return;
-    const pend = pendingOf(s);
+    // keep：まだ締め切らない人（変電室の中の主人公は 120 秒。ほかの部屋の人だけ 90 秒で締める）
+    const pend = pendingOf(s).filter((x) => !keep?.(x));
     if (!pend.length) return;
     const id = pend[0];
     const m = lsDefault(s, id);
@@ -1485,14 +2163,22 @@ export function lsTimeout(s: LsState) {
   }
 }
 
-/** 場面ごとの持ち時間（会場の時間で使う。自動対戦では使わない） */
-export function lsPhaseMs(s: LsState): number {
+/**
+ * 場面ごとの持ち時間（会場の時間で使う。自動対戦では使わない）。
+ * 変電室は 120 秒（12-14 本人：公式に 120 秒。主人公が入れば 120 秒、ほかの部屋は 90 秒）。id を渡すとその人の持ち時間、
+ * 渡さなければ場面の締切（変電室にまだいる人がいれば 120 秒）。
+ */
+export function lsPhaseMs(s: LsState, id?: CharId): number {
   const ms = P.ms as Record<string, number>;
-  if (s.phase === 'rooms') {
-    const g = s.teams[0];
-    return lsAlive(s, g).some((id) => s.p[id].plan === 'rest') ? ms.rest : ms.rooms;
-  }
-  return ms[s.phase] ?? 0;
+  const base = ms[s.phase] ?? 0;
+  if (s.phase !== 'rooms') return base;
+  const inInfo = (x: CharId) => s.p[x]?.room === 'info' && !!s.p[x].inRoom && !s.p[x].out;
+  if (id) return inInfo(id) ? P.info.ms : base;
+  return s.players.some(inInfo) ? Math.max(base, P.info.ms) : base;
+}
+/** 変電室の中で、ふつうの部屋の締切（90 秒）を過ぎてもいてよい人 */
+export function lsInfoStay(s: LsState, id: CharId): boolean {
+  return s.phase === 'rooms' && s.p[id]?.room === 'info' && !!s.p[id].inRoom && !s.p[id].out;
 }
 
 export const LS: MatchEngine<LsState, LsMove, LsView> = {
@@ -1503,19 +2189,21 @@ export const LS: MatchEngine<LsState, LsMove, LsView> = {
   maxPlayers: 9,
   summary: '3人で物資を分け合い、仮想空間の奥へ進む。何ステージ目まで生き残ったかで順位が決まる。',
   rules: [
-    '9人が3人×3チームに分かれ、仮想空間の部屋を奥へ進みます（全7ステージ）。水分・満腹度・休養度のどれかが0になると、その場で倒れます。順位は何ステージ目まで生き残ったか。同じステージで倒れた人は、不足が大きい人ほど先に倒れた扱いです。',
-    '毎ステージ、卓で行き先を決めてから小部屋へ。給水所＝水、食糧庫＝乾パンと調理する物、仮眠室＝休養、残る＝体力を温存（休養の減りが半分）。小部屋は1人1ステージ1回、1つの部屋も1ステージ1人まで。会議の決定に背いて別の部屋へ行くこともできます。',
-    '部屋の物は全部自分のリュックへ。卓に戻ったら、手に入れた物と数を3人一斉に申告します。嘘をついてもかまいませんが、扉の前の幅の外の数はすぐばれ、申告した数は必ず卓に出します。部屋の中では誰にも見られずに口にできます。',
-    '疑った相手には「見せて」を1ステージ1回。見せた中身は必ず本当、相手は断れます。卓に出た水と乾パンは出した人が分け、ほかの人は理由をつけて訴えられます。',
-    '調理する物は鍋へ入り、担当がキッチンで作って全員で等分します。担当は立候補か推薦（推薦は断れる）。失敗すると少ししか増えません。わざと失敗すると、担当だけがこっそり1人分つまみ食いできます（失敗はわざとでも同じに見えます）。誰も作らなければ鍋は次のステージへ持ち越し。',
-    '卓に戻った後、仲間と密談できます（手を組む・本当の量を教え合う・3人目を疑う）。3人目が卓にいれば、ひそひそ話していたことだけ見えます。トイレはひとりになれる唯一の場所。入ったことは全員に見えますが、中で口にした物は見えません。',
+    '9人が3人×3チームに分かれ、とても寒い仮想空間の部屋を奥へ進みます（全7ステージ）。水分・満腹・体温・休養のどれかが0になると倒れます。順位は何ステージ目まで生き残ったか。同じステージで倒れた人は、不足が大きい人ほど先に倒れた扱いです。',
+    '毎ステージ、卓で行き先を決めてから小部屋へ（持ち時間90秒、変電室だけ120秒）。給水所＝水、食糧庫＝乾パン・缶詰・調理する物、備品室＝カイロ・毛布・防寒着・暖房器具、変電室＝偵察・他チームとの通信・部屋の温度の操作、残る＝体力を温存（休養の減りが半分）。小部屋は1人1ステージ1回、1つの部屋も1ステージ1人まで。会議の決定に背いて別の部屋へ行くこともできます。',
+    '部屋の物は自分のリュックへ（6個まで、入らない分は手に持って全員に見えます）。卓に戻ったら、手に入れた物と数を3人一斉に申告します。少なく言うこともできますが、申告した数は必ず卓に出します。毛布と暖房器具は大きくて隠せません。部屋の中では誰にも見られずに口にできます。',
+    '疑った相手には「見せて」を1ステージ1回。見せた中身は必ず本当、相手は断れます。卓に出た物は出した人が分け、2対1なら抗議で1つ回させられます。',
+    '調理する物は鍋へ入り、担当がキッチンで作って全員で等分します。わざと失敗すると、担当だけがこっそり1人分つまみ食いできます（失敗はわざとでも同じに見えます）。',
+    '夜は寝室へ。布団は1〜3枚（良い布団・粗末な布団）。足りなければ2人で1枚（頼んで断られることも）か床。2人で1枚になると、外された1人は足元まで行って一言かけられます。起きると休養と体温が戻り、そのあと次のステージの寒さで減ります。毛布は寝た布団の人を、暖房器具は寝室の全員を温めます（どちらもその夜だけ）。',
+    '防寒着は1人1着。厚手ほど体温の減りが小さくなります。カイロはいつでも使えて体温が戻ります。トイレはひとりになれる唯一の場所で、中で口にした物は見えません。',
+    '変電室では、他チームの人と1対1で通信できます（協力・情報交換・物のやり取り・依頼。1ステージ4回まで）。どこかのチームの寝室か共用部屋の温度を1回だけ下げられ、誰がやったかは誰にも分かりません。',
     'チームの全員が会議どおりの部屋に入り、申告も本当だったら、次のステージに水1本の補給箱が届きます。誰か1人でも背いた・隠した時は空の箱です（誰のせいかは分かりません）。',
   ],
   init(players, r, opts) {
     if (players.length !== 9) throw new Error('クラウン・サバイバルは9人専用です');
     const f = CC.init(players, r, opts);
     return {
-      version: 1,
+      version: 3,
       phase: 'forming',
       stage: 0,
       players: [...players],
@@ -1534,7 +2222,8 @@ export const LS: MatchEngine<LsState, LsMove, LsView> = {
           id,
           {
             team: -1, alive: true, died: 0, deficit: 0,
-            g: { w: A.start, f: A.start, r: A.start },
+            g: { w: A.start, f: A.start, r: A.start, t: A.startT },
+            wear: 0,
             bag: emptyBag(), known: emptyBag(),
             plan: null, ready: false, room: null, out: false, got: emptyBag(), hand: emptyBag(), lockedOut: null,
             decl: null, ask: undefined, asked: false, appeal: undefined, gave: false, ate: null, next: false,

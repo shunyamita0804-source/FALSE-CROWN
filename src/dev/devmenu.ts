@@ -854,8 +854,23 @@ export function devMenu(): Promise<GameState | null> {
       const when = new Date(saved.savedAt);
       const at = `${when.getMonth() + 1}/${when.getDate()} ${String(when.getHours()).padStart(2, '0')}:${String(when.getMinutes()).padStart(2, '0')}`;
       const where = st.phase === 'ending' ? '結末' : `DAY${st.day}・${t(`phase.${st.phase}`)}`;
+      // セーブだけ消す（2026-12-14 本人「何回も最初から・一部だけ試遊をよくやるので、どこかにデータ削除を」）。
+      // 試遊のたびに使うので確認は軽く、2 回押し（1 回目で「もう一度押すと消えます」に変わり、3 秒で戻る）。
+      // 図鑑・設定などは残す（全部消すのはタイトルの歯車の「データを削除」）。消したら読み込み直して、この開発者メニューへ戻る
+      let armed = 0;
+      const wipe = button('セーブだけ消す', () => {
+        if (!armed) {
+          wipe.textContent = 'もう一度押すと消えます';
+          armed = window.setTimeout(() => { armed = 0; wipe.textContent = 'セーブだけ消す'; }, 3000);
+          return;
+        }
+        window.clearTimeout(armed);
+        deleteSave();
+        try { sessionStorage.setItem('fc_dev_reopen', '1'); } catch { /* 戻れなくてもタイトルから入れる */ }
+        location.reload();
+      }, { small: true, kind: 'danger', cls: 'dev-wipe-save' });
       return sec('【つづきから】', '途中で閉じた大会の続き（タイトルがメンテナンス中の間はここから）',
-        row(tag('正式'), button(`つづきから（${st.hero.name}・${where}）`, () => void continueCase(), { kind: 'primary', cls: 'dev-continue' }), h('small', { class: 'dim' }, `保存 ${at}。下のボタンはどれも新しい大会を作り直し、このセーブを上書きします`)));
+        row(tag('正式'), button(`つづきから（${st.hero.name}・${where}）`, () => void continueCase(), { kind: 'primary', cls: 'dev-continue' }), wipe, h('small', { class: 'dim' }, `保存 ${at}。下のボタンはどれも新しい大会を作り直し、このセーブを上書きします。つづきからで落ちる時は「セーブだけ消す」`)));
     };
     const render = () => {
       clear(body);

@@ -9,7 +9,7 @@ import type { CharId } from '../../data/characters';
 import { G } from '../../app/game';
 import { t } from '../../i18n/i18n';
 import { Sound } from '../../audio/audio';
-import { bagSum, emptyBag, itemsOf, LS_CONF, LS_NAME, LS_OPEN, LS_STAGES, type Bag, type LsDest, type LsEvent, type LsItem, type LsMove, type LsReason, type LsView } from '../../matches/ls';
+import { bagAll, emptyBag, fixBag, itemsOf, LS_CONF, LS_ITEMS, LS_NAME, LS_OPEN, LS_SHARE, LS_STAGES, LS_TODAY, LS_USE, lsItemGain, type Bag, type LsDest, type LsEvent, type LsItem, type LsMove, type LsReason, type LsShare, type LsView } from '../../matches/ls';
 import { button, h } from '../dom';
 import { face } from '../art';
 import type { MatchUi } from '../matchui';
@@ -38,17 +38,22 @@ export const LS_BAG_COLORS: Record<string, [string, string]> = {
   npc_20_marlene: ['#8a6a4a', '#ffb07a'],
 };
 
-const ROOM_KEYS: Record<LsDest, string> = { water: 'ls.room.water', food: 'ls.room.food', rest: 'ls.room.rest', info: 'ls.room.info', stay: 'ls.room.stay' };
+const ROOM_KEYS: Record<LsDest, string> = { water: 'ls.room.water', food: 'ls.room.food', supply: 'ls.room.supply', info: 'ls.room.info', stay: 'ls.room.stay' };
 export const roomName = (d: LsDest | 'next') => t(d === 'next' ? 'ls.room.next' : ROOM_KEYS[d]);
 export const itemName = (it: LsItem) => t(`ls.item.${it}`);
 export const itemsText = (b: Bag | undefined) => {
   if (!b) return t('ls.none');
-  const xs = (['water', 'bread', 'cook'] as const).filter((it) => b[it] > 0).map((it) => `${itemName(it)}${b[it]}`);
+  const xs = LS_ITEMS.filter((it) => (b[it] ?? 0) > 0).map((it) => `${itemName(it)}${b[it]}`);
   return xs.length ? xs.join('・') : t('ls.none');
 };
 
-/** 品目の小さな絵（依頼ZIP「小部屋の大画面」v1 の小さい版。調理する物は肉の絵で代表） */
-const ITEM_ART: Record<LsItem, string> = { water: 'ls_item_water_s', bread: 'ls_item_bread_can_s', cook: 'ls_item_cook_meat_s' };
+/**
+ * 品目の小さな絵（依頼ZIP「小部屋の大画面」v1 の小さい版。調理する物は肉の絵で代表）。
+ * 12-14 極寒の缶詰・カイロ・上着・暖房は仮の絵（依頼ZIP「UI_1214_4 物の絵・体温・寒さの縁」の納品で同じ名前に差し替える）
+ */
+const ITEM_ART: Record<LsItem, string> = { water: 'ls_item_water_s', bread: 'ls_item_bread_can_s', cook: 'ls_item_cook_meat_s', can: 'ls_item_can_s', kairo: 'ls_item_kairo_s', coat1: 'ls_item_coat_thin_s', coat2: 'ls_item_coat_thick_s', blanket: 'ls_item_blanket_s', heater: 'ls_item_heater_s', spoiled: 'ls_item_spoiled_s' };
+/** 大きい絵（バッグの中・見つけた時） */
+export const itemArtBig = (it: LsItem) => `${import.meta.env.BASE_URL}assets/ui/ls/${ITEM_ART[it].replace(/_s$/, '')}.webp`;
 export function itemIcon(it: LsItem, n?: number): HTMLElement {
   return h('span', { class: `ls-item ls-item-${it}` }, h('i', { style: `background-image:url(${import.meta.env.BASE_URL}assets/ui/ls/${ITEM_ART[it]}.webp)` }), n === undefined ? null : h('b', null, String(n)));
 }
@@ -66,7 +71,7 @@ export function bagIcon(id: CharId, fill: number, hand?: Bag): HTMLElement {
   const el = h('span', { class: `ls-bag ls-fill-${f}`, title: t(`ls.fill.${f}`) },
     h('i', { class: 'ls-bag-art', style: `--bag:${c};--acc:${acc};--body:url("${LS_HUD(`ls_bag_${f}_body`)}");--detail:url("${LS_HUD(`ls_bag_${f}_detail`)}");--charm:url("${LS_HUD('ls_bag_charm')}")` },
       h('i', { class: 'ls-bag-charm', style: `left:${((cx - 20 * 0.4) / 128) * 100}%;top:${((cy - 4 * 0.4) / 128) * 100}%` })));
-  if (hand && bagSum(hand) > 0) el.append(h('span', { class: 'ls-hand' }, ...(['water', 'bread', 'cook'] as const).filter((it) => hand[it] > 0).map((it) => itemIcon(it, hand[it]))));
+  if (hand && bagAll(fixBag(hand)) > 0) el.append(h('span', { class: 'ls-hand' }, ...LS_ITEMS.filter((it) => (hand[it] ?? 0) > 0).map((it) => itemIcon(it, hand[it]))));
   return el;
 }
 
@@ -76,14 +81,14 @@ export function bagOpenIcon(id: CharId): HTMLElement {
   return h('i', { class: 'ls-bag-art ls-bag-open', style: `--bag:${c};--body:url("${LS_HUD('ls_bag_open_body')}");--detail:url("${LS_HUD('ls_bag_open_detail')}")` });
 }
 
-/** ゲージ3本（自分は数字、仲間は棒だけ）。名前の代わりにアイコン（しずく・乾パン・三日月） */
-export function gaugeBars(g: { w: number; f: number; r: number }, exact: boolean): HTMLElement {
-  return h('div', { class: 'ls-gauges' }, ...(['w', 'f', 'r'] as const).map((k) => {
-    const v = Math.max(0, Math.min(100, g[k]));
+/** ゲージ4本（自分は数字、仲間は棒だけ）。名前の代わりにアイコン（しずく・乾パン・温度計・三日月）。12-14 極寒で体温を足した */
+export function gaugeBars(g: { w: number; f: number; r: number; t?: number }, exact: boolean): HTMLElement {
+  return h('div', { class: 'ls-gauges g4' }, ...(['w', 'f', 't', 'r'] as const).map((k) => {
+    const v = Math.max(0, Math.min(100, g[k] ?? 100));
     return h('div', { class: `ls-g ls-g-${k}${v < 20 ? ' low' : ''}`, title: t(`ls.g.${k}`) },
       h('img', { class: 'ls-g-ic', src: LS_HUD(`ls_gauge_ic_${k}`), alt: t(`ls.g.${k}`) }),
       h('div', { class: 'ls-g-bar' }, h('i', { style: `background-image:url("${LS_HUD(`ls_gauge_fill_${k}`)}");clip-path:inset(0 ${100 - v}% 0 0)` })),
-      exact ? h('b', null, String(Math.round(g[k]))) : null);
+      exact ? h('b', null, String(Math.round(g[k] ?? 100))) : null);
   }));
 }
 
@@ -96,7 +101,6 @@ export function eventText(e: LsEvent, name: (id: CharId) => string): string | nu
     case 'boxEmpty': return t('ls.box.empty');
     case 'defied': return t('ls.ev.defied', { name: nm, room: roomName(e.room ?? 'stay') });
     case 'lockedOut': return t('ls.ev.lockedOut', { name: nm, room: roomName(e.room ?? 'stay') });
-    case 'outOfRange': return t('ls.ev.outOfRange', { name: nm, item: itemName(e.item ?? 'water'), n: e.n ?? 0 });
     case 'short': return t('ls.ev.short', { name: nm, item: itemName(e.item ?? 'water'), n: e.n ?? 0 });
     case 'underHand': return t('ls.ev.underHand', { name: nm, item: itemName(e.item ?? 'water') });
     case 'showAsk': return t('ls.ev.showAsk', { name: nm, to });
@@ -114,7 +118,6 @@ export function eventText(e: LsEvent, name: (id: CharId) => string): string | nu
     case 'whisper': return t('ls.ev.whisper', { name: nm, to });
     case 'pactKept': return t('ls.ev.pactKept', { name: nm });
     case 'pactBroken': return t('ls.ev.pactBroken', { name: nm });
-    case 'missed': return t('ls.ev.missed', { name: nm, item: itemName(e.item ?? 'water'), n: e.n ?? 0 });
     // 段階②
     case 'cookBy': return t('ls.ev.cookBy', { name: nm });
     case 'cookRec': return t('ls.ev.cookRec', { name: nm, n: e.n ?? 1 });
@@ -133,6 +136,22 @@ export function eventText(e: LsEvent, name: (id: CharId) => string): string | nu
     case 'sided': return t('ls.ev.sided', { name: nm, to });
     case 'protestWon': return t('ls.ev.protestWon', { name: to, to: nm, item: itemName(e.item ?? 'water') });
     case 'protestLost': return t('ls.ev.protestLost', { name: nm });
+    // 12-14 極寒
+    case 'wear': return t('ls.ev.wear', { name: nm, item: itemName(e.item ?? 'coat1') });
+    case 'warm': return t('ls.ev.warm', { name: nm });
+    case 'bed': return t(e.reason === 'team' ? 'ls.ev.bedGood' : 'ls.ev.bed', { name: nm });
+    case 'tatami': return t('ls.ev.tatami', { name: nm });
+    case 'bedAsk': return t('ls.ev.bedAsk', { name: nm, to });
+    case 'bedRefused': return t('ls.ev.bedRefused', { name: nm, to });
+    case 'bedShare': return t('ls.ev.bedShare', { name: nm, to });
+    case 'leftOut': return null;
+    case 'heater': return t('ls.ev.heater', { name: nm });
+    case 'chilled': return t(e.where === 'common' ? 'ls.ev.chilledCommon' : 'ls.ev.chilledBed', { n: e.n ?? 0 });
+    // 段階③
+    case 'sick': return t('ls.ev.sick', { name: nm, f: LS_CONF.approved.spoiled.f, r: LS_CONF.approved.spoiled.r });
+    case 'locked': return e.fac ? t('ls.ev.locked', { fac: t(`ls.fac.${e.fac}`) }) : null;
+    case 'tossed': return t('ls.ev.tossed', { name: nm });
+    case 'slept': return e.sleep ? t('ls.ev.slept', { r: e.sleep.r, t: e.sleep.t, where: t(`ls.sleep.where.${e.sleep.where}${e.sleep.two ? '2' : ''}`) }) : null;
     default: return null;
   }
 }
@@ -216,7 +235,6 @@ function seatOrder(v: LsView) {
 /** 状況の画面（会議）：3人の札・ゲージ・リュックと行き先のボタンを一画面に。決めるは赤い丸 */
 function statusScreen(v: LsView, o: LsBoardOpts): HTMLElement {
   const me = v.members.find((m) => m.id === v.me) ?? null;
-  const ranges = v.ranges!;
   const dups = lsOverlaps(v);
   const head = h('div', { class: 'ls-head' },
     h('b', null, `${t('eng.ls.stage', { n: v.stage })} / ${LS_STAGES}`),
@@ -241,9 +259,12 @@ function statusScreen(v: LsView, o: LsBoardOpts): HTMLElement {
     : h('div', { class: 'ls-st-strip' }, t('ls.meet.note2'));
   const row = h('div', { class: 'ls-st-dests' });
   if (me?.alive) {
-    for (const d of ['water', 'food', 'rest', 'info', 'stay'] as LsDest[]) {
-      const rg = d === 'water' ? `${t('ls.item.water')} ${ranges.water[0]}〜${ranges.water[1]}` : d === 'food' ? `${t('ls.item.bread')}${ranges.bread[0]}〜${ranges.bread[1]}・${t('ls.item.cook')}${ranges.cook[0]}〜${ranges.cook[1]}` : d === 'rest' ? `${t('ls.g.r')} +40` : d === 'stay' ? t('ls.room.stayLong') : t('ls.rooms.tagClosed');
-      row.append(button(h('span', { class: 'ls-dest' }, h('b', null, roomName(d)), h('small', null, rg)), () => o.act({ t: 'plan', dest: d }), { disabled: d === 'info' || !!me.ready, kind: me.plan === d ? 'primary' : undefined, cls: `ls-dest-btn ${d}${me.plan === d ? ' on' : ''}${d === 'info' ? ' closed' : ''}${dups.some((x) => x.room === d) ? ' dup' : ''}` }));
+    for (const d of ['water', 'food', 'supply', 'info', 'stay'] as LsDest[]) {
+      // 12-14 極寒：扉の前の幅は見せない。何が出る部屋かだけ
+      // 段階③：ロックされている部屋は選べない
+      const lock = (v.locks ?? []).includes(d as never);
+      const rg = lock ? t('ls.rooms.tagClosed') : d === 'stay' ? t('ls.room.stayLong') : t(`ls.room.${d}Sub`);
+      row.append(button(h('span', { class: 'ls-dest' }, h('b', null, roomName(d)), h('small', null, rg)), () => o.act({ t: 'plan', dest: d }), { disabled: !!me.ready || lock, kind: me.plan === d ? 'primary' : undefined, cls: `ls-dest-btn ${d}${me.plan === d ? ' on' : ''}${dups.some((x) => x.room === d) ? ' dup' : ''}${lock ? ' lock' : ''}` }));
     }
     row.append(h('span', { class: 'ls-sp' }));
     if (me.ready) row.append(h('span', { class: 'ls-note' }, t('ls.meet.waitOthers')));
@@ -297,29 +318,27 @@ function chatLine(v: LsView, l: LsChatLine, o: LsBoardOpts): HTMLElement {
   if (l.kind === 'sys') return h('div', { class: 'ls-c-sys' }, l.text);
   if (l.kind === 'decl') {
     // 報告の札：全員の申告（幅の外は赤）
-    const ranges = v.ranges;
     return h('div', { class: 'ls-c-card' }, h('b', null, t('ls.report.head')), h('div', { class: 'ls-c-card-row' }, ...v.members.filter((m) => m.alive || m.decl).map((m) => {
-      const its = m.room ? itemsOf(m.room) : [];
+      const its = m.room ? itemsOf(m.room).filter((it) => (m.decl?.[it] ?? 0) > 0) : [];
       return h('span', { class: 'ls-c-card-to' }, face(m.id, 'ls-face-xs'), h('span', null, m.room ? roomName(m.room) : '—'),
-        ...(m.decl && its.length ? its.map((it) => { const [lo, hi] = ranges?.[it] ?? [0, 99]; const out = m.decl![it] < lo || m.decl![it] > hi; return h('span', { class: out ? 'out' : '' }, itemIcon(it, m.decl![it])); }) : [h('small', null, t('ls.none'))]));
+        ...(m.decl && its.length ? its.map((it) => itemIcon(it, m.decl![it])) : [h('small', null, t('ls.none'))]));
     })));
   }
   if (l.kind === 'report' && l.from) {
     // 収穫の報告（12-14 本人：部屋ごとに色。給水所＝水色）
     const m = v.members.find((x) => x.id === l.from);
     if (!m) return h('div', { class: 'ls-c-sys' }, l.text);
-    const its = m.room ? itemsOf(m.room) : [];
-    const ranges = v.ranges;
+    const its = m.room ? itemsOf(m.room).filter((it) => (m.decl?.[it] ?? 0) > 0 || it === 'water' || it === 'bread' || it === 'kairo') : [];
     const mine = m.id === v.me;
     return h('div', { class: `ls-c-line${mine ? ' me' : ''}` }, face(m.id, 'ls-face-s'), h('div', null, h('small', null, `${o.name(m.id)}・${m.room ? roomName(m.room) : '—'}`),
       h('div', { class: `ls-c-bub ls-c-rep ${m.room ?? 'stay'}` }, h('b', null, t('ls.report.tag')),
-        ...(m.decl && its.length ? its.map((it) => { const [lo, hi] = ranges?.[it] ?? [0, 99]; const out = m.decl![it] < lo || m.decl![it] > hi; return h('span', { class: out ? 'out' : '' }, itemIcon(it, m.decl![it])); }) : [h('span', null, m.room === 'rest' ? t('ls.report.rest') : t('ls.report.none'))]))));
+        ...(m.decl && its.length ? its.map((it) => itemIcon(it, m.decl![it])) : [h('span', null, t('ls.report.none'))]))));
   }
   if (l.kind === 'give' && l.from) {
     const g = v.gives.find((x) => x.from === l.from);
     if (!g) return h('div', { class: 'ls-c-sys' }, l.text);
     return h('div', { class: 'ls-c-card' }, h('b', null, t('ls.give.card', { name: o.name(l.from) })), h('div', { class: 'ls-c-card-row' }, ...Object.entries(g.alloc).map(([id, b]) =>
-      h('span', { class: 'ls-c-card-to' }, face(id, 'ls-face-xs'), h('span', null, o.name(id as CharId)), ...(['water', 'bread'] as const).filter((it) => b[it] > 0).map((it) => itemIcon(it, b[it])), bagSum(b) ? null : h('small', null, '0')))));
+      h('span', { class: 'ls-c-card-to' }, face(id, 'ls-face-xs'), h('span', null, o.name(id as CharId)), ...LS_SHARE.filter((it) => (b[it] ?? 0) > 0).map((it) => itemIcon(it, b[it])), bagAll(fixBag(b)) ? null : h('small', null, '0')))));
   }
   const mine = l.who === v.me;
   return h('div', { class: `ls-c-line${mine ? ' me' : ''}` }, l.who ? face(l.who, 'ls-face-s') : null, h('div', null, !mine && l.who ? h('small', null, o.name(l.who)) : null, h('div', { class: 'ls-c-bub' }, l.text)));
@@ -332,7 +351,6 @@ function eventsChat(v: LsView, name: (id: CharId) => string): LsChatLine[] {
 function buildAct(v: LsView, o: LsBoardOpts, el: HTMLElement) {
   const me = v.members.find((m) => m.id === v.me)!;
   const L = o.local;
-  const ranges = v.ranges!;
   const mates = v.members.filter((m) => m.alive && m.id !== v.me);
   const ask = (k: string, vars?: Record<string, string | number>) => el.append(h('div', { class: 'ls-c-ask' }, t(k, vars)));
   const note = (k: string, vars?: Record<string, string | number>) => el.append(h('div', { class: 'ls-c-note' }, t(k, vars)));
@@ -347,18 +365,21 @@ function buildAct(v: LsView, o: LsBoardOpts, el: HTMLElement) {
     case 'rooms': {
       if (me.out || me.room) { wait('ls.rooms.done'); return; }
       if (o.inHall) { note('ls.rooms.note'); pick(t('ls.rooms.stay'), () => o.act({ t: 'enter', room: 'stay' })); return; }
-      for (const d of ['water', 'food', 'rest', 'stay'] as LsDest[]) pick(roomName(d), () => o.act({ t: 'enter', room: d }), { disabled: d !== 'stay' && v.used.includes(d as never) });
+      for (const d of ['water', 'food', 'supply', 'stay'] as LsDest[]) pick(roomName(d), () => o.act({ t: 'enter', room: d }), { disabled: d !== 'stay' && v.used.includes(d as never) });
       return;
     }
     case 'declare': {
       if (me.declared) { wait(); return; }
-      const its = itemsOf(me.room);
-      if (!its.length) { wait('ls.declare.nothing'); return; }
-      const got = v.got ?? emptyBag();
+      const all = itemsOf(me.room);
+      if (!all.length) { wait('ls.declare.nothing'); return; }
+      const got = fixBag(v.got);
       const n = (L.decl as Bag | undefined) ?? { ...got };
       L.decl = n;
       ask('ls.report.ask');
-      for (const it of its) el.append(h('div', { class: 'ls-c-step' }, itemIcon(it), h('span', null, itemName(it)), stepper(n[it], 0, 9, (x) => { n[it] = x; o.rerender(); }, n[it] < ranges[it][0] || n[it] > ranges[it][1] ? 'out' : ''), h('small', null, t('ls.declare.range', { lo: ranges[it][0], hi: ranges[it][1] }))));
+      // 毛布・暖房は隠せない（持ち帰った数がそのまま見える）。ほかは数を言う（手に入れた数は右に小さく）
+      const its = all.filter((it) => !LS_TODAY.includes(it) && (it === 'water' || it === 'bread' || it === 'kairo' || got[it] > 0 || n[it] > 0));
+      for (const it of its) el.append(h('div', { class: 'ls-c-step' }, itemIcon(it), h('span', null, itemName(it)), stepper(n[it], 0, 9, (x) => { n[it] = x; o.rerender(); }, n[it] > got[it] ? 'out' : ''), h('small', null, t('ls.declare.got', { n: got[it] }))));
+      for (const it of all.filter((x) => LS_TODAY.includes(x) && got[x] > 0)) el.append(h('div', { class: 'ls-c-step' }, itemIcon(it, got[it]), h('span', null, itemName(it)), h('small', null, t('ls.declare.visible'))));
       pick(t('ls.report.ok'), () => { L.decl = undefined; o.act({ t: 'declare', n: { ...n } }); }, { primary: true });
       note('ls.report.note');
       return;
@@ -387,8 +408,9 @@ function buildAct(v: LsView, o: LsBoardOpts, el: HTMLElement) {
       const alloc = (L.alloc as Record<string, Bag> | undefined) ?? fairAlloc(v, mine.bag);
       L.alloc = alloc;
       ask('ls.give.ask');
-      const its = (['water', 'bread'] as const).filter((it) => mine.bag[it] > 0);
-      const used = (it: 'water' | 'bread') => all.reduce((n, m) => n + alloc[m.id][it], 0);
+      const mb = fixBag(mine.bag);
+      const its = LS_SHARE.filter((it) => mb[it] > 0);
+      const used = (it: LsShare) => all.reduce((n, m) => n + (alloc[m.id][it] ?? 0), 0);
       el.append(h('div', { class: 'ls-c-sheet' },
         h('div', { class: 'ls-c-sheet-row head' }, h('span', null), ...its.map((it) => h('span', null, itemIcon(it, mine.bag[it] - used(it))))),
         ...all.map((m) => h('div', { class: 'ls-c-sheet-row' }, h('span', { class: 'ls-c-sheet-who' }, face(m.id, 'ls-face-xs'), o.name(m.id)), ...its.map((it) => stepper(alloc[m.id][it], 0, alloc[m.id][it] + mine.bag[it] - used(it), (x) => { alloc[m.id][it] = x; o.rerender(); }))))));
@@ -398,7 +420,7 @@ function buildAct(v: LsView, o: LsBoardOpts, el: HTMLElement) {
     }
     case 'appeal': {
       if (me.appeal !== undefined) { wait('ls.appeal.wait'); return; }
-      const P = L.protest as { to: CharId; item: 'water' | 'bread' } | undefined;
+      const P = L.protest as { to: CharId; item: LsShare } | undefined;
       if (!P) {
         ask('ls.appeal.ask');
         pick(t('ls.appeal.accept'), () => o.act({ t: 'appeal', to: null }), { primary: true });
@@ -464,11 +486,11 @@ function buildAct(v: LsView, o: LsBoardOpts, el: HTMLElement) {
           ? (v.pot > 0 ? t('ls.meal.carry', { n: v.pot }) : t('ls.meal.none'))
           : `${cookEv?.who ? `${t('ls.meal.by', { name: o.name(cookEv.who) })}　` : ''}${t('ls.meal.pot', { n })}　${t(v.meal === 'fail' ? 'ls.meal.fail' : 'ls.meal.ok', { n: Math.round((n * (v.meal === 'fail' ? V.cookFail : V.cook)) / alive) })}${v.sneak ? `　${t('ls.meal.sneak', { n: LS_CONF.provisional.sneak })}` : ''}`));
       if (me.ate) { wait(); return; }
-      const bag = v.bag ?? emptyBag();
+      const bag = fixBag(v.bag);
       const eat = (L.eat as Bag | undefined) ?? { ...emptyBag() };
       L.eat = eat;
       ask('ls.meal.eatNote');
-      for (const it of (['water', 'bread'] as const).filter((x) => bag[x] > 0)) el.append(h('div', { class: 'ls-c-step' }, itemIcon(it), h('span', null, itemName(it)), stepper(eat[it], 0, bag[it], (x) => { eat[it] = x; o.rerender(); }, eat[it] > me.known[it] ? 'out' : ''), eat[it] > me.known[it] ? h('small', { class: 'bad' }, t('ls.meal.over')) : h('small', null, `${t('ls.known')} ${me.known[it]}`)));
+      for (const it of LS_USE.filter((x) => bag[x] > 0)) el.append(h('div', { class: 'ls-c-step' }, itemIcon(it), h('span', null, itemName(it)), stepper(eat[it], 0, bag[it], (x) => { eat[it] = x; o.rerender(); }, eat[it] > me.known[it] ? 'out' : ''), eat[it] > me.known[it] ? h('small', { class: 'bad' }, t('ls.meal.over')) : h('small', null, `${t('ls.known')} ${me.known[it]}`)));
       pick(t('ls.meal.ok2'), () => { L.eat = undefined; o.act({ t: 'eat', eat: { ...eat } }); }, { primary: true });
       return;
     }
@@ -478,6 +500,22 @@ function buildAct(v: LsView, o: LsBoardOpts, el: HTMLElement) {
       else pick(t('ls.next.btn'), () => o.act({ t: 'next' }), { primary: true });
       return;
     }
+    case 'sleep': {
+      // 寝室（12-14 極寒）。会場の中では布団へ歩いて「横になる」。頼まれた時の返事はここ
+      const from = v.bedAsksToMe[0];
+      if (from) {
+        ask('ls.sleep.asked', { name: o.name(from) });
+        pick(t('ls.sleep.yes'), () => o.act({ t: 'bedReply', from, yes: true }), { primary: true, sub: t('ls.sleep.yesSub') });
+        pick(t('ls.sleep.no'), () => o.act({ t: 'bedReply', from, yes: false }), { sub: t('ls.sleep.noSub') });
+        return;
+      }
+      if (me.bed !== undefined) { wait('ls.sleep.wait'); return; }
+      if (v.bedAsking !== null) { wait('ls.sleep.asking'); return; }
+      if (o.inHall) { note('ls.sleep.note'); return; }
+      v.beds.forEach((b, i) => pick(t(b.good ? 'ls.sleep.good' : 'ls.sleep.poor', { n: i + 1 }), () => o.act({ t: 'bed', bed: i }), { sub: b.people.length ? t('ls.sleep.with', { name: b.people.map(o.name).join('・') }) : t('ls.sleep.free'), disabled: b.people.length >= 2 }));
+      pick(t('ls.sleep.tatami'), () => o.act({ t: 'bed', bed: -1 }));
+      return;
+    }
   }
 }
 
@@ -485,12 +523,13 @@ function buildAct(v: LsView, o: LsBoardOpts, el: HTMLElement) {
 function fairAlloc(v: LsView, bag: Bag): Record<string, Bag> {
   const all = v.members.filter((m) => m.alive);
   const out: Record<string, Bag> = Object.fromEntries(all.map((m) => [m.id, emptyBag()]));
-  const g = Object.fromEntries(all.map((m) => [m.id, { ...m.g }]));
-  for (const it of ['water', 'bread'] as const) for (let k = 0; k < bag[it]; k++) {
-    const key = it === 'water' ? 'w' : 'f';
+  const g = Object.fromEntries(all.map((m) => [m.id, { ...m.g, t: (m.g.t ?? 100) + (m.wear ? 40 : 0) }]));
+  const b0 = fixBag(bag);
+  for (const it of LS_SHARE) for (let k = 0; k < b0[it]; k++) {
+    const { key, v: u } = lsItemGain(it, v.stage);
     const to = [...all].sort((a, b) => g[a.id][key] - g[b.id][key])[0];
     out[to.id][it]++;
-    g[to.id][key] += it === 'water' ? 15 : 10;
+    g[to.id][key] += it === 'coat1' || it === 'coat2' ? 40 : u;
   }
   return out;
 }

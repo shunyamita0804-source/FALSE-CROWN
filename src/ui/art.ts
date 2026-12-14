@@ -269,6 +269,15 @@ function faceIconUrl(id: string): string | null {
   return assetUrl(`characters/${charFolder(id === 'host' ? 'host_observer' : id, heroGender)}/face_icon`);
 }
 
+/** キャンバスに丸い顔を描く元の絵と、その中の正方形（左上・一辺、元の画素）。顔アイコンの絵は顔だけを大きく（小さい丸で背景や肩が目立たないように） */
+export function faceSource(id: string): { url: string; box: ((w: number, h: number) => { x: number; y: number; size: number }) } {
+  const icon = faceIconUrl(id);
+  if (icon) return { url: icon, box: (w, h) => { const size = Math.min(w, h) * 0.5; return { x: (w - size) / 2, y: h * 0.45 - size / 2, size }; } };
+  const b = styleOf(id)?.face;
+  if (b) return { url: faceUrl(id), box: () => ({ x: b.x - b.size / 2, y: b.y - b.size / 2, size: b.size }) };
+  return { url: faceUrl(id), box: (w, h) => { const size = Math.min(w, h); return { x: (w - size) / 2, y: 0, size }; } };
+}
+
 export function face(id: string, cls = ''): HTMLElement {
   const icon = faceIconUrl(id);
   if (icon) return h('span', { class: `face face-icon ${cls}`, style: `background-image:url("${icon}")`, role: 'img' });

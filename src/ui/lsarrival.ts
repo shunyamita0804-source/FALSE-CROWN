@@ -11,7 +11,7 @@ export async function lsBriefing(_slot: MatchSlot): Promise<void> {
   const labels = { order: 'DAY4 クラウン・マッチ', sub: '9人 · 3チーム · 7ステージ' };
   setScreenProvider('main_arena', () => ({
     key: 'ls-brief',
-    build: () => h('div', { class: 'ark-screen-preview' }, h('small', null, labels.order), h('h1', null, 'CROWN SURVIVAL'), h('b', null, '生き残れ、最後の部屋まで'), h('p', null, '水分・満腹・休養／申告・見せて・分配'))
+    build: () => h('div', { class: 'ark-screen-preview' }, h('small', null, labels.order), h('h1', null, 'CROWN SURVIVAL'), h('b', null, '生き残れ、最後の部屋まで'), h('p', null, '水分・満腹・体温・休養／申告・見せて・分配・寝室'))
   }));
   await screenZoom('CROWN SURVIVAL', 'in', labels);
   releaseZoom();

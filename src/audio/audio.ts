@@ -20,7 +20,9 @@ export type BgmId = 'title' | 'opening' | 'introduction' | 'corridor' | 'room' |
   /** リアリティ番組（朝の番組・告白部屋・合コン。app/tvshow.ts が始まりと終わりで切り替える）、奈落棟の夜、夜のリビング（2026-12-11 新曲） */
   | 'tv_show' | 'tv_confession' | 'tv_goukon' | 'prison_night' | 'night_living'
   /** PANDEMIC ARK の探索（match_ark）・会議・匿名投票 */
-  | 'match_ark' | 'ark_council' | 'ark_vote';
+  | 'match_ark' | 'ark_council' | 'ark_vote'
+  /** クラウン・サバイバル極寒（12-14）：共用部屋と卓・小部屋の探索・変電室・寝室の夜 */
+  | 'ls_common' | 'ls_search' | 'ls_substation' | 'ls_night';
 export interface BgmDef { label: string; file: string; title: string; loop: boolean; xfade?: boolean; resume?: boolean; by: string; /** 曲ごとの音量の倍率（曲の大きさを揃えるため。scripts/level-bgm.py で測って書く） */ gain?: number }
 /** 場面 → 音源の対応は src/data/bgm.json で管理する（差し替え手順は docs/bgm.md） */
 export const BGM = (bgmTable as unknown as { scenes: Record<BgmId, BgmDef> }).scenes;
@@ -126,9 +128,53 @@ export const SE = {
   arkcWarn: ['arkc_warn'],
   arkcWinBlack: ['arkc_win_black'],
   arkcWinWhite: ['arkc_win_white'],
+  // クラウン・サバイバル極寒（2026-12-14）。本人「すべてのアクションに SE」。ChatGPT が探した CC0 の音（BigSoundBank・OwlishMedia、
+  // docs/audio/ls_cold_v1/）から使う所を切り出して音量をそろえた（/tmp の切り出しの手順は docs/ls.md の「音」）。
+  // 見つからなかった3つ（空のタンクのゴボッ・木箱のふた・カイロ）は、木箱は前の仮の音、ゴボッは仮、カイロは袋を破る音と紙の音をつないで作った
+  lsFaucet: ['ls_faucet'],
+  lsFill: ['ls_fill'],
+  lsSputter: ['drop_002'],
+  lsCap: ['ls_cap'],
+  lsBottle: ['ls_bottle'],
+  lsRustle: ['ls_rustle_cloth', 'ls_rustle_paper'],
+  lsMetal: ['ls_metal'],
+  lsLocker: ['ls_locker'],
+  lsCrate: ['creak1'],
+  lsCase: ['ls_case'],
+  lsTake: ['ls_take'],
+  lsCoat: ['ls_coat'],
+  lsKairo: ['ls_kairo'],
+  lsBlanket: ['ls_blanket'],
+  lsHeaterOn: ['ls_heater_on'],
+  lsDrink: ['ls_drink'],
+  lsEat: ['ls_eat'],
+  lsCanOpen: ['ls_can_open'],
+  lsIgnite: ['ls_ignite'],
+  lsPot: ['ls_pot'],
+  lsLid: ['ls_lid'],
+  lsBurn: ['ls_burn'],
+  lsDishes: ['ls_dishes'],
+  lsFlush: ['ls_flush'],
+  lsFuton: ['ls_futon'],
+  lsHeavyDoor: ['ls_heavy_door'],
+  lsCollapse: ['ls_collapse'],
+  lsShiver: ['ls_shiver'],
+  lsWind: ['ls_wind'],
+  lsLeak: ['ls_leak'],
+  lsTermBoot: ['ls_term_boot'],
+  lsTermKey: ['ls_term_key1', 'ls_term_key2', 'ls_term_key3'],
+  lsRing: ['ls_ring'],
+  lsConnect: ['ls_connect'],
+  lsPowerOff: ['ls_power_off'],
+  lsBreaker: ['ls_breaker'],
+  // 環境音（Sound.amb で繰り返し鳴らす）：建物の外の風・変電室のうなり
+  lsAmbWind: ['ls_amb_wind'],
+  lsAmbHum: ['ls_amb_hum'],
 } as const;
 export type SeName = keyof typeof SE;
 
+/** 音にしたまま持っておくボイスの本数 */
+const VOICE_KEEP = 24;
 const SE_GAIN: Partial<Record<SeName, number>> = { step: 0.35, click: 0.6, select: 0.45, tick: 0.5, page: 0.7 };
 
 /**
@@ -150,6 +196,7 @@ class AudioManager {
   /** ボイスの間だけ BGM を下げる */
   private duckGain: GainNode | null = null;
   private voiceEnd: (() => void) | null = null;
+  /** 音にしたボイス（最近使った順。VOICE_KEEP 本まで） */
   private voiceBuffers = new Map<string, Promise<AudioBuffer | null>>();
   private current: { id: BgmId; el: HTMLAudioElement; gain: GainNode } | null = null;
   private wanted: BgmId | null = null;
@@ -217,6 +264,7 @@ class AudioManager {
         this.wanted = null;
         this.bgm(w);
       }
+      if (this.ambWant.name) this.amb(this.ambWant.name, this.ambWant.volume);
     }
   }
 
@@ -519,6 +567,43 @@ class AudioManager {
     o.stop(t0 + dur + 0.02);
   }
 
+  private ambNow: { name: SeName; src: AudioBufferSourceNode; gain: GainNode } | null = null;
+  private ambWant: { name: SeName | null; volume: number } = { name: null, volume: 1 };
+  /**
+   * 環境音を繰り返し鳴らす（同時に1つ。null で止める）。同じ音なら音量だけ変える。効果音の音量に従う（クラウン・サバイバル極寒の風・変電室のうなり）
+   */
+  amb(name: SeName | null, volume = 1, fadeMs = 1200): void {
+    this.ambWant = { name, volume };
+    if (!this.unlocked || !this.ctx) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const cur = this.ambNow;
+    if (cur && cur.name === name) { cur.gain.gain.cancelScheduledValues(t); cur.gain.gain.setTargetAtTime(volume, t, fadeMs / 3000); return; }
+    if (cur) {
+      cur.gain.gain.cancelScheduledValues(t);
+      cur.gain.gain.setTargetAtTime(0, t, fadeMs / 3000);
+      const old = cur.src;
+      window.setTimeout(() => { try { old.stop(); } catch { /* 止まっている */ } }, fadeMs * 2);
+      this.ambNow = null;
+    }
+    if (!name) return;
+    const b = this.load(SE[name][0]);
+    const start = (buf: AudioBuffer | null) => {
+      if (!buf || !this.ctx || this.ambWant.name !== name || this.ambNow) return;
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      const g = this.ctx.createGain();
+      g.gain.value = 0;
+      g.gain.setTargetAtTime(this.ambWant.volume, this.ctx.currentTime, fadeMs / 3000);
+      src.connect(g).connect(this.seGain!);
+      src.start();
+      this.ambNow = { name, src, gain: g };
+    };
+    if (b instanceof Promise) void b.then(start);
+    else start(b);
+  }
+
   /** 効果音。同じ音の連打は間引く（重複再生防止） */
   se(name: SeName, opts: { volume?: number; gap?: number } = {}): void {
     if (!this.unlocked || !this.ctx || this.suspended || this.seVol <= 0) return;
@@ -576,12 +661,19 @@ class AudioManager {
     const ctx = this.ctx;
     const seq = ++this.voiceSeq;
     let p = this.voiceBuffers.get(url);
-    if (!p) {
+    if (p) {
+      // 最近使った順に並べ直す（古い物から手放す）
+      this.voiceBuffers.delete(url);
+      this.voiceBuffers.set(url, p);
+    } else {
       p = fetch(url)
         .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
         .then((buf) => new Promise<AudioBuffer>((res, rej) => ctx.decodeAudioData(buf, res, rej)))
         .catch(() => null);
       this.voiceBuffers.set(url, p);
+      // 音にしたボイスは 1 本で数百 KB〜数 MB。全部持つと大会が長くなるほどメモリが増え続ける（2026-12-14 本人の実機「ARK で落ちる」の点検で見つけた）。
+      // 聞き直しに使う分だけ残し、古い物は手放す（もう一度鳴らす時は保存済みのファイルから作り直す）
+      while (this.voiceBuffers.size > VOICE_KEEP) this.voiceBuffers.delete(this.voiceBuffers.keys().next().value!);
     }
     void p.then((b) => {
       // 読み込みの間に次の会話や画面へ進んでいたら鳴らさない

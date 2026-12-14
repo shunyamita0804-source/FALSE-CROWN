@@ -53,7 +53,7 @@ import { closeTalkLayers, type HallHooks } from "../hall";
 import { h, closeLayer, openLayer, toast, choose, fade, type Layer } from "../dom";
 import { face } from "../art";
 import { setReceptionCounter } from "../../world/furniture";
-import { canvasImage, setWorldCanvas } from "../worldcanvas";
+import { canvasImage, releaseCanvasImages, setWorldCanvas } from "../worldcanvas";
 import { setScreenProvider } from "../worldscreen";
 import { furnitureOf } from "../../world/furniture";
 import { addFieldPop } from "../fieldpop";
@@ -1070,6 +1070,8 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     G.camFocus = null;
     for (const id of ["arkc_marks", "arkc_sight", "arkc_wall_screen"]) setWorldCanvas(id, null);
     clearFieldArt();
+    // ARK の家具・扉・壁の絵（assets/ui/ark/）は会場を出たら使わないので手放す
+    releaseCanvasImages((u) => u.includes("/assets/ui/ark/"));
     fieldGrid.forEach((row, y) => row.splice(0, row.length, ...originalGrid[y]));
     setScreenProvider("main_arena", null);
     arkDoor.to = originalTarget;
