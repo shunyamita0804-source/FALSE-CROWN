@@ -26,9 +26,20 @@ interface Local {
 
 const cn = (c: FhColor) => t(`fh.color.${c}`);
 
+/**
+ * 正式な札と対戦画面の絵（design_1214「フォールス・ハンド 札と対戦画面」v1、public/assets/ui/fh/fh_*.webp）。
+ * 札は色ごとの紋章（赤＝炎・緑＝葉・青＝しずく）で、文字は描かれていない。色の名前は読み上げ用に残す（画面には出さない）。
+ */
+export const FH_ART = (name: string) => `${import.meta.env.BASE_URL}assets/ui/fh/fh_${name}.webp`;
+
+/** 色の小さい印（紋章入りの丸） */
+export function fhIcon(c: FhColor, cls = ''): HTMLElement {
+  return h('i', { class: `fh-ic c-${c}${cls ? ` ${cls}` : ''}`, title: cn(c), 'aria-label': cn(c) });
+}
+
 /** 色の札 1 枚 */
 export function fhCard(c: FhColor, opts: { n?: number; big?: boolean; on?: boolean; onPick?: () => void; dim?: boolean; label?: string } = {}): HTMLElement {
-  const el = h(opts.onPick ? 'button' : 'div', { class: `fh-card c-${c}${opts.big ? ' big' : ''}${opts.on ? ' on' : ''}${opts.dim ? ' dim' : ''}`, type: opts.onPick ? 'button' : undefined, 'data-color': c },
+  const el = h(opts.onPick ? 'button' : 'div', { class: `fh-card c-${c}${opts.big ? ' big' : ''}${opts.on ? ' on' : ''}${opts.dim ? ' dim' : ''}`, type: opts.onPick ? 'button' : undefined, 'data-color': c, title: cn(c) },
     h('span', { class: 'fh-card-name' }, cn(c)),
     opts.n !== undefined ? h('b', { class: 'fh-card-n' }, `×${opts.n}`) : null,
     opts.label ? h('small', { class: 'fh-card-label' }, opts.label) : null);
@@ -36,10 +47,20 @@ export function fhCard(c: FhColor, opts: { n?: number; big?: boolean; on?: boole
   return el;
 }
 
-/** 強弱の輪（赤→緑→青→赤：矢印の先に勝つ） */
+/** 強弱の輪の帯（赤→緑→青→赤：矢印の先に勝つ）。色の印と金の矢印だけで、大きい方は下に一言 */
 export function fhRing(small = false): HTMLElement {
-  return h('div', { class: `fh-ring${small ? ' small' : ''}` },
-    FH_COLORS.map((c) => h('span', { class: 'fh-ring-step' }, h('span', { class: `fh-dot c-${c}` }, cn(c)), h('span', { class: 'fh-ring-arrow' }, t('fh.beats')), h('span', { class: `fh-dot c-${FH_BEATS[c]}` }, cn(FH_BEATS[c])))));
+  const order: FhColor[] = [FH_COLORS[0]];
+  while (order.length < FH_COLORS.length + 1) order.push(FH_BEATS[order[order.length - 1]]);
+  const say = FH_COLORS.map((c) => `${cn(c)}${t('fh.beats')}${cn(FH_BEATS[c])}`).join(t('eng.listSep'));
+  return h('div', { class: `fh-ring${small ? ' small' : ''}`, title: say, 'aria-label': say },
+    h('span', { class: 'fh-ring-strip' }, order.flatMap((c, i) => i ? [h('i', { class: 'fh-ring-arrow' }), fhIcon(c)] : [fhIcon(c)])),
+    small ? null : h('small', { class: 'fh-ring-hint' }, t('fh.ringHint')));
+}
+
+/** 強さの輪の図（三角に置いた 3 つの紋章と矢印。説明のスライド用） */
+export function fhRingArt(): HTMLElement {
+  const say = FH_COLORS.map((c) => `${cn(c)}${t('fh.beats')}${cn(FH_BEATS[c])}`).join(t('eng.listSep'));
+  return h('img', { class: 'fh-ring-art', src: FH_ART('ring'), alt: say, draggable: false });
 }
 
 /** 消化の決まり（3 つの場合）の小さな表 */
@@ -130,7 +151,7 @@ const hashOf = (x: string) => { let n = 7; for (const c of x) n = (n * 31 + c.ch
 /** 伏せた札（裏）と、めくった札（表）。めくる時だけ回る */
 function slotCard(c: FhColor | null, opts: { down?: boolean; flip?: boolean; empty?: string; win?: boolean; lose?: boolean } = {}): HTMLElement {
   if (!c && !opts.down) return h('div', { class: 'fh-slot empty' }, h('span', null, opts.empty ?? ''));
-  if (opts.down || !c) return h('div', { class: 'fh-slot' }, h('div', { class: 'fh-back-card' }, h('span', null, 'FH')));
+  if (opts.down || !c) return h('div', { class: 'fh-slot' }, h('div', { class: 'fh-back-card' }));
   return h('div', { class: `fh-slot${opts.flip ? ' flip' : ''}${opts.win ? ' win' : ''}${opts.lose ? ' lose' : ''}` }, fhCard(c, { big: true }));
 }
 
@@ -223,8 +244,9 @@ function revealView(v: FhView, ui: MatchUi, L: Local): Child {
     const qc = mineB.a === me ? mineB.cb : mineB.ca;
     const res = !mineB.winner ? 'same' : mineB.winner === me ? 'win' : 'lose';
     const anim = L.flip === 1;
-    const banner = flipped ? h('div', { class: `fh-result ${res}${anim ? ' pop' : ''}` }, h('b', null, t(`fh.res2.${res}`)), h('small', null, t(`fh.res2.${res}N`)),
-      mineB.deal ? h('small', { class: mineB.ca === mineB.deal && mineB.cb === mineB.deal ? 'gold' : 'bad' }, t(mineB.ca === mineB.deal && mineB.cb === mineB.deal ? 'fh.dealKept' : 'fh.dealBroken', { c: cn(mineB.deal) })) : null)
+    const banner = flipped ? h('div', { class: `fh-result ${res}${anim ? ' pop' : ''}` }, h('div', { class: 'fh-ribbon' }, h('b', null, t(`fh.res2.${res}`))),
+      h('div', { class: 'fh-result-notes' }, h('small', null, t(`fh.res2.${res}N`)),
+        mineB.deal ? h('small', { class: mineB.ca === mineB.deal && mineB.cb === mineB.deal ? 'gold' : 'bad' }, t(mineB.ca === mineB.deal && mineB.cb === mineB.deal ? 'fh.dealKept' : 'fh.dealBroken', { c: cn(mineB.deal) })) : null))
       : h('div', { class: 'fh-countbox' }, h('small', null, t('fh.flipping')));
     const opp = h('div', { class: 'fh-arena-row opp' },
       h('div', { class: 'fh-who-box' }, face(q, 'fh-big-face'), h('div', { class: 'col' }, h('b', { class: 'fh-who-name' }, ui.name(q)), h('span', { class: 'fh-left-chip' }, t('fh.leftN', { n: leftNow(q) })))),
@@ -266,7 +288,7 @@ function history(v: FhView): HTMLElement | null {
   if (!past.length) return null;
   return h('details', { class: 'fh-history' }, h('summary', null, t('fh.history', { n: past.length })),
     [...past].reverse().map((r) => h('div', { class: 'fh-hist-r' }, h('b', null, t('fh.roundShort', { n: r.round + 1 })),
-      r.bouts.map((b) => h('span', { class: 'fh-hist-b' }, face(b.a, 'fh-mini'), h('i', { class: `fh-dot c-${b.ca}` }), h('i', { class: `fh-dot c-${b.cb}` }), face(b.b, 'fh-mini'))))));
+      r.bouts.map((b) => h('span', { class: 'fh-hist-b' }, face(b.a, 'fh-mini'), fhIcon(b.ca, 'sm'), fhIcon(b.cb, 'sm'), face(b.b, 'fh-mini'))))));
 }
 
 export function renderFh(v: FhView, ui: MatchUi): { main: Child; side?: Child } {

@@ -7,7 +7,7 @@ import { t } from '../i18n/i18n';
 import { FH_BEATS, FH_COLORS, FH_MAX_VS, FH_PER_COLOR, FH_ROUNDS, FH_TOTAL, type FhColor } from '../matches/fh';
 import { face } from './art';
 import { h } from './dom';
-import { fhCard, fhRing } from './games/fh';
+import { fhCard, fhRing, fhRingArt } from './games/fh';
 import { big, card, col, row, titleCard } from './slidekit';
 import { sayPrompt } from './slidekit';
 import type { TutCtx, VoicedGuide } from './voicetut';
@@ -34,7 +34,7 @@ export function fhVoiced(ctx: TutCtx = {}): VoicedGuide {
         id: 'hand', title: t('sl.fh.hand.t'), text: t('sl.fh.hand.v', { per: FH_PER_COLOR, total: FH_TOTAL }),
         build: () => ({ el: col('', h('div', { class: 'fh' }, h('div', { class: 'fh-hand' }, FH_COLORS.map((c) => fhCard(c, { big: true, n: FH_PER_COLOR })))), row('', big(FH_TOTAL, t('sl.fh.hand.goal')))) }),
       },
-      { id: 'ring', title: t('sl.fh.ring.t'), text: t('sl.fh.ring.v'), build: () => ({ el: h('div', { class: 'fh', style: 'transform:scale(1.5)' }, fhRing()) }) },
+      { id: 'ring', title: t('sl.fh.ring.t'), text: t('sl.fh.ring.v'), build: () => ({ el: col('', h('div', { class: 'fh fh-ring-slide' }, fhRingArt()), h('div', { class: 'fh' }, fhRing())) }) },
       {
         id: 'bout', title: t('sl.fh.bout.t'), text: t('sl.fh.bout.v'),
         build: () => ({ el: col('', bout('red', 'red', other, t('fh.r.same')), bout('red', 'green', other, t('fh.r.win')), bout('blue', 'green', other, t('fh.r.lose'))) }),
