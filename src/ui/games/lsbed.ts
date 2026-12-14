@@ -25,6 +25,7 @@ import { faceSource } from '../art';
 import { button, choose, closeLayer, fade, h, openLayer, type Layer } from '../dom';
 import { canvasImage, setWorldCanvas } from '../worldcanvas';
 import { lsArt, put } from './lsart';
+import { lsKey } from './lssay';
 
 export const LS_BED = 'ls_bed';
 const W = 12;
@@ -66,6 +67,8 @@ export interface LsBedHost {
   whisper: (a: CharId, b: CharId) => string[];
   /** 持ち時間の残り（ミリ秒） */
   left: () => number;
+  /** 話し手から相手への間柄の札（lssay.ts） */
+  rel: (id: CharId, o: CharId) => string[];
 }
 
 export function lsBedroom(host: LsBedHost) {
@@ -223,6 +226,9 @@ export function lsBedroom(host: LsBedHost) {
     const b = s.p[id].bed;
     if (b === -1) return 'tatami';
     if (b !== undefined && (bedsNow()[b]?.people.length ?? 0) >= 2) return 'two';
+    // 原案500（暖房器具・毛布）：暖房が点いている・毛布をかけた夜は、それに触れる
+    if (heatNow() > 0 && (id.length + s.stage) % 2 === 0) return 'heater';
+    if (s.p[id].bag.blanket > 0) return 'blanket';
     return 'calm';
   }
   function lieDown(id: CharId) {
@@ -315,6 +321,13 @@ export function lsBedroom(host: LsBedHost) {
     Sound.se('doorOpen');
     // 暖房を持っている人がいれば、入ってすぐ点ける音
     if (heatNow() > 0) window.setTimeout(() => !disposed && Sound.se('lsHeaterOn'), 1200);
+    // 原案500（寝具を見た反応）：仲間の1人が布団の数と質に触れる
+    const look = mates()[0];
+    if (look) {
+      const beds = bedsNow();
+      const k = !beds.length ? 'none' : beds.length < alive().length ? 'few' : beds.some((b) => b.good) ? 'good' : 'enough';
+      window.setTimeout(() => !disposed && on && speak(look, host.tl(`bedroom.${k}`, look)), 1600);
+    }
     paint(true);
     requestRender();
     await fade(false, 300);
@@ -453,7 +466,9 @@ export function lsBedroom(host: LsBedHost) {
     requestRender();
   }
   async function askHero(from: CharId) {
-    host.say(from, host.tl('bed.ask', from, { name: host.name('hero') }));
+    // 原案500（一緒に寝る誘い）：恋人・親しい・布団が足りない・凍えている・損得で、誘い方を変える
+    const few = bedsNow().length < alive().length;
+    host.say(from, host.tl(lsKey('bed.ask', ...host.rel(from, 'hero').filter((x) => x === 'lover' || x === 'close' || x === 'grown'), s.p[from].g.t < 35 && 'freeze', few && 'few', 'reason'), from, { name: host.name('hero') }));
     const yes = await choose<boolean>(t('ls.sleep.asked', { name: host.name(from) }), h('div', { class: 'dim small' }, t('ls.sleep.askedNote')), [
       { label: t('ls.sleep.yes'), value: true, kind: 'primary', hint: t('ls.sleep.yesSub') },
       { label: t('ls.sleep.no'), value: false, hint: t('ls.sleep.noSub') },

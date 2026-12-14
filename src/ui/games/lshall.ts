@@ -38,6 +38,7 @@ import { bagIcon, bagOpenIcon, eventText, itemArtBig, LS_BAG_COLORS, gaugeBars, 
 import { lsRooms, type LsSmallRoom } from './lsroom';
 import { lsInfoRoom } from './lsinfo';
 import { LS_BED, lsBedroom } from './lsbed';
+import { lsKey, lsRelTags } from './lssay';
 
 export const LS_COMMON = 'ls_common';
 /** キッチンとトイレの大画面の絵（12-14 納品 FALSE_CROWN_UI_ls_kitchen_wc_v2、論理 1136×470） */
@@ -285,6 +286,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     line: (key, id, vars) => tn(`ls.say.${key}`, id, vars),
     whisper: (a, b) => wallScript(a, b),
     left: () => { const lim = lsPhaseMs(s, 'hero'); return lim ? lim - (s.t - s.phaseAt) : 1; },
+    rel: (id, o) => rel(id, o),
   });
 
   // ---- 小部屋（歩いて探す。lsroom.ts） ----
@@ -297,6 +299,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       game.actors.hero.pos.dir = 'down';
       applyRules();
       requestRender();
+      heroBack(room);
     },
     left: () => { const lim = lsPhaseMs(s, 'hero'); return lim ? lim - (s.t - s.phaseAt) : 1; },
   });
@@ -310,11 +313,21 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       game.actors.hero.pos.dir = 'down';
       applyRules();
       requestRender();
+      heroBack('info');
     },
     left: () => { const lim = lsPhaseMs(s, 'hero'); return lim ? lim - (s.t - s.phaseAt) : 1; },
     name,
     line: (key, id, vars) => tn(`ls.say.${key}`, id, vars),
+    rel: (id, o) => rel(id, o),
   });
+  /** 原案500（帰室時の反応）：先に戻っていた仲間の1人が、戻った主人公に一言（見て分かることだけ） */
+  function heroBack(room: LsRoom) {
+    const g = heroTeam();
+    if (dead || !g || s.phase !== 'rooms') return;
+    const sp = lsAlive(s, g).find((x) => x !== 'hero' && (s.p[x].out || s.p[x].room === 'stay') && hashOf(x, 20) % 2 === 0);
+    if (!sp) return;
+    window.setTimeout(() => !dead && say(sp, tl(lsKey('back', lsDanger(s.p.hero.g) === 'danger' && 'danger', room === 'info' && 'info', ...rel(sp, 'hero').filter((x) => x === 'lover' || x === 'close' || x === 'distrust')), sp, { room: roomName(room) })), 900);
+  }
   /** 小部屋か変電室の中（共用部屋の操作を止める） */
   const inSide = () => rooms.active() || info.active();
 
@@ -342,6 +355,8 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (id === 'hero' || key.startsWith('last.') || !s.p[id]?.alive || !arena()) return text;
     return lsWeakSpeech(text, lsDanger(s.p[id].g));
   };
+  /** 話し手から相手への間柄の札（lssay.ts） */
+  const rel = (id: CharId, o: CharId) => lsRelTags(s, game, ctx, id, o);
   const lineOf = (id: CharId) => {
     const l = lines.get(id);
     return l && l.until > game.simTime ? l.text : null;
@@ -379,7 +394,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       switch (e.kind) {
         case 'box': { const sp = other([]); if (sp) say(sp, tl('boxFull', sp)); break; }
         case 'boxEmpty': { const sp = other([]); if (sp) say(sp, tl('boxEmpty', sp)); Sound.se('error'); break; }
-        case 'defied': { const sp = other([e.who!]); if (sp) say(sp, tl('react.defied', sp, { room: roomName(s.p[e.who!].plan ?? 'stay') })); break; }
+        case 'defied': { const sp = other([e.who!]); if (sp) say(sp, tl(lsKey('react.defied', ...rel(sp, e.who!)), sp, { room: roomName(s.p[e.who!].plan ?? 'stay') })); break; }
         case 'lockedOut': if (e.who) say(e.who, tl('locked', e.who)); break;
         case 'showAsk': if (e.who) say(e.who, tl('ask', e.who)); break;
         case 'shown': if (e.who) say(e.who, tl('show', e.who)); break;
@@ -387,20 +402,56 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         case 'stash': { const sp = e.to && e.to !== 'hero' ? e.to : other([e.who!]); if (sp) say(sp, tl('stash', sp)); Sound.se('error'); break; }
         case 'clean': if (e.to) say(e.to, tl('clean', e.to)); if (e.who) setTimeout(() => !dead && say(e.who!, tl('suspected', e.who!)), 1600); break;
         case 'appeal': if (e.who) say(e.who, tl(`appeal.${e.reason ?? 'team'}`, e.who, { item: t(`ls.item.${e.item ?? 'water'}`) })); break;
-        case 'gave': if (e.to) say(e.to, tl('thanks', e.to)); break;
-        case 'withheld': if (e.who) say(e.who, tl('giveNo', e.who)); break;
+        case 'gave': if (e.to) say(e.to, tl(lsKey('thanks', ...(e.who ? rel(e.to, e.who) : [])), e.to)); break;
+        case 'withheld': if (e.who) say(e.who, tl(lsKey('giveNo', lsDanger(s.p[e.who].g) !== 'safe' && 'need', ...(e.to ? rel(e.who, e.to) : [])), e.who)); break;
+        // 原案500：人前で口にした（見ていた1人の一言）・知っている数より多く口にした
+        case 'ate': { if (!e.who) break; const sp = other([e.who]); if (sp && hashOf(sp, 3) % 3 === 0) say(sp, tl(lsKey('ate.see', lsDanger(s.p[e.who].g) !== 'safe' && 'need', s.stage >= LS_STAGES && 'last', ...rel(sp, e.who)), sp, { name: name(e.who) })); break; }
+        case 'ateStash': { if (!e.who) break; const sp = other([e.who]); if (sp) say(sp, tl(lsKey('ate.over', ...rel(sp, e.who)), sp, { name: name(e.who) })); break; }
+        // 上着を着た・カイロを使った（本人のつぶやき、主人公なら仲間の一言）
+        case 'wear': { if (!e.who) break; if (e.who !== 'hero') { if (hashOf(e.who, 4) % 2 === 0) say(e.who, tl('wear.self', e.who)); break; } const sp = other([]); if (sp) say(sp, tl(lsKey('wear.see', lsDanger(s.p[sp].g) !== 'safe' && s.p[sp].g.t < 40 && 'envy', ...rel(sp, 'hero')), sp)); break; }
+        case 'warm': { if (!e.who) break; if (e.who !== 'hero') { say(e.who, tl(lsKey('warm.self', s.p[e.who].g.t < 25 && 'danger'), e.who)); break; } const sp = other([]); if (sp && hashOf(sp, 6) % 2 === 0) say(sp, tl(lsKey('warm.see', s.p[sp].g.t < 35 && 'ask', ...rel(sp, 'hero')), sp)); break; }
+        // 卓で内緒話をしていた2人（3人目に見えた）。主人公が2人のどちらかなら、3人目の一言
+        case 'whisper': { const third = lsAlive(s, g).find((x) => x !== e.who && x !== e.to); if (third && third !== 'hero' && (e.who === 'hero' || e.to === 'hero')) say(third, tl(lsKey('whisper.see', ...rel(third, 'hero')), third)); break; }
+        case 'pactKept': if (e.to && e.to !== 'hero' && e.who === 'hero') say(e.to, tl('pactKept', e.to)); break;
+        // 申告した数を卓に出せなかった
+        case 'short': { if (!e.who) break; if (e.who !== 'hero') say(e.who, tl('short.self', e.who)); const sp = other([e.who]); if (sp) window.setTimeout(() => !dead && say(sp, tl(lsKey('short.see', ...rel(sp, e.who!)), sp, { name: name(e.who!) })), 1500); break; }
+        // 倒れた人のリュックが開いた（中身は残った人で分ける）。報告より多く入っていたら、それにも触れる
+        case 'bagOpened': { if (!e.who) break; const sp = other([e.who]); if (sp) window.setTimeout(() => !dead && say(sp, tl(lsKey('inherit', (e.n ?? 0) > 0 && 'hidden', ...rel(sp, e.who!)), sp, { name: name(e.who!) })), 2600); break; }
+        // 調理できなかった（キッチンが使えない・食材がない）
+        case 'noCook': { const sp = other([]); if (sp) say(sp, tl(lsKey('cook.cannot', (heroTeam()?.locks ?? []).includes('kitchen') ? 'locked' : (e.n ?? 0) > 0 ? 'nobody' : 'none'), sp)); break; }
         case 'chilled': Sound.se('lsWind'); break;
         // 段階③：食後に体調を崩した（誰が混ぜたかは出ない）。本人のつぶやきと、見ていた1人の一言
         case 'sick': {
           Sound.se('lsShiver');
           if (e.who && e.who !== 'hero') say(e.who, tl('sick', e.who));
           const seen = lsAlive(s, g).find((id) => id !== 'hero' && id !== e.who);
-          if (seen && e.who) window.setTimeout(() => say(seen, tl('sickSeen', seen, { name: name(e.who!) })), 1600);
+          // 見ていた人：親しければ心配、作った人を疑っていれば作った人に聞く、ほかは様子を見る（誰が混ぜたかは誰にも分からない）
+          const cook = g.cook && g.cook !== e.who && g.cook !== seen ? g.cook : null;
+          if (seen && e.who) window.setTimeout(() => say(seen, tl(lsKey('sickSeen', ...rel(seen, e.who!).filter((x) => x === 'close' || x === 'lover'), cook && rel(seen, cook).includes('distrust') && 'askCook', hashOf(seen, 7) % 2 === 0 && 'calm'), seen, { name: name(e.who!), cook: cook ? name(cook) : '' })), 1600);
           break;
         }
-        case 'died': Sound.se('lsCollapse'); break;
-        case 'meal': Sound.se('lsDishes'); for (const id of lsAlive(s, g)) if (id !== 'hero' && id !== e.who && hashOf(id) % 2 === 0) say(id, tl(e.reason === 'gauge' ? (hashOf(id, 5) % 2 ? 'mealFew' : 'mealFail') : 'mealOk', id));
+        // 仲間が倒れた：残った仲間の一言（間柄で変わる）
+        case 'died': {
+          Sound.se('lsCollapse');
+          if (!e.who || e.who === 'hero') break;
+          const sp = other([e.who]);
+          if (sp) window.setTimeout(() => !dead && say(sp, tl(lsKey('died', ...rel(sp, e.who!), hashOf(sp, 9) % 2 === 0 && 'calc'), sp, { name: name(e.who!) })), 1400);
           break;
+        }
+        case 'meal': {
+          Sound.se('lsDishes');
+          const cook = e.who;
+          // 作った人：失敗したら謝る（主人公は自分で）
+          if (cook && cook !== 'hero' && e.reason === 'gauge') say(cook, tl('cookSorry', cook));
+          for (const id of lsAlive(s, g)) {
+            if (id === 'hero' || id === cook || hashOf(id) % 2 !== 0) continue;
+            const r = cook ? rel(id, cook) : [];
+            const key = e.reason === 'gauge' ? (hashOf(id, 5) % 2 ? 'mealFew' : lsKey('mealFail', r.includes('distrust') && 'doubt', (r.includes('close') || r.includes('lover')) && 'soft'))
+              : lsKey('mealOk', cook && hashOf(id, 8) % 2 === 0 && 'cook', lsAlive(s, g).length <= 2 && 'few');
+            window.setTimeout(() => !dead && say(id, tl(key, id, { name: cook ? name(cook) : '' })), cook && cook !== 'hero' && e.reason === 'gauge' ? 1700 : 0);
+          }
+          break;
+        }
         case 'pactBroken': if (e.to) say(e.to, tl('pactBroken', e.to)); break;
         case 'cookBy': if (e.who && e.who !== 'hero') say(e.who, tl(s.p[e.who].cv === 'vol' ? 'cookVol' : 'cookYes', e.who)); break;
         case 'cookRefused': if (e.who) say(e.who, tl('cookNo', e.who)); break;
@@ -418,9 +469,17 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         case 'yielded': if (e.to && e.to !== 'hero' && e.who === 'hero') say(e.to, tl('dup.thanks', e.to)); break;
         // 寝室：一緒に寝るのを受けた・断った・外された（12-14 極寒）
         // 寝室の中の一言は寝室の絵の吹き出しに（横になっている人は顔の上）
-        case 'bedShare': if (e.to && e.to !== 'hero') say(e.to, tl('bed.yes', e.to, { name: name(e.who!) })); break;
-        case 'bedRefused': if (e.who && e.who !== 'hero') say(e.who, tl('bed.no', e.who, { name: name(e.to!) })); break;
-        case 'leftOut': if (e.who && e.who !== 'hero') say(e.who, tl('bed.left', e.who)); break;
+        case 'bedShare': if (e.to && e.to !== 'hero') say(e.to, tl(lsKey('bed.yes', ...rel(e.to, e.who!), hashOf(e.to, 10) % 2 === 0 && 'reason'), e.to, { name: name(e.who!) })); break;
+        case 'bedRefused': if (e.who && e.who !== 'hero') say(e.who, tl(lsKey('bed.no', ...rel(e.who, e.to!).filter((x) => x === 'distrust' || x === 'rival'), hashOf(e.who, 11) % 2 === 0 && 'space'), e.who, { name: name(e.to!) })); break;
+        case 'leftOut': {
+          if (!e.who || e.who === 'hero') break;
+          // 外された人：2人のどちらかと親しければ焼きもち、信用していなければ疑い、ほかは寒さか割り切り
+          const pair = lsAlive(s, g).filter((x) => x !== e.who);
+          const r = pair.flatMap((x) => rel(e.who!, x));
+          say(e.who, tl(lsKey('bed.left', (r.includes('close') || r.includes('lover')) && 'jealous', r.includes('distrust') && 'doubt', hashOf(e.who, 12) % 2 === 0 ? 'cold' : 'calm'), e.who));
+          break;
+        }
+        case 'heater': if (e.who) { const sp = lsAlive(s, g).find((x) => x !== 'hero' && x !== e.who); if (sp) window.setTimeout(() => !dead && say(sp, tl('heater.thanks', sp, { name: name(e.who!) })), 1800); } break;
         // 外された人が2人の足元で一言（主人公も。2人の頭の上に出す）
         case 'visit': bed.onVisit(e); break;
         default: break;
@@ -446,6 +505,16 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       say(sp, tl(n <= (it === 'water' ? 2 : 0) ? 'react.low' : 'react.good', sp, { n: `${name(id)}の${t(`ls.item.${it}`)}${n}` }));
     }
   }
+  /** 原案500（寝室への移動）：夕食の後、仲間の1人が寝室の話をする（眠い・寒い・言い合いの後） */
+  function toBedLine() {
+    const g = heroTeam();
+    if (dead || !g || s.phase !== 'next') return;
+    const sp = lsAlive(s, g).find((x) => x !== 'hero' && hashOf(x, 19) % 2 === 0) ?? lsAlive(s, g).find((x) => x !== 'hero');
+    if (!sp) return;
+    const p = s.p[sp];
+    const fought = (s.events[s.p.hero.team] ?? []).some((e) => e.stage === s.stage && (e.kind === 'protestWon' || e.kind === 'withheld' || e.kind === 'pactBroken' || e.kind === 'stash'));
+    window.setTimeout(() => !dead && s.phase === 'next' && say(sp, tl(lsKey('tobed', p.g.r < 35 && 'tired', p.g.t < 35 && 'cold', fought && 'after', s.stage >= LS_STAGES - 1 && 'late'), sp)), 2400);
+  }
   /** 最後の一言（関係と直前の行動で変わる） */
   function lastWords(id: CharId): string {
     const gave = [...s.debts].reverse().find((d) => d.to === id && d.kind === 'gave');
@@ -454,7 +523,10 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (opened?.n) return tl('last.self', id);
     if (gave) return tl('last.thanks', id, { name: gave.from === 'hero' ? t('cin.me') === '私' ? 'あなた' : name(gave.from) : name(gave.from) });
     if (withheld) return tl('last.grudge', id, { name: withheld.from === 'hero' ? 'あなた' : name(withheld.from) });
-    return tl('last.plain', id);
+    // 原案500（失格本人の反応）：まだ仲間が残っていれば託す一言、ほかは悔しさか、何がいけなかったのか
+    const team = s.teams[s.p[id].team];
+    const left = team ? lsAlive(s, team).filter((x) => x !== id) : [];
+    return tl(lsKey('last.plain', left.length > 0 && hashOf(id, 14) % 2 === 0 && 'team', hashOf(id, 15) % 2 === 0 ? 'why' : 'regret'), id);
   }
 
   // ---- 卓の窓 ----
@@ -548,7 +620,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     else if (s.phase === 'sleep') { closeBoard(); walk.clear(); if (heroAlive()) void bed.enter(); }
     else if (s.phase === 'rooms') { closeBoard(); walk.clear(); gather = 'done'; setChoices(null); }
     else if (s.phase === 'talk') { reactDeclares(); seatTeam(); maybeBoard(); }
-    else if (s.phase === 'next') { closeBoard(); void upEvent('end').then(() => afterMealToilet()); }
+    else if (s.phase === 'next') { closeBoard(); void upEvent('end').then(() => { afterMealToilet(); toBedLine(); }); }
     else if (s.phase === 'kitchen') { cookAt = s.t + 5200; closeBoard(); if (heroTeam()?.cook === 'hero') void heroKitchen(); else if (heroTeam()?.cook) toast(t('ls.cook.watch', { name: name(heroTeam()!.cook!) })); }
     else if (s.phase === 'meal') { closeBoard(); void mealScene(); }
     else maybeBoard();
@@ -832,7 +904,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       if (heldMeet && m.t !== 'plan') { nextAt.set(id, s.t + 4000); continue; }
       if (m.t === 'pulse') { nextAt.set(id, s.t + 800); continue; }
       const ok = npcAct(id, m);
-      if (ok && heroIds.includes(id) && m.t === 'plan') say(id, tl(`plan.${m.dest}`, id));
+      if (ok && heroIds.includes(id) && m.t === 'plan') say(id, tl(lsKey(`plan.${m.dest}`, m.dest !== 'info' && m.dest !== 'stay' && lsDanger(s.p[id].g) !== 'safe' && 'low'), id));
       if (ok && heroIds.includes(id) && m.t === 'chat') onNpcChat(id, m);
       // 同じ場面でもう1手（会議の札→決定）は少し間をあける
       nextAt.set(id, s.t + (heroIds.includes(id) ? 900 + (hashOf(id, 3) % 5) * 300 : 200));
@@ -1072,7 +1144,14 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (lsTrustOf(lsView(s, npc), ctx(npc), 'hero') < 30) return { text: tn('ls.say.greet.cold', npc), expr: 'wary' };
     if (d === 'uneasy') return { text: tn('ls.say.greet.uneasy', npc), expr: 'normal' };
     if (s.phase === 'rooms' && p.out && s.p.hero.out) return { text: tn('ls.say.greet.back', npc), expr: 'normal' };
-    return { text: tn('ls.say.greet.fine', npc), expr: 'normal' };
+    // 原案500（通常会話・感謝と恩返し・仲間の状態を心配）：主人公が危ない・この競技で受けた恩や恨み・間柄で、最初の一言を変える
+    const r = rel(npc, 'hero');
+    const debt = [...s.debts].reverse().find((x) => x.from === 'hero' && x.to === npc);
+    if (lsDanger(s.p.hero.g) === 'danger' && !r.includes('distrust')) return { text: tn(`ls.say.${lsKey('greet.worry', ...r)}`, npc), expr: 'sad' };
+    if (debt && (debt.kind === 'withheld' || debt.kind === 'pactBroken')) return { text: tn('ls.say.greet.grudge', npc), expr: 'wary' };
+    if (debt && (debt.kind === 'gave' || debt.kind === 'pactKept')) return { text: tn('ls.say.greet.owed', npc), expr: 'smile' };
+    const k = lsKey('greet.fine', ...r, s.stage === 1 && 'new');
+    return { text: tn(`ls.say.${k}`, npc), expr: k.endsWith('.lover') || k.endsWith('.close') || k.endsWith('.grown') ? 'smile' : 'normal' };
   }
   function talk(npc: NpcId): HallCommand[] {
     if (s.phase === 'forming') {
@@ -1485,14 +1564,33 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     let topic = 'fine';
     let speaker = al[hashOf('up', 1) % al.length];
     const vars: Record<string, string> = {};
+    // 原案500（到着：ロック・最終局面・残りの人数・前の夜の布団・部屋の冷え）
+    const locks = g.locks ?? [];
+    const lastBeds = g.lastNight?.beds ?? [];
+    const heroPair = lastBeds.find((b) => b.people.length >= 2 && b.people.includes('hero'));
+    const pairMate = heroPair?.people.find((x) => x !== 'hero' && al.includes(x));
+    const leftMate = heroPair ? al.find((x) => !heroPair.people.includes(x)) : undefined;
+    const chilled = (s.events[s.p.hero.team] ?? []).some((e) => e.kind === 'chilled' && e.stage === s.stage - 1);
+    let sub: (string | false)[] = [];
     if (s.stage === 1) topic = 'first';
-    else if (fallen.length) { topic = 'loss'; vars.name = name(fallen[0]); }
+    else if (fallen.length) { topic = 'loss'; vars.name = name(fallen[0]); sub = rel(speaker, fallen[0]); }
     else if (lsDanger(s.p[byLow[0]].g) !== 'safe') { topic = 'need'; speaker = byLow[0]; vars.room = roomName(needRoom(speaker)); }
+    else if (locks.length) {
+      topic = 'lock';
+      const f = locks.includes('water') ? 'water' : locks.includes('food') ? 'food' : locks[0];
+      vars.room = t(`ls.fac.${f}`);
+      const stock = (f === 'water' && s.p[speaker].bag.water >= 2) || (f === 'food' && s.p[speaker].bag.bread + s.p[speaker].bag.can >= 2);
+      sub = [locks.length >= 2 && 'many', stock && 'stock', f];
+    } else if (s.stage >= LS_STAGES) topic = 'final';
+    else if (pairMate && hashOf(pairMate, 16) % 2 === 0) { topic = 'slept'; speaker = pairMate; vars.name = name('hero'); sub = rel(speaker, 'hero'); }
+    else if (leftMate && hashOf(leftMate, 17) % 2 === 0) { topic = 'left'; speaker = leftMate; vars.name = name(pairMate ?? 'hero'); sub = rel(speaker, 'hero'); }
+    else if (chilled) topic = 'chilled';
     else if (g.box === 'empty') topic = 'boxEmpty';
     else if (g.box === 'full') topic = 'box';
-    const lines = [{ who: speaker, text: tl(`ev.start.${topic}`, speaker, vars), expr: topic === 'loss' ? 'sad' : exprFor(speaker) }];
+    else if (lsAlive(s, g).length === 2) topic = 'two';
+    const lines = [{ who: speaker, text: tl(lsKey(`ev.start.${topic}`, ...sub), speaker, vars), expr: topic === 'loss' ? 'sad' : topic === 'slept' ? 'smile' : topic === 'left' || topic === 'chilled' ? 'wary' : exprFor(speaker) }];
     const other = al.find((x) => x !== speaker);
-    if (other) lines.push({ who: other, text: tl(['need', 'loss', 'boxEmpty'].includes(topic) ? 'ev.chime.grim' : 'ev.chime.up', other), expr: exprFor(other) });
+    if (other) lines.push({ who: other, text: tl(['need', 'loss', 'boxEmpty', 'lock', 'chilled', 'left'].includes(topic) ? 'ev.chime.grim' : topic === 'final' ? 'ev.chime.final' : 'ev.chime.up', other), expr: exprFor(other) });
     return { tag: t('ls.up.start', { n: s.stage }), speaker, lines, picks: upPicks(topic, vars), vars };
   }
   function endScript(al: CharId[]): UpScript {
@@ -1510,16 +1608,27 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const yielded = find((e) => e.kind === 'yielded' && e.who === 'hero' && mate(e.to));
     const meal = find((e) => e.kind === 'meal' && !!e.who && e.reason === 'gauge');
     const low = [...al].sort((a, b) => minG(a) - minG(b))[0];
-    if (took) { topic = 'grudge'; speaker = took.to!; vars.what = t('ls.what.protest', { item: itemName(took.item ?? 'water') }); }
+    // 原案500（食後の異変・予定変更の目撃・リュックの確認の後・夕食の感想）
+    const sick = find((e) => e.kind === 'sick' && !!e.who && (e.who === 'hero' || mate(e.who)));
+    const defied = find((e) => e.kind === 'defied' && e.who === 'hero');
+    const cleared = find((e) => e.kind === 'clean' && e.who === 'hero' && mate(e.to));
+    const cooked = find((e) => e.kind === 'meal' && e.who === 'hero' && e.reason !== 'gauge');
+    if (sick) { topic = 'sick'; speaker = sick.who !== 'hero' ? sick.who! : speaker; vars.name = name(sick.who!); }
+    else if (took) { topic = 'grudge'; speaker = took.to!; vars.what = t('ls.what.protest', { item: itemName(took.item ?? 'water') }); }
     else if (held) { topic = 'grudge'; speaker = held.to!; vars.what = t(held.kind === 'withheld' ? 'ls.what.withheld' : 'ls.what.pact'); }
     else if (lost) { topic = 'took'; speaker = lost.who!; vars.item = itemName(lost.item ?? 'water'); }
+    else if (defied && hashOf('defied', 3) % 2 === 0) { topic = 'defied'; vars.room = roomName(s.p.hero.plan ?? 'stay'); speaker = al.find((x) => rel(x, 'hero').includes('distrust')) ?? speaker; }
+    else if (cleared) { topic = 'clean'; speaker = cleared.to!; }
     else if (backed) { topic = 'thanks'; speaker = backed.to!; vars.what = t('ls.what.side'); }
     else if (gave) { topic = 'thanks'; speaker = gave.to!; vars.what = t('ls.what.gave', { item: itemName(gave.bag!.water ? 'water' : 'bread') }); }
     else if (yielded) { topic = 'thanks'; speaker = yielded.to!; vars.what = t('ls.what.yield', { room: roomName(yielded.room ?? 'water') }); }
+    else if (cooked) topic = 'cooked';
     else if (meal && mate(meal.who) && meal.who !== 'hero') { topic = 'mealFail'; speaker = al.find((x) => x !== meal.who) ?? speaker; vars.name = name(meal.who!); }
     else if (lsDanger(s.p[low].g) !== 'safe') { topic = 'low'; speaker = low; vars.room = roomName(needRoom(low)); }
-    const expr = topic === 'grudge' ? 'wary' : topic === 'thanks' ? 'smile' : exprFor(speaker);
-    return { tag: t('ls.up.end', { n: s.stage }), speaker, lines: [{ who: speaker, text: tl(`ev.end.${topic}`, speaker, vars), expr }], picks: upPicks(`end.${topic}`, vars), vars };
+    const expr = topic === 'grudge' || topic === 'defied' ? 'wary' : topic === 'thanks' || topic === 'cooked' ? 'smile' : topic === 'sick' ? 'pale' : exprFor(speaker);
+    // 体調を崩した本人が主人公なら、仲間が気づかう形（self）。仲間なら本人のつぶやき
+    const key = topic === 'sick' ? lsKey('ev.end.sick', sick?.who === 'hero' && 'hero') : lsKey(`ev.end.${topic}`, ...(topic === 'thanks' || topic === 'grudge' || topic === 'defied' ? rel(speaker, 'hero') : []));
+    return { tag: t('ls.up.end', { n: s.stage }), speaker, lines: [{ who: speaker, text: tl(key, speaker, vars), expr }], picks: upPicks(topic === 'sick' && sick?.who === 'hero' ? 'end.sickHero' : `end.${topic}`, vars), vars };
   }
   /**
    * アップ絵の会話。いつもの会話の画面（playStory：左にアップ絵・下に台詞の枠、後ろはフィールド）と、いつもの選択の窓（choose）。
@@ -1546,7 +1655,12 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (dead) return;
     const g = heroTeam();
     const al = g ? lsAlive(s, g).filter((x) => x !== 'hero') : [];
-    if (!heroAlive() || !al.length) { if (kind === 'start') { gather = 'table'; maybeBoard(); } return; }
+    if (!heroAlive() || !al.length) {
+      // 原案500（一人になった後）：主人公ひとりの到着は、自分のつぶやきだけ
+      if (kind === 'start' && heroAlive() && s.stage > 1) say('hero', t(`ls.mono.alone.${s.stage >= LS_STAGES ? 'final' : hashOf('hero', 18) % 3}`), 4200);
+      if (kind === 'start') { gather = 'table'; maybeBoard(); }
+      return;
+    }
     if (kind === 'start') gather = 'event';
     busy = true;
     closeBoard();
@@ -1842,7 +1956,9 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       if (lsDanger(p.g) === 'safe') return null;
       const m = Math.min(p.g.w, p.g.f, p.g.t, p.g.r);
       const low = m === p.g.t ? 'cold' : m === p.g.w ? 'thirst' : m === p.g.f ? 'hungry' : 'tired';
-      return tl(`mur.${low}`, id);
+      // 原案500（不足・危険の呟き）：2つ以上が弱っていれば「どれから」、危ない時は強い言い方
+      if ([p.g.w, p.g.f, p.g.t, p.g.r].filter((x) => x < 30).length >= 2 && hashOf(id, 13) % 2 === 0) return tl('mur.multi', id);
+      return tl(lsKey(`mur.${low}`, lsDanger(p.g) === 'danger' && 'danger'), id);
     },
     extras: [
       { label: t('ls.cmd.team'), show: () => arena() && heroAlive() && !inSide() && !inWc, run: async () => openTeam() },

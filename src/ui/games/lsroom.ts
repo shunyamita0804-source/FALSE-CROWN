@@ -505,7 +505,12 @@ export function lsRooms(host: LsRoomHost) {
         host.after();
       }
       const got = LS_ITEMS.filter((it) => taken[it] > 0).map((it) => `${itemName(it)}+${taken[it]}`);
-      say(got.length ? got.join(' ') : '……何もなかった');
+      // 原案500（食糧庫・備品室で見つけた時のつぶやき）：目立つ物か、何もなかった・満杯の時だけ。見つけた数は先に出す
+      const p = s.p.hero;
+      const top = (['spoiled', 'heater', 'can', 'cook', 'blanket', 'coat2', 'coat1', 'kairo'] as LsItem[]).find((it) => taken[it] > 0);
+      const mono = !got.length ? `ls.mono.found.none.${spot % 3}` : bagSum(p.bag) + bagSum(p.hand) >= LS_CAP ? 'ls.mono.found.full' : top ? `ls.mono.found.${top}` : '';
+      say(got.length ? got.join(' ') : t(mono));
+      if (got.length && mono) window.setTimeout(() => say(t(mono), 1800), 1500);
       paint(true);
       requestRender();
     }

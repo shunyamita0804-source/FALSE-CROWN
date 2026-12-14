@@ -13,7 +13,7 @@ import { requestRender } from '../../display/renderGate';
 import { t } from '../../i18n/i18n';
 import { Input } from '../../input/InputState';
 import type { CharId } from '../../data/characters';
-import { bagSum, emptyBag, lsAlive, lsValid, LS_CONF, LS_ITEMS, LS_STAGES, LS_LOCKABLE, LS_TERM_FNS, type LsLockable, type LsTermFn, type Bag, type LsCall, type LsCallKind, type LsAskKind, type LsItem, type LsMemo, type LsMove, type LsScout, type LsState } from '../../matches/ls';
+import { bagSum, emptyBag, lsAlive, lsDanger, lsValid, LS_CONF, LS_ITEMS, LS_STAGES, LS_LOCKABLE, LS_TERM_FNS, type LsLockable, type LsTermFn, type Bag, type LsCall, type LsCallKind, type LsAskKind, type LsItem, type LsMemo, type LsMove, type LsScout, type LsState } from '../../matches/ls';
 import { setFieldRules } from '../../world/fieldrules';
 import { ROOMS } from '../../world/maps';
 import { placeIn } from '../../world/sim';
@@ -24,6 +24,7 @@ import { setWorldCanvas } from '../worldcanvas';
 import { itemIcon, itemName, itemsText, roomName } from './ls';
 import { canvasImage } from '../worldcanvas';
 import { put } from './lsart';
+import { lsKey } from './lssay';
 
 export const LS_INFO_ROOM = 'ls_info';
 const W = 13;
@@ -49,6 +50,8 @@ export interface LsInfoHost {
   name: (id: CharId) => string;
   /** 人ごとの口調の台詞（ls.say.<key>） */
   line: (key: string, id: CharId, vars?: Record<string, string | number>) => string;
+  /** 話し手から相手への間柄の札（lssay.ts） */
+  rel: (id: CharId, o: CharId) => string[];
 }
 
 type Screen = 'top' | 'scout' | 'supply' | 'comms' | 'chill';
@@ -452,7 +455,13 @@ export function lsInfoRoom(host: LsInfoHost) {
   }
   /** 相手の返事（人ごとの口調） */
   function replyLine(c: LsCall): string {
-    if (c.res !== 'yes') return host.line('call.no', c.to);
+    // 原案500（通信の返事）：断る理由（信用できない・自分も足りない・今の仲間を優先）で言い方を変える
+    if (c.res !== 'yes') {
+      const r = host.rel(c.to, c.from);
+      const need = (c.kind === 'beg' || c.kind === 'swap') && Math.min(s.p[c.to].g.w, s.p[c.to].g.f, s.p[c.to].g.t) < 40;
+      return host.line(lsKey('call.no', r.includes('distrust') && 'distrust', c.kind === 'ally' && 'ally', need && 'need', c.kind === 'ask' && 'ask'), c.to);
+    }
+    if (c.kind === 'beg' && c.n && (c.back ?? 0) > 0 && (c.back ?? 0) < c.n) return host.line('call.yes.beg.part', c.to, { n: c.back ?? 0, item: c.item ? itemName(c.item) : '' });
     const kind = c.kind === 'ask' ? `ask.${c.ask}` : c.kind;
     return host.line(`call.yes.${kind}`, c.to, { items: c.claim ? itemsText(c.claim) || t('ls.term.nothing') : t('ls.term.nothing'), n: c.back ?? 0, item: c.item ? itemName(c.item) : '', want: c.want ? itemName(c.want) : '', about: c.about ? host.name(c.about) : '' });
   }
@@ -511,7 +520,7 @@ export function lsInfoRoom(host: LsInfoHost) {
     opts.push(tbtn(t('ls.term.in.no'), () => reply(false), { cls: 'no' }));
     return h('div', { class: 'ls-term-call' },
       h('div', { class: 'who' }, face(c.from, 'ls-face-m'), h('div', null, h('small', null, t('ls.term.incoming', { team: teamLabel(s.p[c.from].team) })), h('b', null, host.name(c.from)))),
-      h('div', { class: 'say' }, `「${host.line(`call.ask.${kind}`, c.from, v)}」`),
+      h('div', { class: 'say' }, `「${host.line(lsKey(`call.ask.${kind}`, (c.kind === 'beg' || c.kind === 'ally') && lsDanger(s.p[c.from].g) === 'danger' && 'dying', ...host.rel(c.from, 'hero').filter((x) => x === 'lover' || x === 'close' || x === 'grown' || x === 'rival')), c.from, v)}」`),
       h('div', { class: 'opts' }, ...opts));
   }
 
