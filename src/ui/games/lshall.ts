@@ -45,8 +45,8 @@ const ckArt = (name: string, cls: string) => h('img', { class: cls, src: CK(name
 /** 扉の x（マス）。左から 給水所・食糧庫・次の部屋（夜は寝室）・備品室・情報室（12-14 極寒：仮眠室→備品室） */
 const DOOR_X: Record<LsRoom | 'next', number> = { water: 3, food: 7, next: 10, supply: 13, info: 17 };
 const DOOR_ORDER: (LsRoom | 'next')[] = ['water', 'food', 'next', 'supply', 'info'];
-/** 扉の絵（備品室の正式な扉は依頼ZIP「建物 A」。届くまで前の仮眠室の扉） */
-const DOOR_ART: Partial<Record<LsRoom | 'next', string>> = { supply: 'rest' };
+/** 扉の絵（12-14 建物 A の寒い版。部屋 id と同じ名前） */
+const DOOR_ART: Partial<Record<LsRoom | 'next', string>> = {};
 /** 卓の席（3人） */
 const SEATS = [{ x: 8, y: 7 }, { x: 10, y: 9 }, { x: 12, y: 7 }];
 /** 食後（次の部屋の前）に過ごす所。席の順に、離れた所（固まらない） */
@@ -757,8 +757,8 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
             if (lsValid(s, id, { t: 'enter', room: w.room })) {
               npcAct(id, { t: 'enter', room: w.room });
               w.state = 'inside';
-              // 部屋の中で探す時間（主人公と同じくらい）
-              w.until = s.t + 15_000 + (hashOf(id) % 6) * 2500;
+              // 部屋の中で探す時間（12-14 極寒：120秒・9か所に合わせて主人公と同じくらい。主人公が卓で待てば早めに戻る）
+              w.until = s.t + 55_000 + (hashOf(id) % 6) * 9000;
               Sound.se('doorOpen');
               requestRender();
             } else {

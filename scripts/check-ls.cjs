@@ -40,45 +40,57 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     };
     if (plan === 'water') {
       const tank = (await heroP()).inRoom.tank;
-      // 12-14：「調べる」は右下の丸い行動ボタン
-      await setPos(6, 2); await page.waitForTimeout(500);
-      const actTxt = await page.locator('.touch-act .act-label').innerText();
-      if (actTxt.trim() !== '調べる') throw Error('action button does not say 調べる: ' + actTxt);
-      if (await page.locator('.ls-rhud-acts').getByRole('button', { name: '調べる', exact: true }).count()) throw Error('調べる still on the side');
-      await shot(`04-${stage}-act`);
-      await (async () => { const b = await page.locator('.touch-act button').boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(150); await page.mouse.up(); })();
-      await page.locator('.ls-close.water').waitFor({ state: 'visible', timeout: 5000 });
-      await page.waitForTimeout(300); await fits('water close'); await shot(`04-${stage}-tank`);
-      for (let k = 0; k < 12; k++) {
-        const h0 = await heroP(); if (!h0.inRoom || h0.inRoom.dry) break;
-        await page.locator('.ls-cw-spare:enabled').first().click(); await page.waitForTimeout(150);
-        if (k === 0) await shot(`04-${stage}-placed`);
-        await page.locator('.ls-cw-red').dispatchEvent('pointerdown'); await page.waitForTimeout(800);
-        if (k === 0) await shot(`04-${stage}-filling`);
-        await page.waitForTimeout(1000); await page.locator('.ls-cw-red').dispatchEvent('pointerup'); await page.waitForTimeout(200);
+      // 12-14 極寒：タンク3基（量・出の速さが基ごとに違い、空もある）。最初の基は右下の丸い行動ボタンで
+      for (let tk = 0; tk < 3; tk++) {
+        if ((await heroP()).inRoom.dry) break;
+        if (tk === 0) {
+          await setPos(3, 3); await page.waitForTimeout(500);
+          const actTxt = await page.locator('.touch-act .act-label').innerText();
+          if (actTxt.trim() !== '調べる') throw Error('action button does not say 調べる: ' + actTxt);
+          if (await page.locator('.ls-rhud-acts').getByRole('button', { name: '調べる', exact: true }).count()) throw Error('調べる still on the side');
+          await shot(`04-${stage}-act`);
+          await (async () => { const b = await page.locator('.touch-act button').boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(150); await page.mouse.up(); })();
+        } else await page.evaluate((i) => window.__lsRoom('open', i), tk);
+        await page.locator('.ls-close.water').waitFor({ state: 'visible', timeout: 5000 });
+        await page.waitForTimeout(300);
+        if (tk === 0) { await fits('water close'); await shot(`04-${stage}-tank`); }
+        for (let k = 0; k < 30; k++) {
+          const h0 = await heroP(); if (!h0.inRoom || h0.inRoom.dry || h0.inRoom.tdry?.[tk]) break;
+          const spare = page.locator('.ls-cw-spare:enabled');
+          if (await spare.count()) { await spare.first().click(); await page.waitForTimeout(150); }
+          if (k === 0 && tk === 0) await shot(`04-${stage}-placed`);
+          await page.locator('.ls-cw-red').dispatchEvent('pointerdown'); await page.waitForTimeout(800);
+          if (k === 0 && tk === 0) await shot(`04-${stage}-filling`);
+          await page.waitForTimeout(1100); await page.locator('.ls-cw-red').dispatchEvent('pointerup'); await page.waitForTimeout(450);
+        }
+        await page.locator('.ls-close-head .ls-x').click();
+        await page.locator('.ls-close').waitFor({ state: 'detached', timeout: 5000 });
+        await page.waitForTimeout(300);
       }
       const h1 = await heroP();
-      if (h1.got.water !== tank || !h1.inRoom.dry) throw Error('water did not stop at the room amount ' + JSON.stringify({ tank, got: h1.got, dry: h1.inRoom.dry }));
+      if (h1.got.water !== tank || !h1.inRoom.dry) throw Error('water did not stop at the room amount ' + JSON.stringify({ tank, got: h1.got, dry: h1.inRoom.dry, tdry: h1.inRoom.tdry }));
       await shot(`04-${stage}-dry`);
-      await page.locator('.ls-close-head .ls-x').click();
-      await page.locator('.ls-close').waitFor({ state: 'detached', timeout: 5000 });
     } else if (plan === 'food') {
       const total = (await heroP()).inRoom.spots.reduce((n, x) => n + x.bag.bread + x.bag.cook, 0);
       // 12-14：棚の前では右下の丸い行動ボタンが「調べる」。押すと大きい画面
-      await setPos(2, 2); await page.waitForTimeout(500);
+      await setPos(3, 3); await page.waitForTimeout(500);
       const actTxt = (await page.locator('.touch-act .act-label').innerText()).trim();
       if (actTxt !== '調べる') throw Error('action button does not say 調べる: ' + actTxt);
       if (await page.locator('.ls-rhud-acts').getByRole('button', { name: '調べる', exact: true }).count()) throw Error('調べる still on the side');
       if (!shots.has('act')) { shots.add('act'); await shot(`04-${stage}-act`); }
       await (async () => { const b = await page.locator('.touch-act button').boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(150); await page.mouse.up(); })(); await dig(`04-${stage}-shelf`);
-      for (let i = 1; i < 6; i++) { await page.evaluate((i) => window.__lsRoom('open', i), i); await dig(''); }
+      const nSpots = (await heroP()).inRoom.spots.length;
+      if (nSpots !== 9) throw Error('food spots ' + nSpots);
+      for (let i = 1; i < nSpots; i++) { await page.evaluate((i) => window.__lsRoom('open', i), i); await dig(i === 7 ? `04-${stage}-crate` : ''); }
       const h1 = await heroP();
       if (h1.got.bread + h1.got.cook !== total) throw Error('food search lost items ' + JSON.stringify({ total, got: h1.got }));
       await shot(`04-${stage}-food-all`);
     } else if (plan === 'supply') {
       // 12-14 極寒：備品室（棚・ロッカー6か所。カイロ・上着・毛布・暖房）。見つけた上着はその場で着られる
       const total = (await heroP()).inRoom.spots.reduce((n, x) => n + Object.values(x.bag).reduce((a, b) => a + b, 0), 0);
-      for (let i = 0; i < 6; i++) { await page.evaluate((i) => window.__lsRoom('open', i), i); await dig(i === 0 ? `04-${stage}-supply` : ''); }
+      const nSpots = (await heroP()).inRoom.spots.length;
+      if (nSpots !== 9) throw Error('supply spots ' + nSpots);
+      for (let i = 0; i < nSpots; i++) { await page.evaluate((i) => window.__lsRoom('open', i), i); await dig(i === 0 ? `04-${stage}-supply` : i === 1 ? `04-${stage}-slocker` : i === 2 ? `04-${stage}-case` : ''); }
       const h1 = await heroP();
       const got = Object.values(h1.got).reduce((a, b) => a + b, 0);
       if (got !== total) throw Error('supply search lost items ' + JSON.stringify({ total, got: h1.got }));
@@ -201,13 +213,13 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
         continue;
       }
       if (s.top === 'lsDead') { await page.locator('.ls-dead .btn').first().tap(); await page.waitForTimeout(200); continue; }
-      if (s.top === 'story' || s.top === 'choose') { if (!shots.has('upend') && s.ls.phase === 'next') { shots.add('upend'); await page.waitForTimeout(400); await shot('05-up-end'); } if (s.top === 'choose') await page.locator('.choose-dlg .choice-row .btn').first().click(); else await page.locator('.dlg-box').click(); await page.waitForTimeout(200); continue; }
+      if (s.top === 'story' || s.top === 'choose') { if (!shots.has('upend') && s.ls.phase === 'next') { shots.add('upend'); await page.waitForTimeout(400); await shot('05-up-end'); } if (s.top === 'choose') await page.locator('.choose-dlg .choice-row .btn').first().click(); else await page.locator('.dlg-box').last().click(); await page.waitForTimeout(200); continue; }
       // 抗議：受け入れる／抗議する → 誰の何に・理由
       if (s.ls.phase === 'appeal' && s.top === 'lsBoard' && !shots.has('protest') && (await page.getByRole('button', { name: /^抗議する/ }).isEnabled().catch(() => false))) {
         shots.add('protest'); await tap(/^抗議する/); await page.waitForTimeout(300); await fits('protest'); await shot('05-protest-pick'); await tap(/^もう限界$/); await tick(5); continue;
       }
       if (s.ls.phase === 'side' && s.top === 'lsBoard' && !shots.has('side') && (await page.locator('.ls-c-btn').count())) { shots.add('side'); await page.waitForTimeout(300); await shot('05-side'); }
-      const want = { 2: 'food', 3: 'supply' }[s.ls.stage];
+      const want = { 2: 'food', 3: 'supply', 4: 'water' }[s.ls.stage];
       if (want && s.ls.phase === 'meet' && !s.ls.hero.plan) { await page.evaluate((d) => { window.__fcSubmit({ t: 'plan', dest: d }); window.__fcSubmit({ t: 'ready' }); }, want); await tick(5); continue; }
       if (want && s.ls.phase === 'rooms' && !s.ls.hero.room && !visited.has(s.ls.stage)) { await roomVisit(s.ls.hero.plan, s.ls.stage); continue; }
       // 段階②：調理の担当（ステージ2は主人公が立候補して作る。満腹を下げて担当になりやすくする）

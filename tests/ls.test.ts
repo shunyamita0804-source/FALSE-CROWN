@@ -301,10 +301,20 @@ describe('クラウン・サバイバル：CPU だけの対戦', () => {
     s.teams[0].stock.supply = { ...emptyBag(), kairo: 2, blanket: 1, coat2: 1 };
     meet(s);
     LS.submit(s, A, { t: 'enter', room: 'water' });
-    for (let k = 0; k < 3; k++) LS.submit(s, A, { t: 'fill' });
+    // タンクは3基（量は基ごとに違い、空の基もある）。空の基をひねると、その基だけ止まる
+    const tanks = s.p[A].inRoom!.tanks!;
+    expect(tanks.length).toBe(3);
+    expect(tanks.reduce((a, b) => a + b, 0)).toBe(3);
+    const empty = tanks.findIndex((n) => n === 0);
+    if (empty >= 0) {
+      LS.submit(s, A, { t: 'fill', tank: empty });
+      expect(LS.view(s, A).inRoom!.tdry![empty]).toBe(true);
+      expect(LS.validate(s, A, { t: 'fill', tank: empty })).toBe(false);
+      expect(LS.view(s, A).inRoom!.dry).toBe(false);
+    }
+    for (let k = 0; k < 10 && LS.validate(s, A, { t: 'fill' }); k++) LS.submit(s, A, { t: 'fill' });
     expect(s.p[A].bag.water).toBe(3);
-    expect(LS.view(s, A).inRoom!.dry).toBe(false);
-    LS.submit(s, A, { t: 'fill' });
+    expect(LS.view(s, A).inRoom!.dry).toBe(true);
     expect(LS.validate(s, A, { t: 'fill' })).toBe(false);
     LS.submit(s, B, { t: 'enter', room: 'food' });
     const spots = s.p[B].inRoom!.spots;

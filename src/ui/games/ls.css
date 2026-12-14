@@ -537,3 +537,9 @@
 .ls-cold-edge[data-lv='1'] { background-image: url('/assets/ui/ls/cold/ls_cold_edge_1.webp'); }
 .ls-cold-edge[data-lv='2'] { background-image: url('/assets/ui/ls/cold/ls_cold_edge_2.webp'); }
 .ls-cold-edge[data-lv='3'] { background-image: url('/assets/ui/ls/cold/ls_cold_edge_3.webp'); }
+/* 小部屋（16×10）では案内の枠を右上の空いた所へ（左上だと奥の壁の棚・タンクに重なる） */
+.ls-rhud-room .ls-rhud-info { left: auto; right: calc(20px + var(--safe-right)); top: calc(96px + var(--safe-top)); width: 262px; font-size: 16px; padding: 10px 14px; gap: 6px; }
+.ls-rhud-room .ls-rhud-head { font-size: 21px; gap: 10px; }
+.ls-rhud-room .ls-rhud-time { font-size: 18px; }
+.ls-rhud-room .ls-rhud-status { line-height: 1.35; }
+.ls-rhud-room .ls-rhud-bag { flex-wrap: wrap; gap: 6px 10px; }

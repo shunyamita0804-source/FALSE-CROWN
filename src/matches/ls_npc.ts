@@ -160,7 +160,7 @@ function insideMove(v: LsView, ctx: AiCtx): LsMove {
   const me = meOf(v);
   const r = v.inRoom;
   if (r) {
-    if (me.room === 'water' && !r.dry) return { t: 'fill' };
+    if (me.room === 'water' && !r.dry) { const k = r.tdry ? r.tdry.findIndex((x) => !x) : -1; return k >= 0 ? { t: 'fill', tank: k } : { t: 'fill' }; }
     if (me.room === 'food' || me.room === 'supply') {
       // 備品室で見つけた上着：着ていない・寒い・欲の強い人は、その場で着てしまう（卓には出さないが、着ているのは見える）
       const bag = fixBag(v.bag);
@@ -173,7 +173,7 @@ function insideMove(v: LsView, ctx: AiCtx): LsMove {
       }
       const left = r.spots.map((x, i) => ({ x, i })).filter((o) => !o.x.done);
       const done = r.spots.length - left.length;
-      const quit = done >= 4 && ctx.rng.chance(0.12 * (1 - skill(ctx.stats.observation)));
+      const quit = done >= 6 && ctx.rng.chance(0.12 * (1 - skill(ctx.stats.observation)));
       if (left.length && !quit) return { t: 'search', spot: left[0].i };
     }
   }

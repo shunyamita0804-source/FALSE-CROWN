@@ -354,10 +354,10 @@
       "safe": 30,
       "uneasy": 10
     },
-    "foodSpots": 6,
+    "foodSpots": 9,
     "sneak": 15,
     "wcMax": 2,
-    "supplySpots": 6
+    "supplySpots": 9
   },
   "_note_1214": "極寒の生存（12-14 本人と ChatGPT の balance_v1.json）。ranges は3人の時の部屋の中身（幅としては見せない）。decay は配列＝ステージごと。coat は体温の減りを減らす割合。sleep は[休養,体温]",
   "_note_sleep": "12-14 Claude：統合仕様の数値は2人で寝る方が休養も体温も上（共同就寝だけが正解になる）→ 仕様の狙い「1人は休養が上・2人は体温が上」に合わせて入れ替えた（仮）。畳は休養15→18。"

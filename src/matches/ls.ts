@@ -138,10 +138,16 @@ export interface LsPerson {
 
 /** 小部屋の中の様子（入った本人だけ。調べる所の中身は調べるまで見えない） */
 export interface LsInRoom {
-  /** 給水所のタンクに残っている本数 */
+  /** 給水所のタンクに残っている本数（3基の合計） */
   tank: number;
-  /** 蛇口が止まったのを知ったか */
+  /** 蛇口が止まったのを知ったか（3基とも止まったのを知った） */
   dry: boolean;
+  /** 給水所のタンク3基（12-14 極寒：120秒に合わせて3基に。基ごとに量と出の速さが違い、空のこともある）。古いセーブには無い */
+  tanks?: number[];
+  /** 基ごとの出の遅さ（1＝ふつう、大きいほど1本に時間がかかる。見た目だけ） */
+  flow?: number[];
+  /** 基ごとに止まったのを知ったか */
+  tdry?: boolean[];
   /** 食糧庫・備品室の棚・箱・ロッカー */
   spots: { bag: Bag; done: boolean }[];
 }
@@ -251,7 +257,7 @@ export type LsMove =
   | { t: 'enter'; room: LsDest }
   | { t: 'leave'; eat: Bag }
   /** 給水所：ボトル1本を満タンにする（タンクが空なら止まったと分かる） */
-  | { t: 'fill' }
+  | { t: 'fill'; tank?: number }
   /** 食糧庫の棚・箱、仮眠室の押し入れを調べる */
   | { t: 'search'; spot: number; take?: Bag; blanket?: boolean }
   /** 仮眠室の布団で横になる */
@@ -347,7 +353,7 @@ export interface LsView {
   bag: Bag | null;
   got: Bag | null;
   /** 小部屋の中（本人だけ。中身はまだ調べていない所は伏せる） */
-  inRoom: { dry: boolean; spots: { bag: Bag | null; done: boolean }[] } | null;
+  inRoom: { dry: boolean; tdry?: boolean[]; spots: { bag: Bag | null; done: boolean }[] } | null;
   /** 自分へ向いている見せての求め（まだ答えていない物） */
   asksToMe: CharId[];
   events: LsEvent[];
@@ -920,6 +926,17 @@ function enterRoom(s: LsState, g: LsTeam, room: LsDest): LsInRoom {
   const out: LsInRoom = { tank: 0, dry: false, spots: [] };
   if (room === 'water') {
     out.tank = g.stock.water.water;
+    // 3基に分ける（多い基・少ない基・空のこともある）。出の速さも基ごとに違う
+    const w = r.shuffle([5, 3, 2]);
+    out.tanks = [0, 0, 0];
+    for (let k = 0; k < out.tank; k++) {
+      let x = r.int(0, 9);
+      let i = 0;
+      while (x >= w[i]) { x -= w[i]; i++; }
+      out.tanks[i]++;
+    }
+    out.flow = r.shuffle([1, 1.6, 2.4]);
+    out.tdry = [false, false, false];
     g.stock.water = emptyBag();
   } else if (room === 'food' || room === 'supply') {
     const n = room === 'food' ? P.foodSpots : P.supplySpots;
@@ -1022,7 +1039,7 @@ export function lsValid(s: LsState, id: CharId, m0: LsMove): boolean {
       if (m.room === 'stay') return true;
       return LS_OPEN.includes(m.room) && !g.used[m.room];
     case 'fill':
-      return s.phase === 'rooms' && p.room === 'water' && !p.out && !!p.inRoom && !p.inRoom.dry;
+      return s.phase === 'rooms' && p.room === 'water' && !p.out && !!p.inRoom && !p.inRoom.dry && (m.tank === undefined || (Number.isInteger(m.tank) && !!p.inRoom.tanks && m.tank >= 0 && m.tank < p.inRoom.tanks.length && !p.inRoom.tdry?.[m.tank]));
     case 'search':
       return s.phase === 'rooms' && (p.room === 'food' || p.room === 'supply') && !p.out && !!p.inRoom && Number.isInteger(m.spot) && !!p.inRoom.spots[m.spot] && !p.inRoom.spots[m.spot].done && (!m.take || okBag(m.take));
     case 'wear':
@@ -1178,7 +1195,12 @@ export function lsSubmit(s: LsState, id: CharId, m0: LsMove): void {
     }
     case 'fill': {
       const r = p.inRoom!;
-      if (r.tank > 0) { r.tank--; takeInto(p, { ...emptyBag(), water: 1 }); }
+      if (r.tanks && r.tdry) {
+        const k = m.tank ?? r.tdry.findIndex((x) => !x);
+        if (k >= 0 && r.tanks[k] > 0) { r.tanks[k]--; r.tank--; takeInto(p, { ...emptyBag(), water: 1 }); }
+        else if (k >= 0) r.tdry[k] = true;
+        r.dry = r.tdry.every((x) => x);
+      } else if (r.tank > 0) { r.tank--; takeInto(p, { ...emptyBag(), water: 1 }); }
       else r.dry = true;
       break;
     }
@@ -1681,7 +1703,7 @@ export function lsView(s: LsState, who: CharId | 'spectator'): LsView {
     boxTo: g?.boxTo ?? null,
     bag: p ? { ...p.bag } : null,
     got: p ? { ...p.got } : null,
-    inRoom: p?.inRoom && !p.out ? { dry: p.inRoom.dry, spots: p.inRoom.spots.map((x) => ({ done: x.done, bag: x.done ? { ...x.bag } : null })) } : null,
+    inRoom: p?.inRoom && !p.out ? { dry: p.inRoom.dry, tdry: p.inRoom.tdry ? [...p.inRoom.tdry] : undefined, spots: p.inRoom.spots.map((x) => ({ done: x.done, bag: x.done ? { ...x.bag } : null })) } : null,
     asksToMe: me && g ? lsAlive(s, g).filter((o) => s.p[o].ask === me && s.phase === 'answer') : [],
     events: ti >= 0 ? (s.events[ti] ?? []).filter((e) => !e.vis || (me && e.vis.includes(me))).map((e) => ({ ...e })) : [],
     td,

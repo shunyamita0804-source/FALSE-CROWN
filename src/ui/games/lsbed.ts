@@ -58,6 +58,7 @@ export function lsBedroom(host: LsBedHost) {
   const s = host.s;
   const game = G.state!;
   let on = false;
+  let disposed = false;
   let hud: { layer: Layer; el: HTMLElement; key: string } | null = null;
   /** 横になって布団（畳）に描かれている人 */
   const lying = new Set<CharId>();
@@ -163,8 +164,10 @@ export function lsBedroom(host: LsBedHost) {
 
   // ---- 入る・出る ----
   async function enter() {
-    if (on) return;
+    if (on || disposed) return;
     await fade(true, 300);
+    // 暗転の間に競技が終わった・寝る場面が終わった時は入らない
+    if (disposed || s.phase !== 'sleep') { await fade(false, 200); return; }
     on = true;
     lying.clear();
     prompted.clear();
@@ -323,6 +326,7 @@ export function lsBedroom(host: LsBedHost) {
   }
 
   function dispose() {
+    disposed = true;
     leave();
     setWorldCanvas('ls-bed', null);
     delete ROOMS[LS_BED];
