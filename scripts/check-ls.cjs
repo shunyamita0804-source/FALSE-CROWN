@@ -11,7 +11,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   const tick = async (n = 20) => { await page.evaluate((n) => { for (let k = 0; k < n; k++) window.__fc.G.tick(100); }, n); await page.waitForTimeout(40); };
   const tap = async (re, required = true) => { for (let k = 0; k < 5; k++) { const loc = page.getByRole('button', { name: re }); for (let i = (await loc.count()) - 1; i >= 0; i--) { const e = loc.nth(i); if ((await e.isVisible().catch(() => false)) && (await e.isEnabled().catch(() => false))) { try { await e.tap(); return true; } catch (error) { if (!/attached|intercepts|stable/.test(String(error))) throw error; } } } await page.waitForTimeout(120); } if (required) throw Error('button unavailable ' + re); return false; };
   const shot = (n) => page.screenshot({ path: `${out}/${n}.png` });
-  const fits = async (label) => { const bad = await offscreen(page, '.ls-board,.ls-room-ctl,.ls-dead'); if (bad.length) throw Error(label + ' outside safe area ' + bad); const scroll = await page.evaluate(() => [...document.querySelectorAll('.ls-board')].filter((e) => e.scrollWidth > e.clientWidth + 2).map((e) => e.className)); if (scroll.length) { const wide = await page.evaluate(() => { const b = document.querySelector('.ls-board'); const r = b.getBoundingClientRect(); return [...b.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > r.right + 1).slice(0, 5).map((e) => e.className + ':' + Math.round(e.getBoundingClientRect().right - r.right)); }); throw Error(label + ' scrolls sideways ' + scroll + ' ' + wide); } };
+  const fits = async (label) => { const bad = await offscreen(page, '.ls-board,.ls-room-ctl,.ls-dead,.ls-big'); if (bad.length) throw Error(label + ' outside safe area ' + bad); const scroll = await page.evaluate(() => [...document.querySelectorAll('.ls-board')].filter((e) => e.scrollWidth > e.clientWidth + 2).map((e) => e.className)); if (scroll.length) { const wide = await page.evaluate(() => { const b = document.querySelector('.ls-board'); const r = b.getBoundingClientRect(); return [...b.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > r.right + 1).slice(0, 5).map((e) => e.className + ':' + Math.round(e.getBoundingClientRect().right - r.right)); }); throw Error(label + ' scrolls sideways ' + scroll + ' ' + wide); } };
   const walk = async (key, ms = 700) => { await page.keyboard.down(key); await page.waitForTimeout(ms); await page.keyboard.up(key); await page.waitForTimeout(300); };
   const setPos = (x, y) => page.evaluate(({ x, y }) => { const a = window.__fc.G.state.actors.hero; a.pos.x = x; a.pos.y = y; a.path = []; a.route = []; a.step = undefined; a.goal = undefined; }, { x, y });
   const auto = () => page.evaluate(() => (window.__fcAuto ? window.__fcAuto() : false));
@@ -224,11 +224,13 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
         shots.add('fieldcook'); if (await page.locator('.ls-x').first().isVisible().catch(() => false)) await page.locator('.ls-x').first().tap(); await page.waitForTimeout(260); await shot('05-field-cooking'); console.log('fieldcook phase', (await snap()).ls.phase);
       }
       if (s.ls.phase === 'kitchen' && shots.has('cookvol') && !shots.has('kitchen') && (await page.evaluate(() => { const st = window.__fc.G.state.match.state; const g = st.teams[st.p.hero.team]; return g.cook === 'hero' && !g.meal; }))) {
-        await page.locator('.ls-kitchen').waitFor({ state: 'visible', timeout: 5000 });
+        await page.locator('.ls-ck').waitFor({ state: 'visible', timeout: 5000 });
         shots.add('kitchen'); await page.waitForTimeout(400); await fits('kitchen'); await shot('05-kitchen');
         const f0 = await page.evaluate(() => window.__fc.G.state.match.state.p.hero.g.f);
-        await page.locator('.ls-kitchen .fc-redbtn').nth(1).tap();
-        await page.waitForTimeout(500);
+        await page.locator('.ls-ck .fc-redbtn').nth(1).tap();
+        // わざと失敗：つまみ → 火 → スプーンでこっそり一口 → 焦げた鍋と煙（約 1.6 秒後にエンジンへ）
+        await page.waitForTimeout(800); await shot('05-kitchen-sneak');
+        await page.waitForTimeout(1300); await shot('05-kitchen-fail');
         const r = await page.evaluate(() => { const st = window.__fc.G.state.match.state; const g = st.teams[st.p.hero.team]; return { meal: g.meal, sneak: g.sneak, f: st.p.hero.g.f }; });
         if (r.meal !== 'fail' || !r.sneak || r.f <= f0) throw Error('kitchen sabotage did not apply ' + JSON.stringify({ f0, ...r }));
         continue;
@@ -238,7 +240,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
         shots.add('wc' + s.ls.stage);
         await setPos(17, 7); await walk('ArrowRight', 500);
         await page.locator('.ls-wc-room').waitFor({ state: 'visible', timeout: 5000 });
-        await page.waitForTimeout(300); await shot('05-wc');
+        await page.waitForTimeout(700); await fits('wc'); await shot('05-wc');
         if (await page.locator('.ls-wc-red:enabled').count()) { await page.locator('.ls-wc-red').tap(); await page.waitForTimeout(200); await shot('05-wc-sneak'); }
         await tap(/^出る$/);
         await page.locator('.ls-wc-room').waitFor({ state: 'detached', timeout: 3000 });

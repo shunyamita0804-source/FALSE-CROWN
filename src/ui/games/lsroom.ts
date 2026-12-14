@@ -591,9 +591,9 @@ export function lsRooms(host: LsRoomHost) {
         const rows = (['water', 'bread'] as const).filter((it) => p.bag[it] + p.hand[it] > 0).map((it) => {
           const max = p.bag[it] + p.hand[it];
           return h('div', { class: 'ls-decl' }, itemIcon(it), h('span', null, itemName(it)),
-            button('－', () => { if (eat[it] > 0) { eat[it]--; render(); } }, { small: true, disabled: eat[it] <= 0, cls: 'ls-step-btn' }),
+            button('－', () => { if (eat[it] > 0) { eat[it]--; render(); } }, { small: true, disabled: eat[it] <= 0, cls: 'ls-step-btn minus' }),
             h('b', null, String(eat[it])),
-            button('＋', () => { if (eat[it] < max) { eat[it]++; render(); } }, { small: true, disabled: eat[it] >= max, cls: 'ls-step-btn' }));
+            button('＋', () => { if (eat[it] < max) { eat[it]++; render(); } }, { small: true, disabled: eat[it] >= max, cls: 'ls-step-btn plus' }));
         });
         panel.replaceChildren(h('h2', null, t('ls.rm.eat')), h('div', { class: 'ls-note' }, t('ls.room.eatNote')), h('div', { class: 'ls-row' }, ...rows),
           h('div', { class: 'ls-row' }, button(t('ls.rm.eatOk'), () => { if (inside) inside.eat = { ...eat }; closeLayer(layer); paint(true); res(); }, { kind: 'primary' })));

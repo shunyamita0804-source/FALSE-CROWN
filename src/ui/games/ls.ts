@@ -140,9 +140,9 @@ export function eventText(e: LsEvent, name: (id: CharId) => string): string | nu
 /** 数の上下ボタン */
 function stepper(n: number, min: number, max: number, set: (v: number) => void, cls = ''): HTMLElement {
   return h('span', { class: `ls-step ${cls}` },
-    button('－', () => { if (n > min) { Sound.se('select'); set(n - 1); } }, { small: true, disabled: n <= min, cls: 'ls-step-btn' }),
+    button('－', () => { if (n > min) { Sound.se('select'); set(n - 1); } }, { small: true, disabled: n <= min, cls: 'ls-step-btn minus' }),
     h('b', null, String(n)),
-    button('＋', () => { if (n < max) { Sound.se('select'); set(n + 1); } }, { small: true, disabled: n >= max, cls: 'ls-step-btn' }));
+    button('＋', () => { if (n < max) { Sound.se('select'); set(n + 1); } }, { small: true, disabled: n >= max, cls: 'ls-step-btn plus' }));
 }
 
 /** 会話の画面の1行（会場が積み上げる。発言・出来事・報告や分け方の札） */
@@ -243,7 +243,7 @@ function statusScreen(v: LsView, o: LsBoardOpts): HTMLElement {
   if (me?.alive) {
     for (const d of ['water', 'food', 'rest', 'info', 'stay'] as LsDest[]) {
       const rg = d === 'water' ? `${t('ls.item.water')} ${ranges.water[0]}〜${ranges.water[1]}` : d === 'food' ? `${t('ls.item.bread')}${ranges.bread[0]}〜${ranges.bread[1]}・${t('ls.item.cook')}${ranges.cook[0]}〜${ranges.cook[1]}` : d === 'rest' ? `${t('ls.g.r')} +40` : d === 'stay' ? t('ls.room.stayLong') : t('ls.rooms.tagClosed');
-      row.append(button(h('span', { class: 'ls-dest' }, h('b', null, roomName(d)), h('small', null, rg)), () => o.act({ t: 'plan', dest: d }), { disabled: d === 'info' || !!me.ready, kind: me.plan === d ? 'primary' : undefined, cls: `ls-dest-btn ${d}${me.plan === d ? ' on' : ''}` }));
+      row.append(button(h('span', { class: 'ls-dest' }, h('b', null, roomName(d)), h('small', null, rg)), () => o.act({ t: 'plan', dest: d }), { disabled: d === 'info' || !!me.ready, kind: me.plan === d ? 'primary' : undefined, cls: `ls-dest-btn ${d}${me.plan === d ? ' on' : ''}${d === 'info' ? ' closed' : ''}${dups.some((x) => x.room === d) ? ' dup' : ''}` }));
     }
     row.append(h('span', { class: 'ls-sp' }));
     if (me.ready) row.append(h('span', { class: 'ls-note' }, t('ls.meet.waitOthers')));

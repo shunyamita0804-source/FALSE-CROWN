@@ -38,8 +38,9 @@ import { bagIcon, bagOpenIcon, eventText, LS_BAG_COLORS, gaugeBars, itemIcon, it
 import { lsRooms, type LsSmallRoom } from './lsroom';
 
 export const LS_COMMON = 'ls_common';
-/** トイレの中の仮の絵（あまり綺麗ではない和式の便器。正式は依頼ZIP「キッチンとトイレの大画面」の和式版） */
-const WC_ART = `<svg viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="wt" width="80" height="80" patternUnits="userSpaceOnUse"><rect width="80" height="80" fill="#8f9a92"/><path d="M0 0H80V80" fill="none" stroke="#5d665f" stroke-width="3"/></pattern><radialGradient id="wv" cx="50%" cy="55%" r="70%"><stop offset="55%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".75"/></radialGradient></defs><rect width="1280" height="300" fill="#b9b49a"/><rect y="0" width="1280" height="300" fill="#6b5a3a" opacity=".18"/><rect y="300" width="1280" height="420" fill="url(#wt)"/><path d="M0 300H1280" stroke="#4a4a40" stroke-width="6"/><circle cx="210" cy="120" r="40" fill="#8a7a50" opacity=".25"/><path d="M980 60q30 80 10 200" stroke="#7a6a44" stroke-width="10" opacity=".25" fill="none"/><rect x="1060" y="150" width="70" height="90" rx="8" fill="#d8d2bc" stroke="#6a6450" stroke-width="4"/><circle cx="1095" cy="195" r="22" fill="#ece6d0" stroke="#8a826a" stroke-width="3"/><g transform="translate(470 330)"><ellipse cx="170" cy="150" rx="210" ry="110" fill="#d9d4c2" stroke="#6f6a5a" stroke-width="6"/><ellipse cx="170" cy="160" rx="150" ry="70" fill="#a9a48f"/><ellipse cx="170" cy="175" rx="70" ry="32" fill="#4c5a4e"/><path d="M-30 120q200-150 400 0q-40-110-200-120q-160 10-200 120z" fill="#ebe6d4" stroke="#6f6a5a" stroke-width="6"/><path d="M40 210q40 20 80 5" stroke="#8a6a30" stroke-width="6" opacity=".45" fill="none"/></g><circle cx="300" cy="640" r="34" fill="#6a5a30" opacity=".2"/><circle cx="960" cy="600" r="24" fill="#6a5a30" opacity=".18"/><rect width="1280" height="720" fill="url(#wv)"/></svg>`;
+/** キッチンとトイレの大画面の絵（12-14 納品 FALSE_CROWN_UI_ls_kitchen_wc_v2、論理 1136×470） */
+const CK = (name: string) => `${import.meta.env.BASE_URL}assets/ui/ls/kitchen/${name}.webp`;
+const ckArt = (name: string, cls: string) => h('img', { class: cls, src: CK(name), alt: '' }) as HTMLImageElement;
 /** 扉の x（マス）。左から 給水所・食糧庫・次の部屋・仮眠室・情報室 */
 const DOOR_X: Record<LsRoom | 'next', number> = { water: 3, food: 7, next: 10, rest: 13, info: 17 };
 const DOOR_ORDER: (LsRoom | 'next')[] = ['water', 'food', 'next', 'rest', 'info'];
@@ -1020,25 +1021,30 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       const pick = emptyBag();
       let picking = false;
       const side = h('div', { class: 'ls-wc-side' });
-      const el = h('div', { class: 'ls-overlay ls-wc-room' }, h('div', { class: 'ls-wc-art', innerHTML: WC_ART }),
-        h('div', { class: 'ls-wc-head' }, h('b', null, t('ls.wc.name')), h('span', null, t('ls.wc.note2'))), side);
-      const layer = openLayer(el, { name: 'lsWc', pausesClock: false, onCancel: () => { closeLayer(layer); res(pick); } });
+      // 12-14 納品のトイレの中（和式・論理 1136×470）。入ると扉のスライド鍵が閉まる
+      const lock = ckArt('ls_wc_lock_open', 'ls-wc-lock');
+      const stage = h('div', { class: 'ls-big-stage ls-wc' }, ckArt('ls_wc_bg', 'ls-big-bg'), lock, side);
+      const el = h('div', { class: 'ls-overlay ls-big-bg-dim ls-wc-room' }, h('div', { class: 'ls-big' }, h('h2', null, t('ls.wc.name'), h('small', null, t('ls.wc.note2'))), stage));
+      let left = false;
+      const leave = () => { if (left) return; left = true; lock.src = CK('ls_wc_lock_open'); window.setTimeout(() => { closeLayer(layer); res(pick); }, 260); };
+      const layer = openLayer(el, { name: 'lsWc', pausesClock: false, onCancel: leave });
+      window.setTimeout(() => { lock.src = CK('ls_wc_lock_locked'); Sound.se('latch'); }, 350);
       const render = () => {
-        const out = button(t('ls.wc.leave'), () => { closeLayer(layer); res(pick); }, { kind: picking ? undefined : 'secondary', cls: 'ls-wc-out' });
+        const out = button(t('ls.wc.leave'), leave, { kind: picking ? undefined : 'secondary', cls: 'ls-wc-out' });
         if (!picking) {
-          const rb = redButton(t('ls.wc.sneak'), { size: 170, cls: 'ls-wc-red' });
+          const rb = redButton(t('ls.wc.sneak'), { size: 170, icon: 'sneak', cls: 'ls-wc-red' });
           rb.setDisabled(p.bag.water + p.bag.bread <= 0);
           rb.el.addEventListener('click', () => { Sound.se('select'); picking = true; render(); });
           side.replaceChildren(h('div', { class: 'ls-wc-bag' }, bagIcon('hero', lsFill(p.bag), undefined), h('small', null, itemsText(p.bag))), rb.el, out);
           return;
         }
         const rows = (['water', 'bread'] as const).filter((it) => p.bag[it] > 0).map((it) => h('div', { class: 'ls-decl' }, itemIcon(it), h('span', null, itemName(it)),
-          button('－', () => { if (pick[it] > 0) { pick[it]--; render(); } }, { small: true, disabled: pick[it] <= 0, cls: 'ls-step-btn' }),
+          button('－', () => { if (pick[it] > 0) { pick[it]--; render(); } }, { small: true, disabled: pick[it] <= 0, cls: 'ls-step-btn minus' }),
           h('b', null, String(pick[it])),
-          button('＋', () => { if (pick[it] < p.bag[it]) { pick[it]++; render(); } }, { small: true, disabled: pick[it] >= p.bag[it], cls: 'ls-step-btn' }),
+          button('＋', () => { if (pick[it] < p.bag[it]) { pick[it]++; render(); } }, { small: true, disabled: pick[it] >= p.bag[it], cls: 'ls-step-btn plus' }),
           h('small', null, `/ ${p.bag[it]}`)));
         side.replaceChildren(h('div', { class: 'ls-wc-pick' }, h('b', null, t('ls.wc.pickHead')), ...(rows.length ? rows : [h('span', { class: 'dim' }, t('ls.none'))]), h('small', null, t('ls.wc.pickNote'))),
-          button(t('ls.wc.eatLeave'), () => { closeLayer(layer); res(pick); }, { kind: 'primary', disabled: pick.water + pick.bread <= 0, cls: 'ls-wc-out' }), out);
+          button(t('ls.wc.eatLeave'), leave, { kind: 'primary', disabled: pick.water + pick.bread <= 0, cls: 'ls-wc-out' }), out);
       };
       render();
     });
@@ -1081,28 +1087,71 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const V = LS_CONF.approved.value;
     const okN = Math.round((g.pot * V.cook) / alive);
     const badN = Math.round((g.pot * V.cookFail) / alive);
-    const sabotage = await new Promise<boolean | null>((res) => {
-      const ok = redButton(t('ls.kitchen.ok'), { size: 160, cls: 'ls-kit-red' });
-      const bad = redButton(t('ls.kitchen.bad'), { size: 160, cls: 'ls-kit-red' });
-      const panel = h('div', { class: 'ls-room ls-kitchen' },
-        h('h2', null, t('ls.kitchen.head')),
-        h('div', { class: 'ls-note' }, t('ls.kitchen.note', { n: g.pot, alive })),
-        h('div', { class: 'ls-kit-pot' }, ...Array.from({ length: g.pot }, () => itemIcon('cook'))),
-        h('div', { class: 'ls-kit-row' },
-          h('div', { class: 'ls-kit-opt' }, ok.el, h('small', null, t('ls.kitchen.okSub', { n: okN }))),
-          h('div', { class: 'ls-kit-opt' }, bad.el, h('small', null, t('ls.kitchen.badSub', { n: badN, sneak: LS_CONF.provisional.sneak })))),
-        h('div', { class: 'ls-note dim' }, t('ls.kitchen.badNote')));
-      const el = h('div', { class: 'ls-overlay' }, panel);
+    // 12-14 納品のキッチンの大画面（コンロ・鍋4状態・炎・湯気・煙・つまみ・つまみ食いのスプーン、論理 1136×470）
+    await new Promise<null>((res) => {
+      const ok = redButton(t('ls.kitchen.ok'), { size: 150, icon: 'cook', cls: 'ls-kit-red' });
+      const bad = redButton(t('ls.kitchen.bad'), { size: 150, icon: 'sneak', cls: 'ls-kit-red' });
+      const pot = ckArt('ls_ck_pot_raw', 'ls-ck-pot');
+      const flame = ckArt('ls_ck_flame_1', 'ls-ck-flame');
+      const glow = ckArt('ls_ck_flame_glow', 'ls-ck-glow');
+      const steam = ckArt('ls_ck_steam_1', 'ls-ck-steam');
+      const knob = ckArt('ls_ck_knob_off', 'ls-ck-knob');
+      const spoon = ckArt('ls_ck_spoon', 'ls-ck-spoon');
+      const stage = h('div', { class: 'ls-big-stage ls-ck' }, ckArt('ls_ck_bg', 'ls-big-bg'), glow, flame, steam, pot, knob, ckArt('ls_ck_knob_off', 'ls-ck-knob2'), spoon,
+        h('div', { class: 'ls-ck-side' },
+          h('div', { class: 'ls-ck-note' }, t('ls.kitchen.note', { n: g.pot, alive })),
+          h('div', { class: 'ls-kit-row' },
+            h('div', { class: 'ls-kit-opt' }, ok.el, h('small', null, t('ls.kitchen.okSub', { n: okN }))),
+            h('div', { class: 'ls-kit-opt' }, bad.el, h('small', null, t('ls.kitchen.badSub', { n: badN, sneak: LS_CONF.provisional.sneak })))),
+          h('div', { class: 'ls-ck-note dim' }, t('ls.kitchen.badNote'))));
+      const el = h('div', { class: 'ls-overlay ls-big-bg-dim' }, h('div', { class: 'ls-big' }, h('h2', null, t('ls.kitchen.head')), stage));
       const layer = openLayer(el, { name: 'lsKitchen', pausesClock: false, onCancel: () => {} });
-      const done = (v: boolean | null) => { closeLayer(layer); res(v); };
-      ok.el.addEventListener('click', () => { Sound.se('confirm'); done(false); });
-      bad.el.addEventListener('click', () => { Sound.se('confirm'); done(true); });
-      // 時間切れはふつうに作る
-      const tick = setInterval(() => { if (dead || s.phase !== 'kitchen' || heroTeam()?.meal) { clearInterval(tick); done(null); } }, 300);
+      let chosen = false;
+      let fxT = 0;
+      const fx = (on: 'cook' | 'ok' | 'fail' | 'off') => {
+        clearInterval(fxT);
+        stage.dataset.fx = on;
+        let k = 0;
+        if (on === 'off') return;
+        fxT = window.setInterval(() => {
+          k++;
+          if (on === 'cook') flame.src = CK(`ls_ck_flame_${(k % 3) + 1}`);
+          if (on === 'fail') steam.src = CK(`ls_ck_smoke_${(k % 2) + 1}`);
+          else steam.src = CK(`ls_ck_steam_${(k % 3) + 1}`);
+        }, 140);
+      };
+      const done = (v: null) => { clearInterval(fxT); clearInterval(tick); closeLayer(layer); res(v); };
+      const cook = async (sab: boolean) => {
+        if (chosen) return;
+        chosen = true;
+        Sound.se('confirm');
+        ok.setDisabled(true);
+        bad.setDisabled(true);
+        // つまみ → 火 → 煮える（わざと失敗はスプーンでこっそり一口）
+        knob.src = CK('ls_ck_knob_on');
+        Sound.se('click');
+        pot.src = CK('ls_ck_pot_cooking');
+        fx('cook');
+        if (sab) { stage.classList.add('sneak'); await sleep(1100); stage.classList.remove('sneak'); await sleep(500); }
+        else await sleep(1600);
+        if (dead) { done(null); return; }
+        if (lsValid(s, 'hero', { t: 'cookDo', sabotage: sab })) { ui.submit({ t: 'cookDo', sabotage: sab }); afterMove(); }
+        const fail = heroTeam()?.meal === 'fail';
+        knob.src = CK('ls_ck_knob_off');
+        Sound.se('click');
+        pot.src = CK(fail ? 'ls_ck_pot_fail' : 'ls_ck_pot_ok');
+        fx(fail ? 'fail' : 'ok');
+        stage.classList.add(fail ? 'res-fail' : 'res-ok');
+        await sleep(1400);
+        done(null);
+      };
+      ok.el.addEventListener('click', () => void cook(false));
+      bad.el.addEventListener('click', () => void cook(true));
+      // 時間切れはふつうに作る（エンジンの既定）
+      const tick = window.setInterval(() => { if (!chosen && (dead || s.phase !== 'kitchen' || heroTeam()?.meal)) done(null); }, 300);
     });
     kitchenOpen = false;
     if (dead) return;
-    if (sabotage !== null && lsValid(s, 'hero', { t: 'cookDo', sabotage })) { ui.submit({ t: 'cookDo', sabotage }); afterMove(); }
     seatTeam();
     maybeBoard();
   }
@@ -1477,12 +1526,17 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       const seen = { water: 0, bread: 0, cook: 0 };
       const slots = Array.from({ length: LS_CAP }, (_, k) => {
         const it = items[k];
-        if (!it) return h('div', { class: 'ls-bagv-slot empty' });
+        const pos = `left:${[25, 50, 75][k % 3]}%;top:${k < 3 ? 35.58 : 72.12}%`;
+        if (!it) return h('div', { class: 'ls-bagv-slot empty', style: pos });
         const art = bigArt(it, seen[it]++);
-        return h('button', { type: 'button', class: `ls-bagv-slot ${it}${sel === it ? ' on' : ''}`, onclick: () => { sel = it; Sound.se('click'); paint(); } }, h('img', { src: art, alt: itemName(it) }));
+        return h('button', { type: 'button', style: pos, class: `ls-bagv-slot ${it}${sel === it ? ' on' : ''}`, onclick: () => { sel = it; Sound.se('click'); paint(); } }, h('img', { src: art, alt: itemName(it) }));
       });
+      // 12-14 納品のリュック（大）：body（人ごとの色を乗算）→ inner → 空き・選択の光・物 → detail。6か所の中心は README の表示座標
       const [c] = LS_BAG_COLORS.hero ?? ['#3a5f9e', '#ccc'];
-      const bag = h('div', { class: 'ls-bagv-bag', style: `--bag:${c}` }, h('i', { class: 'ls-bagv-zip' }), h('div', { class: 'ls-bagv-in' }, ...slots));
+      const BAG = (n: string) => `url("${import.meta.env.BASE_URL}assets/ui/ls/bag/${n}.webp")`;
+      const bag = h('div', { class: 'ls-bagv-bag', style: `--bag:${c};--body:${BAG('ls_inv_bag_body')}` },
+        h('i', { class: 'ls-bagv-body-l' }), h('i', { class: 'ls-bagv-inner-l', style: `background-image:${BAG('ls_inv_bag_inner')}` }),
+        ...slots, h('i', { class: 'ls-bagv-detail-l', style: `background-image:${BAG('ls_inv_bag_detail')}` }));
       const hand = bagSumOf(p.hand) ? h('div', { class: 'ls-bagv-hand' }, h('small', null, t('ls.bag.hand')), ...(['water', 'bread', 'cook'] as const).filter((it) => p.hand[it] > 0).map((it) => itemIcon(it, p.hand[it]))) : null;
       let detail: HTMLElement;
       if (!sel) detail = h('div', { class: 'ls-bagv-detail empty' }, h('b', null, t('ls.bag.empty')), h('small', null, t('ls.bag.emptyNote')));
@@ -1497,7 +1551,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
           h('img', { class: 'ls-bagv-big', src: bigArt(it, 0), alt: '' }),
           h('b', null, `${itemName(it)} × ${p.bag[it]}`),
           h('div', { class: 'ls-bagv-eff' }, it === 'water' ? t('ls.bag.effWater', { n: V.water }) : it === 'bread' ? t('ls.bag.effBread', { n: V.bread }) : t('ls.bag.effCook', { n: V.cook })),
-          it === 'cook' ? h('small', null, t('ls.bag.cookNote')) : h('small', { class: over ? 'ls-pane-warn' : '' }, over ? t('ls.bag.hidden') : t('ls.bag.known', { n: p.known[it] })),
+          it === 'cook' ? h('small', null, t('ls.bag.cookNote')) : h('small', { class: over ? 'ls-pane-warn' : '' }, h('i', { class: `ls-inv-mark${over ? ' hidden' : ''}` }), over ? t('ls.bag.hidden') : t('ls.bag.known', { n: p.known[it] })),
           rb?.el ?? null,
           rb && !can && !lsCanSnack(s, 'hero', { ...emptyBag(), water: Math.min(1, p.bag.water) }) ? h('small', { class: 'dim' }, t('ls.bag.noteRoom')) : null);
       }

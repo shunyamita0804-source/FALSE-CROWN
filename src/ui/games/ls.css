@@ -418,3 +418,105 @@
 .ls-bagv-big { width: 170px; height: 170px; object-fit: contain; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.7)); }
 .ls-bagv-eff { font-size: 21px; color: #8fd8ff; font-weight: bold; }
 .ls-bagv-red { margin-top: auto; }
+/* ==== 12-14 納品：会話の画面・状況の画面の正式の枠（FALSE_CROWN_UI_ls_talk_bag_v1、表示の2倍の PNG → webp） ==== */
+.ls-board .ls-c-top { border-bottom: 0; background: url('/assets/ui/ls/talk/ls_ctop_line.webp') bottom / 100% 8px no-repeat; }
+.ls-board .ls-c-log { background: none; border: 0 solid transparent; border-radius: 0; border-image: url('/assets/ui/ls/talk/ls_chat_log.webp') 56 fill / 28px stretch; padding: 18px 20px; }
+.ls-board .ls-c-bub { background: none; border-radius: 0; border-image: url('/assets/ui/ls/talk/ls_bub_npc.webp') 40 fill / 20px stretch; padding: 10px 20px; }
+.ls-board .ls-c-line.me .ls-c-bub { background: none; border-radius: 0; border-image-source: url('/assets/ui/ls/talk/ls_bub_me.webp'); }
+.ls-board .ls-c-sys { background: none; border-radius: 0; border-image: url('/assets/ui/ls/talk/ls_bub_sys.webp') 0 34 fill / 0 17px stretch; padding: 4px 26px; }
+.ls-board .ls-c-line .ls-c-rep { background: none; border-image: url('/assets/ui/ls/talk/ls_rep_stay.webp') 40 40 40 112 fill / 20px 20px 20px 56px stretch; padding: 10px 22px 10px 0; min-height: 36px; gap: 14px; color: #f2ecdc; }
+.ls-board .ls-c-line .ls-c-rep.water { background: none; border-image-source: url('/assets/ui/ls/talk/ls_rep_water.webp'); }
+.ls-board .ls-c-line .ls-c-rep.food { background: none; border-image-source: url('/assets/ui/ls/talk/ls_rep_food.webp'); }
+.ls-board .ls-c-line .ls-c-rep.rest { background: none; border-image-source: url('/assets/ui/ls/talk/ls_rep_rest.webp'); }
+.ls-board .ls-c-line .ls-c-rep.stay, .ls-board .ls-c-line .ls-c-rep.info { background: none; border-image-source: url('/assets/ui/ls/talk/ls_rep_stay.webp'); }
+.ls-board .ls-c-rep > b { width: 56px; flex: none; padding: 0; text-align: center; background: none; border-radius: 0; font-size: 15px; color: #e3ce9b; }
+.ls-board .ls-c-card { background: none; border: 0 solid transparent; border-radius: 0; border-image: url('/assets/ui/ls/talk/ls_dist_card.webp') 44 fill / 22px stretch; padding: 14px 22px; }
+.ls-board .ls-c-card-to .out, .ls-board .ls-c-rep .out { outline: 0; background: none; border-radius: 0; border-image: url('/assets/ui/ls/talk/ls_mismatch.webp') 28 fill / 14px stretch; padding: 2px 6px; }
+.ls-board .ls-c-note { background: none; border-radius: 0; border-image: url('/assets/ui/ls/talk/ls_cnote.webp') 32 fill / 16px stretch; padding: 12px 18px; }
+.ls-board .ls-c-btn.btn { background: none; border: 0 solid transparent; box-shadow: none; border-image: url('/assets/ui/ls/talk/ls_cbtn_idle.webp') 40 fill / 20px stretch; color: #f2ecdc; font-family: inherit; padding: 8px 22px; }
+.ls-board .ls-c-btn.btn.btn-primary { color: #f0d890; }
+.ls-board.ls-chatv .ls-c-btn.btn:active:not([disabled]), .ls-board.ls-chatv .ls-c-btn.btn.pressed { border-image-source: url('/assets/ui/ls/talk/ls_cbtn_press.webp'); filter: none; }
+.ls-board .ls-c-btn.btn[disabled] { border-image-source: url('/assets/ui/ls/talk/ls_cbtn_off.webp'); opacity: 1; filter: none; color: #7d8794; }
+/* 増減ボタン（会話の画面・トイレ・小部屋） */
+.ls-step-btn.btn.minus, .ls-step-btn.btn.plus { width: 48px; min-width: 48px; height: 48px; min-height: 48px; padding: 0; border: 0; border-image-source: none; box-shadow: none; background: url('/assets/ui/ls/talk/ls_step_minus_idle.webp') center / 100% 100% no-repeat; font-size: 0; color: transparent; }
+.ls-step-btn.btn.plus { background-image: url('/assets/ui/ls/talk/ls_step_plus_idle.webp'); }
+.ls-step-btn.btn.minus:active:not([disabled]) { background-image: url('/assets/ui/ls/talk/ls_step_minus_press.webp'); }
+.ls-step-btn.btn.plus:active:not([disabled]) { background-image: url('/assets/ui/ls/talk/ls_step_plus_press.webp'); }
+.ls-step-btn.btn.minus[disabled] { background-image: url('/assets/ui/ls/talk/ls_step_minus_off.webp'); opacity: 1; filter: none; }
+.ls-step-btn.btn.plus[disabled] { background-image: url('/assets/ui/ls/talk/ls_step_plus_off.webp'); opacity: 1; filter: none; }
+/* 状況の画面：行き先は部屋の絵の札、選んだ＝金・重なり＝赤茶・情報室（調整中）＝板 */
+.ls-board .ls-st-dests .ls-dest-btn.btn { position: relative; height: 112px; padding: 0; border: 0; border-image-source: none; box-shadow: none; background: #10192c center / 100% 100% no-repeat; overflow: hidden; border-radius: 8px; }
+.ls-board .ls-st-dests .ls-dest-btn.water { background-image: url('/assets/ui/ls/talk/ls_dest_water.webp'); }
+.ls-board .ls-st-dests .ls-dest-btn.food { background-image: url('/assets/ui/ls/talk/ls_dest_food.webp'); }
+.ls-board .ls-st-dests .ls-dest-btn.rest { background-image: url('/assets/ui/ls/talk/ls_dest_rest.webp'); }
+.ls-board .ls-st-dests .ls-dest-btn.info { background-image: url('/assets/ui/ls/talk/ls_dest_info.webp'); }
+.ls-board .ls-st-dests .ls-dest-btn.stay { background-image: url('/assets/ui/ls/talk/ls_dest_stay.webp'); }
+.ls-board .ls-st-dests .ls-dest-btn::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: center / 100% 100% no-repeat; }
+.ls-board .ls-st-dests .ls-dest-btn.dup::after { background-image: url('/assets/ui/ls/talk/ls_dest_dup.webp'); }
+.ls-board .ls-st-dests .ls-dest-btn.on::after { background-image: url('/assets/ui/ls/talk/ls_dest_on.webp'); }
+.ls-board .ls-st-dests .ls-dest-btn.closed::after { background-image: url('/assets/ui/ls/talk/ls_dest_off.webp'); }
+.ls-board .ls-st-dests .ls-dest-btn.btn[disabled] { opacity: 1; filter: none; }
+.ls-board .ls-st-dests .ls-dest-btn.btn[disabled]:not(.closed):not(.on) { filter: brightness(0.6); }
+.ls-board .ls-st-dests .ls-dest-btn.on, .ls-board .ls-st-dests .ls-dest-btn.btn-primary { outline: 0; }
+.ls-board .ls-st-dests .ls-dest-btn > span { position: absolute; left: 0; right: 0; bottom: 0; display: block; padding: 0 12px 7px; text-align: left; }
+.ls-board .ls-st-dests .ls-dest { align-items: flex-start; gap: 0; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9); }
+.ls-board .ls-st-dests .ls-dest b { font-size: 23px; color: #f2ecdc; }
+.ls-board .ls-st-dests .ls-dest small { font-size: 14px; color: #d8dee6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.ls-board .ls-st-plan { border-radius: 0; background: none; border-image: url('/assets/ui/ls/talk/ls_plan_stay.webp') 0 40 fill / 0 20px stretch; padding: 6px 26px; min-height: 28px; }
+.ls-board .ls-st-plan.none { border-image-source: none; }
+.ls-board .ls-st-plan.water { background: none; border-image-source: url('/assets/ui/ls/talk/ls_plan_water.webp'); }
+.ls-board .ls-st-plan.food { background: none; border-image-source: url('/assets/ui/ls/talk/ls_plan_food.webp'); }
+.ls-board .ls-st-plan.rest { background: none; border-image-source: url('/assets/ui/ls/talk/ls_plan_rest.webp'); }
+.ls-board .ls-st-plan.stay, .ls-board .ls-st-plan.info { background: none; border-image-source: url('/assets/ui/ls/talk/ls_plan_stay.webp'); }
+.ls-board .ls-st-plan.dup { outline: 0; filter: drop-shadow(0 0 5px #d28082); color: #ffd2c8; }
+.ls-board .ls-st-say { background: none; border-radius: 0; border-image: url('/assets/ui/ls/talk/ls_say.webp') 0 30 fill / 0 15px stretch; padding: 4px 18px; color: #22201c; }
+.ls-board .ls-st-strip { background: none; border: 0 solid transparent; border-radius: 0; border-image: url('/assets/ui/ls/talk/ls_strip.webp') 24 fill / 12px stretch; padding: 8px 22px; }
+.ls-board .ls-st-strip.dup { background: none; border-image-source: url('/assets/ui/ls/talk/ls_strip_dup.webp'); }
+/* チームの窓の行・バッグの「知っている／隠している」印 */
+.ls-pane .ls-tm-row { background: none; border-radius: 0; border-image: url('/assets/ui/ls/talk/ls_pane_row.webp') 40 fill / 20px stretch; }
+.ls-pane .ls-tm-row.me { outline: 0; border-image-source: url('/assets/ui/ls/talk/ls_pane_row_me.webp'); }
+.ls-inv-mark { display: inline-block; width: 28px; height: 28px; vertical-align: middle; margin-right: 6px; background: center / contain no-repeat url('/assets/ui/ls/talk/ls_inv_known.webp'); }
+.ls-inv-mark.hidden { background-image: url('/assets/ui/ls/talk/ls_inv_hidden.webp'); }
+/* ==== 12-14 納品：キッチンとトイレの大画面（FALSE_CROWN_UI_ls_kitchen_wc_v2、論理 1136×470） ==== */
+.ls-overlay.ls-big-bg-dim { background: rgba(2, 4, 10, 0.82); }
+.ls-overlay.ls-wc-room { display: flex; padding: calc(10px + var(--safe-top)) calc(14px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(14px + var(--safe-left)); }
+.ls-big { box-sizing: border-box; padding: 16px 28px 26px; display: flex; flex-direction: column; gap: 10px; color: #e8edf2; border-image: url('/assets/ui/ls/hud/ls_board_frame.webp') 80 fill / 40px stretch; }
+.ls-big h2 { margin: 0; font-size: 26px; display: flex; align-items: baseline; gap: 18px; color: #f2ecdc; }
+.ls-big h2 small { font-size: 16px; font-weight: normal; color: #b9c4d0; }
+.ls-big-stage { position: relative; width: 1136px; height: 470px; overflow: hidden; border-radius: 6px; background: #07080f; }
+.ls-big-stage > img { position: absolute; pointer-events: none; }
+.ls-big-bg { left: 0; top: 0; width: 1136px; height: 470px; }
+.ls-ck-pot { left: 170px; top: 150px; width: 260px; height: 200px; z-index: 3; }
+.ls-ck-flame, .ls-ck-glow { left: 190px; top: 323px; width: 220px; height: 60px; opacity: 0; transition: opacity 0.25s; z-index: 2; }
+.ls-ck-glow { mix-blend-mode: screen; }
+.ls-ck-steam { left: 200px; top: 0; width: 200px; height: 190px; opacity: 0; transition: opacity 0.6s; z-index: 4; }
+.ls-ck-knob { left: 272px; top: 402px; width: 56px; height: 56px; z-index: 3; }
+.ls-ck-knob2 { left: 522px; top: 402px; width: 56px; height: 56px; z-index: 3; }
+.ls-ck-spoon { left: 480px; top: 470px; width: 160px; height: 160px; z-index: 5; transition: left 0.5s ease, top 0.5s ease; }
+.ls-ck.sneak .ls-ck-spoon { left: 290px; top: 175px; }
+.ls-ck[data-fx='cook'] .ls-ck-flame, .ls-ck[data-fx='cook'] .ls-ck-glow { opacity: 1; }
+.ls-ck[data-fx='cook'] .ls-ck-steam { opacity: 0.55; }
+.ls-ck[data-fx='ok'] .ls-ck-steam { opacity: 0.85; }
+.ls-ck[data-fx='fail'] .ls-ck-steam { opacity: 0.9; }
+.ls-ck-side { position: absolute; left: 620px; top: 20px; right: 20px; bottom: 20px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; z-index: 6; }
+.ls-ck-note { padding: 8px 16px; border-radius: 10px; background: rgba(7, 8, 15, 0.72); font-size: 18px; line-height: 1.45; color: #e8edf2; }
+.ls-ck-note.dim { font-size: 16px; color: #b9c4d0; margin-top: auto; }
+.ls-ck-side .ls-kit-row { gap: 24px; margin-top: 10px; }
+.ls-ck-side .ls-kit-opt { width: 210px; }
+.ls-ck-side .ls-kit-opt small { max-width: none; padding: 4px 10px; border-radius: 8px; background: rgba(7, 8, 15, 0.72); font-size: 17px; }
+.ls-ck.res-ok .ls-ck-side, .ls-ck.res-fail .ls-ck-side { opacity: 0.35; }
+.ls-big-stage.ls-wc .ls-wc-lock { left: 1040px; top: 200px; width: 80px; height: 60px; z-index: 3; }
+.ls-big-stage.ls-wc .ls-wc-side { position: absolute; left: 600px; top: 24px; right: auto; bottom: auto; width: 400px; z-index: 4; }
+.ls-kit-red .fc-redbtn-label, .ls-big .ls-wc-red .fc-redbtn-label { top: 62%; transform: none; font-size: 22px; }
+/* ==== 12-14 納品：バッグ（大）FALSE_CROWN_UI_ls_bag_big_v1（表示 1000×520・物 170×170・選択の光 190×190） ==== */
+.ls-bagv .ls-bagv-left { justify-content: center; }
+.ls-bagv .ls-bagv-bag { flex: none; width: 100%; max-height: 100%; aspect-ratio: 1000 / 520; padding: 0; border-radius: 0; background: none; box-shadow: none; border: 0; }
+.ls-bagv .ls-bagv-bag::before { display: none; }
+.ls-bagv-bag > i { position: absolute; inset: 0; pointer-events: none; background: center / 100% 100% no-repeat; }
+.ls-bagv-body-l { background: var(--body) center / 100% 100% no-repeat, var(--bag) !important; background-blend-mode: multiply; -webkit-mask: var(--body) center / 100% 100% no-repeat; mask: var(--body) center / 100% 100% no-repeat; }
+.ls-bagv-detail-l { z-index: 3; }
+.ls-bagv .ls-bagv-slot { position: absolute; z-index: 2; width: 17%; height: 32.7%; transform: translate(-50%, -50%); padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.ls-bagv .ls-bagv-slot.empty { border: 0; background: url('/assets/ui/ls/bag/ls_inv_slot.webp') center / 100% 100% no-repeat; }
+.ls-bagv .ls-bagv-slot.on { background: none; box-shadow: none; }
+.ls-bagv .ls-bagv-slot.on::before { content: ''; position: absolute; left: -5.9%; top: -5.9%; width: 111.8%; height: 111.8%; background: url('/assets/ui/ls/bag/ls_inv_slot_on.webp') center / 100% 100% no-repeat; mix-blend-mode: screen; pointer-events: none; }
+.ls-bagv .ls-bagv-slot img { position: relative; width: 100%; height: 100%; max-width: none; max-height: none; }
