@@ -17,7 +17,7 @@ import { Sound } from '../../audio/audio';
 import type { CharId } from '../../data/characters';
 import { requestRender } from '../../display/renderGate';
 import { t } from '../../i18n/i18n';
-import { lsCanBed, lsCanVisit, lsTeamOf, lsValid, type LsEvent, type LsMove, type LsState } from '../../matches/ls';
+import { lsCanBed, lsCanVisit, lsSleepGain, lsTeamOf, lsValid, type LsEvent, type LsMove, type LsState } from '../../matches/ls';
 import { setFieldRules } from '../../world/fieldrules';
 import { ROOMS } from '../../world/maps';
 import { placeIn, setPathTo } from '../../world/sim';
@@ -26,6 +26,7 @@ import { button, choose, closeLayer, fade, h, openLayer, type Layer } from '../d
 import { canvasImage, setWorldCanvas } from '../worldcanvas';
 import { lsArt, put } from './lsart';
 import { lsKey } from './lssay';
+import { gaugeBars } from './ls';
 
 export const LS_BED = 'ls_bed';
 const W = 12;
@@ -488,8 +489,11 @@ export function lsBedroom(host: LsBedHost) {
     const i = bedsNow().findIndex((_, k) => Math.abs(a.x - (SLOT_X[k] + 0.5)) <= 1.1 && a.y >= 4.5);
     if (i < 0) return null;
     const b = bedsNow()[i];
-    if (!b.people.length) return { act: t('ls.sleep.lie'), prompt: t(b.good ? 'ls.sleep.promptGood' : 'ls.sleep.promptPoor'), run: () => pick(i) };
-    if (b.people.length === 1 && lsCanBed(s, 'hero', i)) return { act: t('ls.sleep.withBtn'), prompt: t('ls.sleep.promptWith', { name: host.name(b.people[0]) }), run: () => pick(i) };
+    // 布団の効き目は数で（12-14 本人：説明の文はいらないが、必要な数は出す）
+    const [r1, t1] = lsSleepGain(b.good, false);
+    const [r2, t2] = lsSleepGain(b.good, true);
+    if (!b.people.length) return { act: t('ls.sleep.lie'), prompt: t(b.good ? 'ls.sleep.promptGood' : 'ls.sleep.promptPoor', { r: r1, t: t1, r2, t2 }), run: () => pick(i) };
+    if (b.people.length === 1 && lsCanBed(s, 'hero', i)) return { act: t('ls.sleep.withBtn'), prompt: t('ls.sleep.promptWith', { name: host.name(b.people[0]), r: r2, t: t2 }), run: () => pick(i) };
     return null;
   }
   const canTatami = () => on && s.phase === 'sleep' && !feign && s.p.hero.alive && s.p.hero.bed === undefined && !(team()?.bedAsks ?? []).some((x) => x.from === 'hero');
@@ -531,12 +535,8 @@ export function lsBedroom(host: LsBedHost) {
     const key = `${sec}:${p.bed}:${asking?.bed ?? ''}:${drawKey()}`;
     if (!force && key === hud.key) return;
     hud.key = key;
-    const status = !p.alive ? '' : p.bed !== undefined ? t(p.bed === -1 ? 'ls.sleep.onTatami' : 'ls.sleep.lying') : asking ? t('ls.sleep.asking', { name: host.name(asking.to) }) : t('ls.sleep.note');
-    const rows = bedsNow().map((b) => h('div', { class: 'ls-rhud-status' }, `${t(b.good ? 'ls.sleep.tagGood' : 'ls.sleep.tagPoor')}：${b.people.length ? b.people.map(host.name).join('・') : t('ls.sleep.free')}`));
-    hud.el.replaceChildren(h('div', { class: 'ls-rhud-info' },
-      h('div', { class: 'ls-rhud-head' }, h('b', null, t('ls.room.bedroom')), h('span', { class: `ls-rhud-time${sec <= 10 ? ' low' : ''}` }, t('ls.rm.left', { n: sec }))),
-      h('div', { class: 'ls-rhud-status' }, status),
-      ...rows));
+    // 12-14 本人の試遊：左上の説明の札は頭の上の吹き出しを隠すので出さない。黒い余白に自分のゲージだけ（残り秒も出さない）
+    hud.el.replaceChildren(p.alive ? h('div', { class: 'ls-bed-me' }, gaugeBars(p.g, true), p.bed === undefined && !asking ? h('small', null, t('ls.sleep.floorGain', { r: lsSleepGain(null, false)[0] })) : null, asking ? h('small', null, t('ls.sleep.asking', { name: host.name(asking.to) })) : null) : h('span'));
   }
 
   function dispose() {

@@ -176,9 +176,8 @@ export function lsInfoRoom(host: LsInfoHost) {
     const key = `${sec}:${inc?.id ?? 0}:${hero().ic?.calls ?? 0}:${hero().ic?.chill ? 1 : 0}:${bagSum(hero().bag)}`;
     if (!force && key === inside.key) return;
     inside.key = key;
-    const info = h('div', { class: 'ls-rhud-info' },
-      h('div', { class: 'ls-rhud-head' }, h('b', null, roomName('info')), h('span', { class: `ls-rhud-time${sec <= 10 ? ' low' : ''}` }, t('ls.rm.left', { n: sec }))),
-      h('div', { class: 'ls-rhud-status' }, inc ? t('ls.term.ringing', { name: host.name(inc.from) }) : t('ls.term.hint')));
+    // 12-14 本人の試遊：説明と残り秒（上の帯にある）は出さない。着信だけ知らせる
+    const info = inc ? h('div', { class: 'ls-rhud-info ls-rhud-min' }, h('div', { class: 'ls-rhud-status' }, t('ls.term.ringing', { name: host.name(inc.from) }))) : h('span');
     const acts = h('div', { class: 'ls-rhud-acts' });
     acts.append(h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => void leave() }, h('span', null, t('ls.room.leave'))));
     inside.el.replaceChildren(info, acts);

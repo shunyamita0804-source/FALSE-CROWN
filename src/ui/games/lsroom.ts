@@ -563,15 +563,10 @@ export function lsRooms(host: LsRoomHost) {
     const key = `${sr ? 1 : 0}:${inside.holding}:${r.dry}:${bagSum(p.bag)}:${bagSum(p.hand)}:${p.bag.coat1}${p.bag.coat2}${p.wear ?? 0}:${JSON.stringify(inside.eat)}:${sec}:${r.spots.map((x) => (x.done ? 1 : 0)).join('')}`;
     if (!force && key === inside.key) return;
     inside.key = key;
-    const room = inside.room;
-    const status = room === 'water'
-      ? (r.dry ? t('ls.rm.dry') : t('ls.rm.waterHint'))
-      : t(room === 'food' ? 'ls.rm.foodHint' : 'ls.rm.supplyHint', { n: r.spots.filter((x) => !x.done).length });
     const eatTxt = LS_USE.filter((it) => inside!.eat[it] > 0).map((it) => `${itemName(it)}${inside!.eat[it]}`).join('・');
-    const info = h('div', { class: 'ls-rhud-info' },
-      h('div', { class: 'ls-rhud-head' }, h('b', null, roomName(room)), h('span', { class: `ls-rhud-time${sec <= 10 ? ' low' : ''}` }, t('ls.rm.left', { n: sec }))),
-      h('div', { class: 'ls-rhud-status' }, status),
-      h('div', { class: 'ls-rhud-bag' }, bagIcon('hero', lsFill(p.bag), p.hand), h('span', null, `${t('ls.bag')} ${bagSum(p.bag)}/${LS_CAP}`),
+    // 12-14 本人の試遊：手順の説明と残り秒（上の帯にある）は出さない。必要な数（リュックの量・見つけた物・食べる予定）だけ
+    const info = h('div', { class: 'ls-rhud-info ls-rhud-min' },
+      h('div', { class: 'ls-rhud-bag' }, bagIcon('hero', lsFill(p.bag), p.hand), h('span', null, `${bagSum(p.bag)}/${LS_CAP}`),
         ...LS_ITEMS.filter((it) => p.got[it] > 0).map((it) => h('span', { class: 'ls-rhud-got' }, itemIcon(it, p.got[it])))),
       eatTxt ? h('div', { class: 'ls-rhud-eat' }, t('ls.rm.eatPlan', { items: eatTxt })) : null);
     const acts = h('div', { class: 'ls-rhud-acts' });

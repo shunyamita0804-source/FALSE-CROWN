@@ -27,7 +27,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     const doorX = { water: 3, food: 7, supply: 13, info: 17 }[plan];
     if (plan === 'info') return infoVisit(stage);
     await setPos(doorX, 4); await walk('ArrowUp', 600);
-    await page.locator('.ls-rhud-info').waitFor({ state: 'visible', timeout: 8000 });
+    await page.locator('.ls-rhud-acts').waitFor({ state: 'visible', timeout: 8000 });
     await page.waitForTimeout(700); await fits('room'); await shot(`04-${stage}-${plan}-in`);
     const dig = async (tag) => {
       await page.locator('.ls-cf-stage').waitFor({ state: 'visible', timeout: 5000 });
@@ -105,7 +105,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
       if (await wear.count()) { await wear.first().click(); await page.waitForTimeout(300); shots.add('wear'); await shot(`04-${stage}-worn`); if (!(await heroP()).wear) throw Error('coat not worn'); }
     }
     await tap(/^部屋を出る$/);
-    await page.locator('.ls-rhud-info').waitFor({ state: 'detached', timeout: 8000 });
+    await page.locator('.ls-rhud-acts').waitFor({ state: 'detached', timeout: 8000 });
     await page.waitForTimeout(600);
     const after = await heroP();
     if (!after.out) throw Error('did not leave the room');
@@ -113,7 +113,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   /** 変電室（12-14 段階②）：端末の各画面・通信を出す・着信に答える・温度を下げる・メモ */
   const infoVisit = async (stage) => {
     await setPos(17, 4); await walk('ArrowUp', 600);
-    await page.locator('.ls-rhud-info').waitFor({ state: 'visible', timeout: 8000 });
+    await page.locator('.ls-rhud-acts').waitFor({ state: 'visible', timeout: 8000 });
     await page.waitForTimeout(700); await fits('info room'); await shot(`07-${stage}-info-in`);
     const lim = await page.evaluate(() => { const m = window.__fc.G.state.match.state; return m.phase; });
     console.log('info phase', lim);
@@ -185,7 +185,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     await page.keyboard.press('Escape'); await page.waitForTimeout(200);
     await page.locator('.ls-tbtn.power').click(); await page.waitForTimeout(400);
     await tap(/^部屋を出る$/);
-    await page.locator('.ls-rhud-info').waitFor({ state: 'detached', timeout: 8000 });
+    await page.locator('.ls-rhud-acts').waitFor({ state: 'detached', timeout: 8000 });
     await page.waitForTimeout(600);
     if (!(await heroP()).out) throw Error('did not leave the substation');
   };
@@ -210,7 +210,20 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     await shot('01c-walking');
     const others = await page.evaluate(() => window.__fc.G.state.match.state.players.filter((id) => id !== 'hero').slice(0, 2));
     for (const to of others) { if ((await snap()).top === 'talk') { await shot('01b-invite'); if (!(await tap(/^一緒に組む$/, false))) await page.keyboard.press('Escape'); await page.waitForTimeout(200); } await page.evaluate((to) => window.__fcSubmit({ t: 'form', move: { t: 'invite', to } }), to); await tick(40); }
-    for (let k = 0; k < 120 && (await snap()).ls.phase === 'forming'; k++) { if ((await snap()).top === 'talk') { if (!(await tap(/^一緒に組む$/, false))) await page.keyboard.press('Escape'); await page.waitForTimeout(200); } await tick(50); }
+    // 12-14 本人の試遊：主人公のチームが決まったら全画面でチームを見せる（右上の×）。ほかのチームを待たずに受付室の奥から仮想空間へ
+    for (let k = 0; k < 40 && !(await page.locator('.ls-formed').count()); k++) { if ((await snap()).top === 'talk') { if (!(await tap(/^一緒に組む$/, false))) await page.keyboard.press('Escape'); await page.waitForTimeout(200); } await tick(10); }
+    await page.locator('.ls-formed').waitFor({ state: 'visible', timeout: 5000 });
+    await page.waitForTimeout(400); await shot('01d-formed');
+    await page.locator('.ls-formed .ls-x').click(); await page.waitForTimeout(300);
+    if (await page.locator('.ls-formed').count()) throw Error('formed pane did not close');
+    if ((await snap()).ls.phase !== 'forming' && (await snap()).pos.room !== 'main_arena') throw Error('left the hall too early');
+    await setPos(18, 7); await walk('ArrowUp', 900); await page.waitForTimeout(800);
+    for (let k = 0; k < 10 && (await snap()).pos.room !== 'reception'; k++) { await walk('ArrowUp', 500); }
+    if ((await snap()).pos.room !== 'reception') throw Error('could not enter reception ' + JSON.stringify((await snap()).pos));
+    await page.waitForTimeout(600); await shot('01e-reception');
+    await setPos(10, 5); await walk('ArrowUp', 1200);
+    for (let k = 0; k < 60 && (await snap()).ls.phase === 'forming'; k++) await tick(10);
+    for (let k = 0; k < 60 && (await snap()).pos.room !== 'ls_common'; k++) await page.waitForTimeout(100);
     s = await snap(); if (s.ls.phase !== 'meet' || s.ls.teams !== 3) throw Error('formation did not finish ' + JSON.stringify(s.ls));
     // 12-14：部屋に入るとまずアップ絵の会話（いつもの会話の画面→いつもの選択の窓で返事3つ→相手の返事・もう一人の一言）
     await page.locator('.dlg-screen').waitFor({ state: 'visible', timeout: 8000 });
@@ -407,11 +420,14 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
             const feign = await page.locator('.ls-wall').isVisible().catch(() => false);
             if (feign) { for (let k = 0; k < 3; k++) { await tick(40); await page.waitForTimeout(1500); } shots.add('feign'); await shot('08-1-feign'); await tap(/^目を閉じる$/, false); }
             await shot('08-1-lying');
+          } else if (shots.has('bedask' + s.ls.stage)) {
+            // 12-14：夜は主人公が寝るまで終わらない。断られた後は床で寝る
+            await page.evaluate(() => window.__lsBed(-1)); await page.waitForTimeout(400);
           } else {
             const occ = st.beds.findIndex((p) => p.length === 1);
             if (occ < 0) { await tick(20); if ((await snap()).ls.phase === 'sleep' && st.beds.every((p) => p.length === 0)) continue; }
             const i = occ >= 0 ? occ : st.beds.findIndex((p) => p.length === 0);
-            await page.evaluate((i) => window.__lsBed(i), i); await page.waitForTimeout(400); shots.add('bedask'); await shot(`08-${s.ls.stage}-ask`);
+            await page.evaluate((i) => window.__lsBed(i), i); await page.waitForTimeout(400); shots.add('bedask'); shots.add('bedask' + s.ls.stage); await shot(`08-${s.ls.stage}-ask`);
           }
           continue;
         }
