@@ -22,7 +22,7 @@ import pools from '../locales/ja/npc_lines.json';
 import pmPools from '../locales/ja/pm_lines.json';
 // 奈落マッチ速報の応援（bcc.*、2026-12-05）
 import cheerPools from '../locales/ja/cheer_lines.json';
-// クラウン・サバイバルの人ごとの台詞（ls.say.*、2026-12-14）
+// ラスト・サバイバルの人ごとの台詞（ls.say.*、2026-12-14）
 import lsPools from '../locales/ja/ls_lines.json';
 import { heroAlt } from './heroAlt';
 

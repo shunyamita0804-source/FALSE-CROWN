@@ -1,5 +1,5 @@
 /**
- * 2026-12-13 本人「本編に入れてください」：DAY4 クラウン・サバイバル（ls）・DAY5 フォールス・ハンド（fh）を本編に。
+ * 2026-12-13 本人「本編に入れてください」：DAY4 ラスト・サバイバル（ls）・DAY5 フォールス・ハンド（fh）を本編に。
  * - 新しい大会は日程どおり DAY4＝ls・DAY5＝fh。
  * - DAY3 までで止まっている既存セーブ（DAY4 が四択の回廊 cq のまま）は、読み込み時に始まっていない日だけ差し替える（core/lineup.ts の refreshFutureMains）。
  * - CPU だけで DAY1 から DAY6 の朝まで通り、DAY4・DAY5 の結果で棟分け（下位が奈落棟）と脱落が進む。
@@ -13,6 +13,8 @@ import { scheduleFor } from '../src/data/config';
 import { PLAY_LIMIT_LAST_DAY } from '../src/config/playLimit';
 import { freshState } from './helpers';
 import { loadGame, saveGame, setStorage } from '../src/save/save';
+import { LS } from '../src/matches/ls';
+import { t } from '../src/i18n/i18n';
 
 const mem = new Map<string, string>();
 setStorage({ getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => void mem.set(k, v), removeItem: (k) => void mem.delete(k) });
@@ -26,17 +28,22 @@ const oldSave = (seed: number) => {
 };
 
 describe('DAY4・DAY5 の本編入り（2026-12-13）', () => {
-  it('新しい大会は DAY4＝クラウン・サバイバル、DAY5＝フォールス・ハンド', () => {
+  it('新しい大会は DAY4＝ラスト・サバイバル、DAY5＝フォールス・ハンド', () => {
     for (let seed = 1; seed <= 10; seed++) {
       const s = useNewDay1(freshState(seed));
       expect(mainOf(s, 4)).toBe('ls');
       expect(mainOf(s, 5)).toBe('fh');
     }
   });
+  it('競技名は「ラスト・サバイバル ～極寒の生存～」（2026-12-14 本人）', () => {
+    expect(LS.name).toBe('ラスト・サバイバル');
+    expect(t('eng.ls.name')).toBe('ラスト・サバイバル');
+    expect(t('eng.ls.sub')).toBe('～極寒の生存～');
+  });
   it('遊べる日の上限は DAY5 の夜まで', () => {
     expect(PLAY_LIMIT_LAST_DAY).toBe(5);
   });
-  it('DAY3 の夜で止まった既存セーブは、DAY4 を四択の回廊からクラウン・サバイバルへ差し替える', () => {
+  it('DAY3 の夜で止まった既存セーブは、DAY4 を四択の回廊からラスト・サバイバルへ差し替える', () => {
     const s = oldSave(3);
     s.day = 3;
     s.phase = 'curfew';
@@ -79,7 +86,7 @@ describe('DAY4・DAY5 の本編入り（2026-12-13）', () => {
     expect(refreshFutureMains(s)).toEqual([]);
     expect(s.lineup!.main).toEqual(before);
   });
-  it('CPU だけで DAY1 から DAY6 の朝まで：DAY4 はクラウン・サバイバル、DAY5 はフォールス・ハンドで、下位が奈落棟へ', async () => {
+  it('CPU だけで DAY1 から DAY6 の朝まで：DAY4 はラスト・サバイバル、DAY5 はフォールス・ハンドで、下位が奈落棟へ', async () => {
     let reached = 0;
     for (let seed = 1; seed <= 6 && reached < 2; seed++) {
       const s = useNewDay1(freshState(seed));

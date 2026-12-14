@@ -1,5 +1,5 @@
 /**
- * クラウン・サバイバルの部屋の正式な絵（依頼ZIP「共用部屋」「小部屋3つの中」v1、public/assets/ui/ls/field/）。
+ * ラスト・サバイバルの部屋の正式な絵（依頼ZIP「共用部屋」「小部屋3つの中」v1、public/assets/ui/ls/field/）。
  * 納品は 2 倍の PNG → webp。キャンバスにはゲーム内の大きさ（論理 px）で描く。
  */
 import { canvasImage } from '../worldcanvas';

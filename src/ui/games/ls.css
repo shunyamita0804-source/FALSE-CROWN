@@ -1,4 +1,4 @@
-/* クラウン・サバイバル（docs/ls.md）。卓・リュック・ゲージ・倒れた時は末尾の「正式の絵」で上書き */
+/* ラスト・サバイバル（docs/ls.md）。卓・リュック・ゲージ・倒れた時は末尾の「正式の絵」で上書き */
 .ls-overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(4, 8, 14, 0.55); z-index: 40; box-sizing: border-box; padding: calc(10px + var(--safe-top)) calc(14px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(14px + var(--safe-left)); }
 .ls-overlay > .ls-board, .ls-overlay > .ls-room, .ls-overlay > .ls-dead { max-height: 100%; max-width: 100%; }
 .ls-board { box-sizing: border-box; width: min(1568px, 100%); background: linear-gradient(180deg, #17202b, #0d131b); border: 3px solid #6d7f8f; border-radius: 19px; color: #e8edf2; padding: 8px 16px 9.5px; display: flex; flex-direction: column; gap: 6.5px; font-size: 21px; overflow: hidden; }

@@ -1,4 +1,4 @@
-// クラウン・サバイバル（docs/ls.md）のブラウザ確認。iPhone 横画面相当（IPHONE=1 で 932×430）。実機ではない。
+// ラスト・サバイバル（docs/ls.md）のブラウザ確認。iPhone 横画面相当（IPHONE=1 で 932×430）。実機ではない。
 // npm run build → IPHONE=1 sh scripts/with-preview.sh node scripts/check-ls.cjs /tmp/ls-check
 const { chromium } = require('playwright'), fs = require('node:fs');
 const { newPhoneContext, offscreen } = require('./iphone.cjs');
@@ -192,7 +192,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   try {
     await page.goto('http://localhost:4173/FALSE-CROWN/');
     await page.getByText('開発者メニュー', { exact: true }).tap();
-    await page.getByRole('button', { name: 'クラウン・サバイバル', exact: true }).tap();
+    await page.getByRole('button', { name: 'ラスト・サバイバル', exact: true }).tap();
     for (let k = 0; k < 600; k++) { const s = await snap(); if (s.hall && s.id === 'ls') break; const dlg = page.locator('.dlg-box').first(); if (await dlg.isVisible().catch(() => false)) await dlg.tap(); else if ((await page.getByRole('button', { name: '2本と言う', exact: true }).isVisible().catch(() => false)) && !(await page.getByText('正解。', { exact: false }).count())) { await tap(/^2本と言う$/); await page.waitForTimeout(200); await shot('00-practice'); } else await tap(/^(次へ|OK|閉じる|始める|はじめる|本番へ)$/, false); await page.waitForTimeout(60); }
     let s = await snap(); if (!s.hall || s.ls?.phase !== 'forming') throw Error('no formation ' + JSON.stringify(s));
     await shot('01-formation');

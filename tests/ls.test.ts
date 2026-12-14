@@ -1,5 +1,5 @@
 /**
- * クラウン・サバイバル（DAY4 のクラウン・マッチ、docs/ls.md）：決まりと、CPU だけの対戦の数字（LS_SIM=100 で 100 試合）。
+ * ラスト・サバイバル（DAY4 のクラウン・マッチ、docs/ls.md）：決まりと、CPU だけの対戦の数字（LS_SIM=100 で 100 試合）。
  */
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/core/rng';
@@ -64,7 +64,7 @@ function enterAll(s: LsState) {
   for (const id of s.players) if (s.p[id].alive && s.phase === 'rooms' && !s.p[id].chat) LS.submit(s, id, { t: 'chat', to: null });
 }
 
-describe('クラウン・サバイバル：決まり', () => {
+describe('ラスト・サバイバル：決まり', () => {
   it('チームがそろうとステージ1の会議になり、ゲージは60から', () => {
     const s = formed(1);
     expect(s.phase).toBe('meet');
@@ -196,7 +196,7 @@ describe('クラウン・サバイバル：決まり', () => {
   });
 });
 
-describe('クラウン・サバイバル：CPU だけの対戦', () => {
+describe('ラスト・サバイバル：CPU だけの対戦', () => {
   const N = Number(process.env.LS_SIM ?? 40);
   it(`${N} 試合：必ず終わる。数字を出す`, () => {
     const died: number[] = Array(LS_STAGES + 2).fill(0);
@@ -354,7 +354,7 @@ describe('クラウン・サバイバル：CPU だけの対戦', () => {
   });
 });
 
-describe('クラウン・サバイバル：極寒（寝室・体温）', () => {
+describe('ラスト・サバイバル：極寒（寝室・体温）', () => {
   function toNight(s: LsState) {
     enterAll(s);
     for (let k = 0; k < 400 && s.phase !== 'sleep' && s.phase !== 'done'; k++) {
@@ -447,7 +447,7 @@ describe('クラウン・サバイバル：極寒（寝室・体温）', () => {
   });
 });
 
-describe('クラウン・サバイバル：段階②（調理・密談・トイレ・弱った口調）', () => {
+describe('ラスト・サバイバル：段階②（調理・密談・トイレ・弱った口調）', () => {
   /** 申告から分配まで、全員そのまま（調理の場面の手前まで） */
   function toCook(s: LsState) {
     for (const id of s.players) if (!s.p[id].decl && s.phase === 'declare') LS.submit(s, id, { t: 'declare', n: { ...s.p[id].got } });
@@ -616,7 +616,7 @@ describe('チーム結成の持ち時間（2026-12-13 本人「時間が無限�
   });
 });
 
-describe('クラウン・サバイバル：12-14 の作り直し（抗議の決着・譲る・始めのトイレ）', () => {
+describe('ラスト・サバイバル：12-14 の作り直し（抗議の決着・譲る・始めのトイレ）', () => {
   /** A が水4本を取ってきて、自分3・B 1・C 0 で分けた所まで */
   function greedy(seed: number) {
     const t = formed(seed);
@@ -691,7 +691,7 @@ describe('クラウン・サバイバル：12-14 の作り直し（抗議の決�
   });
 });
 
-describe('クラウン・サバイバル：その場で口にする（12-14 本人：いつでも・人前は見える・隠し分はトイレだけ）', () => {
+describe('ラスト・サバイバル：その場で口にする（12-14 本人：いつでも・人前は見える・隠し分はトイレだけ）', () => {
   it('知られている数までは見えるだけ、超えると隠し持ちがばれる。小部屋の中では口にできない', () => {
     const s = formed(41);
     s.p[A].bag.water = 3;
@@ -708,7 +708,7 @@ describe('クラウン・サバイバル：その場で口にする（12-14 本�
   });
 });
 
-describe('クラウン・サバイバル：変電室（12-14 段階②）', () => {
+describe('ラスト・サバイバル：変電室（12-14 段階②）', () => {
   const [D, E, F] = P9.slice(3, 6);
   /** A が変電室、ほかは物の部屋。全員入る（A はまだ出ない） */
   function intoInfo(seed: number) {
@@ -799,7 +799,7 @@ describe('クラウン・サバイバル：変電室（12-14 段階②）', () =
   });
 });
 
-describe('クラウン・サバイバル：段階③（傷んだ食材・設備のロック・水漏れ・端末の故障と故障工作）', () => {
+describe('ラスト・サバイバル：段階③（傷んだ食材・設備のロック・水漏れ・端末の故障と故障工作）', () => {
   const [D] = P9.slice(3, 4);
   /** ステージを進める（CPU の手で、次のステージの会議まで） */
   function toStage(seed: number, stage: number) {

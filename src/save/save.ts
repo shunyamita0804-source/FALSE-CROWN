@@ -132,7 +132,7 @@ function migrate(state: GameState, from: number): GameState {
     applyOldTies(state);
     initFriendship(state);
   }
-  // まだ始まっていない日のクラウン・マッチを今の日程に合わせる（DAY4 クラウン・サバイバル・DAY5 フォールス・ハンド、2026-12-13 本人）
+  // まだ始まっていない日のクラウン・マッチを今の日程に合わせる（DAY4 ラスト・サバイバル・DAY5 フォールス・ハンド、2026-12-13 本人）
   if (state.actors?.hero) refreshFutureMains(state);
   state.version = SAVE_VERSION;
   return state;
