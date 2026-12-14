@@ -52,3 +52,62 @@ export function tinted(im: HTMLImageElement | null, color: string): HTMLCanvasEl
   }
   return cv;
 }
+
+/**
+ * 手前の壁の出口（引き戸2枚）。12-14 本人：出口が小さくて分からない・部屋の出入りは扉を歩いて。
+ * cx は扉の真ん中、y0〜y1 は手前の壁の帯（論理 px）。open 0〜1 で左右に開く。足元に敷き板、右に行き先の札
+ */
+export function frontDoor(c: CanvasRenderingContext2D, cx: number, y0: number, y1: number, open: number, label?: string) {
+  const w = 168, d0 = cx - w / 2, d1 = cx + w / 2, half = w / 2;
+  // 足元の敷き板（部屋の床の上）
+  c.fillStyle = 'rgba(12,16,20,0.42)';
+  c.fillRect(d0 + 6, y0 - 30, w - 12, 30);
+  c.fillStyle = 'rgba(190,205,215,0.22)';
+  c.fillRect(d0 + 6, y0 - 30, w - 12, 3);
+  // 開口部の奥
+  const dark = c.createLinearGradient(0, y0, 0, y1);
+  dark.addColorStop(0, '#1b2530');
+  dark.addColorStop(1, '#030507');
+  c.fillStyle = dark;
+  c.fillRect(d0, y0, w, y1 - y0);
+  c.save();
+  c.beginPath();
+  c.rect(d0, y0, w, y1 - y0);
+  c.clip();
+  const off = Math.max(0, Math.min(1, open)) * (half - 6);
+  for (const [x, sgn] of [[d0 - off, -1], [d0 + half + off, 1]] as const) {
+    const g = c.createLinearGradient(0, y0, 0, y1);
+    g.addColorStop(0, '#eef4f8');
+    g.addColorStop(0.18, '#a6b3be');
+    g.addColorStop(1, '#5a6671');
+    c.fillStyle = g;
+    c.fillRect(x, y0, half, y1 - y0);
+    c.fillStyle = 'rgba(20,28,36,0.6)';
+    c.fillRect(sgn < 0 ? x + half - 3 : x, y0, 3, y1 - y0);
+    c.fillStyle = '#28313a';
+    c.fillRect(sgn < 0 ? x + half - 18 : x + 14, y0 + 16, 5, 20);
+  }
+  c.restore();
+  // 枠（太め・上に鴨居）
+  c.fillStyle = '#2c353d';
+  c.fillRect(d0 - 10, y0 - 6, 10, y1 - y0 + 6);
+  c.fillRect(d1, y0 - 6, 10, y1 - y0 + 6);
+  c.fillRect(d0 - 10, y0 - 6, w + 20, 7);
+  c.fillStyle = 'rgba(230,240,248,0.35)';
+  c.fillRect(d0 - 10, y0 - 6, w + 20, 2);
+  if (!label) return;
+  // 行き先の札（扉の右の壁）
+  c.font = 'bold 18px sans-serif';
+  const tw = c.measureText(label).width + 22;
+  const px = d1 + 22, py = y0 + 12;
+  c.fillStyle = '#e9dfc4';
+  c.fillRect(px, py, tw, 30);
+  c.strokeStyle = '#6d5a35';
+  c.lineWidth = 2;
+  c.strokeRect(px + 1, py + 1, tw - 2, 28);
+  c.fillStyle = '#2a2116';
+  c.textAlign = 'left';
+  c.textBaseline = 'middle';
+  c.fillText(label, px + 11, py + 16);
+  c.textBaseline = 'alphabetic';
+}

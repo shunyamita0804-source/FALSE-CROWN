@@ -30,7 +30,8 @@ describe('ls 台詞の出し分け', () => {
       if (!isNew(k) || !k.includes('@')) continue;
       const base = k.split('@')[0];
       if (!(base in J)) bad.push(`${k}：元の鍵なし`);
-      else if (vars(J[base]).split(',').filter(Boolean).some((x) => !vars(v).includes(x)) ) bad.push(`${k}：${vars(J[base])} / ${vars(v)}`);
+      // {I}（一人称）はいつも差し込まれる（npc/speech.ts の tn）。口調の型では「私」と書いてよい
+      else if (vars(J[base]).split(',').filter((x) => x && x !== 'I').some((x) => !vars(v).includes(x)) ) bad.push(`${k}：${vars(J[base])} / ${vars(v)}`);
     }
     expect(bad).toEqual([]);
   });

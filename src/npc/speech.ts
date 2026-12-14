@@ -53,9 +53,13 @@ export const YOU: Record<string, string> = {
   npc_20_marlene: 'あなた',
 };
 
+/** 一人称（口調の型の行の {I}。12-14 本人：アレン＝俺、ココ＝私、セリーヌ＝あたし。「こっちは」は違和感） */
+const ORE = new Set<string>(['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance']);
+export const ME = (npc: string): string => (ORE.has(npc) ? '俺' : npc === 'npc_19_celine' ? 'あたし' : '私');
+
 /** 話し手 npc の口調で文言を引く */
 export function tn(key: string, npc: string, vars?: Record<string, string | number>): string {
-  const all: Record<string, string | number> = { you: YOU[npc] ?? 'あなた', ...vars };
+  const all: Record<string, string | number> = { you: YOU[npc] ?? 'あなた', I: ME(npc), ...vars };
   // 人ごとの言い回し（npc_lines.json、lineCtx.ts）があればそれを。無ければ口調の型か元の文
   if (getLang() === 'ja') { const p = personaLine(key, npc, all, t('cin.me')); if (p !== null) return p; }
   // 口調の型の文でも {nameS}（相手の名前＋さん。主人公なら「あなた」のまま）を使えるように

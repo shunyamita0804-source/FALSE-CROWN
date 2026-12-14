@@ -709,3 +709,58 @@
 .ls-bed-me small { font-size: 15px; color: #cfd8e0; line-height: 1.3; }
 /* 小部屋・変電室：数だけの小さい札 */
 .ls-rhud-room .ls-rhud-info.ls-rhud-min { width: auto; max-width: 262px; padding: 8px 12px; }
+/* 説明スライド（12-14 作り直し：実際の画面の写真と物の絵） */
+.ls-tut { display: flex; align-items: center; justify-content: center; }
+.ls-tut-shot { display: block; height: 220px; width: auto; max-width: none; border-radius: 12px; border: 2px solid #4a5868; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); }
+.ls-tut-rooms, .ls-tut-pair { display: flex; gap: 18px; align-items: center; justify-content: center; }
+.ls-tut-room { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 14px; border: 2px solid #4a5868; border-radius: 14px; background: rgba(12, 18, 28, 0.85); }
+.ls-tut-room b { font-size: 22px; color: #f1d58a; }
+.ls-tut-items { display: flex; gap: 6px; }
+.ls-tut-items img { width: 74px; height: 74px; object-fit: contain; }
+.ls-tut-pair .ls-tut-shot { height: 150px; }
+
+/* ゲームホールの大型スクリーンの今のチーム（12-14 本人）。スクリーンの中は小さいので em で組む。big＝調べた時の大きな板 */
+.lsw { width: 100%; height: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 3%; padding: 3% 4%; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 0%, rgba(90, 140, 190, 0.35), transparent 60%), linear-gradient(180deg, #0b1626, #050a14); color: #eef4fa; font-size: 14px; }
+.lsw-head { display: flex; align-items: baseline; justify-content: center; gap: 0.8em; flex: none; }
+.lsw-head span { font-family: var(--serif); letter-spacing: 0.3em; color: #9cc8ec; font-size: 0.85em; }
+.lsw-head b { font-size: 1.2em; letter-spacing: 0.08em; }
+.lsw-teams { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6em; flex: 1 1 0; min-height: 0; align-content: start; }
+.lsw-team, .lsw-solo { display: flex; flex-direction: column; align-items: center; gap: 0.3em; padding: 0.4em 0.3em; border: 2px solid #4b6178; border-radius: 10px; background: rgba(10, 20, 34, 0.85); min-width: 0; }
+.lsw-team.done { border-color: #8fc3ea; }
+.lsw-team.me { border-color: #d8b25a; box-shadow: 0 0 12px rgba(216, 178, 90, 0.45); }
+.lsw-team small, .lsw-solo small { font-size: 0.72em; color: #b9cde0; }
+.lsw-team.done small { color: #8fc3ea; }
+.lsw-faces { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35em; }
+.lsw-p { display: flex; flex-direction: column; align-items: center; width: 3.6em; }
+.lsw:not(.big) .lsw-p { width: auto; padding: 0.15em 0.5em; border-radius: 6px; background: rgba(140, 180, 220, 0.14); }
+.lsw:not(.big) .lsw-p em { font-size: 0.8em; }
+.lsw-p em { font-style: normal; font-size: 0.66em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.lsw-p.me em { color: #f1d58a; }
+.lsw .lsw-face { width: 2.6em; height: 2.6em; border-radius: 50%; }
+.lsw-solo { flex: none; flex-direction: row; justify-content: center; gap: 0.8em; }
+.lsw.big { font-size: 24px; height: auto; border-radius: 14px; padding: 18px 20px; }
+.lsw.big .lsw-head { display: none; }
+.ls-pane.ls-wallpane { width: min(1060px, calc(100vw - 60px)); display: flex; flex-direction: column; gap: 14px; }
+.ls-row-head { margin-right: auto; color: #e8d9a8; font-size: 0.95em; }
+/* 12-14 本人：右のコマンドは細く、チャットを広く。チャットを押すと全画面 */
+.ls-board.ls-chatv .ls-c-body { grid-template-columns: 1fr 300px; }
+.ls-board.ls-chatv .ls-c-btn { min-height: 64px; font-size: 20px; }
+.ls-board.ls-chatv .ls-c-btn .ls-choice small { font-size: 14px; }
+.ls-board.ls-chatv .ls-c-log { cursor: zoom-in; }
+.ls-c-rep-it { display: inline-flex; align-items: center; gap: 4px; }
+.ls-c-rep-it small { font-size: 0.72em; font-weight: bold; opacity: 0.92; white-space: nowrap; }
+.ls-c-rep-it.bad { outline: 3px solid #ff4a4a; border-radius: 6px; background: rgba(255, 60, 60, 0.3); padding: 0 4px; }
+.ls-c-pop { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: rgba(28, 20, 16, 0.96); border: 2px solid #c9a35a; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6); }
+.ls-c-pop-head { display: flex; align-items: center; gap: 8px; font-size: 19px; }
+.ls-c-pop-head b { flex: 1; }
+.ls-c-pop small { font-size: 14px; opacity: 0.8; }
+.ls-shown { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.ls-shown-row { display: flex; flex-wrap: wrap; gap: 10px; font-size: 22px; }
+.ls-shown-verdict { margin-top: 6px; padding: 6px 14px; border-radius: 8px; background: rgba(60, 140, 90, 0.35); font-weight: bold; }
+.ls-shown-verdict.bad { background: rgba(200, 40, 40, 0.45); }
+.ls-bagv-slot.over { filter: drop-shadow(0 0 10px rgba(255, 70, 70, 0.95)); }
+.ls-pane.ls-chatfull { width: min(1180px, calc(100vw - 40px)); height: calc(100vh - 60px); display: flex; flex-direction: column; gap: 10px; }
+.ls-pane.ls-chatfull .ls-c-log { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; font-size: 22px; line-height: 1.45; padding: 14px 18px; background: rgba(15, 24, 48, 0.9); border-radius: 14px; }
+/* 12-15 点検：会議の札の一言が「…」で切れていた → 2 行まで折り返す */
+.ls-board .ls-st-say { white-space: normal; font-size: 16px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-overflow: clip; }

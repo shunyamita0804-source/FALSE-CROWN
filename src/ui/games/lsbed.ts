@@ -34,6 +34,8 @@ const H = 8;
 const T = 64;
 /** 出入口（下の壁の真ん中） */
 const EXIT = { x: 6, y: 6 };
+/** 寝室の出口（下へ歩くと共用部屋へ。夜中の徘徊、12-14 本人） */
+export const LS_BED_EXIT = EXIT;
 /** 布団の区画（2×3 マス）の左上 x。y は 2〜4。立つ所は y=5（布団の足元） */
 const SLOT_X = [1, 5, 9];
 const SLOT_Y = 2;
@@ -176,7 +178,7 @@ export function lsBedroom(host: LsBedHost) {
       if (!at && n.id) {
         const hd = heads.get(n.id);
         if (hd && lying.has(n.id)) at = { x: hd.x, y: hd.y - 28 };
-        else { const a = game.actors[n.id]; if (a?.pos.room === LS_BED) at = { x: a.pos.x * T + 32, y: a.pos.y * T + T - 150 }; }
+        else { const a = game.actors[n.id]; if (a?.pos.room === LS_BED) at = { x: a.pos.x * T + 32, y: a.pos.y * T + T - 184 }; }
       }
       if (!at) continue;
       bubble(c, n.text, at.x, at.y, w);
@@ -316,7 +318,7 @@ export function lsBedroom(host: LsBedHost) {
     });
     // 戻ってきた時にもう寝ている人（保存から）
     for (const id of alive()) if (s.p[id].bed !== undefined) { lying.add(id); murmured.add(id); }
-    setFieldRules({ room: LS_BED, canStep: (id) => !(id === 'hero' && (lying.has('hero') || !!feign)), visible: (id) => alive().includes(id) && !lying.has(id) });
+    rules();
     const el = h('div', { class: 'ls-rhud' });
     hud = { layer: openLayer(el, { name: 'lsBedHud', modal: false, pausesClock: false }), el, key: '' };
     Sound.se('doorOpen');
@@ -333,6 +335,24 @@ export function lsBedroom(host: LsBedHost) {
     requestRender();
     await fade(false, 300);
   }
+  function rules() {
+    setFieldRules({ room: LS_BED, canStep: (id) => !(id === 'hero' && (lying.has('hero') || !!feign)), visible: (id) => alive().includes(id) && !lying.has(id) });
+  }
+  /** 夜中に共用部屋から戻る（12-14 本人：寝ないと朝にならない。抜け出してトイレ・つまみ食い） */
+  async function back() {
+    if (!on || disposed) return;
+    await fade(true, 260);
+    if (!on || disposed || s.phase !== 'sleep') { await fade(false, 200); return; }
+    placeIn(game, 'hero', LS_BED, { ...EXIT });
+    game.actors.hero.pos.dir = 'up';
+    rules();
+    Sound.se('doorOpen');
+    paint(true);
+    requestRender();
+    await fade(false, 260);
+  }
+  /** 主人公が寝室の中にいる（夜中に抜け出していない） */
+  const heroHere = () => game.actors.hero?.pos.room === LS_BED;
   function leave() {
     if (!on) return;
     on = false;
@@ -374,7 +394,7 @@ export function lsBedroom(host: LsBedHost) {
     // 頼まれた（主人公が寝ている布団へ）
     const g = team();
     const ask = (g?.bedAsks ?? []).find((x) => x.to === 'hero');
-    if (ask && !feign) {
+    if (ask && !feign && heroHere()) {
       const key = `${s.stage}:${ask.from}:${s.p[ask.from].bedTries ?? 0}`;
       if (!prompted.has(key)) { prompted.add(key); void askHero(ask.from); }
     }
@@ -496,7 +516,7 @@ export function lsBedroom(host: LsBedHost) {
     if (b.people.length === 1 && lsCanBed(s, 'hero', i)) return { act: t('ls.sleep.withBtn'), prompt: t('ls.sleep.promptWith', { name: host.name(b.people[0]), r: r2, t: t2 }), run: () => pick(i) };
     return null;
   }
-  const canTatami = () => on && s.phase === 'sleep' && !feign && s.p.hero.alive && s.p.hero.bed === undefined && !(team()?.bedAsks ?? []).some((x) => x.from === 'hero');
+  const canTatami = () => on && heroHere() && s.phase === 'sleep' && !feign && s.p.hero.alive && s.p.hero.bed === undefined && !(team()?.bedAsks ?? []).some((x) => x.from === 'hero');
 
   // ---- 寝たふり（まだ起きている2人の話） ----
   function startFeign(a: CharId, b: CharId) {
@@ -552,5 +572,5 @@ export function lsBedroom(host: LsBedHost) {
     if (bed >= 0) { a.pos.x = SLOT_X[bed]; a.pos.y = 5; a.path = []; a.step = undefined; }
     pick(bed);
   }
-  return { enter, leave, night, tick, npcMove, npcReady, fieldAct, canTatami, tatami: () => pick(-1), dispose, devPick, onVisit, speak, active: () => on, lying: (id: CharId) => lying.has(id) };
+  return { enter, back, heroHere, feigning: () => !!feign, leave, night, tick, npcMove, npcReady, fieldAct, canTatami, tatami: () => pick(-1), dispose, devPick, onVisit, speak, active: () => on, lying: (id: CharId) => lying.has(id) };
 }
