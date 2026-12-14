@@ -709,3 +709,12 @@
 .ls-bed-me small { font-size: 15px; color: #cfd8e0; line-height: 1.3; }
 /* 小部屋・変電室：数だけの小さい札 */
 .ls-rhud-room .ls-rhud-info.ls-rhud-min { width: auto; max-width: 262px; padding: 8px 12px; }
+/* 説明スライド（12-14 作り直し：実際の画面の写真と物の絵） */
+.ls-tut { display: flex; align-items: center; justify-content: center; }
+.ls-tut-shot { display: block; height: 220px; width: auto; max-width: none; border-radius: 12px; border: 2px solid #4a5868; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); }
+.ls-tut-rooms, .ls-tut-pair { display: flex; gap: 18px; align-items: center; justify-content: center; }
+.ls-tut-room { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 14px; border: 2px solid #4a5868; border-radius: 14px; background: rgba(12, 18, 28, 0.85); }
+.ls-tut-room b { font-size: 22px; color: #f1d58a; }
+.ls-tut-items { display: flex; gap: 6px; }
+.ls-tut-items img { width: 74px; height: 74px; object-fit: contain; }
+.ls-tut-pair .ls-tut-shot { height: 150px; }

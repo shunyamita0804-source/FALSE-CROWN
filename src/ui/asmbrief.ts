@@ -98,7 +98,19 @@ export function releaseZoom(): void {
  * out：題名が縮みながら、枠がスクリーンへ戻る。
  * 枠は UI の倍率に関係なく画面の座標で動かすため、body に直に置く（操作は層で止める）。
  */
-export function screenZoom(title: string, dir: 'in' | 'out', labels?: { order: string; sub: string }): Promise<void> {
+export async function screenZoom(title: string, dir: 'in' | 'out', labels?: { order: string; sub: string }): Promise<void> {
+  // 広がる前に、ホールのスクリーンが写って位置が落ち着くのを待つ（説明の直前にスクリーンの中身を差し替えると、まだ写っておらず
+  // 画面の上の真ん中から枠が出ていた。12-14 本人「チュートリアルがフルスクリーンから飛び出さず変な所から出る」）
+  if (dir === 'in') {
+    let last = '';
+    for (let i = 0; i < 40; i++) {
+      const r = screenRect();
+      const key = r ? `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}` : '';
+      if (r && key === last) break;
+      last = key;
+      await wait(60);
+    }
+  }
   return new Promise((resolve) => {
     const r = screenRect();
     const vw = window.innerWidth, vh = window.innerHeight;

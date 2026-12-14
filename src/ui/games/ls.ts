@@ -151,7 +151,7 @@ export function eventText(e: LsEvent, name: (id: CharId) => string): string | nu
     case 'sick': return t('ls.ev.sick', { name: nm, f: LS_CONF.approved.spoiled.f, r: LS_CONF.approved.spoiled.r });
     case 'locked': return e.fac ? t('ls.ev.locked', { fac: t(`ls.fac.${e.fac}`) }) : null;
     case 'tossed': return t('ls.ev.tossed', { name: nm });
-    case 'slept': return e.sleep ? t('ls.ev.slept', { r: e.sleep.r, t: e.sleep.t, where: t(`ls.sleep.where.${e.sleep.where}${e.sleep.two ? '2' : ''}`) }) : null;
+    case 'slept': return e.sleep ? t('ls.ev.slept', { r: e.sleep.r, t: `${e.sleep.t >= 0 ? '+' : ''}${e.sleep.t}`, where: t(`ls.sleep.where.${e.sleep.where}${e.sleep.two ? '2' : ''}`) }) : null;
     default: return null;
   }
 }

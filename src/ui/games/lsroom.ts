@@ -311,7 +311,7 @@ export function lsRooms(host: LsRoomHost) {
         return b;
       }));
       leak.classList.toggle('on', leaking());
-      msg.textContent = tankDry() ? t(r?.dry ? 'ls.rm.dry' : 'ls.rm.dryOne') : leaking() ? t('ls.rm.leaking') : r?.leak === tk && r.leaked ? t('ls.rm.leaked') : ins.holding ? t('ls.rm.holding') : t('ls.rm.pick');
+      msg.textContent = tankDry() ? t(r?.dry ? 'ls.rm.dry' : 'ls.rm.dryOne') : leaking() ? t('ls.rm.leaking') : r?.leak === tk && r.leaked ? t('ls.rm.leaked') : '';  // 手順の説明は出さない（12-14 本人の試遊）
       red.setDisabled(!ins.holding || tankDry());
       red.setOn(filling);
       bag.replaceChildren(bagLine());
@@ -463,7 +463,7 @@ export function lsRooms(host: LsRoomHost) {
         }));
       }), hand);
       const found = LS_ITEMS.filter((it) => taken[it] > 0).map((it) => `${itemName(it)}${taken[it]}`);
-      msg.textContent = found.length ? t('ls.rm.took', { items: found.join('・') }) : t('ls.rm.digHint');
+      msg.textContent = found.length ? t('ls.rm.took', { items: found.join('・') }) : '';  // 手順の説明は出さない（12-14 本人の試遊）
       foot.replaceChildren(bagLine());
     };
     // 手：がらくたの下の真ん中へ動き、つかんで横へどかす
