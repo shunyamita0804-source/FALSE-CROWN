@@ -67,6 +67,8 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const name = (id: CharId) => shortName(game, id);
   const ctx = (id: CharId) => buildCtx(game, id, 'ls', rngOf(game));
   let dead = false;
+  /** 寝室から朝へ出る前の間（最後のつぶやき） */
+  let nightWait: Promise<void> | null = null;
   let busy = false;
   let board: Layer | undefined;
   let boardEl: HTMLElement | undefined;
@@ -250,6 +252,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     name: (id) => name(id),
     say: (id, text) => say(id, text),
     tl: (key, id, vars) => tl(key, id, vars),
+    line: (key, id, vars) => tn(`ls.say.${key}`, id, vars),
     whisper: (a, b) => wallScript(a, b),
     left: () => { const lim = lsPhaseMs(s); return lim ? lim - (s.t - s.phaseAt) : 1; },
   });
@@ -269,8 +272,13 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   });
 
   // ---- 台詞 ----
-  const say = (id: CharId, text: string, ms = 3200) => {
+  const say = (id: CharId, text: string, ms = 3200): void => {
     if (id === 'hero' || !text) return;
+    // 寝室で最後のつぶやきを聞いている間に始まった次のステージの一言は、共用部屋に戻ってから
+    if (nightWait) { void nightWait.then(() => window.setTimeout(() => !dead && say(id, text, ms), 900)); return; }
+    if (bed.active() && s.phase !== 'sleep') { window.setTimeout(() => !dead && say(id, text, ms), 300); return; } // 朝へ切り替わった直後（まだ間に入る前）
+    // 寝室の中は寝室の絵の吹き出しに（横になっている人は顔の上）
+    if (bed.active()) { bed.speak(id, text, ms); return; }
     // 同じ文を2人が同時に言わない（口調の型が同じ人どうし）。後の人は黙る
     for (const [o, l] of lines) if (o !== id && l.text === text && l.until > game.simTime) return;
     lines.set(id, { text, until: game.simTime + ms });
@@ -352,9 +360,12 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         case 'protestLost': if (e.who && e.who !== 'hero') setTimeout(() => !dead && say(e.who!, tl('protest.lost', e.who!)), 1200); break;
         case 'yielded': if (e.to && e.to !== 'hero' && e.who === 'hero') say(e.to, tl('dup.thanks', e.to)); break;
         // 寝室：一緒に寝るのを受けた・断った・外された（12-14 極寒）
+        // 寝室の中の一言は寝室の絵の吹き出しに（横になっている人は顔の上）
         case 'bedShare': if (e.to && e.to !== 'hero') say(e.to, tl('bed.yes', e.to, { name: name(e.who!) })); break;
         case 'bedRefused': if (e.who && e.who !== 'hero') say(e.who, tl('bed.no', e.who, { name: name(e.to!) })); break;
         case 'leftOut': if (e.who && e.who !== 'hero') say(e.who, tl('bed.left', e.who)); break;
+        // 外された人が2人の足元で一言（主人公も。2人の頭の上に出す）
+        case 'visit': bed.onVisit(e); break;
         default: break;
       }
     }
@@ -466,9 +477,15 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (prev.endsWith(':appeal')) acceptLines();
     if (s.phase !== 'sleep' && bed.active()) {
       // 朝：寝室から共用部屋へ（夜に倒れた人・最後のステージの後も。寝室の部屋は競技が終わると消えるので残さない）
-      bed.leave();
-      for (const [i, id] of (heroTeam()?.ids ?? []).entries()) if (game.actors[id]?.pos.room === LS_BED) placeIn(game, id, LS_COMMON, SEATS[i]);
-      applyRules();
+      // 最後のつぶやき・足元の一言を聞かせてから（競技の終わりはすぐ）
+      const out = () => {
+        if (!bed.active()) return;
+        bed.leave();
+        for (const [i, id] of (heroTeam()?.ids ?? []).entries()) if (game.actors[id]?.pos.room === LS_BED) placeIn(game, id, LS_COMMON, SEATS[i]);
+        applyRules();
+      };
+      if (s.phase === 'done') out();
+      else nightWait = bed.night().then(() => { if (!dead && s.phase !== 'done') out(); });
     }
     if (s.phase === 'meet' && prev && !prev.startsWith(`${s.stage}:`)) void newStage();
     else if (s.phase === 'sleep') { closeBoard(); walk.clear(); if (heroAlive()) void bed.enter(); }
@@ -561,6 +578,8 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   async function newStage() {
     busy = true;
     closeBoard();
+    if (nightWait) { await nightWait; nightWait = null; }
+    if (dead) return;
     const g = heroTeam();
     const fallen = g ? g.ids.filter((id) => !s.p[id].alive && s.p[id].died === s.stage - 1) : [];
     await fade(true, 260, t('ls.void.stage', { n: s.stage }));

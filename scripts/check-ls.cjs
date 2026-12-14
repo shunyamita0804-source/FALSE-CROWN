@@ -42,7 +42,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
       const tank = (await heroP()).inRoom.tank;
       // 12-14 極寒：タンク3基（量・出の速さが基ごとに違い、空もある）。最初の基は右下の丸い行動ボタンで
       for (let tk = 0; tk < 3; tk++) {
-        if ((await heroP()).inRoom.dry) break;
+        { const h = await heroP(); if (h.out || !h.inRoom || h.inRoom.dry) break; }
         if (tk === 0) {
           await setPos(3, 3); await page.waitForTimeout(500);
           const actTxt = await page.locator('.touch-act .act-label').innerText();
@@ -54,8 +54,9 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
         await page.locator('.ls-close.water').waitFor({ state: 'visible', timeout: 5000 });
         await page.waitForTimeout(300);
         if (tk === 0) { await fits('water close'); await shot(`04-${stage}-tank`); }
-        for (let k = 0; k < 30; k++) {
-          const h0 = await heroP(); if (!h0.inRoom || h0.inRoom.dry || h0.inRoom.tdry?.[tk]) break;
+        // 90秒の部屋：2基目からは数回だけ（時間切れで追い出されないように）
+        for (let k = 0; k < (tk === 0 ? 30 : 5); k++) {
+          const h0 = await heroP(); if (h0.out || !h0.inRoom || h0.inRoom.dry || h0.inRoom.tdry?.[tk]) break;
           const spare = page.locator('.ls-cw-spare:enabled');
           if (await spare.count()) { await spare.first().click(); await page.waitForTimeout(150); }
           if (k === 0 && tk === 0) await shot(`04-${stage}-placed`);
@@ -63,7 +64,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
           if (k === 0 && tk === 0) await shot(`04-${stage}-filling`);
           await page.waitForTimeout(1100); await page.locator('.ls-cw-red').dispatchEvent('pointerup'); await page.waitForTimeout(450);
         }
-        await page.locator('.ls-close-head .ls-x').click();
+        if (await page.locator('.ls-close-head .ls-x').isVisible().catch(() => false)) await page.locator('.ls-close-head .ls-x').click();
         await page.locator('.ls-close').waitFor({ state: 'detached', timeout: 5000 });
         await page.waitForTimeout(300);
       }
@@ -256,6 +257,43 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
         await page.waitForTimeout(600);
         const seen = await page.evaluate(() => { const st = window.__fc.G.state.match.state; return st.events[st.p.hero.team].some((e) => e.kind === 'toilet' && e.who === 'hero' && e.stage === st.stage); });
         if (!seen) throw Error('toilet visit not recorded ' + JSON.stringify(await page.evaluate(() => { const st = window.__fc.G.state.match.state; const p = st.p.hero; return { next: p.next, wc: p.wc, phase: st.phase, stage: st.stage, ev: st.events[p.team].filter((e) => e.stage === st.stage).map((e) => e.kind + ':' + e.who) }; })));
+        continue;
+      }
+      // 寝室：ステージ3は主人公が外されて足元へ（疑いをまく）、ステージ4は外された仲間が主人公たちの足元へ（状態を直接そろえる）
+      if (s.ls.phase === 'sleep' && s.ls.hero.alive && (s.ls.stage === 3 || s.ls.stage === 4) && !shots.has('visit' + s.ls.stage)) {
+        const room = await page.evaluate(() => window.__fc.G.state.actors.hero.pos.room);
+        if (room !== 'ls_bed') { await tick(10); continue; }
+        shots.add('visit' + s.ls.stage);
+        const stage = s.ls.stage;
+        const ok = await page.evaluate((stage) => {
+          const m = window.__fc.G.state.match.state; const g = m.teams[m.p.hero.team];
+          const mates = g.ids.filter((id) => id !== 'hero' && m.p[id].alive);
+          if (mates.length < 2) return false;
+          const [x, y] = mates;
+          g.bedAsks = [];
+          for (const id of g.ids) Object.assign(m.p[id], { bed: undefined, leftOut: undefined, visited: undefined });
+          if (stage === 3) { g.beds = [{ good: true, people: [x, y] }]; m.p[x].bed = 0; m.p[y].bed = 0; m.p.hero.bed = -1; m.p.hero.leftOut = true; }
+          else { g.beds = [{ good: true, people: ['hero', x] }]; m.p.hero.bed = 0; m.p[x].bed = 0; m.p[y].bed = -1; m.p[y].leftOut = true; }
+          return true;
+        }, stage);
+        if (!ok) continue;
+        if (stage === 3) {
+          await page.getByRole('button', { name: /^疑いをまく/ }).first().waitFor({ timeout: 8000 });
+          await shot('08-3-visit-ask');
+          await tap(/^疑いをまく/, false);
+          const seen = () => page.evaluate(() => { const m = window.__fc.G.state.match.state; return m.events[m.p.hero.team].some((e) => e.kind === 'visit' && e.who === 'hero' && e.n === 2); });
+          let v = false;
+          for (let k = 0; k < 60 && !v; k++) { await page.waitForTimeout(150); v = await seen(); }
+          await page.waitForTimeout(250);
+          await shot('08-3-visit-said');
+          if (!v) throw Error('hero visit not recorded');
+        } else {
+          let said = false;
+          for (let k = 0; k < 200 && !said; k++) { await page.waitForTimeout(150); said = await page.evaluate((st) => { const m = window.__fc.G.state.match.state; return m.events[m.p.hero.team].some((e) => e.kind === 'visit' && e.stage === st); }, stage); }
+          await page.waitForTimeout(250);
+          await shot('08-4-visit-npc');
+          if (!said) throw Error('npc visit not recorded');
+        }
         continue;
       }
       // 寝室（12-14 極寒）：ステージ1は先に横になって寝たふりの話、ステージ2は寝ている仲間に「一緒に寝たい」、それ以降は自動

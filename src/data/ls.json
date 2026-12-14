@@ -52,8 +52,7 @@
       "cookFail": 8,
       "kairo": 20,
       "blanket": 15,
-      "heater": 15,
-      "heaterNear": 5
+      "heater": 10
     },
     "ranges": {
       "water": [
@@ -328,6 +327,10 @@
       "bedShare": 6,
       "bedRefused": -6,
       "bedLeftOut": -4,
+      "visitWorry": 3,
+      "visitTease": -3,
+      "visitDoubt": -5,
+      "visitDoubtPair": -4,
       "bedKept": 4,
       "fade": 0.65
     },

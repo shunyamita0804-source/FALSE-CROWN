@@ -391,6 +391,48 @@ describe('クラウン・サバイバル：極寒（寝室・体温）', () => {
     expect(s.p[A].g.t).toBe(50 + S.good1[1] - D.t[st - 1]);
     expect(s.p[B].g.t).toBe(50 + S.poor1[1] - Math.round(D.t[st - 1] * (1 - LS_CONF.approved.coat.coat2)));
     expect(s.p[C].alive).toBe(false); // 畳（体温+0）で 20 − 減り ≤ 0
+  });  it('2人が1枚に寝ると、外された人は足元まで行ける（疑いをまくと2人のあいだにもすき間）。行くまで夜は終わらない', () => {
+    const s = formed(23);
+    meet(s);
+    toNight(s);
+    const g = s.teams[0];
+    g.beds = [{ good: true, people: [] }];
+    LS.submit(s, A, { t: 'bed', bed: 0 });
+    LS.submit(s, B, { t: 'bed', bed: 0 });
+    LS.submit(s, A, { t: 'bedReply', from: B, yes: true });
+    expect(s.p[C].leftOut).toBe(true);
+    expect(LS.validate(s, C, { t: 'visit', tone: 2 })).toBe(false); // まだ寝床を決めていない
+    LS.submit(s, C, { t: 'bed', bed: -1 });
+    expect(LS.pending(s)).toContain(C);
+    expect(LS.view(s, C).canVisit).toBe(true);
+    expect(LS.validate(s, A, { t: 'visit', tone: 0 })).toBe(false);
+    const ab = s.td[`${A}>${B}`] ?? 0;
+    const ac = s.td[`${A}>${C}`] ?? 0;
+    LS.submit(s, C, { t: 'visit', tone: 2 });
+    expect(s.td[`${A}>${B}`]).toBe(ab + LS_CONF.provisional.trust.visitDoubtPair);
+    expect(s.td[`${A}>${C}`]).toBe(ac + LS_CONF.provisional.trust.visitDoubt);
+    expect(s.events[0].some((e) => e.kind === 'visit' && e.who === C && e.n === 2)).toBe(true);
+    expect(LS.validate(s, C, { t: 'visit', tone: 0 })).toBe(false); // 1晩に1回
+  });
+  it('暖房は持っている人がいれば、寝室の全員に同じだけ（2つあっても1つ分）', () => {
+    const s = formed(24);
+    meet(s);
+    toNight(s);
+    const g = s.teams[0];
+    g.beds = [{ good: true, people: [] }, { good: true, people: [] }, { good: true, people: [] }];
+    for (const id of [A, B, C]) { s.p[id].g = { w: 90, f: 90, r: 50, t: 50 }; s.p[id].bag.blanket = 0; s.p[id].bag.heater = 0; s.p[id].wear = 0; }
+    s.p[A].bag.heater = 1;
+    s.p[B].bag.heater = 1;
+    LS.submit(s, A, { t: 'bed', bed: 0 });
+    LS.submit(s, B, { t: 'bed', bed: 1 });
+    LS.submit(s, C, { t: 'bed', bed: 2 });
+    const st = s.stage;
+    for (let k = 0; k < 100 && s.stage === st && s.phase !== 'done'; k++) { const p = LS.pending(s)[0]; if (!p) break; LS.submit(s, p, LS.defaultMove(s, p)); }
+    const t0 = s.p[A].g.t;
+    expect(s.p[B].g.t).toBe(t0);
+    expect(s.p[C].g.t).toBe(t0);
+    const S = LS_CONF.approved.sleep;
+    expect(t0).toBe(50 + S.good1[1] + LS_CONF.approved.value.heater - LS_CONF.approved.decay.t[st - 1]);
   });
 });
 

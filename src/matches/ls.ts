@@ -134,6 +134,10 @@ export interface LsPerson {
   bed?: number;
   /** 「一緒に寝ていい？」を頼んだ回数（1晩2回まで＝1回だけ食い下がれる） */
   bedTries?: number;
+  /** 2人が1枚に寝て、外された（その夜、足元まで行ける） */
+  leftOut?: boolean;
+  /** 足元まで行った時の言い方（-1 行かない・0 心配・1 皮肉・2 疑いをまく） */
+  visited?: number;
 }
 
 /** 小部屋の中の様子（入った本人だけ。調べる所の中身は調べるまで見えない） */
@@ -165,6 +169,8 @@ export interface LsTeam {
   beds?: LsBed[];
   /** 布団に寝ている人へ「一緒に」と頼んで、返事待ち */
   bedAsks?: { from: CharId; to: CharId; bed: number }[];
+  /** 前の夜の寝床と暖房の数（画面が朝へ切り替わる間、夜の姿を見せるため） */
+  lastNight?: { beds: LsBed[]; heat: number };
   /** 卓に出た水と乾パン（出した人ごと） */
   table: { from: CharId; bag: Bag }[];
   /** 鍋に入った調理物の数 */
@@ -201,7 +207,7 @@ export interface LsEvent {
     // 12-14：行き先を譲った・抗議の決着（won＝1つ渡された、lost＝分け方のまま）・3人目がどちらについたか
     | 'yielded' | 'protestWon' | 'protestLost' | 'sided'
     // 12-14 極寒：上着を着た・カイロを使った・布団（取った・頼んだ・断られた・一緒に寝た・畳）・起きた時の回復・暖房
-    | 'wear' | 'warm' | 'bed' | 'bedAsk' | 'bedRefused' | 'bedShare' | 'tatami' | 'slept' | 'heater' | 'leftOut';
+    | 'wear' | 'warm' | 'bed' | 'bedAsk' | 'bedRefused' | 'bedShare' | 'tatami' | 'slept' | 'heater' | 'leftOut' | 'visit';
   who?: CharId;
   to?: CharId;
   /** 密談の中身・疑われた人など */
@@ -293,7 +299,9 @@ export type LsMove =
   /** 寝室：布団（番号）か畳（-1）を選ぶ。人が1人寝ている布団なら「一緒に」と頼む（返事待ち） */
   | { t: 'bed'; bed: number }
   /** 「一緒に」と頼まれた人が答える */
-  | { t: 'bedReply'; from: CharId; yes: boolean };
+  | { t: 'bedReply'; from: CharId; yes: boolean }
+  /** 外された人が起きて、2人の足元まで行って一言（tone -1 は行かない） */
+  | { t: 'visit'; tone: number };
 
 /** 他人のゲージは棒だけ（5 刻み）。自分は数字 */
 export interface LsMemberView {
@@ -345,6 +353,8 @@ export interface LsView {
   bedAsksToMe: CharId[];
   /** 自分が頼んで返事待ちの布団 */
   bedAsking: number | null;
+  /** 2人が1枚に寝て外された：足元まで行くか決める番 */
+  canVisit: boolean;
   table: LsTeam['table'];
   pot: number;
   meal: LsTeam['meal'];
@@ -503,7 +513,7 @@ function beginStage(s: LsState) {
     }
     g.honest = true;
     for (const id of alive) {
-      Object.assign(s.p[id], { plan: null, ready: false, room: null, out: false, got: emptyBag(), inRoom: null, hand: emptyBag(), lockedOut: null, decl: null, ask: undefined, asked: false, appeal: undefined, gave: false, ate: null, next: false, chat: false, cv: undefined, cookAnswered: false, wc: 0, bed: undefined, bedTries: 0 });
+      Object.assign(s.p[id], { plan: null, ready: false, room: null, out: false, got: emptyBag(), inRoom: null, hand: emptyBag(), lockedOut: null, decl: null, ask: undefined, asked: false, appeal: undefined, gave: false, ate: null, next: false, chat: false, cv: undefined, cookAnswered: false, wc: 0, bed: undefined, bedTries: 0, leftOut: undefined, visited: undefined });
     }
     // 組は毎ステージ少し薄れる（12-14：2対1が固まりきらない・組み替わりの余地）
     const fade = P.trust.fade ?? 1;
@@ -807,7 +817,7 @@ function toSleep(s: LsState) {
     g.beds = (g.beds ?? [{ good: false, people: [] }]).map((b) => ({ good: b.good, people: [] }));
     g.bedAsks = [];
   }
-  for (const id of aliveAll(s)) Object.assign(s.p[id], { bed: undefined, bedTries: 0 });
+  for (const id of aliveAll(s)) Object.assign(s.p[id], { bed: undefined, bedTries: 0, leftOut: undefined, visited: undefined });
   setPhase(s, 'sleep');
   if (!pendingOf(s).length) resolveSleep(s);
 }
@@ -822,6 +832,12 @@ export function lsCanBed(s: LsState, id: CharId, bed: number): boolean {
   if (b.people.length === 0) return true;
   // 寝ている人が返事待ちの頼みを受けている時は、重ねて頼めない
   return (p.bedTries ?? 0) < 2 && !(g.bedAsks ?? []).some((x) => x.bed === bed);
+}
+/** 外された人が、もう寝床を決めていて、まだ足元へ行くか決めていない（2人の布団がある時だけ） */
+export function lsCanVisit(s: LsState, id: CharId): boolean {
+  const p = s.p[id];
+  const g = lsTeamOf(s, id);
+  return s.phase === 'sleep' && !!p?.alive && !!p.leftOut && p.bed !== undefined && p.visited === undefined && !!g && (g.beds ?? []).some((b) => b.people.length >= 2 && !b.people.includes(id));
 }
 /** 朝：寝た所の回復・毛布・暖房 → 減り。その夜だけの物は消える */
 function resolveSleep(s: LsState) {
@@ -847,11 +863,11 @@ function resolveSleep(s: LsState) {
         for (const o of mates(id)) gain.get(o)!.t += A.value.blanket;
       }
     }
-    // 暖房：持っている人の寝床のそば（+15）、同じ部屋のほかの人（+5）。2つあっても1つ分
+    // 暖房：部屋の全員が同じだけ温まる（12-14 本人：距離で変えない。置き場は部屋の左下・右下）。2つあっても1つ分
     const heaters = alive.filter((id) => s.p[id].bag.heater > 0);
+    g.lastNight = { beds: structuredClone(beds), heat: heaters.length };
     if (heaters.length) {
-      const near = new Set(heaters.flatMap((id) => mates(id)));
-      for (const id of alive) gain.get(id)!.t += near.has(id) ? A.value.heater : A.value.heaterNear;
+      for (const id of alive) gain.get(id)!.t += A.value.heater;
       ev(s, ti, { kind: 'heater', who: heaters[0] });
     }
     for (const id of alive) {
@@ -999,7 +1015,7 @@ function pendingOf(s: LsState): CharId[] {
       return al.filter((id) => !s.p[id].next);
     case 'sleep': {
       const asks = s.teams.flatMap((g) => g.bedAsks ?? []);
-      return al.filter((id) => (s.p[id].bed === undefined && !asks.some((x) => x.from === id)) || asks.some((x) => x.to === id));
+      return al.filter((id) => (s.p[id].bed === undefined && !asks.some((x) => x.from === id)) || asks.some((x) => x.to === id) || lsCanVisit(s, id));
     }
     default:
       return [];
@@ -1046,6 +1062,8 @@ export function lsValid(s: LsState, id: CharId, m0: LsMove): boolean {
       return s.phase !== 'done' && (m.coat === 'coat1' || m.coat === 'coat2') && p.bag[m.coat] > 0;
     case 'bed':
       return lsCanBed(s, id, m.bed);
+    case 'visit':
+      return lsCanVisit(s, id) && Number.isInteger(m.tone) && m.tone >= -1 && m.tone <= 2;
     case 'bedReply':
       return s.phase === 'sleep' && typeof m.yes === 'boolean' && (g.bedAsks ?? []).some((x) => x.from === m.from && x.to === id);
     case 'leave':
@@ -1235,6 +1253,20 @@ export function lsSubmit(s: LsState, id: CharId, m0: LsMove): void {
       if (!pendingOf(s).length) resolveSleep(s);
       break;
     }
+    case 'visit': {
+      p.visited = m.tone;
+      const b = (g.beds ?? []).find((bb) => bb.people.length >= 2 && !bb.people.includes(id));
+      if (b && m.tone >= 0) {
+        const [a0, b0] = b.people;
+        ev(s, ti, { kind: 'visit', who: id, to: a0, about: b0, n: m.tone });
+        const toMe = [P.trust.visitWorry, P.trust.visitTease, P.trust.visitDoubt][m.tone];
+        for (const o of [a0, b0]) lsTrust(s, o, id, toMe);
+        // 疑いをまく：言われた2人のあいだにも小さなすき間（組の割れ目＝2対1の抜け道）
+        if (m.tone === 2) { lsTrust(s, a0, b0, P.trust.visitDoubtPair); lsTrust(s, b0, a0, P.trust.visitDoubtPair); }
+      }
+      if (!pendingOf(s).length) resolveSleep(s);
+      break;
+    }
     case 'bedReply': {
       const asks = g.bedAsks ?? [];
       const x = asks.splice(asks.findIndex((y) => y.from === m.from && y.to === id), 1)[0];
@@ -1249,6 +1281,7 @@ export function lsSubmit(s: LsState, id: CharId, m0: LsMove): void {
         const third = lsThird(s, x.from, id);
         if (third && !g.beds!.some((bb) => bb.people.length === 0)) {
           ev(s, ti, { kind: 'leftOut', who: third, to: x.from, about: id });
+          s.p[third].leftOut = true;
           lsTrust(s, third, x.from, P.trust.bedLeftOut);
           lsTrust(s, third, id, P.trust.bedLeftOut);
         }
@@ -1553,6 +1586,7 @@ export function lsDefault(s: LsState, id: CharId): LsMove {
     case 'sleep': {
       const ask = (g.bedAsks ?? []).find((x) => x.to === id);
       if (ask) return { t: 'bedReply', from: ask.from, yes: true };
+      if (lsCanVisit(s, id)) return { t: 'visit', tone: -1 };
       if (p.bed !== undefined || (g.bedAsks ?? []).some((x) => x.from === id)) return { t: 'pulse' };
       const free = (g.beds ?? []).findIndex((b) => b.people.length === 0);
       return { t: 'bed', bed: free };
@@ -1696,6 +1730,7 @@ export function lsView(s: LsState, who: CharId | 'spectator'): LsView {
     beds: g?.beds ? structuredClone(g.beds) : [],
     bedAsksToMe: me && g && s.phase === 'sleep' ? (g.bedAsks ?? []).filter((x) => x.to === me).map((x) => x.from) : [],
     bedAsking: me && g && s.phase === 'sleep' ? (g.bedAsks ?? []).find((x) => x.from === me)?.bed ?? null : null,
+    canVisit: !!me && lsCanVisit(s, me),
     table: g ? structuredClone(g.table) : [],
     pot: g?.pot ?? 0,
     meal: g?.meal ?? null,

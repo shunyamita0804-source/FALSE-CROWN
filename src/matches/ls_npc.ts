@@ -398,6 +398,7 @@ function sleepMove(v: LsView, ctx: AiCtx): LsMove {
   const me = meOf(v);
   const ask = v.bedAsksToMe[0];
   if (ask) return { t: 'bedReply', from: ask, yes: lsAcceptBed(v, ctx, ask) };
+  if (v.canVisit) return { t: 'visit', tone: lsVisitTone(v, ctx) };
   if (me.bed !== undefined || v.bedAsking !== null) return { t: 'pulse' };
   const pr = projOf(v, me);
   const cold = pr.t < pr.r - 10 && pr.t < 35;
@@ -422,6 +423,19 @@ function sleepMove(v: LsView, ctx: AiCtx): LsMove {
   // 畳（休養+18・体温0）か頼むか：頼むのは相手を嫌っていない時（断られても1回は食い下がる）
   if (best && best.tr >= 35) return { t: 'bed', bed: best.i };
   return { t: 'bed', bed: -1 };
+}
+/**
+ * 外された夜、2人の足元で何と言うか（0 心配・1 皮肉・2 疑いをまく）。
+ * 2人を信じていて面倒見がいい人は心配、信じていない策士は2人のあいだに疑いをまく。それ以外は皮肉。
+ */
+export function lsVisitTone(v: LsView, ctx: AiCtx): number {
+  const pair = v.beds.find((b) => b.people.length >= 2 && !b.people.includes(meOf(v).id))?.people ?? [];
+  if (!pair.length) return 1;
+  const tr = pair.reduce((n, o) => n + lsTrustOf(v, ctx, o), 0) / pair.length;
+  const P2 = ctx.personality;
+  if (tr >= 55 && ctx.rng.chance(0.4 + P2.warmth / 200)) return 0;
+  if (tr < 40 && ctx.rng.chance(0.25 + P2.scheming / 150)) return 2;
+  return tr >= 70 ? 0 : 1;
 }
 /** 「一緒に寝ていい？」に答える：自分が1人の方が休養は多い。相手への信頼・自分の寒さ・温かさで決める */
 export function lsAcceptBed(v: LsView, ctx: AiCtx, from: CharId): boolean {

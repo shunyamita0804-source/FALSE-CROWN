@@ -543,3 +543,6 @@
 .ls-rhud-room .ls-rhud-time { font-size: 18px; }
 .ls-rhud-room .ls-rhud-status { line-height: 1.35; }
 .ls-rhud-room .ls-rhud-bag { flex-wrap: wrap; gap: 6px 10px; }
+
+/* 寝室から朝へ：最後のつぶやきを聞く間の透明な幕（lsbed.ts night） */
+.ls-night-veil { position: fixed; inset: 0; background: transparent; }
