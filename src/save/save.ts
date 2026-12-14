@@ -203,6 +203,8 @@ export interface Meta {
   openingSeen?: boolean;
   /** 前の周回までに出たクラウン・クエストの問題の印（matches/quest_gen の questSig。新しい 10 件。次の周回で同じ問題を避ける） */
   questPast?: string[];
+  /** 前の遊びまでに出たクラウン・インサイトのお題の id（古い順。次の遊びではまだ出ていないお題から選ぶ。matches/cin.ts の pickTopics、2026-12-14） */
+  cinPast?: string[];
   /** 図鑑で見た出来事の印（core/zukan.ts。周回をまたいで貯まる、2026-12-06） */
   zukan?: string[];
   /** 参加者のカスタマイズで選んだ 11 人（無ければ毎回の抽選。完成パックか参加者のカスタマイズを持っている時だけ使う、2026-12-06） */

@@ -40,7 +40,7 @@ W = [
 ('abacus','そろばん',['算盤','ソロバン'],{'a':('道具','kind'),'b':('計算に使う','use'),'c':('玉をはじく','action'),'d':('習い事','theme'),'e':('木でできている','look'),'f':('昔からある','theme'),'g':('四角い','look'),'h':('音が出る','trait')},
  [('でんたく','abg'),('ものさし','aeg'),('えんぴつ','ae'),('けんだま','aefh'),('おはじき','cfh'),('かなづち','aeh'),('ホチキス','ah'),('すいえい','d'),('けんどう','deh'),('しゅうじ','dfg')]),
 ('typhoon','たいふう',['台風','タイフウ'],{'a':('天気','theme'),'b':('風が強い','nature'),'c':('雨がたくさん降る','nature'),'d':('夏から秋に来る','season'),'e':('南の海で生まれる','nature'),'f':('番号がつく','trait'),'g':('渦を巻く','look'),'h':('学校が休みになることも','trait')},
- [('とっぷう','ab'),('こがらし','ab'),('かみなり','ad'),('ゆうだち','acd'),('おおゆき','ah'),('たつまき','abg'),('きりさめ','ac'),('おおあめ','ach'),('つゆいり','ac'),('あまぐも','ac')]),
+ [('とっぷう','ab'),('こがらし','ab'),('かみなり','ad'),('ゆうだち','acd'),('おおゆき','ah'),('たつまき','abg'),('きりさめ','ac'),('おおあめ','ach'),('つゆいり','ac'),('あまぐも','ac'),('ぼうふう','ab'),('スコール','bc'),('おおしけ','ab')]),
 ('ninja','にんじゃ',['忍者','ニンジャ'],{'a':('昔の日本','theme'),'b':('刀を持つ','look'),'c':('かくれて動く','action'),'d':('手裏剣を投げる','action'),'e':('黒い服','look'),'f':('人','kind'),'g':('素早い','trait'),'h':('忍び込む','action')},
  [('さむらい','abf'),('とのさま','af'),('ひめさま','af'),('どろぼう','cefgh'),('けいさつ','fg'),('りょうし','f'),('かいとう','cefgh'),('たんてい','cf'),('ひきゃく','afg'),('ぶしょう','abf'),('ろうにん','abf')]),
 ('pencil','えんぴつ',['鉛筆','エンピツ'],{'a':('学校で使う','theme'),'b':('書く','action'),'c':('けずって使う','action'),'d':('木でできている','look'),'e':('細長い','look'),'f':('芯がある','look'),'g':('消しゴムで消せる','trait'),'h':('筆箱に入る','place')},
@@ -54,6 +54,11 @@ _T = {}
 exec(open(os.path.join(HERE, 'cin_topics.py'), encoding='utf-8').read(), _T)
 W = W + _T['W2']
 TOPICS = _T['TOPICS']
+# お題の追加（2026-12-14 本人「同じ問題が結構出る。文字のお題とカテゴリを増やして」）。scripts/cin_topics2.py
+_T2 = {}
+exec(open(os.path.join(HERE, 'cin_topics2.py'), encoding='utf-8').read(), _T2)
+W = W + _T2['W3']
+TOPICS = TOPICS + _T2['TOPICS2']
 SLOT_LEN = [4, 6, 8]
 
 def letters(ans):
@@ -84,6 +89,8 @@ TOPIC_SAME = {
   '動物園': ['動物', '動物園にいる'], '大昔の生き物': ['大昔の生き物'], '虫': ['虫', '生き物'], '音楽': ['音楽'],
   '行事': ['行事', '日本の行事'], '町': ['町にある'], 'スポーツ': ['スポーツ'], '昔の日本': ['昔の日本'],
 }
+
+TOPIC_SAME.update(_T2['TOPIC_SAME2'])
 
 def topic_of(qid):
   for (_tid, name, ids) in TOPICS:
@@ -219,6 +226,9 @@ if __name__ == '__main__':
   used = [qid for (_, _, ids) in TOPICS for qid in ids]
   dup = sorted(set(x for x in used if used.count(x) > 1))
   if dup: bad.append(f'2 つのお題で使っている答え: {dup}')
+  ans = [by[q]['answer'] for q in used if q in by]
+  dupa = sorted(set(x for x in ans if ans.count(x) > 1))
+  if dupa: bad.append(f'同じ答えの問題が 2 つ: {dupa}')
   if bad: print('\n'.join(bad), file=sys.stderr); sys.exit(1)
   d['topics'] = {'ja': [{'id': tid, 'name': name, 'qs': ids} for (tid, name, ids) in TOPICS]}
   dd = dict_of(qs)
