@@ -67,6 +67,21 @@ const topicBank = (lang: Lang): CinTopic[] => {
   return Array.from({ length: Math.floor(qs.length / LANES) }, (_, i) => ({ id: `set${i}`, name: '', qs: qs.slice(i * LANES, i * LANES + LANES).map((x) => x.id) }));
 };
 export const cinTopic = (lang: Lang, id: string): CinTopic | undefined => topicBank(lang).find((x) => x.id === id);
+/**
+ * 試合のお題を選ぶ（2026-12-14 本人「友達から同じ問題が結構出ると言われた」）。
+ * past は前の遊びまでに出たお題の id（古い順。save の Meta.cinPast）。まだ出ていないお題から選び、
+ * 足りない時は出てから一番時間がたったお題から。全部出たら一回りして、また最初から（山札を配り切るまで同じお題は出ない）
+ */
+export function pickTopics(lang: Lang, rg: Rng, n: number, past: readonly string[] = []): CinTopic[] {
+  const all = rg.shuffle([...topicBank(lang)]);
+  const age = (id: string) => past.lastIndexOf(id);
+  return [...all].sort((x, y) => age(x.id) - age(y.id)).slice(0, n);
+}
+/** 前の遊びまでに出たお題の記録を、今回の分を足して返す（古い順・お題の数まで） */
+export function nextCinPast(past: readonly string[], used: readonly string[], lang: Lang = 'ja'): string[] {
+  const keep = Math.max(used.length, topicBank(lang).length);
+  return [...past.filter((x) => !used.includes(x)), ...used].slice(-keep);
+}
 /** その答えを、その段階で確定した時の点 */
 export const lanePoints = (lane: number, stage: number): number => ((CONF.approved as { lanePoints?: number[][] }).lanePoints?.[lane]?.[stage - 1] ?? 0);
 const dict = (lang: Lang): Record<string, string[]> => ((BANK as unknown as { dict: Record<Lang, Record<string, string[]>> }).dict[lang] ?? {});
@@ -1881,7 +1896,9 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
   init(players, rg: Rng, opts) {
     const lang: Lang = getLang() === 'en' ? 'en' : 'ja';
     // お題 3 つ（2026-12-04 本人「お題 3 回、1 回に答え 3 つ同時」）。毎回違う組み合わせ。お題どうしで答えは重ならない（問題の生成で確かめる）
-    const topics = rg.shuffle(topicBank(lang)).slice(0, A.questions);
+    // 前の遊びまでに出たお題は後回し（opts.past＝save の Meta.cinPast。2026-12-14）
+    const past = Array.isArray(opts?.past) ? (opts!.past as unknown[]).filter((x): x is string => typeof x === 'string') : [];
+    const topics = pickTopics(lang, rg, A.questions, past);
     const ids = topics.flatMap((x) => x.qs);
     const teamIds = A.teams as TeamId[];
     const per = Math.ceil(players.length / teamIds.length);

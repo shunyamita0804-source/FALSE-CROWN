@@ -18,7 +18,8 @@ import { getLang, t } from '../i18n/i18n';
 import { ASM_ENGINE, type AsmState } from '../matches/asm';
 import { CG_DEAL, dealOn, GATES, membersOf, payerOf, type CgState, type Gate } from '../matches/cg';
 import { drawDailyMains } from './lineup';
-import { loadMeta } from '../save/save';
+import { loadMeta, saveMeta } from '../save/save';
+import { nextCinPast } from '../matches/cin';
 import { Rng } from './rng';
 import { newSlot } from './runner';
 import { activeDeals, adjustRel, aliveIds, fact, nameOf, publish } from './state';
@@ -163,7 +164,9 @@ export function mainOpts(s: GameState, matchId: string): Record<string, unknown>
   if (matchId === 'ob') return { priority: [...(s.tiePriority ?? [])], heroRole: s.flags.obHeroRole };
   if (matchId === 'hs') return { priority: [...(s.tiePriority ?? [])], heroSide: s.flags.hsHeroSide, trueAllies: (s.trueAllies ?? []).map((n) => ['hero', n]) };
   // クラウン・テリトリー：同点の優先順位
-  if (matchId === 'ct' || matchId === 'cin' || matchId === 'fh' || matchId === 'cc' || matchId === 'cq' || matchId === 'ls') return { priority: [...(s.tiePriority ?? [])] };
+  // クラウン・インサイト：同点の優先順位と、前の遊びまでに出たお題（同じお題を後回しにする。save の Meta.cinPast、2026-12-14）
+  if (matchId === 'cin') return { priority: [...(s.tiePriority ?? [])], past: cinPast() };
+  if (matchId === 'ct' || matchId === 'fh' || matchId === 'cc' || matchId === 'cq' || matchId === 'ls') return { priority: [...(s.tiePriority ?? [])] };
   // クラウン・クエスト：同点の優先順位、競技の中の信頼の初期値（いまの関係）、前の周回の問題（同じ問題を避ける。save の Meta.questPast）
   if (matchId === 'quest' || matchId === 'ark') {
     const ids = aliveIds(s);
@@ -316,6 +319,21 @@ export function applyGateSocial(state: GameState, s: CgState & { socialDone?: nu
 }
 
 export { assemblySlot as startAssembly };
+
+/** 前の遊びまでに出たクラウン・インサイトのお題（古い順） */
+export function cinPast(): string[] {
+  try { return [...(loadMeta().cinPast ?? [])]; } catch { return []; }
+}
+
+/** 試合に出したクラウン・インサイトのお題を覚えておく（始めた時点で。途中でやめて始め直しても同じお題にならない） */
+export function rememberCinTopics(topics: readonly string[]): void {
+  if (!topics.length) return;
+  try {
+    const m = loadMeta();
+    m.cinPast = nextCinPast(m.cinPast ?? [], topics);
+    saveMeta(m);
+  } catch { /* 保存できない環境では覚えない */ }
+}
 
 /** 前の周回までに出たクラウン・クエストの問題の印（同じ問題を避ける。新しい 10 件） */
 export function questPast(): string[] {
