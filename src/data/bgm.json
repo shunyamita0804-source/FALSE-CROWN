@@ -499,6 +499,46 @@
       "resume": true,
       "lufs": -23.0,
       "gain": 1.0
+    },
+    "ls_common": {
+      "label": "クラウン・サバイバル極寒：共用部屋と卓（会議・分配・食事・次の部屋の前）。代案 Dreams Become Real（12-14 ChatGPT が探した候補の A/B から Claude が選んだ。未試聴。代案は docs/audio/ls_cold_v1 と共有フォルダの納品ZIP）",
+      "file": "k_ls_immersed.mp3",
+      "title": "Immersed",
+      "loop": true,
+      "xfade": true,
+      "by": "incompetech",
+      "lufs": -23.4,
+      "gain": 1.047
+    },
+    "ls_search": {
+      "label": "クラウン・サバイバル極寒：小部屋の探索（給水所・食糧庫・備品室）。代案 Darkening Developments（12-14 ChatGPT が探した候補の A/B から Claude が選んだ。未試聴。代案は docs/audio/ls_cold_v1 と共有フォルダの納品ZIP）",
+      "file": "k_ls_scissors.mp3",
+      "title": "Scissors",
+      "loop": true,
+      "xfade": true,
+      "by": "incompetech",
+      "lufs": -23.4,
+      "gain": 1.047
+    },
+    "ls_substation": {
+      "label": "クラウン・サバイバル極寒：変電室（2分過ぎから電子音が鋭くなるので 0:00〜1:58 だけ使う）。代案 Mirage（12-14 ChatGPT が探した候補の A/B から Claude が選んだ。未試聴。代案は docs/audio/ls_cold_v1 と共有フォルダの納品ZIP）",
+      "file": "k_ls_machine_thinks.mp3",
+      "title": "The Machine Thinks",
+      "loop": true,
+      "xfade": true,
+      "by": "incompetech",
+      "lufs": -23.5,
+      "gain": 1.059
+    },
+    "ls_night": {
+      "label": "クラウン・サバイバル極寒：寝室の夜。代案 Touching Moments Two - Higher（高音が目立つ）（12-14 ChatGPT が探した候補の A/B から Claude が選んだ。未試聴。代案は docs/audio/ls_cold_v1 と共有フォルダの納品ZIP）",
+      "file": "k_ls_loss.mp3",
+      "title": "Loss",
+      "loop": true,
+      "xfade": true,
+      "by": "incompetech",
+      "lufs": -23.4,
+      "gain": 1.047
     }
   },
   "credits": {
@@ -544,8 +584,14 @@
     "incompetech": {
       "name": "Kevin MacLeod (incompetech.com)",
       "url": "https://incompetech.com/",
-      "license": "Licensed under Creative Commons: By Attribution 4.0 License\nhttps://creativecommons.org/licenses/by/4.0/\n変更：2026-12-11 に追加した曲（Airport Lounge・Blue Paint・Jazz Brunch・Backed Vibes (clean)・BossaBossa・Deep Haze・Crypto・Constance・Dissappointment・Clean Soul）は、原曲を抜粋し、末尾と先頭のクロスフェードでループ編集して音量を調整したもの（テンポ・ピッチの変更なし）。",
-      "perTitle": "“{title}” Kevin MacLeod (incompetech.com)"
+      "license": "Licensed under Creative Commons: By Attribution 4.0 License\nhttps://creativecommons.org/licenses/by/4.0/\n変更：2026-12-11 に追加した曲（Airport Lounge・Blue Paint・Jazz Brunch・Backed Vibes (clean)・BossaBossa・Deep Haze・Crypto・Constance・Dissappointment・Clean Soul）は、原曲を抜粋し、末尾と先頭のクロスフェードでループ編集して音量を調整したもの（テンポ・ピッチの変更なし）。2026-12-14 に追加した曲（Immersed・Scissors・The Machine Thinks・Loss）は、原曲の頭と終わりの無音を切り（The Machine Thinks は 0:00〜1:58 を抜粋）、音量を調整し、ゲーム内で末尾と先頭をクロスフェードしてループ再生しているもの（テンポ・ピッチの変更なし）。",
+      "perTitle": "“{title}” Kevin MacLeod (incompetech.com)",
+      "pages": {
+        "Immersed": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600010",
+        "Scissors": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100781",
+        "The Machine Thinks": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100351",
+        "Loss": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100171"
+      }
     }
   },
   "loudness": {
