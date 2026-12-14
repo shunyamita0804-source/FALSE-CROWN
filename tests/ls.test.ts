@@ -24,11 +24,13 @@ function formed(seed: number, players = P9): LsState {
   return s;
 }
 
-function play(seed: number, opts: { form?: boolean } = {}) {
+function play(seed: number, opts: { form?: boolean; onStage?: (s: LsState) => void } = {}) {
   const g = freshState(seed);
   const s = opts.form ? (LS.init(P9, Rng.from(seed), { priority: P9 }) as LsState) : formed(seed);
   const rng = Rng.from(seed * 7 + 1);
+  let st = s.stage;
   for (let k = 0; k < 40000 && !LS.done(s); k++) {
+    if (s.stage !== st) { st = s.stage; opts.onStage?.(s); }
     const p = LS.pending(s)[0];
     if (!p) throw new Error(`stuck at ${s.phase} st${s.stage}`);
     let m = LS.ai(LS.view(s, p), buildCtx(g, p, 'ls', rng)) as LsMove;
@@ -39,18 +41,18 @@ function play(seed: number, opts: { form?: boolean } = {}) {
 }
 
 const [A, B, C] = P9;
-/** 会議：A 水、B 食料、C 仮眠室 */
-function meet(s: LsState, plans: Record<string, 'water' | 'food' | 'rest' | 'stay'> = { [A]: 'water', [B]: 'food', [C]: 'rest' }) {
+/** 会議：A 水、B 食料、C 備品室 */
+function meet(s: LsState, plans: Record<string, 'water' | 'food' | 'supply' | 'stay'> = { [A]: 'water', [B]: 'food', [C]: 'supply' }) {
   for (const id of s.players) {
-    const d = plans[id] ?? (['water', 'food', 'rest'] as const)[s.players.indexOf(id) % 3];
+    const d = plans[id] ?? (['water', 'food', 'supply'] as const)[s.players.indexOf(id) % 3];
     LS.submit(s, id, { t: 'plan', dest: d });
     LS.submit(s, id, { t: 'ready' });
   }
 }
-/** 小部屋の中で全部取る（給水所は止まるまで汲む・調べる所は全部・仮眠室は押し入れ→横になる） */
+/** 小部屋の中で全部取る（給水所は止まるまで汲む・調べる所は全部・備品室は押し入れ→横になる） */
 function collect(s: LsState, id: CharId) {
   for (let k = 0; k < 40; k++) {
-    const m = ([{ t: 'fill' }, ...[0, 1, 2, 3, 4, 5].map((spot) => ({ t: 'search', spot })), { t: 'nap' }] as LsMove[]).find((x) => LS.validate(s, id, x));
+    const m = ([{ t: 'fill' }, ...[0, 1, 2, 3, 4, 5, 6, 7, 8].map((spot) => ({ t: 'search', spot }))] as LsMove[]).find((x) => LS.validate(s, id, x));
     if (!m) return;
     LS.submit(s, id, m);
   }
@@ -68,12 +70,12 @@ describe('クラウン・サバイバル：決まり', () => {
     expect(s.phase).toBe('meet');
     expect(s.stage).toBe(1);
     expect(s.teams.map((t) => t.ids.length)).toEqual([3, 3, 3]);
-    expect(s.p[A].g).toEqual({ w: 60, f: 60, r: 60 });
+    expect(s.p[A].g).toEqual({ w: 60, f: 60, r: 60, t: 100 });
   });
   it('会議の札が重なったら、その部屋のゲージが低い人が入る', () => {
     const s = formed(2);
     s.p[B].g.w = 30;
-    meet(s, { [A]: 'water', [B]: 'water', [C]: 'rest' });
+    meet(s, { [A]: 'water', [B]: 'water', [C]: 'supply' });
     expect(s.p[B].plan).toBe('water');
     expect(s.p[A].plan).toBe('food');
   });
@@ -86,7 +88,7 @@ describe('クラウン・サバイバル：決まり', () => {
     LS.submit(s, A, { t: 'enter', room: 'food' });
     expect(s.p[A].lockedOut).toBe('water');
     // 2回目の入室はできない
-    expect(LS.validate(s, A, { t: 'enter', room: 'rest' })).toBe(false);
+    expect(LS.validate(s, A, { t: 'enter', room: 'supply' })).toBe(false);
     enterAll(s);
     // 背いた人は全員に分かり、補給箱は空になる
     expect(s.events[0].some((e) => e.kind === 'defied' && e.who === B)).toBe(true);
@@ -102,23 +104,18 @@ describe('クラウン・サバイバル：決まり', () => {
     expect(bagSum(s.p[A].bag)).toBe(LS_CAP);
     expect(s.p[A].hand.water).toBe(2);
   });
-  it('幅の外の申告と、卓に出せない申告はその場でばれる。幅の中の隠し持ちは残る', () => {
+  it('少なく言った隠し持ちはその場ではばれない（幅は撤去）。卓に出せない申告はばれる。見せてで隠し持ちがばれる', () => {
     const s = formed(5);
-    s.teams[0].ranges.water = [3, 5];
-    s.teams[0].stock.water = { water: 4, bread: 0, cook: 0 };
-    s.teams[0].ranges.bread = [1, 3];
-    s.teams[0].ranges.cook = [1, 2];
-    s.teams[0].stock.food = { water: 0, bread: 2, cook: 1 };
+    s.teams[0].stock.water = { ...emptyBag(), water: 4 };
+    s.teams[0].stock.food = { ...emptyBag(), bread: 2, cook: 1 };
     meet(s);
     enterAll(s);
-    for (const id of s.players) if (!s.p[id].decl) LS.submit(s, id, { t: 'declare', n: id === A ? { water: 3, bread: 0, cook: 0 } : id === B ? { water: 0, bread: 3, cook: 1 } : { ...s.p[id].got } });
-    // A は1本隠した（幅の中）→ ばれない。B は持っていない乾パンを申告 → 卓に出せずにばれる
-    expect(s.events[0].some((e) => e.who === A && ['short', 'outOfRange'].includes(e.kind))).toBe(false);
+    for (const id of s.players) if (!s.p[id].decl) LS.submit(s, id, { t: 'declare', n: id === A ? { ...emptyBag(), water: 3 } : id === B ? { ...emptyBag(), bread: 3, cook: 1 } : { ...s.p[id].got } });
+    expect(s.events[0].some((e) => e.who === A && e.kind === 'short')).toBe(false);
     expect(s.events[0].some((e) => e.who === B && e.kind === 'short')).toBe(true);
     expect(s.p[A].bag.water).toBe(1);
     expect(s.p[A].known.water).toBe(0);
     expect(s.teams[0].honest).toBe(false);
-    // 見せて：中身は必ず本当。隠し持ちがばれる
     LS.submit(s, B, { t: 'ask', to: A });
     for (const id of s.players) if (s.p[id].ask === undefined) LS.submit(s, id, { t: 'ask', to: null });
     expect(s.phase).toBe('answer');
@@ -207,8 +204,36 @@ describe('クラウン・サバイバル：CPU だけの対戦', () => {
     const k2: Record<string, number> = { cookBy: 0, cookRefused: 0, noCook: 0, sneak: 0, mealFail: 0, meals: 0, pact: 0, share: 0, suspect: 0, talkNo: 0, hush: 0, whisper: 0, toilet: 0 };
     const teamDepth: { honest: boolean; avg: number }[] = [];
     const heroRank: number[] = [];
+    // 12-14 極寒：倒れた原因・寝室・上着・2対1（組の中の td の差）
+    const cause: Record<string, number> = { w: 0, f: 0, t: 0, r: 0 };
+    const k3: Record<string, number> = { bed: 0, bedAsk: 0, bedShare: 0, bedRefused: 0, tatami: 0, leftOut: 0, wear: 0, warm: 0, heater: 0 };
+    let split4 = 0, teams4 = 0, regroup = 0, splitAny = 0, dissolved = 0;
+    const avgG: Record<number, { w: number; f: number; t: number; r: number; n: number }> = {};
+    const pairOf = (s: LsState, ids: CharId[]) => {
+      const td = (a: CharId, b: CharId) => (s.td[`${a}>${b}`] ?? 0) + (s.td[`${b}>${a}`] ?? 0);
+      const [a, b, c] = ids;
+      const ps = [{ k: `${a}${b}`, v: td(a, b), o: (td(a, c) + td(b, c)) / 2 }, { k: `${a}${c}`, v: td(a, c), o: (td(a, b) + td(c, b)) / 2 }, { k: `${b}${c}`, v: td(b, c), o: (td(b, a) + td(c, a)) / 2 }].sort((x, y) => y.v - y.o - (x.v - x.o));
+      return ps[0].v - ps[0].o >= 20 ? ps[0].k : null;
+    };
     for (let i = 0; i < N; i++) {
-      const { s } = play(500 + i * 17);
+      const at4: Record<number, string | null> = {};
+      const { s } = play(500 + i * 17, { onStage: (x) => {
+        for (const id of x.players) if (x.p[id].alive) { const a = (avgG[x.stage] ??= { w: 0, f: 0, t: 0, r: 0, n: 0 }); a.w += x.p[id].g.w; a.f += x.p[id].g.f; a.t += x.p[id].g.t; a.r += x.p[id].g.r; a.n++; }
+        for (const [ti, g] of x.teams.entries()) {
+          const al = lsAlive(x, g);
+          if (al.length !== 3) continue;
+          const pr = pairOf(x, al);
+          if (pr) splitAny++;
+          if (x.stage === 5) { teams4++; if (pr) split4++; at4[ti] = pr; }
+          if (x.stage === 7 && at4[ti]) { if (pr && pr !== at4[ti]) regroup++; else if (!pr) dissolved++; }
+        }
+      } });
+      for (const id of s.players) if (!s.p[id].alive) {
+        const g0 = s.p[id].g;
+        const k = (['w', 'f', 't', 'r'] as const).reduce((a, b) => (g0[a] <= g0[b] ? a : b));
+        cause[k]++;
+      }
+      for (const evs of s.events) for (const e of evs) if (e.kind in k3) k3[e.kind]++;
       expect(LS.done(s)).toBe(true);
       for (const id of s.players) {
         if (s.p[id].alive) survivors++;
@@ -247,6 +272,8 @@ describe('クラウン・サバイバル：CPU だけの対戦', () => {
     );
     // 段階②：調理・密談・トイレ（1試合あたり）
     console.log(`ls 段階② ${N}試合: ` + Object.entries(k2).map(([k, v]) => `${k} ${(v / N).toFixed(2)}`).join('・'));
+    console.log(`ls 極寒 ${N}試合: 倒れた原因 水分${cause.w}・満腹${cause.f}・体温${cause.t}・休養${cause.r}・` + Object.entries(k3).map(([k, v]) => `${k} ${(v / N).toFixed(2)}`).join('・') + `・S4後に2対1のチーム ${split4}/${teams4}（${((split4 / Math.max(1, teams4)) * 100).toFixed(0)}%）・S6後に組み替わり ${regroup}・ほどけた ${dissolved}・どこかで2対1 ${(splitAny / N).toFixed(2)}`);
+    console.log(`ls ステージの始めの平均ゲージ（水/満/体温/休）: ` + Object.entries(avgG).map(([k, a]) => `S${k} ${(a.w / a.n).toFixed(0)}/${(a.f / a.n).toFixed(0)}/${(a.t / a.n).toFixed(0)}/${(a.r / a.n).toFixed(0)}`).join('・'));
   }, 120_000);
 
   it('finishes autonomous play via the shared runner (team formation included, JSON round-trips mid-match)', () => {
@@ -267,39 +294,93 @@ describe('クラウン・サバイバル：CPU だけの対戦', () => {
     }
   }, 120_000);
 
-  it('小部屋：給水所は1本ずつ汲んで、今回の量で止まる。食糧庫は調べた所の物だけ。取り残した物は消え、正直な申告は「探し残し」で嘘にならない', () => {
+  it('小部屋：給水所は1本ずつ汲んで止まる。食糧庫は調べた所の物だけ。備品室の毛布と暖房は隠せず、上着はその場で着られる', () => {
     const s = formed(11);
-    s.teams[0].stock.water = { water: 3, bread: 0, cook: 0 };
-    s.teams[0].stock.food = { water: 0, bread: 2, cook: 2 };
-    s.teams[0].ranges.bread = [2, 3];
+    s.teams[0].stock.water = { ...emptyBag(), water: 3 };
+    s.teams[0].stock.food = { ...emptyBag(), bread: 2, cook: 2 };
+    s.teams[0].stock.supply = { ...emptyBag(), kairo: 2, blanket: 1, coat2: 1 };
     meet(s);
     LS.submit(s, A, { t: 'enter', room: 'water' });
     for (let k = 0; k < 3; k++) LS.submit(s, A, { t: 'fill' });
     expect(s.p[A].bag.water).toBe(3);
-    expect(LS.view(s, A).inRoom!.dry).toBe(false); // まだ止まったと知らない
+    expect(LS.view(s, A).inRoom!.dry).toBe(false);
     LS.submit(s, A, { t: 'fill' });
     expect(LS.validate(s, A, { t: 'fill' })).toBe(false);
     LS.submit(s, B, { t: 'enter', room: 'food' });
     const spots = s.p[B].inRoom!.spots;
     expect(spots.reduce((n, x) => n + x.bag.bread + x.bag.cook, 0)).toBe(4);
-    expect(LS.view(s, B).inRoom!.spots.every((x) => x.bag === null)).toBe(true); // 調べるまで中身は見えない
+    expect(LS.view(s, B).inRoom!.spots.every((x) => x.bag === null)).toBe(true);
     const first = spots.findIndex((x) => x.bag.bread > 0);
     LS.submit(s, B, { t: 'search', spot: first });
-    const found = { ...s.p[B].got };
-    expect(found.bread).toBeGreaterThan(0);
+    expect(s.p[B].got.bread).toBeGreaterThan(0);
     LS.submit(s, B, { t: 'leave', eat: emptyBag() });
     expect(s.p[B].inRoom).toBeNull();
-    LS.submit(s, C, { t: 'enter', room: 'rest' });
-    const r0 = s.p[C].g.r;
-    LS.submit(s, C, { t: 'nap' });
-    expect(s.p[C].g.r).toBeGreaterThanOrEqual(r0 + 40 > 100 ? 100 : r0 + 40);
+    LS.submit(s, C, { t: 'enter', room: 'supply' });
+    collect(s, C);
+    expect(s.p[C].bag.blanket).toBe(1);
+    expect(bagSum(s.p[C].bag)).toBe(3); // カイロ2・コート1（毛布はリュックの数に入らない）
+    LS.submit(s, C, { t: 'wear', coat: 'coat2' });
+    expect(s.p[C].wear).toBe(2);
+    expect(s.p[C].got.coat2).toBe(0);
     LS.submit(s, C, { t: 'leave', eat: emptyBag() });
     LS.submit(s, A, { t: 'leave', eat: emptyBag() });
     for (const id of s.players) if (s.p[id].alive && !s.p[id].room) { LS.submit(s, id, { t: 'enter', room: s.p[id].plan! }); collect(s, id); LS.submit(s, id, { t: 'leave', eat: emptyBag() }); }
     for (const id of s.players) if (s.phase === 'rooms' && !s.p[id].chat) LS.submit(s, id, { t: 'chat', to: null });
-    for (const id of s.players) if (!s.p[id].decl && s.phase === 'declare') LS.submit(s, id, { t: 'declare', n: { ...s.p[id].got } });
-    if (found.bread < 2) expect(s.events[0].some((e) => e.who === B && e.kind === 'missed')).toBe(true);
-    expect(s.events[0].some((e) => e.who === B && (e.kind === 'outOfRange' || e.kind === 'short'))).toBe(false);
+    // 毛布は申告0でも卓に出る（隠せない）
+    for (const id of s.players) if (!s.p[id].decl && s.phase === 'declare') LS.submit(s, id, { t: 'declare', n: id === C ? emptyBag() : { ...s.p[id].got } });
+    expect(s.teams[0].table.find((x) => x.from === C)?.bag.blanket).toBe(1);
+    expect(s.events[0].some((e) => e.kind === 'wear' && e.who === C)).toBe(true);
+  });
+});
+
+describe('クラウン・サバイバル：極寒（寝室・体温）', () => {
+  function toNight(s: LsState) {
+    enterAll(s);
+    for (let k = 0; k < 400 && s.phase !== 'sleep' && s.phase !== 'done'; k++) {
+      const p = LS.pending(s)[0];
+      LS.submit(s, p, LS.defaultMove(s, p));
+    }
+  }
+  it('夜は寝室：空いた布団を取り、寝ている人に頼むと返事を待つ。断られたら1回だけ食い下がれる', () => {
+    const s = formed(21);
+    meet(s);
+    toNight(s);
+    expect(s.phase).toBe('sleep');
+    const g = s.teams[0];
+    g.beds = [{ good: true, people: [] }];
+    LS.submit(s, A, { t: 'bed', bed: 0 });
+    expect(g.beds[0].people).toEqual([A]);
+    LS.submit(s, B, { t: 'bed', bed: 0 });
+    expect(LS.view(s, A).bedAsksToMe).toEqual([B]);
+    expect(LS.validate(s, C, { t: 'bed', bed: 0 })).toBe(false); // 返事待ちの布団には重ねて頼めない
+    const before = s.td[`${B}>${A}`] ?? 0;
+    LS.submit(s, A, { t: 'bedReply', from: B, yes: false });
+    expect(s.td[`${B}>${A}`]).toBeLessThan(before);
+    LS.submit(s, B, { t: 'bed', bed: 0 });
+    LS.submit(s, A, { t: 'bedReply', from: B, yes: true });
+    expect(g.beds[0].people).toEqual([A, B]);
+    expect(LS.validate(s, C, { t: 'bed', bed: 0 })).toBe(false); // 2人で満員
+  });
+  it('起きると寝た所で回復し、そのあと減る。体温は上着で減りが小さい。体温0で倒れる', () => {
+    const s = formed(22);
+    meet(s);
+    toNight(s);
+    const g = s.teams[0];
+    g.beds = [{ good: true, people: [] }, { good: false, people: [] }];
+    for (const id of [A, B, C]) { s.p[id].g = { w: 90, f: 90, r: 50, t: 50 }; s.p[id].bag.blanket = 0; s.p[id].bag.heater = 0; }
+    s.p[B].wear = 2;
+    s.p[C].g.t = 20;
+    LS.submit(s, A, { t: 'bed', bed: 0 });
+    LS.submit(s, B, { t: 'bed', bed: 1 });
+    LS.submit(s, C, { t: 'bed', bed: -1 });
+    const st = s.stage;
+    for (let k = 0; k < 100 && s.stage === st && s.phase !== 'done'; k++) { const p = LS.pending(s)[0]; if (!p) break; LS.submit(s, p, LS.defaultMove(s, p)); }
+    const S = LS_CONF.approved.sleep;
+    const D = LS_CONF.approved.decay;
+    expect(s.p[A].g.r).toBe(50 + S.good1[0] - D.r[st - 1]);
+    expect(s.p[A].g.t).toBe(50 + S.good1[1] - D.t[st - 1]);
+    expect(s.p[B].g.t).toBe(50 + S.poor1[1] - Math.round(D.t[st - 1] * (1 - LS_CONF.approved.coat.coat2)));
+    expect(s.p[C].alive).toBe(false); // 畳（体温+0）で 20 − 減り ≤ 0
   });
 });
 
@@ -385,8 +466,8 @@ describe('クラウン・サバイバル：段階②（調理・密談・トイ�
     LS.submit(s, A, { t: 'leave', eat: emptyBag() });
     LS.submit(s, B, { t: 'leave', eat: emptyBag() });
     LS.submit(s, A, { t: 'chat', to: null });
-    // C は仮眠室の中：A と B の密談は見えないが、壁ごしに気配（戻ると話が止まる）
-    expect(s.p[C].room).toBe('rest');
+    // C は備品室の中：A と B の密談は見えないが、壁ごしに気配（戻ると話が止まる）
+    expect(s.p[C].room).toBe('supply');
     LS.submit(s, B, { t: 'chat', to: A, kind: 'suspect' });
     expect(LS.view(s, A).offersToMe).toEqual([{ from: B, kind: 'suspect', about: C }]);
     expect(LS.pending(s)).toContain(A);
