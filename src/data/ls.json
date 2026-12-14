@@ -357,6 +357,19 @@
       "safe": 30,
       "uneasy": 10
     },
+    "info": {
+      "maxCalls": 4,
+      "maxN": 2,
+      "chillBed": 8,
+      "chillCommon": 5,
+      "trustYes": 3,
+      "trustNo": -2,
+      "ally": 6,
+      "askHelp": 8,
+      "askHinder": -8,
+      "askDrop": -12,
+      "ms": 120000
+    },
     "foodSpots": 9,
     "sneak": 15,
     "wcMax": 2,

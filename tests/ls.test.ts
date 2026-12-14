@@ -208,6 +208,8 @@ describe('クラウン・サバイバル：CPU だけの対戦', () => {
     const cause: Record<string, number> = { w: 0, f: 0, t: 0, r: 0 };
     const k3: Record<string, number> = { bed: 0, bedAsk: 0, bedShare: 0, bedRefused: 0, tatami: 0, leftOut: 0, wear: 0, warm: 0, heater: 0 };
     let split4 = 0, teams4 = 0, regroup = 0, splitAny = 0, dissolved = 0;
+    // 段階②：変電室
+    const k4: Record<string, number> = { infoVisit: 0, chillBed: 0, chillCommon: 0, chillOwn: 0, ally: 0, info: 0, gift: 0, beg: 0, swap: 0, ask: 0, yes: 0, cheat: 0 };
     const avgG: Record<number, { w: number; f: number; t: number; r: number; n: number }> = {};
     const pairOf = (s: LsState, ids: CharId[]) => {
       const td = (a: CharId, b: CharId) => (s.td[`${a}>${b}`] ?? 0) + (s.td[`${b}>${a}`] ?? 0);
@@ -234,6 +236,9 @@ describe('クラウン・サバイバル：CPU だけの対戦', () => {
         cause[k]++;
       }
       for (const evs of s.events) for (const e of evs) if (e.kind in k3) k3[e.kind]++;
+      for (const c of s.chills ?? []) { k4[c.where === 'bed' ? 'chillBed' : 'chillCommon']++; if (s.p[c.by].team === c.team) k4.chillOwn++; }
+      for (const c of s.calls ?? []) { k4[c.kind]++; if (c.res === 'yes') k4.yes++; if (c.res === 'yes' && ((c.kind === 'swap' && (c.send === 0 || c.back === 0)))) k4.cheat++; }
+      k4.infoVisit += (s.chills ?? []).length + 0;
       expect(LS.done(s)).toBe(true);
       for (const id of s.players) {
         if (s.p[id].alive) survivors++;
@@ -273,6 +278,7 @@ describe('クラウン・サバイバル：CPU だけの対戦', () => {
     // 段階②：調理・密談・トイレ（1試合あたり）
     console.log(`ls 段階② ${N}試合: ` + Object.entries(k2).map(([k, v]) => `${k} ${(v / N).toFixed(2)}`).join('・'));
     console.log(`ls 極寒 ${N}試合: 倒れた原因 水分${cause.w}・満腹${cause.f}・体温${cause.t}・休養${cause.r}・` + Object.entries(k3).map(([k, v]) => `${k} ${(v / N).toFixed(2)}`).join('・') + `・S4後に2対1のチーム ${split4}/${teams4}（${((split4 / Math.max(1, teams4)) * 100).toFixed(0)}%）・S6後に組み替わり ${regroup}・ほどけた ${dissolved}・どこかで2対1 ${(splitAny / N).toFixed(2)}`);
+    console.log(`ls 変電室 ${N}試合: ` + Object.entries(k4).filter(([k]) => k !== 'infoVisit').map(([k, v]) => `${k} ${(v / N).toFixed(2)}`).join('・'));
     console.log(`ls ステージの始めの平均ゲージ（水/満/体温/休）: ` + Object.entries(avgG).map(([k, a]) => `S${k} ${(a.w / a.n).toFixed(0)}/${(a.f / a.n).toFixed(0)}/${(a.t / a.n).toFixed(0)}/${(a.r / a.n).toFixed(0)}`).join('・'));
   }, 120_000);
 
@@ -694,5 +700,81 @@ describe('クラウン・サバイバル：その場で口にする（12-14 本�
     meet(s);
     LS.submit(s, A, { t: 'enter', room: 'water' });
     expect(LS.validate(s, A, { t: 'snack', eat: { water: 1, bread: 0, cook: 0 } })).toBe(false);
+  });
+});
+
+describe('クラウン・サバイバル：変電室（12-14 段階②）', () => {
+  const [D, E, F] = P9.slice(3, 6);
+  /** A が変電室、ほかは物の部屋。全員入る（A はまだ出ない） */
+  function intoInfo(seed: number) {
+    const s = formed(seed);
+    meet(s, { [A]: 'info', [B]: 'food', [C]: 'supply' });
+    for (const id of s.players) if (s.p[id].alive && !s.p[id].room) LS.submit(s, id, { t: 'enter', room: s.p[id].plan! });
+    return s;
+  }
+  it('入ると、他チームの様子（偵察）・自チームの部屋の見込み（本当の数を含む幅）が見える', () => {
+    const s = intoInfo(31);
+    const v = LS.view(s, A);
+    expect(v.inRoom?.snap?.length).toBe(6);
+    expect(v.inRoom!.snap!.every((x) => x.team !== s.p[A].team)).toBe(true);
+    const st0 = s.teams[0].stock0!;
+    const [lo, hi] = v.inRoom!.est!.water!;
+    expect(lo).toBeLessThanOrEqual(st0.water.water);
+    expect(hi).toBeGreaterThanOrEqual(st0.water.water);
+    expect(hi - Math.max(0, lo)).toBeLessThanOrEqual(2);
+  });
+  it('寝室の温度を下げると、その夜そのチームの全員の体温が下がる。誰がやったかは出ず、次のステージの変電室で記録だけ見える', () => {
+    const s = intoInfo(32);
+    expect(LS.validate(s, B, { t: 'chill', team: 1, where: 'bed' })).toBe(false); // 変電室にいない
+    LS.submit(s, A, { t: 'chill', team: 1, where: 'bed' });
+    expect(LS.validate(s, A, { t: 'chill', team: 2, where: 'bed' })).toBe(false); // 1ステージ1回
+    expect(s.chills).toEqual([{ stage: 1, team: 1, where: 'bed', by: A }]);
+    for (let k = 0; k < 600 && s.stage === 1 && s.phase !== 'done'; k++) { const p = LS.pending(s)[0]; if (!p) break; LS.submit(s, p, LS.defaultMove(s, p)); }
+    const ev1 = s.events[1].find((e) => e.kind === 'chilled');
+    expect(ev1).toMatchObject({ where: 'bed', stage: 1 });
+    expect(ev1?.who).toBeUndefined();
+    expect(s.events[0].some((e) => e.kind === 'chilled')).toBe(false);
+  });
+  it('共用部屋の温度を下げると、卓に戻った時に冷え込む', () => {
+    const s = intoInfo(33);
+    LS.submit(s, A, { t: 'chill', team: 2, where: 'common' });
+    const before = s.p[P9[6]].g.t;
+    for (let k = 0; k < 200 && s.phase === 'rooms'; k++) { const p = LS.pending(s)[0]; if (!p) break; LS.submit(s, p, LS.defaultMove(s, p)); }
+    expect(s.p[P9[6]].g.t).toBe(before - LS_CONF.provisional.info.chillCommon);
+    expect(s.events[2].some((e) => e.kind === 'chilled' && e.where === 'common')).toBe(true);
+  });
+  it('通信：交換は両方が実際に送る数を決める（騙せる）。返事があるまで相手は待ちに入る', () => {
+    const s = intoInfo(34);
+    s.p[A].bag = { ...emptyBag(), bread: 2 };
+    s.p[D].bag = { ...emptyBag(), water: 2 };
+    expect(LS.validate(s, A, { t: 'call', to: B, kind: 'info' })).toBe(false); // 同じチームには通信しない
+    LS.submit(s, A, { t: 'call', to: D, kind: 'swap', item: 'bread', n: 1, want: 'water', wn: 1, send: 0 });
+    expect(LS.pending(s)).toContain(D);
+    expect(LS.view(s, D).calls[0].send).toBeUndefined(); // 相手には実際に送る数は見えない
+    LS.submit(s, D, { t: 'callReply', id: s.calls![0].id, yes: true, send: 1 });
+    expect(s.p[A].bag.water).toBe(1);
+    expect(s.p[A].bag.bread).toBe(2); // A は送らなかった
+    expect(s.p[D].bag.water).toBe(1);
+    expect(LS.view(s, A).calls[0].got).toBe(1);
+  });
+  it('依頼「落として」を受けると、受けた人から対象への信頼が下がり、記録が残る', () => {
+    const s = intoInfo(35);
+    const before = s.td[`${D}>${E}`] ?? 0;
+    LS.submit(s, A, { t: 'call', to: D, kind: 'ask', about: E, ask: 'drop' });
+    expect(LS.validate(s, A, { t: 'call', to: F, kind: 'ask', about: E, ask: 'help' })).toBe(false); // 返事待ちの間は次を出さない
+    LS.submit(s, D, { t: 'callReply', id: s.calls![0].id, yes: true });
+    expect(s.td[`${D}>${E}`]).toBe(before + LS_CONF.provisional.info.askDrop);
+    expect(s.drops).toEqual([{ stage: 1, by: D, target: E, from: A }]);
+  });
+  it('主人公への着信は、主人公が変電室にいる時だけ', () => {
+    const s = intoInfo(36);
+    expect(LS.validate(s, A, { t: 'call', to: 'hero' as CharId, kind: 'info' })).toBe(false);
+  });
+  it('返事のない通信はステージの部屋の時間が終わると取り消し', () => {
+    const s = intoInfo(37);
+    LS.submit(s, A, { t: 'call', to: D, kind: 'ally' });
+    lsTimeout(s);
+    expect(s.calls![0].res).toBe('no');
+    expect(s.allies ?? []).toEqual([]);
   });
 });

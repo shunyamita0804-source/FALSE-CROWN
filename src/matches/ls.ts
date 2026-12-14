@@ -56,8 +56,37 @@ export type LsRoom = 'water' | 'food' | 'supply' | 'info';
 export const LS_ROOMS: LsRoom[] = ['water', 'food', 'supply', 'info'];
 export type LsDest = LsRoom | 'stay';
 export const LS_DESTS: LsDest[] = ['water', 'food', 'supply', 'info', 'stay'];
-/** 段階①で開いている部屋（情報室は段階②） */
-export const LS_OPEN: LsRoom[] = ['water', 'food', 'supply'];
+/** 開いている部屋（'info' は変電室。段階②で開いた） */
+export const LS_OPEN: LsRoom[] = ['water', 'food', 'supply', 'info'];
+/** 変電室の通信（12-14 段階②）：協力（秘密の同盟）・情報交換（持ち物を聞く）・物資（あげる・もらう・交換）・依頼（相手のチームの誰かを助けて／助けないで／落として） */
+export type LsCallKind = 'ally' | 'info' | 'gift' | 'beg' | 'swap' | 'ask';
+export type LsAskKind = 'help' | 'hinder' | 'drop';
+export interface LsCall {
+  id: number;
+  stage: number;
+  from: CharId;
+  to: CharId;
+  kind: LsCallKind;
+  /** gift・beg・swap：from が出す物（beg は from が欲しい物）と数 */
+  item?: LsItem;
+  n?: number;
+  /** swap：from が欲しい物と数・from が実際に送る数（相手には見えない。0 なら騙し） */
+  want?: LsItem;
+  wn?: number;
+  send?: number;
+  /** ask：相手のチームの誰か・頼みの中身 */
+  about?: CharId;
+  ask?: LsAskKind;
+  /** 返事（undefined＝まだ）。back＝相手が実際に送った数。claim＝情報交換の答え（本当とは限らない） */
+  res?: 'yes' | 'no';
+  back?: number;
+  claim?: Bag | null;
+  /** 実際に動いた数（送った本人と受け取った本人だけが知る） */
+  got?: number;
+  gave?: number;
+}
+/** 変電室で温度を下げる所（その夜の寝室・食事の前の共用部屋） */
+export type LsChillWhere = 'bed' | 'common';
 export type Bag = Record<LsItem, number>;
 export type Gauge = { w: number; f: number; r: number; t: number };
 export type LsPhase = 'forming' | 'meet' | 'rooms' | 'declare' | 'talk' | 'answer' | 'give' | 'appeal' | 'side' | 'cook' | 'cookAsk' | 'kitchen' | 'meal' | 'next' | 'sleep' | 'done';
@@ -136,6 +165,8 @@ export interface LsPerson {
   bedTries?: number;
   /** 2人が1枚に寝て、外された（その夜、足元まで行ける） */
   leftOut?: boolean;
+  /** 変電室でこのステージにしたこと（温度を下げる操作は1回・通信の回数） */
+  ic?: { chill?: boolean; calls?: number };
   /** 足元まで行った時の言い方（-1 行かない・0 心配・1 皮肉・2 疑いをまく） */
   visited?: number;
 }
@@ -154,7 +185,15 @@ export interface LsInRoom {
   tdry?: boolean[];
   /** 食糧庫・備品室の棚・箱・ロッカー */
   spots: { bag: Bag; done: boolean }[];
+  /** 変電室：入った時の他チームの様子（偵察。同じステージ中は変わらない） */
+  snap?: LsScout[];
+  /** 変電室：今回の自チームの部屋の見込み（探す前の量の幅。品目ごと [下, 上]） */
+  est?: Partial<Record<LsItem, [number, number]>>;
+  /** 変電室：前のステージに温度が下げられた所（どのチームのどこか。誰がやったかは出ない） */
+  log?: { team: number; where: LsChillWhere }[];
 }
+/** 偵察で見える他チームの人（棒だけ。リュックの中身・隠し持ち・信頼は見えない） */
+export interface LsScout { id: CharId; team: number; alive: boolean; g: Gauge; wear: 0 | 1 | 2 }
 
 export interface LsTeam {
   ids: CharId[];
@@ -171,6 +210,8 @@ export interface LsTeam {
   bedAsks?: { from: CharId; to: CharId; bed: number }[];
   /** 前の夜の寝床と暖房の数（画面が朝へ切り替わる間、夜の姿を見せるため） */
   lastNight?: { beds: LsBed[]; heat: number };
+  /** このステージの始めの部屋の中身（変電室の見込みのもと） */
+  stock0?: { water: Bag; food: Bag; supply: Bag };
   /** 卓に出た水と乾パン（出した人ごと） */
   table: { from: CharId; bag: Bag }[];
   /** 鍋に入った調理物の数 */
@@ -207,7 +248,9 @@ export interface LsEvent {
     // 12-14：行き先を譲った・抗議の決着（won＝1つ渡された、lost＝分け方のまま）・3人目がどちらについたか
     | 'yielded' | 'protestWon' | 'protestLost' | 'sided'
     // 12-14 極寒：上着を着た・カイロを使った・布団（取った・頼んだ・断られた・一緒に寝た・畳）・起きた時の回復・暖房
-    | 'wear' | 'warm' | 'bed' | 'bedAsk' | 'bedRefused' | 'bedShare' | 'tatami' | 'slept' | 'heater' | 'leftOut' | 'visit';
+    | 'wear' | 'warm' | 'bed' | 'bedAsk' | 'bedRefused' | 'bedShare' | 'tatami' | 'slept' | 'heater' | 'leftOut' | 'visit'
+    // 12-14 段階②：変電室で部屋の温度が下げられた（誰がやったかは出ない）
+    | 'chilled';
   who?: CharId;
   to?: CharId;
   /** 密談の中身・疑われた人など */
@@ -224,6 +267,8 @@ export interface LsEvent {
   sleep?: { r: number; t: number; where: 'good' | 'poor' | 'tatami'; two: boolean };
   /** 布団の番号 */
   bed?: number;
+  /** 温度が下げられた所 */
+  where?: LsChillWhere;
 }
 
 export interface LsState {
@@ -252,6 +297,14 @@ export interface LsState {
   pacts: { stage: number; a: CharId; b: CharId; kind?: LsTalkKind; about?: CharId }[];
   /** 卓に戻った人からの、まだ返事のない密談の持ちかけ（段階②） */
   offers?: { from: CharId; to: CharId; kind: LsTalkKind }[];
+  /** 変電室の通信（全ステージ分。本人どうしにしか見えない） */
+  calls?: LsCall[];
+  /** チームをまたいだ秘密の同盟（通信の「協力」で結ぶ） */
+  allies?: { a: CharId; b: CharId; stage: number }[];
+  /** 変電室で温度を下げた記録（by は誰にも見せない） */
+  chills?: { stage: number; team: number; where: LsChillWhere; by: CharId }[];
+  /** 通信の依頼「落として」を受けた記録（段階③の傷んだ食材で使う） */
+  drops?: { stage: number; by: CharId; target: CharId; from: CharId }[];
 }
 
 export type LsMove =
@@ -301,7 +354,13 @@ export type LsMove =
   /** 「一緒に」と頼まれた人が答える */
   | { t: 'bedReply'; from: CharId; yes: boolean }
   /** 外された人が起きて、2人の足元まで行って一言（tone -1 は行かない） */
-  | { t: 'visit'; tone: number };
+  | { t: 'visit'; tone: number }
+  /** 変電室：チーム（-1＝やめておく）の寝室か共用部屋の温度を下げる（1ステージ1回） */
+  | { t: 'chill'; team: number; where?: LsChillWhere }
+  /** 変電室：他チームの人へ通信 */
+  | { t: 'call'; to: CharId; kind: LsCallKind; item?: LsItem; n?: number; want?: LsItem; wn?: number; send?: number; about?: CharId; ask?: LsAskKind }
+  /** 通信への返事（send＝実際に送る数、claim＝情報交換で答える持ち物） */
+  | { t: 'callReply'; id: number; yes: boolean; send?: number; claim?: Bag };
 
 /** 他人のゲージは棒だけ（5 刻み）。自分は数字 */
 export interface LsMemberView {
@@ -362,8 +421,14 @@ export interface LsView {
   boxTo: CharId | null;
   bag: Bag | null;
   got: Bag | null;
-  /** 小部屋の中（本人だけ。中身はまだ調べていない所は伏せる） */
-  inRoom: { dry: boolean; tdry?: boolean[]; spots: { bag: Bag | null; done: boolean }[] } | null;
+  /** 小部屋の中（本人だけ。中身はまだ調べていない所は伏せる）。変電室は偵察・見込み・温度の記録 */
+  inRoom: { dry: boolean; tdry?: boolean[]; spots: { bag: Bag | null; done: boolean }[]; snap?: LsScout[]; est?: Partial<Record<LsItem, [number, number]>>; log?: { team: number; where: LsChillWhere }[] } | null;
+  /** 変電室の通信（自分が出した・受けたもの） */
+  calls: LsCall[];
+  /** チームをまたいだ秘密の同盟の相手 */
+  allies: CharId[];
+  /** 変電室でこのステージにしたこと */
+  ic: { chill?: boolean; calls?: number };
   /** 自分へ向いている見せての求め（まだ答えていない物） */
   asksToMe: CharId[];
   events: LsEvent[];
@@ -481,6 +546,7 @@ function beginStage(s: LsState) {
       supply: { ...emptyBag(), kairo: draw('kairo'), blanket: draw('blanket'), heater: rare(A.rare.heater) ? 1 : 0, coat1: coat && !r.chance(A.rare.coatThick) ? 1 : 0, coat2: 0 },
     };
     if (coat && !g.stock.supply.coat1) g.stock.supply.coat2 = 1;
+    g.stock0 = structuredClone(g.stock);
     // 今夜の布団（1〜3枚、良い布団の出やすさはステージで下がる）
     const [bmin, bmax] = A.sleep.beds[Math.min(s.stage, A.sleep.beds.length) - 1];
     g.beds = Array.from({ length: Math.min(3, r.int(bmin, bmax)) }, () => ({ good: r.chance(atStage(A.sleep.goodChance, s.stage)), people: [] as CharId[] }));
@@ -513,7 +579,7 @@ function beginStage(s: LsState) {
     }
     g.honest = true;
     for (const id of alive) {
-      Object.assign(s.p[id], { plan: null, ready: false, room: null, out: false, got: emptyBag(), inRoom: null, hand: emptyBag(), lockedOut: null, decl: null, ask: undefined, asked: false, appeal: undefined, gave: false, ate: null, next: false, chat: false, cv: undefined, cookAnswered: false, wc: 0, bed: undefined, bedTries: 0, leftOut: undefined, visited: undefined });
+      Object.assign(s.p[id], { plan: null, ready: false, room: null, out: false, got: emptyBag(), inRoom: null, hand: emptyBag(), lockedOut: null, decl: null, ask: undefined, asked: false, appeal: undefined, gave: false, ate: null, next: false, chat: false, cv: undefined, cookAnswered: false, wc: 0, bed: undefined, bedTries: 0, leftOut: undefined, visited: undefined, ic: undefined });
     }
     // 組は毎ステージ少し薄れる（12-14：2対1が固まりきらない・組み替わりの余地）
     const fade = P.trust.fade ?? 1;
@@ -565,7 +631,14 @@ function resolveRooms(s: LsState) {
       // 申告する物がない人（残る）は、自動で「なし」
       if (!itemsOf(p.room).length) p.decl = emptyBag();
     }
+    // 変電室で共用部屋の温度を下げられた：戻った卓が冷え込む（誰がやったかは出ない）
+    if ((s.chills ?? []).some((c) => c.stage === s.stage && c.team === ti && c.where === 'common')) {
+      for (const id of lsAlive(s, g)) s.p[id].g.t = clamp(s.p[id].g.t - P.info.chillCommon);
+      ev(s, ti, { kind: 'chilled', where: 'common', n: P.info.chillCommon });
+    }
   }
+  // 返事のなかった通信は取り消し（時間切れ）
+  for (const c of s.calls ?? []) if (c.stage === s.stage && !c.res) c.res = 'no';
   setPhase(s, 'declare');
   if (pendingOf(s).length === 0) resolveDeclare(s);
 }
@@ -866,6 +939,11 @@ function resolveSleep(s: LsState) {
     // 暖房：部屋の全員が同じだけ温まる（12-14 本人：距離で変えない。置き場は部屋の左下・右下）。2つあっても1つ分
     const heaters = alive.filter((id) => s.p[id].bag.heater > 0);
     g.lastNight = { beds: structuredClone(beds), heat: heaters.length };
+    // 変電室で寝室の温度を下げられた夜（誰がやったかは出ない）
+    if ((s.chills ?? []).some((c) => c.stage === s.stage && c.team === ti && c.where === 'bed')) {
+      for (const id of alive) gain.get(id)!.t -= P.info.chillBed;
+      ev(s, ti, { kind: 'chilled', where: 'bed', n: P.info.chillBed });
+    }
     if (heaters.length) {
       for (const id of alive) gain.get(id)!.t += A.value.heater;
       ev(s, ti, { kind: 'heater', who: heaters[0] });
@@ -960,8 +1038,35 @@ function enterRoom(s: LsState, g: LsTeam, room: LsDest): LsInRoom {
     out.spots = Array.from({ length: n }, () => ({ bag: emptyBag(), done: false }));
     for (const it of LS_ITEMS) for (let k = 0; k < stock[it]; k++) out.spots[r.int(0, n - 1)].bag[it]++;
     g.stock[room] = emptyBag();
+  } else if (room === 'info') {
+    // 変電室：偵察（入った時の他チームの様子）・自チームの部屋の見込み（幅2、本当の数を含む）・前のステージの温度の記録
+    const ti = s.teams.indexOf(g);
+    out.snap = s.players.filter((id) => s.p[id].team >= 0 && s.p[id].team !== ti).map((id) => ({ id, team: s.p[id].team, alive: s.p[id].alive, g: { ...s.p[id].g }, wear: s.p[id].wear ?? 0 }));
+    const st0 = g.stock0;
+    out.est = {};
+    if (st0) for (const k of ['water', 'food', 'supply'] as const) for (const it of LS_ITEMS) {
+      const n = st0[k][it] ?? 0;
+      if (!itemsOf(k).includes(it)) continue;
+      const off = r.int(0, 2);
+      out.est[it] = [Math.max(0, n - off), n + 2 - off];
+    }
+    out.log = (s.chills ?? []).filter((c) => c.stage === s.stage - 1).map((c) => ({ team: c.team, where: c.where }));
   }
   return out;
+}
+/** 他チームの人へ通信できるか（相手が生きていて、返事待ちの着信がない） */
+const callOpen = (s: LsState, id: CharId) => (s.calls ?? []).some((c) => c.stage === s.stage && !c.res && (c.to === id || c.from === id));
+/** 物を相手のリュックへ（遠隔なので手には持てない。入らない分は送り主に残る）。動いた数を返す */
+function sendItems(s: LsState, from: CharId, to: CharId, it: LsItem, n: number): number {
+  const a = s.p[from];
+  const b = s.p[to];
+  let k = Math.max(0, Math.min(n, a.bag[it] ?? 0));
+  if (!LS_TODAY.includes(it)) k = Math.min(k, Math.max(0, LS_CAP - bagSum(b.bag)));
+  if (k <= 0) return 0;
+  a.bag[it] -= k;
+  a.known[it] = Math.min(a.known[it], a.bag[it]);
+  b.bag[it] += k;
+  return k;
 }
 /** 取った物をリュックへ。入るのは LS_CAP 個まで、入らない分は手に持つ（全員に見えるので隠せない）。その夜だけの物はリュックの外（隠せない） */
 function takeInto(p: LsPerson, b: Bag) {
@@ -990,7 +1095,7 @@ function pendingOf(s: LsState): CharId[] {
       return al.filter((id) => !s.p[id].ready);
     case 'rooms':
       // 部屋の中・まだ過ごし方を決めていない・持ちかけられた密談に答えていない
-      return al.filter((id) => !s.p[id].out || !s.p[id].chat || (s.offers ?? []).some((o) => o.to === id));
+      return al.filter((id) => !s.p[id].out || !s.p[id].chat || (s.offers ?? []).some((o) => o.to === id) || (s.calls ?? []).some((c) => c.to === id && c.stage === s.stage && !c.res));
     case 'declare':
       return al.filter((id) => !s.p[id].decl);
     case 'talk':
@@ -1064,6 +1169,37 @@ export function lsValid(s: LsState, id: CharId, m0: LsMove): boolean {
       return lsCanBed(s, id, m.bed);
     case 'visit':
       return lsCanVisit(s, id) && Number.isInteger(m.tone) && m.tone >= -1 && m.tone <= 2;
+    case 'chill': {
+      const inInfo = s.phase === 'rooms' && p.room === 'info' && !p.out && !p.ic?.chill;
+      if (!inInfo || !Number.isInteger(m.team)) return false;
+      if (m.team === -1) return true;
+      return m.team >= 0 && m.team < s.teams.length && lsAlive(s, s.teams[m.team]).length > 0 && (m.where === 'bed' || m.where === 'common');
+    }
+    case 'call': {
+      if (s.phase !== 'rooms' || p.room !== 'info' || p.out || (p.ic?.calls ?? 0) >= P.info.maxCalls || callOpen(s, id)) return false;
+      const q = s.p[m.to];
+      if (!q?.alive || q.team < 0 || q.team === p.team || callOpen(s, m.to)) return false;
+      // 主人公（遊んでいる人）への着信は、変電室で端末の前にいる時だけ
+      if (m.to === 'hero' && !(q.room === 'info' && !q.out)) return false;
+      const nOk = (n: unknown) => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= P.info.maxN;
+      const itOk = (it: unknown) => LS_ITEMS.includes(it as LsItem);
+      switch (m.kind) {
+        case 'ally': return !(s.allies ?? []).some((x) => (x.a === id && x.b === m.to) || (x.a === m.to && x.b === id));
+        case 'info': return true;
+        case 'gift': return itOk(m.item) && nOk(m.n) && p.bag[m.item!] >= m.n!;
+        case 'beg': return itOk(m.item) && nOk(m.n);
+        case 'swap': return itOk(m.item) && nOk(m.n) && itOk(m.want) && nOk(m.wn) && m.item !== m.want && Number.isInteger(m.send) && m.send! >= 0 && m.send! <= m.n! && p.bag[m.item!] >= m.send!;
+        case 'ask': return (m.ask === 'help' || m.ask === 'hinder' || m.ask === 'drop') && !!m.about && m.about !== m.to && s.p[m.about]?.alive && s.p[m.about].team === q.team;
+        default: return false;
+      }
+    }
+    case 'callReply': {
+      const c = (s.calls ?? []).find((x) => x.id === m.id);
+      if (!c || c.to !== id || c.res || c.stage !== s.stage || s.phase !== 'rooms' || typeof m.yes !== 'boolean') return false;
+      if (m.send !== undefined && (!Number.isInteger(m.send) || m.send < 0)) return false;
+      if (m.claim !== undefined && !okBag(m.claim)) return false;
+      return true;
+    }
     case 'bedReply':
       return s.phase === 'sleep' && typeof m.yes === 'boolean' && (g.bedAsks ?? []).some((x) => x.from === m.from && x.to === id);
     case 'leave':
@@ -1265,6 +1401,56 @@ export function lsSubmit(s: LsState, id: CharId, m0: LsMove): void {
         if (m.tone === 2) { lsTrust(s, a0, b0, P.trust.visitDoubtPair); lsTrust(s, b0, a0, P.trust.visitDoubtPair); }
       }
       if (!pendingOf(s).length) resolveSleep(s);
+      break;
+    }
+    case 'chill': {
+      p.ic = { ...(p.ic ?? {}), chill: true };
+      if (m.team >= 0) (s.chills ??= []).push({ stage: s.stage, team: m.team, where: m.where!, by: id });
+      break;
+    }
+    case 'call': {
+      p.ic = { ...(p.ic ?? {}), calls: (p.ic?.calls ?? 0) + 1 };
+      const c: LsCall = { id: s.seq, stage: s.stage, from: id, to: m.to, kind: m.kind };
+      for (const k of ['item', 'n', 'want', 'wn', 'send', 'about', 'ask'] as const) if (m[k] !== undefined) (c as unknown as Record<string, unknown>)[k] = m[k];
+      (s.calls ??= []).push(c);
+      break;
+    }
+    case 'callReply': {
+      const c = (s.calls ?? []).find((x) => x.id === m.id)!;
+      c.res = m.yes ? 'yes' : 'no';
+      const I = P.info;
+      if (!m.yes) lsTrust(s, c.from, id, I.trustNo);
+      else {
+        lsTrust(s, c.from, id, I.trustYes);
+        lsTrust(s, id, c.from, I.trustYes);
+        switch (c.kind) {
+          case 'ally':
+            (s.allies ??= []).push({ a: c.from, b: id, stage: s.stage });
+            lsTrust(s, c.from, id, I.ally);
+            lsTrust(s, id, c.from, I.ally);
+            break;
+          case 'info':
+            c.claim = m.claim ? fixBag(m.claim) : null;
+            break;
+          case 'gift':
+            c.gave = sendItems(s, c.from, id, c.item!, c.n!);
+            break;
+          case 'beg':
+            c.back = Math.min(m.send ?? c.n!, c.n!);
+            c.got = sendItems(s, id, c.from, c.item!, c.back);
+            break;
+          case 'swap':
+            c.back = Math.min(m.send ?? c.wn!, c.wn!);
+            c.gave = sendItems(s, c.from, id, c.item!, c.send ?? 0);
+            c.got = sendItems(s, id, c.from, c.want!, c.back);
+            break;
+          case 'ask':
+            lsTrust(s, id, c.about!, c.ask === 'help' ? I.askHelp : c.ask === 'hinder' ? I.askHinder : I.askDrop);
+            if (c.ask === 'drop') (s.drops ??= []).push({ stage: s.stage, by: id, target: c.about!, from: c.from });
+            break;
+        }
+      }
+      if (!pendingOf(s).length) resolveRooms(s);
       break;
     }
     case 'bedReply': {
@@ -1551,6 +1737,8 @@ export function lsDefault(s: LsState, id: CharId): LsMove {
     case 'meet':
       return p.plan ? { t: 'ready' } : { t: 'plan', dest: 'stay' };
     case 'rooms': {
+      const call = (s.calls ?? []).find((c) => c.to === id && c.stage === s.stage && !c.res);
+      if (call) return { t: 'callReply', id: call.id, yes: false };
       if (!p.room) return { t: 'enter', room: p.plan && p.plan !== 'stay' && !g.used[p.plan as LsRoom] && LS_OPEN.includes(p.plan as LsRoom) ? p.plan : 'stay' };
       if (!p.out) return { t: 'leave', eat: emptyBag() };
       const offer = (s.offers ?? []).find((o) => o.to === id);
@@ -1738,7 +1926,11 @@ export function lsView(s: LsState, who: CharId | 'spectator'): LsView {
     boxTo: g?.boxTo ?? null,
     bag: p ? { ...p.bag } : null,
     got: p ? { ...p.got } : null,
-    inRoom: p?.inRoom && !p.out ? { dry: p.inRoom.dry, tdry: p.inRoom.tdry ? [...p.inRoom.tdry] : undefined, spots: p.inRoom.spots.map((x) => ({ done: x.done, bag: x.done ? { ...x.bag } : null })) } : null,
+    inRoom: p?.inRoom && !p.out ? { dry: p.inRoom.dry, tdry: p.inRoom.tdry ? [...p.inRoom.tdry] : undefined, spots: p.inRoom.spots.map((x) => ({ done: x.done, bag: x.done ? { ...x.bag } : null })), ...(p.inRoom.snap ? { snap: structuredClone(p.inRoom.snap), est: { ...p.inRoom.est }, log: [...(p.inRoom.log ?? [])] } : {}) } : null,
+    // 変電室の通信（自分が出した・受けたものだけ。相手が実際に送った数は、受け取った本人にだけ got で見える）
+    calls: me ? (s.calls ?? []).filter((c) => c.from === me || c.to === me).map((c) => (c.from === me ? { ...c } : { ...c, send: undefined, gave: c.gave, got: undefined })) : [],
+    allies: me ? (s.allies ?? []).filter((x) => x.a === me || x.b === me).map((x) => (x.a === me ? x.b : x.a)) : [],
+    ic: { ...(p?.ic ?? {}) },
     asksToMe: me && g ? lsAlive(s, g).filter((o) => s.p[o].ask === me && s.phase === 'answer') : [],
     events: ti >= 0 ? (s.events[ti] ?? []).filter((e) => !e.vis || (me && e.vis.includes(me))).map((e) => ({ ...e })) : [],
     td,
