@@ -37,7 +37,7 @@ import { applyMainResult, applyPrisonResult, championEnding, endDay, gatherAt, i
 import { scheduleFor } from '../data/config';
 import { INTRO } from '../core/introduction';
 import { asmBriefing, asmBriefingEnd, asmScreenOff, releaseZoom } from '../ui/asmbrief';
-import { assemblySlot, cgPrioritySplits, finishAssembly, isProto, mainOpts, PRIO_INSIDE, splitByPriority, usesTiePriority } from '../core/day1proto';
+import { assemblySlot, cgPrioritySplits, finishAssembly, isProto, mainOpts, PRIO_INSIDE, rememberCinTopics, splitByPriority, usesTiePriority } from '../core/day1proto';
 import type { GameState, MatchSlot, Phase } from '../core/types';
 import { arrangeGroups, newStrategy, strategyEnabled, type StrategyState } from '../core/strategy';
 import type { CharId, NpcId } from '../data/characters';
@@ -1419,7 +1419,7 @@ async function step(s: GameState): Promise<boolean> {
       // 作戦時間：ルール説明の後、競技の前に、会場（ホール）を歩いて相談する。古いセーブや作戦時間の無い競技はそのまま競技へ
       const id = mainMatchId(s, s.day);
       if (!strategyEnabled(id) || isFinalDay(s.day)) { enter('main'); return true; }
-      if (!s.match || s.match.kind !== 'main' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, id, aliveIds(s), 'main', mainOpts(s, id)); }
+      if (!s.match || s.match.kind !== 'main' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, id, aliveIds(s), 'main', mainOpts(s, id)); rememberCinOf(s.match); }
       if (!s.strategy || s.strategy.day !== s.day || s.strategy.match !== id) s.strategy = newStrategy(s, id);
       if (first()) {
         if (s.actors.hero.pos.room !== 'main_arena') gatherAt(s, 'main_arena');
@@ -1440,7 +1440,7 @@ async function step(s: GameState): Promise<boolean> {
       void fade(false);
       const id = mainMatchId(s, s.day);
       Sound.bgm(mainBgm(id));
-      if (!s.match || s.match.kind !== 'main' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, id, aliveIds(s), 'main', mainOpts(s, id)); }
+      if (!s.match || s.match.kind !== 'main' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, id, aliveIds(s), 'main', mainOpts(s, id)); rememberCinOf(s.match); }
       const slot = s.match;
       // クラウン・クエスト：受付室の奥の扉の先の広場と A・B・C 室を開き、全員を広場の始まりの並びへ（docs/quest.md）
       if (id === QUEST_ID && s.flags.questPlaced !== s.day) {
@@ -1757,6 +1757,11 @@ async function step(s: GameState): Promise<boolean> {
       enter('morning');
       return true;
   }
+}
+
+/** クラウン・インサイトを始めたら、出したお題を覚えておく（次の遊びでは後回し。day1proto の rememberCinTopics） */
+function rememberCinOf(slot: MatchSlot): void {
+  if (slot.id === 'cin') rememberCinTopics((slot.state as { topics?: string[] }).topics ?? []);
 }
 
 /** 出たクラウン・クエストの問題の印を覚えておく（新しい 10 件。次の周回で同じ問題を避ける。day1proto の questPast） */

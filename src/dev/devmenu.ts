@@ -15,7 +15,7 @@ import { G } from '../app/game';
 import { autoAdvance } from '../core/autoplay';
 import { engineOf, newSlot, resolveTies, runToEnd } from '../core/runner';
 import { addInfo, learn, newGame, rel, shortName, transfer } from '../core/state';
-import { assemblySlot, finishAssembly, useNewDay1 } from '../core/day1proto';
+import { assemblySlot, cinPast, finishAssembly, rememberCinTopics, useNewDay1 } from '../core/day1proto';
 import { joinAlliance, leaveAlliance, makeRequest, sameAlliance } from '../core/bonds';
 import { BG_DEFS, CLUE_KEYS, openLock, recOf, syncClues, type BgWing } from '../story/backgames';
 import { CLUES } from '../story/clues';
@@ -254,7 +254,8 @@ export function devMenu(): Promise<GameState | null> {
       G.state = s;
       const players: CharId[] = ['hero', ...NPC_IDS.slice(0, 11)];
       await rulesScreen('cin', { prison: false });
-      const slot = newSlot(s, 'cin', players, 'main', { priority: players });
+      const slot = newSlot(s, 'cin', players, 'main', { priority: players, past: cinPast() });
+      rememberCinTopics((slot.state as { topics?: string[] }).topics ?? []);
       slot.practice = true;
       await playMatch(slot);
       const eng = engineOf('cin');
