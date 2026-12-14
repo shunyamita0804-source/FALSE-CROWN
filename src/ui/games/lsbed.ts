@@ -2,9 +2,9 @@
  * クラウン・サバイバル「～極寒の生存～」の寝室（2026-12-14 段階①）。
  * - 食事の後、チームの3人が寝室へ。布団は 1〜3 枚（厚い・薄い）。空いた布団の前で「横になる」、1人寝ている布団には「一緒に寝たい」と頼める（断られたら1回だけ食い下がれる）。
  *   床の畳でも寝られる。2人で寝ると体温がよく戻り、1人だと休養がよく戻る。
- * - 寝顔は顔の絵を枕に重ねる（人ごとの寝姿は描かない）。布団は依頼ZIP「建物② B」の正式な絵（futon・pillow・cover_*_0/1/2・tatami_cloth・blanket、assets/ui/ls/field/bedroom/）。暖房はまだ仮。
+ * - 寝顔は顔の絵を枕に重ねる（人ごとの寝姿は描かない）。布団・暖房は依頼ZIP「建物② B・B2」の正式な絵（futon・pillow・cover_*_0/1/2・tatami_cloth・blanket・heater_on/glow、assets/ui/ls/field/bedroom/）。
  * - 先に横になると、まだ起きている2人の話し声が聞こえる（寝たふり。前の仮眠室の「壁ごしの声」をここへ移した）。
- * 背景・手前の壁・出口は依頼ZIP「建物 A」の bedroom（12×8）。
+ * 背景・手前の壁・出口は依頼ZIP「建物 A」の bedroom（12×8、畳は A2 で1枚ずつに直した v2）。
  */
 import { G } from '../../app/game';
 import { Sound } from '../../audio/audio';
@@ -134,12 +134,11 @@ export function lsBedroom(host: LsBedHost) {
     put(c, art('front_wall'), 0, hh - T, w, T);
     put(c, art('door_exit'), 346, hh - T - 4, 76, 68);
   }
+  /** 暖房（建物② B2 の古い丸い石油ストーブ・にじみは加算）。x,y は左上、大きさは 40×60 に縮めて布団の横へ */
   function drawHeater(c: CanvasRenderingContext2D, x: number, y: number) {
-    const g = c.createRadialGradient(x + 18, y + 22, 4, x + 18, y + 22, 54);
-    g.addColorStop(0, 'rgba(255,150,60,0.45)'); g.addColorStop(1, 'rgba(255,150,60,0)');
-    c.fillStyle = g; c.fillRect(x - 40, y - 34, 116, 112);
-    c.fillStyle = '#3c3f44'; c.fillRect(x, y, 36, 46);
-    c.fillStyle = '#ff8a3a'; c.fillRect(x + 6, y + 8, 24, 22);
+    const glow = art('heater_glow');
+    if (glow) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.8; c.drawImage(glow, x + 20 - 60, y + 36 - 60, 120, 120); c.restore(); }
+    if (!put(c, art('heater_on'), x, y - 4, 40, 60)) { c.fillStyle = '#3c3f44'; c.fillRect(x, y, 36, 46); }
   }
   function drawFace(c: CanvasRenderingContext2D, id: CharId, cx: number, cy: number, r: number) {
     const src = faceSource(id);

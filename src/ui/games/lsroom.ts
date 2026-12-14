@@ -1,13 +1,13 @@
 /**
  * クラウン・サバイバルの小部屋（2026-12-13 本人の決定）：歩いて探す。
- * 12-14 極寒（探索120秒）で部屋を 16×10 に広げ、手広く探さないと集めきれない形にした（背景・手前の壁・出口は建物 A）。
+ * 12-14 極寒で部屋を 16×10 に広げ、手広く探さないと集めきれない形にした（背景・手前の壁・出口は建物 A）。持ち時間は90秒（本人 12-14）で、全部は回りきれない。
  * - 給水所：奥の壁にタンク3基。基ごとに入っている量と出の速さが違い、空の基もある（どれが多いかは汲むまで分からない）。
  *   タンクを「調べる」と大きい画面。空のペットボトルを蛇口の下に置き、「給水」を押している間だけ水が出る。1本満タンでリュックへ。
  * - 食糧庫：奥の棚3・左の壁のロッカー2・右の壁の棚2・床の木箱2の9か所。「調べる」と大きい画面で、手で物をどけて探し、見つけた物をタップで取る。
  *   物は9か所に薄く散らばり、空の所も多い。取らなかった物・調べ残した所の物は消える。
  * - 備品室：奥の壁に布物の棚・鉄のロッカー・衣装ケースを3組（9か所）。カイロ・上着（薄手／厚手）・毛布・暖房。見つけた上着はその場で「着る」。
  * - どの部屋も1人。「口にする」でその場で飲み食い・カイロを使える（誰にも見られない）。扉の前で下へ歩くか「部屋を出る」で卓へ。
- * 寒い版の部品（食糧庫の棚・ロッカー・木箱、給水タンク）は依頼ZIP 建物② B2 待ち。それまで今の部品と仮の木箱。
+ * 部品は建物② B2 の寒い版（食糧庫の棚・ロッカー・木箱、給水タンク ふつう/空）と備品室の家具。
  */
 import { G } from '../../app/game';
 import { Sound } from '../../audio/audio';
@@ -149,7 +149,7 @@ export function lsRooms(host: LsRoomHost) {
     const bottle = lsArt('water', 'rack_bottle');
     for (let i = 0; i < Math.min(left, RACK_AT.length); i++) put(c, bottle, RACK_AT[i][0], RACK_AT[i][1], 16, 22);
     TAPS.forEach((q, k) => {
-      put(c, lsArt('water', 'water_tank'), q.x * T + 32 - 80, 3 * T - 136, 160, 136);
+      put(c, lsArt('water', tdry[k] ? 'tank_dry' : 'tank_normal'), q.x * T + 32 - 80, 3 * T - 136, 160, 136);
       if (tdry[k]) tag(c, t('ls.rm.tagDry'), q.x * T + 32, 3 * T + 8);
     });
   }
@@ -165,26 +165,13 @@ export function lsRooms(host: LsRoomHost) {
         case 'shelf': put(c, lsArt('food', done ? 'shelf_done' : 'shelf_full'), cx - 64, bottom - 120 - 4, 128, 120); break;
         case 'locker': put(c, lsArt('food', done ? 'locker_open' : 'locker_closed'), sp.x * T, bottom - 120, 64, 120); break;
         case 'rack': put(c, lsArt('food', done ? 'rack_done' : 'rack_full'), sp.x * T, bottom - 176, 64, 176, true); break;
-        case 'crate': drawCrate(c, cx, bottom, done); break;
+        case 'crate': put(c, lsArt('food', done ? 'crate_done' : 'crate_full'), cx - 48, bottom - 80, 96, 80); break;
         case 'slocker': put(c, lsArt('supply', done ? 'slocker_open' : 'slocker_closed'), sp.x * T, bottom - 176 - 4, 128, 176); break;
         case 'cloth': put(c, lsArt('supply', done ? 'cloth_done' : 'cloth_full'), sp.x * T, bottom - 128 - 4, 64, 128); break;
         case 'case': put(c, lsArt('supply', done ? 'case_open' : 'case_closed'), sp.x * T, bottom - 112 - 4, 64, 112); break;
       }
       if (done) tag(c, t('ls.rm.tagDone'), sp.kind === 'slocker' ? sp.x * T + 64 : cx, sp.y <= 2 ? bottom - 14 : bottom + 6);
     }
-  }
-  /** 床の木箱（仮。正式は建物② B2 の crate_full/done） */
-  function drawCrate(c: CanvasRenderingContext2D, cx: number, bottom: number, open: boolean) {
-    const x = cx - 44;
-    const y = bottom - 66;
-    c.fillStyle = 'rgba(0,0,0,0.28)'; c.fillRect(x + 4, y + 8, 88, 62);
-    c.fillStyle = '#6e5238'; c.fillRect(x, y + 14, 88, 50);
-    c.fillStyle = open ? '#2e241a' : '#8a6a48'; c.fillRect(x, y, 88, 18);
-    c.strokeStyle = 'rgba(30,20,12,0.6)'; c.lineWidth = 2;
-    for (let k = 1; k < 3; k++) { c.beginPath(); c.moveTo(x, y + 14 + k * 16); c.lineTo(x + 88, y + 14 + k * 16); c.stroke(); }
-    c.strokeRect(x, y, 88, 64);
-    if (!open) { c.fillStyle = '#9a7a56'; c.save(); c.translate(x + 44, y + 6); c.rotate(-0.06); c.fillRect(-46, -8, 92, 16); c.restore(); }
-    c.fillStyle = 'rgba(230,240,250,0.35)'; c.fillRect(x, y, 88, 3);
   }
   /** 小さな札（調べた・止まった） */
   function tag(c: CanvasRenderingContext2D, text: string, x: number, y: number) {

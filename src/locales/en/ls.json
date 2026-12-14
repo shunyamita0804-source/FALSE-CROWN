@@ -8,7 +8,7 @@
   "ls.slide.gauge.title": "Four gauges",
   "ls.slide.gauge.text": "Water, food, warmth and rest. They drop every stage and it gets colder deeper in. If any reaches 0 you collapse. Rank is how many stages you survived.",
   "ls.slide.room.title": "会議で行き先を決めて、小部屋へ",
-  "ls.slide.room.text": "給水所＝水、食糧庫＝乾パンと調理する物、仮眠室＝休養。小部屋は歩いて探します。入れるのは1人1ステージ1回、1つの部屋も1人まで。会議の決定に背くこともできます。",
+  "ls.slide.room.text": "給水所＝水、食糧庫＝乾パン・缶詰・調理する物、備品室＝カイロ・上着・毛布・暖房。小部屋は歩いて探します（90秒。全部は回りきれません）。入れるのは1人1ステージ1回、1つの部屋も1人まで。会議の決定に背くこともできます。卓に戻ったら仲間と密談も。トイレはひとりになれる唯一の場所です。",
   "ls.slide.declare.title": "手に入れた物を一斉に申告",
   "ls.slide.declare.text": "部屋の物は全部自分のリュックへ。卓で数を伏せて出し、3人一斉に公開します。嘘もつけますが、扉の前の幅の外はすぐばれ、申告した数は必ず卓に出します。",
   "ls.slide.share.title": "見せて・分配・食事",

@@ -757,8 +757,8 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
             if (lsValid(s, id, { t: 'enter', room: w.room })) {
               npcAct(id, { t: 'enter', room: w.room });
               w.state = 'inside';
-              // 部屋の中で探す時間（12-14 極寒：120秒・9か所に合わせて主人公と同じくらい。主人公が卓で待てば早めに戻る）
-              w.until = s.t + 55_000 + (hashOf(id) % 6) * 9000;
+              // 部屋の中で探す時間（12-14 極寒：90秒・9か所に合わせて主人公と同じくらい。主人公が卓で待てば早めに戻る）
+              w.until = s.t + 45_000 + (hashOf(id) % 6) * 7000;
               Sound.se('doorOpen');
               requestRender();
             } else {
