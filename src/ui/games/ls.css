@@ -742,3 +742,25 @@
 .lsw.big { font-size: 24px; height: auto; border-radius: 14px; padding: 18px 20px; }
 .lsw.big .lsw-head { display: none; }
 .ls-pane.ls-wallpane { width: min(1060px, calc(100vw - 60px)); display: flex; flex-direction: column; gap: 14px; }
+.ls-row-head { margin-right: auto; color: #e8d9a8; font-size: 0.95em; }
+/* 12-14 本人：右のコマンドは細く、チャットを広く。チャットを押すと全画面 */
+.ls-board.ls-chatv .ls-c-body { grid-template-columns: 1fr 300px; }
+.ls-board.ls-chatv .ls-c-btn { min-height: 64px; font-size: 20px; }
+.ls-board.ls-chatv .ls-c-btn .ls-choice small { font-size: 14px; }
+.ls-board.ls-chatv .ls-c-log { cursor: zoom-in; }
+.ls-c-rep-it { display: inline-flex; align-items: center; gap: 4px; }
+.ls-c-rep-it small { font-size: 0.72em; font-weight: bold; opacity: 0.92; white-space: nowrap; }
+.ls-c-rep-it.bad { outline: 3px solid #ff4a4a; border-radius: 6px; background: rgba(255, 60, 60, 0.3); padding: 0 4px; }
+.ls-c-pop { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: rgba(28, 20, 16, 0.96); border: 2px solid #c9a35a; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6); }
+.ls-c-pop-head { display: flex; align-items: center; gap: 8px; font-size: 19px; }
+.ls-c-pop-head b { flex: 1; }
+.ls-c-pop small { font-size: 14px; opacity: 0.8; }
+.ls-shown { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.ls-shown-row { display: flex; flex-wrap: wrap; gap: 10px; font-size: 22px; }
+.ls-shown-verdict { margin-top: 6px; padding: 6px 14px; border-radius: 8px; background: rgba(60, 140, 90, 0.35); font-weight: bold; }
+.ls-shown-verdict.bad { background: rgba(200, 40, 40, 0.45); }
+.ls-bagv-slot.over { filter: drop-shadow(0 0 10px rgba(255, 70, 70, 0.95)); }
+.ls-pane.ls-chatfull { width: min(1180px, calc(100vw - 40px)); height: calc(100vh - 60px); display: flex; flex-direction: column; gap: 10px; }
+.ls-pane.ls-chatfull .ls-c-log { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; font-size: 22px; line-height: 1.45; padding: 14px 18px; background: rgba(15, 24, 48, 0.9); border-radius: 14px; }
+/* 12-15 点検：会議の札の一言が「…」で切れていた → 2 行まで折り返す */
+.ls-board .ls-st-say { white-space: normal; font-size: 16px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-overflow: clip; }

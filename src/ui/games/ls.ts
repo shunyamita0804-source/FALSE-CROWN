@@ -48,6 +48,18 @@ export const itemsText = (b: Bag | undefined) => {
 };
 
 /**
+ * 口にした物・使った物を分けて書く（12-14 本人：カイロを「口にする」はおかしい。食料と備品は文言を分ける）。
+ * 例：「水1・乾パン1を口にし、カイロ1を使った」
+ */
+export const useText = (b: Bag | undefined, form: 'past' | 'plan' = 'past') => {
+  const food = { ...(b ?? {}), kairo: 0 } as Bag;
+  const k = b?.kairo ?? 0;
+  const f = LS_ITEMS.some((it) => it !== 'kairo' && (food[it] ?? 0) > 0) ? itemsText(food) : '';
+  const kai = k > 0 ? `${itemName('kairo')}${k}` : '';
+  return t(`ls.use.${form}.${f && kai ? 'both' : kai ? 'use' : 'eat'}`, { food: f || t('ls.none'), sup: kai });
+};
+
+/**
  * 品目の小さな絵（依頼ZIP「小部屋の大画面」v1 の小さい版。調理する物は肉の絵で代表）。
  * 12-14 極寒の缶詰・カイロ・上着・暖房は仮の絵（依頼ZIP「UI_1214_4 物の絵・体温・寒さの縁」の納品で同じ名前に差し替える）
  */
@@ -111,8 +123,8 @@ export function eventText(e: LsEvent, name: (id: CharId) => string): string | nu
     case 'appeal': return t('ls.ev.appeal', { name: nm, to, item: itemName(e.item ?? 'water'), reason: t(`ls.appeal.r.${e.reason ?? 'team'}`) });
     case 'gave': return t('ls.ev.gave', { name: nm, to, items: itemsText(e.bag) });
     case 'withheld': return t('ls.ev.withheld', { name: nm, to });
-    case 'ate': return t('ls.ev.ate', { name: nm, items: itemsText(e.bag) });
-    case 'ateStash': return t('ls.ev.ateStash', { name: nm, items: itemsText(e.bag) });
+    case 'ate': return t('ls.ev.ate', { name: nm, items: useText(e.bag) });
+    case 'ateStash': return t('ls.ev.ateStash', { name: nm, items: useText(e.bag) });
     case 'died': return t('ls.ev.died', { name: nm });
     case 'bagOpened': return `${t('ls.ev.bagOpened', { name: nm, items: itemsText(e.bag) })}${e.n ? `　${t('ls.ev.hidden', { n: e.n })}` : ''}`;
     case 'whisper': return t('ls.ev.whisper', { name: nm, to });
@@ -205,6 +217,8 @@ export interface LsBoardOpts {
   /** いつでも開ける「チーム」（3人のゲージ）と「バッグ」（自分の中身）。12-14 本人 */
   team?: () => void;
   bag?: () => void;
+  /** チャットを押した時：全画面で全部の発言（12-14 本人） */
+  fullChat?: () => void;
 }
 
 /** 会議の札が重なっている人（主人公のチームの中で、残る以外） */
@@ -295,7 +309,7 @@ function chatScreen(v: LsView, o: LsBoardOpts): HTMLElement {
     ...cmdBtns(o),
     o.close ? button('×', () => o.close!(), { small: true, kind: 'ghost', cls: 'ls-x' }) : null);
   // 12-14 本人：アップ絵は無しにして、チャットを横長に
-  const log = h('div', { class: 'ls-c-log' }, ...chat.slice(-14).map((l) => chatLine(v, l, o)));
+  const log = h('div', { class: 'ls-c-log', onclick: () => o.fullChat?.() }, ...chat.slice(-14).map((l) => chatLine(v, l, o)));
   const side = h('div', { class: 'ls-c-side' });
   if (o.choices) {
     side.append(h('div', { class: 'ls-c-ask' }, o.choices.ask));
@@ -304,8 +318,6 @@ function chatScreen(v: LsView, o: LsBoardOpts): HTMLElement {
   } else if (me?.alive) buildAct(v, o, side);
   else side.append(h('div', { class: 'ls-c-note' }, t('ls.dead.note')));
   const el = h('div', { class: `ls-board ls-chatv ph-${v.phase}` }, top, h('div', { class: 'ls-c-body' }, log, side));
-  // いちばん新しい発言が見えるように（積み上がる）
-  requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
   return el;
 }
 function cmdBtns(o: LsBoardOpts): HTMLElement[] {
@@ -321,7 +333,7 @@ function chatLine(v: LsView, l: LsChatLine, o: LsBoardOpts): HTMLElement {
     return h('div', { class: 'ls-c-card' }, h('b', null, t('ls.report.head')), h('div', { class: 'ls-c-card-row' }, ...v.members.filter((m) => m.alive || m.decl).map((m) => {
       const its = m.room ? itemsOf(m.room).filter((it) => (m.decl?.[it] ?? 0) > 0) : [];
       return h('span', { class: 'ls-c-card-to' }, face(m.id, 'ls-face-xs'), h('span', null, m.room ? roomName(m.room) : '—'),
-        ...(m.decl && its.length ? its.map((it) => itemIcon(it, m.decl![it])) : [h('small', null, t('ls.none'))]));
+        ...(m.decl && its.length ? its.map((it) => h('span', { class: 'ls-c-rep-it' }, itemIcon(it, m.decl![it]), h('small', null, itemName(it)))) : [h('small', null, t('ls.none'))]));
     })));
   }
   if (l.kind === 'report' && l.from) {
@@ -332,7 +344,7 @@ function chatLine(v: LsView, l: LsChatLine, o: LsBoardOpts): HTMLElement {
     const mine = m.id === v.me;
     return h('div', { class: `ls-c-line${mine ? ' me' : ''}` }, face(m.id, 'ls-face-s'), h('div', null, h('small', null, `${o.name(m.id)}・${m.room ? roomName(m.room) : '—'}`),
       h('div', { class: `ls-c-bub ls-c-rep ${m.room ?? 'stay'}` }, h('b', null, t('ls.report.tag')),
-        ...(m.decl && its.length ? its.map((it) => itemIcon(it, m.decl![it])) : [h('span', null, t('ls.report.none'))]))));
+        ...(m.decl && its.length ? its.map((it) => h('span', { class: 'ls-c-rep-it' }, itemIcon(it, m.decl![it]), h('small', null, itemName(it)))) : [h('span', null, t('ls.report.none'))]))));
   }
   if (l.kind === 'give' && l.from) {
     const g = v.gives.find((x) => x.from === l.from);
@@ -342,6 +354,41 @@ function chatLine(v: LsView, l: LsChatLine, o: LsBoardOpts): HTMLElement {
   }
   const mine = l.who === v.me;
   return h('div', { class: `ls-c-line${mine ? ' me' : ''}` }, l.who ? face(l.who, 'ls-face-s') : null, h('div', null, !mine && l.who ? h('small', null, o.name(l.who)) : null, h('div', { class: 'ls-c-bub' }, l.text)));
+}
+/** 全画面のチャット：そのステージの発言を全部 */
+export function lsChatLog(v: LsView, chat: LsChatLine[], o: LsBoardOpts): HTMLElement {
+  return h('div', { class: 'ls-c-log' }, ...chat.map((l) => chatLine(v, l, o)));
+}
+/**
+ * 卓の窓を描き直す時に、まるごと置き換えず、違う所だけ直す（12-14 本人：新しい発言のたびに画面が消えたり映ったりする）。
+ * ボタンは押した時の手が新しい状態を見るように、そのまま新しい物に置き換える。チャットの欄はスクロールの位置を保つ
+ */
+export function lsMorph(a: Element, b: Element): void {
+  if (a.tagName !== b.tagName || a.tagName === 'BUTTON' || a.tagName === 'INPUT') { a.replaceWith(b); return; }
+  for (const at of [...a.attributes]) if (!b.hasAttribute(at.name)) a.removeAttribute(at.name);
+  for (const at of [...b.attributes]) if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value);
+  const ac = [...a.childNodes];
+  const bc = [...b.childNodes];
+  // チャットの欄：古い発言が先頭から消えて新しい発言が後ろに足される（最後の 14 行）。ずれを見つけて足すだけにする
+  let shift = 0;
+  if (a.classList.contains('ls-c-log') && ac.length && bc.length) {
+    const key = (n: Node) => (n instanceof Element ? `${n.className}|${n.textContent}` : n.textContent ?? '');
+    const bk = bc.map(key);
+    for (let k = 0; k < ac.length; k++) {
+      const rest = ac.slice(k).map(key);
+      if (rest.every((x, i) => i < bk.length && x === bk[i])) { shift = k; break; }
+    }
+    for (let k = 0; k < shift; k++) ac[k].remove();
+  }
+  const old = ac.slice(shift);
+  bc.forEach((n, i) => {
+    const o = old[i];
+    if (!o) { a.appendChild(n); return; }
+    if (o.nodeType === 3 && n.nodeType === 3) { if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; return; }
+    if (o instanceof Element && n instanceof Element && o.tagName === n.tagName && o.className === n.className) { lsMorph(o, n); return; }
+    o.replaceWith(n);
+  });
+  for (let i = bc.length; i < old.length; i++) old[i].remove();
 }
 /** 会場を使わない時：出来事を帯にして並べる */
 function eventsChat(v: LsView, name: (id: CharId) => string): LsChatLine[] {
@@ -386,10 +433,16 @@ function buildAct(v: LsView, o: LsBoardOpts, el: HTMLElement) {
     }
     case 'talk': {
       if (me.ask !== undefined) { wait(); return; }
+      // 12-14 本人：「疑わない」と「◯◯を疑う」。疑うを押すと小さい窓で「リュックの中身を見せてもらう」
+      const D = L.doubt as CharId | undefined;
       ask('ls.report.trust');
-      pick(t('ls.report.believe'), () => o.act({ t: 'ask', to: null }), { primary: true });
-      for (const m of mates) pick(t('ls.report.show', { name: o.name(m.id) }), () => o.act({ t: 'ask', to: m.id }), { sub: t('ls.report.showSub') });
-      note('ls.talk.askNote');
+      pick(t('ls.report.believe'), () => { L.doubt = undefined; o.act({ t: 'ask', to: null }); }, { primary: !D });
+      for (const m of mates) pick(t('ls.report.doubt', { name: o.name(m.id) }), () => { L.doubt = D === m.id ? undefined : m.id; o.rerender(); }, { primary: D === m.id });
+      if (D) {
+        el.append(h('div', { class: 'ls-c-pop' },
+          h('div', { class: 'ls-c-pop-head' }, face(D, 'ls-face-xs'), h('b', null, o.name(D)), button('×', () => { L.doubt = undefined; o.rerender(); }, { small: true, kind: 'ghost', cls: 'ls-c-pop-x' })),
+          choiceBtn({ label: t('ls.report.showBag'), sub: t('ls.talk.askNote'), primary: true, run: () => { L.doubt = undefined; o.act({ t: 'ask', to: D }); } })));
+      }
       return;
     }
     case 'answer': {
@@ -431,7 +484,17 @@ function buildAct(v: LsView, o: LsBoardOpts, el: HTMLElement) {
       ask('ls.appeal.what');
       el.append(h('div', { class: 'ls-c-opts' }, ...v.canProtest.map((x) => button(h('span', null, face(x.to, 'ls-face-xs'), o.name(x.to), itemIcon(x.item)), () => { L.protest = x; o.rerender(); }, { small: true, kind: x.to === P.to && x.item === P.item ? 'primary' : undefined }))));
       ask('ls.appeal.reason');
-      for (const r of ['gauge', 'debt', 'team'] as LsReason[]) pick(t(`ls.appeal.r.${r}`), () => { L.protest = undefined; o.act({ t: 'appeal', to: P.to, item: P.item, reason: r }); });
+      // 12-14 本人：理由の意味が分からない→言う言葉そのものにして、いま当てはまるか（通りやすいか）を添える
+      const key = lsItemGain(P.item, v.stage).key;
+      const al = v.members.filter((m) => m.alive);
+      const lowest = al.every((m) => m.id === me.id || m.g[key] >= me.g[key]);
+      const owed = v.events.some((e) => e.kind === 'gave' && e.who === me.id && e.to === P.to && e.stage < v.stage);
+      const fits: Record<LsReason, boolean | null> = { gauge: lowest, debt: owed, team: null };
+      for (const r of ['gauge', 'debt', 'team'] as LsReason[]) {
+        const f = fits[r];
+        pick(t(`ls.appeal.r.${r}`), () => { L.protest = undefined; o.act({ t: 'appeal', to: P.to, item: P.item, reason: r }); },
+          { sub: t(`ls.appeal.rs.${r}${f === null ? '' : f ? '.yes' : '.no'}`, { g: t(`ls.g.${key}`) }) });
+      }
       el.append(button(t('common.back'), () => { L.protest = undefined; o.rerender(); }, { small: true, kind: 'ghost' }));
       return;
     }

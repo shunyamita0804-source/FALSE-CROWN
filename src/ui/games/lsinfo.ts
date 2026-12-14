@@ -23,7 +23,7 @@ import { redButton } from '../redbtn';
 import { setWorldCanvas } from '../worldcanvas';
 import { itemIcon, itemName, itemsText, roomName } from './ls';
 import { canvasImage } from '../worldcanvas';
-import { put } from './lsart';
+import { frontDoor, put } from './lsart';
 import { lsKey } from './lssay';
 
 export const LS_INFO_ROOM = 'ls_info';
@@ -62,6 +62,8 @@ export function lsInfoRoom(host: LsInfoHost) {
   const s = host.s;
   const game = G.state!;
   let inside: { layer: Layer; el: HTMLElement; key: string } | null = null;
+  /** 出口のそば（扉が開く） */
+  const nearExit = () => { const a = game.actors.hero?.pos; return !!inside && !!a && a.y >= EXIT.y - 1.2 && Math.abs(a.x - EXIT.x) <= 1.6; };
   let leaving = false;
   let term: { layer: Layer; el: HTMLElement; screen: Screen; draft: Draft; key: string; memo: Layer | null; memoStage: number } | null = null;
   /** 通信の返事を見せるまでの間（呼び出し中…）。call.id → 見せてよい時刻 */
@@ -84,7 +86,7 @@ export function lsInfoRoom(host: LsInfoHost) {
     rect: { x: 0, y: 0, w: W * T, h: H * T },
     base: { w: W * T, h: H * T },
     depth: 0.1,
-    get: () => ({ key: `info:${term ? 1 : 0}:${incoming() ? Math.floor(performance.now() / 500) % 2 : 0}`, draw: (c, w, hh) => draw(c, w, hh) }),
+    get: () => ({ key: `info:${nearExit() ? 1 : 0}:${term ? 1 : 0}:${incoming() ? Math.floor(performance.now() / 500) % 2 : 0}`, draw: (c, w, hh) => draw(c, w, hh) }),
   });
   function draw(c: CanvasRenderingContext2D, w: number, hh: number) {
     if (!put(c, FIELD('background'), 0, 0, w, hh)) { c.fillStyle = '#2b333b'; c.fillRect(0, 0, w, hh); }
@@ -98,7 +100,7 @@ export function lsInfoRoom(host: LsInfoHost) {
     put(c, FIELD(on ? 'pc_on' : 'pc_off'), 6 * T + 32 - 96, 4 * T - 160, 192, 160);
     // 手前の壁と出口
     put(c, FIELD('front_wall'), 0, hh - T, w, T);
-    put(c, FIELD('door_exit'), EXIT.x * T + 32 - 38, hh - T - 4, 76, 68);
+    frontDoor(c, EXIT.x * T + 32, hh - T, hh, nearExit() ? 1 : 0, t('ls.room.toCommon'));
   }
 
   // ---- 入る・出る ----
@@ -179,7 +181,7 @@ export function lsInfoRoom(host: LsInfoHost) {
     // 12-14 本人の試遊：説明と残り秒（上の帯にある）は出さない。着信だけ知らせる
     const info = inc ? h('div', { class: 'ls-rhud-info ls-rhud-min' }, h('div', { class: 'ls-rhud-status' }, t('ls.term.ringing', { name: host.name(inc.from) }))) : h('span');
     const acts = h('div', { class: 'ls-rhud-acts' });
-    acts.append(h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => void leave() }, h('span', null, t('ls.room.leave'))));
+    // 「部屋を出る」のボタンは置かない（12-14 本人：出入りは扉を歩いて）
     inside.el.replaceChildren(info, acts);
   }
 
