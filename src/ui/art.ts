@@ -269,6 +269,11 @@ function faceIconUrl(id: string): string | null {
   return assetUrl(`characters/${charFolder(id === 'host' ? 'host_observer' : id, heroGender)}/face_icon`);
 }
 
+/** 寝顔（ラスト・サバイバルの布団。頭と髪だけ・目を閉じた絵、512 四方であごが下から 0.12）。無い人（主人公など）は null */
+export function sleepFaceUrl(id: string): string | null {
+  return assetUrl(`characters/${charFolder(id === 'host' ? 'host_observer' : id, heroGender)}/face_sleep`);
+}
+
 /** キャンバスに丸い顔を描く元の絵と、その中の正方形（左上・一辺、元の画素）。顔アイコンの絵は顔だけを大きく（小さい丸で背景や肩が目立たないように） */
 export function faceSource(id: string): { url: string; box: ((w: number, h: number) => { x: number; y: number; size: number }) } {
   const icon = faceIconUrl(id);
