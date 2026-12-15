@@ -25,8 +25,11 @@ export const SUB_IDS = ['s01', 's02', 's03', 's04', 's05', 's06'] as const;
 export const SUB_MINUTES = 20;
 /** 途中でやめた時に進む時間（分） */
 export const QUIT_MINUTES = 10;
-/** 勝った時にメダルが出るゲーム */
-const PIECE_GAMES = new Set(['s02', 's03', 's05']);
+/**
+ * 勝った時にメダルが出るゲーム。2026-12-15 本人「遊戯室は獲得無し」で空にした（前は S02・S03・S05 で 1 日最大 3 枚。
+ * メダルは競技の順位でだけ入る。打ち解ける・話を聞ける・手掛かりのごほうびは残す）
+ */
+const PIECE_GAMES = new Set<string>();
 
 const rewardKey = (id: string, day: number) => `sub:${id}:${day}`;
 

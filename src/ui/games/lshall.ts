@@ -21,7 +21,7 @@ import { requestRender } from '../../display/renderGate';
 import { t } from '../../i18n/i18n';
 import { Input } from '../../input/InputState';
 import { ccGroup } from '../../matches/cc';
-import { bagSum, emptyBag, fixBag, LS, LS_ITEMS, lsFormFill, LS_CAP, LS_CARRY, LS_TODAY, LS_USE, lsItemGain, LS_CONF, lsTrust, lsFill, lsWeakSpeech, LS_NAME, LS_STAGES, lsAlive, lsCanSnack, lsCanTalk, lsCanToilet, lsDanger, lsPending, lsFormingMs, lsPhaseMs, lsSubmit, lsTalk, lsTeamOf, lsThird, lsTick, lsTimeout, lsInfoStay, lsValid, lsView, type Bag, type LsDest, type LsItem, type LsLockable, type LsEvent, type LsMove, type LsPhase, type LsRoom, type LsState, type LsTalkKind } from '../../matches/ls';
+import { bagSum, emptyBag, fixBag, LS, LS_ITEMS, lsFormFill, LS_CAP, LS_CARRY, LS_TODAY, LS_USE, lsItemGain, LS_CONF, lsTrust, lsFill, lsWeakSpeech, LS_NAME, LS_STAGES, lsAlive, lsCanSnack, lsCanTalk, lsCanToilet, lsDanger, lsPending, lsFormingMs, lsPhaseMs, lsSubmit, lsTalk, lsTeamOf, lsThird, lsTick, lsTimeout, lsInfoStay, lsValid, lsView, LS_LIGHT, lsGiveLight, type Bag, type LsDest, type LsItem, type LsLockable, type LsEvent, type LsMove, type LsPhase, type LsRoom, type LsState, type LsTalkKind } from '../../matches/ls';
 import { lsAcceptTalk, lsToiletEat, lsTrustOf, lsWillYield, lsYieldDest } from '../../matches/ls_npc';
 import { tn } from '../../npc/speech';
 import { setFieldRules } from '../../world/fieldrules';
@@ -30,6 +30,7 @@ import { collisionOf, dirTo, moveActor, placeIn, setPathTo, speedOf } from '../.
 import { FURNITURE, type RoomFurniture, type Seat } from '../../world/furniture';
 import { releaseSeat, reserveSeat, sitDown } from '../../world/seats';
 import { button, choose, closeLayer, fade, fmtTime, h, openLayer, toast, topLayer, type Layer } from '../dom';
+import { deskBlock, deskPay, npcWantsDesk } from '../../core/desk';
 import { face, portraitUrl } from '../art';
 import { redButton } from '../redbtn';
 import type { HallCommand, HallHooks, HallTalkApi } from '../hall';
@@ -82,6 +83,13 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   /** 寝室から朝へ出る前の間（最後のつぶやき） */
   let nightWait: Promise<void> | null = null;
   let busy = false;
+  /** 懐中電灯の貸し出し（受付室の奥へ進む時に 1 回だけ聞く。2026-12-15 本人、メダルの使い道） */
+  let lightAsked = !!s.p.hero && s.p.hero.light !== undefined;
+  // NPC の懐中電灯：試合の始めに、性格しだいで受付で借りる（持っていることは周りに見えない）
+  if (!s.lightDone) {
+    for (const id of npcs) if (s.p[id] && s.p[id].light === undefined && npcWantsDesk(game, id, LS_LIGHT.cost, 0.3) && deskPay(game, id, LS_LIGHT.cost, 'ls:light')) lsGiveLight(s, id);
+    s.lightDone = true;
+  }
   let board: Layer | undefined;
   let boardEl: HTMLElement | undefined;
   let boardKey = '';
@@ -1066,7 +1074,24 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (!formedShown) { formedShown = true; showFormed(); }
     if (!atBack()) return;
     if (s.phase === 'forming') { lsFormFill(s); afterMove(); }
-    if (s.phase !== 'forming' && !arenaOn) void enterVoid();
+    if (s.phase !== 'forming' && !arenaOn) {
+      if (!lightAsked) { lightAsked = true; busy = true; void offerLight().finally(() => { busy = false; }); return; }
+      void enterVoid();
+    }
+  }
+  /** 受付係が懐中電灯を貸す（メダル 1 枚・1 試合 2 回）。借りても借りなくても、そのまま奥へ */
+  async function offerLight() {
+    const me = s.p.hero;
+    if (!me || me.light !== undefined) return;
+    const block = deskBlock(game, 'hero', LS_LIGHT.cost);
+    if (block === 'cap') return;
+    const buy = await choose<boolean>(t('ls.light.title'), h('div', { class: 'col', style: 'gap:6px' },
+      h('div', null, t('ls.light.text', { n: LS_LIGHT.uses })),
+      h('div', { class: 'dim small' }, t('ls.light.note', { n: game.actors.hero.pieces }))), [
+      { label: t('ls.light.buy', { n: LS_LIGHT.cost }), value: true, kind: 'primary', disabled: block === 'short' },
+      { label: t('ls.light.skip'), value: false },
+    ], { pauses: true, cancel: false });
+    if (buy && deskPay(game, 'hero', LS_LIGHT.cost, 'ls:light') && lsGiveLight(s, 'hero')) { Sound.se('coins'); save(); }
   }
   /** チームが決まった時の全画面（右上の×で閉じる。あとは「チーム」ボタンでいつでも） */
   function showFormed() {
