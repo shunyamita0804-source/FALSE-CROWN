@@ -85,8 +85,23 @@ export interface LsCall {
   got?: number;
   gave?: number;
 }
-/** 変電室で温度を下げる所（その夜の寝室・食事の前の共用部屋） */
-export type LsChillWhere = 'bed' | 'common';
+/** 変電室の妨害（その夜の寝室・食事の前の共用部屋の温度を下げる／dark＝次のステージの停電。12-15 本人） */
+export type LsChillWhere = 'bed' | 'common' | 'dark';
+/**
+ * 隠しアイテム（12-15 本人）：食糧庫・備品室の棚でまれに見つかる小さな物。リュックの数に入らず、誰にも知らされない。
+ * key マスターキー（ロックの部屋を1回開ける。1試合1本）・fuse 予備ヒューズ（変電室で停電と故障を直す）・thermos 魔法瓶（体温と水分。1人に分けられる）・
+ * medicine 胃腸薬（傷んだ食材を1回無効）・fuel 固形燃料（黒焦げのキッチンでも調理できる）・goggles 探知ゴーグル（部屋に入るたび1回、物のある所が光る）・
+ * secret 二重底のリュック（1つだけ底に隠せて、見せても出ない）
+ */
+export type LsHidden = 'key' | 'fuse' | 'thermos' | 'medicine' | 'fuel' | 'goggles' | 'secret';
+export const LS_HIDDEN: LsHidden[] = ['key', 'fuse', 'thermos', 'medicine', 'fuel', 'goggles', 'secret'];
+/** ずっと使える隠しアイテム（1試合に1つしか出ない） */
+const LS_HID_ONCE: LsHidden[] = ['key', 'goggles', 'secret'];
+/** ステージの異変（12-15 本人、ステージ3から）：吹雪（体温の減りが大きい）・停電（暗い・暖房が効かない）・断水（給水所に入れない） */
+export type LsAlarm = 'storm' | 'blackout' | 'nowater';
+export const LS_ALARMS: LsAlarm[] = ['storm', 'blackout', 'nowater'];
+/** 二重底に隠せる物（リュックの物か、隠しアイテム） */
+export type LsSlot = LsItem | Exclude<LsHidden, 'secret'>;
 export type Bag = Record<LsItem, number>;
 export type Gauge = { w: number; f: number; r: number; t: number };
 export type LsPhase = 'forming' | 'meet' | 'rooms' | 'declare' | 'talk' | 'answer' | 'give' | 'appeal' | 'side' | 'cook' | 'cookAsk' | 'kitchen' | 'meal' | 'next' | 'sleep' | 'done';
@@ -179,9 +194,19 @@ export interface LsPerson {
   visited?: number;
   /**
    * 懐中電灯の残りの回数（2026-12-15 本人、メダルの使い道）：受付でメダル 1 枚、1 試合 2 回。
-   * 食糧庫・備品室で照らすと、物の入っている所が光る（中身と数は出ない）。持っていることは周りに見えない
+   * 12-15 本人の決定で、停電の時に自分の前方が明るくなる物に変えた（物の光る所は探知ゴーグル）。1 以上＝持っている
    */
   light?: number;
+  /** 隠しアイテム（12-15）。本人だけが知っている */
+  hid?: Partial<Record<LsHidden, number>>;
+  /** このステージに見つけた隠しアイテム（見せてで出る。二重底の物は出ない） */
+  hidGot?: LsHidden[];
+  /** 二重底に隠している物（1つ） */
+  slot?: LsSlot | null;
+  /** この試合に見つけた隠しアイテム全部（記録） */
+  hidFound?: LsHidden[];
+  /** このステージ、マスターキーで入ったロックの部屋（周りには「残った」に見える） */
+  keyRoom?: LsRoom;
 }
 
 /** 小部屋の中の様子（入った本人だけ。調べる所の中身は調べるまで見えない） */
@@ -196,10 +221,14 @@ export interface LsInRoom {
   flow?: number[];
   /** 基ごとに止まったのを知ったか */
   tdry?: boolean[];
-  /** 食糧庫・備品室の棚・箱・ロッカー */
-  spots: { bag: Bag; done: boolean }[];
-  /** 懐中電灯で照らした時の、物の入っている所（調べる所ごと。照らしていなければ無い。2026-12-15） */
+  /** 食糧庫・備品室の棚・箱・ロッカー（最後の1つが奥の棚。hid＝隠しアイテム） */
+  spots: { bag: Bag; done: boolean; hid?: LsHidden }[];
+  /** 探知ゴーグルで見た時の、物の入っている所（調べる所ごと。見ていなければ無い。部屋に入るたび1回） */
   lit?: boolean[];
+  /** 変電室：次のステージの異変（null＝なし・最終ステージ） */
+  nextAlarm?: LsAlarm | null;
+  /** 変電室：前のステージと今のステージで、マスターキーで開いた部屋（誰かは出ない） */
+  keys?: { stage: number; team: number; room: LsRoom }[];
   /** 変電室：入った時の他チームの様子（偵察。同じステージ中は変わらない） */
   snap?: LsScout[];
   /** 変電室：今回の自チームの部屋の見込み（探す前の量の幅。品目ごと [下, 上]） */
@@ -267,6 +296,8 @@ export interface LsTeam {
   leak?: boolean;
   /** 段階③：傷んだ食材を混ぜる相手（担当だけが知っている。食事の時に効く） */
   spoil?: CharId | null;
+  /** 12-15：このステージは停電（異変か、前のステージの変電室の妨害。予備ヒューズで戻る） */
+  dark?: boolean;
 }
 
 /** 抗議：from が holder（分けた人）に item を1つ求める。judge が side を選ぶ（from＝抗議した側につく） */
@@ -287,7 +318,13 @@ export interface LsEvent {
     // 12-14 段階②：変電室で部屋の温度が下げられた（誰がやったかは出ない）
     | 'chilled'
     // 段階③：食後に体調を崩した（傷んだ食材。誰が混ぜたかは出ない）・設備のロック・傷んだ食材を捨てた
-    | 'sick' | 'locked' | 'tossed';
+    | 'sick' | 'locked' | 'tossed'
+    // 12-15：ステージの異変・明かりが戻った・停電で暖房が効かない・魔法瓶・胃腸薬で持ちこたえた・固形燃料で調理した
+    | 'alarm' | 'power' | 'noPower' | 'thermos' | 'medicine' | 'fuel';
+  /** 異変の中身（alarm） */
+  alarm?: LsAlarm;
+  /** 見せてで出た隠しアイテム（shown） */
+  hids?: LsHidden[];
   who?: CharId;
   to?: CharId;
   /** 密談の中身・疑われた人など */
@@ -313,6 +350,8 @@ export interface LsEvent {
 export interface LsState {
   /** NPC の懐中電灯の貸し出しを済ませた（試合の始めに 1 回。2026-12-15） */
   lightDone?: boolean;
+  /** 受付の時間（12-15 本人：チーム決定 → 受付で交換 → 締め切り → 受付台が片付いて奥の扉へ）。until は s.t */
+  rcp?: { until: number; done: boolean };
   /** 2＝12-14 極寒（4ゲージ・備品室・寝室）。1 は前の版の保存（lsMigrate で直す） */
   version: 1 | 2 | 3;
   phase: LsPhase;
@@ -344,6 +383,13 @@ export interface LsState {
   allies?: { a: CharId; b: CharId; stage: number }[];
   /** 変電室で温度を下げた記録（by は誰にも見せない） */
   chills?: { stage: number; team: number; where: LsChillWhere; by: CharId }[];
+  /** 12-15：このステージの異変・次のステージの異変（変電室で分かる） */
+  alarm?: LsAlarm | null;
+  nextAlarm?: LsAlarm | null;
+  /** 1試合に1つしか出ない隠しアイテムで、もう出た物 */
+  hidOut?: LsHidden[];
+  /** マスターキーで開いた部屋（変電室の記録） */
+  keys?: { stage: number; team: number; room: LsRoom; by: CharId }[];
   /** 通信の依頼「落として」を受けた記録（段階③の傷んだ食材で使う） */
   drops?: { stage: number; by: CharId; target: CharId; from: CharId }[];
   /** 主人公の端末の個人メモ（会場だけが書く。ステージごとに偵察・見込み・温度の記録を残す） */
@@ -362,8 +408,15 @@ export type LsMove =
   /** 給水所：ボトル1本を満タンにする（タンクが空なら止まったと分かる） */
   | { t: 'fill'; tank?: number }
   /** 食糧庫の棚・箱、仮眠室の押し入れを調べる */
-  | { t: 'search'; spot: number; take?: Bag; blanket?: boolean }
+  | { t: 'search'; spot: number; take?: Bag; blanket?: boolean; /** 隠しアイテムを見つけて取ったか（画面で物をどけて見つけた時だけ true。無ければ取る＝NPC） */ hid?: boolean }
+  /** 探知ゴーグルで部屋を見る（物のある所が光る。部屋に入るたび1回） */
   | { t: 'light' }
+  /** 12-15 隠しアイテムを使う：魔法瓶（自分か仲間 to へ）・予備ヒューズ（変電室で） */
+  | { t: 'use'; item: 'thermos' | 'fuse'; to?: CharId }
+  /** 会議で「残る」にした後、共用部屋からマスターキーでロックの部屋へ入る */
+  | { t: 'unlock'; room: LsRoom }
+  /** 二重底に1つ隠す・出す（null） */
+  | { t: 'slot'; item: LsSlot | null }
   /** 仮眠室の布団で横になる */
   | { t: 'nap' }
   | { t: 'declare'; n: Bag }
@@ -475,9 +528,17 @@ export interface LsView {
   bag: Bag | null;
   got: Bag | null;
   /** 小部屋の中（本人だけ。中身はまだ調べていない所は伏せる）。変電室は偵察・見込み・温度の記録 */
-  /** 懐中電灯の残り（買っていなければ null。2026-12-15） */
+  /** 懐中電灯を持っている（受付でメダル1枚。停電の時に前方が明るい）。持っていなければ null */
   light: number | null;
-  inRoom: { dry: boolean; tdry?: boolean[]; spots: { bag: Bag | null; done: boolean }[]; lit?: boolean[]; snap?: LsScout[]; est?: Partial<Record<LsItem, [number, number]>>; log?: { team: number; where: LsChillWhere }[]; leak?: number; leaked?: boolean; broken?: LsTermFn[]; next?: LsLockable[] | null } | null;
+  /** 12-15：隠しアイテム（自分の分だけ）・二重底の中・このステージに見つけた物・鍵で入った部屋 */
+  hid: Partial<Record<LsHidden, number>>;
+  slot: LsSlot | null;
+  hidGot: LsHidden[];
+  keyRoom: LsRoom | null;
+  /** 12-15：このステージの異変・自チームが停電か */
+  alarm: LsAlarm | null;
+  dark: boolean;
+  inRoom: { dry: boolean; tdry?: boolean[]; spots: { bag: Bag | null; done: boolean; hid?: LsHidden }[]; lit?: boolean[]; snap?: LsScout[]; est?: Partial<Record<LsItem, [number, number]>>; log?: { team: number; where: LsChillWhere }[]; leak?: number; leaked?: boolean; broken?: LsTermFn[]; next?: LsLockable[] | null; nextAlarm?: LsAlarm | null; keys?: { stage: number; team: number; room: LsRoom }[] } | null;
   /** 変電室の通信（自分が出した・受けたもの） */
   calls: LsCall[];
   /** チームをまたいだ秘密の同盟の相手 */
@@ -537,10 +598,11 @@ const allTrust = (s: LsState, g: LsTeam, target: CharId, d: number) => {
 
 const atStage = (v: number | number[], stage: number) => (Array.isArray(v) ? v[Math.max(0, Math.min(v.length, Math.max(1, stage)) - 1)] : v);
 /** そのステージの終わりの減り（休養は「残る」で半分、体温は上着で減る） */
-export function lsDecay(stage: number, room: LsDest | null = null, wear: number = 0): Gauge {
+export function lsDecay(stage: number, room: LsDest | null = null, wear: number = 0, storm = false): Gauge {
   const D = A.decay;
   const coat = wear === 2 ? A.coat.coat2 : wear === 1 ? A.coat.coat1 : 0;
-  return { w: atStage(D.w, stage), f: atStage(D.f, stage), r: Math.round(atStage(D.r, stage) * (room === 'stay' ? D.stayR : 1)), t: Math.round(atStage(D.t, stage) * (1 - coat)) };
+  // 12-15 異変「吹雪」：体温の減りが大きい（上着の軽さはそのまま効く）
+  return { w: atStage(D.w, stage), f: atStage(D.f, stage), r: Math.round(atStage(D.r, stage) * (room === 'stay' ? D.stayR : 1)), t: Math.round(atStage(D.t, stage) * (storm ? P.alarm.storm : 1) * (1 - coat)) };
 }
 /** 寝た所の回復 [休養, 体温] */
 export function lsSleepGain(good: boolean | null, two: boolean): [number, number] {
@@ -565,6 +627,31 @@ export function lsDanger(g: Gauge, room: LsDest | null = null, stage = 1, wear =
 }
 /** その人の危なさ（ステージと上着を入れて） */
 export const lsDangerOf = (s: LsState, id: CharId) => lsDanger(s.p[id].g, s.p[id].room, s.stage, s.p[id].wear ?? 0);
+/** 二重底に隠している物（持っていない・中の物が無くなっていれば null） */
+export function lsSlotOf(p: LsPerson): LsSlot | null {
+  const x = p.slot;
+  if (!x || !(p.hid?.secret ?? 0)) return null;
+  if ((LS_HIDDEN as string[]).includes(x)) return (p.hid?.[x as LsHidden] ?? 0) > 0 ? x : null;
+  return (p.bag[x as LsItem] ?? 0) > 0 ? x : null;
+}
+const hidN = (p: LsPerson, h: LsHidden) => p.hid?.[h] ?? 0;
+const hidUse = (p: LsPerson, h: LsHidden) => {
+  p.hid = { ...(p.hid ?? {}), [h]: Math.max(0, hidN(p, h) - 1) };
+};
+/** マスターキーで開けられる部屋か（その人のチームでロックされていて、まだ誰も入っていない。断水の給水所は開けても水が出ないので不可） */
+export function lsCanUnlock(s: LsState, id: CharId, room: LsRoom): boolean {
+  const p = s.p[id];
+  if (!p?.alive || p.team < 0 || s.phase !== 'rooms' || p.room !== 'stay' || !p.out || p.keyRoom || hidN(p, 'key') <= 0) return false;
+  const g = s.teams[p.team];
+  if (room !== 'water' && room !== 'food' && room !== 'supply') return false;
+  if (room === 'water' && s.alarm === 'nowater') return false;
+  return (g.locks ?? []).includes(room) && !g.used[room];
+}
+/** 異変を引く（ステージ3から。同じ異変は続けない） */
+function rollAlarm(r: ReturnType<typeof rng>, stage: number, prev: LsAlarm | null | undefined): LsAlarm | null {
+  if (stage < P.alarm.from || stage > LS_STAGES || !r.chance(P.alarm.chance)) return null;
+  return r.pick(LS_ALARMS.filter((a) => a !== prev));
+}
 
 // ---- ステージの準備 ----
 /** 部屋の中身の範囲（3人の時の値）を、偏りと生きている人数で直す（12-14 極寒：範囲は誰にも見せない） */
@@ -575,14 +662,15 @@ function rangeOf(stage: number, item: keyof typeof A.ranges, skew: number, n: nu
   return { lo, hi, dlo: Math.floor((lo * n) / 3), dhi: Math.ceil((hi * n) / 3) };
 }
 /** そのステージにロックする設備を決める（個数の確率は統合仕様の表。探す3部屋が同時にロックされない） */
-function rollLocks(r: ReturnType<typeof rng>, stage: number): LsLockable[] {
+function rollLocks(r: ReturnType<typeof rng>, stage: number, noWater = false): LsLockable[] {
   const pr = A.lock.count[Math.min(stage, A.lock.count.length) - 1] as number[];
   let x = r.next();
   let n = 0;
   while (n < pr.length - 1 && x >= pr[n]) { x -= pr[n]; n++; }
   for (let k = 0; k < 20; k++) {
     const pick = r.shuffle([...LS_LOCKABLE]).slice(0, n);
-    if (!(['water', 'food', 'supply'] as const).every((f) => pick.includes(f))) return pick;
+    // 断水のステージは、給水所が閉まっている分として数える（探す3部屋が全部閉まらない）
+    if (!(['water', 'food', 'supply'] as const).every((f) => pick.includes(f) || (noWater && f === 'water'))) return pick;
   }
   return [];
 }
@@ -590,6 +678,9 @@ function rollLocks(r: ReturnType<typeof rng>, stage: number): LsLockable[] {
 export const lsLocked = (s: LsState, team: number, f: LsLockable) => (s.teams[team]?.locks ?? []).includes(f);
 function beginStage(s: LsState) {
   const r = rng(s);
+  // 12-15 異変：前のステージに決まっていた分（変電室で事前に分かる）・次のステージの分を今決める
+  s.alarm = s.stage >= P.alarm.from ? s.nextAlarm ?? null : null;
+  s.nextAlarm = s.stage < LS_STAGES ? rollAlarm(r, s.stage + 1, s.alarm) : null;
   for (const [ti, g] of s.teams.entries()) {
     const alive = lsAlive(s, g);
     const n = alive.length;
@@ -617,10 +708,24 @@ function beginStage(s: LsState) {
     if (coat && !g.stock.supply.coat1) g.stock.supply.coat2 = 1;
     // 段階③：設備のロック（前のステージに決まっていた分。変電室の「次回設備」と一致する）・次のステージの分を今決める
     g.locks = s.stage === 1 ? [] : [...(g.nextLocks ?? [])];
-    g.nextLocks = s.stage < LS_STAGES ? rollLocks(r, s.stage + 1) : [];
-    // ロックされた部屋の物は取れない（他の部屋へ移さない）
-    for (const k of ['water', 'food', 'supply'] as const) if (g.locks.includes(k)) g.stock[k] = emptyBag();
-    for (const f of g.locks) ev(s, ti, { kind: 'locked', fac: f });
+    g.nextLocks = s.stage < LS_STAGES ? rollLocks(r, s.stage + 1, s.nextAlarm === 'nowater') : [];
+    // 断水：給水所は全チーム入れない（水も出ない）
+    if (s.alarm === 'nowater') {
+      if (!g.locks.includes('water')) g.locks.push('water');
+      g.stock.water = emptyBag();
+      // 主催者が非常用の水を配る（チームに少しだけ。いちばん水分の低い人へ。全員に見える）
+      const to = [...alive].sort((a, b) => s.p[a].g.w - s.p[b].g.w || s.priority.indexOf(a) - s.priority.indexOf(b))[0];
+      s.p[to].bag.water += P.alarm.nowaterAid;
+      s.p[to].known.water += P.alarm.nowaterAid;
+      ev(s, ti, { kind: 'alarm', alarm: 'nowater', to, n: P.alarm.nowaterAid });
+    }
+    // ロックされた部屋の物は、ふつうは取れない（他の部屋へ移さない）。マスターキーで開ければ取れる（12-15）
+    for (const f of g.locks) if (!(f === 'water' && s.alarm === 'nowater')) ev(s, ti, { kind: 'locked', fac: f });
+    // 停電（異変か、前のステージに変電室で落とされた）
+    g.dark = s.alarm === 'blackout' || (s.chills ?? []).some((c) => c.stage === s.stage - 1 && c.team === ti && c.where === 'dark');
+    if (s.alarm && s.alarm !== 'nowater') ev(s, ti, { kind: 'alarm', alarm: s.alarm });
+    // 変電室で落とされた停電（異変と重なることもある）
+    if (g.dark && s.alarm !== 'blackout') ev(s, ti, { kind: 'alarm', alarm: 'blackout', n: 1 });
     // 端末：自然の故障（全部1%・機能ごと10%）＋前のステージの故障工作
     const nat: LsTermFn[] = r.chance(A.terminal.whole) ? [...LS_TERM_FNS] : LS_TERM_FNS.filter(() => r.chance(A.terminal.each));
     g.term = LS_TERM_FNS.filter((f) => nat.includes(f) || (g.nextTerm ?? []).includes(f));
@@ -661,7 +766,7 @@ function beginStage(s: LsState) {
     }
     g.honest = true;
     for (const id of alive) {
-      Object.assign(s.p[id], { plan: null, ready: false, room: null, out: false, got: emptyBag(), inRoom: null, hand: emptyBag(), lockedOut: null, decl: null, ask: undefined, asked: false, appeal: undefined, gave: false, ate: null, next: false, chat: false, cv: undefined, cookAnswered: false, wc: 0, bed: undefined, bedTries: 0, bedTo: {}, leftOut: undefined, visited: undefined, ic: undefined });
+      Object.assign(s.p[id], { plan: null, ready: false, room: null, out: false, got: emptyBag(), inRoom: null, hand: emptyBag(), lockedOut: null, decl: null, ask: undefined, asked: false, appeal: undefined, gave: false, ate: null, next: false, chat: false, cv: undefined, cookAnswered: false, wc: 0, bed: undefined, bedTries: 0, bedTo: {}, leftOut: undefined, visited: undefined, ic: undefined, hidGot: [], keyRoom: undefined });
     }
     // 組は毎ステージ少し薄れる（12-14：2対1が固まりきらない・組み替わりの余地）
     const fade = P.trust.fade ?? 1;
@@ -703,7 +808,8 @@ function resolveRooms(s: LsState) {
   for (const [ti, g] of s.teams.entries()) {
     for (const id of lsAlive(s, g)) {
       const p = s.p[id];
-      const defied = p.room !== p.plan && !p.lockedOut;
+      // マスターキーで入った人は、周りには「残った」に見える（会議どおり）
+      const defied = p.room !== p.plan && !p.lockedOut && !p.keyRoom;
       if (defied) {
         g.honest = false;
         ev(s, ti, { kind: 'defied', who: id, room: p.room ?? 'stay' });
@@ -711,7 +817,7 @@ function resolveRooms(s: LsState) {
       }
       if (p.lockedOut) ev(s, ti, { kind: 'lockedOut', who: id, room: p.lockedOut });
       // 申告する物がない人（残る）は、自動で「なし」
-      if (!itemsOf(p.room).length) p.decl = emptyBag();
+      if (!itemsOf(p.room).length || p.keyRoom) p.decl = emptyBag();
     }
     // 変電室で共用部屋の温度を下げられた：戻った卓が冷え込む（誰がやったかは出ない）
     if ((s.chills ?? []).some((c) => c.stage === s.stage && c.team === ti && c.where === 'common')) {
@@ -790,9 +896,13 @@ function answerShow(s: LsState, target: CharId, from: CharId, yes: boolean) {
   // 報告より多く取っていて、まだリュックに残っている分が隠し持ちとしてばれる（前のステージの隠し持ちは見えない）
   const got = fixBag(t.got);
   const decl = fixBag(t.decl);
+  // 12-15 二重底：底の1つは見せても出ない（その物が今回の収穫なら、収穫からも1つ消える）
+  const sl = lsSlotOf(t);
+  if (sl && (LS_ITEMS as string[]).includes(sl) && got[sl as LsItem] > 0) got[sl as LsItem]--;
+  const hids = (t.hidGot ?? []).filter((x, i, a) => !(x === sl && a.indexOf(x) === i) && hidN(t, x) > 0);
   const extra = emptyBag();
-  for (const it of LS_ITEMS) extra[it] = Math.max(0, Math.min(got[it] - decl[it], t.bag[it] - t.known[it]));
-  ev(s, ti, { kind: 'shown', who: target, to: from, bag: got, bag2: decl });
+  for (const it of LS_ITEMS) extra[it] = Math.max(0, Math.min(got[it] - decl[it], t.bag[it] - (sl === it ? 1 : 0) - t.known[it]));
+  ev(s, ti, { kind: 'shown', who: target, to: from, bag: got, bag2: decl, ...(hids.length ? { hids } : {}) });
   if (bagSum(extra) > 0) {
     ev(s, ti, { kind: 'stash', who: target, bag: extra });
     allTrust(s, g, target, P.trust.lieCaught);
@@ -891,7 +1001,8 @@ function toCook(s: LsState) {
   for (const g of s.teams) {
     const alive = lsAlive(s, g);
     // 段階③：キッチンがロックされている（黒焦げ）。鍋の物は次のステージへ持ち越し
-    const burnt = (g.locks ?? []).includes('kitchen');
+    // 12-15：固形燃料を持っている人がいれば、黒焦げのキッチンでも作れる
+    const burnt = (g.locks ?? []).includes('kitchen') && !alive.some((id) => hidN(s.p[id], 'fuel') > 0);
     for (const id of alive) s.p[id].cv = g.pot > 0 && !burnt ? undefined : null;
     g.cook = null;
     g.cookAsk = null;
@@ -907,7 +1018,7 @@ function resolveCook(s: LsState) {
   for (const [ti, g] of s.teams.entries()) {
     const alive = lsAlive(s, g);
     if (!alive.length || g.pot <= 0) continue;
-    if ((g.locks ?? []).includes('kitchen')) { noCook(s, ti, g); continue; }
+    if ((g.locks ?? []).includes('kitchen') && !alive.some((id) => hidN(s.p[id], 'fuel') > 0)) { noCook(s, ti, g); continue; }
     const vols = alive.filter((id) => s.p[id].cv === 'vol');
     if (vols.length) {
       vols.sort((a, b) => s.p[a].g.f - s.p[b].g.f || (r.chance(0.5) ? 1 : -1));
@@ -950,6 +1061,11 @@ function cookDone(s: LsState, id: CharId, sabotage: boolean, spoil: CharId | nul
   const alive = lsAlive(s, g);
   const fail = sabotage || rng(s).chance(P.cookFailRate);
   g.meal = fail ? 'fail' : 'ok';
+  // 黒焦げのキッチン：固形燃料で火を起こした（担当が持っていればその人、なければ持っている仲間が出す。全員に見える）
+  if ((g.locks ?? []).includes('kitchen')) {
+    const by = [id, ...alive].find((o) => hidN(s.p[o], 'fuel') > 0);
+    if (by) { hidUse(s.p[by], 'fuel'); ev(s, ti, { kind: 'fuel', who: by }); }
+  }
   g.sneak = sabotage;
   // 鍋は食べた人数（生きている全員）で等分
   const per = (g.pot * (fail ? A.value.cookFail : A.value.cook)) / alive.length;
@@ -966,13 +1082,20 @@ function cookDone(s: LsState, id: CharId, sabotage: boolean, spoil: CharId | nul
     me.bag.spoiled--;
     me.known.spoiled = Math.min(me.known.spoiled, me.bag.spoiled);
     const v = s.p[spoil];
-    v.g.f = clamp(v.g.f - A.spoiled.f);
-    v.g.r = clamp(v.g.r - A.spoiled.r);
     g.spoil = spoil;
-    ev(s, ti, { kind: 'sick', who: spoil });
-    // 作った人へ疑いが向く（体調を崩した本人は強く、見ていた人は少し）
-    lsTrust(s, spoil, id, P.trust.sick);
-    for (const o of alive) if (o !== id && o !== spoil) lsTrust(s, o, id, P.trust.sickSeen);
+    if (hidN(v, 'medicine') > 0) {
+      // 12-15 胃腸薬：お腹をこわしかけたが、薬で持ちこたえた（混ぜられたことは本人だけが気づく）
+      hidUse(v, 'medicine');
+      ev(s, ti, { kind: 'medicine', who: spoil, vis: [spoil] });
+      lsTrust(s, spoil, id, P.trust.sick / 2);
+    } else {
+      v.g.f = clamp(v.g.f - A.spoiled.f);
+      v.g.r = clamp(v.g.r - A.spoiled.r);
+      ev(s, ti, { kind: 'sick', who: spoil });
+      // 作った人へ疑いが向く（体調を崩した本人は強く、見ていた人は少し）
+      lsTrust(s, spoil, id, P.trust.sick);
+      for (const o of alive) if (o !== id && o !== spoil) lsTrust(s, o, id, P.trust.sickSeen);
+    }
   }
   // 失敗はわざとでも自然でも同じに見える。担当は少し責められ、うまくいけば少し感謝される
   for (const o of alive) if (o !== id) lsTrust(s, o, id, fail ? P.trust.cookFail : P.trust.cookOk);
@@ -1046,7 +1169,10 @@ function resolveSleep(s: LsState) {
       for (const id of alive) gain.get(id)!.t -= P.info.chillBed;
       ev(s, ti, { kind: 'chilled', where: 'bed', n: P.info.chillBed });
     }
-    if (heaters.length) {
+    if (heaters.length && g.dark) {
+      // 停電の夜は暖房が動かない（12-15 異変・変電室の妨害。予備ヒューズで戻せる）
+      ev(s, ti, { kind: 'noPower', who: heaters[0] });
+    } else if (heaters.length) {
       for (const id of alive) gain.get(id)!.t += A.value.heater;
       ev(s, ti, { kind: 'heater', who: heaters[0] });
     }
@@ -1074,7 +1200,7 @@ function endStage(s: LsState) {
     const alive = lsAlive(s, g);
     for (const id of alive) {
       const p = s.p[id];
-      const d = lsDecay(s.stage, p.room, p.wear ?? 0);
+      const d = lsDecay(s.stage, p.room, p.wear ?? 0, s.alarm === 'storm');
       p.g.w = clamp(p.g.w - d.w);
       p.g.f = clamp(p.g.f - d.f);
       p.g.r = clamp(p.g.r - d.r);
@@ -1121,10 +1247,18 @@ function endStage(s: LsState) {
 
 /** 小部屋に入った時：給水所はタンク、食糧庫・備品室は棚・箱・ロッカーに散らばる */
 /** 懐中電灯の値段（メダル）と、1 試合に照らせる回数（2026-12-15 本人、メダルの使い道） */
-export const LS_LIGHT = { cost: 1, uses: 2 } as const;
-/** 懐中電灯を照らせるか（食糧庫・備品室の中で、残りがあり、この部屋でまだ照らしていない） */
+export const LS_LIGHT = { cost: 1, uses: 1 } as const;
+/** 探知ゴーグル（12-15 本人：受付でメダル 2 枚。部屋では見つからない） */
+export const LS_GOGGLES = { cost: 2 } as const;
+export function lsGiveGoggles(s: LsState, id: CharId): boolean {
+  const p = s.p[id];
+  if (!p || (p.hid?.goggles ?? 0) > 0) return false;
+  p.hid = { ...(p.hid ?? {}), goggles: 1 };
+  return true;
+}
+/** 探知ゴーグルで見られるか（食糧庫・備品室の中で、ゴーグルを持っていて、この部屋でまだ見ていない。12-15 本人：光るのはゴーグル） */
 export function lsCanLight(p: LsPerson | undefined): boolean {
-  return !!p && (p.room === 'food' || p.room === 'supply') && !p.out && !!p.inRoom && !p.inRoom.lit && (p.light ?? 0) > 0 && p.inRoom.spots.some((x) => !x.done);
+  return !!p && (p.room === 'food' || p.room === 'supply') && !p.out && !!p.inRoom && !p.inRoom.lit && (p.hid?.goggles ?? 0) > 0 && p.inRoom.spots.some((x) => !x.done);
 }
 /** 懐中電灯を渡す（代金は呼び出し側が受付で払う。core/desk.ts の deskPay） */
 export function lsGiveLight(s: LsState, id: CharId): boolean {
@@ -1158,8 +1292,22 @@ function enterRoom(s: LsState, g: LsTeam, room: LsDest): LsInRoom {
     const n = room === 'food' ? P.foodSpots : P.supplySpots;
     const stock = fixBag(g.stock[room]);
     out.spots = Array.from({ length: n }, () => ({ bag: emptyBag(), done: false }));
-    for (const it of LS_ITEMS) for (let k = 0; k < stock[it]; k++) out.spots[r.int(0, n - 1)].bag[it]++;
+    // 12-15 本人：奥の細い通路の先の棚（最後の1つ）は物が入っている見込みが高い
+    const H = P.hidden;
+    const spotOf = () => (r.chance(H.deep / (n - 1 + H.deep)) ? n - 1 : r.int(0, n - 2));
+    for (const it of LS_ITEMS) for (let k = 0; k < stock[it]; k++) out.spots[spotOf()].bag[it]++;
     g.stock[room] = emptyBag();
+    // 隠しアイテム：部屋に入るたびにまれに1つ（1試合1つの物は、もう出ていれば出ない）
+    if (r.chance(atStage(H.chance, s.stage) * (lsLocked(s, s.teams.indexOf(g), room) ? H.lockedMul : 1))) {
+      const pool = Object.entries(H[room]).filter(([k]) => !(s.hidOut ?? []).includes(k as LsHidden) && !(k === 'key' && s.stage < H.keyFrom));
+      const sum = pool.reduce((a, [, w]) => a + (w as number), 0);
+      let x = r.next() * sum;
+      const pick = pool.find(([, w]) => (x -= w as number) < 0)?.[0] as LsHidden | undefined;
+      if (pick) {
+        if (LS_HID_ONCE.includes(pick)) (s.hidOut ??= []).push(pick);
+        out.spots[r.chance(H.deepHid) ? n - 1 : r.int(0, n - 1)].hid = pick;
+      }
+    }
   } else if (room === 'info') {
     // 変電室：偵察（入った時の他チームの様子）・自チームの部屋の見込み（幅2、本当の数を含む）・前のステージの温度の記録
     const ti = s.teams.indexOf(g);
@@ -1167,6 +1315,7 @@ function enterRoom(s: LsState, g: LsTeam, room: LsDest): LsInRoom {
     const st0 = g.stock0;
     out.est = {};
     if (st0) for (const k of ['water', 'food', 'supply'] as const) for (const it of LS_ITEMS) {
+      if ((g.locks ?? []).includes(k)) continue;
       const n = st0[k][it] ?? 0;
       if (!itemsOf(k).includes(it)) continue;
       const off = r.int(0, 2);
@@ -1175,6 +1324,8 @@ function enterRoom(s: LsState, g: LsTeam, room: LsDest): LsInRoom {
     out.log = (s.chills ?? []).filter((c) => c.stage === s.stage - 1).map((c) => ({ team: c.team, where: c.where }));
     // 段階③：次のステージの設備（決まった事実）・今の端末の故障
     out.next = s.stage < LS_STAGES ? [...(g.nextLocks ?? [])] : null;
+    out.nextAlarm = s.stage < LS_STAGES ? s.nextAlarm ?? null : null;
+    out.keys = (s.keys ?? []).filter((x) => x.stage >= s.stage - 1).map((x) => ({ stage: x.stage, team: x.team, room: x.room }));
     out.broken = [...(g.term ?? [])];
   }
   return out;
@@ -1296,6 +1447,23 @@ export function lsValid(s: LsState, id: CharId, m0: LsMove): boolean {
       return s.phase === 'rooms' && (p.room === 'food' || p.room === 'supply') && !p.out && !!p.inRoom && Number.isInteger(m.spot) && !!p.inRoom.spots[m.spot] && !p.inRoom.spots[m.spot].done && (!m.take || okBag(m.take));
     case 'light':
       return lsCanLight(p);
+    case 'use':
+      if (m.item === 'thermos') {
+        if (hidN(p, 'thermos') <= 0 || s.phase === 'done') return false;
+        if (m.to !== undefined && m.to !== id && !(mates.includes(m.to) && s.p[m.to]?.alive)) return false;
+        // 共用部屋・寝室で（小部屋の中は不可。会議の前の時間も可）
+        return !(s.phase === 'rooms' && p.room && p.room !== 'stay' && !p.out) && !(s.phase === 'sleep' && p.bed !== undefined);
+      }
+      if (m.item === 'fuse') return hidN(p, 'fuse') > 0 && s.phase === 'rooms' && p.room === 'info' && !p.out && !!p.inRoom && (!!g.dark || (g.term ?? []).length > 0);
+      return false;
+    case 'unlock':
+      return lsCanUnlock(s, id, m.room);
+    case 'slot': {
+      if (hidN(p, 'secret') <= 0 || s.phase === 'done') return false;
+      if (m.item === null) return true;
+      if ((LS_HIDDEN as string[]).includes(m.item)) return (m.item as string) !== 'secret' && hidN(p, m.item as LsHidden) > 0;
+      return LS_CARRY.includes(m.item as LsItem) && (p.bag[m.item as LsItem] ?? 0) > 0;
+    }
     case 'wear':
       return s.phase !== 'done' && (m.coat === 'coat1' || m.coat === 'coat2') && p.bag[m.coat] > 0;
     case 'bed':
@@ -1306,7 +1474,8 @@ export function lsValid(s: LsState, id: CharId, m0: LsMove): boolean {
       const inInfo = s.phase === 'rooms' && p.room === 'info' && !p.out && !p.ic?.chill && (m.team === -1 || !(g.term ?? []).includes('chill'));
       if (!inInfo || !Number.isInteger(m.team)) return false;
       if (m.team === -1) return true;
-      return m.team >= 0 && m.team < s.teams.length && lsAlive(s, s.teams[m.team]).length > 0 && (m.where === 'bed' || m.where === 'common');
+      // 停電は次のステージの探索に効く（最終ステージは無い）
+      return m.team >= 0 && m.team < s.teams.length && lsAlive(s, s.teams[m.team]).length > 0 && (m.where === 'bed' || m.where === 'common' || (m.where === 'dark' && s.stage < LS_STAGES));
     }
     case 'call': {
       if (s.phase !== 'rooms' || p.room !== 'info' || p.out || (p.ic?.calls ?? 0) >= P.info.maxCalls || callOpen(s, id)) return false;
@@ -1505,11 +1674,48 @@ export function lsSubmit(s: LsState, id: CharId, m0: LsMove): void {
       break;
     }
     case 'light': {
-      // 懐中電灯：物の入っている所が光る（中身と数は出ない）。1 回分減る
-      p.light = (p.light ?? 0) - 1;
-      p.inRoom!.lit = p.inRoom!.spots.map((x) => !x.done && LS_ITEMS.some((it) => x.bag[it] > 0));
+      // 探知ゴーグル：物の入っている所が光る（中身と数は出ない）。ゴーグルは減らない（部屋に入るたび1回）
+      p.inRoom!.lit = p.inRoom!.spots.map((x) => !x.done && (!!x.hid || LS_ITEMS.some((it) => x.bag[it] > 0)));
       break;
     }
+    case 'use': {
+      if (m.item === 'thermos') {
+        hidUse(p, 'thermos');
+        const to = m.to && m.to !== id ? m.to : id;
+        const q = s.p[to];
+        q.g.t = clamp(q.g.t + P.hidden.thermos.t);
+        q.g.w = clamp(q.g.w + P.hidden.thermos.w);
+        ev(s, ti, { kind: 'thermos', who: id, ...(to !== id ? { to } : {}) });
+        // 寒い中で分けてもらった温かい飲み物は、大きく効く（12-15 本人）
+        if (to !== id) lsTrust(s, to, id, P.hidden.thermos.trust);
+      } else {
+        // 予備ヒューズ：明かりが戻り、端末の壊れた機能が直る（誰が直したかは出ない）
+        hidUse(p, 'fuse');
+        const was = !!g.dark;
+        g.dark = false;
+        g.term = [];
+        if (p.inRoom) p.inRoom.broken = [];
+        ev(s, ti, { kind: 'power', n: was ? 1 : 0 });
+        ev(s, ti, { kind: 'power', who: id, vis: [id] });
+      }
+      break;
+    }
+    case 'unlock': {
+      // マスターキー：共用部屋からロックの部屋へ（会議どおり「残った」に見える。卓にいた仲間には扉を開けるのが見える）
+      hidUse(p, 'key');
+      for (const o of lsAlive(s, g)) if (o !== id && s.p[o].room === 'stay' && s.p[o].out) lsTrust(s, o, id, P.hidden.keySeen);
+      p.keyRoom = m.room;
+      p.room = m.room;
+      p.out = false;
+      g.used[m.room] = id;
+      p.got = emptyBag();
+      p.inRoom = enterRoom(s, g, m.room);
+      (s.keys ??= []).push({ stage: s.stage, team: ti, room: m.room, by: id });
+      break;
+    }
+    case 'slot':
+      p.slot = m.item;
+      break;
     case 'search': {
       const sp = p.inRoom!.spots[m.spot];
       sp.done = true;
@@ -1517,6 +1723,12 @@ export function lsSubmit(s: LsState, id: CharId, m0: LsMove): void {
       const tk = emptyBag();
       for (const it of LS_ITEMS) tk[it] = m.take ? Math.min(m.take[it] ?? 0, sp.bag[it]) : sp.bag[it];
       takeInto(p, tk);
+      // 隠しアイテムは小さいので、見つけたらそのままポケットへ（リュックの数に入らない）。見逃したら、そこに残って消える
+      if (sp.hid && m.hid !== false) {
+        p.hid = { ...(p.hid ?? {}), [sp.hid]: hidN(p, sp.hid) + 1 };
+        (p.hidGot ??= []).push(sp.hid);
+        (p.hidFound ??= []).push(sp.hid);
+      }
       break;
     }
     case 'wear':
@@ -2058,7 +2270,8 @@ export function lsView(s: LsState, who: CharId | 'spectator'): LsView {
       plan: q.plan,
       ready: q.ready,
       // 部屋は卓に戻ってから全員に見える（残った人は扉に入るところを見ている）
-      room: self || reveal || (me && s.p[me]?.room === 'stay') ? q.room : null,
+      // マスターキーで入った人は、周りには「残った」に見える（12-15）
+      room: !self && q.keyRoom ? 'stay' : self || reveal || (me && s.p[me]?.room === 'stay') ? q.room : null,
       out: q.out,
       lockedOut: self || reveal ? q.lockedOut : null,
       decl: self || reveal ? q.decl : null,
@@ -2104,7 +2317,13 @@ export function lsView(s: LsState, who: CharId | 'spectator'): LsView {
     bag: p ? { ...p.bag } : null,
     got: p ? { ...p.got } : null,
     light: p?.light ?? null,
-    inRoom: p?.inRoom && !p.out ? { dry: p.inRoom.dry, tdry: p.inRoom.tdry ? [...p.inRoom.tdry] : undefined, spots: p.inRoom.spots.map((x) => ({ done: x.done, bag: x.done ? { ...x.bag } : null })), ...(p.inRoom.lit ? { lit: [...p.inRoom.lit] } : {}), ...(p.inRoom.snap ? { snap: structuredClone(p.inRoom.snap), est: { ...p.inRoom.est }, log: [...(p.inRoom.log ?? [])], broken: [...(p.inRoom.broken ?? [])], next: p.inRoom.next === null ? null : p.inRoom.next ? [...p.inRoom.next] : undefined } : {}), ...(p.inRoom.leak !== undefined ? { leak: p.inRoom.leak, leaked: !!p.inRoom.leaked } : {}) } : null,
+    hid: { ...(p?.hid ?? {}) },
+    slot: p ? lsSlotOf(p) : null,
+    hidGot: [...(p?.hidGot ?? [])],
+    keyRoom: p?.keyRoom ?? null,
+    alarm: s.alarm ?? null,
+    dark: !!g?.dark,
+    inRoom: p?.inRoom && !p.out ? { dry: p.inRoom.dry, tdry: p.inRoom.tdry ? [...p.inRoom.tdry] : undefined, spots: p.inRoom.spots.map((x) => ({ done: x.done, bag: x.done ? { ...x.bag } : null, ...(x.done && x.hid ? { hid: x.hid } : {}) })), ...(p.inRoom.lit ? { lit: [...p.inRoom.lit] } : {}), ...(p.inRoom.snap ? { snap: structuredClone(p.inRoom.snap), est: { ...p.inRoom.est }, log: [...(p.inRoom.log ?? [])], broken: [...(p.inRoom.broken ?? [])], next: p.inRoom.next === null ? null : p.inRoom.next ? [...p.inRoom.next] : undefined, nextAlarm: p.inRoom.nextAlarm ?? null, keys: [...(p.inRoom.keys ?? [])] } : {}), ...(p.inRoom.leak !== undefined ? { leak: p.inRoom.leak, leaked: !!p.inRoom.leaked } : {}) } : null,
     // 変電室の通信（自分が出した・受けたものだけ。相手が実際に送った数は、受け取った本人にだけ got で見える）
     calls: me ? (s.calls ?? []).filter((c) => c.from === me || c.to === me).map((c) => (c.from === me ? { ...c } : { ...c, send: undefined, gave: c.gave, got: undefined })) : [],
     allies: me ? (s.allies ?? []).filter((x) => x.a === me || x.b === me).map((x) => (x.a === me ? x.b : x.a)) : [],
@@ -2251,7 +2470,9 @@ export const LS: MatchEngine<LsState, LsMove, LsView> = {
     '防寒着は1人1着。厚手ほど体温の減りが小さくなります。カイロはいつでも使えて体温が戻ります。トイレはひとりになれる唯一の場所で、中で口にした物は見えません。',
     '変電室では、他チームの人と1対1で通信できます（協力・情報交換・物のやり取り・依頼。1ステージ4回まで）。どこかのチームの寝室か共用部屋の温度を1回だけ下げられ、誰がやったかは誰にも分かりません。',
     'チームの全員が会議どおりの部屋に入り、申告も本当だったら、次のステージに水1本の補給箱が届きます。誰か1人でも背いた・隠した時は空の箱です（誰のせいかは分かりません）。',
-    '受付（メダル）：チームが決まって奥へ進む前に、懐中電灯を1枚で借りられます。食糧庫・備品室で照らすと、物の入っている所が光ります（中身と数は出ません）。1試合2回まで、借りたことは周りに知らされません。',
+    '受付の時間（メダル）：チームが決まったら、受付で懐中電灯（1枚。停電の時に前が明るい）と探知ゴーグル（2枚。食糧庫・備品室で物のある所が光る）に交換できます。買ったことは周りに知らされません。受付が締め切られたら、奥の扉から仮想空間へ。',
+    'ステージ3からは異変が起きることがあります：吹雪（体温の減りが大きい）・停電（部屋が暗く、暖房が動かない）・断水（給水所に入れない。非常用の水が1本配られる）。次のステージの異変は変電室で分かります。',
+    '隠しアイテム：棚の奥でまれに見つかります（マスターキー・予備ヒューズ・魔法瓶・胃腸薬・固形燃料・二重底のリュック）。誰にも知らされず、リュックの数にも入りません。奥の細い通路の先の棚は、物が入っている見込みが高い場所です。',
   ],
   init(players, r, opts) {
     if (players.length !== 9) throw new Error('ラスト・サバイバルは9人専用です');

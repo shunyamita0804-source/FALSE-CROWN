@@ -126,3 +126,9 @@ DAY4（9人）のクラウン・マッチ。四択の回廊（cq）と置き換�
 - 2026-12-13 v0.190.1：段階① の土台（下書き PR）。
 - 2026-12-13 v0.190.1（同じ PR に追加）：給水タンクと棚・箱の中を大きい画面に（ボトルを置いて押している間だけ給水、手でどかして取る）。
 - 2026-12-13 v0.190.1（同じ PR に追加）：小部屋を歩いて探す形に（給水・調べる・横になる・口にする）、探し残し、見張りをやめた（「残る」は体力の温存だけ）。
+
+## 隠しアイテム・異変・停電・受付の時間（v0.210.0、12-15）
+- 隠しアイテム（LsHidden、p.hid）：key・fuse・thermos・medicine・fuel・secret は棚（spots[].hid）にまれに。goggles は受付でメダル2枚（部屋では出ない）。key・goggles・secret は1試合1つ（s.hidOut）。奥の棚＝最後の spot。数値は ls.json provisional.hidden。
+- 異変（s.alarm / s.nextAlarm、ステージ3から）：storm・blackout・nowater。数値は provisional.alarm。停電は g.dark（変電室の妨害 chill where 'dark' でも、相手の次のステージが停電）。予備ヒューズ（use fuse）で直る。
+- 受付の時間（lshall の rcp*、s.rcp）：チーム発表を閉じる→受付台が出る（setReceptionCounter）→45秒か「交換を終える」→受付台が消える→奥の扉。NPC は試合の始めに npcWantsDesk で懐中電灯・ゴーグルを買う。
+- 画面：警報の帯（.ls-alarm）、暗さ（ui/darkfx.ts → FieldScene.updateDark）、二重底の全画面（openSecret）、棚の中の隠しアイテム（lsroom、search の hid）、変電室の次の異変・鍵の記録・ヒューズ（lsinfo）。

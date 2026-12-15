@@ -167,6 +167,8 @@ export const SE = {
   lsConnect: ['ls_connect'],
   lsPowerOff: ['ls_power_off'],
   lsBreaker: ['ls_breaker'],
+  // 12-15 ステージの異変の警報（Claude が合成。施設の拡声器の2音）
+  lsAlarm: ['ls_alarm'],
   // 環境音（Sound.amb で繰り返し鳴らす）：建物の外の風・変電室のうなり
   lsAmbWind: ['ls_amb_wind'],
   lsAmbHum: ['ls_amb_hum'],
