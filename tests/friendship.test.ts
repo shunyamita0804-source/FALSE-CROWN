@@ -69,23 +69,23 @@ describe('友好度', () => {
     expect(friendOf(s, K)).toBe(16);
   });
 
-  it('メダルを渡すと上がる（1・2・3 個で +2・+4・+5、手持ちの少ない相手には 1.5 倍、1 人 1 日 1 回）。受け取った側は動かない。裏切りで下がる', () => {
-    expect([1, 2, 3].map((n) => pieceGiftGain(n, 10))).toEqual([2, 4, 5]);
-    expect(pieceGiftGain(2, 1)).toBe(6);
+  it('メダルを渡すと上がる（1・2・3 個で +4・+7・+9、手持ちの少ない相手には 1.5 倍、1 人 1 日 1 回）。受け取った側は動かない。裏切りで下がる', () => {
+    expect([1, 2, 3].map((n) => pieceGiftGain(n, 10))).toEqual([4, 7, 9]);
+    expect(pieceGiftGain(2, 1)).toBe(11);
     const s = freshState(3);
     s.actors.hero.pieces = 10;
     s.actors[K].pieces = 10;
     s.friend![K] = 50;
     commit(s, { kind: 'gift', from: 'hero', to: K, payNow: 2, payOnSuccess: 0, untilDay: 1 });
-    expect(friendOf(s, K)).toBe(54);
+    expect(friendOf(s, K)).toBe(57);
     commit(s, { kind: 'gift', from: 'hero', to: K, payNow: 2, payOnSuccess: 0, untilDay: 1 });
-    expect(friendOf(s, K)).toBe(54);
+    expect(friendOf(s, K)).toBe(57);
     s.actors[M].pieces = 10;
     const m0 = friendOf(s, M);
     commit(s, { kind: 'gift', from: M, to: 'hero', payNow: 2, payOnSuccess: 0, untilDay: 1 });
     expect(friendOf(s, M)).toBe(m0);
     recordBetrayal(s, K, 'hero', ['hero'], 'x');
-    expect(friendOf(s, K)).toBeLessThan(54);
+    expect(friendOf(s, K)).toBeLessThan(57);
   });
 
   it('相手の知らない情報を教えても、売っても、友好度は動かない（展開を生む物。2026-12-06 本人）', () => {

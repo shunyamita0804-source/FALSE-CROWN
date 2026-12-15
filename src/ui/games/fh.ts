@@ -11,7 +11,7 @@ import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { agreedColor, defaultColor, FH_BEATS, FH_COLORS, FH_MAX_VS, FH_PER_COLOR, FH_TOTAL, guessHand, type FhBout, type FhColor, type FhMove, type FhView } from '../../matches/fh';
 import { face } from '../art';
-import { button, h, type Child } from '../dom';
+import { button, choose, h, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
 import './fh.css';
 
@@ -141,9 +141,34 @@ function talkView(v: FhView, ui: MatchUi): Child {
     h('div', { class: 'fh-top' }, fhRing(), ruleChips()),
     h('div', { class: 'fh-mid' },
       h('div', { class: 'fh-mine' }, h('div', { class: 'fh-head' }, t('fh.myHand'), h('b', null, t('fh.leftN', { n: v.left[me] ?? 0 }))), cards,
-        h('div', { class: 'fh-note' }, t(q ? 'fh.pickLater' : 'fh.pickLaterNone')), partnerBox, q ? guessEl(v, q) : null,
+        h('div', { class: 'fh-note' }, t(q ? 'fh.pickLater' : 'fh.pickLaterNone')), swapEl(v, ui), partnerBox, q ? guessEl(v, q) : null,
         ui.hallBack ? button(t('fh.backHall'), () => ui.hallBack?.(), { kind: 'primary', cls: 'fh-back' }) : null),
       h('div', { class: 'fh-side' }, standings(v, ui))));
+}
+
+/**
+ * 札の交換（受付でメダル 1 枚の交換券を買った人だけ。2026-12-15）：相談の間に 1 回、手札 1 枚を好きな色に替える。
+ * 替えたことは周りに見えない。替える札 → 新しい色 の 2 回選ぶ
+ */
+function swapEl(v: FhView, ui: MatchUi): HTMLElement | null {
+  if (!v.swap || !v.hand) return null;
+  if (v.swap === 'used') return h('div', { class: 'fh-note dim small' }, t('fh.swap.used'));
+  const hand = v.hand;
+  const run = async () => {
+    const from = await choose<FhColor | null>(t('fh.swap.title'), t('fh.swap.pickFrom'), [
+      ...FH_COLORS.filter((c) => hand[c] > 0).map((c) => ({ label: t('fh.swap.colorN', { c: cn(c), n: hand[c] }), value: c as FhColor | null })),
+      { label: t('common.cancel'), value: null },
+    ], { pauses: false, cancel: null });
+    if (!from) return;
+    const to = await choose<FhColor | null>(t('fh.swap.title'), t('fh.swap.pickTo', { c: cn(from) }), [
+      ...FH_COLORS.filter((c) => c !== from).map((c) => ({ label: cn(c), value: c as FhColor | null })),
+      { label: t('common.cancel'), value: null },
+    ], { pauses: false, cancel: null });
+    if (!to) return;
+    Sound.se('cardSlide');
+    ui.submit({ t: 'swap', from, to } satisfies FhMove);
+  };
+  return h('div', { class: 'fh-swap' }, button(t('fh.swap.button'), () => void run(), { cls: 'fh-swap-btn' }), h('small', { class: 'dim' }, t('fh.swap.note')));
 }
 
 const hashOf = (x: string) => { let n = 7; for (const c of x) n = (n * 31 + c.charCodeAt(0)) >>> 0; return n; };

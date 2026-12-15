@@ -25,6 +25,7 @@ import {
   arkcTick,
   arkcPhaseLeft,
   arkcVisible,
+  arkcSightOf,
   arkcSpeed,
   arkcBusy,
   arkcBlocked,
@@ -350,7 +351,7 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const me = focusPos();
     const want = new Set<string>();
     for (const b of s.bodies) {
-      if (!me || !(ghost() || ark2Sight(me, b.pos, ARKC_RULES.sight))) continue;
+      if (!me || !(ghost() || ark2Sight(me, b.pos, arkcSightOf(s, "hero")))) continue;
       const id = `arkc_body_${b.id}`;
       want.add(id);
       if (bodyIds.has(id)) continue;
@@ -476,7 +477,7 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
           g.fillRect(0, 0, w, hh);
           g.globalCompositeOperation = "destination-out";
           g.beginPath();
-          const polygon = arkSightPolygon({ x: (a.pos.x + 0.5) * 64, y: (a.pos.y + 0.5) * 64 }, (hero().transit ? 2 : ARKC_RULES.sight) * 64);
+          const polygon = arkSightPolygon({ x: (a.pos.x + 0.5) * 64, y: (a.pos.y + 0.5) * 64 }, (hero().transit ? 2 : arkcSightOf(s, "hero")) * 64);
           polygon.forEach((p, i) => (i ? g.lineTo(p.x / 4, p.y / 4) : g.moveTo(p.x / 4, p.y / 4)));
           g.closePath();
           g.fill();

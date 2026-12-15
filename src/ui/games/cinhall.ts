@@ -17,7 +17,7 @@ import type { MatchSlot } from '../../core/types';
 import type { CharId, NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { NPC_BY_ID } from '../../data/characters';
-import { agreeNeed, sureCount, clueFits, cinView, CIN, cinAi, cinFastForward, cinOpinion, cinTeamOf, bondOf, dealsOf, grillTopics, lieTags, STAGES, stepOutNow, topicCount, type CinMove, type CinSight, type CinState, type CinView, type TeamId } from '../../matches/cin';
+import { agreeNeed, CIN_LETTER_COST, sureCount, clueFits, cinView, CIN, cinAi, cinFastForward, cinOpinion, cinTeamOf, bondOf, dealsOf, grillTopics, lieTags, STAGES, stepOutNow, topicCount, type CinMove, type CinSight, type CinState, type CinView, type TeamId } from '../../matches/cin';
 import { applyGrill, grillAnswer, heroAnswer, type GrillOutcome, type GrillTone } from '../../core/cin_grill';
 import { npcOut, planDebate, resolveOut, sparks, type Debate, type DebateLine, type DebateOut } from '../../core/cin_debate';
 import { buildCtx } from '../../core/runner';
@@ -524,13 +524,26 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       if (phase() === 'answer' && team('hero')) {
         const v = eng.view(slot.state, 'hero') as CinView;
         const why = v.bought ? t('cin.bought') : v.teamStatus !== 'solving' ? t('cin.desk.solved') : !v.clueMode && v.stage >= STAGES ? t('cin.noBuyLast') : !v.canBuy ? t('cin.noBuy') : s.actors.hero.pieces < CIN.approved.hintCost ? t('cin.noPieces') : undefined;
-        return [{ id: 'hint', label: t('cin.desk.hint'), detail: t(v.clueMode ? 'cin.x.deskDetail' : 'cin.desk.hintDetail'), cost: CIN.approved.hintCost, disabled: why }];
+        // 伏せ字を 1 文字開ける（2 メダル・1 お題に 1 回。2026-12-15 メダルの使い道）。開けられる答えごとに並べる
+        const solving = v.lanes.filter((l) => l.status === 'solving');
+        const letterWhy = (lane: number) => !v.letterLanes.includes(lane) ? t((st().letters ?? []).some((x) => x.q === st().qi && x.from === 'hero' && !x.void) ? 'cin.letter.once' : 'cin.letter.few') : s.actors.hero.pieces < CIN_LETTER_COST ? t('cin.noPieces') : undefined;
+        const letters = solving.map((l) => ({ id: `letter:${l.lane}`, label: t('cin.letter.item', { lane: laneName(l.lane, l.len) }), detail: t('cin.letter.detail'), cost: CIN_LETTER_COST, disabled: letterWhy(l.lane) }));
+        return [{ id: 'hint', label: t('cin.desk.hint'), detail: t(v.clueMode ? 'cin.x.deskDetail' : 'cin.desk.hintDetail'), cost: CIN.approved.hintCost, disabled: why }, ...letters];
       }
       if (!prep()) return [{ id: 'none', label: t('cin.desk.notNow'), detail: '', cost: 0, free: true, disabled: t('cin.desk.notNow') }];
       const drawn = team('hero');
       return [{ id: 'draw', label: t('cin.desk.draw'), detail: t('cin.desk.drawDetail'), cost: 0, free: true, disabled: drawn ? t('cin.desk.drawn', { team: drawn }) : undefined }];
     },
     buy: (id) => {
+      if (id.startsWith('letter:')) {
+        const lane = Number(id.slice(7));
+        if (!eng.validate(slot.state, 'hero', { t: 'letter', lane })) return null;
+        ui.submit({ t: 'letter', lane });
+        const got = (st().letters ?? []).find((x) => x.q === st().qi && x.from === 'hero' && !x.void);
+        if (!got) return null;
+        const v = cinView(st(), 'hero', lane);
+        return h('div', { class: 'col', style: 'gap:8px;align-items:center' }, h('div', { class: 'small dim' }, t('cin.letter.after', { lane: laneName(lane, v.lanes[lane]?.len ?? 0), n: got.idx + 1 })), h('div', { class: 'cin-secret' }, v.lanes[lane]?.mask ?? ''));
+      }
       if (id === 'hint') {
         if (!eng.validate(slot.state, 'hero', { t: 'buy', desk: true })) return null;
         ui.submit({ t: 'buy', desk: true });

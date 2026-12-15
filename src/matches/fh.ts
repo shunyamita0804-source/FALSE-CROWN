@@ -88,6 +88,11 @@ export interface FhState {
   unheld?: boolean;
   /** 強制終了の理由 */
   end?: 'all' | 'stuck' | 'rounds';
+  /**
+   * 札の交換（2026-12-15 本人、メダルの使い道）：受付でメダル 1 枚の交換券を買った人（ticket）は、
+   * 相談の間に 1 回だけ手札 1 枚を好きな色に替えられる（used）。替えたことは誰にも見えない（公開の消化と手札の読みが外れる）。
+   */
+  swap?: Record<string, 'ticket' | 'used'>;
 }
 
 /** a と b がこれまでに対戦した回数（このラウンドの組を含めない） */
@@ -107,6 +112,7 @@ export type FhMove =
   | { t: 'claim'; to: CharId; color: FhColor | null; asked?: boolean }
   | { t: 'pick'; color: FhColor }
   | { t: 'extra'; color: FhColor }
+  | { t: 'swap'; from: FhColor; to: FhColor }
   | { t: 'ready' }
   | { t: 'unready' };
 
@@ -145,9 +151,39 @@ export interface FhView {
   /** 対戦画面で、自分が札を出し終えたか（締切を待たずに出した） */
   locked: boolean;
   end?: FhState['end'];
+  /** 自分の札の交換：交換券がある（ticket）・使った（used）・無い（null） */
+  swap: 'ticket' | 'used' | null;
 }
 
 const empty = (): FhHand => ({ red: 0, blue: 0, green: 0 });
+/** 札の交換ができるか（交換券があり、相談の間で、替える札を持っていて、別の色へ） */
+export function canSwap(s: FhState, p: CharId, from: FhColor, to: FhColor): boolean {
+  return s.phase === 'talk' && s.swap?.[p] === 'ticket' && FH_COLORS.includes(from) && FH_COLORS.includes(to) && from !== to && (s.hands[p]?.[from] ?? 0) > 0;
+}
+/** 受付で交換券を渡す（代金は呼び出し側が受付で払う。core/desk.ts の deskPay） */
+export function giveSwapTicket(s: FhState, p: CharId): boolean {
+  if (!s.players.includes(p) || s.swap?.[p]) return false;
+  (s.swap ??= {})[p] = 'ticket';
+  return true;
+}
+/**
+ * CPU の札の交換：いちばん多い色が残りの 1/3 より 2 枚以上多い（読まれやすい）か、終盤に 1 色だけになった時、
+ * いちばん多い色を、いちばん少ない色へ替える。急がない人は様子を見る（毎回は使わない）
+ */
+export function aiSwap(v: FhView, ctx: AiCtx): { from: FhColor; to: FhColor } | null {
+  if (v.swap !== 'ticket' || !v.hand) return null;
+  const h = v.hand;
+  const total = handTotal(h);
+  if (total < 2) return null;
+  const byCount = [...FH_COLORS].sort((a, b) => h[b] - h[a]);
+  const hi = byCount[0], lo = byCount[byCount.length - 1];
+  const kinds = FH_COLORS.filter((c) => h[c] > 0).length;
+  const lopsided = h[hi] - total / 3 >= 2 || (kinds === 1 && total >= 2);
+  if (!lopsided || hi === lo) return null;
+  // 終盤（残り 4 枚以下）は迷わず使う。それまでは慎重さで割り引く
+  const p = total <= 4 ? 0.9 : 0.35 + ctx.personality.risk / 250;
+  return ctx.rng.chance(p) ? { from: hi, to: lo } : null;
+}
 export const handTotal = (h: FhHand | null | undefined): number => (h ? h.red + h.blue + h.green : 0);
 const hasCards = (s: FhState, p: CharId) => handTotal(s.hands[p]) > 0;
 export const partnerOf = (pairs: { a: CharId; b: CharId }[], p: CharId): CharId | null => {
@@ -291,6 +327,7 @@ function viewOf(s: FhState, p: CharId | 'spectator'): FhView {
     met: me ? Object.fromEntries(s.players.filter((x) => x !== me).map((x) => [x, timesMet(s.log, me, x)])) : {},
     locked: !!me && s.phase === 'duel' && !!s.ready[me],
     end: s.end,
+    swap: me ? s.swap?.[me] ?? null : null,
   };
 }
 
@@ -494,6 +531,9 @@ function fhAi(v: FhView, ctx: AiCtx): FhMove {
   const inD = v.deals.find((d) => d.to === me && d.reply === 'pending');
   if (inD) return { t: 'dealAnswer', id: inD.id, yes: acceptDeal(v, ctx, inD.from, inD.color) };
   if (!v.hand || handTotal(v.hand) <= 0) return { t: 'ready' };
+  // 札の交換（交換券を買った人だけ。1 試合 1 回、相談の間に）
+  const sw = aiSwap(v, ctx);
+  if (sw) return { t: 'swap', ...sw };
   if (!v.partner) {
     const tried = new Set(v.challenges.filter((c) => c.from === me).map((c) => c.to));
     const cands = v.players.filter((q) => q !== me && !(v.late && q === 'hero') && !tried.has(q) && (v.left[q] ?? 0) > 0 && !partnerOf(v.pairs, q) && (v.met[q] ?? 0) < FH_MAX_VS);
@@ -612,6 +652,7 @@ export const FH: MatchEngine<FhState, FhMove, FhView> = {
         return !!d && d.round === s.round && d.to === p && d.reply === 'pending';
       }
       case 'claim': return m.to !== p && s.players.includes(m.to) && (m.color === null || FH_COLORS.includes(m.color));
+      case 'swap': return canSwap(s, p, m.from, m.to);
       default: return false;
     }
   },
@@ -666,6 +707,12 @@ export const FH: MatchEngine<FhState, FhMove, FhView> = {
         break;
       }
       case 'claim': s.claims.push({ round: s.round, from: p, to: m.to, color: m.color, asked: !!m.asked }); return;
+      case 'swap': {
+        s.hands[p][m.from]--;
+        s.hands[p][m.to]++;
+        (s.swap ??= {})[p] = 'used';
+        return;
+      }
     }
     // 全員がそろった：対戦画面へ（組が無ければ結果へ）
     if (s.players.every((x) => s.ready[x])) startDuel(s);

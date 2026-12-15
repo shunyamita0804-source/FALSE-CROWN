@@ -1,7 +1,7 @@
 {
  "eng.fh.name": "False Hand",
  "eng.fh.summary": "Each player holds 4 red, 4 blue and 4 green cards. Pick an opponent, play one card each, and empty your hand first. Same card: both shed 1. Win: shed 2. Lose: shed 0.",
- "eng.fh.rules": "Your hand: {per} red, {per} blue, {per} green ({total} cards). Red beats green, green beats blue, blue beats red. No draws.\nEach round you have {talk} seconds to walk the hall and talk. Use \"Challenge\" to ask someone to play you this round. You can play the same person at most {max} times.\nAt the talk deadline the duel screen opens (opponent on top, you below). Choose a card within {duel} seconds; both cards flip at the deadline.\nSame card: both shed 1. Winner sheds the played card plus any 1 card (2). Loser sheds nothing.\nYou may make promises or lie. Promises do not force your card.\nEvery result and everyone's remaining count is public. The colour of the winner's extra card is secret.\nShed all {total} to finish. Earlier finish ranks higher.\nIf round {rounds} ends or nobody can pair, the game ends: fewer cards left ranks higher; the most left is last.\nTies use the assembly puzzle priority.\nNo medals are used.",
+ "eng.fh.rules": "Your hand: {per} red, {per} blue, {per} green ({total} cards). Red beats green, green beats blue, blue beats red. No draws.\nEach round you have {talk} seconds to walk the hall and talk. Use \"Challenge\" to ask someone to play you this round. You can play the same person at most {max} times.\nAt the talk deadline the duel screen opens (opponent on top, you below). Choose a card within {duel} seconds; both cards flip at the deadline.\nSame card: both shed 1. Winner sheds the played card plus any 1 card (2). Loser sheds nothing.\nYou may make promises or lie. Promises do not force your card.\nEvery result and everyone's remaining count is public. The colour of the winner's extra card is secret.\nShed all {total} to finish. Earlier finish ranks higher.\nIf round {rounds} ends or nobody can pair, the game ends: fewer cards left ranks higher; the most left is last.\nTies use the assembly puzzle priority.\nAt the reception desk you can buy a Card Swap Ticket for 1 medal: once during a talk phase, change one card in your hand to any color (same count; no one sees it). Players cannot trade medals.",
  "eng.fh.stTalk": "{n}  Talk",
  "eng.fh.stReveal": "{n}  Result",
  "fh.roundN": "Round {n}/{max}",
@@ -102,7 +102,7 @@
  "fh.rec.said": "{c}を出すと言った",
  "fh.rec.secret": "言えないと言った",
  "fh.rec.maybe": "本当とは限らない",
- "fh.arr.title": "False Hand · Collect your cards",
+ "fh.swap.item": "Card Swap Ticket", "fh.swap.itemNote": "Once during a talk phase, change one card in your hand to any color. No one sees it. Once per match", "fh.swap.have": "You already have a swap ticket (one per match)", "fh.swap.got": "You received a Card Swap Ticket", "fh.swap.how": "Use it from \"Swap a card\" on the hand screen during the talk phase. The count stays the same; only the color changes.", "fh.swap.button": "Swap a card (ticket)", "fh.swap.note": "Once per match. Others can't see it", "fh.swap.used": "You've used your swap ticket", "fh.swap.title": "Card swap", "fh.swap.pickFrom": "Which color do you want to swap?", "fh.swap.pickTo": "Change one {c} card to which color?", "fh.swap.colorN": "{c} ({n})", "fh.arr.title": "False Hand · Collect your cards",
  "fh.arr.go": "受付室のカウンターでカードを受け取る",
  "fh.arr.back": "ゲームホールへ戻る。全員がそろったら、大型スクリーンで説明が始まります",
  "fh.arr.item": "カードを受け取る",

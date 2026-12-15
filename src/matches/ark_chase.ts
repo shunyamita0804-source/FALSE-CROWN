@@ -9,6 +9,7 @@
 import type { CharId, NpcId } from "../data/characters";
 import { NPC_BY_ID } from "../data/characters";
 import { Rng, type RngState } from "../core/rng";
+import { deskPay } from "../core/desk";
 import type { MatchEngine } from "./types";
 import {
   ARK2_AREAS,
@@ -77,6 +78,10 @@ export const ARKC_RULES = {
   blackWinAt: 1,
   /** 封鎖する部屋の数（ラウンド 2・3 の始めに 1 部屋ずつ） */
   seals: 2,
+  /** 携帯ライトで広がる見える範囲（マス。9 → 11。2026-12-15） */
+  lightBonus: 2,
+  /** 携帯ライトの値段（メダル） */
+  lightCost: 1,
 } as const;
 /** 会場の時計の総量（3 ラウンド＋間＋入場のゆとり） */
 export const ARKC_TOTAL = ARKC_RULES.rounds * (ARKC_RULES.explore + ARKC_RULES.break) + 90000;
@@ -215,6 +220,12 @@ export interface ArkcState {
   balances: Partial<Record<CharId, number>>;
   charged: CharId[];
   settled: CharId[];
+  /**
+   * 携帯ライト（2026-12-15 本人、メダルの使い道）：受付でメダル 1 枚。この試合のあいだ見える範囲が少し広い（sight + lightBonus）。
+   * 買ったことは周りに見えない。lightPaid は払い終えた人（払えなかった人はライトを外す）
+   */
+  lights?: CharId[];
+  lightPaid?: CharId[];
   heroName?: string;
   heroGender?: "m" | "f";
 }
@@ -416,7 +427,14 @@ export function arkcVisible(s: ArkcState, a: CharId, b: CharId): boolean {
   if (!q.alive || q.transit || (q.hiddenUntil ?? 0) > s.t || !q.pos) return false;
   if (!p.alive) return true; // 幽霊は全部見える
   if (p.transit || !p.pos) return false;
-  return ark2Sight(p.pos, q.pos, ARKC_RULES.sight);
+  return ark2Sight(p.pos, q.pos, arkcSightOf(s, a));
+}
+/** その人の見える範囲（携帯ライトを持っていれば少し広い） */
+export const arkcSightOf = (s: ArkcState, id: CharId): number => ARKC_RULES.sight + (s.lights?.includes(id) ? ARKC_RULES.lightBonus : 0);
+/** 携帯ライトを持たせる（代金は settle で受付に払う） */
+export function arkcGiveLight(s: ArkcState, id: CharId): void {
+  if (!s.players.includes(id) || s.lights?.includes(id)) return;
+  (s.lights ??= []).push(id);
 }
 export const arkcSpeed = (s: ArkcState, id: CharId) => ARKC_RULES.speed * ((arkcP(s, id).boostUntil ?? 0) > s.t ? ARKC_RULES.cheerMul : 1);
 /** 動けない（ロック・解除・鐘・調べている間、隠れ中、通路の中、引きずり出された直後） */
@@ -1415,6 +1433,7 @@ export const ARKC: MatchEngine<ArkcState, ArkcMove, ArkcView> = {
     "倒れた人は幽霊として見守り、生きている白を応援できる（足が4秒だけ1.2倍、間隔30秒、同時に2人まで）。",
     "『近づいて何も起きない＝白』とは限らない。感染者は間隔中のことも、見られていてわざと何もしないこともある。",
     "陣営勝利40点・生き残ったラウンドごとに3点・役割の個人点（解除・ワクチン・鐘・応援、感染・ロック）。",
+    "受付（メダル）：役職の希望は1枚（当たった時だけ）。携帯ライトは1枚で、この試合のあいだ見える範囲が9→11マス。どちらも周りには知らされない。",
   ],
   init(players, random, opts) {
     const friend = (opts?.friend ?? {}) as Record<string, Record<string, number>>;
@@ -1467,14 +1486,28 @@ export const ARKC: MatchEngine<ArkcState, ArkcMove, ArkcView> = {
       s.preferences[id] = r.weighted(["killer", "accomplice", "knight"] as ArkcRole[], (role) =>
         role === "killer" ? (pr.risk ?? 50) + (pr.scheming ?? 50) - 60 : role === "accomplice" ? (pr.scheming ?? 50) - 20 : (pr.loyalty ?? 50) + (pr.warmth ?? 50) - 60);
     }
+    // NPC の携帯ライト（役職の希望の分を残して払える人の一部。用心深い人・賭けに出る人が買う。欲の強い人は買わない）
+    for (const id of players) {
+      if (id === "hero") continue;
+      const need = ARKC_RULES.lightCost + (s.preferences[id] ? 1 : 0);
+      if ((s.balances[id] ?? 0) < need + 1) continue;
+      const pr = person(id) as unknown as Partial<Record<string, number>>;
+      const p = 0.25 + ((pr.risk ?? 50) - 50) / 250 + ((pr.suspicion ?? 50) - 50) / 300 - ((pr.greed ?? 50) - 50) / 250;
+      if (r.chance(Math.max(0.03, Math.min(0.7, p)))) arkcGiveLight(s, id);
+    }
     return s;
   },
   settle(game, s) {
+    // 役職の希望（当たった人）と携帯ライトの代金は、受付に払う（1 試合 3 枚までの上限も同じ。core/desk.ts）
     for (const id of s.charged)
       if (!s.settled.includes(id)) {
-        if (game.actors[id].pieces < 1) continue;
-        game.actors[id].pieces--;
+        if (!game.actors[id] || !deskPay(game, id, 1, "arkc:role")) continue;
         s.settled.push(id);
+      }
+    for (const id of [...(s.lights ?? [])])
+      if (!(s.lightPaid ?? []).includes(id)) {
+        if (game.actors[id] && deskPay(game, id, ARKC_RULES.lightCost, "arkc:light")) (s.lightPaid ??= []).push(id);
+        else s.lights = (s.lights ?? []).filter((x) => x !== id);
       }
   },
   live(s) {

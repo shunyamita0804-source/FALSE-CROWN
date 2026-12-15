@@ -121,6 +121,8 @@ function planMove(v: LsView, ctx: AiCtx): LsMove {
   const selfish = d === 'danger' || (d === 'uneasy' && ctx.rng.chance(c01((P2.greed + P2.initiative) / 250)));
   // 変電室（段階②）：自分も仲間も危なくない時だけ。策士・主導性の高い人ほど行きたがる（他チームの様子・通信・温度）。物を探す部屋を1つ空けるので多くはしない
   const allSafe = mates(v).every((m) => dangerOf(v, m) === 'safe');
+  // マスターキー（12-15）：ロックの部屋があれば、会議では「残る」にして、誰もいない間に開けて入る（欲・腹黒さが高いほど）
+  if (!selfish && keyRoom(v) && ctx.rng.chance(c01(0.35 + (P2.greed + P2.scheming) / 300 - P2.morality / 500))) return { t: 'plan', dest: 'stay' };
   if (!selfish && d === 'safe' && allSafe && !taken.has('info') && ctx.rng.chance(c01(0.04 + (P2.scheming + P2.initiative) / 900))) return { t: 'plan', dest: 'info' };
   for (const x of selfish ? [mine, ideal] : [ideal, mine]) if (!taken.has(x) || x === 'stay') return { t: 'plan', dest: x };
   const free = GATHER.find((r) => !taken.has(r));
@@ -184,8 +186,12 @@ function insideMove(v: LsView, ctx: AiCtx): LsMove {
         const w = keep ? wearMove(v, me) : null;
         if (w) return w;
       }
-      const left = r.spots.map((x, i) => ({ x, i })).filter((o) => !o.x.done);
+      // 探知ゴーグル（隠しアイテム。12-15）：部屋に入ってすぐ見て、光った所から調べる
+      if ((v.hid?.goggles ?? 0) > 0 && !r.lit && r.spots.every((x) => !x.done)) return { t: 'light' };
+      const left = r.spots.map((x, i) => ({ x, i })).filter((o) => !o.x.done).sort((a, b) => Number(!!r.lit?.[b.i]) - Number(!!r.lit?.[a.i]));
       const done = r.spots.length - left.length;
+      // 照らした後は、光っていない所は調べない（空と分かっている）
+      if (r.lit && left.length && !r.lit[left[0].i]) return leaveMove(v);
       const quit = done >= 6 && ctx.rng.chance(0.12 * (1 - skill(ctx.stats.observation)));
       if (left.length && !quit) return { t: 'search', spot: left[0].i };
     }
@@ -208,6 +214,8 @@ function infoMove(v: LsView, ctx: AiCtx): LsMove {
   const teams = [...new Set(snap.map((x) => x.team))];
   const power = (ti: number) => { const xs = snap.filter((x) => x.team === ti); return xs.length ? xs.reduce((n, x) => n + Math.min(x.g.w, x.g.f, x.g.t), 0) / xs.length + xs.length * 15 : -1; };
   const broken = r.broken ?? [];
+  // 予備ヒューズ（隠しアイテム）：停電か端末の故障があれば、まず直す
+  if ((v.hid?.fuse ?? 0) > 0 && (v.dark || broken.length)) return { t: 'use', item: 'fuse' };
   if (!v.ic.chill && broken.includes('chill')) return { t: 'chill', team: -1 };
   if (!v.ic.chill) {
     const want = c01(0.35 + P2.scheming / 200 - P2.morality / 400);
@@ -216,7 +224,9 @@ function infoMove(v: LsView, ctx: AiCtx): LsMove {
       const inside = lsOutsider(v, ctx) && v.allies.length > 0 && P2.scheming >= 60 && ctx.rng.chance(0.35);
       if (inside) return { t: 'chill', team: v.team, where: 'common' };
       const target = [...teams].sort((a, b) => power(b) - power(a))[0];
-      return { t: 'chill', team: target, where: ctx.rng.chance(0.7) ? 'bed' : 'common' };
+      // 12-15：停電（次のステージの探索が暗くなる）も選ぶ
+      const x = ctx.rng.next();
+      return { t: 'chill', team: target, where: x < 0.55 ? 'bed' : x < 0.8 || v.stage >= 7 ? 'common' : 'dark' };
     }
     return { t: 'chill', team: -1 };
   }
@@ -610,6 +620,37 @@ export function lsPactTarget(v: LsView, ctx: AiCtx): CharId | null {
   return c.tr >= 50 && ctx.rng.chance(want) ? c.id : null;
 }
 
+/** マスターキーで入る部屋（持っていて、ロックされた物資の部屋があれば、自分にいちばん要る所） */
+function keyRoom(v: LsView): LsRoom | null {
+  if ((v.hid?.key ?? 0) <= 0 || v.keyRoom) return null;
+  const me = meOf(v);
+  const pr = projOf(v, me);
+  const opts = GATHER.filter((r) => (v.locks ?? []).includes(r as never) && !v.used.includes(r) && !(r === 'water' && v.alarm === 'nowater'));
+  return opts.sort((a, b) => pr[gaugeKey(a)!] - pr[gaugeKey(b)!])[0] ?? null;
+}
+/** 二重底（12-15）：申告より多く取った物があれば、1つを底に隠す（見せてと言われても出ない）。なければ隠しアイテムを */
+function slotMove(v: LsView): LsMove | null {
+  if ((v.hid?.secret ?? 0) <= 0 || v.slot) return null;
+  const me = meOf(v);
+  const got = fixBag(v.got);
+  const decl = fixBag(me.decl);
+  const bag = fixBag(v.bag);
+  const it = LS_CARRY.find((x) => got[x] > decl[x] && bag[x] > 0);
+  if (it) return { t: 'slot', item: it };
+  const h = (['key', 'goggles', 'fuse', 'thermos'] as const).find((x) => (v.hid?.[x] ?? 0) > 0);
+  return h ? { t: 'slot', item: h } : null;
+}
+/** 魔法瓶（12-15）：自分が冷えていれば飲む。そうでなければ、信頼している仲間が危ない時に分ける（温かい人ほど） */
+function thermosMove(v: LsView, ctx: AiCtx): LsMove | null {
+  if ((v.hid?.thermos ?? 0) <= 0) return null;
+  const me = meOf(v);
+  const pr = projOf(v, me);
+  if (pr.t < 20 || pr.w < 15 || dangerOf(v, me) === 'danger') return { t: 'use', item: 'thermos' };
+  const mate = mates(v).filter((m) => m.id !== me.id && dangerOf(v, m) === 'danger').sort((a, b) => lsTrustOf(v, ctx, b.id) - lsTrustOf(v, ctx, a.id))[0];
+  if (mate && lsTrustOf(v, ctx, mate.id) >= 45 && ctx.rng.chance(c01(0.4 + ctx.personality.warmth / 200))) return { t: 'use', item: 'thermos', to: mate.id };
+  return null;
+}
+
 export function lsAi(v: LsView, ctx: AiCtx): LsMove {
   if (v.phase === 'forming') return formingMove(v, ctx);
   const me = v.me ? v.members.find((m) => m.id === v.me) : null;
@@ -625,12 +666,15 @@ export function lsAi(v: LsView, ctx: AiCtx): LsMove {
     case 'rooms': {
       const call = v.calls.find((c) => c.to === me.id && c.stage === v.stage && !c.res);
       if (call) return lsCallReply(v, ctx, call);
+      // 残った人がマスターキーを持っていれば、ロックの部屋へ（12-15）
+      const kr = me.room === 'stay' && me.out ? keyRoom(v) : null;
+      if (kr) return { t: 'unlock', room: kr };
       return !me.room ? enterMove(v, ctx) : !me.out ? insideMove(v, ctx) : chatMove(v, ctx);
     }
     case 'declare':
       return declareMove(v, ctx);
     case 'talk':
-      return askMove(v, ctx);
+      return slotMove(v) ?? thermosMove(v, ctx) ?? askMove(v, ctx);
     case 'answer':
       return answerMove(v, ctx);
     case 'appeal':
@@ -648,6 +692,8 @@ export function lsAi(v: LsView, ctx: AiCtx): LsMove {
     case 'meal':
       return eatMove(v, ctx);
     case 'next': {
+      const th = thermosMove(v, ctx);
+      if (th) return th;
       const wc = lsToiletEat(v, ctx);
       return wc ? { t: 'next', toilet: wc } : { t: 'next' };
     }
