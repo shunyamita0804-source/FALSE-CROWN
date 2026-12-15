@@ -159,6 +159,9 @@ body.touch .touch-stick, body.touch .touch-act { display: block; }
 .touch-act button.pressed { background: rgba(216,178,90,0.4); }
 .touch-act { position: absolute; right: calc(22px + var(--safe-right)); bottom: calc(24px + var(--safe-bottom)); display: none; }
 .touch-act button { width: 140px; height: 140px; border-radius: 50%; border: 2px solid var(--gold); background: rgba(14,20,40,0.6); color: var(--gold2); font: inherit; font-size: 24px; touch-action: none; }
+.touch-act .act-label { display: inline-block; max-width: 116px; line-height: 1.15; }
+.touch-act .act-label.mid { font-size: 19px; }
+.touch-act .act-label.long { font-size: 17px; }
 
 /* ---- 会話 ---- */
 .dlg-screen { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; }

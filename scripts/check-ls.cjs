@@ -346,6 +346,23 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
         continue;
       }
       if (s.top === 'lsDead') { await page.locator('.ls-dead .btn').first().tap(); await page.waitForTimeout(200); continue; }
+      // 12-15 本人：ゲージの上がり方の大画面（押すと閉じる）
+      if (s.top === 'lsGain') { const k = 'gain-' + s.ls.phase; if (!shots.has(k)) { shots.add(k); await page.waitForTimeout(1300); await fits(k); await shot(`05-${s.ls.stage}-${k}`); } await page.locator('.ls-gain-bg').click(); await page.waitForTimeout(250); continue; }
+      // 12-15 本人：食事は作った人が鍋を卓へ運び、全員が席に着いてから、水を何本飲むか決めて食べる
+      if (s.ls.phase === 'meal' && s.ls.hero.alive) {
+        if (await page.locator('.ls-meal-pane').count()) {
+          if (!shots.has('mealpane')) { shots.add('mealpane'); await page.waitForTimeout(300); await fits('meal pane'); await shot('05-meal-pane'); }
+          const plus = page.locator('.ls-meal-pane .ls-step-btn.plus').first(); if (await plus.count() && !(await plus.isDisabled())) await plus.tap();
+          await page.locator('.ls-meal-go').tap(); await page.waitForTimeout(300); continue;
+        }
+        const seated = await page.evaluate(() => !!window.__fc.G.state.actors.hero.seat);
+        if (!seated && !s.top) {
+          if (!shots.has('mealcarry')) { shots.add('mealcarry'); await page.waitForTimeout(600); await shot('05-meal-carry'); console.log('dish', JSON.stringify(await page.evaluate(() => { const f = window.__fc.field(); const c = f.worldCanvases?.get('ls-dish'); return { d: window.__lsDish?.(), img: c ? { x: c.img.x, y: c.img.y, w: c.img.displayWidth, vis: c.img.visible, depth: c.img.depth } : null, pos: window.__fc.G.state.actors.hero.pos }; }))); }
+          await setPos(10, 10); await walk('ArrowUp', 300); await page.waitForTimeout(500); continue;
+        }
+        if (!shots.has('mealtable')) { shots.add('mealtable'); await page.waitForTimeout(1500); await shot('05-meal-table'); }
+        await tick(10); continue;
+      }
       if (s.top === 'story' || s.top === 'choose') { if (!shots.has('upend') && s.ls.phase === 'next') { shots.add('upend'); await page.waitForTimeout(400); await shot('05-up-end'); } if (s.top === 'choose') await page.locator('.choose-dlg .choice-row .btn').first().click(); else await page.locator('.dlg-box').last().click(); await page.waitForTimeout(200); continue; }
       // 朝（12-14 本人）：寝室から出たら「次の部屋」の扉へ歩いて進む。下の引き戸から全員が入ってくる
       if (s.ls.phase === 'meet' && !s.top && (await page.evaluate(() => window.__lsGather?.())) === 'morning') {

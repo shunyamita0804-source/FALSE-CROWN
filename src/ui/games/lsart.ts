@@ -59,6 +59,23 @@ export function tinted(im: HTMLImageElement | null, color: string): HTMLCanvasEl
  */
 export function frontDoor(c: CanvasRenderingContext2D, cx: number, y0: number, y1: number, open: number, label?: string) {
   const w = 168, d0 = cx - w / 2, d1 = cx + w / 2, half = w / 2;
+  // 正式の絵（12-15 納品 ls_entry_doors_cold_v2：敷き板・奥の暗がり・左右の戸・枠）。読めていなければ下の仮の形
+  const dk = lsArt('common', 'room_exit_dark'), lf = lsArt('common', 'room_exit_left'), rt = lsArt('common', 'room_exit_right'), fr = lsArt('common', 'room_exit_frame');
+  if (dk && lf && rt && fr) {
+    put(c, lsArt('common', 'room_exit_mat'), d0, y0 - 30, w, 30);
+    c.drawImage(dk, d0, y0, w, y1 - y0);
+    c.save();
+    c.beginPath();
+    c.rect(d0, y0, w, y1 - y0);
+    c.clip();
+    const o = Math.max(0, Math.min(1, open)) * half;
+    c.drawImage(lf, d0 - o, y0, half, y1 - y0);
+    c.drawImage(rt, d0 + half + o, y0, half, y1 - y0);
+    c.restore();
+    c.drawImage(fr, d0 - 16, y0 - 8, w + 32, y1 - y0 + 8);
+    if (label) doorLabel(c, d1, y0, label);
+    return;
+  }
   // 足元の敷き板（部屋の床の上）
   c.fillStyle = 'rgba(12,16,20,0.42)';
   c.fillRect(d0 + 6, y0 - 30, w - 12, 30);
@@ -95,8 +112,10 @@ export function frontDoor(c: CanvasRenderingContext2D, cx: number, y0: number, y
   c.fillRect(d0 - 10, y0 - 6, w + 20, 7);
   c.fillStyle = 'rgba(230,240,248,0.35)';
   c.fillRect(d0 - 10, y0 - 6, w + 20, 2);
-  if (!label) return;
-  // 行き先の札（扉の右の壁）
+  if (label) doorLabel(c, d1, y0, label);
+}
+/** 行き先の札（扉の右の壁） */
+function doorLabel(c: CanvasRenderingContext2D, d1: number, y0: number, label: string) {
   c.font = 'bold 18px sans-serif';
   const tw = c.measureText(label).width + 22;
   const px = d1 + 22, py = y0 + 12;

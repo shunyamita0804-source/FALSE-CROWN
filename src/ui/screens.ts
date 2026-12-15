@@ -487,7 +487,13 @@ export function hudUpdate(): void {
   const cubicleKnock = tg?.kind === 'inspect' && /^(toilet|shower)_cubicle_/.test(tg.ins.event ?? '') && !!knockWhoAt(s, s.actors.hero.pos.room, tg.ins.event!.slice(tg.ins.event!.indexOf('_') + 1));
   const actLabel = !tg ? '' : tableAct ? tableAct.act : tg.kind === 'npc' ? t('act.talk') : tg.kind === 'door' ? t(knockable(s, tg.door.to) ? 'act.knock' : 'act.enter') : cubicleKnock ? t('act.knock') : tg.kind === 'inspect' ? t('act.inspect') : t(`act.${tg.kind}`);
   const al = e.act.firstElementChild as HTMLElement;
-  if (al.textContent !== actLabel) al.textContent = actLabel;
+  if (al.textContent !== actLabel) {
+    al.textContent = actLabel;
+    // 丸いボタンから文字がはみ出さないよう、長い言葉は小さく（7字以上は2行）
+    const n = [...actLabel].length;
+    al.classList.toggle('mid', n >= 5 && n <= 6);
+    al.classList.toggle('long', n >= 7);
+  }
   e.act.classList.toggle('idle', !tg);
   if (tg) {
     const label = tableAct ? tableAct.prompt : tg.kind === 'npc' ? t('prompt.talk', { name: shortName(s, tg.id) }) : tg.kind === 'door' ? t('prompt.door', { name: isPrivateRoom(tg.door.to) ? roomTitle(s, tg.door.to) : tg.door.label }) : cubicleKnock ? t('prompt.knockCubicle') : tg.kind === 'inspect' ? t('prompt.inspect') : t(`prompt.${tg.kind}`);
