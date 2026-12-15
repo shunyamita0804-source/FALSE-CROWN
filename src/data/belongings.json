@@ -1133,6 +1133,411 @@
      ]
     }
    ]
+  },
+  "npc_16_yulia": {
+   "props": [
+    {
+     "id": "baggage_yulia_shadow",
+     "x": 1059,
+     "y": 258,
+     "w": 43,
+     "h": 18,
+     "depth": 10,
+     "img": "props/belongings/npc_16_yulia/baggage_yulia_shadow"
+    },
+    {
+     "id": "baggage_yulia",
+     "x": 1056,
+     "y": 215,
+     "w": 48,
+     "h": 55,
+     "depth": 270,
+     "img": "props/belongings/npc_16_yulia/baggage_yulia"
+    },
+    {
+     "id": "desk_book_yulia",
+     "x": 971,
+     "y": 544,
+     "w": 29,
+     "h": 34,
+     "depth": 635,
+     "img": "props/belongings/npc_16_yulia/desk_book_yulia"
+    },
+    {
+     "id": "desk_puzzle_yulia",
+     "x": 1014,
+     "y": 548,
+     "w": 29,
+     "h": 21,
+     "depth": 635,
+     "img": "props/belongings/npc_16_yulia/desk_puzzle_yulia"
+    },
+    {
+     "id": "desk_pendant_yulia",
+     "x": 1055,
+     "y": 545,
+     "w": 28,
+     "h": 32,
+     "depth": 635,
+     "img": "props/belongings/npc_16_yulia/desk_pendant_yulia"
+    },
+    {
+     "id": "bed_jacket_yulia",
+     "x": 180,
+     "y": 391,
+     "w": 66,
+     "h": 54,
+     "depth": 585,
+     "img": "props/belongings/npc_16_yulia/bed_jacket_yulia"
+    }
+   ],
+   "colliders": [
+    {
+     "id": "baggage_yulia",
+     "poly": [
+      [
+       1061,
+       256
+      ],
+      [
+       1099,
+       256
+      ],
+      [
+       1099,
+       270
+      ],
+      [
+       1061,
+       270
+      ]
+     ]
+    }
+   ]
+  },
+  "npc_17_allen": {
+   "props": [
+    {
+     "id": "baggage_allen_shadow",
+     "x": 1044,
+     "y": 258,
+     "w": 72,
+     "h": 18,
+     "depth": 10,
+     "img": "props/belongings/npc_17_allen/baggage_allen_shadow"
+    },
+    {
+     "id": "baggage_allen",
+     "x": 1040,
+     "y": 220,
+     "w": 80,
+     "h": 50,
+     "depth": 270,
+     "img": "props/belongings/npc_17_allen/baggage_allen"
+    },
+    {
+     "id": "desk_notebook_allen",
+     "x": 971,
+     "y": 544,
+     "w": 31,
+     "h": 34,
+     "depth": 635,
+     "img": "props/belongings/npc_17_allen/desk_notebook_allen"
+    },
+    {
+     "id": "desk_invitation_allen",
+     "x": 1014,
+     "y": 548,
+     "w": 38,
+     "h": 27,
+     "depth": 635,
+     "img": "props/belongings/npc_17_allen/desk_invitation_allen"
+    },
+    {
+     "id": "desk_stopwatch_allen",
+     "x": 1055,
+     "y": 545,
+     "w": 27,
+     "h": 32,
+     "depth": 635,
+     "img": "props/belongings/npc_17_allen/desk_stopwatch_allen"
+    },
+    {
+     "id": "bed_sweat_allen",
+     "x": 180,
+     "y": 391,
+     "w": 68,
+     "h": 55,
+     "depth": 585,
+     "img": "props/belongings/npc_17_allen/bed_sweat_allen"
+    }
+   ],
+   "colliders": [
+    {
+     "id": "baggage_allen",
+     "poly": [
+      [
+       1048,
+       256
+      ],
+      [
+       1112,
+       256
+      ],
+      [
+       1112,
+       270
+      ],
+      [
+       1048,
+       270
+      ]
+     ]
+    }
+   ]
+  },
+  "npc_18_lance": {
+   "props": [
+    {
+     "id": "baggage_lance_shadow",
+     "x": 1057,
+     "y": 258,
+     "w": 47,
+     "h": 18,
+     "depth": 10,
+     "img": "props/belongings/npc_18_lance/baggage_lance_shadow"
+    },
+    {
+     "id": "baggage_lance",
+     "x": 1054,
+     "y": 185,
+     "w": 52,
+     "h": 85,
+     "depth": 270,
+     "img": "props/belongings/npc_18_lance/baggage_lance"
+    },
+    {
+     "id": "desk_scissors_lance",
+     "x": 971,
+     "y": 544,
+     "w": 28,
+     "h": 34,
+     "depth": 635,
+     "img": "props/belongings/npc_18_lance/desk_scissors_lance"
+    },
+    {
+     "id": "desk_cologne_lance",
+     "x": 1014,
+     "y": 548,
+     "w": 38,
+     "h": 29,
+     "depth": 635,
+     "img": "props/belongings/npc_18_lance/desk_cologne_lance"
+    },
+    {
+     "id": "desk_sketch_lance",
+     "x": 1055,
+     "y": 545,
+     "w": 34,
+     "h": 34,
+     "depth": 635,
+     "img": "props/belongings/npc_18_lance/desk_sketch_lance"
+    },
+    {
+     "id": "bench_shirt_lance",
+     "x": 303,
+     "y": 392,
+     "w": 40,
+     "h": 33,
+     "depth": 533,
+     "img": "props/belongings/npc_18_lance/bench_shirt_lance"
+    }
+   ],
+   "colliders": [
+    {
+     "id": "baggage_lance",
+     "poly": [
+      [
+       1059,
+       256
+      ],
+      [
+       1101,
+       256
+      ],
+      [
+       1101,
+       270
+      ],
+      [
+       1059,
+       270
+      ]
+     ]
+    }
+   ]
+  },
+  "npc_19_celine": {
+   "props": [
+    {
+     "id": "baggage_celine_shadow",
+     "x": 1052,
+     "y": 258,
+     "w": 56,
+     "h": 18,
+     "depth": 10,
+     "img": "props/belongings/npc_19_celine/baggage_celine_shadow"
+    },
+    {
+     "id": "baggage_celine",
+     "x": 1049,
+     "y": 182,
+     "w": 62,
+     "h": 88,
+     "depth": 270,
+     "img": "props/belongings/npc_19_celine/baggage_celine"
+    },
+    {
+     "id": "desk_textbook_celine",
+     "x": 971,
+     "y": 544,
+     "w": 30,
+     "h": 34,
+     "depth": 635,
+     "img": "props/belongings/npc_19_celine/desk_textbook_celine"
+    },
+    {
+     "id": "desk_gift_celine",
+     "x": 1014,
+     "y": 548,
+     "w": 38,
+     "h": 32,
+     "depth": 635,
+     "img": "props/belongings/npc_19_celine/desk_gift_celine"
+    },
+    {
+     "id": "desk_nail_celine",
+     "x": 1055,
+     "y": 545,
+     "w": 34,
+     "h": 32,
+     "depth": 635,
+     "img": "props/belongings/npc_19_celine/desk_nail_celine"
+    },
+    {
+     "id": "bed_blanket_celine",
+     "x": 180,
+     "y": 391,
+     "w": 70,
+     "h": 58,
+     "depth": 585,
+     "img": "props/belongings/npc_19_celine/bed_blanket_celine"
+    }
+   ],
+   "colliders": [
+    {
+     "id": "baggage_celine",
+     "poly": [
+      [
+       1055,
+       256
+      ],
+      [
+       1105,
+       256
+      ],
+      [
+       1105,
+       270
+      ],
+      [
+       1055,
+       270
+      ]
+     ]
+    }
+   ]
+  },
+  "npc_20_marlene": {
+   "props": [
+    {
+     "id": "baggage_marlene_shadow",
+     "x": 1045,
+     "y": 258,
+     "w": 70,
+     "h": 18,
+     "depth": 10,
+     "img": "props/belongings/npc_20_marlene/baggage_marlene_shadow"
+    },
+    {
+     "id": "baggage_marlene",
+     "x": 1041,
+     "y": 218,
+     "w": 78,
+     "h": 52,
+     "depth": 270,
+     "img": "props/belongings/npc_20_marlene/baggage_marlene"
+    },
+    {
+     "id": "desk_photo_marlene",
+     "x": 971,
+     "y": 544,
+     "w": 30,
+     "h": 34,
+     "depth": 635,
+     "img": "props/belongings/npc_20_marlene/desk_photo_marlene"
+    },
+    {
+     "id": "desk_onigiri_marlene",
+     "x": 1014,
+     "y": 548,
+     "w": 38,
+     "h": 27,
+     "depth": 635,
+     "img": "props/belongings/npc_20_marlene/desk_onigiri_marlene"
+    },
+    {
+     "id": "desk_memo_marlene",
+     "x": 1055,
+     "y": 545,
+     "w": 32,
+     "h": 34,
+     "depth": 635,
+     "img": "props/belongings/npc_20_marlene/desk_memo_marlene"
+    },
+    {
+     "id": "bed_knitting_marlene",
+     "x": 180,
+     "y": 391,
+     "w": 71,
+     "h": 55,
+     "depth": 585,
+     "img": "props/belongings/npc_20_marlene/bed_knitting_marlene"
+    }
+   ],
+   "colliders": [
+    {
+     "id": "baggage_marlene",
+     "poly": [
+      [
+       1049,
+       256
+      ],
+      [
+       1111,
+       256
+      ],
+      [
+       1111,
+       270
+      ],
+      [
+       1049,
+       270
+      ]
+     ]
+    }
+   ]
   }
  },
  "replace": {
