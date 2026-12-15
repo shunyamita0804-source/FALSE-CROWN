@@ -351,6 +351,8 @@ export function ctHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const tb = v0.tables[myTable];
     const col = colorIn(tb);
     const body = h('div', { class: 'ct-planboard' });
+    // 下の操作（部屋を出る・この作戦でいい？）は、盤の上に浮かせずパネルのいちばん下に固定する（2026-12-15 本人の実機：真ん中に出て邪魔）
+    const foot = h('div', { class: 'row ct-pb-foot', style: 'gap:8px;flex-wrap:wrap;justify-content:center' });
     // v2（2026-12-15 本人）：組んだ 2 人の会議。取った後は番号が決まっていて、ほかの人の駒を仮置きして「誰がどう置きそうか」を試せる
     const v2 = step !== null;
     const after = step === 1;
@@ -500,8 +502,9 @@ export function ctHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       if (coming.length) extra.push(h('div', { class: 'strat-coming dim small' }, t('strat.coming', { names: coming.map((x) => shortName(s, x)).join(t('eng.listSep')) })));
       if (inRoom && members.length < 2) extra.push(h('div', { class: 'dim small' }, t('strat.roomWait')));
       if (callMsg) extra.push(h('div', { class: 'gold small' }, callMsg));
-      body.append(h('div', { class: 'ct-pb' }, rows, boardBox), ...extra,
-        h('div', { class: 'row ct-pb-foot', style: 'gap:8px;flex-wrap:wrap;justify-content:center' },
+      body.append(h('div', { class: 'ct-pb' }, rows, boardBox), ...extra);
+      clear(foot);
+      foot.append(...[
           canCall ? button(t('strat.cmdCall'), async () => {
             const who = await choose<NpcId | null>(t('strat.callTitle'), t('ct.callText'), [...callable().map((x) => ({ label: nm(x), value: x as NpcId | null })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
             if (!who || closed || !live()) return;
@@ -515,11 +518,11 @@ export function ctHall(slot: MatchSlot, ui: MatchUi): HallHooks {
             if (who) { members.push(who); verdicts = null; phase = 'edit'; draw(); }
           }, { small: true }) : null,
           inRoom ? button(t('strat.leaveRoom'), () => { close(phase === 'done' ? 'done' : phase === 'fail' ? 'fail' : 'cancel'); inRoom.leave(); }, { kind: 'ghost' }) : null,
-          !locked ? button(t('ct.board.ask'), ask, { kind: 'primary', disabled: !ready || phase === 'asked' }) : null));
+          !locked ? button(t('ct.board.ask'), ask, { kind: 'primary', disabled: !ready || phase === 'asked' }) : null].filter((x): x is HTMLButtonElement => !!x));
     };
     draw();
     const onCancel = () => close(phase === 'done' ? 'done' : phase === 'fail' ? 'fail' : 'cancel');
-    layer = openLayer(h('div', { class: 'overlay' }, h('div', { class: 'panel dialog ct-pb-panel has-x' }, closeX(inRoom ? t('strat.closeMenu') : t('common.cancel'), () => onCancel(), 'panel-x'), h('div', { class: 'panel-title' }, inRoom ? `${inRoom.name}　${t('ct.board.title')}` : t('ct.board.titleHall')), body)), { pausesClock: false, name: inRoom ? 'hallRoom' : 'choose', onCancel });
+    layer = openLayer(h('div', { class: 'overlay' }, h('div', { class: 'panel dialog ct-pb-panel has-x' }, closeX(inRoom ? t('strat.closeMenu') : t('common.cancel'), () => onCancel(), 'panel-x'), h('div', { class: 'panel-title' }, inRoom ? `${inRoom.name}　${t('ct.board.title')}` : t('ct.board.titleHall')), body, foot)), { pausesClock: false, name: inRoom ? 'hallRoom' : 'choose', onCancel });
     if (inRoom) {
       G.heroBusy = true;
       inRoom.onOpen(onCancel);

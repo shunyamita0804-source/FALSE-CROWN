@@ -13,7 +13,7 @@ import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { cellsAt, CT_CONF, CT_NUMS, dealOutcome, occOf, orientsOf, placements, shapeOf, stockOf, type CtAt, type CtMove, type CtTable, type CtView } from '../../matches/ct';
 import { face } from '../art';
-import { autoFit, button, h, type Child } from '../dom';
+import { autoFit, button, closeX, h, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
 import { boardEl, ctUrl, ghostOf, numBadge, pieceEl, SEAT_COLORS, type PlanMark } from '../ctboard';
 
@@ -136,7 +136,9 @@ export function renderCt(v: CtView, ui: MatchUi): { main: Child; side: Child } {
     const top = ctUrl('table_top');
     const st = h('div', { class: 'ct-stage', style: top ? `background-image:url("${top}")` : '' }, inner);
     autoFit(st, inner);
-    return st;
+    // 会場のスクリーン・卓から開いた時は、右上の×で会場へ戻る（縮める中身の外に置き、大きさを保つ）
+    if (!ui.hallBack) return st;
+    return h('div', { class: 'ct-stage-wrap' }, st, closeX(t('common.close'), () => ui.hallBack?.(), 'ct-x'));
   };
 
   if (v.phase === 'done') {
