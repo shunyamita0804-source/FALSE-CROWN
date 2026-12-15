@@ -12,7 +12,7 @@ import { redButton } from '../redbtn';
 import './tb.css';
 
 type Local={ selected?:{to:CharId;index:number}; chat?:boolean; private?:boolean; modalClosed?:boolean; order?:string[]; pick?:string; claimGems?:number; claimBomb?:boolean; scheduled?:string; speech?:number; muteSpeech?:number; answerMenu?:boolean; historyScroll?:number };
-export const tbUrl=(name:string)=>`${import.meta.env.BASE_URL}assets/ui/tb/${name}.png`;
+export const tbUrl=(name:string)=>`${import.meta.env.BASE_URL}assets/ui/tb/${name}.webp`;
 export const tbImage=(name:string,cls='')=>h('img',{src:tbUrl(name),class:`tb-art ${cls}`,alt:'',draggable:false});
 const kindName=(kind:TbKind|'unknown')=>t(`tb.kind.${kind}`);
 const roleName=(role:string)=>t(`tb.role.${role}`);
