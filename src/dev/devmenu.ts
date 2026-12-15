@@ -928,7 +928,8 @@ export function devMenu(): Promise<GameState | null> {
           row(tag('正式'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('クラウン・テリトリー（7 人・1 卓）', () => void mainAt(6, 'ct'))),
           row(h('small', { class: 'dim' }, '確認用'), b('DAY6 の夜（生活棟）', () => void startAt(6, 'night', 'living', undefined, true)))),
         sec('【DAY7】', '6 人・トラップ・ボックスの検収用',
-          row(tag('仮'), b('トラップ・ボックス（説明 → 着席 → 全6試合）', () => void mainAt(7, 'tb')))),
+          row(tag('正式'), b('トラップ・ボックス（説明 → 着席 → 全6試合）', () => void mainAt(7, 'tb'))),
+          row(h('small', { class: 'dim' }, '確認用'), b('DAY7 の夜（生活棟）', () => void startAt(7, 'night', 'living', undefined, true)))),
         // 2026-12-09 本人：タイトルはメンテナンス中。試遊はここから（本編と同じ流れ）
         sec('【はじめから】', '本編と同じ流れ（参加者登録 → オープニング）。参加者は 15 人の候補から 11 人を抽選',
           row(tag('正式'), button(t('title.new'), () => void newGameCase(), { kind: 'primary', cls: 'dev-new-game' })),

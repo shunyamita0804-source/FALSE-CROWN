@@ -2,7 +2,7 @@ import { Sound } from '../../audio/audio';
 import { buildCtx } from '../../core/runner';
 import { rngOf } from '../../core/state';
 import { NPC_BY_ID, type CharId, type NpcId } from '../../data/characters';
-import { t } from '../../i18n/i18n';
+import { getLang, t } from '../../i18n/i18n';
 import { TB, TB_CONF, type TbKind, type TbLine, type TbMove, type TbState, type TbView } from '../../matches/tb';
 import { tn, YOU } from '../../npc/speech';
 import { button, closeX, h, talkCmdRow, type Child } from '../dom';
@@ -30,7 +30,7 @@ export function tbLineText(ui:MatchUi,l:TbLine):string {
   const vars={name:l.to?(l.to==='hero'?t('cin.me'):ui.name(l.to)):t('cin.me'),n:l.claim?.gems??0,bomb:t(l.claim?.bomb?'tb.have':'tb.none'),card:(l.index??0)+1,kind:kindName(l.kind??'unknown'),_seed:l.id,_st:l.game*4+l.round};
   const key=l.type==='answer'?`tb.answer.${l.kind??'unknown'}`:l.type==='call'?`tb.call.${l.call}`:`tb.say.${l.type}`;
   const gender=l.to==='hero'?ui.state.hero.gender:l.to?NPC_BY_ID[l.to as NpcId]?.gender:undefined;
-  const typed=l.who==='npc_19_celine'&&gender?`${key}#subj${gender==='m'?'M':'F'}`:key;
+  const typed=getLang()==='ja'&&l.who==='npc_19_celine'&&gender?`${key}#subj${gender==='m'?'M':'F'}`:key;
   let text=l.who==='hero'?t(`${key}.hero`,vars):tn(typed,l.who,vars);
   if(l.to==='hero')text=text.split(t('cin.me')).join(YOU[l.who]??t('cin.me'));
   else if(l.to&&(l.who==='npc_18_lance'||l.who==='npc_20_marlene')){const name=ui.name(l.to);const younger=l.who==='npc_18_lance'||NPC_BY_ID[l.to as NpcId]?.age<NPC_BY_ID[l.who as NpcId]?.age;if(younger)text=text.split(`${name}さん`).join(`${name}${gender==='f'?'ちゃん':'くん'}`);}

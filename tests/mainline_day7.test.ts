@@ -1,0 +1,20 @@
+import { describe, it, expect } from 'vitest';
+import { useNewDay1, mainOpts } from '../src/core/day1proto';
+import { mainOf, refreshFutureMains } from '../src/core/lineup';
+import { autoAdvance } from '../src/core/autoplay';
+import { aliveIds } from '../src/core/state';
+import { applyMainResult } from '../src/core/tournament';
+import { PLAY_LIMIT_LAST_DAY, stopsAfter } from '../src/config/playLimit';
+import { freshState } from './helpers';
+import { saveGame, loadGame, setStorage } from '../src/save/save';
+import { TB } from '../src/matches/tb';
+import { Rng } from '../src/core/rng';
+const mem=new Map<string,string>();
+setStorage({getItem:k=>mem.get(k)??null,setItem:(k,v)=>void mem.set(k,v),removeItem:k=>void mem.delete(k)});
+describe('DAY7の本編入り',()=>{
+ it('新しい大会は6人用tb。上限はDAY7の夜',()=>{for(let n=1;n<=10;n++)expect(mainOf(useNewDay1(freshState(n)),7)).toBe('tb');expect(PLAY_LIMIT_LAST_DAY).toBe(7);expect(stopsAfter(6)).toBe(false);expect(stopsAfter(7)).toBe(true);});
+ it('DAY6消灯の既存セーブは未開始のDAY7だけ差し替わる',()=>{const g=useNewDay1(freshState(14));g.day=6;g.phase='curfew';g.flags.playLimitReached=6;g.lineup!.main[6]='m07';g.lineup!.daily!['7']=['m07'];const past=g.lineup!.main.slice(0,6);expect(saveGame(g)).toBe(true);const saved=loadGame()!.state;expect(mainOf(saved,7)).toBe('tb');expect(saved.lineup!.main.slice(0,6)).toEqual(past);expect(refreshFutureMains(saved)).toEqual([]);});
+ it('既にDAY7の競技を開始した旧セーブは壊さない',()=>{const g=useNewDay1(freshState(14));g.day=7;g.phase='rules';g.lineup!.main[6]='m07';expect(refreshFutureMains(g)).toEqual([]);expect(mainOf(g,7)).toBe('m07');});
+ it('6人の確定順位から下位3人が奈落棟。上位は4/3/2メダル',()=>{const g=useNewDay1(freshState(2));g.day=7;const ids=aliveIds(g).slice(0,6);for(const id of aliveIds(g))if(!ids.includes(id))g.actors[id].alive=false;const st=TB.init(ids,Rng.from(2),mainOpts(g,'tb'));const before=Object.fromEntries(ids.map(p=>[p,g.actors[p].pieces]));const r=applyMainResult(g,ids,TB.scores(st));expect(r.prison).toEqual(ids.slice(3));expect(r.living).toEqual(ids.slice(0,3));expect(ids.map(p=>g.actors[p].pieces-before[p])).toEqual([4,3,2,0,0,0]);});
+ it('DAY1からDAY8朝までCPUで通り、DAY7の試合・奈落・脱落が記録される',async()=>{let reached=0;for(let seed=1;seed<=12&&reached<1;seed++){const g=useNewDay1(freshState(seed));if(!(await autoAdvance(g,8,'morning')))continue;reached++;const d=g.history.find(x=>x.day===7)!;expect(d.main).toBe('tb');expect(d.mainRanking).toHaveLength(6);expect(d.prisonRanking).toHaveLength(3);expect(d.eliminated).toHaveLength(1);expect(aliveIds(g)).toHaveLength(5);}expect(reached).toBe(1);},600000);
+});
