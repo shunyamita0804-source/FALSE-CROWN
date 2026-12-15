@@ -11,13 +11,13 @@ import { assetUrl } from '../../assets/registry';
 import { Sound } from '../../audio/audio';
 import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
-import { cellsAt, CT_CONF, CT_NUMS, dealOutcome, occOf, orientsOf, placements, shapeOf, stockOf, type CtAt, type CtMove, type CtTable, type CtView } from '../../matches/ct';
+import { cellsAt, cellsCut, cutCellAt, cutPlacements, CT_CONF, CT_NUMS, dealOutcome, occOf, orientsOf, placements, shapeOf, stockOf, type CtAt, type CtMove, type CtTable, type CtView } from '../../matches/ct';
 import { face } from '../art';
 import { autoFit, button, closeX, h, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
 import { boardEl, ctUrl, ghostOf, numBadge, pieceEl, SEAT_COLORS, type PlanMark } from '../ctboard';
 
-interface Local { rot?: number; tap?: number; at?: CtAt | null; stone?: number | null; mode?: 'piece' | 'stone'; peek?: number; pick?: number }
+interface Local { rot?: number; tap?: number; at?: CtAt | null; stone?: number | null; mode?: 'piece' | 'stone'; peek?: number; pick?: number; cut?: number | null; agreedLost?: boolean }
 
 export const tableName = (i: number) => t('ct.table', { x: String.fromCharCode(65 + i) });
 export const colorIn = (tb: Pick<CtTable, 'members'>) => (id: CharId) => SEAT_COLORS[Math.max(0, tb.members.indexOf(id)) % SEAT_COLORS.length];
@@ -88,10 +88,13 @@ const assetUrlSlot = (n: string) => assetUrl(`ui/v11/asm/${n}`);
 export function planMarks(v: CtView, tb: CtTable): PlanMark[] {
   const out: PlanMark[] = [];
   const col = colorIn(tb);
-  for (const d of v.deals) {
+  const seen = new Set<string>();
+  // 同じ人の作戦が 2 つ（取る前・取った後）ある時は、新しい方だけ
+  for (const d of [...v.deals].reverse()) {
     if (d.round !== v.round || d.kind !== 'propose' || !d.terms) continue;
     for (const [id, tm] of Object.entries(d.terms)) {
-      if (tb.placed.some((p) => p.who === id)) continue;
+      if (tb.placed.some((p) => p.who === id) || seen.has(id)) continue;
+      seen.add(id);
       const cells = tm.at ? cellsAt(v.board, tm.num, tm.at) ?? [] : [];
       out.push({ cells, ...(tm.stone !== undefined ? { stone: tm.stone } : {}), color: col(id as CharId), who: id as CharId, num: tm.num });
     }
@@ -121,6 +124,52 @@ function standings(v: CtView, ui: MatchUi): HTMLElement {
       many ? h('span', { class: 'dim' }, tableName(r.table)) : null, h('span', null, last ? `+${last.gain[r.id] ?? 0}` : ''), h('b', null, String(r.total)))));
 }
 
+/** 置かれた直後の 1 回だけ、落ちてくる・点が出る動きを付ける（描き直しのたびに繰り返さない） */
+let lastDrop = '';
+let dropShown = '';
+function dropNow(v: CtView, tb: CtTable): boolean {
+  const key = `${v.round}:${v.phase}:${tb.placed.length}:${Object.keys(tb.picks).length}`;
+  if (key === lastDrop) return dropShown === key;
+  lastDrop = key;
+  dropShown = key;
+  // 次の描き直しでは動かさない
+  setTimeout(() => { if (dropShown === key) dropShown = ''; }, 900);
+  return tb.placed.length > 0 || Object.keys(tb.picks).length > 0;
+}
+
+/** 作戦で決めた場所と違う所に置いたか（ふさがれていた時は違わない扱い。自分が加わった作戦だけ分かる） */
+function promiseMark(v: CtView, id: CharId, tb: CtTable): 'broke' | 'blocked' | null {
+  const pl = tb.placed.find((x) => x.who === id);
+  if (!pl) return null;
+  const tm = [...v.deals].reverse().find((d) => d.round === v.round && d.kind === 'propose' && d.terms?.[id]?.at)?.terms?.[id];
+  if (!tm?.at) return null;
+  if (pl.blocked) return 'blocked';
+  return !pl.at || pl.at.rot !== tm.at.rot || pl.at.x !== tm.at.x || pl.at.y !== tm.at.y ? 'broke' : null;
+}
+
+/** 卓を囲む席の札（v2）：置く順（取る間はくじの順）に、上の段・下の段へ。今の番の人を光らせ、置いた点・約束と違うを出す */
+function seatRing(v: CtView, tb: CtTable, ui: MatchUi, side: 'top' | 'bottom'): HTMLElement {
+  const place = v.phase === 'place' || v.phase === 'result';
+  const list = place && tb.placeOrder.length ? tb.placeOrder : tb.order;
+  const half = Math.ceil(list.length / 2);
+  const part = side === 'top' ? list.slice(0, half) : list.slice(half);
+  const off = side === 'top' ? 0 : half;
+  const col = colorIn(tb);
+  const last = place ? tb.placed[tb.placed.length - 1]?.who : tb.order[tb.turn - 1];
+  const fresh = lastDrop === dropShown && dropShown !== '';
+  return h('div', { class: `ct-seats ${side}` }, part.map((id, k) => {
+    const i = k + off;
+    const now = (v.phase === 'pick' || v.phase === 'place') && i === tb.turn;
+    const pl = tb.placed.find((x) => x.who === id);
+    const mark = promiseMark(v, id, tb);
+    return h('div', { class: `ct-seat${now ? ' now' : ''}${id === v.self ? ' me' : ''}${pl ? ' done' : ''}${fresh && id === last ? ' pop' : ''}` },
+      h('span', { class: 'ct-seat-no' }, String(i + 1)), face(id), h('span', { class: `ct-dot c-${col(id)}` }), h('span', { class: 'nm' }, ui.name(id)),
+      tb.picks[id] !== undefined ? numBadge(tb.picks[id], 'sm') : null,
+      pl ? h('span', { class: `ct-res ${pl.cells ? 'ok' : 'ng'}` }, pl.cells ? `+${pl.gain}` : t('ct.miss')) : null,
+      mark ? h('span', { class: `ct-seat-tag ${mark}` }, t(mark === 'broke' ? 'ct2m.tagBroke' : 'ct2m.tagBlocked')) : null);
+  }));
+}
+
 export function renderCt(v: CtView, ui: MatchUi): { main: Child; side: Child } {
   const L = ui.local as Local;
   const me = v.self as CharId;
@@ -129,7 +178,8 @@ export function renderCt(v: CtView, ui: MatchUi): { main: Child; side: Child } {
   const tb = v.tables[ti];
   const mine = ti === v.myTable;
   const col = colorIn(tb);
-  const cellPx = Math.floor(Math.min(64, 420 / v.board.h, 520 / v.board.w));
+  // v2（1 卓を囲む大画面）は盤を大きく。上下に席の札が入る分、高さは控えめに
+  const cellPx = v.talkStep !== null ? Math.floor(Math.min(72, 470 / v.board.h, 660 / v.board.w)) : Math.floor(Math.min(64, 420 / v.board.h, 520 / v.board.w));
 
   /** 卓の背景の上に置き、画面に入りきらない時は全体を縮める */
   const staged = (inner: HTMLElement): HTMLElement => {
@@ -175,7 +225,7 @@ export function renderCt(v: CtView, ui: MatchUi): { main: Child; side: Child } {
           tableHead(v, ti, ui),
           boardEl({ board: v.board, placed: tb.placed, colorOf: col, cell: Math.floor(cellPx * 0.8) }),
           myRes && mine ? h('div', { class: `ct-myres ${myRes.cells ? 'ok' : 'ng'}` }, myRes.cells ? t('ct.resOk', { n: myRes.num }) : t('ct.resNg', { n: myRes.num })) : null,
-          deals.map((d) => { const out = dealOutcome({ history: v.history }, d); return out ? h('div', { class: 'small ct-dealres' }, t('ct.dealRes'), d.members.map((m) => h('span', { class: out[m] ? 'good' : 'bad' }, `${ui.name(m)}${out[m] ? t('ct.kept') : t('ct.broke')}`))) : null; }),
+          deals.map((d) => { const out = dealOutcome({ history: v.history }, d); return out ? h('div', { class: 'small ct-dealres' }, t('ct.dealRes'), d.members.map((m) => { const pl = tb.placed.find((x) => x.who === m); return h('span', { class: out[m] ? 'good' : 'bad' }, `${ui.name(m)}${out[m] ? (pl?.blocked && d.terms?.[m]?.at ? t('ct2m.keptBlocked') : t('ct.kept')) : t('ct.broke')}`); })) : null; }),
           player && !v.ready[me] ? button(v.round + 1 < v.rounds ? t('ct.next', { n: v.round + 2 }) : t('ct.toFinal'), () => ui.submit({ t: 'ready' } satisfies CtMove), { kind: 'primary', autofocus: true }) : h('div', { class: 'dim' }, t('ct.waitOthers'))),
         standings(v, ui))),
       side: null,
@@ -194,55 +244,101 @@ export function renderCt(v: CtView, ui: MatchUi): { main: Child; side: Child } {
     const num = tb.picks[me];
     L.rot ??= orientsOf(num)[0].rot;
     L.mode ??= 'piece';
-    const any = placements(v.board, num, occ).length > 0;
+    const anyFull = placements(v.board, num, occ).length > 0;
+    const cuts = v.shave ? cutPlacements(v.board, num, occ) : [];
+    const any = anyFull || cuts.length > 0;
     if (L.at === undefined) {
-      // 作戦で決めた場所があれば、初めはそこに影を出す
-      const mt = v.deals.find((d) => d.round === v.round && d.kind === 'propose' && d.terms?.[me]?.at)?.terms?.[me];
+      // 作戦で決めた場所があれば、初めはそこに影を出す（ふさがれていたら出さない。その時は合わせなくても約束を破った扱いにならない）
+      const mt = [...v.deals].reverse().find((d) => d.round === v.round && d.kind === 'propose' && d.terms?.[me]?.at)?.terms?.[me];
       L.at = mt?.at && cellsAt(v.board, num, mt.at, occ) ? mt.at : null;
+      L.agreedLost = !!mt?.at && !L.at;
       if (mt?.stone !== undefined && L.stone === undefined && !occ.has(mt.stone)) L.stone = mt.stone;
+      // 削らないと入らない時は、初めから「1 マス削る」で
+      if (!anyFull && cuts.length) { L.cut = cuts[0].cut; L.at = cuts[0].at; L.rot = cuts[0].at.rot; }
     }
-    const ghost = ghostOf(v.board, num, L.at ?? null, occ);
+    const cutOn = L.cut !== undefined && L.cut !== null;
+    const cutCells = cutOn && L.at ? cellsCut(v.board, num, L.at, L.cut!, occ) : null;
+    const ghost = cutOn ? (L.at ? { cells: cutCells ?? (cellsCut(v.board, num, L.at, L.cut!) ?? []), ok: !!cutCells, num } : null) : ghostOf(v.board, num, L.at ?? null, occ);
     const ok = !!ghost?.ok;
-    ui.timeoutMove = () => ({ t: 'place', at: ok ? L.at! : any ? placements(v.board, num, occ)[0] : null, stone: L.stone ?? null } satisfies CtMove);
+    const cutMark = cutOn && L.at ? cutCellAt(v.board, num, L.at, L.cut!) : null;
+    const fallback = (): CtMove => {
+      if (ok) return { t: 'place', at: L.at!, stone: L.stone ?? null, ...(cutOn ? { cut: L.cut! } : {}) };
+      if (anyFull) return { t: 'place', at: placements(v.board, num, occ)[0], stone: L.stone ?? null };
+      if (cuts.length) return { t: 'place', at: cuts[0].at, stone: L.stone ?? null, cut: cuts[0].cut };
+      return { t: 'place', at: null, stone: L.stone ?? null };
+    };
+    // 石が影と重なっていたら外す（時間切れの手で石が駒の下にならないように）
+    if (L.stone !== null && L.stone !== undefined && ghost?.cells.includes(L.stone)) L.stone = null;
+    ui.timeoutMove = fallback;
+    /** 削って置く時の、押したマスを覆う置き方（今の向きを優先） */
+    const cutAtFor = (tap: number): { at: CtAt; cut: number } | null => {
+      const tx = tap % v.board.w, ty = Math.floor(tap / v.board.w);
+      const os = orientsOf(num);
+      // 1 回目は削るマスが盤の中（×印が見える）の形だけ、2 回目は盤の外を削る形も
+      for (const inside of [true, false]) for (const o of [...os.filter((x) => x.rot === L.rot), ...os.filter((x) => x.rot !== L.rot)]) {
+        for (const [cx, cy] of o.cells) {
+          const at = { rot: o.rot, x: tx - cx, y: ty - cy };
+          const ks = [L.cut ?? 0, ...o.cells.map((_, k) => k)];
+          for (const k of ks) if (o.cells[k] && (o.cells[k][0] !== cx || o.cells[k][1] !== cy) && (!inside || cutCellAt(v.board, num, at, k) !== null) && cellsCut(v.board, num, at, k, occ)) return { at, cut: k };
+        }
+      }
+      return null;
+    };
     const onCell = (i: number) => {
       if (L.mode === 'stone') {
         if (occ.has(i) || ghost?.cells.includes(i)) { Sound.se('error'); return; }
         L.stone = L.stone === i ? null : i;
+      } else if (cutOn) {
+        // 削るマス：今の影の中（削ったマスも含む）を押すと、そのマスを削る。外を押すと、そこへ動かす
+        const o = L.at ? orientsOf(num).find((x) => x.rot === L.at!.rot) : undefined;
+        const k = o && L.at ? o.cells.findIndex(([cx, cy]) => (L.at!.y + cy) * v.board.w + L.at!.x + cx === i) : -1;
+        if (k >= 0 && cellsCut(v.board, num, L.at!, k)) L.cut = k;
+        else {
+          const r = cutAtFor(i);
+          if (!r) { Sound.se('error'); return; }
+          L.at = r.at; L.cut = r.cut; L.rot = r.at.rot;
+        }
       } else {
         L.tap = i;
         L.at = atFor(v, num, i, L.rot!, occ);
         if (L.at) L.rot = L.at.rot;
-        if (L.stone !== undefined && L.stone !== null && L.at && cellsAt(v.board, num, L.at)?.includes(L.stone)) L.stone = null;
       }
+      if (L.stone !== undefined && L.stone !== null && L.at && (cutOn ? cellsCut(v.board, num, L.at, L.cut!) : cellsAt(v.board, num, L.at))?.includes(L.stone)) L.stone = null;
       Sound.se('chip');
       ui.rerender();
     };
-    board = boardEl({ board: v.board, placed: tb.placed, colorOf: col, ghost, stone: L.stone ?? null, plans, onCell, cell: cellPx });
+    board = boardEl({ board: v.board, placed: tb.placed, colorOf: col, ghost, stone: L.stone ?? null, plans, onCell, cell: cellPx, cutMark });
     const rotate = () => {
       const os = orientsOf(num);
       const i = os.findIndex((o) => o.rot === L.rot);
       L.rot = os[(i + 1) % os.length].rot;
-      if (L.tap !== undefined) { const o = os.find((x) => x.rot === L.rot)!; let at: CtAt | null = null; for (const [cx, cy] of o.cells) { const a = { rot: o.rot, x: (L.tap % v.board.w) - cx, y: Math.floor(L.tap / v.board.w) - cy }; if (cellsAt(v.board, num, a, occ)) { at = a; break; } } L.at = at ?? { rot: o.rot, x: (L.tap % v.board.w) - o.cells[0][0], y: Math.floor(L.tap / v.board.w) - o.cells[0][1] }; }
+      if (cutOn) { const anchor = ghost?.cells[0] ?? L.tap; if (anchor !== undefined) { const r = cutAtFor(anchor); if (r) { L.at = r.at; L.cut = r.cut; } } }
+      else if (L.tap !== undefined) { const o = os.find((x) => x.rot === L.rot)!; let at: CtAt | null = null; for (const [cx, cy] of o.cells) { const a = { rot: o.rot, x: (L.tap % v.board.w) - cx, y: Math.floor(L.tap / v.board.w) - cy }; if (cellsAt(v.board, num, a, occ)) { at = a; break; } } L.at = at ?? { rot: o.rot, x: (L.tap % v.board.w) - o.cells[0][0], y: Math.floor(L.tap / v.board.w) - o.cells[0][1] }; }
       Sound.se('chip');
       ui.rerender();
     };
+    const hasStone = L.stone !== null && L.stone !== undefined;
+    const shown = cutOn && L.at ? (orientsOf(num).find((o) => o.rot === L.at!.rot)?.cells ?? shapeOf(num)).filter((_, k) => k !== L.cut) : orientsOf(num).find((o) => o.rot === L.rot)?.cells ?? shapeOf(num);
     controls = h('div', { class: 'ct-controls' },
-      h('div', { class: 'ct-mypiece' }, numBadge(num), pieceEl(num, orientsOf(num).find((o) => o.rot === L.rot)?.cells ?? shapeOf(num), 20, col(me)), h('small', { class: 'dim' }, any ? t('ct.placeHow') : t('ct.noRoom'))),
+      h('div', { class: 'ct-mypiece' }, numBadge(num), pieceEl(num, shown as [number, number][], 20, col(me)), h('small', { class: 'dim' }, !any ? t('ct.noRoom') : cutOn ? t('ct2m.cutHow') : t('ct.placeHow'))),
+      L.agreedLost ? h('div', { class: 'small gold' }, t('ct2m.agreedLost')) : null,
       h('div', { class: 'ct-modes' },
-        button(t('ct.modePiece'), () => { L.mode = 'piece'; ui.rerender(); }, { small: true, cls: L.mode === 'piece' ? 'on' : '', disabled: !any }),
-        button(t('ct.modeStone'), () => { L.mode = 'stone'; ui.rerender(); }, { small: true, cls: L.mode === 'stone' ? 'on' : '' }),
         button(t('ct.rotate'), rotate, { small: true, disabled: !any || orientsOf(num).length < 2 }),
-        L.stone !== null && L.stone !== undefined ? button(t('ct.noStone'), () => { L.stone = null; ui.rerender(); }, { small: true, kind: 'ghost' }) : null),
-      h('div', { class: 'small' }, L.stone !== null && L.stone !== undefined ? t('ct.stoneSet') : t('ct.stoneNone')),
+        v.shave ? button(cutOn ? t('ct2m.cutOff') : t('ct2m.cutOn'), () => { if (cutOn) { L.cut = null; L.at = null; } else { L.cut = 0; const r = L.at ? cutAtFor((L.at.y + orientsOf(num).find((o) => o.rot === L.at!.rot)!.cells[0][1]) * v.board.w + L.at.x + orientsOf(num).find((o) => o.rot === L.at!.rot)!.cells[0][0]) : null; if (r) { L.at = r.at; L.cut = r.cut; } else if (cuts.length) { L.at = cuts[0].at; L.cut = cuts[0].cut; } } L.mode = 'piece'; Sound.se('chip'); ui.rerender(); }, { small: true, cls: cutOn ? 'on' : '' }) : null),
+      // 石は置いても置かなくてもよい（2026-12-15 本人）。「置く」を選んでから盤のマスを押す
+      h('div', { class: 'ct-stonepick' }, h('small', null, t('ct2m.stoneQ')),
+        button(t('ct2m.stoneNo'), () => { L.stone = null; L.mode = 'piece'; Sound.se('chip'); ui.rerender(); }, { small: true, cls: !hasStone && L.mode !== 'stone' ? 'on' : '' }),
+        button(t('ct2m.stoneYes'), () => { L.mode = 'stone'; Sound.se('chip'); ui.rerender(); }, { small: true, cls: hasStone || L.mode === 'stone' ? 'on' : '' })),
+      h('div', { class: 'small dim' }, L.mode === 'stone' ? t('ct2m.stoneTap') : hasStone ? t('ct.stoneSet') : t('ct2m.stoneNoneNow')),
       button(any ? t('ct.placeGo', { n: num }) : t('ct.passGo'), () => {
-        const mv: CtMove = { t: 'place', at: any ? L.at ?? null : null, stone: L.stone ?? null };
+        const mv: CtMove = any ? { t: 'place', at: L.at ?? null, stone: L.stone ?? null, ...(cutOn ? { cut: L.cut! } : {}) } : { t: 'place', at: null, stone: L.stone ?? null };
         Sound.se(any ? 'confirm' : 'chip');
         ui.submit(mv);
       }, { kind: 'primary', disabled: any && !ok }));
     shelfEl = shelf(tb);
   } else if (v.phase === 'pick' && myTurn) {
     const stock = stockOf(tb);
-    const mt = v.deals.find((d) => d.round === v.round && d.kind === 'propose' && d.terms?.[me])?.terms?.[me];
+    const mt = [...v.deals].reverse().find((d) => d.round === v.round && d.kind === 'propose' && d.terms?.[me])?.terms?.[me];
     if (L.pick === undefined && mt && stock[mt.num] > 0) L.pick = mt.num;
     ui.timeoutMove = () => ({ t: 'pick', num: L.pick !== undefined && stock[L.pick] > 0 ? L.pick : CT_NUMS.find((n) => stock[n] > 0)! } satisfies CtMove);
     board = boardEl({ board: v.board, placed: tb.placed, colorOf: col, plans, cell: cellPx });
@@ -254,7 +350,7 @@ export function renderCt(v: CtView, ui: MatchUi): { main: Child; side: Child } {
   } else {
     // 相談の間・ほかの人の番・もう 1 つの卓を見ている
     const fresh = tb.placed[tb.placed.length - 1]?.who ?? null;
-    board = boardEl({ board: v.board, placed: tb.placed, colorOf: col, plans, fresh, cell: cellPx });
+    board = boardEl({ board: v.board, placed: tb.placed, colorOf: col, plans, fresh, cell: cellPx, drop: dropNow(v, tb) });
     shelfEl = shelf(tb);
     if (v.phase === 'talk' && mine && player && v.talkStep === 1 && tb.picks[me] !== undefined) {
       // 置く前の相談：取った駒と置く順番（メモは要らない）
@@ -276,6 +372,12 @@ export function renderCt(v: CtView, ui: MatchUi): { main: Child; side: Child } {
 
   const log = h('div', { class: 'ct-log small' }, tb.placed.map((p) => h('div', { class: p.cells ? '' : 'bad' },
     h('span', { class: `ct-dot c-${col(p.who)}` }), t(p.cells ? 'ct.logOk' : 'ct.logNg', { name: ui.name(p.who), n: p.num }), p.stone !== null ? t('ct.logStone') : '')));
+  // v2（DAY6・1 卓）：全員が卓を囲む大画面。席の札を盤の上下に置く順に並べ、今の番の人を光らせる
+  if (v.talkStep !== null && mine && v.phase !== 'talk') {
+    // 置く間は棚は要らない（駒は全部取られている）。操作の列を短くして、盤を大きく保つ
+    const right = h('div', { class: 'ct-right' }, v.phase === 'place' ? null : shelfEl, controls, log);
+    return { main: staged(h('div', { class: 'ct-wrap ct-play ct-v2' }, h('div', { class: 'ct-left' }, tableHead(v, ti, ui), seatRing(v, tb, ui, 'top'), board, seatRing(v, tb, ui, 'bottom')), right)), side: null };
+  }
   const left = h('div', { class: 'ct-left' }, tableHead(v, ti, ui), strip, board);
   const right = h('div', { class: 'ct-right' }, shelfEl, controls, log);
   const inner = h('div', { class: 'ct-wrap ct-play' }, left, right);

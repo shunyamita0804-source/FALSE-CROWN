@@ -29,7 +29,12 @@ export function tileStyle(color: string): string {
   return bg(asmUrl(`block_${color}`), FALLBACK[color] ?? '#888');
 }
 
-export interface PlanMark { cells: number[]; stone?: number; color?: string; who?: CharId; num?: number; /** 会議室のシミュレーションの仮置き（約束ではない。薄く出す） */ sim?: boolean }
+export interface PlanMark {
+  cells: number[]; stone?: number; color?: string; who?: CharId; num?: number;
+  /** 会議室のシミュレーションの仮置き（約束ではない。薄く出す） */ sim?: boolean;
+  /** 読み合わせの「予想」：ほかの人の駒を色で塗って出す（点線でなく、半透明のタイル） */ guess?: boolean;
+  /** 今読んでいる人（光らせる） */ focus?: boolean;
+}
 
 export interface BoardOpts {
   board: CtBoard;
@@ -43,6 +48,12 @@ export interface BoardOpts {
   plans?: PlanMark[];
   /** いちばん新しく置かれた駒（光らせる） */
   fresh?: CharId | null;
+  /** 石 1 つで止まるマス（読み合わせの赤い印） */
+  chokes?: number[];
+  /** 1 マス削って置く時の、削るマス（×印） */
+  cutMark?: number | null;
+  /** いちばん新しく置かれた駒を、上から落ちてくるように出す（置かれた直後の 1 回だけ） */
+  drop?: boolean;
   onCell?: (i: number) => void;
   /** マスの大きさ（px） */
   cell: number;
@@ -77,18 +88,22 @@ export function boardEl(o: BoardOpts): HTMLElement {
     }
     if (stones.has(i)) kids.push(h('span', { class: 'ct-stone', style: bg(ctUrl('stone'), '#555') }));
     const pm = plan.get(i);
-    if (pm && !own) kids.push(h('span', { class: `ct-plan${pm.sim ? ' sim' : ''}`, style: `${bg(ctUrl('plan_cell'), 'transparent')};--pc:${FALLBACK[pm.color ?? 'gold'] ?? '#f2ecdc'}` }));
+    if (pm && !own && pm.guess) kids.push(h('span', { class: `ct-tile ct-guess${pm.focus ? ' focus' : ''}`, style: tileStyle(pm.color ?? 'gold') }));
+    else if (pm && !own) kids.push(h('span', { class: `ct-plan${pm.sim ? ' sim' : ''}${pm.focus ? ' focus' : ''}`, style: `${bg(ctUrl('plan_cell'), 'transparent')};--pc:${FALLBACK[pm.color ?? 'gold'] ?? '#f2ecdc'}` }));
+    if (pm && !own && pm.num !== undefined && pm.cells[0] === i) kids.push(numBadge(pm.num, 'plan'));
     const ps = planStone.get(i);
     if (ps && !stones.has(i) && !own) kids.push(h('span', { class: 'ct-stone plan', style: bg(ctUrl('stone_plan'), 'rgba(120,120,130,.5)') }));
     if (ghost.has(i)) kids.push(h('span', { class: `ct-ghost ${o.ghost!.ok ? 'ok' : 'ng'}`, style: `${tileStyle(o.ghost!.ok ? 'gold' : 'coral')};` }), h('span', { class: 'ct-mark', style: bg(asmUrl(o.ghost!.ok ? 'cell_hint' : 'cell_ng'), 'transparent') }));
     if (o.stone === i) kids.push(h('span', { class: 'ct-stone pending', style: bg(ctUrl('stone'), '#555') }));
+    if (o.chokes?.includes(i)) kids.push(h('span', { class: 'ct-choke' }));
+    if (o.cutMark === i) kids.push(h('span', { class: 'ct-cutmark' }));
     if (freshCells.has(i)) cls += ' fresh';
     if (o.onCell && !hole) cls += ' tap';
     const at = i;
     cells.push(h('div', { class: cls, style, ...(o.onCell && !hole ? { onclick: () => o.onCell!(at) } : {}) }, kids));
   }
   const frame = assetUrl('ui/v11/m01/puzzle_frame');
-  return h('div', { class: 'ct-board-wrap', style: `--cell:${cell}px;${frame ? `--frame:url("${frame}")` : ''}` },
+  return h('div', { class: `ct-board-wrap${o.drop ? ' drop' : ''}`, style: `--cell:${cell}px;${frame ? `--frame:url("${frame}")` : ''}` },
     h('div', { class: 'ct-board', style: `grid-template-columns:repeat(${b.w},var(--cell));grid-template-rows:repeat(${b.h},var(--cell))` }, cells));
 }
 

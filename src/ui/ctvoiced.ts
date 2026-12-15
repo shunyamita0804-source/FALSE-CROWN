@@ -11,7 +11,7 @@
 import { Sound } from '../audio/audio';
 import { ALL_IDS, type CharId } from '../data/characters';
 import { t } from '../i18n/i18n';
-import { CT_CONF, CT_NUMS, CT_ROUNDS, boardOf, cellsAt, copiesOf, orientsOf, placements, shapeOf, type CtAt, type CtBoard, type CtPlaced } from '../matches/ct';
+import { CT_CONF, CT_NUMS, CT_ROUNDS, CT_SHAVE_COST, boardOf, cellsAt, copiesOf, orientsOf, placements, shapeOf, type CtAt, type CtBoard, type CtPlaced } from '../matches/ct';
 import { face, icon } from './art';
 import { boardEl, ctUrl, ghostOf, numBadge, pieceEl, SEAT_COLORS } from './ctboard';
 import { button, h, type Child } from './dom';
@@ -215,8 +215,10 @@ export function ctVoiced(ctx: TutCtx = {}): VoicedGuide {
             holder,
             col('sl-rules',
               card('', 'open', slIcon('piece', 'search'), h('b', null, t('sl.ct.after.open'))),
-              card('', 'read', slIcon('truth_lie', 'rumor'), h('b', null, t('sl.ct.after.read')))));
-          return { el, cues: [{ at: 0.02, run: () => hl(el, '[data-f="time"]') }, { at: 0.3, run: () => { holder.replaceChildren(boardEl({ board: b0, placed: [], colorOf, plans: sims.map((p) => ({ cells: p.cells!, num: p.num, who: p.who, color: colorOf(p.who), sim: true })), cell: 38 })); hl(el, '[data-f="open"]'); } }, { at: 0.65, run: () => hl(el, '[data-f="read"]') }] };
+              card('', 'read', slIcon('truth_lie', 'rumor'), h('b', null, t('sl.ct.after.read'))),
+              card('gold', 'shave', slIcon('piece'), h('b', null, t('sl.ct.after.shave', { n: CT_SHAVE_COST }))),
+              card('', 'blocked', icon('contract', 'sl-ic'), h('b', null, t('sl.ct.after.blocked')))));
+          return { el, cues: [{ at: 0.02, run: () => hl(el, '[data-f="time"]') }, { at: 0.22, run: () => { holder.replaceChildren(boardEl({ board: b0, placed: [], colorOf, plans: sims.map((p) => ({ cells: p.cells!, num: p.num, who: p.who, color: colorOf(p.who), guess: true })), cell: 38 })); hl(el, '[data-f="open"]'); } }, { at: 0.45, run: () => hl(el, '[data-f="read"]') }, { at: 0.72, run: () => hl(el, '[data-f="shave"]') }, { at: 0.9, run: () => hl(el, '[data-f="blocked"]') }] };
         },
       },
       {

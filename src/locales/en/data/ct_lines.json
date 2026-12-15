@@ -86,6 +86,123 @@
   ],
   "swap_keep": [
    "As promised, I'll take the small number this time."
+  ],
+  "m_num": [
+   "I take No. {a}, you take No. {b}. You place first and leave my spot open."
+  ],
+  "m_num_give": [
+   "I'll take No. {a} and place first. You take No. {b} and go after me."
+  ],
+  "m_num_swap": [
+   "I take No. {a}, you take No. {b}. In return, we swap roles next round."
+  ],
+  "m_num_owe": [
+   "As promised, this time I take the small No. {a}. You take No. {b}."
+  ],
+  "m_spot": [
+   "Let's place around here. If our pieces sit together, there's less room for others to squeeze in."
+  ],
+  "m_spot_none": [
+   "Let's choose spots after we see the picks."
+  ],
+  "m_guard": [
+   "When {who} place, put a stone here. It keeps other pieces out of the spot for {who2}."
+  ],
+  "m_noguard": [
+   "Same number, so the draw decides who places first. Let's decide on a stone when we place."
+  ],
+  "m_noguard_none": [
+   "Nobody should place between us. I don't think we need a stone."
+  ],
+  "m_clash": [
+   "{name} said they're going for No. {n} too. {name} picks first, so it may be gone."
+  ],
+  "m_clash_after": [
+   "{name} said they're going for No. {n} too. But we pick first."
+  ],
+  "m_clash_none": [
+   "I haven't heard of anyone going for our numbers."
+  ],
+  "m_decide": [
+   "How's this? If you have your own plan, I'm listening."
+  ],
+  "m_edit": [
+   "What would you change? Show me on the board."
+  ],
+  "m_read_start": [
+   "Let's run it in placing order. We can't read their stones, only their pieces."
+  ],
+  "m_r_other": [
+   "{name}'s No. {n} probably goes around here."
+  ],
+  "m_r_other_none": [
+   "{name}'s No. {n} has nowhere left to go."
+  ],
+  "m_r_team": [
+   "Now {who} place No. {n}. There are {k} spots."
+  ],
+  "m_r_team_lost": [
+   "Our spot will likely be taken first. No. {n} for {who} has {k} spots."
+  ],
+  "m_r_team_none": [
+   "No. {n} for {who} has nowhere to fit."
+  ],
+  "m_r_choke": [
+   " But one stone on the red square would stop it."
+  ],
+  "m_habit": [
+   " {name} might drop a stone."
+  ],
+  "m_read_end": [
+   "That's the read-through."
+  ],
+  "m_fix_ok": [
+   "Looks fine as it is."
+  ],
+  "m_fix_move": [
+   "Let's move the spot for {who} somewhere that stays open."
+  ],
+  "m_fix_stone": [
+   "When {who} place, put a stone here to protect the spot for {who2}."
+  ],
+  "m_fix_shave": [
+   "Your No. {n} may not fit. If you buy \"Trim 1 square\" at the desk, it will."
+  ],
+  "m_fix_self": [
+   "My piece may not fit. I'll think about the desk."
+  ],
+  "m_ans_yes": [
+   "Good, let's go with that."
+  ],
+  "m_ans_yes_doubt": [
+   "I'm a little unsure, but I'll go with you."
+  ],
+  "m_ans_alt": [
+   "I'm in if I get No. {n}."
+  ],
+  "m_ans_loss": [
+   "That split doesn't pay for me. Why not go with mine?"
+  ],
+  "m_ans_risky": [
+   "By the read-through, one of our pieces won't fit with that. Mine looks better."
+  ],
+  "m_ans_distrust": [
+   "Sorry, I can't trust that plan. Let's go with mine."
+  ],
+  "m_ans_taken": [
+   "That piece is already gone."
+  ],
+  "m_ans_back": [
+   "Thanks. Let's go with mine."
+  ],
+  "m_ans_push": [
+   "…Fine. We'll do it your way."
+  ],
+  "m_done": [
+   "Settled. Pick just like this."
+  ],
+  "m_done_post": [
+   "Settled. If our spot gets blocked, don't force it."
   ]
  }
 }

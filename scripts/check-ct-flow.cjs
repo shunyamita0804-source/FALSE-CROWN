@@ -95,7 +95,7 @@ const { newPhoneContext } = require('./iphone.cjs');
               await page.waitForTimeout(1200);
               await page.evaluate((rid) => { const { G, sim } = window.__fc; for (const seat of sim.furnitureOf(rid).seats) { G.interact({ kind: 'sit', seat }); if (G.state.actors.hero.seat) break; } }, room);
               await page.waitForTimeout(1500);
-              check('R1：会議室の卓に座ると作戦ボード', (await page.locator('.ct-pb-board').count()) === 1);
+              check('R1：会議室の卓に座ると会議の画面', (await page.locator('.ctm').count()) === 1);
               await shot('r1_board_open');
             }
             await expire();
