@@ -923,8 +923,10 @@ export function devMenu(): Promise<GameState | null> {
         sec('【DAY5】', '8 人（DAY1〜4 は自動対戦）',
           row(tag('正式'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('フォールス・ハンド（受付でカードから）', () => void mainAt(5, 'fh'))),
           row(h('small', { class: 'dim' }, '確認用'), b('DAY5 の夜（生活棟）', () => void startAt(5, 'night', 'living', undefined, true)))),
+        // DAY6 クラウン・テリトリー v2 は 2026-12-15 本人の指示で本編入り（docs/ct.md）
         sec('【DAY6】', '7 人（DAY1〜5 は自動対戦）',
-          row(tag('仮'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('クラウン・テリトリー（7 人・1 卓）', () => void mainAt(6, 'ct')))),
+          row(tag('正式'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('クラウン・テリトリー（7 人・1 卓）', () => void mainAt(6, 'ct'))),
+          row(h('small', { class: 'dim' }, '確認用'), b('DAY6 の夜（生活棟）', () => void startAt(6, 'night', 'living', undefined, true)))),
         // 2026-12-09 本人：タイトルはメンテナンス中。試遊はここから（本編と同じ流れ）
         sec('【はじめから】', '本編と同じ流れ（参加者登録 → オープニング）。参加者は 15 人の候補から 11 人を抽選',
           row(tag('正式'), button(t('title.new'), () => void newGameCase(), { kind: 'primary', cls: 'dev-new-game' })),

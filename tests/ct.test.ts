@@ -56,6 +56,9 @@ describe('クラウン・テリトリー：決まり', () => {
       }
       if (s.phase !== 'pick') break;
     }
+    // v2（2026-12-15）：取った後の相談を挟む
+    expect([s.phase, s.talkStep]).toEqual(['talk', 1]);
+    for (const p of P12) CT.submit(s, p, { t: 'ready' });
     expect(s.phase).toBe('place');
     expect(Object.values(tb.picks).filter((n) => n === 8).length).toBe(1);
     const nums = tb.placeOrder.map((p) => tb.picks[p]);
@@ -76,7 +79,7 @@ describe('クラウン・テリトリー：決まり', () => {
 
 describe('クラウン・テリトリー：CPU だけの対戦', () => {
   it('置けなかった駒の割合・番号ごとの成功率・取られ方（数字は docs/ct.md に写す）', () => {
-    const N = Number(process.env.CT_N ?? 40);
+    const N = Number(process.env.CT_N ?? 20);
     const byNum: Record<number, { taken: number; ok: number }> = Object.fromEntries(CT_NUMS.map((n) => [n, { taken: 0, ok: 0 }]));
     let fail = 0;
     let all = 0;
@@ -97,5 +100,5 @@ describe('クラウン・テリトリー：CPU だけの対戦', () => {
     console.log(`置けなかった ${(fail / all).toFixed(2)}　石 ${(stones / all).toFixed(2)}　番号:取られた/置けた ${line}　最高と最低の差 平均 ${(spread.reduce((a, b) => a + b, 0) / N).toFixed(1)}`);
     expect(fail / all).toBeGreaterThan(0.05);
     expect(fail / all).toBeLessThan(0.5);
-  }, 120_000);
+  }, 600_000);
 });

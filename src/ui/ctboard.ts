@@ -11,8 +11,8 @@ import { canvasImage, drawNineSlice } from './worldcanvas';
 
 export const ctUrl = (n: string) => assetUrl(`ui/v11/ct/${n}`);
 const asmUrl = (n: string) => assetUrl(`ui/v11/asm/${n}`);
-/** 卓の席の色（卓の中の並び順）。アセンブルパズルの宝石のタイルと同じ 6 色 */
-export const SEAT_COLORS = ['gold', 'sky', 'coral', 'green', 'violet', 'orange'] as const;
+/** 卓の席の色（卓の中の並び順）。アセンブルパズルの宝石のタイルと同じ 8 色（7 人の日に 7 色目が要る。2026-12-15） */
+export const SEAT_COLORS = ['gold', 'sky', 'coral', 'green', 'violet', 'orange', 'teal', 'rose'] as const;
 const FALLBACK: Record<string, string> = { gold: '#e6b84f', sky: '#5fb8e6', coral: '#e67a6a', green: '#7ed48a', violet: '#c59be8', orange: '#f0a05a', teal: '#6fd6c8', rose: '#e88ab8' };
 
 export const badgeOf = (num: number) => (num <= 3 ? 'bronze' : num <= 6 ? 'silver' : 'gold');
@@ -29,7 +29,7 @@ export function tileStyle(color: string): string {
   return bg(asmUrl(`block_${color}`), FALLBACK[color] ?? '#888');
 }
 
-export interface PlanMark { cells: number[]; stone?: number; color?: string; who?: CharId; num?: number }
+export interface PlanMark { cells: number[]; stone?: number; color?: string; who?: CharId; num?: number; /** 会議室のシミュレーションの仮置き（約束ではない。薄く出す） */ sim?: boolean }
 
 export interface BoardOpts {
   board: CtBoard;
@@ -68,7 +68,8 @@ export function boardEl(o: BoardOpts): HTMLElement {
     const kids: Child[] = [];
     let cls = 'ct-cell';
     let style = '';
-    if (hole) { cls += ' hole'; style = bg(asmUrl('cell_hole'), '#05070f'); }
+    if (b.out?.[i]) cls += ' out';
+    else if (hole) { cls += ' hole'; style = bg(asmUrl('cell_hole'), '#05070f'); }
     else { style = bg(asmUrl('cell'), '#18203c'); }
     if (own) {
       kids.push(h('span', { class: 'ct-tile', style: tileStyle(o.colorOf(own.who)) }));
@@ -76,7 +77,7 @@ export function boardEl(o: BoardOpts): HTMLElement {
     }
     if (stones.has(i)) kids.push(h('span', { class: 'ct-stone', style: bg(ctUrl('stone'), '#555') }));
     const pm = plan.get(i);
-    if (pm && !own) kids.push(h('span', { class: 'ct-plan', style: `${bg(ctUrl('plan_cell'), 'transparent')};--pc:${FALLBACK[pm.color ?? 'gold'] ?? '#f2ecdc'}` }));
+    if (pm && !own) kids.push(h('span', { class: `ct-plan${pm.sim ? ' sim' : ''}`, style: `${bg(ctUrl('plan_cell'), 'transparent')};--pc:${FALLBACK[pm.color ?? 'gold'] ?? '#f2ecdc'}` }));
     const ps = planStone.get(i);
     if (ps && !stones.has(i) && !own) kids.push(h('span', { class: 'ct-stone plan', style: bg(ctUrl('stone_plan'), 'rgba(120,120,130,.5)') }));
     if (ghost.has(i)) kids.push(h('span', { class: `ct-ghost ${o.ghost!.ok ? 'ok' : 'ng'}`, style: `${tileStyle(o.ghost!.ok ? 'gold' : 'coral')};` }), h('span', { class: 'ct-mark', style: bg(asmUrl(o.ghost!.ok ? 'cell_hint' : 'cell_ng'), 'transparent') }));
@@ -137,6 +138,8 @@ export function drawBoard(g: CanvasRenderingContext2D, w: number, h: number, o: 
   for (let i = 0; i < b.w * b.h; i++) {
     const x = x0 + pad + (i % b.w) * cell, y = y0 + pad + Math.floor(i / b.w) * cell;
     const hole = b.holes[i];
+    // 盤の外（形の外側）は描かない（台の暗い下地のまま）
+    if (b.out?.[i]) continue;
     const ci = hole ? holeIm : cellIm;
     if (ci) g.drawImage(ci, x, y, cell, cell);
     else { g.fillStyle = hole ? '#05070f' : '#18203c'; g.fillRect(x, y, cell, cell); g.strokeStyle = 'rgba(255,255,255,0.08)'; g.strokeRect(x + 0.5, y + 0.5, cell - 1, cell - 1); }
