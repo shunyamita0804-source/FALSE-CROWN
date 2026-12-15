@@ -7,7 +7,7 @@ export function arkLegacyGuide(): VoicedGuide {
   return {
     name: t("ark.name"),
     plainHead: true,
-    bg: "quest",
+    bg: "ark",
     steps: [
       {
         id: "walk",
