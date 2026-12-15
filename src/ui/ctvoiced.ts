@@ -1,9 +1,11 @@
 /**
  * クラウン・テリトリー（7 人の日のクラウン・マッチ）のスライド式の説明（2026-12-03 本人「アセンブル・ゲートのように」）。
  * 台詞は locales の sl.ct.*.v。声が届くまでは字幕だけで進む。
- * 段階：題 → 置けた番号が得点 → 大きい番号ほど大きい → くじの順に取る → 小さい番号から置く → 妨害の石 → 取る前の相談
+ * 段階：題 → 置けた番号が得点 → 大きい番号ほど大きい → くじの順に取る → 小さい番号から置く → 妨害の石 → 1 ラウンドの流れ
  *       → 組む・会議室・交代の約束 → 取った後の相談 → ラウンドごとに盤が変わる → 練習（駒を置く）。
- * 2026-12-15 v2（DAY6・7 人 1 卓）：「組む」「取った後の相談」は声がまだ無い（字幕だけ）。録った段の台詞（*.v）は変えない。
+ * 2026-12-15 v2（DAY6・7 人 1 卓）：「流れ」「組む」「取った後の相談」は声がまだ無い（字幕だけ。本人「ボイスは最後に取る」）。
+ * 録った段（title・goal・pieces・pick・place・stone・rounds・practice）の台詞（*.v）は v2 でもそのまま通じるので変えない。
+ * 旧「取る前の相談」（talk）は「流れ」と「組む」に分けて外した（録った声 07_talk.mp3 は使わない）。
  * 盤と駒は本番の部品（ui/ctboard.ts）と数値（data/ct.json）をそのまま使う。
  */
 import { Sound } from '../audio/audio';
@@ -12,7 +14,7 @@ import { t } from '../i18n/i18n';
 import { CT_CONF, CT_NUMS, CT_ROUNDS, boardOf, cellsAt, copiesOf, orientsOf, placements, shapeOf, type CtAt, type CtBoard, type CtPlaced } from '../matches/ct';
 import { face, icon } from './art';
 import { boardEl, ctUrl, ghostOf, numBadge, pieceEl, SEAT_COLORS } from './ctboard';
-import { button, h } from './dom';
+import { button, h, type Child } from './dom';
 import { arrow, big, card, col, row, slIcon, titleCard } from './slidekit';
 import { focus, type TutCtx, type VoicedGuide } from './voicetut';
 
@@ -172,16 +174,21 @@ export function ctVoiced(ctx: TutCtx = {}): VoicedGuide {
         },
       },
       {
-        // 取る前の相談：聞く・伝える（嘘も）、会議室の作戦ボード、約束は守られるとは限らない
-        id: 'talk', title: t('sl.ct.talk.t'), text: t('sl.ct.talk.v'),
+        // 1 ラウンドの流れ（v2）：くじ → 取る前の相談 → 取る → 取った後の相談 → 置く。相談は 2 回
+        id: 'flow', title: t('sl.ct.flow.t'), text: t('sl.ct.flow.v'),
         build: () => {
-          const el = row('',
-            big(t('sl.sec', { n: CT_CONF.preSec }), t('sl.ct.talk.time'), 'gold', 'time'), arrow(),
-            col('sl-rules',
-              card('', 'ask', slIcon('truth_lie', 'rumor'), h('b', null, t('sl.ct.talk.ask'))),
-              card('', 'board', slIcon('piece', 'blueprint'), h('b', null, t('sl.ct.talk.board'))),
-              card('ng', 'promise', icon('contract', 'sl-ic'), h('b', null, t('sl.ct.talk.promise')))));
-          return { el, cues: [{ at: 0.02, run: () => hl(el, '[data-f="time"]') }, { at: 0.3, run: () => hl(el, '[data-f="ask"], [data-f="board"]') }, { at: 0.7, run: () => hl(el, '[data-f="promise"]') }] };
+          const m = (sec: number) => t('sl.ct.flow.min', { n: Math.round(sec / 60) });
+          const steps: [string, Child, string | null][] = [
+            ['lot', slIcon('lottery', 'participant_list'), null],
+            ['pre', slIcon('private_chat', 'rumor'), m(CT_CONF.preSec)],
+            ['pick', slIcon('piece', 'search'), null],
+            ['post', slIcon('private_chat', 'rumor'), m(CT_CONF.postSec)],
+            ['place', slIcon('stone', 'piece'), null],
+          ];
+          const el = col('',
+            row('sl-flow', ...steps.flatMap(([k, ic, time], i) => [i ? arrow() : null, card(k === 'pre' || k === 'post' ? 'gold' : '', k, ic, h('b', null, t(`sl.ct.flow.${k}`)), time ? h('small', null, time) : null)])),
+            card('', 'twice', h('b', null, t('sl.ct.flow.twice'))));
+          return { el, cues: [{ at: 0.02, run: () => hl(el, '[data-f="lot"]') }, { at: 0.2, run: () => hl(el, '[data-f="pre"]') }, { at: 0.38, run: () => hl(el, '[data-f="pick"]') }, { at: 0.52, run: () => hl(el, '[data-f="post"]') }, { at: 0.68, run: () => hl(el, '[data-f="place"]') }, { at: 0.82, run: () => hl(el, '[data-f="twice"]') }] };
         },
       },
       {
@@ -204,7 +211,7 @@ export function ctVoiced(ctx: TutCtx = {}): VoicedGuide {
           const sims = placed.filter((p) => p.cells).slice(0, 3);
           const holder = h('div', { class: 'sl-boardbox', 'data-f': 'board' }, board([], 38));
           const el = row('',
-            big(t('sl.sec', { n: CT_CONF.postSec }), t('sl.ct.after.time'), 'gold', 'time'), arrow(),
+            big(t('sl.ct.flow.min', { n: Math.round(CT_CONF.postSec / 60) }), t('sl.ct.after.time'), 'gold', 'time'), arrow(),
             holder,
             col('sl-rules',
               card('', 'open', slIcon('piece', 'search'), h('b', null, t('sl.ct.after.open'))),

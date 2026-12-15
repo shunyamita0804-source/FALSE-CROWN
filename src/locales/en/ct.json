@@ -57,5 +57,9 @@
  "ct2.step1": "Before placing",
  "ct2.placeAt": "You place {k} of {all}.",
  "ct2.step1Note": "Everyone can see who took which piece. Read where each will go and settle your spots with your partner.",
- "ct2.info.void": " (void: not given up)"
+ "ct2.info.void": " (void: not given up)",
+ "ct2.urgeTeam": "You can team with one person: talk, then \"Request / Team up\" → \"Team up\" (going solo is fine)",
+ "ct2.urgeMeet": "Teamed with {name}: tap \"Meet\" to go to a meeting room",
+ "ct2.urgeSit": "Sit at the meeting table to open the board",
+ "ct2.urgeRead": "Everyone's pieces are public: tap \"View board\" and read where each will go"
 }

@@ -140,6 +140,8 @@ export function ctHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     for (const x of o.to) if (x !== 'hero') dirty.add(x as NpcId);
   };
 
+  /** NPC が NPC に「組もう」と言いに行くまでの間（相談の時間の 2〜3 割。人ごとに少しずらす） */
+  const teamWait = (id: NpcId) => total() * (0.18 + (hashOf(id) % 9) * 0.015);
   const releaseDone = () => {
     if (!ui.release || !live()) return;
     const el = ui.elapsed();
@@ -207,7 +209,8 @@ export function ctHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         if (d <= 2) { if (!a.step) { a.path = []; a.pos.dir = dirTo(a.pos.x, a.pos.y, hero.x, hero.y); } moveActor(s, a, dt, speedOf(id)); continue; }
         goal = { x: hero.x + (a.pos.x <= hero.x ? -1 : 1), y: hero.y };
       } else {
-        const o = toNpc(id).find((x) => s.actors[x.to[0]]?.pos.room === 'main_arena');
+        // NPC どうしの「組もう」は少し様子を見てから（始まってすぐ NPC どうしで組み終わり、主人公が組む相手を探す間が無かった。2026-12-15 通し点検）
+        const o = toNpc(id).find((x) => s.actors[x.to[0]]?.pos.room === 'main_arena' && (x.kind !== 'team' || ui.elapsed() >= teamWait(id)));
         if (o) {
           const b = s.actors[o.to[0]].pos;
           goal = { x: b.x + (a.pos.x <= b.x ? -1 : 1), y: b.y };
@@ -302,6 +305,8 @@ export function ctHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const r = roomById(room.id)!;
     toast(t('ct2.meetGo', { name: shortName(s, pt), room: r.name, where: t(`strat.where.${r.id}`) }), 'info', 5200);
   };
+  /** このラウンド・この相談で、会議室の作戦ボードを開いたか（「会議へ」の呼びかけを消す） */
+  const boarded = new Set<string>();
   const openRoom = async (roomId: string) => {
     const r = roomById(roomId);
     if (!r) return;
@@ -318,6 +323,7 @@ export function ctHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const arrived = () => (room?.members ?? []).filter((m) => s.actors[m].pos.room === MEETING_MAPS[roomId]);
     const coming = () => (room?.members ?? []).filter((m) => s.actors[m].pos.room !== MEETING_MAPS[roomId]);
     reopen = () => { if (!menuClose && s.actors.hero.pos.room === MEETING_MAPS[roomId]) void openRoom(roomId); };
+    if (step !== null) boarded.add(`${round}:${step}`);
     const res = await planBoard(step !== null ? [partner()!] : arrived(), { name: r.name, arrived, coming, leave: exitRoom, onOpen: (c) => { menuClose = c; } });
     menuClose = null;
     if (res === 'done') toast(t('ct.board.sayDone'), 'good', 2600); else if (res === 'fail') toast(t('ct.board.sayFail'), 'info', 2600);
@@ -791,6 +797,17 @@ export function ctHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     },
     timeText: (left) => { const sec = Math.max(0, Math.ceil(left / 1000)); return t(step === 1 ? 'ct2.untilPlace' : step === 0 ? 'ct2.untilPick' : 'cg.untilStart', { m: Math.floor(sec / 60), s: String(sec % 60).padStart(2, '0') }); },
     screenLabel: t('ct.screenBtn'),
+    // いま何をすればよいか（v2）：組む → 会議 → 卓に座る。取った後で組んでいなければ、盤を見て読む
+    urge: (left) => {
+      if (step === null || !live()) return null;
+      const pt = partner();
+      const here = s.actors.hero.pos.room;
+      if (pt && isMeetingRoom(here) && !seated()) return t('ct2.urgeSit');
+      if (pt && !isMeetingRoom(here) && !boarded.has(`${round}:${step}`) && left > 15_000) return t('ct2.urgeMeet', { name: shortName(s, pt) });
+      if (!pt && step === 0 && left > 20_000) return t('ct2.urgeTeam');
+      if (!pt && step === 1 && left > 20_000) return t('ct2.urgeRead');
+      return null;
+    },
     pick: () => {
       if (step === 1) { const n = view().tables[myTable].picks.hero; return { label: t('ct2.myPiece', { n: n ?? '-' }), cls: 'g-white' }; }
       const n = view().intent; return { label: t('ct.intentChip', { n: n ?? t('ct.none') }), cls: n ? 'g-white' : 'none' };

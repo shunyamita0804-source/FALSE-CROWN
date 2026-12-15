@@ -112,11 +112,13 @@ function tableHead(v: CtView, ti: number, ui: MatchUi): HTMLElement {
 
 function standings(v: CtView, ui: MatchUi): HTMLElement {
   const last = v.history[v.history.length - 1];
-  return h('div', { class: 'ct-stand' },
-    h('div', { class: 'ct-stand-row head' }, h('span', null, t('ct.rank')), h('span', null), h('span', null, t('ct.tableCol')), h('span', null, last ? t('ct.thisRound') : ''), h('span', null, t('ct.total'))),
+  // 1 卓の日（DAY6・7 人）は卓の列を出さない（全員 A 卓で意味がない）
+  const many = v.tables.length > 1;
+  return h('div', { class: `ct-stand${many ? '' : ' one'}` },
+    h('div', { class: 'ct-stand-row head' }, h('span', null, t('ct.rank')), h('span', null), many ? h('span', null, t('ct.tableCol')) : null, h('span', null, last ? t('ct.thisRound') : ''), h('span', null, t('ct.total'))),
     v.rows.map((r) => h('div', { class: `ct-stand-row${r.id === v.self ? ' me' : ''}` },
       h('span', null, String(r.rank)), h('span', { class: 'who' }, face(r.id), h('span', { class: 'nm' }, ui.name(r.id))),
-      h('span', { class: 'dim' }, tableName(r.table)), h('span', null, last ? `+${last.gain[r.id] ?? 0}` : ''), h('b', null, String(r.total)))));
+      many ? h('span', { class: 'dim' }, tableName(r.table)) : null, h('span', null, last ? `+${last.gain[r.id] ?? 0}` : ''), h('b', null, String(r.total)))));
 }
 
 export function renderCt(v: CtView, ui: MatchUi): { main: Child; side: Child } {
