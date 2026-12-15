@@ -1,5 +1,5 @@
 // 個室の私物（data/belongings.json）の画面確認：
-// 13 組（主人公の男女＋参加者 11 人）の部屋ごとに、その人の私物だけが置かれているか、入口から 6 席の立つ位置へ歩けるか。
+// 主人公の男女と、今回の参加者（抽選）の部屋ごとに、その人の私物だけが置かれているか、入口から 6 席の立つ位置へ歩けるか。
 // 写真は私物の前に主人公を立たせた物（大きさの見比べ）。
 // npm run build の後、sh scripts/with-preview.sh node scripts/check-belongings.cjs [写真の保存先]
 const { chromium } = require('playwright');
@@ -12,20 +12,40 @@ const B = require('../src/data/belongings.json').owners;
   const page = await ctx.newPage();
   const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
   const res = []; const check = (n, ok, d = '') => { res.push(!!ok); console.log(`${ok ? 'OK  ' : 'FAIL'} ${n} ${d}`); };
-  await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
-  await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
-  await page.getByRole('button', { name: '生活棟 廊下', exact: true }).tap(); await page.waitForTimeout(900);
-  for (const n of ['断る', '会話を終える', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await page.waitForTimeout(300); } }
-  await page.evaluate(() => {
-    const { G, sim } = window.__fc; const s = G.state; s.phaseLeft = 1e9;
-    for (const a of Object.values(s.actors)) { a.goal = undefined; a.path = []; a.route = []; a.step = undefined; a.busyUntil = 1e15; a.nextThink = 1e15; a.talkCd = { hero: 1e15 }; }
-    sim.standAll(s);
-    for (const id of Object.keys(s.actors)) if (id !== 'hero') sim.placeIn(s, id, 'living_hallway');
-  });
+  const enter = async () => {
+    await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
+    await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
+    await page.getByRole('button', { name: '生活棟 廊下', exact: true }).tap(); await page.waitForTimeout(900);
+    for (const n of ['断る', '会話を終える', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await page.waitForTimeout(300); } }
+    await page.evaluate(() => {
+      const { G, sim } = window.__fc; const s = G.state; s.phaseLeft = 1e9;
+      for (const a of Object.values(s.actors)) { a.goal = undefined; a.path = []; a.route = []; a.step = undefined; a.busyUntil = 1e15; a.nextThink = 1e15; a.talkCd = { hero: 1e15 }; }
+      sim.standAll(s);
+      for (const id of Object.keys(s.actors)) if (id !== 'hero') sim.placeIn(s, id, 'living_hallway');
+    });
+  };
+  await enter();
   const all = Object.values(B).flatMap((o) => o.props.map((p) => p.img));
+  // 1 回目は開発者メニューの顔ぶれ、2 回目は追加5人とヘレナが入る顔ぶれ（開発者メニューの顔ぶれ fc_dev_cast）で、まだ見ていない人の部屋を見る（12-15）
+  const done = new Set();
+  const NEW_CAST = ['npc_02_kanzaki', 'npc_03_kurose', 'npc_04_mido', 'npc_05_shiraishi', 'npc_06_kiryu', 'npc_15_helena', 'npc_16_yulia', 'npc_17_allen', 'npc_18_lance', 'npc_19_celine', 'npc_20_marlene'];
+  // 3 回目以降は主人公の職業ごとの一式（hero_<性別>_<職業>、開発者メニューの職業 fc.devJob）
+  const JOBS = [...new Set(Object.keys(B).map((o) => /^hero_[mf]_(.+)$/.exec(o)?.[1]).filter(Boolean))];
+  for (const pass of [{}, { cast: NEW_CAST }, ...JOBS.map((job) => ({ job }))]) {
+  if (pass.cast) { await page.evaluate((c) => localStorage.setItem('fc_dev_cast', c.join(',')), pass.cast); await enter(); }
+  if (pass.job) { await page.evaluate((j) => localStorage.setItem('fc.devJob', j), pass.job); await enter(); }
   for (const owner of Object.keys(B)) {
-    const gender = owner === 'hero_f' ? 'f' : 'm';
-    const room = owner.startsWith('hero') ? 'bedroom_hero' : `bedroom_${owner}`;
+    if (done.has(owner)) continue;
+    const ownJob = /^hero_[mf]_(.+)$/.exec(owner)?.[1];
+    if (ownJob !== pass.job && owner.startsWith('hero')) continue;
+    const gender = owner.startsWith('hero_f') ? 'f' : 'm';
+    // 個室の名前は昔の持ち主のまま（ROOM_SLOTS）で、入る人は今回の参加者の並びで決まる。その人の私物が出る個室を探す（12-15）
+    const room = owner.startsWith('hero') ? 'bedroom_hero' : await page.evaluate((img) => {
+      const { rooms, sim } = window.__fc;
+      for (const r of Object.keys(rooms)) if (r.startsWith('bedroom_') && r !== 'bedroom_hero') { const f = sim.furnitureOf(r); if (f && f.props.some((p) => p.img === img)) return r; }
+      return null;
+    }, B[owner].props[0].img);
+    if (!room) { if (pass.cast) console.log(`SKIP ${owner}：今回の参加者にいない`); continue; }
     // 主人公の性別は部屋に入る前に決まる（同じ部屋の男女を続けて見るので、いったん廊下へ出す）
     await page.evaluate(() => { const { G, sim } = window.__fc; sim.placeIn(G.state, 'hero', 'living_hallway'); });
     await page.waitForTimeout(600);
@@ -55,6 +75,7 @@ const B = require('../src/data/belongings.json').owners;
     const bare = shown.some((k) => k.includes('bedroom_desk_bare'));
     const oldDesk = shown.some((k) => k.endsWith('redesign/bedroom_desk_rear'));
     check(`${owner}：机は${hasDesk ? '小物を外した机' : '今の机'}`, hasDesk ? bare && !oldDesk : oldDesk && !bare);
+    done.add(owner);
     if (out) await page.screenshot({ path: `${out}/${owner}.png` });
     if (owner === 'hero_m' && out) {
       // 机の椅子と長椅子に座った人と、私物の前後の重なり（ユリウスを机、クロエを長椅子、主人公は机の向こう）
@@ -67,6 +88,7 @@ const B = require('../src/data/belongings.json').owners;
       await page.screenshot({ path: `${out}/hero_m_seated.png` });
       await page.evaluate(() => { const { G, sim } = window.__fc; const s = G.state; sim.standAll(s, 'bedroom_hero'); for (const id of ['npc_02_kanzaki', 'npc_05_shiraishi']) sim.placeIn(s, id, 'living_hallway'); });
     }
+  }
   }
   check('エラーなし', errs.length === 0, errs.join(' / '));
   await browser.close();

@@ -5,7 +5,7 @@
 - 絵は public/assets/props/belongings/<owner>/ へそのまま写す（加工しない。物の大きさに切った透過 PNG）
 - 置き方は src/data/belongings.json（owner → props・colliders）。既にある owner の物は、同じ id なら置き換え、無ければ足す
 - position は絵の左上、sort_y は描き順（足元の y）。床の物の collider は足元の小さな多角形
-owner は hero_m・hero_f（主人公の男女）と npc_02_kanzaki〜npc_12_kuze。ゲームは個室 bedroom_<持ち主> ごとに出し分ける（world/furniture.ts）。
+owner は hero_m・hero_f（主人公の男女）、hero_<性別>_<職業>（職業ごとの一式、12-15〜）と npc_02_kanzaki〜npc_20_marlene（12-15 v4 で追加5人）。ゲームは個室 bedroom_<持ち主> ごとに出し分ける（world/furniture.ts）。
 """
 import json, os, shutil, sys
 from PIL import Image
@@ -54,6 +54,9 @@ def clean_marks(im):
         nb = [px[i, j] for i in range(max(0, x - 2), min(W, x + 3)) for j in range(max(0, y - 2), min(H, y + 3)) if (i, j) not in ms and px[i, j][3] > 0]
         px[x, y] = tuple(sum(c[k] for c in nb) // len(nb) for k in range(4)) if nb else (0, 0, 0, 0)
     return len(marks)
+# 取り込みの時の不透明度の直し（12-15 v4 から）：物の中身の 245 以上は 255 に、荷物の影の濃さの上限は 100（前の 13 組と同じ）に
+SOLID_ALPHA = 245
+SHADOW_ALPHA_MAX = 100
 # 家具の上に載せる物の描き順：家具の絵（前の絵があればそれ）の上。長椅子の上の服は、座った人より奥（長椅子の後ろの絵のすぐ上）
 FURN = {p['id']: p for p in json.load(open(os.path.join(ROOT, 'src/data/furniture.json'), encoding='utf-8'))['rooms']['living_bedroom']['props']}
 def on_furniture(pid):
@@ -86,7 +89,7 @@ for src in sys.argv[1:]:
         if o.get('kind') != 'lamp':
             im = Image.open(os.path.join(src, o['image']))
             assert im.mode == 'RGBA', (o['image'], im.mode)
-        x, y = o['position']
+        x, y = (round(v) for v in o['position'])  # 幅が奇数の荷物は x が .5 で届く（12-15 v4 artist_actor）
         if o.get('kind') == 'lamp':
             # 机のランプ（共通）。小物を外した机には焼き込まれていないので、机を差し替えた部屋にだけ足す（replace の extras）。
             # 納品の位置だと台座が天板の左の縁に掛かるので、LAMP_NUDGE だけ天板の内側へ寄せる。机は納品 x 920、ゲーム x 918
@@ -122,7 +125,18 @@ for src in sys.argv[1:]:
             os.remove(os.path.join(OUT_IMG, owner, name + '_rear_part.png'))
             table.setdefault('replace', {}).setdefault('bedroom_desk', {}).update({'img': f'props/belongings/{owner}/{name}_rear', 'fg': f'props/belongings/{owner}/{name}_foreground', 'when': 'desk_'})
             continue
-        shutil.copyfile(os.path.join(src, o['image']), os.path.join(OUT_IMG, owner, name + '.png'))
+        if o.get('kind') == 'shadow' and SHADOW_ALPHA_MAX:
+            # v4（12-15）の影は濃さの上限が 49 で、前の 13 組（100）の半分の薄さだった。上限を前の組にそろえる
+            a = im.getchannel('A'); top = a.getextrema()[1]
+            if 0 < top < SHADOW_ALPHA_MAX:
+                im.putalpha(a.point(lambda v: min(255, round(v * SHADOW_ALPHA_MAX / top))))
+            im.save(os.path.join(OUT_IMG, owner, name + '.png'))
+        elif SOLID_ALPHA:
+            # v4（12-15）の物は中身の不透明度が 250〜253 で、床や机の模様がうっすら透けた。ほぼ不透明（SOLID_ALPHA 以上）は 255 にする（縁のぼかしは残す）
+            im.putalpha(im.getchannel('A').point(lambda v: 255 if v >= SOLID_ALPHA else v))
+            im.save(os.path.join(OUT_IMG, owner, name + '.png'))
+        else:
+            shutil.copyfile(os.path.join(src, o['image']), os.path.join(OUT_IMG, owner, name + '.png'))
         w, h = im.width, im.height
         kind = next((k for k in SCALE if o['id'].startswith(k)), None) if v1 else None
         collider = o.get('collider')

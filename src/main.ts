@@ -10,7 +10,7 @@ import { afterOf, noteCoop, recordMainAftermath, recordPrisonAftermath } from '.
 import { mealAftermath, wingWalk } from './app/aftermath';
 import { applyRescue, forgoRescue, issueMedal, provisional } from './core/rescue';
 import { seatActor, standAll } from './world/seats';
-import { furnitureOf } from './world/furniture';
+import { bindBedroomHeroJob, furnitureOf } from './world/furniture';
 import { assignCell } from './world/cells';
 import { ROOMS, inspectMark, inspectsOf } from './world/maps';
 import { settled as meetingSettled, walkToMeeting } from './world/meeting';
@@ -28,7 +28,7 @@ import { introductionEvent } from './ui/introduction';
 import { G, onBrainEvent, runGame } from './app/game';
 import { setHeroGenderSource } from './data/characters';
 import { applyUiAssets, availableAssets, bindHeroJob, hasHeroJobArt } from './assets/registry';
-import { jobArtId } from './core/heroJob';
+import { HERO_JOBS, jobArtId } from './core/heroJob';
 import { Sound } from './audio/audio';
 import { BACKGROUND_COLOR } from './config/display';
 import { adoptCast, learn, newGame, transfer } from './core/state';
@@ -137,6 +137,14 @@ bindHeroJob(() => {
   const j = G.state?.flags.heroJob;
   if (typeof j !== 'string') return null;
   return hasHeroJobArt('m', j) || hasHeroJobArt('f', j) ? j : jobArtId(j);
+});
+
+// 主人公の個室の私物も職業で変わる（world/furniture.ts の bedroomOwner。2026-12-15）。一式の無い職業は base の職業、それも無ければ男女共通の物
+bindBedroomHeroJob(() => {
+  const j = G.state?.flags.heroJob;
+  if (typeof j !== 'string') return [];
+  const base = HERO_JOBS.find((x) => x.id === j)?.base;
+  return base ? [j, base] : [j];
 });
 
 /** 確認用：?msaa=1 で、描画面の多重サンプリングと stencil を前の設定（有効）に戻す（見比べ用） */

@@ -221,7 +221,31 @@ export function hiddenRects(roomId: string): [number, number, number, number][] 
  * 12 室は同じ家具の表（living_bedroom）を使い、持ち主の私物（スーツケースなど）だけを部屋ごとに足す。
  * 主人公の部屋（bedroom_hero）は男女で別の私物（hero_m・hero_f）。性別は ui/art.ts の setHeroGender から届く。
  */
-const BELONGINGS = (belongingsTable as unknown as { owners: Record<string, { props: FurnitureProp[]; colliders: Collider[] }> }).owners;
+/**
+ * 私物の見せる大きさ（2026-12-15 本人「部屋に対してスーツケースと服が小さく目立たない」）。
+ * 納品の絵（belongings.json の w・h）を、荷物は足元の中心、寝台・長椅子の物は真ん中を動かさずに大きくする。
+ * 荷物の影は横だけ荷物と同じ倍率、縦は少しだけ。荷物の当たり判定も足元の中心から横に広げる。机の上の物はそのまま。
+ * 長椅子は幅 50px なので控えめ（上着が座面からはみ出さない）。
+ */
+export const BELONGING_SCALE = { baggage: 1.3, bed: 1.4, bench: 1.15 } as const;
+const sizeUp = (p: FurnitureProp): FurnitureProp => {
+  const kind = p.id.startsWith('baggage_') ? 'baggage' : p.id.startsWith('bed_') ? 'bed' : p.id.startsWith('bench_') ? 'bench' : null;
+  if (!kind) return p;
+  const k = BELONGING_SCALE[kind];
+  const shadow = kind === 'baggage' && p.id.endsWith('_shadow');
+  const w = Math.round(p.w * k), h = Math.round(p.h * (shadow ? Math.min(k, 1.15) : k));
+  const cx = p.x + p.w / 2;
+  // 荷物は足元（下の縁）を、影と寝台・長椅子の物は真ん中を動かさない
+  const y = kind === 'baggage' && !shadow ? p.y + p.h - h : Math.round(p.y + p.h / 2 - h / 2);
+  return { ...p, x: Math.round(cx - w / 2), y, w, h };
+};
+const widen = (c: Collider): Collider => {
+  if (!c.id.startsWith('baggage_')) return c;
+  const xs = c.poly.map((q) => q[0]); const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+  return { ...c, poly: c.poly.map(([x, y]) => [Math.round(cx + (x - cx) * BELONGING_SCALE.baggage), y]) };
+};
+const BELONGINGS = Object.fromEntries(Object.entries((belongingsTable as unknown as { owners: Record<string, { props: FurnitureProp[]; colliders: Collider[] }> }).owners)
+  .map(([o, v]) => [o, { props: v.props.map(sizeUp), colliders: v.colliders.map(widen) }]));
 /**
  * 家具の絵の差し替え（小物を外した机など）。when で始まる私物（机の上の物 desk_）がある部屋だけ差し替える。
  * 私物のまだ無い部屋は、今の机（ランプ・花などが焼き込まれた絵）のまま
@@ -236,9 +260,17 @@ export function setBedroomHero(g: 'm' | 'f'): void {
 /** 個室の持ち主（私物の表の名前）。個室でなければ null */
 // 部屋の ID は昔の持ち主の名前のまま（ROOM_SLOTS）で、今回そこに入る人は参加者の並び順で決まる（data/characters.ts の slotRoomOf）。
 // 私物は今その部屋で寝起きする人の物を出す（ヘレナ・マルタ・ノーラが入った回も、その人の私物になるように。2026-12-02）
+/**
+ * 主人公の部屋の私物は職業で変わる（2026-12-15 本人「オタクも別で」）。hero_<性別>_<職業> の一式があればそれ、
+ * 無ければ借りる先の職業（2 周目の base：廃人→オタク など）、それも無ければ男女共通の hero_<性別>（会社員らしい物）。
+ * 職業は main.ts が bindBedroomHeroJob で渡す（今の職業・base の順）。
+ */
+let bedroomJobs: () => readonly string[] = () => [];
+export function bindBedroomHeroJob(fn: () => readonly string[]): void { bedroomJobs = fn; }
+export const heroBelongingsOwner = (g: 'm' | 'f', jobs: readonly string[]): string => jobs.map((j) => `hero_${g}_${j}`).find((o) => BELONGINGS[o]) ?? `hero_${g}`;
 export const bedroomOwner = (roomId: string): string | null => {
   if (!roomId.startsWith('bedroom_')) return null;
-  if (roomId === 'bedroom_hero') return `hero_${bedroomHero}`;
+  if (roomId === 'bedroom_hero') return heroBelongingsOwner(bedroomHero, bedroomJobs());
   const slot = roomId.slice('bedroom_'.length);
   return ALL_IDS[ROOM_SLOTS.indexOf(slot)] ?? slot;
 };
