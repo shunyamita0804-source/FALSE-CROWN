@@ -2,7 +2,8 @@
  * クラウン・テリトリー（7 人の日のクラウン・マッチ）のスライド式の説明（2026-12-03 本人「アセンブル・ゲートのように」）。
  * 台詞は locales の sl.ct.*.v。声が届くまでは字幕だけで進む。
  * 段階：題 → 置けた番号が得点 → 大きい番号ほど大きい → くじの順に取る → 小さい番号から置く → 妨害の石 → 取る前の相談
- *       → ラウンドごとに盤が変わる → 練習（駒を置く）。
+ *       → 組む・会議室・交代の約束 → 取った後の相談 → ラウンドごとに盤が変わる → 練習（駒を置く）。
+ * 2026-12-15 v2（DAY6・7 人 1 卓）：「組む」「取った後の相談」は声がまだ無い（字幕だけ）。録った段の台詞（*.v）は変えない。
  * 盤と駒は本番の部品（ui/ctboard.ts）と数値（data/ct.json）をそのまま使う。
  */
 import { Sound } from '../audio/audio';
@@ -61,7 +62,8 @@ const P_NUM = 4;
 export function ctVoiced(ctx: TutCtx = {}): VoicedGuide {
   const who = seats(ctx);
   const colorOf = (id: CharId) => SEAT_COLORS[Math.max(0, who.indexOf(id)) % SEAT_COLORS.length];
-  const b0 = boardOf(0);
+  // 例の盤：v2 の飛び出た形の候補の 1 つ目（ラウンドごとの盤は大会ごとのくじ）
+  const b0 = boardOf(0, [0]);
   // 例の 1 ラウンド：6 人が取った番号（くじの順）。8 番は最後に置くので入らない例
   const picks = [{ who: who[0], num: 5, pref: 9 }, { who: who[1], num: 8 }, { who: who[2], num: 3, pref: 2 }, { who: who[3], num: 7, pref: 20 }, { who: who[4], num: 2, pref: 30 }, { who: who[5], num: 6, pref: 14 }];
   const placed = missExample(b0, picks);
@@ -174,7 +176,7 @@ export function ctVoiced(ctx: TutCtx = {}): VoicedGuide {
         id: 'talk', title: t('sl.ct.talk.t'), text: t('sl.ct.talk.v'),
         build: () => {
           const el = row('',
-            big(t('sl.sec', { n: CT_CONF.consultSec }), t('sl.ct.talk.time'), 'gold', 'time'), arrow(),
+            big(t('sl.sec', { n: CT_CONF.preSec }), t('sl.ct.talk.time'), 'gold', 'time'), arrow(),
             col('sl-rules',
               card('', 'ask', slIcon('truth_lie', 'rumor'), h('b', null, t('sl.ct.talk.ask'))),
               card('', 'board', slIcon('piece', 'blueprint'), h('b', null, t('sl.ct.talk.board'))),
@@ -183,10 +185,38 @@ export function ctVoiced(ctx: TutCtx = {}): VoicedGuide {
         },
       },
       {
+        // 組む：1 ラウンドに 1 人だけ（組まなくてもいい）。組んだ 2 人は会議室の大きな盤で作戦。大きい番号を譲る代わりに次のラウンドは役を交代
+        id: 'team', title: t('sl.ct.team.t'), text: t('sl.ct.team.v'),
+        build: () => {
+          const pair = row('sl-pair', face(who[0], 'sl-face'), h('span', { class: 'cer-plus' }, '＋'), face(who[1], 'sl-face'));
+          const deal = row('', numBadge(1), face(who[0], 'sl-face xs'), arrow('⇄'), numBadge(8), face(who[1], 'sl-face xs'));
+          const el = col('',
+            row('', card('gold', 'one', pair, h('b', null, t('sl.ct.team.one'))), card('', 'room', slIcon('piece', 'blueprint'), h('b', null, t('sl.ct.team.room')))),
+            card('', 'swap', deal, h('b', null, t('sl.ct.team.swap'))),
+            card('ng', 'free', icon('contract', 'sl-ic'), h('b', null, t('sl.ct.team.free'))));
+          return { el, cues: [{ at: 0.02, run: () => hl(el, '[data-f="one"]') }, { at: 0.3, run: () => hl(el, '[data-f="room"]') }, { at: 0.55, run: () => hl(el, '[data-f="swap"]') }, { at: 0.82, run: () => hl(el, '[data-f="free"]') }] };
+        },
+      },
+      {
+        // 取った後の相談：取った駒は全員に見える。誰がどこに置きそうかを読み、組んだ相手と置き場所・石を決める
+        id: 'after', title: t('sl.ct.after.t'), text: t('sl.ct.after.v'),
+        build: () => {
+          const sims = placed.filter((p) => p.cells).slice(0, 3);
+          const holder = h('div', { class: 'sl-boardbox', 'data-f': 'board' }, board([], 38));
+          const el = row('',
+            big(t('sl.sec', { n: CT_CONF.postSec }), t('sl.ct.after.time'), 'gold', 'time'), arrow(),
+            holder,
+            col('sl-rules',
+              card('', 'open', slIcon('piece', 'search'), h('b', null, t('sl.ct.after.open'))),
+              card('', 'read', slIcon('truth_lie', 'rumor'), h('b', null, t('sl.ct.after.read')))));
+          return { el, cues: [{ at: 0.02, run: () => hl(el, '[data-f="time"]') }, { at: 0.3, run: () => { holder.replaceChildren(boardEl({ board: b0, placed: [], colorOf, plans: sims.map((p) => ({ cells: p.cells!, num: p.num, who: p.who, color: colorOf(p.who), sim: true })), cell: 38 })); hl(el, '[data-f="open"]'); } }, { at: 0.65, run: () => hl(el, '[data-f="read"]') }] };
+        },
+      },
+      {
         // ラウンドごとに盤の形が変わる。合計点で順位、同点はアセンブルパズルの優先順位
         id: 'rounds', title: t('sl.ct.rounds.t'), text: t('sl.ct.rounds.v'),
         build: () => {
-          const boards = Array.from({ length: CT_ROUNDS }, (_, i) => h('div', { class: 'col sl-rb', 'data-f': `r${i}` }, h('small', null, t('sl.ct.rounds.n', { n: i + 1 })), boardEl({ board: boardOf(i), placed: [], colorOf, cell: 22 })));
+          const boards = Array.from({ length: CT_ROUNDS }, (_, i) => h('div', { class: 'col sl-rb', 'data-f': `r${i}` }, h('small', null, t('sl.ct.rounds.n', { n: i + 1 })), boardEl({ board: boardOf(i, [i]), placed: [], colorOf, cell: 20 })));
           const el = col('',
             row('', ...boards.flatMap((b, i) => (i ? [h('span', { class: 'cer-plus' }, '＋'), b] : [b]))),
             row('', card('gold', 'total', h('b', null, t('sl.ct.rounds.total', { n: CT_ROUNDS }))), card('', 'tie', h('small', null, t('sl.ct.rounds.tie')))));

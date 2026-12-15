@@ -3835,6 +3835,10 @@ html[data-ui-assets~="v11/life/count_badge"] .fr-count { background: var(--asset
 .ct-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; flex: none; border: 1.5px solid rgba(255,255,255,0.7); vertical-align: middle; }
 .ct-dot.c-gold { background: #e6b84f; } .ct-dot.c-sky { background: #5fb8e6; } .ct-dot.c-coral { background: #e67a6a; }
 .ct-dot.c-green { background: #7ed48a; } .ct-dot.c-violet { background: #c59be8; } .ct-dot.c-orange { background: #f0a05a; }
+.ct-dot.c-teal { background: #6fd6c8; } .ct-dot.c-rose { background: #e88ab8; }
+/* v2（2026-12-15）：形の外のマスは描かない。会議室の仮置きは薄い点線 */
+.ct-cell.out { background: none !important; box-shadow: none; pointer-events: none; }
+.ct-plan.sim { border-style: dotted !important; opacity: 0.75 !important; }
 
 .ct-stage { flex: 1; min-height: 0; min-width: 0; align-self: stretch; display: flex; align-items: center; justify-content: center; background-size: cover; background-position: center; border-radius: 12px; overflow: hidden; }
 .ct-wrap { flex: none; display: flex; gap: 22px; padding: 14px 18px; transform-origin: 50% 50%; }
@@ -5673,3 +5677,31 @@ body.fc-hint-act-on .touch-act button { animation: arrivalPulse 1s ease-in-out i
 .pm-lane-btn.dim:not(.on) { opacity: 0.55; }
 .pm-lane-none { padding: 10px 12px 12px; font-size: 0.82em; color: #aab2cc; text-align: center; }
 .pm-opts-head { grid-column: 1 / -1; font-size: 0.75em; color: #b9b2a0; letter-spacing: 0.08em; padding: 2px 2px 0; }
+/* クラウン・テリトリー v2：会議室の壁の盤・組む相手との会議 */
+.ct-meetscreen { width: 100%; height: 100%; justify-content: center; overflow: hidden; }
+.ct-meet-wall { display: flex; gap: 22px; align-items: center; transform-origin: center center; }
+.ct-meet-side { display: flex; flex-direction: column; gap: 6px; }
+.ct-meet-side { font-size: 24px; }
+.ct-meet-side > b { color: var(--gold2); font-size: 1.15em; white-space: nowrap; }
+.ct-meet-side > small { color: var(--ivory-dim, #cfc6ad); font-size: 0.8em; }
+.ct-meet-side .ct-meet-chip { padding: 4px 12px; gap: 8px; }
+.ct-meet-order { display: grid; grid-template-rows: repeat(4, auto); grid-auto-flow: column; gap: 4px 10px; }
+.ct-meet-chip { display: flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 8px; background: rgba(10,14,28,0.7); border: 1px solid #3a4468; white-space: nowrap; }
+.ct-meet-chip > span:first-child { color: var(--gold2); min-width: 1.2em; text-align: right; }
+.ct-pb-swap { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 10px; border: 1.5px dashed #6a5a32; color: #e8dcc0; cursor: pointer; min-height: 40px; }
+.ct-pb-swap.on { border-style: solid; border-color: var(--gold2); background: rgba(216,178,90,0.12); }
+.ct-pb-swap input { width: 22px; height: 22px; accent-color: #d8b25a; }
+.ct-pb-sims { display: flex; flex-direction: column; gap: 4px; padding-top: 4px; border-top: 1px solid #2c3454; }
+.ct-pb-simgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.ct-pb-sim { display: flex; align-items: center; gap: 4px; padding: 2px 5px; border-radius: 9px; border: 1.5px solid #2c3454; background: rgba(10,14,28,0.45); cursor: pointer; min-height: 44px; min-width: 0; }
+.ct-pb-sim.set { border-style: dotted; border-color: #8fa0c8; }
+.ct-pb-sim.sel { border-color: var(--gold2); border-style: solid; background: rgba(216,178,90,0.10); }
+.ct-pb-sim .face { width: 26px; height: 26px; flex: none; }
+.ct-pb-sim .nm { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.78em; }
+.ct-pb-ord { color: var(--gold2); min-width: 1.2em; text-align: right; font-size: 0.85em; }
+.ct-pb-idea { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 10px; background: rgba(216,178,90,0.08); border-left: 3px solid var(--gold2); font-size: 0.9em; }
+.ct-pb-idea .face { width: 32px; height: 32px; flex: none; }
+/* 作戦ボードの下のボタン（聞く・会議室を出る）は、中身が長くても見えるように下に留める */
+.ct-pb-panel .ct-pb-foot { position: sticky; bottom: -10px; z-index: 2; padding: 6px 0 4px; background: linear-gradient(to bottom, rgba(14,18,34,0), rgba(14,18,34,0.96) 30%); }
+.ct-pb-rows.after { max-height: 280px; }
+.ct-pb-rows.after .cg-edit-row > small { flex-basis: auto; padding-left: 4px; }
