@@ -6,3 +6,10 @@
 - `voice/`：ユリウスの声 16 本（声 Nayuta - Dark Anime Hero。レオンも同じ声）と `voice_original.mp3`・`voice_lines.csv`（切り位置）。
 - `data_snapshot.json`：能力・裏の性格・名前・知名度・自己紹介・会話・口調などの写し。生活の長い場面（life.json など）は git の fb431da を参照。
 - 2 周目に戻す時は新しい内部ID（例 `npc_13_julius`）を作る。職業は「元・国家機関の暗号解読官」に変える予定で、自己紹介の声は録り直し（共有フォルダ `voice_1201/julius/`）。能力案は 論理10・記憶9・戦略9・観察8・交渉5・運3（運は基本3以下の決まり、本人未確認）。レオンと同じ声なので、ユリウスが出る周はレオンを外す候補。
+
+## 2026-12-15 足りない絵の納品（人物担当）
+- 驚き顔の描き直し・青ざめ・疲れ・照れ・寝顔、部屋着 a（生成りの V ネックのニット・髪を下ろす）・b（モスグリーンのシャツ型パジャマ・低くゆるく結ぶ）の立ち絵 6 枚が届き合格。`characters/` に PNG の原本（寝顔はあごを y=450 にそろえた物）。
+- ゲーム用の WebP は `public/assets/characters/npc_02_julius/`（コードが予約している id に合わせた）。2 周目の仕組みはまだ無いので、今は画面に出ない。
+- 12-15 続き（stage3_part2）：夜の小さい絵 8 枚（`characters/night_a/`・`night_b/`）と個室の一枚絵（`characters/cg_night.png`、窓ぎわでチェス盤に一人）が届いた。ゲーム用は `public/assets/characters/npc_02_julius/night_<a|b>/`（可逆 WebP）と `public/assets/cg/night/npc_02_julius.webp`。
+- `night_a/walk@2x` は 12-15 の直し（J3）の納品に差し替えた。納品は全体がやや小さかった（頭のてっぺん y≈25・横向きの足元 y≈232）ので、行ごとに拡大して頭のてっぺん y=16・足元 y=239 にそろえ、見えない薄いもや（不透明度 3 以下）を消した。
+- 職業は data_snapshot.json の job・profile・知名度・自己紹介の文を「元・国家機関の暗号解読官」に直した。数学者のころの台詞は 2 周目を組む時に書き直す。
