@@ -360,7 +360,7 @@ export function ctHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       const res = await openCtMeeting({
         game: s, st, view, partner: pt, step, round, roomName: r.name, live,
         arrived: () => s.actors[pt]?.pos.room === MEETING_MAPS[roomId],
-        nm, say: say2, submit, npcMove, touched: (p) => dirty.add(p), onOpen: (c) => { menuClose = c; },
+        nm, say: say2, submit, npcMove, heroMove: (mv) => { if (!live() || !CT.validate(st(), 'hero', mv)) return false; CT.submit(st(), 'hero', mv); return true; }, touched: (p) => dirty.add(p), onOpen: (c) => { menuClose = c; },
       });
       menuClose = null;
       if (res === 'done') toast(t('ct.board.sayDone'), 'good', 2600);

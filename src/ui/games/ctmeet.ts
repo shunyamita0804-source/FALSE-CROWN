@@ -39,6 +39,8 @@ export interface MeetCtx {
   say: (npc: CharId, key: string, vars?: Record<string, string | number>) => string;
   submit: (m: CtMove) => void;
   npcMove: (p: NpcId, m: CtMove) => boolean;
+  /** 主人公の手を、周りの NPC を動かさずに出す（会議で決めた案に、相方の CPU が先に勝手に返事をしないように） */
+  heroMove: (m: CtMove) => boolean;
   touched: (p: NpcId) => void;
   onOpen: (close: () => void) => void;
 }
@@ -265,18 +267,24 @@ export function openCtMeeting(c: MeetCtx): Promise<'done' | 'cancel'> {
       if (from === 'partner') {
         const req: CtReq = { kind: 'propose', to: ['hero'], terms, board: true, ...(swap ? { swap: true } : {}) };
         if (!canOffer(c.st(), pt, req)) return false;
+        // 出した後に周りの NPC が動いて申し出が増えることがあるので、末尾ではなく「この 2 人の新しい申し出」を探す
+        const before = c.st().offers.length;
         if (!c.npcMove(pt, { t: 'offer', ...req })) return false;
-        const o = c.st().offers[c.st().offers.length - 1];
+        const o = c.st().offers.slice(before).find((x) => x.from === pt && x.kind === 'propose' && x.to.includes('hero'));
+        if (!o) return false;
         if (!o.delivered) c.npcMove(pt, { t: 'deliver', offer: o.id });
         c.submit({ t: 'reply', offer: o.id, yes: true });
+        if (o.replies.hero !== 'yes') return false;
       } else {
         const req: CtReq = { kind: 'propose', to: [pt], terms, board: true, ...(swap ? { swap: true } : {}) };
         if (!canOffer(c.st(), 'hero', req)) return false;
-        c.submit({ t: 'offer', ...req });
-        const o = c.st().offers[c.st().offers.length - 1];
+        const before = c.st().offers.length;
+        if (!c.heroMove({ t: 'offer', ...req })) return false;
+        const o = c.st().offers.slice(before).find((x) => x.from === 'hero' && x.kind === 'propose' && x.to.includes(pt));
+        if (!o) return false;
         const ctx = ctxOf();
         const keep = pushed ? ctx.rng.chance(ctKeepChance(ctx, ['hero'], loss)) : true;
-        c.npcMove(pt, { t: 'reply', offer: o.id, yes: true, tone: 'plan_yes', keep });
+        if (!c.npcMove(pt, { t: 'reply', offer: o.id, yes: true, tone: 'plan_yes', keep })) return false;
         // 反対を押し通した：相方の信用と気持ちが少し下がる
         if (pushed) adjustRel(g, pt, 'hero', { trust: -4, like: -3 });
       }
@@ -413,8 +421,9 @@ export function openCtMeeting(c: MeetCtx): Promise<'done' | 'cancel'> {
             h('small', { class: `ctm-info${s && !s.cells ? ' bad' : s?.choke !== null && s ? ' warn' : ''}` }, info.join('・')),
             editing && pre && sel === m ? button(t('ct2m.cmd.num'), () => void changeNum(), { small: true }) : null);
         }),
-        pre && p.swap && stage !== 'num' && stage !== 'wait' ? h('div', { class: 'ctm-swap small' }, t('ct2.swapOn')) : null,
-        editing && pre && mine && c.round < CT_ROUNDS - 1 && mine.terms.hero.num !== mine.terms[pt].num
+        // 見比べる間は、交代の約束は比べる欄に出すので、ここでは出さない（右の欄に収める）
+        pre && p.swap && stage !== 'num' && stage !== 'wait' && !comparing ? h('div', { class: 'ctm-swap small' }, t('ct2.swapOn')) : null,
+        editing && !comparing && pre && mine && c.round < CT_ROUNDS - 1 && mine.terms.hero.num !== mine.terms[pt].num
           ? h('label', { class: `ct-pb-swap small${mine.swap ? ' on' : ''}` }, h('input', { type: 'checkbox', checked: mine.swap, onchange: (e: Event) => { mine!.swap = (e.target as HTMLInputElement).checked; comparing = false; Sound.se('chip'); draw(); } }),
             h('span', null, t('ct2.swapLabel', { name: c.nm(mine.terms.hero.num > mine.terms[pt].num ? 'hero' : pt) }))) : null);
     };
@@ -505,7 +514,7 @@ export function openCtMeeting(c: MeetCtx): Promise<'done' | 'cancel'> {
       body.append(
         h('div', { class: 'ctm-head' }, h('b', null, t('ct2m.title', { room: c.roomName, name: c.nm(pt) })), h('small', { class: 'dim' }, t(pre ? 'ct2.step0' : 'ct2.step1'))),
         agendaEl(),
-        h('div', { class: 'ctm-mid' }, rowsEl(), orderEl(), compareEl(), editTools(),
+        h('div', { class: 'ctm-mid' }, rowsEl(), orderEl(), compareEl(), comparing ? null : editTools(),
           stage === 'edit' ? h('div', { class: 'dim small' }, t(pre ? 'ct2m.editHow' : 'ct2m.editHowPost')) : null),
         h('div', { class: 'ctm-cmdrow' }, h('div', { class: 'ctm-cmds' }, cmds()), x),
         h('div', { class: 'ctm-say' }, stage === 'wait' ? null : face(pt), h('div', { class: 'ctm-line' }, say)));
