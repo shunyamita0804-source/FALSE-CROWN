@@ -3840,6 +3840,9 @@ html[data-ui-assets~="v11/life/count_badge"] .fr-count { background: var(--asset
 .ct-cell.out { background: none !important; box-shadow: none; pointer-events: none; }
 .ct-plan.sim { border-style: dotted !important; opacity: 0.75 !important; }
 
+.ct-stage-wrap { position: relative; flex: 1; min-height: 0; min-width: 0; align-self: stretch; display: flex; }
+/* 競技の画面は全体が約 0.55 倍で出るので、押せる範囲を少し広く（表示で約 48pt） */
+.ct-stage-wrap > .ct-x { position: absolute; top: -4px; right: -4px; z-index: 5; width: 88px; height: 88px; }
 .ct-stage { flex: 1; min-height: 0; min-width: 0; align-self: stretch; display: flex; align-items: center; justify-content: center; background-size: cover; background-position: center; border-radius: 12px; overflow: hidden; }
 .ct-wrap { flex: none; display: flex; gap: 22px; padding: 14px 18px; transform-origin: 50% 50%; }
 .ct-play { align-items: flex-start; }
@@ -3920,7 +3923,9 @@ html[data-ui-assets~="v11/life/count_badge"] .fr-count { background: var(--asset
 .ct-screen-boards > div { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 
 /* 作戦ボード（会議室・ホールの持ちかけ）。iPhone 横（932×430）で、左に人の列・右に盤 */
-.ct-pb-panel { width: min(900px, 96vw); max-width: none; min-width: 0; box-sizing: border-box; overflow-y: auto; padding-top: 10px; padding-bottom: 10px; }
+/* パネルは切り取らない（右上の × がパネルの外へはみ出して付くため。切ると × が見えず押せなかった 2026-12-15）。中身だけ縦に送る */
+.ct-pb-panel { width: min(900px, 96vw); max-width: none; min-width: 0; box-sizing: border-box; overflow: visible; padding-top: 10px; padding-bottom: 10px; }
+.ct-pb-panel > .ct-planboard { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 .ct-pb-panel .panel-title { margin-bottom: 4px; }
 .ct-planboard { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .ct-pb { display: flex; gap: 14px; align-items: flex-start; min-width: 0; }
@@ -5702,7 +5707,8 @@ body.fc-hint-act-on .touch-act button { animation: arrivalPulse 1s ease-in-out i
 .ct-pb-idea { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 10px; background: rgba(216,178,90,0.08); border-left: 3px solid var(--gold2); font-size: 0.9em; }
 .ct-pb-idea .face { width: 32px; height: 32px; flex: none; }
 /* 作戦ボードの下のボタン（聞く・会議室を出る）は、中身が長くても見えるように下に留める */
-.ct-pb-panel .ct-pb-foot { position: sticky; bottom: -10px; z-index: 2; padding: 6px 0 4px; background: linear-gradient(to bottom, rgba(14,18,34,0), rgba(14,18,34,0.96) 30%); }
+.ct-pb-panel > .ct-pb-foot { flex: none; padding: 6px 0 0; border-top: 1px solid rgba(216, 178, 90, 0.25); }
+.ct-pb-panel > .ct-pb-foot:empty { display: none; }
 .ct-pb-rows.after { max-height: 280px; }
 .ct-pb-rows.after .cg-edit-row > small { flex-basis: auto; padding-left: 4px; }
 .ct-stand.one .ct-stand-row { grid-template-columns: 36px 1fr 96px 56px; }
