@@ -38,12 +38,14 @@ export interface DeskHooks {
 const managerFace = () => h('img', { class: 'face lg desk-face', src: portraitUrl('reception_clerk'), alt: '' });
 
 /** 受付台で、管理人に用件を言う */
-export async function openDesk(d: DeskHooks, have: () => number): Promise<void> {
+export async function openDesk(d: DeskHooks, have: () => number, room: () => number = () => Infinity): Promise<void> {
   for (;;) {
-    const items = d.items();
+    // 1 試合で窓口に使えるのは合計 3 枚まで（core/desk.ts、2026-12-15）。上限を超える品は押せない
+    const left = room();
+    const items = d.items().map((it) => (!it.free && !it.disabled && it.cost > left ? { ...it, disabled: t('desk.cap', { n: left }) } : it));
     const head = h('div', { class: 'desk-head' }, managerFace(), d.hello ? h('div', null, h('div', null, d.hello())) : h('div', null,
       h('div', null, t('desk.hello')),
-      h('div', { class: 'dim small' }, t('desk.have', { n: have() })),
+      h('div', { class: 'dim small' }, t('desk.have', { n: have() }) + (Number.isFinite(left) ? t('desk.room', { n: left }) : '')),
       h('div', { class: 'dim small' }, t('desk.note'))));
     const pick = await choose<string | null>(t('desk.title'), head, [
       ...items.map((it) => ({ label: it.free ? it.label : t('desk.itemLabel', { label: it.label, n: it.cost }), value: it.id as string | null, kind: 'primary' as const, disabled: !!it.disabled, hint: it.disabled ?? it.detail })),

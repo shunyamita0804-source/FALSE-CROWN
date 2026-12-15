@@ -1,5 +1,5 @@
 {
-  "eng.ls.name": "Last Survival",
+  "ls.light.title": "Reception: flashlight", "ls.light.text": "Clerk: \"We can lend you a flashlight. Shine it in the food store or supply room and the spots that hold something light up (not what or how many). Up to {n} times this match.\"", "ls.light.note": "Costs 1 medal. Other players are not told. You have {n} medals", "ls.light.buy": "Borrow ({n} medals)", "ls.light.skip": "No thanks", "ls.rm.light": "Use flashlight ({n} left)", "ls.rm.lit": "You shine the light. {n} spots glow", "ls.rm.tagLit": "Glowing", "eng.ls.name": "Last Survival",
   "eng.ls.sub": "~ Survive the Deep Freeze ~",
   "eng.ls.summary": "3人で物資を分け合い、仮想空間の奥へ。何ステージ目まで生き残ったかで順位が決まる。",
   "eng.ls.stage": "ステージ {n}",

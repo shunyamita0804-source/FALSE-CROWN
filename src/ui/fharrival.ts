@@ -8,7 +8,8 @@ import { Sound } from '../audio/audio';
 import type { MatchSlot } from '../core/types';
 import type { CharId, NpcId } from '../data/characters';
 import { t } from '../i18n/i18n';
-import { FH_COLORS, FH_PER_COLOR } from '../matches/fh';
+import { FH_COLORS, FH_PER_COLOR, giveSwapTicket, type FhState } from '../matches/fh';
+import { deskBlock, deskPay, npcWantsDesk } from '../core/desk';
 import { moveActor, placeIn, setPathTo, setRouteTo, speedOf } from '../world/sim';
 import { RECEPTION } from '../world/reception';
 import { setReceptionCounter } from '../world/furniture';
@@ -20,6 +21,8 @@ import { releaseZoom, screenZoom } from './asmbrief';
 import { fhCard } from './games/fh';
 
 const key = (day: number, id: CharId) => `fhCard:${day}:${id}`;
+/** 札の交換券の値段（メダル。2026-12-15） */
+const SWAP_COST = 1;
 
 async function fhReception(slot: MatchSlot): Promise<void> {
   const game = G.state!;
@@ -40,8 +43,24 @@ async function fhReception(slot: MatchSlot): Promise<void> {
     talk: () => [],
     notes: () => [got('hero') ? t('fh.arr.back') : t('fh.arr.go')],
     desk: {
-      items: () => (got('hero') ? [] : [{ id: 'fhCard', label: t('fh.arr.item'), detail: t('fh.arr.itemNote', { n: FH_PER_COLOR }), cost: 0, free: true }]),
-      buy: () => {
+      items: () => {
+        // 札の交換券（メダル 1 枚、2026-12-15 本人）：カードを受け取った後に買える。1 試合 1 回、相談の間に手札 1 枚を好きな色へ
+        if (got('hero')) {
+          const st = slot.state as FhState;
+          const block = deskBlock(game, 'hero', SWAP_COST);
+          return [{ id: 'fhSwap', label: t('fh.swap.item'), detail: t('fh.swap.itemNote'), cost: SWAP_COST,
+            disabled: st.swap?.hero ? t('fh.swap.have') : block === 'short' ? t('desk.short', { n: game.actors.hero.pieces }) : undefined }];
+        }
+        return [{ id: 'fhCard', label: t('fh.arr.item'), detail: t('fh.arr.itemNote', { n: FH_PER_COLOR }), cost: 0, free: true }];
+      },
+      buy: (id) => {
+        if (id === 'fhSwap') {
+          const st = slot.state as FhState;
+          if (st.swap?.hero || !deskPay(game, 'hero', SWAP_COST, 'fh:swap')) return null;
+          giveSwapTicket(st, 'hero');
+          save();
+          return h('div', { class: 'col', style: 'gap:6px' }, h('b', null, t('fh.swap.got')), h('div', { class: 'dim small' }, t('fh.swap.how')));
+        }
         game.flags[key(game.day, 'hero')] = true;
         save();
         Sound.se('confirm');
@@ -57,6 +76,9 @@ async function fhReception(slot: MatchSlot): Promise<void> {
         if (!got(id)) {
           if (a.pos.room === RECEPTION) {
             game.flags[key(game.day, id)] = true;
+            // 札の交換券を買うか（性格しだい。買ったことは周りに見えない）
+            const st = slot.state as FhState;
+            if (!st.swap?.[id] && npcWantsDesk(game, id, SWAP_COST, 0.3) && deskPay(game, id, SWAP_COST, 'fh:swap')) giveSwapTicket(st, id);
             a.goal = { kind: 'goto', room: 'main_arena', note: 'fh_back', until: game.simTime + 600_000 };
             setRouteTo(game, a, 'main_arena');
           } else if (a.goal?.note !== 'fh_card') {

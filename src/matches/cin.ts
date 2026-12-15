@@ -222,6 +222,8 @@ export interface CinState {
   asks?: { q: number; stage: number; from: CharId; to: CharId; out?: boolean }[];
   /** 1 文字のおすそ分け（idx は伏せ字の位置） */
   gifts?: CinGift[];
+  /** 受付で買った 1 文字（from＝to＝買った本人。2 メダル・1 お題に 1 回。払えなければ void。2026-12-15 メダルの使い道） */
+  letters?: (CinGift & { paid?: boolean; void?: boolean })[];
   /** 試合の後の関係への反映を済ませた（core/cin_social.ts） */
   socialDone?: boolean;
   live?: boolean;
@@ -283,6 +285,8 @@ export type CinMove =
   | { t: 'meet'; from: CharId }
   /** 答えが分かったチームの人が、まだ解けていない別チームの人に、伏せ字を 1 文字だけこっそり教える（1 問に 1 回。メダルは動かない。2026-12-03 本人） */
   | { t: 'gift'; to: CharId; lane?: number }
+  /** 受付で伏せ字を 1 文字開ける（自分の画面だけ。2 メダル・1 お題に 1 回） */
+  | { t: 'letter'; lane?: number }
   | { t: 'visit' }
   /** aside：受付から戻った時の報告（手番を使わない。「ヒントを買ってくる」と言って出た人。2026-12-04 本人） */
   | { t: 'report'; text: string; aside?: boolean; lane?: number }
@@ -1041,6 +1045,8 @@ export interface CinView {
   /** この段階で受付から戻った時の型（会場の時間だけ。黙っている人は自分から報告しない） */
   errand: ErrandKind | null;
   canBuy: boolean;
+  /** 受付で 1 文字開けられる答え（2 メダル・1 お題に 1 回。開けた後は空） */
+  letterLanes: number[];
   /** この段階でヒントを買ってきてと頼んできた人（自分あて） */
   askedBy: CharId | null;
   /** この段階で自分が頼んだ相手 */
@@ -1150,7 +1156,7 @@ function reportChoices(s: CinState, p: CharId | null, lane = 0): string[] {
 }
 
 /** その人がこの問題でもらった 1 文字 */
-const giftsTo = (s: CinState, p: CharId, lane = 0): CinGift[] => (s.gifts ?? []).filter((x) => x.q === s.qi && x.to === p && x.lane === lane);
+const giftsTo = (s: CinState, p: CharId, lane = 0): CinGift[] => [...(s.gifts ?? []), ...(s.letters ?? []).filter((x) => !x.void)].filter((x) => x.q === s.qi && x.to === p && x.lane === lane);
 /** 本人に届いている 1 文字（会議室の前で会うまで預かりの物は除く） */
 const giftsSeen = (s: CinState, p: CharId, lane = 0): CinGift[] => giftsTo(s, p, lane).filter((x) => !x.held);
 /** from が p あてに預かっている話（会議室の前で会うまで届かない） */
@@ -1169,6 +1175,25 @@ function withGifts(mask: string, gifts: CinGift[]): string {
   const xs = [...mask];
   for (const g of gifts) if (xs[g.idx] === '○') xs[g.idx] = g.ch;
   return xs.join('');
+}
+/** 受付の「伏せ字を 1 文字開ける」の値段 */
+export const CIN_LETTER_COST = 2;
+/**
+ * 受付で 1 文字開けられない理由（null なら買える）。まだ解いている答えで、伏せ字が 2 つ以上残っている時だけ
+ * （最後の 1 文字を開けると答えそのものになるので売らない）。1 お題に 1 回
+ */
+export function letterBlock(s: CinState, p: CharId, lane = 0): 'phase' | 'solved' | 'once' | 'few' | null {
+  if (s.phase !== 'answer') return 'phase';
+  if (!laneSolving(teamOf(s, p), lane)) return 'solved';
+  if ((s.letters ?? []).some((x) => x.q === s.qi && x.from === p && !x.void)) return 'once';
+  const stageIdx = Math.min(s.stage, STAGES) - 1;
+  return [...withGifts(q(s, lane).stages[stageIdx].mask, giftsTo(s, p, lane))].filter((c) => c === '○').length >= 2 ? null : 'few';
+}
+/** 開けていない伏せ字から 1 つ（人・お題・答えで決まる。何度やっても同じ） */
+function hiddenPick(mask: string, key: string): number {
+  const hidden = [...mask].map((c, i) => (c === '○' ? i : -1)).filter((i) => i >= 0);
+  let k = 7; for (const c of key) k = (k * 31 + c.charCodeAt(0)) >>> 0;
+  return hidden[k % hidden.length];
 }
 /** 1 文字を教えられるか（答えが分かったチームの人 → まだ解いているチームの人。1 問に 1 回。開いていない字が残っている） */
 function giftBlock(s: CinState, p: CharId, to: CharId, lane = 0): boolean {
@@ -1287,6 +1312,7 @@ function viewOf(s: CinState, p: CharId | 'spectator', laneIn?: number): CinView 
     bought: me && inQ && !over ? boughtHint(s, me, lane) : null,
     errand: me ? (s.errands ?? []).find((x) => x.q === s.qi && x.stage === s.stage && x.who === me)?.kind ?? null : null,
     canBuy: !!me && buyBlock(s, me) === null,
+    letterLanes: me && inQ && !over ? Array.from({ length: LANES }, (_, i) => i).filter((i) => letterBlock(s, me, i) === null) : [],
     giftsIn: me && inQ ? giftsSeen(s, me, lane) : [],
     out: !!me && stepOutNow(s, me),
     stepOut: tm ? tm.members.filter((m) => stepOutNow(s, m)) : [],
@@ -1538,6 +1564,9 @@ function npcTalk(v: CinView, ctx: AiCtx): CinMove {
   // 仲間に頼まれた（引き受けた）人は、受付で買ってくる
   if (v.askedBy && v.canBuy && ctx.pieces >= A.hintCost) return { t: 'buy' };
   if (v.round === 1 && v.canBuy && ctx.pieces >= A.hintCost && ctx.rng.chance(N.buyChance * (1.2 - ctx.personality.greed / 150))) return { t: 'buy' };
+  // 伏せ字を 1 文字開ける（2 メダル。2 ラウンド目以降、相談が行き詰まった答えに。手元に 1 枚は残す。勝負好きほど、欲張りほど控えめ）
+  if (v.round === 1 && v.stage >= 2 && v.letterLanes.includes(v.lane) && ctx.pieces >= CIN_LETTER_COST + 1
+    && ctx.rng.chance(Math.max(0.02, N.buyChance * 0.6 * (1 + (ctx.personality.risk - 50) / 100 - (ctx.personality.greed - 50) / 120)))) return { t: 'letter', lane: v.lane };
   // 買ったヒントを、組んだ別チームの人へ（信用が高いほど本物を。低い・裏切る気なら別の言葉。手番は使わない）
   // チームごとのヒントの問題：自分のチームのヒントを、組んだ別チームの人へ（取り引き。嘘もある）
   const ownClue = v.clueMode ? v.hints[v.stage - 1] ?? null : v.bought;
@@ -2007,6 +2036,8 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
         if (m.t === 'askbuy') return tm.status === 'solving' && m.to !== p && tm.members.includes(m.to) && buyBlock(s, m.to) === null && !(s.asks ?? []).some((x) => x.q === s.qi && x.stage === s.stage && x.from === p);
         // 会場の時間：受付の窓口でも買える（手番の外。2026-12-04 本人の実機「メダルでヒントが買えない」）
         if (m.t === 'buy' && m.desk) return !!s.live && tm.status === 'solving' && buyBlock(s, p) === null;
+        // 受付の 1 文字（手番の外。NPC は相談の合間に受付へ）
+        if (m.t === 'letter') return letterBlock(s, p, laneOfMove(m)) === null;
         // 仲間に頼まれた人は、手番の外でも受付で買って報告できる（頼まれてすぐ行く）
         const asked = (s.asks ?? []).some((x) => x.q === s.qi && x.stage === s.stage && x.to === p);
         if (asked && tm.status === 'solving' && m.t === 'buy') return buyBlock(s, p) === null;
@@ -2084,13 +2115,19 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
     if (m.t === 'deal') { s.deals.push({ a: p, b: m.to, kind: 'share', q: s.qi, ...(m.pay && (m.pay.by === p || m.pay.by === m.to) ? { pay: { ...m.pay } } : {}) }); return; }
     if (m.t === 'hold') { (s.waiting ??= {})[p] = true; return; }
     if (m.t === 'xhint') { (s.xhints ??= []).push({ q: s.qi, stage: s.stage, lane: laneOfMove(m), from: p, to: m.to, text: m.text.trim(), ...(!m.face && holdWords(s, p, m.to) ? { held: true } : {}) }); return; }
+    if (m.t === 'letter') {
+      const lane = laneOfMove(m);
+      const stageIdx = Math.min(s.stage, STAGES) - 1;
+      const cur = withGifts(q(s, lane).stages[stageIdx].mask, giftsTo(s, p, lane));
+      const idx = hiddenPick(cur, `desk:${p}:${s.qi}:${lane}:${s.seed}`);
+      (s.letters ??= []).push({ q: s.qi, stage: s.stage, lane, from: p, to: p, idx, ch: [...q(s, lane).answer][idx] ?? '' });
+      return;
+    }
     if (m.t === 'gift') {
       const lane = laneOfMove(m);
       const stageIdx = Math.min(s.stage, STAGES) - 1;
       const cur = withGifts(q(s, lane).stages[stageIdx].mask, giftsTo(s, m.to, lane));
-      const hidden = [...cur].map((c, i) => (c === '○' ? i : -1)).filter((i) => i >= 0);
-      let k = 7; for (const c of `${p}>${m.to}:${s.qi}:${lane}`) k = (k * 31 + c.charCodeAt(0)) >>> 0;
-      const idx = hidden[k % hidden.length];
+      const idx = hiddenPick(cur, `${p}>${m.to}:${s.qi}:${lane}`);
       (s.gifts ??= []).push({ q: s.qi, stage: s.stage, lane, from: p, to: m.to, idx, ch: [...q(s, lane).answer][idx] ?? '', ...(holdFor(s, p, m.to) ? { held: true } : {}) });
       s.log.push({ q: s.qi, stage: s.stage, team: tm!.id, who: p, kind: 'gift', text: m.to, lane });
       // 1 文字は本物（答えから取る）なので、渡した時に信用が上がる
@@ -2222,6 +2259,11 @@ export function settleCin(game: GameState, s: CinState): void {
     if (b.paid || b.void) continue;
     if (game.actors[b.who] && deskPay(game, b.who, A.hintCost, `cin:buy:${b.q}:${b.stage}`)) b.paid = true;
     else b.void = true;
+  }
+  for (const x of s.letters ?? []) {
+    if (x.paid || x.void) continue;
+    if (game.actors[x.from] && deskPay(game, x.from, CIN_LETTER_COST, `cin:letter:${x.q}`)) x.paid = true;
+    else x.void = true;
   }
   // 密約・チームの中の出来事を関係と生活の話題へ（core/cin_social.ts）
   applyCinSocial(game, s);

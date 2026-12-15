@@ -177,6 +177,11 @@ export interface LsPerson {
   ic?: { chill?: boolean; calls?: number };
   /** 足元まで行った時の言い方（-1 行かない・0 心配・1 皮肉・2 疑いをまく） */
   visited?: number;
+  /**
+   * 懐中電灯の残りの回数（2026-12-15 本人、メダルの使い道）：受付でメダル 1 枚、1 試合 2 回。
+   * 食糧庫・備品室で照らすと、物の入っている所が光る（中身と数は出ない）。持っていることは周りに見えない
+   */
+  light?: number;
 }
 
 /** 小部屋の中の様子（入った本人だけ。調べる所の中身は調べるまで見えない） */
@@ -193,6 +198,8 @@ export interface LsInRoom {
   tdry?: boolean[];
   /** 食糧庫・備品室の棚・箱・ロッカー */
   spots: { bag: Bag; done: boolean }[];
+  /** 懐中電灯で照らした時の、物の入っている所（調べる所ごと。照らしていなければ無い。2026-12-15） */
+  lit?: boolean[];
   /** 変電室：入った時の他チームの様子（偵察。同じステージ中は変わらない） */
   snap?: LsScout[];
   /** 変電室：今回の自チームの部屋の見込み（探す前の量の幅。品目ごと [下, 上]） */
@@ -304,6 +311,8 @@ export interface LsEvent {
 }
 
 export interface LsState {
+  /** NPC の懐中電灯の貸し出しを済ませた（試合の始めに 1 回。2026-12-15） */
+  lightDone?: boolean;
   /** 2＝12-14 極寒（4ゲージ・備品室・寝室）。1 は前の版の保存（lsMigrate で直す） */
   version: 1 | 2 | 3;
   phase: LsPhase;
@@ -354,6 +363,7 @@ export type LsMove =
   | { t: 'fill'; tank?: number }
   /** 食糧庫の棚・箱、仮眠室の押し入れを調べる */
   | { t: 'search'; spot: number; take?: Bag; blanket?: boolean }
+  | { t: 'light' }
   /** 仮眠室の布団で横になる */
   | { t: 'nap' }
   | { t: 'declare'; n: Bag }
@@ -465,7 +475,9 @@ export interface LsView {
   bag: Bag | null;
   got: Bag | null;
   /** 小部屋の中（本人だけ。中身はまだ調べていない所は伏せる）。変電室は偵察・見込み・温度の記録 */
-  inRoom: { dry: boolean; tdry?: boolean[]; spots: { bag: Bag | null; done: boolean }[]; snap?: LsScout[]; est?: Partial<Record<LsItem, [number, number]>>; log?: { team: number; where: LsChillWhere }[]; leak?: number; leaked?: boolean; broken?: LsTermFn[]; next?: LsLockable[] | null } | null;
+  /** 懐中電灯の残り（買っていなければ null。2026-12-15） */
+  light: number | null;
+  inRoom: { dry: boolean; tdry?: boolean[]; spots: { bag: Bag | null; done: boolean }[]; lit?: boolean[]; snap?: LsScout[]; est?: Partial<Record<LsItem, [number, number]>>; log?: { team: number; where: LsChillWhere }[]; leak?: number; leaked?: boolean; broken?: LsTermFn[]; next?: LsLockable[] | null } | null;
   /** 変電室の通信（自分が出した・受けたもの） */
   calls: LsCall[];
   /** チームをまたいだ秘密の同盟の相手 */
@@ -1108,6 +1120,20 @@ function endStage(s: LsState) {
 }
 
 /** 小部屋に入った時：給水所はタンク、食糧庫・備品室は棚・箱・ロッカーに散らばる */
+/** 懐中電灯の値段（メダル）と、1 試合に照らせる回数（2026-12-15 本人、メダルの使い道） */
+export const LS_LIGHT = { cost: 1, uses: 2 } as const;
+/** 懐中電灯を照らせるか（食糧庫・備品室の中で、残りがあり、この部屋でまだ照らしていない） */
+export function lsCanLight(p: LsPerson | undefined): boolean {
+  return !!p && (p.room === 'food' || p.room === 'supply') && !p.out && !!p.inRoom && !p.inRoom.lit && (p.light ?? 0) > 0 && p.inRoom.spots.some((x) => !x.done);
+}
+/** 懐中電灯を渡す（代金は呼び出し側が受付で払う。core/desk.ts の deskPay） */
+export function lsGiveLight(s: LsState, id: CharId): boolean {
+  const p = s.p[id];
+  if (!p || p.light !== undefined) return false;
+  p.light = LS_LIGHT.uses;
+  return true;
+}
+
 function enterRoom(s: LsState, g: LsTeam, room: LsDest): LsInRoom {
   const r = rng(s);
   const out: LsInRoom = { tank: 0, dry: false, spots: [] };
@@ -1268,6 +1294,8 @@ export function lsValid(s: LsState, id: CharId, m0: LsMove): boolean {
       return s.phase === 'rooms' && p.room === 'water' && !p.out && !!p.inRoom && !p.inRoom.dry && (m.tank === undefined || (Number.isInteger(m.tank) && !!p.inRoom.tanks && m.tank >= 0 && m.tank < p.inRoom.tanks.length && !p.inRoom.tdry?.[m.tank]));
     case 'search':
       return s.phase === 'rooms' && (p.room === 'food' || p.room === 'supply') && !p.out && !!p.inRoom && Number.isInteger(m.spot) && !!p.inRoom.spots[m.spot] && !p.inRoom.spots[m.spot].done && (!m.take || okBag(m.take));
+    case 'light':
+      return lsCanLight(p);
     case 'wear':
       return s.phase !== 'done' && (m.coat === 'coat1' || m.coat === 'coat2') && p.bag[m.coat] > 0;
     case 'bed':
@@ -1474,6 +1502,12 @@ export function lsSubmit(s: LsState, id: CharId, m0: LsMove): void {
         r.dry = r.tdry.every((x) => x);
       } else if (r.tank > 0) { r.tank--; takeInto(p, { ...emptyBag(), water: 1 }); }
       else r.dry = true;
+      break;
+    }
+    case 'light': {
+      // 懐中電灯：物の入っている所が光る（中身と数は出ない）。1 回分減る
+      p.light = (p.light ?? 0) - 1;
+      p.inRoom!.lit = p.inRoom!.spots.map((x) => !x.done && LS_ITEMS.some((it) => x.bag[it] > 0));
       break;
     }
     case 'search': {
@@ -2069,7 +2103,8 @@ export function lsView(s: LsState, who: CharId | 'spectator'): LsView {
     boxTo: g?.boxTo ?? null,
     bag: p ? { ...p.bag } : null,
     got: p ? { ...p.got } : null,
-    inRoom: p?.inRoom && !p.out ? { dry: p.inRoom.dry, tdry: p.inRoom.tdry ? [...p.inRoom.tdry] : undefined, spots: p.inRoom.spots.map((x) => ({ done: x.done, bag: x.done ? { ...x.bag } : null })), ...(p.inRoom.snap ? { snap: structuredClone(p.inRoom.snap), est: { ...p.inRoom.est }, log: [...(p.inRoom.log ?? [])], broken: [...(p.inRoom.broken ?? [])], next: p.inRoom.next === null ? null : p.inRoom.next ? [...p.inRoom.next] : undefined } : {}), ...(p.inRoom.leak !== undefined ? { leak: p.inRoom.leak, leaked: !!p.inRoom.leaked } : {}) } : null,
+    light: p?.light ?? null,
+    inRoom: p?.inRoom && !p.out ? { dry: p.inRoom.dry, tdry: p.inRoom.tdry ? [...p.inRoom.tdry] : undefined, spots: p.inRoom.spots.map((x) => ({ done: x.done, bag: x.done ? { ...x.bag } : null })), ...(p.inRoom.lit ? { lit: [...p.inRoom.lit] } : {}), ...(p.inRoom.snap ? { snap: structuredClone(p.inRoom.snap), est: { ...p.inRoom.est }, log: [...(p.inRoom.log ?? [])], broken: [...(p.inRoom.broken ?? [])], next: p.inRoom.next === null ? null : p.inRoom.next ? [...p.inRoom.next] : undefined } : {}), ...(p.inRoom.leak !== undefined ? { leak: p.inRoom.leak, leaked: !!p.inRoom.leaked } : {}) } : null,
     // 変電室の通信（自分が出した・受けたものだけ。相手が実際に送った数は、受け取った本人にだけ got で見える）
     calls: me ? (s.calls ?? []).filter((c) => c.from === me || c.to === me).map((c) => (c.from === me ? { ...c } : { ...c, send: undefined, gave: c.gave, got: undefined })) : [],
     allies: me ? (s.allies ?? []).filter((x) => x.a === me || x.b === me).map((x) => (x.a === me ? x.b : x.a)) : [],
@@ -2216,6 +2251,7 @@ export const LS: MatchEngine<LsState, LsMove, LsView> = {
     '防寒着は1人1着。厚手ほど体温の減りが小さくなります。カイロはいつでも使えて体温が戻ります。トイレはひとりになれる唯一の場所で、中で口にした物は見えません。',
     '変電室では、他チームの人と1対1で通信できます（協力・情報交換・物のやり取り・依頼。1ステージ4回まで）。どこかのチームの寝室か共用部屋の温度を1回だけ下げられ、誰がやったかは誰にも分かりません。',
     'チームの全員が会議どおりの部屋に入り、申告も本当だったら、次のステージに水1本の補給箱が届きます。誰か1人でも背いた・隠した時は空の箱です（誰のせいかは分かりません）。',
+    '受付（メダル）：チームが決まって奥へ進む前に、懐中電灯を1枚で借りられます。食糧庫・備品室で照らすと、物の入っている所が光ります（中身と数は出ません）。1試合2回まで、借りたことは周りに知らされません。',
   ],
   init(players, r, opts) {
     if (players.length !== 9) throw new Error('ラスト・サバイバルは9人専用です');

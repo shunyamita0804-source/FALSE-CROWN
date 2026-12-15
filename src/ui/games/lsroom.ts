@@ -134,7 +134,7 @@ export function lsRooms(host: LsRoomHost) {
   function drawKey(room: LsSmallRoom): string {
     const r = hero().inRoom;
     if (!inside || inside.room !== room || !r) return `${room}:off`;
-    return `${room}:${nearExit() ? 1 : 0}:${hero().got.water}:${inside.holding ? 1 : 0}:${r.dry ? 1 : 0}:${(r.tdry ?? []).map((x) => (x ? 1 : 0)).join('')}:${r.spots.map((x) => (x.done ? 1 : 0)).join('')}`;
+    return `${room}:${nearExit() ? 1 : 0}:${hero().got.water}:${inside.holding ? 1 : 0}:${r.dry ? 1 : 0}:${(r.tdry ?? []).map((x) => (x ? 1 : 0)).join('')}:${r.spots.map((x) => (x.done ? 1 : 0)).join('')}:${(r.lit ?? []).map((x) => (x ? 1 : 0)).join('')}`;
   }
 
   // ---- 部屋の絵（依頼ZIP「小部屋3つの中」v1、public/assets/ui/ls/field/<room>/） ----
@@ -145,7 +145,7 @@ export function lsRooms(host: LsRoomHost) {
       c.fillRect(0, 0, w, hh);
     }
     if (room === 'water') drawWater(c, r?.tdry ?? (r?.dry ? [true, true, true] : []));
-    else drawSpots(c, room, r?.spots ?? []);
+    else drawSpots(c, room, r?.spots ?? [], r?.lit);
     // 手前の壁と出口
     put(c, lsArt(room, 'front_cold'), 0, hh - T, w, T);
     frontDoor(c, EXIT.x * T + 32, hh - T, hh, nearExit() ? 1 : 0, t('ls.room.toCommon'));
@@ -166,7 +166,7 @@ export function lsRooms(host: LsRoomHost) {
     });
   }
   /** 調べる所の絵（足元のマス x,y に下をそろえる） */
-  function drawSpots(c: CanvasRenderingContext2D, room: LsSmallRoom, spots: { done: boolean }[]) {
+  function drawSpots(c: CanvasRenderingContext2D, room: LsSmallRoom, spots: { done: boolean }[], lit?: boolean[]) {
     // 奥の物から描く（左右の壁・床の物は下の段ほど手前）
     const list = spotsOf(room).map((sp, i) => ({ sp, i })).sort((a, b) => a.sp.y - b.sp.y);
     for (const { sp, i } of list) {
@@ -184,6 +184,18 @@ export function lsRooms(host: LsRoomHost) {
         case 'case': put(c, lsArt('supply', done ? 'case_open' : 'case_closed'), sp.x * T, bottom - 112 - 4, 64, 112); break;
       }
       if (done) tag(c, t('ls.rm.tagDone'), sp.kind === 'slocker' ? sp.x * T + 64 : cx, sp.y <= 2 ? bottom - 14 : bottom + 6);
+      // 懐中電灯で照らした：物の入っている所に、黄色い光の輪と札（中身と数は出ない。2026-12-15）
+      else if (lit?.[i]) {
+        const lx = sp.kind === 'slocker' ? sp.x * T + 64 : cx, ly = bottom - 60;
+        c.save();
+        const g = c.createRadialGradient(lx, ly, 6, lx, ly, 86);
+        g.addColorStop(0, 'rgba(255,226,140,0.55)');
+        g.addColorStop(1, 'rgba(255,226,140,0)');
+        c.fillStyle = g;
+        c.fillRect(lx - 90, ly - 90, 180, 180);
+        c.restore();
+        tag(c, t('ls.rm.tagLit'), lx, sp.y <= 2 ? bottom - 14 : bottom + 6);
+      }
     }
   }
   /** 物の足元の影（床に落ちる影と奥の壁への影）で背景から浮かせる */
@@ -592,7 +604,7 @@ export function lsRooms(host: LsRoomHost) {
     if (!r) return;
     const sr = searchable();
     const sec = Math.max(0, Math.ceil(host.left() / 1000));
-    const key = `${sr ? 1 : 0}:${inside.holding}:${r.dry}:${bagSum(p.bag)}:${bagSum(p.hand)}:${p.bag.coat1}${p.bag.coat2}${p.wear ?? 0}:${JSON.stringify(inside.eat)}:${sec}:${r.spots.map((x) => (x.done ? 1 : 0)).join('')}`;
+    const key = `${sr ? 1 : 0}:${inside.holding}:${r.dry}:${bagSum(p.bag)}:${bagSum(p.hand)}:${p.bag.coat1}${p.bag.coat2}${p.wear ?? 0}:${JSON.stringify(inside.eat)}:${sec}:${r.spots.map((x) => (x.done ? 1 : 0)).join('')}:${p.light ?? '-'}:${r.lit ? 1 : 0}`;
     if (!force && key === inside.key) return;
     inside.key = key;
     const eatTxt = bagSum(inside.eat) > 0 ? useText(inside.eat, 'plan') : '';
@@ -604,6 +616,11 @@ export function lsRooms(host: LsRoomHost) {
     const acts = h('div', { class: 'ls-rhud-acts' });
     // 「調べる」は右下の丸い行動ボタン（fieldAct。2026-12-14 本人）。ここは口にする・着る・出るだけ
     if (LS_USE.some((it) => p.bag[it] + p.hand[it] > 0)) acts.append(button(t('ls.rm.eat'), () => void eatPanel()));
+    // 懐中電灯（受付で借りた人だけ。1 試合 2 回）：物の入っている所が光る
+    if (inside.room !== 'water' && (p.light ?? 0) > 0 && !r.lit) {
+      const m: LsMove = { t: 'light' };
+      if (lsValid(s, 'hero', m)) acts.append(button(t('ls.rm.light', { n: p.light ?? 0 }), () => { if (lsValid(s, 'hero', m)) { host.submit(m); host.after(); Sound.se('deskEffect'); say(t('ls.rm.lit', { n: (hero().inRoom?.lit ?? []).filter(Boolean).length })); paint(true); } }, { kind: 'primary' }));
+    }
     // 見つけた上着はその場で着られる（着ているのは戻れば全員に見える）
     for (const coat of ['coat2', 'coat1'] as const) {
       if (p.bag[coat] > 0 && (p.wear ?? 0) < (coat === 'coat2' ? 2 : 1)) acts.append(button(t('ls.rm.wear', { item: itemName(coat) }), () => { const m: LsMove = { t: 'wear', coat }; if (lsValid(s, 'hero', m)) { host.submit(m); host.after(); Sound.se('lsCoat'); say(t('ls.rm.worn', { item: itemName(coat) })); paint(true); } }));

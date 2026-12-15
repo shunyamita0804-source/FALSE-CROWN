@@ -184,8 +184,12 @@ function insideMove(v: LsView, ctx: AiCtx): LsMove {
         const w = keep ? wearMove(v, me) : null;
         if (w) return w;
       }
-      const left = r.spots.map((x, i) => ({ x, i })).filter((o) => !o.x.done);
+      // 懐中電灯（受付で買った人だけ。1 試合 2 回）：部屋に入ってすぐ照らし、光った所から調べる
+      if ((v.light ?? 0) > 0 && !r.lit && r.spots.every((x) => !x.done)) return { t: 'light' };
+      const left = r.spots.map((x, i) => ({ x, i })).filter((o) => !o.x.done).sort((a, b) => Number(!!r.lit?.[b.i]) - Number(!!r.lit?.[a.i]));
       const done = r.spots.length - left.length;
+      // 照らした後は、光っていない所は調べない（空と分かっている）
+      if (r.lit && left.length && !r.lit[left[0].i]) return leaveMove(v);
       const quit = done >= 6 && ctx.rng.chance(0.12 * (1 - skill(ctx.stats.observation)));
       if (left.length && !quit) return { t: 'search', spot: left[0].i };
     }
