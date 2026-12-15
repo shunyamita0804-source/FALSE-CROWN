@@ -21,7 +21,7 @@ import { lsCanBed, lsCanVisit, lsSleepGain, lsTeamOf, lsValid, type LsEvent, typ
 import { setFieldRules } from '../../world/fieldrules';
 import { ROOMS } from '../../world/maps';
 import { placeIn, setPathTo } from '../../world/sim';
-import { faceSource } from '../art';
+import { faceSource, sleepFaceUrl } from '../art';
 import { button, choose, closeLayer, fade, h, openLayer, type Layer } from '../dom';
 import { canvasImage, setWorldCanvas } from '../worldcanvas';
 import { lsArt, put } from './lsart';
@@ -144,10 +144,14 @@ export function lsBedroom(host: LsBedHost) {
       else put(c, art(`pillow_${q}`), x, y, 128, 192);
       if (n === 0) { put(c, art(`cover_${q}_0`), x, y, 128, 192); }
       else {
+        // 寝顔の絵がある人は掛け布団の下から（あごが布団に隠れる。12-15 本人「真ん中がいい」）、無い人は丸い顔を布団の上に
+        const spots = n >= 2 ? [x + 42, x + 86] : [x + 64];
+        const r = n >= 2 ? 19 : 22;
+        const two = inBed.slice(0, 2);
+        const slept = two.map((id, k) => drawSleepFace(c, id, spots[k], y + 50, r));
         put(c, art(`cover_${q}_${n}`), x, y + COVER_DY, 128, 192 * COVER_SY);
         if (inBed.some((id) => s.p[id].bag.blanket > 0)) put(c, art(`blanket_${n}`), x, y + COVER_DY, 128, 192 * COVER_SY);
-        const spots = n >= 2 ? [x + 42, x + 86] : [x + 64];
-        inBed.slice(0, 2).forEach((id, k) => { drawFace(c, id, spots[k], y + 54, n >= 2 ? 19 : 22); heads.set(id, { x: spots[k], y: y + 54 }); });
+        two.forEach((id, k) => { if (!slept[k]) drawFace(c, id, spots[k], y + 54, r); heads.set(id, { x: spots[k], y: y + 54 }); });
       }
       // 札（厚い・薄い）
       tag(c, t(b.good ? 'ls.sleep.tagGood' : 'ls.sleep.tagPoor'), x + 64, y + 180);
@@ -164,7 +168,8 @@ export function lsBedroom(host: LsBedHost) {
       // 縦長の布を横に寝かせる（絵の上＝枕が左）
       if (im) { c.save(); c.translate(x, y + FLOOR_H); c.rotate(-Math.PI / 2); c.drawImage(im, 0, 0, FLOOR_H, FLOOR_W); c.restore(); }
       const spots = m >= 2 ? [y + FLOOR_H / 2 - 20, y + FLOOR_H / 2 + 20] : [y + FLOOR_H / 2];
-      ids.slice(0, 2).forEach((id, j) => { drawFace(c, id, x + 30, spots[j], m >= 2 ? 17 : 20); heads.set(id, { x: x + 30, y: spots[j] }); });
+      // 頭が左・体が右へ寝かせた形なので、寝顔は左へ90度倒して（あごが右）
+      ids.slice(0, 2).forEach((id, j) => { if (!drawSleepFace(c, id, x + 30, spots[j], m >= 2 ? 17 : 20, true)) drawFace(c, id, x + 30, spots[j], m >= 2 ? 17 : 20); heads.set(id, { x: x + 30, y: spots[j] }); });
     });
     // 暖房：チームの誰かが持っていれば置き場に（2つ目は右の置き場。温かさは全員に同じで1つ分）
     const nHeat = Math.min(2, heatNow());
@@ -276,6 +281,19 @@ export function lsBedroom(host: LsBedHost) {
     const glow = art('heater_glow');
     if (glow) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.8; c.drawImage(glow, x + 20 - 60, y + 36 - 60, 120, 120); c.restore(); }
     if (!put(c, art('heater_on'), x, y - 4, 40, 60)) { c.fillStyle = '#3c3f44'; c.fillRect(x, y, 36, 46); }
+  }
+  /** 寝顔の絵（頭と髪だけ）を描く。絵が無い・まだ読めていなければ false（丸い顔で代わりに） */
+  function drawSleepFace(c: CanvasRenderingContext2D, id: CharId, cx: number, cy: number, r: number, side = false): boolean {
+    const url = sleepFaceUrl(id);
+    const im = url ? canvasImage(url) : null;
+    if (!im) return false;
+    const S = r * (r >= 22 ? 3.2 : 2.9); // 1人の布団は少し大きく（2人の時は顔が並ぶので詰める）
+    c.save();
+    c.translate(cx, cy);
+    if (side) c.rotate(-Math.PI / 2);
+    c.drawImage(im, -S / 2, -S / 2, S, S);
+    c.restore();
+    return true;
   }
   function drawFace(c: CanvasRenderingContext2D, id: CharId, cx: number, cy: number, r: number) {
     const src = faceSource(id);
