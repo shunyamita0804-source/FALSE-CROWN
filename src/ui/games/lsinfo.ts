@@ -244,8 +244,14 @@ export function lsInfoRoom(host: LsInfoHost) {
     const sec = Math.max(0, Math.ceil(host.left() / 1000));
     const now = performance.now();
     const pend = [...reveal.values()].some((x) => x > now) ? 1 : 0;
-    const key = `${term.screen}|${sec}|${JSON.stringify(term.draft)}|${JSON.stringify(calls())}|${hero().ic?.chill ? 1 : 0}|${bagSum(hero().bag)}|${pend}|${visitLog.length}`;
-    if (!force && key === term.key) return;
+    const key = `${term.screen}|${JSON.stringify(term.draft)}|${JSON.stringify(calls())}|${hero().ic?.chill ? 1 : 0}|${bagSum(hero().bag)}|${pend}|${visitLog.length}`;
+    // 残り秒だけが変わった時は数字だけ書き換える（毎秒描き直すと、下へスクロールしても上へ戻ってしまう。12-15 本人）
+    if (!force && key === term.key) {
+      const tm = term.el.querySelector<HTMLElement>('.ls-term-bar .time');
+      if (tm) { tm.textContent = t('ls.term.left', { n: sec }); tm.classList.toggle('low', sec <= 10); }
+      return;
+    }
+    const keep = term.key.split('|')[0] === term.screen ? [...term.el.querySelectorAll<HTMLElement>('.ls-term-left, .ls-term-right')].map((x) => x.scrollTop) : [];
     term.key = key;
     const sc = term.screen;
     const bar = h('div', { class: 'ls-term-bar' },
@@ -266,6 +272,7 @@ export function lsInfoRoom(host: LsInfoHost) {
     const inc = incoming();
     if (inc) box.append(callCard(inc));
     term.el.replaceChildren(box);
+    if (keep.length) box.querySelectorAll<HTMLElement>('.ls-term-left, .ls-term-right').forEach((x, i) => { x.scrollTop = keep[i] ?? 0; });
   }
 
   function screenBody(sc: Screen): HTMLElement[] {

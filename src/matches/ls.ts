@@ -169,6 +169,8 @@ export interface LsPerson {
   bed?: number;
   /** 「一緒に寝ていい？」を頼んだ回数（1晩2回まで＝1回だけ食い下がれる） */
   bedTries?: number;
+  /** 相手ごとに頼んだ回数（12-15 本人：断られても、ほかの人には頼める。同じ人には1回だけ食い下がれる） */
+  bedTo?: Partial<Record<CharId, number>>;
   /** 2人が1枚に寝て、外された（その夜、足元まで行ける） */
   leftOut?: boolean;
   /** 変電室でこのステージにしたこと（温度を下げる操作は1回・通信の回数） */
@@ -292,7 +294,7 @@ export interface LsEvent {
   reason?: LsReason;
   vis?: CharId[];
   /** 起きた時：休養と体温の回復・寝た所 */
-  sleep?: { r: number; t: number; where: 'good' | 'poor' | 'tatami'; two: boolean };
+  sleep?: { r: number; t: number; where: 'good' | 'poor' | 'tatami'; two: boolean; /** 寝る前の休養・体温（12-15 本人：上がり方を大画面で） */ r0?: number; t0?: number; /** 一緒に寝た人 */ mate?: CharId };
   /** 布団の番号 */
   bed?: number;
   /** 温度が下げられた所 */
@@ -647,7 +649,7 @@ function beginStage(s: LsState) {
     }
     g.honest = true;
     for (const id of alive) {
-      Object.assign(s.p[id], { plan: null, ready: false, room: null, out: false, got: emptyBag(), inRoom: null, hand: emptyBag(), lockedOut: null, decl: null, ask: undefined, asked: false, appeal: undefined, gave: false, ate: null, next: false, chat: false, cv: undefined, cookAnswered: false, wc: 0, bed: undefined, bedTries: 0, leftOut: undefined, visited: undefined, ic: undefined });
+      Object.assign(s.p[id], { plan: null, ready: false, room: null, out: false, got: emptyBag(), inRoom: null, hand: emptyBag(), lockedOut: null, decl: null, ask: undefined, asked: false, appeal: undefined, gave: false, ate: null, next: false, chat: false, cv: undefined, cookAnswered: false, wc: 0, bed: undefined, bedTries: 0, bedTo: {}, leftOut: undefined, visited: undefined, ic: undefined });
     }
     // 組は毎ステージ少し薄れる（12-14：2対1が固まりきらない・組み替わりの余地）
     const fade = P.trust.fade ?? 1;
@@ -978,11 +980,11 @@ function toSleep(s: LsState) {
     g.beds = (g.beds ?? [{ good: false, people: [] }]).map((b) => ({ good: b.good, people: [] }));
     g.bedAsks = [];
   }
-  for (const id of aliveAll(s)) Object.assign(s.p[id], { bed: undefined, bedTries: 0, leftOut: undefined, visited: undefined });
+  for (const id of aliveAll(s)) Object.assign(s.p[id], { bed: undefined, bedTries: 0, bedTo: {}, leftOut: undefined, visited: undefined });
   setPhase(s, 'sleep');
   if (!pendingOf(s).length) resolveSleep(s);
 }
-/** 「一緒に」と頼める布団か（1人が寝ていて、頼んだ回数が2回まで＝断られても1回だけ食い下がれる） */
+/** 「一緒に」と頼める布団か（1人が寝ていて、その人に頼んだ回数が2回まで＝断られても1回だけ食い下がれる。ほかの人には別に頼める） */
 export function lsCanBed(s: LsState, id: CharId, bed: number): boolean {
   const p = s.p[id];
   const g = lsTeamOf(s, id);
@@ -992,7 +994,7 @@ export function lsCanBed(s: LsState, id: CharId, bed: number): boolean {
   if (!Number.isInteger(bed) || !b || b.people.length >= 2) return false;
   if (b.people.length === 0) return true;
   // 寝ている人が返事待ちの頼みを受けている時は、重ねて頼めない
-  return (p.bedTries ?? 0) < 2 && !(g.bedAsks ?? []).some((x) => x.bed === bed);
+  return (p.bedTo?.[b.people[0]] ?? 0) < 2 && !(g.bedAsks ?? []).some((x) => x.bed === bed);
 }
 /** 外された人が、もう寝床を決めていて、まだ足元へ行くか決めていない（2人の布団がある時だけ） */
 export function lsCanVisit(s: LsState, id: CharId): boolean {
@@ -1039,10 +1041,13 @@ function resolveSleep(s: LsState) {
     for (const id of alive) {
       const p = s.p[id];
       const x = gain.get(id)!;
+      const r0 = p.g.r;
+      const t0 = p.g.t;
       p.g.r = clamp(p.g.r + x.r);
       p.g.t = clamp(p.g.t + x.t);
       const i = where(id);
-      ev(s, ti, { kind: 'slept', who: id, sleep: { r: x.r, t: x.t, where: i < 0 ? 'tatami' : beds[i].good ? 'good' : 'poor', two: i >= 0 && beds[i].people.length >= 2 } });
+      const mate = i >= 0 ? beds[i].people.find((o) => o !== id) : undefined;
+      ev(s, ti, { kind: 'slept', who: id, sleep: { r: x.r, t: x.t, where: i < 0 ? 'tatami' : beds[i].good ? 'good' : 'poor', two: i >= 0 && beds[i].people.length >= 2, r0, t0, ...(mate ? { mate } : {}) } });
       p.bag.blanket = 0;
       p.bag.heater = 0;
       p.known.blanket = 0;
@@ -1495,6 +1500,7 @@ export function lsSubmit(s: LsState, id: CharId, m0: LsMove): void {
           ev(s, ti, { kind: 'bed', who: id, bed: m.bed, reason: b.good ? 'team' : 'gauge' });
         } else {
           p.bedTries = (p.bedTries ?? 0) + 1;
+          (p.bedTo ??= {})[b.people[0]] = (p.bedTo[b.people[0]] ?? 0) + 1;
           (g.bedAsks ??= []).push({ from: id, to: b.people[0], bed: m.bed });
           ev(s, ti, { kind: 'bedAsk', who: id, to: b.people[0], bed: m.bed });
         }
