@@ -5718,3 +5718,78 @@ body.fc-hint-act-on .touch-act button { animation: arrivalPulse 1s ease-in-out i
 .sl-flow .sl-card { min-width: 0; padding: 8px 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .sl-flow .sl-card b { white-space: nowrap; font-size: 0.92em; }
 .sl-flow .cer-arrow { align-self: center; }
+
+/* ===== テリトリー v2 の会議（src/ui/games/ctmeet.ts、2026-12-15）：左に盤を大きく、右に議題・案・操作・台詞 ===== */
+.ctm-overlay { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; align-items: stretch !important; justify-content: stretch !important; background: radial-gradient(ellipse at 30% 40%, rgba(30,26,46,0.97), rgba(8,8,16,0.98)); }
+.ctm { display: flex; gap: 12px; width: 100%; height: 100%; box-sizing: border-box; padding: calc(8px + var(--safe-top)) calc(10px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(10px + var(--safe-left)); }
+.ctm-left { flex: none; display: flex; align-items: center; justify-content: center; }
+.ctm-right { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.ctm-head { display: flex; align-items: baseline; gap: 8px; padding-right: 4px; }
+.ctm-head b { color: var(--gold2); font-size: 0.95em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctm-agenda { display: flex; gap: 4px; flex-wrap: wrap; }
+.ctm-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px 2px 3px; border-radius: 999px; font-size: 0.78em; color: #b8b2a2; background: rgba(255,255,255,0.05); border: 1px solid rgba(216,178,90,0.18); }
+.ctm-chip b { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: rgba(255,255,255,0.08); font-size: 0.85em; }
+.ctm-chip.done { color: #8fbf8f; border-color: rgba(120,190,120,0.35); }
+.ctm-chip.done b { background: rgba(120,190,120,0.3); }
+.ctm-chip.now { color: #1a1206; background: var(--gold); border-color: var(--gold); font-weight: 700; }
+.ctm-chip.now b { background: rgba(0,0,0,0.18); }
+.ctm-mid { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; }
+.ctm-rows { display: flex; flex-direction: column; gap: 3px; }
+.ctm-which { color: var(--gold2); }
+.ctm-row { display: flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 10px; background: rgba(255,255,255,0.04); border: 1px solid transparent; min-height: 38px; }
+.ctm-row .face { width: 30px; height: 30px; flex: none; }
+.ctm-row .nm { white-space: nowrap; }
+.ctm-row.tap { cursor: pointer; }
+.ctm-row.sel { border-color: var(--gold); background: rgba(216,178,90,0.12); }
+.ctm-info { color: #c9c2b0; margin-left: auto; text-align: right; }
+.ctm-info.warn { color: #f0b060; }
+.ctm-info.bad { color: #ef7d6e; }
+.ctm-swap { color: var(--gold2); padding-left: 8px; }
+.ctm-order { display: flex; gap: 3px; flex-wrap: wrap; }
+.ctm-oc { display: inline-flex; align-items: center; gap: 2px; padding: 1px 4px 1px 2px; border-radius: 8px; background: rgba(255,255,255,0.05); border: 1px solid transparent; }
+.ctm-oc .k { font-size: 0.7em; color: #9a9384; min-width: 10px; text-align: center; }
+.ctm-oc .face { width: 22px; height: 22px; }
+.ctm-oc .ct-badge.sm { --bs: 20px; }
+.ctm-oc.team { border-color: rgba(216,178,90,0.45); }
+.ctm-oc.now { background: rgba(216,178,90,0.25); border-color: var(--gold); }
+.ctm-oc.ng { opacity: 0.55; }
+.ctm-cmp { display: flex; gap: 6px; }
+.ctm-cmp-col { flex: 1; padding: 4px 8px; border-radius: 8px; background: rgba(255,255,255,0.05); display: flex; flex-direction: column; gap: 1px; }
+.ctm-cmp-col b { color: var(--gold2); }
+.ctm-cmp .warn { color: #f0b060; }
+.ctm-cmp .bad { color: #ef7d6e; }
+.ctm-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ctm-cmdrow { display: flex; align-items: center; gap: 8px; }
+.ctm-cmds { flex: 1; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.ctm-cmds .btn { min-height: 40px; }
+.ctm-x { flex: none; position: static !important; }
+.ctm-say { display: flex; align-items: flex-start; gap: 8px; padding: 7px 10px; min-height: 58px; border-radius: 12px; background: rgba(10,10,20,0.88); border: 1px solid rgba(216,178,90,0.35); }
+.ctm-say .face { width: 40px; height: 40px; flex: none; }
+.ctm-line { font-size: 0.9em; line-height: 1.45; }
+/* 盤の印：読み合わせの予想（ほかの人の駒は半透明のタイル）・今読んでいる人・石 1 つで止まるマス・削るマス */
+.ct-guess { opacity: 0.45; }
+.ct-guess.focus, .ct-plan.focus { opacity: 0.95; outline: 3px solid rgba(255,225,140,0.95); outline-offset: -2px; }
+.ct-cell > .ct-badge.plan { opacity: 0.8; }
+.ct-choke { inset: 10% !important; border-radius: 4px; border: 3px solid #ff4a3d; box-shadow: 0 0 10px rgba(255,74,61,0.8); z-index: 3; }
+.ct-cutmark { inset: 0 !important; z-index: 3; }
+.ct-cutmark::before, .ct-cutmark::after { content: ''; position: absolute; left: 50%; top: 14%; width: 4px; height: 72%; margin-left: -2px; background: #ff5a4a; border-radius: 2px; box-shadow: 0 0 4px rgba(0,0,0,0.8); }
+.ct-cutmark::before { transform: rotate(45deg); }
+.ct-cutmark::after { transform: rotate(-45deg); }
+.ct-stonepick { display: flex; align-items: center; gap: 6px; }
+/* 卓を囲む席の札（テリトリー v2 の取る・置く。src/ui/games/ct.ts seatRing） */
+.ct-seats { display: flex; gap: 8px; justify-content: center; flex-wrap: nowrap; }
+.ct-seat { position: relative; display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px 4px 4px; border-radius: 999px; background: rgba(10,12,26,0.78); border: 2px solid rgba(216,178,90,0.22); box-shadow: 0 3px 8px rgba(0,0,0,0.45); }
+.ct-seat .face { width: 38px; height: 38px; flex: none; }
+.ct-seat .nm { font-size: 0.9em; white-space: nowrap; }
+.ct-seat-no { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: rgba(255,255,255,0.1); font-size: 0.75em; color: #cfc6ae; }
+.ct-seat.me { border-color: rgba(216,178,90,0.6); }
+.ct-seat.done { opacity: 0.82; }
+.ct-seat.now { border-color: var(--gold); background: rgba(60,48,20,0.9); box-shadow: 0 0 0 3px rgba(216,178,90,0.35), 0 0 18px rgba(255,210,110,0.55); }
+.ct-seat.pop .ct-res, .ct-seat.pop > .ct-badge { animation: ct-pop 0.7s ease-out; }
+@keyframes ct-pop { 0% { transform: scale(0.4) translateY(8px); opacity: 0; } 60% { transform: scale(1.3); opacity: 1; } 100% { transform: scale(1); } }
+.ct-seat-tag { position: absolute; top: -10px; right: -6px; padding: 1px 7px; border-radius: 999px; font-size: 0.7em; font-weight: 700; white-space: nowrap; }
+.ct-seat-tag.broke { background: #c8473b; color: #fff; }
+.ct-seat-tag.blocked { background: #5a6478; color: #e8ecf4; }
+.ct-v2 .ct-left { gap: 8px; }
+.ct-board-wrap.drop .ct-cell.fresh > .ct-tile, .ct-board-wrap.drop .ct-cell.fresh > .ct-stone { animation: ct-drop 0.6s cubic-bezier(.2,.9,.3,1.2); }
+@keyframes ct-drop { 0% { transform: translateY(-40px) scale(1.4); opacity: 0; } 100% { transform: none; opacity: 1; } }

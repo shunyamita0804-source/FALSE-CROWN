@@ -18,12 +18,12 @@ import { rel, rngOf, shortName } from '../../core/state';
 import type { MatchSlot } from '../../core/types';
 import type { CharId, NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
-import { boardFor, swapEarned, swapKept, canOffer, cellsAt, CT, ctForecast, ctIdea, CT_NUMS, CT_ROUNDS, freeCells, occOf, orientsOf, planVerdict, stockOf, type CtArea, type CtMove, type CtOffer, type CtReq, type CtState, type CtTerm, type CtView, type PlanVerdict } from '../../matches/ct';
+import { boardFor, swapEarned, swapKept, canOffer, cellsAt, CT, ctForecast, ctIdea, CT_NUMS, CT_ROUNDS, ctShaveNeed, CT_SHAVE_COST, freeCells, occOf, orientsOf, planVerdict, stockOf, type CtArea, type CtMove, type CtOffer, type CtReq, type CtState, type CtTerm, type CtView, type PlanVerdict } from '../../matches/ct';
 import { consultScore, roomById, STRATEGY_ROOMS, type StrategyRoom } from '../../core/strategy';
 import { say } from '../../npc/lines';
 import { ROOMS } from '../../world/maps';
 import { distToMeeting, isMeetingRoom, MEETING_CAPACITY, MEETING_MAPS, walkOutOfMeeting, walkToMeeting } from '../../world/meeting';
-import { collisionOf, dirTo, enterDoor, moveActor, setPathTo, speedOf } from '../../world/sim';
+import { collisionOf, dirTo, enterDoor, moveActor, setPathTo, setRouteTo, speedOf } from '../../world/sim';
 import { nearestFree } from '../../world/path';
 import { face } from '../art';
 import { alertDialog, autoFit, button, choose, clear, closeLayer, closeX, h, openLayer, toast, type Layer } from '../dom';
@@ -36,6 +36,9 @@ import { boardEl, drawBoard, numBadge, pieceEl } from '../ctboard';
 import { atFor, colorIn, tableName } from './ct';
 import { isTrueAlly } from '../../core/friendship';
 import { ctLine } from './ctlines';
+import { openCtMeeting } from './ctmeet';
+import { RECEPTION, recState, reserveQueue } from '../../world/reception';
+import { deskBlock, deskPay, npcWantsDesk } from '../../core/desk';
 
 /** 卓（data/match_furniture.json の ct_table_a・ct_table_b）の天板のくぼみ（ワールド座標）。納品の光の範囲から少し内側 */
 export const CT_TABLES = [
@@ -176,6 +179,20 @@ export function ctHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const meetsDone = new Set<number>();
   const busyRooms = () => new Set<string>([...npcMeets.keys(), ...(room ? [room.id] : [])]);
   const leftMs = () => Math.max(0, total() - ui.elapsed());
+  /** 受付へ「1 マス削る」を買いに行く NPC（v2・取った後の相談。読み合わせで自分の駒が入りにくい人。何を買ったかは周りに見えない） */
+  const shaveTrips = new Set<NpcId>();
+  const shaveDecided = new Set<NpcId>();
+  const considerShave = (id: NpcId) => {
+    if (step !== 1 || shaveDecided.has(id) || ui.elapsed() < total() * (0.2 + (hashOf(id) % 7) * 0.03)) return;
+    shaveDecided.add(id);
+    const need = ctShaveNeed(view(id));
+    if (need < 0.1 || !npcWantsDesk(s, id, CT_SHAVE_COST, need)) return;
+    const a = s.actors[id];
+    if (leftMs() < 40_000 || a.pos.room !== 'main_arena' || typeof reserveQueue(s, id) !== 'number') return;
+    a.goal = { kind: 'goto', room: RECEPTION, note: 'reception', until: s.simTime + total() };
+    if (!setRouteTo(s, a, RECEPTION)) { a.goal = undefined; recState(s).queue = recState(s).queue.map((x) => (x === id ? null : x)); return; }
+    shaveTrips.add(id);
+  };
   const move = (dt: number) => {
     if (!live()) return;
     const hero = s.actors.hero.pos;
@@ -195,9 +212,22 @@ export function ctHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (redo <= 0 && dirty.size) { redo = 800; for (const id of [...dirty]) { dirty.delete(id); reconsider(id); } }
     for (const id of npcs) {
       const a = s.actors[id];
+      // 受付への行き帰り（受付室の中は world/reception.ts の tickReception が歩かせる）
+      const note = a.goal?.note;
+      if (shaveTrips.has(id) || note === 'reception' || note === 'reception_done') {
+        if (shaveTrips.has(id) && (recState(s).leaving[id] !== undefined || note === 'reception_done')) {
+          shaveTrips.delete(id);
+          delete s.flags[`rcp:${s.day}:${id}`];
+          if (view(id).canShave && deskPay(s, id, CT_SHAVE_COST, 'ct:shave')) npcMove(id, { t: 'shave' });
+        }
+        if (note === 'reception_done' && a.pos.room === 'main_arena' && !a.step && !a.path.length && !a.route.length) { a.goal = undefined; continue; }
+        if (a.pos.room !== RECEPTION || note === 'reception_done') moveActor(s, a, dt, speedOf(id));
+        continue;
+      }
       if (room?.members.includes(id)) { if ((a.busyUntil ?? 0) <= s.simTime) walkToMeeting(s, a, room.id, dt); continue; }
       const nmt = [...npcMeets.entries()].find(([, x]) => x.members.includes(id));
       if (nmt) { walkToMeeting(s, a, nmt[0], dt); continue; }
+      considerShave(id);
       if (isMeetingRoom(a.pos.room)) { walkOutOfMeeting(s, a, dt); continue; }
       if (a.pos.room !== 'main_arena') continue;
       if ((a.busyUntil ?? 0) > s.simTime) { if (a.step) moveActor(s, a, dt, speedOf(id)); continue; }
@@ -323,7 +353,19 @@ export function ctHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const arrived = () => (room?.members ?? []).filter((m) => s.actors[m].pos.room === MEETING_MAPS[roomId]);
     const coming = () => (room?.members ?? []).filter((m) => s.actors[m].pos.room !== MEETING_MAPS[roomId]);
     reopen = () => { if (!menuClose && s.actors.hero.pos.room === MEETING_MAPS[roomId]) void openRoom(roomId); };
-    if (step !== null) boarded.add(`${round}:${step}`);
+    if (step !== null) {
+      // v2：組んだ 2 人の会議の画面（相方が議題を順に出す。ui/games/ctmeet.ts）
+      boarded.add(`${round}:${step}`);
+      const pt = partner()!;
+      const res = await openCtMeeting({
+        game: s, st, view, partner: pt, step, round, roomName: r.name, live,
+        arrived: () => s.actors[pt]?.pos.room === MEETING_MAPS[roomId],
+        nm, say: say2, submit, npcMove, touched: (p) => dirty.add(p), onOpen: (c) => { menuClose = c; },
+      });
+      menuClose = null;
+      if (res === 'done') toast(t('ct.board.sayDone'), 'good', 2600);
+      return;
+    }
     const res = await planBoard(step !== null ? [partner()!] : arrived(), { name: r.name, arrived, coming, leave: exitRoom, onOpen: (c) => { menuClose = c; } });
     menuClose = null;
     if (res === 'done') toast(t('ct.board.sayDone'), 'good', 2600); else if (res === 'fail') toast(t('ct.board.sayFail'), 'info', 2600);
@@ -668,7 +710,7 @@ export function ctHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const pt = partner();
     if (pt === npc) {
       out.push({ head: 'deal', label: t('ct2.cmdMeet'), hint: t('ct2.hint.meet'), icon: 'contract', disabled: !live(), run: () => { void meetNow(); } });
-    } else {
+    } else if (step === 0 && !pt) {
       const theirs = st().teams?.[round]?.[npc];
       out.push({
         head: 'deal', label: t('ct2.cmdTeam'), icon: 'cmd_gate_coop', disabled: !live() || !!pt || refused.has(npc),
@@ -689,18 +731,8 @@ export function ctHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         },
       });
     }
-    const others = st().players.filter((x) => x !== 'hero' && x !== npc && sameTable(x));
-    out.push({
-      head: 'deal', label: t('ct.card.block'), hint: t('ct.hint.block'), disabled: !others.length,
-      run: async (api) => {
-        const r = await composeCard<string>({ title: t('ct.card.block'), who: others, name: nm, send: t('tc.sendDeal'),
-          sentence: (w) => t('ct.s.block', { name: w ? nm(w) : t('tc.someone') }), note: (w) => (w ? t('ct.blockNote', { name: nm(w) }) : null) });
-        if (!r?.who || !live()) return;
-        const o = sendCard(npc, api, { kind: 'block', to: npc, about: r.who });
-        if (o) api.say(say2(npc, o.replies[npc] === 'yes' ? 'deal_ok' : 'block_no'));
-      },
-    });
-    out.push({ head: 'promise', label: t('ct.card.info'), icon: 'cmd_promise_check', run: () => openInfo() });
+    // 「ふさごう」「約束」の札は v2 では出さない（2026-12-15 本人「組んでないのに塞ごうとかできていいの？」→ ふさぐ話は組んだ相手との会議の中だけ。
+    // 約束・聞いた話は帯の「情報・約束」で見る）。札は 聞く・伝える・組む（会議）の 3 つまで
     return out;
   };
 
@@ -850,6 +882,22 @@ export function ctHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     dispose: () => { if (step !== null) for (const letter of Object.keys(MEETING_MAPS)) setScreenProvider(MEETING_MAPS[letter], null); },
     reopenRoom: () => reopen?.(),
     wants: (npc) => live() && (toHero(npc).length > 0 || view().inbox.some((o) => o.from === npc)),
+    // 管理人の窓口（取った後の相談の間だけ）：「1 マス削る」メダル 2 枚（2026-12-15 本人の決定。docs/medals.md）
+    desk: step !== 1 ? undefined : {
+      items: () => {
+        const v = view();
+        const n = v.tables[myTable].picks.hero;
+        const block = deskBlock(s, 'hero', CT_SHAVE_COST);
+        const bought = st().shaved?.hero !== undefined;
+        return [{ id: 'ctShave', label: t('ct2m.shaveItem'), detail: t('ct2m.shaveDetail'), cost: CT_SHAVE_COST,
+          disabled: !live() ? t('desk.cg.closed') : bought ? t(v.shave ? 'ct2m.shaveHave' : 'ct2m.shaveUsed') : n !== undefined && !v.canShave ? t('ct2m.shaveSmall') : block === 'short' ? t('desk.short', { n: s.actors.hero.pieces }) : undefined }];
+      },
+      buy: (id) => {
+        if (id !== 'ctShave' || !live() || !view().canShave || !deskPay(s, 'hero', CT_SHAVE_COST, 'ct:shave')) return null;
+        submit({ t: 'shave' });
+        return h('div', { class: 'col', style: 'gap:6px' }, h('b', null, t('ct2m.shaveGot')), h('div', { class: 'dim small' }, t('ct2m.shaveHow')));
+      },
+    },
     info: openInfo,
     talk,
     opening: (npc, api) => answerOffers(npc, api),

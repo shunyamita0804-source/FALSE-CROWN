@@ -153,7 +153,8 @@ const { newPhoneContext } = require('./iphone.cjs');
     await shot('R1取る前_会話→聞く');
     check('R1取る前_会話→聞く：答えの後、会話の並びと × に戻る', await page.locator('.talk-x').isVisible().catch(() => false), String((await info()).top));
     await tapSel('.talk-x'); await wait(600);
-    for (const sub of ['伝える', '頼む・組む', '約束']) {
+    // v2 の会話の札は聞く・伝える・頼む・組む（組むの 1 枚だけなので押すとそのまま組む。ふさぐ・約束の札は無い）
+    for (const sub of ['伝える']) {
       await openTalk(npcs[0]);
       await probe(`R1取る前_会話→${sub}`, () => tapBtn(new RegExp(`^${sub}$`)), 'talk');
       await tapSel('.talk-x'); await wait(600);
@@ -188,10 +189,10 @@ const { newPhoneContext } = require('./iphone.cjs');
       await probe('R1取る前_作戦メニューで開き直す', () => tapSel('.strat-menu-btn'));
       // 作戦ボードの中で開く小窓（あれば）
       await tapSel('.strat-menu-btn'); await wait(900);
-      const inner = await page.evaluate(() => [...document.querySelectorAll('.ct-pb-panel button')].filter((b) => b.offsetParent).map((b) => (b.innerText || b.getAttribute('aria-label') || '').trim()));
+      const inner = await page.evaluate(() => [...document.querySelectorAll('.ctm button')].filter((b) => b.offsetParent).map((b) => (b.innerText || b.getAttribute('aria-label') || '').trim()));
       console.log('   作戦ボードの中のボタン:', inner.join(' | '));
       await shot('R1_planboard');
-      await tapSel('.ct-pb-panel .panel-x'); await wait(700);
+      await tapSel('.ctm-x'); await wait(700);
       await probe('R1取る前_会議室で準備完了の確認', () => tapSel('.hall-ready'));
     }
 

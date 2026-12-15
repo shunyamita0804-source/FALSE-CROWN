@@ -76,31 +76,28 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
       const room = await page.evaluate((pt) => { const { G } = window.__fc; for (let k = 0; k < 400; k++) { const r = G.state.actors[pt].pos.room; if (r.startsWith('meeting_')) return r; G.tick(100); } return null; }, s.partner);
       lastRoom = room ?? lastRoom;
       const target = lastRoom ?? 'meeting_a';
-      for (let k = 0; k < 5 && !(await page.locator('.ct-pb-board').count()); k++) {
+      for (let k = 0; k < 5 && !(await page.locator('.ctm').count()); k++) {
         await page.evaluate((rid) => { const { G, sim } = window.__fc; if (G.state.actors.hero.pos.room !== rid) sim.placeIn(G.state, 'hero', rid, { x: 10, y: 8 }); }, target);
         await page.waitForTimeout(1200);
         await page.evaluate((rid) => { const { G, sim } = window.__fc; if (!G.state.actors.hero.seat) for (const seat of sim.furnitureOf(rid).seats) { G.interact({ kind: 'sit', seat }); if (G.state.actors.hero.seat) break; } }, target);
         await page.waitForTimeout(1200);
         // 座ったまま閉じた後は、行動ボタン（盤を広げる）で開き直す
-        if (!(await page.locator('.ct-pb-board').count())) await page.evaluate(() => { const { G } = window.__fc; const tg = G.field?.target; if (tg) G.interact(tg, true); });
+        if (!(await page.locator('.ctm').count())) await page.evaluate(() => { const { G } = window.__fc; const tg = G.field?.target; if (tg) G.interact(tg, true); });
         await page.waitForTimeout(600);
       }
       await shot(`plan_${tag}`);
-      return page.locator('.ct-pb-board').count();
+      return page.locator('.ctm').count();
     };
     if (s.partner) {
       const pb = await openBoard('pre');
       check('取る前：会議室の卓で作戦ボードが開く', pb === 1);
       if (pb) {
-        bad = await offscreen(page, '.ct-pb-panel, .ct-pb-board .ct-board-wrap, .ct-pb-panel .btn');
-        check('作戦ボードがセーフエリアの中', !bad.length, bad.slice(0, 3).join(' | '));
-        check('作戦ボード：自分と組んだ相手の 2 行', (await page.locator('.ct-pb-row').count()) === 2, String(await page.locator('.ct-pb-row').count()));
-        // 自分は 1 番（相手の大きい番号を助ける）→「次のラウンドは役を交代」の選択肢
-        await page.locator('.ct-pb-row').first().locator('.ct-pb-nums .btn, .ct-pb-nums button').first().click().catch(() => {}); await page.waitForTimeout(300);
-        await shot('plan_pre_swap');
-        check('作戦ボード：「次のラウンドは役を交代」の選択肢（最後のラウンド以外）', (await page.locator('.ct-pb-swap').count()) >= 1);
-        bad = await offscreen(page, '.ct-pb-foot .btn');
-        check('作戦ボードの下のボタンが画面の中', !bad.length, bad.slice(0, 3).join(' | '));
+        bad = await offscreen(page, '.ctm-right, .ctm .ct-board-wrap, .ctm .btn');
+        check('会議の画面がセーフエリアの中', !bad.length, bad.slice(0, 3).join(' | '));
+        check('取る前の議題は 5 つ（番号・場所・守り・取り合い・決める）', (await page.locator('.ctm-chip').count()) === 5, String(await page.locator('.ctm-chip').count()));
+        for (let k = 0; k < 8 && !(await page.getByRole('button', { name: /この案でいく/ }).count()); k++) { await tapBtn(/^次へ$/); await page.waitForTimeout(300); }
+        await shot('plan_pre_decide');
+        check('相方の案の後に「この案でいい／自分の案を出す」', (await page.getByRole('button', { name: /自分の案/ }).count()) >= 1);
         await closeTop();
       }
     }
@@ -128,12 +125,10 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
       const pb = await openBoard('post');
       check('取った後：作戦ボードが開く', pb === 1);
       if (pb) {
-        check('取った後：ほかの人の駒の行（予想）が出る', (await page.locator('.ct-pb-sim').count()) === 5, String(await page.locator('.ct-pb-sim').count()));
-        await tapBtn(/^予想する$/); await page.waitForTimeout(500);
-        await shot('plan_post_forecast');
-        check('「予想する」でほかの人の駒が盤に薄く出る', (await page.locator('.ct-pb-board .ct-plan.sim').count()) > 0, String(await page.locator('.ct-pb-board .ct-plan.sim').count()));
-        bad = await offscreen(page, '.ct-pb-panel, .ct-pb-board .ct-board-wrap, .ct-pb-panel .btn');
-        check('取った後の作戦ボードがセーフエリアの中', !bad.length, bad.slice(0, 3).join(' | '));
+        check('取った後の議題は 3 つ（読む・直す・決める）', (await page.locator('.ctm-chip').count()) === 3, String(await page.locator('.ctm-chip').count()));
+        await shot('plan_post_read');
+        bad = await offscreen(page, '.ctm-right, .ctm .ct-board-wrap, .ctm .btn');
+        check('取った後の会議の画面がセーフエリアの中', !bad.length, bad.slice(0, 3).join(' | '));
         await closeTop();
       }
     }

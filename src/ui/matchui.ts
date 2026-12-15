@@ -422,6 +422,8 @@ export function playMatch(slot: MatchSlot): Promise<void> {
     const iv = setInterval(() => {
       if (closed || document.hidden || clockPaused() || engine.done(slot.state)) return;
       const st = engine.stage(slot.state);
+      // 1 人ずつ見せる競技：待たせていた NPC の番が来たら進める（テリトリーの取る・置く）
+      if (engine.pace?.(slot.state)) { sync(); return; }
       if (!st.time || !heroActive()) return;
       // 手の中で段が進んだのに描き直しがまだの時（インサイトの全チーム回答で次のラウンドへ等）：古い残り時間のまま締切にしない
       if (`${st.label}|${String((slot.state as { stage?: string }).stage ?? '')}` !== stageKey) { sync(); return; }

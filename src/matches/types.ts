@@ -109,6 +109,8 @@ export interface MatchEngine<S = any, M = any, V = any> {
   held?(s: S, p: CharId): boolean;
   /** 締切：間を空けるのをやめる（残りの手は stepNpcs で一度に） */
   unhold?(s: S): void;
+  /** held で待たせていた NPC の手を、今出してよい（画面の側が 200ms ごとに見て進める。テリトリーの取る・置くを 1 人ずつ見せる。2026-12-15） */
+  pace?(s: S): boolean;
   /** 締切で段階を時間だけで進める競技（会場の時間。インサイトはヒントが時間で増える。2026-12-05 本人の進行案 v2） */
   timeUp?(s: S): void;
   /** 手は出したが、まだ準備完了でない人（live の時） */

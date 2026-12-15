@@ -1,10 +1,8 @@
 {
   "_note": "English for the slide tutorials of Insight, Quest and Territory (ui/cinvoiced.ts, questvoiced.ts, ctvoiced.ts). *.v are the Observer's lines.",
-
   "sl.mainMatch": "DAY {day}  MAIN MATCH",
   "sl.pts": "{n} pts",
   "sl.sec": "{n} s",
-
   "sl.cin.title.t": "Crown Insight",
   "sl.cin.title.v": "Crown Insight.",
   "sl.cin.teams.t": "Three teams and a device",
@@ -86,7 +84,6 @@
   "sl.cin.practice.vote": "Vote",
   "sl.cin.practice.ng": "That doesn't fit the letters or hints. Try again",
   "sl.cin.practice.ok": "Correct! Stage 3, so {n} points",
-
   "sl.quest.title.t": "Crown Quest",
   "sl.quest.title.v": "Crown Quest. The venue awaits beyond the door at the back of the reception room.",
   "sl.quest.title.door": "Through the door behind reception",
@@ -137,7 +134,6 @@
   "sl.quest.practice.clear": "Start over",
   "sl.quest.practice.ng": "It won't open. Check the clues again",
   "sl.quest.practice.ok": "It opened! You got key A",
-
   "sl.ct.title.t": "Crown Territory",
   "sl.ct.title.v": "Crown Territory.",
   "sl.ct.goal.t": "Placed number = points",
@@ -177,16 +173,16 @@
   "sl.ct.flow.min": "{n} min",
   "sl.ct.flow.twice": "Two talks: before picking, who takes which number; after picking, where to place",
   "sl.ct.team.t": "Team with one person",
-  "sl.ct.team.v": "During the talks you may team up with one other player: talk to them and choose Team up. Going solo is fine. Partners can plan at a meeting-room table. You may also give up the big number in exchange for a promise to swap roles next round.",
+  "sl.ct.team.v": "During the talks you may team up with one other player: talk to them and choose Team up. Going solo is fine. When you two sit at a meeting-room table, your partner lays out a plan for numbers and spots, and you can propose your own and talk it over. You may also give up the big number in exchange for swapping roles next round.",
   "sl.ct.team.one": "Team with one person per round (or go solo)",
-  "sl.ct.team.room": "Spread the board on the meeting table",
+  "sl.ct.team.room": "At the meeting table: your partner proposes, and you can counter",
   "sl.ct.team.swap": "Give up the big number, swap roles next round",
   "sl.ct.team.free": "Promises do not bind anyone",
   "sl.ct.after.t": "Talks after picking",
-  "sl.ct.after.v": "After everyone has picked, there is another round of talks. Everyone can see who holds which piece. Read where each piece will go, then decide where to place yours and your stone.",
+  "sl.ct.after.v": "After everyone has picked, there is another round of talks. Everyone can see who holds which piece. With your partner, run the pieces in placing order and decide your spots. Pay medals at the desk to trim one square off your piece when placing.",
   "sl.ct.after.time": "Talks",
   "sl.ct.after.open": "Everyone sees who holds which piece",
-  "sl.ct.after.read": "Read where others will go; choose your spot and stone",
+  "sl.ct.after.read": "Run the pieces in placing order and choose your spots",
   "sl.ct.rounds.t": "A new board each round",
   "sl.ct.rounds.v": "The board changes shape every round. Your total over all rounds decides your ranking.",
   "sl.ct.rounds.n": "Round {n}",
@@ -199,5 +195,7 @@
   "sl.ct.practice.go": "Gold shadow: tap \"Place here\"",
   "sl.ct.practice.rotate": "Rotate",
   "sl.ct.practice.place": "Place here",
-  "sl.ct.practice.ok": "Placed! +{n} points"
+  "sl.ct.practice.ok": "Placed! +{n} points",
+  "sl.ct.after.shave": "{n} medals at the desk: trim 1 square off your piece (once per match)",
+  "sl.ct.after.blocked": "If your agreed spot gets blocked, placing elsewhere is not a broken promise"
 }

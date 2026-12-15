@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/core/rng';
 import { buildCtx } from '../src/core/runner';
 import { ALL_IDS, type CharId } from '../src/data/characters';
-import { boardFor, CT, CT_CONF, CT_NUMS, CT_ROUNDS, partnerOf, swapEarned, swapKept, type CtMove, type CtState } from '../src/matches/ct';
+import { boardFor, canCutNum, cellsAt, cellsCut, CT, CT_CONF, CT_NUMS, CT_ROUNDS, cutPlacements, dealOutcome, occOf, partnerOf, swapEarned, swapKept, type CtMove, type CtState } from '../src/matches/ct';
 import { freshState } from './helpers';
 
 const P7 = ALL_IDS.slice(0, 7) as CharId[];
@@ -81,6 +81,55 @@ describe('クラウン・テリトリー v2：決まり', () => {
     const sw = { offer: 1, round: 0, debtor: 'a' as CharId, creditor: 'b' as CharId };
     expect(swapEarned(r0(8, 1), sw)).toBe(true);
     expect(swapEarned(r0(3, 7), sw)).toBe(false);
+  });
+  it('v2 は組んでいない人に「ふさごう」を持ちかけられない', () => {
+    const s = CT.init(P7, Rng.from(6), {}) as CtState;
+    for (const p of P7) CT.submit(s, p, { t: 'ready' });
+    expect(CT.validate(s, P7[0], { t: 'offer', kind: 'block', to: P7[1], about: P7[2] })).toBe(false);
+  });
+  it('1 マス削る：取った後の相談で 1 試合 1 回。削ると 1 マス少なくつながったまま置け、点は番号のまま。1 番は削れない', () => {
+    expect(canCutNum(1)).toBe(false);
+    const s = CT.init(P7, Rng.from(8), {}) as CtState;
+    for (const p of P7) CT.submit(s, p, { t: 'ready' });
+    expect(CT.validate(s, P7[0], { t: 'shave' })).toBe(false); // 取る前はまだ
+    for (const p of P7) CT.submit(s, p, { t: 'ready' });
+    for (let k = 0; k < 7; k++) { const p = CT.pending(s)[0]; CT.submit(s, p, CT.defaultMove(s, p)); }
+    const tb = s.tables[0];
+    const who = P7.find((p) => canCutNum(tb.picks[p]))!;
+    expect(CT.validate(s, who, { t: 'shave' })).toBe(true);
+    CT.submit(s, who, { t: 'shave' });
+    expect(CT.validate(s, who, { t: 'shave' })).toBe(false); // 1 試合 1 回
+    for (const p of P7) CT.submit(s, p, { t: 'ready' });
+    expect(s.phase).toBe('place');
+    for (let k = 0; k < 7 && s.phase === 'place'; k++) {
+      const p = CT.pending(s)[0];
+      if (p === who) {
+        const b = boardFor(s);
+        const cp = cutPlacements(b, tb.picks[p], occOf(tb))[0];
+        expect(cp).toBeTruthy();
+        expect(cellsCut(b, tb.picks[p], cp.at, cp.cut)!.length).toBe(cellsAt(b, tb.picks[p], cp.at)?.length ? cellsAt(b, tb.picks[p], cp.at)!.length - 1 : cp.cells.length);
+        const m: CtMove = { t: 'place', at: cp.at, cut: cp.cut, stone: null };
+        expect(CT.validate(s, p, m)).toBe(true);
+        CT.submit(s, p, m);
+        const pl = s.phase === 'place' ? tb.placed.find((x) => x.who === p)! : s.history[0].tables[0].placed.find((x) => x.who === p)!;
+        expect(pl.cut).toBe(cp.cut);
+      } else {
+        // 削っていない人は cut を付けられない
+        const d = CT.defaultMove(s, p) as Extract<CtMove, { t: 'place' }>;
+        if (d.at) expect(CT.validate(s, p, { ...d, cut: 0 })).toBe(false);
+        CT.submit(s, p, d);
+      }
+    }
+  });
+  it('約束の場所が置く番にふさがれていたら破った扱いにしない。石は置かなくても破りではない', () => {
+    const at = { x: 0, y: 0, rot: 0 };
+    const h = (placed: object[]) => ({ history: [{ round: 0, gain: {}, tables: [{ members: ['a', 'b'] as CharId[], order: [], picks: { a: 3, b: 5 }, placed }] }] });
+    const d = { round: 0, kind: 'propose' as const, members: ['a', 'b'] as CharId[], terms: { a: { num: 3, at, stone: 12 }, b: { num: 5 } } };
+    expect(dealOutcome(h([{ who: 'a', num: 3, at: { x: 4, y: 2, rot: 0 }, cells: [], stone: null, blocked: true }]) as never, d)!.a).toBe(true);
+    expect(dealOutcome(h([{ who: 'a', num: 3, at: { x: 4, y: 2, rot: 0 }, cells: [], stone: null }]) as never, d)!.a).toBe(false);
+    expect(dealOutcome(h([{ who: 'a', num: 3, at, cells: [], stone: null }]) as never, d)!.a).toBe(true);
+    // 取った後に場所を決め直したら、取る前の作戦も新しい場所で見る
+    expect(dealOutcome(h([{ who: 'a', num: 3, at: { x: 4, y: 2, rot: 0 }, agreed: { x: 4, y: 2, rot: 0 }, cells: [], stone: null }]) as never, d)!.a).toBe(true);
   });
 });
 

@@ -35,6 +35,10 @@ export function copiesText(): string {
   return groups.map((g) => t('ct.copiesGroup', { range: g.a === g.b ? String(g.a) : t('ct.range', { a: g.a, b: g.b }), c: g.c })).join(t('eng.listSep'));
 }
 export const CT_CONSULT_MS = CONF.consultSec * 1000;
+/** 卓の大画面で 1 人ずつ見せる間（実時間 ms）：集まる・取る・置く */
+const PACE_GATHER_MS = 1800, PACE_PICK_MS = 900, PACE_PLACE_MS = 1300;
+/** 受付の「1 マス削る」の代金（メダル） */
+export const CT_SHAVE_COST = CONF.shave.cost;
 /** v2 の相談の長さ（0＝取る前、1＝取った後） */
 export const ctTalkMs = (step: 0 | 1) => (step ? CONF.postSec : CONF.preSec) * 1000;
 const PCT = (v: number) => v / 100;
@@ -105,6 +109,86 @@ export function placements(b: CtBoard, num: number, occ: Set<number>): CtAt[] {
   return out;
 }
 
+/** マスの組がつながっているか（上下左右） */
+function connected(cells: Cell[]): boolean {
+  if (!cells.length) return false;
+  const key = (c: Cell) => `${c[0]},${c[1]}`;
+  const set = new Set(cells.map(key));
+  const seen = new Set([key(cells[0])]);
+  const st = [cells[0]];
+  while (st.length) {
+    const [x, y] = st.pop()!;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const k = `${x + dx},${y + dy}`;
+      if (set.has(k) && !seen.has(k)) { seen.add(k); st.push([x + dx, y + dy]); }
+    }
+  }
+  return seen.size === set.size;
+}
+
+/** 1 マス削れる駒か（2 マスの 1 番は削れない。2026-12-15 本人の決定） */
+export const canCutNum = (num: number) => sizeOf(num) > 2;
+
+/**
+ * 1 マス削って置いた時に覆うマス（v2・受付で「1 マス削る」を買った人だけ）。cut は向きのマスの番号。
+ * 削ったマスは盤の外・穴・ふさがったマスでもよい。残りがつながっていて、盤の空きに収まる時だけ。点は番号のまま
+ */
+export function cellsCut(b: CtBoard, num: number, at: CtAt, cut: number, occ?: Set<number>): number[] | null {
+  const o = orientsOf(num).find((x) => x.rot === at.rot);
+  if (!o || !canCutNum(num) || !Number.isInteger(cut) || cut < 0 || cut >= o.cells.length) return null;
+  const rest = o.cells.filter((_, i) => i !== cut);
+  if (!connected(rest)) return null;
+  const out: number[] = [];
+  for (const [cx, cy] of rest) {
+    const x = at.x + cx;
+    const y = at.y + cy;
+    if (x < 0 || y < 0 || x >= b.w || y >= b.h) return null;
+    const i = y * b.w + x;
+    if (b.holes[i] || occ?.has(i)) return null;
+    out.push(i);
+  }
+  return out;
+}
+
+/** 削った時に削るマスの盤の番号（盤の外なら null） */
+export function cutCellAt(b: CtBoard, num: number, at: CtAt, cut: number): number | null {
+  const c = orientsOf(num).find((x) => x.rot === at.rot)?.cells[cut];
+  if (!c) return null;
+  const x = at.x + c[0], y = at.y + c[1];
+  if (x < 0 || y < 0 || x >= b.w || y >= b.h) return null;
+  const i = y * b.w + x;
+  return b.out?.[i] ? null : i;
+}
+
+/** 1 マス削って置ける置き方（覆うマスが同じ物は 1 つにまとめる。削らずに置ける置き方と同じマスの物は除かない） */
+export function cutPlacements(b: CtBoard, num: number, occ: Set<number>): { at: CtAt; cut: number; cells: number[] }[] {
+  if (!canCutNum(num)) return [];
+  const out: { at: CtAt; cut: number; cells: number[] }[] = [];
+  const seen = new Map<string, number>();
+  for (const o of orientsOf(num)) {
+    for (let y = -2; y < b.h + 2; y++) for (let x = -2; x < b.w + 2; x++) {
+      for (let k = 0; k < o.cells.length; k++) {
+        const at = { rot: o.rot, x, y };
+        const cells = cellsCut(b, num, at, k, occ);
+        if (!cells) continue;
+        const key = [...cells].sort((a, c) => a - c).join(',');
+        const j = seen.get(key);
+        // 同じマスなら、削るマスが盤の中にある形を残す（×印が見える）
+        if (j !== undefined) { if (cutCellAt(b, num, out[j].at, out[j].cut) === null && cutCellAt(b, num, at, k) !== null) out[j] = { at, cut: k, cells }; continue; }
+        seen.set(key, out.length);
+        out.push({ at, cut: k, cells });
+      }
+    }
+  }
+  return out;
+}
+
+/** 置く番に置ける場所の数（削る権利があれば、削った置き方も） */
+export function placeCount(b: CtBoard, num: number, occ: Set<number>, shave: boolean): number {
+  const n = placements(b, num, occ).length;
+  return n || !shave ? n : cutPlacements(b, num, occ).length;
+}
+
 export function areaOf(b: CtBoard, cells: number[]): CtArea {
   const cx = cells.reduce((a, i) => a + (i % b.w), 0) / cells.length + 0.5;
   const cy = cells.reduce((a, i) => a + Math.floor(i / b.w), 0) / cells.length + 0.5;
@@ -167,9 +251,20 @@ export type CtMove =
   | { t: 'deliver'; offer: number }
   | { t: 'reply'; offer: number; yes: boolean; tone?: string; answer?: { num: number; area?: CtArea } | null | 'secret'; keep?: boolean }
   | { t: 'pick'; num: number }
-  | { t: 'place'; at: CtAt | null; stone: number | null };
+  /** 受付で「1 マス削る」を買った（v2・取った後の相談の間。メダルは呼び出し側が受付で払う。1 試合 1 回） */
+  | { t: 'shave' }
+  /** 置く。石は置いても置かなくてもよい（2026-12-15 本人）。cut は削る権利を買った人だけ：削る 1 マス（向きのマスの番号） */
+  | { t: 'place'; at: CtAt | null; stone: number | null; cut?: number };
 
-export interface CtPlaced { who: CharId; num: number; cells: number[] | null; at: CtAt | null; stone: number | null; gain: number }
+export interface CtPlaced {
+  who: CharId; num: number; cells: number[] | null; at: CtAt | null; stone: number | null; gain: number;
+  /** 1 マス削って置いた（向きのマスの番号） */
+  cut?: number;
+  /** 作戦で決めた場所が、置く番の時にもう置けなかった（ほかの人の駒や石でふさがれた）。約束を破った扱いにしない（2026-12-15 本人） */
+  blocked?: true;
+  /** 置いた時点でいちばん新しい作戦の場所（取る前の作戦を取った後に決め直した時は、新しい方で守った・破ったを見る） */
+  agreed?: CtAt;
+}
 
 export interface CtTable {
   members: CharId[];
@@ -220,6 +315,10 @@ export interface CtState extends TjHolder {
   teams?: Record<string, CharId>[];
   /** 交代の約束 */
   swaps?: CtSwap[];
+  /** 受付で「1 マス削る」を買った人 → 買ったラウンド（v2。1 試合 1 回、買ったラウンドの置く番で使う。周りには見えない） */
+  shaved?: Record<string, number>;
+  /** 卓の大画面で、次の NPC が取る・置くまでの時刻（実時間 ms。会場で遊ぶ本番だけ。1 人ずつ見せる） */
+  paceAt?: number;
 }
 
 export interface CtRow { id: CharId; rank: number; total: number; table: number }
@@ -261,8 +360,12 @@ export interface CtView {
   priority: CharId[];
   /** 今の手番（自分の卓） */
   turnOf: CharId | null;
-  /** 置く段階で、自分の駒が置ける場所の数（自分の番の時だけ） */
+  /** 置く段階で、自分の駒が置ける場所の数（自分の番の時だけ。削る権利があれば削った置き方も数える） */
   canPlace: number;
+  /** このラウンドに「1 マス削る」を買ってある（自分の分だけ） */
+  shave: boolean;
+  /** 今「1 マス削る」を買える（取った後の相談の間・この試合でまだ買っていない・2 マスの駒でない） */
+  canShave: boolean;
 }
 
 // ---------------- 盤と卓の計算 ----------------
@@ -366,7 +469,8 @@ export function canOffer(s: CtState, from: CharId, r: CtReq): boolean {
     case 'tell': return (!s.v2 || step === 0) && CT_NUMS.includes(r.num);
     case 'team': return !!s.v2 && tableOfP(s, r.to) === tableOfP(s, from) && !partnerOf(s, from) && !partnerOf(s, r.to)
       && !now.some((o) => o.kind === 'team' && o.to[0] === r.to && (o.step ?? 0) === step);
-    case 'block': return r.about !== from && r.about !== r.to && s.players.includes(r.about) && tableOfP(s, r.about) === tableOfP(s, from) && tableOfP(s, r.to) === tableOfP(s, from);
+    // 「2 人でふさごう」は v2 では無い（2026-12-15 本人「組んでないのに塞ごうとかできていいの？」→ ふさぐ話は組んだ相手との会議の中だけ）
+    case 'block': return !s.v2 && r.about !== from && r.about !== r.to && s.players.includes(r.about) && tableOfP(s, r.about) === tableOfP(s, from) && tableOfP(s, r.to) === tableOfP(s, from);
     case 'propose': {
       const mem = [from, ...r.to];
       if (mem.length > 4 || mem.some((x) => tableOfP(s, x) !== tableOfP(s, from))) return false;
@@ -636,7 +740,7 @@ function intentOf(v: CtView, ctx: AiCtx): number {
 }
 
 /** 置く手：作戦の場所 → 味方の場所を残し、競争相手の場所を減らす */
-function bestPlace(v: CtView, ctx: AiCtx): { at: CtAt | null; stone: number | null } {
+function bestPlace(v: CtView, ctx: AiCtx): { at: CtAt | null; stone: number | null; cut?: number } {
   const me = v.self as CharId;
   const tb = v.tables[v.myTable];
   const b = v.board;
@@ -654,21 +758,22 @@ function bestPlace(v: CtView, ctx: AiCtx): { at: CtAt | null; stone: number | nu
     }
     return u;
   };
-  const all = placements(b, num, occ);
-  type Cand = { at: CtAt | null; cells: number[]; u: number };
+  // 削らずに置けない時だけ、買ってあれば 1 マス削った置き方を探す
+  const full = placements(b, num, occ).map((at) => ({ at, cells: cellsAt(b, num, at, occ)!, cut: undefined as number | undefined }));
+  const all = full.length || !v.shave ? full : cutPlacements(b, num, occ);
+  type Cand = { at: CtAt | null; cells: number[]; u: number; cut?: number };
   const cands: Cand[] = [];
   const sk = skill(ctx.stats.logic);
-  for (const at of all) {
-    const cells = cellsAt(b, num, at, occ)!;
+  for (const { at, cells, cut } of all) {
     const o2 = new Set(occ);
     for (const c of cells) o2.add(c);
     let u = value(o2) + snug(b, cells, occ) * 0.05;
     if (mt?.term.at && mt.term.at.rot === at.rot && mt.term.at.x === at.x && mt.term.at.y === at.y) u += 6;
-    cands.push({ at, cells, u: u + ctx.rng.gauss(0, ctx.noise * (1.2 - sk)) });
+    cands.push({ at, cells, u: u + ctx.rng.gauss(0, ctx.noise * (1.2 - sk)), ...(cut !== undefined ? { cut } : {}) });
   }
   if (!cands.length) cands.push({ at: null, cells: [], u: 0 });
   cands.sort((a, c) => c.u - a.u);
-  let best = { at: cands[0].at, stone: null as number | null };
+  let best: { at: CtAt | null; stone: number | null; cut?: number } = { at: cands[0].at, stone: null, ...(cands[0].cut !== undefined ? { cut: cands[0].cut } : {}) };
   let bu = -Infinity;
   for (const c of cands.slice(0, 6)) {
     const o2 = new Set(occ);
@@ -682,7 +787,7 @@ function bestPlace(v: CtView, ctx: AiCtx): { at: CtAt | null; stone: number | nu
       else if (st !== null) u -= 0.3 + PCT(ctx.personality.morality) * 0.8;
       u += ctx.rng.gauss(0, ctx.noise * 0.6);
       if (st !== null) o2.delete(st);
-      if (u > bu) { bu = u; best = { at: c.at, stone: st }; }
+      if (u > bu) { bu = u; best = { at: c.at, stone: st, ...(c.cut !== undefined ? { cut: c.cut } : {}) }; }
     }
   }
   return best;
@@ -852,10 +957,6 @@ function planOf(v: CtView, ctx: AiCtx): { num: number; req: CtReq[] } {
       const pick = tieWith && mates.includes(tieWith) ? tieWith : f;
       if (pick && (pick === tieWith ? ctx.rng.chance(0.85) : score(pick) > 5 && ctx.rng.chance(0.3 + PCT(P.initiative) * 0.45 + PCT(P.followership) * 0.15))) req.push({ kind: 'team', to: pick });
     }
-    const foes1 = [...mates].sort((a, b) => score(a) - score(b));
-    const foe1 = foes1[0];
-    const ally1 = v.partner && v.partner !== foe1 ? v.partner : null;
-    if (foe1 && ally1 && score(foe1) < -10 && ctx.rng.chance(0.1 + PCT(P.scheming) * 0.4)) req.push({ kind: 'block', to: ally1, about: foe1 });
     return { num, req };
   }
   if (f && score(f) > 20 && ctx.rng.chance(0.25 + PCT(P.initiative) * 0.5)) {
@@ -899,7 +1000,8 @@ function ctAi(v: CtView, ctx: AiCtx): CtMove {
   }
   if (!v.acted) { const p = planOf(v, ctx); return { t: 'plan', num: p.num, req: p.req, ...(v.live && me !== 'hero' ? { wait: true } : {}) }; }
   // v2：組んだ 2 人のうち、組もうと言った側が取る前の作戦を持ちかける（相手から作戦が来ていれば待たない）
-  if (v.talkStep === 0 && v.partner && me !== 'hero') {
+  // 主人公と組んだ時は、作戦は会議室の画面で相方として出す（会場で別に持ちかけない。2026-12-15 会議の作り直し）
+  if (v.talkStep === 0 && v.partner && v.partner !== 'hero' && me !== 'hero') {
     const leader = v.sent.some((x) => x.kind === 'team' && x.to[0] === v.partner && x.replies[v.partner!] === 'yes');
     const done = v.sent.some((x) => x.kind === 'propose' && (x.step ?? 0) === 0) || v.deals.some((d) => d.round === v.round && d.kind === 'propose');
     if (leader && !done) { const r = teamPlan(v, ctx, v.partner); if (r) return { t: 'offer', ...r }; }
@@ -934,7 +1036,8 @@ function viewOf(s: CtState, p: CharId | 'spectator'): CtView {
   const tb = s.tables[myTable];
   const turn = tb ? turnOfTable(s, tb) : null;
   let canPlace = 0;
-  if (me && s.phase === 'place' && turn === me) canPlace = placements(board, tb.picks[me], occOf(tb)).length;
+  const shave = !!me && s.shaved?.[me] === s.round;
+  if (me && s.phase === 'place' && turn === me) canPlace = placeCount(board, tb.picks[me], occOf(tb), shave);
   return {
     self: p,
     players: s.players,
@@ -966,7 +1069,26 @@ function viewOf(s: CtState, p: CharId | 'spectator'): CtView {
     priority: [...s.priority],
     turnOf: turn,
     canPlace,
+    shave,
+    canShave: !!me && shaveOk(s, me),
   };
+}
+
+/** 「1 マス削る」を買えるか：v2 の取った後の相談の間、この試合でまだ買っていない、取った駒が 2 マスでない */
+function shaveOk(s: CtState, p: CharId): boolean {
+  if (!s.v2 || s.phase !== 'talk' || s.talkStep !== 1 || s.shaved?.[p] !== undefined || (s.ready[p] && !s.live)) return false;
+  const n = s.tables[s.seat[p]]?.picks[p];
+  return n !== undefined && canCutNum(n);
+}
+
+/** その人が、このラウンドに成立した作戦で決めた置く場所（いちばん新しい物。無ければ null） */
+function agreedAt(s: CtState, p: CharId): CtAt | null {
+  for (let i = s.offers.length - 1; i >= 0; i--) {
+    const o = s.offers[i];
+    if (o.round !== s.round || o.kind !== 'propose' || !o.terms?.[p]?.at || !membersOf(o).includes(p)) continue;
+    if (o.to.every((x) => o.replies[x] === 'yes')) return o.terms[p].at!;
+  }
+  return null;
 }
 
 export const CT: MatchEngine<CtState, CtMove, CtView> = {
@@ -1004,6 +1126,15 @@ export const CT: MatchEngine<CtState, CtMove, CtView> = {
   },
   live(s) { s.live = true; s.waiting ??= {}; },
   waiting(s) { return s.phase !== 'talk' ? [] : s.players.filter((p) => !s.ready[p] && !!s.waiting?.[p]); },
+  // 取る・置くは、卓の大画面で 1 人ずつ見せる（2026-12-15 本人「みんな集まって順番通り置く・大画面」）
+  held(s, p) { return !!s.live && !!s.v2 && (s.phase === 'pick' || s.phase === 'place') && p !== 'hero' && (s.paceAt ?? 0) > Date.now(); },
+  unhold(s) { delete s.paceAt; },
+  pace(s) {
+    if (!s.live || !s.v2 || (s.phase !== 'pick' && s.phase !== 'place') || s.paceAt === undefined || s.paceAt > Date.now()) return false;
+    const tb = s.tables[0];
+    const p = tb ? turnOfTable(s, tb) : null;
+    return !!p && p !== 'hero';
+  },
   open(s, p) { return !!s.live && s.phase === 'talk' && s.players.includes(p); },
   pending(s) {
     if (s.phase === 'done') return [];
@@ -1043,9 +1174,14 @@ export const CT: MatchEngine<CtState, CtMove, CtView> = {
       const b = boardFor(s);
       const occ = occOf(tb);
       const num = tb.picks[p];
+      const shave = s.shaved?.[p] === s.round;
       let cells: number[] | null = null;
-      if (m.at) { cells = cellsAt(b, num, m.at, occ); if (!cells) return false; }
-      else if (placements(b, num, occ).length) return false;
+      if (m.cut !== undefined) {
+        if (!shave || !m.at) return false;
+        cells = cellsCut(b, num, m.at, m.cut, occ);
+        if (!cells) return false;
+      } else if (m.at) { cells = cellsAt(b, num, m.at, occ); if (!cells) return false; }
+      else if (placeCount(b, num, occ, shave)) return false;
       if (m.stone !== null) {
         if (!Number.isInteger(m.stone) || m.stone < 0 || m.stone >= b.holes.length || b.holes[m.stone] || occ.has(m.stone) || cells?.includes(m.stone)) return false;
       }
@@ -1058,6 +1194,7 @@ export const CT: MatchEngine<CtState, CtMove, CtView> = {
       case 'plan': return !s.acted[p] && !s.ready[p] && CT_NUMS.includes(m.num) && Array.isArray(m.req);
       case 'final': return !s.ready[p] && CT_NUMS.includes(m.num);
       case 'offer': return !late && canOffer(s, p, m as CtReq);
+      case 'shave': return shaveOk(s, p);
       case 'deliver': { const o = s.offers.find((x) => x.id === m.offer); return !!o && o.from === p && o.round === s.round && !o.delivered; }
       case 'reply': {
         const o = s.offers.find((x) => x.id === m.offer);
@@ -1072,7 +1209,9 @@ export const CT: MatchEngine<CtState, CtMove, CtView> = {
     if (s.phase === 'pick') { const tb = s.tables[s.seat[p]]; const st = stockOf(tb); return { t: 'pick', num: CT_NUMS.find((n) => st[n] > 0)! }; }
     if (s.phase === 'place') {
       const tb = s.tables[s.seat[p]];
-      const all = placements(boardFor(s), tb.picks[p], occOf(tb));
+      const b = boardFor(s);
+      const all = placements(b, tb.picks[p], occOf(tb));
+      if (!all.length && s.shaved?.[p] === s.round) { const c = cutPlacements(b, tb.picks[p], occOf(tb))[0]; if (c) return { t: 'place', at: c.at, stone: null, cut: c.cut }; }
       return { t: 'place', at: all[0] ?? null, stone: null };
     }
     return { t: 'ready' };
@@ -1094,6 +1233,7 @@ export const CT: MatchEngine<CtState, CtMove, CtView> = {
       if (tb.minAt) { const st = stockOf(tb); const lo = CT_NUMS.find((n) => st[n] > 0); if (lo !== undefined) tb.minAt[p] = lo; }
       tb.picks[p] = m.num;
       tb.turn += 1;
+      if (s.live && s.v2) s.paceAt = Date.now() + PACE_PICK_MS;
       s.stage = `pick:${s.round}:${s.tables.map((x) => x.turn).join(',')}`;
       if (s.tables.every((x) => x.turn >= x.order.length)) finishPicks(s);
       return;
@@ -1101,9 +1241,15 @@ export const CT: MatchEngine<CtState, CtMove, CtView> = {
     if (s.phase === 'place' && m.t === 'place') {
       const tb = s.tables[s.seat[p]];
       const num = tb.picks[p];
-      const cells = m.at ? cellsAt(boardFor(s), num, m.at, occOf(tb)) : null;
-      tb.placed.push({ who: p, num, cells, at: m.at ? { ...m.at } : null, stone: m.stone, gain: cells ? num : 0 });
+      const b = boardFor(s);
+      const occ = occOf(tb);
+      const cells = !m.at ? null : m.cut !== undefined ? cellsCut(b, num, m.at, m.cut, occ) : cellsAt(b, num, m.at, occ);
+      // 作戦で決めた場所が、もう置けなかったか（ほかの人の駒や石で。2026-12-15 本人「その場合は相方は怒らない」）
+      const agreed = agreedAt(s, p);
+      const blocked = !!agreed && !cellsAt(b, num, agreed, occ);
+      tb.placed.push({ who: p, num, cells, at: m.at ? { ...m.at } : null, stone: m.stone, gain: cells ? num : 0, ...(m.cut !== undefined && cells ? { cut: m.cut } : {}), ...(blocked ? { blocked: true as const } : {}), ...(agreed ? { agreed: { ...agreed } } : {}) });
       tb.turn += 1;
+      if (s.live && s.v2) s.paceAt = Date.now() + PACE_PLACE_MS;
       s.stage = `place:${s.round}:${s.tables.map((x) => x.turn).join(',')}`;
       if (s.tables.every((x) => x.turn >= x.placeOrder.length)) finishPlacing(s);
       return;
@@ -1128,6 +1274,7 @@ export const CT: MatchEngine<CtState, CtMove, CtView> = {
         if (s.waiting) delete s.waiting[p];
         break;
       case 'offer': { const { t: _t, ...r } = m; place(s, p, r as CtReq, !s.live || p === 'hero'); return; }
+      case 'shave': (s.shaved ??= {})[p] = s.round; return;
       case 'deliver': s.offers.find((x) => x.id === m.offer)!.delivered = true; return;
       case 'reply': {
         const o = s.offers.find((x) => x.id === m.offer)!;
@@ -1153,6 +1300,8 @@ export const CT: MatchEngine<CtState, CtMove, CtView> = {
     }
     if (s.players.every((x) => s.ready[x])) {
       // v2：取った後の相談が済んだら置く
+      // 卓に集まる間（大画面が開いて、席がそろうまで）を空けてから始める
+      if (s.live && s.v2) s.paceAt = Date.now() + PACE_GATHER_MS;
       if (s.v2 && s.talkStep === 1) { s.phase = 'place'; s.ready = {}; s.stage = `place:${s.round}:0`; return; }
       s.phase = 'pick'; s.ready = {}; s.stage = `pick:${s.round}:0`;
     }
@@ -1185,8 +1334,10 @@ export function dealOutcome(s: Pick<CtState, 'history'>, d: Pick<CtDeal, 'round'
       const tm = d.terms?.[m];
       if (!tm) continue;
       let ok = tb.picks[m] === tm.num;
-      if (ok && tm.at && pl?.at) ok = pl.at.rot === tm.at.rot && pl.at.x === tm.at.x && pl.at.y === tm.at.y;
-      if (ok && tm.stone !== undefined) ok = pl?.stone === tm.stone;
+      // 場所：決めた場所が置く番にもう置けなかった時（ふさがれていた）は破った扱いにしない。石は置いても置かなくてもよいので数えない（2026-12-15 本人）
+      // 同じラウンドで作戦を決め直した時（取る前→取った後）は、いちばん新しい作戦の場所と比べる
+      const want = pl?.agreed ?? tm.at;
+      if (ok && tm.at && want && pl?.at && !pl.blocked) ok = pl.at.rot === want.rot && pl.at.x === want.x && pl.at.y === want.y;
       out[m] = ok;
     }
   }
@@ -1202,6 +1353,142 @@ export function ctIdea(v: CtView, ctx: AiCtx): CtTerm {
   const p = bestPlace(v, ctx);
   return { num, ...(p.at ? { at: p.at } : {}), ...(p.stone !== null ? { stone: p.stone } : {}) };
 }
+
+/** 読み合わせの 1 人分（置く順に） */
+export interface CtStep {
+  who: CharId;
+  num: number;
+  /** 置いた場所（予想。置けなければ null） */
+  at: CtAt | null;
+  cells: number[] | null;
+  /** 削って置いた時の削ったマスの番号 */
+  cut?: number;
+  /** その人の番に、置ける場所が何か所あるか */
+  count: number;
+  /** 石 1 つで、どこにも置けなくなるマス（全部の置き方が通るマス。無ければ null） */
+  choke: number | null;
+  /** 決めた場所があったか・その場所がもうふさがれていたか */
+  fixed: boolean;
+  lost: boolean;
+  /** その人の番の後に置く石（作戦の石だけ。ほかの人の石は予想しない） */
+  stone: number | null;
+}
+
+/** 置き方の一覧から、全部が通るマス（石 1 つで止まるマス） */
+function chokeOf(b: CtBoard, num: number, all: CtAt[], occ: Set<number>): number | null {
+  if (!all.length || all.length > 24) return null;
+  let common: number[] = cellsAt(b, num, all[0], occ) ?? [];
+  for (const at of all.slice(1)) {
+    const cs = new Set(cellsAt(b, num, at, occ) ?? []);
+    common = common.filter((c) => cs.has(c));
+    if (!common.length) return null;
+  }
+  return common.length ? Math.min(...common) : null;
+}
+
+/**
+ * 置く前の相談の「読み合わせ」（2026-12-15 本人と決めた形）：まだ置いていない人を置く順に、決めた場所か、隙間を作らない場所へ置いてみる。
+ * 各人の番に「置ける場所が何か所か」「石 1 つで止まるか」も出す。石は作戦で決めた分（stones：人 → マス）だけ置く。ほかの人の石は予想しない
+ */
+export function ctReadout(b: CtBoard, tb: Pick<CtTable, 'placeOrder' | 'picks' | 'placed'>, fixed: Record<string, CtAt | undefined>, stones: Record<string, number | undefined> = {}, shave: Record<string, boolean> = {}): CtStep[] {
+  const occ = occOf(tb);
+  const out: CtStep[] = [];
+  const done = new Set(tb.placed.map((x) => x.who));
+  for (const p of tb.placeOrder) {
+    if (done.has(p)) continue;
+    const num = tb.picks[p];
+    const all = placements(b, num, occ);
+    const f = fixed[p];
+    let at: CtAt | null = null;
+    let cells: number[] | null = null;
+    let cut: number | undefined;
+    const lost = !!f && !cellsAt(b, num, f, occ);
+    if (f && !lost) { at = f; cells = cellsAt(b, num, f, occ); }
+    if (!cells) {
+      let bv = -Infinity;
+      for (const a of all) {
+        const c = cellsAt(b, num, a, occ)!;
+        const v = snug(b, c, occ) - (a.y * b.w + a.x) * 0.001;
+        if (v > bv) { bv = v; cells = c; at = a; }
+      }
+    }
+    if (!cells && shave[p]) {
+      let bv = -Infinity;
+      for (const c of cutPlacements(b, num, occ)) {
+        const v = snug(b, c.cells, occ);
+        if (v > bv) { bv = v; cells = c.cells; at = c.at; cut = c.cut; }
+      }
+    }
+    const count = all.length || !shave[p] ? all.length : cutPlacements(b, num, occ).length;
+    const choke = all.length ? chokeOf(b, num, all, occ) : null;
+    if (cells) for (const c of cells) occ.add(c);
+    const st = stones[p];
+    const stone = st !== undefined && !occ.has(st) && !b.holes[st] ? st : null;
+    if (stone !== null) occ.add(stone);
+    out.push({ who: p, num, at, cells, ...(cut !== undefined ? { cut } : {}), count, choke, fixed: !!f, lost, stone });
+  }
+  return out;
+}
+
+/**
+ * 取る前の相談で、組んだ 2 人の置く場所の案（盤はまだ空。ほかの人がどこに置くかは分からないので、大きい駒から隙間を作らない場所へ）。
+ * 戻り値は人 → 置き方
+ */
+export function ctPairSpots(b: CtBoard, nums: Record<string, number>, occ0: Set<number> = new Set()): Record<string, CtAt> {
+  const occ = new Set(occ0);
+  const out: Record<string, CtAt> = {};
+  for (const [p, num] of Object.entries(nums).sort((a, c) => sizeOf(c[1]) - sizeOf(a[1]) || c[1] - a[1])) {
+    let best: CtAt | null = null;
+    let bv = -Infinity;
+    for (const a of placements(b, num, occ)) {
+      const c = cellsAt(b, num, a, occ)!;
+      // 端に寄せて、もう 1 人の駒の隣に（2 人の場所をまとめると、ほかの人が入る隙間が減る）
+      let near = 0;
+      for (const i of c) for (const j of occ) if (!occ0.has(j) && Math.abs((i % b.w) - (j % b.w)) + Math.abs(Math.floor(i / b.w) - Math.floor(j / b.w)) === 1) near++;
+      const v = snug(b, c, occ) + near * 0.6 - (a.y * b.w + a.x) * 0.001;
+      if (v > bv) { bv = v; best = a; }
+    }
+    if (best) { out[p] = best; for (const c of cellsAt(b, num, best, occ)!) occ.add(c); }
+  }
+  return out;
+}
+
+/**
+ * 守りの石（取る前・取った後の相談）：先に置く 1 人が置く石で、後に置く相方の場所に、ほかの駒が掛かる置き方をいちばん減らすマス。
+ * 減り方が小さければ null（石は置かなくてよい）
+ */
+export function ctGuardStone(b: CtBoard, occ0: Set<number>, guard: number[], threats: number[]): number | null {
+  const count = (o: Set<number>) => threats.reduce((a, n) => a + placements(b, n, o).filter((at) => cellsAt(b, n, at, o)!.some((c) => guard.includes(c))).length, 0);
+  const base = count(occ0);
+  if (!base) return null;
+  let best: number | null = null;
+  let bv = base;
+  for (const c of freeCells(b, occ0)) {
+    if (guard.includes(c)) continue;
+    const o = new Set(occ0);
+    o.add(c);
+    const v = count(o);
+    if (v < bv) { bv = v; best = c; }
+  }
+  return best !== null && bv <= base * 0.75 ? best : null;
+}
+
+/** NPC が受付で「1 マス削る」を買いたい度合い（0〜1）：読み合わせで自分の番に置ける場所が無い・少ない時 */
+export function ctShaveNeed(v: CtView): number {
+  if (!v.canShave) return 0;
+  const me = v.self as CharId;
+  const tb = v.tables[v.myTable];
+  const fixed: Record<string, CtAt | undefined> = {};
+  for (const d of v.deals) if (d.round === v.round && d.kind === 'propose') for (const [m, tm] of Object.entries(d.terms ?? {})) if (tm.at) fixed[m] = tm.at;
+  const mine = ctReadout(v.board, tb, fixed).find((x) => x.who === me);
+  if (!mine) return 0;
+  if (!mine.cells) return 0.85;
+  if (mine.count <= 2 || mine.choke !== null) return 0.4;
+  return 0.03;
+}
+
+/** 組んだ相手への取る前の作戦（会議室の相方の案。teamPlan と同じ考え） */
+export function ctTeamPlan(v: CtView, ctx: AiCtx, partner: CharId): CtReq | null { return teamPlan(v, ctx, partner); }
 
 /**
  * 置く前の相談の「予想」：まだ置いていない人を、置く順に、隙間を作らない場所へ置いてみる（会議室のシミュレーション。本当の手とは限らない）。
@@ -1232,3 +1519,6 @@ export function ctForecast(b: CtBoard, tb: Pick<CtTable, 'placeOrder' | 'picks' 
   }
   return out;
 }
+
+/** 作戦を守る見込み（会議の画面で、主人公が押し通した案を相方が受けた時に使う） */
+export const ctKeepChance = (ctx: AiCtx, partners: CharId[], loss: number) => keepChance(ctx, partners, loss);
