@@ -31,6 +31,28 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     await walk('ArrowUp', 600);
     await page.locator('.ls-rhud-acts').waitFor({ state: 'attached', timeout: 8000 });
     await page.waitForTimeout(700); await fits('room'); await shot(`04-${stage}-${plan}-in`);
+    // 12-15 部屋の形 A・B・C（建物 A8）：それぞれの形で入口と通路の奥の物の前
+    if (!shots.has('layout-' + plan)) {
+      shots.add('layout-' + plan);
+      const deep = plan === 'water' ? 0 : 8;
+      for (const v of ['a', 'b', 'c']) {
+        await page.evaluate((v) => window.__lsRoom(v), v); await page.waitForTimeout(600); await shot(`04-layout-${plan}-${v}`);
+        await page.evaluate((d) => window.__lsRoom('at', d), deep); await page.waitForTimeout(500); await shot(`04-layout-${plan}-${v}-deep`);
+        // 通路を歩いて抜けられる（奥から入口へ戻れる）
+        if (plan !== 'water') { for (let k = 0; k < 6; k++) await walk('ArrowDown', 450); const p = await page.evaluate(() => window.__fc.G.state.actors.hero.pos); if (p.y < 8) throw Error(`aisle blocked in ${plan}-${v} at ${p.x},${p.y}`); }
+      }
+      await page.evaluate(() => window.__lsRoom('auto')); await page.waitForTimeout(400);
+      // 備品室から、食糧庫の3つの形も見る（見た目と通路を歩けるか。中身は備品室のまま）→ 備品室へ戻る
+      if (plan === 'supply' && !shots.has('layout-food')) {
+        shots.add('layout-food');
+        for (const v of ['a', 'b', 'c']) {
+          await page.evaluate((v) => window.__lsRoom('food:' + v), v); await page.waitForTimeout(600); await shot(`04-layout-food-${v}`);
+          await page.evaluate(() => window.__lsRoom('at', 8)); await page.waitForTimeout(500); await shot(`04-layout-food-${v}-deep`);
+          for (let k = 0; k < 6; k++) await walk('ArrowDown', 450); const p = await page.evaluate(() => window.__fc.G.state.actors.hero.pos); if (p.y < 8) throw Error(`aisle blocked in food-${v} at ${p.x},${p.y}`);
+        }
+        await page.evaluate(() => window.__lsRoom('supply:a')); await page.evaluate(() => window.__lsRoom('auto')); await page.waitForTimeout(400);
+      }
+    }
     const dig = async (tag) => {
       await page.locator('.ls-cf-stage').waitFor({ state: 'visible', timeout: 5000 });
       if (tag) { await page.waitForTimeout(450); await shot(tag + '-open'); }
@@ -48,7 +70,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
       for (let tk = 0; tk < 3; tk++) {
         { const h = await heroP(); if (h.out || !h.inRoom || h.inRoom.dry) break; }
         if (tk === 0) {
-          await setPos(3, 3); await page.waitForTimeout(500);
+          await page.evaluate(() => window.__lsRoom('at', 0)); await page.waitForTimeout(500);
           const actTxt = await page.locator('.touch-act .act-label').innerText();
           if (actTxt.trim() !== '調べる') throw Error('action button does not say 調べる: ' + actTxt);
           if (await page.locator('.ls-rhud-acts').getByRole('button', { name: '調べる', exact: true }).count()) throw Error('調べる still on the side');
@@ -81,7 +103,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     } else if (plan === 'food') {
       const total = (await heroP()).inRoom.spots.reduce((n, x) => n + x.bag.bread + x.bag.cook, 0);
       // 12-14：棚の前では右下の丸い行動ボタンが「調べる」。押すと大きい画面
-      await setPos(3, 3); await page.waitForTimeout(500);
+      await page.evaluate(() => window.__lsRoom('at', 0)); await page.waitForTimeout(500);
       const actTxt = (await page.locator('.touch-act .act-label').innerText()).trim();
       if (actTxt !== '調べる') throw Error('action button does not say 調べる: ' + actTxt);
       if (await page.locator('.ls-rhud-acts').getByRole('button', { name: '調べる', exact: true }).count()) throw Error('調べる still on the side');
@@ -108,8 +130,8 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     }
     // 12-14 本人：「部屋を出る」のボタンは無い。手前の壁の扉まで歩いて下へ
     if (await page.getByRole('button', { name: '部屋を出る', exact: true }).count()) throw Error('leave button still shown');
-    await setPos(8, 7); await page.waitForTimeout(300); await walk('ArrowDown', 500);
-    if (!shots.has('exitdoor')) { shots.add('exitdoor'); await setPos(8, 8); await page.waitForTimeout(400); await shot(`04-${stage}-exit-door`); }
+    await setPos(10, 9); await page.waitForTimeout(300); await walk('ArrowDown', 500);
+    if (!shots.has('exitdoor')) { shots.add('exitdoor'); await setPos(10, 10); await page.waitForTimeout(400); await shot(`04-${stage}-exit-door`); }
     await walk('ArrowDown', 700);
     await page.locator('.ls-rhud-acts').waitFor({ state: 'detached', timeout: 8000 });
     await page.waitForTimeout(600);

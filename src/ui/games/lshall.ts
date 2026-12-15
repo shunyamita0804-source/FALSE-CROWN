@@ -2810,7 +2810,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   }
   // 開発版のみ：画面の自動確認から、今の場面の残りを早送りする
   if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __lsSkip?: () => void }).__lsSkip = () => fastForward(!heroAlive());
-  if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __lsRoom?: (k: 'open', spot?: number) => void }).__lsRoom = (k, spot) => rooms.devAct(k, spot);
+  if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __lsRoom?: (k: string, spot?: number) => void }).__lsRoom = (k, spot) => rooms.devAct(k, spot);
   if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __lsInfo?: (sc: Parameters<typeof info.devAct>[0]) => void }).__lsInfo = (sc) => info.devAct(sc);
   if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __lsBed?: (bed: number) => void }).__lsBed = (b) => bed.devPick(b);
   if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __lsGather?: () => string }).__lsGather = () => gather;
