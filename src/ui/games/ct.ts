@@ -46,7 +46,7 @@ export function atFor(v: Pick<CtView, 'board'>, num: number, tap: number, rot: n
 }
 
 function orderStrip(v: CtView, tb: CtTable, ui: MatchUi): HTMLElement {
-  const place = v.phase === 'place' || v.phase === 'result';
+  const place = v.phase === 'place' || v.phase === 'result' || (v.phase === 'talk' && v.talkStep === 1);
   const list = place && tb.placeOrder.length ? tb.placeOrder : tb.order;
   const col = colorIn(tb);
   const doneCount = v.phase === 'pick' || v.phase === 'place' ? tb.turn : v.phase === 'result' ? list.length : 0;
@@ -252,7 +252,14 @@ export function renderCt(v: CtView, ui: MatchUi): { main: Child; side: Child } {
     const fresh = tb.placed[tb.placed.length - 1]?.who ?? null;
     board = boardEl({ board: v.board, placed: tb.placed, colorOf: col, plans, fresh, cell: cellPx });
     shelfEl = shelf(tb);
-    if (v.phase === 'talk' && mine && player) {
+    if (v.phase === 'talk' && mine && player && v.talkStep === 1 && tb.picks[me] !== undefined) {
+      // 置く前の相談：取った駒と置く順番（メモは要らない）
+      const n = tb.picks[me];
+      controls = h('div', { class: 'ct-controls' },
+        h('div', { class: 'ct-mypiece' }, numBadge(n), pieceEl(n, shapeOf(n), 20, col(me)), h('small', { class: 'dim' }, t('ct2.placeAt', { k: tb.placeOrder.indexOf(me) + 1, all: tb.placeOrder.length }))),
+        h('div', { class: 'dim small' }, t('ct2.step1Note')),
+        !ui.hallMode && !v.ready[me] ? button(t('ct.readyTalk'), () => ui.submit({ t: 'ready' } satisfies CtMove), { kind: 'primary' }) : null);
+    } else if (v.phase === 'talk' && mine && player) {
       const stock = stockOf(tb);
       controls = h('div', { class: 'ct-controls' },
         h('div', { class: 'small' }, t('ct.memoTitle')),

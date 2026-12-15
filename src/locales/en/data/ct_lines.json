@@ -1,0 +1,91 @@
+{
+ "generic": {
+  "greet0": [
+   "Seen the board? The edges stick out again."
+  ],
+  "greet1": [
+   "All pieces are out. Now we read where everyone places."
+  ],
+  "team_q": [
+   "Want to team up this round? Let's plan in a meeting room."
+  ],
+  "team_yes": [
+   "Sure, let's team up. We'll settle numbers and spots in the meeting room."
+  ],
+  "team_no": [
+   "Sorry, I'll go solo this round."
+  ],
+  "team_distrust": [
+   "You broke our last promise. Not this time."
+  ],
+  "team_taken": [
+   "Sorry, I already have a partner."
+  ],
+  "plan_q": [
+   "I take {a}, you take {b}. How about it?"
+  ],
+  "plan_q_swap": [
+   "I take {a}, you take {b}. In return, we swap roles next round. Deal?"
+  ],
+  "plan_yes": [
+   "Fine, let's go with that."
+  ],
+  "plan_no": [
+   "That split doesn't work for me."
+  ],
+  "ask_q": [
+   "Which piece will you take?"
+  ],
+  "ask_q_area": [
+   "Where will you place yours?"
+  ],
+  "ask_say": [
+   "I'm taking {n}."
+  ],
+  "ask_say_area": [
+   "Somewhere around the {area}."
+  ],
+  "ask_vague": [
+   "Haven't decided."
+  ],
+  "ask_secret": [
+   "Can't tell you that."
+  ],
+  "tell_self": [
+   "I'm taking {n}."
+  ],
+  "tell_ok": [
+   "{n}, got it."
+  ],
+  "tell_doubt": [
+   "{n}? ...Really."
+  ],
+  "block_q": [
+   "Want to box in {name} together?"
+  ],
+  "block_no": [
+   "I'll pass."
+  ],
+  "deal_ok": [
+   "Okay. Let's do that."
+  ],
+  "heard": [
+   "Noted."
+  ],
+  "again": [
+   "Like I said."
+  ],
+  "idea0": [
+   "I want number {n}."
+  ],
+  "idea1": [
+   "My {n} goes about here."
+  ],
+  "swap_remind": [
+   "Remember our promise? This round the big number is mine."
+  ],
+  "swap_keep": [
+   "As promised, I'll take the small number this time."
+  ]
+ }
+}

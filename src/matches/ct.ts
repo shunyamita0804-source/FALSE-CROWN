@@ -1,5 +1,9 @@
 /**
- * クラウン・テリトリー（DAY1 メインの候補。仮の名前。本人の案 2026-12-02、docs/ct.md）
+ * クラウン・テリトリー（DAY6・7 人の日のクラウン・マッチ。本人の案 2026-12-02、v2 2026-12-15、docs/ct.md）
+ *
+ * v2（2026-12-15 本人）：相談は「取る前」と「取った後（取った駒は公開）」の 2 回。組む相手は 1 ラウンドに 1 人（組まなくてもよい）、
+ * 組んだ 2 人は会議室で番号・置く場所・石を決める。見返りは「次のラウンドは役を交代する」約束だけ（ピースは使わない）。
+ * 盤は長方形でなく、端が飛び出た形の候補から大会ごとにくじで選ぶ（data/ct.json の boardPool）。
  *
  * - くじで卓に分ける（12 人なら 6 人ずつ 2 卓。卓の数は data/ct.json）。卓ごとに同じ形の盤を使い、順位は全員の合計点で決める。
  * - 駒は 1〜8 番を 2 枚ずつ。番号が大きいほどマスが多く、形もいびつ。置けたら番号がそのまま点。
@@ -20,7 +24,7 @@ import { noteManner, settleTalkJudge, type Manner, type TjHolder } from '../core
 import { t } from '../i18n/i18n';
 
 export const CT_CONF = CONF;
-export const CT_ROUNDS = CONF.boards.length;
+export const CT_ROUNDS = CONF.boardsPerMatch;
 export const CT_NUMS = Object.keys(CONF.pieces).map(Number).sort((a, b) => a - b);
 /** 番号ごとの枚数（data の copies は番号 → 枚数） */
 export const copiesOf = (n: number): number => (CONF.copies as Record<string, number>)[String(n)] ?? 0;
@@ -31,20 +35,42 @@ export function copiesText(): string {
   return groups.map((g) => t('ct.copiesGroup', { range: g.a === g.b ? String(g.a) : t('ct.range', { a: g.a, b: g.b }), c: g.c })).join(t('eng.listSep'));
 }
 export const CT_CONSULT_MS = CONF.consultSec * 1000;
+/** v2 の相談の長さ（0＝取る前、1＝取った後） */
+export const ctTalkMs = (step: 0 | 1) => (step ? CONF.postSec : CONF.preSec) * 1000;
 const PCT = (v: number) => v / 100;
 
-export interface CtBoard { w: number; h: number; holes: boolean[] }
+/** 盤。holes は置けないマス（盤の外と穴）。out は盤の外（端からつながる # ＝形の外。絵では描かない） */
+export interface CtBoard { w: number; h: number; holes: boolean[]; out?: boolean[] }
 export interface CtAt { rot: number; x: number; y: number }
 export type CtArea = 'nw' | 'ne' | 'c' | 'sw' | 'se';
 export const CT_AREAS: CtArea[] = ['nw', 'ne', 'c', 'sw', 'se'];
 
-export function boardOf(round: number): CtBoard {
-  const rows = CONF.boards[Math.min(round, CONF.boards.length - 1)];
+function boardRows(round: number, ids?: number[]): string[] {
+  if (ids?.length) { const b = CONF.boardPool[ids[Math.min(round, ids.length - 1)]]; if (b) return b.rows; }
+  return CONF.boards[Math.min(round, CONF.boards.length - 1)];
+}
+/** ラウンドの盤。ids は大会ごとのくじ（CtState.boardIds）。無ければ v2 より前の固定の盤 */
+export function boardOf(round: number, ids?: number[]): CtBoard {
+  const rows = boardRows(round, ids);
   const w = Math.max(...rows.map((r) => r.length));
   const h = rows.length;
   const holes: boolean[] = [];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) holes.push((rows[y][x] ?? '#') === '#');
-  return { w, h, holes };
+  // 盤の外：端の # からつながる #（形の外側）。内側の # は穴として描く
+  const out = holes.map(() => false);
+  const st: number[] = [];
+  for (let i = 0; i < holes.length; i++) { const x = i % w, y = Math.floor(i / w); if (holes[i] && (x === 0 || y === 0 || x === w - 1 || y === h - 1)) { out[i] = true; st.push(i); } }
+  while (st.length) {
+    const i = st.pop()!;
+    const x = i % w, y = Math.floor(i / w);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+      const j = ny * w + nx;
+      if (holes[j] && !out[j]) { out[j] = true; st.push(j); }
+    }
+  }
+  return { w, h, holes, out };
 }
 
 export const shapeOf = (num: number): Cell[] => (CONF.pieces as Record<string, number[][]>)[String(num)].map((c) => [c[0], c[1]] as Cell);
@@ -93,12 +119,19 @@ export type Reply = 'pending' | 'yes' | 'no';
 /** 作戦の 1 人分：取る番号、置く場所（任意）、石の場所（任意） */
 export interface CtTerm { num: number; at?: CtAt; stone?: number }
 
+/** 交代の約束（v2）：このラウンドで大きい番号を譲ってもらった人（debtor）が、次のラウンドは creditor より小さい番号を取る */
+export interface CtSwap { offer: number; round: number; debtor: CharId; creditor: CharId }
+
 export interface CtOffer {
   id: number;
   round: number;
   from: CharId;
-  /** ask＝どの駒をどこに？／tell＝私は［n］番を取る／propose＝作戦（各人の番号・場所・石）／block＝2 人で［誰］の置き場所をふさごう */
-  kind: 'ask' | 'tell' | 'propose' | 'block';
+  /** ask＝どの駒をどこに？／tell＝私は［n］番を取る／propose＝作戦（各人の番号・場所・石）／block＝2 人で［誰］の置き場所をふさごう／team＝このラウンド組もう（v2） */
+  kind: 'ask' | 'tell' | 'propose' | 'block' | 'team';
+  /** 相談の何回目か（v2。0＝取る前、1＝取った後） */
+  step?: 0 | 1;
+  /** propose（v2）：大きい番号を譲ってもらう人が、次のラウンドは役を交代すると約束する */
+  swap?: boolean;
   to: CharId[];
   terms?: Record<string, CtTerm>;
   num?: number;
@@ -117,8 +150,9 @@ export interface CtOffer {
 export type CtReq = (
   | { kind: 'ask'; to: CharId }
   | { kind: 'tell'; to: CharId; num: number }
-  | { kind: 'propose'; to: CharId[]; terms: Record<string, CtTerm>; board?: boolean }
+  | { kind: 'propose'; to: CharId[]; terms: Record<string, CtTerm>; board?: boolean; swap?: boolean }
   | { kind: 'block'; to: CharId; about: CharId }
+  | { kind: 'team'; to: CharId }
 ) & { manner?: Manner };
 
 export type CtMove =
@@ -147,9 +181,11 @@ export interface CtTable {
   placeOrder: CharId[];
   turn: number;
   placed: CtPlaced[];
+  /** 取った時に棚に残っていた一番小さい番号（交代の約束を守れたかの判定に使う） */
+  minAt?: Record<string, number>;
 }
 
-export interface CtRoundResult { round: number; tables: { members: CharId[]; order: CharId[]; picks: Record<string, number>; placed: CtPlaced[] }[]; gain: Record<string, number> }
+export interface CtRoundResult { round: number; tables: { members: CharId[]; order: CharId[]; picks: Record<string, number>; placed: CtPlaced[]; minAt?: Record<string, number> }[]; gain: Record<string, number> }
 
 export interface CtState extends TjHolder {
   players: CharId[];
@@ -174,6 +210,16 @@ export interface CtState extends TjHolder {
   resolve: Record<string, boolean>;
   /** 段階の区切りの印（画面の計時を手番ごとに切り替えるため） */
   stage: string;
+  /** v2（2026-12-15）で始めた大会。無ければ前の流れ（相談 1 回・固定の盤） */
+  v2?: boolean;
+  /** 相談の何回目か（v2。0＝取る前、1＝取った後） */
+  talkStep?: 0 | 1;
+  /** ラウンドごとの盤（data/ct.json の boardPool の番号） */
+  boardIds?: number[];
+  /** ラウンド → 人 → 組んだ相手（相互） */
+  teams?: Record<string, CharId>[];
+  /** 交代の約束 */
+  swaps?: CtSwap[];
 }
 
 export interface CtRow { id: CharId; rank: number; total: number; table: number }
@@ -189,6 +235,12 @@ export interface CtView {
   round: number;
   rounds: number;
   phase: CtState['phase'];
+  /** v2 の相談の何回目か（0＝取る前、1＝取った後）。v2 でなければ null */
+  talkStep: 0 | 1 | null;
+  /** このラウンドに組んだ相手（v2） */
+  partner: CharId | null;
+  /** 自分が関わる交代の約束 */
+  swaps: CtSwap[];
   board: CtBoard;
   tables: CtTable[];
   myTable: number;
@@ -241,6 +293,32 @@ function placeOrderOf(tb: CtTable): CharId[] {
 
 const tableCount = (n: number) => Math.max(1, Math.min(CONF.tables, Math.floor(n / CONF.tableMin)));
 
+/** そのラウンドの盤（大会のくじで選んだ盤。古いセーブは固定の盤） */
+export const boardFor = (s: Pick<CtState, 'round' | 'boardIds'>, round = s.round): CtBoard => boardOf(round, s.boardIds);
+/** そのラウンドに組んだ相手（v2） */
+export const partnerOf = (s: Pick<CtState, 'teams' | 'round'>, p: CharId, round = s.round): CharId | null => s.teams?.[round]?.[p] ?? null;
+
+/** 交代の約束を守ったか（次のラウンドの駒が出そろってから。null はまだ分からない） */
+/** 交代の約束が生きているか：約束したラウンドで、譲った側（creditor）が本当に小さい番号を取った時だけ、次のラウンドに借りが残る */
+export function swapEarned(s: Pick<CtState, 'history'>, sw: CtSwap): boolean {
+  const tb = s.history.find((x) => x.round === sw.round)?.tables.find((x) => x.members.includes(sw.creditor));
+  if (!tb) return false;
+  const pc = tb.picks[sw.creditor];
+  const pd = tb.picks[sw.debtor];
+  return pc !== undefined && pd !== undefined && pc < pd;
+}
+
+export function swapKept(s: Pick<CtState, 'history' | 'tables' | 'round' | 'phase'>, sw: CtSwap): boolean | null {
+  const r = sw.round + 1;
+  const h = s.history.find((x) => x.round === r);
+  const tb = h?.tables.find((x) => x.members.includes(sw.debtor)) ?? (s.round === r && s.phase !== 'lottery' ? s.tables.find((x) => x.members.includes(sw.debtor)) : undefined);
+  if (!tb) return null;
+  const pd = tb.picks[sw.debtor];
+  const pc = tb.picks[sw.creditor];
+  if (pd === undefined || pc === undefined) return null;
+  return pd < pc || pd === tb.minAt?.[sw.debtor];
+}
+
 function startRound(s: CtState): void {
   const rng = Rng.derive(s.seed, `ct:lottery:${s.round}`);
   for (const tb of s.tables) {
@@ -249,7 +327,9 @@ function startRound(s: CtState): void {
     tb.placeOrder = [];
     tb.turn = 0;
     tb.placed = [];
+    if (s.v2) tb.minAt = {};
   }
+  if (s.v2) { s.talkStep = 0; (s.teams ??= [])[s.round] = {}; }
   s.phase = 'lottery';
   s.ready = {};
   s.acted = {};
@@ -279,13 +359,23 @@ export function canOffer(s: CtState, from: CharId, r: CtReq): boolean {
   if (!to.length || to.some((x) => x === from || !s.players.includes(x)) || new Set(to).size !== to.length) return false;
   const now = s.offers.filter((o) => o.round === s.round && o.from === from);
   if (now.length >= 24) return false;
+  const step = s.talkStep ?? 0;
   switch (r.kind) {
-    case 'ask': return !now.some((o) => o.kind === 'ask' && o.to[0] === r.to);
-    case 'tell': return CT_NUMS.includes(r.num);
+    case 'ask': return !now.some((o) => o.kind === 'ask' && o.to[0] === r.to && (o.step ?? 0) === step);
+    // 取った後（v2）は駒が公開なので、番号を伝える話は無い
+    case 'tell': return (!s.v2 || step === 0) && CT_NUMS.includes(r.num);
+    case 'team': return !!s.v2 && tableOfP(s, r.to) === tableOfP(s, from) && !partnerOf(s, from) && !partnerOf(s, r.to)
+      && !now.some((o) => o.kind === 'team' && o.to[0] === r.to && (o.step ?? 0) === step);
     case 'block': return r.about !== from && r.about !== r.to && s.players.includes(r.about) && tableOfP(s, r.about) === tableOfP(s, from) && tableOfP(s, r.to) === tableOfP(s, from);
     case 'propose': {
       const mem = [from, ...r.to];
       if (mem.length > 4 || mem.some((x) => tableOfP(s, x) !== tableOfP(s, from))) return false;
+      // v2：作戦は組んだ 2 人だけ。取った後は番号は取った駒のまま。交代の約束は最後のラウンドでは結べない
+      if (s.v2) {
+        if (r.to.length !== 1 || partnerOf(s, from) !== r.to[0]) return false;
+        if (step === 1) return mem.every((m) => r.terms[m]?.num === s.tables[s.seat[m]].picks[m]) && Object.keys(r.terms).every((k) => mem.includes(k as CharId)) && !r.swap;
+        if (r.swap && (s.round >= CT_ROUNDS - 1 || r.terms[from]?.num === r.terms[r.to[0]]?.num)) return false;
+      } else if (r.swap) return false;
       const cnt: Record<number, number> = {};
       for (const m of mem) {
         const tm = r.terms[m];
@@ -304,7 +394,8 @@ function place(s: CtState, from: CharId, r: CtReq, delivered: boolean): CtOffer 
     id: s.nextId++, round: s.round, from, kind: r.kind, to, delivered,
     replies: Object.fromEntries(to.map((x) => [x, 'pending' as Reply])), tone: {},
   };
-  if (r.kind === 'propose') { o.terms = structuredClone(r.terms); if (r.board) o.board = true; }
+  if (s.v2) o.step = s.talkStep ?? 0;
+  if (r.kind === 'propose') { o.terms = structuredClone(r.terms); if (r.board) o.board = true; if (r.swap) o.swap = true; }
   if (r.kind === 'tell') { o.num = r.num; o.lie = s.intent[from] !== undefined && s.intent[from] !== r.num; }
   if (r.kind === 'block') o.about = r.about;
   if (r.manner && r.manner !== 'equal') o.manner = r.manner;
@@ -314,6 +405,17 @@ function place(s: CtState, from: CharId, r: CtReq, delivered: boolean): CtOffer 
 
 function finishPicks(s: CtState): void {
   for (const tb of s.tables) { tb.placeOrder = placeOrderOf(tb); tb.turn = 0; }
+  // v2：取った駒が出そろったら、置く前の 2 回目の相談
+  if (s.v2) {
+    s.phase = 'talk';
+    s.talkStep = 1;
+    s.ready = {};
+    s.acted = {};
+    s.intent = {};
+    s.waiting = s.live ? {} : undefined;
+    s.stage = `talk:${s.round}:1`;
+    return;
+  }
   s.phase = 'place';
   s.stage = `place:${s.round}:0`;
 }
@@ -321,7 +423,7 @@ function finishPicks(s: CtState): void {
 function finishPlacing(s: CtState): void {
   const gain: Record<string, number> = Object.fromEntries(s.players.map((p) => [p, 0]));
   for (const tb of s.tables) for (const p of tb.placed) { gain[p.who] += p.gain; s.totals[p.who] += p.gain; }
-  s.history.push({ round: s.round, tables: s.tables.map((tb) => ({ members: [...tb.members], order: [...tb.order], picks: { ...tb.picks }, placed: structuredClone(tb.placed) })), gain });
+  s.history.push({ round: s.round, tables: s.tables.map((tb) => ({ members: [...tb.members], order: [...tb.order], picks: { ...tb.picks }, placed: structuredClone(tb.placed), ...(tb.minAt ? { minAt: { ...tb.minAt } } : {}) })), gain });
   s.phase = 'result';
   s.ready = {};
   s.stage = `result:${s.round}`;
@@ -458,6 +560,8 @@ export function weightOf(v: CtView, ctx: AiCtx, q: CharId): number {
   w += (r.like / 100) * 0.5 + (r.trust - 50) / 100 * 0.2 - r.hostility / 100 * 0.8;
   if ((v.totals[q] ?? 0) > (v.totals[me] ?? 0)) w -= 0.2;
   if (ctx.trueAllies?.includes(q)) w = Math.max(w, 1.2);
+  // 組んだ相手（v2）は味方として扱う（裏切るかは作戦を受けた時の本心で決まる）
+  if (v.partner === q && r.hostility < 40) w = Math.max(w, 0.9);
   for (const d of v.deals) {
     if (d.round !== v.round) continue;
     if (d.kind === 'propose' && d.members.includes(q) && d.keep !== false) w = Math.max(w, 0.9);
@@ -495,11 +599,37 @@ function pickValues(v: CtView, ctx: AiCtx): Record<number, number> {
   return out;
 }
 
+/** この競技で q が自分との約束（作戦・交代）を破った回数（結果が出た分だけ） */
+export function brokeBy(v: Pick<CtView, 'deals' | 'history' | 'round' | 'swaps' | 'tables' | 'phase'>, q: CharId): number {
+  let n = 0;
+  for (const d of v.deals) {
+    if (d.round >= v.round || d.kind !== 'propose' || !d.members.includes(q)) continue;
+    if (dealOutcome({ history: v.history }, d)?.[q] === false) n++;
+  }
+  for (const sw of v.swaps) if (sw.debtor === q && swapKept({ history: v.history, tables: v.tables, round: v.round, phase: v.phase }, sw) === false) n++;
+  return n;
+}
+
+/** 前のラウンドの交代の約束で、今回は自分が小さい番号を取る番か（守るつもりの時だけ。本心は約束ごとに 1 回で決まる） */
+function owesSwap(v: CtView, ctx: AiCtx): CtSwap | null {
+  const me = v.self as CharId;
+  const sw = v.swaps.find((x) => x.round === v.round - 1 && x.debtor === me);
+  if (!sw || !swapEarned(v, sw)) return null;
+  if (principled(ctx) || ctx.trueAllies?.includes(sw.creditor)) return sw;
+  const keep = Rng.derive(sw.offer * 7919 + sw.round, `ct:swap:${me}`).chance(keepChance(ctx, [sw.creditor], 0));
+  return keep ? sw : null;
+}
+
 function intentOf(v: CtView, ctx: AiCtx): number {
+  const me = v.self as CharId;
   const mt = myTerm(v);
   const tb = v.tables[v.myTable];
+  // 取った後の相談では、番号はもう決まっている
+  if (tb.picks[me] !== undefined) return tb.picks[me];
   const stock = stockOf(tb);
   if (mt && stock[mt.term.num] > 0) return mt.term.num;
+  // 交代の約束：今回は相手より小さい番号（残っている一番小さい番号）
+  if (owesSwap(v, ctx)) { const lo = CT_NUMS.find((n) => stock[n] > 0); if (lo !== undefined) return lo; }
   const vals = pickValues(v, ctx);
   const opts = CT_NUMS.filter((n) => stock[n] > 0);
   return argmaxNoisy(opts, (n) => vals[n], ctx, 0.8);
@@ -512,7 +642,8 @@ function bestPlace(v: CtView, ctx: AiCtx): { at: CtAt | null; stone: number | nu
   const b = v.board;
   const num = tb.picks[me];
   const occ = occOf(tb);
-  const later = tb.placeOrder.slice(tb.turn + 1);
+  const idx = tb.placeOrder.indexOf(me);
+  const later = tb.placeOrder.slice((idx < 0 ? tb.turn : idx) + 1);
   const w = Object.fromEntries(later.map((q) => [q, weightOf(v, ctx, q)]));
   const mt = myTerm(v);
   const value = (o: Set<number>) => {
@@ -567,34 +698,69 @@ function keepChance(ctx: AiCtx, partners: CharId[], loss: number): number {
 export interface PlanVerdict { verdict: 'yes' | 'alt' | 'no'; reason?: 'loss' | 'distrust' | 'taken' | 'hostile' | 'friend'; alt?: number; loss: number }
 
 /** 作戦に乗るか：自分の番号の見込みが、いちばん良い番号からどれだけ落ちるか、と相手との関係で決める */
-export function planVerdict(v: CtView, ctx: AiCtx, from: CharId, terms: Record<string, CtTerm>): PlanVerdict {
+export function planVerdict(v: CtView, ctx: AiCtx, from: CharId, terms: Record<string, CtTerm>, swap = false): PlanVerdict {
   const me = v.self as CharId;
   const mine = terms[me];
   if (!mine) return { verdict: 'no', reason: 'loss', loss: 99 };
   const tb = v.tables[v.myTable];
   const stock = stockOf(tb);
-  if (stock[mine.num] <= 0) return { verdict: 'no', reason: 'taken', loss: 99 };
   const others = Object.keys(terms).filter((x) => x !== me) as CharId[];
   const rl = ctx.relation(from);
+  // 取った後（v2）：番号は決まっているので、置く場所・石の相談。仲が悪くなければ乗る（守るかは受けた時の本心）
+  if (tb.picks[me] !== undefined) {
+    if (mine.num !== tb.picks[me]) return { verdict: 'no', reason: 'taken', loss: 99 };
+    if (rl.hostility >= 45 || rl.wary >= 70) return { verdict: 'no', reason: 'hostile', loss: 0 };
+    if (brokeBy(v, from) >= 2 && !ctx.trueAllies?.includes(from)) return { verdict: 'no', reason: 'distrust', loss: 0 };
+    return { verdict: 'yes', loss: 0 };
+  }
+  if (stock[mine.num] <= 0) return { verdict: 'no', reason: 'taken', loss: 99 };
   if (rl.hostility >= 45 || rl.wary >= 70) return { verdict: 'no', reason: 'hostile', loss: 0 };
   const vals = pickValues(v, ctx);
   const best = Math.max(...CT_NUMS.filter((n) => stock[n] > 0).map((n) => vals[n]));
   const loss = best - vals[mine.num];
   // 作戦の中の仲間は自分の場所をふさがないので、その分の見返りがある
   const friendBonus = others.length * 0.6 + (rl.like / 100) * 1.5 + (rl.trust - 50) / 50 + PCT(ctx.personality.followership) * 1.2 - PCT(ctx.personality.independence) * 0.8;
-  const tol = 0.8 + friendBonus + ctx.rng.gauss(0, 0.4);
+  // 交代の約束（v2）：小さい番号を引き受ける側は、次のラウンドの得を見込む（相手を信じられるほど大きい）。約束を破られたことがあれば信じない
+  let swapBonus = 0;
+  if (swap && others.length === 1) {
+    const other = others[0];
+    // 次のラウンドに同じだけ返ってくる見込み（今回の損と同じくらい）を、相手を信じられる分だけ
+    if ((terms[other]?.num ?? 0) > mine.num) swapBonus = Math.max(CONF.swap.value, best - vals[mine.num]) * Math.max(0, Math.min(1.1, 0.35 + rl.trust / 100 + rl.like / 200)) * (brokeBy(v, from) ? 0.2 : 1);
+  }
+  const tol = 0.8 + friendBonus + swapBonus - brokeBy(v, from) * 1.5 + ctx.rng.gauss(0, 0.4);
   if (ctx.trueAllies?.includes(from)) return { verdict: 'yes', reason: 'friend', loss };
-  if (loss <= tol) return { verdict: 'yes', loss };
+  // 守るかの見込みに使う損は、交代で返ってくる見込みを引いた分
+  if (loss <= tol) return { verdict: 'yes', loss: Math.max(0, loss - swapBonus) };
   // 1 か所だけ変えた案：自分の番号を、いちばん良い番号に（ほかの人と取り合いにならない時だけ）
   const altNum = CT_NUMS.filter((n) => stock[n] > 0 && Object.entries(terms).filter(([m, tm]) => m !== me && tm.num === n).length < stock[n]).sort((a, c) => vals[c] - vals[a])[0];
   if (altNum !== undefined && altNum !== mine.num && PCT(ctx.personality.initiative) + ctx.rng.next() * 0.5 > 0.55) return { verdict: 'alt', alt: altNum, reason: 'loss', loss };
-  return { verdict: 'no', reason: rl.trust < 35 ? 'distrust' : 'loss', loss };
+  return { verdict: 'no', reason: rl.trust < 35 || brokeBy(v, from) ? 'distrust' : 'loss', loss };
+}
+
+/** 取った後（v2）に聞かれた時の、置くつもりの場所（盤の 5 つの区分） */
+function areaIntent(v: CtView, ctx: AiCtx): CtArea | null {
+  const me = v.self as CharId;
+  const tb = v.tables[v.myTable];
+  const at = bestPlace(v, ctx).at;
+  const cells = at ? cellsAt(v.board, tb.picks[me], at) : null;
+  return cells ? areaOf(v.board, cells) : null;
 }
 
 function answerAsk(v: CtView, ctx: AiCtx, q: CharId): { answer: { num: number; area?: CtArea } | null | 'secret'; tone: string } {
   const P = ctx.personality;
   const rl = ctx.relation(q);
   const num = v.intent ?? intentOf(v, ctx);
+  if (v.talkStep === 1) {
+    const friendly1 = rl.like >= 20 || rl.trust >= 60 || ctx.trueAllies?.includes(q) || v.partner === q;
+    if (!friendly1 && (rl.hostility >= 40 || (PCT(P.suspicion) > 0.6 && rl.trust < 40))) return { answer: 'secret', tone: 'ask_secret' };
+    const area = areaIntent(v, ctx);
+    if (!area) return { answer: null, tone: 'ask_vague' };
+    if (!principled(ctx) && !friendly1 && PCT(P.scheming) - PCT(P.honesty) * 0.6 + ctx.rng.gauss(0, 0.2) > 0.25) {
+      const fake = CT_AREAS.filter((x) => x !== area);
+      return { answer: { num, area: fake[ctx.rng.int(0, fake.length - 1)] }, tone: 'ask_say' };
+    }
+    return { answer: { num, area }, tone: 'ask_say' };
+  }
   const friendly = rl.like >= 20 || rl.trust >= 60 || ctx.trueAllies?.includes(q);
   if (principled(ctx) || friendly) return { answer: { num }, tone: 'ask_say' };
   if (rl.hostility >= 40 || (PCT(P.suspicion) > 0.6 && rl.trust < 40)) return { answer: 'secret', tone: 'ask_secret' };
@@ -626,6 +792,48 @@ function answerTell(_v: CtView, ctx: AiCtx, o: CtOffer): { yes: boolean; tone: s
   return { yes: believe, tone: believe ? 'tell_ok' : 'tell_doubt' };
 }
 
+/** 組もうと言われた時（v2）：仲・信用・この競技での約束破り・前のラウンドの交代の約束で決める */
+export function answerTeam(v: CtView, ctx: AiCtx, from: CharId): { yes: boolean; tone: string } {
+  if (v.partner) return { yes: false, tone: 'team_taken' };
+  if (ctx.trueAllies?.includes(from)) return { yes: true, tone: 'team_yes' };
+  const rl = ctx.relation(from);
+  const P = ctx.personality;
+  const broke = brokeBy(v, from);
+  if (rl.hostility >= 45 || rl.wary >= 70) return { yes: false, tone: 'team_no' };
+  // 前のラウンドに交代を約束し合った 2 人は、組み直しやすい（約束を果たす／果たしてもらうため）
+  const tie = v.swaps.some((x) => x.round === v.round - 1 && (x.debtor === from || x.creditor === from)) ? 1.2 : 0;
+  const sc = rl.like / 35 + (rl.trust - 40) / 30 - rl.hostility / 25 - rl.wary / 90 + PCT(P.followership) * 0.6 - PCT(P.independence) * 0.4 - broke * 1.2 + tie + ctx.rng.gauss(0, 0.5);
+  if (sc > -0.5) return { yes: true, tone: 'team_yes' };
+  return { yes: false, tone: broke ? 'team_distrust' : 'team_no' };
+}
+
+/** 組んだ相手への作戦（v2・取る前）：ふつうは自分が狙いの番号、相手に小さい番号。交代の約束で返す番なら逆。譲ってもらう時は交代を約束することがある */
+function teamPlan(v: CtView, ctx: AiCtx, partner: CharId): CtReq | null {
+  const me = v.self as CharId;
+  const tb = v.tables[v.myTable];
+  const stock = stockOf(tb);
+  const P = ctx.personality;
+  const debt = owesSwap(v, ctx);
+  const mine = intentOf(v, ctx);
+  let theirs: number | undefined;
+  if (debt && debt.creditor === partner) {
+    // 前のラウンドに譲ってもらった：今回は自分が小さい番号、相手に大きい番号
+    stock[mine] -= 1;
+    theirs = [...CT_NUMS].reverse().find((n) => stock[n] > 0 && n > mine);
+  } else {
+    stock[mine] -= 1;
+    const small = CT_NUMS.filter((n) => stock[n] > 0 && n < mine);
+    // 相手に一番小さい番号（先に置いて場所を空けてもらう役）を頼み、代わりに次のラウンドの交代を約束することがある（2026-12-15 本人の例）。
+    // 最後のラウンドは交代が約束できないので、すぐ下の番号を頼む
+    const sacrifice = small.length > 1 && v.round < CT_ROUNDS - 1 && ctx.rng.chance(0.3 + PCT(P.risk) * 0.2);
+    theirs = small.length ? (sacrifice ? small[0] : small[small.length - 1]) : CT_NUMS.find((n) => stock[n] > 0 && n !== mine);
+  }
+  if (theirs === undefined) return null;
+  const big = mine - theirs;
+  const swap = !debt && v.round < CT_ROUNDS - 1 && big > 1 && ctx.rng.chance(Math.min(0.95, (big >= 4 ? 0.55 : 0.15) + PCT(P.morality) * 0.25 + PCT(P.honesty) * 0.15 + (ctx.relation(partner).trust < 50 ? 0.15 : 0)));
+  return { kind: 'propose', to: [partner], terms: { [me]: { num: mine }, [partner]: { num: theirs } }, ...(swap ? { swap: true } : {}) };
+}
+
 /** 相談の始めの方針：考えの番号と、持ちかける話（仲の良い人と作戦、目障りな人をふさぐ相談） */
 function planOf(v: CtView, ctx: AiCtx): { num: number; req: CtReq[] } {
   const me = v.self as CharId;
@@ -636,6 +844,20 @@ function planOf(v: CtView, ctx: AiCtx): { num: number; req: CtReq[] } {
   const score = (q: CharId) => { const r = ctx.relation(q); return r.like + r.trust * 0.5 - r.hostility + (ctx.trueAllies?.includes(q) ? 80 : 0) + ctx.rng.gauss(0, 12); };
   const friends = [...mates].sort((a, b) => score(b) - score(a));
   const f = friends[0];
+  if (v.talkStep !== null) {
+    // v2：取る前の相談で、1 人に「組もう」と持ちかける（組まずに 1 人で動くこともある）。前のラウンドに交代を約束し合った相手が先
+    if (v.talkStep === 0 && !v.partner) {
+      const tie = v.swaps.find((x) => x.round === v.round - 1 && (x.debtor === me || x.creditor === me));
+      const tieWith = tie ? (tie.debtor === me ? tie.creditor : tie.debtor) : null;
+      const pick = tieWith && mates.includes(tieWith) ? tieWith : f;
+      if (pick && (pick === tieWith ? ctx.rng.chance(0.85) : score(pick) > 5 && ctx.rng.chance(0.3 + PCT(P.initiative) * 0.45 + PCT(P.followership) * 0.15))) req.push({ kind: 'team', to: pick });
+    }
+    const foes1 = [...mates].sort((a, b) => score(a) - score(b));
+    const foe1 = foes1[0];
+    const ally1 = v.partner && v.partner !== foe1 ? v.partner : null;
+    if (foe1 && ally1 && score(foe1) < -10 && ctx.rng.chance(0.1 + PCT(P.scheming) * 0.4)) req.push({ kind: 'block', to: ally1, about: foe1 });
+    return { num, req };
+  }
   if (f && score(f) > 20 && ctx.rng.chance(0.25 + PCT(P.initiative) * 0.5)) {
     // 作戦：自分は考えの番号、相手には残りの中で小さめの番号（自分の場所を残してもらう）
     const stock = stockOf(v.tables[v.myTable]);
@@ -670,11 +892,18 @@ function ctAi(v: CtView, ctx: AiCtx): CtMove {
     if (o.kind === 'ask') { const a = answerAsk(v, ctx, o.from); return { t: 'reply', offer: o.id, yes: a.answer !== 'secret', tone: a.tone, answer: a.answer }; }
     if (o.kind === 'tell') { const a = answerTell(v, ctx, o); return { t: 'reply', offer: o.id, yes: a.yes, tone: a.tone }; }
     if (o.kind === 'block') { const a = answerBlock(v, ctx, o); return { t: 'reply', offer: o.id, yes: a.yes, tone: a.tone, ...(a.keep !== undefined ? { keep: a.keep } : {}) }; }
-    const pv = planVerdict(v, ctx, o.from, o.terms!);
+    if (o.kind === 'team') { const a = answerTeam(v, ctx, o.from); return { t: 'reply', offer: o.id, yes: a.yes, tone: a.tone }; }
+    const pv = planVerdict(v, ctx, o.from, o.terms!, !!o.swap);
     const yes = pv.verdict === 'yes';
     return { t: 'reply', offer: o.id, yes, tone: yes ? 'plan_yes' : `plan_no_${pv.reason ?? 'loss'}`, ...(yes ? { keep: ctx.rng.chance(keepChance(ctx, membersOf(o).filter((x) => x !== me), pv.loss)) } : {}) };
   }
   if (!v.acted) { const p = planOf(v, ctx); return { t: 'plan', num: p.num, req: p.req, ...(v.live && me !== 'hero' ? { wait: true } : {}) }; }
+  // v2：組んだ 2 人のうち、組もうと言った側が取る前の作戦を持ちかける（相手から作戦が来ていれば待たない）
+  if (v.talkStep === 0 && v.partner && me !== 'hero') {
+    const leader = v.sent.some((x) => x.kind === 'team' && x.to[0] === v.partner && x.replies[v.partner!] === 'yes');
+    const done = v.sent.some((x) => x.kind === 'propose' && (x.step ?? 0) === 0) || v.deals.some((d) => d.round === v.round && d.kind === 'propose');
+    if (leader && !done) { const r = teamPlan(v, ctx, v.partner); if (r) return { t: 'offer', ...r }; }
+  }
   return { t: 'final', num: intentOf(v, ctx) };
 }
 
@@ -701,7 +930,7 @@ function viewOf(s: CtState, p: CharId | 'spectator'): CtView {
       if (o.kind === 'tell' && o.delivered && o.to.includes(me) && (o.replies[me] === 'yes' || me === 'hero')) heard.push({ round: o.round, from: o.from, num: o.num!, kind: 'told', offer: o.id });
     }
   }
-  const board = boardOf(s.round);
+  const board = boardFor(s);
   const tb = s.tables[myTable];
   const turn = tb ? turnOfTable(s, tb) : null;
   let canPlace = 0;
@@ -712,6 +941,9 @@ function viewOf(s: CtState, p: CharId | 'spectator'): CtView {
     round: s.round,
     rounds: CT_ROUNDS,
     phase: s.phase,
+    talkStep: s.v2 ? s.talkStep ?? 0 : null,
+    partner: me ? partnerOf(s, me) : null,
+    swaps: me ? (s.swaps ?? []).filter((x) => x.debtor === me || x.creditor === me).map((x) => ({ ...x })) : [],
     board,
     tables: structuredClone(s.tables),
     myTable,
@@ -745,7 +977,7 @@ export const CT: MatchEngine<CtState, CtMove, CtView> = {
   maxPlayers: 12,
   get summary() { return t('eng.ct.summary'); },
   get rules() {
-    return t('eng.ct.rules', { rounds: CT_ROUNDS, consult: CONF.consultSec, copies: copiesText(), max: CT_NUMS[CT_NUMS.length - 1] }).split('\n');
+    return t('eng.ct.rules2', { rounds: CT_ROUNDS, pre: CONF.preSec, post: CONF.postSec, copies: copiesText(), max: CT_NUMS[CT_NUMS.length - 1] }).split('\n');
   },
   init(players, rng: Rng, opts) {
     const pri = Array.isArray(opts?.priority) ? (opts!.priority as CharId[]).filter((x) => players.includes(x)) : [];
@@ -763,6 +995,9 @@ export const CT: MatchEngine<CtState, CtMove, CtView> = {
       totals: Object.fromEntries(players.map((p) => [p, 0])),
       priority: pri.length ? [...pri, ...players.filter((x) => !pri.includes(x))] : [],
       resolve: {}, stage: '',
+      // v2（2026-12-15）：盤は候補からくじで選ぶ（同じ大会で同じ盤は出さない）
+      v2: true, talkStep: 0, teams: [], swaps: [],
+      boardIds: Rng.derive(seed, 'ct:boards').shuffle(CONF.boardPool.map((_, i) => i)).slice(0, CT_ROUNDS),
     };
     startRound(s);
     return s;
@@ -790,7 +1025,7 @@ export const CT: MatchEngine<CtState, CtMove, CtView> = {
     switch (s.phase) {
       case 'done': return { label: t('match.done') };
       case 'lottery': return { label: t('eng.ct.stLottery', { n }) };
-      case 'talk': return { label: t('eng.ct.stTalk', { n }), time: CT_CONSULT_MS, hall: true };
+      case 'talk': return s.v2 ? { label: t(s.talkStep ? 'eng.ct.stTalk2' : 'eng.ct.stTalk1', { n }), time: ctTalkMs(s.talkStep ?? 0), hall: true } : { label: t('eng.ct.stTalk', { n }), time: CT_CONSULT_MS, hall: true };
       case 'pick': return { label: t('eng.ct.stPick', { n }), time: CONF.pickSec * 1000 };
       case 'place': return { label: t('eng.ct.stPlace', { n }), time: CONF.placeSec * 1000 };
       default: return { label: t('eng.ct.stResult', { n }) };
@@ -805,7 +1040,7 @@ export const CT: MatchEngine<CtState, CtMove, CtView> = {
       if (!tb || turnOfTable(s, tb) !== p) return false;
       if (s.phase === 'pick') return m.t === 'pick' && CT_NUMS.includes(m.num) && stockOf(tb)[m.num] > 0;
       if (m.t !== 'place') return false;
-      const b = boardOf(s.round);
+      const b = boardFor(s);
       const occ = occOf(tb);
       const num = tb.picks[p];
       let cells: number[] | null = null;
@@ -837,7 +1072,7 @@ export const CT: MatchEngine<CtState, CtMove, CtView> = {
     if (s.phase === 'pick') { const tb = s.tables[s.seat[p]]; const st = stockOf(tb); return { t: 'pick', num: CT_NUMS.find((n) => st[n] > 0)! }; }
     if (s.phase === 'place') {
       const tb = s.tables[s.seat[p]];
-      const all = placements(boardOf(s.round), tb.picks[p], occOf(tb));
+      const all = placements(boardFor(s), tb.picks[p], occOf(tb));
       return { t: 'place', at: all[0] ?? null, stone: null };
     }
     return { t: 'ready' };
@@ -848,7 +1083,7 @@ export const CT: MatchEngine<CtState, CtMove, CtView> = {
     if (s.phase === 'lottery' || s.phase === 'result') {
       s.ready[p] = true;
       if (!s.players.every((x) => s.ready[x])) return;
-      if (s.phase === 'lottery') { s.phase = 'talk'; s.ready = {}; s.stage = `talk:${s.round}`; return; }
+      if (s.phase === 'lottery') { s.phase = 'talk'; s.ready = {}; s.stage = s.v2 ? `talk:${s.round}:0` : `talk:${s.round}`; return; }
       if (s.round >= CT_ROUNDS - 1) { s.phase = 'done'; s.stage = 'done'; return; }
       s.round += 1;
       startRound(s);
@@ -856,6 +1091,7 @@ export const CT: MatchEngine<CtState, CtMove, CtView> = {
     }
     if (s.phase === 'pick' && m.t === 'pick') {
       const tb = s.tables[s.seat[p]];
+      if (tb.minAt) { const st = stockOf(tb); const lo = CT_NUMS.find((n) => st[n] > 0); if (lo !== undefined) tb.minAt[p] = lo; }
       tb.picks[p] = m.num;
       tb.turn += 1;
       s.stage = `pick:${s.round}:${s.tables.map((x) => x.turn).join(',')}`;
@@ -865,7 +1101,7 @@ export const CT: MatchEngine<CtState, CtMove, CtView> = {
     if (s.phase === 'place' && m.t === 'place') {
       const tb = s.tables[s.seat[p]];
       const num = tb.picks[p];
-      const cells = m.at ? cellsAt(boardOf(s.round), num, m.at, occOf(tb)) : null;
+      const cells = m.at ? cellsAt(boardFor(s), num, m.at, occOf(tb)) : null;
       tb.placed.push({ who: p, num, cells, at: m.at ? { ...m.at } : null, stone: m.stone, gain: cells ? num : 0 });
       tb.turn += 1;
       s.stage = `place:${s.round}:${s.tables.map((x) => x.turn).join(',')}`;
@@ -900,10 +1136,26 @@ export const CT: MatchEngine<CtState, CtMove, CtView> = {
         if (o.kind === 'propose' || o.kind === 'block') noteManner(s, o.manner, o.from, p, m.yes);
         if (o.kind === 'ask') o.answer = m.answer === undefined ? null : m.answer;
         if (m.yes && m.keep !== undefined) s.resolve[`${o.id}:${p}`] = m.keep;
+        // 組む（v2）：2 人ともまだ相手がいない時だけ成立（返事の間に別の人と組んだら不成立）
+        if (o.kind === 'team' && m.yes) {
+          const tm = ((s.teams ??= [])[s.round] ??= {});
+          if (tm[o.from] || tm[p]) { o.replies[p] = 'no'; o.tone[p] = 'team_taken'; }
+          else { tm[o.from] = p; tm[p] = o.from; }
+        }
+        // 交代の約束（v2）：作戦が成立したら、大きい番号の人が次のラウンドに譲る側になる
+        if (o.kind === 'propose' && o.swap && o.terms && o.to.every((x) => o.replies[x] === 'yes')) {
+          const [a, b] = membersOf(o);
+          const debtor = o.terms[a].num > o.terms[b].num ? a : b;
+          (s.swaps ??= []).push({ offer: o.id, round: o.round, debtor, creditor: debtor === a ? b : a });
+        }
         return;
       }
     }
-    if (s.players.every((x) => s.ready[x])) { s.phase = 'pick'; s.ready = {}; s.stage = `pick:${s.round}:0`; }
+    if (s.players.every((x) => s.ready[x])) {
+      // v2：取った後の相談が済んだら置く
+      if (s.v2 && s.talkStep === 1) { s.phase = 'place'; s.ready = {}; s.stage = `place:${s.round}:0`; return; }
+      s.phase = 'pick'; s.ready = {}; s.stage = `pick:${s.round}:0`;
+    }
   },
   view: viewOf,
   ai: ctAi,
@@ -937,6 +1189,46 @@ export function dealOutcome(s: Pick<CtState, 'history'>, d: Pick<CtDeal, 'round'
       if (ok && tm.stone !== undefined) ok = pl?.stone === tm.stone;
       out[m] = ok;
     }
+  }
+  return out;
+}
+
+/** 会議室の作戦ボード（v2）で、組んだ NPC が最初に出す案：取る前は取りたい番号、取った後は置きたい場所と石 */
+export function ctIdea(v: CtView, ctx: AiCtx): CtTerm {
+  const me = v.self as CharId;
+  const tb = v.tables[v.myTable];
+  const num = intentOf(v, ctx);
+  if (tb.picks[me] === undefined) return { num };
+  const p = bestPlace(v, ctx);
+  return { num, ...(p.at ? { at: p.at } : {}), ...(p.stone !== null ? { stone: p.stone } : {}) };
+}
+
+/**
+ * 置く前の相談の「予想」：まだ置いていない人を、置く順に、隙間を作らない場所へ置いてみる（会議室のシミュレーション。本当の手とは限らない）。
+ * fixed は作戦で決めた人の場所（その人は決めた場所に置いたことにする）
+ */
+export function ctForecast(b: CtBoard, tb: Pick<CtTable, 'placeOrder' | 'picks' | 'placed'>, fixed: Record<string, CtAt | undefined>, stones: number[] = []): Record<string, number[] | null> {
+  const occ = occOf(tb);
+  for (const st of stones) occ.add(st);
+  const out: Record<string, number[] | null> = {};
+  const done = new Set(tb.placed.map((x) => x.who));
+  for (const p of tb.placeOrder) {
+    if (done.has(p)) continue;
+    const num = tb.picks[p];
+    const f = fixed[p];
+    let cells = f ? cellsAt(b, num, f, occ) : null;
+    if (!cells) {
+      let best: number[] | null = null;
+      let bv = -Infinity;
+      for (const at of placements(b, num, occ)) {
+        const c = cellsAt(b, num, at, occ)!;
+        const v = snug(b, c, occ) - (at.y * b.w + at.x) * 0.001;
+        if (v > bv) { bv = v; best = c; }
+      }
+      cells = best;
+    }
+    out[p] = cells;
+    if (cells) for (const c of cells) occ.add(c);
   }
   return out;
 }
