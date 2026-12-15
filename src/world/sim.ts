@@ -22,6 +22,11 @@ import { avoidsLowSeat } from '../core/lifeScenes';
 
 const gridCache = new Map<string, { key: string; grid: boolean[][] }>();
 
+/** 部屋の形（walk・block）を作り直した時に、覚えている当たり判定を捨てる（ラスト・サバイバルの小部屋は毎ステージ形が変わる） */
+export function forgetCollision(roomId: string): void {
+  gridCache.delete(roomId);
+}
+
 export function collisionOf(state: GameState, roomId: string): boolean[][] {
   const room = ROOMS[roomId];
   // 房の格子の扉（消灯の間、人が入っている房は閉まる）
