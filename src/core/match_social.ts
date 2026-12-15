@@ -16,7 +16,7 @@ import type { ArkState } from '../matches/ark';
 import { isArk2, type Ark2State } from '../matches/ark_deduction';
 import { isArkChase, type ArkcState } from '../matches/ark_chase';
 import type { QuestState } from '../matches/quest';
-import { dealOutcome, membersOf, type CtState } from '../matches/ct';
+import { dealOutcome, membersOf, swapEarned, swapKept, type CtState } from '../matches/ct';
 
 /** 調整値（ゲートの約束と同じ大きさ。仮の値） */
 export const MATCH_SOCIAL = {
@@ -86,6 +86,13 @@ export function applyCtSocial(g: GameState, s: CtState & { socialDone?: boolean 
       if (a >= b || out[a] === undefined || out[b] === undefined) continue;
       pact(g, `ct:${g.day}:${o.id}:${a}:${b}`, match, a, b, out[a], out[b]);
     }
+  }
+  // 交代の約束（v2）：譲った側は約束したラウンドで果たし済み。次のラウンドで役を替わったかどうかで守った・破ったを残す
+  for (const sw of s.swaps ?? []) {
+    if (!swapEarned(s, sw)) continue;
+    const kept = swapKept(s, sw);
+    if (kept === null) continue;
+    pact(g, `ctswap:${g.day}:${sw.offer}`, match, sw.creditor, sw.debtor, true, kept);
   }
 }
 
