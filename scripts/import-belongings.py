@@ -5,7 +5,7 @@
 - 絵は public/assets/props/belongings/<owner>/ へそのまま写す（加工しない。物の大きさに切った透過 PNG）
 - 置き方は src/data/belongings.json（owner → props・colliders）。既にある owner の物は、同じ id なら置き換え、無ければ足す
 - position は絵の左上、sort_y は描き順（足元の y）。床の物の collider は足元の小さな多角形
-owner は hero_m・hero_f（主人公の男女）と npc_02_kanzaki〜npc_20_marlene（12-15 v4 で追加5人）。ゲームは個室 bedroom_<持ち主> ごとに出し分ける（world/furniture.ts）。
+owner は hero_m・hero_f（主人公の男女）、hero_<性別>_<職業>（職業ごとの一式、12-15〜）と npc_02_kanzaki〜npc_20_marlene（12-15 v4 で追加5人）。ゲームは個室 bedroom_<持ち主> ごとに出し分ける（world/furniture.ts）。
 """
 import json, os, shutil, sys
 from PIL import Image
@@ -89,7 +89,7 @@ for src in sys.argv[1:]:
         if o.get('kind') != 'lamp':
             im = Image.open(os.path.join(src, o['image']))
             assert im.mode == 'RGBA', (o['image'], im.mode)
-        x, y = o['position']
+        x, y = (round(v) for v in o['position'])  # 幅が奇数の荷物は x が .5 で届く（12-15 v4 artist_actor）
         if o.get('kind') == 'lamp':
             # 机のランプ（共通）。小物を外した机には焼き込まれていないので、机を差し替えた部屋にだけ足す（replace の extras）。
             # 納品の位置だと台座が天板の左の縁に掛かるので、LAMP_NUDGE だけ天板の内側へ寄せる。机は納品 x 920、ゲーム x 918

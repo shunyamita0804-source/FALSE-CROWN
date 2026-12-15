@@ -29,18 +29,23 @@ const B = require('../src/data/belongings.json').owners;
   // 1 回目は開発者メニューの顔ぶれ、2 回目は追加5人とヘレナが入る顔ぶれ（開発者メニューの顔ぶれ fc_dev_cast）で、まだ見ていない人の部屋を見る（12-15）
   const done = new Set();
   const NEW_CAST = ['npc_02_kanzaki', 'npc_03_kurose', 'npc_04_mido', 'npc_05_shiraishi', 'npc_06_kiryu', 'npc_15_helena', 'npc_16_yulia', 'npc_17_allen', 'npc_18_lance', 'npc_19_celine', 'npc_20_marlene'];
-  for (const cast of [null, NEW_CAST]) {
-  if (cast) { await page.evaluate((c) => localStorage.setItem('fc_dev_cast', c.join(',')), cast); await enter(); }
+  // 3 回目以降は主人公の職業ごとの一式（hero_<性別>_<職業>、開発者メニューの職業 fc.devJob）
+  const JOBS = [...new Set(Object.keys(B).map((o) => /^hero_[mf]_(.+)$/.exec(o)?.[1]).filter(Boolean))];
+  for (const pass of [{}, { cast: NEW_CAST }, ...JOBS.map((job) => ({ job }))]) {
+  if (pass.cast) { await page.evaluate((c) => localStorage.setItem('fc_dev_cast', c.join(',')), pass.cast); await enter(); }
+  if (pass.job) { await page.evaluate((j) => localStorage.setItem('fc.devJob', j), pass.job); await enter(); }
   for (const owner of Object.keys(B)) {
     if (done.has(owner)) continue;
-    const gender = owner === 'hero_f' ? 'f' : 'm';
+    const ownJob = /^hero_[mf]_(.+)$/.exec(owner)?.[1];
+    if (ownJob !== pass.job && owner.startsWith('hero')) continue;
+    const gender = owner.startsWith('hero_f') ? 'f' : 'm';
     // 個室の名前は昔の持ち主のまま（ROOM_SLOTS）で、入る人は今回の参加者の並びで決まる。その人の私物が出る個室を探す（12-15）
     const room = owner.startsWith('hero') ? 'bedroom_hero' : await page.evaluate((img) => {
       const { rooms, sim } = window.__fc;
       for (const r of Object.keys(rooms)) if (r.startsWith('bedroom_') && r !== 'bedroom_hero') { const f = sim.furnitureOf(r); if (f && f.props.some((p) => p.img === img)) return r; }
       return null;
     }, B[owner].props[0].img);
-    if (!room) { if (cast) console.log(`SKIP ${owner}：今回の参加者にいない`); continue; }
+    if (!room) { if (pass.cast) console.log(`SKIP ${owner}：今回の参加者にいない`); continue; }
     // 主人公の性別は部屋に入る前に決まる（同じ部屋の男女を続けて見るので、いったん廊下へ出す）
     await page.evaluate(() => { const { G, sim } = window.__fc; sim.placeIn(G.state, 'hero', 'living_hallway'); });
     await page.waitForTimeout(600);

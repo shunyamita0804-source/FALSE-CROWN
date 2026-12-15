@@ -260,9 +260,17 @@ export function setBedroomHero(g: 'm' | 'f'): void {
 /** 個室の持ち主（私物の表の名前）。個室でなければ null */
 // 部屋の ID は昔の持ち主の名前のまま（ROOM_SLOTS）で、今回そこに入る人は参加者の並び順で決まる（data/characters.ts の slotRoomOf）。
 // 私物は今その部屋で寝起きする人の物を出す（ヘレナ・マルタ・ノーラが入った回も、その人の私物になるように。2026-12-02）
+/**
+ * 主人公の部屋の私物は職業で変わる（2026-12-15 本人「オタクも別で」）。hero_<性別>_<職業> の一式があればそれ、
+ * 無ければ借りる先の職業（2 周目の base：廃人→オタク など）、それも無ければ男女共通の hero_<性別>（会社員らしい物）。
+ * 職業は main.ts が bindBedroomHeroJob で渡す（今の職業・base の順）。
+ */
+let bedroomJobs: () => readonly string[] = () => [];
+export function bindBedroomHeroJob(fn: () => readonly string[]): void { bedroomJobs = fn; }
+export const heroBelongingsOwner = (g: 'm' | 'f', jobs: readonly string[]): string => jobs.map((j) => `hero_${g}_${j}`).find((o) => BELONGINGS[o]) ?? `hero_${g}`;
 export const bedroomOwner = (roomId: string): string | null => {
   if (!roomId.startsWith('bedroom_')) return null;
-  if (roomId === 'bedroom_hero') return `hero_${bedroomHero}`;
+  if (roomId === 'bedroom_hero') return heroBelongingsOwner(bedroomHero, bedroomJobs());
   const slot = roomId.slice('bedroom_'.length);
   return ALL_IDS[ROOM_SLOTS.indexOf(slot)] ?? slot;
 };
