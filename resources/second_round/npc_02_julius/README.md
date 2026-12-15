@@ -10,5 +10,6 @@
 ## 2026-12-15 足りない絵の納品（人物担当）
 - 驚き顔の描き直し・青ざめ・疲れ・照れ・寝顔、部屋着 a（生成りの V ネックのニット・髪を下ろす）・b（モスグリーンのシャツ型パジャマ・低くゆるく結ぶ）の立ち絵 6 枚が届き合格。`characters/` に PNG の原本（寝顔はあごを y=450 にそろえた物）。
 - ゲーム用の WebP は `public/assets/characters/npc_02_julius/`（コードが予約している id に合わせた）。2 周目の仕組みはまだ無いので、今は画面に出ない。
-- 残り：夜の小さい絵 8 枚（night_a/・night_b/）と個室の一枚絵 `cg/night/npc_02_julius`（同じ依頼の続き）。
+- 12-15 続き（stage3_part2）：夜の小さい絵 8 枚（`characters/night_a/`・`night_b/`）と個室の一枚絵（`characters/cg_night.png`、窓ぎわでチェス盤に一人）が届いた。ゲーム用は `public/assets/characters/npc_02_julius/night_<a|b>/`（可逆 WebP）と `public/assets/cg/night/npc_02_julius.webp`。
+- **`night_a/walk@2x` は暫定**：歩きの頭が待機より大きく丸くふくらみ、あごが下がっている。直し依頼（共有フォルダ design_1215_julius/ の J3）の納品で差し替える。ほかの 13 枚は合格。
 - 職業は data_snapshot.json の job・profile・知名度・自己紹介の文を「元・国家機関の暗号解読官」に直した。数学者のころの台詞は 2 周目を組む時に書き直す。
