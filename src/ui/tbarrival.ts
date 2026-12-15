@@ -2,7 +2,7 @@
 import { G, save } from '../app/game';
 import type { MatchSlot } from '../core/types';
 import type { NpcId } from '../data/characters';
-import { t } from '../i18n/i18n';
+import { getLang, t } from '../i18n/i18n';
 import { tn } from '../npc/speech';
 import { requestRender } from '../display/renderGate';
 import { FURNITURE, setMatchFurniture, type Seat } from '../world/furniture';
@@ -45,7 +45,7 @@ export async function tbBriefing(slot:MatchSlot):Promise<void>{
  const parked=new Set<NpcId>();const mine=()=>reserveSeat(g,'hero','main_arena',{id:'tb_seat_4'});
  mine();
  const near=()=>{const a=g.actors.hero,s=mine();if(!s||a.pos.room!=='main_arena')return false;const p=seatTile(s);return Math.abs(a.pos.x-p.x)+Math.abs(a.pos.y-p.y)<=1&&!a.step;};
- const hooks:HallHooks={title:()=>t('tb.arr.title'),timeText:()=>'',noReady:true,ready:()=>{},screenHidden:()=>true,approach:()=>null,talk:()=>[],greet:npc=>({text:tn(npc==='npc_19_celine'?`tb.before#hero${g.hero.gender==='m'?'M':'F'}`:'tb.before',npc)}),notes:()=>[t('tb.arr.prompt')],door:()=>false,
+ const hooks:HallHooks={title:()=>t('tb.arr.title'),timeText:()=>'',noReady:true,ready:()=>{},screenHidden:()=>true,approach:()=>null,talk:()=>[],greet:npc=>({text:tn(getLang()==='ja'&&npc==='npc_19_celine'?`tb.before#hero${g.hero.gender==='m'?'M':'F'}`:'tb.before',npc)}),notes:()=>[t('tb.arr.prompt')],door:()=>false,
  fieldAct:()=>near()?{act:t('tb.arr.sit'),prompt:t('tb.arr.prompt'),run:()=>{seatingRequested=true;const s=mine()!,a=g.actors.hero,p=seatTile(s);if(a.pos.x!==p.x||a.pos.y!==p.y)setPathTo(g,a,p.x,p.y);}}:null,
  move(dt){if(seatingRequested&&sitDown(g,'hero')){g.flags[key]=true;save();}for(const [i,id] of slot.players.filter((p):p is NpcId=>p!=='hero').entries()){
    const a=g.actors[id];if(a.seat)continue;const seat=reserveSeat(g,id,'main_arena',{id:`tb_seat_${[0,1,2,3,5][i]}`});if(!seat)continue;
