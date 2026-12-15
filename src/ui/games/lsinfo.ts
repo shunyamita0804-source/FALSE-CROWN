@@ -13,7 +13,7 @@ import { requestRender } from '../../display/renderGate';
 import { t } from '../../i18n/i18n';
 import { Input } from '../../input/InputState';
 import type { CharId } from '../../data/characters';
-import { bagSum, emptyBag, lsAlive, lsDanger, lsValid, LS_CONF, LS_ITEMS, LS_STAGES, LS_LOCKABLE, LS_TERM_FNS, type LsLockable, type LsTermFn, type Bag, type LsCall, type LsCallKind, type LsAskKind, type LsItem, type LsMemo, type LsMove, type LsScout, type LsState } from '../../matches/ls';
+import { bagSum, emptyBag, lsAlive, lsDanger, lsValid, LS_CONF, LS_ITEMS, LS_STAGES, LS_LOCKABLE, LS_TERM_FNS, type LsLockable, type LsTermFn, type LsChillWhere, type Bag, type LsCall, type LsCallKind, type LsAskKind, type LsItem, type LsMemo, type LsMove, type LsScout, type LsState } from '../../matches/ls';
 import { setFieldRules } from '../../world/fieldrules';
 import { ROOMS } from '../../world/maps';
 import { placeIn } from '../../world/sim';
@@ -21,7 +21,7 @@ import { face } from '../art';
 import { closeLayer, fade, h, openLayer, type Layer } from '../dom';
 import { redButton } from '../redbtn';
 import { setWorldCanvas } from '../worldcanvas';
-import { itemIcon, itemName, itemsText, roomName } from './ls';
+import { alarmIcon, hidArt, itemIcon, itemName, itemsText, roomName } from './ls';
 import { canvasImage } from '../worldcanvas';
 import { frontDoor, put } from './lsart';
 import { lsKey } from './lssay';
@@ -277,7 +277,7 @@ export function lsInfoRoom(host: LsInfoHost) {
 
   function screenBody(sc: Screen): HTMLElement[] {
     switch (sc) {
-      case 'top': return [h('div', { class: 'ls-term-tiles' },
+      case 'top': return [...fuseBody(), h('div', { class: 'ls-term-tiles' },
         tile('scout', 'term_ic_scout', t('ls.term.tile.scout'), t('ls.term.tile.scoutSub'), () => go('scout'), fnState('scout')),
         tile('supply', 'term_ic_supply', t('ls.term.tile.supply'), t('ls.term.tile.supplySub'), () => go('supply'), fnState('supply')),
         tile('comms', 'term_ic_comms', t('ls.term.tile.comms'), t('ls.term.tile.commsSub', { n: callsLeft() }), () => go('comms'), fnState('comms') || (callsLeft() <= 0 ? 'used' : '')),
@@ -286,11 +286,18 @@ export function lsInfoRoom(host: LsInfoHost) {
       case 'supply': {
         // 次のステージの設備（確かな事実）を先に。見込み（幅）はその下
         const [note, ...est] = supplyBody(hero().inRoom?.est ?? s.memo?.[s.stage]?.est ?? {});
-        return [note, ...nextBody(hero().inRoom ? hero().inRoom!.next : s.memo?.[s.stage]?.next), ...est];
+        return [note, ...nextBody(hero().inRoom ? hero().inRoom!.next : s.memo?.[s.stage]?.next), ...alarmBody(), ...est];
       }
       case 'comms': return commsBody();
       case 'chill': return chillBody();
     }
+  }
+  /** 予備ヒューズ（隠しアイテム）：停電か、壊れた機能がある時に入れられる。直したことは全チームに知らされる */
+  function fuseBody(): HTMLElement[] {
+    const m: LsMove = { t: 'use', item: 'fuse' };
+    if (!lsValid(s, 'hero', m)) return [];
+    return [h('div', { class: 'ls-term-fuse' }, h('img', { src: hidArt('fuse'), alt: '' }), h('div', null, h('b', null, t('ls.term.fuse')), h('small', null, t('ls.term.fuseNote'))),
+      tbtn(t('ls.term.fuse'), () => { if (!lsValid(s, 'hero', m)) return; host.submit(m); host.after(); Sound.se('lsBreaker'); visitLog.push(t('ls.term.fuse')); paintTerm(true); }, { cls: 'on' }))];
   }
   /** 段階③：端末の機能が壊れているか（原因は出さない） */
   const fnState = (f: LsTermFn): '' | 'broken' => ((hero().inRoom?.broken ?? []).includes(f) ? 'broken' : '');
@@ -341,6 +348,16 @@ export function lsInfoRoom(host: LsInfoHost) {
       const lock = next.includes(f);
       return h('span', { class: `cell${lock ? ' lock' : ''}` }, img(lock ? 'term_st_lock' : 'term_st_ok', 'st'), h('b', null, t(`ls.fac.${f}`)), h('em', null, t(lock ? 'ls.term.facLock' : 'ls.term.facOk')));
     }))];
+  }
+
+  /** 次のステージの異変と、鍵が開いた記録（誰かは出ない。12-15） */
+  function alarmBody(): HTMLElement[] {
+    const r = hero().inRoom;
+    if (!r) return [];
+    const out: HTMLElement[] = [];
+    if (s.stage < LS_STAGES && r.nextAlarm !== undefined) out.push(h('div', { class: `ls-term-alarm${r.nextAlarm ? ' on' : ''}` }, r.nextAlarm ? alarmIcon(r.nextAlarm) : null, h('b', null, r.nextAlarm ? t('ls.term.nextAlarm', { name: t(`ls.alarm.${r.nextAlarm}`) }) : t('ls.term.nextAlarmNone'))));
+    for (const k of r.keys ?? []) out.push(h('div', { class: 'ls-term-keylog' }, t('ls.term.keyLog', { n: k.stage, team: teamLabel(k.team), room: roomName(k.room) })));
+    return out;
   }
 
   // ---- 通信 ----
@@ -534,7 +551,7 @@ export function lsInfoRoom(host: LsInfoHost) {
 
   // ---- 温度 ----
   function chillBody(): HTMLElement[] {
-    const d = term!.draft as Draft & { cTeam?: number; cWhere?: 'bed' | 'common'; tab?: 'chill' | 'sabo'; sFn?: LsTermFn };
+    const d = term!.draft as Draft & { cTeam?: number; cWhere?: LsChillWhere; tab?: 'chill' | 'sabo'; sFn?: LsTermFn };
     // 妨害：温度を下げる・故障工作（段階③。次のステージの自チームの端末の機能を1つ壊す。実行すると端末が落ちて部屋を出る）
     const tabs = h('div', { class: 'ls-term-tabs mode' }, ...(['chill', 'sabo'] as const).map((k) => tbtn(t(`ls.term.sab.${k}`), () => { d.tab = k; Sound.se('lsTermKey'); paintTerm(true); }, { cls: (d.tab ?? 'chill') === k ? 'on' : '' })));
     if (fnState('chill') === 'broken') return [h('div', { class: 'ls-term-none' }, t('ls.term.faultSub'))];
@@ -545,7 +562,7 @@ export function lsInfoRoom(host: LsInfoHost) {
       const alive = lsAlive(s, g);
       return tbtn(`${teamLabel(ti)}　${alive.map(host.name).join('・')}`, () => { d.cTeam = ti; Sound.se('select'); paintTerm(true); }, { cls: d.cTeam === ti ? 'on' : '', off: !alive.length });
     })));
-    const where = h('div', { class: 'ls-term-form' }, h('div', { class: 'ls-term-lbl' }, t('ls.term.chillWhere')), h('div', { class: 'ls-term-tabs' }, ...(['bed', 'common'] as const).map((w) =>
+    const where = h('div', { class: 'ls-term-form' }, h('div', { class: 'ls-term-lbl' }, t('ls.term.chillWhere')), h('div', { class: 'ls-term-tabs' }, ...(s.stage < LS_STAGES ? ['bed', 'common', 'dark'] as const : ['bed', 'common'] as const).map((w) =>
       tbtn(t(`ls.term.where.${w}`), () => { d.cWhere = w; Sound.se('select'); paintTerm(true); }, { cls: d.cWhere === w ? 'on' : '' }))));
     const m: LsMove | null = d.cTeam !== undefined && d.cWhere ? { t: 'chill', team: d.cTeam, where: d.cWhere } : null;
     const red = redButton(t('ls.term.chillGo'), { size: 120, cls: 'ls-term-red' });

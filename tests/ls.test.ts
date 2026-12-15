@@ -213,6 +213,8 @@ describe('ラスト・サバイバル：CPU だけの対戦', () => {
     const avgG: Record<number, { w: number; f: number; t: number; r: number; n: number }> = {};
     // 段階③：傷んだ食材で体調を崩した・ロック・捨てた・故障工作（端末を壊した回数は onStage で数える）
     const k5: Record<string, number> = { sick: 0, locked: 0, tossed: 0, termFault: 0, giftSpoiled: 0 };
+    // 12-15：異変・隠しアイテム・停電
+    const k6: Record<string, number> = { storm: 0, blackout: 0, nowater: 0, darkSabo: 0, found: 0, key: 0, fuse: 0, thermos: 0, medicine: 0, fuel: 0, goggles: 0, secret: 0, unlock: 0, power: 0, thermosUse: 0, thermosGive: 0, medicineUse: 0, fuelUse: 0, noPower: 0, hidShown: 0 };
     const pairOf = (s: LsState, ids: CharId[]) => {
       const td = (a: CharId, b: CharId) => (s.td[`${a}>${b}`] ?? 0) + (s.td[`${b}>${a}`] ?? 0);
       const [a, b, c] = ids;
@@ -243,6 +245,18 @@ describe('ラスト・サバイバル：CPU だけの対戦', () => {
       for (const c of s.calls ?? []) { if (c.kind === 'gift' && c.item === 'spoiled') k5.giftSpoiled++; k4[c.kind]++; if (c.res === 'yes') k4.yes++; if (c.res === 'yes' && ((c.kind === 'swap' && (c.send === 0 || c.back === 0)))) k4.cheat++; }
       k4.infoVisit += (s.chills ?? []).length + 0;
       for (const evs of s.events) for (const e of evs) if (e.kind === 'sick' || e.kind === 'locked' || e.kind === 'tossed') k5[e.kind]++;
+      for (const [ti, evs] of s.events.entries()) for (const e of evs) {
+        if (e.kind === 'alarm' && e.alarm && ti === 0) k6[e.alarm]++;
+        if (e.kind === 'power' && !e.who) k6.power++;
+        if (e.kind === 'thermos') k6[e.to ? 'thermosGive' : 'thermosUse']++;
+        if (e.kind === 'medicine') k6.medicineUse++;
+        if (e.kind === 'fuel') k6.fuelUse++;
+        if (e.kind === 'noPower') k6.noPower++;
+        if (e.kind === 'shown' && e.hids) k6.hidShown += e.hids.length;
+      }
+      k6.darkSabo += (s.chills ?? []).filter((c) => c.where === 'dark').length;
+      k6.unlock += (s.keys ?? []).length;
+      for (const id of s.players) for (const h of s.p[id].hidFound ?? []) { k6.found++; k6[h]++; }
       expect(LS.done(s)).toBe(true);
       for (const id of s.players) {
         if (s.p[id].alive) survivors++;
@@ -283,6 +297,7 @@ describe('ラスト・サバイバル：CPU だけの対戦', () => {
     console.log(`ls 段階② ${N}試合: ` + Object.entries(k2).map(([k, v]) => `${k} ${(v / N).toFixed(2)}`).join('・'));
     console.log(`ls 極寒 ${N}試合: 倒れた原因 水分${cause.w}・満腹${cause.f}・体温${cause.t}・休養${cause.r}・` + Object.entries(k3).map(([k, v]) => `${k} ${(v / N).toFixed(2)}`).join('・') + `・S4後に2対1のチーム ${split4}/${teams4}（${((split4 / Math.max(1, teams4)) * 100).toFixed(0)}%）・S6後に組み替わり ${regroup}・ほどけた ${dissolved}・どこかで2対1 ${(splitAny / N).toFixed(2)}`);
     console.log(`ls 段階③ ${N}試合: ` + Object.entries(k5).map(([k, v]) => `${k} ${(v / N).toFixed(2)}`).join('・'));
+    console.log(`ls 異変と隠しアイテム ${N}試合: ` + Object.entries(k6).map(([k, v]) => `${k} ${(v / N).toFixed(2)}`).join('・'));
     console.log(`ls 変電室 ${N}試合: ` + Object.entries(k4).filter(([k]) => k !== 'infoVisit').map(([k, v]) => `${k} ${(v / N).toFixed(2)}`).join('・'));
     console.log(`ls ステージの始めの平均ゲージ（水/満/体温/休）: ` + Object.entries(avgG).map(([k, a]) => `S${k} ${(a.w / a.n).toFixed(0)}/${(a.f / a.n).toFixed(0)}/${(a.t / a.n).toFixed(0)}/${(a.r / a.n).toFixed(0)}`).join('・'));
   }, 120_000);
