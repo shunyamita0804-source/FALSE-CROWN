@@ -10,7 +10,8 @@
       "hs_model",
       "hs_console",
       "ct_table_a",
-      "ct_table_b"
+      "ct_table_b",
+      "tb_table"
     ]
   },
   "matches": {
@@ -24,6 +25,9 @@
     ],
     "ct1": [
       "ct_table_a"
+    ],
+    "tb": [
+      "tb_table"
     ]
   },
   "props": {
@@ -110,6 +114,15 @@
         "w": 480,
         "h": 340,
         "depth": 730
+      },
+      {
+        "id": "tb_table",
+        "img": "ui/tb/tb_table_hall",
+        "x": 890,
+        "y": 520,
+        "w": 640,
+        "h": 320,
+        "depth": 841
       }
     ]
   },
@@ -196,6 +209,27 @@
           [
             272,
             740
+          ]
+        ]
+      },
+      {
+        "id": "tb_table",
+        "poly": [
+          [
+            950,
+            630
+          ],
+          [
+            1470,
+            630
+          ],
+          [
+            1470,
+            770
+          ],
+          [
+            950,
+            770
           ]
         ]
       }

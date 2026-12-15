@@ -44,6 +44,8 @@ import { CG } from './cg';
 import { HS } from './hs';
 import { OB } from './ob';
 import { CT } from './ct';
+import { TB } from './tb';
+import { applyTbSocial } from '../core/match_social';
 
 import { CONTRABAND } from './contraband';
 import { INSIGHT } from './insight';
@@ -120,6 +122,7 @@ export const MATCHES: Record<string, MatchEngine> = {
   hs: HS,
   ob: OB,
   ct: withSocial(CT, applyCtSocial),
+  tb: withSocial(TB, applyTbSocial),
 
   // DAY2 クラウン・マッチ②の候補（docs/contraband_proto.md、仮 ID）。日程・抽選・一覧には入れない。開発者メニューからだけ使う
   crown_contraband: CONTRABAND,

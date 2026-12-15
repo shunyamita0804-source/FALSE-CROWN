@@ -5,6 +5,7 @@ import { arkReceiptBusy } from '../world/ark_reception';
 import { arkBriefing } from '../ui/arkarrival';
 import { cgBriefing } from '../ui/cgarrival';
 import { fhBriefing } from '../ui/fharrival';
+import { tbBriefing } from '../ui/tbarrival';
 import { cqBriefing } from '../ui/cqarrival';
 import { lsBriefing } from '../ui/lsarrival';
 import { ccBriefing } from '../ui/ccarrival';
@@ -1411,6 +1412,9 @@ async function step(s: GameState): Promise<boolean> {
         // フォールス・ハンド（DAY5 のクラウン・マッチ、docs/fh.md）：受付でカードを受け取ってから、大画面で説明
         if (!s.match || s.match.id !== 'fh' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, 'fh', aliveIds(s), 'main', mainOpts(s, 'fh')); }
         await fhBriefing(s.match);
+      } else if (mainMatchId(s, s.day) === 'tb') {
+        if (!s.match || s.match.id !== 'tb' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, 'tb', aliveIds(s), 'main', mainOpts(s, 'tb')); }
+        await tbBriefing(s.match);
       } else await G.ui.rulesScreen(mainMatchId(s, s.day), { prison: false });
       // ルール説明の後の作戦時間（試作、まず M01。本人の決定 2026-11-28）
       enter(strategyEnabled(mainMatchId(s, s.day)) && !isFinalDay(s.day) ? 'strategy' : 'main');

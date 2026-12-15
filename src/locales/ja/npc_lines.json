@@ -624,7 +624,17 @@
   "cin.grill.ask.hint.soft": ["{nameS}、ヒントは「{text}」と言っていましたが、合いませんでした"],
   "cin.grill.ask.hint.hard": ["{nameS}、「{text}」は事実と違いました。意図的ですか？"],
   "cin.grill.ask.errand.soft": ["{nameS}、受付の首尾はどうでした？"],
-  "cin.grill.ask.errand.hard": ["{nameS}、戻ってから何も共有していませんね。買ったヒントは？"]
+  "cin.grill.ask.errand.hard": ["{nameS}、戻ってから何も共有していませんね。買ったヒントは？"],
+    "tb.before": ["「根拠を集めてから判断します。焦る必要はありません。」", "「少し緊張しますが、手順は確認できています。」"],
+    "tb.answer.gem": ["「{card}番は宝石です。配置は覚えています。」", "「{I}が置いた{card}番は宝石です。判断はお任せします。」"],
+    "tb.answer.bomb": ["「{card}番は爆弾です。配置は覚えています。」", "「{I}が置いた{card}番は爆弾です。判断はお任せします。」"],
+    "tb.answer.empty": ["「{card}番は空箱です。配置は覚えています。」", "「{I}が置いた{card}番は空箱です。判断はお任せします。」"],
+    "tb.answer.unknown": ["「今は答えを控えます。」", "「その情報は、まだお伝えできません。」"],
+    "tb.say.claim": ["「宝石{n}個、爆弾は{bomb}です。」", "「{I}の申告は宝石{n}個。爆弾は{bomb}です。」"],
+    "tb.say.ask": ["「{nameS}、{card}番の中身を教えてください。」", "「{card}番は何？ {nameS}、教えてください。」"],
+    "tb.call.openMe": ["「{I}の箱も候補に入れてください。」", "「次は{I}の箱を候補に入れてください。」"],
+    "tb.call.warn": ["「{nameS}の箱には気をつけて。」", "「{nameS}を選ぶなら、よく考えて。」"],
+    "tb.say.open": ["「{nameS}の{card}番、{kind}です。」", "「開けたのは{nameS}の{card}番。中は{kind}です。」"]
  },
  "npc_03_kurose": {
   "cin.fl.start": [
@@ -1256,7 +1266,17 @@
   "cin.grill.ask.hint.soft": ["{nameS}、ヒント「{text}」って言ってましたけど……違ってましたよね……？"],
   "cin.grill.ask.hint.hard": ["{nameS}、「{text}」って嘘だったんですか……？　どうして……"],
   "cin.grill.ask.errand.soft": ["{nameS}、受付どうでした……？　ヒント、買えました？"],
-  "cin.grill.ask.errand.hard": ["{nameS}、戻ってから何も言ってないですよね……？　ヒント、どうしたんですか……？"]
+  "cin.grill.ask.errand.hard": ["{nameS}、戻ってから何も言ってないですよね……？　ヒント、どうしたんですか……？"],
+    "tb.before": ["「……ちょっと緊張してきました。」", "「えへへ、落ち着いていきましょうね。」"],
+    "tb.answer.gem": ["「{card}番は宝石ですよ。えへへ、開けてみます？」", "「{I}の{card}番は宝石です。信じてもらえるとうれしいです。」"],
+    "tb.answer.bomb": ["「{card}番は爆弾ですよ。えへへ、開けてみます？」", "「{I}の{card}番は爆弾です。信じてもらえるとうれしいです。」"],
+    "tb.answer.empty": ["「{card}番は空箱ですよ。えへへ、開けてみます？」", "「{I}の{card}番は空箱です。信じてもらえるとうれしいです。」"],
+    "tb.answer.unknown": ["「えへへ、それは内緒です。」", "「どうでしょう……？ {you}は、何だと思いますか？」"],
+    "tb.say.claim": ["「宝石{n}個、爆弾は{bomb}ですよ！」", "「{I}の申告は宝石{n}個。爆弾は{bomb}ですよ！」"],
+    "tb.say.ask": ["「{nameS}、{card}番の中身を教えてもらえますか？」", "「{card}番は何？ {nameS}、教えてもらえますか？」"],
+    "tb.call.openMe": ["「{I}の箱もえへへ、選んでみませんか？」", "「次は{I}の箱をえへへ、選んでみませんか？」"],
+    "tb.call.warn": ["「{nameS}の箱には気をつけて。」", "「{nameS}を選ぶなら、よく考えて。」"],
+    "tb.say.open": ["「{nameS}の{card}番、{kind}ですよ！」", "「開けたのは{nameS}の{card}番。中は{kind}ですよ！」"]
  },
  "npc_04_mido": {
   "cin.fl.start": [
@@ -1884,7 +1904,17 @@
   "cin.grill.ask.hint.soft": ["{nameS}、ヒントは「{text}」と言ったな。違ったぞ"],
   "cin.grill.ask.hint.hard": ["{nameS}、「{text}」は嘘だったな。何のつもりだ"],
   "cin.grill.ask.errand.soft": ["{nameS}、受付はどうだった"],
-  "cin.grill.ask.errand.hard": ["{nameS}、戻ってから黙っているな。ヒントを出せ"]
+  "cin.grill.ask.errand.hard": ["{nameS}、戻ってから黙っているな。ヒントを出せ"],
+    "tb.before": ["「余計な動きはするな。まず相手を見ろ。」", "「運だけに任せるつもりはない。」"],
+    "tb.answer.gem": ["「{card}番は宝石だ。それで判断しろ。」", "「{I}の{card}番は宝石だ。迷う必要はない。」"],
+    "tb.answer.bomb": ["「{card}番は爆弾だ。それで判断しろ。」", "「{I}の{card}番は爆弾だ。迷う必要はない。」"],
+    "tb.answer.empty": ["「{card}番は空箱だ。それで判断しろ。」", "「{I}の{card}番は空箱だ。迷う必要はない。」"],
+    "tb.answer.unknown": ["「答える理由がない。」", "「自分で決めろ。」"],
+    "tb.say.claim": ["「宝石{n}個、爆弾は{bomb}だ。」", "「{I}の申告は宝石{n}個。爆弾は{bomb}だ。」"],
+    "tb.say.ask": ["「{nameS}、{card}番の中身を答えろ。」", "「{card}番は何？ {nameS}、答えろ。」"],
+    "tb.call.openMe": ["「{I}の箱も開けろ。」", "「次は{I}の箱を開けろ。」"],
+    "tb.call.warn": ["「{nameS}の箱には気をつけて。」", "「{nameS}を選ぶなら、よく考えて。」"],
+    "tb.say.open": ["「{nameS}の{card}番、{kind}だ。」", "「開けたのは{nameS}の{card}番。中は{kind}だ。」"]
  },
  "npc_05_shiraishi": {
   "cin.fl.start": [
@@ -2497,7 +2527,17 @@
   "cin.grill.ask.hint.soft": ["{nameS}、ヒント「{text}」、違いましたね。言う時、少し早口でした"],
   "cin.grill.ask.hint.hard": ["{nameS}、「{text}」は嘘でしたね。どうしてです？"],
   "cin.grill.ask.errand.soft": ["{nameS}、受付どうでした？　顔が少し固いですけど"],
-  "cin.grill.ask.errand.hard": ["{nameS}、戻ってから何も言いませんね。隠し事をしている顔です"]
+  "cin.grill.ask.errand.hard": ["{nameS}、戻ってから何も言いませんね。隠し事をしている顔です"],
+    "tb.before": ["「……少し表情が硬いですね。」", "「話し方より、迷った時の反応を見たいですね。」"],
+    "tb.answer.gem": ["「{card}番は宝石です。反応を見るつもりですか？」", "「{I}の{card}番は宝石なんです。」"],
+    "tb.answer.bomb": ["「{card}番は爆弾です。反応を見るつもりですか？」", "「{I}の{card}番は爆弾なんです。」"],
+    "tb.answer.empty": ["「{card}番は空箱です。反応を見るつもりですか？」", "「{I}の{card}番は空箱なんです。」"],
+    "tb.answer.unknown": ["「どう受け取るか、見てみたいですね。」", "「今は答えないでおきます。」"],
+    "tb.say.claim": ["「宝石{n}個、爆弾は{bomb}なんです。」", "「{I}の申告は宝石{n}個。爆弾は{bomb}なんです。」"],
+    "tb.say.ask": ["「{nameS}、{card}番の中身を教えてもらえますか。」", "「{card}番は何？ {nameS}、教えてもらえますか。」"],
+    "tb.call.openMe": ["「{I}の箱も候補にしてみませんか。」", "「次は{I}の箱を候補にしてみませんか。」"],
+    "tb.call.warn": ["「{nameS}の箱には気をつけて。」", "「{nameS}を選ぶなら、よく考えて。」"],
+    "tb.say.open": ["「{nameS}の{card}番、{kind}なんです。」", "「開けたのは{nameS}の{card}番。中は{kind}なんです。」"]
  },
  "npc_06_kiryu": {
   "cin.fl.start": [
@@ -3127,7 +3167,17 @@
   "cin.grill.ask.hint.soft": ["{nameS}、ヒント「{text}」って言ってたけど、ズレてたよな"],
   "cin.grill.ask.hint.hard": ["{nameS}、「{text}」ガセだったじゃん。わざとか？"],
   "cin.grill.ask.errand.soft": ["{nameS}、受付どうだった？　ヒント取れた？"],
-  "cin.grill.ask.errand.hard": ["{nameS}、戻ってから無言じゃん。ヒント抱え込んでねえか？"]
+  "cin.grill.ask.errand.hard": ["{nameS}、戻ってから無言じゃん。ヒント抱え込んでねえか？"],
+    "tb.before": ["「一手目から飛ばしすぎんなよ。」", "「こういう読み合い、燃えるじゃん。」"],
+    "tb.answer.gem": ["「{card}番は宝石。ここ、覚えてるぜ。」", "「{I}の{card}番は宝石だって。開けてみる？」"],
+    "tb.answer.bomb": ["「{card}番は爆弾。ここ、覚えてるぜ。」", "「{I}の{card}番は爆弾だって。開けてみる？」"],
+    "tb.answer.empty": ["「{card}番は空箱。ここ、覚えてるぜ。」", "「{I}の{card}番は空箱だって。開けてみる？」"],
+    "tb.answer.unknown": ["「さあな。読み合いだろ？」", "「そこは自力で当ててみろよ。」"],
+    "tb.say.claim": ["「宝石{n}個、爆弾は{bomb}だぜ。」", "「{I}の申告は宝石{n}個。爆弾は{bomb}だぜ。」"],
+    "tb.say.ask": ["「{nameS}、{card}番の中身を教えてくれよ。」", "「{card}番は何？ {nameS}、教えてくれよ。」"],
+    "tb.call.openMe": ["「{I}の箱も開けてみようぜ。」", "「次は{I}の箱を開けてみようぜ。」"],
+    "tb.call.warn": ["「{nameS}の箱には気をつけて。」", "「{nameS}を選ぶなら、よく考えて。」"],
+    "tb.say.open": ["「{nameS}の{card}番、{kind}だぜ。」", "「開けたのは{nameS}の{card}番。中は{kind}だぜ。」"]
  },
  "npc_07_tachibana": {
   "cin.fl.start": [
@@ -3758,7 +3808,17 @@
   "cin.grill.ask.hint.soft": ["{nameS}、ヒント「{text}」って言ってたけど……違ったよね？"],
   "cin.grill.ask.hint.hard": ["{nameS}、「{text}」嘘だったじゃん！　俺、信じたのに！"],
   "cin.grill.ask.errand.soft": ["{nameS}、受付どうだった？　買えた？"],
-  "cin.grill.ask.errand.hard": ["{nameS}、戻ってから何も言わないじゃん！　ヒントは？"]
+  "cin.grill.ask.errand.hard": ["{nameS}、戻ってから何も言わないじゃん！　ヒントは？"],
+    "tb.before": ["「手が震えそうだな。深呼吸しとくか。」", "「{I}のギャグより先に爆発すんなよ。」"],
+    "tb.answer.gem": ["「{card}番は宝石だぞ。そこは間違えねえ。」", "「{I}の{card}番は宝石。あとで文句言うなよ。」"],
+    "tb.answer.bomb": ["「{card}番は爆弾だぞ。そこは間違えねえ。」", "「{I}の{card}番は爆弾。あとで文句言うなよ。」"],
+    "tb.answer.empty": ["「{card}番は空箱だぞ。そこは間違えねえ。」", "「{I}の{card}番は空箱。あとで文句言うなよ。」"],
+    "tb.answer.unknown": ["「そこまで親切にするかは、考え中だ。」", "「さあな。{you}の勘はどうだ？」"],
+    "tb.say.claim": ["「宝石{n}個、爆弾は{bomb}ってわけ。」", "「{I}の申告は宝石{n}個。爆弾は{bomb}ってわけ。」"],
+    "tb.say.ask": ["「{nameS}、{card}番の中身を教えてくれ。」", "「{card}番は何？ {nameS}、教えてくれ。」"],
+    "tb.call.openMe": ["「{I}の箱も開けてくれてもいいぞ。」", "「次は{I}の箱を開けてくれてもいいぞ。」"],
+    "tb.call.warn": ["「{nameS}の箱には気をつけて。」", "「{nameS}を選ぶなら、よく考えて。」"],
+    "tb.say.open": ["「{nameS}の{card}番、{kind}ってわけ。」", "「開けたのは{nameS}の{card}番。中は{kind}ってわけ。」"]
  },
  "npc_08_dojima": {
   "cin.fl.start": [
@@ -5006,7 +5066,17 @@
   "cin.grill.ask.hint.soft": ["{nameS}、ヒント「{text}」って言ってたけど、違ったよね？"],
   "cin.grill.ask.hint.hard": ["{nameS}、「{text}」って嘘だったよね？　覚えとくよ？"],
   "cin.grill.ask.errand.soft": ["{nameS}、受付どうだった？　ヒント買えた？"],
-  "cin.grill.ask.errand.hard": ["{nameS}、戻ってから何も言ってないよね？　ヒントは？"]
+  "cin.grill.ask.errand.hard": ["{nameS}、戻ってから何も言ってないよね？　ヒントは？"],
+    "tb.before": ["「ドキドキしてきた……。」", "「ちゃんと覚えられるかな。頑張るね。」"],
+    "tb.answer.gem": ["「{card}番は宝石だよ。ちゃんと覚えてるよ。」", "「{I}の{card}番は宝石。見た時のままだよ。」"],
+    "tb.answer.bomb": ["「{card}番は爆弾だよ。ちゃんと覚えてるよ。」", "「{I}の{card}番は爆弾。見た時のままだよ。」"],
+    "tb.answer.empty": ["「{card}番は空箱だよ。ちゃんと覚えてるよ。」", "「{I}の{card}番は空箱。見た時のままだよ。」"],
+    "tb.answer.unknown": ["「えっと……今は内緒にしておくね。」", "「ごめん、それはまだ言えないかな。」"],
+    "tb.say.claim": ["「宝石{n}個、爆弾は{bomb}だよ。」", "「{I}の申告は宝石{n}個。爆弾は{bomb}だよ。」"],
+    "tb.say.ask": ["「{nameS}、{card}番の中身を教えてくれる？」", "「{card}番は何？ {nameS}、教えてくれる？」"],
+    "tb.call.openMe": ["「{I}の箱も開けてみてくれるかな。」", "「次は{I}の箱を開けてみてくれるかな。」"],
+    "tb.call.warn": ["「{nameS}の箱には気をつけて。」", "「{nameS}を選ぶなら、よく考えて。」"],
+    "tb.say.open": ["「{nameS}の{card}番、{kind}だよ。」", "「開けたのは{nameS}の{card}番。中は{kind}だよ。」"]
  },
  "npc_10_kujo": {
   "cin.fl.start": [
@@ -5630,7 +5700,17 @@
   "cin.grill.ask.hint.soft": ["{nameS}、「{text}」は外れだったね"],
   "cin.grill.ask.hint.hard": ["{nameS}、「{text}」はブラフだったね。何を狙った？"],
   "cin.grill.ask.errand.soft": ["{nameS}、受付はどうだった？"],
-  "cin.grill.ask.errand.hard": ["{nameS}、戻ってから黙ってるね。手札を伏せたままかい"]
+  "cin.grill.ask.errand.hard": ["{nameS}、戻ってから黙ってるね。手札を伏せたままかい"],
+    "tb.before": ["「配られた札を見てからだ。」", "「迷うくらいなら、腹を決める。」"],
+    "tb.answer.gem": ["「{card}番は宝石だ。張るかは任せる。」", "「{I}の{card}番は宝石。降りても構わん。」"],
+    "tb.answer.bomb": ["「{card}番は爆弾だ。張るかは任せる。」", "「{I}の{card}番は爆弾。降りても構わん。」"],
+    "tb.answer.empty": ["「{card}番は空箱だ。張るかは任せる。」", "「{I}の{card}番は空箱。降りても構わん。」"],
+    "tb.answer.unknown": ["「それは伏せておく。」", "「自分のツキを試せ。」"],
+    "tb.say.claim": ["「宝石{n}個、爆弾は{bomb}だ。」", "「{I}の申告は宝石{n}個。爆弾は{bomb}だ。」"],
+    "tb.say.ask": ["「{nameS}、{card}番の中身を答えてくれ。」", "「{card}番は何？ {nameS}、答えてくれ。」"],
+    "tb.call.openMe": ["「{I}の箱も開けてみろ。」", "「次は{I}の箱を開けてみろ。」"],
+    "tb.call.warn": ["「{nameS}の箱には気をつけて。」", "「{nameS}を選ぶなら、よく考えて。」"],
+    "tb.say.open": ["「{nameS}の{card}番、{kind}だ。」", "「開けたのは{nameS}の{card}番。中は{kind}だ。」"]
  },
  "npc_11_kisaragi": {
   "cin.fl.start": [
@@ -6262,7 +6342,17 @@
   "cin.grill.ask.hint.soft": ["{nameS}、「{text}」、違ったわね"],
   "cin.grill.ask.hint.hard": ["{nameS}、「{text}」は嘘だったわね。どういうつもり？"],
   "cin.grill.ask.errand.soft": ["{nameS}、受付はどうだったの？"],
-  "cin.grill.ask.errand.hard": ["{nameS}、戻ってから黙っているわね。ヒントはどうしたの"]
+  "cin.grill.ask.errand.hard": ["{nameS}、戻ってから黙っているわね。ヒントはどうしたの"],
+    "tb.before": ["「ふふっ、いよいよ始まるわね。」", "「怖がっている顔も、見られているのよ。」"],
+    "tb.answer.gem": ["「{card}番は宝石よ。……信じるかは、{you}次第。」", "「{I}の{card}番は宝石。確かめてみたら？」"],
+    "tb.answer.bomb": ["「{card}番は爆弾よ。……信じるかは、{you}次第。」", "「{I}の{card}番は爆弾。確かめてみたら？」"],
+    "tb.answer.empty": ["「{card}番は空箱よ。……信じるかは、{you}次第。」", "「{I}の{card}番は空箱。確かめてみたら？」"],
+    "tb.answer.unknown": ["「さあね。自分で確かめてみたら？」", "「ふふっ、答えまで譲るとは言っていないわ。」"],
+    "tb.say.claim": ["「宝石{n}個、爆弾は{bomb}よ。」", "「{I}の申告は宝石{n}個。爆弾は{bomb}よ。」"],
+    "tb.say.ask": ["「{nameS}、{card}番の中身を聞かせてくれる？」", "「{card}番は何？ {nameS}、聞かせてくれる？」"],
+    "tb.call.openMe": ["「{I}の箱も開けてみたら？」", "「次は{I}の箱を開けてみたら？」"],
+    "tb.call.warn": ["「{nameS}の箱には気をつけて。」", "「{nameS}を選ぶなら、よく考えて。」"],
+    "tb.say.open": ["「{nameS}の{card}番、{kind}よ。」", "「開けたのは{nameS}の{card}番。中は{kind}よ。」"]
  },
  "npc_12_kuze": {
   "cin.fl.start": [
@@ -7517,7 +7607,17 @@
   "cin.grill.ask.hint.soft": ["{nameS}、「{text}」、合わなかったわよ"],
   "cin.grill.ask.hint.hard": ["{nameS}、「{text}」は嘘だったわね。理由は？"],
   "cin.grill.ask.errand.soft": ["{nameS}、受付はどうだったの？"],
-  "cin.grill.ask.errand.hard": ["{nameS}、戻ってから何も言わないわね。ヒントは？"]
+  "cin.grill.ask.errand.hard": ["{nameS}、戻ってから何も言わないわね。ヒントは？"],
+    "tb.before": ["「手順は確認したわ。雑に進めないことね。」", "「表情だけでは決めない。根拠を集めましょう。」"],
+    "tb.answer.gem": ["「{card}番は宝石よ。配置は確認してあるわ。」", "「{I}の{card}番は宝石。それ以上の説明は不要ね。」"],
+    "tb.answer.bomb": ["「{card}番は爆弾よ。配置は確認してあるわ。」", "「{I}の{card}番は爆弾。それ以上の説明は不要ね。」"],
+    "tb.answer.empty": ["「{card}番は空箱よ。配置は確認してあるわ。」", "「{I}の{card}番は空箱。それ以上の説明は不要ね。」"],
+    "tb.answer.unknown": ["「答える条件がそろっていないわ。」", "「根拠は？ 答えを急ぐ理由を聞かせて。」"],
+    "tb.say.claim": ["「宝石{n}個、爆弾は{bomb}よ。」", "「{I}の申告は宝石{n}個。爆弾は{bomb}よ。」"],
+    "tb.say.ask": ["「{nameS}、{card}番の中身を答えて。」", "「{card}番は何？ {nameS}、答えて。」"],
+    "tb.call.openMe": ["「{I}の箱も候補に入れて。」", "「次は{I}の箱を候補に入れて。」"],
+    "tb.call.warn": ["「{nameS}の箱には気をつけて。」", "「{nameS}を選ぶなら、よく考えて。」"],
+    "tb.say.open": ["「{nameS}の{card}番、{kind}よ。」", "「開けたのは{nameS}の{card}番。中は{kind}よ。」"]
  },
  "npc_17_allen": {
    "cin.fl.start": ["{n}文字、ヒントは「{hint}」か。番組で見た形式だ……よし、連想から出してこうぜ", "まずは数を出そう。絞るのは後でいい", "「{hint}」……ちょっとノートに書いて考えるわ"],
@@ -7750,7 +7850,17 @@
   "cin.grill.ask.hint.soft": ["{nameS}、ヒント「{text}」って言ってたけど、違ったよな"],
   "cin.grill.ask.hint.hard": ["{nameS}、「{text}」嘘だったろ。ノートに書いてあるぞ"],
   "cin.grill.ask.errand.soft": ["{nameS}、受付どうだった？"],
-  "cin.grill.ask.errand.hard": ["{nameS}、戻ってから何も言わねえな。ヒントは？"]
+  "cin.grill.ask.errand.hard": ["{nameS}、戻ってから何も言わねえな。ヒントは？"],
+    "tb.before": ["「ここから全部ひっくり返すぜ。」", "「緊張してるか？ {I}もだ。でもやるぜ。」"],
+    "tb.answer.gem": ["「{card}番は宝石だぜ。ちゃんと見たからな。」", "「{I}の{card}番は宝石。あとは{you}の判断だ。」"],
+    "tb.answer.bomb": ["「{card}番は爆弾だぜ。ちゃんと見たからな。」", "「{I}の{card}番は爆弾。あとは{you}の判断だ。」"],
+    "tb.answer.empty": ["「{card}番は空箱だぜ。ちゃんと見たからな。」", "「{I}の{card}番は空箱。あとは{you}の判断だ。」"],
+    "tb.answer.unknown": ["「今は答えられねえな。」", "「{you}の読みも聞いてみたいぜ。」"],
+    "tb.say.claim": ["「宝石{n}個、爆弾は{bomb}だぜ。」", "「{I}の申告は宝石{n}個。爆弾は{bomb}だぜ。」"],
+    "tb.say.ask": ["「{nameS}、{card}番の中身を教えてくれよ。」", "「{card}番は何？ {nameS}、教えてくれよ。」"],
+    "tb.call.openMe": ["「{I}の箱も開けてみろよ。」", "「次は{I}の箱を開けてみろよ。」"],
+    "tb.call.warn": ["「{nameS}の箱には気をつけて。」", "「{nameS}を選ぶなら、よく考えて。」"],
+    "tb.say.open": ["「{nameS}の{card}番、{kind}だぜ。」", "「開けたのは{nameS}の{card}番。中は{kind}だぜ。」"]
  },
  "npc_16_yulia": {
    "cin.fl.start": ["{n}文字。ヒントは「{hint}」。……思いついたら、言って", "まずは数。絞るのはあと", "「{hint}」……いくつか、浮かぶ"],
@@ -7983,7 +8093,17 @@
   "cin.grill.ask.hint.soft": ["{nameS}、「{text}」、違った"],
   "cin.grill.ask.hint.hard": ["{nameS}、「{text}」、嘘だった。なんで"],
   "cin.grill.ask.errand.soft": ["{nameS}、受付は？"],
-  "cin.grill.ask.errand.hard": ["{nameS}、ヒント。黙ってる？"]
+  "cin.grill.ask.errand.hard": ["{nameS}、ヒント。黙ってる？"],
+    "tb.before": ["「ここは外せない。」", "「落ち着いて。まだ始まっていない。」"],
+    "tb.answer.gem": ["「{card}番は宝石。覚えている。」", "「{I}の{card}番は宝石。そこは変わらない。」"],
+    "tb.answer.bomb": ["「{card}番は爆弾。覚えている。」", "「{I}の{card}番は爆弾。そこは変わらない。」"],
+    "tb.answer.empty": ["「{card}番は空箱。覚えている。」", "「{I}の{card}番は空箱。そこは変わらない。」"],
+    "tb.answer.unknown": ["「今は言わない。」", "「それは自分で決めて。」"],
+    "tb.say.claim": ["「宝石{n}個、爆弾は{bomb}。」", "「{I}の申告は宝石{n}個。爆弾は{bomb}。」"],
+    "tb.say.ask": ["「{nameS}、{card}番の中身を教えて。」", "「{card}番は何？ {nameS}、教えて。」"],
+    "tb.call.openMe": ["「{I}の箱も開けて。」", "「次は{I}の箱を開けて。」"],
+    "tb.call.warn": ["「{nameS}の箱には気をつけて。」", "「{nameS}を選ぶなら、よく考えて。」"],
+    "tb.say.open": ["「{nameS}の{card}番、{kind}。」", "「開けたのは{nameS}の{card}番。中は{kind}。」"]
  },
  "npc_18_lance": {
    "cin.fl.start": ["{n}文字で、ヒントは「{hint}」ね。オッケー、ゆるっと出してこ", "とりあえず思いついたの全部言っちゃお", "「{hint}」かー。あ、いくつか浮かんだかも"],
@@ -8216,7 +8336,17 @@
   "cin.grill.ask.hint.soft": ["{nameS}、ヒント「{text}」って言ってたけど、違ったよね"],
   "cin.grill.ask.hint.hard": ["{nameS}、「{text}」って嘘だったじゃん。なんで？"],
   "cin.grill.ask.errand.soft": ["{nameS}、受付どうだった？"],
-  "cin.grill.ask.errand.hard": ["{nameS}、戻ってから何も言わないじゃん。ヒントは？"]
+  "cin.grill.ask.errand.hard": ["{nameS}、戻ってから何も言わないじゃん。ヒントは？"],
+    "tb.before": ["「これ、顔に出たら負けじゃん。」", "「ゆるっといこ。焦るとバレるっしょ。」"],
+    "tb.answer.gem": ["「{card}番は宝石。信じるかは{you}次第じゃん。」", "「{I}の{card}番は宝石だよ。試してみる？」"],
+    "tb.answer.bomb": ["「{card}番は爆弾。信じるかは{you}次第じゃん。」", "「{I}の{card}番は爆弾だよ。試してみる？」"],
+    "tb.answer.empty": ["「{card}番は空箱。信じるかは{you}次第じゃん。」", "「{I}の{card}番は空箱だよ。試してみる？」"],
+    "tb.answer.unknown": ["「さあね。そこは想像してよ。😏」", "「簡単に分かったら、盛り上がんないっしょ。」"],
+    "tb.say.claim": ["「宝石{n}個、爆弾は{bomb}ってこと。」", "「{I}の申告は宝石{n}個。爆弾は{bomb}ってこと。」"],
+    "tb.say.ask": ["「{nameS}、{card}番の中身を教えてくんない？」", "「{card}番は何？ {nameS}、教えてくんない？」"],
+    "tb.call.openMe": ["「{I}の箱も開けてみてもよくない？」", "「次は{I}の箱を開けてみてもよくない？」"],
+    "tb.call.warn": ["「{nameS}の箱には気をつけて。」", "「{nameS}を選ぶなら、よく考えて。」"],
+    "tb.say.open": ["「{nameS}の{card}番、{kind}ってこと。」", "「開けたのは{nameS}の{card}番。中は{kind}ってこと。」"]
  },
  "npc_19_celine": {
    "cin.fl.start": ["{n}文字で、ヒントは「{hint}」。……ふーん。思いついたら言って", "考えるの、みんなに任せてもいい？ ……冗談だよ", "「{hint}」かぁ。いくつか浮かんだかも"],
@@ -8449,7 +8579,37 @@
   "cin.grill.ask.hint.soft": ["{nameS}、ヒント「{text}」って言ってたけど、違ったよね？"],
   "cin.grill.ask.hint.hard": ["{nameS}、「{text}」って嘘だったよね。私に嘘つくんだ？"],
   "cin.grill.ask.errand.soft": ["{nameS}、受付どうだった？"],
-  "cin.grill.ask.errand.hard": ["{nameS}、戻ってから何も言わないね。……隠してる？"]
+  "cin.grill.ask.errand.hard": ["{nameS}、戻ってから何も言わないね。……隠してる？"],
+    "tb.before": ["「{I}、怖いのは嫌なんだけど。」", "「ふーん。始めるなら早くして。」"],
+    "tb.answer.gem": ["「{card}番は宝石だよ。開けてみたら？」", "「{I}の{card}番は宝石。外しても拗ねないでね。」"],
+    "tb.answer.bomb": ["「{card}番は爆弾だよ。開けてみたら？」", "「{I}の{card}番は爆弾。外しても拗ねないでね。」"],
+    "tb.answer.empty": ["「{card}番は空箱だよ。開けてみたら？」", "「{I}の{card}番は空箱。外しても拗ねないでね。」"],
+    "tb.answer.unknown": ["「さあね。そこまで教えてあげない。」", "「ふーん。{you}は何だと思うの？」"],
+    "tb.say.claim": ["「宝石{n}個、爆弾は{bomb}なの。」", "「{I}の申告は宝石{n}個。爆弾は{bomb}なの。」"],
+    "tb.say.ask": ["「{nameS}、{card}番の中身を教えてよ。」", "「{card}番は何？ {nameS}、教えてよ。」"],
+    "tb.call.openMe": ["「{I}の箱も開けてくれる？」", "「次は{I}の箱を開けてくれる？」"],
+    "tb.call.warn": ["「{nameS}の箱には気をつけて。」", "「{nameS}を選ぶなら、よく考えて。」"],
+    "tb.say.open": ["「{nameS}の{card}番、{kind}なの。」", "「開けたのは{nameS}の{card}番。中は{kind}なの。」"],
+    "tb.before#heroM": ["「{you}、怖くないの？ {I}はちょっと怖いな……🥺」", "「失敗したら、{I}を笑わないでよね。」"],
+    "tb.before#heroF": ["「ふーん。始めるなら早くして。」", "「{I}は準備できてるけど。{you}は？」"],
+    "tb.say.ask#subjM": ["「{nameS}、{card}番の中身を教えてよ。」", "「{card}番は何？ {nameS}、教えてよ。」"],
+    "tb.say.ask#subjF": ["「{nameS}、{card}番は何？」", "「{card}番。答えて。」"],
+    "tb.say.claim#subjM": ["「宝石{n}個、爆弾は{bomb}なの。」", "「{I}の申告は宝石{n}個。爆弾は{bomb}なの。」"],
+    "tb.say.claim#subjF": ["「宝石{n}個、爆弾は{bomb}なの。」", "「{I}の申告は宝石{n}個。爆弾は{bomb}なの。」"],
+    "tb.say.open#subjM": ["「{nameS}の{card}番、{kind}なの。」", "「開けたのは{nameS}の{card}番。中は{kind}なの。」"],
+    "tb.say.open#subjF": ["「{nameS}の{card}番、{kind}なの。」", "「開けたのは{nameS}の{card}番。中は{kind}なの。」"],
+    "tb.answer.gem#subjM": ["「{card}番は宝石だよ。開けてみたら？」", "「{I}の{card}番は宝石。外しても拗ねないでね。」"],
+    "tb.answer.gem#subjF": ["「{card}番？ 宝石。」", "「宝石だけど。で？」"],
+    "tb.answer.bomb#subjM": ["「{card}番は爆弾だよ。開けてみたら？」", "「{I}の{card}番は爆弾。外しても拗ねないでね。」"],
+    "tb.answer.bomb#subjF": ["「{card}番は爆弾。」", "「爆弾。これでいい？」"],
+    "tb.answer.empty#subjM": ["「{card}番は空箱だよ。開けてみたら？」", "「{I}の{card}番は空箱。外しても拗ねないでね。」"],
+    "tb.answer.empty#subjF": ["「{card}番は空箱。」", "「空箱。それだけ。」"],
+    "tb.answer.unknown#subjM": ["「さあね。そこまで教えてあげない。」", "「ふーん。{you}は何だと思うの？」"],
+    "tb.answer.unknown#subjF": ["「ふーん。答える必要ある？」", "「さあね。」"],
+    "tb.call.openMe#subjM": ["「{I}の箱も開けてくれる？」", "「次は{I}の箱を開けてくれる？」"],
+    "tb.call.openMe#subjF": ["「{I}の箱を開けたら？」", "「次は{I}の箱でいいでしょ。」"],
+    "tb.call.warn#subjM": ["「{nameS}の箱には気をつけて。」", "「{nameS}を選ぶなら、よく考えて。」"],
+    "tb.call.warn#subjF": ["「{nameS}の箱には気をつけて。」", "「{nameS}を選ぶなら、よく考えて。」"]
  },
  "npc_20_marlene": {
    "cin.fl.start": ["{n}文字で、ヒントは「{hint}」ね。はい、みんな思いついたら遠慮なく言ってちょうだい", "まずは数を出しましょ。絞るのはそのあとよ", "「{hint}」ねえ……いくつか浮かぶわよ"],
@@ -8682,6 +8842,16 @@
   "cin.grill.ask.hint.soft": ["{nameS}、ヒント「{text}」って言ってたけど、違ったわね"],
   "cin.grill.ask.hint.hard": ["{nameS}、「{text}」は嘘だったわね。どうしてそんなことしたの"],
   "cin.grill.ask.errand.soft": ["{nameS}、受付はどうだった？"],
-  "cin.grill.ask.errand.hard": ["{nameS}、戻ってから何も言わないわね。ヒントはどうしたの"]
+  "cin.grill.ask.errand.hard": ["{nameS}、戻ってから何も言わないわね。ヒントはどうしたの"],
+    "tb.before": ["「深呼吸して、いきましょう。」", "「緊張するわよね。でも、見落とさないでね。」"],
+    "tb.answer.gem": ["「{card}番は宝石なのよ。ちゃんと覚えているわ。」", "「{I}の{card}番は宝石。よく考えて選んでね。」"],
+    "tb.answer.bomb": ["「{card}番は爆弾なのよ。ちゃんと覚えているわ。」", "「{I}の{card}番は爆弾。よく考えて選んでね。」"],
+    "tb.answer.empty": ["「{card}番は空箱なのよ。ちゃんと覚えているわ。」", "「{I}の{card}番は空箱。よく考えて選んでね。」"],
+    "tb.answer.unknown": ["「そこは、少し考えてみてちょうだい。😊」", "「今は内緒にしておくわね。」"],
+    "tb.say.claim": ["「宝石{n}個、爆弾は{bomb}なのよ。」", "「{I}の申告は宝石{n}個。爆弾は{bomb}なのよ。」"],
+    "tb.say.ask": ["「{nameS}、{card}番の中身を聞かせてちょうだい。」", "「{card}番は何？ {nameS}、聞かせてちょうだい。」"],
+    "tb.call.openMe": ["「{I}の箱も開けてみてちょうだい。」", "「次は{I}の箱を開けてみてちょうだい。」"],
+    "tb.call.warn": ["「{nameS}の箱には気をつけて。」", "「{nameS}を選ぶなら、よく考えて。」"],
+    "tb.say.open": ["「{nameS}の{card}番、{kind}なのよ。」", "「開けたのは{nameS}の{card}番。中は{kind}なのよ。」"]
  }
 }

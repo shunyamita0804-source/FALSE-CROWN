@@ -70,6 +70,8 @@ import { questHall } from './games/questhall';
 import { cinHall } from './games/cinhall';
 import { obHall } from './games/obhall';
 import { renderCt } from './games/ct';
+import { renderTb } from './games/tb';
+import { tbHall } from './games/tbhall';
 import { ctHall } from './games/cthall';
 import { hsHall } from './games/hshall';
 import { renderFh } from './games/fh';
@@ -118,6 +120,7 @@ const HALLS: Record<string, (slot: MatchSlot, ui: MatchUi) => HallHooks> = {
   hs: hsHall,
   ob: obHall,
   ct: ctHall,
+  tb: tbHall,
   crown_insight: ciHall,
   crown_signal: csHall,
   cin: cinHall,
@@ -177,6 +180,7 @@ const RENDERERS: Record<string, Renderer> = {
   hs: renderHs as Renderer,
   ob: renderOb as Renderer,
   ct: renderCt as Renderer,
+  tb: renderTb as Renderer,
 
   crown_contraband: renderCb as Renderer,
   crown_insight: renderCi as Renderer,

@@ -32,7 +32,7 @@ export function deskSpent(state: GameState, who: CharId): number {
 
 /** この試合で、その人があと窓口に使えるメダル（上限まで。手持ちは見ない） */
 export function deskRoom(state: GameState, who: CharId): number {
-  return Math.max(0, CONFIG.economy.deskCapPerMatch - deskSpent(state, who));
+  return Math.max(0, (state.match?.id === 'tb' ? 6 : CONFIG.economy.deskCapPerMatch) - deskSpent(state, who));
 }
 
 /** 窓口で買えない理由（手持ち不足・この試合の上限）。買えるなら null */
