@@ -1,28 +1,29 @@
 # AGENTS.md（Codex／ChatGPT 向けの作業ルール）
 
 このリポジトリは iPhone 向けゲーム **FALSE CROWN（フォールス・クラウン）** です。
-いまの Codex の担当は **DAY4 のクラウン・マッチ（メインマッチ）を新しく作ること** だけです（2026-12-12 から。id はオーナーと決める。以下 `<id>`）。
-ゲームのほかの部分は Claude（別の AI）が並行して作っています。**DAY4 の試合以外を直すと、Claude の作業とぶつかります。** 作り終えたら、Claude が確認と仕上げをします。
+いまの Codex の担当は **DAY7（6 人）のクラウン・マッチ（メインマッチ）「ボマー」（仮称）を新しく作り、本編に入れること** だけです（2026-12-15 から。ルールと id はオーナーと決める。以下 `<id>`）。
+ゲームのほかの部分は Claude（別の AI）が作っています。**DAY7 の試合以外を直すと、Claude の作業とぶつかります。** Claude は 2026-12-16 23:00（日本時間）まで作業できないので、今回は **本編に入れる所（日程・遊べる日の上限・開発者メニュー・既存セーブの確認・閉じるボタンの点検）までをあなたが済ませます**。Claude は明けてから点検します。
 迷ったら手を止めて、オーナー（三田さん）に日本語で相談してください。
 
-> 以前の担当だった DAY2「クラウン・クエスト」（`quest`）は本編から外れ、DAY2 は PANDEMIC ARK（`ark`）になりました。ARK は Claude が引き取っています。どちらも触らないでください。
+> 以前の担当（DAY2 のクラウン・クエスト `quest`、DAY4 のクラウン・チェイス `cc`・四択の回廊 `cq`）は本編から外れ、古いセーブ用に残っているだけです。DAY2 の PANDEMIC ARK（`ark`）・DAY4 のラスト・サバイバル（`ls`）は Claude の担当です。どれも触らないでください。
 
-依頼の資料（オーナーが ZIP で渡す物）：`FALSE_CROWN_DAY4メインマッチ_ChatGPT依頼_1212.zip`（はじめに読む・前提・設計方針・既存の競技の分類・設計書のひな形・つなぎ方・完成の定義）。リポジトリの中では `docs/fh.md`（いちばん新しい試合の作りの見本）を最初に読んでください。
+依頼の資料（オーナーが ZIP で渡す物）：`FALSE_CROWN_DAY7_main_1215.zip`（はじめに読む・前提・設計方針・既存の競技の分類・設計書のひな形・つなぎ方と本編に入れる手順・完成の定義と閉じるボタンの表）。リポジトリの中では `docs/fh.md`（試合の本体の見本）と `docs/ct.md`（本編に入れるまでの見本、DAY6）を最初に読んでください。
 
 ---
 
 ## 1. ゲームの概要
 
 - 12 人（主人公＋NPC 11 人。NPC は 15 人の候補から抽選）の頭脳戦・心理戦サバイバル。館で共同生活しながら、毎日のクラウン・マッチで順位を争う。順位の下位は「奈落棟」へ移り、奈落棟の人だけで遊ぶ「奈落マッチ」の最下位が脱落する（1 日 1 人）。見下ろし型 2D、iPhone 横画面が基本。
-- クラウン・マッチの日程：DAY1＝クラウン・インサイト（`cin`、12 人）、DAY2＝PANDEMIC ARK（`ark`、11 人）、DAY3＝クラウン・ゲート（`cg`、10 人）、**DAY4＝これから作る（9 人、下位 3 人が奈落棟）**、DAY5＝フォールス・ハンド（`fh`、8 人）、DAY6＝クラウン・テリトリー（`ct`、7 人）。日程は `src/data/lineup.json` の `daily`、人数は `src/data/config.ts` の `schedule`。
+- クラウン・マッチの日程：DAY1＝クラウン・インサイト（`cin`、12 人）、DAY2＝PANDEMIC ARK（`ark`、11 人）、DAY3＝クラウン・ゲート（`cg`、10 人）、DAY4＝ラスト・サバイバル（`ls`、9 人）、DAY5＝フォールス・ハンド（`fh`、8 人）、DAY6＝クラウン・テリトリー（`ct`、7 人）、**DAY7＝これから作る（6 人、下位 3 人が奈落棟。生活棟の上位 3 人にメダル 4・3・2）**。日程は `src/data/lineup.json` の `daily`、人数は `src/data/config.ts` の `schedule`。
 - 試遊 URL（main へのマージで GitHub Actions が自動で公開）：https://shunyamita0804-source.github.io/FALSE-CROWN/
-- 遊べる日は今 DAY3 まで（`src/config/playLimit.ts`）。DAY4 の試合は開発者メニュー（タイトルのロゴを長押し、または歯車）の【DAY4】から遊べるようにする。
+- 遊べる日は今 DAY6 の夜まで（`src/config/playLimit.ts`）。DAY7 の試合は、まず開発者メニュー（タイトルのロゴを長押し、または歯車）の【DAY7】から遊べるようにし、オーナーが「DAY7 に入れる」と言ったら本編に入れる（5 章 B の「本編に入れる時」）。
 
 ## 2. 技術と動かし方
 
 - Vite + TypeScript + Phaser 4。PWA。Capacitor（iOS）設定あり。Node 22。
 - `npm ci` → `npm run dev`（開発サーバー）／`npm run build`（型チェック＋ビルド）／`npm test`（vitest 全部）／`npm run typecheck`
 - 開発サーバーが循環 import で起動しない時は、`npm run build` の後 `sh scripts/with-preview.sh <コマンド>`（プレビューサーバー）で確かめる。
+- 本編に入れる時の確かめ：`npx vitest run tests/mainline_day7.test.ts tests/mainline_1215.test.ts`、`IPHONE=1 sh scripts/with-preview.sh node scripts/check-play-limit.cjs`。閉じる・戻るの点検は `scripts/check-ct-close.cjs` の形で `scripts/check-<id>-close.cjs` を作る。
 - 見本（フォールス・ハンド）の確かめ方：
   - `npx vitest run tests/fh.test.ts`、`FH_SIM=300 npx vitest run tests/fh.test.ts --reporter=verbose`（CPU 対戦の数字）
   - `npm run build` の後 `IPHONE=1 sh scripts/with-preview.sh node scripts/check-fh.cjs <写真の保存先>`（Playwright。iPhone 横画面相当で、実機ではない）
@@ -48,19 +49,19 @@
 
 ## 5. 触ってよい範囲
 
-### A. 自由に作ってよい（DAY4 の試合専用。新しく作るファイル）
+### A. 自由に作ってよい（DAY7 の試合専用。新しく作るファイル）
 
 | 場所 | 中身 |
 | --- | --- |
 | `src/matches/<id>.ts`（必要なら `<id>_*.ts`） | 競技の本体（決まり・順位）と CPU |
-| `src/data/<id>.json` | 数値（approved＝オーナー確定、provisional＝仮、npc＝CPU の係数） |
+| `src/data/<id>.json`・`src/data/<id>_lines.json` | 数値（approved＝オーナー確定、provisional＝仮、npc＝CPU の係数）・競技の型の台詞 |
 | `src/ui/games/<id>hall.ts` | 会場の時間（NPC の移動・話しかけ・会話のコマンド） |
 | `src/ui/games/<id>.ts` / `<id>.css` | スクリーンから開く操作画面・結果・最終順位、仮の絵 |
 | `src/ui/<id>arrival.ts` | 始まり（受付で受け取る → 大画面 → 説明） |
 | `src/ui/<id>voiced.ts` | 説明のスライド（字幕だけ。声は後でオーナーが録る） |
 | `src/locales/ja/<id>.json` / `src/locales/en/<id>.json` | 文。**日本語と英語で同じ鍵を足す**（英語は後回しでもよいが鍵は作る） |
-| `tests/<id>*.test.ts` | テスト |
-| `scripts/check-<id>*.cjs` | ブラウザ確認 |
+| `tests/<id>*.test.ts`・`tests/mainline_day7.test.ts` | テスト（本編入りの確認を含む） |
+| `scripts/check-<id>*.cjs` | ブラウザ確認（`check-<id>-close.cjs` の閉じる・戻るの点検、`check-<id>-flow.cjs` の通しを含む） |
 | `docs/<id>.md` | 設計書・作り・検証・変更履歴・「Claude に頼みたいこと」 |
 | `public/assets/ui/<id>/` | この試合の素材（届いた時） |
 
@@ -73,19 +74,25 @@
 - `src/app/game.ts`：`case 'rules'` の分かれ道に、`<id>` の説明へ進む `else if`（fh と同じ形の数行）だけ。
 - `src/core/day1proto.ts`：`PRIO_INSIDE` に `'<id>'`、`mainOpts` の `{ priority }` を渡す条件に `<id>`。
 - `src/data/match_abilities.json`：`<id>` の項目。
-- `src/dev/devmenu.ts`：【DAY4】の段（`mainAt(4, '<id>')` のボタン）だけ。
+- `src/dev/devmenu.ts`：【DAY6】の下に【DAY7】の段（`mainAt(7, '<id>')` のボタンと、本編入りの時は確認用「DAY7 の夜（生活棟）」）だけ。
 - `src/locales/ja/npc_lines.json`：各人の中に **`<id>.` で始まる族を足すことだけ**（ほかの族・`_note` は変えない）。呼び出しは `src/npc/speech.ts` の `tn(key, npc)`。`tests/npc_lines.test.ts` が通ること。
 - `src/core/match_social.ts`：末尾に `apply<Id>Social` を足すだけ（`MATCH_SOCIAL` の値や `pact`・`adjustRel` は変えない）。
 - `src/data/match_furniture.json`：この試合の日にホールへ置く家具の項目を足すだけ（置く家具の絵が要るならオーナーに相談）。
-- `src/data/lineup.json`：`daily` に `"4": ["<id>"]`。**オーナーが「DAY4 に入れる」と言ってから**。
+- `src/locales/*/slides.json`：`sl.<id>.*` の字幕（`.t`）と読み上げ用の文（`.v`、算用数字を書かない）を足すだけ。`tests/slides.test.ts` の段階の一覧に `<id>` の 1 行。
+- `docs/medals.md`：窓口の品を作ったら「競技ごとの品」の表に 1 行。窓口は `src/core/desk.ts` の `deskPay`・`deskBlock`・`npcWantsDesk` を使うだけ（中は変えない。メダルの報酬は共通の仕組みが払うので競技側で払わない）。
+- **本編に入れる時**（**オーナーが「DAY7 に入れる」と言ってから**。試合を作る PR とは分ける）：
+  - `src/data/lineup.json`：`daily` に `"7": ["<id>"]` と `note` に 1 文。既存セーブ（DAY6 の夜で止まった人）は読み込みの時に `core/lineup.ts` の `refreshFutureMains` が差し替えるので、コードは足さずにテストで確かめる。
+  - `src/config/playLimit.ts`：`PLAY_LIMIT_LAST_DAY` を `6` → `7` と、上のコメントに 1 行。ほかは変えない。
+  - `tests/mainline_1215.test.ts`：`expect(PLAY_LIMIT_LAST_DAY).toBe(6)` を `toBeGreaterThanOrEqual(6)` に（この 1 行だけ）。
+  - `scripts/check-play-limit.cjs`：DAY7 の夜から確かめる形に（日付と待つ回数だけ）。
 
 ### C. 触る前にオーナーへ相談する（全競技・ゲーム全体で共有している仕組み）
 
-ここを変えるとインサイト・ARK・ゲート・フォールス・ハンド・テリトリー・生活パートも変わります。できれば DAY4 の側で吸収し、どうしても要る時は `docs/<id>.md` の「Claude に頼みたいこと」に書いて先へ進む。
+ここを変えるとインサイト・ARK・ゲート・サバイバル・フォールス・ハンド・テリトリー・生活パートも変わります。できれば DAY7 の側で吸収し、どうしても要る時は `docs/<id>.md` の「Claude に頼みたいこと」に書いて先へ進む。
 
 - **会場の時間と会話**：`src/ui/hall.ts`（HallHooks・会話の札・時計）、`src/ui/talk.ts`、`src/ui/talkcard.ts`、`src/ui/hallside.css`、`src/ui/matchui.ts`（B の 2 行以外）、`src/ui/screens.ts`（上の帯）
-- **共通の画面部品**：`src/ui/dom.ts`（closeX・talkCmdRow・closablePanel など）、`src/ui/closex.css`、`src/ui/art.ts`（顔・アイコン）、`src/ui/asmbrief.ts`（大画面）、`src/ui/worldscreen.ts`、`src/ui/slidekit.ts`、`src/ui/voicetut.ts`、`src/style.css`
-- **競技の登録と日程**：`src/matches/registry.ts`・`src/matches/types.ts`（B 以外）、`src/core/tournament.ts`、`src/core/lineup.ts`、`src/data/config.ts`、`src/config/playLimit.ts`
+- **共通の画面部品**：`src/ui/dom.ts`（closeX・talkCmdRow・closablePanel など）、`src/ui/redbtn.ts`（赤い丸の決定ボタン。使うのは自由）、`src/ui/desk.ts`・`src/core/desk.ts`（窓口。使うのは自由）、`src/ui/closex.css`、`src/ui/art.ts`（顔・アイコン）、`src/ui/asmbrief.ts`（大画面）、`src/ui/worldscreen.ts`、`src/ui/slidekit.ts`、`src/ui/voicetut.ts`、`src/style.css`
+- **競技の登録と日程**：`src/matches/registry.ts`・`src/matches/types.ts`（B 以外）、`src/core/tournament.ts`、`src/core/lineup.ts`、`src/data/config.ts`（メダルの配分 `economy` も）、`src/config/playLimit.ts`（B の本編入りの 1 か所以外）、`src/data/lineup.json`（同）
 - **全体の流れ**：`src/app/game.ts`（B 以外）、`src/core/state.ts`、`src/core/types.ts`
 - **関係値**：`src/core/friendship.ts`、`src/core/bonds.ts`、`src/core/wing.ts`、`src/core/aftermath.ts`、`src/core/match_social.ts`（B 以外）
 - **NPC の台詞の仕組み**：`src/npc/lines.ts`、`src/npc/lineCtx.ts`、`src/npc/speech.ts`、`src/npc/emoji.ts`、`src/locales/ja/npc_lines.json`（`<id>.` の族を足す以外）、`src/locales/*/ui.json`、`src/i18n/`（B 以外）、`src/data/hero_alt.json`
@@ -94,7 +101,7 @@
 - **時計**：`src/core/clock.ts`
 - **音と声**：`src/audio/`、`src/data/bgm.json`、`src/data/tutorial_voice.json`、`src/data/voice_lock.json`、`public/assets/audio/`（曲・効果音のファイルは足さない。オーナーが選ぶ）
 - **セーブ**：`src/save/save.ts`
-- **ほかの競技**：`src/matches/` と `src/ui/games/` の、DAY4 以外の全部（`fh`・`cg`・`ark` などは読んで見本にするだけ）
+- **ほかの競技**：`src/matches/` と `src/ui/games/` の、DAY7 以外の全部（`fh`・`ct`・`cg`・`ls`・`ark` などは読んで見本にするだけ）。ほかの競技・本編のテストと確認スクリプトも同じ（B に書いた `mainline_1215.test.ts`・`check-play-limit.cjs` の所だけが例外）。
 - **土台**：`package.json` の依存（版番号以外）、`vite.config.ts`、`tsconfig.json`、`.github/workflows/`、`capacitor.config.json`、`docs/status.md`、`AGENTS.md`
 
 ## 6. ゲーム全体の決まり（オーナーの常設ルール）
@@ -121,6 +128,9 @@
 - **レトロ・低解像度にしない。** ピクセル化（`pixelArt`、`image-rendering: pixelated`）、全画面のぼかし・レトロフィルター禁止。高精細で。
 - 競技中の画面：上はいつもの帯 1 本だけ（時計・残り時間は帯の中）。操作ボタンは右下の行動ボタンの上に縦に。案内は左上。**画面の上の中央に操作を並べない**（床や大画面が隠れる）。
 - 閉じる×：**会話・相談のような「コマンドの並び＋台詞枠」の画面は、×をコマンドの並びのすぐ右**（`talkCmdRow`）。パネルの×はパネルの右上の角。
+- **会場から開く競技の画面には必ず×**（`ui.hallBack` がある時）。12-15 にテリトリーの「盤を見る」で×が無く、オーナーの iPhone で戻れなくなった。×は見えるだけでなく、その位置を押して本当に×に当たること（`elementFromPoint`）まで、全画面を 1 つずつ確かめる（依頼 ZIP の 06 の表）。
+- 決定のボタン（取り消せない決定）は赤い丸（`src/ui/redbtn.ts`）。オーナーの全体の好み。
+- iPhone のメモリ：大きい背景・キャンバス・新しい部屋を足さない（12-14 に ARK でページごと落ちた）。`scripts/audit-mem.cjs` で測った値を PR に書く。
 - 移動は方向キーだけ（タップ移動は廃止）。
 - iPhone の電池・発熱：常に描き直し続ける演出を足さない。動きを足して絵が止まって見える時は `requestRender()` を呼ぶ。
 - 画面のはみ出し：iPhone 横画面（844×390 と、ノッチありの 932×430 は `IPHONE=1`）で切れないこと。
@@ -129,5 +139,5 @@
 ## 7. 資料
 
 - 依頼 ZIP（オーナーが渡す）：前提・設計方針・既存の競技の分類表・設計書のひな形・つなぎ方・完成の定義
-- 試合の作りの見本：`docs/fh.md`（フォールス・ハンド）、`docs/gate_day3.md`（クラウン・ゲートの受付・大画面の公開・会議）、`docs/ark_council.md`（ARK の会議）
+- 試合の作りの見本：`docs/fh.md`（フォールス・ハンド）、`docs/ct.md`（クラウン・テリトリー。本編入り・会議・窓口・閉じるの点検）、`docs/medals.md`（メダルの配分と窓口）、`docs/gate_day3.md`（クラウン・ゲートの受付・大画面の公開・会議）、`docs/ark_council.md`（ARK の会議）
 - 大会の日程：`docs/lineup.md`
