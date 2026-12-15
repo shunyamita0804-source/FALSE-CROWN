@@ -145,3 +145,11 @@ export function applyCcSocial(g: GameState, s: import('../matches/cc').CcState):
     }
   }
 }
+
+/** 公開の返答と開封が食い違った事実だけを関係へ残す。隠された札は証拠にしない。 */
+export function applyTbSocial(g: GameState, s: import('../matches/tb').TbState): void {
+  const key = `tbSocial:${g.day}`;
+  if (s.phase !== 'done' || g.flags[key]) return;
+  g.flags[key] = true;
+  for (const e of s.evidence) if (g.actors[e.from] && g.actors[e.to]) adjustRel(g, e.to, e.from, { trust: -2, wary: 1 });
+}

@@ -149,7 +149,7 @@ export function holdOrder(s: GameState): CharId[] {
 }
 
 /** 優先順位を競技の中で使う競技（同点を競技の順位の中で分ける）。結果の画面の注記は cgPrioritySplits で拾う */
-export const PRIO_INSIDE = ['cg', 'hs', 'ob', 'ct', 'cin', 'quest', 'ark', 'fh', 'cc', 'cq', 'ls'];
+export const PRIO_INSIDE = ['cg', 'hs', 'ob', 'ct', 'cin', 'quest', 'ark', 'fh', 'cc', 'cq', 'ls', 'tb'];
 
 /** その日のクラウン・マッチの始めに渡す設定（クラウン・ゲートには同点時の優先順位を渡す） */
 /**
@@ -166,6 +166,7 @@ export function mainOpts(s: GameState, matchId: string): Record<string, unknown>
   // クラウン・テリトリー：同点の優先順位
   // クラウン・インサイト：同点の優先順位と、前の遊びまでに出たお題（同じお題を後回しにする。save の Meta.cinPast、2026-12-14）
   if (matchId === 'cin') return { priority: [...(s.tiePriority ?? [])], past: cinPast() };
+  if (matchId === 'tb') return { priority: [...(s.tiePriority ?? [])], bank: Object.fromEntries(aliveIds(s).map(id => [id, s.actors[id].pieces])) };
   if (matchId === 'ct' || matchId === 'fh' || matchId === 'cc' || matchId === 'cq' || matchId === 'ls') return { priority: [...(s.tiePriority ?? [])] };
   // クラウン・クエスト：同点の優先順位、競技の中の信頼の初期値（いまの関係）、前の周回の問題（同じ問題を避ける。save の Meta.questPast）
   if (matchId === 'quest' || matchId === 'ark') {
