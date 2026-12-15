@@ -13,7 +13,7 @@ import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { cellsAt, CT_CONF, CT_NUMS, dealOutcome, occOf, orientsOf, placements, shapeOf, stockOf, type CtAt, type CtMove, type CtTable, type CtView } from '../../matches/ct';
 import { face } from '../art';
-import { autoFit, button, h, type Child } from '../dom';
+import { autoFit, button, closeX, h, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
 import { boardEl, ctUrl, ghostOf, numBadge, pieceEl, SEAT_COLORS, type PlanMark } from '../ctboard';
 
@@ -46,7 +46,7 @@ export function atFor(v: Pick<CtView, 'board'>, num: number, tap: number, rot: n
 }
 
 function orderStrip(v: CtView, tb: CtTable, ui: MatchUi): HTMLElement {
-  const place = v.phase === 'place' || v.phase === 'result';
+  const place = v.phase === 'place' || v.phase === 'result' || (v.phase === 'talk' && v.talkStep === 1);
   const list = place && tb.placeOrder.length ? tb.placeOrder : tb.order;
   const col = colorIn(tb);
   const doneCount = v.phase === 'pick' || v.phase === 'place' ? tb.turn : v.phase === 'result' ? list.length : 0;
@@ -112,11 +112,13 @@ function tableHead(v: CtView, ti: number, ui: MatchUi): HTMLElement {
 
 function standings(v: CtView, ui: MatchUi): HTMLElement {
   const last = v.history[v.history.length - 1];
-  return h('div', { class: 'ct-stand' },
-    h('div', { class: 'ct-stand-row head' }, h('span', null, t('ct.rank')), h('span', null), h('span', null, t('ct.tableCol')), h('span', null, last ? t('ct.thisRound') : ''), h('span', null, t('ct.total'))),
+  // 1 卓の日（DAY6・7 人）は卓の列を出さない（全員 A 卓で意味がない）
+  const many = v.tables.length > 1;
+  return h('div', { class: `ct-stand${many ? '' : ' one'}` },
+    h('div', { class: 'ct-stand-row head' }, h('span', null, t('ct.rank')), h('span', null), many ? h('span', null, t('ct.tableCol')) : null, h('span', null, last ? t('ct.thisRound') : ''), h('span', null, t('ct.total'))),
     v.rows.map((r) => h('div', { class: `ct-stand-row${r.id === v.self ? ' me' : ''}` },
       h('span', null, String(r.rank)), h('span', { class: 'who' }, face(r.id), h('span', { class: 'nm' }, ui.name(r.id))),
-      h('span', { class: 'dim' }, tableName(r.table)), h('span', null, last ? `+${last.gain[r.id] ?? 0}` : ''), h('b', null, String(r.total)))));
+      many ? h('span', { class: 'dim' }, tableName(r.table)) : null, h('span', null, last ? `+${last.gain[r.id] ?? 0}` : ''), h('b', null, String(r.total)))));
 }
 
 export function renderCt(v: CtView, ui: MatchUi): { main: Child; side: Child } {
@@ -134,7 +136,9 @@ export function renderCt(v: CtView, ui: MatchUi): { main: Child; side: Child } {
     const top = ctUrl('table_top');
     const st = h('div', { class: 'ct-stage', style: top ? `background-image:url("${top}")` : '' }, inner);
     autoFit(st, inner);
-    return st;
+    // 会場のスクリーン・卓から開いた時は、右上の×で会場へ戻る（縮める中身の外に置き、大きさを保つ）
+    if (!ui.hallBack) return st;
+    return h('div', { class: 'ct-stage-wrap' }, st, closeX(t('common.close'), () => ui.hallBack?.(), 'ct-x'));
   };
 
   if (v.phase === 'done') {
@@ -252,7 +256,14 @@ export function renderCt(v: CtView, ui: MatchUi): { main: Child; side: Child } {
     const fresh = tb.placed[tb.placed.length - 1]?.who ?? null;
     board = boardEl({ board: v.board, placed: tb.placed, colorOf: col, plans, fresh, cell: cellPx });
     shelfEl = shelf(tb);
-    if (v.phase === 'talk' && mine && player) {
+    if (v.phase === 'talk' && mine && player && v.talkStep === 1 && tb.picks[me] !== undefined) {
+      // 置く前の相談：取った駒と置く順番（メモは要らない）
+      const n = tb.picks[me];
+      controls = h('div', { class: 'ct-controls' },
+        h('div', { class: 'ct-mypiece' }, numBadge(n), pieceEl(n, shapeOf(n), 20, col(me)), h('small', { class: 'dim' }, t('ct2.placeAt', { k: tb.placeOrder.indexOf(me) + 1, all: tb.placeOrder.length }))),
+        h('div', { class: 'dim small' }, t('ct2.step1Note')),
+        !ui.hallMode && !v.ready[me] ? button(t('ct.readyTalk'), () => ui.submit({ t: 'ready' } satisfies CtMove), { kind: 'primary' }) : null);
+    } else if (v.phase === 'talk' && mine && player) {
       const stock = stockOf(tb);
       controls = h('div', { class: 'ct-controls' },
         h('div', { class: 'small' }, t('ct.memoTitle')),

@@ -109,6 +109,13 @@ export function moveToHouses(state: GameState, walk = false): CharId[] {
 /** 奈落マッチの結果から脱落者（最下位 1 人）を確定する */
 export function applyPrisonResult(state: GameState, ranking: CharId[], scores: Partial<Record<CharId, number>>): CharId {
   const out = ranking[ranking.length - 1];
+  // 奈落マッチの 1 位にメダル（2026-12-15 本人の配分。奈落棟から立て直す道。2 人以上の試合だけ）
+  const win = ranking[0];
+  const claimKey = `reward_prison_${state.day}`;
+  if (win && win !== out && CONFIG.economy.prisonWinReward > 0 && !state.claimed.includes(claimKey)) {
+    state.claimed.push(claimKey);
+    transfer(state, 'host', win, CONFIG.economy.prisonWinReward, t('tr.prisonReward', { day: state.day }));
+  }
   state.today.prisonRanking = ranking;
   state.today.prisonScores = scores;
   eliminate(state, out);

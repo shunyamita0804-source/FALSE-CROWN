@@ -34,7 +34,8 @@ import { diceTableScreen, pushupScreen, subGamesScreen } from '../ui/subhub';
 import { hiddenInspect, resumeHiddenRun } from '../ui/hiddenhub';
 import { HOLD, HOLD_ID, type HoldState } from '../matches/hold';
 import { applyMainResult, applyPrisonResult, championEnding, endDay, gatherAt, isFinalDay, mainMatchId, moveToHouses, prisonMatchId, startMorning } from '../core/tournament';
-import { scheduleFor } from '../data/config';
+import { CONFIG, scheduleFor } from '../data/config';
+import { deskRoom } from '../core/desk';
 import { INTRO } from '../core/introduction';
 import { asmBriefing, asmBriefingEnd, asmScreenOff, releaseZoom } from '../ui/asmbrief';
 import { assemblySlot, cgPrioritySplits, finishAssembly, isProto, mainOpts, PRIO_INSIDE, rememberCinTopics, splitByPriority, usesTiePriority } from '../core/day1proto';
@@ -995,7 +996,7 @@ async function receptionDesk(): Promise<void> {
   // 競技の会場の時間：管理人の窓口（その競技が売るもの）
   const desk = G.hall?.hooks.desk;
   if (desk) {
-    try { await openDesk(desk, () => hero.pieces); } finally { finishHeroService(s); G.ui.hudUpdate(); }
+    try { await openDesk(desk, () => hero.pieces, () => deskRoom(s, 'hero')); } finally { finishHeroService(s); G.ui.hudUpdate(); }
     return;
   }
   const pick = await choose<'board' | 'bye'>(t('rcp.title'), t('rcp.hello'), [
@@ -1659,7 +1660,8 @@ async function step(s: GameState): Promise<boolean> {
         scores: s.today.prisonScores ?? {},
         cut: 1,
         cutLabel: t('rank.eliminated'),
-        notes: JSON.parse(String(s.flags.lastNotes ?? '[]')),
+        // 奈落マッチの 1 位のメダル（core/tournament.ts の applyPrisonResult。2026-12-15）
+        notes: [...JSON.parse(String(s.flags.lastNotes ?? '[]')), ...(ranking.length > 1 && CONFIG.economy.prisonWinReward > 0 ? [t('rank.prisonWin', { name: nameOf(s, ranking[0]), n: CONFIG.economy.prisonWinReward })] : [])],
         prison: true,
       });
       Sound.bgm('elimination');

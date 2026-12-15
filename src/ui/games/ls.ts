@@ -9,7 +9,8 @@ import type { CharId } from '../../data/characters';
 import { G } from '../../app/game';
 import { t } from '../../i18n/i18n';
 import { Sound } from '../../audio/audio';
-import { bagAll, emptyBag, fixBag, itemsOf, LS_CONF, LS_ITEMS, LS_NAME, LS_OPEN, LS_SHARE, LS_STAGES, LS_TODAY, LS_USE, lsItemGain, type Bag, type LsDest, type LsEvent, type LsItem, type LsMove, type LsReason, type LsShare, type LsView } from '../../matches/ls';
+import { bagAll, emptyBag, fixBag, itemsOf, LS_CONF, LS_ITEMS, LS_NAME, LS_OPEN, LS_SHARE, LS_STAGES, LS_TODAY, LS_USE, lsItemGain, type Bag, type LsAlarm, type LsDest, type LsEvent, type LsHidden, type LsItem, type LsMove, type LsReason, type LsShare, type LsSlot, type LsView } from '../../matches/ls';
+import { assetUrl } from '../../assets/registry';
 import { button, closeLayer, h, openLayer } from '../dom';
 import { face } from '../art';
 import type { MatchUi } from '../matchui';
@@ -68,6 +69,24 @@ const ITEM_ART: Record<LsItem, string> = { water: 'ls_item_water_s', bread: 'ls_
 export const itemArtBig = (it: LsItem) => `${import.meta.env.BASE_URL}assets/ui/ls/${ITEM_ART[it].replace(/_s$/, '')}.webp`;
 export function itemIcon(it: LsItem, n?: number): HTMLElement {
   return h('span', { class: `ls-item ls-item-${it}` }, h('i', { style: `background-image:url(${import.meta.env.BASE_URL}assets/ui/ls/${ITEM_ART[it]}.webp)` }), n === undefined ? null : h('b', null, String(n)));
+}
+
+// ---- 12-15 隠しアイテム・懐中電灯・異変（絵は依頼ZIP U2。届くまでは字の印） ----
+export const hidName = (x: LsHidden | 'flashlight') => t(`ls.hid.${x}`);
+/** 二重底に入っている物の名前（リュックの物か隠しアイテム） */
+export const slotName = (x: LsSlot) => ((LS_ITEMS as string[]).includes(x) ? itemName(x as LsItem) : hidName(x as LsHidden));
+const HID_MARK: Record<LsHidden | 'flashlight', string> = { key: '鍵', fuse: '電', thermos: '瓶', medicine: '薬', fuel: '燃', goggles: '眼', secret: '底', flashlight: '灯' };
+/** 隠しアイテムの絵（大）の URL。まだ無ければ null */
+export const hidArt = (x: LsHidden | 'flashlight') => assetUrl(`ui/ls/ls_item_${x}`);
+/** 隠しアイテムの小さな印（絵が届くまでは丸の中に1字） */
+export function hidIcon(x: LsHidden | 'flashlight', n?: number): HTMLElement {
+  const url = assetUrl(`ui/ls/ls_item_${x}_s`) ?? hidArt(x);
+  return h('span', { class: `ls-hid ls-hid-${x}${url ? '' : ' ph'}`, title: hidName(x) }, url ? h('img', { src: url, alt: '' }) : h('i', null, HID_MARK[x]), n === undefined || n <= 1 ? null : h('b', null, String(n)));
+}
+/** 異変の印（依頼ZIP U2 の ls_alarm_ic_*。届くまでは字） */
+export function alarmIcon(a: LsAlarm): HTMLElement {
+  const url = assetUrl(`ui/ls/hud/ls_alarm_ic_${a === 'nowater' ? 'nowater' : a}`);
+  return h('span', { class: 'ls-alarm-ic' }, url ? h('img', { src: url, alt: '' }) : h('i', null, '⚠'));
 }
 
 /** 卓の UI の正式な絵（依頼ZIP「リュック・ゲージ・卓・倒れる演出」v1、public/assets/ui/ls/hud/） */
@@ -154,7 +173,7 @@ export function eventText(e: LsEvent, name: (id: CharId) => string): string | nu
     case 'short': return t('ls.ev.short', { name: nm, item: itemName(e.item ?? 'water'), n: e.n ?? 0 });
     case 'underHand': return t('ls.ev.underHand', { name: nm, item: itemName(e.item ?? 'water') });
     case 'showAsk': return t('ls.ev.showAsk', { name: nm, to });
-    case 'shown': return t('ls.ev.shown', { name: nm });
+    case 'shown': return `${t('ls.ev.shown', { name: nm })}${e.hids?.length ? `　${t('ls.ev.shownHid', { items: e.hids.map((x) => hidName(x)).join('・') })}` : ''}`;
     case 'stash': return t('ls.ev.stash', { name: nm, items: itemsText(e.bag) });
     case 'clean': return t('ls.ev.clean', { name: nm });
     case 'refused': return t('ls.ev.refused', { name: nm });
@@ -201,6 +220,13 @@ export function eventText(e: LsEvent, name: (id: CharId) => string): string | nu
     case 'sick': return t('ls.ev.sick', { name: nm, f: LS_CONF.approved.spoiled.f, r: LS_CONF.approved.spoiled.r });
     case 'locked': return e.fac ? t('ls.ev.locked', { fac: t(`ls.fac.${e.fac}`) }) : null;
     case 'tossed': return t('ls.ev.tossed', { name: nm });
+    // 12-15：異変・明かり・隠しアイテム（使ったことが見えた物だけ）
+    case 'alarm': return e.alarm ? t('ls.ev.alarm', { name: t(`ls.alarm.${e.alarm}`) }) : null;
+    case 'power': return e.who ? t('ls.ev.powerSelf') : (e.n ?? 0) > 0 ? t('ls.ev.power') : t('ls.ev.repaired');
+    case 'noPower': return t('ls.ev.noPower', { name: nm });
+    case 'thermos': return e.to ? t('ls.ev.thermosTo', { name: nm, to }) : t('ls.ev.thermos', { name: nm });
+    case 'fuel': return t('ls.ev.fuel', { name: nm });
+    case 'medicine': return t('ls.ev.medicine');
     case 'slept': return e.sleep ? t('ls.ev.slept', { r: e.sleep.r, t: `${e.sleep.t >= 0 ? '+' : ''}${e.sleep.t}`, where: t(`ls.sleep.where.${e.sleep.where}${e.sleep.two ? '2' : ''}`) }) : null;
     default: return null;
   }

@@ -3,6 +3,7 @@ import { foeMark } from '../core/talkEvents';
 import { hideWorldScreen, screenShowing, syncWorldPanels, syncWorldScreen } from '../ui/worldscreen';
 import { canvasImage, canvasImageVer, worldCanvasDefs } from '../ui/worldcanvas';
 import { fieldPops } from '../ui/fieldpop';
+import { darkness } from '../ui/darkfx';
 import { requestRender } from '../display/renderGate';
 import { ALLY_COLORS, knownAlliances } from '../core/relationview';
 import { allyIds } from '../core/bonds';
@@ -200,6 +201,8 @@ export class FieldScene extends Phaser.Scene {
   /** 書斎の隠し本棚の可動棚（world/studyshelf.ts） */
   private shelf: { img: Phaser.GameObjects.Image; k: number } | null = null;
   /** 夜の抜け出しの絵（暗がり、見回りロボット、カメラの光、行き先の印。core/sneak.ts） */
+  /** 停電の暗さ（ui/darkfx。主人公のまわりだけ見える） */
+  private darkFx: { img: Phaser.GameObjects.Image; key: string; room: string } | null = null;
   private sneakFx: { dark: Phaser.GameObjects.Rectangle; night: (Phaser.GameObjects.Image | Phaser.GameObjects.Rectangle)[]; g: Phaser.GameObjects.Graphics; bot: Phaser.GameObjects.Graphics; top: Phaser.GameObjects.Graphics; labels: Map<string, Phaser.GameObjects.Text>; glows: Phaser.GameObjects.Image[]; room: string; art: SneakArt } | null = null;
   private flagsKey = '';
   private camTarget = new Phaser.Math.Vector2();
@@ -928,6 +931,61 @@ export class FieldScene extends Phaser.Scene {
     for (const l of a.marks.values()) for (const o of l) o.destroy();
     this.sneakFx = null;
     for (const im of this.wallCamObjs) if (im.active) { im.setVisible(true); for (const o of (im.getData('led') as Phaser.GameObjects.Shape[]) ?? []) o.setVisible(true); }
+  }
+
+  /**
+   * 停電の暗さ：主人公を中心にした大きな絵（真ん中が透けて、外ほど暗い）を1枚重ねる。懐中電灯は向きごとの絵（前へ光の帯）。
+   * 1枚の絵を動かすだけなので、毎コマ描き直さない（電池と発熱）。
+   */
+  private updateDark(): void {
+    const d = darkness();
+    const hero = this.actors.get('hero');
+    if (!d || d.room !== this.roomId || !hero) {
+      if (this.darkFx) { this.darkFx.img.destroy(); this.darkFx = null; }
+      return;
+    }
+    const dir = (G.state?.actors.hero?.pos.dir ?? 'down') as Dir;
+    const key = d.light ? `fx:dark_${dir}` : 'fx:dark';
+    if (!this.textures.exists(key)) {
+      const N = 512;
+      const c = this.textures.createCanvas(key, N, N)!;
+      const ctx = c.getContext();
+      // 外は暗いが真っ暗ではない（12-15 本人：探索しにくい程度）
+      ctx.fillStyle = 'rgba(3,6,16,0.84)';
+      ctx.fillRect(0, 0, N, N);
+      ctx.globalCompositeOperation = 'destination-out';
+      // 全体の絵は 6 倍に伸ばす（1 px ＝ 6 ワールド px）。主人公のまわりは半径約 2.2 マス
+      const k = 6;
+      const r0 = (TILE * 1.2) / k, r1 = (TILE * 2.6) / k;
+      const gr = ctx.createRadialGradient(N / 2, N / 2, r0, N / 2, N / 2, r1);
+      gr.addColorStop(0, 'rgba(0,0,0,1)');
+      gr.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = gr;
+      ctx.fillRect(0, 0, N, N);
+      if (d.light) {
+        // 懐中電灯：向いている方へ約 6 マス、少し広がる光の帯（先ほど薄い）
+        const ang = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 }[dir] ?? Math.PI / 2;
+        const len = (TILE * 6.5) / k;
+        const cg = ctx.createRadialGradient(N / 2, N / 2, 0, N / 2, N / 2, len);
+        cg.addColorStop(0, 'rgba(0,0,0,1)');
+        cg.addColorStop(0.7, 'rgba(0,0,0,0.85)');
+        cg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.moveTo(N / 2, N / 2);
+        ctx.arc(N / 2, N / 2, len, ang - 0.5, ang + 0.5);
+        ctx.closePath();
+        ctx.fill();
+      }
+      c.refresh();
+    }
+    if (this.darkFx && (this.darkFx.key !== key || this.darkFx.room !== this.roomId)) { this.darkFx.img.destroy(); this.darkFx = null; }
+    if (!this.darkFx) {
+      const img = this.add.image(0, 0, key).setDisplaySize(512 * 6, 512 * 6).setDepth(8390);
+      this.darkFx = { img, key, room: this.roomId };
+    }
+    // 胸のあたり（足元より少し上）を中心に
+    this.darkFx.img.setPosition(hero.sprite.x, hero.sprite.y - TILE * 0.6);
   }
 
   /** 確認用：夜の抜け出しの絵が出ているか */
@@ -2722,6 +2780,7 @@ export class FieldScene extends Phaser.Scene {
     this.updateMealArt();
     this.updateShelf();
     this.updateSneak();
+    this.updateDark();
     if (this.monitorText) {
       const st = G.state;
       const live = this.roomId === 'dining' && st?.phase === 'watch' && !!st.broadcast;

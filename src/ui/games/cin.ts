@@ -285,7 +285,8 @@ export function boughtText(v: Pick<CinView, 'bought' | 'clueMode' | 'boughtFrom'
 
 function secretsEl(v: CinView, ui: MatchUi): HTMLElement | null {
   const xs: HTMLElement[] = [];
-  for (const g of v.giftsIn) xs.push(h('div', { class: 'cin-secret gift' }, face(g.from, 'sm'), t('cin.chat.gift', { name: ui.name(g.from), team: v.teamOf[g.from] ?? '', n: g.idx + 1, ch: g.ch })));
+  // 受付で自分で開けた 1 文字（from＝自分）は「受付で」と出す
+  for (const g of v.giftsIn) xs.push(g.from === v.self ? h('div', { class: 'cin-secret gift' }, t('cin.letter.chat', { n: g.idx + 1, ch: g.ch })) : h('div', { class: 'cin-secret gift' }, face(g.from, 'sm'), t('cin.chat.gift', { name: ui.name(g.from), team: v.teamOf[g.from] ?? '', n: g.idx + 1, ch: g.ch })));
   for (const x of v.tipsIn) xs.push(h('div', { class: 'cin-secret' }, face(x.from, 'sm'), t('cin.chat.tip', { name: ui.name(x.from), text: x.text })));
   for (const x of v.xhintsIn) xs.push(h('div', { class: 'cin-secret hint' }, face(x.from, 'sm'), v.clueMode ? t('cin.x.chat.xhint', { name: ui.name(x.from), team: v.teamOf[x.from] ?? '', st: x.stage, text: x.text, lane: laneName(x.lane ?? v.lane, v.lanes[x.lane ?? v.lane]?.len ?? 0) }) : t('cin.chat.xhint', { name: ui.name(x.from), st: x.stage + 1, text: x.text })));
   if (!xs.length) return null;

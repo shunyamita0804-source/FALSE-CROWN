@@ -430,7 +430,48 @@
     "sneak": 15,
     "wcMax": 2,
     "supplySpots": 9,
-    "leakMs": 30000
+    "leakMs": 30000,
+    "alarm": {
+      "_note": "12-15 本人：ステージの異変（ステージ3から、ステージごとに chance で1つ。同じ異変は続けない）。storm＝吹雪の体温の減りの倍率。nowaterAid＝断水の時に主催者が配る非常用の水（チームに。いちばん水分の低い人へ）。darkSearch＝停電の部屋で調べるのにかかる時間の倍率（懐中電灯があれば1）",
+      "from": 3,
+      "chance": 0.45,
+      "storm": 1.25,
+      "darkSearch": 1.6,
+      "nowaterAid": 1
+    },
+    "hidden": {
+      "_note": "12-15 本人：隠しアイテム。食糧庫・備品室に入るたびに chance で1つ（key・goggles・secret は1試合1つ）。deep＝奥の棚に物が入る重み（ほかの棚は1）、deepHid＝隠しアイテムが奥の棚にある確率、lockedMul＝マスターキーで開けた部屋の倍率。thermos＝魔法瓶の体温・水分と、分けてもらった人の信頼。keySeen＝卓に残っていた仲間が鍵を開けるのを見た時の信頼。12-15 本人：探知ゴーグルは受付でメダル2枚（部屋では出ない）",
+      "chance": [
+        0.15,
+        0.2,
+        0.2,
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "deep": 3,
+      "deepHid": 0.7,
+      "lockedMul": 1.5,
+      "keyFrom": 2,
+      "food": {
+        "medicine": 3,
+        "fuel": 2,
+        "thermos": 3
+      },
+      "supply": {
+        "fuse": 3,
+        "thermos": 2,
+        "secret": 1.5,
+        "key": 1
+      },
+      "thermos": {
+        "t": 20,
+        "w": 15,
+        "trust": 10
+      },
+      "keySeen": -6
+    }
   },
   "_note_1214": "極寒の生存（12-14 本人と ChatGPT の balance_v1.json）。ranges は3人の時の部屋の中身（幅としては見せない）。decay は配列＝ステージごと。coat は体温の減りを減らす割合。sleep は[休養,体温]",
   "_note_sleep": "12-14 Claude：統合仕様の数値は2人で寝る方が休養も体温も上（共同就寝だけが正解になる）→ 仕様の狙い「1人は休養が上・2人は体温が上」に合わせて入れ替えた（仮）。畳は休養15→18。"
