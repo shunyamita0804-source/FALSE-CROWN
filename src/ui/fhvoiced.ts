@@ -28,6 +28,7 @@ export function fhVoiced(ctx: TutCtx = {}): VoicedGuide {
   return {
     get name() { return t('eng.fh.name'); },
     plainHead: true,
+    bg: 'fh',
     steps: [
       { id: 'title', title: t('sl.fh.title.t'), text: t('sl.fh.title.v'), build: () => ({ el: titleCard(t('eng.fh.name'), 'FALSE HAND', undefined, 'fh') }) },
       {

@@ -14,7 +14,7 @@ function arkChaseGuide(): VoicedGuide {
   return {
     name: "PANDEMIC ARK · パンデミック・アーク",
     plainHead: true,
-    bg: "quest",
+    bg: "ark",
     steps: [
       {
         id: "chase_roles",
@@ -56,7 +56,7 @@ export function arkGuide(): VoicedGuide {
   return {
     name: "PANDEMIC ARK · パンデミック・アーク",
     plainHead: true,
-    bg: "quest",
+    bg: "ark",
     steps: [
       {
         id: "switches",
