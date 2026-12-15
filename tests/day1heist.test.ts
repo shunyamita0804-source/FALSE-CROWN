@@ -40,6 +40,7 @@ describe('クラウン・マッチの日ごとの抽選', () => {
     later[0] = 'ls'; // DAY4 はラスト・サバイバル（2026-12-13 本人の設計書 OK、docs/ls.md）
     later[1] = 'fh'; // DAY5 は日ごとの割り当てでフォールス・ハンド（2026-12-11）
     later[2] = 'ct'; // DAY6 は日ごとの割り当てでテリトリー
+    later[3] = 'tb'; // DAY7 は本編の日程でトラップ・ボックス
     expect(useNewDay1(a, { main: 'hs' }).lineup!.main[0]).toBe('hs');
     expect(a.lineup!.main.slice(3)).toEqual(later);
     expect(useNewDay1(freshState(5), { main: 'ob' }).lineup!.main[0]).toBe('ob');
