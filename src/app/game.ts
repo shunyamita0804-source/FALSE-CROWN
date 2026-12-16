@@ -229,7 +229,7 @@ function openMeetingTable(): void {
   const letter = meetingLetter(s?.actors.hero.pos.room);
   if (!s || !letter || anyModal()) return;
   if (G.strategy) G.ui.reopenStrategyMenu();
-  else if (G.hall?.hooks.room) void G.hall.hooks.room(letter);
+  else if (G.hall?.hooks.room) void G.hall.hooks.room(letter, 'seat');
 }
 
 function joinMeal(s: GameState): void {
@@ -493,7 +493,7 @@ export const G = {
               }
               if (enterLetter) {
                 if (G.strategy) void G.ui.strategyRoom(enterLetter);
-                else if (G.hall?.hooks.room) void G.hall.hooks.room(enterLetter);
+                else if (G.hall?.hooks.room) void G.hall.hooks.room(enterLetter, 'door');
               }
               if (from === RECEPTION) releaseReception(s, 'hero');
               // 他人の個室へ入るところは、廊下にいた人に見られることがある
@@ -977,6 +977,9 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
 async function receptionDesk(): Promise<void> {
   const s = G.state!;
   const hero = s.actors.hero;
+  // 競技が受付台を自分の画面にしている時（クラウン・ゲートの門を選ぶ大画面）：列に並ばず、すぐ開く
+  const direct = G.hall?.hooks.reception;
+  if (direct) { hero.path = []; hero.pos.dir = 'up'; await direct(); return; }
   if (receptionStatus(s) === 'closed') { await G.ui.showInspect(t('rcp.closed')); return; }
   // 誰も受付中でなく、受付室の中で先に待っている人もいなければ、立っている場所に関係なくすぐ受け付ける
   // （本人の指摘 2026-12-02：受付に誰もいないのに「待機列の 1 番目でお待ちください」と言われた。受付台の真ん中の 1 マス以外から調べると並ばされていた）
@@ -1395,7 +1398,7 @@ async function step(s: GameState): Promise<boolean> {
         if (!s.match || s.match.id !== ARK_ID || s.match.day !== s.day) s.match = newSlot(s, ARK_ID, aliveIds(s), 'main', mainOpts(s, ARK_ID));
         await arkBriefing(s.match);
       } else if (mainMatchId(s, s.day) === 'cg') {
-        // クラウン・ゲート：受付でゲート端末を受け取ってから説明（2026-12-11 本人の確定。ui/cgarrival.ts）
+        // クラウン・ゲート：ホールのスクリーンで説明から（端末の受け取りは 2026-12-16 本人の指示で廃止。ui/cgarrival.ts）
         if (!s.match || s.match.id !== 'cg' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, 'cg', aliveIds(s), 'main', mainOpts(s, 'cg')); }
         await cgBriefing(s.match);
       } else if (mainMatchId(s, s.day) === 'cq') {

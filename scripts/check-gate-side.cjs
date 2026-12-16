@@ -1,6 +1,6 @@
-// クラウン・ゲート（DAY3）会場の確認（2026-12-12 本人の指摘）：右下の縦一列・門の札・ホールの大型スクリーン・
-// 門を選ぶ画面の「決定」と取り消し・組む（2人まで）・誘導する・会議を開く・会議の画面（情報／作戦／仲間の案／手助け）。
-// ノッチのある iPhone 横画面相当（IPHONE=1）。実機ではない。受付の端末受け取りは印を立てて飛ばす。
+// クラウン・ゲート（DAY3）会場の確認（2026-12-12 本人の指摘、12-16 の作り直しに合わせた）：受付の大画面で登録と取り消し・
+// 組む（2人まで）・誘導する・会議室へ行こう・会議の画面（情報／作戦／仲間の案／手助け）。流れの確認は check-gate-flow-1216.cjs。
+// ノッチのある iPhone 横画面相当（IPHONE=1）。実機ではない。
 // npm run build の後、IPHONE=1 sh scripts/with-preview.sh node scripts/check-gate-side.cjs [保存先]
 const { chromium } = require('playwright');
 const { newPhoneContext } = require('./iphone.cjs');
@@ -12,7 +12,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log('ERR', String(e)));
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
-  await page.getByRole('button', { name: /開発者メニュー/ }).tap(); await page.waitForTimeout(400);
+  await page.getByText('開発者メニュー', { exact: true }).tap(); await page.waitForTimeout(400);
   await page.getByRole('button', { name: /^クラウン・ゲート$/ }).first().tap(); await page.waitForTimeout(2500);
   for (let i = 0; i < 40; i++) {
     const info = await page.evaluate(() => ({ ph: window.__fcSlot?.state?.phase, hall: !!window.__fc.G.hall, layer: window.__fc.layer().top, btns: [...document.querySelectorAll('button')].filter((b) => b.offsetWidth).map((b) => b.textContent.trim()).slice(0, 12) }));
@@ -27,18 +27,15 @@ require('fs').mkdirSync(OUT, { recursive: true });
   }
   await page.screenshot({ path: OUT + '/hall.png' });
   const ev = (f, a) => page.evaluate(f, a);
-  // ---- 門を選ぶ → 赤 → 決定 ----
-  await page.locator('.hall-screen-btn').tap(); await page.waitForTimeout(900);
+  // ---- 門を選ぶ（受付係の大画面、2026-12-16）→ 赤 → 登録 → 取り消し ----
+  await ev(() => { void window.__fc.G.hall.hooks.reception(); }); await page.waitForTimeout(900);
   await page.screenshot({ path: OUT + '/s1_screen.png' });
-  await page.locator('.cg-gate.g-red').first().tap(); await page.waitForTimeout(700);
-  await page.screenshot({ path: OUT + '/s2_red.png' });
-  await page.locator('.cg-decide .cg-go').tap(); await page.waitForTimeout(1000);
-  console.log('after decide', JSON.stringify(await ev(() => ({ ready: !!window.__fcSlot.state.ready.hero, label: document.querySelector('.hall-screen-btn')?.textContent, top: window.__fc.layer().top }))));
-  await page.screenshot({ path: OUT + '/s3_decided.png' });
-  await page.locator('.hall-screen-btn').tap(); await page.waitForTimeout(800);
-  await page.locator('.cg-decide .cg-undo').tap(); await page.waitForTimeout(600);
+  await page.locator('.cgr-btn.g-red').tap(); await page.waitForTimeout(1200);
+  console.log('after decide', JSON.stringify(await ev(() => ({ ready: !!window.__fcSlot.state.ready.hero, pick: window.__fcSlot.state.pick.hero, top: window.__fc.layer().top }))));
+  await ev(() => { void window.__fc.G.hall.hooks.reception(); }); await page.waitForTimeout(800);
+  await page.getByRole('button', { name: '登録を取り消す' }).tap(); await page.waitForTimeout(600);
   console.log('undo', await ev(() => !!window.__fcSlot.state.ready.hero));
-  await page.getByRole('button', { name: '会場へ戻る' }).tap(); await page.waitForTimeout(600);
+  await page.locator('.cgr .panel-x').tap(); await page.waitForTimeout(600);
   // ---- 組む ----
   const ids = await ev(() => { const sl = window.__fcSlot; return sl.players.filter((p) => p !== 'hero'); });
   const a = ids[0], b = ids[1], x = ids[2];
@@ -66,10 +63,10 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await page.screenshot({ path: OUT + '/t4_steered.png' });
   await closeTalk();
   await page.waitForTimeout(500);
-  await page.screenshot({ path: OUT + '/h2_meetbtn.png' });
   console.log('side', JSON.stringify(await page.locator('.hall-side .btn').allInnerTexts()));
-  // 会議を開く
-  await page.locator('.cg-meet-btn').tap(); await page.waitForTimeout(800);
+  // 会議室へ行こう（組んだ相手との会話から。2026-12-16）
+  await talk(a);
+  await page.getByRole('button', { name: /会議室へ行こう/ }).tap(); await page.waitForTimeout(800);
   await page.screenshot({ path: OUT + '/h3_meetgo.png' });
   // 仲間に x の行き先を聞かせておく（会議で出る）、主人公も x と y の行き先を聞いておく
   await ev(({ a, x }) => { const sl = window.__fcSlot; const s = sl.state; const r = s.round; const id = 9000 + s.offers.length; s.offers.push({ id, round: r, from: a, kind: 'ask', to: [x], delivered: true, replies: { [x]: 'yes' }, tone: {}, answer: 'red' }); }, { a, x });
@@ -77,7 +74,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
   // 主人公と仲間を会議室へ（扉を通った扱い）
   const room = await ev(() => { const G = window.__fc.G; return G.hall && Object.keys(window.__fc.rooms).find((k) => k === 'meeting_a'); });
   for (const L of ['A', 'B', 'C']) {
-    await ev(({ a, b, L }) => { const G = window.__fc.G; const team = window.__fcSlot.state.heroTeam[window.__fcSlot.state.round] || []; for (const id of ['hero', ...team]) { const ac = G.state.actors[id]; ac.pos.room = 'meeting_' + L.toLowerCase(); ac.pos.x = 6; ac.pos.y = 6; ac.path = []; ac.route = []; } G.hall.hooks.room(L); }, { a, b, L });
+    await ev(({ a, b, L }) => { const G = window.__fc.G; const team = window.__fcSlot.state.heroTeam[window.__fcSlot.state.round] || []; for (const id of ['hero', ...team]) { const ac = G.state.actors[id]; ac.pos.room = 'meeting_' + L.toLowerCase(); ac.pos.x = 6; ac.pos.y = 6; ac.path = []; ac.route = []; } G.hall.hooks.room(L, 'seat'); }, { a, b, L });
     await page.waitForTimeout(800);
     if (await ev(() => window.__fc.layer().top === 'hallRoom')) { console.log('room', L); break; }
   }
