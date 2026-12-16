@@ -11,6 +11,7 @@
  */
 import { lineText } from '../i18n/data';
 import data from '../data/life_scenes.json';
+import extra from '../data/life_scenes_1216.json';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { Rng } from './rng';
 import { addRespect, friendOf } from './friendship';
@@ -71,6 +72,11 @@ export interface PairOption {
   min?: number;
   /** 翌日のひとこと：次の日、その人が主人公を見かけた時に頭の上に出す短い言葉 */
   echo?: { s: NpcId; t: string };
+  // ---- 2026-12-16 本人（色恋と共同生活の出来事）。data/life_scenes_1216.json ----
+  /** あとで話しかけた時の一言：その人（出来事に出ていなくてもよい）に次に話しかけた時、まずこの台詞を流す（その日と翌日まで） */
+  later?: { s: NpcId; lines: Line[] };
+  /** 次のクラウン・マッチの予想（PREDICT_KINDS の種類）。当たり外れは、その試合の後に出来事の predictEcho の人が一言で言う */
+  predict?: string;
 }
 /**
  * NPC どうしの出来事。2 人組は a・b、3 人以上は members。
@@ -83,7 +89,24 @@ export interface PairScene {
   night?: boolean;
   /** 前置きの中で見えた好み（どれを選んでも覚える） */
   learn?: [NpcId, ItemId][];
+  // ---- 2026-12-16 本人（色恋と共同生活の出来事）。data/life_scenes_1216.json ----
+  /** 主人公の性別がこの時だけ起きる（男女で入れ替えた版を別に書く） */
+  hero?: 'm' | 'f';
+  /** 同じ fam の出来事は大会で 1 回だけ。出る人が違う版を並べ、データの先の版ほど優先（言い出し役が代われる形。2026-12-04 本人の決まり） */
+  fam?: string;
+  /** 出来事に出ないが、同じ棟にいてほしい人（話の的・あとで話しかける相手） */
+  needs?: NpcId[];
+  /** その日の出来事を選ぶ時の重み（書いていなければ 1） */
+  w?: number;
+  /** 起きる日の範囲 */
+  minDay?: number; maxDay?: number;
+  /** 予想の当たり外れを言う人と、その一言（16 字まで） */
+  predictEcho?: { s: NpcId; hit: string; miss: string };
+  /** 図鑑の題名（data/zukan.json に無い時） */
+  title?: string;
 }
+/** 次のクラウン・マッチの予想の種類（PairOption.predict）と、競技ごとの答え。2026-12-16 Claude の仮の分け方 */
+export const PREDICT_KINDS: Record<string, 'brain' | 'lie' | 'team'> = { cin: 'team', ark: 'lie', cg: 'team', ls: 'team', fh: 'lie', ct: 'brain', tb: 'lie' };
 export type Wing = 'living' | 'prison';
 /** 出来事に出る人（2 人組は a・b） */
 export const sceneMembers = (sc: PairScene): NpcId[] => sc.members ?? [sc.a!, sc.b!];
@@ -95,7 +118,10 @@ export function sceneIn(sc: PairScene, wing: Wing): { rooms: string[]; pre: Line
 }
 type Voice = Record<'argue' | 'thanks' | 'agree' | 'laugh', string>;
 
-const DATA = data as unknown as { troubles: Partial<Record<NpcId, Trouble>>; pairs: PairScene[]; random: PairScene[]; voice: Partial<Record<NpcId, Voice>>; requests: Partial<Record<NpcId, { ask: string; thanks: string }>>; merge: Partial<Record<NpcId, { merge: string; late: string; visit: string }>> };
+const BASE = data as unknown as { troubles: Partial<Record<NpcId, Trouble>>; pairs: PairScene[]; random: PairScene[]; voice: Partial<Record<NpcId, Voice>>; requests: Partial<Record<NpcId, { ask: string; thanks: string }>>; merge: Partial<Record<NpcId, { merge: string; late: string; visit: string }>> };
+/** 2026-12-16 本人の色恋と共同生活の出来事（data/life_scenes_1216.json）。waiting はオタク（NPC id 未定）が本編に入るまで起きない台本 */
+export const EXTRA_SCENES = extra as unknown as { pairs: PairScene[]; waiting: PairScene[] };
+const DATA = { ...BASE, pairs: [...BASE.pairs, ...EXTRA_SCENES.pairs] };
 /** 奈落棟へ移る人が品を頼む台詞と、届けた時のお礼（core/life.ts makeRequests） */
 export const requestLines = (npc: NpcId) => DATA.requests[npc];
 /** 人ごとの短い声（argue・thanks・agree・laugh。奈落棟の出来事 core/wing.ts でも使う） */
@@ -125,8 +151,10 @@ export interface SceneState {
   rnd: Record<string, [NpcId, NpcId]>;
   /** 組み直した回数（同じ 2 人に戻らないように乱数を変える） */
   rndGen: Record<string, number>;
-  /** 翌日のひとこと（出す日・人・言葉。出したら said） */
-  echo?: { day: number; npc: NpcId; t: string; said?: boolean }[];
+  /** 翌日のひとこと（出す日・人・言葉。出したら said）。afterMain はその日のクラウン・マッチの後だけ出す（予想の当たり外れ） */
+  echo?: { day: number; npc: NpcId; t: string; said?: boolean; afterMain?: boolean }[];
+  /** あとで話しかけた時の一言（PairOption.later。出したら done） */
+  later?: { day: number; npc: NpcId; lines: Line[]; done?: boolean }[];
 }
 
 export function scenesOf(s: GameState): SceneState {
@@ -298,13 +326,20 @@ export function pendingPairs(s: GameState): { scene: PairScene; a: NpcId; b: Npc
   const wing = heroWing(s);
   const here = new Set(wingNpcs(s));
   const out: { scene: PairScene; a: NpcId; b: NpcId; members: NpcId[]; key: string }[] = [];
+  const fams = new Set<string>();
   for (const sc of DATA.pairs) {
     if (wing === 'prison' && !sc.prison) continue;
     if (sc.night && (wing === 'prison' || s.phase !== 'night')) continue;
+    if (sc.hero && sc.hero !== s.hero.gender) continue;
+    if ((sc.minDay && s.day < sc.minDay) || (sc.maxDay && s.day > sc.maxDay)) continue;
+    // 同じ fam は大会で 1 回。版が何本か起きられる時は、データの先の版だけ
+    if (sc.fam && (fams.has(sc.fam) || c.pairsDone.includes(`fam:${sc.fam}`))) continue;
     const m = sceneMembers(sc);
-    if (!m.every((n) => here.has(n))) continue;
+    if (!m.every((n) => here.has(n)) || !(sc.needs ?? []).every((n) => here.has(n))) continue;
     const key = pairKey(sc.id, ...m);
-    if (!c.pairsDone.includes(key)) out.push({ scene: sc, a: m[0], b: m[1], members: m, key });
+    if (c.pairsDone.includes(key)) continue;
+    if (sc.fam) fams.add(sc.fam);
+    out.push({ scene: sc, a: m[0], b: m[1], members: m, key });
   }
   // 誰でも起きる型（プリンの取り合いなど）は、生活棟の部屋に合わせた台本なので生活棟だけ
   if (wing === 'prison') return out;
@@ -337,9 +372,17 @@ export function todaysPair(s: GameState): SceneState['staged'] {
   const rng = Rng.derive(s.seed, `stage:${s.day}:${wing}`);
   // 夜だけの出来事は、夜になってから選ぶ（昼に選ばれて夜まで待たせない）。夜にまだ選んでいなければ夜の出来事を先に
   const night = list.filter((p) => p.scene.night);
-  const p = rng.pick(night.length ? night : list);
+  const pool = night.length ? night : list;
+  // 重み（w）のある出来事が混ざる時だけ重みで選ぶ（無ければ今までどおり）
+  const p = pool.some((x) => x.scene.w) ? weighted(rng, pool, (x) => x.scene.w ?? 1) : rng.pick(pool);
   c.staged = { day: s.day, key: p.key, id: p.scene.id, a: p.a, b: p.b, ...(p.members.length > 2 ? { members: p.members } : {}), wing, room: liveRoom(rng.pick(sceneIn(p.scene, wing).rooms)) };
   return c.staged;
+}
+
+function weighted<T>(rng: Rng, xs: T[], w: (x: T) => number): T {
+  let r = rng.next() * xs.reduce((a, x) => a + w(x), 0);
+  for (const x of xs) { r -= w(x); if (r <= 0) return x; }
+  return xs[xs.length - 1];
 }
 
 export function sceneById(id: string): PairScene | undefined {
@@ -363,6 +406,8 @@ export function finishPair(s: GameState, staged: NonNullable<SceneState['staged'
   const c = scenesOf(s);
   staged.done = true;
   if (!c.pairsDone.includes(staged.key)) c.pairsDone.push(staged.key);
+  const fam = sceneById(staged.id)?.fam;
+  if (fam && !c.pairsDone.includes(`fam:${fam}`)) c.pairsDone.push(`fam:${fam}`);
   if (!opt) return 0;
   let moved = 0;
   if (opt.friend) {
@@ -405,7 +450,7 @@ export interface PairExtras {
  * 友好度のほかに残るもの。finishPair の後に呼ぶ。
  * - 持ち物を 1 つ使う／見えた好みを覚える／2 人の仲が動く／翌日のひとことを残す。時間は量だけ返す
  */
-export function applyPairExtras(s: GameState, staged: NonNullable<SceneState['staged']>, scene: Pick<PairScene, 'learn'> | undefined, opt: PairOption | null): PairExtras {
+export function applyPairExtras(s: GameState, staged: NonNullable<SceneState['staged']>, scene: Pick<PairScene, 'learn' | 'predictEcho'> | undefined, opt: PairOption | null): PairExtras {
   const out: PairExtras = { learned: [], min: 0, echo: false };
   const l = lifeOf(s);
   const learn = [...(scene?.learn ?? []), ...(opt?.learn ?? [])];
@@ -430,7 +475,30 @@ export function applyPairExtras(s: GameState, staged: NonNullable<SceneState['st
     (c.echo ??= []).push({ day: s.day + 1, npc: opt.echo.s, t: opt.echo.t });
     out.echo = true;
   }
+  if (opt.later) (scenesOf(s).later ??= []).push({ day: s.day, npc: opt.later.s, lines: opt.later.lines });
+  if (opt.predict && scene?.predictEcho) {
+    // 次のクラウン・マッチ：今日の試合が済んでいれば明日、まだなら今日
+    const next = s.today.mainRanking?.length ? s.day + 1 : s.day;
+    const id = s.lineup?.main[next - 1];
+    const kind = id ? PREDICT_KINDS[id] : undefined;
+    if (kind) {
+      const e = scene.predictEcho;
+      (scenesOf(s).echo ??= []).push({ day: next, npc: e.s, t: kind === opt.predict ? e.hit : e.miss, afterMain: true });
+      s.flags[`predict:${next}`] = `${opt.predict}:${kind === opt.predict ? 1 : 0}`;
+    }
+  }
   return out;
+}
+
+/** あとで話しかけた時の一言が、その人に残っているか（その日と翌日まで。同じ棟の自由時間だけ） */
+export function laterFor(s: GameState, npc: NpcId): NonNullable<SceneState['later']>[number] | undefined {
+  const c = scenesOf(s);
+  if (!c.later?.length) return undefined;
+  c.later = c.later.filter((x) => !x.done && s.day - x.day <= 1);
+  if (!pairTime(s)) return undefined;
+  const a = s.actors[npc];
+  if (!a?.alive || (a.house === 'prison') !== (heroWing(s) === 'prison')) return undefined;
+  return c.later.find((x) => x.npc === npc);
 }
 
 /**
@@ -444,7 +512,7 @@ export function dueEcho(s: GameState, near: (npc: NpcId) => boolean): { npc: Npc
   if (!pairTime(s)) return null;
   const prison = heroWing(s) === 'prison';
   for (const e of c.echo) {
-    if (e.day !== s.day) continue;
+    if (e.day !== s.day || (e.afterMain && !s.today.mainRanking?.length)) continue;
     const a = s.actors[e.npc];
     if (!a?.alive || (a.house === 'prison') !== prison || a.pos.room !== s.actors.hero.pos.room || !near(e.npc)) continue;
     e.said = true;

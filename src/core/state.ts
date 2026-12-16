@@ -3,6 +3,7 @@ import { t } from '../i18n/i18n';
 import { CONFIG, type Difficulty } from '../data/config';
 import { drawLineup } from './lineup';
 import { initFriendship } from './friendship';
+import { applyLeans } from './romance';
 import { applyOldTies } from './wing';
 import { Rng } from './rng';
 import { clockMinutes } from './clock';
@@ -86,6 +87,7 @@ export function newGame(opts: { gender: 'm' | 'f'; name: string; seed?: number; 
     lineup: drawLineup(seed),
   };
   applyOldTies(state);
+  applyLeans(state);
   initFriendship(state);
   return state;
 }

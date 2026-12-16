@@ -15,7 +15,7 @@ import { setScreenOverride } from '../ui/worldscreen';
 import { loadImages } from '../ui/loading';
 import {
   openConfession, openStudio, pickDrink, pickHeroAnswer, pickKingCmd, pickPartner, pickSeat, revealPicks, showKingDraw, showTopicCard, studioName, toastSpark,
-  type ClipView, type Line, type RankRowView, type TopicCardView,
+  type ClipView, type Line, type MedalRowView, type RankRowView, type TopicCardView,
 } from '../ui/tvshow';
 import {
   GK_DATA, GKT, KING_CMDS, answerers, applyHeroAnswer, applyHeroGesture, applyIdeal, applyKingDo, applyKingRefused, applyNamed, applyPraise, cardOf, drawCards,
@@ -31,7 +31,7 @@ import { hashString } from '../core/rng';
 import { MARRIED } from '../core/lover';
 import {
   TV, TV_DATA, applyAired, attitudeOf, confCallAt, confQuestions, drinkOf, DRINKS, fillTv, fmtVotes, goukonSeatTalk, goukonSeats, goukonTargets,
-  goukonTonight, heroBand, highlightsFor, hlTexts, palFrame, livingMembers, confCandidates, falloutsFor, applyFallout, trustTalkDue, type Fallout, type FalloutAns, npcConfessions, rankingFor, recordConfession, resolveGoukon, romanceCandidates, SKIPS_SHOW, tvOf,
+  goukonTonight, heroBand, highlightsFor, hlTexts, palFrame, livingMembers, confCandidates, falloutsFor, applyFallout, trustTalkDue, type Fallout, type FalloutAns, npcConfessions, rankingFor, medalRowsFor, heroMedalBand, type MedalRow, recordConfession, resolveGoukon, romanceCandidates, SKIPS_SHOW, tvOf,
   type Attitude, type ConfKind, type Drink, type Highlight, type TvLine,
 } from '../core/tvshow';
 import { placeIn } from '../world/sim';
@@ -206,10 +206,26 @@ export function showTick(): void {
   void playShow();
 }
 
+/** メダルの順位のコーナー：全員を 2 列で出し、1 位と主人公にひと言ずつ */
+async function medalCorner(s: GameState, st: Awaited<ReturnType<typeof openStudio>>, rows: MedalRow[]): Promise<void> {
+  const M = D.show.medal;
+  await st.rankSay(lines(s, M.intro));
+  const views: MedalRowView[] = rows.map((r) => ({ id: r.id, name: nameOf(s, r.id), medals: r.medals, rank: r.rank, move: r.move, me: r.id === 'hero', tag: r.prison ? D.prisonTag : undefined }));
+  await st.medalBoard(`${D.medalTitle}　DAY ${s.day}`, views, (n) => D.medals.replace('{n}', String(n)));
+  const tops = rows.filter((r) => r.rank === 1);
+  const top = tops.find((r) => r.id !== 'hero') ?? tops[0];
+  const band = heroMedalBand(rows);
+  if (tops.length > 1) await st.rankSay(lines(s, M.tie));
+  else if (top.id !== 'hero') await st.rankSay(lines(s, pickOf(s, M.first, `medal:${s.day}`), { a: top.id, votes: D.medals.replace('{n}', String(top.medals)) }));
+  await st.rankSay(lines(s, M.hero[band]));
+  if (rows.some((r) => r.prison) && hashString(`${s.seed}:${s.day}:mp`) % 2 === 0) await st.rankSay(lines(s, M.prison));
+}
+
 function airOffscreen(s: GameState): void {
   resumeAfterShow = null;
   const tv = tvOf(s);
   rankingFor(s);
+  medalRowsFor(s);
   applyAired(s);
   tv.shown.push(s.day);
   G.save();
@@ -394,6 +410,9 @@ async function playShow(): Promise<void> {
     await st.rankSay(lines(s, [pickOf(s, D.show.heroBand[heroBand(rows)], `band:${s.day}`)]));
     const absent = [...SKIPS_SHOW].find((id) => s.actors[id as NpcId]?.alive);
     if (absent) await st.rankSay(lines(s, absent === 'npc_19_celine' ? D.show.absentCeline : D.show.absent, { a: absent as NpcId }));
+    // 今のクラウンメダルの順位（2026-12-16 本人）。飛ばした時も枚数は残す（翌朝の上がり下がり）
+    const medals = medalRowsFor(s);
+    if (!st.skipped) await medalCorner(s, st, medals);
     await st.wide(lines(s, pickOf(s, D.show.close, `close:${s.day}`)), true);
     await st.close();
     ok = true;

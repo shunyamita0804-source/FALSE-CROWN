@@ -15,6 +15,7 @@ import { isLover, loverOf, MARRIED } from './lover';
 import { Rng } from './rng';
 import { addInfo, adjustRel, aliveNpcs, learn, rel, shortName, transfer } from './state';
 import { ROMANCE } from './washEvents';
+import { NO_NPC_DATING } from './romance';
 import type { GameState } from './types';
 
 export const DATING = {
@@ -85,6 +86,8 @@ export function canDate(s: GameState, a: CharId, b: CharId): boolean {
   for (const x of [a, b]) {
     if (x === 'hero') continue;
     if (MARRIED.has(x) || (ROMANCE[x] ?? 0) < 1) return false;
+    // ユリアは NPC とは付き合わない（2026-12-16 本人の裏の設定。core/romance.ts）
+    if (NO_NPC_DATING.has(x) && a !== 'hero' && b !== 'hero') return false;
     if (isDevoted(s, x as NpcId)) return false;
     // 付き合いを何人とも持てるのはランス・セリーヌだけ。ほかの人は 1 人まで
     const cap = isDater(x) ? DATING.max : 1;

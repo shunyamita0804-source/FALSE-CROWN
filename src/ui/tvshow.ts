@@ -43,6 +43,8 @@ const img = (n: string, cls = '') => { const u = part(n); return u ? h('img', { 
 
 export interface Line { who: string; name: string; text: string; expr?: string }
 export interface RankRowView { id: string; name: string; votes: number; rank: number; move: 'up' | 'down' | 'same' | 'new'; me: boolean }
+/** メダルの順位の行（同じ枚数は同じ順位。tag は「奈落」など名前の横の小さな札） */
+export interface MedalRowView { id: string; name: string; medals: number; rank: number; move: 'up' | 'down' | 'same' | 'new'; me: boolean; tag?: string }
 /**
  * 名場面の映像。bgSrc は背景の絵の URL（部屋の絵を切り出す時。bg より先）。
  * cam は館の固定カメラの映像（暗視の画面・カメラの番号と時刻・コメントは出演者の頭の上の吹き出し。shadow は人影だけ）
@@ -113,6 +115,8 @@ export interface Studio {
   rankShow(ranks: number[]): void;
   rankReveal(ranks: number[], gap?: number, big?: boolean): Promise<void>;
   rankSay(lines: Line[]): Promise<void>;
+  /** メダルの順位（2026-12-16）：人気ランキングと同じモニターに 2 列で全員を並べ、下の順位から短い間隔で出す。1 位の行だけ大きく */
+  medalBoard(title: string, rows: MedalRowView[], medalsText: (n: number) => string): Promise<void>;
   /** 視聴者の声のコーナー：お便りを画面に出し、読む人と反応する人が話す */
   letter(card: LetterView, lines: Line[], flow?: string[]): Promise<void>;
   /** 流れるコメントを始める（null で止める）。burst は一度にまとめて流す（一位の発表など） */
@@ -392,6 +396,7 @@ export async function openStudio(opts: { onair: string; skip: string; fromScreen
     rankOpen(title, rows, votesText) {
       flowStop();
       setMode('rank', 'studio_monitor');
+      rkRows.classList.remove('md');
       rkTitle.textContent = title;
       const max = Math.max(1, ...rows.map((x) => x.votes));
       rkRows.replaceChildren(...rows.map((x) => {
@@ -408,6 +413,38 @@ export async function openStudio(opts: { onair: string; skip: string; fromScreen
       setWipe(null);
       rkSpeaker.classList.remove('on');
       telop.classList.remove('on');
+    },
+    async medalBoard(title, rows, medalsText) {
+      // ランキングの「おめでとう」が順位の表の上を流れ続けないように、残っているコメントも消す
+      flowStop();
+      flowEl.replaceChildren();
+      setMode('rank', 'studio_monitor');
+      rkTitle.textContent = title;
+      rkRows.classList.add('md');
+      rkRows.style.setProperty('--md-rows', String(Math.ceil(rows.length / 2)));
+      const els = rows.map((x, i) => {
+        const cls = x.me ? 'me' : x.rank <= 3 ? `r${x.rank}` : '';
+        return h('div', { class: `tv-row ${cls}`, 'data-i': String(i) },
+          h('span', { class: `tv-rank${x.rank <= 3 ? ` c${x.rank}` : ''}` }, String(x.rank)),
+          h('span', { class: 'tv-ring' }, face(x.id, 'tv-face')),
+          h('span', { class: 'tv-name' }, x.name, x.tag ? h('small', { class: 'tv-md-tag' }, x.tag) : null),
+          h('span', { class: 'tv-votes' }, medalsText(x.medals)),
+          x.move === 'new' ? h('span', { class: 'tv-new' }, 'NEW') : img(x.move === 'up' ? 'rk_up' : x.move === 'down' ? 'rk_down' : 'rk_same', 'tv-move'),
+          h('i', { class: 'tv-flash' }));
+      });
+      rkRows.replaceChildren(...els);
+      setWipe(null);
+      rkSpeaker.classList.remove('on');
+      telop.classList.remove('on');
+      // 下の順位からまとめて流すように出す（人気ランキングより速く。1 位だけ「ジャジャーン！」）
+      for (let i = els.length - 1; i >= 0; i--) {
+        const el = els[i];
+        el.classList.add('lit');
+        const top = rows[i].rank === 1;
+        if (top) el.classList.add('big');
+        if (top || i % 2 === 0) Sound.se(top ? 'rankTop' : 'rank', { volume: top ? 0.6 : 0.4 });
+        await W.pause(top ? 900 : 230);
+      }
     },
     rankShow(ranks) {
       for (const el of rkRows.children as HTMLCollectionOf<HTMLElement>) {

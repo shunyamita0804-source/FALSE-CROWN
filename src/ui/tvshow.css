@@ -162,6 +162,16 @@
 .tv-flash { position: absolute; inset: 0; background: var(--tv-rk-flash) center / 100% 100% no-repeat; mix-blend-mode: screen; opacity: 0; pointer-events: none; }
 .tv-row.lit .tv-flash { animation: tvFlash 0.7s ease-out; }
 @keyframes tvFlash { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
+/* メダルの順位（2026-12-16）：2 列に全員。棒は出さない。行は人気ランキングより低く */
+.tv-rk-rows.md { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(var(--md-rows, 6), 64px); grid-auto-flow: column; column-gap: 14px; row-gap: 8px; }
+.tv-rk-rows.md .tv-row { height: 64px; grid-template-columns: 54px 52px minmax(0, 1fr) 96px 30px; column-gap: 6px; padding: 0 14px 0 8px; }
+.tv-rk-rows.md .tv-row::before { border-width: 16px 60px; }
+.tv-rk-rows.md .tv-rank { font-size: 32px; } .tv-rk-rows.md .tv-rank.c1 { font-size: 38px; }
+.tv-rk-rows.md .tv-ring { width: 48px; height: 48px; }
+.tv-rk-rows.md .tv-name { font-size: 24px; display: flex; align-items: center; gap: 8px; }
+.tv-rk-rows.md .tv-votes { font-size: 24px; }
+.tv-rk-rows.md .tv-move { width: 24px; height: 24px; }
+.tv-md-tag { flex: none; font-size: 14px; font-weight: 700; line-height: 1; padding: 3px 6px; border-radius: 6px; color: #e9d9ff; background: rgba(70, 40, 110, 0.85); }
 
 /* ===== 告白部屋 ===== */
 .cf-person { position: absolute; left: 490px; top: 118px; width: 580px; height: 773px; background: top center / contain no-repeat; }
