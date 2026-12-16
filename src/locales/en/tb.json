@@ -54,6 +54,7 @@
   "tb.private": "自分だけに表示",
   "tb.private.see": "自分の配置を見る",
   "tb.open": "開ける",
+  "tb.ask.short": "Ask",
   "tb.ask": "これは何？",
   "tb.choose": "他人の未開封カードを選んでください。",
   "tb.otherTurn": "{name}が鍵を持っています。呼びかけで参加できます。",
@@ -130,5 +131,6 @@
   "tb.reply.lie": "嘘を答える",
   "tb.reply.refuse": "はぐらかす",
   "tb.redeal.note": "Collecting unopened cards and dealing {n} cards to each player.",
-  "tb.redeal.steps": "Collect → Shuffle → Deal"
+  "tb.redeal.steps": "Collect → Shuffle → Deal",
+  "tb.see.short": "My cards"
 }
