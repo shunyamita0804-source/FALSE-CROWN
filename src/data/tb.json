@@ -1,5 +1,5 @@
 {
-  "approved": { "games": 6, "rounds": 4, "cards": 5, "bombs": 1, "winPoints": 10, "gemPoints": 1, "bombPoints": 2, "roleCost": 1, "deskCap": 6, "consultSec": 30, "turnSec": 15 },
+  "approved": { "games": 6, "rounds": 4, "cards": 5, "bombs": 1, "winPoints": 10, "gemPoints": 1, "bombPoints": 2, "roleCost": 1, "deskCap": 6, "consultSec": 30, "turnSec": 20 },
   "provisional": { "preferenceSec": 15, "roleSec": 10, "layoutSec": 60, "claimSec": 20, "resultSec": 15, "npcThinkMs": 4500, "npcAnswerMs": 1400 },
   "npc": { "buyBase": 0.3, "honestyBase": 0.38, "honestyWeight": 0.005, "schemingWeight": -0.003, "trustWeight": 0.004 }
 }
