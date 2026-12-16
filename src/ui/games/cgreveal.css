@@ -74,22 +74,40 @@
 .cgv-warn { display: flex; gap: 18px; align-items: baseline; padding: 6px 18px; border-radius: 10px; border: 1px solid rgba(224,72,92,0.6); background: rgba(40,8,14,0.6); }
 .cgv-warn b { color: #ff8a98; }
 
-/* 受付で受け取るゲート端末（ui/cgarrival.ts、2026-12-11） */
-.cgd-overlay { background: rgba(4,5,12,0.72); }
-.panel.cgd { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 18px 30px 20px; max-width: 760px; }
-.cgd-tag { letter-spacing: 0.3em; color: var(--ivory-dim); }
-.cgd-dev { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 16px 26px 20px; border-radius: 26px; background: linear-gradient(180deg, #1b2036, #0b0e1a); border: 2px solid #3a4266; box-shadow: 0 10px 30px rgba(0,0,0,0.6), 0 0 0 1px rgba(216,178,90,0.35) inset; }
-.cgd-screen { display: flex; align-items: center; gap: 12px; padding: 6px 20px; border-radius: 10px; background: #050710; border: 1px solid #2a3150; color: var(--gold2); letter-spacing: 0.18em; }
-.cgd-emblem { width: 40px; height: 40px; }
-.cgd-pad { display: flex; gap: 26px; }
-.cgd-btn { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.cgd-btn i { display: block; width: 86px; height: 86px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff8 0%, transparent 32%), var(--c); box-shadow: 0 6px 0 color-mix(in srgb, var(--c) 55%, #000), 0 0 22px color-mix(in srgb, var(--c) 50%, transparent); animation: cgd-pop 0.5s cubic-bezier(.3,1.6,.5,1) both; }
-.cgd-btn:nth-child(2) i { animation-delay: 0.12s; }
-.cgd-btn:nth-child(3) i { animation-delay: 0.24s; }
-@keyframes cgd-pop { 0% { transform: scale(0.2); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
-.cgd-btn.g-red { --c: #e0485c; } .cgd-btn.g-blue { --c: #4f97e0; } .cgd-btn.g-white { --c: #e8e4da; }
-.cgd-btn span { font-size: 0.9em; color: var(--ivory); }
-.cgd-notes { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; font-size: 0.92em; color: var(--ivory); }
+/* 受付室の大画面で門を選ぶ（ui/games/cghall.ts の gatePickScreen、2026-12-16 本人「大画面に今の門の情報、その下に大きめの赤・青・白のボタン」） */
+.cgr-overlay { background: rgba(4,5,12,0.72); }
+.panel.cgr { width: min(1060px, 94vw); max-height: 94vh; box-sizing: border-box; padding: 14px 26px 16px; display: flex; flex-direction: column; }
+.cgr-body { display: flex; flex-direction: column; align-items: stretch; gap: 12px; min-height: 0; }
+.cgr-clerk { display: flex; align-items: center; gap: 12px; padding-right: 60px; font-size: 0.95em; color: var(--ivory); }
+.cgr-clerk .face { width: 56px; height: 56px; flex: none; }
+.cgr-screen { display: flex; flex-direction: column; gap: 10px; padding: 12px 18px 16px; border-radius: 14px; border: 2px solid #3a4266;
+  background: radial-gradient(ellipse at 50% 0%, rgba(60, 46, 16, 0.55), transparent 60%), linear-gradient(180deg, #0b1230, #05081a); box-shadow: 0 0 0 1px rgba(216,178,90,0.35) inset, 0 8px 26px rgba(0,0,0,0.55); color: #f2ecdc; }
+.cgr-head { display: flex; align-items: baseline; justify-content: center; gap: 18px; }
+.cgr-head span { font-family: var(--serif); letter-spacing: 0.3em; color: #d9b86a; font-size: 0.9em; }
+.cgr-head b { font-size: 1.1em; letter-spacing: 0.06em; }
+.cgr-head .cgr-time { font-size: 0.9em; color: var(--ivory-dim); font-variant-numeric: tabular-nums; }
+.cgr-head .cgr-time.low { color: #ff8f8f; }
+.cgr-gates { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.cgr-gate { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px 10px; border-radius: 12px; border: 2px solid var(--gc); background: color-mix(in srgb, var(--gc) 16%, rgba(5, 8, 26, 0.9)); box-shadow: inset 0 0 24px color-mix(in srgb, var(--gc) 35%, transparent); }
+.cgr-gate.mine { box-shadow: inset 0 0 24px color-mix(in srgb, var(--gc) 45%, transparent), 0 0 16px color-mix(in srgb, var(--gc) 70%, transparent); }
+.cgr-gate.g-red, .cgr-btn.g-red { --gc: #e0485c; } .cgr-gate.g-blue, .cgr-btn.g-blue { --gc: #4f97e0; } .cgr-gate.g-white, .cgr-btn.g-white { --gc: #ece7da; }
+.cgr-name { font-weight: 700; color: var(--gc); letter-spacing: 0.12em; }
+.cgr-pts { white-space: nowrap; }
+.cgr-pts b { font-size: 2.4em; line-height: 1; font-variant-numeric: tabular-nums; }
+.cgr-pts small { margin-left: 2px; }
+.cgr-cap { font-size: 0.9em; opacity: 0.88; white-space: nowrap; }
+.cgr-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; justify-items: center; }
+.cgr-btn { position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 96px; border-radius: 999px; cursor: pointer; font: inherit; color: #f8f3e6;
+  border: 2px solid color-mix(in srgb, var(--gc) 75%, #000); background: linear-gradient(180deg, color-mix(in srgb, var(--gc) 40%, #10142a), color-mix(in srgb, var(--gc) 18%, #070a18));
+  box-shadow: 0 6px 0 color-mix(in srgb, var(--gc) 40%, #000), 0 8px 18px rgba(0,0,0,0.5); }
+.cgr-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 color-mix(in srgb, var(--gc) 40%, #000), 0 4px 10px rgba(0,0,0,0.5); }
+.cgr-btn i { display: block; width: 58px; height: 58px; border-radius: 50%; flex: none; background: radial-gradient(circle at 35% 30%, #fff8 0%, transparent 34%), var(--gc); box-shadow: 0 0 18px color-mix(in srgb, var(--gc) 60%, transparent); }
+.cgr-btn b { font-size: 1.5em; letter-spacing: 0.12em; }
+.cgr-btn.g-white b { color: #fffdf6; }
+.cgr-btn.on { outline: 3px solid #f3d37e; outline-offset: 3px; }
+.cgr-btn small { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); padding: 1px 12px; border-radius: 999px; font-size: 0.72em; font-weight: 700; background: #f3d37e; color: #1b1408; white-space: nowrap; }
+.cgr-foot { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; font-size: 0.9em; }
+.cgr-status { color: var(--ivory-dim); }
 .cgv-facts .cgv-act { min-width: 220px; }
 .vt-facts.cgv-facts .tg-fact.cgv-act b { font-size: 1.5em; white-space: nowrap; }
 
@@ -102,23 +120,9 @@ body .hall-panel.hall-v2 .hall-side.stack .btn.hall-info-btn { min-height: 76px;
 body .hall-panel.hall-v2 .hall-side.stack .btn.hall-screen-btn.main { min-height: 104px; font-size: 1.3em; letter-spacing: 0.14em; box-shadow: 0 0 0 2px rgba(255, 226, 150, 0.55), 0 6px 22px rgba(214, 170, 70, 0.45); }
 body .hall-panel.hall-v2 .hall-side.stack .btn.hall-screen-btn.main.decided { min-height: 88px; font-size: 1.02em; letter-spacing: 0.04em; background: rgba(12, 18, 42, 0.92); color: #f6e3a8; border: 2px solid #d9b86a; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45); }
 .hall-side-card { pointer-events: none !important; }
-
-/* 今のラウンドの門の札（いつも出す。押せない） */
-.cgs-card { display: flex; flex-direction: column; gap: 4px; padding: 10px 14px 12px; border-radius: 14px; border: 1.5px solid rgba(217, 184, 106, 0.7);
-  background: linear-gradient(180deg, rgba(16, 22, 50, 0.92), rgba(8, 11, 28, 0.92)); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5); color: #f2ecdc; }
-.cgs-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-bottom: 4px; margin-bottom: 2px; border-bottom: 1px solid rgba(217, 184, 106, 0.35); }
-.cgs-head b { font-family: var(--serif); color: var(--gold2, #e7cf8f); letter-spacing: 0.06em; font-size: 0.92em; }
-.cgs-head small { color: rgba(242, 236, 220, 0.6); font-size: 0.78em; }
-.cgs-row { display: grid; grid-template-columns: 18px 1.6em 1fr auto; align-items: center; column-gap: 8px; min-height: 40px; padding: 0 8px; border-radius: 9px; position: relative; }
-.cgs-row.g-red { --gc: #e0485c; } .cgs-row.g-blue { --gc: #4f97e0; } .cgs-row.g-white { --gc: #ece7da; }
-.cgs-dot { width: 16px; height: 16px; border-radius: 50%; background: var(--gc); box-shadow: 0 0 8px var(--gc); }
-.cgs-name { font-size: 1em; }
-.cgs-cap { font-size: 0.8em; color: rgba(242, 236, 220, 0.72); white-space: nowrap; }
-.cgs-pts { white-space: nowrap; font-size: 0.8em; color: rgba(242, 236, 220, 0.8); }
-.cgs-pts b { font-size: 1.5em; color: #fff; margin-right: 2px; font-variant-numeric: tabular-nums; }
-.cgs-row.mine { background: color-mix(in srgb, var(--gc) 24%, transparent); outline: 1.5px solid var(--gc); }
-.cgs-me { position: absolute; right: -6px; top: -9px; padding: 1px 9px; border-radius: 999px; font-size: 0.66em; font-weight: 700; background: var(--gc); color: #15120c; letter-spacing: 0.04em; }
-.cgs-foot { margin-top: 2px; font-size: 0.76em; color: #ffb3b3; text-align: center; }
+/* 行動ボタンの左に横に置く並び（ゲート、2026-12-16）：幅は中身なり */
+.hall-panel.hall-v2 .hall-side.stack.bottom { width: auto; }
+body .hall-panel.hall-v2 .hall-side.stack.bottom .btn { width: auto; min-width: 150px; padding: 0 26px; }
 
 /* ゲームホールの大型スクリーン（壁の画面）：今のラウンドの門 */
 .cgw { width: 100%; height: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 4%; padding: 3% 5%;
@@ -220,3 +224,10 @@ html[data-ui-assets] .cgmt-plan .cgb-seat { width: 44px; height: 44px; }
 /* 見切れの点検（2026-12-16）：「タップで早送り」が下の顔の列（12人目の名前）に重なっていたので右上へ。顔の列の名前は字を少し小さくして「フェリックス」も入るように */
 .cgx-hint { top: 14px; bottom: auto; }
 .cgx-queue .cgx-chip .nm { font-size: 0.74em; max-width: 92px; letter-spacing: -0.04em; }
+/* 壁の画面の門の箱：縦に 3 段（名前・点・定員）だと箱の上下から文字が切れていた（2026-12-16 本人の実機）。
+   左に名前と定員の 2 段、右に大きな点数を置く横並びにして、低い箱でも全部入れる */
+.cgw-gate { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; align-content: center; justify-content: center; align-items: center; column-gap: 0.7em; row-gap: 0.1em; padding: 0 0.4em; }
+.cgw-name { grid-column: 1; grid-row: 1; align-self: end; line-height: 1.15; font-size: 1.15em; }
+.cgw-cap { grid-column: 1; grid-row: 2; align-self: start; line-height: 1.15; white-space: nowrap; }
+.cgw-pts { grid-column: 2; grid-row: 1 / span 2; white-space: nowrap; line-height: 1; }
+.cgw-pts b { font-size: 2.4em; }

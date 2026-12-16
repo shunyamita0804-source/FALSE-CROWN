@@ -46,13 +46,15 @@ describe('インサイト：組む・この試合だけの信用度', () => {
     const n = start(false);
     expect(E.validate(n, 'hero', { t: 'deal', to: otherTeam(n, 'hero') })).toBe(false);
   });
-  it('自分のチームのヒントは、端末で別チームの誰にでも教えられ、すぐ届く（同じ段階で同じ相手には 1 回）', () => {
+  it('自分のチームのヒントは別チームの誰にでも教えられる。個別チャットが無いので、主人公には会って話した時に届く（同じ段階で同じ相手には 1 回。2026-12-16）', () => {
     const s = start(true);
     const o = otherTeam(s, 'hero');
     const mate = s.teams.find((x) => x.members.includes('hero'))!.members.find((m) => m !== 'hero')!;
     expect(E.validate(s, mate, { t: 'xhint', to: 'hero', text: 'x' })).toBe(false);
     expect(E.validate(s, o, { t: 'xhint', to: 'hero', text: 'x' })).toBe(true);
     E.submit(s, o, { t: 'xhint', to: 'hero', text: 'x' });
+    expect(cinView(s, 'hero', 0).xhintsIn.length).toBe(0);
+    E.submit(s, 'hero', { t: 'meet', from: o });
     expect(cinView(s, 'hero', 0).xhintsIn.length).toBe(1);
     expect(E.validate(s, o, { t: 'xhint', to: 'hero', text: 'y' })).toBe(false);
   });

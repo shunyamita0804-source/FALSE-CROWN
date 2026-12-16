@@ -18,19 +18,22 @@ import { rel, rngOf, shortName } from '../../core/state';
 import type { MatchSlot } from '../../core/types';
 import { ALL_IDS, type CharId, type NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
-import { boardVerdict, canOffer, CAPPED, capOf, membersOf, ptsOf, CG, CG_DEAL, CG_DESK, CG_ROUNDS, GATES, paidDealOf, shunsOf, type BoardVerdict, type CgMove, type CgOffer, type CgState, type CgView, type Gate } from '../../matches/cg';
+import { boardVerdict, canOffer, CAPPED, capOf, membersOf, ptsOf, CG, CG_DEAL, CG_DESK, CG_ROUNDS, DEFAULT_GATE, GATES, paidDealOf, shunsOf, type BoardVerdict, type CgMove, type CgOffer, type CgState, type CgView, type Gate } from '../../matches/cg';
 import { moodOf, murmurKey } from '../../matches/talkcore';
 import { TALK_PROTO } from '../../dev/talkproto';
-import { RECEPTION, recState, reserveQueue } from '../../world/reception';
+import { RECEPTION, recState, reserveQueue, SERVICE_TILE } from '../../world/reception';
+import { deskRoom } from '../../core/desk';
+import { openDesk } from '../desk';
+import { doorApproach } from '../../world/maps';
 import { consultScore, roomById, STRATEGY_ROOMS, type StrategyRoom } from '../../core/strategy';
 import { ROOMS } from '../../world/maps';
-import { distToMeeting, isMeetingRoom, MEETING_MAPS, walkOutOfMeeting, walkToMeeting } from '../../world/meeting';
+import { distToMeeting, hallDoorOf, isMeetingRoom, MEETING_MAPS, walkOutOfMeeting, walkToMeeting } from '../../world/meeting';
 import { intelLine, intelView, myTotalText, openCgInfo } from './cginfo';
 import { dirTo, enterDoor, moveActor, placeIn, setPathTo, setRouteTo, speedOf } from '../../world/sim';
 import { GATHER_HERO, GATHER_ROWS, HALL_SCREEN } from '../../world/hallspots';
 import { releaseZoom, screenZoom } from '../asmbrief';
-import { face, icon, stepButton } from '../art';
-import { button, choose, clear, closeLayer, closeX, fade, h, openLayer, toast, type Layer } from '../dom';
+import { face, icon, portraitUrl, stepButton } from '../art';
+import { button, choose, clear, closeLayer, closeX, fade, h, openLayer, toast, topLayer, type Layer } from '../dom';
 import { setScreenProvider } from '../worldscreen';
 import { nearHero, type HallCommand, type HallHooks, type HallTalkApi } from '../hall';
 import type { MatchUi } from '../matchui';
@@ -82,26 +85,64 @@ function requestEditor(o: { who: CharId; name: string; round: number; have: numb
 }
 
 /**
- * 今のラウンドの門（定員と一人の点数）。右下の縦の列のいちばん上に、いつも出しておく札（2026-12-12 本人：
- * 「今のラウンドの門は何が何点だっけ、を確認することが多いのに、門を選ぶを開かないと見えない」）。
- * 自分の今の選択もこの札の中に印で出す（前の「あなたの選択：未選択」の札はこれにまとめた）
+ * 受付室の大画面で門を選ぶ（2026-12-16 本人：「門を選ぶのは受付室に固定。受付嬢に話すと大画面に今の門の情報が出て、
+ * その下に大きめの赤・青・白のボタン」）。押すとその門で登録（決定）。締切まで何度でも押し直せる。
+ * 登録を取り消しても、締切ではその門のまま（全員の決定で残り 10 秒になるのを止めたい時だけ）。未登録のまま締切なら白。
  */
-function gateBrief(v: CgView): HTMLElement {
-  const c = v.conf[v.round];
-  const me = v.myPick;
-  const decided = !!v.ready[v.self as CharId];
-  return h('div', { class: 'cgs-card' },
-    h('div', { class: 'cgs-head' }, h('b', null, t('cgs.head', { n: v.round + 1 })), h('small', null, t('cgs.of', { max: v.rounds }))),
-    GATES.map((g) => {
-      const cap = capOf(c, g);
-      return h('div', { class: `cgs-row g-${g}${me === g ? ' mine' : ''}` },
-        h('i', { class: 'cgs-dot' }),
-        h('b', { class: 'cgs-name' }, gateName(g)),
-        h('span', { class: 'cgs-cap' }, cap === Infinity ? t('cgs.free') : t('cgs.cap', { n: cap })),
-        h('span', { class: 'cgs-pts' }, h('b', null, String(ptsOf(c, g))), t('cg.ptsUnit')),
-        me === g ? h('span', { class: 'cgs-me' }, t(decided ? 'cgs.decided' : 'cgs.mine')) : null);
-    }),
-    me ? null : h('div', { class: 'cgs-foot' }, t('cgs.none')));
+function gatePickScreen(o: { view: () => CgView; live: () => boolean; left: () => number; press: (g: Gate) => boolean; undo: () => void; desk?: () => Promise<void> }): Promise<void> {
+  return new Promise((resolve) => {
+    let layer: Layer;
+    let closed = false;
+    const body = h('div', { class: 'cgr-body' });
+    const timeEl = h('b', { class: 'cgr-time' });
+    let iv: ReturnType<typeof setInterval> | undefined;
+    const close = () => { if (closed) return; closed = true; if (iv) clearInterval(iv); closeLayer(layer); resolve(); };
+    const tick = () => {
+      const sec = Math.max(0, Math.ceil(o.left() / 1000));
+      timeEl.textContent = t('cgr.left', { m: Math.floor(sec / 60), s: String(sec % 60).padStart(2, '0') });
+      timeEl.classList.toggle('low', sec <= 15);
+    };
+    const draw = () => {
+      const v = o.view();
+      const c = v.conf[v.round];
+      const mine = v.myPick;
+      const decided = !!v.ready[v.self as CharId];
+      clear(body);
+      body.append(
+        h('div', { class: 'cgr-clerk' }, h('img', { class: 'face lg desk-face', src: portraitUrl('reception_clerk'), alt: '' }), h('span', null, t(mine ? 'cgr.helloAgain' : 'cgr.hello'))),
+        h('div', { class: 'cgr-screen' },
+          h('div', { class: 'cgr-head' }, h('span', null, 'CROWN GATE'), h('b', null, t('cgw.round', { n: v.round + 1, max: v.rounds })), timeEl),
+          h('div', { class: 'cgr-gates' }, GATES.map((g) => {
+            const cap = capOf(c, g);
+            return h('div', { class: `cgr-gate g-${g}${mine === g ? ' mine' : ''}` },
+              h('div', { class: 'cgr-name' }, gateName(g)),
+              h('div', { class: 'cgr-pts' }, h('b', null, String(ptsOf(c, g))), h('small', null, t('cg.ptsUnit'))),
+              h('div', { class: 'cgr-cap' }, cap === Infinity ? t('cgs.free') : t('cgs.cap', { n: cap })));
+          }))),
+        h('div', { class: 'cgr-btns' }, GATES.map((g) => {
+          const b = h('button', { class: `cgr-btn g-${g}${mine === g ? ' on' : ''}`, type: 'button', 'data-gate': g }, h('i'), h('b', null, gateName(g)), mine === g ? h('small', null, t(decided ? 'cgr.mine' : 'cgr.mineUndo')) : null);
+          b.addEventListener('click', () => {
+            if (!o.live()) { close(); return; }
+            if (mine === g && decided) { Sound.se('chip'); return; }
+            if (!o.press(g)) return;
+            Sound.se('cgxPress');
+            toast(t('cgr.done', { gate: gateName(g) }), 'good', 2600);
+            draw();
+            // 押した門が光るのを見せてから閉じる（選び直す時は、もう一度受付係に話す）
+            window.setTimeout(close, 650);
+          });
+          return b;
+        })),
+        h('div', { class: 'cgr-foot' },
+          h('span', { class: 'cgr-status' }, mine ? t(decided ? 'cgr.stDecided' : 'cgr.stUndone', { gate: gateName(mine) }) : t('cgr.stNone', { gate: gateName(DEFAULT_GATE) })),
+          decided ? button(t('cgr.undo'), () => { o.undo(); Sound.se('back'); draw(); }, { small: true, kind: 'ghost' }) : null,
+          o.desk ? button(t('cgr.desk', { n: CG_DESK.cost }), () => { close(); void o.desk!(); }, { small: true, kind: 'ghost' }) : null));
+      tick();
+    };
+    draw();
+    layer = openLayer(h('div', { class: 'overlay cgr-overlay' }, h('div', { class: 'panel dialog cgr has-x' }, closeX(t('common.close'), () => close(), 'panel-x'), body)), { pausesClock: false, name: 'hallScreen', onCancel: close });
+    iv = setInterval(() => { if (!o.live()) { close(); return; } tick(); }, 400);
+  });
 }
 
 /** ゲームホールの大型スクリーンに映す、今のラウンドの門（ホールの壁の画面。2026-12-12 本人「フルスクリーンには今のラウンドの門の情報を常に」） */
@@ -203,6 +244,51 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     trips.add(id);
   };
   const goals = new Map<NpcId, { x: number; y: number }>();
+  /**
+   * 門の登録に受付室へ行く NPC（2026-12-16：門は受付室の大画面で押す）。決めた時点で登録は済んでいて、歩くのは見た目だけ
+   * （着くのが締切に間に合わなくても、選んだ門はそのまま）。誰が受付へ行ったかはホールから見える。
+   * go＝受付へ向かう → at＝受付台の前へ → back＝押してホールへ戻る
+   */
+  const regTrips = new Map<NpcId, 'go' | 'at' | 'back'>();
+  const regSpot = (id: NpcId) => ({ x: SERVICE_TILE.x + ((hashOf(id) % 2) ? 2 : -2), y: SERVICE_TILE.y + 1 });
+  const startReg = (id: NpcId) => {
+    const a = s.actors[id];
+    if (!a || leftMs() < REG_MIN_LEFT_MS || !inHall(id) || regTrips.has(id) || trips.has(id) || partners().has(id) || room?.members.includes(id) || [...npcMeets.values()].some((x) => x.members.includes(id))) return;
+    a.goal = { kind: 'goto', room: RECEPTION, note: 'cgReg', until: s.simTime + total() };
+    a.path = [];
+    if (!setRouteTo(s, a, RECEPTION)) { a.goal = undefined; return; }
+    regTrips.set(id, 'go');
+  };
+  const regMove = (id: NpcId, dt: number) => {
+    const a = s.actors[id];
+    const ph = regTrips.get(id)!;
+    const idle = !a.step && !a.path.length && !a.route.length;
+    if (ph === 'go' && a.pos.room === RECEPTION && !a.step) {
+      regTrips.set(id, 'at');
+      a.route = [];
+      const sp = regSpot(id);
+      if (!setPathTo(s, a, sp.x, sp.y)) a.path = [];
+    } else if (ph === 'at' && idle) {
+      // 受付台の前で門のボタンを押す（何色かは見えない）
+      a.pos.dir = 'up';
+      a.busyUntil = s.simTime + 1400;
+      regTrips.set(id, 'back');
+    } else if (ph === 'back') {
+      if ((a.busyUntil ?? 0) > s.simTime) return;
+      if (a.pos.room === RECEPTION) { if (idle) setRouteTo(s, a, 'main_arena'); }
+      else if (inHall(id) && idle) { regTrips.delete(id); a.goal = undefined; return; }
+    } else if (ph === 'go' && idle && a.pos.room !== RECEPTION && !setRouteTo(s, a, RECEPTION)) { regTrips.delete(id); a.goal = undefined; return; }
+    moveActor(s, a, dt, speedOf(id));
+  };
+  /** 「会議室へ行こう」の後、主人公も会議室の扉の前まで歩き、着いたら入る（方向キーを倒すと、やめて自分で歩ける） */
+  let heroWalk: { letter: string; x: number; y: number; until: number } | null = null;
+  const walkHeroToRoom = (letter: string) => {
+    const hero = s.actors.hero;
+    const door = hallDoorOf(letter);
+    if (!door || hero.pos.room !== 'main_arena') return;
+    const spots = doorApproach(ROOMS.main_arena, door);
+    for (const sp of spots) if (setPathTo(s, hero, sp.x, sp.y)) { heroWalk = { letter, x: sp.x, y: sp.y, until: s.simTime + 20_000 }; return; }
+  };
 
   /** NPC の手を、本人の view だけで決めて出す（runner と同じ手順） */
   const npcMove = (p: NpcId, mv: CgMove) => {
@@ -245,6 +331,7 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       if (mv.t === 'final') npcMove(id, mv);
       else ui.release(id);
       dirty.delete(id);
+      if (st().ready[id]) startReg(id);
       if (!live()) return;
     }
   };
@@ -264,6 +351,22 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       toast(t('ta.autoPick', { name: shortName(s, sw.who), gate: gateName(sw.gate) }), 'info', 3000);
     }
     const hero = s.actors.hero.pos;
+    if (heroWalk) {
+      const hh = s.actors.hero;
+      // 方向キーを倒した（自分で歩く）・部屋を出た・長く着かない時はやめる
+      if (hh.pos.room !== 'main_arena' || hh.intent || s.simTime > heroWalk.until) heroWalk = null;
+      else if (!hh.step && !hh.path.length) {
+        // 人に道をふさがれると主人公の道は消える（world/sim.ts）。自分で歩き出していなければ、道を探し直す
+        if (hh.pos.x !== heroWalk.x || hh.pos.y !== heroWalk.y) setPathTo(s, hh, heroWalk.x, heroWalk.y);
+        else if (!topLayer() && !G.heroBusy) {
+          const door = hallDoorOf(heroWalk.letter);
+          heroWalk = null;
+          if (door) G.interact({ kind: 'door', door }, true);
+        }
+      }
+    }
+    // 締切が近いのに未登録：受付室への道を示す
+    G.guide = !view().myPick && leftMs() <= URGE_MS && s.actors.hero.pos.room !== RECEPTION ? { to: RECEPTION, label: t('cgr.guide') } : null;
     releaseDone();
     // NPC どうしの会議：組んだ（提案に乗った）NPC どうしは、空いている会議室でしばらく話す。時間が来たら解散
     for (const [rid, x] of [...npcMeets]) {
@@ -288,6 +391,7 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     }
     for (const id of npcs) {
       const a = s.actors[id];
+      if (regTrips.has(id)) { regMove(id, dt); continue; }
       // 管理人の窓口への行き帰り（受付室の中は world/reception.ts の tickReception が歩かせる）
       const note = a.goal?.note;
       if (trips.has(id) || note === 'reception' || note === 'reception_done') {
@@ -434,14 +538,12 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   };
 
   let menuClose: (() => void) | null = null;
-  let reopen: (() => void) | null = null;
   const exitRoom = () => {
     const hero = s.actors.hero;
     const door = ROOMS[hero.pos.room]?.doors.find((d) => d.to === 'main_arena');
     if (!door) return;
     Sound.se('doorOpen');
     enterDoor(s, hero, door);
-    reopen = null;
     room = null;
   };
   /** NPC どうしの会議（組んだ 2〜3 人が空いている会議室へ行き、しばらく話して戻る。2026-12-12 本人「NPC どうしも組んで会議を開く」） */
@@ -462,14 +564,29 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     for (const m of partners()) if (!room.members.includes(m)) room.members.push(m);
     return roomById(room.id) ?? null;
   };
-  const meetNow = () => {
+  /**
+   * 会議室へ行こう（2026-12-16 本人：組んだ相手との会話から。押すと、組んだ仲間と主人公の 2〜3 人で会議室へ歩いて行く）。
+   * 仲間の返事を見せてから会話を閉じ、主人公も扉の前まで歩いて入る。会議の画面は、席に座ってから
+   */
+  const goMeet = (npc: NpcId, api: HallTalkApi) => {
     if (!live() || !partners().size) return;
     const r = startMeeting();
     if (!r) { Sound.se('error'); toast(t('cg.roomsFull'), 'bad', 3600); return; }
-    toast(t('cg.meetGo', { names: [...partners()].map((m) => shortName(s, m)).join(t('eng.listSep')), room: r.name, where: t(`strat.where.${r.id}`) }), 'info', 5200);
+    Sound.se('confirm');
+    api.say(gateLine(npc, knownBy(npc).length ? 'meet_yes' : 'meet_empty', {}, round + hashOf(npc)));
+    toast(t('cg.meetGo', { names: [...partners()].map((m) => shortName(s, m)).join(t('eng.listSep')), room: r.name, where: t(`strat.where.${r.id}`) }), 'info', 4200);
+    window.setTimeout(() => {
+      if (!live()) return;
+      if (topLayer()?.name === 'talk') api.close();
+      walkHeroTo(r.id);
+    }, 1500);
   };
-  /** 会議室に入った（出入りは自由）。仲間がいれば、ここで会議（仲間もここへ来る）。NPC が会議中なら、話は聞こえない */
-  const openRoom = async (roomId: string) => {
+  const walkHeroTo = (letter: string) => walkHeroToRoom(letter);
+  /**
+   * 会議室：扉から入った時は、まだ画面を開かない（2026-12-16 本人「会議室に行って席に座るとこの画面になるように」）。
+   * 席に座った（卓の行動ボタンも同じ）時に、仲間がいれば会議の画面を開く（仲間もここへ来る）。NPC が会議中なら、話は聞こえない
+   */
+  const openRoom = async (roomId: string, via?: 'door' | 'seat') => {
     const r = roomById(roomId);
     if (!r) return;
     const busy = npcMeets.get(roomId);
@@ -478,9 +595,9 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (room && room.id !== roomId) room = null;
     if (!room) room = { id: roomId, members: [] };
     startMeeting();
+    if (via === 'door') { toast(t('cg.roomSit'), 'info', 3600); return; }
     const arrived = () => (room?.members ?? []).filter((m) => s.actors[m].pos.room === MEETING_MAPS[roomId]);
     const coming = () => (room?.members ?? []).filter((m) => s.actors[m].pos.room !== MEETING_MAPS[roomId]);
-    reopen = () => { if (!menuClose && s.actors.hero.pos.room === MEETING_MAPS[roomId]) void openRoom(roomId); };
     const res = await openMeeting({ name: r.name, arrived, coming, leave: exitRoom, onOpen: (c) => { menuClose = c; } });
     menuClose = null;
     if (res === 'done') toast(t('cg.board.sayDone'), 'good', 2600); else if (res === 'fail') toast(t('cg.board.sayFail'), 'info', 2600);
@@ -1010,6 +1127,8 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     });
     // 組む（2026-12-12 本人の選択）：このラウンドの仲間になるだけ。誰がどの門かは会議室で決める。1 ラウンドに 2 人まで（自分を入れて 3 人）
     const mates = partners();
+    // 組んだ相手には「会議室へ行こう」（2026-12-16 本人：会議は常時のボタンではなく、組んだ相手との会話から）
+    if (mates.has(npc) && !isMeetingRoom(s.actors.hero.pos.room)) out.push({ label: t('cg.cmdMeet'), icon: 'cmd_gate_request', disabled: !live(), run: (api) => goMeet(npc, api) });
     if (!mates.has(npc)) {
       const full = mates.size >= TEAM_MAX;
       const no = refused.has(npc);
@@ -1056,7 +1175,7 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     return out;
   };
 
-  return {
+  const hooks: HallHooks = {
     // 本人の指示（引き継ぎ書 2026-11-30）：「相談時間」ではなく「開始まで○分○秒」
     // ラウンドと、あなたの今の合計点・順位（本人の指示 2026-11-30「合計ポイントも常に見れるように」）
     title: () => `${t('cg.roundN', { n: st().round + 1, max: CG_ROUNDS })}　${myTotalText(view())}`,
@@ -1064,9 +1183,10 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       const sec = Math.max(0, Math.ceil(left / 1000));
       return t('cg.untilStart', { m: Math.floor(sec / 60), s: String(sec % 60).padStart(2, '0') });
     },
-    // 「門を選ぶ」は相談の間ずっと帯の主なボタン（2026-11-29 実機の指摘：選ぶ画面への道が分かりにくかった）
-    screenLabel: t('cg.pickBtn'),
-    screenPrimary: true,
+    // 門を選ぶのは受付室の大画面だけ（2026-12-16 本人）。会場にスクリーン（門を選ぶ）のボタンは出さない
+    screenHidden: () => true,
+    // ホールの大型スクリーンを調べても、門は選べない（受付へ案内する）
+    screenGuard: () => { Sound.se('chip'); toast(t('cgr.atReception'), 'info', 3000); return false; },
     // ひとりごと（試作）：公開されている結果から、その人の気分を出す
     murmur: (p) => {
       if (!TALK_PROTO.on) return null;
@@ -1079,7 +1199,7 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         && (Object.keys(o.terms) as CharId[]).some((q) => q !== p && on(o, q) && last.picks[q] !== o.terms![q]));
       return t(murmurKey(moodOf({ gains: hist.map((x) => x.gain[p] ?? 0), betrayed, rank: order.indexOf(p), n: S.players.length, dangerN: 4 }), p, hist.length));
     },
-    // 始めの 20 秒は話しかけに来ない（まず門を選べる）。会話の後も 15 秒あける。1 ラウンドに来るのは MAX_APPROACH 回まで
+    // 始めの 20 秒は話しかけに来ない。会話の後も 15 秒あける。1 ラウンドに来るのは MAX_APPROACH 回まで
     quietStart: 20_000,
     quietGap: 15_000,
     urge: (left) => {
@@ -1088,22 +1208,9 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       if (!urged) { urged = true; Sound.se('error'); }
       return t('cg.urge', { n: sec });
     },
-    // 右下は縦一列（2026-12-12 本人）：今のラウンドの門の札 → 情報・約束 → 門を選ぶ（最終決定。金で大きく）。
-    // 「準備完了」は門を選ぶ画面の「この門で決定」にまとめた（門を選ぶ＝決める、と同じ意味のボタンが 2 つ並んでいた）
-    sideStack: {
-      // 会議を開く：組んだ仲間がいる間だけ（2026-12-12 本人「組む時と会議を開く時は別々になりやすい」）
-      actions: [{ label: t('cg.meetBtn'), cls: 'cg-meet-btn', run: meetNow, show: () => live() && partners().size > 0 && !isMeetingRoom(s.actors.hero.pos.room) }],
-      card: () => {
-        // 会議室の中では出さない（会議の画面に同じ条件を出す。列が上の帯にかぶらないように）
-        if (isMeetingRoom(s.actors.hero.pos.room)) return null;
-        const v = view();
-        return { key: `${round}:${v.myPick ?? '-'}:${v.ready.hero ? 1 : 0}`, build: () => gateBrief(v) };
-      },
-      screenLabelNow: () => {
-        const v = view();
-        return v.ready.hero && v.myPick ? { label: t('cg.pickDecided', { gate: gateName(v.myPick) }), done: true } : { label: t('cg.pickBtn') };
-      },
-    },
+    // 常時のコマンドは「情報」だけ（2026-12-16 本人）。右上の門の札・会議を開く・門を選ぶは無くし、門の条件はホールの大型スクリーンで見る。
+    // 「情報」は右下の行動ボタンの左に置く（床の上の空いた所。右上にはみ出さない）
+    sideStack: { bottom: true },
     notes: (queued = []) => {
       const v = view();
       const lines: string[] = [];
@@ -1119,8 +1226,30 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     move,
     approach,
     room: openRoom,
-    leaveRoom: () => { menuClose?.(); reopen = null; room = null; },
-    reopenRoom: () => reopen?.(),
+    leaveRoom: () => { menuClose?.(); room = null; },
+    // 受付係に話す：列に並ばず、すぐ門を選ぶ大画面（混み具合の目安はその画面の下から、いつもの窓口へ）
+    reception: () => gatePickScreen({
+      view: () => view(),
+      live,
+      left: leftMs,
+      press: (g) => {
+        if (!live()) return false;
+        const sw = swornGate(view());
+        if (sw && sw.gate !== g) { Sound.se('error'); toast(t('ta.lockPick', { name: shortName(s, sw.who), gate: gateName(sw.gate) }), 'bad', 2600); return false; }
+        if (view().ready.hero) submit({ t: 'unready' });
+        submit({ t: 'pick', gate: g });
+        if (view().myPick !== g) return false;
+        submit({ t: 'ready' });
+        return true;
+      },
+      undo: () => { if (live() && view().ready.hero) submit({ t: 'unready' }); },
+      desk: async () => {
+        const d = hooks.desk;
+        if (!d) return;
+        await openDesk(d, () => s.actors.hero.pieces, () => deskRoom(s, 'hero'));
+        G.ui.hudUpdate();
+      },
+    }),
     // 管理人の窓口（受付室）：混み具合の目安（本人の選択 2026-12-01。core/desk.ts・ui/desk.ts）
     desk: {
       items: () => {
@@ -1144,11 +1273,19 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     talk,
     opening: (npc, api) => answerOffers(npc, api),
     ready: () => submit({ t: 'ready' }),
-    dispose: () => setScreenProvider('main_arena', null),
+    dispose: () => {
+      setScreenProvider('main_arena', null);
+      G.guide = null;
+      heroWalk = null;
+      for (const id of regTrips.keys()) { const a = s.actors[id]; if (a?.goal?.note === 'cgReg') { a.goal = undefined; a.path = []; a.route = []; } }
+      regTrips.clear();
+    },
     isReady: () => !!st().ready.hero,
     unready: () => submit({ t: 'unready' }),
     waitingFor: () => st().players.filter((p) => p !== 'hero' && !st().ready[p]).length,
+    waitingText: (n) => (n > 0 ? t('cgr.waiting', { n, gate: view().myPick ? gateName(view().myPick!) : '' }) : t('cgr.allSet')),
   };
+  return hooks;
 }
 
 /** NPC どうしの会議の長さ（会議室にいる時間、ミリ秒） */
@@ -1159,8 +1296,10 @@ const TEAM_MAX = 2;
 const ALL_SET_MS = 10_000;
 /** 1 ラウンドに NPC が話しかけに来る回数の上限（ほかの話は、こちらから話しかければ「答える」で聞ける） */
 const MAX_APPROACH = 3;
-/** 未選択の時に催促を始める残り時間 */
-const URGE_MS = 15_000;
+/** 未登録の時に催促を始める残り時間（受付室まで歩く分、前の 15 秒より早めに。2026-12-16） */
+const URGE_MS = 40_000;
+/** NPC が登録に受付室へ歩いて行くのは、締切まで残りがこれ以上ある時だけ（間に合わない往復はしない） */
+const REG_MIN_LEFT_MS = 20_000;
 /** 未選択の主人公に話しかけに来なくなる、締切までの時間 */
 const NO_TALK_BEFORE_END = 20_000;
 

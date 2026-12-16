@@ -74,7 +74,8 @@ import { checkMishap, cubicleKnockWho, knockScene, nightKnock, nightOutAllowed, 
 import { expireRequests } from '../core/life';
 import { wingTick } from './wingScenes';
 import { soroeTick } from './wingMorning';
-import { tourTick } from './wingTour';
+import { tourHolding, tourTick } from './wingTour';
+import { unlockCastBy } from './castUnlock';
 import { arrowHolding, arrowTick } from './arrowNight';
 import { birthdayHolding, birthdayTick } from './birthday';
 import { nightEventHolding, nightEventTick } from './nightEvents';
@@ -229,7 +230,7 @@ function openMeetingTable(): void {
   const letter = meetingLetter(s?.actors.hero.pos.room);
   if (!s || !letter || anyModal()) return;
   if (G.strategy) G.ui.reopenStrategyMenu();
-  else if (G.hall?.hooks.room) void G.hall.hooks.room(letter);
+  else if (G.hall?.hooks.room) void G.hall.hooks.room(letter, 'seat');
 }
 
 function joinMeal(s: GameState): void {
@@ -255,6 +256,8 @@ export async function eatMeal(invited: CharId[], agreed = false): Promise<void> 
   if (r.declined.length) lines.unshift(t('mealp.declined', { names: mealNames(s, r.declined) }));
   await G.ui.showInspect(lines.join('\n'));
   log(s, t('meal.log'));
+  // 誰かとご飯を食べた：初回ロックの参加者の解放（core/castUnlock.ts、2026-12-16）
+  if (r.with.length) unlockCastBy('meal');
   // 卓を囲んだ人とのその日の話題・空いた席（app/aftermath.ts）
   await mealAftermath(r.with as NpcId[]);
 }
@@ -335,7 +338,7 @@ export const G = {
       showTick(); goukonTick(otherHold); confessionTick(otherHold); }
     sneakTick(dt);
     // 水回り（前室・男女の中）にいる間は、NPC から話しかけない（2026-12-06 本人の実機）
-    const events = tickNpcs(s, dt, G.heroBusy || anyModal() || heroInToilet(s) || heroInWash(s));
+    const events = tickNpcs(s, dt, G.heroBusy || anyModal() || heroInToilet(s) || heroInWash(s) || tourHolding());
     tickToilets(s, dt);
     // 異性用の部屋に入った許可は、その部屋を出たら消す。中で誰かと居合わせたら反応のイベント（app/life.ts）
     // （扉の暗転の間に消さないよう、選んでから 3 秒は残す）
@@ -493,7 +496,7 @@ export const G = {
               }
               if (enterLetter) {
                 if (G.strategy) void G.ui.strategyRoom(enterLetter);
-                else if (G.hall?.hooks.room) void G.hall.hooks.room(enterLetter);
+                else if (G.hall?.hooks.room) void G.hall.hooks.room(enterLetter, 'door');
               }
               if (from === RECEPTION) releaseReception(s, 'hero');
               // 他人の個室へ入るところは、廊下にいた人に見られることがある
@@ -977,6 +980,9 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
 async function receptionDesk(): Promise<void> {
   const s = G.state!;
   const hero = s.actors.hero;
+  // 競技が受付台を自分の画面にしている時（クラウン・ゲートの門を選ぶ大画面）：列に並ばず、すぐ開く
+  const direct = G.hall?.hooks.reception;
+  if (direct) { hero.path = []; hero.pos.dir = 'up'; await direct(); return; }
   if (receptionStatus(s) === 'closed') { await G.ui.showInspect(t('rcp.closed')); return; }
   // 誰も受付中でなく、受付室の中で先に待っている人もいなければ、立っている場所に関係なくすぐ受け付ける
   // （本人の指摘 2026-12-02：受付に誰もいないのに「待機列の 1 番目でお待ちください」と言われた。受付台の真ん中の 1 マス以外から調べると並ばされていた）
@@ -1140,6 +1146,8 @@ async function runAssembly(): Promise<void> {
   // 最終順位を全員の一覧で発表してから、待機へ（本人の指示 2026-11-29・12-03）
   await G.ui.rankingScreen({ announce: 'asm_final', title: t('asm.rankTitle'), ranking: order, scores: engineOf('asm').scores(slot.state), cut: 0, cutLabel: '', notes: [t('asm.prioNote')] });
   Sound.se('gong');
+  // アセンブルパズルで 1 位：初回ロックの参加者の解放（core/castUnlock.ts、2026-12-16）
+  if (order[0] === 'hero') unlockCastBy('puzzle1');
   showField(true);
   setFieldBgm();
 }
@@ -1395,7 +1403,7 @@ async function step(s: GameState): Promise<boolean> {
         if (!s.match || s.match.id !== ARK_ID || s.match.day !== s.day) s.match = newSlot(s, ARK_ID, aliveIds(s), 'main', mainOpts(s, ARK_ID));
         await arkBriefing(s.match);
       } else if (mainMatchId(s, s.day) === 'cg') {
-        // クラウン・ゲート：受付でゲート端末を受け取ってから説明（2026-12-11 本人の確定。ui/cgarrival.ts）
+        // クラウン・ゲート：ホールのスクリーンで説明から（端末の受け取りは 2026-12-16 本人の指示で廃止。ui/cgarrival.ts）
         if (!s.match || s.match.id !== 'cg' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, 'cg', aliveIds(s), 'main', mainOpts(s, 'cg')); }
         await cgBriefing(s.match);
       } else if (mainMatchId(s, s.day) === 'cq') {

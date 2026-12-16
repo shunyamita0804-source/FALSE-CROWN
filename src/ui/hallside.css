@@ -25,6 +25,10 @@ body .hall-panel.hall-v2 .hall-side .btn.hall-screen-btn { min-height: 88px; min
 body .hall-panel.hall-v2 .hall-side .btn.hall-screen-btn.main { min-height: 92px; padding: 0 30px; font-size: 1.22em; letter-spacing: 0.08em; }
 .hall-panel.hall-v2 .hall-side .hall-pick { max-width: 420px; overflow: hidden; text-overflow: ellipsis; padding: 6px 16px; font-size: 0.9em; background: rgba(9,12,26,0.86); }
 .hall-panel.hall-v2 .hall-side .hall-pick:empty { display: none; }
+/* 行動ボタンの左に横に置く並び（ゲート、2026-12-16 本人：常時のコマンドは「情報」だけ。右上の門の札・会議を開く・門を選ぶは無くした）。
+   行動ボタンの円（右 22px・下 24px・140px）の左に、縦の中心をそろえる */
+.hall-panel.hall-v2 .hall-side.stack.bottom { right: calc(22px + 140px + 22px + var(--safe-right)); bottom: calc(24px + 32px + var(--safe-bottom)); max-height: none; flex-direction: row; align-items: center; }
+body .hall-panel.hall-v2 .hall-side.stack.bottom .btn { min-width: 150px; }
 .has-modal .hall-panel.hall-v2 .hall-side, body.talking .hall-panel.hall-v2 .hall-side { visibility: hidden; pointer-events: none; }
 .has-modal .hall-panel.hall-v2 .hall-side *, body.talking .hall-panel.hall-v2 .hall-side * { pointer-events: none; }
 

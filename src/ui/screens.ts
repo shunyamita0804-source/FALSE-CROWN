@@ -161,6 +161,7 @@ export function titleScreen(): Promise<TitleChoice> {
     render();
     layer = openLayer(root, { name: 'title' });
     noticeWiped();
+    noticeGaveUp();
     // 開発者メニューの「セーブだけ消す」で読み込み直した時は、開発者メニューへそのまま戻る（devmenu.ts）
     if (CHANNEL === 'dev') { let back = false; try { back = sessionStorage.getItem('fc_dev_reopen') === '1'; sessionStorage.removeItem('fc_dev_reopen'); } catch { /* 無ければふつうのタイトル */ } if (back) done('dev'); }
   });
@@ -749,7 +750,12 @@ function renderTab(s: GameState, tab: Tab, close: () => void, rerender: () => vo
             location.reload();
           }
         }, { kind: 'danger' }),
-      ), h('div', { class: 'dim small', style: 'margin-top:12px' }, t('system.perf', { v: __APP_VERSION__, fps: Math.round(G.perf.fps), slow: G.perf.slow, w: G.perf.w, h: G.perf.h, sw: Math.round(window.innerWidth), sh: Math.round(window.innerHeight) }))];
+      ),
+      // この大会をあきらめる（2026-12-16 本人）：今の大会のセーブだけ消す。図鑑・解放した参加者・遊んだ記録は残る（全部消すのはタイトルの歯車の「すべてのデータを削除」）
+      h('div', { class: 'col system-giveup', style: 'gap:4px;margin-top:14px' },
+        h('div', null, button(t('system.giveUp'), () => void askGiveUp(close), { kind: 'danger', cls: 'system-giveup-btn' })),
+        h('div', { class: 'small dim' }, t('system.giveUpNote'))),
+      h('div', { class: 'dim small', style: 'margin-top:12px' }, t('system.perf', { v: __APP_VERSION__, fps: Math.round(G.perf.fps), slow: G.perf.slow, w: G.perf.w, h: G.perf.h, sw: Math.round(window.innerWidth), sh: Math.round(window.innerHeight) }))];
   }
 }
 
@@ -875,6 +881,19 @@ async function askWipe(): Promise<void> {
   location.reload();
 }
 const WIPED_KEY = 'fc_wiped';
+
+/** この大会をあきらめる（確認は 2 回）。今の大会のセーブだけ消して、読み込み直してタイトルへ（Meta は消さない） */
+async function askGiveUp(closeMenu: () => void): Promise<void> {
+  if (!(await confirmDialog(t('system.giveUpTitle'), t('system.giveUpText'), { ok: t('set.wipe.next'), cancel: t('common.cancel'), danger: true }))) return;
+  if (!(await confirmDialog(t('system.giveUpTitle2'), t('system.giveUpText2'), { ok: t('system.giveUpOk'), cancel: t('common.cancel'), danger: true }))) return;
+  // 消した後に途中保存で書き戻さないよう、先に遊んでいる状態を手放す
+  G.state = null;
+  deleteSave();
+  try { sessionStorage.setItem(GAVE_UP_KEY, '1'); } catch { /* 出せなくても消えている */ }
+  closeMenu();
+  location.reload();
+}
+const GAVE_UP_KEY = 'fc_gaveup';
 /** データを消して読み込み直した直後なら、一度だけ知らせる */
 function noticeWiped(): void {
   try {
@@ -882,6 +901,14 @@ function noticeWiped(): void {
     sessionStorage.removeItem(WIPED_KEY);
   } catch { return; }
   toast(t('set.wipe.done'), 'good', 4200);
+}
+/** あきらめて読み込み直した直後なら、一度だけ知らせる */
+function noticeGaveUp(): void {
+  try {
+    if (sessionStorage.getItem(GAVE_UP_KEY) !== '1') return;
+    sessionStorage.removeItem(GAVE_UP_KEY);
+  } catch { return; }
+  toast(t('system.giveUpDone'), 'good', 4200);
 }
 
 /** タイトルの歯車から開く設定：言語と画質。開発版は開発者メニューの入口も（発売時に消す）。下へスクロールするとクレジット */
