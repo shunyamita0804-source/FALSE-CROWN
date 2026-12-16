@@ -2319,11 +2319,11 @@ button.cg-gate { cursor: pointer; min-height: 220px; }
 .scr-zoom-frame.out { transition-duration: 0.9s; }
 .scr-zoom-frame.out.go { opacity: 0.3; }
 .scr-zoom-body { display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.scr-zoom-title { font-family: var(--serif); color: var(--gold2); letter-spacing: 0.24em; font-size: 46px; white-space: nowrap; text-shadow: 0 0 18px rgba(240,210,140,0.75), 0 2px 0 rgba(0,0,0,0.6); }
+.scr-zoom-title { font-family: var(--serif); color: var(--gold2); letter-spacing: 0.24em; font-size: min(46px, calc(82vw / (var(--n, 8) * 1.3))); white-space: nowrap; text-shadow: 0 0 18px rgba(240,210,140,0.75), 0 2px 0 rgba(0,0,0,0.6); }
 .scr-zoom-ch { display: inline-block; opacity: 0; transform: translateY(10px) scale(1.5); filter: blur(8px); }
 .scr-zoom-frame.shown .scr-zoom-ch { animation: scr-ch 0.6s cubic-bezier(.2,.8,.2,1) forwards; animation-delay: calc(var(--i) * 90ms); }
 @keyframes scr-ch { to { opacity: 1; transform: none; filter: none; } }
-.scr-zoom-order, .scr-zoom-sub { font-family: var(--serif); color: #e9dcc0; letter-spacing: 0.3em; font-size: 14px; opacity: 0; transition: opacity 0.8s ease 0.9s; }
+.scr-zoom-order, .scr-zoom-sub { max-width: 84vw; text-align: center; font-family: var(--serif); color: #e9dcc0; letter-spacing: 0.3em; font-size: 14px; opacity: 0; transition: opacity 0.8s ease 0.9s; }
 .scr-zoom-sub { font-size: 16px; color: #ffa63d; transition-delay: 1.2s; }
 .scr-zoom-frame.shown .scr-zoom-order, .scr-zoom-frame.shown .scr-zoom-sub { opacity: 1; }
 .scr-zoom-line { width: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--gold2), transparent); transition: width 1.1s cubic-bezier(.2,.8,.2,1) 0.2s; }
@@ -2336,6 +2336,10 @@ button.cg-gate { cursor: pointer; min-height: 220px; }
 .scr-zoom-frame.out .scr-zoom-order, .scr-zoom-frame.out .scr-zoom-sub, .scr-zoom-frame.out .scr-zoom-line { display: none; }
 .scr-zoom-frame.out .scr-zoom-title { transition: font-size 0.9s; }
 .scr-zoom-frame.out.go .scr-zoom-title { font-size: 14px; }
+/* ホールのスクリーンに映す題名の板（mainScreenPreview）。カタカナの題名が板からはみ出さないよう文字数で縮める */
+.scr-prev { container-type: inline-size; }
+.scr-prev h1 { white-space: nowrap; letter-spacing: 0.06em; font-size: min(56px, calc(86cqw / (var(--n, 8) * 1.06))); }
+.scr-prev-sub { font-size: 24px; letter-spacing: 0.2em; color: #ffcf7a; }
 @media (prefers-reduced-motion: reduce) { .scr-zoom-ch { animation-duration: 0.01s !important; } }
 /* 各ラウンドの開始前のカウントダウン（ui/games/asm.ts） */
 .asm-count { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(4,6,14,0.6); z-index: 5; }

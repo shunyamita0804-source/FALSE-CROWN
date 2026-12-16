@@ -150,7 +150,7 @@ export async function gatherForReveal(v: CgView): Promise<void> {
   await fade(false, 300);
   await new Promise((r) => setTimeout(r, 1100));
   try {
-    await screenZoom('CROWN GATE', 'in', { order: t('cgw.round', { n: v.round + 1, max: v.rounds }), sub: t('cgw.reveal') });
+    await screenZoom(t('eng.cg.name'), 'in', { order: t('cgw.round', { n: v.round + 1, max: v.rounds }), sub: t('cgw.reveal') });
   } finally {
     G.camFocus = null;
     G.fieldVisible = false;
