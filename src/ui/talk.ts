@@ -1249,7 +1249,27 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       } else line('exit');
     };
 
-    const hallApi = { say: (str: string, expr = 'normal') => { refreshInfo(); raw(str, expr); }, close: () => close() };
+    /** 押すまで待つ（▼ の印。ボタン・× を押した時は進めない。会話が閉じたら終わる） */
+    const tapNext = () => new Promise<void>((res) => {
+      if (closed) { res(); return; }
+      const mark = h('span', { class: 'dlg-tapnext', 'aria-hidden': 'true' }, '▼');
+      text.append(mark);
+      const scr = text.closest('.dlg-screen') as HTMLElement | null;
+      scr?.classList.add('tapwait');
+      let iv = 0;
+      const done = () => { mark.remove(); scr?.classList.remove('tapwait'); document.removeEventListener('pointerup', onUp, true); window.clearInterval(iv); res(); };
+      const onUp = (e: Event) => {
+        const el = e.target as HTMLElement | null;
+        if (!el || el.closest('button, .talk-x, .choose, .overlay:not(.dlg-screen)')) return;
+        if (!el.closest('.dlg-screen')) return;
+        Sound.se('page');
+        done();
+      };
+      // 開いたその押し（会話を開いた指を離した時）で進まないように、少しおいてから受け付ける
+      window.setTimeout(() => { if (!closed) document.addEventListener('pointerup', onUp, true); }, 250);
+      iv = window.setInterval(() => { if (closed) done(); }, 250);
+    });
+    const hallApi = { say: (str: string, expr = 'normal') => { refreshInfo(); raw(str, expr); }, close: () => close(), next: tapNext };
     G.heroBusy = true;
     hold();
     s.flags[`heroMet_${npc}`] = true;

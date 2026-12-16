@@ -177,6 +177,10 @@ html[data-ui-assets~="panel/dialogue"] .dlg-box { background: none; border: 48px
 .dlg-add .who { color: #d6b15a; margin-right: .6em; font-size: .85em; }
 .dlg-add.stage { color: #a9a8b8; font-style: italic; }
 .dlg-text.narration { font-family: var(--serif); color: #e6dcc4; }
+/* 会って話す場面の「押して次へ」（2026-12-16 本人「タップしてセリフが次に行くように」） */
+.dlg-tapnext { display: inline-block; margin-left: 0.4em; color: var(--gold, #d8b45a); font-size: 0.8em; animation: dlg-tapnext 1s ease-in-out infinite; }
+@keyframes dlg-tapnext { 0%, 100% { transform: translateY(0); opacity: 1; } 50% { transform: translateY(3px); opacity: 0.55; } }
+.dlg-screen.tapwait .dlg-box { cursor: pointer; }
 .dlg-next { position: absolute; right: 22px; bottom: 10px; color: var(--gold2); animation: bob 1s ease-in-out infinite; }
 .dlg-skip { position: absolute; top: calc(12px + var(--safe-top)); right: calc(16px + var(--safe-right)); }
 @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
