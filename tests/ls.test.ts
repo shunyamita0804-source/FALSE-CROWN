@@ -79,17 +79,18 @@ describe('ラスト・サバイバル：決まり', () => {
     expect(s.p[B].plan).toBe('water');
     expect(s.p[A].plan).toBe('food');
   });
-  it('1つの小部屋は1ステージ1人。使用済みに入れず、締め出された人は入室の回数を失わない', () => {
+  it('1つの小部屋は1ステージ1人。会議で仲間に決まった部屋には先回りでも入れない（12-16 本人）。決まっていない部屋なら入れるが背いたことになる', () => {
     const s = formed(3);
     meet(s);
-    LS.submit(s, B, { t: 'enter', room: 'water' }); // B は会議に背いて給水所へ
-    expect(LS.validate(s, A, { t: 'enter', room: 'water' })).toBe(false);
-    expect(LS.validate(s, A, { t: 'enter', room: 'food' })).toBe(true);
-    LS.submit(s, A, { t: 'enter', room: 'food' });
-    expect(s.p[A].lockedOut).toBe('water');
+    expect(LS.validate(s, B, { t: 'enter', room: 'water' })).toBe(false); // A に決まった部屋
+    expect(LS.validate(s, B, { t: 'enter', room: 'info' })).toBe(true); // 誰にも決まっていない部屋
+    LS.submit(s, B, { t: 'enter', room: 'info' });
     // 2回目の入室はできない
-    expect(LS.validate(s, A, { t: 'enter', room: 'supply' })).toBe(false);
+    expect(LS.validate(s, B, { t: 'enter', room: 'food' })).toBe(false);
+    // B が別の部屋に入ったので、B の食糧庫は空いた（「残る」の人も入れる）
+    expect(LS.validate(s, C, { t: 'enter', room: 'food' })).toBe(true);
     enterAll(s);
+    expect(s.p[A].lockedOut).toBe(null);
     // 背いた人は全員に分かり、補給箱は空になる
     expect(s.events[0].some((e) => e.kind === 'defied' && e.who === B)).toBe(true);
     expect(s.events[0].some((e) => e.kind === 'defied' && e.who === A)).toBe(false);
@@ -123,6 +124,38 @@ describe('ラスト・サバイバル：決まり', () => {
     LS.submit(s, A, { t: 'answer', from: B, yes: true });
     expect(s.events[0].some((e) => e.kind === 'stash' && e.who === A)).toBe(true);
     expect(s.td[`${B}>${A}`]).toBeLessThan(0);
+  });
+  it('12-16 本人：見せてで隠し持ちを見つけた人は、卓に出させる・責める・見逃すを選べる（卓に出させると分ける物に入る）', () => {
+    const s = formed(5);
+    s.teams[0].stock.water = { ...emptyBag(), water: 4 };
+    meet(s);
+    enterAll(s);
+    for (const id of s.players) if (!s.p[id].decl) LS.submit(s, id, { t: 'declare', n: id === A ? { ...emptyBag(), water: 3 } : { ...s.p[id].got } });
+    LS.submit(s, B, { t: 'ask', to: A });
+    for (const id of s.players) if (s.p[id].ask === undefined) LS.submit(s, id, { t: 'ask', to: null });
+    expect(LS.validate(s, B, { t: 'stash', target: A, act: 'table' })).toBe(false); // まだ見ていない
+    LS.submit(s, A, { t: 'answer', from: B, yes: true });
+    expect(LS.validate(s, C, { t: 'stash', target: A, act: 'pass' })).toBe(false); // 見つけたのは B
+    expect(LS.validate(s, B, { t: 'stash', target: A, act: 'table' })).toBe(true);
+    const before = s.p[A].bag.water;
+    LS.submit(s, B, { t: 'stash', target: A, act: 'table' });
+    expect(s.p[A].bag.water).toBe(before - 1);
+    expect(s.teams[0].table.find((x) => x.from === A)?.bag.water).toBe(4);
+    expect(LS.validate(s, B, { t: 'stash', target: A, act: 'blame' })).toBe(false); // 1回だけ
+  });
+  it('12-16 本人：小部屋の中で口にすると、出る前にその場でゲージが上がる', () => {
+    const s = formed(7);
+    s.teams[0].stock.water = { ...emptyBag(), water: 3 };
+    meet(s);
+    LS.submit(s, A, { t: 'enter', room: 'water' });
+    collect(s, A);
+    const w0 = s.p[A].g.w;
+    const n0 = s.p[A].bag.water + s.p[A].hand.water;
+    LS.submit(s, A, { t: 'roomEat', eat: { ...emptyBag(), water: 1 } });
+    expect(s.p[A].g.w).toBe(Math.min(100, w0 + LS_CONF.approved.value.water));
+    expect(s.p[A].bag.water + s.p[A].hand.water).toBe(n0 - 1);
+    expect(s.p[A].out).toBe(false);
+    expect(LS.validate(s, B, { t: 'roomEat', eat: { ...emptyBag(), water: 1 } })).toBe(false); // 部屋の外
   });
   it('見せてを断ると2人から疑われ、何もなかったら疑った人が嫌われる', () => {
     const s = formed(6);

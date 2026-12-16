@@ -54,6 +54,8 @@ function stages(): Stage[] {
       lines: [
         { who: 'host', text: t('cer.h2', { days: FINAL_DAY, final: fin.players }), voice: 'cer_h2' },
         { who: 'npc_06_kiryu', text: t('cer.r2a') },
+        // 12-16 本人：追加の5人もオブザーバーの説明に反応する（声は後で録る。今は字幕だけ）
+        { who: 'npc_16_yulia', text: t('cer.r2b') },
       ],
     },
     {
@@ -67,6 +69,7 @@ function stages(): Stage[] {
         { who: 'host', text: t('cer.h3'), voice: 'cer_h3' },
         { who: 'npc_08_dojima', text: t('cer.r3a') },
         { who: 'host', text: t('cer.h3b'), voice: 'cer_h3b' },
+        { who: 'npc_17_allen', text: t('cer.r3b') },
       ],
     },
     {
@@ -92,6 +95,7 @@ function stages(): Stage[] {
         { who: 'host', text: t('cer.h5'), voice: 'cer_h5' },
         { who: 'npc_10_kujo', text: t('cer.r5a') },
         { who: 'host', text: t('cer.h5b'), voice: 'cer_h5b', answer: { text: t('cer.h5reply'), voice: 'cer_h5b_reply' } },
+        { who: 'npc_19_celine', text: t('cer.r5b') },
       ],
     },
     {
@@ -103,6 +107,7 @@ function stages(): Stage[] {
         { who: 'host', text: t('cer.h6'), voice: 'cer_h6' },
         { who: 'npc_05_shiraishi', text: t('cer.r6a') },
         { who: 'npc_12_kuze', text: t('cer.r6b') },
+        { who: 'npc_20_marlene', text: t('cer.r6c') },
       ],
     },
     {
@@ -115,6 +120,7 @@ function stages(): Stage[] {
         { who: 'npc_07_tachibana', text: t('cer.r7a') },
         { who: 'npc_11_kisaragi', text: t('cer.r7b') },
         { who: 'host', text: t('cer.h7b'), voice: 'cer_h7b' },
+        { who: 'npc_18_lance', text: t('cer.r7c') },
       ],
     },
   ];
