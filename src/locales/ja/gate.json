@@ -1,5 +1,5 @@
 {
-  "cgx.head": "DAY {d}  ·  CROWN GATE",
+  "cgx.head": "DAY {d}　クラウン・ゲート",
   "cgx.rule": "定員 {cap}  ·  一人 {pts} 点",
   "cgx.ruleWhite": "定員なし  ·  一人 {pts} 点",
   "cgx.door.red": "赤の門",

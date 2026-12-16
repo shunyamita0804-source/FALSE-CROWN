@@ -1196,7 +1196,7 @@ export function tutorialScreen(matchId: string, opts: { cutNote?: string; scene?
         gate = undefined;
       } else speak(keys);
       clear(head);
-      head.append(...[emblem(matchId, 'vt-emblem')].filter((x): x is HTMLImageElement => !!x), h('span', { class: 'tut-id' }, `${matchId.toUpperCase()}　${lineText(g.name)}`), h('b', { class: 'tut-title' }, isPractice ? t('tut.practice') : g.pages[page].title),
+      head.append(...[emblem(matchId, 'vt-emblem')].filter((x): x is HTMLImageElement => !!x), h('span', { class: 'tut-id' }, lineText(g.name)), h('b', { class: 'tut-title' }, isPractice ? t('tut.practice') : g.pages[page].title),
         h('span', { class: 'tut-dots' }, Array.from({ length: total }, (_, i) => h('i', { class: i === page ? 'on' : i < page ? 'past' : '' }))));
       clear(fig);
       clear(text);

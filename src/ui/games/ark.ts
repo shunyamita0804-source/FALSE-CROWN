@@ -172,7 +172,7 @@ export function renderArk(v: ArkView, ui: MatchUi): { main: HTMLElement } {
       h(
         "div",
         { class: "ark-head" },
-        h("b", null, "PANDEMIC ARK"),
+        h("b", null, "パンデミック・アーク"),
         h("span", null, `R${v.round}/3 · ${t(`ark.phase.${v.phase}`)}`),
         ui.hallBack
           ? closeX(t("common.close"), () => ui.hallBack?.(), "ark-x")

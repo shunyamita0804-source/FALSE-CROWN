@@ -12,13 +12,13 @@ import { arkcRoleCard } from "./games/arkchase";
 function arkChaseGuide(): VoicedGuide {
   const demo = (big: string, text: string) => ({ el: h("div", { class: "ark-guide-demo" }, h("div", { class: "ark-guide-hero" }, big), h("p", null, text)) });
   return {
-    name: "PANDEMIC ARK · パンデミック・アーク",
+    name: "パンデミック・アーク",
     plainHead: true,
     bg: "ark",
     steps: [
       {
         id: "chase_roles",
-        title: "PANDEMIC ARK\n会議のない追いかけっこ",
+        title: "パンデミック・アーク\n会議のない追いかけっこ",
         text: "黒（感染者2・協力者1）と白（医師1・市民）。役職は最後まで秘密。",
         build: () => ({ el: h("div", { class: "ark2-role-list" }, ARKC_ROLES.map((role) => h("div", null, arkcRoleCard(role, true), h("small", null, ARKC_ROLE[role].ability)))) }),
       },
@@ -54,7 +54,7 @@ export function arkGuide(): VoicedGuide {
   if (slot?.id === "ark" && isArkChase(slot.state)) return arkChaseGuide();
   if (slot?.id === "ark" && !isArk2(slot.state)) return arkLegacyGuide();
   return {
-    name: "PANDEMIC ARK · パンデミック・アーク",
+    name: "パンデミック・アーク",
     plainHead: true,
     bg: "ark",
     steps: [
@@ -92,7 +92,7 @@ export function arkGuide(): VoicedGuide {
       },
       {
         id: "roles",
-        title: "PANDEMIC ARK\nパンデミック・アーク",
+        title: "パンデミック・アーク",
         text: "市民7・検査官1 対 感染者2・内通者1。役職は自分だけの秘密。",
         build: () => ({
           el: h(

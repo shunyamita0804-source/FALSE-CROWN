@@ -320,3 +320,9 @@ button.fh-card:active { transform: scale(0.96); }
 .fh .fh-talk .fh-mine { gap: 10px; padding: 10px 14px; }
 .fh .fh-talk .fh-hand .fh-card.big { width: 122px; height: 180px; }
 .fh .fh-talk .fh-hand .fh-card.big .fh-card-n { font-size: 30px; }
+/* 名前が「フェリッ…」「対戦：アレック…」と切れないよう、残り・消えた札・あなたとの列を少し詰めて名前の列に回す（2026-12-16 見切れの点検） */
+.fh .fh-row { grid-template-columns: 34px minmax(158px, 1fr) 100px 120px 80px minmax(168px, 1.2fr); }
+.fh .fh-table.compact .fh-row { grid-template-columns: 26px minmax(124px, 1fr) 80px 76px 64px; }
+.fh .fh-table.compact .fh-row .nm { font-size: 13.5px; letter-spacing: -0.02em; }
+/* 結果の「ほかの対戦」：5文字の名前（アルバート・リチャード）が「…」で切れないように幅を足して字間を詰める（2026-12-16 見切れの点検） */
+.fh-duel .fh-bout .fh-side-p .nm { max-width: 70px; letter-spacing: -0.05em; font-size: 11.5px; }

@@ -181,8 +181,7 @@ export function arkRoleReveal(slot: MatchSlot): Promise<void> {
       if (!powered)
         body.append(
           h("small", null, "PERSONAL TABLET"),
-          h("h2", null, "PANDEMIC ARK"),
-          h("span", { class: "ark2-kana" }, "パンデミック・アーク"),
+          h("h2", null, "パンデミック・アーク"),
           h("p", null, "この画面は、あなたにだけ表示されます。"),
           button(
             "電源を入れる",
@@ -208,8 +207,7 @@ export function arkRoleReveal(slot: MatchSlot): Promise<void> {
                 h(
                   "div",
                   { class: "ark2-boot-sequence" },
-                  h("b", null, "PANDEMIC ARK"),
-                  h("span", null, "パンデミック・アーク"),
+                  h("b", null, "パンデミック・アーク"),
                   h("img", {
                     class: "ark2-card-back",
                     src: ark2Asset("ark_role_back"),
@@ -374,7 +372,7 @@ export async function arkReception(slot: MatchSlot): Promise<void> {
     }
   };
   const hooks: HallHooks = {
-    title: () => "PANDEMIC ARK · タブレット配布",
+    title: () => "タブレット配布",
     timeText: () =>
       `${slot.players.filter(received).length}/${slot.players.length}`,
     screenHidden: () => true,

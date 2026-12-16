@@ -144,3 +144,11 @@
 .tb-result-detail .tb-ranking{grid-template-columns:1fr;gap:2px;min-height:0}.tb-result-detail .tb-rankrow{font-size:11px;padding:1px 4px;min-height:0}.tb-result-detail .tb-rankrow .face{width:18px;height:18px}
 
 .tb-place .tb-card>.tb-art,.tb-private-inline .tb-card>.tb-art{object-fit:contain}
+/* 下のボタンは文字の長さに合わせて幅を分ける（同じ幅だと「練習せず本番へ」「説明を飛ばす」が折り返して「へ」「ばす」が下に切れた。2026-12-16 見切れの点検） */
+.vt:has(.tb-tutorial) .vt-foot .btn{flex:1 1 auto;width:auto;white-space:nowrap;padding-left:8px;padding-right:8px}
+/* 卓の名札：名前の行が札の上の縁に食い込んで欠けていた（2026-12-16 見切れの点検）。札を少し高くして上下に余白を取り、文字を一回り小さく */
+.tb-person{height:31px!important;margin-top:-1.5px!important;padding:2px 3px!important}
+.tb-person b{font-size:12.5px;line-height:14px}
+.tb-person small{font-size:10.5px;line-height:12px}
+/* 開いた札は絵の上に「空箱」「宝石」などの文字があるので、番号の丸を左下へ逃がして文字を隠さない（2026-12-16 見切れの点検） */
+.tb-box.open .tb-box-number{top:auto;bottom:0}

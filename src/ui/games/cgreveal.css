@@ -217,3 +217,6 @@ html[data-ui-assets] .cgmt-plan .cgb-seat { width: 44px; height: 44px; }
 .cgw-head { flex: none; }
 .cgw-gates { flex: 1 1 0; min-height: 0; max-height: none; }
 .cgw-gate { min-height: 0; overflow: hidden; }
+/* 見切れの点検（2026-12-16）：「タップで早送り」が下の顔の列（12人目の名前）に重なっていたので右上へ。顔の列の名前は字を少し小さくして「フェリックス」も入るように */
+.cgx-hint { top: 14px; bottom: auto; }
+.cgx-queue .cgx-chip .nm { font-size: 0.74em; max-width: 92px; letter-spacing: -0.04em; }

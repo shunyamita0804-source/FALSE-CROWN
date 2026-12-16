@@ -464,6 +464,8 @@
 .ls-board .ls-st-dests .ls-dest { align-items: flex-start; gap: 0; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9); }
 .ls-board .ls-st-dests .ls-dest b { font-size: 23px; color: #f2ecdc; }
 .ls-board .ls-st-dests .ls-dest small { font-size: 14px; color: #d8dee6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+/* 行き先の札の説明（乾パン・缶詰・調理する物 など）は「…」で切らず 2 行まで折り返す（2026-12-16 見切れの点検） */
+.ls-board .ls-st-dests .ls-dest small { white-space: normal; text-overflow: clip; font-size: 12.5px; line-height: 1.2; letter-spacing: 0; }
 .ls-board .ls-st-plan { border-radius: 0; background: none; border-image: url('/assets/ui/ls/talk/ls_plan_stay.webp') 0 40 fill / 0 20px stretch; padding: 6px 26px; min-height: 28px; }
 .ls-board .ls-st-plan.none { border-image-source: none; }
 .ls-board .ls-st-plan.water { background: none; border-image-source: url('/assets/ui/ls/talk/ls_plan_water.webp'); }
@@ -682,6 +684,11 @@
 .ls-term-tabs.mode { margin-bottom: 2px; }
 .ls-term-tabs.col { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .ls-term-tabs.col .ls-tbtn { font-size: 15px; line-height: 1.3; white-space: normal; text-align: left; }
+/* チームの札：1行目にチーム名、2行目に名前。文字が増えても札が伸びて、下の「どの部屋を」や赤いボタンに重ならない（2026-12-16 見切れの点検） */
+.ls-term-tabs.col .ls-tbtn { height: auto; min-height: 46px; padding: 3px 6px 3px 10px; }
+.ls-term-tabs.col .ls-tbtn > span { margin: 0; display: flex; flex-direction: column; gap: 0; min-width: 0; }
+.ls-term-tabs.col .ls-tbtn > span b { font-weight: normal; font-size: 14px; line-height: 1.15; }
+.ls-term-tabs.col .ls-tbtn > span small { font-size: 12.5px; letter-spacing: -0.05em; line-height: 1.15; opacity: 0.92; }
 .ls-term-go { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .ls-term-go .fc-redbtn.ls-term-red { margin-top: 0; }
 .ls-term-say .why { display: block; margin-top: 4px; font-size: 16px; color: #f0a49c; }
@@ -732,10 +739,10 @@
 .lsw-team small, .lsw-solo small { font-size: 0.72em; color: #b9cde0; }
 .lsw-team.done small { color: #8fc3ea; }
 .lsw-faces { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35em; }
-.lsw-p { display: flex; flex-direction: column; align-items: center; width: 3.6em; }
+.lsw-p { display: flex; flex-direction: column; align-items: center; width: 4.1em; }
 .lsw:not(.big) .lsw-p { width: auto; padding: 0.15em 0.5em; border-radius: 6px; background: rgba(140, 180, 220, 0.14); }
 .lsw:not(.big) .lsw-p em { font-size: 0.8em; }
-.lsw-p em { font-style: normal; font-size: 0.66em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.lsw-p em { font-style: normal; font-size: 0.66em; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .lsw-p.me em { color: #f1d58a; }
 .lsw .lsw-face { width: 2.6em; height: 2.6em; border-radius: 50%; }
 .lsw-solo { flex: none; flex-direction: row; justify-content: center; gap: 0.8em; }
@@ -883,3 +890,11 @@
 .ls-term-fuse img { width: 44px; height: 44px; object-fit: contain; }
 .ls-term-fuse div { flex: 1; display: flex; flex-direction: column; }
 .ls-term-fuse small { opacity: 0.8; }
+/* 妨害「温度を下げる」：部屋の3つの札を1行に収めて画面の高さを詰め、下の固定の帯（どの部屋を・冷やす）が
+   チームの札の上にかぶらないようにする（932×430・844×390、2026-12-16 見切れの点検） */
+.ls-term-go > .ls-term-form .ls-term-tabs { gap: 8px; }
+.ls-term-go > .ls-term-form .ls-term-tabs .ls-tbtn { font-size: 16px; min-width: 0; padding: 0 12px; height: 44px; white-space: nowrap; }
+.ls-term-go > .ls-term-form { gap: 4px; }
+.ls-term-left:has(> .ls-term-go > .ls-term-form) .ls-term-go .fc-redbtn.ls-term-red { --rb: 92px !important; }
+.ls-term-left:has(> .ls-term-go > .ls-term-form) { gap: 6px; }
+.ls-term-left:has(> .ls-term-go > .ls-term-form) > .ls-term-note { font-size: 16.5px; line-height: 1.4; }
