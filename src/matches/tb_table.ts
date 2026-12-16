@@ -1,9 +1,9 @@
 /** DAY7専用の卓、立ち位置、開始判定。ワールドの原寸px。 */
 import type { GameState } from '../core/types';
 import { FURNITURE } from '../world/furniture';
-export const TB_TABLE={x:890,y:600,w:640,h:240,depth:740};
+export const TB_TABLE={x:890,y:730,w:640,h:160,depth:822};
 /** 奥側は卓より後ろで立ち、手前側は卓より前で立つ。席スプライトは使わない。 */
-export const TB_STANDS=Array.from({length:6},(_,i)=>({x:[15,18,21][i%3],y:i<3?8:13,dir:i<3?'down' as const:'up' as const}));
+export const TB_STANDS=Array.from({length:6},(_,i)=>({x:[15,18,21][i%3],y:i<3?11:13,dir:i<3?'down' as const:'up' as const}));
 export function tbCanStart(g:Pick<GameState,'actors'>):boolean {
  const a=g.actors.hero;if(a.pos.room!=='main_arena'||a.step)return false;
  const x=a.pos.x*64+32,y=a.pos.y*64+54;

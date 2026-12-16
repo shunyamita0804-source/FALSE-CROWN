@@ -128,5 +128,7 @@
   "tb.slide.empty": "空箱：0点",
   "tb.reply.truth": "正直に答える（{kind}）",
   "tb.reply.lie": "嘘を答える",
-  "tb.reply.refuse": "はぐらかす"
+  "tb.reply.refuse": "はぐらかす",
+  "tb.redeal.note": "Collecting unopened cards and dealing {n} cards to each player.",
+  "tb.redeal.steps": "Collect → Shuffle → Deal"
 }

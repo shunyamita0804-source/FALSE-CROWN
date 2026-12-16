@@ -5,3 +5,59 @@
 .tb-box{position:relative;width:48px;height:66px}.tb-hand{gap:5px}.tb-box-number{position:absolute;left:2px;top:2px;border-radius:50%;width:18px;height:18px;font-size:14px;line-height:18px;color:#f6e7be;background:#07142de6;pointer-events:none}
 /* この競技の説明だけ、6操作がパネル内へ収まるようにする。 */
 .vt:has(.tb-tutorial) .vt-foot{min-width:0;gap:8px}.vt:has(.tb-tutorial) .vt-foot .spacer{display:none}.vt:has(.tb-tutorial) .vt-foot .btn{flex:1 1 0;min-width:0;width:0;padding-left:4px;padding-right:4px;font-size:1em;white-space:normal}
+/* 6人用。卓の中央に伏せ札、手前中央に本人の大きな札を置く。 */
+.tb-table{left:0;top:80px;width:1000px;height:450px}
+.tb-table>.tb-art{object-fit:fill}
+.tb-seat{width:300px;gap:76px}
+.tb-seat.front{width:244px;gap:8px}
+.tb-seat.self{width:420px}
+.tb-person{height:62px;width:228px}
+.tb-person>span{display:flex;align-items:center;gap:9px;width:100%;min-width:0}
+.tb-person>span>div{display:flex;flex-direction:column;min-width:0}
+.tb-seat.front .tb-person{margin-top:0}
+.tb-hand{gap:5px;align-items:center;justify-content:center;max-width:100%}
+.tb-box{width:54px;height:78px;flex:none;overflow:visible}
+.tb-seat.front .tb-box{width:44px;height:64px}
+.tb-seat.self .tb-box{width:78px;height:112px}
+/* disabled の span 減光・グレースケールもこの競技の札だけ解除する。 */
+.tb-stage .tb-box,.tb-stage .tb-box:disabled,.tb-stage .tb-box>span,
+.tb-stage .tb-box[disabled]>span{opacity:1!important;filter:none!important}
+.tb-box>span{display:block;width:100%;height:100%}
+.tb-card{border-radius:6px;box-shadow:1px 2px 0 #a78b59,2px 4px 5px #0009;background:#14213a}
+.tb-card>.tb-art{object-fit:fill}
+.tb-card.selected{outline:4px solid #ff4a4a;outline-offset:2px;box-shadow:0 0 0 7px #510b12,2px 6px 9px #0009}
+.tb-box.targeted{z-index:2}
+.tb-box-number{left:5px;top:5px}
+.tb-seat.self .tb-box-number{font-size:18px;width:24px;height:24px;line-height:24px}
+.tb-key{top:64px;right:4px}
+.tb-seat.front .tb-key{top:136px;right:-4px}
+.tb-seat.self .tb-key{top:118px;right:8px}
+.tb-center{left:350px;top:250px;width:300px}
+.tb-private-tag{left:48px;top:248px;width:240px;font-size:15px}
+.tb-private-tag .tb-command{min-height:48px;font-size:16px!important}
+.tb-side{left:1008px;width:232px;padding:10px;gap:10px}
+.tb-side h3{font-size:18px;margin:2px 0}
+.tb-side p{font-size:18px;margin:3px 0;line-height:1.4;overflow-wrap:anywhere}
+.tb-side .tb-command{min-height:52px;font-size:18px!important}
+.tb-last-line{margin-top:0;flex:none;min-height:104px;max-height:170px;overflow:auto;font-size:18px!important}
+.tb-last-line>span{display:flex;flex-direction:column;align-items:stretch;text-align:left;width:100%}
+.tb-last-line small{font-size:14px;display:block}
+.tb-last-line p{margin:5px 0;font-size:19px}
+.tb-side .talk-cmdrow>.tb-controls{gap:10px}
+.tb-speech{max-height:110px}.tb-speech p{max-height:64px}
+.tb-private-inline{gap:14px}
+.tb-private-inline>div{width:156px}
+.tb-private-inline .tb-card{width:156px;height:216px;margin-top:8px}
+.tb-dealt-card{width:116px;height:160px}
+.tb-dealt-card:disabled{opacity:1;filter:none}
+.tb-dealt-card:disabled .tb-card{box-shadow:none;outline:2px solid #d2b572}
+.tb-transfer{position:absolute;inset:0;z-index:25;background:#08162af5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
+.tb-transfer p{font-size:23px;margin:0}
+.tb-transfer-steps{font-size:22px;color:#e6ca8a}
+.tb-transfer-stack{position:relative;width:110px;height:150px;margin:10px}
+.tb-transfer-stack>div{position:absolute;inset:0;transform:translate(calc(var(--i)*7px),calc(var(--i)*-4px)) rotate(calc(var(--i)*4deg));animation:tb-shuffle .65s ease-in-out 3 alternate}
+@keyframes tb-shuffle{to{transform:translate(calc(var(--i)*26px - 26px),calc(var(--i)*-7px)) rotate(calc(var(--i)*8deg - 8deg))}}
+@media(prefers-reduced-motion:reduce){.tb-transfer-stack>div{animation:none}}
+/* 寸法に余白・枠を含め、iPhoneの下端へ右欄がはみ出さないようにする。 */
+.tb-stage,.tb-stage *{box-sizing:border-box}
+.tb-table{top:20px;height:510px}
