@@ -80,15 +80,15 @@ function layout(v:TbView,ui:MatchUi,L:Local):Child {
 function phaseBody(v:TbView,ui:MatchUi,L:Local):Child {
   const send=(m:TbMove)=>ui.submit(m);
   if(v.phase==='preference')return h('div',{class:'tb-phase'},h('p',null,t('tb.preference.note')),h('div',{class:'tb-role-options'},(['explorer','saboteur'] as const).map(r=>command(t('tb.preference.buy',{role:roleName(r)}),()=>send({t:'prefer',role:r}),v.bank<1))),command(t('tb.preference.random'),()=>send({t:'prefer',role:null})),h('p',{class:'dim'},t('tb.preference.secret')));
-  if(v.phase==='role')return h('div',{class:'tb-phase'},tbImage(`tb_role_${v.role}`,'tb-role-card'),h('h3',null,roleName(v.role!)),h('p',null,t(`tb.goal.${v.role}`)),v.preference?h('p',null,t(v.wonPreference?'tb.preference.won':'tb.preference.lost')):null,command(t('tb.role.confirm'),()=>send({t:'ready'})));
+  if(v.phase==='role')return h('div',{class:'tb-phase tb-phase-role'},tbImage(`tb_role_${v.role}`,'tb-role-card'),h('h3',null,roleName(v.role!)),h('p',null,t(`tb.goal.${v.role}`)),v.preference?h('p',null,t(v.wonPreference?'tb.preference.won':'tb.preference.lost')):null,command(t('tb.role.confirm'),()=>send({t:'ready'})));
   if(v.phase==='layout')return layout(v,ui,L);
   if(v.phase==='claim'){
     L.claimGems??=v.hand.filter(c=>c.kind==='gem').length;L.claimBomb??=v.hand.some(c=>c.kind==='bomb');
-    return h('div',{class:'tb-phase'},h('p',null,t('tb.claim.note')),h('div',{class:'tb-private-inline'},v.hand.map((c,i)=>h('div',null,h('small',null,t('tb.number',{n:i+1})),tbCard(c.kind)))),h('div',{class:'tb-claim-controls'},command('−',()=>{L.claimGems=Math.max(0,L.claimGems!-1);ui.rerender();}),h('b',null,t('tb.claim.gems',{n:L.claimGems})),command('＋',()=>{L.claimGems=Math.min(v.hand.length,L.claimGems!+1);ui.rerender();})),command(t(L.claimBomb?'tb.claim.bombYes':'tb.claim.bombNo'),()=>{L.claimBomb=!L.claimBomb;ui.rerender();}),command(t('tb.claim.submit'),()=>send({t:'claim',gems:L.claimGems!,bomb:L.claimBomb!})));
+    return h('div',{class:'tb-phase tb-phase-claim'},h('p',null,t('tb.claim.note')),h('div',{class:'tb-private-inline'},v.hand.map((c,i)=>h('div',null,h('small',null,t('tb.number',{n:i+1})),tbCard(c.kind)))),h('div',{class:'tb-claim-controls'},command('−',()=>{L.claimGems=Math.max(0,L.claimGems!-1);ui.rerender();}),h('b',null,t('tb.claim.gems',{n:L.claimGems})),command('＋',()=>{L.claimGems=Math.min(v.hand.length,L.claimGems!+1);ui.rerender();})),command(t(L.claimBomb?'tb.claim.bombYes':'tb.claim.bombNo'),()=>{L.claimBomb=!L.claimBomb;ui.rerender();}),command(t('tb.claim.submit'),()=>send({t:'claim',gems:L.claimGems!,bomb:L.claimBomb!})));
   }
   if(v.phase==='result'){
     const r=v.results.at(-1)!;
-    return h('div',{class:'tb-phase'},h('h3',null,t('tb.result.winner',{role:roleName(r.winner)})),h('p',null,t(`tb.result.${r.why}`)),h('div',{class:'tb-result-roles'},v.players.map(p=>h('div',null,face(p),ui.name(p),h('b',null,roleName(r.roles[p]!)),h('span',null,t('tb.points',{n:r.delta[p]??0}))))),rankRows(v,ui),command(t(v.game===TB_CONF.approved.games-1?'tb.result.finish':'tb.result.next'),()=>send({t:'ready'})));
+    return h('div',{class:'tb-phase tb-phase-result'},h('h3',null,t('tb.result.winner',{role:roleName(r.winner)})),h('p',null,t(`tb.result.${r.why}`)),h('div',{class:'tb-result-detail'},h('div',{class:'tb-result-roles'},v.players.map(p=>h('div',null,face(p),ui.name(p),h('b',null,roleName(r.roles[p]!)),h('span',null,t('tb.points',{n:r.delta[p]??0}))))),rankRows(v,ui)),command(t(v.game===TB_CONF.approved.games-1?'tb.result.finish':'tb.result.next'),()=>send({t:'ready'})));
   }
   return null;
 }
@@ -142,7 +142,7 @@ export function renderTb(v:TbView,ui:MatchUi):{main:Child;side?:Child} {
   const seatsById=new Map<CharId,number>();
   const selected=selection(v,L);
   const speech=lastSpeech(v,L);
-  const focus=v.question?{to:v.question.to,index:v.question.index}:selected;
+  const focus=selected??(v.question&&v.question.answer===undefined?{to:v.question.to,index:v.question.index}:null);
   const select=(to:CharId,index:number)=>{if(!['consult','cut'].includes(v.phase)||v.phase==='cut'&&v.holder!==me||to===me||opened(v,to,index))return;L.selected={to,index};L.muteSpeech=v.lines.at(-1)?.id;Sound.se('select');ui.rerender();};
   const table=h('div',{class:'tb-table'},tbImage('tb_table_screen'));
   const seats=seating.map((p,i)=>{seatsById.set(p,i);
@@ -156,7 +156,7 @@ export function renderTb(v:TbView,ui:MatchUi):{main:Child;side?:Child} {
     return h('div',{class:`tb-seat ${front?'front':''} ${p===me?'self':''}`,'data-owner':p,'data-seat':i},person,cards,v.holder===p?h('div',{class:'tb-key','aria-label':t('tb.holder')},tbImage('tb_key')):null);
   });
   stage.append(table,...seats);
-  stage.append(h('div',{class:'tb-center'},h('div',{class:'tb-progress'},Array.from({length:v.players.length},(_,i)=>tbImage(i<v.gems?'tb_gem_on':'tb_gem_off'))),h('b',null,t('tb.progress',{n:v.gems,max:v.players.length})),h('p',null,t('tb.opened',{n:v.cutsInRound,max:v.players.length}))));
+  stage.append(h('div',{class:'tb-center'},h('div',{class:'tb-progress'},Array.from({length:v.players.length},(_,i)=>tbImage(i<v.gems?'tb_gem_on':'tb_gem_off'))),h('b',null,t('tb.progress',{n:v.gems,max:v.players.length})),h('p',null,t('tb.opened.short',{n:v.cutsInRound,max:v.players.length}))));
   const side=h('aside',{class:'tb-side'});
   const controls=h('div',{class:'tb-controls'});
   if(v.phase==='done')side.append(h('h3',null,t('tb.final')),rankRows(v,ui));
@@ -190,10 +190,11 @@ export function renderTb(v:TbView,ui:MatchUi):{main:Child;side?:Child} {
    seats.forEach((seat,i)=>{const p=q.seats[i];if(!p)return;
     const hand=seat.querySelector<HTMLElement>('.tb-hand')!;hand.style.left=`${p.x}px`;hand.style.top=`${p.y}px`;hand.style.setProperty('--angle',`${p.angle}deg`);hand.style.transform=`translate(-50%,-50%) rotate(${p.angle}deg)`;
     const person=seat.querySelector<HTMLElement>('.tb-person')!;person.style.left=`${p.px}px`;person.style.top=`${p.py}px`;
-    const key=seat.querySelector<HTMLElement>('.tb-key');if(key){key.style.left=`${Math.max(0,Math.min(q.w-58,p.px+13-29))}px`;key.style.top=`${p.far?p.py-24:p.py+30}px`;}
+    const key=seat.querySelector<HTMLElement>('.tb-key');if(key){key.style.left=`${p.x-29}px`;key.style.top=`${p.far?p.py-24:p.py+30}px`;}
    });
-   const chat=stage.querySelector<HTMLElement>('.tb-last-line');if(chat){chat.style.left=`${q.chat.x}px`;chat.style.top=`${q.chat.y}px`;chat.style.height=`${q.chat.h}px`;}
-   const bubble=stage.querySelector<HTMLElement>('.tb-speech');if(bubble){bubble.style.left=`${q.chat.x}px`;bubble.style.top=`${q.chat.y-12}px`;}
+   const answering=!!side.querySelector('.tb-replies');side.style.left=`${answering?24:q.controls.x}px`;side.style.top=`${q.controls.y}px`;side.style.width=`${answering?q.w-48:q.controls.w}px`;side.style.height=`${q.controls.h}px`;
+   const chat=stage.querySelector<HTMLElement>('.tb-last-line');if(chat){chat.style.left=`${q.chat.x}px`;chat.style.top=`${q.chat.y}px`;chat.style.height=`${q.chat.h}px`;chat.style.width=`${q.chat.w}px`;}
+   const bubble=stage.querySelector<HTMLElement>('.tb-speech');if(bubble){bubble.style.left=`${q.chat.x}px`;bubble.style.top=`${q.chat.y}px`;bubble.style.width=`${q.chat.w}px`;bubble.style.height=`${q.chat.h}px`;}
   };
   const previous=observers.get(ui.slot);previous?.disconnect();
   requestAnimationFrame(fit);const observer=new ResizeObserver(()=>{if(!root.isConnected){observer.disconnect();return;}fit();});observers.set(ui.slot,observer);requestAnimationFrame(()=>{if(root.isConnected)observer.observe(root);});

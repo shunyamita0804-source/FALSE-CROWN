@@ -1,15 +1,12 @@
-/** 実画面pxで設計する6人卓。札の寸法を端末ごとに縮めない。 */
+/** 全員の手札と人物の中心を共有する、横3人×上下2列の卓。 */
 export const TB_CARD_W=44, TB_CARD_H=68.75, TB_CARD_GAP=4;
+export const TB_PERSON_W=180;
 export function tbLayout(w:number,h:number){
- const steep=h>=340,angle=steep?35:30,y=steep?100:94,near=h-y,bY=y+(steep?24:32),chatH=Math.min(44,near-bY-TB_CARD_H-6);
+ const small=h<336,y=small?101:105,py=small?36:40,near=h-y;
+ const centers=[142,w/2,w-142];
+ const chatH=Math.min(56,near-y-TB_CARD_H-4),cy=h/2-chatH/2;
  return {w,h,cardW:TB_CARD_W,cardH:TB_CARD_H,gap:TB_CARD_GAP,
-  chat:{x:w/2-120,y:(bY+near)/2-chatH/2,w:240,h:chatH},
-  seats:[
-   {x:w*.25,y,angle:180-angle,px:w*.25-110,py:24,far:true},
-   {x:w*.5,y:bY,angle:180,px:w*.5-55,py:46,far:true},
-   {x:w*.75,y,angle:180+angle,px:w*.75,py:24,far:true},
-   {x:124,y:near,angle,px:4,py:h-58,far:false},
-   {x:w*.5,y:near,angle:0,px:w*.5-55,py:h-58,far:false},
-   {x:w-124,y:near,angle:-angle,px:w-114,py:h-58,far:false}
-  ]};
+  chat:{x:24,y:cy,w:w-282,h:chatH},
+  controls:{x:w-244,y:cy,w:220,h:chatH},
+  seats:Array.from({length:6},(_,i)=>({x:centers[i%3],y:i<3?y:near,angle:0,px:centers[i%3]-TB_PERSON_W/2,py:i<3?py:h-py-28,far:i<3}))};
 }
