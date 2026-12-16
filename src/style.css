@@ -5814,3 +5814,7 @@ body.fc-hint-act-on .touch-act button { animation: arrivalPulse 1s ease-in-out i
 .ct-v2 .ct-left { gap: 8px; }
 .ct-board-wrap.drop .ct-cell.fresh > .ct-tile, .ct-board-wrap.drop .ct-cell.fresh > .ct-stone { animation: ct-drop 0.6s cubic-bezier(.2,.9,.3,1.2); }
 @keyframes ct-drop { 0% { transform: translateY(-40px) scale(1.4); opacity: 0; } 100% { transform: none; opacity: 1; } }
+/* インサイトの答えのタブ：右の「暫定「…」賛成3/3」が nowrap で縮まず、左の伏せ字のマスと「の答え」が「の…」まで潰れていた
+   （932×430、8文字の答え）。マスの側は縮めず、右の状態の文は2行まで折り返す（2026-12-16 見切れの点検） */
+.cin-ltab .cin-ltab-b { flex-shrink: 0; }
+.cin-ltab .cin-ltab-st { flex-shrink: 1; min-width: 0; white-space: normal; line-height: 1.25; }

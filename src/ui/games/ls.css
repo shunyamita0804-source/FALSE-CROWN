@@ -951,3 +951,7 @@
 .ls-alarm.mini.under { opacity: 0; }
 /* 会話の画面・卓の画面・小窓を開いている間は見取り図を隠す（会話の間は毎フレームの処理が止まるので CSS でも隠す） */
 body:has(.dlg-screen, .ls-pane, .ls-board, .ls-dead) .ls-minimap { display: none; }
+/* バッグ：「持っている」「今夜だけ」「着ている」「ポケット」の行を横に並べて折り返す。縦に積むと 844×390 で
+   ポケットの行が下の説明文に重なっていた（2026-12-16 見切れの点検） */
+.ls-bagv .ls-bagv-left { flex-direction: row; flex-wrap: wrap; align-content: center; column-gap: 26px; row-gap: 8px; }
+.ls-bagv .ls-bagv-left > .ls-bagv-bag { flex: 0 0 100%; }

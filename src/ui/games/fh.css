@@ -326,3 +326,13 @@ button.fh-card:active { transform: scale(0.96); }
 .fh .fh-table.compact .fh-row .nm { font-size: 13.5px; letter-spacing: -0.02em; }
 /* 結果の「ほかの対戦」：5文字の名前（アルバート・リチャード）が「…」で切れないように幅を足して字間を詰める（2026-12-16 見切れの点検） */
 .fh-duel .fh-bout .fh-side-p .nm { max-width: 70px; letter-spacing: -0.05em; font-size: 11.5px; }
+/* 844×390：8人の順位表が下に 20px ほどはみ出していた（12-16 見切れの点検）。低い画面だけ行を少し詰める */
+@media (max-height: 400px) {
+  .fh .fh-table:not(.compact) { gap: 3px; }
+  .fh .fh-table:not(.compact) .fh-row:not(.head) { min-height: 45px; padding-top: 3px; padding-bottom: 3px; }
+}
+/* 844×390：相手との約束の行が増えると「ホールへ戻る」が下へはみ出していたので、低い画面では手札の札と間を詰める */
+@media (max-height: 400px) {
+  .fh .fh-talk .fh-hand .fh-card.big { width: 104px; height: 152px; }
+  .fh .fh-talk .fh-mine { gap: 6px; padding-top: 6px; padding-bottom: 6px; }
+}
