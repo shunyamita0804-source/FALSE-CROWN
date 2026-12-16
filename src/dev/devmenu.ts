@@ -50,6 +50,8 @@ import { alertDialog, button, choose, clear, closeLayer, confirmDialog, h, openL
 import { playMatch } from '../ui/matchui';
 import { castPickScreen, newGameScreen, shopScreen } from '../ui/register';
 import { rankingScreen, rulesScreen } from '../ui/screens';
+import { castLockedNow } from '../app/castUnlock';
+import { FIRST_LOCKED_IDS, lockedCast } from '../core/castUnlock';
 
 /**
  * 開発者メニューの顔ぶれ。ふだんは本番の「はじめから」と同じく候補から 11 人を毎回抽選（2026-12-01 本人「NPCは11人ランダムにしてね」）。
@@ -75,7 +77,7 @@ const nextDevJob = (): void => {
 };
 function fresh(): GameState {
   const g = devGender();
-  const s = newGame({ gender: g, name: DEFAULT_HERO_NAMES[g], difficulty: G.meta.settings.difficulty, ...devCast() });
+  const s = newGame({ gender: g, name: DEFAULT_HERO_NAMES[g], difficulty: G.meta.settings.difficulty, locked: castLockedNow(), ...devCast() });
   const job = devJob();
   if (job) s.flags.heroJob = job;
   setHeroGender(g);
@@ -710,7 +712,7 @@ export function devMenu(): Promise<GameState | null> {
       render();
       const opt = await newGameScreen();
       if (!opt) return;
-      const s = useNewDay1(newGame({ gender: opt.gender, name: opt.name, difficulty: opt.difficulty, castMode: 'random' }));
+      const s = useNewDay1(newGame({ gender: opt.gender, name: opt.name, difficulty: opt.difficulty, castMode: 'random', locked: castLockedNow() }));
       s.flags.heroJob = opt.job;
       done(s);
     };
@@ -765,7 +767,7 @@ export function devMenu(): Promise<GameState | null> {
       setDevLocks(prev);
       render();
       if (!opt) return;
-      const s = useNewDay1(newGame({ gender: opt.gender, name: opt.name, difficulty: opt.difficulty, castMode: 'random', cast: opt.cast }));
+      const s = useNewDay1(newGame({ gender: opt.gender, name: opt.name, difficulty: opt.difficulty, castMode: 'random', locked: castLockedNow(), cast: opt.cast }));
       s.flags.heroJob = opt.job;
       done(s);
     };
@@ -778,7 +780,7 @@ export function devMenu(): Promise<GameState | null> {
       const opt = await newGameScreen();
       if (!opt) return;
       deleteSave();
-      const s = useNewDay1(newGame({ gender: opt.gender, name: opt.name, difficulty: opt.difficulty, castMode: 'random', cast: opt.cast }));
+      const s = useNewDay1(newGame({ gender: opt.gender, name: opt.name, difficulty: opt.difficulty, castMode: 'random', locked: castLockedNow(), cast: opt.cast }));
       s.flags.heroJob = opt.job;
       done(s);
     };
@@ -796,7 +798,7 @@ export function devMenu(): Promise<GameState | null> {
       const opt = await newGameScreen({ hideCast: true });
       if (!opt) return;
       deleteSave();
-      const s = useNewDay1(newGame({ gender: opt.gender, name: opt.name, difficulty: opt.difficulty, castMode: 'random', cast }));
+      const s = useNewDay1(newGame({ gender: opt.gender, name: opt.name, difficulty: opt.difficulty, castMode: 'random', locked: castLockedNow(), cast }));
       s.flags.heroJob = opt.job;
       done(s);
     };
@@ -898,6 +900,11 @@ export function devMenu(): Promise<GameState | null> {
             b(`職業：${(() => { const d = HERO_JOBS.find((x) => x.id === devJob()); return d ? jobText(d, 'short', devGender()) : '未設定'; })()}`, () => { nextDevJob(); render(); }),
             // 製品版の鍵の見え方（参加者登録の職業・ショップ）を開発版で確かめる（2026-12-04）
             b(`製品版の鍵：${devLocks() ? '見る' : '見ない'}`, () => { setDevLocks(!devLocks()); render(); }),
+            // 初回ロックの 5 人（core/castUnlock.ts、2026-12-16）。解放の記録を一度に入れる／消す（図鑑・抽選の見え方の確認用）
+            b(`初回ロックの5人：${lockedCast(G.meta.castUnlocked).length ? `ロック中 ${lockedCast(G.meta.castUnlocked).length}人` : '全員解放'}`, () => {
+              G.meta.castUnlocked = lockedCast(G.meta.castUnlocked).length ? [...FIRST_LOCKED_IDS] : [];
+              saveMeta(G.meta); render();
+            }),
             // 遊べる日の上限（config/playLimit.ts、2026-12-10 本人。12-11 に DAY3 まで）。本編の流れのまま先の日へ進めて確かめる時だけ外す
             b(`DAY${(PLAY_LIMIT_LAST_DAY ?? 0) + 1}以降の制限：${devDayLimitOff() ? '外す' : 'かける'}`, () => { setDevDayLimitOff(!devDayLimitOff()); render(); })),
           // 初めて棟に入った時の館内の案内（2026-12-03）。クラウン・マッチは自動対戦で済ませ、14:30 のゲームホールから歩き出す

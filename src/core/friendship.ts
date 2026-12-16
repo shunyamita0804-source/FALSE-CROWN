@@ -283,7 +283,7 @@ export const RESPECT = {
   stricter: { npc_15_helena: 2 } as Partial<Record<string, number>>,
   /** 人ごとの上がりやすさ（自分の腕に自信がある人ほど認めにくい。本人：2 周目のユリウス・チャンピオンは上がりにくい） */
   rate: {
-    npc_02_julius: 0.5, champion: 0.5,
+    npc_02_julius: 0.5, npc_23_sebastian: 0.5,
     npc_02_kanzaki: 0.7,
     npc_04_mido: 0.8, npc_10_kujo: 0.8, npc_15_helena: 0.8,
     npc_06_kiryu: 1.2, npc_07_tachibana: 1.2, npc_17_allen: 1.2,

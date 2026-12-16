@@ -239,6 +239,8 @@ export interface Meta {
   zukan?: string[];
   /** 参加者のカスタマイズで選んだ 11 人（無ければ毎回の抽選。完成パックか参加者のカスタマイズを持っている時だけ使う、2026-12-06） */
   customCast?: string[];
+  /** 初回ロックから解放した参加者（core/castUnlock.ts、2026-12-16。脱落しても残り、次の「はじめから」から抽選に入る。すべてのデータを削除で消える） */
+  castUnlocked?: string[];
   settings: { bgm: number; se: number; voice: number; textScale: number; timeScale: number; difficulty: Difficulty; lang?: 'ja' | 'en'; /** 画質（無い時は高精細）。saver は館内の描画の倍率を 2 までにする */ quality?: 'high' | 'saver' };
 }
 

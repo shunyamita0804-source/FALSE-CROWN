@@ -298,11 +298,16 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       addBeat([{ text: str, stage: false }]);
       setBust(portrait, npc, expr);
     };
-    /** 最初の一言のあとに続く一言：別の段にして、セリフには話者名を付け、地の文（括弧）は薄く斜めに出す（2026-12-10 本人「誰が言ってるの？」） */
+    /**
+     * 最初の一言のあとに続く一言：別の段にして、地の文（括弧）は薄く斜めに出す（2026-12-10 本人「誰が言ってるの？」）。
+     * 話者名は、すぐ上が地の文の時だけ付ける。上もその人のセリフなら、名札と同じ名前が2つ並ぶだけなので付けない（2026-12-16 本人の指摘）
+     */
     const addBeat = (beats: { text: string; stage: boolean }[]) => {
       for (const b of beats) {
         const stage = b.stage || /^[（(]/.test(b.text.trim());
-        text.append(h('div', { class: stage ? 'dlg-add stage' : 'dlg-add' }, stage ? null : h('b', { class: 'who' }, def.short), b.text));
+        const last = text.lastElementChild;
+        const prevStage = last ? last.classList.contains('stage') : /^[（(]/.test((text.textContent ?? '').trim());
+        text.append(h('div', { class: stage ? 'dlg-add stage' : 'dlg-add' }, stage || !prevStage ? null : h('b', { class: 'who' }, def.short), b.text));
       }
     };
     const raw = (str: string, expr = 'normal') => {
@@ -477,12 +482,13 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       // 雑談の中身は、友好度と尊敬で少し変わる（打ち解けた一言・腕を認める一言。低い時は素っ気ない）。話題を話した時は足さない
       const fv = tp ? 50 : friendOf(s, npc), rv = tp ? 30 : respectOf(s, npc);
       const tone = fv >= 70 ? 'warm' : fv < 25 ? 'cool' : null;
-      // 素っ気ない一言・「脅威には見えない」は、最初の一言が相手に問いかける形（？で終わる）だと温度が食い違うので出さない（2026-12-10）
+      // 素っ気ない一言は、最初の一言が相手に問いかける形（？で終わる）だと温度が食い違うので出さない（2026-12-10）
       const base = text.textContent ?? '';
       const asks = /[?？]\s*$/.test(base.trim());
       const add: { text: string; stage: boolean }[] = [
         tone && !(tone === 'cool' && asks) ? { text: tn(`chat.${tone}`, npc), stage: tone === 'cool' } : null,
-        rv >= 60 ? { text: tn('chat.respect', npc), stage: false } : rv < 15 && !asks ? { text: tn('chat.doubt', npc), stage: false } : null,
+        // 尊敬が低い時の「脅威には見えない」は、言われても嫌なだけで話が広がらないので出さない（2026-12-15 本人）
+        rv >= 60 ? { text: tn('chat.respect', npc), stage: false } : null,
       ].filter((x): x is { text: string; stage: boolean } => !!x && !!x.text);
       addBeat(add);
       // 近況（前日の結果）とパズルの話（DAY1 試作の交流時間）も、雑談の中で 1 度に話す（会話コマンドを減らす。本人の要望 2026-11-30）

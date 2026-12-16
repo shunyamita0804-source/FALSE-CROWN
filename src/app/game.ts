@@ -74,7 +74,8 @@ import { checkMishap, cubicleKnockWho, knockScene, nightKnock, nightOutAllowed, 
 import { expireRequests } from '../core/life';
 import { wingTick } from './wingScenes';
 import { soroeTick } from './wingMorning';
-import { tourTick } from './wingTour';
+import { tourHolding, tourTick } from './wingTour';
+import { unlockCastBy } from './castUnlock';
 import { arrowHolding, arrowTick } from './arrowNight';
 import { birthdayHolding, birthdayTick } from './birthday';
 import { nightEventHolding, nightEventTick } from './nightEvents';
@@ -255,6 +256,8 @@ export async function eatMeal(invited: CharId[], agreed = false): Promise<void> 
   if (r.declined.length) lines.unshift(t('mealp.declined', { names: mealNames(s, r.declined) }));
   await G.ui.showInspect(lines.join('\n'));
   log(s, t('meal.log'));
+  // 誰かとご飯を食べた：初回ロックの参加者の解放（core/castUnlock.ts、2026-12-16）
+  if (r.with.length) unlockCastBy('meal');
   // 卓を囲んだ人とのその日の話題・空いた席（app/aftermath.ts）
   await mealAftermath(r.with as NpcId[]);
 }
@@ -335,7 +338,7 @@ export const G = {
       showTick(); goukonTick(otherHold); confessionTick(otherHold); }
     sneakTick(dt);
     // 水回り（前室・男女の中）にいる間は、NPC から話しかけない（2026-12-06 本人の実機）
-    const events = tickNpcs(s, dt, G.heroBusy || anyModal() || heroInToilet(s) || heroInWash(s));
+    const events = tickNpcs(s, dt, G.heroBusy || anyModal() || heroInToilet(s) || heroInWash(s) || tourHolding());
     tickToilets(s, dt);
     // 異性用の部屋に入った許可は、その部屋を出たら消す。中で誰かと居合わせたら反応のイベント（app/life.ts）
     // （扉の暗転の間に消さないよう、選んでから 3 秒は残す）
@@ -1140,6 +1143,8 @@ async function runAssembly(): Promise<void> {
   // 最終順位を全員の一覧で発表してから、待機へ（本人の指示 2026-11-29・12-03）
   await G.ui.rankingScreen({ announce: 'asm_final', title: t('asm.rankTitle'), ranking: order, scores: engineOf('asm').scores(slot.state), cut: 0, cutLabel: '', notes: [t('asm.prioNote')] });
   Sound.se('gong');
+  // アセンブルパズルで 1 位：初回ロックの参加者の解放（core/castUnlock.ts、2026-12-16）
+  if (order[0] === 'hero') unlockCastBy('puzzle1');
   showField(true);
   setFieldBgm();
 }

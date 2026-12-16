@@ -22,6 +22,7 @@ import { cellPlates } from '../world/cells';
 import type { GameState } from '../core/types';
 export { tourDue, tourKey };
 import { TILE } from '../assets/registry';
+import { noteTalkClosed } from '../core/approachChat';
 import { TOUR, tourDue, tourKey, type At, type TourCard, type Wing } from '../core/tour';
 import { renderTourPlan } from '../ui/floorplan';
 import { FLOORS, planIdOf, privateCellOf, type Floor } from '../world/floorplan_layout';
@@ -44,6 +45,9 @@ const LOAD_MS = 1500;
 
 let running = false;
 let armed: number | null = null;
+
+/** 案内を待っている間・案内中（NPC から話しかけさせない。帰ってきた直後に話しかけられて案内が後回しになっていた、2026-12-16） */
+export const tourHolding = (): boolean => running || armed !== null;
 
 /** 毎コマ（game.ts の tick）。案内が始まった、または案内中なら true（そのコマはほかの出来事を始めない） */
 export function tourTick(): boolean {
@@ -183,6 +187,8 @@ export async function runTour(w: Wing): Promise<void> {
     if (G.state === s) {
       G.fieldActive = true;
       G.ui.hudShow(true);
+      // 案内が終わってすぐ NPC に話しかけられないよう、会話を終えた時と同じく一息おく（2026-12-16）
+      noteTalkClosed(s);
       G.save();
     }
   }

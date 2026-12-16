@@ -1,0 +1,38 @@
+/**
+ * 1 周目の参加者の初回ロック（2026-12-16 本人決定）。
+ * - 初めて遊ぶ時は 5 人が抽選に入らない（図鑑・参加者を選ぶ画面では黒いシルエットに「？」）。
+ * - 解放は条件を満たした時点で端末の記録（Meta.castUnlocked）に残す。脱落しても、クリアしなくても残り、次の「はじめから」から抽選に入る。
+ *   「すべてのデータを削除」では消える。「この大会をあきらめる」では残る。
+ * - 条件の「誰か」は誰でもよい（ロック中の本人は初回の大会にいないので、本人を相手にする条件にはできない）。
+ * - 図鑑・選ぶ画面には細かい条件を書かず「特定の条件をクリアしたら解放」とだけ出す（本人）。
+ * ここは表と判定だけ（画面を持たない）。記録するのは app/castUnlock.ts
+ */
+import type { NpcId } from '../data/characters';
+
+/**
+ * 解放のきっかけ。
+ * puzzle1＝アセンブルパズルで 1 位、confess＝誰かに告白する（恋人になってほしいと切り出す・告白部屋で「気になっている人」を答える）、
+ * confSkip＝告白部屋に呼ばれて「今夜は断る」（告白しない）、meal＝誰かとご飯を食べる
+ */
+export type CastUnlockCond = 'puzzle1' | 'confess' | 'confSkip' | 'meal';
+
+/** 初回ロックの 5 人と、それぞれの解放のきっかけ（レオン・ヘレナ・ランス・セリーヌ・マレーネ） */
+export const FIRST_LOCKED: Readonly<Partial<Record<NpcId, CastUnlockCond>>> = {
+  npc_02_kanzaki: 'puzzle1',
+  npc_15_helena: 'confSkip',
+  npc_18_lance: 'confess',
+  npc_19_celine: 'confess',
+  npc_20_marlene: 'meal',
+};
+export const FIRST_LOCKED_IDS = Object.keys(FIRST_LOCKED) as NpcId[];
+
+/** まだロックされている人（unlocked＝端末に残った解放の記録） */
+export function lockedCast(unlocked: readonly string[] | undefined): NpcId[] {
+  const got = new Set(unlocked ?? []);
+  return FIRST_LOCKED_IDS.filter((id) => !got.has(id));
+}
+
+/** そのきっかけで新しく解放される人（もう解放済みの人は入れない） */
+export function unlocksBy(cond: CastUnlockCond, unlocked: readonly string[] | undefined): NpcId[] {
+  return lockedCast(unlocked).filter((id) => FIRST_LOCKED[id] === cond);
+}
