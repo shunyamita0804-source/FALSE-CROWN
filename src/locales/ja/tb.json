@@ -128,5 +128,7 @@
   "tb.slide.empty": "空箱：0点",
   "tb.reply.truth": "正直に答える（{kind}）",
   "tb.reply.lie": "嘘を答える",
-  "tb.reply.refuse": "はぐらかす"
+  "tb.reply.refuse": "はぐらかす",
+  "tb.redeal.note": "未開封カードだけを集め、1人{n}枚ずつ配り直します。",
+  "tb.redeal.steps": "回収 → シャッフル → 再配布"
 }
