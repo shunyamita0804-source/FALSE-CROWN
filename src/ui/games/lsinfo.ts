@@ -52,6 +52,8 @@ export interface LsInfoHost {
   line: (key: string, id: CharId, vars?: Record<string, string | number>) => string;
   /** 話し手から相手への間柄の札（lssay.ts） */
   rel: (id: CharId, o: CharId) => string[];
+  /** 相手から主人公への信頼（卓の札と同じ3段）と友好度（12-16 本人：通信の一覧に今の値を出す） */
+  regard: (id: CharId) => { trust: 'high' | 'mid' | 'low'; friend: number };
 }
 
 type Screen = 'top' | 'scout' | 'supply' | 'comms' | 'chill';
@@ -374,7 +376,9 @@ export function lsInfoRoom(host: LsInfoHost) {
           const busy = (s.calls ?? []).some((c) => c.stage === s.stage && !c.res && (c.to === id || c.from === id));
           // 段階③：相手チームの端末の通信が壊れていると届かない（原因は出さない）
           const deaf = (s.teams[s.p[id].team]?.term ?? []).includes('comms');
+          const rg = host.regard(id);
           const b = h('button', { class: 'ls-term-row pick', type: 'button', disabled: busy || deaf }, h('span', { class: 'nm' }, face(id, 'ls-face-xs'), host.name(id), isAlly(id) ? h('i', { class: 'ally' }, t('ls.term.allyTag')) : null),
+            h('span', { class: 'ls-term-regard' }, h('span', { class: `tr ${rg.trust}` }, t('ls.term.regardTrust', { v: t(`ls.team.trust_${rg.trust}`) })), h('span', { class: 'fr' }, t('ls.term.regardFriend', { n: rg.friend }))),
             h('small', null, busy ? t('ls.term.busy') : deaf ? t('ls.term.deaf') : ''));
           b.addEventListener('click', (e) => { e.stopPropagation(); d.to = id; Sound.se('lsTermKey'); paintTerm(true); });
           return b;
@@ -576,7 +580,7 @@ export function lsInfoRoom(host: LsInfoHost) {
       paintTerm(true);
     });
     // 場所と赤いボタンを横に並べる（縦に積むと iPhone の高さで赤いボタンが下にはみ出す）
-    out.push(h('div', { class: 'ls-term-go' }, where, red.el));
+    out.push(h('div', { class: 'ls-term-go flat' }, where, red.el));
     return out;
   }
 
@@ -590,7 +594,7 @@ export function lsInfoRoom(host: LsInfoHost) {
     const red = redButton(t('ls.term.saboGo'), { size: 120, cls: 'ls-term-red' });
     red.setDisabled(!m || !lsValid(s, 'hero', m));
     red.el.addEventListener('click', () => { if (m && lsValid(s, 'hero', m)) void leave(m.fn); });
-    out.push(h('div', { class: 'ls-term-go' }, h('div', { class: 'ls-term-none' }, t('ls.term.saboWarn')), red.el));
+    out.push(h('div', { class: 'ls-term-go flat' }, h('div', { class: 'ls-term-none' }, t('ls.term.saboWarn')), red.el));
     return out;
   }
 

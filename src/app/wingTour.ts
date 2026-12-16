@@ -52,6 +52,8 @@ export function tourTick(): boolean {
   if (!s || G.heroBusy || G.hall || G.strategy || G.gather || G.merge || G.arrival) return false;
   const w = tourDue(s);
   if (!w) { armed = null; return false; }
+  // 扉をくぐって歩いている間は待つ（ほかの出来事は始めない）。止まってから少しして始める
+  if (s.actors.hero.step) return true;
   // 待っている間も true（入った直後に配給などの場面が先に始まらないように）
   if (armed === null) { armed = s.simTime; return true; }
   if (s.simTime - armed < DELAY) return true;

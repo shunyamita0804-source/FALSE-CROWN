@@ -602,7 +602,9 @@
 .ls-term-team { font-size: 16px; color: #f0cf78; letter-spacing: 0.06em; margin-top: 4px; }
 .ls-term-row { min-height: 40px; box-sizing: border-box; padding: 0 2px; color: #e6edf2; font: inherit; font-size: 20px; background: none; text-align: left;
   border: 10px solid transparent; border-image: url('/assets/ui/ls/term/term_row.webp') 20 fill / 10px stretch; }
-.ls-term-row.pick { cursor: pointer; grid-template-columns: 1fr auto; }
+.ls-term-row.pick { cursor: pointer; grid-template-columns: 1fr auto auto; }
+.ls-term-regard { display: inline-flex; gap: 10px; font-size: 15px; white-space: nowrap; }
+.ls-term-regard .tr.high { color: #8fe3a6; } .ls-term-regard .tr.low { color: #ff9b8a; } .ls-term-regard .fr { color: #f3d98a; }
 .ls-term-row.pick:disabled { opacity: 0.5; cursor: default; }
 .ls-term-row.dead { opacity: 0.55; }
 .ls-term-row .nm, .ls-term-note .nm { display: inline-flex; align-items: center; gap: 8px; margin: -10px 0; }
@@ -792,6 +794,8 @@
 .ls-gain-list.n3 .ls-gain-k { display: none; }
 /* 12-15 本人：端末の左の欄が iPhone の高さに収まらない時も、送るボタンは常に見える（下に貼りつく）。物の札は少し小さく */
 .ls-term-left .ls-term-go { position: sticky; bottom: -6px; z-index: 2; margin: 0 -10px -6px; padding: 6px 10px; background: linear-gradient(180deg, rgba(13, 27, 34, 0.85), #0d1b22 40%); }
+/* 12-16 本人：妨害の赤いボタンが下に貼りつくと、チームの列に重なって押せなかった→妨害は貼りつけず、欄の終わりに置く */
+.ls-term-left .ls-term-go.flat { position: static; margin: 6px 0 0; padding: 0; background: none; }
 .ls-term-items { gap: 6px; }
 .ls-term-item { min-width: 82px; }
 .ls-term-item small { font-size: 14px; }
@@ -883,3 +887,33 @@
 .ls-term-fuse img { width: 44px; height: 44px; object-fit: contain; }
 .ls-term-fuse div { flex: 1; display: flex; flex-direction: column; }
 .ls-term-fuse small { opacity: 0.8; }
+
+/* 12-16 本人：会議の後の「誰がどこへ行くか」 */
+.ls-plan-row { display: flex; gap: 24px; justify-content: center; }
+.ls-plan-card { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 190px; padding: 10px 8px 12px; border: 2px solid #5d6d7d; border-radius: 16px; background: rgba(12, 18, 28, 0.9); }
+.ls-plan-card.me { border-color: #d8b25a; }
+.ls-plan-card img { width: 150px; height: 170px; object-fit: cover; object-position: top center; border-radius: 10px; }
+.ls-plan-card b { font-size: 22px; }
+.ls-plan-dest { font-size: 22px; font-weight: 700; padding: 4px 14px; border-radius: 10px; background: #2a3a48; color: #e8edf2; }
+.ls-plan-dest.water { background: #1f4f6a; } .ls-plan-dest.food { background: #6a5320; } .ls-plan-dest.supply { background: #5a2f2f; } .ls-plan-dest.info { background: #3d3466; }
+.ls-plan-go { min-width: 220px; }
+
+/* 12-16 本人：分け方の画面の右側（＋－と「この分け方で渡す」）が切れていた→分ける時だけ右の欄を広げ、＋－を少し小さく */
+.ls-board.ls-chatv.ph-give .ls-c-body { grid-template-columns: minmax(0, 1fr) 470px; }
+.ls-c-sheet .ls-c-sheet-row { grid-template-columns: 64px repeat(3, minmax(0, 1fr)); justify-items: center; gap: 4px; }
+.ls-c-sheet.n2 .ls-c-sheet-row { grid-template-columns: 64px repeat(2, minmax(0, 1fr)); }
+.ls-c-sheet .ls-c-sheet-who { flex-direction: column; gap: 2px; min-width: 0; max-width: 100%; }
+.ls-c-sheet .ls-c-sheet-who em { font-style: normal; font-size: 15px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.ls-c-sheet .ls-step { gap: 3px; }
+.ls-c-sheet .ls-step b { min-width: 24px; font-size: 22px; }
+.ls-c-sheet .ls-step-btn.btn.minus, .ls-c-sheet .ls-step-btn.btn.plus { width: 42px; min-width: 42px; height: 42px; min-height: 42px; }
+
+/* 12-16 本人：選んだ物は赤い枠 */
+.ls-bagv .ls-bagv-slot.on::after { content: ''; position: absolute; inset: -4px; border: 4px solid #ff3b30; border-radius: 12px; box-shadow: 0 0 14px rgba(255, 59, 48, 0.55); pointer-events: none; }
+.ls-bagv-today.on { border-color: #ff3b30; box-shadow: 0 0 10px rgba(255, 59, 48, 0.5); }
+
+/* 12-16 本人：隠し持ちが出た時の手 */
+.ls-shown-ask { font-size: 18px; color: #f3d98a; }
+.ls-shown-acts { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.ls-shown-acts .btn { width: 100%; }
+.ls-alloc-items { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; min-height: 40px; }

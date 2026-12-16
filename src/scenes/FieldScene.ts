@@ -1782,8 +1782,16 @@ export class FieldScene extends Phaser.Scene {
     const band = room.belowHud ? this.hudBandRatio() : 0;
     const k0 = band > 0 && band < 0.4 ? 1 - band : 1;
     // fitH：部屋の高さ＋帯が画面に収まるところまで引く（引きすぎないよう 0.8 倍まで）
-    const k = room.fitH && k0 < 1 && H > vh * (1 - band) / k0 ? Math.max(k0 * 0.8, (vh * (1 - band)) / H * 0.999) : k0;
+    const kFit = room.fitH && k0 < 1 && H > vh * (1 - band) / k0 ? Math.max(k0 * 0.8, (vh * (1 - band)) / H * 0.999) : k0;
+    const k = room.zoomIn ? kFit * room.zoomIn : kFit;
     if (cam.zoom !== this.view.zoom * k) cam.setZoom(this.view.zoom * k);
+    if (room.zoomIn) {
+      // 寄せて追う部屋：上の帯の分だけ上に余白（奥の壁の扉と名札が帯に隠れない）。横は部屋の幅の中で追う
+      const topZ = band * (vh / k);
+      const bwZ = Math.max(W, vw / k);
+      cam.setBounds((W - bwZ) / 2, -topZ, bwZ, Math.max(H + topZ, vh / k));
+      return;
+    }
     const bw = Math.max(W, vw / k);
     const bh = Math.max(H, vh / k);
     // 画面より狭い部屋は真ん中に置く。左の壁に入口がある部屋（トイレ前室）は右に寄せ、左下のスティックが入口に重ならないようにする

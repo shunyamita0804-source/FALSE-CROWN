@@ -696,7 +696,7 @@ export function lsRooms(host: LsRoomHost) {
     return new Promise((res) => {
       if (!inside) { res(); return; }
       const p = hero();
-      const eat = { ...inside.eat };
+      const eat = emptyBag();
       const panel = h('div', { class: 'ls-room' });
       const el = h('div', { class: 'ls-overlay' }, panel);
       const layer = openLayer(el, { name: 'lsEat', pausesClock: false, onCancel: () => { closeLayer(layer); res(); } });
@@ -716,7 +716,20 @@ export function lsRooms(host: LsRoomHost) {
         if (food.length) parts.push(h('div', { class: 'ls-row' }, h('b', { class: 'ls-row-head' }, t('ls.rm.eatFood')), ...food.map(row)));
         if (sup.length) parts.push(h('div', { class: 'ls-row' }, h('b', { class: 'ls-row-head' }, t('ls.rm.eatSup')), ...sup.map(row)));
         panel.replaceChildren(...parts,
-          h('div', { class: 'ls-row' }, button(t('ls.rm.eatOk'), () => { if (inside) inside.eat = { ...eat }; closeLayer(layer); paint(true); res(); }, { kind: 'primary' })));
+          h('div', { class: 'ls-row' }, button(t('ls.rm.eatOk'), () => {
+            // 12-16 本人：中ですぐ口にする（ゲージはその場で上がる。部屋の時間はそのまま進む）
+            const m: LsMove = { t: 'roomEat', eat: { ...eat } };
+            closeLayer(layer);
+            if (inside && lsValid(s, 'hero', m)) {
+              const before = lsG4(hero().g);
+              host.submit(m);
+              host.after();
+              Sound.se('lsEat');
+              void lsShowGain(t('ls.gain.room'), [{ id: 'hero', before, after: lsG4(hero().g) }]);
+            }
+            paint(true);
+            res();
+          }, { kind: 'primary', disabled: bagSum(eat) <= 0 })));
       };
       render();
     });
