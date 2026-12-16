@@ -35,6 +35,19 @@
 .arkc-progress i {position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#c9a640,#ffe08a);transition:width .15s linear;}
 .arkc-progress span {position:relative;display:block;text-align:center;line-height:26px;font-size:14px;font-weight:800;color:#fff;text-shadow:0 1px 3px #000;}
 
+/* ロック・時間の封鎖の警報（2026-12-16 本人：サバイバルの警報の音と、上に「どこどこがロックされた／時間で封鎖された」）。顔の列のすぐ下、上の真ん中 */
+.arkc-alarm-layer.layer {inset:calc(140px + var(--safe-top,0px)) 0 auto 0;height:auto;display:flex;justify-content:center;pointer-events:none;}
+.arkc-alarm-layer.layer * {pointer-events:none;}
+.arkc-alarm {display:flex;align-items:center;gap:12px;height:60px;width:780px;max-width:calc(100% - 480px);box-sizing:border-box;padding:0 64px 0 58px;color:#fbe9d0;text-shadow:0 1px 2px #000;
+  border-style:solid;border-width:0 60px;border-image:url('/assets/ui/ls/hud/ls_alarm_band.webp') 0 120 fill / 0 60px stretch;background:#3a1414;animation:arkc-alarm-in .14s ease-out,arkc-alarm-blink .5s ease-in-out .14s 3 alternate;}
+.arkc-alarm i {font-style:normal;font-size:28px;margin-left:-40px;color:#ffd27a;}
+.arkc-alarm b {font-size:24px;letter-spacing:.05em;white-space:nowrap;}
+.arkc-alarm small {flex:1;min-width:0;font-size:14px;color:#e8cdb8;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;}
+.arkc-alarm.seal {background:#2c2416;}
+.arkc-alarm.seal b {color:#ffe08a;}
+@keyframes arkc-alarm-in {from {opacity:0;transform:translateY(-8px);} to {opacity:1;transform:none;}}
+@keyframes arkc-alarm-blink {from {filter:brightness(1);} to {filter:brightness(1.35);}}
+
 /* 上の発表の色 */
 .arkc-notice.red b {color:#ff9a9a;}
 .arkc-notice.blue b {color:#9fd8ff;}
@@ -131,18 +144,30 @@
 .arkc-mate::after {content:"";position:absolute;inset:0;background:url('/assets/ui/ark/chase/mate_frame.png') center/100% 100% no-repeat;}
 .arkc-mate-arrow {position:absolute;left:11px;top:11px;width:26px;height:26px;background:url('/assets/ui/ark/chase/mate_arrow.png') center/100% 100% no-repeat;transform-origin:13px 13px;}
 
-/* スタンプ：右上（地図の下）へ。開くと左へ扇形に出る。名前の文字は出さない */
-html.arkc-field .akx-hud.layer {inset:calc(278px + var(--safe-top,0px)) calc(20px + var(--safe-right,0px)) auto auto;width:0;height:0;}
-html.arkc-field .akx-stampbox {right:0;bottom:auto;top:0;width:66px;height:66px;}
-html.arkc-field .akx-stampbox .akx-btn {width:66px;height:66px;}
+/* スタンプ：右下の列（2026-12-16 本人「もうちょっと右下に大きく、開いた時のアイコンも大きく」）。
+   主ボタン（124px）のある役職はその上、主ボタンのない市民は右下の角。ボタン 100px・開いた 4 つは 96px で、上と左へ扇形に開く。名前の文字は出さない */
+html.arkc-field {--arkc-stamp-bottom:32px;}
+html.arkc-field.arkc-has-main {--arkc-stamp-bottom:154px;}
+html.arkc-field .akx-hud.layer {inset:auto calc(34px + var(--safe-right,0px)) calc(var(--arkc-stamp-bottom) + var(--safe-bottom,0px)) auto;width:0;height:0;}
+html.arkc-field .akx-stampbox {right:0;bottom:0;top:auto;width:100px;height:100px;}
+html.arkc-field .akx-stampbox .akx-btn {width:100px;height:100px;}
+html.arkc-field .akx-cool {inset:11px;}
 html.arkc-field .akx-stamp small {display:none;}
-html.arkc-field .akx-stamp {width:72px;height:72px;margin:-36px 0 0 -36px;}
+html.arkc-field .akx-stamp {width:96px;height:96px;margin:-48px 0 0 -48px;}
 html.arkc-field .akx-stamp .ic {inset:0;width:100%;height:100%;}
-html.arkc-field .akx-ring {left:33px;top:33px;}
-html.arkc-field .akx-stampbox.open .s0 {transform:translate(-70px,-62px);}
-html.arkc-field .akx-stampbox.open .s1 {transform:translate(-96px,-6px);}
-html.arkc-field .akx-stampbox.open .s2 {transform:translate(-84px,52px);}
-html.arkc-field .akx-stampbox.open .s3 {transform:translate(-40px,92px);}
+html.arkc-field .akx-ring {left:50px;top:50px;}
+html.arkc-field .akx-stampbox.open .s0 {transform:translate(-190px,0);}
+html.arkc-field .akx-stampbox.open .s1 {transform:translate(-165px,-95px);}
+html.arkc-field .akx-stampbox.open .s2 {transform:translate(-95px,-165px);}
+html.arkc-field .akx-stampbox.open .s3 {transform:translate(0,-190px);}
+/* 主ボタンの上に置く時は、扇を左へ 20° 傾けて右上の地図に重ねない */
+html.arkc-field.arkc-has-main .akx-stampbox.open .s0 {transform:translate(-178px,65px);}
+html.arkc-field.arkc-has-main .akx-stampbox.open .s1 {transform:translate(-187px,-33px);}
+html.arkc-field.arkc-has-main .akx-stampbox.open .s2 {transform:translate(-145px,-122px);}
+html.arkc-field.arkc-has-main .akx-stampbox.open .s3 {transform:translate(-65px,-178px);}
+/* 右下の列をスタンプと分ける：主ボタンの枠はいつも取っておき（市民はそこにスタンプ）、ほかの操作はその左。進み具合の棒はスタンプの左 */
+html.arkc-field .arkc-main-slot {min-width:124px;justify-content:center;}
+html.arkc-field .arkc-progress {margin-right:150px;}
 
 /* ラウンドの間のカウントダウン */
 .arkc-countdown {display:flex;align-items:baseline;justify-content:center;gap:8px;margin-top:10px;color:#e8eef6;}
