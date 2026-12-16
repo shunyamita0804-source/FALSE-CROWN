@@ -336,8 +336,9 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     }
     put(c, lsArt('common', night ? 'lamp_free' : 'lamp_off'), 1227, 163, 24, 24);
     // 横の壁の扉は分かりにくいので、壁から突き出した大きい看板と名札（12-15 本人。絵は ls_entry_doors_cold_v2）
-    sideSign(c, 'bed_sign_big', 1144, 228, 1136, 308, t('ls.room.bedroom'));
-    sideSign(c, 'wc_sign_big', 56, 552, 48, 632, t('ls.wc.sign'));
+    // 12-15 本人「看板を壁にぴったり」：看板の金具が扉の板（壁ぎわ）に付く位置。寝室の板は x 1251〜、トイレの板は 〜x 28
+    sideSign(c, 'bed_sign_big', 1172, 228, 1155, 308, t('ls.room.bedroom'));
+    sideSign(c, 'wc_sign_big', 28, 552, 30, 632, t('ls.wc.sign'));
     put(c, lsArt('common', `door_wc_lside_${wcOpen() ? 'open' : 'closed'}`), -8, 548, 80, 312);
     const busy = wcBusy();
     if (busy) {
@@ -501,6 +502,8 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const tl = (key: string, id: CharId, vars?: Record<string, string | number>) => {
     const text = tn(`ls.say.${key}`, id, vars);
     if (id === 'hero' || key.startsWith('last.') || !s.p[id]?.alive || !arena()) return text;
+    // 頼みごと（行かせて・限界）は、弱っていても頼みの文まで言う（1文目だけだと「給水所の数字が危ない。」で頼みが消えていた。12-16 通し）
+    if (/^ev\.(start\.need|end\.low)/.test(key)) return lsDanger(s.p[id].g) === 'safe' ? text : text.replace(/！/g, '。').replace(/!+/g, '.');
     return lsWeakSpeech(text, lsDanger(s.p[id].g));
   };
   /** 話し手から相手への間柄の札（lssay.ts） */
@@ -735,6 +738,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   }
   function openBoard() {
     if (dead || board || inSide() || busy) return;
+    for (const c of [...peekPanes]) c();
     boardEl = h('div', { class: 'ls-overlay' });
     board = openLayer(boardEl, { name: 'lsBoard', pausesClock: false, onCancel: () => closeBoard() });
     paintBoard(true);
@@ -963,6 +967,18 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     for (const id of lsAlive(s, g)) { const a = game.actors[id]; if (a) a.bubble = { text: '🍽', until: game.simTime + 3000 }; }
     await mealEat(cook ? e : undefined);
   }
+  /** 食べる大画面の「食べた後のあなた」：水分・満腹の今→後（12-16 本人「食事の画面が分かりにくい」） */
+  function mealPreview(pick: Bag): HTMLElement {
+    // 鍋の分は調理の時にもう入っている（ls.ts cookDo）。ここはリュックから足す分だけ
+    const g = s.p.hero.g;
+    const add = { w: 0, f: 0 };
+    for (const it of ['water', 'bread', 'can'] as const) { if (!pick[it]) continue; const x = lsItemGain(it, s.stage); if (x.key === 'w' || x.key === 'f') add[x.key] += x.v * pick[it]; }
+    const row = (k: 'w' | 'f') => {
+      const now = Math.round(g[k]), after = Math.round(clamp100(g[k] + add[k]));
+      return h('div', { class: `ls-meal-pv${after > now ? ' up' : ''}` }, h('span', null, t(`ls.g.${k}`)), h('b', null, String(now)), h('i', null, '→'), h('b', null, String(after)), after > now ? h('em', null, `+${after - now}`) : h('em', { class: 'dim' }, k === 'w' ? t('ls.meal.noDrink') : '±0'));
+    };
+    return h('div', { class: 'ls-meal-preview' }, h('small', null, t('ls.meal.after')), row('w'), row('f'));
+  }
   /** 食べる大画面：鍋の分と、リュックから水を何本飲むか（乾パン・缶詰も） */
   function mealEat(e?: LsEvent): Promise<void> {
     return new Promise((res) => {
@@ -995,6 +1011,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
               h('b', null, e ? (eventText(e, name) ?? '') : t('ls.meal.noDish')),
               e ? h('small', null, t(e.reason === 'gauge' ? 'ls.meal.fail' : 'ls.meal.ok', { n: per })) : null),
             h('div', { class: 'ls-meal-pick' }, h('b', null, t('ls.meal.water')), ...(rows.length ? rows : [h('span', { class: 'dim' }, t('ls.meal.noWater'))]),
+              mealPreview(pick),
               h('small', null, t('ls.meal.eatNote')), over ? h('small', { class: 'bad' }, t('ls.meal.over')) : null,
               button(t(pick.water > 0 ? 'ls.meal.goWater' : 'ls.meal.go', { n: pick.water }), () => { const eat = { ...pick }; sent = false; send(eat); close(); }, { kind: 'primary', cls: 'ls-meal-go' })))];
       }, 'ls-pane-big ls-meal-pane', () => send(emptyBag()));
@@ -1085,7 +1102,8 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       if (dead) return;
     }
     // 主人公が倒れた時は主人公を先に、そのまま結果へ（12-16 本人：一人残った仲間を眺めさせない）
-    for (const id of [...fallen].sort((a, b) => Number(b === 'hero') - Number(a === 'hero'))) await deathScene(id);
+    // 同じ夜に仲間も倒れていても、主人公が倒れた時は主人公の場面だけ（結果の画面に仲間の場面が重ならない）
+    for (const id of fallen.includes('hero') ? ['hero' as CharId] : fallen) await deathScene(id);
     if (dead) return;
     if (!heroAlive()) { busy = false; fastForward(true); return; }
     if (heroAlive() && game.actors.hero.pos.room === LS_COMMON) {
@@ -1374,7 +1392,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     sceneKey = '';
     if (s.phase === 'meet') gather = 'event';
     onScene();
-    if (s.phase === 'meet') { await alarmBand(); await upEvent('start'); }
+    if (s.phase === 'meet') { if (s.stage === 1) await commonTour(); await alarmBand(); await upEvent('start'); }
   }
   /** 引き戸が開き、一人ずつ上へ歩いて入ってくる → 全員入ったら閉まる */
   async function walkIn(team: CharId[]) {
@@ -1484,6 +1502,105 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   let alarmEl: HTMLElement | null = null;
   let alarmStage = 0;
   function alarmClear() { alarmEl?.remove(); alarmEl = null; }
+  /**
+   * 1ステージ目の始め：共用部屋の案内（12-15 本人「最初はどこに何があるか分からないので対策を」）。
+   * カメラが扉・キッチン・卓・トイレ・寝室を順に映して名前と使い道を出す。下のボタンで飛ばせる。画面を押すと次へ
+   */
+  async function commonTour() {
+    if (dead || !heroAlive()) return;
+    const steps: { x: number; y: number; k: string }[] = [
+      { x: DOOR_X.water, y: 2, k: 'water' }, { x: DOOR_X.food, y: 2, k: 'food' }, { x: DOOR_X.supply, y: 2, k: 'supply' },
+      { x: DOOR_X.info, y: 2, k: 'info' }, { x: DOOR_X.next, y: 2, k: 'next' }, { x: KITCHEN.x + 1, y: KITCHEN.y, k: 'kitchen' },
+      { x: TABLE_C.x, y: TABLE_C.y, k: 'table' }, { x: WC.x + 1, y: WC.y - 1, k: 'wc' }, { x: BED_DOOR.x - 1, y: BED_DOOR.y, k: 'bed' },
+    ];
+    busy = true;
+    let skip = false;
+    let poke: (() => void) | null = null;
+    const nm = h('b', null, '');
+    const sub = h('small', null, '');
+    const cnt = h('i', null, '');
+    const el = h('div', { class: 'ls-tour' },
+      h('div', { class: 'ls-tour-cap' }, cnt, nm, sub),
+      button(t('ls.tour.skip'), () => { skip = true; poke?.(); }, { small: true, kind: 'ghost', cls: 'ls-tour-skip' }));
+    el.addEventListener('pointerdown', (e) => { if (!(e.target as HTMLElement).closest('.ls-tour-skip')) poke?.(); });
+    document.body.append(el);
+    void el.offsetWidth;
+    el.classList.add('on');
+    for (const [i, st] of steps.entries()) {
+      if (skip || dead) break;
+      G.camFocus = { x: st.x, y: st.y };
+      tourMark = st.k;
+      cnt.textContent = `${i + 1}/${steps.length}`;
+      nm.textContent = t(`ls.tour.${st.k}`);
+      sub.textContent = t(`ls.tour.${st.k}Sub`);
+      Sound.se('select');
+      await new Promise<void>((r) => { const tm = window.setTimeout(r, 1900); poke = () => { window.clearTimeout(tm); r(); }; });
+      poke = null;
+    }
+    tourMark = '';
+    G.camFocus = null;
+    if (!dead) toast(t('ls.tour.map'), 'info', 3200);
+    el.classList.remove('on');
+    window.setTimeout(() => el.remove(), 300);
+    busy = false;
+  }
+
+  // ---- 共用部屋の小さな見取り図（右上。いつも出す。主人公・仲間の位置と、探索の時は行く扉を光らせる） ----
+  let mapEl: HTMLCanvasElement | null = null;
+  let mapAt = 0;
+  let tourMark = '';
+  const MAP_T = 6;
+  function miniMap(now: number) {
+    const hp = game.actors.hero?.pos;
+    const show = arenaOn && !dead && heroAlive() && s.phase !== 'forming' && s.phase !== 'done' && hp?.room === LS_COMMON && !rooms.active() && !info.active() && !bed.active() && !topLayer() && !openPanes.size && !document.querySelector('.ls-board, .dlg-screen');
+    // 警報の帯（小さくなった後）も、画面を開いている間は隠す（チームの画面の名前に重なっていた）
+    alarmEl?.classList.toggle('under', !!topLayer() || openPanes.size > 0);
+    if (!show) { mapEl?.remove(); mapEl = null; return; }
+    if (mapEl && now - mapAt < 150) return;
+    mapAt = now;
+    // 主人公が見取り図の下（左上）に来たら薄くする（キッチンが隠れない）
+    mapEl?.classList.toggle('dim', hp!.x < 7 && hp!.y < 13);
+    const W = 20, H = COMMON_H / 64;
+    if (!mapEl) {
+      mapEl = h('canvas', { class: 'ls-minimap', 'aria-hidden': 'true' }) as HTMLCanvasElement;
+      mapEl.width = W * MAP_T * 2; mapEl.height = H * MAP_T * 2;
+      document.body.append(mapEl);
+    }
+    const c = mapEl.getContext('2d');
+    if (!c) return;
+    const T = MAP_T * 2;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, mapEl.width, mapEl.height);
+    c.fillStyle = 'rgba(12,18,30,0.78)'; c.fillRect(0, 0, W * T, H * T);
+    c.fillStyle = 'rgba(70,92,120,0.55)'; c.fillRect(T, T * 1.6, (W - 2) * T, (H - 3.1) * T);
+    c.strokeStyle = 'rgba(200,220,240,0.55)'; c.lineWidth = 2; c.strokeRect(T, T * 1.6, (W - 2) * T, (H - 3.1) * T);
+    const hpPlan = s.phase === 'rooms' && !s.p.hero.room ? s.p.hero.plan : undefined;
+    const blink = Math.floor(now / 400) % 2 === 0;
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = `bold ${Math.round(T * 1.5)}px sans-serif`;
+    const mark = (x: number, y: number, label: string, on: boolean, ok = true) => {
+      c.fillStyle = on ? (blink ? '#ffcf5a' : '#d8902a') : ok ? 'rgba(220,200,150,0.9)' : 'rgba(120,120,130,0.8)';
+      c.fillRect(x * T - T * 1, y * T - T * 0.9, T * 2, T * 1.8);
+      c.fillStyle = '#111';
+      c.fillText(label, x * T, y * T + 1);
+    };
+    for (const d of DOOR_ORDER) mark(DOOR_X[d] + 0.5, 1.4, t(`ls.map.${d}`), hpPlan === d || tourMark === d, heroDoorOk(d) || s.phase !== 'rooms');
+    mark(KITCHEN.x - 0.1, KITCHEN.y + 0.5, t('ls.map.kitchen'), tourMark === 'kitchen');
+    mark(WC.x + 0.4, WC.y + 0.5, t('ls.map.wc'), tourMark === 'wc');
+    mark(BED_DOOR.x + 1, BED_DOOR.y + 0.5, t('ls.map.bed'), tourMark === 'bed' || (s.phase === 'sleep'));
+    // 卓
+    c.fillStyle = tourMark === 'table' ? '#ffcf5a' : 'rgba(150,110,70,0.95)';
+    c.beginPath(); c.ellipse((TABLE_C.x + 0.5) * T, (TABLE_C.y + 0.5) * T, T * 1.6, T * 0.9, 0, 0, Math.PI * 2); c.fill();
+    // 人（仲間は白、主人公は赤い輪）
+    for (const id of mates()) {
+      const a = game.actors[id];
+      if (!s.p[id]?.alive || a?.pos.room !== LS_COMMON || enterHidden.has(id) || walk.get(id)?.state === 'inside' || walk.get(id)?.state === 'wc') continue;
+      c.fillStyle = '#e8eef6'; c.beginPath(); c.arc((a.pos.x + 0.5) * T, (a.pos.y + 0.5) * T, T * 0.55, 0, Math.PI * 2); c.fill();
+    }
+    c.fillStyle = '#ff5a4a'; c.strokeStyle = '#fff'; c.lineWidth = 2;
+    c.beginPath(); c.arc((hp!.x + 0.5) * T, (hp!.y + 0.5) * T, T * 0.7, 0, Math.PI * 2); c.fill(); c.stroke();
+  }
+
   async function alarmBand() {
     if (dead || !heroAlive()) return;
     const evs = (s.events[s.p.hero.team] ?? []).filter((e) => e.stage === s.stage && e.kind === 'alarm' && e.alarm);
@@ -1551,6 +1668,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     dt = Math.min(100, Math.max(0, dt));
     slot.stageLeft = 3_600_000;
     coldEdge();
+    miniMap(performance.now());
     sceneAudio();
     if (busy) return;
     const wasForming = s.phase === 'forming';
@@ -2510,6 +2628,9 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
    */
   const DAILY = ['cold', 'food', 'sleep', 'home', 'outside', 'others', 'count', 'habit', 'past', 'team', 'smell'] as const;
   const usedDaily = new Set<string>();
+  /** 「◯◯に行かせて」「もう限界」を最後に言ったステージ（人ごと）。同じ人が続けて言わない（12-16 試遊の通し：ココが3ステージ続けて給水所） */
+  const needSaid = new Map<CharId, number>();
+  const needOk = (id: CharId) => minG(id) < 12 || (needSaid.get(id) ?? -9) < s.stage - 1;
   let confided = false;
   function dailyScript(al: CharId[], when: 'start' | 'end', force?: 'half' | 'deep'): UpScript | null {
     const seed = hashOf(`daily${when}${al.join('')}${heroTeam()?.ids.join('') ?? ''}`, s.stage);
@@ -2552,7 +2673,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (s.stage === 1) topic = 'first';
     else if (fallen.length) { topic = 'loss'; vars.name = name(fallen[0]); sub = rel(speaker, fallen[0]); }
     // 12-16 本人：「給水所に行かせて」ばかりだった→危ない時はいつも、弱っている時は3回に1回だけ。ほかはふだんの話
-    else if (lsDanger(s.p[byLow[0]].g) === 'danger' || (lsDanger(s.p[byLow[0]].g) !== 'safe' && hashOf('need', s.stage) % 3 === 0)) { topic = 'need'; speaker = byLow[0]; vars.room = roomName(needRoom(speaker)); }
+    else if (needOk(byLow[0]) && (lsDanger(s.p[byLow[0]].g) === 'danger' || (lsDanger(s.p[byLow[0]].g) !== 'safe' && hashOf('need', s.stage) % 3 === 0))) { topic = 'need'; speaker = byLow[0]; vars.room = roomName(needRoom(speaker)); needSaid.set(speaker, s.stage); }
     else if (locks.length) {
       topic = 'lock';
       const f = locks.includes('water') ? 'water' : locks.includes('food') ? 'food' : locks[0];
@@ -2605,7 +2726,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     else if (yielded) { topic = 'thanks'; speaker = yielded.to!; vars.what = t('ls.what.yield', { room: roomName(yielded.room ?? 'water') }); }
     else if (cooked) topic = 'cooked';
     else if (meal && mate(meal.who) && meal.who !== 'hero') { topic = 'mealFail'; speaker = al.find((x) => x !== meal.who) ?? speaker; vars.name = name(meal.who!); }
-    else if (lsDanger(s.p[low].g) === 'danger' || (lsDanger(s.p[low].g) !== 'safe' && hashOf('low', s.stage) % 2 === 0)) { topic = 'low'; speaker = low; vars.room = roomName(needRoom(low)); }
+    else if (needSaid.get(low) !== s.stage && (minG(low) < 12 || (lsDanger(s.p[low].g) === 'danger' && needOk(low)) || (lsDanger(s.p[low].g) !== 'safe' && needOk(low) && hashOf('low', s.stage) % 2 === 0))) { topic = 'low'; speaker = low; vars.room = roomName(needRoom(low)); needSaid.set(low, s.stage); }
     if (topic === 'fine') { const d = dailyScript(al, 'end'); if (d) return d; }
     const expr = topic === 'grudge' || topic === 'defied' ? 'wary' : topic === 'thanks' || topic === 'cooked' ? 'smile' : topic === 'sick' ? 'pale' : exprFor(speaker);
     // 体調を崩した本人が主人公なら、仲間が気づかう形（self）。仲間なら本人のつぶやき
@@ -2706,11 +2827,15 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   // ---- いつでも開ける「チーム」「バッグ」（12-14 本人） ----
   /** 開いている小窓（倒れた時などに閉じる：上に重なって「閉じる」が押せなくなるため） */
   const openPanes = new Set<() => void>();
+  /** 見るだけの画面（チーム・バッグ）。卓の画面が後から開く時は先に閉じる（下に残ると×が卓の画面に隠れて押せない。12-15 本人） */
+  const peekPanes = new Set<() => void>();
+  let lastPaneClose: (() => void) | null = null;
   function openPane(build: (close: () => void) => HTMLElement[], cls = '', onClose?: () => void) {
     const box = h('div', { class: `ls-pane ${cls}` });
     const el = h('div', { class: 'ls-overlay' }, box);
     let closed = false;
-    const close = () => { if (closed) return; closed = true; openPanes.delete(close); closeLayer(layer); onClose?.(); };
+    const close = () => { if (closed) return; closed = true; openPanes.delete(close); peekPanes.delete(close); closeLayer(layer); onClose?.(); };
+    lastPaneClose = close;
     const layer = openLayer(el, { name: 'lsPane', pausesClock: false, onCancel: close });
     openPanes.add(close);
     const paint = () => box.replaceChildren(...build(() => close()));
@@ -2763,6 +2888,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         ...(g?.ids ?? []).map(row),
         h('div', { class: 'ls-pane-note' }, t('ls.team.note2'))];
     }, 'ls-pane-big ls-team');
+    if (lastPaneClose) peekPanes.add(lastPaneClose);
   }
   /** 中身の絵（リアルな物。乾パンは缶と袋、調理する物は肉・魚・卵を順に。ほかは1枚） */
   const ITEM_BIG: Partial<Record<LsItem, string[]>> = { water: ['ls_item_water'], bread: ['ls_item_bread_can', 'ls_item_bread_bag'], cook: ['ls_item_cook_meat', 'ls_item_cook_fish', 'ls_item_cook_egg'] };
@@ -2846,6 +2972,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         h('div', { class: 'ls-bagv-body' }, h('div', { class: 'ls-bagv-left' }, bag, hand, tonight, worn, pk), detail),
         h('div', { class: 'ls-pane-note' }, t('ls.bag.note'))];
     }, 'ls-pane-big ls-bagv');
+    if (lastPaneClose) peekPanes.add(lastPaneClose);
   }
   /** ポケットの物の説明と、使う所（12-15 隠しアイテム。魔法瓶は飲む・分ける、二重底は底を開ける） */
   function pocketDetail(x: LsHidden | 'flashlight', close: () => void, paint: () => void): HTMLElement {
@@ -3025,6 +3152,9 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     dead = true;
     coldEl?.remove();
     coldEl = null;
+    mapEl?.remove();
+    mapEl = null;
+    G.camFocus = null;
     Sound.amb(null);
     closeBoard();
     for (const c of [...openPanes]) c();
