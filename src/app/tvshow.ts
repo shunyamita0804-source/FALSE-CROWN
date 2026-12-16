@@ -5,6 +5,7 @@
  * - 告白部屋：夜 21:00〜23:00 のどこかで番組スタッフに呼ばれる（行く・断る）。NPC の本音も夜ごとに撮られる。
  * - 合コンの夜：生活棟にセリーヌかランスがいる夜（DAY 2 から、1 大会 1 回）、夕食の時間に。主人公が奈落棟なら主人公抜きで済む。
  */
+import { unlockCastBy } from './castUnlock';
 import { G, setFieldBgm } from './game';
 import { fillLine, toStory } from './life';
 import { Sound } from '../audio/audio';
@@ -523,7 +524,8 @@ async function playConfession(): Promise<void> {
       { label: C.go, value: true, kind: 'primary' },
       { label: C.skip, value: false, kind: 'secondary', hint: C.skipHint },
     ], { cancel: false });
-    if (!go) { tv.confSkipped.push(s.day); G.save(); return; }
+    // 告白部屋で「告白しない」（今夜は断る）：初回ロックの参加者の解放（core/castUnlock.ts、2026-12-16）
+    if (!go) { tv.confSkipped.push(s.day); G.save(); unlockCastBy('confSkip'); return; }
     const first = tv.confCalled.length === 0;
     // アレンは本物の番組のファン。初めて呼ばれた時、同じ部屋にいれば食いつく
     const allen: NpcId = 'npc_17_allen';
@@ -548,6 +550,8 @@ async function playConfession(): Promise<void> {
       if (!cands.length) continue;
       const v = await cf.pick(C.q[k], C.staff, cands.map((id) => ({ value: id, label: nameOf(s, id), face: id })), 6);
       answers.push({ kind: k, who: v as CharId });
+      // 告白部屋で「気になっている人」を答えた＝誰かへの告白：初回ロックの参加者の解放
+      if (k === 'love') unlockCastBy('confess');
       await cf.say(s.hero.name, fillT(s, C.say[k as 'trust' | 'wary' | 'love' | 'rival'], { a: v as CharId }), HERO_EXPR[k]);
     }
     for (const l of C.out) await cf.say('', fillT(s, l.t));

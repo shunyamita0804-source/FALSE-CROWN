@@ -91,7 +91,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   await page.getByRole('button', { name: 'わかった', exact: true }).tap(); await W(600);
 
   // 監獄棟：新しい大会で、主人公は監獄棟。ゲームホールから共同牢へ入る
-  const b1 = await boot('監獄棟へ（初めての案内）');
+  const b1 = await boot('奈落棟へ（初めての案内）');
   check('開発メニューから DAY1 の棟分けの後（監獄棟）', b1.phase === 'house' && b1.room === 'main_arena' && b1.house === 'prison', JSON.stringify(b1));
   await W(1000);
   await enter('main_arena', 'prison_cells');

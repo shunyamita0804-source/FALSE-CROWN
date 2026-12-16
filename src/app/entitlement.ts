@@ -68,6 +68,12 @@ export function setDevLocks(on: boolean): void {
 /** 製品版の決まりで判定するか */
 const productRules = (): boolean => CHANNEL === 'product' || devLocks();
 
+/**
+ * 1 周目の参加者の初回ロック（core/castUnlock.ts、2026-12-16）を効かせるか。製品版はいつも、開発版は「製品版の鍵」を見る時だけ
+ * （開発者メニューの「製品版の鍵：見ない」で、ロック中の人も含めて抽選・選択できる）
+ */
+export const castLocksOn = (): boolean => productRules();
+
 /** 本編はいつも全部遊べる（無料＋広告）。古い呼び出しのために残す */
 export function fullUnlocked(): boolean {
   return true;
