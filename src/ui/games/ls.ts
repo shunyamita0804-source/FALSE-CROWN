@@ -176,6 +176,7 @@ export function eventText(e: LsEvent, name: (id: CharId) => string): string | nu
     case 'shown': return `${t('ls.ev.shown', { name: nm })}${e.hids?.length ? `　${t('ls.ev.shownHid', { items: e.hids.map((x) => hidName(x)).join('・') })}` : ''}`;
     case 'stash': return t('ls.ev.stash', { name: nm, items: itemsText(e.bag) });
     case 'clean': return t('ls.ev.clean', { name: nm });
+    case 'stashAct': return t(`ls.ev.stashAct${e.n ?? 1}`, { name: nm, to, items: itemsText(e.bag) });
     case 'refused': return t('ls.ev.refused', { name: nm });
     case 'appeal': return t('ls.ev.appeal', { name: nm, to, item: itemName(e.item ?? 'water'), reason: t(`ls.appeal.r.${e.reason ?? 'team'}`) });
     case 'gave': return t('ls.ev.gave', { name: nm, to, items: itemsText(e.bag) });
@@ -348,8 +349,11 @@ function statusScreen(v: LsView, o: LsBoardOpts): HTMLElement {
     if (me.ready) row.append(h('span', { class: 'ls-note' }, t('ls.meet.waitOthers')));
     else {
       const rb = redButton(t('ls.meet.decide'), { size: 150, cls: 'ls-st-red' });
-      rb.setDisabled(!me.plan);
-      rb.el.addEventListener('click', () => { if (me.plan) (o.decide ?? (() => o.act({ t: 'ready' })))(); });
+      // 12-16 本人：仲間2人の行き先が出そろうまで決められない（先に押して、見ないまま決めさせるずるを防ぐ）
+      const waiting = v.members.some((m) => m.alive && m.id !== v.me && !m.plan);
+      rb.setDisabled(!me.plan || waiting);
+      if (waiting && me.plan) row.append(h('span', { class: 'ls-note' }, t('ls.meet.waitPlans')));
+      rb.el.addEventListener('click', () => { if (me.plan && !waiting) (o.decide ?? (() => o.act({ t: 'ready' })))(); });
       row.append(rb.el);
     }
   } else row.append(h('div', { class: 'ls-note' }, t('ls.dead.note')));
@@ -490,7 +494,7 @@ function buildAct(v: LsView, o: LsBoardOpts, el: HTMLElement) {
       // 毛布・暖房は隠せない（持ち帰った数がそのまま見える）。ほかは数を言う（手に入れた数は右に小さく）
       const its = all.filter((it) => !LS_TODAY.includes(it) && (it === 'water' || it === 'bread' || it === 'kairo' || got[it] > 0 || n[it] > 0));
       for (const it of its) el.append(h('div', { class: 'ls-c-step' }, itemIcon(it), h('span', null, itemName(it)), stepper(n[it], 0, 9, (x) => { n[it] = x; o.rerender(); }, n[it] > got[it] ? 'out' : ''), h('small', null, t('ls.declare.got', { n: got[it] }))));
-      for (const it of all.filter((x) => LS_TODAY.includes(x) && got[x] > 0)) el.append(h('div', { class: 'ls-c-step' }, itemIcon(it, got[it]), h('span', null, itemName(it)), h('small', null, t('ls.declare.visible'))));
+      for (const it of all.filter((x) => LS_TODAY.includes(x) && got[x] > 0)) el.append(h('div', { class: 'ls-c-step' }, itemIcon(it, got[it]), h('span', null, itemName(it)), h('small', null, t('ls.declare.visibleOne'))));
       pick(t('ls.report.ok'), () => { L.decl = undefined; o.act({ t: 'declare', n: { ...n } }); }, { primary: true });
       note('ls.report.note');
       return;
@@ -528,9 +532,11 @@ function buildAct(v: LsView, o: LsBoardOpts, el: HTMLElement) {
       const mb = fixBag(mine.bag);
       const its = LS_SHARE.filter((it) => mb[it] > 0);
       const used = (it: LsShare) => all.reduce((n, m) => n + (alloc[m.id][it] ?? 0), 0);
-      el.append(h('div', { class: 'ls-c-sheet' },
-        h('div', { class: 'ls-c-sheet-row head' }, h('span', null), ...its.map((it) => h('span', null, itemIcon(it, mine.bag[it] - used(it))))),
-        ...all.map((m) => h('div', { class: 'ls-c-sheet-row' }, h('span', { class: 'ls-c-sheet-who' }, face(m.id, 'ls-face-xs'), o.name(m.id)), ...its.map((it) => stepper(alloc[m.id][it], 0, alloc[m.id][it] + mine.bag[it] - used(it), (x) => { alloc[m.id][it] = x; o.rerender(); }))))));
+      // 12-16 本人：右が切れていた→行を物、列を人に（物が増えても縦に伸びるだけ）
+      el.append(h('div', { class: `ls-c-sheet n${all.length}` },
+        h('div', { class: 'ls-c-sheet-row head' }, h('span', null), ...all.map((m) => h('span', { class: 'ls-c-sheet-who' }, face(m.id, 'ls-face-xs'), h('em', null, o.name(m.id))))),
+        ...its.map((it) => h('div', { class: 'ls-c-sheet-row' }, h('span', { class: 'ls-c-sheet-it' }, itemIcon(it, mine.bag[it] - used(it))),
+          ...all.map((m) => stepper(alloc[m.id][it], 0, alloc[m.id][it] + mine.bag[it] - used(it), (x) => { alloc[m.id][it] = x; o.rerender(); }))))));
       const ok = its.every((it) => used(it) === mine.bag[it]);
       el.append(h('div', { class: 'ls-c-pair' }, button(t('ls.give.fair'), () => { L.alloc = fairAlloc(v, mine.bag); o.rerender(); }, { small: true }), button(t('ls.give.ok'), () => { L.alloc = undefined; o.act({ t: 'give', alloc }); }, { kind: 'primary', disabled: !ok, cls: 'ls-c-btn' })));
       return;

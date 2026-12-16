@@ -29,6 +29,11 @@ export interface HallTalkApi {
   say(text: string, expr?: string): void;
   /** 会話を閉じる */
   close(): void;
+  /**
+   * 今の台詞を読み終えて、画面を押すまで待つ（2026-12-16 本人「会って話した時にタップしてセリフが次に行くように。自動でしかも早く進むから何言ってるか分からない」）。
+   * 会話が閉じられた時もそこで終わる。無い所（古い呼び出し元）は少し待つだけ
+   */
+  next?(): Promise<void>;
 }
 
 /**
@@ -59,7 +64,9 @@ export interface HallHooks {
    * 上から card（今のラウンドの条件など、いつも見せる札）→ 情報 → スクリーンのボタン（最終決定。いちばん目立つ）。
    * 準備完了は帯に出さず、スクリーンの中の「決定」で行う（readyInScreen）。screenLabelNow は今のボタンの文字（決定済みなど）
    */
-  sideStack?: { card?: () => { key: string; build: () => HTMLElement } | null; screenLabelNow?: () => { label: string; done?: boolean }; actions?: { label: string; run: () => void; show: () => boolean; cls?: string }[] };
+  sideStack?: { card?: () => { key: string; build: () => HTMLElement } | null; screenLabelNow?: () => { label: string; done?: boolean }; actions?: { label: string; run: () => void; show: () => boolean; cls?: string }[];
+    /** 並びを右下の行動ボタンの左に横に置く（2026-12-16 本人：ゲートは常時のコマンドを「情報」だけにして、行動ボタンの左の空いた床の上へ） */
+    bottom?: boolean };
   /** ひとりごと（試作）：その人が今つぶやく台詞（無ければ null）。会場が、近くの 1 人ずつ、間をあけて頭の上に出す */
   murmur?(id: NpcId): string | null;
   /** NPC が話しかけに来るのを待つ時間（ミリ秒）。quietStart は段階の始め、quietGap は会話の後（無ければ 1.5 秒・4 秒） */
@@ -87,8 +94,11 @@ export interface HallHooks {
   greet?(npc: NpcId): { text: string; expr?: string } | null;
   /** NPC から話しかけてきた時、会話を開いた直後に出す話（申し出など） */
   opening?(npc: NpcId, api: HallTalkApi): Promise<void>;
-  /** 会議室（相談室 A/B/C）に入った（扉を通った）。これが無い競技では、会議室の扉は通れない */
-  room?(roomId: string): Promise<void>;
+  /**
+   * 会議室（相談室 A/B/C）に入った（扉を通った）・卓の席に座った。これが無い競技では、会議室の扉は通れない。
+   * via は入り方（'door'＝扉から入った、'seat'＝席に座った・卓の行動ボタン）。省くと前と同じ（扉でも開く）
+   */
+  room?(roomId: string, via?: 'door' | 'seat'): Promise<void>;
   /** 会議室の扉を通ってよいか（入れない時は理由を出して false） */
   canEnterRoom?(roomId: string): boolean;
   /** 主人公が会議室から出た */
@@ -97,6 +107,11 @@ export interface HallHooks {
   reopenRoom?(): void;
   /** 管理人の窓口（受付室）を開く競技は、売るものを渡す（ui/desk.ts）。あると、ホールと受付室の間の扉を通れる */
   desk?: DeskHooks;
+  /**
+   * 受付台（受付係）に話しかけた時に、窓口の列に並ばず、すぐこれを開く（クラウン・ゲートの門を選ぶ大画面。2026-12-16 本人
+   * 「門を選ぶのは受付室に固定。受付嬢に話すと大画面に今の門の情報、その下に赤・青・白のボタン」）。締切の前に並んで間に合わない、を作らない
+   */
+  reception?(): Promise<void>;
   /** 準備完了（この段階の自分の操作を終える） */
   ready(): void;
   /** 準備完了にしているか（締切の前なら取り消して続けられる） */
@@ -105,6 +120,8 @@ export interface HallHooks {
   unready?(): void;
   /** まだ準備完了でない、ほかの人の数 */
   waitingFor?(): number;
+  /** 準備完了の後の「ほかの◯人を待っています」の文を差し替える（ゲートは「登録」。2026-12-16） */
+  waitingText?(n: number): string;
   /** 帯に「準備完了」を出さない（クラウン・クエスト：実時間の競技で、終わりは鍵 3 つかギブアップ） */
   noReady?: boolean;
   /** 会議室の卓の行動ボタンの文字（無ければ「作戦」「卓で作戦を話す」）。インサイトは「相談」「相談の画面を開く」 */
@@ -241,7 +258,7 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
     // 縦一列（ゲート）：札 → 情報 → 門を選ぶ。準備完了はスクリーンの中の「決定」
     // 札の下に、その時だけ出す操作（ゲートの「会議を開く」：組んだ仲間がいる間だけ）
     const actBtns = (stack?.actions ?? []).map((a) => ({ a, el: button(a.label, () => { if (topLayer() || G.heroBusy) return; Sound.se('select'); a.run(); render(); }, { small: true, cls: `hall-stack-act${a.cls ? ` ${a.cls}` : ''}` }) }));
-    const side = stack ? h('div', { class: 'hall-side stack' }, cardEl, subRow, ...actBtns.map((b) => b.el), recBtn, screenBtn) : h('div', { class: 'hall-side' }, pickEl, subRow, screenBtn);
+    const side = stack ? h('div', { class: `hall-side stack${stack.bottom ? ' bottom' : ''}` }, cardEl, subRow, ...actBtns.map((b) => b.el), recBtn, screenBtn) : h('div', { class: 'hall-side' }, pickEl, subRow, screenBtn);
     // 待つだけの時間の 10 秒（idleSkip）。文字だけ書き換える（押している最中に作り直すと、押した指が外れる）
     const skipText = h('span', { class: 'hall-skip-text' });
     const skipGo = h('button', { class: 'hall-skip-btn go', type: 'button', onclick: () => { Sound.se('select'); skipFire(); } }, t('hall.skip.now'));
@@ -303,7 +320,7 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       screenBtn.classList.toggle('urge', !!urge);
       clear(note);
       if (urge) note.append(h('div', { class: 'hall-urge' }, urge));
-      if (isReady) { const n = hooks.waitingFor?.() ?? 0; note.append(h('div', { class: 'hall-wait' }, n > 0 ? t('hall.waiting', { n }) : t('hall.allSet'))); }
+      if (isReady) { const n = hooks.waitingFor?.() ?? 0; note.append(h('div', { class: 'hall-wait' }, hooks.waitingText ? hooks.waitingText(n) : n > 0 ? t('hall.waiting', { n }) : t('hall.allSet'))); }
       for (const l of hooks.notes(waiting)) if (!shown.has(l)) { shown.add(l); toastQueue.push(l); }
       const now = performance.now();
       if (now >= toastUntil) {

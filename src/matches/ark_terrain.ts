@@ -1,4 +1,4 @@
-/** Physical floor traced against the delivered v02 backdrops (image pixels, never roof/window faces). */
+/** Physical floor traced against the delivered v02 backdrops (image pixels, never roof/window faces). 動力室の左上の段は 12-16 に 496→384、入口の通路は 109→108 行まで（通路の下端と部屋の床の間の行き止まりの 1 マスと、床の中に突き出た壁の柱をなくした） */
 import contract from '../../resources/ark_1209/room_contract.json';
 export type TerrainPoint={x:number;y:number};
 export const ARK_ROOM_FLOORS:Record<keyof typeof contract,number[][]>={
@@ -8,11 +8,11 @@ export const ARK_ROOM_FLOORS:Record<keyof typeof contract,number[][]>={
  storage:[[64,392],[1984,392],[1984,1344],[1216,1344],[1216,1600],[64,1600]],
  garden:[[64,1024],[144,864],[320,752],[512,728],[2032,728],[2256,800],[2432,1024],[2432,1856],[1984,2368],[448,2368],[64,1984]],
  lab:[[64,492],[2048,492],[2048,1664],[64,1664]],
- power:[[336,320],[1450,320],[1450,704],[180,704],[180,496],[336,496]],
+ power:[[336,320],[1450,320],[1450,704],[180,704],[180,384],[336,384]],
 };
 /** Explicit floor thresholds cut through the painted north/side wall at existing public connections. */
 export const ARK_ENTRY_LANES=[
- [31,9,39,11],[23,39,25,47],[59,41,61,47],[13,78,15,91],[56,106,60,109],
+ [31,9,39,11],[23,39,25,47],[59,41,61,47],[13,78,15,91],[56,106,60,108],
 ] as const;
 export const ARK_DEPOSIT_DOCKS=[
  {id:'lounge',key:'lounge_south_w',terminal:{x:12,y:30}},

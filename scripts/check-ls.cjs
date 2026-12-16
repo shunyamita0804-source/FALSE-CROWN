@@ -295,6 +295,14 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     await page.waitForTimeout(2100); await shot('01f-enter-door');
     await page.waitForTimeout(900); await shot('01g-enter-walk');
     s = await snap(); if (s.ls.phase !== 'meet' || s.ls.teams !== 3) throw Error('formation did not finish ' + JSON.stringify(s.ls));
+    // 12-16：1ステージ目は共用部屋の案内（カメラが扉などを順に映す）→ 2枚撮って飛ばす
+    await page.locator('.ls-tour').waitFor({ state: 'visible', timeout: 8000 });
+    await page.waitForTimeout(900); await shot('01h-tour-water');
+    for (let k = 0; k < 5; k++) { await page.locator('.ls-tour').click({ position: { x: 200, y: 100 } }); await page.waitForTimeout(150); }
+    await page.waitForTimeout(900); await shot('01i-tour-kitchen');
+    await page.locator('.ls-tour-skip').click(); await page.waitForTimeout(600);
+    if (await page.locator('.ls-tour').count()) throw Error('tour left');
+    await shot('01j-minimap');
     // 12-14：部屋に入るとまずアップ絵の会話（いつもの会話の画面→いつもの選択の窓で返事3つ→相手の返事・もう一人の一言）
     await page.locator('.dlg-screen').waitFor({ state: 'visible', timeout: 8000 });
     await page.waitForTimeout(500); await shot('02-up-start');
@@ -332,7 +340,16 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     await shot('02-kitchen-edge');
     // 12-14 本人：コマンドで移動しない。卓のそばへ歩くと、自分の丸椅子に座って会議
     if (await page.getByRole('button', { name: /^(卓に着く|卓に座って待つ)$/ }).count()) throw Error('move command still shown');
-    await setPos(10, 10); await walk('ArrowUp', 400);
+    // 12-15 本人「会議の前にチームの画面の×が押せない」：歩いている間に開いて×で閉じる → 開いたまま会議の時間になっても×で閉じられる
+    await tap(/^チーム$/); await page.locator('.ls-pane').waitFor({ state: 'visible', timeout: 3000 });
+    await page.locator('.ls-pane .ls-x').tap(); await page.waitForTimeout(300);
+    if (await page.locator('.ls-pane').count()) throw Error('team pane did not close (walk)');
+    await tap(/^チーム$/); await page.locator('.ls-pane').waitFor({ state: 'visible', timeout: 3000 });
+    await setPos(10, 8.6); await tick(330); await page.waitForTimeout(400); await shot('02-team-at-meet');
+    console.log('team-at-meet', JSON.stringify(await page.evaluate(() => ({ panes: document.querySelectorAll('.ls-pane').length, board: !!document.querySelector('.ls-statusv'), gather: window.__lsGather?.() }))));
+    if (await page.locator('.ls-pane .ls-x').count()) { await page.locator('.ls-pane .ls-x').tap({ timeout: 4000 }).catch((e) => { throw Error('team × blocked at meet ' + String(e).slice(0, 300)); }); await page.waitForTimeout(300); }
+    if (await page.locator('.ls-pane').count()) throw Error('team pane did not close (meet)');
+    if ((await page.evaluate(() => window.__lsGather?.())) !== 'table') { await setPos(10, 10); await walk('ArrowUp', 400); }
     await page.locator('.ls-statusv').waitFor({ state: 'visible', timeout: 5000 });
     const seated = await page.waitForFunction(() => !!window.__fc.G.state.actors.hero.seat, null, { timeout: 3000 }).then(() => true, () => false);
     if (!seated) throw Error('hero not seated on the stool ' + JSON.stringify(await page.evaluate(() => { const G = window.__fc.G.state; const a = G.actors.hero; const st = G.match.state; return { pos: a.pos, step: !!a.step, path: a.path.length, seat: a.seat, idx: st.teams[st.p.hero.team].ids.indexOf('hero'), phase: st.phase, gather: window.__lsGather && window.__lsGather() }; })));
@@ -393,7 +410,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
       await page.evaluate((k) => { const p = window.__fc.G.state.match.state.p.hero; p.hid = k.hid; p.light = k.light; p.slot = undefined; }, keepHid);
     }
     // 申告まで進める（ほかの人は早送り）
-    let lastKey = '';
+    let lastKey = ''; let storyN = 0;
     for (let k = 0; k < 700; k++) {
       s = await snap(); if (!s.ls || s.ls.phase === 'done' || !s.ls.hero.alive) break;
       const key = `${s.ls.stage}-${s.ls.phase}`;
@@ -413,7 +430,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
         await shot('06-resumed');
         continue;
       }
-      if (s.top === 'lsDead') { await page.locator('.ls-dead .btn').first().tap(); await page.waitForTimeout(200); continue; }
+      if (s.top === 'lsDead') { await page.evaluate(() => document.querySelector('.ls-dead .btn')?.click()); await page.waitForTimeout(200); continue; }
       // 12-15 本人：ゲージの上がり方の大画面（押すと閉じる）
       if (s.top === 'lsGain') { const k = 'gain-' + s.ls.phase; if (!shots.has(k)) { shots.add(k); await page.waitForTimeout(1300); await fits(k); await shot(`05-${s.ls.stage}-${k}`); } await page.locator('.ls-gain-bg').click(); await page.waitForTimeout(250); continue; }
       // 12-15 本人：食事は作った人が鍋を卓へ運び、全員が席に着いてから、水を何本飲むか決めて食べる
@@ -431,6 +448,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
         if (!shots.has('mealtable')) { shots.add('mealtable'); await page.waitForTimeout(1500); await shot('05-meal-table'); }
         await tick(10); continue;
       }
+      if ((s.top === 'story' || s.top === 'choose') && (storyN = (storyN || 0) + 1) < 40) console.log('story', s.ls.stage, s.ls.phase, s.top, JSON.stringify(await page.evaluate(() => (document.querySelector('.dlg-box')?.textContent || document.querySelector('.choose-dlg')?.textContent || '').slice(0, 60))));
       if (s.top === 'story' || s.top === 'choose') { if (!shots.has('upend') && s.ls.phase === 'next') { shots.add('upend'); await page.waitForTimeout(400); await shot('05-up-end'); } if (s.top === 'choose') await page.locator('.choose-dlg .choice-row .btn').first().click(); else await page.locator('.dlg-box').last().click(); await page.waitForTimeout(200); continue; }
       // 朝（12-14 本人）：寝室から出たら「次の部屋」の扉へ歩いて進む。下の引き戸から全員が入ってくる
       if (s.ls.phase === 'meet' && !s.top && (await page.evaluate(() => window.__lsGather?.())) === 'morning') {
@@ -605,7 +623,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     if (s.ls && s.ls.phase !== 'done') {
       for (let k = 0; k < 400 && (await snap()).ls?.phase !== 'done'; k++) {
         const top = (await snap()).top;
-        if (top === 'lsDead') { if (!shots.has('dead')) { shots.add('dead'); await page.waitForTimeout(400); await fits('dead'); await shot('07-dead'); } await page.locator('.ls-dead .btn').first().tap(); await page.waitForTimeout(200); continue; }
+        if (top === 'lsDead') { if (!shots.has('dead')) { shots.add('dead'); await page.waitForTimeout(400); await fits('dead'); await shot('07-dead'); } await page.evaluate(() => document.querySelector('.ls-dead .btn')?.click()); await page.waitForTimeout(200); continue; }
         if (top === 'lsBoard') await page.keyboard.press('Escape');
         await page.evaluate(() => window.__lsSkip?.());
         if (!(await auto())) await tick(30);

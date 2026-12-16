@@ -393,7 +393,7 @@ export function lsBedroom(host: LsBedHost) {
   /** 朝へ：最後のつぶやきを聞かせてから（最大 2.8 秒） */
   async function night() {
     if (!on) return;
-    // 12-15 本人：主人公が寝ても、まだ立っている人がいるのに朝にしない。全員が寝床まで歩いて横になるのを見せてから（長くても9秒）
+    // 12-15 本人：主人公が寝ても、まだ立っている人がいるのに朝にしない。全員が寝床まで歩いて横になるのを見せてから（長くても5秒。12-16 本人：倒れる前に長く止まっていた）
     const t0 = performance.now();
     // 最後に決めた人は、決めた瞬間に朝になっていることがある：前の夜の寝床（lastNight）から立つ所を出す
     const ln = team()?.lastNight;
@@ -406,7 +406,7 @@ export function lsBedroom(host: LsBedHost) {
     for (;;) {
       const rest = alive().filter((id) => id !== 'hero' && game.actors[id]?.pos.room === LS_BED && !lying.has(id) && lastSpot.has(id));
       if (!rest.length || !on) break;
-      if (performance.now() - t0 > 9000) { for (const id of rest) lieDown(id); break; }
+      if (performance.now() - t0 > 5000) { for (const id of rest) lieDown(id); break; }
       for (const id of rest) {
         const a = game.actors[id];
         const to = lastSpot.get(id)!;
@@ -414,6 +414,13 @@ export function lsBedroom(host: LsBedHost) {
         else if (!a.path.length && !a.step) setPathTo(game, a, to.x, to.y);
       }
       await new Promise<void>((r) => window.setTimeout(r, 120));
+    }
+    // 12-16 本人：全員が横になった後、おのおの一人で寝た夜だけ、まだ起きている2人のひそひそ話が聞こえる（寝たふり）
+    const m = alive().filter((id) => id !== 'hero');
+    const paired = (ln?.beds ?? []).some((b) => b.people.length >= 2);
+    if (!whispered && on && s.p.hero.alive && heroHere() && m.length === 2 && !paired) {
+      whispered = true;
+      await new Promise<void>((res) => { if (!startFeign(m[0], m[1], res)) res(); });
     }
     const left = Math.max(0, ...notes.map((n) => n.until - game.simTime));
     // この間は話しかけ・調べるを止める（透明な幕）
@@ -433,12 +440,9 @@ export function lsBedroom(host: LsBedHost) {
     if (p.alive && p.bed !== undefined && !lying.has('hero') && !away.has('hero')) lieDown('hero');
     heroVisit();
     refreshNotes();
-    // 先に横になった：まだ起きている2人の話し声（ステージに1回）
-    const m = mates();
-    if (!whispered && lying.has('hero') && m.length === 2 && m.every((id) => s.p[id].bed === undefined && !(team()?.bedAsks ?? []).some((x) => x.from === id))) {
-      whispered = true;
-      startFeign(m[0], m[1]);
-    }
+    // 12-16 本人：ひそひそ話は全員が横になってから（night()）。2人で寝た夜は聞こえない
+    // 足元まで来た人は2人の方を向く（12-16 本人：横を向いていた）
+    for (const [id, w] of away) if ((w.st === 'there' || w.st === 'said') && game.actors[id] && !game.actors[id].step) game.actors[id].pos.dir = 'up';
     // 頼まれた（主人公が寝ている布団へ）
     const g = team();
     const ask = (g?.bedAsks ?? []).find((x) => x.to === 'hero');
@@ -568,9 +572,10 @@ export function lsBedroom(host: LsBedHost) {
   const canTatami = () => on && heroHere() && s.phase === 'sleep' && !feign && s.p.hero.alive && s.p.hero.bed === undefined && !(team()?.bedAsks ?? []).some((x) => x.from === 'hero');
 
   // ---- 寝たふり（まだ起きている2人の話） ----
-  function startFeign(a: CharId, b: CharId) {
+  function startFeign(a: CharId, b: CharId, done?: () => void): boolean {
     const lines = host.whisper(a, b);
-    if (!lines.length) return;
+    if (!lines.length) return false;
+    feignDone = done ?? null;
     holdUntil = s.t + 2400 + lines.length * 3200;
     const text = h('div', { class: 'ls-wall-line' }, '……');
     const el = h('div', { class: 'ls-overlay ls-wall' }, h('div', { class: 'ls-wall-box' },
@@ -586,12 +591,17 @@ export function lsBedroom(host: LsBedHost) {
       text.replaceChildren(...shown.slice(-3).map((x, i, arr) => h('div', { class: i === arr.length - 1 ? 'now' : 'old' }, x)));
     }, 1400 + k * 3200));
     window.setTimeout(() => { if (feign) endFeign(); }, 1400 + lines.length * 3200 + 1600);
+    return true;
   }
+  let feignDone: (() => void) | null = null;
   function endFeign() {
     if (!feign) return;
     closeLayer(feign.layer);
     feign = null;
     holdUntil = 0;
+    const d = feignDone;
+    feignDone = null;
+    d?.();
   }
 
   // ---- 左上の札 ----

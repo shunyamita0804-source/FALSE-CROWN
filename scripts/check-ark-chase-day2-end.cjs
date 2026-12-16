@@ -52,6 +52,12 @@ const fs = require('node:fs');
     await door('main_arena', 'to_reception');
     await page.evaluate(() => { const { G, rooms } = window.__fc; const ins = rooms.reception.inspects.find((i) => i.event === 'reception_desk'); G.state.actors.hero.pos = { room: 'reception', x: ins.x, y: ins.y, dir: 'up' }; G.interact({ kind: 'inspect', ins }); });
     for (const name of ['タブレットを受け取る', '役職希望を選び、タブレットを起動', '希望せずランダムで参加', '電源を入れる', '役職を確認した']) {
+      if (name === '電源を入れる') {
+        // 12-15 の携帯ライト（メダルがある時だけ聞かれる）は借りない
+        const power = page.getByRole('button', { name, exact: true }), noLight = page.getByRole('button', { name: '借りない', exact: true });
+        await power.or(noLight).first().waitFor({ state: 'visible', timeout: 15000 });
+        if (await noLight.isVisible().catch(() => false)) await noLight.tap();
+      }
       await page.getByRole('button', { name, exact: true }).tap({ timeout: 15000 });
       await page.waitForTimeout(name === '電源を入れる' ? 900 : 250);
     }

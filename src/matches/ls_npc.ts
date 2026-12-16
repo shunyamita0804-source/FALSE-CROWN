@@ -12,7 +12,7 @@ import { CC, ccAi, ccValid, type CcState } from './cc';
 import { skill, type AiCtx } from './types';
 import type { CharId } from '../data/characters';
 import conf from '../data/ls.json';
-import { bagAll, bagSum, emptyBag, fixBag, itemsOf, LS_CARRY, LS_OPEN, LS_SHARE, LS_TODAY, LS_USE, lsDanger, lsFill, lsItemGain, lsNeedEat, lsProjected, lsSleepGain, type Bag, type Gauge, type LsDest, type LsMemberView, type LsMove, type LsReason, type LsRoom, type LsShare, type LsTalkKind, type LsView, type LsCall, type LsItem, type LsAskKind } from './ls';
+import { bagAll, bagSum, emptyBag, fixBag, itemsOf, LS_CARRY, LS_OPEN, LS_SHARE, LS_STAGES, LS_TODAY, LS_USE, lsDanger, lsFill, lsItemGain, lsNeedEat, lsProjected, lsSleepGain, type Bag, type Gauge, type LsDest, type LsMemberView, type LsMove, type LsReason, type LsRoom, type LsShare, type LsTalkKind, type LsView, type LsCall, type LsItem, type LsAskKind } from './ls';
 
 const A = conf.approved;
 const P = conf.provisional;
@@ -134,7 +134,9 @@ function enterMove(v: LsView, ctx: AiCtx): LsMove {
   const P2 = ctx.personality;
   const used = new Set(v.used);
   const plan = me.plan ?? 'stay';
-  const free = (d: LsDest) => d === 'stay' || ((LS_OPEN as LsDest[]).includes(d) && !used.has(d as LsRoom) && !(v.locks ?? []).includes(d as never));
+  // 12-16 本人：会議で仲間の行き先に決まった部屋には入れない（先回りの締め出しはしない）
+  const reserved = (d: LsDest) => v.members.some((m) => m.id !== v.me && m.alive && m.plan === d && !(m.room && m.room !== d));
+  const free = (d: LsDest) => d === 'stay' || ((LS_OPEN as LsDest[]).includes(d) && !used.has(d as LsRoom) && !(v.locks ?? []).includes(d as never) && !reserved(d));
   // 背くか：危ないのに、決まった部屋が自分のいちばん低いゲージを戻さない時。欲・道徳・忠誠で揺れ方が変わる。外されている人はもう少し
   const pr = projOf(v, me);
   const lk = lowKey(pr);
@@ -152,7 +154,7 @@ function enterMove(v: LsView, ctx: AiCtx): LsMove {
   }
   if (free(plan)) return { t: 'enter', room: plan };
   // 締め出された：空いている部屋のうち、自分にいちばん要る所へ。無ければ残る
-  const opts = GATHER.filter((r) => !used.has(r) && !(v.locks ?? []).includes(r as never)).sort((a, b) => pr[gaugeKey(a)!] - pr[gaugeKey(b)!]);
+  const opts = GATHER.filter((r) => free(r)).sort((a, b) => pr[gaugeKey(a)!] - pr[gaugeKey(b)!]);
   return { t: 'enter', room: opts[0] ?? 'stay' };
 }
 
@@ -233,7 +235,7 @@ function infoMove(v: LsView, ctx: AiCtx): LsMove {
   const made = v.ic.calls ?? 0;
   // 段階③：故障工作（次のステージの自分のチームの端末を壊す）。外されている策士が、仲間に情報を渡さないため。物のやり取りをしたステージはできない
   const traded = v.calls.some((c) => c.stage === v.stage && c.res === 'yes' && (c.kind === 'gift' || c.kind === 'beg' || c.kind === 'swap'));
-  if (!waiting && !traded && v.stage < 7 && !broken.includes('chill') && lsOutsider(v, ctx) && P2.scheming >= 55 && ctx.rng.chance(c01(0.12 + (P2.scheming - 55) / 200 - P2.morality / 600))) {
+  if (!waiting && !traded && v.stage < LS_STAGES && !broken.includes('chill') && lsOutsider(v, ctx) && P2.scheming >= 55 && ctx.rng.chance(c01(0.12 + (P2.scheming - 55) / 200 - P2.morality / 600))) {
     return { t: 'sabo', fn: ctx.rng.chance(0.5) ? 'supply' : 'comms' };
   }
   if (!waiting && made < 2 && snap.length && !broken.includes('comms') && ctx.rng.chance(made === 0 ? 0.9 : 0.4)) {

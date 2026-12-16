@@ -36,7 +36,9 @@
     "crossTalk": "desk",
     "dealPay": true,
     "_othersMarksNote": "ほかのチームの○×を会議室の壁に回答のたびに出すか（2026-12-11 本人の実機「他のチームの○×がつかない」。false で前の形＝答え合わせまで「回答済み」だけ）。答えの言葉は出さない",
-    "othersMarks": true
+    "othersMarks": true,
+    "_privateChatNote": "個別チャット（端末）を使うか（2026-12-16 本人「個別チャットは無くしましょう。その代わりチームの議論を増やす」で false）。false の時、他チームとのやり取りは部屋を出て扉をノックして呼び出す・相手が会議室の前まで呼びに来る形だけ。仕組みは残してあるので true で前の形に戻る",
+    "privateChat": false
   },
   "npc": {
     "_note": "CPU の推理と交渉の係数（仮。自動対戦で決める）",
@@ -78,6 +80,8 @@
     "dealLieChance": 0.85,
     "xhintBond": 45,
     "xhintChance": 0.7,
-    "giftBond": 62
+    "giftBond": 62,
+    "_helpTell": "組んでいない別チームの人に、当てた答えを呼び出して教える基本の確率（2026-12-16 本人「呼び出して答えを伝える」。道徳心・欲・好意・自分から動くかで上下）",
+    "helpTell": 0.12
   }
 }

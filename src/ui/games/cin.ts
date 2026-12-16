@@ -11,7 +11,7 @@ import { Sound } from '../../audio/audio';
 import { buildCtx } from '../../core/runner';
 import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
-import { CIN, cinOpinion, cinTeamOf, fallbackAlloc, lanePoints, lenFits, norm, OBJECT_REASONS, STAGES, type CinCand, type CinLog, type CinMove, type CinSight, type CinState, type CinTeam, type CinView, type TeamId } from '../../matches/cin';
+import { CIN, cinOpinion, cinPrivateChat, cinTeamOf, fallbackAlloc, lanePoints, lenFits, norm, OBJECT_REASONS, STAGES, type CinCand, type CinLog, type CinMove, type CinSight, type CinState, type CinTeam, type CinView, type TeamId } from '../../matches/cin';
 import { face } from '../art';
 import { tn } from '../../npc/speech';
 import { getLang } from '../../i18n/i18n';
@@ -627,7 +627,7 @@ function callersEl(v: CinView, ui: MatchUi): HTMLElement | null {
 }
 
 /** 個別チャット（手番を使わない。未読の数を出す。2026-12-04 本人） */
-const pmBtn = (v: CinView, watching: boolean): HTMLElement | null => (v.live && !watching && v.myTeam ? cmdBtn(t('cin.pm.btn'), () => openCinPm(), { ghost: true, cls: 'cin-pm-btn', badge: cinPmUnread() || undefined }) : null);
+const pmBtn = (v: CinView, watching: boolean): HTMLElement | null => (cinPrivateChat() && v.live && !watching && v.myTeam ? cmdBtn(t('cin.pm.btn'), () => openCinPm(), { ghost: true, cls: 'cin-pm-btn', badge: cinPmUnread() || undefined }) : null);
 
 /** 相談のコマンド（1 行に 1 つ、幅いっぱい。badge は件数の印） */
 function cmdBtn(label: string, run: () => void, o: { ghost?: boolean; cls?: string; badge?: number } = {}): HTMLElement {

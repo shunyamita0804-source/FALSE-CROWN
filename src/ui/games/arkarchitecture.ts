@@ -1,5 +1,5 @@
 /** Production ARK backgrounds: exact floor topology, textured cutaway walls, streamed tiles. */
-import {ARK_ENTRY_LANES,ARK_ROOM_FLOORS} from '../../matches/ark_terrain';
+import {ARK_ENTRY_LANES,ARK_ROOM_FLOORS,arkTerrain} from '../../matches/ark_terrain';
 import contract from '../../../resources/ark_1209/room_contract.json';
 import {ARK2_AREAS,ARK2_SIZE,ARK2_ROOM,ARK2_ROOM_BOUNDARIES,ark2Ground,ark2InPolygon} from '../../matches/ark_deduction_layout';
 import type {Ark2State} from '../../matches/ark_deduction';
@@ -7,7 +7,10 @@ import {canvasImage,setWorldCanvas,type WorldCanvasDef} from '../worldcanvas';
 
 const url=(f:string)=>`${import.meta.env.BASE_URL}assets/ui/ark/${f}.webp`;
 const TILE=64,CHUNK=512;
-export type ArkWallEdge={x:number;y:number;length:number;vertical:boolean;stone:boolean;partition?:boolean;endX?:number;endY?:number};
+/** back：部屋の絵に描いてある奥の壁の下の線（見えない線として視界・当たりには使うが、壁の絵は重ねない。2026-12-16 本人「壁が重なってる」） */
+export type ArkWallEdge={x:number;y:number;length:number;vertical:boolean;stone:boolean;partition?:boolean;back?:boolean;endX?:number;endY?:number};
+/** 部屋の絵（ark_bg_*_floor_back）の範囲に入っているマスか */
+const inRoomArt=(x:number,y:number)=>Object.values(contract).some(c=>{const px=(x+.5)*64,py=(y+.5)*64;return px>=c.world_origin_px[0]&&px<c.world_origin_px[0]+c.width&&py>=c.world_origin_px[1]&&py<c.world_origin_px[1]+c.height;});
 let edgeCache:ArkWallEdge[]|undefined;
 /** The same floor union used by walking cuts every opening, including T intersections. */
 export function arkArchitectureEdges():ArkWallEdge[]{
@@ -19,7 +22,9 @@ export function arkArchitectureEdges():ArkWallEdge[]{
   const stone=!!area&&['garden','medical','lab','storage'].includes(area.id);
   for(const [dx,dy] of [[0,-1],[0,1],[-1,0],[1,0]]){
    if(ark2Ground({x:x+dx,y:y+dy}))continue;
-   edges.push({x:(x+(dx>0?1:0))*TILE,y:(y+(dy>0?1:0))*TILE,length:TILE,vertical:dx!==0,stone});
+   // 上の線（床の上が壁）で、その上のマスが部屋の絵の奥の壁なら、作った壁は描かない
+   const back=dy<0&&arkTerrain({x,y:y-1})==='wall'&&inRoomArt(x,y-1);
+   edges.push({x:(x+(dx>0?1:0))*TILE,y:(y+(dy>0?1:0))*TILE,length:TILE,vertical:dx!==0,stone,back});
   }
  }
  // Trace sloping room silhouettes from the delivered floor, rather than drawing tile-sized stairs.
@@ -48,11 +53,11 @@ export function arkArchitectureEdges():ArkWallEdge[]{
  for(const e of ARK2_ROOM_BOUNDARIES.filter(e=>!e.opening))edges.push({...e,stone:['garden','medical','lab','storage'].includes(e.room),partition:true});
  // Merge collinear neighbours: panel profiles stay continuous rather than repeating every tile.
  const groups=new Map<string,ArkWallEdge[]>();
- for(const e of edges){const k=`${e.vertical}:${e.vertical?e.x:e.y}:${e.stone}:${!!e.partition}`;const g=groups.get(k)??[];g.push(e);groups.set(k,g);}
+ for(const e of edges){const k=`${e.vertical}:${e.vertical?e.x:e.y}:${e.stone}:${!!e.partition}:${!!e.back}`;const g=groups.get(k)??[];g.push(e);groups.set(k,g);}
  const out:ArkWallEdge[]=[];
  for(const g of groups.values()){
   g.sort((a,b)=>a.vertical?a.y-b.y:a.x-b.x);
-  for(const e of g){const last=out.at(-1);if(last&&last.vertical===e.vertical&&last.stone===e.stone&&last.partition===e.partition&&(e.vertical?last.x===e.x&&last.y+last.length===e.y:last.y===e.y&&last.x+last.length===e.x))last.length+=e.length;else out.push({...e});}
+  for(const e of g){const last=out.at(-1);if(last&&last.vertical===e.vertical&&last.stone===e.stone&&last.partition===e.partition&&last.back===e.back&&(e.vertical?last.x===e.x&&last.y+last.length===e.y:last.y===e.y&&last.x+last.length===e.x))last.length+=e.length;else out.push({...e});}
  }
  return edgeCache=[...out,...diagonal];
 }
@@ -74,12 +79,22 @@ export function installArkArchitecture(s:Ark2State):()=>void{
    const floor=canvasImage(url('ark_corridor_floor_tile'));
    if(floor){g.save();g.beginPath();for(let yy=Math.floor(oy/TILE);yy<Math.ceil((oy+h)/TILE);yy++)for(let xx=Math.floor(ox/TILE);xx<Math.ceil((ox+w)/TILE);xx++)if(ark2Ground({x:xx,y:yy}))g.rect(xx*TILE,yy*TILE,TILE,TILE);g.clip();const pat=g.createPattern(floor,'repeat');if(pat){g.fillStyle=pat;g.fillRect(ox,oy,w,h);}g.restore();}
    for(const a of ARK2_AREAS){const c=contract[a.id as keyof typeof contract],ox=c.world_origin_px[0],oy=c.world_origin_px[1];if(ox>x+w||oy>y+h||ox+c.width<x||oy+c.height<y)continue;
-    const im=canvasImage(url(`ark_bg_${a.id}_floor_back`));if(im){g.save();g.beginPath();a.polygon.forEach(([px,py],i)=>i?g.lineTo(px*TILE,py*TILE):g.moveTo(px*TILE,py*TILE));g.closePath();g.clip();g.beginPath();g.rect(ox,oy,c.width,c.height);for(const [x,y,X,Y] of ARK_ENTRY_LANES)g.rect(x*TILE,y*TILE,(X-x+1)*TILE,(Y-y+1)*TILE);g.clip('evenodd');g.drawImage(im,ox,oy,c.width,c.height);g.restore();}
+    const im=canvasImage(url(`ark_bg_${a.id}_floor_back`));if(im){g.save();g.beginPath();a.polygon.forEach(([px,py],i)=>i?g.lineTo(px*TILE,py*TILE):g.moveTo(px*TILE,py*TILE));g.closePath();g.clip();
+    // 絵の左右の余白（床より外に描いてある横の壁・黒い四角）は出さない：作った横の壁と二重になる（2026-12-16 本人「壁が重なってる」）
+    const fx=ARK_ROOM_FLOORS[a.id as keyof typeof ARK_ROOM_FLOORS].map(p=>p[0]),left=ox+Math.min(...fx)-16,right=ox+Math.max(...fx)+16;
+    g.beginPath();g.rect(left,oy,right-left,c.height);g.clip();
+    g.beginPath();g.rect(ox,oy,c.width,c.height);for(const [x,y,X,Y] of ARK_ENTRY_LANES)for(let ty=y;ty<=Y;ty++)for(let tx=x;tx<=X;tx++)if(arkTerrain({x:tx,y:ty})!=='floor')g.rect(tx*TILE,ty*TILE,TILE,TILE);g.clip('evenodd');g.drawImage(im,ox,oy,c.width,c.height);g.restore();}
    }
    g.restore();
   }}});
  }
+ // 横の壁の高さ（線の上に立てる面）を 1 マスごとに。縦の壁の端は、そこに横の壁があればその面の上の縁にそろえる
+ // （上の端は面の上まで伸ばして角をふさぎ、下の端は面の上で止める＝床や前の壁へ突き出さない。2026-12-16 本人「壁が突き出てる」）
+ const faces=new Map<string,number>();
+ for(const e of arkArchitectureEdges())if(!e.vertical&&e.endX===undefined&&!e.back)for(let x=e.x;x<e.x+e.length;x+=TILE)faces.set(`${x},${e.y}`,Math.max(faces.get(`${x},${e.y}`)??0,e.partition?76:44));
+ const faceAt=(x:number,y:number)=>Math.max(faces.get(`${x-TILE},${y}`)??0,faces.get(`${x},${y}`)??0);
  for(const [i,e] of arkArchitectureEdges().entries()){
+  if(e.back)continue;
   if(e.endX!==undefined&&e.endY!==undefined){
    const rect={x:Math.min(e.x,e.endX)-22,y:Math.min(e.y,e.endY)-22,w:Math.abs(e.endX-e.x)+44,h:Math.abs(e.endY-e.y)+44};
    put(`ark_arch_wall_${i}`,{room:ARK2_ROOM,rect,base:{w:rect.w,h:rect.h},depth:(e.y+e.endY)/2+.1,get:()=>!near(rect.x,rect.y,rect.w,rect.h)?null:{key:'diagonal-profile-v1',draw(g){
@@ -91,7 +106,9 @@ export function installArkArchitecture(s:Ark2State):()=>void{
   }
   // A low profile preserves player visibility. All anchors lie at the actual non-walkable boundary.
   const height=e.partition?76:44;
-  const rect=e.vertical?{x:e.x-16,y:e.y-20,w:32,h:e.length+40}:{x:e.x,y:e.y-height+2,w:e.length,h:height};
+  const top=faceAt(e.x,e.y),bottom=faceAt(e.x,e.y+e.length);
+  const up=top?top-2:0,down=bottom?-(bottom-2):0,len=Math.max(8,e.length+up+down);
+  const rect=e.vertical?{x:e.x-16,y:e.y-up,w:32,h:len}:{x:e.x,y:e.y-height+2,w:e.length,h:height};
   put(`ark_arch_wall_${i}`,{room:ARK2_ROOM,rect,base:{w:rect.w/2,h:rect.h/2},depth:e.y+(e.vertical?e.length/2:0)+.1,get:()=>!near(rect.x,rect.y,rect.w,rect.h)?null:{key:'cutaway-v1',draw(g,w,h){
    const im=canvasImage(url(`ark_wall_material_${e.stone?'stone':'wood'}`));if(!im)return;
    const sy=e.stone?238:190,sh=e.stone?278:400;

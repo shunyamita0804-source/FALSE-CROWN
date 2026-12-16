@@ -12,7 +12,8 @@ import type { CharId, NpcId } from '../data/characters';
 import { t } from '../i18n/i18n';
 import { tn } from '../npc/speech';
 import { recordBetrayal } from '../npc/negotiation';
-import type { CinState } from '../matches/cin';
+import { topicCount, type CinState } from '../matches/cin';
+import { applyCinHelp, cinHelpsOf } from './cin_help';
 import { noteCoop } from './aftermath';
 import { notify } from './bonds';
 import { FRIEND, addFriend, keptTrust, trustGain } from './friendship';
@@ -34,8 +35,8 @@ export const CIN_SOCIAL = {
   /** 自分の取り分を多くした分配案が通った（均等の 1.5 倍以上）／少なめにした */
   greedy: { like: -2, trust: -1 },
   fair: { like: 2 },
-  /** 別チームの人から 1 文字もらった（もらった側から教えた側へ） */
-  gift: { like: 4, trust: 3, debt: 8 },
+  /** 別チームの人から 1 文字もらった（もらった側から教えた側へ）。信頼・好意はお題ごとに core/cin_help.ts が動かす（2026-12-16）ので、ここは借りだけ */
+  gift: { debt: 8 },
   /** 試合だけの信用度（50 から）の、試合の後に残る分：差 10 ごとに信頼 1（最大 ±5） */
   bondPer: 10, bondMax: 5,
   /** インサイト全体の貢献（信用度が上がった分の合計）で、試合の後に仲間からの友好度が上がる：8 ごとに 1（最大 6） */
@@ -46,16 +47,16 @@ export const CIN_SOCIAL = {
 
 export type RemarkKind =
   | 'theyLied' | 'heroLied' | 'heroMissed' | 'theyMissed' | 'heroKept' | 'theyKept'
-  | 'mateFalse' | 'mateGreedy' | 'mateFair' | 'mateStar' | 'mateWin' | 'mateLose' | 'mateMid' | 'rivalWin' | 'theyGifted' | 'heroGifted';
+  | 'mateFalse' | 'mateGreedy' | 'mateFair' | 'mateStar' | 'mateWin' | 'mateLose' | 'mateMid' | 'rivalWin' | 'theyGifted' | 'heroGifted' | 'heroHelped' | 'theyHelped';
 const PRIO: Record<RemarkKind, number> = {
   theyLied: 10, heroLied: 9, heroMissed: 8, theyMissed: 7, mateFalse: 7, mateGreedy: 6, heroKept: 6, theyKept: 5,
-  mateStar: 5, mateFair: 4, mateWin: 3, mateLose: 3, mateMid: 1, rivalWin: 2, theyGifted: 8, heroGifted: 8,
+  mateStar: 5, mateFair: 4, mateWin: 3, mateLose: 3, mateMid: 1, rivalWin: 2, theyGifted: 8, heroGifted: 8, heroHelped: 8, theyHelped: 8,
 };
 /** 試合の後、自分から主人公の所へ来て話す出来事（小さなイベント。2026-12-03 本人「密約は成功しても失敗しても小さいイベントに」） */
-const STRONG_CIN: RemarkKind[] = ['theyLied', 'heroLied', 'theyKept', 'heroKept', 'theyGifted', 'heroGifted', 'heroMissed', 'theyMissed'];
+const STRONG_CIN: RemarkKind[] = ['theyLied', 'heroLied', 'theyKept', 'heroKept', 'theyGifted', 'heroGifted', 'heroMissed', 'theyMissed', 'heroHelped', 'theyHelped'];
 const MOOD: Record<RemarkKind, string> = {
   theyLied: 'think', heroLied: 'wary', heroMissed: 'wary', theyMissed: 'think', heroKept: 'smile', theyKept: 'smile',
-  mateFalse: 'wary', mateGreedy: 'wary', mateFair: 'smile', mateStar: 'smile', mateWin: 'smile', mateLose: 'think', mateMid: 'normal', rivalWin: 'smile', theyGifted: 'smile', heroGifted: 'smile',
+  mateFalse: 'wary', mateGreedy: 'wary', mateFair: 'smile', mateStar: 'smile', mateWin: 'smile', mateLose: 'think', mateMid: 'normal', rivalWin: 'smile', theyGifted: 'smile', heroGifted: 'smile', heroHelped: 'smile', theyHelped: 'smile',
 };
 
 type ChatKind = 'thanks' | 'falseRep' | 'greedy' | 'win' | 'lose' | 'dealLied' | 'gift';
@@ -118,6 +119,17 @@ export function applyCinSocial(game: GameState, s: CinState): void {
       if (to === 'hero') remark(from, 'theyKept');
       else if (from === 'hero') remark(to, 'heroKept');
     }
+  }
+
+  // ---- 呼び出して教えた（答え・自分の案・1 文字・ヒント。2026-12-16 本人。core/cin_help.ts）----
+  // 信頼・好意はお題の答え合わせごとに会場が反映済み。最後のお題の分（と会場を通らなかった分）をここで。話題は答えの助けと嘘
+  applyCinHelp(game, s);
+  for (let qi = 0; qi < Math.max(1, topicCount(s)); qi++) for (const x of cinHelpsOf(s, qi)) {
+    if (!alive(x.from) || !alive(x.to) || x.kind === 'letter') continue;
+    if (x.from === 'hero') {
+      if (x.kind === 'lie') remark(x.to, 'heroLied');
+      else if (x.kind === 'answer' || x.kind === 'thinkHit') remark(x.to, 'heroHelped');
+    } else if (x.to === 'hero' && (x.kind === 'answer' || x.kind === 'thinkHit')) remark(x.from, 'theyHelped');
   }
 
   // ---- 1 文字のおすそ分け（別チームの人を助けた。借りとして残る） ----
@@ -269,6 +281,8 @@ const REPLIES: Partial<Record<RemarkKind, CinReply[]>> = {
   heroKept: [{ id: 'promise', d: { trust: 2 }, mood: 'smile' }, { id: 'yourTurn', d: { debt: 4 }, mood: 'normal' }],
   theyGifted: [{ id: 'thanks', d: { like: 2, trust: 1 }, mood: 'smile' }, { id: 'cold', d: { like: -3 }, mood: 'wary' }],
   heroGifted: [{ id: 'mutual', d: { like: 3 }, mood: 'smile' }, { id: 'owe', d: { debt: 5 }, mood: 'normal' }],
+  heroHelped: [{ id: 'mutual', d: { like: 3 }, mood: 'smile' }, { id: 'owe', d: { debt: 5 }, mood: 'normal' }],
+  theyHelped: [{ id: 'thanks', d: { like: 2, trust: 1 }, mood: 'smile' }, { id: 'next', d: { trust: 2 }, mood: 'normal' }],
 };
 
 /** 主人公の返事を反映して、NPC の返しの台詞を返す */

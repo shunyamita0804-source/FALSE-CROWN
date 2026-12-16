@@ -418,13 +418,18 @@ export const inCast = (id: string): boolean => id === 'hero' || (NPC_IDS as stri
  */
 export const ALWAYS_IDS: readonly NpcId[] = [];
 
-/** 候補から CAST_SIZE 人を抽選する（シードで決まる。並びは候補の表の順） */
-export function drawCast(seed: number): NpcId[] {
+/**
+ * 候補から CAST_SIZE 人を抽選する（シードで決まる。並びは候補の表の順）。
+ * locked＝まだ解放していない人（core/castUnlock.ts の初回ロック、2026-12-16）。抽選から外す。
+ * ロックを外すと人数が足りない間（オタクが入るまでは候補 15 人−ロック 5 人＝10 人）は、足りない分だけロック中の人から抽選で埋める
+ */
+export function drawCast(seed: number, locked: readonly string[] = []): NpcId[] {
   let x = (seed ^ 0x9e3779b9) >>> 0;
   const next = () => { x = (Math.imul(x ^ (x >>> 15), 0x2c1b3c6d) + 0x297a2d39) >>> 0; x = (x ^ (x >>> 12)) >>> 0; return x / 4294967296; };
-  const pool = POOL_IDS.filter((id) => !ALWAYS_IDS.includes(id));
-  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(next() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-  const pick = new Set([...ALWAYS_IDS, ...pool.slice(0, CAST_SIZE - ALWAYS_IDS.length)]);
+  const shuffle = (a: NpcId[]) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(next() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const free = shuffle(POOL_IDS.filter((id) => !ALWAYS_IDS.includes(id) && !locked.includes(id)));
+  const fill = shuffle(POOL_IDS.filter((id) => !ALWAYS_IDS.includes(id) && locked.includes(id)));
+  const pick = new Set([...ALWAYS_IDS, ...[...free, ...fill].slice(0, CAST_SIZE - ALWAYS_IDS.length)]);
   return POOL_IDS.filter((id) => pick.has(id));
 }
 

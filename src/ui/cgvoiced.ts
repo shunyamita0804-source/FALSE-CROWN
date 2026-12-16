@@ -5,7 +5,7 @@
  * - 段階：題 → ①門を 1 つ選ぶ → ②赤・青の定員 → ③白 → 相談と約束 → ④締切と一斉公開 → ⑤⑥ラウンドごとの条件・合計と同点 → 練習。
  *   声の 7 段落目が「ラウンドごとに変わる」と「合計と同点」を続けて話すので、⑤と⑥は 1 画面にして、声に合わせて順に光らせる。
  * - 例はその日の人数・第 1 ラウンドの条件（2026-12-11 から。DAY3 の 10 人なら定員も 10 人の値。赤は定員＋1 で全員 0 点、青は定員ちょうど、残りは白）。顔が門へ動き、得点が出る。
- * - 話し合いの段階は、考える・動く時間の 3 つの行動（行き先を聞く／組む／組んだ相手と会議）を見せる（声 05 はそのまま、図だけ 2026-12-11 に作り直し）。
+ * - 話し合いの段階は、考える・動く時間の行動（行き先を聞く／組む／会議室へ行こう）と、受付室の大画面で門を押すことを見せる（声 05 はそのまま、図だけ 2026-12-11・12-16 に作り直し）。
  * - 図は決まった大きさ（1080×470）の中に、門の札・人数と結果・顔を別々の場所に置く（重ねない）。画面が狭ければ全体を縮める。
  * - 最後は成績に関係しない練習：門を押す → 選び直す → 確定 → 一斉公開。
  */
@@ -215,9 +215,11 @@ export function cgVoiced(ctx: TutCtx = {}): VoicedGuide {
             h('div', { class: 'tg-facts vt-facts cgv-facts' },
               act('ask', 'cmd_gate_ask', t('vt.cg.aAsk'), t('vt.cg.aAskNote')),
               act('team', 'cmd_gate_coop', t('vt.cg.aTeam'), t('vt.cg.aTeamNote')),
-              act('meet', 'cmd_gate_request', t('vt.cg.aMeet'), t('vt.cg.aMeetNote'))),
+              act('meet', 'cmd_gate_request', t('vt.cg.aMeet'), t('vt.cg.aMeetNote')),
+              // 門は受付室の大画面で押す（2026-12-16 本人：最初の端末の受け取りは無くした）
+              act('pick', 'gate_chip_red', t('vt.cg.aPick'), t('vt.cg.aPickNote'))),
             h('div', { class: 'cgv-warn', 'data-f': 'promise' }, h('b', null, t('vt.cg.fPromise')), h('span', null, t('vt.cg.fSelf'))));
-          return { el, cues: [{ at: 0.02, run: () => focus(el, '[data-f="talk"]') }, { at: 0.18, run: () => focus(el, '[data-f="ask"], [data-f="team"], [data-f="meet"]') }, { at: 0.55, run: () => focus(el, '[data-f="promise"]') }] };
+          return { el, cues: [{ at: 0.02, run: () => focus(el, '[data-f="talk"]') }, { at: 0.18, run: () => focus(el, '[data-f="ask"], [data-f="team"], [data-f="meet"]') }, { at: 0.42, run: () => focus(el, '[data-f="pick"]') }, { at: 0.55, run: () => focus(el, '[data-f="promise"]') }] };
         },
       },
       {

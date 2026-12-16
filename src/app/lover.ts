@@ -4,6 +4,7 @@
  * - 恋人のトイレ・シャワー・個室の場面（各 1 パターン）、恋人の噂を聞いた人の冷やかし・嫉妬。
  */
 import { zukanSee } from './zukan';
+import { unlockCastBy } from './castUnlock';
 import { G, type StoryLine } from './game';
 import { fillNames, type NpcId } from '../data/characters';
 import { lineText } from '../i18n/data';
@@ -34,6 +35,8 @@ export async function askLover(npc: NpcId): Promise<boolean> {
   const s = G.state;
   const P = loverPerson(npc);
   if (!s || !P || !canAskLover(s, npc)) return false;
+  // 誰かに告白した（恋人になってほしいと切り出した。返事や結果は問わない）：初回ロックの参加者の解放（core/castUnlock.ts、2026-12-16）
+  unlockCastBy('confess');
   const name = shortName(s, npc);
   if (!worrySolved(s, npc)) {
     if (!worryReady(s, npc)) {

@@ -54,7 +54,7 @@ import { closeTalkLayers, type HallHooks } from "../hall";
 import { h, closeLayer, openLayer, toast, choose, fade, type Layer } from "../dom";
 import { face } from "../art";
 import { setReceptionCounter } from "../../world/furniture";
-import { canvasImage, releaseCanvasImages, setWorldCanvas } from "../worldcanvas";
+import { canvasImage, releaseCanvasImages, setWorldCanvas, worldCanvasDefs } from "../worldcanvas";
 import { setScreenProvider } from "../worldscreen";
 import { furnitureOf } from "../../world/furniture";
 import { addFieldPop } from "../fieldpop";
@@ -67,7 +67,7 @@ import { installArkcHud } from "./arkchasehud";
 import { assetUrl, charFolder } from "../../assets/registry";
 
 // 確認の台本（scripts/check-ark-chase.cjs）が使う入口
-(window as unknown as { __arkc?: unknown }).__arkc = { ARKC_HIDES, ARKC_DOORS, arkcAct, arkcValid, ark2Floor };
+(window as unknown as { __arkc?: unknown }).__arkc = { ARKC_HIDES, ARKC_DOORS, arkcAct, arkcValid, ark2Floor, worldCanvasDefs, canvasImage };
 const PHASE: Record<ArkcPhase, string> = { entry: "探索会場へ", explore: "追いかけっこ", break: "休憩", done: "決着" };
 const sec = (ms: number) => Math.max(0, Math.ceil(ms / 1000));
 
@@ -181,6 +181,7 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const DOOR_ART = `${import.meta.env.BASE_URL}assets/ui/ark/chase/doors/`;
   const doorImg = (n: string) => canvasImage(`${DOOR_ART}${n}.png`);
   setArkDoorJambsHidden(true);
+  Sound.preload(["lsAlarm"]); // ロック・封鎖の警報（最初の 1 回が遅れないように）
   // 横の壁の扉の開き具合（部屋ごと、1＝全開・0＝閉）。本人 12-13 の全体ルール「壁ぎわの扉は壁にそった細い板、開く時は部屋の側へ」と
   // カードの決定「両開き 2 枚で部屋の側へ全開」：ふだん全開、ロックの 3 秒で閉まり、白 2 人の解除の 3 秒で開く。封鎖・時間切れの開閉は 0.5 秒
   const openNow = new Map<string, number>();
@@ -242,9 +243,12 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
           // 正式の絵（12-14 建物の納品、21 枚）：全開（90°）→ 半開き（45°、上と下で別の絵）→ 閉（縦の閉じた扉の半分）の 3 コマ。
           // 絵どうしを重ねて薄くすると二重に見えるので切り替えだけ（納品の README）。PNG 256×496、蝶番の床の点 (32,320)＝表示 (16,160)、右へ開く絵を左は反転
           const stage = f >= 2 / 3 ? "open" : f >= 1 / 3 ? "half" : "shut";
-          const art = stage === "shut" ? null : doorImg(`door_${d.room}_v_leaf_${stage === "open" ? "open" : `half_${leaf}`}`);
+          // 全開の板（部屋の側へ 90° 立った白い板）は描かない（2026-12-16 本人「白いのが壁と重なって汚い、消した方がいい」）。
+          // ふだん全開なので、閉まる・開く途中（半開き）と閉じた時だけ板が見える
+          if (stage === "open") return null;
+          const art = stage === "shut" ? null : doorImg(`door_${d.room}_v_leaf_half_${leaf}`);
           if (art || stage === "shut") {
-            def.depth = (stage === "open" ? hy : stage === "half" ? (leaf === "top" ? hy + L * Math.SQRT1_2 : hy) : leaf === "top" ? hy + L : hy) + 0.2;
+            def.depth = (stage === "half" ? (leaf === "top" ? hy + L * Math.SQRT1_2 : hy) : leaf === "top" ? hy + L : hy) + 0.2;
             return {
               key: `${stage}|${art ? 1 : 0}${slab ? 1 : 0}`,
               draw(g: CanvasRenderingContext2D) {
@@ -469,6 +473,8 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     get: () => {
       const a = game.actors.hero;
       if (ghost() || a.pos.room !== ARK2_ROOM || s.phase === "done") return null;
+      // 点検用（開発版だけ）：館全体を撮る時に霧を外す（scripts/check-ark-walls.cjs）
+      if (import.meta.env.VITE_CHANNEL !== "product" && (window as unknown as { __arkcNoFog?: boolean }).__arkcNoFog) return null;
       const seen = s.players.filter((id) => s.p[id]?.alive && (id === "hero" || arkcVisible(s, "hero", id)));
       return {
         key: `${a.pos.x}:${a.pos.y}:${seen.map((id) => `${id}:${game.actors[id].pos.x},${game.actors[id].pos.y}`).join("|")}:${arkFogSurfaceKey(artState)}:${hero().transit ? 1 : 0}`,
@@ -707,6 +713,8 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       mainBtn = main ? mkBtn(acts.find((a) => a.key === main.key)!, true) : null;
       if (mainBtn) mainSlot.append(mainBtn.el);
     }
+    // スタンプは右下の列：主ボタンがある役職はその上、ない市民は角（arkchase.css）
+    document.documentElement.classList.toggle("arkc-has-main", !!mainBtn);
     const shown = on ? actBtns.filter((b) => b.a.key !== main?.key && b.a.can()) : [];
     const key = shown.map((b) => b.a.key).join(",");
     if (key !== actKey) {
@@ -786,11 +794,15 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     cheerBtn.toggleAttribute("disabled", !can);
     cheerBtn.classList.toggle("cool", !can);
     cheerBtn.style.setProperty("--p", (me.cheerReadyAt > s.t ? 1 - (me.cheerReadyAt - s.t) / ARKC_RULES.cheerCd : can ? 1 : 0).toFixed(3));
+    // 早送りは残りのラウンドを全部飛ばすので、何ラウンド分かを出す（2026-12-16 本人「1 ラウンドで終わり？」）
+    const restRounds = ARKC_RULES.rounds - s.round + 1;
+    skipBtn.textContent = restRounds > 1 ? `結果まで早送り（残り${restRounds}ラウンド）` : "結果まで早送り";
     cheerNote.textContent = me.cheerReadyAt > s.t ? `次の応援まで ${sec(me.cheerReadyAt - s.t)}秒` : focus && arkcBlack(arkcP(s, focus).role) ? "黒は応援できません" : focus && !arkcP(s, focus).alive ? "倒れた人は見るだけ" : !can ? "今は応援できません（同時に2人まで・同じ人は少し間をあける）" : "足が4秒だけ1.2倍になります";
   };
   const skipToEnd = async () => {
     if (!ghost() || s.phase === "done") return;
-    const ok = await choose("結果まで早送り", "残りの追いかけっこを自動で進めて、結果を出します。", [{ label: "早送りする", value: true }], { pauses: false, cancel: false });
+    const rest = s.round < ARKC_RULES.rounds ? `ラウンド${s.round}〜${ARKC_RULES.rounds}` : `ラウンド${s.round}`;
+    const ok = await choose("結果まで早送り", `残りの追いかけっこ（${rest}）を自動で進めて、結果を出します。`, [{ label: "早送りする", value: true }], { pauses: false, cancel: false });
     if (!ok) return;
     positions();
     arkcSkipToEnd(s);
@@ -807,15 +819,16 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   };
   const seen = new Set(s.events.map((e) => e.id));
   const queue: ArkcEvent[] = [];
-  const eventText = (e: ArkcEvent): { title: string; sub: string; se: SeName; tone: string } | null => {
+  const eventText = (e: ArkcEvent): { title: string; sub: string; se: SeName; tone: string; alarm?: boolean } | null => {
     const room = e.room ? arkcRoomName(e.room) : "";
     switch (e.kind) {
-      case "lock": return { title: `${room}がロックされた`, sub: "中にいた人は入口の前へ出されました。白2人で3秒かけて解除できます。", se: "arkcLock", tone: "red" };
+      // ロックと時間の封鎖は、ラスト・サバイバルの警報の音と赤い帯で知らせる（誰がロックしたかは出さない。2026-12-16 本人）
+      case "lock": return { title: `${room}がロックされた`, sub: "中にいた人は入口の前へ。白2人で3秒かけて解除できます", se: "lsAlarm", tone: "red", alarm: true };
       case "unlock": return { title: `${room}のロックが解除された`, sub: `${(e.by ?? []).map((x) => ui.name(x)).join("と")}が解除`, se: "arkcUnlock", tone: "blue" };
       case "lockEnd": return { title: `${room}のロックが解けた`, sub: "時間切れ", se: "arkcLockEnd", tone: "" };
       case "body": return { title: `${e.by?.[0] ? ui.name(e.by[0]) : "誰か"}が${e.victim ? ui.name(e.victim) : "誰か"}を見つけた`, sub: `${e.area ? arkcRoomName(e.area) : ""} · 見つけた人は白です`, se: "arkcBody", tone: "red" };
       case "bell": return { title: `${e.by?.[0] ? ui.name(e.by[0]) : "誰か"}が鐘を鳴らした`, sub: "5秒だけ、感染者の居場所が白全員に見える", se: "arkcBell", tone: "gold" };
-      case "seal": return { title: `${room}が封鎖された`, sub: "このラウンドは誰も入れません（解除できません）", se: "arkcSeal", tone: "" };
+      case "seal": return { title: `${room}が時間で封鎖された`, sub: "このラウンドは誰も入れません（解除できません）", se: "lsAlarm", tone: "", alarm: true };
       case "sealNext": return null;
       default: return null;
     }
@@ -824,8 +837,23 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const tx = eventText(e);
     if (!tx) return;
     Sound.se(tx.se);
-    window.setTimeout(() => Sound.se("arkcAnnounce", { volume: 0.5 }), 120);
     closeNotice();
+    if (tx.alarm) {
+      // 警報の帯（ls_alarm_band）：顔の列のすぐ下、画面の上の真ん中
+      notice = openLayer(
+        h("div", { class: "arkc-alarm-layer" },
+          h("div", { class: `arkc-alarm ${e.kind}`, role: "status", "aria-live": "polite", "data-testid": "arkc-alarm" },
+            h("i", null, "⚠"),
+            h("b", null, tx.title),
+            h("small", null, tx.sub),
+          ),
+        ),
+        { name: "arkcNotice", modal: false, pausesClock: false },
+      );
+      noticeTimer = window.setTimeout(closeNotice, 4200);
+      return;
+    }
+    window.setTimeout(() => Sound.se("arkcAnnounce", { volume: 0.5 }), 120);
     notice = openLayer(
       h("div", { class: "ark2-cert-layer" },
         h("aside", { class: `ark2-cert-notice arkc-notice ${tx.tone}`, role: "status", "aria-live": "polite", style: `--ark-notice-frame:url("${ark2Asset("ark_notice_frame")}")` },

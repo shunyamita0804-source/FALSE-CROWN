@@ -17,7 +17,8 @@ const { chromium, devices } = require('playwright');
     const zb = await p.getByRole('button', { name: '図鑑' }).boundingBox();
     const sb = await p.getByRole('button', { name: 'ショップ' }).boundingBox();
     check(`${tag}: 図鑑とショップが下の段に横並び`, zb.y > nb.y + nb.height - 2 && Math.abs(zb.y - sb.y) < 2 && zb.x < sb.x);
-    await p.evaluate(() => { window.__fc.G.meta.zukan = ['trouble:npc_07_tachibana', 'pair:pair_dany_julius', 'wear:npc_07_tachibana:a']; });
+    // 初回ロックの 5 人（2026-12-16）はここでは解放済みにして、今までの並びを確かめる（ロックの見え方は check-cast-unlock.cjs）
+    await p.evaluate(() => { window.__fc.G.meta.zukan = ['trouble:npc_07_tachibana', 'pair:pair_dany_julius', 'wear:npc_07_tachibana:a']; window.__fc.G.meta.castUnlocked = ['npc_02_kanzaki', 'npc_15_helena', 'npc_18_lance', 'npc_19_celine', 'npc_20_marlene']; });
     await p.getByRole('button', { name: '図鑑' }).tap(); await p.waitForTimeout(700);
     const cards = await p.locator('.zk-card').count(), sec = await p.locator('.zk-card.secret .zk-q').count();
     // 12-08 本人：1 ページ目は 1 周目の 15 人（ヴィクター・アルバートを外し、新しい 5 人）を五十音順＋「2 周目へ」の札、▶ で 2 ページ目

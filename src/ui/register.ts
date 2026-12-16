@@ -11,6 +11,7 @@
  * 選んだ後のゲーム中の主人公の絵（立ち絵・顔・フィールド）は characters/hero_<性別>_<職業>/（assets/registry.ts の charFolder）。
  */
 import { G } from '../app/game';
+import { isCastLocked } from '../app/castUnlock';
 import { CHANNEL, PRODUCTS, Purchase, SPECIAL_JOBS, castCustomOpen, devLocks, jobOpen, owns, type ProductId } from '../app/entitlement';
 import { Sound } from '../audio/audio';
 import { assetUrl } from '../assets/registry';
@@ -96,7 +97,8 @@ export function newGameScreen(opts: { hideCast?: boolean } = {}): Promise<{ gend
     let step: 1 | 2 = 1;
     let difficulty: Difficulty = G.meta.settings.difficulty;
     // 参加者：おまかせ（毎回の抽選）か、自分で選んだ 11 人（2026-12-06 本人。完成パックか参加者のカスタマイズを持っている時だけ）
-    const savedCast = (): string[] | null => { const c = G.meta.customCast?.filter((id) => POOL_IDS.includes(id as NpcId)); return c && c.length === CAST_SIZE ? c : null; };
+    // 初回ロック中の人（app/castUnlock.ts）は選んでいても外す（足りなければおまかせに戻る）
+    const savedCast = (): string[] | null => { const c = G.meta.customCast?.filter((id) => POOL_IDS.includes(id as NpcId) && !isCastLocked(id)); return c && c.length === CAST_SIZE ? c : null; };
     let custom = castCustomOpen() && !!savedCast();
     const nameInput = h('input', { type: 'text', maxLength: 12, value: DEFAULT_HERO_NAMES.m, class: 'text-input' });
     const root = h('div', { class: 'overlay solid register' });
@@ -215,7 +217,7 @@ export function newGameScreen(opts: { hideCast?: boolean } = {}): Promise<{ gend
 export function castPickScreen(initial?: readonly string[]): Promise<string[] | null> {
   return new Promise((resolve) => {
     let layer: Layer;
-    const pick = new Set<string>(initial ?? POOL_IDS.slice(0, CAST_SIZE));
+    const pick = new Set<string>((initial ?? POOL_IDS.filter((id) => !isCastLocked(id)).slice(0, CAST_SIZE)).filter((id) => !isCastLocked(id)));
     const body = h('div', { class: 'cp' });
     const done = (ok: boolean) => { closeLayer(layer); resolve(ok ? POOL_IDS.filter((id) => pick.has(id)) : null); };
     const ok = button(t('common.ok'), () => done(true), { kind: 'primary' });
@@ -226,6 +228,11 @@ export function castPickScreen(initial?: readonly string[]): Promise<string[] | 
         h('div', { class: 'cp-head' }, h('span', null, t('cp.lead')), h('b', { class: n === CAST_SIZE ? 'gold' : 'cp-over' }, t('cp.count', { n, max: CAST_SIZE }))),
         h('div', { class: 'rg-grid cp-grid' },
           ...POOL_IDS.map((id) => {
+            // 初回ロック中の人：黒いシルエットに「？」、名前を伏せて選べない（2026-12-16 本人）
+            if (isCastLocked(id)) return h('button', { type: 'button', class: 'rg-card cp-card secret locked', 'data-locked': id, onclick: () => { Sound.se('back'); toast(t('zk.lockedCond').replace('\n', ''), 'info', 2600); } },
+              h('span', { class: 'rg-art sil', style: `background-image:url("${portraitUrl(id, 'normal')}")` }),
+              h('span', { class: 'rg-q' }, '？'),
+              h('span', { class: 'rg-name rg-cond' }, t('zk.lockedCond')));
             const on = pick.has(id);
             return h('button', { type: 'button', class: `rg-card cp-card${on ? ' on' : ' off'}`, 'data-npc': id, onclick: () => {
               if (on) pick.delete(id);

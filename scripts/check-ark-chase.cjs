@@ -67,7 +67,11 @@ const fs = require("node:fs");
     check("preference offers killer / accomplice / knight for one medal", (await page.getByRole("button", { name: "感染者を希望" }).count()) === 1 && (await page.getByText(/メダル1枚/).count()) >= 1);
     await shot("01-preference");
     await page.getByRole("button", { name: "希望せずランダムで参加", exact: true }).tap();
-    await page.getByRole("button", { name: "電源を入れる", exact: true }).tap();
+    // 12-15 の携帯ライト（メダルがある時だけ聞かれる）は借りない
+    const power = page.getByRole("button", { name: "電源を入れる", exact: true }), noLight = page.getByRole("button", { name: "借りない", exact: true });
+    await power.or(noLight).first().waitFor({ state: "visible", timeout: 15000 });
+    if (await noLight.isVisible().catch(() => false)) await noLight.tap();
+    await power.tap();
     await page.locator(".ark2-role-reveal").waitFor({ state: "visible" });
     await page.waitForTimeout(700);
     await shot("02-role");
@@ -154,8 +158,9 @@ const fs = require("node:fs");
       A.arkcAct(s, acc, { t: "lock", door: d.id });
       s.p[acc].locking.started -= 5000;
     });
-    await page.waitForSelector(".arkc-notice", { timeout: 6000 }).catch(() => {});
-    check("lock is announced to everyone", await page.locator(".arkc-notice").isVisible().catch(() => false), await page.evaluate(() => JSON.stringify(window.__fc.G.state.match.state.events.slice(-3))));
+    // 12-16：ロックと時間の封鎖は警報の帯（.arkc-alarm）。誰がロックしたかは出さない
+    await page.waitForSelector(".arkc-alarm.lock", { timeout: 6000 }).catch(() => {});
+    check("lock is announced to everyone", await page.locator(".arkc-alarm.lock").isVisible().catch(() => false) && /ロックされた/.test(await page.locator(".arkc-alarm.lock").textContent()) && !(await page.evaluate(() => { const s = window.__fc.G.state.match.state, acc = s.players.find((id) => s.p[id].role === "accomplice"); return document.querySelector(".arkc-alarm.lock").textContent.includes(window.__fc.G.state.actors[acc]?.name ?? "@@"); })), await page.evaluate(() => JSON.stringify(window.__fc.G.state.match.state.events.slice(-3))));
     await shot("06-lock-notice");
     // 上の顔の列・右上の地図（押すと全体）
     check("roster shows every player's face", (await page.locator(".arkc-roster-face").count()) === 11);

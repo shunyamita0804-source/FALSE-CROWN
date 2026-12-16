@@ -10,6 +10,7 @@
  * 出来事の表と印は core/zukan.ts、印を付けるのは app/zukan.ts
  */
 import { G } from '../app/game';
+import { isCastLocked } from '../app/castUnlock';
 import { Sound } from '../audio/audio';
 import { assetUrl } from '../assets/registry';
 import { inlineUrlsIn, isLoaded, loadImages } from './loading';
@@ -51,7 +52,18 @@ export function zukanScreen(open?: NpcId): Promise<void> {
       let got = 0, all = 0;
       // 1 ページ目：今の NPC（ヴィクター・アルバートを除く）と新しい 5 人を、名前の五十音順（英語はアルファベット順）
       type Row = { name: string; el: HTMLElement };
-      const rows: Row[] = ZUKAN_SHOWN.map((n) => {
+      // 初回ロック中の人（app/castUnlock.ts、2026-12-16 本人）：黒いシルエットに「？」、名前も伏せ、下に「特定の条件をクリアしたら解放」だけ。
+      // 名前の順に混ぜると位置で誰か分かるので、ほかの人の後ろ（「2 周目の参加者」の札の前）にまとめる
+      const lockedCards: HTMLElement[] = [];
+      const rows: Row[] = ZUKAN_SHOWN.filter((n) => {
+        if (!isCastLocked(n)) return true;
+        lockedCards.push(h('button', { type: 'button', class: 'zk-card secret zk-locked', 'data-locked': n, onclick: () => { Sound.se('back'); toast(t('zk.lockedCond').replace('\n', ''), 'info', 2800); } },
+          h('span', { class: 'zk-art blk', style: `background-image:url("${portraitUrl(n, 'normal')}")` }),
+          h('span', { class: 'zk-q' }, '？'),
+          h('span', { class: 'zk-cond' }, t('zk.lockedCond')),
+          h('span', { class: 'zk-name' }, t('new.secretName'))));
+        return false;
+      }).map((n) => {
         const es = zukanEntries(n);
         const c = es.filter((e) => seen.has(e.key)).length;
         got += c; all += es.length;
@@ -72,9 +84,10 @@ export function zukanScreen(open?: NpcId): Promise<void> {
       const pct = all ? Math.floor((got / all) * 100) : 0;
       const total = h('div', { class: 'zk-total' }, h('span', null, t('zk.total', { got, all })), h('span', { class: 'zk-bar' }, h('i', { style: `width:${pct}%` })), h('b', null, `${pct}%`),
         h('span', { class: 'zk-pager' },
-          button('◀', () => turn(0), { small: true, kind: 'ghost', cls: 'zk-prev', disabled: page === 0 }),
+          // 左右のページ送りは行き先の名前つきの金のボタン（2026-12-16 本人「少し目立たせて、右に 2 周目の 4 人がいると分かるように」）
+          button(`◀ ${t('zk.pageFirst')}`, () => turn(0), { small: true, kind: page === 1 ? 'primary' : 'ghost', cls: 'zk-prev', disabled: page === 0 }),
           h('span', { class: 'zk-pageno' }, `${page + 1} / 2`),
-          button('▶', () => turn(1), { small: true, kind: 'ghost', cls: 'zk-next', disabled: page === 1 })));
+          button(`${t('zk.toSecond')} ▶`, () => turn(1), { small: true, kind: page === 0 ? 'primary' : 'ghost', cls: 'zk-next', disabled: page === 1 })));
       if (page === 0) {
         // 15 人は奇数なので、8 列 2 段の最後の 1 枠を「2 周目の参加者へ」の札にする（空きを作らず、右へ進む入口にもなる）。
         // 12-08 本人「顔の並びの中で見つけにくい」→ 金の札にして、金の丸い ▶ と人数の札、ゆっくり光が走る
@@ -83,7 +96,7 @@ export function zukanScreen(open?: NpcId): Promise<void> {
           h('span', { class: 'zk-go-arrow' }, h('i', null, '▶')),
           h('span', { class: 'zk-go-badge' }, t('zk.secondCount', { n: ZUKAN_SECOND.length })),
           h('span', { class: 'zk-name' }, t('zk.toSecond')));
-        return h('div', { class: 'zk-list' }, total, h('div', { class: 'zk-grid' }, [...rows.map((r) => r.el), go]));
+        return h('div', { class: 'zk-list' }, total, h('div', { class: 'zk-grid' }, [...rows.map((r) => r.el), ...lockedCards, go]));
       }
       const second = ZUKAN_SECOND.map((x) => {
         const sil = assetUrl(`ui/zukan/sil_${x.sil}`);

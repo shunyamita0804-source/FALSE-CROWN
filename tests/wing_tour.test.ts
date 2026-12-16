@@ -30,6 +30,19 @@ describe('初めて棟に入った時の館内の案内', () => {
     expect(tourDue(s)).toBe('prison');
   });
 
+  it('メインマッチから帰ってきたら必ず出す：歩いたまま通り抜けても、入口以外の自分の棟の部屋でも（2026-12-16 本人）', () => {
+    const s = freshState(5);
+    s.phase = 'house';
+    s.actors.hero.house = 'living';
+    placeIn(s, 'hero', 'dining');
+    s.actors.hero.step = { x: 1, y: 0, p: 0.5 };
+    expect(tourDue(s)).toBe('living');
+    placeIn(s, 'hero', 'living_hallway');
+    expect(tourDue(s)).toBe('living');
+    placeIn(s, 'hero', 'main_hall');
+    expect(tourDue(s)).toBe(null);
+  });
+
   it('朝（DAY1 の自己紹介の前など）や夜には出さない', () => {
     const s = freshState(4);
     s.actors.hero.house = 'living';
