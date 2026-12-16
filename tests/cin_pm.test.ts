@@ -4,8 +4,10 @@
  * - 票の約束（pact）は同じチームの人へ、その段階に 1 回。NPC は約束した相手の候補を支持し、投票する。
  * - 主人公の選択肢・NPC の返事・NPC から送る文の鍵は、どれも日本語の文がある。
  * - 夕食の約束をした相手は、その日の食事の誘いを必ず受ける。
+ * 2026-12-16 本人の決定で個別チャットは使わない（cin.json options.privateChat=false）。仕組みは残すので、ここでは有効にして確かめる。
  */
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import CIN from '../src/data/cin.json';
 import ja from '../src/locales/ja/chat.json';
 import { ALL_IDS, type CharId } from '../src/data/characters';
 import { newSlot } from '../src/core/runner';
@@ -18,6 +20,9 @@ import { freshState } from './helpers';
 
 const P = ALL_IDS.slice(0, 12) as CharId[];
 const KEYS = new Set(Object.keys(ja as Record<string, string>));
+const OPT = CIN.options as { privateChat?: boolean };
+beforeAll(() => { OPT.privateChat = true; });
+afterAll(() => { OPT.privateChat = false; });
 function start(seed = 31) {
   const state = freshState(seed);
   const slot = newSlot(state, 'cin', P, 'main', { priority: [...P] });

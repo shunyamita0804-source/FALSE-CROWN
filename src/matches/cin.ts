@@ -165,7 +165,8 @@ export type GrillReact = 'accept' | 'doubt' | 'thanks' | 'drop' | 'sorry';
 export const GRILL_REACTS: readonly GrillReact[] = ['accept', 'doubt', 'thanks', 'drop', 'sorry'];
 export interface CinReport { q: number; stage: number; lane: number; who: CharId; team: TeamId; text: string; truth: boolean | null; src?: TeamId | null }
 /** held：会場の時間に主人公あての物は、相手が会議室の前まで来て、主人公が会いに行くまで届かない（2026-12-03 本人「部屋に来て呼び出す」） */
-export interface CinTip { q: number; stage: number; lane: number; from: CharId; to: CharId; text: string; held?: boolean }
+/** sure：渡した時に、渡した人のチームがその答えを当てていた（「答えは〇〇だ」。外れていれば嘘。無ければ「〇〇だと思う」。2026-12-16 本人） */
+export interface CinTip { q: number; stage: number; lane: number; from: CharId; to: CharId; text: string; held?: boolean; sure?: boolean }
 export interface CinGift { q: number; stage: number; lane: number; from: CharId; to: CharId; idx: number; ch: string; held?: boolean }
 /** 他チームとの約束（答えが分かったら受付室で教え合う）。pay は見返り（競技の後に払う。払わないこともできる） */
 export interface CinDealPay { by: CharId; pieces?: number; medal?: boolean }
@@ -250,6 +251,8 @@ export interface CinState {
   pms?: CinPm[];
   /** 個別チャットで交わした票の約束（その段階だけ）：who が back の候補を支持し、投票する */
   pacts?: CinPact[];
+  /** 別チームの人を助けた結果を関係に反映し終えたお題（core/cin_help.ts。2026-12-16 本人） */
+  helpDone?: number[];
 }
 
 /**
@@ -1165,9 +1168,11 @@ const heldFrom = (s: CinState, p: CharId, from: CharId) => [...(s.gifts ?? []).f
 const holdFor = (s: CinState, from: CharId, to: CharId) => !!s.live && to === 'hero' && from !== 'hero';
 /**
  * 端末を配ってから（2026-12-04 本人）、答え・ヒントの「言葉」は個別チャットで届く（嘘もある）。
- * 証拠になる物（伏せ字の 1 文字）だけは、受付で会うまで届かない
+ * 証拠になる物（伏せ字の 1 文字）だけは、受付で会うまで届かない。
+ * 個別チャットを使わない時（2026-12-16 本人、options.privateChat false）は、言葉も相手が会議室の前まで呼びに来て、会うまで届かない
  */
-const holdWords = (_s: CinState, _from: CharId, _to: CharId) => false;
+export const cinPrivateChat = (): boolean => (O as { privateChat?: boolean }).privateChat !== false;
+const holdWords = (s: CinState, from: CharId, to: CharId) => !cinPrivateChat() && holdFor(s, from, to);
 export const stepOutNow = (s: Pick<CinState, 'stepOut' | 'live'>, p: CharId) => !!s.live && !!s.stepOut?.[p];
 /** 伏せ字に、もらった文字を重ねる（その人の画面だけ） */
 function withGifts(mask: string, gifts: CinGift[]): string {
@@ -1510,6 +1515,24 @@ function wantsFinal(v: CinView, ctx: AiCtx): boolean {
   return Rng.from(`cin:final|${ctx.self}|${v.qid}|${v.stage}|${v.round}|${others}`).chance(p);
 }
 
+/**
+ * 別のチームの誰を助けるか（1 文字・答え）。好意と信頼、順位で奈落棟に行きそうな人（道徳心の高い人ほど気にする）、組んでいる相手。
+ * 主人公も NPC と同じ決まりで選ばれる（主人公補正なし）
+ */
+function helpPick(v: CinView, ctx: AiCtx, cand: CharId[], r: Rng): CharId {
+  const order = [...v.players].sort((a, b) => (v.pts[a] ?? 0) - (v.pts[b] ?? 0));
+  const danger = (x: CharId) => { const i = order.indexOf(x); return i < 0 ? 0 : i < Math.ceil(order.length / 4) ? 1 : i < Math.ceil(order.length / 2) ? 0.4 : 0; };
+  const care = 0.3 + ctx.personality.morality / 100;
+  let best = cand[0];
+  let bs = -1e9;
+  for (const x of cand) {
+    const rl = ctx.relation(x);
+    const sc = rl.like / 40 + (rl.trust - 50) / 40 + danger(x) * 0.8 * care + (v.deals.includes(x) ? 0.6 : 0) + r.next() * 0.8;
+    if (sc > bs) { bs = sc; best = x; }
+  }
+  return best;
+}
+
 function npcTalk(v: CinView, ctx: AiCtx): CinMove {
   const me = ctx.self;
   if (wantsFinal(v, ctx)) return { t: 'final' };
@@ -1530,13 +1553,29 @@ function npcTalk(v: CinView, ctx: AiCtx): CinMove {
         const ps = ctx.personality;
         // 信用の高い組んだ相手がいれば、その人へ（2026-12-04 本人「信用が上がるほど向こうも教えてくれる」）
         const close = cand.filter((x) => v.deals.includes(x) && (v.bonds[x] ?? 50) >= N.giftBond).sort((a, b) => (v.bonds[b] ?? 0) - (v.bonds[a] ?? 0))[0];
-        const to = close ?? (cand.includes('hero') && gr.chance(0.5) ? 'hero' : cand[Math.floor(gr.next() * cand.length)]);
+        // 組んだ相手がいなければ、順位を見て奈落棟に行きそうな人・仲良くしたい人を選ぶ（2026-12-16 本人「ランキングを見て助けたい人・信用度を上げたい人に教える」。主人公も同じ決まり）
+        const to = close ?? helpPick(v, ctx, cand, gr);
         const p = Math.max(0.05, Math.min(0.9, N.giftBase + (ps.morality - 50) / 150 + (50 - ps.greed) / 200 + (ctx.relation(to).like - 50) / 200 + ((v.bonds[to] ?? 45) - 50) / 80));
-        if (gr.chance(p)) return { t: 'gift', to };
+        if (gr.chance(p)) return { t: 'gift', to, lane: v.lane };
       }
     }
     const solvedText = [...v.verdicts].reverse().find((x) => x.team === v.myTeam && x.ok)?.text;
     const to = v.deals.find((d) => v.teamOf[d] && v.teamOf[d] !== v.myTeam && !v.tipsOut.some((x) => x.to === d));
+    // 組んだ相手がいなくても、当てた答えを別チームの誰かに呼び出して教えることがある（約束ではない手助け。嘘はつかない。2026-12-16 本人）
+    if (O.crossTalk === 'desk' && solvedText && !to && !v.tipsOut.length) {
+      const solvedTeams = new Set(v.verdicts.filter((x) => x.ok).map((x) => x.team));
+      const cand = v.players.filter((x) => x !== me && v.teamOf[x] && v.teamOf[x] !== v.myTeam && !solvedTeams.has(v.teamOf[x]!));
+      const hr = Rng.from(`cin:help|${me}|${v.qid}|${v.stage}|${Object.values(v.pts).join(',')}`);
+      if (cand.length) {
+        const who = helpPick(v, ctx, cand, hr);
+        const ps = ctx.personality;
+        const p = Math.max(0.02, Math.min(0.5, N.helpTell + (ps.morality - 50) / 250 + (50 - ps.greed) / 300 + (ctx.relation(who).like - 20) / 300 + (ps.initiative - 50) / 400));
+        if (hr.chance(p)) {
+          if (!v.visited) return { t: 'visit' };
+          return { t: 'xtell', to: who, text: solvedText, lane: v.lane };
+        }
+      }
+    }
     const keep = N.shareKeep * (0.5 + ctx.personality.loyalty / 200) + (ctx.personality.morality - 50) / 300 + (to ? ((v.bonds[to] ?? 50) - 50) / 150 : 0);
     if (O.crossTalk === 'desk' && solvedText && to) {
       // 守る：正しい答えを伝える。守らない人のうち、道徳心が低く欲の強い人・相手を信じていない人は、違う答えをわざと伝えることがある。どちらでもなければ行かない
@@ -1553,7 +1592,7 @@ function npcTalk(v: CinView, ctx: AiCtx): CinMove {
       const lie = !honest && !!wrong && !ctx.honestTo?.includes(to) && dr.chance(pLie);
       if (honest || lie) {
         if (!v.visited) return { t: 'visit' };
-        return { t: 'xtell', to, text: honest ? solvedText : wrong! };
+        return { t: 'xtell', to, text: honest ? solvedText : wrong!, lane: v.lane };
       }
     }
     return { t: 'pass' };
@@ -1676,7 +1715,8 @@ function npcTalk(v: CinView, ctx: AiCtx): CinMove {
 /** 届いたヒントの数（チームへの報告・組んだ相手から・自分で買った物） */
 function extraHints(v: CinView, me: CharId): number {
   const st = (x: { stage: number }) => (x.stage === v.stage || v.clueMode) && x.stage <= v.stage;
-  return v.reports.filter((r) => r.who !== me && st(r)).length + v.xhintsIn.filter(st).length + (v.bought ? 1 : 0);
+  // 別チームの人から届いた答え（「答えは〇〇」「〇〇だと思う」）も考え直しのきっかけ（2026-12-16 本人「他チームのメンバーもバカではないので採用する」）
+  return v.reports.filter((r) => r.who !== me && st(r)).length + v.xhintsIn.filter(st).length + v.tipsIn.filter((x) => x.stage <= v.stage).length + (v.bought ? 1 : 0);
 }
 
 /**
@@ -1976,9 +2016,9 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
     if (!m || !s.players.includes(p) || s.phase === 'done') return false;
     const tm = teamOf(s, p);
     if (m.t === 'meet') return heldFrom(s, p, m.from).length > 0;
-    if (m.t === 'pm') return !!s.live && s.phase !== 'brief' && m.to !== p && s.players.includes(m.to) && typeof m.key === 'string' && m.key.startsWith('cin.pm.') && m.key.length <= 60 && (m.re === undefined || (s.pms ?? []).some((x) => x.id === m.re));
+    if (m.t === 'pm') return cinPrivateChat() && !!s.live && s.phase !== 'brief' && m.to !== p && s.players.includes(m.to) && typeof m.key === 'string' && m.key.startsWith('cin.pm.') && m.key.length <= 60 && (m.re === undefined || (s.pms ?? []).some((x) => x.id === m.re));
     if (m.t === 'pmRead') return (s.pms ?? []).some((x) => x.from === m.from && x.to === p && !x.read);
-    if (m.t === 'pact') return s.phase === 'answer' && s.sub === 'talk' && !!tm && tm.status === 'solving' && m.back !== p && tm.members.includes(m.back) && !(s.pacts ?? []).some((x) => x.q === s.qi && x.stage === s.stage && x.who === p);
+    if (m.t === 'pact') return cinPrivateChat() && s.phase === 'answer' && s.sub === 'talk' && !!tm && tm.status === 'solving' && m.back !== p && tm.members.includes(m.back) && !(s.pacts ?? []).some((x) => x.q === s.qi && x.stage === s.stage && x.who === p);
     if (m.t === 'saw') {
       if (s.phase === 'brief' || !s.live || m.who === p || !s.players.includes(m.who) || (m.with !== null && (!s.players.includes(m.with) || m.with === m.who)) || !['door', 'desk', 'deal', 'device'].includes(m.kind)) return false;
       const qn = s.qi;
@@ -2225,10 +2265,10 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
         addReport(s, tm, p, m.text, laneOfMove(m));
         return;
       } else if (m.t === 'xtell' && m.face) {
-        s.tips.push({ q: s.qi, stage: s.stage, lane: laneOfMove(m), from: p, to: m.to, text: m.text.trim() });
+        s.tips.push({ q: s.qi, stage: s.stage, lane: laneOfMove(m), from: p, to: m.to, text: m.text.trim(), ...(tm.lanes[laneOfMove(m)]?.status === 'solved' ? { sure: true } : {}) });
         return;
       } else if (m.t === 'xtell') {
-        s.tips.push({ q: s.qi, stage: s.stage, lane: laneOfMove(m), from: p, to: m.to, text: m.text.trim(), ...(holdWords(s, p, m.to) ? { held: true } : {}) });
+        s.tips.push({ q: s.qi, stage: s.stage, lane: laneOfMove(m), from: p, to: m.to, text: m.text.trim(), ...(holdWords(s, p, m.to) ? { held: true } : {}), ...(tm.lanes[laneOfMove(m)]?.status === 'solved' ? { sure: true } : {}) });
       }
       if (m.t === 'pass' && tm.status === 'solving') s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'pass', ...(stepOutNow(s, p) ? { text: 'out' } : {}) });
       bumpTalk(s, p);
