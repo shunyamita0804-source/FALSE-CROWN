@@ -8,7 +8,7 @@ import { tn, YOU } from '../../npc/speech';
 import { button, closeX, h, talkCmdRow, type Child } from '../dom';
 import { face } from '../art';
 import type { MatchUi } from '../matchui';
-import { redButton } from '../redbtn';
+import { tbLayout } from './tb_layout';
 import './tb.css';
 
 type Local={ selected?:{to:CharId;index:number}; chat?:boolean; private?:boolean; modalClosed?:boolean; order?:string[]; pick?:string; claimGems?:number; claimBomb?:boolean; scheduled?:string; speech?:number; muteSpeech?:number; answerMenu?:boolean; historyScroll?:number };
@@ -104,13 +104,21 @@ function replyControls(v:TbView,ui:MatchUi):HTMLElement {
     command(t('tb.reply.refuse'),()=>ui.submit({t:'answer',kind:'unknown'}))];
   return h('div',{class:'tb-replies'},h('p',null,t('tb.question.toHero',{name:ui.name(q.from),n:q.index+1})),...choices,L.answerMenu?command(t('common.back'),()=>{L.answerMenu=false;ui.rerender();}):null);
 }
-const effects=new WeakMap<object,{count:number;until:number;kind:TbKind}>();
-function reveal(v:TbView,ui:MatchUi):HTMLElement|null {
-  let e=effects.get(ui.slot);
-  if(!e){effects.set(ui.slot,{count:v.openings.length,until:0,kind:'empty'});return null;}
-  if(e.count!==v.openings.length){const o=v.openings.at(-1)!;e.count=v.openings.length;e.kind=o.kind;e.until=performance.now()+(o.kind==='bomb'?1900:1100);Sound.se(o.kind==='bomb'?'error':o.kind==='gem'?'confirm':'card');setTimeout(()=>ui.rerender(),o.kind==='bomb'?1950:1150);}
-  if(performance.now()>=e.until)return null;
-  return h('div',{class:`tb-reveal ${e.kind}`,role:'status'},e.kind!=='empty'?tbImage(e.kind==='bomb'?'tb_fx_blast':'tb_fx_gem'):null,e.kind==='bomb'?tbImage('tb_fx_smoke','tb-smoke'):null,h('div',{class:'tb-reveal-card'},tbCard(e.kind)),h('b',null,t(`tb.reveal.${e.kind}`)));
+const flips=new WeakMap<object,{last:TbView;count:number;until:number;board?:TbView;owner?:CharId;index?:number}>();
+/** ラウンド切替直前も、その卓上の札を先にめくってから次の表示へ進む。 */
+function openingFrame(v:TbView,ui:MatchUi){
+ let e=flips.get(ui.slot);
+ if(!e){e={last:v,count:v.openings.length,until:0};flips.set(ui.slot,e);}
+ if(e.count<v.openings.length){
+  const o=v.openings.at(-1)!,old=e.last;e.count=v.openings.length;
+  if(old.game===o.game&&old.round===o.round){
+   e.owner=o.owner;e.index=o.index;e.until=performance.now()+240;
+   e.board={...old,openings:v.openings,opened:{...old.opened,[o.owner]:[...(old.opened[o.owner]??[]),o.index]},question:null,holder:o.owner,gems:old.gems+(o.kind==='gem'?1:0),cutsInRound:old.cutsInRound+1};
+   Sound.se(o.kind==='bomb'?'error':o.kind==='gem'?'confirm':'card');setTimeout(()=>ui.rerender(),250);
+  }
+ }
+ const active=performance.now()<e.until;e.last=v;
+ return {view:active&&e.board?e.board:v,active,owner:e.owner,index:e.index};
 }
 const transfers=new WeakMap<object,{game:number;round:number;until:number}>();
 /** エンジンは未開封のみを配り直す。こちらはその境目を有限の演出で見せる。 */
@@ -127,36 +135,36 @@ function roundTransfer(v:TbView,ui:MatchUi):HTMLElement|null {
 }
 const observers=new WeakMap<object,ResizeObserver>();
 export function renderTb(v:TbView,ui:MatchUi):{main:Child;side?:Child} {
-  const L=ui.local as Local;npcStep(v,ui,L);
-  const root=h('div',{class:'tb-root'}),stage=h('div',{class:'tb-stage'});
+  const L=ui.local as Local;npcStep(v,ui,L);const frame=openingFrame(v,ui);v=frame.view;
+  const root=h('div',{class:`tb-root${frame.active?' tb-flipping':''}`}),stage=h('div',{class:'tb-stage'});
   const me=v.me;
   const other=v.players.filter(p=>p!==me),topCount=3,seating=[...other.slice(0,3),other[3],me,other[4]].filter((p):p is CharId=>!!p);
-  const xs=[50,350,650,58,290,702];
+  const seatsById=new Map<CharId,number>();
   const selected=selection(v,L);
   const speech=lastSpeech(v,L);
   const focus=v.question?{to:v.question.to,index:v.question.index}:selected;
   const select=(to:CharId,index:number)=>{if(!['consult','cut'].includes(v.phase)||v.phase==='cut'&&v.holder!==me||to===me||opened(v,to,index))return;L.selected={to,index};L.muteSpeech=v.lines.at(-1)?.id;Sound.se('select');ui.rerender();};
   const table=h('div',{class:'tb-table'},tbImage('tb_table_screen'));
-  const seats=seating.map((p,i)=>{
+  const seats=seating.map((p,i)=>{seatsById.set(p,i);
     const front=i>=topCount,claim=v.claims[p],isSpeaking=speech?.who===p;
     const person=button([face(p,'tb-face'),h('div',null,h('b',null,ui.name(p)),h('small',null,claim?t('tb.claim.short',{n:claim.gems,b:t(claim.bomb?'tb.have':'tb.none')}):t('tb.claim.waiting')))],()=>{if(p===me){L.private=true;ui.rerender();}else if(v.phase==='consult'){L.selected={to:p,index:0};ui.rerender();}},{cls:`tb-person ${v.holder===p?'holder':''} ${isSpeaking?'speaking':''}`});
+    if(p===me){person.setAttribute('aria-label',t('tb.private.see'));person.classList.add('tb-me-person');const note=person.querySelector('small');if(note)note.textContent=`${v.role?roleName(v.role):''} · ${t('tb.see.short')}`;}
     const cards=h('div',{class:'tb-hand'},Array.from({length:v.hand.length||TB_CONF.approved.cards},(_,j)=>{
       const o=v.openings.find(o=>o.game===v.game&&o.round===v.round&&o.owner===p&&o.index===j);
-      return button([tbCard(o?.kind??null,focus?.to===p&&focus.index===j),h('span',{class:'tb-box-number'},j+1)],()=>select(p,j),{disabled:!!o||!['consult','cut'].includes(v.phase)||v.phase==='cut'&&v.holder!==me||p===me,cls:`tb-box${focus?.to===p&&focus.index===j?' targeted':''}`,title:t('tb.box.label',{name:ui.name(p),n:j+1})});
+      return button([h('div',{class:'tb-card-stack'},tbCard(o?.kind??null,focus?.to===p&&focus.index===j),frame.active&&frame.owner===p&&frame.index===j?tbImage('tb_card_back','tb-flip-back'):null),h('span',{class:'tb-box-number'},j+1)],()=>select(p,j),{disabled:frame.active||!!o||!['consult','cut'].includes(v.phase)||v.phase==='cut'&&v.holder!==me||p===me,cls:`tb-box${focus?.to===p&&focus.index===j?' targeted':''}${frame.active&&frame.owner===p&&frame.index===j?' tb-flip':''}`,title:t('tb.box.label',{name:ui.name(p),n:j+1})});
     }));
-    return h('div',{class:`tb-seat ${front?'front':''} ${p===me?'self':''}`,'data-owner':p,style:`left:${xs[i]}px;top:${front?(p===me?352:400):10}px`},person,cards,v.holder===p?h('div',{class:'tb-key'},tbImage('tb_key'),h('small',null,t('tb.holder'))):null);
+    return h('div',{class:`tb-seat ${front?'front':''} ${p===me?'self':''}`,'data-owner':p,'data-seat':i},person,cards,v.holder===p?h('div',{class:'tb-key','aria-label':t('tb.holder')},tbImage('tb_key')):null);
   });
   stage.append(table,...seats);
   stage.append(h('div',{class:'tb-center'},h('div',{class:'tb-progress'},Array.from({length:v.players.length},(_,i)=>tbImage(i<v.gems?'tb_gem_on':'tb_gem_off'))),h('b',null,t('tb.progress',{n:v.gems,max:v.players.length})),h('p',null,t('tb.opened',{n:v.cutsInRound,max:v.players.length}))));
-  stage.append(h('div',{class:'tb-private-tag'},h('b',null,t('tb.private')),h('span',null,v.role?roleName(v.role):''),command(t('tb.private.see'),()=>{L.private=true;ui.rerender();})));
   const side=h('aside',{class:'tb-side'});
   const controls=h('div',{class:'tb-controls'});
   if(v.phase==='done')side.append(h('h3',null,t('tb.final')),rankRows(v,ui));
   else if(v.question?.to===me&&v.question.answer===undefined)side.append(replyControls(v,ui));
   else if(selected){
     side.append(h('h3',null,t('tb.selected',{name:ui.name(selected.to),n:selected.index+1})));
-    controls.append(command(t('tb.ask'),()=>ui.submit({t:'ask',...selected}),!!v.question&&v.question.answer===undefined));
-    if(canOpen(v,L)){const rb=redButton(t('tb.open'),{size:108,cls:'tb-open'});rb.el.addEventListener('click',()=>{if(!canOpen(TB.view(ui.slot.state as TbState,me!),L))return;Sound.se('card');ui.submit({t:'open',...selected});});controls.append(rb.el);}
+    const ask=command(t('tb.ask.short'),()=>ui.submit({t:'ask',...selected}),!!v.question&&v.question.answer===undefined);ask.setAttribute('aria-label',t('tb.ask'));controls.append(ask);
+    if(canOpen(v,L)&&!frame.active){const rb=h('button',{class:'tb-open',type:'button','aria-label':t('tb.open')},tbImage('tb_open_idle','idle'),tbImage('tb_open_pressed','pressed'),tbImage('tb_open_disabled','disabled'),h('b',null,t('tb.open')));rb.addEventListener('click',()=>{if(!canOpen(TB.view(ui.slot.state as TbState,me!),L))return;Sound.se('card');ui.submit({t:'open',...selected});});controls.append(rb);}
     side.append(talkCmdRow(controls,closeX(t('common.cancel'),()=>{L.selected=undefined;L.muteSpeech=speech?.id;ui.rerender();},'tb-command-x')));
   }else{
     side.append(h('h3',null,t(`tb.stage.${v.phase}`,{g:v.game+1,r:v.round+1})),h('p',null,t(v.phase==='cut'?(v.holder===me?'tb.choose':'tb.otherTurn'):'tb.stage.help',{name:ui.name(v.holder)})));
@@ -164,19 +172,29 @@ export function renderTb(v:TbView,ui:MatchUi):{main:Child;side?:Child} {
     if(['preference','role','layout','claim','result'].includes(v.phase))side.append(command(t('tb.panel.reopen'),()=>{L.modalClosed=false;ui.rerender();}));
     if(v.phase==='consult'||v.phase==='cut')side.append(command(t('tb.call'),()=>ui.submit({t:'call',to:me!,call:'openMe'})));
   }
-  const recent=v.lines.at(-1);if(recent)side.prepend(button([h('small',null,ui.name(recent.who)),h('p',null,tbLineText(ui,recent)),h('small',null,t('tb.chat.tap'))],()=>{L.chat=true;ui.rerender();},{cls:'tb-last-line'}));
+  const recent=v.lines.at(-1);if(recent)stage.append(button([h('small',null,ui.name(recent.who)),h('p',null,tbLineText(ui,recent)),h('small',null,t('tb.chat.tap'))],()=>{L.chat=true;ui.rerender();},{cls:'tb-last-line'}));
   side.append(command(t('tb.history'),()=>{L.chat=true;ui.rerender();}));
   if(ui.hallBack)side.append(command(t('tb.backHall'),()=>ui.hallBack?.()));
   stage.append(side);
-  if(speech){const i=seating.indexOf(speech.who);if(i>=0)stage.append(h('div',{class:`tb-speech ${i<topCount?'upper':''}`,style:`left:${Math.min(680,Math.max(30,xs[i]-16))}px;top:236px`},h('b',null,face(speech.who),ui.name(speech.who)),h('p',null,tbLineText(ui,speech)),closeX(t('common.close'),()=>{L.muteSpeech=speech.id;ui.rerender();},'tb-speech-x')));}
-  const fx=reveal(v,ui);
-  if(!L.modalClosed&&['preference','role','layout','claim','result'].includes(v.phase)&&me&&TB.pending(ui.slot.state as TbState).includes(me))stage.append(modal(t(`tb.stage.${v.phase}`,{g:v.game+1,r:v.round+1}),phaseBody(v,ui,L),()=>{L.modalClosed=true;ui.rerender();}));
+  if(speech){const i=seating.indexOf(speech.who);if(i>=0)stage.append(h('div',{class:`tb-speech ${i<topCount?'upper':''}`,'data-speaker':i},h('b',null,face(speech.who),ui.name(speech.who)),h('p',null,tbLineText(ui,speech)),closeX(t('common.close'),()=>{L.muteSpeech=speech.id;ui.rerender();},'tb-speech-x')));}
+
+  if(!frame.active&&!L.modalClosed&&['preference','role','layout','claim','result'].includes(v.phase)&&me&&TB.pending(ui.slot.state as TbState).includes(me))stage.append(modal(t(`tb.stage.${v.phase}`,{g:v.game+1,r:v.round+1}),phaseBody(v,ui,L),()=>{L.modalClosed=true;ui.rerender();}));
   if(L.private)stage.append(modal(t('tb.private'),h('div',{class:'tb-private-inline'},v.hand.map((c,i)=>h('div',null,h('b',null,t('tb.number',{n:i+1})),tbCard(c.kind)))),()=>{L.private=false;ui.rerender();}));
   if(L.chat)stage.append(lineView(v,ui,L));
   const redeal=roundTransfer(v,ui);if(redeal)stage.append(redeal);
-  if(fx)stage.append(fx);
+
   root.append(stage);
-  const fit=()=>{if(!root.isConnected)return;const scale=Math.min(root.clientWidth/1240,root.clientHeight/574);stage.style.transform=`scale(${scale})`;stage.style.left=`${Math.max(0,(root.clientWidth-1240*scale)/2)}px`;};
+  const fit=()=>{
+   if(!root.isConnected)return;const r=root.getBoundingClientRect();if(!r.width||!r.height)return;
+   const zoom=Math.max(1,Math.min(r.width/814,r.height/350));const q=tbLayout(r.width/zoom,r.height/zoom);stage.style.width=`${q.w}px`;stage.style.height=`${q.h}px`;stage.style.transform=`scale(${root.clientWidth/r.width*zoom})`;stage.style.left='0';
+   seats.forEach((seat,i)=>{const p=q.seats[i];if(!p)return;
+    const hand=seat.querySelector<HTMLElement>('.tb-hand')!;hand.style.left=`${p.x}px`;hand.style.top=`${p.y}px`;hand.style.setProperty('--angle',`${p.angle}deg`);hand.style.transform=`translate(-50%,-50%) rotate(${p.angle}deg)`;
+    const person=seat.querySelector<HTMLElement>('.tb-person')!;person.style.left=`${p.px}px`;person.style.top=`${p.py}px`;
+    const key=seat.querySelector<HTMLElement>('.tb-key');if(key){key.style.left=`${Math.max(0,Math.min(q.w-58,p.px+13-29))}px`;key.style.top=`${p.far?p.py-24:p.py+30}px`;}
+   });
+   const chat=stage.querySelector<HTMLElement>('.tb-last-line');if(chat){chat.style.left=`${q.chat.x}px`;chat.style.top=`${q.chat.y}px`;chat.style.height=`${q.chat.h}px`;}
+   const bubble=stage.querySelector<HTMLElement>('.tb-speech');if(bubble){bubble.style.left=`${q.chat.x}px`;bubble.style.top=`${q.chat.y-12}px`;}
+  };
   const previous=observers.get(ui.slot);previous?.disconnect();
   requestAnimationFrame(fit);const observer=new ResizeObserver(()=>{if(!root.isConnected){observer.disconnect();return;}fit();});observers.set(ui.slot,observer);requestAnimationFrame(()=>{if(root.isConnected)observer.observe(root);});
   return {main:root};
