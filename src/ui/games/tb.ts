@@ -11,7 +11,7 @@ import type { MatchUi } from '../matchui';
 import { tbLayout } from './tb_layout';
 import './tb.css';
 
-type Local={ selected?:{to:CharId;index:number}; chat?:boolean; private?:boolean; modalClosed?:boolean; order?:string[]; pick?:string; claimGems?:number; claimBomb?:boolean; scheduled?:string; answerMenu?:boolean; historyScroll?:number; claimsSeen?:boolean; claimsAt?:number };
+type Local={ selected?:{to:CharId;index:number}; chat?:boolean; private?:boolean; modalClosed?:boolean; order?:string[]; pick?:string; claimGems?:number; claimBomb?:boolean; scheduled?:string; answerMenu?:boolean; historyScroll?:number; claimsSeen?:boolean; claimsAt?:number; menu?:'declare'|'call' };
 export const tbUrl=(name:string)=>`${import.meta.env.BASE_URL}assets/ui/tb/${name}.webp`;
 export const tbImage=(name:string,cls='')=>h('img',{src:tbUrl(name),class:`tb-art ${cls}`,alt:'',draggable:false});
 const kindName=(kind:TbKind|'unknown')=>t(`tb.kind.${kind}`);
@@ -28,7 +28,7 @@ export function tbLineText(ui:MatchUi,l:TbLine):string {
   let cache=lineCache.get(ui.slot);if(!cache)lineCache.set(ui.slot,cache=new Map());
   const old=cache.get(l.id);if(old)return old;
   const vars={name:l.to?(l.to==='hero'?t('cin.me'):ui.name(l.to)):t('cin.me'),n:l.claim?.gems??0,bomb:t(l.claim?.bomb?'tb.have':'tb.none'),card:(l.index??0)+1,kind:kindName(l.kind??'unknown'),_seed:l.id,_st:l.game*4+l.round};
-  const key=l.type==='answer'?`tb.answer.${l.kind??'unknown'}`:l.type==='call'?`tb.call.${l.call}`:`tb.say.${l.type}`;
+  const key=l.type==='answer'?`tb.answer.${l.kind??'unknown'}`:l.type==='call'?(l.call==='openMe'&&l.index!==undefined?'tb.call.openMeAt':`tb.call.${l.call}`):l.type==='declare'?(l.side==='saboteur'&&l.react!==undefined?'tb.declare.saboteurToo':`tb.declare.${l.side}`):`tb.say.${l.type}`;
   const gender=l.to==='hero'?ui.state.hero.gender:l.to?NPC_BY_ID[l.to as NpcId]?.gender:undefined;
   const typed=getLang()==='ja'&&l.who==='npc_19_celine'&&gender?`${key}#subj${gender==='m'?'M':'F'}`:key;
   let text=l.who==='hero'?t(`${key}.hero`,vars):tn(typed,l.who,vars);
@@ -37,7 +37,7 @@ export function tbLineText(ui:MatchUi,l:TbLine):string {
   cache.set(l.id,text);return text;
 }
 /** 吹き出しで見せる発言（質問・回答・呼びかけ）。いちばん新しい発言がそれの時だけ、話した人の札から出す。開封・申告の後は消す */
-const BUBBLE_TYPES:TbLine['type'][]=['ask','answer','call'];
+const BUBBLE_TYPES:TbLine['type'][]=['ask','answer','call','declare'];
 export function tbBubbleLine(v:Pick<TbView,'lines'|'game'|'round'>):TbLine|undefined {
   const l=v.lines.at(-1);
   return l&&l.game===v.game&&l.round===v.round&&BUBBLE_TYPES.includes(l.type)?l:undefined;
@@ -56,31 +56,58 @@ function npcStep(v:TbView,ui:MatchUi,L:Local):void {
   const s0=ui.slot.state as TbState,P=TB_CONF.provisional;
   // 相談：全員の申告の大画面を閉じてから、席の順に1人ずつ
   if(v.phase==='consult'&&!L.claimsSeen)return;
-  const who=v.phase==='cut'?TB.pending(s0)[0]:v.players.find(p=>p!=='hero'&&!s0.ready[p]);
+  // 名乗りへの返事は、席の順に短い間で（黙る人は待たせない）
+  const reacting=!!v.react;
+  const who=v.phase==='cut'||reacting?TB.pending(s0)[0]:v.players.find(p=>p!=='hero'&&!s0.ready[p]);
   if(!who||who==='hero')return;
   const key=`${v.stage}:${who}:${v.lines.length}:${Object.keys(s0.ready).length}`;if(L.scheduled===key)return;L.scheduled=key;
   const answering=v.question?.answer===undefined&&v.question?.to===who;
-  const base=v.phase==='consult'?(v.lines.some(l=>l.game===v.game&&l.round===v.round&&l.type==='call')?P.npcTalkMs:900)
+  const base=reacting?Math.max(700,P.bubbleMinMs-since):v.phase==='consult'?(v.lines.some(l=>l.game===v.game&&l.round===v.round&&l.type==='call')?P.npcTalkMs:900)
     :answering?P.npcAnswerMs:v.turnAsks.length?P.npcFollowMs:P.npcThinkMs;
   const ms=Math.max(base-(v.phase==='consult'?since:0),v.phase==='consult'?P.bubbleMinMs-since:0,0);
   setTimeout(()=>{
     const s=ui.slot.state as TbState;
     if(ui.finished||s.stage!==v.stage||s.lines.length!==v.lines.length)return;
-    if(s.phase==='cut'&&TB.pending(s)[0]!==who)return;
-    if(s.phase==='consult'&&s.ready[who])return;
+    if((s.phase==='cut'||s.react)&&TB.pending(s)[0]!==who)return;
+    if(s.phase==='consult'&&!s.react&&s.ready[who])return;
     const view={...TB.view(s,who),timeLeftMs:ui.slot.stageLeft};
     const m=TB.ai(view,buildCtx(ui.state,who,'tb',rngOf(ui.state)));
     const move=TB.validate(s,who,m)?m:TB.defaultMove(s,who);
     ui.npc?.(who,move);
     // 雑談は1人1言。言い終えた人は準備完了にして、次の人の番へ
-    if(s.phase==='consult'&&(move as TbMove).t==='call'&&!s.ready[who])ui.npc?.(who,{t:'ready'});
+    if(s.phase==='consult'&&!s.react&&(move as TbMove).t==='call'&&!s.ready[who])ui.npc?.(who,{t:'ready'});
   },ms);
 }
 function selection(v:TbView,L:Local):{to:CharId;index:number}|null {
   const x=L.selected;
   return x&&v.phase==='cut'&&v.holder===v.me&&x.to!==v.me&&!opened(v,x.to,x.index)?x:null;
 }
-function canOpen(v:TbView,L:Local):boolean {return v.phase==='cut'&&v.holder===v.me&&!!selection(v,L)&&(!v.question||v.question.answer!==undefined)&&!L.chat&&!L.private;}
+function canOpen(v:TbView,L:Local):boolean {return v.phase==='cut'&&v.holder===v.me&&!v.react&&!!selection(v,L)&&(!v.question||v.question.answer!==undefined)&&!L.chat&&!L.private;}
+/** 名乗りへの返事（主人公の番）：名乗り返す・探索者だと言う・黙る */
+function reactControls(v:TbView,ui:MatchUi):HTMLElement {
+  const r=v.react!;const say=(m:TbMove)=>ui.submit(m);
+  return h('div',{class:'tb-replies tb-react'},h('p',null,t('tb.react.prompt',{name:ui.name(r.by),role:roleName(r.side)})),
+    command(t('tb.react.too'),()=>say({t:'declare',side:'saboteur'}),!TB.validate(ui.slot.state as TbState,'hero',{t:'declare',side:'saboteur'})),
+    command(t('tb.react.explorer'),()=>say({t:'declare',side:'explorer'}),!TB.validate(ui.slot.state as TbState,'hero',{t:'declare',side:'explorer'})),
+    command(t('tb.react.pass'),()=>say({t:'pass'})));
+}
+/** 名乗る・呼びかけ（番号つき）の小さな一覧。卓の帯いっぱいに出す */
+function menuControls(v:TbView,ui:MatchUi,L:Local):HTMLElement {
+  const back=command(t('common.back'),()=>{L.menu=undefined;ui.rerender();});
+  const go=(m:TbMove)=>{L.menu=undefined;ui.submit(m);};
+  if(L.menu==='declare')return h('div',{class:'tb-menu'},h('p',null,t('tb.declare.note')),
+    ...(['explorer','saboteur'] as const).map(side=>command(t('tb.declare.as',{role:roleName(side)}),()=>go({t:'declare',side}),!TB.validate(ui.slot.state as TbState,'hero',{t:'declare',side}))),back);
+  const mine=v.hand.flatMap((_,i)=>opened(v,v.me!,i)?[]:[i]);
+  return h('div',{class:'tb-menu'},h('p',null,t('tb.call.pick')),
+    command(t('tb.call'),()=>go({t:'call',to:v.me!,call:'openMe'})),
+    ...mine.map(i=>command(t('tb.number',{n:i+1}),()=>go({t:'call',to:v.me!,call:'openMe',index:i}))),back);
+}
+/** 人物札の印：名乗った陣営（妨／探）と、この試合で嘘がばれた（嘘） */
+function personMarks(v:TbView,p:CharId):HTMLElement|null {
+  const d=v.declared[p],lie=v.evidence.some(e=>e.game===v.game&&e.from===p);
+  if(!d&&!lie)return null;
+  return h('span',{class:'tb-marks'},d?h('i',{class:`tb-mark ${d}`,title:t(`tb.mark.${d}Long`)},t(`tb.mark.${d}`)):null,lie?h('i',{class:'tb-mark lie',title:t('tb.mark.lieLong')},t('tb.mark.lie')):null);
+}
 function rankRows(v:TbView,ui:MatchUi):HTMLElement {
   const ids=TB.ranking(ui.slot.state as TbState).flat();
   return h('div',{class:'tb-ranking'},ids.map((p,i)=>h('div',{class:`tb-rankrow ${p===v.me?'me':''}`},h('b',null,i+1),face(p),h('span',null,ui.name(p)),h('b',null,t('tb.points',{n:v.score[p]??0})))));
@@ -183,7 +210,7 @@ const bubbleSeen=new WeakMap<object,number>();
 function bubbleSe(ui:MatchUi,l:TbLine|undefined):void {
   if(!l)return;const old=bubbleSeen.get(ui.slot);if(old!==undefined&&old>=l.id)return;bubbleSeen.set(ui.slot,l.id);
   if(old===undefined)return;
-  Sound.se(l.type==='ask'?'tbxAsk':'tbxSpeak');
+  Sound.se(l.type==='ask'?'tbxAsk':l.type==='declare'?'tbxDeclare':'tbxSpeak');
 }
 /** めくった札の上の演出（宝石のきらめき／爆弾の爆発と薄煙）。描き直しても続きから動くよう、経過時間を負の遅れで渡す */
 function revealFx(frame:{active:boolean;owner?:CharId;index?:number;kind?:TbKind;elapsed:number},seating:CharId[]):HTMLElement|null {
@@ -247,7 +274,7 @@ export function renderTb(v:TbView,ui:MatchUi):{main:Child;side?:Child} {
   const table=h('div',{class:'tb-table'},tbImage('tb_table_screen'));
   const seats=seating.map((p,i)=>{seatsById.set(p,i);
     const front=i>=topCount,claim=v.claims[p],isSpeaking=speech?.who===p;
-    const person=button([face(p,'tb-face'),h('div',{class:'tb-person-name'},h('b',null,ui.name(p)),p===me?h('small',null,''):null),claimBadge(claim)],()=>{if(p===me){L.private=true;ui.rerender();}},{cls:`tb-person ${v.holder===p?'holder':''} ${isSpeaking?'speaking':''}`});
+    const person=button([face(p,'tb-face'),h('div',{class:'tb-person-name'},h('b',null,ui.name(p)),p===me?h('small',null,''):null),personMarks(v,p),claimBadge(claim)],()=>{if(p===me){L.private=true;ui.rerender();}},{cls:`tb-person ${v.holder===p?'holder':''} ${isSpeaking?'speaking':''}`});
     if(claim)person.setAttribute('aria-description',t('tb.claim.short',{n:claim.gems,b:t(claim.bomb?'tb.have':'tb.none')}));
     if(p===me){person.setAttribute('aria-label',t('tb.private.see'));person.classList.add('tb-me-person');const note=person.querySelector('small');if(note)note.textContent=v.role?roleName(v.role):t('tb.see.short');}
     const cards=h('div',{class:'tb-hand'},Array.from({length:v.hand.length||TB_CONF.approved.cards},(_,j)=>{
@@ -261,7 +288,9 @@ export function renderTb(v:TbView,ui:MatchUi):{main:Child;side?:Child} {
   const side=h('aside',{class:'tb-side'});
   const controls=h('div',{class:'tb-controls'});
   if(v.phase==='done')side.append(h('h3',null,t('tb.final')),rankRows(v,ui));
+  else if(v.react&&v.react.left[0]===me)side.append(reactControls(v,ui));
   else if(v.question?.to===me&&v.question.answer===undefined)side.append(replyControls(v,ui));
+  else if(L.menu&&(v.phase==='consult'||v.phase==='cut'))side.append(menuControls(v,ui,L));
   else if(selected){
     side.append(h('h3',null,t('tb.selected',{name:ui.name(selected.to),n:selected.index+1})));
     const askedThis=v.turnAsks.some(a=>a.to===selected.to&&a.index===selected.index);
@@ -270,11 +299,16 @@ export function renderTb(v:TbView,ui:MatchUi):{main:Child;side?:Child} {
     side.append(talkCmdRow(controls,closeX(t('common.cancel'),()=>{L.selected=undefined;ui.rerender();},'tb-command-x')));
   }else{
     side.append(h('h3',null,t(`tb.stage.${v.phase}`,{g:v.game+1,r:v.round+1})),h('p',null,t(v.phase==='cut'?(v.holder===me?'tb.choose':'tb.otherTurn'):'tb.stage.help',{name:ui.name(v.holder)})));
-    if(v.phase==='consult')side.append(command(t('tb.consult.done'),()=>ui.submit({t:'ready'})));
+    if(v.phase==='consult'){const done=command(t('tb.consult.short'),()=>ui.submit({t:'ready'}),!!v.ready[me!]);done.setAttribute('aria-label',t('tb.consult.done'));side.append(done);}
     if(['preference','role','layout','claim','result'].includes(v.phase))side.append(command(t('tb.panel.reopen'),()=>{L.modalClosed=false;ui.rerender();}));
-    if(v.phase==='consult'||v.phase==='cut')side.append(command(t('tb.call'),()=>ui.submit({t:'call',to:me!,call:'openMe'})));
+    // 名乗る（12-17）・呼びかけ（番号つきで自分の箱を勧められる）
+    if(v.phase==='consult'||v.phase==='cut'){
+      const free=!v.timeUp&&!v.react&&(!v.question||v.question.answer!==undefined);
+      side.append(command(t('tb.declare'),()=>{L.menu='declare';ui.rerender();},!free||!TB.validate(ui.slot.state as TbState,'hero',{t:'declare',side:'explorer'})),
+        command(t('tb.callMenu'),()=>{L.menu='call';ui.rerender();},!free));
+    }
   }
-  side.append(command(t('tb.history'),()=>{L.chat=true;ui.rerender();}));
+  {const hist=command(t('tb.history.short'),()=>{L.chat=true;ui.rerender();});hist.setAttribute('aria-label',t('tb.history'));side.append(hist);}
   if(ui.hallBack)side.append(command(t('tb.backHall'),()=>ui.hallBack?.()));
   stage.append(side);
   // 吹き出し：話した人の人物札から出す（12-17 本人：卓の真ん中の表示は臨場感がない。1人ずつ、横に長く）
@@ -300,7 +334,7 @@ export function renderTb(v:TbView,ui:MatchUi):{main:Child;side?:Child} {
     const person=seat.querySelector<HTMLElement>('.tb-person')!;person.style.left=`${p.px}px`;person.style.top=`${p.py}px`;
     const key=seat.querySelector<HTMLElement>('.tb-key');if(key){key.style.left=`${p.x-29}px`;key.style.top=`${p.far?p.py-24:p.py+30}px`;}
    });
-   const answering=!!side.querySelector('.tb-replies');side.style.left=`${answering?24:q.controls.x}px`;side.style.top=`${q.controls.y}px`;side.style.width=`${answering?q.w-48:q.controls.w}px`;side.style.height=`${q.controls.h}px`;
+   const answering=!!side.querySelector('.tb-replies,.tb-menu');side.style.left=`${answering?24:q.controls.x}px`;side.style.top=`${q.controls.y}px`;side.style.width=`${answering?q.w-48:q.controls.w}px`;side.style.height=`${q.controls.h}px`;
    const fxEl=stage.querySelector<HTMLElement>('.tb-fx');if(fxEl){const box=seats[Number(fxEl.dataset.seat)]?.querySelectorAll<HTMLElement>('.tb-box')[Number(fxEl.dataset.index)];if(box){const sr=stage.getBoundingClientRect(),k=sr.width/q.w||1,r=box.getBoundingClientRect();fxEl.style.left=`${(r.left+r.width/2-sr.left)/k}px`;fxEl.style.top=`${(r.top+r.height/2-sr.top)/k}px`;}}
    const bubble=stage.querySelector<HTMLElement>('.tb-bubble');if(bubble)placeBubble(stage,bubble,seats,q,answering?null:side);
   };
