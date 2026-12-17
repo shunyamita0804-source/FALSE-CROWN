@@ -169,6 +169,22 @@ export const SE = {
   lsBreaker: ['ls_breaker'],
   // 12-15 ステージの異変の警報（Claude が合成。施設の拡声器の2音）
   lsAlarm: ['ls_alarm'],
+  // トラップ・ボックス（2026-12-17、tools/se/tb_se.py で作った自作の音、仮）。本人「必要な SE をすべて」。
+  // 札を選ぶ・配る・試合の勝ち負けは今ある音（cardSlide・shuffle・card・fhxWin・fhxLose）を使う
+  tbxAsk: ['tbx_ask'],
+  tbxSpeak: ['tbx_speak'],
+  tbxClaims: ['tbx_claims'],
+  tbxOpen: ['tbx_open'],
+  tbxFlip: ['tbx_flip'],
+  tbxGem: ['tbx_gem'],
+  tbxEmpty: ['tbx_empty'],
+  tbxFuse: ['tbx_fuse'],
+  tbxBomb: ['tbx_bomb'],
+  tbxKey: ['tbx_key'],
+  tbxRoleE: ['tbx_role_e'],
+  tbxRoleS: ['tbx_role_s'],
+  tbxDeclare: ['tbx_declare'],
+  tbxBusted: ['tbx_busted'],
   // 環境音（Sound.amb で繰り返し鳴らす）：建物の外の風・変電室のうなり
   lsAmbWind: ['ls_amb_wind'],
   lsAmbHum: ['ls_amb_hum'],
