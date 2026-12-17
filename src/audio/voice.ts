@@ -12,7 +12,7 @@ import { isTagHk } from './hkTag';
 
 export { isTagHk };
 import { saysCurrentName } from '../data/characters';
-import { hasHeroAlt } from '../npc/heroAlt';
+import { hasHeroAlt, heroAlt } from '../npc/heroAlt';
 import { Sound } from './audio';
 import type { ExtraVoice, VoiceCategory } from './voicemap';
 
@@ -66,7 +66,11 @@ export function playVoice(charId: string, cat: VoiceCategory | ExtraVoice | null
   const hk = HK_OF_CAT[cat];
   if (hk && playHitokoto(charId, [hk], undefined, now, o)) return true;
   const clip = voiceClip(charId, cat);
-  if (!clip) return false;
+  if (!clip) {
+    // 勝ち・負け・裏切りの声を録っていない人（12-17 ワット・レックス・モニカ）は、一言集の同じ気持ちの声で鳴らす
+    const fb = HK_FALLBACK[cat];
+    return !!fb && !!playHitokoto(charId, fb, undefined, now, o);
+  }
   const k = `${charId}:${cat}`;
   if (blocked(k, now, o)) return false;
   last.set(k, now);
@@ -111,8 +115,12 @@ const clipUrl = (c: CharLines, clip: LineClip | undefined) => {
 export function lineClip(charId: string, src: string | undefined, any = false): { url: string; gain: number } | null {
   const c = LINE_CHARS[charId];
   if (!c || !src || !c.lines) return null;
-  // いまの主人公には別の言い方に差し替えた文：元の文の声は鳴らさない（npc/heroAlt.ts）
-  if (hasHeroAlt(src)) return null;
+  // いまの主人公には別の言い方に差し替えた文：元の文の声は鳴らさず、差し替えた文の声を録ってあればそれを鳴らす（npc/heroAlt.ts）。
+  // 範囲は元の文で決める（差し替えた文は voiceScope の表に載らないため。12-17 個室の夜のランス・セリーヌ）
+  if (hasHeroAlt(src)) {
+    const alt = c.lines[heroAlt(src)];
+    return alt && (any || isFullVoice(src)) ? clipUrl(c, alt) : null;
+  }
   const hit = c.lines[src];
   if (hit) return any || isFullVoice(src) ? clipUrl(c, hit) : null;
   // 名前や品物が差し込まれた後の文でも引けるように、差し込み口のある台詞は型で照らす
@@ -168,6 +176,10 @@ const HK = (hitokotoTable as unknown as { characters: Record<string, Record<stri
 const HK_OF_CAT: Partial<Record<VoiceCategory | ExtraVoice, string>> = {
   accept: 'ans_accept', refuse: 'ans_refuse', thanks: 'ans_thanks', understand: 'ans_learn',
   happy: 'ans_glad', disappointed: 'ans_down', surprise: 'emo_surprise', thinking: 'emo_think',
+};
+/** 汎用の追加ボイスを持っていない時に代わりに使う一言集の鍵の頭（優先順）。順位発表の 1 位・最下位、裏切りに気づいた時 */
+const HK_FALLBACK: Partial<Record<VoiceCategory | ExtraVoice, string[]>> = {
+  victory: ['crowd_cheer', 'ans_glad'], defeat: ['ans_down', 'emo_sad'], betrayal: ['emo_anger'],
 };
 const lastHk = new Map<string, string>();
 /** 一言集の音源は audio/voice/<人>/hitokoto/<鍵>.mp3（voice_lines.json の hitokoto の file は audio/voice/<人>/ からの道のり） */
