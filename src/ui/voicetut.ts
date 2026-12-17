@@ -332,7 +332,7 @@ export function voicedTutorial(matchId: string, g: VoicedGuide, opts: { review?:
       clear(head);
       append(head, [
         emblem(matchId, 'vt-emblem'),
-        g.plainHead ? null : h('span', { class: 'vt-id' }, `${matchId.toUpperCase()}　${lineText(g.name)}`),
+        g.plainHead ? null : h('span', { class: 'vt-id' }, lineText(g.name)),
         h('b', { class: 'vt-title' }, g.steps[idx].title),
         h('span', { class: 'tut-dots' }, g.steps.map((_, i) => h('i', { class: i === idx ? 'on' : i < idx ? 'past' : '' }))),
       ]);

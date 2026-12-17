@@ -6,13 +6,13 @@
 .tb-table{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 3px 4px #0008)}
 .tb-table>.tb-art{object-fit:fill}
 .tb-seat{position:absolute;inset:0;pointer-events:none}
-.tb-hand{position:absolute;display:flex;gap:4px;align-items:center;width:max-content;height:68.75px;transform-origin:center;pointer-events:auto;z-index:2}
+.tb-hand{position:absolute;display:flex;gap:3px;align-items:center;width:max-content;height:68.75px;transform-origin:center;pointer-events:auto;z-index:2}
 .tb-stage .tb-box{position:relative;padding:0!important;margin:0!important;width:44px!important;height:68.75px!important;min-width:44px!important;min-height:0!important;flex:none;border:0!important;background:none!important;box-shadow:none!important;clip-path:none!important;opacity:1!important;filter:none!important;overflow:visible}
 .tb-stage .tb-box>span,.tb-stage .tb-box[disabled]>span{display:block;width:100%;height:100%;opacity:1!important;filter:none!important}
 .tb-card-stack{position:relative;width:100%;height:100%}
 .tb-card{position:relative;width:100%;height:100%;border-radius:4px;filter:drop-shadow(1px 2px 1px #0008)}
 .tb-card>.tb-art{object-fit:fill}
-.tb-card.selected{outline:3px solid #ff4a4a;outline-offset:1px}
+.tb-card.selected{outline:3px solid #ff4a4a;outline-offset:0;box-shadow:0 0 12px 5px #ff3030cc}
 .tb-box.targeted{z-index:3}
 .tb-box-number{position:absolute;top:0;left:0;width:16px;height:16px;border-radius:50%;background:#08152de8;color:#fff1c8;font-size:12px;line-height:16px;text-align:center;transform:rotate(calc(-1 * var(--angle)));pointer-events:none;z-index:4}
 .tb-flip .tb-card-stack{animation:tb-card-turn .22s ease-in-out both}
@@ -27,8 +27,19 @@
 .tb-person>span>div{display:flex;flex-direction:column;min-width:0}
 .tb-person b{font-size:13px;line-height:13px;max-width:144px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tb-person small{font-size:11px;line-height:11px;white-space:nowrap;max-width:144px;overflow:hidden;text-overflow:ellipsis}
-.tb-person.holder{border-color:#f5d779!important;box-shadow:0 0 0 2px #e5bf6866}
-.tb-key{position:absolute;z-index:5;width:58px;height:24px;filter:drop-shadow(0 1px 2px #fff7);pointer-events:none}
+/* 鍵の持ち主：名札と顔を黄色の枠で光らせる（2026-12-17 本人）。選んだ札の赤（.tb-card.selected）と色で分ける。
+   電池のため光は止まったまま（動かし続けない） */
+.tb-person.holder{border:2px solid #ffd84a!important;box-shadow:0 0 0 1px #fff2a8b3,0 0 12px 3px #ffd84abf!important;background:linear-gradient(120deg,#3a3218,#1a1a22)!important}
+.tb-person.holder .tb-face{border-radius:50%;box-shadow:0 0 0 2px #ffd84a,0 0 7px 2px #ffd84ae6}
+.tb-person.holder b{color:#ffe27a}
+/* 人ごとのトレイ：名札と札をひとまとめに囲み、隣の人の札と一続きに見えないようにする（2026-12-17 本人） */
+.tb-tray{position:absolute;z-index:1;pointer-events:none;border-radius:12px;border:1px solid #b89a6280;background:linear-gradient(180deg,#0c1c38e6,#07132ae6);box-shadow:inset 0 0 0 1px #ffffff0f,0 3px 8px #0009}
+.tb-seat.front .tb-tray{background:linear-gradient(0deg,#0c1c38e6,#07132ae6)}
+.tb-seat.self .tb-tray{border-color:#8fd8c899;background:linear-gradient(0deg,#0d2532e6,#07152ae6)}
+.tb-seat.holder .tb-tray{border-color:#ffd84ab3}
+.tb-key{position:absolute;z-index:5;width:58px;height:24px;filter:drop-shadow(0 1px 2px #000c);pointer-events:none}
+.tb-key>.tb-art{position:absolute;inset:0}
+.tb-key>.tb-key-glow{inset:-6px -8px;width:calc(100% + 16px);height:calc(100% + 12px);opacity:.9}
 /* 進捗は左・中央の鍵の間。人物と手札には重ねない。 */
 .tb-center{position:absolute;left:calc(50% - 210px);top:18px;width:174px;display:flex;align-items:center;justify-content:center;gap:4px;pointer-events:none}
 .tb-progress{display:flex;gap:1px}.tb-progress>.tb-art{width:10px;height:14px}
@@ -43,8 +54,8 @@
 .tb-side .talk-cmdrow{display:flex;align-items:center;justify-content:flex-end;gap:6px;position:relative;margin:0;width:100%}
 .tb-side .tb-controls>.tb-command{width:76px}
 .tb-command-x{position:relative!important;right:auto!important;top:auto!important;width:44px!important;height:44px!important}
-.tb-open{position:relative;width:52px;height:56px;min-height:0;padding:0;border:0;background:transparent;cursor:pointer;flex:none}
-.tb-open>.tb-art{position:absolute;width:44px;height:44px;left:4px;top:0}
+.tb-open{position:relative;width:52px;height:54px;min-height:0;padding:0;border:0;background:transparent;cursor:pointer;flex:none}
+.tb-open>.tb-art{position:absolute;width:42px;height:42px;left:5px;top:0}
 .tb-open .pressed,.tb-open .disabled{display:none}
 .tb-open:active .pressed{display:block}
 .tb-open:active .idle{display:none}
@@ -66,7 +77,7 @@
 .tb-replies p{width:auto;margin:0;font-size:12px;line-height:16px}
 .tb-replies>.tb-command{width:100%}
 .tb-side:has(.tb-replies)>.tb-command{display:none}
-.tb-root:has(.tb-replies) .tb-last-line,.tb-root:has(.tb-replies) .tb-speech{visibility:hidden}
+.tb-root:has(.tb-replies) .tb-bubble,.tb-root:has(.tb-menu) .tb-bubble{visibility:hidden}
 .tb-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#050b16c9;z-index:12}
 .tb-modal{position:relative;width:calc(100% - 16px);max-width:780px;height:calc(100% - 16px);max-height:calc(100% - 16px);background:linear-gradient(130deg,#20304a,#08162e);border:1px solid #b99e67;border-radius:8px;padding:10px 14px;display:flex;flex-direction:column;overflow:hidden}
 .tb-modal h2{margin:0 44px 8px 0;font-size:18px;color:#e6ca8a;min-height:24px;flex:none}
@@ -144,3 +155,86 @@
 .tb-result-detail .tb-ranking{grid-template-columns:1fr;gap:2px;min-height:0}.tb-result-detail .tb-rankrow{font-size:11px;padding:1px 4px;min-height:0}.tb-result-detail .tb-rankrow .face{width:18px;height:18px}
 
 .tb-place .tb-card>.tb-art,.tb-private-inline .tb-card>.tb-art{object-fit:contain}
+/* 下のボタンは文字の長さに合わせて幅を分ける（同じ幅だと「練習せず本番へ」「説明を飛ばす」が折り返して「へ」「ばす」が下に切れた。2026-12-16 見切れの点検） */
+.vt:has(.tb-tutorial) .vt-foot .btn{flex:1 1 auto;width:auto;white-space:nowrap;padding-left:8px;padding-right:8px}
+/* 卓の名札：名前の行が札の上の縁に食い込んで欠けていた（2026-12-16 見切れの点検）。札を少し高くして上下に余白を取り、文字を一回り小さく */
+.tb-person{height:31px!important;margin-top:-1.5px!important;padding:2px 3px!important}
+.tb-person b{font-size:12.5px;line-height:14px}
+.tb-person small{font-size:10.5px;line-height:12px}
+/* 開いた札は絵の上に「空箱」「宝石」などの文字があるので、番号の丸を左下へ逃がして文字を隠さない（2026-12-16 見切れの点検） */
+.tb-box.open .tb-box-number{top:auto;bottom:0}
+
+/* 12-17 吹き出し：話した人の人物札から、上下の手札の間の帯へ。1人ずつ、横に長く。札の操作は邪魔しない */
+.tb-bubble{position:absolute;z-index:7;width:max-content;min-width:120px;padding:5px 12px 6px;border:1.5px solid #e8d4a0;border-radius:12px;background:#fbf4e3;color:#1c2333;box-shadow:0 3px 8px #000a;pointer-events:none;animation:tb-bubble-in .16s ease-out both}
+.tb-bubble>b{display:block;font-size:11px;line-height:13px;color:#8a6a2c;white-space:nowrap}
+.tb-bubble>p{margin:0;font-size:14px;line-height:18px;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tb-bubble-tail{position:absolute;left:var(--tail,50%);width:12px;height:12px;margin-left:-6px;background:#fbf4e3;border:1.5px solid #e8d4a0;transform:rotate(45deg)}
+.tb-bubble[data-far="1"] .tb-bubble-tail{top:-7px;border-right:0;border-bottom:0}
+.tb-bubble[data-far="0"] .tb-bubble-tail{bottom:-7px;border-left:0;border-top:0}
+@keyframes tb-bubble-in{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+.tb-person.speaking{border-color:#fff7de!important;box-shadow:0 0 0 2px #fff3cf99,0 0 10px #fff3cf88!important}
+.tb-person.holder.speaking{border-color:#f5d779!important}
+/* 人物札：顔・名前・申告の印（顔の右に残す） */
+.tb-person>span>.tb-person-name{flex:1;min-width:0}
+.tb-claim-badge{display:flex;align-items:center;gap:1px;flex:none;margin-left:auto;padding:0 4px 0 2px;height:20px;border-radius:10px;background:#07122aa8}
+.tb-claim-badge.empty{display:none}
+.tb-claim-badge>.tb-claim-ic{width:15px;height:15px;flex:none}
+.tb-claim-badge>b{font-size:13px;line-height:14px;max-width:none;color:#f6ecd7;margin-right:4px}
+.tb-bomb-mark{position:relative;display:block;width:17px;height:17px;border-radius:50%}
+.tb-bomb-mark>.tb-claim-ic{width:15px;height:15px;margin:1px}
+.tb-bomb-mark{background:#dfe7ee}
+.tb-bomb-mark.yes{background:#ffd2c8;box-shadow:0 0 0 1.5px #ff6a55,0 0 6px #ff6a55cc}
+.tb-bomb-mark.no::after{content:'';position:absolute;left:50%;top:-1px;width:2px;height:19px;margin-left:-1px;background:#d8423a;transform:rotate(45deg);border-radius:1px}
+/* 全員の申告の大画面 */
+.tb-claims-pop{position:absolute;inset:0;z-index:14;display:flex;align-items:center;justify-content:center;background:#040a16d0}
+.tb-claims-pop>section{position:relative;width:calc(100% - 40px);max-width:720px;padding:10px 16px 8px;border:2px solid #d9bd78;border-radius:10px;background:linear-gradient(130deg,#22324d,#0a1730);box-shadow:0 6px 24px #000c;animation:tb-claims-don .32s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes tb-claims-don{0%{opacity:0;transform:scale(1.35)}60%{opacity:1}100%{transform:none}}
+.tb-claims-pop h2{margin:0;font-size:22px;line-height:28px;color:#f0d48e;text-align:center;letter-spacing:.08em}
+.tb-claims-sub{margin:0 0 6px;font-size:12px;color:#cfdbe6;text-align:center}
+.tb-claims-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px}
+.tb-claims-cell{display:grid;grid-template-columns:40px minmax(0,1fr);grid-template-rows:20px 26px;column-gap:8px;align-items:center;padding:5px 8px;border:1px solid #7f7559;border-radius:8px;background:#0c192dd9}
+.tb-claims-cell.me{border-color:#e7ca7d}
+.tb-claims-cell>.face{grid-row:1/3;width:40px;height:40px}
+.tb-claims-cell>b{font-size:14px;line-height:20px;color:#f2e6cf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-claims-val{display:flex;align-items:center;gap:10px}
+.tb-claims-val>span{display:flex;align-items:center;gap:2px}
+.tb-claims-val .tb-art{width:24px;height:24px}
+.tb-claims-val b{font-size:19px;line-height:24px;color:#fff4d6}
+.tb-claims-val .bomb b{color:#ff8f7d}.tb-claims-val .nobomb b{color:#b9d6e6;font-size:16px}
+.tb-claims-val .nobomb .tb-art{opacity:.55;filter:grayscale(.6)}
+.tb-claims-note{margin:6px 0 0;font-size:12px;color:#cfdbe6;text-align:center}
+.tb-claims-x{position:absolute!important;right:2px;top:0;width:44px!important;height:44px!important}
+.tb-root:has(.tb-claims-pop) .tb-side{pointer-events:none}
+#ui:has(.tb-claims-pop)>.fx-pop{visibility:hidden}
+/* めくった札の上の演出：宝石のきらめき・爆弾の爆発と薄煙・卓の揺れ（12-17） */
+.tb-fx{position:absolute;z-index:9;width:0;height:0;pointer-events:none}
+.tb-fx>img{position:absolute;left:0;top:0;pointer-events:none;opacity:0;animation-fill-mode:both}
+.tb-fx-gem{width:120px;height:120px;margin:-60px 0 0 -60px;animation:tb-fx-gem .75s ease-out both}
+.tb-fx-blast{width:210px;height:210px;margin:-105px 0 0 -105px;animation:tb-fx-blast .7s ease-out both}
+.tb-fx-smoke{width:240px;height:240px;margin:-130px 0 0 -120px;animation:tb-fx-smoke 1.4s ease-out both}
+@keyframes tb-fx-gem{0%{opacity:0;transform:scale(.4)}30%{opacity:1}100%{opacity:0;transform:scale(1.25)}}
+@keyframes tb-fx-blast{0%{opacity:0;transform:scale(.3)}15%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.35)}}
+@keyframes tb-fx-smoke{0%{opacity:0;transform:scale(.6) translateY(0)}25%{opacity:.75}100%{opacity:0;transform:scale(1.2) translateY(-24px)}}
+.tb-quake{animation:tb-quake .42s linear both;animation-delay:var(--quake-delay,0ms)}
+@keyframes tb-quake{0%,100%{translate:0 0}12%{translate:-6px 3px}25%{translate:5px -4px}38%{translate:-4px -2px}52%{translate:4px 3px}66%{translate:-2px 2px}80%{translate:2px -1px}}
+@media(prefers-reduced-motion:reduce){.tb-quake{animation:none}.tb-fx>img{animation-duration:.01s}}
+/* 名乗りの返事・名乗る・呼びかけの一覧（12-17）。帯いっぱいに出す */
+.tb-side:has(.tb-menu){padding:4px;background:#0b1b35f5;border:1px solid #cbb170;border-radius:6px}
+.tb-side:has(.tb-menu)>.tb-command{display:none}
+.tb-menu{display:flex;gap:6px;align-items:center;width:100%;height:100%}
+.tb-menu>p{flex:1 1 150px;min-width:0;margin:0;font-size:12px;line-height:15px}
+.tb-menu>.tb-command{flex:1 1 0;min-width:56px;max-width:170px;height:44px}
+.tb-react>p{color:#ffd9a0;font-weight:600}
+/* 人物札の印：名乗った陣営・嘘がばれた */
+.tb-marks{position:absolute;left:-7px;top:-9px;display:flex;gap:2px;z-index:2;pointer-events:none}
+.tb-person{overflow:visible!important}
+.tb-mark{display:block;min-width:17px;height:17px;padding:0 3px;border-radius:9px;font-style:normal;font-size:11px;line-height:17px;text-align:center;font-weight:700;box-shadow:0 0 0 1.5px #0b1730,0 1px 3px #000a}
+.tb-mark.saboteur{background:#b8322a;color:#fff}
+.tb-mark.explorer{background:#2a6fb8;color:#fff}
+.tb-mark.lie{background:#f2c14e;color:#3a2600}
+/* 申告の印が付いた後も6文字の名前（フェリックスなど）が「…」にならないよう、印の余白を詰め、名前の字間をわずかに詰める（12-17 まとめ公開の点検、844×390） */
+.tb-claim-badge{padding:0 2px 0 1px;gap:2px}
+.tb-claim-badge>b{margin-right:2px}
+.tb-person b{letter-spacing:-.02em}
+/* 相談の時間は操作が4つ（相談終了・名乗る・呼びかけ・履歴）になり、「名乗\nる」「呼びか\nけ」と1字だけ折り返していた。4つの時は枠と字を一回り小さくして4字まで1行に（12-17 まとめ公開の点検） */
+.tb-side:has(>button.tb-command:nth-of-type(4))>.tb-command{border-width:4px!important;padding:0!important;font-size:10.5px!important;letter-spacing:-.03em}

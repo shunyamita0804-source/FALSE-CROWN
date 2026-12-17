@@ -1643,3 +1643,22 @@ html .ark2-meeting-v3 .ark2-newest.btn {
 }
 .ark2-meeting-v3 .ark2-participant > span > span {display:flex;flex-direction:column;align-items:center;width:100%;}
 .ark2-meeting-v3 .ark2-participant small {max-width:100%;overflow:hidden;text-overflow:ellipsis;}
+
+/* 役職の札（2026-12-16 見切れの点検）：名前の字が札の名前の帯より大きく、下の英字（CITIZEN など）に重なって枠で欠けていた。
+   名前は帯の中に収まる大きさで上下の真ん中に置き、帯の外にはみ出す英字と、枠の上に隠れる「YOUR ROLE」は出さない */
+.ark2-role-card > b,
+.ark2-role-card.mini > b,
+.ark-role-device.ark2-art-device.powered .ark2-role-card > b {
+  top: 88.4%;
+  height: 7.4%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 8.6cqw;
+  line-height: 1;
+  white-space: nowrap;
+}
+.ark2-role-card > .ark2-role-en,
+.ark2-role-card > .ark2-role-your {
+  display: none;
+}

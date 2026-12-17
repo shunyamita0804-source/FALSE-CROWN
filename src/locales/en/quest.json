@@ -145,7 +145,7 @@
   "quest.talk.deliver": "Here's the answer to {room}, as promised",
   "quest.talk.pactAsk": "Hey, want to split up? We share the answers when we solve them",
   "quest.talk.pactDeclined": "Fine. Good luck, then",
-  "ark.name": "PANDEMIC ARK",
+  "ark.name": "Pandemic Ark",
   "ark.summary": "11 participants. Walk to facilities, share information and escape or prepare a cure.",
   "ark.rule1": "11人・3ラウンド・10分。人間8人＋検疫官1人と初期感染者2人。人間は非感染で最後の3席へ。感染者は全員感染を目指す。",
   "ark.rule2": "各ラウンドは相談20秒→行動160秒→判定10秒→確認10秒。方向キーで歩く。入室・装置・素材譲渡・施錠にAP1、退出と会話は無料。毎ラウンドAP6。",

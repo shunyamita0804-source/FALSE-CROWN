@@ -2080,7 +2080,7 @@ export function ark2View(
 export const ARK2: MatchEngine<Ark2State, Ark2Move, Ark2View> = {
   id: "ark",
   kind: "main",
-  name: "PANDEMIC ARK",
+  name: "パンデミック・アーク",
   minPlayers: 4,
   maxPlayers: 11,
   summary: "探索で物資を集め、目撃と証言から感染者を見抜く。",
@@ -2186,7 +2186,7 @@ export const ARK2: MatchEngine<Ark2State, Ark2Move, Ark2View> = {
     s.live = true;
     if (!s.assigned) ark2Assign(s);
   },
-  stage: (s) => ({ label: "PANDEMIC ARK", time: ARK2_TOTAL, hall: s.live }),
+  stage: (s) => ({ label: "パンデミック・アーク", time: ARK2_TOTAL, hall: s.live }),
   pending: (s) =>
     s.phase === "done"
       ? []

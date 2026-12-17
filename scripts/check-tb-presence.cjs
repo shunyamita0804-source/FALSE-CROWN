@@ -40,7 +40,7 @@ async function main(){
  await closeProbe(()=>p.getByRole('button',{name:'会話履歴を開く',exact:true}).click(),'.tb-chat-x');
  if(await p.locator('.tb-open:visible').count())throw Error('未選択で開封ボタン');
  const ownBacks=await p.locator('.tb-seat.self .tb-card>img').evaluateAll(xs=>xs.every(x=>x.src.endsWith('tb_card_back.webp')));if(!ownBacks)throw Error('自分の札が表向き');
- const bad=await offscreen(p,'.tb-stage,.tb-side,.tb-person,.tb-box,.tb-command,.tb-last-line');if(bad.length)throw Error(bad.join('\n'));
+ const bad=await offscreen(p,'.tb-stage,.tb-side,.tb-person,.tb-box,.tb-command,.tb-bubble');if(bad.length)throw Error(bad.join('\n'));
  const geometry=await p.evaluate(()=>{
   const table=document.querySelector('.tb-table').getBoundingClientRect();const cards=[...document.querySelectorAll('.tb-box')];
   for(const c of cards){const r=c.getBoundingClientRect();if(r.x<table.x||r.right>table.right||r.y<table.y||r.bottom>table.bottom)throw Error('天板の矩形外に札');const s=getComputedStyle(c),span=getComputedStyle(c.firstElementChild);if(s.opacity!=='1'||span.opacity!=='1'||s.filter!=='none')throw Error('札が減光されている');}
@@ -60,7 +60,7 @@ async function main(){
  const color=await p.locator('.tb-card.selected').evaluate(el=>getComputedStyle(el).outlineColor);if(color!=='rgb(255, 74, 74)')throw Error('赤枠なし '+color);
  await p.waitForFunction(()=>!!document.querySelector('.tb-hand')?.style.transform&&[...document.querySelectorAll('.tb-box:not([disabled])')].every(c=>{const r=c.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return c.contains(hit);} ),{},{timeout:5000});
  await p.waitForFunction(()=>{const c=document.querySelector('.tb-command-x'),a=document.querySelector('.tb-controls>.tb-command');if(!c||!a||!document.querySelector('.tb-hand')?.style.transform)return false;const cr=c.getBoundingClientRect(),ar=a.getBoundingClientRect();return cr.width>=43&&ar.width>=43&&cr.x>=ar.right-1;},{},{timeout:5000});
- await p.locator('.tb-speech').waitFor({state:'visible'});
+ await p.locator('.tb-bubble').waitFor({state:'visible'});
  for(const index of [3,4]){await p.locator('.tb-seat[data-seat="0"] .tb-box').nth(index).click();await p.waitForFunction(index=>{const hand=document.querySelector('.tb-seat[data-seat="0"] .tb-hand'),boxes=[...hand.querySelectorAll('.tb-box')];return boxes.indexOf(hand.querySelector('.targeted'))===index;},index);}
  await p.getByRole('button',{name:'これは何？',exact:true}).click();await p.waitForFunction(()=>window.__fcSlot.state.question.index===4&&window.__fcSlot.state.question.answer!==undefined);
  await shot('question.png');console.log('TB cards, red frame and selection 3→4→5 after answer verified');

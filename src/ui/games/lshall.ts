@@ -169,7 +169,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
 
   // ---- 部屋（競技の間だけ） ----
   ROOMS[LS_COMMON] = {
-    id: LS_COMMON, name: `${LS_NAME} · 共用部屋`, floor: '1F', area: 'ground', theme: 'arena', w: 20, h: 16, belowHud: true, fitH: true, zoomIn: 1.4,
+    id: LS_COMMON, name: "共用部屋", floor: '1F', area: 'ground', theme: 'arena', w: 20, h: 16, belowHud: true, fitH: true, zoomIn: 1.4,
     image: 'ui/cc/prototype', ghost: true, walk: [[1, 4, 18, 14], [9, 15, 10, 15]], block: [[9, 7, 11, 8], [1, 4, 1, 8]], doors: [], props: [], inspects: [], ambient: 1, spots: [{ x: 10, y: 9 }],
   } as unknown as (typeof ROOMS)[string];
   // 卓の丸椅子 3 つ（12-14 本人：椅子が無いのに「座って待つ」はおかしい）。席の向きは卓のほう、腰は丸椅子の座面

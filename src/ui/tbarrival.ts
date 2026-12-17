@@ -9,8 +9,8 @@ import { setMatchFurniture } from '../world/furniture';
 import { TB_STANDS, tbCanStart, clearTbSideTables } from '../matches/tb_table';
 import { standAll } from '../world/seats';
 import { moveActor, setPathTo, speedOf } from '../world/sim';
-import { releaseZoom, screenZoom } from './asmbrief';
-import { fade, h, toast } from './dom';
+import { mainScreenPreview, mainZoomLabels, releaseZoom, screenZoom } from './asmbrief';
+import { fade, toast } from './dom';
 import { runHall, type HallHooks } from './hall';
 import { setScreenProvider } from './worldscreen';
 
@@ -24,9 +24,9 @@ export async function tbBriefing(slot:MatchSlot):Promise<void>{
  const g=G.state!,key=`tbSeated:${g.day}`;
  if(g.flags[key]){setMatchFurniture('tb');return;}
  G.fieldVisible=true;G.camFocus={x:8,y:4};setMatchFurniture(null);standAll(g,'main_arena');
- const labels={order:t('tb.arr.zoom',{day:g.day}),sub:t('tb.arr.sub',{n:slot.players.length})};
- setScreenProvider('main_arena',()=>({key:'tb-brief',build:()=>h('div',{class:'ark-screen-preview'},h('small',null,labels.order),h('h1',null,'TRAP BOX'),h('b',{class:'ark2-kana'},t('eng.tb.name')),h('p',null,t('tb.arr.tag')))}));
- try{await wait(700);await screenZoom('TRAP BOX','in',labels);releaseZoom();await G.ui.rulesScreen('tb',{prison:false});await screenZoom('TRAP BOX','out',labels);}
+ const labels=mainZoomLabels(g.day),name=t('eng.tb.name');
+ setScreenProvider('main_arena',()=>({key:'tb-brief',build:()=>mainScreenPreview(name,labels,t('tb.arr.tag'))}));
+ try{await wait(700);await screenZoom(name,'in',labels);releaseZoom();await G.ui.rulesScreen('tb',{prison:false});await screenZoom(name,'out',labels);}
  finally{G.camFocus=null;setScreenProvider('main_arena',null);}
  standAll(g,'main_arena');for(const p of slot.players){const a=g.actors[p];a.goal=undefined;a.route=[];a.path=[];a.step=undefined;}
  G.gather=null;G.heroBusy=false;

@@ -635,7 +635,7 @@ export const ark2Start = (i: number): Ark2Point => ({
 });
 export const ARK2_MAP: Omit<RoomDef, "ambient"> = {
   id: ARK2_ROOM,
-  name: "PANDEMIC ARK · 探索会場",
+  name: "探索会場",
   floor: "1F",
   area: "ground",
   theme: "arena",

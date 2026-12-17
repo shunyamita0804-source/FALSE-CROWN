@@ -15,6 +15,7 @@
  * - lover:<人>            恋人になる（lover.json の人だけ）／ lover:<人>:<場所> 恋人の場面
  */
 import lifeData from '../data/life_scenes.json';
+import lifeExtra from '../data/life_scenes_1216.json';
 import talkData from '../data/talk_events.json';
 import nightData from '../data/night_out.json';
 import lateData from '../data/life_late.json';
@@ -32,8 +33,9 @@ export interface ZukanEntry {
   with?: NpcId[];
 }
 
-interface PairRow { id: string; a?: string; b?: string; members?: string[] }
+interface PairRow { id: string; a?: string; b?: string; members?: string[]; fam?: string; title?: string }
 const L = lifeData as unknown as { troubles: Record<string, unknown>; requests: Record<string, unknown>; pairs: PairRow[] };
+const X = lifeExtra as unknown as { pairs: PairRow[] };
 const TALK = (talkData as unknown as { events: Record<string, { title?: string; lines?: Record<string, unknown> }> }).events;
 const NIGHT = (nightData as unknown as { people: Record<string, { place?: string }> }).people;
 const LATE = (lateData as unknown as { people: Record<string, { letter?: unknown }> }).people;
@@ -50,10 +52,15 @@ const membersOf = (p: PairRow): string[] => p.members ?? [p.a ?? '', p.b ?? ''];
 export function zukanEntries(npc: NpcId): ZukanEntry[] {
   const out: ZukanEntry[] = [];
   if (L.troubles[npc]) out.push({ key: `trouble:${npc}`, kind: 'trouble', title: Z.troubles[npc] ?? '困りごと' });
-  for (const p of L.pairs) {
+  // 2026-12-16 の出来事（life_scenes_1216.json）も並べる。出る人が違う版（fam）は 1 つにまとめる
+  const seen = new Set<string>();
+  for (const p of [...L.pairs, ...X.pairs]) {
     const m = membersOf(p);
     if (!m.includes(npc)) continue;
-    out.push({ key: `pair:${p.id}`, kind: 'pair', title: Z.pairs[p.id] ?? '', with: m.filter((x) => x !== npc) as NpcId[] });
+    const key = `pair:${p.fam ?? p.id}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ key, kind: 'pair', title: Z.pairs[p.id] ?? p.title ?? '', with: m.filter((x) => x !== npc) as NpcId[] });
   }
   for (const [id, ev] of Object.entries(TALK)) {
     if (ev.lines?.[npc]) out.push({ key: `talk:${id}:${npc}`, kind: 'talk', title: ev.title ?? id });

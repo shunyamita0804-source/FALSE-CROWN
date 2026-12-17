@@ -17,7 +17,7 @@ import { reserveSeat, seatTile, sitDown } from '../world/seats';
 import { runHall, type HallHooks } from './hall';
 import { h, toast } from './dom';
 import { setScreenProvider } from './worldscreen';
-import { releaseZoom, screenZoom } from './asmbrief';
+import { mainScreenPreview, mainZoomLabels, releaseZoom, screenZoom } from './asmbrief';
 import { fhCard } from './games/fh';
 
 const key = (day: number, id: CharId) => `fhCard:${day}:${id}`;
@@ -121,17 +121,18 @@ export async function fhBriefing(slot: MatchSlot): Promise<void> {
   await fhReception(slot);
   G.fieldVisible = true;
   G.camFocus = { x: 8, y: 4 };
-  const labels = { order: t('fh.zoom.order', { day: G.state!.day }), sub: t('fh.zoom.sub', { n: slot.players.length }) };
+  const labels = mainZoomLabels(G.state!.day);
+  const name = t('eng.fh.name');
   setScreenProvider('main_arena', () => ({
     key: 'fh-brief',
-    build: () => h('div', { class: 'ark-screen-preview' }, h('small', null, labels.order), h('h1', null, 'FALSE HAND'), h('b', { class: 'ark2-kana' }, t('eng.fh.name')), h('p', null, t('fh.zoom.tag'))),
+    build: () => mainScreenPreview(name, labels, t('fh.zoom.tag')),
   }));
   await new Promise((r) => setTimeout(r, 700));
-  await screenZoom('FALSE HAND', 'in', labels);
+  await screenZoom(name, 'in', labels);
   releaseZoom();
   try {
     await G.ui.rulesScreen('fh', { prison: false });
-    await screenZoom('FALSE HAND', 'out', labels);
+    await screenZoom(name, 'out', labels);
   } finally {
     G.camFocus = null;
     setScreenProvider('main_arena', null);

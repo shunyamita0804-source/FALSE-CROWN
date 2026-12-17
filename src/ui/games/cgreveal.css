@@ -221,6 +221,9 @@ html[data-ui-assets] .cgmt-plan .cgb-seat { width: 44px; height: 44px; }
 .cgw-head { flex: none; }
 .cgw-gates { flex: 1 1 0; min-height: 0; max-height: none; }
 .cgw-gate { min-height: 0; overflow: hidden; }
+/* 見切れの点検（2026-12-16）：「タップで早送り」が下の顔の列（12人目の名前）に重なっていたので右上へ。顔の列の名前は字を少し小さくして「フェリックス」も入るように */
+.cgx-hint { top: 14px; bottom: auto; }
+.cgx-queue .cgx-chip .nm { font-size: 0.74em; max-width: 92px; letter-spacing: -0.04em; }
 /* 壁の画面の門の箱：縦に 3 段（名前・点・定員）だと箱の上下から文字が切れていた（2026-12-16 本人の実機）。
    左に名前と定員の 2 段、右に大きな点数を置く横並びにして、低い箱でも全部入れる */
 .cgw-gate { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; align-content: center; justify-content: center; align-items: center; column-gap: 0.7em; row-gap: 0.1em; padding: 0 0.4em; }

@@ -15,7 +15,7 @@ import { HIDDEN, NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { SPEECH_STYLE, YOU } from '../npc/speech';
 import { Rng } from './rng';
 import { addFriend, addRespect, friendOf, pieceGiftGain } from './friendship';
-import { honestToHero, rivalDay } from './rival';
+import { heroHonestNpc, rivalDay } from './rival';
 import { DATING, clashFor, dateAskFor, datingDaily, datingStore, endDating, isDevoted, startDating } from './dating';
 import { addInfo, adjustRel, aliveNpcs, allied, learn, pledged, rel, shortName, transfer, markTell } from './state';
 import { LIFE, canGift, giveItem, lifeFriend, lifeOf, tasteOf } from './life';
@@ -399,7 +399,7 @@ export function specialFor(s: GameState): TalkPlan | undefined {
     if (back[0]) { T.done.push(`spec_prisonBack:${back[0]}:${s.day}`); return { day: s.day, id: 'spec_prisonBack', npc: back[0], medal }; }
   }
   // 正直な宿敵：裏切られた翌日に、正面から宣言しに来る（アレン・ユリア。core/rival.ts）
-  const rv = here.find((x) => honestToHero(x) && (rivalDay(s, x) ?? 99) < s.day && !done(`spec_rival:${x}`));
+  const rv = here.find((x) => heroHonestNpc(x) && (rivalDay(s, x) ?? 99) < s.day && !done(`spec_rival:${x}`));
   if (rv) { T.done.push(`spec_rival:${rv}`); return { day: s.day, id: 'spec_rival', npc: rv }; }
   // 二股の鉢合わせ（主人公が当事者。core/dating.ts）→ 表の付き合いの誘い（ランス 40〜・セリーヌ 50〜）
   const cl = clashFor(s, here);

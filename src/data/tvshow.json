@@ -260,7 +260,99 @@
     "t": "寝起きの{a}さんも見てみたい〜。絶対かわいいもん！",
     "e": "laugh"
    }
-  ]
+  ],
+  "_medalNote": "メダルの順位のコーナー（2026-12-16 本人「朝の番組に今のメダルの順位も」）。人気ランキングの後、締めの前。{a}＝1 位、{votes}＝枚数、tie＝1 位が何人もいる時、hero＝主人公の帯、prison＝奈落棟の人が入っている時。app/tvshow.ts",
+  "medal": {
+   "intro": [
+    {
+     "s": "studio_mc",
+     "t": "続いては、館の中の『お財布事情』！ 今のクラウンメダルの順位です！",
+     "e": "normal"
+    }
+   ],
+   "first": [
+    [
+     {
+      "s": "studio_mc",
+      "t": "メダルのトップは、{a}さん！ {votes}！",
+      "e": "surprise"
+     },
+     {
+      "s": "studio_actress",
+      "t": "持っている人は、使い方で人柄が出るわ。そこを見たいわね。",
+      "e": "think"
+     }
+    ],
+    [
+     {
+      "s": "studio_mc",
+      "t": "今いちばん持ってるのは、{a}さん！ {votes}！",
+      "e": "surprise"
+     },
+     {
+      "s": "studio_artist",
+      "t": "メダルがあると、頼られるし、狙われる。……両方ですよね。",
+      "e": "think"
+     }
+    ],
+    [
+     {
+      "s": "studio_mc",
+      "t": "メダル長者は、{a}さん！ {votes}！",
+      "e": "laugh"
+     },
+     {
+      "s": "studio_talent",
+      "t": "え〜、いいな〜！ 一枚でいいから分けてほしい〜！",
+      "e": "swoon"
+     }
+    ]
+   ],
+   "tie": [
+    {
+     "s": "studio_mc",
+     "t": "おっと、トップは同じ枚数で何人も並んでます！ 一枚の差が、ここから効いてきますよ！",
+     "e": "surprise"
+    }
+   ],
+   "hero": {
+    "first": [
+     {
+      "s": "studio_talent",
+      "t": "{hero}さん、メダルもトップ！ ……これ、明日から周りの目が変わるやつだ〜。",
+      "e": "surprise"
+     }
+    ],
+    "top": [
+     {
+      "s": "studio_mc",
+      "t": "{hero}さんも上の方！ 使いどころ、見せてもらいましょう！",
+      "e": "normal"
+     }
+    ],
+    "mid": [
+     {
+      "s": "studio_actress",
+      "t": "{hero}さんは真ん中。……一枚をどこで使うか、そこが見どころね。",
+      "e": "think"
+     }
+    ],
+    "low": [
+     {
+      "s": "studio_artist",
+      "t": "{hero}さん、メダルは少なめですね。……でも、持っていない人の方が、身軽に動けることもあります。",
+      "e": "think"
+     }
+    ]
+   },
+   "prison": [
+    {
+     "s": "studio_mc",
+     "t": "ちなみに、奈落棟の皆さんのメダルもそのまま。……下からの逆転、ありますよ！",
+     "e": "normal"
+    }
+   ]
+  }
  },
  "react": {
   "_note": "放送のあと、同じ食堂にいる人の一言。top＝自分が 1〜3 位、low＝下の 3 人。カメラへの態度ごと（enjoy 楽しむ・fame 有名になるきっかけ・used 慣れている・nervous 緊張・cold 興味なし・fan 番組のファン）。used は今は npc_04_mido だけ（npc_11_kisaragi は番組を見ない）",
@@ -2502,5 +2594,8 @@
  "votes": "{n}票",
  "new": "NEW",
  "skip": "番組を飛ばす",
- "onair": "朝の FALSE CROWN"
+ "onair": "朝の FALSE CROWN",
+ "medalTitle": "クラウンメダルの順位",
+ "medals": "{n}枚",
+ "prisonTag": "奈落"
 }

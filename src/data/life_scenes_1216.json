@@ -1,0 +1,5094 @@
+{
+ "version": 1,
+ "note": "2026-12-16 本人の依頼（色恋と共同生活の出来事）。形は life_scenes.json の pairs と同じ（決まりは core/lifeScenes.ts）。足した項目：hero＝主人公の性別がこの時だけ／fam＝同じ fam は大会で 1 回、先に書いた版ほど優先（言い出し役が代われる形）／needs＝出ないが同じ棟にいてほしい人／w＝その日の出来事を選ぶ重み／minDay・maxDay／title＝図鑑の題名。選択肢の later＝その人に次に話しかけた時の一言（その日と翌日まで）、predict＝次のクラウン・マッチの予想（brain・lie・team。当たり外れは試合の後に predictEcho の人が頭の上で言う）。waiting はオタク（NPC id 未定、仮に npc_21_otaku）が本編に入るまで起きない台本で、id が決まったら置き換えて pairs へ移す。声はまだ録っていない（文字だけ）。",
+ "pairs": [
+  {
+   "id": "yulia_beauty_lma",
+   "members": [
+    "npc_18_lance",
+    "npc_06_kiryu",
+    "npc_17_allen"
+   ],
+   "rooms": [
+    "game_room",
+    "talk_room"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "{short:npc_18_lance}・{short:npc_06_kiryu}・{short:npc_17_allen}の三人が、ソファで声をひそめて話していた。"
+    },
+    {
+     "s": "npc_18_lance",
+     "t": "なあなあ、{short:npc_16_yulia}ちゃんってさ、マジで美人じゃね？ 顔ちっちゃいし。",
+     "e": "smile"
+    },
+    {
+     "s": "npc_06_kiryu",
+     "t": "わかる。あのツンツンした感じ、正直けっこう好き。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_18_lance",
+     "t": "でしょ!? ああいう冷たい子がさ、二人きりの時だけ甘えてくるとか……そのギャップ、一回でいいから見てみてえ〜。",
+     "e": "sp_smitten"
+    },
+    {
+     "s": "npc_06_kiryu",
+     "t": "あとスタイルな。ライダース脱いだ時、二度見したわ。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_17_allen",
+     "t": "お前らなあ……。本人に聞こえたら、明日の試合で真っ先に狙われるぞ。",
+     "e": "think"
+    },
+    {
+     "s": "npc_18_lance",
+     "t": "{short:npc_17_allen}くんは興味ないわけ？",
+     "e": "surprise"
+    },
+    {
+     "s": "npc_17_allen",
+     "t": "今は優勝のことで頭いっぱいなんだよ。……まあ、目つきは怖えけど、いいやつだとは思う。",
+     "e": "normal"
+    },
+    {
+     "s": "npc_18_lance",
+     "t": "で、{player}くん。お前もそう思うだろ？",
+     "e": "smirk"
+    }
+   ],
+   "q": "三人の目が、一斉にこちらを向いた。",
+   "options": [
+    {
+     "label": "「……まあ、そう思う」",
+     "friend": {
+      "npc_18_lance": 1,
+      "npc_06_kiryu": 1,
+      "npc_17_allen": 0
+     },
+     "lines": [
+      {
+       "s": "npc_18_lance",
+       "t": "だよな〜！ やっぱ分かる男だわ、{player}くん！",
+       "e": "smile"
+      },
+      {
+       "s": "npc_06_kiryu",
+       "t": "正直でよろしい。",
+       "e": "smirk"
+      },
+      {
+       "s": "npc_17_allen",
+       "t": "……お前もかよ。",
+       "e": "think"
+      },
+      {
+       "s": "narrator",
+       "t": "廊下の方で、誰かの足音が小さく遠ざかった気がした。"
+      }
+     ],
+     "later": {
+      "s": "npc_16_yulia",
+      "lines": [
+       {
+        "s": "narrator",
+        "t": "声をかけると、{short:npc_16_yulia}は少しだけ目をそらした。"
+       },
+       {
+        "s": "npc_16_yulia",
+        "t": "……さっきの、聞こえてた。廊下で。",
+        "e": "normal"
+       },
+       {
+        "s": "npc_16_yulia",
+        "t": "美人とか、スタイルとか。そういうこと言われるの、いつもは嫌なんだけど。",
+        "e": "think"
+       },
+       {
+        "s": "npc_16_yulia",
+        "t": "あなたに言われたのは、ちょっと嬉しかった。……こんな気持ち、初めてかも。",
+        "e": "sp_softsmile"
+       },
+       {
+        "s": "npc_16_yulia",
+        "t": "……それだけ。じゃあ。",
+        "e": "normal"
+       },
+       {
+        "s": "narrator",
+        "t": "{short:npc_16_yulia}は、振り返らずに行ってしまった。"
+       }
+      ]
+     }
+    },
+    {
+     "label": "「顔より、あいつは中身がいいんだよ」",
+     "friend": {
+      "npc_17_allen": 2
+     },
+     "lines": [
+      {
+       "s": "npc_06_kiryu",
+       "t": "うわ、出た。一番モテるやつの答えじゃん。",
+       "e": "surprise"
+      },
+      {
+       "s": "npc_17_allen",
+       "t": "いや、俺もそう思う。あいつ、言うことは短いけど、嘘はつかねえし。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_18_lance",
+       "t": "真面目かよ〜。……でも、ちょっとかっけえ。",
+       "e": "normal"
+      },
+      {
+       "s": "narrator",
+       "t": "廊下の方で、誰かの足音が小さく遠ざかった気がした。"
+      }
+     ],
+     "later": {
+      "s": "npc_16_yulia",
+      "lines": [
+       {
+        "s": "narrator",
+        "t": "声をかけると、{short:npc_16_yulia}は少しだけ目をそらした。"
+       },
+       {
+        "s": "npc_16_yulia",
+        "t": "……中身、ね。聞こえてた。",
+        "e": "think"
+       },
+       {
+        "s": "npc_16_yulia",
+        "t": "見た目のことしか言わない人なら、昔からまわりにいっぱいいた。中身って言われたのは、初めて。",
+        "e": "normal"
+       },
+       {
+        "s": "npc_16_yulia",
+        "t": "別に、嬉しいとかじゃないから。……じゃあ。",
+        "e": "sp_softsmile"
+       }
+      ]
+     }
+    },
+    {
+     "label": "「本人のいない所で、そういう話はやめとけ」",
+     "friend": {
+      "npc_18_lance": -1,
+      "npc_06_kiryu": -1,
+      "npc_17_allen": 2
+     },
+     "lines": [
+      {
+       "s": "npc_18_lance",
+       "t": "うわ、出た〜、真面目くん。",
+       "e": "sad"
+      },
+      {
+       "s": "npc_06_kiryu",
+       "t": "……まあ、そうだな。カメラも回ってるし。",
+       "e": "think"
+      },
+      {
+       "s": "npc_17_allen",
+       "t": "な？ 俺はずっとそう言ってた。",
+       "e": "smile"
+      }
+     ]
+    }
+   ],
+   "fam": "yulia_beauty",
+   "hero": "m",
+   "needs": [
+    "npc_16_yulia"
+   ],
+   "w": 4,
+   "title": "あいつ、美人だよな"
+  },
+  {
+   "id": "yulia_beauty_la",
+   "rooms": [
+    "game_room",
+    "talk_room"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "遊戯室の隅で、{short:npc_18_lance}が{short:npc_17_allen}の肩に腕を回していた。"
+    },
+    {
+     "s": "npc_18_lance",
+     "t": "{short:npc_17_allen}くんさ、{short:npc_16_yulia}ちゃんと仲いいじゃん？ あの子、マジで美人だよね。",
+     "e": "smile"
+    },
+    {
+     "s": "npc_17_allen",
+     "t": "仲いいっつうか、一緒にカード配ってただけだよ。",
+     "e": "think"
+    },
+    {
+     "s": "npc_18_lance",
+     "t": "ああいうツンツンした子が、二人きりの時だけ甘えてくる……そういうギャップ、見てみたくない？ スタイルもいいしさ〜。",
+     "e": "sp_smitten"
+    },
+    {
+     "s": "npc_17_allen",
+     "t": "……お前、本人の前で絶対それ言うなよ。たぶん、すげえ嫌がるぞ。",
+     "e": "wary"
+    },
+    {
+     "s": "npc_18_lance",
+     "t": "言わないって〜。……ね、{player}くんもそう思うだろ？",
+     "e": "smirk"
+    }
+   ],
+   "q": "{short:npc_18_lance}が、にやにやしながら返事を待っている。",
+   "options": [
+    {
+     "label": "「……まあ、そう思う」",
+     "friend": {
+      "npc_18_lance": 2,
+      "npc_17_allen": -1
+     },
+     "lines": [
+      {
+       "s": "npc_18_lance",
+       "t": "ほら〜！ {short:npc_17_allen}くん、多数決ね！",
+       "e": "smile"
+      },
+      {
+       "s": "npc_17_allen",
+       "t": "多数決で決まる話じゃねえだろ……。",
+       "e": "think"
+      },
+      {
+       "s": "narrator",
+       "t": "廊下の方で、誰かの足音が小さく遠ざかった気がした。"
+      }
+     ],
+     "later": {
+      "s": "npc_16_yulia",
+      "lines": [
+       {
+        "s": "narrator",
+        "t": "声をかけると、{short:npc_16_yulia}は少しだけ目をそらした。"
+       },
+       {
+        "s": "npc_16_yulia",
+        "t": "……さっきの、聞こえてた。廊下で。",
+        "e": "normal"
+       },
+       {
+        "s": "npc_16_yulia",
+        "t": "美人とか、スタイルとか。そういうこと言われるの、いつもは嫌なんだけど。",
+        "e": "think"
+       },
+       {
+        "s": "npc_16_yulia",
+        "t": "あなたに言われたのは、ちょっと嬉しかった。……こんな気持ち、初めてかも。",
+        "e": "sp_softsmile"
+       },
+       {
+        "s": "npc_16_yulia",
+        "t": "……それだけ。じゃあ。",
+        "e": "normal"
+       },
+       {
+        "s": "narrator",
+        "t": "{short:npc_16_yulia}は、振り返らずに行ってしまった。"
+       }
+      ]
+     }
+    },
+    {
+     "label": "「顔より、あいつは中身がいいんだよ」",
+     "friend": {
+      "npc_17_allen": 2
+     },
+     "lines": [
+      {
+       "s": "npc_17_allen",
+       "t": "……それな。お前、分かってるじゃん。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_18_lance",
+       "t": "えー、二人して真面目かよ〜。",
+       "e": "sad"
+      },
+      {
+       "s": "narrator",
+       "t": "廊下の方で、誰かの足音が小さく遠ざかった気がした。"
+      }
+     ],
+     "later": {
+      "s": "npc_16_yulia",
+      "lines": [
+       {
+        "s": "narrator",
+        "t": "声をかけると、{short:npc_16_yulia}は少しだけ目をそらした。"
+       },
+       {
+        "s": "npc_16_yulia",
+        "t": "……中身、ね。聞こえてた。",
+        "e": "think"
+       },
+       {
+        "s": "npc_16_yulia",
+        "t": "見た目のことしか言わない人なら、昔からまわりにいっぱいいた。中身って言われたのは、初めて。",
+        "e": "normal"
+       },
+       {
+        "s": "npc_16_yulia",
+        "t": "別に、嬉しいとかじゃないから。……じゃあ。",
+        "e": "sp_softsmile"
+       }
+      ]
+     }
+    },
+    {
+     "label": "「{short:npc_17_allen}の言うとおり。本人の前で言えないなら、やめとけ」",
+     "friend": {
+      "npc_18_lance": -1,
+      "npc_17_allen": 2
+     },
+     "lines": [
+      {
+       "s": "npc_18_lance",
+       "t": "……はーい。",
+       "e": "sad"
+      },
+      {
+       "s": "npc_17_allen",
+       "t": "な？ 俺、今いいこと言ったよな？",
+       "e": "smile"
+      }
+     ]
+    }
+   ],
+   "a": "npc_18_lance",
+   "b": "npc_17_allen",
+   "fam": "yulia_beauty",
+   "hero": "m",
+   "needs": [
+    "npc_16_yulia"
+   ],
+   "w": 4,
+   "title": "あいつ、美人だよな"
+  },
+  {
+   "id": "yulia_beauty_lm",
+   "rooms": [
+    "game_room",
+    "talk_room"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "{short:npc_18_lance}と{short:npc_06_kiryu}が、ゲーム機を置いたまま話し込んでいた。"
+    },
+    {
+     "s": "npc_18_lance",
+     "t": "{short:npc_06_kiryu}くん、正直に言って。{short:npc_16_yulia}ちゃん、美人だと思うっしょ？",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_06_kiryu",
+     "t": "……思う。あのツンツンした感じが、逆にいい。",
+     "e": "think"
+    },
+    {
+     "s": "npc_18_lance",
+     "t": "分かる〜！ で、ああいう子が二人きりの時だけ甘えてきたら……ギャップでやばいって。",
+     "e": "sp_smitten"
+    },
+    {
+     "s": "npc_06_kiryu",
+     "t": "スタイルもいいしな。……おい、今の映ってねえよな？",
+     "e": "surprise"
+    },
+    {
+     "s": "npc_18_lance",
+     "t": "映ってても大丈夫っしょ。な、{player}くん。お前もそう思うだろ？",
+     "e": "smile"
+    }
+   ],
+   "q": "二人が、そろってこちらを見た。",
+   "options": [
+    {
+     "label": "「……まあ、そう思う」",
+     "friend": {
+      "npc_18_lance": 1,
+      "npc_06_kiryu": 2
+     },
+     "lines": [
+      {
+       "s": "npc_18_lance",
+       "t": "はい、三人目〜！ 男はみんな正直だわ。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_06_kiryu",
+       "t": "……これ、放送されたら俺ら終わるな。",
+       "e": "think"
+      },
+      {
+       "s": "narrator",
+       "t": "廊下の方で、誰かの足音が小さく遠ざかった気がした。"
+      }
+     ],
+     "later": {
+      "s": "npc_16_yulia",
+      "lines": [
+       {
+        "s": "narrator",
+        "t": "声をかけると、{short:npc_16_yulia}は少しだけ目をそらした。"
+       },
+       {
+        "s": "npc_16_yulia",
+        "t": "……さっきの、聞こえてた。廊下で。",
+        "e": "normal"
+       },
+       {
+        "s": "npc_16_yulia",
+        "t": "美人とか、スタイルとか。そういうこと言われるの、いつもは嫌なんだけど。",
+        "e": "think"
+       },
+       {
+        "s": "npc_16_yulia",
+        "t": "あなたに言われたのは、ちょっと嬉しかった。……こんな気持ち、初めてかも。",
+        "e": "sp_softsmile"
+       },
+       {
+        "s": "npc_16_yulia",
+        "t": "……それだけ。じゃあ。",
+        "e": "normal"
+       },
+       {
+        "s": "narrator",
+        "t": "{short:npc_16_yulia}は、振り返らずに行ってしまった。"
+       }
+      ]
+     }
+    },
+    {
+     "label": "「顔より、あいつは中身がいいんだよ」",
+     "friend": {
+      "npc_18_lance": 0,
+      "npc_06_kiryu": 1
+     },
+     "lines": [
+      {
+       "s": "npc_06_kiryu",
+       "t": "……それ言われたら、何も言い返せねえ。",
+       "e": "sad"
+      },
+      {
+       "s": "npc_18_lance",
+       "t": "うわ〜、それ一番モテるやつのセリフ〜。",
+       "e": "surprise"
+      },
+      {
+       "s": "narrator",
+       "t": "廊下の方で、誰かの足音が小さく遠ざかった気がした。"
+      }
+     ],
+     "later": {
+      "s": "npc_16_yulia",
+      "lines": [
+       {
+        "s": "narrator",
+        "t": "声をかけると、{short:npc_16_yulia}は少しだけ目をそらした。"
+       },
+       {
+        "s": "npc_16_yulia",
+        "t": "……中身、ね。聞こえてた。",
+        "e": "think"
+       },
+       {
+        "s": "npc_16_yulia",
+        "t": "見た目のことしか言わない人なら、昔からまわりにいっぱいいた。中身って言われたのは、初めて。",
+        "e": "normal"
+       },
+       {
+        "s": "npc_16_yulia",
+        "t": "別に、嬉しいとかじゃないから。……じゃあ。",
+        "e": "sp_softsmile"
+       }
+      ]
+     }
+    },
+    {
+     "label": "「本人のいない所で、そういう話はやめとけ」",
+     "friend": {
+      "npc_18_lance": -1,
+      "npc_06_kiryu": -1
+     },
+     "lines": [
+      {
+       "s": "npc_06_kiryu",
+       "t": "……だよな。悪い。",
+       "e": "sad"
+      },
+      {
+       "s": "npc_18_lance",
+       "t": "えー、ノリ悪〜。",
+       "e": "sad"
+      }
+     ]
+    }
+   ],
+   "a": "npc_18_lance",
+   "b": "npc_06_kiryu",
+   "fam": "yulia_beauty",
+   "hero": "m",
+   "needs": [
+    "npc_16_yulia"
+   ],
+   "w": 4,
+   "title": "あいつ、美人だよな"
+  },
+  {
+   "id": "yulia_beauty_ma",
+   "rooms": [
+    "game_room",
+    "talk_room"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "{short:npc_06_kiryu}と{short:npc_17_allen}が、ボードゲームの駒を並べながら話していた。"
+    },
+    {
+     "s": "npc_06_kiryu",
+     "t": "なあ{short:npc_17_allen}。{short:npc_16_yulia}って、美人だよな。",
+     "e": "think"
+    },
+    {
+     "s": "npc_17_allen",
+     "t": "……急になんだよ。まあ、顔は整ってるよな。",
+     "e": "surprise"
+    },
+    {
+     "s": "npc_06_kiryu",
+     "t": "あのツンツンした感じのやつがさ、自分にだけ甘えてきたら……って想像すると、正直たまんねえ。スタイルもいいし。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_17_allen",
+     "t": "お前なあ……。俺は今、色恋とかやってる場合じゃねえの。",
+     "e": "anger"
+    },
+    {
+     "s": "npc_06_kiryu",
+     "t": "つまんねえやつ。……なあ{player}、お前もそう思うだろ？",
+     "e": "smirk"
+    }
+   ],
+   "q": "{short:npc_06_kiryu}が、駒を持ったままこちらを見ている。",
+   "options": [
+    {
+     "label": "「……まあ、そう思う」",
+     "friend": {
+      "npc_06_kiryu": 2,
+      "npc_17_allen": -1
+     },
+     "lines": [
+      {
+       "s": "npc_06_kiryu",
+       "t": "だろ!? ほら、{short:npc_17_allen}、これが普通なんだって。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_17_allen",
+       "t": "……お前ら、明日の試合で狙われても知らねえぞ。",
+       "e": "think"
+      },
+      {
+       "s": "narrator",
+       "t": "廊下の方で、誰かの足音が小さく遠ざかった気がした。"
+      }
+     ],
+     "later": {
+      "s": "npc_16_yulia",
+      "lines": [
+       {
+        "s": "narrator",
+        "t": "声をかけると、{short:npc_16_yulia}は少しだけ目をそらした。"
+       },
+       {
+        "s": "npc_16_yulia",
+        "t": "……さっきの、聞こえてた。廊下で。",
+        "e": "normal"
+       },
+       {
+        "s": "npc_16_yulia",
+        "t": "美人とか、スタイルとか。そういうこと言われるの、いつもは嫌なんだけど。",
+        "e": "think"
+       },
+       {
+        "s": "npc_16_yulia",
+        "t": "あなたに言われたのは、ちょっと嬉しかった。……こんな気持ち、初めてかも。",
+        "e": "sp_softsmile"
+       },
+       {
+        "s": "npc_16_yulia",
+        "t": "……それだけ。じゃあ。",
+        "e": "normal"
+       },
+       {
+        "s": "narrator",
+        "t": "{short:npc_16_yulia}は、振り返らずに行ってしまった。"
+       }
+      ]
+     }
+    },
+    {
+     "label": "「顔より、あいつは中身がいいんだよ」",
+     "friend": {
+      "npc_06_kiryu": 0,
+      "npc_17_allen": 2
+     },
+     "lines": [
+      {
+       "s": "npc_17_allen",
+       "t": "……それな。あいつ、嘘だけはつかねえから。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_06_kiryu",
+       "t": "……なんか、俺だけ浅いやつみたいになってんじゃん。",
+       "e": "sad"
+      },
+      {
+       "s": "narrator",
+       "t": "廊下の方で、誰かの足音が小さく遠ざかった気がした。"
+      }
+     ],
+     "later": {
+      "s": "npc_16_yulia",
+      "lines": [
+       {
+        "s": "narrator",
+        "t": "声をかけると、{short:npc_16_yulia}は少しだけ目をそらした。"
+       },
+       {
+        "s": "npc_16_yulia",
+        "t": "……中身、ね。聞こえてた。",
+        "e": "think"
+       },
+       {
+        "s": "npc_16_yulia",
+        "t": "見た目のことしか言わない人なら、昔からまわりにいっぱいいた。中身って言われたのは、初めて。",
+        "e": "normal"
+       },
+       {
+        "s": "npc_16_yulia",
+        "t": "別に、嬉しいとかじゃないから。……じゃあ。",
+        "e": "sp_softsmile"
+       }
+      ]
+     }
+    },
+    {
+     "label": "「本人のいない所で、そういう話はやめとけ」",
+     "friend": {
+      "npc_06_kiryu": -1,
+      "npc_17_allen": 2
+     },
+     "lines": [
+      {
+       "s": "npc_17_allen",
+       "t": "だよな！ お前とは気が合うわ。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_06_kiryu",
+       "t": "……はいはい。",
+       "e": "sad"
+      }
+     ]
+    }
+   ],
+   "a": "npc_06_kiryu",
+   "b": "npc_17_allen",
+   "fam": "yulia_beauty",
+   "hero": "m",
+   "needs": [
+    "npc_16_yulia"
+   ],
+   "w": 4,
+   "title": "あいつ、美人だよな"
+  },
+  {
+   "id": "allen_cool_cce",
+   "members": [
+    "npc_19_celine",
+    "npc_03_kurose",
+    "npc_09_asahina"
+   ],
+   "rooms": [
+    "talk_room"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "{short:npc_19_celine}・{short:npc_03_kurose}・{short:npc_09_asahina}が、クッションを抱えて話し込んでいた。"
+    },
+    {
+     "s": "npc_19_celine",
+     "t": "ねえ、{short:npc_17_allen}くんってさ、ちょっとよくない？ 顔、普通にかっこいいし。",
+     "e": "sp_dreamy"
+    },
+    {
+     "s": "npc_03_kurose",
+     "t": "わかります……！ ずっと全力な感じ。配信してたら絶対伸びるタイプです。",
+     "e": "smile"
+    },
+    {
+     "s": "npc_19_celine",
+     "t": "ああいう真っすぐな人がさ、自分にだけ弱いとこ見せてきたら……やばくない？",
+     "e": "sp_devil"
+    },
+    {
+     "s": "npc_09_asahina",
+     "t": "弱いとこって、たとえばどんなとこ？",
+     "e": "think"
+    },
+    {
+     "s": "npc_19_celine",
+     "t": "……そこ、真面目に聞く？ 寝顔とか、泣いてるとことか。",
+     "e": "surprise"
+    },
+    {
+     "s": "npc_09_asahina",
+     "t": "あ、あと腕！ {short:npc_17_allen}くん、腕すごいよね。この前、段ボール三つ一気に運んでたもん。",
+     "e": "smile"
+    },
+    {
+     "s": "npc_03_kurose",
+     "t": "{short:npc_09_asahina}ちゃん、見てるとこ、そこなんですね……。",
+     "e": "smile"
+    },
+    {
+     "s": "npc_19_celine",
+     "t": "で、{player}ちゃんは？ そう思うでしょ？",
+     "e": "smirk"
+    }
+   ],
+   "q": "三人の目が、一斉にこちらを向いた。",
+   "options": [
+    {
+     "label": "「……うん、そう思う」",
+     "friend": {
+      "npc_19_celine": 1,
+      "npc_03_kurose": 1,
+      "npc_09_asahina": 1
+     },
+     "lines": [
+      {
+       "s": "npc_19_celine",
+       "t": "でしょ〜。ま、わたしは取らないから安心して？",
+       "e": "sp_devil"
+      },
+      {
+       "s": "npc_09_asahina",
+       "t": "{player}ちゃんも！ みんな{short:npc_17_allen}くんのこと好きなんだね！",
+       "e": "smile"
+      },
+      {
+       "s": "npc_03_kurose",
+       "t": "{short:npc_09_asahina}ちゃん、声、声……！",
+       "e": "surprise"
+      },
+      {
+       "s": "narrator",
+       "t": "廊下の方で、誰かが小さく咳ばらいをして遠ざかった気がした。"
+      }
+     ],
+     "later": {
+      "s": "npc_17_allen",
+      "lines": [
+       {
+        "s": "narrator",
+        "t": "声をかけると、{short:npc_17_allen}は頭をがしがしとかいた。"
+       },
+       {
+        "s": "npc_17_allen",
+        "t": "……あー、さっきの。談話室の。……全部聞こえてた。",
+        "e": "think"
+       },
+       {
+        "s": "npc_17_allen",
+        "t": "俺、ああいうの言われたことなくてさ。……正直、悪い気はしなかった。",
+        "e": "smile"
+       },
+       {
+        "s": "npc_17_allen",
+        "t": "……いや、それだけ！ 今は試合に集中しないとな。じゃ、また明日な！",
+        "e": "normal"
+       }
+      ]
+     }
+    },
+    {
+     "label": "「顔より、ああいう真っすぐなところがいいよね」",
+     "friend": {
+      "npc_03_kurose": 2,
+      "npc_09_asahina": 1,
+      "npc_19_celine": -1
+     },
+     "lines": [
+      {
+       "s": "npc_03_kurose",
+       "t": "それです……！ 見ていて、元気が出るんです。",
+       "e": "sp_shy"
+      },
+      {
+       "s": "npc_19_celine",
+       "t": "ふーん。いい子の答え。",
+       "e": "smirk"
+      },
+      {
+       "s": "narrator",
+       "t": "廊下の方で、誰かが小さく咳ばらいをして遠ざかった気がした。"
+      }
+     ],
+     "later": {
+      "s": "npc_17_allen",
+      "lines": [
+       {
+        "s": "narrator",
+        "t": "声をかけると、{short:npc_17_allen}は頭をがしがしとかいた。"
+       },
+       {
+        "s": "npc_17_allen",
+        "t": "……真っすぐなとこ、か。聞こえてた。",
+        "e": "think"
+       },
+       {
+        "s": "npc_17_allen",
+        "t": "顔とかより、それ言われる方が、なんか効くわ。……いや、なんでもねえ。",
+        "e": "smile"
+       },
+       {
+        "s": "npc_17_allen",
+        "t": "じゃあな！ 明日も勝つぞ！",
+        "e": "normal"
+       }
+      ]
+     }
+    },
+    {
+     "label": "「本人がいないところで、そういう話はやめとこ」",
+     "friend": {
+      "npc_19_celine": -1,
+      "npc_03_kurose": 1,
+      "npc_09_asahina": 1
+     },
+     "lines": [
+      {
+       "s": "npc_19_celine",
+       "t": "……ふーん。いい子ちゃん。",
+       "e": "smirk"
+      },
+      {
+       "s": "npc_03_kurose",
+       "t": "……そうですね。ちょっと、はしゃぎすぎました。",
+       "e": "sad"
+      },
+      {
+       "s": "npc_09_asahina",
+       "t": "えー、なんで？ ほめてたのに。",
+       "e": "think"
+      }
+     ]
+    }
+   ],
+   "fam": "allen_cool",
+   "hero": "f",
+   "needs": [
+    "npc_17_allen"
+   ],
+   "w": 4,
+   "title": "あの人、よくない？"
+  },
+  {
+   "id": "allen_cool_ce",
+   "rooms": [
+    "talk_room"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "{short:npc_03_kurose}と{short:npc_09_asahina}が、ソファで並んで話していた。"
+    },
+    {
+     "s": "npc_03_kurose",
+     "t": "{short:npc_17_allen}さんって、かっこいいですよね。あの、何でも一生懸命なところが……。",
+     "e": "sp_shy"
+    },
+    {
+     "s": "npc_09_asahina",
+     "t": "うん、かっこいい！ あと、腕がすごい。段ボール三つ持ってた。",
+     "e": "smile"
+    },
+    {
+     "s": "npc_03_kurose",
+     "t": "ああいう人が、自分にだけ弱音をはいてくれたら……って、ちょっと思っちゃいます。",
+     "e": "sp_shy"
+    },
+    {
+     "s": "npc_09_asahina",
+     "t": "弱音？ {short:npc_17_allen}くんって、弱音はくのかな。……ねえ、{player}ちゃんもかっこいいと思う？",
+     "e": "think"
+    }
+   ],
+   "q": "二人が、こちらの答えを待っている。",
+   "options": [
+    {
+     "label": "「……うん、そう思う」",
+     "friend": {
+      "npc_03_kurose": 2,
+      "npc_09_asahina": 1
+     },
+     "lines": [
+      {
+       "s": "npc_03_kurose",
+       "t": "ですよね！ ……あ、今のは、内緒ですよ？",
+       "e": "smile"
+      },
+      {
+       "s": "npc_09_asahina",
+       "t": "じゃあ、三人の秘密だね！",
+       "e": "smile"
+      },
+      {
+       "s": "narrator",
+       "t": "廊下の方で、誰かが小さく咳ばらいをして遠ざかった気がした。"
+      }
+     ],
+     "later": {
+      "s": "npc_17_allen",
+      "lines": [
+       {
+        "s": "narrator",
+        "t": "声をかけると、{short:npc_17_allen}は頭をがしがしとかいた。"
+       },
+       {
+        "s": "npc_17_allen",
+        "t": "……あー、さっきの。談話室の。……全部聞こえてた。",
+        "e": "think"
+       },
+       {
+        "s": "npc_17_allen",
+        "t": "俺、ああいうの言われたことなくてさ。……正直、悪い気はしなかった。",
+        "e": "smile"
+       },
+       {
+        "s": "npc_17_allen",
+        "t": "……いや、それだけ！ 今は試合に集中しないとな。じゃ、また明日な！",
+        "e": "normal"
+       }
+      ]
+     }
+    },
+    {
+     "label": "「顔より、ああいう真っすぐなところがいいよね」",
+     "friend": {
+      "npc_03_kurose": 2,
+      "npc_09_asahina": 1
+     },
+     "lines": [
+      {
+       "s": "npc_03_kurose",
+       "t": "そうなんです……！ 分かってもらえて、嬉しいです。",
+       "e": "sp_shy"
+      },
+      {
+       "s": "npc_09_asahina",
+       "t": "真っすぐって、いいことだよね。うん。",
+       "e": "smile"
+      },
+      {
+       "s": "narrator",
+       "t": "廊下の方で、誰かが小さく咳ばらいをして遠ざかった気がした。"
+      }
+     ],
+     "later": {
+      "s": "npc_17_allen",
+      "lines": [
+       {
+        "s": "narrator",
+        "t": "声をかけると、{short:npc_17_allen}は頭をがしがしとかいた。"
+       },
+       {
+        "s": "npc_17_allen",
+        "t": "……真っすぐなとこ、か。聞こえてた。",
+        "e": "think"
+       },
+       {
+        "s": "npc_17_allen",
+        "t": "顔とかより、それ言われる方が、なんか効くわ。……いや、なんでもねえ。",
+        "e": "smile"
+       },
+       {
+        "s": "npc_17_allen",
+        "t": "じゃあな！ 明日も勝つぞ！",
+        "e": "normal"
+       }
+      ]
+     }
+    },
+    {
+     "label": "「本人がいないところで、そういう話はやめとこ」",
+     "friend": {
+      "npc_03_kurose": 1,
+      "npc_09_asahina": -1
+     },
+     "lines": [
+      {
+       "s": "npc_03_kurose",
+       "t": "……そうですね。ごめんなさい。",
+       "e": "sad"
+      },
+      {
+       "s": "npc_09_asahina",
+       "t": "ほめるのも、だめなの？ 難しいなあ。",
+       "e": "think"
+      }
+     ]
+    }
+   ],
+   "a": "npc_03_kurose",
+   "b": "npc_09_asahina",
+   "fam": "allen_cool",
+   "hero": "f",
+   "needs": [
+    "npc_17_allen"
+   ],
+   "w": 4,
+   "title": "あの人、よくない？"
+  },
+  {
+   "id": "allen_cool_cc",
+   "rooms": [
+    "talk_room"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "{short:npc_19_celine}が、{short:npc_03_kurose}の髪をいじりながら話していた。"
+    },
+    {
+     "s": "npc_19_celine",
+     "t": "ねえ{short:npc_03_kurose}ちゃん。{short:npc_17_allen}くん、どう思う？ わたし、ちょっとありかも。",
+     "e": "sp_dreamy"
+    },
+    {
+     "s": "npc_03_kurose",
+     "t": "え、ええ……!? か、かっこいいとは、思いますけど……。",
+     "e": "sp_shy"
+    },
+    {
+     "s": "npc_19_celine",
+     "t": "ああいう真っすぐな人が、わたしにだけ弱いとこ見せてくるの。想像するとぞくぞくしない？",
+     "e": "sp_devil"
+    },
+    {
+     "s": "npc_03_kurose",
+     "t": "{short:npc_19_celine}ちゃん、言い方が……。",
+     "e": "sad"
+    },
+    {
+     "s": "npc_19_celine",
+     "t": "で、{player}ちゃんは？ そう思うでしょ？",
+     "e": "smirk"
+    }
+   ],
+   "q": "{short:npc_19_celine}が、試すような目でこちらを見ている。",
+   "options": [
+    {
+     "label": "「……うん、そう思う」",
+     "friend": {
+      "npc_19_celine": 2,
+      "npc_03_kurose": 1
+     },
+     "lines": [
+      {
+       "s": "npc_19_celine",
+       "t": "でしょ〜。……ライバル、かもね？",
+       "e": "sp_devil"
+      },
+      {
+       "s": "npc_03_kurose",
+       "t": "あの、ケンカはやめてくださいね……？",
+       "e": "sad"
+      },
+      {
+       "s": "narrator",
+       "t": "廊下の方で、誰かが小さく咳ばらいをして遠ざかった気がした。"
+      }
+     ],
+     "later": {
+      "s": "npc_17_allen",
+      "lines": [
+       {
+        "s": "narrator",
+        "t": "声をかけると、{short:npc_17_allen}は頭をがしがしとかいた。"
+       },
+       {
+        "s": "npc_17_allen",
+        "t": "……あー、さっきの。談話室の。……全部聞こえてた。",
+        "e": "think"
+       },
+       {
+        "s": "npc_17_allen",
+        "t": "俺、ああいうの言われたことなくてさ。……正直、悪い気はしなかった。",
+        "e": "smile"
+       },
+       {
+        "s": "npc_17_allen",
+        "t": "……いや、それだけ！ 今は試合に集中しないとな。じゃ、また明日な！",
+        "e": "normal"
+       }
+      ]
+     }
+    },
+    {
+     "label": "「顔より、ああいう真っすぐなところがいいよね」",
+     "friend": {
+      "npc_03_kurose": 2,
+      "npc_19_celine": -1
+     },
+     "lines": [
+      {
+       "s": "npc_03_kurose",
+       "t": "……はい。そう思います。",
+       "e": "sp_shy"
+      },
+      {
+       "s": "npc_19_celine",
+       "t": "ふーん。真面目〜。",
+       "e": "smirk"
+      },
+      {
+       "s": "narrator",
+       "t": "廊下の方で、誰かが小さく咳ばらいをして遠ざかった気がした。"
+      }
+     ],
+     "later": {
+      "s": "npc_17_allen",
+      "lines": [
+       {
+        "s": "narrator",
+        "t": "声をかけると、{short:npc_17_allen}は頭をがしがしとかいた。"
+       },
+       {
+        "s": "npc_17_allen",
+        "t": "……真っすぐなとこ、か。聞こえてた。",
+        "e": "think"
+       },
+       {
+        "s": "npc_17_allen",
+        "t": "顔とかより、それ言われる方が、なんか効くわ。……いや、なんでもねえ。",
+        "e": "smile"
+       },
+       {
+        "s": "npc_17_allen",
+        "t": "じゃあな！ 明日も勝つぞ！",
+        "e": "normal"
+       }
+      ]
+     }
+    },
+    {
+     "label": "「本人がいないところで、そういう話はやめとこ」",
+     "friend": {
+      "npc_19_celine": -2,
+      "npc_03_kurose": 1
+     },
+     "lines": [
+      {
+       "s": "npc_19_celine",
+       "t": "……つまんない。",
+       "e": "anger"
+      },
+      {
+       "s": "npc_03_kurose",
+       "t": "……そう、ですね。",
+       "e": "sad"
+      }
+     ]
+    }
+   ],
+   "a": "npc_19_celine",
+   "b": "npc_03_kurose",
+   "fam": "allen_cool",
+   "hero": "f",
+   "needs": [
+    "npc_17_allen"
+   ],
+   "w": 4,
+   "title": "あの人、よくない？"
+  },
+  {
+   "id": "push_lance_coco_e",
+   "members": [
+    "npc_18_lance",
+    "npc_03_kurose",
+    "npc_09_asahina"
+   ],
+   "rooms": [
+    "dining"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "食堂のテーブルで、{short:npc_18_lance}が{short:npc_03_kurose}の隣にぴったり座っていた。"
+    },
+    {
+     "s": "npc_18_lance",
+     "t": "ね、{short:npc_03_kurose}ちゃん。大会終わったらさ、俺と一緒に配信しよ？ 美容師×インフルエンサー、絶対バズるって。",
+     "e": "sp_smitten"
+    },
+    {
+     "s": "npc_03_kurose",
+     "t": "あはは……。えっと、マネージャーさんに聞いてみないと、なんとも……。",
+     "e": "sad"
+    },
+    {
+     "s": "npc_18_lance",
+     "t": "じゃ、とりあえずツーショットだけ。ほら、もっとこっち寄って。",
+     "e": "smile"
+    },
+    {
+     "s": "npc_03_kurose",
+     "t": "あ、あの、近いです……。",
+     "e": "surprise"
+    },
+    {
+     "s": "npc_09_asahina",
+     "t": "ねえねえ、{short:npc_18_lance}くんって、{short:npc_03_kurose}ちゃんのこと好きなの？",
+     "e": "think"
+    },
+    {
+     "s": "npc_18_lance",
+     "t": "え、うん。好き好き。みんな好き。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_09_asahina",
+     "t": "みんな？ ……それって、好きって言うのかな。",
+     "e": "think"
+    }
+   ],
+   "q": "{short:npc_03_kurose}が、困った笑顔のまま、こちらへ目で助けを求めた。",
+   "options": [
+    {
+     "label": "「{short:npc_03_kurose}、スタッフさんが呼んでたよ」と助け舟を出す",
+     "friend": {
+      "npc_03_kurose": 3,
+      "npc_18_lance": -1
+     },
+     "lines": [
+      {
+       "s": "npc_03_kurose",
+       "t": "あっ、はい！ すぐ行きます！",
+       "e": "surprise"
+      },
+      {
+       "s": "narrator",
+       "t": "{short:npc_03_kurose}は小走りで食堂を出ていき、廊下で一度だけ振り返って、小さく頭を下げた。"
+      },
+      {
+       "s": "npc_18_lance",
+       "t": "……え、今の嘘じゃね？",
+       "e": "surprise"
+      }
+     ],
+     "echo": {
+      "s": "npc_03_kurose",
+      "t": "さっきは助かりました"
+     }
+    },
+    {
+     "label": "「{short:npc_09_asahina}の言うとおりだな」と乗っかる",
+     "friend": {
+      "npc_09_asahina": 2,
+      "npc_03_kurose": 1,
+      "npc_18_lance": -1
+     },
+     "lines": [
+      {
+       "s": "npc_18_lance",
+       "t": "ちょ、二人がかり!? ……いや、本気の時は一人に絞るって！",
+       "e": "sad"
+      },
+      {
+       "s": "npc_09_asahina",
+       "t": "じゃあ、今は本気じゃないんだね。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_03_kurose",
+       "t": "……ぷっ。",
+       "e": "smile"
+      }
+     ]
+    },
+    {
+     "label": "「ツーショット、撮ってあげようか」",
+     "friend": {
+      "npc_18_lance": 2,
+      "npc_03_kurose": -2
+     },
+     "lines": [
+      {
+       "s": "npc_18_lance",
+       "t": "マジ？ 気が利くじゃん！ はい、{short:npc_03_kurose}ちゃん、笑って〜。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_03_kurose",
+       "t": "あ、あはは……。",
+       "e": "sad"
+      },
+      {
+       "s": "narrator",
+       "t": "写真の中の{short:npc_03_kurose}は、プロの笑顔だった。目だけが、笑っていなかった。"
+      }
+     ]
+    }
+   ],
+   "fam": "push_lance_coco",
+   "w": 2,
+   "title": "ツーショット撮ろ？"
+  },
+  {
+   "id": "push_lance_coco",
+   "rooms": [
+    "dining"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "食堂のテーブルで、{short:npc_18_lance}が{short:npc_03_kurose}の隣にぴったり座っていた。"
+    },
+    {
+     "s": "npc_18_lance",
+     "t": "ね、{short:npc_03_kurose}ちゃん。大会終わったらさ、俺と一緒に配信しよ？ 美容師×インフルエンサー、絶対バズるって。",
+     "e": "sp_smitten"
+    },
+    {
+     "s": "npc_03_kurose",
+     "t": "あはは……。えっと、マネージャーさんに聞いてみないと、なんとも……。",
+     "e": "sad"
+    },
+    {
+     "s": "npc_18_lance",
+     "t": "じゃ、とりあえずツーショットだけ。ほら、もっとこっち寄って。肩、こう。",
+     "e": "smile"
+    },
+    {
+     "s": "npc_03_kurose",
+     "t": "あ、あの、近いです……。",
+     "e": "surprise"
+    }
+   ],
+   "q": "{short:npc_03_kurose}が、困った笑顔のまま、こちらへ目で助けを求めた。",
+   "options": [
+    {
+     "label": "「{short:npc_03_kurose}、スタッフさんが呼んでたよ」と助け舟を出す",
+     "friend": {
+      "npc_03_kurose": 3,
+      "npc_18_lance": -1
+     },
+     "lines": [
+      {
+       "s": "npc_03_kurose",
+       "t": "あっ、はい！ すぐ行きます！",
+       "e": "surprise"
+      },
+      {
+       "s": "narrator",
+       "t": "{short:npc_03_kurose}は小走りで食堂を出ていき、廊下で一度だけ振り返って、小さく頭を下げた。"
+      },
+      {
+       "s": "npc_18_lance",
+       "t": "……え、今の嘘じゃね？",
+       "e": "surprise"
+      }
+     ],
+     "echo": {
+      "s": "npc_03_kurose",
+      "t": "さっきは助かりました"
+     }
+    },
+    {
+     "label": "「{short:npc_18_lance}、近い。困ってるだろ」",
+     "friend": {
+      "npc_03_kurose": 2,
+      "npc_18_lance": -1
+     },
+     "lines": [
+      {
+       "s": "npc_18_lance",
+       "t": "え、マジ？ ……ごめん、{short:npc_03_kurose}ちゃん。俺、距離感バグってた？",
+       "e": "sad"
+      },
+      {
+       "s": "npc_03_kurose",
+       "t": "……ちょっとだけ。でも、謝ってくれたので。",
+       "e": "smile"
+      }
+     ]
+    },
+    {
+     "label": "「ツーショット、撮ってあげようか」",
+     "friend": {
+      "npc_18_lance": 2,
+      "npc_03_kurose": -2
+     },
+     "lines": [
+      {
+       "s": "npc_18_lance",
+       "t": "マジ？ 気が利くじゃん！ はい、{short:npc_03_kurose}ちゃん、笑って〜。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_03_kurose",
+       "t": "あ、あはは……。",
+       "e": "sad"
+      },
+      {
+       "s": "narrator",
+       "t": "写真の中の{short:npc_03_kurose}は、プロの笑顔だった。目だけが、笑っていなかった。"
+      }
+     ]
+    }
+   ],
+   "a": "npc_18_lance",
+   "b": "npc_03_kurose",
+   "fam": "push_lance_coco",
+   "w": 2,
+   "title": "ツーショット撮ろ？"
+  },
+  {
+   "id": "push_celine_duel",
+   "members": [
+    "npc_06_kiryu",
+    "npc_04_mido",
+    "npc_19_celine"
+   ],
+   "rooms": [
+    "talk_room"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "{short:npc_19_celine}を真ん中に、{short:npc_06_kiryu}と{short:npc_04_mido}が左右に座っていた。"
+    },
+    {
+     "s": "npc_04_mido",
+     "t": "大会が終わったら、銀座で食事でもどうかね。好きな店を選ぶといい。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_06_kiryu",
+     "t": "……俺は、決勝見に来てくれたら、席取っとくけど。最前列の。",
+     "e": "think"
+    },
+    {
+     "s": "npc_19_celine",
+     "t": "え〜、どうしよっかな〜。お寿司と、最前列……。",
+     "e": "sp_dreamy"
+    },
+    {
+     "s": "npc_04_mido",
+     "t": "若い君には分からんだろうが、女性を待たせてはいけない。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_06_kiryu",
+     "t": "おっさんこそ、ゲームの決勝の熱さ、分かんねえだろ。",
+     "e": "anger"
+    },
+    {
+     "s": "npc_19_celine",
+     "t": "ふふっ。ねえ、もっとケンカして？ わたしのために♡",
+     "e": "sp_devil"
+    }
+   ],
+   "q": "{short:npc_19_celine}が、楽しそうにこちらを見て、片目をつぶった。",
+   "options": [
+    {
+     "label": "「{short:npc_19_celine}、楽しんでるでしょ」と言う",
+     "friend": {
+      "npc_19_celine": 1,
+      "npc_06_kiryu": 1,
+      "npc_04_mido": 1
+     },
+     "lines": [
+      {
+       "s": "npc_19_celine",
+       "t": "……ばれた？ だって、こういうの大好きなんだもん。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_06_kiryu",
+       "t": "……は？ 遊ばれてたのかよ。",
+       "e": "surprise"
+      },
+      {
+       "s": "npc_04_mido",
+       "t": "……ふん。それも込みで、高くつく女だ。",
+       "e": "smirk"
+      }
+     ]
+    },
+    {
+     "label": "{short:npc_06_kiryu}の肩を持つ",
+     "friend": {
+      "npc_06_kiryu": 2,
+      "npc_04_mido": -2
+     },
+     "lines": [
+      {
+       "s": "npc_06_kiryu",
+       "t": "だろ!? 寿司より最前列だよな!?",
+       "e": "smile"
+      },
+      {
+       "s": "npc_04_mido",
+       "t": "……若さで買えるものもある、か。",
+       "e": "think"
+      },
+      {
+       "s": "npc_19_celine",
+       "t": "じゃあ、両方行く〜。",
+       "e": "smile"
+      }
+     ]
+    },
+    {
+     "label": "「二人とも、明日の試合で狙われるよ」と水を差す",
+     "friend": {
+      "npc_04_mido": 1,
+      "npc_06_kiryu": -1,
+      "npc_19_celine": -2
+     },
+     "lines": [
+      {
+       "s": "npc_04_mido",
+       "t": "……一理ある。恋は、勝ってからでいい。",
+       "e": "think"
+      },
+      {
+       "s": "npc_06_kiryu",
+       "t": "……それはそれで、なんか負けた気がする。",
+       "e": "sad"
+      },
+      {
+       "s": "npc_19_celine",
+       "t": "……つまんない。",
+       "e": "anger"
+      }
+     ]
+    }
+   ],
+   "w": 2,
+   "title": "わたしのためにケンカして"
+  },
+  {
+   "id": "push_rosalie_lance",
+   "rooms": [
+    "study",
+    "talk_room"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "窓辺で{short:npc_11_kisaragi}が台本を読んでいると、{short:npc_18_lance}が髪をきめて入ってきた。"
+    },
+    {
+     "s": "npc_18_lance",
+     "t": "{short:npc_11_kisaragi}さん。……今日の俺、どうっすか。前髪、三十分かけたんすけど。",
+     "e": "sp_smitten"
+    },
+    {
+     "s": "npc_11_kisaragi",
+     "t": "あら。……前髪だけ、見てあげる。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_18_lance",
+     "t": "いやいや、全体で見てほしいんすよ！ 今夜、二人で飲みません？ 俺、ガチなんで。",
+     "e": "smile"
+    },
+    {
+     "s": "npc_11_kisaragi",
+     "t": "ふふっ。かわいい子。……でもね、あなたに私は、まだ早いわ。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_18_lance",
+     "t": "……まだ、ってことは、いつかはワンチャン……？",
+     "e": "surprise"
+    },
+    {
+     "s": "npc_11_kisaragi",
+     "t": "そういうところよ。",
+     "e": "smile"
+    }
+   ],
+   "q": "{short:npc_18_lance}が、助けを求めるようにこちらを見た。",
+   "options": [
+    {
+     "label": "「『まだ』ってことは、脈ありだよ」と{short:npc_18_lance}を励ます",
+     "friend": {
+      "npc_18_lance": 2,
+      "npc_11_kisaragi": -1
+     },
+     "lines": [
+      {
+       "s": "npc_18_lance",
+       "t": "だよね!? 俺、聞き逃さなかったもん！",
+       "e": "smile"
+      },
+      {
+       "s": "npc_11_kisaragi",
+       "t": "……言葉のあやよ。役者の言葉尻を、取らないで。",
+       "e": "wary"
+      }
+     ]
+    },
+    {
+     "label": "「どのくらい早いんですか」と{short:npc_11_kisaragi}に聞く",
+     "friend": {
+      "npc_11_kisaragi": 2
+     },
+     "lines": [
+      {
+       "s": "npc_11_kisaragi",
+       "t": "そうね。……十年。それと、私の台詞を一つ、最後まで黙って聞けるようになったら。",
+       "e": "think"
+      },
+      {
+       "s": "npc_18_lance",
+       "t": "十年!? 俺、三十一じゃん！",
+       "e": "surprise"
+      },
+      {
+       "s": "npc_11_kisaragi",
+       "t": "あら、ちゃんと計算できるのね。",
+       "e": "smile"
+      }
+     ]
+    },
+    {
+     "label": "{short:npc_18_lance}の前髪を、ほめておく",
+     "friend": {
+      "npc_18_lance": 1,
+      "npc_11_kisaragi": 1
+     },
+     "lines": [
+      {
+       "s": "npc_18_lance",
+       "t": "マジ？ 分かる？ ここの流れ、こだわったんすよ！",
+       "e": "smile"
+      },
+      {
+       "s": "npc_11_kisaragi",
+       "t": "……ええ、前髪はいいわ。前髪は、ね。",
+       "e": "smirk"
+      }
+     ]
+    }
+   ],
+   "a": "npc_18_lance",
+   "b": "npc_11_kisaragi",
+   "minDay": 3,
+   "w": 2,
+   "title": "あなたに私はまだ早いわ"
+  },
+  {
+   "id": "brag_lance_mi",
+   "rooms": [
+    "talk_room"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "{short:npc_18_lance}が、こちらを手招きした。{short:npc_06_kiryu}も一緒だ。"
+    },
+    {
+     "s": "npc_18_lance",
+     "t": "{player}くん、聞いてよ。昨日の夜さ、{short:npc_19_celine}ちゃんの方から部屋に来たんだよね〜。",
+     "e": "sp_smitten"
+    },
+    {
+     "s": "npc_06_kiryu",
+     "t": "……で、何してたんだよ。",
+     "e": "wary"
+    },
+    {
+     "s": "npc_18_lance",
+     "t": "髪、乾かしてあげただけ。……って顔、してないでしょ、俺？",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_06_kiryu",
+     "t": "うぜえ……。こいつ、朝からずっとこの話してんだよ。",
+     "e": "anger"
+    },
+    {
+     "s": "npc_18_lance",
+     "t": "嫉妬？ ねえ嫉妬？ {player}くんも、正直うらやましいっしょ？",
+     "e": "smile"
+    }
+   ],
+   "q": "{short:npc_18_lance}が、返事を待ってにやにやしている。",
+   "options": [
+    {
+     "label": "「正直、うらやましい」",
+     "friend": {
+      "npc_18_lance": 2,
+      "npc_06_kiryu": 1
+     },
+     "lines": [
+      {
+       "s": "npc_18_lance",
+       "t": "だよね〜！ いやあ、モテる男はつらいわ〜。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_06_kiryu",
+       "t": "……俺も、ちょっとだけな。",
+       "e": "think"
+      }
+     ]
+    },
+    {
+     "label": "「{short:npc_19_celine}、ほかのやつにも同じことしてない？」",
+     "friend": {
+      "npc_18_lance": -1,
+      "npc_06_kiryu": 2
+     },
+     "lines": [
+      {
+       "s": "npc_18_lance",
+       "t": "……え。……いや、まさか。……え、マジで？",
+       "e": "surprise"
+      },
+      {
+       "s": "npc_06_kiryu",
+       "t": "ぶはっ。顔、真っ白じゃん。",
+       "e": "smile"
+      }
+     ],
+     "echo": {
+      "s": "npc_18_lance",
+      "t": "昨日の話、忘れて"
+     }
+    },
+    {
+     "label": "「話、盛ってない？」",
+     "friend": {
+      "npc_18_lance": -1,
+      "npc_06_kiryu": 1
+     },
+     "lines": [
+      {
+       "s": "npc_18_lance",
+       "t": "盛ってねえし！ ……ちょっとしか。",
+       "e": "anger"
+      },
+      {
+       "s": "npc_06_kiryu",
+       "t": "ちょっとは盛ってんのかよ。",
+       "e": "smirk"
+      }
+     ]
+    }
+   ],
+   "a": "npc_18_lance",
+   "b": "npc_06_kiryu",
+   "fam": "brag",
+   "hero": "m",
+   "needs": [
+    "npc_19_celine"
+   ],
+   "w": 2,
+   "title": "向こうから来たんだよ"
+  },
+  {
+   "id": "brag_lance_al",
+   "rooms": [
+    "talk_room",
+    "game_room"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "{short:npc_18_lance}が、こちらを手招きした。{short:npc_17_allen}は、腕を組んで聞いている。"
+    },
+    {
+     "s": "npc_18_lance",
+     "t": "{player}くん、聞いてよ。昨日の夜さ、{short:npc_19_celine}ちゃんの方から部屋に来たんだよね〜。",
+     "e": "sp_smitten"
+    },
+    {
+     "s": "npc_17_allen",
+     "t": "……お前、それ、試合の前の日に言う話か？",
+     "e": "think"
+    },
+    {
+     "s": "npc_18_lance",
+     "t": "前の日だから言うんじゃん。俺、今いちばん運が来てる男だから。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_17_allen",
+     "t": "……運の使い道、そこでいいのかよ。",
+     "e": "sad"
+    },
+    {
+     "s": "npc_18_lance",
+     "t": "{player}くんは分かるっしょ？ うらやましいっしょ？",
+     "e": "smile"
+    }
+   ],
+   "q": "{short:npc_18_lance}が、返事を待ってにやにやしている。",
+   "options": [
+    {
+     "label": "「正直、うらやましい」",
+     "friend": {
+      "npc_18_lance": 2,
+      "npc_17_allen": -1
+     },
+     "lines": [
+      {
+       "s": "npc_18_lance",
+       "t": "だよね〜！ ほら{short:npc_17_allen}くん、これが普通の反応！",
+       "e": "smile"
+      },
+      {
+       "s": "npc_17_allen",
+       "t": "……お前ら、明日負けても知らねえぞ。",
+       "e": "think"
+      }
+     ]
+    },
+    {
+     "label": "「{short:npc_19_celine}、ほかのやつにも同じことしてない？」",
+     "friend": {
+      "npc_18_lance": -1,
+      "npc_17_allen": 2
+     },
+     "lines": [
+      {
+       "s": "npc_18_lance",
+       "t": "……え。……いや、まさか。……え、マジで？",
+       "e": "surprise"
+      },
+      {
+       "s": "npc_17_allen",
+       "t": "……だいたい、最後に泣くんだよな。そういうの。",
+       "e": "think"
+      }
+     ],
+     "echo": {
+      "s": "npc_18_lance",
+      "t": "昨日の話、忘れて"
+     }
+    },
+    {
+     "label": "「話、盛ってない？」",
+     "friend": {
+      "npc_18_lance": -1,
+      "npc_17_allen": 1
+     },
+     "lines": [
+      {
+       "s": "npc_18_lance",
+       "t": "盛ってねえし！ ……ちょっとしか。",
+       "e": "anger"
+      },
+      {
+       "s": "npc_17_allen",
+       "t": "ほらな。",
+       "e": "smirk"
+      }
+     ]
+    }
+   ],
+   "a": "npc_18_lance",
+   "b": "npc_17_allen",
+   "fam": "brag",
+   "hero": "m",
+   "needs": [
+    "npc_19_celine"
+   ],
+   "w": 2,
+   "title": "向こうから来たんだよ"
+  },
+  {
+   "id": "brag_celine_em",
+   "rooms": [
+    "talk_room"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "ソファで足を組んだ{short:npc_19_celine}が、こちらを呼んだ。隣には{short:npc_09_asahina}がいる。"
+    },
+    {
+     "s": "npc_19_celine",
+     "t": "ねえ、聞いて？ {short:npc_18_lance}くん、昨日の夜、わたしの部屋の前で三十分も待ってたの。",
+     "e": "sp_devil"
+    },
+    {
+     "s": "npc_09_asahina",
+     "t": "えっ、なんで？ 鍵、なくしちゃったの？",
+     "e": "think"
+    },
+    {
+     "s": "npc_19_celine",
+     "t": "……違うよ〜。わたしに会いたかったんだって。",
+     "e": "sp_dreamy"
+    },
+    {
+     "s": "npc_09_asahina",
+     "t": "そっか！ じゃあ、{short:npc_19_celine}ちゃんと{short:npc_18_lance}くんは、お付き合いしてるの？",
+     "e": "smile"
+    },
+    {
+     "s": "npc_19_celine",
+     "t": "どうかな〜。……向こうはそう思ってるかもね。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_19_celine",
+     "t": "で、{player}ちゃんは？ うらやましくない？",
+     "e": "smirk"
+    }
+   ],
+   "q": "{short:npc_19_celine}が、こちらの反応をじっと見ている。",
+   "options": [
+    {
+     "label": "「ちょっと、うらやましいかも」",
+     "friend": {
+      "npc_19_celine": 2,
+      "npc_09_asahina": 1
+     },
+     "lines": [
+      {
+       "s": "npc_19_celine",
+       "t": "でしょ？ ま、あげないけどね♡",
+       "e": "sp_devil"
+      },
+      {
+       "s": "npc_09_asahina",
+       "t": "{player}ちゃんも、待っててほしい人いるの？",
+       "e": "smile"
+      }
+     ]
+    },
+    {
+     "label": "「{short:npc_18_lance}くん、ほかの子にも同じことしてそう」",
+     "friend": {
+      "npc_19_celine": -1,
+      "npc_09_asahina": 1
+     },
+     "lines": [
+      {
+       "s": "npc_19_celine",
+       "t": "……は？ ……してたら、許さないけど。",
+       "e": "anger"
+      },
+      {
+       "s": "npc_09_asahina",
+       "t": "{short:npc_19_celine}ちゃん、顔こわい……。",
+       "e": "surprise"
+      }
+     ]
+    },
+    {
+     "label": "「付き合ってるなら、はっきりさせた方がいいよ」",
+     "friend": {
+      "npc_09_asahina": 2,
+      "npc_19_celine": -1
+     },
+     "lines": [
+      {
+       "s": "npc_09_asahina",
+       "t": "うん、それ大事！ うちのゼミの先生も言ってた！",
+       "e": "smile"
+      },
+      {
+       "s": "npc_19_celine",
+       "t": "……はっきりさせたら、つまんないじゃん。",
+       "e": "smirk"
+      }
+     ]
+    }
+   ],
+   "a": "npc_19_celine",
+   "b": "npc_09_asahina",
+   "fam": "brag",
+   "hero": "f",
+   "needs": [
+    "npc_18_lance"
+   ],
+   "w": 2,
+   "title": "部屋の前で三十分"
+  },
+  {
+   "id": "brag_celine_co",
+   "rooms": [
+    "talk_room"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "ソファで足を組んだ{short:npc_19_celine}が、こちらを呼んだ。隣で{short:npc_03_kurose}が、困ったように笑っている。"
+    },
+    {
+     "s": "npc_19_celine",
+     "t": "ねえ、聞いて？ {short:npc_18_lance}くん、昨日の夜、わたしの部屋の前で三十分も待ってたの。",
+     "e": "sp_devil"
+    },
+    {
+     "s": "npc_03_kurose",
+     "t": "三十分……。廊下、寒かったでしょうね……。",
+     "e": "sad"
+    },
+    {
+     "s": "npc_19_celine",
+     "t": "そこ？ ……まあいいけど。で、{player}ちゃんは？ うらやましくない？",
+     "e": "smirk"
+    }
+   ],
+   "q": "{short:npc_19_celine}が、こちらの反応をじっと見ている。",
+   "options": [
+    {
+     "label": "「ちょっと、うらやましいかも」",
+     "friend": {
+      "npc_19_celine": 2,
+      "npc_03_kurose": 0
+     },
+     "lines": [
+      {
+       "s": "npc_19_celine",
+       "t": "でしょ？ ま、あげないけどね♡",
+       "e": "sp_devil"
+      },
+      {
+       "s": "npc_03_kurose",
+       "t": "……わたしは、廊下で待たれるのは、ちょっと怖いかもです。",
+       "e": "sad"
+      }
+     ]
+    },
+    {
+     "label": "「{short:npc_18_lance}くん、ほかの子にも同じことしてそう」",
+     "friend": {
+      "npc_19_celine": -1,
+      "npc_03_kurose": 2
+     },
+     "lines": [
+      {
+       "s": "npc_19_celine",
+       "t": "……は？ ……してたら、許さないけど。",
+       "e": "anger"
+      },
+      {
+       "s": "npc_03_kurose",
+       "t": "……実は、昨日の昼、わたしの前でも……。あっ。",
+       "e": "surprise"
+      }
+     ]
+    },
+    {
+     "label": "「付き合ってるなら、はっきりさせた方がいいよ」",
+     "friend": {
+      "npc_03_kurose": 1,
+      "npc_19_celine": -1
+     },
+     "lines": [
+      {
+       "s": "npc_03_kurose",
+       "t": "……そうですね。その方が、みんな安心です。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_19_celine",
+       "t": "……はっきりさせたら、つまんないじゃん。",
+       "e": "smirk"
+      }
+     ]
+    }
+   ],
+   "a": "npc_19_celine",
+   "b": "npc_03_kurose",
+   "fam": "brag",
+   "hero": "f",
+   "needs": [
+    "npc_18_lance"
+   ],
+   "w": 2,
+   "title": "部屋の前で三十分"
+  },
+  {
+   "id": "push_mido_yulia",
+   "rooms": [
+    "study"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "書斎で、{short:npc_04_mido}が{short:npc_16_yulia}の向かいに腰を下ろした。机の上に、名刺が一枚すべり出る。"
+    },
+    {
+     "s": "npc_04_mido",
+     "t": "君のような目をした人間を、うちの会社は欲しがる。大会が終わったら、一度食事でもどうかね。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_16_yulia",
+     "t": "……仕事の話？ それとも、そうじゃない話？",
+     "e": "sp_sharp"
+    },
+    {
+     "s": "npc_04_mido",
+     "t": "どちらでも構わんよ。君の望む方で。",
+     "e": "smile"
+    },
+    {
+     "s": "npc_16_yulia",
+     "t": "じゃあ、どっちもいらない。",
+     "e": "normal"
+    },
+    {
+     "s": "npc_04_mido",
+     "t": "……手厳しいな。理由を聞いても？",
+     "e": "think"
+    },
+    {
+     "s": "npc_16_yulia",
+     "t": "そういう目で見てくる人は、見ればわかる。……昔から、嫌ってほど見てきたから。",
+     "e": "wary"
+    }
+   ],
+   "q": "部屋の空気が、少しだけ冷えた。",
+   "options": [
+    {
+     "label": "「{short:npc_04_mido}さん、今のは引いた方がいいです」",
+     "friend": {
+      "npc_16_yulia": 2,
+      "npc_04_mido": -1
+     },
+     "lines": [
+      {
+       "s": "npc_04_mido",
+       "t": "……ふん。引き際を知るのも、経営だ。",
+       "e": "think"
+      },
+      {
+       "s": "npc_16_yulia",
+       "t": "……ありがと。",
+       "e": "normal"
+      }
+     ]
+    },
+    {
+     "label": "「{short:npc_16_yulia}、もう少し話を聞いてみたら？」",
+     "friend": {
+      "npc_16_yulia": -2,
+      "npc_04_mido": 2
+     },
+     "lines": [
+      {
+       "s": "npc_16_yulia",
+       "t": "……あなたまで、そっち側なんだ。",
+       "e": "wary"
+      },
+      {
+       "s": "npc_04_mido",
+       "t": "君は話が分かるな。",
+       "e": "smile"
+      }
+     ]
+    },
+    {
+     "label": "名刺を拾って、{short:npc_04_mido}に返す",
+     "friend": {
+      "npc_16_yulia": 1,
+      "npc_04_mido": 1
+     },
+     "lines": [
+      {
+       "s": "npc_04_mido",
+       "t": "……やれやれ。名刺が戻ってきたのは、久しぶりだ。",
+       "e": "smirk"
+      },
+      {
+       "s": "narrator",
+       "t": "{short:npc_16_yulia}は、名刺が{short:npc_04_mido}の胸ポケットに戻るまで、目を離さなかった。"
+      }
+     ]
+    }
+   ],
+   "a": "npc_04_mido",
+   "b": "npc_16_yulia",
+   "w": 2,
+   "title": "名刺を一枚"
+  },
+  {
+   "id": "push_mido_kurose",
+   "rooms": [
+    "talk_room",
+    "dining"
+   ],
+   "pre": [
+    {
+     "s": "npc_04_mido",
+     "t": "君の動画、見せてもらったよ。数字の伸び方がいい。……うちの会社で、君のスポンサーになりたい。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_03_kurose",
+     "t": "えっ、ほんとですか!?",
+     "e": "surprise"
+    },
+    {
+     "s": "npc_04_mido",
+     "t": "条件は一つだけ。週に一度、私と食事をすること。",
+     "e": "smile"
+    },
+    {
+     "s": "npc_03_kurose",
+     "t": "……あ、えっと……それは、お仕事、ですか……？",
+     "e": "sad"
+    },
+    {
+     "s": "npc_04_mido",
+     "t": "仕事にもできるし、仕事でなくもできる。君しだいだ。",
+     "e": "smirk"
+    }
+   ],
+   "q": "{short:npc_03_kurose}が、困った笑顔のままこちらを見た。",
+   "options": [
+    {
+     "label": "「スポンサーと食事は、別の話ですよね」",
+     "friend": {
+      "npc_03_kurose": 2,
+      "npc_04_mido": -1
+     },
+     "lines": [
+      {
+       "s": "npc_04_mido",
+       "t": "……ふん。正論は、商談を冷ます。",
+       "e": "think"
+      },
+      {
+       "s": "npc_03_kurose",
+       "t": "……ありがとうございます。",
+       "e": "smile"
+      }
+     ]
+    },
+    {
+     "label": "「{short:npc_03_kurose}、いい話じゃない？」",
+     "friend": {
+      "npc_04_mido": 2,
+      "npc_03_kurose": -2
+     },
+     "lines": [
+      {
+       "s": "npc_03_kurose",
+       "t": "……そ、そうですよね。考えて、みます……。",
+       "e": "sad"
+      },
+      {
+       "s": "npc_04_mido",
+       "t": "君は分かっている。",
+       "e": "smile"
+      }
+     ]
+    },
+    {
+     "label": "「その食事、自分も行っていいですか」",
+     "friend": {
+      "npc_04_mido": -1,
+      "npc_03_kurose": 1
+     },
+     "lines": [
+      {
+       "s": "npc_04_mido",
+       "t": "……三人では、意味がないんだがね。",
+       "e": "wary"
+      },
+      {
+       "s": "npc_03_kurose",
+       "t": "ぜひ！ みんなで行きましょう！",
+       "e": "smile"
+      }
+     ]
+    }
+   ],
+   "a": "npc_04_mido",
+   "b": "npc_03_kurose",
+   "w": 2,
+   "title": "スポンサーの条件"
+  },
+  {
+   "id": "push_kiryu_shiraishi",
+   "rooms": [
+    "study",
+    "game_room"
+   ],
+   "pre": [
+    {
+     "s": "npc_06_kiryu",
+     "t": "{short:npc_05_shiraishi}さん、さ。……あの、今度、二人でボードゲームでもしない？ 遊戯室の、二人用のやつ。",
+     "e": "think"
+    },
+    {
+     "s": "npc_05_shiraishi",
+     "t": "二人用、ですか。……今、三回まばたきして、右手で首の後ろを触りましたね。",
+     "e": "think"
+    },
+    {
+     "s": "npc_06_kiryu",
+     "t": "え、なに、観察すんのやめて。",
+     "e": "surprise"
+    },
+    {
+     "s": "npc_05_shiraishi",
+     "t": "緊張している時の動きです。……誘い慣れていない人の。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_06_kiryu",
+     "t": "……慣れてなくて悪かったな。",
+     "e": "anger"
+    },
+    {
+     "s": "npc_05_shiraishi",
+     "t": "悪くはありません。慣れている人より、ずっと信用できます。",
+     "e": "smile"
+    }
+   ],
+   "q": "{short:npc_06_kiryu}が、どう返せばいいか分からない顔でこちらを見た。",
+   "options": [
+    {
+     "label": "「今のは、OKってことじゃない？」",
+     "friend": {
+      "npc_06_kiryu": 2,
+      "npc_05_shiraishi": -1
+     },
+     "lines": [
+      {
+       "s": "npc_06_kiryu",
+       "t": "マジで!? え、そうなの!?",
+       "e": "surprise"
+      },
+      {
+       "s": "npc_05_shiraishi",
+       "t": "……解釈は、自由です。",
+       "e": "wary"
+      }
+     ]
+    },
+    {
+     "label": "「{short:npc_05_shiraishi}さん、分析に逃げてません？」",
+     "friend": {
+      "npc_05_shiraishi": 2,
+      "npc_06_kiryu": 1
+     },
+     "lines": [
+      {
+       "s": "npc_05_shiraishi",
+       "t": "……鋭いですね。逃げてました。少しだけ。",
+       "e": "sad"
+      },
+      {
+       "s": "npc_06_kiryu",
+       "t": "え、どっち!? どっちなの!?",
+       "e": "surprise"
+      }
+     ]
+    },
+    {
+     "label": "「三人でやろう」と割り込む",
+     "friend": {
+      "npc_06_kiryu": -1,
+      "npc_05_shiraishi": 1
+     },
+     "lines": [
+      {
+       "s": "npc_06_kiryu",
+       "t": "……いや、二人用なんだって。",
+       "e": "sad"
+      },
+      {
+       "s": "npc_05_shiraishi",
+       "t": "三人でできるゲームも、ありますよ。",
+       "e": "smile"
+      }
+     ]
+    }
+   ],
+   "a": "npc_06_kiryu",
+   "b": "npc_05_shiraishi",
+   "w": 2,
+   "title": "二人用のゲーム"
+  },
+  {
+   "id": "push_kiryu_kisaragi",
+   "rooms": [
+    "game_room"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "{short:npc_06_kiryu}が、やけに大きな声で勝ち名乗りを上げていた。視線の先には{short:npc_11_kisaragi}がいる。"
+    },
+    {
+     "s": "npc_06_kiryu",
+     "t": "今の、見てた？ 十連勝。世界大会でも、ここまでのはなかなか見られないぜ。",
+     "e": "smile"
+    },
+    {
+     "s": "npc_11_kisaragi",
+     "t": "ええ、見ていたわ。……ずっと、こっちを見ながら打ってたわね。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_06_kiryu",
+     "t": "……み、見てねえし。",
+     "e": "surprise"
+    },
+    {
+     "s": "npc_11_kisaragi",
+     "t": "いいのよ。見られるのは慣れてるもの。でも、見るなら、もう少し上手にね。",
+     "e": "smile"
+    }
+   ],
+   "q": "{short:npc_06_kiryu}の耳が、真っ赤になっている。",
+   "options": [
+    {
+     "label": "「見る方のコツって、あるんですか」と{short:npc_11_kisaragi}に聞く",
+     "friend": {
+      "npc_11_kisaragi": 2,
+      "npc_06_kiryu": 1
+     },
+     "lines": [
+      {
+       "s": "npc_11_kisaragi",
+       "t": "あるわ。目じゃなくて、相手のしていることを見るの。……ゲームの手、とかね。",
+       "e": "think"
+      },
+      {
+       "s": "npc_06_kiryu",
+       "t": "……次の十連勝は、ちゃんと盤を見る。",
+       "e": "think"
+      }
+     ]
+    },
+    {
+     "label": "「十一連勝目、行けよ」と{short:npc_06_kiryu}をけしかける",
+     "friend": {
+      "npc_06_kiryu": 2
+     },
+     "lines": [
+      {
+       "s": "npc_06_kiryu",
+       "t": "おう！ ……見てろよ、{short:npc_11_kisaragi}さん！",
+       "e": "smile"
+      },
+      {
+       "s": "narrator",
+       "t": "十一戦目、{short:npc_06_kiryu}は初手で負けた。"
+      },
+      {
+       "s": "npc_11_kisaragi",
+       "t": "ふふっ。かわいい人。",
+       "e": "smile"
+      }
+     ]
+    },
+    {
+     "label": "「ずっと見てたの、本当だよ」とばらす",
+     "friend": {
+      "npc_06_kiryu": -2,
+      "npc_11_kisaragi": 1
+     },
+     "lines": [
+      {
+       "s": "npc_06_kiryu",
+       "t": "お前っ……！ 裏切り者！",
+       "e": "anger"
+      },
+      {
+       "s": "npc_11_kisaragi",
+       "t": "あら、いい証人がいたわ。",
+       "e": "smirk"
+      }
+     ]
+    }
+   ],
+   "a": "npc_06_kiryu",
+   "b": "npc_11_kisaragi",
+   "w": 2,
+   "title": "十連勝"
+  },
+  {
+   "id": "push_kiryu_kurose",
+   "rooms": [
+    "dining",
+    "talk_room"
+   ],
+   "pre": [
+    {
+     "s": "npc_06_kiryu",
+     "t": "{short:npc_03_kurose}、さ。俺の決勝、配信で見ててくれたって、マジ？",
+     "e": "think"
+    },
+    {
+     "s": "npc_03_kurose",
+     "t": "はい！ 最後の逆転、部屋で叫んじゃいました。",
+     "e": "smile"
+    },
+    {
+     "s": "npc_06_kiryu",
+     "t": "……そ、そっか。じゃあさ、大会終わったら……連絡先とか……。",
+     "e": "think"
+    },
+    {
+     "s": "npc_03_kurose",
+     "t": "あ……。えっと、連絡先は、マネージャーさんを通してもらう決まりで……。",
+     "e": "sad"
+    },
+    {
+     "s": "npc_06_kiryu",
+     "t": "……だよな。そうだよな。うん。",
+     "e": "sad"
+    }
+   ],
+   "q": "気まずい沈黙が流れた。",
+   "options": [
+    {
+     "label": "「じゃあ、ここにいる間に話しておけば？」",
+     "friend": {
+      "npc_06_kiryu": 2,
+      "npc_03_kurose": 1
+     },
+     "lines": [
+      {
+       "s": "npc_03_kurose",
+       "t": "……それなら、はい。ここでなら。",
+       "e": "sp_shy"
+      },
+      {
+       "s": "npc_06_kiryu",
+       "t": "……っし。",
+       "e": "smile"
+      }
+     ]
+    },
+    {
+     "label": "「{short:npc_06_kiryu}、カメラ回ってるぞ」",
+     "friend": {
+      "npc_03_kurose": 2,
+      "npc_06_kiryu": -1
+     },
+     "lines": [
+      {
+       "s": "npc_06_kiryu",
+       "t": "うわ、マジか。今の、全国に流れんのかよ……。",
+       "e": "sad"
+      },
+      {
+       "s": "npc_03_kurose",
+       "t": "ふふっ。……でも、うれしかったです。",
+       "e": "smile"
+      }
+     ]
+    },
+    {
+     "label": "黙って、二人にお茶をいれる",
+     "friend": {
+      "npc_03_kurose": 1,
+      "npc_06_kiryu": 1
+     },
+     "lines": [
+      {
+       "s": "narrator",
+       "t": "三人で、なんとなくお茶をすすった。"
+      },
+      {
+       "s": "npc_03_kurose",
+       "t": "……あったかいですね。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_06_kiryu",
+       "t": "……うん。",
+       "e": "normal"
+      }
+     ]
+    }
+   ],
+   "a": "npc_06_kiryu",
+   "b": "npc_03_kurose",
+   "w": 2,
+   "title": "連絡先は事務所を通して"
+  },
+  {
+   "id": "predict_am",
+   "rooms": [
+    "game_room"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "{short:npc_17_allen}と{short:npc_06_kiryu}が、ボードゲームの駒を並べながら、次の試合の話をしていた。"
+    },
+    {
+     "s": "npc_17_allen",
+     "t": "次のクラウン・マッチ、何系だと思う？ 俺は絶対、頭使う系だと思うんだよな。",
+     "e": "think"
+    },
+    {
+     "s": "npc_06_kiryu",
+     "t": "いや、騙し合いだろ。この番組、人が嘘つくとこ見せたいんだって。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_17_allen",
+     "t": "でもさ、チームで組ませて、仲間割れさせる系もありそうじゃね？",
+     "e": "think"
+    },
+    {
+     "s": "npc_06_kiryu",
+     "t": "それな。……で、{player}はどう読む？",
+     "e": "normal"
+    }
+   ],
+   "q": "二人が、駒を持つ手を止めてこちらを見た。",
+   "options": [
+    {
+     "label": "「頭を使う系だと思う」",
+     "friend": {
+      "npc_17_allen": 1
+     },
+     "lines": [
+      {
+       "s": "npc_17_allen",
+       "t": "だよな！ よし、二対一！",
+       "e": "smile"
+      },
+      {
+       "s": "npc_06_kiryu",
+       "t": "多数決で決まるもんじゃねえだろ。",
+       "e": "smirk"
+      }
+     ],
+     "predict": "brain"
+    },
+    {
+     "label": "「騙し合い系だと思う」",
+     "friend": {
+      "npc_06_kiryu": 1
+     },
+     "lines": [
+      {
+       "s": "npc_06_kiryu",
+       "t": "ほらな。分かってるやつは分かってる。",
+       "e": "smirk"
+      },
+      {
+       "s": "npc_17_allen",
+       "t": "えー、嘘つくの苦手なんだよ俺……。",
+       "e": "sad"
+      }
+     ],
+     "predict": "lie"
+    },
+    {
+     "label": "「チームで組む系だと思う」",
+     "friend": {
+      "npc_17_allen": 1,
+      "npc_06_kiryu": 1
+     },
+     "lines": [
+      {
+       "s": "npc_17_allen",
+       "t": "それ、俺がさっき言ったやつ！",
+       "e": "smile"
+      },
+      {
+       "s": "npc_06_kiryu",
+       "t": "……組む相手、今から決めとくか。",
+       "e": "think"
+      }
+     ],
+     "predict": "team"
+    }
+   ],
+   "a": "npc_17_allen",
+   "b": "npc_06_kiryu",
+   "predictEcho": {
+    "s": "npc_17_allen",
+    "hit": "予想、当たってたな！",
+    "miss": "読み、外れたなあ……"
+   },
+   "fam": "predict",
+   "w": 2,
+   "maxDay": 6,
+   "title": "次は何系だと思う？"
+  },
+  {
+   "id": "predict_ad",
+   "rooms": [
+    "game_room",
+    "dining"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "{short:npc_17_allen}と{short:npc_07_tachibana}が、次の試合の話で盛り上がっていた。"
+    },
+    {
+     "s": "npc_17_allen",
+     "t": "次のクラウン・マッチ、何系だと思います？ 俺は頭使う系だと思うんすよ。",
+     "e": "think"
+    },
+    {
+     "s": "npc_07_tachibana",
+     "t": "俺は騙し合いに一票。芸人の勘ってやつだ。……いや、ほんとは、ただの願望だ。嘘つくの得意だから。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_17_allen",
+     "t": "得意なんすか!? それ、言っちゃだめなやつじゃないすか。",
+     "e": "surprise"
+    },
+    {
+     "s": "npc_07_tachibana",
+     "t": "今のも嘘かもしれないだろ？ ……で、{player}はどう思う？",
+     "e": "smile"
+    }
+   ],
+   "q": "二人が、こちらの読みを待っている。",
+   "options": [
+    {
+     "label": "「頭を使う系だと思う」",
+     "friend": {
+      "npc_17_allen": 1
+     },
+     "lines": [
+      {
+       "s": "npc_17_allen",
+       "t": "っしゃ、仲間！",
+       "e": "smile"
+      },
+      {
+       "s": "npc_07_tachibana",
+       "t": "はい、ここに頭脳派コンビが誕生しました〜。",
+       "e": "smile"
+      }
+     ],
+     "predict": "brain"
+    },
+    {
+     "label": "「騙し合い系だと思う」",
+     "friend": {
+      "npc_07_tachibana": 1
+     },
+     "lines": [
+      {
+       "s": "npc_07_tachibana",
+       "t": "だろ〜？ お前とは、明日、騙し合いたくないなあ。",
+       "e": "smirk"
+      },
+      {
+       "s": "npc_17_allen",
+       "t": "……俺、もう二人に騙されてる気がしてきた。",
+       "e": "sad"
+      }
+     ],
+     "predict": "lie"
+    },
+    {
+     "label": "「チームで組む系だと思う」",
+     "friend": {
+      "npc_17_allen": 1,
+      "npc_07_tachibana": 1
+     },
+     "lines": [
+      {
+       "s": "npc_07_tachibana",
+       "t": "チームか。じゃあ、組む相手はもう決めとかないとな。",
+       "e": "think"
+      },
+      {
+       "s": "npc_17_allen",
+       "t": "俺、{short:npc_07_tachibana}さんと組みたいっす！ 面白そうだし！",
+       "e": "smile"
+      }
+     ],
+     "predict": "team"
+    }
+   ],
+   "a": "npc_17_allen",
+   "b": "npc_07_tachibana",
+   "predictEcho": {
+    "s": "npc_07_tachibana",
+    "hit": "予想、当たったな！",
+    "miss": "予想、外れたなあ"
+   },
+   "fam": "predict",
+   "w": 2,
+   "maxDay": 6,
+   "title": "次は何系だと思う？"
+  },
+  {
+   "id": "predict_mf",
+   "rooms": [
+    "game_room"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "{short:npc_10_kujo}が、カードを切りながら{short:npc_06_kiryu}に話しかけていた。"
+    },
+    {
+     "s": "npc_10_kujo",
+     "t": "次のクラウン・マッチ、何系が来ると思う？ 俺は騙し合いに張る。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_06_kiryu",
+     "t": "俺は、頭使う系だと思う。この番組、毎回ちゃんとルールが細けえし。",
+     "e": "think"
+    },
+    {
+     "s": "npc_10_kujo",
+     "t": "ルールが細けえほど、穴を突くやつが勝つんだよ。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_06_kiryu",
+     "t": "……チームで組ませる系かもしれねえけどな。",
+     "e": "think"
+    },
+    {
+     "s": "npc_10_kujo",
+     "t": "おい、{player}。お前はどこに張る？",
+     "e": "normal"
+    }
+   ],
+   "q": "{short:npc_10_kujo}が、切ったカードを一枚こちらに向けた。",
+   "options": [
+    {
+     "label": "「頭を使う系だと思う」",
+     "friend": {
+      "npc_06_kiryu": 1
+     },
+     "lines": [
+      {
+       "s": "npc_06_kiryu",
+       "t": "だよな。ルール読むの、得意なやつが勝つって。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_10_kujo",
+       "t": "……まあいい。外れたら、俺の総取りだ。",
+       "e": "smirk"
+      }
+     ],
+     "predict": "brain"
+    },
+    {
+     "label": "「騙し合い系だと思う」",
+     "friend": {
+      "npc_10_kujo": 1
+     },
+     "lines": [
+      {
+       "s": "npc_10_kujo",
+       "t": "いい張り方だ。……乗ってくれるやつがいると、勘が冴える。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_06_kiryu",
+       "t": "二対一とか、ずりいだろ。",
+       "e": "anger"
+      }
+     ],
+     "predict": "lie"
+    },
+    {
+     "label": "「チームで組む系だと思う」",
+     "friend": {
+      "npc_06_kiryu": 1,
+      "npc_10_kujo": 1
+     },
+     "lines": [
+      {
+       "s": "npc_10_kujo",
+       "t": "穴を突いてきたな。……一番配当が高い所だ。",
+       "e": "think"
+      },
+      {
+       "s": "npc_06_kiryu",
+       "t": "組むなら、俺と組めよ。",
+       "e": "smile"
+      }
+     ],
+     "predict": "team"
+    }
+   ],
+   "a": "npc_06_kiryu",
+   "b": "npc_10_kujo",
+   "predictEcho": {
+    "s": "npc_10_kujo",
+    "hit": "お前の読み、当たりだ",
+    "miss": "今回は外れたな"
+   },
+   "fam": "predict",
+   "w": 2,
+   "maxDay": 6,
+   "title": "次は何系だと思う？"
+  },
+  {
+   "id": "ghost_ecm",
+   "members": [
+    "npc_09_asahina",
+    "npc_03_kurose",
+    "npc_20_marlene"
+   ],
+   "rooms": [
+    "talk_room"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "明かりを落とした部屋で、{short:npc_09_asahina}が声をひそめた。"
+    },
+    {
+     "s": "npc_09_asahina",
+     "t": "ねえ、知ってる？ この館、夜中の二時になると、地下の方から足音がするんだって。",
+     "e": "wary"
+    },
+    {
+     "s": "npc_03_kurose",
+     "t": "えっ、やめてください……。わたし、今日の夜、トイレ行けなくなります……。",
+     "e": "sad"
+    },
+    {
+     "s": "npc_09_asahina",
+     "t": "奈落棟のもっと下に、昔の参加者の部屋が残ってるんだって。誰も使ってない部屋から、ノックの音が……。",
+     "e": "wary"
+    },
+    {
+     "s": "npc_20_marlene",
+     "t": "はいはい、そこまで。そんなのいるわけないでしょ。夜ふかしするから、そういう音が聞こえるのよ。",
+     "e": "smile"
+    },
+    {
+     "s": "npc_03_kurose",
+     "t": "でも、{short:npc_20_marlene}さん、さっきから一回も後ろ、振り返ってないですよね……？",
+     "e": "surprise"
+    },
+    {
+     "s": "npc_20_marlene",
+     "t": "……振り返る必要がないからよ。",
+     "e": "normal"
+    }
+   ],
+   "q": "三人とも、なぜかこちらの後ろを見ている。",
+   "options": [
+    {
+     "label": "「今から、確かめに行ってみる？」",
+     "friend": {
+      "npc_09_asahina": 2,
+      "npc_03_kurose": -1,
+      "npc_20_marlene": -1
+     },
+     "lines": [
+      {
+       "s": "npc_09_asahina",
+       "t": "行く行く！ 明かり、持ってくる！",
+       "e": "smile"
+      },
+      {
+       "s": "narrator",
+       "t": "十五分後。地下へ続く扉には、当然のように鍵がかかっていた。"
+      },
+      {
+       "s": "npc_03_kurose",
+       "t": "……よかった……。ほんとに、よかった……。",
+       "e": "sad"
+      }
+     ],
+     "min": 15
+    },
+    {
+     "label": "後ろから「わっ」と驚かせる",
+     "friend": {
+      "npc_03_kurose": -2,
+      "npc_09_asahina": 1,
+      "npc_20_marlene": 1
+     },
+     "lines": [
+      {
+       "s": "npc_03_kurose",
+       "t": "きゃああっ!?",
+       "e": "surprise"
+      },
+      {
+       "s": "npc_09_asahina",
+       "t": "あははは！ {short:npc_03_kurose}ちゃん、跳んだ！",
+       "e": "smile"
+      },
+      {
+       "s": "npc_20_marlene",
+       "t": "……今のは、私も少し跳んだわ。",
+       "e": "surprise"
+      }
+     ]
+    },
+    {
+     "label": "「もう寝よう。明日も試合だよ」",
+     "friend": {
+      "npc_20_marlene": 2,
+      "npc_03_kurose": 1,
+      "npc_09_asahina": -1
+     },
+     "lines": [
+      {
+       "s": "npc_20_marlene",
+       "t": "そう、それよ。いい子ね。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_09_asahina",
+       "t": "えー、ここからが面白いのに。",
+       "e": "sad"
+      },
+      {
+       "s": "npc_03_kurose",
+       "t": "……あの、部屋の前まで、一緒に来てもらえますか……？",
+       "e": "sp_shy"
+      }
+     ]
+    }
+   ],
+   "fam": "ghost",
+   "night": true,
+   "w": 1.5,
+   "title": "夜中の二時の足音"
+  },
+  {
+   "id": "ghost_ed",
+   "rooms": [
+    "talk_room"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "明かりを落とした部屋で、{short:npc_09_asahina}が声をひそめた。"
+    },
+    {
+     "s": "npc_09_asahina",
+     "t": "ねえ、{short:npc_07_tachibana}さん。この館、夜中の二時になると、地下の方から足音がするんだって。",
+     "e": "wary"
+    },
+    {
+     "s": "npc_07_tachibana",
+     "t": "おいおい、やめろよ……。俺、ロケで一回本物に会ってんだから……。",
+     "e": "sad"
+    },
+    {
+     "s": "npc_09_asahina",
+     "t": "えっ、本物!? どんなだった？",
+     "e": "surprise"
+    },
+    {
+     "s": "npc_07_tachibana",
+     "t": "……楽屋の鏡に、もう一人の俺が映っててな。……あ、あれ、ただの相方だったわ。",
+     "e": "think"
+    },
+    {
+     "s": "npc_09_asahina",
+     "t": "あははっ、それ、ネタでしょ！",
+     "e": "smile"
+    }
+   ],
+   "q": "{short:npc_09_asahina}が、笑いながらこちらを見た。「どう思う？」と言いたげだ。",
+   "options": [
+    {
+     "label": "「今から、確かめに行ってみる？」",
+     "friend": {
+      "npc_09_asahina": 2,
+      "npc_07_tachibana": -1
+     },
+     "lines": [
+      {
+       "s": "npc_07_tachibana",
+       "t": "行かない行かない！ 芸人は、オチが見えない所には行かないの！",
+       "e": "surprise"
+      },
+      {
+       "s": "narrator",
+       "t": "結局、三人で扉の前まで行き、鍵がかかっているのを確かめて帰ってきた。"
+      },
+      {
+       "s": "npc_09_asahina",
+       "t": "……{short:npc_07_tachibana}さん、ずっとわたしの袖つかんでたね。",
+       "e": "smile"
+      }
+     ],
+     "min": 15
+    },
+    {
+     "label": "「その相方の話、もっと聞きたい」",
+     "friend": {
+      "npc_07_tachibana": 3,
+      "npc_09_asahina": 1
+     },
+     "lines": [
+      {
+       "s": "npc_07_tachibana",
+       "t": "……お、聞く？ あいつはな、俺なんかよりずっと面白かったんだ。",
+       "e": "smile"
+      },
+      {
+       "s": "narrator",
+       "t": "その夜の{short:npc_07_tachibana}は、いつもより少しだけ静かに笑っていた。"
+      }
+     ]
+    },
+    {
+     "label": "「もう寝よう。明日も試合だよ」",
+     "friend": {
+      "npc_07_tachibana": 1,
+      "npc_09_asahina": -1
+     },
+     "lines": [
+      {
+       "s": "npc_07_tachibana",
+       "t": "だよな！ 寝よう寝よう！ ……電気、つけたままでいいよな？",
+       "e": "surprise"
+      },
+      {
+       "s": "npc_09_asahina",
+       "t": "えー、ここからが面白いのに。",
+       "e": "sad"
+      }
+     ]
+    }
+   ],
+   "a": "npc_09_asahina",
+   "b": "npc_07_tachibana",
+   "fam": "ghost",
+   "night": true,
+   "w": 1.5,
+   "title": "夜中の二時の足音"
+  },
+  {
+   "id": "where_mansion",
+   "rooms": [
+    "study"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "窓の前で、{short:npc_02_kanzaki}が腕時計と床の影を見比べていた。"
+    },
+    {
+     "s": "npc_02_kanzaki",
+     "t": "正午の影の長さと、窓の外の木の種類から考えると……この館は、北の、かなり標高の高い場所です。",
+     "e": "think"
+    },
+    {
+     "s": "npc_10_kujo",
+     "t": "へえ。俺は海が近い方に張るね。夜、窓を開けると潮のにおいがする。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_02_kanzaki",
+     "t": "潮のにおいは、換気口の芳香剤の可能性があります。",
+     "e": "normal"
+    },
+    {
+     "s": "npc_10_kujo",
+     "t": "夢がねえなあ。……じゃ、一口乗るか？ 当たった方が、明日の朝のコーヒー当番、免除だ。",
+     "e": "smile"
+    },
+    {
+     "s": "npc_02_kanzaki",
+     "t": "……賭けは、根拠のある方に乗るものです。",
+     "e": "smirk"
+    }
+   ],
+   "q": "二人が、こちらの読みを待っている。",
+   "options": [
+    {
+     "label": "「山の上だと思う」",
+     "friend": {
+      "npc_02_kanzaki": 2
+     },
+     "lines": [
+      {
+       "s": "npc_02_kanzaki",
+       "t": "同意見ですか。……では、根拠を三つ聞かせてください。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_10_kujo",
+       "t": "二対一かよ。俺は降りねえぞ。",
+       "e": "smirk"
+      }
+     ]
+    },
+    {
+     "label": "「海の近くだと思う」",
+     "friend": {
+      "npc_10_kujo": 2
+     },
+     "lines": [
+      {
+       "s": "npc_10_kujo",
+       "t": "だろ？ 勘ってのは、においから来るんだ。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_02_kanzaki",
+       "t": "……勘を否定はしません。検証しないだけです。",
+       "e": "think"
+      }
+     ]
+    },
+    {
+     "label": "「そもそも、地上じゃないのかも」",
+     "friend": {
+      "npc_02_kanzaki": 1,
+      "npc_10_kujo": 1
+     },
+     "lines": [
+      {
+       "s": "narrator",
+       "t": "二人が同時に黙った。"
+      },
+      {
+       "s": "npc_02_kanzaki",
+       "t": "……窓の外の光が、作り物だと？ ……面白い。調べる価値があります。",
+       "e": "surprise"
+      },
+      {
+       "s": "npc_10_kujo",
+       "t": "やめろよ。夜、眠れなくなるだろ。",
+       "e": "wary"
+      }
+     ]
+    }
+   ],
+   "a": "npc_02_kanzaki",
+   "b": "npc_10_kujo",
+   "w": 1.5,
+   "title": "この館はどこにある？"
+  },
+  {
+   "id": "pillow_emc",
+   "members": [
+    "npc_09_asahina",
+    "npc_06_kiryu",
+    "npc_03_kurose"
+   ],
+   "rooms": [
+    "talk_room"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "消灯前。クッションが一つ、宙を飛んだ。"
+    },
+    {
+     "s": "npc_09_asahina",
+     "t": "修学旅行といえば、これでしょ！ 枕投げ大会、開幕〜！",
+     "e": "smile"
+    },
+    {
+     "s": "npc_06_kiryu",
+     "t": "投げ物のエイムなら、負けねえぞ。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_03_kurose",
+     "t": "え、え、配信してないですよね!? すっぴんなんですけど……！",
+     "e": "surprise"
+    },
+    {
+     "s": "npc_09_asahina",
+     "t": "大丈夫、館のカメラしか見てないよ！",
+     "e": "smile"
+    },
+    {
+     "s": "npc_03_kurose",
+     "t": "それが一番だめなんです……！",
+     "e": "sad"
+    }
+   ],
+   "q": "クッションが一つ、足もとに転がってきた。",
+   "options": [
+    {
+     "label": "拾って、{short:npc_06_kiryu}に投げ返す",
+     "friend": {
+      "npc_06_kiryu": 1,
+      "npc_09_asahina": 2
+     },
+     "lines": [
+      {
+       "s": "narrator",
+       "t": "クッションは、{short:npc_06_kiryu}の顔の真ん中に命中した。"
+      },
+      {
+       "s": "npc_06_kiryu",
+       "t": "……エイム、良すぎだろ。",
+       "e": "surprise"
+      },
+      {
+       "s": "npc_09_asahina",
+       "t": "{player}選手、一点！",
+       "e": "smile"
+      }
+     ]
+    },
+    {
+     "label": "{short:npc_03_kurose}の前に立って、盾になる",
+     "friend": {
+      "npc_03_kurose": 2,
+      "npc_06_kiryu": -1
+     },
+     "lines": [
+      {
+       "s": "narrator",
+       "t": "三つのクッションが、背中に当たった。"
+      },
+      {
+       "s": "npc_03_kurose",
+       "t": "……ありがとうございます。今の、ちょっとかっこよかったです。",
+       "e": "sp_shy"
+      },
+      {
+       "s": "npc_06_kiryu",
+       "t": "おい、守りは反則だろ！",
+       "e": "anger"
+      }
+     ]
+    },
+    {
+     "label": "「消灯まで、あと十分だよ」",
+     "friend": {
+      "npc_09_asahina": -1,
+      "npc_06_kiryu": -1,
+      "npc_03_kurose": 2
+     },
+     "lines": [
+      {
+       "s": "npc_09_asahina",
+       "t": "先生みたいなこと言う〜。",
+       "e": "sad"
+      },
+      {
+       "s": "npc_06_kiryu",
+       "t": "……じゃあ、十分で決着な。",
+       "e": "smirk"
+      }
+     ]
+    }
+   ],
+   "fam": "pillow",
+   "night": true,
+   "w": 1.5,
+   "title": "枕投げ大会"
+  },
+  {
+   "id": "pillow_ea",
+   "rooms": [
+    "talk_room"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "消灯前。クッションが一つ、宙を飛んだ。"
+    },
+    {
+     "s": "npc_09_asahina",
+     "t": "修学旅行といえば、これでしょ！ 枕投げ大会、開幕〜！",
+     "e": "smile"
+    },
+    {
+     "s": "npc_17_allen",
+     "t": "おっしゃ、受けて立つ！ 俺、高校の修学旅行、熱出て行けなかったんだよな！",
+     "e": "smile"
+    },
+    {
+     "s": "npc_09_asahina",
+     "t": "えっ……じゃあ、これが{short:npc_17_allen}くんの初めての枕投げ？",
+     "e": "surprise"
+    },
+    {
+     "s": "npc_17_allen",
+     "t": "そう！ だから、全力でいく！",
+     "e": "smile"
+    }
+   ],
+   "q": "クッションが一つ、足もとに転がってきた。",
+   "options": [
+    {
+     "label": "{short:npc_17_allen}に向かって、全力で投げる",
+     "friend": {
+      "npc_17_allen": 3,
+      "npc_09_asahina": 1
+     },
+     "lines": [
+      {
+       "s": "narrator",
+       "t": "{short:npc_17_allen}は顔面で受け止め、そのまま後ろに倒れて、大の字で笑った。"
+      },
+      {
+       "s": "npc_17_allen",
+       "t": "……これだよ、これ！ ずっとやりたかったんだよ！",
+       "e": "smile"
+      }
+     ]
+    },
+    {
+     "label": "{short:npc_09_asahina}と組んで、{short:npc_17_allen}を挟み撃ちにする",
+     "friend": {
+      "npc_09_asahina": 2,
+      "npc_17_allen": 1
+     },
+     "lines": [
+      {
+       "s": "npc_09_asahina",
+       "t": "いくよ、せーのっ！",
+       "e": "smile"
+      },
+      {
+       "s": "npc_17_allen",
+       "t": "二対一は卑怯だろ！ ……でも楽しい！",
+       "e": "smile"
+      }
+     ]
+    },
+    {
+     "label": "「消灯まで、あと十分だよ」",
+     "friend": {
+      "npc_09_asahina": -1,
+      "npc_17_allen": -1
+     },
+     "lines": [
+      {
+       "s": "npc_17_allen",
+       "t": "十分あれば、十回は投げられる！",
+       "e": "smile"
+      },
+      {
+       "s": "npc_09_asahina",
+       "t": "そうだそうだ！",
+       "e": "smile"
+      }
+     ]
+    }
+   ],
+   "a": "npc_09_asahina",
+   "b": "npc_17_allen",
+   "fam": "pillow",
+   "night": true,
+   "w": 1.5,
+   "title": "枕投げ大会"
+  },
+  {
+   "id": "koibana_dam",
+   "members": [
+    "npc_07_tachibana",
+    "npc_17_allen",
+    "npc_06_kiryu"
+   ],
+   "rooms": [
+    "dining"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "消灯前の食堂。{short:npc_07_tachibana}が、冷蔵庫の麦茶を人数分のコップに注いだ。"
+    },
+    {
+     "s": "npc_07_tachibana",
+     "t": "よし、夜ふかし組の会だ！ ……で、この館で、気になる人、いるのか？",
+     "e": "smile"
+    },
+    {
+     "s": "npc_17_allen",
+     "t": "いねえよ。俺は優勝しに来たんだって。",
+     "e": "anger"
+    },
+    {
+     "s": "npc_06_kiryu",
+     "t": "……俺は、ノーコメントで。",
+     "e": "think"
+    },
+    {
+     "s": "npc_07_tachibana",
+     "t": "ノーコメントは、いるって意味なんだよ。芸人の世界の常識。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_06_kiryu",
+     "t": "そんな常識ねえよ！",
+     "e": "anger"
+    },
+    {
+     "s": "npc_07_tachibana",
+     "t": "で、{player}は？",
+     "e": "smile"
+    }
+   ],
+   "q": "三人が、麦茶を持ったままこちらを見ている。",
+   "options": [
+    {
+     "label": "「……いる、かも」",
+     "friend": {
+      "npc_07_tachibana": 2,
+      "npc_06_kiryu": 1,
+      "npc_17_allen": 1
+     },
+     "lines": [
+      {
+       "s": "npc_07_tachibana",
+       "t": "おお〜！ 誰だ誰だ！ ……いや、言わなくていい。顔に書いてある。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_17_allen",
+       "t": "マジかよ。……まあ、応援はする。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_06_kiryu",
+       "t": "……後で、こっそり教えろよ。",
+       "e": "smirk"
+      }
+     ]
+    },
+    {
+     "label": "「{short:npc_07_tachibana}さんの奥さんとの話、聞きたい」",
+     "friend": {
+      "npc_07_tachibana": 3,
+      "npc_17_allen": 1
+     },
+     "lines": [
+      {
+       "s": "npc_07_tachibana",
+       "t": "……おっ、それ聞く？ 高校の文化祭でな、俺の漫才で一人だけ笑わなかった子がいて……。",
+       "e": "smile"
+      },
+      {
+       "s": "narrator",
+       "t": "{short:npc_07_tachibana}の話は、消灯の放送が鳴るまで続いた。"
+      },
+      {
+       "s": "npc_17_allen",
+       "t": "……いい話じゃねえか。",
+       "e": "sad"
+      }
+     ]
+    },
+    {
+     "label": "「いない。優勝しに来たから」",
+     "friend": {
+      "npc_17_allen": 2,
+      "npc_07_tachibana": -1
+     },
+     "lines": [
+      {
+       "s": "npc_17_allen",
+       "t": "だよな！ お前とは気が合うわ。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_07_tachibana",
+       "t": "つまんねえ〜！ 若いのがそれじゃ、番組が困るだろ〜！",
+       "e": "sad"
+      }
+     ]
+    }
+   ],
+   "fam": "koibana",
+   "night": true,
+   "w": 1.5,
+   "title": "夜ふかし組の会"
+  },
+  {
+   "id": "koibana_dm",
+   "rooms": [
+    "dining"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "消灯前の食堂。{short:npc_07_tachibana}が、冷蔵庫の麦茶をコップに注いだ。"
+    },
+    {
+     "s": "npc_07_tachibana",
+     "t": "よし、夜ふかし組の会だ！ ……{short:npc_06_kiryu}、お前、この館で気になる人、いるだろ。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_06_kiryu",
+     "t": "……な、なんで分かんだよ。",
+     "e": "surprise"
+    },
+    {
+     "s": "npc_07_tachibana",
+     "t": "芸人はな、客の顔を見てネタを変えるんだ。お前、さっきから同じ人ばっか見てる。",
+     "e": "smile"
+    },
+    {
+     "s": "npc_06_kiryu",
+     "t": "……ノーコメントで。",
+     "e": "think"
+    },
+    {
+     "s": "npc_07_tachibana",
+     "t": "で、{player}は？",
+     "e": "smile"
+    }
+   ],
+   "q": "二人が、麦茶を持ったままこちらを見ている。",
+   "options": [
+    {
+     "label": "「……いる、かも」",
+     "friend": {
+      "npc_07_tachibana": 2,
+      "npc_06_kiryu": 1
+     },
+     "lines": [
+      {
+       "s": "npc_07_tachibana",
+       "t": "おお〜！ 青春だねえ。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_06_kiryu",
+       "t": "……お互い、がんばろうぜ。",
+       "e": "smirk"
+      }
+     ]
+    },
+    {
+     "label": "「{short:npc_07_tachibana}さんの奥さんとの話、聞きたい」",
+     "friend": {
+      "npc_07_tachibana": 3,
+      "npc_06_kiryu": 1
+     },
+     "lines": [
+      {
+       "s": "npc_07_tachibana",
+       "t": "……おっ、それ聞く？ 高校の文化祭でな、俺の漫才で一人だけ笑わなかった子がいて……。",
+       "e": "smile"
+      },
+      {
+       "s": "narrator",
+       "t": "{short:npc_07_tachibana}の話は、消灯の放送が鳴るまで続いた。"
+      },
+      {
+       "s": "npc_06_kiryu",
+       "t": "……ちょっと、うらやましいわ。",
+       "e": "think"
+      }
+     ]
+    },
+    {
+     "label": "「いない。優勝しに来たから」",
+     "friend": {
+      "npc_07_tachibana": -1,
+      "npc_06_kiryu": 1
+     },
+     "lines": [
+      {
+       "s": "npc_06_kiryu",
+       "t": "……かっけえな、お前。",
+       "e": "think"
+      },
+      {
+       "s": "npc_07_tachibana",
+       "t": "つまんねえ〜！ 若いのがそれじゃ、番組が困るだろ〜！",
+       "e": "sad"
+      }
+     ]
+    }
+   ],
+   "a": "npc_07_tachibana",
+   "b": "npc_06_kiryu",
+   "fam": "koibana",
+   "night": true,
+   "w": 1.5,
+   "title": "夜ふかし組の会"
+  },
+  {
+   "id": "other_show",
+   "rooms": [
+    "talk_room"
+   ],
+   "pre": [
+    {
+     "s": "npc_03_kurose",
+     "t": "{short:npc_11_kisaragi}さん、去年の『真夏の告白島』、出演のお話が来てたって本当ですか!?",
+     "e": "surprise"
+    },
+    {
+     "s": "npc_11_kisaragi",
+     "t": "……どこで聞いたの、それ。来てたわ。断ったけど。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_03_kurose",
+     "t": "なんでですか!? あれ、出た人みんなフォロワー十倍ですよ!?",
+     "e": "surprise"
+    },
+    {
+     "s": "npc_11_kisaragi",
+     "t": "南の島で毎晩誰かに告白されて、最後に一人を選ぶのよ？ ……台本が、あまりに安っぽかったの。",
+     "e": "smile"
+    },
+    {
+     "s": "npc_03_kurose",
+     "t": "じゃあ、この番組は……？",
+     "e": "think"
+    },
+    {
+     "s": "npc_11_kisaragi",
+     "t": "台本が無いから、来たのよ。",
+     "e": "smirk"
+    }
+   ],
+   "q": "{short:npc_03_kurose}が、目を輝かせてこちらを振り返った。",
+   "options": [
+    {
+     "label": "「あの番組、自分も見てた」",
+     "friend": {
+      "npc_03_kurose": 2
+     },
+     "lines": [
+      {
+       "s": "npc_03_kurose",
+       "t": "ですよね!? 三話の、桟橋のとこ！",
+       "e": "smile"
+      },
+      {
+       "s": "npc_11_kisaragi",
+       "t": "……あなたたち、ああいうのが好きなのね。覚えておくわ。",
+       "e": "smirk"
+      }
+     ]
+    },
+    {
+     "label": "「台本が無いって、本当だと思います？」",
+     "friend": {
+      "npc_11_kisaragi": 2,
+      "npc_03_kurose": -1
+     },
+     "lines": [
+      {
+       "s": "npc_11_kisaragi",
+       "t": "……いい質問ね。台本が無いふりをする台本も、あるのよ。",
+       "e": "think"
+      },
+      {
+       "s": "npc_03_kurose",
+       "t": "えっ……こわ……。",
+       "e": "surprise"
+      }
+     ]
+    },
+    {
+     "label": "「この番組でも、フォロワー増えるかな」と{short:npc_03_kurose}に聞く",
+     "friend": {
+      "npc_03_kurose": 1,
+      "npc_11_kisaragi": 1
+     },
+     "lines": [
+      {
+       "s": "npc_03_kurose",
+       "t": "増えます！ ……たぶん、増えすぎて外を歩けなくなります。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_11_kisaragi",
+       "t": "そうなってから、初めて分かることもあるわ。",
+       "e": "think"
+      }
+     ]
+    }
+   ],
+   "a": "npc_03_kurose",
+   "b": "npc_11_kisaragi",
+   "w": 1.5,
+   "title": "真夏の告白島"
+  },
+  {
+   "id": "match_study",
+   "rooms": [
+    "study"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "机に、前の試合の流れを書いた紙が広げてあった。{short:npc_02_kanzaki}と{short:npc_05_shiraishi}が、向かい合って赤ペンを握っている。"
+    },
+    {
+     "s": "npc_02_kanzaki",
+     "t": "前の試合、上位の人の選び方には偏りがあります。最初の三手で、勝ちの七割が決まっている。",
+     "e": "think"
+    },
+    {
+     "s": "npc_05_shiraishi",
+     "t": "数字はそうでしょうね。でも、その三手を選ばせたのは人の不安です。最初に誰が黙ったか、覚えていますか。",
+     "e": "think"
+    },
+    {
+     "s": "npc_02_kanzaki",
+     "t": "……黙った人の数は、数えていませんでした。",
+     "e": "surprise"
+    },
+    {
+     "s": "npc_05_shiraishi",
+     "t": "数えなくていいんです。顔を見ていれば。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_02_kanzaki",
+     "t": "あなたの方法は、再現性がありません。",
+     "e": "wary"
+    },
+    {
+     "s": "npc_05_shiraishi",
+     "t": "あなたの方法は、人が乗っていません。",
+     "e": "smile"
+    }
+   ],
+   "q": "二人が同時に、こちらへ赤ペンを差し出した。",
+   "options": [
+    {
+     "label": "{short:npc_02_kanzaki}の数字の方に書き込む",
+     "friend": {
+      "npc_02_kanzaki": 2
+     },
+     "lines": [
+      {
+       "s": "npc_02_kanzaki",
+       "t": "ありがとうございます。……ここ、計算が一つずれていましたね。助かります。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_05_shiraishi",
+       "t": "二対一ですか。データとしては、少なすぎますね。",
+       "e": "smirk"
+      }
+     ]
+    },
+    {
+     "label": "{short:npc_05_shiraishi}の、人の見方の方に書き込む",
+     "friend": {
+      "npc_05_shiraishi": 2
+     },
+     "lines": [
+      {
+       "s": "npc_05_shiraishi",
+       "t": "……あなた、よく見てますね。最初に黙ったのは、その人です。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_02_kanzaki",
+       "t": "……記録しておきます。人の、黙る順番。",
+       "e": "think"
+      }
+     ]
+    },
+    {
+     "label": "二枚を重ねて、一枚にまとめる",
+     "friend": {
+      "npc_02_kanzaki": 1,
+      "npc_05_shiraishi": 1
+     },
+     "lines": [
+      {
+       "s": "narrator",
+       "t": "十五分後、紙は一枚になった。数字の横に、人の顔のメモが並んでいる。"
+      },
+      {
+       "s": "npc_02_kanzaki",
+       "t": "……これは、悪くない。",
+       "e": "think"
+      },
+      {
+       "s": "npc_05_shiraishi",
+       "t": "次の試合の後、答え合わせしましょう。",
+       "e": "smile"
+      }
+     ],
+     "min": 15
+    }
+   ],
+   "a": "npc_02_kanzaki",
+   "b": "npc_05_shiraishi",
+   "minDay": 2,
+   "w": 1.5,
+   "title": "赤ペンと人の顔"
+  },
+  {
+   "id": "match_review",
+   "rooms": [
+    "dining"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "{short:npc_04_mido}と{short:npc_10_kujo}が、メダルを一枚ずつ机に置いて、指で弾いていた。"
+    },
+    {
+     "s": "npc_04_mido",
+     "t": "この大会のメダルの配り方は、よくできている。上が少し得をして、下は動かざるをえない。",
+     "e": "think"
+    },
+    {
+     "s": "npc_10_kujo",
+     "t": "要は、張りたくなるように作ってあるってことだ。賭場と同じさ。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_04_mido",
+     "t": "賭場と一緒にするな。……市場だ。",
+     "e": "anger"
+    },
+    {
+     "s": "npc_10_kujo",
+     "t": "呼び方が違うだけだろ。負けたやつの金で、勝ったやつが笑う。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_04_mido",
+     "t": "……否定はせん。",
+     "e": "think"
+    }
+   ],
+   "q": "二人が「判定しろ」という目でこちらを見た。",
+   "options": [
+    {
+     "label": "「市場だと思う」",
+     "friend": {
+      "npc_04_mido": 2,
+      "npc_10_kujo": -1
+     },
+     "lines": [
+      {
+       "s": "npc_04_mido",
+       "t": "そうだ。値段がつくから、人は真剣になる。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_10_kujo",
+       "t": "経営者さまは、負けた夜を知らねえからな。",
+       "e": "smirk"
+      }
+     ]
+    },
+    {
+     "label": "「賭場だと思う」",
+     "friend": {
+      "npc_10_kujo": 2,
+      "npc_04_mido": -1
+     },
+     "lines": [
+      {
+       "s": "npc_10_kujo",
+       "t": "だろ？ だから、張りどころが全部だ。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_04_mido",
+       "t": "……品のない言い方だ。正しいのが、なお気に食わん。",
+       "e": "anger"
+      }
+     ]
+    },
+    {
+     "label": "「二人とも、今メダル何枚あるんですか」",
+     "friend": {
+      "npc_04_mido": 1,
+      "npc_10_kujo": 1
+     },
+     "lines": [
+      {
+       "s": "narrator",
+       "t": "二人は黙って、互いの手元を数えた。"
+      },
+      {
+       "s": "npc_10_kujo",
+       "t": "……その話は、やめにしよう。",
+       "e": "think"
+      },
+      {
+       "s": "npc_04_mido",
+       "t": "同感だ。",
+       "e": "normal"
+      }
+     ]
+    }
+   ],
+   "a": "npc_04_mido",
+   "b": "npc_10_kujo",
+   "minDay": 2,
+   "w": 1.5,
+   "title": "市場か、賭場か"
+  },
+  {
+   "id": "family_talk",
+   "rooms": [
+    "dining"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "食堂の隅で、{short:npc_20_marlene}が手帳にはさんだ写真を見ていた。{short:npc_07_tachibana}が、そっと隣に座る。"
+    },
+    {
+     "s": "npc_07_tachibana",
+     "t": "お子さん、ですか。……うちにも、六つの娘がいるんですよ。",
+     "e": "smile"
+    },
+    {
+     "s": "npc_20_marlene",
+     "t": "あら、かわいい盛りね。うちは上の子が受験なの。……ほんとは今ごろ、そばにいてあげたい時期なのよ。",
+     "e": "sad"
+    },
+    {
+     "s": "npc_07_tachibana",
+     "t": "……それで、ここに。",
+     "e": "think"
+    },
+    {
+     "s": "npc_20_marlene",
+     "t": "主人の会社がね、ちょっと。……あら、やだ。暗い話しちゃった。",
+     "e": "smile"
+    },
+    {
+     "s": "npc_07_tachibana",
+     "t": "いや。……俺も似たようなもんです。売れない芸人の家なんで。",
+     "e": "sad"
+    }
+   ],
+   "q": "二人が、少し照れくさそうに笑った。",
+   "options": [
+    {
+     "label": "「二人とも、家族のために来たんですね」",
+     "friend": {
+      "npc_07_tachibana": 2,
+      "npc_20_marlene": 2
+     },
+     "lines": [
+      {
+       "s": "npc_20_marlene",
+       "t": "……そうね。あなたは？ あなたは、誰のために来たの？",
+       "e": "think"
+      },
+      {
+       "s": "narrator",
+       "t": "答えは、すぐには出てこなかった。"
+      }
+     ]
+    },
+    {
+     "label": "「その写真、見せてもらってもいいですか」",
+     "friend": {
+      "npc_20_marlene": 3,
+      "npc_07_tachibana": 1
+     },
+     "lines": [
+      {
+       "s": "npc_20_marlene",
+       "t": "いいわよ。ほら、これが上の子。目元が主人に似ちゃって。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_07_tachibana",
+       "t": "うわ、かわいいな……。うちの娘の写真も、持ってくりゃよかった。",
+       "e": "smile"
+      }
+     ]
+    },
+    {
+     "label": "黙って、お茶をいれてくる",
+     "friend": {
+      "npc_20_marlene": 2,
+      "npc_07_tachibana": 1
+     },
+     "lines": [
+      {
+       "s": "npc_20_marlene",
+       "t": "……ありがとう。気が利くのね。うちの子にも見習わせたいわ。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_07_tachibana",
+       "t": "……あったけえな。",
+       "e": "smile"
+      }
+     ],
+     "min": 5
+    }
+   ],
+   "a": "npc_07_tachibana",
+   "b": "npc_20_marlene",
+   "w": 1.5,
+   "title": "手帳の写真"
+  },
+  {
+   "id": "dish_duty",
+   "rooms": [
+    "dining"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "食事の後の食堂。流しに皿が山になっている。"
+    },
+    {
+     "s": "npc_20_marlene",
+     "t": "{short:npc_19_celine}ちゃん、今日のお皿当番、あなたよ。",
+     "e": "normal"
+    },
+    {
+     "s": "npc_19_celine",
+     "t": "え〜、ネイル、昨日やったばっかなんだけど。",
+     "e": "sad"
+    },
+    {
+     "s": "npc_20_marlene",
+     "t": "ネイルは、お皿を洗っても取れないように塗るものよ。",
+     "e": "smile"
+    },
+    {
+     "s": "npc_19_celine",
+     "t": "……おばさん、そういうとこ強いよね。",
+     "e": "anger"
+    },
+    {
+     "s": "npc_20_marlene",
+     "t": "「お母さん」って呼んでもいいのよ？",
+     "e": "smile"
+    },
+    {
+     "s": "npc_19_celine",
+     "t": "絶対呼ばない。",
+     "e": "anger"
+    }
+   ],
+   "q": "二人の視線が、なぜかこちらに集まった。",
+   "options": [
+    {
+     "label": "「代わりに洗うよ」",
+     "friend": {
+      "npc_19_celine": 3,
+      "npc_20_marlene": -1
+     },
+     "lines": [
+      {
+       "s": "npc_19_celine",
+       "t": "ほんと？ ……ありがと。借り、一個ね。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_20_marlene",
+       "t": "……甘やかしちゃだめよ。ま、今日だけね。",
+       "e": "think"
+      }
+     ],
+     "min": 10
+    },
+    {
+     "label": "「三人で洗おう。その方が早いよ」",
+     "friend": {
+      "npc_19_celine": 1,
+      "npc_20_marlene": 2
+     },
+     "lines": [
+      {
+       "s": "narrator",
+       "t": "三人で並ぶと、皿の山は十分で片づいた。"
+      },
+      {
+       "s": "npc_20_marlene",
+       "t": "ほらね。みんなでやると、早いでしょ。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_19_celine",
+       "t": "……ネイル、無事だった。",
+       "e": "normal"
+      }
+     ],
+     "min": 10
+    },
+    {
+     "label": "「ゴム手袋、そこにあるよ」",
+     "friend": {
+      "npc_20_marlene": 1,
+      "npc_19_celine": 1
+     },
+     "lines": [
+      {
+       "s": "npc_19_celine",
+       "t": "……先に言ってよ、それ。",
+       "e": "smirk"
+      },
+      {
+       "s": "npc_20_marlene",
+       "t": "あら、気づかなかった。あなた、よく見てるわね。",
+       "e": "smile"
+      }
+     ]
+    }
+   ],
+   "a": "npc_20_marlene",
+   "b": "npc_19_celine",
+   "w": 1.5,
+   "title": "お皿当番"
+  },
+  {
+   "id": "ramen_ae",
+   "rooms": [
+    "dining"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "消灯前の食堂に、カップ麺のにおいが広がっていた。"
+    },
+    {
+     "s": "npc_17_allen",
+     "t": "……いや、これは違うんだって。夜食は、明日の試合のための燃料だから。",
+     "e": "surprise"
+    },
+    {
+     "s": "npc_09_asahina",
+     "t": "燃料かあ。……一口だけ、燃料もらっていい？",
+     "e": "smile"
+    },
+    {
+     "s": "npc_17_allen",
+     "t": "一口って言うやつは、だいたい半分持ってくんだよ。",
+     "e": "wary"
+    },
+    {
+     "s": "npc_09_asahina",
+     "t": "持ってかないよ！ ……三分の一くらい。",
+     "e": "smile"
+    },
+    {
+     "s": "npc_17_allen",
+     "t": "増えてんじゃねえか！",
+     "e": "anger"
+    }
+   ],
+   "q": "カップ麺の湯気の向こうで、二人がこちらを見た。",
+   "options": [
+    {
+     "label": "「もう一個作って、三人で食べよう」",
+     "friend": {
+      "npc_17_allen": 2,
+      "npc_09_asahina": 2
+     },
+     "lines": [
+      {
+       "s": "npc_17_allen",
+       "t": "お前、天才か？",
+       "e": "smile"
+      },
+      {
+       "s": "npc_09_asahina",
+       "t": "夜のカップ麺って、なんでこんなにおいしいんだろうね。",
+       "e": "smile"
+      },
+      {
+       "s": "narrator",
+       "t": "その夜の麺は、いつもより少しだけ伸びていた。"
+      }
+     ],
+     "min": 5
+    },
+    {
+     "label": "「{short:npc_09_asahina}に一口あげなよ」",
+     "friend": {
+      "npc_09_asahina": 2
+     },
+     "lines": [
+      {
+       "s": "npc_17_allen",
+       "t": "……一口な。一口だけだぞ。",
+       "e": "think"
+      },
+      {
+       "s": "narrator",
+       "t": "{short:npc_09_asahina}の一口は、麺の三分の一を持っていった。"
+      },
+      {
+       "s": "npc_17_allen",
+       "t": "ほらな!?",
+       "e": "anger"
+      }
+     ]
+    },
+    {
+     "label": "「次の試合で勝ったら、ラーメンおごって」",
+     "friend": {
+      "npc_17_allen": 1,
+      "npc_09_asahina": 1
+     },
+     "lines": [
+      {
+       "s": "npc_17_allen",
+       "t": "……おう。勝ったらな。お前もだぞ。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_09_asahina",
+       "t": "わたしも行く〜！",
+       "e": "smile"
+      }
+     ]
+    }
+   ],
+   "a": "npc_17_allen",
+   "b": "npc_09_asahina",
+   "fam": "ramen",
+   "night": true,
+   "w": 1.5,
+   "title": "夜食は燃料"
+  },
+  {
+   "id": "ramen_am",
+   "rooms": [
+    "dining"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "消灯前の食堂に、カップ麺のにおいが広がっていた。"
+    },
+    {
+     "s": "npc_06_kiryu",
+     "t": "夜食は、大会前のゲーマーの基本だろ。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_17_allen",
+     "t": "分かる。燃料な、燃料。……お前それ、三個目じゃね？",
+     "e": "surprise"
+    },
+    {
+     "s": "npc_06_kiryu",
+     "t": "……二個半。",
+     "e": "think"
+    }
+   ],
+   "q": "カップ麺の湯気の向こうで、二人がこちらを見た。",
+   "options": [
+    {
+     "label": "「自分も一個もらう」",
+     "friend": {
+      "npc_17_allen": 2,
+      "npc_06_kiryu": 2
+     },
+     "lines": [
+      {
+       "s": "npc_06_kiryu",
+       "t": "よし、夜食同盟な。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_17_allen",
+       "t": "明日、三人そろって顔むくんでたら笑うな。",
+       "e": "smile"
+      }
+     ],
+     "min": 5
+    },
+    {
+     "label": "「{short:npc_06_kiryu}、それ以上は明日に響くぞ」",
+     "friend": {
+      "npc_17_allen": 1,
+      "npc_06_kiryu": -1
+     },
+     "lines": [
+      {
+       "s": "npc_06_kiryu",
+       "t": "……分かったよ。最後の半分だけな。",
+       "e": "sad"
+      },
+      {
+       "s": "npc_17_allen",
+       "t": "ほらな、俺もそう言おうと思ってた。",
+       "e": "smile"
+      }
+     ]
+    },
+    {
+     "label": "「次の試合で勝ったら、ラーメンおごって」",
+     "friend": {
+      "npc_17_allen": 1,
+      "npc_06_kiryu": 1
+     },
+     "lines": [
+      {
+       "s": "npc_17_allen",
+       "t": "おう！ 勝ったらな！",
+       "e": "smile"
+      },
+      {
+       "s": "npc_06_kiryu",
+       "t": "……負けたら、お前がおごれよ。",
+       "e": "smirk"
+      }
+     ]
+    }
+   ],
+   "a": "npc_17_allen",
+   "b": "npc_06_kiryu",
+   "fam": "ramen",
+   "night": true,
+   "w": 1.5,
+   "title": "夜食は燃料"
+  },
+  {
+   "id": "camera_hunt",
+   "rooms": [
+    "talk_room"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "{short:npc_03_kurose}が、天井をじっと見上げていた。"
+    },
+    {
+     "s": "npc_03_kurose",
+     "t": "……あそこと、あそこ。それから、時計の中。カメラ、三台ありますね。",
+     "e": "think"
+    },
+    {
+     "s": "npc_10_kujo",
+     "t": "四台だ。観葉植物の鉢の中にも一台。……どっちか、賭けるか？",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_03_kurose",
+     "t": "え、植物の中まで!? ……映り方、気をつけないと。",
+     "e": "surprise"
+    },
+    {
+     "s": "npc_10_kujo",
+     "t": "映り方より、映らない所を探す方が、この大会じゃ役に立つぜ。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_03_kurose",
+     "t": "映らない所で、何するんですか……？",
+     "e": "wary"
+    }
+   ],
+   "q": "二人が、カメラの数の答えを待っている。",
+   "options": [
+    {
+     "label": "「三台だと思う」",
+     "friend": {
+      "npc_03_kurose": 2,
+      "npc_10_kujo": -1
+     },
+     "lines": [
+      {
+       "s": "narrator",
+       "t": "鉢の中を覗くと、ただの土だった。"
+      },
+      {
+       "s": "npc_10_kujo",
+       "t": "……ちっ。たまには外れる。",
+       "e": "think"
+      },
+      {
+       "s": "npc_03_kurose",
+       "t": "やった！ わたしの勝ちです！",
+       "e": "smile"
+      }
+     ]
+    },
+    {
+     "label": "「四台だと思う」",
+     "friend": {
+      "npc_10_kujo": 2
+     },
+     "lines": [
+      {
+       "s": "narrator",
+       "t": "鉢の土の中から、小さなレンズがこちらを見返した。"
+      },
+      {
+       "s": "npc_10_kujo",
+       "t": "ほらな。",
+       "e": "smirk"
+      },
+      {
+       "s": "npc_03_kurose",
+       "t": "……今の、映ってましたよね。わたし、さっき鼻かんでました……。",
+       "e": "sad"
+      }
+     ]
+    },
+    {
+     "label": "「映らない所って、どこですか」と{short:npc_10_kujo}に聞く",
+     "friend": {
+      "npc_10_kujo": 1,
+      "npc_03_kurose": -1
+     },
+     "lines": [
+      {
+       "s": "npc_10_kujo",
+       "t": "それを人に聞くやつは、まだ素人だ。……まあ、一つだけ。トイレの前室は、音だけだ。",
+       "e": "smirk"
+      },
+      {
+       "s": "npc_03_kurose",
+       "t": "えっ、音は録られてるんですか!?",
+       "e": "surprise"
+      }
+     ]
+    }
+   ],
+   "a": "npc_03_kurose",
+   "b": "npc_10_kujo",
+   "w": 1.5,
+   "title": "カメラは何台？"
+  },
+  {
+   "id": "observer_ecr",
+   "members": [
+    "npc_09_asahina",
+    "npc_05_shiraishi",
+    "npc_04_mido"
+   ],
+   "rooms": [
+    "dining"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "スクリーンの前で、{short:npc_09_asahina}が首をかしげていた。"
+    },
+    {
+     "s": "npc_09_asahina",
+     "t": "ねえ、オブザーバーさんって、どこにいるんだろうね。ご飯、ちゃんと食べてるのかな。",
+     "e": "think"
+    },
+    {
+     "s": "npc_05_shiraishi",
+     "t": "気になるところ、そこですか。……声の響き方から考えると、この館の中にいると思います。",
+     "e": "think"
+    },
+    {
+     "s": "npc_04_mido",
+     "t": "主催者は、だいたい一番高い所にいるものだ。金を出す人間は、見下ろしたがる。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_09_asahina",
+     "t": "じゃあ、屋上？ ……屋上で、ひとりでご飯食べてるの？ かわいそう……。",
+     "e": "sad"
+    },
+    {
+     "s": "npc_05_shiraishi",
+     "t": "……かわいそうとは、考えたことがありませんでした。",
+     "e": "surprise"
+    }
+   ],
+   "q": "三人が、こちらの考えを聞きたそうにしている。",
+   "options": [
+    {
+     "label": "「館の中にいると思う」",
+     "friend": {
+      "npc_05_shiraishi": 2
+     },
+     "lines": [
+      {
+       "s": "npc_05_shiraishi",
+       "t": "やはり。……だとすると、私たちの誰かが、もう会っているかもしれませんね。",
+       "e": "wary"
+      },
+      {
+       "s": "npc_09_asahina",
+       "t": "えっ、こわい……。",
+       "e": "surprise"
+      }
+     ]
+    },
+    {
+     "label": "「一番高い所だと思う」",
+     "friend": {
+      "npc_04_mido": 2
+     },
+     "lines": [
+      {
+       "s": "npc_04_mido",
+       "t": "だろう。人間、金と高さには逆らえん。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_09_asahina",
+       "t": "今度、屋上におにぎり置いとこうかな。",
+       "e": "smile"
+      }
+     ]
+    },
+    {
+     "label": "「今度スクリーンに出たら、ご飯食べてるか聞いてみよう」",
+     "friend": {
+      "npc_09_asahina": 3,
+      "npc_05_shiraishi": 1
+     },
+     "lines": [
+      {
+       "s": "npc_09_asahina",
+       "t": "うん！ 聞こう聞こう！",
+       "e": "smile"
+      },
+      {
+       "s": "npc_05_shiraishi",
+       "t": "……答えてくれたら、それはそれで手がかりですね。",
+       "e": "smirk"
+      }
+     ]
+    }
+   ],
+   "fam": "observer",
+   "w": 1.5,
+   "title": "オブザーバーはどこに？"
+  },
+  {
+   "id": "observer_ec",
+   "rooms": [
+    "dining"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "スクリーンの前で、{short:npc_09_asahina}が首をかしげていた。"
+    },
+    {
+     "s": "npc_09_asahina",
+     "t": "ねえ{short:npc_05_shiraishi}さん、オブザーバーさんって、どこにいるんだろうね。ご飯、ちゃんと食べてるのかな。",
+     "e": "think"
+    },
+    {
+     "s": "npc_05_shiraishi",
+     "t": "気になるところ、そこですか。……声の響き方から考えると、この館の中にいると思います。",
+     "e": "think"
+    },
+    {
+     "s": "npc_09_asahina",
+     "t": "えっ。じゃあ、すれ違ってるかもしれないの？",
+     "e": "surprise"
+    },
+    {
+     "s": "npc_05_shiraishi",
+     "t": "可能性は、あります。",
+     "e": "wary"
+    }
+   ],
+   "q": "二人が、こちらの考えを聞きたそうにしている。",
+   "options": [
+    {
+     "label": "「館の中にいると思う」",
+     "friend": {
+      "npc_05_shiraishi": 2
+     },
+     "lines": [
+      {
+       "s": "npc_05_shiraishi",
+       "t": "……では、明日から、見かけない顔を探してみましょう。",
+       "e": "think"
+      },
+      {
+       "s": "npc_09_asahina",
+       "t": "かくれんぼみたい！",
+       "e": "smile"
+      }
+     ]
+    },
+    {
+     "label": "「遠くの部屋から、見てるだけだと思う」",
+     "friend": {
+      "npc_05_shiraishi": 1,
+      "npc_09_asahina": 1
+     },
+     "lines": [
+      {
+       "s": "npc_05_shiraishi",
+       "t": "……それが一番、自然な考えです。自然すぎて、少し引っかかりますが。",
+       "e": "think"
+      },
+      {
+       "s": "npc_09_asahina",
+       "t": "そっかあ。じゃあ、手振ったら見えるかな。",
+       "e": "smile"
+      }
+     ]
+    },
+    {
+     "label": "「今度スクリーンに出たら、ご飯食べてるか聞いてみよう」",
+     "friend": {
+      "npc_09_asahina": 3,
+      "npc_05_shiraishi": 1
+     },
+     "lines": [
+      {
+       "s": "npc_09_asahina",
+       "t": "うん！ 聞こう聞こう！",
+       "e": "smile"
+      },
+      {
+       "s": "npc_05_shiraishi",
+       "t": "……答えてくれたら、それはそれで手がかりですね。",
+       "e": "smirk"
+      }
+     ]
+    }
+   ],
+   "a": "npc_09_asahina",
+   "b": "npc_05_shiraishi",
+   "fam": "observer",
+   "w": 1.5,
+   "title": "オブザーバーはどこに？"
+  },
+  {
+   "id": "allen_yulia_why",
+   "rooms": [
+    "game_room"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "窓ぎわで、{short:npc_17_allen}と{short:npc_16_yulia}が缶コーヒーを飲んでいた。"
+    },
+    {
+     "s": "npc_17_allen",
+     "t": "俺さ、この番組、局に二十回は電話したんだよ。出してくださいって。",
+     "e": "smile"
+    },
+    {
+     "s": "npc_16_yulia",
+     "t": "……知ってる。初日に三回聞いた。",
+     "e": "normal"
+    },
+    {
+     "s": "npc_17_allen",
+     "t": "マジ？ ……で、{short:npc_16_yulia}は？ なんで出ようと思ったんだよ。",
+     "e": "think"
+    },
+    {
+     "s": "npc_16_yulia",
+     "t": "招待状が来たから。……あと、知ってる人が誰もいない所に、行きたかったから。",
+     "e": "think"
+    },
+    {
+     "s": "npc_17_allen",
+     "t": "……そっか。",
+     "e": "sad"
+    },
+    {
+     "s": "npc_16_yulia",
+     "t": "別に、暗い話じゃないよ。昔つるんでた人たちと、もう会いたくないだけ。",
+     "e": "normal"
+    }
+   ],
+   "q": "窓の外を見たまま、二人とも黙った。",
+   "options": [
+    {
+     "label": "「ここなら、新しく始められるね」",
+     "friend": {
+      "npc_16_yulia": 2,
+      "npc_17_allen": 1
+     },
+     "lines": [
+      {
+       "s": "npc_16_yulia",
+       "t": "……うん。そう思って来た。",
+       "e": "sp_softsmile"
+      },
+      {
+       "s": "npc_17_allen",
+       "t": "よし、じゃあ俺らが最初の知り合いな！",
+       "e": "smile"
+      }
+     ]
+    },
+    {
+     "label": "「昔の人たちって？」と聞く",
+     "friend": {
+      "npc_16_yulia": -1
+     },
+     "lines": [
+      {
+       "s": "npc_16_yulia",
+       "t": "……言わない。言っても、楽しくないから。",
+       "e": "wary"
+      },
+      {
+       "s": "npc_17_allen",
+       "t": "おい、そこは聞かないのがルールだろ。",
+       "e": "think"
+      }
+     ]
+    },
+    {
+     "label": "自分も缶コーヒーを買ってきて、隣に立つ",
+     "friend": {
+      "npc_16_yulia": 1,
+      "npc_17_allen": 2
+     },
+     "lines": [
+      {
+       "s": "npc_17_allen",
+       "t": "お、気が利くじゃん。三人で乾杯な。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_16_yulia",
+       "t": "……何に？",
+       "e": "normal"
+      },
+      {
+       "s": "npc_17_allen",
+       "t": "なんでもいいだろ、そういうのは！",
+       "e": "smile"
+      }
+     ]
+    }
+   ],
+   "a": "npc_17_allen",
+   "b": "npc_16_yulia",
+   "w": 1.5,
+   "title": "ここに来た理由"
+  }
+ ],
+ "waiting": [
+  {
+   "id": "push_otaku_coco",
+   "rooms": [
+    "talk_room"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "{short:npc_21_otaku}が、両手で色紙を握りしめていた。"
+    },
+    {
+     "s": "npc_21_otaku",
+     "t": "こ、{short:npc_03_kurose}さん！ ずっと見てました！ 三本目の、朝ごはん動画から！",
+     "e": "smile"
+    },
+    {
+     "s": "npc_03_kurose",
+     "t": "えっ、あ、ありがとうございます……！ そんな前から……。",
+     "e": "surprise"
+    },
+    {
+     "s": "npc_21_otaku",
+     "t": "推しと同じ館で暮らせるなんて、人生のボーナスステージです。あの、サインと、握手と、できれば毎朝おはようって……。",
+     "e": "smile"
+    },
+    {
+     "s": "npc_03_kurose",
+     "t": "ま、毎朝……？",
+     "e": "sad"
+    }
+   ],
+   "q": "{short:npc_03_kurose}の笑顔が、少しずつ固まっていく。",
+   "options": [
+    {
+     "label": "「サインだけなら、いいんじゃない？」",
+     "friend": {
+      "npc_21_otaku": 2,
+      "npc_03_kurose": 1
+     },
+     "lines": [
+      {
+       "s": "npc_03_kurose",
+       "t": "……はい。サインだけなら。いつも応援、ありがとうございます。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_21_otaku",
+       "t": "家宝にします……！ 毎朝のは、が、我慢します……。",
+       "e": "sad"
+      }
+     ]
+    },
+    {
+     "label": "「ここでは同じ参加者だよ。推しじゃなくて」",
+     "friend": {
+      "npc_21_otaku": -1,
+      "npc_03_kurose": 3
+     },
+     "lines": [
+      {
+       "s": "npc_21_otaku",
+       "t": "……そ、そうですよね。僕、また距離感を……。",
+       "e": "sad"
+      },
+      {
+       "s": "npc_03_kurose",
+       "t": "あの、応援はほんとに嬉しいんです。だから、ふつうに話してくれたら。",
+       "e": "sp_shy"
+      }
+     ]
+    },
+    {
+     "label": "「毎朝のあいさつ、自分も参加していい？」",
+     "friend": {
+      "npc_21_otaku": 1,
+      "npc_03_kurose": -2
+     },
+     "lines": [
+      {
+       "s": "npc_21_otaku",
+       "t": "同志ですか!?",
+       "e": "surprise"
+      },
+      {
+       "s": "npc_03_kurose",
+       "t": "……み、みなさん、朝は寝かせてください……。",
+       "e": "sad"
+      }
+     ]
+    }
+   ],
+   "a": "npc_21_otaku",
+   "b": "npc_03_kurose",
+   "w": 2,
+   "title": "推しと同じ館"
+  },
+  {
+   "id": "push_otaku_celine",
+   "rooms": [
+    "dining"
+   ],
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "食堂で、{short:npc_21_otaku}が{short:npc_19_celine}にお茶を運んでいた。三杯目だ。"
+    },
+    {
+     "s": "npc_19_celine",
+     "t": "ありがと♡ ね、わたしのことも推してくれるの？",
+     "e": "sp_devil"
+    },
+    {
+     "s": "npc_21_otaku",
+     "t": "ぼ、僕の推しは{short:npc_03_kurose}さん一筋で……！ で、でも、{short:npc_19_celine}さんの、その、笑い方は、反則だと思います……。",
+     "e": "surprise"
+    },
+    {
+     "s": "npc_19_celine",
+     "t": "ふふっ、正直〜。じゃあ次、ケーキね？",
+     "e": "smile"
+    }
+   ],
+   "q": "{short:npc_21_otaku}が、もう立ち上がりかけている。",
+   "options": [
+    {
+     "label": "「自分で取りに行きなよ」と{short:npc_19_celine}に言う",
+     "friend": {
+      "npc_19_celine": -2,
+      "npc_21_otaku": 2
+     },
+     "lines": [
+      {
+       "s": "npc_19_celine",
+       "t": "……なに、つまんない。",
+       "e": "anger"
+      },
+      {
+       "s": "npc_21_otaku",
+       "t": "あ、いえ、僕は好きでやってるので……！",
+       "e": "surprise"
+      }
+     ]
+    },
+    {
+     "label": "「{short:npc_21_otaku}、推しは{short:npc_03_kurose}じゃなかった？」",
+     "friend": {
+      "npc_21_otaku": 1,
+      "npc_19_celine": -1
+     },
+     "lines": [
+      {
+       "s": "npc_21_otaku",
+       "t": "はっ……！ そうでした、僕は……僕は……！",
+       "e": "surprise"
+      },
+      {
+       "s": "npc_19_celine",
+       "t": "あーあ。思い出させちゃった。",
+       "e": "smirk"
+      }
+     ]
+    },
+    {
+     "label": "黙って、一緒にケーキを取りに行く",
+     "friend": {
+      "npc_19_celine": 2,
+      "npc_21_otaku": 1
+     },
+     "lines": [
+      {
+       "s": "npc_19_celine",
+       "t": "あなたも気が利くじゃん♡ 二人とも、いい子いい子。",
+       "e": "smile"
+      },
+      {
+       "s": "narrator",
+       "t": "気がつくと、自分の分のケーキは無かった。"
+      }
+     ]
+    }
+   ],
+   "a": "npc_21_otaku",
+   "b": "npc_19_celine",
+   "w": 2,
+   "needs": [
+    "npc_03_kurose"
+   ],
+   "title": "三杯目のお茶"
+  }
+ ]
+}

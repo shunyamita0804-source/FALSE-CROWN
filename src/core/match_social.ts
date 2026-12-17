@@ -108,7 +108,7 @@ export function applyArkSocial(g: GameState, s: ArkState | Ark2State | ArkcState
       const key = `arkc:${g.day}:${[e.by, e.target].sort().join(':')}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      pact(g, key, 'PANDEMIC ARK', e.by, e.target, true, true);
+      pact(g, key, 'パンデミック・アーク', e.by, e.target, true, true);
     }
     return;
   }
@@ -116,7 +116,7 @@ export function applyArkSocial(g: GameState, s: ArkState | Ark2State | ArkcState
     if (s.socialDone || s.phase !== 'done') return;
     s.socialDone = true;
     // Only a jointly witnessed, accepted plan counts as kept. Absence is not proof of betrayal.
-    for (const p of s.promises) if (p.accepted && p.seen) pact(g, `ark2:${g.day}:${p.round}:${p.from}:${p.target}`, 'PANDEMIC ARK', p.from, p.target, true, true);
+    for (const p of s.promises) if (p.accepted && p.seen) pact(g, `ark2:${g.day}:${p.round}:${p.from}:${p.target}`, 'パンデミック・アーク', p.from, p.target, true, true);
     return;
   }
   if (s.socialDone || s.phase !== 'done') return;

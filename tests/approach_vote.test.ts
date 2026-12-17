@@ -1,5 +1,5 @@
 /**
- * マレーネの票読み（2026-12-09 本人 M2）とアレン・ユリアの初対面の声かけ
+ * マレーネの票読み（2026-12-09 本人 M2）と、アレン・ユリアの初対面の声かけが無いこと（2026-12-17）
  */
 import { describe, expect, it } from 'vitest';
 import { CLOCK, phaseDuration } from '../src/core/clock';
@@ -24,12 +24,11 @@ describe('マレーネの票読み', () => {
     expect(p?.topic.kind).toBe('vote');
     expect(prison.map((x) => shortName(s, x as CharId))).toContain(p!.vars.who);
   });
-  it('アレンは最初の雑談で、組もうと声をかけてくる（大会で 1 回）', () => {
+  it('アレンの「組もう」の初対面の声かけは無い（2026-12-17 本人。組むのはインサイトの中だけ）', () => {
     const s = newGame({ gender: 'f', name: '試験', seed: 3, cast: CAST });
     s.day = 2;
     s.phase = 'house';
-    const a = pickTopic(s, ALLEN);
-    expect(a?.topic.kind).toBe('meet');
-    expect(pickTopic(s, ALLEN)?.topic.kind).not.toBe('meet');
+    for (let i = 0; i < 6; i++) expect(pickTopic(s, ALLEN)?.topic.kind ?? 'none').not.toBe('meet');
+    expect(s.deals.some((d) => d.kind === 'pledge')).toBe(false);
   });
 });

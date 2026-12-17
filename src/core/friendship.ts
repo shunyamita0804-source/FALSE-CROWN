@@ -2,7 +2,7 @@
  * 友好度（主人公と NPC の仲。0〜100）と真同盟（本人承認の仕様 2026-11-30「友好度・真同盟と競技中の会話整理」）。
  *
  * 2026-12-06 本人の作り直し（設計案 docs/friendship.md「メダルを優勝の鍵に」）：
- * - 友好度は全員 0 から。アセンブルパズルの順位でも動かない。課金の特別な職業だけ全員 +10 で始まる。
+ * - 友好度は全員 0 から。アセンブルパズルの順位でも動かない。課金の特別な職業だけ全員 +10 で始まる。アレン・ユリアは +15 から（2026-12-17、friendFromRel）。
  * - 上がるのは 4 つだけ：救いの鍵、メダルで買った品を渡す、メダルを渡す、競技の信用度が高いまま終える（GAIN_HEADS）。
  *   会話・情報の売買・夜の話・シャワーやトイレ・同盟を組む等では上がらない（展開と反応を楽しむ物）。下がる方（裏切り・期限切れ・覗き）は残す。
  *   上がらなかった分は「見えない好感」（好意・信頼）として今まで通り動き、画面には相手の様子の一言で出す（drainFriendMoods）。
@@ -12,6 +12,7 @@
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import type { GameState, Relation } from './types';
 import { Rng } from './rng';
+import HERO_HONEST from '../data/hero_honest.json';
 
 export const FRIEND = {
   max: 100,
@@ -50,9 +51,12 @@ export type FriendBand = 0 | 1 | 2 | 3;
 
 const clamp = (v: number) => Math.max(0, Math.min(FRIEND.max, Math.round(v)));
 
-/** 友好度の始まりの値（2026-12-06 本人：全員 0。今までの関係や性格では変えない） */
-export function friendFromRel(_r?: Relation, _npc?: NpcId, _est = 0): number {
-  return 0;
+/**
+ * 友好度の始まりの値（2026-12-06 本人：全員 0。今までの関係や性格では変えない）。
+ * 2026-12-17 本人：アレン・ユリアだけ +15 から（data/hero_honest.json heroFriendStart、仮の値。core/rival.ts）
+ */
+export function friendFromRel(_r?: Relation, npc?: NpcId, _est = 0): number {
+  return npc && (HERO_HONEST.npcs as string[]).includes(npc) ? HERO_HONEST.heroFriendStart.value : 0;
 }
 
 function store(s: GameState): Partial<Record<NpcId, number>> {

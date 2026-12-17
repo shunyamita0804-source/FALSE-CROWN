@@ -139,6 +139,8 @@ export interface TvState {
   cam?: Record<number, CamClip[]>;
   /** 脱落者インタビューの最後のひと言（日ごと。翌朝の番組の「昨夜、館を去った」で流す。app/elimInterview.ts、2026-12-11） */
   elimWord?: Record<number, { who: CharId; text: string }>;
+  /** 朝の番組で出したメダルの枚数（日ごと。前の朝との順位の上がり下がりに使う。2026-12-16） */
+  medals?: Record<number, Partial<Record<CharId, number>>>;
 }
 
 /**
@@ -234,6 +236,46 @@ export function rankingFor(s: GameState): RankRow[] {
   return out;
 }
 const rankOrder = (v: Partial<Record<CharId, number>>): CharId[] => (Object.entries(v) as [CharId, number][]).sort((a, b) => b[1] - a[1]).map(([id]) => id);
+
+// ---------------- メダルの順位（2026-12-16 本人「朝の番組に今のメダルの順位も」） ----------------
+
+export interface MedalRow { id: CharId; medals: number; rank: number; move: 'up' | 'down' | 'same' | 'new'; prison: boolean }
+
+/**
+ * 今のクラウンメダルの順位（残っている全員。奈落棟の人も入る）。同じ枚数は同じ順位。
+ * 前の朝に出した順位と比べて上がり下がり。出した朝の枚数を残す
+ */
+export function medalRowsFor(s: GameState): MedalRow[] {
+  const tv = tvOf(s);
+  const ids = aliveIds(s);
+  const rows = ids.map((id) => ({ id, medals: Math.max(0, s.actors[id].pieces ?? 0) }))
+    .sort((a, b) => b.medals - a.medals || (a.id === 'hero' ? -1 : b.id === 'hero' ? 1 : a.id < b.id ? -1 : 1));
+  const rankIn = (list: { id: CharId; medals: number }[], id: CharId): number => {
+    const me = list.find((x) => x.id === id);
+    return me ? 1 + list.filter((x) => x.medals > me.medals).length : -1;
+  };
+  const prevDay = Object.keys(tv.medals ?? {}).map(Number).filter((d) => d < s.day).sort((a, b) => b - a)[0];
+  const prevList = prevDay ? (Object.entries(tv.medals![prevDay]) as [CharId, number][]).map(([id, medals]) => ({ id, medals })) : null;
+  const out = rows.map((r) => {
+    const rank = rankIn(rows, r.id);
+    const p = prevList ? rankIn(prevList, r.id) : -1;
+    const move: MedalRow['move'] = !prevList ? 'same' : p < 0 ? 'new' : p > rank ? 'up' : p < rank ? 'down' : 'same';
+    return { id: r.id, medals: r.medals, rank, move, prison: s.actors[r.id].house === 'prison' };
+  });
+  (tv.medals ??= {})[s.day] = Object.fromEntries(rows.map((r) => [r.id, r.medals]));
+  return out;
+}
+
+/** 主人公のメダルの帯（スタジオの一言を選ぶ）。1 位・上位 3 人・下位 3 人・それ以外 */
+export function heroMedalBand(rows: MedalRow[]): 'first' | 'top' | 'mid' | 'low' {
+  const me = rows.find((x) => x.id === 'hero');
+  if (!me) return 'mid';
+  const last = Math.max(...rows.map((x) => x.rank));
+  if (me.rank === 1) return 'first';
+  if (me.rank <= 3) return 'top';
+  if (me.rank > last - 3 && rows.length > 6) return 'low';
+  return 'mid';
+}
 
 /** 主人公の順位の帯（スタジオの一言を選ぶ） */
 export function heroBand(rows: RankRow[]): 'top' | 'mid' | 'low' {
@@ -638,6 +680,8 @@ interface TvData {
     openFirst: TvLine[]; open: TvLine[][]; highlightIntro: TvLine[]; rankIntro: TvLine[]; rankIntroFirst: TvLine[]; half: TvLine[];
     call: string; callPrison: string; missed: string;
     lowest: TvLine[]; firstNew: TvLine[]; firstSame: TvLine[]; heroBand: Record<'top' | 'mid' | 'low', TvLine[]>; absent: TvLine[]; absentCeline: TvLine[]; close: TvLine[][];
+    /** メダルの順位のコーナー（2026-12-16）。{a}＝1 位、{votes}＝枚数、tie＝1 位が何人もいる時 */
+    medal: { intro: TvLine[]; first: TvLine[][]; tie: TvLine[]; hero: Record<'first' | 'top' | 'mid' | 'low', TvLine[]>; prison: TvLine[] };
   };
   react: { top: Record<Attitude, string[]>; low: Record<Attitude, string[]>; hero: Record<'top' | 'mid' | 'low', string> };
   highlights: Record<HighlightKind, HL>;
@@ -659,4 +703,5 @@ interface TvData {
   /** 脱落者インタビューの最後のひと言を紹介する MC の台詞（{text}） */
   elimWord?: TvLine;
   studioIntro: string; studioIntroPrison: string; rankTitle: string; votes: string; new: string; skip: string; onair: string;
+  medalTitle: string; medals: string; prisonTag: string;
 }
