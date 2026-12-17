@@ -28,11 +28,11 @@ const { chromium, devices } = require('playwright');
       const m = document.querySelector('.rg-main').getBoundingClientRect(), sp = document.querySelector('.rg-special').getBoundingClientRect();
       return { main: ids('.rg-main .rg-card').join(','), sp: ids('.rg-special .rg-card').join(','), mainRows: tops('.rg-main .rg-card'), spRows: tops('.rg-special .rg-card'), below: sp.top >= m.bottom, border: getComputedStyle(document.querySelector('.rg-special')).borderTopStyle };
     });
-    check(`${tag}: 上の区画 3 列 × 2 段・下の区画に課金 4 つを 1 列`, lay.main === 'sales,student,otaku,exec,elite,haijin' && lay.sp === 'artist,actor,host,oilheir' && lay.mainRows === 2 && lay.spRows === 1 && lay.below && lay.border === 'solid', JSON.stringify(lay));
-    // 開発版も、はじめは製品版と同じ鍵（2026-12-06 本人）：オタクと 2 周目は黒いシルエットに「？」と解放の条件、特別な職業は鎖
+    check(`${tag}: 上の区画 3 列 × 2 段・下の区画に課金 4 つを 1 列`, lay.main === 'sales,student,freeter,exec,elite,haijin' && lay.sp === 'artist,actor,host,oilheir' && lay.mainRows === 2 && lay.spRows === 1 && lay.below && lay.border === 'solid', JSON.stringify(lay));
+    // 開発版も、はじめは製品版と同じ鍵（2026-12-06 本人）：2 周目は黒いシルエットに「？」と解放の条件、特別な職業は鎖（3 つ目のフリーターははじめから選べる、12-17）
     const sec = await page.locator('.rg-card.secret .rg-q').count(), ch = await page.locator('.rg-card.locked.t3 .rg-chain').count();
-    const cond = await page.locator('.rg-card[data-job="otaku"] .rg-name').innerText();
-    check(`${tag}: オタク・2 周目 3 つは黒いシルエットに？と条件・特別 4 つは鎖`, sec === 4 && ch === 4 && /遊ぶと解放/.test(cond), `${sec},${ch},${cond}`);
+    const cond = await page.locator('.rg-card[data-job="haijin"] .rg-name').innerText();
+    check(`${tag}: 2 周目 3 つは黒いシルエットに？と条件・特別 4 つは鎖`, sec === 3 && ch === 4 && /遊ぶと解放/.test(cond), `${sec},${ch},${cond}`);
     const nameOnTop = await page.locator('.rg-card[data-job="host"]').evaluate((c) => { const n = c.querySelector('.rg-name'), k = c.querySelector('.rg-chain'); return Number(getComputedStyle(n).zIndex) > Number(getComputedStyle(k).zIndex); });
     check(`${tag}: 特別な職業の名前は鎖の上で読める`, nameOnTop);
     await shot('0_default');
@@ -57,20 +57,20 @@ const { chromium, devices } = require('playwright');
       await page.getByRole('button', { name: /はじめから/ }).first().tap().catch(() => {}); await page.waitForTimeout(400);
       const conf = page.getByRole('button', { name: /はじめから/ }); if (await page.locator('.rg-card').count() === 0 && await conf.count()) { await conf.last().tap(); await page.waitForTimeout(500); }
       const locked = await page.locator('.rg-card.locked').evaluateAll((cs) => cs.map((c) => c.dataset.job));
-      check('製品版の鍵：オタク・2 周目・特別の 8 職業に鍵', locked.length === 8, locked.join(','));
+      check('製品版の鍵：2 周目・特別の 7 職業に鍵', locked.length === 7, locked.join(','));
       await shot('3_locks');
       await page.locator('.rg-card[data-job="artist"]').tap(); await page.waitForTimeout(500);
       check('鍵のかかった特別な職業を押すとショップ（その職業が先頭）', await page.locator('.shop-item.focus').count() === 1);
       const f3 = await fits(); check('ショップが画面に収まる（はみ出しはスクロール）', f3.bad === 0 || f3.scroll > 0, JSON.stringify(f3));
       await shot('4_shop');
-      // 鍵を外す（開発者メニュー「製品版の鍵：見ない」と同じ）と、オタクと廃人は借りた絵で選べる
+      // 鍵を外す（開発者メニュー「製品版の鍵：見ない」と同じ）と、フリーターは自分の絵・廃人は借りた絵で選べる
       await page.evaluate(() => localStorage.setItem('fc.devLocks', '0')); await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1800);
       await page.getByRole('button', { name: /はじめから/ }).first().tap().catch(() => {}); await page.waitForTimeout(400);
       if (await page.locator('.rg-card').count() === 0 && await conf.count()) { await conf.last().tap(); await page.waitForTimeout(500); }
-      for (const [job, name, art] of [['otaku', 'オタク', 'm_neet'], ['haijin', '廃人', 'm_neet2']]) {
+      for (const [job, name, art] of [['freeter', 'フリーター', 'm_freeter'], ['haijin', '廃人', 'm_neet2']]) {
         await page.locator(`.rg-card[data-job="${job}"]`).tap(); await page.waitForTimeout(300);
         const nm = await page.locator('.rg-info-one.on .rg-job').innerText(), b2 = await page.locator('.rg-bust').evaluate((e) => e.style.backgroundImage);
-        check(`鍵なし：${name}を選べて、絵は借りた物（${art}）`, nm === name && b2.includes(`${art}.`), `${nm} ${b2.slice(-30)}`);
+        check(`鍵なし：${name}を選べて、絵は ${art}`, nm === name && b2.includes(`${art}.`), `${nm} ${b2.slice(-30)}`);
       }
       await shot('5_unlocked');
     }
