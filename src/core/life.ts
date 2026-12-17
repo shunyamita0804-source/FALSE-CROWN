@@ -80,7 +80,7 @@ export type Taste = 'love' | 'like' | 'normal' | 'dislike';
 type Line = { s: string; t: string; e?: string };
 interface ItemDef { id: ItemId; name: string; alcohol?: boolean; perish?: boolean; shop?: ShopKind; price?: number; special?: boolean }
 /** door：pre のうち、扉の前で交わす行の数（部屋へ入る前。初めての訪問の「扉が開いて…」「入って」まで） */
-interface NightStory { id: string; min: number; door?: number; pre: Line[]; q: string; options: { label: string; friend?: number; respect?: number; lines: Line[] }[]; post: Line[]; romance?: Line[] }
+interface NightStory { id: string; min: number; door?: number; pre: Line[]; q: string; options: { label: string; friend?: number; respect?: number; lines: Line[]; /** 選んだ日を s.flags に残す（2026-12-17） */ flag?: string }[]; post: Line[]; romance?: Line[] }
 interface Person {
   love: ItemId[]; like: ItemId[]; dislike: ItemId[];
   gift: Record<Taste, [string, string]>;
@@ -412,8 +412,9 @@ export function nightRomance(s: GameState, npc: NpcId, story: NightStory | null)
 export const nightLines = (npc: NpcId) => DATA.people[npc]!.night;
 
 /** 夜の話を終えた：友好度と尊敬を動かし、その夜を使い切る */
-export function finishNight(s: GameState, npc: NpcId, story: NightStory | null, fav: boolean, pick?: { friend?: number; respect?: number }): number {
+export function finishNight(s: GameState, npc: NpcId, story: NightStory | null, fav: boolean, pick?: { friend?: number; respect?: number; flag?: string }): number {
   const l = lifeOf(s);
+  if (pick?.flag && s.flags[pick.flag] === undefined) s.flags[pick.flag] = s.day;
   l.nightDay = s.day;
   let moved = 0;
   if (story) {

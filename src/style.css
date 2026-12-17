@@ -5588,8 +5588,9 @@ html[data-ui-assets~="icons/piece_gold"] .hud-pieces .piece::before { width: 1.4
 .cp-card.on { border-color: var(--gold2); box-shadow: inset 0 0 0 1px rgba(240,216,144,0.35); }
 .cp-check { position: absolute; top: 4px; right: 6px; z-index: 3; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
   background: #d8b25a; color: #1b1408; font-weight: 700; font-size: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.6); }
-/* 図鑑と参加者を選ぶ画面は、16 枠（1 周目 12 人＋2 周目の 4 人）を 8 列 2 段で 1 画面に収める（iPhone 横で切れずに全員が見える） */
-.zk-grid, .cp-grid.rg-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+/* 図鑑と参加者を選ぶ画面は、1 周目の全員を 2 段で 1 画面に収める（iPhone 横で切れずに全員が見える）。
+   2026-12-17 レックス・モニカが入って 18 人 → 9 列 2 段（本人了承の資料 new_cast_1217/ のとおり） */
+.zk-grid, .cp-grid.rg-grid { grid-template-columns: repeat(9, minmax(0, 1fr)); }
 .zk-card, .cp-grid .rg-card { aspect-ratio: 0.82; font-size: 0.74em; }
 .zk-card .zk-art, .cp-grid .rg-art { inset: 0 0 14px; background-size: auto 112%; }
 .zk-card .zk-name, .cp-grid .rg-card .rg-name { padding: 12px 2px 4px; font-size: 1em; }

@@ -54,7 +54,8 @@ export async function askLover(npc: NpcId): Promise<boolean> {
       return false;
     }
     await play(npc, [P.right]);
-    if (P.partner && P.call) {
+    // 外の恋人と先に別れていれば（例：レックスと付き合う時に電話で別れたココ、印 exPartner_<id>）、電話の場面はない
+    if (P.partner && P.call && s.flags[`exPartner_${npc}`] === undefined) {
       // 今の恋人と電話で別れる。主人公は廊下で待つ（扉を少し開けると、電話の様子が見える）
       await play(npc, [P.phoneAsk]);
       await G.ui.playStory([{ speaker: 'narrator', text: t('lv.hall', { name }) }]);

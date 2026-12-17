@@ -2648,5 +2648,299 @@
       "そうなんですね",
       "へへ、いいですね"
     ]
+  },
+  "npc_25_rex": {
+    "ls.say.greet.fine": [
+      "おう、何だ。",
+      "まだ平気だ。……何かあったか"
+    ],
+    "ls.say.greet.uneasy": [
+      "……さすがに、きつくなってきた",
+      "ちゃんと飲んでるか。……俺もそろそろやべえ"
+    ],
+    "ls.say.greet.danger": [
+      "……今は……話しかけんな……",
+      "……ちょっとだけ、休ませろ"
+    ],
+    "ls.say.greet.back": [
+      "おう、戻ったか。無事でよかった",
+      "戻ったな。中、どうだった"
+    ],
+    "ls.say.greet.form": [
+      "チームの話か。……強えやつと組みてえ"
+    ],
+    "ls.say.greet.form.warm": [
+      "俺と組むか。力仕事は全部やってやる"
+    ],
+    "ls.say.form.yes": [
+      "おう、よろしくな"
+    ],
+    "ls.say.form.no": [
+      "悪いな。今回はやめとく"
+    ],
+    "ls.say.greet.cold": [
+      "……何だよ。今はやめとけ",
+      "用があんなら手短にしろ"
+    ],
+    "ls.say.ev.start.first": [
+      "ここが最初の部屋か。……さっさと行き先決めんぞ"
+    ],
+    "ls.say.ev.start.loss": [
+      "……{nameS}、いなくなったのか。……くそ"
+    ],
+    "ls.say.ev.start.need": [
+      "悪い、{room}は俺に行かせろ。……本気でやべえんだ"
+    ],
+    "ls.say.ev.start.boxEmpty": [
+      "補給の箱、空だったぞ。……誰だ、多めに言ったやつ。出てこい"
+    ],
+    "ls.say.ev.start.box": [
+      "補給の箱、届いてたな。みんな正直じゃねえか"
+    ],
+    "ls.say.ev.start.fine": [
+      "まだ平気だ。お前、ちゃんと飲んでるか"
+    ],
+    "ls.say.ev.end.grudge": [
+      "……{what}こと、忘れてねえからな"
+    ],
+    "ls.say.ev.end.took": [
+      "……さっきは悪かった。どうしても足りなくてよ"
+    ],
+    "ls.say.ev.end.thanks": [
+      "{what}の、助かった。借りにしとく"
+    ],
+    "ls.say.ev.end.mealFail": [
+      "……料理、失敗したな。{nameS}、わざとじゃねえよな"
+    ],
+    "ls.say.ev.end.low": [
+      "……次は{room}に行かねえと、俺が倒れる"
+    ],
+    "ls.say.ev.end.fine": [
+      "ひとつ越えたな。まだ生きてる"
+    ],
+    "ls.say.ev.re.warm": [
+      "……悪い。ちょっと楽になった"
+    ],
+    "ls.say.ev.re.self": [
+      "……だよな。みんな、ぎりぎりだ"
+    ],
+    "ls.say.ev.re.plain": [
+      "……行くぞ"
+    ],
+    "ls.say.ev.daily.cold": [
+      "寒みい……。冬の現場を思い出す。朝の鉄骨、素手で触ると皮がくっつくんだ"
+    ],
+    "ls.say.ev.daily.food": [
+      "出たら、肉食いてえ。山盛りのやつ"
+    ],
+    "ls.say.ev.daily.sleep": [
+      "昨夜、いびきかいてたやつがいたな。……俺じゃねえぞ"
+    ],
+    "ls.say.ev.daily.home": [
+      "親方、俺がいなくて現場回ってんのかな。……回ってたら、それはそれで腹立つ"
+    ],
+    "ls.say.ev.daily.outside": [
+      "出たら、まず風呂だ。熱いやつ"
+    ],
+    "ls.say.ev.daily.others": [
+      "他のチーム、静かだな。……静かなやつほど、何か企んでんだよ"
+    ],
+    "ls.say.ev.daily.count": [
+      "{n}つ目の部屋か。……数えんのは任せた"
+    ],
+    "ls.say.ev.daily.habit": [
+      "壁見ると、つい叩きたくなる。どこが弱えか、音で分かんだよ"
+    ],
+    "ls.say.ev.daily.past": [
+      "ガキの頃、真冬に家の外に出されたことがあってよ。……あれよりはましだ"
+    ],
+    "ls.say.ev.daily.team": [
+      "悪くねえチームだ。……俺にビビらねえからな"
+    ],
+    "ls.say.ev.daily.smell": [
+      "この部屋、ほこりとサビの匂いがする。……現場と同じだ"
+    ],
+    "ls.say.ev.daily.half": [
+      "半分来たな。ここからは無理すんな"
+    ],
+    "ls.say.ev.daily.deep": [
+      "あと少しだ。最後まで踏ん張れ"
+    ],
+    "ls.say.ev.daily.confide": [
+      "……勝ったら、誰にも頭下げねえで生きる。それだけだ"
+    ],
+    "ls.say.ev.daily.confide2": [
+      "……俺、字読むの遅えんだ。看板も説明も、ひとりだと時間かかる。……お前にだけだぞ"
+    ],
+    "ls.say.ev.re.daily.warm": [
+      "……へっ。悪くねえな"
+    ],
+    "ls.say.ev.re.daily.self": [
+      "だろ？ 分かってんじゃねえか"
+    ],
+    "ls.say.ev.re.daily.plain": [
+      "おう。行くぞ"
+    ],
+    "ls.say.ev.daily.chime": [
+      "へえ。それで？",
+      "もっと話せ"
+    ],
+    "ls.say.chat.open": [
+      "ちゃんと水飲んでるか。顔色悪いぞ",
+      "こういう時、黙ってると余計寒くなんだよ",
+      "指がかじかむと、工具が握れなくて困る"
+    ],
+    "ls.say.chat.reply": [
+      "おう",
+      "そうか",
+      "へえ、悪くねえ"
+    ]
+  },
+  "npc_26_monica": {
+    "ls.say.greet.fine": [
+      "はーい、なあに？",
+      "まだ大丈夫だよ。……何かあった？"
+    ],
+    "ls.say.greet.uneasy": [
+      "……さすがに、きつくなってきた",
+      "ちゃんと飲んでる？ モニカ、そろそろ限界かも……"
+    ],
+    "ls.say.greet.danger": [
+      "……ごめん……今は……",
+      "……ちょっとだけ、休ませて"
+    ],
+    "ls.say.greet.back": [
+      "おかえり！ 無事でよかったあ",
+      "戻ったんだ。中、どうだった？ 全部聞かせて？"
+    ],
+    "ls.say.greet.form": [
+      "チームの話？ ……モニカのこと、ちゃんと守ってくれる人がいいな"
+    ],
+    "ls.say.greet.form.warm": [
+      "モニカと組も？ 一緒にいたら、楽しいよ"
+    ],
+    "ls.say.form.yes": [
+      "やったあ！ よろしくね"
+    ],
+    "ls.say.form.no": [
+      "ごめんね。今回はやめとく"
+    ],
+    "ls.say.greet.cold": [
+      "……なに。今はちょっと",
+      "用があるなら、手短にね"
+    ],
+    "ls.say.ev.start.first": [
+      "ここが最初の部屋かあ……。まずは行き先決めよ"
+    ],
+    "ls.say.ev.start.loss": [
+      "……{nameS}さん、いなくなっちゃったんだ。……やだ"
+    ],
+    "ls.say.ev.start.need": [
+      "ごめん、{room}はモニカに行かせて。……ほんとに限界なの"
+    ],
+    "ls.say.ev.start.boxEmpty": [
+      "補給の箱、空だったよ。……誰が多めに言ったか、モニカ、みんなに聞いて回るね"
+    ],
+    "ls.say.ev.start.box": [
+      "補給の箱、届いてたね。みんな正直なんだ"
+    ],
+    "ls.say.ev.start.fine": [
+      "まだ大丈夫。そっちは、ちゃんと飲んでる？"
+    ],
+    "ls.say.ev.end.grudge": [
+      "……{what}こと、ずっと覚えてるからね"
+    ],
+    "ls.say.ev.end.took": [
+      "……さっきはごめんね。どうしても足りなくて"
+    ],
+    "ls.say.ev.end.thanks": [
+      "{what}の、ありがと！ 助かった"
+    ],
+    "ls.say.ev.end.mealFail": [
+      "……料理、失敗しちゃったね。{nameS}さん、わざとじゃないよね？"
+    ],
+    "ls.say.ev.end.low": [
+      "……次は{room}に行かないと、モニカ倒れちゃう"
+    ],
+    "ls.say.ev.end.fine": [
+      "ひとつ越えたね。……まだ生きてる"
+    ],
+    "ls.say.ev.re.warm": [
+      "……ありがと。ちょっと楽になった"
+    ],
+    "ls.say.ev.re.self": [
+      "……だよね。みんな、ぎりぎりだよね"
+    ],
+    "ls.say.ev.re.plain": [
+      "……行こ"
+    ],
+    "ls.say.ev.daily.cold": [
+      "寒い……。冬の野外ライブ思い出す。ミニスカで、指の感覚なくなって"
+    ],
+    "ls.say.ev.daily.food": [
+      "出たら、パンケーキ食べたい。生クリーム山盛りの"
+    ],
+    "ls.say.ev.daily.sleep": [
+      "昨夜、寝言で名前呼んでた人いたよ。……誰か教えてあげよっか？"
+    ],
+    "ls.say.ev.daily.home": [
+      "モニカのSNS、今どうなってるかな……。フォロワー、減ってないといいな"
+    ],
+    "ls.say.ev.daily.outside": [
+      "出たら、まず髪巻き直す。このままじゃ人前に出られないもん"
+    ],
+    "ls.say.ev.daily.others": [
+      "他のチーム、静かだね。……静かな人ほど、何か隠してるんだよ"
+    ],
+    "ls.say.ev.daily.count": [
+      "{n}つ目の部屋だね。……数えちゃう"
+    ],
+    "ls.say.ev.daily.habit": [
+      "ここでも、つい鏡を探しちゃう。前髪、変じゃない？"
+    ],
+    "ls.say.ev.daily.past": [
+      "グループの頃ね、真冬の駅前で何時間もチラシ配ったの。誰も受け取ってくれなくて。……あれよりはましかな"
+    ],
+    "ls.say.ev.daily.team": [
+      "いいチームだと思う。……モニカの話、ちゃんと聞いてくれるもん"
+    ],
+    "ls.say.ev.daily.smell": [
+      "この部屋、古いステージ裏みたいな匂いする……"
+    ],
+    "ls.say.ev.daily.half": [
+      "半分来たね。ここからは無理しないでね"
+    ],
+    "ls.say.ev.daily.deep": [
+      "あと少し……。最後まで、一緒にいてね"
+    ],
+    "ls.say.ev.daily.confide": [
+      "……勝ったらね、一人でステージに立つの。センターしかない、モニカだけのステージ"
+    ],
+    "ls.say.ev.daily.confide2": [
+      "……前にいたグループね、モニカのせいで解散したんだ。……キミにだけだよ"
+    ],
+    "ls.say.ev.re.daily.warm": [
+      "えへへ……ありがと"
+    ],
+    "ls.say.ev.re.daily.self": [
+      "でしょ？ 分かってくれるんだ"
+    ],
+    "ls.say.ev.re.daily.plain": [
+      "うん。行こ"
+    ],
+    "ls.say.ev.daily.chime": [
+      "へえ……その話、もっと聞かせて？",
+      "それで、それで？"
+    ],
+    "ls.say.chat.open": [
+      "ちゃんとお水飲んでる？ 顔色、さっきより悪いよ",
+      "モニカ、こういう時、黙ってられないんだよね",
+      "指がかじかんで、リボン結べないの"
+    ],
+    "ls.say.chat.reply": [
+      "うん",
+      "そうなんだ",
+      "えへへ、いいね"
+    ]
   }
 }

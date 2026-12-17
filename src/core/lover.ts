@@ -25,6 +25,8 @@ export type LoverPlace = 'shower' | 'toilet' | 'room';
 export interface LoverPerson {
   partner: boolean;
   needSeen?: string;
+  /** この印（s.flags）がある時だけ（ワット：付きまといをやめた後。2026-12-17 本人）。unless の人が誰も大会にいなければ要らない */
+  needFlag?: string; needFlagUnless?: NpcId[];
   worry: LoverLine[];
   answers: string[];
   wrong: LoverLine; right: LoverLine;
@@ -93,10 +95,44 @@ export function loverType(s: GameState, npc: NpcId): boolean {
 
 /** 今「恋人になる」を切り出せるか */
 export function canAskLover(s: GameState, npc: NpcId): boolean {
-  if (!loverType(s, npc) || loverOf(s) || !s.actors[npc]?.alive || !s.actors.hero.alive) return false;
+  if (!loverType(s, npc) || loverOf(s) || !s.actors[npc]?.alive || !s.actors.hero.alive || npcPartnerOf(s, npc)) return false;
   if (friendOf(s, npc) < FRIEND.unlock.trueAlly && !isTrueAlly(s, npc)) return false;
-  const need = loverPerson(npc)?.needSeen;
-  if (need && !s.seen.includes(need)) return false;
+  const P = loverPerson(npc);
+  if (P?.needSeen && !s.seen.includes(P.needSeen)) return false;
+  if (P?.needFlag && s.flags[P.needFlag] === undefined && (P.needFlagUnless ?? []).some((id) => !!s.actors[id])) return false;
+  return true;
+}
+
+// ---------------- 向こうから迫る・告白する恋人と、NPC どうしの恋人（2026-12-17 本人） ----------------
+// レックスは女性の主人公に何度も迫る（断るはいつも出せて損は無い。「分かった」を選んだ時だけ恋人）。モニカは男性の主人公に自分から告白する。
+// 主人公が見捨てた女性（見なかったことにする・告白を断る）は、翌日以降レックスと付き合うことがある。本人の口で理由を言い、話の中で良いことにはしない。
+// 別れ話に付き添えば別れる（男性の主人公は取り返せる）。付き合っている間は、その人と主人公は恋人になれない。印は s.flags の npcLover_<id>（相手の id）と npcLoverDay_<id>（日）。
+
+/** NPC どうしの恋人の相手 */
+export const npcPartnerOf = (s: GameState, npc: CharId): NpcId | null => {
+  const v = s.flags[`npcLover_${npc}`];
+  return typeof v === 'string' ? (v as NpcId) : null;
+};
+export function setNpcLovers(s: GameState, a: NpcId, b: NpcId): void {
+  if (!s.actors[a]?.alive || !s.actors[b]?.alive || npcPartnerOf(s, a) || npcPartnerOf(s, b) || isLover(s, a) || isLover(s, b)) return;
+  for (const [x, y] of [[a, b], [b, a]] as const) { s.flags[`npcLover_${x}`] = y; s.flags[`npcLoverDay_${x}`] = s.day; }
+}
+export function splitNpcLovers(s: GameState, a: NpcId): void {
+  const b = npcPartnerOf(s, a);
+  for (const x of b ? [a, b] : [a]) { delete s.flags[`npcLover_${x}`]; delete s.flags[`npcLoverDay_${x}`]; }
+}
+
+/** 向こうから迫られた・告白された時に「分かった」を選んで恋人になる（友好度 100 も悩みの答えも要らない。真同盟の効き目は持つ） */
+export function formLoverAccepted(s: GameState, npc: NpcId): boolean {
+  if (!loverType(s, npc) || loverOf(s) || !s.actors[npc]?.alive || !s.actors.hero.alive || npcPartnerOf(s, npc)) return false;
+  if (!(s.trueAllies ??= []).includes(npc)) s.trueAllies.push(npc);
+  const L = loverStore(s);
+  L.id = npc;
+  L.day = s.day;
+  if (!L.solved.includes(npc)) L.solved.push(npc);
+  const info = addInfo(s, { id: `lover_${npc}`, kind: 'rumor', text: t('lv.rumor', { a: shortName(s, 'hero'), b: shortName(s, npc) }), truth: true, about: ['hero', npc], source: npc, value: 1, tags: ['lover'] });
+  const house = s.actors[npc].house;
+  for (const id of aliveIds(s)) if (id !== 'hero' && id !== npc && s.actors[id].house === house) learn(s, id, info.id, npc, LOVER.rumorConf);
   return true;
 }
 

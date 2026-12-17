@@ -38,7 +38,8 @@ describe('夜に館内を歩いて回る（夜の抜け出しの作り直し、c
       for (const [text, expr] of [...p.lo, ...p.mid, ...p.hi, p.spy, ...(p.romance ? [p.romance] : [])]) {
         expect(text.length).toBeGreaterThan(5);
         expect(['normal', 'smile', 'smirk', 'think', 'wary', 'sad', 'surprise', 'anger']).toContain(expr);
-        for (const sh of shorts) expect(text.includes(sh), `${n}: ${sh}`).toBe(false);
+        // モニカは自分を名前で呼ぶ（一人称。2026-12-17）
+        for (const sh of shorts) if (!(n === 'npc_26_monica' && sh === namesJson.characters.npc_26_monica.ja.short)) expect(text.includes(sh), `${n}: ${sh}`).toBe(false);
       }
       // 抜け出しに誘える（個室で誘う）
       expect(sneakBuddyLines(n)?.invite, n).toBeTruthy();
@@ -46,7 +47,8 @@ describe('夜に館内を歩いて回る（夜の抜け出しの作り直し、c
     // 2026-12-09：色恋の強いランス・セリーヌも（色恋の度合い 3）
     expect(Object.keys(d.people).filter((n) => d.people[n].romance).sort()).toEqual(['npc_03_kurose', 'npc_11_kisaragi', 'npc_18_lance', 'npc_19_celine']);
     // どこも、候補の中で会える人が 3〜4 人（2026-12-09 15 人に）
-    for (const r of ['fridge', ...NIGHT_ROOMS]) { const k = POOL_IDS.filter((n) => d.people[n].place === r).length; expect(k, r).toBeGreaterThanOrEqual(3); expect(k, r).toBeLessThanOrEqual(4); }
+    // 2026-12-17 18 人に（4 か所に 4〜5 人）
+    for (const r of ['fridge', ...NIGHT_ROOMS]) { const k = POOL_IDS.filter((n) => d.people[n].place === r).length; expect(k, r).toBeGreaterThanOrEqual(3); expect(k, r).toBeLessThanOrEqual(5); }
   });
 
   it('その夜に起きている人：日で決まる。明かりは 2 か所まで。奈落棟の人と一緒に来た人は出ない', () => {
