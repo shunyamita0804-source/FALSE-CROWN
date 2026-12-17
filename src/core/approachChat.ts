@@ -86,9 +86,7 @@ export function chatUrge(s: GameState, npc: NpcId): number {
  * 平均：話し好き（ダニー・エミリー）で 1 分半ほど、無口（レオン・ヴィクター）で 3 分ほど。友好度で縮む。
  */
 export function chatHazard(s: GameState, npc: NpcId, dt: number): number {
-  // 初対面の声かけが残っている人（アレン・ユリア）は、早めに来る
-  const meet = D.npcs[npc]?.topics.some((tp) => tp.kind === 'meet' && !memOf(s).used.includes(`${npc}:${tp.id}`)) ? 4 : 1;
-  const rate = meet * (0.25 + sociability(npc) * wallFactor(s, npc) * 0.85 + friendOf(s, npc) / 80) / 110_000;
+  const rate = (0.25 + sociability(npc) * wallFactor(s, npc) * 0.85 + friendOf(s, npc) / 80) / 110_000;
   return Math.min(1, rate * dt);
 }
 
@@ -181,7 +179,7 @@ export function noteChat(s: GameState, npc: NpcId): void {
 
 // ---------------- 話題 ----------------
 
-export type Kind = 'self' | 'house' | 'recap' | 'next' | 'gone' | 'gossip' | 'hero' | 'probe' | 'meet' | 'vote';
+export type Kind = 'self' | 'house' | 'recap' | 'next' | 'gone' | 'gossip' | 'hero' | 'probe' | 'vote';
 export type LineT = [string, string?];
 export interface Reply {
   id: string; label?: string; react: LineT[]; f: number;
@@ -313,9 +311,7 @@ export function pickTopic(s: GameState, npc: NpcId, dry = false): ChatPick | nul
   };
   const ofKind = (k: Kind) => all.filter((tp) => tp.kind === k && fits(tp));
 
-  // 0) 初対面の声かけ（アレン・ユリア。2026-12-09 本人「抽選に入った回だけ、自己紹介の後に声をかける」）。大会で 1 回
-  const meet = ofKind('meet').find((tp) => !m.used.includes(`${npc}:${tp.id}`));
-  if (meet) return out(meet, meet.id);
+  // 初対面の「組もう」の声かけ（アレン・ユリア）は 2026-12-17 本人の決定で外した。組むのはインサイトの中で、ほかの人と同じ形だけ
   // 0') 奈落マッチの票読み（マレーネ。2026-12-09 本人 M2）：クラウン・マッチの後〜奈落マッチの前に、今夜いちばん危ない人を読む。外れることもある
   if (prisonAhead(s) && fresh('d:vote')) {
     const tp = ofKind('vote')[0];

@@ -26,7 +26,7 @@ import json, pathlib, re, sys
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 OUT = ROOT / 'src' / 'data' / 'approach_talk.json'
-KINDS = {'self', 'house', 'recap', 'next', 'gone', 'gossip', 'hero', 'probe', 'meet', 'vote'}
+KINDS = {'self', 'house', 'recap', 'next', 'gone', 'gossip', 'hero', 'probe', 'vote'}
 
 def split_expr(body):
     if ' | ' in body:
