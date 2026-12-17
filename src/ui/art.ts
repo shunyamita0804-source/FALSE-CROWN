@@ -47,6 +47,8 @@ export const EXPR_FALLBACK: Readonly<Record<string, readonly string[]>> = {
   sp_softsmile: ['smile'], sp_sharp: ['wary', 'think'], sp_sparkle: ['laugh', 'smile'], sp_hurt: ['sad'], sp_beckon: ['sp_devil', 'smirk'],
   sp_gentle: ['smile'], sp_tender: ['smile'], sp_charm: ['smirk', 'smile'], sp_honest: ['resolve', 'normal'], sp_puppy: ['laugh', 'smile'],
   sp_fawn: ['smile'], sp_rage: ['anger'], sp_sneer: ['smirk'], sp_dere: ['blush', 'smile'], sp_fear: ['pale', 'surprise'],
+  // モニカの裏の顔（2026-12-17 依頼 M2）：sp_dark＝真顔で目のハイライトが消え口元だけ笑う、sp_cling＝泣いて縋る
+  sp_dark: ['wary', 'smirk'], sp_cling: ['cry', 'sad'],
   ev_medal_trap: ['sp_devil', 'smirk'], ev_medal: ['smile'],
   // スタジオの出演者（番組の外の人）の表情
   swoon: ['laugh', 'smile'], cringe: ['tired', 'wary'],
@@ -186,7 +188,7 @@ export function nightWearPattern(id: string): string | null {
 export function nightExprFor(expr: string): '' | '_smile' | '_sad' {
   if (['smile', 'smirk', 'laugh', 'blush', 'night_smile', 'sp_shy', 'sp_crysmile', 'sp_sweet', 'sp_devil', 'sp_dreamy', 'sp_smitten',
     'sp_softsmile', 'sp_sparkle', 'sp_beckon', 'sp_gentle', 'sp_tender', 'sp_charm', 'sp_puppy', 'sp_fawn', 'sp_sneer', 'sp_dere', 'ev_coffee', 'ev_medal', 'ev_medal_trap', 'ev_notebook', 'ev_scissors', 'ev_plate'].includes(expr)) return '_smile';
-  if (['sad', 'cry', 'pale', 'tired', 'sp_hurt', 'sp_fear'].includes(expr)) return '_sad';
+  if (['sad', 'cry', 'pale', 'tired', 'sp_hurt', 'sp_fear', 'sp_cling'].includes(expr)) return '_sad';
   return '';
 }
 /** 部屋着で出す時の表情名（portrait_<これ>）。部屋着で出さない時・絵が無い時は null */

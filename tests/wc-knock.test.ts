@@ -94,7 +94,7 @@ describe('シャワーのノック（2026-12-05 本人「シャワーは少し�
 });
 
 describe('トイレのノック：人によって分ける（2026-12-05 本人）', () => {
-  const WORRY = ['npc_03_kurose', 'npc_09_asahina', 'npc_02_kanzaki', 'npc_07_tachibana', 'npc_06_kiryu', 'npc_12_kuze', 'npc_17_allen', 'npc_20_marlene', 'npc_24_watt']; // ワット（12-17）は心配。追加 5 人は 12-09 の案：アレン・マレーネが心配、ユリア・ランス・セリーヌが内密
+  const WORRY = ['npc_03_kurose', 'npc_09_asahina', 'npc_02_kanzaki', 'npc_07_tachibana', 'npc_06_kiryu', 'npc_12_kuze', 'npc_17_allen', 'npc_20_marlene', 'npc_24_watt', 'npc_26_monica']; // ワット（12-17）・モニカ（12-17）は心配、レックスは内密。追加 5 人は 12-09 の案：アレン・マレーネが心配、ユリア・ランス・セリーヌが内密
   it('全員に台詞があり、繊細な人は心配の場面、芯の強い人は内密の話', () => {
     for (const id of POOL_IDS) {
       const T = KNOCK.people[id].toilet!;

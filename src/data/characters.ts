@@ -27,7 +27,9 @@ export type NpcId =
   | 'npc_18_lance'
   | 'npc_19_celine'
   | 'npc_20_marlene'
-  | 'npc_24_watt';
+  | 'npc_24_watt'
+  | 'npc_25_rex'
+  | 'npc_26_monica';
 export type CharId = HeroId | NpcId;
 
 /**
@@ -257,6 +259,23 @@ const BASE: CharacterBase[] = [
     favoriteRooms: ['game_room', 'study'],
     rules: {},
   },
+  // 2026-12-17 本人：レックス（女性に強引に迫る悪役に徹する）とモニカ（表は愛嬌・裏は激怒、自分から男に行き言いふらす）。資料 new_cast_1217/
+  {
+    id: 'npc_25_rex', gender: 'm', age: 27, job: '解体工',
+    profile: '力で押せば何でも通ってきた解体工。狙った女性に「俺の女になれ」と迫り、断られると逆上する。',
+    secret: '元カノを「捨てた」と言い張るが、本当は彼女の方が地元を出て逃げた。',
+    palette: { hair: '#e6c45a', skin: '#b5835c', coat: '#1c1c20', accent: '#d8b25a', pants: '#7a7250' },
+    favoriteRooms: ['dining', 'game_room'],
+    rules: {},
+  },
+  {
+    id: 'npc_26_monica', gender: 'f', age: 21, job: '地下アイドル',
+    profile: '愛嬌たっぷりの地下アイドル。自分から男にのめり込み、うまくいかないと言いふらす。',
+    secret: 'センターになれず、内緒の恋を言いふらしてグループを解散させた。',
+    palette: { hair: '#a8d4b8', skin: '#fae4d8', coat: '#f4f2ee', accent: '#1a1a1e', pants: '#24242a' },
+    favoriteRooms: ['dining', 'talk_room'],
+    rules: {},
+  },
 ];
 
 // ---- 表示名（内部ID → 名前）。改名は npc_names.json だけで行う ----
@@ -375,7 +394,7 @@ const ALL_DEFS: CharacterDef[] = BASE.map((b) => {
  * 抽選・図鑑には出さない
  */
 export const RETIRED_IDS: readonly NpcId[] = ['npc_08_dojima', 'npc_12_kuze'];
-/** 候補の全員（参加者の抽選の元。ユリウスなど 2 周目の人は入れない）。2026-12-09 から 15 人、2026-12-17 にワット（オタク）が入って 16 人 */
+/** 候補の全員（参加者の抽選の元。ユリウスなど 2 周目の人は入れない）。2026-12-09 から 15 人、2026-12-17 にワット（オタク）が入って 16 人、同日レックス・モニカで 18 人 */
 export const POOL_NPCS: CharacterDef[] = ALL_DEFS.filter((n) => !RETIRED_IDS.includes(n.id));
 export const POOL_IDS: NpcId[] = POOL_NPCS.map((n) => n.id);
 

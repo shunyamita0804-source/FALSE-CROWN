@@ -649,6 +649,78 @@
       },
       "reputationWeight": 0.7,
       "tier": "normal"
+    },
+    {
+      "id": "npc_25_rex",
+      "name": "レックス",
+      "ability": {
+        "logic": 2,
+        "strategy": 3,
+        "memory": 4,
+        "negotiation": 3,
+        "acting": 2,
+        "observation": 5,
+        "luck": 7
+      },
+      "basePrices": {
+        "ALLIANCE": 2,
+        "SELL_INFO": 2,
+        "RECRUIT": 2,
+        "PLAN": 1
+      },
+      "secretDay": 5,
+      "secretTrust": 75,
+      "secretEvidenceKey": "evidence_npc_25_rex",
+      "secret": "元カノを「捨てた」と言い張るが、本当は彼女の方が地元を出て逃げた",
+      "goal": "誰にも頭を下げずに勝つ。狙った女は押せば落ちると思っている。",
+      "utilityWeights": {
+        "survival": 1.0,
+        "futureAdvantage": 0.7,
+        "pieceValue": 1.1,
+        "relationship": 0.8,
+        "personalGoal": 1.3,
+        "exploration": 0.7,
+        "risk": 0.6,
+        "time": 1.0
+      },
+      "reputationWeight": 0.6,
+      "tier": "normal"
+    },
+    {
+      "id": "npc_26_monica",
+      "name": "モニカ",
+      "ability": {
+        "logic": 4,
+        "strategy": 6,
+        "memory": 7,
+        "negotiation": 6,
+        "acting": 6,
+        "observation": 7,
+        "luck": 4
+      },
+      "basePrices": {
+        "ALLIANCE": 1,
+        "SELL_INFO": 1,
+        "RECRUIT": 2,
+        "PLAN": 2
+      },
+      "secretDay": 4,
+      "secretTrust": 65,
+      "secretEvidenceKey": "evidence_npc_26_monica",
+      "secret": "センターになれず、内緒の恋を言いふらしてグループを解散させた",
+      "goal": "誰かにいちばんに選ばれる。選ばれなければ、みんなに分からせる。",
+      "utilityWeights": {
+        "survival": 1.0,
+        "futureAdvantage": 0.9,
+        "pieceValue": 0.9,
+        "relationship": 1.4,
+        "personalGoal": 1.2,
+        "exploration": 1.0,
+        "risk": 0.9,
+        "time": 1.0
+      },
+      "reputationWeight": 1.1,
+      "tier": "normal"
     }
   ]
 }

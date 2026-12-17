@@ -90,6 +90,8 @@ export const ATTITUDE: Partial<Record<NpcId, Attitude>> = {
   npc_09_asahina: 'nervous', npc_20_marlene: 'nervous', npc_05_shiraishi: 'nervous',
   npc_02_kanzaki: 'cold', npc_15_helena: 'cold', npc_16_yulia: 'cold',
   npc_17_allen: 'fan', npc_24_watt: 'fan',
+  // レックス＝カメラなど気にしない（映り慣れていないが物おじしない）、モニカ＝カメラを意識して泣く・騒ぐ（2026-12-17）
+  npc_25_rex: 'used', npc_26_monica: 'fame',
 };
 export const attitudeOf = (id: CharId): Attitude => (id === 'hero' ? 'fame' : ATTITUDE[id as NpcId] ?? 'used');
 /** 態度ごとの、見ている人の付きやすさ（映り方） */
@@ -654,7 +656,7 @@ const DRINK_OF: Partial<Record<NpcId, Drink>> = {
   npc_19_celine: 'champagne', npc_18_lance: 'cocktail', npc_10_kujo: 'wine', npc_06_kiryu: 'softdrink', npc_04_mido: 'wine',
   npc_05_shiraishi: 'cocktail', npc_03_kurose: 'cocktail', npc_17_allen: 'beer', npc_16_yulia: 'softdrink', npc_09_asahina: 'softdrink',
   npc_02_kanzaki: 'wine', npc_07_tachibana: 'beer', npc_15_helena: 'wine', npc_20_marlene: 'beer', npc_11_kisaragi: 'champagne',
-  npc_24_watt: 'softdrink',
+  npc_24_watt: 'softdrink', npc_25_rex: 'beer', npc_26_monica: 'cocktail',
 };
 export const drinkOf = (id: CharId): Drink => DRINK_OF[id as NpcId] ?? 'wine';
 

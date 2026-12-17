@@ -6104,6 +6104,676 @@
       "event": "timeout",
       "text": "あ、時間……。続きは、また今度で。",
       "condition": {}
+    },
+    {
+      "id": "npc_25_rex.greeting.01",
+      "npcId": "npc_25_rex",
+      "event": "greeting",
+      "text": "おう。朝から辛気くせえ顔すんなよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.greeting.02",
+      "npcId": "npc_25_rex",
+      "event": "greeting",
+      "text": "起きたか。俺はもう腕立て二百回終わったぞ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.alliance_offer.01",
+      "npcId": "npc_25_rex",
+      "event": "alliance_offer",
+      "text": "俺と組め。頭はお前、腕っぷしは俺。それで勝てる。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.alliance_offer.02",
+      "npcId": "npc_25_rex",
+      "event": "alliance_offer",
+      "text": "組むなら俺にしとけ。ほかのやつは、いざって時に逃げるぞ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.accept.01",
+      "npcId": "npc_25_rex",
+      "event": "accept",
+      "text": "おう、乗った。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.accept.02",
+      "npcId": "npc_25_rex",
+      "event": "accept",
+      "text": "決まりだな。裏切んなよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.reject_price.01",
+      "npcId": "npc_25_rex",
+      "event": "reject_price",
+      "text": "は？ 高えよ。なめてんのか。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.reject_price.02",
+      "npcId": "npc_25_rex",
+      "event": "reject_price",
+      "text": "その値段なら、いらねえ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.reject_principle.01",
+      "npcId": "npc_25_rex",
+      "event": "reject_principle",
+      "text": "こそこそやんのは性に合わねえ。パスだ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.reject_principle.02",
+      "npcId": "npc_25_rex",
+      "event": "reject_principle",
+      "text": "それは汚ねえだろ。俺はやらねえ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.counter.01",
+      "npcId": "npc_25_rex",
+      "event": "counter",
+      "text": "半分だ。それ以上は出さねえ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.counter.02",
+      "npcId": "npc_25_rex",
+      "event": "counter",
+      "text": "もう一声いけるだろ。……いけるよな？",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.info_offer.01",
+      "npcId": "npc_25_rex",
+      "event": "info_offer",
+      "text": "おい、いいこと教えてやろうか。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.info_offer.02",
+      "npcId": "npc_25_rex",
+      "event": "info_offer",
+      "text": "あいつ、さっき俺の前で目ぇそらした。何か隠してんぞ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.trust_high.01",
+      "npcId": "npc_25_rex",
+      "event": "trust_high",
+      "text": "お前の言うことなら、聞いてやる。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.trust_high.02",
+      "npcId": "npc_25_rex",
+      "event": "trust_high",
+      "text": "お前は俺の前で引かなかった。……それで十分だ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.trust_low.01",
+      "npcId": "npc_25_rex",
+      "event": "trust_low",
+      "text": "……お前、何か隠してんな。顔に出てんぞ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.trust_low.02",
+      "npcId": "npc_25_rex",
+      "event": "trust_low",
+      "text": "今のうちに言っとくぞ。裏切ったら、許さねえ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.betrayal_observed.01",
+      "npcId": "npc_25_rex",
+      "event": "betrayal_observed",
+      "text": "約束破ったな。……顔、覚えたぞ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.betrayal_observed.02",
+      "npcId": "npc_25_rex",
+      "event": "betrayal_observed",
+      "text": "俺の前で約束破るとか、いい度胸だな。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.main_win.01",
+      "npcId": "npc_25_rex",
+      "event": "main_win",
+      "text": "見たか！ これが俺だよ！",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.main_win.02",
+      "npcId": "npc_25_rex",
+      "event": "main_win",
+      "text": "当然だろ。誰に勝ったと思ってんだ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.main_low.01",
+      "npcId": "npc_25_rex",
+      "event": "main_low",
+      "text": "……ちっ。頭使うやつは、性に合わねえ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.main_low.02",
+      "npcId": "npc_25_rex",
+      "event": "main_low",
+      "text": "今日のはノーカンだ。誰にも言うなよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.prison_before.01",
+      "npcId": "npc_25_rex",
+      "event": "prison_before",
+      "text": "奈落？ 上等だ。全員ぶっ倒してやる。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.prison_before.02",
+      "npcId": "npc_25_rex",
+      "event": "prison_before",
+      "text": "負けたら終わり？ ……燃えてきたじゃねえか。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.prison_survive.01",
+      "npcId": "npc_25_rex",
+      "event": "prison_survive",
+      "text": "残ったぞ。当たり前だろ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.prison_survive.02",
+      "npcId": "npc_25_rex",
+      "event": "prison_survive",
+      "text": "俺に入れたやつ、全員覚えたからな。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.eliminated.01",
+      "npcId": "npc_25_rex",
+      "event": "eliminated",
+      "text": "……ここまでかよ。……頭は下げねえぞ。最後まで。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.eliminated.02",
+      "npcId": "npc_25_rex",
+      "event": "eliminated",
+      "text": "ふざけんな……。……まあいい。外で会ったら、覚えとけよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.secret.01",
+      "npcId": "npc_25_rex",
+      "event": "secret",
+      "text": "……誰にも言うなよ。俺、字を読むのが遅えんだ。紙を前にすると、頭が真っ白になる。ガキの頃から、怒鳴ってごまかしてきた。……笑ったら、ぶっ飛ばす。",
+      "condition": {
+        "secretUnlocked": true
+      }
+    },
+    {
+      "id": "npc_25_rex.npc_trade.01",
+      "npcId": "npc_25_rex",
+      "event": "npc_trade",
+      "text": "条件は先に言え。あとからぐだぐだ言うやつは嫌いだ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.investigate.01",
+      "npcId": "npc_25_rex",
+      "event": "investigate",
+      "text": "見てくる。どかねえやつは、どかすだけだ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.loan_request.01",
+      "npcId": "npc_25_rex",
+      "event": "loan_request",
+      "text": "おい、ちょっと貸せ。必ず返す。……俺は約束は守る。たまにな。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.repay_refused.01",
+      "npcId": "npc_25_rex",
+      "event": "repay_refused",
+      "text": "期限、過ぎてんぞ。……分かってんだろうな。",
+      "condition": {
+        "paymentOverdueObserved": true
+      }
+    },
+    {
+      "id": "npc_25_rex.gift_received.01",
+      "npcId": "npc_25_rex",
+      "event": "gift_received",
+      "text": "……俺に？ ……おう。もらっとく。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.promise_fulfilled.01",
+      "npcId": "npc_25_rex",
+      "event": "promise_fulfilled",
+      "text": "守ったのか。……へえ。見直した。",
+      "condition": {
+        "observedFulfillment": true
+      }
+    },
+    {
+      "id": "npc_25_rex.report_received.01",
+      "npcId": "npc_25_rex",
+      "event": "report_received",
+      "text": "誰から聞いた。名前を言え。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.plan_request.01",
+      "npcId": "npc_25_rex",
+      "event": "plan_request",
+      "text": "作戦はお前が決めろ。俺は言われたとこを、ぶっ壊す。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.success_payment.01",
+      "npcId": "npc_25_rex",
+      "event": "success_payment",
+      "text": "約束の分だ。数えろ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.day_end.01",
+      "npcId": "npc_25_rex",
+      "event": "day_end",
+      "text": "寝る。……邪魔すんなよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.final_before.01",
+      "npcId": "npc_25_rex",
+      "event": "final_before",
+      "text": "最後か。……誰にも、頭は下げねえ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.subgame_invite.01",
+      "npcId": "npc_25_rex",
+      "event": "subgame_invite",
+      "text": "遊戯室行くぞ。腕相撲だ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.hidden_invite.01",
+      "npcId": "npc_25_rex",
+      "event": "hidden_invite",
+      "text": "部屋来いよ。話がある。……変な意味じゃねえ。たぶんな。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.info_uncertain.01",
+      "npcId": "npc_25_rex",
+      "event": "info_uncertain",
+      "text": "知らねえ。……でも、怪しいやつの顔は分かる。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.exit.01",
+      "npcId": "npc_25_rex",
+      "event": "exit",
+      "text": "おう、じゃあな。",
+      "condition": {}
+    },
+    {
+      "id": "npc_25_rex.timeout.01",
+      "npcId": "npc_25_rex",
+      "event": "timeout",
+      "text": "時間か。……続きは、また今度だ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.greeting.01",
+      "npcId": "npc_26_monica",
+      "event": "greeting",
+      "text": "おはよっ！ 今日のモニカ、かわいい？",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.greeting.02",
+      "npcId": "npc_26_monica",
+      "event": "greeting",
+      "text": "おはよー。ねえ、昨日の夜、誰と話してた？ ……ううん、なんとなく。",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.alliance_offer.01",
+      "npcId": "npc_26_monica",
+      "event": "alliance_offer",
+      "text": "ねえねえ、モニカと組も？ 一人はやだもん。",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.alliance_offer.02",
+      "npcId": "npc_26_monica",
+      "event": "alliance_offer",
+      "text": "モニカ、人のことよく見てるんだよ。誰が誰と仲いいか、全部知ってるの。……役に立つでしょ？",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.accept.01",
+      "npcId": "npc_26_monica",
+      "event": "accept",
+      "text": "やったっ！ 約束だよ？",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.accept.02",
+      "npcId": "npc_26_monica",
+      "event": "accept",
+      "text": "うんっ。……途中で裏切ったら、泣いちゃうからね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.reject_price.01",
+      "npcId": "npc_26_monica",
+      "event": "reject_price",
+      "text": "えー、高いよぉ。モニカ、お金ないの。",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.reject_price.02",
+      "npcId": "npc_26_monica",
+      "event": "reject_price",
+      "text": "その値段は、ちょっと……ごめんね？",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.reject_principle.01",
+      "npcId": "npc_26_monica",
+      "event": "reject_principle",
+      "text": "そういうのは、やめとく。バレた時、モニカが悪者にされちゃう。",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.reject_principle.02",
+      "npcId": "npc_26_monica",
+      "event": "reject_principle",
+      "text": "……それ、ひどくない？ モニカは乗らないよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.counter.01",
+      "npcId": "npc_26_monica",
+      "event": "counter",
+      "text": "半分なら、いいよ？",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.counter.02",
+      "npcId": "npc_26_monica",
+      "event": "counter",
+      "text": "ねえ、もうちょっとだけ……だめ？",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.info_offer.01",
+      "npcId": "npc_26_monica",
+      "event": "info_offer",
+      "text": "ねえ、誰にも言わないでね、でも……聞きたい？",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.info_offer.02",
+      "npcId": "npc_26_monica",
+      "event": "info_offer",
+      "text": "あの二人、昨日の夜、廊下で十分も話してたよ。……ふふ、どう思う？",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.trust_high.01",
+      "npcId": "npc_26_monica",
+      "event": "trust_high",
+      "text": "キミのことなら、信じるよ。……ほんとだよ？",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.trust_high.02",
+      "npcId": "npc_26_monica",
+      "event": "trust_high",
+      "text": "キミだけは、モニカのこと置いていかないよね？",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.trust_low.01",
+      "npcId": "npc_26_monica",
+      "event": "trust_low",
+      "text": "……ねえ、今のどういう意味？",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.trust_low.02",
+      "npcId": "npc_26_monica",
+      "event": "trust_low",
+      "text": "ふーん。……モニカ、ちゃんと覚えてるからね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.betrayal_observed.01",
+      "npcId": "npc_26_monica",
+      "event": "betrayal_observed",
+      "text": "……約束、破ったね。……みんなに話しちゃおっかな。",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.betrayal_observed.02",
+      "npcId": "npc_26_monica",
+      "event": "betrayal_observed",
+      "text": "……ひどい。モニカ、信じてたのに。",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.main_win.01",
+      "npcId": "npc_26_monica",
+      "event": "main_win",
+      "text": "勝ったぁ！ ねえ、カメラ撮ってた？ 今の撮ってた？",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.main_win.02",
+      "npcId": "npc_26_monica",
+      "event": "main_win",
+      "text": "見てた？ 今日のモニカ、真ん中だったよね！",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.main_low.01",
+      "npcId": "npc_26_monica",
+      "event": "main_low",
+      "text": "……なんで。モニカ、がんばったのに。",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.main_low.02",
+      "npcId": "npc_26_monica",
+      "event": "main_low",
+      "text": "……いつもこうなの。端っこ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.prison_before.01",
+      "npcId": "npc_26_monica",
+      "event": "prison_before",
+      "text": "奈落……？ やだ、こわい……。ねえ、一緒にいて？",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.prison_before.02",
+      "npcId": "npc_26_monica",
+      "event": "prison_before",
+      "text": "負けたら終わり……。……モニカ、まだ何も見せてないのに。",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.prison_survive.01",
+      "npcId": "npc_26_monica",
+      "event": "prison_survive",
+      "text": "残った……！ ねえ、泣いてもいい？ カメラの前で。",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.prison_survive.02",
+      "npcId": "npc_26_monica",
+      "event": "prison_survive",
+      "text": "残ったよ。……誰がモニカに入れたか、ちゃんと聞いてたからね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.eliminated.01",
+      "npcId": "npc_26_monica",
+      "event": "eliminated",
+      "text": "……うそ。ここで終わり？ ……ねえ、最後くらい、ちゃんと撮って。",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.eliminated.02",
+      "npcId": "npc_26_monica",
+      "event": "eliminated",
+      "text": "……またモニカだけ、選ばれないんだね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.secret.01",
+      "npcId": "npc_26_monica",
+      "event": "secret",
+      "text": "グループにいた時ね、運営の人と内緒で付き合ってたの。……でも、内緒にしてたの、モニカだけじゃなかった。だから全部ファンに話したの。そしたら、グループがなくなっちゃった。……本当のこと言っただけなのに、みんなモニカのせいだって。",
+      "condition": {
+        "secretUnlocked": true
+      }
+    },
+    {
+      "id": "npc_26_monica.npc_trade.01",
+      "npcId": "npc_26_monica",
+      "event": "npc_trade",
+      "text": "条件、先に決めよ？ あとで言った言わないって、モニカ一番嫌い。",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.investigate.01",
+      "npcId": "npc_26_monica",
+      "event": "investigate",
+      "text": "見てくるね。……人の顔見るの、得意なの。",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.loan_request.01",
+      "npcId": "npc_26_monica",
+      "event": "loan_request",
+      "text": "ねえ、ちょっとだけ貸して？ ちゃんと返すから。……ほんとだよ？",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.repay_refused.01",
+      "npcId": "npc_26_monica",
+      "event": "repay_refused",
+      "text": "期限、過ぎてるよ？ ……モニカ、日付ちゃんと覚えてるからね。",
+      "condition": {
+        "paymentOverdueObserved": true
+      }
+    },
+    {
+      "id": "npc_26_monica.gift_received.01",
+      "npcId": "npc_26_monica",
+      "event": "gift_received",
+      "text": "えっ、モニカに？ ……うれしい。大事にするね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.promise_fulfilled.01",
+      "npcId": "npc_26_monica",
+      "event": "promise_fulfilled",
+      "text": "守ってくれたんだ……。そういう人、初めてかも。",
+      "condition": {
+        "observedFulfillment": true
+      }
+    },
+    {
+      "id": "npc_26_monica.report_received.01",
+      "npcId": "npc_26_monica",
+      "event": "report_received",
+      "text": "それ、誰から聞いたの？ ……ねえ、教えて？",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.plan_request.01",
+      "npcId": "npc_26_monica",
+      "event": "plan_request",
+      "text": "作戦、キミが決めて？ モニカ、ちゃんと合わせるから。",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.success_payment.01",
+      "npcId": "npc_26_monica",
+      "event": "success_payment",
+      "text": "約束の分だよ。……ちゃんと数えてね？",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.day_end.01",
+      "npcId": "npc_26_monica",
+      "event": "day_end",
+      "text": "もう寝るね。……ねえ、夢に出てきてもいい？",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.final_before.01",
+      "npcId": "npc_26_monica",
+      "event": "final_before",
+      "text": "最後だね。……ねえ、モニカのこと、見ててね。最後まで。",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.subgame_invite.01",
+      "npcId": "npc_26_monica",
+      "event": "subgame_invite",
+      "text": "遊戯室、行こ？ 二人で遊ぼ？",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.hidden_invite.01",
+      "npcId": "npc_26_monica",
+      "event": "hidden_invite",
+      "text": "ねえ、あとでお部屋来て？ 見せたいものがあるの。",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.info_uncertain.01",
+      "npcId": "npc_26_monica",
+      "event": "info_uncertain",
+      "text": "まだ分かんない。……でも、見てるよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.exit.01",
+      "npcId": "npc_26_monica",
+      "event": "exit",
+      "text": "うん、またねっ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_26_monica.timeout.01",
+      "npcId": "npc_26_monica",
+      "event": "timeout",
+      "text": "あ、時間……。続きは、また今度ね？",
+      "condition": {}
     }
   ]
 }

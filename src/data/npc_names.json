@@ -286,6 +286,30 @@
         "name": "Watt",
         "short": "Watt"
       }
+    },
+    "npc_25_rex": {
+      "status": "renamed",
+      "ja": {
+        "name": "レックス",
+        "short": "レックス",
+        "kana": ""
+      },
+      "en": {
+        "name": "Rex",
+        "short": "Rex"
+      }
+    },
+    "npc_26_monica": {
+      "status": "renamed",
+      "ja": {
+        "name": "モニカ",
+        "short": "モニカ",
+        "kana": ""
+      },
+      "en": {
+        "name": "Monica",
+        "short": "Monica"
+      }
     }
   }
 }

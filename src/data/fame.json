@@ -70,7 +70,9 @@
     "npc_18_lance": { "fame": "none" },
     "npc_19_celine": { "fame": "none" },
     "npc_20_marlene": { "fame": "none" },
-    "npc_24_watt": { "fame": "none" }
+    "npc_24_watt": { "fame": "none" },
+    "npc_25_rex": {"fame": "none"},
+    "npc_26_monica": {"fame": "none"}
   },
   "reactions": {
     "npc_06_kiryu": [
@@ -125,7 +127,8 @@
       { "by": "npc_18_lance", "e": "smirk", "text": "プロゲーマー？ ……モテそうじゃん。", "reply": "モ、モテねえよ！", "re": "surprise" },
       { "by": "npc_20_marlene", "e": "smile", "text": "ゲーム？ うちの子もずっとやってるのよ。" },
       { "by": "npc_16_yulia", "e": "normal", "text": "あの人、たぶん強いよ。" },
-      { "by": "npc_24_watt", "e": "surprise", "text": "あ、前に{short:npc_03_kurose}ちゃんとコラボしてた人ですよね。あの回、僕、アーカイブを三回見ました。", "reply": "マジ？ 三回は多くね？", "re": "surprise" }
+      { "by": "npc_24_watt", "e": "surprise", "text": "あ、前に{short:npc_03_kurose}ちゃんとコラボしてた人ですよね。あの回、僕、アーカイブを三回見ました。", "reply": "マジ？ 三回は多くね？", "re": "surprise" },
+      {"by": "npc_25_rex", "e": "smirk", "text": "金髪かよ。かぶってんな。", "reply": "……っす。", "re": "wary"}
     ],
     "npc_11_kisaragi": [
       {
@@ -195,7 +198,9 @@
         "by": "npc_24_watt",
         "e": "surprise",
         "text": "……ドラマの人だ。実物、フィギュアにしたら映えそう……。"
-      }
+      },
+      {"by": "npc_26_monica", "e": "blush", "text": "ドラマの人だ……！ ねえ、あとでお話しさせてください！"},
+      {"by": "npc_25_rex", "e": "smirk", "text": "女優か。……気取ってんな。", "reply": "あら。気取るのも仕事なのよ。", "re": "smirk"}
     ],
     "npc_04_mido": [
       {
@@ -292,7 +297,9 @@
       },
       { "by": "npc_17_allen", "e": "smile", "text": "あ、知ってる！ 配信、たまに見てるよ。……いや、マジで。", "reply": "えっ、ほんとですか!? うれしい！", "re": "smile" },
       { "by": "npc_20_marlene", "e": "smile", "text": "あら、かわいい！ うちの娘が好きな子だわ。", "reply": "わあ、ありがとうございます！", "re": "smile" },
-      { "by": "npc_16_yulia", "e": "normal", "text": "あの子、かわいいね。" }
+      { "by": "npc_16_yulia", "e": "normal", "text": "あの子、かわいいね。" },
+      {"by": "npc_26_monica", "e": "smile", "text": "えーっ、本物の{short:npc_03_kurose}ちゃん!? すごーい、モニカ大ファンなの！", "reply": "わ、ありがとうございます……！", "re": "smile"},
+      {"by": "npc_25_rex", "e": "smirk", "text": "配信の女か。実物のほうがいいじゃねえか。", "reply": "……あ、ありがとうございます……。", "re": "wary"}
     ],
     "npc_07_tachibana": [
       {
@@ -612,7 +619,9 @@
       { "by": "npc_18_lance", "e": "sp_smitten", "text": "{player}{chan}！ うわ、かわいい〜！ 今夜、ちょっと話さない？", "hero": "f" },
       { "by": "npc_19_celine", "e": "sp_devil", "text": "{player}くん？ ……いやん、イケメンさんだ♡", "hero": "m" },
       { "by": "npc_19_celine", "e": "normal", "text": "……ふーん。よろしく。", "hero": "f" },
-      { "by": "npc_24_watt", "e": "smile", "text": "{player}さん、ですね。……覚えました。僕、一度聞いた名前は忘れないので、へへ。" }
+      { "by": "npc_24_watt", "e": "smile", "text": "{player}さん、ですね。……覚えました。僕、一度聞いた名前は忘れないので、へへ。" },
+      {"by": "npc_25_rex", "e": "smirk", "text": "{player}な。……覚えといてやるよ。"},
+      {"by": "npc_26_monica", "e": "smile", "text": "{player}{chan}、よろしくねっ！ モニカ、名前覚えるの得意なんだ。"}
     ],
     "npc_15_helena": [
       {
@@ -673,7 +682,8 @@
       },
       { "by": "npc_20_marlene", "e": "smile", "text": "先生なの？ うちの子もお世話になってます、なんてね。", "reply": "……あなたの子どもを、教えた覚えはないわ。", "re": "normal" },
       { "by": "npc_16_yulia", "e": "normal", "text": "この人、ちょっと好きかも。" },
-      { "by": "npc_19_celine", "e": "normal", "text": "……ふーん。" }
+      { "by": "npc_19_celine", "e": "normal", "text": "……ふーん。" },
+      {"by": "npc_25_rex", "e": "smirk", "text": "お前、怖え顔してんな。笑えよ。", "reply": "笑う理由がないもの。", "re": "wary"}
     ],
     "npc_17_allen": [
       { "by": "npc_06_kiryu", "e": "smirk", "text": "その目、ゲーマーの目だな。", "reply": "分かる？ ゲームは何でも好きだよ。勝ち負けがはっきりしてるから。", "re": "smile" },
@@ -681,7 +691,8 @@
       { "by": "npc_07_tachibana", "e": "smile", "text": "若いっていいねぇ！ その熱、分けてほしいよ！", "reply": "{short:npc_07_tachibana}さんだって、まだまだ若いっすよ！", "re": "smile" },
       { "by": "npc_16_yulia", "e": "normal", "text": "あなたには負けないから。", "reply": "そっちこそ。……負けねえからな。", "re": "smirk" },
       { "by": "npc_20_marlene", "e": "smile", "text": "あら、元気な子ねえ。ちゃんと食べてる？", "reply": "え、あ、はい！ ……たぶん！", "re": "surprise" },
-      { "by": "npc_02_kanzaki", "e": "think", "text": "この番組を、全部見ている……。研究熱心ですね。", "reply": "研究っていうか、ただのファンっす！", "re": "smile" }
+      { "by": "npc_02_kanzaki", "e": "think", "text": "この番組を、全部見ている……。研究熱心ですね。", "reply": "研究っていうか、ただのファンっす！", "re": "smile" },
+      {"by": "npc_26_monica", "e": "blush", "text": "番組好きなんだ！ モニカも、番組の人になりたいの！", "reply": "マジで!? 仲間じゃん！", "re": "smile"}
     ],
     "npc_16_yulia": [
       { "by": "npc_05_shiraishi", "e": "think", "text": "人を見る時、目が先に動きますね。顔より先に、手を見ている。", "reply": "それ、あなたもでしょ。", "re": "wary" },
@@ -689,7 +700,8 @@
       { "by": "npc_11_kisaragi", "e": "smile", "text": "その子、いい顔してるじゃない。", "reply": "どうも。ありがとう。", "re": "normal" },
       { "by": "npc_17_allen", "e": "think", "text": "……なんか、俺と同じ匂いがするな。", "reply": "一緒にしないでくれる？", "re": "wary" },
       { "by": "npc_20_marlene", "e": "sad", "text": "あら、細いわねえ。ちゃんと食べてるの？", "reply": "ちゃんと食べてるよ。", "re": "normal" },
-      { "by": "npc_09_asahina", "e": "smile", "text": "かっこいい……！ ライダース似合いますね！", "reply": "ありがと。けっこう気に入ってるんだ。", "re": "smile" }
+      { "by": "npc_09_asahina", "e": "smile", "text": "かっこいい……！ ライダース似合いますね！", "reply": "ありがと。けっこう気に入ってるんだ。", "re": "smile" },
+      {"by": "npc_25_rex", "e": "smirk", "text": "……いいじゃねえか。俺の好みだ。", "reply": "……っ。", "re": "sp_fear"}
     ],
     "npc_18_lance": [
       { "by": "npc_11_kisaragi", "e": "smirk", "text": "かわいい子。……私には無理よ？", "reply": "え、まだ何も言ってないっす！", "re": "surprise" },
@@ -697,7 +709,8 @@
       { "by": "npc_09_asahina", "e": "smile", "text": "美容師さん！ 私も切ってほしいです！", "reply": "いいよ〜、{short:npc_09_asahina}ちゃんなら特別料金ね！", "re": "smile" },
       { "by": "npc_17_allen", "e": "think", "text": "軽っ。……でも、ああいうのが一番読めないんだよな。" },
       { "by": "npc_16_yulia", "e": "normal", "text": "なんか、軽そうな人。", "reply": "あはは、よく言われる〜。", "re": "smile" },
-      { "by": "npc_15_helena", "e": "wary", "text": "……近寄らないで。", "reply": "ひど〜い！ まだ何もしてないのに！", "re": "sad" }
+      { "by": "npc_15_helena", "e": "wary", "text": "……近寄らないで。", "reply": "ひど〜い！ まだ何もしてないのに！", "re": "sad" },
+      {"by": "npc_26_monica", "e": "blush", "text": "美容師さん！ ……ねえ、モニカの前髪、見てほしいな。"}
     ],
     "npc_19_celine": [
       { "by": "npc_04_mido", "e": "smirk", "text": "いい目だ。値段の付け方を知っている。", "reply": "ふふ、ありがと♡ おじさまも、高そう♡", "re": "smirk" },
@@ -706,7 +719,9 @@
       { "by": "npc_17_allen", "e": "wary", "text": "かわいい……けど、なんか危ない気がする。" },
       { "by": "npc_20_marlene", "e": "sad", "text": "あらまあ、かわいい子。……でも、危なっかしいわねえ。", "reply": "おばさん、心配性〜。", "re": "smirk" },
       { "by": "npc_16_yulia", "e": "normal", "text": "あの子、目が笑ってないよ。" },
-      { "by": "npc_24_watt", "e": "surprise", "text": "……かわいい。かわいい、かわいい……。" }
+      { "by": "npc_24_watt", "e": "surprise", "text": "……かわいい。かわいい、かわいい……。" },
+      {"by": "npc_26_monica", "e": "sp_dark", "text": "……ふーん。かわいいね。"},
+      {"by": "npc_25_rex", "e": "smirk", "text": "お、いい女。"}
     ],
     "npc_20_marlene": [
       { "by": "npc_07_tachibana", "e": "smile", "text": "お母さん！ ……あ、ごめん、なんか実家の匂いがする！", "reply": "あら、誰がお母さんよ。……でも、うれしいわ。", "re": "smile" },
@@ -780,8 +795,12 @@
         "by": "npc_19_celine",
         "e": "normal",
         "text": "……ふーん。"
-      }
-    ]
+      },
+      {"by": "npc_25_rex", "e": "smirk", "text": "……なんだ、そのTシャツ。", "reply": "へ、へへ……す、すみません。", "re": "sp_fawn"},
+      {"by": "npc_26_monica", "e": "smile", "text": "原型師さん！ ねえ、モニカのフィギュアも作れる？", "reply": "つ、作れます……！ ぜ、ぜひ……！", "re": "sp_dere"}
+    ],
+    "npc_25_rex": [{"by": "npc_06_kiryu", "e": "wary", "text": "……うわ、でけえ。解体って、あの重機の？", "reply": "重機なんかいらねえよ。ハンマー一本で十分だ。", "re": "smirk"}, {"by": "npc_07_tachibana", "e": "surprise", "text": "十億で頭下げない人生！ かっこいい！ ……俺は毎日下げてるけどね！", "reply": "お前は一生下げてろ。", "re": "smirk"}, {"by": "npc_20_marlene", "e": "wary", "text": "あらやだ。「女はみんな覚えとけ」って、どういう意味かしら。", "reply": "そのまんまの意味だよ、おばさん。", "re": "smirk"}, {"by": "npc_15_helena", "e": "wary", "text": "……最初の一言で、全部分かる人っているのね。"}, {"by": "npc_16_yulia", "e": "sp_fear", "text": "…………。"}, {"by": "npc_10_kujo", "e": "smirk", "text": "いい体してるな。賭けの相手には向かねえが。", "reply": "あ？ やってみるか？", "re": "anger"}, {"by": "npc_17_allen", "e": "wary", "text": "……ああいうやつ、番組だと最初に目立って、途中で落ちるんだよな。"}, {"by": "npc_19_celine", "e": "smirk", "text": "ふーん。わかりやすい人。……扱いやすそう♡"}, {"by": "npc_04_mido", "e": "smirk", "text": "ほう。頭を下げない、か。下げさせるのが楽しみだ。", "reply": "やってみろよ、おっさん。", "re": "anger"}, {"by": "npc_03_kurose", "e": "wary", "text": "……あ、あの、よろしくお願いします……。"}, {"by": "npc_24_watt", "e": "sp_fawn", "text": "よ、よろしくお願いします！ へへ、へへ……。", "reply": "おう。……お前、パシリ顔してんな。", "re": "smirk"}],
+    "npc_26_monica": [{"by": "npc_03_kurose", "e": "smile", "text": "アイドルさん！ わたしも配信やってるんです、よろしくお願いします！", "reply": "えーっ、うれしい！ 仲良くしてねっ、{short:npc_03_kurose}ちゃん！", "re": "smile"}, {"by": "npc_07_tachibana", "e": "smile", "text": "アイドル！ 握手会あるの？ 並んじゃう！", "reply": "ほんと!? 一番前に並んでね！", "re": "smile"}, {"by": "npc_17_allen", "e": "smile", "text": "地下アイドルって、ライブハウスでやるやつだよな！ 番組でも見たことある！", "reply": "見ててくれたの!? ……え、モニカのこと？", "re": "blush"}, {"by": "npc_24_watt", "e": "sp_dere", "text": "……緑の髪。どこかで……対バンで、見たかもしれないです。", "reply": "え、ほんと!? モニカのファン!?", "re": "blush"}, {"by": "npc_19_celine", "e": "smirk", "text": "……かわいいけど、ちょっと必死すぎない？", "reply": "……今、なんて言った？", "re": "sp_dark"}, {"by": "npc_11_kisaragi", "e": "normal", "text": "あら、アイドル。……カメラの位置、よく分かってるのね。"}, {"by": "npc_05_shiraishi", "e": "think", "text": "……笑顔の作り方が、とても上手ですね。上手すぎるくらい。"}, {"by": "npc_18_lance", "e": "smirk", "text": "緑の髪、似合ってんじゃん。今度、毛先そろえてあげよっか？", "reply": "え、いいの!? ……それってデート？", "re": "blush"}, {"by": "npc_20_marlene", "e": "smile", "text": "あらあら、かわいらしい。ちゃんと食べてる？ 細すぎるわよ。", "reply": "えへへ、アイドルだもん。", "re": "smile"}, {"by": "npc_16_yulia", "e": "normal", "text": "……元気だね。"}, {"by": "npc_25_rex", "e": "smirk", "text": "アイドルか。……悪くねえな。", "reply": "……え、えへへ。ありがと……。", "re": "sp_fear"}]
   },
   "generic": {
     "famous": {
@@ -802,7 +821,9 @@
       "npc_18_lance": "うわ、{who}じゃん！ 本物、やば〜！",
       "npc_19_celine": "え、{who}？ ……ふーん、本物なんだ。",
       "npc_20_marlene": "あらまあ、{who}さん！ テレビで見てるわよ！",
-      "npc_24_watt": "あっ、{who}さん……！ 配信の切り抜きで、何回も見てます……！"
+      "npc_24_watt": "あっ、{who}さん……！ 配信の切り抜きで、何回も見てます……！",
+      "npc_25_rex": "へえ、{who}か。テレビで見たことあるわ。",
+      "npc_26_monica": "えっ、{who}さん!? ……本物……すごーい。いいなあ……。"
     },
     "known": {
       "npc_02_kanzaki": "お名前は、どこかで拝見しました。",
@@ -822,7 +843,9 @@
       "npc_18_lance": "あれ、どっかで見たことあるかも〜。",
       "npc_19_celine": "……なんか、見たことあるかも。",
       "npc_20_marlene": "あら、どこかでお見かけしたような……。",
-      "npc_24_watt": "……あの人、どこかで見たような。たぶん、何かの切り抜きで。"
+      "npc_24_watt": "……あの人、どこかで見たような。たぶん、何かの切り抜きで。",
+      "npc_25_rex": "……どっかで見た顔だな。",
+      "npc_26_monica": "あれ、{who}さん？ ……どこかで見たことある。ネットかな？"
     }
   },
   "scenes": {
@@ -1183,6 +1206,8 @@
           }
         }
       ]
-    }
+    },
+    "npc_25_rex": {"steps": [{"id": "freeze", "by": ["npc_16_yulia", "npc_09_asahina", "npc_03_kurose"], "mode": "first", "lines": {"npc_16_yulia": {"text": "……っ。", "e": "sp_fear"}, "npc_09_asahina": {"text": "……こ、こわ……。", "e": "sp_fear"}, "npc_03_kurose": {"text": "……え、えっと……。", "e": "wary"}}}, {"id": "scold", "by": ["npc_20_marlene", "npc_15_helena"], "mode": "first", "lines": {"npc_20_marlene": {"text": "ちょっと。女の子たちが怖がってるじゃないの。言い方を考えなさい。", "e": "anger"}, "npc_15_helena": {"text": "覚えておくわ。近づかない人として。", "e": "wary"}}}, {"id": "scold_re", "by": "$subject", "need": ["scold"], "to": "scold", "lines": {"$subject": {"text": "……あ？ うっせえな。", "e": "anger"}}}]},
+    "npc_26_monica": {"steps": [{"id": "cheer", "by": ["npc_07_tachibana", "npc_17_allen", "npc_06_kiryu"], "mode": "first", "lines": {"npc_07_tachibana": {"text": "よっ、モニカちゃーん！", "e": "smile"}, "npc_17_allen": {"text": "おお、アイドルだ！", "e": "smile"}, "npc_06_kiryu": {"text": "……ア、アイドル……っす。", "e": "surprise"}}}, {"id": "cheer_re", "by": "$subject", "need": ["cheer"], "to": "cheer", "lines": {"$subject": {"text": "えへへ、ありがとっ！ ……今の、カメラ撮ってたよね？", "e": "smile"}}}, {"id": "cool", "by": ["npc_05_shiraishi", "npc_16_yulia"], "mode": "first", "lines": {"npc_05_shiraishi": {"text": "……今、カメラを探しましたね。", "e": "think"}, "npc_16_yulia": {"text": "……カメラ、気にするんだ。", "e": "normal"}}}]}
   }
 }
