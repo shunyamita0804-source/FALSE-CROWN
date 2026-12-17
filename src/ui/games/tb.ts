@@ -281,7 +281,9 @@ export function renderTb(v:TbView,ui:MatchUi):{main:Child;side?:Child} {
       const o=v.openings.find(o=>o.game===v.game&&o.round===v.round&&o.owner===p&&o.index===j);
       return button([h('div',{class:'tb-card-stack'},tbCard(o?.kind??null,focus?.to===p&&focus.index===j),frame.active&&frame.owner===p&&frame.index===j?tbImage('tb_card_back','tb-flip-back'):null),h('span',{class:'tb-box-number'},j+1)],()=>select(p,j),{disabled:frame.active||!!o||!['consult','cut'].includes(v.phase)||v.phase==='cut'&&v.holder!==me||p===me,cls:`tb-box${o?' open':''}${focus?.to===p&&focus.index===j?' targeted':''}${frame.active&&frame.owner===p&&frame.index===j?' tb-flip':''}`,title:t('tb.box.label',{name:ui.name(p),n:j+1})});
     }));
-    return h('div',{class:`tb-seat ${front?'front':''} ${p===me?'self':''}`,'data-owner':p,'data-seat':i},person,cards,v.holder===p?h('div',{class:'tb-key','aria-label':t('tb.holder')},tbImage('tb_key')):null);
+    // トレイ＝名札と札をひとまとめにする台（誰の札か分かるように）。鍵の持ち主は名札と顔を黄色で光らせ、選んだ札の赤とは分ける
+    const holder=v.holder===p;
+    return h('div',{class:`tb-seat ${front?'front':''} ${p===me?'self':''} ${holder?'holder':''}`,'data-owner':p,'data-seat':i},h('div',{class:'tb-tray'}),person,cards,holder?h('div',{class:'tb-key','aria-label':t('tb.holder')},tbImage('tb_key_glow','tb-key-glow'),tbImage('tb_key')):null);
   });
   stage.append(table,...seats);
   stage.append(h('div',{class:'tb-center'},h('div',{class:'tb-progress'},Array.from({length:v.players.length},(_,i)=>tbImage(i<v.gems?'tb_gem_on':'tb_gem_off'))),h('b',null,t('tb.progress',{n:v.gems,max:v.players.length})),h('p',null,t('tb.opened.short',{n:v.cutsInRound,max:v.players.length}))));
@@ -328,11 +330,13 @@ export function renderTb(v:TbView,ui:MatchUi):{main:Child;side?:Child} {
   root.append(stage);
   const fit=()=>{
    if(!root.isConnected)return;const r=root.getBoundingClientRect();if(!r.width||!r.height)return;
-   const zoom=Math.max(1,Math.min(r.width/814,r.height/350));const q=tbLayout(r.width/zoom,r.height/zoom);stage.style.width=`${q.w}px`;stage.style.height=`${q.h}px`;stage.style.transform=`scale(${root.clientWidth/r.width*zoom})`;stage.style.left='0';
+   const zoom=Math.max(1,Math.min(r.width/814,r.height/350));const q=tbLayout(r.width/zoom,r.height/zoom,v.hand.length||TB_CONF.approved.cards);stage.style.width=`${q.w}px`;stage.style.height=`${q.h}px`;stage.style.transform=`scale(${root.clientWidth/r.width*zoom})`;stage.style.left='0';
    seats.forEach((seat,i)=>{const p=q.seats[i];if(!p)return;
     const hand=seat.querySelector<HTMLElement>('.tb-hand')!;hand.style.left=`${p.x}px`;hand.style.top=`${p.y}px`;hand.style.setProperty('--angle',`${p.angle}deg`);hand.style.transform=`translate(-50%,-50%) rotate(${p.angle}deg)`;
     const person=seat.querySelector<HTMLElement>('.tb-person')!;person.style.left=`${p.px}px`;person.style.top=`${p.py}px`;
-    const key=seat.querySelector<HTMLElement>('.tb-key');if(key){key.style.left=`${p.x-29}px`;key.style.top=`${p.far?p.py-24:p.py+30}px`;}
+    const tray=seat.querySelector<HTMLElement>('.tb-tray')!;tray.style.left=`${p.tray.x}px`;tray.style.top=`${p.tray.y}px`;tray.style.width=`${p.tray.w}px`;tray.style.height=`${p.tray.h}px`;
+    // 鍵はトレイの外の縁（名札の側）に札のように掛ける
+    const key=seat.querySelector<HTMLElement>('.tb-key');if(key){key.style.left=`${p.x-29}px`;key.style.top=`${p.far?p.tray.y-20:p.tray.y+p.tray.h-4}px`;}
    });
    const answering=!!side.querySelector('.tb-replies,.tb-menu');side.style.left=`${answering?24:q.controls.x}px`;side.style.top=`${q.controls.y}px`;side.style.width=`${answering?q.w-48:q.controls.w}px`;side.style.height=`${q.controls.h}px`;
    const fxEl=stage.querySelector<HTMLElement>('.tb-fx');if(fxEl){const box=seats[Number(fxEl.dataset.seat)]?.querySelectorAll<HTMLElement>('.tb-box')[Number(fxEl.dataset.index)];if(box){const sr=stage.getBoundingClientRect(),k=sr.width/q.w||1,r=box.getBoundingClientRect();fxEl.style.left=`${(r.left+r.width/2-sr.left)/k}px`;fxEl.style.top=`${(r.top+r.height/2-sr.top)/k}px`;}}
