@@ -56,7 +56,7 @@ function audit(): Row[] {
 }
 
 /** まだ声を録っていない人（文字だけで先に入れた）。録音して組み込んだら外す。2026-12-17 ワット（ボイスは後日まとめて録る方針） */
-const NOT_RECORDED = new Set<string>(['npc_24_watt']);
+const NOT_RECORDED = new Set<string>(['npc_24_watt', 'npc_25_rex', 'npc_26_monica']);
 
 describe('会話の最初のあいさつの声の点検', () => {
   it('候補の全員について、あいさつの文を 1 つ以上点検できる', () => {

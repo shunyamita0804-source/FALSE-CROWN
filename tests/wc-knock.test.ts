@@ -6,7 +6,7 @@ import { KNOCK, doorDue, knockLines, knockUi, knockable, resolveDoor, resolveKno
 import { ROMANCE } from '../src/core/washEvents';
 
 const game = () => { const s = newGame({ gender: 'm', name: '試験', seed: 4, cast: POOL_IDS.slice(0, 11) }); s.day = 2; return s; };
-const ORE = new Set(['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance']);
+const ORE = new Set(['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance', 'npc_25_rex']);
 
 describe('異性の前室の続き：扉ごしの声とノック（2026-12-05 本人）', () => {
   it('全員分の台詞がそろっていて、一人称が合っている', () => {

@@ -199,7 +199,7 @@
         "e": "surprise",
         "text": "……ドラマの人だ。実物、フィギュアにしたら映えそう……。"
       },
-      {"by": "npc_26_monica", "e": "blush", "text": "ドラマの人だ……！ ねえ、あとでお話しさせてください！"},
+      {"by": "npc_26_monica", "e": "sp_smitten", "text": "ドラマの人だ……！ ねえ、あとでお話しさせてください！"},
       {"by": "npc_25_rex", "e": "smirk", "text": "女優か。……気取ってんな。", "reply": "あら。気取るのも仕事なのよ。", "re": "smirk"}
     ],
     "npc_04_mido": [
@@ -692,7 +692,7 @@
       { "by": "npc_16_yulia", "e": "normal", "text": "あなたには負けないから。", "reply": "そっちこそ。……負けねえからな。", "re": "smirk" },
       { "by": "npc_20_marlene", "e": "smile", "text": "あら、元気な子ねえ。ちゃんと食べてる？", "reply": "え、あ、はい！ ……たぶん！", "re": "surprise" },
       { "by": "npc_02_kanzaki", "e": "think", "text": "この番組を、全部見ている……。研究熱心ですね。", "reply": "研究っていうか、ただのファンっす！", "re": "smile" },
-      {"by": "npc_26_monica", "e": "blush", "text": "番組好きなんだ！ モニカも、番組の人になりたいの！", "reply": "マジで!? 仲間じゃん！", "re": "smile"}
+      {"by": "npc_26_monica", "e": "sp_smitten", "text": "番組好きなんだ！ モニカも、番組の人になりたいの！", "reply": "マジで!? 仲間じゃん！", "re": "smile"}
     ],
     "npc_16_yulia": [
       { "by": "npc_05_shiraishi", "e": "think", "text": "人を見る時、目が先に動きますね。顔より先に、手を見ている。", "reply": "それ、あなたもでしょ。", "re": "wary" },
@@ -701,7 +701,7 @@
       { "by": "npc_17_allen", "e": "think", "text": "……なんか、俺と同じ匂いがするな。", "reply": "一緒にしないでくれる？", "re": "wary" },
       { "by": "npc_20_marlene", "e": "sad", "text": "あら、細いわねえ。ちゃんと食べてるの？", "reply": "ちゃんと食べてるよ。", "re": "normal" },
       { "by": "npc_09_asahina", "e": "smile", "text": "かっこいい……！ ライダース似合いますね！", "reply": "ありがと。けっこう気に入ってるんだ。", "re": "smile" },
-      {"by": "npc_25_rex", "e": "smirk", "text": "……いいじゃねえか。俺の好みだ。", "reply": "……っ。", "re": "sp_fear"}
+      {"by": "npc_25_rex", "e": "smirk", "text": "……いいじゃねえか。俺の好みだ。", "reply": "……っ。", "re": "surprise"}
     ],
     "npc_18_lance": [
       { "by": "npc_11_kisaragi", "e": "smirk", "text": "かわいい子。……私には無理よ？", "reply": "え、まだ何も言ってないっす！", "re": "surprise" },
@@ -710,7 +710,7 @@
       { "by": "npc_17_allen", "e": "think", "text": "軽っ。……でも、ああいうのが一番読めないんだよな。" },
       { "by": "npc_16_yulia", "e": "normal", "text": "なんか、軽そうな人。", "reply": "あはは、よく言われる〜。", "re": "smile" },
       { "by": "npc_15_helena", "e": "wary", "text": "……近寄らないで。", "reply": "ひど〜い！ まだ何もしてないのに！", "re": "sad" },
-      {"by": "npc_26_monica", "e": "blush", "text": "美容師さん！ ……ねえ、モニカの前髪、見てほしいな。"}
+      {"by": "npc_26_monica", "e": "sp_smitten", "text": "美容師さん！ ……ねえ、モニカの前髪、見てほしいな。"}
     ],
     "npc_19_celine": [
       { "by": "npc_04_mido", "e": "smirk", "text": "いい目だ。値段の付け方を知っている。", "reply": "ふふ、ありがと♡ おじさまも、高そう♡", "re": "smirk" },
@@ -720,7 +720,7 @@
       { "by": "npc_20_marlene", "e": "sad", "text": "あらまあ、かわいい子。……でも、危なっかしいわねえ。", "reply": "おばさん、心配性〜。", "re": "smirk" },
       { "by": "npc_16_yulia", "e": "normal", "text": "あの子、目が笑ってないよ。" },
       { "by": "npc_24_watt", "e": "surprise", "text": "……かわいい。かわいい、かわいい……。" },
-      {"by": "npc_26_monica", "e": "sp_dark", "text": "……ふーん。かわいいね。"},
+      {"by": "npc_26_monica", "e": "wary", "text": "……ふーん。かわいいね。"},
       {"by": "npc_25_rex", "e": "smirk", "text": "お、いい女。"}
     ],
     "npc_20_marlene": [
@@ -796,11 +796,11 @@
         "e": "normal",
         "text": "……ふーん。"
       },
-      {"by": "npc_25_rex", "e": "smirk", "text": "……なんだ、そのTシャツ。", "reply": "へ、へへ……す、すみません。", "re": "sp_fawn"},
-      {"by": "npc_26_monica", "e": "smile", "text": "原型師さん！ ねえ、モニカのフィギュアも作れる？", "reply": "つ、作れます……！ ぜ、ぜひ……！", "re": "sp_dere"}
+      {"by": "npc_25_rex", "e": "smirk", "text": "……なんだ、そのTシャツ。", "reply": "へ、へへ……す、すみません。", "re": "smile"},
+      {"by": "npc_26_monica", "e": "smile", "text": "原型師さん！ ねえ、モニカのフィギュアも作れる？", "reply": "つ、作れます……！ ぜ、ぜひ……！", "re": "sp_smitten"}
     ],
-    "npc_25_rex": [{"by": "npc_06_kiryu", "e": "wary", "text": "……うわ、でけえ。解体って、あの重機の？", "reply": "重機なんかいらねえよ。ハンマー一本で十分だ。", "re": "smirk"}, {"by": "npc_07_tachibana", "e": "surprise", "text": "十億で頭下げない人生！ かっこいい！ ……俺は毎日下げてるけどね！", "reply": "お前は一生下げてろ。", "re": "smirk"}, {"by": "npc_20_marlene", "e": "wary", "text": "あらやだ。「女はみんな覚えとけ」って、どういう意味かしら。", "reply": "そのまんまの意味だよ、おばさん。", "re": "smirk"}, {"by": "npc_15_helena", "e": "wary", "text": "……最初の一言で、全部分かる人っているのね。"}, {"by": "npc_16_yulia", "e": "sp_fear", "text": "…………。"}, {"by": "npc_10_kujo", "e": "smirk", "text": "いい体してるな。賭けの相手には向かねえが。", "reply": "あ？ やってみるか？", "re": "anger"}, {"by": "npc_17_allen", "e": "wary", "text": "……ああいうやつ、番組だと最初に目立って、途中で落ちるんだよな。"}, {"by": "npc_19_celine", "e": "smirk", "text": "ふーん。わかりやすい人。……扱いやすそう♡"}, {"by": "npc_04_mido", "e": "smirk", "text": "ほう。頭を下げない、か。下げさせるのが楽しみだ。", "reply": "やってみろよ、おっさん。", "re": "anger"}, {"by": "npc_03_kurose", "e": "wary", "text": "……あ、あの、よろしくお願いします……。"}, {"by": "npc_24_watt", "e": "sp_fawn", "text": "よ、よろしくお願いします！ へへ、へへ……。", "reply": "おう。……お前、パシリ顔してんな。", "re": "smirk"}],
-    "npc_26_monica": [{"by": "npc_03_kurose", "e": "smile", "text": "アイドルさん！ わたしも配信やってるんです、よろしくお願いします！", "reply": "えーっ、うれしい！ 仲良くしてねっ、{short:npc_03_kurose}ちゃん！", "re": "smile"}, {"by": "npc_07_tachibana", "e": "smile", "text": "アイドル！ 握手会あるの？ 並んじゃう！", "reply": "ほんと!? 一番前に並んでね！", "re": "smile"}, {"by": "npc_17_allen", "e": "smile", "text": "地下アイドルって、ライブハウスでやるやつだよな！ 番組でも見たことある！", "reply": "見ててくれたの!? ……え、モニカのこと？", "re": "blush"}, {"by": "npc_24_watt", "e": "sp_dere", "text": "……緑の髪。どこかで……対バンで、見たかもしれないです。", "reply": "え、ほんと!? モニカのファン!?", "re": "blush"}, {"by": "npc_19_celine", "e": "smirk", "text": "……かわいいけど、ちょっと必死すぎない？", "reply": "……今、なんて言った？", "re": "sp_dark"}, {"by": "npc_11_kisaragi", "e": "normal", "text": "あら、アイドル。……カメラの位置、よく分かってるのね。"}, {"by": "npc_05_shiraishi", "e": "think", "text": "……笑顔の作り方が、とても上手ですね。上手すぎるくらい。"}, {"by": "npc_18_lance", "e": "smirk", "text": "緑の髪、似合ってんじゃん。今度、毛先そろえてあげよっか？", "reply": "え、いいの!? ……それってデート？", "re": "blush"}, {"by": "npc_20_marlene", "e": "smile", "text": "あらあら、かわいらしい。ちゃんと食べてる？ 細すぎるわよ。", "reply": "えへへ、アイドルだもん。", "re": "smile"}, {"by": "npc_16_yulia", "e": "normal", "text": "……元気だね。"}, {"by": "npc_25_rex", "e": "smirk", "text": "アイドルか。……悪くねえな。", "reply": "……え、えへへ。ありがと……。", "re": "sp_fear"}]
+    "npc_25_rex": [{"by": "npc_06_kiryu", "e": "wary", "text": "……うわ、でけえ。解体って、あの重機の？", "reply": "重機なんかいらねえよ。ハンマー一本で十分だ。", "re": "smirk"}, {"by": "npc_07_tachibana", "e": "surprise", "text": "十億で頭下げない人生！ かっこいい！ ……俺は毎日下げてるけどね！", "reply": "お前は一生下げてろ。", "re": "smirk"}, {"by": "npc_20_marlene", "e": "wary", "text": "あらやだ。「女はみんな覚えとけ」って、どういう意味かしら。", "reply": "そのまんまの意味だよ、おばさん。", "re": "smirk"}, {"by": "npc_15_helena", "e": "wary", "text": "……最初の一言で、全部分かる人っているのね。"}, {"by": "npc_16_yulia", "e": "surprise", "text": "…………。"}, {"by": "npc_10_kujo", "e": "smirk", "text": "いい体してるな。賭けの相手には向かねえが。", "reply": "あ？ やってみるか？", "re": "anger"}, {"by": "npc_17_allen", "e": "wary", "text": "……ああいうやつ、番組だと最初に目立って、途中で落ちるんだよな。"}, {"by": "npc_19_celine", "e": "smirk", "text": "ふーん。わかりやすい人。……扱いやすそう♡"}, {"by": "npc_04_mido", "e": "smirk", "text": "ほう。頭を下げない、か。下げさせるのが楽しみだ。", "reply": "やってみろよ、おっさん。", "re": "anger"}, {"by": "npc_03_kurose", "e": "wary", "text": "……あ、あの、よろしくお願いします……。"}, {"by": "npc_24_watt", "e": "smile", "text": "よ、よろしくお願いします！ へへ、へへ……。", "reply": "おう。……お前、パシリ顔してんな。", "re": "smirk"}],
+    "npc_26_monica": [{"by": "npc_03_kurose", "e": "smile", "text": "アイドルさん！ わたしも配信やってるんです、よろしくお願いします！", "reply": "えーっ、うれしい！ 仲良くしてねっ、{short:npc_03_kurose}ちゃん！", "re": "smile"}, {"by": "npc_07_tachibana", "e": "smile", "text": "アイドル！ 握手会あるの？ 並んじゃう！", "reply": "ほんと!? 一番前に並んでね！", "re": "smile"}, {"by": "npc_17_allen", "e": "smile", "text": "地下アイドルって、ライブハウスでやるやつだよな！ 番組でも見たことある！", "reply": "見ててくれたの!? ……え、モニカのこと？", "re": "sp_smitten"}, {"by": "npc_24_watt", "e": "sp_smitten", "text": "……緑の髪。どこかで……対バンで、見たかもしれないです。", "reply": "え、ほんと!? モニカのファン!?", "re": "sp_smitten"}, {"by": "npc_19_celine", "e": "smirk", "text": "……かわいいけど、ちょっと必死すぎない？", "reply": "……今、なんて言った？", "re": "wary"}, {"by": "npc_11_kisaragi", "e": "normal", "text": "あら、アイドル。……カメラの位置、よく分かってるのね。"}, {"by": "npc_05_shiraishi", "e": "think", "text": "……笑顔の作り方が、とても上手ですね。上手すぎるくらい。"}, {"by": "npc_18_lance", "e": "smirk", "text": "緑の髪、似合ってんじゃん。今度、毛先そろえてあげよっか？", "reply": "え、いいの!? ……それってデート？", "re": "sp_smitten"}, {"by": "npc_20_marlene", "e": "smile", "text": "あらあら、かわいらしい。ちゃんと食べてる？ 細すぎるわよ。", "reply": "えへへ、アイドルだもん。", "re": "smile"}, {"by": "npc_16_yulia", "e": "normal", "text": "……元気だね。"}, {"by": "npc_25_rex", "e": "smirk", "text": "アイドルか。……悪くねえな。", "reply": "……え、えへへ。ありがと……。", "re": "surprise"}]
   },
   "generic": {
     "famous": {
@@ -1208,6 +1208,6 @@
       ]
     },
     "npc_25_rex": {"steps": [{"id": "freeze", "by": ["npc_16_yulia", "npc_09_asahina", "npc_03_kurose"], "mode": "first", "lines": {"npc_16_yulia": {"text": "……っ。", "e": "sp_fear"}, "npc_09_asahina": {"text": "……こ、こわ……。", "e": "sp_fear"}, "npc_03_kurose": {"text": "……え、えっと……。", "e": "wary"}}}, {"id": "scold", "by": ["npc_20_marlene", "npc_15_helena"], "mode": "first", "lines": {"npc_20_marlene": {"text": "ちょっと。女の子たちが怖がってるじゃないの。言い方を考えなさい。", "e": "anger"}, "npc_15_helena": {"text": "覚えておくわ。近づかない人として。", "e": "wary"}}}, {"id": "scold_re", "by": "$subject", "need": ["scold"], "to": "scold", "lines": {"$subject": {"text": "……あ？ うっせえな。", "e": "anger"}}}]},
-    "npc_26_monica": {"steps": [{"id": "cheer", "by": ["npc_07_tachibana", "npc_17_allen", "npc_06_kiryu"], "mode": "first", "lines": {"npc_07_tachibana": {"text": "よっ、モニカちゃーん！", "e": "smile"}, "npc_17_allen": {"text": "おお、アイドルだ！", "e": "smile"}, "npc_06_kiryu": {"text": "……ア、アイドル……っす。", "e": "surprise"}}}, {"id": "cheer_re", "by": "$subject", "need": ["cheer"], "to": "cheer", "lines": {"$subject": {"text": "えへへ、ありがとっ！ ……今の、カメラ撮ってたよね？", "e": "smile"}}}, {"id": "cool", "by": ["npc_05_shiraishi", "npc_16_yulia"], "mode": "first", "lines": {"npc_05_shiraishi": {"text": "……今、カメラを探しましたね。", "e": "think"}, "npc_16_yulia": {"text": "……カメラ、気にするんだ。", "e": "normal"}}}]}
+    "npc_26_monica": {"steps": [{"id": "cheer", "by": ["npc_07_tachibana", "npc_17_allen", "npc_06_kiryu"], "mode": "first", "lines": {"npc_07_tachibana": {"text": "よっ、{short:npc_26_monica}ちゃーん！", "e": "smile"}, "npc_17_allen": {"text": "おお、アイドルだ！", "e": "smile"}, "npc_06_kiryu": {"text": "……ア、アイドル……っす。", "e": "surprise"}}}, {"id": "cheer_re", "by": "$subject", "need": ["cheer"], "to": "cheer", "lines": {"$subject": {"text": "えへへ、ありがとっ！ ……今の、カメラ撮ってたよね？", "e": "smile"}}}, {"id": "cool", "by": ["npc_05_shiraishi", "npc_16_yulia"], "mode": "first", "lines": {"npc_05_shiraishi": {"text": "……今、カメラを探しましたね。", "e": "think"}, "npc_16_yulia": {"text": "……カメラ、気にするんだ。", "e": "normal"}}}]}
   }
 }

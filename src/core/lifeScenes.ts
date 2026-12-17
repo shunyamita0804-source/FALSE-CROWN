@@ -21,6 +21,7 @@ import { aliveNpcs } from './state';
 import { learnTaste, lifeFriend, lifeOf, tasteOf, type ItemId, type Taste } from './life';
 import type { GameState } from './types';
 import { RETIRED_ROOMS } from '../world/maps';
+import { formLoverAccepted, loverOf, setNpcLovers, splitNpcLovers } from './lover';
 
 /** 使わなくなった部屋（生活棟ラウンジ・図書室など）は、今の部屋に置き換える（2026-11-30 夜：噂に廃止した部屋の名前が出た） */
 const liveRoom = (room: string): string => { let r = room; for (let i = 0; i < 4 && RETIRED_ROOMS[r]; i++) r = RETIRED_ROOMS[r]; return r; };
@@ -77,6 +78,17 @@ export interface PairOption {
   later?: { s: NpcId; lines: Line[] };
   /** 次のクラウン・マッチの予想（PREDICT_KINDS の種類）。当たり外れは、その試合の後に出来事の predictEcho の人が一言で言う */
   predict?: string;
+  // ---- 2026-12-17 本人（レックスの迫る・取られる、モニカの告白、ワットの恋人の条件）。決まりは core/lover.ts ----
+  /** 主人公の性別がこの時だけ出る選択肢 */
+  hero?: 'm' | 'f';
+  /** 選んだ日を s.flags に残す（例：rex_ignored_<id>＝見捨てた、watt_stopfollow＝付きまといをやめた、rex_pushed＝レックスが迫った） */
+  flag?: string | string[];
+  /** この人の言ったことが皆に知れた：ほかの全員の、この人への好意が下がり敵意が上がる（票が寄りやすくなる。決めつけはしない） */
+  against?: NpcId;
+  /** a（出来事の言い出し役）と主人公が恋人になる（向こうから迫った・告白した時の「分かった」） */
+  lover?: boolean;
+  /** NPC どうしが付き合う（2 人組の a・b）／別れる（a の今の相手と） */
+  npcLovers?: boolean; npcSplit?: boolean;
 }
 /**
  * NPC どうしの出来事。2 人組は a・b、3 人以上は members。
@@ -104,6 +116,15 @@ export interface PairScene {
   predictEcho?: { s: NpcId; hit: string; miss: string };
   /** 図鑑の題名（data/zukan.json に無い時） */
   title?: string;
+  // ---- 2026-12-17（レックス・モニカ・ワット） ----
+  /** この印（s.flags）が前の日までに付いている時だけ */
+  needFlag?: string;
+  /** この印のどれかが付いていれば起きない */
+  noFlag?: string[];
+  /** 主人公に恋人がいない時だけ */
+  heroFree?: boolean;
+  /** 言い出し役（a）の主人公への友好度がこれ以上の時だけ */
+  minFriend?: number;
 }
 /** 次のクラウン・マッチの予想の種類（PairOption.predict）と、競技ごとの答え。2026-12-16 Claude の仮の分け方 */
 export const PREDICT_KINDS: Record<string, 'brain' | 'lie' | 'team'> = { cin: 'team', ark: 'lie', cg: 'team', ls: 'team', fh: 'lie', ct: 'brain', tb: 'lie' };
@@ -332,10 +353,12 @@ export function pendingPairs(s: GameState): { scene: PairScene; a: NpcId; b: Npc
     if (sc.night && (wing === 'prison' || s.phase !== 'night')) continue;
     if (sc.hero && sc.hero !== s.hero.gender) continue;
     if ((sc.minDay && s.day < sc.minDay) || (sc.maxDay && s.day > sc.maxDay)) continue;
+    if (!flagsReady(s, sc)) continue;
     // 同じ fam は大会で 1 回。版が何本か起きられる時は、データの先の版だけ
     if (sc.fam && (fams.has(sc.fam) || c.pairsDone.includes(`fam:${sc.fam}`))) continue;
     const m = sceneMembers(sc);
     if (!m.every((n) => here.has(n)) || !(sc.needs ?? []).every((n) => here.has(n))) continue;
+    if (sc.minFriend !== undefined && friendOf(s, m[0]) < sc.minFriend) continue;
     const key = pairKey(sc.id, ...m);
     if (c.pairsDone.includes(key)) continue;
     if (sc.fam) fams.add(sc.fam);
@@ -351,6 +374,17 @@ export function pendingPairs(s: GameState): { scene: PairScene; a: NpcId; b: Npc
     if (!c.pairsDone.includes(key)) out.push({ scene: sc, a: p[0], b: p[1], members: p, key });
   }
   return out;
+}
+
+/** 印（s.flags）の条件：needFlag は前の日までに付いた印（日の数）、noFlag はどれも無い、heroFree は主人公に恋人がいない */
+function flagsReady(s: GameState, sc: PairScene): boolean {
+  if (sc.needFlag) {
+    const v = s.flags[sc.needFlag];
+    if (typeof v !== 'number' || v >= s.day) return false;
+  }
+  if (sc.noFlag?.some((f) => s.flags[f] !== undefined)) return false;
+  if (sc.heroFree && loverOf(s)) return false;
+  return true;
 }
 
 /** その日に集まって話し込む 2 人（困っている人は選ばない） */
@@ -431,6 +465,7 @@ export function visibleOptions(s: GameState, options: PairOption[]): { opt: Pair
   return options.map((opt, index) => ({ opt, index })).filter(({ opt }) => {
     if (opt.need && !bag.some((b) => b.id === opt.need)) return false;
     if (opt.close && friendOf(s, opt.close.npc) < opt.close.min) return false;
+    if (opt.hero && opt.hero !== s.hero.gender) return false;
     return true;
   });
 }
@@ -476,6 +511,11 @@ export function applyPairExtras(s: GameState, staged: NonNullable<SceneState['st
     out.echo = true;
   }
   if (opt.later) (scenesOf(s).later ??= []).push({ day: s.day, npc: opt.later.s, lines: opt.later.lines });
+  for (const f of opt.flag ? ([] as string[]).concat(opt.flag) : []) if (s.flags[f] === undefined) s.flags[f] = s.day;
+  if (opt.against) for (const n of aliveNpcs(s)) if (n !== opt.against) adjustRel(s, n, opt.against, { like: -6, hostility: 6 });
+  if (opt.npcSplit) splitNpcLovers(s, staged.a);
+  if (opt.npcLovers) setNpcLovers(s, staged.a, staged.b);
+  if (opt.lover) formLoverAccepted(s, staged.a);
   if (opt.predict && scene?.predictEcho) {
     // 次のクラウン・マッチ：今日の試合が済んでいれば明日、まだなら今日
     const next = s.today.mainRanking?.length ? s.day + 1 : s.day;
