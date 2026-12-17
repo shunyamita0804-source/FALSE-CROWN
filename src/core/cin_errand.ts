@@ -59,7 +59,7 @@ export function errandOutcome(game: GameState, S: CinState, who: CharId, asker: 
   // 偽のヒントを渡してくる別チームの人：腹黒い人
   const others = S.players.filter((o) => o !== 'hero' && S.team[o] && S.team[o] !== team && game.actors[o]?.alive);
   const sly = others.sort((a, b) => (NPC_BY_ID[b as NpcId]?.personality.scheming ?? 0) - (NPC_BY_ID[a as NpcId]?.personality.scheming ?? 0))[0];
-  const c = errandChances(ps, trust, !!partner, asker === 'hero' && honestToHero(who), late);
+  const c = errandChances(ps, trust, !!partner, asker === 'hero' && honestToHero(game, who), late);
   const seed = `errand|${S.seed}|${S.qi}|${S.stage}|${who}`;
   const r = roll01(seed);
   let acc = 0;

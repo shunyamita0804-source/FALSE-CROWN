@@ -44,7 +44,7 @@ export function buildCtx(state: GameState, id: CharId, matchId: string, rng: Rng
     relation: (o) => (state.actors[id] ? matchRel(state, id, o) : { like: 0, trust: 50, wary: 0, debt: 0, hostility: 0, threat: 0 }),
     allies: deals.filter((d) => d.kind === 'alliance').map(partner),
     trueAllies: id === 'hero' ? [...trueAllies(state)] : isTrueAlly(state, id) ? ['hero'] : [],
-    honestTo: honestToHero(id) ? ['hero'] : [],
+    honestTo: honestToHero(state, id) ? ['hero'] : [],
     liesCaught: (o) => liesCaughtOf(state, o),
     respect: (o) => (o === 'hero' && id !== 'hero' ? respectOf(state, id) : 40),
     friendship: (o) => (o === 'hero' ? friendOf(state, id) : id === 'hero' ? friendOf(state, o) : 40),

@@ -1,0 +1,13 @@
+{
+  "_note": "npcs の 2 人（npc_17_allen・npc_16_yulia）の、主人公に対してだけの始まりの値（2026-12-17 本人の決定。仮の値で、試遊で調整する。読むのは core/rival.ts）。入口や自己紹介の後の『組もう』の声かけは無い。組むのはインサイトの中で、ほかの人と同じ形だけ。主人公補正なし：嘘をつかないだけで、組むこと・助けることは保証しない。",
+  "npcs": ["npc_17_allen", "npc_16_yulia"],
+  "heroHonesty": {
+    "_note": "主人公に対する素直さ（1〜10）。9 以上なら主人公に嘘をつかない（競技の AiCtx.honestTo に主人公が入る）。untilDay の日まで。次の日からは npc_hidden.json の本人の素直さ（12-17 時点で 8 と 7）に戻り、ほかの NPC と同じ",
+    "value": 10,
+    "untilDay": 1
+  },
+  "heroFriendStart": {
+    "_note": "主人公との友好度の始まりの上乗せ（ほかの人は 0 から）。課金の特別な職業の +10（core/heroJob.ts FAME_START）とは別に足される",
+    "value": 15
+  }
+}

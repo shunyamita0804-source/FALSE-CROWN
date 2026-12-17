@@ -100,7 +100,7 @@ describe('セリーヌがメダルをねだる', () => {
 });
 
 describe('正直な宿敵（アレン・ユリア）', () => {
-  it('仲良くなった後に主人公が裏切ると、翌日に宣言しに来て、競技で狙う（敵意）。嘘はつかない相手のまま', async () => {
+  it('仲良くなった後に主人公が裏切ると、翌日に宣言しに来て、競技で狙う（敵意）。DAY2 からはほかの人と同じ素直さ（2026-12-17）', async () => {
     const { recordBetrayal } = await import('../src/npc/negotiation');
     const { buildCtx } = await import('../src/core/runner');
     const { Rng } = await import('../src/core/rng');
@@ -116,7 +116,7 @@ describe('正直な宿敵（アレン・ユリア）', () => {
     const p = specialFor(s);
     expect(p?.id).toBe('spec_rival');
     expect(p?.npc).toBe(ALLEN);
-    expect(buildCtx(s, ALLEN, 'cin', Rng.from('x')).honestTo).toEqual(['hero']);
+    expect(buildCtx(s, ALLEN, 'cin', Rng.from('x')).honestTo).toEqual([]);
   });
   it('仲良くなる前の裏切りでは宿敵にならない', async () => {
     const { recordBetrayal } = await import('../src/npc/negotiation');
