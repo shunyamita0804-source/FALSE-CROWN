@@ -31,6 +31,10 @@ export interface TbState {
   question: TbQuestion|null; lines: TbLine[]; openings: TbOpening[]; results: TbResult[];
   evidence: TbEvidence[]; metrics: Partial<Record<CharId,{answers:number;lies:number}>>;
   live: boolean; release: boolean;
+  /** 今の鍵の手番で聞いた札（同じ札を同じ手番で二度聞かない）。古い保存には無い */
+  turnAsks?: { to: CharId; index: number }[];
+  /** 手番・相談の時間切れ。質問・呼びかけをやめて、開ける・準備完了だけにする */
+  timeUp?: boolean;
 }
 export type TbMove =
   | { t:'prefer'; role:TbRole|null }
@@ -50,13 +54,17 @@ export interface TbView {
   question:TbQuestion|null; lines:TbLine[]; openings:TbOpening[]; results:TbResult[];
   preference:TbRole|null|undefined; wonPreference:boolean|undefined; bank:number;
   live:boolean; evidence:TbEvidence[];
+  turnAsks:{to:CharId;index:number}[]; timeUp:boolean;
+  /** 画面の側だけが入れる、今の手番の残り時間。CPU 同士の対戦では無い */
+  timeLeftMs?:number;
 }
 const A=DATA.approved, P=DATA.provisional;
 const kinds:TbKind[]=['gem','bomb','empty'];
 const roles:TbRole[]=['explorer','saboteur'];
 export const tbSaboteurs=(n:number)=>Math.max(1,Math.min(n-1,Math.round(n/3)));
 const add=(s:TbState,p:CharId,n:number)=>{s.score[p]=(s.score[p]??0)+n;};
-function touch(s:TbState, phase:TbPhase):void {s.phase=phase;s.stage=String(++s.serial);s.ready={};s.release=false;}
+function touch(s:TbState, phase:TbPhase):void {s.phase=phase;s.stage=String(++s.serial);s.ready={};s.release=false;s.turnAsks=[];s.timeUp=false;}
+const askedNow=(s:Pick<TbState,'turnAsks'>,to:CharId,index:number)=>(s.turnAsks??[]).some(a=>a.to===to&&a.index===index);
 function line(s:TbState, l:Omit<TbLine,'id'|'game'|'round'>):void {s.lines.push({id:s.lines.length,game:s.game,round:s.round,...l});}
 const all=(s:TbState, f:(p:CharId)=>boolean)=>s.players.every(f);
 export function tbAvailable(s:Pick<TbState,'hands'|'opened'>,p:CharId):number[] {return (s.hands[p]??[]).flatMap((_,i)=>(s.opened[p]??[]).includes(i)?[]:[i]);}
@@ -101,7 +109,7 @@ function openCard(s:TbState,p:CharId,to:CharId,index:number):void {
 }
 export function tbView(s:TbState,p:CharId|'spectator'):TbView {
   const me=p==='spectator'?null:p;
-  return {players:[...s.players],me,phase:s.phase,stage:s.stage,game:s.game,round:s.round,holder:s.holder,turn:s.turn,gems:s.gems,cutsInRound:s.cutsInRound,saboteurs:tbSaboteurs(s.players.length),score:{...s.score},role:me?s.roles[me]??null:null,hand:me?(s.hands[me]??[]).map(c=>({...c})):[],remaining:Object.fromEntries(s.players.map(q=>[q,tbAvailable(s,q).length])),opened:structuredClone(s.opened),claims:structuredClone(s.claims),ready:{...s.ready},question:s.question?{...s.question}:null,lines:s.lines.map(x=>({...x})),openings:s.openings.map(x=>({...x})),results:structuredClone(s.results),preference:me?s.preference[me]:undefined,wonPreference:me?s.wonPreference[me]:undefined,bank:me?s.bank[me]??0:0,live:s.live,evidence:s.evidence.map(e=>({...e}))};
+  return {players:[...s.players],me,phase:s.phase,stage:s.stage,game:s.game,round:s.round,holder:s.holder,turn:s.turn,gems:s.gems,cutsInRound:s.cutsInRound,saboteurs:tbSaboteurs(s.players.length),score:{...s.score},role:me?s.roles[me]??null:null,hand:me?(s.hands[me]??[]).map(c=>({...c})):[],remaining:Object.fromEntries(s.players.map(q=>[q,tbAvailable(s,q).length])),opened:structuredClone(s.opened),claims:structuredClone(s.claims),ready:{...s.ready},question:s.question?{...s.question}:null,lines:s.lines.map(x=>({...x})),openings:s.openings.map(x=>({...x})),results:structuredClone(s.results),preference:me?s.preference[me]:undefined,wonPreference:me?s.wonPreference[me]:undefined,bank:me?s.bank[me]??0:0,live:s.live,evidence:s.evidence.map(e=>({...e})),turnAsks:(s.turnAsks??[]).map(a=>({...a})),timeUp:!!s.timeUp};
 }
 const honestTo=(ctx:AiCtx,to:CharId)=>!!ctx.trueAllies?.includes(to)||!!ctx.honestTo?.includes(to);
 export function tbHonesty(ctx:AiCtx,to:CharId):number {
@@ -111,6 +119,11 @@ export function tbHonesty(ctx:AiCtx,to:CharId):number {
 function trust(ctx:AiCtx,to:CharId,v:TbView):number {
   const past=v.evidence.filter(e=>e.from===to).length;
   return Math.max(.06,Math.min(.98,.5+((ctx.relation(to).trust??50)-50)/150+((ctx.friendship?.(to)??40)-40)/200-past*.18+(ctx.trueAllies?.includes(to)?.3:0)));
+}
+/** 1回の手番で聞く回数の上限（1〜3）。観察・戦略が高い人、慎重な人ほど確かめる */
+export function tbAskBudget(ctx:AiCtx):number {
+  const st=ctx.stats,p=ctx.personality;
+  return Math.max(1,Math.min(3,1+(st.observation+st.strategy>=13?1:0)+((p.risk??50)<45||(p.suspicion??50)>=60?1:0)));
 }
 export function tbAi(v:TbView,ctx:AiCtx):TbMove {
   if(v.question&&v.question.to===ctx.self&&v.question.answer===undefined){
@@ -124,6 +137,7 @@ export function tbAi(v:TbView,ctx:AiCtx):TbMove {
   }
   if(v.phase==='preference')return {t:'prefer',role:v.bank>=A.roleCost&&ctx.pieces>=A.roleCost&&ctx.rng.chance(Math.max(.03,Math.min(.8,DATA.npc.buyBase+((ctx.personality.risk??50)-50)/200-((ctx.personality.greed??50)-50)/250)))?(ctx.rng.chance((ctx.personality.scheming??50)/100)?'saboteur':'explorer'):null};
   if(v.phase==='consult'){
+    if(v.timeUp)return {t:'ready'};
     const called=v.lines.some(l=>l.game===v.game&&l.round===v.round&&l.who===ctx.self&&l.type==='call');
     const useful=v.hand.some(c=>c.kind===(v.role==='saboteur'?'bomb':'gem'));
     if(!called&&useful&&ctx.rng.chance(.55))return {t:'call',to:ctx.self,call:'openMe'};
@@ -150,19 +164,27 @@ export function tbAi(v:TbView,ctx:AiCtx):TbMove {
       const calls=v.lines.filter(l=>l.game===v.game&&l.round===v.round&&l.type==='call'&&l.to===x.to);
       for(const c of calls.slice(-3)){const confidence=trust(ctx,c.who,v);if(c.call==='openMe')pg+=confidence*.08;else pb+=confidence*.08;}
       const objective=v.role==='saboteur'?pb*4-pg:pg*2-pb*5;
-      return objective+ctx.rng.gauss(0,ctx.noise*(.05+(10-ctx.stats.observation)*.005+(10-ctx.stats.strategy)*.003));
+      return {r:objective+ctx.rng.gauss(0,ctx.noise*(.05+(10-ctx.stats.observation)*.005+(10-ctx.stats.strategy)*.003)),pg,pb};
     };
-    const sorted=candidates.map(x=>({x,r:rating(x)})).sort((a,b)=>b.r-a.r);const best=sorted[0].x;
-    const asked=v.lines.some(l=>l.game===v.game&&l.round===v.round&&l.type==='ask'&&l.who===ctx.self&&l.id>(v.lines.filter(l=>l.type==='open').at(-1)?.id??-1));
-    if(!asked&&!q)return {t:'ask',to:best.to,index:best.index};
+    const sorted=candidates.map(x=>({x,...rating(x)})).sort((a,b)=>b.r-a.r);const top=sorted[0],best=top.x;
+    if(q&&q.answer===undefined)return {t:'open',...best};
+    // 質問は手番の時間の中で何回でも（12-17）。聞く回数は観察・戦略・慎重さで1〜3回。残り時間が少なければ開ける
+    const asked=(x:{to:CharId;index:number})=>v.turnAsks.some(a=>a.to===x.to&&a.index===x.index);
+    const timeOk=v.timeLeftMs===undefined||v.timeLeftMs>P.npcAskReserveMs;
+    const convincing=v.role==='saboteur'?top.pb>=.4||top.pg<.25:top.pg>=.5&&top.pb<.15;
+    if(!v.timeUp&&timeOk&&v.turnAsks.length<tbAskBudget(ctx)){
+      if(!asked(best))return {t:'ask',to:best.to,index:best.index};
+      if(!convincing){const other=sorted.slice(1,4).find(y=>!asked(y.x));if(other)return {t:'ask',to:other.x.to,index:other.x.index};}
+    }
     return {t:'open',...best};
   }
   return {t:'ready'};
 }
 function validate(s:TbState,p:CharId,m:TbMove):boolean {
   if(!s.players.includes(p)||!m||typeof m!=='object'||s.phase==='done')return false;
-  if(m.t==='call')return ['consult','cut'].includes(s.phase)&&s.players.includes(m.to)&&['openMe','warn'].includes(m.call)&&(!s.question||s.question.answer!==undefined);
-  if(m.t==='ask')return ['consult','cut'].includes(s.phase)&&s.players.includes(m.to)&&m.to!==p&&(s.phase!=='cut'||p===s.holder)&&(!s.question||s.question.answer!==undefined)&&Number.isInteger(m.index)&&tbAvailable(s,m.to).includes(m.index);
+  if(m.t==='call')return ['consult','cut'].includes(s.phase)&&!s.timeUp&&s.players.includes(m.to)&&['openMe','warn'].includes(m.call)&&(!s.question||s.question.answer!==undefined);
+  // 質問は鍵の持ち主だけ、手番の時間の中なら何回でも（12-17 本人：回数ではなく時間で区切る）。同じ札を同じ手番で二度は聞かない
+  if(m.t==='ask')return s.phase==='cut'&&p===s.holder&&!s.timeUp&&s.players.includes(m.to)&&m.to!==p&&(!s.question||s.question.answer!==undefined)&&Number.isInteger(m.index)&&tbAvailable(s,m.to).includes(m.index)&&!askedNow(s,m.to,m.index);
   if(s.question?.answer===undefined&&s.question?.to===p)return m.t==='answer'&&[...kinds,'unknown'].includes(m.kind);
   if(s.phase==='cut')return m.t==='open'&&tbCanOpen(s,p,m.to,m.index);
   if(s.phase==='preference')return m.t==='prefer'&&s.preference[p]===undefined&&(m.role===null||(roles.includes(m.role)&&(s.bank[p]??0)>=A.roleCost));
@@ -185,9 +207,11 @@ export const TB:MatchEngine<TbState,TbMove,TbView>={
     try{for(const c of s.charges)if(!c.paid){if(!deskPay(game,c.who,A.roleCost,'tb:role'))throw Error('tb: role payment could not settle');c.paid=true;}}finally{game.match=previous;}
   },
   live(s){s.live=true;},
-  held(s,p){return s.live&&s.phase==='cut'&&!s.release&&p!=='hero';},
+  // 開封の手番と相談（雑談）は、画面の側が NPC を1人ずつ間をあけて動かす（吹き出しを1人ずつ読めるように）
+  held(s,p){return s.live&&(s.phase==='cut'||s.phase==='consult')&&!s.release&&p!=='hero';},
   open(s,p){return s.live&&p==='hero'&&s.phase!=='done';},
   unhold(s){s.release=true;},
+  timeUp(s){if(s.phase==='cut'||s.phase==='consult')s.timeUp=true;},
   pending(s){if(s.phase==='done')return [];if(s.question&&s.question.answer===undefined)return [s.question.to];if(s.phase==='cut')return [s.question&&s.question.answer===undefined?s.question.to:s.holder];return s.players.filter(p=>s.phase==='preference'?s.preference[p]===undefined:s.phase==='layout'?!s.arranged[p]:s.phase==='claim'?!s.claims[p]:!s.ready[p]);},
   stage(s):StageInfo {const seconds=s.phase==='cut'?A.turnSec:s.phase==='consult'?A.consultSec:s.phase==='done'?0:P[`${s.phase}Sec` as keyof typeof P]??15;return {label:t(`tb.stage.${s.phase}`,{g:s.game+1,r:s.round+1}),time:Number(seconds)*1000};},
   validate,
@@ -195,7 +219,7 @@ export const TB:MatchEngine<TbState,TbMove,TbView>={
   submit(s,p,m){
     if(!validate(s,p,m))throw Error('tb: illegal move');
     if(m.t==='call'){line(s,{who:p,type:'call',to:m.to,call:m.call});return;}
-    if(m.t==='ask'){s.question={from:p,to:m.to,index:m.index};line(s,{who:p,type:'ask',to:m.to,index:m.index});return;}
+    if(m.t==='ask'){s.question={from:p,to:m.to,index:m.index};(s.turnAsks??=[]).push({to:m.to,index:m.index});line(s,{who:p,type:'ask',to:m.to,index:m.index});return;}
     if(m.t==='answer'){const q=s.question!;q.answer=m.kind;line(s,{who:p,type:'answer',to:q.from,index:q.index,kind:m.kind});const metrics=s.metrics[p]??={answers:0,lies:0};metrics.answers++;if(m.kind!=='unknown'&&s.hands[p]![q.index].kind!==m.kind)metrics.lies++;s.release=false;return;}
     if(m.t==='open'){openCard(s,p,m.to,m.index);return;}
     if(m.t==='prefer'){s.preference[p]=m.role;if(m.role){s.bank[p]=(s.bank[p]??0)-A.roleCost;s.charges.push({who:p,game:s.game,paid:false});}if(all(s,q=>s.preference[q]!==undefined))dealRoles(s);return;}

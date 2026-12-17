@@ -133,5 +133,9 @@
   "tb.redeal.note": "Collecting unopened cards and dealing {n} cards to each player.",
   "tb.redeal.steps": "Collect → Shuffle → Deal",
   "tb.see.short": "My cards",
-  "tb.opened.short": "Open {n}/{max}"
+  "tb.opened.short": "Open {n}/{max}",
+  "tb.ask.done": "Asked",
+  "tb.claims.title": "Everyone's claims",
+  "tb.claims.sub": "Round {r}: gems and bomb",
+  "tb.claims.note": "Claims may be lies. Tap to return to the table."
 }

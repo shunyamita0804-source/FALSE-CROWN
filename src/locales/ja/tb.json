@@ -133,5 +133,9 @@
   "tb.redeal.note": "未開封カードだけを集め、1人{n}枚ずつ配り直します。",
   "tb.redeal.steps": "回収 → シャッフル → 再配布",
   "tb.see.short": "配置を見る",
-  "tb.opened.short": "開封 {n}/{max}"
+  "tb.opened.short": "開封 {n}/{max}",
+  "tb.ask.done": "質問済み",
+  "tb.claims.title": "全員の申告",
+  "tb.claims.sub": "第{r}ラウンド・宝石の数と爆弾の有無",
+  "tb.claims.note": "申告には嘘も混ざります。押すと卓へ戻ります。"
 }
