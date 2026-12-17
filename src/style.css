@@ -4914,7 +4914,9 @@ html[data-ui-assets~="v11/cin/cn_team_a"] .cin-bond-tm { padding-left: 24px; } h
 .rg-g.on { border-color: var(--gold2); color: var(--gold2); box-shadow: inset 0 0 16px rgba(216,178,90,0.18); }
 .rg-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .rg-card { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 8px 3px 6px; border-radius: 8px; border: 1.5px solid #2f3858; background: rgba(10,14,28,0.72); color: var(--ivory); font: inherit; font-size: 0.74em; line-height: 1.2; cursor: pointer; min-width: 0; }
-.rg-card.on { border-color: var(--gold2); box-shadow: 0 0 0 2px rgba(240,216,144,0.45), inset 0 0 18px rgba(216,178,90,0.16); }
+/* 選んだカードの金の枠は、カードの内側に収める（2026-12-17 本人「フリーターのアイコンの枠が綺麗に収まってない」：
+   外側に 2px の薄い輪を足していたので、枠が二重にぼやけ、端の列では上の「男性」「女性」の端より外へはみ出していた）。性別のタブと同じ一本の金の線 */
+.rg-card.on { border-color: var(--gold2); box-shadow: inset 0 0 0 1px rgba(240,216,144,0.55), inset 0 0 18px rgba(216,178,90,0.16); }
 .rg-face { display: block; width: 58px; height: 58px; border-radius: 50%; background: #0b1022 center 8% / 140% no-repeat; border: 1px solid rgba(216,178,90,0.4); flex: none; }
 .rg-face.big { width: 64px; height: 64px; }
 .rg-name { text-align: center; word-break: keep-all; overflow-wrap: anywhere; }

@@ -9,9 +9,9 @@ import { NPC_IDS } from '../src/data/characters';
 import { rel } from '../src/core/state';
 
 describe('主人公の職業', () => {
-  it('はじめは 3 つ（3 つ目はフリーター、2026-12-17）。一度遊ぶと 2 周目の 3 つ、特別な職業 4 つが増える。格上げは元の職業を持つ', () => {
-    expect(jobsFor({ second: false, special: false }).map((j) => j.id)).toEqual(['sales', 'student', 'freeter']);
-    expect(jobsFor({ second: true, special: false }).map((j) => j.id)).toEqual(['sales', 'student', 'freeter', 'exec', 'elite', 'haijin']);
+  it('はじめは 3 つ（フリーターが一番左、2026-12-17 本人）。一度遊ぶと 2 周目の 3 つ、特別な職業 4 つが増える。格上げは元の職業を持つ', () => {
+    expect(jobsFor({ second: false, special: false }).map((j) => j.id)).toEqual(['freeter', 'sales', 'student']);
+    expect(jobsFor({ second: true, special: false }).map((j) => j.id)).toEqual(['freeter', 'sales', 'student', 'exec', 'elite', 'haijin']);
     expect(jobsFor({ second: true, special: true }).length).toBe(10);
     // オタク（参加者の NPC になる、12-17）・美容師・ニート・人気美容師・脱獄犯は選べないだけで、古いセーブのためにデータは残す
     for (const id of ['otaku', 'stylist', 'neet', 'stylist2', 'neet2']) expect(HERO_JOBS.find((x) => x.id === id)?.hidden, id).toBe(true);

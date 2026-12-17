@@ -21,15 +21,15 @@ const { chromium, devices } = require('playwright');
     await page.getByRole('button', { name: /はじめから/ }).first().tap(); await page.waitForTimeout(700);
     const cards = await page.locator('.rg-card').count();
     check(`${tag}: 10 職業のカード（美容師・ニートは出さない）`, cards === 10 && await page.locator('.rg-card[data-job="stylist"], .rg-card[data-job="neet"], .rg-card[data-job="stylist2"], .rg-card[data-job="neet2"]').count() === 0, String(cards));
-    // 並び（2026-12-08 本人）：上の区画 3 列 × 2 段（1 周目→2 周目）、下の区画に課金 4 つを横 1 列で金の枠
+    // 並び（2026-12-08 本人、12-17 本人でフリーターを一番左に）：上の区画 3 列 × 2 段（1 周目→2 周目）、下の区画に課金 4 つを横 1 列で金の枠
     const lay = await page.evaluate(() => {
       const ids = (sel) => [...document.querySelectorAll(sel)].map((c) => c.dataset.job);
       const tops = (sel) => [...new Set([...document.querySelectorAll(sel)].map((c) => Math.round(c.getBoundingClientRect().top)))].length;
       const m = document.querySelector('.rg-main').getBoundingClientRect(), sp = document.querySelector('.rg-special').getBoundingClientRect();
       return { main: ids('.rg-main .rg-card').join(','), sp: ids('.rg-special .rg-card').join(','), mainRows: tops('.rg-main .rg-card'), spRows: tops('.rg-special .rg-card'), below: sp.top >= m.bottom, border: getComputedStyle(document.querySelector('.rg-special')).borderTopStyle };
     });
-    check(`${tag}: 上の区画 3 列 × 2 段・下の区画に課金 4 つを 1 列`, lay.main === 'sales,student,freeter,exec,elite,haijin' && lay.sp === 'artist,actor,host,oilheir' && lay.mainRows === 2 && lay.spRows === 1 && lay.below && lay.border === 'solid', JSON.stringify(lay));
-    // 開発版も、はじめは製品版と同じ鍵（2026-12-06 本人）：2 周目は黒いシルエットに「？」と解放の条件、特別な職業は鎖（3 つ目のフリーターははじめから選べる、12-17）
+    check(`${tag}: 上の区画 3 列 × 2 段・下の区画に課金 4 つを 1 列`, lay.main === 'freeter,sales,student,exec,elite,haijin' && lay.sp === 'artist,actor,host,oilheir' && lay.mainRows === 2 && lay.spRows === 1 && lay.below && lay.border === 'solid', JSON.stringify(lay));
+    // 開発版も、はじめは製品版と同じ鍵（2026-12-06 本人）：2 周目は黒いシルエットに「？」と解放の条件、特別な職業は鎖（一番左のフリーターははじめから選べる、12-17）
     const sec = await page.locator('.rg-card.secret .rg-q').count(), ch = await page.locator('.rg-card.locked.t3 .rg-chain').count();
     const cond = await page.locator('.rg-card[data-job="haijin"] .rg-name').innerText();
     check(`${tag}: 2 周目 3 つは黒いシルエットに？と条件・特別 4 つは鎖`, sec === 3 && ch === 4 && /遊ぶと解放/.test(cond), `${sec},${ch},${cond}`);
