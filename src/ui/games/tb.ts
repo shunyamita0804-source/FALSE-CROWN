@@ -337,7 +337,7 @@ export function renderTb(v:TbView,ui:MatchUi):{main:Child;side?:Child} {
     const person=seat.querySelector<HTMLElement>('.tb-person')!;person.style.left=`${p.px}px`;person.style.top=`${p.py}px`;
     const tray=seat.querySelector<HTMLElement>('.tb-tray')!;tray.style.left=`${p.tray.x}px`;tray.style.top=`${p.tray.y}px`;tray.style.width=`${p.tray.w}px`;tray.style.height=`${p.tray.h}px`;
     // 鍵はトレイの外の縁（名札の側）に札のように掛ける
-    const key=seat.querySelector<HTMLElement>('.tb-key');if(key){key.style.left=`${p.x-29}px`;key.style.top=`${p.far?p.tray.y-20:p.tray.y+p.tray.h-4}px`;}
+    const key=seat.querySelector<HTMLElement>('.tb-key');if(key){key.style.left=`${p.x-29}px`;key.style.top=`${p.far?p.tray.y-20:p.tray.y+p.tray.h-3}px`;}
    });
    const answering=!!side.querySelector('.tb-replies,.tb-menu');side.style.left=`${answering?24:q.controls.x}px`;side.style.top=`${q.controls.y}px`;side.style.width=`${answering?q.w-48:q.controls.w}px`;side.style.height=`${q.controls.h}px`;
    const fxEl=stage.querySelector<HTMLElement>('.tb-fx');if(fxEl){const box=seats[Number(fxEl.dataset.seat)]?.querySelectorAll<HTMLElement>('.tb-box')[Number(fxEl.dataset.index)];if(box){const sr=stage.getBoundingClientRect(),k=sr.width/q.w||1,r=box.getBoundingClientRect();fxEl.style.left=`${(r.left+r.width/2-sr.left)/k}px`;fxEl.style.top=`${(r.top+r.height/2-sr.top)/k}px`;}}
