@@ -1,6 +1,6 @@
 /**
  * 主人公の職業（2026-12-04 本人：オープニングで選ぶ）。選んだ id は s.flags.heroJob。候補と台詞は data/opening.json の hero.jobs。
- * - tier 1：はじめから（会社員・大学生・オタク。オタクは 1 回最後まで遊ぶと開く）
+ * - tier 1：はじめから（会社員・大学生・フリーター。2026-12-17 にオタクから替えた。オタクは参加者の NPC になるので hidden）
  * - tier 2：2周目から（会社役員・有名大学の学生・廃人）。有名度 1。見た目と、NPC ごとの好き嫌い（data/job_affinity.json）が変わる
  * - tier 3：課金の特別な職業（人気アイドル歌手・人気俳優・伝説のナンバーワンホスト・石油王の御曹司。女性は女優・キャバ嬢・石油王の娘）。有名度 2（最大）。見た目と周りの台詞が変わる
  * 解放の決まりは app/entitlement.ts（開発版は全部選べる）。
@@ -16,7 +16,7 @@ import { adjustRel, aliveNpcs } from './state';
 import { SPEECH_STYLE, YOU } from '../npc/speech';
 import type { GameState } from './types';
 
-export type HeroJob = 'sales' | 'student' | 'otaku' | 'stylist' | 'neet' | 'exec' | 'elite' | 'haijin' | 'stylist2' | 'neet2' | 'artist' | 'actor' | 'host' | 'oilheir';
+export type HeroJob = 'sales' | 'student' | 'freeter' | 'otaku' | 'stylist' | 'neet' | 'exec' | 'elite' | 'haijin' | 'stylist2' | 'neet2' | 'artist' | 'actor' | 'host' | 'oilheir';
 export type JobTier = 1 | 2 | 3;
 /** secret：周りには伏せている職業（脱獄犯）。名札は short（無職）で、自己紹介に肩書きを出さない */
 export interface JobDef { id: HeroJob; tier: JobTier; fame: 0 | 1 | 2; base?: HeroJob; secret?: boolean; label: string; short: string; line: string; e?: string; f?: { label?: string; short?: string; line?: string };
