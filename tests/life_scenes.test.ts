@@ -6,9 +6,10 @@ import { freshState } from './helpers';
 import { friendOf } from '../src/core/friendship';
 import { NPC_IDS, NPC_BY_ID, type NpcId, POOL_IDS, RETIRED_IDS } from '../src/data/characters';
 import { ITEMS, lifeOf, tasteOf } from '../src/core/life';
-import { rel } from '../src/core/state';
+import { newGame, rel } from '../src/core/state';
+import { canDate } from '../src/core/dating';
 import {
-  PAIR_SCENES, RANDOM_SCENES, SCENES, applyPairExtras, castLines, dueEcho, finishPair, sceneById, visibleOptions, pairTime, pendingPairs, randomPairs, sceneIn, sceneMembers, sceneTime, solveTrouble, todaysPair, todaysTrouble,
+  EXTRA_SCENES, PAIR_SCENES, RANDOM_SCENES, SCENES, laterFor, PREDICT_KINDS, applyPairExtras, castLines, dueEcho, finishPair, sceneById, visibleOptions, pairTime, pendingPairs, randomPairs, sceneIn, sceneMembers, sceneTime, solveTrouble, todaysPair, todaysTrouble,
   troubleHelpers, troubleOf, troubledNpc,
 } from '../src/core/lifeScenes';
 import { ROOMS } from '../src/world/maps';
@@ -41,7 +42,9 @@ describe('データ', () => {
   it('候補 15 人の 2 人組 105 通りすべてに出来事がある。3 人以上は候補だけで 12 組（2026-12-09 追加 5 人の 60 組・3 人組 3 つを足し、ヴィクター・アルバートを外した）', () => {
     const pairs = new Set(PAIR_SCENES.filter((sc) => !sc.members).map((sc) => [sc.a, sc.b].sort().join(':')));
     for (let i = 0; i < POOL_IDS.length; i++) for (let j = i + 1; j < POOL_IDS.length; j++) expect(pairs.has([POOL_IDS[i], POOL_IDS[j]].sort().join(':')), `${POOL_IDS[i]}:${POOL_IDS[j]}`).toBe(true);
-    expect(PAIR_SCENES.filter((sc) => sc.members && sc.members.every((n) => POOL_IDS.includes(n))).length).toBe(12);
+    // 2026-12-16 の色恋と共同生活の出来事（life_scenes_1216.json）は別に数える
+    const extra = new Set(EXTRA_SCENES.pairs.map((sc) => sc.id));
+    expect(PAIR_SCENES.filter((sc) => !extra.has(sc.id) && sc.members && sc.members.every((n) => POOL_IDS.includes(n))).length).toBe(12);
     expect(POOL_IDS.length).toBe(15);
   });
 
@@ -61,7 +64,8 @@ describe('データ', () => {
           expect(l.s === 'narrator' || l.s === 'hero' || m.includes(l.s as NpcId), `${sc.id}:${l.s}`).toBe(true);
           // 出来事の立ち絵（ev_*）と特殊な表情（sp_*）は、絵の無い人には近い表情で出る（ui/art.ts の EXPR_FALLBACK）
           if (l.e && !/^(ev|sp)_/.test(l.e)) expect(EXPR, `${sc.id}:${l.e}`).toContain(l.e);
-          for (const [, id] of l.t.matchAll(/\{short:(\w+)\}/g)) expect(m, `${sc.id}:${id}`).toContain(id);
+          // 名前を出せるのは、出る人と、同じ棟にいてほしい人（needs。話の的）
+          for (const [, id] of l.t.matchAll(/\{short:(\w+)\}/g)) expect([...m, ...(sc.needs ?? [])], `${sc.id}:${id}`).toContain(id);
         }
         for (const o of v.options) {
           const f = o.friend ?? { [m[0]]: o.fa ?? 0, [m[1]]: o.fb ?? 0 };
@@ -225,8 +229,118 @@ describe('NPC どうしの出来事', () => {
     expect(todaysPair(s)!.key).toBe(st.key);
     finishPair(s, st, { label: '', fa: -2, fb: -2, lines: [] });
     expect(friendOf(s, st.a)).toBeLessThan(30); // 上がる方は 2026-12-06 から動かない。下がる方は動く
-    expect(pendingPairs(s).length).toBe(before - 1);
+    // 同じ fam の版（2026-12-16）があれば、それもまとめて済む
+    const fam = sceneById(st.id)?.fam;
+    if (fam) expect(pendingPairs(s).some((p) => p.scene.fam === fam)).toBe(false);
+    else expect(pendingPairs(s).length).toBe(before - 1);
     expect(pendingPairs(s).some((p) => p.key === st.key)).toBe(false);
+  });
+});
+
+describe('2026-12-16 色恋と共同生活の出来事（life_scenes_1216.json）', () => {
+  const ids = (xs: { scene: { id: string } }[]) => xs.map((x) => x.scene.id);
+  /** 生活棟に、指定の人だけがいる大会（ほかの人は奈落棟へ） */
+  /** 指定の人が顔ぶれに入った大会（11 人） */
+  const withCast = (seed: number, need: string[], gender: 'm' | 'f' = 'm') =>
+    newGame({ gender, name: '試験', seed, cast: [...need, ...POOL_IDS.filter((n) => !need.includes(n))].slice(0, 11) });
+  const only = (seed: number, gender: 'm' | 'f', here: string[]) => {
+    const s = withCast(seed, here, gender);
+    s.hero.gender = gender;
+    s.day = 3; s.phase = 'house';
+    s.actors.hero.house = 'living';
+    for (const n of NPC_IDS) { s.actors[n].alive = true; s.actors[n].house = here.includes(n) ? 'living' : 'prison'; }
+    return s;
+  };
+
+  it('数と形：色恋と迫られ・共同生活を合わせて 40 本ほど。予想の出来事は 3 種類の答えがそろう', () => {
+    expect(EXTRA_SCENES.pairs.length).toBeGreaterThanOrEqual(35);
+    for (const sc of EXTRA_SCENES.pairs) {
+      expect(sc.title, sc.id).toBeTruthy();
+      for (const n of sc.needs ?? []) expect(POOL_IDS, `${sc.id}:${n}`).toContain(n);
+      const pred = sc.options.filter((o) => o.predict);
+      if (pred.length) {
+        expect(sc.predictEcho, sc.id).toBeTruthy();
+        expect(new Set(pred.map((o) => o.predict))).toEqual(new Set(['brain', 'lie', 'team']));
+        expect(sc.predictEcho!.hit.length).toBeLessThanOrEqual(16);
+        expect(sc.predictEcho!.miss.length).toBeLessThanOrEqual(16);
+      }
+      for (const o of sc.options) if (o.later) { expect(POOL_IDS).toContain(o.later.s); expect(o.later.lines.length).toBeGreaterThan(0); }
+    }
+    // オタク入り待ちの台本は本編では起きない
+    expect(EXTRA_SCENES.waiting.length).toBeGreaterThan(0);
+    for (const sc of EXTRA_SCENES.waiting) expect(sceneById(sc.id)).toBeUndefined();
+    // 競技の id は今の日程（lineup.json の daily）にそろう
+    for (const id of ['cin', 'ark', 'cg', 'ls', 'fh', 'ct', 'tb']) expect(PREDICT_KINDS[id], id).toBeTruthy();
+  });
+
+  it('「ユリアって美人だよな」：男性主人公だけ。ランスがいればランスの版、いなければマイクの版。ユリアがいない棟では起きない', () => {
+    const [LA, MI, AL, YU] = ['npc_18_lance', 'npc_06_kiryu', 'npc_17_allen', 'npc_16_yulia'];
+    let s = only(41, 'm', [LA, MI, AL, YU]);
+    expect(ids(pendingPairs(s)).filter((x) => x.startsWith('yulia_beauty'))).toEqual(['yulia_beauty_lma']);
+    s = only(41, 'm', [MI, AL, YU]);
+    expect(ids(pendingPairs(s)).filter((x) => x.startsWith('yulia_beauty'))).toEqual(['yulia_beauty_ma']);
+    s = only(41, 'm', [MI, AL]);
+    expect(ids(pendingPairs(s)).some((x) => x.startsWith('yulia_beauty'))).toBe(false);
+    s = only(41, 'f', [LA, MI, AL, YU]);
+    expect(ids(pendingPairs(s)).some((x) => x.startsWith('yulia_beauty'))).toBe(false);
+    // 女性主人公は入れ替えた版（アレンの話）
+    const [CE, CO, EM] = ['npc_19_celine', 'npc_03_kurose', 'npc_09_asahina'];
+    s = only(41, 'f', [CE, CO, EM, AL]);
+    expect(ids(pendingPairs(s)).filter((x) => x.startsWith('allen_cool'))).toEqual(['allen_cool_cce']);
+  });
+
+  it('同じ fam は大会で 1 回：一つ済ませると、ほかの版も起きない', () => {
+    const [LA, MI, AL, YU] = ['npc_18_lance', 'npc_06_kiryu', 'npc_17_allen', 'npc_16_yulia'];
+    const s = only(42, 'm', [LA, MI, AL, YU]);
+    const p = pendingPairs(s).find((x) => x.scene.id === 'yulia_beauty_lma')!;
+    finishPair(s, { day: 3, key: p.key, id: p.scene.id, a: p.a, b: p.b, members: p.members, wing: 'living', room: 'game_room' }, null);
+    s.actors[LA].house = 'prison';
+    expect(ids(pendingPairs(s)).some((x) => x.startsWith('yulia_beauty'))).toBe(false);
+  });
+
+  it('「そう思う」を選ぶと、その日か翌日にユリアに話しかけた時の一言が残る（同じ棟の自由時間だけ）', () => {
+    const [LA, MI, AL, YU] = ['npc_18_lance', 'npc_06_kiryu', 'npc_17_allen', 'npc_16_yulia'];
+    const s = only(43, 'm', [LA, MI, AL, YU]);
+    const sc = sceneById('yulia_beauty_lma')!;
+    const st = { day: 3, key: 'k', id: sc.id, a: LA as NpcId, b: MI as NpcId, members: [LA, MI, AL] as NpcId[], wing: 'living' as const, room: 'game_room' };
+    applyPairExtras(s, st, sc, sc.options[0]);
+    const x = laterFor(s, YU as NpcId)!;
+    expect(x.lines.some((l) => l.t.includes('嬉しかった'))).toBe(true);
+    expect(laterFor(s, MI as NpcId)).toBeUndefined();
+    s.actors[YU].house = 'prison';
+    expect(laterFor(s, YU as NpcId)).toBeUndefined();
+    s.actors[YU].house = 'living';
+    s.day = 5;
+    expect(laterFor(s, YU as NpcId)).toBeUndefined();
+  });
+
+  it('次のクラウン・マッチの予想：試合の後に、当たり外れの一言が出る（試合の前は出ない）', () => {
+    const [AL, MI] = ['npc_17_allen', 'npc_06_kiryu'];
+    const s = only(44, 'm', [AL, MI]);
+    s.lineup = { main: ['cin', 'ark', 'cg', 'ls', 'fh', 'ct', 'tb'], prison: [] };
+    s.today.mainRanking = ['hero'];
+    const sc = sceneById('predict_am')!;
+    const st = { day: 3, key: 'k', id: sc.id, a: AL as NpcId, b: MI as NpcId, wing: 'living' as const, room: 'game_room' };
+    // 今日の試合は済んでいる → 明日（DAY4＝ls、チームで組む系）
+    applyPairExtras(s, st, sc, sc.options.find((o) => o.predict === 'team')!);
+    expect(s.flags['predict:4']).toBe('team:1');
+    s.day = 4; s.today = {};
+    s.actors[AL].pos = { ...s.actors.hero.pos };
+    expect(dueEcho(s, () => true)).toBeNull();
+    s.today.mainRanking = ['hero'];
+    expect(dueEcho(s, () => true)).toEqual({ npc: AL, t: sc.predictEcho!.hit });
+  });
+
+  it('色恋の向け先：マイクとリチャードは決まった女性へ初めから少し寄る。ユリアは寄ってくる男に身構え、NPC とは付き合わない', () => {
+    const s = withCast(45, ['npc_06_kiryu', 'npc_04_mido', 'npc_18_lance', 'npc_16_yulia', 'npc_03_kurose', 'npc_05_shiraishi', 'npc_11_kisaragi']);
+    const avg = (a: string, bs: string[]) => bs.reduce((t, b) => t + rel(s, a as NpcId, b as NpcId).like, 0) / bs.length;
+    expect(avg('npc_06_kiryu', ['npc_03_kurose', 'npc_16_yulia', 'npc_05_shiraishi', 'npc_11_kisaragi'])).toBeGreaterThan(5);
+    expect(avg('npc_04_mido', ['npc_11_kisaragi', 'npc_03_kurose', 'npc_16_yulia'])).toBeGreaterThan(5);
+    expect(avg('npc_16_yulia', ['npc_06_kiryu', 'npc_04_mido', 'npc_18_lance'])).toBeLessThan(0);
+    // 主人公への初めの好意は変えない（主人公補正なし）
+    expect(Math.abs(rel(s, 'npc_16_yulia', 'hero').like)).toBeLessThanOrEqual(5);
+    expect(canDate(s, 'npc_18_lance', 'npc_16_yulia')).toBe(false);
+    expect(canDate(s, 'hero', 'npc_16_yulia')).toBe(true);
   });
 });
 

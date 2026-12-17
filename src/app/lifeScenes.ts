@@ -19,7 +19,7 @@ import { distance, placeIn } from '../world/sim';
 import { ROOMS } from '../world/maps';
 import { homeOf, roomTitle } from '../world/rooms';
 import {
-  applyPairExtras, askCandidates, castLines, dueEcho, ECHO_NEAR, finishPair, followable, followTrouble, heroWing, pairTime, SCENES, sceneById, sceneIn, sceneTime, scenesOf, solveTrouble, todaysPair, todaysTrouble, troubleHelpers, troubleOf, troubledNpc, visibleOptions,
+  applyPairExtras, askCandidates, castLines, dueEcho, ECHO_NEAR, finishPair, followable, laterFor, followTrouble, heroWing, pairTime, SCENES, sceneById, sceneIn, sceneTime, scenesOf, solveTrouble, todaysPair, todaysTrouble, troubleHelpers, troubleOf, troubledNpc, visibleOptions,
   troubleHint,
 } from '../core/lifeScenes';
 import { itemName } from '../core/life';
@@ -257,13 +257,36 @@ async function pairScene(): Promise<void> {
     const o = sc.options[pick];
     await G.ui.playStory(toStory(castLines([...o.lines, ...(sc.post ?? [])], st.a, st.b)));
     finishPair(s, st, o);
-    zukanSee(`pair:${sc0.id}`);
-    const ex = applyPairExtras(s, st, sc, o);
+    zukanSee(`pair:${sc0.fam ?? sc0.id}`);
+    const ex = applyPairExtras(s, st, { ...sc, predictEcho: sc0.predictEcho }, o);
     if (ex.min) spendTime(s, ex.min);
     // 使った品と覚えた好みは、場面の最後の地の文で伝える（知らせは 3 つまでしか並ばず、友好度の知らせに押し出されるため）
     const memo = [ex.used ? t('life.pairUsed', { item: itemName(ex.used) }) : '', ...ex.learned.map((k) => t(`life.pairLearn.${k.taste}`, { name: shortName(s, k.npc), item: itemName(k.item) })), ex.learned.length ? t('life.pairLearnEnd') : ''].join('');
     if (memo) await G.ui.playStory([{ speaker: 'narrator', text: memo }]);
     release(s, ...membersOf(st));
+    G.save();
+  } finally {
+    busy = false;
+    G.heroBusy = false;
+  }
+}
+
+/** あとで話しかけた時の一言が残っている人か（出来事の選択 PairOption.later。2026-12-16 本人「後でユリアに話しかけた時に」） */
+export function laterTalkDue(npc: NpcId): boolean {
+  const s = G.state;
+  return !!s && !busy && !!laterFor(s, npc);
+}
+
+/** あとで話しかけた時の一言：その人から短く切り出して、それだけで終わる */
+export async function laterTalk(npc: NpcId): Promise<void> {
+  const s = G.state!;
+  const x = laterFor(s, npc);
+  if (!x || busy) return;
+  busy = true;
+  G.heroBusy = true;
+  try {
+    x.done = true;
+    await G.ui.playStory(toStory(x.lines));
     G.save();
   } finally {
     busy = false;

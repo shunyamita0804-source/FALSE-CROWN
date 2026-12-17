@@ -86,7 +86,7 @@ import { afterShow, confessionTick, goukonTick, showHoldAt, showTalk, showTalkDu
 
 /** 夜の大きなイベントが始まる直前か最中。この間は NPC から主人公へ話しかけない */
 const bigEventHold = (): boolean => nightEventHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || washHolding() || tvHolding();
-import { lifeSceneTick, troubleScene } from './lifeScenes';
+import { laterTalk, laterTalkDue, lifeSceneTick, troubleScene } from './lifeScenes';
 import { chooseAlarm, knockSleeper, morningTick, wakeToast } from './morning';
 import { nightOutScenes } from './prisonOut';
 import { eveScene, farewellScene, missScene, nightMeetScene, sneakCallScene, sneakScene, sneakTick } from './lifeLate';
@@ -396,6 +396,9 @@ export const G = {
       void inspect('cell_bed', t('cell.bedText'), 'rest_bed');
     } else if (target.kind === 'npc' && G.merge) {
       void mergeTalk(target.id as NpcId);
+    } else if (target.kind === 'npc' && !G.hall && laterTalkDue(target.id as NpcId)) {
+      // 出来事の後、その人に話しかけた時の一言（app/lifeScenes.ts、2026-12-16 本人「後でユリアに話しかけた時に」）
+      void laterTalk(target.id as NpcId);
     } else if (target.kind === 'npc' && !G.hall && showTalkDue(target.id as NpcId)) {
       // 朝の番組で「信用している」と言った相手：まず放送のことを切り出してくる（app/tvshow.ts、12-11 本人）
       void showTalk(target.id as NpcId);

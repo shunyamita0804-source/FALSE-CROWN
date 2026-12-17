@@ -168,7 +168,8 @@ describe('目撃と密談（v10）', () => {
     let invites = 0;
     let refused = 0;
     let sights = 0;
-    for (let seed = 1; seed <= 6; seed++) {
+    // 目撃は 1 朝あたり 0.5 件ほどで揺れが大きいので、12 朝ぶん見る（6 朝だと 0 件の並びもある）
+    for (let seed = 1; seed <= 12; seed++) {
       const s = morning(seed * 19);
       for (let i = 0; i < 300; i++) { fastForward(s, 1000); s.phaseLeft -= 1000; }
       priv += s.facts.filter((f) => f.type === 'private_talk').length;

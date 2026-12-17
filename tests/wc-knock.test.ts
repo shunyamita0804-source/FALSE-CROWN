@@ -22,7 +22,8 @@ describe('異性の前室の続き：扉ごしの声とノック（2026-12-05 �
   it('男性の色恋の度合い：リチャードが一番、次がダニー、レオンとアルバートはなし（12-05 本人）', () => {
     expect(ROMANCE.npc_04_mido).toBe(3);
     expect(ROMANCE.npc_07_tachibana).toBe(2);
-    for (const id of ['npc_10_kujo', 'npc_06_kiryu', 'npc_08_dojima']) expect(ROMANCE[id]).toBe(1);
+    expect(ROMANCE.npc_06_kiryu).toBe(2); // 12-16 本人：マイクをもっと女性に行かせる
+    for (const id of ['npc_10_kujo', 'npc_08_dojima']) expect(ROMANCE[id]).toBe(1);
     expect(ROMANCE.npc_02_kanzaki).toBe(0);
     expect(ROMANCE.npc_12_kuze).toBe(0);
   });
