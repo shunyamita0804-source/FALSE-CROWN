@@ -7,27 +7,27 @@
 import { G, save } from '../app/game';
 import type { MatchSlot } from '../core/types';
 import { t } from '../i18n/i18n';
-import { screenZoom, releaseZoom } from './asmbrief';
-import { h } from './dom';
+import { mainScreenPreview, mainZoomLabels, screenZoom, releaseZoom } from './asmbrief';
 import { setScreenProvider } from './worldscreen';
 import './games/cgreveal.css';
 
 /** ホールのスクリーンで説明（ARK の arkBriefing と同じつなぎ方。受付は通らない） */
-export async function cgBriefing(slot: MatchSlot): Promise<void> {
+export async function cgBriefing(_slot: MatchSlot): Promise<void> {
   const day = G.state!.day;
   if (G.state!.flags[`cgTut:${day}`]) return;
   G.fieldVisible = true;
   G.camFocus = { x: 8, y: 4 };
-  const labels = { order: `DAY ${day} · MAIN MATCH`, sub: t('cgd.zoomSub', { n: slot.players.length }) };
-  setScreenProvider('main_arena', () => ({ key: 'cg-brief', build: () => h('div', { class: 'ark-screen-preview' }, h('small', null, labels.order), h('h1', null, 'CROWN GATE'), h('b', { class: 'ark2-kana' }, t('eng.cg.name'))) }));
+  const labels = mainZoomLabels(day);
+  const name = t('eng.cg.name');
+  setScreenProvider('main_arena', () => ({ key: 'cg-brief', build: () => mainScreenPreview(name, labels) }));
   await new Promise((r) => setTimeout(r, 700));
-  await screenZoom('CROWN GATE', 'in', labels);
+  await screenZoom(name, 'in', labels);
   releaseZoom();
   try {
     await G.ui.rulesScreen('cg', { prison: false });
     G.state!.flags[`cgTut:${day}`] = true;
     save();
-    await screenZoom('CROWN GATE', 'out', labels);
+    await screenZoom(name, 'out', labels);
   } finally {
     G.camFocus = null;
     setScreenProvider('main_arena', null);

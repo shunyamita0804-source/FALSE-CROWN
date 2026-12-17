@@ -1383,7 +1383,7 @@ function meetingScreen(v: Ark2View, ui: MatchUi): HTMLElement {
       h(
         "div",
         null,
-        h("b", null, "PANDEMIC ARK"),
+        h("b", null, "パンデミック・アーク"),
         h("small", null, "パンデミック・アーク"),
       ),
       h(
@@ -1534,7 +1534,7 @@ export function renderArk2(v: Ark2View, ui: MatchUi) {
       h(
         "div",
         null,
-        h("b", null, "PANDEMIC ARK"),
+        h("b", null, "パンデミック・アーク"),
         h("small", { class: "ark2-kana" }, "パンデミック・アーク"),
         h(
           "small",

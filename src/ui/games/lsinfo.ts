@@ -564,7 +564,10 @@ export function lsInfoRoom(host: LsInfoHost) {
     const out: HTMLElement[] = [tabs, h('div', { class: 'ls-term-note' }, t('ls.term.chillNote'))];
     out.push(h('div', { class: 'ls-term-lbl' }, t('ls.term.chillWho')), h('div', { class: 'ls-term-tabs col' }, ...s.teams.map((g, ti) => {
       const alive = lsAlive(s, g);
-      return tbtn(`${teamLabel(ti)}　${alive.map(host.name).join('・')}`, () => { d.cTeam = ti; Sound.se('select'); paintTerm(true); }, { cls: d.cTeam === ti ? 'on' : '', off: !alive.length });
+      const b = tbtn('', () => { d.cTeam = ti; Sound.se('select'); paintTerm(true); }, { cls: d.cTeam === ti ? 'on' : '', off: !alive.length });
+      // 1行目にチーム名、2行目に名前（小さめ）。3行に折れて下の「どの部屋を」の帯にもぐらないように
+      b.querySelector('span')?.replaceChildren(h('b', null, teamLabel(ti)), h('small', null, alive.map(host.name).join('・')));
+      return b;
     })));
     const where = h('div', { class: 'ls-term-form' }, h('div', { class: 'ls-term-lbl' }, t('ls.term.chillWhere')), h('div', { class: 'ls-term-tabs' }, ...(s.stage < LS_STAGES ? ['bed', 'common', 'dark'] as const : ['bed', 'common'] as const).map((w) =>
       tbtn(t(`ls.term.where.${w}`), () => { d.cWhere = w; Sound.se('select'); paintTerm(true); }, { cls: d.cWhere === w ? 'on' : '' }))));

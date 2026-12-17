@@ -34,7 +34,7 @@ const mmss = (ms: number) => {
 /** 結果：勝った陣営・全員の役職（真相の発表）・誰が誰を感染させたか・点数 */
 export function renderArkc(v: ArkcView, ui: MatchUi): { main: HTMLElement } {
   if (v.phase !== "done") {
-    return { main: h("div", { class: "arkc-wait" }, h("h2", null, "PANDEMIC ARK"), h("p", null, "会場で追いかけっこが続いています。")) };
+    return { main: h("div", { class: "arkc-wait" }, h("h2", null, "パンデミック・アーク"), h("p", null, "会場で追いかけっこが続いています。")) };
   }
   Sound.bgm("ark_vote", 1200);
   const name = (id: CharId) => ui.name(id);
@@ -48,7 +48,7 @@ export function renderArkc(v: ArkcView, ui: MatchUi): { main: HTMLElement } {
       "div",
       { class: `ark2-final arkc-final ${whiteWin ? "white" : "black"}`, "data-testid": "arkc-result" },
       h("div", { class: "arkc-final-left" },
-      h("small", { class: "arkc-final-kicker" }, "PANDEMIC ARK · 真相"),
+      h("small", { class: "arkc-final-kicker" }, "パンデミック・アーク · 真相"),
       h("h2", null, whiteWin ? "白の陣営 WIN" : "黒の陣営 WIN"),
       h("p", null, v.reason ?? ""),
       h(

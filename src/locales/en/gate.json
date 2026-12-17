@@ -1,5 +1,5 @@
 {
-  "cgx.head": "DAY {d}  ·  CROWN GATE",
+  "cgx.head": "DAY {d}  ·  Crown Gate",
   "cgx.rule": "Cap {cap}  ·  {pts} pts each",
   "cgx.ruleWhite": "No cap  ·  {pts} pts each",
   "cgx.door.red": "Red Gate",

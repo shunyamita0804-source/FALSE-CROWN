@@ -35,7 +35,7 @@ import {
 import { runHall, type HallHooks } from "./hall";
 import { button, choose, closeLayer, h, openLayer, toast } from "./dom";
 import { setScreenProvider } from "./worldscreen";
-import { screenZoom, releaseZoom } from "./asmbrief";
+import { mainScreenPreview, mainZoomLabels, screenZoom, releaseZoom } from "./asmbrief";
 import "./games/ark.css";
 
 /** PANDEMIC ARK 新（追いかけっこ版、2026-12-12）の役職の希望：メダル1枚・当選した時だけ払う・定員内で抽選（設計書 8 章） */
@@ -181,8 +181,7 @@ export function arkRoleReveal(slot: MatchSlot): Promise<void> {
       if (!powered)
         body.append(
           h("small", null, "PERSONAL TABLET"),
-          h("h2", null, "PANDEMIC ARK"),
-          h("span", { class: "ark2-kana" }, "パンデミック・アーク"),
+          h("h2", null, "パンデミック・アーク"),
           h("p", null, "この画面は、あなたにだけ表示されます。"),
           button(
             "電源を入れる",
@@ -208,8 +207,7 @@ export function arkRoleReveal(slot: MatchSlot): Promise<void> {
                 h(
                   "div",
                   { class: "ark2-boot-sequence" },
-                  h("b", null, "PANDEMIC ARK"),
-                  h("span", null, "パンデミック・アーク"),
+                  h("b", null, "パンデミック・アーク"),
                   h("img", {
                     class: "ark2-card-back",
                     src: ark2Asset("ark_role_back"),
@@ -374,7 +372,7 @@ export async function arkReception(slot: MatchSlot): Promise<void> {
     }
   };
   const hooks: HallHooks = {
-    title: () => "PANDEMIC ARK · タブレット配布",
+    title: () => "タブレット配布",
     timeText: () =>
       `${slot.players.filter(received).length}/${slot.players.length}`,
     screenHidden: () => true,
@@ -528,30 +526,18 @@ export async function arkBriefing(slot: MatchSlot): Promise<void> {
   await arkReception(slot);
   G.fieldVisible = true;
   G.camFocus = { x: 8, y: 4 };
+  const labels = mainZoomLabels(G.state!.day);
+  const name = t("eng.ark.name");
   setScreenProvider("main_arena", () => ({
     key: "ark-brief",
-    build: () =>
-      h(
-        "div",
-        { class: "ark-screen-preview" },
-        h("small", null, "DAY 2 · MAIN MATCH"),
-        h("h1", null, "PANDEMIC ARK"),
-        h("b", { class: "ark2-kana" }, "パンデミック・アーク"),
-        h("p", null, "信じるのは、言葉か、行動か。"),
-      ),
+    build: () => mainScreenPreview(name, labels, t("ark.zoom.tag")),
   }));
   await new Promise((r) => setTimeout(r, 900));
-  await screenZoom("PANDEMIC ARK", "in", {
-    order: "DAY 2 · MAIN MATCH",
-    sub: "パンデミック・アーク · 11人の隔離施設",
-  });
+  await screenZoom(name, "in", labels);
   releaseZoom();
   try {
     await G.ui.rulesScreen("ark", { prison: false });
-    await screenZoom("PANDEMIC ARK", "out", {
-      order: "DAY 2 · MAIN MATCH",
-      sub: "パンデミック・アーク · 11人の隔離施設",
-    });
+    await screenZoom(name, "out", labels);
   } finally {
     G.camFocus = null;
     setScreenProvider("main_arena", null);

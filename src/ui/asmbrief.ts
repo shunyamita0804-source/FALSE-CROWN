@@ -93,6 +93,23 @@ export function releaseZoom(): void {
 }
 
 /**
+ * クラウン・マッチの題名の演出に添える 2 行（2026-12-16 本人「全部カタカナ。サブタイトルは～極寒の生存～の形。人数やラウンド数はいらない」）。
+ * 上の行は「DAY n　クラウン・マッチ」、下の行は副題だけ（無い競技は出さない）。題名そのものは各競技の t('eng.<id>.name')。
+ */
+export function mainZoomLabels(day: number, sub = ''): { order: string; sub: string } {
+  return { order: t('zoom.mainOrder', { day }), sub };
+}
+
+/** 題名の演出の前にホールのスクリーンへ映す板（題名の演出と同じ 2 行＋カタカナの題名。tag は一言の煽り） */
+export function mainScreenPreview(name: string, labels: { order: string; sub: string }, tag?: string): HTMLElement {
+  return h('div', { class: 'ark-screen-preview scr-prev' },
+    h('small', null, labels.order),
+    h('h1', { style: `--n:${[...name].length}` }, name),
+    labels.sub ? h('b', { class: 'scr-prev-sub' }, labels.sub) : null,
+    tag ? h('p', null, tag) : null);
+}
+
+/**
  * スクリーンと拡大の画面をつなぐ演出（2026-11-29 本人の指示：導入なので、ゆっくり、強調して出す）。
  * in：①スクリーンが光って脈打つ → ②光る枠がゆっくり画面いっぱいへ広がる → ③題名が 1 文字ずつ現れ、金の線と光が走る（題名の声）→ ④しばらく見せる。
  * out：題名が縮みながら、枠がスクリーンへ戻る。
@@ -119,7 +136,9 @@ export async function screenZoom(title: string, dir: 'in' | 'out', labels?: { or
     const place = (el: HTMLElement, q: { left: number; top: number; width: number; height: number }) => Object.assign(el.style, { left: `${q.left}px`, top: `${q.top}px`, width: `${q.width}px`, height: `${q.height}px` });
     // 空白は文字の札にすると詰まって消える（「LASTSURVIVAL」になっていた）ので、詰まらない空白にする
     const letters = [...title].map((c, i) => h('span', { class: 'scr-zoom-ch', style: `--i:${i}` }, c === ' ' ? '\u00a0' : c));
-    const titleEl = h('div', { class: 'scr-zoom-title' }, ...letters);
+    // 長い題名でも枠からはみ出さないよう、文字数で大きさを決める（CSS の --n）
+    const titleEl = h('div', { class: 'scr-zoom-title', style: `--n:${letters.length}` }, ...letters);
+    const subText = labels ? labels.sub : t('asm.zoomSub');
     const frame = h('div', { class: `scr-zoom-frame ${dir}` },
       h('div', { class: 'scr-zoom-sweep' }),
       h('div', { class: 'scr-zoom-body' },
@@ -127,7 +146,7 @@ export async function screenZoom(title: string, dir: 'in' | 'out', labels?: { or
         h('div', { class: 'scr-zoom-line' }),
         titleEl,
         h('div', { class: 'scr-zoom-line' }),
-        h('div', { class: 'scr-zoom-sub' }, labels?.sub ?? t('asm.zoomSub'))));
+        subText ? h('div', { class: 'scr-zoom-sub' }, subText) : null));
     const shade = h('div', { class: `scr-zoom-shade ${dir}` });
     place(frame, dir === 'in' ? small : big);
     document.body.append(shade, frame);

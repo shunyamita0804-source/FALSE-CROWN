@@ -282,8 +282,23 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
     const toastQueue: string[] = [];
     let toastUntil = 0;
 
+    /** 上の帯の競技の段階（「第1ラウンド／3　取る前の相談　あなた 0 点・4 位／7 人」など）が欄に入りきらない時は、文字を小さくして「…」で切らない（2026-12-16 見切れの点検） */
+    let titleText = '';
+    let titleFitted = false;
+    const fitTitle = () => {
+      titleEl.style.fontSize = '';
+      titleFitted = titleEl.isConnected && titleEl.clientWidth > 0;
+      if (!titleFitted || titleEl.scrollWidth <= titleEl.clientWidth + 1) return;
+      const k = Math.max(0.72, titleEl.clientWidth / titleEl.scrollWidth);
+      titleEl.style.fontSize = `${(0.72 * k).toFixed(3)}em`;
+    };
     const render = () => {
-      titleEl.textContent = hooks.title();
+      const nextTitle = hooks.title();
+      if (nextTitle !== titleText || !titleFitted) {
+        titleText = nextTitle;
+        titleEl.textContent = nextTitle;
+        fitTitle();
+      }
       menuBtn.style.display = hooks.reopenRoom && isMeetingRoom(s.actors.hero.pos.room) && topLayer()?.name !== 'hallRoom' ? '' : 'none';
       const left = Math.max(0, opts.left());
       timeEl.textContent = hooks.timeText ? hooks.timeText(left) : fmtTime(left);
