@@ -69,7 +69,8 @@
     "npc_17_allen": { "fame": "none" },
     "npc_18_lance": { "fame": "none" },
     "npc_19_celine": { "fame": "none" },
-    "npc_20_marlene": { "fame": "none" }
+    "npc_20_marlene": { "fame": "none" },
+    "npc_24_watt": { "fame": "none" }
   },
   "reactions": {
     "npc_06_kiryu": [
@@ -123,7 +124,8 @@
       { "by": "npc_17_allen", "e": "smile", "text": "プロゲーマー！ 一回でいいから勝負してみてえ。", "reply": "いいぜ。いつでも来いよ。", "re": "smirk" },
       { "by": "npc_18_lance", "e": "smirk", "text": "プロゲーマー？ ……モテそうじゃん。", "reply": "モ、モテねえよ！", "re": "surprise" },
       { "by": "npc_20_marlene", "e": "smile", "text": "ゲーム？ うちの子もずっとやってるのよ。" },
-      { "by": "npc_16_yulia", "e": "normal", "text": "あの人、たぶん強いよ。" }
+      { "by": "npc_16_yulia", "e": "normal", "text": "あの人、たぶん強いよ。" },
+      { "by": "npc_24_watt", "e": "surprise", "text": "あ、前に{short:npc_03_kurose}ちゃんとコラボしてた人ですよね。あの回、僕、アーカイブを三回見ました。", "reply": "マジ？ 三回は多くね？", "re": "surprise" }
     ],
     "npc_11_kisaragi": [
       {
@@ -188,6 +190,11 @@
         "text": "……顔が売れていることと、ここで勝てることは別よ。",
         "reply": "ふふっ、そうね。でもあなた、さっきから私を一度も見ないのね。",
         "re": "smirk"
+      },
+      {
+        "by": "npc_24_watt",
+        "e": "surprise",
+        "text": "……ドラマの人だ。実物、フィギュアにしたら映えそう……。"
       }
     ],
     "npc_04_mido": [
@@ -322,7 +329,8 @@
       },
       { "by": "npc_17_allen", "e": "smile", "text": "テレビで見たことある！ ……ほら、あのネタの人だよな？", "reply": "覚えててくれたの!? 泣いちゃう！", "re": "surprise" },
       { "by": "npc_18_lance", "e": "smile", "text": "テンション高っ。俺、そういう人好きっす！" },
-      { "by": "npc_20_marlene", "e": "smile", "text": "あら、面白い方ねえ。", "reply": "でしょ!? お母さん、分かってる！", "re": "smile" }
+      { "by": "npc_20_marlene", "e": "smile", "text": "あら、面白い方ねえ。", "reply": "でしょ!? お母さん、分かってる！", "re": "smile" },
+      { "by": "npc_24_watt", "e": "smile", "text": "あ、一発ギャグの人だ……。僕、あの動画、作業中によく流してました。", "reply": "作業用BGM扱い!? ……いや、流してくれてただけでうれしい！", "re": "surprise" }
     ],
     "npc_02_kanzaki": [
       {
@@ -603,7 +611,8 @@
       { "by": "npc_18_lance", "e": "smile", "text": "{player}{chan}かー！ いいじゃん、仲良くしよ〜！", "hero": "m" },
       { "by": "npc_18_lance", "e": "sp_smitten", "text": "{player}{chan}！ うわ、かわいい〜！ 今夜、ちょっと話さない？", "hero": "f" },
       { "by": "npc_19_celine", "e": "sp_devil", "text": "{player}くん？ ……いやん、イケメンさんだ♡", "hero": "m" },
-      { "by": "npc_19_celine", "e": "normal", "text": "……ふーん。よろしく。", "hero": "f" }
+      { "by": "npc_19_celine", "e": "normal", "text": "……ふーん。よろしく。", "hero": "f" },
+      { "by": "npc_24_watt", "e": "smile", "text": "{player}さん、ですね。……覚えました。僕、一度聞いた名前は忘れないので、へへ。" }
     ],
     "npc_15_helena": [
       {
@@ -696,7 +705,8 @@
       { "by": "npc_03_kurose", "e": "surprise", "text": "かわいい……でも、なんかこわい。", "reply": "ふーん。で？", "re": "normal" },
       { "by": "npc_17_allen", "e": "wary", "text": "かわいい……けど、なんか危ない気がする。" },
       { "by": "npc_20_marlene", "e": "sad", "text": "あらまあ、かわいい子。……でも、危なっかしいわねえ。", "reply": "おばさん、心配性〜。", "re": "smirk" },
-      { "by": "npc_16_yulia", "e": "normal", "text": "あの子、目が笑ってないよ。" }
+      { "by": "npc_16_yulia", "e": "normal", "text": "あの子、目が笑ってないよ。" },
+      { "by": "npc_24_watt", "e": "surprise", "text": "……かわいい。かわいい、かわいい……。" }
     ],
     "npc_20_marlene": [
       { "by": "npc_07_tachibana", "e": "smile", "text": "お母さん！ ……あ、ごめん、なんか実家の匂いがする！", "reply": "あら、誰がお母さんよ。……でも、うれしいわ。", "re": "smile" },
@@ -705,6 +715,72 @@
       { "by": "npc_17_allen", "e": "smile", "text": "お母さんって感じだ。……なんか、ほっとするな。", "reply": "あら、うれしいこと言ってくれるのね。", "re": "smile" },
       { "by": "npc_16_yulia", "e": "normal", "text": "なんか、お母さんみたいな人。" },
       { "by": "npc_19_celine", "e": "normal", "text": "……ふーん。", "reply": "あら、愛想のない子ねえ。", "re": "wary" }
+    ],
+    "npc_24_watt": [
+      {
+        "by": "npc_06_kiryu",
+        "e": "smile",
+        "text": "原型師？ ゲームのキャラのフィギュアも作れんの？ 今度、話聞かせてよ。",
+        "reply": "へへ、作れます、作れます。……女の子のキャラなら、特に。",
+        "re": "smirk"
+      },
+      {
+        "by": "npc_09_asahina",
+        "e": "smile",
+        "text": "そのリュック、何が入ってるんですか？ ……あ、聞いちゃだめでした？",
+        "reply": "えっ、僕に興味あるんですか!? ぜ、全部説明しますね。まず一番上が予備の眼鏡で、その下が……",
+        "re": "surprise"
+      },
+      {
+        "by": "npc_07_tachibana",
+        "e": "surprise",
+        "text": "早口だねえ！ 俺よりしゃべるの速い人、初めて見たよ！",
+        "reply": "す、すみません、すみません。……へへ。",
+        "re": "normal"
+      },
+      {
+        "by": "npc_20_marlene",
+        "e": "smile",
+        "text": "あら、ちゃんとご飯食べてる？ 野菜も食べなきゃだめよ。",
+        "reply": "は、はい……。カップ麺の、ネギなら……。",
+        "re": "smile"
+      },
+      {
+        "by": "npc_10_kujo",
+        "e": "smirk",
+        "text": "……いい目をしてるな。人の手元ばかり見てる目だ。",
+        "reply": "へっ!? い、いえ、とんでもないです、へへ……。",
+        "re": "surprise"
+      },
+      {
+        "by": "npc_17_allen",
+        "e": "smile",
+        "text": "原型師ってすげえな！ 職人じゃん！",
+        "reply": "いやいや、{short:npc_17_allen}さんみたいな人に言われると、恐縮です、へへ。",
+        "re": "smile"
+      },
+      {
+        "by": "npc_18_lance",
+        "e": "smirk",
+        "text": "そのTシャツ、攻めてんね〜。……嫌いじゃないよ？",
+        "reply": "あ、はい、はい……。すみません。",
+        "re": "normal"
+      },
+      {
+        "by": "npc_15_helena",
+        "e": "wary",
+        "text": "……さっきから、女性のほうばかり見ているわね。見るなら、目を見て話しなさい。"
+      },
+      {
+        "by": "npc_16_yulia",
+        "e": "normal",
+        "text": "……ああいう人、苦手。"
+      },
+      {
+        "by": "npc_19_celine",
+        "e": "normal",
+        "text": "……ふーん。"
+      }
     ]
   },
   "generic": {
@@ -725,7 +801,8 @@
       "npc_17_allen": "うわ、本物だ！",
       "npc_18_lance": "うわ、{who}じゃん！ 本物、やば〜！",
       "npc_19_celine": "え、{who}？ ……ふーん、本物なんだ。",
-      "npc_20_marlene": "あらまあ、{who}さん！ テレビで見てるわよ！"
+      "npc_20_marlene": "あらまあ、{who}さん！ テレビで見てるわよ！",
+      "npc_24_watt": "あっ、{who}さん……！ 配信の切り抜きで、何回も見てます……！"
     },
     "known": {
       "npc_02_kanzaki": "お名前は、どこかで拝見しました。",
@@ -744,7 +821,8 @@
       "npc_17_allen": "あれ、どっかで見たことある顔だな。",
       "npc_18_lance": "あれ、どっかで見たことあるかも〜。",
       "npc_19_celine": "……なんか、見たことあるかも。",
-      "npc_20_marlene": "あら、どこかでお見かけしたような……。"
+      "npc_20_marlene": "あら、どこかでお見かけしたような……。",
+      "npc_24_watt": "……あの人、どこかで見たような。たぶん、何かの切り抜きで。"
     }
   },
   "scenes": {
@@ -858,6 +936,19 @@
           "need": ["lance"],
           "to": "lance",
           "lines": { "$subject": { "text": "え、えっと……ありがとう、ございます……？", "e": "surprise" } }
+        },
+        {
+          "id": "watt",
+          "by": [
+            "npc_24_watt"
+          ],
+          "mode": "first",
+          "lines": {
+            "npc_24_watt": {
+              "text": "ほ、本物……。本物の{short:npc_03_kurose}ちゃんだ……。",
+              "e": "surprise"
+            }
+          }
         }
       ]
     },
@@ -1006,6 +1097,90 @@
           "need": ["celine"],
           "to": "celine",
           "lines": { "$subject": { "text": "でしょ〜？ キミもかわいいよ！", "e": "smile" } }
+        }
+      ]
+    },
+    "npc_24_watt": {
+      "steps": [
+        {
+          "id": "coco",
+          "by": [
+            "npc_03_kurose"
+          ],
+          "mode": "first",
+          "lines": {
+            "npc_03_kurose": {
+              "text": "……あれ？ そのTシャツの絵、もしかして、わたし……？",
+              "e": "surprise"
+            }
+          }
+        },
+        {
+          "id": "coco_re",
+          "by": "$subject",
+          "need": [
+            "coco"
+          ],
+          "to": "coco",
+          "lines": {
+            "$subject": {
+              "text": "は、はいっ！ 初配信の記念の、限定のです……！ あの、ずっと見てます……！",
+              "e": "surprise"
+            }
+          }
+        },
+        {
+          "id": "coco2",
+          "by": [
+            "npc_03_kurose"
+          ],
+          "mode": "first",
+          "need": [
+            "coco_re"
+          ],
+          "lines": {
+            "npc_03_kurose": {
+              "text": "えへへ……初配信から!? ありがとうございます！",
+              "e": "smile"
+            }
+          }
+        },
+        {
+          "id": "maker",
+          "by": [
+            "npc_06_kiryu",
+            "npc_17_allen",
+            "npc_09_asahina"
+          ],
+          "mode": "first",
+          "lines": {
+            "npc_06_kiryu": {
+              "text": "原型師って、フィギュアの元を作る人だろ？ すげえじゃん。",
+              "e": "smile"
+            },
+            "npc_17_allen": {
+              "text": "原型師って、フィギュアの元を作る人だよな？ すげえ！",
+              "e": "smile"
+            },
+            "npc_09_asahina": {
+              "text": "原型師って、フィギュアの元を作る人ですよね？ すごい！",
+              "e": "smile"
+            }
+          }
+        },
+        {
+          "id": "maker_re",
+          "by": "$subject",
+          "need": [
+            "maker"
+          ],
+          "to": "maker",
+          "lines": {
+            "$subject": {
+              "text": "いやいや、へへ、とんでもないです。好きなものを、ずっと削ってるだけで……。",
+              "e": "smile"
+            }
+          }
         }
       ]
     }

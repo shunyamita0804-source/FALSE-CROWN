@@ -37,6 +37,7 @@ export const LS_BAG_COLORS: Record<string, [string, string]> = {
   npc_18_lance: ['#1f1f3a', '#c0c0ff'],
   npc_19_celine: ['#c06090', '#ffe0f0'],
   npc_20_marlene: ['#8a6a4a', '#ffb07a'],
+  npc_24_watt: ['#3e5a86', '#f2a6bc'],
 };
 
 const ROOM_KEYS: Record<LsDest, string> = { water: 'ls.room.water', food: 'ls.room.food', supply: 'ls.room.supply', info: 'ls.room.info', stay: 'ls.room.stay' };

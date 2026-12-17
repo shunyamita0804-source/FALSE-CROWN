@@ -55,6 +55,9 @@ function audit(): Row[] {
   return rows;
 }
 
+/** まだ声を録っていない人（文字だけで先に入れた）。録音して組み込んだら外す。2026-12-17 ワット（ボイスは後日まとめて録る方針） */
+const NOT_RECORDED = new Set<string>(['npc_24_watt']);
+
 describe('会話の最初のあいさつの声の点検', () => {
   it('候補の全員について、あいさつの文を 1 つ以上点検できる', () => {
     const rows = audit();
@@ -64,14 +67,14 @@ describe('会話の最初のあいさつの声の点検', () => {
   });
 
   it('あいさつの文は、どれも何かの声で鳴る（字幕だけのあいさつが無い）', () => {
-    const none = audit().filter((r) => r.how === 'none' && r.slot !== 'callout');
+    const none = audit().filter((r) => r.how === 'none' && r.slot !== 'callout' && !NOT_RECORDED.has(r.npc));
     expect(none.map((r) => `${r.name} ${r.slot} ${r.text}`)).toEqual([]);
   });
 
   it('一言集：候補の全員・主人公の男女・全部の段と時間帯で、あいさつ・第一声・呼びかけ・別れ際・沈んだ一言が録ってある', () => {
     const miss: string[] = [];
     const tiers: HkTier[] = ['l', 'c', 'n', 'w'];
-    for (const id of POOL_IDS as NpcId[]) for (const g of ['m', 'f'] as const) {
+    for (const id of (POOL_IDS as NpcId[]).filter((n) => !NOT_RECORDED.has(n))) for (const g of ['m', 'f'] as const) {
       const has = (keys: string[]) => keys.some((k) => hitokotoCandidates(id, k, g).length > 0);
       for (const t of tiers) {
         for (const time of ['morning', 'day', 'night', 'sleep'] as const) if (!has(hkGreetKeys(t, time))) miss.push(`${id} ${g} greet ${t} ${time}`);

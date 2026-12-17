@@ -30,6 +30,7 @@ export const SPEECH_STYLE: Record<string, SpeechStyle> = {
   npc_18_lance: 'casual',
   npc_19_celine: 'casual',
   npc_20_marlene: 'lady',
+  npc_24_watt: 'polite',
 };
 
 /** 相手（主人公）の呼び方。台詞（dialogue.json）での使い方に合わせた */
@@ -51,11 +52,13 @@ export const YOU: Record<string, string> = {
   npc_18_lance: 'キミ',
   npc_19_celine: 'あなた',
   npc_20_marlene: 'あなた',
+  npc_24_watt: 'あなた',
 };
 
 /** 一人称（口調の型の行の {I}。12-14 本人：アレン＝俺、ココ＝私、セリーヌ＝あたし。「こっちは」は違和感） */
 const ORE = new Set<string>(['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance']);
-export const ME = (npc: string): string => (ORE.has(npc) ? '俺' : npc === 'npc_19_celine' ? 'あたし' : '私');
+// ワット（2026-12-17）＝僕
+export const ME = (npc: string): string => (ORE.has(npc) ? '俺' : npc === 'npc_19_celine' ? 'あたし' : npc === 'npc_24_watt' ? '僕' : '私');
 
 /** 話し手 npc の口調で文言を引く */
 export function tn(key: string, npc: string, vars?: Record<string, string | number>): string {

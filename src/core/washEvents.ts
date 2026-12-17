@@ -60,6 +60,8 @@ export const ROMANCE: Record<string, number> = {
   npc_18_lance: 3, npc_19_celine: 3, npc_16_yulia: 2, npc_17_allen: 1, npc_20_marlene: 0,
   // 男性は 2026-12-05 本人の決定：一番強いのがリチャード、次がダニー。フェリックス・マイク・ヴィクターが中くらい、レオンとアルバートはなし。
   // 2026-12-16 本人「マイクをもう少し女に行くように」でマイクを 1→2（arrow_night.json の romance も 0.5→0.7）
+  // ワット（2026-12-17）：女性が絡むと止まらないが、品よく慌てる形にとどめる
+  npc_24_watt: 2,
   npc_04_mido: 3, npc_07_tachibana: 2, npc_10_kujo: 1, npc_06_kiryu: 2, npc_08_dojima: 1, npc_02_kanzaki: 0, npc_12_kuze: 0,
 };
 /** 男性に壁を作る人（主人公が男性の時、ほめ言葉が逆効果） */

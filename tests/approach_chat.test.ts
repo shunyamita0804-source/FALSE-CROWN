@@ -105,8 +105,8 @@ describe('話しかけてくる頻度', () => {
 });
 
 describe('話題', () => {
-  it('台本のある 17 人（2026-12-09 追加の 5 人を足した。外したヴィクター・アルバートの台本も残す）全員に、全部の種類の話題がそろっている', () => {
-    expect(NPCS.length).toBe(17);
+  it('台本のある 18 人（2026-12-09 追加の 5 人、2026-12-17 ワットを足した。外したヴィクター・アルバートの台本も残す）全員に、全部の種類の話題がそろっている', () => {
+    expect(NPCS.length).toBe(18);
     for (const id of NPCS) {
       const tps = CHAT_DATA.npcs[id].topics;
       for (const k of ['self', 'house', 'recap', 'next', 'gone', 'gossip', 'hero', 'probe']) expect(tps.some((t) => t.kind === k), `${id} ${k}`).toBe(true);
@@ -124,6 +124,7 @@ describe('話題', () => {
       const texts = [...nd.topics.flatMap((t) => [...t.lines.map((l) => l[0]), ...t.replies.flatMap((r) => r.react.map((l) => l[0]))]), ...Object.values(nd.flavor ?? {}).map((l) => l[0])];
       for (const tx of texts) {
         if (me === '俺') expect(tx.includes('私'), `${id}: ${tx}`).toBe(false);
+        else if (me === '僕') expect(/俺|私/.test(tx), `${id}: ${tx}`).toBe(false); // ワット（2026-12-17）
         else expect(/俺|僕/.test(tx), `${id}: ${tx}`).toBe(false);
         for (const m of tx.matchAll(/\{(\w+)\}/g)) expect(vars.has(m[1]), `${id}: ${tx}`).toBe(true);
       }

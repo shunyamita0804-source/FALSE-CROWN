@@ -45,7 +45,7 @@ describe('データ', () => {
     // 2026-12-16 の色恋と共同生活の出来事（life_scenes_1216.json）は別に数える
     const extra = new Set(EXTRA_SCENES.pairs.map((sc) => sc.id));
     expect(PAIR_SCENES.filter((sc) => !extra.has(sc.id) && sc.members && sc.members.every((n) => POOL_IDS.includes(n))).length).toBe(12);
-    expect(POOL_IDS.length).toBe(15);
+    expect(POOL_IDS.length).toBe(16); // 2026-12-17 ワットを足した（ワットの 2 人組 15 通りも上で確かめている）
   });
 
   it('台本の形：話し手は出る人か地の文、表情は 8 種、選択肢は 2〜3 個、友好度は -3〜+3 で出る人だけ', () => {
@@ -266,8 +266,7 @@ describe('2026-12-16 色恋と共同生活の出来事（life_scenes_1216.json�
       }
       for (const o of sc.options) if (o.later) { expect(POOL_IDS).toContain(o.later.s); expect(o.later.lines.length).toBeGreaterThan(0); }
     }
-    // オタク入り待ちの台本は本編では起きない
-    expect(EXTRA_SCENES.waiting.length).toBeGreaterThan(0);
+    // オタク入り待ちの台本は本編では起きない（2026-12-17 ワットが入って pairs へ移したので、今は空）
     for (const sc of EXTRA_SCENES.waiting) expect(sceneById(sc.id)).toBeUndefined();
     // 競技の id は今の日程（lineup.json の daily）にそろう
     for (const id of ['cin', 'ark', 'cg', 'ls', 'fh', 'ct', 'tb']) expect(PREDICT_KINDS[id], id).toBeTruthy();

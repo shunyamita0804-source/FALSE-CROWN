@@ -299,6 +299,28 @@
       "callout": { "ja": "ちょっといいかしら。あなたと話したかったのよ。", "en": "Do you have a moment? I wanted to talk to you." },
       "again": { "ja": "また来てくれたのね。いつでもいらっしゃい。", "en": "You came again. You're always welcome." },
       "exit": { "ja": "もう行くの？ 体に気をつけてね。", "en": "Off already? Take care of yourself." }
+    },
+    "npc_24_watt": {
+      "morning": {
+        "ja": "お、おはようございます。……へへ、朝から会えるなんて。",
+        "en": "G-good morning. ...Heh, seeing you first thing."
+      },
+      "hello": {
+        "ja": "あ、来てくれたんですか。へへ……どうしました？",
+        "en": "Oh, you came. Heh... what's up?"
+      },
+      "callout": {
+        "ja": "あの、ちょっといいですか。話したいことがあって。",
+        "en": "Um, got a minute? There's something I wanted to say."
+      },
+      "again": {
+        "ja": "また来てくれたんですね。……覚えてますよ、さっきのことも。",
+        "en": "You came again. ...I remember earlier, too."
+      },
+      "exit": {
+        "ja": "もう行くんですか。……はい、はい、またです。",
+        "en": "Leaving already? ...Okay, okay. See you."
+      }
     }
   }
 }

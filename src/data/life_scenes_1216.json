@@ -1,6 +1,6 @@
 {
  "version": 1,
- "note": "2026-12-16 本人の依頼（色恋と共同生活の出来事）。形は life_scenes.json の pairs と同じ（決まりは core/lifeScenes.ts）。足した項目：hero＝主人公の性別がこの時だけ／fam＝同じ fam は大会で 1 回、先に書いた版ほど優先（言い出し役が代われる形）／needs＝出ないが同じ棟にいてほしい人／w＝その日の出来事を選ぶ重み／minDay・maxDay／title＝図鑑の題名。選択肢の later＝その人に次に話しかけた時の一言（その日と翌日まで）、predict＝次のクラウン・マッチの予想（brain・lie・team。当たり外れは試合の後に predictEcho の人が頭の上で言う）。waiting はオタク（NPC id 未定、仮に npc_21_otaku）が本編に入るまで起きない台本で、id が決まったら置き換えて pairs へ移す。声はまだ録っていない（文字だけ）。",
+ "note": "2026-12-16 本人の依頼（色恋と共同生活の出来事）。形は life_scenes.json の pairs と同じ（決まりは core/lifeScenes.ts）。足した項目：hero＝主人公の性別がこの時だけ／fam＝同じ fam は大会で 1 回、先に書いた版ほど優先（言い出し役が代われる形）／needs＝出ないが同じ棟にいてほしい人／w＝その日の出来事を選ぶ重み／minDay・maxDay／title＝図鑑の題名。選択肢の later＝その人に次に話しかけた時の一言（その日と翌日まで）、predict＝次のクラウン・マッチの予想（brain・lie・team。当たり外れは試合の後に predictEcho の人が頭の上で言う）。オタク（npc_24_watt）の台本は 2026-12-17 に waiting から pairs へ移した（waiting は空）。声はまだ録っていない（文字だけ）。",
  "pairs": [
   {
    "id": "yulia_beauty_lma",
@@ -4898,9 +4898,7 @@
    "b": "npc_16_yulia",
    "w": 1.5,
    "title": "ここに来た理由"
-  }
- ],
- "waiting": [
+  },
   {
    "id": "push_otaku_coco",
    "rooms": [
@@ -4909,10 +4907,10 @@
    "pre": [
     {
      "s": "narrator",
-     "t": "{short:npc_21_otaku}が、両手で色紙を握りしめていた。"
+     "t": "{short:npc_24_watt}が、両手で色紙を握りしめていた。"
     },
     {
-     "s": "npc_21_otaku",
+     "s": "npc_24_watt",
      "t": "こ、{short:npc_03_kurose}さん！ ずっと見てました！ 三本目の、朝ごはん動画から！",
      "e": "smile"
     },
@@ -4922,8 +4920,8 @@
      "e": "surprise"
     },
     {
-     "s": "npc_21_otaku",
-     "t": "推しと同じ館で暮らせるなんて、人生のボーナスステージです。あの、サインと、握手と、できれば毎朝おはようって……。",
+     "s": "npc_24_watt",
+     "t": "推しと同じ館で暮らせるなんて、人生のボーナスステージです。あの、サインと、握手と、できれば毎朝おはようって……。あ、部屋の前で待ってるので。",
      "e": "smile"
     },
     {
@@ -4937,7 +4935,7 @@
     {
      "label": "「サインだけなら、いいんじゃない？」",
      "friend": {
-      "npc_21_otaku": 2,
+      "npc_24_watt": 2,
       "npc_03_kurose": 1
      },
      "lines": [
@@ -4947,7 +4945,7 @@
        "e": "smile"
       },
       {
-       "s": "npc_21_otaku",
+       "s": "npc_24_watt",
        "t": "家宝にします……！ 毎朝のは、が、我慢します……。",
        "e": "sad"
       }
@@ -4956,13 +4954,13 @@
     {
      "label": "「ここでは同じ参加者だよ。推しじゃなくて」",
      "friend": {
-      "npc_21_otaku": -1,
+      "npc_24_watt": -1,
       "npc_03_kurose": 3
      },
      "lines": [
       {
-       "s": "npc_21_otaku",
-       "t": "……そ、そうですよね。僕、また距離感を……。",
+       "s": "npc_24_watt",
+       "t": "……そ、そうですよね。僕、また距離感を……。へへ。……覚えておきます、今の。",
        "e": "sad"
       },
       {
@@ -4975,12 +4973,12 @@
     {
      "label": "「毎朝のあいさつ、自分も参加していい？」",
      "friend": {
-      "npc_21_otaku": 1,
+      "npc_24_watt": 1,
       "npc_03_kurose": -2
      },
      "lines": [
       {
-       "s": "npc_21_otaku",
+       "s": "npc_24_watt",
        "t": "同志ですか!?",
        "e": "surprise"
       },
@@ -4992,10 +4990,11 @@
      ]
     }
    ],
-   "a": "npc_21_otaku",
+   "a": "npc_24_watt",
    "b": "npc_03_kurose",
    "w": 2,
-   "title": "推しと同じ館"
+   "title": "推しと同じ館",
+   "minDay": 1
   },
   {
    "id": "push_otaku_celine",
@@ -5005,7 +5004,7 @@
    "pre": [
     {
      "s": "narrator",
-     "t": "食堂で、{short:npc_21_otaku}が{short:npc_19_celine}にお茶を運んでいた。三杯目だ。"
+     "t": "食堂で、{short:npc_24_watt}が{short:npc_19_celine}にお茶を運んでいた。三杯目だ。"
     },
     {
      "s": "npc_19_celine",
@@ -5013,7 +5012,7 @@
      "e": "sp_devil"
     },
     {
-     "s": "npc_21_otaku",
+     "s": "npc_24_watt",
      "t": "ぼ、僕の推しは{short:npc_03_kurose}さん一筋で……！ で、でも、{short:npc_19_celine}さんの、その、笑い方は、反則だと思います……。",
      "e": "surprise"
     },
@@ -5023,13 +5022,13 @@
      "e": "smile"
     }
    ],
-   "q": "{short:npc_21_otaku}が、もう立ち上がりかけている。",
+   "q": "{short:npc_24_watt}が、もう立ち上がりかけている。",
    "options": [
     {
      "label": "「自分で取りに行きなよ」と{short:npc_19_celine}に言う",
      "friend": {
       "npc_19_celine": -2,
-      "npc_21_otaku": 2
+      "npc_24_watt": 2
      },
      "lines": [
       {
@@ -5038,21 +5037,21 @@
        "e": "anger"
       },
       {
-       "s": "npc_21_otaku",
+       "s": "npc_24_watt",
        "t": "あ、いえ、僕は好きでやってるので……！",
        "e": "surprise"
       }
      ]
     },
     {
-     "label": "「{short:npc_21_otaku}、推しは{short:npc_03_kurose}じゃなかった？」",
+     "label": "「{short:npc_24_watt}、推しは{short:npc_03_kurose}じゃなかった？」",
      "friend": {
-      "npc_21_otaku": 1,
+      "npc_24_watt": 1,
       "npc_19_celine": -1
      },
      "lines": [
       {
-       "s": "npc_21_otaku",
+       "s": "npc_24_watt",
        "t": "はっ……！ そうでした、僕は……僕は……！",
        "e": "surprise"
       },
@@ -5067,7 +5066,7 @@
      "label": "黙って、一緒にケーキを取りに行く",
      "friend": {
       "npc_19_celine": 2,
-      "npc_21_otaku": 1
+      "npc_24_watt": 1
      },
      "lines": [
       {
@@ -5082,13 +5081,783 @@
      ]
     }
    ],
-   "a": "npc_21_otaku",
+   "a": "npc_24_watt",
    "b": "npc_19_celine",
    "w": 2,
    "needs": [
     "npc_03_kurose"
    ],
    "title": "三杯目のお茶"
+  },
+  {
+   "id": "watt_consult_ce",
+   "a": "npc_03_kurose",
+   "b": "npc_09_asahina",
+   "needs": [
+    "npc_24_watt"
+   ],
+   "rooms": [
+    "talk_room"
+   ],
+   "fam": "watt_consult",
+   "w": 2,
+   "minDay": 2,
+   "title": "少し後ろの帽子",
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "談話室の隅で、{short:npc_03_kurose}と{short:npc_09_asahina}が小声で話していた。こちらに気づくと、手まねきする。"
+    },
+    {
+     "s": "npc_03_kurose",
+     "t": "あの……{player}さん、ちょっとだけ、いいですか。",
+     "e": "sad"
+    },
+    {
+     "s": "npc_03_kurose",
+     "t": "最近、どこに行っても、{short:npc_24_watt}さんが少し後ろにいるんです。振り返ると、壁の絵を見てるふりをしてて……。",
+     "e": "sad"
+    },
+    {
+     "s": "npc_09_asahina",
+     "t": "わたしもなの。昨日、歯ブラシ替えたでしょって言われた。……なんで知ってるの？って。",
+     "e": "wary"
+    },
+    {
+     "s": "npc_03_kurose",
+     "t": "悪い人じゃないと思うんです。ファンでいてくれるのは、本当にうれしいし。……でも、どうしたらいいか分からなくて。",
+     "e": "sad"
+    }
+   ],
+   "q": "二人とも、{short:npc_24_watt}を悪く言いたくはないらしい。",
+   "options": [
+    {
+     "label": "「本人に、やめてって伝えてくる」",
+     "friend": {
+      "npc_03_kurose": 2,
+      "npc_09_asahina": 2
+     },
+     "lines": [
+      {
+       "s": "npc_03_kurose",
+       "t": "い、いいんですか？ ……ありがとうございます。きつく言わないであげてくださいね。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_09_asahina",
+       "t": "やさしー。ほんとに助かる。",
+       "e": "smile"
+      }
+     ],
+     "later": {
+      "s": "npc_24_watt",
+      "lines": [
+       {
+        "s": "npc_24_watt",
+        "t": "……き、聞きました。{short:npc_03_kurose}さんが、困ってるって。",
+        "e": "sad"
+       },
+       {
+        "s": "npc_24_watt",
+        "t": "距離、取ります。……五メートルくらい。……遠くから見るのは、いいですよね？ ……だめですか。そうですか。",
+        "e": "sad"
+       }
+      ]
+     }
+    },
+    {
+     "label": "「管理人に相談しよう」",
+     "friend": {
+      "npc_03_kurose": 1,
+      "npc_09_asahina": 2
+     },
+     "lines": [
+      {
+       "s": "npc_09_asahina",
+       "t": "そっか、そういうのは大人に任せればいいんだ。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_03_kurose",
+       "t": "……大ごとにならないといいんですけど。",
+       "e": "sad"
+      },
+      {
+       "s": "narrator",
+       "t": "その夜、館内放送が鳴った。『{short:npc_24_watt}さん。女性の部屋の前の廊下では、立ち止まらないでください』"
+      },
+      {
+       "s": "narrator",
+       "t": "どこかの部屋から、枕を壁に投げる音がした。"
+      }
+     ],
+     "later": {
+      "s": "npc_24_watt",
+      "lines": [
+       {
+        "s": "npc_24_watt",
+        "t": "管理人さんに、注意されました。……廊下の、線の内側は歩かないことになりました。",
+        "e": "sad"
+       },
+       {
+        "s": "npc_24_watt",
+        "t": "誰が言ったかは……いえ、いいんです。へへ。僕が悪いので。",
+        "e": "smirk"
+       }
+      ]
+     }
+    },
+    {
+     "label": "「いっそ、三人でごはんに誘ってみる？」",
+     "friend": {
+      "npc_03_kurose": -1,
+      "npc_09_asahina": 1
+     },
+     "min": 30,
+     "lines": [
+      {
+       "s": "npc_03_kurose",
+       "t": "えっ……。",
+       "e": "surprise"
+      },
+      {
+       "s": "npc_09_asahina",
+       "t": "……それ、ありかも。ちゃんと話したら、後ろにいる理由もなくなるし。",
+       "e": "think"
+      },
+      {
+       "s": "narrator",
+       "t": "食卓で、{short:npc_24_watt}は十五分間、{short:npc_03_kurose}の三本目の動画について一人で話し続けた。"
+      },
+      {
+       "s": "npc_03_kurose",
+       "t": "……あの、編集のこだわり、全部当たってました。ちょっと、こわいくらい。",
+       "e": "sp_shy"
+      }
+     ],
+     "later": {
+      "s": "npc_24_watt",
+      "lines": [
+       {
+        "s": "npc_24_watt",
+        "t": "ご、ごはん、誘ってくれて、ありがとうございました……！ あれは家宝です。記憶の。",
+        "e": "blush"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "watt_consult_cm",
+   "a": "npc_03_kurose",
+   "b": "npc_20_marlene",
+   "needs": [
+    "npc_24_watt"
+   ],
+   "rooms": [
+    "talk_room",
+    "dining"
+   ],
+   "fam": "watt_consult",
+   "w": 2,
+   "minDay": 2,
+   "title": "少し後ろの帽子",
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "{short:npc_03_kurose}が、{short:npc_20_marlene}の陰に隠れるようにして座っていた。"
+    },
+    {
+     "s": "npc_03_kurose",
+     "t": "{player}さん……。あの、{short:npc_24_watt}さんのことで。どこに行っても、ちょっと後ろにいるんです。",
+     "e": "sad"
+    },
+    {
+     "s": "npc_20_marlene",
+     "t": "あらまあ。悪気がないのが一番困るのよね。うちの近所にもいたわ、そういう人。",
+     "e": "think"
+    }
+   ],
+   "q": "{short:npc_03_kurose}は、膝の上でぎゅっと手を握っている。",
+   "options": [
+    {
+     "label": "「本人に、やめてって伝えてくる」",
+     "friend": {
+      "npc_03_kurose": 2,
+      "npc_20_marlene": 1
+     },
+     "lines": [
+      {
+       "s": "npc_20_marlene",
+       "t": "そうね。男の人から言われた方が、すっと入る人もいるのよ。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_03_kurose",
+       "t": "……ありがとうございます。",
+       "e": "smile"
+      }
+     ],
+     "later": {
+      "s": "npc_24_watt",
+      "lines": [
+       {
+        "s": "npc_24_watt",
+        "t": "……聞きました。距離、取ります。……遠くから見るのも、だめですか。……そうですか。",
+        "e": "sad"
+       }
+      ]
+     }
+    },
+    {
+     "label": "「管理人に相談しよう」",
+     "friend": {
+      "npc_03_kurose": 1,
+      "npc_20_marlene": 2
+     },
+     "lines": [
+      {
+       "s": "npc_20_marlene",
+       "t": "それがいいわ。私が一緒に行ってあげる。",
+       "e": "normal"
+      },
+      {
+       "s": "narrator",
+       "t": "その夜、館内放送が鳴った。『{short:npc_24_watt}さん。女性の部屋の前の廊下では、立ち止まらないでください』"
+      }
+     ],
+     "later": {
+      "s": "npc_24_watt",
+      "lines": [
+       {
+        "s": "npc_24_watt",
+        "t": "管理人さんに、注意されました。……線の内側は、もう歩きません。へへ。",
+        "e": "sad"
+       }
+      ]
+     }
+    },
+    {
+     "label": "「少し様子を見よう」",
+     "friend": {
+      "npc_03_kurose": -1,
+      "npc_20_marlene": -1
+     },
+     "lines": [
+      {
+       "s": "npc_20_marlene",
+       "t": "……そう？ 何かあってからじゃ遅いのよ。",
+       "e": "wary"
+      },
+      {
+       "s": "npc_03_kurose",
+       "t": "……はい。もう少しだけ、がまんしてみます。",
+       "e": "sad"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "watt_yulia_ya",
+   "a": "npc_16_yulia",
+   "b": "npc_17_allen",
+   "needs": [
+    "npc_24_watt"
+   ],
+   "rooms": [
+    "game_room",
+    "talk_room"
+   ],
+   "fam": "watt_yulia",
+   "w": 2,
+   "minDay": 2,
+   "title": "無理なものは無理",
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "{short:npc_16_yulia}が、腕を組んで壁にもたれていた。"
+    },
+    {
+     "s": "npc_16_yulia",
+     "t": "ねえ、{player}。あの帽子の人、なんとかならない？",
+     "e": "anger"
+    },
+    {
+     "s": "npc_16_yulia",
+     "t": "男の人にはへこへこして、女の人のことはずっと見てる。早口で、目が合うとそらすくせに、背中を向けるとまた見てる。……ああいうの、本当に無理。",
+     "e": "anger"
+    },
+    {
+     "s": "npc_17_allen",
+     "t": "まあまあ。悪いやつじゃないって。……たぶん。",
+     "e": "normal"
+    },
+    {
+     "s": "npc_16_yulia",
+     "t": "悪くなくても、無理なものは無理なの。",
+     "e": "wary"
+    }
+   ],
+   "q": "{short:npc_16_yulia}は、こちらの答えを待っている。",
+   "options": [
+    {
+     "label": "「気持ちは分かる」",
+     "friend": {
+      "npc_16_yulia": 2,
+      "npc_17_allen": -1
+     },
+     "lines": [
+      {
+       "s": "npc_16_yulia",
+       "t": "でしょ。……{player}は話が早くて助かる。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_17_allen",
+       "t": "おいおい、二人がかりかよ。",
+       "e": "normal"
+      }
+     ]
+    },
+    {
+     "label": "「話してみると、意外と面白いよ」",
+     "friend": {
+      "npc_16_yulia": -1,
+      "npc_17_allen": 2
+     },
+     "lines": [
+      {
+       "s": "npc_16_yulia",
+       "t": "……面白いのと、近くにいてほしいのは別。",
+       "e": "wary"
+      },
+      {
+       "s": "npc_17_allen",
+       "t": "な？ 俺もそう思うんだよ。フィギュアの話、止まらないけど。",
+       "e": "smile"
+      }
+     ]
+    },
+    {
+     "label": "「見た目や話し方で決めるのは、もったいない」",
+     "friend": {
+      "npc_16_yulia": -2,
+      "npc_17_allen": 1
+     },
+     "respect": 1,
+     "lines": [
+      {
+       "s": "npc_16_yulia",
+       "t": "……正論。正論だけど、ムカつく。",
+       "e": "anger"
+      },
+      {
+       "s": "npc_16_yulia",
+       "t": "……分かった。一回だけ、ちゃんと話してみる。一回だけね。",
+       "e": "normal"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "watt_yulia_yc",
+   "a": "npc_16_yulia",
+   "b": "npc_19_celine",
+   "needs": [
+    "npc_24_watt"
+   ],
+   "rooms": [
+    "game_room",
+    "talk_room"
+   ],
+   "fam": "watt_yulia",
+   "w": 2,
+   "minDay": 2,
+   "title": "無理なものは無理",
+   "pre": [
+    {
+     "s": "npc_16_yulia",
+     "t": "{player}、聞いて。あの帽子の人、またこっち見てた。……ああいう、はっきりしない男、本当に無理。",
+     "e": "anger"
+    },
+    {
+     "s": "npc_19_celine",
+     "t": "えー、便利だよ？ お茶運んでくれるし、頼んだら三杯目まで持ってくるし♡",
+     "e": "sp_devil"
+    },
+    {
+     "s": "npc_16_yulia",
+     "t": "……それ、使ってるだけでしょ。",
+     "e": "wary"
+    }
+   ],
+   "q": "{short:npc_19_celine}は楽しそうに笑っている。",
+   "options": [
+    {
+     "label": "「{short:npc_16_yulia}の気持ちは分かる」",
+     "friend": {
+      "npc_16_yulia": 2,
+      "npc_19_celine": -1
+     },
+     "lines": [
+      {
+       "s": "npc_16_yulia",
+       "t": "でしょ。……{player}は分かってくれると思った。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_19_celine",
+       "t": "ふーん。二人とも、まじめだねー。",
+       "e": "smirk"
+      }
+     ]
+    },
+    {
+     "label": "「使うのは、ちょっとかわいそうだよ」",
+     "friend": {
+      "npc_19_celine": -2,
+      "npc_16_yulia": 1
+     },
+     "lines": [
+      {
+       "s": "npc_19_celine",
+       "t": "……なに、つまんない。本人がうれしそうなんだからいいじゃん。",
+       "e": "anger"
+      },
+      {
+       "s": "npc_16_yulia",
+       "t": "……そこは、{player}に賛成。",
+       "e": "normal"
+      }
+     ]
+    },
+    {
+     "label": "笑ってごまかす",
+     "friend": {
+      "npc_19_celine": 1,
+      "npc_16_yulia": -1
+     },
+     "lines": [
+      {
+       "s": "npc_19_celine",
+       "t": "あはは、ね、分かるでしょ♡",
+       "e": "smile"
+      },
+      {
+       "s": "npc_16_yulia",
+       "t": "……もういい。",
+       "e": "wary"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "watt_rosalie",
+   "a": "npc_24_watt",
+   "b": "npc_11_kisaragi",
+   "rooms": [
+    "study",
+    "talk_room"
+   ],
+   "w": 1.5,
+   "minDay": 1,
+   "title": "どなた？",
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "{short:npc_24_watt}が、{short:npc_11_kisaragi}の前で背中を丸めていた。"
+    },
+    {
+     "s": "npc_24_watt",
+     "t": "あ、あの、{short:npc_11_kisaragi}さん！ 昨日のドレスの、袖のひだ、資料にさせてもらえませんか。あの、原型の。",
+     "e": "smile"
+    },
+    {
+     "s": "npc_11_kisaragi",
+     "t": "……どなた？",
+     "e": "normal"
+    },
+    {
+     "s": "npc_24_watt",
+     "t": "{short:npc_24_watt}です。き、昨日も言いました。一昨日も。",
+     "e": "sad"
+    },
+    {
+     "s": "npc_11_kisaragi",
+     "t": "そう。……ひだは、デザイナーに聞いてちょうだい。わたくしは着ただけよ。",
+     "e": "normal"
+    },
+    {
+     "s": "narrator",
+     "t": "{short:npc_11_kisaragi}は、もう本に目を戻している。"
+    }
+   ],
+   "q": "{short:npc_24_watt}が、助けを求めるようにこちらを見た。",
+   "options": [
+    {
+     "label": "「名前くらいは覚えてあげて」と{short:npc_11_kisaragi}に言う",
+     "friend": {
+      "npc_11_kisaragi": -1,
+      "npc_24_watt": 2
+     },
+     "lines": [
+      {
+       "s": "npc_11_kisaragi",
+       "t": "覚えるほどのことかしら。……{short:npc_24_watt}、ね。覚えたわ。たぶん明日まで。",
+       "e": "smirk"
+      },
+      {
+       "s": "npc_24_watt",
+       "t": "あ、明日まで……！ へへ、十分です……！",
+       "e": "smile"
+      }
+     ]
+    },
+    {
+     "label": "{short:npc_24_watt}を連れ出す",
+     "friend": {
+      "npc_24_watt": 1,
+      "npc_11_kisaragi": 1
+     },
+     "lines": [
+      {
+       "s": "npc_24_watt",
+       "t": "……覚えてもらえませんでした。……でも、近くで見られたので。ひだ、全部覚えました。",
+       "e": "smirk"
+      },
+      {
+       "s": "narrator",
+       "t": "{short:npc_24_watt}は、廊下に出るなり、空中で指を動かしはじめた。"
+      }
+     ]
+    },
+    {
+     "label": "黙って見ている",
+     "friend": {
+      "npc_24_watt": -1
+     },
+     "lines": [
+      {
+       "s": "npc_24_watt",
+       "t": "……へへ。慣れてます。",
+       "e": "sad"
+      },
+      {
+       "s": "npc_11_kisaragi",
+       "t": "まだいらしたの？",
+       "e": "normal"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "watt_bow",
+   "a": "npc_24_watt",
+   "b": "npc_18_lance",
+   "needs": [
+    "npc_03_kurose"
+   ],
+   "rooms": [
+    "game_room",
+    "dining"
+   ],
+   "w": 1.5,
+   "minDay": 2,
+   "title": "へへ、の裏",
+   "pre": [
+    {
+     "s": "npc_18_lance",
+     "t": "なあ{short:npc_24_watt}くん、{short:npc_03_kurose}ちゃんって、何が好きなの？ お前、詳しいんだろ。",
+     "e": "smile"
+    },
+    {
+     "s": "npc_24_watt",
+     "t": "へ、へへ……{short:npc_18_lance}さんの頼みなら。いちごの、甘すぎないやつです。あと、褒めるなら声より編集の方が喜びます。",
+     "e": "smile"
+    },
+    {
+     "s": "npc_18_lance",
+     "t": "お、助かる。いいやつじゃん。",
+     "e": "smile"
+    },
+    {
+     "s": "narrator",
+     "t": "{short:npc_18_lance}が出ていくと、{short:npc_24_watt}は目を細めて、小さく笑った。"
+    },
+    {
+     "s": "npc_24_watt",
+     "t": "……甘すぎないの、本当は苦手なんですよ。{short:npc_03_kurose}さん。……ふひっ。",
+     "e": "smirk"
+    }
+   ],
+   "q": "{short:npc_24_watt}は、こちらに見られていたことに、まだ気づいていない。",
+   "options": [
+    {
+     "label": "「今の、わざと？」",
+     "friend": {
+      "npc_24_watt": -1
+     },
+     "respect": 1,
+     "lines": [
+      {
+       "s": "npc_24_watt",
+       "t": "ひっ……！ み、見てました？ ……いえ、その、間違えて覚えてたかも、です。へへ。",
+       "e": "surprise"
+      },
+      {
+       "s": "npc_24_watt",
+       "t": "……{player}さんには、嘘つけないなあ。内緒にしてくださいね。",
+       "e": "smirk"
+      }
+     ]
+    },
+    {
+     "label": "{short:npc_18_lance}に教えに行く",
+     "friend": {
+      "npc_18_lance": 2,
+      "npc_24_watt": -3
+     },
+     "lines": [
+      {
+       "s": "npc_18_lance",
+       "t": "マジか。あいつ、やるじゃん。……ま、そういうの嫌いじゃないけどな。",
+       "e": "smirk"
+      },
+      {
+       "s": "narrator",
+       "t": "その日、{short:npc_24_watt}は{short:npc_18_lance}の前で、いつもの倍、頭を下げていた。"
+      }
+     ]
+    },
+    {
+     "label": "見なかったことにする",
+     "friend": {
+      "npc_24_watt": 1
+     },
+     "lines": [
+      {
+       "s": "npc_24_watt",
+       "t": "あ、{player}さん。いたんですか。……へへ、何も言ってないですよ。",
+       "e": "smile"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "watt_follow_f",
+   "a": "npc_24_watt",
+   "b": "npc_09_asahina",
+   "hero": "f",
+   "rooms": [
+    "talk_room",
+    "game_room",
+    "dining"
+   ],
+   "w": 1.5,
+   "minDay": 3,
+   "title": "偶然が多い日",
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "今日、{short:npc_24_watt}と会うのは四回目だ。食堂でも、廊下でも、遊戯室でも。"
+    },
+    {
+     "s": "npc_24_watt",
+     "t": "あ、ぐ、偶然ですね、{player}さん。へへ。……本当に偶然です。",
+     "e": "smile"
+    },
+    {
+     "s": "npc_09_asahina",
+     "t": "……ねえ、{player}ちゃん。今日、ずっと同じ人いない？",
+     "e": "wary"
+    }
+   ],
+   "q": "{short:npc_24_watt}は、手に持った小さな包みを渡すかどうか迷っている。",
+   "options": [
+    {
+     "label": "「友達としてなら話すよ。でも、ついて来るのはやめて」",
+     "friend": {
+      "npc_24_watt": 1,
+      "npc_09_asahina": 1
+     },
+     "respect": 1,
+     "lines": [
+      {
+       "s": "npc_24_watt",
+       "t": "……と、友達。……はい。はい！ ついて行くのは、やめます。……廊下ですれ違うのは、いいですよね。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_09_asahina",
+       "t": "おー、ちゃんと線を引いた。かっこいい。",
+       "e": "smile"
+      }
+     ],
+     "later": {
+      "s": "npc_24_watt",
+      "lines": [
+       {
+        "s": "npc_24_watt",
+        "t": "あ、{player}さん。今日は、一回目です。……数えてないですよ。数えてないです。",
+        "e": "smile"
+       }
+      ]
+     }
+    },
+    {
+     "label": "包みを受け取る",
+     "friend": {
+      "npc_24_watt": 2,
+      "npc_09_asahina": -1
+     },
+     "lines": [
+      {
+       "s": "narrator",
+       "t": "中身は、手のひらほどの小さな像だった。……顔が、少しだけ自分に似ている。"
+      },
+      {
+       "s": "npc_09_asahina",
+       "t": "……{player}ちゃん、それ、どうするの……。",
+       "e": "surprise"
+      },
+      {
+       "s": "npc_24_watt",
+       "t": "へへ、試作です。……完成品は、もっと似せます。",
+       "e": "smirk"
+      }
+     ]
+    },
+    {
+     "label": "{short:npc_09_asahina}と、走って逃げる",
+     "friend": {
+      "npc_09_asahina": 2,
+      "npc_24_watt": -2
+     },
+     "lines": [
+      {
+       "s": "npc_09_asahina",
+       "t": "あはは！ 速い速い！",
+       "e": "smile"
+      },
+      {
+       "s": "narrator",
+       "t": "振り返ると、{short:npc_24_watt}は追ってこなかった。ただ、ずっとこちらを見ていた。"
+      },
+      {
+       "s": "npc_09_asahina",
+       "t": "……ちょっと、こわいね。",
+       "e": "wary"
+      }
+     ]
+    }
+   ]
   }
- ]
+ ],
+ "waiting": []
 }
