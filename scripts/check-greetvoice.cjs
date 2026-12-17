@@ -1,4 +1,5 @@
 // 話しかけた時の最初の一言の声の点検（2026-12-12 本人「生活棟・奈落棟で話しかけても、たまに一言のボイスが鳴らない」）。
+// 職業の一言の場面は、字幕が 1 行だけ（あいさつの行が上に出ない）ことも見る（2026-12-17）。
 // 顔ぶれの全員について、段（ふつう・仲良し・警戒）× 1 回目/2 回目、
 // それに初めての 1 対 1（職業の一言）・約束やインサイトの一言が続く場面で、会話を開いた後に声が鳴って止められていないかを見る。
 // npm run build の後に：sh scripts/with-preview.sh node scripts/check-greetvoice.cjs
@@ -42,7 +43,8 @@ const { chromium, devices } = require('playwright');
     const lv = ev.map((e) => e[0]).lastIndexOf('v');
     const ok = lv >= 0 && !ev.slice(lv + 1).some((e) => e[0] === 's');
     const url = lv >= 0 ? ev[lv][1].replace(/.*\/voice\//, '') : '';
-    return { ok, text, url, opened: await page.locator('.dlg-text').count() > 0 };
+    const adds = await page.locator('.dlg-text .dlg-add').count();
+    return { ok, text, url, adds, opened: await page.locator('.dlg-text').count() > 0 };
   };
   // 会話を閉じ、続けて出た場面（夜の訪問など）も送り切って、画面に何も無い状態へ戻す
   const leave = async () => {
@@ -61,7 +63,10 @@ const { chromium, devices } = require('playwright');
     ['仲良し', { f: 60 }],
     ['仲良し 2回目', { f: 60, again: true }],
     ['警戒', { f: 5, wary: true }],
+    // 職業の一言は、あいさつの声だけ鳴らし、字幕は職業の一言の 1 行だけ（2026-12-17 本人。上にあいさつの行を出さない）
     ['初めての1対1（職業の一言）', { f: 20, job: 'student' }],
+    ['初めての1対1（フリーター）', { f: 20, job: 'freeter' }],
+    ['初めての1対1（警戒・職業の一言）', { f: 5, wary: true, job: 'freeter' }],
     ['ゲートの約束の一言が続く', { f: 20, gate: true }],
   ];
   let fail = 0, n = 0;
@@ -73,6 +78,7 @@ const { chromium, devices } = require('playwright');
       await leave();
       if (!r.opened) { console.log(`SKIP ${K} ${label}（会話が開かない）`); continue; }
       n++;
+      if (o.job && r.adds) r.ok = false;
       if (!r.ok) fail++;
       console.log(`${r.ok ? 'OK  ' : 'FAIL'} ${K} ${label}｜${r.text.slice(0, 40)}｜${r.url}`);
     }

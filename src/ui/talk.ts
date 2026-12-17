@@ -1303,9 +1303,9 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         if (jf) {
           jobShown = jf;
           raw(jf.text, jf.e);
-          // 職業を踏まえた一言は録音が無い：頭にあいさつの一言（時間帯と段に合う声）を鳴らし、職業の一言はその下に続ける（2026-12-12）
-          if (!wary && hkFallback(hkGreet(s, npc))) follow(jf.text, jf.e);
-          else if (wary && hkFallback(['greet_wary'])) follow(jf.text, jf.e);
+          // 職業を踏まえた一言は録音が無い：あいさつの一言（時間帯と段に合う声）を鳴らすが、字幕は職業の一言の1行だけ（2026-12-17 本人
+          //「どうもとかはなくして、下の一文だけ。どうもって言うんだけど、下の1行が出てる方が良い」。12-12 の #409 から上にあいさつの行が出ていた）
+          if (getLang() === 'ja' && !opts.event) playHitokoto(npc, wary ? ['greet_wary'] : hkGreet(s, npc), s.hero.gender, undefined, FORCE);
         }
         else if (!inMatch && !wary && closeSay(slot)) { if (!talkedToday) s.flags[`greet:${s.day}:${npc}`] = nowM; }
         else if (gm) {
@@ -1371,11 +1371,12 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       calling = true;
       stopVoice();
       const cc = closeLine(s, npc, 'callout');
-      if (cc && playLineVoice(npc, cc.src, undefined, FORCE)) { text.textContent = cc.text; if (jobShown) follow(jobShown.text, jobShown.e); }
+      // 初めての 1 対 1 で職業の一言を出した時は、呼びかけの声だけ鳴らして字幕は職業の一言の1行のまま（2026-12-17 本人）
+      if (cc && playLineVoice(npc, cc.src, undefined, FORCE)) { if (!jobShown) text.textContent = cc.text; }
       // 呼びかけ（ねえねえ・なあ など）は一言集から段に合わせて（字幕もその一言に）。録っていなければ今までの呼びかけの声
       else {
         const hk = getLang() === 'ja' ? playHitokoto(npc, hkSlot(s, npc, 'call'), s.hero.gender, undefined, FORCE) : null;
-        if (hk) { text.textContent = hk; if (jobShown) follow(jobShown.text, jobShown.e); }
+        if (hk) { if (!jobShown) text.textContent = hk; }
         else playVoice(npc, 'callout', undefined, FORCE);
       }
     }
