@@ -4,7 +4,7 @@ import dialogue from '../src/data/dialogue.json';
 import { categoryForLine } from '../src/audio/voicemap';
 import { NPC_BY_ID } from '../src/data/characters';
 
-const T = table as unknown as { categories: string[]; lines: Record<string, string>; characters: Record<string, { dir: string; clips: Record<string, { file: string; text: string; gain: number }>; extra?: Record<string, { file: string; text: string; gain: number }> }> };
+const T = table as unknown as { categories: string[]; lines: Record<string, string>; characters: Record<string, { dir: string; partial?: string; clips: Record<string, { file: string; text: string; gain: number }>; extra?: Record<string, { file: string; text: string; gain: number }> }> };
 
 describe('汎用ボイスの対応表', () => {
   it('登録済みのキャラクターは 10 分類すべてを持ち、ファイル名と分類が一致する', () => {
@@ -12,7 +12,8 @@ describe('汎用ボイスの対応表', () => {
     for (const [id, c] of Object.entries(T.characters)) {
       expect(NPC_BY_ID[id as keyof typeof NPC_BY_ID], id).toBeTruthy();
       expect(c.dir).toBe(`audio/voice/${id}`);
-      expect(Object.keys(c.clips).sort()).toEqual([...T.categories].sort());
+      // partial（一言集とフルボイスだけで、汎用の 10 分類を録っていない人。理由を書く）は、持っている分だけ確かめる
+      if (!c.partial) expect(Object.keys(c.clips).sort()).toEqual([...T.categories].sort());
       for (const [cat, clip] of Object.entries(c.clips)) {
         expect(clip.file).toMatch(new RegExp(`^\\d\\d_${cat}\\.mp3$`));
         expect(clip.text.length).toBeGreaterThan(0);
@@ -27,9 +28,10 @@ describe('汎用ボイスの対応表', () => {
     const withExtra = Object.entries(T.characters).filter(([, c]) => c.extra);
     expect(withExtra.length).toBeGreaterThanOrEqual(2);
     for (const [, c] of withExtra) {
-      // 15 種はそろえる。開会式の合いの手（16_ceremony）は、開会式で話す人だけ。自己紹介の後の掛け合い（18・19、intro_reply）は掛け合いのある人だけ
+      // 15 種はそろえる（partial の人は持っている分だけ）。開会式の合いの手（16_ceremony）は、開会式で話す人だけ。自己紹介の後の掛け合い（18・19、intro_reply）は掛け合いのある人だけ
       const OPT = ['ceremony', 'callout', 'intro_reply', 'intro_reply2'];
-      expect(Object.keys(c.extra!).filter((k) => !OPT.includes(k)).sort()).toEqual([...EXTRA].sort());
+      if (!c.partial) expect(Object.keys(c.extra!).filter((k) => !OPT.includes(k)).sort()).toEqual([...EXTRA].sort());
+      else expect(Object.keys(c.extra!).every((k) => EXTRA.includes(k) || OPT.includes(k))).toBe(true);
       for (const [cat, clip] of Object.entries(c.extra!)) {
         // 納品物のファイル名のまま収録する（intro、win、lose は別名）
         const ALIAS: Record<string, string> = { introduction: '(introduction|intro)', victory: '(victory|win)', defeat: '(defeat|lose)' };
