@@ -245,7 +245,8 @@ function placeBubble(stage:HTMLElement,bubble:HTMLElement,seats:HTMLElement[],q:
   const sr=stage.getBoundingClientRect(),k=sr.width/q.w||1;
   const rel=(r:DOMRect)=>({l:(r.left-sr.left)/k,r:(r.right-sr.left)/k,t:(r.top-sr.top)/k,b:(r.bottom-sr.top)/k});
   let bandTop=0,bandBottom=q.h;
-  seats.forEach((x,j)=>{const hand=x.querySelector<HTMLElement>('.tb-hand');if(!hand||!q.seats[j])return;const r=rel(hand.getBoundingClientRect());if(q.seats[j].far)bandTop=Math.max(bandTop,r.b);else bandBottom=Math.min(bandBottom,r.t);});
+  // 帯は上下のトレイ（名札と札を囲む台）の内側の縁の間。トレイが無ければ手札の縁
+  seats.forEach((x,j)=>{const p=q.seats[j];if(!p)return;const tray=p.tray;let t:number,b:number;if(tray){t=tray.y;b=tray.y+tray.h;}else{const hand=x.querySelector<HTMLElement>('.tb-hand');if(!hand)return;const r=rel(hand.getBoundingClientRect());t=r.t;b=r.b;}if(p.far)bandTop=Math.max(bandTop,b);else bandBottom=Math.min(bandBottom,t);});
   const far=!!q.seats[i]?.far,pr=rel(person.getBoundingClientRect()),sx=(pr.l+pr.r)/2;
   const zoneL=12,zoneR=side&&side.childElementCount?Math.min(q.w-12,side.offsetLeft-8):q.w-12;
   bubble.style.maxWidth=`${Math.max(160,zoneR-zoneL)}px`;
