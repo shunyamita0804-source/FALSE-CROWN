@@ -24,6 +24,9 @@ export const SPECIAL_EXPRESSIONS = [
   // 2026-12-10 納品：ユリア softsmile（心を許した笑顔）・sharp（見抜く目）／アレン sparkle（憧れの番組の中にいる興奮）・hurt（信じた相手に裏切られた顔）／
   // セリーヌ beckon（手招き、手玉に取る時）／リチャード gentle（威圧を解いた顔）・flustered／クロエ shy（見抜かれて真っ赤）・tender（素の微笑み）／フェリックス charm（色気のある流し目）・honest（ブラフを捨てた顔）／マイク shy（女性に近づかれて固まる）・puppy（うれしさが隠せない）
   'sp_softsmile', 'sp_sharp', 'sp_sparkle', 'sp_hurt', 'sp_beckon', 'sp_gentle', 'sp_tender', 'sp_charm', 'sp_honest', 'sp_puppy',
+  // 2026-12-17 納品：ワットの裏の顔 fawn（男へのへこへこ愛想笑い）・rage（部屋で暴れて叫ぶ）・sneer（見下した笑い）・dere（ココにうっとり）・fear（いじめを思い出して怯える）。
+  // 裏のニヤつき（眼鏡が白く光る）は smirk、目をつぶってぬぐう泣きは cry をそのまま差し替えた
+  'sp_fawn', 'sp_rage', 'sp_sneer', 'sp_dere', 'sp_fear',
 ] as const;
 /**
  * 出来事専用の立ち絵（portrait_ev_<名前>、昼の服で持ち物つき。2026-12-10 納品）。ユリア coffee（缶コーヒーで壁にもたれる）／
@@ -43,6 +46,7 @@ export const EXPR_FALLBACK: Readonly<Record<string, readonly string[]>> = {
   sp_devil: ['smirk'], sp_dreamy: ['smile'], sp_smitten: ['smile'], sp_serious: ['resolve', 'normal'],
   sp_softsmile: ['smile'], sp_sharp: ['wary', 'think'], sp_sparkle: ['laugh', 'smile'], sp_hurt: ['sad'], sp_beckon: ['sp_devil', 'smirk'],
   sp_gentle: ['smile'], sp_tender: ['smile'], sp_charm: ['smirk', 'smile'], sp_honest: ['resolve', 'normal'], sp_puppy: ['laugh', 'smile'],
+  sp_fawn: ['smile'], sp_rage: ['anger'], sp_sneer: ['smirk'], sp_dere: ['blush', 'smile'], sp_fear: ['pale', 'surprise'],
   ev_medal_trap: ['sp_devil', 'smirk'], ev_medal: ['smile'],
   // スタジオの出演者（番組の外の人）の表情
   swoon: ['laugh', 'smile'], cringe: ['tired', 'wary'],
@@ -181,8 +185,8 @@ export function nightWearPattern(id: string): string | null {
 /** 昼の表情を部屋着の絵の表情に寄せる（部屋着は通常・笑顔・悲しい顔の 3 枚。ほかは近い顔で代用） */
 export function nightExprFor(expr: string): '' | '_smile' | '_sad' {
   if (['smile', 'smirk', 'laugh', 'blush', 'night_smile', 'sp_shy', 'sp_crysmile', 'sp_sweet', 'sp_devil', 'sp_dreamy', 'sp_smitten',
-    'sp_softsmile', 'sp_sparkle', 'sp_beckon', 'sp_gentle', 'sp_tender', 'sp_charm', 'sp_puppy', 'ev_coffee', 'ev_medal', 'ev_medal_trap', 'ev_notebook', 'ev_scissors', 'ev_plate'].includes(expr)) return '_smile';
-  if (['sad', 'cry', 'pale', 'tired', 'sp_hurt'].includes(expr)) return '_sad';
+    'sp_softsmile', 'sp_sparkle', 'sp_beckon', 'sp_gentle', 'sp_tender', 'sp_charm', 'sp_puppy', 'sp_fawn', 'sp_sneer', 'sp_dere', 'ev_coffee', 'ev_medal', 'ev_medal_trap', 'ev_notebook', 'ev_scissors', 'ev_plate'].includes(expr)) return '_smile';
+  if (['sad', 'cry', 'pale', 'tired', 'sp_hurt', 'sp_fear'].includes(expr)) return '_sad';
   return '';
 }
 /** 部屋着で出す時の表情名（portrait_<これ>）。部屋着で出さない時・絵が無い時は null */

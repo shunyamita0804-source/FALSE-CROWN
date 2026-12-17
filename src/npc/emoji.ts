@@ -28,6 +28,8 @@ const STYLES: Partial<Record<CharId, Style>> = {
   npc_18_lance: { rate: 0.6, pos: ['😏', '✨', '😘'], neg: ['😅', '💦'], neu: ['😏', '✨'] },
   npc_19_celine: { rate: 0.65, pos: ['💕', '🥺', '♡'], neg: ['🥺', '💔'], neu: ['💕', '👀'] },
   npc_20_marlene: { rate: 0.7, pos: ['😊', '🍙', '👍', '✨'], neg: ['💦', '😢'], neu: ['😊', '🍙', '☕'] },
+  // ワット（2026-12-17 仮）：🙏💦✨（男には下手に出る）。ココ宛ての ✨連打と🎀は文の中に書く
+  npc_24_watt: { rate: 0.55, pos: ['✨', '🙏', '🙏✨'], neg: ['💦', '🙏💦'], neu: ['🙏', '💦', '✨'] },
 };
 
 const NEG = /(No|Sad|Unfair|Hurt|Cold|Leaked|NoShow|Lose|broke|pile|stakes|many|\.ng|firm|deny|refuse|offended|dislike|jealous)/;

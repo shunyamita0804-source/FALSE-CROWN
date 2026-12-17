@@ -81,5 +81,48 @@
   "prison": ["A match where losing ends it. ...I can see my family's faces."],
   "again": ["I heard that already. Let's go."],
   "here": { "observe": ["Everyone's standing so stiffly."], "again": ["I heard that. Let's wait till it starts."] }
+},
+"npc_24_watt": {
+  "nervous": [
+    "S-so many people... my palms are soaked."
+  ],
+  "confident": [
+    "I'm good at watching and remembering. ...Heh, today might go well."
+  ],
+  "observe": [
+    "That guy tied his laces differently than yesterday. ...Nervous, maybe."
+  ],
+  "joke": [
+    "I'll remember the face of everyone who's late. Heh."
+  ],
+  "lastGood": [
+    "Last time went well. ...Heh-heh."
+  ],
+  "lastBad": [
+    "Last time... why does it always go like that? No, I'll reset."
+  ],
+  "pledge": [
+    "I remember our promise. If we can cooperate, let's do it together."
+  ],
+  "close": [
+    "I feel like things will go well with you today. Heh."
+  ],
+  "wary": [
+    "...Sorry, I'm not in the mood to talk."
+  ],
+  "prison": [
+    "A match where losing ends it... Why me, of all people..."
+  ],
+  "again": [
+    "I heard that already. Word for word."
+  ],
+  "here": {
+    "observe": [
+      "Everyone's standing a little differently from before."
+    ],
+    "again": [
+      "I heard that. Let's wait till it starts."
+    ]
+  }
 }
 }

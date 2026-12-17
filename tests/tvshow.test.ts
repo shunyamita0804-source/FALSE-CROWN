@@ -131,7 +131,7 @@ describe('告白部屋（12-10：必ず選ぶ・奈落棟・翌朝の言い分�
     for (const id of ['npc_03_kurose', 'npc_11_kisaragi', 'npc_05_shiraishi', 'npc_16_yulia', 'npc_19_celine', 'npc_04_mido', 'npc_10_kujo', 'npc_06_kiryu', 'npc_17_allen', 'npc_18_lance']) {
       for (const k of ['ask', 'true', 'lie', 'forced'] as const) { expect(F.jealous[id][k][0]).toBeTruthy(); expect(F.love[id][k][0]).toBeTruthy(); }
     }
-    expect(Object.keys(F.wary).length).toBe(15);
+    expect(Object.keys(F.wary).length).toBe(16); // 2026-12-17 ワットを足した
   });
 });
 

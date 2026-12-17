@@ -382,6 +382,23 @@
       "independence": 3,
       "followership": 7,
       "explore": 5
+    },
+    "npc_24_watt": {
+      "honesty": 3,
+      "promise": 4,
+      "scheming": 8,
+      "rational": 4,
+      "ambition": 5,
+      "risk": 7,
+      "greed": 4,
+      "suspicion": 8,
+      "warmth": 3,
+      "pride": 8,
+      "initiative": 8,
+      "dominance": 2,
+      "independence": 8,
+      "followership": 5,
+      "explore": 9
     }
   }
 }

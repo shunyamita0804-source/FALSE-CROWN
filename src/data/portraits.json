@@ -271,6 +271,16 @@
         "h": 1024
       }
     },
+    "npc_24_watt": {
+      "style": "bust",
+      "face": {
+        "x": 415,
+        "y": 370,
+        "size": 560,
+        "w": 768,
+        "h": 1024
+      }
+    },
     "studio_mc": {
       "style": "bust",
       "exprs": ["normal", "smile", "laugh", "surprise", "swoon", "cringe", "think"],

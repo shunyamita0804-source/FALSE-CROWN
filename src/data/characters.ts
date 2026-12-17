@@ -26,7 +26,8 @@ export type NpcId =
   | 'npc_17_allen'
   | 'npc_18_lance'
   | 'npc_19_celine'
-  | 'npc_20_marlene';
+  | 'npc_20_marlene'
+  | 'npc_24_watt';
 export type CharId = HeroId | NpcId;
 
 /**
@@ -248,6 +249,14 @@ const BASE: CharacterBase[] = [
     favoriteRooms: ['dining'],
     rules: { keepsContracts: true },
   },
+  {
+    id: 'npc_24_watt', gender: 'm', age: 26, job: 'フィギュアの原型師',
+    profile: 'ココの古参ファンの原型師。男には腰が低く、女性が絡むと止まらない。',
+    secret: 'いじめられていた学生時代、ココの配信だけが居場所だった。',
+    palette: { hair: '#4a3426', skin: '#f2d4bc', coat: '#5a86b4', accent: '#f2a6bc', pants: '#3e5a86' },
+    favoriteRooms: ['game_room', 'study'],
+    rules: {},
+  },
 ];
 
 // ---- 表示名（内部ID → 名前）。改名は npc_names.json だけで行う ----
@@ -366,7 +375,7 @@ const ALL_DEFS: CharacterDef[] = BASE.map((b) => {
  * 抽選・図鑑には出さない
  */
 export const RETIRED_IDS: readonly NpcId[] = ['npc_08_dojima', 'npc_12_kuze'];
-/** 候補の全員（参加者の抽選の元。ユリウスなど 2 周目の人は入れない）。2026-12-09 から 15 人 */
+/** 候補の全員（参加者の抽選の元。ユリウスなど 2 周目の人は入れない）。2026-12-09 から 15 人、2026-12-17 にワット（オタク）が入って 16 人 */
 export const POOL_NPCS: CharacterDef[] = ALL_DEFS.filter((n) => !RETIRED_IDS.includes(n.id));
 export const POOL_IDS: NpcId[] = POOL_NPCS.map((n) => n.id);
 
@@ -421,7 +430,7 @@ export const ALWAYS_IDS: readonly NpcId[] = [];
 /**
  * 候補から CAST_SIZE 人を抽選する（シードで決まる。並びは候補の表の順）。
  * locked＝まだ解放していない人（core/castUnlock.ts の初回ロック、2026-12-16）。抽選から外す。
- * ロックを外すと人数が足りない間（オタクが入るまでは候補 15 人−ロック 5 人＝10 人）は、足りない分だけロック中の人から抽選で埋める
+ * ロックを外すと人数が足りない時は、足りない分だけロック中の人から抽選で埋める（2026-12-17 にワットが入って候補 16 人−ロック 5 人＝11 人でちょうど）
  */
 export function drawCast(seed: number, locked: readonly string[] = []): NpcId[] {
   let x = (seed ^ 0x9e3779b9) >>> 0;

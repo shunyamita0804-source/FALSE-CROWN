@@ -274,6 +274,18 @@
         "name": "Marlene",
         "short": "Marlene"
       }
+    },
+    "npc_24_watt": {
+      "status": "renamed",
+      "ja": {
+        "name": "ワット",
+        "short": "ワット",
+        "kana": ""
+      },
+      "en": {
+        "name": "Watt",
+        "short": "Watt"
+      }
     }
   }
 }

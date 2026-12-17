@@ -5765,6 +5765,345 @@
       "event": "timeout",
       "text": "時間切れね。この話は、また今度。",
       "condition": {}
+    },
+    {
+      "id": "npc_24_watt.greeting.01",
+      "npcId": "npc_24_watt",
+      "event": "greeting",
+      "text": "あ、おはようございます。へへ、今日もよろしくお願いします。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.greeting.02",
+      "npcId": "npc_24_watt",
+      "event": "greeting",
+      "text": "お、おはようございます……。昨日、何時に寝ました？ あ、いえ、なんとなくです。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.alliance_offer.01",
+      "npcId": "npc_24_watt",
+      "event": "alliance_offer",
+      "text": "あの、僕と組みませんか。役には立ちます。見たものは、全部覚えてるので。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.alliance_offer.02",
+      "npcId": "npc_24_watt",
+      "event": "alliance_offer",
+      "text": "へへ……僕なんかでよければ、ですけど。強い人の後ろにいるのは得意なんです。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.accept.01",
+      "npcId": "npc_24_watt",
+      "event": "accept",
+      "text": "はい、はい！ 喜んで。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.accept.02",
+      "npcId": "npc_24_watt",
+      "event": "accept",
+      "text": "了解です。……へへ、覚えておきますね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.reject_price.01",
+      "npcId": "npc_24_watt",
+      "event": "reject_price",
+      "text": "そ、その値段は、ちょっと……。僕、原型の材料費でカツカツなんです。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.reject_price.02",
+      "npcId": "npc_24_watt",
+      "event": "reject_price",
+      "text": "すみません、高いです。……あ、怒らないでくださいね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.reject_principle.01",
+      "npcId": "npc_24_watt",
+      "event": "reject_principle",
+      "text": "あ、それは……やめておきます。ばれた時に一番弱い人が損するやつですよね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.reject_principle.02",
+      "npcId": "npc_24_watt",
+      "event": "reject_principle",
+      "text": "すみません、そういうのは、僕は乗らないです。……今回は。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.counter.01",
+      "npcId": "npc_24_watt",
+      "event": "counter",
+      "text": "半分だけ先に、でどうでしょう。へへ、僕、信用ないので。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.counter.02",
+      "npcId": "npc_24_watt",
+      "event": "counter",
+      "text": "あの、もう少しだけ……。いえ、無理ならいいんです、ほんとに。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.info_offer.01",
+      "npcId": "npc_24_watt",
+      "event": "info_offer",
+      "text": "あの……ちょっと見ちゃったことがあって。聞きます？",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.info_offer.02",
+      "npcId": "npc_24_watt",
+      "event": "info_offer",
+      "text": "あの人、昨日の夜、廊下で三回同じ所を行ったり来たりしてました。……数えてたわけじゃないですよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.trust_high.01",
+      "npcId": "npc_24_watt",
+      "event": "trust_high",
+      "text": "僕、あなたの言うことなら、ちゃんと聞きます。……ほんとですよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.trust_high.02",
+      "npcId": "npc_24_watt",
+      "event": "trust_high",
+      "text": "あなたは、僕を笑わなかったので。覚えてます。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.trust_low.01",
+      "npcId": "npc_24_watt",
+      "event": "trust_low",
+      "text": "へへ……いや、何も疑ってないですよ。何も。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.trust_low.02",
+      "npcId": "npc_24_watt",
+      "event": "trust_low",
+      "text": "あ、はい。……はい。（目が笑っていない）",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.betrayal_observed.01",
+      "npcId": "npc_24_watt",
+      "event": "betrayal_observed",
+      "text": "……へえ。破るんですね、約束。……覚えておきます。",
+      "condition": {
+        "observedBreach": true
+      }
+    },
+    {
+      "id": "npc_24_watt.betrayal_observed.02",
+      "npcId": "npc_24_watt",
+      "event": "betrayal_observed",
+      "text": "いえ、いいんです。僕、そういうのは慣れてるので。……ずっと覚えてますけど。",
+      "condition": {
+        "observedBreach": true
+      }
+    },
+    {
+      "id": "npc_24_watt.main_win.01",
+      "npcId": "npc_24_watt",
+      "event": "main_win",
+      "text": "か、勝った……！ へへ、ふひっ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.main_win.02",
+      "npcId": "npc_24_watt",
+      "event": "main_win",
+      "text": "あ、勝っちゃいました。すみません。……すみません。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.main_low.01",
+      "npcId": "npc_24_watt",
+      "event": "main_low",
+      "text": "……ああ。僕、やっぱりこういう時、だめなんですよね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.main_low.02",
+      "npcId": "npc_24_watt",
+      "event": "main_low",
+      "text": "へへ……。次は、もっとよく見ておきます。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.prison_before.01",
+      "npcId": "npc_24_watt",
+      "event": "prison_before",
+      "text": "な、奈落……。大丈夫です、大丈夫。隅っこは得意なので。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.prison_before.02",
+      "npcId": "npc_24_watt",
+      "event": "prison_before",
+      "text": "あの、強い人の近くにいてもいいですか。邪魔はしないので。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.prison_survive.01",
+      "npcId": "npc_24_watt",
+      "event": "prison_survive",
+      "text": "の、残った……。ふひっ……生きてる……。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.prison_survive.02",
+      "npcId": "npc_24_watt",
+      "event": "prison_survive",
+      "text": "へへ。誰が僕に入れなかったか、ちゃんと覚えてますよ。……感謝の意味で。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.eliminated.01",
+      "npcId": "npc_24_watt",
+      "event": "eliminated",
+      "text": "ここまでですか。……推しの近くに、もう少しいたかったな。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.eliminated.02",
+      "npcId": "npc_24_watt",
+      "event": "eliminated",
+      "text": "へへ……いつもこうなんです。最後に選ばれないの。……慣れてます。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.secret.01",
+      "npcId": "npc_24_watt",
+      "event": "secret",
+      "text": "学生の頃、毎日いじめられてて。帰って推しの配信を見るのだけが、生きてる時間でした。だから……ここで、あの子の近くにいられるだけで、本当は十分なんです。",
+      "condition": {
+        "secretUnlocked": true
+      }
+    },
+    {
+      "id": "npc_24_watt.npc_trade.01",
+      "npcId": "npc_24_watt",
+      "event": "npc_trade",
+      "text": "条件、先に決めておきましょう。僕、言った言わないで揉めると負けるので。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.investigate.01",
+      "npcId": "npc_24_watt",
+      "event": "investigate",
+      "text": "ちょっと、見てきます。……見るのは得意なんです。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.loan_request.01",
+      "npcId": "npc_24_watt",
+      "event": "loan_request",
+      "text": "あの……少しだけ、貸してもらえませんか。必ず返します。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.repay_refused.01",
+      "npcId": "npc_24_watt",
+      "event": "repay_refused",
+      "text": "あの、期限……過ぎてます。いえ、責めてるんじゃないです。日付は覚えてるだけで。",
+      "condition": {
+        "paymentOverdueObserved": true
+      }
+    },
+    {
+      "id": "npc_24_watt.gift_received.01",
+      "npcId": "npc_24_watt",
+      "event": "gift_received",
+      "text": "え、僕に？ 僕にですか？ ……へへ、どうしよう、飾ります。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.promise_fulfilled.01",
+      "npcId": "npc_24_watt",
+      "event": "promise_fulfilled",
+      "text": "守ってくれたんですね。……そういう人、初めてかもしれないです。",
+      "condition": {
+        "observedFulfillment": true
+      }
+    },
+    {
+      "id": "npc_24_watt.report_received.01",
+      "npcId": "npc_24_watt",
+      "event": "report_received",
+      "text": "それ、誰から聞きました？ ……いえ、メモしておきたいだけです。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.plan_request.01",
+      "npcId": "npc_24_watt",
+      "event": "plan_request",
+      "text": "誰が何をするか、決めてもらえますか。僕は言われた所をやります。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.success_payment.01",
+      "npcId": "npc_24_watt",
+      "event": "success_payment",
+      "text": "約束の分です。……ちゃんと数えてあります。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.day_end.01",
+      "npcId": "npc_24_watt",
+      "event": "day_end",
+      "text": "今日はもう寝ます。……たぶん。作業が終わったら。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.final_before.01",
+      "npcId": "npc_24_watt",
+      "event": "final_before",
+      "text": "最後ですね。……へへ、ここまで残るなんて、学校の誰も思わないだろうな。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.subgame_invite.01",
+      "npcId": "npc_24_watt",
+      "event": "subgame_invite",
+      "text": "あの、ちょっと遊んでいきません？ 遊戯室、空いてますよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.hidden_invite.01",
+      "npcId": "npc_24_watt",
+      "event": "hidden_invite",
+      "text": "見せたいものがあるんです。……あ、変なものじゃないです。たぶん。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.info_uncertain.01",
+      "npcId": "npc_24_watt",
+      "event": "info_uncertain",
+      "text": "まだ分からないです。……でも、見てます。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.exit.01",
+      "npcId": "npc_24_watt",
+      "event": "exit",
+      "text": "あ、はい。じゃあ、また。",
+      "condition": {}
+    },
+    {
+      "id": "npc_24_watt.timeout.01",
+      "npcId": "npc_24_watt",
+      "event": "timeout",
+      "text": "あ、時間……。続きは、また今度で。",
+      "condition": {}
     }
   ]
 }
