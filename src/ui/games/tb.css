@@ -232,3 +232,9 @@
 .tb-mark.saboteur{background:#b8322a;color:#fff}
 .tb-mark.explorer{background:#2a6fb8;color:#fff}
 .tb-mark.lie{background:#f2c14e;color:#3a2600}
+/* 申告の印が付いた後も6文字の名前（フェリックスなど）が「…」にならないよう、印の余白を詰め、名前の字間をわずかに詰める（12-17 まとめ公開の点検、844×390） */
+.tb-claim-badge{padding:0 2px 0 1px;gap:2px}
+.tb-claim-badge>b{margin-right:2px}
+.tb-person b{letter-spacing:-.02em}
+/* 相談の時間は操作が4つ（相談終了・名乗る・呼びかけ・履歴）になり、「名乗\nる」「呼びか\nけ」と1字だけ折り返していた。4つの時は枠と字を一回り小さくして4字まで1行に（12-17 まとめ公開の点検） */
+.tb-side:has(>button.tb-command:nth-of-type(4))>.tb-command{border-width:4px!important;padding:0!important;font-size:10.5px!important;letter-spacing:-.03em}
