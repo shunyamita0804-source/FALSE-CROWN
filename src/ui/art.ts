@@ -37,6 +37,8 @@ export const EVENT_PORTRAITS = ['ev_coffee', 'ev_medal', 'ev_medal_trap', 'ev_no
  */
 export const EXPR_FALLBACK: Readonly<Record<string, readonly string[]>> = {
   cry: ['sad'], pale: ['surprise'], laugh: ['smile'], blush: ['smile'], resolve: ['normal'], tired: ['wary', 'sad'],
+  // 夜の笑顔が無い時は昼の服に戻さず、夜の部屋着の絵のまま（12-17）
+  night_smile: ['night'],
   sp_shy: ['blush', 'smile'], sp_crysmile: ['cry', 'smile'], sp_sweet: ['smile'], sp_flustered: ['blush', 'surprise'],
   sp_devil: ['smirk'], sp_dreamy: ['smile'], sp_smitten: ['smile'], sp_serious: ['resolve', 'normal'],
   sp_softsmile: ['smile'], sp_sharp: ['wary', 'think'], sp_sparkle: ['laugh', 'smile'], sp_hurt: ['sad'], sp_beckon: ['sp_devil', 'smirk'],
