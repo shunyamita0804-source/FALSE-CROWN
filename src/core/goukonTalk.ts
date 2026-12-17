@@ -89,6 +89,7 @@ export function callName(s: GameState, speaker: CharId, target: CharId): string 
   switch (speaker) {
     case 'npc_18_lance': return base + (g === 'f' ? 'ちゃん' : 'くん');
     case 'npc_19_celine': return base + (g === 'm' ? 'くん' : '');
+    case 'npc_26_monica': return base + (g === 'm' ? 'くん' : 'ちゃん');
     case 'npc_20_marlene': return base + (ageOf(s, target) < 36 ? (g === 'f' ? 'ちゃん' : 'くん') : 'さん');
     case 'npc_03_kurose': case 'npc_05_shiraishi': case 'npc_06_kiryu': case 'npc_09_asahina': case 'npc_02_kanzaki': case 'npc_24_watt': return base + 'さん';
     default: return base;

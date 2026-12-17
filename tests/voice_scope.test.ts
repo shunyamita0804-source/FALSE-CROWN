@@ -104,6 +104,6 @@ describe('一言集のデータ', () => {
 
   it('恋人の段は、恋人になれる人にだけある', () => {
     const lovers = Object.entries(H).filter(([, all]) => Object.keys(all).some((k) => /_l\d+$/.test(k))).map(([id]) => id).sort();
-    expect(lovers).toEqual(['npc_03_kurose', 'npc_04_mido', 'npc_05_shiraishi', 'npc_06_kiryu', 'npc_10_kujo', 'npc_11_kisaragi', 'npc_16_yulia', 'npc_17_allen', 'npc_18_lance', 'npc_19_celine'].sort());
+    expect(lovers).toEqual(['npc_03_kurose', 'npc_04_mido', 'npc_05_shiraishi', 'npc_06_kiryu', 'npc_10_kujo', 'npc_11_kisaragi', 'npc_16_yulia', 'npc_17_allen', 'npc_18_lance', 'npc_19_celine', 'npc_24_watt', 'npc_25_rex', 'npc_26_monica'].sort());
   });
 });

@@ -85,7 +85,7 @@ describe('頭の上の反応（人ごとの言い方）', () => {
   it('一人称が人に合っている（俺：マイク・ダニー・フェリックス・アレン・ランス、ほかは俺・僕を使わない）', () => {
     for (const id of npcs) {
       const all = Object.values(REACT_POOLS[id] as Record<string, string[]>).flat().join('\n');
-      if (['npc_06_kiryu', 'npc_07_tachibana', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance'].includes(id)) expect(all, id).not.toMatch(/僕/);
+      if (['npc_06_kiryu', 'npc_07_tachibana', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance', 'npc_25_rex'].includes(id)) expect(all, id).not.toMatch(/僕/);
       else if (id === 'npc_24_watt') expect(all, id).not.toMatch(/俺|私/); // ワットは僕（2026-12-17）
       else expect(all, id).not.toMatch(/俺|僕/);
     }

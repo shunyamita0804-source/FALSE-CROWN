@@ -321,6 +321,8 @@
         "ja": "もう行くんですか。……はい、はい、またです。",
         "en": "Leaving already? ...Okay, okay. See you."
       }
-    }
+    },
+    "npc_25_rex": {"morning": {"ja": "おう、起きたか。朝からしけた顔すんなよ。", "en": "Yo, you're up. Don't make that face this early."}, "hello": {"ja": "お、来たか。何の用だ？", "en": "Oh, it's you. What do you want?"}, "callout": {"ja": "おい、ちょっと来い。話がある。", "en": "Hey, come here. We need to talk."}, "again": {"ja": "また来たのかよ。……まあ、座れ。", "en": "Back again? ...Fine, sit."}, "exit": {"ja": "もう行くのか。……おう、じゃあな。", "en": "Leaving? ...Yeah, later."}},
+    "npc_26_monica": {"morning": {"ja": "おはよっ！ 朝いちばんに会えるの、モニカうれしいな。", "en": "Morning! I'm so happy you're the first one I see."}, "hello": {"ja": "あっ、来てくれたんだ！ どうしたの？", "en": "Oh, you came! What's up?"}, "callout": {"ja": "ねえねえ、ちょっといい？ 聞いてほしいことあるの。", "en": "Hey hey, got a sec? I want you to hear something."}, "again": {"ja": "また来てくれたー！ ……モニカに会いたかったんでしょ？", "en": "You came again! ...You wanted to see me, right?"}, "exit": {"ja": "えー、もう行っちゃうの？ ……またすぐ来てね？", "en": "Aw, leaving already? ...Come back soon, okay?"}}
   }
 }

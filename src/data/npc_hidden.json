@@ -399,6 +399,40 @@
       "independence": 8,
       "followership": 5,
       "explore": 9
+    },
+    "npc_25_rex": {
+      "honesty": 7,
+      "promise": 3,
+      "scheming": 4,
+      "rational": 2,
+      "ambition": 9,
+      "risk": 10,
+      "greed": 7,
+      "suspicion": 5,
+      "warmth": 2,
+      "pride": 10,
+      "initiative": 8,
+      "dominance": 9,
+      "independence": 3,
+      "followership": 2,
+      "explore": 3
+    },
+    "npc_26_monica": {
+      "honesty": 5,
+      "promise": 3,
+      "scheming": 7,
+      "rational": 2,
+      "ambition": 9,
+      "risk": 7,
+      "greed": 6,
+      "suspicion": 9,
+      "warmth": 7,
+      "pride": 10,
+      "initiative": 8,
+      "dominance": 3,
+      "independence": 1,
+      "followership": 6,
+      "explore": 5
     }
   }
 }

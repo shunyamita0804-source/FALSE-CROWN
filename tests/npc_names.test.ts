@@ -85,7 +85,9 @@ function walk(dir: string): string[] {
 
 describe('名前の直書き', () => {
   it('src の文章に参加者の名前を直接書いていない（コメントは除く）', () => {
-    const words = NPC_IDS.flatMap((id) => [TABLE[id].ja.name.replace(/\s+/g, ''), TABLE[id].ja.name, TABLE[id].ja.short]);
+    // モニカは自分を名前で呼ぶ（一人称。2026-12-17）。本人の台詞の一人称は直書きで、改名する時は一人称も一緒に置き換える。ほかの人が呼ぶ時は {short:…} で書く
+    const SELF_NAMED = new Set(['npc_26_monica']);
+    const words = NPC_IDS.filter((id) => !SELF_NAMED.has(id)).flatMap((id) => [TABLE[id].ja.name.replace(/\s+/g, ''), TABLE[id].ja.name, TABLE[id].ja.short]);
     const hits: string[] = [];
     for (const file of walk('src')) {
       const rel = file.replace(/\\/g, '/');
@@ -95,8 +97,8 @@ describe('名前の直書き', () => {
         .forEach((line, i) => {
           const tl = line.trim();
           if (tl.startsWith('//') || tl.startsWith('*') || tl.startsWith('/*')) return;
-          // カタカナの語の一部（エントランス・フランス・バランス など）は名前ではない
-          const w = words.find((x) => new RegExp(`(?<![ァ-ヴー])${x}(?![ァ-ヴー])`).test(line));
+          // カタカナの語の一部（エントランス・フランス・バランス・T レックス など）は名前ではない
+          const w = words.find((x) => new RegExp(`(?<![ァ-ヴーA-Za-z])${x}(?![ァ-ヴー])`).test(line));
           if (w) hits.push(`${rel}:${i + 1} ${w}`);
         });
     }

@@ -70,6 +70,8 @@ function stages(): Stage[] {
         { who: 'npc_08_dojima', text: t('cer.r3a') },
         { who: 'host', text: t('cer.h3b'), voice: 'cer_h3b' },
         { who: 'npc_17_allen', text: t('cer.r3b') },
+        // 12-17 レックス・モニカ（追加の参加者）の反応。声は 12-17 の台本で録る
+        { who: 'npc_25_rex', text: t('cer.r3c') },
       ],
     },
     {
@@ -122,6 +124,7 @@ function stages(): Stage[] {
         { who: 'host', text: t('cer.h7b'), voice: 'cer_h7b' },
         // 12-17 ワット（追加の参加者）も説明に反応する。声は 12-17 の台本で録る
         { who: 'npc_24_watt', text: t('cer.r7d') },
+        { who: 'npc_26_monica', text: t('cer.r7e') },
         { who: 'npc_18_lance', text: t('cer.r7c') },
       ],
     },

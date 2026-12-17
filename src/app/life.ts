@@ -260,7 +260,7 @@ export async function nightKnock(owner: NpcId, room: string, back = false): Prom
       lines.push(fav ? say1(owner, n.fav) : { speaker: owner, text: g.text, expr: g.expr });
     }
   } else if (fav) lines.push(say1(owner, n.fav));
-  let pick: { friend?: number; respect?: number } | undefined;
+  let pick: { friend?: number; respect?: number; flag?: string } | undefined;
   /** 身の上のかけら：ぽつりと漏らした一言と、それを受け止める間（言いっぱなしで終わらせない） */
   const fragLines = (): StoryLine[] => (frag ? [
     { speaker: owner, text: fillLine(frag), expr: 'think' },
@@ -277,7 +277,7 @@ export async function nightKnock(owner: NpcId, room: string, back = false): Prom
       if (pre.length) await G.ui.playStory(pre, { cg: !!cg });
       const opt = await choose(t('life.nightTitle', { name: shortName(s, owner) }), fillLine(v.story.q), v.story.options.map((o, i) => ({ label: fillLine(o.label), value: i, kind: 'secondary' as const })), {});
       const o = v.story.options[opt];
-      pick = { friend: o.friend, respect: o.respect };
+      pick = { friend: o.friend, respect: o.respect, flag: o.flag };
       // 身の上のかけらは「お帰りなさい」より前に（前は別れの言葉の後に重い一言が出て、そのまま朝になっていた。2026-12-05 本人の実機指摘）
       await G.ui.playStory([...toStory(o.lines), ...fragLines(), ...toStory(v.story.post), ...toStory(nightRomance(s, owner, v.story))], { cg: !!cg });
     } finally {

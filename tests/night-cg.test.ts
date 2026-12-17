@@ -5,7 +5,8 @@ import LIFE from '../src/data/life.json';
 /** 個室の夜の一枚絵（2026-12-02 人物担当の納品）：夜の話のある人は全員、最後の話の一枚絵がある */
 /** 見た目を変えて一枚絵を描き直し中の人（届くまでは一枚絵を出さず、いつもの立ち絵で話す）。
  *  ロザリー：2026-12-05 にブロンドへ変えた間だけ入っていた（同じ日に新しい一枚絵が届いて外した。赤毛の旧版は resources/characters_original/kisaragi_red_1204/） */
-const REDRAWING = new Set<string>([]);
+// レックス・モニカ（2026-12-17 追加）：一枚絵は会社向けの後半ZIP（R2・M2）で依頼中
+const REDRAWING = new Set<string>(['npc_25_rex', 'npc_26_monica']);
 describe('個室の夜の一枚絵', () => {
   const people = Object.entries((LIFE as { people: Record<string, { night?: { stories: { id: string; min: number }[] } }> }).people);
   it('夜の話のある 12 人全員の絵がある', () => {

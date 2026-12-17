@@ -35,6 +35,10 @@ export const HANGOUTS: Partial<Record<NpcId, Hangout>> = {
   npc_20_marlene: { main: 'dining', sub: 'home', prison: 'table' },
   // ワット（2026-12-17）：個室にこもって作業か推しの配信、外では遊戯室。奈落棟では自分の房
   npc_24_watt: { main: 'home', sub: 'game_room', prison: 'cell' },
+  // レックス（2026-12-17）：人の集まる食卓に陣取る、遊戯室で腕相撲。奈落棟でも食卓の真ん中
+  npc_25_rex: { main: 'dining', sub: 'game_room', prison: 'table' },
+  // モニカ（2026-12-17）：一人が耐えられないので人のいる所。談話室で恋の話
+  npc_26_monica: { main: 'dining', sub: 'talk_room', prison: 'table' },
 };
 
 /** 行き先の割合：◎ 55%・○ 25%・ほかの部屋 20% */

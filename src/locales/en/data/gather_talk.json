@@ -124,5 +124,7 @@
       "I heard that. Let's wait till it starts."
     ]
   }
-}
+},
+"npc_25_rex": {"nervous": ["...Huh? Nervous? I'm not."], "confident": ["Hope today's something physical. Then it's mine."], "observe": ["That guy's been avoiding my eyes all morning."], "joke": ["Whoever's late does a hundred push-ups. ...Kidding. Probably."], "lastGood": ["You saw last time? That's how you win."], "lastBad": ["Last one doesn't count. ...Got something to say?"], "pledge": ["We made a deal. You're with me today."], "close": ["Having you around isn't bad. Whatever."], "wary": ["...Don't talk to me. Not in the mood."], "prison": ["Lose and you're out? Bring it."], "again": ["I heard that already."], "here": {"observe": ["Everyone's got such gloomy faces."], "again": ["Heard it. Shut up till it starts."]}},
+"npc_26_monica": {"nervous": ["So many people... Hey, stay next to Monica?"], "confident": ["I've got a good feeling today! Monica's a big-stage girl."], "observe": ["Look, aren't those two closer than yesterday? ...Hehe."], "joke": ["Anyone who's late has to listen to one of Monica's songs!"], "lastGood": ["Monica did great last time, right? You saw?"], "lastBad": ["Last time was... no. I could've done way better."], "pledge": ["You remember our promise, right? You're with Monica today."], "close": ["I feel safe when you're here. ...I mean it, okay?"], "wary": ["...Don't talk to me right now."], "prison": ["Lose and it's over...? No. Monica hasn't even done anything yet."], "again": ["You said that already!"], "here": {"observe": ["Everyone's lined up a little differently now."], "again": ["Heard it! Let's wait till it starts."]}}
 }

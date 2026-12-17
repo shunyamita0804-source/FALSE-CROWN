@@ -1945,6 +1945,46 @@
           "spokenName": "ワット"
         }
       }
+    },
+    "npc_25_rex": {
+      "dir": "audio/voice/npc_25_rex",
+      "partial": "2026-12-17 レックス（追加の参加者）：一言集（voice_lines.json の hitokoto）とフルボイスで足りるので、汎用の10分類と勝敗・脱落などの追加ボイスは録っていない。持っているのは自己紹介と開会式だけ",
+      "clips": {},
+      "extra": {
+        "introduction": {
+          "file": "11_introduction.mp3",
+          "text": "レックス。二十七。解体やってる。以上。",
+          "gain": 1.862,
+          "lufs": -24.4,
+          "spokenName": "レックス"
+        },
+        "ceremony": {
+          "file": "16_ceremony.mp3",
+          "text": "奈落だか何だか知らねえが、俺は上に残る。下に行くのは、弱えやつだけだ。",
+          "gain": 1.799,
+          "lufs": -24.1
+        }
+      }
+    },
+    "npc_26_monica": {
+      "dir": "audio/voice/npc_26_monica",
+      "partial": "2026-12-17 モニカ（追加の参加者）：一言集（voice_lines.json の hitokoto）とフルボイスで足りるので、汎用の10分類と勝敗・脱落などの追加ボイスは録っていない。持っているのは自己紹介と開会式だけ",
+      "clips": {},
+      "extra": {
+        "introduction": {
+          "file": "11_introduction.mp3",
+          "text": "はーいっ、モニカでーす！ 二十一歳！ 地下アイドルやってますっ。よろしくねっ！",
+          "gain": 0.684,
+          "lufs": -15.7,
+          "spokenName": "モニカ"
+        },
+        "ceremony": {
+          "file": "16_ceremony.mp3",
+          "text": "鍵、掛かるんだ。……じゃあ、内緒の話は個室でしよっ。モニカ、誰にも言わないから。",
+          "gain": 1.096,
+          "lufs": -19.8
+        }
+      }
     }
   },
   "loudness": {

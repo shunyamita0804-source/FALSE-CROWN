@@ -30,7 +30,7 @@ describe('お題カード', () => {
     }
   });
   it('16 人全員（2026-12-17 ワットを足した）に 6 枚ぶんの答えがあり、主人公の答えは 3 通りある', () => {
-    expect(ALL_NPC.length).toBe(16);
+    expect(ALL_NPC.length).toBe(18); // 2026-12-17 レックス・モニカを足した
     for (const n of ALL_NPC) for (const c of GK_DATA.cards) expect(GK_DATA.answers[n][c.id as CardId], `${n} ${c.id}`).toBeTruthy();
     for (const c of GK_DATA.cards) for (const k of ['honest', 'dodge', 'joke'] as const) expect(GK_DATA.hero[c.id][k]).toBeTruthy();
     for (const n of ALL_NPC) for (const k of ['honest', 'dodge', 'joke', 'named'] as const) expect(GK_DATA.react[n][k][0]).toBeTruthy();
