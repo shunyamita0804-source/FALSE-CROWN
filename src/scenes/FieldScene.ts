@@ -2077,7 +2077,9 @@ export class FieldScene extends Phaser.Scene {
       // 斜めの歩き・待機の絵（walk_diag@2x・stand_diag@2x）がある人：斜めに 1 マス進む間は斜めの歩き、
       // 止まった後も向きが変わるまでは斜めの待機。縦横に進んだ・向きを変えた（話しかけられた等）ら普通の絵に戻す
       const dWalkKey = `chard:${folder}`;
-      if (!pose && a.step && this.textures.exists(dWalkKey)) {
+      const dStandKey = `standd:${folder}`;
+      const hasDWalk = this.textures.exists(dWalkKey);
+      if (!pose && a.step && (hasDWalk || this.textures.exists(dStandKey))) {
         const d = diagRow(a.step.x - a.pos.x, a.step.y - a.pos.y);
         v.diag = d;
         v.diagDir = d === undefined ? undefined : a.pos.dir;
@@ -2086,10 +2088,16 @@ export class FieldScene extends Phaser.Scene {
       const iv = a.intentV;
       const straightPush = !!iv && !(Math.abs(iv.x) > 0.38 && Math.abs(iv.y) > 0.38);
       if (v.diag !== undefined && (pose || v.diagDir !== a.pos.dir || a.seat || (straightPush && !a.step))) v.diag = undefined;
-      const dStandKey = `standd:${folder}`;
-      if (v.diag !== undefined && walking && this.textures.exists(dWalkKey)) {
+      if (v.diag !== undefined && walking && hasDWalk) {
         if (v.sprite.texture.key !== dWalkKey) v.sprite.setTexture(dWalkKey);
         v.sprite.setFrame(v.diag * 4 + walkFrame(v.dist));
+        v.sprite.setOrigin(CHAR_FOOT.x / CHAR_W, CHAR_FOOT.y / CHAR_H);
+        v.sprite.setDisplaySize(CHAR_W * CHAR_SCALE * bk, CHAR_H * CHAR_SCALE * bk);
+      } else if (v.diag !== undefined && walking) {
+        // 斜めの歩きの絵がまだ無い人（2026-12-18 フリーター男女・アイドル男）：上下の向きのまま斜めに滑って見えないよう、
+        // 斜めに進む間は横向き（右下・右上は右、左下・左上は左）の歩きにする。止まったら斜めの待機（stand_diag）
+        if (v.sprite.texture.key !== walkKey) v.sprite.setTexture(walkKey);
+        v.sprite.setFrame(DIR_ROW[v.diag % 2 === 0 ? 'right' : 'left'] * 4 + walkFrame(v.dist));
         v.sprite.setOrigin(CHAR_FOOT.x / CHAR_W, CHAR_FOOT.y / CHAR_H);
         v.sprite.setDisplaySize(CHAR_W * CHAR_SCALE * bk, CHAR_H * CHAR_SCALE * bk);
       } else if (v.diag !== undefined && !walking && this.textures.exists(dStandKey)) {
