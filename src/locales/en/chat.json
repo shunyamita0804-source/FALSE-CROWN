@@ -344,7 +344,7 @@
  "cin.deb.defend.0": "Easy. {name} is trying to win too.",
  "cin.deb.defend.1": "Instead of blaming, why not ask what they found out?",
  "cin.deb.defend.2": "If we split now, the other teams win.",
- "cin.deb.rule.0": "Let's make a rule: anything you hear outside gets shared here.",
+ "cin.deb.rule.0": "Let's make a rule: anything from the device gets shared here.",
  "cin.deb.rule.1": "Suspicion wastes time. Talk outside if you want, but share it.",
  "cin.deb.out.shareClue": "Fine, here's everything: {from} (team {team}) said their hint is \"{text}\".",
  "cin.deb.out.shareTip": "{from} (team {team}) says the answer is \"{text}\". Could be a lie.",
