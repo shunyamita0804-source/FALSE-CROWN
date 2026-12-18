@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>会話メニューの遷移図</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+  html, body { overflow: visible; background: #0a0e1e; }
+  #wrap { position: relative; width: 2200px; height: 1200px; font-size: 22px; padding: 0; }
+  .b { position: absolute; box-sizing: border-box; padding: 12px 16px; border-radius: 12px; background: rgba(30, 40, 74, 0.95); border: 2px solid rgba(216, 178, 90, 0.5); line-height: 1.5; }
+  .b h4 { margin: 0 0 6px; font-family: var(--serif); color: var(--gold2); font-size: 26px; font-weight: normal; }
+  .b.main { border: 3px solid var(--gold); background: linear-gradient(180deg, #2c2a30, #18160f); }
+  .b.ally { border-color: var(--gold); }
+  .b.end { background: rgba(20, 24, 40, 0.95); border-color: #667; }
+  .b.rule { background: rgba(40, 16, 24, 0.9); border-color: var(--crimson2); }
+  .b ul { margin: 0; padding-left: 1.1em; }
+  .b li { margin: 2px 0; }
+  .al { color: var(--gold2); }
+  .cond { color: var(--ivory-dim); font-size: 19px; }
+  .title { position: absolute; left: 40px; top: 20px; font-family: var(--serif); color: var(--gold2); font-size: 36px; }
+  .sub { position: absolute; left: 40px; top: 72px; color: var(--ivory-dim); font-size: 22px; }
+  svg { position: absolute; left: 0; top: 0; pointer-events: none; }
+</style></head><body><div id="wrap">
+<div class="title">会話メニューの遷移図（生活棟・監獄棟の会話。競技中・作戦時間の会話は今回は変えない）</div>
+<div class="sub">金の枠＝同盟の仲間にだけ出るもの。灰色の文字＝出る条件。会話を開いても時計は止まらない（今と同じ）。</div>
+
+<div class="b end" id="start" style="left:40px;top:300px;width:220px"><h4>話しかける</h4>NPC に近づいて行動ボタン<br><span class="cond">NPC から話しかけられた時も同じ画面</span></div>
+
+<div class="b main" id="normal" style="left:330px;top:220px;width:360px"><h4>通常の会話</h4>
+<ul><li>話をする</li><li>2人で話す</li><li>会話を終える</li></ul>
+<div class="al" style="margin-top:8px">同盟の仲間だけ</div><ul class="al"><li>ピースを渡す</li><li>ピースを借りる</li></ul>
+<div class="cond" style="margin-top:6px">貸し借り・依頼がある相手だけ</div><ul><li>約束を確認する</li></ul></div>
+
+<div class="b" id="topics" style="left:790px;top:120px;width:420px"><h4>話をする（話題）</h4>
+<span class="cond">場面に合う 2〜5 件だけ出す</span>
+<ul><li>近況を聞く（誰でも知っている話）</li><li>雑談<span class="cond">（関係が動くのは 1 日 1 回）</span></li><li>励ます／謝る<span class="cond">（理由がある時だけ・1 件 1 回）</span></li><li>「次は協力しよう」（緩い約束）</li><li>噂を伝える（今の告発）</li><li class="cond">密談の時だけ：個人的な話、有料の情報の取引（買う前に概要と値段を確認）</li></ul></div>
+
+<div class="b" id="two" style="left:790px;top:520px;width:420px"><h4>2人で話す</h4>相手が決める（今の inviteVerdict）<br>
+<span class="cond">断る：理由の台詞だけ（数値は出さない）</span>
+<ul><li>生活棟：承諾したら自室へ同行</li><li>監獄棟：共用部の端の立ち話の場所へ<br><span class="cond">通行を妨げない所。密談室は作らない。完全な秘密にはならない</span></li></ul></div>
+
+<div class="b" id="promise" style="left:790px;top:870px;width:420px"><h4>約束を確認する</h4>
+<ul><li>貸し借り：額・期限（DAY3 の夕食後まで）→〔返す〕〔延長を頼む〕<span class="cond">期限後は延滞</span></li><li>頼んだ計略：進み具合 →〔取り消す〕<span class="cond">確認あり</span></li><li>終わった依頼：結果と理由</li><li>同盟の顔ぶれ</li></ul></div>
+
+<div class="b main" id="private" style="left:1300px;top:300px;width:380px"><h4>密談（2 人きり）</h4>
+<ul><li>話をする</li><li>ピースを渡す</li><li>ピースを借りる</li><li>同盟を提案する<span class="cond">（同盟でない相手）</span></li><li>約束を確認する<span class="cond">（該当する時）</span></li><li>密談を終える</li></ul>
+<div class="al" style="margin-top:8px">同盟の仲間だけ（同盟を提案するの代わり）</div><ul class="al"><li>情報を聞く</li><li>計略を相談する</li><li>同盟について話す</li></ul></div>
+
+<div class="b ally" id="info" style="left:1770px;top:40px;width:400px"><h4>情報を聞く</h4>誰について → 相手が<b>実際に知っていること</b>だけ<br>
+<span class="tag fact">確認済み</span> <span class="tag sight">目撃</span> <span class="tag heard">伝聞</span> <span class="tag guess">推測</span><br><span class="cond">他人の秘密・未公開の答えは話さない。手帳には「◯◯から聞いた」で残る</span></div>
+
+<div class="b ally" id="scheme" style="left:1770px;top:330px;width:400px"><h4>計略を相談する</h4>
+①口添え・紹介／同盟へ勧誘<br>②相手（自分が知っている関係で絞る）<br>③確認 → 引き受けた／断られた<br>→ 実行待ち → 完了／不成立／取りやめ<br><span class="cond">必ず成功はしない。結果は約束を確認する・手帳で見る</span></div>
+
+<div class="b ally" id="alliance" style="left:1770px;top:660px;width:400px"><h4>同盟について話す</h4>
+<ul><li>顔ぶれを見る</li><li>仲間を誘う相談 → 計略の「勧誘」と同じ画面</li><li>同盟を抜ける<span class="cond">（確認あり）</span></li></ul></div>
+
+<div class="b" id="propose" style="left:1770px;top:900px;width:400px"><h4>同盟を提案する</h4>相手が決める。自分がもう同盟にいる時は「同盟に入らないか」（加入は本人の承諾だけで決まる）</div>
+
+<div class="b end" id="leave" style="left:1300px;top:900px;width:380px"><h4>密談を終える</h4>解散してフィールドへ：同行と招待を解く。相手は元の予定へ戻る。<b>成立した約束は残る</b><br><span class="cond">部屋を出た・集合・消灯・期限切れでも同じように解散（3 択の確認はやめる）</span></div>
+
+<div class="b end" id="field" style="left:330px;top:900px;width:360px"><h4>フィールドへ戻る</h4>会話を終える／密談を終える</div>
+
+<div class="b rule" id="rule" style="left:40px;top:1110px;width:2130px"><h4>紹介・勧誘の候補の再判定（本人の指示）</h4>
+いつ：日付変更、同盟の加入・脱退・解散、脱落、関係の変化（裏切りの発覚など）の時に。どこで：候補を出す時・依頼を確定する時・NPC が実行する直前の 3 回。　候補から外す：自分の同盟の仲間、頼む相手本人、脱落者、<b>自分が知っている</b>同じ同盟の組。
+自分の知らない理由（相手が裏で別の同盟にいる等）では候補から外さず、実行の時に「誘いに乗らなかった」と普通の不成立と同じ形・同じ時刻で終える。　依頼後に不要・実行不能になったら「取りやめ」にし、自分が知ってよい理由（脱落、仲間になった、頼んだ相手が同盟を抜けた）だけを伝える。</div>
+</div>
+<svg id="arrows" width="2200" height="1320"></svg>
+<script>
+const E = [['start','normal'],['normal','topics','話をする'],['normal','two','2人で話す'],['normal','promise','約束を確認する'],['normal','field','会話を終える'],['two','private','承諾'],['private','info'],['private','scheme'],['private','alliance'],['private','propose'],['private','leave'],['alliance','scheme','勧誘'],['private','topics','話をする'],['private','promise','約束']];
+const svg = document.getElementById('arrows');
+const R = (id) => { const e = document.getElementById(id); return { x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight }; };
+let out = '<defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d8b25a"/></marker></defs>';
+for (const [a, b, label] of E) {
+  const A = R(a), B = R(b);
+  let x1, y1, x2, y2;
+  if (B.x > A.x + A.w - 10) { x1 = A.x + A.w; y1 = A.y + A.h / 2; x2 = B.x; y2 = B.y + B.h / 2; }
+  else if (B.x + B.w < A.x + 10) { x1 = A.x; y1 = A.y + A.h / 2; x2 = B.x + B.w; y2 = B.y + B.h / 2; }
+  else if (B.y > A.y) { x1 = A.x + A.w / 2; y1 = A.y + A.h; x2 = B.x + B.w / 2; y2 = B.y; }
+  else { x1 = A.x + A.w / 2; y1 = A.y; x2 = B.x + B.w / 2; y2 = B.y + B.h; }
+  const horiz = Math.abs(x2 - x1) > Math.abs(y2 - y1);
+  const d = horiz ? `M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}` : `M${x1},${y1} C${x1},${(y1 + y2) / 2} ${x2},${(y1 + y2) / 2} ${x2},${y2}`;
+  out += `<path d="${d}" fill="none" stroke="#d8b25a" stroke-width="3" marker-end="url(#m)" opacity="0.85"/>`;
+  if (label) out += `<text x="${(x1 + x2) / 2}" y="${(y1 + y2) / 2 - 8}" text-anchor="middle" font-size="20" fill="#f0d890" stroke="#0a0e1e" stroke-width="5" paint-order="stroke">${label}</text>`;
+}
+svg.innerHTML = out;
+</script></body></html>
