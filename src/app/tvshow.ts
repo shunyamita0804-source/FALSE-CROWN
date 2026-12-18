@@ -35,7 +35,7 @@ import {
   type Attitude, type ConfKind, type Drink, type Highlight, type TvLine,
 } from '../core/tvshow';
 import { placeIn } from '../world/sim';
-import { onStage } from '../world/presence';
+import { inCubicle, onStage } from '../world/presence';
 import { VIEWERS, flowFor, lettersFor } from '../core/tvViewers';
 import { popBubble, reactLine } from '../npc/reactBubble';
 import { homeOf } from '../world/rooms';
@@ -497,7 +497,8 @@ export async function showTalk(npc: NpcId): Promise<void> {
 /** 放送のあと、同じ部屋にいる人の一言（上位と下位から 1 人ずつ）と主人公の胸の内 */
 async function reactions(s: GameState, rows: ReturnType<typeof rankingFor>): Promise<void> {
   const room = s.actors.hero.pos.room;
-  const here = (id: CharId) => id !== 'hero' && s.actors[id]?.alive && s.actors[id].pos.room === room && !SKIPS_SHOW.has(id);
+  // 歩いている途中・個室にこもっている人は言わない（2026-12-18）
+  const here = (id: CharId) => { const a = s.actors[id]; return id !== 'hero' && !SKIPS_SHOW.has(id) && !!a?.alive && a.pos.room === room && !a.step && !inCubicle(s, id); };
   const n = rows.length;
   const topId = rows.slice(0, 3).map((r) => r.id).find(here);
   const lowId = rows.slice(Math.max(3, n - 3)).map((r) => r.id).find(here);

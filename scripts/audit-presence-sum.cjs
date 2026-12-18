@@ -12,6 +12,10 @@ function classify(r) {
   for (const e of r.events) {
     let bad = [...new Set(e.who.flatMap((w) => w.bad))];
     if (offstage(e)) bad = bad.filter((b) => b !== 'room' && b !== 'cubicle');
+    // 空いた部屋のつぶやき（生活棟）は扉の外から聞こえる形
+    if ((e.at || []).some((f) => /missScene/.test(f)) && /扉の外から/.test(String(e.extra?.first ?? ''))) bad = bad.filter((b) => b !== 'room');
+    // 主人公から話しかけた相手が歩いている途中なのは、主人公が選んだこと（相手はその場で止まる）
+    if (e.kind === 'talk' && (e.at || []).some((f) => /Object\.interact/.test(f))) bad = bad.filter((b) => b !== 'moving');
     // 館を出る前のインタビュー（奈落棟の告白部屋の一枚絵。脱落した本人が話す）は別の場所の場面
     if ((e.at || []).some((f) => /InterviewScene/.test(f))) bad = bad.filter((b) => b !== 'room' && b !== 'dead');
     if (e.depth > 0 && !(e.outer || []).some((o) => String(o).startsWith('talk:'))) bad.push('nested');
