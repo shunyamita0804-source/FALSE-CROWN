@@ -59,10 +59,10 @@ export const YOU: Record<string, string> = {
   npc_26_monica: 'キミ',
 };
 
-/** 一人称（口調の型の行の {I}。12-14 本人：アレン＝俺、ココ＝私、セリーヌ＝あたし。「こっちは」は違和感） */
+/** 一人称（口調の型の行の {I}。12-14 本人：アレン＝俺、ココ＝私。「こっちは」は違和感。セリーヌは 12-09 の決めと録音済みの声に合わせて「わたし」（2026-12-18）） */
 const ORE = new Set<string>(['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance', 'npc_25_rex']);
 // ワット（2026-12-17）＝僕
-export const ME = (npc: string): string => (ORE.has(npc) ? '俺' : npc === 'npc_19_celine' ? 'あたし' : npc === 'npc_24_watt' ? '僕' : '私');
+export const ME = (npc: string): string => (ORE.has(npc) ? '俺' : npc === 'npc_19_celine' ? 'わたし' : npc === 'npc_24_watt' ? '僕' : '私');
 
 /** 話し手 npc の口調で文言を引く */
 export function tn(key: string, npc: string, vars?: Record<string, string | number>): string {

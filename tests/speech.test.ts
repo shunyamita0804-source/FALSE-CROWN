@@ -21,7 +21,8 @@ describe('NPC の口調の型', () => {
   it('呼び方が入り、{you} が残らない', () => {
     expect(tn('ally.no.hostile', 'npc_06_kiryu')).toContain('お前');
     expect(tn('ally.no.hostile', 'npc_07_tachibana')).toContain('あんた');
-    expect(tn('ally.yes', 'npc_03_kurose')).toBe('「分かりました。組みましょう」');
+    // ココは人ごとの台詞（親しくない時は敬語）
+    expect(tn('ally.yes', 'npc_03_kurose')).toMatch(/^「分かりました/);
     for (const id of POOL_IDS) for (const k of ['ta.cantSay', 'chat.warm', 'talk.rescueYes', 'gate.remark.paidBroke', 'gate.remark.paidTheyBroke']) expect(tn(k, id, { name: 'X' })).not.toMatch(/\{|gate\.remark/);
   });
 });

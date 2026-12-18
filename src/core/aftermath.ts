@@ -18,6 +18,7 @@ import { lineText } from '../i18n/data';
 import { getLang } from '../i18n/i18n';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { SPEECH_STYLE, YOU } from '../npc/speech';
+import { personaOne } from '../npc/persona';
 import { Rng } from './rng';
 import { addFriend, addRespect, friendOf, isTrueAlly } from './friendship';
 import { addInfo, adjustRel, aliveIds, aliveNpcs, learn, rel, shortName, transfer, uid } from './state';
@@ -65,7 +66,8 @@ const STYLE_INDEX: Record<string, number> = { casual: 0, polite: 1, stern: 2, la
 export function aLine(key: string, npc: CharId, vars: Record<string, string | number> = {}): string {
   const row = DATA.lines[key];
   if (!row) return key;
-  let s = lineText(row[STYLE_INDEX[SPEECH_STYLE[npc] ?? 'casual'] ?? 0] || row[0]);
+  // その人の行（data/persona/<id>.json の after）が先。無ければ口調の型
+  let s = lineText(personaOne(npc, 'after', key) ?? (row[STYLE_INDEX[SPEECH_STYLE[npc] ?? 'casual'] ?? 0] || row[0]));
   const all: Record<string, string | number> = { you: YOU[npc] ?? 'あなた', ...vars };
   for (const [k, v] of Object.entries(all)) s = s.split(`{${k}}`).join(String(v));
   return s;

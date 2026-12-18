@@ -14,6 +14,7 @@ import type { Fame } from './fame';
 import { FRIEND, friendOf, respectOf } from './friendship';
 import { adjustRel, aliveNpcs } from './state';
 import { SPEECH_STYLE, YOU } from '../npc/speech';
+import { personaOne } from '../npc/persona';
 import type { GameState } from './types';
 
 export type HeroJob = 'sales' | 'student' | 'freeter' | 'otaku' | 'stylist' | 'neet' | 'exec' | 'elite' | 'haijin' | 'stylist2' | 'neet2' | 'artist' | 'actor' | 'host' | 'oilheir';
@@ -160,9 +161,12 @@ export function jobFirstLine(s: GameState, npc: string, short: boolean): { text:
   const fill = (t: string) => lineText(t).replace(/\{job\}/g, job).replace(/\{player\}/g, s.hero.name).replace(/\{you\}/g, YOU[npc] ?? 'あなた');
   const own = !short && (REACT.firstOwn[d.id] ?? []).find((r) => r.by === npc && (!r.g || r.g === s.hero.gender));
   if (own) return { text: fill(own.text), e: own.e ?? 'normal' };
-  const row = short ? REACT.firstShort : REACT.first[d.secret && d.base ? d.base : d.id];
+  const jid = d.secret && d.base ? d.base : d.id;
+  const row = short ? REACT.firstShort : REACT.first[jid];
   if (!row) return null;
-  return { text: fill(row[STYLE_COL[SPEECH_STYLE[npc] ?? 'casual'] ?? 0] || row[0]), e: 'normal' };
+  // その人の行（data/persona/<id>.json の job）が先。無ければ口調の型
+  const mine = personaOne(npc, 'job', short ? 'firstShort' : `first.${jid}`);
+  return { text: fill(mine ?? (row[STYLE_COL[SPEECH_STYLE[npc] ?? 'casual'] ?? 0] || row[0])), e: 'normal' };
 }
 
 /**
@@ -175,7 +179,7 @@ export function jobVisitLine(s: GameState, npc: string): string | null {
   if (!d || !row || s.flags[`jobVisit_${npc}`]) return null;
   s.flags[`jobVisit_${npc}`] = true;
   const job = jobText(d, 'short', s.hero.gender);
-  const own = REACT.visitOwn?.[d.id]?.[npc];
+  const own = REACT.visitOwn?.[d.id]?.[npc] ?? personaOne(npc, 'job', `visit.${d.id}`);
   return lineText(own ?? (row[STYLE_COL[SPEECH_STYLE[npc] ?? 'casual'] ?? 0] || row[0])).replace(/\{job\}/g, job).replace(/\{player\}/g, s.hero.name).replace(/\{you\}/g, YOU[npc] ?? 'あなた');
 }
 

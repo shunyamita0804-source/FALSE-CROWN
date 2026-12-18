@@ -4,12 +4,13 @@ import ja from '../src/locales/ja/ui.json';
 import jaChat from '../src/locales/ja/chat.json';
 import jaCheer from '../src/locales/ja/cheer.json';
 import jaLs from '../src/locales/ja/ls.json';
+import jaFh from '../src/locales/ja/fh.json';
 import { PERSONA_POOLS, familyOf, personaLine, setLineCtx } from '../src/npc/lineCtx';
 import { tn } from '../src/npc/speech';
 import { POOL_IDS } from '../src/data/characters';
 
-// 個別チャットの台詞（pm_lines.json）の元は chat.json、速報の応援（cheer_lines.json）の元は cheer.json、ラスト・サバイバル（ls_lines.json）の元は ls.json
-const dict = { ...jaTb, ...(ja as Record<string, string>), ...(jaChat as Record<string, string>), ...(jaCheer as Record<string, string>), ...(jaLs as Record<string, string>) };
+// 個別チャットの台詞（pm_lines.json）の元は chat.json、速報の応援（cheer_lines.json）の元は cheer.json、ラスト・サバイバル（ls_lines.json）の元は ls.json、フォールス・ハンドの元は fh.json
+const dict = { ...jaTb, ...(ja as Record<string, string>), ...(jaChat as Record<string, string>), ...(jaCheer as Record<string, string>), ...(jaLs as Record<string, string>), ...(jaFh as Record<string, string>) };
 const varsOf = (s: string) => new Set([...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]));
 const isWrapped = (s: string) => s.startsWith('「') && s.endsWith('」');
 /** ui.json にまだ無い族（仕組み側で足す物）の差し込める値 */
@@ -18,7 +19,13 @@ const PENDING: [string, string[]][] = [
   ['cin.recap.good', ['name']], ['cin.recap.fast', ['name']], ['cin.recap.blame', ['name']], ['cin.recap.sus', ['name']],
   ['cin.where.ask', []], ['cin.where.re', []], ['cin.knock', []], ['cin.recap', []], ['cin.pitch', []],
 ];
-const baseKeys = (fam: string) => Object.keys(dict).filter((k) => !k.includes('@') && (k === fam || new RegExp(`^${fam.replace(/\./g, '\\.')}\\.\\d+$`).test(k)));
+// 族 → 元のキー（族そのもの・族.番号）。人ごとの行が数千あるので先に引けるようにしておく
+const BASE = new Map<string, string[]>();
+for (const k of Object.keys(dict)) {
+  if (k.includes('@')) continue;
+  for (const f of new Set([k, k.replace(/\.\d+$/, '')])) { const a = BASE.get(f); if (a) a.push(k); else BASE.set(f, [k]); }
+}
+const baseKeys = (fam: string) => BASE.get(fam) ?? [];
 
 afterEach(() => setLineCtx(null));
 
@@ -40,8 +47,9 @@ describe('人ごとの台詞（npc_lines.json）', () => {
         allowed = new Set(hit[1]);
       }
       expect(Array.isArray(lines) && lines.length > 0, `${id} ${k}`).toBe(true);
+      // {nameS} は {name} から作るので、どちらかが元にあればもう片方も使える（呼び捨ての人は {name}）
       for (const s of lines) {
-        for (const v of varsOf(s)) expect(v === 'you' || allowed.has(v) || (v === 'nameS' && allowed.has('name')), `${id} ${k}: {${v}} ${s}`).toBe(true);
+        for (const v of varsOf(s)) expect(v === 'you' || allowed.has(v) || (v === 'nameS' && allowed.has('name')) || (v === 'name' && allowed.has('nameS')), `${id} ${k}: {${v}} ${s}`).toBe(true);
         expect(isWrapped(s), `${id} ${k}: ${s}`).toBe(quoted);
       }
     }

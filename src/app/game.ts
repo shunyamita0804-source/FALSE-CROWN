@@ -1,3 +1,5 @@
+import { setPersonaClose } from '../npc/persona';
+import { isClose } from '../core/friendship';
 import { draftOpts } from '../matches/pairdraft';
 import { settleDraftPromises } from '../npc/pairPledge';
 import { heroInterviewScene, npcInterviewScene } from './elimInterview';
@@ -624,6 +626,9 @@ export const G = {
     }
   },
 };
+
+// 仲の良さで言い方が変わる人の行（data/persona の `#close`）を、今の状態の仲良し判定で選ぶ（2026-12-18）
+setPersonaClose((npc) => !!G.state && isClose(G.state, npc as CharId));
 
 // 夜（21:00〜）と消灯後の生活棟の NPC は、個室の夜の部屋着の立ち絵で出す（夜のギャップ、2026-12-05 本人。ui/art.ts）。
 // 奈落棟の人は房のままなので対象外。日ごとにパターンが替わる

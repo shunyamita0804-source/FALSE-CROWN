@@ -29,6 +29,23 @@ const FIRST_I = new Set(['npc_02_kanzaki', 'npc_03_kurose', 'npc_04_mido', 'npc_
 const ORE = new Set(['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance']);
 
 describe('シャワー・トイレの出来事（2026-12-05 本人「全て採用・日別で横展開」）', () => {
+  it('口調の型で共通だった台詞も、1 周目の全員に人ごとの行がある（2026-12-18 本人「型ではなく人それぞれに」）', () => {
+    const STYLES = ['polite', 'stern', 'casual', 'lady', 'elder'];
+    const W = WASH as unknown as Record<string, Record<string, unknown>>;
+    let maps = 0;
+    for (const [ev, def] of Object.entries(W)) {
+      if (ev === 'note') continue;
+      for (const [fld, m] of Object.entries(def)) {
+        if (!m || typeof m !== 'object' || Array.isArray(m)) continue;
+        for (const [tier, by] of Object.entries(m as Record<string, unknown>)) {
+          if (!by || typeof by !== 'object' || !STYLES.some((k) => k in (by as object))) continue;
+          maps++;
+          for (const id of POOL_IDS) expect((by as Record<string, string>)[id], `${ev}.${fld}.${tier} ${id}`).toBeTruthy();
+        }
+      }
+    }
+    expect(maps).toBe(41);
+  });
   it('人ごとの台詞が全員分ある（異性の 2 つ・習慣・忘れ物）', () => {
     for (const id of POOL_IDS) {
       expect(WASH.sh_queue.habit[id], id).toBeTruthy();

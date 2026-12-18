@@ -1,0 +1,1691 @@
+{
+ "after": {
+  "tb.open.refund": "ゲートのこと、ちゃんと謝る。メダルは返すね。受け取ったまま破るのは、筋が通らないから",
+  "tb.open.excuse": "ゲートのこと、ごめん。あの時は、ああしないと自分が沈むと思った",
+  "tb.open.defiant": "ゲートのこと？ 守るとは言ってないよ。メダルを払ったのは、そっちの判断",
+  "tb.r.forgive": "……許してくれるんだ。借りにしとく。次は必ず返す",
+  "tb.r.paid": "分かった。{n}枚、返すね。これで貸し借りなし、とは思ってない",
+  "tb.r.refuse": "返せるもの、ないんだ。悪いとは思ってる",
+  "tb.r.expose": "みんなに言ったんだ。そうされても、文句は言えない",
+  "tb.r.exposeDefiant": "好きに言えばいいよ。ここでは、騙される方も悪いってみんな分かってる",
+  "tb.r.distance": "そっか。しばらく、近づかないようにする",
+  "npc.v.forgive": "……もういいよ。次は守ってね",
+  "npc.v.compensate": "謝るより先に、払ったメダルを返して",
+  "npc.v.compensate0": "謝るより、次の競技で埋め合わせて。その方が分かりやすい",
+  "npc.v.distance": "しばらく、話しかけないで",
+  "hb.open.angry": "ゲートでメダルまで受け取っておいて、別の門に行ったよね。どういうつもり？",
+  "hb.open.hurt": "ゲートのこと、信じてたんだよ。勘も、大丈夫って言ってた。メダルも渡したのに",
+  "hb.open.cold": "ゲートのこと、覚えとく。メダルを払っても守らない人、って",
+  "hb.r.sorry": "……謝るなら、受け取る。次はないよ",
+  "hb.r.refund": "返してくれるんだ。それなら、少し話は変わる",
+  "hb.r.retort": "勝負だから、か。分かった。私もそのつもりでやる",
+  "tb.open.excuse0": "{match}の約束のこと、ごめん。あの時は、ああしないと自分が沈むと思った",
+  "tb.open.defiant0": "{match}の約束？ 守るとは言ってない。信じるかどうかは、そっちが決めたことだよ",
+  "tb.open.refund0": "{match}の約束のこと、ちゃんと謝る。次の競技で、埋め合わせさせて",
+  "tb.r.makeupOk": "うん、分かった。次の競技では、あなたの味方をする。今度は守る",
+  "tb.r.makeupNo": "埋め合わせ、か。約束はできない。守れない約束はしない主義なんだ",
+  "hb.open.angry0": "{match}で約束したのに、違う動きをしたよね。どういうつもり？",
+  "hb.open.hurt0": "{match}のこと、信じてたんだけどな",
+  "hb.open.cold0": "{match}のこと、覚えとく。約束しても守らない人、って",
+  "hb.r.promise": "……次は、ちゃんと守って。それなら水に流す",
+  "cs.open": "{match}で組んでくれて、ありがとう。おかげで上に残れた。あなただけ奈落棟なのは、正直こたえてる。次も組まない？",
+  "cs.r.trust": "決まり。次は、私が返す番",
+  "cs.r.condOk": "私が先に動く、ね。いいよ。それくらい当然",
+  "cs.r.condNo": "条件付きか。それなら、今回はやめとく",
+  "cs2.open": "{match}、あなたが上に残れてよかった。私は奈落棟だけど、組んだのは後悔してない",
+  "cs2.r.thanks": "……うん。その一言で十分",
+  "cs2.r.promise": "次は助ける、ね。覚えとくよ",
+  "rs.open.warm": "救いの鍵、使ってくれてありがとう。奈落棟、覚悟してたんだ",
+  "rs.open.proud": "救いの鍵のこと。助かった。でも、借りがあるのは落ち着かない",
+  "rs.r.nomind": "気にしないで、か。……ありがとう",
+  "rs.r.next": "次は助けて、ね。うん、当然。約束する",
+  "sw.open.angry": "救いの鍵のせいで、私が奈落棟だよ。なんで{target}だったの？",
+  "sw.open.cold": "救いの鍵の使い方、見てた。{target}を選んだ理由、聞かせて",
+  "sw.r.explainOk": "そういうことか。納得はしてないけど、分かった",
+  "sw.r.explainNg": "それ、理由になってないよ",
+  "sw.r.sorry": "謝られてもね。でも、言いに来たのはえらいと思う",
+  "sw.r.silent": "何も言わないんだ。そう",
+  "hs.open": "救いの鍵、あなたに使った。奈落棟に行かせたくなかったから",
+  "hs.r.thanks": "うん。どういたしまして",
+  "hs.r.repay": "借りを返す、か。待ってる",
+  "hw.open": "救いの鍵で{target}を救ったら、あなたが回されることになった。狙ったわけじゃない。でも、結果はそうなった",
+  "hw.r.blame": "うん。恨まれても仕方ない",
+  "hw.r.accept": "……そう言ってもらえると、助かる",
+  "sv.open": "戻ってこれた。正直、まだ足が震えてる",
+  "sv.open.complex": "戻ってこれた。でも、{gone}が帰ってこない。勝ったのに、喜んでいいのか分からない",
+  "sv.r.cheer": "ありがとう。少し楽になった",
+  "sv.r.cheerProud": "励まさなくていいよ。でも、気持ちはもらっとく",
+  "sv.r.listen": "最後のほうは、ほとんど覚えてない。気づいたら終わってた。聞いてくれてありがとう。誰かに話したかったんだ",
+  "sv.r.quiet": "うん。今は、それがいちばん助かる",
+  "hv.back": "戻ってきたんだ。よかった。……ほんとに、よかった",
+  "pa.kept": "二人とも残ったね。約束どおり、今日は組もう",
+  "rc.line": "{gone}、最初の日に『{quote}』って言ってたよね。なんか、急に思い出した",
+  "mourn.line": "ごめん。今日は、一人でいたい",
+  "nv.thanks": "来てくれたんだ。今日はありがとう。ちゃんと言いたかった",
+  "nv.askWhy": "理由、か。怖かったんだ。ここで落ちたら、弟と妹に何も持って帰れないって",
+  "nv.anxious": "明日も、また会えるよね。また話そう。絶対",
+  "nv.grief": "ごめん。今夜は、一人でいたい",
+  "vi.intro": "夜遅くにごめん。どうしても、今日のうちに話したくて",
+  "vi.ally": "昼間は人の目があるから。あなたと組みたい。同盟、どう？",
+  "vi.allyYes": "よかった。じゃあ、明日からよろしく。おやすみ",
+  "vi.allyNo": "そっか。無理には言わない。おやすみ",
+  "vi.bye": "言いたいことは言った。おやすみ",
+  "ra.warm": "ここで声かけてくるんだ。食べよう。夜は敵同士だけど",
+  "ra.cold": "今は話しかけないで。夜のことで頭がいっぱい",
+  "ra.pactYes": "いいよ。今夜どっちが残っても恨みっこなし。二人とも残ったら、明日は組もう",
+  "ra.pactNo": "明日の話は、今夜を越えてからにしよう",
+  "ra.pactAsk": "ねえ。今夜どっちが残っても恨みっこなしで、二人とも残ったら、明日は組まない？",
+  "ra.prepSeen": "集中してるね。手強そう",
+  "pr.invite": "試合の前に、少し手を合わせない？ 本番の問題は分からないけど、お互いの癖くらいは見える",
+  "pr.done": "あなたの癖、少し分かった。私のも見られたけど。おあいこ",
+  "pr.no": "そっか。手の内は見せたくないよね",
+  "bars.npc": "……起きてる？ 眠れないよね、こんな夜",
+  "bars.share": "そっか。話してくれてありがとう。私も、似たようなもの",
+  "bars.hideOk": "言わないのが正解。明日は敵かもしれないし",
+  "bars.hideSad": "そっか。まあ、そうだよね",
+  "me.victim": "競技の話ね。約束を守らない人もいたけど",
+  "me.breaker": "……あの時は、ああするしかなかった",
+  "me.victim2": "分かってる。分かってるけど、すぐには割り切れない",
+  "me.med.soothe": "ご飯の時くらい、やめよう。冷めるよ",
+  "me.med.fact": "約束は約束、結果は結果。それ以上でも以下でもない",
+  "me.med.stir": "へえ。で、どっちが悪いの？ 顔を見れば、だいたい分かるけど",
+  "me.ally": "明日も、この感じでいこう",
+  "me.emptyLine": "……そこ、{gone}の席だったよね",
+  "gift.down": "今日、これ持ってきてくれたんだ。落ち込んでるの、ばれてた？ ありがとう",
+  "gift.again": "また{item}？ うれしいけど、そんなに気を使わなくていいよ",
+  "tr.askHelper": "{owner}が？ それなら、思い当たることがある",
+  "tr.askThanks": "{helper}に聞いてくれたんだ。今度、ちゃんとお礼言っとく"
+ },
+ "talk": {
+  "calc_pact.open": [
+   "順位、見た？ このままだと、二人とも危ない",
+   "下の方同士、組まない？"
+  ],
+  "calc_pact.yes": "決まり。明日はよろしく",
+  "calc_pact.third": "いいね。{third}も入れば三人。心強い",
+  "calc_pact.wait": "そっか。じゃあ明日の朝、もう一回だけ聞く",
+  "calc_join.open": [
+   "順位見たよ。一位、すごいね",
+   "明日、組ませてくれない？ 勘だけど、あなたとなら行ける気がする"
+  ],
+  "calc_join.welcome": "ありがとう。明日はよろしく",
+  "calc_join.cond": "条件付きか。いいよ、一つ教える",
+  "calc_join.solo": "そっか。じゃあ、また今度",
+  "calc_warn.open": [
+   "ちょっと、耳に入れときたいことがある",
+   "何人かで、明日あなたを落とそうって話してた"
+  ],
+  "calc_warn.names": "全部は聞こえなかったけど、{foes}は確かにいた",
+  "calc_warn.gather": "うん、それがいい。私も、そっちにつく",
+  "calc_warn.ignore": "強いね。でも、気をつけて",
+  "rumor_reached.open": [
+   "ねえ。{teller}から聞いたんだけど",
+   "私のこと、陰で悪く言ってたんだって？"
+  ],
+  "rumor_reached.sorry": "そっか。正直に言ってくれたのは、ありがとう",
+  "rumor_reached.denyOk": "そっか。じゃあ、{teller}の聞き間違いかな",
+  "rumor_reached.denyNo": "……それ、嘘だよね。バイトで嘘をつく人、たくさん見てきたから分かる",
+  "rumor_reached.blame": "{teller}が言い出したの？ ……そっか",
+  "rumor_reached.defiant": "そう。覚えとく",
+  "spec_lowest.open": [
+   "順位、見た？ 私、下から数えた方が早いんだ",
+   "このままだと、次で奈落棟かも。少しだけ、話していい？"
+  ],
+  "spec_lowest.team": "ほんと？ ありがとう。明日、足は引っぱらない",
+  "spec_lowest.lend": "いいの？ ありがとう。ちゃんと返す",
+  "spec_lowest.listen": "うん。聞いてもらったら、少し楽になった。ありがとう",
+  "spec_lowest.refuse": "だよね。ごめん、変なこと言った",
+  "spec_heroLow.open": [
+   "最下位、きついよね",
+   "明日、組まない？ 一人で這い上がるより、二人の方が早いよ"
+  ],
+  "spec_heroLow.accept": "決まり。明日はよろしく",
+  "spec_heroLow.termsCalc": "話が早いね。次にメダルを分ける時、私の方を多めにしてくれればいい",
+  "spec_heroLow.termsWarm": "条件？ ないよ。困ってる時はお互いさま",
+  "spec_heroLow.refuse": "そっか。でも、気が変わったら言って",
+  "spec_prisonBack.open": [
+   "戻ってきたよ。奈落棟から",
+   "向こうにいる間、ずっと考えてた。誰も、助けてくれないんだなって"
+  ],
+  "spec_prisonBack.sorry": "うん。謝ってくれただけ、まだいいか",
+  "spec_prisonBack.promise": "その言葉、覚えとくね",
+  "spec_prisonBack.couldntOk": "分かってる。あの日は、みんなそうだったもんね",
+  "spec_prisonBack.couldntNo": "救いの鍵、持ってたよね。見てたよ",
+  "spec_prisonBack.gift": "ありがとう。向こう、ほんとに何もなかったんだ",
+  "spec_alone.open": [
+   "二人だけだね",
+   "少しだけ、本音の話していい？"
+  ],
+  "spec_alone.wary": "正直、{target}のことは信用してない。勘だけど、たぶん当たってる",
+  "spec_alone.plan": "明日は、{target}と組もうと思ってる。まだ誰にも言ってない",
+  "spec_alone.ally": "実は、{target}と組んでる。あなたには、言っておきたかった",
+  "spec_alone.none": "ほんとは、誰を信じたらいいのか、もう分からない。勘も、ここではあまり当てにならない",
+  "spec_alone.honest": "そっか。話してくれてありがとう。お互い、内緒ね",
+  "spec_alone.listen": "聞いてくれて、ありがとう。少しすっきりした",
+  "spec_alone.joke": "ふふ、そうかも。……やっぱり、今のはなし。おやすみ",
+  "spec_triangle.open": [
+   "最近、{target}とよく一緒にいるね",
+   "別にいいんだけど。前は、私が一番話してたから"
+  ],
+  "spec_triangle.step": "え、いいの？ なんか、ごめん。ありがとう",
+  "spec_triangle.stand": "そうだよね。うん、分かってる",
+  "spec_triangle.mediateOk": "三人で？ うん。それ、いいかも",
+  "spec_triangle.mediateNo": "三人で？ ううん、それはいい",
+  "spec_triangle.ignore": "そっか。気づいてないなら、いい",
+  "spec_clash.open": [
+   "ねえ。{target}と付き合ってるって、本当？",
+   "私も、{target}と付き合ってるんだけど"
+  ],
+  "spec_clash.claim": "順番の問題じゃないでしょ。……もういい",
+  "spec_clash.unaware": "そっか。じゃあ、悪いのは{target}の方だね",
+  "spec_clash.leave": "え、いいの？ ……ごめん。ありがとう",
+  "spec_clashHero.open": [
+   "{target}とも付き合ってるって、聞いたんだけど",
+   "どういうこと？"
+  ],
+  "spec_clashHero.drop": "ほんとに？ 次は、ないからね",
+  "spec_clashHero.both": "……は？ 最低",
+  "spec_clashHero.fling": "遊び、ね。私の時も、そう言うんでしょ",
+  "errand.tip": "{speaker}が？ 教えてくれてありがとう。借りにしとく",
+  "errand.probeOk": "あなたならいいか。ここだけの話ね",
+  "errand.probeNo": "探りでしょ。顔に出てる。その手には乗らないよ",
+  "errand.betray": "{speaker}が探ってたの？ 教えてくれてありがとう。気をつける",
+  "errand.reportOk": "助かった。借りにしとく",
+  "errand.reportNo": "そっか、ガード固いね。でも、ありがとう",
+  "errand.mediate": "そっか。しつこかったかな。気をつける",
+  "errand.meet": "{speaker}が、そんなこと言ってたの？ ちょっと照れる。よろしく",
+  "errand.helped": "ありがとう。正直、少し参ってた。明日、よろしく",
+  "errand.defendHeard": "{player}、私のこと、かばってくれたんだって？ ……ありがとう",
+  "errand.repayOk": "昨日のメダル、返すね。ほんとに助かった",
+  "errand.repayNo": "ごめん、昨日のメダル、もう少しだけ待って",
+  "errand.loveYes": "{speaker}？ ……悪くないと思ってる。今の、本人には内緒ね",
+  "errand.loveNo": "{speaker}？ いい人だとは思うけど、そういうのじゃない"
+ },
+ "job": {
+  "first.sales": "会社員。……さっきの自己紹介、言葉を選んでた。慣れてる人の話し方",
+  "first.student": "大学生。……ここは、授業より難しい。でも、あなたは大丈夫な気がする",
+  "first.exec": "役員。……肩書きより、さっきの目の方が気になった。迷ってない目",
+  "first.elite": "名門大の人。頭がいいのは、見れば分かる。……私は、勘でいく",
+  "first.artist": "歌手。……ごめん、私、テレビ持ってなくて。でも、声はいいと思った",
+  "first.actor": "{job}。……さっきの笑顔、半分は本物だった。たぶん",
+  "first.host": "伝説の{job}。……その笑顔、仕事用。今は、外していいよ",
+  "first.oilheir": "{job}。……お金に困ってない人が、なんでここに。理由、あとで聞かせて",
+  "first.haijin": "廃人。……一つのことを続けられる人は、強い。私には、できなかった",
+  "firstShort": "{job}の人。今は競技中だから、また後で",
+  "visit.exec": "役員でも、部屋は同じ。……ここは、そういう所",
+  "visit.elite": "机、片付いてる。……私の部屋は、何もないから片付いてる",
+  "visit.artist": "夜に、歌手の部屋。……変な感じ。でも、話がある",
+  "visit.actor": "夜にノック。……ドラマじゃない。ちゃんとした用",
+  "visit.host": "伝説の{job}に、夜に会いに来た。……営業の時間じゃないよね",
+  "visit.oilheir": "{job}でも、部屋は同じ。……少し、安心した",
+  "visit.haijin": "画面のない夜、長いでしょ。……少し、話しに来た"
+ },
+ "trouble": {
+  "npc_07_tachibana": "座ったまま見返してたなら、落としたっていうより、どこかに挟まってる方が多いと思う",
+  "npc_03_kurose": "窓が開かない部屋なら、空気はどこから入れ替わってるんだろうね",
+  "npc_09_asahina": "あれ、課題の話をしてる顔じゃないよ。別のことで眠れてないんだと思う",
+  "npc_06_kiryu": "難しいところを全部見たなら、一番簡単なところが残ってるんじゃない？",
+  "npc_04_mido": "あの人には、頼まれて助けるより、偶然を装った方がいいと思う",
+  "npc_11_kisaragi": "別れの場面なら、叫ぶより飲み込む方が伝わるって聞いた",
+  "npc_02_kanzaki": "あの人に必要なのは、片づけじゃなくて、部屋を出る理由だと思う",
+  "npc_05_shiraishi": "あれ、本当に困ってる人の座り方じゃないよ。勘だけど",
+  "npc_10_kujo": "賭けの言葉の決め方、穴がありそう。「一日」って何時から何時まで？",
+  "npc_15_helena": "在庫が合わないなら、数え間違いより、誰かがこっそり持っていったんだと思う",
+  "npc_17_allen": "探し回るより、最後にそのページを開いた時のこと、思い出してみたら？",
+  "npc_18_lance": "鏡を二枚使って、合わせ鏡にしたら後ろも見えるよ",
+  "npc_19_celine": "小さい物は、床よりソファのすき間に落ちてることが多いよ",
+  "npc_20_marlene": "一品ずつ作るより、全部まとめてスープにしたら？ 量も増えるし。うちはいつもそう",
+  "npc_24_watt": "割れた形を活かして、ポーズを変えたらどうかな。腕を後ろに回すとか",
+  "npc_25_rex": "一行ずつ指で押さえて、声に出して読むと頭に入りやすいよ。妹もそうやって覚えてる",
+  "npc_26_monica": "最後にリボンを結び直した場所、順番に思い出してみたら？ シャワーの前とか"
+ },
+ "lines": {
+  "topic.again": [
+   "「それ、さっきも聞いた。気持ちは受け取ったよ」"
+  ],
+  "topic.newsFirst": [
+   "「まだ始まったばかり。今は、みんなの様子を見てる」"
+  ],
+  "topic.newsTop": [
+   "「昨日はうまくいった。だから今日は、狙われると思う」"
+  ],
+  "topic.newsPrison": [
+   "「昨日は奈落棟だった。……あまり、思い出したくない」"
+  ],
+  "topic.newsMid": [
+   "「昨日は {n} 位。可もなく不可もなく」"
+  ],
+  "topic.newsOut": [
+   "「{name}がいなくなって、館が少し静かになったね」"
+  ],
+  "topic.cheerOk": [
+   "「……ありがとう。少し、楽になった」"
+  ],
+  "topic.cheerCold": [
+   "「励ましは、いい。自分のことは、自分で何とかする」"
+  ],
+  "topic.sorryAgain": [
+   "「その話は、もう聞いた」"
+  ],
+  "topic.sorryOk": [
+   "「……分かった。今回は水に流す」"
+  ],
+  "topic.sorryCold": [
+   "「謝られても、すぐには信じられない」"
+  ],
+  "ally.no.trust": [
+   "「まだ、あなたのことをよく知らないから」"
+  ],
+  "ally.no.busy": [
+   "「今は、まだ決められない」"
+  ],
+  "ally.no.hostile": [
+   "「あなたとは組まない」"
+  ],
+  "ally.no.already": [
+   "「もう仲間でしょ」"
+  ],
+  "ally.yes": [
+   "「分かった。組もう」"
+  ],
+  "ally.poachYes": [
+   "「……分かった。そっちに付く。そっちの方がいい気がする」"
+  ],
+  "ally.poachNo.never": [
+   "「仲間を売るのは、しない。メダルの話なら、なおさら」"
+  ],
+  "ally.poachNo.loyal": [
+   "「ごめん。今の仲間は裏切れない」"
+  ],
+  "ally.poachNo.hostile": [
+   "「あなたの側に付く理由が、ない」"
+  ],
+  "ta.yes": [
+   "「分かった。あなたには嘘をつかない。約束する」"
+  ],
+  "ta.cantSay": [
+   "「それは言えない。知らないわけじゃないけど、あなたに嘘はつきたくないから」"
+  ],
+  "chat.warm": [
+   "「……あなたと話してると、少し落ち着く。いい意味で」"
+  ],
+  "chat.respect": [
+   "「あなたの手際、見てた。手強いと思う」"
+  ],
+  "chat.doubt": [
+   "「今のところ、悪い人には見えない。勘だけど」"
+  ],
+  "chatq.skipped": [
+   "「……そっか。言いたくないなら、それでいい」"
+  ],
+  "chatq.r.good": [
+   "「へえ……。その答え、好き」"
+  ],
+  "chatq.r.ok": [
+   "「なるほど」"
+  ],
+  "chatq.r.bad": [
+   "「そっか……。そういう考え方なんだね」"
+  ],
+  "talk.rescueYes": [
+   "分かった。今日救いの鍵を使えるなら、あなたに使う。"
+  ],
+  "talk.rescueNo": [
+   "まだ、そこまでの仲じゃないと思う。"
+  ],
+  "talk.rescueAlready": [
+   "その約束なら、もうしてるよ。"
+  ],
+  "talk.rescueThanks": [
+   "覚えておく。約束が守られるかどうかも。"
+  ],
+  "mealp.talkNo": [
+   "「今は、いい」と断られた。"
+  ],
+  "role.propose": [
+   "役割、分けない？"
+  ],
+  "role.accept": [
+   "分かった。{role}、やる。"
+  ],
+  "role.counter": [
+   "それより、{role}の方が向いてると思う。"
+  ],
+  "role.counterOk": [
+   "分かった。それでいこう。"
+  ],
+  "role.counterNo": [
+   "ううん、さっきの割り振りでお願い。"
+  ],
+  "role.refuse": [
+   "今回は、役割はパス。"
+  ],
+  "role.leave": [
+   "ごめん、ここは抜ける。"
+  ],
+  "req.no.trust": [
+   "「ごめん、それは引き受けられない」"
+  ],
+  "req.no.busy": [
+   "「今、別の頼まれごとを抱えてる」"
+  ],
+  "req.no.target": [
+   "「その人とは、少し話しにくい」"
+  ],
+  "gate.remark.kept": [
+   "「ゲートでは、約束どおりにしてくれたね。{name}のこと、少し信じてみる」"
+  ],
+  "gate.remark.broke": [
+   "「ゲートの約束、守ってくれなかったね。忘れてない」"
+  ],
+  "gate.remark.paidBroke": [
+   "「ゲートでは、メダルまで受け取ったのに約束を破ったね。忘れてない」"
+  ],
+  "gate.remark.theyBroke": [
+   "「……ゲートのこと、怒ってる？ あの時は、ああするしかなかった」"
+  ],
+  "gate.remark.paidTheyBroke": [
+   "「……ゲートのこと、怒ってるよね。メダルまでもらったのに。ごめん」"
+  ],
+  "cg.board.v.yes": [
+   "「いいよ、乗る」"
+  ],
+  "cg.board.v.flaw": [
+   "「乗る。でも{gate}は、この卓の人数だけで定員オーバー」"
+  ],
+  "cg.board.alt.booked": [
+   "「もう{gate}で約束してる。そこは変えられない」"
+  ],
+  "cg.board.alt.distrust": [
+   "「{about}は信用できない。外すなら乗る」"
+  ],
+  "cg.board.alt.crowd": [
+   "「{gate}は混みすぎ。ここは変えたい」"
+  ],
+  "cg.board.alt.share": [
+   "「それだと、{you}だけ得するよね。ここは変えたい」"
+  ],
+  "cg.board.alt.loss": [
+   "「この割り振りだと、割に合わない。ここは変えたい」"
+  ],
+  "ct.board.v.yes": [
+   "「いいよ。その番号で行く」"
+  ],
+  "ct.board.v.alt": [
+   "「{n} 番なら、乗る」"
+  ],
+  "ct.board.v.no.loss": [
+   "「その番号だと、割に合わない」"
+  ],
+  "ct.board.v.no.distrust": [
+   "「あなたとは、組めない」"
+  ],
+  "ct.board.v.no.taken": [
+   "「その駒、もう無いよ」"
+  ],
+  "ct.board.v.no.hostile": [
+   "「ごめん、ほかを当たって」"
+  ],
+  "cin.grill.ask.deskNone.soft": [
+   "{nameS}、受付で何してたの"
+  ],
+  "cin.grill.ask.deskNone.hard": [
+   "{nameS}、受付でこそこそしてたよね。誰に何を渡したの"
+  ],
+  "cin.grill.ask.rumor.soft": [
+   "{nameS}、{with}と組んでるって聞いた。本当？"
+  ],
+  "cin.grill.ask.rumor.hard": [
+   "{nameS}が{with}と組んでるって聞いた。どういうこと"
+  ],
+  "cin.grill.re.admit.gift": [
+   "……{with}から、{n}文字目は「{ch}」だって教わった"
+  ],
+  "cin.grill.react.accept": [
+   "そっか。ならいい"
+  ],
+  "cin.grill.react.doubt": [
+   "……そう。覚えておく"
+  ],
+  "cin.grill.react.thanks": [
+   "話してくれてありがとう。使わせてもらう"
+  ],
+  "cin.grill.react.drop": [
+   "……分かった。今はいい"
+  ],
+  "cin.grill.react.sorry": [
+   "ごめん。疑いすぎた"
+  ],
+  "cin.x.chat.report": [
+   "受付で聞いてきた。チーム{team}の{lane}のヒントは「{text}」"
+  ],
+  "cin.x.chat.reportBack": [
+   "戻った。チーム{team}の{lane}のヒント、「{text}」だった"
+  ],
+  "cin.x.chat.reportHeard": [
+   "チーム{team}の人から聞いた。向こうの{lane}のヒントは「{text}」だって"
+  ],
+  "cin.x.chat.reportAny": [
+   "ほかのチームの{lane}のヒント、「{text}」らしい"
+  ],
+  "cin.deb.out.shareClue": [
+   "分かった、全部出す。チーム{team}の{from}から、ヒントは「{text}」って聞いた"
+  ],
+  "cin.deb.out.shareTip": [
+   "チーム{team}の{from}が、答えは「{text}」だって。嘘っぽかったけど"
+  ],
+  "cin.deb.out.rule": [
+   "分かった。これからは、外で聞いたことは全部ここで出す"
+  ],
+  "cin.deb.out.counter": [
+   "それを言うなら、{nameS}もさっき外の人と会ってたよね"
+  ],
+  "cin.deb.end.share": [
+   "それ、使える。最初から言って"
+  ],
+  "cin.deb.end.rule": [
+   "じゃあ、それで。次はない"
+  ],
+  "cin.deb.end.firm": [
+   "そういう態度なら、こっちも好きにする"
+  ],
+  "cin.deb.end.sillyLaugh": [
+   "……しりとり？ 真面目に聞いて損した。相談中はやめて"
+  ],
+  "cin.deb.end.sillyAngry": [
+   "……10億かかってるんだよ。相談中にしりとりって"
+  ],
+  "cin.meet.chance.0": [
+   "あ、偶然。……そっちも買い出し？"
+  ],
+  "cin.meet.chance.1": [
+   "ここで会うと思わなかった。……少し話す？"
+  ],
+  "cin.meet.chance.2": [
+   "……見なかったことにして"
+  ],
+  "cin.plan.react": [
+   "よろしく。この4人でいこう",
+   "チーム{team}、悪くない顔ぶれだと思う",
+   "ほかのチームも強そう。でも、勝てる気がする",
+   "……うん、なんとなくだけど、このチームはいける"
+  ],
+  "cin.think.0": [
+   "組んでる人がいたら、向こうのヒントも聞いてきて"
+  ],
+  "cin.think.1": [
+   "まだ決めつけない。ヒントをもう少し見たい"
+  ],
+  "cin.grill.ask.errandNo.soft": [
+   "{nameS}、買えなかったって、受付で何かあった？"
+  ],
+  "cin.grill.ask.errandNo.hard": [
+   "{nameS}、本当に買えなかったの？ 受付で誰かと会ってたんじゃない？"
+  ],
+  "cin.rm.theyLied": [
+   "「……受付で教えた答えのこと、怒ってるよね。あの時は、ああするしかなかった」"
+  ],
+  "cin.rm.heroLied": [
+   "「受付で教えてくれた答え、違ってた。忘れない」"
+  ],
+  "cin.rm.heroMissed": [
+   "「答えが分かったら教えてくれる約束だったよね。受付で待ってたのに」"
+  ],
+  "cin.rm.theyMissed": [
+   "「インサイトの約束、答えを伝えそびれた。……ごめん」"
+  ],
+  "cin.rm.heroKept": [
+   "「受付で答えを教えてくれて助かった。{name}は、約束を守る人だね」"
+  ],
+  "cin.rm.theyKept": [
+   "「受付で教えた答え、役に立った？ 約束だったから」"
+  ],
+  "cin.rm.mateFalse": [
+   "「受付で聞いたっていうヒント、違ってたよね。あれでみんな迷った」"
+  ],
+  "cin.rm.mateGreedy": [
+   "「点の分け方、{name}が多めに取ったよね。……覚えておく」"
+  ],
+  "cin.rm.mateFair": [
+   "「点の分け方、自分を後回しにしてくれたよね。ありがとう」"
+  ],
+  "cin.rm.mateStar": [
+   "「インサイトでは、{name}の答えに助けられた」"
+  ],
+  "cin.rm.mateWin": [
+   "「インサイト、私たちのチームが一番だったね。また組みたい」"
+  ],
+  "cin.rm.mateLose": [
+   "「インサイトは散々だった。……次は取り返す」"
+  ],
+  "cin.rm.mateMid": [
+   "「インサイト、お疲れさま。同じチームで話せてよかった」"
+  ],
+  "cin.rm.rivalWin": [
+   "「インサイトは、私たちのチームの勝ち」"
+  ],
+  "cin.ch.thanks.a": [
+   "「{name}の答えで助かった」"
+  ],
+  "cin.ch.thanks.b": [
+   "「たまたまだよ。みんなで詰めたから」"
+  ],
+  "cin.ch.falseRep.a": [
+   "「{name}、受付で聞いたっていうヒント、違ってたよね」"
+  ],
+  "cin.ch.falseRep.b": [
+   "「……聞き間違えたのかも」"
+  ],
+  "cin.ch.greedy.a": [
+   "「点の分け方、{name}が一番多く取ったよね」"
+  ],
+  "cin.ch.greedy.b": [
+   "「答えを出したの、私だから」"
+  ],
+  "cin.ch.win.a": [
+   "「インサイト、私たちのチームが一番だったね」"
+  ],
+  "cin.ch.win.b": [
+   "「次も{name}と同じチームがいい」"
+  ],
+  "cin.ch.lose.a": [
+   "「インサイト、私たちのチームは散々だったね」"
+  ],
+  "cin.ch.lose.b": [
+   "「次は取り返そう、{name}」"
+  ],
+  "cin.ch.dealLied.a": [
+   "「{name}、受付で教えてくれた答え、違ってた。わざとでしょ」"
+  ],
+  "cin.ch.dealLied.b": [
+   "「……さあね」"
+  ],
+  "cin.rm.theyGifted": [
+   "「インサイトで教えた1文字、役に立った？ これで貸し1つ」"
+  ],
+  "cin.rm.heroGifted": [
+   "「インサイトの1文字、助かった。{name}に借りができた」"
+  ],
+  "cin.ch.gift.a": [
+   "「{name}、あの1文字で助かった。借りができたね」"
+  ],
+  "cin.ch.gift.b": [
+   "「困った時はお互い様。次はお願い」"
+  ],
+  "cin.where.re.buy": [
+   "「お願い」"
+  ],
+  "cin.where.re.look": [
+   "「すぐ戻ってきて」"
+  ],
+  "cin.where.re.secret": [
+   "「……そう」"
+  ],
+  "cin.chat.opinion3": [
+   "「{text}」で間違いない"
+  ],
+  "cin.chat.opinion2": [
+   "「{text}」が有力だと思う"
+  ],
+  "cin.chat.opinion1": [
+   "「{text}」かもしれない"
+  ],
+  "cin.chat.noIdea": [
+   "まだ浮かばない"
+  ],
+  "cin.chat.report": [
+   "受付で聞いてきた。次のヒントは「{text}」"
+  ],
+  "cin.chat.reportBack": [
+   "戻った。受付で聞いた次のヒントは「{text}」"
+  ],
+  "cin.warm.ask": [
+   "こういうゲーム、得意な人いる？"
+  ],
+  "cin.warm.self": [
+   "言葉の連想は、けっこう好き",
+   "得意ってほどじゃないけど、足は引っ張らない",
+   "正直、少し苦手。勘で当てることはあるけど"
+  ],
+  "cin.warm.praise": [
+   "{nameS}、強そう。頼りにしてる"
+  ],
+  "cin.warm.probe": [
+   "ヒントは「{hint}」で{n}文字……どこから考える？"
+  ],
+  "cin.warm.next": [
+   "次のヒントは「{hint}」、{n}文字"
+  ],
+  "cin.warm.stage": [
+   "新しいヒントは「{hint}」。さっきのは外れだった"
+  ],
+  "cin.call.hint": [
+   "ヒント買ってきた。こっそり教える。次は「{text}」"
+  ],
+  "cin.call.seenAtDoor": [
+   "……チーム{team}の{name}が呼んでる。何の用だろう"
+  ],
+  "cin.tellHint.thanks": [
+   "助かる。次は私から教える"
+  ],
+  "cin.repBack.ask": [
+   "おかえり。それで、ヒントは何だった？"
+  ],
+  "cin.repBack.quitRe": [
+   "……そっか"
+  ],
+  "cin.muse.0": [
+   "「{text}」って線もあるよね"
+  ],
+  "cin.muse.1": [
+   "{n}文字で「{hint}」なら……「{text}」はどう？"
+  ],
+  "cin.muse.2": [
+   "「{text}」が、ずっと頭に残ってる"
+  ],
+  "cin.muse.3": [
+   "「{hint}」って、わざと広く言ってる気がする"
+  ],
+  "cin.muse.4": [
+   "まだ決め打ちはやめよう"
+  ],
+  "cin.muse.5": [
+   "誰か、ヒント買いに行く？"
+  ],
+  "cin.nudge": [
+   "あと1人で決まる。「{text}」でいい？",
+   "「{text}」、賛成してくれたら暫定にできる",
+   "どう？ 「{text}」"
+  ],
+  "cin.br.openNoTopic": [
+   "{hq}で{n}文字。まずそこから何が浮かぶか、出し合おう"
+  ],
+  "cin.br.newHint": [
+   "新しいヒントは{hq}。これで何が消えて、何が残るかな"
+  ],
+  "cin.br.elim": [
+   "{hq}なら、{x}は外れだね"
+  ],
+  "cin.br.offLen": [
+   "{x}は{hq}に合うけど、{m}文字だよ"
+  ],
+  "cin.br.offNo": [
+   "{x}は{hq}とは少し違う気がする"
+  ],
+  "cin.br.offStub": [
+   "でも、{x}もなくはないと思う"
+  ],
+  "cin.br.weakAsk": [
+   "{hq}って、たとえばどういうもの？"
+  ],
+  "cin.br.cat1": [
+   "{hq}なら、{a}みたいなものが浮かぶ"
+  ],
+  "cin.br.len": [
+   "{n}文字だから、{a}みたいに長さが合わないものは外れ"
+  ],
+  "cin.br.near": [
+   "{n}文字で{hq}なら……{x}が一番近い気がする。まだ決めないけど"
+  ],
+  "cin.br.lean": [
+   "{hq}で{n}文字なら、{a}か{b}あたり"
+  ],
+  "cin.ev.sum": [
+   "いったん整理しよう。今出てるのは{list}"
+  ],
+  "cin.ev.sumRe": [
+   "こうして並べると、絞れてきた"
+  ],
+  "cin.ev.recall": [
+   "さっき{name}が言ってた{x}、今思うとありかも"
+  ],
+  "cin.ev.recallRe": [
+   "でしょ"
+  ],
+  "cin.ev.quiet": [
+   "……みんな黙っちゃったね"
+  ],
+  "cin.ev.quietRe": [
+   "考えてるの"
+  ],
+  "cin.ev.stakes": [
+   "10億かかってるんだから、適当に決めないで"
+  ],
+  "cin.ev.stakesRe": [
+   "分かってる"
+  ],
+  "cin.mm.scopeRe": [
+   "でも{hq}って出てるし、そこからだね",
+   "{n}文字っていうのは、効いてくると思う"
+  ],
+  "cin.mm.newHint": [
+   "{hq}が来た……うーん"
+  ],
+  "cin.mm.hmmNo": [
+   "{x}……ううん、{hq}っぽくはない"
+  ],
+  "cin.mm.len": [
+   "{x}だと{m}文字なんだよね。{n}文字か"
+  ],
+  "cin.mm.two": [
+   "{a}か{b}……そのあたりな気がする",
+   "{a}と{b}なら、どっちが近いだろう"
+  ],
+  "cin.mm.ask": [
+   "{x}って、どう思う？"
+  ],
+  "cin.mm.askYes": [
+   "{x}か。なくはない"
+  ],
+  "cin.mm.askNo": [
+   "{x}は、{hq}とは少し違わない？"
+  ],
+  "cin.mm.feel": [
+   "なんとなくだけど、{tag}ってところもありそう",
+   "{hq}で、しかも{tag}……みたいな物かな"
+  ],
+  "cin.mm.mask": [
+   "{n}文字っていうのが、地味に絞りにくい"
+  ],
+  "cin.mm.you": [
+   "{you}は、何か浮かんだ？"
+  ],
+  "cin.mm.soon": [
+   "そろそろ誰か、案を出してみない？"
+  ],
+  "cin.mm.soonRe": [
+   "もう少しだけ考えさせて"
+  ],
+  "cin.give.re.letter": [
+   "1文字か……助かる。覚えておく"
+  ],
+  "cin.give.re.sure": [
+   "「{text}」……本当？ ありがとう、チームで言ってみる"
+  ],
+  "cin.give.re.think": [
+   "「{text}」か。なるほど……チームで話してみる"
+  ],
+  "cin.call.tipSure": [
+   "うちのチーム、当てた。答えは「{text}」"
+  ],
+  "cin.call.tipThink": [
+   "確かじゃないけど、答えは「{text}」だと思う。使って"
+  ],
+  "cin.thx.thinkHit": [
+   "{you}が言ってた「{text}」、合ってた。ありがとう"
+  ],
+  "cin.thx.letter": [
+   "さっきの{lane}の1文字、ありがとう。あれで絞れた"
+  ],
+  "cin.thx.hint": [
+   "さっきのヒント、ありがとう。助かった"
+  ],
+  "cin.thx.thinkMiss": [
+   "「{text}」は外れちゃったけど……わざわざ教えに来てくれて、ありがとう"
+  ],
+  "cin.rm.heroHelped": [
+   "「インサイトで答えを教えてくれて、助かった。{name}のおかげ」"
+  ],
+  "cin.rm.theyHelped": [
+   "「インサイトで教えた答え、役に立った？ {name}、危なそうだったから」"
+  ],
+  "cin.br.lost": [
+   "{hq}だけだと、まだピンとこない"
+  ],
+  "cin.br.nearWait": [
+   "{x}もあるけど、決めるのはまだ早い"
+  ],
+  "cin.br.nearRe": [
+   "{x}か。ありそう"
+  ],
+  "ls.say.plan.water": [
+   "給水所、行く"
+  ],
+  "ls.say.plan.food": [
+   "食糧庫、見てくる"
+  ],
+  "ls.say.plan.rest": [
+   "ごめん。少し寝る"
+  ],
+  "ls.say.plan.stay": [
+   "今回は、ここで休む"
+  ],
+  "ls.say.locked": [
+   "……開かない。誰か入ってる？"
+  ],
+  "ls.say.react.good": [
+   "{n}。助かる"
+  ],
+  "ls.say.react.low": [
+   "{n}？ 少ない"
+  ],
+  "ls.say.react.out": [
+   "幅は{lo}〜{hi}だった。{n}は、おかしい"
+  ],
+  "ls.say.react.defied": [
+   "{room}って、決めたよね"
+  ],
+  "ls.say.ask": [
+   "リュックの中、見せて"
+  ],
+  "ls.say.show": [
+   "いいよ。何もない"
+  ],
+  "ls.say.refuse": [
+   "嫌。そこまでは、しない"
+  ],
+  "ls.say.stash": [
+   "これ、何。いつから"
+  ],
+  "ls.say.clean": [
+   "ごめん。疑った"
+  ],
+  "ls.say.suspected": [
+   "疑われるの、少しこたえる"
+  ],
+  "ls.say.appeal.gauge": [
+   "{item}、1つだけ。もう限界"
+  ],
+  "ls.say.appeal.debt": [
+   "{item}、1つちょうだい。前に分けた"
+  ],
+  "ls.say.appeal.team": [
+   "{item}、1つお願い。みんなで出るために"
+  ],
+  "ls.say.giveYes": [
+   "いいよ。持っていって"
+  ],
+  "ls.say.giveNo": [
+   "ごめん。今回は無理"
+  ],
+  "ls.say.thanks": [
+   "ありがとう。助かる"
+  ],
+  "ls.say.mealOk": [
+   "……おいしい。生き返る"
+  ],
+  "ls.say.mealFail": [
+   "焦げてる。……足りない"
+  ],
+  "ls.say.boxFull": [
+   "補給が来てる。みんな、正直だった"
+  ],
+  "ls.say.boxEmpty": [
+   "……空。誰か、嘘ついた"
+  ],
+  "ls.say.next": [
+   "行こう。次の部屋"
+  ],
+  "ls.say.notEaten": [
+   "まだ、何も食べてないよね"
+  ],
+  "ls.say.last.thanks": [
+   "……{nameS}、ありがとう"
+  ],
+  "ls.say.last.grudge": [
+   "……{nameS}のこと、忘れない"
+  ],
+  "ls.say.last.self": [
+   "……取っておいたのに、使えなかった"
+  ],
+  "ls.say.last.plain": [
+   "……ごめん。ここまで"
+  ],
+  "ls.say.mur.thirst": [
+   "喉、渇いた……"
+  ],
+  "ls.say.mur.hungry": [
+   "お腹、空いた……"
+  ],
+  "ls.say.mur.tired": [
+   "眠い……"
+  ],
+  "ls.say.pactAsk": [
+   "次の分配、お互いに回し合わない？"
+  ],
+  "ls.say.pactYes": [
+   "いいよ。約束"
+  ],
+  "ls.say.pactNo": [
+   "ごめん。今は、やめておく"
+  ],
+  "ls.say.pactBroken": [
+   "……約束、したよね"
+  ],
+  "ls.say.talk.fine": [
+   "まだ平気"
+  ],
+  "ls.say.talk.uneasy": [
+   "……少し、きつい"
+  ],
+  "ls.say.talk.danger": [
+   "……だめ……頭、回らない……"
+  ],
+  "ls.say.talk.where": [
+   "{room}に行く"
+  ],
+  "ls.say.invite": [
+   "組まない？ 物資は全員分ない。組む人は、選びたい"
+  ],
+  "ls.say.ev.chime.grim": [
+   "……みんな、きついね"
+  ],
+  "ls.say.ev.chime.up": [
+   "いい流れ。このまま行こう"
+  ],
+  "ls.say.dup.claim.ok": [
+   "{room}は、私に行かせて"
+  ],
+  "ls.say.dup.claim.low": [
+   "……{room}、本当に限界。今回は譲って"
+  ],
+  "ls.say.dup.third": [
+   "ゲージだけなら、{nameS}の方が苦しそう"
+  ],
+  "ls.say.dup.yield": [
+   "……分かった。譲る。私は{room}にする"
+  ],
+  "ls.say.dup.keep": [
+   "ごめん。ここは譲れない"
+  ],
+  "ls.say.dup.thanks": [
+   "ありがとう。助かる"
+  ],
+  "ls.say.side.from": [
+   "……{nameS}の言い分に、一票"
+  ],
+  "ls.say.side.to": [
+   "……分け方は、{nameS}ので、いい"
+  ],
+  "ls.say.protest.give": [
+   "……分かった。{item}、1つ渡す"
+  ],
+  "ls.say.protest.lost": [
+   "……そう。分かった"
+  ],
+  "ls.say.accept": [
+   "……うん。この分け方でいい"
+  ],
+  "ls.say.wall.hush": [
+   "……声、落として"
+  ],
+  "ls.say.wall.f.yield": [
+   "{nameS}、さっき{room}を譲ってくれた"
+  ],
+  "ls.say.wall.f.gave": [
+   "{nameS}が、私に{item}を回してくれた"
+  ],
+  "ls.say.wall.f.side": [
+   "{nameS}、さっき味方してくれた"
+  ],
+  "ls.say.wall.f.protest": [
+   "{nameS}、さっき抗議してた"
+  ],
+  "ls.say.wall.f.kept": [
+   "{nameS}、分けてくれなかった"
+  ],
+  "ls.say.wall.f.refused": [
+   "{nameS}、リュック、見せなかった"
+  ],
+  "ls.say.wall.f.stash": [
+   "{nameS}、隠し持ってた……"
+  ],
+  "ls.say.wall.f.defied": [
+   "{nameS}、会議と違う部屋に入った"
+  ],
+  "ls.say.wall.f.wc": [
+   "{nameS}、トイレ、多い"
+  ],
+  "ls.say.wall.f.none": [
+   "{nameS}、よく寝てる"
+  ],
+  "ls.say.wall.agree.good": [
+   "うん。あの人がいると、少し安心する"
+  ],
+  "ls.say.wall.agree.plain": [
+   "……そういう人なんだと思う"
+  ],
+  "ls.say.wall.doubt": [
+   "……どうかな。まだ分からない"
+  ],
+  "ls.say.wall.neg.agree": [
+   "……私も、気になってた"
+  ],
+  "ls.say.wall.neg.defend": [
+   "疲れてるだけ。たぶん"
+  ],
+  "ls.say.wall.close.good": [
+   "……次も、この3人で行けるといい"
+  ],
+  "ls.say.wall.close.plain": [
+   "……静かに。起きちゃう"
+  ],
+  "ls.say.wall.close.bad": [
+   "……次の分け方、ちゃんと見ておこう"
+  ],
+  "ls.say.plan.supply": [
+   "備品室、行ってくる。寒すぎる"
+  ],
+  "ls.say.mur.cold": [
+   "……寒い"
+  ],
+  "ls.say.bed.ask": [
+   "{nameS}、一緒に寝ていい？ 寒い"
+  ],
+  "ls.say.bed.yes": [
+   "いいよ。入って"
+  ],
+  "ls.say.bed.no": [
+   "ごめん。今日は、1人で寝たい"
+  ],
+  "ls.say.bed.left": [
+   "……そっちは2人。いいけど"
+  ],
+  "ls.say.night.cold": [
+   "……寒い。指の感覚がない"
+  ],
+  "ls.say.night.thirsty": [
+   "……喉、からから"
+  ],
+  "ls.say.night.hungry": [
+   "……お腹、空いた"
+  ],
+  "ls.say.night.tired": [
+   "……まぶた、重い……"
+  ],
+  "ls.say.night.two": [
+   "……あったかい。助かる"
+  ],
+  "ls.say.night.tatami": [
+   "……床、冷たい"
+  ],
+  "ls.say.night.calm": [
+   "……明日も、生きてるかな"
+  ],
+  "ls.say.visit.worry": [
+   "……2人とも、ちゃんと温まって"
+  ],
+  "ls.say.visit.tease": [
+   "……仲いいね、2人"
+  ],
+  "ls.say.visit.doubt": [
+   "……{b}、明日も{a}が味方してくれると思ってる？"
+  ],
+  "ls.say.call.ask.ally": [
+   "こっそり、手を組まない？ チームが違っても、困った時は助け合いたい"
+  ],
+  "ls.say.call.ask.info": [
+   "今、何を持ってる？ 正直に"
+  ],
+  "ls.say.call.ask.gift": [
+   "{item}を{n}つ送る。受け取って"
+  ],
+  "ls.say.call.ask.beg": [
+   "{item}、{n}つだけ分けてくれない？"
+  ],
+  "ls.say.call.ask.swap": [
+   "{item}{n}つと、{want}{wn}つ。交換しない？"
+  ],
+  "ls.say.call.ask.ask.help": [
+   "{about}のこと、助けてあげて。お願い"
+  ],
+  "ls.say.call.ask.ask.hinder": [
+   "{about}には、何も回さないで"
+  ],
+  "ls.say.call.ask.ask.drop": [
+   "……{about}を、落としてほしい"
+  ],
+  "ls.say.call.yes.ally": [
+   "うん。組もう。内緒"
+  ],
+  "ls.say.call.yes.info": [
+   "{items}を持ってる"
+  ],
+  "ls.say.call.yes.gift": [
+   "ありがとう。助かる"
+  ],
+  "ls.say.call.yes.beg": [
+   "分かった。送った"
+  ],
+  "ls.say.call.yes.swap": [
+   "いいよ。交換。送った"
+  ],
+  "ls.say.call.yes.ask.help": [
+   "分かった。気にかけておく"
+  ],
+  "ls.say.call.yes.ask.hinder": [
+   "……分かった。回さないでおく"
+  ],
+  "ls.say.call.yes.ask.drop": [
+   "……考えておく"
+  ],
+  "ls.say.call.no": [
+   "ごめん。それは、できない"
+  ],
+  "ls.say.sick": [
+   "うっ……お腹が……"
+  ],
+  "ls.say.sickSeen": [
+   "{nameS}、大丈夫？ 同じ鍋だった……"
+  ],
+  "ls.say.react.defied.distrust": [
+   "また、{room}以外に行った。決めた意味がない"
+  ],
+  "ls.say.react.defied.close": [
+   "{room}じゃなかったの？ 何か、理由があった？"
+  ],
+  "ls.say.thanks.close": [
+   "ありがとう。やっぱり、頼りになる"
+  ],
+  "ls.say.thanks.lover": [
+   "……ありがとう。こういう時、隣にいてくれてよかった"
+  ],
+  "ls.say.thanks.grown": [
+   "……くれるの？ 意外。ありがとう"
+  ],
+  "ls.say.giveNo.need": [
+   "ごめん。私も、これがないと次で倒れる"
+  ],
+  "ls.say.giveNo.distrust": [
+   "……今は、渡せない"
+  ],
+  "ls.say.ate.see": [
+   "{nameS}、それ、今使うんだ"
+  ],
+  "ls.say.ate.see.need": [
+   "{nameS}、その顔色なら、飲んだ方がいい"
+  ],
+  "ls.say.ate.see.last": [
+   "最後だから。使っちゃおう"
+  ],
+  "ls.say.ate.see.close": [
+   "ちゃんと食べてる。偉い。倒れられたら困る"
+  ],
+  "ls.say.ate.see.distrust": [
+   "……次の分、考えて使ってる？"
+  ],
+  "ls.say.ate.over": [
+   "……待って。{nameS}、聞いてた数より多い"
+  ],
+  "ls.say.ate.over.distrust": [
+   "やっぱり。{nameS}、隠し持ってた"
+  ],
+  "ls.say.wear.self": [
+   "これを着れば、少しはまし"
+  ],
+  "ls.say.wear.see": [
+   "それ、あったかそう。いいね"
+  ],
+  "ls.say.wear.see.envy": [
+   "……いいな。私にも、着る物があれば"
+  ],
+  "ls.say.wear.see.close": [
+   "よかった。それなら、カイロを少し残せる"
+  ],
+  "ls.say.warm.self": [
+   "……カイロ、あったかい"
+  ],
+  "ls.say.warm.self.danger": [
+   "……指、まだ動かない。もう1個、ほしい……"
+  ],
+  "ls.say.warm.see": [
+   "少しは、あったまった？"
+  ],
+  "ls.say.warm.see.ask": [
+   "……それ、もう1個ある？ 私も限界"
+  ],
+  "ls.say.warm.see.close": [
+   "よかった。顔色、少し戻った"
+  ],
+  "ls.say.whisper.see": [
+   "……2人で、何を話してたの"
+  ],
+  "ls.say.whisper.see.distrust": [
+   "……私には、言えない話。そう"
+  ],
+  "ls.say.pactKept": [
+   "約束どおり、回してくれた。ありがとう"
+  ],
+  "ls.say.short.self": [
+   "……ごめん。数え間違えてた"
+  ],
+  "ls.say.short.see": [
+   "{nameS}、言ってた数と違う"
+  ],
+  "ls.say.short.see.distrust": [
+   "……出せない数を、言ってたってこと？"
+  ],
+  "ls.say.short.see.close": [
+   "間違えただけなら、本当の数を教えて"
+  ],
+  "ls.say.inherit": [
+   "{nameS}の分……大事に使う"
+  ],
+  "ls.say.inherit.hidden": [
+   "……{nameS}、こんなに持ってた。言ってた数より多い"
+  ],
+  "ls.say.inherit.close": [
+   "{nameS}の分まで、最後まで残る"
+  ],
+  "ls.say.cook.cannot": [
+   "今日は、ごはんなし……"
+  ],
+  "ls.say.cook.cannot.locked": [
+   "キッチン、焦げてて使えない。食材は残しておこう"
+  ],
+  "ls.say.cook.cannot.nobody": [
+   "誰も作らないなら、食材は残しておこう"
+  ],
+  "ls.say.cook.cannot.none": [
+   "作れる物がない。乾パンでしのごう"
+  ],
+  "ls.say.cookSorry": [
+   "……ごめん。うまくいかなかった"
+  ],
+  "ls.say.mealFail.doubt": [
+   "……本当に、失敗だったのかな"
+  ],
+  "ls.say.mealFail.soft": [
+   "しょうがない。次は、うまくいく"
+  ],
+  "ls.say.mealOk.cook": [
+   "{nameS}、作ってくれてありがとう。生き返る"
+  ],
+  "ls.say.mealOk.few": [
+   "2人だと、静か。……でも、あったかい"
+  ],
+  "ls.say.heater.thanks": [
+   "{nameS}が、暖房を持ってきてくれた。助かる"
+  ],
+  "ls.say.sickSeen.close": [
+   "{nameS}、大丈夫？ 顔、真っ青。横になってて"
+  ],
+  "ls.say.sickSeen.lover": [
+   "{nameS}、しっかりして。……水、いる？"
+  ],
+  "ls.say.sickSeen.askCook": [
+   "……{cook}、作ってる時、何か変な物、入ってなかった？"
+  ],
+  "ls.say.sickSeen.calm": [
+   "食べた後に、急に……？ 原因は、まだ分からない。様子を見よう"
+  ],
+  "ls.say.died": [
+   "……{nameS}？ ……嘘"
+  ],
+  "ls.say.died.close": [
+   "待って、{nameS}……もう、動けないの？"
+  ],
+  "ls.say.died.rival": [
+   "……{nameS}とは揉めてばかりだった。でも、こうなると、複雑"
+  ],
+  "ls.say.died.distrust": [
+   "……{nameS}。もう少し、何かできたのかな"
+  ],
+  "ls.say.died.calc": [
+   "……{nameS}が抜けた。残りの数、考え直さないと"
+  ],
+  "ls.say.bed.yes.close": [
+   "もちろん。おいで"
+  ],
+  "ls.say.bed.yes.lover": [
+   "……うん。隣なら、安心する"
+  ],
+  "ls.say.bed.yes.reason": [
+   "狭いけど、この寒さなら、それがいい"
+  ],
+  "ls.say.bed.yes.grown": [
+   "……意外。でも、いいよ。今日は助け合おう"
+  ],
+  "ls.say.bed.no.distrust": [
+   "ごめん。今は、1人で寝たい"
+  ],
+  "ls.say.bed.no.rival": [
+   "……悪いけど、それは、ちょっと"
+  ],
+  "ls.say.bed.no.space": [
+   "ごめん。一緒に寝るのは、少し抵抗がある"
+  ],
+  "ls.say.bed.left.jealous": [
+   "……仲いいね、2人"
+  ],
+  "ls.say.bed.left.doubt": [
+   "……何、話してるんだろう。あの2人"
+  ],
+  "ls.say.bed.left.cold": [
+   "……私は、冷えるけど"
+  ],
+  "ls.say.bed.left.calm": [
+   "……体温を保つには、いいやり方。早く寝よう"
+  ],
+  "ls.say.greet.worry": [
+   "大丈夫？ 顔色、悪い。何か、いる？"
+  ],
+  "ls.say.greet.worry.lover": [
+   "無理してる。……何でも、言って"
+  ],
+  "ls.say.greet.worry.close": [
+   "いつも助けてもらってる。今は、私が力になる"
+  ],
+  "ls.say.greet.grudge": [
+   "……さっきのこと、まだ引っかかってる。何？"
+  ],
+  "ls.say.greet.owed": [
+   "さっきは、ありがとう。今度は、私が返す"
+  ],
+  "ls.say.greet.fine.lover": [
+   "どうしたの。……顔を見に来ただけ？"
+  ],
+  "ls.say.greet.fine.ally": [
+   "どうしたの。何でも、相談して"
+  ],
+  "ls.say.greet.fine.close": [
+   "いつも助かってる。今回も、頼りにしてる"
+  ],
+  "ls.say.greet.fine.grown": [
+   "意外と、頼りになる。見直した"
+  ],
+  "ls.say.greet.fine.doubt": [
+   "普段は、気が合う。でも……今回は、少し気になることがある"
+  ],
+  "ls.say.greet.fine.respect": [
+   "どうしたの。考えがあるなら、聞きたい"
+  ],
+  "ls.say.greet.fine.rival": [
+   "……何。必要なことだけ、話そう"
+  ],
+  "ls.say.greet.fine.new": [
+   "どう動くつもり？ 方針だけ、聞いておきたい"
+  ],
+  "ls.say.plan.water.low": [
+   "給水所、行かせて。喉が、もう限界"
+  ],
+  "ls.say.plan.food.low": [
+   "食糧庫、優先させて。力が入らない"
+  ],
+  "ls.say.plan.supply.low": [
+   "備品室に行く。寒くて、震えが止まらない"
+  ],
+  "ls.say.plan.info": [
+   "変電室、行ってくる。次の設備も、見ておきたい"
+  ],
+  "ls.say.mur.multi": [
+   "……どれから、何とかすればいいんだろう……"
+  ],
+  "ls.say.mur.thirst.danger": [
+   "……口の中、からから……"
+  ],
+  "ls.say.mur.hungry.danger": [
+   "……力、入らない……"
+  ],
+  "ls.say.mur.cold.danger": [
+   "……震え、止まらない……"
+  ],
+  "ls.say.mur.tired.danger": [
+   "……立ってるのも、つらい……"
+  ],
+  "ls.say.last.plain.team": [
+   "……ここまで。残った2人は、絶対に生き残って"
+  ],
+  "ls.say.last.plain.why": [
+   "……何が、いけなかったんだろう……"
+  ],
+  "ls.say.last.plain.regret": [
+   "……ここで、終わり。悔しい……"
+  ],
+  "ls.say.tobed": [
+   "そろそろ、寝室に行こう"
+  ],
+  "ls.say.tobed.tired": [
+   "……早く横になりたい。もう限界"
+  ],
+  "ls.say.tobed.cold": [
+   "寝る所、少しでもあったかいといいけど……"
+  ],
+  "ls.say.tobed.after": [
+   "……今日はもう、話し合いより寝よう"
+  ],
+  "ls.say.tobed.late": [
+   "あと1つ。今夜ちゃんと寝れば、いける。……そんな気がする"
+  ],
+  "ls.say.back": [
+   "おかえり。どうだった？"
+  ],
+  "ls.say.back.danger": [
+   "大丈夫？ かなり、つらそう"
+  ],
+  "ls.say.back.info": [
+   "おかえり。端末で、何か分かった？"
+  ],
+  "ls.say.back.lover": [
+   "おかえり。……寒かったでしょ"
+  ],
+  "ls.say.back.close": [
+   "おかえり。寒かった？ 何か、見つかった？"
+  ],
+  "ls.say.back.distrust": [
+   "……戻ったんだ。何を持ってきたの"
+  ],
+  "ls.say.bedroom.none": [
+   "……布団、1枚もない。床か……"
+  ],
+  "ls.say.bedroom.few": [
+   "……1枚、足りない。どうする？"
+  ],
+  "ls.say.bedroom.good": [
+   "あの布団、少しあったかそう"
+  ],
+  "ls.say.bedroom.enough": [
+   "今日は、全員分ある。よかった"
+  ],
+  "ls.say.night.heater": [
+   "……暖房、あったかい。空気が違う"
+  ],
+  "ls.say.night.blanket": [
+   "……毛布、あってよかった"
+  ],
+  "ls.say.bed.ask.lover": [
+   "{nameS}、今夜は、隣で休みたい"
+  ],
+  "ls.say.bed.ask.close": [
+   "{nameS}、隣が空いてるなら、一緒に寝てもいい？"
+  ],
+  "ls.say.bed.ask.grown": [
+   "{nameS}、気まずいかもしれない。でも……体温を保つには、一緒の方がいい"
+  ],
+  "ls.say.bed.ask.freeze": [
+   "{nameS}、お願い……寒くて、もう無理。入れて"
+  ],
+  "ls.say.bed.ask.few": [
+   "{nameS}、布団が足りない。2人で使わない？"
+  ],
+  "ls.say.bed.ask.reason": [
+   "{nameS}、一緒に寝た方が、あったかい。どう？"
+  ],
+  "ls.say.ev.start.loss.close": [
+   "……{nameS}、本当にいないんだ。昨日まで、隣で話してたのに"
+  ],
+  "ls.say.ev.start.loss.rival": [
+   "……{nameS}、いなくなった。揉めてばかりだったけど、変な感じ"
+  ],
+  "ls.say.ev.start.loss.distrust": [
+   "……{nameS}が抜けた。2人で、どうするか考え直そう"
+  ],
+  "ls.say.ev.start.lock": [
+   "……{room}、ロックされてる。今回は、使えない"
+  ],
+  "ls.say.ev.start.lock.water": [
+   "……給水所、閉まってる。残りの水、ちゃんと考えないと"
+  ],
+  "ls.say.ev.start.lock.food": [
+   "……食糧庫、閉まってる。持ってる分が頼り"
+  ],
+  "ls.say.ev.start.lock.supply": [
+   "……備品室、開かない。今日は、防寒用品を探せない"
+  ],
+  "ls.say.ev.start.lock.kitchen": [
+   "……キッチン、焦げてる。今日は、作るのは無理"
+  ],
+  "ls.say.ev.start.lock.toilet": [
+   "……トイレも使えない？ ここも、閉まってる"
+  ],
+  "ls.say.ev.start.lock.many": [
+   "……使える所、少なすぎる。何を優先するか、決めよう"
+  ],
+  "ls.say.ev.start.lock.stock": [
+   "……{room}が閉まってる。でも、残しておいてよかった"
+  ],
+  "ls.say.ev.start.final": [
+   "……ここを越えたら、終わり。残りの物、全部使い切ろう"
+  ],
+  "ls.say.ev.start.slept": [
+   "昨日の夜、ありがとう。一緒で、あったかかった"
+  ],
+  "ls.say.ev.start.slept.lover": [
+   "……昨日、隣で寝られてよかった。少し、照れる"
+  ],
+  "ls.say.ev.start.slept.close": [
+   "昨日はありがとう。2人だと、全然違う"
+  ],
+  "ls.say.ev.start.left": [
+   "……昨日、2人はよく眠れたみたいだね"
+  ],
+  "ls.say.ev.start.left.close": [
+   "……昨日、ずっと隣にいたね。少し、寂しかった"
+  ],
+  "ls.say.ev.start.left.distrust": [
+   "……昨日、2人で何を話してたの"
+  ],
+  "ls.say.ev.start.chilled": [
+   "……昨日の夜、やけに寒くなかった？ 誰かが、温度を下げたのかも"
+  ],
+  "ls.say.ev.start.two": [
+   "2人だけになった。2人でできること、考え直そう"
+  ],
+  "ls.say.ev.chime.final": [
+   "……うん。最後まで、一緒に行こう"
+  ],
+  "ls.say.ev.end.sick": [
+   "……うっ。さっきから、お腹の調子が……変な物、食べたかな"
+  ],
+  "ls.say.ev.end.sick.hero": [
+   "大丈夫？ 食べた後から、顔色が悪い"
+  ],
+  "ls.say.ev.end.defied": [
+   "……{room}って決めたよね。何かあった？"
+  ],
+  "ls.say.ev.end.defied.distrust": [
+   "……また、勝手に決めた。先に相談してほしかった"
+  ],
+  "ls.say.ev.end.defied.close": [
+   "助かったのは、確か。でも……次は、先に相談して"
+  ],
+  "ls.say.ev.end.clean": [
+   "……さっきは、疑ってごめん"
+  ],
+  "ls.say.ev.end.cooked": [
+   "作ってくれて、ありがとう。あったかいのを食べると、少し落ち着く"
+  ],
+  "ls.say.ev.end.thanks.close": [
+   "さっき{what}の、本当に嬉しかった。やっぱり、頼りになる"
+  ],
+  "ls.say.ev.end.thanks.grown": [
+   "さっき{what}の……正直、意外だった。見直した"
+  ],
+  "ls.say.ev.end.grudge.doubt": [
+   "……普段は仲がいいから。さっき{what}のは、きつかった"
+  ],
+  "ls.say.call.no.distrust": [
+   "前のことを考えると、取引はしたくない"
+  ],
+  "ls.say.call.no.ally": [
+   "今の仲間を、優先したい。ごめん"
+  ],
+  "ls.say.call.no.need": [
+   "それ、私にも必要。ごめん"
+  ],
+  "ls.say.call.no.ask": [
+   "それは、自分で決める。約束はできない"
+  ],
+  "ls.say.call.yes.beg.part": [
+   "全部は無理。でも、{item}{n}つなら。送った"
+  ],
+  "ls.say.call.ask.beg.dying": [
+   "お願い。もう、余裕がない。{item}、{n}つだけ……"
+  ],
+  "ls.say.call.ask.beg.close": [
+   "{item}、{n}つだけ分けてくれない？ 頼れるの、そっちくらいだから"
+  ],
+  "ls.say.call.ask.beg.rival": [
+   "……仲がいいわけじゃない。でも、{item}{n}つ、分けてくれない？"
+  ],
+  "ls.say.call.ask.ally.close": [
+   "チームが違っても、困った時は助け合いたい"
+  ],
+  "ls.say.call.ask.ally.rival": [
+   "仲の良し悪しは、置いておこう。組んだ方が、お互い得"
+  ],
+  "ls.say.call.ask.ally.dying": [
+   "お願い。私、もう限界。困った時は、助け合わない？"
+  ],
+  "ls.say.call.ask.info.close": [
+   "そっちの状況は？ 足りない物、ある？"
+  ],
+  "ls.say.call.ask.gift.close": [
+   "見返りは、いらない。{item}{n}つ、使って"
+  ],
+  "ls.say.call.ask.swap.rival": [
+   "お互い得する話。{item}{n}つと{want}{wn}つ、交換しない？"
+  ],
+  "ls.say.stash.table": [
+   "……分かった。出す。出せばいいんでしょ"
+  ],
+  "ls.say.stash.blame": [
+   "責めるのは勝手。でも、みんな同じことしてる"
+  ],
+  "ls.say.stash.pass": [
+   "……ありがとう。借り、1つ"
+  ],
+  "fh.say.fightAsk": [
+   "このラウンド、対戦しない？"
+  ],
+  "fh.say.fightYes": [
+   "いいよ。やろう"
+  ],
+  "fh.say.fightNo": [
+   "ごめん。今回は、ほかを当たって"
+  ],
+  "fh.say.paired": [
+   "決まり。よろしく"
+  ],
+  "fh.say.declined": [
+   "そう。ほかを当たる"
+  ],
+  "fh.say.dealAsk": [
+   "お互い{c}を出そう。2人とも1枚ずつ減る"
+  ],
+  "fh.say.dealOk": [
+   "いいよ。{c}"
+  ],
+  "fh.say.dealRefused": [
+   "{c}は、やめておく"
+  ],
+  "fh.say.askSay": [
+   "{c}を出すつもり"
+  ],
+  "fh.say.askSecret": [
+   "それは、言えない"
+  ],
+  "fh.say.heard": [
+   "{c}。覚えておく"
+  ],
+  "fh.mur.out": [
+   "上がった。あとは、見てる"
+  ],
+  "fh.mur.close": [
+   "あと{n}枚……"
+  ],
+  "fh.mur.behind": [
+   "このままだと、最下位……"
+  ]
+ }
+}

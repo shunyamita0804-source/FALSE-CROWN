@@ -12,7 +12,8 @@
  */
 import data from '../data/talk_events.json';
 import { HIDDEN, NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
-import { SPEECH_STYLE, YOU } from '../npc/speech';
+import { ME, SPEECH_STYLE, YOU } from '../npc/speech';
+import { personaOne, personaText } from '../npc/persona';
 import { Rng } from './rng';
 import { addFriend, addRespect, friendOf, pieceGiftGain } from './friendship';
 import { heroHonestNpc, rivalDay } from './rival';
@@ -96,10 +97,9 @@ const DATA = data as unknown as { events: Record<string, EvDef>; errand: Record<
 export const TALK_EVENTS = DATA.events;
 
 const STYLE_INDEX: Record<string, number> = { casual: 0, polite: 1, stern: 2, lady: 3, elder: 4 };
-/** 一人称が「俺」の人（ほかは「私」）。口調の型の行の {I} を埋める */
-const ORE = new Set<string>(['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance']);
+/** 口調の型の行の {I} は、その人の一人称（npc/speech.ts の ME。2026-12-18 レックス＝俺・ワット＝僕・セリーヌ＝わたしが抜けていた） */
 const toneOf = (row: Row, npc: CharId): string => (row[STYLE_INDEX[SPEECH_STYLE[npc] ?? 'casual'] ?? 0] || row[0])
-  .replace(/\{I\}/g, ORE.has(npc) ? '俺' : '私').replace(/\{you\}/g, YOU[npc] ?? 'あなた');
+  .replace(/\{I\}/g, ME(npc)).replace(/\{you\}/g, YOU[npc] ?? 'あなた');
 
 export interface TalkPlan {
   day: number; id: string; npc: NpcId; target?: CharId; target2?: CharId; third?: NpcId;
@@ -150,8 +150,9 @@ export function talkOf(s: GameState): TalkState {
 /** その人の台詞（lines に無ければ 5 つの口調の型）。配列は複数行 */
 export function evLines(id: string, npc: NpcId, key: string): string[] {
   const ev = DATA.events[id];
-  const own = ev?.lines?.[npc]?.[key];
-  if (own !== undefined) return Array.isArray(own) ? own : [own];
+  // その人の行：data/persona/<id>.json の talk（`<イベント>.<鍵>`）→ このファイルの lines → 口調の型
+  const own = personaText(npc, 'talk', `${id}.${key}`) ?? ev?.lines?.[npc]?.[key];
+  if (own !== undefined) return (Array.isArray(own) ? own : [own]).map((t) => t.replace(/\{I\}/g, ME(npc)).replace(/\{you\}/g, YOU[npc] ?? 'あなた'));
   const tone = ev?.tone?.[key];
   if (!tone) return [];
   const rows = (Array.isArray(tone[0]) ? tone : [tone]) as Row[];
@@ -160,6 +161,8 @@ export function evLines(id: string, npc: NpcId, key: string): string[] {
 export function errandLine(key: string, npc: CharId): string {
   const v = DATA.errand[key];
   if (!v) return '';
+  const own = typeof v === 'string' ? undefined : personaOne(npc, 'talk', `errand.${key}`);
+  if (own !== undefined) return own.replace(/\{I\}/g, ME(npc)).replace(/\{you\}/g, YOU[npc] ?? 'あなた');
   return typeof v === 'string' ? v : toneOf(v as Row, npc);
 }
 
