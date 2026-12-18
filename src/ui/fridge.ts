@@ -7,7 +7,7 @@ import { assetUrl } from '../assets/registry';
 import { closeLayer, closeX, h, openLayer, type Layer } from './dom';
 import { t } from '../i18n/i18n';
 
-export interface FridgeSlot { id: string; name: string; count: number; lovers: string[]; /** ワゴン・売店の値段（「2 メダル」と札に出す） */ price?: string }
+export interface FridgeSlot { id: string; name: string; count: number; lovers: string[]; /** 値段（「1 メダル」と札の右上に出す。冷蔵庫・ワゴン・売店） */ price?: string }
 
 const lifeUrl = (n: string) => assetUrl(`ui/v11/life/${n}`);
 /** 品の絵（差し入れの窓のボタンなどに添える。無ければ null） */
@@ -18,15 +18,19 @@ export function itemIcon(id: string): HTMLElement | null {
 /** 冷蔵庫の窓の部品がそろっているか */
 export const hasFridgeArt = (): boolean => !!lifeUrl('fridge_panel') && !!lifeUrl('item_slot_normal');
 
-export function fridgeWindow(o: { title: string; head: string; bag: string; left: number; max: number; slots: FridgeSlot[]; /** ワゴン・売店は「今日あと何個」の印を出さない */ noTakes?: boolean }): Promise<string | null> {
+export function fridgeWindow(o: { title: string; head: string; bag: string; left: number; max: number; slots: FridgeSlot[]; /** 「今日あと何個」の ❋ の印を出さない（今は冷蔵庫・ワゴンとも出さない。冷蔵庫は見出しの文で言う） */ noTakes?: boolean }): Promise<string | null> {
   return new Promise((resolve) => {
     let layer: Layer;
     const done = (v: string | null) => { closeLayer(layer); resolve(v); };
     const img = (n: string, cls: string) => { const u = lifeUrl(n); return u ? h('img', { class: cls, src: u, alt: '', draggable: 'false' }) : null; };
     const takes = o.noTakes ? [] : Array.from({ length: o.max }, (_, i) => img(i < o.left ? 'take_left_on' : 'take_left_off', 'fr-take'));
     const slot = (s: FridgeSlot) => {
-      const b = h('button', { class: `fr-slot${o.left <= 0 ? ' off' : ''}`, type: 'button', disabled: o.left <= 0, title: s.lovers.length ? t('life.loversHint', { names: s.lovers.join(t('eng.listSep')) }) : s.name },
+      // 値段がある時は、値段を右上の札に、残りの数を品の絵の右に「×2」で出す（2 つ以上の時だけ。2026-12-18 本人：
+      // 右上の赤い数字が値段か在庫か分かりにくい。ワゴンと同じ札にそろえる）
+      const stock = s.price && s.count >= 2 ? h('span', { class: 'fr-stock' }, `×${s.count}`) : null;
+      const b = h('button', { class: `fr-slot${o.left <= 0 ? ' off' : ''}${stock ? ' has-stock' : ''}`, type: 'button', disabled: o.left <= 0, title: s.lovers.length ? t('life.loversHint', { names: s.lovers.join(t('eng.listSep')) }) : s.name },
         img(`item_${s.id}`, 'fr-item'),
+        stock,
         h('span', { class: 'fr-name' }, s.name.split(/[（(]/)[0].trim()),  // 札は小さいので括弧の補足（小瓶など）は省く。全部の名前は title と次の窓の見出しで出る
         s.price ? h('span', { class: 'fr-price' }, s.price) : h('span', { class: 'fr-count' }, String(s.count)),
         s.lovers.length ? img('taste_love', 'fr-taste') : null);

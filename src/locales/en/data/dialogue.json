@@ -1559,6 +1559,19 @@
   "npc_26_monica.hint_yes.0": "I'll buy a hint. ...And I'll watch who buys what.",
   "npc_26_monica.hint_no.0": "I don't need hints. Watching people is faster.",
   "npc_26_monica.stage_good.0": "Made it! Did you see?",
-  "npc_26_monica.stage_bad.0": "...Why. Why didn't I make it?"
+  "npc_26_monica.stage_bad.0": "...Why. Why didn't I make it?",
+  "npc_15_helena.greetDay.0": "Good afternoon. Keep it brief.",
+  "npc_15_helena.greetDay.1": "Oh. ……If you have something to say, I'm listening.",
+  "npc_15_helena.greetDay.2": "Good evening. Judgment dulls at night. Be careful.",
+  "npc_16_yulia.greetDay.0": "……Oh. What's up.",
+  "npc_16_yulia.greetDay.1": "Hi. ……Need something?",
+  "npc_16_yulia.greetDay.2": "Evening. ……It's quiet right now.",
+  "npc_20_marlene.greetDay.0": "Oh, what is it? Are you drinking enough water?",
+  "npc_20_marlene.greetDay.1": "Good afternoon. You look well enough.",
+  "npc_20_marlene.greetDay.2": "Good evening. Don't stay up too late, all right?",
+  "npc_24_watt.greetDay.0": "Ah, h-hello……. Heh, did you need something?",
+  "npc_24_watt.greetDay.1": "H-hi……. Ah, no, I was just killing time.",
+  "npc_24_watt.greetDay.2": "G-good evening……. Nights are kind of calming, aren't they?",
+  "base.greetDay.0": "What's up?"
  }
 }

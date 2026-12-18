@@ -12,6 +12,7 @@ import { countdownSe } from '../audio/countdown';
 import { noteNegotiation } from '../core/selfrecord';
 import { G } from '../app/game';
 import { Sound } from '../audio/audio';
+import { lineSeq } from './lineSeq';
 import { rngOf, shortName, nameOf, allied, rel } from '../core/state';
 import {
   askTip, consultVerdict, finishStrategy, heroAnswerRole, heroSplitRoles, roleKey, splitRoles, giveTip, groupOf, leaveMeeting, roomById, roomOfGroup, startStrategy, STRATEGY_ROOMS, strategyLeft, tickStrategy, tipsOf,
@@ -308,7 +309,9 @@ export async function openStrategyRoom(roomId: string): Promise<void> {
     const menu = h('div', { class: 'talk-menu strat-room-menu' });
     const here = () => meeting.members.filter((m): m is NpcId => m !== 'hero' && arrived(m, room));
     const coming = () => meeting.members.filter((m): m is NpcId => m !== 'hero' && !arrived(m, room));
-    const say1 = (lines: string[]) => { text.textContent = lines.join('\n'); };
+    // 何人かの返事は 1 人ずつ、押して次へ（2026-12-19 本人「全セリフ」）
+    const sayLines = lineSeq(text, menu);
+    const say1 = (lines: string[]) => { void sayLines(lines); };
     let lastKey = '';
     const refresh = (force = true) => {
       const key = `${here().join(',')}|${coming().join(',')}|${meeting.members.length}`;

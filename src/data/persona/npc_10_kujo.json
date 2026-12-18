@@ -1753,6 +1753,45 @@
   ],
   "cin.rest.re.pass": [
    "そうだ、それでいい。引きずる奴から順に、場を降りることになる"
+  ],
+  "cin.door.call.0": [
+   "{name}、ちょっといいかい"
+  ],
+  "cin.door.call.1": [
+   "{name}、少し付き合ってくれないか"
+  ],
+  "cin.door.call.2": [
+   "{name}、いい話がある。出てこられるかい"
+  ],
+  "cin.knock.no.solving": [
+   "今は勝負どころだ。後にしてくれ"
+  ],
+  "cin.knock.no.again": [
+   "二度目のノックか。答えは変わらないよ"
+  ],
+  "cin.knock.no.late": [
+   "もう締切だ。今は降りるよ"
+  ],
+  "cin.knock.no.cold": [
+   "悪いが、お前の誘いには乗らないよ"
+  ],
+  "cin.askInfo.sure": [
+   "うちはもう当てた。答えは「{text}」だ。張るかどうかはお前しだいさ"
+  ],
+  "cin.askInfo.think": [
+   "まだ賭けの途中だが、うちは「{text}」に張ってる"
+  ],
+  "cin.askInfo.hint": [
+   "うちの札は「{text}」だ。どう使うかはお前しだい"
+  ],
+  "cin.askInfo.none": [
+   "悪いね、こっちもまだ手札が無い"
+  ],
+  "cin.call.owe": [
+   "それと、そっちは{lane}を当ててるね。約束の配当、もらえるかい"
+  ],
+  "cin.talk.ctx.heroMissedPast": [
+   "前の問題、そっちが先に当てたね。約束の答えは回ってこなかった"
   ]
  }
 }

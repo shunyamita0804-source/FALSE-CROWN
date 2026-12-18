@@ -27,6 +27,7 @@ import { isWashRoom } from '../world/toilet';
 import { isPrivateRoom } from '../world/rooms';
 import { ROOMS } from '../world/maps';
 import { heroAlt } from '../npc/heroAlt';
+import { PAST_NIGHT } from '../npc/lines';
 
 type Hidden = { warmth: number; initiative: number; independence: number };
 const HIDDEN = (HIDDEN_JSON as unknown as { characters: Record<string, Hidden> }).characters;
@@ -301,6 +302,8 @@ export function pickTopic(s: GameState, npc: NpcId, dry = false): ChatPick | nul
     // 館の暮らしの話は、館の棟を見てから。DAY1 のクラウン・マッチ前は、館の話・前日の話の入らない身の上の話だけ
     if ((w.house || tp.kind === 'house') && !seenHouse(s)) return false;
     if (!seenHouse(s) && !firstDayFits(tp)) return false;
+    // DAY1 はまだ館で夜を越していない：メインマッチの後も、前の日・前の夜の話はしない（2026-12-19 本人）
+    if (s.day < 2 && PAST_NIGHT.test(topicText(tp))) return false;
     if (w.meal && !hadMeal(s)) return false;
     if (w.pm && !prisonAhead(s)) return false;
     if (w.wing && w.wing !== wing) return false;

@@ -1,6 +1,9 @@
 """新しい人の丸い顔アイコン face_icon.webp をアップ絵 portrait_normal から作る（2026-12-10、既存の人の顔の大きさにそろえる）。
 使い方: python3 scripts/tools/portrait-to-face-icon.py <倍率> <アップ絵の目の高さ> <出力> <portrait_normal> <背景のグラデを借りるアイコン>
 12-10 の値: ユリア 0.53/372・アレン 0.55/380・ランス 0.52/375・セリーヌ 0.53/372・マレーネ 0.55/330（rescale-portrait.py を掛けた後の絵に対して）。
+12-18 職業つき主人公 24 種（それまでは hero_m/hero_f の切り抜きの箱を流用していて顔が丸からはみ出していた）：倍率 男 0.60・女 0.58、背景は hero_m/hero_f の face_icon。
+目の高さ：男 actor345 artist355 elite350 exec355 freeter300 host300 neet305 neet2 335 oilheir290 student345 stylist315 stylist2 310／
+女 actor345 artist340 elite350 exec390 freeter310 host300 neet320 neet2 320 oilheir300 student350 stylist350 stylist2 345。
 目はアイコンの y=262、左右の端は 28px でぼかして背景に溶かす（肩の切り口が丸の中に見えないように）。"""
 import sys, numpy as np
 from PIL import Image

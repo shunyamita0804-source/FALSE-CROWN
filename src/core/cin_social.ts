@@ -213,7 +213,7 @@ export function applyCinSocial(game: GameState, s: CinState): void {
       else { const w = mates.find((m) => m !== l && m !== 'hero'); if (w) chat(w, l, 'falseRep', l); }
     }
     // 分配：自分の案が通った人の取り分
-    for (const sp of s.splits.filter((x) => x.team === tm.id && x.how === 'agreed' && x.by)) {
+    for (const sp of s.splits.filter((x) => x.team === tm.id && x.how !== 'fallback' && x.by)) {
       const by = sp.by!;
       const vals = Object.values(sp.alloc);
       const fair = vals.reduce((a, b) => a + b, 0) / Math.max(1, vals.length);

@@ -126,6 +126,8 @@ export interface StoryLine {
   voice?: { url: string; gain?: number };
   /** この台詞の表情（normal smile anger sad surprise think wary smirk）。無ければ playStory の expr */
   expr?: string;
+  /** 手紙の形で見せる（招待状。2026-12-18 本人）：宛名は左上、本文 text は全部まん中、差出人は右下。name に小さくふりがな ruby */
+  letter?: { to: string; from: { name: string; ruby?: string; rest: string } };
 }
 interface StoryEvent {
   id: string;

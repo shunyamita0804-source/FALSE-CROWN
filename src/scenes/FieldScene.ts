@@ -6,7 +6,6 @@ import { fieldPops } from '../ui/fieldpop';
 import { darkness } from '../ui/darkfx';
 import { requestRender } from '../display/renderGate';
 import { ALLY_COLORS, knownAlliances } from '../core/relationview';
-import { allyIds } from '../core/bonds';
 import { Sound } from '../audio/audio';
 import { isPrivateRoom, plateOf, refreshHomes } from '../world/rooms';
 import { cellPlates, gateOpen, isCellRoom } from '../world/cells';
@@ -151,8 +150,29 @@ export class FieldScene extends Phaser.Scene {
   private wallCamObjs: Phaser.GameObjects.Image[] = [];
   private roomTextures: string[] = [];
   private loading = new Set<string>();
-  /** 読み込みに失敗した絵（読みに行き直さない。部屋の絵がそろうのを待つ時は、済んだものとみなす） */
-  private failed = new Set<string>();
+  /**
+   * 読み込みに失敗した絵（部屋の絵がそろうのを待つ時は、済んだものとみなす）。
+   * 前は二度と読みに行かず、リビングの小さな絵（照明・時計・額・ワゴン）の 1 枚が実機で一度読めなかっただけで、
+   * 全部がその回の終わりまで消えていた（2026-12-18 本人の通しプレイ：ワゴンが消え、照明の台座が「カメラの跡」に見えた）。
+   * 今は失敗した時刻と回数を覚え、少し置いてから 3 回まで読み直す（retryFailed）
+   */
+  private failed = new Map<string, { at: number; n: number }>();
+  /** まだ読み直さない（失敗して間もない、または 3 回失敗した）絵か */
+  private isFailed(k: string): boolean {
+    const f = this.failed.get(k);
+    return !!f && (f.n >= FieldScene.RETRY_MAX || performance.now() - f.at < FieldScene.RETRY_MS);
+  }
+  private static readonly RETRY_MS = 8000;
+  private static readonly RETRY_MAX = 3;
+  private retryMs = 0;
+  /** 今の部屋の絵で、読み直してよくなった物があれば読みに行く（読めたら requestAssets の終わりで部屋を組み直す） */
+  private retryFailed(dt: number): void {
+    this.retryMs -= dt;
+    if (this.retryMs > 0 || !this.failed.size || !this.roomId) return;
+    this.retryMs = 2000;
+    const again = this.roomKeys(this.roomId).filter((k) => this.failed.has(k) && !this.isFailed(k) && !this.textures.exists(k));
+    if (again.length) this.requestAssets(again);
+  }
   /**
    * 部屋の絵（背景・家具・扉など、その部屋に要る絵の全部）がそろうのを待っている部屋。そろったら一度に組み立てる。
    * 今までは背景 → 家具の順に読みながら組み立てていたので、入った後に物が後からぽんぽん出ていた（2026-12-04 本人の指摘。受付室のカウンターなど）
@@ -222,7 +242,12 @@ export class FieldScene extends Phaser.Scene {
     this.game.events.on(Phaser.Core.Events.POST_RENDER, () => this.syncScreen());
     this.load.setBaseURL(import.meta.env.BASE_URL);
     // 読めなかった絵は覚えておき、部屋の組み立てをいつまでも待たない（その絵だけ描かずに進める）
-    this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, (file: Phaser.Loader.File) => this.failed.add(file.key));
+    this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, (file: Phaser.Loader.File) => {
+      const f = this.failed.get(file.key);
+      this.failed.set(file.key, { at: performance.now(), n: (f?.n ?? 0) + 1 });
+    });
+    // 読み直して読めた絵は、失敗の記録から外す
+    this.load.on(Phaser.Loader.Events.FILE_COMPLETE, (key: string) => this.failed.delete(key));
     fitCameraToReference(this, (view) => {
       this.view = view;
       this.applyBounds();
@@ -544,7 +569,7 @@ export class FieldScene extends Phaser.Scene {
   private requestAssets(keys: string[]): void {
     let added = false;
     for (const key of keys) {
-      if (this.textures.exists(key) || this.loading.has(key) || this.failed.has(key)) continue;
+      if (this.textures.exists(key) || this.loading.has(key) || this.isFailed(key)) continue;
       const file = assetFile(key.slice('asset:'.length));
       if (!file) continue;
       this.loading.add(key);
@@ -586,6 +611,8 @@ export class FieldScene extends Phaser.Scene {
       keys.push(`asset:${ind.vacant}`, `asset:${ind.occupied}`);
     }
     if (roomId.startsWith('meeting_') && furnitureOf(roomId)?.board) keys.push('asset:maps/1f/meeting_screen_glow');
+    // 冷蔵庫・ワゴンの印に使うメダルの絵
+    if (room.inspects.some((i) => FieldScene.MEDAL_SPOTS.has(i.event ?? ''))) keys.push(FieldScene.MEDAL_ICON);
     const idle = screenIdleArt(roomId);
     if (idle) keys.push(`asset:${idle}`);
     // 館の固定カメラ（小さい絵なので、カメラのある部屋では 5 向き×点灯・消灯とにじみを全部読む。夜の抜け出しで向きを切り替えるため）
@@ -1677,9 +1704,9 @@ export class FieldScene extends Phaser.Scene {
     for (const ins of inspectsOf(room, s.flags)) {
       if (ins.glow) continue;
       const [mx, my] = inspectMark(room, ins);
-      if (ins.event === 'fridge') {
-        // 冷蔵庫：ほかの「調べる」と見分けがつくよう、控えめな雪の結晶の印（2026-12-01 本人の要望。うるさくしない）
-        const m = this.add.image(mx, my, this.fridgeMarker(false)).setDisplaySize(30, 30).setDepth(8600).setAlpha(0.9);
+      if (FieldScene.MEDAL_SPOTS.has(ins.event ?? '') && this.textures.exists(FieldScene.MEDAL_ICON)) {
+        // 冷蔵庫・ワゴン：メダルで買う所なので、メダルの印（2026-12-18 本人。前は冷蔵庫だけ雪の結晶、ワゴンは ▽ だった）
+        const m = this.add.image(mx, my, this.medalMarker(false)).setDisplaySize(32, 32).setDepth(8600).setAlpha(0.95);
         this.tweens.add({ targets: m, y: my - 4, alpha: 0.7, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
         this.inspectMarks.set(ins.id, m);
         this.marks.push(m);
@@ -1808,9 +1835,11 @@ export class FieldScene extends Phaser.Scene {
   /** 背景の上の小さな絵（トイレ前室の案内板など。maps.ts の decals）。原寸の位置に置き、絵は加工しない */
   private addDecals(room: RoomDef): void {
     if (!room.decals?.length && !room.signs?.length) return;
-    const need = (room.decals ?? []).map((d) => `asset:${d.image}`).filter((k) => !this.textures.exists(k));
+    // 読めなかった絵は飛ばして、ほかの絵は描く（前は 1 枚でも読めないと、全部を描かずに戻っていた。2026-12-18）
+    const need = (room.decals ?? []).map((d) => `asset:${d.image}`).filter((k) => !this.textures.exists(k) && !this.failed.has(k));
     if (need.length) { this.requestAssets(need); return; }
     for (const d of room.decals ?? []) {
+      if (!this.textures.exists(`asset:${d.image}`)) continue;
       const im = this.add.image(d.x, d.y, `asset:${d.image}`).setOrigin(0).setDisplaySize(d.w, d.h).setDepth(d.depth);
       if (d.blend === 'add') im.setBlendMode(Phaser.BlendModes.ADD);
       this.roomObjects.push(im);
@@ -2142,9 +2171,48 @@ export class FieldScene extends Phaser.Scene {
       }
     }
     this.syncInspectMarks();
+    this.fitBubbles();
     this.syncBubbleArt();
     this.syncFieldPops();
     void snap;
+  }
+
+  /**
+   * 頭の上の吹き出しを、読める所へずらす（2026-12-19 本人の指摘：奈落マッチの観戦中、スクリーンの前に立つ人の応援の吹き出しが、
+   * スクリーンの名前・点数に重なって読めない。吹き出しどうしも重なっていた）。
+   * ・リビング／ゲームホールのスクリーンに掛かる吹き出しは、その人の足元の下に出す
+   * ・吹き出しどうしが重なる時は、後の方を少しずらす（頭の上の物は上へ、足元の物は下へ）
+   */
+  private fitBubbles(): void {
+    const vis = [...this.actors.values()].filter((v) => v.bubble.visible && v.bubble.text);
+    if (!vis.length) return;
+    const b = this.roomId === 'dining' || this.roomId === 'main_arena' ? furnitureOf(this.roomId)?.board : null;
+    const PAD = 6;
+    type Box = { v: ActorView; x: number; y: number; w: number; h: number; below: boolean };
+    const boxes: Box[] = vis.map((v) => {
+      const w = v.bubble.displayWidth, h = v.bubble.displayHeight;
+      // 置き場所は origin (0.5, 1)：x が中心、y が下の辺
+      let y = v.bubble.y;
+      let below = false;
+      if (b) {
+        const hit = v.bubble.x + w / 2 > b.x && v.bubble.x - w / 2 < b.x + b.width && y > b.y && y - h < b.y + b.height + PAD;
+        if (hit) { y = v.sprite.y + 10 + h; below = true; }
+      }
+      return { v, x: v.bubble.x, y, w, h, below };
+    });
+    const overlap = (p: Box, q: Box) => Math.abs(p.x - q.x) < (p.w + q.w) / 2 + 2 && p.y - p.h < q.y + 2 && q.y - q.h < p.y + 2;
+    // 足元の物は上から順に、頭の上の物は下から順に置いていく
+    const placed: Box[] = [];
+    const order = [...boxes].sort((p, q) => (p.below === q.below ? (p.below ? p.y - q.y : q.y - p.y) : p.below ? 1 : -1));
+    for (const bx of order) {
+      for (let i = 0; i < 6; i++) {
+        const o = placed.find((q) => overlap(bx, q));
+        if (!o) break;
+        bx.y = bx.below ? o.y + bx.h + 2 : o.y - o.h - 2;
+      }
+      placed.push(bx);
+      if (bx.y !== bx.v.bubble.y) bx.v.bubble.setY(bx.y);
+    }
   }
 
   /**
@@ -2281,19 +2349,17 @@ export class FieldScene extends Phaser.Scene {
     return ns.setPosition(b.centerX, b.centerY).setDepth(txt.depth - 0.01).setVisible(txt.visible && !!txt.text);
   }
 
-  /** 人の名前の札の下地を、名札の文字の位置に合わせる（同じ同盟の仲間は金の縁の札） */
+  /**
+   * 人の名前の札の下地を、名札の文字の位置に合わせる。
+   * 同盟の仲間も同じ札（2026-12-18 本人：名前の左の小さな印が「××」に見えて分かりにくい。同盟の印は頭の上の握手の丸だけ）。
+   * 金の縁の札 person_name_ally は使わない
+   */
   private syncNamePlates(): void {
-    const s = G.state;
-    if (!s || !this.textures.exists('fld:person_name_normal')) return;
-    const mine = new Set<CharId>(allyIds(s, 'hero'));
+    if (!G.state || !this.textures.exists('fld:person_name_normal')) return;
     for (const v of this.actors.values()) {
       if (!v.label.text || !v.label.visible) { v.plate?.setVisible(false); continue; }
-      const ally = mine.has(v.id);
-      const key = ally && this.textures.exists('fld:person_name_ally') ? 'person_name_ally' : 'person_name_normal';
-      // 仲間の札は左端に印があるので、文字を少し右へ寄せる
-      const padL = key === 'person_name_ally' ? 26 : 12;
-      if (v.label.padding.left !== padL) v.label.setPadding(padL, 3, 12, 3);
-      v.plate = this.fieldPlate(v.label, key, v.plate) ?? undefined;
+      if (v.label.padding.left !== 12) v.label.setPadding(12, 3, 12, 3);
+      v.plate = this.fieldPlate(v.label, 'person_name_normal', v.plate) ?? undefined;
     }
   }
 
@@ -2363,29 +2429,23 @@ export class FieldScene extends Phaser.Scene {
     if (fieldPops.length) requestRender();
   }
 
-  /** 冷蔵庫の印（紺の丸に薄い水色の雪の結晶。近づくと金の縁で光る）。絵の素材が届くまでのプログラムの絵 */
-  private fridgeMarker(near: boolean): string {
-    const key = near ? 'fridge_marker_near' : 'fridge_marker';
+  /** メダルで買う所（冷蔵庫・ワゴン）の「調べる」の印に使うメダルの絵（上の帯の所持メダルと同じ絵） */
+  private static readonly MEDAL_ICON = 'asset:ui/icons/piece_gold';
+  private static readonly MEDAL_SPOTS = new Set(['fridge', 'wagon']);
+  /** メダルで買う所の印（紺の丸にメダル。近づくと金の縁が太く光る）。メダルの絵が読めてから作る */
+  private medalMarker(near: boolean): string {
+    const key = near ? 'medal_marker_near' : 'medal_marker';
     if (this.textures.exists(key)) return key;
     const S = 64;
     const c = document.createElement('canvas');
     c.width = c.height = S;
     const g = c.getContext('2d')!;
     g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 4, 0, Math.PI * 2);
-    g.fillStyle = 'rgba(14,22,44,0.82)'; g.fill();
+    g.fillStyle = 'rgba(14,22,44,0.85)'; g.fill();
     g.lineWidth = near ? 4 : 2.5; g.strokeStyle = near ? '#f1d88a' : 'rgba(201,167,90,0.85)'; g.stroke();
-    g.strokeStyle = near ? '#e9f6ff' : '#bfe0f5'; g.lineCap = 'round'; g.lineWidth = 3.2;
-    const R = 17;
-    for (let i = 0; i < 6; i++) {
-      const a = (Math.PI / 3) * i - Math.PI / 2;
-      const ex = S / 2 + Math.cos(a) * R, ey = S / 2 + Math.sin(a) * R;
-      g.beginPath(); g.moveTo(S / 2, S / 2); g.lineTo(ex, ey); g.stroke();
-      // 枝
-      const bx = S / 2 + Math.cos(a) * R * 0.6, by = S / 2 + Math.sin(a) * R * 0.6;
-      for (const d of [-0.6, 0.6]) {
-        g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + Math.cos(a + d) * 6, by + Math.sin(a + d) * 6); g.stroke();
-      }
-    }
+    const icon = this.textures.get(FieldScene.MEDAL_ICON).getSourceImage() as HTMLImageElement;
+    const M = 44;
+    g.drawImage(icon, (S - M) / 2, (S - M) / 2, M, M);
     this.textures.addCanvas(key, c);
     return key;
   }
@@ -2395,9 +2455,9 @@ export class FieldScene extends Phaser.Scene {
     if (!this.inspectMarks.size) return;
     const near = this.target?.kind === 'inspect' ? this.target.ins.id : null;
     for (const [id, m] of this.inspectMarks) {
-      if (m.texture.key.startsWith('fridge_marker')) {
-        const fk = this.fridgeMarker(id === near);
-        if (m.texture.key !== fk) m.setTexture(fk).setDisplaySize(30, 30);
+      if (m.texture.key.startsWith('medal_marker')) {
+        const fk = this.medalMarker(id === near);
+        if (m.texture.key !== fk) m.setTexture(fk).setDisplaySize(32, 32);
         continue;
       }
       const key = id === near && this.textures.exists('fld:inspect_marker_near') ? 'fld:inspect_marker_near' : 'fld:inspect_marker_normal';
@@ -2687,6 +2747,7 @@ export class FieldScene extends Phaser.Scene {
     }
     const hero = s.actors.hero;
     this.preloadNightSheets();
+    this.retryFailed(Math.min(delta, 100));
     if (shownRoom() !== this.roomId || this.flagsKey !== this.currentFlagsKey(ROOMS[shownRoom()])) this.buildRoom();
     const dt = Math.min(delta, 100);
     // 描画の状況を記録する（1 秒あたりのコマ数と、50ms を超えて遅れたコマの数）

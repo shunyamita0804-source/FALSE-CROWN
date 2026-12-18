@@ -176,7 +176,17 @@ html[data-ui-assets~="panel/dialogue"] .dlg-box { background: none; border: 48px
 .dlg-add { margin-top: .5em; padding-top: .4em; border-top: 1px solid rgba(214,177,90,.25); }
 .dlg-add .who { color: #d6b15a; margin-right: .6em; font-size: .85em; }
 .dlg-add.stage { color: #a9a8b8; font-style: italic; }
+/* 1 つの箱に 1 文だけ出し、続きは押して次へ（2026-12-19）。続きがある間はコマンドの並びを隠す（× は残す） */
+.dlg-stage { color: #a9a8b8; font-style: italic; }
+.talk-menu.beat-wait { visibility: hidden; pointer-events: none; }
 .dlg-text.narration { font-family: var(--serif); color: #e6dcc4; }
+/* 招待状（2026-12-18 本人）：宛名は左上、本文は全部まん中、差出人は右下。FALSE CROWN の上に小さくカタカナのふりがな */
+.dlg-text.letter { white-space: normal; }
+.dlg-text.letter .letter-to { text-align: left; margin-bottom: 0.45em; }
+.dlg-text.letter .letter-body { text-align: center; white-space: pre-wrap; }
+.dlg-text.letter .letter-from { text-align: right; margin-top: 0.2em; padding-right: 1.6em; line-height: 2.1; }
+.dlg-text.letter .letter-from ruby { ruby-position: over; letter-spacing: 0.04em; }
+.dlg-text.letter .letter-from rt { font-size: 0.5em; letter-spacing: 0.08em; color: #cdbf9f; }
 /* 会って話す場面の「押して次へ」（2026-12-16 本人「タップしてセリフが次に行くように」） */
 .dlg-tapnext { display: inline-block; margin-left: 0.4em; color: var(--gold, #d8b45a); font-size: 0.8em; animation: dlg-tapnext 1s ease-in-out infinite; }
 @keyframes dlg-tapnext { 0%, 100% { transform: translateY(0); opacity: 1; } 50% { transform: translateY(3px); opacity: 0.55; } }
@@ -3801,7 +3811,10 @@ html[data-ui-assets~="v11/life/item_slot_disabled"] .fr-slot[disabled] { backgro
   background: #b8293d; border: 1px solid var(--gold); border-radius: 50%; box-sizing: border-box; }
 html[data-ui-assets~="v11/life/count_badge"] .fr-count { background: var(--asset-v11-life-count-badge) center / 100% 100% no-repeat; border: 0; }
 .fr-taste { position: absolute; top: 5px; left: 5px; width: 24px; height: 24px; }
-/* ワゴン・売店の値段（数のバッジの代わり。2026-12-06） */
+/* 残りの数（値段の札がある時は、品の絵の右に「×2」。絵は少し左へ寄せる。2026-12-18） */
+.fr-slot.has-stock .fr-item { left: calc(50% - 9px); }
+.fr-stock { position: absolute; right: 5px; top: 40px; font-size: 0.8em; font-weight: 700; line-height: 1; color: var(--ivory); text-shadow: 0 1px 2px #000, 0 0 3px #000; pointer-events: none; }
+/* 冷蔵庫・ワゴン・売店の値段（数のバッジの代わり。2026-12-06） */
 .fr-price { position: absolute; top: -6px; right: -6px; padding: 3px 8px; font-size: 0.68em; font-weight: 700; color: #1a1206; background: var(--gold); border-radius: 999px; white-space: nowrap; }
 .btn.has-ic .item-ic { width: 40px; height: 40px; margin: -6px 0; }
 
@@ -4342,7 +4355,7 @@ html[data-ui-assets~="v11/d3/cs_hint"] .cs-card { display: inline-flex; align-it
 .cin-chipcol b { font-size: 1.4em; color: var(--gold2); }
 .cin-chips { display: flex; flex-wrap: wrap; gap: 2px; max-width: 80px; justify-content: center; min-height: 10px; }
 .cin-chips i { width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(#ffe9a0, #c99a2e); border: 1px solid #7d5c12; }
-.cin-stand { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; max-height: 190px; overflow-y: auto; }
+.cin-stand { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(var(--r2, 6), auto); grid-auto-flow: column; gap: 3px 10px; max-height: 190px; overflow-y: auto; }
 .cin-srow { display: flex; align-items: center; gap: 6px; font-size: 0.86em; border-left: 4px solid var(--tc, transparent); padding-left: 4px; }
 .cin-srow b { margin-left: auto; color: var(--gold2); }
 .cin-lot { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: 120px; height: 150px; border-radius: 12px; background: linear-gradient(#fffaf0, #e8dcc0); color: #1b1b1b; border: 4px solid var(--tc); box-shadow: 0 6px 18px rgba(0,0,0,0.5); align-self: center; }
@@ -4688,7 +4701,7 @@ input.type-dock-input, .type-dock-input { flex: 1; min-width: 0; font-size: 18px
 .type-dock-ok.ready { opacity: 1; background: linear-gradient(#c9a646, #8d7128); color: #1b1606; }
 .type-dock-no { border: 1.5px solid #555c78; background: #1a1f36; color: #cfd3e6; }
 /* 正解の発表・休憩：順位の一覧が長くても「次へ」が隠れないように（2026-12-03 本人の実機：押す所が無く進めない） */
-.cin-side .cin-box .cin-stand { max-height: 150px; }
+.cin-side .cin-box .cin-stand { max-height: 150px; grid-template-columns: 1fr; grid-template-rows: none; grid-auto-flow: row; }
 .cin-side > .cin-ctl { position: sticky; bottom: 0; z-index: 2; padding: 6px 0 2px; background: linear-gradient(rgba(8,11,26,0), rgba(8,11,26,0.95) 30%); }
 .cin-side > .cin-next-btn { min-height: 52px; font-size: 1.1em; font-weight: 700; }
 .cin-secrets { display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; } .cin-secrets .cin-secret { padding: 3px 10px; font-size: 0.92em; }
@@ -4700,7 +4713,7 @@ input.type-dock-input, .type-dock-input { flex: 1; min-width: 0; font-size: 18px
 .cin-pop-qr > .cin-rank { flex: 1 1 56%; }
 .cin-rank { display: flex; flex-direction: column; gap: 6px; color: #f3efe2; min-width: 0; }
 .cin-rank .cin-pop-head { font-size: 1em; text-align: center; }
-.cin-rank-list { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; }
+.cin-rank-list { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(var(--r2, 6), auto); grid-auto-flow: column; gap: 3px 10px; }
 .cin-rank-row { display: grid; grid-template-columns: 1.3em 1.4em 1fr auto; align-items: center; gap: 4px; font-size: 0.92em; padding: 2px 6px; border-radius: 6px; background: rgba(255,255,255,0.05); white-space: nowrap; }
 .cin-rank-row .n { color: #e8c76a; font-weight: 700; text-align: right; }
 .cin-rank-row .nm { overflow: hidden; text-overflow: ellipsis; min-width: 4.6em; }
@@ -4759,7 +4772,7 @@ html[data-ui-assets~="v11/cin/ci_cmd_btn"] .cin-side .cin-ctl > .cin-cmds > .btn
 .cin-hallq { transform: none; padding: 8px 16px; box-sizing: border-box; }
 .cin-hallq .cin-rank.compact { transform: none; width: 100%; gap: 6px; }
 .cin-hallq .cin-rank.compact .cin-pop-head { font-size: 17px; line-height: 1.2; }
-.cin-hallq .cin-rank.compact .cin-rank-list { grid-template-columns: repeat(3, 1fr); gap: 4px 10px; }
+.cin-hallq .cin-rank.compact .cin-rank-list { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(var(--r3, 4), auto); gap: 4px 10px; }
 .cin-hallq .cin-rank.compact .cin-rank-row { font-size: 16px; line-height: 1.25; padding: 3px 6px; grid-template-columns: 1.2em 1.4em 1fr auto; }
 .cin-hallq .cin-rank.compact .cin-rank-row .nm { min-width: 0; }
 /* 会議室の壁の画面（471×95）：3 チーム分の行と見出しが上下に切れないよう詰める */
@@ -4869,7 +4882,7 @@ html[data-ui-assets~="v11/cin/ci_field_team"] .cin-team-btn > span::before { bac
 
 /* チーム・全体の順位の窓：大きく、文字も大きく（12-04 本人の実機「もう少し大きく」） */
 .choose-dlg.cin-big-dlg { width: min(1060px, 90%); min-width: 0; max-width: none; font-size: 1.14em; }
-.cin-big-dlg .cin-stand { grid-template-columns: repeat(3, 1fr); }
+.cin-big-dlg .cin-stand { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(var(--r3, 4), auto); }
 .cin-big-dlg .cin-mems { min-width: 0; gap: 10px 22px; }
 .cin-big-dlg .face.sm { width: 44px; height: 44px; }
 .cin-big-dlg .cin-mem { gap: 10px; }
@@ -4884,6 +4897,9 @@ html[data-ui-assets~="v11/cin/cn_team_a"] .cin-bond-tm { padding-left: 24px; } h
 /* ---- 参加者登録（見た目と職業・名前と難易度）とショップ（2026-12-04） ---- */
 /* 枠の高さは職業で変わらない（説明の欄はいちばん長い職業の高さ）。画面が縦に足りない時は、大きな立ち絵が縮んで枠を画面に収める（2026-12-05） */
 .rg-panel { box-sizing: border-box; max-height: 100%; }
+/* 鍵の職業を押した時の案内（下の帯の左。右上のお知らせだと性別の札に重なった、2026-12-18） */
+.rg-panel .rg-hint { margin-right: auto; align-self: center; max-width: 60%; padding: 6px 14px; border: 1px solid var(--gold-dim); border-left: 4px solid var(--gold); border-radius: 6px; background: rgba(10,14,30,0.94); font-size: 0.92em; line-height: 1.35; opacity: 0; transform: translateY(4px); transition: opacity 200ms ease, transform 200ms ease; pointer-events: none; }
+.rg-panel .rg-hint.show { opacity: 1; transform: none; }
 .rg-panel .panel-body { padding: 12px 18px; display: flex; flex-direction: column; overflow: hidden; }
 .rg-look { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(230px, 31%) 1fr; grid-template-rows: minmax(0, 1fr); gap: 16px; align-items: stretch; }
 .rg-preview { display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 0; }
@@ -5821,3 +5837,19 @@ body.fc-hint-act-on .touch-act button { animation: arrivalPulse 1s ease-in-out i
    （932×430、8文字の答え）。マスの側は縮めず、右の状態の文は2行まで折り返す（2026-12-16 見切れの点検） */
 .cin-ltab .cin-ltab-b { flex-shrink: 0; }
 .cin-ltab .cin-ltab-st { flex-shrink: 1; min-width: 0; white-space: normal; line-height: 1.25; }
+
+/* インサイト：点の分け方の結果（2026-12-18 本人の通し「みんな何点で自分が何点か分からない」）。チャットの中と、飛び出す板 */
+.cin-alloc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; margin: 2px auto 8px; padding: 6px 10px; max-width: 520px; width: calc(100% - 24px); box-sizing: border-box; border-radius: 10px; background: rgba(10,14,32,0.85); border: 1px solid rgba(232,199,106,0.45); }
+.cin-alloc-row { display: flex; align-items: center; gap: 6px; padding: 2px 6px; border-radius: 6px; min-width: 0; }
+.cin-alloc-row .nm { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #f3efe2; }
+.cin-alloc-row b { color: var(--gold2, #e8c76a); white-space: nowrap; }
+.cin-alloc-row.me { background: rgba(232,199,106,0.22); box-shadow: inset 0 0 0 1px rgba(232,199,106,0.8); }
+.cin-pop-split-card { min-width: min(480px, 86vw); }
+.cin-pop-split-card .cin-alloc { font-size: 1.15em; gap: 8px 16px; padding: 10px 14px; width: min(620px, 84vw); max-width: none; }
+.cin-pop-split-card .cin-alloc .face.xs { width: 34px; height: 34px; }
+.cin-pop-split-card .cin-pop-sub { font-size: 0.9em; line-height: 1.35; }
+/* インサイトの説明「ラウンドごとに回答」の○×（2026-12-18） */
+.sl-fin-row .sl-fin-m { font-style: normal; font-weight: 700; margin-left: 6px; }
+.sl-fin-row .sl-fin-m.ok { color: #7fd88a; }
+.sl-fin-row .sl-fin-m.ng { color: #ff8a7a; }
+.sl-fin-next { display: block; margin-top: 4px; opacity: 0.85; }

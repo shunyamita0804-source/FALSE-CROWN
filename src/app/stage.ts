@@ -25,12 +25,12 @@ export function castReady(s: GameState, ids: readonly (CharId | null | undefined
     const a = s.actors[id];
     if (!a?.alive) return false;
     if (a.pos.room === room) {
-      if (inCubicle(s, id) || engaged(id) || a.step) return false;
+      if (inCubicle(s, id) || engaged(id, s) || a.step) return false;
       continue;
     }
     if (summonable(s, id, room)) continue;
     // しばらく待っても来ない時：個室の中・別の出来事の最中・主人公の所へ向かっている人でなければ呼ぶ
-    if (waited > 20_000 && !inCubicle(s, id) && !engaged(id) && a.goal?.target !== 'hero' && a.pos.room !== s.actors.hero.pos.room) continue;
+    if (waited > 20_000 && !inCubicle(s, id) && !engaged(id, s) && a.goal?.target !== 'hero' && a.pos.room !== s.actors.hero.pos.room) continue;
     return false;
   }
   return true;

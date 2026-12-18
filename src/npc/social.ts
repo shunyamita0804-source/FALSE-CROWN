@@ -76,7 +76,8 @@ export function dismissGuest(s: GameState, npc: CharId): void {
   A.path = [];
   A.route = [];
   const room = A.pos.room;
-  if (isPrivateRoom(room) && ROOMS[room]?.doors[0]) A.goal = { kind: 'goto', room: ROOMS[room].doors[0].to, until: s.simTime + 20_000 };
+  // 'out'：廊下に出たら、そこで立ち止まらずにすぐ次の行き先を決める（brain。2026-12-18 本人：個室から出た相手がしばらく止まっていた）
+  if (isPrivateRoom(room) && ROOMS[room]?.doors[0]) A.goal = { kind: 'goto', room: ROOMS[room].doors[0].to, note: 'out', until: s.simTime + 20_000 };
 }
 
 interface PersonalEvent { id: string; day: number; lines: { speaker: string; text: string }[]; trigger?: string }

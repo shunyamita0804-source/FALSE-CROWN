@@ -22,6 +22,7 @@ import { say } from '../../npc/lines';
 import { dirTo, moveActor, setPathTo, speedOf } from '../../world/sim';
 import { distToMeeting, isMeetingRoom, MEETING_CAPACITY, MEETING_MAPS, walkOutOfMeeting, walkToMeeting } from '../../world/meeting';
 import { bust } from '../art';
+import { lineSeq } from '../lineSeq';
 import { button, choose, clear, closeLayer, closeX, h, openLayer, talkCmdRow, toast, type Layer } from '../dom';
 import { nearHero, type HallCommand, type HallHooks, type HallTalkApi } from '../hall';
 import type { MatchUi } from '../matchui';
@@ -330,7 +331,8 @@ export function mkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
             const o = st().offers[before];
             if (o) lines.push(`${shortName(s, id)}「${replyText(o)}」`);
           }
-          text.textContent = lines.join('\n') || t('strat.nobody');
+          // 何人かの返事は 1 人ずつ、押して次へ（2026-12-19 本人「全セリフ」）
+          void lineSeq(text)(lines.length ? lines : [t('strat.nobody')]);
           build();
         }, { small: true, disabled: !here.length }));
         for (const id of here) menu.append(button(t('hall.mk.roomTalk', { name: shortName(s, id) }), async () => { await G.ui.talkTo(id, { match: slot }); if (!closed) build(); }, { small: true }));

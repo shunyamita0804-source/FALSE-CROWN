@@ -22,7 +22,8 @@ import { button, choose, fmtTime, h, toast, typeText, type Child } from '../dom'
 import type { MatchUi } from '../matchui';
 import { callingNow, leaveSeat, lotCard, meetCaller, TEAM_CLS } from './cinhall';
 import { cinPmUnread, openCinPm } from './cinpm';
-import { laneCls, laneName, picEl } from './cinshow';
+import { colRows, laneCls, laneName, picEl, splitAllocEl, splitHowText } from './cinshow';
+import { MEETING_MAPS } from '../../world/meeting';
 
 /** said：画面の中だけのやり取り（意見を聞く・断られた頼み）。at は、その時の記録の数（チャットの中の位置） */
 /** said：チャットに差し込む一言（at＝その問題の記録の何番目の前か、q＝何問目。会場の出来事は cinhall.ts の chatSay から） */
@@ -240,7 +241,10 @@ function chatLines(v: CinView, ui: MatchUi): HTMLElement[] {
       if (counter) say(e.who, fl('counter', e.who, seed));
       else out.push(bubble(v, ui, e.who, fl(`${e.kind}${cap}`, e.who, seed), e.kind === 'offer' ? 'split' : 'fl'));
     } else if (e.kind === 'settled') {
-      out.push(h('div', { class: 'cin-sep gold' }, t(e.text === 'agreed' ? 'cin.split.settledOk' : 'cin.split.settledFb')));
+      // 決まり方の 1 行と、誰が何点もらったか（2026-12-18 本人の通し：分けた結果が見えなかった）
+      const byName = e.text === 'majority' ? (e.who === v.self ? t('cin.me') : name(e.who)) : '';
+      out.push(h('div', { class: 'cin-sep gold' }, splitHowText(e.text ?? 'fallback', byName, Number(e.info) || 0, e.info === 'late')));
+      if (v.split?.final) out.push(splitAllocEl([v.self as CharId, ...v.mates], v.split.final, (id) => ui.name(id), v.self as CharId));
     } else if (e.kind === 'pass' && e.who !== v.self && e.text !== 'out' && hashN(seed) % 10 < 5) {
       out.push(bubble(v, ui, e.who, fl('pass', e.who, seed, { n: nLetters }), 'fl'));
     } else if (e.kind === 'fix') {
@@ -440,7 +444,9 @@ async function proposeFlow(v: CinView, ui: MatchUi): Promise<void> {
 
 /** 意見を聞く（手番を使わない。返事は聞かれた人の今の考え。嘘もある） */
 async function askFlow(v: CinView, ui: MatchUi): Promise<void> {
-  const who = await choose<CharId | null>(t('cin.cmd.ask'), t('cin.askLead'), [...v.mates.map((m) => ({ label: ui.name(m), value: m as CharId | null })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
+  // 席を外している人（受付へ行った・部屋を出た・まだ部屋に戻っていない）は答えられない（2026-12-19 本人の通し：受付へ行ったレックスが答えた）
+  const here = (m: CharId) => !v.live || (!v.away.includes(m) && !v.stepOut.includes(m) && (!v.myTeam || ui.state.actors[m]?.pos.room === MEETING_MAPS[v.myTeam]));
+  const who = await choose<CharId | null>(t('cin.cmd.ask'), t('cin.askLead'), [...v.mates.map((m) => ({ label: ui.name(m), value: m as CharId | null, ...(here(m) ? {} : { disabled: true, hint: t('cin.ask.away') }) })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
   if (!who) return;
   const L = ui.local as Local;
   // 聞くのは、いま主人公が見ている答えについて（2026-12-04 本人の実機：4 文字のタブで聞いても 6 文字の答えが返ってきた。相手の向いている答えの画面で考えていた）
@@ -902,7 +908,7 @@ function giftBtn(v: CinView, ui: MatchUi, ctl: Child[]): void {
 
 /** 全員の順位の一覧（同じチームの人は光で囲む、密約の相手は印） */
 function standList(v: CinView, ui: MatchUi): HTMLElement {
-  return h('div', { class: 'cin-stand' }, [...v.players].sort((a, b) => (v.pts[b] ?? 0) - (v.pts[a] ?? 0)).map((p, i) => h('div', { class: `cin-srow ${v.teamOf[p] ? TEAM_CLS[v.teamOf[p]] : ''}${v.deals.includes(p) ? ' deal' : ''}${v.myTeam && v.teamOf[p] === v.myTeam ? ' mine' : ''}` },
+  return h('div', { class: 'cin-stand', style: colRows(v.players.length) }, [...v.players].sort((a, b) => (v.pts[b] ?? 0) - (v.pts[a] ?? 0)).map((p, i) => h('div', { class: `cin-srow ${v.teamOf[p] ? TEAM_CLS[v.teamOf[p]] : ''}${v.deals.includes(p) ? ' deal' : ''}${v.myTeam && v.teamOf[p] === v.myTeam ? ' mine' : ''}` },
     h('span', null, `${i + 1}`), face(p, 'xs'), h('span', { class: 'cin-sname' }, p === v.self ? t('cin.me') : ui.name(p)), v.teamOf[p] ? h('small', { class: 'cin-tm' }, v.teamOf[p]) : null, h('b', null, String(v.pts[p] ?? 0)))));
 }
 

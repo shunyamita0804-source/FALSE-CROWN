@@ -252,7 +252,8 @@ export function hsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
             const said: string[] = [];
             await talk.groupPropose(here, (who, line) => {
               said.push(t('hs.group.said', { name: shortName(s, who), line }));
-              text.textContent = said.join('\n');
+              // 箱には今話している人の 1 文だけ（2026-12-19 本人「2行出てるの嫌です」）
+              text.textContent = said[said.length - 1];
               speaking = who;
               for (const el of people.querySelectorAll('.strat-person')) el.classList.toggle('speaking', el.getAttribute('data-id') === who);
             });
