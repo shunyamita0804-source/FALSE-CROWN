@@ -4,9 +4,12 @@
  * 口調の型しか無い台詞が残っていないかを数える。落ちたら `python3 scripts/persona/sheet.py <id>` で抜けた行だけ書き出し、
  * 書いて `--merge` で src/data/persona/<id>.json に足す（すでにある行は出ないので二度書かない）。
  */
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { POOL_IDS } from '../src/data/characters';
 import { PERSONA } from '../src/npc/persona';
+import { PERSONA_POOLS } from '../src/npc/lineCtx';
 import lifeAfter from '../src/data/life_after.json';
 import talkEvents from '../src/data/talk_events.json';
 import jobReact from '../src/data/job_reactions.json';
@@ -43,6 +46,22 @@ function missing(npc: string): string[] {
   return out;
 }
 
+// 口調の型（`鍵@型`）の文言の族。族＝鍵の末尾の .数字 を外した物（lineCtx.ts familyOf と同じ）
+const STYLE_FAMILIES: string[] = (() => {
+  const dir = join(__dirname, '../src/locales/ja');
+  const fams = new Set<string>();
+  for (const f of readdirSync(dir)) {
+    if (!f.endsWith('.json') || f.endsWith('_lines.json')) continue;
+    const d = JSON.parse(readFileSync(join(dir, f), 'utf8')) as Record<string, unknown>;
+    for (const k of Object.keys(d)) if (k.includes('@')) fams.add(k.split('@')[0].replace(/\.\d+$/, ''));
+  }
+  return [...fams];
+})();
+// 今は遊べない競技（heist は lineup.json で休止中。scripts/persona/sheet.py の DEAD と同じ）
+const DEAD = ['heist.'];
+// これから人ごとに書く族（書き終えたら消す。2026-12-18 の順番：インサイト → ラスト・サバイバル → フォールス・ハンド）
+const PENDING = ['cin.', 'ls.say.', 'fh.say.'];
+
 describe('人ごとの台詞の抜け', () => {
   for (const npc of POOL_IDS) {
     it(npc, () => {
@@ -50,6 +69,15 @@ describe('人ごとの台詞の抜け', () => {
       expect(m, `抜け ${m.length} 行（scripts/persona/sheet.py ${npc}）: ${m.slice(0, 8).join(', ')}`).toEqual([]);
     });
   }
+  it('口調の型しか無い文言の族が残っていない（書きかけの競技を除く）', () => {
+    const skip = (f: string) => DEAD.some((p) => f.startsWith(p)) || PENDING.some((p) => f.startsWith(p));
+    const out: string[] = [];
+    for (const npc of POOL_IDS) {
+      const m = STYLE_FAMILIES.filter((f) => !skip(f) && !PERSONA_POOLS[npc]?.[f]);
+      if (m.length) out.push(`${npc} ${m.length}（python3 scripts/persona/sheet.py --lines ${npc}）: ${m.slice(0, 5).join(', ')}`);
+    }
+    expect(out).toEqual([]);
+  });
   it('ファイルの人は全員、参加者の一覧にいる（名前の打ち間違い）', () => {
     for (const npc of Object.keys(PERSONA)) expect(POOL_IDS as readonly string[]).toContain(npc);
   });

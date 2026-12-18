@@ -25,6 +25,8 @@ import cheerPools from '../locales/ja/cheer_lines.json';
 // ラスト・サバイバルの人ごとの台詞（ls.say.*、2026-12-14）
 import lsPools from '../locales/ja/ls_lines.json';
 import { heroAlt } from './heroAlt';
+// 1 人 1 ファイルの人ごとの台詞（data/persona/<id>.json の lines。2026-12-18）
+import { isPersonaClose, PERSONA } from './persona';
 
 type Vars = Record<string, string | number>;
 /** 場面の札と塩。subj は話題の人（提案した人・報告した人など）の内部 ID */
@@ -36,6 +38,7 @@ const POOLS: Record<string, Record<string, string[]>> = (() => {
   for (const src of [pools, pmPools, cheerPools, lsPools] as unknown as Record<string, Record<string, string[]> | string>[]) {
     for (const [npc, fams] of Object.entries(src)) if (typeof fams === 'object') out[npc] = { ...(out[npc] ?? {}), ...fams };
   }
+  for (const [npc, f] of Object.entries(PERSONA)) if (f.lines) out[npc] = { ...(out[npc] ?? {}), ...f.lines };
   return out;
 })();
 let ctxFn: CtxFn | null = null;
@@ -71,7 +74,8 @@ export function personaLine(key: string, npc: string, vars: Vars, me = 'あな�
   const p = POOLS[npc];
   if (!p) return null;
   const fam = familyOf(key);
-  const base = p[fam];
+  // 仲良し段で言い方が変わる人（ココの「分かりました」→「分かった」など）は `族#close` を丸ごと使う
+  const base = (isPersonaClose(npc) && p[`${fam}#close`]) || p[fam];
   if (!base) return null;
   const ctx = ctxFn?.(npc, vars) ?? null;
   const seed = `${key}|${npc}|${Object.keys(vars).sort().map((k) => `${k}=${vars[k]}`).join(',')}|${ctx?.salt ?? ''}`;
