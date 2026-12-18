@@ -2728,7 +2728,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     else if (meal && mate(meal.who) && meal.who !== 'hero') { topic = 'mealFail'; speaker = al.find((x) => x !== meal.who) ?? speaker; vars.name = name(meal.who!); }
     else if (needSaid.get(low) !== s.stage && (minG(low) < 12 || (lsDanger(s.p[low].g) === 'danger' && needOk(low)) || (lsDanger(s.p[low].g) !== 'safe' && needOk(low) && hashOf('low', s.stage) % 2 === 0))) { topic = 'low'; speaker = low; vars.room = roomName(needRoom(low)); needSaid.set(low, s.stage); }
     if (topic === 'fine') { const d = dailyScript(al, 'end'); if (d) return d; }
-    const expr = topic === 'grudge' || topic === 'defied' ? 'wary' : topic === 'thanks' || topic === 'cooked' ? 'smile' : topic === 'sick' ? 'pale' : exprFor(speaker);
+    const expr = topic === 'grudge' || topic === 'defied' ? 'wary' : topic === 'thanks' || topic === 'cooked' ? 'smile' : topic === 'sick' ? (sick?.who === speaker ? 'pale' : 'sad') : exprFor(speaker);
     // 体調を崩した本人が主人公なら、仲間が気づかう形（self）。仲間なら本人のつぶやき
     const key = topic === 'sick' ? lsKey('ev.end.sick', sick?.who === 'hero' && 'hero') : lsKey(`ev.end.${topic}`, ...(topic === 'thanks' || topic === 'grudge' || topic === 'defied' ? rel(speaker, 'hero') : []));
     return { tag: t('ls.up.end', { n: s.stage }), speaker, lines: [{ who: speaker, text: tl(key, speaker, vars), expr }], picks: upPicks(topic === 'sick' && sick?.who === 'hero' ? 'end.sickHero' : `end.${topic}`, vars), vars };

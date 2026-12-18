@@ -93,7 +93,8 @@ export function newGameScreen(opts: { hideCast?: boolean } = {}): Promise<{ gend
   return new Promise((resolve) => {
     let layer: Layer;
     let gender: G2 = 'm';
-    let job = 'sales';
+    // はじめに選ばれている職業はフリーター（2026-12-18 本人。並びの左端と合わせる）
+    let job = 'freeter';
     let step: 1 | 2 = 1;
     let difficulty: Difficulty = G.meta.settings.difficulty;
     // 参加者：おまかせ（毎回の抽選）か、自分で選んだ 11 人（2026-12-06 本人。完成パックか参加者のカスタマイズを持っている時だけ）

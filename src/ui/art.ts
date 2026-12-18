@@ -46,7 +46,9 @@ export const EXPR_FALLBACK: Readonly<Record<string, readonly string[]>> = {
   sp_devil: ['smirk'], sp_dreamy: ['smile'], sp_smitten: ['smile'], sp_serious: ['resolve', 'normal'],
   sp_softsmile: ['smile'], sp_sharp: ['wary', 'think'], sp_sparkle: ['laugh', 'smile'], sp_hurt: ['sad'], sp_beckon: ['sp_devil', 'smirk'],
   sp_gentle: ['smile'], sp_tender: ['smile'], sp_charm: ['smirk', 'smile'], sp_honest: ['resolve', 'normal'], sp_puppy: ['laugh', 'smile'],
-  sp_fawn: ['smile'], sp_rage: ['anger'], sp_sneer: ['smirk'], sp_dere: ['blush', 'smile'], sp_fear: ['pale', 'surprise'],
+  sp_fawn: ['smile'], sp_rage: ['anger'], sp_sneer: ['smirk'], sp_dere: ['blush', 'smile'],
+  // 怯え（ワットだけの絵）が無い人は驚き。青ざめは本当に危ない時だけ（2026-12-18 本人）なので、ここからは落とさない
+  sp_fear: ['surprise'],
   // モニカの裏の顔（2026-12-17 依頼 M2）：sp_dark＝真顔で目のハイライトが消え口元だけ笑う、sp_cling＝泣いて縋る
   sp_dark: ['wary', 'smirk'], sp_cling: ['cry', 'sad'],
   ev_medal_trap: ['sp_devil', 'smirk'], ev_medal: ['smile'],
