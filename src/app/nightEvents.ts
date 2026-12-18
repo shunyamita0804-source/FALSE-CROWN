@@ -106,7 +106,7 @@ async function petition(p: NightPlan): Promise<void> {
     { label: P.sign, value: true, kind: 'primary' },
     { label: P.noSign, value: false, kind: 'secondary' },
   ], { cancel: false });
-  const voices: L[] = p.people.filter((n) => n !== p.host).slice(0, 3).map((n) => ({ s: n, t: (signers.includes(n) ? P.signYes : P.signNo)[styleOf(n)] ?? P.signYes.casual }));
+  const voices: L[] = p.people.filter((n) => n !== p.host).slice(0, 3).map((n) => ({ s: n, t: (() => { const m = signers.includes(n) ? P.signYes : P.signNo; return m[n] ?? m[styleOf(n)] ?? m.casual; })() }));
   await story([...voices, { s: 'narrator', t: P.screen }]);
   const enough = (signers.length + (heroSigned ? 1 : 0)) * 2 >= p.people.length + 1;
   if (!enough) {
@@ -122,7 +122,7 @@ async function petition(p: NightPlan): Promise<void> {
   ], { cancel: 'none' });
   const t = take === 'none' ? null : take;
   if (t === 'hero') await story([{ s: 'hero', t: P.heroTakes }, { s: 'host_observer', t: P.obsOk }]);
-  else if (t === 'host') await story([{ s: p.host, t: P.hostTakes[styleOf(p.host)] ?? P.hostTakes.casual }, { s: 'host_observer', t: P.obsOk }]);
+  else if (t === 'host') await story([{ s: p.host, t: P.hostTakes[p.host] ?? P.hostTakes[styleOf(p.host)] ?? P.hostTakes.casual }, { s: 'host_observer', t: P.obsOk }]);
   else await story([{ s: 'host_observer', t: P.obsNone }]);
   const end = resolvePetition(s, p, heroSigned, signers, t);
   await story([{ s: 'narrator', t: P.after[end] }]);

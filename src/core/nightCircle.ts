@@ -52,10 +52,10 @@ export const CIRCLE = data as unknown as {
 };
 export type VisitTopic = 'match' | 'tomorrow' | 'small';
 
-/** 話し方ごとの行（男女で変える行は <style>_f / <style>_m を先に見る） */
+/** 話し方ごとの行。人の id の行（男女で変える物は <id>_f / <id>_m）を先に、無ければ口調の型（<style>_f / <style>_m を先に見る）。2026-12-18 本人「型ではなく人それぞれに」 */
 export function byStyle(s: GameState, m: ByStyle, id: CharId): string {
   const st = styleOf(id);
-  return m[`${st}_${genderOf(s, id)}`] ?? m[st] ?? m.casual ?? m[`casual_${genderOf(s, id)}`] ?? Object.values(m)[0] ?? '';
+  return m[`${id}_${genderOf(s, id)}`] ?? m[id] ?? m[`${st}_${genderOf(s, id)}`] ?? m[st] ?? m.casual ?? m[`casual_${genderOf(s, id)}`] ?? Object.values(m)[0] ?? '';
 }
 
 /** 部屋着でいるか（生活棟の人だけ。シャワーを浴びた人から 21:00 に、21:30 には全員。消灯後も）。ui/art.ts の夜のギャップと同じ決まり */

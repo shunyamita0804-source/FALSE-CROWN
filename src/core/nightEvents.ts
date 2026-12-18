@@ -137,7 +137,7 @@ export function bluffClaims(s: GameState, p: NightPlan): BluffClaim[] {
   return [0, 1, 2].map((i) => {
     const by = p.people[i % p.people.length];
     const lieP = Math.max(0.15, Math.min(0.75, 0.4 + (v(by, 'scheming') - v(by, 'honesty')) * 0.05));
-    const tail = rng.pick(B.claimStyle[styleOf(by)] ?? B.claimStyle.casual);
+    const tail = rng.pick(B.claimStyle[by] ?? B.claimStyle[styleOf(by)] ?? B.claimStyle.casual);
     return { by, lie: rng.chance(lieP), text: `${B.claim[p.wing]}${tail}` };
   });
 }
@@ -218,7 +218,7 @@ export function radioSpeakers(_s: GameState, p: NightPlan): NpcId[] {
   return p.people.filter((n) => n !== p.host).slice(0, 2);
 }
 export function radioWord(s: GameState, p: NightPlan, n: NpcId, i: number): string {
-  const list = NIGHT_DATA.radio.word[styleOf(n)] ?? NIGHT_DATA.radio.word.casual;
+  const list = NIGHT_DATA.radio.word[n] ?? NIGHT_DATA.radio.word[styleOf(n)] ?? NIGHT_DATA.radio.word.casual;
   return fillNight(s, list[i % list.length], p);
 }
 export function resolveRadio(s: GameState, p: NightPlan, word: RadioWord): void {
