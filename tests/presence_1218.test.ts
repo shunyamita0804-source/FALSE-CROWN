@@ -147,3 +147,23 @@ describe('水回りの出来事の相手（2026-12-18）', () => {
     expect(hit).toBeGreaterThan(0);
   });
 });
+
+describe('違う棟の人は出てこない', () => {
+  it('空いた部屋のつぶやき（missOf）は、主人公と同じ棟の人だけ', async () => {
+    const { missOf } = await import('../src/core/lifeLate');
+    const s = at(3, CLOCK.bath);
+    s.day = 4;
+    const ids = aliveNpcs(s);
+    const gone = ids[0];
+    s.actors[gone].alive = false;
+    s.actors[gone].eliminatedDay = 3;
+    // つぶやきそうな人を全員奈落棟に
+    for (const id of ids.slice(1)) { s.actors[id].house = 'prison'; s.actors[id].rel[gone] = { ...(s.actors[id].rel[gone] ?? {}), like: 80 } as never; }
+    expect(missOf(s)).toBeNull();
+    const near = ids[1];
+    s.actors[near].house = 'living';
+    delete s.flags[`miss:${s.day}`];
+    const m = missOf(s);
+    if (m) expect(m.who).toBe(near);
+  });
+});

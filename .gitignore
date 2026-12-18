@@ -8,3 +8,4 @@ ios/App/App/public/
 .claude/worktrees/
 tests/out/
 __pycache__/
+dist2/

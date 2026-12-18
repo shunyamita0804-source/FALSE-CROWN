@@ -19,7 +19,7 @@ import { CLOCK, clockMinutes } from './clock';
 import { Rng } from './rng';
 import type { GameState } from './types';
 import { genderOf } from '../world/access';
-import { cubicleOf, freeCubicle } from '../world/toilet';
+import { cubicleOf } from '../world/toilet';
 import { engaged, inCubicle, summonable } from '../world/presence';
 import { HIDDEN } from '../data/characters';
 
@@ -177,9 +177,9 @@ export function washPlan(s: GameState, room: string, present: NpcId[]): WashPlan
     cands.push({ id: 'wc_broken', kind, room, a: pick(same(present)) });
     const a = pick(pool(same(present)).filter((n) => genderOf(s, n) === hg));
     // 紙がない：その人は個室の中から声をかける。この部屋の個室にもうこもっている人がいちばん自然。
-    // いなければ、見えない所の人が空いた個室にいたことにする（目の前に立っている人を個室へ移さない。2026-12-18）
+    // いなければ起きない（主人公の見ている前で、開いていた個室の扉が急に閉まって人が入っていることになるため。2026-12-18）
     const inHere = same(all).filter((n) => { const c = cubicleOf(s, n); return c?.room === room && (c.use.phase === 'use' || c.use.phase === 'close1') && !engaged(n); });
-    const paper = pick(inHere.length ? inHere : freeCubicle(s, room) ? wing.filter((n) => genderOf(s, n) === hg && callable(n)) : []);
+    const paper = pick(inHere);
     if (paper) cands.push({ id: 'wc_paper', kind, room, a: paper });
     // 洗面台は男女の中にある → 同じ性別の人だけ
     const b = pick(pool(same(present)).filter((n) => genderOf(s, n) === hg));

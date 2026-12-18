@@ -98,7 +98,8 @@ export function missOf(s: GameState): { who: NpcId; gone: NpcId; text: string } 
   let best: NpcId | null = null;
   let bestV: number = LATE.missLike;
   for (const id of aliveIds(s)) {
-    if (id === 'hero') continue;
+    // 同じ棟の人だけ（違う棟の人のつぶやきは、主人公には聞こえない。2026-12-18）
+    if (id === 'hero' || s.actors[id].house !== s.actors.hero.house) continue;
     const v = s.actors[id].rel[gone]?.like ?? 0;
     if (v >= bestV) { best = id as NpcId; bestV = v; }
   }

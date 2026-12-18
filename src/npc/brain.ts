@@ -29,6 +29,7 @@ import { remarkPair } from './pairRemarks';
 import { friendOf } from '../core/friendship';
 import { APPROACH, approachedRecently, noteAnyApproach, chatHazard, chatUrge, sociability, chatWants, heroStill, noteChat, noteHeroMotion } from '../core/approachChat';
 import { actorsIn, collisionOf, distance, homeSpot, moveActor, occupiedSet, seatUsable, setPathTo, setRouteTo, speedOf } from '../world/sim';
+import { justEntered } from '../world/presence';
 import { conditionSpeed } from '../core/lifeScenes';
 import { nightPeople } from '../core/nightOut';
 import { circleRoomFor, circleUtility, isCircleSeat } from '../core/nightCircle';
@@ -972,7 +973,7 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
             if (chatOnly && !heroStill(state)) {
               a.chatWait ??= state.simTime;
               if (state.simTime - a.chatWait > APPROACH.waitMs) { a.goal = undefined; a.chatWait = undefined; a.talkCd.hero = state.simTime + 40_000; }
-            } else if (!heroBusy && !a.step && chatOnly) {
+            } else if (!heroBusy && !a.step && chatOnly && !justEntered(state, id)) {
               // 雑談で来た人は、話題の話をする（競技の出来事への反応があれば、talkTo の始めに先に流れる）
               a.chatWait = undefined;
               a.goal = undefined;
@@ -992,7 +993,8 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
               // ほかの人が声をかけた・話し終えたばかり：続けざまには声をかけず、少し後にする
               a.goal = undefined;
               a.talkCd.hero = state.simTime + 30_000;
-            } else if (!heroBusy && !a.step) {
+            } else if (!heroBusy && !a.step && !hero.step && !justEntered(state, 'hero') && !justEntered(state, id)) {
+              // 主人公が扉を出入りした直後・1 歩の途中は声をかけない（出入りの瞬間に話が始まらない。2026-12-18）
               a.chatWait = undefined;
               const p = chooseProposal(state, id, 'hero', rng);
               a.talkCd.hero = state.simTime + CONFIG.npc.approachHeroCooldown;

@@ -40,6 +40,8 @@ async function makeSave({ day, phase, seed, gender }) {
     s.phase = 'morning';
     const ok = await autoAdvance(s, day, phase, { free: true });
     if (!ok) continue;
+    // 館内の案内（初めて棟に入った時）は自動では進められないので、済んだことにする
+    s.flags['tour:living'] = true; s.flags['tour:prison'] = true;
     saveGame(s);
     return { ok: true, house: s.actors.hero.house, tries: i + 1 };
   }
@@ -49,7 +51,7 @@ async function makeSave({ day, phase, seed, gender }) {
 async function installProbe(speed) {
   const X = await window.__fc.audit();
   const G = window.__fc.G, toilet = X, maps = X, dom = X, chars = X;
-  const A = (window.__aud = { events: [], issues: [], log: [], storyDepth: 0, open: [], entered: {}, rooms: {}, lastFade: 0, bubbles: {}, ticks: 0 });
+  const A = (window.__aud = { events: [], issues: [], log: [], storyDepth: 0, open: [], entered: {}, rooms: {}, lastFade: 0, bubbles: {}, ov: {}, fadedIn: {}, ticks: 0 });
   const NPC = new Set(chars.NPC_IDS ?? Object.keys(chars.NPC_BY_ID));
   const fadeOn = () => !!document.getElementById('fade')?.classList.contains('on');
   const mo = new MutationObserver(() => { if (fadeOn()) A.lastFade = performance.now(); });
@@ -75,7 +77,8 @@ async function installProbe(speed) {
       if (!w.alive) bad.push('dead');
       if (w.room !== hero.pos.room) bad.push('room');
       if (w.cub && w.cub !== 'walk') bad.push('cubicle');
-      if (w.room === hero.pos.room && (w.step || w.ago < 600)) bad.push('moving');
+      // 1 歩の途中か、扉を通って入ってきた直後（暗転の間に置かれた人は除く）
+      if (w.room === hero.pos.room && (w.step || (w.ago < 600 && !A.fadedIn[id]))) bad.push('moving');
       if (w.room === hero.pos.room && ((w.x === hero.pos.x && w.y === hero.pos.y) || w.step === `${hero.pos.x},${hero.pos.y}`)) bad.push('overlap');
       if (w.house && hero.house && w.house !== hero.house && !G.merge && !G.hall && !G.gather && !['rules', 'main', 'reward', 'gather', 'gatherPrison', 'prison', 'elimination'].includes(s.phase)) bad.push('wing');
       w.bad = bad;
@@ -107,12 +110,18 @@ async function installProbe(speed) {
       const prev = A.rooms[id];
       if (prev && prev !== a.pos.room) {
         A.entered[id] = s.simTime;
+        A.fadedIn[id] = performance.now() - A.lastFade < 900 || fadeOn();
         const seen = id !== 'hero' && (prev === hero.pos.room || a.pos.room === hero.pos.room);
         const faded = performance.now() - A.lastFade < 900 || fadeOn();
         const viaDoor = where === 'tick' && doorTile(a.pos.room, a.pos.x, a.pos.y);
-        if (seen && !faded && !viaDoor && G.fieldActive && G.fieldVisible && !G.cutscene && a.alive) A.issues.push({ kind: 'pop', id, from: prev, to: a.pos.room, heroRoom: hero.pos.room, t: Math.round(s.simTime), day: s.day, phase: s.phase, where, at: frames(), modal: dom.anyModal() });
+        if (seen && !faded && !viaDoor && G.fieldActive && G.fieldVisible && !G.cutscene && a.alive) A.issues.push({ kind: 'pop', id, from: prev, to: a.pos.room, x: a.pos.x, y: a.pos.y, heroRoom: hero.pos.room, t: Math.round(s.simTime), day: s.day, phase: s.phase, where, at: frames(), modal: dom.anyModal() });
       }
       A.rooms[id] = a.pos.room;
+      // 主人公と同じマスに立っている（座っている人・個室にこもっている人は除く）。同じ人は 5 秒に 1 度だけ数える
+      if (where === 'tick' && id !== 'hero' && a.alive && a.pos.room === hero.pos.room && !a.seat && !hero.seat && a.pos.x === hero.pos.x && a.pos.y === hero.pos.y) {
+        const c = toilet.cubicleOf(s, id);
+        if (!(c && c.use.phase !== 'walk') && !(A.ov[id] > s.simTime - 5000) && G.fieldActive && G.fieldVisible && !G.cutscene) { A.ov[id] = s.simTime; A.issues.push({ kind: 'overlap', id, room: a.pos.room, x: a.pos.x, y: a.pos.y, t: Math.round(s.simTime), day: s.day, phase: s.phase, heroStep: !!hero.step, step: !!a.step }); }
+      }
       if (id !== 'hero' && a.bubble && A.bubbles[id] !== a.bubble) {
         A.bubbles[id] = a.bubble;
         const c = toilet.cubicleOf(s, id);
@@ -146,9 +155,12 @@ async function installClicker(seed) {
     const top = dom.topLayer();
     if (!top) return;
     const el = top.el;
+    // 会話の窓（コマンドが並んでいる）は閉じる。台詞の欄を押しても進まないので先に
+    const cmd = el.querySelector('.talk-cmdrow');
+    if (cmd && cmd.offsetParent !== null) { const x = el.querySelector('.btn-x'); if (x) { x.click(); return; } }
     const box = [...el.querySelectorAll('.dlg-box')].pop();
     if (box) { box.click(); return; }
-    if (top.name === 'talk' || el.querySelector('.talk-cmdrow')) { const x = el.querySelector('.btn-x'); if (x) { x.click(); return; } }
+    if (top.name === 'talk') { const x = el.querySelector('.btn-x'); if (x) { x.click(); return; } }
     const btns = [...el.querySelectorAll('button:not([disabled])')].filter((b) => b.offsetParent !== null && !/タイトル|削除|消す|ショップ/.test(b.textContent || ''));
     const choices = btns.filter((b) => b.closest('.choices'));
     const list = choices.length ? choices : btns;
@@ -221,7 +233,7 @@ async function installWalker(seed) {
   for (let day = d0; day <= d1; day++) {
     for (const phase of PHASES) {
       if (day === 1 && phase === 'morning') continue;
-      for (let k = 0; k < SEEDS; k++) {
+      for (let k = Number(process.env.SEED_FROM || 0); k < SEEDS; k++) {
         const seed = day * 100 + k * 7 + PHASES.indexOf(phase);
         const gender = k % 2 ? 'f' : 'm';
         const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
@@ -250,6 +262,7 @@ async function installWalker(seed) {
             st = await page.evaluate(() => { const s = window.__fc.G.state; return s ? { day: s.day, phase: s.phase, left: Math.round(s.phaseLeft), t: Math.round(s.simTime) } : null; });
             if (!st || st.day !== day || (phase === 'house' && !['house', 'watch', 'gatherPrison', 'prison'].includes(st.phase)) || (phase === 'night' && st.phase !== 'night') || (phase === 'curfew' && st.phase !== 'curfew') || (phase === 'morning' && st.phase !== 'morning')) break;
           }
+          if (process.env.SHOT) await page.screenshot({ path: `/tmp/audit_${day}_${phase}_${k}.jpg`, type: 'jpeg', quality: 60 });
           const A = await page.evaluate(() => ({ events: window.__aud.events, issues: window.__aud.issues, ticks: window.__aud.ticks, log: window.__aud.log.slice(-30) }));
           const run = { day, phase, seed, gender, house: made.house, end: st, ms: Date.now() - start, events: A.events.length, issues: A.issues.length, errs: errs.slice(0, 5), ticks: A.ticks };
           all.runs.push(run);
