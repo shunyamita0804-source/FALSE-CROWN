@@ -12,6 +12,8 @@ function classify(r) {
   for (const e of r.events) {
     let bad = [...new Set(e.who.flatMap((w) => w.bad))];
     if (offstage(e)) bad = bad.filter((b) => b !== 'room' && b !== 'cubicle');
+    // 館を出る前のインタビュー（奈落棟の告白部屋の一枚絵。脱落した本人が話す）は別の場所の場面
+    if ((e.at || []).some((f) => /InterviewScene/.test(f))) bad = bad.filter((b) => b !== 'room' && b !== 'dead');
     if (e.depth > 0 && !(e.outer || []).some((o) => String(o).startsWith('talk:'))) bad.push('nested');
     if (!bad.length) continue;
     const at = (e.at || []).map((s) => s.split(' ')[0]).filter((x) => !/check|eval|playStory|talkTo|^async$|^Object\.tick$/.test(x)).slice(0, 2).join('>');

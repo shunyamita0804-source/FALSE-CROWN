@@ -84,7 +84,7 @@ import { nightEventHolding, nightEventTick } from './nightEvents';
 import { circleDone, visitDue, wearingNight } from '../core/nightCircle';
 import { nightCircleHolding, nightCircleTick } from './nightCircle';
 import { washHolding, washTick } from './washEvents';
-import { noteSeen } from '../world/presence';
+import { inCubicle, noteSeen } from '../world/presence';
 import { afterShow, confessionTick, goukonTick, showHoldAt, showTalk, showTalkDue, showTick, tvHolding } from './tvshow';
 
 /** 夜の大きなイベントが始まる直前か最中。この間は NPC から主人公へ話しかけない */
@@ -367,6 +367,8 @@ export const G = {
   interact(target: Target, quiet = false): void {
     const s = G.state;
     if (!s || !target || !G.fieldActive || anyModal()) return;
+    // 個室に出入りしている途中・こもっている人には話しかけない（扉はノックで。2026-12-18）
+    if (target.kind === 'npc' && target.id !== 'hero' && inCubicle(s, target.id)) return;
     // オープニングの到着（玄関ホールからゲームホールへ歩く）：ゲームホールへの道の扉と芳名帳だけ（app/arrival.ts）
     if (G.arrival && arrivalInteract(target, quiet)) return;
     // 集合移動中：会場への道の扉だけ通れる。人には短い一言、ほかの物は「今は集合が先だ」
