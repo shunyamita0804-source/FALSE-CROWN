@@ -176,6 +176,9 @@ html[data-ui-assets~="panel/dialogue"] .dlg-box { background: none; border: 48px
 .dlg-add { margin-top: .5em; padding-top: .4em; border-top: 1px solid rgba(214,177,90,.25); }
 .dlg-add .who { color: #d6b15a; margin-right: .6em; font-size: .85em; }
 .dlg-add.stage { color: #a9a8b8; font-style: italic; }
+/* 1 つの箱に 1 文だけ出し、続きは押して次へ（2026-12-19）。続きがある間はコマンドの並びを隠す（× は残す） */
+.dlg-stage { color: #a9a8b8; font-style: italic; }
+.talk-menu.beat-wait { visibility: hidden; pointer-events: none; }
 .dlg-text.narration { font-family: var(--serif); color: #e6dcc4; }
 /* 会って話す場面の「押して次へ」（2026-12-16 本人「タップしてセリフが次に行くように」） */
 .dlg-tapnext { display: inline-block; margin-left: 0.4em; color: var(--gold, #d8b45a); font-size: 0.8em; animation: dlg-tapnext 1s ease-in-out infinite; }

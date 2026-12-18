@@ -225,7 +225,10 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     /** 相手から近づいて話しかけてきた（生活中）：最初に「ねぇねぇ」などの呼びかけ。声が届くまでは文字だけ（2026-11-30 本人の依頼） */
     const approached = opts.event?.type === 'approach' && !opts.pair;
     let calling = false;
+    /** 呼びかけの一言を出した後、持ちかけの話は押してから（incoming の最初で待つ） */
+    let callHold = false;
     const line = (key: LineKey, vars: { x?: string } = {}, expr?: string) => {
+      dropBeats();
       const seen = ATTITUDE[key];
       if (seen) observeAttitude(s, npc, seen[0], seen[1] ? key : undefined);
       // 仲良し段（友好度 40〜）は、あいさつ・2 回目のあいさつ・別れ際の言い方が変わる（2026-12-03）
@@ -291,29 +294,84 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       return true;
     };
     /**
-     * あいさつの後に続ける一言（約束・インサイトの出来事・速報の応援など）：あいさつの声を止めず、字幕はあいさつの下に足す。
+     * 台詞は 1 つの箱に 1 文だけ。続きの文は、押してから次の台詞として出す（2026-12-19 本人「2行出てるの嫌です。
+     * 1文目を出して、タップしてから2文目をバッと一文で出すように。全セリフ」。前はあいさつの下に線を引いて 2 行目を重ねていた）。
+     * 続きが残っている間はコマンドの並びを隠し（× は残す）、押すと次の文。別の台詞（raw・line）が出たら、残りは捨てる
+     */
+    type Beat = { text: string; stage: boolean; expr?: string };
+    const beatQ: Beat[] = [];
+    let beatGen = 0;
+    let beatRun: Promise<void> | null = null;
+    /** 押すまで待つ（▼ の印）。別の台詞に替わった・会話が閉じた時は false */
+    const waitBeatTap = (gen: number) => new Promise<boolean>((res) => {
+      const mark = h('span', { class: 'dlg-tapnext', 'aria-hidden': 'true' }, '▼');
+      text.append(mark);
+      const scr = text.closest('.dlg-screen') as HTMLElement | null;
+      scr?.classList.add('tapwait');
+      let iv = 0;
+      let to = 0;
+      const done = (ok: boolean) => { mark.remove(); scr?.classList.remove('tapwait'); document.removeEventListener('pointerup', onUp, true); window.clearInterval(iv); window.clearTimeout(to); res(ok); };
+      const onUp = (e: Event) => {
+        const el = e.target as HTMLElement | null;
+        if (!el || el.closest('button, .talk-x, .choose, .overlay:not(.dlg-screen)')) return;
+        if (!el.closest('.dlg-screen')) return;
+        Sound.se('page');
+        done(true);
+      };
+      // 開いたその押し（会話を開いた指を離した時）で進まないように、少しおいてから受け付ける
+      to = window.setTimeout(() => { if (!closed) document.addEventListener('pointerup', onUp, true); }, 250);
+      iv = window.setInterval(() => { if (closed || gen !== beatGen) done(false); }, 120);
+    });
+    const showBeat = (b: Beat) => {
+      const stage = b.stage || /^[（(]/.test(b.text.trim());
+      text.replaceChildren(stage ? h('span', { class: 'dlg-stage' }, b.text) : b.text);
+      if (b.expr) setBust(portrait, npc, b.expr);
+    };
+    const pumpBeats = (): Promise<void> => {
+      if (beatRun) return beatRun;
+      if (!beatQ.length) return Promise.resolve();
+      menu.classList.add('beat-wait');
+      beatRun = (async () => {
+        // 会話を開いた時の組み立て（呼びかけの文の差し込みなど）が済むまで待つ
+        await Promise.resolve();
+        while (beatQ.length && !closed) {
+          const gen = beatGen;
+          if ((text.textContent ?? '').trim() && !(await waitBeatTap(gen))) break;
+          if (closed || gen !== beatGen) break;
+          showBeat(beatQ.shift()!);
+        }
+        beatQ.length = 0;
+        menu.classList.remove('beat-wait');
+        beatRun = null;
+      })();
+      return beatRun;
+    };
+    /** 残っている続きの文を捨てる（新しい台詞を出す時） */
+    const dropBeats = () => {
+      if (!beatQ.length && !beatRun) return;
+      beatQ.length = 0;
+      beatGen++;
+    };
+    /** 1 つの文字列の中の改行ごとに、別の台詞に分ける */
+    const splitLines = (str: string) => str.split('\n').map((x) => x.trim()).filter(Boolean);
+    /**
+     * あいさつの後に続ける一言（約束・インサイトの出来事・速報の応援など）：あいさつの声を止めず、押してから次の台詞として出す。
      * 前は字幕を差し替えて声も止めていたので、DAY1 の後などは話しかけても無音になっていた（2026-12-12）
      */
-    const follow = (str: string, expr = 'normal') => {
-      addBeat([{ text: str, stage: false }]);
-      setBust(portrait, npc, expr);
+    const follow = (str: string, expr = 'normal') => addBeat(splitLines(str).map((x) => ({ text: x, stage: false, expr })));
+    /** 最初の一言のあとに続く一言：押してから次の台詞として出す。地の文（括弧）は薄く斜めに出す（2026-12-10 本人「誰が言ってるの？」） */
+    const addBeat = (beats: Beat[]): Promise<void> => {
+      for (const b of beats) if (b.text.trim()) beatQ.push(b);
+      return pumpBeats();
     };
-    /**
-     * 最初の一言のあとに続く一言：別の段にして、地の文（括弧）は薄く斜めに出す（2026-12-10 本人「誰が言ってるの？」）。
-     * 話者名は、すぐ上が地の文の時だけ付ける。上もその人のセリフなら、名札と同じ名前が2つ並ぶだけなので付けない（2026-12-16 本人の指摘）
-     */
-    const addBeat = (beats: { text: string; stage: boolean }[]) => {
-      for (const b of beats) {
-        const stage = b.stage || /^[（(]/.test(b.text.trim());
-        const last = text.lastElementChild;
-        const prevStage = last ? last.classList.contains('stage') : /^[（(]/.test((text.textContent ?? '').trim());
-        text.append(h('div', { class: stage ? 'dlg-add stage' : 'dlg-add' }, stage || !prevStage ? null : h('b', { class: 'who' }, def.short), b.text));
-      }
-    };
-    const raw = (str: string, expr = 'normal') => {
+    /** 台詞を出す。改行で区切った 2 文目からは、押してから次の台詞として出す */
+    const raw = (str: string, expr = 'normal'): Promise<void> => {
       stopVoice();
-      text.textContent = str;
+      dropBeats();
+      const [first = '', ...rest] = splitLines(str);
+      text.textContent = first;
       setBust(portrait, npc, expr);
+      return rest.length ? addBeat(rest.map((x) => ({ text: x, stage: false }))) : Promise.resolve();
     };
     /** いまの場所と、そこで使える話の範囲（生活棟・個室・奈落棟・競技ごと） */
     const whereLabel = () => {
@@ -490,14 +548,16 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         // 尊敬が低い時の「脅威には見えない」は、言われても嫌なだけで話が広がらないので出さない（2026-12-15 本人）
         rv >= 60 ? { text: tn('chat.respect', npc), stage: false } : null,
       ].filter((x): x is { text: string; stage: boolean } => !!x && !!x.text);
-      addBeat(add);
+      await addBeat(add);
+      if (closed) return;
       // 近況（前日の結果）とパズルの話（DAY1 試作の交流時間）も、雑談の中で 1 度に話す（会話コマンドを減らす。本人の要望 2026-11-30）
       // パズルの話は、その人とその日はじめて雑談した時だけ（毎回同じ話が続いてくどい。本人の指摘 2026-11-30）
       const pk = `puzzleTalk:${s.day}:${npc}`;
       const puzzle = puzzleTime() && !s.flags[pk] ? testTalk(s, npc).slice(0, 2) : [];
       if (puzzle.length) s.flags[pk] = true;
       const extra = tp ? [] : [...newsLines(), ...puzzle];
-      addBeat(extra.map((x) => ({ text: x, stage: false })));
+      await addBeat(extra.map((x) => ({ text: x, stage: false })));
+      if (closed) return;
       // 相手からの質問（DAY が進むほど増える。1 日 1 人 1 問）
       const q = !inMatch && !strat ? nextQuestion(s, npc) : null;
       if (q) {
@@ -515,7 +575,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       // 裏ゲームの手掛かり：相手が自分で調べて知っている書き込みを、雑談のついでに話す（誰でも、何度でも。関係の値は動かさない）
       const share = bgClueToTell(s, npc);
       if (share) {
-        addBeat([{ text: t('bg.tell', { text: s.infos[share]?.text ?? '' }), stage: false }]);
+        void addBeat([{ text: t('bg.tell', { text: s.infos[share]?.text ?? '' }), stage: false }]);
         learn(s, 'hero', share, npc, 1);
         if (syncClues(s).length) toast(t('bg.noted'), 'good');
       }
@@ -574,7 +634,11 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
             absorb(s, 'hero', i.id, npc, Math.min(0.85, (A.knows[i.id]?.conf ?? 0.6) * 0.9));
             if (ans.kind === 'price') markTell(s, npc, 'hero', i.id, { paid: true });
           }
-          raw(ans.infos.map((i) => `「${i.text}」`).join('\n'), 'think');
+          const said = ans.infos.map((i) => `「${i.text}」`).join('\n');
+          void raw(said, 'think');
+          // 答えは人を選ぶ画面の上にまとめて出す（箱の台詞は 1 文ずつ）
+          last = { who: target, text: said };
+          continue;
         }
         last = { who: target, text: text.textContent ?? '' };
       }
@@ -1050,7 +1114,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       ], { cancel: null, pauses: false });
       if (pick === 'how' && last) {
         line(last.complete ? 'stage_good' : 'stage_bad');
-        text.textContent += `\n${t('strat.howPublic', { n: results![npc].length, pts: last.base + last.speed + last.team })}`;
+        await addBeat([{ text: t('strat.howPublic', { n: results![npc].length, pts: last.base + last.speed + last.team }), stage: false }]);
       } else if (pick === 'hint') {
         const a = answerHint(s, npc, 'hero', rngOf(s));
         line(a === 'yes' ? 'hint_yes' : a === 'no' ? 'hint_no' : 'hint_vague');
@@ -1218,9 +1282,14 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
 
     /** NPC から持ちかけられた提案 */
     const incoming = async (p: Proposal) => {
+      if (callHold) {
+        callHold = false;
+        await waitBeatTap(beatGen);
+        if (closed) return;
+      }
       const priceIn = Math.max(0, -p.payNow);
       const offerOut = Math.max(0, p.payNow);
-      if (p.kind === 'pledge' && isProto(s) && s.day === 1 && s.tiePriority && !s.today.mainRanking) raw(`${testTalk(s, npc)[0]}\n${gateLine(npc, 'test_recruit')}`, 'normal');
+      if (p.kind === 'pledge' && isProto(s) && s.day === 1 && s.tiePriority && !s.today.mainRanking) await raw(`${testTalk(s, npc)[0]}\n${gateLine(npc, 'test_recruit')}`, 'normal');
       else if (p.kind === 'pledge' && pairMatchPlayers(s)?.includes(npc) && pairMatchPlayers(s)?.includes('hero')) raw(pairLine(s, s.day, npc, 'offer'), 'normal');
       else if (p.kind === 'pledge') line('pledge_offer');
       else if (p.kind === 'alliance') line('alliance_offer');
@@ -1269,7 +1338,8 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       window.setTimeout(() => { if (!closed) document.addEventListener('pointerup', onUp, true); }, 250);
       iv = window.setInterval(() => { if (closed) done(); }, 250);
     });
-    const hallApi = { say: (str: string, expr = 'normal') => { refreshInfo(); raw(str, expr); }, close: () => close(), next: tapNext };
+    // 続きの文が残っていれば、それを出し切ってから押すのを待つ
+    const hallApi = { say: (str: string, expr = 'normal') => { refreshInfo(); void raw(str, expr); }, close: () => close(), next: async () => { await pumpBeats(); await tapNext(); } };
     G.heroBusy = true;
     hold();
     s.flags[`heroMet_${npc}`] = true;
@@ -1334,7 +1404,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     }
     // インサイトの出来事（密約・同じチームだったこと）：次に話した時に一度だけ（core/cin_social.ts）
     const cr = !inMatch && !opts.event ? takeCinRemark(s, npc) : null;
-    if (cr) follow(cr.text, cr.mood);
+    const crShown = cr ? follow(cr.text, cr.mood) : null;
     // 奈落マッチの速報を見ている人：一度だけ「誰を応援してる？」（ui/cheer.ts、2026-12-05 本人）
     const bcc = !cr && !inMatch && !strat && !opts.event?.proposal && wantsCheerTalk(npc);
     // 奈落マッチの敗退者と仲の良かった人が、その夜一人で落ち込んでいる（app/prisonOut.ts）
@@ -1370,15 +1440,32 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     if (approached) {
       calling = true;
       stopVoice();
+      const greetShown = (text.textContent ?? '').trim();
       const cc = closeLine(s, npc, 'callout');
-      // 初めての 1 対 1 で職業の一言を出した時は、呼びかけの声だけ鳴らして字幕は職業の一言の1行のまま（2026-12-17 本人）
-      if (cc && playLineVoice(npc, cc.src, undefined, FORCE)) { if (!jobShown) text.textContent = cc.text; }
-      // 呼びかけ（ねえねえ・なあ など）は一言集から段に合わせて（字幕もその一言に）。録っていなければ今までの呼びかけの声
+      let call: string;
+      // 呼びかけ（ねえねえ・なあ など）：声の文に字幕をそろえる。一言集から段に合わせて、録っていなければ今までの呼びかけの声
+      if (cc && playLineVoice(npc, cc.src, undefined, FORCE)) call = cc.text;
       else {
         const hk = getLang() === 'ja' ? playHitokoto(npc, hkSlot(s, npc, 'call'), s.hero.gender, undefined, FORCE) : null;
-        if (hk) { if (!jobShown) text.textContent = hk; }
-        else playVoice(npc, 'callout', undefined, FORCE);
+        if (hk) call = hk;
+        else {
+          playVoice(npc, 'callout', undefined, FORCE);
+          const clip = voiceClip(npc, 'callout');
+          call = cc ? cc.text : clip && getLang() === 'ja' ? clip.text : say(s, npc, 'callout');
+        }
       }
+      // 初めての 1 対 1 で職業の一言を出した時は、呼びかけの声だけ鳴らして字幕は職業の一言の1行のまま（2026-12-17 本人）。
+      // それ以外は呼びかけを出し、押してからあいさつ（前は呼びかけとあいさつを 1 つの箱に 2 行で重ねていた。2026-12-19 本人「全セリフ」）
+      if (!jobShown && call.trim()) {
+        text.textContent = call;
+        // 持ちかけの話がある時は、あいさつの代わりに、押してから持ちかけの一言（incoming）
+        if (!opts.event?.proposal && greetShown && greetShown !== call.trim()) {
+          beatQ.unshift({ text: greetShown, stage: false });
+          void pumpBeats();
+        }
+      }
+      callHold = !!opts.event?.proposal && !!(text.textContent ?? '').trim();
+      calling = false;
     }
     if (opts.event?.proposal) void incoming(opts.event.proposal).then(() => !closed && buildMenu());
     else if (hall && opts.hallOpening && hall.hooks.opening) { buildMenu(); void hall.hooks.opening(npc, hallApi).then(() => !closed && buildMenu()); }
@@ -1391,7 +1478,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       return { ...cheerApi, raw: (str: string, expr = 'normal') => {
         if (!first) return raw(str, expr);
         first = false;
-        if (!mood) return follow(str, expr);
+        if (!mood || beatQ.length || beatRun) return follow(str, expr);
         text.textContent = str;
         setBust(portrait, npc, expr);
         if (getLang() === 'ja') playHitokoto(npc, hkEmo('sad'), s.hero.gender, undefined, FORCE);
@@ -1401,19 +1488,12 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     if (mourn) void mournTalk(npc, openApi(true)).then(() => !closed && buildMenu());
     if (cr && cr.replies.length) {
       const body = cr.text;
-      void choose(t('cin.rpTitle'), body, [...cr.replies.map((r) => ({ label: t(`cin.rp.${cr.kind}.${r.id}`), value: r }))], { cancel: cr.replies[0], pauses: false }).then((r) => {
+      // 話題の台詞を押して読んでから、返事を選ぶ
+      void (crShown ?? Promise.resolve()).then(() => closed ? null : choose(t('cin.rpTitle'), body, [...cr.replies.map((r) => ({ label: t(`cin.rp.${cr.kind}.${r.id}`), value: r }))], { cancel: cr.replies[0], pauses: false }).then((r) => {
         if (closed || !r) return;
-        raw(answerCinRemark(s, npc, cr.kind, r), r.mood);
+        void raw(answerCinRemark(s, npc, cr.kind, r), r.mood);
         refreshInfo();
-      });
-    }
-    if (approached) {
-      // 声の台詞と字幕をそろえる（日本語で声がある時は、声の文。無ければ台詞の表から）
-      const clip = voiceClip(npc, 'callout');
-      const cc = closeLine(s, npc, 'callout');
-      const call = cc ? cc.text : clip && getLang() === 'ja' ? clip.text : say(s, npc, 'callout');
-      text.textContent = `${call}\n${text.textContent ?? ''}`;
-      calling = false;
+      }));
     }
   });
 }

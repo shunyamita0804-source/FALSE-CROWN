@@ -33,7 +33,7 @@ const NEAR = 5;
 let busy = false;
 
 /** その人を部屋に留める（「…」の吹き出しつき）。まだ部屋にいなければ、主人公から見えない時だけ移す */
-function holdIn(s: GameState, npc: NpcId, room: string): boolean {
+function holdIn(s: GameState, npc: NpcId, room: string, dry = false): boolean {
   const a = s.actors[npc];
   const hero = s.actors.hero;
   if (!a?.alive) return false;
@@ -42,9 +42,14 @@ function holdIn(s: GameState, npc: NpcId, room: string): boolean {
     // 個室にこもっている人・ほかの出来事に出ている人・さっきまで主人公が見ていた人は移さない（2026-12-18 本人「ありえない状態で」：
     // トイレの出来事に出ている最中の人を、話し込む部屋へ連れて行ってしまっていた）
     if (!summonable(s, npc, room)) return false;
+    if (dry) return true;
     placeIn(s, npc, room);
   } else if (inCubicle(s, npc) || engaged(npc)) return false;
+  if (dry) return true;
   a.busyUntil = s.simTime + HOLD;
+  // この部屋の出来事に出ている間は、ほかの出来事（トイレの「出られない」など）に呼ばない（2026-12-19 本人の指摘：
+  // 「ワットとココが話し込んでいる」の知らせの直後に、女性トイレの中からココの声。話し込む場面に留めていたココを、トイレへ呼んでいた）
+  a.sceneUntil = s.simTime + HOLD;
   a.goal = undefined;
   a.path = [];
   a.route = [];
@@ -98,8 +103,8 @@ export function lifeSceneTick(): void {
   const st = todaysPair(s);
   if (st && !st.done) {
     const ids = membersOf(st);
-    // 全員を留める（一人でも留められなければ、その時は始めない）
-    const held = ids.map((n) => holdIn(s, n, st.room)).every(Boolean);
+    // 全員を留める（一人でも留められなければ、その時は始めない。先に全員を確かめ、一人だけ部屋へ移すことはしない）
+    const held = ids.every((n) => holdIn(s, n, st.room, true)) && ids.map((n) => holdIn(s, n, st.room)).every(Boolean);
     if (held && !st.told && inOwnWing(s) && s.actors.hero.pos.room !== st.room) {
       st.told = true;
       toast(ids.length === 2
@@ -136,6 +141,7 @@ function release(s: GameState, ...ids: NpcId[]): void {
     const a = s.actors[id];
     if (!a) continue;
     a.busyUntil = s.simTime + 1500;
+    a.sceneUntil = undefined;
     a.bubble = undefined;
   }
 }

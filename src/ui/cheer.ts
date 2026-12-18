@@ -128,7 +128,7 @@ function reactionText(s: GameState, npc: NpcId, r: CheerReaction, x: CharId): st
   return tn(`bcc.${r}`, npc, { x: shortName(s, x), fav: fav ? shortName(s, fav) : '' });
 }
 
-export interface CheerTalkApi { raw: (text: string, expr?: string) => void; refresh: () => void; closed: () => boolean }
+export interface CheerTalkApi { raw: (text: string, expr?: string) => void | Promise<void>; refresh: () => void; closed: () => boolean }
 
 /**
  * 「誰を応援してる？」のやり取り（1 日に 1 人 1 度）。
@@ -151,7 +151,9 @@ export async function cheerTalk(npc: NpcId, api: CheerTalkApi): Promise<void> {
     return;
   }
   const q = tn('bcc.q', npc);
-  api.raw(q, 'normal');
+  // あいさつの後、押してから問いかけの台詞。読んでから答えを選ぶ
+  await api.raw(q, 'normal');
+  if (api.closed()) return;
   const players = cheerPlayers(s).filter((p) => p !== npc);
   let asked = false;
   let body = q;
