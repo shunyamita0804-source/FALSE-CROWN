@@ -320,8 +320,18 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
       if (hasPortrait) setBust(portrait, l.speaker, l.expr ?? opts.expr ?? 'normal');
       name.style.display = who ? '' : 'none';
       name.textContent = who;
-      text.className = `dlg-text${l.speaker === 'narrator' ? ' narration' : ''}`;
-      setRichText(text, l.text);
+      text.className = `dlg-text${l.speaker === 'narrator' ? ' narration' : ''}${l.letter ? ' letter' : ''}`;
+      if (l.letter) {
+        // 手紙：宛名は左上、本文はまん中、差出人は右下（2026-12-18 本人）
+        const f = l.letter.from;
+        clear(text);
+        const body = h('div', { class: 'letter-body' });
+        setRichText(body, l.text);
+        text.append(
+          h('div', { class: 'letter-to' }, l.letter.to),
+          body,
+          h('div', { class: 'letter-from' }, f.ruby ? h('ruby', null, f.name, h('rt', null, f.ruby)) : f.name, f.rest ? ` ${f.rest}` : ''));
+      } else setRichText(text, l.text);
       // 返事かどうかは、この台詞を出す前の番で決める（地の文の後の台詞も、その出来事への返事とみなす）
       reply = isReply(l.speaker);
       speak(l);

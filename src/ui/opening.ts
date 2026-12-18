@@ -12,7 +12,7 @@ import { assetUrl, availableAssets } from '../assets/registry';
 import { CONFIG, FINAL_DAY } from '../data/config';
 import { fillNames } from '../data/characters';
 import { lineText } from '../i18n/data';
-import { t } from '../i18n/i18n';
+import { getLang, t } from '../i18n/i18n';
 import { choose, fade, h, preloadScene } from './dom';
 import data from '../data/opening.json';
 import { HERO_JOBS, JOB_QUESTION, jobText, jobsFor } from '../core/heroJob';
@@ -25,7 +25,7 @@ interface Motive { id: string; label: string; line: string; e?: string }
 interface JobStep { bg?: string; lines?: RawLine[]; invitation?: boolean; motive?: boolean }
 interface JobScene { invitation?: string; motiveSet?: string; motives?: Record<string, Motive>; steps: JobStep[] }
 export interface OpeningData {
-  hero: { bg: string; pre: RawLine[]; invitation: { cg: string; text: string }; mid: RawLine[]; question: string; motives: Motive[]; post: RawLine[];
+  hero: { bg: string; pre: RawLine[]; invitation: { cg: string; to: string; text: string; fromName: string; fromRuby?: string; from: string }; mid: RawLine[]; question: string; motives: Motive[]; post: RawLine[];
     motiveSets?: Record<string, Motive[]>; jobScenes?: Record<string, JobScene> };
   morning: { cg: string; lines: RawLine[] };
   voiceGain?: Record<string, number>;
@@ -48,6 +48,16 @@ const voiceOf = (id?: string): StoryLine['voice'] => {
 };
 
 export const toLines = (raw: RawLine[]): StoryLine[] => raw.map((l) => ({ speaker: l.s, text: fillOpening(G.state?.hero.gender === 'f' && l.f ? l.f : l.t), expr: l.e, voice: voiceOf(l.v) }));
+
+/**
+ * 招待状の文面（2026-12-18 本人）：宛名は左上、本文は全部まん中、右下に「FALSE CROWN スタッフより」。
+ * FALSE CROWN はアルファベットのまま、上に小さくカタカナのふりがな（日本語の時だけ）
+ */
+const invitationLine = (): StoryLine => {
+  const v = OPENING.hero.invitation;
+  const ja = getLang() === 'ja';
+  return { speaker: 'narrator', text: fillOpening(v.text), letter: { to: fillOpening(v.to), from: { name: v.fromName, ruby: ja ? v.fromRuby : undefined, rest: fillOpening(v.from) } } };
+};
 
 /** 絵（背景・一枚絵）の名前が届いていれば使う */
 const bgOf = (name: string): string | undefined => (assetUrl(`backgrounds/${name}`) ? name : undefined);
@@ -134,7 +144,7 @@ export async function openingScreen(): Promise<{ motive: string | null; job: str
     for (const st of js.steps) {
       if (skipped) break;
       if (st.bg) { last = bgName(st.bg); await story(toLines(st.lines ?? []), last); }
-      else if (st.invitation) { Sound.se('cardSlide'); await still(jsInvitation, [{ speaker: 'narrator', text: fillOpening(H.invitation.text) }]); }
+      else if (st.invitation) { Sound.se('cardSlide'); await still(jsInvitation, [invitationLine()]); }
       else if (st.motive) await askMotive(list, last);
     }
     await story(toLines(H.post), last);
@@ -143,7 +153,7 @@ export async function openingScreen(): Promise<{ motive: string | null; job: str
     await story(toLines(H.pre), room());
     if (!skipped) {
       Sound.se('cardSlide');
-      await still(invitation, [{ speaker: 'narrator', text: fillOpening(H.invitation.text) }]);
+      await still(invitation, [invitationLine()]);
     }
     await story(toLines(H.mid), room());
     await askMotive(H.motives, room());

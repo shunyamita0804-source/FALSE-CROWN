@@ -177,6 +177,13 @@ html[data-ui-assets~="panel/dialogue"] .dlg-box { background: none; border: 48px
 .dlg-add .who { color: #d6b15a; margin-right: .6em; font-size: .85em; }
 .dlg-add.stage { color: #a9a8b8; font-style: italic; }
 .dlg-text.narration { font-family: var(--serif); color: #e6dcc4; }
+/* 招待状（2026-12-18 本人）：宛名は左上、本文は全部まん中、差出人は右下。FALSE CROWN の上に小さくカタカナのふりがな */
+.dlg-text.letter { white-space: normal; }
+.dlg-text.letter .letter-to { text-align: left; margin-bottom: 0.45em; }
+.dlg-text.letter .letter-body { text-align: center; white-space: pre-wrap; }
+.dlg-text.letter .letter-from { text-align: right; margin-top: 0.2em; padding-right: 1.6em; line-height: 2.1; }
+.dlg-text.letter .letter-from ruby { ruby-position: over; letter-spacing: 0.04em; }
+.dlg-text.letter .letter-from rt { font-size: 0.5em; letter-spacing: 0.08em; color: #cdbf9f; }
 /* 会って話す場面の「押して次へ」（2026-12-16 本人「タップしてセリフが次に行くように」） */
 .dlg-tapnext { display: inline-block; margin-left: 0.4em; color: var(--gold, #d8b45a); font-size: 0.8em; animation: dlg-tapnext 1s ease-in-out infinite; }
 @keyframes dlg-tapnext { 0%, 100% { transform: translateY(0); opacity: 1; } 50% { transform: translateY(3px); opacity: 0.55; } }
@@ -4884,6 +4891,9 @@ html[data-ui-assets~="v11/cin/cn_team_a"] .cin-bond-tm { padding-left: 24px; } h
 /* ---- 参加者登録（見た目と職業・名前と難易度）とショップ（2026-12-04） ---- */
 /* 枠の高さは職業で変わらない（説明の欄はいちばん長い職業の高さ）。画面が縦に足りない時は、大きな立ち絵が縮んで枠を画面に収める（2026-12-05） */
 .rg-panel { box-sizing: border-box; max-height: 100%; }
+/* 鍵の職業を押した時の案内（下の帯の左。右上のお知らせだと性別の札に重なった、2026-12-18） */
+.rg-panel .rg-hint { margin-right: auto; align-self: center; max-width: 60%; padding: 6px 14px; border: 1px solid var(--gold-dim); border-left: 4px solid var(--gold); border-radius: 6px; background: rgba(10,14,30,0.94); font-size: 0.92em; line-height: 1.35; opacity: 0; transform: translateY(4px); transition: opacity 200ms ease, transform 200ms ease; pointer-events: none; }
+.rg-panel .rg-hint.show { opacity: 1; transform: none; }
 .rg-panel .panel-body { padding: 12px 18px; display: flex; flex-direction: column; overflow: hidden; }
 .rg-look { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(230px, 31%) 1fr; grid-template-rows: minmax(0, 1fr); gap: 16px; align-items: stretch; }
 .rg-preview { display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 0; }
