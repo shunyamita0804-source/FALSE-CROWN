@@ -3,7 +3,7 @@ import { TB, tbAvailable, tbHonesty, tbBeliefs, type TbState } from '../src/matc
 import { ALL_IDS, type CharId } from '../src/data/characters';
 import { Rng } from '../src/core/rng';
 import { buildCtx } from '../src/core/runner';
-import { deskPay, deskRoom } from '../src/core/desk';
+import { deskPay } from '../src/core/desk';
 import { freshState } from './helpers';
 const ps=ALL_IDS.slice(0,6), A=ps[0], B=ps[1];
 function start(seed=1,n=6){const s=TB.init(ALL_IDS.slice(0,n),Rng.from(seed),{priority:ALL_IDS.slice(0,n)}) as TbState;for(const p of s.players)TB.submit(s,p,{t:'prefer',role:null});return s;}
@@ -20,7 +20,7 @@ describe('トラップ・ボックスの決まり',()=>{
  it('自動対戦でも各試合の希望代を6回払え、二重精算せず元のmatchを戻す',()=>{const g=freshState(98);g.day=7;const old=g.match;for(const p of ps)g.actors[p].pieces=20;const s=TB.init(ps,Rng.from(98),{bank:Object.fromEntries(ps.map(p=>[p,20]))}) as TbState;for(let i=0;i<3000&&!TB.done(s);i++){const p=TB.pending(s)[0];TB.submit(s,p,s.phase==='preference'?{t:'prefer',role:'saboteur'}:TB.defaultMove(s,p));TB.settle!(g,s);TB.settle!(g,s);}expect(TB.done(s)).toBe(true);for(const p of ps)expect(g.actors[p].pieces).toBe(14);expect(s.charges).toHaveLength(36);expect(g.match).toBe(old);});
  it('真の同盟とhonestToには虚偽の回答をしない',()=>{const g=freshState(9),ctx=buildCtx(g,B,'tb',Rng.from(2));ctx.trueAllies=[A];expect(tbHonesty(ctx,A)).toBe(1);ctx.trueAllies=[];ctx.honestTo=[A];expect(tbHonesty(ctx,A)).toBe(1);});
  it('保存復帰後も同じ手で同じ状態になる',()=>{const s=next(start(44)),copy=JSON.parse(JSON.stringify(s));const m=TB.defaultMove(s,s.holder);TB.submit(s,s.holder,m);const m2=TB.defaultMove(copy,copy.holder);expect(m2).toEqual(m);TB.submit(copy,copy.holder,m2);expect(copy).toEqual(s);});
- it('同点は大会優先順位。窓口はtbのみ6枚、他競技は3枚',()=>{const s=start();s.priority=[...ps].reverse();expect(TB.ranking(s).flat()).toEqual([...ps].reverse());const g=freshState(9);g.match={id:'tb',day:7,kind:'main',players:ps,state:s} as any;g.actors[A].pieces=20;for(let i=0;i<6;i++)expect(deskPay(g,A,1,'tb:role')).toBe(true);expect(deskRoom(g,A)).toBe(0);expect(deskPay(g,A,1,'tb:role')).toBe(false);g.match.id='ct';expect(deskRoom(g,A)).toBe(3);});
+ it('同点は大会優先順位。窓口の1試合の上限は無い（12-15 本人、手持ちの分だけ払える）',()=>{const s=start();s.priority=[...ps].reverse();expect(TB.ranking(s).flat()).toEqual([...ps].reverse());const g=freshState(9);g.match={id:'tb',day:7,kind:'main',players:ps,state:s} as any;g.actors[A].pieces=8;for(let i=0;i<8;i++)expect(deskPay(g,A,1,'tb:role')).toBe(true);expect(deskPay(g,A,1,'tb:role')).toBe(false);expect(g.actors[A].pieces).toBe(0);});
 });
 describe('12-17 会話の作り直し',()=>{
  it('質問は鍵の持ち主だけ・手番の時間内なら何回でも・同じ札は1手番1回・時間切れの後は聞けない',()=>{const s=next(start(5));s.holder=A;expect(TB.validate(s,B,{t:'ask',to:A,index:0})).toBe(false);TB.submit(s,A,{t:'ask',to:B,index:0});TB.submit(s,B,{t:'answer',kind:'unknown'});expect(TB.validate(s,A,{t:'ask',to:B,index:0})).toBe(false);TB.submit(s,A,{t:'ask',to:B,index:1});TB.submit(s,B,{t:'answer',kind:'unknown'});expect(TB.validate(s,A,{t:'ask',to:ps[2],index:0})).toBe(true);TB.timeUp!(s);expect(TB.validate(s,A,{t:'ask',to:ps[2],index:0})).toBe(false);expect(TB.validate(s,A,{t:'open',to:ps[2],index:0})).toBe(true);});

@@ -218,6 +218,7 @@ export interface ArkcState {
   reason?: string;
   preferences: Partial<Record<CharId, ArkcRole>>;
   balances: Partial<Record<CharId, number>>;
+  /** 役職の希望の代金を払う人（希望を出した全員。当落は関係ない、2026-12-15 本人）／払い終えた人 */
   charged: CharId[];
   settled: CharId[];
   /**
@@ -470,19 +471,23 @@ export function arkcSlots(n: number): ArkcRole[] {
   while (out.length < n) out.push("citizen");
   return out;
 }
-/** 役職の希望：メダル 1 枚、当たった時だけ払う。感染者・協力者・医師だけ。定員を超えたら希望者の中で抽選（設計書 8 章） */
+/**
+ * 役職の希望：メダル 1 枚。感染者・協力者・医師だけ。定員を超えたら希望者の中で抽選（設計書 8 章）。
+ * 代金は希望を出した時点で払う。抽選に外れても戻らない（2026-12-15 17:33 本人。前は当たった時だけ払っていた）
+ */
 export function arkcAssign(s: ArkcState, heroPreference?: ArkcRole): void {
   if (s.assigned) return;
   if (heroPreference && heroPreference !== "citizen" && (s.balances.hero ?? 0) >= 1) s.preferences.hero = heroPreference;
+  for (const id of s.players)
+    if (s.preferences[id] && (s.balances[id] ?? 0) >= 1 && !s.charged.includes(id)) s.charged.push(id);
   const slots = arkcSlots(s.players.length);
   const assigned = new Set<CharId>();
   for (const role of ["killer", "accomplice", "knight"] as ArkcRole[]) {
     const capacity = slots.filter((x) => x === role).length;
-    const winners = rng(s).shuffle(s.players.filter((id) => s.preferences[id] === role && (s.balances[id] ?? 0) >= 1)).slice(0, capacity);
+    const winners = rng(s).shuffle(s.players.filter((id) => s.preferences[id] === role && s.charged.includes(id))).slice(0, capacity);
     for (const id of winners) {
       arkcP(s, id).role = role;
       assigned.add(id);
-      s.charged.push(id);
       slots.splice(slots.indexOf(role), 1);
     }
   }
@@ -1498,7 +1503,7 @@ export const ARKC: MatchEngine<ArkcState, ArkcMove, ArkcView> = {
     return s;
   },
   settle(game, s) {
-    // 役職の希望（当たった人）と携帯ライトの代金は、受付に払う（1 試合 3 枚までの上限も同じ。core/desk.ts）
+    // 役職の希望（希望を出した人全員。外れても払う）と携帯ライトの代金は、受付に払う（core/desk.ts）
     for (const id of s.charged)
       if (!s.settled.includes(id)) {
         if (!game.actors[id] || !deskPay(game, id, 1, "arkc:role")) continue;

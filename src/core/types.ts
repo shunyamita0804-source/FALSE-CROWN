@@ -247,7 +247,7 @@ export interface GameState {
   seen: string[];
   /** 取得済み報酬（二重取り防止） */
   claimed: string[];
-  /** 競技の窓口（受付）でこの試合に使ったメダル（1 試合 CONFIG.economy.deskCapPerMatch 枚まで。core/desk.ts、2026-12-15） */
+  /** 競技の窓口（受付）でこの試合に使ったメダル（記録だけ。1 試合の上限は 2026-12-15 に廃止。core/desk.ts） */
   deskSpent?: { key: string; by: Partial<Record<CharId, number>> };
   history: DayRecord[];
   match: MatchSlot | null;

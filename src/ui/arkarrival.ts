@@ -20,7 +20,6 @@ import {
 } from "../matches/ark_deduction";
 import { ark2RoleCard, ark2Asset } from "./games/arkdeduction";
 import { ARKC, ARKC_ROLE, ARKC_RULES, arkcAssign, arkcGiveLight, isArkChase, type ArkcRole, type ArkcState } from "../matches/ark_chase";
-import { deskRoom } from "../core/desk";
 import { arkcRoleCard } from "./games/arkchase";
 import { moveActor, placeIn, setRouteTo, setPathTo, speedOf } from "../world/sim";
 import { reserveSeat,seatTile,sitDown } from '../world/seats';
@@ -38,7 +37,7 @@ import { setScreenProvider } from "./worldscreen";
 import { mainScreenPreview, mainZoomLabels, screenZoom, releaseZoom } from "./asmbrief";
 import "./games/ark.css";
 
-/** PANDEMIC ARK 新（追いかけっこ版、2026-12-12）の役職の希望：メダル1枚・当選した時だけ払う・定員内で抽選（設計書 8 章） */
+/** PANDEMIC ARK 新（追いかけっこ版、2026-12-12）の役職の希望：メダル1枚・希望した時点で払う（外れても戻らない、2026-12-15 本人）・定員内で抽選（設計書 8 章） */
 async function arkcRolePreference(slot: MatchSlot): Promise<void> {
   const st = slot.state;
   if (!isArkChase(st) || st.assigned) return;
@@ -58,7 +57,7 @@ async function arkcRolePreference(slot: MatchSlot): Promise<void> {
       h("div", { class: "overlay ark2-choice" },
         h("div", { class: "panel" },
           h("h2", null, "非公開の役職希望"),
-          h("p", null, "メダル1枚。当選した場合だけ払います。定員を超えたら抽選、外れたら残りの役職へランダム。"),
+          h("p", null, "メダル1枚。希望を出した時点で払います（外れても戻りません）。定員を超えたら抽選、外れたら残りの役職へランダム。"),
           h("div", { class: "ark2-choice-options" },
             (["killer", "accomplice", "knight"] as ArkcRole[]).map((role) =>
               h("div", { class: "col", style: "align-items:center;gap:10px;max-width:230px" },
@@ -79,14 +78,13 @@ async function arkcRolePreference(slot: MatchSlot): Promise<void> {
 
 /**
  * 携帯ライト（2026-12-15 本人、メダルの使い道）：受付でメダル 1 枚。この試合のあいだ見える範囲が少し広い（9 → 11 マス）。
- * 役職の希望で払う分（当たった時）を残して払える時だけ出す。買ったことは周りに見えない
+ * 役職の希望で払う分を残して払える時だけ出す。買ったことは周りに見えない
  */
 async function arkcLightOffer(st: ArkcState): Promise<void> {
   const game = G.state!;
   const owe = st.charged.includes("hero") && !st.settled.includes("hero") ? 1 : 0;
   const have = game.actors.hero.pieces - owe;
-  const room = deskRoom(game, "hero") - owe;
-  if (st.lights?.includes("hero") || have < ARKC_RULES.lightCost || room < ARKC_RULES.lightCost) return;
+  if (st.lights?.includes("hero") || have < ARKC_RULES.lightCost) return;
   const buy = await choose<boolean>(t("arkc.light.title"), h("div", { class: "col", style: "gap:6px" },
     h("div", null, t("arkc.light.text", { from: ARKC_RULES.sight, to: ARKC_RULES.sight + ARKC_RULES.lightBonus })),
     h("div", { class: "dim small" }, t("arkc.light.note", { n: have }))), [
