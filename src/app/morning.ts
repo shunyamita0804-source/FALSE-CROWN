@@ -13,6 +13,7 @@ import { fmtClock, clockMinutes } from '../core/clock';
 import { shortName } from '../core/state';
 import { MORNING, alarmChoices, asleep, chatLine, heroWake, knockWake, morningOf } from '../core/morning';
 import { actorsIn } from '../world/sim';
+import { inCubicle } from '../world/presence';
 import { homeOf, isCell } from '../world/rooms';
 import type { NpcId } from '../data/characters';
 
@@ -56,7 +57,7 @@ export function morningTick(): void {
   if (!s || s.phase !== 'morning' || s.day <= 1 || clockMinutes(s) >= MORNING.until) return;
   if (s.simTime < nextChat) return;
   nextChat = s.simTime + MORNING.chatEvery;
-  const here = actorsIn(s, s.actors.hero.pos.room).filter((a) => a.id !== 'hero' && a.alive && !asleep(s, a.id) && !(a.bubble && a.bubble.until > s.simTime));
+  const here = actorsIn(s, s.actors.hero.pos.room).filter((a) => a.id !== 'hero' && a.alive && !asleep(s, a.id) && !inCubicle(s, a.id) && !(a.bubble && a.bubble.until > s.simTime));
   if (!here.length) return;
   const a = here[chatCount++ % here.length];
   const text = chatLine(s, a.id as NpcId, chatCount);

@@ -59,7 +59,7 @@ export async function missScene(): Promise<void> {
   if (!m) return;
   const gone = shortName(s, m.gone);
   await G.ui.playStory([
-    { speaker: 'narrator', text: t('late.missNarr', { name: shortName(s, m.who), gone }) },
+    { speaker: 'narrator', text: t(s.actors.hero.house === 'prison' ? 'late.missNarrPrison' : 'late.missNarr', { name: shortName(s, m.who), gone }) },
     { speaker: m.who, text: fillLine(m.text.replace(/\{gone\}/g, gone)), expr: 'sad' },
   ]);
   G.save();

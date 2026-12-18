@@ -6,6 +6,7 @@
 import { isLover, loverEventDue } from '../core/lover';
 import { playLoverEvent } from './lover';
 import { G } from './game';
+import { freezeCast } from '../world/presence';
 import { fillLine, toStory } from './life';
 import { choose, h, toast } from '../ui/dom';
 import { shortName } from '../core/state';
@@ -63,11 +64,14 @@ export function nightCircleTick(): void {
 async function play(kind: CircleKind, members: NpcId[]): Promise<void> {
   busy = true;
   G.heroBusy = true;
+  // 話の間は輪の人をその場に留める（2026-12-18）
+  freezeCast(members, true);
   try {
     if (kind === 'cards') await cards(members);
     else await talk(kind, members);
     G.save();
   } finally {
+    freezeCast(members, false);
     busy = false;
     G.heroBusy = false;
   }
@@ -216,6 +220,7 @@ export async function nightVisitScene(owner: NpcId): Promise<void> {
   const V = CIRCLE.visit;
   busy = true;
   G.heroBusy = true;
+  freezeCast([owner], true);
   try {
     // 恋人の部屋：はじめての訪問は恋人の場面（各 1 パターン。app/lover.ts）
     if (isLover(s, owner) && loverEventDue(s, 'room')) {
@@ -240,6 +245,7 @@ export async function nightVisitScene(owner: NpcId): Promise<void> {
     ]);
     G.save();
   } finally {
+    freezeCast([owner], false);
     busy = false;
     G.heroBusy = false;
   }

@@ -16,6 +16,7 @@ import {
 } from '../core/birthday';
 import { todaysTalk, type TalkPlan } from '../core/talkEvents';
 import type { NpcId } from '../data/characters';
+import { assemble, castReady, comeIn, release } from './stage';
 
 type L = { s: string; t: string; e?: string };
 let busy = false;
@@ -75,6 +76,8 @@ export function birthdayTick(): void {
   const key = `${s.day}`;
   if (!armed || armed.key !== key) { armed = { key, at: s.simTime }; return; }
   if (s.simTime - armed.at < DELAY) return;
+  // 言い出し役と主役が、その部屋にいるか見えない所から呼べるまで待つ（2026-12-18）
+  if (!castReady(s, [b.org, b.who], arrowRoom(b.wing ?? 'living'), s.simTime - armed.at - DELAY)) return;
   armed = null;
   void party();
 }
@@ -92,14 +95,22 @@ async function party(): Promise<void> {
   if (!b?.who || !b.org) return;
   busy = true;
   G.heroBusy = true;
+  let cast: NpcId[] = [];
   try {
     s.flags[`big:${s.day}`] = 'birthday';
     const org = b.org;
     const who = b.who;
     const O = orgLines(org);
     const R = reactLines(who);
+    const room = arrowRoom(b.wing ?? 'living');
+    // 言い出し役は先に部屋で待っている。主役は「入ってきた」の所で、入口から入ってくる（前は別の部屋にいるまま祝われていた。2026-12-18）
+    cast = await assemble(s, [org], room);
+    const [open0, ...openRest] = BDAY.partyOpen.map((t: string) => ({ s: 'narrator', t: fillBday(s, t, b) }));
+    if (open0) await G.ui.playStory(toStory([open0]));
+    if (s.actors[who].pos.room !== room) comeIn(s, who, room);
+    cast.push(...await assemble(s, [who], room));
     await G.ui.playStory(toStory([
-      ...BDAY.partyOpen.map((t) => ({ s: 'narrator', t: fillBday(s, t, b) })),
+      ...openRest,
       { s: org, t: fillBday(s, O.start, b), e: 'smile' },
       { s: org, t: fillBday(s, O.cheer, b), e: 'smile' },
       { s: who, t: b.leaked ? R.knew : R.surprise, e: b.leaked ? 'smile' : 'surprise' },
@@ -116,6 +127,7 @@ async function party(): Promise<void> {
     toast(`${shortName(s, who)}の誕生日を祝った。手帳に記録した`, 'good', 3000);
     G.save();
   } finally {
+    release(s, cast);
     busy = false;
     G.heroBusy = false;
   }

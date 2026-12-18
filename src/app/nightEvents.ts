@@ -12,6 +12,7 @@ import {
 } from '../core/nightEvents';
 import { SPEECH_STYLE } from '../npc/speech';
 import type { NpcId } from '../data/characters';
+import { assemble, castReady, release } from './stage';
 
 type L = { s: string; t: string; e?: string };
 const DELAY = 2500;
@@ -30,20 +31,26 @@ export function nightEventTick(): void {
   if (!p || s.actors.hero.pos.room !== p.room) { armed = null; return; }
   if (!armed || armed.key !== p.key) { armed = { key: p.key, at: s.simTime }; return; }
   if (s.simTime - armed.at < DELAY) return;
+  // 言い出し役と集まる人が、その部屋にいるか見えない所から呼べるまで待つ（別の部屋にいるのに誘ってこない。2026-12-18）
+  if (!castReady(s, [p.host, ...p.people], p.room, s.simTime - armed.at - DELAY)) return;
   armed = null;
   delete s.flags.devNight;
   void play(p);
 }
 
 async function play(p: NightPlan): Promise<void> {
+  const s = G.state!;
   busy = true;
   G.heroBusy = true;
+  let cast: NpcId[] = [];
   try {
+    cast = await assemble(s, [p.host, ...p.people], p.room);
     if (p.kind === 'bluff') await bluff(p);
     else if (p.kind === 'petition') await petition(p);
     else await radio(p);
     G.save();
   } finally {
+    release(s, cast);
     busy = false;
     G.heroBusy = false;
   }
