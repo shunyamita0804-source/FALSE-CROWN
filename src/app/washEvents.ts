@@ -70,7 +70,8 @@ function stage(p: WashPlan, vest: string): boolean {
       const inner = GROUP_OF(vest).find((r) => r !== vest && r.endsWith(genderOf(s, n) === 'f' ? '_female' : '_male'));
       // もう中の個室にこもっている人はそのまま（出られない間に出てこないよう、こもる時間を延ばす）
       if (inner && a.pos.room === inner && inCubicle(s, n)) { lingerInCubicle(s, n, 40_000); continue; }
-      if (inner && a.pos.room !== inner) placeIn(s, n, inner);
+      // 中の個室にこもっていたことにする（空きが無ければ中の部屋に）。主人公からは見えない所
+      if (inner && !placeInCubicle(s, n, inner, 40_000) && a.pos.room !== inner) placeIn(s, n, inner);
     } else if (p.id !== 'sh_forgot' && a.pos.room !== hero.pos.room) placeIn(s, n, hero.pos.room, { x: hero.pos.x + 1, y: hero.pos.y });
   }
   return true;

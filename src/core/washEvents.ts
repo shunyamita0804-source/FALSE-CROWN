@@ -19,7 +19,7 @@ import { CLOCK, clockMinutes } from './clock';
 import { Rng } from './rng';
 import type { GameState } from './types';
 import { genderOf } from '../world/access';
-import { cubicleOf } from '../world/toilet';
+import { cubicleOf, toiletRoomFor } from '../world/toilet';
 import { engaged, inCubicle, summonable } from '../world/presence';
 import { HIDDEN } from '../data/characters';
 
@@ -189,7 +189,9 @@ export function washPlan(s: GameState, room: string, present: NpcId[]): WashPlan
     // 鍵が壊れて出られない（異性。主人公が男性なら女性トイレの中から。主人公は前室で声を聞く）
     // 異性用の中の個室にもうこもっている人がいれば、その人。いなければ見えない所の人（2026-12-18）
     const stuckIn = all.filter((n) => genderOf(s, n) !== hg && WASH.x_stuck.people[n] && inCubicle(s, n) && !engaged(n));
-    const x = pick(stuckIn.length ? stuckIn : wing.filter((n) => genderOf(s, n) !== hg && WASH.x_stuck.people[n] && callable(n)));
+    // 呼ぶ人は異性用の中へ移すので、主人公の目の前（前室）にいる人は使わない（目の前から消えるため）
+    const inside = (n: NpcId) => s.actors[n].pos.room !== heroRoom && free(n) && summonable(s, n, toiletRoomFor(s, n, genderOf(s, n)));
+    const x = pick(stuckIn.length ? stuckIn : wing.filter((n) => genderOf(s, n) !== hg && WASH.x_stuck.people[n] && inside(n)));
     if (x) cands.push({ id: 'x_stuck', kind, room, a: x });
   }
   if (!cands.length) return null;
