@@ -16,6 +16,8 @@ import { tn } from '../npc/speech';
 import { observeAttitude } from '../npc/social';
 import { choose } from '../ui/dom';
 import { actorsIn } from '../world/sim';
+import { inCubicle } from '../world/presence';
+import { assemble, release } from './stage';
 
 const say = (npc: CharId, key: string, x: CharId, expr: string): StoryLine => ({ speaker: npc, text: tn(key, npc, { x: shortName(G.state!, x) }), expr });
 
@@ -44,6 +46,8 @@ export async function nightOutScenes(): Promise<void> {
   }
   // 2. 応援していた人が負けた
   const c = consoler(s, out);
+  // 「そっと隣に来た」：言う人を主人公の隣へ（夜の始まりは全員リビングに置かれ、主人公は廊下。2026-12-18）
+  let held: NpcId[] = c ? await assemble(s, [c.npc], s.actors.hero.pos.room) : [];
   if (c) {
     const open = tn(`bco.console${c.band}`, c.npc, { x });
     await G.ui.playStory([{ speaker: 'narrator', text: t('bco.narr.console', { name: shortName(s, c.npc) }) }, { speaker: c.npc, text: open, expr: c.band === 'Lo' ? 'normal' : 'sad' }]);
@@ -57,9 +61,13 @@ export async function nightOutScenes(): Promise<void> {
       await G.ui.playStory([say(c.npc, pick === 'open' ? 'bco.thanks' : 'bco.tough', out, pick === 'open' ? 'smile' : 'think')]);
     }
   }
-  // 4. 思い出話
+  release(s, held);
+  held = [];
+  // 4. 思い出話（「リビングの食卓で」なので、主人公もリビングへ。話す人はその場に留める）
   const circle = memoryCircle(s, out);
   if (circle.length) {
+    if (s.actors.hero.pos.room !== 'dining') await G.warpHero('dining');
+    held = await assemble(s, circle, 'dining');
     const lines: StoryLine[] = [{ speaker: 'narrator', text: t('bco.narr.memory', { x }) }, ...circle.slice(0, 2).map((id) => say(id, 'bco.memory', out, 'sad'))];
     if (heroWasClose(s, out)) {
       const asker = circle[circle.length - 1];
@@ -76,6 +84,7 @@ export async function nightOutScenes(): Promise<void> {
       await G.ui.playStory(lines);
     }
   }
+  release(s, held);
   // 3. 落ち込む人（このあと夜のリビングで頭の上に「…」。話しかけると mournTalk）
   const m = mournerTonight(s, out, c?.npc ?? null);
   if (m) s.flags[`mournOut:${s.day}`] = m;
@@ -105,7 +114,7 @@ export function outTick(): void {
   const m = mournerOpen(s);
   if (m) {
     const a = s.actors[m];
-    if (a && (!a.bubble || a.bubble.until <= s.simTime)) a.bubble = { text: '…', until: s.simTime + 4000 };
+    if (a && !inCubicle(s, m) && (!a.bubble || a.bubble.until <= s.simTime)) a.bubble = { text: '…', until: s.simTime + 4000 };
   }
 }
 

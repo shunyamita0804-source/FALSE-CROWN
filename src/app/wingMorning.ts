@@ -11,6 +11,9 @@ import { choose, toast } from '../ui/dom';
 import { clockMinutes } from '../core/clock';
 import { autoRounds, autoSoroe, resolveSoroe, SOROE, SOROE_DATA, soroeDue, soroeLine, soroeSetup } from '../core/wingMorning';
 import type { GameState } from '../core/types';
+import { prisonNpcs } from '../core/wing';
+import type { NpcId } from '../data/characters';
+import { assemble, castReady, release } from './stage';
 
 /** 共同牢に入ってから誘われるまで（ms、ゲーム内の時間） */
 const DELAY = 2500;
@@ -28,6 +31,8 @@ export function soroeTick(): void {
   const key = `${s.day}`;
   if (!armed || armed.key !== key) { armed = { key, at: s.simTime }; return; }
   if (s.simTime - armed.at < DELAY) return;
+  // 奈落組が共同牢にいるか、見えない所から呼べるまで待つ（個室の中の人を引き出さない。2026-12-18）
+  if (!castReady(s, prisonNpcs(s), 'prison_cells', s.simTime - armed.at - DELAY)) return;
   armed = null;
   void play();
 }
@@ -44,7 +49,9 @@ async function play(): Promise<void> {
   const s = G.state!;
   busy = true;
   G.heroBusy = true;
+  let cast: NpcId[] = [];
   try {
+    cast = await assemble(s, prisonNpcs(s), 'prison_cells');
     const setup = soroeSetup(s, true);
     const L = setup.leader;
     const D = SOROE_DATA.game;
@@ -72,6 +79,7 @@ async function play(): Promise<void> {
     toast(fillLine(res.matched >= 2 ? D.toast.good : D.toast.bad), 'info', 3000);
     G.save();
   } finally {
+    release(s, cast);
     busy = false;
     G.heroBusy = false;
   }

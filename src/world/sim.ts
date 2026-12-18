@@ -112,6 +112,7 @@ export function enterDoor(state: GameState, a: Actor, door: DoorDef): boolean {
   passes.push({ room: a.pos.room, door: door.id, who: a.id, arrive: false }, { room: target.id, door: td.id, who: a.id, arrive: true });
   releaseSeat(state, a.id);
   if (a.id === 'hero' && a.pos.room === SHELF_ROOM && target.id !== VAULT_ROOM) heroLeftStudy(state);
+  enteredAt.set(a.id, state.simTime);
   a.pos = { room: target.id, x: spot.x, y: spot.y, dir: facing };
   a.step = undefined;
   a.path = [];
@@ -229,10 +230,22 @@ function nextDoor(a: Actor): DoorDef | undefined {
  */
 const talkHeld = new Set<string>();
 export function holdForTalk(id: string, on: boolean): void { if (on) talkHeld.add(id); else talkHeld.delete(id); }
-export const heldForTalk = (id: string): boolean => talkHeld.has(id);
+export const heldForTalk = (id: string): boolean => talkHeld.has(id) || (castHeld.get(id) ?? 0) > 0;
+/**
+ * 出来事に出ている人（world/presence.ts の freezeCast）。会話の足止めとは別に数える（会話が閉じても、出来事の間は留めたまま。2026-12-18）
+ */
+const castHeld = new Map<string, number>();
+export function holdForCast(id: string, on: boolean): void {
+  const n = (castHeld.get(id) ?? 0) + (on ? 1 : -1);
+  if (n > 0) castHeld.set(id, n); else castHeld.delete(id);
+}
+
+/** 部屋に入った時刻（simTime。扉を通った時も、移された時も。保存しない。world/presence.ts） */
+const enteredAt = new Map<string, number>();
+export const enteredTime = (id: string): number | undefined => enteredAt.get(id);
 
 export function moveActor(state: GameState, a: Actor, dt: number, speed: number, halt = false): void {
-  if (talkHeld.has(a.id)) halt = true;
+  if (heldForTalk(a.id)) halt = true;
   // 座っている人が動く時は、先に立つ（席を空ける）
   if (a.seat && (a.step || a.path.length || a.route.length)) releaseSeat(state, a.id);
   let budget = (dt / 1000) * speed;
@@ -390,6 +403,7 @@ export function placeIn(state: GameState, id: CharId, roomId: string, near?: { x
   const base = near ?? room.spots[0] ?? { x: Math.floor(room.w / 2), y: Math.floor(room.h / 2) };
   const p = nearestFree(grid, base, occ);
   releaseSeat(state, id);
+  if (a.pos?.room !== roomId) enteredAt.set(id, state.simTime);
   a.pos = { room: roomId, x: p.x, y: p.y, dir: 'down' };
   a.step = undefined;
   a.path = [];

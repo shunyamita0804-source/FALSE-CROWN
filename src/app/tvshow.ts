@@ -35,6 +35,7 @@ import {
   type Attitude, type ConfKind, type Drink, type Highlight, type TvLine,
 } from '../core/tvshow';
 import { placeIn } from '../world/sim';
+import { inCubicle, onStage } from '../world/presence';
 import { VIEWERS, flowFor, lettersFor } from '../core/tvViewers';
 import { popBubble, reactLine } from '../npc/reactBubble';
 import { homeOf } from '../world/rooms';
@@ -313,8 +314,12 @@ async function playShow(): Promise<void> {
   let rows: ReturnType<typeof rankingFor> = [];
   let ok = false;
   try {
-    if (s.actors.hero.pos.room !== room) await G.warpHero(room);
+    const warped = s.actors.hero.pos.room !== room;
+    if (warped) await G.warpHero(room);
     G.heroBusy = true;
+    // もう部屋にいた時は、集まってくる人が目の前に湧かないよう短い暗転の間にそろえる（2026-12-18）
+    const dim = !warped && aliveIds(s).some((id) => id !== 'hero' && !SKIPS_SHOW.has(id) && sameWing(s, id) && !(s.actors[id as NpcId].pos.room === room && s.actors[id as NpcId].seat));
+    if (dim) await fade(true, 220);
     if (room === 'dining') { placeIn(s, 'hero', 'dining', MONITOR_SPOT); s.actors.hero.pos.dir = 'up'; s.actors.hero.path = []; }
     if (room === 'prison_cells') { placeIn(s, 'hero', 'prison_cells', PRISON_HERO_SPOT); s.actors.hero.pos.dir = 'up'; s.actors.hero.path = []; }
     watchers = gather(s, room);
@@ -325,6 +330,7 @@ async function playShow(): Promise<void> {
       if (a.pos.room === room) placeIn(s, id as NpcId, homeOf(s, id as NpcId));
       a.busyUntil = s.simTime + 60_000;
     }
+    if (dim) await fade(false, 260);
     // 館のスクリーンに一瞬スタジオが映ってから、画面いっぱいへ（12-10 本人OK）。
     // 奈落棟の共同牢にはスクリーンが無いので、番組の時間だけ天井の投影機で奥の壁に映す（12-10 本人）
     const fromScreen = room === 'dining' || room === 'prison_cells';
@@ -491,7 +497,8 @@ export async function showTalk(npc: NpcId): Promise<void> {
 /** 放送のあと、同じ部屋にいる人の一言（上位と下位から 1 人ずつ）と主人公の胸の内 */
 async function reactions(s: GameState, rows: ReturnType<typeof rankingFor>): Promise<void> {
   const room = s.actors.hero.pos.room;
-  const here = (id: CharId) => id !== 'hero' && s.actors[id]?.alive && s.actors[id].pos.room === room && !SKIPS_SHOW.has(id);
+  // 歩いている途中・個室にこもっている人は言わない（2026-12-18）
+  const here = (id: CharId) => { const a = s.actors[id]; return id !== 'hero' && !SKIPS_SHOW.has(id) && !!a?.alive && a.pos.room === room && !a.step && !inCubicle(s, id); };
   const n = rows.length;
   const topId = rows.slice(0, 3).map((r) => r.id).find(here);
   const lowId = rows.slice(Math.max(3, n - 3)).map((r) => r.id).find(here);
@@ -548,7 +555,7 @@ async function playConfession(): Promise<void> {
     const first = tv.confCalled.length === 0;
     // アレンは本物の番組のファン。初めて呼ばれた時、同じ部屋にいれば食いつく
     const allen: NpcId = 'npc_17_allen';
-    if (first && sameWing(s, allen) && s.actors[allen].pos.room === s.actors.hero.pos.room) await G.ui.playStory(story(s, C.allenFirst));
+    if (first && sameWing(s, allen) && onStage(s, allen)) await G.ui.playStory(story(s, C.allenFirst));
     await fade(true, 300);
     // 奈落棟は奥の古い物置を使った告白部屋（専用の絵 abyss_confession_room）
     const cf = await openConfession('hero', 'normal', prison);
@@ -628,11 +635,16 @@ async function playGoukon(): Promise<void> {
       { label: K.skip, value: false, kind: 'secondary', hint: K.skipHint },
     ], { cancel: false });
     if (!go) { resolveGoukon(s, goukonSeats(s).filter((x) => x !== 'hero'), undefined); toast(K.toastDone, 'info', 3000); G.save(); return; }
-    if (s.actors.hero.pos.room !== 'dining') await G.warpHero('dining');
+    const warpedK = s.actors.hero.pos.room !== 'dining';
+    if (warpedK) await G.warpHero('dining');
     G.heroBusy = true;
     const seats = goukonSeats(s);
     if (!seats.includes('hero')) seats[seats.length - 1] = 'hero';
+    // もう食堂にいた時は、席に着く人が目の前に湧かないよう短い暗転の間に（2026-12-18）
+    const dimK = !warpedK && seats.some((id) => id !== 'hero' && s.actors[id as NpcId]?.pos.room !== 'dining');
+    if (dimK) await fade(true, 220);
     for (const id of seats) if (id !== 'hero') placeIn(s, id as NpcId, 'dining');
+    if (dimK) await fade(false, 260);
     const bg = 'goukon_night';
     Sound.bgm('tv_goukon', 1400);
     const open: TvLine[] = [];

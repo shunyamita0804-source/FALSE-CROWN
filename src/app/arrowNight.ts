@@ -8,6 +8,7 @@ import { choose, toast } from '../ui/dom';
 import { arrowScreen } from '../ui/arrownight';
 import { ARROW_DATA, EMILY, arrowRoom, hostLine, arrowSetup, arrowTime, declineArrow, resolveArrow, styleLine, type ArrowSetup } from '../core/arrowNight';
 import type { NpcId } from '../data/characters';
+import { assemble, castReady, release } from './stage';
 
 /** 部屋に入ってから誘われるまで（ms、ゲーム内の時間） */
 const DELAY = 2500;
@@ -24,9 +25,13 @@ export function arrowTick(): void {
   if (!st || s.actors.hero.pos.room !== arrowRoom(st.wing)) { armed = null; return; }
   if (!armed || armed.key !== st.key) { armed = { key: st.key, at: s.simTime }; return; }
   if (s.simTime - armed.at < DELAY) return;
+  // 進行役と席に着く人が、その部屋にいるか見えない所から呼べるまで待つ（別の部屋にいるのに誘ってこない。2026-12-18）
+  if (!castReady(s, castOf(st), arrowRoom(st.wing), s.simTime - armed.at - DELAY)) return;
   armed = null;
   void play(st);
 }
+
+const castOf = (st: ArrowSetup) => [st.leader, ...st.top, ...st.bottom, st.standing];
 
 type L = { s: string; t: string; e?: string };
 
@@ -34,7 +39,10 @@ async function play(st: ArrowSetup): Promise<void> {
   const s = G.state!;
   busy = true;
   G.heroBusy = true;
+  let cast: NpcId[] = [];
   try {
+    // 来ていない人は、短い暗転の間に部屋へ（目の前に急に湧かない）
+    cast = await assemble(s, castOf(st), arrowRoom(st.wing));
     delete s.flags.devArrow;
     Sound.se('notice', { volume: 0.5 });
     const leader = st.leader;
@@ -70,6 +78,7 @@ async function play(st: ArrowSetup): Promise<void> {
     toast(heroMutual ? '両思いがあった。手帳に記録した。' : '誰が誰を選んだかを、手帳に記録した。', 'info', 3200);
     G.save();
   } finally {
+    release(s, cast);
     busy = false;
     G.heroBusy = false;
   }

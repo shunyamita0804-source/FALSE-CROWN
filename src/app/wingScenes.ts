@@ -5,6 +5,8 @@
  * - 翌日の集合で、対抗心の強い奈落棟の人が生活棟の人（主人公）を見かけると、頭の上に一言。
  */
 import { G } from './game';
+import { assemble, castReady, release } from './stage';
+import type { NpcId } from '../data/characters';
 import { assetUrl } from '../assets/registry';
 import { fillLine, toStory } from './life';
 import { t } from '../i18n/i18n';
@@ -39,6 +41,8 @@ export function wingTick(): void {
   if (hero.pos.room !== 'prison_cells' || G.heroBusy || cellAtTile(hero.pos.room, hero.pos.x, hero.pos.y)) { armed = null; return; }
   if (!armed || armed.key !== st.key) { armed = { key: st.key, at: s.simTime }; return; }
   if (s.simTime - armed.at < DELAY) return;
+  // 出る 3 人が共同牢にいるか、見えない所から呼べるまで待つ（水回りの個室にこもっている人を話させない。2026-12-18）
+  if (!castReady(s, [st.a, st.b, st.c], 'prison_cells', s.simTime - armed.at - DELAY)) return;
   armed = null;
   void play();
 }
@@ -50,7 +54,9 @@ async function play(): Promise<void> {
   busy = true;
   G.heroBusy = true;
   let hideCg: (() => void) | null = null;
+  let cast: NpcId[] = [];
   try {
+    cast = await assemble(s, [st.a, st.b, st.c], 'prison_cells');
     Sound.se('notice', { volume: 0.5 });
     const sc = st.scene;
     // 出来事の場面絵（人物担当の納品 2026-12-02、public/assets/cg/wing/<出来事の id>）。会話の窓・立ち絵・選択肢の後ろに出す。
@@ -73,6 +79,7 @@ async function play(): Promise<void> {
     G.save();
   } finally {
     hideCg?.();
+    release(s, cast);
     busy = false;
     G.heroBusy = false;
   }
