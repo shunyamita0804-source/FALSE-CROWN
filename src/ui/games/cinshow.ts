@@ -209,6 +209,12 @@ export function questionCard(st: CinState, mask: string, hint: string, team: Tea
 }
 
 /**
+ * 順位の一覧は縦に読む（2026-12-18 本人の通し：左の列が上から 1〜4 位、真ん中 5〜8 位、右 9〜12 位）。
+ * 列の数は CSS が決める（2 列／3 列）ので、どちらの行数も渡しておく
+ */
+export const colRows = (n: number) => `--r2:${Math.max(1, Math.ceil(n / 2))};--r3:${Math.max(1, Math.ceil(n / 3))}`;
+
+/**
  * 全体の順位（個人の点）。問題の合間はホールの大型スクリーンに映し、お題の発表ではお題の横に並べる
  * （2026-12-03 本人：順位はスクリーンを見に行かないと見られず、「スクリーン（順位）」のコマンドも分かりにくい）
  */
@@ -227,7 +233,7 @@ export function standingsCard(s: GameState, st: CinState, compact = false): HTML
   });
   return h('div', { class: `cin-rank${compact ? ' compact' : ''}` },
     h('div', { class: 'cin-pop-head' }, st.qi > 0 ? t('cin.show.rankHead', { n: Math.min(st.qi, topicCount(st)) }) : t('cin.show.rankHead0')),
-    h('div', { class: 'cin-rank-list' }, rows));
+    h('div', { class: 'cin-rank-list', style: colRows(rows.length) }, rows));
 }
 
 /**
@@ -278,6 +284,31 @@ export function teamResultCard(st: CinState, mine: TeamId): HTMLElement {
     going ? h('div', { class: 'cin-pop-res retry' }, t('cin.show.rNext', { st: Math.min(STAGES, round + 1) }))
       : h('div', { class: `cin-pop-res ${sum > 0 ? 'ok' : 'ng'}` }, t(sum > 0 ? 'cin.show.rSum' : 'cin.show.rZero', { n: sum })),
     going ? null : h('div', { class: 'cin-pop-sub' }, waiting ? t('cin.show.rWait', { n: waiting }) : t('cin.show.rAll')));
+}
+
+/**
+ * 点の分け方の結果（2026-12-18 本人の通し「結局みんな何点もらって、自分が何点もらったのか分からない」）。
+ * チームの 4 人の顔・名前・もらった点。自分は光で囲む。多い順（同じなら自分が先）
+ */
+export function splitAllocEl(members: CharId[], alloc: Record<string, number>, name: (id: CharId) => string, self: CharId | 'spectator'): HTMLElement {
+  const ids = [...members].sort((a, b) => (alloc[b] ?? 0) - (alloc[a] ?? 0) || (a === self ? -1 : b === self ? 1 : 0));
+  return h('div', { class: 'cin-alloc' }, ids.map((id) => h('div', { class: `cin-alloc-row${id === self ? ' me' : ''}` },
+    face(id, 'xs'), h('span', { class: 'nm' }, id === self ? t('cin.me') : name(id)), h('b', null, t('cin.split.gotPts', { n: alloc[id] ?? 0 })))));
+}
+/** 分け方の決まり方の 1 行（全員賛成／賛成の多い案／決まりの分け方・時間切れ） */
+export function splitHowText(how: string, byName: string, yes: number, late: boolean): string {
+  return how === 'agreed' ? t('cin.split.settledOk') : how === 'majority' ? t('cin.split.settledMaj', { name: byName, n: yes }) : t(late ? 'cin.split.settledLate' : 'cin.split.settledFb');
+}
+/** 分け方が決まった時の板（会議室の相談の画面を見ていない時に飛び出す） */
+export function splitResultCard(s: GameState, st: CinState, mine: TeamId): HTMLElement | null {
+  const tm = st.teams.find((x) => x.id === mine);
+  const sp = tm?.split;
+  if (!tm || !sp?.final) return null;
+  const by = (st.splits ?? []).find((x) => x.q === st.qi && x.team === mine)?.by ?? null;
+  return h('div', { class: 'cin-pop-v cin-pop-split-card' },
+    h('div', { class: 'cin-pop-head' }, t('cin.split.resultHead', { team: mine, n: sp.pool })),
+    h('div', { class: 'cin-pop-sub' }, splitHowText(sp.how ?? 'fallback', by ? (by === 'hero' ? t('cin.me') : shortName(s, by)) : '', sp.yes ?? 0, !!sp.late)),
+    splitAllocEl(tm.members, sp.final, (id) => shortName(s, id), 'hero'));
 }
 
 /** お題を見た反応（頭の上）。1 問目は多め、2 問目からは 2 人だけ（試合を長くしない） */

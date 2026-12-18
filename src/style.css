@@ -4355,7 +4355,7 @@ html[data-ui-assets~="v11/d3/cs_hint"] .cs-card { display: inline-flex; align-it
 .cin-chipcol b { font-size: 1.4em; color: var(--gold2); }
 .cin-chips { display: flex; flex-wrap: wrap; gap: 2px; max-width: 80px; justify-content: center; min-height: 10px; }
 .cin-chips i { width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(#ffe9a0, #c99a2e); border: 1px solid #7d5c12; }
-.cin-stand { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; max-height: 190px; overflow-y: auto; }
+.cin-stand { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(var(--r2, 6), auto); grid-auto-flow: column; gap: 3px 10px; max-height: 190px; overflow-y: auto; }
 .cin-srow { display: flex; align-items: center; gap: 6px; font-size: 0.86em; border-left: 4px solid var(--tc, transparent); padding-left: 4px; }
 .cin-srow b { margin-left: auto; color: var(--gold2); }
 .cin-lot { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: 120px; height: 150px; border-radius: 12px; background: linear-gradient(#fffaf0, #e8dcc0); color: #1b1b1b; border: 4px solid var(--tc); box-shadow: 0 6px 18px rgba(0,0,0,0.5); align-self: center; }
@@ -4701,7 +4701,7 @@ input.type-dock-input, .type-dock-input { flex: 1; min-width: 0; font-size: 18px
 .type-dock-ok.ready { opacity: 1; background: linear-gradient(#c9a646, #8d7128); color: #1b1606; }
 .type-dock-no { border: 1.5px solid #555c78; background: #1a1f36; color: #cfd3e6; }
 /* 正解の発表・休憩：順位の一覧が長くても「次へ」が隠れないように（2026-12-03 本人の実機：押す所が無く進めない） */
-.cin-side .cin-box .cin-stand { max-height: 150px; }
+.cin-side .cin-box .cin-stand { max-height: 150px; grid-template-columns: 1fr; grid-template-rows: none; grid-auto-flow: row; }
 .cin-side > .cin-ctl { position: sticky; bottom: 0; z-index: 2; padding: 6px 0 2px; background: linear-gradient(rgba(8,11,26,0), rgba(8,11,26,0.95) 30%); }
 .cin-side > .cin-next-btn { min-height: 52px; font-size: 1.1em; font-weight: 700; }
 .cin-secrets { display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; } .cin-secrets .cin-secret { padding: 3px 10px; font-size: 0.92em; }
@@ -4713,7 +4713,7 @@ input.type-dock-input, .type-dock-input { flex: 1; min-width: 0; font-size: 18px
 .cin-pop-qr > .cin-rank { flex: 1 1 56%; }
 .cin-rank { display: flex; flex-direction: column; gap: 6px; color: #f3efe2; min-width: 0; }
 .cin-rank .cin-pop-head { font-size: 1em; text-align: center; }
-.cin-rank-list { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; }
+.cin-rank-list { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(var(--r2, 6), auto); grid-auto-flow: column; gap: 3px 10px; }
 .cin-rank-row { display: grid; grid-template-columns: 1.3em 1.4em 1fr auto; align-items: center; gap: 4px; font-size: 0.92em; padding: 2px 6px; border-radius: 6px; background: rgba(255,255,255,0.05); white-space: nowrap; }
 .cin-rank-row .n { color: #e8c76a; font-weight: 700; text-align: right; }
 .cin-rank-row .nm { overflow: hidden; text-overflow: ellipsis; min-width: 4.6em; }
@@ -4772,7 +4772,7 @@ html[data-ui-assets~="v11/cin/ci_cmd_btn"] .cin-side .cin-ctl > .cin-cmds > .btn
 .cin-hallq { transform: none; padding: 8px 16px; box-sizing: border-box; }
 .cin-hallq .cin-rank.compact { transform: none; width: 100%; gap: 6px; }
 .cin-hallq .cin-rank.compact .cin-pop-head { font-size: 17px; line-height: 1.2; }
-.cin-hallq .cin-rank.compact .cin-rank-list { grid-template-columns: repeat(3, 1fr); gap: 4px 10px; }
+.cin-hallq .cin-rank.compact .cin-rank-list { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(var(--r3, 4), auto); gap: 4px 10px; }
 .cin-hallq .cin-rank.compact .cin-rank-row { font-size: 16px; line-height: 1.25; padding: 3px 6px; grid-template-columns: 1.2em 1.4em 1fr auto; }
 .cin-hallq .cin-rank.compact .cin-rank-row .nm { min-width: 0; }
 /* 会議室の壁の画面（471×95）：3 チーム分の行と見出しが上下に切れないよう詰める */
@@ -4882,7 +4882,7 @@ html[data-ui-assets~="v11/cin/ci_field_team"] .cin-team-btn > span::before { bac
 
 /* チーム・全体の順位の窓：大きく、文字も大きく（12-04 本人の実機「もう少し大きく」） */
 .choose-dlg.cin-big-dlg { width: min(1060px, 90%); min-width: 0; max-width: none; font-size: 1.14em; }
-.cin-big-dlg .cin-stand { grid-template-columns: repeat(3, 1fr); }
+.cin-big-dlg .cin-stand { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(var(--r3, 4), auto); }
 .cin-big-dlg .cin-mems { min-width: 0; gap: 10px 22px; }
 .cin-big-dlg .face.sm { width: 44px; height: 44px; }
 .cin-big-dlg .cin-mem { gap: 10px; }
@@ -5837,3 +5837,19 @@ body.fc-hint-act-on .touch-act button { animation: arrivalPulse 1s ease-in-out i
    （932×430、8文字の答え）。マスの側は縮めず、右の状態の文は2行まで折り返す（2026-12-16 見切れの点検） */
 .cin-ltab .cin-ltab-b { flex-shrink: 0; }
 .cin-ltab .cin-ltab-st { flex-shrink: 1; min-width: 0; white-space: normal; line-height: 1.25; }
+
+/* インサイト：点の分け方の結果（2026-12-18 本人の通し「みんな何点で自分が何点か分からない」）。チャットの中と、飛び出す板 */
+.cin-alloc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; margin: 2px auto 8px; padding: 6px 10px; max-width: 520px; width: calc(100% - 24px); box-sizing: border-box; border-radius: 10px; background: rgba(10,14,32,0.85); border: 1px solid rgba(232,199,106,0.45); }
+.cin-alloc-row { display: flex; align-items: center; gap: 6px; padding: 2px 6px; border-radius: 6px; min-width: 0; }
+.cin-alloc-row .nm { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #f3efe2; }
+.cin-alloc-row b { color: var(--gold2, #e8c76a); white-space: nowrap; }
+.cin-alloc-row.me { background: rgba(232,199,106,0.22); box-shadow: inset 0 0 0 1px rgba(232,199,106,0.8); }
+.cin-pop-split-card { min-width: min(480px, 86vw); }
+.cin-pop-split-card .cin-alloc { font-size: 1.15em; gap: 8px 16px; padding: 10px 14px; width: min(620px, 84vw); max-width: none; }
+.cin-pop-split-card .cin-alloc .face.xs { width: 34px; height: 34px; }
+.cin-pop-split-card .cin-pop-sub { font-size: 0.9em; line-height: 1.35; }
+/* インサイトの説明「ラウンドごとに回答」の○×（2026-12-18） */
+.sl-fin-row .sl-fin-m { font-style: normal; font-weight: 700; margin-left: 6px; }
+.sl-fin-row .sl-fin-m.ok { color: #7fd88a; }
+.sl-fin-row .sl-fin-m.ng { color: #ff8a7a; }
+.sl-fin-next { display: block; margin-top: 4px; opacity: 0.85; }

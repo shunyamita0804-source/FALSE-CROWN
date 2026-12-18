@@ -5,6 +5,10 @@
  *   題 → くじで 3 チームと端末 → お題に答え 3 つ（ヒントはチームごと）→ 答えごとに投票で確定 → 保留 → 最終回答
  *   → 長い答え・早い段ほど高得点 → 点はチームで分ける → ヒントを先に買う → 端末の個別チャット → ほかのチームと会う → 練習。
  * 声：題・分ける・ヒント・練習は 12-03 の収録のまま（文が変わらない）。ほかは録り直し待ち（tutorial_voice.json から外し、字幕だけ）。
+ * 12-18 作り直し（本人の通し「個別チャットはもう無いのに説明に残っている」）：端末の個別チャットの段を消し、今の進め方に合わせた：
+ *   題 → くじで 3 チーム → お題に答え 3 つ → 3 人の賛成で答えが決まる → 後回し → ラウンドごとに回答 → 長い答え・早いラウンドほど高得点
+ *   → 点はチームで分ける（そろわなければ賛成の多い案）→ ヒントを先に買う → ほかのチームの人を呼び出す → 練習。
+ *   声：題・くじ（端末の文を切った）・お題・点（「同時に発表」の文を切った）・分ける・ヒントは収録のまま。決める・後回し・回答・呼び出す・練習は録り直しまで字幕だけ（docs/voice/cin_slides_1218.md）。
  * 例の問題は説明だけの物（本番の問題集には無い組み合わせ）。数値は data/cin.json が正。
  */
 import { Sound } from '../audio/audio';
@@ -57,7 +61,7 @@ export function cinVoiced(ctx: TutCtx = {}): VoicedGuide {
         build: () => ({ el: titleCard(t('eng.cin.name'), 'CROWN INSIGHT', undefined, 'cin') }),
       },
       {
-        // くじで 3 チーム。顔がくじの順にチームの札へ移る（主人公は A）。くじと一緒に端末を 1 人 1 台
+        // くじで 3 チーム。顔がくじの順にチームの札へ移る（主人公は A）
         id: 'teams', title: t('sl.cin.teams.t'), text: t('sl.cin.teams.v'),
         build: () => {
           const pool = h('div', { class: 'sl-pool' }, ids.map((id) => face(id, `sl-face${id === 'hero' ? ' me' : ''}`)));
@@ -65,12 +69,12 @@ export function cinVoiced(ctx: TutCtx = {}): VoicedGuide {
           const el = col('sl-teams',
             row('', card('gold sl-lot', 'lot', slIcon('lottery', 'participant_list'), h('b', null, t('sl.cin.teams.lot'))), arrow(), pool),
             row('', ...boxes),
-            row('sl-notes', big(String(AP.teamSize), t('sl.cin.teams.size'), 'gold', 'size'), card('', 'device', slIcon('private_chat', 'secret'), h('b', null, t('sl.cin.teams.device'))), card('', 'keep', h('b', null, t('sl.cin.teams.keep')))));
+            row('sl-notes', big(String(AP.teamSize), t('sl.cin.teams.size'), 'gold', 'size'), card('', 'keep', h('b', null, t('sl.cin.teams.keep')))));
           const deal = () => {
             const faces = [...pool.children] as HTMLElement[];
             faces.forEach((f, i) => setTimeout(() => { if (!el.isConnected) return; boxes[i % TEAMS.length].querySelector('.sl-team-faces')!.append(f); f.classList.add('pop'); }, i * 140));
           };
-          return { el, cues: [{ at: 0.02, run: () => hl(el, '[data-f="lot"]') }, { at: 0.16, run: () => { deal(); hl(el, '.sl-team'); } }, { at: 0.45, run: () => hl(el, '[data-f="device"]') }, { at: 0.78, run: () => hl(el, '[data-f="keep"], [data-f="size"]') }] };
+          return { el, cues: [{ at: 0.02, run: () => hl(el, '[data-f="lot"]') }, { at: 0.16, run: () => { deal(); hl(el, '.sl-team'); } }, { at: 0.64, run: () => hl(el, '[data-f="keep"], [data-f="size"]') }] };
         },
       },
       {
@@ -86,7 +90,7 @@ export function cinVoiced(ctx: TutCtx = {}): VoicedGuide {
         },
       },
       {
-        // 答えごとに：候補 → 賛成・反論 → 秘密投票（全員 1 票）→ その段階で確定。外れたら、その答えは 0 点で終わり
+        // 答えごとに：候補 → 賛成・反論 → 4 人のうち 3 人がはっきり賛成で答えが決まる（回答の前なら差し替えられる）
         id: 'decide', title: t('sl.cin.decide.t'), text: t('sl.cin.decide.v'),
         build: () => {
           const cand = (w: string, s: number, o: number) => h('div', { class: 'sl-cand' }, h('b', null, w), h('small', { class: 'ok' }, t('sl.cin.decide.support', { n: s })), o ? h('small', { class: 'ng' }, t('sl.cin.decide.object', { n: o })) : null);
@@ -96,7 +100,7 @@ export function cinVoiced(ctx: TutCtx = {}): VoicedGuide {
               arrow(),
               card('', 'debate', slIcon('truth_lie', 'trust'), h('b', null, t('sl.cin.decide.debate')), h('div', { class: 'sl-facesrow' }, team.map((id) => face(id, 'sl-face sm')))),
               arrow(),
-              card('', 'vote', slIcon('vote_box', 'secret'), h('b', null, t('sl.cin.decide.vote')), h('small', null, t('sl.cin.decide.voteNote'))),
+              card('', 'vote', h('b', null, t('sl.cin.decide.vote')), h('small', null, t('sl.cin.decide.voteNote')), h('div', { class: 'sl-pips' }, team.map((id, i) => h('div', { class: `sl-pip${i < team.length - 1 ? ' on' : ''}` }, face(id, 'sl-face sm'))))),
               arrow(),
               card('gold', 'answer', h('b', null, t('sl.cin.decide.answer')), h('span', { class: 'sl-answer' }, ex.answer))),
             h('div', { class: 'cer-note sl-cap', 'data-f': 'once' }, t('sl.cin.decide.once')));
@@ -104,40 +108,42 @@ export function cinVoiced(ctx: TutCtx = {}): VoicedGuide {
         },
       },
       {
-        // 保留：決めきれない答えは次の段階へ。文字とヒントは増えるが点は下がる。最後の段階では保留できない
+        // 後回し：決めきれない答えは置いて、ほかの答えから相談する。ヒントはラウンドごとに増えるが、遅いラウンドで当てるほど点は下がる
         id: 'hold', title: t('sl.cin.hold.t'), text: t('sl.cin.hold.v'),
         build: () => {
           const el = col('',
             row('sl-flow',
               card('', 'now', laneHead(0, ex.lanes[0]), h('b', { class: 'sl-stage-n' }, t('sl.cin.stage', { n: 1 })), maskEl(ex.stages[0].mask), h('div', { class: 'cin-hints sl-hints' }, hintEl(1, ex.stages[0].hint))),
               arrow(),
-              card('sl-holdcard', 'hold', slIcon('hold', 'secret'), h('b', null, t('sl.cin.hold.pick'))),
+              card('sl-holdcard', 'hold', h('b', null, t('sl.cin.hold.pick'))),
               arrow(),
-              card('', 'next', h('b', { class: 'sl-stage-n' }, t('sl.cin.stage', { n: 2 })), maskEl(ex.stages[1].mask), h('div', { class: 'cin-hints sl-hints' }, ex.stages.slice(0, 2).map((x, j) => hintEl(j + 1, x.hint))))),
+              card('', 'next', laneHead(1, ex.lanes[1]), maskEl('○'.repeat(ex.lanes[1])))),
             row('sl-notes sl-ladder', big(String(LP[0][0]), t('sl.cin.stage', { n: 1 }), 'gold', 'p0'), arrow(), big(String(LP[0][1]), t('sl.cin.stage', { n: 2 }), '', 'p1'),
               card('ng', 'last', h('b', null, t('sl.cin.hold.last')))));
           return { el, cues: [{ at: 0.02, run: () => hl(el, '[data-f="now"]') }, { at: 0.18, run: () => hl(el, '[data-f="hold"]') }, { at: 0.42, run: () => hl(el, '[data-f="next"]') }, { at: 0.58, run: () => hl(el, '[data-f="p0"], [data-f="p1"]') }, { at: 0.8, run: () => hl(el, '[data-f="last"]') }] };
         },
       },
       {
-        // 最終回答：チームの過半数で、残りの答えを今いちばん支持の多い候補でまとめて確定（候補が無ければ空欄＝外れ）
+        // ラウンドごとに回答：チームの 3 人が押せば回答。○はその場で確定、×は次のラウンドでもう一度（最後のラウンドの×は 0 点）
         id: 'final', title: t('sl.cin.final.t'), text: t('sl.cin.final.v'),
         build: () => {
-          const rows = ex.lanes.map((len, l) => h('div', { class: 'sl-fin-row' }, laneHead(l, len), ex.leads[l] ? h('span', { class: 'sl-answer' }, ex.leads[l]!) : h('span', { class: 'sl-blank' }, t('sl.cin.final.blank'))));
-          const pips = h('div', { class: 'sl-pips' }, team.map((id, i) => h('div', { class: `sl-pip${i < Math.floor(team.length / 2) + 1 ? ' on' : ''}` }, face(id, 'sl-face sm'))));
+          // 赤は○（確定）、青は×（次のラウンドでもう一度）、緑はまだ決まっていない
+          const mark = (l: number) => (l === 0 ? h('i', { class: 'sl-fin-m ok' }, '○') : l === 1 ? h('i', { class: 'sl-fin-m ng' }, '×') : null);
+          const rows = ex.lanes.map((len, l) => h('div', { class: 'sl-fin-row' }, laneHead(l, len), ex.leads[l] ? h('span', { class: 'sl-answer' }, ex.leads[l]!) : h('span', { class: 'sl-blank' }, t('sl.cin.final.blank')), mark(l)));
+          const pips = h('div', { class: 'sl-pips' }, team.map((id, i) => h('div', { class: `sl-pip${i < team.length - 1 ? ' on' : ''}` }, face(id, 'sl-face sm'))));
           const el = col('',
             row('sl-flow',
               card('gold sl-finbtn', 'btn', slIcon('final', 'crown'), h('b', null, t('sl.cin.final.btn'))),
               arrow(),
               card('', 'major', h('b', null, t('sl.cin.final.major')), pips),
               arrow(),
-              card('', 'all', h('b', null, t('sl.cin.final.all')), h('div', { class: 'sl-fin' }, rows))),
+              card('', 'all', h('b', null, t('sl.cin.final.all')), h('div', { class: 'sl-fin' }, rows), h('small', { class: 'sl-fin-next' }, t('sl.cin.final.retry')))),
             h('div', { class: 'cer-note sl-cap', 'data-f': 'rest' }, t('sl.cin.final.rest')));
-          return { el, cues: [{ at: 0.02, run: () => hl(el, '[data-f="btn"]') }, { at: 0.25, run: () => hl(el, '[data-f="all"]') }, { at: 0.55, run: () => hl(el, '[data-f="major"]') }, { at: 0.78, run: () => hl(el, '.sl-blank') }] };
+          return { el, cues: [{ at: 0.02, run: () => hl(el, '[data-f="btn"]') }, { at: 0.22, run: () => hl(el, '[data-f="major"]') }, { at: 0.45, run: () => hl(el, '[data-f="all"]') }, { at: 0.8, run: () => hl(el, '[data-f="rest"]') }] };
         },
       },
       {
-        // 3 チーム同時に正誤。長い答えほど・早い段階ほど高い点。外れは 0 点・減点なし
+        // 回答するとすぐ○×（ほかのチームの○×も壁に）。長い答えほど・早いラウンドほど高い点。外れは 0 点・減点なし
         id: 'points', title: t('sl.cin.points.t'), text: t('sl.cin.points.v'),
         build: () => {
           const verdict = card('', 'same', h('b', null, t('sl.cin.points.same')), h('div', { class: 'sl-verdict' },
@@ -146,11 +152,11 @@ export function cinVoiced(ctx: TutCtx = {}): VoicedGuide {
             h('div', { class: 'sl-pt-row head' }, h('span', null, ''), ...LP[0].map((_, j) => h('span', null, t('sl.cin.stage', { n: j + 1 })))),
             ...LP.map((r, l) => h('div', { class: `sl-pt-row l${l}` }, laneHead(l, ex.lanes[l] ?? 0), ...r.map((v, j) => h('b', { class: `p${j}` }, String(v))))));
           const el = col('', row('', verdict, arrow(), card('', undefined, slIcon('points_down', 'rank'), table), big('0', [t('sl.cin.points.miss'), h('br'), t('sl.cin.points.noMinus')], 'out', 'miss')));
-          return { el, cues: [{ at: 0.02, run: () => hl(el, '[data-f="same"]') }, { at: 0.3, run: () => hl(el, '.sl-pt-row.l2') }, { at: 0.5, run: () => hl(el, '.sl-pt-row .p0') }, { at: 0.78, run: () => hl(el, '[data-f="miss"]') }] };
+          return { el, cues: [{ at: 0.04, run: () => hl(el, '.sl-pt-row.l2') }, { at: 0.36, run: () => hl(el, '.sl-pt-row .p0') }, { at: 0.7, run: () => hl(el, '[data-f="miss"]') }] };
         },
       },
       {
-        // 点はチームで分ける：全員の賛成で決まる。時間切れは答えを出した人に多め。順位は個人の合計
+        // 点はチームで分ける：全員の賛成で決まる。そろわなければ 3 人以上が賛成した案、無ければ答えを当てた人に少し多め。順位は個人の合計
         id: 'split', title: t('sl.cin.split.t'), text: t('sl.cin.split.v'),
         build: () => {
           const pool = LP[0][0] + LP[1][1];
@@ -189,25 +195,7 @@ export function cinVoiced(ctx: TutCtx = {}): VoicedGuide {
         },
       },
       {
-        // 端末の個別チャット：11 人の誰とでも 1 対 1（仲間とも、ほかのチームとも）。会議室で使うと仲間に見られる
-        id: 'chat', title: t('sl.cin.chat.t'), text: t('sl.cin.chat.v'),
-        build: () => {
-          const msg = (id: string, text: string, tag: string) => h('div', { class: 'sl-pm' }, face(id, 'sl-face sm'), h('div', null, h('small', null, tag), h('span', { class: 'sl-bubble' }, text)));
-          const mate = ids[1] ?? ids[0];
-          const other = ids[AP.teamSize] ?? ids[ids.length - 1];
-          const el = col('',
-            row('sl-flow',
-              card('gold', 'device', slIcon('private_chat', 'secret'), h('b', null, t('sl.cin.chat.anyone'))),
-              arrow(),
-              card('', 'msgs', h('div', { class: 'col', style: 'gap:8px' },
-                msg(mate, t('sl.cin.chat.mateLine'), t('sl.cin.chat.mate')),
-                msg(other, t('sl.cin.chat.otherLine'), t('sl.cin.chat.other'))))),
-            row('sl-notes', card('', 'lie', h('b', null, t('sl.cin.chat.lie'))), card('ng', 'seen', h('b', null, t('sl.cin.chat.seen')))));
-          return { el, cues: [{ at: 0.02, run: () => hl(el, '[data-f="device"]') }, { at: 0.35, run: () => hl(el, '[data-f="msgs"]') }, { at: 0.72, run: () => hl(el, '[data-f="seen"]') }] };
-        },
-      },
-      {
-        // ほかのチームと顔を合わせる：休憩と受付室。組む（答えを教え合う約束）、答えを当てたら別チームへ伏せ字を 1 文字
+        // ほかのチームの人を呼び出す：会議室を出て扉を叩く・休憩にも会える。組む（答えを教え合う約束）、呼び出して教える（答え・案・1 文字・ヒント。嘘もあり）
         id: 'others', title: t('sl.cin.others.t'), text: t('sl.cin.others.v'),
         build: () => {
           const el = col('',
@@ -219,7 +207,7 @@ export function cinVoiced(ctx: TutCtx = {}): VoicedGuide {
         },
       },
       {
-        // 練習：第 3 段階の伏せ字とヒントから、候補を 1 つ選んで投票（成績に関係しない）
+        // 練習：第 3 段階の伏せ字とヒントから、候補を 1 つ選んで回答（成績に関係しない）
         id: 'practice', title: t('sl.cin.practice.t'), text: t('sl.cin.practice.v'),
         build: () => {
           let done: () => void = () => undefined;

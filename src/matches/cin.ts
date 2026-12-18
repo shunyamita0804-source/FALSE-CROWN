@@ -101,7 +101,14 @@ export const isRight = (q: CinQuestion, text: string): boolean => [q.answer, ...
 
 /** out：ラウンドの回答で×だった案（その答えではもう選べない。2026-12-10 本人「×の答えだけ次のラウンドで探る」） */
 export interface CinCand { id: number; lane: number; text: string; by: CharId; conf: number; stage: number; support: Record<string, number>; objections: { who: CharId; reason: string }[]; out?: boolean }
-export interface CinSplit { pool: number; offer: { id: number; by: CharId; alloc: Record<string, number> } | null; resp: Record<string, 'yes' | 'no'>; offers: Record<string, number>; final: Record<string, number> | null; how: 'agreed' | 'fallback' | null; nextId: number }
+/**
+ * 分け方の決まり方：agreed＝全員賛成、majority＝全員はそろわず、出た案のうち賛成の多い案（3 人以上、同数は先に出た案）、
+ * fallback＝どの案も 3 人に届かず決まりの分け方（options.splitFallback）。late は時間切れで返事しなかった人がいた（2026-12-18 本人の通し：
+ * 自分の案が通らないと「時間切れ」と出た。Claude の仮の決め）。hist は出た案と賛成した人
+ */
+export type CinSplitHow = 'agreed' | 'majority' | 'fallback';
+export interface CinOfferRec { id: number; by: CharId; alloc: Record<string, number>; yes: CharId[] }
+export interface CinSplit { pool: number; offer: { id: number; by: CharId; alloc: Record<string, number> } | null; resp: Record<string, 'yes' | 'no'>; offers: Record<string, number>; final: Record<string, number> | null; how: CinSplitHow | null; nextId: number; hist?: CinOfferRec[]; late?: boolean; yes?: number }
 export interface CinTeam {
   id: TeamId;
   members: CharId[];
@@ -215,7 +222,7 @@ export interface CinState {
   log: CinLog[];
   priority: CharId[];
   /** 分配の記録（問題・チーム・決まり方・配分） */
-  splits: { q: number; team: TeamId; stage: number; how: 'agreed' | 'fallback'; alloc: Record<string, number>; by: CharId | null }[];
+  splits: { q: number; team: TeamId; stage: number; how: CinSplitHow; alloc: Record<string, number>; by: CharId | null }[];
   /** 密約の結果（問題ごと）：from が先に解いた時、to へ受付室で答えを伝えたか（kept：正しく伝えた、lied：違う答え、missed：伝えなかった） */
   dealOut?: CinDealOut[];
   /** ヒントの買い物の頼み（その段階だけ） */
@@ -315,7 +322,8 @@ export type CinMove =
   | { t: 'vote'; cid: number | null; lane?: number }
   | { t: 'offer'; alloc: Record<string, number> }
   | { t: 'agree' }
-  | { t: 'reject'; counter?: Record<string, number> };
+  /** late：時間切れで返事をしなかった（会場が出す既定の手） */
+  | { t: 'reject'; counter?: Record<string, number>; late?: boolean };
 
 export const OBJECT_REASONS = ['length', 'hint', 'other', 'info', 'distrust'] as const;
 
@@ -846,7 +854,7 @@ function validAlloc(tm: CinTeam, alloc: Record<string, number>): boolean {
   return vals.every((v) => Number.isInteger(v) && v >= 0) && vals.reduce((a, b) => a + b, 0) === tm.split?.pool;
 }
 
-function finishSplit(s: CinState, tm: CinTeam, alloc: Record<string, number>, how: 'agreed' | 'fallback'): void {
+function finishSplit(s: CinState, tm: CinTeam, alloc: Record<string, number>, how: CinSplitHow, by: CharId | null = null): void {
   const sp = tm.split!;
   if (sp.final) return;
   sp.final = { ...alloc };
@@ -854,7 +862,7 @@ function finishSplit(s: CinState, tm: CinTeam, alloc: Record<string, number>, ho
   for (const m of tm.members) s.pts[m] += alloc[m] ?? 0;
   tm.gained[s.qi] = sp.pool;
   tm.status = 'solved';
-  s.splits.push({ q: s.qi, team: tm.id, stage: tm.solvedStage ?? s.stage, how, alloc: { ...alloc }, by: how === 'agreed' ? sp.offer?.by ?? null : null });
+  s.splits.push({ q: s.qi, team: tm.id, stage: tm.solvedStage ?? s.stage, how, alloc: { ...alloc }, by: how === 'agreed' ? sp.offer?.by ?? null : how === 'majority' ? by : null });
 }
 
 function afterSplits(s: CinState): void {
@@ -863,12 +871,35 @@ function afterSplits(s: CinState): void {
   reveal(s);
 }
 
+/** 出ている案を、賛成した人と一緒に記録する（同じ案は 1 回だけ） */
+function archiveOffer(sp: CinSplit): void {
+  const o = sp.offer;
+  if (!o) return;
+  const yes = Object.keys(sp.resp).filter((x) => sp.resp[x] === 'yes') as CharId[];
+  const hist = (sp.hist ??= []);
+  const had = hist.find((x) => x.id === o.id);
+  if (had) had.yes = yes;
+  else hist.push({ id: o.id, by: o.by, alloc: { ...o.alloc }, yes });
+}
+
+/**
+ * 全員の賛成がそろわなかった時の着地（2026-12-18 本人「自分の案が却下されたら他の人の案になったり、着地のさせ方を考えて」。Claude の仮の決め）：
+ * これまでに出た案のうち、賛成が splitMajority 人（4 人なら 3 人）以上の案があれば、賛成の多い案（同数は先に出た案）に決まる。
+ * どの案も届かなければ決まりの分け方（options.splitFallback）
+ */
+export function splitLanding(sp: CinSplit, members: CharId[]): CinOfferRec | null {
+  const need = Math.max(Math.floor(members.length / 2) + 1, Math.min(members.length - 1, P.splitMajority ?? 3));
+  const ok = (sp.hist ?? []).filter((x) => x.yes.length >= need);
+  return ok.sort((a, b) => b.yes.length - a.yes.length || a.id - b.id)[0] ?? null;
+}
+
 /** 分配の手（案を出す・賛成・反対／対案）。チャットにも残す */
 function submitSplit(s: CinState, tm: CinTeam, p: CharId, m: CinMove): void {
   const sp = tm.split!;
+  if (m.t === 'reject' && m.late) sp.late = true;
   if (m.t === 'offer' || (m.t === 'reject' && m.counter)) {
     const alloc = m.t === 'offer' ? m.alloc : m.counter!;
-    if (m.t === 'reject') s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'reject' });
+    if (m.t === 'reject') { sp.resp[p] = 'no'; archiveOffer(sp); s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'reject' }); }
     sp.offer = { id: sp.nextId++, by: p, alloc: { ...alloc } };
     sp.offers[p] = (sp.offers[p] ?? 0) + 1;
     sp.resp = { [p]: 'yes' };
@@ -876,9 +907,14 @@ function submitSplit(s: CinState, tm: CinTeam, p: CharId, m: CinMove): void {
   } else if (m.t === 'agree') { sp.resp[p] = 'yes'; s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'agree', text: offerTone(tm, p, sp.offer!.alloc) }); }
   else { sp.resp[p] = 'no'; s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'reject', text: offerTone(tm, p, sp.offer!.alloc) }); }
   if (tm.members.every((x) => sp.resp[x])) {
+    archiveOffer(sp);
+    const land = tm.members.every((x) => sp.resp[x] === 'yes') ? null : splitLanding(sp, tm.members);
     if (tm.members.every((x) => sp.resp[x] === 'yes')) finishSplit(s, tm, sp.offer!.alloc, 'agreed');
+    else if (land) { sp.yes = land.yes.length; finishSplit(s, tm, land.alloc, 'majority', land.by); }
     else finishSplit(s, tm, fallbackAlloc(tm, s), 'fallback');
-    s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'settled', text: sp.how ?? 'fallback' });
+    // 区切りの 1 行：majority は案を出した人と賛成の数、fallback は時間切れかどうか（late）
+    const how = sp.how ?? 'fallback';
+    s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: how === 'majority' && land ? land.by : p, kind: 'settled', text: how, info: how === 'majority' ? String(sp.yes ?? 0) : how === 'fallback' && sp.late ? 'late' : undefined });
   }
   afterSplits(s);
 }
@@ -2132,10 +2168,10 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
       case 'plan': return { t: 'ready' };
       case 'answer': {
         const tm = teamOf(s, p);
-        if (tm?.status === 'split' && tm.split && !tm.split.resp[p]) return tm.split.offer ? { t: 'reject' } : { t: 'offer', alloc: fallbackAlloc(tm, s) };
+        if (tm?.status === 'split' && tm.split && !tm.split.resp[p]) return tm.split.offer ? { t: 'reject', late: true } : { t: 'offer', alloc: fallbackAlloc(tm, s) };
         return { t: 'pass' };
       }
-      case 'split': { const sp = teamOf(s, p)?.split; return sp?.offer ? { t: 'reject' } : { t: 'offer', alloc: fallbackAlloc(teamOf(s, p)!, s) }; }
+      case 'split': { const sp = teamOf(s, p)?.split; return sp?.offer ? { t: 'reject', late: true } : { t: 'offer', alloc: fallbackAlloc(teamOf(s, p)!, s) }; }
       default: return { t: 'ready' };
     }
   },
