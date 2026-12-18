@@ -23,6 +23,7 @@ import type { MatchUi } from '../matchui';
 import { callingNow, leaveSeat, lotCard, meetCaller, TEAM_CLS } from './cinhall';
 import { cinPmUnread, openCinPm } from './cinpm';
 import { laneCls, laneName, picEl } from './cinshow';
+import { MEETING_MAPS } from '../../world/meeting';
 
 /** said：画面の中だけのやり取り（意見を聞く・断られた頼み）。at は、その時の記録の数（チャットの中の位置） */
 /** said：チャットに差し込む一言（at＝その問題の記録の何番目の前か、q＝何問目。会場の出来事は cinhall.ts の chatSay から） */
@@ -440,7 +441,9 @@ async function proposeFlow(v: CinView, ui: MatchUi): Promise<void> {
 
 /** 意見を聞く（手番を使わない。返事は聞かれた人の今の考え。嘘もある） */
 async function askFlow(v: CinView, ui: MatchUi): Promise<void> {
-  const who = await choose<CharId | null>(t('cin.cmd.ask'), t('cin.askLead'), [...v.mates.map((m) => ({ label: ui.name(m), value: m as CharId | null })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
+  // 席を外している人（受付へ行った・部屋を出た・まだ部屋に戻っていない）は答えられない（2026-12-19 本人の通し：受付へ行ったレックスが答えた）
+  const here = (m: CharId) => !v.live || (!v.away.includes(m) && !v.stepOut.includes(m) && (!v.myTeam || ui.state.actors[m]?.pos.room === MEETING_MAPS[v.myTeam]));
+  const who = await choose<CharId | null>(t('cin.cmd.ask'), t('cin.askLead'), [...v.mates.map((m) => ({ label: ui.name(m), value: m as CharId | null, ...(here(m) ? {} : { disabled: true, hint: t('cin.ask.away') }) })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
   if (!who) return;
   const L = ui.local as Local;
   // 聞くのは、いま主人公が見ている答えについて（2026-12-04 本人の実機：4 文字のタブで聞いても 6 文字の答えが返ってきた。相手の向いている答えの画面で考えていた）

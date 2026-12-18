@@ -1748,6 +1748,45 @@
   ],
   "cin.rest.re.pass": [
    "そうね。終わったことより、次のお題。合理的だわ"
+  ],
+  "cin.door.call.0": [
+   "{name}さん、少しいい？ 用件は短いわ"
+  ],
+  "cin.door.call.1": [
+   "{name}、少しいい？ すぐ済むわ"
+  ],
+  "cin.door.call.2": [
+   "{name}、いる？ 話があるの"
+  ],
+  "cin.knock.no.solving": [
+   "今、検討の途中なの。後にして"
+  ],
+  "cin.knock.no.again": [
+   "さっきも言ったでしょう。同じよ"
+  ],
+  "cin.knock.no.late": [
+   "もう時間がないわ。無理よ"
+  ],
+  "cin.knock.no.cold": [
+   "……あなたと話すことはないわ"
+  ],
+  "cin.askInfo.sure": [
+   "うちはもう当てたわ。答えは「{text}」"
+  ],
+  "cin.askInfo.think": [
+   "確定ではないけど、うちでは「{text}」が有力ね"
+  ],
+  "cin.askInfo.hint": [
+   "うちのヒントは「{text}」よ"
+  ],
+  "cin.askInfo.none": [
+   "こっちもまだ根拠のある話は無いわ"
+  ],
+  "cin.call.owe": [
+   "それと、そちらは{lane}を当てているわね。約束どおり教えて"
+  ],
+  "cin.talk.ctx.heroMissedPast": [
+   "前の問題、そっちが先に当てていたわよね。教え合う約束だったのに、答えは来なかったわ"
   ]
  }
 }

@@ -60,6 +60,15 @@ const hash = (x: string): number => {
   return k >>> 0;
 };
 
+/**
+ * 相手の名前を呼び捨てにする人（{nameS} にさんを付けない。2026-12-19 本人「レックスはさん付けしない、全員呼び捨て」。
+ * 12-18 の人ごとの台詞の決め：マイク・ダニー・フェリックス・アレン・ランス・レックスは {name}、ほかは {nameS}）。
+ * 台詞の書き手が {nameS} と書いた行でも、この人たちの口からは呼び捨てで出る
+ */
+export const BARE_CALLERS: ReadonlySet<string> = new Set(['npc_06_kiryu', 'npc_07_tachibana', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance', 'npc_25_rex']);
+/** {nameS} の中身：話す人と相手の名前から（相手が主人公の「あなた」の時は何も付けない） */
+export const callS = (npc: string, name: string, me = 'あなた'): string => (name === me || BARE_CALLERS.has(npc) ? name : `${name}さん`);
+
 /** その人がこの族の束を持っているか */
 export function hasPersonaLine(key: string, npc: string): boolean {
   const p = POOLS[npc];
@@ -95,7 +104,7 @@ export function personaLine(key: string, npc: string, vars: Vars, me = 'あな�
   // 主人公の性別で言い方を変える台詞（npc/heroAlt.ts）
   s = heroAlt(s);
   const name = vars.name;
-  const all: Vars = { ...vars, nameS: name === undefined ? '' : name === me ? name : `${name}さん` };
+  const all: Vars = { ...vars, nameS: name === undefined ? '' : callS(npc, String(name), me) };
   for (const [k, v] of Object.entries(all)) if (!k.startsWith('_')) s = s.split(`{${k}}`).join(String(v));
   return s;
 }

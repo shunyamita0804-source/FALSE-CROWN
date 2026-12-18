@@ -1746,6 +1746,45 @@
   ],
   "cin.rest.re.pass": [
    "……そう。あなたは、さっぱりしているのね"
+  ],
+  "cin.door.call.0": [
+   "{name}さん、少しいいかしら"
+  ],
+  "cin.door.call.1": [
+   "{name}、ちょっといいかしら"
+  ],
+  "cin.door.call.2": [
+   "{name}、出てきて。幕間のうちに話があるの"
+  ],
+  "cin.knock.no.solving": [
+   "今は本番中よ。後にしてちょうだい"
+  ],
+  "cin.knock.no.again": [
+   "しつこいのね。答えは同じよ"
+  ],
+  "cin.knock.no.late": [
+   "もう幕が下りるわ。今は無理よ"
+  ],
+  "cin.knock.no.cold": [
+   "……あなたの顔、今は見たくないの"
+  ],
+  "cin.askInfo.sure": [
+   "うちはもう当てたわ。答えは「{text}」よ"
+  ],
+  "cin.askInfo.think": [
+   "まだ確かじゃないけれど、うちは「{text}」が有力よ"
+  ],
+  "cin.askInfo.hint": [
+   "うちのヒントは「{text}」。貸しにしておくわ"
+  ],
+  "cin.askInfo.none": [
+   "残念だけど、こっちもまだ何も見えてないの"
+  ],
+  "cin.call.owe": [
+   "それと、そっちは{lane}を当てたでしょう。約束、忘れてないわよね"
+  ],
+  "cin.talk.ctx.heroMissedPast": [
+   "前の問題、そっちが先に当てたのに、答えは教えてくれなかったわね。……私との約束を忘れる人、珍しいわ"
   ]
  }
 }
