@@ -157,7 +157,7 @@ export async function troubleScene(npc: NpcId): Promise<void> {
     Sound.se('notice');
     await G.ui.playStory(toStory(tr.pre));
     zukanSee(`trouble:${npc}`);
-    const asks = askCandidates(s, npc);
+    const asks = askCandidates(s, npc).filter((n) => !inCubicle(s, n));
     const helper = asks[0];
     const opts = [
       { label: fillLine(tr.together.label), value: 'together' as const, kind: 'secondary' as const },
@@ -175,7 +175,8 @@ export async function troubleScene(npc: NpcId): Promise<void> {
     } else if (how === 'asked' && helper) {
       spendTime(s, SCENES.askMin);
       await G.ui.playStory([
-        { speaker: 'narrator', text: t('life.troubleAskNarr', { name: shortName(s, helper) }) },
+        // その場にいない人は探しに行って頼む（「近くにいた」と言わない。2026-12-18）
+        { speaker: 'narrator', text: t(onStage(s, helper) ? 'life.troubleAskNarr' : 'life.troubleAskNarrFind', { name: shortName(s, helper) }) },
         { speaker: helper, text: fillLine(aLine('tr.askHelper', helper, { owner: shortName(s, npc) })), expr: 'think' },
         { speaker: helper, text: fillLine(troubleHint(tr, helper, npc)), expr: 'normal' },
         ...toStory(tr.found), ...toStory(tr.ok),
