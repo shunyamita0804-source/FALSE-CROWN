@@ -27,6 +27,8 @@ export const SPECIAL_EXPRESSIONS = [
   // 2026-12-17 納品：ワットの裏の顔 fawn（男へのへこへこ愛想笑い）・rage（部屋で暴れて叫ぶ）・sneer（見下した笑い）・dere（ココにうっとり）・fear（いじめを思い出して怯える）。
   // 裏のニヤつき（眼鏡が白く光る）は smirk、目をつぶってぬぐう泣きは cry をそのまま差し替えた
   'sp_fawn', 'sp_rage', 'sp_sneer', 'sp_dere', 'sp_fear',
+  // 2026-12-18 納品：モニカの裏の顔 dark（目が据わる）・cling（泣いてすがる）。ぶちぎれはワットと同じ名前の sp_rage
+  'sp_dark', 'sp_cling',
 ] as const;
 /**
  * 出来事専用の立ち絵（portrait_ev_<名前>、昼の服で持ち物つき。2026-12-10 納品）。ユリア coffee（缶コーヒーで壁にもたれる）／
@@ -49,7 +51,7 @@ export const EXPR_FALLBACK: Readonly<Record<string, readonly string[]>> = {
   sp_fawn: ['smile'], sp_rage: ['anger'], sp_sneer: ['smirk'], sp_dere: ['blush', 'smile'],
   // 怯え（ワットだけの絵）が無い人は驚き。青ざめは本当に危ない時だけ（2026-12-18 本人）なので、ここからは落とさない
   sp_fear: ['surprise'],
-  // モニカの裏の顔（2026-12-17 依頼 M2）：sp_dark＝真顔で目のハイライトが消え口元だけ笑う、sp_cling＝泣いて縋る
+  // モニカの裏の顔（2026-12-18 納品）：sp_dark＝笑顔が消えた真顔で目のハイライトが消える、sp_cling＝泣いて縋る。絵の無い人の代わり
   sp_dark: ['wary', 'smirk'], sp_cling: ['cry', 'sad'],
   ev_medal_trap: ['sp_devil', 'smirk'], ev_medal: ['smile'],
   // スタジオの出演者（番組の外の人）の表情
