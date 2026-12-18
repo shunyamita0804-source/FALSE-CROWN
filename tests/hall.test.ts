@@ -68,7 +68,16 @@ describe('ゲームホール（v4）', () => {
       // 接近点は納品の出入口のそば（1 マス以内）で、扉そのもの（出入口の範囲）の上ではない。奈落棟の門だけは通路の中を歩く（梁と柱を前景で重ねる）
       const near = (p: number[][], q: { x: number; y: number }) => [[0, 0], [T, 0], [-T, 0], [0, T], [0, -T]].some(([dx, dy]) => footIn(p, { x: q.x + dx / T, y: q.y + dy / T }));
       for (const t of d.tiles) expect(near(e.apron, t) || near(e.poly, t), `${d.id} (${t.x},${t.y})`).toBe(true);
-      if (d.id !== 'to_prison') for (const t of d.tiles) expect(footIn(e.poly, t), `${d.id} (${t.x},${t.y}) が扉の上`).toBe(false);
+      // 足元は扉の絵（furniture.json の扉の部品）の外。受付室・会議室 A は壁ぎわの縦 5（扉の枠の下端 y 325 より下の床）で、
+      // 納品の出入口の範囲（y 385 まで）の中だが扉の絵には乗らない（2026-12-18 本人「扉の横をすっと通れない」で縦 5 を通れるようにした）
+      const prop = f.props.find((p) => (p as { door?: { pass?: string } }).door?.pass === d.id);
+      if (d.id !== 'to_prison') {
+        expect(prop, `${d.id} の扉の部品`).toBeTruthy();
+        for (const t of d.tiles) {
+          const fx = t.x * T + T / 2, fy = t.y * T + T - 10;
+          expect(fx > prop!.x && fx < prop!.x + prop!.w && fy > prop!.y && fy < prop!.y + prop!.h, `${d.id} (${t.x},${t.y}) が扉の上`).toBe(false);
+        }
+      }
     }
   });
 
