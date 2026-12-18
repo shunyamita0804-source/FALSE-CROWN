@@ -146,6 +146,19 @@ describe('水回りの出来事の相手（2026-12-18）', () => {
     }
     expect(hit).toBeGreaterThan(0);
   });
+
+  it('鍵が壊れて出られない人に、主人公の目の前（前室）に立っている人は選ばない（目の前から中へ消えるため）', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const s = at(seed, CLOCK.nightwear + 30);
+      const women = aliveNpcs(s).filter((n) => genderOf(s, n) === 'f');
+      placeIn(s, 'hero', 'toilet_vestibule', { x: 4, y: 6 });
+      s.toilets = {};
+      for (const w of women) placeIn(s, w, 'toilet_vestibule');
+      s.simTime += 5000;
+      const p = washPlan(s, 'toilet_vestibule', women as NpcId[]);
+      if (p?.id === 'x_stuck') expect(women.includes(p.a as NpcId), `seed ${seed}`).toBe(false);
+    }
+  });
 });
 
 describe('違う棟の人は出てこない', () => {
