@@ -2348,6 +2348,249 @@
      ]
     }
    ]
+  },
+  "npc_24_watt": {
+   "props": [
+    {
+     "id": "baggage_watt_shadow",
+     "x": 1059,
+     "y": 258,
+     "w": 42,
+     "h": 18,
+     "depth": 10,
+     "img": "props/belongings/npc_24_watt/baggage_watt_shadow"
+    },
+    {
+     "id": "baggage_watt",
+     "x": 1057,
+     "y": 188,
+     "w": 47,
+     "h": 82,
+     "depth": 270,
+     "img": "props/belongings/npc_24_watt/baggage_watt"
+    },
+    {
+     "id": "desk_figure_watt",
+     "x": 971,
+     "y": 544,
+     "w": 18,
+     "h": 30,
+     "depth": 635,
+     "img": "props/belongings/npc_24_watt/desk_figure_watt"
+    },
+    {
+     "id": "desk_tools_watt",
+     "x": 1014,
+     "y": 548,
+     "w": 38,
+     "h": 22,
+     "depth": 635,
+     "img": "props/belongings/npc_24_watt/desk_tools_watt"
+    },
+    {
+     "id": "desk_notebook_watt",
+     "x": 1055,
+     "y": 545,
+     "w": 29,
+     "h": 26,
+     "depth": 635,
+     "img": "props/belongings/npc_24_watt/desk_notebook_watt"
+    },
+    {
+     "id": "bed_boxes_watt",
+     "x": 180,
+     "y": 391,
+     "w": 40,
+     "h": 58,
+     "depth": 585,
+     "img": "props/belongings/npc_24_watt/bed_boxes_watt"
+    }
+   ],
+   "colliders": [
+    {
+     "id": "baggage_watt",
+     "poly": [
+      [
+       1061,
+       256
+      ],
+      [
+       1099,
+       256
+      ],
+      [
+       1099,
+       270
+      ],
+      [
+       1061,
+       270
+      ]
+     ]
+    }
+   ]
+  },
+  "npc_25_rex": {
+   "props": [
+    {
+     "id": "baggage_rex_shadow",
+     "x": 1045,
+     "y": 258,
+     "w": 70,
+     "h": 18,
+     "depth": 10,
+     "img": "props/belongings/npc_25_rex/baggage_rex_shadow"
+    },
+    {
+     "id": "baggage_rex",
+     "x": 1041,
+     "y": 218,
+     "w": 78,
+     "h": 52,
+     "depth": 270,
+     "img": "props/belongings/npc_25_rex/baggage_rex"
+    },
+    {
+     "id": "desk_phone_rex",
+     "x": 971,
+     "y": 544,
+     "w": 23,
+     "h": 24,
+     "depth": 635,
+     "img": "props/belongings/npc_25_rex/desk_phone_rex"
+    },
+    {
+     "id": "desk_gripper_rex",
+     "x": 1014,
+     "y": 548,
+     "w": 27,
+     "h": 25,
+     "depth": 635,
+     "img": "props/belongings/npc_25_rex/desk_gripper_rex"
+    },
+    {
+     "id": "desk_rules_rex",
+     "x": 1055,
+     "y": 545,
+     "w": 29,
+     "h": 26,
+     "depth": 635,
+     "img": "props/belongings/npc_25_rex/desk_rules_rex"
+    },
+    {
+     "id": "bed_jacket_rex",
+     "x": 180,
+     "y": 391,
+     "w": 68,
+     "h": 47,
+     "depth": 585,
+     "img": "props/belongings/npc_25_rex/bed_jacket_rex"
+    }
+   ],
+   "colliders": [
+    {
+     "id": "baggage_rex",
+     "poly": [
+      [
+       1049,
+       256
+      ],
+      [
+       1111,
+       256
+      ],
+      [
+       1111,
+       270
+      ],
+      [
+       1049,
+       270
+      ]
+     ]
+    }
+   ]
+  },
+  "npc_26_monica": {
+   "props": [
+    {
+     "id": "baggage_monica_shadow",
+     "x": 1054,
+     "y": 258,
+     "w": 52,
+     "h": 18,
+     "depth": 10,
+     "img": "props/belongings/npc_26_monica/baggage_monica_shadow"
+    },
+    {
+     "id": "baggage_monica",
+     "x": 1051,
+     "y": 186,
+     "w": 58,
+     "h": 84,
+     "depth": 270,
+     "img": "props/belongings/npc_26_monica/baggage_monica"
+    },
+    {
+     "id": "desk_ringlight_monica",
+     "x": 971,
+     "y": 544,
+     "w": 19,
+     "h": 32,
+     "depth": 635,
+     "img": "props/belongings/npc_26_monica/desk_ringlight_monica"
+    },
+    {
+     "id": "desk_photo_monica",
+     "x": 1014,
+     "y": 548,
+     "w": 30,
+     "h": 25,
+     "depth": 635,
+     "img": "props/belongings/npc_26_monica/desk_photo_monica"
+    },
+    {
+     "id": "desk_memo_monica",
+     "x": 1055,
+     "y": 545,
+     "w": 33,
+     "h": 19,
+     "depth": 635,
+     "img": "props/belongings/npc_26_monica/desk_memo_monica"
+    },
+    {
+     "id": "bed_costume_monica",
+     "x": 180,
+     "y": 391,
+     "w": 47,
+     "h": 51,
+     "depth": 585,
+     "img": "props/belongings/npc_26_monica/bed_costume_monica"
+    }
+   ],
+   "colliders": [
+    {
+     "id": "baggage_monica",
+     "poly": [
+      [
+       1057,
+       256
+      ],
+      [
+       1103,
+       256
+      ],
+      [
+       1103,
+       270
+      ],
+      [
+       1057,
+       270
+      ]
+     ]
+    }
+   ]
   }
  },
  "replace": {
