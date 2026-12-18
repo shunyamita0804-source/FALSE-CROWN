@@ -49,7 +49,8 @@ describe('データ', () => {
   });
 
   it('台本の形：話し手は出る人か地の文、表情は 8 種、選択肢は 2〜3 個、友好度は -3〜+3 で出る人だけ', () => {
-    const EXPR = ['normal', 'smile', 'anger', 'sad', 'surprise', 'think', 'wary', 'smirk'];
+    // pale（青ざめ）は本当に危ない場面だけに使う（2026-12-18 本人）。今はレックスに詰め寄られて固まる場面だけ
+    const EXPR = ['normal', 'smile', 'anger', 'sad', 'surprise', 'think', 'wary', 'smirk', 'pale'];
     for (const sc of PAIR_SCENES) {
       const m = sceneMembers(sc);
       for (const wing of ['living', 'prison'] as const) {
