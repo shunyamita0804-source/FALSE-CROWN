@@ -7,14 +7,14 @@
  * 何を売るか・何回までかは各競技が決める（クラウン・ゲートは matches/cg.ts の desk）。
  * NPC も同じ値段・同じ回数で使える（主人公だけの救済にしない）。
  * 2026-12-15 本人の決定（メダルの使い道と配分の全体設計、docs/medals.md）：
- * - 1 試合で窓口に使えるのは合計 CONFIG.economy.deskCapPerMatch（3）枚まで。お金持ちが勝ちを買えないように。
+ * - 1 試合で窓口に使える枚数の上限は無し（12-15 は 3 枚まで→ 同日 18:42 本人「廃止。メダルが余る、持つ人が有利になるべき」）。
+ *   使える回数は品ごとに各競技が決める（1 お題 1 回・1 試合 1 回など）。
  * - 売るのは情報か少しの有利（時間・位置・道具）だけ。値段は 1 枚か 2 枚。点数・順位・脱落の免除は売らない。
  * - 受付へ歩く姿は見えるが、何を買ったかは周りに見えない。
  * DOM にも Phaser にも依存しない。
  */
 import type { CharId, NpcId } from '../data/characters';
 import { NPC_BY_ID } from '../data/characters';
-import { CONFIG } from '../data/config';
 import type { GameState } from './types';
 import { rngOf, transfer } from './state';
 
@@ -24,25 +24,19 @@ function deskKey(state: GameState): string {
   return m ? `${m.day}:${m.kind}:${m.id}` : `day:${state.day}`;
 }
 
-/** この試合で、その人が窓口に使ったメダル */
+/** この試合で、その人が窓口に使ったメダル（記録だけ。上限には使わない） */
 export function deskSpent(state: GameState, who: CharId): number {
   const d = state.deskSpent;
   return d && d.key === deskKey(state) ? d.by[who] ?? 0 : 0;
 }
 
-/** この試合で、その人があと窓口に使えるメダル（上限まで。手持ちは見ない） */
-export function deskRoom(state: GameState, who: CharId): number {
-  return Math.max(0, (state.match?.id === 'tb' ? 6 : CONFIG.economy.deskCapPerMatch) - deskSpent(state, who));
-}
-
-/** 窓口で買えない理由（手持ち不足・この試合の上限）。買えるなら null */
-export function deskBlock(state: GameState, who: CharId, cost: number): 'short' | 'cap' | null {
-  if (cost > deskRoom(state, who)) return 'cap';
+/** 窓口で買えない理由（手持ち不足）。買えるなら null。1 試合の合計の上限は無い（2026-12-15 18:42 本人） */
+export function deskBlock(state: GameState, who: CharId, cost: number): 'short' | null {
   if ((state.actors[who]?.pieces ?? 0) < cost) return 'short';
   return null;
 }
 
-/** 管理人へ払う（借金にしない。足りない・この試合の上限を超える時は false で、何も動かない） */
+/** 管理人へ払う（借金にしない。足りない時は false で、何も動かない）。使った枚数は試合ごとに記録だけする（deskSpent） */
 export function deskPay(state: GameState, who: CharId, cost: number, reason: string): boolean {
   if (!Number.isInteger(cost) || cost < 0) return false;
   if (cost === 0) return true;
@@ -56,7 +50,7 @@ export function deskPay(state: GameState, who: CharId, cost: number, reason: str
 
 /**
  * NPC が窓口で買うか（性格しだい。欲の強い人は手持ちを残し、賭けに出る人は買う）。
- * base はその品の買いやすさ（0〜1）。買えない時（手持ち・上限）は false。払いはしない（deskPay は呼び出し側）
+ * base はその品の買いやすさ（0〜1）。手持ちが足りない時は false。払いはしない（deskPay は呼び出し側）
  */
 export function npcWantsDesk(state: GameState, who: CharId, cost: number, base: number): boolean {
   if (who === 'hero' || deskBlock(state, who, cost)) return false;

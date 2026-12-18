@@ -22,7 +22,6 @@ import { boardVerdict, canOffer, CAPPED, capOf, membersOf, ptsOf, CG, CG_DEAL, C
 import { moodOf, murmurKey } from '../../matches/talkcore';
 import { TALK_PROTO } from '../../dev/talkproto';
 import { RECEPTION, recState, reserveQueue, SERVICE_TILE } from '../../world/reception';
-import { deskRoom } from '../../core/desk';
 import { openDesk } from '../desk';
 import { doorApproach } from '../../world/maps';
 import { consultScore, roomById, STRATEGY_ROOMS, type StrategyRoom } from '../../core/strategy';
@@ -1246,7 +1245,7 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       desk: async () => {
         const d = hooks.desk;
         if (!d) return;
-        await openDesk(d, () => s.actors.hero.pieces, () => deskRoom(s, 'hero'));
+        await openDesk(d, () => s.actors.hero.pieces);
         G.ui.hudUpdate();
       },
     }),
