@@ -74,11 +74,12 @@ export async function openFridge(): Promise<void> {
   try {
     if (hasFridgeArt()) {
       // UI 第8便：扉を開けて棚を見る窓（品の絵・数・大好きな人の印）
+      // 値段は品ごとの札（ワゴンと同じ「1 メダル」）、残りの数は品の右の「×2」。見出しは今日あと何個かだけ（前の ❋ の並びはやめた。2026-12-18 本人）
       pick = await fridgeWindow({
-        title: t('life.fridgeTitle'), head: t('life.fridgeHead', { n: Math.max(0, left), max: LIFE.fridgePerDay }),
+        title: t('life.fridgeTitle'), head: t('life.fridgeLeft', { n: Math.max(0, left), max: LIFE.fridgePerDay }),
         bag: l.bag.length ? t('life.bagNow', { items: l.bag.map((b) => itemName(b.id)).join('、') }) : '',
-        left: Math.max(0, left), max: LIFE.fridgePerDay,
-        slots: list.map((i) => ({ id: i.id, name: itemName(i.id), count: f.stock[i.id] ?? 0, lovers: knownLovers(s, i.id).map((n) => shortName(s, n)) })),
+        left: Math.max(0, left), max: LIFE.fridgePerDay, noTakes: true,
+        slots: list.map((i) => ({ id: i.id, name: itemName(i.id), count: f.stock[i.id] ?? 0, price: LIFE.fridgePrice === 1 ? t('life.price1') : t('life.price', { n: LIFE.fridgePrice }), lovers: knownLovers(s, i.id).map((n) => shortName(s, n)) })),
       }) as ItemId | null;
     } else {
       pick = await choose<ItemId | null>(t('life.fridgeTitle'), head, [

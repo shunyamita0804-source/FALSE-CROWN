@@ -1113,6 +1113,10 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
       a.bubble = { text: '🍽', until: a.busyUntil };
       shareMeal(state, id);
       a.goal = undefined;
+    } else if (a.goal?.note === 'out' && a.pos.room === a.goal.room && !a.step && !a.path.length && !a.route.length) {
+      // 話を終えて個室から出た：廊下で立ち尽くさず、すぐ次の過ごし方を決めて歩き出す（下の「少しその場で過ごす」を飛ばす。2026-12-18 本人）
+      a.goal = undefined;
+      a.nextThink = state.simTime;
     } else if (a.goal?.note === 'clothes' && a.pos.room === homeOf(state, id) && !a.step && !a.path.length && !a.route.length) {
       // 着替えを取った（少し支度をしてからシャワーへ。2026-12-05 本人）
       state.flags[`shp:${state.day}:${id}`] = state.simTime;

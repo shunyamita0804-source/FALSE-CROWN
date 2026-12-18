@@ -52,7 +52,8 @@ const { newPhoneContext } = require('./iphone.cjs');
     return { n: people.length, bad, kinds: [...kinds], doors, arrows };
   });
   check('名前の札が見えている全員に付き、文字の位置に合っている', r1.n >= 3 && r1.bad.length === 0, `${r1.n}人 ${r1.bad.join(' ')}`);
-  check('同盟の仲間は金の縁の札', r1.kinds.includes('fld:person_name_ally') && r1.kinds.includes('fld:person_name_normal'), r1.kinds.join(','));
+  // 12-18 本人：同盟の仲間も同じ札（名前の左の印は分かりにくい。同盟の印は頭の上の握手の丸だけ）
+  check('同盟の仲間もふつうの札（名前の左に印を出さない）', !r1.kinds.includes('fld:person_name_ally') && r1.kinds.includes('fld:person_name_normal'), r1.kinds.join(','));
   check('個室の扉の名札（自分の部屋・ほか）', r1.doors.includes('fld:door_name_self') && r1.doors.some((k) => /door_name_(away|vacant)/.test(k)), [...new Set(r1.doors)].join(','));
   check('出口の札と向きの矢印', r1.doors.includes('fld:exit_sign') && r1.arrows >= 1, `矢印 ${r1.arrows}`);
   await shot('field_corridor');
