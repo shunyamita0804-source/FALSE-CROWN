@@ -19,8 +19,21 @@ const files = import.meta.glob<{ default: PersonaFile }>('../data/persona/*.json
 export const PERSONA: Record<string, PersonaFile> = {};
 for (const [path, mod] of Object.entries(files)) PERSONA[path.replace(/^.*\/|\.json$/g, '')] = mod.default;
 
+/**
+ * 仲の良さで言い方が変わる人（2026-12-18 本人「ココは友好度が低ければ『分かりました』、上がれば『分かった』」）。
+ * 鍵に `#close` を付けた行があれば、主人公と仲良し（friendship.ts の isClose）の時はそちらを使う。
+ * 判定は状態を持つ画面側が setPersonaClose で渡す（ここから core の状態を読まないため）
+ */
+let closeFn: ((npc: string) => boolean) | null = null;
+export const setPersonaClose = (fn: ((npc: string) => boolean) | null): void => { closeFn = fn; };
+
 /** その人の行（無ければ undefined。配列は複数行） */
-export const personaText = (npc: string, ns: keyof PersonaFile, key: string): Text | undefined => PERSONA[npc]?.[ns]?.[key];
+export const personaText = (npc: string, ns: keyof PersonaFile, key: string): Text | undefined => {
+  const m = PERSONA[npc]?.[ns];
+  if (!m) return undefined;
+  const close = m[`${key}#close`];
+  return close !== undefined && closeFn?.(npc) ? close : m[key];
+};
 /** 1 行だけ欲しい所（配列なら最初の行） */
 export const personaOne = (npc: string, ns: keyof PersonaFile, key: string): string | undefined => {
   const v = personaText(npc, ns, key);

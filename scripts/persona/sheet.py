@@ -95,6 +95,18 @@ if __name__ == '__main__':
             if not line.strip() or line.startswith('#'): continue
             key, text = line.split('\t', 1)
             ns, k = key.split(':', 1)
+            if k.endswith('#close'):
+                # 仲良しの時の言い方（persona.ts の #close）。元の行がその人のファイルにある鍵だけ
+                base = p.get(ns, {}).get(k[:-6])
+                if base is None: sys.exit(f'元の行がない: {key}')
+                refn = len(base) if isinstance(base, list) else 1
+                parts = [x.strip() for x in text.split(' || ')]
+                if len(parts) != refn: sys.exit(f'行の数が違う（元 {refn} 行）: {key}')
+                ref = ' '.join(base) if isinstance(base, list) else base
+                if set(re.findall(r'\{\w+\}', ref)) != set(re.findall(r'\{\w+\}', text)): sys.exit(f'差し込みが違う: {key}')
+                p.setdefault(ns, {})[k] = parts if refn > 1 else parts[0]
+                n += 1
+                continue
             if (ns, k) not in want: sys.exit(f'知らない鍵か、もう入っている: {key}')
             refn = want[(ns, k)][2].count(' || ') + 1
             parts = [x.strip() for x in text.split(' || ')]
