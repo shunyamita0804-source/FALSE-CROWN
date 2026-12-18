@@ -172,7 +172,7 @@ export async function troubleScene(npc: NpcId): Promise<void> {
       await G.ui.playStory([
         { speaker: 'narrator', text: t('life.troubleAskNarr', { name: shortName(s, helper) }) },
         { speaker: helper, text: fillLine(aLine('tr.askHelper', helper, { owner: shortName(s, npc) })), expr: 'think' },
-        { speaker: helper, text: fillLine(troubleHint(tr, helper)), expr: 'normal' },
+        { speaker: helper, text: fillLine(troubleHint(tr, helper, npc)), expr: 'normal' },
         ...toStory(tr.found), ...toStory(tr.ok),
         { speaker: npc, text: fillLine(aLine('tr.askThanks', npc, { helper: shortName(s, helper) })), expr: 'smile' },
       ]);

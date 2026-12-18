@@ -17,6 +17,7 @@ import { Rng } from './rng';
 import { addRespect, friendOf } from './friendship';
 import { adjustRel } from './state';
 import { afterOf, afterPairCandidate, styledText } from './aftermath';
+import { personaOne } from '../npc/persona';
 import { aliveNpcs } from './state';
 import { learnTaste, lifeFriend, lifeOf, tasteOf, type ItemId, type Taste } from './life';
 import type { GameState } from './types';
@@ -154,7 +155,8 @@ export const requestLines = (npc: NpcId) => DATA.requests[npc];
 export const voiceOf = (npc: NpcId, k: keyof Voice): string | undefined => DATA.voice[npc]?.[k];
 export const troubleOf = (npc: NpcId): Trouble | undefined => DATA.troubles[npc];
 /** 相談された人が言う手がかり。言う人の口調で（5 つの口調の型。2026-12-04 点検：全員が同じ男っぽい口調で言っていた） */
-export const troubleHint = (t: Trouble, helper: NpcId): string => lineText(styledText(t.hint, helper));
+/** 相談された人（helper）が言う手がかり。その人の行（persona の trouble、鍵は困っている人）が先 */
+export const troubleHint = (t: Trouble, helper: NpcId, owner: NpcId): string => lineText(personaOne(helper, 'trouble', owner) ?? styledText(t.hint, helper));
 export const PAIR_SCENES: readonly PairScene[] = DATA.pairs;
 export const RANDOM_SCENES: readonly PairScene[] = DATA.random;
 

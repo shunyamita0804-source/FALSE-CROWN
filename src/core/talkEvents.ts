@@ -13,6 +13,7 @@
 import data from '../data/talk_events.json';
 import { HIDDEN, NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { ME, SPEECH_STYLE, YOU } from '../npc/speech';
+import { personaOne, personaText } from '../npc/persona';
 import { Rng } from './rng';
 import { addFriend, addRespect, friendOf, pieceGiftGain } from './friendship';
 import { heroHonestNpc, rivalDay } from './rival';
@@ -149,8 +150,9 @@ export function talkOf(s: GameState): TalkState {
 /** その人の台詞（lines に無ければ 5 つの口調の型）。配列は複数行 */
 export function evLines(id: string, npc: NpcId, key: string): string[] {
   const ev = DATA.events[id];
-  const own = ev?.lines?.[npc]?.[key];
-  if (own !== undefined) return Array.isArray(own) ? own : [own];
+  // その人の行：data/persona/<id>.json の talk（`<イベント>.<鍵>`）→ このファイルの lines → 口調の型
+  const own = personaText(npc, 'talk', `${id}.${key}`) ?? ev?.lines?.[npc]?.[key];
+  if (own !== undefined) return (Array.isArray(own) ? own : [own]).map((t) => t.replace(/\{I\}/g, ME(npc)).replace(/\{you\}/g, YOU[npc] ?? 'あなた'));
   const tone = ev?.tone?.[key];
   if (!tone) return [];
   const rows = (Array.isArray(tone[0]) ? tone : [tone]) as Row[];
@@ -159,6 +161,8 @@ export function evLines(id: string, npc: NpcId, key: string): string[] {
 export function errandLine(key: string, npc: CharId): string {
   const v = DATA.errand[key];
   if (!v) return '';
+  const own = typeof v === 'string' ? undefined : personaOne(npc, 'talk', `errand.${key}`);
+  if (own !== undefined) return own.replace(/\{I\}/g, ME(npc)).replace(/\{you\}/g, YOU[npc] ?? 'あなた');
   return typeof v === 'string' ? v : toneOf(v as Row, npc);
 }
 
