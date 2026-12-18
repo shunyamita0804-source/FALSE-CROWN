@@ -13,6 +13,7 @@
     "op_chiefmgr": { "name": "チーフマネージャー", "en": "Chief manager" },
     "op_clubstaff": { "name": "店のスタッフ", "en": "Club staff" },
     "op_butler": { "name": "執事", "en": "Butler" },
+    "op_storemgr": { "name": "店長", "en": "Store manager" },
     "op_mother": { "name": "母", "en": "Mother", "voiceOnly": true },
     "studio_mc": { "name": "ハワード", "en": "Howard" },
     "studio_artist": { "name": "ノア", "en": "Noah" },
@@ -71,6 +72,42 @@
       ]
     },
     "jobScenes": {
+      "freeter": {
+        "steps": [
+          {
+            "bg": "op_work_freeter",
+            "lines": [
+              { "s": "narrator", "t": "午前二時。客のいない店内に、冷蔵ケースの音だけが響いている。" },
+              { "s": "op_storemgr", "t": "{name}くん、品出し終わった？　……相変わらず速いねえ。", "e": "normal", "f": "{name}さん、品出し終わった？　……相変わらず速いねえ。" },
+              { "s": "hero", "t": "終わりました。ついでに、からあげのケースも洗っときました。", "e": "normal" },
+              { "s": "op_storemgr", "t": "助かるよ。……ねえ、そろそろ社員にならない？　{name}くんなら本部に推薦できるんだけど。", "e": "smile", "f": "助かるよ。……ねえ、そろそろ社員にならない？　{name}さんなら本部に推薦できるんだけど。" },
+              { "s": "hero", "t": "……考えときます。", "e": "think" },
+              { "s": "op_storemgr", "t": "それ、去年も聞いたなあ。", "e": "smile" }
+            ]
+          },
+          {
+            "bg": "@room",
+            "lines": [
+              { "s": "narrator", "t": "午前六時。夜勤明けに郵便受けをのぞくと、チラシにまじって黒い封筒が一通。金の王冠の封蝋が押してある。" }
+            ]
+          },
+          { "invitation": true },
+          {
+            "bg": "@room",
+            "lines": [
+              { "s": "hero", "t": "十億……？　……時給いくら分だ、これ。", "e": "surprise" },
+              { "s": "hero", "t": "……計算するのやめよう。桁が多すぎる。", "e": "think" }
+            ]
+          },
+          { "motive": true },
+          {
+            "bg": "@room",
+            "lines": [
+              { "s": "hero", "t": "来週のシフト、誰かに代わってもらわないと。……店長、また泣くかな。", "e": "think" }
+            ]
+          }
+        ]
+      },
       "sales": {
         "steps": [
           {
