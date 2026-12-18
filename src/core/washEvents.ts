@@ -128,7 +128,7 @@ export function washPlan(s: GameState, room: string, present: NpcId[]): WashPlan
   // 個室の中の人・さっきまで主人公が見ていた人・主人公の所へ向かっている人は呼ばない
   const all = present;
   const heroRoom = s.actors.hero.pos.room;
-  const free = (n: NpcId) => !inCubicle(s, n) && !engaged(n) && !s.actors[n].step && !s.actors[n].goal?.target;
+  const free = (n: NpcId) => !inCubicle(s, n) && !engaged(n, s) && !s.actors[n].step && !s.actors[n].goal?.target;
   present = present.filter(free);
   const same = (list: NpcId[]) => list.filter((n) => genderOf(s, n) === hg);
   const callable = (n: NpcId) => free(n) && summonable(s, n, heroRoom);
@@ -178,7 +178,7 @@ export function washPlan(s: GameState, room: string, present: NpcId[]): WashPlan
     const a = pick(pool(same(present)).filter((n) => genderOf(s, n) === hg));
     // 紙がない：その人は個室の中から声をかける。この部屋の個室にもうこもっている人がいちばん自然。
     // いなければ起きない（主人公の見ている前で、開いていた個室の扉が急に閉まって人が入っていることになるため。2026-12-18）
-    const inHere = same(all).filter((n) => { const c = cubicleOf(s, n); return c?.room === room && (c.use.phase === 'use' || c.use.phase === 'close1') && !engaged(n); });
+    const inHere = same(all).filter((n) => { const c = cubicleOf(s, n); return c?.room === room && (c.use.phase === 'use' || c.use.phase === 'close1') && !engaged(n, s); });
     const paper = pick(inHere);
     if (paper) cands.push({ id: 'wc_paper', kind, room, a: paper });
     // 洗面台は男女の中にある → 同じ性別の人だけ
@@ -188,7 +188,7 @@ export function washPlan(s: GameState, room: string, present: NpcId[]): WashPlan
   } else {
     // 鍵が壊れて出られない（異性。主人公が男性なら女性トイレの中から。主人公は前室で声を聞く）
     // 異性用の中の個室にもうこもっている人がいれば、その人。いなければ見えない所の人（2026-12-18）
-    const stuckIn = all.filter((n) => genderOf(s, n) !== hg && WASH.x_stuck.people[n] && inCubicle(s, n) && !engaged(n));
+    const stuckIn = all.filter((n) => genderOf(s, n) !== hg && WASH.x_stuck.people[n] && inCubicle(s, n) && !engaged(n, s));
     // 呼ぶ人は異性用の中へ移すので、主人公の目の前（前室）にいる人は使わない（目の前から消えるため）
     const inside = (n: NpcId) => s.actors[n].pos.room !== heroRoom && free(n) && summonable(s, n, toiletRoomFor(s, n, genderOf(s, n)));
     const x = pick(stuckIn.length ? stuckIn : wing.filter((n) => genderOf(s, n) !== hg && WASH.x_stuck.people[n] && inside(n)));

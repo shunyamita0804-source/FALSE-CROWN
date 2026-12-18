@@ -22,6 +22,8 @@ export type ExtraKey = 'smalltalk' | 'propose_nap' | 'pledge_offer' | 'pledge_ok
   | 'info_bought' | 'info_free' | 'info_counter' | 'info_pass' | 'loan_ok' | 'repay_late'
   // 主人公がメダルを貸した時のお礼、NPC からの同盟・不可侵の持ちかけを受けてもらえた時（2026-11-30 夜。gift_received・trust_high では場面に合わない）
   | 'loan_thanks' | 'offer_taken'
+  // 朝のあいさつしか持たない人が、昼・夜に話しかけられた時のあいさつ（greeting の時刻の代わり。2026-12-19 本人「夕方におはよう」）
+  | 'greetDay'
   // 相手から近づいて話しかける時の呼びかけ（ねぇねぇ・あのさ。声の callout と同じ文）
   | 'callout';
 export type LineKey = DialogueEvent | ExtraKey;
@@ -38,7 +40,7 @@ export const DIALOGUE_COUNT = ENTRIES.length;
 
 type Lines = Record<ExtraKey, string[]>;
 const base: Lines = {
-  smalltalk: ['今日の競技、どう思う？'], propose_nap: ['互いに手を出さない。それだけ約束しないか。'], greetWary: ['……何の用？'], greetAgain: ['また会ったね。', 'さっきぶり。'],
+  smalltalk: ['今日の競技、どう思う？'], propose_nap: ['互いに手を出さない。それだけ約束しないか。'], greetWary: ['……何の用？'], greetAgain: ['また会ったね。', 'さっきぶり。'], greetDay: ['どうしたの？'],
   refuse: ['それは断る。'], accuseBelieve: ['……覚えておく。'], accuseDoubt: ['根拠のない話は信じない。'], noInfo: ['今、話せることはない。'],
   busy: ['今は手が離せない。'], toPrison: ['……奈落か。'],
   // 生活中の緩い約束（2026-11-28）
@@ -247,6 +249,8 @@ const L: Record<NpcId, Partial<Lines>> = {
   },
   // ヘレナ（2026-12-02）：理屈と数字。男性には壁、女性には口は冷たいが面倒見がよい。短く言い切る
   npc_15_helena: {
+    // 朝の「おはよう」しかない人の、昼・夜のあいさつ（say の時刻の絞り込みで何も残らない時。2026-12-19）
+    greetDay: ['こんにちは。用件は手短にね。', 'あら。……話があるなら、聞くわ。', 'こんばんは。夜は判断が鈍るわ。気をつけて。'],
     pledge_ok: ['いいわ。次は協力する。条件は、ルールを聞いてからよ。'],
     pledge_okKnown: ['いいわ。協力する。やり方は、始まってから詰めましょう。'],
     pledge_offerKnown: ['このあとの競技、組めるなら組んでもいいわ。'],
@@ -264,6 +268,8 @@ const L: Record<NpcId, Partial<Lines>> = {
     callout: ['ちょっと。話があるの。'],
   },
   npc_16_yulia: {
+    // 朝の「おはよう」しかない人の、昼・夜のあいさつ（say の時刻の絞り込みで何も残らない時。2026-12-19）
+    greetDay: ['……あ。どうしたの。', 'こんにちは。……何か用？', 'こんばんは。……静かだね、今。'],
     loan_ok: ['貸す。期限は守って。'], repay_late: ['遅い。……でも、返したのは覚えておく。'], loan_thanks: ['……助かる。必ず返す。'], offer_taken: ['……うん。それでいこう。'],
     pledge_ok: ['うん。次は協力する。中身は、ルールを聞いてから。'], pledge_okKnown: ['分かった。協力する。やり方は、始まってから。'],
     pledge_offerKnown: ['このあと、組める？ 勘だけど、あなたとは合う気がする。'], busy: ['今は無理。あとで。'], coop_cancel: ['……そう。分かった。'],
@@ -308,6 +314,8 @@ const L: Record<NpcId, Partial<Lines>> = {
     callout: ['ねえ、ちょっと来て？'],
   },
   npc_20_marlene: {
+    // 朝の「おはよう」しかない人の、昼・夜のあいさつ（say の時刻の絞り込みで何も残らない時。2026-12-19）
+    greetDay: ['あら、どうしたの。ちゃんと水分とってる？', 'こんにちは。顔色、悪くないわね。', 'こんばんは。夜ふかしはほどほどにしなさいよ。'],
     loan_ok: ['いいわよ、貸してあげる。ちゃんと期限は守るのよ。'], repay_late: ['遅かったわね。……でも、返しに来たのは偉いわ。'], loan_thanks: ['あら、助かるわ。きちんとお返しするわね。'], offer_taken: ['いいわね、そうしましょう。'],
     pledge_ok: ['いいわよ。次は協力しましょう。中身は、ルールを聞いてからね。'], pledge_okKnown: ['いいわよ。協力しましょう。やり方は始まってからね。'],
     pledge_offerKnown: ['このあとの競技、組めるなら組みましょうよ。'], busy: ['ごめんなさい、今ちょっと手が離せないのよ。'], coop_cancel: ['……そう。分かったわ。'],
@@ -320,6 +328,8 @@ const L: Record<NpcId, Partial<Lines>> = {
   },
   // ワット（2026-12-17 本人）：僕・丁寧語。男には下手に出て（昔いじめられた）、裏ではニヤつく。女性が絡むと早口で止まらない。嘘は顔に出る
   npc_24_watt: {
+    // 朝の「おはよう」しかない人の、昼・夜のあいさつ（say の時刻の絞り込みで何も残らない時。2026-12-19）
+    greetDay: ['あ、ど、どうも……。へへ、何か用ですか？', 'こ、こんにちは……。あ、いえ、ちょうど暇してました。', 'こ、こんばんは……。夜って、なんか落ち着きますよね。'],
     loan_ok: ['へへ、いいですよ、貸します。……期限、ちゃんと覚えてますからね。'], repay_late: ['あ、返ってきた。……三日遅れですね。いえ、何でもないです、へへ。'],
     loan_thanks: ['うわ、助かります、助かります。いやあ、優しいなあ。'], offer_taken: ['ほ、本当ですか。へへ……よろしくお願いします。'],
     pledge_ok: ['はい、はい、協力しましょう。ルールを聞いてから、ですね。'], pledge_okKnown: ['もちろんです。やり方は、始まってから相談させてください。'],
@@ -433,6 +443,12 @@ export function say(state: GameState | null, id: NpcId, key: LineKey, vars: { na
     const hour = clockMinutes(state) / 60;
     const fit = pool.filter((e) => timeFits(e.text, hour));
     if (fit.length) pool = fit;
+    // あいさつが朝の言い方しかない人（ヘレナ・ユリア・マレーネ・ワット）は、昼・夜の言い方に替える（2026-12-19 本人：DAY1 の夕方にユリアが「おはよう」）
+    else if (key === 'greeting') {
+      const own = L[id]?.greetDay;
+      const alt = (own ?? base.greetDay).map((text, i) => ({ id: `${id}.greetDay.x${i}`, text, tk: `${own ? id : 'base'}.greetDay.${i}` })).filter((e) => timeFits(e.text, hour));
+      if (alt.length) pool = alt;
+    }
   }
   // DAY1 のクラウン・マッチの前（館の中をまだ見ていない・食事もまだ）：昨日・館の部屋・食事の話は避ける（2026-12-04 本人「全部点検」）
   if (state && state.day === 1 && !state.today?.mainRanking) {
@@ -464,8 +480,13 @@ export function firstMorningFits(text: string): boolean {
   return !/昨日|昨夜|毎晩|ここに来てから|リビング|遊戯室|談話室|書斎|食堂|ここの食事|ここの飯|往復|ケーキ|焼き菓子/.test(text);
 }
 
+/** 前の日・前の夜の話の言葉（DAY1 には言わない。会話の話題 core/approachChat.ts も使う） */
+export const PAST_NIGHT = /昨日|昨夜|昨晩|ゆうべ|毎晩|窓から見た|月、きれい/;
+
 /** 館で過ごした長さに合うか：館の食事の話は DAY1 の夕食の後から、「昨日と比べて」「毎日ずれていく」は DAY2 から */
 export function stayFits(text: string, s: Pick<GameState, 'day' | 'phase' | 'phaseLeft'>): boolean {
+  // DAY1 はまだ館で夜を越していない：前の日・前の夜の話はしない（メインマッチの後も。2026-12-19 本人「まだ夜1回も来てない」）
+  if (s.day < 2 && PAST_NIGHT.test(text)) return false;
   if (/ここの食事|ここの飯|リビングのごはん/.test(text) && s.day < 2 && clockMinutes(s) < 20 * 60 + 30) return false;
   if (/昨日と|毎日ずれ/.test(text)) return s.day >= 2;
   return true;

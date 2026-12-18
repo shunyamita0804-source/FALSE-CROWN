@@ -2171,9 +2171,48 @@ export class FieldScene extends Phaser.Scene {
       }
     }
     this.syncInspectMarks();
+    this.fitBubbles();
     this.syncBubbleArt();
     this.syncFieldPops();
     void snap;
+  }
+
+  /**
+   * 頭の上の吹き出しを、読める所へずらす（2026-12-19 本人の指摘：奈落マッチの観戦中、スクリーンの前に立つ人の応援の吹き出しが、
+   * スクリーンの名前・点数に重なって読めない。吹き出しどうしも重なっていた）。
+   * ・リビング／ゲームホールのスクリーンに掛かる吹き出しは、その人の足元の下に出す
+   * ・吹き出しどうしが重なる時は、後の方を少しずらす（頭の上の物は上へ、足元の物は下へ）
+   */
+  private fitBubbles(): void {
+    const vis = [...this.actors.values()].filter((v) => v.bubble.visible && v.bubble.text);
+    if (!vis.length) return;
+    const b = this.roomId === 'dining' || this.roomId === 'main_arena' ? furnitureOf(this.roomId)?.board : null;
+    const PAD = 6;
+    type Box = { v: ActorView; x: number; y: number; w: number; h: number; below: boolean };
+    const boxes: Box[] = vis.map((v) => {
+      const w = v.bubble.displayWidth, h = v.bubble.displayHeight;
+      // 置き場所は origin (0.5, 1)：x が中心、y が下の辺
+      let y = v.bubble.y;
+      let below = false;
+      if (b) {
+        const hit = v.bubble.x + w / 2 > b.x && v.bubble.x - w / 2 < b.x + b.width && y > b.y && y - h < b.y + b.height + PAD;
+        if (hit) { y = v.sprite.y + 10 + h; below = true; }
+      }
+      return { v, x: v.bubble.x, y, w, h, below };
+    });
+    const overlap = (p: Box, q: Box) => Math.abs(p.x - q.x) < (p.w + q.w) / 2 + 2 && p.y - p.h < q.y + 2 && q.y - q.h < p.y + 2;
+    // 足元の物は上から順に、頭の上の物は下から順に置いていく
+    const placed: Box[] = [];
+    const order = [...boxes].sort((p, q) => (p.below === q.below ? (p.below ? p.y - q.y : q.y - p.y) : p.below ? 1 : -1));
+    for (const bx of order) {
+      for (let i = 0; i < 6; i++) {
+        const o = placed.find((q) => overlap(bx, q));
+        if (!o) break;
+        bx.y = bx.below ? o.y + bx.h + 2 : o.y - o.h - 2;
+      }
+      placed.push(bx);
+      if (bx.y !== bx.v.bubble.y) bx.v.bubble.setY(bx.y);
+    }
   }
 
   /**

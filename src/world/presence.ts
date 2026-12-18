@@ -56,7 +56,7 @@ export function summonable(s: GameState, id: CharId, to?: string): boolean {
   const h = s.actors.hero;
   if (!a?.alive || id === 'hero') return false;
   if (a.house && h.house && a.house !== h.house) return false;
-  if (cubicleOf(s, id) || engaged(id) || a.goal?.target === 'hero') return false;
+  if (cubicleOf(s, id) || engaged(id, s) || a.goal?.target === 'hero') return false;
   // もうその場所にいる人（主人公からは見えている。動かさずに使う）
   if (to && a.pos.room === to) return true;
   if (a.pos.room === h.pos.room || seenRecently(s, id)) return false;
@@ -64,7 +64,8 @@ export function summonable(s: GameState, id: CharId, to?: string): boolean {
 }
 
 /** ほかの出来事・会話に出ている最中か（呼び寄せない・別の出来事を始めない） */
-export const engaged = (id: CharId): boolean => heldForTalk(id);
+export const engaged = (id: CharId, s?: GameState): boolean =>
+  heldForTalk(id) || (!!s && (s.actors[id]?.sceneUntil ?? 0) > s.simTime);
 
 /** 出来事の間、出る人をその場に留める（world/sim.ts の会話の足止めと同じ。歩きかけの 1 マスだけは歩き切る） */
 export function freezeCast(ids: readonly CharId[], on: boolean): void {

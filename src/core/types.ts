@@ -100,6 +100,9 @@ export interface Actor {
   /** 頭の上の吹き出し。from があれば、その時刻（simTime）から出す（会話の返事を少し遅らせる時） */
   bubble?: { text: string; until: number; from?: number };
   busyUntil?: number;
+  /** NPC どうしの出来事（話し込み・困りごと・沈んでいる人。app/lifeScenes.ts）でその部屋に留められている時刻まで。
+   *  この間はほかの出来事（トイレの「出られない」など）に呼ばない（world/presence.ts の engaged） */
+  sceneUntil?: number;
   /** 主人公が近づいてきたので立ち止まって待つ時刻まで（NPC のみ） */
   waitUntil?: number;
   /** 次に立ち止まって待てる時刻（待ち続けないための間隔） */
