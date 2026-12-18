@@ -9,8 +9,8 @@ import { redButton } from './redbtn';
 const cardExample=(kind:'gem'|'bomb'|'empty'|null,label:string)=>card('',undefined,h('div',{style:'width:95px;height:131px'},tbCard(kind)),h('b',null,label));
 export function tbVoiced():VoicedGuide {
  const ids=['title','roles','cards','layout','key','talk','rounds','points','medal','practice'];
- return {name:t('eng.tb.name'),plainHead:true,steps:ids.map(id=>({id,title:t(`sl.tb.${id}.t`),text:t(`sl.tb.${id}.v`),build:()=>{
-  if(id==='title')return {el:h('div',{class:'tb-tutorial'},titleCard(t('eng.tb.name'),'TRAP BOX'))};
+ return {name:t('eng.tb.name'),plainHead:true,bg:'tb',steps:ids.map(id=>({id,title:t(`sl.tb.${id}.t`),text:t(`sl.tb.${id}.v`),build:()=>{
+  if(id==='title')return {el:h('div',{class:'tb-tutorial'},titleCard(t('eng.tb.name'),'TRAP BOX',undefined,'tb'))};
   if(id==='practice'){
    let picked=false,asked=false,finished=false,done!:()=>void;const task=new Promise<void>(r=>done=r);
    const box=button(tbCard(null),()=>{if(finished)return;picked=true;box.replaceChildren(tbCard(null,true));ask.disabled=false;msg.textContent=t('tb.practice.ask');Sound.se('select');},{cls:'tb-practice-card'});
