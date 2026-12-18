@@ -16,6 +16,7 @@ import { choose, toast } from '../ui/dom';
 import { type NpcId } from '../data/characters';
 import { shortName } from '../core/state';
 import { distance, placeIn } from '../world/sim';
+import { engaged, freezeCast, inCubicle, onStage, summonable } from '../world/presence';
 import { ROOMS } from '../world/maps';
 import { homeOf, roomTitle } from '../world/rooms';
 import {
@@ -38,8 +39,11 @@ function holdIn(s: GameState, npc: NpcId, room: string): boolean {
   if (!a?.alive) return false;
   if (a.pos.room !== room) {
     if (hero.pos.room === a.pos.room || hero.pos.room === room || a.goal?.target === 'hero') return false;
+    // 個室にこもっている人・ほかの出来事に出ている人・さっきまで主人公が見ていた人は移さない（2026-12-18 本人「ありえない状態で」：
+    // トイレの出来事に出ている最中の人を、話し込む部屋へ連れて行ってしまっていた）
+    if (!summonable(s, npc, room)) return false;
     placeIn(s, npc, room);
-  }
+  } else if (inCubicle(s, npc) || engaged(npc)) return false;
   a.busyUntil = s.simTime + HOLD;
   a.goal = undefined;
   a.path = [];
@@ -58,7 +62,7 @@ function holdMourner(s: GameState): void {
   if (!a?.alive || a.goal?.target === 'hero') return;
   if (a.pos.room !== room) {
     const hero = s.actors.hero;
-    if (hero.pos.room === a.pos.room || hero.pos.room === room) return;
+    if (hero.pos.room === a.pos.room || hero.pos.room === room || !summonable(s, m.npc, room)) return;
     placeIn(s, m.npc, room);
   }
   a.busyUntil = Math.max(a.busyUntil ?? 0, s.simTime + HOLD);
@@ -103,7 +107,8 @@ export function lifeSceneTick(): void {
         : t('life.groupRumor', { names: namesOf(s, ids), room: roomTitle(s, st.room) }), 'info', 4200);
     }
     const hero = s.actors.hero;
-    if (held && hero.pos.room === st.room && !G.heroBusy && ids.some((n) => distance(hero, s.actors[n]) <= NEAR)) void pairScene();
+    // 話し込む全員が、その部屋で立ち止まっている時だけ（歩きかけ・扉を通った直後は待つ）
+    if (held && hero.pos.room === st.room && !G.heroBusy && ids.every((n) => onStage(s, n, st.room)) && ids.some((n) => distance(hero, s.actors[n]) <= NEAR)) void pairScene();
   }
 }
 
@@ -245,6 +250,8 @@ async function pairScene(): Promise<void> {
   const sc = { ...sceneIn(sc0, st.wing ?? 'living'), post: sc0.post };
   busy = true;
   G.heroBusy = true;
+  const cast = membersOf(st);
+  freezeCast(cast, true);
   try {
     Sound.se('notice', { volume: 0.5 });
     await G.ui.playStory(toStory(castLines(sc.pre, st.a, st.b)));
@@ -266,6 +273,7 @@ async function pairScene(): Promise<void> {
     release(s, ...membersOf(st));
     G.save();
   } finally {
+    freezeCast(cast, false);
     busy = false;
     G.heroBusy = false;
   }

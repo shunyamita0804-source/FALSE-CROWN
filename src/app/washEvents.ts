@@ -11,7 +11,8 @@ import { Sound } from '../audio/audio';
 import type { GameState } from '../core/types';
 import { shortName } from '../core/state';
 import { placeIn } from '../world/sim';
-import { cubicleOf, placeInCubicle } from '../world/toilet';
+import { cubicleOf, lingerInCubicle, placeInCubicle } from '../world/toilet';
+import { freezeCast, inCubicle } from '../world/presence';
 import { genderOf } from '../world/access';
 import {
   WASH, WASH_ROOMS, fillWash, resolveWash, stuckHelper, stuckLetsIn, tierLine, tierOf, vestibuleOf, washDone, washPlan, xCount, type WashPlan,
@@ -56,8 +57,8 @@ function stage(p: WashPlan, vest: string): boolean {
   for (const n of [p.a, p.b].filter(Boolean) as NpcId[]) {
     const a = s.actors[n];
     if (p.id === 'wc_paper') {
-      // 個室の中から声をかける。もうこの部屋の個室にいればそのまま
-      if (cubicleOf(s, n)?.room === hero.pos.room) continue;
+      // 個室の中から声をかける。もうこの部屋の個室にいればそのまま（話の途中で出てこないよう、少しこもる時間を延ばす）
+      if (cubicleOf(s, n)?.room === hero.pos.room) { lingerInCubicle(s, n, PAPER_MS); continue; }
       a.path = []; a.route = [];
       if (!placeInCubicle(s, n, hero.pos.room, PAPER_MS)) return false;
       continue;
@@ -67,6 +68,8 @@ function stage(p: WashPlan, vest: string): boolean {
     a.busyUntil = s.simTime + 30_000;
     if (p.id === 'x_stuck') {
       const inner = GROUP_OF(vest).find((r) => r !== vest && r.endsWith(genderOf(s, n) === 'f' ? '_female' : '_male'));
+      // もう中の個室にこもっている人はそのまま（出られない間に出てこないよう、こもる時間を延ばす）
+      if (inner && a.pos.room === inner && inCubicle(s, n)) { lingerInCubicle(s, n, 40_000); continue; }
       if (inner && a.pos.room !== inner) placeIn(s, n, inner);
     } else if (p.id !== 'sh_forgot' && a.pos.room !== hero.pos.room) placeIn(s, n, hero.pos.room, { x: hero.pos.x + 1, y: hero.pos.y });
   }
@@ -91,6 +94,7 @@ async function play(p: WashPlan, vest: string): Promise<void> {
   const cast = [p.a, p.b].filter(Boolean) as NpcId[];
   busy = true;
   G.heroBusy = true;
+  let frozen = false;
   try {
     const hero = s.actors.hero;
     hero.path = [];
@@ -99,6 +103,9 @@ async function play(p: WashPlan, vest: string): Promise<void> {
     const moves = !OFFSTAGE.has(p.id) && cast.some((n) => s.actors[n].pos.room !== hero.pos.room);
     if (moves) await fade(true, 220);
     const ok = stage(p, vest);
+    // 話の間は、出る人をその場に留める（前は話の途中で用事の続きに歩いて行き、別の部屋にいるのに話していた。2026-12-18）
+    freezeCast(cast, true);
+    frozen = true;
     if (moves) await fade(false, 260);
     if (!ok) return;
     // 気配：相手がこちらを向いて吹き出しが出て、一拍おいてから話が始まる
@@ -106,6 +113,8 @@ async function play(p: WashPlan, vest: string): Promise<void> {
     for (const n of near) { faceHero(s, n); s.actors[n].bubble = { text: '…', until: s.simTime + 1600 }; }
     Sound.se('notice', { volume: 0.35 });
     await sleep(near.length ? 800 : 450);
+    // 始まる直前にもう一度確かめる：目の前で話す人が、その部屋にいて個室にこもっていないこと（扉の向こうの声の出来事は除く）
+    if (!OFFSTAGE.has(p.id) && !p.id.startsWith('lv_') && cast.some((n) => s.actors[n].pos.room !== hero.pos.room || inCubicle(s, n) || !s.actors[n].alive)) return;
     await run(p);
     G.save();
   } finally {
@@ -117,6 +126,7 @@ async function play(p: WashPlan, vest: string): Promise<void> {
       a.busyUntil = s.simTime + 1200;
       a.nextThink = s.simTime + 1200;
     }
+    if (frozen) freezeCast(cast, false);
     busy = false;
     G.heroBusy = false;
   }

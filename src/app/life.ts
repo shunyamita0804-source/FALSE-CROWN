@@ -23,6 +23,7 @@ import { NPC_BY_ID, fillNames, type NpcId } from '../data/characters';
 import { shortName } from '../core/state';
 import { notify } from '../core/bonds';
 import { actorsIn, placeIn } from '../world/sim';
+import { freezeCast, inCubicle, justEntered } from '../world/presence';
 import { ROOMS } from '../world/maps';
 import { genderOf } from '../world/access';
 import { noteSource } from '../audio/voice';
@@ -30,7 +31,7 @@ import { homeOf, isPrivateRoom } from '../world/rooms';
 import { sneakAllowed, sneakBuddyLines } from '../core/lifeLate';
 import { inviteSneak } from './lifeLate';
 import { jobMishapLine } from '../core/heroJob';
-import { closedIn, fleeToCubicle } from '../world/toilet';
+import { fleeToCubicle } from '../world/toilet';
 import { fillWash } from '../core/washEvents';
 import { KNOCK, LINGER_MS, dareOut, knockLines, knockUi, knockWhoAt, priorMeet, trustAsk, markStageOne, resolveKnock, resolveToilet, toiletKind, toiletLines, type KnockPick, type ToiletPick } from '../core/wcKnock';
 import {
@@ -413,9 +414,14 @@ export function checkMishap(): void {
   const present = actorsIn(s, room).map((a) => a.id).filter((id): id is NpcId => id !== 'hero' && s.actors[id].alive && NPC_BY_ID[id as NpcId]?.gender === def.gender);
   // 個室にこもっている人には、入っただけでは何も起きない。扉の前に立って「ノック」を押すと個室の出来事（cubicleKnockWho・knockScene）。
   // 入った時に起きるのは、部屋の中（個室の外）に居合わせた人との鉢合わせだけ（2026-12-06 本人）
-  const who = mishapTargets(s, room, present.filter((n) => !closedIn(s, n))).slice(0, 2);
+  // 個室の出入りの途中の人（扉の奥にいる・扉を開けて出てくる途中）も、まだ鉢合わせない（2026-12-18 本人「ありえない状態で」）。
+  // 扉を通った直後・1 歩の途中の人は、立ち止まってから
+  const who = mishapTargets(s, room, present.filter((n) => !inCubicle(s, n) && !s.actors[n].step && !justEntered(s, n))).slice(0, 2);
   if (!who.length) return;
   mishapBusy = true;
+  // 話の間は、相手をその場に留める（逃げ込む時は外す）
+  freezeCast(who, true);
+  const held = new Set(who);
   void (async () => {
     try {
       const shower = /shower/.test(room);
@@ -437,6 +443,8 @@ export function checkMishap(): void {
         if (r.gather) gather = { by: n, kind: r.gather };
         // 気まずくて個室に逃げ込む（しばらくこもる）。もう一度来ればノックできる。説教に人を集めた人は除く
         else if (KNOCK.people[n]) {
+          freezeCast([n], false);
+          held.delete(n);
           markStageOne(s, room, n);
           fleeToCubicle(s, n, LINGER_MS);
           await G.ui.playStory([{ speaker: 'narrator', text: KNOCK.ui.flee.replace('{a}', shortName(s, n)) }]);
@@ -456,6 +464,7 @@ export function checkMishap(): void {
       }
       G.save();
     } finally {
+      freezeCast([...held], false);
       mishapBusy = false;
     }
   })();

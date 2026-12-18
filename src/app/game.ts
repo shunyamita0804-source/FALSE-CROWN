@@ -84,6 +84,7 @@ import { nightEventHolding, nightEventTick } from './nightEvents';
 import { circleDone, visitDue, wearingNight } from '../core/nightCircle';
 import { nightCircleHolding, nightCircleTick } from './nightCircle';
 import { washHolding, washTick } from './washEvents';
+import { noteSeen } from '../world/presence';
 import { afterShow, confessionTick, goukonTick, showHoldAt, showTalk, showTalkDue, showTick, tvHolding } from './tvshow';
 
 /** 夜の大きなイベントが始まる直前か最中。この間は NPC から主人公へ話しかけない */
@@ -326,6 +327,8 @@ export const G = {
     else if (s.phase === 'night' && before < CLOCK.nightwear && clockMinutes(s) >= CLOCK.nightwear && !G.hall && !G.strategy) setFieldBgm();
     // 奈落マッチの速報中にリビングへ入った：まだリビングで合図を聞いていなければ鳴らす
     if (s.phase === 'watch' && hero.pos.room === 'dining' && !s.flags[`watchChime:${s.day}`] && !anyModal()) { s.flags[`watchChime:${s.day}`] = true; Sound.chime(0.8); }
+    // 主人公が見ている人（出来事に呼び寄せる人を選ぶ時、さっき見た人は使わない。world/presence.ts）
+    noteSeen(s);
     const key = `${hero.pos.room}:${hero.pos.x},${hero.pos.y}`;
     if (key !== lastStepKey) {
       if (lastStepKey && lastStepKey.split(':')[0] === hero.pos.room) Sound.se('step', { gap: 150 });

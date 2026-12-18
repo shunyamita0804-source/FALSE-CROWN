@@ -20,6 +20,8 @@ import { lifeFriend, lifeOf } from '../core/life';
 import { addRespect } from '../core/friendship';
 import { jobVisitLine } from '../core/heroJob';
 import { placeIn } from '../world/sim';
+import { assemble, castReady, comeIn, goHome, release } from './stage';
+import { freezeCast } from '../world/presence';
 import { homeOf, isCell, isPrivateRoom } from '../world/rooms';
 import { ROOMS } from '../world/maps';
 import { isWashRoom } from '../world/toilet';
@@ -114,6 +116,7 @@ function npcVisitTick(s: GameState): void {
   if (!c) return;
   busy = true;
   G.heroBusy = true;
+  let visitor: NpcId | null = null;
   void (async () => {
     try {
       Sound.knock();
@@ -125,6 +128,10 @@ function npcVisitTick(s: GameState): void {
       ], { cancel: false });
       afterOf(s).visitDay = s.day;
       if (!open) { await G.ui.playStory([{ speaker: 'narrator', text: t('after.visitIgnored', { name }) }]); G.save(); return; }
+      // 訪ねてきた人が、扉を通って部屋に入ってくる（前は自分の部屋にいるまま話していた。2026-12-18）
+      visitor = c.npc;
+      comeIn(s, c.npc, hero.pos.room);
+      freezeCast([c.npc], true);
       // 訪ねてきた人と話した夜は、夜の訪問・抜け出しはしない（1 晩に 1 つ）
       lifeOf(s).nightDay = s.day;
       // 廊下の固定カメラに、その人が主人公の部屋へ入るところが映る（翌朝の番組。2026-12-10）
@@ -149,11 +156,13 @@ function npcVisitTick(s: GameState): void {
       }
       if (c.why.kind === 'reaction' && ['heroBroke'].includes(c.why.r.role)) await G.ui.playStory([{ speaker: c.npc, text: aLine('vi.bye', c.npc), expr: 'normal' }]);
       G.save();
-      // 話し終えたら眠る（翌朝）
+      // 話し終えたら眠る（翌朝）。訪ねてきた人は暗転の間に自分の部屋へ
       await fade(true, 300, '');
+      goHome(s, c.npc);
       await fade(false, 200);
       G.skipFree();
     } finally {
+      if (visitor) freezeCast([visitor], false);
       busy = false;
       G.heroBusy = false;
     }
@@ -172,14 +181,18 @@ function prisonTick(s: GameState): void {
   const mates = prisonMates(s);
   if (!mates.length) return;
   if (s.phase === 'house') {
+    // 奈落棟の顔ぶれが共同牢にいるか、見えない所から呼べる時だけ（水回りの個室にこもっている人と話し始めない。2026-12-18）。
+    // 話の間はその場に留める
+    if (!castReady(s, mates, 'prison_cells', s.simTime - (prisonWaitFrom ??= s.simTime))) return;
     const total = phaseDuration('house');
     const left = total ? s.phaseLeft / total : 1;
     // 配給：棟に着いたら、奈落棟の顔ぶれで盆を囲む
-    if (!prisonDone(s, 'ration') && s.actors.hero.pos.room === 'prison_cells' && !heroInCell(s)) { run(() => rationScene(s, mates)); return; }
+    if (!prisonDone(s, 'ration') && s.actors.hero.pos.room === 'prison_cells' && !heroInCell(s)) { runWith(s, mates, () => rationScene(s, mates)); return; }
     // 練習の誘い：午後の半ばに、今夜の相手の一人から
-    if (!prisonDone(s, 'practice') && left < 0.6) { run(() => practiceScene(s)); return; }
+    if (!prisonDone(s, 'practice') && left < 0.6) { runWith(s, mates, () => practiceScene(s)); return; }
     // 翌日の共同作戦：奈落マッチの前に、今夜戦う相手から（まだ約束していなければ）
-    if (!prisonDone(s, 'pact') && left < 0.3) { run(() => pactScene(s, null)); return; }
+    if (!prisonDone(s, 'pact') && left < 0.3) { runWith(s, mates, () => pactScene(s, null)); return; }
+    prisonWaitFrom = undefined;
   }
   // 格子越しの夜話は、主人公が自分の房の中にいる時だけ（2026-12-06 本人の実機：消灯後に房の外にいるのに始まった。isCell は共同牢の部屋全体）
   if (s.phase === 'curfew' && isCell(s.actors.hero.pos.room) && heroInOwnCell(s) && !prisonDone(s, 'bars') && s.flags[`gathered:${s.day}:prison`]) {
@@ -204,6 +217,16 @@ function run(f: () => Promise<void>): void {
   busy = true;
   G.heroBusy = true;
   void f().finally(() => { busy = false; G.heroBusy = false; G.save(); });
+}
+
+/** 奈落棟の顔ぶれと話す出来事：来ていない人は暗転の間に共同牢へ、話の間はその場に留める */
+let prisonWaitFrom: number | undefined;
+function runWith(s: GameState, mates: NpcId[], f: () => Promise<void>): void {
+  prisonWaitFrom = undefined;
+  run(async () => {
+    const cast = await assemble(s, mates, 'prison_cells');
+    try { await f(); } finally { release(s, cast); }
+  });
 }
 
 /** 配給を囲む短い食事：競争相手に声をかける／自分の準備を優先する */
