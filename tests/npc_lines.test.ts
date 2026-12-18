@@ -46,8 +46,9 @@ describe('人ごとの台詞（npc_lines.json）', () => {
         allowed = new Set(hit[1]);
       }
       expect(Array.isArray(lines) && lines.length > 0, `${id} ${k}`).toBe(true);
+      // {nameS} は {name} から作るので、どちらかが元にあればもう片方も使える（呼び捨ての人は {name}）
       for (const s of lines) {
-        for (const v of varsOf(s)) expect(v === 'you' || allowed.has(v) || (v === 'nameS' && allowed.has('name')), `${id} ${k}: {${v}} ${s}`).toBe(true);
+        for (const v of varsOf(s)) expect(v === 'you' || allowed.has(v) || (v === 'nameS' && allowed.has('name')) || (v === 'name' && allowed.has('nameS')), `${id} ${k}: {${v}} ${s}`).toBe(true);
         expect(isWrapped(s), `${id} ${k}: ${s}`).toBe(quoted);
       }
     }

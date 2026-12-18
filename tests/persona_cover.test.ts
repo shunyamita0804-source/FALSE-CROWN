@@ -75,7 +75,7 @@ const DEAD = ['heist.', 'cin.pm.', 'cin.who.'];
 const PROUD = ['npc_10_kujo', 'npc_11_kisaragi', 'npc_19_celine'];
 const ONLY: [string, string[]][] = [['cin.deb.end.sillyEmily', ['npc_09_asahina']], ['cin.pm.n.prove', PROUD], ['cin.pm.face.prove', PROUD]];
 // これから人ごとに書く族（書き終えたら消す。2026-12-18 の順番：インサイト → ラスト・サバイバル → フォールス・ハンド）
-const PENDING = ['ls.say.', 'fh.say.'];
+const PENDING = ['fh.say.'];
 
 describe('人ごとの台詞の抜け', () => {
   for (const npc of POOL_IDS) {
