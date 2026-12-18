@@ -97,7 +97,10 @@ describe('出入口の接近点と当たり判定', () => {
       for (const [door, exit] of Object.entries(doors)) {
         const d = ROOMS[room].doors.find((x) => x.id === door)!;
         const e = ex.find((x) => x.id === exit)!;
-        for (const t of d.tiles) { const f = FOOT(t); expect(inPoly(e.poly, f.x, f.y), `${room}.${door} (${t.x},${t.y})`).toBe(false); }
+        // ゲームホールの上の壁の扉（受付室・会議室 A）は壁ぎわの縦 5 で出入りする（2026-12-18 本人「扉の横をすっと通れない」）。
+        // 納品の出入口の範囲は扉の枠の下の床（y 325〜385）まで含むので、その 2 つは扉の絵（部品）の下端より下にあることを確かめる
+        const prop = room === 'main_arena' && d.dir === 'up' ? furnitureOf(room)!.props.find((p) => (p as { door?: { pass?: string } }).door?.pass === door) : undefined;
+        for (const t of d.tiles) { const f = FOOT(t); expect(prop ? f.y <= prop.y + prop.h : inPoly(e.poly, f.x, f.y), `${room}.${door} (${t.x},${t.y})`).toBe(false); }
       }
     }
   });
