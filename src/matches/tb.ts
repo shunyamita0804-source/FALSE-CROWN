@@ -334,6 +334,5 @@ export const TB:MatchEngine<TbState,TbMove,TbView>={
     if(m.t==='ready'){s.ready[p]=true;if(!all(s,q=>!!s.ready[q]))return;switch(s.phase){case 'role':touch(s,'layout');break;case 'consult':s.question=null;touch(s,'cut');break;case 'result':s.game++;s.declared={};if(s.game===A.games)touch(s,'done');else{s.baseScore={...s.score};s.preference={};s.roles={};s.hands={};s.claims={};s.question=null;touch(s,'preference');}break;} }
   },
   view:tbView,ai:tbAi,done:s=>s.phase==='done',scores:s=>({...s.score}),
-  // 同点は開けた箱の個人点が高い方、それも同じなら大会の優先順位（12-18）
-  ranking(s){const own=(p:CharId)=>s.openings.reduce((n,o)=>o.opener===p?n+o.points:n,0);return [...s.players].sort((a,b)=>(s.score[b]??0)-(s.score[a]??0)||own(b)-own(a)||(s.priority.indexOf(a)<0?999:s.priority.indexOf(a))-(s.priority.indexOf(b)<0?999:s.priority.indexOf(b))||s.players.indexOf(a)-s.players.indexOf(b)).map(p=>[p]);}
+  ranking(s){return [...s.players].sort((a,b)=>(s.score[b]??0)-(s.score[a]??0)||(s.priority.indexOf(a)<0?999:s.priority.indexOf(a))-(s.priority.indexOf(b)<0?999:s.priority.indexOf(b))||s.players.indexOf(a)-s.players.indexOf(b)).map(p=>[p]);}
 };
