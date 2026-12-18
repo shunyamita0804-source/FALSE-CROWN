@@ -101,7 +101,7 @@ function finishGame(s:TbState,winner:TbRole,why:TbResult['why']):void {
   s.question=null;touch(s,'result');
 }
 function openCard(s:TbState,p:CharId,to:CharId,index:number):void {
-  const kind=s.hands[to]![index].kind;const pts=kind==='gem'?(s.roles[p]==='explorer'?A.gemPoints:-A.gemPoints):kind==='bomb'?(s.roles[p]==='saboteur'?A.bombPoints:-A.bombPoints):0;
+  const kind=s.hands[to]![index].kind;const pts=kind==='gem'?(s.roles[p]==='explorer'?A.gemPoints:A.saboteurGemPoints):kind==='bomb'?(s.roles[p]==='saboteur'?A.bombPoints:-A.bombPoints):0;
   add(s,p,pts);(s.opened[to]??=[]).push(index);s.cuts++;s.cutsInRound++;if(kind==='gem')s.gems++;
   s.openings.push({game:s.game,round:s.round,opener:p,owner:to,index,kind,points:pts});line(s,{who:p,type:'open',to,index,kind});
   for(const l of s.lines.filter(l=>l.game===s.game&&l.round===s.round&&l.type==='answer'&&l.who===to&&l.index===index&&l.kind!=='unknown')){
