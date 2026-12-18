@@ -1639,6 +1639,48 @@
   ],
   "ls.say.stash.pass": [
    "……ありがとよ。借りが1つだな"
+  ],
+  "fh.say.fightAsk": [
+   "このラウンド、一勝負どうだ"
+  ],
+  "fh.say.fightYes": [
+   "乗った。やろう"
+  ],
+  "fh.say.fightNo": [
+   "今回は降りる"
+  ],
+  "fh.say.paired": [
+   "決まりだ。いい勝負にしようぜ"
+  ],
+  "fh.say.declined": [
+   "そうか。ほかを当たる"
+  ],
+  "fh.say.dealAsk": [
+   "お互い{c}を出そうぜ。2人とも1枚減る。悪くねえ賭けだ"
+  ],
+  "fh.say.dealOk": [
+   "{c}な。乗った"
+  ],
+  "fh.say.dealRefused": [
+   "{c}は降りとく"
+  ],
+  "fh.say.askSay": [
+   "{c}を出すつもりだ。信じるかはお前次第だがな"
+  ],
+  "fh.say.askSecret": [
+   "手札は見せねえ主義でな"
+  ],
+  "fh.say.heard": [
+   "{c}か。覚えとくぜ"
+  ],
+  "fh.mur.out": [
+   "上がりだ。あとは見物させてもらう"
+  ],
+  "fh.mur.close": [
+   "あと{n}枚……"
+  ],
+  "fh.mur.behind": [
+   "このままだとビリか……ツキが逃げたな"
   ]
  }
 }

@@ -1615,6 +1615,48 @@
   ],
   "ls.say.stash.pass": [
    "……ありがと。借り、ひとつな。ちゃんと返すから"
+  ],
+  "fh.say.fightAsk": [
+   "このラウンド、俺と対戦しない？ お手柔らかに"
+  ],
+  "fh.say.fightYes": [
+   "いいよ、やろう！"
+  ],
+  "fh.say.fightNo": [
+   "ごめん、今回はほか当たって"
+  ],
+  "fh.say.paired": [
+   "決まりだな。よろしく！"
+  ],
+  "fh.say.declined": [
+   "そっか。ほか当たるわ。……フラれるのは慣れてる"
+  ],
+  "fh.say.dealAsk": [
+   "お互い{c}出そうよ。2人とも1枚ずつ減るし"
+  ],
+  "fh.say.dealOk": [
+   "いいよ、{c}な。約束は守るよ"
+  ],
+  "fh.say.dealRefused": [
+   "{c}はやめとく"
+  ],
+  "fh.say.askSay": [
+   "{c}出すつもり。ほんとだよ"
+  ],
+  "fh.say.askSecret": [
+   "それは言えないなあ"
+  ],
+  "fh.say.heard": [
+   "{c}な。覚えとく"
+  ],
+  "fh.mur.out": [
+   "上がった！ あとは客席から見てるわ"
+  ],
+  "fh.mur.close": [
+   "あと{n}枚……"
+  ],
+  "fh.mur.behind": [
+   "このままだと最下位……オチがつきすぎだろ"
   ]
  }
 }
