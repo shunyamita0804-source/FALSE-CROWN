@@ -25,6 +25,7 @@ import { brainstorm } from '../../core/cin_brain';
 import { murmur } from '../../core/cin_murmur';
 import { errandOutcome } from '../../core/cin_errand';
 import { applyCinHelp, topHelp, type CinHelp } from '../../core/cin_help';
+import { applyRest, heroLieOutcome, REST_KEYS, restPick, restPlan, replyOutcome, theyLieOutcome, type HeroLieReply, type RestPlan, type RestReply, type RestTopic, type TheyLieReply } from '../../core/cin_rest';
 import { matchSkill } from '../../data/abilities';
 import { errandLines, HALL_SCREEN, hash, inShow, laneBoard, laneName, picEl, popOut, questionCard, reactToQuestion, recapLines, roundBanner, say, showMode, hallTopicCard, standingsCard, teamResultCard, teamsCard, wait, type Errand } from './cinshow';
 import { tn } from '../../npc/speech';
@@ -223,10 +224,13 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     // チーム発表の間は、スクリーンの前に並んだまま
     if (performance.now() < lineupUntil) return;
     watchDeals();
-    if (coming && (!wantsDeal(coming) || !s.actors[coming]?.alive || s.actors[coming].pos.room !== s.actors.hero.pos.room)) coming = null;
+    if (coming && (!wantsCome(coming) || !s.actors[coming]?.alive || s.actors[coming].pos.room !== s.actors.hero.pos.room)) coming = null;
+    // 休憩の小さな出来事の人は、組む話の持ちかけより先に来る
+    const rn = restNow()?.npc;
+    if (rn && coming !== rn && restPending(rn) && s.actors[rn].pos.room === s.actors.hero.pos.room && (s.actors[rn].busyUntil ?? 0) <= s.simTime && !mingle.busy(rn)) coming = rn;
     if (!coming) {
       const hero = s.actors.hero.pos;
-      coming = npcs.filter((id) => (plan.get(id) === 'done' || phase() === 'break' || planning()) && wantsDeal(id) && s.actors[id].pos.room === hero.room && (s.actors[id].busyUntil ?? 0) <= s.simTime && !mingle.busy(id))
+      coming = npcs.filter((id) => (plan.get(id) === 'done' || phase() === 'break' || planning()) && wantsCome(id) && s.actors[id].pos.room === hero.room && (s.actors[id].busyUntil ?? 0) <= s.simTime && !mingle.busy(id))
         .sort((x, y) => Math.abs(s.actors[x].pos.x - hero.x) + Math.abs(s.actors[x].pos.y - hero.y) - (Math.abs(s.actors[y].pos.x - hero.x) + Math.abs(s.actors[y].pos.y - hero.y)))[0] ?? null;
     }
     mingle.tick(dt);
@@ -269,7 +273,8 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       } else if (p === 'going' || p === 'drawing' || p === 'back' || a.pos.room !== HALL) moveActor(s, a, dt, npcSpeed(id));
       else mingle.step(id, dt);
       // くじを引いてホールへ戻った人は、しばらく話してから準備完了（全員そろえば締切の前に次へ）
-      if (p === 'done' && ui.release && el > (prep() ? 45_000 : planning() ? 55_000 : 30_000) + (hashOf(id) % 10) * 800 && (eng.waiting?.(slot.state) ?? []).includes(id)) ui.release(id);
+      // 休憩に話しかけに来る人は、話し終えるまで準備完了にしない（休憩の締切が来れば、話さずに次へ）
+      if (p === 'done' && ui.release && !restPending(id) && el > (prep() ? 45_000 : planning() ? 55_000 : 30_000) + (hashOf(id) % 10) * 800 && (eng.waiting?.(slot.state) ?? []).includes(id)) ui.release(id);
     }
   };
   const approach = (exclude: NpcId[] = []): NpcId | null => {
@@ -292,7 +297,10 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       for (const id of callingNow) if (!exclude.includes(id as NpcId) && holding(id as NpcId) && s.actors.hero.pos.room === s.actors[id as NpcId].pos.room && nearHero(id as NpcId, 4)) return id as NpcId;
       return null;
     }
-    for (const id of npcs) if (!exclude.includes(id) && wantsDeal(id) && nearHero(id, 2)) return id;
+    // 休憩の小さな出来事の人が先（組む話の持ちかけより前に）
+    const rn = restNow()?.npc;
+    if (rn && !exclude.includes(rn) && restPending(rn) && nearHero(rn, 2)) return rn;
+    for (const id of npcs) if (!exclude.includes(id) && wantsCome(id) && nearHero(id, 2)) return id;
     return null;
   };
 
@@ -503,8 +511,13 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       return;
     }
     if (inQuestion() && holding(npc)) { await hearCaller(npc, api); return; }
-    // 休憩：さっき助けてもらった（嘘をつかれた）人から、ひとこと
-    if (!inQuestion() && thanksDue.has(npc)) {
+    // 休憩の小さな出来事（2026-12-18 本人）：呼び出しのやり取りの話 → 人となりの話
+    if (restPending(npc)) {
+      await restEvent(npc, api);
+      if (!wantsDeal(npc)) return;
+      await beat(api);
+    } else if (!inQuestion() && thanksDue.has(npc)) {
+      // 休憩：さっき助けてもらった（嘘をつかれた）人から、ひとこと
       const tl = thanksLine(npc);
       if (tl) { api.say(tl); if (!wantsDeal(npc)) return; await beat(api); }
     }
@@ -1873,6 +1886,74 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     thanksDue.delete(npc);
     return tn(`cin.thx.${x.kind}`, npc, { text: x.text ?? '', lane: laneName(x.lane) });
   };
+  /**
+   * 休憩の小さな出来事（2026-12-18 本人。core/cin_rest.ts）：休憩ごとに NPC 1 人が話しかけに来る。
+   * 終わったお題で主人公と呼び出しのやり取りがあった人はまずその話（お礼・「役に立った？」・嘘の問い詰めや気まずさ）、
+   * 続けて人となりの話（さっき考えていた言葉・仲間を信じていいか・順位の不安・疲れた・自分のこと）に主人公が返す（乗る・流す・探る）。
+   * 会場が作り直されても同じ休憩で二度来ないように、枠に覚える（保存はしない）
+   */
+  const rest = slotMem(slot, 'cinRest', () => ({ plans: new Map<number, RestPlan | null>(), done: new Set<number>(), came: [] as NpcId[], used: new Map<NpcId, RestTopic[]>(), last: null as RestTopic | null }));
+  const restNow = (): RestPlan | null => (phase() === 'break' && !rest.done.has(st().qi) ? rest.plans.get(st().qi) ?? null : null);
+  const restPending = (id: NpcId) => restNow()?.npc === id && !!s.actors[id]?.alive;
+  const wantsCome = (id: NpcId) => wantsDeal(id) || restPending(id);
+  const watchRest = () => {
+    if (phase() !== 'break' || !team('hero')) return;
+    const qi = st().qi;
+    if (rest.plans.has(qi)) return;
+    const who = restPick(s, st(), qi, npcs, rest.came);
+    const p = who ? restPlan(s, st(), qi, who, rest.used.get(who) ?? [], rest.last) : null;
+    rest.plans.set(qi, p);
+    // 来る人のお礼はこの出来事の中で言う（話しかけた時のひとことと重ねない）
+    if (p) thanksDue.delete(p.npc);
+  };
+  /** 返しの選択（相手の台詞を上に出し、返す言葉の下に「乗る・流す・探る」などの小さな札） */
+  const restChoose = <T extends string>(npc: NpcId, line: string, opts: { v: T; key: string; kind: string }[]): Promise<T> =>
+    choose<T>(t('cin.rest.c.title', { name: nm(npc) }), h('div', { class: 'small' }, t('cin.rest.c.quote', { text: line })),
+      opts.map((o, i) => ({ label: t(o.key), value: o.v, hint: t(`cin.rest.c.kind.${o.kind}`), kind: i === 0 ? ('primary' as const) : undefined })), { pauses: false });
+  const restEvent = async (npc: NpcId, api: HallTalkApi) => {
+    const p = restNow();
+    if (!p || p.npc !== npc) return;
+    rest.done.add(p.qi);
+    rest.came.push(npc);
+    thanksDue.delete(npc);
+    const ex = p.ex;
+    if (ex) {
+      const text = 'help' in ex ? ex.help.text ?? '' : '';
+      if (ex.kind === 'heroLied') {
+        // 主人公が嘘を渡していた：問い詰め → 謝る・とぼける・開き直る（この話だけで終わる）
+        const line = tn('cin.thx.lie', npc, { text, lane: laneName(ex.help.lane) });
+        api.say(line, 'wary');
+        const r = await restChoose<HeroLieReply>(npc, line, [{ v: 'sorry', key: 'cin.rest.c.hlie.sorry', kind: 'sorry' }, { v: 'deny', key: 'cin.rest.c.hlie.deny', kind: 'deny' }, { v: 'bold', key: 'cin.rest.c.hlie.bold', kind: 'bold' }]);
+        const o = heroLieOutcome(npc, r);
+        applyRest(s, npc, o);
+        api.say(tn(REST_KEYS.heroLie(r), npc, { text }), o.good ? 'normal' : 'wary');
+        return;
+      }
+      if (ex.kind === 'theyLied') {
+        // 相手が嘘を渡していた：気まずさ・開き直り → 責める・水に流す・探る
+        const line = tn(REST_KEYS.ex.theyLied, npc, { text });
+        api.say(line, 'normal');
+        const r = await restChoose<TheyLieReply>(npc, line, [{ v: 'blame', key: 'cin.rest.c.lied.blame', kind: 'blame' }, { v: 'forgive', key: 'cin.rest.c.lied.forgive', kind: 'forgive' }, { v: 'probe', key: 'cin.rest.c.lied.probe', kind: 'probe' }]);
+        const o = theyLieOutcome(npc, r);
+        applyRest(s, npc, o);
+        api.say(tn(REST_KEYS.theyLie(r), npc, { text }), o.good ? 'normal' : 'wary');
+        return;
+      }
+      api.say(ex.kind === 'thx' ? tn(`cin.thx.${ex.help.kind}`, npc, { text, lane: laneName(ex.help.lane) }) : tn(REST_KEYS.ex[ex.kind], npc, { text }), ex.kind === 'gaveMiss' ? 'normal' : 'smile');
+      await beat(api);
+    }
+    const tp = p.topic;
+    if (!tp) return;
+    const line = tn(REST_KEYS.open(tp), npc, { text: p.text ?? '', name: p.who ? nm(p.who) : '' });
+    api.say(line, tp === 'worry' || tp === 'trust' ? 'think' : 'normal');
+    const r = await restChoose<RestReply>(npc, line, (['join', 'pass', 'probe'] as RestReply[]).map((v) => ({ v, key: `cin.rest.c.${tp}.${v}`, kind: v })));
+    const o = replyOutcome(s, p, r);
+    applyRest(s, npc, o);
+    rest.used.set(npc, [...(rest.used.get(npc) ?? []), tp]);
+    rest.last = tp;
+    const key = r === 'probe' ? REST_KEYS.probe(tp, o.good) : REST_KEYS.reply(r);
+    api.say(tn(key, npc, { text: p.text ?? '', name: p.who ? nm(p.who) : '' }), o.good ? 'smile' : 'normal');
+  };
   const pace = (dt: number) => {
     clk += dt;
     // 個別チャット（端末）は 2026-12-16 本人の決定で使わない（cin.json options.privateChat）。仕組みは残し、true で戻る
@@ -1899,6 +1980,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const S = st();
     if (!S.live) return;
     watchHelp();
+    watchRest();
     const talking = phase() === 'answer' && S.sub === 'talk';
     S.paced = talking;
     S.endsSoon = talking && S.stage >= STAGES && slot.stageLeft > 0 && slot.stageLeft <= 45_000;
@@ -2243,7 +2325,8 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     return !!S.live && phase() === 'answer' && !!mine && (mine.status === 'solved' || mine.status === 'out') && S.teams.some((x) => x.status === 'solving');
   };
   /** 休憩で主人公は準備完了にして、ほかの人を待っている */
-  const breakIdle = () => !!st().live && phase() === 'break' && !!st().ready.hero && slot.players.some((p) => p !== 'hero' && !st().ready[p]);
+  // 話しかけに来ている人が同じ部屋にいる間は数えない（話す前に次のお題へ進まないように）
+  const breakIdle = () => !!st().live && phase() === 'break' && !!st().ready.hero && slot.players.some((p) => p !== 'hero' && !st().ready[p]) && !npcs.some((id) => restPending(id) && s.actors[id]?.pos.room === s.actors.hero.pos.room);
   /** 残りのチームの相談を早送りして、答え合わせへ（受付へ行っている人はその場で戻ったことにする） */
   const skipAnswer = () => {
     if (!answerIdle()) return;
@@ -2324,14 +2407,14 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       else lines.push(t('cin.note.break'));
       const ds = dealsOf(st(), 'hero');
       if (ds.length) lines.push(t('cin.note.deals', { names: ds.map(nm).join(t('eng.listSep')) }));
-      for (const id of npcs) if (wantsDeal(id) && !queued.includes(id) && nearHero(id, 6)) { lines.push(t('cin.note.coming', { name: nm(id) })); break; }
+      for (const id of npcs) if (wantsCome(id) && !queued.includes(id) && nearHero(id, 6)) { lines.push(t('cin.note.coming', { name: nm(id) })); break; }
       return lines.slice(0, 3);
     },
     move,
     approach,
     // 話したそうにしている人。お題の間も、約束して受付で待っている人・受付で鉢合わせた人・預かった話がある人は外さない
     // （2026-12-05 本人：約束どおり受付で会えたのに何も起きない。お題の間は「話したそう」の列から毎回外されていた）
-    wants: (npc) => npc === pmFace || (inQuestion() ? npc === chancePend || (callingNow.has(npc) && holding(npc)) : wantsDeal(npc) || (phase() === 'break' && thanksDue.has(npc))),
+    wants: (npc) => npc === pmFace || (inQuestion() ? npc === chancePend || (callingNow.has(npc) && holding(npc)) : wantsDeal(npc) || restPending(npc) || (phase() === 'break' && thanksDue.has(npc))),
     autoTalk: true,
     // 全体順位とチームは、相談の画面ではなく歩いている時のボタンに（2026-12-04 本人）
     extras: [

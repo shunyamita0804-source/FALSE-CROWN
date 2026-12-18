@@ -1686,6 +1686,78 @@
   ],
   "fh.mur.behind": [
    "このままだと、最下位……"
+  ],
+  "cin.rest.ex.mutual": [
+   "お互いに渡した。……ちょっと、うれしい"
+  ],
+  "cin.rest.ex.gaveHit": [
+   "「{text}」、当たってた。よかった"
+  ],
+  "cin.rest.ex.gaveSmall": [
+   "さっきの、役に立った？"
+  ],
+  "cin.rest.ex.gaveMiss": [
+   "「{text}」、外れた。ごめん。勘が外れた"
+  ],
+  "cin.rest.ex.theyLied": [
+   "「{text}」……嘘だった。ごめん。チームを優先した"
+  ],
+  "cin.rest.hlie.sorry": [
+   "……謝るなら、いい。もうしないで"
+  ],
+  "cin.rest.hlie.deny": [
+   "嘘。あなたのチームで、もう×が出てた。見てた"
+  ],
+  "cin.rest.hlie.bold": [
+   "……勝負だから。そう。分かった、覚えとく"
+  ],
+  "cin.rest.lied.blame": [
+   "うん。わざと。ごめん。……次は、本当のことしか言わない"
+  ],
+  "cin.rest.lied.forgive": [
+   "……いいの？　ありがとう。借り、ひとつ"
+  ],
+  "cin.rest.lied.probe": [
+   "チームが下だった。迷った。……迷って、間違えた"
+  ],
+  "cin.rest.p.idea": [
+   "さっきのお題、私は「{text}」だと思ってた。外れた"
+  ],
+  "cin.rest.probe.idea": [
+   "字の形が、合ってる気がした。勘。……今日は、勘が鈍い"
+  ],
+  "cin.rest.p.trust": [
+   "同じチームの{nameS}。……信じていいと思う？"
+  ],
+  "cin.rest.probe.trust": [
+   "目が合わない。案を出す時だけ。……勘だけど"
+  ],
+  "cin.rest.p.worry": [
+   "私、今、下の方。……ちょっと、まずい"
+  ],
+  "cin.rest.probe.worry": [
+   "ここで落ちたら、また何もない毎日に戻る。それが、こわい"
+  ],
+  "cin.rest.p.tired": [
+   "疲れた。……頭、熱い"
+  ],
+  "cin.rest.probe.tired": [
+   "人が多いの、苦手。静かな所で、一人で考えたい"
+  ],
+  "cin.rest.p.self": [
+   "私、夜のバイトが多い。静かな時間が好き"
+  ],
+  "cin.rest.probe.self": [
+   "誰とも話さない日が、何日も続くこともある。……だから、今日はちょっと楽しい"
+  ],
+  "cin.rest.probe.shut": [
+   "……それは、まだ言わない"
+  ],
+  "cin.rest.re.join": [
+   "……うん。分かってくれて、うれしい"
+  ],
+  "cin.rest.re.pass": [
+   "……そう。……うん"
   ]
  }
 }
