@@ -74,10 +74,13 @@ def rows_for(npc):
     return [r for r in out if r[1] not in have.get(r[0], {})]
 
 
+LOCALE = {}
+
+
 def locale_families():
     """口調の型（`鍵@型`）のある文言の族 → {型: [文], '': [元の文], 'n': 鍵の数}"""
     import glob
-    ja = {}
+    ja = LOCALE
     for f in sorted(glob.glob(os.path.join(ROOT, 'src', 'locales', 'ja', '*.json'))):
         if f.endswith('_lines.json'): continue
         d = json.load(open(f, encoding='utf-8'))
@@ -107,8 +110,19 @@ def pools():
     return out
 
 
+def covered(f, e, have):
+    """族の束か、族の全部の番号（族.0 族.1 …）の束がある"""
+    return f in have or all(k in have for k in e['keys'])
+
+
 # 今は遊べない競技の族（heist は lineup.json で休止中）。tests/persona_cover.test.ts の DEAD と同じ
-DEAD = ('heist.',)
+DEAD = ('heist.',
+        # インサイトの個別チャット（端末）とそれで約束して受付で会う場面・端末を見とがめられる場面。2026-12-16 本人の決定で切っている
+        # （data/cin.json options.privateChat=false）。戻す時はここから外して書く
+        'cin.pm.', 'cin.who.')
+# 決まった人しか言わない族（頭が合えば対象）。tests/persona_cover.test.ts の ONLY と同じ
+PROUD = {'npc_10_kujo', 'npc_11_kisaragi', 'npc_19_celine'}  # core/cin_pm.ts PROUD（受付まで来させる誘い）
+ONLY = {'cin.deb.end.sillyEmily': {'npc_09_asahina'}, 'cin.pm.n.prove': PROUD, 'cin.pm.face.prove': PROUD}
 
 
 def line_rows(npc, prefix=''):
@@ -117,7 +131,8 @@ def line_rows(npc, prefix=''):
     have = pools().get(npc, set())
     out = []
     for f, e in locale_families().items():
-        if not f.startswith(prefix) or f in have or f.startswith(DEAD): continue
+        if not f.startswith(prefix) or covered(f, e, have) or f.startswith(DEAD): continue
+        if any(f.startswith(o) and npc not in who for o, who in ONLY.items()): continue
         refs = e.get(st) or e.get('casual') or e['']
         out.append(('lines', f, ' ／ '.join(refs[:3]), f"{len(e['keys'])}通り"))
     return out
@@ -151,11 +166,18 @@ if __name__ == '__main__':
             ns, k = key.split(':', 1)
             if ns == 'lines':
                 # 文言の束：「 || 」で区切った行が束の中身（1 行以上）。鍵は 族 か 族#札
+                # 番号に意味がある族は 族.番号 の鍵で（lineCtx.ts が先に見る）。差し込みはその番号の文にある物だけ
                 fa = k.split('#')[0]
-                if fa not in lw and fa not in p.get('lines', {}): sys.exit(f'知らない族か、もう束がある: {key}')
-                e = locale_families().get(fa)
+                fam = re.sub(r'\.\d+$', '', fa)
+                exact = fam != fa
+                if fam not in lw and fa not in p.get('lines', {}): sys.exit(f'知らない族か、もう束がある: {key}')
+                e = locale_families().get(fam)
+                if exact and fa not in (e or {}).get('keys', set()): sys.exit(f'その番号は無い: {key}')
                 allow = set()
-                for t in (e or {}).get('', []) + sum([v for kk, v in (e or {}).items() if kk not in ('keys', '')], []): allow |= set(re.findall(r'\{\w+\}', t))
+                if exact:
+                    for t in [v for kk, v in LOCALE.items() if kk == fa or kk.startswith(fa + '@')]: allow |= set(re.findall(r'\{\w+\}', t))
+                else:
+                    for t in (e or {}).get('', []) + sum([v for kk, v in (e or {}).items() if kk not in ('keys', '')], []): allow |= set(re.findall(r'\{\w+\}', t))
                 parts = [x.strip() for x in text.split(' || ') if x.strip()]
                 for t in parts:
                     extra = set(re.findall(r'\{\w+\}', t)) - allow - {'{nameS}'}

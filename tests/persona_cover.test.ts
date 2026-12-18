@@ -47,18 +47,33 @@ function missing(npc: string): string[] {
 }
 
 // 口調の型（`鍵@型`）の文言の族。族＝鍵の末尾の .数字 を外した物（lineCtx.ts familyOf と同じ）
-const STYLE_FAMILIES: string[] = (() => {
+// 族 → その族の鍵（番号に意味がある族は、族.0 族.1 … の束が全部あればよい）
+const STYLE_FAMILIES: Map<string, Set<string>> = (() => {
   const dir = join(__dirname, '../src/locales/ja');
-  const fams = new Set<string>();
+  const fams = new Map<string, Set<string>>();
   for (const f of readdirSync(dir)) {
     if (!f.endsWith('.json') || f.endsWith('_lines.json')) continue;
     const d = JSON.parse(readFileSync(join(dir, f), 'utf8')) as Record<string, unknown>;
-    for (const k of Object.keys(d)) if (k.includes('@')) fams.add(k.split('@')[0].replace(/\.\d+$/, ''));
+    for (const k of Object.keys(d)) {
+      if (!k.includes('@')) continue;
+      const key = k.split('@')[0];
+      const fam = key.replace(/\.\d+$/, '');
+      if (!fams.has(fam)) fams.set(fam, new Set());
+      fams.get(fam)!.add(key);
+    }
   }
-  return [...fams];
+  return fams;
 })();
+const covered = (npc: string, fam: string) => {
+  const p = PERSONA_POOLS[npc];
+  return !!p && (!!p[fam] || [...STYLE_FAMILIES.get(fam)!].every((k) => !!p[k]));
+};
 // 今は遊べない競技（heist は lineup.json で休止中。scripts/persona/sheet.py の DEAD と同じ）
-const DEAD = ['heist.'];
+// インサイトの個別チャット（端末）まわりも、2026-12-16 本人の決定で切っている間は書かない（data/cin.json options.privateChat=false）
+const DEAD = ['heist.', 'cin.pm.', 'cin.who.'];
+// 決まった人しか言わない族（core/cin_debate.ts のエミリー、core/cin_pm.ts PROUD の受付まで来させる誘い）
+const PROUD = ['npc_10_kujo', 'npc_11_kisaragi', 'npc_19_celine'];
+const ONLY: [string, string[]][] = [['cin.deb.end.sillyEmily', ['npc_09_asahina']], ['cin.pm.n.prove', PROUD], ['cin.pm.face.prove', PROUD]];
 // これから人ごとに書く族（書き終えたら消す。2026-12-18 の順番：インサイト → ラスト・サバイバル → フォールス・ハンド）
 const PENDING = ['cin.', 'ls.say.', 'fh.say.'];
 
@@ -70,10 +85,11 @@ describe('人ごとの台詞の抜け', () => {
     });
   }
   it('口調の型しか無い文言の族が残っていない（書きかけの競技を除く）', () => {
-    const skip = (f: string) => DEAD.some((p) => f.startsWith(p)) || PENDING.some((p) => f.startsWith(p));
+    const skip = (f: string, npc: string) =>
+      DEAD.some((p) => f.startsWith(p)) || PENDING.some((p) => f.startsWith(p)) || ONLY.some(([p, who]) => f.startsWith(p) && !who.includes(npc));
     const out: string[] = [];
     for (const npc of POOL_IDS) {
-      const m = STYLE_FAMILIES.filter((f) => !skip(f) && !PERSONA_POOLS[npc]?.[f]);
+      const m = [...STYLE_FAMILIES.keys()].filter((f) => !skip(f, npc) && !covered(npc, f));
       if (m.length) out.push(`${npc} ${m.length}（python3 scripts/persona/sheet.py --lines ${npc}）: ${m.slice(0, 5).join(', ')}`);
     }
     expect(out).toEqual([]);

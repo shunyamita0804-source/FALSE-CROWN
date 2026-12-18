@@ -63,7 +63,7 @@ const hash = (x: string): number => {
 /** その人がこの族の束を持っているか */
 export function hasPersonaLine(key: string, npc: string): boolean {
   const p = POOLS[npc];
-  return !!p && !!p[familyOf(key)];
+  return !!p && (!!p[key] || !!p[familyOf(key)]);
 }
 
 /**
@@ -74,8 +74,11 @@ export function personaLine(key: string, npc: string, vars: Vars, me = 'あな�
   const p = POOLS[npc];
   if (!p) return null;
   const fam = familyOf(key);
-  // 仲良し段で言い方が変わる人（ココの「分かりました」→「分かった」など）は `族#close` を丸ごと使う
-  const base = (isPersonaClose(npc) && p[`${fam}#close`]) || p[fam];
+  // 仲良し段で言い方が変わる人（ココの「分かりました」→「分かった」など）は `族#close` を丸ごと使う。
+  // 番号に意味がある族（cin.think.0＝組んでいる／.1＝いない、cin.meet.chance.2＝冷たい時など）は `族.番号` の束を先に見る
+  const close = isPersonaClose(npc);
+  const exact = key !== fam ? (close && p[`${key}#close`]) || p[key] : undefined;
+  const base = exact || (close && p[`${fam}#close`]) || p[fam];
   if (!base) return null;
   const ctx = ctxFn?.(npc, vars) ?? null;
   const seed = `${key}|${npc}|${Object.keys(vars).sort().map((k) => `${k}=${vars[k]}`).join(',')}|${ctx?.salt ?? ''}`;

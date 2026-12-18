@@ -520,6 +520,995 @@
   ],
   "topic.cheerOk#close": [
    "「……ありがと。ちょっと気が楽になった」"
+  ],
+  "cin.grill.ask.deskNone.soft": [
+   "{nameS}、受付で何してたんですか？ ちょっと気になっちゃって"
+  ],
+  "cin.grill.ask.deskNone.hard": [
+   "{nameS}、受付でこそこそしてましたよね。誰に何を渡したんですか"
+  ],
+  "cin.grill.ask.rumor.soft": [
+   "{nameS}、{with}さんと組んでるって噂、聞いちゃったんですけど……本当ですか？"
+  ],
+  "cin.grill.ask.rumor.hard": [
+   "{nameS}が{with}さんと組んでるって聞きました。どういうことですか"
+  ],
+  "cin.grill.re.admit.gift": [
+   "……{with}さんから、{n}文字目は「{ch}」だって教わりました"
+  ],
+  "cin.grill.react.accept": [
+   "そうなんですね。ならいいです、えへへ"
+  ],
+  "cin.grill.react.doubt": [
+   "……そうですか。覚えておきますね"
+  ],
+  "cin.grill.react.thanks": [
+   "話してくれてありがとうございます！ 使わせてもらいますね"
+  ],
+  "cin.grill.react.drop": [
+   "……分かりました。今はいいです"
+  ],
+  "cin.grill.react.sorry": [
+   "ごめんなさい、疑っちゃって……"
+  ],
+  "cin.x.chat.report": [
+   "受付で聞いてきました！ チーム{team}の{lane}のヒントは「{text}」です"
+  ],
+  "cin.x.chat.reportBack": [
+   "ただいまです。チーム{team}の{lane}のヒントは「{text}」でした"
+  ],
+  "cin.x.chat.reportHeard": [
+   "チーム{team}の人から聞きました。向こうの{lane}のヒントは「{text}」だそうです"
+  ],
+  "cin.x.chat.reportAny": [
+   "ほかのチームの{lane}のヒント、「{text}」らしいですよ"
+  ],
+  "cin.pm.n.pactMine": [
+   "ごめんなさい、私は「{text}」だと思うんです"
+  ],
+  "cin.pm.n.pactThanks": [
+   "ありがとうございます！ 心強いです"
+  ],
+  "cin.pm.n.probePact": [
+   "ここだけの話なんですけど、{a}さんが{b}さんに賛成を頼んでました"
+  ],
+  "cin.pm.n.probeDeal": [
+   "ここだけの話、{a}さんは{b}さんと組んでるみたいです"
+  ],
+  "cin.pm.n.probeHide": [
+   "……え？ 何も知らないですよ？"
+  ],
+  "cin.pm.n.probeNone": [
+   "ううん、何もないです"
+  ],
+  "cin.pm.n.tradeDone": [
+   "ありがとうございます！"
+  ],
+  "cin.pm.n.tradeUnfair": [
+   "……え、教えたのに？ それはひどくないですか"
+  ],
+  "cin.pm.n.meetSee": [
+   "じゃあ、受付で！"
+  ],
+  "cin.pm.n.meetAsk": [
+   "受付で、ちょっとだけ会えませんか？"
+  ],
+  "cin.pm.n.inviteDate": [
+   "それって、デートのお誘いですか？……えへへ、いいですよ"
+  ],
+  "cin.pm.n.inviteYesOpp": [
+   "いいですよ。食堂で"
+  ],
+  "cin.pm.n.inviteYesSame": [
+   "いいですね、行きましょ！"
+  ],
+  "cin.pm.n.inviteNo": [
+   "ごめんなさい、今夜は先約があって"
+  ],
+  "cin.pm.n.inviteOpp": [
+   "終わったら、一緒にご飯どうですか？"
+  ],
+  "cin.pm.n.inviteSame": [
+   "終わったら、ご飯行きませんか？"
+  ],
+  "cin.pm.n.inviteGlad": [
+   "うれしいです！ じゃあ後で"
+  ],
+  "cin.pm.n.inviteSad": [
+   "そうですか……。また今度"
+  ],
+  "cin.pm.n.leakHeard": [
+   "{a}さんが、ですか？……それ、本当なんですか"
+  ],
+  "cin.pm.n.leakFrown": [
+   "……それ、{a}さんが内緒で話したことじゃないですか？ 広めるのは、よくないと思います"
+  ],
+  "cin.pm.n.leakUse": [
+   "へえ、{a}さんと{b}さんが。いいこと聞いちゃった"
+  ],
+  "cin.pm.n.leakWhoQ": [
+   "それで、誰から聞いたんですか？"
+  ],
+  "cin.pm.n.leakHideRe": [
+   "そっか。口、堅いんですね"
+  ],
+  "cin.pm.n.leakSourceRe": [
+   "{a}さん本人から？……じゃあ、あなたに話したことも回っちゃうんですね"
+  ],
+  "cin.pm.n.leakRumorRe": [
+   "噂ですか。……覚えておきます"
+  ],
+  "cin.pm.n.openNothing": [
+   "……やっぱり、何でもないです。話せてよかった"
+  ],
+  "cin.pm.n.openLaterRe": [
+   "はーい、また後で"
+  ],
+  "cin.pm.n.chatFineRe": [
+   "そうですか！ お互い、がんばりましょうね"
+  ],
+  "cin.pm.n.chatNervousRe": [
+   "分かります。10億ですもんね……"
+  ],
+  "cin.pm.n.chatJustRe": [
+   "そうですか。ありがとうございます、えへへ"
+  ],
+  "cin.pm.n.chatSorryRe": [
+   "……そうですか"
+  ],
+  "cin.pm.n.howCool": [
+   "さあ、どうでしょう？ そっちはどうですか？"
+  ],
+  "cin.pm.n.howGoodRe": [
+   "へえ、余裕ですね〜"
+  ],
+  "cin.pm.n.howBadRe": [
+   "そうですか……。お互い大変ですね"
+  ],
+  "cin.pm.n.howSecretRe": [
+   "ずるい！ じゃあ、こっちも秘密です"
+  ],
+  "cin.pm.n.chatCold": [
+   "……何か用ですか"
+  ],
+  "cin.pm.n.chatWarm2": [
+   "こちらこそ、えへへ"
+  ],
+  "cin.pm.n.pactDone": [
+   "助かります！ 約束ですよ"
+  ],
+  "cin.pm.n.pactSwap": [
+   "……分かりました。お互いに、ですね"
+  ],
+  "cin.pm.n.pactCold": [
+   "そうですか。じゃあ、いいです"
+  ],
+  "cin.pm.n.pitch": [
+   "答えが分かったら、教え合いませんか？"
+  ],
+  "cin.pm.n.secretThanks": [
+   "ありがとうございます。あなただから、ですよ"
+  ],
+  "cin.pm.n.secretWhy": [
+   "あなたなら、言わないと思ったので"
+  ],
+  "cin.pm.n.secretLeaked": [
+   "あれ、作り話だったんです。試しちゃいました。……残念です"
+  ],
+  "cin.pm.n.secretKept": [
+   "あの話、作り話だったんです。試してごめんなさい。黙っててくれて、ありがとうございました"
+  ],
+  "cin.pm.n.crushThanks": [
+   "……ありがとうございます"
+  ],
+  "cin.pm.n.crushTease": [
+   "か、からかわないでください！"
+  ],
+  "cin.pm.n.crushWarned": [
+   "……分かってますよ"
+  ],
+  "cin.pm.n.dislikeAgree": [
+   "ですよね！ 私だけじゃなくてよかった"
+  ],
+  "cin.pm.n.dislikeDefend": [
+   "……そうですか？ ちょっと見てみます"
+  ],
+  "cin.pm.n.dislikeShrug": [
+   "まあ、そうですね"
+  ],
+  "cin.pm.n.rumorRelief": [
+   "よかった……。信じます"
+  ],
+  "cin.pm.n.rumorLaugh": [
+   "笑いごとじゃないですよ！"
+  ],
+  "cin.pm.n.rumorSource": [
+   "それは言えないです。でも、気をつけてくださいね"
+  ],
+  "cin.pm.n.adviceBold": [
+   "……そうですよね。言ってみます！"
+  ],
+  "cin.pm.n.adviceWait": [
+   "はい、もう少し様子見ます"
+  ],
+  "cin.pm.n.adviceMe": [
+   "本当ですか？ 心強いです"
+  ],
+  "cin.pm.n.jealousOk": [
+   "……ならいいです"
+  ],
+  "cin.pm.n.jealousMelt": [
+   "……ずるいです、そういうの"
+  ],
+  "cin.pm.n.jealousHurt": [
+   "……そうですよね。ごめんなさい"
+  ],
+  "cin.pm.face.hello": [
+   "来てくれたんですね！ 端末だと言いにくいこともあるので、ここで"
+  ],
+  "cin.pm.face.offer": [
+   "ここなら履歴も残らないし……ヒント、見せ合いませんか？"
+  ],
+  "cin.pm.face.declined": [
+   "そうですか。じゃあ、また"
+  ],
+  "cin.pm.face.noFree": [
+   "自分のは見せないで、こっちのだけですか？ それはちょっと……"
+  ],
+  "cin.pm.face.show": [
+   "じゃあ、こっちのも。「{text}」です"
+  ],
+  "cin.pm.face.freeOk": [
+   "……今回だけですよ？ こっちのは「{text}」です"
+  ],
+  "cin.pm.n.clueSend": [
+   "約束どおり伝えますね。こっちのヒントは「{text}」でした"
+  ],
+  "cin.pm.n.tipSend": [
+   "答え、たぶん「{text}」です。ほかの人には内緒ですよ"
+  ],
+  "cin.deb.out.shareClue": [
+   "分かりました、全部出します。チーム{team}の{from}さんから、ヒントは「{text}」って聞きました"
+  ],
+  "cin.deb.out.shareTip": [
+   "チーム{team}の{from}さんが、答えは「{text}」だって。嘘かもしれないですけど"
+  ],
+  "cin.deb.out.rule": [
+   "分かりました。これからは、端末で聞いたことは全部ここで出します"
+  ],
+  "cin.deb.out.counter": [
+   "それを言うなら、{nameS}もさっき外の人と会ってましたよね？"
+  ],
+  "cin.deb.end.share": [
+   "それ、使えます！ 最初から言ってくださいよ"
+  ],
+  "cin.deb.end.rule": [
+   "じゃあ、それで。次はないですからね"
+  ],
+  "cin.deb.end.firm": [
+   "そういう態度なら、こっちも好きにやらせてもらいます"
+  ],
+  "cin.deb.end.sillyLaugh": [
+   "……しりとり、ですか。真面目に聞いて損しました。相談中はやめてください"
+  ],
+  "cin.deb.end.sillyAngry": [
+   "……10億かかってるんですよ？ 相談中にしりとりって"
+  ],
+  "cin.meet.chance.0": [
+   "あ、偶然ですね！……そっちも買い出しですか？"
+  ],
+  "cin.meet.chance.1": [
+   "ここで会うなんて思いませんでした。……ちょっとだけ話します？"
+  ],
+  "cin.meet.chance.2": [
+   "……見なかったことにしてください"
+  ],
+  "cin.pm.n.laterInvite": [
+   "試合中にお誘いですか？ 答えが出てから、もう一回聞いてください"
+  ],
+  "cin.pm.n.laterBack": [
+   "さっきのお話、今なら聞けますよ"
+  ],
+  "cin.pm.n.laterBackInvite": [
+   "さっきのご飯のお話、まだ有効ですか？"
+  ],
+  "cin.who.ask": [
+   "答えはもう出たのに、さっきから誰と連絡してるんですか？"
+  ],
+  "cin.who.re.mateTease": [
+   "{with}さんとですか？ 同じチームなのに端末で？ 仲いいんですね〜"
+  ],
+  "cin.who.re.otherOk": [
+   "チーム{team}の{with}さんと……。答えを出した後だし、まあいいですけど"
+  ],
+  "cin.who.re.dodgeBelieve": [
+   "そうですか……ならいいんですけど"
+  ],
+  "cin.who.re.dodgeCaught": [
+   "嘘ですよね。さっきから誰かと話してました。隠すってことは、何かあるんですね"
+  ],
+  "cin.who.re.showPrivate": [
+   "……本当に雑談ですね。疑ってごめんなさい"
+  ],
+  "cin.who.re.showMatch": [
+   "えっ、ヒントのやり取りまでしてたんですか？ 聞いてないですよ！"
+  ],
+  "cin.pm.n.t.crushHowQ": [
+   "本当ですか？……どう話しかけたらいいと思います？"
+  ],
+  "cin.pm.n.t.crushMealYes": [
+   "ご飯、ですか。……やってみます！"
+  ],
+  "cin.pm.n.t.crushMealNo": [
+   "いきなりご飯は、さすがに……"
+  ],
+  "cin.pm.n.t.crushBrokerYes": [
+   "本当ですか？……変なこと言わないでくださいね？"
+  ],
+  "cin.pm.n.t.crushNaturalRe": [
+   "それが一番難しいんですよ〜。……でも、ありがとうございます"
+  ],
+  "cin.pm.n.t.cbCrushGood": [
+   "聞いてください！ {nameS}と少し話せました。……悪くなかった、と思います"
+  ],
+  "cin.pm.n.t.cbCrushBad": [
+   "{nameS}と話してみたんですけど……ほかの人と仲よさそうでした"
+  ],
+  "cin.pm.n.t.cgGoRe": [
+   "気が早いですって！……でも、考えておきます"
+  ],
+  "cin.pm.n.t.cgTeaseYes": [
+   "見えてないでしょ？……にやけてはいますけど、えへへ"
+  ],
+  "cin.pm.n.t.cgTeaseNo": [
+   "……からかわないでください"
+  ],
+  "cin.pm.n.t.cgHappyRe": [
+   "あなたのおかげです。本当に！"
+  ],
+  "cin.pm.n.t.cbKindRe": [
+   "……そうですよね。ありがとうございます"
+  ],
+  "cin.pm.n.t.cbMoveHurt": [
+   "そんなに簡単には、切り替えられないです"
+  ],
+  "cin.pm.n.t.cbMoveOk": [
+   "……ですね。切り替えます！"
+  ],
+  "cin.pm.n.t.cbMeYes": [
+   "……え？ 今それ言うんですか。……ちょっと、考えさせてください"
+  ],
+  "cin.pm.n.t.cbMeNo": [
+   "えへへ、冗談うまいですね"
+  ],
+  "cin.pm.n.t.cbBrokerQ": [
+   "{nameS}に話してくれました？……何て言ってました？"
+  ],
+  "cin.pm.n.t.bkGoodYes": [
+   "本当ですか？……どうしよう、うれしいです"
+  ],
+  "cin.pm.n.t.bkGoodDoubt": [
+   "本当ですか？……そうは見えなかったですけど"
+  ],
+  "cin.pm.n.t.bkTruthThanks": [
+   "……教えてくれてありがとうございます。正直に言ってくれる人、少ないので"
+  ],
+  "cin.pm.n.t.bkTruthHurt": [
+   "……そうですか。聞かなきゃよかった"
+  ],
+  "cin.pm.n.t.bkNotRe": [
+   "そうですか。……無理しないでくださいね"
+  ],
+  "cin.pm.n.t.crushPoutQ": [
+   "もう……言わなきゃよかったです"
+  ],
+  "cin.pm.n.t.poutSorryRe": [
+   "……なら、許します"
+  ],
+  "cin.pm.n.t.poutMoreYes": [
+   "本当ですか？……どうしよう"
+  ],
+  "cin.pm.n.t.poutMoreNo": [
+   "……もういいです"
+  ],
+  "cin.pm.n.t.crushWhyQ": [
+   "気をつけて、って……何か知ってるんですか？"
+  ],
+  "cin.pm.n.t.whyTeamScheme": [
+   "……分かってます。私も、使えるなら使うつもりでしたから"
+  ],
+  "cin.pm.n.t.whyTeamOk": [
+   "……そうですね。ちょっと浮かれてました"
+  ],
+  "cin.pm.n.t.whyMeQ": [
+   "え……それ、どういう意味ですか"
+  ],
+  "cin.pm.n.t.whyMeNo": [
+   "……冗談、ですよね？"
+  ],
+  "cin.pm.n.t.whyJokeRe": [
+   "びっくりさせないでください！"
+  ],
+  "cin.pm.n.t.cfYesRe": [
+   "……今の言葉、ちゃんと覚えておきますね"
+  ],
+  "cin.pm.n.t.cfYesBusy": [
+   "……ごめんなさい、今は大会のことで手一杯で。でも、うれしかったです"
+  ],
+  "cin.pm.n.t.cfNoRe": [
+   "……ひどいです。ちょっとどきっとしたのに"
+  ],
+  "cin.pm.n.t.dislikeMoreQ": [
+   "ですよね。{nameS}、さっきも人の話を途中で切ってました"
+  ],
+  "cin.pm.n.t.dmVoteRe": [
+   "……いいですね。そうしましょう"
+  ],
+  "cin.pm.n.t.dmCalmHard": [
+   "甘いですね、{you}は"
+  ],
+  "cin.pm.n.t.dmCalmOk": [
+   "……そうですね。ちょっと言いすぎました"
+  ],
+  "cin.pm.n.t.dmTellRe": [
+   "やめてください。本当に"
+  ],
+  "cin.pm.n.t.dislikeArgueQ": [
+   "かばうんですね。……{nameS}のどこがいいんですか？"
+  ],
+  "cin.pm.n.t.daFairYes": [
+   "……そうなんですか。ちょっと見直しました"
+  ],
+  "cin.pm.n.t.daFairNo": [
+   "どうでしょうね"
+  ],
+  "cin.pm.n.t.daDropRe": [
+   "……そうですね"
+  ],
+  "cin.pm.n.t.daCrushYes": [
+   "……ち、違います！"
+  ],
+  "cin.pm.n.t.daCrushNo": [
+   "ありえないです"
+  ],
+  "cin.pm.n.t.rumorNextQ": [
+   "どうします？ {nameS}に直接聞いてみます？"
+  ],
+  "cin.pm.n.t.rnConfrontRe": [
+   "……強いですね。何か分かったら教えてください"
+  ],
+  "cin.pm.n.t.rnIgnoreRe": [
+   "大人ですね。私には無理です"
+  ],
+  "cin.pm.n.t.rnMoreScheme": [
+   "……あと、{you}は人の手柄を取る、って。私は信じてないですよ？"
+  ],
+  "cin.pm.n.t.rnMoreNone": [
+   "それだけです。……気にしないでください"
+  ],
+  "cin.pm.n.t.rumorBelieveQ": [
+   "……信じていいんですよね？"
+  ],
+  "cin.pm.n.t.rbSwearRe": [
+   "はい。信じます"
+  ],
+  "cin.pm.n.t.rbJokeYes": [
+   "えへへ。じゃあ、また今度"
+  ],
+  "cin.pm.n.t.rbJokeNo": [
+   "……そういうところですよ"
+  ],
+  "cin.pm.n.t.adviceMoreQ": [
+   "でも、それで外れたら？"
+  ],
+  "cin.pm.n.t.amBlameRe": [
+   "……ずるいですね、そういうの。ありがとうございます"
+  ],
+  "cin.pm.n.t.amShrugOk": [
+   "……軽いですね。でも、そのくらいがいいのかも"
+  ],
+  "cin.pm.n.t.amShrugNo": [
+   "……そうですか"
+  ],
+  "cin.pm.n.t.amTogetherRe": [
+   "えへへ。それなら心強いです"
+  ],
+  "cin.pm.n.t.cbAdviceGood": [
+   "さっきの件、言われたとおりにしてみました。……うまくいきました！ ありがとうございます"
+  ],
+  "cin.pm.n.t.cbAdviceBad": [
+   "さっきの件、言われたとおりにしてみたんですけど……だめでした。空気がもっと悪くなっちゃって"
+  ],
+  "cin.pm.n.t.abSorryRe": [
+   "ううん、決めたのは私ですから"
+  ],
+  "cin.pm.n.t.abNextRe": [
+   "……はい。次はがんばります"
+  ],
+  "cin.pm.n.t.jealousSureQ": [
+   "……本当に？ {nameS}より？"
+  ],
+  "cin.pm.n.t.jsYesRe": [
+   "……なら、いいです"
+  ],
+  "cin.pm.n.t.jsTeamRe": [
+   "……そうですか。そういうことにしておきます"
+  ],
+  "cin.pm.n.t.jealousHurtQ": [
+   "……そうですね。そうですよね"
+  ],
+  "cin.pm.n.t.jhSorryRe": [
+   "……いいんです。私も変なこと言いました"
+  ],
+  "cin.pm.n.t.secretWhy2Q": [
+   "……なんで、ですか。あなたなら言わないと思ったので"
+  ],
+  "cin.pm.n.t.swCareRe": [
+   "……はい。信じてます"
+  ],
+  "cin.pm.n.t.swUseRe": [
+   "……正直ですね。言わなきゃよかった"
+  ],
+  "cin.pm.n.t.mealWhatQ": [
+   "何が食べたいですか？"
+  ],
+  "cin.pm.n.t.mwAnyRe": [
+   "それが一番困るんです！……じゃあ、私が決めますね"
+  ],
+  "cin.pm.n.t.mwWarmRe": [
+   "いいですね。あったかいものにしましょ"
+  ],
+  "cin.pm.n.t.mwYouRe": [
+   "……そういうの、ずるいです"
+  ],
+  "cin.pm.n.t.tooSoonQ": [
+   "……まだ会って1日目ですよ？"
+  ],
+  "cin.pm.n.t.tsSorryRe": [
+   "……ううん。引いてくれる人、嫌いじゃないです"
+  ],
+  "cin.pm.n.t.tsJokeRe": [
+   "……びっくりしました"
+  ],
+  "cin.pm.n.t.tsPushYes": [
+   "……本気、なんですね。……考えておきます"
+  ],
+  "cin.pm.n.t.tsPushNo": [
+   "……そういうのは、ちょっと怖いです"
+  ],
+  "cin.pm.n.t.slowInviteQ": [
+   "さっきの話ですけど。……今夜くらいなら、いいですよ"
+  ],
+  "cin.pm.n.t.siYesRe": [
+   "じゃあ、後で"
+  ],
+  "cin.pm.n.t.siLaterRe": [
+   "……そうですか。じゃあ、また今度"
+  ],
+  "cin.pm.n.t.dateTalkQ": [
+   "もしデートするなら……最初、どこ行きたいですか？"
+  ],
+  "cin.pm.n.t.dtAquaRe": [
+   "いいですね。静かで……あ、変な意味じゃなくて！"
+  ],
+  "cin.pm.n.t.dtFoodRe": [
+   "食べてばっかりですね。……でも、賛成です"
+  ],
+  "cin.pm.n.t.dtYouYes": [
+   "……ずるい答えです。じゃあ、考えておきます"
+  ],
+  "cin.pm.n.t.dtYouNo": [
+   "……自分で考えてください"
+  ],
+  "cin.pm.n.t.friendTalkQ": [
+   "大会が終わっても、連絡していいですか？"
+  ],
+  "cin.pm.n.t.ftYesRe": [
+   "よかった……。ちょっと緊張してました、えへへ"
+  ],
+  "cin.pm.n.t.ftJokeRe": [
+   "そこは即答してくださいよ〜"
+  ],
+  "cin.pm.face.step": [
+   "待ってください。……{name}が、こっちに来ます"
+  ],
+  "cin.pm.face.casualOk": [
+   "……行きました？ 心臓止まるかと思いました"
+  ],
+  "cin.pm.face.casualSeen": [
+   "……今の、見られたかもしれないです。あの顔、怪しんでました"
+  ],
+  "cin.pm.face.keep": [
+   "……度胸ありますね。じゃあ、このまま"
+  ],
+  "cin.pm.face.split": [
+   "……今日はここまでにしましょう。続きは端末で"
+  ],
+  "cin.pm.face.calmOk": [
+   "……はい。急ぎましょう"
+  ],
+  "cin.pm.face.released": [
+   "……ありがとうございます。この気づかい、覚えておきますね"
+  ],
+  "cin.pm.face.bold": [
+   "来たからには、半端はなしです。一回で渡り切っちゃいましょう"
+  ],
+  "cin.pm.face.bye": [
+   "戻る時は、時間ずらしましょう。お先にどうぞ"
+  ],
+  "cin.plan.react": [
+   "よろしくお願いします！ この4人でがんばりましょうね",
+   "チーム{team}、心強い顔ぶれですね！",
+   "ほかのチームも手強そうですね……",
+   "えへへ、なんだか楽しくなってきました"
+  ],
+  "cin.think.0": [
+   "組んでる人がいたら、向こうのヒントも聞いてみてください"
+  ],
+  "cin.think.1": [
+   "まだ決めつけないで、ヒントをもう少し見ましょ"
+  ],
+  "cin.grill.ask.errandNo.soft": [
+   "{nameS}、買えなかったって……受付で何かあったんですか？"
+  ],
+  "cin.grill.ask.errandNo.hard": [
+   "{nameS}、本当に買えなかったんですか？ 受付で誰かと会ってたんじゃ？"
+  ],
+  "cin.rm.theyLied": [
+   "「……受付で伝えた答えのこと、怒ってますよね。あの時は、ああするしかなかったんです」"
+  ],
+  "cin.rm.heroLied": [
+   "「受付で教えてくれた答え、違ってましたよね。忘れませんから」"
+  ],
+  "cin.rm.heroMissed": [
+   "「答えが分かったら教えてくれる約束でしたよね。受付で待ってたんですけど」"
+  ],
+  "cin.rm.theyMissed": [
+   "「インサイトの約束、答えを伝えそびれちゃいました。……ごめんなさい」"
+  ],
+  "cin.rm.heroKept": [
+   "「受付で答えを教えてくれて助かりました！ {name}さんって、約束を守る人なんですね」"
+  ],
+  "cin.rm.theyKept": [
+   "「受付で伝えた答え、役に立ちました？ 約束でしたから」"
+  ],
+  "cin.rm.mateFalse": [
+   "「受付で聞いたっていうヒント、違ってましたよね。あれでみんな迷ったんですよ」"
+  ],
+  "cin.rm.mateGreedy": [
+   "「点の分け方、{name}さんが多めに取りましたよね。……覚えておきます」"
+  ],
+  "cin.rm.mateFair": [
+   "「点の分け方、自分を後回しにしてくれましたよね。ありがとうございます」"
+  ],
+  "cin.rm.mateStar": [
+   "「インサイトでは、{name}さんの答えに助けられました！」"
+  ],
+  "cin.rm.mateWin": [
+   "「インサイト、私たちのチームが一番でしたね！ また組めたらいいな」"
+  ],
+  "cin.rm.mateLose": [
+   "「インサイトは散々でしたね……。次は取り返しましょう」"
+  ],
+  "cin.rm.mateMid": [
+   "「インサイト、お疲れさまでした。同じチームでお話しできてよかったです」"
+  ],
+  "cin.rm.rivalWin": [
+   "「インサイトは、私たちのチームの勝ちでしたね。えへへ」"
+  ],
+  "cin.ch.thanks.a": [
+   "「{name}さんの答えで助かりました！」"
+  ],
+  "cin.ch.thanks.b": [
+   "「たまたまですよ〜。みんなで詰めたからです」"
+  ],
+  "cin.ch.falseRep.a": [
+   "「{name}さん、受付で聞いたっていうヒント、違ってましたよね」"
+  ],
+  "cin.ch.falseRep.b": [
+   "「……聞き間違えちゃったのかも」"
+  ],
+  "cin.ch.greedy.a": [
+   "「点の分け方、{name}さんが一番多く取りましたよね」"
+  ],
+  "cin.ch.greedy.b": [
+   "「答えを出したの、私ですもん」"
+  ],
+  "cin.ch.win.a": [
+   "「インサイト、私たちのチームが一番でしたね！」"
+  ],
+  "cin.ch.win.b": [
+   "「次も{name}さんと同じチームならいいな」"
+  ],
+  "cin.ch.lose.a": [
+   "「インサイト、私たちのチームは散々でしたね……」"
+  ],
+  "cin.ch.lose.b": [
+   "「次は取り返しましょう、{name}さん！」"
+  ],
+  "cin.ch.dealLied.a": [
+   "「{name}さん、受付で教えてくれた答え、違ってました。わざとですよね」"
+  ],
+  "cin.ch.dealLied.b": [
+   "「……さあ、どうでしょう？」"
+  ],
+  "cin.rm.theyGifted": [
+   "「インサイトで伝えた1文字、役に立ちました？ これで貸し1つですね、えへへ」"
+  ],
+  "cin.rm.heroGifted": [
+   "「インサイトの1文字、助かりました！ {name}さんに借りができちゃいましたね」"
+  ],
+  "cin.ch.gift.a": [
+   "「{name}さん、あの1文字で助かりました！ 借りができちゃいましたね」"
+  ],
+  "cin.ch.gift.b": [
+   "「困った時はお互い様ですよ。次はお願いしますね」"
+  ],
+  "cin.where.re.buy": [
+   "「お願いします！」"
+  ],
+  "cin.where.re.look": [
+   "「早く戻ってきてくださいね」"
+  ],
+  "cin.where.re.secret": [
+   "「……そうですか」"
+  ],
+  "cin.chat.opinion3": [
+   "「{text}」で間違いないと思います！"
+  ],
+  "cin.chat.opinion2": [
+   "「{text}」が有力だと思います"
+  ],
+  "cin.chat.opinion1": [
+   "「{text}」かもしれないです"
+  ],
+  "cin.chat.noIdea": [
+   "まだ思いつかないです……"
+  ],
+  "cin.chat.report": [
+   "受付で聞いてきました！ 次のヒントは「{text}」です"
+  ],
+  "cin.chat.reportBack": [
+   "ただいまです。受付で聞いた次のヒントは「{text}」です"
+  ],
+  "cin.warm.ask": [
+   "こういうゲーム、得意な人います？"
+  ],
+  "cin.warm.self": [
+   "言葉の連想は、けっこう好きです！",
+   "得意ってほどじゃないですけど、足は引っ張りません",
+   "正直、ちょっと苦手かもです……えへへ"
+  ],
+  "cin.warm.praise": [
+   "{nameS}、強そうですね。頼りにしてます！"
+  ],
+  "cin.warm.probe": [
+   "ヒントは「{hint}」で{n}文字ですね……どこから考えましょう？"
+  ],
+  "cin.warm.next": [
+   "次のヒントは「{hint}」、{n}文字ですね"
+  ],
+  "cin.warm.stage": [
+   "新しいヒントは「{hint}」ですね。さっきのは外れでした……"
+  ],
+  "cin.call.hint": [
+   "ヒント買ったので、こっそり伝えますね。次は「{text}」です"
+  ],
+  "cin.call.seenAtDoor": [
+   "……チーム{team}の{name}さんが呼んでますけど、何の用でしょう？"
+  ],
+  "cin.tellHint.thanks": [
+   "助かります！ 次は私からも伝えますね"
+  ],
+  "cin.repBack.ask": [
+   "おかえりなさい！ それで、ヒントは何でした？"
+  ],
+  "cin.repBack.quitRe": [
+   "……そうですか"
+  ],
+  "cin.muse.0": [
+   "「{text}」って線もありそうですね"
+  ],
+  "cin.muse.1": [
+   "{n}文字で「{hint}」なら……「{text}」はどうですか？"
+  ],
+  "cin.muse.2": [
+   "うーん、「{text}」が頭から離れないです"
+  ],
+  "cin.muse.3": [
+   "「{hint}」って、わざと広く言ってる気がします"
+  ],
+  "cin.muse.4": [
+   "まだ決め打ちはやめておきましょ"
+  ],
+  "cin.muse.5": [
+   "誰か、ヒント買いに行きます？"
+  ],
+  "cin.nudge": [
+   "あと1人で決まります！ 「{text}」でいいと思います？",
+   "「{text}」、賛成してもらえたら暫定にできるんですけど",
+   "どうですか？ 「{text}」"
+  ],
+  "cin.br.openNoTopic": [
+   "{hq}で{n}文字ですね。まずそこから何が浮かぶか、出し合いましょ"
+  ],
+  "cin.br.newHint": [
+   "新しいヒントは{hq}ですね。これで何が消えて、何が残るかな"
+  ],
+  "cin.br.elim": [
+   "{hq}なら、{x}は外れますね"
+  ],
+  "cin.br.offLen": [
+   "{x}は{hq}に合いますけど、{m}文字ですよ"
+  ],
+  "cin.br.offNo": [
+   "{x}は{hq}とはちょっと違う気がします"
+  ],
+  "cin.br.offStub": [
+   "でも、{x}もなくはないと思うんですけど……"
+  ],
+  "cin.br.weakAsk": [
+   "{hq}って、たとえばどういうものでしょう？"
+  ],
+  "cin.br.cat1": [
+   "{hq}なら、{a}みたいなものが浮かびます"
+  ],
+  "cin.br.len": [
+   "{n}文字だから、{a}みたいに長さが合わないものは外れますね"
+  ],
+  "cin.br.near": [
+   "{n}文字で{hq}なら……{x}が一番近い気がします。まだ決めないですけど"
+  ],
+  "cin.br.lean": [
+   "{hq}で{n}文字なら、{a}か{b}あたりかな"
+  ],
+  "cin.ev.sum": [
+   "いったん整理しましょ。今出てるのは{list}です"
+  ],
+  "cin.ev.sumRe": [
+   "こうして並べると、絞れてきましたね！"
+  ],
+  "cin.ev.recall": [
+   "さっき{name}が言ってた{x}、今思うとありかもしれないです"
+  ],
+  "cin.ev.recallRe": [
+   "でしょ？"
+  ],
+  "cin.ev.quiet": [
+   "……みんな黙っちゃいましたね"
+  ],
+  "cin.ev.quietRe": [
+   "考えてるんです"
+  ],
+  "cin.ev.stakes": [
+   "10億かかってるんですから、適当に決めないでくださいね"
+  ],
+  "cin.ev.stakesRe": [
+   "分かってますよ"
+  ],
+  "cin.mm.scopeRe": [
+   "でも{hq}って出てますし、そこからですね",
+   "{n}文字っていうの、けっこう効いてくると思います"
+  ],
+  "cin.mm.newHint": [
+   "{hq}が来ましたね……うーん"
+  ],
+  "cin.mm.hmmNo": [
+   "{x}……ううん、{hq}っぽくはないですね"
+  ],
+  "cin.mm.len": [
+   "{x}だと{m}文字なんですよね。{n}文字か……"
+  ],
+  "cin.mm.two": [
+   "{a}か{b}か……そのあたりな気がします",
+   "{a}と{b}だと、どっちが近いんでしょう"
+  ],
+  "cin.mm.ask": [
+   "{x}って、どう思います？"
+  ],
+  "cin.mm.askYes": [
+   "{x}ですか。なくはないですね"
+  ],
+  "cin.mm.askNo": [
+   "{x}は、{hq}とはちょっと違いません？"
+  ],
+  "cin.mm.feel": [
+   "なんとなくですけど、{tag}ってところもありそうです",
+   "{hq}で、しかも{tag}……みたいな物でしょうか"
+  ],
+  "cin.mm.mask": [
+   "{n}文字っていうのが、地味に絞りにくいんですよね"
+  ],
+  "cin.mm.you": [
+   "{you}は、何か浮かびました？"
+  ],
+  "cin.mm.soon": [
+   "そろそろ誰か、案を出してみません？"
+  ],
+  "cin.mm.soonRe": [
+   "もうちょっとだけ考えさせてください"
+  ],
+  "cin.give.re.letter": [
+   "1文字ですか……助かります！ 覚えておきますね"
+  ],
+  "cin.give.re.sure": [
+   "「{text}」……本当ですか？ ありがとうございます、チームで言ってみます！"
+  ],
+  "cin.give.re.think": [
+   "「{text}」ですか。なるほど……チームで話してみます"
+  ],
+  "cin.call.tipSure": [
+   "うちのチーム、当てたんです！ 答えは「{text}」ですよ"
+  ],
+  "cin.call.tipThink": [
+   "確かじゃないんですけど、答えは「{text}」だと思います。使ってください"
+  ],
+  "cin.thx.thinkHit": [
+   "{you}の言ってた「{text}」、合ってました！ ありがとうございます！"
+  ],
+  "cin.thx.letter": [
+   "さっきの{lane}の1文字、ありがとうございました！ あれで絞れました"
+  ],
+  "cin.thx.hint": [
+   "さっきのヒント、ありがとうございました。助かりました！"
+  ],
+  "cin.thx.thinkMiss": [
+   "「{text}」、外れちゃいましたけど……わざわざ教えに来てくれて、ありがとうございます"
+  ],
+  "cin.rm.heroHelped": [
+   "「インサイトで答えを教えてくれて、助かりました！ {name}さんのおかげです」"
+  ],
+  "cin.rm.theyHelped": [
+   "「インサイトで伝えた答え、役に立ちました？ {name}さん、危なそうでしたから」"
+  ],
+  "cin.pm.n.pactThanks#close": [
+   "ありがと！ 心強い"
+  ],
+  "cin.pm.n.tradeDone#close": [
+   "ありがと！"
+  ],
+  "cin.pm.n.meetSee#close": [
+   "じゃあ、受付でね"
+  ],
+  "cin.pm.n.inviteYesSame#close": [
+   "いいね、行こ！"
+  ],
+  "cin.pm.n.inviteGlad#close": [
+   "うれしい！ じゃあ後でね"
+  ],
+  "cin.pm.n.chatWarm2#close": [
+   "こちらこそ、えへへ"
+  ],
+  "cin.pm.n.pactDone#close": [
+   "助かる！ 約束ね"
+  ],
+  "cin.pm.n.openLaterRe#close": [
+   "うん、また後でね"
+  ],
+  "cin.pm.n.chatFineRe#close": [
+   "そっか！ お互い、がんばろうね"
+  ],
+  "cin.pm.n.adviceMe#close": [
+   "ほんと？ 心強いよ"
+  ],
+  "cin.pm.n.t.amTogetherRe#close": [
+   "えへへ。それなら心強い"
+  ],
+  "cin.tellHint.thanks#close": [
+   "助かる！ 次は私からも伝えるね"
+  ],
+  "cin.where.re.buy#close": [
+   "「お願い！」"
+  ],
+  "cin.where.re.look#close": [
+   "「早く戻ってきてね」"
+  ],
+  "cin.thx.hint#close": [
+   "さっきのヒント、ありがと！ 助かった"
+  ],
+  "chat.about.q": [
+   "{name}さんのこと、どう思います？ ちょっと気になってて",
+   "ねえ、{name}さんって、どんな人だと思います？"
   ]
  }
 }
