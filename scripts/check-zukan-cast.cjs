@@ -29,7 +29,7 @@ const { chromium, devices } = require('playwright');
     await shot('p1');
     await p.locator('.zk-next').tap(); await p.waitForTimeout(400);
     const conds = await p.locator('.zk-unlock').evaluateAll((es) => es.map((e) => e.dataset.unlock));
-    check(`${tag}: 2 ページ目は 2 周目の 4 人と解放条件`, await p.locator('.zk-grid2 .zk-card.secret .zk-q').count() === 4 && conds.join(',') === 'hard,normal,easy,easy', conds.join(','));
+    check(`${tag}: 2 ページ目は 2 周目の 4 人と解放条件（左から双子・ユリウス・セバスチャン、12-18 本人）`, await p.locator('.zk-grid2 .zk-card.secret .zk-q').count() === 4 && conds.join(',') === 'easy,easy,normal,hard', conds.join(','));
     check(`${tag}: 2 ページ目の解放条件が 1 画面に収まる`, await inView('.zk-sec:last-child .zk-unlock') && await inView('.zk-sec:first-child .zk-unlock'));
     await shot('p2');
     await p.locator('.zk-prev').tap(); await p.waitForTimeout(400);

@@ -141,7 +141,7 @@ const BASE: CharacterBase[] = [
   },
   {
     id: 'npc_05_shiraishi', gender: 'f', age: 24, job: '心理学研究者',
-    profile: '誰にでも親しげに話しかける心理学研究者。複数の同盟を同時に結ぶ。',
+    profile: '誰にでも親しげに話しかける心理学研究者。人の心理を見抜く力に長けている。',
     secret: '「裏切り」の研究をしている。',
     palette: { hair: '#e6e2dc', skin: '#f6e0d2', coat: '#dfe6ee', accent: '#7aa0c8', pants: '#8c96a8' },
     favoriteRooms: ['dining'],
@@ -157,7 +157,7 @@ const BASE: CharacterBase[] = [
   },
   {
     id: 'npc_07_tachibana', gender: 'm', age: 34, job: '芸人',
-    profile: '売れないピン芸人。場を和ませて話をまとめる。約束は必ず守る。',
+    profile: '売れないピン芸人。場を和ませて話をまとめる。人を信じやすく、騙されることも多々ある。',
     secret: '昔の相方が過去の大会に出たまま戻らず、その行方を探している。',
     palette: { hair: '#1a1614', skin: '#efd0b4', coat: '#c9a227', accent: '#c4262e', pants: '#b8941f' },
     favoriteRooms: ['dining', 'study', 'main_arena'],
@@ -262,7 +262,7 @@ const BASE: CharacterBase[] = [
   // 2026-12-17 本人：レックス（女性に強引に迫る悪役に徹する）とモニカ（表は愛嬌・裏は激怒、自分から男に行き言いふらす）。資料 new_cast_1217/
   {
     id: 'npc_25_rex', gender: 'm', age: 27, job: '解体工',
-    profile: '力で押せば何でも通ってきた解体工。狙った女性に「俺の女になれ」と迫り、断られると逆上する。',
+    profile: '何でも力ずくで物事を解決しようとする。短気で、怒ると手がつけられない。',
     secret: '元カノを「捨てた」と言い張るが、本当は彼女の方が地元を出て逃げた。',
     palette: { hair: '#e6c45a', skin: '#b5835c', coat: '#1c1c20', accent: '#d8b25a', pants: '#7a7250' },
     favoriteRooms: ['dining', 'game_room'],

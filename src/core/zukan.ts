@@ -93,11 +93,12 @@ export function zukanAllKeys(): string[] {
  * 姉妹とチャンピオンはまだ人物が決まっていないので、仮の影）
  */
 export const ZUKAN_SECOND: readonly { id: string; sil: string; unlock: 'hard' | 'normal' | 'easy' }[] = [
-  // 解放条件（2026-12-08 本人）：むずかしいで優勝→チャンピオン、ふつう→ユリウス、やさしい→姉妹。図鑑の 2 ページ目に書く
-  { id: 'champion', sil: 'champion', unlock: 'hard' },
-  { id: 'julius', sil: 'julius', unlock: 'normal' },
+  // 解放条件（2026-12-08 本人）：むずかしいで優勝→チャンピオン（セバスチャン）、ふつう→ユリウス、やさしい→姉妹（双子）。図鑑の 2 ページ目に書く
+  // 並び（2026-12-18 本人）：左から双子、ユリウス、セバスチャン。解放条件は各枠についているので並びと一緒に動く
   { id: 'sister1', sil: 'sister1', unlock: 'easy' },
   { id: 'sister2', sil: 'sister2', unlock: 'easy' },
+  { id: 'julius', sil: 'julius', unlock: 'normal' },
+  { id: 'champion', sil: 'champion', unlock: 'hard' },
 ];
 
 /**
