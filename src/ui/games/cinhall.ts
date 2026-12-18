@@ -27,7 +27,7 @@ import { errandOutcome } from '../../core/cin_errand';
 import { applyCinHelp, topHelp, type CinHelp } from '../../core/cin_help';
 import { applyRest, heroLieOutcome, REST_KEYS, restPick, restPlan, replyOutcome, theyLieOutcome, type HeroLieReply, type RestPlan, type RestReply, type RestTopic, type TheyLieReply } from '../../core/cin_rest';
 import { matchSkill } from '../../data/abilities';
-import { errandLines, HALL_SCREEN, hash, inShow, laneBoard, laneName, picEl, popOut, questionCard, reactToQuestion, recapLines, roundBanner, say, showMode, hallTopicCard, standingsCard, teamResultCard, teamsCard, wait, type Errand } from './cinshow';
+import { errandLines, HALL_SCREEN, hash, inShow, laneBoard, laneName, picEl, popOut, questionCard, reactToQuestion, recapLines, roundBanner, say, showMode, hallTopicCard, splitResultCard, standingsCard, teamResultCard, teamsCard, wait, type Errand } from './cinshow';
 import { tn } from '../../npc/speech';
 import { isTrueAlly, respectAccepts, respectWeight } from '../../core/friendship';
 import { HALL, hallDoorOf, isMeetingRoom, MEETING_MAPS, walkOutOfMeeting, walkToMeeting } from '../../world/meeting';
@@ -805,6 +805,25 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       if (tm.lanes.some((l) => l.status === 'solved' && l.stage === 1)) solvedAt.set(S.qi, 1);
       void teamResult();
     }
+  };
+  /**
+   * 点の分け方が決まった：相談の画面を見ていなければ、誰が何点もらったかの板を出す（2026-12-18 本人の通し「みんな何点で自分が何点か分からない」）。
+   * 相談の画面を開いていれば、チャットの中に同じ表が出る。ほかの板・発表が出ている間は待つ
+   */
+  let splitSeen = '';
+  let splitAt = 0;
+  const watchSplit = () => {
+    const S = st();
+    const tm = cinTeamOf(S, 'hero');
+    const sk = tm?.split?.final ? `${S.qi}` : '';
+    if (!sk || splitSeen === sk) return;
+    if (!splitAt) splitAt = clk;
+    if (document.querySelector('.cin-screen')) { splitSeen = sk; splitAt = 0; return; }
+    if (resultBusy || inShow() || document.querySelector('.cin-pop')) { if (clk - splitAt > 40_000) { splitSeen = sk; splitAt = 0; } return; }
+    splitSeen = sk;
+    splitAt = 0;
+    const card = splitResultCard(s, S, tm!.id);
+    if (card) void popOut(card, 7000, 'v');
   };
   /** その問題を当てた段階（会議室のイベントの「早かったね」） */
   const solvedAt = new Map<number, number>();
@@ -1896,6 +1915,53 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const restNow = (): RestPlan | null => (phase() === 'break' && !rest.done.has(st().qi) ? rest.plans.get(st().qi) ?? null : null);
   const restPending = (id: NpcId) => restNow()?.npc === id && !!s.actors[id]?.alive;
   const wantsCome = (id: NpcId) => wantsDeal(id) || restPending(id);
+  /**
+   * 休憩中、ホールのスクリーン（全体の順位）を見てのつぶやき（2026-12-18 本人の通し「今の順位についてもつぶやくように」）。
+   * 立ち話の吹き出しはそのままに、空いている人が 1 人ずつ頭の上に一言。1 回の休憩で 1 人 1 回・合わせて 5 回まで。
+   * 中身は今の点から決まる：自分が 1 位／ほかの人（主人公を含む）が 1 位／自分の順位（上・中・下）／チームの合計の 1 番・最下位
+   */
+  const rankTalk = { q: -1, said: new Set<NpcId>(), next: 0 };
+  const watchRankTalk = () => {
+    const S = st();
+    if (phase() !== 'break') return;
+    if (rankTalk.q !== S.qi) { rankTalk.q = S.qi; rankTalk.said.clear(); rankTalk.next = clk + 2500; }
+    if (clk < rankTalk.next || rankTalk.said.size >= 5) return;
+    const room = s.actors.hero.pos.room;
+    const free = npcs.filter((id) => {
+      const a = s.actors[id];
+      return !!a?.alive && !rankTalk.said.has(id) && a.pos.room === room && id !== coming && !mingle.busy(id) && !restPending(id) && !(a.bubble && a.bubble.until > s.simTime);
+    });
+    if (!free.length) { rankTalk.next = clk + 1500; return; }
+    const id = free[hash(`${S.qi}:rk:${rankTalk.said.size}`) % free.length];
+    const line = rankLine(S, id);
+    rankTalk.said.add(id);
+    rankTalk.next = clk + 4200 + (hash(`${S.qi}:${id}:rkgap`) % 2500);
+    if (line) say(s, id, line, 3600);
+  };
+  /** 今の点から、その人の順位のつぶやきを 1 つ選ぶ（人と問題ごとに決まる） */
+  const rankLine = (S: CinState, id: NpcId): string | null => {
+    const pts = (p: CharId) => S.pts[p] ?? 0;
+    const players = S.players.filter((p) => p === 'hero' || !!s.actors[p]?.alive);
+    if (!players.some((p) => pts(p) > 0)) return null;
+    const rankOf = (p: CharId) => 1 + players.filter((x) => pts(x) > pts(p)).length;
+    const r = rankOf(id);
+    const tops = players.filter((p) => rankOf(p) === 1);
+    const opts: [string, Record<string, string | number>?][] = [];
+    if (r === 1) opts.push(['top']);
+    else {
+      if (tops.length === 1) opts.push([tops[0] === 'hero' ? 'heroTop' : 'leader', { name: nm(tops[0]), n: pts(tops[0]) }]);
+      opts.push([r <= 4 ? 'high' : r <= 8 ? 'mid' : 'low', { r }]);
+    }
+    const mine = team(id);
+    if (mine) {
+      const sums = S.teams.map((x) => ({ id: x.id, n: x.members.reduce((a, m) => a + pts(m), 0) }));
+      const me = sums.find((x) => x.id === mine)!.n;
+      if (sums.every((x) => x.id === mine || x.n < me)) opts.push(['teamTop', { team: mine }]);
+      else if (sums.every((x) => x.id === mine || x.n > me)) opts.push(['teamLast', { team: mine }]);
+    }
+    const [k, vars] = opts[hash(`${id}:${S.qi}:rank`) % opts.length];
+    return tn(`cin.rk.${k}`, id, vars);
+  };
   const watchRest = () => {
     if (phase() !== 'break' || !team('hero')) return;
     const qi = st().qi;
@@ -1981,10 +2047,12 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (!S.live) return;
     watchHelp();
     watchRest();
+    watchRankTalk();
     const talking = phase() === 'answer' && S.sub === 'talk';
     S.paced = talking;
     S.endsSoon = talking && S.stage >= STAGES && slot.stageLeft > 0 && slot.stageLeft <= 45_000;
     watchFlow();
+    watchSplit();
     if (!talking) { talkQ.length = 0; return; }
     // 開発版のみ：画面の自動確認で問題を早送りする時は間を詰める
     const devFast = import.meta.env.VITE_CHANNEL !== 'product' && !!(window as unknown as { __fcCinFast?: boolean }).__fcCinFast;
