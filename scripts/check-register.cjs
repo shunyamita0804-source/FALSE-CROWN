@@ -35,6 +35,12 @@ const { chromium, devices } = require('playwright');
     check(`${tag}: 2 周目 3 つは黒いシルエットに？と条件・特別 4 つは鎖`, sec === 3 && ch === 4 && /遊ぶと解放/.test(cond), `${sec},${ch},${cond}`);
     const nameOnTop = await page.locator('.rg-card[data-job="host"]').evaluate((c) => { const n = c.querySelector('.rg-name'), k = c.querySelector('.rg-chain'); return Number(getComputedStyle(n).zIndex) > Number(getComputedStyle(k).zIndex); });
     check(`${tag}: 特別な職業の名前は鎖の上で読める`, nameOnTop);
+    // はじめに選ばれているのはフリーター（2026-12-18 本人。男女とも）
+    const first = await page.evaluate(() => [...document.querySelectorAll('.rg-card.on')].map((c) => c.dataset.job).join(','));
+    await page.locator('.rg-g').nth(1).tap(); await page.waitForTimeout(200);
+    const firstF = await page.evaluate(() => [...document.querySelectorAll('.rg-card.on')].map((c) => c.dataset.job).join(','));
+    await page.locator('.rg-g').nth(0).tap(); await page.waitForTimeout(200);
+    check(`${tag}: はじめの選択は男女ともフリーター`, first === 'freeter' && firstF === 'freeter', `${first} / ${firstF}`);
     await shot('0_default');
     await page.locator('.rg-card[data-job="student"]').tap(); await page.waitForTimeout(300);
     check(`${tag}: 大学生を選ぶと大きな立ち絵と説明が変わる`, (await page.locator('.rg-info-one.on .rg-job').innerText()) === '大学生');

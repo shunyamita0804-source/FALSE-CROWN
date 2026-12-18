@@ -1550,6 +1550,8 @@ async function step(s: GameState): Promise<boolean> {
       await story('S_MAIN_RESULT', {}, true);
       // 棟分けの後は、全員がゲームホールから各棟へ歩いて行く（つぶやきながら。app/aftermath.ts）
       if (first()) wingWalk(moveToHouses(s, true));
+      // 主人公が奈落棟へ移った：初回ロックの参加者の解放（フェリックス、core/castUnlock.ts、2026-12-18）
+      if (s.actors.hero?.house === 'prison') unlockCastBy('abyss');
       // 競技の結果から生まれる出来事を記録する（約束破り・協力・救いの鍵。core/aftermath.ts）
       const haps = recordMainAftermath(s, engineOf(mainMatchId(s, s.day)).name);
       // 「信用していい」と主人公が言った相手が約束を破った：言われた人からの主人公の信用も下がる（core/talkEvents.ts）

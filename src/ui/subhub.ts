@@ -19,6 +19,7 @@ import { playMatch } from './matchui';
 import { tutorialScreen } from './tutorial';
 import { addRespect } from '../core/friendship';
 import { practiceScreen } from './practice';
+import { unlockCastBy } from '../app/castUnlock';
 
 export const SUB_IDS = ['s01', 's02', 's03', 's04', 's05', 's06'] as const;
 /** 1 局で進む時間（分） */
@@ -104,6 +105,8 @@ async function playOne(id: string, opp: NpcId | null): Promise<void> {
   const heroRank: 'win' | 'lose' | 'draw' = slot.quit ? 'lose' : opp === null ? ((scores.hero ?? 0) > 0 ? 'win' : 'lose') : rank.length === 1 ? 'draw' : rank[0].includes('hero') ? 'win' : 'lose';
   const lines = settle(id, opp, heroRank, slot.quit);
   s.phaseLeft = Math.max(5000, s.phaseLeft - (slot.quit ? QUIT_MINUTES : SUB_MINUTES) * 1000);
+  // 遊戯室の卓で最後まで遊んだ：初回ロックの参加者の解放（マイク、core/castUnlock.ts、2026-12-18）
+  if (!slot.quit) unlockCastBy('gameRoom');
   log(s, t('subhub.log', { game: eng.name, opp: opp ? shortName(s, opp) : t('subhub.solo'), res: t(`subhub.res.${opp === null ? (heroRank === 'win' ? 'clear' : 'fail') : heroRank}`) }));
   await alertDialog(t('subhub.resultTitle', { game: eng.name }), h('div', { class: 'col', style: 'gap:6px' },
     h('b', { class: 'gold' }, t(`subhub.res.${opp === null ? (heroRank === 'win' ? 'clear' : 'fail') : heroRank}`)), ...lines.map((l) => h('div', null, l))), t('common.next'));

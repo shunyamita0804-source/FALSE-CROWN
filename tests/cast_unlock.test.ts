@@ -1,11 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { FIRST_LOCKED_IDS, lockedCast, unlocksBy } from '../src/core/castUnlock';
-import { CAST_SIZE, POOL_IDS, drawCast } from '../src/data/characters';
+import { CAST_SIZE, NPC_BY_ID, POOL_IDS, drawCast } from '../src/data/characters';
 
 describe('1 周目の初回ロック（2026-12-16 本人）', () => {
-  it('ロックは 5 人（レオン・ヘレナ・ランス・セリーヌ・マレーネ）で、みんな抽選の候補にいる', () => {
-    expect([...FIRST_LOCKED_IDS].sort()).toEqual(['npc_02_kanzaki', 'npc_15_helena', 'npc_18_lance', 'npc_19_celine', 'npc_20_marlene']);
+  it('ロックは 7 人（レオン・マイク・フェリックス・ヘレナ・ランス・セリーヌ・マレーネ、12-18 にマイク・フェリックス）で、みんな抽選の候補にいる', () => {
+    expect([...FIRST_LOCKED_IDS].sort()).toEqual(['npc_02_kanzaki', 'npc_06_kiryu', 'npc_10_kujo', 'npc_15_helena', 'npc_18_lance', 'npc_19_celine', 'npc_20_marlene']);
     for (const id of FIRST_LOCKED_IDS) expect(POOL_IDS).toContain(id);
+  });
+
+  it('初回の「はじめから」は抽選なしの固定 11 人（男 5・女 6、モニカ・ロザリーは入る）', () => {
+    const locked = lockedCast([]);
+    const first = drawCast(1, locked);
+    expect(first).toHaveLength(CAST_SIZE);
+    for (let seed = 2; seed < 60; seed++) expect(drawCast(seed, locked)).toEqual(first);
+    expect(first.filter((id) => NPC_BY_ID[id].gender === 'm')).toHaveLength(5);
+    expect(first.filter((id) => NPC_BY_ID[id].gender === 'f')).toHaveLength(6);
+    expect(first).toContain('npc_26_monica');
+    expect(first).toContain('npc_11_kisaragi');
+    for (const id of locked) expect(first).not.toContain(id);
   });
 
   it('きっかけごとに解放される人。解放済みの人は二度入らない', () => {
@@ -14,6 +26,8 @@ describe('1 周目の初回ロック（2026-12-16 本人）', () => {
     expect(unlocksBy('puzzle1', undefined)).toEqual(['npc_02_kanzaki']);
     expect(unlocksBy('confSkip', [])).toEqual(['npc_15_helena']);
     expect(unlocksBy('meal', [])).toEqual(['npc_20_marlene']);
+    expect(unlocksBy('gameRoom', [])).toEqual(['npc_06_kiryu']);
+    expect(unlocksBy('abyss', [])).toEqual(['npc_10_kujo']);
     expect(lockedCast(FIRST_LOCKED_IDS)).toEqual([]);
   });
 

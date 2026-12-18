@@ -449,7 +449,7 @@ export const ALWAYS_IDS: readonly NpcId[] = [];
 /**
  * 候補から CAST_SIZE 人を抽選する（シードで決まる。並びは候補の表の順）。
  * locked＝まだ解放していない人（core/castUnlock.ts の初回ロック、2026-12-16）。抽選から外す。
- * ロックを外すと人数が足りない時は、足りない分だけロック中の人から抽選で埋める（2026-12-17 にワットが入って候補 16 人−ロック 5 人＝11 人でちょうど）
+ * ロックを外すと人数が足りない時は、足りない分だけロック中の人から抽選で埋める（2026-12-18 から候補 18 人−ロック 7 人＝11 人でちょうど＝初回は抽選なしの固定 11 人）
  */
 export function drawCast(seed: number, locked: readonly string[] = []): NpcId[] {
   let x = (seed ^ 0x9e3779b9) >>> 0;
