@@ -5,12 +5,13 @@ import jaChat from '../src/locales/ja/chat.json';
 import jaCheer from '../src/locales/ja/cheer.json';
 import jaLs from '../src/locales/ja/ls.json';
 import jaFh from '../src/locales/ja/fh.json';
+import jaCinCall from '../src/locales/ja/cin_call.json';
 import { PERSONA_POOLS, familyOf, personaLine, setLineCtx } from '../src/npc/lineCtx';
 import { tn } from '../src/npc/speech';
 import { POOL_IDS } from '../src/data/characters';
 
-// 個別チャットの台詞（pm_lines.json）の元は chat.json、速報の応援（cheer_lines.json）の元は cheer.json、ラスト・サバイバル（ls_lines.json）の元は ls.json、フォールス・ハンドの元は fh.json
-const dict = { ...jaTb, ...(ja as Record<string, string>), ...(jaChat as Record<string, string>), ...(jaCheer as Record<string, string>), ...(jaLs as Record<string, string>), ...(jaFh as Record<string, string>) };
+// インサイトの呼び出し（2026-12-19）の元は cin_call.json。個別チャットの台詞（pm_lines.json）の元は chat.json、速報の応援（cheer_lines.json）の元は cheer.json、ラスト・サバイバル（ls_lines.json）の元は ls.json、フォールス・ハンドの元は fh.json
+const dict = { ...jaTb, ...(ja as Record<string, string>), ...(jaChat as Record<string, string>), ...(jaCheer as Record<string, string>), ...(jaLs as Record<string, string>), ...(jaFh as Record<string, string>), ...(jaCinCall as Record<string, string>) };
 const varsOf = (s: string) => new Set([...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]));
 const isWrapped = (s: string) => s.startsWith('「') && s.endsWith('」');
 /** ui.json にまだ無い族（仕組み側で足す物）の差し込める値 */

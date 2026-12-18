@@ -18,7 +18,7 @@ const CELINE = 'npc_19_celine' as NpcId;
 
 /** 台詞の置き場所（データの JSON・日本語の文・補助台詞） */
 const corpus = (() => {
-  const dirs = ['src/data', 'src/locales/ja'];
+  const dirs = ['src/data', 'src/data/persona', 'src/locales/ja'];
   let all = readFileSync('src/npc/lines.ts', 'utf8');
   for (const d of dirs) for (const f of readdirSync(d)) if (f.endsWith('.json') && f !== 'hero_alt.json') all += JSON.stringify(JSON.parse(readFileSync(`${d}/${f}`, 'utf8')));
   return all;

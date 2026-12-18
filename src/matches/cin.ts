@@ -957,11 +957,31 @@ function judgeDeals(s: CinState): void {
       if (out.some((o) => o.q === s.qi && o.from === from && o.to === to)) continue;
       const owed = Array.from({ length: LANES }, (_, l) => l).filter((l) => { const k = first(from, l); return k < STAGES && first(to, l) > k; });
       if (!owed.length) continue;
-      const tips = s.tips.filter((x) => x.q === s.qi && x.from === from && x.to === to && owed.includes(x.lane) && x.stage > first(from, x.lane));
-      const kind = !tips.length ? 'missed' : tips.some((x) => isRight(q(s, x.lane), x.text)) ? 'kept' : 'lied';
+      // 当てたのと同じラウンドで伝えた物も数える（2026-12-19 本人の通し：前は「当てたラウンドより後」だけを数えていて、
+      // 当ててすぐ教えても約束破り（missed）になっていた）。当てる前に伝えた案が合っていた時も守ったことにする。
+      // 嘘（lied）は、当てた後に違う言葉を伝えた時だけ（当てる前の外れた案は、うっかりなので missed のまま）
+      const tips = s.tips.filter((x) => x.q === s.qi && x.from === from && x.to === to && owed.includes(x.lane));
+      const after = tips.filter((x) => x.stage >= first(from, x.lane));
+      const kind = tips.some((x) => isRight(q(s, x.lane), x.text)) ? 'kept' : after.length ? 'lied' : 'missed';
       out.push({ q: s.qi, from, to, kind });
     }
   }
+}
+
+/**
+ * from が組んだ相手 to に、約束で教える答え（答えの番号）。from のチームが最後のラウンドより前に当て、to のチームがまだ解いている答えのうち、
+ * まだ当たった言葉を伝えていない物（判定は judgeDeals と同じ）。会場で「約束でしょ、教えて」と言われる・思い出す時に使う
+ */
+export function owedLanes(s: CinState, from: CharId, to: CharId): number[] {
+  if (!dealsOf(s, from).includes(to)) return [];
+  const a = teamOf(s, from);
+  const b = teamOf(s, to);
+  if (!a || !b || a === b) return [];
+  return Array.from({ length: LANES }, (_, l) => l).filter((l) => {
+    const k = a.adopted.find((x) => x.ok && x.lane === l)?.stage ?? Infinity;
+    if (!(k < STAGES) || b.lanes[l]?.status !== 'solving') return false;
+    return !s.tips.some((x) => x.q === s.qi && x.from === from && x.to === to && x.lane === l && isRight(q(s, l), x.text));
+  });
 }
 
 /**
@@ -1555,7 +1575,8 @@ function npcTalk(v: CinView, ctx: AiCtx): CinMove {
         const close = cand.filter((x) => v.deals.includes(x) && (v.bonds[x] ?? 50) >= N.giftBond).sort((a, b) => (v.bonds[b] ?? 0) - (v.bonds[a] ?? 0))[0];
         // 組んだ相手がいなければ、順位を見て奈落棟に行きそうな人・仲良くしたい人を選ぶ（2026-12-16 本人「ランキングを見て助けたい人・信用度を上げたい人に教える」。主人公も同じ決まり）
         const to = close ?? helpPick(v, ctx, cand, gr);
-        const p = Math.max(0.05, Math.min(0.9, N.giftBase + (ps.morality - 50) / 150 + (50 - ps.greed) / 200 + (ctx.relation(to).like - 50) / 200 + ((v.bonds[to] ?? 45) - 50) / 80));
+        const p = Math.max(0.05, Math.min(0.9, N.giftBase + (ps.morality - 50) / 150 + (50 - ps.greed) / 200 + ctx.relation(to).like / 200 + ((v.bonds[to] ?? 45) - 50) / 80));
+        // 友好度は -100〜100 で 0 がふつう（2026-12-19 前は 50 をふつうとして引いていて、初日はほぼ誰にも教えなかった）
         if (gr.chance(p)) return { t: 'gift', to, lane: v.lane };
       }
     }

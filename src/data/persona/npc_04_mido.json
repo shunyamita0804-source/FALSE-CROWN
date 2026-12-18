@@ -1749,6 +1749,45 @@
   ],
   "cin.rest.re.pass": [
    "そうだ。それでいい。過ぎたことにこだわる奴は伸びん"
+  ],
+  "cin.door.call.0": [
+   "{name}さん、少しいいか。話がある"
+  ],
+  "cin.door.call.1": [
+   "{name}さん、少し時間をくれ"
+  ],
+  "cin.door.call.2": [
+   "{name}、少しいいか"
+  ],
+  "cin.knock.no.solving": [
+   "今は詰めている最中だ。後にしろ"
+  ],
+  "cin.knock.no.again": [
+   "同じことを二度言わせるな"
+  ],
+  "cin.knock.no.late": [
+   "時間がない。後にしろ"
+  ],
+  "cin.knock.no.cold": [
+   "{name}さんと話す気はない"
+  ],
+  "cin.askInfo.sure": [
+   "うちは当てた。答えは「{text}」だ。高くつくぞ"
+  ],
+  "cin.askInfo.think": [
+   "確定ではないが、うちは「{text}」で詰めている"
+  ],
+  "cin.askInfo.hint": [
+   "うちのヒントは「{text}」だ。貸しにしておく"
+  ],
+  "cin.askInfo.none": [
+   "こちらもまだ何も掴めていない"
+  ],
+  "cin.call.owe": [
+   "それと、そっちは{lane}を当てているな。約束どおり教えてもらおう"
+  ],
+  "cin.talk.ctx.heroMissedPast": [
+   "前の問題、そっちが先に当てていたな。約束の答えは来なかった"
   ]
  }
 }

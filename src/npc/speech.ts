@@ -8,7 +8,7 @@
  * - elder：落ち着いた年長者の話し方（アルバート）
  */
 import { getLang, t, tStyled } from '../i18n/i18n';
-import { personaLine } from './lineCtx';
+import { callS, personaLine } from './lineCtx';
 
 export type SpeechStyle = 'polite' | 'casual' | 'stern' | 'lady' | 'elder';
 
@@ -72,7 +72,7 @@ export function tn(key: string, npc: string, vars?: Record<string, string | numb
   // 口調の型の文でも {nameS}（相手の名前＋さん。主人公なら「あなた」のまま）を使えるように
   const name = all.name === undefined ? undefined : String(all.name);
   const me = t('cin.me');
-  return tStyled(key, SPEECH_STYLE[npc], { nameS: name === undefined ? '' : getLang() !== 'ja' || name === me ? name : `${name}さん`, ...all });
+  return tStyled(key, SPEECH_STYLE[npc], { ...all, nameS: name === undefined ? '' : getLang() !== 'ja' ? name : callS(npc, name, me) });
 }
 
 /**

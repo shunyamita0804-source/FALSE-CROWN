@@ -1746,6 +1746,45 @@
   ],
   "cin.rest.re.pass": [
    "……おう。まあ、そうだけどさ"
+  ],
+  "cin.door.call.0": [
+   "{name}、ちょっといいか？"
+  ],
+  "cin.door.call.1": [
+   "おーい、{name}。今いける？"
+  ],
+  "cin.door.call.2": [
+   "{name}、ちょい来て。話ある"
+  ],
+  "cin.knock.no.solving": [
+   "わりい、今ボス戦の真っ最中。後でな"
+  ],
+  "cin.knock.no.again": [
+   "さっきも言ったろ。しつけえって"
+  ],
+  "cin.knock.no.late": [
+   "もう時間ねえって！ 無理無理"
+  ],
+  "cin.knock.no.cold": [
+   "……今はお前と話す気分じゃねえ"
+  ],
+  "cin.askInfo.sure": [
+   "うちはもうクリア済み。答えは「{text}」な"
+  ],
+  "cin.askInfo.think": [
+   "まだ確定じゃねえけど、うちは「{text}」推し"
+  ],
+  "cin.askInfo.hint": [
+   "うちのヒントは「{text}」。貸しな"
+  ],
+  "cin.askInfo.none": [
+   "わりい、こっちもまだノーヒント状態"
+  ],
+  "cin.call.owe": [
+   "で、そっち{lane}当たってんだろ？ 約束どおり教えてくれよ"
+  ],
+  "cin.talk.ctx.heroMissedPast": [
+   "前の問題、そっちが先に当ててたよな？ 約束の答え、来なかったんだけど"
   ]
  }
 }
