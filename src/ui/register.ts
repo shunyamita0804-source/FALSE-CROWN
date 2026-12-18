@@ -105,6 +105,7 @@ export function newGameScreen(opts: { hideCast?: boolean } = {}): Promise<{ gend
     const root = h('div', { class: 'overlay solid register' });
     const open = (d: JobDef) => jobOpen(d.id, d.tier, G.meta, d.afterPlay);
     const done = (ok: boolean) => {
+      window.clearTimeout(hintTimer);
       closeLayer(layer);
       if (!ok) return resolve(null);
       G.meta.settings.difficulty = difficulty;
@@ -116,11 +117,21 @@ export function newGameScreen(opts: { hideCast?: boolean } = {}): Promise<{ gend
       gender = g;
       render();
     };
+    // 鍵の職業を押した時の案内は、右上のお知らせ（性別の札に重なっていた。2026-12-18 本人）ではなく、
+    // 下の帯の左（戻る・次への左の空き）に出す。描き直しても消えないよう、要素は一つを使い回す
+    const hint = h('div', { class: 'rg-hint', role: 'status', 'aria-live': 'polite' });
+    let hintTimer = 0;
+    const showHint = (text: string) => {
+      hint.textContent = text;
+      hint.classList.add('show');
+      window.clearTimeout(hintTimer);
+      hintTimer = window.setTimeout(() => hint.classList.remove('show'), 3200);
+    };
     const pickJob = (d: JobDef) => {
       if (!open(d)) {
         Sound.se('back');
         if (d.tier === 3) void shopScreen(`job_${d.id}` as ProductId).then(render);
-        else toast(t('new.lock2'), 'info', 3200);
+        else showHint(t('new.lock2'));
         return;
       }
       job = d.id;
@@ -201,7 +212,7 @@ export function newGameScreen(opts: { hideCast?: boolean } = {}): Promise<{ gend
     const render = () => {
       clear(root);
       const footer = step === 1
-        ? [button(t('common.back'), () => done(false), { kind: 'ghost' }), button(t('new.next'), () => { step = 2; render(); }, { kind: 'primary', autofocus: true })]
+        ? [hint, button(t('common.back'), () => done(false), { kind: 'ghost' }), button(t('new.next'), () => { step = 2; render(); }, { kind: 'primary', autofocus: true })]
         : [button(t('common.back'), () => { step = 1; render(); }, { kind: 'ghost' }), button(t('new.start'), () => done(true), { kind: 'primary', autofocus: true })];
       root.append(panel(`${t('new.title')}　${step}/2　${t(step === 1 ? 'new.stepLook' : 'new.stepName')}`, step === 1 ? lookStep() : nameStep(), { wide: true, cls: 'rg-panel', footer }));
     };

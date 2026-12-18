@@ -9,7 +9,8 @@
  */
 import { G } from '../app/game';
 import { Sound, type BgmId } from '../audio/audio';
-import { lineClip, voiceClip, type ExtraVoice } from '../audio/voice';
+import { lineClip, playHitokoto, voiceClip, type ExtraVoice } from '../audio/voice';
+import { hkEmo } from '../npc/hitokotoTier';
 import { INTRO, departRoom, introLine, introOrder, introParticipants, markIntroduced, ringCamera, ringSeats, type IntroLine, type Seat } from '../core/introduction';
 import { fameTag, introReactionPlan } from '../core/fame';
 import { heroFame, heroFameLevel, heroJobDef, jobIntroReactions, jobText } from '../core/heroJob';
@@ -19,7 +20,7 @@ import { rngOf } from '../core/state';
 import type { Actor } from '../core/types';
 import { fillNames, type CharId, type NpcId } from '../data/characters';
 import { lineText } from '../i18n/data';
-import { t } from '../i18n/i18n';
+import { getLang, t } from '../i18n/i18n';
 import { canEnter } from '../world/access';
 import { ROOMS } from '../world/maps';
 import { collisionOf, dirTo, moveActor, placeIn, setPathTo, setRouteTo, speedOf } from '../world/sim';
@@ -166,9 +167,13 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
         tab.append(h('div', { class: 'intro-name' }, h('b', null, beat.by === 'hero' ? s.hero.name : NPC_BY_ID[beat.by as NpcId].name)));
         card.classList.add('react');
         const vc = beat.voice ? voiceClip(beat.by, beat.voice as ExtraVoice) : beat.by !== 'hero' ? lineClip(beat.by, beat.src ?? beat.text) : null;
-        card.append(tab, h('div', { class: 'intro-body' }, h('p', { class: 'intro-text react' }, beat.text)), h('div', { class: 'intro-next' }, vc ? '♪' : '', ' ▼'));
-        alignBust(); requestAnimationFrame(alignBust);
         if (vc) Sound.voice(vc.url, vc.gain, { duck: true });
+        // 台詞の声をまだ録っていない反応（2026-12-18 本人の通し：モニカの「えへへ、ありがとっ！……」が無音）は、
+        // 台詞の場面（playStory）と同じく、表情に合う中身の無い一言（えへへ・あぁ!? など）だけを頭に鳴らす。「…………。」のような声の無い文は鳴らさない
+        const tag = !vc && beat.by !== 'hero' && beat.by in NPC_BY_ID && getLang() === 'ja' && /[^…。、！？!?〜ー・\s]/.test(beat.text)
+          && !!playHitokoto(beat.by, hkEmo(beat.expr), s.hero.gender, undefined, { duck: true, tagOnly: true });
+        card.append(tab, h('div', { class: 'intro-body' }, h('p', { class: 'intro-text react' }, beat.text)), h('div', { class: 'intro-next' }, vc || tag ? '♪' : '', ' ▼'));
+        alignBust(); requestAnimationFrame(alignBust);
         return;
       }
       const l = beat.line;

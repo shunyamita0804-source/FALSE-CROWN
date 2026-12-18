@@ -53,7 +53,8 @@ const { chromium, devices } = require('playwright');
   const choice = page.getByRole('button', { name: /どこまでやれるか/ });
   check('招待状のあとに参加の理由を選べる', await advance(async () => (await choice.count()) > 0), JSON.stringify(seen.slice(0, 6)));
   const inv = seen.find((l) => l[1].includes('ご招待'));
-  check('招待状の文に主人公の名前・人数・日数が入る', !!inv && inv[1].includes(heroName) && inv[1].includes('12人') && inv[1].includes('11日間'), inv && inv[1]);
+  // 招待状の文（12-10 から人数・日数は書かない）。12-18 本人：宛名は左上・本文はまん中・右下に「FALSE CROWN スタッフより」（ふりがな付き）
+  check('招待状の文に主人公の名前と差出人が入る', !!inv && inv[1].startsWith(`${heroName}様`) && inv[1].includes('十億円') && /FALSE CROWN[\s\S]*スタッフより$/.test(inv[1]), inv && inv[1]);
   await shot('op_2_choice');
   await choice.tap(); await page.waitForTimeout(400);
   const inArrival = async () => (await ev(() => !!window.__fc.G.arrival));

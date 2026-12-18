@@ -1,6 +1,9 @@
 {
 "note": "日本語の原文そのものを鍵にした英訳（生活の台詞など、置き場所がばらばらの文）。i18n/data.ts の lineText が引く。鍵は原文と 1 字でも違うと当たらないので、原文を直したらここも直す（scripts/audit-english.cjs が当たらない鍵を数える）。",
 "lines": {
+"{name}様": "Dear {name},",
+"あなたを、頭脳ゲーム大会「FALSE CROWN」にご招待いたします。\n最後まで勝ち残った一人に、賞金十億円。\n\nお迎えは、三日後の朝に参ります。": "You are invited to the mind-game tournament \"FALSE CROWN.\"\nThe last one standing wins one billion yen.\n\nWe will come for you three days from now, in the morning.",
+"スタッフより": "Staff",
 "クラウン・マッチが始まるまでは、ゲームホールで待機する決まりだ。": "Until the Crown Match starts, everyone has to wait in the Game Hall.",
 "……まだ起床予定の時刻の前です。……五分、待ってください。": "…It's still before my scheduled wake-up time. …Give me five minutes.",
 "……おはようございます。朝は計算が遅いので、話は手短にお願いします。": "…Good morning. My calculations are slow in the morning, so please keep it brief.",

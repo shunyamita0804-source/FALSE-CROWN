@@ -191,6 +191,9 @@
     "op_butler": {
       "style": "bust"
     },
+    "op_storemgr": {
+      "style": "bust"
+    },
     "hero_m_stylist2": {
       "style": "bust",
       "face": {
