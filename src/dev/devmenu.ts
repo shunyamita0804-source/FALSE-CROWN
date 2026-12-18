@@ -934,8 +934,8 @@ export function devMenu(): Promise<GameState | null> {
             b(`職業：${(() => { const d = HERO_JOBS.find((x) => x.id === devJob()); return d ? jobText(d, 'short', devGender()) : '未設定'; })()}`, () => { nextDevJob(); render(); }),
             // 製品版の鍵の見え方（参加者登録の職業・ショップ）を開発版で確かめる（2026-12-04）
             b(`製品版の鍵：${devLocks() ? '見る' : '見ない'}`, () => { setDevLocks(!devLocks()); render(); }),
-            // 初回ロックの 5 人（core/castUnlock.ts、2026-12-16）。解放の記録を一度に入れる／消す（図鑑・抽選の見え方の確認用）
-            b(`初回ロックの5人：${lockedCast(G.meta.castUnlocked).length ? `ロック中 ${lockedCast(G.meta.castUnlocked).length}人` : '全員解放'}`, () => {
+            // 初回ロックの 7 人（core/castUnlock.ts、2026-12-16、12-18 にマイク・フェリックスを足した）。解放の記録を一度に入れる／消す（図鑑・抽選の見え方の確認用）
+            b(`初回ロックの${FIRST_LOCKED_IDS.length}人：${lockedCast(G.meta.castUnlocked).length ? `ロック中 ${lockedCast(G.meta.castUnlocked).length}人` : '全員解放'}`, () => {
               G.meta.castUnlocked = lockedCast(G.meta.castUnlocked).length ? [...FIRST_LOCKED_IDS] : [];
               saveMeta(G.meta); render();
             }),

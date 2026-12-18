@@ -18,6 +18,7 @@ import { alertDialog, closablePanel, closeLayer, h, openLayer, type Layer } from
 import { face } from './art';
 import { playMatch } from './matchui';
 import { tutorialScreen } from './tutorial';
+import { unlockCastBy } from '../app/castUnlock';
 
 /** 1 回の練習で進む時間（分） */
 export const PRACTICE_MINUTES = 30;
@@ -83,6 +84,8 @@ async function playPractice(id: string): Promise<void> {
     G.state = real;
     real.phaseLeft = Math.max(5000, real.phaseLeft - PRACTICE_MINUTES * 1000);
     log(real, t('practice.log', { game: eng.name }));
+    // 練習卓（遊戯室）を最後まで遊んだ：初回ロックの参加者の解放（マイク、core/castUnlock.ts、2026-12-18）
+    unlockCastBy('gameRoom');
     await alertDialog(t('practice.resultTitle', { game: eng.name }), h('div', { class: 'col', style: 'gap:6px' },
       h('div', { class: 'small dim' }, t('practice.noEffect')),
       ...rows.map(({ p, r }) => h('div', { class: `row${p === 'hero' ? ' gold' : ''}`, style: 'gap:8px;align-items:center' }, h('b', null, `${r}.`), face(p), h('span', { class: 'grow' }, p === 'hero' ? t('practice.you') : shortName(real, p)), h('span', null, String(scores[p] ?? 0))))), t('common.next'));
