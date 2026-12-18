@@ -426,6 +426,418 @@
   ],
   "ct.board.v.no.hostile": [
    "「悪いな、ほか当たれ」"
+  ],
+  "cin.grill.ask.deskNone.soft": [
+   "{nameS}、受付で何してた"
+  ],
+  "cin.grill.ask.deskNone.hard": [
+   "{nameS}、受付でこそこそしてたな。誰に何渡した"
+  ],
+  "cin.grill.ask.rumor.soft": [
+   "{nameS}、{with}と組んでるって聞いたぞ。本当か"
+  ],
+  "cin.grill.ask.rumor.hard": [
+   "{nameS}が{with}と組んでるって聞いた。ナメた真似してんじゃねえだろうな"
+  ],
+  "cin.grill.re.admit.gift": [
+   "……{with}から、{n}文字目は「{ch}」だって教わった"
+  ],
+  "cin.grill.react.accept": [
+   "そうかよ。ならいい"
+  ],
+  "cin.grill.react.doubt": [
+   "……そうかよ。覚えとくぞ"
+  ],
+  "cin.grill.react.thanks": [
+   "話したのは褒めてやる。使わせてもらう"
+  ],
+  "cin.grill.react.drop": [
+   "……分かった。今はいい"
+  ],
+  "cin.grill.react.sorry": [
+   "……悪かったな。疑いすぎた"
+  ],
+  "cin.x.chat.report": [
+   "受付で聞いてきた。チーム{team}の{lane}のヒントは「{text}」だ"
+  ],
+  "cin.x.chat.reportBack": [
+   "戻った。チーム{team}の{lane}のヒントは「{text}」だった"
+  ],
+  "cin.x.chat.reportHeard": [
+   "チーム{team}の奴から聞き出した。向こうの{lane}のヒントは「{text}」だとよ"
+  ],
+  "cin.x.chat.reportAny": [
+   "ほかのチームの{lane}のヒント、「{text}」らしい"
+  ],
+  "cin.deb.out.shareClue": [
+   "分かった、全部出す。チーム{team}の{from}から、ヒントは「{text}」って聞いた"
+  ],
+  "cin.deb.out.shareTip": [
+   "チーム{team}の{from}が、答えは「{text}」だと。嘘だったら、ただじゃおかねえ"
+  ],
+  "cin.deb.out.rule": [
+   "分かったよ。これからは、外で聞いたことは全部ここで出す"
+  ],
+  "cin.deb.out.counter": [
+   "それ言うなら、{nameS}もさっき外の奴と会ってたよな。見てたぞ"
+  ],
+  "cin.deb.end.share": [
+   "それ、使えるじゃねえか。最初から言え"
+  ],
+  "cin.deb.end.rule": [
+   "じゃあ、それで。次はねえぞ"
+  ],
+  "cin.deb.end.firm": [
+   "そういう態度なら、こっちも好きにやる"
+  ],
+  "cin.deb.end.sillyLaugh": [
+   "……しりとりだ？ 真面目に聞いて損した。相談中にふざけんな"
+  ],
+  "cin.deb.end.sillyAngry": [
+   "……10億かかってんだぞ。相談中にしりとりとか、ナメてんのか"
+  ],
+  "cin.meet.chance.0": [
+   "……偶然だな。お前も買い出しか"
+  ],
+  "cin.meet.chance.1": [
+   "ここで会うとはな。……ちょっと面貸せ"
+  ],
+  "cin.meet.chance.2": [
+   "……見なかったことにしろ"
+  ],
+  "cin.plan.react": [
+   "よろしく頼むぜ。この4人で取りに行く",
+   "チーム{team}か。悪くねえ",
+   "ほかのチームも強そうだな。上等だ",
+   "足引っ張んじゃねえぞ"
+  ],
+  "cin.think.0": [
+   "組んでる奴がいたら、向こうのヒントも聞き出してこい"
+  ],
+  "cin.think.1": [
+   "まだ決め打ちすんな。ヒントもうちょい見る"
+  ],
+  "cin.grill.ask.errandNo.soft": [
+   "{nameS}、買えなかったって、受付で何があった"
+  ],
+  "cin.grill.ask.errandNo.hard": [
+   "{nameS}、本当に買えなかったのか。受付で誰かと会ってたんじゃねえのか"
+  ],
+  "cin.rm.theyLied": [
+   "「……受付で教えた答えのこと、怒ってんだろ。あの時は、ああするしかなかったんだよ」"
+  ],
+  "cin.rm.heroLied": [
+   "「受付で教えてくれた答え、違ってたな。ナメた真似しやがって」"
+  ],
+  "cin.rm.heroMissed": [
+   "「答え分かったら教える約束だったよな。受付で待ってたんだぞ」"
+  ],
+  "cin.rm.theyMissed": [
+   "「インサイトの約束、答え伝えそびれた。……悪かったよ」"
+  ],
+  "cin.rm.heroKept": [
+   "「受付で答え教えてくれて助かった。{name}は約束守る奴だな。気に入った」"
+  ],
+  "cin.rm.theyKept": [
+   "「受付で教えた答え、役に立ったか。約束だったからな」"
+  ],
+  "cin.rm.mateFalse": [
+   "「受付で聞いたっていうヒント、違ってたな。あれで皆が迷ったんだぞ」"
+  ],
+  "cin.rm.mateGreedy": [
+   "「点の分け方、{name}が多めに取ったな。……覚えとけよ」"
+  ],
+  "cin.rm.mateFair": [
+   "「点の分け方、自分を後回しにしたな。……やるじゃねえか」"
+  ],
+  "cin.rm.mateStar": [
+   "「インサイトじゃ、{name}の答えに助けられた」"
+  ],
+  "cin.rm.mateWin": [
+   "「インサイト、俺らのチームが一番だったな。また組んでやる」"
+  ],
+  "cin.rm.mateLose": [
+   "「インサイトは散々だったな。……次は取り返す」"
+  ],
+  "cin.rm.mateMid": [
+   "「インサイト、お疲れ。同じチームで悪くなかった」"
+  ],
+  "cin.rm.rivalWin": [
+   "「インサイトは、俺らのチームの勝ちだ」"
+  ],
+  "cin.ch.thanks.a": [
+   "「{name}の答えで助かった」"
+  ],
+  "cin.ch.thanks.b": [
+   "「たまたまだ。みんなで詰めたからだろ」"
+  ],
+  "cin.ch.falseRep.a": [
+   "「{name}、受付で聞いたっていうヒント、違ってたな」"
+  ],
+  "cin.ch.falseRep.b": [
+   "「……聞き間違えたんだよ」"
+  ],
+  "cin.ch.greedy.a": [
+   "「点の分け方、{name}が一番多く取ったな」"
+  ],
+  "cin.ch.greedy.b": [
+   "「答え出したのは俺だ。文句あんのか」"
+  ],
+  "cin.ch.win.a": [
+   "「インサイト、俺らのチームが一番だったな」"
+  ],
+  "cin.ch.win.b": [
+   "「次も{name}と同じチームでいい」"
+  ],
+  "cin.ch.lose.a": [
+   "「インサイト、俺らのチームは散々だったな」"
+  ],
+  "cin.ch.lose.b": [
+   "「次は取り返すぞ、{name}」"
+  ],
+  "cin.ch.dealLied.a": [
+   "「{name}、受付で教えてくれた答え、違ってた。わざとだな」"
+  ],
+  "cin.ch.dealLied.b": [
+   "「……さあな」"
+  ],
+  "cin.rm.theyGifted": [
+   "「インサイトで教えた1文字、役に立ったか。これで貸し1つだ」"
+  ],
+  "cin.rm.heroGifted": [
+   "「インサイトの1文字、助かった。{name}に借りができたな」"
+  ],
+  "cin.ch.gift.a": [
+   "「{name}、あの1文字で助かった。借りは返す」"
+  ],
+  "cin.ch.gift.b": [
+   "「困った時はお互い様だろ。次は頼むぞ」"
+  ],
+  "cin.where.re.buy": [
+   "「頼む」"
+  ],
+  "cin.where.re.look": [
+   "「さっさと戻ってこい」"
+  ],
+  "cin.where.re.secret": [
+   "「……そうかよ」"
+  ],
+  "cin.chat.opinion3": [
+   "「{text}」で間違いねえ"
+  ],
+  "cin.chat.opinion2": [
+   "「{text}」が有力だ"
+  ],
+  "cin.chat.opinion1": [
+   "「{text}」かもな"
+  ],
+  "cin.chat.noIdea": [
+   "まだ浮かばねえ"
+  ],
+  "cin.chat.report": [
+   "受付で聞いてきた。次のヒントは「{text}」だ"
+  ],
+  "cin.chat.reportBack": [
+   "戻った。受付で聞いた次のヒントは「{text}」だ"
+  ],
+  "cin.warm.ask": [
+   "こういうゲーム、得意な奴いるか"
+  ],
+  "cin.warm.self": [
+   "言葉の連想なら、まあ何とかなる",
+   "得意とは言わねえが、足は引っ張らねえ",
+   "……字ばっかのやつは、得意じゃねえ。お前らが読め"
+  ],
+  "cin.warm.praise": [
+   "{nameS}は強そうだな。頼りにしてるぜ"
+  ],
+  "cin.warm.probe": [
+   "ヒントは「{hint}」で{n}文字か……どっから攻める"
+  ],
+  "cin.warm.next": [
+   "次のヒントは「{hint}」、{n}文字だ"
+  ],
+  "cin.warm.stage": [
+   "新しいヒントは「{hint}」か。さっきのは外れだな"
+  ],
+  "cin.call.hint": [
+   "ヒント買ってきた。こっそり教える。次は「{text}」だ"
+  ],
+  "cin.call.seenAtDoor": [
+   "……チーム{team}の{name}が呼んでるぞ。何の用だ"
+  ],
+  "cin.tellHint.thanks": [
+   "助かる。次は俺から教える"
+  ],
+  "cin.repBack.ask": [
+   "戻ったか。で、ヒントは何だった"
+  ],
+  "cin.repBack.quitRe": [
+   "……そうかよ"
+  ],
+  "cin.muse.0": [
+   "「{text}」って線もあるな"
+  ],
+  "cin.muse.1": [
+   "{n}文字で「{hint}」なら……「{text}」はどうだ"
+  ],
+  "cin.muse.2": [
+   "「{text}」が頭から離れねえ"
+  ],
+  "cin.muse.3": [
+   "「{hint}」は、わざと広く言ってやがる気がする"
+  ],
+  "cin.muse.4": [
+   "まだ決め打ちすんな"
+  ],
+  "cin.muse.5": [
+   "誰か、ヒント買いに行け"
+  ],
+  "cin.nudge": [
+   "あと1人で決まる。「{text}」でいいな",
+   "「{text}」、賛成すりゃ暫定にできる",
+   "どうだ。「{text}」で"
+  ],
+  "cin.br.openNoTopic": [
+   "{hq}で{n}文字か。まずそっから何が浮かぶか、出せ"
+  ],
+  "cin.br.newHint": [
+   "新しいヒントは{hq}か。これで何が消えて、何が残る"
+  ],
+  "cin.br.elim": [
+   "{hq}なら、{x}は外れだ"
+  ],
+  "cin.br.offLen": [
+   "{x}は{hq}に合うが、{m}文字だぞ"
+  ],
+  "cin.br.offNo": [
+   "{x}は{hq}とはちょっと違う"
+  ],
+  "cin.br.offStub": [
+   "けど、{x}もなくはねえだろ"
+  ],
+  "cin.br.weakAsk": [
+   "{hq}って、たとえばどういうやつだ"
+  ],
+  "cin.br.cat1": [
+   "{hq}なら、{a}みたいなのが浮かぶな"
+  ],
+  "cin.br.len": [
+   "{n}文字だから、{a}みたいに長さが合わねえのは外れだ"
+  ],
+  "cin.br.near": [
+   "{n}文字で{hq}なら……{x}が一番近え。まだ決めねえけどな"
+  ],
+  "cin.br.lean": [
+   "{hq}で{n}文字なら、{a}か{b}あたりだ"
+  ],
+  "cin.ev.sum": [
+   "いったん整理する。今出てんのは{list}だ"
+  ],
+  "cin.ev.sumRe": [
+   "こうして並べると、絞れてきたな"
+  ],
+  "cin.ev.recall": [
+   "さっき{name}が言ってた{x}、今思うとありかもな"
+  ],
+  "cin.ev.recallRe": [
+   "だろ"
+  ],
+  "cin.ev.quiet": [
+   "……みんな黙っちまったな"
+  ],
+  "cin.ev.quietRe": [
+   "考えてんだよ"
+  ],
+  "cin.ev.stakes": [
+   "10億かかってんだ。適当に決めんじゃねえぞ"
+  ],
+  "cin.ev.stakesRe": [
+   "分かってる"
+  ],
+  "cin.mm.scopeRe": [
+   "けど{hq}って出てる。そっからだ",
+   "{n}文字ってのは、効いてくるぞ"
+  ],
+  "cin.mm.newHint": [
+   "{hq}が来たか……ちっ"
+  ],
+  "cin.mm.hmmNo": [
+   "{x}……いや、{hq}っぽくはねえな"
+  ],
+  "cin.mm.len": [
+   "{x}だと{m}文字なんだよな。{n}文字か"
+  ],
+  "cin.mm.two": [
+   "{a}か{b}……そのへんだ",
+   "{a}と{b}なら、どっちが近え"
+  ],
+  "cin.mm.ask": [
+   "{x}は、どう思う"
+  ],
+  "cin.mm.askYes": [
+   "{x}か。なくはねえ"
+  ],
+  "cin.mm.askNo": [
+   "{x}は、{hq}とはちょっと違うだろ"
+  ],
+  "cin.mm.feel": [
+   "なんとなくだが、{tag}ってとこもありそうだ",
+   "{hq}で、しかも{tag}……みたいなやつか"
+  ],
+  "cin.mm.mask": [
+   "{n}文字ってのが、地味に絞りにくい"
+  ],
+  "cin.mm.you": [
+   "{you}は、何か浮かんだか"
+  ],
+  "cin.mm.soon": [
+   "そろそろ誰か、案出せよ"
+  ],
+  "cin.mm.soonRe": [
+   "もうちょい考えさせろ"
+  ],
+  "cin.give.re.letter": [
+   "1文字か……助かる。覚えとく"
+  ],
+  "cin.give.re.sure": [
+   "「{text}」……本当か。恩に着る。チームで出してみる"
+  ],
+  "cin.give.re.think": [
+   "「{text}」か。なるほどな……チームで話す"
+  ],
+  "cin.call.tipSure": [
+   "うちのチーム、当てた。答えは「{text}」だ"
+  ],
+  "cin.call.tipThink": [
+   "確かじゃねえが、答えは「{text}」だと思う。使え"
+  ],
+  "cin.thx.thinkHit": [
+   "{you}の言ってた「{text}」、当たってた。……礼は言っとく"
+  ],
+  "cin.thx.letter": [
+   "さっきの{lane}の1文字、助かった。あれで絞れた"
+  ],
+  "cin.thx.hint": [
+   "さっきのヒント、助かった"
+  ],
+  "cin.thx.thinkMiss": [
+   "「{text}」は外れたが……わざわざ教えに来たのは、悪くなかった"
+  ],
+  "cin.rm.heroHelped": [
+   "「インサイトで答え教えてくれて、助かった。{name}のおかげだ」"
+  ],
+  "cin.rm.theyHelped": [
+   "「インサイトで教えた答え、役に立ったか。{name}、ヤバそうだったからな」"
+  ],
+  "cin.br.lost": [
+   "{hq}だけじゃ、まだピンとこねえ"
+  ],
+  "cin.br.nearWait": [
+   "{x}もあるが、決めるのはまだ早え"
+  ],
+  "cin.br.nearRe": [
+   "{x}か。ありそうだ"
   ]
  }
 }

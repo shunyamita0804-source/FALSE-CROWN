@@ -18,7 +18,13 @@ const PENDING: [string, string[]][] = [
   ['cin.recap.good', ['name']], ['cin.recap.fast', ['name']], ['cin.recap.blame', ['name']], ['cin.recap.sus', ['name']],
   ['cin.where.ask', []], ['cin.where.re', []], ['cin.knock', []], ['cin.recap', []], ['cin.pitch', []],
 ];
-const baseKeys = (fam: string) => Object.keys(dict).filter((k) => !k.includes('@') && (k === fam || new RegExp(`^${fam.replace(/\./g, '\\.')}\\.\\d+$`).test(k)));
+// 族 → 元のキー（族そのもの・族.番号）。人ごとの行が数千あるので先に引けるようにしておく
+const BASE = new Map<string, string[]>();
+for (const k of Object.keys(dict)) {
+  if (k.includes('@')) continue;
+  for (const f of new Set([k, k.replace(/\.\d+$/, '')])) { const a = BASE.get(f); if (a) a.push(k); else BASE.set(f, [k]); }
+}
+const baseKeys = (fam: string) => BASE.get(fam) ?? [];
 
 afterEach(() => setLineCtx(null));
 
