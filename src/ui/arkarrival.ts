@@ -139,13 +139,13 @@ async function arkRolePreference(slot: MatchSlot): Promise<void> {
           h(
             "p",
             null,
-            "ピース1個。当選した場合だけ消費します。定員超過は抽選。落選時は残りの役職へランダム配属。",
+            "メダル1枚。当選した場合だけ消費します。定員超過は抽選。落選時は残りの役職へランダム配属。",
           ),
           body,
           h(
             "p",
             { class: "dim small" },
-            `所持ピース：${G.state!.actors.hero.pieces}。希望・当落・支払いはほかの参加者に公開しません。`,
+            `所持メダル：${G.state!.actors.hero.pieces}。希望・当落・支払いはほかの参加者に公開しません。`,
           ),
           button("希望せずランダムで参加", () => select(), { kind: "primary" }),
         ),
