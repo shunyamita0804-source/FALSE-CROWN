@@ -1,7 +1,7 @@
 // 主人公の斜めの歩き（2026-12-18 本人「フリーターは真っ直ぐ向いているのに斜めに歩く」）。iPhone 横画面相当（Playwright）。実機ではない。
 // スティックを斜めに倒して歩き、歩いている間と止まった後の主人公の絵を見る。
 // - 斜めの歩きの絵（walk_diag@2x）がある職業：斜めの歩き（chard:）の右下・左上の行、止まると斜めの待機（standd:）
-// - まだ無い職業（フリーター男女・アイドル男）：横向きの歩き（右下→右、左上→左）、止まると斜めの待機
+// - まだ無い職業：横向きの歩き（右下→右、左上→左）、止まると斜めの待機（12-18 にフリーター男女・アイドル男の絵が届き、今は全員が斜めの歩き）
 // npm run build の後、sh scripts/with-preview.sh node scripts/check-hero-diag-walk.cjs [写真の保存先]
 const { chromium } = require('playwright');
 const { newPhoneContext } = require('./iphone.cjs');
