@@ -13,7 +13,7 @@ import type { NpcId } from '../data/characters';
  * 解放のきっかけ。
  * puzzle1＝アセンブルパズルで 1 位、confess＝誰かに告白する（恋人になってほしいと切り出す・告白部屋で「気になっている人」を答える）、
  * confSkip＝告白部屋に呼ばれて「今夜は断る」（告白しない）、meal＝誰かとご飯を食べる、
- * gameRoom＝遊戯室の卓で 1 回遊ぶ（サブゲームか練習卓を最後まで。2026-12-18 本人）、abyss＝奈落棟に入る（メインマッチの結果で奈落棟へ移る。2026-12-18 Claude の仮の案）
+ * gameRoom＝遊戯室の卓で 1 回遊ぶ（サブゲームか練習卓を最後まで。2026-12-18 本人）、abyss＝奈落棟に入る（メインマッチの結果で奈落棟へ移る。2026-12-18 本人が選んで確定）
  */
 export type CastUnlockCond = 'puzzle1' | 'confess' | 'confSkip' | 'meal' | 'gameRoom' | 'abyss';
 
