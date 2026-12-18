@@ -65,7 +65,7 @@ export function renderRelations(s: GameState, rerender: () => void, side: RelSid
   ];
 }
 
-/** 同盟の図：主人公が知っている同盟ごとに、色の枠で顔を並べる（名札の横の印と同じ色。隠れた同盟は出さない） */
+/** 同盟の図：主人公が知っている同盟ごとに、色の枠で顔を並べる（頭の上の握手の丸と同じ色。隠れた同盟は出さない） */
 function renderAllies(s: GameState): Child[] {
   const groups = knownAlliances(s);
   const card = (g: KnownAlliance) => {
