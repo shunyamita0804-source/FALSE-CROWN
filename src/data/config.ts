@@ -24,8 +24,7 @@ export const CONFIG = {
     laterRewards: [4, 3, 2, 1, 1, 1, 1, 1],
     /** 奈落マッチの 1 位（脱落の心配がない勝ち抜け）に出るメダル（2026-12-15。奈落から立て直す道。3 だと生活棟 2 位と並ぶので 2） */
     prisonWinReward: 2,
-    /** 競技の窓口（受付）で 1 試合に使えるメダルの上限（2026-12-15。お金持ちが勝ちを買えないように。core/desk.ts） */
-    deskCapPerMatch: 3,
+    // 競技の窓口（受付）の 1 試合の上限（3 枚）は 2026-12-15 18:42 本人の決定で廃止（core/desk.ts）
     infoPrice: [1, 3] as const,
     practicePrice: 1,
     specialKeyPrice: [3, 5] as const,

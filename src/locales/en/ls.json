@@ -1317,7 +1317,7 @@
   "ls.secret.tap": "Tap the bottom board to open it",
   "ls.rcp.title": "Reception",
   "ls.rcp.anno": "Reception time",
-  "ls.rcp.annoSub": "Before entering the virtual space, trade medals for gear at the reception counter\nFlashlight {light} · Detector goggles {goggles} (up to 3 per match)",
+  "ls.rcp.annoSub": "Before entering the virtual space, trade medals for gear at the reception counter\nFlashlight {light} · Detector goggles {goggles}",
   "ls.rcp.note": "Trade at the reception counter: flashlight {light}, detector goggles {goggles}",
   "ls.rcp.left": "{t} left",
   "ls.rcp.end": "Finish trading",

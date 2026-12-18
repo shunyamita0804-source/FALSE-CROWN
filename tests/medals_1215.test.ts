@@ -1,6 +1,7 @@
 /**
  * メダルの配分と窓口の品（2026-12-15 本人の決定。docs/medals.md）。
- * - 窓口に使えるのは 1 試合 3 枚まで（deskPay が数える）
+ * - 窓口の 1 試合の上限は無し（12-15 18:42 本人「廃止」。deskPay は使った枚数を記録だけする）
+ * - ARK：役職の希望は希望した時点で払う（外れても戻らない、12-15 17:33 本人）
  * - インサイト：伏せ字を 1 文字開ける（2 メダル・1 お題に 1 回・自分の画面だけ）
  * - フォールス・ハンド：札の交換（相談の間に 1 枚を別の色へ・1 試合 1 回）
  */
@@ -9,7 +10,8 @@ import { ALL_IDS, type CharId } from '../src/data/characters';
 import { newSlot } from '../src/core/runner';
 import { Rng } from '../src/core/rng';
 import { CONFIG } from '../src/data/config';
-import { deskBlock, deskPay, deskRoom } from '../src/core/desk';
+import { deskBlock, deskPay, deskSpent } from '../src/core/desk';
+import { ARKC, arkcAssign, type ArkcRole, type ArkcState } from '../src/matches/ark_chase';
 import { CIN_ENGINE as E, CIN_LETTER_COST, cinView, settleCin, type CinState } from '../src/matches/cin';
 import { FH, giveSwapTicket, handTotal, type FhState } from '../src/matches/fh';
 import { freshState } from './helpers';
@@ -19,26 +21,51 @@ describe('メダルの配分', () => {
     expect(CONFIG.economy.m01Rewards.slice(0, 4)).toEqual([4, 3, 2, 1]);
     expect(CONFIG.economy.laterRewards.slice(0, 4)).toEqual([4, 3, 2, 1]);
     expect(CONFIG.economy.prisonWinReward).toBe(2);
-    expect(CONFIG.economy.deskCapPerMatch).toBe(3);
+    expect('deskCapPerMatch' in CONFIG.economy).toBe(false);
   });
 });
 
-describe('窓口は 1 試合 3 枚まで', () => {
-  it('同じ試合の中では合計 3 枚を超えて払えない。足りない時は short', () => {
+describe('窓口に 1 試合の上限は無い（12-15 18:42 本人）', () => {
+  it('同じ試合の中で 3 枚を超えても、手持ちがあれば払える。足りない時だけ short', () => {
     const state = freshState(3);
     state.actors.hero.pieces = 10;
-    expect(deskRoom(state, 'hero')).toBe(3);
     expect(deskPay(state, 'hero', 2, 'a')).toBe(true);
-    expect(deskRoom(state, 'hero')).toBe(1);
-    expect(deskBlock(state, 'hero', 2)).toBe('cap');
-    expect(deskPay(state, 'hero', 2, 'b')).toBe(false);
-    expect(state.actors.hero.pieces).toBe(8);
-    expect(deskPay(state, 'hero', 1, 'c')).toBe(true);
-    expect(deskRoom(state, 'hero')).toBe(0);
-    state.actors.hero.pieces = 0;
-    const other = freshState(4);
-    other.actors.hero.pieces = 0;
-    expect(deskBlock(other, 'hero', 1)).toBe('short');
+    expect(deskPay(state, 'hero', 2, 'b')).toBe(true);
+    expect(deskPay(state, 'hero', 2, 'c')).toBe(true);
+    expect(deskSpent(state, 'hero')).toBe(6);
+    expect(state.actors.hero.pieces).toBe(4);
+    expect(deskBlock(state, 'hero', 4)).toBeNull();
+    expect(deskBlock(state, 'hero', 5)).toBe('short');
+    expect(deskPay(state, 'hero', 5, 'd')).toBe(false);
+    expect(state.actors.hero.pieces).toBe(4);
+  });
+});
+
+describe('ARK：役職の希望は外れても払う（12-15 17:33 本人）', () => {
+  it('定員 2 の感染者に 11 人全員が希望 → 当たった 2 人も外れた 9 人も 1 枚ずつ払う', () => {
+    const P11 = ALL_IDS.slice(0, 11) as CharId[];
+    const state = freshState(41);
+    for (const id of P11) state.actors[id].pieces = 3;
+    const s = ARKC.init(P11, Rng.from(41), { balances: Object.fromEntries(P11.map((id) => [id, 3])) }) as ArkcState;
+    for (const id of P11) s.preferences[id] = 'killer' as ArkcRole;
+    s.lights = [];
+    arkcAssign(s);
+    const killers = P11.filter((id) => s.p[id].role === 'killer');
+    expect(killers).toHaveLength(2);
+    expect([...s.charged].sort()).toEqual([...P11].sort());
+    ARKC.settle!(state, s);
+    for (const id of P11) expect(state.actors[id].pieces).toBe(2);
+    // 何度反映しても二重に払わない
+    ARKC.settle!(state, s);
+    for (const id of P11) expect(state.actors[id].pieces).toBe(2);
+  });
+
+  it('メダルが無い人は希望を出せず、払わない', () => {
+    const P11 = ALL_IDS.slice(0, 11) as CharId[];
+    const s = ARKC.init(P11, Rng.from(42), { balances: Object.fromEntries(P11.map((id) => [id, 0])) }) as ArkcState;
+    arkcAssign(s, 'knight');
+    expect(s.preferences.hero).toBeUndefined();
+    expect(s.charged).toEqual([]);
   });
 });
 

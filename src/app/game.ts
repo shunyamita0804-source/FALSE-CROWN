@@ -38,7 +38,6 @@ import { hiddenInspect, resumeHiddenRun } from '../ui/hiddenhub';
 import { HOLD, HOLD_ID, type HoldState } from '../matches/hold';
 import { applyMainResult, applyPrisonResult, championEnding, endDay, gatherAt, isFinalDay, mainMatchId, moveToHouses, prisonMatchId, startMorning } from '../core/tournament';
 import { CONFIG, scheduleFor } from '../data/config';
-import { deskRoom } from '../core/desk';
 import { INTRO } from '../core/introduction';
 import { asmBriefing, asmBriefingEnd, asmScreenOff, releaseZoom } from '../ui/asmbrief';
 import { assemblySlot, cgPrioritySplits, finishAssembly, isProto, mainOpts, PRIO_INSIDE, rememberCinTopics, splitByPriority, usesTiePriority } from '../core/day1proto';
@@ -1011,7 +1010,7 @@ async function receptionDesk(): Promise<void> {
   // 競技の会場の時間：管理人の窓口（その競技が売るもの）
   const desk = G.hall?.hooks.desk;
   if (desk) {
-    try { await openDesk(desk, () => hero.pieces, () => deskRoom(s, 'hero')); } finally { finishHeroService(s); G.ui.hudUpdate(); }
+    try { await openDesk(desk, () => hero.pieces); } finally { finishHeroService(s); G.ui.hudUpdate(); }
     return;
   }
   const pick = await choose<'board' | 'bye'>(t('rcp.title'), t('rcp.hello'), [
