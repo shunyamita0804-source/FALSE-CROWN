@@ -1,0 +1,253 @@
+{
+ "_note": "2026-12-19 NPC の頭と体の大きさをそろえる。顔の幅（あごの輪郭、あごの10px上）を女性38px・男性41px（@2x）、あご〜足の長さを143pxに。外れ幅が顔±6%・体±3%を超えた服だけ。ワットの丸顔は少し残す（44px）。scripts/tools/normalize-npc-proportions.py で使う",
+ "outfits": {
+  "guard": {
+   "head": 0.932,
+   "body": 0.953,
+   "neck": 79
+  },
+  "npc_02_julius": {
+   "head": 1.0,
+   "body": 1.067,
+   "neck": 96
+  },
+  "npc_02_kanzaki": {
+   "head": 1.079,
+   "body": 1.051,
+   "neck": 93
+  },
+  "npc_02_kanzaki/night_b": {
+   "head": 1.0,
+   "body": 1.036,
+   "neck": 103
+  },
+  "npc_02_kanzaki/night_c": {
+   "head": 1.0,
+   "body": 1.036,
+   "neck": 102
+  },
+  "npc_03_kurose": {
+   "head": 0.927,
+   "body": 1.0,
+   "neck": 90
+  },
+  "npc_03_kurose/night_a": {
+   "head": 0.864,
+   "body": 1.051,
+   "neck": 94
+  },
+  "npc_03_kurose/night_b": {
+   "head": 0.826,
+   "body": 1.059,
+   "neck": 95
+  },
+  "npc_03_kurose/night_c": {
+   "head": 0.844,
+   "body": 1.051,
+   "neck": 94
+  },
+  "npc_04_mido": {
+   "head": 1.0,
+   "body": 1.044,
+   "neck": 92
+  },
+  "npc_07_tachibana": {
+   "head": 1.0,
+   "body": 1.051,
+   "neck": 93
+  },
+  "npc_07_tachibana/night_a": {
+   "head": 0.911,
+   "body": 1.083,
+   "neck": 90
+  },
+  "npc_08_dojima": {
+   "head": 1.0,
+   "body": 1.075,
+   "neck": 97
+  },
+  "npc_08_dojima/night_a": {
+   "head": 1.0,
+   "body": 1.051,
+   "neck": 89
+  },
+  "npc_08_dojima/night_b": {
+   "head": 0.911,
+   "body": 1.067,
+   "neck": 88
+  },
+  "npc_09_asahina": {
+   "head": 1.0,
+   "body": 1.044,
+   "neck": 93
+  },
+  "npc_10_kujo": {
+   "head": 1.108,
+   "body": 1.0,
+   "neck": 89
+  },
+  "npc_10_kujo/night_a": {
+   "head": 1.108,
+   "body": 0.966,
+   "neck": 89
+  },
+  "npc_10_kujo/night_b": {
+   "head": 1.079,
+   "body": 1.036,
+   "neck": 86
+  },
+  "npc_11_kisaragi/night_a": {
+   "head": 1.0,
+   "body": 0.947,
+   "neck": 86
+  },
+  "npc_11_kisaragi/night_b": {
+   "head": 1.0,
+   "body": 0.935,
+   "neck": 82
+  },
+  "npc_11_kisaragi/night_c": {
+   "head": 1.0,
+   "body": 0.905,
+   "neck": 78
+  },
+  "npc_15_helena": {
+   "head": 0.864,
+   "body": 1.0,
+   "neck": 89
+  },
+  "npc_15_helena/night_a": {
+   "head": 1.0,
+   "body": 0.96,
+   "neck": 82
+  },
+  "npc_15_helena/night_b": {
+   "head": 0.927,
+   "body": 1.0,
+   "neck": 84
+  },
+  "npc_16_yulia": {
+   "head": 1.152,
+   "body": 0.911,
+   "neck": 72
+  },
+  "npc_16_yulia/night_a": {
+   "head": 1.152,
+   "body": 0.911,
+   "neck": 71
+  },
+  "npc_16_yulia/night_b": {
+   "head": 1.152,
+   "body": 0.911,
+   "neck": 71
+  },
+  "npc_17_allen": {
+   "head": 1.0,
+   "body": 1.036,
+   "neck": 87
+  },
+  "npc_17_allen/night_a": {
+   "head": 1.108,
+   "body": 1.0,
+   "neck": 83
+  },
+  "npc_17_allen/night_b": {
+   "head": 1.108,
+   "body": 0.966,
+   "neck": 78
+  },
+  "npc_18_lance/night_b": {
+   "head": 1.0,
+   "body": 0.966,
+   "neck": 87
+  },
+  "npc_19_celine": {
+   "head": 1.152,
+   "body": 0.947,
+   "neck": 78
+  },
+  "npc_19_celine/night_a": {
+   "head": 1.086,
+   "body": 1.0,
+   "neck": 80
+  },
+  "npc_19_celine/night_b": {
+   "head": 1.12,
+   "body": 0.966,
+   "neck": 78
+  },
+  "npc_19_celine/night_c": {
+   "head": 1.152,
+   "body": 1.0,
+   "neck": 86,
+   "sit": 0.9,
+   "sit_diag": 0.9
+  },
+  "npc_20_marlene": {
+   "head": 1.0,
+   "body": 0.935,
+   "neck": 76
+  },
+  "npc_20_marlene/night_a": {
+   "head": 1.0,
+   "body": 0.899,
+   "neck": 77
+  },
+  "npc_20_marlene/night_b": {
+   "head": 1.086,
+   "body": 0.953,
+   "neck": 79
+  },
+  "npc_21_noir": {
+   "head": 1.0,
+   "body": 0.966,
+   "neck": 83
+  },
+  "npc_21_noir/night_a": {
+   "head": 1.086,
+   "body": 1.0,
+   "neck": 82
+  },
+  "npc_23_sebastian": {
+   "head": 1.0,
+   "body": 1.0,
+   "neck": 85,
+   "sit_diag": 0.9
+  },
+  "npc_24_watt": {
+   "head": 0.936,
+   "body": 1.0,
+   "neck": 85
+  },
+  "npc_24_watt/night_a": {
+   "head": 0.957,
+   "body": 0.966,
+   "neck": 81
+  },
+  "npc_24_watt/night_b": {
+   "head": 0.957,
+   "body": 1.0,
+   "neck": 83
+  },
+  "npc_26_monica": {
+   "head": 1.0,
+   "body": 0.923,
+   "neck": 75
+  },
+  "npc_26_monica/night_a": {
+   "head": 1.0,
+   "body": 0.923,
+   "neck": 75
+  },
+  "npc_26_monica/night_b": {
+   "head": 1.0,
+   "body": 0.923,
+   "neck": 75
+  },
+  "reception_clerk": {
+   "head": 0.844,
+   "body": 1.059,
+   "neck": 93
+  }
+ }
+}
