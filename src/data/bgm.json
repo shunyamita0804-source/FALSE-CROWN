@@ -52,7 +52,7 @@
       "gain": 0.462
     },
     "living": {
-      "label": "生活棟のその他の部屋（遊戯室・書斎など。談話室と玄関ホールは別の曲。2026-12-05）。BGM 一覧 03",
+      "label": "生活棟のその他の部屋（遊戯室など。談話室・玄関ホール・書斎は別の曲。2026-12-05、書斎は 2026-12-19 に分けた）。BGM 一覧 03",
       "file": "pt_sparkle_loop.mp3",
       "title": "Sparkle",
       "loop": true,
@@ -60,6 +60,17 @@
       "resume": true,
       "lufs": -8.7,
       "gain": 0.193
+    },
+    "study": {
+      "label": "書斎（2026-12-19 本人「書斎の BGM が初期の BGM、合ってない」＝ルール説明と同じ Sparkle だったのを分けた）。静か・知的・考えごと向けのピアノとシンセ、60BPM。ラスト・サバイバル極寒の候補で使わなかった Dreams Become Real（共有フォルダの納品ZIP）。頭と終わりの無音を切って音量を調整。Claude は未試聴",
+      "file": "k_study_dreams_become_real.mp3",
+      "title": "Dreams Become Real",
+      "loop": true,
+      "xfade": true,
+      "by": "incompetech",
+      "resume": true,
+      "lufs": -23.4,
+      "gain": 1.047
     },
     "talk_room": {
       "label": "談話室（2026-12-05、ほのぼのイベント用の Gentle_Theme2 ギター版を移した。新しい曲が来るまでの仮）",
@@ -501,7 +512,7 @@
       "gain": 1.0
     },
     "ls_common": {
-      "label": "ラスト・サバイバル極寒：共用部屋と卓（会議・分配・食事・次の部屋の前）。代案 Dreams Become Real（12-14 ChatGPT が探した候補の A/B から Claude が選んだ。未試聴。代案は docs/audio/ls_cold_v1 と共有フォルダの納品ZIP）",
+      "label": "ラスト・サバイバル極寒：共用部屋と卓（会議・分配・食事・次の部屋の前）。代案 Dreams Become Real（12-19 から書斎で使用。ここへ戻すなら書斎を別の曲に）（12-14 ChatGPT が探した候補の A/B から Claude が選んだ。未試聴。代案は docs/audio/ls_cold_v1 と共有フォルダの納品ZIP）",
       "file": "k_ls_immersed.mp3",
       "title": "Immersed",
       "loop": true,
@@ -584,13 +595,14 @@
     "incompetech": {
       "name": "Kevin MacLeod (incompetech.com)",
       "url": "https://incompetech.com/",
-      "license": "Licensed under Creative Commons: By Attribution 4.0 License\nhttps://creativecommons.org/licenses/by/4.0/\n変更：2026-12-11 に追加した曲（Airport Lounge・Blue Paint・Jazz Brunch・Backed Vibes (clean)・BossaBossa・Deep Haze・Crypto・Constance・Dissappointment・Clean Soul）は、原曲を抜粋し、末尾と先頭のクロスフェードでループ編集して音量を調整したもの（テンポ・ピッチの変更なし）。2026-12-14 に追加した曲（Immersed・Scissors・The Machine Thinks・Loss）は、原曲の頭と終わりの無音を切り（The Machine Thinks は 0:00〜1:58 を抜粋）、音量を調整し、ゲーム内で末尾と先頭をクロスフェードしてループ再生しているもの（テンポ・ピッチの変更なし）。",
+      "license": "Licensed under Creative Commons: By Attribution 4.0 License\nhttps://creativecommons.org/licenses/by/4.0/\n変更：2026-12-11 に追加した曲（Airport Lounge・Blue Paint・Jazz Brunch・Backed Vibes (clean)・BossaBossa・Deep Haze・Crypto・Constance・Dissappointment・Clean Soul）は、原曲を抜粋し、末尾と先頭のクロスフェードでループ編集して音量を調整したもの（テンポ・ピッチの変更なし）。2026-12-14 に追加した曲（Immersed・Scissors・The Machine Thinks・Loss）は、原曲の頭と終わりの無音を切り（The Machine Thinks は 0:00〜1:58 を抜粋）、音量を調整し、ゲーム内で末尾と先頭をクロスフェードしてループ再生しているもの（テンポ・ピッチの変更なし）。 2026-12-19 に追加した曲（Dreams Become Real）も、原曲の頭と終わりの無音を切り、終わりを短くフェードし、音量を調整して、ゲーム内でクロスフェードしてループ再生しているもの（テンポ・ピッチの変更なし）。",
       "perTitle": "“{title}” Kevin MacLeod (incompetech.com)",
       "pages": {
         "Immersed": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600010",
         "Scissors": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100781",
         "The Machine Thinks": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100351",
-        "Loss": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100171"
+        "Loss": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100171",
+        "Dreams Become Real": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500027"
       }
     }
   },

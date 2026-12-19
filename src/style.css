@@ -5839,17 +5839,44 @@ body.fc-hint-act-on .touch-act button { animation: arrivalPulse 1s ease-in-out i
 .cin-ltab .cin-ltab-st { flex-shrink: 1; min-width: 0; white-space: normal; line-height: 1.25; }
 
 /* インサイト：点の分け方の結果（2026-12-18 本人の通し「みんな何点で自分が何点か分からない」）。チャットの中と、飛び出す板 */
-.cin-alloc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; margin: 2px auto 8px; padding: 6px 10px; max-width: 520px; width: calc(100% - 24px); box-sizing: border-box; border-radius: 10px; background: rgba(10,14,32,0.85); border: 1px solid rgba(232,199,106,0.45); }
+/* 箱の名前は cin-allocres（cin-alloc は相談の画面の分ける箱。同じ名前で 2 列が効き、4 人が 2 段に折り返して下の段を操作できなかった 2026-12-19 本人の実機） */
+.cin-allocres { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; margin: 2px auto 8px; padding: 6px 10px; max-width: 520px; width: calc(100% - 24px); box-sizing: border-box; border-radius: 10px; background: rgba(10,14,32,0.85); border: 1px solid rgba(232,199,106,0.45); }
 .cin-alloc-row { display: flex; align-items: center; gap: 6px; padding: 2px 6px; border-radius: 6px; min-width: 0; }
 .cin-alloc-row .nm { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #f3efe2; }
 .cin-alloc-row b { color: var(--gold2, #e8c76a); white-space: nowrap; }
 .cin-alloc-row.me { background: rgba(232,199,106,0.22); box-shadow: inset 0 0 0 1px rgba(232,199,106,0.8); }
 .cin-pop-split-card { min-width: min(480px, 86vw); }
-.cin-pop-split-card .cin-alloc { font-size: 1.15em; gap: 8px 16px; padding: 10px 14px; width: min(620px, 84vw); max-width: none; }
-.cin-pop-split-card .cin-alloc .face.xs { width: 34px; height: 34px; }
+.cin-pop-split-card .cin-allocres { font-size: 1.15em; gap: 8px 16px; padding: 10px 14px; width: min(620px, 84vw); max-width: none; }
+.cin-pop-split-card .cin-allocres .face.xs { width: 34px; height: 34px; }
 .cin-pop-split-card .cin-pop-sub { font-size: 0.9em; line-height: 1.35; }
 /* インサイトの説明「ラウンドごとに回答」の○×（2026-12-18） */
 .sl-fin-row .sl-fin-m { font-style: normal; font-weight: 700; margin-left: 6px; }
 .sl-fin-row .sl-fin-m.ok { color: #7fd88a; }
 .sl-fin-row .sl-fin-m.ng { color: #ff8a7a; }
 .sl-fin-next { display: block; margin-top: 4px; opacity: 0.85; }
+
+/* 人物のアップ絵（胸から上の絵）の縁（2026-12-19 本人「切れている感じが目立つ。全部見えるように、大きさはみんな統一で」）。
+   絵そのものが左右（髪・肩）と下（胸）で切れて描かれていて、表示で隠していた所は無い。箱を絵と同じ 3:4 にして絵の縁と箱の縁をそろえ、
+   左右と下の縁だけをぼかして消す（切り口の線が見えないように）。高さは場面ごとに今のまま、全員同じ。影は付けない（黒い四角が出るため） */
+.bust.bust-art.dlg-portrait, .intro-profile .intro-bust.bust-art, .cer-bust.bust-art, .an-bust.bust-art, .sr-bust.bust-art { aspect-ratio: 3 / 4; max-width: none;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 13%, #000 87%, transparent 100%), linear-gradient(#000 74%, transparent 97%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent 0, #000 13%, #000 87%, transparent 100%), linear-gradient(#000 74%, transparent 97%);
+  mask-composite: intersect; }
+.cer-bust.bust-art { width: auto; height: 220px; }
+
+/* 点を分ける欄（2026-12-19 本人の実機「2 段に折り返して下にスクロールできず、点をいじれない」）。
+   4 人は横 1 列。返事の印と ▲▼ まで 844×390 の一画面に収めるため、分ける間だけ縦を詰める：
+   顔と名前は横並び、点の山（数と同じことを示す飾り。23 点を 1 人に寄せると 5 段に伸びた）は隠し、枠の飾りを細く。
+   それでも足りない画面では、欄の中だけスクロールして必ず届くようにする */
+.cin-wide.cin-splitting .cin-alloc { flex-wrap: nowrap; border-width: 10px; border-image-width: 10px; padding: 0 2px; gap: 6px; }
+.cin-wide.cin-splitting .cin-chipcol { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; column-gap: 4px; row-gap: 1px; min-width: 0; }
+.cin-wide.cin-splitting .cin-chipcol > :nth-child(n+3) { grid-column: 1 / -1; justify-self: center; }
+.cin-wide.cin-splitting .cin-chipcol .face, .cin-wide.cin-splitting .cin-chipcol img { width: 26px; height: 26px; }
+.cin-wide.cin-splitting .cin-chipcol > small:nth-child(2) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 9em; }
+.cin-wide.cin-splitting .cin-chipcol .cin-chips { display: none; }
+.cin-wide.cin-splitting .cin-chipcol.me { margin: -6px 0; }
+.cin-wide.cin-splitting .cin-stepper { gap: 6px; }
+.cin-wide.cin-splitting .cin-stepper .cin-step { min-height: 32px !important; }
+.cin-wide.cin-splitting .cin-split-head small { line-height: 1.3; }
+.cin-wide.cin-splitting .cin-splitbox { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
