@@ -289,10 +289,12 @@ export function teamResultCard(st: CinState, mine: TeamId): HTMLElement {
 /**
  * 点の分け方の結果（2026-12-18 本人の通し「結局みんな何点もらって、自分が何点もらったのか分からない」）。
  * チームの 4 人の顔・名前・もらった点。自分は光で囲む。多い順（同じなら自分が先）
+ * 箱は cin-allocres（相談の画面の分ける箱 cin-alloc と同じ名前だと、2 列の並びが分ける箱にも効いて 4 人が 2 段に折り返し、
+ * 下の段を操作できなかった。2026-12-19 本人の実機）
  */
 export function splitAllocEl(members: CharId[], alloc: Record<string, number>, name: (id: CharId) => string, self: CharId | 'spectator'): HTMLElement {
   const ids = [...members].sort((a, b) => (alloc[b] ?? 0) - (alloc[a] ?? 0) || (a === self ? -1 : b === self ? 1 : 0));
-  return h('div', { class: 'cin-alloc' }, ids.map((id) => h('div', { class: `cin-alloc-row${id === self ? ' me' : ''}` },
+  return h('div', { class: 'cin-allocres' }, ids.map((id) => h('div', { class: `cin-alloc-row${id === self ? ' me' : ''}` },
     face(id, 'xs'), h('span', { class: 'nm' }, id === self ? t('cin.me') : name(id)), h('b', null, t('cin.split.gotPts', { n: alloc[id] ?? 0 })))));
 }
 /** 分け方の決まり方の 1 行（全員賛成／賛成の多い案／決まりの分け方・時間切れ） */
