@@ -6,7 +6,7 @@
  */
 import { passOnOk, rippleMeet } from '../core/ripple';
 import { asleep } from '../core/morning';
-import { hiddenInCubicle, isCubicleRoom, isWashRoom, showerRoomFor, tickToilets, toiletRoomFor } from '../world/toilet';
+import { hiddenInCubicle, isCubicleRoom, isWashRoom, showerRoomFor, tickToilets, toiletRoomFor, washFull } from '../world/toilet';
 import { homeOf, isCell, isPrivateRoom, ownerOfRoom } from '../world/rooms';
 import { NPC_BY_ID, PROFILES, type CharId, type NpcId } from '../data/characters';
 import { CONFIG } from '../data/config';
@@ -165,9 +165,12 @@ function think(state: GameState, a: Actor, rng: Rng): void {
   }
   // 就寝の支度：消灯の 40 分前からは、割り当てられた個室へ戻って過ごす
   if (bedtime(state, id) && canEnter(state, id, home)) {
-    // 寝る前のトイレ（全員、1 回。core/routine.ts）。済んでから個室へ
+    // まだ夜のシャワーを浴びていない人は、寝る前に浴びる（着替えを取ってから。浴びないまま昼の服で夜を過ごさない。2026-12-19 本人「ユリアが部屋着に着替えない」）。
+    // 消灯の 25 分前を過ぎたら、もう浴びない（消灯で全員が部屋着になる）
+    if (lateShower(state, a, id, home)) return;
+    // 寝る前のトイレ（全員、1 回。core/routine.ts）。済んでから個室へ。前室の列までいっぱいなら見送る
     const wc = toiletRoomFor(state, id, def.gender);
-    if (!state.flags[`wcn:${state.day}:${id}`] && canEnter(state, id, wc) && reachable(state, a, wc) !== null) {
+    if (!state.flags[`wcn:${state.day}:${id}`] && canEnter(state, id, wc) && !washFull(state, wc) && reachable(state, a, wc) !== null) {
       state.flags[`wcn:${state.day}:${id}`] = 1;
       a.goal = { kind: 'goto', room: wc, note: 'toilet', until: state.simTime + TRAVEL_MAX };
       startGoal(state, a);
@@ -197,8 +200,9 @@ function think(state: GameState, a: Actor, rng: Rng): void {
     if (o === id) continue;
     const b = state.actors[o];
     if ((a.talkCd[o] ?? 0) > state.simTime) continue;
-    // トイレ・シャワーの個室の中の人には話しかけに行かない
-    if (hiddenInCubicle(state, o)) continue;
+    // トイレ・シャワーの個室の中の人には話しかけに行かない。水回り（前室・男女の中）にいる人にも、自分が水回りにいる時も話しに行かない
+    //（12-06 の主人公の決まりを NPC どうしにも。中まで追って来て人が溜まり、出来事がやりづらかった。2026-12-19 本人）
+    if (hiddenInCubicle(state, o) || isWashRoom(b.pos.room) || isWashRoom(a.pos.room)) continue;
     if (isPrivateRoom(b.pos.room)) {
       // 個室にいる相手：本人の部屋に 1 人でいるなら、訪ねて行くことがある（入れてもらえるかは相手しだい）
       if (state.phase === 'curfew' || bedtime(state) || asleep(state, o) || b.pos.room !== homeOf(state, o) || b.pos.room === a.pos.room || actorsIn(state, b.pos.room).length > 1) continue;
@@ -342,7 +346,7 @@ function think(state: GameState, a: Actor, rng: Rng): void {
     const m = clockMinutes(state);
     const wake = state.phase === 'morning' && !state.flags[`wcm:${state.day}:${id}`] && m < CLOCK.free;
     const day = toiletPerDay(id) - 2;
-    if (state.phase !== 'curfew' && (wake || n < day) && canEnter(state, id, wc) && reachable(state, a, wc) !== null) {
+    if (state.phase !== 'curfew' && (wake || n < day) && canEnter(state, id, wc) && !washFull(state, wc) && reachable(state, a, wc) !== null) {
       const u = wake ? 24 : toiletLikely(m) ? 4.5 : 1.2 - n * 0.3;
       cands.push({ u, run: () => { if (wake) state.flags[`wcm:${state.day}:${id}`] = 1; else state.flags[wkey] = n + 1; a.goal = { kind: 'goto', room: wc, note: 'toilet', until: state.simTime + TRAVEL_MAX }; } });
     }
@@ -361,7 +365,7 @@ function think(state: GameState, a: Actor, rng: Rng): void {
     const clothes = night && !state.flags[prepKey] && a.house !== 'prison' && canEnter(state, id, home);
     if (clothes && reachable(state, a, home) !== null) {
       cands.push({ u: 40, run: () => { a.goal = { kind: 'goto', room: home, spot: homeSpot(state, id).spot, note: 'clothes', until: state.simTime + TRAVEL_MAX }; } });
-    } else if ((night || morn) && state.simTime >= retryAt && (!night || !state.flags[prepKey] || state.simTime - Number(state.flags[prepKey]) >= CLOTHES_TIME) && canEnter(state, id, sh) && reachable(state, a, sh) !== null) {
+    } else if ((night || morn) && state.simTime >= retryAt && (!night || !state.flags[prepKey] || state.simTime - Number(state.flags[prepKey]) >= CLOTHES_TIME) && canEnter(state, id, sh) && !washFull(state, sh) && reachable(state, a, sh) !== null) {
       // 着替えを持ったら、寄り道せずにシャワーへ
       cands.push({ u: night && state.flags[prepKey] ? 70 : 40, run: () => {
         state.flags[night ? nightKey : mornKey] = 1;
@@ -774,10 +778,33 @@ function searchSpot(state: GameState, a: Actor, events: BrainEvent[]): void {
  * 自由行動中の NPC を dt ミリ秒進める。heroBusy は、プレイヤーが会話中などで話しかけられない状態。
  * 戻り値はプレイヤーに関係する出来事（話しかけてきた、目撃した等）。
  */
+/** 就寝の支度の時に、まだ夜のシャワーを浴びていなければ、着替えを取ってから浴びに行く（行けたら true） */
+const LATE_SHOWER_UNTIL = CLOCK.curfew - 25;
+function lateShower(state: GameState, a: Actor, id: NpcId, home: string): boolean {
+  if (state.phase !== 'night' || a.house === 'prison' || state.flags[`bathed:${state.day}:${id}`] || clockMinutes(state) >= LATE_SHOWER_UNTIL) return false;
+  if (state.simTime < Number(state.flags[`shr:${state.day}:${id}`] ?? 0)) return false;
+  const prepKey = `shp:${state.day}:${id}`;
+  if (!state.flags[prepKey]) {
+    a.goal = { kind: 'goto', room: home, spot: homeSpot(state, id).spot, note: 'clothes', until: state.simTime + TRAVEL_MAX };
+    startGoal(state, a);
+    return true;
+  }
+  if (state.simTime - Number(state.flags[prepKey]) < CLOTHES_TIME) return false;
+  const sh = showerRoomFor(NPC_BY_ID[id].gender, false);
+  if (!canEnter(state, id, sh) || washFull(state, sh) || reachable(state, a, sh) === null) return false;
+  state.flags[`sh:${state.day}:${id}`] = 1;
+  state.flags[`bath:${state.day}:${id}`] = true;
+  a.goal = { kind: 'goto', room: sh, note: 'shower', until: state.simTime + TRAVEL_MAX };
+  startGoal(state, a);
+  return true;
+}
+
 /** シャワーを浴びる時刻か（夜は全員、朝は朝も浴びる人。core/routine.ts） */
 function showerDue(state: GameState, id: NpcId): { night: boolean; morn: boolean } {
   const m = clockMinutes(state);
-  const night = state.phase === 'night' && !state.flags[`sh:${state.day}:${id}`] && m >= nightShowerAt(state, id);
+  // 夜は、浴び終える（bathed）まで。向かう途中で出来事に呼ばれた・待ちきれずに出てきた人も、後でもう一度向かう
+  //（前は向かい始めた印 sh だけを見ていたので、途中で用事が変わると浴びないまま昼の服で夜を過ごした。2026-12-19 本人「ユリアが着替えない」）
+  const night = state.phase === 'night' && !state.flags[`bathed:${state.day}:${id}`] && m >= nightShowerAt(state, id);
   const morn = state.phase === 'morning' && MORNING_SHOWER.has(id) && !state.flags[`shm:${state.day}:${id}`] && m >= morningShowerAt(state, id) && m < MORNING_SHOWER_TO;
   return { night, morn };
 }
@@ -874,7 +901,9 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
         state.flags[bkey] = true;
         // 別の部屋にいる相手を追いかけて話しに行く途中なら、それも切り上げる（寝に戻る人を館の反対側まで追わない）
         const chasing = a.goal?.kind === 'talk' && !!a.goal.target && state.actors[a.goal.target]?.pos.room !== a.pos.room;
-        if (urgent || chasing || !a.goal || a.goal.kind === 'wander' || (a.goal.kind === 'rest' && a.goal.note !== 'bath') || a.goal.kind === 'explore' || a.goal.kind === 'idle') {
+        // 寝る前のシャワー・トイレ・着替えを取りに戻る途中は切らない（切ると、すぐまた同じ用事を選び直して行き来する）
+        const wash = a.goal?.note === 'shower' || a.goal?.note === 'toilet' || a.goal?.note === 'clothes';
+        if (!wash && (urgent || chasing || !a.goal || a.goal.kind === 'wander' || (a.goal.kind === 'rest' && a.goal.note !== 'bath') || a.goal.kind === 'explore' || a.goal.kind === 'idle')) {
           if (a.goal?.kind === 'follow' && a.goal.target) endInvite(state, a.goal.target, id);
           a.goal = undefined;
           a.path = [];
@@ -925,8 +954,9 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
       if (!b.alive) a.goal = undefined;
       // 相手が受付室に入ったら追いかけない（受付室の中で立ち話をしない）
       else if (b.pos.room === RECEPTION && b.id !== 'hero') a.goal = undefined;
-      // 相手がトイレ・シャワーの個室に入った（扉を閉めて使っている間）は話しかけない（2026-11-30 本人：シャワー中にマイクに話しかけられた）
-      else if (hiddenInCubicle(state, b.id)) a.goal = undefined;
+      // 相手がトイレ・シャワーの個室に入った（扉を閉めて使っている間）は話しかけない（2026-11-30 本人：シャワー中にマイクに話しかけられた）。
+      // NPC どうしでは、相手が水回りに入ったら追いかけない（2026-12-19）
+      else if (hiddenInCubicle(state, b.id) || (b.id !== 'hero' && isWashRoom(b.pos.room))) a.goal = undefined;
       // 相手が寝に戻り始めたら、別の部屋まで追いかけない（同じ部屋なら短く話して終わる）
       else if (b.pos.room !== a.pos.room && b.goal?.note === 'bed') a.goal = undefined;
       else if (!canEnter(state, id, b.pos.room)) {

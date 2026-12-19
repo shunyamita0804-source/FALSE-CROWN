@@ -273,6 +273,8 @@ export interface GameState {
   /** トイレの個室の利用（world/toilet.ts。鍵は 部屋:個室）と、NPC のトイレの用事の段階。古いセーブには無い */
   toilets?: Record<string, import('../world/toilet').CubicleUse>;
   toiletVisits?: Partial<Record<CharId, import('../world/toilet').ToiletVisit>>;
+  /** 個室の部屋が空くのを手前の前室で待っている人（world/toilet.ts の tickLines。2026-12-19）。古いセーブには無い */
+  washLines?: Partial<Record<CharId, import('../world/toilet').WashLine>>;
   /** 生活パートのイベント（冷蔵庫・差し入れ・夜の訪問・ハプニング。core/life.ts）。古いセーブには無い */
   life?: import('./life').LifeState;
   /** プレイヤー向けの通知ログ */

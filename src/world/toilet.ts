@@ -19,7 +19,7 @@
 import type { CharId } from '../data/characters';
 import type { GameState, Actor } from '../core/types';
 import { ROOMS } from './maps';
-import { moveActor, occupiedSet, placeIn, setPathTo, setRouteTo, speedOf } from './sim';
+import { collisionOf, moveActor, occupiedSet, placeIn, setPathTo, setRouteTo, speedOf } from './sim';
 
 const T = 64;
 export const TOILET_ROOMS = ['toilet_male', 'toilet_female', 'prison_toilet_male', 'prison_toilet_female'] as const;
@@ -145,6 +145,8 @@ export type CubiclePhase = 'walk' | 'open1' | 'in' | 'close1' | 'use' | 'open2' 
 export interface CubicleUse { who: CharId; phase: CubiclePhase; t: number; useMs: number; /** 主人公が「出る」を押した（主人公は押すまで中にいる） */ exit?: boolean }
 /** NPC の用事の段階。before：使う前の設備（タオル棚）、basin：使った後の設備（洗面台・返却かご）。basin は寄っている設備の id */
 export interface ToiletVisit { stage: 'before' | 'seek' | 'wait' | 'basin'; t: number; tries: number; basin?: string; washFrom?: number; pre?: boolean }
+/** 手前の前室での順番待ち（room は入りたい男女の中の部屋、since は並んだ時刻、go は入ってよいと決まった時刻） */
+export interface WashLine { room: string; since: number; go?: number }
 
 /** 使用中の個室を調べた時（ゲームの文。地の文はほかの調べる所と同じく日本語だけ） */
 export const OCCUPIED_TEXT = '使用中だ。鍵がかかっている。';
@@ -162,7 +164,19 @@ const NPC_WAIT_MS = 20_000;
 const NPC_WALK_LIMIT = 15_000;
 /** 洗面台・タオル棚・返却かごの前で過ごす時間（2026-12-05 本人「入ってすぐ出てくるのは不自然」で 3.5 → 6.5 秒） */
 const BASIN_MS = 6500;
-const MAX_WAITING = 2;
+/** 男女の中の部屋の中で、個室が空くのを待つ人の上限（部屋ごと。ふだんは手前の前室で待つので、ここで待つのは前室を通らずに来た人だけ） */
+const MAX_WAITING = 1;
+/**
+ * 手前の前室での順番待ち（2026-12-19 本人「トイレ・シャワーの個室の前の部屋に溜まりがち。もう一つ前の部屋で待機するように」
+ * 「人がいすぎて個室の前の部屋の出来事と個室の出来事がやりづらい」）。男女の中の部屋には、空いた個室の数だけ入る。
+ * 前室で並ぶのは部屋ごとに 2 人まで。いっぱいなら並ばずに出直す。待ちすぎたら（トイレ 45 秒・シャワー 75 秒）あきらめて出直す
+ */
+const LINE_MAX = 2;
+const LINE_MS: Record<FacilityKind, number> = { toilet: 45_000, shower: 75_000 };
+/** 入ってよいと決まってから、男女の中の部屋に入るまでの猶予（扉の前が混んでいても通れる長さ） */
+const LINE_GO_MS = 12_000;
+/** 夜のシャワーをあきらめた人が、もう一度向かうまで */
+const SHOWER_RETRY_MS = 40_000;
 /** タオル棚が空くのを待つ長さ */
 const TOWEL_WAIT_MS = 4000;
 
@@ -485,7 +499,8 @@ function leave(state: GameState, who: CharId): void {
   const out = kind ? ROOMS[vestibuleOf(a.pos.room, kind)] : undefined;
   if (kind && out) {
     const spot = out.spots[hashOf(`${who}:${state.simTime}`) % out.spots.length];
-    a.goal = { kind: 'wander', room: out.id, spot, until: state.simTime + 20_000, seat: '-' };
+    // 前室に長居しない（並んでいる人と重ならないように、少し立ち止まったら次へ。2026-12-19 前は 20 秒）
+    a.goal = { kind: 'wander', room: out.id, spot, until: state.simTime + 5_000, seat: '-' };
     setRouteTo(state, a, out.id);
   }
   a.nextThink = state.simTime;
@@ -513,6 +528,141 @@ function visitAfterCubicle(state: GameState, who: CharId): void {
   if (!goAmenity(state, who, v, afterOf(state.actors[who].pos.room, kind), 'basin')) leave(state, who);
 }
 
+/** 男女の中の部屋で、個室が空くのを待っている人の数 */
+function waitingIn(state: GameState, room: string): number {
+  return (Object.entries(visits(state)) as [CharId, ToiletVisit | undefined][]).filter(([id, o]) => o?.stage === 'wait' && state.actors[id]?.pos.room === room).length;
+}
+
+function lines(state: GameState): Partial<Record<CharId, WashLine>> {
+  if (!state.washLines) state.washLines = {};
+  return state.washLines;
+}
+
+/** 男女の中の部屋の前室（入口の扉がある部屋） */
+export const washVestibuleOf = (room: string): string | null => {
+  const kind = kindOfRoom(room);
+  return kind ? vestibuleOf(room, kind) : null;
+};
+
+/**
+ * 男女の中の部屋に、今もう 1 人入れるか（空いた個室の数から、中で個室を待つ・取りに行く人と、前室から入りかけの人を引く）。
+ * 使い終えて手を洗う・タオルを返す人は数えない（すぐ出ていくので）。except は自分
+ */
+export function washRoomHasSlot(state: GameState, room: string, except?: CharId): boolean {
+  if (!isCubicleRoom(room)) return true;
+  let free = cubiclesOf(room).length;
+  for (const k of Object.keys(state.toilets ?? {})) if (k.startsWith(`${room}:`)) free--;
+  for (const [id, v] of Object.entries(state.toiletVisits ?? {}) as [CharId, ToiletVisit | undefined][]) {
+    if (!v || id === except || v.stage === 'basin' || state.actors[id]?.pos.room !== room || cubicleOf(state, id)) continue;
+    free--;
+  }
+  // 扉を通って入ったばかりで、まだ用事の段階が付いていない人
+  for (const a of Object.values(state.actors)) {
+    if (a.id === except || a.id === 'hero' || !a.alive || a.pos.room !== room || state.toiletVisits?.[a.id]) continue;
+    if (a.goal?.room === room && (a.goal.note === 'toilet' || a.goal.note === 'shower')) free--;
+  }
+  for (const [id, l] of Object.entries(state.washLines ?? {}) as [CharId, WashLine | undefined][]) {
+    if (!l || id === except || l.room !== room || l.go === undefined || state.actors[id]?.pos.room === room) continue;
+    free--;
+  }
+  return free > 0;
+}
+
+/** その部屋を待って前室で並んでいる人（並んだ順） */
+function lineOf(state: GameState, room: string): CharId[] {
+  return (Object.entries(state.washLines ?? {}) as [CharId, WashLine | undefined][])
+    .filter(([, l]) => l && l.room === room && l.go === undefined)
+    .sort((x, y) => x[1]!.since - y[1]!.since || x[0].localeCompare(y[0]))
+    .map(([id]) => id);
+}
+
+/** 行っても入れず、前室の列もいっぱい（NPC はトイレ・シャワーへ向かうのを今は見送る。npc/brain.ts） */
+export function washFull(state: GameState, room: string): boolean {
+  return !washRoomHasSlot(state, room) && lineOf(state, room).length >= LINE_MAX;
+}
+
+/** 前室で並ぶ所：入りたい部屋の扉の少し手前（扉の前の 1 マスは空けて、出てくる人・入る人の邪魔をしない）。順番が先の人ほど扉に近い */
+function lineSpot(state: GameState, who: CharId, vest: string, room: string, place: number): { x: number; y: number } | null {
+  const def = ROOMS[vest];
+  const door = def?.doors.find((d) => d.to === room);
+  if (!door) return null;
+  const grid = collisionOf(state, vest);
+  const doorTiles = new Set(def.doors.flatMap((d) => d.tiles.map((t) => `${t.x},${t.y}`)));
+  const near = (x: number, y: number) => def.doors.some((d) => d.tiles.some((t) => Math.abs(t.x - x) + Math.abs(t.y - y) <= 1));
+  const occ = occupiedSet(state, vest, who);
+  const dx = door.tiles[0].x;
+  const dy = door.tiles[0].y;
+  const out: { x: number; y: number }[] = [];
+  for (const oy of [2, 3]) for (const ox of [0, 1, -1, 2, -2, 3, -3]) {
+    const x = dx + ox;
+    const y = dy + oy;
+    if (grid[y]?.[x] !== false || doorTiles.has(`${x},${y}`) || near(x, y)) continue;
+    out.push({ x, y });
+  }
+  const free = out.filter((p) => !occ.has(`${p.x},${p.y}`));
+  return free[Math.min(place, free.length - 1)] ?? null;
+}
+
+/** 並ぶのをやめる（用事を見送って、ふだんの行動へ。夜のシャワーは少し後でもう一度） */
+function giveUpLine(state: GameState, who: CharId): void {
+  const a = state.actors[who];
+  if (state.washLines) delete state.washLines[who];
+  if (a.goal?.note === 'shower' && state.phase === 'night') state.flags[`shr:${state.day}:${who}`] = state.simTime + SHOWER_RETRY_MS;
+  a.goal = undefined;
+  a.path = [];
+  a.route = [];
+  a.busyUntil = 0;
+  a.nextThink = state.simTime;
+}
+
+/**
+ * 前室の順番待ちを進める（毎コマ）。トイレ・シャワーへ向かう NPC が前室まで来たら、中の部屋に空きが無ければ扉の手前で並ぶ。
+ * 空いたら先に並んだ人から入る。並んでいる間は、ほかの用事に呼ばれない限りそこで待つ（ふだんの頭は休ませる）
+ */
+function tickLines(state: GameState, dt: number): void {
+  for (const id of Object.keys(state.actors) as CharId[]) {
+    if (id === 'hero') continue;
+    const a = state.actors[id];
+    const g = a.goal;
+    const l = state.washLines?.[id];
+    const want = a.alive && g?.kind === 'goto' && (g.note === 'toilet' || g.note === 'shower') && !!g.room && isCubicleRoom(g.room) ? g.room : null;
+    // 用事が変わった（出来事に呼ばれた・就寝など）・中の部屋に入った：列から外す
+    if (l && (!want || want !== l.room || a.pos.room === l.room || (l.go !== undefined && state.simTime - l.go > LINE_GO_MS))) { delete state.washLines![id]; continue; }
+    if (!want || a.pos.room !== washVestibuleOf(want)) continue;
+    if (!l) {
+      // 中へ向かう途中で前室に入った（歩いている 1 歩はそのまま歩き切る）
+      if (a.route[0] !== want) continue;
+      if (washRoomHasSlot(state, want, id)) { lines(state)[id] = { room: want, since: state.simTime, go: state.simTime }; continue; }
+      if (lineOf(state, want).length >= LINE_MAX) { giveUpLine(state, id); continue; }
+      lines(state)[id] = { room: want, since: state.simTime };
+      a.route = [];
+      a.path = [];
+    }
+    const line = state.washLines![id]!;
+    if (line.go !== undefined) continue;
+    a.busyUntil = state.simTime + 60_000;
+    const order = lineOf(state, want);
+    const place = order.indexOf(id);
+    if (place === 0 && !a.step && washRoomHasSlot(state, want, id)) {
+      line.go = state.simTime;
+      a.busyUntil = 0;
+      a.path = [];
+      setRouteTo(state, a, want);
+      continue;
+    }
+    const kind = kindOfRoom(want)!;
+    if (state.simTime - line.since > LINE_MS[kind]) { giveUpLine(state, id); continue; }
+    if (!a.path.length && !a.step) {
+      const spot = lineSpot(state, id, a.pos.room, want, place);
+      if (spot && (spot.x !== a.pos.x || spot.y !== a.pos.y)) setPathTo(state, a, spot.x, spot.y);
+      else a.pos.dir = 'up';
+    }
+    moveActor(state, a, dt, speedOf(id));
+    // 着いたら扉の方を向いて待つ
+    if (!a.step && !a.path.length) a.pos.dir = 'up';
+  }
+}
+
 function tickVisits(state: GameState, dt: number): void {
   for (const id of Object.keys(state.actors) as CharId[]) {
     if (id === 'hero') continue;
@@ -536,7 +686,7 @@ function tickVisits(state: GameState, dt: number): void {
     if (!mine && v.stage === 'seek' && !v.pre && before.length && !a.step) {
       if (goAmenity(state, id, v, before, 'before')) { moveActor(state, a, dt, speedOf(id)); continue; }
       const occ = occupiedSet(state, a.pos.room, id);
-      const waiting = Object.values(visits(state)).filter((o) => o?.stage === 'wait').length;
+      const waiting = waitingIn(state, a.pos.room);
       const spot = ROOMS[a.pos.room].spots.find((p) => !occ.has(`${p.x},${p.y}`));
       if (waiting < MAX_WAITING && spot && v.tries < 2 && setPathTo(state, a, spot.x, spot.y)) {
         v.stage = 'wait';
@@ -554,7 +704,7 @@ function tickVisits(state: GameState, dt: number): void {
         // 扉の前のマスまで歩く（walk）
       } else {
         // 空いていない：待つのは 2 人まで（列を延ばさない）。何度か待っても空かなければ出ていく
-        const waiting = Object.values(visits(state)).filter((o) => o?.stage === 'wait').length;
+        const waiting = waitingIn(state, a.pos.room);
         if (waiting >= MAX_WAITING || v.tries >= 2) { leave(state, id); continue; }
         const spot = ROOMS[a.pos.room].spots.find((p) => !occ.has(`${p.x},${p.y}`));
         if (!spot) { leave(state, id); continue; }
@@ -583,7 +733,8 @@ function tickVisits(state: GameState, dt: number): void {
 
 /** トイレの時間を進める（自由時間の毎コマ。app/game.ts の tick から） */
 export function tickToilets(state: GameState, dt: number): void {
-  if (!state.toilets && !state.toiletVisits && !Object.values(state.actors).some((a: Actor) => a.goal?.note === 'toilet' || a.goal?.note === 'shower')) return;
+  if (!state.toilets && !state.toiletVisits && !state.washLines && !Object.values(state.actors).some((a: Actor) => a.goal?.note === 'toilet' || a.goal?.note === 'shower')) return;
+  tickLines(state, dt);
   tickVisits(state, dt);
   tickCubicles(state);
 }
