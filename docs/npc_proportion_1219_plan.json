@@ -1,5 +1,5 @@
 {
- "_note": "2026-12-19 NPC の頭と体の大きさをそろえる。顔の幅（あごの輪郭、あごの10px上）を女性38px・男性41px（@2x）、あご〜足の長さを143pxに。外れ幅が顔±6%・体±3%を超えた服だけ。ワットの丸顔は少し残す（44px）。scripts/tools/normalize-npc-proportions.py で使う",
+ "_note": "2026-12-19 NPC の頭と体の大きさをそろえる。顔の幅（あごの輪郭、あごの10px上）を女性38px・男性41px（@2x）、あご〜足の長さを143pxに。外れ幅が顔±6%・体±3%を超えた服だけ。ワットの丸顔は少し残す（44px）。scripts/tools/normalize-npc-proportions.py で使う。セリーヌ4着は本人の「元のほうがよくない？」で倍率を半分に（髪が多く頭全体が大きく見えるため、12-19）",
  "outfits": {
   "guard": {
    "head": 0.932,
@@ -162,22 +162,22 @@
    "neck": 87
   },
   "npc_19_celine": {
-   "head": 1.152,
-   "body": 0.947,
+   "head": 1.076,
+   "body": 0.974,
    "neck": 78
   },
   "npc_19_celine/night_a": {
-   "head": 1.086,
+   "head": 1.043,
    "body": 1.0,
    "neck": 80
   },
   "npc_19_celine/night_b": {
-   "head": 1.12,
-   "body": 0.966,
+   "head": 1.06,
+   "body": 0.983,
    "neck": 78
   },
   "npc_19_celine/night_c": {
-   "head": 1.152,
+   "head": 1.076,
    "body": 1.0,
    "neck": 86,
    "sit": 0.9,
