@@ -360,7 +360,9 @@ export const seatsOf = (roomId: string): Seat[] => furnitureOf(roomId)?.seats ??
 export const seatKey = (roomId: string, seatId: string) => `${roomId}:${seatId}`;
 
 /** 正面を向いて座ると膝と足が座面の前に出る家具（前の絵が座面の縁・肘掛けだけのもの） */
-const FRONT_LEGS = /reading_chair|armchair|sofa|couch|settee|^chair$|^r[lr]\d$/;
+// 個室の窓ぎわの一人がけ（斜め SE・SW 向き）も同じ。前の絵（手前の肘掛けと座面の縁）の奥に描くと、ひざが座面の縁で切れ、
+// すねと靴だけが椅子の下からのぞいて、椅子が体を突き抜けて見えた（2026-12-19 本人：自分の個室で座った主人公、NPC も）
+const FRONT_LEGS = /reading_chair|armchair|window_chair|sofa|couch|settee|^chair$|^r[lr]\d$/;
 
 /** 席の前後の描き順：前の絵があればその直前、無ければ席の値か家具の少し手前 */
 export function seatDepth(roomId: string, seat: Seat): number {
@@ -370,7 +372,7 @@ export function seatDepth(roomId: string, seat: Seat): number {
   // （2026-12-01 本人：リビングの読書椅子のココ）
   // ソファー・椅子も同じ（2026-12-03 本人：ゲームホールのソファーで全員の足が切れていた。書斎の椅子・ソファー、隠し部屋の椅子も同じだった）。
   // 前の絵に机が入っている家具（名前に table・desk）は今まで通り、人を前の絵の奥に描く
-  if (p?.fg && seat.facing === 'S' && FRONT_LEGS.test(p.id) && !/table|desk/.test(p.id)) return p.fg.depth + 0.1 + Math.max(0, Math.min(0.8, (seat.hip[1] - p.y) / 2000));
+  if (p?.fg && (seat.facing === 'S' || ((seat.facing === 'SE' || seat.facing === 'SW') && /window_chair/.test(p.id))) && FRONT_LEGS.test(p.id) && !/table|desk/.test(p.id)) return p.fg.depth + 0.1 + Math.max(0, Math.min(0.8, (seat.hip[1] - p.y) / 2000));
   if (p?.fg) return p.fg.depth - 1 + Math.max(0, Math.min(0.9, (seat.hip[1] - p.y) / 2000));
   return seat.depth ?? (p ? p.depth + 1 : seat.hip[1]);
 }
