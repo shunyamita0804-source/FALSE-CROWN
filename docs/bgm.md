@@ -19,7 +19,8 @@ BGM は「場面」と「音源ファイル」の対応表だけで管理して�
 | `introduction` | 参加者の自己紹介（01） |
 | `corridor` | 生活棟の廊下（BGM 一覧に無いので以前の曲のまま） |
 | `room` | 個室（同上） |
-| `living` | 生活棟のその他の部屋（遊戯室・書斎。03） |
+| `living` | 生活棟のその他の部屋（遊戯室。03） |
+| `study` | 書斎（2026-12-19 から Dreams Become Real。それまで遊戯室・ルール説明と同じ Sparkle だった） |
 | `talk_room` | 談話室（2026-12-05 から Gentle_Theme2_Guitar。新曲待ちの仮） |
 | `entrance_hall` | 玄関ホール（2026-12-05 から Departure。新曲待ちの仮） |
 | `living_room` | 3F リビングとトイレ・シャワー（02） |
