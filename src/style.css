@@ -5853,3 +5853,13 @@ body.fc-hint-act-on .touch-act button { animation: arrivalPulse 1s ease-in-out i
 .sl-fin-row .sl-fin-m.ok { color: #7fd88a; }
 .sl-fin-row .sl-fin-m.ng { color: #ff8a7a; }
 .sl-fin-next { display: block; margin-top: 4px; opacity: 0.85; }
+
+/* 人物のアップ絵（胸から上の絵）の縁（2026-12-19 本人「切れている感じが目立つ。全部見えるように、大きさはみんな統一で」）。
+   絵そのものが左右（髪・肩）と下（胸）で切れて描かれていて、表示で隠していた所は無い。箱を絵と同じ 3:4 にして絵の縁と箱の縁をそろえ、
+   左右と下の縁だけをぼかして消す（切り口の線が見えないように）。高さは場面ごとに今のまま、全員同じ。影は付けない（黒い四角が出るため） */
+.bust.bust-art.dlg-portrait, .intro-profile .intro-bust.bust-art, .cer-bust.bust-art, .an-bust.bust-art, .sr-bust.bust-art { aspect-ratio: 3 / 4; max-width: none;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 13%, #000 87%, transparent 100%), linear-gradient(#000 74%, transparent 97%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent 0, #000 13%, #000 87%, transparent 100%), linear-gradient(#000 74%, transparent 97%);
+  mask-composite: intersect; }
+.cer-bust.bust-art { width: auto; height: 220px; }
