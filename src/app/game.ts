@@ -839,6 +839,8 @@ export function setFieldBgm(): void {
   else if (isPrivateRoom(room.id) && !isCell(room.id)) id = 'room';
   else if (room.id === 'living_hallway') id = 'corridor';
   else if (room.id === 'talk_room') id = 'talk_room';
+  // 書斎（2026-12-19 本人：ルール説明と同じ曲で場所に合っていなかった）
+  else if (room.id === 'study') id = 'study';
   else if (room.id === 'entrance_side') id = 'entrance_hall';
   else if (room.id.endsWith('lounge')) id = 'lounge';
   else if (room.area === 'common' || room.area === 'ground') id = 'common';

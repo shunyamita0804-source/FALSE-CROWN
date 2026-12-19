@@ -36,6 +36,14 @@
 - "Dissappointment"（https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100481）— 奈落棟の朝・夕
 - "Clean Soul"（https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300033）— 奈落棟の夜
 
+2026-12-14 と 2026-12-19 に追加した曲（いずれも "曲名" Kevin MacLeod (incompetech.com) — Licensed under Creative Commons: By Attribution 4.0 License（https://creativecommons.org/licenses/by/4.0/）。加工：原曲の頭と終わりの無音を切り（The Machine Thinks は 0:00〜1:58 を抜粋）、音量調整。ゲーム内で末尾と先頭をクロスフェードしてループ再生。テンポ・ピッチの変更なし）：
+
+- "Immersed"（https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600010）— ラスト・サバイバルの共用部屋と卓
+- "Scissors"（https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100781）— ラスト・サバイバルの小部屋の探索
+- "The Machine Thinks"（https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100351）— ラスト・サバイバルの変電室
+- "Loss"（https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100171）— ラスト・サバイバルの寝室の夜
+- "Dreams Become Real"（https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500027）— 書斎（2026-12-19）
+
 ### PeriTune
 
 作曲・制作：PeriTune / むつき醒（Sei Mutsuki）（https://peritune.com/）
@@ -51,7 +59,7 @@
 |---|---|---|
 | Cafe_Seaside | https://peritune.com/blog/2023/07/31/cafe_seaside/ | 自己紹介（01） |
 | Coffee_Lounge | https://peritune.com/blog/2016/08/17/coffee_lounge/ | リビング・ラウンジ（02） |
-| Sparkle | https://peritune.com/blog/2015/08/14/sparkle/ | その他の部屋（03）、ルール説明・作戦（09） |
+| Sparkle | https://peritune.com/blog/2015/08/14/sparkle/ | 遊戯室（03）、ルール説明・作戦（09） |
 | Sunlit_Café | https://peritune.com/blog/2025/03/07/sunlit_cafe/ | ホール・受付・1 階（04） |
 | Recollection | https://peritune.com/blog/2022/05/03/recollection/ | 夜・消灯後（06）、脱落（13） |
 | Piano_Refreshing | https://peritune.com/blog/2016/07/13/piano_refreshing/ | 朝・奇数の日（07） |
