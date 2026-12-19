@@ -79,7 +79,10 @@
   "npc_09_asahina": {
    "head": 1.0,
    "body": 1.044,
-   "neck": 93
+   "neck": 93,
+   "skip": [
+    "walk"
+   ]
   },
   "npc_10_kujo": {
    "head": 1.108,
@@ -99,17 +102,29 @@
   "npc_11_kisaragi/night_a": {
    "head": 1.0,
    "body": 0.947,
-   "neck": 86
+   "neck": 86,
+   "skip": [
+    "sit",
+    "sit_diag"
+   ]
   },
   "npc_11_kisaragi/night_b": {
    "head": 1.0,
    "body": 0.935,
-   "neck": 82
+   "neck": 82,
+   "skip": [
+    "sit",
+    "sit_diag"
+   ]
   },
   "npc_11_kisaragi/night_c": {
    "head": 1.0,
    "body": 0.905,
-   "neck": 78
+   "neck": 78,
+   "skip": [
+    "sit",
+    "sit_diag"
+   ]
   },
   "npc_15_helena": {
    "head": 0.864,
@@ -129,7 +144,10 @@
   "npc_16_yulia": {
    "head": 1.152,
    "body": 0.911,
-   "neck": 72
+   "neck": 72,
+   "skip": [
+    "walk"
+   ]
   },
   "npc_16_yulia/night_a": {
    "head": 1.152,

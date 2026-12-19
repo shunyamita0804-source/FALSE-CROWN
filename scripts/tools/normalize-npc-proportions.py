@@ -91,6 +91,9 @@ def process(folder, o, apply):
         if not os.path.exists(dst):
             continue
         sheet = name.split('@')[0]
+        # 描き直しで今の大きさのまま届いた絵（plan の skip）は倍率をかけない
+        if sheet in o.get('skip', ()):
+            continue
         u = float(o.get(sheet, 1.0)) if anchor == SIT_HIP else 1.0
         kh, kb = o['head'] * u, o['body'] * u
         if abs(kh - 1) < 1e-3 and abs(kb - 1) < 1e-3:
