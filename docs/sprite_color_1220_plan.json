@@ -1,0 +1,223 @@
+{
+ "_note": "12-20 待機と歩きの色の差の直し（scripts/tools/match-sprite-colors.py）。測った一覧は共有フォルダ sprite_audit_1220/00_report_1220.md",
+ "fixes": [
+  {
+   "dir": "hero_f_freeter",
+   "sheet": "walk@2x.webp",
+   "ref": "stand@2x.webp",
+   "parts": [
+    {
+     "name": "hair",
+     "band": [
+      0.0,
+      0.42
+     ],
+     "L": [
+      8,
+      45
+     ],
+     "a": [
+      2,
+      99
+     ],
+     "b": [
+      0,
+      16
+     ]
+    },
+    {
+     "name": "jacket",
+     "band": [
+      0.25,
+      0.62
+     ],
+     "L": [
+      15,
+      62
+     ],
+     "a": [
+      -99,
+      3
+     ],
+     "b": [
+      5,
+      99
+     ]
+    },
+    {
+     "name": "jeans",
+     "band": [
+      0.55,
+      0.95
+     ],
+     "L": [
+      0,
+      72
+     ],
+     "b": [
+      -99,
+      -2
+     ]
+    }
+   ]
+  },
+  {
+   "dir": "hero_f_student",
+   "sheet": "walk@2x.webp",
+   "ref": "stand@2x.webp",
+   "parts": [
+    {
+     "name": "skirt",
+     "band": [
+      0.5,
+      0.95
+     ],
+     "L": [
+      20,
+      64
+     ]
+    }
+   ]
+  },
+  {
+   "dir": "hero_f_student",
+   "sheet": "walk_diag@2x.webp",
+   "ref": "stand_diag@2x.webp",
+   "parts": [
+    {
+     "name": "skirt",
+     "band": [
+      0.5,
+      0.95
+     ],
+     "L": [
+      20,
+      64
+     ]
+    }
+   ]
+  },
+  {
+   "dir": "hero_f_neet",
+   "sheet": "stand@2x.webp",
+   "ref": "walk@2x.webp",
+   "parts": [
+    {
+     "name": "pants",
+     "band": [
+      0.6,
+      0.92
+     ],
+     "L": [
+      30,
+      78
+     ],
+     "ref_L": [
+      25,
+      62
+     ],
+     "b": [
+      -99,
+      6
+     ]
+    }
+   ]
+  },
+  {
+   "dir": "hero_f_stylist2",
+   "sheet": "walk@2x.webp",
+   "ref": "stand@2x.webp",
+   "parts": [
+    {
+     "name": "jacket",
+     "band": [
+      0.2,
+      0.62
+     ],
+     "L": [
+      74,
+      100
+     ],
+     "a": [
+      -99,
+      7.5
+     ],
+     "b": [
+      -99,
+      8
+     ]
+    },
+    {
+     "name": "pants",
+     "band": [
+      0.6,
+      0.95
+     ],
+     "L": [
+      12,
+      42
+     ]
+    }
+   ]
+  },
+  {
+   "dir": "hero_f_stylist2",
+   "sheet": "walk_diag@2x.webp",
+   "ref": "stand_diag@2x.webp",
+   "parts": [
+    {
+     "name": "jacket",
+     "band": [
+      0.2,
+      0.62
+     ],
+     "L": [
+      74,
+      100
+     ],
+     "a": [
+      -99,
+      7.5
+     ],
+     "b": [
+      -99,
+      8
+     ]
+    },
+    {
+     "name": "pants",
+     "band": [
+      0.6,
+      0.95
+     ],
+     "L": [
+      12,
+      42
+     ]
+    }
+   ]
+  },
+  {
+   "dir": "npc_07_tachibana/night_b",
+   "sheet": "walk@2x.webp",
+   "ref": "stand@2x.webp",
+   "parts": [
+    {
+     "name": "suit",
+     "band": [
+      0.22,
+      0.95
+     ],
+     "L": [
+      5,
+      40
+     ],
+     "a": [
+      14,
+      99
+     ]
+    }
+   ]
+  }
+ ]
+}
