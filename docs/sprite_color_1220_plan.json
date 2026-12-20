@@ -2,47 +2,6 @@
  "_note": "12-20 待機と歩きの色の差の直し（scripts/tools/match-sprite-colors.py）。測った一覧は共有フォルダ sprite_audit_1220/00_report_1220.md",
  "fixes": [
   {
-   "dir": "hero_f_freeter",
-   "sheet": "walk@2x.webp",
-   "ref": "stand@2x.webp",
-   "parts": [
-    {
-     "name": "jacket",
-     "band": [
-      0.25,
-      0.62
-     ],
-     "L": [
-      15,
-      62
-     ],
-     "a": [
-      -99,
-      3
-     ],
-     "b": [
-      5,
-      99
-     ]
-    },
-    {
-     "name": "jeans",
-     "band": [
-      0.55,
-      0.95
-     ],
-     "L": [
-      0,
-      72
-     ],
-     "b": [
-      -99,
-      -2
-     ]
-    }
-   ]
-  },
-  {
    "dir": "hero_f_student",
    "sheet": "walk@2x.webp",
    "ref": "stand@2x.webp",

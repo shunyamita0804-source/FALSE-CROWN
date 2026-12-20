@@ -9,7 +9,10 @@
   "npc_02_julius": {
    "head": 1.0,
    "body": 1.067,
-   "neck": 96
+   "neck": 96,
+   "skip": [
+    "walk"
+   ]
   },
   "npc_02_kanzaki": {
    "head": 1.079,
@@ -236,18 +239,27 @@
   "npc_21_noir": {
    "head": 1.0,
    "body": 0.966,
-   "neck": 83
+   "neck": 83,
+   "skip": [
+    "walk"
+   ]
   },
   "npc_21_noir/night_a": {
    "head": 1.086,
    "body": 1.0,
-   "neck": 82
+   "neck": 82,
+   "skip": [
+    "walk"
+   ]
   },
   "npc_23_sebastian": {
    "head": 1.0,
    "body": 1.0,
    "neck": 85,
-   "sit_diag": 0.9
+   "sit_diag": 0.9,
+   "skip": [
+    "walk"
+   ]
   },
   "npc_24_watt": {
    "head": 0.936,
@@ -267,7 +279,10 @@
   "npc_26_monica": {
    "head": 1.0,
    "body": 0.923,
-   "neck": 75
+   "neck": 75,
+   "skip": [
+    "walk"
+   ]
   },
   "npc_26_monica/night_a": {
    "head": 1.0,
