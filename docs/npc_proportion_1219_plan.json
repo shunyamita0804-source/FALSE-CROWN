@@ -38,7 +38,10 @@
   "npc_03_kurose": {
    "head": 0.927,
    "body": 1.0,
-   "neck": 90
+   "neck": 90,
+   "skip": [
+    "walk"
+   ]
   },
   "npc_03_kurose/night_a": {
    "head": 0.864,
