@@ -7,25 +7,6 @@
    "ref": "stand@2x.webp",
    "parts": [
     {
-     "name": "hair",
-     "band": [
-      0.0,
-      0.42
-     ],
-     "L": [
-      8,
-      45
-     ],
-     "a": [
-      2,
-      99
-     ],
-     "b": [
-      0,
-      16
-     ]
-    },
-    {
      "name": "jacket",
      "band": [
       0.25,
@@ -289,6 +270,102 @@
      "a": [
       -99,
       7
+     ]
+    }
+   ]
+  },
+  {
+   "dir": "hero_m_exec",
+   "sheet": "walk@2x.webp",
+   "ref": "stand@2x.webp",
+   "parts": [
+    {
+     "name": "suit",
+     "band": [
+      0.25,
+      0.97
+     ],
+     "L": [
+      3,
+      45
+     ],
+     "a": [
+      -99,
+      6
+     ]
+    }
+   ]
+  },
+  {
+   "dir": "hero_m_artist",
+   "sheet": "walk@2x.webp",
+   "ref": "stand@2x.webp",
+   "parts": [
+    {
+     "name": "white_suit",
+     "band": [
+      0.28,
+      0.97
+     ],
+     "L": [
+      60,
+      100
+     ],
+     "a": [
+      -99,
+      5
+     ],
+     "b": [
+      -99,
+      6
+     ]
+    }
+   ]
+  },
+  {
+   "dir": "hero_m_student",
+   "sheet": "walk_diag@2x.webp",
+   "ref": "stand_diag@2x.webp",
+   "rows": [
+    2,
+    3
+   ],
+   "parts": [
+    {
+     "name": "jeans",
+     "band": [
+      0.55,
+      0.95
+     ],
+     "L": [
+      0,
+      70
+     ],
+     "b": [
+      -99,
+      -4
+     ]
+    }
+   ]
+  },
+  {
+   "dir": "npc_09_asahina",
+   "sheet": "walk@2x.webp",
+   "ref": "stand@2x.webp",
+   "parts": [
+    {
+     "name": "jeans",
+     "band": [
+      0.55,
+      0.95
+     ],
+     "L": [
+      0,
+      70
+     ],
+     "b": [
+      -99,
+      -4
      ]
     }
    ]
