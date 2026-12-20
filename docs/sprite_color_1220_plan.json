@@ -218,6 +218,80 @@
      ]
     }
    ]
+  },
+  {
+   "dir": "npc_02_kanzaki",
+   "sheet": "walk@2x.webp",
+   "ref": "stand@2x.webp",
+   "parts": [
+    {
+     "name": "pants",
+     "band": [
+      0.58,
+      0.93
+     ],
+     "L": [
+      5,
+      50
+     ],
+     "a": [
+      -99,
+      7
+     ],
+     "b": [
+      -99,
+      4
+     ]
+    }
+   ]
+  },
+  {
+   "dir": "npc_02_kanzaki/night_b",
+   "sheet": "walk@2x.webp",
+   "ref": "stand@2x.webp",
+   "parts": [
+    {
+     "name": "pants",
+     "band": [
+      0.58,
+      0.93
+     ],
+     "L": [
+      5,
+      50
+     ],
+     "a": [
+      -99,
+      7
+     ],
+     "b": [
+      -99,
+      5
+     ]
+    }
+   ]
+  },
+  {
+   "dir": "npc_10_kujo/night_a",
+   "sheet": "walk@2x.webp",
+   "ref": "stand@2x.webp",
+   "parts": [
+    {
+     "name": "pajama",
+     "band": [
+      0.3,
+      0.97
+     ],
+     "L": [
+      0,
+      45
+     ],
+     "a": [
+      -99,
+      7
+     ]
+    }
+   ]
   }
  ]
 }
