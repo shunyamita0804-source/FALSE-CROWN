@@ -1,6 +1,6 @@
 // 主人公の部屋着の小さい絵（2026-12-21、characters/<主人公の絵>/night_a/）の画面確認。iPhone 横画面相当（Playwright の Chromium）。実機 iPhone ではない。
 // - 昼・夜のシャワー前は昼の服、夜にシャワーを浴びたら（bathed:<日>:hero）と消灯後は部屋着。奈落棟は着替えない
-// - 部屋着の絵が無い職業（今は会社員・大学生・フリーターの男女以外）は夜も昼の服のまま
+// - 部屋着の絵が無い職業（選べない職業など）は夜も昼の服のまま
 // npm run build の後、sh scripts/with-preview.sh node scripts/check-hero-night.cjs [写真の保存先]
 const { chromium } = require('playwright');
 const { newPhoneContext } = require('./iphone.cjs');
@@ -65,10 +65,16 @@ const { newPhoneContext } = require('./iphone.cjs');
     check(`女の${job} も消灯後は部屋着`, new RegExp(`:${folder}/night_a$`).test(kf), kf);
     if (out) await page.screenshot({ path: `${out}/hero_night_f_${job}.png` });
   }
-  // 部屋着の絵が無い職業は昼の服のまま（アイドル）
-  await set('curfew', false, 'living', 'artist'); await W(3500);
+  // 課金の職業（アイドル・俳優・ホスト）
+  for (const job of ['artist', 'actor', 'host']) {
+    await set('curfew', false, 'living', job); await W(3500);
+    const kj = await heroKey();
+    check(`${job} も消灯後は部屋着`, new RegExp(`:hero_m_${job}/night_a$`).test(kj), kj);
+  }
+  // 部屋着の絵が無い職業は昼の服のまま（人気美容師。選べない職業なので依頼していない）
+  await set('curfew', false, 'living', 'stylist'); await W(3500);
   const k = await heroKey();
-  check('部屋着の絵が無い職業は昼の服のまま', /:hero_m_artist$/.test(k), k);
+  check('部屋着の絵が無い職業は昼の服のまま', /:hero_m_stylist$/.test(k), k);
   check('ページのエラーなし', !errs.length, errs.slice(0, 3).join(' | '));
   console.log(`${res.filter(Boolean).length}/${res.length} OK`);
   await browser.close();
