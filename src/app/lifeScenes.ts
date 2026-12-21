@@ -259,6 +259,11 @@ async function pairScene(): Promise<void> {
   G.heroBusy = true;
   const cast = membersOf(st);
   freezeCast(cast, true);
+  // 話し込んでいる人たちを画面の真ん中に映す（主人公が少し離れた所で始まると、2 人が会話の窓の下に隠れて、
+  // 誰もいない床を見ながら話を聞くことになっていた。12-21 通し、リビングのリチャードとユリア）
+  const here = cast.map((id) => s.actors[id]).filter((a) => a && a.pos.room === s.actors.hero.pos.room);
+  const focusSet = !G.camFocus && here.length > 0;
+  if (focusSet) G.camFocus = { x: here.reduce((n, a) => n + a.pos.x, 0) / here.length, y: here.reduce((n, a) => n + a.pos.y, 0) / here.length + 1 };
   try {
     Sound.se('notice', { volume: 0.5 });
     await G.ui.playStory(toStory(castLines(sc.pre, st.a, st.b)));
@@ -280,6 +285,7 @@ async function pairScene(): Promise<void> {
     release(s, ...membersOf(st));
     G.save();
   } finally {
+    if (focusSet) G.camFocus = null;
     freezeCast(cast, false);
     busy = false;
     G.heroBusy = false;

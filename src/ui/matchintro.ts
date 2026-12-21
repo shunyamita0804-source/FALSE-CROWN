@@ -77,7 +77,7 @@ export function matchIntro(day: number, kind: IntroKind): Promise<void> {
     };
     // 見張り：端末で音が止まっても、紹介のまま止まらないようにする
     guard = window.setTimeout(close, readMs(text) + 4000 * Math.max(1, voiced.length));
-    const tag = kind === 'main' ? 'MAIN MATCH' : kind === 'prison' ? 'PRISON MATCH' : 'FINAL MATCH';
+    const tag = kind === 'main' ? 'MAIN MATCH' : kind === 'prison' ? 'ABYSS MATCH' : 'FINAL MATCH';
     const card = h('div', { class: `vt-titlecard mi-card mi-${kind}` },
       h('small', null, `DAY ${day}  ${tag}`),
       h('span', { class: 'mi-day' }, dayLabel(day)),

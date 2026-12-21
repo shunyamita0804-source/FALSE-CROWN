@@ -873,7 +873,9 @@ export function pactAccepts(s: GameState, npc: NpcId): boolean {
 
 /** 練習に誘ってくる人（今夜の相手のうち、仲がよく、情が深い人。敵意の強い人は誘わない） */
 export function practiceInviter(s: GameState): NpcId | null {
-  return prisonMates(s).filter((n) => rel(s, n, 'hero').hostility < 30)
+  // 配給の席で「今は話しかけないで」と断った人は、その午後に自分から練習へ誘わない（2026-12-21 DAY6 のワット）
+  const cold = s.flags[`rationCold:${s.day}`];
+  return prisonMates(s).filter((n) => rel(s, n, 'hero').hostility < 30 && n !== cold)
     .sort((a, b) => friendOf(s, b) + (per(b)?.warmth ?? 0) / 5 - (friendOf(s, a) + (per(a)?.warmth ?? 0) / 5))[0] ?? null;
 }
 

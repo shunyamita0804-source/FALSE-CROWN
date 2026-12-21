@@ -695,7 +695,7 @@ interface TvData {
     /** メダルの順位のコーナー（2026-12-16）。{a}＝1 位、{votes}＝枚数、tie＝1 位が何人もいる時 */
     medal: { intro: TvLine[]; first: TvLine[][]; tie: TvLine[]; hero: Record<'first' | 'top' | 'mid' | 'low', TvLine[]>; prison: TvLine[] };
   };
-  react: { top: Record<Attitude, string[]>; low: Record<Attitude, string[]>; hero: Record<'top' | 'mid' | 'low', string> };
+  react: { top: Record<Attitude, string[]>; low: Record<Attitude, string[]>; hero: Record<'top' | 'mid' | 'low', string>; /** 型の文の一人称が口調に合わない人だけの文 */ byNpc?: Partial<Record<NpcId, { top?: string[]; low?: string[] }>> };
   highlights: Record<HighlightKind, HL>;
   confession: {
     call: string; callTitle: string; go: string; skip: string; skipHint: string; enterFirst: TvLine[]; enter: TvLine[]; allenFirst: TvLine[]; staff: string;

@@ -145,7 +145,9 @@ async function wingScene(s: GameState, walkers: CharId[]): Promise<void> {
     if (!heroPrison) {
       const lines = [{ speaker: 'narrator', text: fillLine(M.tightLife.replace('{names}', names)) }, { speaker: L, text: fillLine(soroeLine(L, 'huddle')), expr: 'smirk' }];
       if (sign?.act) lines.push({ speaker: 'narrator', text: fillLine(sub(M.signLife).replace('{act}', sign.act)) });
-      await G.ui.playStory(lines);
+      // 生活棟の主人公は離れた所から見る：輪を画面の真ん中に映す（映さないと、誰もいない所を見ながら「肩を寄せ合っている」と出ていた。12-21 通し）
+      G.camFocus = { x: lead.pos.x, y: lead.pos.y + 1 };
+      try { await G.ui.playStory(lines); } finally { G.camFocus = null; }
       return;
     }
     await G.ui.playStory([{ speaker: 'narrator', text: fillLine(M.tightPrison) }, { speaker: L, text: fillLine(soroeLine(L, 'huddle')), expr: 'smile' }, { speaker: 'narrator', text: fillLine(sub(M.invite)) }]);
@@ -163,6 +165,7 @@ async function wingScene(s: GameState, walkers: CharId[]): Promise<void> {
     const away = [{ x: a.pos.x + 4, y: a.pos.y }, { x: a.pos.x - 4, y: a.pos.y }, { x: a.pos.x, y: a.pos.y + 3 }].find((p) => grid[p.y]?.[p.x] === false);
     if (away && setPathTo(s, a, away.x, away.y)) walkers.push(m.odd);
     await sleep(600);
-    await G.ui.playStory([{ speaker: 'narrator', text: fillLine(sub(heroPrison ? M.splitPrison : M.splitLife, m.odd)) }]);
+    if (!heroPrison) G.camFocus = { x: a.pos.x, y: a.pos.y + 1 };
+    try { await G.ui.playStory([{ speaker: 'narrator', text: fillLine(sub(heroPrison ? M.splitPrison : M.splitLife, m.odd)) }]); } finally { G.camFocus = null; }
   }
 }

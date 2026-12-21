@@ -34,7 +34,8 @@ import {
   goukonTonight, heroBand, highlightsFor, hlTexts, palFrame, livingMembers, confCandidates, falloutsFor, applyFallout, trustTalkDue, type Fallout, type FalloutAns, npcConfessions, rankingFor, medalRowsFor, heroMedalBand, type MedalRow, recordConfession, resolveGoukon, romanceCandidates, SKIPS_SHOW, tvOf,
   type Attitude, type ConfKind, type Drink, type Highlight, type TvLine,
 } from '../core/tvshow';
-import { placeIn } from '../world/sim';
+import { collisionOf, moveActor, occupiedSet, placeIn, setPathTo, speedOf } from '../world/sim';
+import { standUp } from '../world/seats';
 import { inCubicle, onStage } from '../world/presence';
 import { VIEWERS, flowFor, lettersFor } from '../core/tvViewers';
 import { popBubble, reactLine } from '../npc/reactBubble';
@@ -371,11 +372,12 @@ async function playShow(): Promise<void> {
         await st.talk(lines(s, VIEWERS.corner.intro));
         for (const lt of lts) {
           if (st.skipped) break;
-          const v: V = { a: lt.a, b: lt.b };
+          // お便りの元になった名場面（{game} の競技名もここから。無いと「の〇〇さん」と頭が欠ける。12-21 通しで見つけた）
+          const hl = hls.find((x) => x.a === lt.a && x.game) ?? hls.find((x) => x.a === lt.a) ?? null;
+          const v: V = { a: lt.a, b: lt.b, game: gameName(hl?.game ?? hls.find((x) => x.game)?.game) };
           const text = fillLine(fillT(s, lt.text, v));
           const read: Line = { who: 'studio_mc', name: nameOf(s, 'studio_mc'), text: VIEWERS.corner.read.replace('{pen}', lt.pen).replace('{tag}', lt.tag), expr: 'normal' };
           const re = pickOf(s, VIEWERS.react[lt.type], `lr:${s.day}:${lt.topic}`);
-          const hl = hls.find((x) => x.a === lt.a) ?? null;
           await st.letter({ pen: lt.pen, tag: lt.tag, type: lt.type, text }, [read, ...lines(s, [re], v)], flowFor(s, hl).map((c) => fillT(s, c, v)));
         }
       }
@@ -474,6 +476,8 @@ async function falloutTalk(s: GameState, f: Fallout, approach: boolean): Promise
   const FO = D.confession.fallout;
   const L = FO[f.kind][f.who];
   const fillB2 = (t: string) => (f.b ? t.replace(/\{b\}(くん|ちゃん|さん)?/g, (_m, hon) => `{short:${f.b}}${hon ?? ''}`) : t);
+  // 「歩いてきた」と言うだけで、その場（離れた所・背中を向けたまま）で話し出していた（12-21 通し）。本当に主人公の隣まで歩いてきて、向かい合ってから話す
+  if (approach) await walkUpToHero(s, f.who);
   await G.ui.playStory(toStory([...(approach ? [{ s: 'narrator', t: fillTv(s, FO.approach, { a: f.who }) }] : []), { s: f.who, t: fillB2(L.ask[0]), e: L.ask[1] }]));
   const H = FO.hero[f.kind];
   const a = await choose<FalloutAns>(FO.title, fillLine(fillB2(L.ask[0])), (['true', 'lie', 'forced'] as const).map((k) => ({
@@ -481,6 +485,32 @@ async function falloutTalk(s: GameState, f: Fallout, approach: boolean): Promise
   })), { cancel: undefined });
   applyFallout(s, f, a);
   await G.ui.playStory(toStory([{ s: 'hero', t: H[a] }, { s: f.who, t: fillB2(L[a][0]), e: L[a][1] }]));
+}
+
+/** 同じ部屋の NPC を、主人公の左右の隣（空いていなければ近くの空いたマス）まで歩かせ、向かい合わせる（最長 4 秒で打ち切る） */
+async function walkUpToHero(s: GameState, id: CharId): Promise<void> {
+  const a = s.actors[id], hero = s.actors.hero;
+  if (!a?.alive || a.pos.room !== hero.pos.room) return;
+  const near = () => Math.abs(a.pos.x - hero.pos.x) + Math.abs(a.pos.y - hero.pos.y) <= 1 && !a.step;
+  if (!near()) {
+    if (a.seat) standUp(s, id);
+    const grid = collisionOf(s, hero.pos.room), occ = occupiedSet(s, hero.pos.room, id);
+    const spots = [[-1, 0], [1, 0], [0, 1], [0, -1]].map(([dx, dy]) => ({ x: hero.pos.x + dx, y: hero.pos.y + dy }))
+      .filter((t) => grid[t.y]?.[t.x] === false && !occ.has(`${t.x},${t.y}`))
+      .sort((p, q) => Math.abs(p.x - a.pos.x) + Math.abs(p.y - a.pos.y) - (Math.abs(q.x - a.pos.x) + Math.abs(q.y - a.pos.y)));
+    a.route = [];
+    a.goal = undefined;
+    if (spots.some((t) => setPathTo(s, a, t.x, t.y))) {
+      const prev = G.cutscene;
+      G.cutscene = (dt: number) => { moveActor(s, a, dt, speedOf(id)); };
+      for (let i = 0; i < 40 && (a.path.length || a.step); i++) await new Promise<void>((r) => setTimeout(r, 100));
+      G.cutscene = prev;
+      a.path = [];
+    }
+  }
+  const dir = (fx: number, fy: number, tx: number, ty: number) => (Math.abs(tx - fx) >= Math.abs(ty - fy) ? (tx < fx ? 'left' : 'right') : ty < fy ? 'up' : 'down');
+  a.pos.dir = dir(a.pos.x, a.pos.y, hero.pos.x, hero.pos.y);
+  if (!hero.seat) hero.pos.dir = dir(hero.pos.x, hero.pos.y, a.pos.x, a.pos.y);
 }
 
 /** 放送で「信用している」と言った相手に話しかけた時、まず放送のことを切り出してくる（core/tvshow.ts の trustTalkDue。12-11 本人） */
@@ -510,8 +540,9 @@ async function reactions(s: GameState, rows: ReturnType<typeof rankingFor>): Pro
   const TOP: Record<Attitude, string> = { enjoy: 'laugh', fame: 'smile', used: 'smirk', nervous: 'surprise', cold: 'normal', fan: 'laugh' };
   const LOW: Record<Attitude, string> = { enjoy: 'smile', fame: 'sad', used: 'smirk', nervous: 'sad', cold: 'normal', fan: 'sad' };
   const out: { s: string; t: string; e?: string }[] = [];
-  if (topId) { const a = attitudeOf(topId); out.push({ s: topId, t: pickOf(s, D.react.top[a], `rt:${s.day}:${topId}`), e: TOP[a] }); }
-  if (lowId) { const a = attitudeOf(lowId); out.push({ s: lowId, t: pickOf(s, D.react.low[a], `rl:${s.day}:${lowId}`), e: LOW[a] }); }
+  // 型の文は一人称が決まっている（fan の「俺」など）。口調に合わない人は、その人の文を使う（2026-12-21 ワットが「俺が上位！？」と言っていた）
+  if (topId) { const a = attitudeOf(topId); out.push({ s: topId, t: pickOf(s, D.react.byNpc?.[topId as NpcId]?.top ?? D.react.top[a], `rt:${s.day}:${topId}`), e: TOP[a] }); }
+  if (lowId) { const a = attitudeOf(lowId); out.push({ s: lowId, t: pickOf(s, D.react.byNpc?.[lowId as NpcId]?.low ?? D.react.low[a], `rl:${s.day}:${lowId}`), e: LOW[a] }); }
   out.push({ s: 'narrator', t: D.react.hero[heroBand(rows)] });
   busy = true;
   G.heroBusy = true;

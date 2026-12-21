@@ -1795,9 +1795,10 @@ async function step(s: GameState): Promise<boolean> {
         // 施錠の音：奈落棟は鉄格子、生活棟は扉
         Sound.se(isCell(homeOf(s, 'hero')) ? 'locked' : 'doorClose');
         // 2 日目から：生活棟の個室で寝起きしていれば、廊下の先から抜け出せることも知らせる（前は自分で扉に触れた人しか気づかなかった）
-        // 奈落棟は房（個室・廊下・ノックの話は生活棟だけ。2026-12-21）
-        const cText = s.actors.hero.house === 'prison' ? t('curfew.textPrison') : t('curfew.text');
-        await alertDialog(t('curfew.title'), sneakAllowed(s) && nightOutAllowed() ? `${cText}\n${t('curfew.sneakHint', { n: LATE.sneakFine })}` : cText, t('common.next'));
+        // 奈落棟の房で寝る夜は、生活棟の廊下やノックの話をしない（2026-12-21 DAY6 奈落棟で生活棟の説明が出ていた）
+        const inCell = isCell(homeOf(s, 'hero'));
+        const ctext = inCell ? t('curfew.textPrison') : t('curfew.text');
+        await alertDialog(t('curfew.title'), !inCell && sneakAllowed(s) && nightOutAllowed() ? `${ctext}\n${t('curfew.sneakHint', { n: LATE.sneakFine })}` : ctext, t('common.next'));
         // 仲のいい人が、こっそり抜け出しに誘いに来る夜もある（app/lifeLate.ts）
         if (nightOutAllowed()) await sneakCallScene();
         // 脱獄犯の主人公：奈落棟に落ちた夜の独り言（2026-12-04 本人OK）
