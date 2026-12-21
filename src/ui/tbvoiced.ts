@@ -18,7 +18,7 @@ export function tbVoiced():VoicedGuide {
    const ask=button(t('tb.ask'),()=>{asked=true;answer.textContent=t('tb.practice.answer');go.el.hidden=false;msg.textContent=t('tb.practice.open');Sound.se('notice');},{disabled:true});
    const go=redButton(t('tb.open'),{size:96});go.el.hidden=true;
    go.el.addEventListener('click',()=>{if(!picked||!asked||finished)return;finished=true;box.replaceChildren(tbCard('gem'));ask.disabled=true;go.el.hidden=true;msg.textContent=t('tb.practice.ok');Sound.se('confirm');setTimeout(done,900);});
-   return {el:col('tb-practice tb-tutorial',row('',box,col('',ask,answer,go.el)),msg),task,final:true,prompt:t('tb.practice.pick')};
+   return {el:col('tb-practice tb-tutorial',row('',box,col('',ask,answer,go.el)),msg),task,final:true,prompt:t('tb.practice.do')};
   }
   let el:HTMLElement;
   if(id==='roles')el=col('',row('',card('ok','explorer',h('div',{style:'width:128px;height:170px'},tbImage('tb_role_explorer')),h('b',null,t('tb.role.explorer')),h('small',null,t('tb.goal.explorer'))),card('ng','saboteur',h('div',{style:'width:128px;height:170px'},tbImage('tb_role_saboteur')),h('b',null,t('tb.role.saboteur')),h('small',null,t('tb.goal.saboteur')))),h('b',null,t('tb.slide.roles')));

@@ -684,6 +684,9 @@ body.touch .box h4 { font-size: 0.96em; }
 .tut-fig { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
 .tut-text { font-size: 1.22em; line-height: 1.6; text-align: center; min-height: 3.2em; padding: 0 30px; }
 .tut-foot { display: flex; align-items: center; gap: 10px; }
+/* 下の注意書きが長い時に、ボタンの字が縦に折れていた（「戻/る」「本番/へ」。12-21 通し、奈落マッチの練習）。ボタンは折らず、注意書きの方を縮める */
+.tut-foot > .btn { flex: none; white-space: nowrap; }
+.tut-foot > .dim.small { flex: 1 1 auto; min-width: 0; }
 .tg-row { display: flex; align-items: center; gap: 22px; }
 .tg-arrow { font-size: 2em; color: var(--gold2); }
 .tg-fig { display: flex; flex-direction: column; align-items: center; gap: 6px; position: relative; }
@@ -2190,6 +2193,7 @@ body.touch .rl-seg { min-height: 76px; }
 .asm-lotfaces { display: inline-flex; gap: 2px; }
 .asm-lotfaces .face { width: 28px; height: 28px; }
 .asm-left { width: 420px; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+.asm-left:has(.asm-prio) { gap: 10px; }
 .asm-prio { padding: 8px 12px; border: 1.5px solid var(--gold-dim); border-radius: 10px; background: rgba(216,178,90,0.12); color: var(--gold2); text-align: center; font-size: 0.95em; }
 .asm-mychip { display: flex; align-items: center; gap: 14px; font-size: 1.25em; }
 .asm-mine { display: flex; flex-direction: column; gap: 10px; align-items: stretch; width: 100%; }
@@ -2203,7 +2207,7 @@ body.touch .rl-seg { min-height: 76px; }
 .asm-gap.top { justify-content: center; color: var(--gold2); }
 .asm-table { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .asm-row { display: grid; grid-template-columns: 3em 1fr 9em 6em 6em; align-items: center; gap: 8px; min-height: 42px; padding: 0 8px; border-radius: 8px; }
-.asm-row.head { min-height: 26px; color: var(--ivory-dim); font-size: 0.85em; }
+.asm-row.head { min-height: 26px; color: var(--ivory-dim); font-size: 0.85em; background: rgba(8,12,24,0.72); }
 .asm-row.me { background: rgba(216,178,90,0.2); box-shadow: inset 4px 0 0 var(--gold2); }
 .asm-row .no { text-align: right; color: var(--ivory-dim); font-variant-numeric: tabular-nums; }
 .asm-row .who { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -2724,7 +2728,7 @@ img.pc-comp { width: 48px; height: 48px; }
 .pc-fx.out { opacity: 0; }
 .pc-fx-title { font-size: 1.5em; font-weight: 800; color: var(--ivory); letter-spacing: .1em; }
 /* パズルの操作の案内（つかむ手） */
-.asm-note { display: flex; align-items: center; gap: 8px; }
+.asm-note { display: flex; align-items: center; gap: 8px; padding: 4px 10px 4px 6px; border-radius: 10px; background: rgba(8,12,24,0.78); color: var(--ivory); }
 img.asm-hand { width: 36px; height: 36px; flex: none; }
 
 /* ---- 手帳を一覧中心に（本人の要望 2026-11-30：タブを押すと一覧で、なるべく全部見える） ---- */
@@ -3181,6 +3185,8 @@ html[lang="en"] .intro-text.react::after { content: '\201D'; }
 .cg-after .cg-rank { grid-template-columns: repeat(2, minmax(290px, 1fr)); }
 /* 最終順位：12 人を 1 列に並べると横画面の高さに収まらず、見出しと 12 位が切れる。公開の画面と同じ 2 列にする */
 .cg-final .cg-rank { display: grid; grid-template-columns: repeat(2, minmax(290px, 1fr)); column-gap: 10px; }
+/* 2 列の順位は縦順（左の列が 1〜5 位、右の列が 6〜10 位。2026-12-21） */
+.cg-after .cg-rank, .cg-final .cg-rank { grid-auto-flow: column; grid-template-rows: repeat(var(--cg-rows, 5), auto); }
 .hs-result { gap: 4px; }
 
 /* 食事に誘う（配膳台。誘える人は明るく、誘えない人は暗く名前だけ。2026-11-30） */
@@ -5880,3 +5886,20 @@ body.fc-hint-act-on .touch-act button { animation: arrivalPulse 1s ease-in-out i
 .cin-wide.cin-splitting .cin-stepper .cin-step { min-height: 32px !important; }
 .cin-wide.cin-splitting .cin-split-head small { line-height: 1.3; }
 .cin-wide.cin-splitting .cin-splitbox { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+/* 支給品の後の「今から自己紹介」：背景の人の列の上でも読めるように、文に下地を敷き、折り返しをそろえる（2026-12-21 通しの確認） */
+.rs.ho .rs-text { max-width: 620px; padding: 10px 18px; border-radius: 12px; border: 1px solid var(--gold-dim); background: rgba(10,14,28,0.84); text-wrap: balance; }
+.rs.ho .rs-title { text-shadow: 0 2px 10px rgba(0,0,0,0.9); }
+
+/* 答えの欄の状態は、区切り（空白・「・」）ごとに折り返す。区切りの中では折らない（2026-12-21 通しの確認） */
+.cin-ltab .cin-ltab-st > span { display: inline-block; white-space: nowrap; }
+/* 点の分け方のボタンは 1 行に 1 つ（2 列だと「もっと欲しい（+1）」「自分の案を出す」が 2 行に折れていた。2026-12-21 通しの確認） */
+.cin-side .cin-ctl > .btn.cin-split-btn { grid-column: 1 / -1; min-height: 42px; white-space: nowrap; }
+/* 最終回答の後の「チームの回答」：色の名前の列を詰めて、答えが語の途中で折れないように。待ちの間のボタンは 1 行に 1 つ（2026-12-21 通しの確認：
+   「チンジャオロー／ス」「1文字教え／る」と折れていた） */
+.cin-vlane b { min-width: 1.6em; flex-shrink: 0; }
+.cin-side:has(.cin-vlanes) .cin-ctl > .btn { grid-column: 1 / -1; white-space: nowrap; }
+/* 1 文が長くて 2 行に折れる時、最後の行が「う。」の 1 字だけにならないように（2026-12-21 通しの確認：生活棟の案内） */
+.dlg-text { text-wrap: pretty; }
+
+/* 時間を進める：行き先（「12:00　クラウン・マッチまで」）を途中で折り返さない。844×390 で「で」だけ次の行に落ちていた（2026-12-21） */
+.skip-dlg .choices .btn { white-space: nowrap; }

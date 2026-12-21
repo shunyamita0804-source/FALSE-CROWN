@@ -808,7 +808,7 @@
    "type": "calc",
    "stage": "calc",
    "title": "1位と組みたい",
-   "q": "1位の主人公と組みたいと言われた。",
+   "q": "1位のあなたと組みたいと言われた。",
    "choices": [
     {
      "id": "welcome",
@@ -951,7 +951,7 @@
    "type": "calc",
    "stage": "friend",
    "title": "狙われている",
-   "q": "主人公を狙う話が出ていると教えられた。",
+   "q": "あなたを狙う話が出ていると教えられた。",
    "choices": [
     {
      "id": "names",
@@ -1303,7 +1303,7 @@
    "type": "special",
    "stage": "calc",
    "title": "二人きりの夜",
-   "q": "部屋には、あなたと{speaker}の二人だけ。",
+   "q": "まわりには誰もいない。あなたと{speaker}の二人だけ。",
    "choices": [
     {
      "id": "honest",

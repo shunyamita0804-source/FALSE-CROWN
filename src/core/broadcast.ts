@@ -129,9 +129,11 @@ export function watchLine(state: GameState, minute: number, pick: <T>(xs: T[]) =
   if (!at.snap) return pick([tr('bc.say.wait1'), tr('bc.say.wait2'), tr('bc.say.wait3')]);
   const st = at.snap.standings;
   const lines = [tr('bc.say.mid1'), tr('bc.say.mid2'), tr('bc.say.mid3')];
+  // 先頭・最下位の話は、点に差がついている時だけ（2026-12-21 通しの確認：全員 0 点なのに「クロエが先頭か」「レックス、苦しいな」と言っていた）
   if (st && st.length) {
-    lines.push(tr('bc.say.lead', { name: name(st[0].id) }));
-    lines.push(tr('bc.say.behind', { name: name(st[st.length - 1].id) }));
+    if (st[0].v > (st[1]?.v ?? -Infinity)) lines.push(tr('bc.say.lead', { name: name(st[0].id) }));
+    if (st.length > 1 && st[st.length - 1].v < st[st.length - 2].v) lines.push(tr('bc.say.behind', { name: name(st[st.length - 1].id) }));
+    if (st[0].v === st[st.length - 1].v) lines.push(tr('bc.say.player', { name: name(pick(b.players)) }));
   } else lines.push(tr('bc.say.player', { name: name(pick(b.players)) }));
   return pick(lines);
 }

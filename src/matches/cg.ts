@@ -14,7 +14,7 @@
  * 順位は 5 ラウンドの合計点。同点はアセンブルパズルで決めた優先順位（init の opts.priority）。無ければ共通決定戦。
  * 得点はこの競技の中だけのもの。所持メダルとは別。
  */
-import type { CharId } from '../data/characters';
+import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import type { Rng } from '../core/rng';
 import PROTO from '../data/day1_proto.json';
 import { skill, sortGroups, type AiCtx, type MatchEngine } from './types';
@@ -517,6 +517,73 @@ function doubleBooks(v: CgView, ctx: AiCtx, gate: Gate, except?: number): boolea
 
 /** 誰についても同じ「ふつうの人の選び方」：期待値に応じて選ぶ人を何度か見直した、公開の条件だけからの見込み */
 const baseCache = new Map<string, Record<Gate, number>>();
+/** 参加者の平均の癖（judge の naive と lam の平均。NPC 20 人の性格・能力から） */
+const BASE_NAIVE = 0.115;
+const BASE_LAM = -0.2;
+/** 迷いの揺れの強さ（judge の正規分布の揺れと、顔ぶれの読みの広がりの両方に掛ける。12-21 に 1→0.6：揺れが大きいと門の点の差より運で選び、定員の門へ均等に流れていた） */
+const SWAY = 0.6;
+/** ふつうの人の読みの広がり（顔ぶれの読みと混ぜる土台なので、人ごとの読みより広めに取る） */
+const BASE_T = 0.8;
+/** 危ない門を好むかの真ん中（性格の risk がこれより上なら好む。0 点を嫌うのがふつうなので 50 より上。12-21 に 50→75） */
+const RISK_MID = 75;
+/** 人柄の読みの強さ（0＝読まない・1＝本当の性格どおりに読む） */
+const IMPRESSION = 0.5;
+
+/** 人ごとの選び方の癖（judge と同じ式）。顔ぶれの読みに使う：誰が賭けに出そうか・誰が守りそうか */
+function leanOf(v: CgView, q: CharId): { lam: number; naive: number; temp: number } {
+  const def = NPC_BY_ID[q as NpcId];
+  const n = v.players.length;
+  const rank = v.rows.find((r) => r.id === q)?.rank ?? n / 2;
+  const left = (v.rounds - v.round) / v.rounds;
+  const pressure = (rank - n * 0.6) / n * (1.2 - left * 0.6);
+  // 人柄は見た目の印象だけで読むので、全員の平均（賭け好き 61・腕 0.54）との差を半分だけ使う。
+  // 丸ごと読むと、賭け好きの 1 人に皆が門を譲り、その人がほぼ毎回勝っていた（12-21 調整）
+  const lam = (61 + ((def?.personality.risk ?? 61) - 61) * IMPRESSION - RISK_MID) / 90 + pressure;
+  const naive = (1 - (0.54 + ((def ? matchSkill('cg', def.stats) : 0.54) - 0.54) * IMPRESSION)) * 0.25;
+  // judge の迷いの揺れ（正規分布）を、選ぶ確率の広がりに直した物
+  const temp = 0.78 * 0.87 * SWAY * (1.2 - pct(def?.personality.rational ?? 50) * 0.5);
+  return { lam, naive, temp };
+}
+
+/**
+ * 顔ぶれから見た、人ごとの門の選ばれ方（公開の条件・順位・その人の人柄から）。
+ * 全員が同じ「ふつうの人」だと読むと、賭けに出る人が何人いても「赤は空いている」と読み、定員の門へ一斉に流れる（12-21 本人「直す」）。
+ * 結果を止める仕組みではなく、読みの直し：点の足りない人・賭けたがる人は、読んだうえで大きい門へ行く
+ */
+const popCache = new Map<string, Record<string, Record<Gate, number>>>();
+function popBase(v: CgView): Record<string, Record<Gate, number>> {
+  const c = v.conf[v.round];
+  const key = `${v.round}|${v.rounds}|${c.red.cap}/${c.red.pts}|${c.blue.cap}/${c.blue.pts}|${c.white}|${v.rows.map((r) => `${r.id}:${r.rank}`).join(',')}|${v.players.join(',')}`;
+  const hit = popCache.get(key);
+  if (hit) return hit;
+  const ids = v.players;
+  const lean = new Map(ids.map((q) => [q, leanOf(v, q)]));
+  const base = baseline(c, ids.length);
+  const p = new Map(ids.map((q) => [q, { ...base }]));
+  for (let it = 0; it < 60; it++) {
+    const nx = new Map<CharId, Record<Gate, number>>();
+    for (const q of ids) {
+      const L = lean.get(q)!;
+      const val: Record<Gate, number> = { red: 0, blue: 0, white: c.white };
+      for (const g of CAPPED) {
+        const P = atMost(ids.filter((x) => x !== q).map((x) => p.get(x)![g]), capOf(c, g) - 1);
+        const pts = ptsOf(c, g);
+        val[g] = pts * P * (1 - L.naive) + pts * 0.75 * L.naive + L.lam * pts * Math.sqrt(P * (1 - P));
+      }
+      const top = Math.max(...GATES.map((g) => val[g]));
+      const w = GATES.map((g) => Math.exp((val[g] - top) / L.temp));
+      const sum = w.reduce((a, b) => a + b, 0);
+      const cur = p.get(q)!;
+      const k = 0.2;
+      nx.set(q, { red: cur.red * (1 - k) + (w[0] / sum) * k, blue: cur.blue * (1 - k) + (w[1] / sum) * k, white: cur.white * (1 - k) + (w[2] / sum) * k });
+    }
+    for (const [q, d] of nx) p.set(q, d);
+  }
+  const out = Object.fromEntries(p) as Record<string, Record<Gate, number>>;
+  if (popCache.size > 300) popCache.clear();
+  popCache.set(key, out);
+  return out;
+}
 export function baseline(c: RoundConf, n: number): Record<Gate, number> {
   // 釣り合い（誰が門を替えても得をしにくい割合）まで見直す。見直しが少ないと、全員が同じ門を「得」と読んで一つの門へ殺到する
   const key = `${n}|${c.red.cap}/${c.red.pts}|${c.blue.cap}/${c.blue.pts}|${c.white}`;
@@ -525,8 +592,14 @@ export function baseline(c: RoundConf, n: number): Record<Gate, number> {
   let p: Record<Gate, number> = { red: 1 / 3, blue: 1 / 3, white: 1 / 3 };
   for (let it = 0; it < 80; it++) {
     const ev: Record<Gate, number> = { red: 0, blue: 0, white: c.white };
-    for (const g of CAPPED) ev[g] = ptsOf(c, g) * atMost(new Array(n - 1).fill(p[g]), capOf(c, g) - 1);
-    const w = GATES.map((g) => Math.exp(ev[g] / 0.8));
+    for (const g of CAPPED) {
+      // ふつうの人も judge と同じ癖で選ぶ（点の大きい門を少し良く見る・危ない門を少し好む）。
+      // 癖を入れずに読むと、全員が「赤は思ったより空いている」と読んで定員の門があふれる（12-21 本人「直す」：満員の門に集まりすぎ）
+      const P = atMost(new Array(n - 1).fill(p[g]), capOf(c, g) - 1);
+      const pts = ptsOf(c, g);
+      ev[g] = pts * P * (1 - BASE_NAIVE) + pts * 0.75 * BASE_NAIVE + BASE_LAM * pts * Math.sqrt(P * (1 - P));
+    }
+    const w = GATES.map((g) => Math.exp(ev[g] / BASE_T));
     const sum = w.reduce((a, b) => a + b, 0);
     const nx = { red: w[0] / sum, blue: w[1] / sum, white: w[2] / sum };
     const k = 0.25;
@@ -585,8 +658,12 @@ function believe(v: CgView, ctx: AiCtx, extra?: { who: CharId; gate: Gate; w: nu
   // （平均ごと動かすと、全員が「定員の門は混む」と読みすぎて小さい門を誰も選ばなくなる）
   const riskyOf = (q: CharId) => v.history.filter((h) => h.picks[q] !== 'white').length / Math.max(1, v.history.length);
   const riskyAvg = v.players.reduce((a, q) => a + riskyOf(q), 0) / n;
+  const pop = popBase(v);
+  // 顔ぶれの読みは観察の上手い人ほど当てにする
+  const popW = 0.5 + obs * 0.5;
   for (const q of others) {
     let d = { ...base };
+    if (pop[q]) for (const g of GATES) d[g] = base[g] * (1 - popW) + pop[q][g] * popW;
     if (v.history.length) {
       const shift = (riskyOf(q) - riskyAvg) * 0.5 * (0.4 + obs * 0.6);
       d = { red: d.red * (1 + shift), blue: d.blue * (1 + shift), white: d.white * (1 - shift) };
@@ -647,7 +724,7 @@ function judge(v: CgView, ctx: AiCtx, extra?: { who: CharId; gate: Gate; w: numb
   // 下位（棟分けで奈落棟に近い）ほど大きく狙い、上位ほど守る。残りのラウンドが少ないほど強く
   const left = (v.rounds - v.round) / v.rounds;
   const pressure = (myRank - n * 0.6) / n * (1.2 - left * 0.6);
-  const lam = (P.risk - 50) / 90 + pressure;
+  const lam = (P.risk - RISK_MID) / 90 + pressure;
   const u = {} as Record<Gate, number>;
   const ev = {} as Record<Gate, number>;
   // 読みの浅い人（戦略・観察が低い）は、混み具合を読み切れず、点の大きい門を実際より良く見る（大きい門に人が集まってあふれやすい）
@@ -701,7 +778,7 @@ function judge(v: CgView, ctx: AiCtx, extra?: { who: CharId; gate: Gate; w: numb
   let bv = -Infinity;
   for (const g of GATES) {
     // 迷いの揺れ：合理的な人ほど小さい
-    const x = u[g] + (noisy ? ctx.rng.gauss(0, (Math.max(ctx.noise, 0.8) * 0.9 + 0.15) * (1.2 - pct(P.rational) * 0.5)) : 0);
+    const x = u[g] + (noisy ? ctx.rng.gauss(0, SWAY * (Math.max(ctx.noise, 0.8) * 0.9 + 0.15) * (1.2 - pct(P.rational) * 0.5)) : 0);
     if (x > bv) { bv = x; best = g; }
   }
   return { best, u, ev };
@@ -1003,12 +1080,21 @@ function planOf(v: CgView, ctx: AiCtx): { gate: Gate; req: CgReq[] } {
   const others = v.players.filter((x) => x !== me);
   const score = (q: CharId) => { const r = ctx.relation(q); return r.like * 0.5 + (r.trust - 40) * 0.6 - r.hostility * 0.8 - r.wary * 0.3 + (ctx.allies.includes(q) ? 25 : 0) + (ctx.pledged?.includes(q) ? 15 : 0) + ctx.rng.gauss(0, 8); };
   const ranked = [...others].sort((a, b) => score(b) - score(a));
+  // 自分の門があふれそうか（読みでの、定員に収まる見込み）。点が足りず大きい門に賭ける人ほど、
+  // 話で門を空けさせようとする（ほかの門へ誘う・組んで別の門へ行かせる・頼む。約束を守るかは本人次第）。12-21 本人：止める仕組みにせずリアルに
+  const b1 = believe(v, ctx);
+  const fitMine = j.best === 'white' ? 1 : evOf(c, b1, j.best).ev / Math.max(1, ptsOf(c, j.best));
+  const myRank = v.rows.find((r) => r.id === me)?.rank ?? v.players.length / 2;
+  const behind = Math.max(0, (myRank - v.players.length * 0.5) / v.players.length);
+  const need = j.best === 'white' ? 0 : Math.min(1.5, (1 - fitMine) * (0.6 + behind * 2));
+  // 自分の門へ来そうな人（聞いた話・読み）。空けさせたい相手
+  const inMyWay = (pool: CharId[]) => [...pool].sort((a, b) => b1.p[b][j.best] - b1.p[a][j.best])[0];
   // 聞く：交渉・観察・主導性の高い人ほど、何人かに行き先を聞く
   const nAsk = Math.round(0.3 + skill(ctx.stats.negotiation) * 1.1 + (P.initiative - 50) / 60 + ctx.rng.next() * 0.8);
   for (const q of ranked.slice(0, Math.max(0, Math.min(3, nAsk)))) req.push({ kind: 'ask', to: q });
   // 提案：自分とその相手の門の組み合わせで、自分の見込み＋相手の見込み（忠誠の分だけ）が最も良いもの
   // 持ちかけ・尊敬されたい（強い動きをしたい）人ほど、自分から作戦を持ちかける
-  const wantPropose = ctx.rng.chance(0.25 + (P.initiative - 50) / 120 + (P.pride - 50) / 200 + (P.loyalty - 50) / 300 + skill(ctx.stats.strategy) * 0.25);
+  const wantPropose = ctx.rng.chance(0.25 + (P.initiative - 50) / 120 + (P.pride - 50) / 200 + (P.loyalty - 50) / 300 + skill(ctx.stats.strategy) * 0.25 + need * 0.2);
   if (wantPropose && ranked.length) {
     const partner = ranked.find((q) => !req.some((x) => x.kind === 'propose' && x.to.includes(q))) ?? ranked[0];
     const coop = (P.loyalty + P.warmth) / 240;
@@ -1027,13 +1113,20 @@ function planOf(v: CgView, ctx: AiCtx): { gate: Gate; req: CgReq[] } {
       const val = mineEv + coop * theirs;
       if (!best || val > best.v) best = { t: { [me]: a, [partner]: bGate }, v: val };
     }
+    // 今のまま（自分は今の考えの門、相手は読みでいちばん行きそうな門）と比べて、良くなる時だけ持ちかける。
+    // 前は「自分＋相手の見込み」を「自分だけの見込み」と比べていて、ほぼ必ず持ちかけ、白に行く人まで定員の門へ誘っていた（12-21）
+    const b0 = believe(v, ctx);
+    const theirNow = GATES.reduce((a, g) => (b0.p[partner][g] > b0.p[partner][a] ? g : a), 'white' as Gate);
+    const status = evOf(c, b0, j.best).ev + coop * evOther(c, b0, partner, theirNow, j.best);
     // 支配欲と主導性の高い人は、3 人での割り振りを持ちかけることがある
     if (best && (P.dominance >= 70 || P.pride >= 80) && P.initiative >= 60 && ranked.length >= 2 && ctx.rng.chance(0.45)) {
       const third = ranked.find((q) => q !== partner)!;
-      const g = best.t[me] === 'red' ? 'blue' : 'red';
-      best.t[third] = c[g as 'red' | 'blue'].cap >= 2 ? g : 'white';
+      const g: Gate = best.t[me] === 'red' ? 'blue' : 'red';
+      // 3 人目も、定員に収まりそうな時だけ定員の門へ（あふれそうなら白）
+      const bel3 = believe(v, ctx, [{ who: partner, gate: best.t[partner], w: 0.6 }]);
+      best.t[third] = c[g as 'red' | 'blue'].cap >= 2 && evOther(c, bel3, third, g, best.t[me]) > c.white ? g : 'white';
       req.push({ kind: 'propose', to: [partner, third], terms: best.t });
-    } else if (best && best.v > j.ev[j.best] * 0.9) req.push({ kind: 'propose', to: [partner], terms: best.t });
+    } else if (best && best.v > status * 1.05 + 0.1) req.push({ kind: 'propose', to: [partner], terms: best.t });
   }
   // 勧める：道徳が低く野心の高い人は、順位の近い相手を、あふれそうな門へ誘う（あるいは自分の門から外させる）
   const sabotage = P.honesty >= 90 ? 0 : pct(P.scheming) * (0.4 + pct(P.ambition) * 0.6) * skill(ctx.stats.acting);
@@ -1053,10 +1146,11 @@ function planOf(v: CgView, ctx: AiCtx): { gate: Gate; req: CgReq[] } {
   }
   // 門を頼む：定員の小さい門へ行くつもりの時、その門へ行くと言っていた人（聞いた話）か順位の近い人に、別の門へ入ってもらう。
   // 競技中の個人間のメダルのやり取りは無し（本人の決定 2026-12-01）なので、maxPieces が 0 の間は無料の頼みだけ
-  const capSmall = j.best !== 'white' && capOf(c, j.best) <= 3;
-  if (capSmall && !req.some((x) => x.kind === 'request') && ctx.rng.chance(CG_DEAL.npcAsk * (0.4 + P.ambition / 100) * (0.5 + skill(ctx.stats.negotiation)))) {
+  const capSmall = j.best !== 'white' && (capOf(c, j.best) <= 3 || fitMine < 0.6);
+  if (capSmall && !req.some((x) => x.kind === 'request') && ctx.rng.chance(Math.min(0.95, CG_DEAL.npcAsk * (0.4 + P.ambition / 100) * (0.5 + skill(ctx.stats.negotiation)) * (1 + need)))) {
     const said = v.heard.filter((hd) => hd.round === v.round && (hd.kind === 'said' || hd.kind === 'terms') && hd.gate === j.best).map((hd) => hd.from);
-    const cand = said.find((q) => !ctx.trueAllies?.includes(q)) ?? ranked.find((q) => rival(v, me, q) && !ctx.trueAllies?.includes(q));
+    const free = ranked.filter((q) => !ctx.trueAllies?.includes(q));
+    const cand = said.find((q) => !ctx.trueAllies?.includes(q)) ?? (need > 0.3 && free.length ? inMyWay(free) : ranked.find((q) => rival(v, me, q) && !ctx.trueAllies?.includes(q)));
     if (cand) {
       const b = believe(v, ctx);
       const alt = GATES.filter((g) => g !== j.best).sort((x, y) => evOther(c, b, cand, y, j.best) - evOther(c, b, cand, x, j.best))[0];
@@ -1079,11 +1173,12 @@ function planOf(v: CgView, ctx: AiCtx): { gate: Gate; req: CgReq[] } {
   const liar = others.find((q) => q !== friend && !ctx.trueAllies?.includes(q) && (v.record[q]?.said ?? 0) > (v.record[q]?.matched ?? 0));
   if (friend && liar && ctx.rng.chance(T.npcWarn * (0.4 + pct(P.warmth) * 0.6))) req.push({ kind: 'warn', to: friend, about: liar });
   // 2 人で誘導：順位の近い人を、あふれそうな門か白へ（自分の門から外す）。素直さ 9 以上はしない
-  if (friend && rivals2.length && P.honesty < 90 && ctx.rng.chance(T.npcSteer * (pct(P.scheming) * 0.7 + pct(P.ambition) * 0.5))) {
-    const b = believe(v, ctx);
+  if (friend && rivals2.length && P.honesty < 90 && ctx.rng.chance(Math.min(0.9, T.npcSteer * (pct(P.scheming) * 0.7 + pct(P.ambition) * 0.5) * (1 + need)))) {
+    const b = b1;
     const crowded = [...CAPPED].filter((g) => g !== j.best).sort((x, y) => evOf(c, b, x).ev / ptsOf(c, x) - evOf(c, b, y).ev / ptsOf(c, y))[0];
     const gate: Gate = crowded && evOf(c, b, crowded).ev / ptsOf(c, crowded) < 0.5 ? crowded : 'white';
-    if (gate !== j.best) req.push({ kind: 'steer', to: friend, about: pickOf(rivals2), gate });
+    // 自分の門があふれそうな時は、その門へ来そうな人を外させる
+    if (gate !== j.best) req.push({ kind: 'steer', to: friend, about: need > 0.3 ? inMyWay(rivals2) : pickOf(rivals2), gate });
   }
   // 組まないで：警戒している順位の近い人と、親しい人を組ませない（支配欲の強い人ほど）
   const foe = rivals2.find((q) => ctx.relation(q).wary >= 30 || ctx.relation(q).hostility > 10);

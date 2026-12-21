@@ -1785,6 +1785,78 @@
   ],
   "cin.talk.ctx.heroMissedPast": [
    "前の問題、そっちが先に当ててたよな？ 約束の答え、来なかったんだけど"
+  ],
+  "chatq.value.q": [
+   "なあ、ここでいちばん大事にしてるのって何？ 勝ち筋か、仲間か"
+  ],
+  "chatq.betray.q": [
+   "裏切られたら、どうする？ 即リベンジ派？"
+  ],
+  "chatq.gamble.q": [
+   "賭けに出るの、好き？ 一発逆転を狙うタイプ？"
+  ],
+  "chatq.lead.q": [
+   "人をまとめるの、得意？ 前で指示出すタイプか？"
+  ],
+  "chatq.spare.q": [
+   "メダル余ったら、どう使う？ 貯める？ 課金する？"
+  ],
+  "chatq.secret.q": [
+   "この館の秘密、気にならねえ？ 隠しステージがありそうでさ"
+  ],
+  "wp.say.full": [
+   "{w}だな。これは確定演出"
+  ],
+  "wp.say.hedge": [
+   "{w}か{w2}。二択まで絞れた"
+  ],
+  "wp.say.dodge": [
+   "それはまだ言えねえな"
+  ],
+  "wp.say.none": [
+   "ヒント待ちだ"
+  ],
+  "wp.say.heard": [
+   "{w}な。メモっとく"
+  ],
+  "wp.say.issuerDodge": [
+   "出題者だからな。答えは言えねえ"
+  ],
+  "wp.say.issuerLie": [
+   "{w}……ってルートもあるかもな"
+  ],
+  "wp.say.issuerHeard": [
+   "{w}な。……フラグか？"
+  ],
+  "wp.say.askHero": [
+   "{you}は何だと思う？"
+  ],
+  "wp.say.askIssuerHero": [
+   "このヒント、どういう狙い？"
+  ],
+  "wp.say.refused": [
+   "そっか。じゃあソロで攻略するわ"
+  ],
+  "wp.say.ask": [
+   "何だと思う？"
+  ],
+  "wp.say.present": [
+   "ヒントはこの二枚な"
+  ],
+  "wp.say.greetSolver": [
+   "どうよ、読めた？"
+  ],
+  "wp.say.greetIssuer": [
+   "何？ 答えは言えねえぞ"
+  ],
+  "wp.mur.think": [
+   "この二枚の共通点は……"
+  ],
+  "wp.mur.locked": [
+   "書いた。あとは結果画面待ち"
+  ],
+  "wp.mur.issuer": [
+   "誰もクリアすんなよ……"
   ]
  }
 }

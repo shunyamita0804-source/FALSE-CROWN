@@ -98,6 +98,8 @@
 .tb-place{height:100%;width:auto;max-width:76px;aspect-ratio:512/900;min-height:0;background:#071326;border:1px dashed #997f4e;border-radius:4px;color:#dfc58a;display:flex;flex-direction:column;align-items:center;font-size:12px;padding:0;flex:none}
 .tb-place>span{height:16px;flex:none}.tb-place .tb-card{flex:1;min-height:0;width:calc(100% - 2px);height:auto}
 .tb-place:not(.placed){justify-content:center;gap:8px}
+/* 「ここに置く」が狭い枠で「ここに置/く」と折れていた（2026-12-21 844×390）：1 行に収める */
+.tb-place:not(.placed)>b{font-size:10px;letter-spacing:-0.5px;white-space:nowrap}
 .tb-footer{position:relative;width:100%;height:44px;justify-content:space-between;font-size:13px;background:#102038}
 .tb-footer .tb-command{width:170px}
 .tb-private-inline>div{width:auto;max-width:100px;height:100%;display:flex;flex-direction:column;align-items:center;aspect-ratio:512/900;text-align:center;font-size:13px}

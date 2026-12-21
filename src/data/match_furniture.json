@@ -1,5 +1,5 @@
 {
-  "note": "競技の時だけ置く家具（本人の指示 2026-11-29：集合・ルール説明中は全員が立つ。旧参加者卓と 12 席への自動着席は外し、机や椅子はそれを使う競技の時だけ置く）。rooms は部屋ごとの対象の家具、matches は競技 ID ごとに置く家具。いまの競技はどれも画面の上で遊ぶので、会場の机を使う競技は無い。 props・colliders は、競技の時だけ置く家具そのもの（furniture.json は取り込みで作り直されるので、ここに分けて持つ）。クラウン・ハイスト（hs）の模型卓と操作卓は建物担当の納品 heist_props_v1（2026-12-01、props/heist/。絵は 2 倍の元絵を表示の大きさに縮めて置く）。影は床（depth 0.9）、操作卓の画面の光は加算でゆっくり明滅（pulse）。 クラウン・テリトリー（ct）の卓は建物②の納品 cm_table_v1（2026-12-02、props/ct/。元絵 480×340 を原寸で置く。2 卓の日は A・B の 2 台、1 卓の日は A だけ＝ct1）。",
+  "note": "競技の時だけ置く家具（本人の指示 2026-11-29：集合・ルール説明中は全員が立つ。旧参加者卓と 12 席への自動着席は外し、机や椅子はそれを使う競技の時だけ置く）。rooms は部屋ごとの対象の家具、matches は競技 ID ごとに置く家具。いまの競技はどれも画面の上で遊ぶので、会場の机を使う競技は無い。 props・colliders は、競技の時だけ置く家具そのもの（furniture.json は取り込みで作り直されるので、ここに分けて持つ）。クラウン・ハイスト（hs）の模型卓と操作卓は建物担当の納品 heist_props_v1（2026-12-01、props/heist/。絵は 2 倍の元絵を表示の大きさに縮めて置く）。影は床（depth 0.9）、操作卓の画面の光は加算でゆっくり明滅（pulse）。 クラウン・テリトリー（ct）の卓は建物②の納品 cm_table_v1（2026-12-02、props/ct/。元絵 480×340 を原寸で置く。2 卓の日は A・B の 2 台、1 卓の日は A だけ＝ct1）。 ワード・ファントム（wp、DAY8）の演台5台は、正式の絵が届くまでホールの立ち飲み卓の絵を仮に使う（2026-12-21）。",
   "noReceptionCounter": [
     "quest",
     "ls"
@@ -11,7 +11,12 @@
       "hs_console",
       "ct_table_a",
       "ct_table_b",
-      "tb_table"
+      "tb_table",
+      "wp_podium_1",
+      "wp_podium_2",
+      "wp_podium_3",
+      "wp_podium_4",
+      "wp_podium_5"
     ]
   },
   "matches": {
@@ -28,6 +33,13 @@
     ],
     "tb": [
       "tb_table"
+    ],
+    "wp": [
+      "wp_podium_1",
+      "wp_podium_2",
+      "wp_podium_3",
+      "wp_podium_4",
+      "wp_podium_5"
     ]
   },
   "props": {
@@ -123,6 +135,96 @@
         "w": 640,
         "h": 320,
         "depth": 812
+      },
+      {
+        "id": "wp_podium_1_shadow",
+        "img": "props/hall/high_table_shadow",
+        "x": 504,
+        "y": 627,
+        "w": 80,
+        "h": 20,
+        "depth": 0.9
+      },
+      {
+        "id": "wp_podium_1",
+        "img": "props/wp/wp_podium",
+        "x": 500,
+        "y": 542,
+        "w": 88,
+        "h": 100,
+        "depth": 637
+      },
+      {
+        "id": "wp_podium_2_shadow",
+        "img": "props/hall/high_table_shadow",
+        "x": 690,
+        "y": 647,
+        "w": 80,
+        "h": 20,
+        "depth": 0.9
+      },
+      {
+        "id": "wp_podium_2",
+        "img": "props/wp/wp_podium",
+        "x": 686,
+        "y": 562,
+        "w": 88,
+        "h": 100,
+        "depth": 657
+      },
+      {
+        "id": "wp_podium_3_shadow",
+        "img": "props/hall/high_table_shadow",
+        "x": 660,
+        "y": 750,
+        "w": 80,
+        "h": 20,
+        "depth": 0.9
+      },
+      {
+        "id": "wp_podium_3",
+        "img": "props/wp/wp_podium",
+        "x": 656,
+        "y": 665,
+        "w": 88,
+        "h": 100,
+        "depth": 760
+      },
+      {
+        "id": "wp_podium_4_shadow",
+        "img": "props/hall/high_table_shadow",
+        "x": 348,
+        "y": 750,
+        "w": 80,
+        "h": 20,
+        "depth": 0.9
+      },
+      {
+        "id": "wp_podium_4",
+        "img": "props/wp/wp_podium",
+        "x": 344,
+        "y": 665,
+        "w": 88,
+        "h": 100,
+        "depth": 760
+      },
+      {
+        "id": "wp_podium_5_shadow",
+        "img": "props/hall/high_table_shadow",
+        "x": 318,
+        "y": 647,
+        "w": 80,
+        "h": 20,
+        "depth": 0.9
+      },
+      {
+        "id": "wp_podium_5",
+        "img": "props/wp/wp_podium",
+        "x": 314,
+        "y": 562,
+        "w": 88,
+        "h": 100,
+        "depth": 657
       }
     ]
   },
@@ -230,6 +332,111 @@
           [
             930,
             840
+          ]
+        ]
+      },
+      {
+        "id": "wp_podium_1_base",
+        "poly": [
+          [
+            509,
+            612
+          ],
+          [
+            579,
+            612
+          ],
+          [
+            579,
+            641
+          ],
+          [
+            509,
+            641
+          ]
+        ]
+      },
+      {
+        "id": "wp_podium_2_base",
+        "poly": [
+          [
+            695,
+            632
+          ],
+          [
+            765,
+            632
+          ],
+          [
+            765,
+            661
+          ],
+          [
+            695,
+            661
+          ]
+        ]
+      },
+      {
+        "id": "wp_podium_3_base",
+        "poly": [
+          [
+            665,
+            735
+          ],
+          [
+            735,
+            735
+          ],
+          [
+            735,
+            764
+          ],
+          [
+            665,
+            764
+          ]
+        ]
+      },
+      {
+        "id": "wp_podium_4_base",
+        "poly": [
+          [
+            353,
+            735
+          ],
+          [
+            423,
+            735
+          ],
+          [
+            423,
+            764
+          ],
+          [
+            353,
+            764
+          ]
+        ]
+      },
+      {
+        "id": "wp_podium_5_base",
+        "poly": [
+          [
+            323,
+            632
+          ],
+          [
+            393,
+            632
+          ],
+          [
+            393,
+            661
+          ],
+          [
+            323,
+            661
           ]
         ]
       }

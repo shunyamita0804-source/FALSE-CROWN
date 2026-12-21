@@ -108,10 +108,15 @@ export function fhHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const a = s.actors[id];
     const goal = { x: b.x + (a.pos.x <= b.x ? -1 : 1), y: b.y };
     const prev = goals.get(id);
-    const at = a.pos.x === goal.x && a.pos.y === goal.y;
+    const at = (a.pos.x === goal.x && a.pos.y === goal.y) || (!!prev && a.pos.x === prev.x && a.pos.y === prev.y && Math.abs(prev.x - b.x) <= 1 && Math.abs(prev.y - b.y) <= 1);
     if (!at && !a.step && (!a.path.length || !prev || Math.abs(prev.x - goal.x) + Math.abs(prev.y - goal.y) > 1)) {
       if (setPathTo(s, a, goal.x, goal.y)) goals.set(id, goal);
-      else if (faceTo) setPathTo(s, a, faceTo.x, faceTo.y + (a.pos.y <= faceTo.y ? -1 : 1));
+      else if (faceTo) {
+        // 横がふさがっている時：反対の横 → 斜め → 上 → 下の順（真下に立つと、人物の絵が相手に重なって相手が隠れる。12-21 通し）
+        const sx = a.pos.x <= b.x ? -1 : 1;
+        const alt = [{ x: b.x - sx, y: b.y }, { x: b.x + sx, y: b.y + 1 }, { x: b.x - sx, y: b.y + 1 }, { x: b.x + sx, y: b.y - 1 }, { x: b.x - sx, y: b.y - 1 }, { x: b.x, y: b.y - 1 }, { x: b.x, y: b.y + 1 }];
+        for (const g of alt) if (setPathTo(s, a, g.x, g.y)) { goals.set(id, g); break; }
+      }
     }
     if (at && !a.step && faceTo) a.pos.dir = dirTo(a.pos.x, a.pos.y, faceTo.x, faceTo.y);
   };

@@ -382,6 +382,17 @@ function chatFullEl(v: CinView, ui: MatchUi): HTMLElement {
 }
 
 
+/**
+ * 候補の賛成の数：暫定に数える「はっきりした賛成」（確信 2 以上）を「賛成 2/3」で出し、確信 1 の支持は別に添える
+ * （2026-12-21 通しの確認：「支持 4」と出ているのに暫定にならず、見出しの「4 人中 3 人の賛成で暫定」と食い違って見えた）
+ */
+function supText(c: CinCand, need: number): string {
+  const all = Object.values(c.support);
+  const sure = all.filter((x) => x >= 2).length;
+  const weak = all.length - sure;
+  return `${t('cin.supSure', { n: sure, need })}${weak ? t('cin.supWeak', { n: weak }) : ''}`;
+}
+
 /** 相談の間の候補（右の列に縦に並べる。押すと支持・反論。2026-12-04 本人の案「右に回答候補と支持数」） */
 function candRows(v: CinView, pick?: (c: CinCand) => void): HTMLElement {
   if (!v.cands.length) return h('div', { class: 'cin-crows dim small' }, t('cin.noCands'));
@@ -389,7 +400,7 @@ function candRows(v: CinView, pick?: (c: CinCand) => void): HTMLElement {
     const mine = c.support[v.self as string] !== undefined;
     const el = h('button', { class: `cin-crow${c.by === v.self ? ' by-me' : ''}${mine ? ' backed' : ''}`, type: 'button', disabled: !pick },
       h('b', null, c.text),
-      h('span', { class: 'cin-crow-n' }, confDots(c.conf), h('small', null, h('span', { class: 'cin-sup' }, t('cin.supN', { n: Object.keys(c.support).length })), c.objections.length ? h('span', { class: 'cin-obj' }, ` ${t('cin.objN', { n: c.objections.length })}`) : null)));
+      h('span', { class: 'cin-crow-n' }, confDots(c.conf), h('small', null, h('span', { class: 'cin-sup' }, supText(c, v.need)), c.objections.length ? h('span', { class: 'cin-obj' }, ` ${t('cin.objN', { n: c.objections.length })}`) : null)));
     if (pick) el.addEventListener('click', () => pick(c));
     return el;
   }));
@@ -605,11 +616,11 @@ function splitCtl(v: CinView, ui: MatchUi, ctl: Child[]): void {
     ui.submit(sp.offer ? ({ t: 'reject', counter: { ...a } } satisfies CinMove) : ({ t: 'offer', alloc: { ...a } } satisfies CinMove));
   };
   if (L.editing || !sp.offer) {
-    ctl.push(button(t('cin.split.send'), send, { kind: 'primary' }));
-    if (sp.offer) ctl.push(button(t('common.cancel'), () => { L.editing = false; ui.rerender(); }, { kind: 'ghost' }));
+    ctl.push(button(t('cin.split.send'), send, { kind: 'primary', cls: 'cin-split-btn' }));
+    if (sp.offer) ctl.push(button(t('common.cancel'), () => { L.editing = false; ui.rerender(); }, { kind: 'ghost', cls: 'cin-split-btn' }));
     return;
   }
-  ctl.push(button(t('cin.split.agree'), () => { Sound.se('confirm'); ui.submit({ t: 'agree' } satisfies CinMove); }, { kind: 'primary' }));
+  ctl.push(button(t('cin.split.agree'), () => { Sound.se('confirm'); ui.submit({ t: 'agree' } satisfies CinMove); }, { kind: 'primary', cls: 'cin-split-btn' }));
   if (canOffer) {
     // もっと欲しい：いまの案から、自分に 1 点（いちばん多い人から）回した対案
     ctl.push(button(t('cin.split.more'), () => {
@@ -618,10 +629,10 @@ function splitCtl(v: CinView, ui: MatchUi, ctl: Child[]): void {
       if (!from) { toast(t('cin.split.cantMore'), 'info'); return; }
       a[from]--; a[me] = (a[me] ?? 0) + 1;
       ui.submit({ t: 'reject', counter: a } satisfies CinMove);
-    }));
-    ctl.push(button(t('cin.split.mine'), () => { L.editing = true; L.alloc = { ...sp.offer!.alloc }; ui.rerender(); }));
+    }, { cls: 'cin-split-btn' }));
+    ctl.push(button(t('cin.split.mine'), () => { L.editing = true; L.alloc = { ...sp.offer!.alloc }; ui.rerender(); }, { cls: 'cin-split-btn' }));
   }
-  ctl.push(button(t('cin.split.reject'), () => ui.submit({ t: 'reject' } satisfies CinMove), { kind: 'ghost' }));
+  ctl.push(button(t('cin.split.reject'), () => ui.submit({ t: 'reject' } satisfies CinMove), { kind: 'ghost', cls: 'cin-split-btn' }));
 }
 
 /** 会議室の前で呼んでいる別チームの人（会いに行くと、預かっている話が聞ける。2026-12-03 本人「部屋に来て呼び出す」） */
@@ -740,9 +751,11 @@ function laneTabs(v: CinView, ui: MatchUi): HTMLElement | null {
       // 丸の中は答えの色の名前、横に「の答え」。合わせて「赤の答え」と読める（2026-12-06 本人：答えは色で呼ぶ。文字数は伏せ字のマスで見える）
       h('span', { class: 'cin-ltab-n' }, t(`cin.lc.${l.lane}`)),
       h('span', { class: 'cin-ltab-b' }, h('small', null, `${t('cin.laneAns')}${l.lane === v.lane && v.pic ? `・${t('cin.kind.sil')}` : ''}`), maskEl(l.mask, sel ? v.giftsIn.map((g) => g.idx) : [])),
-      st ? h('small', { class: 'cin-ltab-st' }, st) : null,
+      // 狭い時は「いまここ・／相談中」「暫定「…」／賛成3/3」の切れ目で折り返す（2026-12-21 通しの確認：「相/談中」「ビンゴゲ/ーム」と語の途中で折れていた）
+      st ? h('small', { class: 'cin-ltab-st' }, (st.match(/[^ ・]+[ ・]?/g) ?? [st]).map((x) => h('span', null, x))) : null,
       // ほかの答えのタブに、まだ見ていない仲間の発言がある
-      !sel && unread[l.lane] ? h('i', { class: 'cin-ltab-new', 'aria-label': t('cin.lane.unread', { n: unread[l.lane] }) }, String(unread[l.lane])) : null);
+      // 決まった答え（○×）の欄には付けない（2026-12-21 通しの確認：正解した赤の欄に、決まった後の話の件数「6」が赤く出ていた）
+      !sel && unread[l.lane] && l.status !== 'solved' && l.status !== 'out' ? h('i', { class: 'cin-ltab-new', 'aria-label': t('cin.lane.unread', { n: unread[l.lane] }) }, String(unread[l.lane])) : null);
     el.addEventListener('click', () => { if (sel) return; setHeroLane(ui, l.lane); Sound.se('select'); ui.rerender(); });
     return el;
   }));

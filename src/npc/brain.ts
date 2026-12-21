@@ -995,7 +995,13 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
         }
       } else if (a.pos.room === b.pos.room) {
         const d = distance(a, b);
-        if (d <= 2) {
+        // 主人公の真下（1 マス下）に着いてしまった時は、話し出す前に左右の隣へ 1 歩ずれる（絵が主人公に重なるため）
+        const under = b.id === 'hero' && d <= 1 && a.pos.x === b.pos.x && a.pos.y === b.pos.y + 1 && !a.step ? heroSideTile(state, a, b) : null;
+        if (d === 0 && b.id === 'hero' && !a.step && sidestep(state, a, b.pos.x, b.pos.y)) {
+          // 主人公と同じマスに重なった（主人公が近づいてきた等）：となりのマスへずれてから話す（重なったまま話し始めない。2026-12-21）
+        } else if (under) {
+          if (!a.path.length) setPathTo(state, a, under.x, under.y);
+        } else if (d <= 2) {
           a.path = [];
           if (b.id === 'hero') {
             // 雑談で来た人は、主人公が歩いている間は声をかけない（立ち止まるまで少し待ち、待ちきれなければやめる。歩けなくならないように）
@@ -1059,8 +1065,13 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
             }
           }
         } else if (!a.path.length && !a.step) {
-          setPathTo(state, a, b.pos.x, b.pos.y);
-          if (a.path.length) a.path.pop(); // 隣で止まる
+          // 主人公へは、空いていれば左右の隣へ歩く（真下に立つと、人物の絵が主人公に重なって主人公が隠れる。12-21 通し：アレンが真下に立って話した）
+          const side = b.id === 'hero' ? heroSideTile(state, a, b) : null;
+          if (side) setPathTo(state, a, side.x, side.y);
+          else {
+            setPathTo(state, a, b.pos.x, b.pos.y);
+            if (a.path.length) a.path.pop(); // 隣で止まる
+          }
         }
       } else if (!a.route.length && !a.step) {
         if (!setRouteTo(state, a, b.pos.room)) a.goal = undefined;
@@ -1108,6 +1119,8 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
         // 持ちかけが無ければ、話題を持ってきた雑談として話す（core/approachChat.ts）
         events.push({ type: 'approach', npc: id, other: 'hero', proposal: p ?? undefined, chat: !p || undefined });
       }
+    } else if (a.goal?.note === 'watch' && a.pos.room === 'dining' && !a.step && !a.path.length && !a.route.length && walkedIn(a) && watchShift(state, a, rng)) {
+      // 主人公のすぐ下（手前）に着いてしまった：絵が主人公に重なるので、空いている観戦の場所へ移る（2026-12-21 DAY7 の速報でアレンが主人公を隠していた）
     } else if (a.goal?.note === 'watch' && a.pos.room === 'dining' && !a.step && !a.path.length && !a.route.length && walkedIn(a)) {
       // モニターの前に着いた：しばらく観戦する（速報が終わる 19:00 には自由時間ごと終わる）
       const k = `bcw:${state.day}:${id}`;
@@ -1211,3 +1224,38 @@ export function fastForward(state: GameState, ms: number): void {
     tickToilets(state, step);
   }
 }
+
+/** 主人公と同じマスにいる人を、となりの通れるマスへ 1 歩ずらす（ずらせたら true） */
+function sidestep(state: GameState, a: Actor, x: number, y: number): boolean {
+  for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]] as const) {
+    if (setPathTo(state, a, x + dx, y + dy) && a.path.length) return true;
+  }
+  a.path = [];
+  return false;
+}
+
+/** 主人公の左右の隣で、歩いて行ける空いたマス（近い方から）。無ければ null（12-21：真下に立つと絵が重なる） */
+function heroSideTile(state: GameState, a: Actor, hero: Actor): { x: number; y: number } | null {
+  const grid = collisionOf(state, hero.pos.room);
+  const occ = occupiedSet(state, hero.pos.room, a.id);
+  const cands = [{ x: hero.pos.x - 1, y: hero.pos.y }, { x: hero.pos.x + 1, y: hero.pos.y }]
+    .sort((p, q) => Math.abs(p.x - a.pos.x) + Math.abs(p.y - a.pos.y) - (Math.abs(q.x - a.pos.x) + Math.abs(q.y - a.pos.y)));
+  for (const c of cands) if (grid[c.y]?.[c.x] === false && !occ.has(`${c.x},${c.y}`)) return c;
+  return null;
+}
+
+/** 観戦の場所に着いた時、主人公のすぐ下（1 マス手前）に立っていたら、空いている別の観戦の場所へ歩き直す（1 度だけ）。歩き直したら true */
+function watchShift(state: GameState, a: Actor, rng: Rng): boolean {
+  const hero = state.actors.hero;
+  if (hero.pos.room !== a.pos.room || a.pos.x !== hero.pos.x || a.pos.y !== hero.pos.y + 1) return false;
+  const k = `bcwShift:${state.day}:${a.id}`;
+  if (state.flags[k]) return false;
+  state.flags[k] = true;
+  const grid = collisionOf(state, a.pos.room);
+  const occ = occupiedSet(state, a.pos.room, a.id);
+  const free = WATCH_SPOTS.filter((p) => grid[p.y]?.[p.x] === false && !occ.has(`${p.x},${p.y}`) && !(p.x === hero.pos.x && p.y === hero.pos.y + 1));
+  if (!free.length) return false;
+  const spot = rng.pick([...free]);
+  return setPathTo(state, a, spot.x, spot.y);
+}
+

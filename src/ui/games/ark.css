@@ -628,3 +628,6 @@
 }
 /* Viewport dimensions must be converted to the game's logical UI size. */
 .ark-terminal .ark-tablet-content { max-height:calc(100vh / var(--ui-scale,1) - 280px); }
+/* 説明の図の下の文：幅を決めて折り返す（2026-12-21 通しの確認：幅が決まっておらず 1 行に伸び、画面に合わせて縮んで字が読めないほど小さかった） */
+.ark-guide-demo { max-width: 640px; }
+.ark-guide-demo > p { max-width: 640px; margin: 0; font-size: 22px; line-height: 1.55; text-align: center; text-wrap: pretty; }

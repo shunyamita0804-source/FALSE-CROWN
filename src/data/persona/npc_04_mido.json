@@ -1788,6 +1788,78 @@
   ],
   "cin.talk.ctx.heroMissedPast": [
    "前の問題、そっちが先に当てていたな。約束の答えは来なかった"
+  ],
+  "chatq.value.q": [
+   "ここで一番大事にしているものは何だ？"
+  ],
+  "chatq.betray.q": [
+   "裏切られたら、どうする？ 損をしたまま黙っているか？"
+  ],
+  "chatq.gamble.q": [
+   "賭けに出るのは好きか？"
+  ],
+  "chatq.lead.q": [
+   "人をまとめるのは得意か？ 私は、仕切る側に回ることが多いが"
+  ],
+  "chatq.spare.q": [
+   "メダルが余ったら、どう使う？ 使い道で、人の値打ちが分かる"
+  ],
+  "chatq.secret.q": [
+   "この館の秘密が気にならないか？"
+  ],
+  "wp.say.full": [
+   "{w}だ。私の読みに外れはない"
+  ],
+  "wp.say.hedge": [
+   "{w}か{w2}だ。どちらかに絞れ"
+  ],
+  "wp.say.dodge": [
+   "教えて私に何の得がある"
+  ],
+  "wp.say.none": [
+   "ヒントが出てからだ"
+  ],
+  "wp.say.heard": [
+   "{w}か。覚えておこう"
+  ],
+  "wp.say.issuerDodge": [
+   "出題者だ。答えは言わん"
+  ],
+  "wp.say.issuerLie": [
+   "{w}……と読む者もいるだろうな"
+  ],
+  "wp.say.issuerHeard": [
+   "{w}か。……ふむ"
+  ],
+  "wp.say.askHero": [
+   "{you}はどう読んだ。言ってみろ"
+  ],
+  "wp.say.askIssuerHero": [
+   "この二枚の意図を説明してもらおう"
+  ],
+  "wp.say.refused": [
+   "そうか。なら構わん"
+  ],
+  "wp.say.ask": [
+   "どう読む"
+  ],
+  "wp.say.present": [
+   "ヒントはこの二枚だ"
+  ],
+  "wp.say.greetSolver": [
+   "読めたか。手短に頼む"
+  ],
+  "wp.say.greetIssuer": [
+   "何だ。答えは言わんぞ"
+  ],
+  "wp.mur.think": [
+   "……筋は見えている"
+  ],
+  "wp.mur.locked": [
+   "決めた。あとは結果だ"
+  ],
+  "wp.mur.issuer": [
+   "誰も届くな……"
   ]
  }
 }

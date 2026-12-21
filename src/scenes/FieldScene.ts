@@ -12,6 +12,7 @@ import { cellPlates, gateOpen, isCellRoom } from '../world/cells';
 import Phaser from 'phaser';
 import { G } from '../app/game';
 import { arrivalName } from '../app/arrival';
+import { splitSentences, unquote } from '../ui/lineSeq';
 import { isMeetingRoom } from '../world/meeting';
 import { assetFile, availableAssets, bodyScale, CHAR_FOOT, CHAR_H, CHAR_SCALE, CHAR_W, charFolder, isHeroJobFolder, TILE } from '../assets/registry';
 import { SHEET_KEY } from './BootScene';
@@ -40,7 +41,8 @@ import { face4, keysVector, type Vec } from '../input/stick';
 import { WALK_LINGER_MS, walkFrame } from '../world/walk';
 import standAlign from '../data/stand_align.json';
 import { reviewIds } from '../dev/review';
-import { markWearSeen, nightPatternOf, nightWearPattern } from '../ui/art';
+import { SPECIAL_WEAR, markWearSeen, nightPatternOf, nightWearPattern } from '../ui/art';
+import { heroWearingNight } from '../core/nightCircle';
 import { RECEPTION, deskSessionOn, receptionStatus } from '../world/reception';
 import { SNEAK, SNEAK_CAMS, SNEAK_GOALS, camFan, camSees, sneakOf } from '../core/sneak';
 import { sneakBuddyLines } from '../core/lifeLate';
@@ -140,6 +142,32 @@ const SNEAK_ART = {
 interface SneakArt {
   cams?: Phaser.GameObjects.Image[]; stuns?: Phaser.GameObjects.Image[]; alertBase?: Phaser.GameObjects.Image; alertRing?: Phaser.GameObjects.Image; listenRing?: Phaser.GameObjects.Image; listenBase?: Phaser.GameObjects.Image;
   marks: Map<string, Phaser.GameObjects.Image[]>; arc: Record<string, number>;
+}
+
+/**
+ * 頭の上の吹き出しは 1 文ずつ出す（2026-12-21 通しの確認：インサイトの相談で「…4文字ですね。まずは…出し合いましょう」が
+ * 1 つの吹き出しに横一列で並び、画面の幅を超えて両端が切れていた。台詞は 1 つの箱に 1 文の決まり）。
+ * 出ている時間を文の長さで分け、順に切り替える。長く出し続ける吹き出しは 1 文あたり 2.2 秒以上で進めて最後の文で止める
+ */
+const bubbleSeen = new WeakMap<object, number>();
+function bubbleNow(b: { text: string; from?: number; until: number }, now: number): string {
+  if (b.text.startsWith('§')) return b.text;
+  // 頭の上の吹き出しは、それだけで台詞と分かるので外側の「」は付けない（ほかの吹き出しと形をそろえる）
+  const text = unquote(b.text);
+  if (text.length < 12) return text;
+  const parts = splitSentences(text);
+  if (parts.length < 2) return text;
+  let start = bubbleSeen.get(b);
+  if (start === undefined) { start = Math.max(now, b.from ?? now); bubbleSeen.set(b, start); }
+  const total = b.until - start;
+  const chars = parts.reduce((n, x) => n + x.length, 0);
+  let t = now - start;
+  for (let i = 0; i < parts.length - 1; i++) {
+    const ms = total > 60_000 ? Math.max(2200, parts[i].length * 140) : (total * parts[i].length) / chars;
+    if (t < ms) return parts[i];
+    t -= ms;
+  }
+  return parts[parts.length - 1];
 }
 
 export class FieldScene extends Phaser.Scene {
@@ -429,17 +457,29 @@ export class FieldScene extends Phaser.Scene {
       if (m) { this.load.spritesheet(`${SHEET_KEY[m[1]]}:${folder}`, `assets/${file}`, { frameWidth: CHAR_W * 2, frameHeight: CHAR_H * 2 }); n++; }
     }
     if (!n) { st.set(folder, 'failed'); return; }
-    this.load.once(Phaser.Loader.Events.COMPLETE, () => st.set(folder, this.textures.exists(`char:${folder}`) ? 'ready' : 'failed'));
+    // 歩く絵の無い服（恋人の特別な一着 night_d/ は立つ・座るだけ）は、待機の絵があれば使える
+    this.load.once(Phaser.Loader.Events.COMPLETE, () => st.set(folder, this.textures.exists(`char:${folder}`) || this.textures.exists(`stand:${folder}`) ? 'ready' : 'failed'));
     this.load.start();
   }
   private folderOf(id: CharId): string {
     const s = G.state!;
     const folder = charFolder(id, s.hero.gender);
-    if (!isHeroJobFolder(folder)) return id === 'hero' ? folder : this.nightFolder(id, folder);
-    const st = this.heroSheets.get(folder);
-    if (st === 'ready') return folder;
-    if (!st) this.loadSheets(folder, this.heroSheets);
-    return `hero_${s.hero.gender}`;
+    if (id !== 'hero') return this.nightFolder(id, folder);
+    let base = folder;
+    if (isHeroJobFolder(folder)) {
+      const st = this.heroSheets.get(folder);
+      if (!st) this.loadSheets(folder, this.heroSheets);
+      if (st !== 'ready') base = `hero_${s.hero.gender}`;
+    }
+    return heroWearingNight(s) ? this.heroNightFolder(base) : base;
+  }
+  /** 主人公の部屋着の絵（characters/<フォルダ>/night_a/、2026-12-21 依頼）。読み終わる前・絵が無い職業は昼の服のまま */
+  private heroNightFolder(base: string): string {
+    const nf = `${base}/night_a`;
+    const st = this.nightSheets.get(nf);
+    if (st === 'ready') return nf;
+    if (!st) this.loadSheets(nf, this.nightSheets);
+    return base;
   }
 
   /**
@@ -478,6 +518,19 @@ export class FieldScene extends Phaser.Scene {
       tonight.add(nf);
       if (!this.nightSheets.has(nf)) this.loadSheets(nf, this.nightSheets);
     }
+    // 恋人の特別な一着（night_d/）：恋人の部屋の場面で着るので、恋人が生活棟にいる夜は先に読んでおく
+    const lover = s.lover?.id;
+    if (lover && s.actors[lover]?.house !== 'prison' && assetFile(`characters/${charFolder(lover, s.hero.gender)}/night_${SPECIAL_WEAR}/stand@2x`)) {
+      const nf = `${charFolder(lover, s.hero.gender)}/night_${SPECIAL_WEAR}`;
+      tonight.add(nf);
+      if (!this.nightSheets.has(nf)) this.loadSheets(nf, this.nightSheets);
+    }
+    // 主人公も（生活棟の時だけ。部屋着の絵が無い職業は failed になり昼の服のまま）
+    if (s.actors.hero?.house !== 'prison') {
+      const nf = `${charFolder('hero', s.hero.gender)}/night_a`;
+      tonight.add(nf);
+      if (!this.nightSheets.has(nf)) this.loadSheets(nf, this.nightSheets);
+    }
     this.nightKeep = tonight;
     this.evictNightSheets(tonight);
   }
@@ -508,6 +561,8 @@ export class FieldScene extends Phaser.Scene {
     const folder = this.folderOf(id);
     const key = `char:${folder}`;
     if (this.textures.exists(key)) return key;
+    // 歩く絵の無い服（night_d/）は待機の絵で作る（仮の絵を作ると、その後も仮の絵が歩く絵として残るため）
+    if (this.textures.exists(`stand:${folder}`)) return `stand:${folder}`;
     const def = id === 'hero' ? null : NPC_BY_ID[id as NpcId];
     const pal = def ? def.palette : HERO_PALETTES[s.hero.gender];
     const gender = def ? def.gender : s.hero.gender;
@@ -780,7 +835,7 @@ export class FieldScene extends Phaser.Scene {
     // 奈落棟の房：持ち主が変わった時も描き直す（格子の扉の開け閉めは描き直さず、updateCellDoors で動かす）
     if (isCellRoom(room.id)) refreshHomes(s);
     const cells = cellPlates(s, room.id).map((c) => c.owner ?? '').join(',');
-    return [...keys].map((k) => (s.flags[k] ? 1 : 0)).join('') + (s.phase === 'night' ? 'n' : 'd') + plates + '|' + cells;
+    return [...keys].map((k) => (s.flags[k] ? 1 : 0)).join('') + (s.phase === 'night' ? 'n' : s.phase === 'curfew' ? 'c' : 'd') + plates + '|' + cells;
   }
 
   /** 建物改修の家具の絵のキー（後ろの絵、前の絵、扉の開閉） */
@@ -849,6 +904,8 @@ export class FieldScene extends Phaser.Scene {
     }
     // 受付係など、動かない係員（受付台の rear と foreground の間＝depth に立つ。待機の絵の正面 1 コマ。絵は加工しない）
     for (const st of f.staff ?? []) {
+      // 奈落棟の看守は、消灯の点呼の後は詰所を離れる（奈落棟の脱獄の仮の決め、2026-12-21。story/escape.ts）
+      if (st.id === 'guard' && G.state?.phase === 'curfew') continue;
       const folder = st.img.split('/')[1];
       const sit = st.pose === 'sit';
       const key = `${sit ? 'sit' : 'stand'}:${folder}`;
@@ -1594,9 +1651,9 @@ export class FieldScene extends Phaser.Scene {
       this.marks.push(lab);
       this.plates.push({ lab, back, a: 1 });
     }
-    // 奈落棟の房：番号と持ち主の名前を、格子の前にプログラムで表示する
+    // 奈落棟の房：持ち主の名前を、格子の前にプログラムで表示する（番号は格子の入口の上の番号札の絵。2026-12-21 から名札に番号を重ねない）
     for (const c of cellPlates(s, room.id)) {
-      const name = `${c.no}　${c.owner === 'hero' ? t('door.mine') : c.owner ? shortName(s, c.owner) : t('door.vacant')}`;
+      const name = c.owner === 'hero' ? t('door.mine') : c.owner ? shortName(s, c.owner) : t('door.vacant');
       // 上の列の房は、廊下より上（房の中の立つ位置が、外の立つ位置より上）。名札は格子の高さに出す
       const upper = c.y > (furnitureOf(room.id)?.cells.find((x) => x.id === c.cell)?.inside[1] ?? 0);
       const [lx, ly] = c.label ?? [c.x, c.y + (upper ? -56 : 48)];
@@ -2075,7 +2132,7 @@ export class FieldScene extends Phaser.Scene {
         } else v.over?.setVisible(false);
         v.shadow.setVisible(false);
         v.label.setPosition(seat.hip[0], seat.hip[1] - (SEAT_HIP_Y - 8) * CHAR_SCALE * bk).setDepth(8700);
-        if (a.bubble && a.bubble.until > s.simTime && (a.bubble.from ?? 0) <= s.simTime) v.bubble.setText(a.bubble.text).setPosition(seat.hip[0], seat.hip[1] - (SEAT_HIP_Y + 4) * CHAR_SCALE * bk - 10).setDepth(8701).setVisible(true);
+        if (a.bubble && a.bubble.until > s.simTime && (a.bubble.from ?? 0) <= s.simTime) v.bubble.setText(bubbleNow(a.bubble, s.simTime)).setPosition(seat.hip[0], seat.hip[1] - (SEAT_HIP_Y + 4) * CHAR_SCALE * bk - 10).setDepth(8701).setVisible(true);
         else v.bubble.setVisible(false);
         v.lastX = NaN;
         continue;
@@ -2102,6 +2159,8 @@ export class FieldScene extends Phaser.Scene {
       const folder = this.folderOf(a.id);
       const standKey = `stand:${folder}`;
       const walkKey = `char:${folder}`;
+      // 歩く絵の無い服（恋人の特別な一着 night_d/、場面の間は止まっている）：歩きの代わりに待機の絵
+      const still = !this.textures.exists(walkKey) && this.textures.exists(standKey);
       const row = DIR_ROW[pose ? pose.dir : a.pos.dir];
       // 斜めの歩き・待機の絵（walk_diag@2x・stand_diag@2x）がある人：斜めに 1 マス進む間は斜めの歩き、
       // 止まった後も向きが変わるまでは斜めの待機。縦横に進んだ・向きを変えた（話しかけられた等）ら普通の絵に戻す
@@ -2122,7 +2181,7 @@ export class FieldScene extends Phaser.Scene {
         v.sprite.setFrame(v.diag * 4 + walkFrame(v.dist));
         v.sprite.setOrigin(CHAR_FOOT.x / CHAR_W, CHAR_FOOT.y / CHAR_H);
         v.sprite.setDisplaySize(CHAR_W * CHAR_SCALE * bk, CHAR_H * CHAR_SCALE * bk);
-      } else if (v.diag !== undefined && walking) {
+      } else if (v.diag !== undefined && walking && !still) {
         // 斜めの歩きの絵がまだ無い人（2026-12-18 フリーター男女・アイドル男）：上下の向きのまま斜めに滑って見えないよう、
         // 斜めに進む間は横向き（右下・右上は右、左下・左上は左）の歩きにする。止まったら斜めの待機（stand_diag）
         if (v.sprite.texture.key !== walkKey) v.sprite.setTexture(walkKey);
@@ -2134,7 +2193,7 @@ export class FieldScene extends Phaser.Scene {
         v.sprite.setFrame(v.diag);
         v.sprite.setOrigin(CHAR_FOOT.x / CHAR_W, CHAR_FOOT.y / CHAR_H);
         v.sprite.setDisplaySize(CHAR_W * CHAR_SCALE * bk, CHAR_H * CHAR_SCALE * bk);
-      } else if (!walking && this.textures.exists(standKey)) {
+      } else if ((!walking || still) && this.textures.exists(standKey)) {
         if (v.sprite.texture.key !== standKey) v.sprite.setTexture(standKey);
         v.sprite.setFrame(row);
         // 待機画像は歩行画像と基準位置（頭部の中心、足元）や大きさが少し違うものがある。
@@ -2161,7 +2220,7 @@ export class FieldScene extends Phaser.Scene {
       const want = a.id === 'hero' ? '' : arrivalName(a.id) ?? NPC_BY_ID[a.id as NpcId].short;
       if (v.label.text !== want) v.label.setText(want);
       v.label.setPosition(px, py - CHAR_H * CHAR_SCALE * bk + 14).setDepth(8700).setVisible(!pose?.inside);
-      if (a.bubble && a.bubble.until > s.simTime && (a.bubble.from ?? 0) <= s.simTime && !pose?.inside) v.bubble.setText(a.bubble.text).setPosition(px, py - CHAR_H * CHAR_SCALE * bk - 10).setDepth(8701).setVisible(true);
+      if (a.bubble && a.bubble.until > s.simTime && (a.bubble.from ?? 0) <= s.simTime && !pose?.inside) v.bubble.setText(bubbleNow(a.bubble, s.simTime)).setPosition(px, py - CHAR_H * CHAR_SCALE * bk - 10).setDepth(8701).setVisible(true);
       else v.bubble.setVisible(false);
     }
     for (const [id, v] of this.actors) {
@@ -2183,11 +2242,27 @@ export class FieldScene extends Phaser.Scene {
    * ・リビング／ゲームホールのスクリーンに掛かる吹き出しは、その人の足元の下に出す
    * ・吹き出しどうしが重なる時は、後の方を少しずらす（頭の上の物は上へ、足元の物は下へ）
    */
+  private padAt = -1e9;
+  private padRects: { left: number; right: number; top: number; bottom: number }[] = [];
   private fitBubbles(): void {
     const vis = [...this.actors.values()].filter((v) => v.bubble.visible && v.bubble.text);
     if (!vis.length) return;
     const b = this.roomId === 'dining' || this.roomId === 'main_arena' ? furnitureOf(this.roomId)?.board : null;
     const PAD = 6;
+    // 画面に重なる操作の輪・ボタン（DOM）の場所を、館内の座標に直す
+    const cam = this.cameras.main;
+    // 画面の上の場所は 0.5 秒ごとに測り直す（毎フレーム測ると描き直しのたびに配置の計算が走る）
+    const now = performance.now();
+    if (now - this.padAt > 500) {
+      this.padAt = now;
+      const cv = this.game.canvas.getBoundingClientRect();
+      this.padRects = [...document.querySelectorAll<HTMLElement>('.touch-stick, .touch-act')].filter((e) => e.offsetParent).map((e) => {
+        const r = e.getBoundingClientRect();
+        return { left: (r.left - cv.left) / cv.width, right: (r.right - cv.left) / cv.width, top: (r.top - cv.top) / cv.height, bottom: (r.bottom - cv.top) / cv.height };
+      });
+    }
+    const wv = cam.worldView;
+    const pads = this.padRects.map((r) => ({ left: wv.x + r.left * wv.width, right: wv.x + r.right * wv.width, top: wv.y + r.top * wv.height, bottom: wv.y + r.bottom * wv.height }));
     type Box = { v: ActorView; x: number; y: number; w: number; h: number; below: boolean };
     const boxes: Box[] = vis.map((v) => {
       const w = v.bubble.displayWidth, h = v.bubble.displayHeight;
@@ -2198,7 +2273,15 @@ export class FieldScene extends Phaser.Scene {
         const hit = v.bubble.x + w / 2 > b.x && v.bubble.x - w / 2 < b.x + b.width && y > b.y && y - h < b.y + b.height + PAD;
         if (hit) { y = v.sprite.y + 10 + h; below = true; }
       }
-      return { v, x: v.bubble.x, y, w, h, below };
+      // 画面の左右の端で切れないように、見えている範囲の中へ寄せる（チーム発表の吹き出しが左端で切れていた。2026-12-21 通しの確認）
+      const view = this.cameras.main.worldView;
+      let x = view.width > w + 8 ? Math.min(Math.max(v.bubble.x, view.x + w / 2 + 4), view.right - w / 2 - 4) : v.bubble.x;
+      // 左下の移動の輪・右下の行動ボタンの下に隠れないように、横へ寄せる（2026-12-21 通しの確認：ココの「よかった……」の頭が輪に隠れていた）
+      for (const r of pads) {
+        if (y < r.top || y - h > r.bottom) continue;
+        if (x - w / 2 < r.right && x + w / 2 > r.left) x = r.left < view.x + view.width / 2 ? Math.max(x, r.right + w / 2 + 4) : Math.min(x, r.left - w / 2 - 4);
+      }
+      return { v, x, y, w, h, below };
     });
     const overlap = (p: Box, q: Box) => Math.abs(p.x - q.x) < (p.w + q.w) / 2 + 2 && p.y - p.h < q.y + 2 && q.y - q.h < p.y + 2;
     // 足元の物は上から順に、頭の上の物は下から順に置いていく
@@ -2210,8 +2293,13 @@ export class FieldScene extends Phaser.Scene {
         if (!o) break;
         bx.y = bx.below ? o.y + bx.h + 2 : o.y - o.h - 2;
       }
+      // 上の帯（時計など）の下に隠れないように
+      const view = this.cameras.main.worldView;
+      const top = view.y + 44 / this.cameras.main.zoom;
+      if (bx.y - bx.h < top) bx.y = top + bx.h;
       placed.push(bx);
       if (bx.y !== bx.v.bubble.y) bx.v.bubble.setY(bx.y);
+      if (bx.x !== bx.v.bubble.x) bx.v.bubble.setX(bx.x);
     }
   }
 
@@ -2538,7 +2626,8 @@ export class FieldScene extends Phaser.Scene {
     const canvas = this.game.canvas.getBoundingClientRect();
     if (!canvas.height || !canvas.width) return [];
     const out: { l: number; r: number; b: number }[] = [];
-    for (const el of document.querySelectorAll('.hud-band, .hall-waits > *, .intro-top > *')) {
+    // 館内の大型スクリーンの板（ui/worldscreen.ts。絵より上の DOM）も、前に立つ人の札を隠すので同じに扱う（2026-12-21：ホールのチーム結成・リビングの速報で名札が消えていた）
+    for (const el of document.querySelectorAll('.hud-band, .hall-waits > *, .intro-top > *, #world-screen.on .ws-inner')) {
       const r = el.getBoundingClientRect();
       if (!r.height || !r.width || r.top > canvas.top + canvas.height * 0.4) continue;
       out.push({
@@ -2762,7 +2851,7 @@ export class FieldScene extends Phaser.Scene {
     G.perf.h = this.scale.gameSize.height;
     // 見張り：会話や確認の画面が無いのに、主人公が「手がふさがっている」ままの時は、3 秒で解く（扉の暗転やノックは 1 秒ほどで終わる）。
     // 何かの取り残しで、歩けないまま時間だけ進む（詰む）のを防ぐ（2026-11-29 本人の指摘）
-    if (G.heroBusy && G.fieldActive && !anyModal() && !document.getElementById('fade')?.classList.contains('on')) {
+    if (G.heroBusy && G.fieldActive && !anyModal() && now >= G.heroHoldUntil && !document.getElementById('fade')?.classList.contains('on')) {
       this.busyMs += dt;
       if (this.busyMs > 3000) { console.warn('[field] heroBusy が取り残されていたので解いた'); G.heroBusy = false; this.busyMs = 0; }
     } else this.busyMs = 0;

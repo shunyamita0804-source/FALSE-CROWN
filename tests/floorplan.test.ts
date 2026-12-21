@@ -36,6 +36,8 @@ describe('館内図', () => {
       if (!FLOORS.includes(r.floor as Floor) || isRetired(r.id) || QUEST.test(r.id) || isPrivateRoom(r.id)) continue;
       // 書斎の奥の隠し金庫室は図面に出さない（見つけた人だけの部屋）
       if (r.id === 'secret_vault') continue;
+      // 奈落棟の脱獄の抜け道（建物の隙間・生活棟の床下）も図面に出さない（自分で掘って見つける道。2026-12-21）
+      if (r.id.startsWith('esc_')) continue;
       expect(planIdOf(r.floor as Floor, r.id), r.id).toBe(r.id);
     }
   });

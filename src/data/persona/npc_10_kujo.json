@@ -1792,6 +1792,78 @@
   ],
   "cin.talk.ctx.heroMissedPast": [
    "前の問題、そっちが先に当てたね。約束の答えは回ってこなかった"
+  ],
+  "chatq.value.q": [
+   "ここで、何をいちばん大事にしてる？"
+  ],
+  "chatq.betray.q": [
+   "裏切られたら、どうする？ やり返すか、降りるか"
+  ],
+  "chatq.gamble.q": [
+   "張るのは好きか？ 大きく勝ちに行くタイプかどうか、聞いておきたい"
+  ],
+  "chatq.lead.q": [
+   "人をまとめるのは得意か？"
+  ],
+  "chatq.spare.q": [
+   "メダルが浮いたら、どう使う？"
+  ],
+  "chatq.secret.q": [
+   "この館の秘密、気にならねえか？"
+  ],
+  "wp.say.full": [
+   "{w}に張る。信じるかはお前次第だ"
+  ],
+  "wp.say.hedge": [
+   "{w}か{w2}だ。どっちに張るかは迷ってる"
+  ],
+  "wp.say.dodge": [
+   "手の内は見せねえ主義でな"
+  ],
+  "wp.say.none": [
+   "札が開くまで待て"
+  ],
+  "wp.say.heard": [
+   "{w}か。覚えとくぜ"
+  ],
+  "wp.say.issuerDodge": [
+   "出題者だ。答えは明かさねえ"
+  ],
+  "wp.say.issuerLie": [
+   "{w}……に張るやつもいるだろうな"
+  ],
+  "wp.say.issuerHeard": [
+   "{w}か。……ふん"
+  ],
+  "wp.say.askHero": [
+   "{you}はどこに張る"
+  ],
+  "wp.say.askIssuerHero": [
+   "この二枚、どういう狙いで切った"
+  ],
+  "wp.say.refused": [
+   "そうか。なら俺の勘で行く"
+  ],
+  "wp.say.ask": [
+   "どこに張る"
+  ],
+  "wp.say.present": [
+   "ヒントはこの二枚だ"
+  ],
+  "wp.say.greetSolver": [
+   "読めたか。ツキはどっちだ"
+  ],
+  "wp.say.greetIssuer": [
+   "何だ。答えは言わねえぞ"
+  ],
+  "wp.mur.think": [
+   "張るか、降りるか……"
+  ],
+  "wp.mur.locked": [
+   "張った。あとはツキ次第だ"
+  ],
+  "wp.mur.issuer": [
+   "誰も届くなよ……"
   ]
  }
 }

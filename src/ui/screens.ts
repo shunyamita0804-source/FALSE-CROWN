@@ -3,6 +3,8 @@
  * ここは表示と入力だけを担当し、勝敗や関係の計算はしない。
  * 手帳には「プレイヤーが知っていること」だけを表示する（NPC の内部値や未発見の情報は出さない）。
  */
+import { ESC_ITEM_ORDER, escItemArt, escItemName } from '../story/escape';
+import { assetUrl } from '../assets/registry';
 import { setPowerSaver } from '../display/viewport';
 import { announceUnlocks, bothMeters } from './friendui';
 import { PRIO_INSIDE, usesTiePriority } from '../core/day1proto';
@@ -59,6 +61,7 @@ const EXTRAS = (openingJson as { extras: Record<string, { name: string; en: stri
 import { loadImage } from './loading';
 import { bgUrl, day12, day12Url, emblemUrl, face, fieldArt, fxBanner, icon, logoUrl, portraitUrl, rankMark, setBust, setHeroGender } from './art';
 import { alertDialog, append, button, choose, clear, closablePanel, closeLayer, closeX, confirmDialog, h, openLayer, panel, toast, type Child, type Layer, setRichText } from './dom';
+import { oneLineParts } from './lineSeq';
 
 const GUIDE = Object.fromEntries((guideJson as { id: string; goal: string; practice: string; attention: string }[]).map((g) => [g.id.toLowerCase(), g]));
 
@@ -332,14 +335,30 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
           body,
           h('div', { class: 'letter-from' }, f.ruby ? h('ruby', null, f.name, h('rt', null, f.ruby)) : f.name, f.rest ? ` ${f.rest}` : ''));
       } else setRichText(text, l.text);
+      // 1 行に収まらない台詞は、文の区切りで分けて押すたびに次の文へ（声は最初に鳴らしたまま。2026-12-19 本人「2行出てるの嫌です」）
+      parts = [l.text];
+      pi = 0;
+      if (!l.letter) {
+        const mine = i;
+        requestAnimationFrame(() => { if (!closed && i === mine && pi === 0) parts = oneLineParts(l.text, text, setRichText); });
+      }
       // 返事かどうかは、この台詞を出す前の番で決める（地の文の後の台詞も、その出来事への返事とみなす）
       reply = isReply(l.speaker);
       speak(l);
       noteTurn(l.speaker);
     };
+    let parts: string[] = [];
+    let pi = 0;
     const next = (auto = false) => {
       if (closed) return;
       if (!auto) Sound.se('click');
+      if (pi < parts.length - 1) {
+        pi++;
+        setRichText(text, parts[pi]);
+        // 声が終わって自動で進む時は、残りの文も読める間を置いてから進む
+        if (auto) { clearTimeout(timer); const mine = i; timer = window.setTimeout(() => { if (!closed && i === mine) next(true); }, readMs(parts[pi])); }
+        return;
+      }
       i += 1;
       if (i >= lines.length) done();
       else show();
@@ -361,8 +380,17 @@ export function showInspect(text: string): Promise<void> {
       closeLayer(layer);
       resolve();
     };
-    const box = h('div', { class: 'dlg-box' }, h('div', { class: 'dlg-text narration' }, text), h('div', { class: 'dlg-next' }, '▼'));
-    layer = openLayer(h('div', { class: 'overlay clear dlg-screen tap-next', onclick: done }, box), { pausesClock: !G.hall && !G.strategy, name: 'inspect', onCancel: done, onKey: (k) => (k === 'a' ? (done(), true) : false) });
+    // 調べた時・食事の結果などの文も、1 つの箱に 1 行ずつ。押すと次の行（2026-12-21 通しの確認：「〜には断られた。」と「一人で食事をとった。〜」が上下 2 行で出ていた）
+    const textEl = h('div', { class: 'dlg-text narration' }, text);
+    const box = h('div', { class: 'dlg-box' }, textEl, h('div', { class: 'dlg-next' }, '▼'));
+    let parts = [text];
+    let pi = 0;
+    const next = () => {
+      if (pi + 1 < parts.length) { pi++; textEl.textContent = parts[pi]; return; }
+      done();
+    };
+    layer = openLayer(h('div', { class: 'overlay clear dlg-screen tap-next', onclick: next }, box), { pausesClock: !G.hall && !G.strategy, name: 'inspect', onCancel: done, onKey: (k) => (k === 'a' ? (next(), true) : false) });
+    requestAnimationFrame(() => { parts = oneLineParts(text, textEl); pi = 0; });
   });
 }
 
@@ -409,6 +437,8 @@ export function hudShow(v: boolean): void {
   const skip = button(h('span', { class: 'hud-skip-l' }, t('hud.skipBtn')), async () => {
     // 行き先を大きな区切りから選ぶ（夕食まで・入浴まで・部屋着の時間まで・消灯まで など。core/clock.ts の skipTargets）
     const s = G.state;
+    // 出来事が始まりかけ（人を集めている途中など）の間は開かない。開くと、選んでいる間に出来事の場面が上に重なる（2026-12-21 奈落棟の点呼）
+    if (G.heroBusy) return;
     const list = s ? skipTargets(s) : [];
     if (list.length <= 1) {
       if (await confirmDialog(t('hud.skipTitle'), t('hud.skipText'), { ok: t('hud.skipOk'), cancel: t('common.cancel') })) G.skipFree();
@@ -417,8 +447,8 @@ export function hudShow(v: boolean): void {
     const pick = await choose<number | null>(t('hud.skipTitle'), t('hud.skipPick'), [
       ...list.map((x, i) => ({ label: t('hud.skipUntil', { time: fmtClock(x.at), what: t(`sched.${x.key}`) }), value: x.end ? -1 : x.at, kind: i === 0 ? 'primary' as const : 'secondary' as const })),
       { label: t('common.cancel'), value: null, kind: 'secondary' as const },
-    ], { cancel: null });
-    if (pick === null || G.state !== s) return;
+    ], { cancel: null, cls: 'skip-dlg' });
+    if (pick === null || G.state !== s || G.heroBusy) return;
     if (pick === -1) G.skipFree();
     else G.skipTo(pick);
   }, { small: true, kind: 'ghost', cls: 'hud-skip' });
@@ -742,6 +772,8 @@ function renderTab(s: GameState, tab: Tab, close: () => void, rerender: () => vo
       const has = (id: string) => (hero.items[id] ?? 0) > 0;
       const sec = (title: string, rows: Child[]) => (rows.length ? h('div', { class: 'entry' }, h('b', { class: 'gold' }, title), ...rows) : null);
       const keys = ['KEY_MIRROR', 'KEY_SERVICE', 'RELEASE_AUTH', 'DOC_CROWN'].filter(has).map((id) => h('div', { class: 'small', style: 'margin-top:4px' }, `・${t(`item.${id}`)}`));
+      // 奈落棟の脱獄の持ち物（針金・古い鍵・石鹸・自作の鍵など。story/escape.ts）
+      for (const id of ESC_ITEM_ORDER.filter(has)) { const art = escItemArt(id); const url = art ? assetUrl(art) : null; keys.push(h('div', { class: 'small', style: 'margin-top:4px;display:flex;align-items:center;gap:8px' }, url ? h('img', { src: url, style: 'width:32px;height:32px;object-fit:contain' }) : '・', escItemName(id))); }
       const letters = LETTERS.filter((l) => has(l.id)).map((l) => h('div', { class: 'small', style: 'margin-top:6px' }, h('b', null, l.title), '　', l.text));
       const ev = EVIDENCE.filter((e) => has(e.id)).map((e) => h('div', { class: 'small', style: 'margin-top:6px' }, h('b', null, e.subject), '　', e.text));
       const docs = has('CORE01') ? [h('div', { class: 'small', style: 'margin-top:6px' }, h('b', null, t('item.CORE01')), '　', CORE01)] : [];

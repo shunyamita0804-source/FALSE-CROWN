@@ -326,3 +326,5 @@
 .ws-tvcm b { font: 700 72px/1 'Cinzel', 'Times New Roman', serif; letter-spacing: 0.08em; color: #f1d58a; text-shadow: 0 0 18px rgba(255,214,120,0.55); }
 .ws-tvcm span { font-size: 40px; font-weight: 700; color: #fff4dc; letter-spacing: 0.12em; }
 .ws-tvcm.ws-projected { opacity: 0.88; mix-blend-mode: screen; }
+/* 1 文だけで 2 行になる時に、最後の行が 1〜2 字だけにならないように（2026-12-21 通しの確認） */
+.tv-tel-text { text-wrap: pretty; }

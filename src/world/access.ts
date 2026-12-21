@@ -5,6 +5,7 @@ import { hallWaiting, WAIT_ROOM } from '../core/hallwait';
 import type { GameState } from '../core/types';
 import { lineText } from '../i18n/data';
 import { ROOMS, isPendingLock, type RoomDef } from './maps';
+import { escapeAllowed, isEscRoom } from '../story/escape';
 
 /**
  * 立入制限（暫定 D-WORLD-01）:
@@ -42,6 +43,8 @@ export function canEnter(state: GameState, who: CharId, roomId: string, lock?: s
   const room = ROOMS[roomId];
   if (!room) return false;
   if (lock && !state.flags[lock]) return false;
+  // 奈落棟の脱獄の抜け道（建物の隙間・生活棟の床下）：消灯後、穴が開通していて、主人公と今夜の相方だけ（story/escape.ts）
+  if (isEscRoom(roomId)) return escapeAllowed(state, who);
   // DAY1 のクラウン・マッチ前の待機（core/hallwait.ts）：全員ゲームホールから出ない。会議室・受付室も使えない
   if (hallWaiting(state)) return roomId === WAIT_ROOM;
   // 男性用・女性用の部屋（トイレ・シャワーの内部）は、その性別の人だけ。
@@ -52,7 +55,7 @@ export function canEnter(state: GameState, who: CharId, roomId: string, lock?: s
   // 消灯（24:00）後は、自分の個室から出られない。生活棟の個室で寝起きする主人公だけは、その夜まだ誰も訪ねていなければ
   // 生活棟の廊下まで出られる（夜の訪問。扉をノックすると、仲のいい人なら入れてくれる。2026-11-30 本人の依頼）
   // 夜の抜け出しの途中（core/sneak.ts）は、廊下・リビングと、リビングの下の部屋（談話室・書斎・遊戯室・玄関ホール）を行き来できる
-  if (state.phase === 'curfew') return roomId === homeOf(state, who) || (who === 'hero' && roomId === NIGHT_HALL && nightOut(state)) || (who === 'hero' && state.sneak?.day === state.day && (roomId === NIGHT_HALL || roomId === SNEAK_ROOM || SNEAK_SIDE.includes(roomId)));
+  if (state.phase === 'curfew') return roomId === homeOf(state, who) || (roomId === 'prison_cells' && isEscRoom(state.actors[who]?.pos.room ?? '')) || (who === 'hero' && roomId === NIGHT_HALL && nightOut(state)) || (who === 'hero' && state.sneak?.day === state.day && (roomId === NIGHT_HALL || roomId === SNEAK_ROOM || SNEAK_SIDE.includes(roomId)));
   // 個室は本人と、本人が招いた相手だけ（v10）
   if (isPrivateRoom(roomId)) {
     const owner = ownerOfRoom(state, roomId);

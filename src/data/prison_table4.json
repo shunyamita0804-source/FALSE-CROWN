@@ -1,5 +1,5 @@
 {
-  "note": "奈落棟（共同牢 prison_cells）の食卓を 4 人掛け（長椅子 2 人ずつ）にする差分（2026-12-03。奈落棟は最大 4 人で、12 人掛けは大きすぎた）。furniture.json は取り込みの道具（import-prison.py）が作り直す納品の 12 人掛けのままで、読み込みの時に world/furniture.ts が当てる。絵は scripts/make-prison-table4.py が今の絵の中央を席 4 つ分（344px）切り抜いて作る。席は 12 人掛けの 3・4 番目（腰 x 1012・1098）をそのまま使い、食卓と長椅子はその真ん中（x 1055）にそろえる。食卓の右端の嘘つきダイスのカップも新しい右端へ（調べる位置は world/maps.ts の cells_dice）。食卓の両脇の空いたマスは歩けるようにする（tileWalk）。",
+  "note": "奈落棟（共同牢 prison_cells）の食卓を 4 人掛け（長椅子 2 人ずつ）にする差分（2026-12-03。奈落棟は最大 4 人で、12 人掛けは大きすぎた）。furniture.json は取り込みの道具（import-prison.py）が作り直す納品の 12 人掛けのままで、読み込みの時に world/furniture.ts が当てる。絵は scripts/make-prison-table4.py が今の絵の中央を席 4 つ分（344px）切り抜いて作る。席は 12 人掛けの 3・4 番目（腰 x 1012・1098）をそのまま使い、食卓と長椅子はその真ん中（x 1055）にそろえる。食卓の右端の嘘つきダイスのカップも新しい右端へ（調べる位置は world/maps.ts の cells_dice）。食卓の両脇の空いたマスは歩けるようにする（tileWalk）。2026-12-21 本人（奈落棟の脱獄イベント）：房の奥の壁は「棚をベッドの上・ランプを壁の上のほう・ベッドの右は何もない壁」に 4 房そろえた（右の空いた壁に掘る穴と布を掛ける）。ランプの光（light_0N）もランプに合わせて動かす。房の格子の入口の上の横木に番号札 1〜4（add、絵は会社の ChatGPT A2 の納品）、鍵掛けは番号つきの絵に替えて縦 113。同日の脱獄の続き：詰所の右の仕切りの扉 esc_guard_door（B1 の納品から扉の所だけを切り抜いた絵。旗 escDoor で開く）と、腰かけの上のろうそく esc_candle（B2。旗 escCandle で消える）を add に足した。",
   "room": "prison_cells",
   "removeSeats": ["dining_upper_1", "dining_upper_2", "dining_upper_5", "dining_upper_6", "dining_lower_1", "dining_lower_2", "dining_lower_5", "dining_lower_6"],
   "props": {
@@ -18,10 +18,33 @@
     "shadow_cell_03_bed": { "x": 1237 },
     "cell_04_bed": { "x": 1610 },
     "shadow_cell_04_bed": { "x": 1607 },
-    "guard_key_board": { "x": 2023 },
+    "guard_key_board": { "x": 2023, "h": 113 },
+    "cell_01_shelf": { "x": 550, "y": 180 },
+    "cell_01_lamp": { "x": 672, "y": 50 },
+    "light_01": { "x": 580, "y": -15 },
+    "cell_02_shelf": { "x": 880, "y": 180 },
+    "cell_02_lamp": { "x": 1042, "y": 50 },
+    "light_02": { "x": 950, "y": -15 },
+    "cell_03_shelf": { "x": 1250, "y": 180 },
+    "cell_03_lamp": { "x": 1412, "y": 50 },
+    "light_03": { "x": 1320, "y": -15 },
+    "cell_04_shelf": { "x": 1620, "y": 180 },
+    "cell_04_lamp": { "x": 1782, "y": 50 },
+    "light_04": { "x": 1690, "y": -15 },
     "sign_hall": { "x": 805, "y": 955, "w": 470, "h": 60 },
-    "sign_match": { "x": 1445, "y": 955, "w": 470, "h": 60 }
+    "sign_match": { "x": 1445, "y": 955, "w": 470, "h": 60 },
+    "conversation_screen": { "door": { "open": "props/prison/conversation_screen_bare", "closed": "props/prison/conversation_screen_1673_888", "initial": "closed", "closedPoly": [], "flag": "escCloth" } }
   },
+  "add": [
+    { "id": "cell_plate_1", "img": "props/prison/cell_plate_1", "x": 620, "y": 396, "w": 30, "h": 30, "depth": 566 },
+    { "id": "cell_plate_2", "img": "props/prison/cell_plate_2", "x": 990, "y": 396, "w": 30, "h": 30, "depth": 566 },
+    { "id": "cell_plate_3", "img": "props/prison/cell_plate_3", "x": 1360, "y": 396, "w": 30, "h": 30, "depth": 566 },
+    { "id": "cell_plate_4", "img": "props/prison/cell_plate_4", "x": 1730, "y": 396, "w": 30, "h": 30, "depth": 566 },
+    { "id": "esc_guard_door", "img": "props/prison/guard_door_closed", "x": 2128, "y": 184, "w": 180, "h": 212, "depth": 380, "door": { "open": "props/prison/guard_door_open", "closed": "props/prison/guard_door_closed", "initial": "closed", "closedPoly": [], "flag": "escDoor" } },
+    { "id": "esc_candle", "img": "ui/escape/esc_candle_dish", "x": 192, "y": 352, "w": 48, "h": 48, "depth": 481, "door": { "open": "props/prison/esc_none", "closed": "ui/escape/esc_candle_dish", "initial": "closed", "closedPoly": [], "flag": "escCandle" } },
+    { "id": "esc_cell_hole", "img": "props/prison/esc_none", "x": 672, "y": 137, "w": 114, "h": 110, "depth": 228, "door": { "open": "props/prison/esc_cell_hole", "closed": "props/prison/esc_none", "initial": "closed", "closedPoly": [], "flag": "escHole" } },
+    { "id": "esc_cell_cloth", "img": "props/prison/esc_none", "x": 663, "y": 146, "w": 129, "h": 102, "depth": 228.5, "door": { "open": "props/prison/esc_cell_cloth", "closed": "props/prison/esc_none", "initial": "closed", "closedPoly": [], "flag": "escHoleCovered" } }
+  ],
   "tileWalk": [[12, 11, 13], [19, 11, 21], [12, 12, 13], [19, 12, 21], [12, 13, 13], [19, 13, 20], [5, 4, 6], [5, 5, 6], [5, 6, 6], [5, 7, 6], [36, 4, 37], [36, 5, 37], [36, 6, 37], [36, 7, 37]],
   "seats": {
     "talk_bench_upper_1": { "a": [2272, 630], "aSrc": [2272, 630], "exit": [2272, 630] },
@@ -38,5 +61,6 @@
   },
   "note2": "2026-12-06 本人の実機の指摘：①房の列の両端の壁を仕切り壁と同じ高さに建て直した（背景 prison_v10、scripts/fix-prison-end-walls.py）ので、古い低い壁の外側の床（左端の横 5・右端の横 37、縦 4〜7）を歩けるようにした（右は本人「赤枠までいけるはず」）。②ベッドが仕切り壁に被っていた → B02〜B04 は右へ 24px、B01 は新しい端の壁との間だけ空ける 8px（横 9 のマスをふさがないため）。寝る位置（anchors）も同じだけ。③看守の詰所の鍵掛けを詰所の真ん中（机と椅子の中心 x 2098）へ。④右端の壁を建て直したので、看守の前の長椅子の左の席の立つ位置（横 36・縦 8）が壁の根元になった → 左隣の横 35・縦 9 から座る。",
   "note3": "2026-12-06 夜（本人の実機「横の仕切りの壁と前のドアの位置の壁が合ってない、B04 の横の壁とベッドが近すぎる」）：背景を prison_v11 に（scripts/fix-prison-end-walls.py）。仕切り壁を手前の柱の組の真ん中へ寄せ（16〜36px 左）、両端の壁も端の柱へ（左 428・右 2208）。ベッドはどの房も左の壁から 33〜36px 空く（B02〜B04 はそのまま、B01 は 540 へ）。ベッドの端に座る席（*_bed_seat）もベッドと同じだけ動かした（前はベッドだけ動いて席が残っていた）。端の壁が内へ寄ったので、横 6 と横 36 の縦 4〜7 は床になった。",
-  "note_signs": "2026-12-06 夜：奈落 1206 の納品の鉄の銘板（470×60）に差し替え、壁に描かれた札（x 810〜1269・1450〜1909、縦 960〜1010）を覆う位置へ（無地 sign_blank も同梱、原本は resources/prison_doors_signs_1206/）。それまで：2026-12-06 名札（ゲームホール・奈落マッチ）を格子戸の上端から、背景に描かれた無地の札（縦 958〜1010）の上へ上げた。正式の絵は奈落 1206 の依頼で、この札の大きさ（470×60）で頼んでいる"
+  "note_signs": "2026-12-06 夜：奈落 1206 の納品の鉄の銘板（470×60）に差し替え、壁に描かれた札（x 810〜1269・1450〜1909、縦 960〜1010）を覆う位置へ（無地 sign_blank も同梱、原本は resources/prison_doors_signs_1206/）。それまで：2026-12-06 名札（ゲームホール・奈落マッチ）を格子戸の上端から、背景に描かれた無地の札（縦 958〜1010）の上へ上げた。正式の絵は奈落 1206 の依頼で、この札の大きさ（470×60）で頼んでいる",
+  "note_escape": "奈落棟の脱獄（2026-12-21、story/escape.ts）：A3 の納品から 1 番の房の奥の壁の穴（旗 escHole）・穴を隠す布（escHoleCovered）・布を外したついたて（escCloth で conversation_screen を差し替え）。原本 resources/ui_original/abyss_escape_1221/A3_*.png、切り出し 3.39 倍＝A3 左の絵の (0,0) が共同牢の (519,19.2)。"
 }

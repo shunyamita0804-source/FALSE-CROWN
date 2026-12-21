@@ -47,3 +47,70 @@ export function lineSeq(text: HTMLElement, menu?: HTMLElement): (lines: string[]
     })();
   };
 }
+
+/** 文の区切り（。！？ と、その後に続く閉じかっこ）で分ける。区切りの無い文はそのまま。色付けの印 [[ ]] の中で切れた時は、印を閉じて次の文で開き直す */
+export function splitSentences(text: string): string[] {
+  const raw = (text.match(/[^。！？!?]+(?:[。！？!?]+[」』）)\]]*|$)/g) ?? [text]).map((x) => x.trim()).filter(Boolean);
+  let open = false;
+  return raw.map((x) => {
+    let y = open ? `[[${x}` : x;
+    const n = (y.match(/\[\[/g)?.length ?? 0) - (y.match(/\]\]/g)?.length ?? 0);
+    open = n > 0;
+    if (open) y += ']]';
+    return y;
+  });
+}
+
+/** 要素の中の文が何行に折り返して見えているか（行の頭の高さの数） */
+function lineCount(el: HTMLElement): number {
+  const r = document.createRange();
+  r.selectNodeContents(el);
+  const tops = [...r.getClientRects()].filter((x) => x.width > 0.5).map((x) => x.top + x.height / 2).sort((a, b) => a - b);
+  if (!tops.length) return 0;
+  const k = el.offsetHeight ? el.getBoundingClientRect().height / el.offsetHeight : 1;
+  const lh = (parseFloat(getComputedStyle(el).fontSize) || 14) * k * 0.6;
+  let n = 1;
+  for (let i = 1; i < tops.length; i++) if (tops[i] - tops[i - 1] > lh) n++;
+  return n;
+}
+
+/**
+ * 箱の 1 行に収まらない台詞を、文の区切りで 1 行ずつに分ける（2 行に折り返して上下に重ならないように。2026-12-19 本人「2行出てるの嫌です。全セリフ」）。
+ * 1 行に収まる文どうしはまとめたまま。1 文だけで 1 行を超える物は分けられないのでそのまま。
+ * el は台詞を入れる要素（画面に付いている時だけ実際に入れて測る）。render は文を入れる関数（色付けの印を使う時は setRichText）。
+ * 戻る時、el の中身は最初の分になっている
+ */
+export function oneLineParts(text: string, el: HTMLElement, render: (el: HTMLElement, x: string) => void = (e, x) => { e.textContent = x; }): string[] {
+  if (text.includes('\n')) return text.split('\n').map((x) => x.trim()).filter(Boolean);
+  if (!el.isConnected || !el.clientWidth) return [text];
+  render(el, text);
+  if (lineCount(el) <= 1) return [text];
+  const parts: string[] = [];
+  let cur = '';
+  for (const s of splitSentences(text)) {
+    if (!cur) { cur = s; continue; }
+    render(el, cur + s);
+    if (lineCount(el) > 1) { parts.push(cur); cur = s; } else cur += s;
+  }
+  if (cur) parts.push(cur);
+  // 色付けの印の閉じ・開き直しがつながった所（]][[）は消す
+  const out = parts.map((x) => x.replace(/\]\]\[\[/g, ''));
+  render(el, out[0]);
+  return out;
+}
+
+/**
+ * oneLineParts を、見えている台詞を書き換えずに測る（同じ見た目の見えない箱を横に置いて測る）。
+ * 今の台詞を出したまま、次に出す台詞を前もって分けたい時に使う
+ */
+export function measureParts(text: string, ref: HTMLElement, render?: (el: HTMLElement, x: string) => void): string[] {
+  if (!ref.isConnected || !ref.clientWidth || !ref.parentElement) return text.split('\n').map((x) => x.trim()).filter(Boolean);
+  const probe = ref.cloneNode(false) as HTMLElement;
+  probe.removeAttribute('id');
+  probe.style.cssText += `;position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;width:${ref.clientWidth}px;height:auto;min-height:0;`;
+  ref.parentElement.append(probe);
+  try { return oneLineParts(text, probe, render); } finally { probe.remove(); }
+}
+
+/** 台詞全体を 1 組のかぎかっこで包んだ文は、かっこを外す（会話の箱は話し手の名前が出ているので、かっこは付けない形にそろえる） */
+export const unquote = (x: string): string => { const m = /^「([^「」]*)」$/.exec(x.trim()); return m ? m[1] : x; };

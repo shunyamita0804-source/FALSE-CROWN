@@ -249,6 +249,27 @@ describe('ゲームホール（v4）', () => {
     expect(hallGateMode(s)).toBe('closing');
   });
 
+  it('鉄格子：主人公が生活棟でも、奈落棟の NPC が会場から奈落棟へ下りる間は開き、下り切ると閉じる（2026-12-21）', () => {
+    const s = freshState(5);
+    s.actors.hero.house = 'living';
+    s.phase = 'house';
+    const id = 'npc_03_kurose';
+    const a = s.actors[id];
+    a.house = 'prison';
+    placeIn(s, id, R, { x: 12, y: 10 });
+    expect(gateWanted(s)).toBe(false);
+    a.goal = { kind: 'goto', room: 'prison_cells', until: s.simTime + 180_000, note: 'toWing' };
+    expect(gateWanted(s)).toBe(true);
+    hallGateMode(s);
+    s.simTime += 700;
+    expect(hallGateMode(s)).toBe('open');
+    const door = ROOMS[R].doors.find((d) => d.id === 'to_prison')!;
+    expect(findPath(collisionOf(s, R), { x: 12, y: 10 }, door.tiles[0], undefined, 20000)).not.toBeNull();
+    placeIn(s, id, 'prison_cells');
+    expect(gateWanted(s)).toBe(false);
+    expect(hallGateMode(s)).toBe('closing');
+  });
+
   it('奈落棟の扉は共同牢と往復できる（中央ホールの鉄扉は共同牢への片道）', () => {
     const s = freshState(6);
     const hero = s.actors.hero;

@@ -1798,6 +1798,78 @@
   ],
   "cin.talk.ctx.heroMissedPast": [
    "前の問題、そっちが先に当ててたよね？ 約束なのに、答え教えてくれなかったじゃん"
+  ],
+  "chatq.value.q": [
+   "ねえねえ、ここでいちばん大事にしてるのって何？"
+  ],
+  "chatq.betray.q": [
+   "誰かに裏切られたら、どうする？ モニカは、ぜったい忘れないけど"
+  ],
+  "chatq.gamble.q": [
+   "賭けに出るのって、好き？"
+  ],
+  "chatq.lead.q": [
+   "人をまとめるの、得意？"
+  ],
+  "chatq.spare.q": [
+   "メダル余ったら、どう使う？"
+  ],
+  "chatq.secret.q": [
+   "この館の秘密、気にならない？ なんか、わくわくするよね"
+  ],
+  "wp.say.full": [
+   "{w}だと思う。ほんとだよ？"
+  ],
+  "wp.say.hedge": [
+   "{w}か、{w2}かな〜"
+  ],
+  "wp.say.dodge": [
+   "それは内緒〜"
+  ],
+  "wp.say.none": [
+   "ヒントが出てからね"
+  ],
+  "wp.say.heard": [
+   "{w}ね。覚えとく。……みんなにも教えちゃおうかな"
+  ],
+  "wp.say.issuerDodge": [
+   "出題者だもん、内緒〜"
+  ],
+  "wp.say.issuerLie": [
+   "{w}……とか、ありそうじゃない？"
+  ],
+  "wp.say.issuerHeard": [
+   "{w}ね〜。ふーん"
+  ],
+  "wp.say.askHero": [
+   "{you}は何だと思う？ モニカに教えて"
+  ],
+  "wp.say.askIssuerHero": [
+   "このヒント、どういうつもり？"
+  ],
+  "wp.say.refused": [
+   "ふーん。じゃあモニカ、自分で考える"
+  ],
+  "wp.say.ask": [
+   "何だと思う？"
+  ],
+  "wp.say.present": [
+   "ヒントはこの二枚〜"
+  ],
+  "wp.say.greetSolver": [
+   "ねえ、見当ついた？"
+  ],
+  "wp.say.greetIssuer": [
+   "なあに？ 答えは内緒だよ〜"
+  ],
+  "wp.mur.think": [
+   "うーん、どれかな〜……"
+  ],
+  "wp.mur.locked": [
+   "書いた！ あとは待つだけ"
+  ],
+  "wp.mur.issuer": [
+   "当てないでね〜……"
   ]
  }
 }

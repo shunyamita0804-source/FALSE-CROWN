@@ -40,6 +40,7 @@ import { NPC_BY_ID, PROFILES, fillNames, type CharId, type NpcId } from '../data
 import { CONFIG } from '../data/config';
 import { getLang, t } from '../i18n/i18n';
 import { tn } from '../npc/speech';
+import { measureParts, unquote } from './lineSeq';
 import type { BrainEvent } from '../npc/brain';
 import { say, type LineKey } from '../npc/lines';
 import { absorb, accuse, commit, dealLabel, describeDeal, evaluate, noteDeal, PAIR_PLEDGE, type Proposal } from '../npc/negotiation';
@@ -137,7 +138,11 @@ function matchGate(slot: MatchSlot): 'none' | 'ownTurn' | 'ok' {
   return 'ownTurn';
 }
 
-type TalkOpts = { event?: BrainEvent; match?: MatchSlot; hallOpening?: boolean; pair?: boolean };
+type TalkOpts = { event?: BrainEvent; match?: MatchSlot; hallOpening?: boolean; pair?: boolean;
+  /** 会話の前に、出来事や反応の話をもう済ませた（呼びかけ「ちょっといい？」を出し直さず、再会のあいさつから。2026-12-21） */
+  spoke?: boolean;
+  /** 会話イベントを流した直後（あいさつ・呼びかけ・職業の一言を出さない） */
+  afterEvent?: boolean };
 
 /** 会話を開いた時の最初の一言（あいさつ）。この声は間引かず毎回鳴らす（2026-12-10 本人「最初の一言・あいさつは必ず出して」） */
 const OPENING_KEYS = new Set<string>(['greeting', 'greetAgain', 'greetWary']);
@@ -152,6 +157,7 @@ const ANY = { any: true } as const;
 export async function talkTo(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
   const ark = (opts.match ?? G.hall?.slot);
   if (ark?.id === 'ark' && isArk2(ark.state) && (ark.state.phase !== 'meeting' || !ark2Player(ark.state, 'hero').alive || !ark2Player(ark.state, npc)?.alive)) { toast('会話は生存者の議論時間だけ行えます', 'info', 1500); return; }
+  let spoke = false;
   if (!opts.match && !G.hall && !G.strategy && !opts.pair && !opts.hallOpening) {
     const was = G.heroBusy;
     G.heroBusy = true;
@@ -175,10 +181,14 @@ export async function talkTo(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       if (cond && !st.flags[`condLine:${st.day}:${npc}`]) {
         st.flags[`condLine:${st.day}:${npc}`] = true;
         await G.ui.playStory([{ speaker: npc, text: fillLine(cond.line), expr: 'sad' }]);
+        spoke = true;
       }
+      spoke ||= reacted || rippled || teased || evented;
+      // 会話イベントを流した直後は、初対面のような職業の一言や呼びかけを挟まない（2026-12-21 DAY6 奈落棟：リチャードの持ちかけを断った直後に「フリーターか。」と始まっていた）
+      if (evented) opts = { ...opts, afterEvent: true };
     } finally { G.heroBusy = was; }
   }
-  return talkInner(npc, opts);
+  return talkInner(npc, spoke ? { ...opts, spoke } : opts);
 }
 
 function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
@@ -223,7 +233,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     holdForTalk(npc, true);
     setVoiceHero(s.hero.gender);
     /** 相手から近づいて話しかけてきた（生活中）：最初に「ねぇねぇ」などの呼びかけ。声が届くまでは文字だけ（2026-11-30 本人の依頼） */
-    const approached = opts.event?.type === 'approach' && !opts.pair;
+    const approached = opts.event?.type === 'approach' && !opts.pair && !opts.spoke;
     let calling = false;
     /** 呼びかけの一言を出した後、持ちかけの話は押してから（incoming の最初で待つ） */
     let callHold = false;
@@ -353,7 +363,9 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       beatGen++;
     };
     /** 1 つの文字列の中の改行ごとに、別の台詞に分ける */
-    const splitLines = (str: string) => str.split('\n').map((x) => x.trim()).filter(Boolean);
+    // 1 行に収まらない台詞は文の区切りで分け、押すたびに次の文へ（2026-12-19 本人「2行出てるの嫌です。全セリフ」）。
+    // 台詞全体のかぎかっこは外す（ほかの台詞はかっこ無しなので、質問の返事などだけ「」付きで出ていた）
+    const splitLines = (str: string) => str.split('\n').map((x) => unquote(x.trim())).filter(Boolean).flatMap((x) => (/^[（(]/.test(x) ? [x] : measureParts(x, text)));
     /**
      * あいさつの後に続ける一言（約束・インサイトの出来事・速報の応援など）：あいさつの声を止めず、押してから次の台詞として出す。
      * 前は字幕を差し替えて声も止めていたので、DAY1 の後などは話しかけても無音になっていた（2026-12-12）
@@ -561,7 +573,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       // 相手からの質問（DAY が進むほど増える。1 日 1 人 1 問）
       const q = !inMatch && !strat ? nextQuestion(s, npc) : null;
       if (q) {
-        const pick = await choose<number | null>(t('chatq.title', { name: def.short }), `「${t(`chatq.${q.id}.q`)}」`, [
+        const pick = await choose<number | null>(t('chatq.title', { name: def.short }), `「${tn(`chatq.${q.id}.q`, npc)}」`, [
           ...q.answers.map((_, i) => ({ label: t(`chatq.${q.id}.a${i}`), value: i as number | null })),
           { label: t('chatq.skip'), value: null },
         ], { cancel: null, pauses: false });
@@ -1310,12 +1322,23 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         if (d) {
           noteDeal(s, d);
           Sound.se(p.payNow ? 'coins' : 'confirm');
-          if (p.kind === 'info_sell' && p.infoId) raw(`「${s.infos[p.infoId].text}」`, 'think');
+          // 自分のいる同盟を教える時は、自分のことを名前で呼ばない（2026-12-21 通しの確認：ココが「ココ・ダニーは同盟を組んでいる。」と言っていた）
+          const sold = p.kind === 'info_sell' && p.infoId ? s.infos[p.infoId] : null;
+          if (sold && sold.tags?.includes('alliance') && sold.about?.includes(npc)) raw(t('talk.selfAlly', { name: def.short, others: sold.about.filter((x) => x !== npc).map((x) => shortName(s, x)).join('・') }), 'think');
+          else if (sold) raw(`「${sold.text}」`, 'think');
           else if (p.kind === 'pledge' && activeDeals(s, 'hero', npc).some((d) => d.kind === 'pledge' && d.note === PAIR_PLEDGE)) raw(pairLine(s, s.day, npc, 'yes'), 'normal');
           else line(p.kind === 'loan' ? 'loan_thanks' : p.kind === 'pledge' ? 'pledge_ok' : 'offer_taken');
           refreshInfo();
         } else line('refuse');
-      } else line('exit');
+      } else {
+        // 断ったら相手は別れを言って立ち去る：押したら会話を閉じる（2026-12-21 通し：アレンの「じゃあな。また後で。」の後もコマンドが残っていた）
+        line('exit');
+        menu.classList.add('beat-wait');
+        const gen = beatGen;
+        const tapped = await waitBeatTap(gen);
+        if (gen === beatGen) menu.classList.remove('beat-wait');
+        if (tapped && !closed) close();
+      }
     };
 
     /** 押すまで待つ（▼ の印。ボタン・× を押した時は進めない。会話が閉じたら終わる） */
@@ -1349,7 +1372,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     const AGAIN_WITHIN = 120;
     const nowM = clockMinutes(s);
     const recent = (v: unknown) => v === true || (typeof v === 'number' && nowM - v < AGAIN_WITHIN);
-    const talkedToday = recent(s.flags[todayKey]) || recent(s.flags[`greet:${s.day}:${npc}`]);
+    const talkedToday = !!opts.spoke || !!opts.afterEvent || recent(s.flags[todayKey]) || recent(s.flags[`greet:${s.day}:${npc}`]);
     s.flags[todayKey] = nowM;
     learn(s, 'hero', `profile_${npc}`, 'self', 1);
     const r0 = rel(s, npc, 'hero');
@@ -1369,7 +1392,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         const slot: CloseSlot = talkedToday ? 'again' : clockMinutes(s) < 600 ? 'morning' : 'hello';
         const gm = !opts.event && !inMatch && !wary && !closeLine(s, npc, slot) && greetLineSrc(s, npc);
         // 初めて 1 対 1 で話した時：主人公の職業を踏まえた一言（core/heroJob.ts。競技中は短い版）
-        const jf = jobFirstLine(s, npc, !!inMatch);
+        const jf = opts.afterEvent ? null : jobFirstLine(s, npc, !!inMatch);
         if (jf) {
           jobShown = jf;
           raw(jf.text, jf.e);
@@ -1437,7 +1460,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     // 生活の時間の会話中は時計を止める（2026-11-30 本人「会話している時は時間流れないようにしよう」）。
     // 競技中の会場・作戦時間の会話は、競技の残り時間を止めない（全員同じ条件で進む）
     layer = openLayer(el, { pausesClock: !inMatch && !G.strategy, name: 'talk', onCancel: () => close() });
-    if (approached) {
+    if (approached && !opts.afterEvent) {
       calling = true;
       stopVoice();
       const greetShown = (text.textContent ?? '').trim();

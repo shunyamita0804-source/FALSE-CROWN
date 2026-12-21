@@ -174,3 +174,5 @@ html.arkc-field .arkc-progress {margin-right:150px;}
 .arkc-countdown b {font-size:46px;color:#ffe08a;min-width:40px;text-align:center;text-shadow:0 2px 8px rgba(0,0,0,.7);}
 .arkc-countdown.tick b {animation:arkc-tick .5s ease-out;}
 @keyframes arkc-tick {from {transform:scale(1.35);} to {transform:scale(1);}}
+/* 結果の「記録」は、画面の縮みでは 7px ほどになり読めなかった（2026-12-21 通しの確認、844×390）。ほかの結果の文に近い大きさに */
+.arkc-final .arkc-log { font-size: 18px; line-height: 1.45; max-height: 170px; }
