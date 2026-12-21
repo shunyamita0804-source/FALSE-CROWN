@@ -1,0 +1,79 @@
+{
+  "_note": "ワード・ファントム（DAY8・5人、docs/wp.md）。approved＝本人の仕様ZIP（2026-12-18）とスレッドの決定（12-21：出題者の点は全員不正解の時だけ）。provisional＝Claude の仮の決め（本人未確認）。npc＝CPU の係数",
+  "approved": {
+    "players": 5,
+    "laps": 2,
+    "faceDown": 20,
+    "hintsPerRank": 6,
+    "hintsToPick": 2,
+    "answerSec": 120,
+    "issuerPoints": {
+      "A": 5,
+      "B": 3,
+      "C": 1
+    },
+    "solverPoints": {
+      "A": 1,
+      "B": 3,
+      "C": 5
+    },
+    "medalCost": 1,
+    "medalAnswers": 2
+  },
+  "provisional": {
+    "_note": "issueSec：出題者が受付で選んで演台へ戻るまで。showRanks：ヒントの A/B/C を回答者にも見せる（12-21 仮）。ticketAtDesk：2件目の回答枠は受付で買う（12-21 仮）。askIssuerOnce：出題者への深い質問は1問に1回",
+    "issueSec": 90,
+    "orderSec": 20,
+    "revealSec": 25,
+    "showRanks": true,
+    "ticketAtDesk": true,
+    "askIssuerOnce": true,
+    "maxAnswerLen": 20
+  },
+  "npc": {
+    "_note": "see＝そのヒントとお題のつながりに気づく見込み（基本＋能力×係数）。strength＝気づいた時の重み。falseLink＝別のお題へ思い違いでつなげる見込み（基本＋能力×係数、能力が高いほど少ない）。phantom＝一覧に無い近くの言葉（同じ札の並びの言葉）を外れの候補に思い浮かべる見込みと強さ（phantomStrength は 基本＋揺れ×乱数−能力×係数 の倍率）",
+    "see": {
+      "A": [
+        0.5,
+        0.45
+      ],
+      "B": [
+        0.28,
+        0.4
+      ],
+      "C": [
+        0.06,
+        0.3
+      ]
+    },
+    "strength": {
+      "A": 1.0,
+      "B": 0.8,
+      "C": 0.6
+    },
+    "falseLink": [
+      0.045,
+      -0.035
+    ],
+    "falseStrength": [
+      0.3,
+      0.75
+    ],
+    "tipWeight": 0.55,
+    "lockEarlyMs": [
+      22000,
+      48000
+    ],
+    "lockLateMs": [
+      60000,
+      108000
+    ],
+    "medalBase": 0.3,
+    "phantomRate": 0.35,
+    "phantomStrength": [
+      0.6,
+      0.6,
+      0.3
+    ]
+  }
+}

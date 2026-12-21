@@ -11,6 +11,7 @@ import { t } from '../i18n/i18n';
 import { noteCoop } from './aftermath';
 import { addFriend, FRIEND, keptTrust } from './friendship';
 import { adjustRel } from './state';
+import { wpSameAnswer } from '../matches/wp';
 import type { GameState } from './types';
 import type { ArkState } from '../matches/ark';
 import { isArk2, type Ark2State } from '../matches/ark_deduction';
@@ -152,4 +153,23 @@ export function applyTbSocial(g: GameState, s: import('../matches/tb').TbState):
   if (s.phase !== 'done' || g.flags[key]) return;
   g.flags[key] = true;
   for (const e of s.evidence) if (g.actors[e.from] && g.actors[e.to]) adjustRel(g, e.to, e.from, { trust: -2, wary: 1 });
+}
+
+/**
+ * ワード・ファントム（docs/wp.md）：相談で伝えた言葉が、公開された本人の答えと食い違っていた（嘘がばれた）時だけ、聞いた人の信頼が下がる。
+ * 出題者の言葉は数えない（出題者は外させるために誘導してよい）。本当の本命を教えて、聞いた人が当てた時は少しありがたく思う
+ */
+export function applyWpSocial(g: GameState, s: import('../matches/wp').WpState): void {
+  const key = `wpSocial:${g.day}`;
+  if (s.phase !== 'done' || g.flags[key]) return;
+  g.flags[key] = true;
+  for (const tl of s.tells) {
+    if (tl.kind === 'issuer' || !g.actors[tl.from] || !g.actors[tl.to]) continue;
+    const r = s.rounds[tl.no];
+    const own = r?.answers[tl.from]?.texts ?? [];
+    if (!own.length) continue;
+    const same = own.some((x) => wpSameAnswer(x, tl.word));
+    if (!same) adjustRel(g, tl.to, tl.from, { trust: -2, wary: 1 });
+    else if (r?.correct?.includes(tl.to)) adjustRel(g, tl.to, tl.from, { like: 1, trust: 1 });
+  }
 }
