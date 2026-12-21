@@ -780,7 +780,7 @@ export class FieldScene extends Phaser.Scene {
     // 奈落棟の房：持ち主が変わった時も描き直す（格子の扉の開け閉めは描き直さず、updateCellDoors で動かす）
     if (isCellRoom(room.id)) refreshHomes(s);
     const cells = cellPlates(s, room.id).map((c) => c.owner ?? '').join(',');
-    return [...keys].map((k) => (s.flags[k] ? 1 : 0)).join('') + (s.phase === 'night' ? 'n' : 'd') + plates + '|' + cells;
+    return [...keys].map((k) => (s.flags[k] ? 1 : 0)).join('') + (s.phase === 'night' ? 'n' : s.phase === 'curfew' ? 'c' : 'd') + plates + '|' + cells;
   }
 
   /** 建物改修の家具の絵のキー（後ろの絵、前の絵、扉の開閉） */
@@ -849,6 +849,8 @@ export class FieldScene extends Phaser.Scene {
     }
     // 受付係など、動かない係員（受付台の rear と foreground の間＝depth に立つ。待機の絵の正面 1 コマ。絵は加工しない）
     for (const st of f.staff ?? []) {
+      // 奈落棟の看守は、消灯の点呼の後は詰所を離れる（奈落棟の脱獄の仮の決め、2026-12-21。story/escape.ts）
+      if (st.id === 'guard' && G.state?.phase === 'curfew') continue;
       const folder = st.img.split('/')[1];
       const sit = st.pose === 'sit';
       const key = `${sit ? 'sit' : 'stand'}:${folder}`;

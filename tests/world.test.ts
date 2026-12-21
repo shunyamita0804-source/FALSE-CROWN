@@ -94,6 +94,8 @@ describe('施設内の歩行（実際の移動処理で確認）', () => {
       if ((isPrivateRoom(id) && id !== 'bedroom_hero') || isRetired(id)) continue;
       // 書斎の隠し本棚の奥（隠し金庫室）は、本棚を開けてから入る。tests/talkstudy.test.ts で開けてから確かめる
       if (id === 'secret_vault') continue;
+      // 奈落棟の脱獄の抜け道（建物の隙間・床下）は、消灯後に穴が開通した奈落棟の夜だけ入れる。tests/escape.test.ts でその夜にして確かめる
+      if (id.startsWith('esc_')) continue;
       const room = ROOMS[id];
       // 男性用・女性用の部屋（トイレ・シャワーの内部）は、その性別の主人公で確かめる
       s.hero.gender = room.gender ?? 'm';
@@ -114,6 +116,8 @@ describe('施設内の歩行（実際の移動処理で確認）', () => {
       if ((isPrivateRoom(id) && id !== 'bedroom_hero') || isRetired(id)) continue;
       for (const d of ROOMS[id].doors) {
         if (isPrivateRoom(d.to) && d.to !== 'bedroom_hero') continue;
+        // 奈落棟の脱獄の抜け道は tests/escape.test.ts（消灯後・開通の夜にして往復を確かめる）
+        if (id.startsWith('esc_') || d.to.startsWith('esc_')) continue;
         // 行き先の部屋が未納品の出入口（奈落棟のトイレ・シャワー）は、仮の行き先へ往復させない（通れないことは tests/prison.test.ts）
         if (isPendingLock(d.lock) && ROOMS[d.to].doors.find((x) => x.id === d.toDoor)?.to !== id) continue;
         const hero = s.actors.hero;

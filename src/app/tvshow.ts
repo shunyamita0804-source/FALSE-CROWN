@@ -287,6 +287,8 @@ function clipOf(s: GameState, hl: Highlight): { view: ClipView; v: V } {
     case 'camVisit': cast = [{ id: 'hero', expr: 'normal' }]; break;
     case 'camVisitNpc': cast = [{ id: hl.a!, expr: 'normal' }]; break;
     case 'camNightNpc': cast = [{ id: hl.a!, expr: 'normal' }]; break;
+    // 奈落棟の脱獄：盗まれた人（生活棟の夜の絵）
+    case 'escTheft': bg = 'living_night'; cast = [{ id: hl.a!, expr: 'surprise' }]; break;
     default: bg = 'studio_wide'; break;
   }
   if (CAM_KINDS.has(hl.kind)) {

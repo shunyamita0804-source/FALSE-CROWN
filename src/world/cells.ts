@@ -94,6 +94,8 @@ export function vacateCell(state: GameState, who: CharId): void {
  * 消灯の間、人が入っている房だけ閉まる。昼間と夜の自由時間、空いている房は開いている。
  */
 export function gateOpen(state: GameState, roomId: string, cellId: string): boolean {
+  // 奈落棟の脱獄（story/escape.ts）：自作の鍵で開けた格子は、その晩は開いたまま
+  if (state.flags[`escGate:${state.day}:${cellId}`]) return true;
   return !(state.phase === 'curfew' && cellOwner(state, roomId, cellId));
 }
 
