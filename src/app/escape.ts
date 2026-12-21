@@ -171,6 +171,7 @@ async function rack(s: GameState): Promise<void> {
 // ---------------- ⑨ 房の奥の壁 ----------------
 
 async function wall(s: GameState): Promise<void> {
+  s.flags.escDraft = true; // 自分で見つけた時も、以後は印を出す
   if (!heroInCellOne(s) || s.actors.hero.pos.room !== CELLS[0]?.room) { await say([t('esc.wall.notMine')]); return; }
   const stage = holeStage(s);
   const knife = hasItem(s, ESC_ITEM.knife);
@@ -281,6 +282,8 @@ export async function escCurfew(): Promise<void> {
   }
   escSync(s);
   if (s.flags.escHoleWay) await say([t('esc.night.hole')]);
+  // 1 番の房で初めて迎える消灯：奥の壁のすき間風。ここで初めて壁の調べる印が出る（12-21 本人：隠し場所の印はきっかけの後）
+  else if (!s.flags.escDraft && heroInCellOne(s) && holeStage(s) === 0) { s.flags.escDraft = true; await say([t('esc.night.draft1'), t('esc.night.draft2')]); }
 }
 
 /** 房の格子（消灯後、自作の鍵で） */

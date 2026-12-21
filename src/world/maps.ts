@@ -90,6 +90,8 @@ export interface InspectDef {
   /** 背景に描かれた物を光らせる範囲（ピクセル。左上 x,y と幅・高さ）。glowIf の印が立っている間だけ光る（オープニングの芳名帳。2026-12-10） */
   glowRect?: [number, number, number, number];
   glowIf?: string;
+  /** このフラグが立つまでは目印（▽）を出さない。調べること自体はできる（奈落棟の脱獄の隠し場所、2026-12-21 本人：きっかけの後に印を出す） */
+  markIf?: string;
   /** 光る目印を出す位置（ピクセル）。省略は立つ床タイルの上。物の絵に重ねたい時に使う（2026-11-29 本人の指摘：談話室の目印が床に浮いていた） */
   mark?: [number, number];
 }
@@ -1078,13 +1080,13 @@ const ROOMS_SRC: RoomSrc[] = [
       {id:'cells_drain',x:4,y:10,mark:[190,640],text:'',event:'drain_look',area:[4,9,4,10]},
       // 奈落棟の脱獄（story/escape.ts・app/escape.ts、2026-12-21 本人の案）
       // 詰所の右の石の仕切りの扉（B1 の絵 props/prison/guard_door_*）。右の床（横 36）に立って左を向く
-      {id:'esc_guard_door',x:36,y:5,mark:[2236,300],text:'',event:'esc_guard_door',area:[35,4,35,6]},
+      {id:'esc_guard_door',x:36,y:5,mark:[2236,300],text:'',event:'esc_guard_door',area:[35,4,35,6],markIf:'drainKeyTaken'},
       // 本棚の前の腰かけの上のろうそく（B2 の絵）。腰かけの手前（縦 7）に立って上を向く
       {id:'esc_candle',x:3,y:7,mark:[216,364],text:'',event:'esc_candle',area:[2,6,4,6]},
       // 会話の一角のついたての布。左（横 33）に立って右を向く
       {id:'esc_cloth',x:33,y:12,mark:[2232,740],text:'',event:'esc_cloth',area:[34,11,35,13]},
       // 1 番の房の奥の壁（ベッドの右の何もない所。穴を掘る・布で隠す・ランプの火で鍵を作る）。消灯後に穴が開いている間は穴の扉が先
-      {id:'esc_wall',x:11,y:3,mark:[720,200],text:'',event:'esc_wall',area:[10,2,11,2],hideIf:'escHoleWay'},
+      {id:'esc_wall',x:11,y:3,mark:[720,200],text:'',event:'esc_wall',area:[10,2,11,2],hideIf:'escHoleWay',markIf:'escDraft'},
       // 消灯後に自作の鍵を持っている時だけ：房の格子（内からも外からも、格子のマスを向いて調べる）
       {id:'esc_gate_1',x:9,y:9,mark:[576,470],text:'',event:'esc_gate_1',area:[9,8,9,8],showIf:'escGateUi'},
       {id:'esc_gate_2',x:15,y:9,mark:[946,470],text:'',event:'esc_gate_2',area:[15,8,15,8],showIf:'escGateUi'},
