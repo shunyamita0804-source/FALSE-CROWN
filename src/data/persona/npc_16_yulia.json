@@ -1797,6 +1797,60 @@
   ],
   "cin.talk.ctx.heroMissedPast": [
    "前の問題、そっちが先に当ててた。約束なのに、答えは来なかった"
+  ],
+  "wp.say.full": [
+   "{w}。たぶん"
+  ],
+  "wp.say.hedge": [
+   "{w}か、{w2}"
+  ],
+  "wp.say.dodge": [
+   "まだ、言えない"
+  ],
+  "wp.say.none": [
+   "ヒント待ち"
+  ],
+  "wp.say.heard": [
+   "{w}。覚えておく"
+  ],
+  "wp.say.issuerDodge": [
+   "出題者だから。言えない"
+  ],
+  "wp.say.issuerLie": [
+   "{w}……かもね"
+  ],
+  "wp.say.issuerHeard": [
+   "{w}。……そう"
+  ],
+  "wp.say.askHero": [
+   "{you}は、何だと思う？"
+  ],
+  "wp.say.askIssuerHero": [
+   "この二枚、どういう意味？"
+  ],
+  "wp.say.refused": [
+   "そう。自分で考える"
+  ],
+  "wp.say.ask": [
+   "何だと思う？"
+  ],
+  "wp.say.present": [
+   "この二枚"
+  ],
+  "wp.say.greetSolver": [
+   "見当、ついた？"
+  ],
+  "wp.say.greetIssuer": [
+   "何？ 答えは言えない"
+  ],
+  "wp.mur.think": [
+   "……"
+  ],
+  "wp.mur.locked": [
+   "書いた"
+  ],
+  "wp.mur.issuer": [
+   "当てないで……"
   ]
  }
 }

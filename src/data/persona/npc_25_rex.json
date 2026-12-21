@@ -1798,6 +1798,60 @@
   ],
   "cin.talk.ctx.heroMissedPast": [
    "前の問題、そっちが先に当ててたよな。約束の答えはどうした"
+  ],
+  "wp.say.full": [
+   "{w}だ。文句あるか"
+  ],
+  "wp.say.hedge": [
+   "{w}か{w2}だろ"
+  ],
+  "wp.say.dodge": [
+   "言うわけねえだろ"
+  ],
+  "wp.say.none": [
+   "ヒントが出てからだ"
+  ],
+  "wp.say.heard": [
+   "{w}な。嘘だったらただじゃおかねえ"
+  ],
+  "wp.say.issuerDodge": [
+   "出題者だぞ。言うわけねえだろ"
+  ],
+  "wp.say.issuerLie": [
+   "{w}……とか思うやつもいるだろうな"
+  ],
+  "wp.say.issuerHeard": [
+   "{w}な。……ふん"
+  ],
+  "wp.say.askHero": [
+   "{you}は何だと思う。言え"
+  ],
+  "wp.say.askIssuerHero": [
+   "このヒント、どういうつもりだ"
+  ],
+  "wp.say.refused": [
+   "そうかよ。勝手にしろ"
+  ],
+  "wp.say.ask": [
+   "何だと思う"
+  ],
+  "wp.say.present": [
+   "ヒントはこの二枚だ"
+  ],
+  "wp.say.greetSolver": [
+   "読めたか"
+  ],
+  "wp.say.greetIssuer": [
+   "何だよ。答えは言わねえぞ"
+  ],
+  "wp.mur.think": [
+   "ちっ、どっちだ……"
+  ],
+  "wp.mur.locked": [
+   "書いた。あとは待つだけだ"
+  ],
+  "wp.mur.issuer": [
+   "誰も当てんじゃねえぞ……"
   ]
  }
 }

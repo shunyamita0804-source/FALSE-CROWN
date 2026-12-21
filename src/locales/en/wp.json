@@ -226,5 +226,6 @@
   "wp.mur.issuer@polite": "当てられませんように…",
   "wp.mur.issuer@stern": "外せ…",
   "wp.mur.issuer@lady": "当てないでほしいわ…",
-  "wp.mur.issuer@elder": "外れてくれんかのう…"
+  "wp.mur.issuer@elder": "外れてくれんかのう…",
+  "wp.pick.colPts": "外れ+{a}／当たり+{b}"
 }

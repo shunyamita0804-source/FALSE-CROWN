@@ -559,8 +559,9 @@ export function wpHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     ready: () => {},
     idleSkip: () => {
       if (!answering()) return null;
-      const doneHero = heroIssuer() || locked('hero');
-      if (!doneHero) return null;
+      // 回答を確定した回答者は待つだけ。出題者は相談に来る人がいるので、来る頃（30 秒）を過ぎて誰も向かっていない時だけ
+      const busyIssuer = heroIssuer() && (elapsed() < 30_000 || wantHero.size > 0 || [...mode.values()].some((m) => m.k === 'consult' && m.to === 'hero') || [...plan.entries()].some(([id, p]) => p.to === 'hero' && !p.consulted && !locked(id)));
+      if (!(heroIssuer() || locked('hero')) || busyIssuer) return null;
       return { key: `wp-skip:${q0}`, what: t('wp.stage.reveal', { n: q0 + 1 }), go: () => { for (const id of npcs) if (id !== issuer()) lockNpc(id); } };
     },
     finish: () => { for (const id of npcs) { const a = s.actors[id]; if (a) a.bubble = undefined; } },

@@ -1787,6 +1787,60 @@
   ],
   "cin.talk.ctx.heroMissedPast": [
    "前の問題、そっちが先に当てていたわよね。教え合う約束だったのに、答えは来なかったわ"
+  ],
+  "wp.say.full": [
+   "{w}よ。根拠は二枚の共通点"
+  ],
+  "wp.say.hedge": [
+   "{w}か{w2}ね。決め手が足りないわ"
+  ],
+  "wp.say.dodge": [
+   "根拠もなく、手の内は見せないわ"
+  ],
+  "wp.say.none": [
+   "ヒントが出るまで、何も言えないわ"
+  ],
+  "wp.say.heard": [
+   "{w}ね。根拠は？……まあ、覚えておくわ"
+  ],
+  "wp.say.issuerDodge": [
+   "出題者よ。答えは言えないわ"
+  ],
+  "wp.say.issuerLie": [
+   "{w}……と読む人もいるでしょうね"
+  ],
+  "wp.say.issuerHeard": [
+   "{w}、ね。根拠は聞かないでおくわ"
+  ],
+  "wp.say.askHero": [
+   "{you}は何だと思う？ 根拠も一緒に"
+  ],
+  "wp.say.askIssuerHero": [
+   "この二枚を選んだ根拠を聞かせて"
+  ],
+  "wp.say.refused": [
+   "そう。なら自分で詰めるわ"
+  ],
+  "wp.say.ask": [
+   "どう読んだ？ 根拠は？"
+  ],
+  "wp.say.present": [
+   "ヒントはこの二枚よ"
+  ],
+  "wp.say.greetSolver": [
+   "見当はついた？"
+  ],
+  "wp.say.greetIssuer": [
+   "何かしら。答えは言わないわよ"
+  ],
+  "wp.mur.think": [
+   "根拠が、もう一つ欲しい……"
+  ],
+  "wp.mur.locked": [
+   "決めたわ。あとは結果を待つだけ"
+  ],
+  "wp.mur.issuer": [
+   "当てられる根拠は、ないはず……"
   ]
  }
 }

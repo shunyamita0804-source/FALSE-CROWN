@@ -23,7 +23,7 @@ function standings(v: WpView): CharId[] {
 }
 function scoreList(v: WpView, nm: (id: CharId) => string): HTMLElement {
   return h('div', { class: 'wp-score' }, standings(v).map((p, i) => h('div', { class: `wp-score-row${p === v.me ? ' me' : ''}` },
-    h('span', { class: 'wp-rank' }, String(i + 1)), face(p, 'sm'), h('span', { class: 'wp-name' }, nameOf(v, p, nm)), h('b', null, t('wp.r.pt', { n: v.score[p] ?? 0 })))));
+    h('span', { class: 'wp-rank' }, String(i + 1)), face(p, 'sm'), h('span', { class: 'wp-name' }, nm(p)), h('b', null, t('wp.r.pt', { n: v.score[p] ?? 0 })))));
 }
 
 /** 1 問の答え合わせ（正解・2 枚・各人の答えと点） */
@@ -40,7 +40,7 @@ function roundResult(v: WpView, r: WpRoundView, nm: (id: CharId) => string): HTM
       const ok = r.correct?.includes(p);
       const d = r.delta?.[p] ?? 0;
       return h('div', { class: `wp-row${isIssuer ? ' issuer' : ok ? ' ok' : ' ng'}${p === v.me ? ' me' : ''}` },
-        face(p, 'sm'), h('span', { class: 'wp-name' }, nameOf(v, p, nm)),
+        face(p, 'sm'), h('span', { class: 'wp-name' }, nm(p)),
         h('span', { class: 'wp-texts' }, isIssuer ? t('wp.r.issuer') : ans?.texts.length ? ans.texts.join('／') : t('wp.r.blank')),
         h('span', { class: 'wp-mark' }, isIssuer ? '' : ok ? '◯' : '×'),
         h('b', { class: 'wp-delta' }, d ? `+${d}` : '0'));
@@ -136,7 +136,7 @@ export function wpIssuerScreen(o: { view: () => WpView; live: () => boolean; lef
       const chosen = sec.hints ?? picked;
       const all = wpAllHints(q);
       body.append(h('div', { class: 'wp-hint-cols' }, WP_RANKS.map((r) => h('div', { class: `wp-hint-col r-${r}` },
-        h('div', { class: 'wp-col-head' }, h('i', null, r), h('span', null, t(`wp.rankName.${r}`)), h('small', null, `${A.issuerPoints[r]}／${A.solverPoints[r]}`)),
+        h('div', { class: 'wp-col-head' }, h('i', null, r), h('span', null, t(`wp.rankName.${r}`)), h('small', null, t('wp.pick.colPts', { a: A.issuerPoints[r], b: A.solverPoints[r] }))),
         ...all.filter((x) => x.rank === r).map((x) => {
           const on = chosen.includes(x.id);
           const b = h('button', { class: `wp-hint-btn r-${r}${on ? ' on' : ''}`, type: 'button', 'data-id': x.id, disabled: !!sec.hints }, x.text) as HTMLButtonElement;

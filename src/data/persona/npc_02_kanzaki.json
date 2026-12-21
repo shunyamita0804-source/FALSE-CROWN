@@ -2314,6 +2314,60 @@
   ],
   "cin.talk.ctx.heroMissedPast": [
    "前の問題、そちらが先に当てていましたよね。教え合う約束でしたが、答えは届きませんでした"
+  ],
+  "wp.say.full": [
+   "{w}だと思います。根拠は二枚の重なりです"
+  ],
+  "wp.say.hedge": [
+   "{w}か{w2}。確率は半々と見ています"
+  ],
+  "wp.say.dodge": [
+   "まだ確度が低いので、言えません"
+  ],
+  "wp.say.none": [
+   "ヒントが出るまで、判断は保留です"
+  ],
+  "wp.say.heard": [
+   "{w}ですか。候補に入れておきます"
+  ],
+  "wp.say.issuerDodge": [
+   "出題者ですから、答えは言えません"
+  ],
+  "wp.say.issuerLie": [
+   "{w}……と読む人が多いでしょうね"
+  ],
+  "wp.say.issuerHeard": [
+   "{w}、ですか。参考にします"
+  ],
+  "wp.say.askHero": [
+   "{you}の読みは？ 根拠も聞かせてください"
+  ],
+  "wp.say.askIssuerHero": [
+   "この二枚を選んだ意図を、伺っても？"
+  ],
+  "wp.say.refused": [
+   "そうですか。自分で詰めます"
+  ],
+  "wp.say.ask": [
+   "どう読みました？"
+  ],
+  "wp.say.present": [
+   "ヒントはこの二枚です"
+  ],
+  "wp.say.greetSolver": [
+   "見当はつきましたか？"
+  ],
+  "wp.say.greetIssuer": [
+   "質問ですか。答え以外なら"
+  ],
+  "wp.mur.think": [
+   "重なる言葉は……"
+  ],
+  "wp.mur.locked": [
+   "書きました。あとは結果を待つだけです"
+  ],
+  "wp.mur.issuer": [
+   "当てられる確率は、低いはず……"
   ]
  }
 }

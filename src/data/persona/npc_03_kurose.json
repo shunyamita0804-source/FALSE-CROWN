@@ -2484,6 +2484,60 @@
   ],
   "cin.talk.ctx.heroMissedPast": [
    "前の問題、そっちが先に当たってましたよね……？ 約束だったのに、教えてもらえなかったです"
+  ],
+  "wp.say.full": [
+   "{w}だと思います……えへへ、たぶん"
+  ],
+  "wp.say.hedge": [
+   "{w}か、{w2}かなって……どっちだと思います？"
+  ],
+  "wp.say.dodge": [
+   "えへへ、まだ内緒です"
+  ],
+  "wp.say.none": [
+   "ヒントが出てから、ですね"
+  ],
+  "wp.say.heard": [
+   "{w}ですか！ 参考にしますね"
+  ],
+  "wp.say.issuerDodge": [
+   "えへへ、出題者なので言えないんです"
+  ],
+  "wp.say.issuerLie": [
+   "{w}……なんて思う人もいるかも、です"
+  ],
+  "wp.say.issuerHeard": [
+   "{w}……なるほど、えへへ"
+  ],
+  "wp.say.askHero": [
+   "{you}は、何だと思います？"
+  ],
+  "wp.say.askIssuerHero": [
+   "このヒント、どういうつもりで選んだんですか？"
+  ],
+  "wp.say.refused": [
+   "そうですか……じゃあ、自分で考えますね"
+  ],
+  "wp.say.ask": [
+   "何だと思います？"
+  ],
+  "wp.say.present": [
+   "ヒントは、この二枚です！"
+  ],
+  "wp.say.greetSolver": [
+   "分かりました？ 私、まだ迷ってて"
+  ],
+  "wp.say.greetIssuer": [
+   "何ですか？ 答えは言えませんよ、えへへ"
+  ],
+  "wp.mur.think": [
+   "うーん、どっちかなあ……"
+  ],
+  "wp.mur.locked": [
+   "書いちゃいました。当たってるといいな"
+  ],
+  "wp.mur.issuer": [
+   "当てられませんように……"
   ]
  }
 }

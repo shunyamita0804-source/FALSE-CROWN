@@ -1784,6 +1784,60 @@
   ],
   "cin.talk.ctx.heroMissedPast": [
    "前の問題、そっちが先に当ててたわよね？ 約束だったのに、答えは来なかったわ"
+  ],
+  "wp.say.full": [
+   "{w}だと思うのよ"
+  ],
+  "wp.say.hedge": [
+   "{w}か{w2}ね。みんなの読みも割れそうよ"
+  ],
+  "wp.say.dodge": [
+   "それはまだ言えないのよ"
+  ],
+  "wp.say.none": [
+   "ヒントが出てからね"
+  ],
+  "wp.say.heard": [
+   "{w}ね。覚えておくわ"
+  ],
+  "wp.say.issuerDodge": [
+   "出題者だもの、言えないのよ"
+  ],
+  "wp.say.issuerLie": [
+   "{w}……と読む人が多いんじゃないかしら"
+  ],
+  "wp.say.issuerHeard": [
+   "{w}ね。……ふふ、分かったわ"
+  ],
+  "wp.say.askHero": [
+   "{you}は何だと思う？"
+  ],
+  "wp.say.askIssuerHero": [
+   "この二枚、どういう意図なのかしら"
+  ],
+  "wp.say.refused": [
+   "そう。それなら自分で考えるわ"
+  ],
+  "wp.say.ask": [
+   "どう読んだの？"
+  ],
+  "wp.say.present": [
+   "ヒントはこの二枚なのよ"
+  ],
+  "wp.say.greetSolver": [
+   "見当はついたかしら"
+  ],
+  "wp.say.greetIssuer": [
+   "何かしら。答えは言えないのよ"
+  ],
+  "wp.mur.think": [
+   "みんなの読みは、どこに集まるかしら……"
+  ],
+  "wp.mur.locked": [
+   "書いたわ。あとは待つだけね"
+  ],
+  "wp.mur.issuer": [
+   "誰も当てないでほしいのよ……"
   ]
  }
 }

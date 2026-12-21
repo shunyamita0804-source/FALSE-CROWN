@@ -1784,6 +1784,60 @@
   ],
   "cin.talk.ctx.heroMissedPast": [
    "前の問題、そっちが先に当ててたじゃん。答え、教えてくれなかったよね"
+  ],
+  "wp.say.full": [
+   "{w}じゃん？ 俺はそう読んだ"
+  ],
+  "wp.say.hedge": [
+   "{w}か{w2}じゃね？"
+  ],
+  "wp.say.dodge": [
+   "それは内緒〜"
+  ],
+  "wp.say.none": [
+   "ヒント出てからじゃん"
+  ],
+  "wp.say.heard": [
+   "{w}ね。覚えとく"
+  ],
+  "wp.say.issuerDodge": [
+   "出題者だし、言えないじゃん"
+  ],
+  "wp.say.issuerLie": [
+   "{w}……とか思うやつもいるんじゃん？"
+  ],
+  "wp.say.issuerHeard": [
+   "{w}ね〜。ふーん"
+  ],
+  "wp.say.askHero": [
+   "{you}は何だと思う？"
+  ],
+  "wp.say.askIssuerHero": [
+   "このヒント、どういうつもり？"
+  ],
+  "wp.say.refused": [
+   "そっか〜。じゃ自分で考えるわ"
+  ],
+  "wp.say.ask": [
+   "何だと思う？"
+  ],
+  "wp.say.present": [
+   "ヒントはこの二枚〜"
+  ],
+  "wp.say.greetSolver": [
+   "どう？ 読めた？"
+  ],
+  "wp.say.greetIssuer": [
+   "なに？ 答えは言えないじゃん"
+  ],
+  "wp.mur.think": [
+   "どっちだろ〜……"
+  ],
+  "wp.mur.locked": [
+   "書いた〜。あとは待つだけ"
+  ],
+  "wp.mur.issuer": [
+   "誰も当てんなって……"
   ]
  }
 }

@@ -37,6 +37,7 @@ export async function wpBriefing(slot: MatchSlot): Promise<void> {
   setMatchFurniture('wp'); G.fieldVisible = true; requestRender(3); await frames(); await fade(false, 200);
   toast(t('wp.arr.host'), 'info', 4200);
   const parked = new Set<NpcId>();
+  const retry = new Map<NpcId, number>();
   const npcs = slot.players.filter((p): p is NpcId => p !== 'hero');
   const heroAt = () => wpAtStand(order, 'hero', g.actors.hero.pos);
   const allAt = () => npcs.every((p) => { const sp = wpStandOf(order, p), a = g.actors[p]; return !sp || (a.pos.x === sp.x && a.pos.y === sp.y && !a.step); });
@@ -59,7 +60,10 @@ export async function wpBriefing(slot: MatchSlot): Promise<void> {
         if (!sp) continue;
         if (!parked.has(id)) { a.goal = undefined; a.route = []; a.path = []; a.step = undefined; if (setPathTo(g, a, sp.x, sp.y)) parked.add(id); }
         moveActor(g, a, dt, speedOf(id));
-        if (!a.step && !a.path.length && a.pos.x === sp.x && a.pos.y === sp.y) a.pos.dir = sp.dir;
+        const idle = !a.step && !a.path.length;
+        if (idle && a.pos.x === sp.x && a.pos.y === sp.y) a.pos.dir = sp.dir;
+        // 人とぶつかって道が切れた：少し待って、もう一度演台へ（立ち止まったままにしない）
+        else if (idle) { const w = (retry.get(id) ?? 0) + dt; if (w >= 600) { retry.set(id, 0); setPathTo(g, a, sp.x, sp.y); } else retry.set(id, w); }
       }
     },
   };
