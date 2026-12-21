@@ -1080,7 +1080,7 @@ const ROOMS_SRC: RoomSrc[] = [
       // 詰所の右の石の仕切りの扉（B1 の絵 props/prison/guard_door_*）。右の床（横 36）に立って左を向く
       {id:'esc_guard_door',x:36,y:5,mark:[2236,300],text:'',event:'esc_guard_door',area:[35,4,35,6]},
       // 本棚の前の腰かけの上のろうそく（B2 の絵）。腰かけの手前（縦 7）に立って上を向く
-      {id:'esc_candle',x:3,y:7,mark:[216,392],text:'',event:'esc_candle',area:[2,6,4,6]},
+      {id:'esc_candle',x:3,y:7,mark:[216,364],text:'',event:'esc_candle',area:[2,6,4,6]},
       // 会話の一角のついたての布。左（横 33）に立って右を向く
       {id:'esc_cloth',x:33,y:12,mark:[2232,740],text:'',event:'esc_cloth',area:[34,11,35,13]},
       // 1 番の房の奥の壁（ベッドの右の何もない所。穴を掘る・布で隠す・ランプの火で鍵を作る）。消灯後に穴が開いている間は穴の扉が先
