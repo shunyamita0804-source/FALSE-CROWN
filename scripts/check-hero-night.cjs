@@ -65,11 +65,14 @@ const { newPhoneContext } = require('./iphone.cjs');
     check(`女の${job} も消灯後は部屋着`, new RegExp(`:${folder}/night_a$`).test(kf), kf);
     if (out) await page.screenshot({ path: `${out}/hero_night_f_${job}.png` });
   }
-  // 課金の職業（アイドル・俳優・ホスト）
-  for (const job of ['artist', 'actor', 'host']) {
-    await set('curfew', false, 'living', job); await W(3500);
-    const kj = await heroKey();
-    check(`${job} も消灯後は部屋着`, new RegExp(`:hero_m_${job}/night_a$`).test(kj), kj);
+  // 課金の職業（男：アイドル・俳優・ホスト／女：アイドル・女優・キャバ嬢）
+  for (const g of ['m', 'f']) {
+    for (const job of ['artist', 'actor', 'host']) {
+      await set('curfew', false, 'living', job, g); await W(3500);
+      const kj = await heroKey();
+      check(`${g === 'f' ? '女の' : ''}${job} も消灯後は部屋着`, new RegExp(`:hero_${g}_${job}/night_a$`).test(kj), kj);
+      if (out && g === 'f') await page.screenshot({ path: `${out}/hero_night_f_${job}.png` });
+    }
   }
   // 部屋着の絵が無い職業は昼の服のまま（人気美容師。選べない職業なので依頼していない）
   await set('curfew', false, 'living', 'stylist'); await W(3500);
