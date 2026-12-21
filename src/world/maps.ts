@@ -1054,6 +1054,8 @@ const ROOMS_SRC: RoomSrc[] = [
       // 第零牢への隠し扉：奈落の残りの部屋 v1 の隠し通路（下の壁、ふだんは壁）。h04_open の後だけ通れ、壁の石板が下がって下り階段が見える
       // （furniture.json の hidden_wall、5 枚の絵を送る）。開口部は x 1892〜2020 で、その上の床（横 30・31、縦 15）から下へ進む
       { ...D('secret','down',30,15,2,'cell_zero','from_cells','hidden','第零牢','h04_open'), markX: 1956, markY: 1219 },
+      // 奈落棟の脱獄（story/escape.ts、2026-12-21 本人）：1 番の房の奥の壁の穴。開通して消灯した後だけ通れる（旗 escHoleWay は app/escape.ts が立てる）
+      { ...D('esc_hole','up',11,3,1,'esc_gap','from_cell','hidden','壁の穴','escHoleWay'), noPlate: true },
     ],
     inspects: [
       // 調べる印は物の上に出す（mark。2026-12-01 本人の指摘「印は物に被せて。床についてる」）
@@ -1071,6 +1073,23 @@ const ROOMS_SRC: RoomSrc[] = [
       // 運動用のマット：腕立て勝負（S08、ui/subhub.ts の pushupScreen）。腰かけの立つ位置（横 5・縦 12）とは重ならない
       {id:'cells_pushup',x:2,y:14,mark:[222,890],text:'床に運動用のマットが敷いてある。',event:'prison_pushup'},
       {id:'cells_wall',x:1,y:9,mark:[58,560],text:'通路脇の石壁に、数字の列が浅く刻まれている。過去の参加者の落書きらしい。',event:'h04_wall',area:[1,8,1,10]},
+      // 床の排水溝（背景の絵の格子、x 128〜252・y 606〜674）。調べると格子をのぞき込んだアップの一枚絵（cg/wing/drain_key、2026-12-21 本人の奈落棟の脱獄イベント）。
+      // 格子の下の古い鍵を拾う仕組み（針金ですくう）は、針金の入手先と鍵の使い道を本人が決めてから作る
+      {id:'cells_drain',x:4,y:10,mark:[190,640],text:'',event:'drain_look',area:[4,9,4,10]},
+      // 奈落棟の脱獄（story/escape.ts・app/escape.ts、2026-12-21 本人の案）
+      // 詰所の右の石の仕切りの扉（B1 の絵 props/prison/guard_door_*）。右の床（横 36）に立って左を向く
+      {id:'esc_guard_door',x:36,y:5,mark:[2236,300],text:'',event:'esc_guard_door',area:[35,4,35,6]},
+      // 本棚の前の腰かけの上のろうそく（B2 の絵）。腰かけの手前（縦 7）に立って上を向く
+      {id:'esc_candle',x:3,y:7,mark:[216,392],text:'',event:'esc_candle',area:[2,6,4,6]},
+      // 会話の一角のついたての布。左（横 33）に立って右を向く
+      {id:'esc_cloth',x:33,y:12,mark:[2232,740],text:'',event:'esc_cloth',area:[34,11,35,13]},
+      // 1 番の房の奥の壁（ベッドの右の何もない所。穴を掘る・布で隠す・ランプの火で鍵を作る）。消灯後に穴が開いている間は穴の扉が先
+      {id:'esc_wall',x:11,y:3,mark:[720,200],text:'',event:'esc_wall',area:[10,2,11,2],hideIf:'escHoleWay'},
+      // 消灯後に自作の鍵を持っている時だけ：房の格子（内からも外からも、格子のマスを向いて調べる）
+      {id:'esc_gate_1',x:9,y:9,mark:[576,470],text:'',event:'esc_gate_1',area:[9,8,9,8],showIf:'escGateUi'},
+      {id:'esc_gate_2',x:15,y:9,mark:[946,470],text:'',event:'esc_gate_2',area:[15,8,15,8],showIf:'escGateUi'},
+      {id:'esc_gate_3',x:21,y:9,mark:[1316,470],text:'',event:'esc_gate_3',area:[21,8,21,8],showIf:'escGateUi'},
+      {id:'esc_gate_4',x:27,y:9,mark:[1686,470],text:'',event:'esc_gate_4',area:[27,8,27,8],showIf:'escGateUi'},
     ],
     spots: S([[4,9],[12,9],[19,10],[33,10],[3,15],[21,15],[36,12],[38,15]]),
   },
@@ -1137,6 +1156,39 @@ const ROOMS_SRC: RoomSrc[] = [
     inspects: [{id:'zero_letters',x:8,y:4,text:'「挑戦状」と書かれた封筒の束。以前の参加者が残したものらしい。',event:'h04_game',area:[8,3,9,3]}],
     signs: [{ text: '挑戦状', x: 568, y: 235, depth: 265, size: 11, color: '#3b2b20' }],
     spots: S([[9,6],[12,9],[13,5]]),
+  },
+  {
+    // 奈落棟の脱獄（story/escape.ts、2026-12-21 本人の案）：1 番の房の奥の壁の穴の先。配管とブレーカーの並ぶ、建物と建物の隙間。
+    // 本人の案：右へ行くと少し進んで行き止まり、左へ進むと少し進んで右へ回り込め、その先に古い配管の縦穴（1 人では登れない＝仲間に肩を借りる）。
+    // 奈落棟は生活棟の真下にある（12-21 本人）ので、縦穴はまっすぐ生活棟の個室の床下へ通じる。
+    // 絵は C1（2026-12-21 納品、原本 resources/ui_original/abyss_escape_1221/C1_esc_gap.png）。上の帯と下の帯は奥の 1 行が壁の面で、
+    // 床は上の帯が縦 4〜5・下の帯が縦 11〜12、右端の配管の曲がり（横 21〜23）は歩かない
+    id: 'esc_gap', name: '建物の隙間', floor: 'B1', area: 'secret', theme: 'prison', floorStyle: 'concrete', w: 24, h: 16, px: [1536, 1024], image: 'maps/b1/esc_gap',
+    walk: [[2,11,20,12],[2,4,4,12],[2,4,17,5],[16,3,17,3],[12,13,12,14]],
+    block: [],
+    doors: [D('from_cell','down',12,14,1,'prison_cells','esc_hole','hidden','共同牢（1 番の房）'),D('shaft','up',16,3,2,'esc_under','shaft','stairs_up','古い配管の縦穴','escShaftWay')],
+    inspects: [
+      {id:'gap_dead',x:20,y:11,text:'',event:'esc_gap_dead',area:[21,11,22,12]},
+      {id:'gap_breaker',x:8,y:11,text:'',event:'esc_gap_breaker',area:[7,10,9,10],mark:[540,620]},
+      {id:'gap_shaft',x:16,y:3,text:'',event:'esc_shaft',area:[16,2,17,2],hideIf:'escShaftWay'},
+    ],
+    spots: S([[7,12],[3,8],[10,5]]),
+  },
+  {
+    // 生活棟の個室の床下（縦穴の上）。真上の生活棟の廊下と同じく、奥に 6 室（301〜306）・手前に 6 室（307〜312）の点検口が並ぶ。
+    // 各点検口の下で「メダルを盗む」（1 晩に合わせて 5 枚まで）。区画の並びは生活棟の個室の順（LIVING_ROOMS）。
+    // 絵は C2（2026-12-21 納品、原本 resources/ui_original/abyss_escape_1221/C2_esc_under.png）。手前の点検口の踏み台が縦 10 にかかるので、
+    // 床は縦 6〜9（縦穴の口の前の横 2〜3 だけ縦 10 まで）。手前の点検口は縦 9 から下を向いて調べる
+    id: 'esc_under', name: '生活棟の床下', floor: '3F', area: 'secret', theme: 'secret', floorStyle: 'wood', w: 24, h: 16, px: [1536, 1024], image: 'maps/b1/esc_under',
+    walk: [[2,6,21,9],[2,10,3,10]],
+    block: [],
+    doors: [D('shaft','down',2,10,2,'esc_gap','shaft','stairs_down','古い配管の縦穴')],
+    inspects: Array.from({ length: 12 }, (_, i) => {
+      const x = [5, 8, 11, 14, 17, 20][i % 6];
+      const top = i < 6;
+      return { id: `under_${i}`, x, y: top ? 6 : 9, text: '', event: `esc_under_${i}`, area: (top ? [x, 5, x, 5] : [x, 10, x, 11]) as Rect, mark: [x * 64 + 32, top ? 245 : 768] as [number, number] };
+    }),
+    spots: S([[4,8],[12,8],[19,8]]),
   },
   {
     id: 'maze_entry', name: '地下迷宮の入口', floor: 'B2', area: 'secret', theme: 'secret', w: 24, h: 18, image: 'maps/b2/maze_entry',

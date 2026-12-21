@@ -68,7 +68,7 @@ describe('個室の割り当て', () => {
     expect(homes.every(isCell)).toBe(true);
     const mine = prison.map((id) => cellOf(s, id)!);
     expect(new Set(mine.map((c) => c.cell.id)).size).toBe(3);
-    expect(mine[0].no).toBe('B01');
+    expect(mine[0].no).toBe('1');
     expect(cellOwner(s, 'prison_cells', mine[0].cell.id)).toBe('hero');
     expect(cellPlates(s, 'prison_cells').filter((p) => p.owner).length).toBe(3);
     // 生活棟の部屋：名札は残るが、誰も入れない

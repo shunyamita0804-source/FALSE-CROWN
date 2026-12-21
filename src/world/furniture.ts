@@ -309,6 +309,8 @@ type TableDiff = {
   replaceTileWalk?: boolean;
   /** 寝る位置などの差し替え（id ごと。2026-12-06 共同牢のベッドを仕切り壁から離した） */
   anchors?: Record<string, Partial<Anchor>>;
+  /** 足す家具（2026-12-21 共同牢の房の番号札 1〜4） */
+  add?: FurnitureProp[];
 };
 const TABLE_DIFFS = [prisonTable4, prisonArenaLift] as unknown as TableDiff[];
 const tableViews = new Map<string, RoomFurniture>();
@@ -331,7 +333,7 @@ function applyTableDiff(raw: RoomFurniture, d: TableDiff): RoomFurniture {
   const gone = d.remove ?? [];
   return {
     ...raw,
-    props: raw.props.filter((p) => !gone.includes(p.id)).map((p) => (d.props?.[p.id] ? { ...p, ...d.props[p.id] } : p)),
+    props: [...raw.props.filter((p) => !gone.includes(p.id)).map((p) => (d.props?.[p.id] ? { ...p, ...d.props[p.id] } : p)), ...(d.add ?? [])],
     seats: raw.seats.filter((q) => !gone.includes(q.prop) && !d.removeSeats?.includes(q.id)).map((q) => (d.seats?.[q.id] ? { ...q, ...d.seats[q.id] } : q)),
     colliders: raw.colliders.filter((c) => !partOf(c.id, gone)).map((c) => (d.colliders?.[c.id] ? { ...c, poly: d.colliders[c.id] } : c)),
     ...(d.tileWalk ? { tileWalk: d.replaceTileWalk ? d.tileWalk : [...(raw.tileWalk ?? []), ...d.tileWalk] } : {}),

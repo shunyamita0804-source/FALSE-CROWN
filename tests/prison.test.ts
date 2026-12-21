@@ -87,6 +87,25 @@ describe('奈落棟（4 房に縮めた v7）', () => {
     expect(bad).toEqual([]);
   });
 
+  it('主人公の房は 1 番に固定（2026-12-21 本人）。NPC は 2 番から入り、主人公がいない間だけ 1 番を使う。主人公が来たら 1 番の NPC は空いた房へ移る', () => {
+    const s = freshState(1);
+    const npcs = ALL_IDS.filter((id) => id !== 'hero');
+    const no = (id: (typeof ALL_IDS)[number]) => CELLS.find((c) => `${c.room}:${c.cell.id}` === s.cells?.[id])?.no;
+    for (const id of npcs.slice(0, 2)) assignCell(s, id);
+    expect(npcs.slice(0, 2).map(no)).toEqual(['2', '3']);
+    assignCell(s, 'hero');
+    expect(no('hero')).toBe('1');
+    // 主人公のいない夜：NPC 4 人で 1 番まで埋まる
+    const t = freshState(1);
+    for (const id of npcs.slice(0, 4)) assignCell(t, id);
+    expect(npcs.slice(0, 4).map((id) => CELLS.find((c) => `${c.room}:${c.cell.id}` === t.cells?.[id])?.no)).toEqual(['2', '3', '4', '1']);
+    // 1 番の NPC がいるまま主人公が来ると、その NPC は空いた房へ
+    delete t.cells![npcs[0]];
+    assignCell(t, 'hero');
+    expect(CELLS.find((c) => `${c.room}:${c.cell.id}` === t.cells?.hero)?.no).toBe('1');
+    expect(CELLS.find((c) => `${c.room}:${c.cell.id}` === t.cells?.[npcs[3]])?.no).toBe('2');
+  });
+
   it('消灯で人が入っている房の扉は閉まり、扉のマスがふさがって出入りできない。空いている房は開いたまま', () => {
     const s = freshState(1);
     for (const id of ALL_IDS) assignCell(s, id);
@@ -175,8 +194,10 @@ describe('奈落棟（4 房に縮めた v7）', () => {
     expect(bad).toEqual([]);
   });
 
-  it('房の番号は B01〜B04 の通し（ほかの部屋に房は無い）', () => {
-    expect(CELLS.map((c) => `${c.room}:${c.no}`)).toEqual(f.cells.map((c, i) => `${R}:B${String(i + 1).padStart(2, '0')}`));
+  it('房の番号は 1〜4 の通し（ほかの部屋に房は無い）。格子の入口の上に同じ番号の札がある', () => {
+    expect(CELLS.map((c) => `${c.room}:${c.no}`)).toEqual(f.cells.map((c, i) => `${R}:${i + 1}`));
+    const fu = furnitureOf(R)!;
+    for (let i = 1; i <= f.cells.length; i++) expect(fu.props.find((p) => p.id === `cell_plate_${i}`)?.img).toBe(`props/prison/cell_plate_${i}`);
   });
 });
 

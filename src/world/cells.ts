@@ -10,13 +10,12 @@ import type { GameState } from '../core/types';
 import { FURNITURE, furnitureOf, type Anchor, type Cell, type Seat } from './furniture';
 
 const TILE = 64;
-const two = (n: number) => String(n).padStart(2, '0');
 
 export interface CellRef {
   /** 房のある部屋（マップ上の部屋 ID） */
   room: string;
   cell: Cell;
-  /** 扉の脇に出す番号（B01〜） */
+  /** 房の番号（1〜。2026-12-21 から格子の入口の上の番号札と同じ数字。前は B01〜） */
   no: string;
 }
 
@@ -26,10 +25,13 @@ export const cellKey = (room: string, cellId: string) => `${room}:${cellId}`;
 /** すべての房（表の順。番号は通しで振る） */
 export const CELLS: CellRef[] = Object.entries(FURNITURE)
   .flatMap(([room, f]) => (f.cells ?? []).map((cell) => ({ room, cell })))
-  .map((c, i) => ({ ...c, no: `B${two(i + 1)}` }));
+  .map((c, i) => ({ ...c, no: String(i + 1) }));
 /** 房のある部屋 */
 export const CELL_ROOMS: string[] = [...new Set(CELLS.map((c) => c.room))];
 const BY_KEY: Record<string, CellRef> = Object.fromEntries(CELLS.map((c) => [cellKey(c.room, c.cell.id), c]));
+
+/** 主人公の房（表の最初の房＝共同牢のいちばん左、1 番） */
+const HERO_CELL = (): CellRef | undefined => CELLS[0];
 
 export const isCellRoom = (roomId: string): boolean => CELL_ROOMS.includes(roomId);
 export const cellsIn = (roomId: string): CellRef[] => CELLS.filter((c) => c.room === roomId);
@@ -62,10 +64,22 @@ export function cellOwner(state: GameState, roomId: string, cellId: string): Cha
  */
 export function assignCell(state: GameState, who: CharId, prefer?: CellRef): CellRef | null {
   const cur = cellOf(state, who);
-  if (cur) return cur;
   if (!CELLS.length) return null;
+  const mine = HERO_CELL();
+  if (who === 'hero' && mine) {
+    if (cur === mine) return cur;
+    // 主人公の房は 1 番に固定（2026-12-21 本人「主人公は1番左に固定」。奈落棟の脱獄イベントで、掘った穴が同じ房に残る）。
+    // 主人公がいない間に NPC が 1 番を使っていたら、その人はほかの空いた房へ移る
+    const other = cellOwner(state, mine.room, mine.cell.id);
+    table(state).hero = cellKey(mine.room, mine.cell.id);
+    if (other && other !== 'hero') { delete table(state)[other]; assignCell(state, other); }
+    return mine;
+  }
+  if (cur) return cur;
   const free = (c: CellRef) => !cellOwner(state, c.room, c.cell.id);
-  const pick = (prefer && free(prefer) ? prefer : undefined) ?? CELLS.find((c) => c.cell.enabled && free(c)) ?? CELLS.find(free) ?? CELLS[CELLS.length - 1];
+  // NPC は 1 番（主人公の房）を後回しにして、2 番から入る
+  const npcFree = (c: CellRef) => c !== mine && free(c);
+  const pick = (prefer && free(prefer) ? prefer : undefined) ?? CELLS.find((c) => c.cell.enabled && npcFree(c)) ?? CELLS.find((c) => c.cell.enabled && free(c)) ?? CELLS.find(free) ?? CELLS[CELLS.length - 1];
   table(state)[who] = cellKey(pick.room, pick.cell.id);
   return pick;
 }
@@ -80,6 +94,8 @@ export function vacateCell(state: GameState, who: CharId): void {
  * 消灯の間、人が入っている房だけ閉まる。昼間と夜の自由時間、空いている房は開いている。
  */
 export function gateOpen(state: GameState, roomId: string, cellId: string): boolean {
+  // 奈落棟の脱獄（story/escape.ts）：自作の鍵で開けた格子は、その晩は開いたまま
+  if (state.flags[`escGate:${state.day}:${cellId}`]) return true;
   return !(state.phase === 'curfew' && cellOwner(state, roomId, cellId));
 }
 

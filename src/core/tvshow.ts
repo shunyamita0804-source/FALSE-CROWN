@@ -10,6 +10,7 @@
  *   席替え・「二人きりで話したい人」を全員が同時に選ぶ。両思いはカップル成立（NPC どうしは付き合い始めることもある）。
  * 結果は固定しない：票は人の態度・知名度・昨日の出来事と乱数で決まり、主人公の補正はない。
  */
+import { escExpr, escLines, theftVictim } from '../story/escape';
 import data from '../data/tvshow.json';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { adjustRel, aliveIds, rel } from './state';
@@ -290,7 +291,7 @@ export function heroBand(rows: RankRow[]): 'top' | 'mid' | 'low' {
 // ---------------- 昨夜の名場面 ----------------
 
 export type HighlightKind = 'confTrust' | 'confWary' | 'confRival' | 'confLove' | 'confLoveRival' | 'confStrong' | 'confHumble' | 'confSilent' | 'npcConfTrust' | 'npcConfWary' | 'goukon' | 'goukonNone' | 'goukonHands' | 'dating' | 'elim' | 'quiet'
-  | 'mainTop' | 'mainFlop' | 'prisonTop' | 'betray' | 'camCaught' | 'camCaughtDuo' | 'camShadow' | 'camVisit' | 'camVisitNpc' | 'camNightNpc';
+  | 'mainTop' | 'mainFlop' | 'prisonTop' | 'betray' | 'camCaught' | 'camCaughtDuo' | 'camShadow' | 'camVisit' | 'camVisitNpc' | 'camNightNpc' | 'escTheft';
 /** game＝その競技の名前の鍵（メインマッチ・奈落マッチ）、cam＝カメラの番号、place＝映った場所（館の部屋の名前の鍵） */
 export interface Highlight { kind: HighlightKind; a?: CharId; b?: CharId; pairs?: [CharId, CharId][]; game?: string; cam?: string; place?: string }
 
@@ -329,6 +330,11 @@ export function hlTexts(s: GameState, hl: Highlight): { telop: string; lines: Tv
   // 脱落：インタビューで残した最後のひと言を、MC が紹介してから流す（2026-12-11 本人「脱落を物語に」）
   const word = hl.kind === 'elim' ? tvOf(s).elimWord?.[s.day - 1] : undefined;
   if (word && word.who === hl.a && TV_DATA.elimWord) return { telop: H.telop, lines: [...lines.slice(0, 1), { ...TV_DATA.elimWord, t: TV_DATA.elimWord.t.replace('{text}', word.text) }, ...lines.slice(1)], comments: pal?.comments ?? H.comments };
+  // 床下でメダルを盗まれた人：MC の紹介の後に、本人のひと言（data/escape_lines.json の victim、12-21）
+  if (hl.kind === 'escTheft' && hl.a) {
+    const own: TvLine[] = escLines(hl.a, 'victim').map((t) => ({ s: '{a}', t, e: escExpr('victim') }));
+    return { telop: H.telop, lines: [...lines.slice(0, 1), ...own, ...lines.slice(1)], comments: pal?.comments ?? H.comments };
+  }
   return { telop: H.telop, lines, comments: pal?.comments ?? H.comments };
 }
 
@@ -366,6 +372,9 @@ export function highlightsFor(s: GameState): Highlight[] {
     else if (mineCam.kind === 'shadow') out.push({ kind: 'camShadow', a: 'hero', cam: mineCam.cam, place: 'dining' });
     else out.push({ kind: mineCam.a === 'hero' ? 'camVisit' : 'camVisitNpc', a: mineCam.a === 'hero' ? mineCam.b : mineCam.a, cam: 'H2', place: 'living_hallway' });
   }
+  // 奈落棟の脱獄：昨夜、生活棟の個室からメダルが盗まれた（盗まれた人がいちばん多い人を映す。主人公は名指ししない。story/escape.ts）
+  const thief = theftVictim(s, y);
+  if (thief) out.push({ kind: 'escTheft', a: thief });
   // 競技：メインマッチの一番か、やらかし（日で変わる）。奈落マッチの勝者は脱落が無い日だけ
   const h = s.history.find((x) => x.day === y);
   if (h?.mainRanking.length) {

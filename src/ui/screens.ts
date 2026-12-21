@@ -3,6 +3,8 @@
  * ここは表示と入力だけを担当し、勝敗や関係の計算はしない。
  * 手帳には「プレイヤーが知っていること」だけを表示する（NPC の内部値や未発見の情報は出さない）。
  */
+import { ESC_ITEM_ORDER, escItemArt, escItemName } from '../story/escape';
+import { assetUrl } from '../assets/registry';
 import { setPowerSaver } from '../display/viewport';
 import { announceUnlocks, bothMeters } from './friendui';
 import { PRIO_INSIDE, usesTiePriority } from '../core/day1proto';
@@ -742,6 +744,8 @@ function renderTab(s: GameState, tab: Tab, close: () => void, rerender: () => vo
       const has = (id: string) => (hero.items[id] ?? 0) > 0;
       const sec = (title: string, rows: Child[]) => (rows.length ? h('div', { class: 'entry' }, h('b', { class: 'gold' }, title), ...rows) : null);
       const keys = ['KEY_MIRROR', 'KEY_SERVICE', 'RELEASE_AUTH', 'DOC_CROWN'].filter(has).map((id) => h('div', { class: 'small', style: 'margin-top:4px' }, `・${t(`item.${id}`)}`));
+      // 奈落棟の脱獄の持ち物（針金・古い鍵・石鹸・自作の鍵など。story/escape.ts）
+      for (const id of ESC_ITEM_ORDER.filter(has)) { const art = escItemArt(id); const url = art ? assetUrl(art) : null; keys.push(h('div', { class: 'small', style: 'margin-top:4px;display:flex;align-items:center;gap:8px' }, url ? h('img', { src: url, style: 'width:32px;height:32px;object-fit:contain' }) : '・', escItemName(id))); }
       const letters = LETTERS.filter((l) => has(l.id)).map((l) => h('div', { class: 'small', style: 'margin-top:6px' }, h('b', null, l.title), '　', l.text));
       const ev = EVIDENCE.filter((e) => has(e.id)).map((e) => h('div', { class: 'small', style: 'margin-top:6px' }, h('b', null, e.subject), '　', e.text));
       const docs = has('CORE01') ? [h('div', { class: 'small', style: 'margin-top:6px' }, h('b', null, t('item.CORE01')), '　', CORE01)] : [];

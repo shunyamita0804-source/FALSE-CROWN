@@ -38,6 +38,8 @@ import { hiddenInspect, resumeHiddenRun } from '../ui/hiddenhub';
 import { HOLD, HOLD_ID, type HoldState } from '../matches/hold';
 import { applyMainResult, applyPrisonResult, championEnding, endDay, gatherAt, isFinalDay, mainMatchId, moveToHouses, prisonMatchId, startMorning } from '../core/tournament';
 import { CONFIG, scheduleFor } from '../data/config';
+import { escBed, escTick, escCurfew, escDinner, escEntered, escInspect, escMorningScene, escSoap, escSync } from './escape';
+import { escapeMorning, type EscMorning } from '../story/escape';
 import { INTRO } from '../core/introduction';
 import { asmBriefing, asmBriefingEnd, asmScreenOff, releaseZoom } from '../ui/asmbrief';
 import { assemblySlot, cgPrioritySplits, finishAssembly, isProto, mainOpts, PRIO_INSIDE, rememberCinTopics, splitByPriority, usesTiePriority } from '../core/day1proto';
@@ -343,6 +345,8 @@ export const G = {
       const otherHold = nightEventHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || washHolding() || heroInToilet(s) || heroInWash(s);
       showTick(); goukonTick(otherHold); confessionTick(otherHold); }
     sneakTick(dt);
+    // 奈落棟の脱獄の抜け道：相方が追いついたら縦穴を登れる（app/escape.ts）
+    escTick(s);
     // 水回り（前室・男女の中）にいる間は、NPC から話しかけない（2026-12-06 本人の実機）
     const events = tickNpcs(s, dt, G.heroBusy || anyModal() || heroInToilet(s) || heroInWash(s) || tourHolding());
     tickToilets(s, dt);
@@ -517,6 +521,8 @@ export const G = {
             }
             await new Promise((r) => setTimeout(r, 260));
             await fade(false, 240);
+            // 奈落棟の脱獄の抜け道（建物の隙間・床下・房へ戻った時の分け前。app/escape.ts）
+            if (G.state === s && (from.startsWith('esc_') || d.to.startsWith('esc_'))) await escEntered(from, d.to);
           } finally {
             G.heroBusy = false;
           }
@@ -923,6 +929,8 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
     // 扉の前のマスの隣から調べた時は、扉の前へ寄せてから（椅子に座る時と同じ）
     const occ = actorsIn(s, room).some((x) => x.id !== 'hero' && x.pos.x === c.front.x && x.pos.y === c.front.y);
     if (occ) return;
+    // 奈落棟のシャワーの個室：やわらかい石鹸（app/escape.ts）
+    if (event.startsWith('shower_cubicle_')) await escSoap(room);
     hero.pos = { ...hero.pos, x: c.front.x, y: c.front.y, dir: 'up' };
     hero.path = [];
     hero.step = undefined;
@@ -940,7 +948,11 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
   if ((event === 'dining_meal' || event === 'prison_meal') && freeEnd && s.phase !== 'curfew') {
     if (!canHaveMeal(s)) { await G.ui.showInspect(t('mealp.done')); return; }
     const pick = await mealPicker(s);
-    if (pick) await eatMeal(pick);
+    if (pick) {
+      await eatMeal(pick);
+      // 奈落棟の夕食：大画面でバターナイフをポケットへ（app/escape.ts）
+      if (event === 'prison_meal' && s.phase === 'night') await escDinner();
+    }
     return;
   }
   // リビングのモニター：奈落マッチのある日は、開催前・開催中（生活棟側の 18:00〜19:00）・終了後をスクリーンの中に映す（別の窓は開かない）
@@ -951,6 +963,8 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
   // 冷蔵庫（リビングの飲料台）：品を選んで、ここで食べるか持っていく（app/life.ts）
   if (event === 'fridge') { await openFridge(); return; }
   if (event === 'wagon' || event === 'canteen') { await openShop(event); return; }
+  // 奈落棟の脱獄（app/escape.ts・story/escape.ts、2026-12-21 本人の案）：排水溝・詰所の扉・ろうそく・布・房の奥の壁・格子・抜け道の部屋
+  if (event && (event === 'drain_look' || event.startsWith('esc_')) && await escInspect(event)) return;
   // 共同牢の食卓の嘘つきダイス・運動の一角の腕立て勝負（ui/subhub.ts）：自由時間だけ。消灯後は眺めるだけ
   if (event === 'prison_dice' || event === 'prison_pushup') {
     if (freeEnd && s.phase !== 'curfew') await (event === 'prison_dice' ? diceTableScreen() : pushupScreen());
@@ -972,6 +986,8 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
   }
   // 裏ルート（入口の謎、裏ゲーム、昇降機、資料、結末の選択）
   if (event && freeEnd && s.phase !== 'curfew' && await hiddenInspect(event)) return;
+  // 奈落棟の自分の房（1 番）のふとん：初めて調べた時は針金が見つかる（app/escape.ts）
+  if (event === 'rest_bed' && id === 'cell_bed' && await escBed()) return;
   if (event === 'rest_bed' && freeEnd) {
     const sleep = s.phase === 'curfew';
     // 眠る時はアラームの時刻を選ぶ（app/morning.ts）
@@ -1272,6 +1288,8 @@ export async function runGame(): Promise<void> {
 }
 
 const dd = (n: number) => String(n).padStart(2, '0');
+/** 朝の見回りと盗みの気づきの結果（暗転が明けてから見せる） */
+let escNews: EscMorning | null = null;
 
 async function step(s: GameState): Promise<boolean> {
   // 受付台の有無は保存した印に合わせる（競技の途中で閉じて再開した時、別の大会を開いた時）
@@ -1324,6 +1342,8 @@ async function step(s: GameState): Promise<boolean> {
         return false;
       }
       if (first()) {
+        // 奈落棟の脱獄：朝の見回り（穴）と、盗まれた人の気づき。昨夜の奈落棟の人は、朝もまだ奈落棟の割り当て（story/escape.ts）
+        escNews = escapeMorning(s, rngOf(s), aliveIds(s).filter((id) => s.actors[id].house === 'prison'));
         startMorning(s);
         // DAY 1 は開会式の直後。全員が自己紹介の集合場所に集まる（そこから輪の位置へ歩く）
         if (s.day === 1) gatherAt(s, INTRO.venue.room);
@@ -1333,6 +1353,7 @@ async function step(s: GameState): Promise<boolean> {
       }
       showField(true);
       await fade(false);
+      if (escNews) { const r = escNews; escNews = null; await escMorningScene(r); }
       // DAY 1：参加者の自己紹介。終わるまで時計は止まり、終わると各自が施設へ歩き出して自由時間になる
       if (s.day === 1 && !s.flags.introDone) {
         await G.ui.introduction({ stay: isProto(s) });
@@ -1764,7 +1785,10 @@ async function step(s: GameState): Promise<boolean> {
         // 脱獄犯の主人公：奈落棟に落ちた夜の独り言（2026-12-04 本人OK）
         const cage = prisonNightLine(s);
         if (cage) await G.ui.playStory([{ speaker: 'hero', text: cage, expr: 'sad' }]);
+        // 奈落棟の脱獄：消灯の点呼（持ち出した本物の鍵）と、穴・格子の旗（app/escape.ts）
+        await escCurfew();
       }
+      escSync(s);
       if (await freeOrEnd()) return false;
       await fade(true);
       // 遊べる日の上限（config/playLimit.ts、2026-12-10 本人）：眠って翌朝へ移る前に止め、タイトルへ。
