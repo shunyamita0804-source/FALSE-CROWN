@@ -1303,7 +1303,7 @@
    "type": "special",
    "stage": "calc",
    "title": "二人きりの夜",
-   "q": "ここには、あなたと{speaker}の二人だけ。",
+   "q": "まわりには誰もいない。あなたと{speaker}の二人だけ。",
    "choices": [
     {
      "id": "honest",

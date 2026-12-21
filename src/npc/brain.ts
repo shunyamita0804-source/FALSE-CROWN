@@ -995,7 +995,9 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
         }
       } else if (a.pos.room === b.pos.room) {
         const d = distance(a, b);
-        if (d <= 2) {
+        if (d === 0 && b.id === 'hero' && !a.step && sidestep(state, a, b.pos.x, b.pos.y)) {
+          // 主人公と同じマスに重なった（主人公が近づいてきた等）：となりのマスへずれてから話す（重なったまま話し始めない。2026-12-21）
+        } else if (d <= 2) {
           a.path = [];
           if (b.id === 'hero') {
             // 雑談で来た人は、主人公が歩いている間は声をかけない（立ち止まるまで少し待ち、待ちきれなければやめる。歩けなくならないように）
@@ -1210,4 +1212,13 @@ export function fastForward(state: GameState, ms: number): void {
     tickNpcs(state, step, true);
     tickToilets(state, step);
   }
+}
+
+/** 主人公と同じマスにいる人を、となりの通れるマスへ 1 歩ずらす（ずらせたら true） */
+function sidestep(state: GameState, a: Actor, x: number, y: number): boolean {
+  for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]] as const) {
+    if (setPathTo(state, a, x + dx, y + dy) && a.path.length) return true;
+  }
+  a.path = [];
+  return false;
 }

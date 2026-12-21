@@ -42,8 +42,18 @@ function npcCrossing(s: GameState): boolean {
   });
 }
 
-/** 門を開けておきたいか（主人公が奈落棟へ入れる時と、NPC が奈落棟と地上を行き来する間） */
-export const gateWanted = (s: GameState): boolean => canEnter(s, 'hero', 'prison_cells') || npcCrossing(s);
+/**
+ * 門を通ろうとしている NPC がいるか（ゲームホールから奈落棟へ／奈落棟からゲームホールへ、次の部屋がその先の人）。
+ * 2026-12-21 の通し：DAY3 の集合で奈落棟の 3 人が閉じた門の前で足踏みし、90 秒の期限まで会場に着かなかった
+ * （生活棟の主人公は奈落棟に入れないので、主人公の側の決まりだけでは門が開かなかった）。主人公が入れるかどうかは扉の側（access.ts）で別に見る
+ */
+function npcPassing(s: GameState): boolean {
+  return Object.values(s.actors).some((a) => a.alive && a.id !== 'hero' && (
+    (a.pos.room === GATE_ROOM && a.route?.[0] === 'prison_cells') || (a.pos.room === 'prison_cells' && a.route?.[0] === GATE_ROOM)));
+}
+
+/** 門を開けておきたいか（主人公が奈落棟へ入れる時と、NPC が奈落棟と地上を行き来する間・門を通る時。#525 と #526 の両方の直し） */
+export const gateWanted = (s: GameState): boolean => canEnter(s, 'hero', 'prison_cells') || npcCrossing(s) || npcPassing(s);
 
 function occupied(s: GameState): boolean {
   const set = new Set(portalTiles().map((t) => `${t.x},${t.y}`));

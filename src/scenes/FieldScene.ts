@@ -2614,7 +2614,8 @@ export class FieldScene extends Phaser.Scene {
     const canvas = this.game.canvas.getBoundingClientRect();
     if (!canvas.height || !canvas.width) return [];
     const out: { l: number; r: number; b: number }[] = [];
-    for (const el of document.querySelectorAll('.hud-band, .hall-waits > *, .intro-top > *')) {
+    // 館内の大型スクリーンの板（ui/worldscreen.ts。絵より上の DOM）も、前に立つ人の札を隠すので同じに扱う（2026-12-21：ホールのチーム結成・リビングの速報で名札が消えていた）
+    for (const el of document.querySelectorAll('.hud-band, .hall-waits > *, .intro-top > *, #world-screen.on .ws-inner')) {
       const r = el.getBoundingClientRect();
       if (!r.height || !r.width || r.top > canvas.top + canvas.height * 0.4) continue;
       out.push({
@@ -2838,7 +2839,7 @@ export class FieldScene extends Phaser.Scene {
     G.perf.h = this.scale.gameSize.height;
     // 見張り：会話や確認の画面が無いのに、主人公が「手がふさがっている」ままの時は、3 秒で解く（扉の暗転やノックは 1 秒ほどで終わる）。
     // 何かの取り残しで、歩けないまま時間だけ進む（詰む）のを防ぐ（2026-11-29 本人の指摘）
-    if (G.heroBusy && G.fieldActive && !anyModal() && !document.getElementById('fade')?.classList.contains('on')) {
+    if (G.heroBusy && G.fieldActive && !anyModal() && now >= G.heroHoldUntil && !document.getElementById('fade')?.classList.contains('on')) {
       this.busyMs += dt;
       if (this.busyMs > 3000) { console.warn('[field] heroBusy が取り残されていたので解いた'); G.heroBusy = false; this.busyMs = 0; }
     } else this.busyMs = 0;
