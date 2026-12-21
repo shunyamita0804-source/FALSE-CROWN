@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { freshState } from './helpers';
-import { ALL_IDS, type NpcId } from '../src/data/characters';
+import { ALL_IDS, POOL_NPCS, type NpcId } from '../src/data/characters';
+import ESC_LINES from '../src/data/escape_lines.json';
 import { ROOMS } from '../src/world/maps';
 import { CELLS, gateOpen } from '../src/world/cells';
 import { canEnter } from '../src/world/access';
@@ -10,6 +11,7 @@ import { Rng } from '../src/core/rng';
 import {
   ESC, ESC_ITEM, copyKey, craftKeys, craftLacks, digBlock, digOnce, escapeAllowed, escapeMorning, fishKey, hangCloth, holeStage, lookoutVerdict,
   openGuardDoor, pickOnce, realKey, rollCall, setLookout, setMate, shareWithMate, steal, stealable, stolenTotal, takeMold, takeReal, theftVictim, underOwner, unlockGate,
+  escLines, type EscLineKey,
 } from '../src/story/escape';
 import { hasItem } from '../src/story/hiddenroute';
 
@@ -249,5 +251,18 @@ describe('奈落棟の脱獄', () => {
     for (let i = 0; i < 8000 && !ok; i++) { moveActor(s, hero, 100, 6); ok = hero.pos.room === 'esc_under'; }
     expect(ok).toBe(true);
     expect(setPathTo(s, hero, 20, 8)).toBe(true);
+  });
+});
+
+describe('脱獄の NPC の台詞（data/escape_lines.json）', () => {
+  const KEYS: EscLineKey[] = ['lookYes', 'lookNo', 'lookTattle', 'lookDone', 'wake', 'mateYes', 'mateNo', 'lift', 'shareOk', 'shareGrudge', 'victim'];
+  it('抽選の候補 18 人すべてに、全部の場面の台詞がある', () => {
+    const table = ESC_LINES as unknown as Record<string, Record<string, string[]>>;
+    expect(POOL_NPCS.length).toBe(18);
+    for (const n of POOL_NPCS) for (const k of KEYS) {
+      expect(table[n.id]?.[k]?.length, `${n.id}:${k}`).toBeGreaterThan(0);
+      expect(escLines(n.id, k)).toEqual(table[n.id][k]);
+    }
+    for (const k of KEYS) expect(escLines('npc_08_dojima', k).length, `generic:${k}`).toBeGreaterThan(0);
   });
 });

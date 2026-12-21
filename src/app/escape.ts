@@ -17,12 +17,15 @@ import {
   ESC, ESC_ITEM, copyKey, escItemName, isEscRoom, copyKeysHeld, craftKeys, craftLacks, cellOccupant, confiscate, digBlock, digOnce, digToday, escItemArt, fishKey, hangCloth,
   hasItem, heroInCellOne, holeCovered, holeStage, holeWayOpen, lookoutCandidates, lookoutOf, lookoutVerdict, LOOKOUT_SPOT, mateAgrees, mateOf, moldsOf,
   openGuardDoor, pickOnce, picked, realKey, returnReal, rollCall, sealHole, setLookout, setMate, sharedTonight, shareWithMate, steal, stealable, stolenTotal,
-  takeMold, takeReal, underOwner, unlockGate, cellIdOf, type EscMorning,
+  takeMold, takeReal, underOwner, unlockGate, cellIdOf, escExpr, escLines, type EscLineKey, type EscMorning,
 } from '../story/escape';
 
 const N = (text: string): StoryLine => ({ speaker: 'narrator', text });
 const say = (lines: string[]) => G.ui.playStory(lines.map(N));
 const nm = (id: CharId) => shortName(G.state!, id);
+/** 地の文（前）→ その人の台詞（1 箱 1 文）→ 地の文（後） */
+const talk = (who: NpcId, key: EscLineKey, before: string[] = [], after: string[] = []) =>
+  G.ui.playStory([...before.map(N), ...escLines(who, key).map((text): StoryLine => ({ speaker: who, text, expr: escExpr(key) })), ...after.map(N)]);
 
 /** 手に入れた物を、絵つきで見せる */
 async function got(id: string): Promise<void> {
@@ -224,7 +227,7 @@ async function dig(s: GameState): Promise<void> {
     if (!holeCovered(s) && hangCloth(s)) await say([t('esc.wall.hung')]);
     else if (!holeCovered(s)) await say([t('esc.dig.exposed')]);
     const lk = lookoutOf(s);
-    if (lk) { releaseLookout(s, lk); toast(t('esc.dig.thanks', { name: nm(lk) }), 'info', 2200); }
+    if (lk) { await talk(lk, 'lookDone'); releaseLookout(s, lk); }
     return;
   }
 }
@@ -238,9 +241,9 @@ async function askLookout(s: GameState): Promise<boolean> {
   const ok = await confirmDialog(t('esc.look.warnTitle'), t('esc.look.warn'), { ok: t('esc.look.ask'), cancel: t('common.cancel'), danger: true });
   if (!ok) return false;
   const v = lookoutVerdict(s, who);
-  if (v === 'refuse') { await say([t('esc.look.refuse', { name: nm(who) })]); return false; }
+  if (v === 'refuse') { await talk(who, 'lookNo', [t('esc.look.refuse', { name: nm(who) })]); return false; }
   if (v === 'tattle') {
-    await say([t('esc.look.tattle1', { name: nm(who) }), t('esc.look.tattle2')]);
+    await talk(who, 'lookTattle', [], [t('esc.look.tattle1', { name: nm(who) }), t('esc.look.tattle2')]);
     sealHole(s);
     const lost = confiscate(s, 'esc_tattle');
     Sound.se('error');
@@ -253,7 +256,7 @@ async function askLookout(s: GameState): Promise<boolean> {
   a.goal = { kind: 'rest', room: 'prison_cells', spot: { ...LOOKOUT_SPOT }, note: 'escLookout', until: s.simTime + 600_000 };
   a.path = [];
   a.route = [];
-  await say([t('esc.look.accept', { name: nm(who) })]);
+  await talk(who, 'lookYes', [], [t('esc.look.accept', { name: nm(who) })]);
   return true;
 }
 function releaseLookout(s: GameState, npc: NpcId): void {
@@ -295,17 +298,17 @@ async function gate(s: GameState, n: number): Promise<void> {
   if (mine || !occ) return;
   const cur = mateOf(s);
   if (cur) { await say([t('esc.mate.has', { name: nm(cur) })]); return; }
-  await say([t('esc.gate.wake', { name: nm(occ) })]);
-  const talk = await choose('', t('esc.gate.wake', { name: nm(occ) }), [{ label: t('esc.gate.talk'), value: true }, { label: t('esc.gate.leave'), value: false, kind: 'secondary' }], { cancel: false });
-  if (!talk) return;
-  if (!mateAgrees(s, occ)) { await say([t('esc.mate.no', { name: nm(occ) })]); return; }
+  await talk(occ, 'wake', [t('esc.gate.wake', { name: nm(occ) })]);
+  const go = await choose('', t('esc.gate.wake', { name: nm(occ) }), [{ label: t('esc.gate.talk'), value: true }, { label: t('esc.gate.leave'), value: false, kind: 'secondary' }], { cancel: false });
+  if (!go) return;
+  if (!mateAgrees(s, occ)) { await talk(occ, 'mateNo', [t('esc.mate.no', { name: nm(occ) })]); return; }
   setMate(s, occ);
   const a = s.actors[occ];
   releaseSeat(s, occ);
   a.goal = { kind: 'follow', target: 'hero', note: 'escMate', until: s.simTime + 3_600_000 };
   a.path = [];
   a.route = [];
-  await say([t('esc.mate.yes', { name: nm(occ) })]);
+  await talk(occ, 'mateYes', [t('esc.mate.yes', { name: nm(occ) })]);
 }
 
 async function shaft(s: GameState): Promise<void> {
@@ -346,7 +349,8 @@ export async function escEntered(from: string, to: string): Promise<void> {
   }
   if (to === 'esc_under' && from === 'esc_gap') {
     const mate = mateOf(s);
-    await say([...(mate ? [t('esc.shaft.climb', { name: nm(mate) })] : []), ...(!s.flags[`escUnderSeen:${s.day}`] ? [t('esc.under.enter')] : [])]);
+    if (mate) await talk(mate, 'lift', [], [t('esc.shaft.climb', { name: nm(mate) })]);
+    if (!s.flags[`escUnderSeen:${s.day}`]) await say([t('esc.under.enter')]);
     s.flags[`escUnderSeen:${s.day}`] = true;
   }
   if (to === 'prison_cells' && from === 'esc_gap') await shareScene(s);
@@ -359,8 +363,8 @@ async function shareScene(s: GameState): Promise<void> {
   if (!mate || got <= 0 || sharedTonight(s)) return;
   const n = await choose(t('esc.share.title'), t('esc.share.text', { n: got, name: nm(mate) }), [...Array.from({ length: got }, (_, k) => ({ label: t('esc.share.n', { n: k + 1 }), value: k + 1 })), { label: t('esc.share.zero'), value: 0, kind: 'secondary' as const }]);
   const r = shareWithMate(s, n);
-  if (r === 'ok') { Sound.se('coins'); await say([t('esc.share.ok', { name: nm(mate) })]); }
-  else if (r === 'grudge') await say([t('esc.share.grudge', { name: nm(mate) })]);
+  if (r === 'ok') { Sound.se('coins'); await talk(mate, 'shareOk', [t('esc.share.ok', { name: nm(mate) })]); }
+  else if (r === 'grudge') await talk(mate, 'shareGrudge', [t('esc.share.grudge', { name: nm(mate) })]);
   G.ui.hudUpdate();
   // 相方は自分の房へ戻って寝る（同行を解く）
   const a = s.actors[mate];

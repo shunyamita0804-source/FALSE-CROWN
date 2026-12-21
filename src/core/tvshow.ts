@@ -10,7 +10,7 @@
  *   席替え・「二人きりで話したい人」を全員が同時に選ぶ。両思いはカップル成立（NPC どうしは付き合い始めることもある）。
  * 結果は固定しない：票は人の態度・知名度・昨日の出来事と乱数で決まり、主人公の補正はない。
  */
-import { theftVictim } from '../story/escape';
+import { escExpr, escLines, theftVictim } from '../story/escape';
 import data from '../data/tvshow.json';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { adjustRel, aliveIds, rel } from './state';
@@ -330,6 +330,11 @@ export function hlTexts(s: GameState, hl: Highlight): { telop: string; lines: Tv
   // 脱落：インタビューで残した最後のひと言を、MC が紹介してから流す（2026-12-11 本人「脱落を物語に」）
   const word = hl.kind === 'elim' ? tvOf(s).elimWord?.[s.day - 1] : undefined;
   if (word && word.who === hl.a && TV_DATA.elimWord) return { telop: H.telop, lines: [...lines.slice(0, 1), { ...TV_DATA.elimWord, t: TV_DATA.elimWord.t.replace('{text}', word.text) }, ...lines.slice(1)], comments: pal?.comments ?? H.comments };
+  // 床下でメダルを盗まれた人：MC の紹介の後に、本人のひと言（data/escape_lines.json の victim、12-21）
+  if (hl.kind === 'escTheft' && hl.a) {
+    const own: TvLine[] = escLines(hl.a, 'victim').map((t) => ({ s: '{a}', t, e: escExpr('victim') }));
+    return { telop: H.telop, lines: [...lines.slice(0, 1), ...own, ...lines.slice(1)], comments: pal?.comments ?? H.comments };
+  }
   return { telop: H.telop, lines, comments: pal?.comments ?? H.comments };
 }
 

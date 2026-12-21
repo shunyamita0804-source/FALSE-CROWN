@@ -23,6 +23,7 @@
  * 削るのは消灯前だけ（消灯後は静かで音が響く）／穴は布で隠したまま次の滞在へ持ち越し、奈落棟を離れている晩が続くほど見つかりやすい（1 晩 15%、最大 60%）。
  */
 import type { CharId, NpcId } from '../data/characters';
+import ESC_LINES from '../data/escape_lines.json';
 import { t } from '../i18n/i18n';
 import { adjustRel, aliveNpcs, transfer } from '../core/state';
 import { addFriend, friendOf } from '../core/friendship';
@@ -401,3 +402,14 @@ export function theftVictim(s: GameState, y: number): NpcId | null {
 }
 
 export { hasItem };
+
+// ---------------- NPC の台詞（data/escape_lines.json、12-21 本人「台詞は各 NPC すべて」） ----------------
+
+export type EscLineKey = 'lookYes' | 'lookNo' | 'lookTattle' | 'lookDone' | 'wake' | 'mateYes' | 'mateNo' | 'lift' | 'shareOk' | 'shareGrudge' | 'victim';
+type LineTable = Record<string, Partial<Record<EscLineKey, string[]>>>;
+/** その人の台詞（1 つの文字列が 1 つの箱）。表にない人は generic */
+export function escLines(npc: string, key: EscLineKey): string[] {
+  const L = ESC_LINES as unknown as LineTable;
+  return L[npc]?.[key] ?? L.generic[key] ?? [];
+}
+export const escExpr = (key: EscLineKey): string => (ESC_LINES.expr as Record<string, string>)[key] ?? 'normal';
