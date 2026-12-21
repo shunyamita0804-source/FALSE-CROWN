@@ -1594,9 +1594,9 @@ export class FieldScene extends Phaser.Scene {
       this.marks.push(lab);
       this.plates.push({ lab, back, a: 1 });
     }
-    // 奈落棟の房：番号と持ち主の名前を、格子の前にプログラムで表示する
+    // 奈落棟の房：持ち主の名前を、格子の前にプログラムで表示する（番号は格子の入口の上の番号札の絵。2026-12-21 から名札に番号を重ねない）
     for (const c of cellPlates(s, room.id)) {
-      const name = `${c.no}　${c.owner === 'hero' ? t('door.mine') : c.owner ? shortName(s, c.owner) : t('door.vacant')}`;
+      const name = c.owner === 'hero' ? t('door.mine') : c.owner ? shortName(s, c.owner) : t('door.vacant');
       // 上の列の房は、廊下より上（房の中の立つ位置が、外の立つ位置より上）。名札は格子の高さに出す
       const upper = c.y > (furnitureOf(room.id)?.cells.find((x) => x.id === c.cell)?.inside[1] ?? 0);
       const [lx, ly] = c.label ?? [c.x, c.y + (upper ? -56 : 48)];

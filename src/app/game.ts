@@ -38,6 +38,7 @@ import { hiddenInspect, resumeHiddenRun } from '../ui/hiddenhub';
 import { HOLD, HOLD_ID, type HoldState } from '../matches/hold';
 import { applyMainResult, applyPrisonResult, championEnding, endDay, gatherAt, isFinalDay, mainMatchId, moveToHouses, prisonMatchId, startMorning } from '../core/tournament';
 import { CONFIG, scheduleFor } from '../data/config';
+import { assetUrl } from '../assets/registry';
 import { INTRO } from '../core/introduction';
 import { asmBriefing, asmBriefingEnd, asmScreenOff, releaseZoom } from '../ui/asmbrief';
 import { assemblySlot, cgPrioritySplits, finishAssembly, isProto, mainOpts, PRIO_INSIDE, rememberCinTopics, splitByPriority, usesTiePriority } from '../core/day1proto';
@@ -951,6 +952,19 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
   // 冷蔵庫（リビングの飲料台）：品を選んで、ここで食べるか持っていく（app/life.ts）
   if (event === 'fridge') { await openFridge(); return; }
   if (event === 'wagon' || event === 'canteen') { await openShop(event); return; }
+  // 共同牢の床の排水溝：格子をのぞき込んだアップの一枚絵を出して、見えた物を言う（2026-12-21 本人の奈落棟の脱獄イベント。拾う仕組みはまだ）
+  if (event === 'drain_look') {
+    const taken = !!s.flags.drainKeyTaken;
+    const cg = assetUrl(taken ? 'cg/wing/drain_empty' : 'cg/wing/drain_key');
+    const hide = cg ? G.ui.showCg(cg) : null;
+    try {
+      const keys = taken ? ['drain.look1', 'drain.empty'] : ['drain.look1', 'drain.look2', 'drain.look3'];
+      await G.ui.playStory(keys.map((k) => ({ speaker: 'narrator', text: t(k) })), { cg: !!cg });
+    } finally {
+      hide?.();
+    }
+    return;
+  }
   // 共同牢の食卓の嘘つきダイス・運動の一角の腕立て勝負（ui/subhub.ts）：自由時間だけ。消灯後は眺めるだけ
   if (event === 'prison_dice' || event === 'prison_pushup') {
     if (freeEnd && s.phase !== 'curfew') await (event === 'prison_dice' ? diceTableScreen() : pushupScreen());
