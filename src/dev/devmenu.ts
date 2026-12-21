@@ -155,8 +155,9 @@ export function devMenu(): Promise<GameState | null> {
       }
       if (heroHouse && s.actors.hero.house && s.actors.hero.house !== heroHouse) {
         // 検証専用：主人公と、反対の棟の最も順位が近い参加者の配置を入れ替える
-        const ranking = s.today.mainRanking ?? [];
-        const others = ranking.filter((p) => p !== 'hero' && s.actors[p].house === heroHouse);
+        // 朝から始める時は今日の順位がまだ無い：前の日の順位で選ぶ
+        const ranking = s.today.mainRanking?.length ? s.today.mainRanking : (s.history.find((x) => x.day === s.day - 1)?.mainRanking ?? []);
+        const others = ranking.filter((p) => p !== 'hero' && s.actors[p]?.alive && s.actors[p].house === heroHouse);
         const swap = heroHouse === 'prison' ? others[0] : others[others.length - 1];
         if (swap) {
           s.actors[swap].house = s.actors.hero.house;
@@ -166,6 +167,8 @@ export function devMenu(): Promise<GameState | null> {
           if (['house', 'gatherPrison', 'watch'].includes(s.phase)) for (const id of ['hero', swap] as CharId[]) {
             if (s.actors[id].house === 'prison') placeHome(s, id); else placeIn(s, id, 'dining');
           }
+          // 朝・夜は、それぞれの棟の自分の部屋（房・個室）から
+          else if (['morning', 'night', 'curfew'].includes(s.phase)) for (const id of ['hero', swap] as CharId[]) placeHome(s, id);
         }
       }
       done(s);
@@ -953,6 +956,8 @@ export function devMenu(): Promise<GameState | null> {
           row(tag('正式'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('クラウン・ゲート', () => void mainAt(3, 'cg'))),
           // 遊べる日の上限の確認（scripts/check-play-limit.cjs）：DAY3 の夜、生活棟から。消灯の後に眠ると「現在はここまでです」
           row(h('small', { class: 'dim' }, '確認用'), b('DAY3 の夜（生活棟）', () => void startAt(3, 'night', 'living', undefined, true))),
+          // 通しの確認（2026-12-21）：DAY3 の朝の番組 → 合流 → ゲートを本編の流れのまま（前の日は自動対戦）
+          row(h('small', { class: 'dim' }, '本編の流れ'), b('DAY3 の朝から（生活棟）', () => void startAt(3, 'morning', 'living', undefined, true)), b('DAY3 の朝から（奈落棟）', () => void startAt(3, 'morning', 'prison', undefined, true))),
           prisonRow(3)),
         sec('【生活イベント】', 'アロー・ナイト（仮）・誕生日会・番組・12-16 の出来事。DAY2、数秒で始まる',
           row(tag('仮'), b('生活棟 4：4（ボード版）', () => void arrowCase('living44')), b('生活棟 5：3（1 人が見物）', () => void arrowCase('living53')), b('生活棟 ボードの持ち主なし（代わりの人が司会）', () => void arrowCase('livingNoEmily')), b('奈落棟 2：2（手作り版）', () => void arrowCase('prisonHand'))),
@@ -970,7 +975,8 @@ export function devMenu(): Promise<GameState | null> {
           })(),
           row(tag('仮'), h('small', { class: 'dim' }, '夜'), b('ナイト・ブラフ', () => void nightCase('bluff')), b('直談判（奈落棟）', () => void nightCase('petition')), b('深夜ラジオ', () => void nightCase('radio')), b('ナイト・ブラフ・代わりの人', () => void nightCase('bluff', true)), b('直談判・代わりの人', () => void nightCase('petition', true)), b('深夜ラジオ・代わりの人', () => void nightCase('radio', true)))),
         // DAY4 ラスト・サバイバル・DAY5 フォールス・ハンドは 2026-12-13 本人の指示で本編入り（docs/ls.md・docs/fh.md）
-        sec('【DAY4】', '9人・3チーム（DAY1〜3は自動対戦）', row(tag('正式'), b('ラスト・サバイバル', () => void mainAt(4, 'ls')), h('small', { class: 'dim' }, '旧'), b('四択の回廊（仮）', () => void mainAt(4, 'cq')))),
+        sec('【DAY4】', '9人・3チーム（DAY1〜3は自動対戦）', row(tag('正式'), b('ラスト・サバイバル', () => void mainAt(4, 'ls')), h('small', { class: 'dim' }, '旧'), b('四択の回廊（仮）', () => void mainAt(4, 'cq'))),
+          row(h('small', { class: 'dim' }, '本編の流れ'), b('DAY4 の朝から（生活棟）', () => void startAt(4, 'morning', 'living', undefined, true)), b('DAY4 の朝から（奈落棟）', () => void startAt(4, 'morning', 'prison', undefined, true)), b('DAY4 の夜（生活棟）', () => void startAt(4, 'night', 'living', undefined, true)))),
         sec('【DAY5】', '8 人（DAY1〜4 は自動対戦）',
           row(tag('正式'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('フォールス・ハンド（受付でカードから）', () => void mainAt(5, 'fh'))),
           row(h('small', { class: 'dim' }, '確認用'), b('DAY5 の夜（生活棟）', () => void startAt(5, 'night', 'living', undefined, true)))),

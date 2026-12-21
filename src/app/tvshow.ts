@@ -438,11 +438,14 @@ async function playShow(): Promise<void> {
     if (s.actors.hero.pos.room === 'prison_cells') G.camFocus = { ...PRISON_WATCH_FOCUS };
     busy = true;
     G.heroBusy = true;
-    try { await sleep(Math.min(7000, bubbles(s, (id) => rankReaction(s, id, rows), 'rank', 750, 2300) + 200)); } finally { busy = false; G.heroBusy = false; }
+    const ms = Math.min(7000, bubbles(s, (id) => rankReaction(s, id, rows), 'rank', 750, 2300) + 200);
+    // 画面を開かずに待つ間も、見張りに heroBusy を解かせない（解くと 2 人の出来事が割り込み、このあとの一言と重なる）
+    G.heroHoldUntil = performance.now() + ms + 1000;
+    try { await sleep(ms); } finally { busy = false; G.heroBusy = false; }
   }
   try {
     if (rows.length) await reactions(s, rows);
-  } finally { release(s); }
+  } finally { release(s); G.heroHoldUntil = 0; }
   await falloutTalks(s);
   const resume = resumeAfterShow;
   resumeAfterShow = null;

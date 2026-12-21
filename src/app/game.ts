@@ -68,7 +68,7 @@ import type { Target } from '../scenes/FieldScene';
 import { activeClue } from '../story/clues';
 import { alertDialog, anyModal, choose, clockPaused, confirmDialog, fade, h, toast, topLayer } from '../ui/dom';
 import { peopleRow } from '../ui/peoplecard';
-import { bindWearSeen, fxPop, setInOwnRoomResolver, setNightWearResolver } from '../ui/art';
+import { bindWearSeen, fxPop, setConditionFaceResolver, setInOwnRoomResolver, setNightWearResolver } from '../ui/art';
 import { zukanSeeWear } from './zukan';
 import { NIGHT_HALL, canEnter, denyReason, genderOf, heroMayTrespass, wingBlocked } from '../world/access';
 import { checkMishap, cubicleKnockWho, knockScene, nightKnock, nightOutAllowed, openFridge, openShop, prisonRequests } from './life';
@@ -103,7 +103,7 @@ import { mergeTalk, mergeWanted, runMerge } from './merge';
 import { hallWaiting } from '../core/hallwait';
 import { beginHallWait, openWaitPanel } from './hallwait';
 import { arrivalInteract, runArrival } from './arrival';
-import { sceneTime, scenesOf, troubledNpc } from '../core/lifeScenes';
+import { conditionOf, sceneTime, scenesOf, troubledNpc } from '../core/lifeScenes';
 import { ROOMS, type DoorDef } from '../world/maps';
 import { enterDoor, homeSpot, moveActor, placeIn, setPathTo, setRouteTo, speedOf } from '../world/sim';
 import { HALL, hasRoom, isMeetingRoom, meetingLetter } from '../world/meeting';
@@ -276,6 +276,11 @@ export const G = {
   perf: { fps: 0, slow: 0, w: 0, h: 0 },
   /** 会話中など、NPC から話しかけられない状態 */
   heroBusy: false,
+  /**
+   * 画面を開かずに主人公を留めておく間（performance.now() の時刻まで）。FieldScene の見張り（画面が無いのに heroBusy のままなら 3 秒で解く）が解かない。
+   * 2026-12-21：朝の番組の後の頭の上の反応（最大 7 秒、画面なし）の途中で見張りが heroBusy を解き、2 人の出来事が始まって、番組の後の一言と重なった
+   */
+  heroHoldUntil: 0,
   /** 扉を通った直後。方向キーを一度離すまで、歩いて扉に入り直さない */
   doorHold: false,
   meta: loadMeta() as Meta,
@@ -646,6 +651,14 @@ setNightWearResolver((id) => {
   if (!s) return null;
   // 部屋着の決まり（シャワーを浴びた人から 21:00、21:30 には全員。奈落棟は着替えない）は core/nightCircle.ts の wearingNight
   return wearingNight(s, id as NpcId) ? s.day : null;
+});
+// 困りごとの間の顔（眼鏡が無い・寝不足・腰。core/lifeScenes.ts の conditionOf。2026-12-21：眼鏡が無いと言いながら眼鏡の絵だった）
+const CONDITION_FACE: Record<string, string> = { glasses: 'noglasses', sleepy: 'sleepy', back: 'back' };
+setConditionFaceResolver((id) => {
+  const s = G.state;
+  if (!s || !id.startsWith('npc_')) return null;
+  const c = conditionOf(s, id as CharId);
+  return c ? CONDITION_FACE[c.kind] ?? null : null;
 });
 // 個室だけの服（ロザリーの C）：主人公がその人の個室にいて、本人も自分の個室にいる時
 setInOwnRoomResolver((id) => {
@@ -1377,7 +1390,8 @@ async function step(s: GameState): Promise<boolean> {
         if (!prison && isFinalDay(s.day)) void announce('final');
         await runGather(g);
         // 合流の時間：生活棟と奈落棟の人が顔を合わせて話せる（app/merge.ts。本人の案 2026-11-30）
-        if (!prison && mergeWanted(isFinalDay(s.day))) await runMerge();
+        // 集合期限・移動の省略で会場へ移った時は暗転したまま来る：明けてから合流の時間を始める（明けずに真っ暗のまま話す画面になっていた。2026-12-21）
+        if (!prison && mergeWanted(isFinalDay(s.day))) { await fade(false); await runMerge(); }
       } else {
         // 奈落マッチの日の生活棟：奈落棟の参加者だけが会場へ向かい、生活棟の人はリビングで過ごす（主人公は歩かない）
         runGatherOffscreen(s, g);
@@ -1758,7 +1772,9 @@ async function step(s: GameState): Promise<boolean> {
         // 施錠の音：奈落棟は鉄格子、生活棟は扉
         Sound.se(isCell(homeOf(s, 'hero')) ? 'locked' : 'doorClose');
         // 2 日目から：生活棟の個室で寝起きしていれば、廊下の先から抜け出せることも知らせる（前は自分で扉に触れた人しか気づかなかった）
-        await alertDialog(t('curfew.title'), sneakAllowed(s) && nightOutAllowed() ? `${t('curfew.text')}\n${t('curfew.sneakHint', { n: LATE.sneakFine })}` : t('curfew.text'), t('common.next'));
+        // 奈落棟は房（個室・廊下・ノックの話は生活棟だけ。2026-12-21）
+        const cText = s.actors.hero.house === 'prison' ? t('curfew.textPrison') : t('curfew.text');
+        await alertDialog(t('curfew.title'), sneakAllowed(s) && nightOutAllowed() ? `${cText}\n${t('curfew.sneakHint', { n: LATE.sneakFine })}` : cText, t('common.next'));
         // 仲のいい人が、こっそり抜け出しに誘いに来る夜もある（app/lifeLate.ts）
         if (nightOutAllowed()) await sneakCallScene();
         // 脱獄犯の主人公：奈落棟に落ちた夜の独り言（2026-12-04 本人OK）

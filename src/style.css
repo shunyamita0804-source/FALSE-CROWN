@@ -3181,6 +3181,8 @@ html[lang="en"] .intro-text.react::after { content: '\201D'; }
 .cg-after .cg-rank { grid-template-columns: repeat(2, minmax(290px, 1fr)); }
 /* 最終順位：12 人を 1 列に並べると横画面の高さに収まらず、見出しと 12 位が切れる。公開の画面と同じ 2 列にする */
 .cg-final .cg-rank { display: grid; grid-template-columns: repeat(2, minmax(290px, 1fr)); column-gap: 10px; }
+/* 2 列の順位は縦順（左の列が 1〜5 位、右の列が 6〜10 位。2026-12-21） */
+.cg-after .cg-rank, .cg-final .cg-rank { grid-auto-flow: column; grid-template-rows: repeat(var(--cg-rows, 5), auto); }
 .hs-result { gap: 4px; }
 
 /* 食事に誘う（配膳台。誘える人は明るく、誘えない人は暗く名前だけ。2026-11-30） */
@@ -5880,3 +5882,6 @@ body.fc-hint-act-on .touch-act button { animation: arrivalPulse 1s ease-in-out i
 .cin-wide.cin-splitting .cin-stepper .cin-step { min-height: 32px !important; }
 .cin-wide.cin-splitting .cin-split-head small { line-height: 1.3; }
 .cin-wide.cin-splitting .cin-splitbox { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+
+/* 時間を進める：行き先（「12:00　クラウン・マッチまで」）を途中で折り返さない。844×390 で「で」だけ次の行に落ちていた（2026-12-21） */
+.skip-dlg .choices .btn { white-space: nowrap; }

@@ -60,7 +60,8 @@ export function runMerge(): Promise<void> {
       panel = null;
       // 進行役の呼びかけ
       Sound.se('gong', { volume: 0.4 });
-      await G.ui.playStory([{ speaker: 'narrator', text: t('merge.call') }]);
+      // 話し手はオブザーバー（地の文に「進行役「…」」と書いていた。次の開始の挨拶もオブザーバー。2026-12-21）
+      await G.ui.playStory([{ speaker: 'host_observer', text: t('merge.call') }]);
       G.merge = false;
       G.fieldActive = false;
       G.ui.hudShow(false);

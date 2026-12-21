@@ -145,6 +145,20 @@ export function setNightWearResolver(f: (id: string) => number | null): void {
   nightWearDay = f;
 }
 /**
+ * 困りごとの間の顔（眼鏡が無い・寝不足・腰を痛めている。CONDITION_EXPRESSIONS）。app/game.ts が状態を見て決める（2026-12-21）。
+ * 「眼鏡が無くてね」と言いながら眼鏡の絵で出ていたので、その人に絵がある時は、ふだんの表情をこの顔に替える
+ */
+let conditionFace: (id: string) => string | null = () => null;
+export function setConditionFaceResolver(f: (id: string) => string | null): void {
+  conditionFace = f;
+}
+/** 困りごとの顔に替える、ふだんの表情（驚き・泣きなどの出来事の顔はそのまま）。眼鏡が無いのは見た目の事実なので笑顔も替える。あくび・腰はふだんの顔だけ */
+const COND_BASE: Record<string, ReadonlySet<string>> = {
+  noglasses: new Set(['normal', 'smile', 'sad', 'think', 'wary', 'smirk', 'anger']),
+  sleepy: new Set(['normal', 'sad', 'think']),
+  back: new Set(['normal', 'sad', 'think']),
+};
+/**
  * 日替わりには入れず、専用のイベントの時だけ出すパターン（2026-12-05 本人：ココとロザリーは A〜D の 4 パターンを場面ごとに出し、
  * 少し露出多めの 1 枚はそういう系のイベント用にとっておく）。ロザリーの d（肩の出たバスタオル）とココの d（サテンのキャミソールのワンピース）
  */
@@ -218,6 +232,9 @@ export function portraitUrl(id: string, expr = 'normal'): string {
     const day = nightWearDay(id);
     const nw = day === null ? null : nightWearExpr(id, expr, day);
     if (nw) { expr = nw; wearSeen(id, nw.slice(6, 7)); }
+    // 困りごとの間の顔（その人に絵がある時だけ）
+    const cf = nw ? null : conditionFace(id);
+    if (cf && COND_BASE[cf]?.has(expr) && assetUrl(`characters/${charFolder(id, heroGender)}/portrait_${cf}`)) expr = cf;
   }
   // 通常絵の代用（透過の通常絵が届くまで、決めた表情を通常として使う）
   if (expr === 'normal' && styleOf(id)?.normal) expr = styleOf(id)!.normal!;

@@ -97,7 +97,14 @@ class GateStage {
     for (const [id, at] of this.at) if (at === g) { const b = this.badges.get(id)!; b.textContent = over ? '0' : `+${pts}`; b.className = `cgv-badge on${over ? ' zero' : ''}`; }
   }
 
-  say(text: string): void { this.banner.textContent = text; this.banner.classList.toggle('on', !!text); }
+  /** 下の列に顔が並び、結果の行が空いている時は、札を結果の行へ上げて顔に重ねない（12-21 例の札が顔を隠していた） */
+  say(text: string): void {
+    this.banner.textContent = text;
+    this.banner.classList.toggle('on', !!text);
+    const poolBusy = [...this.at.values()].some((x) => x === null);
+    const resultFree = GATES.every((g) => !this.result[g].classList.contains('on'));
+    this.banner.style.top = `${poolBusy && resultFree ? 154 : POOL_Y}px`;
+  }
 
   private poolW = W;
   private layout(poolW = this.poolW): void {
@@ -208,18 +215,19 @@ export function cgVoiced(ctx: TutCtx = {}): VoicedGuide {
         // 開始までの話し合い（声 05 は 2026-11-29 本人の録り直し）：協力も駆け引きも自由。約束は守られるとは限らない。最後は自分で選ぶ
         id: 'talk', title: t('vt.cg.tTalk'),
         build: () => {
+          // 「組む」の札は 'coop'（'team' は共通の事実札の印 .tg-fact[data-f="team"]::before が左上に重なって出た。2026-12-21）
           // 考える・動く時間にできる 3 つ（2026-12-11 本人の形）：行き先を聞く／組む／組んだ相手と会議。下に「約束は守られるとは限らない・最後は自分」
           const act = (k: string, ic: string, big: string, small: string) => h('div', { class: 'tg-fact cgv-fact cgv-act', 'data-f': k }, day12(ic, 'cgv-act-ic'), h('b', null, big), h('small', null, small));
           const el = h('div', { class: 'col cgv-talkfig' },
             h('div', { class: 'cgv-time', 'data-f': 'talk' }, h('b', null, t('vt.cg.startIn', { t: durText(CG_CONF.consultSec) })), h('small', null, t('vt.cg.fTalk'))),
             h('div', { class: 'tg-facts vt-facts cgv-facts' },
               act('ask', 'cmd_gate_ask', t('vt.cg.aAsk'), t('vt.cg.aAskNote')),
-              act('team', 'cmd_gate_coop', t('vt.cg.aTeam'), t('vt.cg.aTeamNote')),
+              act('coop', 'cmd_gate_coop', t('vt.cg.aTeam'), t('vt.cg.aTeamNote')),
               act('meet', 'cmd_gate_request', t('vt.cg.aMeet'), t('vt.cg.aMeetNote')),
               // 門は受付室の大画面で押す（2026-12-16 本人：最初の端末の受け取りは無くした）
               act('pick', 'gate_chip_red', t('vt.cg.aPick'), t('vt.cg.aPickNote'))),
             h('div', { class: 'cgv-warn', 'data-f': 'promise' }, h('b', null, t('vt.cg.fPromise')), h('span', null, t('vt.cg.fSelf'))));
-          return { el, cues: [{ at: 0.02, run: () => focus(el, '[data-f="talk"]') }, { at: 0.18, run: () => focus(el, '[data-f="ask"], [data-f="team"], [data-f="meet"]') }, { at: 0.42, run: () => focus(el, '[data-f="pick"]') }, { at: 0.55, run: () => focus(el, '[data-f="promise"]') }] };
+          return { el, cues: [{ at: 0.02, run: () => focus(el, '[data-f="talk"]') }, { at: 0.18, run: () => focus(el, '[data-f="ask"], [data-f="coop"], [data-f="meet"]') }, { at: 0.42, run: () => focus(el, '[data-f="pick"]') }, { at: 0.55, run: () => focus(el, '[data-f="promise"]') }] };
         },
       },
       {

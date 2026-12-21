@@ -332,9 +332,11 @@ export function lsRooms(host: LsRoomHost) {
     const sec = Math.max(0, Math.ceil(host.left() / 1000));
     return h('span', { class: `ls-rhud-time${sec <= 10 ? ' low' : ''}` }, t('ls.rm.left', { n: sec }));
   };
-  const bagLine = () => {
+  /** extra：棚の中で取ったが、まだリュックへ入れていない物（閉じた時に入る）。数に足して見せる（取ったのに 0/6 のままだった。2026-12-21） */
+  const bagLine = (extra?: Bag) => {
     const p = hero();
-    return h('div', { class: 'ls-close-bag' }, bagIcon('hero', lsFill(p.bag), p.hand), h('span', null, `${t('ls.bag')} ${bagSum(p.bag)}/${LS_CAP}`),
+    const n = bagSum(p.bag) + (extra ? bagSum(extra) : 0);
+    return h('div', { class: 'ls-close-bag' }, bagIcon('hero', lsFill(p.bag), p.hand), h('span', null, `${t('ls.bag')} ${n}/${LS_CAP}`),
       ...LS_ITEMS.filter((it) => p.got[it] > 0).map((it) => h('span', { class: 'ls-rhud-got' }, itemIcon(it, p.got[it]))));
   };
 
@@ -560,7 +562,7 @@ export function lsRooms(host: LsRoomHost) {
       }), hand);
       const found = LS_ITEMS.filter((it) => taken[it] > 0).map((it) => `${itemName(it)}${taken[it]}`);
       msg.textContent = found.length ? t('ls.rm.took', { items: found.join('・') }) : '';  // 手順の説明は出さない（12-14 本人の試遊）
-      foot.replaceChildren(bagLine());
+      foot.replaceChildren(bagLine(taken));
     };
     // 手：がらくたの下の真ん中へ動き、つかんで横へどかす
     const dig = (i: number) => {

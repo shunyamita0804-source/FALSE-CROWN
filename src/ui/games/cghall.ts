@@ -249,6 +249,21 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
    * go＝受付へ向かう → at＝受付台の前へ → back＝押してホールへ戻る
    */
   const regTrips = new Map<NpcId, 'go' | 'at' | 'back'>();
+  /**
+   * 受付室から出てきた人を、扉のマスから少し離れた所まで下がらせる。下がらせた時は true。
+   * 2026-12-21 の通し：受付から戻った NPC が扉の 4 マスにそのまま立ち止まり、主人公が受付室に入れなくなった（門を選べない）
+   */
+  const recDoor = ROOMS.main_arena.doors.find((d) => d.to === RECEPTION);
+  const clearRecDoor = (id: NpcId): boolean => {
+    const a = s.actors[id];
+    if (!recDoor || a.pos.room !== 'main_arena' || a.step || a.path.length) return false;
+    const below = recDoor.tiles.some((tl) => tl.x === a.pos.x && Math.abs(tl.y - a.pos.y) <= 1);
+    if (!below) return false;
+    const base = recDoor.tiles[hashOf(id) % recDoor.tiles.length];
+    const k = hashOf(id) % 3;
+    for (const dy of [3 + k, 4 + k, 2 + k]) for (const dx of [0, -1, 1, -2, 2]) if (setPathTo(s, a, base.x + dx, base.y + dy)) return true;
+    return false;
+  };
   const regSpot = (id: NpcId) => ({ x: SERVICE_TILE.x + ((hashOf(id) % 2) ? 2 : -2), y: SERVICE_TILE.y + 1 });
   const startReg = (id: NpcId) => {
     const a = s.actors[id];
@@ -275,7 +290,7 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     } else if (ph === 'back') {
       if ((a.busyUntil ?? 0) > s.simTime) return;
       if (a.pos.room === RECEPTION) { if (idle) setRouteTo(s, a, 'main_arena'); }
-      else if (inHall(id) && idle) { regTrips.delete(id); a.goal = undefined; return; }
+      else if (inHall(id) && idle) { if (!clearRecDoor(id)) { regTrips.delete(id); a.goal = undefined; return; } }
     } else if (ph === 'go' && idle && a.pos.room !== RECEPTION && !setRouteTo(s, a, RECEPTION)) { regTrips.delete(id); a.goal = undefined; return; }
     moveActor(s, a, dt, speedOf(id));
   };
@@ -401,7 +416,7 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
           npcMove(id, { t: 'desk', left: leftMs() });
           dirty.add(id);
         }
-        if (note === 'reception_done' && inHall(id) && !a.step && !a.path.length && !a.route.length) { a.goal = undefined; continue; }
+        if (note === 'reception_done' && inHall(id) && !a.step && !a.path.length && !a.route.length && !clearRecDoor(id)) { a.goal = undefined; continue; }
         if (a.pos.room !== RECEPTION || note === 'reception_done') moveActor(s, a, dt, speedOf(id));
         continue;
       }
@@ -1042,11 +1057,13 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     for (const o of view().inbox.filter((x) => x.from === npc)) {
       if (!live()) return;
       if (o.kind === 'ask') {
-        api.say(gateLine(npc, 'ask_q', {}, o.id));
+        // 相手の問いは選択の画面の中にも出す（選ぶ間は会話の箱が隠れて、何を聞かれたか見えなかった。2026-12-21）
+        const q = gateLine(npc, 'ask_q', {}, o.id);
+        api.say(q);
         // 真同盟の相手には嘘をつけない：言えるのは今の門（未選択なら「まだ決めていない」）か「言えない」だけ
         const sworn = isTrueAlly(s, npc);
         const mine = view().myPick;
-        const ans = await choose<Gate | null | 'secret'>(t('cg.askIn', { name: shortName(s, npc) }), sworn ? `${t('cg.askInNote')}\n${t('ta.noLie')}` : t('cg.askInNote'), [
+        const ans = await choose<Gate | null | 'secret'>(t('cg.askIn', { name: shortName(s, npc) }), `「${q}」\n${sworn ? `${t('cg.askInNote')}\n${t('ta.noLie')}` : t('cg.askInNote')}`, [
           ...GATES.map((g) => ({ label: t('cg.sayGate', { gate: gateName(g) }), value: g as Gate | null | 'secret', kind: g === mine ? ('primary' as const) : undefined, disabled: sworn && g !== mine })),
           { label: t('cg.sayUndecided'), value: null, disabled: sworn && !!mine },
           { label: t('cg.saySecret'), value: 'secret' },
@@ -1056,18 +1073,21 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         dirty.add(npc);
         api.say(gateLine(npc, 'heard', {}, o.id));
       } else if (o.kind === 'suggest') {
-        api.say(gateLine(npc, 'suggest_q', { gate: gateName(o.gate!) }, o.id));
-        const ok = await choose(t('cg.suggestIn', { name: shortName(s, npc), gate: gateName(o.gate!) }), t('cg.suggestFree'), [{ label: t('cg.suggestOk'), value: true }, { label: t('cg.suggestNo'), value: false }], { pauses: false, cancel: false });
+        const q = gateLine(npc, 'suggest_q', { gate: gateName(o.gate!) }, o.id);
+        api.say(q);
+        const ok = await choose(t('cg.suggestIn', { name: shortName(s, npc), gate: gateName(o.gate!) }), `「${q}」\n${t('cg.suggestFree')}`, [{ label: t('cg.suggestOk'), value: true }, { label: t('cg.suggestNo'), value: false }], { pauses: false, cancel: false });
         if (!live()) return;
         submit({ t: 'reply', offer: o.id, yes: ok });
-        api.say(gateLine(npc, 'heard', {}, o.id));
+        // 勧めに乗った／聞き流した時の返し（前は「使える話だ」など、こちらが何か教えた時の返事が出ていた）
+        api.say(gateLine(npc, ok ? 'suggest_taken' : 'suggest_passed', {}, o.id));
       } else if (o.kind === 'request') await answerRequest(o, api);
       else if (o.kind === 'askAbout') {
         const x = o.about!;
-        api.say(gateLine(npc, 'about_q', { name: shortName(s, x) }, o.id));
+        const q = gateLine(npc, 'about_q', { name: shortName(s, x) }, o.id);
+        api.say(q);
         const sworn = isTrueAlly(s, npc);
         const known = heardAbout(x)?.gate ?? null;
-        const ans = await choose<Gate | null | 'secret'>(t('cg.aboutIn', { name: shortName(s, npc), x: shortName(s, x) }), sworn ? `${t('cg.askInNote')}\n${t('ta.noLie')}` : t('cg.askInNote'), [
+        const ans = await choose<Gate | null | 'secret'>(t('cg.aboutIn', { name: shortName(s, npc), x: shortName(s, x) }), `「${q}」\n${sworn ? `${t('cg.askInNote')}\n${t('ta.noLie')}` : t('cg.askInNote')}`, [
           ...GATES.map((g) => ({ label: t('cg.sayGate', { gate: gateName(g) }), value: g as Gate | null | 'secret', kind: g === known ? ('primary' as const) : undefined, disabled: sworn && g !== known })),
           { label: t('cg.sayHeardNone'), value: null, disabled: sworn && !!known },
           { label: t('cg.saySecret'), value: 'secret' },

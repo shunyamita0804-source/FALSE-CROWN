@@ -23,7 +23,7 @@ import { LIFE, canGift, giveItem, lifeFriend, lifeOf, tasteOf } from './life';
 import { makePledge } from './aftermath';
 import { allianceOf, alliances } from './bonds';
 import { heroWing, pairTime, scenesOf, wingNpcs } from './lifeScenes';
-import { birthdayPlanToday } from './birthday';
+import { birthdayPlanToday, birthdayReplan } from './birthday';
 import type { GameState } from './types';
 
 /** 調整値（仮の値） */
@@ -325,7 +325,23 @@ export function secretOf(s: GameState, npc: NpcId): { infoId: string; a: CharId;
  */
 export function todaysTalk(s: GameState): TalkPlan | undefined {
   const T = talkOf(s);
-  if (T.plan?.day === s.day) return T.plan;
+  if (T.plan?.day === s.day) {
+    // 決めた後に棟分けで人が入れ替わった（朝に決めて、昼のマッチで話し手や祝われる人が別の棟へ移った）。
+    // 別の棟の人のことを持ちかけない：誕生日会は今いる顔ぶれで決め直し、ほかはその日は流す
+    const p = T.plan;
+    if (!p.done && p.id && pairTime(s)) {
+      const here = wingNpcs(s);
+      const gone = !here.includes(p.npc) || (p.id === 'birthday' && (!p.target || !here.includes(p.target as NpcId)));
+      if (gone) {
+        if (p.id === 'birthday' && birthdayReplan(s)) {
+          const bd = birthdayPlanToday(s);
+          if (bd) return (T.plan = { day: s.day, id: 'birthday', npc: bd.org!, target: bd.who });
+        }
+        p.done = true;
+      }
+    }
+    return T.plan;
+  }
   if (!pairTime(s)) return undefined;
   spreadRumors(s);
   formFactions(s);

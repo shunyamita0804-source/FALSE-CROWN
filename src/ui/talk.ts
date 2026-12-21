@@ -137,7 +137,9 @@ function matchGate(slot: MatchSlot): 'none' | 'ownTurn' | 'ok' {
   return 'ownTurn';
 }
 
-type TalkOpts = { event?: BrainEvent; match?: MatchSlot; hallOpening?: boolean; pair?: boolean };
+type TalkOpts = { event?: BrainEvent; match?: MatchSlot; hallOpening?: boolean; pair?: boolean;
+  /** 会話の前に、出来事や反応の話をもう済ませた（呼びかけ「ちょっといい？」を出し直さず、再会のあいさつから。2026-12-21） */
+  spoke?: boolean };
 
 /** 会話を開いた時の最初の一言（あいさつ）。この声は間引かず毎回鳴らす（2026-12-10 本人「最初の一言・あいさつは必ず出して」） */
 const OPENING_KEYS = new Set<string>(['greeting', 'greetAgain', 'greetWary']);
@@ -152,6 +154,7 @@ const ANY = { any: true } as const;
 export async function talkTo(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
   const ark = (opts.match ?? G.hall?.slot);
   if (ark?.id === 'ark' && isArk2(ark.state) && (ark.state.phase !== 'meeting' || !ark2Player(ark.state, 'hero').alive || !ark2Player(ark.state, npc)?.alive)) { toast('会話は生存者の議論時間だけ行えます', 'info', 1500); return; }
+  let spoke = false;
   if (!opts.match && !G.hall && !G.strategy && !opts.pair && !opts.hallOpening) {
     const was = G.heroBusy;
     G.heroBusy = true;
@@ -175,10 +178,12 @@ export async function talkTo(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       if (cond && !st.flags[`condLine:${st.day}:${npc}`]) {
         st.flags[`condLine:${st.day}:${npc}`] = true;
         await G.ui.playStory([{ speaker: npc, text: fillLine(cond.line), expr: 'sad' }]);
+        spoke = true;
       }
+      spoke ||= reacted || rippled || teased || evented;
     } finally { G.heroBusy = was; }
   }
-  return talkInner(npc, opts);
+  return talkInner(npc, spoke ? { ...opts, spoke } : opts);
 }
 
 function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
@@ -223,7 +228,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     holdForTalk(npc, true);
     setVoiceHero(s.hero.gender);
     /** 相手から近づいて話しかけてきた（生活中）：最初に「ねぇねぇ」などの呼びかけ。声が届くまでは文字だけ（2026-11-30 本人の依頼） */
-    const approached = opts.event?.type === 'approach' && !opts.pair;
+    const approached = opts.event?.type === 'approach' && !opts.pair && !opts.spoke;
     let calling = false;
     /** 呼びかけの一言を出した後、持ちかけの話は押してから（incoming の最初で待つ） */
     let callHold = false;
@@ -1349,7 +1354,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     const AGAIN_WITHIN = 120;
     const nowM = clockMinutes(s);
     const recent = (v: unknown) => v === true || (typeof v === 'number' && nowM - v < AGAIN_WITHIN);
-    const talkedToday = recent(s.flags[todayKey]) || recent(s.flags[`greet:${s.day}:${npc}`]);
+    const talkedToday = !!opts.spoke || recent(s.flags[todayKey]) || recent(s.flags[`greet:${s.day}:${npc}`]);
     s.flags[todayKey] = nowM;
     learn(s, 'hero', `profile_${npc}`, 'self', 1);
     const r0 = rel(s, npc, 'hero');

@@ -42,6 +42,29 @@ describe('誕生日会', () => {
     expect(orgLines(p.npc).open.length).toBeGreaterThan(0);
     expect(organizerIn(['npc_12_kuze', 'npc_07_tachibana'] as NpcId[])).toBe('npc_07_tachibana');
   });
+  it('持ちかける前に祝われる人が棟分けで別の棟へ移ったら、今いる顔ぶれで決め直す（12-21 DAY3 の不具合）', () => {
+    const s = dayState(1, 3, 6);
+    const p = todaysTalk(s)!;
+    expect(p.id).toBe('birthday');
+    const gone = birthdayOf(s).who!;
+    s.actors[gone].house = 'prison';
+    const q = todaysTalk(s)!;
+    const b = birthdayOf(s);
+    expect(q.id).toBe('birthday');
+    expect(b.who).not.toBe(gone);
+    expect(s.actors[b.who!].house).toBe('living');
+    expect(s.actors[q.npc].house).toBe('living');
+    expect(q.target).toBe(b.who);
+  });
+  it('持ちかけた後（手伝い方を決めた後）は決め直さない。夜に取りやめになる', () => {
+    const s = dayState(2, 3, 6);
+    todaysTalk(s);
+    chooseRole(s, 'guest');
+    const who = birthdayOf(s).who!;
+    s.actors[who].house = 'prison';
+    todaysTalk(s);
+    expect(birthdayOf(s).who).toBe(who);
+  });
   it('棟の人が少ない日は翌日にずれる', () => {
     const s = dayState(3, 2, 2);
     expect(todaysTalk(s)?.id).not.toBe('birthday');

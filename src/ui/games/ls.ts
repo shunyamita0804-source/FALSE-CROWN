@@ -673,7 +673,7 @@ function fairAlloc(v: LsView, bag: Bag): Record<string, Bag> {
 /** 結果：ステージの深さの順位表（同じステージは倒れた順） */
 export function lsResult(v: LsView, name: (id: CharId) => string): HTMLElement {
   const rank = v.ranking ?? [];
-  return h('div', { class: 'ls-board ls-result' }, h('h2', null, t('ls.result.head')), h('ol', { class: 'ls-rank' }, ...rank.map((id, i) => h('li', { class: `${id === v.me ? 'me' : ''}${i >= rank.length - 3 ? ' low' : ''}` }, h('span', { class: 'ls-rank-n' }, String(i + 1)), face(id, 'ls-face-s'), h('b', null, name(id)), h('span', null, resultLine(v, id))))));
+  return h('div', { class: 'ls-board ls-result' }, h('h2', null, t('ls.result.head')), h('ol', { class: 'ls-rank', style: `--ls-rows:${Math.ceil(rank.length / 3)}` }, ...rank.map((id, i) => h('li', { class: `${id === v.me ? 'me' : ''}${i >= rank.length - 3 ? ' low' : ''}` }, h('span', { class: 'ls-rank-n' }, String(i + 1)), face(id, 'ls-face-s'), h('b', null, name(id)), h('span', null, resultLine(v, id))))));
 }
 function resultLine(v: LsView, id: CharId): string {
   const team = v.members.find((m) => m.id === id);

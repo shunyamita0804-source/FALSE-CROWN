@@ -118,6 +118,17 @@ export function birthdayPlanToday(s: GameState): Birthday | null {
   return next;
 }
 
+/**
+ * 持ちかける前に顔ぶれが変わった（棟分けで言い出し役か祝われる人が別の棟へ）。まだ主人公に話していなければ、
+ * 今日の今の顔ぶれで決め直せるように戻す（戻したら true）。話した後なら夜の partyPossible が取りやめにする
+ */
+export function birthdayReplan(s: GameState): boolean {
+  const b = birthdayOf(s);
+  if (b.done || b.role || b.asked !== s.day) return false;
+  saveBirthday(s, { day: s.day });
+  return true;
+}
+
 /** 今夜が誕生日会の夜（まだ済んでいない） */
 export function partyTonight(s: GameState): Birthday | null {
   const b = birthdayOf(s);

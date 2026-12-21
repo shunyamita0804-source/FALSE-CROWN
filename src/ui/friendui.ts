@@ -65,7 +65,8 @@ export function announceUnlocks(): void {
   if (rs.length) {
     const by = new Map<string, number>();
     for (const r of rs) by.set(r.npc, (by.get(r.npc) ?? 0) + r.delta);
-    const ds = [...by.entries()].filter(([, d]) => d !== 0);
+    // 脱落した人の分は数えない（DAY5 の朝、残り 7 人なのに「11人の尊敬度が動いた」と出ていた。2026-12-21）
+    const ds = [...by.entries()].filter(([id, d]) => d !== 0 && s.actors[id as CharId]?.alive);
     const same = ds.length > 2 && ds.every(([, d]) => d === ds[0][1]);
     if (same) toast(t('fr.respectAll', { d: sign(ds[0][1]) }), ds[0][1] > 0 ? 'good' : 'bad', 3000);
     else if (ds.length > 2) toast(t('fr.respectMany', { n: ds.length }), 'good', 3000);
