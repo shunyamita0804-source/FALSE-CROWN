@@ -290,6 +290,8 @@ export const G = {
   merge: false,
   /** オープニングの到着の場面（app/arrival.ts）。玄関ホールを歩いて会場へ */
   arrival: false,
+  /** 自己紹介の途中：もう名乗った人（名札に名前を出す）。null なら全員の名前を出す（app/arrival.ts の arrivalName） */
+  introKnown: null as Set<string> | null,
   /** 主人公をフィールドに描かない（到着で、正面玄関が開くまで主人公はまだ外にいる。app/arrival.ts） */
   heroHidden: false,
   /** 競技の作戦時間（ルール説明の後の相談。ui/strategy.ts）。null なら作戦時間ではない */

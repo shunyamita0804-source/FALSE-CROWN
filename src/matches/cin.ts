@@ -332,7 +332,9 @@ export const OBJECT_REASONS = ['length', 'hint', 'other', 'info', 'distrust'] as
 const teamOf = (s: CinState, p: CharId): CinTeam | undefined => s.teams.find((x) => x.id === s.team[p]);
 /** その答え（lane）の問題番号（s.qs の位置） */
 export const qnOf = (s: Pick<CinState, 'qi'>, lane: number, qi = s.qi) => qi * LANES + lane;
-const q = (s: CinState, lane = 0, qi = s.qi) => cinQuestion(s.lang, s.qs[Math.min(qnOf(s, lane, qi), s.qs.length - 1)]);
+// 競技の終わり（qi がお題の数まで進んだ後）は、最後のお題を指す。答えの番号だけを丸めると、終了の画面で赤・青・緑が
+// どれも最後の答え（緑）とそのヒントになっていた（2026-12-21 通しの確認）
+const q = (s: CinState, lane = 0, qi = s.qi) => cinQuestion(s.lang, s.qs[Math.min(qnOf(s, lane, Math.min(qi, Math.max(0, topicCount(s) - 1))), s.qs.length - 1)]);
 /** その答えの問題（画面から） */
 export const cinLaneQuestion = q;
 /** お題の数 */
@@ -1903,7 +1905,9 @@ function pendingOf(s: CinState): CharId[] {
   switch (s.phase) {
     case 'done': return [];
     case 'prep': case 'plan': case 'break': return s.players.filter((p) => !s.ready[p] && !(s.live && s.waiting?.[p]));
-    case 'answer': return [...talkPending(s), ...splitPending(s)];
+    // 会場の時間：主人公の分配の返事は、ラウンドの締切では待たない（2026-12-21 通しの確認：締切の 4 秒前に解き終えると、
+    // 分け方の案を見る前に締切で「反対」にされ、賛成の多い案に決まっていた）。答えの時間が全部終わった後の分配の時間で締める
+    case 'answer': return [...talkPending(s), ...splitPending(s).filter((p) => !(s.live && p === 'hero'))];
     case 'split':
       return s.teams.filter((x) => x.status === 'split').flatMap((x) => x.members.filter((m) => !x.split!.resp[m]));
     default:
@@ -2065,7 +2069,8 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
       case 'verdict': return { label: t('cin.stVerdict', { n, st: s.stage }), ...(s.live ? { time: VERDICT_HALL_MS, hall: true } : {}) };
       case 'split': return { label: t('cin.stSplit', { n }), time: A.splitSeconds * 1000, hall: !!s.live };
       case 'reveal': return { label: t('cin.stReveal', { n }) };
-      case 'break': return { label: t('cin.stBreak', { n }), time: A.breakSeconds * 1000, hall: !!s.live };
+      // 休憩はお題の番号を進めた後なので、終わったお題（1 つ前）の番号で出す（2026-12-21 通しの確認：第1お題の後なのに「第2お題の後　休憩」）
+      case 'break': return { label: t('cin.stBreak', { n: t('cin.qN', { n: Math.max(1, s.qi), max: topicCount(s) }) }), time: A.breakSeconds * 1000, hall: !!s.live };
     }
     return { label: '' };
   },

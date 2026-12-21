@@ -111,7 +111,7 @@ export function renderAsm(v: AsmView, ui: MatchUi): { main: Child; side: Child }
     const mine = v.results[me]?.[round];
     return {
       main: h('div', { class: 'asm-result' },
-        h('div', { class: 'asm-left' },
+        h('div', { class: 'asm-left', 'data-done-slot': '' },
           h('div', { class: 'asm-big' }, v.phase === 'done' ? t('asm.final') : t('asm.roundResult', { n: round + 1 })),
           v.phase === 'done' ? h('div', { class: 'asm-prio' }, t('asm.prioNote')) : null,
           mine ? h('div', { class: 'asm-mychip' }, resultChip(mine), h('b', { class: 'gold' }, `+${num(mine.score)}`)) : null,

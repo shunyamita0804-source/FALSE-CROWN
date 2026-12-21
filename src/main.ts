@@ -201,6 +201,9 @@ async function boot(): Promise<void> {
       }
       if (loaded.fromBackup) await alertDialog(t('title.backupTitle'), t('title.backup'));
       state = loaded.state;
+      // 朝の番組などの「見終わるまで留める」長い保留（ゲーム内で何十時間も先）は、場面の途中で閉じると解けないまま残る。
+      // 読み込んだ時は解く（2026-12-21 通しの確認：番組の後の反応の間に閉じて続きから始めると、スクリーンの前の 4 人が昼まで立ったままだった）
+      for (const a of Object.values(state.actors)) if (a.id !== 'hero' && (a.busyUntil ?? 0) > state.simTime + 600_000) a.busyUntil = state.simTime;
     } else if (choice === 'new') {
       const opt = await screens.newGameScreen();
       if (!opt) continue;

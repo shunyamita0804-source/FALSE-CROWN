@@ -26,6 +26,7 @@ import { ROOMS } from '../world/maps';
 import { collisionOf, dirTo, moveActor, placeIn, setPathTo, setRouteTo, speedOf } from '../world/sim';
 import { bust, portraitUrl, setBust } from './art';
 import { button, clear, closeLayer, h, openLayer, type Layer } from './dom';
+import { oneLineParts } from './lineSeq';
 
 const at = (a: Actor, p: { x: number; y: number }) => !a.step && a.pos.x === p.x && a.pos.y === p.y;
 const MARK = '▼';
@@ -63,6 +64,8 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
     setPathTo(s, a, st.x, st.y);
   }
   G.camFocus = ringCamera(seats);
+  // 名札は名乗った人から出す（app/arrival.ts の arrivalName）
+  G.introKnown = new Set<string>();
   Sound.bgm(INTRO.bgm as BgmId, 1500);
 
   return new Promise((resolve) => {
@@ -147,6 +150,21 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
       card.append(h('p', { class: 'intro-text narration' }, t('intro.gatherText', { place: ROOMS[room].name })));
     };
 
+    // 1 行に収まらない台詞は文で分けて、押すたびに次の文へ（声は鳴らしたまま。2026-12-19 本人「2行出てるの嫌です」）
+    let parts: string[] = [];
+    let pi = 0;
+    let partEl: HTMLElement | null = null;
+    const splitParts = () => {
+      partEl = card.querySelector<HTMLElement>('.intro-text');
+      parts = [];
+      pi = 0;
+      requestAnimationFrame(() => {
+        if (!partEl?.isConnected) return;
+        const full = partEl.textContent ?? '';
+        parts = oneLineParts(full, partEl);
+        if (parts.length > 1) partEl.textContent = parts[0];
+      });
+    };
     const speak = () => {
       clearTimer();
       Sound.stopVoice();
@@ -174,10 +192,12 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
           && !!playHitokoto(beat.by, hkEmo(beat.expr), s.hero.gender, undefined, { duck: true, tagOnly: true });
         card.append(tab, h('div', { class: 'intro-body' }, h('p', { class: 'intro-text react' }, beat.text)), h('div', { class: 'intro-next' }, vc || tag ? '♪' : '', ' ▼'));
         alignBust(); requestAnimationFrame(alignBust);
+        splitParts();
         return;
       }
       const l = beat.line;
       const a = s.actors[l.id];
+      G.introKnown?.add(l.id);
       a.bubble = { text: MARK, until: s.simTime + 3_600_000 };
       faceAll(l.id);
       drawHead(t('intro.count', { i: beat.n + 1, n: lines.length }));
@@ -202,6 +222,7 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
         h('div', { class: 'intro-next' }, l.voice ? '♪' : '', ' ▼'));
       // 自動では次へ進まない。声は最後まで鳴らし、押されたら止めて次へ
       alignBust(); requestAnimationFrame(alignBust);
+      splitParts();
       const play = () => { if (l.voice) Sound.voice(l.voice.url, l.voice.gain, { duck: true }); };
       if (reveal) {
         timer = setTimeout(() => {
@@ -220,6 +241,7 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
       if (mode === 'gather') return;
       if (mode === 'depart') { end(); return; }
       Sound.se('click');
+      if (partEl?.isConnected && pi < parts.length - 1) { pi++; partEl.textContent = parts[pi]; return; }
       if (idx >= beats.length - 1) { finishTalks(); return; }
       idx++;
       speak();
@@ -234,6 +256,7 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
     /** 紹介を終える（飛ばした時も同じ）。解散して施設へ向かう */
     const finishTalks = () => {
       if (mode === 'depart') { end(); return; }
+      G.introKnown = null;
       clearTimer();
       Sound.stopVoice();
       // 集合の途中で飛ばした時は、まだ歩いている人をその場の席へ置く
@@ -267,6 +290,7 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
     const end = () => {
       if (ended) return;
       ended = true;
+      G.introKnown = null;
       window.removeEventListener('resize', onResize);
       clearTimer();
       Sound.stopVoice();

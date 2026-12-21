@@ -190,10 +190,12 @@ export function runGather(g: GatherState): Promise<void> {
         // 進行の声は、収録の文が言う会場（ゲームホール／奈落マッチ会場）の時だけ
         const said = g.kind === 'prison' ? (g.venue === 'prison_arena' ? 'gather_prison' : null) : g.venue === 'main_arena' ? 'gather_main' : null;
         if (said) void announce(said);
+        // もう会場にいる時（DAY1 のパズルの後のホール待機など）は、歩いて向かう説明は出さず「このまま待つ」案内にする（2026-12-21 通しの確認）
+        const here = s.actors.hero.pos.room === g.venue;
         await alertDialog(t(g.kind === 'prison' ? 'gather.noticePrisonTitle' : 'gather.noticeTitle'), h('div', { class: 'col', style: 'gap:10px' },
           h('div', { class: 'text' }, t(g.kind === 'prison' ? 'gather.noticePrison' : 'gather.notice', { room: venueName() })),
-          h('div', { class: 'text dim' }, t('gather.noticeNote', { sec: Math.round(GATHER.limitMs / 1000) })),
-        ), t('gather.go'), true);
+          h('div', { class: 'text dim' }, here ? t('gather.noticeHere') : t('gather.noticeNote', { sec: Math.round(GATHER.limitMs / 1000) })),
+        ), t(here ? 'gather.wait' : 'gather.go'), true);
         g.started = true;
       }
       G.gather = ctx;

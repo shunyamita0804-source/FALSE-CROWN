@@ -1,7 +1,7 @@
 /**
  * ゲームホールの鉄格子の門（奈落棟への出入口。ゲームホール完成素材 v1、docs/hall.md）。
  * - 開け閉めの決まり（暫定）：主人公が奈落棟へ入れる時（棟分けの前）は開き、入れない時（棟分けの後の生活棟、消灯）は閉じる。
- *   NPC は立入制限（access.ts）で奈落棟へ向かわないので、門は主人公の側の決まりだけで動かす
+ *   奈落棟と地上をまたいで歩く NPC がいる間も開ける（その人が門を抜けるまで）
  * - 納品の決まり：開け閉めの途中は全幅を通れない（開き切った時だけ通れる）。門の中（通路）に人がいる間は閉めない
  * - 当たり判定：開いている時は左右の扉の分（端 40px ずつ）、閉じている時は横断 400px。途中は両方
  * - 時間は simTime（会話や画面を開いている間は止まる）。状態は state.hallGate に持つ
@@ -11,6 +11,7 @@ import type { GameState } from '../core/types';
 import { canEnter } from './access';
 import { FURNITURE, type HallGateDef } from './furniture';
 import { wallTiles, type Tile } from './furnitureGrid';
+import { ROOMS } from './maps';
 
 export const GATE_ROOM = 'main_arena';
 export type GateMode = 'open' | 'closed' | 'opening' | 'closing';
@@ -27,8 +28,22 @@ export function portalTiles(): Tile[] {
   return out;
 }
 
-/** 門を開けておきたいか（主人公が奈落棟へ入れる時） */
-export const gateWanted = (s: GameState): boolean => canEnter(s, 'hero', 'prison_cells');
+/**
+ * 奈落棟と地上をまたいで歩いている NPC がいるか（棟分けの後、奈落棟の人が会場から奈落棟へ下りる時など）。
+ * 2026-12-21 の通し：主人公が生活棟だと門が閉じたままで、奈落棟の 4 人が会場に立ち尽くしていた
+ */
+function npcCrossing(s: GameState): boolean {
+  const isPrison = (room?: string) => !!room && ROOMS[room]?.area === 'prison';
+  return Object.values(s.actors).some((a) => {
+    if (!a.alive || a.id === 'hero') return false;
+    const here = isPrison(a.pos.room);
+    const to = a.route[a.route.length - 1] ?? (a.goal?.kind === 'goto' ? a.goal.room : undefined);
+    return !!to && to !== a.pos.room && isPrison(to) !== here && canEnter(s, a.id, to);
+  });
+}
+
+/** 門を開けておきたいか（主人公が奈落棟へ入れる時と、NPC が奈落棟と地上を行き来する間） */
+export const gateWanted = (s: GameState): boolean => canEnter(s, 'hero', 'prison_cells') || npcCrossing(s);
 
 function occupied(s: GameState): boolean {
   const set = new Set(portalTiles().map((t) => `${t.x},${t.y}`));

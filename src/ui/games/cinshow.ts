@@ -306,7 +306,8 @@ export function splitResultCard(s: GameState, st: CinState, mine: TeamId): HTMLE
   const tm = st.teams.find((x) => x.id === mine);
   const sp = tm?.split;
   if (!tm || !sp?.final) return null;
-  const by = (st.splits ?? []).find((x) => x.q === st.qi && x.team === mine)?.by ?? null;
+  // 休憩に出す時はお題の番号が先に進んでいるので、そのチームの最後の分け方を見る（2026-12-21 通しの確認：「賛成の多かったの案」と名前が抜けていた）
+  const by = [...(st.splits ?? [])].reverse().find((x) => x.team === mine)?.by ?? null;
   return h('div', { class: 'cin-pop-v cin-pop-split-card' },
     h('div', { class: 'cin-pop-head' }, t('cin.split.resultHead', { team: mine, n: sp.pool })),
     h('div', { class: 'cin-pop-sub' }, splitHowText(sp.how ?? 'fallback', by ? (by === 'hero' ? t('cin.me') : shortName(s, by)) : '', sp.yes ?? 0, !!sp.late)),
@@ -378,22 +379,23 @@ export function recapLines(s: GameState, st: CinState, myTeam: TeamId, mates: Np
   if (liar) {
     a = pick(liar.who);
     line(a, 'sus', 'wary', { name: nm(liar.who) });
-    if (liar.who !== 'hero' && liar.who !== a) line(liar.who as NpcId, 'sorry', 'sad');
+    if (liar.who !== 'hero' && liar.who !== a && mates.includes(liar.who as NpcId)) line(liar.who as NpcId, 'sorry', 'sad');
   } else if (star) {
     a = pick(star.who);
     line(a, fast ? 'fast' : 'good', 'smile', { name: nm(star.who) });
-    if (star.who !== 'hero' && star.who !== a) line(star.who as NpcId, 'thanks', 'smile');
+    if (star.who !== 'hero' && star.who !== a && mates.includes(star.who as NpcId)) line(star.who as NpcId, 'thanks', 'smile');
   } else if (wrong) {
     a = pick(wrong.who);
     line(a, 'blame', 'think', { name: nm(wrong.who) });
-    if (wrong.who !== 'hero' && wrong.who !== a) line(wrong.who as NpcId, 'sorry', 'sad');
+    if (wrong.who !== 'hero' && wrong.who !== a && mates.includes(wrong.who as NpcId)) line(wrong.who as NpcId, 'sorry', 'sad');
   } else {
     a = sorted[0];
     line(a, 'miss', 'sad');
   }
   const last = out[out.length - 1].speaker;
   const closer = sorted.find((x) => x !== last && x !== a) ?? sorted.find((x) => x !== last) ?? a;
-  line(closer, 'next', 'normal', { n: Math.max(1, st.qs.length - st.qi) });
+  // 残りのお題の数（qs は答えの数で、お題 3 つなら 9。2026-12-21 通しの確認：最後のお題で「あと7問！」と言っていた）
+  line(closer, 'next', 'normal', { n: Math.max(1, topicCount(st) - st.qi) });
   return out;
 }
 

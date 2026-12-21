@@ -12,6 +12,7 @@ import { cellPlates, gateOpen, isCellRoom } from '../world/cells';
 import Phaser from 'phaser';
 import { G } from '../app/game';
 import { arrivalName } from '../app/arrival';
+import { splitSentences, unquote } from '../ui/lineSeq';
 import { isMeetingRoom } from '../world/meeting';
 import { assetFile, availableAssets, bodyScale, CHAR_FOOT, CHAR_H, CHAR_SCALE, CHAR_W, charFolder, isHeroJobFolder, TILE } from '../assets/registry';
 import { SHEET_KEY } from './BootScene';
@@ -141,6 +142,32 @@ const SNEAK_ART = {
 interface SneakArt {
   cams?: Phaser.GameObjects.Image[]; stuns?: Phaser.GameObjects.Image[]; alertBase?: Phaser.GameObjects.Image; alertRing?: Phaser.GameObjects.Image; listenRing?: Phaser.GameObjects.Image; listenBase?: Phaser.GameObjects.Image;
   marks: Map<string, Phaser.GameObjects.Image[]>; arc: Record<string, number>;
+}
+
+/**
+ * 頭の上の吹き出しは 1 文ずつ出す（2026-12-21 通しの確認：インサイトの相談で「…4文字ですね。まずは…出し合いましょう」が
+ * 1 つの吹き出しに横一列で並び、画面の幅を超えて両端が切れていた。台詞は 1 つの箱に 1 文の決まり）。
+ * 出ている時間を文の長さで分け、順に切り替える。長く出し続ける吹き出しは 1 文あたり 2.2 秒以上で進めて最後の文で止める
+ */
+const bubbleSeen = new WeakMap<object, number>();
+function bubbleNow(b: { text: string; from?: number; until: number }, now: number): string {
+  if (b.text.startsWith('§')) return b.text;
+  // 頭の上の吹き出しは、それだけで台詞と分かるので外側の「」は付けない（ほかの吹き出しと形をそろえる）
+  const text = unquote(b.text);
+  if (text.length < 12) return text;
+  const parts = splitSentences(text);
+  if (parts.length < 2) return text;
+  let start = bubbleSeen.get(b);
+  if (start === undefined) { start = Math.max(now, b.from ?? now); bubbleSeen.set(b, start); }
+  const total = b.until - start;
+  const chars = parts.reduce((n, x) => n + x.length, 0);
+  let t = now - start;
+  for (let i = 0; i < parts.length - 1; i++) {
+    const ms = total > 60_000 ? Math.max(2200, parts[i].length * 140) : (total * parts[i].length) / chars;
+    if (t < ms) return parts[i];
+    t -= ms;
+  }
+  return parts[parts.length - 1];
 }
 
 export class FieldScene extends Phaser.Scene {
@@ -2095,7 +2122,7 @@ export class FieldScene extends Phaser.Scene {
         } else v.over?.setVisible(false);
         v.shadow.setVisible(false);
         v.label.setPosition(seat.hip[0], seat.hip[1] - (SEAT_HIP_Y - 8) * CHAR_SCALE * bk).setDepth(8700);
-        if (a.bubble && a.bubble.until > s.simTime && (a.bubble.from ?? 0) <= s.simTime) v.bubble.setText(a.bubble.text).setPosition(seat.hip[0], seat.hip[1] - (SEAT_HIP_Y + 4) * CHAR_SCALE * bk - 10).setDepth(8701).setVisible(true);
+        if (a.bubble && a.bubble.until > s.simTime && (a.bubble.from ?? 0) <= s.simTime) v.bubble.setText(bubbleNow(a.bubble, s.simTime)).setPosition(seat.hip[0], seat.hip[1] - (SEAT_HIP_Y + 4) * CHAR_SCALE * bk - 10).setDepth(8701).setVisible(true);
         else v.bubble.setVisible(false);
         v.lastX = NaN;
         continue;
@@ -2181,7 +2208,7 @@ export class FieldScene extends Phaser.Scene {
       const want = a.id === 'hero' ? '' : arrivalName(a.id) ?? NPC_BY_ID[a.id as NpcId].short;
       if (v.label.text !== want) v.label.setText(want);
       v.label.setPosition(px, py - CHAR_H * CHAR_SCALE * bk + 14).setDepth(8700).setVisible(!pose?.inside);
-      if (a.bubble && a.bubble.until > s.simTime && (a.bubble.from ?? 0) <= s.simTime && !pose?.inside) v.bubble.setText(a.bubble.text).setPosition(px, py - CHAR_H * CHAR_SCALE * bk - 10).setDepth(8701).setVisible(true);
+      if (a.bubble && a.bubble.until > s.simTime && (a.bubble.from ?? 0) <= s.simTime && !pose?.inside) v.bubble.setText(bubbleNow(a.bubble, s.simTime)).setPosition(px, py - CHAR_H * CHAR_SCALE * bk - 10).setDepth(8701).setVisible(true);
       else v.bubble.setVisible(false);
     }
     for (const [id, v] of this.actors) {
@@ -2203,11 +2230,27 @@ export class FieldScene extends Phaser.Scene {
    * ・リビング／ゲームホールのスクリーンに掛かる吹き出しは、その人の足元の下に出す
    * ・吹き出しどうしが重なる時は、後の方を少しずらす（頭の上の物は上へ、足元の物は下へ）
    */
+  private padAt = -1e9;
+  private padRects: { left: number; right: number; top: number; bottom: number }[] = [];
   private fitBubbles(): void {
     const vis = [...this.actors.values()].filter((v) => v.bubble.visible && v.bubble.text);
     if (!vis.length) return;
     const b = this.roomId === 'dining' || this.roomId === 'main_arena' ? furnitureOf(this.roomId)?.board : null;
     const PAD = 6;
+    // 画面に重なる操作の輪・ボタン（DOM）の場所を、館内の座標に直す
+    const cam = this.cameras.main;
+    // 画面の上の場所は 0.5 秒ごとに測り直す（毎フレーム測ると描き直しのたびに配置の計算が走る）
+    const now = performance.now();
+    if (now - this.padAt > 500) {
+      this.padAt = now;
+      const cv = this.game.canvas.getBoundingClientRect();
+      this.padRects = [...document.querySelectorAll<HTMLElement>('.touch-stick, .touch-act')].filter((e) => e.offsetParent).map((e) => {
+        const r = e.getBoundingClientRect();
+        return { left: (r.left - cv.left) / cv.width, right: (r.right - cv.left) / cv.width, top: (r.top - cv.top) / cv.height, bottom: (r.bottom - cv.top) / cv.height };
+      });
+    }
+    const wv = cam.worldView;
+    const pads = this.padRects.map((r) => ({ left: wv.x + r.left * wv.width, right: wv.x + r.right * wv.width, top: wv.y + r.top * wv.height, bottom: wv.y + r.bottom * wv.height }));
     type Box = { v: ActorView; x: number; y: number; w: number; h: number; below: boolean };
     const boxes: Box[] = vis.map((v) => {
       const w = v.bubble.displayWidth, h = v.bubble.displayHeight;
@@ -2218,7 +2261,15 @@ export class FieldScene extends Phaser.Scene {
         const hit = v.bubble.x + w / 2 > b.x && v.bubble.x - w / 2 < b.x + b.width && y > b.y && y - h < b.y + b.height + PAD;
         if (hit) { y = v.sprite.y + 10 + h; below = true; }
       }
-      return { v, x: v.bubble.x, y, w, h, below };
+      // 画面の左右の端で切れないように、見えている範囲の中へ寄せる（チーム発表の吹き出しが左端で切れていた。2026-12-21 通しの確認）
+      const view = this.cameras.main.worldView;
+      let x = view.width > w + 8 ? Math.min(Math.max(v.bubble.x, view.x + w / 2 + 4), view.right - w / 2 - 4) : v.bubble.x;
+      // 左下の移動の輪・右下の行動ボタンの下に隠れないように、横へ寄せる（2026-12-21 通しの確認：ココの「よかった……」の頭が輪に隠れていた）
+      for (const r of pads) {
+        if (y < r.top || y - h > r.bottom) continue;
+        if (x - w / 2 < r.right && x + w / 2 > r.left) x = r.left < view.x + view.width / 2 ? Math.max(x, r.right + w / 2 + 4) : Math.min(x, r.left - w / 2 - 4);
+      }
+      return { v, x, y, w, h, below };
     });
     const overlap = (p: Box, q: Box) => Math.abs(p.x - q.x) < (p.w + q.w) / 2 + 2 && p.y - p.h < q.y + 2 && q.y - q.h < p.y + 2;
     // 足元の物は上から順に、頭の上の物は下から順に置いていく
@@ -2230,8 +2281,13 @@ export class FieldScene extends Phaser.Scene {
         if (!o) break;
         bx.y = bx.below ? o.y + bx.h + 2 : o.y - o.h - 2;
       }
+      // 上の帯（時計など）の下に隠れないように
+      const view = this.cameras.main.worldView;
+      const top = view.y + 44 / this.cameras.main.zoom;
+      if (bx.y - bx.h < top) bx.y = top + bx.h;
       placed.push(bx);
       if (bx.y !== bx.v.bubble.y) bx.v.bubble.setY(bx.y);
+      if (bx.x !== bx.v.bubble.x) bx.v.bubble.setX(bx.x);
     }
   }
 

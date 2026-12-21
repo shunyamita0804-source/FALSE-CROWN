@@ -376,7 +376,13 @@ export function playMatch(slot: MatchSlot): Promise<void> {
           void talkTo(e.npc, { match: slot, event: e }).then(render);
         }, { small: true, kind: 'primary' }));
       }
-      if (done) main.append(h('div', { class: 'row', style: 'justify-content:center;padding:8px' }, button(t('match.toResult'), finish, { kind: 'primary', autofocus: true })));
+      // 結果へ進むボタン：画面が置き場所（data-done-slot）を用意していればそこへ。無ければ下に（アセンブルパズルの最終順位で、表の最後の行に重なっていた。2026-12-21 通しの確認）
+      if (done) {
+        const go = button(t('match.toResult'), finish, { kind: 'primary', autofocus: true });
+        const slotEl = main.querySelector<HTMLElement>('[data-done-slot]');
+        if (slotEl) slotEl.append(go);
+        else main.append(h('div', { class: 'row', style: 'justify-content:center;padding:8px' }, go));
+      }
       if (quitBtn) quitBtn.style.display = done ? 'none' : '';
       updateTimer();
     };
