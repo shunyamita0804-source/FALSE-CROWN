@@ -1,0 +1,106 @@
+/* ワード・ファントム（docs/wp.md）。カード・ヒントの札の正式な絵はまだ無い（CSS の仮）。段の色：A＝青（素直）・B＝金（中くらい）・C＝紫（遠回し） */
+.r-A { --wp: #3f86d8; --wp2: #1b4a86; }
+.r-B { --wp: #c99a3e; --wp2: #7a5a1c; }
+.r-C { --wp: #8a5cc8; --wp2: #4b2a7e; }
+
+.wp-hint { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 10px; background: linear-gradient(160deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04)); border: 2px solid var(--wp, rgba(255, 255, 255, 0.4)); color: #f2ecdc; }
+.wp-hint i { font-style: normal; font-weight: 800; font-size: 13px; min-width: 22px; height: 22px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; background: var(--wp); color: #fff; box-shadow: inset 0 -2px 0 var(--wp2); }
+.wp-hint b { font-size: 18px; letter-spacing: 0.02em; }
+.wp-hint.sm { padding: 3px 8px; gap: 6px; }
+.wp-hint.sm b { font-size: 14px; }
+.wp-hint.sm i { min-width: 18px; height: 18px; font-size: 11px; }
+.wp-hint.lg { padding: 10px 18px; }
+.wp-hint.lg b { font-size: 30px; }
+.wp-hint.lg i { min-width: 32px; height: 32px; font-size: 18px; }
+
+/* 会場の右の札 */
+.wp-side { display: flex; flex-direction: column; gap: 4px; font-size: 13px; max-width: 230px; }
+.wp-side-hints { display: flex; flex-direction: column; gap: 4px; }
+
+/* 会場の外の画面 */
+.wp-screen { display: flex; flex-direction: column; gap: 10px; align-items: center; color: #f2ecdc; padding: 6px 4px; }
+.wp-screen h3 { margin: 0; color: var(--gold); font-size: 20px; }
+.wp-order { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.wp-order-item { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 10px; border-radius: 12px; background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(216, 178, 90, 0.3); min-width: 84px; }
+.wp-order-item i { font-style: normal; font-weight: 800; color: var(--gold); font-size: 18px; }
+.wp-order-item.me { border-color: var(--gold); }
+.wp-order-item .face { width: 48px; height: 48px; }
+.wp-result { display: flex; flex-direction: column; gap: 8px; width: min(720px, 100%); }
+.wp-result-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.wp-answer { font-size: 30px; color: #ffe08a; }
+.wp-result-hints { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.wp-verdict { text-align: center; font-weight: 700; padding: 4px 10px; border-radius: 8px; }
+.wp-verdict.hit { background: rgba(90, 192, 138, 0.18); color: #9fe0bb; }
+.wp-verdict.miss { background: rgba(184, 41, 61, 0.22); color: #f3a3ae; }
+.wp-rows { display: flex; flex-direction: column; gap: 4px; }
+.wp-row { display: grid; grid-template-columns: 34px 120px 1fr 28px 44px; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 8px; background: rgba(0, 0, 0, 0.3); }
+.wp-row .face, .wp-score-row .face, .wp-hist-row .face { width: 30px; height: 30px; }
+.wp-row.me, .wp-score-row.me { outline: 1px solid var(--gold); }
+.wp-row.issuer { background: rgba(138, 92, 200, 0.2); }
+.wp-row.ok .wp-mark { color: #7fe0a8; }
+.wp-row.ng .wp-mark { color: #f08a96; }
+.wp-texts { overflow-wrap: anywhere; }
+.wp-mark { font-weight: 800; text-align: center; }
+.wp-delta { text-align: right; color: var(--gold); }
+.wp-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wp-score { display: flex; flex-direction: column; gap: 3px; min-width: 200px; }
+.wp-score-row { display: grid; grid-template-columns: 20px 32px 1fr auto; align-items: center; gap: 6px; padding: 2px 6px; border-radius: 6px; background: rgba(0, 0, 0, 0.25); }
+.wp-rank { color: var(--gold); font-weight: 700; text-align: center; }
+.wp-side-board { display: flex; flex-direction: column; gap: 6px; }
+.wp-board { display: flex; flex-direction: column; gap: 8px; }
+.wp-hist { display: flex; flex-direction: column; gap: 3px; max-height: 40vh; overflow: auto; }
+.wp-hist-row { display: grid; grid-template-columns: 52px 32px 1fr auto; align-items: center; gap: 6px; }
+
+/* ホールの大型スクリーン */
+.wp-wall { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; width: 100%; height: 100%; color: #f2ecdc; background: radial-gradient(circle at 50% 40%, #1c2346, #070912); }
+.wp-wall-head { display: flex; gap: 14px; align-items: baseline; letter-spacing: 0.2em; color: var(--gold); }
+.wp-wall-head b { font-size: 26px; letter-spacing: 0.05em; color: #fff; }
+.wp-wall-hints { display: flex; gap: 22px; }
+.wp-wall-wait { display: flex; gap: 12px; align-items: center; font-size: 20px; }
+.wp-wall-wait .face { width: 56px; height: 56px; }
+.wp-wall-foot { font-size: 18px; color: var(--ivory-dim); }
+
+/* 受付の出題カード */
+.wp-pick-panel { width: min(900px, 96vw); max-height: 94vh; overflow: auto; }
+.wp-pick-panel h3 { margin: 0 0 6px; color: var(--gold); }
+.wp-pick { display: flex; flex-direction: column; gap: 10px; }
+.wp-pick-head { display: flex; gap: 10px; align-items: center; }
+.wp-pick-head .face { width: 46px; height: 46px; flex: none; }
+.wp-pick-head span { flex: 1; }
+.wp-pick-time { font-variant-numeric: tabular-nums; color: var(--gold); }
+.wp-pick-time.low { color: #ff8a8a; }
+.wp-cards { display: grid; grid-template-columns: repeat(10, 1fr); gap: 8px; }
+.wp-facedown { aspect-ratio: 5 / 7; border-radius: 8px; border: 2px solid rgba(216, 178, 90, 0.7); background: repeating-linear-gradient(45deg, #1d2652 0 6px, #141a3a 6px 12px); cursor: pointer; padding: 0; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5); position: relative; min-height: 54px; }
+.wp-facedown i { position: absolute; inset: 22%; border: 2px solid rgba(216, 178, 90, 0.5); border-radius: 50%; }
+.wp-facedown:active { transform: scale(0.95); }
+.wp-topic { display: flex; gap: 12px; align-items: baseline; justify-content: center; padding: 6px; border-radius: 10px; background: rgba(216, 178, 90, 0.12); }
+.wp-topic b { font-size: 28px; color: #ffe08a; }
+.wp-hint-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.wp-hint-col { display: flex; flex-direction: column; gap: 5px; padding: 6px; border-radius: 10px; background: rgba(0, 0, 0, 0.3); border-top: 3px solid var(--wp); }
+.wp-col-head { display: flex; gap: 6px; align-items: center; }
+.wp-col-head i { font-style: normal; font-weight: 800; padding: 0 6px; border-radius: 5px; background: var(--wp); color: #fff; }
+.wp-col-head small { margin-left: auto; color: var(--ivory-dim); }
+.wp-hint-btn { font: inherit; font-size: 15px; padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.06); color: #f2ecdc; cursor: pointer; text-align: left; min-height: 34px; }
+.wp-hint-btn.on { background: var(--wp); border-color: #fff; color: #fff; font-weight: 700; }
+.wp-hint-btn:disabled { cursor: default; opacity: 0.75; }
+.wp-hint-btn.on:disabled { opacity: 1; }
+.wp-pick-foot { display: flex; gap: 12px; align-items: center; justify-content: flex-end; }
+
+/* 説明のスライド */
+.wp-slide .wp-deck { position: relative; width: 70px; height: 92px; }
+.wp-slide .wp-deck i { position: absolute; width: 60px; height: 84px; border-radius: 7px; border: 2px solid rgba(216, 178, 90, 0.7); background: repeating-linear-gradient(45deg, #1d2652 0 5px, #141a3a 5px 10px); }
+.wp-slide .wp-deck i:nth-child(2) { left: 5px; top: 4px; }
+.wp-slide .wp-deck i:nth-child(3) { left: 10px; top: 8px; }
+.wp-slide .wp-grid-mini { display: grid; grid-template-columns: repeat(3, 16px); gap: 4px; }
+.wp-slide .wp-grid-mini i { width: 16px; height: 20px; border-radius: 3px; background: var(--wp); }
+.wp-pts { display: flex; flex-direction: column; gap: 4px; min-width: 150px; }
+.wp-pts-row { display: grid; grid-template-columns: 26px 1fr auto; gap: 6px; align-items: center; }
+.wp-pts-row i { font-style: normal; font-weight: 800; text-align: center; border-radius: 5px; background: var(--wp); color: #fff; }
+.wp-pts-row b { color: var(--gold); font-size: 18px; }
+
+@media (max-height: 440px) {
+  .wp-cards { gap: 5px; }
+  .wp-facedown { min-height: 44px; }
+  .wp-hint-btn { font-size: 13px; padding: 4px 6px; min-height: 30px; }
+  .wp-topic b { font-size: 22px; }
+}
