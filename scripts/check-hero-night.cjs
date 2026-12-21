@@ -74,6 +74,13 @@ const { newPhoneContext } = require('./iphone.cjs');
       if (out && g === 'f') await page.screenshot({ path: `${out}/hero_night_f_${job}.png` });
     }
   }
+  // 石油王の息子・2周目の会社役員
+  for (const job of ['oilheir', 'exec']) {
+    await set('curfew', false, 'living', job); await W(3500);
+    const kj = await heroKey();
+    check(`${job} も消灯後は部屋着`, new RegExp(`:hero_m_${job}/night_a$`).test(kj), kj);
+    if (out) await page.screenshot({ path: `${out}/hero_night_${job}.png` });
+  }
   // 部屋着の絵が無い職業は昼の服のまま（人気美容師。選べない職業なので依頼していない）
   await set('curfew', false, 'living', 'stylist'); await W(3500);
   const k = await heroKey();
