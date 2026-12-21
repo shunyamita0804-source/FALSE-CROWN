@@ -684,6 +684,9 @@ body.touch .box h4 { font-size: 0.96em; }
 .tut-fig { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
 .tut-text { font-size: 1.22em; line-height: 1.6; text-align: center; min-height: 3.2em; padding: 0 30px; }
 .tut-foot { display: flex; align-items: center; gap: 10px; }
+/* 下の注意書きが長い時に、ボタンの字が縦に折れていた（「戻/る」「本番/へ」。12-21 通し、奈落マッチの練習）。ボタンは折らず、注意書きの方を縮める */
+.tut-foot > .btn { flex: none; white-space: nowrap; }
+.tut-foot > .dim.small { flex: 1 1 auto; min-width: 0; }
 .tg-row { display: flex; align-items: center; gap: 22px; }
 .tg-arrow { font-size: 2em; color: var(--gold2); }
 .tg-fig { display: flex; flex-direction: column; align-items: center; gap: 6px; position: relative; }

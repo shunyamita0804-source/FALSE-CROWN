@@ -37,6 +37,8 @@ export async function tbBriefing(slot:MatchSlot):Promise<void>{
  const hooks:HallHooks={title:()=>t('tb.arr.title'),timeText:()=>'',noReady:true,ready:()=>{},screenHidden:()=>true,approach:()=>null,talk:()=>[],
  greet:npc=>({text:tn(getLang()==='ja'&&npc==='npc_19_celine'?`tb.before#hero${g.hero.gender==='m'?'M':'F'}`:'tb.before',npc)}),
  notes:()=>[t('tb.arr.prompt')],door:()=>false,
+ // 案内は一度きりの帯だけだと、消えた後に何をすればいいか分からない（2026-12-21 DAY7）。卓に着くまで出しておく
+ urge:()=>tbCanStart(g)?null:t('tb.arr.prompt'),
  fieldAct:()=>tbCanStart(g)?{act:t('tb.arr.sit'),prompt:t('tb.arr.prompt'),run:begin}:null,
  extras:[{label:t('tb.arr.sit'),run:async()=>begin(),show:()=>tbCanStart(g),cls:'tb-start-match'}],
  move(dt){for(const [i,id] of slot.players.filter((p):p is NpcId=>p!=='hero').entries()){

@@ -111,6 +111,7 @@
   "tb.call.openMe.hero": "「私の箱を開けてください。」",
   "tb.call.warn.hero": "「{name}の箱には注意してください。」",
   "tb.practice.pick": "箱を選んでください",
+  "tb.practice.do": "箱を選び、中身を聞いてから開けてください",
   "tb.practice.ask": "「これは何？」を押してください",
   "tb.practice.open": "返答を読んで、赤い「開ける」を押してください",
   "tb.practice.answer": "「これは宝石です。信じるかどうかは、あなた次第。」",

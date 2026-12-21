@@ -135,7 +135,10 @@ button.fh-card:active { transform: scale(0.96); }
 .fh .fh-bar { height: 8px; border-radius: 4px; }
 .fh .fh-row.maxed .who, .fh .fh-row.maxed .st { opacity: 0.55; }
 .fh .fh-mini { width: 26px !important; height: 26px !important; }
-.fh .fh-table.compact .fh-row { grid-template-columns: 26px minmax(110px, 1fr) 86px 82px 74px; font-size: 14px; min-height: 40px; padding: 3px 8px; gap: 6px; }
+.fh .fh-table.compact .fh-row { grid-template-columns: 26px minmax(84px, 1fr) 70px 118px 54px; font-size: 14px; min-height: 40px; padding: 3px 8px; gap: 6px; }
+/* 結果の横の小さい表：「出して消えた札」が 2 段に折れて次の行に重なっていた（12-21 通し、844×390）。1 段に収める */
+.fh .fh-table.compact .fh-row .used { flex-wrap: nowrap; gap: 2px; }
+.fh .fh-table.compact .fh-row.head > * { white-space: nowrap; }
 .fh .fh-table.compact .fh-row.head { font-size: 11px; min-height: 0; }
 .fh .fh-table.compact .who .face { width: 30px; height: 30px; }
 .fh .fh-table.compact .left b { font-size: 18px; min-width: 22px; }

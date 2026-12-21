@@ -9,6 +9,7 @@
  * 場面の間は画面の層が時計を止める（playStory・choose）。所要時間のある選択（困りごとの「一緒に探す」など）は、時計を明示して進める。
  */
 import { recordCam } from '../core/tvshow';
+import { noteTalkClosed } from '../core/approachChat';
 import { G, type StoryLine } from './game';
 import { fillLine, toStory } from './life';
 import { t } from '../i18n/i18n';
@@ -216,7 +217,8 @@ function heroInOwnCell(s: GameState): boolean {
 function run(f: () => Promise<void>): void {
   busy = true;
   G.heroBusy = true;
-  void f().finally(() => { busy = false; G.heroBusy = false; G.save(); });
+  // 場面の後すぐに、別の人が「ちょっといい？」と声をかけてこない（会話を閉じた時と同じ間を置く。2026-12-21 DAY6 奈落棟）
+  void f().finally(() => { busy = false; G.heroBusy = false; if (G.state) noteTalkClosed(G.state); G.save(); });
 }
 
 /** 奈落棟の顔ぶれと話す出来事：来ていない人は暗転の間に共同牢へ、話の間はその場に留める */
@@ -249,7 +251,8 @@ async function rationScene(s: GameState, mates: NpcId[]): Promise<void> {
   }
   const how = rationReply(s, pick);
   await G.ui.playStory([{ speaker: pick, text: aLine(how === 'warm' ? 'ra.warm' : 'ra.cold', pick), expr: how === 'warm' ? 'smile' : 'wary' }]);
-  if (how !== 'warm') return;
+  // 冷たく断った人は、同じ午後に練習へ誘ってこない（core/aftermath.ts の practiceInviter）
+  if (how !== 'warm') { s.flags[`rationCold:${s.day}`] = pick; return; }
   lifeFriend(s, pick, 2, `ration:${s.day}`);
   if (!prisonDone(s, 'pact')) await pactScene(s, pick);
 }
@@ -298,10 +301,12 @@ async function practiceScene(s: GameState): Promise<void> {
   ], { cancel: false });
   if (!yes) { await G.ui.playStory([{ speaker: npc, text: aLine('pr.no', npc), expr: 'normal' }]); return; }
   const r = practice(s, npc, heroHabit(s, t));
+  // 主人公にまだ目立った癖が無い時は、「あなたの癖、分かりました」と言わせない（地の文と食い違うため。2026-12-21）
+  const none = r.mine === t('after.habit.none');
   await G.ui.playStory([
     { speaker: 'narrator', text: t('after.practiceDone') },
-    { speaker: npc, text: aLine('pr.done', npc), expr: 'smirk' },
-    { speaker: 'narrator', text: t('after.practiceLearned', { name: shortName(s, npc), theirs: r.theirs, mine: r.mine }) },
+    ...(none ? [] : [{ speaker: npc, text: aLine('pr.done', npc), expr: 'smirk' }]),
+    { speaker: 'narrator', text: t(none ? 'after.practiceLearnedNone' : 'after.practiceLearned', { name: shortName(s, npc), theirs: r.theirs, mine: r.mine }) },
   ]);
 }
 

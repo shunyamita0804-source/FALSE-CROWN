@@ -1377,7 +1377,8 @@ async function step(s: GameState): Promise<boolean> {
         if (!prison && isFinalDay(s.day)) void announce('final');
         await runGather(g);
         // 合流の時間：生活棟と奈落棟の人が顔を合わせて話せる（app/merge.ts。本人の案 2026-11-30）
-        if (!prison && mergeWanted(isFinalDay(s.day))) await runMerge();
+        // 「会場へ移動」で省いた時・集合期限の時は暗転したまま着くので、明けてから始める（12-21 通し：合流の時間が真っ暗なままだった）
+        if (!prison && mergeWanted(isFinalDay(s.day))) { await fade(false); await runMerge(); }
       } else {
         // 奈落マッチの日の生活棟：奈落棟の参加者だけが会場へ向かい、生活棟の人はリビングで過ごす（主人公は歩かない）
         runGatherOffscreen(s, g);
@@ -1758,7 +1759,10 @@ async function step(s: GameState): Promise<boolean> {
         // 施錠の音：奈落棟は鉄格子、生活棟は扉
         Sound.se(isCell(homeOf(s, 'hero')) ? 'locked' : 'doorClose');
         // 2 日目から：生活棟の個室で寝起きしていれば、廊下の先から抜け出せることも知らせる（前は自分で扉に触れた人しか気づかなかった）
-        await alertDialog(t('curfew.title'), sneakAllowed(s) && nightOutAllowed() ? `${t('curfew.text')}\n${t('curfew.sneakHint', { n: LATE.sneakFine })}` : t('curfew.text'), t('common.next'));
+        // 奈落棟の房で寝る夜は、生活棟の廊下やノックの話をしない（2026-12-21 DAY6 奈落棟で生活棟の説明が出ていた）
+        const inCell = isCell(homeOf(s, 'hero'));
+        const ctext = inCell ? t('curfew.textPrison') : t('curfew.text');
+        await alertDialog(t('curfew.title'), !inCell && sneakAllowed(s) && nightOutAllowed() ? `${ctext}\n${t('curfew.sneakHint', { n: LATE.sneakFine })}` : ctext, t('common.next'));
         // 仲のいい人が、こっそり抜け出しに誘いに来る夜もある（app/lifeLate.ts）
         if (nightOutAllowed()) await sneakCallScene();
         // 脱獄犯の主人公：奈落棟に落ちた夜の独り言（2026-12-04 本人OK）

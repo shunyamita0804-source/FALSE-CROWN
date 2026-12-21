@@ -183,7 +183,7 @@
     "intro": [{ "s": "studio_mc", "t": "ここで、視聴者のみなさんの声！ 今朝もたくさん届いてます！", "e": "normal" }],
     "read": "ペンネーム「{pen}」さん、{tag}の方から。",
     "outro": [{ "s": "studio_mc", "t": "さあ、お待ちかねの人気ランキングは……CMのあと！", "e": "normal" }],
-    "back": [{ "s": "studio_mc", "t": "おかえりなさい！ では、お待ちかね。", "e": "normal" }]
+    "back": [{ "s": "studio_mc", "t": "おかえりなさい！", "e": "normal" }]
   },
   "cm": { "title": "CM", "next": "このあと 人気ランキング発表！" }
 }

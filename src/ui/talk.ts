@@ -137,7 +137,7 @@ function matchGate(slot: MatchSlot): 'none' | 'ownTurn' | 'ok' {
   return 'ownTurn';
 }
 
-type TalkOpts = { event?: BrainEvent; match?: MatchSlot; hallOpening?: boolean; pair?: boolean };
+type TalkOpts = { event?: BrainEvent; match?: MatchSlot; hallOpening?: boolean; pair?: boolean; /** 会話イベントを流した直後（あいさつ・呼びかけ・職業の一言を出さない） */ afterEvent?: boolean };
 
 /** 会話を開いた時の最初の一言（あいさつ）。この声は間引かず毎回鳴らす（2026-12-10 本人「最初の一言・あいさつは必ず出して」） */
 const OPENING_KEYS = new Set<string>(['greeting', 'greetAgain', 'greetWary']);
@@ -176,6 +176,8 @@ export async function talkTo(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         st.flags[`condLine:${st.day}:${npc}`] = true;
         await G.ui.playStory([{ speaker: npc, text: fillLine(cond.line), expr: 'sad' }]);
       }
+      // 会話イベントを流した直後は、初対面のような職業の一言や呼びかけを挟まない（2026-12-21 DAY6 奈落棟：リチャードの持ちかけを断った直後に「フリーターか。」と始まっていた）
+      if (evented) opts = { ...opts, afterEvent: true };
     } finally { G.heroBusy = was; }
   }
   return talkInner(npc, opts);
@@ -1349,7 +1351,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     const AGAIN_WITHIN = 120;
     const nowM = clockMinutes(s);
     const recent = (v: unknown) => v === true || (typeof v === 'number' && nowM - v < AGAIN_WITHIN);
-    const talkedToday = recent(s.flags[todayKey]) || recent(s.flags[`greet:${s.day}:${npc}`]);
+    const talkedToday = !!opts.afterEvent || recent(s.flags[todayKey]) || recent(s.flags[`greet:${s.day}:${npc}`]);
     s.flags[todayKey] = nowM;
     learn(s, 'hero', `profile_${npc}`, 'self', 1);
     const r0 = rel(s, npc, 'hero');
@@ -1369,7 +1371,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         const slot: CloseSlot = talkedToday ? 'again' : clockMinutes(s) < 600 ? 'morning' : 'hello';
         const gm = !opts.event && !inMatch && !wary && !closeLine(s, npc, slot) && greetLineSrc(s, npc);
         // 初めて 1 対 1 で話した時：主人公の職業を踏まえた一言（core/heroJob.ts。競技中は短い版）
-        const jf = jobFirstLine(s, npc, !!inMatch);
+        const jf = opts.afterEvent ? null : jobFirstLine(s, npc, !!inMatch);
         if (jf) {
           jobShown = jf;
           raw(jf.text, jf.e);
@@ -1437,7 +1439,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     // 生活の時間の会話中は時計を止める（2026-11-30 本人「会話している時は時間流れないようにしよう」）。
     // 競技中の会場・作戦時間の会話は、競技の残り時間を止めない（全員同じ条件で進む）
     layer = openLayer(el, { pausesClock: !inMatch && !G.strategy, name: 'talk', onCancel: () => close() });
-    if (approached) {
+    if (approached && !opts.afterEvent) {
       calling = true;
       stopVoice();
       const greetShown = (text.textContent ?? '').trim();
