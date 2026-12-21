@@ -266,3 +266,12 @@ describe('脱獄の NPC の台詞（data/escape_lines.json）', () => {
     for (const k of KEYS) expect(escLines('npc_08_dojima', k).length, `generic:${k}`).toBeGreaterThan(0);
   });
 });
+
+describe('脱獄の隠し場所の印（12-21 本人：きっかけの後に出す）', () => {
+  it('詰所の扉は古い鍵を拾った後、房の壁はすき間風の後に印が出る。家具の印は最初から', () => {
+    const ins = (id: string) => ROOMS.prison_cells.inspects.find((i) => i.id === id)!;
+    expect(ins('esc_guard_door').markIf).toBe('drainKeyTaken');
+    expect(ins('esc_wall').markIf).toBe('escDraft');
+    for (const id of ['cells_drain', 'esc_candle', 'esc_cloth']) expect(ins(id).markIf, id).toBeUndefined();
+  });
+});
