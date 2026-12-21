@@ -1,6 +1,6 @@
 // 主人公の部屋着の小さい絵（2026-12-21、characters/<主人公の絵>/night_a/）の画面確認。iPhone 横画面相当（Playwright の Chromium）。実機 iPhone ではない。
 // - 昼・夜のシャワー前は昼の服、夜にシャワーを浴びたら（bathed:<日>:hero）と消灯後は部屋着。奈落棟は着替えない
-// - 部屋着の絵が無い職業（今は会社員・大学生・フリーターの男以外）は夜も昼の服のまま
+// - 部屋着の絵が無い職業（今は会社員・大学生・フリーターの男女以外）は夜も昼の服のまま
 // npm run build の後、sh scripts/with-preview.sh node scripts/check-hero-night.cjs [写真の保存先]
 const { chromium } = require('playwright');
 const { newPhoneContext } = require('./iphone.cjs');
@@ -16,10 +16,10 @@ const { newPhoneContext } = require('./iphone.cjs');
   await page.getByText('開発者メニュー').tap(); await W(400);
   await page.getByRole('button', { name: '生活棟 廊下', exact: true }).tap(); await W(1500);
   for (const n of ['断る', '会話を終える', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await W(300); } }
-  const set = (phase, bathed, house = 'living', jobs = null) => page.evaluate(([phase, bathed, house, jobs]) => {
+  const set = (phase, bathed, house = 'living', jobs = null, g = 'm') => page.evaluate(([phase, bathed, house, jobs, g]) => {
     const { G, sim } = window.__fc; const s = G.state;
     s.day = 2; s.phase = phase; s.phaseLeft = 1e9; s.match = undefined; delete s.sneak;
-    s.hero.gender = 'm'; s.flags.heroJob = jobs || 'sales';
+    s.hero.gender = g; s.flags.heroJob = jobs || 'sales';
     for (const k of Object.keys(s.flags)) if (/^(bathed:|sneak|night|big:)/.test(k)) delete s.flags[k];
     for (const a of Object.values(s.actors)) { a.goal = undefined; a.path = []; a.route = []; a.step = undefined; a.busyUntil = 1e15; a.nextThink = 1e15; a.talkCd = { hero: 1e15 }; }
     sim.standAll(s);
@@ -28,7 +28,7 @@ const { newPhoneContext } = require('./iphone.cjs');
     sim.placeIn(s, 'hero', 'living_hallway', { x: 12, y: 8 });
     s.actors.hero.pos.dir = 'down';
     return s.flags.heroJob;
-  }, [phase, bathed, house, jobs]);
+  }, [phase, bathed, house, jobs, g]);
   const heroKey = () => page.evaluate(() => {
     const sp = [...window.__fc.G.field.children.list].filter((o) => o.type === 'Sprite' && o.visible && /^(char|stand|standd|walkd|sit|sitd):hero_/.test(o.texture.key));
     return sp.map((o) => o.texture.key).join(',');
@@ -56,6 +56,14 @@ const { newPhoneContext } = require('./iphone.cjs');
     const kj = await heroKey();
     check(`${job} も消灯後は部屋着`, new RegExp(`:hero_m_${job}/night_a$`).test(kj), kj);
     if (out) await page.screenshot({ path: `${out}/hero_night_${job}.png` });
+  }
+  // 女の主人公（会社員・大学生・フリーター）
+  for (const job of ['sales', 'student', 'freeter']) {
+    const folder = job === 'sales' ? 'hero_f' : `hero_f_${job}`;
+    await set('curfew', false, 'living', job, 'f'); await W(3500);
+    const kf = await heroKey();
+    check(`女の${job} も消灯後は部屋着`, new RegExp(`:${folder}/night_a$`).test(kf), kf);
+    if (out) await page.screenshot({ path: `${out}/hero_night_f_${job}.png` });
   }
   // 部屋着の絵が無い職業は昼の服のまま（アイドル）
   await set('curfew', false, 'living', 'artist'); await W(3500);
