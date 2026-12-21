@@ -1,6 +1,6 @@
-# ワード・ファントム（id `wp`、DAY8 予定のクラウン・マッチ・5 人）
+# ワード・ファントム（id `wp`、DAY8 のクラウン・マッチ・5 人）
 
-2026-12-21 本人の仕様 ZIP（`FALSE_CROWN_WORD_PHANTOM_FULL_SPEC_100Q.zip`、ChatGPT と作成 12-18）から作った。**本編にはまだ入れていない**（遊べる上限は DAY7 のまま、`data/lineup.json` の daily 8 も変えていない）。開発者メニュー【DAY8】「ワード・ファントム（説明 → 演台 → 全10問）」から遊べる。
+2026-12-21 本人の仕様 ZIP（`FALSE_CROWN_WORD_PHANTOM_FULL_SPEC_100Q.zip`、ChatGPT と作成 12-18）から作った。**2026-12-21 本人の指示（「すべて本編に組み込んで公開」）で本編入り**：`data/lineup.json` の daily 8 を wp に、遊べる日の上限を DAY8 の夜まで（`config/playLimit.ts`）。DAY7 の消灯で止まっている既存セーブは、読み込み時にまだ始まっていない DAY8 を wp に差し替える（`core/lineup.ts` の refreshFutureMains）。5 人の順位の下位 2 人が奈落棟。開発者メニュー【DAY8】からも遊べる（「DAY8 の朝」「DAY8 の夜」の確認用の入口つき）。
 
 ## 決まり（本人の確定）
 
@@ -73,9 +73,13 @@
 - 演台 `props/wp/wp_podium`（176×200、表示 88×100）。5 台とも同じ絵（丸い形なので向きは要らない）。影はホールの丸テーブルの影を縮めて使う。当たり判定は足元の 70×29。
 - 説明の背景 `backgrounds/tut_bg_wp`（3:2 の納品の上下を切って 16:9、2560×1440）。
 - 出題カードの裏 `ui/wp/wp_card_back`（250×354）、ヒントの札 `ui/wp/wp_plate_A/B/C`（442×86、マゼンタを抜いた）。札は `border-image` で左の四角（A/B/C の印の場所）と右の飾りを伸ばさずに使う（`wp.css`）。
+- 紋章 `ui/v11/emblem/wp`（512×512、W3 の納品）。題名の演出・説明・速報に出る。
 - 説明のスライドの声（`sl.wp.*.v`、7 本）は未収録。
 
 ## 確かめ方
+
+- `npx vitest run tests/mainline_day8.test.ts`（DAY8 の本編入り・既存セーブ・棟分け・DAY1〜DAY9 朝の CPU 通し）
+- `npm run build` の後 `IPHONE=1 sh scripts/with-preview.sh node scripts/check-day8.cjs <写真の保存先>`（DAY8 の朝 → 合流 → ワード・ファントム → 奈落 → 夜 → 消灯 →「DAY8 終了」を本物のブラウザで 1 日通す）
 
 - `npx vitest run tests/wp.test.ts`（`WP_SIM=300` で CPU 対戦の数字）
 - `npm run build` の後 `IPHONE=1 sh scripts/with-preview.sh node scripts/check-wp.cjs <写真の保存先>`（Playwright、iPhone 横画面相当。実機ではない）
@@ -86,3 +90,5 @@
 - 2026-12-21：主人公が出題者の時、回答の段の「待つだけの 10 秒」は、相談に来る頃（30 秒）を過ぎて誰も向かっていない時だけ出す（出題者も相談で誘導できるので）。
 - 2026-12-21：出題者の点を A20・B12・C4（仕様の 4 倍）に変更（本人の選択）。説明の文とスライドも直した。
 - 2026-12-21：演台・説明の背景・出題カードの裏・ヒントの札の正式な絵を組み込み（v0.243.4）。
+- 2026-12-21：紋章（W3）を組み込み。本編入り：DAY8 のクラウン・マッチに登録し、遊べる上限を DAY8 の夜へ（v0.244.0）。
+- 2026-12-21：NPC が能力を直接読む形に（論理力＝2 つ目の枠を買うかの確信の見積もり、観察力＝出題者の話の割り引き。平均の人は今までと同じ）。

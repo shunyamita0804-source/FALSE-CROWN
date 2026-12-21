@@ -89,8 +89,8 @@ const STANDS = [{ x: 8, y: 8, dir: 'down' }, { x: 12, y: 9, dir: 'left' }, { x: 
     let s = await snap();
     check('DAY8：説明の後、演台へ歩く時間になる', s.hall && s.phase === 'rules' && s.id === 'wp', JSON.stringify(s));
     check('説明のスライドが出る', slideShots >= 3, String(slideShots));
-    const furn = await page.evaluate(() => (window.__fc.sim.furnitureOf('main_arena')?.props ?? []).filter((p) => /high_table/.test(p.src ?? p.img ?? p.asset ?? JSON.stringify(p))).length);
-    check('ホールに演台（仮の絵）が 5 台', furn >= 5, String(furn));
+    const furn = await page.evaluate(() => (window.__fc.sim.furnitureOf('main_arena')?.props ?? []).filter((p) => /props\/wp\/wp_podium/.test(JSON.stringify(p))).length);
+    check('ホールに演台が 5 台', furn >= 5, String(furn));
     // NPC が演台へ歩き終えるまで進める
     const parked = await page.evaluate((S) => {
       const G = window.__fc.G, st = G.state, w = st.match.state;

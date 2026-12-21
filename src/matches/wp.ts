@@ -12,7 +12,7 @@ import type { GameState } from '../core/types';
 import { hashString, Rng, type RngState } from '../core/rng';
 import { deskPay } from '../core/desk';
 import { t } from '../i18n/i18n';
-import type { AiCtx, MatchEngine, StageInfo } from './types';
+import { skill, type AiCtx, type MatchEngine, type StageInfo } from './types';
 import DATA from '../data/wp.json';
 import QDATA from '../data/wp_questions.json';
 
@@ -214,7 +214,7 @@ export function wpLink(seed: number, who: CharId, no: number, hint: string, q: W
 
 export interface WpCand { qid: string; word: string; score: number; conf: number }
 /** 回答者が今思い浮かべている候補（強い順）。見たヒントと聞いた話だけから */
-export function wpCandidates(v: WpView, ctx: Pick<AiCtx, 'self' | 'noise' | 'relation'>): WpCand[] {
+export function wpCandidates(v: WpView, ctx: Pick<AiCtx, 'self' | 'noise' | 'relation'> & Partial<Pick<AiCtx, 'stats'>>): WpCand[] {
   const seed = v.seed;
   const c = v.cur;
   if (!c || !c.shown) return [];
@@ -224,8 +224,9 @@ export function wpCandidates(v: WpView, ctx: Pick<AiCtx, 'self' | 'noise' | 'rel
     const id = wpAnswerOf(tl.word) ?? tl.word;
     const trust = (ctx.relation(tl.from).trust ?? 50) / 100;
     const caught = v.liesCaught[tl.from] ?? 0;
-    // 出題者の話は割り引いて聞く（出題者は外させたい）
-    const w = N.tipWeight * (tl.kind === 'issuer' ? 0.35 : 1) * Math.max(0.1, trust * 1.4 - caught * 0.25);
+    // 出題者の話は割り引いて聞く（出題者は外させたい）。観察力（副の能力）の高い人ほど、出題者の誘導を見抜いて重みを下げる
+    const eye = ctx.stats ? skill(ctx.stats.observation) : 0.5;
+    const w = N.tipWeight * (tl.kind === 'issuer' ? 0.5 - 0.3 * eye : 1) * Math.max(0.1, trust * 1.4 - caught * 0.25);
     tipped.set(id, (tipped.get(id) ?? 0) + w);
   }
   const out: WpCand[] = [];
@@ -321,7 +322,8 @@ export function wpWantsTicket(v: WpView, ctx: AiCtx): boolean {
   const cands = wpCandidates(v, ctx);
   if (cands.length < 2) return false;
   const stake = c.hints.reduce((n, h) => n + (h.rank ? A.solverPoints[h.rank] : 3), 0);
-  const unsure = cands[0].conf < 0.62 && cands[1].score > cands[0].score * 0.55;
+  // 論理力（主な能力）の高い人ほど、自分の確信の度合いを正しく見積もる（迷っていない時に枠を買わない）
+  const unsure = cands[0].conf < 0.62 + (0.5 - skill(ctx.stats.logic)) * 0.1 && cands[1].score > cands[0].score * 0.55;
   if (!unsure || stake < 8) return false;
   const p = ctx.personality;
   const keep = (p.greed ?? 50) >= 70 ? 2 : (p.greed ?? 50) >= 45 ? 1 : 0;

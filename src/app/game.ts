@@ -1441,7 +1441,7 @@ async function step(s: GameState): Promise<boolean> {
         if (!s.match || s.match.id !== 'tb' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, 'tb', aliveIds(s), 'main', mainOpts(s, 'tb')); }
         await tbBriefing(s.match);
       } else if (mainMatchId(s, s.day) === 'wp') {
-        // ワード・ファントム（DAY8 予定・5 人、docs/wp.md）：大画面で説明 → 演台を置いて、全員が自分の演台へ歩く
+        // ワード・ファントム（DAY8・5 人、docs/wp.md）：大画面で説明 → 演台を置いて、全員が自分の演台へ歩く
         if (!s.match || s.match.id !== 'wp' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, 'wp', aliveIds(s), 'main', mainOpts(s, 'wp')); }
         await wpBriefing(s.match);
       } else await G.ui.rulesScreen(mainMatchId(s, s.day), { prison: false });
