@@ -59,6 +59,7 @@ const EXTRAS = (openingJson as { extras: Record<string, { name: string; en: stri
 import { loadImage } from './loading';
 import { bgUrl, day12, day12Url, emblemUrl, face, fieldArt, fxBanner, icon, logoUrl, portraitUrl, rankMark, setBust, setHeroGender } from './art';
 import { alertDialog, append, button, choose, clear, closablePanel, closeLayer, closeX, confirmDialog, h, openLayer, panel, toast, type Child, type Layer, setRichText } from './dom';
+import { oneLineParts } from './lineSeq';
 
 const GUIDE = Object.fromEntries((guideJson as { id: string; goal: string; practice: string; attention: string }[]).map((g) => [g.id.toLowerCase(), g]));
 
@@ -332,14 +333,30 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
           body,
           h('div', { class: 'letter-from' }, f.ruby ? h('ruby', null, f.name, h('rt', null, f.ruby)) : f.name, f.rest ? ` ${f.rest}` : ''));
       } else setRichText(text, l.text);
+      // 1 行に収まらない台詞は、文の区切りで分けて押すたびに次の文へ（声は最初に鳴らしたまま。2026-12-19 本人「2行出てるの嫌です」）
+      parts = [l.text];
+      pi = 0;
+      if (!l.letter) {
+        const mine = i;
+        requestAnimationFrame(() => { if (!closed && i === mine && pi === 0) parts = oneLineParts(l.text, text, setRichText); });
+      }
       // 返事かどうかは、この台詞を出す前の番で決める（地の文の後の台詞も、その出来事への返事とみなす）
       reply = isReply(l.speaker);
       speak(l);
       noteTurn(l.speaker);
     };
+    let parts: string[] = [];
+    let pi = 0;
     const next = (auto = false) => {
       if (closed) return;
       if (!auto) Sound.se('click');
+      if (pi < parts.length - 1) {
+        pi++;
+        setRichText(text, parts[pi]);
+        // 声が終わって自動で進む時は、残りの文も読める間を置いてから進む
+        if (auto) { clearTimeout(timer); const mine = i; timer = window.setTimeout(() => { if (!closed && i === mine) next(true); }, readMs(parts[pi])); }
+        return;
+      }
       i += 1;
       if (i >= lines.length) done();
       else show();
@@ -361,8 +378,17 @@ export function showInspect(text: string): Promise<void> {
       closeLayer(layer);
       resolve();
     };
-    const box = h('div', { class: 'dlg-box' }, h('div', { class: 'dlg-text narration' }, text), h('div', { class: 'dlg-next' }, '▼'));
-    layer = openLayer(h('div', { class: 'overlay clear dlg-screen tap-next', onclick: done }, box), { pausesClock: !G.hall && !G.strategy, name: 'inspect', onCancel: done, onKey: (k) => (k === 'a' ? (done(), true) : false) });
+    // 調べた時・食事の結果などの文も、1 つの箱に 1 行ずつ。押すと次の行（2026-12-21 通しの確認：「〜には断られた。」と「一人で食事をとった。〜」が上下 2 行で出ていた）
+    const textEl = h('div', { class: 'dlg-text narration' }, text);
+    const box = h('div', { class: 'dlg-box' }, textEl, h('div', { class: 'dlg-next' }, '▼'));
+    let parts = [text];
+    let pi = 0;
+    const next = () => {
+      if (pi + 1 < parts.length) { pi++; textEl.textContent = parts[pi]; return; }
+      done();
+    };
+    layer = openLayer(h('div', { class: 'overlay clear dlg-screen tap-next', onclick: next }, box), { pausesClock: !G.hall && !G.strategy, name: 'inspect', onCancel: done, onKey: (k) => (k === 'a' ? (next(), true) : false) });
+    requestAnimationFrame(() => { parts = oneLineParts(text, textEl); pi = 0; });
   });
 }
 

@@ -40,6 +40,7 @@ import { NPC_BY_ID, PROFILES, fillNames, type CharId, type NpcId } from '../data
 import { CONFIG } from '../data/config';
 import { getLang, t } from '../i18n/i18n';
 import { tn } from '../npc/speech';
+import { measureParts, unquote } from './lineSeq';
 import type { BrainEvent } from '../npc/brain';
 import { say, type LineKey } from '../npc/lines';
 import { absorb, accuse, commit, dealLabel, describeDeal, evaluate, noteDeal, PAIR_PLEDGE, type Proposal } from '../npc/negotiation';
@@ -353,7 +354,9 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       beatGen++;
     };
     /** 1 つの文字列の中の改行ごとに、別の台詞に分ける */
-    const splitLines = (str: string) => str.split('\n').map((x) => x.trim()).filter(Boolean);
+    // 1 行に収まらない台詞は文の区切りで分け、押すたびに次の文へ（2026-12-19 本人「2行出てるの嫌です。全セリフ」）。
+    // 台詞全体のかぎかっこは外す（ほかの台詞はかっこ無しなので、質問の返事などだけ「」付きで出ていた）
+    const splitLines = (str: string) => str.split('\n').map((x) => unquote(x.trim())).filter(Boolean).flatMap((x) => (/^[（(]/.test(x) ? [x] : measureParts(x, text)));
     /**
      * あいさつの後に続ける一言（約束・インサイトの出来事・速報の応援など）：あいさつの声を止めず、押してから次の台詞として出す。
      * 前は字幕を差し替えて声も止めていたので、DAY1 の後などは話しかけても無音になっていた（2026-12-12）
@@ -561,7 +564,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       // 相手からの質問（DAY が進むほど増える。1 日 1 人 1 問）
       const q = !inMatch && !strat ? nextQuestion(s, npc) : null;
       if (q) {
-        const pick = await choose<number | null>(t('chatq.title', { name: def.short }), `「${t(`chatq.${q.id}.q`)}」`, [
+        const pick = await choose<number | null>(t('chatq.title', { name: def.short }), `「${tn(`chatq.${q.id}.q`, npc)}」`, [
           ...q.answers.map((_, i) => ({ label: t(`chatq.${q.id}.a${i}`), value: i as number | null })),
           { label: t('chatq.skip'), value: null },
         ], { cancel: null, pauses: false });
@@ -1310,12 +1313,23 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         if (d) {
           noteDeal(s, d);
           Sound.se(p.payNow ? 'coins' : 'confirm');
-          if (p.kind === 'info_sell' && p.infoId) raw(`「${s.infos[p.infoId].text}」`, 'think');
+          // 自分のいる同盟を教える時は、自分のことを名前で呼ばない（2026-12-21 通しの確認：ココが「ココ・ダニーは同盟を組んでいる。」と言っていた）
+          const sold = p.kind === 'info_sell' && p.infoId ? s.infos[p.infoId] : null;
+          if (sold && sold.tags?.includes('alliance') && sold.about?.includes(npc)) raw(t('talk.selfAlly', { name: def.short, others: sold.about.filter((x) => x !== npc).map((x) => shortName(s, x)).join('・') }), 'think');
+          else if (sold) raw(`「${sold.text}」`, 'think');
           else if (p.kind === 'pledge' && activeDeals(s, 'hero', npc).some((d) => d.kind === 'pledge' && d.note === PAIR_PLEDGE)) raw(pairLine(s, s.day, npc, 'yes'), 'normal');
           else line(p.kind === 'loan' ? 'loan_thanks' : p.kind === 'pledge' ? 'pledge_ok' : 'offer_taken');
           refreshInfo();
         } else line('refuse');
-      } else line('exit');
+      } else {
+        // 断ったら相手は別れを言って立ち去る：押したら会話を閉じる（2026-12-21 通し：アレンの「じゃあな。また後で。」の後もコマンドが残っていた）
+        line('exit');
+        menu.classList.add('beat-wait');
+        const gen = beatGen;
+        const tapped = await waitBeatTap(gen);
+        if (gen === beatGen) menu.classList.remove('beat-wait');
+        if (tapped && !closed) close();
+      }
     };
 
     /** 押すまで待つ（▼ の印。ボタン・× を押した時は進めない。会話が閉じたら終わる） */

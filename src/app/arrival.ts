@@ -38,7 +38,10 @@ export const ARRIVAL_GLOW = 'arrivalGlow';
 
 /** 到着の場面の名札（自己紹介まで ？？？） */
 export function arrivalName(id: CharId): string | null {
-  if (!G.arrival || id === 'hero') return null;
+  if (id === 'hero') return null;
+  // 自己紹介の途中は、まだ名乗っていない人だけ ？？？（自己紹介の前に全員の名札が出ていた。2026-12-21 通しの確認）
+  if (G.introKnown) return G.introKnown.has(id) ? null : t('arrival.unknown');
+  if (!G.arrival) return null;
   return t('arrival.unknown');
 }
 

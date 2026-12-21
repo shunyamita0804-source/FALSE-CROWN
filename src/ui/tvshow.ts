@@ -19,6 +19,7 @@ import { bgUrl, face, portraitUrl } from './art';
 import { assetUrl } from '../assets/registry';
 import { Sound } from '../audio/audio';
 import { screenRect } from './worldscreen';
+import { oneLineParts } from './lineSeq';
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const STAGE_W = 1560;
@@ -287,7 +288,14 @@ export async function openStudio(opts: { onair: string; skip: string; fromScreen
       if (W.skipped) return;
       each(l);
       setTelop(l);
-      await W.tap();
+      // 1 行に収まらない台詞は、文の区切りで 1 行ずつ（2026-12-21 通しの確認：「…発表しま／す！」と 2 行に折れていた。台詞は 1 つの箱に 1 文の決まり）
+      await new Promise((r) => requestAnimationFrame(r));
+      const parts = oneLineParts(l.text, telText);
+      for (let k = 0; k < parts.length; k++) {
+        if (k) telText.textContent = parts[k];
+        await W.tap();
+        if (W.skipped) return;
+      }
     }
   };
 

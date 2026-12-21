@@ -19,6 +19,7 @@ import { bgUrl, bust, emblemUrl, icon } from './art';
 /** 開会式の背景：一枚絵（2026-11-28 受領）、無ければ従来の背景 */
 const bg2 = () => bgUrl('opening_ceremony') ?? bgUrl('opening');
 import { button, clear, closeLayer, h, openLayer, type Child, type Layer } from './dom';
+import { oneLineParts } from './lineSeq';
 
 /** voice：進行役の声（announcer.json のキー）。参加者の行は、その人の開会式の声（voice.json の extra.ceremony）があれば鳴らす */
 /** answer：直前に参加者の問いかけが出る時は、こちらの言い方に替える（問いに答える形で自然につなぐ） */
@@ -145,6 +146,8 @@ export function ceremonyScreen(opts: { review?: boolean; skippable?: boolean } =
     const head = h('div', { class: 'tut-head' });
     const fig = h('div', { class: 'tut-fig cer-fig' });
     const say = h('div', { class: 'cer-say' });
+    // 台詞の箱を押しても次の行へ（オープニングまでの台詞は箱を押して進むので、ここだけ「次へ」しか効かないと止まったように見えた。2026-12-21 通しの確認）
+    say.addEventListener('click', () => next());
     const foot = h('div', { class: 'tut-foot' });
     // 進行の声：始めに歓迎、終わりに開幕の宣言（見返しの時は鳴らさない）
     // 説明が終わったら、開会式の曲をゆっくり消す（このあと自己紹介の曲に切り替わる）
@@ -162,7 +165,12 @@ export function ceremonyScreen(opts: { review?: boolean; skippable?: boolean } =
       const go = () => { if (turn === voiceTurn) Sound.voice(clip.url, clip.gain, { duck: true }); };
       if (opened) { const p = opened; opened = null; void p.then(go); } else go();
     };
+    // 1 行に収まらない台詞は文で分けて、箱を押すたびに次の文へ（声は最初の分で鳴らしたまま）
+    let parts: string[] = [];
+    let pi = 0;
+    let partEl: HTMLElement | null = null;
     const next = () => {
+      if (partEl && pi < parts.length - 1) { pi++; partEl.textContent = parts[pi]; Sound.se('page'); return; }
       const st = all[si];
       if (li < st.lines.length - 1) { li++; Sound.se('page'); drawLine(); return; }
       if (si < all.length - 1) { si++; li = 0; Sound.se('page'); draw(); return; }
@@ -177,7 +185,15 @@ export function ceremonyScreen(opts: { review?: boolean; skippable?: boolean } =
       say.className = `cer-say${isHost ? ' host' : ''}`;
       say.append(
         bust(isHost ? 'host_observer' : l.who, 'normal', 'cer-bust'),
-        h('div', { class: 'cer-bubble' }, h('b', null, isHost ? HOST.name : NPC_BY_ID[l.who as NpcId].name), h('p', null, l.text)));
+        h('div', { class: 'cer-bubble' }, h('b', null, isHost ? HOST.name : NPC_BY_ID[l.who as NpcId].name), partEl = h('p', null, l.text)));
+      parts = [l.text];
+      pi = 0;
+      // 画面に付いてから幅を測って分ける
+      requestAnimationFrame(() => {
+        if (!partEl?.isConnected || partEl.textContent !== l.text) return;
+        parts = oneLineParts(l.text, partEl);
+        partEl.textContent = parts[0];
+      });
       clear(foot);
       const last = si === all.length - 1 && li === all[si].lines.length - 1;
       foot.append(

@@ -11,6 +11,7 @@ import { Sound } from '../audio/audio';
 import type { GameState } from '../core/types';
 import { shortName } from '../core/state';
 import { placeIn } from '../world/sim';
+import { ROOMS } from '../world/maps';
 import { cubicleOf, lingerInCubicle, placeInCubicle } from '../world/toilet';
 import { freezeCast, inCubicle } from '../world/presence';
 import { genderOf } from '../world/access';
@@ -54,6 +55,11 @@ const PAPER_MS = 18_000;
 function stage(p: WashPlan, vest: string): boolean {
   const s = G.state!;
   const hero = s.actors.hero;
+  // 最後のタオルの取り合いは、タオル棚の前で（2026-12-21 通しの確認：個室の扉の前に立ったまま「タオル棚に……手を伸ばした」と出ていた）
+  if (p.id === 'sh_towel') {
+    const shelf = ROOMS[hero.pos.room]?.inspects?.find((i) => i.id.endsWith('_towel'));
+    if (shelf) { placeIn(s, 'hero', hero.pos.room, { x: shelf.x - 1, y: shelf.y + 1 }); hero.pos.dir = 'right'; }
+  }
   for (const n of [p.a, p.b].filter(Boolean) as NpcId[]) {
     const a = s.actors[n];
     if (p.id === 'wc_paper') {
@@ -72,7 +78,7 @@ function stage(p: WashPlan, vest: string): boolean {
       if (inner && a.pos.room === inner && inCubicle(s, n)) { lingerInCubicle(s, n, 40_000); continue; }
       // 中の個室にこもっていたことにする（空きが無ければ中の部屋に）。主人公からは見えない所
       if (inner && !placeInCubicle(s, n, inner, 40_000) && a.pos.room !== inner) placeIn(s, n, inner);
-    } else if (p.id !== 'sh_forgot' && a.pos.room !== hero.pos.room) placeIn(s, n, hero.pos.room, { x: hero.pos.x + 1, y: hero.pos.y });
+    } else if (p.id !== 'sh_forgot' && (a.pos.room !== hero.pos.room || p.id === 'sh_towel')) placeIn(s, n, hero.pos.room, { x: hero.pos.x, y: hero.pos.y + 1 });
   }
   return true;
 }
@@ -101,7 +107,7 @@ async function play(p: WashPlan, vest: string): Promise<void> {
     hero.path = [];
     // 出だし（2026-12-10 本人「発生のタイミングがいきなり」）：
     // まだ部屋にいなかった人を呼ぶ時は、扉の出入りと同じ短い暗転の間に置く（目の前に急に湧かない）
-    const moves = !OFFSTAGE.has(p.id) && cast.some((n) => s.actors[n].pos.room !== hero.pos.room);
+    const moves = p.id === 'sh_towel' || (!OFFSTAGE.has(p.id) && cast.some((n) => s.actors[n].pos.room !== hero.pos.room));
     if (moves) await fade(true, 220);
     const ok = stage(p, vest);
     // 話の間は、出る人をその場に留める（前は話の途中で用事の続きに歩いて行き、別の部屋にいるのに話していた。2026-12-18）

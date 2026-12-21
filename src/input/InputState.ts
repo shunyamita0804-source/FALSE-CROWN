@@ -45,6 +45,12 @@ class InputStateImpl {
   private curr = new Set<ButtonName>();
   /** UI を閉じた直後に、押しっぱなしの決定キーがフィールドへ漏れないようにする */
   private swallow = new Set<ButtonName>();
+  /**
+   * 押してから次のフレームまでに離したボタン・キー（短いタップ）。
+   * 押している間だけを見ると、フレームの合間に押して離した操作が消えるので、1 フレームだけ押したことにする
+   * （重い場面で「調べる」を軽く押しても反応しなかった。2026-12-21 通しの確認）
+   */
+  private readonly tapped = new Set<ButtonName>();
 
   constructor() {
     window.addEventListener('keydown', (e) => {
@@ -65,6 +71,7 @@ class InputStateImpl {
         return;
       }
       this.keys.add(e.code);
+      if (!e.repeat) this.tapped.add(name);
     });
     window.addEventListener('keyup', (e) => {
       this.keys.delete(e.code);
@@ -79,6 +86,7 @@ class InputStateImpl {
 
   reset(): void {
     this.keys.clear();
+    this.tapped.clear();
     this.releaseTouch();
     this.swallow.clear();
   }
@@ -173,6 +181,7 @@ class InputStateImpl {
         // 捕捉を扱えない環境では無視する
       }
       this.touch.down(e.pointerId, el.dataset.key as ButtonName);
+      if (!anyModal()) this.tapped.add(el.dataset.key as ButtonName);
       this.touchEl.set(e.pointerId, el);
       this.paint();
     }, opt);
@@ -245,6 +254,7 @@ class InputStateImpl {
     // 会話やメニューが開いたら、画面上のボタンは離したものとして扱う
     if (anyModal()) {
       if (this.touch.size > 0 || this.stick.active) this.releaseTouch();
+      this.tapped.clear();
       this.stickVec = null;
       return;
     }
@@ -253,8 +263,9 @@ class InputStateImpl {
     const held = this.touch.held();
     for (const name of Object.keys(KEYMAP) as ButtonName[]) {
       if (this.swallow.has(name)) continue;
-      if (held.has(name) || KEYMAP[name].some((k) => this.keys.has(k))) this.curr.add(name);
+      if (held.has(name) || this.tapped.has(name) || KEYMAP[name].some((k) => this.keys.has(k))) this.curr.add(name);
     }
+    this.tapped.clear();
   }
 
   isDown(name: ButtonName): boolean {

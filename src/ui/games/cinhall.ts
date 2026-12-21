@@ -875,7 +875,8 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const watchSplit = () => {
     const S = st();
     const tm = cinTeamOf(S, 'hero');
-    const sk = tm?.split?.final ? `${S.qi}` : '';
+    // 決まった分け方の数で見分ける（お題の番号は正解の発表の後に進むので、同じ板が休憩でもう一度出ていた。2026-12-21 通しの確認）
+    const sk = tm?.split?.final ? `${(S.splits ?? []).filter((x) => x.team === tm.id).length}` : '';
     if (!sk || splitSeen === sk) return;
     if (!splitAt) splitAt = clk;
     if (document.querySelector('.cin-screen')) { splitSeen = sk; splitAt = 0; return; }
@@ -896,11 +897,14 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const here = all.filter((m) => s.actors[m].pos.room === s.actors.hero.pos.room && !s.actors[m].route.length);
     // 仲間が部屋に来た時か、主人公が先に座った時（相談の画面の中のチャットにも流す）
     if (!here.length && !seated()) return;
+    // 2 問目からの振り返りは、その場にいる仲間だけで話す（2026-12-21 通しの確認：部屋にダニーしかいないのに、
+    // まだ来ていないエミリーが立ち絵で話していた）。2 人そろうまで待つ。仲間が 1 人しかいない部屋に主人公が座った時はその 1 人で
+    if (st().qi >= 1 && here.length < Math.min(2, all.length) && !(seated() && here.length)) return;
     openerDone.add(st().qi);
     const fast = solvedAt.get(st().qi - 1) === 1;
     // 2 問目から：立ち絵を出して振り返る場面（時計は止まる。2026-12-03 本人）
     if (st().qi >= 1) {
-      const lines = recapLines(s, st(), team('hero')!, here.length >= 2 ? here : all, fast);
+      const lines = recapLines(s, st(), team('hero')!, here, fast);
       if (!lines.length) return;
       await G.ui.playStory(lines);
       for (const l of lines) chatSay(l.speaker, l.text);
@@ -2553,7 +2557,9 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     leaveRoom: () => {},
     dispose: () => { window.clearInterval(paceIv); pm.destroy(); G.guide = null; st().paced = false; if (eng.done(slot.state)) offLines(); },
     // 問題の合間は、順位をホールの大型スクリーンに映すだけ（「スクリーン（順位）」は出さない）
-    screenHidden: () => !inQuestion(),
+    // 会議室で相談する間は、右の大きな「相談の画面を開く」は出さない（2026-12-21 通しの確認）：座っている時は右下の行動ボタン（相談）と
+    // 足元の札が同じ物を出して 2 つ並び、座る前は押しても「席に座って」の案内が出るだけで、席の横に立つ主人公の上に重なっていた
+    screenHidden: () => !inQuestion() || needsRoom(),
     // 「相談メニュー」は出さない：インサイトの相談はスクリーン（相談の画面）だけで行う（2026-12-03 本人「相談メニューとスクリーン（相談）の違いが分からない」）
     hideReady: () => phase() === 'answer' || phase() === 'split',
     get tableAct() { return { act: t('cin.tableAct'), prompt: t('cin.screenRoom') }; },
