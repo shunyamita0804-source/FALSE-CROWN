@@ -1,7 +1,7 @@
-/* ワード・ファントム（docs/wp.md）。カード・ヒントの札の正式な絵はまだ無い（CSS の仮）。段の色：A＝青（素直）・B＝金（中くらい）・C＝紫（遠回し） */
-.r-A { --wp: #3f86d8; --wp2: #1b4a86; }
-.r-B { --wp: #c99a3e; --wp2: #7a5a1c; }
-.r-C { --wp: #8a5cc8; --wp2: #4b2a7e; }
+/* ワード・ファントム（docs/wp.md）。段の色：A＝青（素直）・B＝金（中くらい）・C＝紫（遠回し）。カードの裏・ヒントの札は 12-21 の納品（ui/wp/、原本 resources/ui_original/wp_1221/） */
+.r-A { --wp: #3f86d8; --wp2: #1b4a86; --wp-plate: url('/assets/ui/wp/wp_plate_A.webp'); }
+.r-B { --wp: #c99a3e; --wp2: #7a5a1c; --wp-plate: url('/assets/ui/wp/wp_plate_B.webp'); }
+.r-C { --wp: #8a5cc8; --wp2: #4b2a7e; --wp-plate: url('/assets/ui/wp/wp_plate_C.webp'); }
 
 .wp-hint { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 10px; background: linear-gradient(160deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04)); border: 2px solid var(--wp, rgba(255, 255, 255, 0.4)); color: #f2ecdc; }
 .wp-hint i { font-style: normal; font-weight: 800; font-size: 13px; min-width: 22px; height: 22px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; background: var(--wp); color: #fff; box-shadow: inset 0 -2px 0 var(--wp2); }
@@ -10,6 +10,14 @@
 .wp-hint.sm b { font-size: 14px; }
 .wp-hint.sm i { min-width: 18px; height: 18px; font-size: 11px; }
 .wp-hint.lg { padding: 10px 18px; }
+/* 札の絵（442×86）：左の飾りと四角の枠（0〜104）は伸ばさず、四角の中に A/B/C の印を置く */
+.wp-hint.r-A, .wp-hint.r-B, .wp-hint.r-C { border-style: solid; border-width: 6px 20px 6px 42px; border-image-source: var(--wp-plate); border-image-slice: 14 50 14 104 fill; border-image-repeat: stretch; border-radius: 0; background: none; padding: 2px 4px 2px 0; gap: 6px; }
+.wp-hint.r-A b, .wp-hint.r-B b, .wp-hint.r-C b { line-height: 1.15; }
+.wp-hint.r-A i, .wp-hint.r-B i, .wp-hint.r-C i { margin-left: -29px; margin-right: 8px; min-width: 22px; background: none; box-shadow: none; color: #fff; text-shadow: 0 0 6px var(--wp), 0 0 2px var(--wp); }
+.wp-hint.sm.r-A, .wp-hint.sm.r-B, .wp-hint.sm.r-C { border-width: 5px 15px 5px 32px; padding: 1px 3px 1px 0; }
+.wp-hint.sm.r-A i, .wp-hint.sm.r-B i, .wp-hint.sm.r-C i { margin-left: -23px; margin-right: 6px; }
+.wp-hint.lg.r-A, .wp-hint.lg.r-B, .wp-hint.lg.r-C { border-width: 8px 26px 8px 54px; padding: 3px 8px 3px 0; }
+.wp-hint.lg.r-A i, .wp-hint.lg.r-B i, .wp-hint.lg.r-C i { margin-left: -38px; margin-right: 12px; min-width: 28px; font-size: 16px; }
 .wp-hint.lg b { font-size: 30px; }
 .wp-hint.lg i { min-width: 32px; height: 32px; font-size: 18px; }
 
@@ -71,8 +79,8 @@
 .wp-pick-time { font-variant-numeric: tabular-nums; color: var(--gold); }
 .wp-pick-time.low { color: #ff8a8a; }
 .wp-cards { display: grid; grid-template-columns: repeat(10, 1fr); gap: 8px; }
-.wp-facedown { aspect-ratio: 5 / 7; border-radius: 8px; border: 2px solid rgba(216, 178, 90, 0.7); background: repeating-linear-gradient(45deg, #1d2652 0 6px, #141a3a 6px 12px); cursor: pointer; padding: 0; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5); position: relative; min-height: 54px; }
-.wp-facedown i { position: absolute; inset: 22%; border: 2px solid rgba(216, 178, 90, 0.5); border-radius: 50%; }
+.wp-facedown { aspect-ratio: 5 / 7; border-radius: 6px; border: none; background: url('/assets/ui/wp/wp_card_back.webp') center / 100% 100% no-repeat; cursor: pointer; padding: 0; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5); position: relative; min-height: 54px; }
+.wp-facedown i { display: none; }
 .wp-facedown:active { transform: scale(0.95); }
 .wp-topic { display: flex; gap: 12px; align-items: baseline; justify-content: center; padding: 6px; border-radius: 10px; background: rgba(216, 178, 90, 0.12); }
 .wp-topic b { font-size: 28px; color: #ffe08a; }
@@ -89,7 +97,7 @@
 
 /* 説明のスライド */
 .wp-slide .wp-deck { position: relative; width: 70px; height: 92px; }
-.wp-slide .wp-deck i { position: absolute; width: 60px; height: 84px; border-radius: 7px; border: 2px solid rgba(216, 178, 90, 0.7); background: repeating-linear-gradient(45deg, #1d2652 0 5px, #141a3a 5px 10px); }
+.wp-slide .wp-deck i { position: absolute; width: 60px; height: 84px; border-radius: 5px; background: url('/assets/ui/wp/wp_card_back.webp') center / 100% 100% no-repeat; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); }
 .wp-slide .wp-deck i:nth-child(2) { left: 5px; top: 4px; }
 .wp-slide .wp-deck i:nth-child(3) { left: 10px; top: 8px; }
 .wp-slide .wp-grid-mini { display: grid; grid-template-columns: repeat(3, 16px); gap: 4px; }

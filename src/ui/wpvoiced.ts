@@ -23,7 +23,7 @@ const ptsTable = (who: 'solver' | 'issuer') => h('div', { class: 'wp-pts' },
 export function wpVoiced(): VoicedGuide {
   const ids = ['title', 'order', 'issue', 'answer', 'talk', 'points', 'medal'];
   return {
-    name: t('eng.wp.name'), plainHead: true,
+    name: t('eng.wp.name'), plainHead: true, bg: 'wp',
     steps: ids.map((id) => ({
       id, title: t(`sl.wp.${id}.t`), text: t(`sl.wp.${id}.v`),
       build: () => {

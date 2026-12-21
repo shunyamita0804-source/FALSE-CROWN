@@ -139,91 +139,91 @@
       {
         "id": "wp_podium_1_shadow",
         "img": "props/hall/high_table_shadow",
-        "x": 489,
-        "y": 624,
-        "w": 110,
-        "h": 22,
+        "x": 504,
+        "y": 627,
+        "w": 80,
+        "h": 20,
         "depth": 0.9
       },
       {
         "id": "wp_podium_1",
-        "img": "props/hall/high_table",
-        "x": 489,
-        "y": 537,
-        "w": 110,
-        "h": 105,
+        "img": "props/wp/wp_podium",
+        "x": 500,
+        "y": 542,
+        "w": 88,
+        "h": 100,
         "depth": 637
       },
       {
         "id": "wp_podium_2_shadow",
         "img": "props/hall/high_table_shadow",
-        "x": 675,
-        "y": 644,
-        "w": 110,
-        "h": 22,
+        "x": 690,
+        "y": 647,
+        "w": 80,
+        "h": 20,
         "depth": 0.9
       },
       {
         "id": "wp_podium_2",
-        "img": "props/hall/high_table",
-        "x": 675,
-        "y": 557,
-        "w": 110,
-        "h": 105,
+        "img": "props/wp/wp_podium",
+        "x": 686,
+        "y": 562,
+        "w": 88,
+        "h": 100,
         "depth": 657
       },
       {
         "id": "wp_podium_3_shadow",
         "img": "props/hall/high_table_shadow",
-        "x": 645,
-        "y": 747,
-        "w": 110,
-        "h": 22,
+        "x": 660,
+        "y": 750,
+        "w": 80,
+        "h": 20,
         "depth": 0.9
       },
       {
         "id": "wp_podium_3",
-        "img": "props/hall/high_table",
-        "x": 645,
-        "y": 660,
-        "w": 110,
-        "h": 105,
+        "img": "props/wp/wp_podium",
+        "x": 656,
+        "y": 665,
+        "w": 88,
+        "h": 100,
         "depth": 760
       },
       {
         "id": "wp_podium_4_shadow",
         "img": "props/hall/high_table_shadow",
-        "x": 333,
-        "y": 747,
-        "w": 110,
-        "h": 22,
+        "x": 348,
+        "y": 750,
+        "w": 80,
+        "h": 20,
         "depth": 0.9
       },
       {
         "id": "wp_podium_4",
-        "img": "props/hall/high_table",
-        "x": 333,
-        "y": 660,
-        "w": 110,
-        "h": 105,
+        "img": "props/wp/wp_podium",
+        "x": 344,
+        "y": 665,
+        "w": 88,
+        "h": 100,
         "depth": 760
       },
       {
         "id": "wp_podium_5_shadow",
         "img": "props/hall/high_table_shadow",
-        "x": 303,
-        "y": 644,
-        "w": 110,
-        "h": 22,
+        "x": 318,
+        "y": 647,
+        "w": 80,
+        "h": 20,
         "depth": 0.9
       },
       {
         "id": "wp_podium_5",
-        "img": "props/hall/high_table",
-        "x": 303,
-        "y": 557,
-        "w": 110,
-        "h": 105,
+        "img": "props/wp/wp_podium",
+        "x": 314,
+        "y": 562,
+        "w": 88,
+        "h": 100,
         "depth": 657
       }
     ]
@@ -339,19 +339,19 @@
         "id": "wp_podium_1_base",
         "poly": [
           [
-            511,
-            599
+            509,
+            612
           ],
           [
-            577,
-            599
+            579,
+            612
           ],
           [
-            577,
+            579,
             641
           ],
           [
-            511,
+            509,
             641
           ]
         ]
@@ -360,19 +360,19 @@
         "id": "wp_podium_2_base",
         "poly": [
           [
-            697,
-            619
+            695,
+            632
           ],
           [
-            763,
-            619
+            765,
+            632
           ],
           [
-            763,
+            765,
             661
           ],
           [
-            697,
+            695,
             661
           ]
         ]
@@ -381,19 +381,19 @@
         "id": "wp_podium_3_base",
         "poly": [
           [
-            667,
-            722
+            665,
+            735
           ],
           [
-            733,
-            722
+            735,
+            735
           ],
           [
-            733,
+            735,
             764
           ],
           [
-            667,
+            665,
             764
           ]
         ]
@@ -402,19 +402,19 @@
         "id": "wp_podium_4_base",
         "poly": [
           [
-            355,
-            722
+            353,
+            735
           ],
           [
-            421,
-            722
+            423,
+            735
           ],
           [
-            421,
+            423,
             764
           ],
           [
-            355,
+            353,
             764
           ]
         ]
@@ -423,19 +423,19 @@
         "id": "wp_podium_5_base",
         "poly": [
           [
-            325,
-            619
+            323,
+            632
           ],
           [
-            391,
-            619
+            393,
+            632
           ],
           [
-            391,
+            393,
             661
           ],
           [
-            325,
+            323,
             661
           ]
         ]

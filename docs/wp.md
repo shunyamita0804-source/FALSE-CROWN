@@ -67,10 +67,12 @@
 - `ui/wparrival.ts`（大画面で説明 → 演台を置く → 全員が自分の演台へ歩く）、`ui/wpvoiced.ts`（説明のスライド、字幕だけ）。
 - 共通ファイルに足した所：`matches/registry.ts`、`ui/matchui.ts`（HALLS・RENDERERS）、`ui/voiceguides.ts`、`i18n/i18n.ts`、`app/game.ts`（rules の分かれ道）、`core/day1proto.ts`（PRIO_INSIDE・mainOpts）、`data/match_abilities.json`、`dev/devmenu.ts`（【DAY8】）、`core/match_social.ts`、`data/match_furniture.json`、`locales/*/slides.json`、`tests/slides.test.ts`。
 
-## 要る絵（12-21 依頼文を作成：共有フォルダ design_1221/paste/W1_wp_podium/（建物：演台・説明の背景 tut_bg_wp）・W2_wp_cards/（UI：出題カードの裏・ヒントの札 A/B/C））
+## 絵（12-21 納品・組み込み済み）
 
-- 演台 5 台（今はホールの丸テーブルの仮）。輪に置くので、斜め上から見た 1 種類で足りる。
-- 出題カードの裏（20 枚の裏向き）、ヒントの札（A・B・C の色の枠）。今は CSS の仮。
+- 依頼文は共有フォルダ design_1221/paste/W1_wp_podium/（建物）・W2_wp_cards/（UI）。原本は `resources/ui_original/wp_1221/`。
+- 演台 `props/wp/wp_podium`（176×200、表示 88×100）。5 台とも同じ絵（丸い形なので向きは要らない）。影はホールの丸テーブルの影を縮めて使う。当たり判定は足元の 70×29。
+- 説明の背景 `backgrounds/tut_bg_wp`（3:2 の納品の上下を切って 16:9、2560×1440）。
+- 出題カードの裏 `ui/wp/wp_card_back`（250×354）、ヒントの札 `ui/wp/wp_plate_A/B/C`（442×86、マゼンタを抜いた）。札は `border-image` で左の四角（A/B/C の印の場所）と右の飾りを伸ばさずに使う（`wp.css`）。
 - 説明のスライドの声（`sl.wp.*.v`、7 本）は未収録。
 
 ## 確かめ方
@@ -83,3 +85,4 @@
 - 2026-12-21：初版（本体・93 問・会場・説明・開発メニュー【DAY8】・人ごとの台詞 18 人 × 18 族）。本編には入れていない。
 - 2026-12-21：主人公が出題者の時、回答の段の「待つだけの 10 秒」は、相談に来る頃（30 秒）を過ぎて誰も向かっていない時だけ出す（出題者も相談で誘導できるので）。
 - 2026-12-21：出題者の点を A20・B12・C4（仕様の 4 倍）に変更（本人の選択）。説明の文とスライドも直した。
+- 2026-12-21：演台・説明の背景・出題カードの裏・ヒントの札の正式な絵を組み込み（v0.243.4）。
