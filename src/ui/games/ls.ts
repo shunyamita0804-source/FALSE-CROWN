@@ -74,7 +74,7 @@ export function itemIcon(it: LsItem, n?: number): HTMLElement {
   return h('span', { class: `ls-item ls-item-${it}` }, h('i', { style: `background-image:url(${import.meta.env.BASE_URL}assets/ui/ls/${ITEM_ART[it]}.webp)` }), n === undefined ? null : h('b', null, String(n)));
 }
 
-// ---- 12-15 隠しアイテム・懐中電灯・異変（絵は依頼ZIP U2。届くまでは字の印） ----
+// ---- 12-15 隠しアイテム・懐中電灯・異変（絵は依頼ZIP U2。二重底 secret は 12-21 の U4。絵の無い物だけ字の印） ----
 export const hidName = (x: LsHidden | 'flashlight') => t(`ls.hid.${x}`);
 /** 二重底に入っている物の名前（リュックの物か隠しアイテム） */
 export const slotName = (x: LsSlot) => ((LS_ITEMS as string[]).includes(x) ? itemName(x as LsItem) : hidName(x as LsHidden));

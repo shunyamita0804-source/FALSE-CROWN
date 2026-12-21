@@ -41,6 +41,7 @@ import { WALK_LINGER_MS, walkFrame } from '../world/walk';
 import standAlign from '../data/stand_align.json';
 import { reviewIds } from '../dev/review';
 import { markWearSeen, nightPatternOf, nightWearPattern } from '../ui/art';
+import { heroWearingNight } from '../core/nightCircle';
 import { RECEPTION, deskSessionOn, receptionStatus } from '../world/reception';
 import { SNEAK, SNEAK_CAMS, SNEAK_GOALS, camFan, camSees, sneakOf } from '../core/sneak';
 import { sneakBuddyLines } from '../core/lifeLate';
@@ -435,11 +436,22 @@ export class FieldScene extends Phaser.Scene {
   private folderOf(id: CharId): string {
     const s = G.state!;
     const folder = charFolder(id, s.hero.gender);
-    if (!isHeroJobFolder(folder)) return id === 'hero' ? folder : this.nightFolder(id, folder);
-    const st = this.heroSheets.get(folder);
-    if (st === 'ready') return folder;
-    if (!st) this.loadSheets(folder, this.heroSheets);
-    return `hero_${s.hero.gender}`;
+    if (id !== 'hero') return this.nightFolder(id, folder);
+    let base = folder;
+    if (isHeroJobFolder(folder)) {
+      const st = this.heroSheets.get(folder);
+      if (!st) this.loadSheets(folder, this.heroSheets);
+      if (st !== 'ready') base = `hero_${s.hero.gender}`;
+    }
+    return heroWearingNight(s) ? this.heroNightFolder(base) : base;
+  }
+  /** 主人公の部屋着の絵（characters/<フォルダ>/night_a/、2026-12-21 依頼）。読み終わる前・絵が無い職業は昼の服のまま */
+  private heroNightFolder(base: string): string {
+    const nf = `${base}/night_a`;
+    const st = this.nightSheets.get(nf);
+    if (st === 'ready') return nf;
+    if (!st) this.loadSheets(nf, this.nightSheets);
+    return base;
   }
 
   /**
@@ -475,6 +487,12 @@ export class FieldScene extends Phaser.Scene {
       const p = nightPatternOf(id, s.day);
       if (!p) continue;
       const nf = `${charFolder(id, s.hero.gender)}/night_${p}`;
+      tonight.add(nf);
+      if (!this.nightSheets.has(nf)) this.loadSheets(nf, this.nightSheets);
+    }
+    // 主人公も（生活棟の時だけ。部屋着の絵が無い職業は failed になり昼の服のまま）
+    if (s.actors.hero?.house !== 'prison') {
+      const nf = `${charFolder('hero', s.hero.gender)}/night_a`;
       tonight.add(nf);
       if (!this.nightSheets.has(nf)) this.loadSheets(nf, this.nightSheets);
     }

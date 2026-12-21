@@ -68,6 +68,18 @@ export function wearingNight(s: GameState, id: CharId): boolean {
   return !!s.flags[`bathed:${s.day}:${id}`];
 }
 
+/**
+ * 主人公が部屋着でいるか（2026-12-21 本人「じゃあ全部作ろう」。それまで主人公だけ夜も昼の服で歩いていた）。
+ * NPC と同じ決まり：生活棟にいて、夜のシャワーを浴びたら（bathed:<日>:hero）、消灯後は浴びていなくても。奈落棟は着替えない。
+ * 絵は characters/<主人公の絵のフォルダ>/night_a/。絵が無い職業は昼の服のまま（FieldScene.folderOf）
+ */
+export function heroWearingNight(s: GameState): boolean {
+  const a = s.actors.hero;
+  if (!a || a.house === 'prison') return false;
+  if (s.phase === 'curfew') return true;
+  return s.phase === 'night' && !!s.flags[`bathed:${s.day}:hero`];
+}
+
 /** NPC が輪に集まりに行く時間か（棟ごと。奈落棟は部屋着に着替えないので時刻だけ） */
 export function circleTime(s: GameState): boolean {
   if (s.phase !== 'night') return false;
