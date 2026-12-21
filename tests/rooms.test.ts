@@ -74,7 +74,7 @@ describe('個室の割り当て', () => {
     // 生活棟の部屋：名札は残るが、誰も入れない
     expect(ownerOfRoom(s, 'bedroom_hero')).toBeNull();
     expect(awayOwner(s, 'bedroom_hero')).toBe('hero');
-    expect(roomTitle(s, `bedroom_${K}`)).toBe(`302 ${NPC_BY_ID.npc_02_kanzaki.short}の個室（閉鎖中）`);
+    expect(roomTitle(s, `bedroom_${K}`)).toBe(`302 ${NPC_BY_ID.npc_02_kanzaki.short}の個室（本人は奈落棟）`);
     expect(denyReason(s, `bedroom_${K}`)).toMatch(/閉鎖/);
     for (const id of ALL_IDS) expect(canEnter(s, id, 'bedroom_hero')).toBe(false);
     // 昼は格子が開いていて、房の寝台の脇まで歩ける

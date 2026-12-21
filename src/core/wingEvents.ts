@@ -7,6 +7,7 @@ import { lineText } from '../i18n/data';
 import { Rng } from './rng';
 import { addRespect } from './friendship';
 import { adjustRel } from './state';
+import { prisonDone } from './aftermath';
 import { lifeFriend } from './life';
 import { voiceOf } from './lifeScenes';
 import { NPC_BY_ID } from '../data/characters';
@@ -31,6 +32,8 @@ export function wingPending(s: GameState): WingStaged | null {
   const npcs = prisonNpcs(s);
   if (npcs.length < 2) return null;
   const heroIn = s.actors.hero.house === 'prison';
+  // 午後の出来事は、配給（盆を囲む食事）が済んでから。献立の読み上げ（wing_menu）は配給の食事の続きなので、先に出ると食事が2回に見える（12-21 代理通し）
+  if (heroIn && when === 'house' && !prisonDone(s, 'ration')) return null;
   const pool = WING_SCENES.filter((sc) => sc.when === when && (!heroIn || !w.seen.includes(sc.id)));
   if (!pool.length) return null;
   const rng = Rng.derive(s.seed, `wing:${key}`);

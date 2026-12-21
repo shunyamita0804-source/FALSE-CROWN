@@ -251,6 +251,8 @@ export class FieldScene extends Phaser.Scene {
   /** 夜の抜け出しの絵（暗がり、見回りロボット、カメラの光、行き先の印。core/sneak.ts） */
   /** 停電の暗さ（ui/darkfx。主人公のまわりだけ見える） */
   private darkFx: { img: Phaser.GameObjects.Image; key: string; room: string } | null = null;
+  /** 奈落棟の消灯後の暗さ（updatePrisonNight） */
+  private prisonNightFx: { img: Phaser.GameObjects.Image; room: string } | null = null;
   private sneakFx: { dark: Phaser.GameObjects.Rectangle; night: (Phaser.GameObjects.Image | Phaser.GameObjects.Rectangle)[]; g: Phaser.GameObjects.Graphics; bot: Phaser.GameObjects.Graphics; top: Phaser.GameObjects.Graphics; labels: Map<string, Phaser.GameObjects.Text>; glows: Phaser.GameObjects.Image[]; room: string; art: SneakArt } | null = null;
   private flagsKey = '';
   private camTarget = new Phaser.Math.Vector2();
@@ -828,7 +830,7 @@ export class FieldScene extends Phaser.Scene {
     const keys = new Set<string>();
     for (const p of room.props) { if (p.showIf) keys.add(p.showIf); if (p.hideIf) keys.add(p.hideIf); }
     for (const d of room.doors) if (d.lock) keys.add(d.lock);
-    for (const i of room.inspects) { if (i.showIf) keys.add(i.showIf); if (i.hideIf) keys.add(i.hideIf); if (i.glowIf) keys.add(i.glowIf); }
+    for (const i of room.inspects) { if (i.showIf) keys.add(i.showIf); if (i.hideIf) keys.add(i.hideIf); if (i.glowIf) keys.add(i.glowIf); if (i.markIf) keys.add(i.markIf); }
     if (room.overlay) keys.add(room.overlay.flag);
     // 個室の名札（持ち主、空室、閉鎖中）が変わった時も描き直す
     const plates = room.doors.filter((d) => isPrivateRoom(d.to)).map((d) => { const p = plateOf(s, d.to)!; return `${p.owner ?? ''}/${p.away ?? ''}`; }).join(',');
@@ -1070,6 +1072,43 @@ export class FieldScene extends Phaser.Scene {
     }
     // 胸のあたり（足元より少し上）を中心に
     this.darkFx.img.setPosition(hero.sprite.x, hero.sprite.y - TILE * 0.6);
+  }
+
+  /**
+   * 奈落棟の消灯後（12-21 本人「夕方と同じ明るさ」→夜らしく）：部屋全体を青黒く沈め、主人公のまわりだけ少し明るく残す。
+   * 停電ほど暗くはしない（房の中・鉄格子・人の顔が見える程度。名札・吹き出し・案内はこの上に出る）。1 枚の絵を主人公に付いて動かすだけ
+   */
+  private updatePrisonNight(): void {
+    const s = G.state;
+    const hero = this.actors.get('hero');
+    const on = !!s && !!hero && s.phase === 'curfew' && ROOMS[this.roomId]?.area === 'prison' && !darkness();
+    if (!on) {
+      if (this.prisonNightFx) { this.prisonNightFx.img.destroy(); this.prisonNightFx = null; }
+      return;
+    }
+    const key = 'fx:prisonNight';
+    if (!this.textures.exists(key)) {
+      const N = 512;
+      const c = this.textures.createCanvas(key, N, N)!;
+      const ctx = c.getContext();
+      ctx.fillStyle = 'rgba(4,8,24,0.58)';
+      ctx.fillRect(0, 0, N, N);
+      ctx.globalCompositeOperation = 'destination-out';
+      // 絵は 12 倍に伸ばす（部屋の端にいても部屋全体を覆う）。主人公のまわり半径約 3.5 マスは少し明るい
+      const k = 12;
+      const gr = ctx.createRadialGradient(N / 2, N / 2, (TILE * 1.2) / k, N / 2, N / 2, (TILE * 3.6) / k);
+      gr.addColorStop(0, 'rgba(0,0,0,0.55)');
+      gr.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = gr;
+      ctx.fillRect(0, 0, N, N);
+      c.refresh();
+    }
+    if (this.prisonNightFx && (this.prisonNightFx.room !== this.roomId || !this.prisonNightFx.img.active)) { this.prisonNightFx.img.destroy(); this.prisonNightFx = null; }
+    if (!this.prisonNightFx) {
+      const img = this.add.image(0, 0, key).setDisplaySize(512 * 12, 512 * 12).setDepth(8390);
+      this.prisonNightFx = { img, room: this.roomId };
+    }
+    this.prisonNightFx.img.setPosition(hero!.sprite.x, hero!.sprite.y - TILE * 0.6);
   }
 
   /** 確認用：夜の抜け出しの絵が出ているか */
@@ -1760,6 +1799,7 @@ export class FieldScene extends Phaser.Scene {
     // 調査地点の目印
     for (const ins of inspectsOf(room, s.flags)) {
       if (ins.glow) continue;
+      if (ins.markIf && !s.flags[ins.markIf]) continue;
       const [mx, my] = inspectMark(room, ins);
       if (FieldScene.MEDAL_SPOTS.has(ins.event ?? '') && this.textures.exists(FieldScene.MEDAL_ICON)) {
         // 冷蔵庫・ワゴン：メダルで買う所なので、メダルの印（2026-12-18 本人。前は冷蔵庫だけ雪の結晶、ワゴンは ▽ だった）
@@ -2947,6 +2987,7 @@ export class FieldScene extends Phaser.Scene {
     this.updateShelf();
     this.updateSneak();
     this.updateDark();
+    this.updatePrisonNight();
     if (this.monitorText) {
       const st = G.state;
       const live = this.roomId === 'dining' && st?.phase === 'watch' && !!st.broadcast;

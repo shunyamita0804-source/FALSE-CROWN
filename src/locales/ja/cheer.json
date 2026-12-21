@@ -28,7 +28,7 @@
   "bcc.jealous": "ふうん、{x}なんだ",
   "bcc.liked": "{x}、いいよね。私も好き",
   "bcc.envy": "{x}かあ。私が出る時も応援してね",
-  "bcc.other": "{x}なんだ。私は{fav}",
+  "bcc.other": "{x}なんだ。私は{fav}派",
   "bcc.undecided": "じゃあ{fav}にしようよ",
   "bcc.join": "よし、一緒に{fav}を応援しよう",
   "bcc.decline": "うん、見てから決めればいいよ",

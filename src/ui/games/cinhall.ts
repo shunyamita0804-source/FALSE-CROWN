@@ -401,15 +401,22 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const [k, vars] = opts[hash(`${npc}:${S.qi}:${S.stage}:tt`) % opts.length];
     return tn(`cin.talk.t.${k}`, npc, vars);
   };
-  const chatLine = (npc: NpcId): string => {
-    const c = ctxLine(npc) ?? progLine(npc);
-    if (c) return c;
+  const baseChat = (npc: NpcId): string => {
     const me = team('hero');
     const them = team(npc);
     if (!them) return tn('cin.talk.notDrawn', npc);
     if (!me) return tn('cin.talk.theyDrew', npc, { team: them });
     if (me === them) return tn(rel(s, npc, 'hero').trust >= 55 ? 'cin.talk.sameGood' : 'cin.talk.sameSolo', npc);
     return tn(rel(s, npc, 'hero').trust >= 50 ? 'cin.talk.otherFriendly' : 'cin.talk.otherCold', npc);
+  };
+  /** 休憩の「聞く」で最後に返した一言（同じ一言を返すと、押しても何も起きないように見える。12-21 代理通しの指摘） */
+  const lastChat = new Map<NpcId, string>();
+  const chatLine = (npc: NpcId): string => {
+    const prev = lastChat.get(npc);
+    const cands = [ctxLine(npc) ?? progLine(npc), teamLine(npc), baseChat(npc)].filter((x): x is string => !!x);
+    const line = cands.find((x) => x !== prev) ?? t('cin.talk.noMore', { name: nm(npc) });
+    lastChat.set(npc, line);
+    return line;
   };
   /** 組む：別チームの人と約束（見返りは競技の後） */
   const offerDeal = async (npc: NpcId, api: HallTalkApi, fromNpc: boolean) => {

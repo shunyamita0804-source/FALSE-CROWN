@@ -2514,7 +2514,6 @@
   "ls.rcp.say.light": "懐中電灯を借りておく。停電が来ても前は見える。",
   "ls.rcp.say.secret": "何と換えたかは、内緒。",
   "ls.formed.rcp": "受付の時間：受付室のカウンターでメダルを道具と交換できる",
-  "ls.rcp.short": "カウンターで交換　懐中電灯{light}枚・ゴーグル{goggles}枚",
   "ls.rcp.say.none0": "メダルは取っておく。",
   "ls.rcp.say.none1": "今回は何も換えない。",
   "ls.rcp.say.none2": "道具より、メダルを残しておきたい。"

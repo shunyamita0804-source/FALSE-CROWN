@@ -645,7 +645,8 @@ export function chooseProposal(state: GameState, a: NpcId, b: CharId, rng: Rng, 
     const info = mine.sort((x, y) => y.value - x.value)[0];
     const price = Math.max(0, Math.min(PROFILES[a].basePrices.SELL_INFO, info.value) - (r.trust >= 70 ? 1 : 0) - (r.debt >= 40 ? 1 : 0));
     const share = r.like > 20 || per.greed < 30;
-    const free = share && price <= 1;
+    // 救いの鍵で救ってもらった相手など、恩がある相手には売らずに渡す（救われたお礼の直後に有料の話を持ちかけない。12-21 代理通しの指摘）
+    const free = (share && price <= 1) || r.debt >= 30;
     // 競技中は情報を売らない（メダルのやり取り無し）。分ける気がある時だけ無料で渡す
     if (mode === 'life' || free) opts.push({ u: 14 + info.value * 5 + per.greed * 0.12, p: { ...base, kind: 'info_sell', payNow: free ? 0 : -price, infoId: info.id } });
   }
@@ -863,6 +864,12 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
     if (!halt) {
       takeSeat(state, a, rng);
       walkIn(state, a);
+    }
+    // 止まっている人が、主人公やほかの人と同じマスに重なっていたら、となりの空いたマスへ 1 歩ずれる
+    // （部屋へ入った所・出来事の後の置き直しなどで重なり、絵が重なって見えた。12-21 代理通しの指摘）
+    if (!heroBusy && !halt && !a.step && !a.path.length && !a.seat && !(a.route?.length)) {
+      const other = actorsIn(state, a.pos.room).find((o) => o.id !== a.id && !o.step && o.pos.x === a.pos.x && o.pos.y === a.pos.y && (o.id === 'hero' || o.id < a.id));
+      if (other && !(ROOMS[a.pos.room]?.ghost)) sidestep(state, a, a.pos.x, a.pos.y);
     }
     if (halt && !a.step) {
       // 待っている間は用事の期限を延ばし、主人公の方を向く

@@ -1339,7 +1339,6 @@
   "ls.rcp.say.light": "Borrowing a flashlight. Blackouts won't stop me.",
   "ls.rcp.say.secret": "What I traded for is a secret.",
   "ls.formed.rcp": "Reception time: trade medals for gear at the counter",
-  "ls.rcp.short": "Trade at the counter: flashlight {light}, goggles {goggles}",
   "ls.rcp.say.none0": "Keeping my medals.",
   "ls.rcp.say.none1": "Not trading anything this time.",
   "ls.rcp.say.none2": "I'd rather hold on to my medals."

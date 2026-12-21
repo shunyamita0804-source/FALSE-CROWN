@@ -171,10 +171,12 @@ async function rack(s: GameState): Promise<void> {
 // ---------------- ⑨ 房の奥の壁 ----------------
 
 async function wall(s: GameState): Promise<void> {
+  s.flags.escDraft = true; // 自分で見つけた時も、以後は印を出す
   if (!heroInCellOne(s) || s.actors.hero.pos.room !== CELLS[0]?.room) { await say([t('esc.wall.notMine')]); return; }
   const stage = holeStage(s);
   const knife = hasItem(s, ESC_ITEM.knife);
-  const lookText = stage >= ESC.digNights ? t('esc.wall.open') : stage > 0 || digToday(s) > 0 ? t(holeCovered(s) ? 'esc.wall.halfHidden' : 'esc.wall.half') : t(knife ? 'esc.wall.lookKnife' : 'esc.wall.look');
+  // 削る前でナイフが無い時は、メニューが出る時も「金属の物で壊せるかも」を添える
+  const lookText = stage >= ESC.digNights ? t('esc.wall.open') : stage > 0 || digToday(s) > 0 ? t(holeCovered(s) ? 'esc.wall.halfHidden' : 'esc.wall.half') : knife ? t('esc.wall.lookKnife') : `${t('esc.wall.look')}\n${t('esc.wall.knifeHint')}`;
   type W = 'dig' | 'hang' | 'craft' | 'none';
   const opts: { label: string; value: W; kind?: 'primary' | 'secondary' | 'danger' }[] = [];
   if (stage < ESC.digNights && knife) opts.push({ label: t('esc.wall.dig'), value: 'dig' });
@@ -182,7 +184,7 @@ async function wall(s: GameState): Promise<void> {
   // 鍵の材料が 1 つでもそろい始めたら、ランプの火で作れることを見せる（足りなければ、まだ何か足りないとだけ言う）
   if (hasItem(s, ESC_ITEM.moldSoap) || (hasItem(s, ESC_ITEM.candle) && hasItem(s, ESC_ITEM.soap))) opts.push({ label: t('esc.wall.craft'), value: 'craft' });
   if (!opts.length) {
-    await say([lookText, ...(stage === 0 && !knife ? [t('esc.wall.knifeHint')] : [])]);
+    await say(lookText.split('\n'));
     return;
   }
   opts.push({ label: t('esc.wall.close'), value: 'none', kind: 'secondary' });
@@ -193,7 +195,9 @@ async function wall(s: GameState): Promise<void> {
 }
 
 async function craft(s: GameState): Promise<void> {
-  if (craftLacks(s).length) { await say([t('esc.craft.lack')]); return; }
+  const lacks = craftLacks(s);
+  // 足りない物を、名前を出さずにそれとなく知らせる（12-21 本人「初見では難しいので補足を」）
+  if (lacks.length) { await say([t('esc.craft.lack'), ...lacks.map((l) => t(`esc.craft.lack${l[0].toUpperCase()}${l.slice(1)}`))]); return; }
   const made = craftKeys(s);
   await say([t('esc.craft.1'), t('esc.craft.2')]);
   toast(t('esc.craft.made', { list: made.join('・') }), 'good', 2600);
@@ -278,6 +282,8 @@ export async function escCurfew(): Promise<void> {
   }
   escSync(s);
   if (s.flags.escHoleWay) await say([t('esc.night.hole')]);
+  // 1 番の房で初めて迎える消灯：奥の壁のすき間風。ここで初めて壁の調べる印が出る（12-21 本人：隠し場所の印はきっかけの後）
+  else if (!s.flags.escDraft && heroInCellOne(s) && holeStage(s) === 0) { s.flags.escDraft = true; await say([t('esc.night.draft1'), t('esc.night.draft2')]); }
 }
 
 /** 房の格子（消灯後、自作の鍵で） */
@@ -313,7 +319,7 @@ async function gate(s: GameState, n: number): Promise<void> {
 
 async function shaft(s: GameState): Promise<void> {
   escSync(s);
-  if (!s.flags.escShaftWay) await say([t('esc.shaft.alone')]);
+  if (!s.flags.escShaftWay) await say([t('esc.shaft.alone'), ...(mateOf(s) ? [] : [t('esc.shaft.aloneHint')])]);
 }
 
 /** 抜け道にいる間、相方が追いついたら縦穴を登れるようにする（app/game.ts の毎コマ。旗が変わる時だけ書く） */

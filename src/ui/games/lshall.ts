@@ -1211,7 +1211,8 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     rcpEl = h('div', { class: 'ls-rcp' },
       h('div', { class: 'ls-rcp-head' },
         h('img', { src: hidArt('flashlight'), alt: '' }), h('img', { src: hidArt('goggles'), alt: '' }),
-        h('div', null, h('b', null, t('ls.rcp.anno')), h('div', { class: 'small' }, t('ls.rcp.short', { light: LS_LIGHT.cost, goggles: LS_GOGGLES.cost }))),
+        // 交換の品と枚数は知らせ（anno）と受付のカウンターで見せる。帯は短く（左上の案内に重ならないように。12-21 代理通しの指摘）
+        h('div', null, h('b', null, t('ls.rcp.anno'))),
         left,
         button(t('ls.rcp.end'), () => void rcpEndAsk(), { small: true })));
     rcpEl.append(mates);
