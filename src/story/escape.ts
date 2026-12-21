@@ -17,13 +17,14 @@
  *     縦穴の上は生活棟の個室の床下。各個室の下で「メダルを盗む」（その人の持ち分の半分まで、1 晩に合わせて 5 枚まで）。
  *     房へ戻ると相方に分ける（1 枚以上なら文句なし）。翌朝、盗まれた人が気づき、奈落棟の人が疑われ（信用が下がる）、朝の番組が触れる。
  *
- * Claude の仮の決め（本人未確認）：見張りは友好度 1 以上でも信用 30 未満の人は断る（告げ口はしない）／仲間は友好度 40 以上で乗る／
+ * 12-21 本人確認：見張りは友好度で決める（0 は告げ口、20 未満は断る＝数は仮、20 以上は引き受ける）。削るのは消灯前だけ、穴を抜けるのは消灯後だけ。
+ * 仮の決め（12-21 本人 OK）：仲間は友好度 40 以上で乗る／
  * 仲間がいても 1 晩 5 枚は増えない／看守は詰所の前で通路を向いて立つので、背中側の扉には気づかない／消灯後は看守が詰所を離れる／
  * 削るのは消灯前だけ（消灯後は静かで音が響く）／穴は布で隠したまま次の滞在へ持ち越し、奈落棟を離れている晩が続くほど見つかりやすい（1 晩 15%、最大 60%）。
  */
 import type { CharId, NpcId } from '../data/characters';
 import { t } from '../i18n/i18n';
-import { adjustRel, aliveNpcs, rel, transfer } from '../core/state';
+import { adjustRel, aliveNpcs, transfer } from '../core/state';
 import { addFriend, friendOf } from '../core/friendship';
 import type { GameState } from '../core/types';
 import type { Rng } from '../core/rng';
@@ -40,8 +41,8 @@ export const ESC = {
   stealCap: 5,
   /** 見張りを頼める友好度（本人：0 だと看守に告げ口、1 以上で協力） */
   lookoutFriend: 1,
-  /** 仮：友好度が足りても、主人公への信用がこれ未満の人は断る */
-  lookoutTrust: 30,
+  /** 友好度がこれ未満の人は断る（12-21 本人：信用ではなく友好度で。数は仮。主人公との友好度は 15 から始まるので、少し話した相手なら届く） */
+  lookoutAccept: 20,
   /** 仮：抜け道の話に乗る友好度 */
   mateFriend: 40,
   /** 仮：奈落棟を離れている晩ごとに、布で隠した穴が見つかる見込み（上限つき） */
@@ -253,7 +254,7 @@ export type LookoutVerdict = 'accept' | 'refuse' | 'tattle';
 /** 見張りを頼まれた人の返事（本人：友好度 0 は告げ口、1 以上は協力。信用の低い人は断る＝仮） */
 export function lookoutVerdict(s: GameState, npc: NpcId): LookoutVerdict {
   if (friendOf(s, npc) < ESC.lookoutFriend) return 'tattle';
-  if (rel(s, npc, 'hero').trust < ESC.lookoutTrust) return 'refuse';
+  if (friendOf(s, npc) < ESC.lookoutAccept) return 'refuse';
   return 'accept';
 }
 /** 見張りを頼める人：今夜、奈落棟にいて、共同牢にいる人 */

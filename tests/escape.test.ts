@@ -72,15 +72,15 @@ describe('奈落棟の脱獄', () => {
     expect(rollCall(s)).toBeNull();
   });
 
-  it('見張りは友好度 0 だと告げ口、1 以上は協力（信用が低いと断る）', () => {
+  it('見張りは友好度 0 だと告げ口、低いと断る、十分なら協力', () => {
     const s = prisonNight();
     const a = npcs[0];
     s.friend = { ...(s.friend ?? {}), [a]: 0 } as typeof s.friend;
     expect(lookoutVerdict(s, a)).toBe('tattle');
-    s.friend![a] = 5;
-    s.actors[a].rel.hero.trust = 50;
+    s.friend![a] = ESC.lookoutAccept;
+    s.actors[a].rel.hero.trust = 0;
     expect(lookoutVerdict(s, a)).toBe('accept');
-    s.actors[a].rel.hero.trust = 10;
+    s.friend![a] = ESC.lookoutAccept - 1;
     expect(lookoutVerdict(s, a)).toBe('refuse');
   });
 
