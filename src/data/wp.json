@@ -1,5 +1,5 @@
 {
-  "_note": "ワード・ファントム（DAY8・5人、docs/wp.md）。approved＝本人の仕様ZIP（2026-12-18）とスレッドの決定（12-21：出題者の点は全員不正解の時だけ）。provisional＝Claude の仮の決め（本人未確認）。npc＝CPU の係数",
+  "_note": "ワード・ファントム（DAY8・5人、docs/wp.md）。approved＝本人の仕様ZIP（2026-12-18）とスレッドの決定（12-21：出題者の点は全員不正解の時だけ。点は仕様の A5/B3/C1 の4倍＝外れた4人分、12-21 本人がカードで選択）。provisional＝Claude の仮の決め（本人未確認）。npc＝CPU の係数",
   "approved": {
     "players": 5,
     "laps": 2,
@@ -8,9 +8,9 @@
     "hintsToPick": 2,
     "answerSec": 120,
     "issuerPoints": {
-      "A": 5,
-      "B": 3,
-      "C": 1
+      "A": 20,
+      "B": 12,
+      "C": 4
     },
     "solverPoints": {
       "A": 1,

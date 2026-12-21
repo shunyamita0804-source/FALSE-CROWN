@@ -88,7 +88,7 @@ describe('ワード・ファントムの決まり', () => {
     for (const p of ps) step(s, p, { t: 'ready' });
     const r2 = toAnswer(s, ['A0', 'A1']);
     for (const p of ps) if (p !== r2.issuer) step(s, p, { t: 'answer', texts: ['はずれ'], medal: false });
-    expect(s.score[r2.issuer]).toBe((r2.issuer === r.issuer ? 0 : (s.rounds[0].delta?.[r2.issuer] ?? 0)) + 10);
+    expect(s.score[r2.issuer]).toBe((r2.issuer === r.issuer ? 0 : (s.rounds[0].delta?.[r2.issuer] ?? 0)) + 40);
   });
   it('2件目は受付で枠を買ってから。同じ答えの2件は不可。どちらか正解なら1人分だけ', () => {
     const s = mk(6, 2);
