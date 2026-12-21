@@ -9,6 +9,7 @@ import { G } from './game';
 import { freezeCast } from '../world/presence';
 import { fillLine, toStory } from './life';
 import { choose, h, toast } from '../ui/dom';
+import { setSpecialWear } from '../ui/art';
 import { shortName } from '../core/state';
 import { greetFace } from '../npc/speech';
 import { markSawNight, sawNightKey, visitGreet, visitWarm } from '../core/nightCircle';
@@ -221,11 +222,16 @@ export async function nightVisitScene(owner: NpcId): Promise<void> {
   busy = true;
   G.heroBusy = true;
   freezeCast([owner], true);
+  // 恋人の部屋では、恋人は特別な一着（d）で迎える（2026-12-21 本人）。場面の間だけ。絵の無い人は今夜の服のまま（ui/art.ts）
+  const special = isLover(s, owner);
+  if (special) setSpecialWear(owner, true);
   try {
     // 恋人の部屋：はじめての訪問は恋人の場面（各 1 パターン。app/lover.ts）
     if (isLover(s, owner) && loverEventDue(s, 'room')) {
       await playLoverEvent('room', owner);
       s.flags[sawNightKey(s, owner)] = 1;
+      // この夜の訪問は済み（印が無いと、恋人の場面のすぐ後にふつうの訪問の「入れ」が続いていた）
+      markCircle(s, `visit:${owner}`);
       G.save();
       return;
     }
@@ -245,6 +251,7 @@ export async function nightVisitScene(owner: NpcId): Promise<void> {
     ]);
     G.save();
   } finally {
+    if (special) setSpecialWear(owner, false);
     freezeCast([owner], false);
     busy = false;
     G.heroBusy = false;
