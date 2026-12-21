@@ -1117,6 +1117,8 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
         // 持ちかけが無ければ、話題を持ってきた雑談として話す（core/approachChat.ts）
         events.push({ type: 'approach', npc: id, other: 'hero', proposal: p ?? undefined, chat: !p || undefined });
       }
+    } else if (a.goal?.note === 'watch' && a.pos.room === 'dining' && !a.step && !a.path.length && !a.route.length && walkedIn(a) && watchShift(state, a, rng)) {
+      // 主人公のすぐ下（手前）に着いてしまった：絵が主人公に重なるので、空いている観戦の場所へ移る（2026-12-21 DAY7 の速報でアレンが主人公を隠していた）
     } else if (a.goal?.note === 'watch' && a.pos.room === 'dining' && !a.step && !a.path.length && !a.route.length && walkedIn(a)) {
       // モニターの前に着いた：しばらく観戦する（速報が終わる 19:00 には自由時間ごと終わる）
       const k = `bcw:${state.day}:${id}`;
@@ -1230,3 +1232,19 @@ function heroSideTile(state: GameState, a: Actor, hero: Actor): { x: number; y: 
   for (const c of cands) if (grid[c.y]?.[c.x] === false && !occ.has(`${c.x},${c.y}`)) return c;
   return null;
 }
+
+/** 観戦の場所に着いた時、主人公のすぐ下（1 マス手前）に立っていたら、空いている別の観戦の場所へ歩き直す（1 度だけ）。歩き直したら true */
+function watchShift(state: GameState, a: Actor, rng: Rng): boolean {
+  const hero = state.actors.hero;
+  if (hero.pos.room !== a.pos.room || a.pos.x !== hero.pos.x || a.pos.y !== hero.pos.y + 1) return false;
+  const k = `bcwShift:${state.day}:${a.id}`;
+  if (state.flags[k]) return false;
+  state.flags[k] = true;
+  const grid = collisionOf(state, a.pos.room);
+  const occ = occupiedSet(state, a.pos.room, a.id);
+  const free = WATCH_SPOTS.filter((p) => grid[p.y]?.[p.x] === false && !occ.has(`${p.x},${p.y}`) && !(p.x === hero.pos.x && p.y === hero.pos.y + 1));
+  if (!free.length) return false;
+  const spot = rng.pick([...free]);
+  return setPathTo(state, a, spot.x, spot.y);
+}
+
