@@ -40,7 +40,7 @@ import { face4, keysVector, type Vec } from '../input/stick';
 import { WALK_LINGER_MS, walkFrame } from '../world/walk';
 import standAlign from '../data/stand_align.json';
 import { reviewIds } from '../dev/review';
-import { markWearSeen, nightPatternOf, nightWearPattern } from '../ui/art';
+import { SPECIAL_WEAR, markWearSeen, nightPatternOf, nightWearPattern } from '../ui/art';
 import { RECEPTION, deskSessionOn, receptionStatus } from '../world/reception';
 import { SNEAK, SNEAK_CAMS, SNEAK_GOALS, camFan, camSees, sneakOf } from '../core/sneak';
 import { sneakBuddyLines } from '../core/lifeLate';
@@ -429,7 +429,8 @@ export class FieldScene extends Phaser.Scene {
       if (m) { this.load.spritesheet(`${SHEET_KEY[m[1]]}:${folder}`, `assets/${file}`, { frameWidth: CHAR_W * 2, frameHeight: CHAR_H * 2 }); n++; }
     }
     if (!n) { st.set(folder, 'failed'); return; }
-    this.load.once(Phaser.Loader.Events.COMPLETE, () => st.set(folder, this.textures.exists(`char:${folder}`) ? 'ready' : 'failed'));
+    // 歩く絵の無い服（恋人の特別な一着 night_d/ は立つ・座るだけ）は、待機の絵があれば使える
+    this.load.once(Phaser.Loader.Events.COMPLETE, () => st.set(folder, this.textures.exists(`char:${folder}`) || this.textures.exists(`stand:${folder}`) ? 'ready' : 'failed'));
     this.load.start();
   }
   private folderOf(id: CharId): string {
@@ -478,6 +479,13 @@ export class FieldScene extends Phaser.Scene {
       tonight.add(nf);
       if (!this.nightSheets.has(nf)) this.loadSheets(nf, this.nightSheets);
     }
+    // 恋人の特別な一着（night_d/）：恋人の部屋の場面で着るので、恋人が生活棟にいる夜は先に読んでおく
+    const lover = s.lover?.id;
+    if (lover && s.actors[lover]?.house !== 'prison' && assetFile(`characters/${charFolder(lover, s.hero.gender)}/night_${SPECIAL_WEAR}/stand@2x`)) {
+      const nf = `${charFolder(lover, s.hero.gender)}/night_${SPECIAL_WEAR}`;
+      tonight.add(nf);
+      if (!this.nightSheets.has(nf)) this.loadSheets(nf, this.nightSheets);
+    }
     this.nightKeep = tonight;
     this.evictNightSheets(tonight);
   }
@@ -508,6 +516,8 @@ export class FieldScene extends Phaser.Scene {
     const folder = this.folderOf(id);
     const key = `char:${folder}`;
     if (this.textures.exists(key)) return key;
+    // 歩く絵の無い服（night_d/）は待機の絵で作る（仮の絵を作ると、その後も仮の絵が歩く絵として残るため）
+    if (this.textures.exists(`stand:${folder}`)) return `stand:${folder}`;
     const def = id === 'hero' ? null : NPC_BY_ID[id as NpcId];
     const pal = def ? def.palette : HERO_PALETTES[s.hero.gender];
     const gender = def ? def.gender : s.hero.gender;
@@ -2102,6 +2112,8 @@ export class FieldScene extends Phaser.Scene {
       const folder = this.folderOf(a.id);
       const standKey = `stand:${folder}`;
       const walkKey = `char:${folder}`;
+      // 歩く絵の無い服（恋人の特別な一着 night_d/、場面の間は止まっている）：歩きの代わりに待機の絵
+      const still = !this.textures.exists(walkKey) && this.textures.exists(standKey);
       const row = DIR_ROW[pose ? pose.dir : a.pos.dir];
       // 斜めの歩き・待機の絵（walk_diag@2x・stand_diag@2x）がある人：斜めに 1 マス進む間は斜めの歩き、
       // 止まった後も向きが変わるまでは斜めの待機。縦横に進んだ・向きを変えた（話しかけられた等）ら普通の絵に戻す
@@ -2122,7 +2134,7 @@ export class FieldScene extends Phaser.Scene {
         v.sprite.setFrame(v.diag * 4 + walkFrame(v.dist));
         v.sprite.setOrigin(CHAR_FOOT.x / CHAR_W, CHAR_FOOT.y / CHAR_H);
         v.sprite.setDisplaySize(CHAR_W * CHAR_SCALE * bk, CHAR_H * CHAR_SCALE * bk);
-      } else if (v.diag !== undefined && walking) {
+      } else if (v.diag !== undefined && walking && !still) {
         // 斜めの歩きの絵がまだ無い人（2026-12-18 フリーター男女・アイドル男）：上下の向きのまま斜めに滑って見えないよう、
         // 斜めに進む間は横向き（右下・右上は右、左下・左上は左）の歩きにする。止まったら斜めの待機（stand_diag）
         if (v.sprite.texture.key !== walkKey) v.sprite.setTexture(walkKey);
@@ -2134,7 +2146,7 @@ export class FieldScene extends Phaser.Scene {
         v.sprite.setFrame(v.diag);
         v.sprite.setOrigin(CHAR_FOOT.x / CHAR_W, CHAR_FOOT.y / CHAR_H);
         v.sprite.setDisplaySize(CHAR_W * CHAR_SCALE * bk, CHAR_H * CHAR_SCALE * bk);
-      } else if (!walking && this.textures.exists(standKey)) {
+      } else if ((!walking || still) && this.textures.exists(standKey)) {
         if (v.sprite.texture.key !== standKey) v.sprite.setTexture(standKey);
         v.sprite.setFrame(row);
         // 待機画像は歩行画像と基準位置（頭部の中心、足元）や大きさが少し違うものがある。

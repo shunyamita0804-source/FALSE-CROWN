@@ -8,8 +8,8 @@ import { existsSync, readdirSync } from 'node:fs';
 const DIR = 'public/assets/characters';
 /** 届いている人と、パターン（ココとロザリーは A〜D。d は露出多めのイベント用で日替わりには出さない） */
 const EXPECT: Record<string, string> = {
-  npc_02_kanzaki: 'abc', npc_03_kurose: 'abcd', npc_04_mido: 'ab', npc_05_shiraishi: 'ab', npc_06_kiryu: 'ab', npc_07_tachibana: 'ab',
-  npc_08_dojima: 'ab', npc_09_asahina: 'ab', npc_10_kujo: 'ab', npc_11_kisaragi: 'abcd', npc_12_kuze: 'ab', npc_15_helena: 'ab',
+  npc_02_kanzaki: 'abc', npc_03_kurose: 'abcd', npc_04_mido: 'abd', npc_05_shiraishi: 'abd', npc_06_kiryu: 'abd', npc_07_tachibana: 'ab',
+  npc_08_dojima: 'ab', npc_09_asahina: 'ab', npc_10_kujo: 'abd', npc_11_kisaragi: 'abcd', npc_12_kuze: 'ab', npc_15_helena: 'ab',
 };
 /** 悲しい顔がまだ無いパターン（通常で代用） */
 const NO_SAD = new Set<string>([]);

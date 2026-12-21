@@ -155,6 +155,24 @@ export const NIGHT_RESERVED: Readonly<Record<string, readonly string[]>> = { npc
  * アップの絵をこの服にする
  */
 export const NIGHT_ROOM_ONLY: Readonly<Record<string, string>> = { npc_11_kisaragi: 'c' };
+/**
+ * 恋人の特別な一着（d、2026-12-21 本人「恋人になったときの服装」）。恋人になれる 13 人にある。日替わりには入れず（NIGHT_RESERVED と同じ扱い）、
+ * 恋人の部屋の場面（主人公が恋人の個室を夜に訪ねた時。app/nightCircle.ts の nightVisitScene が場面の始めと終わりで付け外す）の間だけ着る。
+ * アップの絵（portrait_night_d[_smile|_sad]）と、フィールドの立つ・座る小さい絵（night_d/、歩く絵は無い）。絵の無い人は今夜の服（a〜c）のまま
+ */
+export const SPECIAL_WEAR = 'd';
+const specialWear = new Set<string>();
+export function setSpecialWear(id: string, on: boolean): void {
+  if (on) specialWear.add(id);
+  else specialWear.delete(id);
+}
+/** 今その人に特別な一着を着せるなら 'd'（場面の外・アップの絵が無い人は null） */
+export function specialWearOf(id: string): string | null {
+  if (!specialWear.has(id)) return null;
+  return assetUrl(`characters/${charFolder(id, heroGender)}/portrait_night_${SPECIAL_WEAR}`) ? SPECIAL_WEAR : null;
+}
+/** 日替わりに入れない服か（特別な一着と、NIGHT_RESERVED の人ごとの物） */
+export const nightReserved = (folder: string, p: string): boolean => p === SPECIAL_WEAR || (NIGHT_RESERVED[folder] ?? []).includes(p);
 let inOwnRoom: (id: string) => boolean = () => false;
 export function setInOwnRoomResolver(f: (id: string) => boolean): void {
   inOwnRoom = f;
@@ -162,8 +180,7 @@ export function setInOwnRoomResolver(f: (id: string) => boolean): void {
 /** その人に届いている部屋着のパターン（通常の絵があるもの。イベント用にとっておくものは除く） */
 export function nightPatterns(id: string): string[] {
   const folder = charFolder(id, heroGender);
-  const keep = NIGHT_RESERVED[folder] ?? [];
-  return NIGHT_PATTERNS.filter((p) => !keep.includes(p) && !!assetUrl(`characters/${folder}/portrait_night_${p}`));
+  return NIGHT_PATTERNS.filter((p) => !nightReserved(folder, p) && !!assetUrl(`characters/${folder}/portrait_night_${p}`));
 }
 /** その日の夜のパターン。日ごとにランダムで、前の夜と同じ服は続けない（2026-12-05 本人「日によってランダムに」）。
  *  日と人で決まるので、セーブし直しても同じ夜は同じ服 */
@@ -182,6 +199,9 @@ export function nightPatternOf(id: string, day: number): string | null {
 export function nightWearPattern(id: string): string | null {
   const nd = nightWearDay(id);
   if (nd === null) return null;
+  // 恋人の特別な一着：小さい絵（night_d/）がある人だけ。無い人の小さい絵は今夜の服のまま（アップの絵だけ d）
+  const sp = specialWearOf(id);
+  if (sp && assetUrl(`characters/${charFolder(id, heroGender)}/night_${sp}/stand@2x`)) return sp;
   // 個室だけの服（ロザリーの C）：主人公と二人で本人の個室にいる時は、歩く絵もその服に（アップの絵とそろえる）
   const folder = charFolder(id, heroGender);
   const room = NIGHT_ROOM_ONLY[folder];
@@ -199,7 +219,7 @@ export function nightExprFor(expr: string): '' | '_smile' | '_sad' {
 export function nightWearExpr(id: string, expr: string, day: number): string | null {
   const folder = charFolder(id, heroGender);
   const room = NIGHT_ROOM_ONLY[folder];
-  const p = room && inOwnRoom(id) && assetUrl(`characters/${folder}/portrait_night_${room}`) ? room : nightPatternOf(id, day);
+  const p = specialWearOf(id) ?? (room && inOwnRoom(id) && assetUrl(`characters/${folder}/portrait_night_${room}`) ? room : nightPatternOf(id, day));
   if (!p) return null;
   const want = `night_${p}${nightExprFor(expr)}`;
   return assetUrl(`characters/${folder}/portrait_${want}`) ? want : `night_${p}`;
@@ -258,12 +278,11 @@ export function zukanLooks(id: string): ZukanLook[] {
   }
   if (!day.length) day.push({ expr: 'normal', url: portraitUrl(id, 'normal') });
   const out: ZukanLook[] = [{ wear: 'day', reserved: false, exprs: day }];
-  const keep = NIGHT_RESERVED[folder] ?? [];
   for (const p of NIGHT_PATTERNS) {
     const exprs = ([['normal', ''], ['smile', '_smile'], ['sad', '_sad']] as const)
       .map(([expr, suf]) => ({ expr, url: assetUrl(`characters/${folder}/portrait_night_${p}${suf}`) }))
       .filter((x): x is { expr: 'normal' | 'smile' | 'sad'; url: string } => !!x.url);
-    if (exprs.length) out.push({ wear: p, reserved: keep.includes(p), exprs });
+    if (exprs.length) out.push({ wear: p, reserved: nightReserved(folder, p), exprs });
   }
   return out;
 }
