@@ -187,8 +187,9 @@ describe('門の依頼（メダル。いまは止めてある仕組み）', () =
     const paidRate = paidKept / paidN, freeRate = freeKept / freeN;
     expect(paidRate).toBeGreaterThan(0.75);
     expect(paidRate).toBeLessThan(1);
-    // 素直さ・約束の固い人（裏の性格。2026-11-30）は無料の頼みも守るので、差は前より小さい
-    expect(paidRate - freeRate).toBeGreaterThan(0.1);
+    // 素直さ・約束の固い人（裏の性格。2026-11-30）は無料の頼みも守るので、差は前より小さい。
+    // 12-21 ゲートの読みの直しで 0 点を嫌う人が増え、白へ行く無料の頼みも守られやすくなった（無料 0.75→0.85、有料 0.92 のまま）
+    expect(paidRate - freeRate).toBeGreaterThan(0.05);
     expect(allyKept).toBe(60);
   });
 
