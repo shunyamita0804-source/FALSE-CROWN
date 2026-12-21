@@ -1809,6 +1809,60 @@
   ],
   "chatq.secret.q": [
    "この館の秘密、気にならない？"
+  ],
+  "wp.say.full": [
+   "{w}だと思うな。……信じてくれる？"
+  ],
+  "wp.say.hedge": [
+   "{w}か、{w2}かな〜"
+  ],
+  "wp.say.dodge": [
+   "それは言えないな〜"
+  ],
+  "wp.say.none": [
+   "ヒントが出てからね"
+  ],
+  "wp.say.heard": [
+   "{w}ね。覚えとく"
+  ],
+  "wp.say.issuerDodge": [
+   "出題者だもん、言えないよ〜"
+  ],
+  "wp.say.issuerLie": [
+   "{w}……とか、思わない？"
+  ],
+  "wp.say.issuerHeard": [
+   "{w}ね。ふふ"
+  ],
+  "wp.say.askHero": [
+   "{you}は何だと思う？ 教えて？"
+  ],
+  "wp.say.askIssuerHero": [
+   "このヒント、どういうつもり？"
+  ],
+  "wp.say.refused": [
+   "ふーん。じゃあいいよ"
+  ],
+  "wp.say.ask": [
+   "何だと思う？"
+  ],
+  "wp.say.present": [
+   "ヒントはこの二枚♡"
+  ],
+  "wp.say.greetSolver": [
+   "見当ついた？"
+  ],
+  "wp.say.greetIssuer": [
+   "なあに？ 答えは言えないよ〜"
+  ],
+  "wp.mur.think": [
+   "うーん、どれだろ……"
+  ],
+  "wp.mur.locked": [
+   "書いた♡ あとは待つだけ"
+  ],
+  "wp.mur.issuer": [
+   "当てないでね〜……"
   ]
  }
 }

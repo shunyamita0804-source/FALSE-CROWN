@@ -1786,6 +1786,60 @@
   ],
   "chatq.secret.q": [
    "この館の秘密、気にならない？"
+  ],
+  "wp.say.full": [
+   "{w}だと思う。俺の勘、たまに当たるんだ"
+  ],
+  "wp.say.hedge": [
+   "{w}か{w2}かな。外したら笑ってくれ"
+  ],
+  "wp.say.dodge": [
+   "まだ言えないなあ。自信がなさすぎて"
+  ],
+  "wp.say.none": [
+   "ヒントが出るまで待とうぜ"
+  ],
+  "wp.say.heard": [
+   "{w}か。ありがたく使わせてもらう"
+  ],
+  "wp.say.issuerDodge": [
+   "出題者なんで、そこは言えないんだ"
+  ],
+  "wp.say.issuerLie": [
+   "{w}……とか思うやつもいるかもな"
+  ],
+  "wp.say.issuerHeard": [
+   "{w}な。……ふーん"
+  ],
+  "wp.say.askHero": [
+   "{you}は何だと思う？ 俺はさっぱりでさ"
+  ],
+  "wp.say.askIssuerHero": [
+   "このヒント、どういう意味で選んだの？"
+  ],
+  "wp.say.refused": [
+   "そっか。自分で考えるよ。……考えても無駄かもだけど"
+  ],
+  "wp.say.ask": [
+   "何だと思う？"
+  ],
+  "wp.say.present": [
+   "ヒントはこの二枚！"
+  ],
+  "wp.say.greetSolver": [
+   "読めた？ 俺はまだ迷子"
+  ],
+  "wp.say.greetIssuer": [
+   "何？ 答えは言えないぞ"
+  ],
+  "wp.mur.think": [
+   "うーん、全然分からん……"
+  ],
+  "wp.mur.locked": [
+   "書いた。あとは祈るだけ"
+  ],
+  "wp.mur.issuer": [
+   "頼む、誰も当てるな……"
   ]
  }
 }
