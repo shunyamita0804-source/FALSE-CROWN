@@ -1086,7 +1086,7 @@ const ROOMS_SRC: RoomSrc[] = [
       // 会話の一角のついたての布。左（横 33）に立って右を向く
       {id:'esc_cloth',x:33,y:12,mark:[2232,740],text:'',event:'esc_cloth',area:[34,11,35,13]},
       // 1 番の房の奥の壁（ベッドの右の何もない所。穴を掘る・布で隠す・ランプの火で鍵を作る）。消灯後に穴が開いている間は穴の扉が先
-      {id:'esc_wall',x:11,y:3,mark:[720,200],text:'',event:'esc_wall',area:[10,2,11,2],hideIf:'escHoleWay',markIf:'escDraft'},
+      {id:'esc_wall',x:11,y:3,mark:[720,200],text:'',event:'esc_wall',area:[10,2,11,3],hideIf:'escHoleWay',markIf:'escDraft'},
       // 消灯後に自作の鍵を持っている時だけ：房の格子（内からも外からも、格子のマスを向いて調べる）
       {id:'esc_gate_1',x:9,y:9,mark:[576,470],text:'',event:'esc_gate_1',area:[9,8,9,8],showIf:'escGateUi'},
       {id:'esc_gate_2',x:15,y:9,mark:[946,470],text:'',event:'esc_gate_2',area:[15,8,15,8],showIf:'escGateUi'},
