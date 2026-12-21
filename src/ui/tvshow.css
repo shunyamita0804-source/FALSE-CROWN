@@ -328,3 +328,9 @@
 .ws-tvcm.ws-projected { opacity: 0.88; mix-blend-mode: screen; }
 /* 1 文だけで 2 行になる時に、最後の行が 1〜2 字だけにならないように（2026-12-21 通しの確認） */
 .tv-tel-text { text-wrap: pretty; }
+
+/* 12-21 代理通しの指摘：ランキング・メダルの順位の間、流れるコメントが順位の数字に重なって読めなかった → 順位の板の後ろを流す */
+.mode-rank .tv-flow { z-index: 1; }
+.mode-rank .tv-rk-rows { z-index: 2; }
+/* 名前の横の「奈落」の札が小さかった（舞台は 1560px を画面に縮めるので、14px だと実機で 7px ほど） */
+.tv-md-tag { font-size: 20px; padding: 4px 10px; border-radius: 8px; color: #fff; background: rgba(110, 50, 160, 0.95); letter-spacing: 0.06em; }

@@ -363,7 +363,15 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       const folder = charFolder(b.id, b.id === "hero" ? s.heroGender ?? "m" : "m");
       const url = assetUrl(`characters/${folder}/stand@2x`);
       const left = (b.pos.x * 7 + b.pos.y * 3) % 2 === 0;
-      const cx = (b.pos.x + 0.5) * 64, cy = (b.pos.y + 0.5) * 64;
+      // 寝かせた体が壁にはみ出さないように（12-21 代理通しの指摘「倒れた人の絵が廊下から少しはみ出す」）：
+      // 横に床が 2 マス以上あれば横に寝かせて床の真ん中へ寄せ、長さを床の幅に合わせる。1 マス幅の縦の廊下では、足を手前にして縦に寝かせる
+      const bx = Math.round(b.pos.x), by = Math.round(b.pos.y);
+      const fl = (dx: number, dy: number) => (ark2Floor({ x: bx + dx, y: by + dy }) ? 1 : 0);
+      const runL = fl(-1, 0), runR = fl(1, 0);
+      const across = runL + runR > 0;
+      const spanW = (runL + runR + 1) * 64;
+      const fit = across ? Math.max(0.85, Math.min(1.3, (spanW - 12) / 128)) : Math.max(0.85, Math.min(1.1, ((fl(0, -1) + fl(0, 1) + 1) * 64 - 12) / 128 / 0.62));
+      const cx = (bx + 0.5 + (across ? (runR - runL) * 0.5 : 0)) * 64, cy = (by + 0.5) * 64;
       setWorldCanvas(id, {
         room: ARK2_ROOM,
         rect: { x: cx - 100, y: cy - 70, w: 200, h: 120 },
@@ -377,7 +385,8 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
               // 影
               g.fillStyle = "rgba(0,0,0,0.38)";
               g.beginPath();
-              g.ellipse(100, 82, 70, 16, 0, 0, Math.PI * 2);
+              if (across) g.ellipse(100, 82, 70 * (fit / 1.3), 16, 0, 0, Math.PI * 2);
+              else g.ellipse(100, 74, 26, 40 * (fit / 1.1), 0, 0, Math.PI * 2);
               g.fill();
               // 感染の薄いもや
               const grad = g.createRadialGradient(100, 70, 6, 100, 70, 80);
@@ -386,15 +395,21 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
               g.fillStyle = grad;
               g.fillRect(0, 0, 200, 120);
               if (!im) return;
-              // 立ち絵の 4 コマ（下・上・左・右）のうち横向きを、足を手前の向きへ倒す
-              const fw = im.naturalWidth / 4, fh = im.naturalHeight, frame = left ? 2 : 3;
-              const w = 96 * 1.3, hh = 128 * 1.3;
+              const fw = im.naturalWidth / 4, fh = im.naturalHeight;
+              const w = 96 * fit, hh = 128 * fit;
               g.save();
-              g.translate(100, 74);
-              g.rotate(left ? Math.PI / 2 : -Math.PI / 2);
               g.filter = "saturate(0.55) brightness(0.9)";
-              // 足元（48,120 / 96×128）を回転の中心から少しずらし、体の真ん中が戸の中心に来るように
-              g.drawImage(im, frame * fw, 0, fw, fh, -w / 2, -hh * 0.62, w, hh);
+              if (across) {
+                // 立ち絵の 4 コマ（下・上・左・右）のうち横向きを、足を手前の向きへ倒す
+                g.translate(100, 74);
+                g.rotate(left ? Math.PI / 2 : -Math.PI / 2);
+                // 足元（48,120 / 96×128）を回転の中心から少しずらし、体の真ん中が床の中心に来るように
+                g.drawImage(im, (left ? 2 : 3) * fw, 0, fw, fh, -w / 2, -hh * 0.62, w, hh);
+              } else {
+                // 縦の細い廊下：正面のコマを縦に縮め、足を手前にして仰向けに寝ている形にする
+                const vh = hh * 0.62;
+                g.drawImage(im, 0, 0, fw, fh, 100 - w / 2, 70 - vh / 2, w, vh);
+              }
               g.restore();
             },
           };

@@ -424,13 +424,13 @@
    "{nameS}、受付でこそこそしていたな。誰に何を渡した"
   ],
   "cin.grill.ask.rumor.soft": [
-   "{nameS}、{with}さんと組んでいると聞いた。本当か"
+   "{nameS}、{with}と組んでいると聞いた。本当か"
   ],
   "cin.grill.ask.rumor.hard": [
-   "{nameS}が{with}さんと組んでいると聞いた。説明してもらおう"
+   "{nameS}が{with}と組んでいると聞いた。説明してもらおう"
   ],
   "cin.grill.re.admit.gift": [
-   "……{with}さんから、{n}文字目は「{ch}」だと教わった"
+   "……{with}から、{n}文字目は「{ch}」だと教わった"
   ],
   "cin.grill.react.accept": [
    "そうか。ならいい"
@@ -460,10 +460,10 @@
    "ほかのチームの{lane}のヒントは「{text}」らしい。鵜呑みにはするな"
   ],
   "cin.deb.out.shareClue": [
-   "分かった、全部出そう。チーム{team}の{from}さんから、ヒントは「{text}」と聞いた"
+   "分かった、全部出そう。チーム{team}の{from}から、ヒントは「{text}」と聞いた"
   ],
   "cin.deb.out.shareTip": [
-   "チーム{team}の{from}さんが、答えは「{text}」だと言っていた。嘘の可能性もある"
+   "チーム{team}の{from}が、答えは「{text}」だと言っていた。嘘の可能性もある"
   ],
   "cin.deb.out.rule": [
    "分かった。これからは、外で聞いたことは全部ここで出す。それで文句はないな"
@@ -1751,10 +1751,10 @@
    "そうだ。それでいい。過ぎたことにこだわる奴は伸びん"
   ],
   "cin.door.call.0": [
-   "{name}さん、少しいいか。話がある"
+   "{name}、少しいいか。話がある"
   ],
   "cin.door.call.1": [
-   "{name}さん、少し時間をくれ"
+   "{name}、少し時間をくれ"
   ],
   "cin.door.call.2": [
    "{name}、少しいいか"
@@ -1769,7 +1769,7 @@
    "時間がない。後にしろ"
   ],
   "cin.knock.no.cold": [
-   "{name}さんと話す気はない"
+   "{name}と話す気はない"
   ],
   "cin.askInfo.sure": [
    "うちは当てた。答えは「{text}」だ。高くつくぞ"
