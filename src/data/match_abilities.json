@@ -2,6 +2,7 @@
   "version": 1,
   "notes": "競技ごとに主に効く能力(main)と副(sub)。main は CPU の判断のぶれ(noise)の出所。talk は交渉力が効く場面、luck は運が効くランダム（試験導入 2026-11-28、src/core/luck.ts。M04・M06・S05 だけ）。M11 は種目ごとに違う（①③論理、②記憶、④⑤戦略）。docs/npc_traits.md",
   "matches": {
+    "pk": {"main":"observation", "sub":"strategy", "talk":"口約束（あなたが張ったら降りる・次はブラフで張る）と、破られた話を広める"},
     "wp": {"main":"logic", "sub":"observation", "talk":"答えの相談・出題者への質問・味方への耳打ちと誤誘導"},
     "tb": {"main":"observation", "sub":"strategy", "talk":"カードの申告・質問・嘘と誘導"},
     "cq": {"main":"logic", "sub":"observation", "talk":"チーム結成・カテゴリ相談・個人回答・ヒントの負担"},

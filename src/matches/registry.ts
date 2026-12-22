@@ -46,7 +46,8 @@ import { OB } from './ob';
 import { CT } from './ct';
 import { TB } from './tb';
 import { WP } from './wp';
-import { applyTbSocial, applyWpSocial } from '../core/match_social';
+import { PK } from './pk';
+import { applyPkSocial, applyTbSocial, applyWpSocial } from '../core/match_social';
 
 import { CONTRABAND } from './contraband';
 import { INSIGHT } from './insight';
@@ -126,6 +127,8 @@ export const MATCHES: Record<string, MatchEngine> = {
   tb: withSocial(TB, applyTbSocial),
   // ワード・ファントム（DAY8・5人、本人の仕様 2026-12-18・12-21、docs/wp.md）
   wp: withSocial(WP, applyWpSocial),
+  // クラウン・ホールデム（名前は仮。DAY9・4 人の試作、docs/pk.md）。日程・抽選・一覧には入れない。開発者メニューからだけ使う
+  pk: withSocial(PK, applyPkSocial),
 
   // DAY2 クラウン・マッチ②の候補（docs/contraband_proto.md、仮 ID）。日程・抽選・一覧には入れない。開発者メニューからだけ使う
   crown_contraband: CONTRABAND,

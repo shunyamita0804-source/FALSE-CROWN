@@ -36,6 +36,8 @@ import enEscape from '../locales/en/escape.json';
 // ワード・ファントム（DAY8、2026-12-21）
 import jaWp from '../locales/ja/wp.json';
 import enWp from '../locales/en/wp.json';
+import jaPk from '../locales/ja/pk.json';
+import enPk from '../locales/en/pk.json';
 
 export type Lang = 'ja' | 'en';
 export const LANGS: { id: Lang; name: string }[] = [
@@ -46,8 +48,8 @@ export const LANGS: { id: Lang; name: string }[] = [
 const DICTS: Record<Lang, Record<string, string>> = {
   // クラウン・クエストの文は別のファイル（ui.json が大きくなりすぎたため。docs/quest.md）
   // チーム内の会話（問い詰め・個人チャット）も別のファイル（2026-12-04）。奈落マッチ速報の応援も別（cheer.json、2026-12-05）。クラウン・ゲートの仕上げの文も別（gate.json、2026-12-11）
-  ja: { ...jaTb, ...(jaUi as Record<string, string>), ...(jaQuest as Record<string, string>), ...(jaSlides as Record<string, string>), ...(jaChat as Record<string, string>), ...(jaCheer as Record<string, string>), ...(jaGate as Record<string, string>), ...(jaFh as Record<string, string>), ...(jaCc as Record<string, string>), ...(jaCq as Record<string, string>), ...(jaLs as Record<string, string>), ...(jaCt as Record<string, string>), ...(jaCinCall as Record<string, string>), ...(jaEscape as Record<string, string>), ...(jaWp as Record<string, string>) },
-  en: { ...enTb, ...(enUi as Record<string, string>), ...(enQuest as Record<string, string>), ...(enSlides as Record<string, string>), ...(enChat as Record<string, string>), ...(enCheer as Record<string, string>), ...(enGate as Record<string, string>), ...(enFh as Record<string, string>), ...(enCc as Record<string, string>), ...(enCq as Record<string, string>), ...(enLs as Record<string, string>), ...(enCt as Record<string, string>), ...(enCinCall as Record<string, string>), ...(enEscape as Record<string, string>), ...(enWp as Record<string, string>) },
+  ja: { ...jaTb, ...(jaUi as Record<string, string>), ...(jaQuest as Record<string, string>), ...(jaSlides as Record<string, string>), ...(jaChat as Record<string, string>), ...(jaCheer as Record<string, string>), ...(jaGate as Record<string, string>), ...(jaFh as Record<string, string>), ...(jaCc as Record<string, string>), ...(jaCq as Record<string, string>), ...(jaLs as Record<string, string>), ...(jaCt as Record<string, string>), ...(jaCinCall as Record<string, string>), ...(jaEscape as Record<string, string>), ...(jaWp as Record<string, string>), ...(jaPk as Record<string, string>) },
+  en: { ...enTb, ...(enUi as Record<string, string>), ...(enQuest as Record<string, string>), ...(enSlides as Record<string, string>), ...(enChat as Record<string, string>), ...(enCheer as Record<string, string>), ...(enGate as Record<string, string>), ...(enFh as Record<string, string>), ...(enCc as Record<string, string>), ...(enCq as Record<string, string>), ...(enLs as Record<string, string>), ...(enCt as Record<string, string>), ...(enCinCall as Record<string, string>), ...(enEscape as Record<string, string>), ...(enWp as Record<string, string>), ...(enPk as Record<string, string>) },
 };
 
 let lang: Lang = 'ja';

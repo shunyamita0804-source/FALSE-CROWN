@@ -173,3 +173,21 @@ export function applyWpSocial(g: GameState, s: import('../matches/wp').WpState):
     else if (r?.correct?.includes(tl.to)) adjustRel(g, tl.to, tl.from, { like: 1, trust: 1 });
   }
 }
+
+/**
+ * クラウン・ホールデム（docs/pk.md）：口約束を守った・破ったを、試合の後の関係へ残す。
+ * 守った・破ったが決まった約束だけ（相手が張らなかった等で試されなかった約束は数えない）。破られた話を聞いた人の信頼も少し下がる
+ */
+export function applyPkSocial(g: GameState, s: import('../matches/pk').PkState): void {
+  const key = `pkSocial:${g.day}`;
+  if (s.phase !== 'done' || g.flags[key]) return;
+  g.flags[key] = true;
+  for (const q of s.promises) {
+    if (!g.actors[q.by] || !g.actors[q.to]) continue;
+    if (q.status === 'kept') adjustRel(g, q.to, q.by, MATCH_SOCIAL.kept);
+    else if (q.status === 'broken') {
+      adjustRel(g, q.to, q.by, MATCH_SOCIAL.broke);
+      for (const p of q.heard) if (g.actors[p]) adjustRel(g, p, q.by, { trust: -2, wary: 1 });
+    }
+  }
+}
