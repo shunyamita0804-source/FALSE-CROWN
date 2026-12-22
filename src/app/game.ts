@@ -37,7 +37,7 @@ import { medalIssued, npcRescuePromises } from '../core/rescue';
 import { diceTableScreen, pushupScreen, subGamesScreen } from '../ui/subhub';
 import { hiddenInspect, resumeHiddenRun } from '../ui/hiddenhub';
 import { HOLD, HOLD_ID, type HoldState } from '../matches/hold';
-import { applyMainResult, applyPrisonResult, championEnding, endDay, gatherAt, isFinalDay, mainMatchId, moveToHouses, prisonMatchId, startMorning } from '../core/tournament';
+import { applyMainResult, applyPrisonResult, championEnding, endDay, gatherAt, isFinalDay, mainMatchId, moveToHouses, prisonMatchId, returnToMainVenue, startMorning } from '../core/tournament';
 import { CONFIG, scheduleFor } from '../data/config';
 import { escBed, escTick, escCurfew, escDinner, escEntered, escInspect, escMorningScene, escSoap, escSync } from './escape';
 import { escapeMorning, type EscMorning } from '../story/escape';
@@ -1429,6 +1429,8 @@ async function step(s: GameState): Promise<boolean> {
     }
     case 'rules': {
       if (first() && !s.flags[`gathered:${s.day}:main`]) gatherAt(s, 'main_arena');
+      // 会場の外にいるまま始まった時・そのセーブを読み直した時は、ホールへ戻す（strategy・main も同じ）
+      if (returnToMainVenue(s).length) save();
       showField(true);
       Sound.bgm('rules');
       await fade(false);
@@ -1498,6 +1500,7 @@ async function step(s: GameState): Promise<boolean> {
         standAll(s, 'main_arena');
         arrangeGroups(s, s.match, (who, x, y) => placeIn(s, who, 'main_arena', { x, y }));
       }
+      if (returnToMainVenue(s).length) save();
       Sound.bgm('rules');
       showField(true);
       await fade(false);
@@ -1507,6 +1510,7 @@ async function step(s: GameState): Promise<boolean> {
       return true;
     }
     case 'main': {
+      if (returnToMainVenue(s).length) save();
       showField(false);
       void fade(false);
       const id = mainMatchId(s, s.day);

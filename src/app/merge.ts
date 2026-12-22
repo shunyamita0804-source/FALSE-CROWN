@@ -16,6 +16,7 @@ import { fillLine } from './life';
 import { t } from '../i18n/i18n';
 import { Sound } from '../audio/audio';
 import { button, choose, clockPaused, closeLayer, h, openLayer, toast, type Layer } from '../ui/dom';
+import { endPair } from '../ui/pairtalk';
 import { moveActor, speedOf } from '../world/sim';
 import { friendOf } from '../core/friendship';
 import { lifeOf } from '../core/life';
@@ -56,6 +57,10 @@ export function runMerge(): Promise<void> {
       done = true;
       finishMerge = null;
       G.cutscene = null;
+      // 2 人で話すための同行と自動の歩きが残っていたら、ここで必ず切る（残ったまま競技に入ると、会場の外へ歩いて行ってしまう）
+      endPair('match');
+      s.actors.hero.path = [];
+      s.actors.hero.route = [];
       if (panel) closeLayer(panel);
       panel = null;
       // 進行役の呼びかけ
