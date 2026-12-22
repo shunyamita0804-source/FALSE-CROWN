@@ -70,10 +70,14 @@ export function matchIntro(day: number, kind: IntroKind): Promise<void> {
       timer = window.setTimeout(close, rest);
     };
     const voiced = parts.filter((p) => p.url);
+    // 1 つの枠に 1 文（2026-12-22 本人）：いま鳴らしている部品の文だけを字幕に出す。声の無い部品は読む時間だけ置く
     const chain = (i: number) => {
       if (!alive) return;
-      if (i >= voiced.length) { finish(); return; }
-      Sound.voice(voiced[i].url!, voiced[i].gain, { duck: true, onEnd: () => { timer = window.setTimeout(() => chain(i + 1), PART_GAP_MS); } });
+      if (i >= parts.length) { finish(); return; }
+      line.textContent = parts[i].text;
+      const next = () => { timer = window.setTimeout(() => chain(i + 1), PART_GAP_MS); };
+      if (parts[i].url) Sound.voice(parts[i].url!, parts[i].gain, { duck: true, onEnd: next });
+      else timer = window.setTimeout(() => chain(i + 1), readMs(parts[i].text));
     };
     // 見張り：端末で音が止まっても、紹介のまま止まらないようにする
     guard = window.setTimeout(close, readMs(text) + 4000 * Math.max(1, voiced.length));
@@ -82,7 +86,8 @@ export function matchIntro(day: number, kind: IntroKind): Promise<void> {
       h('small', null, `DAY ${day}  ${tag}`),
       h('span', { class: 'mi-day' }, dayLabel(day)),
       h('b', null, t(`mi.kind.${kind}`)));
-    const sub = h('div', { class: 'vt-sub' }, h('b', { class: 'vt-who' }, t('vt.gm')), h('div', { class: 'vt-line mi-line' }, text));
+    const line = h('div', { class: 'vt-line mi-line' }, parts[0]?.text ?? text);
+    const sub = h('div', { class: 'vt-sub' }, h('b', { class: 'vt-who' }, t('vt.gm')), line);
     const next = button(t('common.next'), close, { kind: 'primary', autofocus: true, cls: 'vt-next' });
     layer = openLayer(
       h('div', { class: 'overlay solid vt-wrap mi-wrap', onclick: (e: Event) => { if (!(e.target as HTMLElement).closest('.btn')) close(); } },

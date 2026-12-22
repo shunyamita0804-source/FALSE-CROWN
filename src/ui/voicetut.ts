@@ -15,6 +15,7 @@ import { fitsScene } from '../audio/voicefit';
 import { t } from '../i18n/i18n';
 import { bgUrl, bust, emblem, setBust, v11Url } from './art';
 import { append, button, clear, closeLayer, autoFit, h, openLayer, plainText, setRichText, type Child, type Layer } from './dom';
+import { sentenceAt, subSentences } from './subSentences';
 
 /** fits：この収録が合う場面（競技の順番、組の数、ステージ数など）。合わない時は部品の声と字幕に切り替える */
 /** then：この段階の声の後に続けて鳴らす共通の部品（slots の slot・key）。字幕も続けて出す */
@@ -91,7 +92,7 @@ function setTutorialVoiceOff(off: boolean): void {
 }
 
 /**
- * 字幕の見せ方。'full'：説明の全文を最初から明るく出す（2026-11-28 本人の指示で既定）。'reveal'：音声に合わせて文字が順に現れる。
+ * 字幕の見せ方。'full'：読みやすい明るさで出す（2026-11-28 本人の指示で既定）。2026-12-22 から 1 つの枠に 1 文、声の進みに合わせて文を替える。'reveal'：音声に合わせて文字が順に現れる。
  * 他の競技の音声付き説明も同じ作りで使う。
  */
 export const SUB_MODE: 'full' | 'reveal' = 'full';
@@ -219,11 +220,27 @@ export function voicedTutorial(matchId: string, g: VoicedGuide, opts: { review?:
       resolve();
     };
 
+    /** 字幕に出した声の進み（声を止めた後、続きの文を字幕だけで送るのに使う） */
+    let lastK = 0;
+    /**
+     * 字幕の枠の高さを、その段階でいちばん長い 1 文に合わせて固定する（文が替わるたびに枠と図の大きさが揺れないように）
+     */
+    const lockSubHeight = (text: string) => {
+      sub.style.minHeight = '';
+      const parts = subSentences(text);
+      if (parts.length < 2 || !sub.isConnected) return;
+      let max = 0;
+      for (const p of parts) { setRichText(subText, p); subRest.textContent = ''; max = Math.max(max, sub.offsetHeight); }
+      if (max) sub.style.minHeight = `${max}px`;
+    };
     /** 字幕：声の進み（0〜1）まで出す */
     const showSub = (text: string, k: number) => {
+      lastK = k;
       if (SUB_MODE === 'full') {
-        // 全文を最初から読みやすい明るさで出す（音声に合わせてなぞらない）
-        setRichText(subText, text);
+        // 1 つの枠に 1 文（2026-12-22 本人「その方が見やすいので全部変えて」）：声の進みに合わせて、いま読んでいる文だけを出す。
+        // 声は 1 本の収録のまま。文の切り替わりは文字数の割合で決める
+        const one = sentenceAt(text, k);
+        if (subText.dataset.s !== one) { subText.dataset.s = one; setRichText(subText, one); }
         subRest.textContent = '';
         return;
       }
@@ -259,6 +276,8 @@ export function voicedTutorial(matchId: string, g: VoicedGuide, opts: { review?:
       cancelAnimationFrame(raf);
       clearTimeout(guardTimer);
       Sound.stopVoice();
+      lockSubHeight(text);
+      delete subText.dataset.s;
       voiceDone = false;
       readDone = false;
       clearTimeout(readTimer);
@@ -316,11 +335,30 @@ export function voicedTutorial(matchId: string, g: VoicedGuide, opts: { review?:
       });
     };
 
-    /** 止める：声を止めて字幕を全部出す */
+    /** 止める：声を止める。字幕は 1 文ずつなので、残りの文は読む速さで字幕だけ送ってから次へ進める */
     const stop = () => {
       clearTimeout(guardTimer);
       Sound.stopVoice();
       cancelAnimationFrame(raf);
+      const text = stepAudio(matchId, g.steps[idx]).text;
+      if (SUB_MODE === 'full' && playing && lastK < 1 && subSentences(text).length > 1) {
+        const step = g.steps[idx];
+        const k0 = Math.max(0, lastK);
+        const ms = Math.max(1200, plainText(text).length * 130 * (1 - k0));
+        const t0 = performance.now();
+        const tick = () => {
+          if (!alive || g.steps[idx] !== step || !playing) return;
+          const k = k0 + ((performance.now() - t0) / ms) * (1 - k0);
+          if (k < 1) { showSub(text, k); runCues(k); raf = requestAnimationFrame(tick); return; }
+          playing = false;
+          voiceDone = true;
+          showSub(text, 1);
+          runCues(1);
+          maybeAdvance();
+        };
+        tick();
+        return;
+      }
       playing = false;
       voiceDone = true;
       showSub(stepAudio(matchId, g.steps[idx]).text, 1);
