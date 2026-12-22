@@ -59,7 +59,7 @@
 .pk-now small { font-size: 21px; color: #cfd3e2; }
 .pk-now b { font-size: 27px; color: #ffe2a0; }
 
-.pk-side { width: 480px; flex: none; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 18px; background: rgba(16, 18, 30, 0.92); border: 1px solid rgba(232, 200, 120, 0.35); overflow-y: auto; box-sizing: border-box; }
+.pk-side { width: 480px; flex: none; display: flex; flex-direction: column; gap: 11px; padding: 13px 16px; border-radius: 18px; background: rgba(16, 18, 30, 0.92); border: 1px solid rgba(232, 200, 120, 0.35); overflow-y: auto; box-sizing: border-box; }
 .pk-side p { font-size: 24px; line-height: 1.4; }
 .pk-side > * { flex-shrink: 0; }
 .pk-side .btn:not(.btn-s) { min-height: 86px; }
@@ -94,7 +94,8 @@
 .pk-picks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .pk-pick { display: flex; flex-direction: column; gap: 6px; }
 .pk-row .btn.pk-person { padding: 6px 0; font-size: 21px; letter-spacing: -0.04em; }
-.pk-row .btn.pk-person span { flex-direction: column; gap: 2px; white-space: nowrap; }
+.pk-row .btn.pk-person span { flex-direction: column; gap: 2px; white-space: nowrap; letter-spacing: -0.07em; padding: 0; margin: 0 -8px; }
+.pk-row:has(.pk-person) { gap: 4px; }
 .pk-flow { display: grid; gap: 4px; }
 .pk-flow > div { display: grid; grid-template-columns: 40px 1fr auto; gap: 10px; align-items: center; padding: 3px 6px; }
 .pk-flow > div:first-child { background: rgba(255, 255, 255, 0.09); border-radius: 8px; }

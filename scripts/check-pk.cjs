@@ -57,6 +57,7 @@ const audit = (page) => page.evaluate(() => {
         if (!st.partner && st.stage !== last) {
           last = st.stage; if (real) await p.waitForTimeout(4000);
           const who = p.locator('.pk-side .pk-row .btn:not([disabled])').first();
+          await p.evaluate(() => { const x = document.querySelector('.pk-person span'); if (x) x.lastChild.textContent = 'フェリックス'; }); for (const x of await audit(p)) issues.set(`talk_name: ${x}`, 1);
           if (await who.count()) { await who.tap(); for (const x of await audit(p)) issues.set(`talk_pick: ${x}`, 1); await shot(p, 'talk_pick'); if (real) await p.waitForTimeout(8000); const go = p.getByRole('button', { name: /に持ちかける$/ }); if (await go.count() && await go.isEnabled()) await go.tap(); await shot(p, 'talk_sent'); await p.waitForTimeout(2200); }
           continue;
         }
