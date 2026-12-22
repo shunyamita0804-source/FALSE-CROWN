@@ -991,6 +991,9 @@ export function devMenu(): Promise<GameState | null> {
         sec('【DAY8】', '5 人（DAY1〜7 は自動対戦）',
           row(tag('正式'), b('ワード・ファントム（説明 → 演台 → 全10問）', () => void mainAt(8, 'wp'))),
           row(h('small', { class: 'dim' }, '確認用'), b('DAY8 の朝（生活棟）', () => void startAt(8, 'morning', 'living', undefined, true)), b('DAY8 の夜（生活棟）', () => void startAt(8, 'night', 'living', undefined, true)))),
+        // DAY9 の試作（2026-12-22、docs/pk.md）。本編の日程には入れていない
+        sec('【DAY9】', '4 人（DAY1〜8 は自動対戦）。まだ本編には入れていない',
+          row(h('span', { class: 'pill' }, '試作'), b('クラウン・ホールデム（ポーカー・全16回）', () => void mainAt(9, 'pk')))),
         // 2026-12-09 本人：タイトルはメンテナンス中。試遊はここから（本編と同じ流れ）
         sec('【はじめから】', '本編と同じ流れ（参加者登録 → オープニング）。参加者は 15 人の候補から 11 人を抽選',
           row(tag('正式'), button(t('title.new'), () => void newGameCase(), { kind: 'primary', cls: 'dev-new-game' })),
