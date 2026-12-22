@@ -72,6 +72,8 @@ export function beginPair(npc: NpcId): PairStart {
   const hero = s.actors.hero;
   const A = s.actors[npc];
   if (pair) endPair('replace');
+  // 合流の時間は会場から出られない（app/merge.ts）
+  if (G.merge) return { ok: false, reason: 'noPlace' };
   const area = ROOMS[hero.pos.room]?.area === 'prison' ? 'prison' : 'living';
   const v = inviteVerdict(s, 'hero', npc, rngOf(s));
   if (!v.accept) return { ok: false, reason: v.reason === 'ok' ? 'busy' : v.reason };

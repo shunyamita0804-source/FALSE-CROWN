@@ -223,6 +223,35 @@ export function gatherAt(state: GameState, room: string, ids: CharId[] = aliveId
   });
 }
 
+/** 生活で使う 1F の部屋。クラウン・マッチの間は使わない */
+const DAILY_GROUND = new Set(['main_hall', 'entrance', 'shop', 'infirmary']);
+/** クラウン・マッチの会場の外の部屋か（個室・廊下・リビング・奈落棟・玄関など）。ホール・受付室・会議室・競技ごとの会場は外ではない */
+export function outsideMainVenue(roomId: string): boolean {
+  const room = ROOMS[roomId];
+  // 競技の画面を開く時に作る部屋（サバイバルの部屋など）は、読み直した直後はまだ無い
+  if (!room) return false;
+  return room.area === 'living' || room.area === 'prison' || room.area === 'common' || DAILY_GROUND.has(roomId);
+}
+
+/**
+ * クラウン・マッチが始まっているのに会場の外にいる人を、ゲームホールの立ち位置へ戻す（2026-12-22 本人の試遊：
+ * 個室にいるまま競技が始まり、扉も通れず進めなくなった）。会場にいる人は動かさない。戻した人を返す
+ */
+export function returnToMainVenue(state: GameState): CharId[] {
+  const ids = aliveIds(state);
+  const back = ids.filter((id) => outsideMainVenue(state.actors[id].pos.room));
+  const spots = ROOMS.main_arena.spots;
+  for (const id of back) {
+    const a = state.actors[id];
+    const line = lineSpot('main_arena', ids, id);
+    placeIn(state, id, 'main_arena', line ?? spots[ids.indexOf(id) % spots.length]);
+    if (line) a.pos.dir = 'up';
+    // 受付へ向かう途中の人は、ホールから歩き直す（受付の順番は残す）
+    if (a.goal?.note !== 'reception') a.goal = undefined;
+  }
+  return back;
+}
+
 /** 決勝の日か（最後の 2 人が M11 で戦う日。奈落マッチも夜もなく、その場で大会が終わる） */
 export const isFinalDay = (day: number) => day >= FINAL_DAY;
 

@@ -1284,7 +1284,8 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         const following = A.goal?.kind === 'follow' && A.goal.target === 'hero';
         add(t('talk.talk'), topicMenu, 'cmd_talk');
         // クラウン・マッチ前の待機（DAY1）はホールから出られないので、2 人で話す（自室へ歩く）は出さない（core/hallwait.ts）
-        if (!hallWaiting(s) || following) add(following ? t('talk.followStop') : t('talk.pair'), pairInvite, following ? 'cmd_end_follow' : 'cmd_pair');
+        // 合流の時間（app/merge.ts）も同じ
+        if (!(hallWaiting(s) || G.merge) || following) add(following ? t('talk.followStop') : t('talk.pair'), pairInvite, following ? 'cmd_end_follow' : 'cmd_pair');
         // 同盟の仲間（友好度 40 から）には、人目のある場所でもメダルのやりとりができる（引き継ぎ書 2026-11-30 §9 の方針）
         if (sameAlliance(s, 'hero', npc) && friendOf(s, npc) >= FRIEND.unlock.pieces) add(t('fr.cmdPieces'), piecesMenu, 'cmd_pieces');
         if (hasPromises()) add(t('strat.cmdPromise'), promiseCheck, 'cmd_promise_check');
