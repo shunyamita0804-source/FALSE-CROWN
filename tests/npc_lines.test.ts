@@ -61,10 +61,10 @@ describe('人ごとの台詞（npc_lines.json）', () => {
     expect(all).not.toMatch(/わし|じゃ。|おる|のう/);
     expect(all).not.toMatch(/俺|僕/);
   });
-  it('一人称が人に合っている（俺：マイク・ダニー・ヴィクター・フェリックス、ワット＝僕、それ以外は俺・僕を使わない）', () => {
+  it('一人称が人に合っている（俺：マイク・ダニー・ヴィクター・フェリックス・セバスチャン、ワット＝僕、それ以外は俺・僕を使わない）', () => {
     for (const id of npcs) {
       const all = Object.values(PERSONA_POOLS[id]).flat().join('\n');
-      if (['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance', 'npc_25_rex'].includes(id)) expect(all, id).not.toMatch(/僕/);
+      if (['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance', 'npc_25_rex', 'npc_23_sebastian'].includes(id)) expect(all, id).not.toMatch(/僕/);
       else if (id === 'npc_24_watt') expect(all, id).not.toMatch(/俺|私/); // ワット（2026-12-17）は僕
       else expect(all, id).not.toMatch(/俺|僕/);
     }
