@@ -7,6 +7,8 @@ import { friendOf } from '../src/core/friendship';
 import { aliveNpcs } from '../src/core/state';
 import type { NpcId } from '../src/data/characters';
 import type { GameState } from '../src/core/types';
+import { hasHeroAlt } from '../src/npc/heroAlt';
+import DATA from '../src/data/meal_scenes.json';
 import { freshState } from './helpers';
 
 const setClock = (s: GameState, min: number): void => {
@@ -90,5 +92,14 @@ describe('食事の出来事', () => {
       }
     }
     for (const x of MEAL_SOLO) expect(x.text).not.toMatch(/「[^」]*$/);
+  });
+
+  it('男の主人公の時、ランスの見た目をほめる行は言い方が変わる（data/hero_alt.json の文と、台本の文が同じまま）', () => {
+    const lance = JSON.stringify((DATA as unknown as { people: Record<string, unknown> }).people.npc_18_lance);
+    for (const t of ['一つあげる。食べてる顔、もうちょい見たいし。', 'お、前髪いい感じじゃん。あのゴム、まだ使ってる？', 'ん、はい。……あ、いいじゃん。おでこ出した方が、明るく見えるよ。', 'ごめん、キミのえり足、整えたくて見てた。']) {
+      expect(lance).toContain(t);
+      expect(hasHeroAlt(t, 'm'), t).toBe(true);
+      expect(hasHeroAlt(t, 'f'), t).toBe(false);
+    }
   });
 });
