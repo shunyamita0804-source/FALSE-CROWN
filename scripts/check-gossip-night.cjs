@@ -78,7 +78,12 @@ const STORY = [require('../src/data/story_events.json')].flat().flatMap((x) => x
   }, { N });
   await W(500);
   await page.evaluate((N) => { const { G, rooms } = window.__fc; const d = rooms.living_hallway.doors.find((x) => x.to === `bedroom_${N}`); G.interact({ kind: 'door', door: d }); }, N);
-  await W(1600); const greet = await read(); const c1 = await choices();
+  await W(1600); const greet = await read();
+  // 入った後は部屋の中を歩ける（12-23 本人「物色」）。差し入れ・話・抜け出しは、相手に話しかけた時に選ぶ
+  for (let i = 0; i < 40 && !(await page.evaluate((N) => { const { G } = window.__fc; return G.state.actors.hero.pos.room === `bedroom_${N}` && !G.heroBusy; }, N)); i++) await W(200);
+  check('入ると部屋の中に立っていて、すぐ話を選ばされない', !(await choices()).length); await shot('n0_inside');
+  await page.evaluate((N) => window.__fc.G.interact({ kind: 'npc', id: N }), N); await W(900);
+  const c1 = await choices();
   console.log('夜の訪問:', greet, c1);
   check('最初は迎える台詞で、ショートケーキの話ではない', greet.length > 0 && !greet.join('').includes('ショートケーキ'));
   check('「差し入れを渡す」を自分で選べる', c1.some((x) => x.includes('差し入れ')), c1.join(' | '));

@@ -6,6 +6,7 @@
  * 同盟の形は bonds.ts joinAlliance と同じ（2 人だけが知っている事実の情報つき。tests/second_cast.test.ts で照合）
  */
 import { TWINS } from '../data/characters';
+import type { TwinGap } from '../npc/heroAlt';
 import { t } from '../i18n/i18n';
 import { addInfo, adjustRel, learn, shortName, uid } from './state';
 import type { GameState } from './types';
@@ -21,4 +22,12 @@ export function applyTwins(s: GameState): void {
   const info = addInfo(s, { kind: 'fact', text: t('bonds.allyInfo', { names }), truth: true, about: [a, b], source: a, value: 2, tags: ['alliance', 'life'] });
   (s.alliances ??= []).push({ id: uid(s, 'ally'), members: [a, b], day: s.day, infoId: info.id });
   for (const id of [a, b]) learn(s, id, info.id, 'self', 1);
+}
+
+/** 双子が離れているか：gone＝どちらかが脱落した、away＝2 人の棟が分かれている、null＝同じ棟にいる（または、この回に出ていない） */
+export function twinGap(s: GameState): TwinGap | null {
+  const [a, b] = TWINS.map((id) => s.actors[id]);
+  if (!a || !b) return null;
+  if (!a.alive || !b.alive) return 'gone';
+  return (a.house === 'prison') !== (b.house === 'prison') ? 'away' : null;
 }

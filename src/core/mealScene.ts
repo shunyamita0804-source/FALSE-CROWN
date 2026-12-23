@@ -21,7 +21,7 @@ import type { GameState } from './types';
 
 export type MealLine = [text: string, expr?: string];
 export interface MealOption { label: string; f: number; react: MealLine[]; after: MealLine }
-export interface MealScene { id: string; wing?: 'living' | 'prison'; time?: 'am' | 'pm'; minDay?: number; pre: MealLine[]; options: MealOption[] }
+export interface MealScene { id: string; wing?: 'living' | 'prison'; time?: 'am' | 'pm'; minDay?: number; /** この人が脱落しておらず、同じ食卓にいない時だけ（双子の「お姉様の席」「妹の分」） */ absent?: NpcId; pre: MealLine[]; options: MealOption[] }
 export type MealWord = 'share' | 'quiet' | 'good' | 'bad' | 'warm' | 'cold';
 interface MealPerson { scenes: MealScene[]; lines: Record<MealWord, MealLine[]> }
 const D = DATA as unknown as { people: Partial<Record<NpcId, MealPerson>>; solo: { wing: 'living' | 'prison' | 'any'; text: string; time?: 'am' | 'pm' }[] };
@@ -65,7 +65,8 @@ export function mealBeat(s: GameState, at: readonly NpcId[]): MealBeat | null {
   const rng = Rng.derive(s.seed, `mealScene:${slotKey(s)}:${[...at].sort().join('+')}`);
   const wing = wingOf(s);
   const fits = (n: NpcId): MealScene[] => (D.people[n]?.scenes ?? []).filter((c) =>
-    !m.used.includes(`${n}:${c.id}`) && (!c.wing || c.wing === wing) && (!c.time || c.time === timeOf(s)) && (c.minDay ?? 1) <= s.day);
+    !m.used.includes(`${n}:${c.id}`) && (!c.wing || c.wing === wing) && (!c.time || c.time === timeOf(s)) && (c.minDay ?? 1) <= s.day
+    && (!c.absent || (!!s.actors[c.absent]?.alive && !at.includes(c.absent))));
   const withScene = at.filter((n) => fits(n).length);
   const npc = rng.pick(withScene.length ? withScene : [...at]);
   const beat: MealBeat = { npc };

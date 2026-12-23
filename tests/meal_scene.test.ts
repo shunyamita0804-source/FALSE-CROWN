@@ -80,8 +80,8 @@ describe('食事の出来事', () => {
     expect(new Set(got).size).toBe(got.length);
   });
 
-  it('台本：18 人に 3 本ずつ、返事は 2 つ、奈落棟の食べ物の話は奈落棟だけ', () => {
-    expect(Object.keys(MEAL_PEOPLE).length).toBe(18);
+  it('台本：22 人に 3 本ずつ、返事は 2 つ、奈落棟の食べ物の話は奈落棟だけ', () => {
+    expect(Object.keys(MEAL_PEOPLE).length).toBe(22);
     for (const [id, p] of Object.entries(MEAL_PEOPLE)) {
       expect(p!.scenes.length, id).toBe(3);
       // どちらの棟でも、使える場面が 2 本はある

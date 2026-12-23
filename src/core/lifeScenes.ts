@@ -13,10 +13,11 @@ import { lineText } from '../i18n/data';
 import data from '../data/life_scenes.json';
 import extra from '../data/life_scenes_1216.json';
 import gossipData from '../data/gossip_scenes.json';
-import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
+import { NPC_BY_ID, TWINS, type CharId, type NpcId } from '../data/characters';
 import { Rng } from './rng';
 import { addRespect, friendOf } from './friendship';
 import { adjustRel } from './state';
+import { twinGap } from './twins';
 import { afterOf, afterPairCandidate, styledText } from './aftermath';
 import { personaOne } from '../npc/persona';
 import { aliveNpcs } from './state';
@@ -239,7 +240,8 @@ export function todaysTrouble(s: GameState, homeOf: (npc: NpcId) => string): Sce
   const c = scenesOf(s);
   if (c.trouble?.day === s.day) { c.trouble.room = liveRoom(c.trouble.room); return c.trouble; }
   if (loneLiving(s)) return undefined;
-  const cand = livingNpcs(s).filter((n) => DATA.troubles[n] && !c.troubleDone.includes(n));
+  // ニヴェールの困りごと（姉のコーヒー）は、姉が同じ棟にいる間だけ
+  const cand = livingNpcs(s).filter((n) => DATA.troubles[n] && !c.troubleDone.includes(n) && !(n === TWINS[1] && twinGap(s)));
   if (!cand.length) { c.trouble = undefined; return undefined; }
   const rng = Rng.derive(s.seed, `trouble:${s.day}`);
   const npc = rng.pick(cand.sort());

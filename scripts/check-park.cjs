@@ -11,7 +11,7 @@ const STANDS = [{ x: 8, y: 8, dir: 'down' }, { x: 12, y: 9, dir: 'left' }, { x: 
   if (out) fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch();
   const page = await (await newPhoneContext(browser)).newPage();
-  await page.addInitScript(() => { try { localStorage.setItem('fc_dev_cast', 'random'); } catch { /* 読み込み前 */ } });
+  await page.addInitScript((c) => { try { localStorage.setItem('fc_dev_cast', c); } catch { /* 読み込み前 */ } }, process.env.CAST || 'random'); // CAST=人の id をカンマ区切り で顔ぶれを決める
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });

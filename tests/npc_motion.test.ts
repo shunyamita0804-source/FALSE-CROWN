@@ -136,7 +136,7 @@ describe('立ち話（npc/smalltalk.ts）', () => {
 
   it('台詞：全員に全部の話題と、個室へ誘う言葉がある。吹き出しに収まる長さ', () => {
     const d = DATA as unknown as { npcs: Record<string, Record<string, string[]>>; invite: Record<string, string> };
-    expect(Object.keys(d.npcs).length).toBe(18);
+    expect(Object.keys(d.npcs).length).toBe(22);
     for (const [id, v] of Object.entries(d.npcs)) {
       expect(Object.keys(v).sort(), id).toEqual([...SMALL_TOPICS].sort());
       for (const ls of Object.values(v)) { expect(ls.length).toBe(3); for (const x of ls) { expect(x.length, x).toBeGreaterThan(0); expect(x.length, x).toBeLessThanOrEqual(22); } }
