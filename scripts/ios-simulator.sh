@@ -1,0 +1,42 @@
+#!/bin/bash
+# シミュレーターでアプリを起動し、写真と確認の結果を ios-check/ に残す（.github/workflows/ios-check.yml から）
+set -eu
+ID=com.example.falsecrown
+OUT=ios-check
+mkdir -p "$OUT"
+DEV=$(xcrun simctl list devices available -j | python3 -c "
+import json,sys
+d=json.load(sys.stdin)['devices']
+c=[x for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone') and 'Pro' in x['name']]
+print(c[-1]['udid'])")
+xcrun simctl boot "$DEV"
+xcrun simctl bootstatus "$DEV" -b
+xcrun simctl install "$DEV" build/Build/Products/Debug-iphonesimulator/App.app
+shots() { for i in $(seq 1 "$2"); do sleep "$3"; xcrun simctl io "$DEV" screenshot --type=jpeg "$OUT/$1_$(printf %02d "$i").jpg" >/dev/null 2>&1 || true; done; }
+data() { xcrun simctl get_app_container "$DEV" "$ID" data; }
+
+xcrun simctl launch "$DEV" "$ID"
+shots first 24 5
+cp -R "$(data)/Library/Application Support/SaveData" "$OUT/save_first"
+xcrun simctl terminate "$DEV" "$ID"
+xcrun simctl launch "$DEV" "$ID"
+shots second 8 5
+cp -R "$(data)/Library/Application Support/SaveData" "$OUT/save_second"
+ls -la "$OUT/save_first" "$OUT/save_second"
+echo '--- 1 回目'; cat "$OUT/save_first/probe"; echo
+echo '--- 2 回目'; cat "$OUT/save_second/probe"; echo
+
+python3 - "$OUT" <<'PY'
+import json, sys
+from pathlib import Path
+out = Path(sys.argv[1])
+a, b = (json.loads((out / d / 'probe').read_text()) for d in ('save_first', 'save_second'))
+bad = []
+if a['screen']['channel'] != 'product' or not a['screen']['native']: bad.append('製品版のアプリとして動いていない')
+if a['screen']['w'] <= a['screen']['h']: bad.append('横向きになっていない')
+if not all(v['ok'] and v['bytes'] for v in a['fetch'].values()): bad.append('中のファイルを読めない')
+if b['runs']['runs'] != 2 or 'fc%2Emeta' not in [p.name for p in (out / 'save_first').iterdir()]: bad.append('終了させた後にセーブが残っていない')
+if a['errors'] or b['errors']: bad.append(f"エラー {a['errors']} {b['errors']}")
+print('\n'.join(bad) or '全部よし')
+sys.exit(bool(bad))
+PY

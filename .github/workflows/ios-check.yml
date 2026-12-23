@@ -1,0 +1,54 @@
+# iOS のアプリが組み立てられるか・シミュレーターで起動するかの確認（署名も提出もしない）。
+# アプリの土台を触った PR の時と、Actions の画面から手で動かした時だけ走る。
+name: iOS check
+
+on:
+  pull_request:
+    paths:
+      - 'ios/**'
+      - 'src/native/**'
+      - 'capacitor.config.json'
+      - 'scripts/ios-*'
+      - '.github/workflows/ios-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run ios
+      - name: 実機向けに組み立てる（署名なし）
+        run: |
+          xcodebuild -version
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -40
+          APP=build/Build/Products/Release-iphoneos/App.app
+          du -sm "$APP"
+          plutil -p "$APP/Info.plist"
+          ls "$APP"
+      - name: シミュレーター向けに組み立てる（確認の台本を足す）
+        run: |
+          BGM=$(ls ios/App/App/public/assets/audio/bgm | head -1)
+          cp scripts/ios-probe.js ios/App/App/public/ios-probe.js
+          sed -i '' "s#</head>#<script>window.__probeBgm='$BGM'</script><script defer src=\"ios-probe.js\"></script></head>#" ios/App/App/public/index.html
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build build | tail -40
+      - name: 起動して、終了させて、もう一度起動する
+        run: bash scripts/ios-simulator.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-check
+          path: ios-check

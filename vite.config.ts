@@ -38,8 +38,9 @@ function assetList() {
 }
 
 // GitHub Pages ではリポジトリ名配下（/FALSE-CROWN/）で配信される。
-// Capacitor（iOS）ビルド時は相対パス './' を使う: `BASE_PATH=./ npm run build`
-const base = process.env.BASE_PATH ?? '/FALSE-CROWN/';
+// iOS のアプリ（FC_TARGET=ios、scripts/ios-build.mjs が付ける）では相対パス './' を使う
+const ios = process.env.FC_TARGET === 'ios';
+const base = process.env.BASE_PATH ?? (ios ? './' : '/FALSE-CROWN/');
 
 // ビルドごとの識別子。起動時に version.json と照らし合わせ、端末に古い版が残っていれば入れ替える
 const buildId = String(Date.now());
@@ -54,11 +55,20 @@ function versionFile() {
   };
 }
 
+/** iOS のアプリでは、端末の保存先を用意してからゲームを読み込む入口に差し替える */
+function iosEntry() {
+  return {
+    name: 'fc-ios-entry',
+    transformIndexHtml: { order: 'pre' as const, handler: (html: string) => html.replace('/src/main.ts', '/src/native/entry.ts') },
+  };
+}
+
 export default defineConfig({
   base,
   define: {
     __APP_VERSION__: JSON.stringify(`${pkg.version} (${builtAt})`),
     __BUILD_ID__: JSON.stringify(buildId),
+    'import.meta.env.VITE_NATIVE': JSON.stringify(ios ? '1' : ''),
   },
   build: {
     target: 'es2022',
@@ -68,7 +78,10 @@ export default defineConfig({
   plugins: [
     assetList(),
     versionFile(),
+    ...(ios ? [iosEntry()] : []),
     VitePWA({
+      // アプリは素材を全部中に持つので、オフライン用の保存（Service Worker）は作らない
+      disable: ios,
       registerType: 'autoUpdate',
       injectRegister: false,
       includeAssets: [],

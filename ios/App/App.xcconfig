@@ -1,0 +1,9 @@
+// アプリの名前の id・版・署名。Xcode の画面では変えず、下の 2 つのファイルで上書きする（どちらも git には入れない）
+PRODUCT_BUNDLE_IDENTIFIER = com.example.falsecrown
+MARKETING_VERSION = 1.0
+CURRENT_PROJECT_VERSION = 1
+
+// 版の番号。npm run ios が package.json から作る
+#include? "Version.xcconfig"
+// 本人のアカウントの設定。Signing.example.xcconfig を写して書く
+#include? "Signing.xcconfig"
