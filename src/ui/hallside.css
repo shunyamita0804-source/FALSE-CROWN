@@ -71,3 +71,8 @@ body:has(.hall-panel.hall-v2 .hall-quick:not(:empty)) #toasts { right: calc(150p
 .hall-panel.hall-v2 .hall-skip-btn.hold { background: transparent; color: #cfc4a6; }
 .hall-panel.hall-v2 .hall-skip.held .hall-skip-btn.hold { display: none; }
 .has-modal .hall-panel.hall-v2 .hall-skip, body.talking .hall-panel.hall-v2 .hall-skip { display: none; }
+
+/* 生活の時間の左上の案内（入浴と着替え・夜の訪問。app/roomLook.ts、2026-12-23 本人）。会場の案内と同じ見た目。押す物ではない */
+.life-guide { position: absolute; top: calc(88px + var(--safe-top)); left: calc(14px + var(--safe-left)); max-width: min(760px, 56%); padding: 5px 16px; border-radius: 999px;
+  background: rgba(9,12,26,0.85); color: #f3e6c4; font-size: 0.86em; line-height: 1.5; text-align: center; pointer-events: none; }
+.has-modal .life-guide, body.talking .life-guide, body.touring .life-guide { visibility: hidden; }

@@ -18,7 +18,7 @@ import { genderOf } from '../world/access';
 import {
   WASH, WASH_ROOMS, fillWash, resolveWash, stuckHelper, stuckLetsIn, tierLine, tierOf, vestibuleOf, washDone, washPlan, xCount, type WashPlan,
 } from '../core/washEvents';
-import { wingNpcs } from '../core/lifeScenes';
+import { heroWing, wingNpcs } from '../core/lifeScenes';
 import { playLoverEvent } from './lover';
 import type { CharId, NpcId } from '../data/characters';
 
@@ -205,15 +205,17 @@ async function run(p: WashPlan): Promise<void> {
       const item = W.items[a!];
       await story([{ s: 'narrator', t: fillWash(s, W.intro, { ...p, item }) }]);
       const pick = await ask(W.title, W.q, [{ label: W.bring, value: 'bring' }, { label: W.leave, value: 'leave' }], 'bring');
-      if (pick === 'bring') await story([{ s: 'narrator', t: `（${nm(a)}の部屋の扉を叩いて、${item}を渡した）` }, { s: a!, t: by(p, W.thanks, a!), e: 'smile' }]);
+      if (pick === 'bring') await story([{ s: 'narrator', t: `（${heroWing(s) === 'prison' ? `${nm(a)}の房の格子を叩いて` : `${nm(a)}の部屋の扉を叩いて`}、${item}を渡した）` }, { s: a!, t: by(p, W.thanks, a!), e: 'smile' }]);
       else await story([{ s: 'narrator', t: W.leaveRe }]);
       resolveWash(s, p, pick);
       break;
     }
     case 'wc_broken': {
+      // 奈落棟には管理人がいないので、看守を呼ぶ
+      const inPrison = heroWing(s) === 'prison';
       await story([{ s: 'narrator', t: W.intro }]);
-      const pick = await ask(W.title, W.q, [{ label: W.fix, value: 'fix' }, { label: W.call, value: 'call' }, { label: W.leave, value: 'leave' }], 'call');
-      const lines: L[] = [{ s: 'narrator', t: W[`${pick}Done`] }];
+      const pick = await ask(W.title, W.q, [{ label: W.fix, value: 'fix' }, { label: inPrison ? W.callP : W.call, value: 'call' }, { label: W.leave, value: 'leave' }], 'call');
+      const lines: L[] = [{ s: 'narrator', t: W[`${pick}Done${pick === 'call' && inPrison ? 'P' : ''}`] }];
       if (pick === 'fix' && a) lines.push({ s: a, t: by(p, W.seen, a), e: 'smile' });
       await story(lines);
       resolveWash(s, p, pick);

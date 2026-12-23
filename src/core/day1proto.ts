@@ -10,14 +10,18 @@
  * - テストの成績は「パズルの実績」として全員に公開する。全競技の強さ・信用・交渉力が分かった扱いにはしない。
  */
 import { heroAlt } from '../npc/heroAlt';
-import { addFriend, friendOf, FRIEND, keptTrust, rankToRespect } from './friendship';
+import { callS, twinCall } from '../npc/lineCtx';
+import { addFriend, friendOf, FRIEND, isTrueAlly, keptTrust, rankToRespect } from './friendship';
+import { isLover } from './lover';
+import { sameAlliance } from './bonds';
+import { heroHonestNpc } from './rival';
 import LINES from '../data/gate_lines.json';
 import LINES_EN from '../locales/en/data/gate_lines.json';
 import type { CharId, NpcId } from '../data/characters';
 import { NPC_BY_ID } from '../data/characters';
 import { getLang, t } from '../i18n/i18n';
 import { ASM_ENGINE, type AsmState } from '../matches/asm';
-import { CG_DEAL, dealOn, GATES, membersOf, payerOf, type CgState, type Gate } from '../matches/cg';
+import { CG_DEAL, dealOn, GATES, membersOf, payerOf, renewed, type CgState, type Gate } from '../matches/cg';
 import { drawDailyMains } from './lineup';
 import { loadMeta, saveMeta } from '../save/save';
 import { nextCinPast } from '../matches/cin';
@@ -26,7 +30,7 @@ import { newSlot } from './runner';
 import { activeDeals, adjustRel, aliveIds, fact, nameOf, publish } from './state';
 import type { GameState, MatchSlot } from './types';
 import { noteCoop, noteHeroGate } from './aftermath';
-import { matchTrust } from './wing';
+import { matchRel, matchTrust } from './wing';
 
 type LineKey = keyof (typeof LINES)['generic'];
 const TABLE = LINES as unknown as Record<string, Partial<Record<LineKey, string[]>>>;
@@ -43,7 +47,8 @@ export function gateLine(who: CharId, key: LineKey | string, vars: Record<string
   const tr = getLang() === 'ja' ? null : LINES_TR[getLang()];
   const list = tr?.[who]?.[k] ?? tr?.generic?.[k] ?? TABLE[who]?.[k] ?? TABLE.generic[k] ?? [''];
   const raw = heroAlt(list[Math.abs(pick) % list.length]);
-  return raw.replace(/\{(\w+)\}/g, (_, x: string) => String(vars[x] ?? ''));
+  const all = vars.name ? { ...vars, nameS: getLang() === 'ja' ? callS(who, String(vars.name)) : vars.name } : vars;
+  return twinCall(who, raw.replace(/\{(\w+)\}/g, (_, x: string) => String((all as typeof vars)[x] ?? '')));
 }
 
 // ---------------- アセンブルパズル ----------------
@@ -150,7 +155,7 @@ export function holdOrder(s: GameState): CharId[] {
 }
 
 /** 優先順位を競技の中で使う競技（同点を競技の順位の中で分ける）。結果の画面の注記は cgPrioritySplits で拾う */
-export const PRIO_INSIDE = ['cg', 'hs', 'ob', 'ct', 'cin', 'quest', 'ark', 'fh', 'cc', 'cq', 'ls', 'tb', 'wp', 'pk', 'fort'];
+export const PRIO_INSIDE = ['cg', 'hs', 'ob', 'ct', 'cin', 'quest', 'ark', 'fh', 'cc', 'cq', 'ls', 'tb', 'cbank', 'wp', 'park', 'pk', 'fort'];
 
 /** その日のクラウン・マッチの始めに渡す設定（クラウン・ゲートには同点時の優先順位を渡す） */
 /**
@@ -158,7 +163,36 @@ export const PRIO_INSIDE = ['cg', 'hs', 'ob', 'ct', 'cin', 'quest', 'ark', 'fh',
  * そのまま入れると DAY2 の主人公は全員から「普通より遠い人」になり、最初の議題に毎回上がる（12-11 の確認で見つけた）。
  * 他人（0）＝50（普通）、打ち解けた（50）＝75、親しい（80）＝90。仲の良さは庇ってもらいやすさにだけ効き、他人でも疑いは増えない。
  */
+/**
+ * クラウン・パーク（docs/park.md）：競技の中の打ち解け具合（0〜100。話してくれる量と、嘘の少なさに効く）。
+ * 主人公とは大会の友好度（恋人・真同盟・同盟は高い）、NPC どうしは今の関係から。honest は、主人公に嘘をつかない人（真同盟・恋人・アレン・ユリア）
+ */
+function parkOpts(s: GameState): Record<string, unknown> {
+  const ids = aliveIds(s);
+  const closeness = (a: CharId, b: CharId): number => {
+    const npc = a === 'hero' ? b : b === 'hero' ? a : null;
+    let v: number;
+    if (npc) v = isTrueAlly(s, npc) || isLover(s, npc) ? 95 : friendOf(s, npc);
+    else { const r = matchRel(s, a, b); v = 40 + r.like * 0.4 + (r.trust - 50) * 0.3 - r.hostility * 0.35; }
+    return Math.round(Math.max(0, Math.min(100, sameAlliance(s, a, b) ? Math.max(75, v) : v)));
+  };
+  return {
+    priority: [...(s.tiePriority ?? [])],
+    bank: Object.fromEntries(ids.map((id) => [id, s.actors[id].pieces])),
+    rel: Object.fromEntries(ids.map((a) => [a, Object.fromEntries(ids.filter((b) => b !== a).map((b) => [b, closeness(a, b)]))])),
+    honest: Object.fromEntries(ids.filter((id) => id !== 'hero' && (isTrueAlly(s, id) || isLover(s, id) || heroHonestNpc(id))).map((id) => [id, ['hero']])),
+  };
+}
 const arkHeroFriend = (v: number) => 50 + Math.max(0, Math.min(100, v)) * 0.5;
+/**
+ * クラウン・バンク：同点の優先順位・メダル（受付で払える分）・いまの仲（-1〜1）・主人公に嘘をつかない人（真同盟）。
+ * 友好度は 0〜19 が他人なので、0 をふつう（0）として、親しいほど庇われやすい・言葉が通りやすい。
+ */
+function cbankOpts(s: GameState): Record<string, unknown> {
+  const ids = aliveIds(s), each = <T>(f: (id: CharId) => T) => Object.fromEntries(ids.map((id) => [id, f(id)]));
+  const like = each((a) => Object.fromEntries(ids.filter((b) => b !== a).map((b) => [b, b === 'hero' ? friendOf(s, a) / 100 : a === 'hero' ? friendOf(s, b) / 100 : Math.max(-1, Math.min(1, (s.actors[a].rel[b]?.like ?? 0) / 100))])));
+  return { priority: [...(s.tiePriority ?? [])], bank: each((id) => s.actors[id].pieces), like, honest: [...(s.trueAllies ?? [])] };
+}
 export function mainOpts(s: GameState, matchId: string): Record<string, unknown> | undefined {
   // クラウン・ハイスト：同点・取り合いの優先順位と、開発者メニューで選んだ主人公の陣営（検証用。ふだんは乱数）
   // クラウン・アウトブレイク（DAY2 試作）：同点の優先順位と、開発者メニューで選んだ主人公の開始役職（検証用。ふだんは乱数）
@@ -168,6 +202,8 @@ export function mainOpts(s: GameState, matchId: string): Record<string, unknown>
   // クラウン・インサイト：同点の優先順位と、前の遊びまでに出たお題（同じお題を後回しにする。save の Meta.cinPast、2026-12-14）
   if (matchId === 'cin') return { priority: [...(s.tiePriority ?? [])], past: cinPast() };
   if (matchId === 'tb' || matchId === 'wp' || matchId === 'pk') return { priority: [...(s.tiePriority ?? [])], bank: Object.fromEntries(aliveIds(s).map(id => [id, s.actors[id].pieces])) };
+  if (matchId === 'park') return parkOpts(s);
+  if (matchId === 'cbank') return cbankOpts(s);
   if (matchId === 'ct' || matchId === 'fh' || matchId === 'cc' || matchId === 'cq' || matchId === 'ls' || matchId === 'fort') return { priority: [...(s.tiePriority ?? [])] };
   // 決勝：開発者メニューで 1 競技だけ試す時の印（ふだんは無い）
   if (matchId === 'fin') return s.flags.finOnly ? { only: s.flags.finOnly } : undefined;
@@ -263,6 +299,7 @@ export function applyGateSocial(state: GameState, s: CgState & { socialDone?: nu
     if (picks.hero) noteHeroGate(state, picks.hero);
     for (const o of s.offers.filter((x) => x.round === r)) {
       if (o.kind === 'propose') {
+        if (o.moved) continue; // 会議で決め直した約束は、後の決まりだけを数える
         const agreed = membersOf(o).filter((m) => m === o.from || o.replies[m] === 'yes');
         if (agreed.length < 2) continue;
         // 競技の後の生活につなげる記録（2 人ずつ。守り合った・どちらかが破った。core/aftermath.ts）
@@ -313,7 +350,7 @@ export function applyGateSocial(state: GameState, s: CgState & { socialDone?: nu
           adjustRel(state, payer, doer, paid ? D.relPaidBroke : { trust: -7, wary: 5, hostility: 2 });
         }
       }
-      if (o.kind === 'ask' && o.answer && o.answer !== 'secret' && GATES.includes(o.answer)) {
+      if (o.kind === 'ask' && o.answer && o.answer !== 'secret' && GATES.includes(o.answer) && !renewed(s.offers, o)) {
         const q = o.to[0];
         if (alive(o.from) && alive(q) && picks[q] !== o.answer) adjustRel(state, o.from, q, { trust: -3, wary: 2 });
       }

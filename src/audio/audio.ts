@@ -9,7 +9,7 @@ import bgmTable from '../data/bgm.json';
  */
 const BASE = import.meta.env.BASE_URL;
 
-export type BgmId = 'title' | 'opening' | 'introduction' | 'corridor' | 'room' | 'living' | 'living_room' | 'common' | 'lounge' | 'prison' | 'hidden' | 'match_main' | 'match_prison' | 'elimination' | 'ending'
+export type BgmId = 'title' | 'opening' | 'introduction' | 'corridor' | 'room' | 'living' | 'living_room' | 'common' | 'lounge' | 'prison' | 'hidden' | 'match_main' | 'match_prison' | 'elimination'
   /** 談話室・玄関ホール（2026-12-05、遊戯室・書斎と同じ曲だったのを分けた） */
   | 'talk_room' | 'entrance_hall'
   /** 書斎（2026-12-19、ルール説明と同じ Sparkle だったのを分けた） */
@@ -134,6 +134,24 @@ export const SE = {
   arkcWarn: ['arkc_warn'],
   arkcWinBlack: ['arkc_win_black'],
   arkcWinWhite: ['arkc_win_white'],
+  // 決勝の3競技（2026-12-23、tools/se/fin_se.py で作った自作の音、仮。docs/fin.md）
+  finDrop: ['fin_drop'],
+  finDrop2: ['fin_drop2'],
+  finLift: ['fin_lift'],
+  finBolt: ['fin_bolt'],
+  finDial: ['fin_dial'],
+  finGear: ['fin_gear'],
+  finVault: ['fin_vault'],
+  finCloth: ['fin_cloth'],
+  finRoar: ['fin_roar'],
+  finClash: ['fin_clash'],
+  finFall: ['fin_fall'],
+  finCrown: ['fin_crown'],
+  finMirror: ['fin_mirror'],
+  finChain: ['fin_chain'],
+  finGo: ['fin_go'],
+  finBuzz: ['fin_buzz'],
+  finBuzz2: ['fin_buzz2'],
   // アークの部屋の仕掛け・知らせる・狙う・役職の開示（2026-12-23、tools/se/ark_gadget_se.py で作った自作の音、仮）
   arkgStart: ['arkg_start'],
   arkgRadar: ['arkg_radar'],
@@ -195,6 +213,10 @@ export const SE = {
   lsBreaker: ['ls_breaker'],
   // 12-15 ステージの異変の警報（Claude が合成。施設の拡声器の2音）
   lsAlarm: ['ls_alarm'],
+  // ゲージの上がり下がりの大画面（2026-12-23 本人「上昇と減少の SE を入れてほしい」、tools/se/ls_gauge_se.py で作った自作の音）
+  lsUp: ['ls_up1', 'ls_up2', 'ls_up3'],
+  lsDown: ['ls_down1', 'ls_down2', 'ls_down3'],
+  lsLow: ['ls_low'],
   // トラップ・ボックス（2026-12-17、tools/se/tb_se.py で作った自作の音、仮）。本人「必要な SE をすべて」。
   // 札を選ぶ・配る・試合の勝ち負けは今ある音（cardSlide・shuffle・card・fhxWin・fhxLose）を使う
   tbxAsk: ['tbx_ask'],
@@ -211,6 +233,16 @@ export const SE = {
   tbxRoleS: ['tbx_role_s'],
   tbxDeclare: ['tbx_declare'],
   tbxBusted: ['tbx_busted'],
+  // クラウン・ホールデム（2026-12-24、tools/se/pk_se.py で作った自作の音、仮）
+  pkxRound: ['pkx_round'],
+  pkxKnock: ['pkx_knock'],
+  pkxSlam: ['pkx_slam'],
+  pkxAllin: ['pkx_allin'],
+  pkxGain: ['pkx_gain'],
+  pkxFlip: ['pkx_flip'],
+  pkxHeart: ['pkx_heart'],
+  pkxWin: ['pkx_win'],
+  pkxPop: ['pkx_pop'],
   // 鍵の受け渡しの演出（2026-12-23）：鍵が真ん中で止まる・大事な受け渡しの溜め・受け取った顔が出る
   tbxHold: ['tbx_hold'],
   tbxHoldLong: ['tbx_hold_long'],

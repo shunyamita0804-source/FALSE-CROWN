@@ -9,7 +9,7 @@
     "table": { "img": "props/prison/table_4seat", "x": 907, "w": 296 },
     "bench_upper": { "img": "props/prison/bench_upper_rear_4seat", "x": 937, "w": 236, "fg": { "img": "props/prison/bench_upper_foreground_4seat", "depth": 740 } },
     "bench_lower": { "img": "props/prison/bench_lower_rear_4seat", "x": 937, "w": 236, "fg": { "img": "props/prison/bench_lower_foreground_4seat", "depth": 875 } },
-    "dice_cup": { "x": 1053 },
+    "dice_cup": { "x": 1035 },
     "cell_01_bed": { "x": 540 },
     "shadow_cell_01_bed": { "x": 537 },
     "cell_02_bed": { "x": 870 },
@@ -41,7 +41,7 @@
     { "id": "cell_plate_3", "img": "props/prison/cell_plate_3", "x": 1360, "y": 396, "w": 30, "h": 30, "depth": 566 },
     { "id": "cell_plate_4", "img": "props/prison/cell_plate_4", "x": 1730, "y": 396, "w": 30, "h": 30, "depth": 566 },
     { "id": "esc_guard_door", "img": "props/prison/guard_door_closed", "x": 2128, "y": 184, "w": 180, "h": 212, "depth": 380, "door": { "open": "props/prison/guard_door_open", "closed": "props/prison/guard_door_closed", "initial": "closed", "closedPoly": [], "flag": "escDoor" } },
-    { "id": "esc_candle", "img": "ui/escape/esc_candle_dish", "x": 194, "y": 372, "w": 44, "h": 44, "depth": 481, "door": { "open": "props/prison/esc_none", "closed": "ui/escape/esc_candle_dish", "initial": "closed", "closedPoly": [], "flag": "escCandle" } },
+    { "id": "esc_candle", "img": "ui/escape/esc_candle_dish", "x": 196, "y": 371, "w": 40, "h": 35, "depth": 481, "door": { "open": "props/prison/esc_none", "closed": "ui/escape/esc_candle_dish", "initial": "closed", "closedPoly": [], "flag": "escCandle" } },
     { "id": "esc_cell_hole", "img": "props/prison/esc_none", "x": 672, "y": 137, "w": 114, "h": 110, "depth": 228, "door": { "open": "props/prison/esc_cell_hole", "closed": "props/prison/esc_none", "initial": "closed", "closedPoly": [], "flag": "escHole" } },
     { "id": "esc_cell_cloth", "img": "props/prison/esc_none", "x": 663, "y": 146, "w": 129, "h": 102, "depth": 228.5, "door": { "open": "props/prison/esc_cell_cloth", "closed": "props/prison/esc_none", "initial": "closed", "closedPoly": [], "flag": "escHoleCovered" } }
   ],

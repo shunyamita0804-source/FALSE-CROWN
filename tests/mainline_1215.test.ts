@@ -12,19 +12,19 @@ import { scheduleFor } from '../src/data/config';
 import { PLAY_LIMIT_LAST_DAY } from '../src/config/playLimit';
 import { freshState } from './helpers';
 
-describe('DAY6 クラウン・テリトリーの本編入り（2026-12-15）', () => {
-  it('新しい大会は DAY6＝クラウン・テリトリー、遊べる日の上限は DAY6 の夜まで', () => {
-    for (let seed = 1; seed <= 10; seed++) expect(mainOf(useNewDay1(freshState(seed)), 6)).toBe('ct');
-    expect(PLAY_LIMIT_LAST_DAY).toBeGreaterThanOrEqual(6);
+describe('DAY6 の本編（2026-12-15 テリトリー → 2026-12-23 クラウン・バンク）', () => {
+  it('新しい大会は DAY6＝クラウン・バンク、遊べる日の上限は DAY6 の夜より先', () => {
+    for (let seed = 1; seed <= 10; seed++) expect(mainOf(useNewDay1(freshState(seed)), 6)).toBe('cbank');
+    expect(PLAY_LIMIT_LAST_DAY ?? Infinity).toBeGreaterThanOrEqual(6);
   });
-  it('CPU だけで DAY1 から DAY7 の朝まで：DAY6 は 7 人・1 卓のテリトリーで、下位が奈落棟へ・1 人脱落', async () => {
+  it('CPU だけで DAY1 から DAY7 の朝まで：DAY6 は 7 人のクラウン・バンクで、下位が奈落棟へ・1 人脱落', async () => {
     let reached = 0;
     for (let seed = 1; seed <= 6 && reached < 1; seed++) {
       const s = useNewDay1(freshState(seed));
       if (!(await autoAdvance(s, 7, 'morning'))) continue;
       reached++;
       const d6 = s.history.find((r) => r.day === 6)!;
-      expect(d6.main).toBe('ct');
+      expect(d6.main).toBe('cbank');
       expect(d6.mainRanking.length).toBe(scheduleFor(6).players);
       expect(d6.prisonRanking.length).toBe(scheduleFor(6).prison);
       expect(d6.eliminated.length).toBe(1);

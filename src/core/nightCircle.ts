@@ -9,6 +9,7 @@
  * どれも 1 晩に 1 回ずつ（訪問は相手ごとに 1 回）。大きな出来事（ナイト・ブラフ等）が起きている部屋・時間には起きない。
  * 台詞は data/night_circle.json（声なし）、流れは app/nightCircle.ts。結果を決め打ちしない（札は種から、NPC の読みは性格から）。
  */
+import { heroChanged } from './heroBath';
 import { heroAlt } from '../npc/heroAlt';
 import data from '../data/night_circle.json';
 import { HIDDEN, type CharId, type NpcId } from '../data/characters';
@@ -71,14 +72,14 @@ export function wearingNight(s: GameState, id: CharId): boolean {
 
 /**
  * 主人公が部屋着でいるか（2026-12-21 本人「じゃあ全部作ろう」。それまで主人公だけ夜も昼の服で歩いていた）。
- * NPC と同じ決まり：生活棟にいて、夜のシャワーを浴びたら（bathed:<日>:hero）、消灯後は浴びていなくても。奈落棟は着替えない。
+ * NPC と同じ決まり：生活棟にいて、着替えを取ってシャワーを浴びたら（core/heroBath.ts、2026-12-23 本人）、消灯後は浴びていなくても。奈落棟は着替えない。
  * 絵は characters/<主人公の絵のフォルダ>/night_a/。絵が無い職業は昼の服のまま（FieldScene.folderOf）
  */
 export function heroWearingNight(s: GameState): boolean {
   const a = s.actors.hero;
   if (!a || a.house === 'prison') return false;
   if (s.phase === 'curfew') return true;
-  return s.phase === 'night' && !!s.flags[`bathed:${s.day}:hero`];
+  return s.phase === 'night' && heroChanged(s);
 }
 
 /** NPC が輪に集まりに行く時間か（棟ごと。奈落棟は部屋着に着替えないので時刻だけ） */

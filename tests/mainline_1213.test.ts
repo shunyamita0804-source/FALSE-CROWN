@@ -41,7 +41,7 @@ describe('DAY4・DAY5 の本編入り（2026-12-13）', () => {
     expect(t('eng.ls.sub')).toBe('～極寒の生存～');
   });
   it('遊べる日の上限は DAY5 の夜より先（12-15 に DAY6 へ。tests/mainline_1215.test.ts）', () => {
-    expect(PLAY_LIMIT_LAST_DAY).toBeGreaterThanOrEqual(5);
+    expect(PLAY_LIMIT_LAST_DAY ?? Infinity).toBeGreaterThanOrEqual(5);
   });
   it('DAY3 の夜で止まった既存セーブは、DAY4 を四択の回廊からラスト・サバイバルへ差し替える', () => {
     const s = oldSave(3);

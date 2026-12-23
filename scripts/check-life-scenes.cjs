@@ -24,6 +24,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   for (const n of ['断る', '会話を終える', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await W(300); } }
   await page.evaluate(({ DA, MI, FE }) => {
     const { G, sim } = window.__fc; const s = G.state; s.phaseLeft = 1e9;
+    s.drama = { queue: [], count: {}, log: [], victims: [], clues: [], proof: 0, endAt: 1e15 }; // 揉め事の場面（くじ引き）が、同じ部屋で先に始まらないように
     s.day = 2; s.phase = 'house'; s.flags['tour:living'] = s.flags['tour:prison'] = true;
     for (const a of Object.values(s.actors)) { a.goal = undefined; a.path = []; a.route = []; a.step = undefined; a.busyUntil = 1e15; a.nextThink = 1e15; a.talkCd = { hero: 1e15 }; if (a.id !== 'hero') { a.alive = true; a.house = 'living'; } }
     sim.standAll(s);
@@ -135,10 +136,10 @@ const { newPhoneContext } = require('./iphone.cjs');
   });
   await W(700);
   await shot('scenes_09_gather_talk');
-  const giftB = page.getByRole('button', { name: '差し入れを渡す', exact: true });
+  const giftB = page.getByRole('button', { name: /^差し入れを渡す/ }); // 1 つだけの時は「差し入れを渡す（品の名前）」で、選ばずに渡す
   check('集合中の会話に「差し入れを渡す」', (await giftB.count()) > 0);
   const f4 = await page.evaluate(() => window.__fc.G.state.friend.npc_03_kurose);
-  if (await giftB.count()) { await giftB.first().tap(); await W(400); await page.getByRole('button', { name: /ショートケーキ/ }).first().tap(); await W(700); }
+  if (await giftB.count()) { await giftB.first().tap(); await W(1100); }
   const t6 = await body();
   await shot('scenes_10_gather_gift');
   const f5 = await page.evaluate(() => window.__fc.G.state.friend.npc_03_kurose);

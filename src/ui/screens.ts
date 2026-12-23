@@ -14,17 +14,20 @@ import { knockWhoAt } from '../core/wcKnock';
 import { CHANNEL, fullUnlocked, Purchase } from '../app/entitlement';
 import { shopScreen } from './register';
 import { zukanScreen } from './zukan';
+import { medalIssued } from '../core/rescue';
 import { ENDINGS, G, phaseName, type RankingView, type StoryLine } from '../app/game';
 import { BGM, BGM_CREDITS, Sound } from '../audio/audio';
 import { clockMinutes, fmtClock, nextSchedule, skipTargets } from '../core/clock';
 import { activeDeals, nameOf, shortName } from '../core/state';
+import { isFinalDay } from '../core/tournament';
 import { dueText, requestLabel, requests } from '../core/bonds';
 import { noticeButton, updateNoticeBadge } from './notices';
 import { boardTexts } from '../core/rescue';
 import { dayResults } from '../core/selfrecord';
+import { isRankingLine, logByDay, logRows, logText } from '../core/logview';
 import { renderFloorPlan, resetFloorPlan } from './floorplan';
 import type { GameState } from '../core/types';
-import { NPC_BY_ID, NPC_IDS, type CharId, type NpcId } from '../data/characters';
+import { NPC_BY_ID, NPC_IDS, twinOf, type CharId, type NpcId } from '../data/characters';
 import { scheduleFor } from '../data/config';
 import { mainOf, prisonOf } from '../core/lineup';
 import guideJson from '../data/match_guide.json';
@@ -46,11 +49,16 @@ import { ceremonyScreen } from './ceremony';
 import { openRelationDetail, renderRelations } from './relations';
 import { renderSelfRecord } from './abilitychart';
 import { renderItems } from './items';
+import { nbIcon, type NbIcon } from './nbicons';
+import { hudMatchSub } from './hudsub';
+import './notebook.css';
 import { hasOddNotes, renderOddTab } from './backgames';
 import { isLegacyLayout } from '../story/backgames';
 import { isReply, noteTurn, reactionFits } from '../audio/turn';
 import { lineClip, playExprVoice, playHitokoto, playVoice, resetVoiceHistory, setVoiceHero, sourceOf, voiceClip } from '../audio/voice';
 import { hkEmo, hkSlot } from '../npc/hitokotoTier';
+import { twinCall } from '../npc/lineCtx';
+import { twinAlt } from '../npc/heroAlt';
 import { readMs } from './voicetut';
 import { partsVoice, type PartsVoice } from './voiceParts';
 import { introLine } from '../core/introduction';
@@ -61,9 +69,11 @@ import { cheerColumn, cheerUpdate } from './cheer';
 /** 参加者以外の話し手（オープニングの脇役など。data/opening.json の extras）。voiceOnly の人は絵を出さない */
 const EXTRAS = (openingJson as { extras: Record<string, { name: string; en: string; voiceOnly?: boolean }> }).extras;
 import { loadImage } from './loading';
-import { bgUrl, day12, day12Url, emblemUrl, face, fieldArt, fxBanner, icon, logoUrl, portraitUrl, rankMark, setBust, setHeroGender } from './art';
+import { bgUrl, day12, day12Url, emblem, emblemUrl, face, fieldArt, fxBanner, icon, logoUrl, portraitUrl, rankMark, setBust, setHeroGender } from './art';
 import { alertDialog, append, button, choose, clear, closablePanel, closeLayer, closeX, confirmDialog, h, openLayer, panel, toast, type Child, type Layer, setRichText } from './dom';
 import { oneLineParts } from './lineSeq';
+import { isStoryEnding } from '../core/ending';
+import { storyEnding } from './ending';
 import { lieTag } from './lietag';
 
 const GUIDE = Object.fromEntries((guideJson as { id: string; goal: string; practice: string; attention: string }[]).map((g) => [g.id.toLowerCase(), g]));
@@ -219,8 +229,10 @@ export function showCg(url: string): () => void {
 /** オブザーバーが話している間、姿を映す館内のスクリーン（ゲームホールの壇の後ろ、生活棟リビングの壁） */
 const OBSERVER_SCREENS = ['main_arena', 'dining'];
 
-export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string; cg?: boolean; noBust?: boolean; keepBust?: boolean | string; onSkip?: () => void; plainHk?: boolean } = {}): Promise<void> {
+export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string; cg?: boolean; noBust?: boolean; keepBust?: boolean | string; onSkip?: () => void; plainHk?: boolean; over?: boolean } = {}): Promise<void> {
   if (!lines.length) return Promise.resolve();
+  // 双子は、文に入った「〇〇さん」をお互いの呼び方（お姉様・呼び捨て）に直して出す
+  if (getLang() === 'ja') lines = lines.map((l) => (twinOf(l.speaker) ? { ...l, text: twinCall(l.speaker, twinAlt(l.text)) } : l));
   return new Promise((resolve) => {
     let layer: Layer;
     let i = 0;
@@ -379,7 +391,7 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
     const bg = opts.bg ? bgUrl(opts.bg) : null;
     // 台詞送りは画面のどこを押してもよい（2026-12-06 本人の実機「会話のウィンドウを押すしかなく左手で押さないといけないのがストレス」）。
     // スキップのボタンだけは送りに数えない
-    const el = h('div', { class: `overlay ${bg ? 'solid story-bg' : G.fieldVisible || opts.cg ? 'clear' : 'solid'}${opts.cg ? ' on-cg' : ''} dlg-screen tap-next`, style: bg ? `background-image:url("${bg}")` : '', onclick: (e: MouseEvent) => { if (!(e.target as HTMLElement).closest('.dlg-skip')) next(); } }, portrait, box, lines.length > 1 || opts.onSkip ? h('div', { class: 'dlg-skip' }, button(t('common.skip'), () => { opts.onSkip?.(); done(); }, { small: true, kind: 'ghost' })) : null);
+    const el = h('div', { class: `overlay ${bg ? 'solid story-bg' : G.fieldVisible || opts.cg || opts.over ? 'clear' : 'solid'}${opts.cg ? ' on-cg' : ''} dlg-screen tap-next`, style: bg ? `background-image:url("${bg}")` : '', onclick: (e: MouseEvent) => { if (!(e.target as HTMLElement).closest('.dlg-skip')) next(); } }, portrait, box, lines.length > 1 || opts.onSkip ? h('div', { class: 'dlg-skip' }, button(t('common.skip'), () => { opts.onSkip?.(); done(); }, { small: true, kind: 'ghost' })) : null);
     show();
     layer = openLayer(el, { pausesClock: true, name: 'story', onCancel: () => next(), onKey: (k) => (k === 'a' ? (next(), true) : false) });
   });
@@ -398,6 +410,7 @@ export function showInspect(text: string): Promise<void> {
     let parts = [text];
     let pi = 0;
     const next = () => {
+      Sound.se('click');
       if (pi + 1 < parts.length) { pi++; textEl.textContent = parts[pi]; return; }
       done();
     };
@@ -426,6 +439,7 @@ export function hudMatch(el: HTMLElement | null): void {
   hudEls!.phase.style.display = el ? 'none' : '';
   cell.classList.toggle('has-match', !!el);
   if (el) cell.append(el);
+  if (!el) hudMatchSub(cell.parentElement, null);
 }
 
 export function hudShow(v: boolean): void {
@@ -477,7 +491,7 @@ export function hudShow(v: boolean): void {
         h('div', { class: 'hud-cell' }, day, icon('timer'), timer, pcBox),
         h('div', { class: 'hud-cell' }, phase),
         h('div', { class: 'hud-cell' }, icon('map'), room),
-        h('div', { class: 'hud-cell fill hud-menu' }, skip, noticeButton(), button([icon('notebook'), t('hud.menu')], () => G.openMenu(), { small: true })),
+        h('div', { class: 'hud-cell fill hud-menu' }, skip, noticeButton(), button([icon('notebook'), t('hud.menu')], () => G.openMenu(), { small: true, cls: 'hud-book' })),
       ),
     ),
     logBox, prompt, pad, act, cheer,
@@ -621,12 +635,13 @@ export function openMenu(initial: Tab = 'status'): void {
     const cur = groupOf(tab);
     lastSub[cur] = tab;
     for (const g of ['match', 'people', 'promise', 'map'] as Group[]) {
-      tabs.append(h('button', { class: `tab${cur === g ? ' on' : ''}`, type: 'button', onclick: () => { tab = lastSub[g] ?? subTabs(g)[0]; Sound.se('page'); render(); } }, icon(GROUP_ICONS[g]), t(`nb.g.${g}`)));
+      tabs.append(h('button', { class: `tab${cur === g ? ' on' : ''}`, type: 'button', onclick: () => { tab = lastSub[g] ?? subTabs(g)[0]; Sound.se('page'); render(); } }, icon(GROUP_ICONS[g]), h('span', null, t(`nb.g.${g}`))));
     }
     tabs.append(h('div', { class: 'spacer' }), h('button', { class: `tab tab-gear${cur === 'system' ? ' on' : ''}`, type: 'button', 'aria-label': t('menu.system'), title: t('menu.system'), onclick: () => { tab = 'system'; Sound.se('page'); render(); } }, icon(GROUP_ICONS.system)));
     const list = subTabs(cur);
-    if (list.length > 1) for (const k of list) subs.append(h('button', { class: `nb-sub${tab === k ? ' on' : ''}`, type: 'button', 'aria-pressed': String(tab === k), onclick: () => { tab = k; Sound.se('page'); render(); } }, t(`menu.${k}`)));
+    if (list.length > 1) for (const k of list) subs.append(h('button', { class: `nb-sub${tab === k ? ' on' : ''}`, type: 'button', 'aria-pressed': String(tab === k), onclick: () => { tab = k; Sound.se('page'); render(); } }, nbIcon(k as NbIcon), h('span', null, t(`menu.${k}`))));
     clear(body);
+    body.dataset.tab = tab;
     append(body, renderTab(s, tab, close, render));
     // 説明文は「？」を押した時だけ出す（一覧を広く見せる。本人の要望 2026-11-30）
     const notes = [...body.querySelectorAll<HTMLElement>('.nb-note')];
@@ -651,23 +666,24 @@ function renderTab(s: GameState, tab: Tab, close: () => void, rerender: () => vo
       const alive = Object.values(s.actors).filter((a) => a.alive);
       const main = CATALOG.find((c) => c.id === mainOf(s, s.day));
       // 数字の札（DAY1〜2 UI 第2便 status_number_plaque）：所持メダル・生存人数・所属の棟
-      const plaque = (label: string, value: Child) => h('div', { class: 'st-plaque' }, h('small', null, label), h('b', null, value));
+      const plaque = (ic: Child, label: string, value: Child) => h('div', { class: 'st-plaque' }, h('span', { class: 'st-pic' }, ic), h('div', { class: 'st-ptext' }, h('small', null, label), h('b', null, value)));
+      const mainId = mainOf(s, s.day);
+      const rows = logByDay(logRows(s.log, 24));
       return [
         h('div', { class: 'st-plaques' },
-          plaque(t('status.pieces'), String(hero.pieces)),
-          plaque(t('status.aliveLabel'), String(alive.length)),
-          plaque(t('status.house'), t(hero.house === 'prison' ? 'house.prison' : hero.house === 'living' ? 'house.living' : 'house.none'))),
-        h('div', { class: 'row', style: 'gap:16px;align-items:flex-start' },
+          plaque(icon('piece_gold'), t('status.pieces'), String(hero.pieces)),
+          plaque(icon('alive'), t('status.aliveLabel'), String(alive.length)),
+          plaque(icon(hero.house === 'prison' ? 'prison' : 'key_old'), t('status.house'), t(hero.house === 'prison' ? 'house.prison' : hero.house === 'living' ? 'house.living' : 'house.none'))),
+        h('div', { class: 'st-me' },
           face('hero', 'lg'),
-          h('div', { class: 'col grow', style: 'gap:6px' },
-            h('div', { class: 'gold', style: 'font-size:1.2em' }, s.hero.name),
-            h('div', null, `DAY ${s.day}　${phaseName(s.phase)}`),
-            h('div', null, t('status.today', { name: MATCHES[mainOf(s, s.day)]?.name || main?.name || '', n: sch.prison })),
+          h('div', { class: 'col grow', style: 'gap:4px' },
+            h('div', { class: 'st-name' }, h('b', { class: 'gold' }, s.hero.name), h('span', null, `DAY ${s.day}　${phaseName(s.phase)}`)),
+            h('div', { class: 'st-today' }, emblem(mainId, 'st-emblem'), h('small', { class: 'dim' }, t('status.todayLabel')), h('b', null, MATCHES[mainId]?.name || main?.name || ''), h('span', { class: 'tag' }, t('status.cutLabel', { n: sch.prison }))),
             h('div', { class: 'dim small' }, t('status.rule')),
           ),
         ),
         h('h4', { class: 'gold' }, t('status.log')),
-        ...s.log.slice(-14).reverse().map((l) => h('div', { class: 'logline' }, `DAY${l.day}　${l.text}`)),
+        ...(rows.length ? rows.map((d) => h('div', { class: 'st-day' }, h('span', { class: 'st-dayno' }, `DAY ${d.day}`), h('div', { class: 'st-lines' }, ...d.lines.map((x) => h('div', { class: 'logline' }, x))))) : [h('div', { class: 'dim small' }, t('status.logEmpty'))]),
       ];
     }
     case 'record':
@@ -705,7 +721,7 @@ function renderTab(s: GameState, tab: Tab, close: () => void, rerender: () => vo
         const sights = about.filter((x) => x.info.tags.includes('sighting'));
         const rumors = about.filter((x) => !facts.includes(x) && !sights.includes(x));
         const lines = (list: typeof about, cls: string, label: string) => list.slice(-3).map((x) => h('div', { class: 'small rel-line' }, h('span', { class: `tag ${cls}` }, label), ' ', x.info.text, lieTag(s, x.info.id)));
-        return h('div', { class: 'entry row', style: 'gap:12px;align-items:flex-start' }, h('div', { class: 'col', style: 'gap:6px;align-items:center' }, face(id), abilityButton(id)), gaugeEl,
+        return h('div', { class: 'entry pp-row' }, h('div', { class: 'col', style: 'gap:6px;align-items:center' }, face(id), abilityButton(id)), gaugeEl,
           h('div', { class: 'col grow', style: 'gap:2px' },
             h('div', null, h('b', null, def.name), '　', h('span', { class: 'dim small' }, met ? `${def.age}${t('people.age')}・${jobText(def.id, def.job)}` : t('people.unmet')),
               a.alive ? (a.house ? h('span', { class: `tag ${a.house === 'living' ? 'living' : ''}` }, t(a.house === 'prison' ? 'house.prison' : 'house.living')) : null) : h('span', { class: 'tag' }, t('people.out', { day: a.eliminatedDay ?? 0 }))),
@@ -721,7 +737,7 @@ function renderTab(s: GameState, tab: Tab, close: () => void, rerender: () => vo
       // 約束カード：相手の顔・中身・期限・状況。貸し借りは返済の状況（延滞）まで。計略の依頼は「誰が何を引き受けたか」
       const mine = s.deals.filter((d) => d.from === 'hero' || d.to === 'hero');
       const reqs = requests(s).filter((q) => q.client === 'hero');
-      if (!mine.length && !reqs.length) return [h('div', { class: 'dim' }, t('deals.none'))];
+      if (!mine.length && !reqs.length) return [h('div', { class: 'nb-empty' }, nbIcon('deals', 'nb-empty-ic'), h('b', null, t('deals.none')), h('span', { class: 'dim small' }, t('deals.emptyHint')))];
       // 状態の印（DAY1〜2 UI 納品）：有効・引き受け中＝待ち、延滞、成功・履行、破棄・不成立・期限切れ＝失敗、取消・取りやめ
       const ST: Record<string, string> = { active: 'pending', pending: 'pending', overdue: 'overdue', fulfilled: 'success', success: 'success', broken: 'failed', failed: 'failed', expired: 'failed', refused: 'cancelled', cancelled: 'cancelled' };
       const stMark = (st: string) => { const k = ST[st] ?? 'pending'; const el = day12(`status_${k}`, 'pc-status'); if (el) el.dataset.st = k; return el; };
@@ -737,14 +753,14 @@ function renderTab(s: GameState, tab: Tab, close: () => void, rerender: () => vo
         h('div', { class: 'small' }, t('req.pendingLine', { name: shortName(s, q.agent), target: shortName(s, q.target), what: requestLabel(q.kind) })),
         h('div', { class: 'small dim' }, `DAY${q.day}　${t(q.successFee ? (q.paid !== undefined ? 'req.paidLine' : 'req.feeLine') : 'req.payLine', { n: q.paid ?? q.pay })}`, q.result ? `　${q.result}` : ''),
       ], q.status));
-      return [h('div', { class: 'dim small' }, t('deals.cardNote')), ...reqCards, ...dealCards];
+      return [h('div', { class: 'dim small' }, t('deals.cardNote')), h('div', { class: 'pc-grid' }, ...reqCards, ...dealCards)];
     }
     case 'info': {
       const list = Object.entries(hero.knows).map(([id, k]) => ({ info: s.infos[id], k })).filter((x) => x.info && x.info.kind !== 'result').sort((a, b) => b.k.day - a.k.day);
-      if (!list.length) return [h('div', { class: 'dim' }, t('info.none'))];
-      return [h('div', { class: 'dim small nb-note' }, t('info.note')), ...list.map(({ info, k }) => h('div', { class: 'entry' },
+      if (!list.length) return [h('div', { class: 'nb-empty' }, nbIcon('info', 'nb-empty-ic'), h('b', null, t('info.none')), h('span', { class: 'dim small' }, t('info.emptyHint')))];
+      return [h('div', { class: 'dim small nb-note' }, t('info.note')), ...list.map(({ info, k }) => h('div', { class: 'entry nb-info' },
         h('span', { class: `tag ${k.from === 'self' || k.from === 'public' ? 'fact' : ''}` }, k.from === 'self' ? t('info.self') : k.from === 'public' ? t('info.public') : t('info.heard', { name: shortName(s, k.from) })),
-        ' ', `DAY${k.day}　`, info.text, lieTag(s, info.id)))];
+        h('span', { class: 'dim small nb-day' }, `DAY ${k.day}`), h('span', { class: 'grow' }, info.text, lieTag(s, info.id))))];
     }
     case 'history': {
       // 大会の記録：日ごとに、出た競技の順位・報酬・その日の記録（本人の要望 2026-11-30：DAY1・DAY2 の成績やログを見たい）
@@ -762,20 +778,39 @@ function renderTab(s: GameState, tab: Tab, close: () => void, rerender: () => vo
       if (d.reward !== null) extra.push(h('div', { class: 'small' }, t('history.reward', { n: d.reward })));
       if (d.eliminated.length) extra.push(h('div', { class: 'small' }, t('history.out', { names: d.eliminated.map(nm).join(t('eng.listSep')) })));
       const board = boardTexts(s).filter((b) => b.day === pick);
+      const lines = [...new Set([...board.map((b) => b.text), ...d.log.map((l) => l.text)].filter((x) => !games.length || !isRankingLine(x)).map(logText))].filter(Boolean);
       return [pills,
         ...(games.length ? games : [h('div', { class: 'dim small' }, t('history.noGames'))]),
         ...extra,
         h('h4', { class: 'gold' }, t('history.logTitle')),
-        ...(d.log.length || board.length ? [...board.map((b) => h('div', { class: 'logline' }, b.text)), ...d.log.map((l) => h('div', { class: 'logline' }, l.text))] : [h('div', { class: 'dim small' }, t('history.noLog'))])];
+        // 順位の行は、上の競技の札と同じ中身なので出さない。同じ文は 1 行にまとめる
+        ...(lines.length ? lines.map((x) => h('div', { class: 'logline' }, x)) : [h('div', { class: 'dim small' }, t('history.noLog'))])];
     }
     case 'rules': {
       // 今日の競技を先に、そのあと前の日の競技（いつでも見直せるように）
-      const days = Array.from({ length: s.day }, (_, i) => s.day - i);
-      const ids = [...new Set(days.flatMap((d) => [mainOf(s, d), prisonOf(s, d)]))].filter((x): x is string => !!x && x !== 'hold' && isImplemented(x));
-      return [button([icon('help'), t('rules.ceremony')], () => void ceremonyScreen({ review: true }), { small: true }), h('div', { class: 'text' }, t('rules.core')), ...ids.map((id) => h('div', { class: 'entry' }, h('div', { class: 'row', style: 'gap:10px;align-items:center' }, h('b', { class: 'gold grow' }, MATCHES[id].name),
-        // いつでも説明を見直せる（音声付きの説明は声つき、それ以外は図と練習）
-        hasGuide(id) ? button([icon('help'), t('rules.replayTut')], () => void (reviewVoiced(id, sceneFor(id)) ?? tutorialScreen(id, { scene: sceneFor(id) })), { small: true, cls: 'nb-tut' }) : null), ...MATCHES[id].rules.map((r) => h('div', { class: 'small', style: 'margin-top:4px' }, `・${r}`)))),
-        h('div', { class: 'entry' }, h('b', { class: 'gold' }, TIEBREAK.name), ...TIEBREAK.rules.map((r) => h('div', { class: 'small', style: 'margin-top:4px' }, `・${r}`)))];
+      const list: { id: string; day: number; kind: 'crown' | 'abyss' }[] = [];
+      for (let d = s.day; d >= 1; d--) for (const [kind, id] of [['crown', mainOf(s, d)], ['abyss', prisonOf(s, d)]] as const) {
+        if (id && id !== 'hold' && isImplemented(id) && !list.some((x) => x.id === id)) list.push({ id, day: d, kind });
+      }
+      const ruleCard = (name: string, ruleLines: string[], o: { mark?: Child; tags?: Child[]; tut?: Child; open: boolean }) => {
+        const bodyEl = h('div', { class: 'nbr-body' }, h('ul', null, ruleLines.map((x) => h('li', null, x))));
+        const lbl = h('span', null, t(o.open ? 'rules.less' : 'rules.more'));
+        const card = h('div', { class: `nbr-card${o.open ? ' open' : ''}` });
+        const more = h('button', { class: 'nb-sub nbr-more', type: 'button', 'aria-expanded': String(o.open), onclick: () => { const on = card.classList.toggle('open'); more.setAttribute('aria-expanded', String(on)); lbl.textContent = t(on ? 'rules.less' : 'rules.more'); Sound.se('page'); } }, lbl);
+        append(card, [h('div', { class: 'nbr-head' }, h('span', { class: 'nbr-mark' }, o.mark ?? icon('help')), h('div', { class: 'nbr-name' }, h('div', { class: 'nbr-tags' }, ...(o.tags ?? [])), h('b', { class: 'gold' }, name)), o.tut ?? null, more), bodyEl]);
+        return card;
+      };
+      return [
+        h('div', { class: 'nbr-core' }, h('div', { class: 'text' }, t('rules.core')), button([icon('help'), t('rules.ceremony')], () => void ceremonyScreen({ review: true }), { small: true })),
+        ...list.map(({ id, day, kind }) => ruleCard(MATCHES[id].name, MATCHES[id].rules, {
+          // 紋章の絵がまだ無い競技（砦・決勝）は、種別の印で代える
+          mark: emblem(id, 'nbr-emblem') ?? (kind === 'crown' ? day12('record_kind_main', 'nbr-emblem') : null) ?? undefined,
+          tags: [h('span', { class: 'tag' }, t('rules.day', { n: day })), h('span', { class: `tag nbr-${kind}` }, t(isFinalDay(day) ? 'rules.final' : `rules.${kind}`)), day === s.day ? h('span', { class: 'tag fact' }, t('rules.today')) : null],
+          // いつでも説明を見直せる（音声付きの説明は声つき、それ以外は図と練習）
+          tut: hasGuide(id) ? button([icon('help'), t('rules.replayTut')], () => void (reviewVoiced(id, sceneFor(id)) ?? tutorialScreen(id, { scene: sceneFor(id) })), { small: true, cls: 'nb-tut' }) : null,
+          open: day === s.day && kind === (hero.house === 'prison' && s.phase !== 'main' && !isFinalDay(day) ? 'abyss' : 'crown'),
+        })),
+        ruleCard(TIEBREAK.name, TIEBREAK.rules, { open: false })];
     }
     case 'odd':
       return renderOddTab(s, rerender);
@@ -1012,7 +1047,8 @@ export function rulesScreen(matchId: string, opts: { prison: boolean }): Promise
   // 優先順位を使わない競技（奈落マッチ・決勝など）は、そのことをルールの画面で伝える。同点は今までの決め方のまま
   const noPrio = !prio && !PRIO_INSIDE.includes(matchId) && matchId !== 'asm' && !!G.state?.tiePriority?.length;
   const cut = t(opts.prison ? 'rules.prisonCut' : 'rules.mainCut', { n: scheduleFor(G.state?.day ?? 1).prison });
-  if (hasGuide(matchId)) return tutorialScreen(matchId, { cutNote: matchId === 'asm' ? t('asm.prioNote') : prio ? `${cut}　${t('rules.tiePrio')}` : noPrio ? `${cut}　${t('rules.noTiePrio')}` : cut, scene: sceneFor(matchId), voiceAfter: rulesSaid });
+  // 決勝は 2 人だけで、奈落棟へ行く人がいない（「下位 0 人」と出さない）
+  if (hasGuide(matchId)) return tutorialScreen(matchId, { cutNote: matchId === 'fin' ? '' : matchId === 'asm' ? t('asm.prioNote') : prio ? `${cut}　${t('rules.tiePrio')}` : noPrio ? `${cut}　${t('rules.noTiePrio')}` : cut, scene: sceneFor(matchId), voiceAfter: rulesSaid });
   const eng = MATCHES[matchId];
   const g = GUIDE[matchId];
   return new Promise((resolve) => {
@@ -1053,16 +1089,18 @@ export function rankingScreen(v: RankingView): Promise<void> {
         withPieces
           ? [h('span', { class: `gain ${gain(id) > 0 ? 'good' : 'dim'}` }, `+${gain(id)}`), h('span', { class: 'bal' }, pieces(v.balances?.[id] ?? 0))]
           : v.rewards && v.rewards[id] ? h('span', { class: 'good' }, '+', pieces(v.rewards[id] ?? 0)) : h('span'),
-        h('span', { class: 'pts' }, `${v.scores[id] ?? 0}${t('rank.pts')}`));
+        h('span', { class: 'pts' }, `${v.scores[id] ?? 0}${t(v.final ? 'fin.rankWins' : 'rank.pts')}`));
     }));
     const mine = v.ranking.indexOf('hero');
     // 自分の行の要約：順位、獲得メダル、獲得後の残高（救いの鍵で棟が変わっても、報酬は変わらない）
     const mineBox = withPieces && mine >= 0
-      ? h('div', { class: 'note-box rank-mine' }, t('rank.mine', { rank: mine + 1, gain: gain('hero'), balance: v.balances?.hero ?? 0 }), h('br'), h('span', { class: 'small dim' }, t('rank.rewardNote')))
+      ? h('div', { class: 'note-box rank-mine' }, t('rank.mine', { rank: mine + 1, gain: gain('hero'), balance: v.balances?.hero ?? 0 }), h('br'), h('span', { class: 'small dim' }, t(medalIssued(s.day) ? 'rank.rewardNote' : 'rank.rewardNoteLast')))
       : null;
     // 奈落マッチで脱落を免れた時は勝ち抜けの帯（1 位も含む）。本戦の 1 位は勝利の帯
     const fx = mine < 0 ? null : mine >= n - v.cut ? fxBanner('defeat', v.cutLabel, 'sm') : v.prison ? fxBanner('prison_survive', t('rank.survive'), 'sm') : mine === 0 ? fxBanner('victory', t('rank.first'), 'sm') : null;
-    const body = h('div', { class: 'col', style: 'gap:8px' }, fx, mineBox, list, ...v.notes.map((x) => h('div', { class: 'note-box' }, x)));
+    // 自分の要約がある時は、帯をその横に置く（縦に積むと、3〜4 人の順位表でも下の行が切れる）
+    const top = fx && mineBox ? h('div', { class: `rank-top${(fx.textContent ?? '').length > 5 ? ' long' : ''}` }, mineBox, fx) : [fx, mineBox];
+    const body = h('div', { class: 'col', style: 'gap:8px' }, top, list, ...v.notes.map((x) => h('div', { class: 'note-box' }, x)));
     // 追加ボイス：1 位の人の勝利の声。持っていなければ、最下位の人の敗北の声（奈落マッチの最下位は、脱落の画面で鳴らす）
     // 進行の声：結果の発表（主人公が 1 位なら勝利の祝い。決勝の優勝は、このあとの戴冠で祝う）。そのあとに参加者の声
     let shown = true;
@@ -1097,11 +1135,12 @@ export function eliminationScreen(id: CharId): Promise<void> {
 
 /** エンディングごとのストーリー背景（正式素材。未納品の組み合わせは背景なし） */
 const ENDING_BG: Record<string, string> = {
-  E_BAD: 'prison_night', E_WIN: 'ending_winner', E_LONE: 'ending_winner', E_BOND: 'ending_winner',
-  E_ESCAPE: 'ending_escape', E_RESCUE: 'isolation', E_REPORT: 'secret_lab', E_TRUE: 'ending_truth',
+  E_ESCAPE: 'ending_escape', E_RESCUE: 'isolation', E_REPORT: 'secret_lab',
 };
 
-export async function endingScreen(id: string): Promise<void> {
+export async function endingScreen(id: string): Promise<'title' | 'again'> {
+  // 優勝・負けの結末は場面をつないだ画面（ui/ending.ts）。下は裏ルートの結末だけ
+  if (isStoryEnding(id)) return storyEnding(id);
   const s = G.state;
   const e = ENDINGS.find((x) => x.id === id) ?? ENDINGS[0];
   await playStory(e.lines.map((text) => ({ speaker: 'narrator', text })), { bg: ENDING_BG[id] });
@@ -1115,6 +1154,7 @@ export async function endingScreen(id: string): Promise<void> {
     const hist = s ? boardTexts(s).map((b) => h('div', { class: 'small dim' }, b.text)) : [];
     layer = openLayer(h('div', { class: 'overlay solid' }, panel(`${t('ending.label')}　${e.title}`, h('div', { class: 'col', style: 'gap:8px' }, h('div', { class: 'text' }, reached), h('div', { class: 'note-box' }, t(id === 'E_BAD' ? 'ending.badNote' : 'ending.note')), ...hist), { footer: button(t('common.toTitle'), done, { kind: 'primary', autofocus: true }) })), { pausesClock: true, name: 'ending' });
   });
+  return 'title';
 }
 
 export function boardScreen(): Promise<void> {

@@ -15,7 +15,7 @@ import { WATCH_SPOTS, watchLine } from '../core/broadcast';
 import { watchCheerLine } from '../core/cheer';
 import { t } from '../i18n/i18n';
 import { Rng } from '../core/rng';
-import { activeDeals, addInfo, adjustRel, aliveIds, aliveNpcs, allied, pledged, fact, learn, nameOf, rel, rngOf } from '../core/state';
+import { activeDeals, addInfo, adjustRel, aliveIds, aliveNpcs, allied, pledged, fact, learn, nameOf, rel, rngOf, noTeam } from '../core/state';
 import type { Actor, GameState, Info } from '../core/types';
 import { activeClue } from '../story/clues';
 import { canEnter, passFn } from '../world/access';
@@ -26,8 +26,7 @@ import { noteApproach, wantsApproach } from '../core/aftermath';
 import { talkWants } from '../core/talkEvents';
 import { HANGOUT_ODDS, LIVING_HANGOUT_ROOMS, PASS_THROUGH_ROOMS, PRISON_SPOTS, hangoutOf, watchHabit } from '../data/hangouts';
 import { remarkPair } from './pairRemarks';
-import { friendOf } from '../core/friendship';
-import { APPROACH, approachedRecently, noteAnyApproach, chatHazard, chatUrge, sociability, chatWants, heroStill, noteChat, noteHeroMotion } from '../core/approachChat';
+import { APPROACH, approachedRecently, noteAnyApproach, INVITES_PER_DAY, chatHazard, chatUrge, chatSeeks, inviteOdds, mayInvite, noteSeek, sociability, chatWants, heroStill, noteChat, noteHeroMotion } from '../core/approachChat';
 import { actorsIn, collisionOf, distance, homeSpot, moveActor, occupiedSet, seatUsable, setPathTo, setRouteTo, speedOf } from '../world/sim';
 import { justEntered } from '../world/presence';
 import { conditionSpeed } from '../core/lifeScenes';
@@ -35,6 +34,8 @@ import { nightPeople } from '../core/nightOut';
 import { circleRoomFor, circleUtility, isCircleSeat } from '../core/nightCircle';
 import { MORNING_SHOWER, MORNING_SHOWER_TO, morningShowerAt, nightShowerAt, toiletLikely, toiletPerDay } from '../core/routine';
 import { chatLines, fakeWhisper, pledgeLines, sayLines, whisper } from './chatter';
+import { smallRoom, smallTalk, tickSmalltalk } from './smalltalk';
+import { tickMealAfter } from '../core/mealScene';
 import { HALL_ROOM, hallPickSpot, hallWanderSpots } from '../world/hallspots';
 import { hallWaiting } from '../core/hallwait';
 import { reserveSeat, seatOf, seatTile, sitDown, standUp, sweepSeats, freeSeats } from '../world/seats';
@@ -63,8 +64,9 @@ const PAUSE_MAX = 14_000;
 /** 着いた場所で過ごす時間 */
 // その場で過ごす長さ。2026-11-30 本人「みんなブワーって動いてて追いつけない」：歩く速さは変えず、着いた先で過ごす時間を延ばして
 // 予定の切り替えを減らす（30〜80 秒 → 50〜120 秒。座れる所では座って過ごすので、止まって見えにくい）
-const STAY_MIN = 50_000;
-const STAY_MAX = 120_000;
+// 2026-12-23 本人「NPC の動きがちょっと少ないように見えます」：50〜120 秒 → 40〜95 秒（30〜80 秒だと「追いつけない」と言われた値に戻るため、その間）
+const STAY_MIN = 40_000;
+const STAY_MAX = 95_000;
 const SEARCH_TIME = 6000;
 /** 食事で席に着いている長さ（ゲーム内の分）。食事の時間帯の終わりまでには立つ（本人の指示 2026-11-29：食事時間は着席して過ごす） */
 const MEAL_MIN = 30;
@@ -152,6 +154,19 @@ export function bedtime(state: GameState, id?: CharId): boolean {
   return state.phase === 'night' && clockMinutes(state) >= CLOCK.curfew - bedLead(state, id);
 }
 
+/**
+ * 過ごす場所を選ぶ：半分は、その部屋で落ち着いている人（主人公も）の近くへ行く。広いリビングの端と端に散ったままだと、
+ * 顔を合わせる事も話す事も無かった（2026-12-23 本人「NPC 同士で動いたりがあんまりない」）。敵視している相手のそばは選ばない
+ */
+function companySpot(state: GameState, a: Actor, room: string, rng: Rng): { x: number; y: number } {
+  const spots = awayFromDoors(room);
+  const near = actorsIn(state, room).filter((o) => o.id !== a.id && !o.step && !o.path.length && rel(state, a.id, o.id).hostility < 40);
+  if (!near.length || !rng.chance(0.5)) return rng.pick(spots);
+  const o = rng.pick(near);
+  const by = (p: { x: number; y: number }) => Math.abs(p.x - o.pos.x) + Math.abs(p.y - o.pos.y);
+  return rng.pick([...spots].sort((p, q) => by(p) - by(q)).slice(0, 2));
+}
+
 function think(state: GameState, a: Actor, rng: Rng): void {
   const id = a.id as NpcId;
   const def = NPC_BY_ID[id];
@@ -232,6 +247,10 @@ function think(state: GameState, a: Actor, rng: Rng): void {
   if ((a.talkCd.hero ?? 0) <= state.simTime && chatWants(state, id) && distance(a, state.actors.hero) <= APPROACH.maxDist) {
     cands.push({ u: chatUrge(state, id), run: () => { a.goal = { kind: 'talk', target: 'hero', note: 'chat', until: state.simTime + 25_000 }; } });
   }
+  // 話し好きの人・仲の良い人は、別の部屋にいる主人公を探して話しに来る（1 人 1 日 1 回。2026-12-23 本人「主人公に話しかけてきたりがあんまりない」）
+  if ((a.talkCd.hero ?? 0) <= state.simTime && chatSeeks(state, id) && canEnter(state, id, state.actors.hero.pos.room) && reachable(state, a, state.actors.hero.pos.room) !== null) {
+    cands.push({ u: chatUrge(state, id) - 1, run: () => { noteSeek(state, id); a.goal = { kind: 'talk', target: 'hero', note: 'chat', until: state.simTime + 60_000 }; } });
+  }
   // 自分の個室へ誘う（v10 の密談＋2026-12-05 本人「連れていく行動を少し増やす。中身は普通の情報交換を多めに」）。
   // ① 同盟を持ちかけたい相手（秘密好き・仕切りたがりほど）② 気の合う相手と情報交換（人目がある時、1 日に 1〜2 回まで）。応じるかは相手しだい
   const canHost = state.phase !== 'curfew' && !bedtime(state, id) && !isBedroom(a.pos.room) && isPrivateRoom(homeOf(state, id)) && canEnter(state, id, homeOf(state, id)) && reachable(state, a, homeOf(state, id)) !== null;
@@ -300,7 +319,7 @@ function think(state: GameState, a: Actor, rng: Rng): void {
         cands.push({ u: 6.5, run: () => { a.goal = { kind: 'rest', room: home, until: state.simTime + rng.int(50_000, 90_000) }; } });
       }
     } else if (canEnter(state, id, pick) && reachable(state, a, pick) !== null) {
-      cands.push({ u: 6.5, run: () => { a.goal = { kind: 'wander', room: pick, spot: rng.pick(ROOMS[pick].spots), until: state.simTime + TRAVEL_MAX }; } });
+      cands.push({ u: 6.5, run: () => { a.goal = { kind: 'wander', room: pick, spot: companySpot(state, a, pick, rng), until: state.simTime + TRAVEL_MAX }; } });
     } else {
       // 溜まり場に入れない時（棟分けの前など）は、前からの好きな部屋（玄関・ゲームホールは除く）
       const fav = def.favoriteRooms.filter((x) => !PASS_THROUGH_ROOMS.has(x) && canEnter(state, id, x) && reachable(state, a, x) !== null);
@@ -533,6 +552,45 @@ function takeSeat(state: GameState, a: Actor, rng: Rng): void {
   else setPathTo(state, a, t.x, t.y);
 }
 
+/**
+ * クラウン・マッチの後、各棟へ歩いて行く時の行き先（core/tournament.ts の moveToHouses）。
+ * 前は生活棟の全員が目当てのマスの無いまま「リビング」へ向かい、入口に着いた所で 3 分間（実時間）止まっていた
+ * （2026-12-23 本人「メインマッチ終わった後リビングに来た時にみんな入り口に溜まってる」）。
+ * 半分は人ごとの溜まり場（data/hangouts.ts）へ散らし、リビングの人も部屋じゅうの別々の地点へ向かわせる。奈落棟の人は自分の房まで。
+ */
+export function wingGoal(state: GameState, id: NpcId, order: number): NonNullable<Actor['goal']> {
+  const rng = Rng.derive(state.seed, `wing:${state.day}:${id}`);
+  const until = state.simTime + WING_WALK_MAX;
+  if (state.actors[id].house === 'prison') return { kind: 'goto', room: homeOf(state, id), spot: homeSpot(state, id).spot, until, note: 'toWing' };
+  const hg = hangoutOf(id);
+  const r = rng.next();
+  // 試合の直後は、部屋へこもる人より人の集まる所へ行く人を多く（個室が溜まり場の人も、半分はまずリビングに寄る）
+  let room: string = r < HANGOUT_ODDS.main ? hg.main : r < HANGOUT_ODDS.main + HANGOUT_ODDS.sub ? hg.sub : 'dining';
+  if (room === 'home') room = rng.chance(0.5) ? homeOf(state, id) : 'dining';
+  if (!canEnter(state, id, room)) room = 'dining';
+  // 散らばりすぎて、リビングへ来たら誰もいない事にならないよう、生活棟の人の半分はまずリビングへ
+  const going = Object.values(state.actors).filter((o) => o.id !== id && o.house === 'living' && o.goal?.note === 'toWing');
+  if (going.filter((o) => o.goal?.room === 'dining').length < Math.ceil((going.length + 1) / 2)) room = 'dining';
+  const spots = awayFromDoors(room);
+  return { kind: 'goto', room, spot: room === homeOf(state, id) ? homeSpot(state, id).spot : spots[(rng.int(0, spots.length - 1) + order) % spots.length], until, note: 'toWing' };
+}
+/** 部屋の待機地点のうち、扉のそば（4 マス以内）でない所。無ければ全部 */
+export function awayFromDoors(room: string): { x: number; y: number }[] {
+  const { spots, doors } = ROOMS[room];
+  const tiles = doors.flatMap((d) => d.tiles);
+  const out = spots.filter((p) => tiles.every((t) => Math.abs(t.x - p.x) + Math.abs(t.y - p.y) > 4));
+  return out.length ? out : spots;
+}
+/** 棟へ歩く時間の上限（ふつうは 1 分ほどで着く） */
+const WING_WALK_MAX = 180_000;
+
+/** 棟に着いた（目当ての部屋に入った）人は、そのまま席か部屋の中の地点へ行って過ごす。入口で止まらない */
+function settleWing(state: GameState, a: Actor): void {
+  const g = a.goal;
+  if (g?.note !== 'toWing' || a.pos.room !== g.room || a.step) return;
+  a.goal = { kind: isPrivateRoom(g.room!) || a.house === 'prison' ? 'rest' : 'wander', room: g.room, spot: g.spot, until: state.simTime + TRAVEL_MAX };
+}
+
 /** 個室で着替えを用意する時間（シャワーの前） */
 const CLOTHES_TIME = 5000;
 /** 部屋に入ってから、人にふさがれても席や地点へ歩き直し続ける時間と、歩き直す間隔 */
@@ -622,7 +680,7 @@ export function chooseProposal(state: GameState, a: NpcId, b: CharId, rng: Rng, 
   const base: Omit<Proposal, 'kind'> = { from: a, to: b, payNow: 0, payOnSuccess: 0, untilDay: state.day };
   const opts: { u: number; p: Proposal }[] = [];
   if (mode === 'life') {
-    if (!pledged(state, a, b) && !allied(state, a, b) && r.hostility < 40) {
+    if (!noTeam(state, a, b) && !pledged(state, a, b) && !allied(state, a, b) && r.hostility < 40) {
       const strength = perceivedStrength(state, b);
       let u = need * 50 + r.like * 0.5 + (r.trust - 40) * 0.6 + strength * 15 - r.wary * 0.3 + testAppeal(state, a, b) * 20;
       if (def.rules.requireRational) u += (strength - 0.5) * 40 - 8;
@@ -640,7 +698,9 @@ export function chooseProposal(state: GameState, a: NpcId, b: CharId, rng: Rng, 
   // 情報：相手が知らない情報を売る／共有する
   const mine = Object.keys(state.actors[a].knows)
     .map((k) => state.infos[k])
-    .filter((i): i is Info => !!i && i.source !== 'public' && !state.actors[b].knows[i.id] && !i.about.includes(b) && passOnOk(state, a, i.id));
+    .filter((i): i is Info => !!i && i.source !== 'public' && !state.actors[b].knows[i.id] && !i.about.includes(b) && passOnOk(state, a, i.id)
+      // もう館にいない人との同盟は、情報にならない（2026-12-24）
+      && (!i.tags?.includes('alliance') || i.about.every((x) => state.actors[x]?.alive)));
   if (mine.length) {
     const info = mine.sort((x, y) => y.value - x.value)[0];
     const price = Math.max(0, Math.min(PROFILES[a].basePrices.SELL_INFO, info.value) - (r.trust >= 70 ? 1 : 0) - (r.debt >= 40 ? 1 : 0));
@@ -756,6 +816,9 @@ function interact(state: GameState, a: Actor, b: Actor, rng: Rng, events: BrainE
     if (dealt === 'pledge') sayLines(state, ida, idb, pledgeLines(ida, idb));
     else if (dealt || fakeWhisper(state, ida, r2)) whisper(state, ida, idb, TALK_TIME);
     else sayLines(state, ida, idb, chatLines(state, ida, idb, r2));
+  } else if (!priv && !dealt && state.actors.hero.pos.room === a.pos.room && smallRoom(state, a.pos.room)) {
+    // 生活の部屋でも、ただの話なら一言ずつ聞こえる。内緒話は「…」のまま（取引をした 2 人と、見た目では区別しきれない）
+    if (!fakeWhisper(state, ida, Rng.derive(state.seed, `chat:${state.simTime}:${ida}:${idb}`))) smallTalk(state, a, b);
   }
 }
 
@@ -857,11 +920,13 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
     } else if ((a.waitUntil ?? 0) > state.simTime && (toHero || distance(a, hero) > 5)) a.waitUntil = 0;
     const halt = (a.waitUntil ?? 0) > state.simTime;
     // 目当ての部屋に着いたら、空いた席を取ってそこへ向かう（食事、その場で過ごす時）
+    settleWing(state, a);
     takeSeat(state, a, rng);
     // 同行中は、相手に置いていかれないよう相手と同じ速さで歩く
     moveActor(state, a, dt, a.goal?.kind === 'follow' && a.goal.target ? Math.max(speedOf(id), speedOf(a.goal.target)) : speedOf(id) * conditionSpeed(state, id), halt);
     // 扉をくぐって目当ての部屋に入ったら、入口で止まらずに席か部屋の中の地点へ向かう
     if (!halt) {
+      settleWing(state, a);
       takeSeat(state, a, rng);
       walkIn(state, a);
     }
@@ -959,6 +1024,8 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
     if (a.goal?.kind === 'talk' && a.goal.target) {
       const b = state.actors[a.goal.target];
       if (!b.alive) a.goal = undefined;
+      // 世間話に来た人は、相手が部屋を出たら追いかけない（npc/smalltalk.ts）
+      else if (a.goal.note === 'small' && b.pos.room !== a.pos.room) a.goal = undefined;
       // 相手が受付室に入ったら追いかけない（受付室の中で立ち話をしない）
       else if (b.pos.room === RECEPTION && b.id !== 'hero') a.goal = undefined;
       // 相手がトイレ・シャワーの個室に入った（扉を閉めて使っている間）は話しかけない（2026-11-30 本人：シャワー中にマイクに話しかけられた）。
@@ -1024,11 +1091,13 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
               if (chatWants(state, id)) {
                 noteChat(state, id);
                 a.busyUntil = state.simTime + 1500;
-                // 仲の良い人（友好度 20〜）は「ちょっと部屋で話さない？」と個室へ誘うことがある（人目がある時ほど。1 日 1 回まで。中身は同じ話題）
+                // 仲の良い人（友好度 20〜。誘うのに慣れた人は手前でも。core/approachChat.ts の inviteOdds）は、個室へ誘うことがある（人目がある時ほど。1 日 1 回まで。中身は同じ話題）
                 const hk = `hinv:${state.day}:${id}`;
                 const host = homeOf(state, id);
-                if (!state.flags[hk] && friendOf(state, id) >= 20 && !bedtime(state, id) && !isBedroom(a.pos.room) && isPrivateRoom(host) && canEnter(state, id, host) && reachable(state, a, host) !== null && rng.chance(othersPresent(state, id, "hero") ? 0.4 : 0.2)) {
+                const hn = `hinvN:${state.day}`;
+                if (!state.flags[hk] && Number(state.flags[hn] ?? 0) < INVITES_PER_DAY && !bedtime(state, id) && !isBedroom(a.pos.room) && isPrivateRoom(host) && canEnter(state, id, host) && reachable(state, a, host) !== null && rng.chance(inviteOdds(state, id, othersPresent(state, id, 'hero')))) {
                   state.flags[hk] = true;
+                  state.flags[hn] = Number(state.flags[hn] ?? 0) + 1;
                   events.push({ type: 'invite', npc: id, other: 'hero', chat: true });
                 } else events.push({ type: 'approach', npc: id, other: 'hero', chat: true });
               }
@@ -1043,8 +1112,8 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
               a.talkCd.hero = state.simTime + CONFIG.npc.approachHeroCooldown;
               a.goal = undefined;
               const secrecy = 0.15 + NPC_BY_ID[id].stats.acting * 0.03 + (100 - NPC_BY_ID[id].personality.morality) / 500;
-              if (p && p.kind === 'alliance' && state.phase !== 'curfew' && !isBedroom(a.pos.room) && othersPresent(state, id, 'hero') && isPrivateRoom(homeOf(state, id)) && canEnter(state, id, homeOf(state, id)) && reachable(state, a, homeOf(state, id)) !== null && rng.chance(secrecy)) {
-                // 人目があるので、同盟の話は自分の個室でしたい（主人公も NPC 同士と同じ扱い）
+              if (p && p.kind === 'alliance' && mayInvite(state, id) && state.phase !== 'curfew' && !isBedroom(a.pos.room) && othersPresent(state, id, 'hero') && isPrivateRoom(homeOf(state, id)) && canEnter(state, id, homeOf(state, id)) && reachable(state, a, homeOf(state, id)) !== null && rng.chance(secrecy)) {
+                // 人目があるので、同盟の話は自分の個室でしたい。主人公を誘う条件は雑談の誘いと同じ（mayInvite。満たさない人は、その場で切り出す）
                 a.busyUntil = state.simTime + 1500;
                 events.push({ type: 'invite', npc: id, other: 'hero' });
               } else if (p) {
@@ -1062,6 +1131,9 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
                 events.push({ type: 'approach', npc: id, other: 'hero', chat: true });
               }
             }
+          } else if (a.goal.note === 'small') {
+            // 世間話：歩いて来て「隣、いい？」から。相手が歩き出していたら、やめる
+            if (!a.step) { if (!b.step) smallTalk(state, a, b, true); a.goal = undefined; }
           } else if ((b.busyUntil ?? 0) <= state.simTime && !a.step && !b.step) {
             const priv = isPrivate(state, id, b.id);
             interact(state, a, b, rng, events, priv);
@@ -1163,7 +1235,7 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
       a.bubble = { text: '🍽', until: a.busyUntil };
       shareMeal(state, id);
       a.goal = undefined;
-    } else if (a.goal?.note === 'out' && a.pos.room === a.goal.room && !a.step && !a.path.length && !a.route.length) {
+    } else if ((a.goal?.note === 'out' || (a.goal?.kind === 'goto' && !a.goal.note)) && a.pos.room === a.goal.room && !a.step && !a.path.length && !a.route.length) {
       // 話を終えて個室から出た：廊下で立ち尽くさず、すぐ次の過ごし方を決めて歩き出す（下の「少しその場で過ごす」を飛ばす。2026-12-18 本人）
       a.goal = undefined;
       a.nextThink = state.simTime;
@@ -1207,6 +1279,8 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
     }
   }
   if (events.some((e) => e.other === 'hero' && (e.type === 'approach' || e.type === 'invite'))) noteAnyApproach(state);
+  tickSmalltalk(state, heroBusy);
+  tickMealAfter(state);
   return events;
 }
 

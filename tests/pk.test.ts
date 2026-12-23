@@ -122,7 +122,7 @@ describe('口約束', () => {
     expect(PK.view(s, me).promises.length).toBe(2);
     expect(PK.view(s, x).promises.length).toBe(0);
   });
-  it('「あなたが張ったら降りる」：相手が張った後に降りれば守った、降りなければ破った。必ず出すチップは張ったうちに入らない', () => {
+  it('「あなたが賭けたら降りる」：相手が賭けた後に降りれば守った、降りなければ破った。必ず出すチップは賭けたうちに入らない', () => {
     for (const keep of [true, false]) {
       const s = begin(); deal(s, 'fold', null); allReady(s);
       let guard = 0;
@@ -136,7 +136,7 @@ describe('口約束', () => {
       expect(s.promises[0].status).toBe(keep ? 'kept' : 'broken');
     }
   });
-  it('「次はブラフで張る」：その周の 1 回目で張ったかで決まる。破られた話は、次の相談でほかの人に話せる', () => {
+  it('「次はブラフで賭ける」：その周の 1 回目で賭けたかで決まる。破られた話は、次の相談でほかの人に話せる', () => {
     const s = begin(); deal(s, 'bluff', null); allReady(s);
     while (s.phase === 'bet') act(s, s.toMatch > s.bet[s.turn!] ? 'call' : 'check');
     const pr = s.promises[0];
@@ -208,6 +208,7 @@ describe.runIf(!!process.env.PK_SIM)('測定', () => {
       const seed = 100_000 + part * 100_000 + k, g = freshState(seed), rg = Rng.from(seed);
       const ids = ['hero', ...rg.shuffle(aliveIds(g).filter((p) => p !== 'hero')).slice(0, 3)] as CharId[];
       const medals = ids.map(() => Math.max(5, Math.round(15 + rg.gauss(0, 3.7))));
+      medals[0] += Number(process.env.PK_EXTRA ?? 0); // 主人公だけメダルを多く持つ時の有利さを測る
       ids.forEach((p, i) => { g.actors[p].pieces = medals[i]; });
       const slot = newSlot(g, 'pk', ids, 'free', { bank: Object.fromEntries(ids.map((p, i) => [p, medals[i]])) }), s = slot.state as PkState;
       // PK_HERO：主人公を動かす CPU の読みの鋭さ（sharp＝様子と札を正確に読む、dull＝読まない）。無ければふつう
@@ -229,7 +230,8 @@ describe.runIf(!!process.env.PK_SIM)('測定', () => {
       const pr = new Map<string, number>(); for (const q of s.promises) { const key = [q.by, q.to].sort().join('|'); pr.set(key, (pr.get(key) ?? 0) + 1); }
       for (const [key] of pr) { const [a, b] = key.split('|') as CharId[]; m.pairs++; if (r.indexOf(a) < 2 && r.indexOf(b) < 2) m.both++; }
       [0, 1, 2, 3].sort((a, b) => medals[b] - medals[a]).forEach((i, at) => { if (r.indexOf(ids[i]) < 2) m.rich[at]++; });
-      for (const l of s.log) if (l.act === 'raise' && l.tell && l.who !== 'hero') { const res = s.results[l.hand], sh = res.shown[l.who]; if (sh) { const w = catOf(handValue([...sh, ...res.board])) === catOf(handValue(res.board)) ? 'weak' : 'strong'; for (const key of [`${l.tell}:${w}`, `${l.tell}:${res.winners.includes(l.who) ? 'won' : 'lost'}`]) m.tell[key] = (m.tell[key] ?? 0) + 1; } }
+      // 札を見せた勝負ごとに、その人が最後に見せた様子と、実際の札
+      for (const l of s.log) if (l.tell && l.who !== 'hero' && !s.log.some((x) => x.hand === l.hand && x.who === l.who && x.tell && s.log.indexOf(x) > s.log.indexOf(l))) { const res = s.results[l.hand], sh = res.shown[l.who]; if (sh) { const w = catOf(handValue([...sh, ...res.board])) === catOf(handValue(res.board)) ? 'weak' : 'strong'; for (const key of [`${l.tell}:${w}`, `${l.tell}:${res.winners.includes(l.who) ? 'won' : 'lost'}`]) m.tell[key] = (m.tell[key] ?? 0) + 1; } }
       for (const p of ids) { const x = (by[p] ??= { n: 0, top: 0, rank: 0, raised: 0, hands: 0, weak: 0, shown: 0 }); x.n++; x.rank += r.indexOf(p) + 1; if (r.indexOf(p) < 2) x.top++; x.raised += s.record[p].raised; x.hands += s.record[p].hands; x.weak += s.record[p].weak; x.shown += s.record[p].shown; }
     }
     writeFileSync(`/tmp/pk_sim_${part}.json`, JSON.stringify({ n, m, by }));

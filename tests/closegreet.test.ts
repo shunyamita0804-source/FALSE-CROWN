@@ -23,7 +23,7 @@ describe('仲良し段のあいさつ', () => {
   });
 
   it('候補 18 人（2026-12-17 ワットを足した）の 5 場面がそろい、名前の差し込みが無い', () => {
-    expect(closeIds().sort()).toEqual(['npc_02_kanzaki', 'npc_03_kurose', 'npc_04_mido', 'npc_05_shiraishi', 'npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_09_asahina', 'npc_10_kujo', 'npc_11_kisaragi', 'npc_12_kuze', 'npc_15_helena', 'npc_16_yulia', 'npc_17_allen', 'npc_18_lance', 'npc_19_celine', 'npc_20_marlene', 'npc_24_watt', 'npc_25_rex', 'npc_26_monica']);
+    expect(closeIds().sort()).toEqual(['npc_02_kanzaki', 'npc_03_kurose', 'npc_04_mido', 'npc_05_shiraishi', 'npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_09_asahina', 'npc_10_kujo', 'npc_11_kisaragi', 'npc_12_kuze', 'npc_15_helena', 'npc_16_yulia', 'npc_17_allen', 'npc_18_lance', 'npc_19_celine', 'npc_20_marlene', 'npc_24_watt', 'npc_25_rex', 'npc_26_monica', 'npc_02_julius', 'npc_21_noir', 'npc_22_niveal', 'npc_23_sebastian'].sort());
     for (const c of Object.values((data as unknown as { characters: Record<string, Record<string, { ja: string; en: string }>> }).characters)) {
       expect(Object.keys(c).sort()).toEqual(['again', 'callout', 'exit', 'hello', 'morning']);
       for (const v of Object.values(c)) {

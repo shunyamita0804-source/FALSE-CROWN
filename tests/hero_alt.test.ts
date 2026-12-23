@@ -14,6 +14,8 @@ import { gateLine } from '../src/core/day1proto';
 import { escLines } from '../src/story/escape';
 import { hitokotoCandidates } from '../src/audio/voice';
 import { withEmoji } from '../src/npc/emoji';
+import { pkLine } from '../src/ui/games/pklines';
+import { cbkLine } from '../src/ui/games/cbanklines';
 import { freshState } from './helpers';
 
 /**
@@ -27,7 +29,7 @@ const CELINE = 'npc_19_celine' as NpcId;
 const corpus = (() => {
   const dirs = ['src/data', 'src/data/persona', 'src/locales/ja'];
   let all = readFileSync('src/npc/lines.ts', 'utf8');
-  for (const d of dirs) for (const f of readdirSync(d)) if (f.endsWith('.json') && f !== 'hero_alt.json') all += JSON.stringify(JSON.parse(readFileSync(`${d}/${f}`, 'utf8')));
+  for (const d of dirs) for (const f of readdirSync(d)) if (f.endsWith('.json') && f !== 'hero_alt.json' && f !== 'twin_alt.json') all += JSON.stringify(JSON.parse(readFileSync(`${d}/${f}`, 'utf8')));
   return all;
 })();
 
@@ -98,6 +100,12 @@ describe('主人公の性別で言い方を変える台詞', () => {
     expect(escLines(LANCE, 'wake').join()).not.toContain('夜這い');
     setHeroGenderSource(() => 'f');
     expect(escLines(LANCE, 'wake').join()).toContain('夜這い');
+  });
+
+  it('ポーカーとクラウン・バンクの台詞でも差し替わる', () => {
+    const said = (g: 'm' | 'f') => { setHeroGenderSource(() => g); return Array.from({ length: 30 }, (_, i) => pkLine(CELINE, 'offer', `${i}`) + cbkLine(CELINE, 'odd')).join(); };
+    expect(said('m')).toMatch(/二人だけの約束[\s\S]*見つめないで|見つめないで[\s\S]*二人だけの約束/);
+    expect(said('f')).not.toMatch(/二人だけの約束|見つめないで/);
   });
 
   it('12-23 本人「今日もいいねその髪、とか」：ランスは男の主人公の髪をほめない・触ろうとしない', () => {

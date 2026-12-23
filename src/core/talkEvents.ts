@@ -10,6 +10,7 @@
  * - 頼まれごと（errand）は、相手に話しかけた時に始まる場面（知らせる・探る・間に入る・話してみる・一緒に声をかける）。
  * 画面と流れは app/talkEvents.ts、台詞は data/talk_events.json。
  */
+import { noteOutcome, noteTalkOutcome } from './afterEvents';
 import { heroAlt } from '../npc/heroAlt';
 import data from '../data/talk_events.json';
 import { HIDDEN, NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
@@ -19,7 +20,7 @@ import { Rng } from './rng';
 import { addFriend, addRespect, friendOf, pieceGiftGain } from './friendship';
 import { heroHonestNpc, rivalDay } from './rival';
 import { DATING, clashFor, dateAskFor, datingDaily, datingStore, endDating, isDevoted, startDating } from './dating';
-import { addInfo, adjustRel, aliveNpcs, allied, learn, pledged, rel, shortName, transfer, markTell } from './state';
+import { addInfo, adjustRel, aliveNpcs, allied, learn, matchAhead, noTeam, pledged, rel, shortName, transfer, markTell } from './state';
 import { LIFE, canGift, giveItem, lifeFriend, lifeOf, tasteOf } from './life';
 import { makePledge } from './aftermath';
 import { allianceOf, alliances } from './bonds';
@@ -167,10 +168,20 @@ export function errandLine(key: string, npc: CharId): string {
   return typeof v === 'string' ? v : toneOf(v as Row, npc);
 }
 
+/**
+ * 朝に起きた会話イベントでは、「明日」を「今日」にする。台詞は「次のクラウン・マッチ」の話で、夜に話す前提で書いてあるが、
+ * その日の出来事は朝に決まる事が多く、昼に競技があるのに「明日、組もう」と言っていた（2026-12-24 DAY8 の朝）。
+ * 「明日の朝、もう一回聞く」は「後で」に、返すのが次の日と決まっている貸し借りと「明日も」「明日から」はそのまま
+ */
+export function dayWord(s: GameState, text: string): string {
+  if (!matchAhead(s) || !text.includes('明日')) return text;
+  return text.split(/(?<=[。！？\n])/).map((x) => (/返す/.test(x) ? x : x.replace(/明日の朝に?/g, '後で').replace(/明日(?!も|から)/g, '今日'))).join('');
+}
+
 /** {target} などを名前に置き換える */
 export function fillTalk(s: GameState, text: string, p: Partial<TalkPlan> & { speaker?: CharId; a?: CharId; b?: CharId; foes?: string }): string {
   const nm = (id?: CharId) => (id ? (id === 'hero' ? s.hero.name : shortName(s, id)) : '');
-  return heroAlt(text)
+  return heroAlt(dayWord(s, text))
     .replace(/\{target\}/g, nm(p.target)).replace(/\{target2\}/g, nm(p.target2)).replace(/\{third\}/g, nm(p.third))
     .replace(/\{teller\}/g, nm(p.teller)).replace(/\{speaker\}/g, nm(p.speaker ?? p.npc)).replace(/\{a\}/g, nm(p.a)).replace(/\{b\}/g, nm(p.b))
     .replace(/\{foes\}/g, p.foes ?? '');
@@ -214,6 +225,8 @@ export function candidateFor(s: GameState, id: string, npc: NpcId): TalkCand | n
   const n = rk.length;
   const heroTop = n > 0 && rk[0] === 'hero';
   const like = (x: CharId) => rel(s, npc, x).like;
+  // 奈落マッチの前の奈落棟では、「明日、組もう・狙おう・助けよう」の話を持ちかけない：今夜この中のだれかが消えるのに合わない
+  if (['calc_top', 'calc_join', 'calc_low', 'calc_pact'].includes(id) && s.actors.hero.house === 'prison' && (s.phase === 'house' || s.phase === 'gatherPrison')) return null;
   switch (id) {
     case 'calc_top': {
       if (!n || heroTop) return null;
@@ -225,7 +238,7 @@ export function candidateFor(s: GameState, id: string, npc: NpcId): TalkCand | n
     }
     case 'calc_join': {
       // 主人公が 1 位：組みたい人。乗っかりたい（ついていく・野心）人ほど来る。主人公を落としたい側にいる人は来ない
-      if (!heroTop || pledged(s, npc, 'hero') || allied(s, npc, 'hero')) return null;
+      if (!heroTop || noTeam(s, npc, 'hero') || pledged(s, npc, 'hero') || allied(s, npc, 'hero')) return null;
       if (T.aims.some((a) => a.target === 'hero' && a.by.includes(npc) && s.day - a.day <= 1)) return null;
       return { id, npc, w: 0.6 + (per(npc)!.followership + per(npc)!.ambition) / 150 };
     }
@@ -544,8 +557,17 @@ export function applyTalk(s: GameState, p: TalkPlan, choice: string): TalkResult
   const out: TalkResult = { lines: [], notes: [] };
   const reply = (key: string, e = 'normal') => { for (const t of evLines(p.id, n, key)) out.lines.push(say(n, fillTalk(s, t, p), e)); };
   const friend = (d: number, who: NpcId = n) => lifeFriend(s, who, d, `talk:${p.id}:${p.day}:${who}`);
-  const pledge = (who: NpcId, note: string) => { if (!pledged(s, 'hero', who)) makePledge(s, 'hero', who, note); out.notes.push(`pledge:${who}`); };
+  const pledge = (who: NpcId, note: string) => {
+    if (!pledged(s, 'hero', who)) {
+      const d = makePledge(s, 'hero', who, note);
+      // 朝に交わした約束は、その日の競技から効く
+      if (matchAhead(s)) { d.startsDay = s.day; d.untilDay = s.day + 1; }
+    }
+    out.notes.push(`pledge:${who}`);
+  };
   const tg = p.target as NpcId | undefined;
+  // 次に話しかけた時の最初の一言（core/afterEvents.ts）
+  noteTalkOutcome(s, n, p.id, choice);
   const fx = DATA.events[p.id]?.type === 'job' ? DATA.events[p.id].fx?.[n]?.[choice] : undefined;
   if (fx) {
     reply(choice, fx.e ?? 'normal');
@@ -965,7 +987,7 @@ export function applyTalk(s: GameState, p: TalkPlan, choice: string): TalkResult
       const believed = (hid(n)?.suspicion ?? 5) < 5 || Rng.derive(s.seed, `talkDeny:${p.day}:${n}`).chance(0.35);
       reply(believed ? 'denyOk' : 'denyNo', believed ? 'normal' : 'anger');
       if (believed) { adjustRel(s, n, p.teller!, { trust: -5 }); adjustRel(s, n, 'hero', { like: 3 }); }
-      else { adjustRel(s, n, 'hero', { hostility: 10, trust: -6 }); noteFoe(s, n, true, 'self'); out.notes.push('foes'); }
+      else { adjustRel(s, n, 'hero', { hostility: 10, trust: -6 }); noteFoe(s, n, true, 'self'); out.notes.push('foes'); noteOutcome(s, n, 'rumorBad', 'talk:deny'); }
       break;
     }
     case 'rumor_reached.blame':

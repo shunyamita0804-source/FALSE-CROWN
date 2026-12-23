@@ -28,6 +28,12 @@ describe('脱落者インタビュー', () => {
     }
   });
 
+  it('相手の名前は呼び方ごと差し込むので、台詞の側に「さん」を重ねない', () => {
+    for (const [id, p] of Object.entries(people)) for (const [k, list] of Object.entries(p)) {
+      expect(JSON.stringify(list), `${id}.${k}`).not.toMatch(/\{(w|target|holder|above)\}(さん|ちゃん|くん)/);
+    }
+  });
+
   it('全員分：差し込みが残らず、振り返り（クラウン・マッチと奈落マッチ）と締めが入る', () => {
     for (let seed = 1; seed <= 40; seed++) {
       const { s, out } = afterPrison(seed);

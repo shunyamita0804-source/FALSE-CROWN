@@ -16,13 +16,14 @@ import type { CharId, NpcId } from '../data/characters';
 import { t } from '../i18n/i18n';
 import { moveActor, speedOf } from '../world/sim';
 import { clearMeetingRooms, isMeetingRoom } from '../world/meeting';
-import { button, choose, clear, clockPaused, closeLayer, confirmDialog, fmtTime, h, openLayer, topLayer, type Layer } from './dom';
+import { buriedStack, button, choose, clear, clockPaused, closeLayer, confirmDialog, fmtTime, h, openLayer, topLayer, type Layer } from './dom';
 import { face, icon } from './art';
 import { screenRect } from './worldscreen';
 import { shortName } from '../core/state';
 import { clearReception, setDeskSession, tickReception } from '../world/reception';
 import type { DeskHooks } from './desk';
 import './hallside.css';
+import { fitHudTitle } from './hudsub';
 
 /** 会話の中で使える部品（talk.ts が渡す） */
 export interface HallTalkApi {
@@ -166,11 +167,19 @@ export interface HallCtx {
 
 let panelLayer: Layer | null = null;
 
+const TALK_LAYERS = ['talk', 'strategyRoom', 'hallRoom', 'choose', 'confirm', 'hallScreen'];
+
 export function closeTalkLayers(): void {
   for (let i = 0; i < 6; i++) {
     const top = topLayer();
-    if (!top || !['talk', 'strategyRoom', 'hallRoom', 'choose', 'confirm', 'hallScreen'].includes(top.name) || !top.onCancel) break;
+    if (!top || !TALK_LAYERS.includes(top.name) || !top.onCancel) break;
     top.onCancel();
+  }
+  // 次の段階の画面（対戦の画面など）が先に上へ開いていると、会話と選ぶ窓がその下に残り、次のラウンドで前の相手の窓が出ていた（12-24 通し、DAY5）
+  for (let i = 0; i < 6; i++) {
+    const l = buriedStack(['talk', 'strategyRoom', 'hallRoom'], TALK_LAYERS)[0];
+    if (!l?.onCancel) break;
+    l.onCancel();
   }
 }
 
@@ -297,22 +306,14 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
     const toastQueue: string[] = [];
     let toastUntil = 0;
 
-    /** 上の帯の競技の段階（「第1ラウンド／3　取る前の相談　あなた 0 点・4 位／7 人」など）が欄に入りきらない時は、文字を小さくして「…」で切らない（2026-12-16 見切れの点検） */
+    /** 上の帯の競技の段階（「第1ラウンド／3　取る前の相談　あなた 0 点・4 位／7 人」など）が欄に入りきらない時は、後ろの分を右隣の欄に出して「…」で切らない（2026-12-23。ui/hudsub.ts） */
     let titleText = '';
     let titleFitted = false;
-    const fitTitle = () => {
-      titleEl.style.fontSize = '';
-      titleFitted = titleEl.isConnected && titleEl.clientWidth > 0;
-      if (!titleFitted || titleEl.scrollWidth <= titleEl.clientWidth + 1) return;
-      const k = Math.max(0.72, titleEl.clientWidth / titleEl.scrollWidth);
-      titleEl.style.fontSize = `${(0.72 * k).toFixed(3)}em`;
-    };
     const render = () => {
       const nextTitle = hooks.title();
       if (nextTitle !== titleText || !titleFitted) {
         titleText = nextTitle;
-        titleEl.textContent = nextTitle;
-        fitTitle();
+        titleFitted = fitHudTitle(titleEl, nextTitle);
       }
       menuBtn.style.display = hooks.reopenRoom && isMeetingRoom(s.actors.hero.pos.room) && topLayer()?.name !== 'hallRoom' ? '' : 'none';
       const left = Math.max(0, opts.left());

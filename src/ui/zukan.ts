@@ -15,8 +15,8 @@ import { Sound } from '../audio/audio';
 import { assetUrl } from '../assets/registry';
 import { inlineUrlsIn, isLoaded, loadImages } from './loading';
 import { NPC_BY_ID, type NpcId } from '../data/characters';
-import { ZUKAN_NEW, ZUKAN_SECOND, ZUKAN_SHOWN, zukanEntries, type ZukanNew, type ZukanEntry, type ZukanKind } from '../core/zukan';
-import { jobText } from '../i18n/data';
+import { ZUKAN_ENDINGS, ZUKAN_NEW, ZUKAN_SECOND, ZUKAN_SHOWN, zukanEntries, type ZukanNew, type ZukanEntry, type ZukanKind } from '../core/zukan';
+import { jobText, lineText } from '../i18n/data';
 import { getLang, t } from '../i18n/i18n';
 import { face, portraitUrl, zukanLooks } from './art';
 import { zukanAbility } from './abilitychart';
@@ -102,6 +102,17 @@ export function zukanScreen(open?: NpcId): Promise<void> {
         return h('div', { class: 'zk-list' }, total, h('div', { class: 'zk-grid' }, cards.length % 9 ? [...cards, go] : cards));
       }
       const second = ZUKAN_SECOND.map((x) => {
+        // 優勝して解放した人（2026-12-23）：1 ページ目の人と同じカード。押すとその人の画面
+        if (!isCastLocked(x.npc)) {
+          const es = zukanEntries(x.npc);
+          const c = es.filter((e) => seen.has(e.key)).length;
+          return h('div', { class: 'zk-sec' },
+            h('button', { type: 'button', class: `zk-card${es.length > 0 && c === es.length ? ' full' : ''}`, 'data-npc': x.npc, onclick: () => { Sound.se('open'); who = x.npc; expr = 0; wear = 0; render(); } },
+              h('span', { class: 'zk-art', style: `background-image:url("${portraitUrl(x.npc, 'normal')}")` }),
+              h('span', { class: 'zk-count' }, es.length > 0 && c === es.length ? '♛ ' : '', `${c}/${es.length}`),
+              h('span', { class: 'zk-name' }, NPC_BY_ID[x.npc].short)),
+            h('div', { class: 'zk-unlock', 'data-unlock': x.unlock }, h('span', { class: 'zk-unlock-h' }, t('zk.unlockedHead')), t(`zk.unlock.${x.unlock}`)));
+        }
         const sil = assetUrl(`ui/zukan/sil_${x.sil}`);
         return h('div', { class: 'zk-sec' },
           h('button', { type: 'button', class: 'zk-card secret', 'data-second': x.id, onclick: () => { Sound.se('back'); toast(t(`zk.unlock.${x.unlock}`).replace('\n', ''), 'info', 2800); } },
@@ -111,8 +122,17 @@ export function zukanScreen(open?: NpcId): Promise<void> {
             h('span', { class: 'zk-name' }, t('new.secretName'))),
           h('div', { class: 'zk-unlock', 'data-unlock': x.unlock }, h('span', { class: 'zk-unlock-h' }, t('zk.unlockHead')), t(`zk.unlock.${x.unlock}`)));
       });
-      return h('div', { class: 'zk-list' }, total, h('div', { class: 'zk-p2head' }, t('zk.secondHead')), h('div', { class: 'zk-grid2' }, second));
+      return h('div', { class: 'zk-list' }, total, h('div', { class: 'zk-p2head' }, t('zk.secondHead')), h('div', { class: 'zk-grid2' }, second), endingRow());
     };
+
+    /** 隠れた結末 2 つ（見るまで「？？？」）と、そこへ続く謎の印（解いた物だけ灯る） */
+    const endingRow = (): HTMLElement => h('div', { class: 'zk-ends' },
+      h('span', { class: 'zk-ends-h' }, lineText(ZUKAN_ENDINGS.head)),
+      ZUKAN_ENDINGS.marks.map(([id, mark]) => h('i', { class: G.meta.secrets?.includes(id) ? 'on' : '', 'data-secret': id }, mark)),
+      ZUKAN_ENDINGS.rows.map(([id, name, sub]) => {
+        const open = G.meta.endings.includes(id);
+        return h('div', { class: `zk-end${open ? ' open' : ''}`, 'data-ending': id }, open ? [h('b', null, lineText(name)), h('small', null, lineText(sub))] : h('b', null, '？？？'));
+      }));
 
     /** 新しい 5 人：立ち絵・名前・職業・紹介文だけ。能力とイベントはまだ記録が無いので「？」 */
     const newView = (x: ZukanNew): HTMLElement => {

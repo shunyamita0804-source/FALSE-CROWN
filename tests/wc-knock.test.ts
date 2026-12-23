@@ -6,7 +6,7 @@ import { KNOCK, doorDue, knockLines, knockUi, knockable, resolveDoor, resolveKno
 import { ROMANCE } from '../src/core/washEvents';
 
 const game = () => { const s = newGame({ gender: 'm', name: '試験', seed: 4, cast: POOL_IDS.slice(0, 11) }); s.day = 2; return s; };
-const ORE = new Set(['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance', 'npc_25_rex']);
+const ORE = new Set(['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance', 'npc_25_rex', 'npc_23_sebastian']);
 
 describe('異性の前室の続き：扉ごしの声とノック（2026-12-05 本人）', () => {
   it('全員分の台詞がそろっていて、一人称が合っている', () => {
@@ -57,7 +57,7 @@ describe('異性の前室の続き：扉ごしの声とノック（2026-12-05 �
       expect(all, id).not.toMatch(/\{you\}|うれしい|嬉しい|待って(る|た)|会いたい|♡|えへへ/);
     }
   });
-  it('ヘレナは軽口を嫌う、色恋の強い人は話す（軽口でも友好度は上がらない、12-06）', () => {
+  it('ヘレナは軽口を嫌う、色恋の強い人は話す（軽口で少し上がる、12-23）', () => {
     const s = newGame({ gender: 'm', name: '試験', seed: 4, cast: POOL_IDS.slice(0, 10).concat('npc_19_celine') });
     s.day = 2;
     const h = 'npc_15_helena';
@@ -68,7 +68,8 @@ describe('異性の前室の続き：扉ごしの声とノック（2026-12-05 �
     const r = 'npc_11_kisaragi';
     const b2 = friendOf(s, r);
     resolveKnock(s, 'toilet_female', r, 'joke');
-    expect(friendOf(s, r)).toBe(b2); // 2026-12-06 本人：出来事では友好度は上がらない（下がる方はそのまま）
+    expect(friendOf(s, r)).toBeGreaterThan(b2);
+    expect(friendOf(s, r)).toBeLessThanOrEqual(b2 + 4); // 2026-12-23 本人：出来事でも 1〜2 ずつ動く（1 日 4 まで）
   });
 });
 
@@ -94,7 +95,7 @@ describe('シャワーのノック（2026-12-05 本人「シャワーは少し�
 });
 
 describe('トイレのノック：人によって分ける（2026-12-05 本人）', () => {
-  const WORRY = ['npc_03_kurose', 'npc_09_asahina', 'npc_02_kanzaki', 'npc_07_tachibana', 'npc_06_kiryu', 'npc_12_kuze', 'npc_17_allen', 'npc_20_marlene', 'npc_24_watt', 'npc_26_monica']; // ワット（12-17）・モニカ（12-17）は心配、レックスは内密。追加 5 人は 12-09 の案：アレン・マレーネが心配、ユリア・ランス・セリーヌが内密
+  const WORRY = ['npc_03_kurose', 'npc_09_asahina', 'npc_02_kanzaki', 'npc_07_tachibana', 'npc_06_kiryu', 'npc_12_kuze', 'npc_17_allen', 'npc_20_marlene', 'npc_24_watt', 'npc_26_monica', 'npc_22_niveal']; // 2 周目はニヴェールだけ心配（一人が苦手）。 ワット（12-17）・モニカ（12-17）は心配、レックスは内密。追加 5 人は 12-09 の案：アレン・マレーネが心配、ユリア・ランス・セリーヌが内密
   it('全員に台詞があり、繊細な人は心配の場面、芯の強い人は内密の話', () => {
     for (const id of POOL_IDS) {
       const T = KNOCK.people[id].toilet!;
@@ -131,13 +132,14 @@ describe('トイレのノック：人によって分ける（2026-12-05 本人�
     expect(toiletLines(s2, n)?.open).toBe(KNOCK.people[n].toilet!.k0!.open);
     expect(resolveToilet(s2, 'toilet_male', n, 'ally').key).toBe('allyNo');
   });
-  it('心配の場面：声をかけても友好度は動かない（2026-12-06 から、上がるのはメダル・品・救いの鍵・信用度だけ）', () => {
+  it('心配の場面：声をかけると少し仲が深まる（12-23）', () => {
     const s = game();
     const n = 'npc_09_asahina';
     const b = friendOf(s, n);
     const r = resolveToilet(s, 'toilet_female', n, 'ask');
     expect(r.key).toBe('ask');
-    expect(friendOf(s, n)).toBe(b); // 2026-12-06 本人：出来事では友好度は上がらない
+    expect(friendOf(s, n)).toBeGreaterThan(b);
+    expect(friendOf(s, n)).toBeLessThanOrEqual(b + 4); // 2026-12-23 本人：出来事でも 1〜2 ずつ動く（1 日 4 まで）
   });
 
   it('前に何も無いままノックした時（扉の前の行動ボタンから）は「さっき」に触れない（2026-12-06）', () => {

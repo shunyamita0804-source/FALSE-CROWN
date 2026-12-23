@@ -198,9 +198,9 @@ button.fh-card:active { transform: scale(0.96); }
 .fh-duel .fh-extra { padding: 8px 12px; gap: 6px; }
 .fh-duel .fh-extra .fh-card { width: 60px; height: 88px; }
 .fh-duel.reveal .fh-side { gap: 8px; overflow-y: auto; }
-.fh .fh-duel.reveal .fh-table.compact { gap: 3px; }
-.fh .fh-duel.reveal .fh-table.compact .fh-row { min-height: 34px; padding: 1px 8px; }
-.fh .fh-duel.reveal .fh-table.compact .who .face { width: 26px; height: 26px; }
+.fh .fh-duel.reveal .fh-table.compact { gap: 2px; }
+.fh .fh-duel.reveal .fh-table.compact .fh-row { min-height: 29px; padding: 0 8px; }
+.fh .fh-duel.reveal .fh-table.compact .who .face { width: 23px; height: 23px; }
 .fh-side-head { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
 .fh-side-head b { font-size: 20px; color: #ffe08a; }
 .fh-next { min-width: 140px; }
@@ -339,3 +339,43 @@ button.fh-card:active { transform: scale(0.96); }
   .fh .fh-talk .fh-hand .fh-card.big { width: 104px; height: 152px; }
   .fh .fh-talk .fh-mine { gap: 6px; padding-top: 6px; padding-bottom: 6px; }
 }
+
+/* 開示の後のまとめに置く「言った色と出した色」（fhsaid.ts） */
+.fh-opp-info .fh-saidone { font-size: 18px; flex-wrap: wrap; }
+.fh-after .fh-saidlist { font-size: 17px; }
+
+/* 対戦・結果の右の表：字が小さく、「出して消えた札」の数どうしが重なっていた（12-24 通し、844×390）。表を広げ、残りの棒をやめて字を大きく */
+.fh-duel { grid-template-columns: minmax(0, 1fr) 548px; }
+.fh .fh-table.compact .fh-row { grid-template-columns: 28px minmax(150px, 1fr) 40px 172px 84px; font-size: 18px; min-height: 48px; }
+.fh .fh-table.compact .fh-row .nm { font-size: 18px; letter-spacing: 0; }
+.fh .fh-table.compact .fh-row.head { font-size: 15px; }
+.fh .fh-table.compact .fh-bar { display: none; }
+.fh .fh-table.compact .left b { font-size: 22px; min-width: 28px; }
+.fh .fh-table.compact .fh-row .used { gap: 5px; }
+.fh .fh-table.compact .fh-pip { font-size: 16px; height: 22px; }
+.fh .fh-table.compact .fh-pip::before { width: 20px; height: 20px; }
+.fh .fh-duel.reveal .fh-table.compact .fh-row { min-height: 30px; padding: 0 8px; }
+.fh .fh-duel.reveal .fh-table.compact .fh-row .nm { font-size: 16px; }
+.fh .fh-duel.reveal .fh-table.compact .who .face { width: 26px; height: 26px; }
+/* 対戦画面の小さい字（相手の残りの目安・何回目・考え中・出す札） */
+.fh .fh-duel .fh-nth, .fh .fh-duel .fh-slot.empty span { font-size: 17px; }
+.fh .fh-duel .fh-guess, .fh .fh-duel .fh-guess small { font-size: 17px; }
+.fh .fh-duel .fh-guess .fh-pip { font-size: 18px; }
+.fh .fh-duel .fh-left-chip { font-size: 18px; }
+.fh .fh-duel .fh-countbox small, .fh .fh-duel .fh-slot.mine .fh-card-label { font-size: 17px; }
+.fh .fh-duel .fh-note { font-size: 19px; }
+.fh-duel .fh-bout .fh-side-p .nm { max-width: 110px; font-size: 16px; letter-spacing: 0; }
+.fh-duel .fh-bout-mid { font-size: 14px; }
+.fh-duel .fh-bout { grid-template-columns: 1fr 84px 1fr; }
+/* 結果の右：ほかの対戦（最大3組）と8人の順位が、上の見出しから下まで1画面に入る高さにする */
+.fh-duel.reveal .fh-side { gap: 5px; }
+.fh-duel.reveal .fh-side > small.dim { display: none; }
+.fh-duel.reveal .fh-bouts { gap: 4px; }
+.fh-duel.reveal .fh-bout { border-width: 5px; }
+.fh-duel.reveal .fh-bout .fh-card { width: 25px; height: 37px; }
+.fh .fh-duel.reveal .fh-table.compact .fh-row { min-height: 0; height: 31px; padding: 0 8px; }
+.fh .fh-duel.reveal .fh-table.compact .fh-row.head { height: 22px; font-size: 14px; }
+.fh .fh-duel.reveal .fh-table.compact .fh-row .left b { font-size: 20px; line-height: 1; }
+/* 「相手の残り（目安）」は2段に折れていたので、見出しの下に3色を並べる */
+.fh .fh-duel .fh-guess { flex-wrap: wrap; }
+.fh .fh-duel .fh-guess small { flex-basis: 100%; }

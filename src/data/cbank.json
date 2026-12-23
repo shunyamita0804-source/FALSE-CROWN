@@ -1,0 +1,210 @@
+{
+  "_note": "クラウン・バンク（DAY6・7人、docs/cbank.md）。approved＝本人の決定（2026-12-23）。provisional＝Claude の仮の決め（見本の自動対戦で合わせた数、本人未確認）。npc＝CPU の係数",
+  "approved": {
+    "deposit": 50,
+    "falls": 3,
+    "deskCost": 1,
+    "allow": 50
+  },
+  "provisional": {
+    "_note": "start：最初の持ち金。sets：ラウンドの数。laps：1ラウンドの周の数（どちらかは秘密）。mult：ラウンドの終わりに金庫が増える倍率。minCost：中継の最低の費用。sorry：シロだった人へ渡す割合。missBack：シロだった時に金庫へ戻る割合。time：中にいる秒（A・B・B の1段ごと、stay＝わざと長くいる時に足す秒、quick＝手早い人の段ごとの倍率、slowRate＝A でも手間取る率）。timeMax：中にいられる長さの上限（秒）。lateOver：いつもの秒数をこれだけ過ぎると「まだ戻らない」。voteSec：主人公が見る・見ないを決める時間",
+    "start": 50,
+    "minCost": 30,
+    "sorry": 0.5,
+    "missBack": 0.5,
+    "time": {
+      "a": 24,
+      "b": 21,
+      "tier": 13,
+      "aSway": 10,
+      "bSway": 9,
+      "stay": 16,
+      "staySway": 16,
+      "quick": 0.5,
+      "slowRate": 0.2
+    },
+    "voteSec": 20,
+    "noticeGap": 20,
+    "wordsPerTurn": 1,
+    "timeMax": 90,
+    "lateOver": 12,
+    "sets": 2,
+    "laps": [
+      2,
+      3
+    ],
+    "mult": [
+      2,
+      3
+    ]
+  },
+  "npc": {
+    "_note": "wantCut：盗むと決める線。byLap：ラウンドと周ごとの盗む気（初めは低く、金庫がたまるほど上がる）。potPull：残高1あたりの盗む気。voteCut：見ると決める線。tellB・tellA／backB・backA：行き／帰りの様子に出る率（B の時・A の時）。poise：腹黒い人ほど様子に出ない量。late：戻りが遅い時に疑う量。backTell：帰りの様子に気づいた時に疑う量。richFrom：「たまっている」と話し始める残高。stay・stayFrom：わざと長くいる率と、始める残高。guessPerVisit：見ていない間に1人が入れたと見込む額。friendWant：同盟の相手がいる時に盗む気が減る量。deskAsk：疑い深い人が受付で B の回数を聞く率。gone・goneMax：発表で消えていた額から、だれかを疑う量。slow：いつもより長くいた1秒あたりの疑い",
+    "wantCut": 54,
+    "voteCut": 47,
+    "potPull": 0.05,
+    "nature": 0.42,
+    "fear": 0.35,
+    "find": 60,
+    "tell": 42,
+    "tellB": 0.7,
+    "tellA": 0.12,
+    "guessPerVisit": 26,
+    "friendWant": 14,
+    "deskAsk": 0.16,
+    "poise": 0.05,
+    "backB": 0.55,
+    "backA": 0.12,
+    "late": 5,
+    "backTell": 14,
+    "richFrom": 240,
+    "stay": 0.4,
+    "stayFrom": 180,
+    "byLap": [
+      [
+        -34,
+        14,
+        28
+      ],
+      [
+        -8,
+        18,
+        28
+      ]
+    ],
+    "gone": 0.3,
+    "goneMax": 70,
+    "slow": 0.25
+  },
+  "pace": {
+    "_note": "中にいる長さのくせ（秒、仮）。この人はいつも長い・短い、が手がかりになる",
+    "hero": 5,
+    "npc_02_kanzaki": 12,
+    "npc_03_kurose": 4,
+    "npc_04_mido": 2,
+    "npc_05_shiraishi": 8,
+    "npc_06_kiryu": 0,
+    "npc_07_tachibana": 9,
+    "npc_09_asahina": 7,
+    "npc_10_kujo": 1,
+    "npc_11_kisaragi": 6,
+    "npc_15_helena": 10,
+    "npc_16_yulia": 3,
+    "npc_17_allen": 5,
+    "npc_18_lance": 0,
+    "npc_19_celine": 5,
+    "npc_20_marlene": 11,
+    "npc_24_watt": 8,
+    "npc_25_rex": 1,
+    "npc_26_monica": 3,
+    "npc_21_noir": 12,
+    "npc_22_niveal": 4,
+    "npc_02_julius": 10,
+    "npc_23_sebastian": 7
+  },
+  "style": {
+    "_note": "時間の使い方が上手い人（仮の決め、本人未確認）。stay＝A だけなのにわざと長くいて、外れの中継のお詫びをもらう。quick＝手早く盗むので、時間ではばれにくい。npc_01_julius は2周目の人なので値だけ用意",
+    "stay": [
+      "npc_04_mido",
+      "npc_11_kisaragi",
+      "npc_10_kujo",
+      "npc_20_marlene"
+    ],
+    "quick": [
+      "npc_18_lance",
+      "npc_19_celine",
+      "npc_06_kiryu"
+    ]
+  },
+  "habit": {
+    "_note": "様子に出る時の、その人の癖（行き・帰り。7割がこれ、残りは別のもの。仮の決め）",
+    "npc_02_kanzaki": [
+      "lookback",
+      "fast"
+    ],
+    "npc_03_kurose": [
+      "hesitate",
+      "sweat"
+    ],
+    "npc_04_mido": [
+      "dodge",
+      "pocket"
+    ],
+    "npc_05_shiraishi": [
+      "lookback",
+      "gaze"
+    ],
+    "npc_06_kiryu": [
+      "hurry",
+      "glad"
+    ],
+    "npc_07_tachibana": [
+      "hurry",
+      "sweat"
+    ],
+    "npc_09_asahina": [
+      "hesitate",
+      "gaze"
+    ],
+    "npc_10_kujo": [
+      "lookback",
+      "pocket"
+    ],
+    "npc_11_kisaragi": [
+      "dodge",
+      "glad"
+    ],
+    "npc_15_helena": [
+      "hesitate",
+      "gaze"
+    ],
+    "npc_16_yulia": [
+      "hurry",
+      "gaze"
+    ],
+    "npc_17_allen": [
+      "hurry",
+      "fast"
+    ],
+    "npc_18_lance": [
+      "dodge",
+      "glad"
+    ],
+    "npc_19_celine": [
+      "dodge",
+      "pocket"
+    ],
+    "npc_20_marlene": [
+      "dodge",
+      "glad"
+    ],
+    "npc_24_watt": [
+      "hesitate",
+      "sweat"
+    ],
+    "npc_25_rex": [
+      "lookback",
+      "pocket"
+    ],
+    "npc_26_monica": [
+      "hesitate",
+      "fast"
+    ],
+    "npc_21_noir": [
+      "hesitate",
+      "fast"
+    ],
+    "npc_22_niveal": [
+      "dodge",
+      "glad"
+    ],
+    "npc_02_julius": [
+      "lookback",
+      "gaze"
+    ],
+    "npc_23_sebastian": [
+      "hurry",
+      "sweat"
+    ]
+  }
+}

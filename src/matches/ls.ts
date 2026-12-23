@@ -322,7 +322,13 @@ export interface LsEvent {
     // 12-15：ステージの異変・明かりが戻った・停電で暖房が効かない・魔法瓶・胃腸薬で持ちこたえた・固形燃料で調理した
     | 'alarm' | 'power' | 'noPower' | 'thermos' | 'medicine' | 'fuel'
     // 12-16：見せてで隠し持ちが出た後、見つけた人の手（n＝0 卓に出させた・1 責めた・2 見逃した）
-    | 'stashAct';
+    | 'stashAct'
+    // 12-23：ステージの終わりの減り（大画面で見せる。gauges に全員分の前後）
+    | 'decay';
+  /** ゲージが動いた人の前後（decay・sick・thermos・共用部屋の chilled。大画面の演出用） */
+  gauges?: { id: CharId; b: Gauge; a: Gauge }[];
+  /** decay：残って休んだ人（休養の減りが半分）。本人の画面だけで使う */
+  rested?: CharId[];
   /** 異変の中身（alarm） */
   alarm?: LsAlarm;
   /** 見せてで出た隠しアイテム（shown） */
@@ -612,6 +618,12 @@ const allTrust = (s: LsState, g: LsTeam, target: CharId, d: number) => {
   for (const id of lsAlive(s, g)) if (id !== target) lsTrust(s, id, target, d);
 };
 
+/** ids のゲージを act で動かし、前後を控える（大画面の演出用） */
+const gaugeMoves = (s: LsState, ids: CharId[], act: (id: CharId) => void): NonNullable<LsEvent['gauges']> => ids.map((id) => {
+  const b = { ...s.p[id].g };
+  act(id);
+  return { id, b, a: { ...s.p[id].g } };
+});
 const atStage = (v: number | number[], stage: number) => (Array.isArray(v) ? v[Math.max(0, Math.min(v.length, Math.max(1, stage)) - 1)] : v);
 /** そのステージの終わりの減り（休養は「残る」で半分、体温は上着で減る） */
 export function lsDecay(stage: number, room: LsDest | null = null, wear: number = 0, storm = false): Gauge {
@@ -837,8 +849,8 @@ function resolveRooms(s: LsState) {
     }
     // 変電室で共用部屋の温度を下げられた：戻った卓が冷え込む（誰がやったかは出ない）
     if ((s.chills ?? []).some((c) => c.stage === s.stage && c.team === ti && c.where === 'common')) {
-      for (const id of lsAlive(s, g)) s.p[id].g.t = clamp(s.p[id].g.t - P.info.chillCommon);
-      ev(s, ti, { kind: 'chilled', where: 'common', n: P.info.chillCommon });
+      const gauges = gaugeMoves(s, lsAlive(s, g), (id) => { s.p[id].g.t = clamp(s.p[id].g.t - P.info.chillCommon); });
+      ev(s, ti, { kind: 'chilled', where: 'common', n: P.info.chillCommon, gauges });
     }
   }
   // 返事のなかった通信は取り消し（時間切れ）
@@ -1124,9 +1136,11 @@ function cookDone(s: LsState, id: CharId, sabotage: boolean, spoil: CharId | nul
       ev(s, ti, { kind: 'medicine', who: spoil, vis: [spoil] });
       lsTrust(s, spoil, id, P.trust.sick / 2);
     } else {
-      v.g.f = clamp(v.g.f - A.spoiled.f);
-      v.g.r = clamp(v.g.r - A.spoiled.r);
-      ev(s, ti, { kind: 'sick', who: spoil });
+      const gauges = gaugeMoves(s, [spoil], () => {
+        v.g.f = clamp(v.g.f - A.spoiled.f);
+        v.g.r = clamp(v.g.r - A.spoiled.r);
+      });
+      ev(s, ti, { kind: 'sick', who: spoil, gauges });
       // 作った人へ疑いが向く（体調を崩した本人は強く、見ていた人は少し）
       lsTrust(s, spoil, id, P.trust.sick);
       for (const o of alive) if (o !== id && o !== spoil) lsTrust(s, o, id, P.trust.sickSeen);
@@ -1233,14 +1247,15 @@ function resolveSleep(s: LsState) {
 function endStage(s: LsState) {
   for (const [ti, g] of s.teams.entries()) {
     const alive = lsAlive(s, g);
-    for (const id of alive) {
+    const gauges = gaugeMoves(s, alive, (id) => {
       const p = s.p[id];
       const d = lsDecay(s.stage, p.room, p.wear ?? 0, s.alarm === 'storm');
       p.g.w = clamp(p.g.w - d.w);
       p.g.f = clamp(p.g.f - d.f);
       p.g.r = clamp(p.g.r - d.r);
       p.g.t = clamp(p.g.t - d.t);
-    }
+    });
+    if (alive.length) ev(s, ti, { kind: 'decay', gauges, rested: alive.filter((id) => s.p[id].room === 'stay') });
     const low = (g: Gauge) => Math.min(g.w, g.f, g.r, g.t);
     const dead = alive.filter((id) => low(s.p[id].g) <= 0);
     for (const id of dead) {
@@ -1643,8 +1658,12 @@ function wearCoat(s: LsState, id: CharId, coat: 'coat1' | 'coat2') {
   const was = p.wear ?? 0;
   p.bag[coat]--;
   // 備品室の中で見つけてすぐ着た：卓には出さないが、着ているのは戻れば全員に見える
-  const inRoom = s.phase === 'rooms' && !p.out && p.got[coat] > 0;
+  // 報告の間（公開の前）に着た時も同じ：申告した数から着た分を引く（着ただけで「卓に出せなかった」と嘘つき扱いになっていた。2026-12-24）
+  // ただし、申告しなかった上着を着た時は隠し持ちのまま（下で known を見る）
+  const declared = s.phase === 'declare' && p.got[coat] > 0 && (!p.decl || (p.decl[coat] ?? 0) > 0);
+  const inRoom = (s.phase === 'rooms' && !p.out && p.got[coat] > 0) || declared;
   if (inRoom) p.got[coat]--;
+  if (declared && p.decl) p.decl[coat] = (p.decl[coat] ?? 0) - 1;
   const known = inRoom || p.known[coat] > 0;
   if (!inRoom && p.known[coat] > 0) p.known[coat]--;
   p.wear = coat === 'coat2' ? 2 : 1;
@@ -1722,9 +1741,11 @@ export function lsSubmit(s: LsState, id: CharId, m0: LsMove): void {
         hidUse(p, 'thermos');
         const to = m.to && m.to !== id ? m.to : id;
         const q = s.p[to];
-        q.g.t = clamp(q.g.t + P.hidden.thermos.t);
-        q.g.w = clamp(q.g.w + P.hidden.thermos.w);
-        ev(s, ti, { kind: 'thermos', who: id, ...(to !== id ? { to } : {}) });
+        const gauges = gaugeMoves(s, [to], () => {
+          q.g.t = clamp(q.g.t + P.hidden.thermos.t);
+          q.g.w = clamp(q.g.w + P.hidden.thermos.w);
+        });
+        ev(s, ti, { kind: 'thermos', who: id, ...(to !== id ? { to } : {}), gauges });
         // 寒い中で分けてもらった温かい飲み物は、大きく効く（12-15 本人）
         if (to !== id) lsTrust(s, to, id, P.hidden.thermos.trust);
       } else {

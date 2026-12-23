@@ -11,6 +11,7 @@
  * - 生活のイベントで動く友好度は、1 人あたり 1 日 LIFE.dailyCap まで（生活だけで 100 に届かせない。競技の約束や同盟が主）。
  * 主人公への補正は無い。条件はすべて関係と性格と好みで決まり、脱落した人のイベントは消えるだけ。
  */
+import { noteOutcome } from './afterEvents';
 import lifeJson from '../data/life.json';
 import { lineText } from '../i18n/data';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
@@ -21,6 +22,7 @@ import { t } from '../i18n/i18n';
 import { clockMinutes, CLOCK } from './clock';
 import type { GameState } from './types';
 import { aLine, giftContext } from './aftermath';
+import { TIER_RATE, insideReply, type ReactTier } from './washReact';
 
 /** 調整値（仮の値。設計書の 8 章） */
 export const LIFE = {
@@ -381,8 +383,10 @@ export function nightNeed(s: GameState, npc: NpcId): number {
 export type NightVerdict = { ok: true; story: NightStory | null; fav: boolean } | { ok: false; why: 'friend' | 'done' | 'again' };
 
 /** 消灯後に、その人の扉を叩いた時の判断 */
-export function nightVerdict(s: GameState, npc: NpcId): NightVerdict {
+export function nightVerdict(s: GameState, npc: NpcId, inside?: string): NightVerdict {
   const l = lifeOf(s);
+  // もう部屋に入れてもらっている（inside＝扉の前で始まった話の id、無ければ空）：中で少し機嫌を損ねても、同じ話をする
+  if (inside !== undefined && DATA.people[npc] && l.nightDay !== s.day) return { ok: true, story: DATA.people[npc]!.night.stories.find((x) => x.id === inside) ?? null, fav: l.gifted[giftKey(s, npc)] === 'love' };
   if (l.nightDay === s.day) return { ok: false, why: 'done' };
   if (l.nightRefused?.day === s.day && l.nightRefused.ids.includes(npc)) return { ok: false, why: 'again' };
   const p = DATA.people[npc];
@@ -409,6 +413,8 @@ export function nightRomance(s: GameState, npc: NpcId, story: NightStory | null)
   return s.hero.gender !== NPC_BY_ID[npc]?.gender ? story.romance : [];
 }
 
+/** いちばんの好物（夜の訪問の喜ぶ台詞が名前を言う品） */
+export const lovedItem = (npc: NpcId): ItemId | undefined => DATA.people[npc]?.love[0];
 export const nightLines = (npc: NpcId) => DATA.people[npc]!.night;
 
 /** 夜の話を終えた：友好度と尊敬を動かし、その夜を使い切る */
@@ -416,6 +422,7 @@ export function finishNight(s: GameState, npc: NpcId, story: NightStory | null, 
   const l = lifeOf(s);
   if (pick?.flag && s.flags[pick.flag] === undefined) s.flags[pick.flag] = s.day;
   l.nightDay = s.day;
+  noteOutcome(s, npc, 'night', 'night');
   let moved = 0;
   if (story) {
     if (!s.seen.includes(story.id)) s.seen.push(story.id);
@@ -434,6 +441,12 @@ export function finishNight(s: GameState, npc: NpcId, story: NightStory | null, 
 export function mishapTargets(s: GameState, room: string, present: NpcId[]): NpcId[] {
   const l = lifeOf(s);
   return present.filter((n) => DATA.mishap[n] && !l.mishapSeen.includes(`${s.day}:${room}:${n}`));
+}
+
+/** 反応する 1 人のほかに、その場で見ていた人も「その日もう見た」にする（入り直した時に、改めて初めての反応をしない。2026-12-23） */
+export function mishapWitness(s: GameState, room: string, ids: NpcId[]): void {
+  const l = lifeOf(s);
+  for (const n of mishapTargets(s, room, ids)) l.mishapSeen.push(`${s.day}:${room}:${n}`);
 }
 
 /** その場の 3 択での、下がり方の倍率（すぐ謝ると半分、言い訳はそのまま、軽口は相手しだい） */
@@ -457,19 +470,23 @@ export function mishapOpen(s: GameState, room: string, npc: NpcId, shower: boole
 /**
  * 主人公の答え（すぐ謝る・言い訳する・軽口を言う）で、相手の返事と友好度の動きが決まる。
  * 同じ人に 2 回目からは重くなり、後から謝っても戻らない。その場で謝った時は、後から謝る件は残らない。
+ * 仲の良さ（tier。core/washReact.ts の reactTier）で、返事と下がり方が変わる。
  * 話し好き（gossip）の人なら、ほかの同性の参加者にも少し広がる（その場にいなかった人）。
  */
-export function mishapAnswer(s: GameState, room: string, npc: NpcId, scene: MishapScene, present: NpcId[], pick: MishapPick): { lines: Line[]; delta: number; gossipTo: NpcId[]; gather?: GatherKind } {
+export function mishapAnswer(s: GameState, room: string, npc: NpcId, scene: MishapScene, present: NpcId[], pick: MishapPick, tier: ReactTier = 'mid'): { lines: Line[]; delta: number; gossipTo: NpcId[]; gather?: GatherKind } {
   const l = lifeOf(s);
   const m = DATA.mishap[npc]!;
   const again = scene.endsWith('2');
-  const scale = (scene.startsWith('s') ? LIFE.showerScale : 1) * (again ? 1.5 : 1) * pickRate(m, pick);
-  const delta = addFriend(s, 'hero', npc, Math.round(m.friend * scale), `mishap:${s.day}:${room}`);
+  // 仲の良さで下がり方が変わる（友好度が低い人ほど重く、高い人は軽い。恋人は言い訳した時だけ少し。core/washReact.ts、2026-12-23 本人）
+  const scale = (scene.startsWith('s') ? LIFE.showerScale : 1) * (again ? 1.5 : 1) * pickRate(m, pick) * TIER_RATE[tier];
+  const delta = addFriend(s, 'hero', npc, tier === 'lover' ? (pick === 'excuse' ? -1 : 0) : Math.round(m.friend * scale), `mishap:${s.day}:${room}`);
   if (m.respect) addRespect(s, npc, Math.round(m.respect * scale), `mishapR:${s.day}:${room}`);
+  noteOutcome(s, npc, pick === 'sorry' ? 'mishapOk' : 'mishap', 'mishap');
   if (pick === 'sorry') delete l.mishaps[npc];
   else l.mishaps[npc] = { lost: again ? 0 : -delta, day: s.day, count: l.mishapCount?.[npc] ?? 1 };
   const gossipTo: NpcId[] = [];
-  if (m.gossip) {
+  const soft = tier === 'hi' || tier === 'lover';
+  if (m.gossip && !soft) {
     const g = NPC_BY_ID[npc].gender;
     for (const o of aliveNpcs(s)) {
       if (o === npc || present.includes(o) || NPC_BY_ID[o].gender !== g) continue;
@@ -477,7 +494,9 @@ export function mishapAnswer(s: GameState, room: string, npc: NpcId, scene: Mish
     }
   }
   const reply = pick === 'excuse' ? m.scenes[scene].x : m.now[pick][again ? 1 : 0];
-  return { lines: [reply], delta, gossipTo, gather: m.gather?.[scene] };
+  const own = insideReply(npc, tier, pick);
+  // 仲の良い人は、集合の説教まではしない
+  return { lines: [own ? { s: npc, t: own[0], e: own[1] } : reply], delta, gossipTo, gather: soft ? undefined : m.gather?.[scene] };
 }
 
 /** 鉢合わせを 1 回ぶん通す（始まり＋答え。確認用と、答えを選ばせない所用） */
@@ -509,6 +528,7 @@ export function sorryMishap(s: GameState, npc: NpcId): { text: string; expr: str
   const m = DATA.mishap[npc];
   const rec = l.mishaps[npc];
   delete l.mishaps[npc];
+  noteOutcome(s, npc, 'mishapOk', 'mishap');
   const back = rec?.lost ? addFriend(s, 'hero', npc, Math.round(rec.lost * LIFE.sorryBack), `mishapSorry:${rec.day}`) : 0;
   const [text, expr] = m?.sorry ?? ['……。', 'normal'];
   return { text, expr, back };

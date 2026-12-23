@@ -310,6 +310,54 @@
         "name": "Monica",
         "short": "Monica"
       }
+    },
+    "npc_02_julius": {
+      "status": "renamed",
+      "ja": {
+        "name": "ユリウス",
+        "short": "ユリウス",
+        "kana": ""
+      },
+      "en": {
+        "name": "Julius",
+        "short": "Julius"
+      }
+    },
+    "npc_21_noir": {
+      "status": "renamed",
+      "ja": {
+        "name": "ノワール",
+        "short": "ノワール",
+        "kana": ""
+      },
+      "en": {
+        "name": "Noir",
+        "short": "Noir"
+      }
+    },
+    "npc_22_niveal": {
+      "status": "renamed",
+      "ja": {
+        "name": "ニヴェール",
+        "short": "ニヴェール",
+        "kana": ""
+      },
+      "en": {
+        "name": "Niveal",
+        "short": "Niveal"
+      }
+    },
+    "npc_23_sebastian": {
+      "status": "renamed",
+      "ja": {
+        "name": "セバスチャン",
+        "short": "セバスチャン",
+        "kana": ""
+      },
+      "en": {
+        "name": "Sebastian",
+        "short": "Sebastian"
+      }
     }
   }
 }

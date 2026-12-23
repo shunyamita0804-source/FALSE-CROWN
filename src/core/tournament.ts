@@ -6,11 +6,11 @@
 import { addRespect, rankToRespect, RESPECT } from './friendship';
 import { t } from '../i18n/i18n';
 import { homeOf } from '../world/rooms';
-import { type CharId } from '../data/characters';
+import { type CharId, type NpcId } from '../data/characters';
 import { CONFIG, FINAL_DAY, scheduleFor } from '../data/config';
 import { expireDeals } from '../npc/negotiation';
 import { notify, npcAllianceTick, onEliminated, overdueTick, resolveRequests } from './bonds';
-import { dailyDecay } from '../npc/brain';
+import { dailyDecay, wingGoal } from '../npc/brain';
 import { ROOMS } from '../world/maps';
 import { placeHome, placeIn } from '../world/sim';
 import { releaseSeat } from '../world/seats';
@@ -19,7 +19,7 @@ import { mainOf, prisonOf } from './lineup';
 import { startWingNight } from './wing';
 import { endReasonFor } from './aftermath';
 import { MATCHES } from '../matches/registry';
-import { aliveIds, fact, log, nameOf, publish, rel, shortName, transfer } from './state';
+import { aliveIds, fact, log, nameOf, publish, shortName, transfer } from './state';
 import type { DayRecord, GameState } from './types';
 
 /** 記録に書く競技の名前：旧競技は番号（M02 など）、新しい競技（アセンブルパズル・クラウン・ゲートなど）は名前 */
@@ -79,6 +79,16 @@ export function applyMainResult(state: GameState, ranking: CharId[], scores: Par
   return { living, prison, rewards, balances };
 }
 
+const FELL = 'fellMain';
+/** その日のクラウン・マッチの中で、床が開いて奈落棟へ落ちた人を覚える（クラウン・バンク） */
+export function noteFell(state: GameState, ids: readonly CharId[]): void {
+  state.flags[FELL] = JSON.stringify({ day: state.day, ids });
+}
+export function fellToday(state: GameState, id: CharId): boolean {
+  const v = JSON.parse(String(state.flags[FELL] ?? '{}')) as { day?: number; ids?: CharId[] };
+  return v.day === state.day && !!v.ids?.includes(id);
+}
+
 /**
  * 棟分けの後：全員がゲームホールから、それぞれの棟へ歩いて行く（2026-12-01 本人の決定。会場から各棟への動線を使う）。
  * 主人公は会場に残り、自分で歩いて棟へ向かう（違う棟へは入れない。world/access.ts）。
@@ -91,11 +101,14 @@ export function moveToHouses(state: GameState, walk = false): CharId[] {
     a.goal = undefined;
     a.path = [];
     a.route = [];
+    // クラウン・バンクで床が開いて落ちた人は、もう下にいる。ゲームホールへ戻って歩き出す事は無い（救いの鍵で助かった人は別）
+    if (walk && a.house === 'prison' && fellToday(state, id)) { placeHome(state, id); continue; }
     if (walk) {
       if (a.pos.room !== 'main_arena') placeIn(state, id, 'main_arena');
       if (id === 'hero') continue;
-      a.goal = { kind: 'goto', room: a.house === 'prison' ? homeOf(state, id) : 'dining', until: state.simTime + 180_000, note: 'toWing' };
-      a.nextThink = state.simTime + 200 + walkers.length * 350;
+      // 行き先は人ごと（npc/brain.ts の wingGoal）。全員が同時に扉へ押し寄せないよう、少しずつずらして歩き出す
+      a.goal = wingGoal(state, id as NpcId, walkers.length);
+      a.busyUntil = state.simTime + walkers.length * 450;
       walkers.push(id);
       continue;
     }
@@ -271,21 +284,8 @@ export function returnToPrisonVenue(state: GameState, players: CharId[]): CharId
 /** 決勝の日か（最後の 2 人が M11 で戦う日。奈落マッチも夜もなく、その場で大会が終わる） */
 export const isFinalDay = (day: number) => day >= FINAL_DAY;
 
-/** 優勝後の結末を決める数値（すべて暫定。仕様 v05/01） */
-export const ENDING_RULE = { loneBetrayals: 4, bondDeals: 4, bondPeople: 3, bondTrust: 70 };
-
 /**
- * 通常の優勝の結末。主人公が自分から破り、相手に知られた約束が 4 つ以上なら「孤独な王」。
- * そうでなく、果たした約束が 4 つ以上で、3 人以上から信頼 70 以上を得ていれば「信頼の証」。それ以外は「王者」。
- * 脱落した人との関係は、脱落したときの値をそのまま使う。
+ * 優勝した時の結末の入口。相方がいるかどうかの分かれ方は core/ending.ts（2026-12-23。前の「孤独な王」「信頼の証」は「王者」にまとめた）。
+ * 裏ルートで解放の準備まで済ませていれば「偽りの王冠」が先（v05）
  */
-export function championEnding(state: GameState): 'E_TRUE' | 'E_WIN' | 'E_LONE' | 'E_BOND' {
-  // 裏ルートで解放の準備まで済ませていれば、どの優勝の結末よりも「偽りの王冠」が先（v05）
-  if (state.flags.h08_cleared && state.flags.RESCUE_READY) return 'E_TRUE';
-  const broken = Number(state.flags.betrayals_hero ?? 0);
-  if (broken >= ENDING_RULE.loneBetrayals) return 'E_LONE';
-  const kept = state.deals.filter((d) => d.status === 'fulfilled' && (d.from === 'hero' || d.to === 'hero')).length;
-  const trusting = Object.values(state.actors).filter((a) => a.id !== 'hero' && rel(state, a.id, 'hero').trust >= ENDING_RULE.bondTrust).length;
-  if (kept >= ENDING_RULE.bondDeals && trusting >= ENDING_RULE.bondPeople) return 'E_BOND';
-  return 'E_WIN';
-}
+export const championEnding = (state: GameState): 'E_TRUE' | 'E_WIN' => (state.flags.h08_cleared && state.flags.RESCUE_READY ? 'E_TRUE' : 'E_WIN');

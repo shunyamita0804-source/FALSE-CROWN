@@ -14,6 +14,7 @@ import loverJson from '../data/lover.json';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { t } from '../i18n/i18n';
 import { formTrueAlliance, friendOf, isTrueAlly, FRIEND } from './friendship';
+import { noteOutcome } from './afterEvents';
 import { addInfo, aliveIds, learn, shortName } from './state';
 import { ROMANCE } from './washEvents';
 import type { GameState } from './types';
@@ -150,7 +151,7 @@ export function answerOrder(s: GameState, npc: NpcId): number[] {
 /** 悩みに答える。0 番目が悩みを解く答え */
 export function answerWorry(s: GameState, npc: NpcId, idx: number): boolean {
   const L = loverStore(s);
-  if (idx !== 0) { L.missed[npc] = s.day; return false; }
+  if (idx !== 0) { L.missed[npc] = s.day; noteOutcome(s, npc, 'loverMiss', 'lover'); return false; }
   if (!L.solved.includes(npc)) L.solved.push(npc);
   return true;
 }
@@ -165,6 +166,7 @@ export function formLover(s: GameState, npc: NpcId): boolean {
   const info = addInfo(s, { id: `lover_${npc}`, kind: 'rumor', text: t('lv.rumor', { a: shortName(s, 'hero'), b: shortName(s, npc) }), truth: true, about: ['hero', npc], source: npc, value: 1, tags: ['lover'] });
   const house = s.actors[npc].house;
   for (const id of aliveIds(s)) if (id !== 'hero' && id !== npc && s.actors[id].house === house) learn(s, id, info.id, npc, LOVER.rumorConf);
+  noteOutcome(s, npc, 'lover', 'lover');
   return true;
 }
 

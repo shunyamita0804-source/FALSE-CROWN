@@ -44,8 +44,8 @@ describe('データ', () => {
     for (let i = 0; i < POOL_IDS.length; i++) for (let j = i + 1; j < POOL_IDS.length; j++) expect(pairs.has([POOL_IDS[i], POOL_IDS[j]].sort().join(':')), `${POOL_IDS[i]}:${POOL_IDS[j]}`).toBe(true);
     // 2026-12-16 の色恋と共同生活の出来事（life_scenes_1216.json）は別に数える
     const extra = new Set(EXTRA_SCENES.pairs.map((sc) => sc.id));
-    expect(PAIR_SCENES.filter((sc) => !extra.has(sc.id) && sc.members && sc.members.every((n) => POOL_IDS.includes(n))).length).toBe(12);
-    expect(POOL_IDS.length).toBe(18); // 2026-12-17 ワット・レックス・モニカを足した（3 人の 2 人組も上で確かめている）
+    expect(PAIR_SCENES.filter((sc) => !extra.has(sc.id) && sc.members && sc.members.every((n) => POOL_IDS.includes(n))).length).toBe(17); // 2026-12-23 2 周目の人が入る 3 人の出来事 5 つを足した
+    expect(POOL_IDS.length).toBe(22); // 2026-12-23 2 周目の 4 人。 2026-12-17 ワット・レックス・モニカを足した（3 人の 2 人組も上で確かめている）
   });
 
   it('台本の形：話し手は出る人か地の文、表情は 8 種、選択肢は 2〜3 個、友好度は -3〜+3 で出る人だけ', () => {
@@ -115,7 +115,8 @@ describe('困りごと', () => {
     expect(troubledNpc(s)).toBe(a.npc);
     for (const n of NPC_IDS) (s.friend ??= {})[n] = 30;
     solveTrouble(s, a.npc, 'together', []);
-    expect(friendOf(s, a.npc)).toBe(30); // 2026-12-06 本人：出来事では友好度は上がらない
+    expect(friendOf(s, a.npc)).toBeGreaterThan(30);
+    expect(friendOf(s, a.npc)).toBeLessThanOrEqual(30 + 4); // 2026-12-23 本人：出来事でも 1〜2 ずつ動く（1 日 4 まで）
     expect(troubledNpc(s)).toBe(null);
     for (let d = 3; d < 14; d++) {
       s.day = d;
@@ -131,7 +132,7 @@ describe('困りごと', () => {
     expect(t.room).toBe(troubleOf(t.npc)!.place === 'own' ? home(t.npc) : troubleOf(t.npc)!.place);
   });
 
-  it('同じ部屋の向いている人がヒントをくれ、解決しても友好度は動かない（12-06）', () => {
+  it('同じ部屋の向いている人がヒントをくれ、解決するとその人とも少し仲が深まる（12-23）', () => {
     const s = freshState(23);
     const npc = 'npc_07_tachibana' as NpcId; // 観察が向いている
     const obs = NPC_IDS.filter((n) => n !== npc && NPC_BY_ID[n].stats.observation >= SCENES.suitedAbility);
@@ -142,7 +143,8 @@ describe('困りごと', () => {
     expect(troubleHelpers(s, npc, 'study')).not.toContain(h);
     for (const n of NPC_IDS) (s.friend ??= {})[n] = 30;
     solveTrouble(s, npc, 'together', [h]);
-    expect(friendOf(s, h)).toBe(30); // 2026-12-06 本人：出来事では友好度は上がらない
+    expect(friendOf(s, h)).toBeGreaterThan(30);
+    expect(friendOf(s, h)).toBeLessThanOrEqual(30 + 4); // 2026-12-23 本人：出来事でも 1〜2 ずつ動く（1 日 4 まで）
   });
 
   it('初日の朝と、競技の時間と、主人公が奈落棟の時は起きない', () => {
@@ -207,7 +209,7 @@ describe('NPC どうしの出来事', () => {
     const st = { day: 3, key: p.key, id: g.id, a: p.a, b: p.b, members: p.members, wing: 'living' as const, room: 'dining' };
     const o = g.options.find((x) => Object.values(x.friend ?? {}).some((v) => (v ?? 0) > 0))!;
     finishPair(s, st, o);
-    for (const [id, v] of Object.entries(o.friend!)) if ((v ?? 0) > 0) expect(friendOf(s, id as NpcId), id).toBe(30); // 2026-12-06 本人：出来事では友好度は上がらない
+    for (const [id, v] of Object.entries(o.friend!)) if ((v ?? 0) > 0) expect(friendOf(s, id as NpcId), id).toBeGreaterThan(30); // 2026-12-23 本人：出来事でも 1〜2 ずつ動く（1 日 4 まで）
   });
 
   it('夜だけの出来事は、生活棟の夜にだけ候補になる', () => {
@@ -270,7 +272,7 @@ describe('2026-12-16 色恋と共同生活の出来事（life_scenes_1216.json�
     // オタク入り待ちの台本は本編では起きない（2026-12-17 ワットが入って pairs へ移したので、今は空）
     for (const sc of EXTRA_SCENES.waiting) expect(sceneById(sc.id)).toBeUndefined();
     // 競技の id は今の日程（lineup.json の daily）にそろう
-    for (const id of ['cin', 'ark', 'cg', 'ls', 'fh', 'ct', 'tb']) expect(PREDICT_KINDS[id], id).toBeTruthy();
+    for (const id of ['cin', 'ark', 'cg', 'ls', 'fh', 'cbank', 'tb']) expect(PREDICT_KINDS[id], id).toBeTruthy();
   });
 
   it('「ユリアって美人だよな」：男性主人公だけ。ランスがいればランスの版、いなければマイクの版。ユリアがいない棟では起きない', () => {
@@ -317,7 +319,7 @@ describe('2026-12-16 色恋と共同生活の出来事（life_scenes_1216.json�
   it('次のクラウン・マッチの予想：試合の後に、当たり外れの一言が出る（試合の前は出ない）', () => {
     const [AL, MI] = ['npc_17_allen', 'npc_06_kiryu'];
     const s = only(44, 'm', [AL, MI]);
-    s.lineup = { main: ['cin', 'ark', 'cg', 'ls', 'fh', 'ct', 'tb'], prison: [] };
+    s.lineup = { main: ['cin', 'ark', 'cg', 'ls', 'fh', 'cbank', 'tb'], prison: [] };
     s.today.mainRanking = ['hero'];
     const sc = sceneById('predict_am')!;
     const st = { day: 3, key: 'k', id: sc.id, a: AL as NpcId, b: MI as NpcId, wing: 'living' as const, room: 'game_room' };

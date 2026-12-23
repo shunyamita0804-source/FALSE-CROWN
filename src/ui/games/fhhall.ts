@@ -22,10 +22,14 @@ import { choose, h, toast } from '../dom';
 import { nearHero, type HallCommand, type HallHooks, type HallTalkApi } from '../hall';
 import type { MatchUi } from '../matchui';
 import { fhCard } from './fh';
+import { fhRoundScene } from './fhscene';
 import { saidHistory } from './fhsaid';
 
 /** NPC が主人公へ話しかけに来るのは、1 ラウンドにこの人数まで（歩けなくならないように） */
 const MAX_APPROACH = 3;
+
+/** 組んだ2人が話す所（ゲームホールのマス。左の人の位置、右どなりも歩ける床）。人の絵が重ならない間をあける */
+const PAIR_SPOTS = [{ x: 4, y: 8 }, { x: 9, y: 8 }, { x: 17, y: 8 }, { x: 6, y: 11 }, { x: 11, y: 12 }, { x: 13, y: 8 }];
 
 export function fhHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const s = G.state!;
@@ -57,6 +61,8 @@ export function fhHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const pairsSeen = new Set<string>();
   let urged = false;
   const goals = new Map<NpcId, { x: number; y: number }>();
+  // ラウンドの始まりを全画面で（会場に出てから）
+  setTimeout(() => { if (live()) void fhRoundScene(view(), nm); }, 250);
 
   const npcMove = (p: NpcId, m: FhMove) => !!ui.npc?.(p, m);
   const think = (p: NpcId): FhMove => FH.ai(view(p), ctxOf(p));
@@ -122,6 +128,18 @@ export function fhHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (at && !a.step && faceTo) a.pos.dir = dirTo(a.pos.x, a.pos.y, faceTo.x, faceTo.y);
   };
 
+  /** 組んだ NPC 2人が話す所（左の人のマス。右どなりに相手）。ほかの組・主人公から離れた、いちばん近い所 */
+  const meets = new Map<string, { x: number; y: number }>();
+  const meetSpot = (a: CharId, b: CharId): { x: number; y: number } => {
+    const k = `${a}|${b}`, had = meets.get(k);
+    if (had) return had;
+    const p = s.actors[a].pos, hb = s.actors.hero.pos, used = [...meets.values()];
+    const cost = (q: { x: number; y: number }) => Math.abs(q.x - p.x) + Math.abs(q.y - p.y) + (Math.abs(q.x - hb.x) + Math.abs(q.y - hb.y) <= 3 ? 20 : 0) + (used.includes(q) ? 100 : 0);
+    const best = [...PAIR_SPOTS].sort((x, y) => cost(x) - cost(y))[0];
+    meets.set(k, best);
+    return best;
+  };
+
   const move = (dt: number) => {
     if (!live()) return;
     const el = elapsed();
@@ -167,9 +185,13 @@ export function fhHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         // 組んだ：相手の隣へ寄る（主人公が相手なら、近くで待つ）
         const b = s.actors[partner]?.pos;
         if (b && inHall(partner) && inHall(id) && partner !== 'hero') {
-          const d = Math.abs(a.pos.x - b.x) + Math.abs(a.pos.y - b.y);
-          if (d > 1 && st().pairs.find((p) => p.b === id)) walkTo(id, b, b);
-          else if (!a.step && d <= 1) a.pos.dir = dirTo(a.pos.x, a.pos.y, b.x, b.y);
+          // NPC どうしの組は、空いている所へ2人で移って話す（決まった所で立ち止まると、ラウンドのたびに同じ所へ重なって固まっていた。12-24 通し）
+          const p = st().pairs.find((x) => x.a === id || x.b === id)!;
+          const m = meetSpot(p.a, p.b);
+          const g = p.a === id ? m : { x: m.x + 1, y: m.y };
+          // 左右が入れ替わって着いた時も、そのまま向き合う
+          if (a.pos.y === m.y && (a.pos.x === m.x || a.pos.x === m.x + 1) && (a.pos.x !== b.x || a.pos.y !== b.y)) { if (!a.step && Math.abs(a.pos.x - b.x) + Math.abs(a.pos.y - b.y) <= 2) a.pos.dir = dirTo(a.pos.x, a.pos.y, b.x, b.y); }
+          else if (!a.step && !a.path.length) setPathTo(s, a, g.x, g.y);
         }
         // 主人公が相手：同じ色を出し合う話を持ちかけに来ることがある（1 回まで）
         if (partner === 'hero' && pl.deal === undefined && !v.ready[id] && !st().deals.some((d) => d.round === round && d.from === id)) {
@@ -295,7 +317,17 @@ export function fhHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     else if (st().deals.some((d) => d.round === round && d.from === npc && d.to === 'hero' && d.reply === 'pending')) await answerDeal(npc, api);
   };
 
+  /** 会場での最初の一言。用があって来た人はその用件から、ほかの人は相手が決まったかの話（12-24：申し込みに来た人が「競技中だし、また後で」と言っていた） */
+  const greet = (npc: NpcId): { text: string } => {
+    const deal = st().deals.find((d) => d.round === round && d.from === npc && d.to === 'hero' && d.reply === 'pending');
+    if (st().challenges.some((c) => c.round === round && c.from === npc && c.to === 'hero' && c.reply === 'pending')) return { text: tn('fh.say.fightAsk', npc) };
+    if (deal) return { text: tn('fh.say.dealAsk', npc, { c: cn(deal.color) }) };
+    const mine = partnerOf(st().pairs, 'hero');
+    return { text: tn(!has(npc) ? 'fh.say.greetOut' : mine === npc ? 'fh.say.greetMate' : partnerOf(st().pairs, npc) ? 'fh.say.greetBusy' : mine ? 'fh.say.greetTaken' : 'fh.say.greet', npc) };
+  };
+
   return {
+    greet,
     title: () => t('eng.fh.stTalk', { n: t('fh.roundN', { n: round + 1, max: FH_ROUNDS }) }),
     screenLabel: t('fh.screenBtn'),
     screenPrimary: true,

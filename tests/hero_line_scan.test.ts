@@ -17,16 +17,20 @@ type G = 'm' | 'f';
 interface Row { at: string; who: string; text: string; g?: G }
 
 /** 男の NPC が男の主人公に言うとおかしい言い方（見た目をほめる・口説く） */
-const TO_MAN = /かわい(?!た|そう)|可愛|惚れ|好きにな|好きでしょ|そういう人、好き|会いたかった|夜這い|デート|妬い|妬け|二人だけ(?!だった)|二人きり|二人っきり|独り占め|運命|いい髪|髪(が|、)?(きれい|キマ|決ま)|髪.{0,4}触|髪.{0,8}伸びた|(その|今日の)(服|髪)、?いい|寝ぐせ、直し|肌きれい|口説|相手してあげ|キミのため|怒った顔|期待しちゃ|夢に.{0,3}俺/;
+const TO_MAN = /かわい(?!た|そう)|可愛|惚れ|好きにな|好きでしょ|そういう人、好き|会いたかった|夜這い|デート|妬い|妬け|(二|[2２])人だけ(?!だった|に、?な)|(二|[2２])人っ?きり|ふたりっ?きり|帰したくな|俺の愛情|俺とキミの秘密|フラれた誘い、|俺のこと気に|前髪いい感じ|顔、もうちょい見たい|髪も褒め|独り占め|運命|いい髪|髪(が|、)?(きれい|キマ|決ま)|髪.{0,4}触|髪.{0,8}伸びた|(その|今日の)(服|髪)、?いい|寝ぐせ、直し|肌きれい|口説|相手してあげ|キミのため|怒った顔|期待しちゃ|夢に.{0,3}俺/;
 /** 女の NPC が女の主人公に言うとおかしい言い方（男向けの甘え） */
-const TO_WOMAN = /♡|好きにな|(キミ|あなた|君)[^。]{0,8}好きだよ|会いたかった|間接|口説|指名して|慰めて|手、握|妬い|やきもち|二人きり|二人っきり|ドキドキしちゃ|わたしのこと守って|だけ見て|女の子の喜ばせ|落としがい/;
+const TO_WOMAN = /♡|好きにな|(キミ|あなた|君)[^。]{0,8}好きだよ|会いたかった|間接|口説|指名して|慰めて|手、握|妬い|やきもち|(二|[2２])人っ?きり|ふたりっ?きり|(二|[2２])人だけの約束|だけ、特別|見つめないで|さみしかった？|顔、かわいかった|ドキドキしちゃ|わたしのこと守って|だけ見て|女の子の喜ばせ|落としがい/;
 
 /** 異性の主人公にしか出ない場面（出す側のコードで性別を見ている）と、主人公に向けた言葉ではない場面 */
 const OPPOSITE_ONLY: [RegExp, string][] = [
   [/^voice\.json\/.*\/introduction/, '自己紹介（みんなの前）'],
   [/^lover\.json/, '恋人（異性だけ）'],
+  [/^ending_mates\.json\/mates\/[^/]+\/lover\//, '結末の恋人の場面（異性だけ）'],
+  [/^ending_true\.json\/gate\/[^/]+\/lover/, '門で待つ恋人の最後の1行（異性だけ）'],
   [/^wc_knock\.json/, '異性のトイレ・シャワーの扉ごし'],
   [/^life\.json\/mishap/, '異性の部屋に入った時'],
+  [/^wash_react\.json\/inside/, '異性の部屋に入った時（女の主人公は男性用に入れない）'],
+  [/^after_lines\.json\/[^/]+\/mishap/, '異性の部屋に入った後の一言'],
   [/^job_reactions\.json\/mishap/, '異性の部屋に入った時（職業）'],
   [/^wash_events\.json\/x_/, '異性の水回りの出来事'],
   [/\/romance\//, '個室の夜の色恋の続き（異性だけ）'],
@@ -35,8 +39,10 @@ const OPPOSITE_ONLY: [RegExp, string][] = [
   [/^talk_events\.json\/events\/spec_(date|clash|clashHero|triangle|beg)\//, '付き合いのふり・取り合い・男へのおねだり（異性だけ）'],
   [/^talk_events\.json\/events\/love_crush\/.*\/me$/, '自分は候補に入るかと聞く選択肢（異性だけ）'],
   [/^cheer_lines\.json\/[^/]+\/bcc\.(jealous|pout)/, 'やきもち（異性だけ：core/cheer.ts の jealousOf）'],
-  [/^life_scenes(_1216)?\.json\/pairs\/\d+\/pre\//, 'NPC どうしのやり取り'],
+  [/^life_scenes(_1216)?\.json\/pairs\/\d+\/(prison\/)?pre\//, 'NPC どうしのやり取り'],
   [/^fame\.json\/(scenes|reactions\/npc_)/, '自己紹介の NPC どうしの反応'],
+  [/^after_lines\.json\/[^/]+\/lover(Miss)?\//, '告白・恋人になった後の一言（異性だけ）'],
+  [/^pair_lines\.json\/[^/]+\/pt\.arrow\.me\//, '矢印の夜で主人公を選んだ人の一言（相手の性別の側だけを指す）'],
   [/^arrow_night\.json/, '矢印の夜（相手の性別の側だけを指す）'],
   [/^elim_interview\.json\/people\/[^/]+\/cheerLover/, '恋人への言葉'],
   [/\.lover(\/|$)/, '恋人への言葉（競技）'],
@@ -53,10 +59,11 @@ function collect(): Row[] {
     if (Array.isArray(o)) { o.forEach((v, i) => walk(v, `${at}/${i}`, who, g)); return; }
     if (!o || typeof o !== 'object') return;
     const r = o as Record<string, unknown>;
-    const sp = [r.s, r.npcId, r.by].find((x): x is string => typeof x === 'string') ?? who;
+    // 結末の台本の mate は、その場面の相方
+    const sp = [r.s, r.npcId, r.by].find((x): x is string => typeof x === 'string' && x !== 'mate') ?? who;
     // 出し分けのある行：g・hero は、その性別の主人公だけ。reactM は男の主人公の返事なので、react は女の主人公だけになる
     const only = (['m', 'f'] as const).find((x) => r.g === x || r.hero === x) ?? g;
-    for (const [k, v] of Object.entries(r)) walk(v, `${at}/${k}`, NPC.test(k) ? k : sp, k === 'react' && r.reactM ? 'f' : k === 'reactM' ? 'm' : only);
+    for (const [k, v] of Object.entries(r)) walk(v, `${at}/${k}`, NPC.test(k) ? k : sp, k === 'f' && typeof r.t === 'string' ? 'f' : k === 't' && typeof r.f === 'string' ? 'm' : k === 'react' && r.reactM ? 'f' : k === 'reactM' ? 'm' : only);
   };
   for (const d of ['src/data', 'src/data/persona', 'src/locales/ja']) {
     for (const f of readdirSync(d)) if (f.endsWith('.json') && !SKIP.test(f)) walk(JSON.parse(readFileSync(`${d}/${f}`, 'utf8')), f, NPC.test(f.slice(0, -5)) ? f.slice(0, -5) : '');

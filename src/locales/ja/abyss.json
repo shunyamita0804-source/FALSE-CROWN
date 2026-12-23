@@ -1,0 +1,15 @@
+{
+  "abyss.round": "ラウンド結果",
+  "abyss.mid": "途中経過",
+  "abyss.last": "いま最下位",
+  "abyss.tie": "いま同点",
+  "abyss.final": "最終結果",
+  "abyss.rank": "{n}位",
+  "abyss.bottom": "最下位",
+  "abyss.even": "同点",
+  "abyss.evenNote": "同点の人で決着をつけます",
+  "abyss.split": "同点のため、次の基準で順位が付きました",
+  "abyss.splitTime": "同点のため、正解や完成の数と、かかった時間の短さで決まりました",
+  "abyss.pts": "{n} 点",
+  "abyss.stones": "駒 {n} 個"
+}

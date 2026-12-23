@@ -28,7 +28,7 @@ import { devOpenCinChatFull } from '../ui/games/cin';
 import { nightLines } from '../core/life';
 import { nightMood } from '../core/aftermath';
 import { friendOf } from '../core/friendship';
-import { DEFAULT_HERO_NAMES, NPC_BY_ID, NPC_IDS, POOL_IDS, type CharId, type NpcId } from '../data/characters';
+import { DEFAULT_HERO_NAMES, NPC_BY_ID, NPC_IDS, POOL_IDS, SECOND_IDS, isSecondCast, type CharId, type NpcId } from '../data/characters';
 import { ARROW, arrowSetup } from '../core/arrowNight';
 import { ORGANIZERS, birthdayOf, chooseRole, devBirthdayToday, saveBirthday } from '../core/birthday';
 import { NIGHT, NIGHT_DATA, nightPlan, nightRoom, type NightKind } from '../core/nightEvents';
@@ -36,6 +36,8 @@ import { talkOf, todaysTalk } from '../core/talkEvents';
 import { tourKey } from '../core/tour';
 import { tvOf } from '../core/tvshow';
 import { EXTRA_SCENES, sceneMembers, scenesOf } from '../core/lifeScenes';
+import { DRAMA_SCENES } from '../core/drama';
+import { devCast as dramaCast, devDrama } from '../app/drama';
 import { CLOCK } from '../core/clock';
 import { CONFIG, scheduleFor } from '../data/config';
 import { t } from '../i18n/i18n';
@@ -43,15 +45,17 @@ import { morningLeft, phaseDuration } from '../core/clock';
 import { CATALOG, isImplemented, MATCHES } from '../matches/registry';
 import { deleteSave, hasSave, loadGame, saveMeta } from '../save/save';
 import { NIGHT_PATTERNS, setHeroGender } from '../ui/art';
-import { ENDING_RULE, moveToHouses, startMorning } from '../core/tournament';
+import { moveToHouses, startMorning } from '../core/tournament';
 import { ROOMS, ROOM_IDS, isPendingLock, isRetired } from '../world/maps';
 import { placeHome, placeIn } from '../world/sim';
 import { alertDialog, button, choose, clear, closeLayer, confirmDialog, h, openLayer, panel, toast, type Layer } from '../ui/dom';
 import { playMatch } from '../ui/matchui';
+import { ENDING_KIND_NAMES, ENDING_MATES, mateName, previewEnding, TRUE_FROM_NAMES, TRUE_GATE_NAMES, trueNightCase } from './endingPreview';
+import type { EndingKind } from '../core/ending';
 import { castPickScreen, newGameScreen, shopScreen } from '../ui/register';
 import { rankingScreen, rulesScreen } from '../ui/screens';
 import { castLockedNow } from '../app/castUnlock';
-import { FIRST_LOCKED_IDS, lockedCast } from '../core/castUnlock';
+import { FIRST_LOCKED_IDS, lockedCast, lockedSecond } from '../core/castUnlock';
 
 /**
  * 開発者メニューの顔ぶれ。ふだんは本番の「はじめから」と同じく候補から 11 人を毎回抽選（2026-12-01 本人「NPCは11人ランダムにしてね」）。
@@ -63,6 +67,10 @@ let castForce: string[] | null = null;
 let genderForce: 'm' | 'f' | null = null;
 /** 2026-12-16 の色恋と共同生活の出来事：開発メニューで選んでいる番号 */
 let pairPick = 0;
+let dramaPick = 0;
+/** 結末の確認で選んでいる相方と、途中で脱落した形で見るか */
+const endPick = { mate: 0, out: false };
+const endMate = () => ENDING_MATES[((endPick.mate % ENDING_MATES.length) + ENDING_MATES.length) % ENDING_MATES.length];
 function devCast(): { cast?: string[]; castMode?: 'random' | 'default' } {
   if (castForce) return { cast: castForce };
   const v = (() => { try { return localStorage.getItem('fc_dev_cast'); } catch { return null; } })();
@@ -276,7 +284,7 @@ export function devMenu(): Promise<GameState | null> {
       G.state = null;
     };
     /** 決勝の結末の検証。DAY11 の順位発表から始め、順位と約束の記録を検証用に置き換える */
-    const finalCase = async (kind: 'win' | 'lone' | 'bond' | 'lose' | 'true' | 'loseReady') => {
+    const finalCase = async (kind: 'win' | 'lose' | 'true' | 'loseReady') => {
       let s = fresh();
       for (let i = 0; i < 80; i++) {
         s = fresh();
@@ -288,9 +296,6 @@ export function devMenu(): Promise<GameState | null> {
       s.today.mainRanking = kind === 'lose' || kind === 'loseReady' ? [other, 'hero'] : ['hero', other];
       if (kind === 'true' || kind === 'loseReady') { s.flags.hiddenLayout = 'legacy'; s.flags.h08_cleared = true; s.flags.RESCUE_READY = true; s.actors.hero.items.RELEASE_AUTH = 1; }
       s.deals = s.deals.filter((d) => d.from !== 'hero' && d.to !== 'hero');
-      s.flags.betrayals_hero = kind === 'lone' ? ENDING_RULE.loneBetrayals : 0;
-      for (const id of NPC_IDS) rel(s, id, 'hero').trust = kind === 'bond' ? 80 : 40;
-      if (kind === 'bond') for (let i = 0; i < ENDING_RULE.bondDeals; i++) s.deals.push({ id: `dev_${i}`, day: 1, from: 'hero', to: NPC_IDS[i], kind: 'plan', payNow: 0, payOnSuccess: 0, untilDay: 10, status: 'fulfilled', witnesses: [], createdAt: 0 });
       s.flags.devSwap = true;
       done(s);
     };
@@ -693,6 +698,24 @@ export function devMenu(): Promise<GameState | null> {
       placeIn(s, 'hero', room);
       done(s);
     };
+    /** 2026-12-23 の揉め事と良い出来事（data/drama_1223.json。app/drama.ts devDrama）：DAY2 の夜、その場面をすぐ始める */
+    const dramaCase = async (id: string, wing: 'living' | 'prison', pick = 0) => {
+      const { sc, need } = dramaCast(id, pick);
+      castForce = [...need, ...POOL_IDS.filter((n) => !need.includes(n))].slice(0, 11);
+      genderForce = sc.when?.hero ?? null;
+      let s: GameState | null = null;
+      try { s = await wingDay2('night', wing); } finally { castForce = null; genderForce = null; }
+      if (!s) return;
+      if (sc.when?.hero) { s.hero.gender = sc.when.hero; setHeroGender(sc.when.hero); }
+      if (sc.time === 'wear') s.phaseLeft = (CLOCK.curfew - (CLOCK.nightwear + 30)) * 1000;
+      s.flags[`arrow:${wing}`] = true;
+      s.flags[`outNight:${s.day}`] = true;
+      const c = scenesOf(s);
+      c.trouble = { day: s.day, npc: need[0], room: 'dining', done: true, told: true };
+      c.staged = { day: s.day, key: 'dev', id: 'dev', a: need[0], b: need[0], wing, room: 'dining', done: true, told: true };
+      devDrama(s, id, pick);
+      done(s);
+    };
     /** 夜の部屋着（v0.152.0 の歩く小さい絵）：DAY2 の夜、生活棟のリビングと食堂に全員を集める。half＝21:05、浴びた人の半分だけ部屋着／all＝21:40、全員部屋着 */
     const nightWearCase = async (kind: 'half' | 'all') => {
       const s = await wingDay2('night', 'living');
@@ -973,11 +996,21 @@ export function devMenu(): Promise<GameState | null> {
             b(`製品版の鍵：${devLocks() ? '見る' : '見ない'}`, () => { setDevLocks(!devLocks()); render(); }),
             // 初回ロックの 7 人（core/castUnlock.ts、2026-12-16、12-18 にマイク・フェリックスを足した）。解放の記録を一度に入れる／消す（図鑑・抽選の見え方の確認用）
             b(`初回ロックの${FIRST_LOCKED_IDS.length}人：${lockedCast(G.meta.castUnlocked).length ? `ロック中 ${lockedCast(G.meta.castUnlocked).length}人` : '全員解放'}`, () => {
-              G.meta.castUnlocked = lockedCast(G.meta.castUnlocked).length ? [...FIRST_LOCKED_IDS] : [];
+              const second = (G.meta.castUnlocked ?? []).filter((id) => isSecondCast(id));
+              G.meta.castUnlocked = lockedCast(G.meta.castUnlocked).length ? [...FIRST_LOCKED_IDS, ...second] : second;
+              saveMeta(G.meta); render();
+            }),
+            // 2 周目の 4 人（2026-12-23）。解放すると、次の「はじめから」に必ず出る。戻すと優勝の記録も消して、解放の流れを確かめ直せる
+            b(`2周目の4人：${lockedSecond(G.meta.castUnlocked).length ? `ロック中 ${lockedSecond(G.meta.castUnlocked).length}人` : '全員解放'}`, () => {
+              const first = (G.meta.castUnlocked ?? []).filter((id) => !isSecondCast(id));
+              const open = lockedSecond(G.meta.castUnlocked).length > 0;
+              G.meta.castUnlocked = open ? [...first, ...SECOND_IDS] : first;
+              G.meta.castDue = open ? [...SECOND_IDS] : [];
+              if (!open) G.meta.wins = {};
               saveMeta(G.meta); render();
             }),
             // 遊べる日の上限（config/playLimit.ts、2026-12-10 本人。12-11 に DAY3 まで）。本編の流れのまま先の日へ進めて確かめる時だけ外す
-            b(`DAY${(PLAY_LIMIT_LAST_DAY ?? 0) + 1}以降の制限：${devDayLimitOff() ? '外す' : 'かける'}`, () => { setDevDayLimitOff(!devDayLimitOff()); render(); })),
+            ...(PLAY_LIMIT_LAST_DAY === null ? [] : [b(`DAY${PLAY_LIMIT_LAST_DAY + 1}以降の制限：${devDayLimitOff() ? '外す' : 'かける'}`, () => { setDevDayLimitOff(!devDayLimitOff()); render(); })])),
           // 初めて棟に入った時の館内の案内（2026-12-03）。クラウン・マッチは自動対戦で済ませ、14:30 のゲームホールから歩き出す
           row(tag('正式'), h('small', { class: 'dim' }, 'クラウン・マッチの後'), b('生活棟へ（初めての案内）', () => void houseAt('living')), b('奈落棟へ（初めての案内）', () => void houseAt('prison'))),
           prisonRow(1),
@@ -1007,6 +1040,13 @@ export function devMenu(): Promise<GameState | null> {
               b(`${sc.title ?? sc.id}（${who}${sc.hero ? `・主人公${sc.hero === 'm' ? '男' : '女'}` : ''}${sc.night ? '・夜' : ''}）を始める`, () => void pairCase(sc.id)),
               b('▶', () => { pairPick++; render(); }));
           })(),
+          // 2026-12-23 の揉め事と良い出来事。◀ ▶ で選び、棟を選んで始める
+          (() => {
+            const n = DRAMA_SCENES.length, i = ((dramaPick % n) + n) % n, sc = DRAMA_SCENES[i];
+            const go = (w: 'living' | 'prison') => b(`${sc.id} ${sc.title}${sc.when?.hero ? `（主人公${sc.when.hero === 'm' ? '男' : '女'}）` : ''}${w === 'prison' ? '・奈落棟' : ''}を始める`, () => void dramaCase(sc.id, w));
+            return row(tag('仮'), h('small', { class: 'dim' }, `揉め事と良い出来事 ${i + 1}/${n}`), b('◀', () => { dramaPick--; render(); }),
+              ...(sc.kind === 'visit' || sc.rooms.L ? [go('living')] : []), ...(sc.rooms.P ? [go('prison')] : []), b('▶', () => { dramaPick++; render(); }));
+          })(),
           row(tag('仮'), h('small', { class: 'dim' }, '夜'), b('ナイト・ブラフ', () => void nightCase('bluff')), b('直談判（奈落棟）', () => void nightCase('petition')), b('深夜ラジオ', () => void nightCase('radio')), b('ナイト・ブラフ・代わりの人', () => void nightCase('bluff', true)), b('直談判・代わりの人', () => void nightCase('petition', true)), b('深夜ラジオ・代わりの人', () => void nightCase('radio', true)))),
         // DAY4 ラスト・サバイバル・DAY5 フォールス・ハンドは 2026-12-13 本人の指示で本編入り（docs/ls.md・docs/fh.md）
         sec('【DAY4】', '9人・3チーム（DAY1〜3は自動対戦）', row(tag('正式'), b('ラスト・サバイバル', () => void mainAt(4, 'ls')), h('small', { class: 'dim' }, '旧'), b('四択の回廊（仮）', () => void mainAt(4, 'cq'))),
@@ -1014,28 +1054,39 @@ export function devMenu(): Promise<GameState | null> {
         sec('【DAY5】', '8 人（DAY1〜4 は自動対戦）',
           row(tag('正式'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('フォールス・ハンド（受付でカードから）', () => void mainAt(5, 'fh'))),
           row(h('small', { class: 'dim' }, '確認用'), b('DAY5 の夜（生活棟）', () => void startAt(5, 'night', 'living', undefined, true)))),
-        // DAY6 クラウン・テリトリー v2 は 2026-12-15 本人の指示で本編入り（docs/ct.md）
+        // DAY6 クラウン・バンク（docs/cbank.md）。2026-12-23 本人の指示でテリトリーと入れ替え（テリトリーは「旧」から遊べる）
         sec('【DAY6】', '7 人（DAY1〜5 は自動対戦）',
-          row(tag('正式'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('クラウン・テリトリー（7 人・1 卓）', () => void mainAt(6, 'ct'))),
+          row(tag('正式'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('クラウン・バンク（7 人・説明から全2ラウンド）', () => void mainAt(6, 'cbank'))),
           row(h('small', { class: 'dim' }, '確認用'), b('DAY6 の夜（生活棟）', () => void startAt(6, 'night', 'living', undefined, true)))),
         sec('【DAY7】', '6 人・トラップ・ボックスの検収用',
           row(tag('正式'), b('トラップ・ボックス（説明 → 着席 → 全6試合）', () => void mainAt(7, 'tb'))),
           row(h('small', { class: 'dim' }, '確認用'), b('DAY7 の夜（生活棟）', () => void startAt(7, 'night', 'living', undefined, true)))),
-        // ワード・ファントム（DAY8・5 人、docs/wp.md）。2026-12-21 本人の指示で本編入り
+        // クラウン・パーク（DAY8・5 人、docs/park.md）。2026-12-23 本人の指示でワード・ファントムと入れ替え
         sec('【DAY8】', '5 人（DAY1〜7 は自動対戦）',
-          row(tag('正式'), b('ワード・ファントム（説明 → 演台 → 全10問）', () => void mainAt(8, 'wp'))),
-          row(h('small', { class: 'dim' }, '確認用'), b('DAY8 の朝（生活棟）', () => void startAt(8, 'morning', 'living', undefined, true)), b('DAY8 の夜（生活棟）', () => void startAt(8, 'night', 'living', undefined, true)))),
+          row(tag('正式'), b('クラウン・パーク（説明 → 演台 → 全12ラウンド）', () => void mainAt(8, 'park'))),
+          row(h('small', { class: 'dim' }, '確認用'), b('DAY8 の朝（生活棟）', () => void startAt(8, 'morning', 'living', undefined, true)), b('DAY8 の夜（生活棟）', () => void startAt(8, 'night', 'living', undefined, true)), b('DAY8 の夜（奈落棟）', () => void startAt(8, 'night', 'prison', undefined, true)))),
         // DAY9〜決勝の入口（2026-12-23、docs/late_days.md）。日程には入れてあるが、遊べる日の上限は DAY8 のまま
         sec('【DAY9】', '4 人（DAY1〜8 は自動対戦。主人公は必ず残す）。本編では DAY8 の夜で止まる',
           row(tag('仮'), b('クラウン・ホールデム（ポーカー・全16回）', () => void mainAt(9, 'pk'))),
-          row(h('small', { class: 'dim' }, '確認用'), b('DAY9 の朝（生活棟）', () => void startAt(9, 'morning', 'living', undefined, true)), b('DAY9 の夜（生活棟）', () => void startAt(9, 'night', 'living', undefined, true)))),
+          row(h('small', { class: 'dim' }, '確認用'), b('DAY9 の朝（生活棟）', () => void startAt(9, 'morning', 'living', undefined, true)), b('DAY9 の夜（生活棟）', () => void startAt(9, 'night', 'living', undefined, true)), b('DAY9 の夜（奈落棟）', () => void startAt(9, 'night', 'prison', undefined, true)), b('DAY9 の午後（生活棟）', () => void startAt(9, 'house', 'living', undefined, true)), b('DAY9 の午後（奈落棟）', () => void startAt(9, 'house', 'prison', undefined, true)))),
         sec('【DAY10】', '3 人（DAY1〜9 は自動対戦。主人公は必ず残す）',
           row(tag('仮'), b('クラウン・フォート（砦）', () => void mainAt(10, 'fort'))),
-          row(h('small', { class: 'dim' }, '確認用'), b('DAY10 の朝（生活棟）', () => void startAt(10, 'morning', 'living', undefined, true)), b('DAY10 の夜（生活棟）', () => void startAt(10, 'night', 'living', undefined, true)))),
+          row(h('small', { class: 'dim' }, '確認用'), b('DAY10 の朝（生活棟）', () => void startAt(10, 'morning', 'living', undefined, true)), b('DAY10 の夜（生活棟）', () => void startAt(10, 'night', 'living', undefined, true)), b('DAY10 の夜（奈落棟）', () => void startAt(10, 'night', 'prison', undefined, true)), b('DAY10 の午後（生活棟）', () => void startAt(10, 'house', 'living', undefined, true)), b('DAY10 の午後（奈落棟）', () => void startAt(10, 'house', 'prison', undefined, true)))),
         sec('【DAY11】', '決勝・2 人（DAY1〜10 は自動対戦。主人公は必ず残す）',
           row(tag('仮'), b('決勝（全体）', () => void mainAt(11, 'fin'))),
           row(h('small', { class: 'dim' }, '1 競技だけ'), b('ヒット＆ブロー', () => void mainAt(11, 'fin', { finOnly: 'hb' })), b('モンスターの盤上戦', () => void mainAt(11, 'fin', { finOnly: 'mon' })), b('直感の早解き勝負', () => void mainAt(11, 'fin', { finOnly: 'rush' }))),
           row(h('small', { class: 'dim' }, '確認用'), b('DAY11 の朝（決勝の日）', () => void startAt(11, 'morning', undefined, undefined, true)))),
+        // 本編から外した競技。コードと素材は残し、ここからだけ遊べる（2026-12-23 本人）
+        sec('【古い競技】', '本編から外した競技（今の大会には出ない）',
+          row(h('span', { class: 'pill' }, '旧'), h('small', { class: 'dim' }, 'DAY6・7 人'), b('クラウン・テリトリー（7 人・1 卓）', () => void mainAt(6, 'ct'))),
+          row(h('span', { class: 'pill' }, '旧'), h('small', { class: 'dim' }, 'DAY8・5 人'), b('ワード・ファントム（説明 → 演台 → 全10問）', () => void mainAt(8, 'wp')))),
+        // 結末（ui/ending.ts、2026-12-23）。職業と性別は【DAY1】の切り替えを使う
+        sec('【結末】', '優勝・負けの後の場面を題字まで。記録は残さない',
+          row(tag('仮'), b('◀', () => { endPick.mate--; render(); }), b(`相方：${mateName(endMate())}`, () => { endPick.mate++; render(); }), b('▶', () => { endPick.mate++; render(); }), b(endPick.out ? 'DAY5 で脱落' : '決勝まで残った', () => { endPick.out = !endPick.out; render(); })),
+          row(...(Object.keys(ENDING_KIND_NAMES) as EndingKind[]).map((k) => b(`結末：${ENDING_KIND_NAMES[k]}`, () => void previewEnding((cast) => { castForce = cast; try { return fresh(); } finally { castForce = null; } }, k, endMate(), { eliminated: endPick.out }))))),
+        sec('【優勝の夜】', '謎を両方解いて優勝した後（トゥルー・アナザー）。上の「相方」を使う。セーブは上書きされる',
+          ...(['mate', 'friend', 'rival'] as const).map((gate) => row(tag('仮'), h('small', { class: 'dim' }, `門で待つ人：${TRUE_GATE_NAMES[gate]}`),
+            ...(['award', 'walk', 'choice'] as const).map((from) => b(`優勝の夜：${TRUE_FROM_NAMES[from]}（${TRUE_GATE_NAMES[gate]}）`, () => done(trueNightCase((cast) => { castForce = cast; try { return fresh(); } finally { castForce = null; } }, from, gate, endMate()))))))),
         // 逆転の鍵・救いの鍵・2 つの謎（2026-12-23、docs/reversal_key.md）
         sec('【鍵と謎】', '逆転の鍵・救いの鍵（その日だけ）・毎大会変わる謎。DAY3 の結果発表から（前の日は自動対戦）',
           row(tag('正式'), h('small', { class: 'dim' }, '結果発表'), b('鍵：使うと残れる', () => void reversalCase('use')), b('鍵：2 人入れ替わる', () => void reversalCase('both')), b('鍵：救いの鍵が消える', () => void reversalCase('waste')), b('鍵：救いの鍵で落とされた後に使う', () => void reversalCase('drop')), b('DAY9 の 2 位以下（最後の日）', () => void reversalCase('use', 9))),

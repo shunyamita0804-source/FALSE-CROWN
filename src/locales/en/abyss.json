@@ -1,0 +1,15 @@
+{
+  "abyss.round": "Round result",
+  "abyss.mid": "Standings",
+  "abyss.last": "Last for now",
+  "abyss.tie": "Tied for now",
+  "abyss.final": "Final result",
+  "abyss.rank": "No. {n}",
+  "abyss.bottom": "Last place",
+  "abyss.even": "Tied",
+  "abyss.evenNote": "The tied players will settle it",
+  "abyss.split": "Tied on points: placed by the next criterion",
+  "abyss.splitTime": "Tied on points: placed by correct answers, then faster time",
+  "abyss.pts": "{n} pts",
+  "abyss.stones": "{n} stones"
+}

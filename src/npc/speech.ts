@@ -7,7 +7,7 @@
  * - lady：〜わ・〜よ（ロザリー、ヘレナ）
  * - elder：落ち着いた年長者の話し方（アルバート）
  */
-import { getLang, t, tStyled } from '../i18n/i18n';
+import { getLang, hasKey, t, tStyled } from '../i18n/i18n';
 import { callS, personaLine } from './lineCtx';
 
 export type SpeechStyle = 'polite' | 'casual' | 'stern' | 'lady' | 'elder';
@@ -33,6 +33,10 @@ export const SPEECH_STYLE: Record<string, SpeechStyle> = {
   npc_24_watt: 'polite',
   npc_25_rex: 'casual',
   npc_26_monica: 'casual',
+  npc_21_noir: 'lady',
+  npc_22_niveal: 'lady',
+  npc_02_julius: 'stern',
+  npc_23_sebastian: 'stern',
 };
 
 /** 相手（主人公）の呼び方。台詞（dialogue.json）での使い方に合わせた */
@@ -57,10 +61,14 @@ export const YOU: Record<string, string> = {
   npc_24_watt: 'あなた',
   npc_25_rex: 'お前',
   npc_26_monica: 'キミ',
+  npc_21_noir: 'あなた',
+  npc_22_niveal: 'あなた',
+  npc_02_julius: '君',
+  npc_23_sebastian: 'お前',
 };
 
 /** 一人称（口調の型の行の {I}。12-14 本人：アレン＝俺、ココ＝私。「こっちは」は違和感。セリーヌは 12-09 の決めと録音済みの声に合わせて「わたし」（2026-12-18）） */
-const ORE = new Set<string>(['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance', 'npc_25_rex']);
+const ORE = new Set<string>(['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance', 'npc_25_rex', 'npc_23_sebastian']);
 // ワット（2026-12-17）＝僕
 export const ME = (npc: string): string => (ORE.has(npc) ? '俺' : npc === 'npc_19_celine' ? 'わたし' : npc === 'npc_24_watt' ? '僕' : '私');
 
@@ -69,6 +77,9 @@ export function tn(key: string, npc: string, vars?: Record<string, string | numb
   const all: Record<string, string | number> = { you: YOU[npc] ?? 'あなた', I: ME(npc), ...vars };
   // 人ごとの言い回し（npc_lines.json、lineCtx.ts）があればそれを。無ければ口調の型か元の文
   if (getLang() === 'ja') { const p = personaLine(key, npc, all, t('cin.me')); if (p !== null) return p; }
+  // 相手の性別などで分けた鍵（`tb.key.doubt#subjM`）に専用の文が無い時は、分ける前の鍵へ戻す。戻さないと鍵の文字がそのまま画面に出る
+  const cut = key.indexOf('#');
+  if (cut > 0 && !hasKey(key)) return tn(key.slice(0, cut), npc, vars);
   // 口調の型の文でも {nameS}（相手の名前＋さん。主人公なら「あなた」のまま）を使えるように
   const name = all.name === undefined ? undefined : String(all.name);
   const me = t('cin.me');

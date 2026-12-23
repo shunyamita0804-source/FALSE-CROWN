@@ -57,7 +57,7 @@ def main():
                       'door': {'open': P('door_back_open'), 'closed': P('door_back_closed'), 'initial': 'closed', 'closedPoly': [], 'pass': f'room{i}'}})
     props += [
         {'id': 'console_table', 'x': 942, 'y': 220, 'w': 164, 'h': 102, 'img': P('console_table'), 'depth': 325},
-        {'id': 'console_clock', 'x': 1006, 'y': 190, 'w': 37, 'h': 51, 'img': P('console_clock'), 'depth': 326},
+        {'id': 'console_vase', 'x': 1002, 'y': 191, 'w': 44, 'h': 47, 'img': P('flower_vase'), 'depth': 326},
     ]
     cols.append({'id': 'console_table', 'poly': [[946, 305], [1102, 305], [1102, 327], [946, 327]]})
     for side, sx, px in [('left', 10, 14), ('right', 1910, 1942)]:

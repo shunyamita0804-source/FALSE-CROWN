@@ -14,7 +14,7 @@
     "_lanes": "お題 3 回 × 答え 3 つ（2026-12-04 本人）。questions はお題の数。lanePoints[答え][段階]：4・6・8 文字の答えを、その段階で確定した時の点（外れ・最後まで未確定は 0）。teamPoints は旧 5 問の形の点",
     "lanes": 3,
     "lanePoints": [[8, 5, 3], [12, 8, 5], [16, 10, 6]],
-    "splitSeconds": 30,
+    "splitSeconds": 35,
     "breakSeconds": 120,
     "hintCost": 1,
     "credit": { "initial": 50, "min": 0, "max": 100 }
@@ -27,7 +27,7 @@
     "splitMajority": 3,
     "_splitMajority": "全員の賛成がそろわない時、これだけの人数が賛成した案があれば、賛成の多い案（同数は先に出た案）に決まる。無ければ決まりの分け方（2026-12-18 Claude の仮の決め）",
     "broader": { "_note": "報告のヒントが、本当のヒントより広い言い方なら本当とみなす（左が言った言葉、右が本当のヒント）", "生き物": ["動物", "植物"], "living thing": ["animal", "plant"] },
-    "bond": { "_note": "組んだ相手との、この試合だけの信用度（0〜100、2026-12-04 本人）。正解に近い情報ほど大きく上がり、嘘がばれると大きく下がる", "start": 50, "answerTrue": 25, "answerFalse": -40, "letter": 12, "hintTrue": 10, "hintFalse": -25, "missed": -8, "met": 3 },
+    "bond": { "_note": "組んだ相手との、この試合だけの信用度（0〜100、2026-12-04 本人）。正解に近い情報ほど大きく上がり、嘘がばれると大きく下がる", "start": 50, "answerTrue": 25, "answerFalse": -40, "letter": 12, "hintTrue": 10, "hintFalse": -25, "tried": 3, "missed": -8, "met": 3 },
     "skipLastBreak": true
   },
   "options": {

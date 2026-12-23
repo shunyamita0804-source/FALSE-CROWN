@@ -6,11 +6,14 @@
  * - トイレ・シャワーのハプニング：異性用の扉で「それでも入る」（app/game.ts）と、中で居合わせた時（tick から checkMishap）
  * イベントの間は画面の層が時計を止める（playStory・choose はどちらも時計を止める層）。
  */
+import { beginNightVisit, settleIn } from './roomLook';
+import { nightGuestStory, setNightGuest } from '../core/roomLook';
 import { recordCam } from '../core/tvshow';
 import { zukanSee } from './zukan';
 import { G } from './game';
 import { assetUrl } from '../assets/registry';
 import { requestLines } from '../core/lifeScenes';
+import { noteOutcome } from '../core/afterEvents';
 import { aLine, nextFrag, nightMood } from '../core/aftermath';
 import type { StoryLine } from './game';
 import { t } from '../i18n/i18n';
@@ -20,7 +23,7 @@ import { choose, fade, toast } from '../ui/dom';
 import { fridgeWindow, hasFridgeArt, itemIcon } from '../ui/fridge';
 import { fridgeView } from '../world/furniture';
 import { NPC_BY_ID, fillNames, type NpcId } from '../data/characters';
-import { shortName } from '../core/state';
+import { matchDayWord, shortName } from '../core/state';
 import { notify } from '../core/bonds';
 import { actorsIn, placeIn } from '../world/sim';
 import { freezeCast, inCubicle, justEntered } from '../world/presence';
@@ -33,9 +36,15 @@ import { inviteSneak } from './lifeLate';
 import { jobMishapLine } from '../core/heroJob';
 import { fleeToCubicle } from '../world/toilet';
 import { fillWash } from '../core/washEvents';
+import { REACT, aloneLine, backLine, forgetLater, insideOpen, noteLater, reactTier, reactorOf } from '../core/washReact';
+import { faceEach, gateReturn, wearFace } from './washReact';
+import { addFriend } from '../core/friendship';
+import { isLover, loverEventDue } from '../core/lover';
+import { CLOCK, clockMinutes } from '../core/clock';
+import { playLoverEvent } from './lover';
 import { KNOCK, LINGER_MS, dareOut, knockLines, knockUi, knockWhoAt, priorMeet, trustAsk, markStageOne, resolveKnock, resolveToilet, toiletKind, toiletLines, type KnockPick, type ToiletPick } from '../core/wcKnock';
 import {
-  LIFE, ITEMS, mishapAnswer, mishapGather, mishapOpen, lifeFriend, makeRequests, eatHint, eatText, finishNight, fridgeOf, giveItem, itemName, knownLovers, lifeOf, mishapTargets, nightLines, nightVerdict,
+  LIFE, ITEMS, canGift, lovedItem, mishapAnswer, mishapGather, mishapOpen, mishapWitness, lifeFriend, makeRequests, eatHint, eatText, finishNight, fridgeOf, giveItem, itemName, knownLovers, lifeOf, mishapTargets, nightLines, nightVerdict,
   nightRomance, refuseNight, takeFromFridge, type GatherKind, type ItemId, type MishapPick,
   buyItem, itemDef, shopItems, shopOf, type ShopKind,
 } from '../core/life';
@@ -43,7 +52,8 @@ import {
 type Line = { s: string; t: string; e?: string };
 
 export const fillLine = (str: string): string => {
-  const out = fillNames(lineText(str)).replace(/\{player\}/g, G.state?.hero.name ?? '');
+  const raw = fillNames(lineText(str)).replace(/\{player\}/g, G.state?.hero.name ?? '');
+  const out = G.state ? matchDayWord(G.state, raw) : raw;
   noteSource(out, str);
   return out;
 };
@@ -167,11 +177,12 @@ export async function openShop(kind: ShopKind): Promise<void> {
 // ---------------- 差し入れ ----------------
 
 /** 会話の中で差し入れを渡す。返すのは相手の台詞と表情（渡さなかったら null） */
-export async function giftMenu(npc: NpcId): Promise<{ text: string; expr: string } | null> {
+export async function giftMenu(npc: NpcId): Promise<{ text: string; expr: string; item: ItemId } | null> {
   const s = G.state!;
   const l = lifeOf(s);
   if (!l.bag.length) return null;
-  const pick = await choose<ItemId | null>(t('life.giftTitle'), t('life.giftText', { name: shortName(s, npc) }), [
+  // 渡せる物が 1 つだけなら、そのまま渡す（ボタンに品の名前が出ている。giftLabel）。2 つ以上なら選ぶ
+  const pick = l.bag.length === 1 ? l.bag[0].id as ItemId : await choose<ItemId | null>(t('life.giftTitle'), t('life.giftText', { name: shortName(s, npc) }), [
     ...l.bag.map((b) => ({ label: itemName(b.id), value: b.id as ItemId | null, icon: itemIcon(b.id) ?? undefined })),
     { label: t('common.cancel'), value: null },
   ], { cancel: null, pauses: false });
@@ -182,8 +193,13 @@ export async function giftMenu(npc: NpcId): Promise<{ text: string; expr: string
   G.save();
   // 奈落棟へ移る時に頼まれた品を届けた：お礼の台詞
   const thanks = r.kept ? requestLines(npc)?.thanks : undefined;
-  if (thanks) return { text: fillLine(thanks), expr: 'smile' };
-  return { text: fillLine(r.text), expr: r.expr };
+  if (thanks) return { text: fillLine(thanks), expr: 'smile', item: pick };
+  return { text: fillLine(r.text), expr: r.expr, item: pick };
+}
+/** 「差し入れを渡す」のボタンの文字。渡せる物が 1 つだけなら、その名前を添える */
+export function giftLabel(): string {
+  const bag = lifeOf(G.state!).bag;
+  return bag.length === 1 ? t('life.giftOne', { item: itemName(bag[0].id) }) : t('life.giftTalk');
 }
 
 // ---------------- 奈落棟の人への頼みごと ----------------
@@ -202,7 +218,10 @@ export async function prisonRequests(): Promise<void> {
 
 // ---------------- 夜の訪問 ----------------
 
-/** 消灯後に、生活棟の個室の扉を叩いた。入れてくれたら夜の話をして、朝を迎える */
+/**
+ * 消灯後に、生活棟の個室の扉を叩いた。入れてくれたら部屋の中へ。
+ * 入った後は部屋の中を歩いて物を調べられ、主に話しかけると夜の話（nightTalk）が始まる（2026-12-23 本人。app/roomLook.ts）
+ */
 export async function nightKnock(owner: NpcId, room: string, back = false): Promise<void> {
   const s = G.state!;
   // back：抜け出しから 2 人で戻ってきて、そのまま相手の部屋で話す（ノックも扉の前のやり取りも無い。app/lifeLate.ts）
@@ -216,6 +235,7 @@ export async function nightKnock(owner: NpcId, room: string, back = false): Prom
     if (v.why === 'done') { toast(t('life.nightDone'), 'info', 2600); return; }
     if (v.why === 'again') { toast(t('life.nightAgainNo', { name: shortName(s, owner) }), 'info', 2600); return; }
     await G.ui.playStory([say1(owner, refuseNight(s, owner))]);
+    noteOutcome(s, owner, 'nightNo', 'nightNo');
     G.save();
     return;
   }
@@ -227,24 +247,30 @@ export async function nightKnock(owner: NpcId, room: string, back = false): Prom
     G.save();
     return;
   }
-  const n = nightLines(owner);
   // 扉の前のやり取り（「扉が開いて…」「入って」まで）は、廊下にいるうちに見せる。部屋へ入るのはその後
   // （前は先に部屋へ入ってから「扉が少しだけ開いて」と出ていた。2026-12-02 本人の指摘）
   const door = v.story ? Math.min(v.story.door ?? 0, v.story.pre.length) : 0;
   if (v.story && door && !back) await G.ui.playStory(toStory(v.story.pre.slice(0, door)));
+  // 迎える台詞が先（2026-12-23 本人「迎える台詞を最初にし」）。扉の前で本人が何も言わない話・新しい話の無い夜は、いつもの迎える一言を。「入って」と言う人がいるので廊下で
+  if (!back && !(v.story?.pre.slice(0, door) ?? []).some((x) => x.s === owner)) await G.ui.playStory([say1(owner, nightLines(owner).again)]);
+  if (G.state !== s) return;
   // 部屋へ入る（扉の前から、相手の部屋の中へ）
   await fade(true, 260, '');
-  placeIn(s, 'hero', room);
+  if (back) placeIn(s, 'hero', room);
+  else beginNightVisit(owner, room, v.story?.id);
   await fade(false, 260);
-  // 部屋の中で、抜け出しに誘える（2 日目から。2026-12-03 本人「個室で誘ってからがスタート」）。来てくれたら、夜の話はせずに 2 人で廊下へ
-  if (!back && sneakAllowed(s) && sneakBuddyLines(owner)) {
-    const what = await choose<'talk' | 'sneak'>(t('life.nightTitle', { name: shortName(s, owner) }), t('late.roomAsk', { name: shortName(s, owner) }), [
-      { label: t('late.roomTalk'), value: 'talk', kind: 'primary' },
-      { label: t('late.roomSneak'), value: 'sneak' },
-    ], { cancel: 'talk' });
-    if (what === 'sneak' && await inviteSneak(owner)) return;
-    if (G.state !== s) return;
-  }
+  if (back) await nightTalk(owner, true);
+  else G.save();
+}
+
+/** 部屋の中で主に話しかけた：抜け出しに誘うか、夜の話をして、朝を迎える */
+export async function nightTalk(owner: NpcId, back = false): Promise<void> {
+  const s = G.state!;
+  const v = nightVerdict(s, owner, back ? undefined : nightGuestStory(s));
+  if (!v.ok) { setNightGuest(s, null); return; }
+  const mood = nightMood(s, owner);
+  const n = nightLines(owner);
+  const door = v.story ? Math.min(v.story.door ?? 0, v.story.pre.length) : 0;
   const lines: StoryLine[] = [];
   // 出来事に応じた入り方：助けてもらった夜は礼を、約束を破られた夜は理由を聞く。身の上は出来事をきっかけに少しずつ
   // 身の上のかけら：礼・問いただしの夜、または残りが少なくなって不安な夜だけ（毎晩は明かさない）。いつもの夜の話の後に
@@ -252,16 +278,33 @@ export async function nightKnock(owner: NpcId, room: string, back = false): Prom
   const frag = deep ? nextFrag(s, owner) : null;
   if (mood?.kind === 'thanks') { lines.push({ speaker: owner, text: fillLine(aLine('nv.thanks', owner)), expr: 'smile' }); lifeFriend(s, owner, 2, `nightThanks:d${s.day}`); }
   if (mood?.kind === 'askWhy') lines.push({ speaker: 'narrator', text: t('after.night.askWhy', { name: shortName(s, owner) }) }, { speaker: owner, text: aLine('nv.askWhy', owner), expr: 'sad' });
-  // 持っている品があれば、最初に渡せる（夜の差し入れ）
+  if (lines.length) await G.ui.playStory(lines);
+  // 話す・差し入れを渡す（1 回の訪問で 1 回）・抜け出しに誘う（2 日目から。2026-12-03 本人「個室で誘ってからがスタート」。来てくれたら、夜の話はせずに 2 人で廊下へ）
   let fav = v.fav;
-  const bag = lifeOf(s).bag;
-  if (bag.length && !lifeOf(s).gifted[`${s.day}:${owner}`]) {
-    const g = await giftMenu(owner);
-    if (g) {
-      fav = lifeOf(s).gifted[`${s.day}:${owner}`] === 'love';
-      lines.push(fav ? say1(owner, n.fav) : { speaker: owner, text: g.text, expr: g.expr });
+  let sneak = !back && sneakAllowed(s) && !!sneakBuddyLines(owner);
+  for (;;) {
+    if (G.state !== s) return;
+    const gift = canGift(s, owner);
+    if (!gift && !sneak) break;
+    const what = await choose<'talk' | 'gift' | 'sneak'>(t('life.nightTitle', { name: shortName(s, owner) }), t('look.roomAsk', { name: shortName(s, owner) }), [
+      { label: t('late.roomTalk'), value: 'talk', kind: 'primary' },
+      ...(gift ? [{ label: giftLabel(), value: 'gift' as const }] : []),
+      ...(sneak ? [{ label: t('late.roomSneak'), value: 'sneak' as const }] : []),
+    ], { cancel: 'talk' });
+    if (what === 'talk') break;
+    if (what === 'sneak') {
+      if (await inviteSneak(owner)) { setNightGuest(s, null); return; }
+      sneak = false;
+      continue;
     }
-  } else if (fav) lines.push(say1(owner, n.fav));
+    const g = await giftMenu(owner);
+    if (!g) continue;
+    fav = lifeOf(s).gifted[`${s.day}:${owner}`] === 'love';
+    // 夜だけの喜び方（n.fav）は、いちばんの好物の名前を言う台詞なので、その品の時だけ
+    await G.ui.playStory([fav && g.item === lovedItem(owner) ? say1(owner, n.fav) : { speaker: owner, text: g.text, expr: g.expr }]);
+  }
+  // 「ベッドの上で〜を見つめていた」のように、その人の様子から始まる話：立って迎えた所から少し時間を置き、話に合う場所にいるところから始める
+  if (!back && v.story && !door && v.story.pre[0]?.s === 'narrator') await settleIn(owner, v.story.pre[0].t);
   let pick: { friend?: number; respect?: number; flag?: string } | undefined;
   /** 身の上のかけら：ぽつりと漏らした一言と、それを受け止める間（言いっぱなしで終わらせない） */
   const fragLines = (): StoryLine[] => (frag ? [
@@ -272,7 +315,6 @@ export async function nightKnock(owner: NpcId, room: string, back = false): Prom
     // 一番深い夜の話（家族や過去の打ち明け話）は、立ち絵ではなく一枚絵で見せる（2026-12-02 本人「作る」、人物担当の納品）。
     // 扉の前のやり取りは廊下で済んでいるので、一枚絵は部屋に入った後の話から
     const cg = cgFor(owner, v.story);
-    if (lines.length) await G.ui.playStory(lines);
     const hideCg = cg ? G.ui.showCg(cg) : null;
     try {
       const pre = toStory(v.story.pre.slice(door));
@@ -286,13 +328,14 @@ export async function nightKnock(owner: NpcId, room: string, back = false): Prom
       hideCg?.();
     }
   } else {
-    await G.ui.playStory([...lines, say1(owner, n.again), ...fragLines(), { speaker: 'narrator', text: t('life.nightAgainEnd') }]);
+    await G.ui.playStory([...fragLines(), { speaker: 'narrator', text: t('life.nightAgainEnd') }]);
   }
   const tail: StoryLine[] = [];
   // 翌日の再会が不安な夜：また話したいと伝えてくる
   if (mood?.kind === 'anxious') tail.push({ speaker: owner, text: aLine('nv.anxious', owner), expr: 'smile' });
   if (tail.length) await G.ui.playStory(tail);
   finishNight(s, owner, v.story, fav, pick);
+  setNightGuest(s, null);
   // 廊下の固定カメラに、夜に部屋を訪ねたところが映る（翌朝の番組。2026-12-10）
   recordCam(s, { kind: 'visit', a: 'hero', b: owner });
   G.save();
@@ -365,6 +408,7 @@ export async function knockScene(n: NpcId, room: string): Promise<void> {
       { label: U.joke, value: 'joke', kind: 'secondary' },
     ], { cancel: 'sorry' });
     const d = resolveKnock(s, room, n, pick);
+    if (pick === 'sorry') forgetLater(s, n);
     await G.ui.playStory([
       { speaker: 'hero', text: U[`${pick}Line`] },
       { speaker: n, text: fillWash(s, L[pick], {}, n), expr: d > 0 ? 'smile' : 'wary' },
@@ -402,61 +446,110 @@ async function toiletKnock(n: NpcId, room: string, TL: NonNullable<ReturnType<ty
   G.save();
 }
 
-/**
- * 主人公が異性用の部屋にいる時、その性別の人が居合わせたら反応のイベント（1 人ずつ、最大 2 人）。
- * 終わったら前室へ追い出される。tick から毎フレーム呼ばれる（何もなければすぐ返る）。
- */
-export function checkMishap(): void {
-  const s = G.state;
-  if (!s || mishapBusy) return;
-  const room = s.actors.hero.pos.room;
+/** 異性用の部屋にいる主人公と、いま鉢合わせられる人（個室の外にいて、立ち止まっている人） */
+function mishapCands(s: NonNullable<typeof G.state>, room: string): { present: NpcId[]; cands: NpcId[] } | null {
   const def = ROOMS[room];
-  if (!def?.gender || def.gender === genderOf(s, 'hero')) return;
+  if (!def?.gender || def.gender === genderOf(s, 'hero')) return null;
   const present = actorsIn(s, room).map((a) => a.id).filter((id): id is NpcId => id !== 'hero' && s.actors[id].alive && NPC_BY_ID[id as NpcId]?.gender === def.gender);
   // 個室にこもっている人には、入っただけでは何も起きない。扉の前に立って「ノック」を押すと個室の出来事（cubicleKnockWho・knockScene）。
   // 入った時に起きるのは、部屋の中（個室の外）に居合わせた人との鉢合わせだけ（2026-12-06 本人）
   // 個室の出入りの途中の人（扉の奥にいる・扉を開けて出てくる途中）も、まだ鉢合わせない（2026-12-18 本人「ありえない状態で」）。
   // 扉を通った直後・1 歩の途中の人は、立ち止まってから
-  const who = mishapTargets(s, room, present.filter((n) => !inCubicle(s, n) && !s.actors[n].step && !justEntered(s, n))).slice(0, 2);
-  if (!who.length) return;
+  return { present, cands: present.filter((n) => REACT.inside[n] && !inCubicle(s, n) && !s.actors[n].step && !justEntered(s, n)) };
+}
+
+/**
+ * 主人公が異性用の部屋にいる時、その性別の人が居合わせたら反応のイベント。反応するのは 1 人だけ（2026-12-23 本人）：
+ * 恋人がいれば離れていても恋人、いなければいちばん近い人。言い方と下がり方は、その人の友好度で変わる（core/washReact.ts）。
+ * その日もう見られている人の前へ入り直した時は、一言だけで前室へ戻される（3 択は出ない）。
+ * 終わったら前室へ追い出される。tick から毎フレーム呼ばれる（何もなければすぐ返る）。
+ */
+export function checkMishap(): boolean {
+  const s = G.state;
+  if (!s || mishapBusy) return false;
+  const room = s.actors.hero.pos.room;
+  const c = mishapCands(s, room);
+  if (!c?.cands.length) return false;
+  const n = reactorOf(s, c.cands)!;
+  const def = ROOMS[room];
+  const first = mishapTargets(s, room, [n]).length > 0;
   mishapBusy = true;
-  // 話の間は、相手をその場に留める（逃げ込む時は外す）
-  freezeCast(who, true);
-  const held = new Set(who);
+  // 話の間は、その場にいる人を留める（逃げ込む時は外す）
+  const held = new Set<NpcId>(c.cands);
+  freezeCast([...held], true);
+  const back = async (kicked = true): Promise<void> => {
+    await stepOut(room);
+    toast(t('life.mishapOut'), 'bad', 2600);
+    if (kicked) gateReturn(room, true);
+  };
+  const say = (l: [string, string]): StoryLine => say1(n, [l[0], wearFace(s, n, l[1])!]);
+  const face = (ls: Line[]): Line[] => ls.map((l) => (l.s === n ? { ...l, e: wearFace(s, n, l.e) } : l));
   void (async () => {
     try {
       const shower = /shower/.test(room);
       Sound.se('notice');
+      faceEach(s, n);
+      const tier = reactTier(s, n);
+      if (!first) {
+        // 入り直し：一言だけ。友好度が少し下がるのは、その日の 2 度目の入室だけ
+        const b = backLine(s, n);
+        await G.ui.playStory([say(b.said)]);
+        if (b.times === 1) addFriend(s, 'hero', n, -1, `mishapBack:${s.day}`);
+        mishapWitness(s, room, c.cands);
+        noteLater(s, n);
+        await back();
+        G.save();
+        return;
+      }
+      // 恋人のほかに誰もいない：怒らずに外で待たせる。恋人の場面（app/lover.ts）がまだなら、そのまま前室で始まる
+      const alone = tier === 'lover' && c.present.length === 1 ? aloneLine(n, room) : null;
+      if (alone) {
+        mishapOpen(s, room, n, shower);
+        await G.ui.playStory([say(alone)]);
+        const place = shower ? 'shower' : 'toilet';
+        const due = isLover(s, n) && loverEventDue(s, place) && (!shower || (s.phase === 'night' && clockMinutes(s) >= CLOCK.nightwear));
+        const out = def.doors[0]?.to;
+        if (!due || !out) { await stepOut(room); G.save(); return; }
+        await fade(true, 260, '');
+        freezeCast([n], false);
+        held.delete(n);
+        placeIn(s, 'hero', out);
+        placeIn(s, n, out);
+        await fade(false, 260);
+        faceEach(s, n);
+        await G.ui.playStory([{ speaker: 'narrator', text: REACT.ui.loverOut.replace('{a}', shortName(s, n)) }]);
+        await playLoverEvent(place, n);
+        return;
+      }
       let gather: { by: NpcId; kind: GatherKind } | null = null;
-      for (const n of who) {
-        // 相手の最初の一言 → 主人公の 3 択 → 選んだものに合った返事（本人の依頼 2026-12-02：一方的に話されるだけにしない）
-        const o = mishapOpen(s, room, n, shower);
-        // 特別な職業の主人公：その人との 1 回目だけ、職業を踏まえた一言を先に（トイレ・シャワー共通）
-        const jm = o.scene.endsWith('1') ? jobMishapLine(s, n) : null;
-        await G.ui.playStory(toStory(jm ? [{ s: n, t: jm, e: o.lines.find((l) => l.s === n)?.e ?? 'surprise' }, ...o.lines] : o.lines));
-        const pick = await choose<MishapPick>(shortName(s, n), t('life.mishapAsk'), [
-          { label: t('life.mishapPick.sorry'), value: 'sorry' },
-          { label: t('life.mishapPick.excuse'), value: 'excuse' },
-          { label: t('life.mishapPick.joke'), value: 'joke' },
-        ], { cancel: 'excuse' });
-        const r = mishapAnswer(s, room, n, o.scene, present, pick);
-        await G.ui.playStory(toStory(r.lines));
-        if (r.gather) gather = { by: n, kind: r.gather };
-        // 気まずくて個室に逃げ込む（しばらくこもる）。もう一度来ればノックできる。説教に人を集めた人は除く
-        else if (KNOCK.people[n]) {
-          freezeCast([n], false);
-          held.delete(n);
-          markStageOne(s, room, n);
-          fleeToCubicle(s, n, LINGER_MS);
-          await G.ui.playStory([{ speaker: 'narrator', text: KNOCK.ui.flee.replace('{a}', shortName(s, n)) }]);
-        }
+      // 相手の最初の一言 → 主人公の 3 択 → 選んだものに合った返事（本人の依頼 2026-12-02：一方的に話されるだけにしない）
+      const o = mishapOpen(s, room, n, shower);
+      const own = insideOpen(n, tier, o.scene);
+      const lines = face(own ? [{ s: n, t: own[0], e: own[1] }] : o.lines);
+      // 特別な職業の主人公：その人との 1 回目だけ、職業を踏まえた一言を先に（トイレ・シャワー共通）
+      const jm = o.scene.endsWith('1') && tier !== 'lover' ? jobMishapLine(s, n) : null;
+      await G.ui.playStory(toStory(jm ? [{ s: n, t: jm, e: lines.find((l) => l.s === n)?.e ?? 'surprise' }, ...lines] : lines));
+      const pick = await choose<MishapPick>(shortName(s, n), t('life.mishapAsk'), [
+        { label: t('life.mishapPick.sorry'), value: 'sorry' },
+        { label: t('life.mishapPick.excuse'), value: 'excuse' },
+        { label: t('life.mishapPick.joke'), value: 'joke' },
+      ], { cancel: 'excuse' });
+      const r = mishapAnswer(s, room, n, o.scene, c.present, pick, tier);
+      await G.ui.playStory(toStory(face(r.lines)));
+      // 見ていただけの人も、次に入り直した時は「また」になる
+      mishapWitness(s, room, c.cands);
+      noteLater(s, n);
+      if (r.gather) gather = { by: n, kind: r.gather };
+      // 気まずくて個室に逃げ込む（しばらくこもる）。もう一度来ればノックできる。説教に人を集めた人は除く
+      else if (KNOCK.people[n]) {
+        freezeCast([n], false);
+        held.delete(n);
+        markStageOne(s, room, n);
+        fleeToCubicle(s, n, LINGER_MS);
+        await G.ui.playStory([{ speaker: 'narrator', text: KNOCK.ui.flee.replace('{a}', shortName(s, n)) }]);
       }
       // 前室へ出される
-      const out = def.doors[0]?.to;
-      await fade(true, 200, '');
-      if (out) placeIn(s, 'hero', out);
-      await fade(false, 200);
-      toast(t('life.mishapOut'), 'bad', 2600);
+      await back(!gather);
       // 集合の説教：同じ棟の男性が並ばされる（立ち絵の会話）
       if (gather) {
         const g = mishapGather(s, gather.by, gather.kind);
@@ -469,4 +562,14 @@ export function checkMishap(): void {
       mishapBusy = false;
     }
   })();
+  return true;
+}
+
+/** 異性用の部屋の中では、ふだんの会話を始めない（話しかけても、鉢合わせの反応になる。2026-12-23 本人） */
+export function talkBlockedInside(): boolean {
+  const s = G.state;
+  const g = s && ROOMS[s.actors.hero.pos.room]?.gender;
+  if (!s || !g || g === genderOf(s, 'hero')) return false;
+  checkMishap();
+  return true;
 }

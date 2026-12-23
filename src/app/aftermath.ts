@@ -13,6 +13,8 @@ import { noteTalkClosed } from '../core/approachChat';
 import { G, type StoryLine } from './game';
 import { fillLine, toStory } from './life';
 import { t } from '../i18n/i18n';
+import { mealScene, soloMealScene } from './mealScene';
+import { mealKey, seatAtMeal } from './meal';
 import { Sound } from '../audio/audio';
 import { choose, fade, toast } from '../ui/dom';
 import { shortName } from '../core/state';
@@ -188,6 +190,8 @@ function prisonTick(s: GameState): void {
     const total = phaseDuration('house');
     const left = total ? s.phaseLeft / total : 1;
     // 配給：棟に着いたら、奈落棟の顔ぶれで盆を囲む
+    // もう自分で食べ終えていたら、配給は済んだ扱い（2 回食べない）
+    if (!prisonDone(s, 'ration') && s.flags[mealKey(s)]) markPrison(s, 'ration');
     if (!prisonDone(s, 'ration') && s.actors.hero.pos.room === 'prison_cells' && !heroInCell(s)) { runWith(s, mates, () => rationScene(s, mates)); return; }
     // 練習の誘い：午後の半ばに、今夜の相手の一人から
     if (!prisonDone(s, 'practice') && left < 0.6) { runWith(s, mates, () => practiceScene(s)); return; }
@@ -234,7 +238,12 @@ function runWith(s: GameState, mates: NpcId[], f: () => Promise<void>): void {
 /** 配給を囲む短い食事：競争相手に声をかける／自分の準備を優先する */
 async function rationScene(s: GameState, mates: NpcId[]): Promise<void> {
   markPrison(s, 'ration');
+  s.flags[mealKey(s)] = true;
   Sound.se('notice', { volume: 0.5 });
+  // 文の通りに、全員が食卓に着いてから始める（立ったまま・離れた所にいるのに「腰を下ろした」と出ていた。2026-12-24 通し点検）
+  await fade(true, 250);
+  seatAtMeal(s, mates);
+  await fade(false, 250);
   const names = mates.map((n) => shortName(s, n)).join(t('eng.listSep'));
   await G.ui.playStory([{ speaker: 'narrator', text: t('after.ration', { names }) }]);
   const pick = await choose<NpcId | 'prep'>(t('after.rationTitle'), t('after.rationQ'), [
@@ -345,7 +354,8 @@ export async function mealAftermath(at: NpcId[]): Promise<void> {
   }
   if (lines.length) await G.ui.playStory(lines);
   const m = mealTopic(s, at);
-  if (!m) return;
+  // その日の出来事の話が無ければ、人ごとの短い出来事を 1 つ（app/mealScene.ts。2026-12-23 本人「食事に誘っても何も起こらない」）
+  if (!m) return at.length ? mealScene(at) : lines.length ? undefined : soloMealScene();
   const a = shortName(s, m.a), b = m.b ? shortName(s, m.b) : '';
   const narrKey = m.kind === 'broke' ? (m.known ? 'after.meal.broke' : 'after.meal.brokeVague') : m.kind === 'survivor' ? 'after.meal.survivor' : 'after.meal.ally';
   await G.ui.playStory([{ speaker: 'narrator', text: t(narrKey, { a, b }) }]);

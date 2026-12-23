@@ -2047,8 +2047,8 @@
     },
     {
      "id": "desk_notebook_helena",
-     "x": 951,
-     "y": 529,
+     "x": 973,
+     "y": 543,
      "w": 40,
      "h": 30,
      "depth": 635,
@@ -2056,8 +2056,8 @@
     },
     {
      "id": "desk_specimens_helena",
-     "x": 995,
-     "y": 534,
+     "x": 1017,
+     "y": 548,
      "w": 38,
      "h": 28,
      "depth": 635,
@@ -2065,8 +2065,8 @@
     },
     {
      "id": "desk_papers_helena",
-     "x": 1036,
-     "y": 531,
+     "x": 1058,
+     "y": 545,
      "w": 38,
      "h": 28,
      "depth": 635,
@@ -2074,8 +2074,8 @@
     },
     {
      "id": "bed_labcoat_helena",
-     "x": 144,
-     "y": 366,
+     "x": 176,
+     "y": 392,
      "w": 72,
      "h": 50,
      "depth": 585,
@@ -2748,6 +2748,330 @@
       ],
       [
        1057,
+       270
+      ]
+     ]
+    }
+   ]
+  },
+  "npc_02_julius": {
+   "props": [
+    {
+     "id": "baggage_julius_shadow",
+     "x": 1060,
+     "y": 257,
+     "w": 40,
+     "h": 18,
+     "depth": 10,
+     "img": "props/belongings/npc_02_julius/baggage_julius_shadow"
+    },
+    {
+     "id": "baggage_julius_closed",
+     "x": 1059,
+     "y": 180,
+     "w": 42,
+     "h": 90,
+     "depth": 270,
+     "img": "props/belongings/npc_02_julius/baggage_julius_closed"
+    },
+    {
+     "id": "bed_coat_julius",
+     "x": 180,
+     "y": 391,
+     "w": 58,
+     "h": 58,
+     "depth": 585,
+     "img": "props/belongings/npc_02_julius/bed_coat_julius"
+    },
+    {
+     "id": "desk_cipher_julius",
+     "x": 971,
+     "y": 535,
+     "w": 37,
+     "h": 39,
+     "depth": 635,
+     "img": "props/belongings/npc_02_julius/desk_cipher_julius"
+    },
+    {
+     "id": "desk_sugar_julius",
+     "x": 1028,
+     "y": 545,
+     "w": 18,
+     "h": 28,
+     "depth": 635,
+     "img": "props/belongings/npc_02_julius/desk_sugar_julius"
+    },
+    {
+     "id": "desk_gloves_julius",
+     "x": 1065,
+     "y": 538,
+     "w": 31,
+     "h": 36,
+     "depth": 635,
+     "img": "props/belongings/npc_02_julius/desk_gloves_julius"
+    }
+   ],
+   "colliders": [
+    {
+     "id": "baggage_julius_closed",
+     "poly": [
+      [
+       1065,
+       256
+      ],
+      [
+       1095,
+       256
+      ],
+      [
+       1095,
+       270
+      ],
+      [
+       1065,
+       270
+      ]
+     ]
+    }
+   ]
+  },
+  "npc_21_noir": {
+   "props": [
+    {
+     "id": "baggage_noir_shadow",
+     "x": 1054,
+     "y": 257,
+     "w": 53,
+     "h": 18,
+     "depth": 10,
+     "img": "props/belongings/npc_21_noir/baggage_noir_shadow"
+    },
+    {
+     "id": "baggage_noir",
+     "x": 1052,
+     "y": 191,
+     "w": 56,
+     "h": 79,
+     "depth": 270,
+     "img": "props/belongings/npc_21_noir/baggage_noir"
+    },
+    {
+     "id": "bed_parasol_noir",
+     "x": 180,
+     "y": 391,
+     "w": 52,
+     "h": 78,
+     "depth": 585,
+     "img": "props/belongings/npc_21_noir/bed_parasol_noir"
+    },
+    {
+     "id": "desk_chess_noir",
+     "x": 971,
+     "y": 527,
+     "w": 40,
+     "h": 47,
+     "depth": 635,
+     "img": "props/belongings/npc_21_noir/desk_chess_noir"
+    },
+    {
+     "id": "desk_coffee_noir",
+     "x": 1024,
+     "y": 545,
+     "w": 31,
+     "h": 28,
+     "depth": 635,
+     "img": "props/belongings/npc_21_noir/desk_coffee_noir"
+    },
+    {
+     "id": "desk_queen_noir",
+     "x": 1068,
+     "y": 539,
+     "w": 28,
+     "h": 35,
+     "depth": 635,
+     "img": "props/belongings/npc_21_noir/desk_queen_noir"
+    }
+   ],
+   "colliders": [
+    {
+     "id": "baggage_noir",
+     "poly": [
+      [
+       1058,
+       256
+      ],
+      [
+       1102,
+       256
+      ],
+      [
+       1102,
+       270
+      ],
+      [
+       1058,
+       270
+      ]
+     ]
+    }
+   ]
+  },
+  "npc_22_niveal": {
+   "props": [
+    {
+     "id": "baggage_niveal_shadow",
+     "x": 1054,
+     "y": 257,
+     "w": 53,
+     "h": 18,
+     "depth": 10,
+     "img": "props/belongings/npc_22_niveal/baggage_niveal_shadow"
+    },
+    {
+     "id": "baggage_niveal",
+     "x": 1052,
+     "y": 193,
+     "w": 56,
+     "h": 77,
+     "depth": 270,
+     "img": "props/belongings/npc_22_niveal/baggage_niveal"
+    },
+    {
+     "id": "bed_parasol_niveal",
+     "x": 180,
+     "y": 391,
+     "w": 52,
+     "h": 82,
+     "depth": 585,
+     "img": "props/belongings/npc_22_niveal/bed_parasol_niveal"
+    },
+    {
+     "id": "desk_clock_niveal",
+     "x": 971,
+     "y": 542,
+     "w": 34,
+     "h": 32,
+     "depth": 635,
+     "img": "props/belongings/npc_22_niveal/desk_clock_niveal"
+    },
+    {
+     "id": "desk_macaron_niveal",
+     "x": 1020,
+     "y": 537,
+     "w": 35,
+     "h": 37,
+     "depth": 635,
+     "img": "props/belongings/npc_22_niveal/desk_macaron_niveal"
+    },
+    {
+     "id": "desk_king_niveal",
+     "x": 1069,
+     "y": 536,
+     "w": 27,
+     "h": 38,
+     "depth": 635,
+     "img": "props/belongings/npc_22_niveal/desk_king_niveal"
+    }
+   ],
+   "colliders": [
+    {
+     "id": "baggage_niveal",
+     "poly": [
+      [
+       1058,
+       256
+      ],
+      [
+       1102,
+       256
+      ],
+      [
+       1102,
+       270
+      ],
+      [
+       1058,
+       270
+      ]
+     ]
+    }
+   ]
+  },
+  "npc_23_sebastian": {
+   "props": [
+    {
+     "id": "baggage_sebastian_shadow",
+     "x": 1052,
+     "y": 257,
+     "w": 57,
+     "h": 18,
+     "depth": 10,
+     "img": "props/belongings/npc_23_sebastian/baggage_sebastian_shadow"
+    },
+    {
+     "id": "baggage_sebastian",
+     "x": 1050,
+     "y": 182,
+     "w": 60,
+     "h": 88,
+     "depth": 270,
+     "img": "props/belongings/npc_23_sebastian/baggage_sebastian"
+    },
+    {
+     "id": "bed_gown_sebastian",
+     "x": 180,
+     "y": 391,
+     "w": 64,
+     "h": 67,
+     "depth": 585,
+     "img": "props/belongings/npc_23_sebastian/bed_gown_sebastian"
+    },
+    {
+     "id": "desk_buzzer_sebastian",
+     "x": 971,
+     "y": 545,
+     "w": 30,
+     "h": 28,
+     "depth": 635,
+     "img": "props/belongings/npc_23_sebastian/desk_buzzer_sebastian"
+    },
+    {
+     "id": "desk_book_sebastian",
+     "x": 1014,
+     "y": 537,
+     "w": 36,
+     "h": 37,
+     "depth": 635,
+     "img": "props/belongings/npc_23_sebastian/desk_book_sebastian"
+    },
+    {
+     "id": "desk_comb_sebastian",
+     "x": 1062,
+     "y": 540,
+     "w": 34,
+     "h": 34,
+     "depth": 635,
+     "img": "props/belongings/npc_23_sebastian/desk_comb_sebastian"
+    }
+   ],
+   "colliders": [
+    {
+     "id": "baggage_sebastian",
+     "poly": [
+      [
+       1056,
+       256
+      ],
+      [
+       1104,
+       256
+      ],
+      [
+       1104,
+       270
+      ],
+      [
+       1056,
        270
       ]
      ]

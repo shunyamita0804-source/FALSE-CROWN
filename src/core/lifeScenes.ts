@@ -12,10 +12,12 @@
 import { lineText } from '../i18n/data';
 import data from '../data/life_scenes.json';
 import extra from '../data/life_scenes_1216.json';
-import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
+import gossipData from '../data/gossip_scenes.json';
+import { NPC_BY_ID, TWINS, type CharId, type NpcId } from '../data/characters';
 import { Rng } from './rng';
 import { addRespect, friendOf } from './friendship';
 import { adjustRel } from './state';
+import { twinGap } from './twins';
 import { afterOf, afterPairCandidate, styledText } from './aftermath';
 import { personaOne } from '../npc/persona';
 import { aliveNpcs } from './state';
@@ -93,6 +95,8 @@ export interface PairOption {
   npcLovers?: boolean; npcSplit?: boolean;
   /** 主人公への信用（rel.trust）の増減。ユリアを見捨てた時など（2026-12-17 本人「見捨てると傷が残る」） */
   trust?: Partial<Record<NpcId, number>>;
+  /** 陰口（PairScene.gossip）への態度：agree＝乗った、defend＝かばった。翌日から本人に届くことがある（core/gossip.ts） */
+  gossip?: 'agree' | 'defend';
 }
 /**
  * NPC どうしの出来事。2 人組は a・b、3 人以上は members。
@@ -103,6 +107,8 @@ export interface PairScene {
   id: string; a?: NpcId; b?: NpcId; members?: NpcId[]; rooms: string[]; pre: Line[]; q: string; options: PairOption[]; post?: Line[];
   prison?: { rooms: string[]; pre?: Line[]; q?: string; options?: PairOption[]; learn?: [NpcId, ItemId][] };
   night?: boolean;
+  /** 座って話す出来事の席（部屋ごとに、出る人の順の席の id。主人公が見ていない間に座らせる。空いていなければ立ったまま） */
+  sit?: Record<string, string[]>;
   /** 前置きの中で見えた好み（どれを選んでも覚える） */
   learn?: [NpcId, ItemId][];
   // ---- 2026-12-16 本人（色恋と共同生活の出来事）。data/life_scenes_1216.json ----
@@ -131,9 +137,11 @@ export interface PairScene {
   minFriend?: number;
   /** a と b が付き合いの相手になれる時だけ（core/dating.ts の canDate：異性・色恋あり・既婚でない・ほかの人と付き合っていない） */
   canDate?: boolean;
+  /** 陰口：言われている人と中身（core/gossip.ts）。その人が同じ棟にいて、その場にいない時だけ起きる */
+  gossip?: { about: NpcId; why: string };
 }
 /** 次のクラウン・マッチの予想の種類（PairOption.predict）と、競技ごとの答え。2026-12-16 Claude の仮の分け方 */
-export const PREDICT_KINDS: Record<string, 'brain' | 'lie' | 'team'> = { cin: 'team', ark: 'lie', cg: 'team', ls: 'team', fh: 'lie', ct: 'brain', tb: 'lie' };
+export const PREDICT_KINDS: Record<string, 'brain' | 'lie' | 'team'> = { cin: 'team', ark: 'lie', cg: 'team', ls: 'team', fh: 'lie', ct: 'brain', cbank: 'lie', tb: 'lie', park: 'lie' };
 export type Wing = 'living' | 'prison';
 /** 出来事に出る人（2 人組は a・b） */
 export const sceneMembers = (sc: PairScene): NpcId[] => sc.members ?? [sc.a!, sc.b!];
@@ -148,7 +156,9 @@ type Voice = Record<'argue' | 'thanks' | 'agree' | 'laugh', string>;
 const BASE = data as unknown as { troubles: Partial<Record<NpcId, Trouble>>; pairs: PairScene[]; random: PairScene[]; voice: Partial<Record<NpcId, Voice>>; requests: Partial<Record<NpcId, { ask: string; thanks: string }>>; merge: Partial<Record<NpcId, { merge: string; late: string; visit: string }>> };
 /** 2026-12-16 本人の色恋と共同生活の出来事（data/life_scenes_1216.json）。waiting はオタク（NPC id 未定）が本編に入るまで起きない台本 */
 export const EXTRA_SCENES = extra as unknown as { pairs: PairScene[]; waiting: PairScene[] };
-const DATA = { ...BASE, pairs: [...BASE.pairs, ...EXTRA_SCENES.pairs] };
+/** 2026-12-23 陰口の出来事（data/gossip_scenes.json。結果は core/gossip.ts） */
+export const GOSSIP_SCENES = (gossipData as unknown as { pairs: PairScene[] }).pairs;
+const DATA = { ...BASE, pairs: [...BASE.pairs, ...EXTRA_SCENES.pairs, ...GOSSIP_SCENES] };
 /** 奈落棟へ移る人が品を頼む台詞と、届けた時のお礼（core/life.ts makeRequests） */
 export const requestLines = (npc: NpcId) => DATA.requests[npc];
 /** 人ごとの短い声（argue・thanks・agree・laugh。奈落棟の出来事 core/wing.ts でも使う） */
@@ -229,7 +239,9 @@ export function troubleRoom(t: Trouble, home: string): string {
 export function todaysTrouble(s: GameState, homeOf: (npc: NpcId) => string): SceneState['trouble'] {
   const c = scenesOf(s);
   if (c.trouble?.day === s.day) { c.trouble.room = liveRoom(c.trouble.room); return c.trouble; }
-  const cand = livingNpcs(s).filter((n) => DATA.troubles[n] && !c.troubleDone.includes(n));
+  if (loneLiving(s)) return undefined;
+  // ニヴェールの困りごと（姉のコーヒー）は、姉が同じ棟にいる間だけ
+  const cand = livingNpcs(s).filter((n) => DATA.troubles[n] && !c.troubleDone.includes(n) && !(n === TWINS[1] && twinGap(s)));
   if (!cand.length) { c.trouble = undefined; return undefined; }
   const rng = Rng.derive(s.seed, `trouble:${s.day}`);
   const npc = rng.pick(cand.sort());
@@ -237,10 +249,13 @@ export function todaysTrouble(s: GameState, homeOf: (npc: NpcId) => string): Sce
   return c.trouble;
 }
 
+/** 終盤、生活棟に残った NPC が 1 人だけ：その人が困りごとで自室にこもると、一晩中リビングに誰もいなくなるので起こさない（2026-12-24） */
+const loneLiving = (s: GameState): boolean => s.day >= 8 && livingNpcs(s).length <= 1;
+
 /** 今まさに困っている人（解決前） */
 export function troubledNpc(s: GameState): NpcId | null {
   const t = scenesOf(s).trouble;
-  if (!t || t.day !== s.day || t.done || !s.actors[t.npc]?.alive || s.actors[t.npc].house === 'prison') return null;
+  if (!t || t.day !== s.day || t.done || loneLiving(s) || !s.actors[t.npc]?.alive || s.actors[t.npc].house === 'prison') return null;
   return t.npc;
 }
 
@@ -361,6 +376,8 @@ export function pendingPairs(s: GameState): { scene: PairScene; a: NpcId; b: Npc
     if (sc.hero && sc.hero !== s.hero.gender) continue;
     if ((sc.minDay && s.day < sc.minDay) || (sc.maxDay && s.day > sc.maxDay)) continue;
     if (!flagsReady(s, sc)) continue;
+    // 陰口は続けては起きない（中 1 日あける。言われている人は needs にも書いてある）
+    if (sc.gossip && s.day - Number(s.flags.gossipDay ?? -9) < 2) continue;
     // 同じ fam は大会で 1 回。版が何本か起きられる時は、データの先の版だけ
     if (sc.fam && (fams.has(sc.fam) || c.pairsDone.includes(`fam:${sc.fam}`))) continue;
     const m = sceneMembers(sc);

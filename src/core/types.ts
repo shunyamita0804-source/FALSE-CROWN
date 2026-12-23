@@ -98,7 +98,7 @@ export interface Actor {
   searched: string[];
   /** 表示用の吹き出し */
   /** 頭の上の吹き出し。from があれば、その時刻（simTime）から出す（会話の返事を少し遅らせる時） */
-  bubble?: { text: string; until: number; from?: number };
+  bubble?: { text: string; until: number; from?: number; /** 閉まった個室の中からの声（扉の上に出す。world/toilet.ts） */ door?: boolean };
   busyUntil?: number;
   /** NPC どうしの出来事（話し込み・困りごと・沈んでいる人。app/lifeScenes.ts）でその部屋に留められている時刻まで。
    *  この間はほかの出来事（トイレの「出られない」など）に呼ばない（world/presence.ts の engaged） */
@@ -315,6 +315,14 @@ export interface GameState {
   trueAllies?: import('../data/characters').NpcId[];
   /** 情報の波紋（誰が誰に話したか・あとで戻ってくる場面。core/ripple.ts）。古いセーブには無い */
   ripple?: RippleState;
+  /** 友好度が 100 で止まった後にたまる、画面に出さない分（core/friendship.ts bondDepth） */
+  friendOver?: Partial<Record<import('../data/characters').NpcId, number>>;
+  /** 個室の会話の話題（core/topics.ts） */
+  topics?: import('./topics').TopicState;
+  /** 揉め事と良い出来事（core/drama.ts）。古いセーブには無い */
+  drama?: import('./drama').DramaState;
+  /** 出来事の後、最初に話しかけた時の一言（core/afterline.ts）。古いセーブには無い */
+  afterLines?: Partial<Record<import('../data/characters').NpcId, import('./afterline').AfterLine>>;
   /** 恋人（core/lover.ts）。古いセーブには無い */
   lover?: import('./lover').LoverState;
   /** 表の付き合い・二股・一途（core/dating.ts）。古いセーブには無い */

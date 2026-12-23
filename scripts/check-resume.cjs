@@ -2,7 +2,7 @@
 //   ・落とす直前に保存されていた日・場面から始まる ・生き残りとメダルが変わらない ・その後もちゃんと先へ進む
 // ことを確かめる。主人公の手は CPU と同じ考え方（__fcAuto）で出し、待つだけの時間は早める。Playwright の iPhone 横画面相当（実機ではない）。
 //   npm run build の後に  sh scripts/with-preview.sh node scripts/check-resume.cjs [写真の保存先]
-//   DAYS=1,2（始める日。その日の朝から翌朝まで）  SEED=5  EVERY=6（だいたい何秒ごとに落とすか）  GIRL=1（女性の主人公）
+//   DAYS=1,2（始める日。その日の朝から翌朝まで。11 は結末に着くまで）  SEED=5  EVERY=6（だいたい何秒ごとに落とすか）  GIRL=1（女性の主人公）
 //   MID=1（通しで遊ぶ代わりに、競技の途中のセーブを 4 か所ずつ開く）
 //   HIDE=1（落とす前に、アプリを離れた時の合図を出す）  DEBUG=1
 const { chromium } = require('playwright');
@@ -12,7 +12,7 @@ const out = process.argv[2]; if (out) fs.mkdirSync(out, { recursive: true });
 const DAYS = (process.env.DAYS ?? '1,2,3,4,5,6,7,8').split(',').map(Number);
 const SEED = Number(process.env.SEED ?? 5), EVERY = Number(process.env.EVERY ?? 6) * 1000;
 const URL_ = 'http://localhost:4173/FALSE-CROWN/';
-const ORDER = ['prologue', 'morning', 'gather', 'rules', 'strategy', 'main', 'reward', 'house', 'gatherPrison', 'prison', 'watch', 'elimination', 'night', 'curfew'];
+const ORDER = ['prologue', 'morning', 'gather', 'rules', 'strategy', 'main', 'reward', 'house', 'gatherPrison', 'prison', 'watch', 'elimination', 'night', 'curfew', 'ending'];
 let rs = SEED * 7919 + 1; const rnd = () => { rs = (rs * 48271) % 2147483647; return rs / 2147483647; };
 const saved = (page) => page.evaluate(() => { try { const s = JSON.parse(JSON.parse(localStorage.getItem('fc.save.main')).data); return { day: s.day, phase: s.phase, alive: Object.values(s.actors).filter((a) => a.alive).length, pieces: Object.values(s.actors).reduce((n, a) => n + a.pieces, 0) }; } catch { return null; } });
 const live = (page) => page.evaluate(() => {
@@ -29,7 +29,21 @@ const drive = (page) => page.evaluate(async () => {
   const m = s.match ?? s.assembly?.slot;
   const on = sl && sl === m && sl.state?.phase !== 'done';
   const topName = window.__fc.layer().top;
+  // ポーカー：替えずに座る・練習は飛ばす・見せ合いは画面を押して早送り
+  const sit = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === '替えずに席につく' && vis(b)); if (sit) { sit.click(); return; }
+  const lesson = document.querySelector('.pk-practice .pks-rule'); if (lesson) { lesson.click(); return; }
+  const pks = document.querySelector('.pks'), fast = pks?.querySelector('[data-k="skip"]');
+  if (fast && vis(fast)) fast.click(); else if (pks?.dataset.busy) pks.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
   if (on && (!topName || topName === 'match' || topName === 'hallScreen')) { if (m.id === 'cin' && ['prep', 'plan', 'break'].includes(m.state.phase)) { if (!m.state.ready.hero) window.__fcSubmit?.({ t: 'ready' }); } else window.__fcAuto?.(); if (sl.stageLeft > 300) sl.stageLeft = 300; }
+  // クラウン・バンク：場面を早送りし、自分の番は A に貯める（歩く操作の代わり）。ひとことと話は最初の札
+  if (topName === 'cbank' && window.__cbk) {
+    window.__cbkRate = 10; const v = window.__cbk.view(), open = (x) => { const e = document.querySelector(x); return !!e && !e.hidden; };
+    if (v.phase === 'plan' && v.cur === 'hero') window.__cbk.send({ t: 'act', door: 'A', time: 25 });
+    else if (open('.cbk-modal')) document.querySelector('.cbk-modal .main')?.click();
+    else if (open('.cbk-cmd')) document.querySelector('.cbk-cmd [data-v="n"], .cbk-cmd [data-v="ok"], .cbk-cmd [data-v="fast"], .cbk-cmd button')?.click();
+    else if (open('.cbk-nx')) window.__cbk.next();
+    return;
+  }
   // 会場を歩く間は早送り（画面が開いている間は止まる物なので、いつもの処理をそのまま余分に呼ぶ）
   if (G.cutscene && (!window.__fc.layer().modal || m?.id === 'ls')) for (let k = 0; k < 30 && G.cutscene; k++) { s.simTime += 50; G.cutscene(50); }
   const gp = [...document.querySelectorAll('.gather-panel button')].find((b) => /^(会場へ移動|準備できた)$/.test(b.textContent.trim()) && vis(b));
@@ -40,6 +54,11 @@ const drive = (page) => page.evaluate(async () => {
     const t0 = Number(sessionStorage.getItem('lsAt') || 0) || Date.now(); sessionStorage.setItem('lsAt', t0);
     if (Date.now() - t0 > 60000) { sessionStorage.removeItem('lsAt'); (await window.__fc.audit()).finishMatch(s); return; }
   }
+  // ボタンの無い全画面の場面（開示・ゲージ・順位）は、人と同じように画面を押して進める
+  const scene = document.querySelector('.fhs, .rks, .aby, .lss, .lsv'); if (scene) { scene.click(); return; }
+  // アークのゲームの間の開示は約 25 秒。早送りしないと、見終わる前に落とし続けて終わらない。止まる所は最後のボタン（第2ゲームへ・希望せず参加・始める）
+  const rv = document.querySelector('.arkc-rv');
+  if (rv) { const bs = [...rv.querySelectorAll('button:not([disabled])')].filter(vis); if (bs.length) bs.at(-1).click(); else rv.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return; }
   const layers = [...document.querySelectorAll('.layer:not(.layer-passive)')].filter((l) => l.querySelector('button:not([disabled])'));
   const top = layers[layers.length - 1];
   const dlg = document.querySelector('.dlg-screen, .dlg-box');
@@ -73,7 +92,7 @@ const drive = (page) => page.evaluate(async () => {
 const cont = async (page) => {
   for (let i = 0; i < 60; i++) {
     const b = page.getByRole('button', { name: 'つづきから', exact: true });
-    if (await b.count()) { await b.tap({ timeout: 2000 }).catch(() => {}); return true; }
+    if (await b.count() && await b.tap({ timeout: 2000 }).then(() => true, () => false)) return true; // 押せなかった時（混んでいて時間切れ）は押し直す。押せたのに始まらないのは、呼んだ側で失敗にする
     if (i % 3 === 2) await page.touchscreen.tap(400, 200).catch(() => {});
     await page.waitForTimeout(300);
   }
@@ -141,6 +160,7 @@ const cont = async (page) => {
       if (st.limit) { end = '日の上限'; break; }
       if (st.gone) { if (last && Date.now() - since > 8000) { end = 'タイトルへ戻った'; if (last.alive !== false) await fail('急にタイトルへ戻った ' + JSON.stringify(last)); break; } if (Date.now() - since > 60000) { await fail('始まらない'); break; } continue; }
       if (st.day > day && st.phase === 'morning') { end = '翌朝まで進んだ'; break; }
+      if (st.phase === 'ending') { end = '結末に着いた'; break; }
       if (!st.alive) { end = '主人公が脱落'; break; }
       if (st.fatal) { await fail('エラーの画面 ' + st.fatal); break; }
       if (st.pill) { await fail('進まない時の札が出た'); break; }

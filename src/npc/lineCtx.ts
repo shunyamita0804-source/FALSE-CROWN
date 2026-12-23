@@ -26,9 +26,14 @@ import cheerPools from '../locales/ja/cheer_lines.json';
 import lsPools from '../locales/ja/ls_lines.json';
 // トラップ・ボックスの鍵の受け渡しの一言・名乗った妨害者への注意・試合の後（tb.key.*・tb.after.*、2026-12-23）
 import tbPools from '../locales/ja/tb_lines.json';
+// 決勝（DAY11）の人ごとの台詞（fin.say.*、2026-12-23）
+import finPools from '../locales/ja/fin_lines.json';
 // パンデミック・アークの「〇〇、怪しいかも」と言い返し（arkc.*、2026-12-23）
 import arkcPools from '../locales/ja/arkc_lines.json';
+// 個室で 2 人で話す時の台詞（pt.*、2026-12-23）
+import pairPools from '../locales/ja/pair_lines.json';
 import { heroAlt } from './heroAlt';
+import { displayName, twinOf } from '../data/characters';
 // 1 人 1 ファイルの人ごとの台詞（data/persona/<id>.json の lines。2026-12-18）
 import { isPersonaClose, PERSONA } from './persona';
 
@@ -39,7 +44,7 @@ type CtxFn = (npc: string, vars: Vars) => LineCtx | null;
 
 const POOLS: Record<string, Record<string, string[]>> = (() => {
   const out: Record<string, Record<string, string[]>> = {};
-  for (const src of [pools, pmPools, cheerPools, lsPools, tbPools, arkcPools] as unknown as Record<string, Record<string, string[]> | string>[]) {
+  for (const src of [pools, pmPools, cheerPools, lsPools, tbPools, arkcPools, pairPools, finPools] as unknown as Record<string, Record<string, string[]> | string>[]) {
     for (const [npc, fams] of Object.entries(src)) if (typeof fams === 'object') out[npc] = { ...(out[npc] ?? {}), ...fams };
   }
   for (const [npc, f] of Object.entries(PERSONA)) if (f.lines) out[npc] = { ...(out[npc] ?? {}), ...f.lines };
@@ -68,11 +73,21 @@ const hash = (x: string): number => {
  * 相手の名前を呼び捨てにする人（{nameS} にさんを付けない。2026-12-19 本人「レックスはさん付けしない、全員呼び捨て」。
  * 12-18 の人ごとの台詞の決め：マイク・ダニー・フェリックス・アレン・ランス・レックスは {name}、ほかは {nameS}）。
  * 12-21 本人：リチャード（npc_04_mido）も呼び捨ての組へ（決定カードで「リチャードは呼び捨てにする」）。
+ * 12-24 通し点検（仮の決め）：ロザリー・ヘレナ・ユリア・セリーヌも呼び捨ての組へ。台詞の約9割が呼び捨てで、同じ競技の中で「さん」と混ざっていた。
+ * エミリーは声のある行が「さん」なので、台詞の側を {nameS} に揃えた。
  * 台詞の書き手が {nameS} と書いた行でも、この人たちの口からは呼び捨てで出る
  */
-export const BARE_CALLERS: ReadonlySet<string> = new Set(['npc_04_mido', 'npc_06_kiryu', 'npc_07_tachibana', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance', 'npc_25_rex']);
+export const BARE_CALLERS: ReadonlySet<string> = new Set(['npc_04_mido', 'npc_06_kiryu', 'npc_07_tachibana', 'npc_10_kujo', 'npc_11_kisaragi', 'npc_15_helena', 'npc_16_yulia', 'npc_17_allen', 'npc_18_lance', 'npc_19_celine', 'npc_25_rex', 'npc_23_sebastian']);
+/** 双子の、相手の呼び方：ニヴェールは「お姉様」、ノワールは妹を呼び捨て。文に入った「〇〇さん」を直す（12-24） */
+export function twinCall(npc: string, text: string): string {
+  const o = twinOf(npc);
+  if (!o) return text;
+  const name = displayName(o, 'ja').short;
+  if (npc !== 'npc_22_niveal') return text.split(`${name}さん`).join(name);
+  return text.split(`${name}さーん`).join('お姉様ー').split(`${name}さん`).join('お姉様');
+}
 /** {nameS} の中身：話す人と相手の名前から（相手が主人公の「あなた」の時は何も付けない） */
-export const callS = (npc: string, name: string, me = 'あなた'): string => (name === me || BARE_CALLERS.has(npc) ? name : `${name}さん`);
+export const callS = (npc: string, name: string, me = 'あなた'): string => (name === me || BARE_CALLERS.has(npc) ? name : twinCall(npc, `${name}さん`));
 
 /** その人がこの族の束を持っているか */
 export function hasPersonaLine(key: string, npc: string): boolean {
@@ -111,7 +126,7 @@ export function personaLine(key: string, npc: string, vars: Vars, me = 'あな�
   const name = vars.name;
   const all: Vars = { ...vars, nameS: name === undefined ? '' : callS(npc, String(name), me) };
   for (const [k, v] of Object.entries(all)) if (!k.startsWith('_')) s = s.split(`{${k}}`).join(String(v));
-  return s;
+  return twinCall(npc, s);
 }
 
 /** 点検用：人ごとの束の一覧 */

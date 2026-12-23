@@ -41,7 +41,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   check('奥の扉の絵が 6 枚', L.filter((k) => k.endsWith('corridor2/door_back_closed')).length === 6);
   check('手前の上枠とマットが 6 組＋リビングの大きな上枠とマット', L.filter((k) => k.endsWith('front_lintel')).length === 6 && L.filter((k) => k.endsWith('front_mat')).length === 6 && L.some((k) => k.endsWith('living_lintel')) && L.some((k) => k.endsWith('living_mat')));
   check('照明 12 灯と光のにじみ、名札の板 6 枚', L.filter((k) => k.endsWith('corridor2/wall_lamp_on')).length === 12 && L.filter((k) => k.endsWith('corridor2/wall_lamp_glow')).length === 12 && L.filter((k) => k.endsWith('nameplate_back')).length === 6);
-  check('家具（飾り台・時計・花台 2・花びん 2・植木 2）', ['console_table', 'console_clock', 'flower_stand', 'flower_vase', 'potted_plant'].every((n) => L.some((k) => k.endsWith('corridor2/' + n))));
+  check('家具（飾り台・花台 2・花びん 3・植木 2）', ['console_table', 'flower_stand', 'flower_vase', 'potted_plant'].every((n) => L.some((k) => k.endsWith('corridor2/' + n))));
   await shot('corridor_01_center');
 
   // 名前の札は扉の上の名札に貼る（人より奥）

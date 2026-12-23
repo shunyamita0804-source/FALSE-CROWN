@@ -12,6 +12,7 @@ import { noteCoop } from './aftermath';
 import { addFriend, FRIEND, keptTrust } from './friendship';
 import { adjustRel } from './state';
 import { wpSameAnswer } from '../matches/wp';
+import { parkDist } from '../matches/park_ai';
 import type { GameState } from './types';
 import type { ArkState } from '../matches/ark';
 import { isArk2, type Ark2State } from '../matches/ark_deduction';
@@ -171,6 +172,47 @@ export function applyWpSocial(g: GameState, s: import('../matches/wp').WpState):
     const same = own.some((x) => wpSameAnswer(x, tl.word));
     if (!same) adjustRel(g, tl.to, tl.from, { trust: -2, wary: 1 });
     else if (r?.correct?.includes(tl.to)) adjustRel(g, tl.to, tl.from, { like: 1, trust: 1 });
+  }
+}
+
+/**
+ * クラウン・パーク（docs/park.md）：試合の後、答え合わせで分かった嘘と、役に立った話だけを関係へ残す（1日に1回）。
+ * 信じて置いて損をした嘘は重い。言った本人も信じていた話は、嘘に数えない。同じ相手の分は、まとめて頭打ちにする
+ */
+export function applyParkSocial(g: GameState, s: import('../matches/park').ParkState): void {
+  const key = `parkSocial:${g.day}`;
+  if (s.phase !== 'done' || g.flags[key]) return;
+  g.flags[key] = true;
+  const sum = new Map<string, { hurt: number; lies: number; help: number }>();
+  for (const a of s.said) {
+    if (!a.it || a.g || a.kind === 'no' || a.kind === 'unk' || !g.actors[a.by] || !g.actors[a.to]) continue;
+    const k = `${a.to}>${a.by}`, v = sum.get(k) ?? { hurt: 0, lies: 0, help: 0 }, lie = s.truth.lies[a.id];
+    const used = s.seats[a.to]?.results[a.it], near = !!used && used.r > a.r && a.kind === 'num' && parkDist(used.c, a.c!) <= 1;
+    if (lie && lie !== 'second') { if (near) v.hurt++; else v.lies++; }
+    else if (!lie && near && parkDist(used!.c, s.truth.best[a.it]) <= 1) v.help++;
+    sum.set(k, v);
+  }
+  for (const [k, v] of sum) {
+    const [to, by] = k.split('>') as [CharId, CharId];
+    if (v.hurt || v.lies > 1) adjustRel(g, to, by, { trust: -Math.min(5, v.hurt * 3 + (v.lies > 1 ? 1 : 0)), wary: 1 });
+    if (v.help) adjustRel(g, to, by, { like: Math.min(3, v.help), trust: Math.min(3, v.help) });
+  }
+}
+
+/**
+ * クラウン・バンク（docs/cbank.md）：答え合わせで、嘘の話で疑いを向けたと分かった時だけ、疑われた人の信頼が下がる。
+ * 盗んだこと・見る側に入れたことは競技の中の手なので、関係には残さない
+ */
+export function applyCbankSocial(g: GameState, s: import('../matches/cbank').CbankState): void {
+  const key = `cbankSocial:${g.day}`;
+  if (s.phase !== 'done' || g.flags[key]) return;
+  g.flags[key] = true;
+  const seen = new Set<string>();
+  for (const c of s.claims) {
+    const pair = `${c.by}:${c.about}`;
+    if (!c.false || (c.k !== 'accuse' && c.k !== 'missing') || seen.has(pair) || !g.actors[c.by] || !g.actors[c.about]) continue;
+    seen.add(pair);
+    adjustRel(g, c.about, c.by, { trust: -2, wary: 1 });
   }
 }
 

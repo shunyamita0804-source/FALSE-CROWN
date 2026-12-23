@@ -9,6 +9,7 @@ import { cgBriefing } from '../ui/cgarrival';
 import { fhBriefing } from '../ui/fharrival';
 import { tbBriefing } from '../ui/tbarrival';
 import { wpBriefing } from '../ui/wparrival';
+import { parkBriefing } from '../ui/parkarrival';
 import { LATE_BRIEFING } from '../ui/latearrival';
 import { cqBriefing } from '../ui/cqarrival';
 import { lsBriefing } from '../ui/lsarrival';
@@ -38,7 +39,7 @@ import { medalIssued, npcRescuePromises } from '../core/rescue';
 import { diceTableScreen, pushupScreen, subGamesScreen } from '../ui/subhub';
 import { hiddenInspect, resumeHiddenRun } from '../ui/hiddenhub';
 import { HOLD, HOLD_ID, type HoldState } from '../matches/hold';
-import { applyMainResult, applyPrisonResult, championEnding, endDay, gatherAt, isFinalDay, mainMatchId, moveToHouses, prisonMatchId, returnToMainVenue, returnToPrisonVenue, startMorning } from '../core/tournament';
+import { applyMainResult, noteFell, applyPrisonResult, championEnding, endDay, gatherAt, isFinalDay, mainMatchId, moveToHouses, prisonMatchId, returnToMainVenue, returnToPrisonVenue, startMorning } from '../core/tournament';
 import { CONFIG, scheduleFor } from '../data/config';
 import { escBed, escTick, escCurfew, escDinner, escEntered, escInspect, escMorningScene, escSoap, escSync } from './escape';
 import { escapeMorning, type EscMorning } from '../story/escape';
@@ -55,6 +56,7 @@ import { t } from '../i18n/i18n';
 import { clampPhaseLeft, CLOCK, clockMinutes, crossed, fmtClock, morningLeft, phaseDuration, lifeSlot } from '../core/clock';
 import { isImplemented } from '../matches/registry';
 import { remarkPair } from '../npc/pairRemarks';
+import { inviteLine } from '../npc/smalltalk';
 import { addInvite, clearSocial, dismissGuest, endInvite, followersOf, INVITE_TIME, isBedroom, observeAttitude, ownerOf, visitVerdict, witnessEntry } from '../npc/social';
 
 /** その日のクラウン・マッチと奈落マッチが両方とも実装済みか */
@@ -63,7 +65,8 @@ import { pairTick } from '../ui/pairtalk';
 import { fastForward, isMealSeat, shareMeal, tickNpcs, type BrainEvent } from '../npc/brain';
 import { consumePledges, recordBetrayal, settlePlans } from '../npc/negotiation';
 import { saveCheckpoint, saveGame, saveMeta, loadMeta, type Meta } from '../save/save';
-import { recordEnding } from '../core/records';
+import { markEnding, recordEnding } from '../core/records';
+import { endingMark, isStoryEnding, planFromId } from '../core/ending';
 import { crashed, saveFailed } from './recover';
 import { stopsAfter } from '../config/playLimit';
 import { ARK_ID, ARK_KEYS, arkFlag } from '../matches/ark_places';
@@ -77,12 +80,14 @@ import { peopleRow } from '../ui/peoplecard';
 import { bindWearSeen, fxPop, setConditionFaceResolver, setInOwnRoomResolver, setNightWearResolver } from '../ui/art';
 import { zukanSeeWear } from './zukan';
 import { NIGHT_HALL, canEnter, denyReason, genderOf, heroMayTrespass, wingBlocked } from '../world/access';
-import { checkMishap, cubicleKnockWho, knockScene, nightKnock, nightOutAllowed, openFridge, openShop, prisonRequests } from './life';
+import { gateBefore, gateDenied, gateLeft, washLater, washLaterDue } from './washReact';
+import { inspectBedroom, nightVisitLeave, nightVisitTalk, nightVisiting, roomLookGuide, roomLookTick } from './roomLook';
+import { checkMishap, talkBlockedInside, cubicleKnockWho, knockScene, nightKnock, nightOutAllowed, openFridge, openShop, prisonRequests } from './life';
 import { expireRequests } from '../core/life';
 import { wingTick } from './wingScenes';
 import { soroeTick } from './wingMorning';
 import { tourHolding, tourTick } from './wingTour';
-import { unlockCastBy } from './castUnlock';
+import { syncSecondCast, unlockCastBy } from './castUnlock';
 import { arrowHolding, arrowTick } from './arrowNight';
 import { birthdayHolding, birthdayTick } from './birthday';
 import { nightEventHolding, nightEventTick } from './nightEvents';
@@ -93,11 +98,14 @@ import { inCubicle, noteSeen } from '../world/presence';
 import { afterShow, confessionTick, goukonTick, showHoldAt, showTalk, showTalkDue, showTick, tvHolding } from './tvshow';
 
 /** 夜の大きなイベントが始まる直前か最中。この間は NPC から主人公へ話しかけない */
-const bigEventHold = (): boolean => nightEventHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || washHolding() || tvHolding();
+const bigEventHold = (): boolean => nightEventHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || washHolding() || tvHolding() || lateHolding();
+import { dramaInviteToday } from '../core/drama';
 import { laterTalk, laterTalkDue, lifeSceneTick, troubleScene } from './lifeScenes';
 import { chooseAlarm, knockSleeper, morningTick, wakeToast } from './morning';
 import { nightOutScenes } from './prisonOut';
-import { eveScene, farewellScene, missScene, nightMeetScene, sneakCallScene, sneakScene, sneakTick } from './lifeLate';
+import { finalEveClose, finalEveOpen, lateHolding, lateSkipHold, lateTick } from './lateNights';
+import { wingMates } from '../core/lateNights';
+import { farewellScene, missScene, nightMeetScene, sneakCallScene, sneakScene, sneakTick } from './lifeLate';
 import { SNEAK, sneakOf } from '../core/sneak';
 import { aftermathTick, mealAftermath, wingWalk } from './aftermath';
 import { recordMainAftermath, recordPrisonAftermath } from '../core/aftermath';
@@ -109,6 +117,8 @@ import { mergeTalk, mergeWanted, runMerge } from './merge';
 import { hallWaiting } from '../core/hallwait';
 import { beginHallWait, openWaitPanel } from './hallwait';
 import { arrivalInteract, runArrival } from './arrival';
+import { trueReady, trueStep } from '../core/trueEnding';
+import { backToChoice, runTrueNight, startTrueNight } from './trueNight';
 import { conditionOf, sceneTime, scenesOf, troubledNpc } from '../core/lifeScenes';
 import { ROOMS, type DoorDef } from '../world/maps';
 import { enterDoor, homeSpot, moveActor, placeIn, setPathTo, setRouteTo, speedOf } from '../world/sim';
@@ -147,7 +157,7 @@ export const ENDINGS = (endingsJson as { endings: { id: string; title: string; l
 
 /** 画面側（ui/）が実装する機能。循環参照を避けるため起動時に登録する */
 export interface Screens {
-  playStory(lines: StoryLine[], opts?: { bg?: string; cg?: boolean; noBust?: boolean; keepBust?: boolean | string; onSkip?: () => void; plainHk?: boolean }): Promise<void>;
+  playStory(lines: StoryLine[], opts?: { bg?: string; cg?: boolean; noBust?: boolean; keepBust?: boolean | string; onSkip?: () => void; plainHk?: boolean; over?: boolean }): Promise<void>;
   /** 一枚絵を会話の後ろに出す。返す関数で消す（ui/screens.ts の showCg） */
   showCg(url: string): () => void;
   hudShow(v: boolean): void;
@@ -161,7 +171,7 @@ export interface Screens {
   rulesScreen(matchId: string, opts: { prison: boolean }): Promise<void>;
   rankingScreen(opts: RankingView): Promise<void>;
   eliminationScreen(id: CharId): Promise<void>;
-  endingScreen(id: string): Promise<void>;
+  endingScreen(id: string): Promise<'title' | 'again'>;
   boardScreen(): Promise<void>;
   /** 翌日へ移る場面（朝の背景と「DAY n　朝」）。無い環境では出さない */
   dayCard?(day: number): Promise<void>;
@@ -262,7 +272,7 @@ export async function eatMeal(invited: CharId[], agreed = false): Promise<void> 
   const r = haveMeal(s, invited, agreed);
   await fade(false, 250);
   Sound.se('confirm');
-  const lines = [r.with.length ? t('meal.with', { names: mealNames(s, r.with), more: '' }) : t('meal.alone')];
+  const lines = [r.with.length ? t('mealev.with', { names: mealNames(s, r.with) }) : t('meal.alone')];
   if (r.declined.length) lines.unshift(t('mealp.declined', { names: mealNames(s, r.declined) }));
   await G.ui.showInspect(lines.join('\n'));
   log(s, t('meal.log'));
@@ -299,6 +309,8 @@ export const G = {
   merge: false,
   /** オープニングの到着の場面（app/arrival.ts）。玄関ホールを歩いて会場へ */
   arrival: false,
+  /** 時計を止めて 1 人で歩く場面の「行動ボタン・扉」の扱い。true を返したら扱い終えた（arrival と一緒に使う。app/trueNight.ts） */
+  walkGuard: null as ((target: NonNullable<Target>, quiet: boolean) => boolean) | null,
   /** 自己紹介の途中：もう名乗った人（名札に名前を出す）。null なら全員の名前を出す（app/arrival.ts の arrivalName） */
   introKnown: null as Set<string> | null,
   /** 主人公をフィールドに描かない（到着で、正面玄関が開くまで主人公はまだ外にいる。app/arrival.ts） */
@@ -319,6 +331,7 @@ export const G = {
   /** 自由行動中のシミュレーションを進める（フィールドシーンから毎フレーム呼ばれる） */
   tick(dt: number): void {
     const s = G.state;
+    roomLookGuide();
     if (s && G.cutscene && !document.hidden) {
       s.simTime += dt;
       G.cutscene(dt);
@@ -351,15 +364,17 @@ export const G = {
     // トイレ・シャワーの個室の中では、NPC から話しかけられない（主人公は手がふさがっている扱い）
     // 困りごと・NPC どうしの話し込み（app/lifeScenes.ts）：その日の人を部屋に留め、近づくと場面
     // 初めて自分の棟に入った時の館内の案内（app/wingTour.ts）が始まったコマは、ほかの出来事を始めない（配給の場面などは案内の後）
-    if (!anyModal() && !tourTick()) { lifeSceneTick(); morningTick(); aftermathTick(); wingTick(); soroeTick(); birthdayTick(); arrowTick(); nightEventTick(); nightCircleTick(); washTick(nightEventHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || tvHolding());
+    if (!anyModal() && !tourTick()) { lifeSceneTick(); morningTick(); aftermathTick(); wingTick(); soroeTick(); birthdayTick(); arrowTick(); nightEventTick(); nightCircleTick(); washTick(nightEventHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || tvHolding() || lateHolding());
       // リアリティ番組（app/tvshow.ts）：朝の番組・夕食の合コン・夜の告白部屋。ほかの夜の出来事の最中や水回りの中では始めない
       const otherHold = nightEventHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || washHolding() || heroInToilet(s) || heroInWash(s);
-      showTick(); goukonTick(otherHold); confessionTick(otherHold); }
+      showTick(); goukonTick(otherHold || lateHolding()); confessionTick(otherHold || lateHolding());
+      // 終盤（残り4人以下）の1対1の場面（app/lateNights.ts）
+      lateTick(otherHold || tvHolding()); }
     sneakTick(dt);
     // 奈落棟の脱獄の抜け道：相方が追いついたら縦穴を登れる（app/escape.ts）
     escTick(s);
     // 水回り（前室・男女の中）にいる間は、NPC から話しかけない（2026-12-06 本人の実機）
-    const events = tickNpcs(s, dt, G.heroBusy || anyModal() || heroInToilet(s) || heroInWash(s) || tourHolding());
+    const events = tickNpcs(s, dt, G.heroBusy || anyModal() || nightVisiting() || heroInToilet(s) || heroInWash(s) || tourHolding());
     tickToilets(s, dt);
     // 異性用の部屋に入った許可は、その部屋を出たら消す。中で誰かと居合わせたら反応のイベント（app/life.ts）
     // （扉の暗転の間に消さないよう、選んでから 3 秒は残す）
@@ -367,6 +382,7 @@ export const G = {
     if (!anyModal() && !G.heroBusy) checkMishap();
     for (const e of events) onBrainEvent(e);
     pairTick();
+    roomLookTick();
     receptionNotices();
     G.ui.hudUpdate();
     if (!curfew && s.phaseLeft <= 0) {
@@ -386,7 +402,9 @@ export const G = {
     // 個室に出入りしている途中・こもっている人には話しかけない（扉はノックで。2026-12-18）
     if (target.kind === 'npc' && target.id !== 'hero' && inCubicle(s, target.id)) return;
     // オープニングの到着（玄関ホールからゲームホールへ歩く）：ゲームホールへの道の扉と芳名帳だけ（app/arrival.ts）
-    if (G.arrival && arrivalInteract(target, quiet)) return;
+    if (G.arrival && !G.walkGuard && arrivalInteract(target, quiet)) return;
+    // 時計を止めて 1 人で歩く場面（優勝の夜。app/trueNight.ts）：通れる扉と、調べた時の一言はその場面が決める
+    if (G.walkGuard?.(target, quiet)) return;
     // 集合移動中：会場への道の扉だけ通れる。人には短い一言、ほかの物は「今は集合が先だ」
     if (G.gather && target.kind !== 'stand') {
       if (target.kind === 'npc') { void gatherTalk(target.id as NpcId); return; }
@@ -417,6 +435,11 @@ export const G = {
       standUp(s, 'hero');
     } else if (target.kind === 'bed') {
       void inspect('cell_bed', t('cell.bedText'), 'rest_bed');
+    } else if (target.kind === 'npc' && nightVisiting()) {
+      // 消灯後に入れてもらった部屋：話しかけると夜の話（app/roomLook.ts）
+      void nightVisitTalk();
+    } else if (target.kind === 'npc' && !G.hall && talkBlockedInside()) {
+      // 異性用のトイレ・シャワーの中では、ふだんの会話を始めない（app/life.ts）
     } else if (target.kind === 'npc' && G.merge) {
       void mergeTalk(target.id as NpcId);
     } else if (target.kind === 'npc' && !G.hall && laterTalkDue(target.id as NpcId)) {
@@ -428,10 +451,13 @@ export const G = {
     } else if (target.kind === 'npc' && !G.hall && sceneTime(s) && troubledNpc(s) === target.id && s.actors[target.id].pos.room === scenesOf(s).trouble?.room) {
       // 困りごとの場面は、その人が困っている部屋にいる時だけ（「扉を開けると…」の個室の困りごとが、番組で食堂へ集まった時に食堂で始まっていた。12-11）
       void troubleScene(target.id as NpcId);
+    } else if (target.kind === 'npc' && !G.hall && washLaterDue(target.id as NpcId)) {
+      void washLater(target.id as NpcId);
     } else if (target.kind === 'npc') {
       void G.ui.talkTo(target.id as NpcId, G.hall ? { match: G.hall.slot } : {});
     } else if (target.kind === 'door') {
       const d = target.door;
+      if (nightVisiting()) { void nightVisitLeave(d); return; }
       // クラウン・マッチ前の待機（DAY1、core/hallwait.ts）：ゲームホールから出られない。会議室・受付室も使えない
       if (hallWaiting(s)) {
         if (!quiet) toast(t(isMeetingRoom(d.to) || d.to === RECEPTION ? 'wait.noRoom' : 'wait.noExit'), 'info', 2400);
@@ -532,6 +558,7 @@ export const G = {
             }
             await new Promise((r) => setTimeout(r, 260));
             await fade(false, 240);
+            if (G.state === s) gateLeft(from);
             // 奈落棟の脱獄の抜け道（建物の隙間・床下・房へ戻った時の分け前。app/escape.ts）
             if (G.state === s && (from.startsWith('esc_') || d.to.startsWith('esc_'))) await escEntered(from, d.to);
           } finally {
@@ -546,6 +573,10 @@ export const G = {
         void (async () => {
           const ok = await confirmDialog(t(ROOMS[d.to].gender === 'f' ? 'life.trespassF' : 'life.trespassM'), t('life.trespassText'), { ok: t('life.trespassOk'), cancel: t('life.trespassNo') });
           if (!ok || G.state !== s) return;
+          // 前室にいる人のツッコミ（app/washReact.ts）を聞いてから、扉を通る
+          G.heroBusy = true;
+          try { await gateBefore(d.to); } finally { G.heroBusy = false; }
+          if (G.state !== s) return;
           s.flags.trespass = d.to;
           s.flags.trespassAt = s.simTime;
           G.interact({ kind: 'door', door: d }, true);
@@ -568,6 +599,7 @@ export const G = {
         if (why) {
           Sound.se('locked');
           toast(why, 'info', 2200);
+          if (!d.lock) gateDenied(d.to);
         }
       }
     } else if (target.kind === 'leave') {
@@ -687,8 +719,24 @@ setInOwnRoomResolver((id) => {
  */
 function holdForShow(s: GameState, target: number, resume: () => void): boolean {
   const at = showHoldAt(s);
-  if (at === null || target <= at) return false;
+  if (at === null || target <= at) return holdForLate(s, target);
   afterShow(() => { if (G.state === s && freeEnd) resume(); });
+  forwardTo(s, at);
+  toast(t('hud.skipShow', { time: fmtClock(target) }), 'info', 3600);
+  save();
+  return true;
+}
+/** 終盤の1対1の場面（app/lateNights.ts）がこの先にある：その時刻で止めて始める（同じ場面で止まるのは1回だけ） */
+function holdForLate(s: GameState, target: number): boolean {
+  const at = lateSkipHold(s, target);
+  if (at === null) return false;
+  forwardTo(s, at);
+  toast(t('lnt.hold', { time: fmtClock(at) }), 'info', 2400);
+  save();
+  return true;
+}
+/** 自由時間を、その時刻まで進める */
+function forwardTo(s: GameState, at: number): void {
   const before = clockMinutes(s);
   const d = Math.min(Math.max(0, s.phaseLeft), Math.max(0, (at - before) * 1000));
   if (d > 0) {
@@ -696,9 +744,6 @@ function holdForShow(s: GameState, target: number, resume: () => void): boolean 
     s.phaseLeft -= d;
     clockEvents(s, before, clockMinutes(s), true);
   }
-  toast(t('hud.skipShow', { time: fmtClock(target) }), 'info', 3600);
-  save();
-  return true;
 }
 
 export function save(): void {
@@ -763,6 +808,12 @@ async function knockAt(d: DoorDef): Promise<void> {
 /** 個室を出る時の確認を済ませた（同じ扉の通過で二度聞かない） */
 let leaveChecked = false;
 
+/** 個室への誘いの文（人ごとの言葉。npc/smalltalk.ts） */
+const inviteText = (npc: NpcId, name: string): string => {
+  const line = inviteLine(npc);
+  return line ? t('inviteIn.say', { name, line: lineText(line) }) : t('inviteIn.text', { name });
+};
+
 export function onBrainEvent(e: BrainEvent): void {
   const s = G.state!;
   if (e.type === 'approach' && e.other === 'hero') {
@@ -774,11 +825,13 @@ export function onBrainEvent(e: BrainEvent): void {
     void G.ui.talkTo(e.npc, { event: e });
   } else if (e.type === 'invite') {
     if (anyModal() || G.heroBusy || bigEventHold() || heroInWash(s)) return;
+    // その日「部屋に来て」のイベントがある人からは、ふつうの誘いを重ねない（core/drama.ts、2026-12-23 本人）
+    if (dramaInviteToday(s, e.npc)) return;
     Sound.se('notice');
     const npc = e.npc;
     const name = shortName(s, npc);
     G.heroBusy = true;
-    void choose(t('inviteIn.title', { name }), h('div', { class: 'col', style: 'gap:8px' }, peopleRow([{ id: npc, state: 'self', label: t('inviteIn.st') }, { id: 'hero' }], 'companion'), h('div', null, t('inviteIn.text', { name }))), [{ label: t('inviteIn.yes'), value: true, kind: 'primary' }, { label: t('inviteIn.no'), value: false }], { cancel: false, pauses: false }).then((ok) => {
+    void choose(t('inviteIn.title', { name }), h('div', { class: 'col', style: 'gap:8px' }, peopleRow([{ id: npc, state: 'self', label: t('inviteIn.st') }, { id: 'hero' }], 'companion'), h('div', null, inviteText(npc, name))), [{ label: t('inviteIn.yes'), value: true, kind: 'primary' }, { label: t('inviteIn.no'), value: false }], { cancel: false, pauses: false }).then((ok) => {
       G.heroBusy = false;
       const a = s.actors[npc];
       if (!ok || !a.alive || !addInvite(s, npc, 'hero')) return;
@@ -990,6 +1043,8 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
     else await G.ui.showInspect(lineText(text));
     return;
   }
+  // 個室の荷物・机・寝台・クローゼット（人の部屋の物と、自分の着替え。app/roomLook.ts）
+  if (await inspectBedroom(id)) return;
   // 寝台と机の出来事は、自分に割り当てられた個室でだけ起きる（他人の部屋では眺めるだけ）
   if ((event === 'rest_bed' || event === 'desk_map') && ownerOfRoom(s, hero.pos.room) !== 'hero' && !(id === 'cell_bed' && cellOf(s, 'hero')?.room === hero.pos.room)) event = undefined;
   await G.ui.showInspect(lineText(text));
@@ -1255,6 +1310,11 @@ async function settleHeroPayments(): Promise<void> {
 
 async function finish(endingId: string): Promise<void> {
   const s = G.state!;
+  // 優勝・負けの結末は、相方（恋人・真同盟）と優勝者で種類が決まる（core/ending.ts）
+  const plan = isStoryEnding(endingId) ? planFromId(s, endingId) : null;
+  // 謎を両方解いた端末で優勝した時は、授賞の後に「優勝の夜」が続く（app/trueNight.ts）
+  if (plan?.winner === 'hero' && trueReady(G.meta, endingId)) { await startTrueNight(s); return; }
+  if (plan) { endingId = plan.id; markEnding(G.meta, endingMark(plan)); }
   s.ending = endingId;
   s.phase = 'ending';
   // 見た結末と、難易度ごとの優勝の回数（2 周目の参加者の解放の条件。core/records.ts）
@@ -1262,8 +1322,10 @@ async function finish(endingId: string): Promise<void> {
   save();
   saveMeta(G.meta);
   showField(false);
-  Sound.bgm(endingId === 'E_BAD' ? 'elimination' : 'ending');
+  // 優勝・負けの結末の曲は場面ごとに ui/ending.ts が替える。裏ルートの結末は 1 枚の画面なので 1 曲だけ
+  if (!plan) Sound.bgm('end_future');
   await G.ui.endingScreen(endingId);
+  syncSecondCast(); // 優勝した難易度の 2 周目の人を解放（結末の画面を閉じてから知らせる）
 }
 
 /** 1 日の流れを、現在のフェーズから終局まで進める */
@@ -1284,6 +1346,8 @@ export async function runGame(): Promise<void> {
     for (;;) {
       const s = G.state;
       if (!s) break;
+      // 優勝の夜（トゥルーエンドの道）の途中で閉じていた時は、その段から
+      if (trueStep(s)) { await runTrueNight(s); break; }
       if (s.phase !== 'prologue' && s.phase !== 'morning' && s.phase !== 'ending' && !dayPlayable(s.day)) {
         showField(false);
         await alertDialog(t('wip.title'), t('wip.text', { day: s.day }), t('common.toTitle'));
@@ -1300,7 +1364,8 @@ export async function runGame(): Promise<void> {
         showField(false);
         // 記録を書く前に閉じていた時・優勝の回数を数える前の版で終えた大会は、ここで数える
         if (recordEnding(G.meta, s, s.ending ?? 'E_BAD')) { save(); saveMeta(G.meta); }
-        await G.ui.endingScreen(s.ending ?? 'E_BAD');
+        if (await G.ui.endingScreen(s.ending ?? 'E_BAD') === 'again') await backToChoice(s);
+        syncSecondCast();
         break;
       }
       if (s.flags.endingChoice) {
@@ -1509,8 +1574,12 @@ async function step(s: GameState): Promise<boolean> {
         // ワード・ファントム（DAY8・5 人、docs/wp.md）：大画面で説明 → 演台を置いて、全員が自分の演台へ歩く
         if (!s.match || s.match.id !== 'wp' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, 'wp', aliveIds(s), 'main', mainOpts(s, 'wp')); }
         await wpBriefing(s.match);
+      } else if (mainMatchId(s, s.day) === 'park') {
+        // クラウン・パーク（DAY8・5 人、docs/park.md）：大画面で説明 → 演台を置いて、全員が自分の演台へ歩く
+        if (!s.match || s.match.id !== 'park' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, 'park', aliveIds(s), 'main', mainOpts(s, 'park')); }
+        await parkBriefing(s.match);
       } else if (LATE_BRIEFING[mainMatchId(s, s.day)]) {
-        // DAY9〜決勝（docs/late_days.md）：始まりと説明は競技ごとのファイル（ui/<id>arrival.ts）
+        // DAY6 クラウン・バンク（docs/cbank.md）と DAY9〜決勝（docs/late_days.md）：始まりと説明は競技ごとのファイル（ui/<id>arrival.ts）
         const id = mainMatchId(s, s.day);
         if (!s.match || s.match.id !== id || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, id, aliveIds(s), 'main', mainOpts(s, id)); }
         await LATE_BRIEFING[id](s.match);
@@ -1592,6 +1661,7 @@ async function step(s: GameState): Promise<boolean> {
       consumePledges(s, slot.players);
       s.strategy = undefined;
       const res = applyMainResult(s, ranking, scores);
+      if (id === 'cbank') noteFell(s, (slot.state as { fallen?: CharId[] }).fallen ?? []);
       s.match = null;
       s.flags.lastNotes = JSON.stringify(notes);
       s.flags.lastRewards = JSON.stringify(res.rewards);
@@ -1614,7 +1684,6 @@ async function step(s: GameState): Promise<boolean> {
         Sound.se('gong');
         // 進行の声：主人公の優勝だけ祝う（負けた時は何も言わない）
         if (champ === 'hero') void announce('champion');
-        await alertDialog(t('final.crownTitle'), t('final.crownText', { name: nameOf(s, champ) }), t('common.next'), true);
         await finish(champ === 'hero' ? championEnding(s) : 'E_BAD');
         return false;
       }
@@ -1655,7 +1724,10 @@ async function step(s: GameState): Promise<boolean> {
       await fade(false);
       if (!s.seen.includes(`house@${s.day}`)) {
         s.seen.push(`house@${s.day}`);
-        await alertDialog(t(inPrison ? 'house.prisonTitle' : 'house.livingTitle'), t(inPrison ? 'house.prisonText' : 'house.livingText'), t('common.next'));
+        // 終盤は、同じ棟に残った人数に合わせた文にする（2026-12-24）
+        const mates = wingMates(s), x = mates.length === 1 ? shortName(s, mates[0]) : '';
+        const text = inPrison ? (x ? t('lnt.housePrisonTwo', { x }) : t('house.prisonText')) : x ? t('lnt.houseTwo', { x }) : mates.length ? t('house.livingText') : t('lnt.houseAlone');
+        await alertDialog(t(inPrison ? 'house.prisonTitle' : 'house.livingTitle'), text, t('common.next'));
       }
       if (await freeOrEnd()) return false;
       enter('gatherPrison');
@@ -1807,9 +1879,10 @@ async function step(s: GameState): Promise<boolean> {
       await fade(false);
       // 奈落マッチの敗退者をめぐる当夜の出来事（app/prisonOut.ts、2026-12-05 本人）
       await nightOutScenes();
-      // 決勝前夜：最後の 2 人で話す（app/lifeLate.ts）
-      await eveScene();
+      // 決勝前夜：奈落棟に残った人が生活棟へ上がってくる。食卓・消灯前の話は時刻になると始まり、話していなければ消灯の前に廊下で（app/lateNights.ts）
+      await finalEveOpen();
       if (await freeOrEnd()) return false;
+      await finalEveClose();
       await fade(true);
       enter('curfew');
       return true;
@@ -1839,7 +1912,8 @@ async function step(s: GameState): Promise<boolean> {
         // 2 日目から：生活棟の個室で寝起きしていれば、廊下の先から抜け出せることも知らせる（前は自分で扉に触れた人しか気づかなかった）
         // 奈落棟の房で寝る夜は、生活棟の廊下やノックの話をしない（2026-12-21 DAY6 奈落棟で生活棟の説明が出ていた）
         const inCell = isCell(homeOf(s, 'hero'));
-        const ctext = inCell ? t('curfew.textPrison') : t('curfew.text');
+        const alone = !wingMates(s).length;
+        const ctext = inCell ? t(alone ? 'lnt.curfewCell' : 'curfew.textPrison') : t(alone ? 'lnt.curfewAlone' : 'curfew.text');
         await alertDialog(t('curfew.title'), !inCell && sneakAllowed(s) && nightOutAllowed() ? `${ctext}\n${t('curfew.sneakHint', { n: LATE.sneakFine })}` : ctext, t('common.next'));
         // 仲のいい人が、こっそり抜け出しに誘いに来る夜もある（app/lifeLate.ts）
         if (nightOutAllowed()) await sneakCallScene();

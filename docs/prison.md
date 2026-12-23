@@ -199,3 +199,11 @@ README・placement.json・制作側の検査結果は `docs/assets/prison/` に�
 - 家具の差分は `src/data/prison_table4.json`（furniture.json は import-prison.py が作り直す納品のまま。読み込みの時に `world/furniture.ts` が当てる）。食卓の両脇の空いたマス（横 12〜13・19〜21、縦 11〜13）は tileWalk に足して歩ける。
 - 嘘つきダイスのカップは新しい右端（x 1053）へ、調べる位置 cells_dice は横 19・縦 12（印 (1158,712)）。
 - 確認：`tests/prison.test.ts`。
+
+## 奈落マッチの結果の全画面（2026-12-23）
+
+- `src/ui/games/abyssscene.ts` の `abyssStand(ui, view, 合計, 設定)` を各競技の描画の始めに 1 行置くだけで、合計が変わった時に出る（id が p・q の競技だけ。同じ画面を使う m02・m03・m05 の本編側では出ない）。
+- ラウンドの終わり：前の順位で並べ、下の人から増えた点を出し、合計が増えてから行が入れ替わる。計算は `src/matches/stand_rows.ts`。
+- 競技の終わり：上の順位から決まり、最後の 2 人を残して溜めてから最下位を出す。同点なら「同点」と出し、決着は共通の決定戦に任せる。
+- 1 手ずつ進む競技（p05・p07・p10）は、相手の手を見せ終えてから出す（`replaying`）。
+- 確認：`scripts/check-abyss.cjs`（2 人で成り立つか・最後まで進むか・文字とボタンが画面の中か）。`ONLY=p05:2,q03:4` のように絞れる。1 競技だけを開くには `window.__fc.audit()` の `tryMatch(id, 人数, { rules, day })`。

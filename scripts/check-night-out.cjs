@@ -67,7 +67,8 @@ const { newPhoneContext } = require('./iphone.cjs');
   await knockDoorOf('npc_05_shiraishi');
   await W(1500);
   let t1 = '';
-  for (let i = 0; i < 12; i++) { t1 = await body(); if (/こっそり抜け出そうと誘う/.test(t1)) break; await box(); await W(400); }
+  // 部屋へ入った後は歩ける。主に話しかけると選べる（2026-12-23）
+  for (let i = 0; i < 16; i++) { t1 = await body(); if (/こっそり抜け出そうと誘う/.test(t1)) break; await box(); await W(400); await page.evaluate(() => { const { G } = window.__fc; const s = G.state; if (String(s.flags.nightIn ?? '').startsWith(`${s.day}:`)) G.interact({ kind: 'npc', id: String(s.flags.nightIn).split(':')[1] }); }); }
   check('ノックして部屋に入ると「話す／こっそり抜け出そうと誘う」', /こっそり抜け出そうと誘う/.test(t1), t1.slice(-80));
   await shot('night_01_room_choice');
   await tap('こっそり抜け出そうと誘う');

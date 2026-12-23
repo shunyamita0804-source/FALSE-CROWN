@@ -1,0 +1,198 @@
+@npc_02_kanzaki
+share あなたの皿の方が、一品少ない。均等にしましょう。|normal
+share これは二つあったので。二で割り切れるのは、いいことです。|smile
+quiet 黙って食べられる相手は、貴重です。|smile
+quiet 考えごとをしていました。……あなたも、ですか。|think
+good 今日の結果は、想定より上でした。だから、味が分かります。|smile
+bad 今日の敗因は、食べ終わってから考えます。……努力はします。|sad
+warm なるほど。覚えておきます。|smile
+cold ……続けてください。聞いてはいます。|normal
+@npc_03_kurose
+share これ、甘いんです。{you}さんにも、一つ。|smile
+share 半分こ、しませんか？　その方がおいしいので。えへへ。|smile
+quiet ふふ。黙ってても、気まずくないですね。|smile
+quiet あ、ごめんなさい。食べるのに夢中でした。|surprise
+good 今日はいい日でした！　だから、デザートも食べちゃいます。|smile
+bad ちょっと落ち込んでたんですけど、食べたら元気出てきました。|normal
+warm いいなあ。私も混ぜてください。|smile
+cold あ、私は聞いてるだけで大丈夫です。|normal
+@npc_04_mido
+share 取っておけ。食える時に食うのも仕事だ。|normal
+share 若い者が、それで足りるのか。……ほら。|normal
+quiet 黙って飯を食える相手は、信用できる。|normal
+quiet ……静かだな。悪くない。|normal
+good 今日は、うまい飯だ。結果を出した日は、いつもそうだ。|smile
+bad 負けた日ほど、きちんと食う。それが私の決まりだ。|normal
+warm ほう。面白い話をしているな。|smile
+cold 私に構わず、続けろ。|normal
+@npc_05_shiraishi
+share これ、あげます。見返りは、感想を一言でいいです。|smile
+share 迷ってましたよね。どちらも食べればいいんですよ。はい。|smile
+quiet 沈黙が怖くない相手って、少ないんですよ。|smile
+quiet ……あ、すみません。お箸の動きを見てました。|normal
+good 今日の私、よく見えてました。ごほうびに、二個目いきます。|smile
+bad 今日の失敗、もうノートに三ページ書きました。|sad
+warm 今の話、あとで詳しく聞かせてください。|smile
+cold ……私は、見てますね。お二人を。|normal
+@npc_06_kiryu
+share ほら、回復アイテム。取っとけ。|smile
+share これ多いから、一個やるよ。|normal
+quiet ……飯の時くらい、作戦会議なしってのもいいな。|smile
+quiet ん？　ああ、頭ん中で今日のリプレイ流してた。|normal
+good 今日、調子よかったろ？　飯がうめえわ。|smile
+bad 今日のはナシ。リトライする。……まず食う。|normal
+warm なにそれ、俺にもやらせて。|smile
+cold ふーん。……おかわり行ってくるわ。|normal
+@npc_07_tachibana
+share はい、これ。おひねりの代わり。|smile
+share 一個どうぞ！　毒は入ってません、たぶん！|smile
+quiet ……俺が黙ってると、逆に怖い？|smile
+quiet うまい時って、しゃべるの忘れるね。|smile
+good 今日はウケた日だよ。勝った、じゃなくて、ウケた。|smile
+bad 今日はすべったなあ。……いいの、いいの。飯はすべらない。|sad
+warm 待って待って、その話、俺も入れて！|smile
+cold 俺はほら、合いの手担当で。よっ。|normal
+@npc_09_asahina
+share はい、これ好きでしょ？　顔に書いてあるもん。|smile
+share 半分どうぞ！　二人で食べた方がおいしいよ。|smile
+quiet えへへ、おいしくて黙っちゃった。|smile
+quiet ねえ、静かだね。……でも、いやじゃないね。|normal
+good 今日のこと、ずっと覚えておこうっと。いい日だったから。|smile
+bad 今日のは、忘れたいのに忘れられないなあ。……もう一口食べよ。|sad
+warm わあ、なになに？　私にも教えて！|smile
+cold うん、うん。……食べながら聞いてるね。|normal
+@npc_10_kujo
+share 持っていけ。今日はツキを分けたい気分だ。|smile
+share 二つある。一つはお前の分だ。……賭けじゃない。|smile
+quiet 静かな卓は、いい。手がよく見える。|normal
+quiet ……考えごとだ。気にするな。|think
+good 今日はいい流れだった。こういう日は、欲張らずに食って寝る。|smile
+bad 負けた日の飯は、少し苦い。……ま、次の種銭だ。|normal
+warm いい話だ。俺も一口乗ろう。|smile
+cold 俺は降りる。聞くだけにしておくよ。|normal
+@npc_11_kisaragi
+share 一つあげるわ。お皿が寂しそうだもの。|smile
+share それだけで足りるの？　……ほら、口を開ける必要はないわよ。お皿を出しなさい。|smirk
+quiet 静かに食べられる人は、上品に見えるわ。覚えておきなさい。|smile
+quiet 私に見とれて、手が止まっているわよ。|smirk
+good 当然の結果ね。でも、おいしく感じるわ。|smile
+bad 今日のことなら、もう済んだわ。冷める前に食べなさい。|normal
+warm 面白いじゃない。続けなさい。|smile
+cold そう。……私は、お茶をいただいているわ。|normal
+@npc_15_helena
+share 取りすぎたの。一つ食べて。|normal
+share 栄養が偏っているわ。これも食べなさい。|normal
+quiet ……静かでいいわ。|smile
+quiet 話すことがないなら、無理に探さなくていいのよ。|normal
+good 今日は、考えた通りに運んだわ。……悪くない気分ね。|smile
+bad どこで間違えたかは分かっているわ。だから、もう平気。|normal
+warm ……今の話、根拠を聞いてもいい？|smile
+cold 私は聞いているだけでいいわ。|normal
+@npc_16_yulia
+share これ、あげる。おいしかったから。|smile
+share 足りる？　……半分、どうぞ。|normal
+quiet 静かだね。……好きだよ、こういうの。|smile
+quiet ……ううん。何でもない。食べよう。|normal
+good 今日は、いい日だった。|smile
+bad 今日は、だめだった。でも、ご飯は温かい。|normal
+warm いいね、それ。|smile
+cold ……聞いてるよ。|normal
+@npc_17_allen
+share ほら、やるよ。飯は分けた方がうまいって。|smile
+share これ食ってみ！　マジでうまいから。|smile
+quiet ……今の画、番組だったら絶対カットされてるな。|smile
+quiet わり、今日の流れを頭ん中でまとめてた。|normal
+good 今日さ、俺、けっこうやれてたよな！？　飯がうめえ！|smile
+bad 今日はきつかったなあ。……でも、出てる側だから味わえるんだよな、これも。|normal
+warm お、いいなそれ！　俺も混ぜろよ。|smile
+cold へえ。……ちょっとメモっとく。|normal
+@npc_18_lance
+share はい、おすそわけ。いい色してるでしょ、これ。|smile
+share 一つあげる。食べてる顔、もうちょい見たいし。|smile
+quiet 黙ってても間がもつって、いいよね。|smile
+quiet ごめん、キミのえり足、整えたくて見てた。|smile
+good 今日の俺、よくなかった？　自分で言うけど。|smile
+bad 今日はちょっとへこんだ。……ま、髪と一緒で、また整えるよ。|normal
+warm なにその話、最高じゃん。|smile
+cold へえ。……あ、続けて続けて。|normal
+@npc_19_celine
+share これ、あげる。……カロリー高いから、いらないの。|normal
+share 一個だけね。特別って言ったでしょ。|smirk
+quiet ……べつに、怒ってないよ。食べてるだけ。|normal
+quiet 気を使ってしゃべらなくていいの、楽。|smile
+good 今日のわたし、えらかったと思わない？　……もっと言って。|smile
+bad 今日の話はなし。甘いの食べて、忘れるの。|sad
+warm ふーん、おもしろそう。聞かせてよ。|smile
+cold わたし、食べてるから。どうぞ。|normal
+@npc_20_marlene
+share ほら、これも食べなさい。遠慮しないの。|smile
+share 一つ多く取っちゃったの。手伝ってくれる？|smile
+quiet みんなでご飯を食べてる音って、いいものね。|smile
+quiet あら、黙っちゃって。おいしいのね。|smile
+good 今日はよくやれたわ。こういう日は、おかわりしていいのよ。|smile
+bad 今日はだめだったわね。でも、食べて寝れば、だいたい大丈夫よ。|normal
+warm あらあら、楽しそうね。私にも聞かせて。|smile
+cold いいから、冷めないうちに食べなさいね。|normal
+@npc_24_watt
+share あ、あの、これ、よかったら。……きれいな方です。|normal
+share {you}さんの分、取っておきました。……勝手に、すみません。|smile
+quiet しゃべらなくても、怒られないんですね。……いいですね。|smile
+quiet す、すみません。話題を探してたら、食べ終わってました。|normal
+good きょ、今日は、うまくいきました。……まだ、手が熱いです。|smile
+bad 今日のこと、十年くらい忘れないと思います。……食べます。|sad
+warm い、いいですね。もっと聞きたいです。|smile
+cold あ、僕は、いないと思ってもらって。|normal
+@npc_25_rex
+share 食え。お前、細えんだよ。|normal
+share 一個やる。……余っただけだ。|normal
+quiet 飯の時は、黙って食うもんだ。……いいぞ、それで。|normal
+quiet ……ん。うめえな。|smile
+good 今日は勝った気分だ。おい、もっと盛れ！|smile
+bad 今日のは忘れろ。飯だ、飯。|anger
+warm ははっ、なんだそれ。おもしれえな。|smile
+cold よく分かんねえが、続けろ。|normal
+@npc_26_monica
+share はいっ、ファンサービス。一個だけだよ？|smile
+share これ、キミの方が似合うから、あげるっ。|smile
+quiet モニカが静かだと、変？　……おいしいだけだよ。|smile
+quiet ……あ、ごめんね。前髪が気になってた。|normal
+good 今日のモニカ、いちばん光ってたと思う！|smile
+bad 今日はね、右から五番目くらいの日だった。……食べて戻す。|sad
+warm なになに？　モニカにも聞かせて！|smile
+cold ふーん。……あ、今の、覚えとくね。|smirk
+@npc_21_noir
+share 甘い方は、あなたに。私は、こちらでいいの。|normal
+share 一つ多いわ。……均等な盤の方が、落ち着くから。|smile
+quiet 静かな食卓は、好きよ。次の手を、急がなくていいもの。|smile
+quiet ……ごめんなさい。頭の中で、一局指していたの。|think
+good 今日は、いい手が指せたわ。……お代わりをしても、いいかしら。|smile
+bad 今日の悪手は、もう棋譜に書いたわ。だから、今は食べるの。|normal
+warm あら、面白い一手ね。私も加わっていい？|smile
+cold ……続けて。私は、聞いているわ。|normal
+@npc_22_niveal
+share はい、あーげる。……人参だけどね。|smirk
+share 特別に、甘い方をあげるわ。特別だからね？|smile
+quiet ……ねえ、黙ってても怒ってないわよね？|wary
+quiet おいしい時って、しゃべるのもったいないじゃない？|smile
+good 今日の私、すごかったでしょ？　デザート、二つ食べちゃお。|smile
+bad 今日のことは聞かないで。……甘い物、もう一つ取ってくる。|sad
+warm なになに、楽しそう。私も入れて！|smile
+cold ふーん。お姉様の話じゃないなら、どうぞ続けて。|normal
+@npc_02_julius
+share 君の方が、よく動いた日だ。……食べなさい。|normal
+share これは甘い。……君にも、一つ。|smile
+quiet ……いい沈黙だ。君といると、耳が休まる。|smile
+quiet 雨の音がするな。……いや、スープを注ぐ音か。|think
+good 今日は、皆の声がよく聞こえた。……食事も、うまい。|smile
+bad 今日は、聞き逃したものが多い。……食べて、忘れよう。|sad
+warm ……いい話だ。もう少し、聞かせてくれ。|smile
+cold ……私のことは、気にしなくていい。|normal
+@npc_23_sebastian
+share 持ってけ。育ち盛りには、早い者勝ちだ。|smile
+share 俺の腹じゃ、この皿は多すぎるんでな。半分頼む。|normal
+quiet うまい飯の前では、クイズ王も黙るんだ。|smile
+quiet ……ん？　ああ、すまん。頭の中で一問解いてた。|think
+good 今日は冴えてたろう？　飯がうまくて困るな！|smile
+bad 今日は赤点だ。……食って、明日取り返す。|normal
+warm おっ、いい話だな。それに一問、足してもいいか？|smile
+cold 俺は聞き役に回ろう。続けてくれ。|normal
