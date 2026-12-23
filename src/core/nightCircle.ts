@@ -9,6 +9,7 @@
  * どれも 1 晩に 1 回ずつ（訪問は相手ごとに 1 回）。大きな出来事（ナイト・ブラフ等）が起きている部屋・時間には起きない。
  * 台詞は data/night_circle.json（声なし）、流れは app/nightCircle.ts。結果を決め打ちしない（札は種から、NPC の読みは性格から）。
  */
+import { heroAlt } from '../npc/heroAlt';
 import data from '../data/night_circle.json';
 import { HIDDEN, type CharId, type NpcId } from '../data/characters';
 import { SPEECH_STYLE, YOU } from '../npc/speech';
@@ -162,7 +163,7 @@ export function talkPlan(s: GameState, kind: 'lounge' | 'prison', members: NpcId
 }
 
 export function fillCircle(s: GameState, text: string, p: Partial<TalkPlan> & { names?: string; h?: CharId; n?: CharId; w?: CharId }, speaker?: CharId): string {
-  return text
+  return heroAlt(text)
     .replace(/\{a\}/g, p.a ? shortName(s, p.a) : '')
     .replace(/\{t\}/g, p.t ? shortName(s, p.t) : '')
     .replace(/\{b\}/g, p.lover ? shortName(s, p.lover) : '')

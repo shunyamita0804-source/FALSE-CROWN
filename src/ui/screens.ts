@@ -64,6 +64,7 @@ import { alertDialog, append, button, choose, clear, closablePanel, closeLayer, 
 import { oneLineParts } from './lineSeq';
 import { isStoryEnding } from '../core/ending';
 import { storyEnding } from './ending';
+import { lieTag } from './lietag';
 
 const GUIDE = Object.fromEntries((guideJson as { id: string; goal: string; practice: string; attention: string }[]).map((g) => [g.id.toLowerCase(), g]));
 
@@ -694,7 +695,7 @@ function renderTab(s: GameState, tab: Tab, close: () => void, rerender: () => vo
         const facts = about.filter((x) => x.kn.from === 'self' && x.kn.conf >= 0.9 && !x.info.tags.includes('sighting'));
         const sights = about.filter((x) => x.info.tags.includes('sighting'));
         const rumors = about.filter((x) => !facts.includes(x) && !sights.includes(x));
-        const lines = (list: typeof about, cls: string, label: string) => list.slice(-3).map((x) => h('div', { class: 'small rel-line' }, h('span', { class: `tag ${cls}` }, label), ' ', x.info.text));
+        const lines = (list: typeof about, cls: string, label: string) => list.slice(-3).map((x) => h('div', { class: 'small rel-line' }, h('span', { class: `tag ${cls}` }, label), ' ', x.info.text, lieTag(s, x.info.id)));
         return h('div', { class: 'entry row', style: 'gap:12px;align-items:flex-start' }, h('div', { class: 'col', style: 'gap:6px;align-items:center' }, face(id), abilityButton(id)), gaugeEl,
           h('div', { class: 'col grow', style: 'gap:2px' },
             h('div', null, h('b', null, def.name), '　', h('span', { class: 'dim small' }, met ? `${def.age}${t('people.age')}・${jobText(def.id, def.job)}` : t('people.unmet')),
@@ -734,7 +735,7 @@ function renderTab(s: GameState, tab: Tab, close: () => void, rerender: () => vo
       if (!list.length) return [h('div', { class: 'dim' }, t('info.none'))];
       return [h('div', { class: 'dim small nb-note' }, t('info.note')), ...list.map(({ info, k }) => h('div', { class: 'entry' },
         h('span', { class: `tag ${k.from === 'self' || k.from === 'public' ? 'fact' : ''}` }, k.from === 'self' ? t('info.self') : k.from === 'public' ? t('info.public') : t('info.heard', { name: shortName(s, k.from) })),
-        ' ', `DAY${k.day}　`, info.text))];
+        ' ', `DAY${k.day}　`, info.text, lieTag(s, info.id)))];
     }
     case 'history': {
       // 大会の記録：日ごとに、出た競技の順位・報酬・その日の記録（本人の要望 2026-11-30：DAY1・DAY2 の成績やログを見たい）

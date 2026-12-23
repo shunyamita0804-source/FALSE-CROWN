@@ -85,7 +85,11 @@ export function initStage(): HTMLElement {
     stage.style.height = `${logicalH}px`;
     stage.style.transform = `scale(${scale})`;
     // セーフエリアを論理座標へ換算
-    for (const side of ['top', 'right', 'bottom', 'left'] as const) stage.style.setProperty(`--safe-${side}`, `${box.safe[side] / scale}px`);
+    for (const side of ['top', 'right', 'bottom', 'left'] as const) {
+      stage.style.setProperty(`--safe-${side}`, `${box.safe[side] / scale}px`);
+      // body に直に置く物（倍率がかからない）用。env(safe-area-inset-*) は横向きのホーム画面アプリで上の余白を誤って返す事があるので使わない（display/viewport.ts）
+      document.documentElement.style.setProperty(`--sa-${side}`, `${box.safe[side]}px`);
+    }
     document.documentElement.style.setProperty('--ui-scale', String(scale));
   };
   window.addEventListener('resize', apply);

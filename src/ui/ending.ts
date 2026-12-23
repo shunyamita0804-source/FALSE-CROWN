@@ -7,7 +7,7 @@
  */
 import { G, type StoryLine } from '../app/game';
 import { assetUrl } from '../assets/registry';
-import { BGM, Sound, type BgmId } from '../audio/audio';
+import { Sound } from '../audio/audio';
 import { daysLeft, END_HERO, END_MATES, endingFacts, jobScenes, lineOk, mateScene, planFromId, type EndLine, type EndingPlan, type HeroScene } from '../core/ending';
 import { shortName } from '../core/state';
 import { fillNames } from '../data/characters';
@@ -22,8 +22,6 @@ const T = {
   live: '速報', news: 'FALSE CROWN　優勝は {name}', toTitle: 'タイトルへ',
 } as const;
 
-/** 曲が登録されていない間（曲の PR が入る前）は、前からある曲で流す */
-const bgm = (id: string, fallback: 'ending' | 'elimination', ms = 1600): void => Sound.bgm((id in BGM ? id : fallback) as BgmId, ms);
 const ui = (name: string): string => assetUrl(`ui/end/${name}`) ?? '';
 
 /** 押すか、時間が来るまで待つ（最初の少しの間は押しても進めない） */
@@ -141,16 +139,16 @@ export async function storyEnding(id: string): Promise<void> {
   const layer = openLayer(stage, { pausesClock: true, name: 'ending', onCancel: () => tap?.(), onKey: (k) => (k === 'a' ? (tap?.(), true) : false) });
   try {
     if (won) {
-      bgm('end_award', 'ending');
+      Sound.bgm('end_award', 1600);
       setPic(picOf(B.award));
       await fade(false, 700);
       front.append(confetti());
       await wait(1800);
       await play([...B.award.lines, job.award], false);
-      bgm('end_leave', 'ending');
+      Sound.bgm('end_leave', 1600);
       await scene(B.leave);
     } else {
-      bgm('end_loss', 'elimination');
+      Sound.bgm('end_loss', 1600);
       setPic(picOf(B.car));
       await fade(false, 700);
       await wait(1200);
@@ -164,8 +162,8 @@ export async function storyEnding(id: string): Promise<void> {
     clear(front);
     clear(pic);
     front.append(h('div', { class: 'end-years' }, h('b', null, T.years), h('img', { src: ui('years'), alt: '' })));
-    if (won) bgm('end_future', 'ending', 2200);
-    else bgm(plan.kind === 'bad' ? 'end_bad' : 'end_bitter', 'elimination', 2200);
+    if (won) Sound.bgm('end_future', 2200);
+    else Sound.bgm(plan.kind === 'bad' ? 'end_bad' : 'end_bitter', 2200);
     await fade(false, 700);
     await wait(2200, 500);
     await scene(future);
@@ -183,7 +181,7 @@ export async function storyEnding(id: string): Promise<void> {
       }
     }
     if (last) {
-      if (plan.kind === 'happyMate' && plan.mate!.as === 'lover') bgm('end_lover', 'ending', 2200);
+      if (plan.kind === 'happyMate' && plan.mate!.as === 'lover') Sound.bgm('end_lover', 2200);
       await scene({ cg: last.cg, bg: last.cg ? undefined : plan.kind === 'bothLost' ? picOf(B.leave) : picOf(job.mate), lines: last.lines }, last.cg ? 1900 : 900);
     }
     await titleCard(plan, front, shade, wait, fill);

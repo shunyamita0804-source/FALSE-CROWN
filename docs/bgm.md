@@ -8,7 +8,8 @@ BGM は「場面」と「音源ファイル」の対応表だけで管理して�
 2. `src/data/bgm.json` の該当する場面の `file`（ファイル名）、`title`（曲名。クレジット画面に出る）、`by`（配布元。`credits` にある名前）を書き換える。
 3. 新しい配布元の場合は、同じファイルの `credits` に名前、URL、ライセンス表記を足し、リポジトリ直下の `CREDITS.md` にも書く。
 4. 使わなくなった古い音源は `public/assets/audio/bgm/` から削除する。
-5. `npm run build` で確認し、main へ反映する。
+5. mp3 の曲は `python3 -I scripts/compress-bgm.py` を走らせる（平均 180kbps 以上の曲だけを 128kbps に縮める。長さは変えない）。続けて `python3 -I scripts/level-bgm.py`。公開データには GitHub Pages の 1GB の上限がある。
+6. `npm run build` で確認し、main へ反映する。
 
 ## 場面の一覧
 
@@ -40,8 +41,7 @@ BGM は「場面」と「音源ファイル」の対応表だけで管理して�
 | `room_warm` / `room_deep` / `room_secret` | 個室の会話：友好度 40 以上は Pale_Warmth、70 以上は Guitar_Melancholy2、秘密の取引・同盟・駆け引きに入ると Investigation。話し終えたらフェードで元の曲へ（src/ui/talk.ts） |
 | `elimination` | 脱落、敗退の結末（13） |
 | `ev_comic` `ev_warm` `ev_warm2` `ev_warm3` `ev_sad` `ev_tense` `ev_secret` `ev_resolve` | イベント用のカテゴリ（14〜19）。緊迫は Investigation3、内緒話は Investigation。曲は登録済み。生活イベントへの割り当て（どのイベントがどのカテゴリか）はまだ |
-| `final` | 決勝戦 |
-| `ending` | エンディング |
+| `match_pk` ほか12場面 | DAY9・DAY10・決勝・結末。下の「2026-12-23」の節 |
 
 ## 各項目の意味
 
@@ -62,6 +62,8 @@ BGM は「場面」と「音源ファイル」の対応表だけで管理して�
 
 2026-12-05 の点検（本人「談話室・遊戯室・玄関が同じ BGM」）：一覧は共有フォルダ bgm_1205/BGM一覧_1205.md、新しい曲探しの依頼は bgm_1205/FALSE_CROWN_BGM探し_ChatGPT用_1205.zip。談話室と玄関ホールを手持ちの曲で分け、朝の曲を 9:00 までにした。残る重複（新曲待ち）：Sparkle（遊戯室・書斎・ルール説明）、Investigation2（メインマッチ全部）、Recollection（消灯後と脱落）、Investigation（秘密の取引と隠し部屋）、Sunlit_Café（ゲームホール・受付・会議室）。
 
+2026-12-23 に、どこでも鳴らしていない Rapid・Rapid2・Rapid4 を公開データから外した。戻す時は `git show e4fb4de8:public/assets/audio/bgm/pt_rapid_loop.mp3` のように取り出す（縮める前のほかの曲も同じ）。
+
 ## 2026-12-11 の新曲 10 曲（本人が集めた Kevin MacLeod、CC BY 4.0）
 
 実機で聴いて合わなければ `bgm.json` の file/title を差し替えるだけでよい。候補の対（もう一方）は共有フォルダのZIPにある（FALSE_CROWN_BGM_1211_Part1/Part2、各場面 A・B の 2 曲）。曲は `public/assets/audio/bgm/k_*.mp3`（-23 LUFS に事前に揃え済み、gain 1.0）。
@@ -78,3 +80,23 @@ BGM は「場面」と「音源ファイル」の対応表だけで管理して�
 | `corridor` | Backed Vibes (clean) | 生活棟の廊下（Airport Lounge を番組へ譲った差し替え） | — |
 
 番組の始まりと終わり：app/tvshow.ts が `Sound.bgm('tv_*')` で切り替え、終わりに `setFieldBgm()` で場所の曲へ戻す。
+
+## 2026-12-23 DAY9〜DAY11 と結末の曲
+
+12-22 に本人が決めた割り当て。DAY9 と DAY10 だけは、いつもの Investigation2 ではなく専用の曲（本人の決定）。ルール説明は `rules` のまま。
+
+| 場面の名前 | 曲 | 鳴る所 | 呼び方 |
+|---|---|---|---|
+| `match_pk` | Deadly Roulette | DAY9 ポーカー。探偵ものに聞こえる時の代案は Cool Vibes | `mainBgm('pk')` が自動で選ぶ |
+| `match_fort` | Steam_Fortress | DAY10 砦 | `mainBgm('fort')` が自動で選ぶ |
+| `match_fin_hb` / `match_fin_mon` / `match_fin_rush` | I Can Feel it Coming / Chee Zee Caves V2 / Urban Gauntlet | 決勝の番号当て／盤上戦／早解き | 競技が替わる時に、決勝の画面が `Sound.bgm` で呼ぶ。くじなど競技の合間は `match_main` |
+| `end_award` | Zephyr_Fields | 優勝の授賞 | 結末の画面が呼ぶ（`end_*` は全部同じ） |
+| `end_leave` | Memories6 | 優勝して館を出る朝 | |
+| `end_future` | Simplicity | 主人公の5年後。続く真同盟の相方の場面は曲を替えない | |
+| `end_lover` | Moonlight | 恋人との5年後 | |
+| `end_loss` | Past Sadness | 負けた時の帰りの車とニュース | |
+| `end_bitter` / `end_bad` | Piano_Melancholy3 / NoWay3 | ビター／バッドの5年後 | |
+
+- つなぎ目は、曲の小節の長さに合わせて切ってある（ポーカー40小節・番号当て64小節・盤上戦は曲全体の112小節）。Simplicity と Moonlight は最後まで鳴って自然に終わる曲なので、切らずに頭から繰り返す。
+- つなぎ目は波形と数字で確かめた。耳で聴いた確認はまだ。
+- 旧「決勝戦」の TaishoRoman_Battle は、どこからも呼ばれておらず、新しい決勝でも使わないので外した。戻す時は `git show 63d3a34c:public/assets/audio/bgm/B10_taishoroman_battle.m4a`。
