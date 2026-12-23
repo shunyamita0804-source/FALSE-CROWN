@@ -3,11 +3,14 @@ import { aliveIds, newGame } from '../src/core/state';
 import { placeIn } from '../src/world/sim';
 import { startDating } from '../src/core/dating';
 import {
-  applyAired, applyFallout, CAM_KINDS, confCandidates, recordCam, falloutsFor, confQuestions, goukonSeats, highlightsFor, npcConfessions, rankingFor, recordConfession, resolveGoukon, romanceCandidates, tvOf, TV_DATA, hlTexts, loveFrame, palFrame, trustTalkDue,
+  applyAired, applyFallout, CAM_KINDS, confCandidates, recordCam, falloutsFor, confQuestions, goukonSeats, highlightsFor, isConfClip, npcConfessions, rankingFor, recordConfession, resolveGoukon, romanceCandidates, tvOf, TV_DATA, hlTexts, loveFrame, palFrame, trustTalkDue,
 } from '../src/core/tvshow';
 import { flowFor } from '../src/core/tvViewers';
 import { rel } from '../src/core/state';
-import { NPC_BY_ID, type CharId, type NpcId } from '../src/data/characters';
+import { NPC_BY_ID, RETIRED_IDS, type CharId, type NpcId } from '../src/data/characters';
+import { CONFESS, npcConfessLines } from '../src/core/tvConfess';
+import { MARRIED } from '../src/core/lover';
+import { romanceOf } from '../src/core/romance';
 import type { GameState } from '../src/core/types';
 
 /** リアリティ番組（core/tvshow.ts、2026-12-10）：人気ランキング・告白部屋・合コンの決まり */
@@ -174,7 +177,7 @@ describe('朝の番組の名場面（12-10：競技・裏切り・館のカメ�
       expect(d.comments.length, k).toBeGreaterThanOrEqual(4);
     }
   });
-  it('名場面は多くて 4 つ＋主人公の告白。裏切りが流れると、見ていた人の裏切った人への信用が下がる', () => {
+  it('名場面は多くて 4 つ＋告白部屋（主人公と NPC）。裏切りが流れると、見ていた人の裏切った人への信用が下がる', () => {
     const s = withHistory(day2(5));
     s.facts.push({ t: 0, day: 1, phase: 'main', type: 'betrayal', actors: ['npc_04_mido', 'npc_05_shiraishi'], text: '' });
     s.facts.push({ t: 0, day: 1, phase: 'curfew', type: 'invite', actors: ['npc_17_allen', 'npc_16_yulia'], text: 'アレンがユリアの個室を訪ねた（入室）' });
@@ -182,7 +185,8 @@ describe('朝の番組の名場面（12-10：競技・裏切り・館のカメ�
     tvOf(s).conf[1] = [{ kind: 'trust', who: 'npc_03_kurose' }, { kind: 'wary', who: 'npc_02_kanzaki' }, { kind: 'rival', who: 'npc_06_kiryu' }];
     const hl = highlightsFor(s);
     expect(hl.filter((x) => x.kind.startsWith('conf')).length).toBe(3);
-    expect(hl.filter((x) => !x.kind.startsWith('conf')).length).toBeLessThanOrEqual(4);
+    // NPC の告白は数に入れない（告白部屋のコーナーとして全部流す。2026-12-23 本人）
+    expect(hl.filter((x) => !isConfClip(x)).length).toBeLessThanOrEqual(4);
     expect(hl.some((x) => x.kind === 'camVisit' && x.a === 'npc_19_celine')).toBe(true);
     expect(hl.some((x) => x.kind === 'betray' && x.a === 'npc_04_mido')).toBe(true);
     const before = rel(s, 'npc_09_asahina', 'npc_04_mido').trust;
@@ -231,5 +235,78 @@ describe('朝の番組（12-11：同性の二人・信用の話・困りごと�
     const F = TV_DATA.confession.fallout;
     expect(Object.keys(F.trust).sort()).toEqual(Object.keys(F.wary).sort());
     for (const id of Object.keys(F.trust)) for (const k of ['ask', 'true', 'lie', 'forced'] as const) expect(F.trust[id][k][0]).toBeTruthy();
+  });
+});
+
+describe('NPC の告白部屋を番組に出す（2026-12-23 本人）', () => {
+  const npcClips = (s: GameState) => highlightsFor(s).filter((h) => h.kind.startsWith('npcConf'));
+  it('ほかの名場面が多い朝でも、NPC の告白は全員分流れる。主人公の告白とは続けて並ぶ', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const s = day2(seed);
+      const ids = aliveIds(s).filter((x) => x !== 'hero') as NpcId[];
+      const clips = npcConfessions(s);
+      recordConfession(s, [{ kind: 'trust', who: ids[0] }, { kind: 'wary', who: ids[1] }]);
+      recordCam(s, { kind: 'caught', a: 'hero', b: ids[2], cam: '03' });
+      s.facts.push({ t: 0, day: 2, phase: 'main', type: 'betrayal', actors: [ids[3], ids[4]], text: '' });
+      startDating(s, ids[5], ids[6]);
+      s.day = 3;
+      const hls = highlightsFor(s);
+      expect(npcClips(s).map((h) => [h.a, h.b])).toEqual(clips.map((c) => [c.by, c.who]));
+      const at = hls.map((h, i) => (isConfClip(h) ? i : -1)).filter((i) => i >= 0);
+      expect(at[at.length - 1] - at[0]).toBe(at.length - 1);
+    }
+  });
+  it('夜のうちに撮れていなくても（早く寝た・場面が続いた）、翌朝の番組には出る。脱落した人の分は流さない', () => {
+    const s = day2(4);
+    s.day = 3;
+    expect(tvOf(s).confNpc[2]).toBeUndefined();
+    const c = npcClips(s);
+    expect(c.length).toBeGreaterThanOrEqual(1);
+    s.actors[c[0].a!].alive = false;
+    expect(npcClips(s).some((h) => h.a === c[0].a)).toBe(false);
+  });
+  it('まだ呼ばれていない人から順に回る。奈落棟の人は同じ棟の人だけを挙げる', () => {
+    const s = day2(6);
+    const ids = aliveIds(s).filter((x) => x !== 'hero') as NpcId[];
+    for (const id of ids.slice(0, 4)) s.actors[id].house = 'prison';
+    const by: NpcId[] = [];
+    for (let d = 2; d <= 6; d++) for (const c of npcConfessions(s, d)) {
+      by.push(c.by);
+      if (c.wing === 'prison') expect(s.actors[c.who].house).toBe('prison');
+    }
+    expect(new Set(by).size).toBe(by.length);
+  });
+  it('気になる人は、色恋のある未婚どうしの異性だけ', () => {
+    let n = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const s = day2(seed);
+      for (const a of aliveIds(s)) for (const b of aliveIds(s)) if (a !== b && a !== 'hero') rel(s, a, b).like = 80;
+      for (let d = 2; d <= 5; d++) for (const c of npcConfessions(s, d)) {
+        if (c.kind !== 'love') continue;
+        n++;
+        const g = (x: CharId) => (x === 'hero' ? s.hero.gender : NPC_BY_ID[x as NpcId].gender);
+        expect(g(c.by)).not.toBe(g(c.who));
+        for (const x of [c.by, c.who]) expect(['npc_07_tachibana', 'npc_20_marlene', 'npc_02_kanzaki', 'npc_09_asahina', 'npc_15_helena']).not.toContain(x);
+      }
+    }
+    expect(n).toBeGreaterThan(20);
+  });
+  it('本人の言葉が、抽選に入る全員にある（気になる人は、色恋のある未婚の人だけ）', () => {
+    for (const id of Object.keys(NPC_BY_ID) as NpcId[]) {
+      if ((RETIRED_IDS as readonly string[]).includes(id)) continue;
+      const p = CONFESS.people[id];
+      expect(p?.trust, id).toContain('{b}');
+      expect(p?.wary, id).toContain('{b}');
+      expect(!!p?.love, id).toBe(romanceOf(id) > 0 && !MARRIED.has(id));
+    }
+    const s = day2(1);
+    const [l] = npcConfessLines(s, { kind: 'npcConfWary', a: 'npc_18_lance', b: 'npc_03_kurose' });
+    expect(l.t).toContain('{short:npc_03_kurose}ちゃん');
+  });
+  it('断った夜は「来なかった」と流れる（断る時の説明どおり）', () => {
+    const s = day2(3);
+    tvOf(s).confSkipped.push(2);
+    s.day = 3;
+    expect(highlightsFor(s).some((h) => h.kind === 'confSkip')).toBe(true);
   });
 });
