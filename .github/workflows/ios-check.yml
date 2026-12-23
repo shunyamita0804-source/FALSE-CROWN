@@ -16,12 +16,24 @@ permissions:
   contents: read
 
 concurrency:
-  group: ios-check-${{ github.ref }}
+  group: ios-check-diag-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-26, ios: '26.5', device: 'iPhone 17 Pro' }
+          - { os: macos-26, ios: '26.2', device: 'iPhone 16e' }
+          - { os: macos-15, ios: '18', device: 'iPhone 16' }
+          - { os: macos-26-intel, ios: '26', device: 'iPhone 17' }
+    env:
+      IOS: ${{ matrix.ios }}
+      DEVICE: ${{ matrix.device }}
+      DIAG: 1
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -31,14 +43,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run ios
-      - name: 実機向けに組み立てる（署名なし）
-        run: |
-          xcodebuild -version
-          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -40
-          APP=build/Build/Products/Release-iphoneos/App.app
-          du -sm "$APP"
-          plutil -p "$APP/Info.plist"
-          ls "$APP"
+      - run: sysctl hw.memsize hw.ncpu; xcodebuild -version; xcrun simctl list runtimes
       - name: シミュレーター向けに組み立てる（確認の台本を足す）
         run: |
           BGM=$(ls ios/App/App/public/assets/audio/bgm | head -1)

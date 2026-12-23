@@ -8,20 +8,26 @@ mkdir -p "$OUT"
 limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }
 step() { echo "$(date +%T) $*"; }
 
-# 新しい iOS の iPhone Pro から順に、立ち上がった物を使う
+# Mac が詰まっていないかの記録（負荷・スワップ・重い順の5つ）。時間切れの時に、アプリのせいかを見分ける
+load() { echo "   負荷 $(sysctl -n vm.loadavg) スワップ $(sysctl -n vm.swapusage | awk '{print $6}')"; ps -Aro %cpu=,rss=,comm= | head -5 | awk '{n=split($3,a,"/"); printf "     %5s%% %5dMB %s\n",$1,$2/1024,a[n]}'; }
+
+# 使う機種（IOS と DEVICE で選ぶ。無ければ新しい iOS から順）
 DEV=
-for d in $(xcrun simctl list devices available -j | python3 -c "
-import json,sys
+for d in $(xcrun simctl list devices available -j | IOS="${IOS:-}" DEVICE="${DEVICE:-iPhone}" python3 -c "
+import json,os,sys
 d=json.load(sys.stdin)['devices']
-c=[x for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone') and 'Pro' in x['name']]
+c=[x for k in sorted(d) if 'iOS-'+os.environ['IOS'].replace('.','-') in k for x in d[k] if x['name'].startswith(os.environ['DEVICE'])]
 print(*[x['udid'] for x in reversed(c)][:3])"); do
   step "起動 $d"
   xcrun simctl boot "$d" || true
-  if limit 480 xcrun simctl bootstatus "$d" -b >/dev/null; then DEV=$d; break; fi
+  if limit 600 xcrun simctl bootstatus "$d" -b >/dev/null; then DEV=$d; break; fi
+  load
   step "立ち上がらないので次の機種へ"
   limit 60 xcrun simctl shutdown "$d" || true
 done
 [ -n "$DEV" ]
+step "立ち上がった"; load
+[ -z "${DIAG:-}" ] || { for i in 1 2 3 4; do sleep 20; step "待つ"; load; done; }
 step "入れる"
 limit 300 xcrun simctl install "$DEV" build/Build/Products/Debug-iphonesimulator/App.app
 save() { echo "$(xcrun simctl get_app_container "$DEV" "$ID" data)/Library/Application Support/SaveData"; }
@@ -30,6 +36,7 @@ watch_app() {
   for i in $(seq 1 14); do
     sleep 15
     limit 30 xcrun simctl io "$DEV" screenshot --type=jpeg "$OUT/$1_$(printf %02d "$i").jpg" >/dev/null 2>&1 || true
+    step "$1 $i"; load
     if grep -q "\"$2\":" "$(save)/probe" 2>/dev/null; then step "$2 まで進んだ"; break; fi
   done
   cp -R "$(save)" "$OUT/save_$1"

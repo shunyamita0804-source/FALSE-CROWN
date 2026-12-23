@@ -8,7 +8,15 @@
   const out = { errors: [], clicks: [], ua: navigator.userAgent };
   window.addEventListener('error', (e) => out.errors.push(String(e.message || (e.target && (e.target.src || e.target.href)) || e.type)), true);
   window.addEventListener('unhandledrejection', (e) => out.errors.push(`promise: ${e.reason}`));
-  const step = async (name, f) => { try { out[name] = await f(); } catch (e) { out[name] = `ERR ${e}`; } await store.set({ key: 'probe', value: JSON.stringify(out) }); };
+  // 画面の更新が1秒に何回か・各手順が起動から何秒か（重い時に、どこで遅れたかを見る）
+  let frames = 0, since = performance.now();
+  out.time = {};
+  (function tick() { frames++; requestAnimationFrame(tick); })();
+  const step = async (name, f) => {
+    const now = performance.now();
+    out.time[name] = [Math.round(now / 1000), Math.round(frames * 1000 / Math.max(1, now - since))];
+    frames = 0; since = now;
+    try { out[name] = await f(); } catch (e) { out[name] = `ERR ${e}`; } await store.set({ key: 'probe', value: JSON.stringify(out) }); };
 
   // 前に起動した時の分がファイルに残っているか（2 回目の起動で runs が増える）
   await step('runs', async () => {
