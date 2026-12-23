@@ -4,6 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import data from '../src/data/wash_react.json';
 import { NPC_BY_ID, POOL_IDS, type NpcId } from '../src/data/characters';
+import { afterDue } from '../src/core/afterline';
+import { noteOutcome } from '../src/core/afterEvents';
 import { friendOf } from '../src/core/friendship';
 import { mishapAnswer, mishapOpen, mishapTargets, mishapWitness } from '../src/core/life';
 import { newGame } from '../src/core/state';
@@ -152,6 +154,18 @@ describe('中で反応するのは 1 人だけ', () => {
     s.day++;
     expect(laterDue(s, COCO)).toBe(false);
     expect(friendOf(s, COCO)).toBeGreaterThanOrEqual(0);
+  });
+  it('同じ件の一言が続けて2回出ない（「さっき」の後に「あの件は…」が出ない）。ほかの出来事の一言は残る', () => {
+    const s = game();
+    noteOutcome(s, COCO, 'mishap', 'mishap');
+    noteLater(s, COCO);
+    expect(afterDue(s, COCO)).toBeTruthy();
+    laterLine(s, COCO);
+    expect(afterDue(s, COCO)).toBeUndefined();
+    noteOutcome(s, CHLOE, 'kind', 'talk:x');
+    noteLater(s, CHLOE);
+    laterLine(s, CHLOE);
+    expect(afterDue(s, CHLOE)).toBeTruthy();
   });
 });
 

@@ -298,7 +298,9 @@ class AudioManager {
     this.seVol = se;
     this.voiceVol = voice;
     const probe = document.createElement('audio');
-    this.ext = probe.canPlayType('audio/ogg; codecs="vorbis"') ? 'ogg' : 'm4a';
+    // iPhone は ogg を「鳴らせる」と答えるのに、音にする所（decodeAudioData）で失敗し、ボタンなどの効果音が全部鳴らない
+    // （2026-12-24 iOS 26 のシミュレーターで確認）。m4a を鳴らせる端末では m4a を使い、ogg は m4a の無いブラウザだけにする
+    this.ext = probe.canPlayType('audio/mp4; codecs="mp4a.40.2"') ? 'm4a' : 'ogg';
     const unlock = () => this.unlock();
     for (const ev of ['pointerdown', 'keydown', 'touchend', 'click']) window.addEventListener(ev, unlock, { capture: true, passive: true });
     this.predecode(UI_SE.flatMap((n) => [...SE[n]]));

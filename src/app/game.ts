@@ -9,6 +9,7 @@ import { cgBriefing } from '../ui/cgarrival';
 import { fhBriefing } from '../ui/fharrival';
 import { tbBriefing } from '../ui/tbarrival';
 import { wpBriefing } from '../ui/wparrival';
+import { parkBriefing } from '../ui/parkarrival';
 import { LATE_BRIEFING } from '../ui/latearrival';
 import { cqBriefing } from '../ui/cqarrival';
 import { lsBriefing } from '../ui/lsarrival';
@@ -55,6 +56,7 @@ import { t } from '../i18n/i18n';
 import { clampPhaseLeft, CLOCK, clockMinutes, crossed, fmtClock, morningLeft, phaseDuration, lifeSlot } from '../core/clock';
 import { isImplemented } from '../matches/registry';
 import { remarkPair } from '../npc/pairRemarks';
+import { inviteLine } from '../npc/smalltalk';
 import { addInvite, clearSocial, dismissGuest, endInvite, followersOf, INVITE_TIME, isBedroom, observeAttitude, ownerOf, visitVerdict, witnessEntry } from '../npc/social';
 
 /** その日のクラウン・マッチと奈落マッチが両方とも実装済みか */
@@ -268,7 +270,7 @@ export async function eatMeal(invited: CharId[], agreed = false): Promise<void> 
   const r = haveMeal(s, invited, agreed);
   await fade(false, 250);
   Sound.se('confirm');
-  const lines = [r.with.length ? t('meal.with', { names: mealNames(s, r.with), more: '' }) : t('meal.alone')];
+  const lines = [r.with.length ? t('mealev.with', { names: mealNames(s, r.with) }) : t('meal.alone')];
   if (r.declined.length) lines.unshift(t('mealp.declined', { names: mealNames(s, r.declined) }));
   await G.ui.showInspect(lines.join('\n'));
   log(s, t('meal.log'));
@@ -789,6 +791,12 @@ async function knockAt(d: DoorDef): Promise<void> {
 /** 個室を出る時の確認を済ませた（同じ扉の通過で二度聞かない） */
 let leaveChecked = false;
 
+/** 個室への誘いの文（人ごとの言葉。npc/smalltalk.ts） */
+const inviteText = (npc: NpcId, name: string): string => {
+  const line = inviteLine(npc);
+  return line ? t('inviteIn.say', { name, line: lineText(line) }) : t('inviteIn.text', { name });
+};
+
 export function onBrainEvent(e: BrainEvent): void {
   const s = G.state!;
   if (e.type === 'approach' && e.other === 'hero') {
@@ -806,7 +814,7 @@ export function onBrainEvent(e: BrainEvent): void {
     const npc = e.npc;
     const name = shortName(s, npc);
     G.heroBusy = true;
-    void choose(t('inviteIn.title', { name }), h('div', { class: 'col', style: 'gap:8px' }, peopleRow([{ id: npc, state: 'self', label: t('inviteIn.st') }, { id: 'hero' }], 'companion'), h('div', null, t('inviteIn.text', { name }))), [{ label: t('inviteIn.yes'), value: true, kind: 'primary' }, { label: t('inviteIn.no'), value: false }], { cancel: false, pauses: false }).then((ok) => {
+    void choose(t('inviteIn.title', { name }), h('div', { class: 'col', style: 'gap:8px' }, peopleRow([{ id: npc, state: 'self', label: t('inviteIn.st') }, { id: 'hero' }], 'companion'), h('div', null, inviteText(npc, name))), [{ label: t('inviteIn.yes'), value: true, kind: 'primary' }, { label: t('inviteIn.no'), value: false }], { cancel: false, pauses: false }).then((ok) => {
       G.heroBusy = false;
       const a = s.actors[npc];
       if (!ok || !a.alive || !addInvite(s, npc, 'hero')) return;
@@ -1547,6 +1555,10 @@ async function step(s: GameState): Promise<boolean> {
         // ワード・ファントム（DAY8・5 人、docs/wp.md）：大画面で説明 → 演台を置いて、全員が自分の演台へ歩く
         if (!s.match || s.match.id !== 'wp' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, 'wp', aliveIds(s), 'main', mainOpts(s, 'wp')); }
         await wpBriefing(s.match);
+      } else if (mainMatchId(s, s.day) === 'park') {
+        // クラウン・パーク（DAY8・5 人、docs/park.md）：大画面で説明 → 演台を置いて、全員が自分の演台へ歩く
+        if (!s.match || s.match.id !== 'park' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, 'park', aliveIds(s), 'main', mainOpts(s, 'park')); }
+        await parkBriefing(s.match);
       } else if (LATE_BRIEFING[mainMatchId(s, s.day)]) {
         // DAY6 クラウン・バンク（docs/cbank.md）と DAY9〜決勝（docs/late_days.md）：始まりと説明は競技ごとのファイル（ui/<id>arrival.ts）
         const id = mainMatchId(s, s.day);

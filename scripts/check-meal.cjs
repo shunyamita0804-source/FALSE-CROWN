@@ -66,9 +66,21 @@ const { newPhoneContext } = require('./iphone.cjs');
   check('主人公は食卓の席に着いた', after.hero.seat && after.hero.seat.id.startsWith('dining_'), JSON.stringify(after.hero));
   check('誘った 2 人も食卓の席に着いた', after.mates.slice(0, 2).every((m) => m.seat && m.seat.id.startsWith('dining_')), JSON.stringify(after.mates.slice(0, 2)));
   check('誘っていない人は動かない（勝手に集まらない）', !after.mates[2].seat && after.mates[2].pos.x === 36 && after.mates[2].pos.y === 10, JSON.stringify(after.mates[2]));
-  check('結果の文に同じ卓で食事をした', /同じ卓で食事をした/.test(text), text.slice(0, 80));
+  check('結果の文に同じ卓について食事をした', /同じ卓について、食事をした/.test(text), text.slice(0, 80));
   for (let i = 0; i < 4; i++) { const b = page.getByRole('button', { name: /^(次へ|閉じる|OK)$/ }); if (await b.count()) await b.last().tap(); else await page.touchscreen.tap(700, 300); await W(300); if (!(await page.locator('.layer .panel, .dlg-screen').count())) break; }
   await W(600);
+  // 食事の出来事（2026-12-23）：地の文か台詞が続き、人ごとの場面なら返事を 2 つから選ぶ
+  let ev = '', picked = false;
+  for (let i = 0; i < 30; i++) {
+    const st = await page.evaluate(() => ({ busy: window.__fc.layer().modal || !!document.querySelector('.story-box, .dlg-screen'), text: document.querySelector('#ui, body').textContent, opts: [...document.querySelectorAll('.overlay.layer.open button')].map((b) => b.textContent) }));
+    if (st.text.includes('食卓で') && !picked) { ev = st.opts.join('／'); await shot('meal_04b_choice'); picked = true; await page.locator('.overlay.layer.open button').first().tap(); await W(500); continue; }
+    if (!st.busy) break;
+    if (i === 1) await shot('meal_04a_scene');
+    await page.touchscreen.tap(500, 330); await W(350);
+  }
+  check('食事の出来事が起きて、返事を選べる', picked, ev);
+  const fr = await page.evaluate(() => { const s = window.__fc.G.state; return { after: s.life.mealMem?.after.length, used: s.life.mealMem?.used }; });
+  check('場面を使った印と、次の食事の後の最初の一言が残る', fr.after === 1 && fr.used.length === 1, JSON.stringify(fr));
   await shot('meal_04_seated');
   // もう一度
   await page.evaluate(() => { const { G, rooms } = window.__fc; const ins = rooms.dining.inspects.find((i) => i.id === 'dining_buffet'); G.interact({ kind: 'inspect', ins }); });
