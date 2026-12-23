@@ -18,8 +18,9 @@ import { medalIssued, promiseRescue, promised } from '../core/rescue';
 import { G, eatMeal } from '../app/game';
 import { acceptsMeal, canHaveMeal, mealState } from '../app/meal';
 import { afterDue, takeAfter } from '../core/afterline';
-import { canGift, lifeOf, mishapPending, sorryMishap } from '../core/life';
-import { fillLine, giftMenu } from '../app/life';
+import { canGift, itemName, lifeOf, mishapPending, sorryMishap } from '../core/life';
+import { itemIcon } from './fridge';
+import { fillLine, giftLabel, giftMenu } from '../app/life';
 import { playReaction } from '../app/aftermath';
 import { playTalkEvent } from '../app/talkEvents';
 import { playApproachChat, playChatTopic } from '../app/approachChat';
@@ -809,7 +810,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         // 奈落マッチの速報中のリビング：誰を応援しているかの話（ui/cheer.ts）
         ...(!inMatch && !G.strategy && cheerTopicOpen(npc) ? [{ label: t('bcc.topic'), value: 'bcc', icon: topicIc('topic_smalltalk') }] : []),
         // 冷蔵庫から持ってきた品を渡す（1 人に 1 日 1 回。core/life.ts）
-        ...(!inMatch && !G.strategy && canGift(s, npc) ? [{ label: t('life.giftTalk'), value: 'gift' }] : []),
+        ...(!inMatch && !G.strategy && canGift(s, npc) ? [{ label: giftLabel(), value: 'gift' }] : []),
         { label: t('common.cancel'), value: null },
       ];
       const pick = await choose<string | null>(t('topic.title'), t('topic.text'), opts2, { cancel: null, pauses: false });
@@ -1248,7 +1249,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       acts: () => {
         const cause = apologyCause();
         return [
-          ...(canGift(s, npc) ? [{ id: 'gift', label: t('life.giftTalk'), ic: 'cmd_give_piece', why: 'gift', run: giftFlow }] : []),
+          ...(canGift(s, npc) ? [{ id: 'gift', label: giftLabel(), title: lifeOf(s).bag.length === 1 ? itemName(lifeOf(s).bag[0].id) : undefined, pic: lifeOf(s).bag.length === 1 ? itemIcon(lifeOf(s).bag[0].id) : null, ic: 'cmd_give_piece', why: 'gift', run: giftFlow }] : []),
           ...(cause && !s.flags[`sorry:${npc}:${cause}`] ? [{ id: 'sorry', label: t('topic.sorry'), ic: 'topic_apology_normal', why: 'sorry', run: apologize }] : []),
           ...(hadBadDay() && !s.flags[topicKey('cheer')] ? [{ id: 'cheer', label: t('topic.cheer'), ic: 'topic_cheer_normal', why: 'cheer', run: encourage }] : []),
           // 身の上話は、話してくれる時だけ出す（出せない時は置かない）

@@ -10,6 +10,7 @@
  * - 頼まれごと（errand）は、相手に話しかけた時に始まる場面（知らせる・探る・間に入る・話してみる・一緒に声をかける）。
  * 画面と流れは app/talkEvents.ts、台詞は data/talk_events.json。
  */
+import { noteOutcome, noteTalkOutcome } from './afterEvents';
 import data from '../data/talk_events.json';
 import { HIDDEN, NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { ME, SPEECH_STYLE, YOU } from '../npc/speech';
@@ -545,6 +546,8 @@ export function applyTalk(s: GameState, p: TalkPlan, choice: string): TalkResult
   const friend = (d: number, who: NpcId = n) => lifeFriend(s, who, d, `talk:${p.id}:${p.day}:${who}`);
   const pledge = (who: NpcId, note: string) => { if (!pledged(s, 'hero', who)) makePledge(s, 'hero', who, note); out.notes.push(`pledge:${who}`); };
   const tg = p.target as NpcId | undefined;
+  // 次に話しかけた時の最初の一言（core/afterEvents.ts）
+  noteTalkOutcome(s, n, p.id, choice);
   const fx = DATA.events[p.id]?.type === 'job' ? DATA.events[p.id].fx?.[n]?.[choice] : undefined;
   if (fx) {
     reply(choice, fx.e ?? 'normal');
@@ -964,7 +967,7 @@ export function applyTalk(s: GameState, p: TalkPlan, choice: string): TalkResult
       const believed = (hid(n)?.suspicion ?? 5) < 5 || Rng.derive(s.seed, `talkDeny:${p.day}:${n}`).chance(0.35);
       reply(believed ? 'denyOk' : 'denyNo', believed ? 'normal' : 'anger');
       if (believed) { adjustRel(s, n, p.teller!, { trust: -5 }); adjustRel(s, n, 'hero', { like: 3 }); }
-      else { adjustRel(s, n, 'hero', { hostility: 10, trust: -6 }); noteFoe(s, n, true, 'self'); out.notes.push('foes'); }
+      else { adjustRel(s, n, 'hero', { hostility: 10, trust: -6 }); noteFoe(s, n, true, 'self'); out.notes.push('foes'); noteOutcome(s, n, 'rumorBad', 'talk:deny'); }
       break;
     }
     case 'rumor_reached.blame':

@@ -18,7 +18,7 @@ import { day12, face, fieldArt, icon } from './art';
 import { button, closeLayer, h, openLayer, panel, type Layer } from './dom';
 
 /** 画面の側の用事（差し入れ・謝る など）と、下の段の中身 */
-export interface PairItem { id: string; label: string; ic?: string; run: () => void | Promise<void>; /** まとめに書く理由（tp.why.*） */ why?: string }
+export interface PairItem { id: string; label: string; ic?: string; /** カードに出す題と絵（無ければ tp.act の題と ic） */ title?: string; pic?: HTMLElement | null; run: () => void | Promise<void>; /** まとめに書く理由（tp.why.*） */ why?: string }
 export interface PairApi {
   s: GameState;
   npc: NpcId;
@@ -160,7 +160,7 @@ export function createPairTopics(api: PairApi) {
     }
     if (view?.k === 'act') {
       const { it } = view;
-      menu.append(h('div', { class: 'pt-ways' }, wayBtn(t(`tp.act.${it.id}`), `${t(`tp.act.${it.id}.n`)}（${t('tp.free')}）`, () => void runItem(it))), h('div', { class: 'pt-row' }, back()));
+      menu.append(h('div', { class: 'pt-ways' }, wayBtn(it.id === 'gift' ? it.label : t(`tp.act.${it.id}`), `${t(`tp.act.${it.id}.n`)}（${t('tp.free')}）`, () => void runItem(it))), h('div', { class: 'pt-row' }, back()));
       return;
     }
     if (view?.k === 'sub') {
@@ -175,7 +175,7 @@ export function createPairTopics(api: PairApi) {
     // 回数を使い切った後は、回数の要らない用事を前に。それ以外は 急ぐ話題（食い違い・見たこと）→ 気がかり・持ち物 → 噂 の順に並べる
     const cards = [
       ...tps.map((tp) => ({ pri: tp.pri, free: false, el: () => card(tp.tag, tp.title, tp.faces.slice(0, 2).map((x) => face(x, 'pt-face')), () => show({ k: 'topic', tp }), { hot: tp.hot, fresh: !!fresh && !fresh.has(tp.id), disabled: left <= 0 }) })),
-      ...acts.map((it) => ({ pri: it.id === 'sorry' ? 93 : it.id === 'gift' ? 75 : 58, free: true, el: () => card(t(`tp.tag.${{ gift: 'gift', meal: 'meal', personal: 'self' }[it.id] ?? 'act'}`), t(`tp.act.${it.id}.t`), [it.ic ? art(it.ic, 'pt-ic') : face(npc, 'pt-face')], () => show({ k: 'act', it })) })),
+      ...acts.map((it) => ({ pri: it.id === 'sorry' ? 93 : it.id === 'gift' ? 75 : 58, free: true, el: () => card(t(`tp.tag.${{ gift: 'gift', meal: 'meal', personal: 'self' }[it.id] ?? 'act'}`), it.title ?? t(`tp.act.${it.id}.t`), [it.pic ? h('span', { class: 'pt-ic' }, it.pic) : it.ic ? art(it.ic, 'pt-ic') : face(npc, 'pt-face')], () => show({ k: 'act', it })) })),
     ].sort((x, y) => (left <= 0 ? Number(y.free) - Number(x.free) : 0) || y.pri - x.pri);
     const pages = Math.max(1, Math.ceil(cards.length / TOPIC.show));
     page %= pages;
