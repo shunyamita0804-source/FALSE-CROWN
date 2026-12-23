@@ -15,3 +15,5 @@ export { NPC_IDS } from '../data/characters';
 export { homeOf } from '../world/rooms';
 export { genderOf } from '../world/access';
 export { setPathTo, setRouteTo } from '../world/sim';
+export { DRAMA_SCENES, dramaOf, stageOf } from '../core/drama';
+export { devCast, devDrama, dramaHolding } from '../app/drama';

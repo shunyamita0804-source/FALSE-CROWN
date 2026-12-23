@@ -10,13 +10,13 @@ import { Sound } from '../audio/audio';
 import { afterDue, noteAfter } from '../core/afterline';
 import { CLOCK, clockMinutes } from '../core/clock';
 import {
-  applyCall, applyDrama, BARK, callables, ctxOf, DRAMA, DRAMA_DATA, DRAMA_UI, dramaById, dramaOf, dramaSay, dramaText, fadeAccuse, finishDrama, hourOk,
-  inTable, MONICA, nextBark, noteDramaAfter, optionOpen, prepareOption, REX, stageOf, tableLines, todaysDrama, voices, waitLine, WATT, wattStalks, whoIs,
+  lastFallen, applyCall, applyDrama, BARK, callables, COCO, ctxOf, DRAMA, DRAMA_DATA, DRAMA_UI, dramaById, dramaOf, dramaSay, dramaText, fadeAccuse, finishDrama, hourOk,
+  inTable, MONICA, nextBark, noteDramaAfter, optionOpen, prepareOption, REX, REX_TARGETS, stageOf, tableLines, todaysDrama, voices, waitLine, WATT, wattStalks, whoIs,
   type DramaCtx, type DramaLine, type DramaScene, type DramaStage, type PlayLine,
 } from '../core/drama';
 import { heroWing, pairTime, wingNpcs } from '../core/lifeScenes';
 import { markCircle } from '../core/nightCircle';
-import { shortName } from '../core/state';
+import { aliveNpcs, shortName } from '../core/state';
 import type { Actor, GameState } from '../core/types';
 import { NPC_BY_ID, type NpcId } from '../data/characters';
 import { t } from '../i18n/i18n';
@@ -526,13 +526,53 @@ function barkTick(s: GameState, dt: number): void {
   }
 }
 
-/** 開発メニュー・点検用：その場面をいますぐの場面にする */
-export function devStage(s: GameState, st: DramaStage): void {
+// ---------------- 開発メニュー・点検用 ----------------
+
+/** その場面に要る顔ぶれ（役は候補の先頭。pick で別の人にずらす） */
+export function devCast(id: string, pick = 0): { sc: DramaScene; vars: Record<string, NpcId>; need: NpcId[] } {
+  const sc = dramaById(id)!;
+  const vars: Record<string, NpcId> = {};
+  for (const [r, def] of Object.entries(sc.roles ?? {})) {
+    const pool: readonly NpcId[] = def.from ?? (def.by === 'wv' || (def.by === 'keep' && id[0] === 'W') ? [COCO, MONICA] : REX_TARGETS.filter((n) => !def.not?.includes(n)));
+    const open = pool.filter((n) => !Object.values(vars).includes(n));
+    vars[r] = open[pick % open.length];
+  }
+  if (sc.kind === 'visit') vars.HO = DRAMA_DATA.scenes.find((q) => q.options.some((o) => o.fx?.some((f) => f[0] === 'visit' && f[1] === id)))!.when!.from![0] as NpcId;
+  vars.V ??= COCO;
+  const need = [...(sc.kind === 'visit' ? [vars.HO] : stageOf(sc, vars)), ...Object.values(vars), ...(sc.when?.needs ?? []).map((n) => whoIs(n, vars)!), ...(sc.id[0] === 'W' ? [WATT] : []), ...(sc.id[0] === 'M' ? [MONICA] : [])];
+  return { sc, vars, need: [...new Set(need)] };
+}
+
+/** その場面をいますぐの場面にして、主人公を同じ部屋に立たせる（部屋の場面は、誘いを受けて待っている所から） */
+export function devDrama(s: GameState, id: string, pick = 0): void {
+  const { sc, vars, need } = devCast(id, pick);
+  const wing = heroWing(s);
   const d = dramaOf(s);
-  d.today = st;
-  d.extra = undefined;
-  d.visit = undefined;
+  for (const n of need) { s.actors[n].alive = true; s.actors[n].house = wing; }
+  if (sc.when?.lover) s.lover = { ...s.lover, id: vars.L, missed: {}, solved: [], seen: [] } as GameState['lover'];
+  if (sc.when?.fallen) {
+    // 落ちた人の席の場面：まだ誰も落ちていなければ、顔ぶれの外の一人を落ちたことにする
+    const gone = lastFallen(s) ?? aliveNpcs(s).find((n) => !need.includes(n));
+    if (gone) { s.actors[gone].alive = false; s.actors[gone].eliminatedDay ??= Math.max(1, s.day - 1); vars.D = gone; }
+  }
+  if (sc.id === 'H1b') d.guess = { kind: 'team', day: s.day, n: 1 };
   d.slotDay = s.day;
   d.endAt = undefined;
+  d.extra = d.today = undefined;
   held.clear();
+  if (sc.kind === 'visit') {
+    placeIn(s, vars.HO, homeOf(s, vars.HO));
+    placeIn(s, 'hero', 'living_hallway', doorFront(s, vars.HO) ?? undefined);
+    addInvite(s, vars.HO, 'hero', DRAMA.visitWait);
+    d.visit = { id, npc: vars.HO, vars, until: s.simTime + DRAMA.visitWait, day: s.day };
+    return;
+  }
+  const room = (wing === 'prison' ? sc.rooms.P : sc.rooms.L)?.[0] ?? 'dining';
+  d.today = { day: s.day, id, wing, room, vars, slot: true, told: true, since: s.day - 1 };
+  const main = stageOf(sc, vars);
+  const home = Object.entries(sc.with ?? {}).find(([, h]) => h === 'home');
+  const spot = home ? doorFront(s, whoIs(home[0], vars)!) ?? undefined : undefined;
+  if (home) placeIn(s, whoIs(home[0], vars)!, homeOf(s, whoIs(home[0], vars)!));
+  for (const n of main) placeIn(s, n, room, spot);
+  placeIn(s, 'hero', room, { x: s.actors[main[0]].pos.x + 2, y: s.actors[main[0]].pos.y + 1 });
 }

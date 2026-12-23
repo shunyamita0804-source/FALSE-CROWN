@@ -11,7 +11,8 @@ import {
   applyCall, applyDrama, castScene, ctxOf, DRAMA, DRAMA_DATA, DRAMA_SCENES, dramaById, dramaInviteToday, dramaOf, dramaSay, dramaText, dramaTurn, fadeAccuse, finishDrama, inTable, MONICA, nextBark, noteDramaAfter,
   optionOpen, prepareOption, queueDrama, REX, REX_TARGETS, stageOf, tableLines, todaysDrama, voices, WATT, wattStalks, type DramaCtx, type DramaScene, type DramaStage, type PlayLine,
 } from '../src/core/drama';
-import { heroWing, pairTime, todaysPair, wingNpcs } from '../src/core/lifeScenes';
+import { heroWing, PAIR_SCENES, pairTime, todaysPair, wingNpcs, type PairScene } from '../src/core/lifeScenes';
+import { noteSceneAfter, SCENE_AFTER, sceneAfterRow } from '../src/core/sceneAfter';
 import { rel } from '../src/core/state';
 import { drawDailyMains } from '../src/core/lineup';
 import { FIRST_LOCKED_IDS } from '../src/core/castUnlock';
@@ -34,6 +35,7 @@ function game(seed: number, need: NpcId[], gender: 'm' | 'f', wing: 'living' | '
 }
 /** 絵が無い表情（通常の顔に置き換わる） */
 const noFace = new Set<string>();
+const membersIn = (sc: PairScene): NpcId[] => sc.members ?? [sc.a!, sc.b!];
 const BAD = /[{}\[\]|]|undefined|NaN/;
 function check(lines: PlayLine[], tag: string): void {
   for (const l of lines) {
@@ -327,5 +329,43 @@ describe('仕組み', () => {
     expect(dramaTurn(s)).toEqual({ trouble: true, mustGood: false });
     expect(heroWing(s)).toBe('living');
     expect(castScene(s, dramaById('R1')!, {}, Rng.derive(1, 'x'))?.V).toBeTruthy();
+  });
+});
+
+describe('既存の出来事の後の最初の一言（data/scene_after.json）', () => {
+  const GONE = ['npc_08_dojima', 'npc_12_kuze'];
+  const DAY = /昨日|今朝|さっき|ゆうべ|おととい|きのう/;
+  it('今の顔ぶれの全部の選択肢に一言があり、その場にいた人が言う。絵が無い表情・日の言葉・印の残りが無い', () => {
+    const bad: string[] = [];
+    let n = 0;
+    for (const sc of PAIR_SCENES) {
+      const mem = membersIn(sc);
+      if (mem.some((x) => GONE.includes(x))) continue;
+      for (const [prison, opts] of [[false, sc.options], [true, sc.prison?.options]] as const) {
+        opts?.forEach((o, i) => {
+          const row = sceneAfterRow(sc.id, prison, i);
+          if (!row) { if (!o.later) bad.push(`${sc.id} ${i} 無い`); return; }
+          n++;
+          if (!mem.includes(row[0])) bad.push(`${sc.id} ${i} 話す人`);
+          if (row[2] !== 'normal' && !existsSync(`public/assets/characters/${row[0]}/portrait_${row[2]}.webp`)) bad.push(`${sc.id} ${i} 表情 ${row[0]}:${row[2]}`);
+          if (DAY.test(row[1]) || BAD.test(row[1])) bad.push(`${sc.id} ${i} ${row[1]}`);
+        });
+      }
+    }
+    for (const id of POOL_IDS) expect(SCENE_AFTER.pool[id], id).toBeTruthy();
+    expect(bad).toEqual([]);
+    expect(n).toBeGreaterThan(680);
+  });
+  it('選ぶと一言が残る。自分の一言（later）がある人には重ねない。嫌な思いをした人は気まずい一言', () => {
+    const s = game(5, ['npc_03_kurose', REX], 'm');
+    const sc = PAIR_SCENES.find((x) => x.id === 'pair_coco_rex')!;
+    noteSceneAfter(s, sc.id, false, membersIn(sc), 0, sc.options[0]);
+    expect(afterDue(s, 'npc_03_kurose')?.lines[0][0]).toContain('ありがとう');
+    expect(afterDue(s, REX)?.tone).toBe('awkward');
+    const w = PAIR_SCENES.find((x) => x.options.some((o) => o.later && membersIn(x).includes(o.later.s)))!;
+    const k = w.options.findIndex((o) => o.later && membersIn(w).includes(o.later.s));
+    const g = game(6, membersIn(w), w.hero ?? 'm');
+    noteSceneAfter(g, w.id, false, membersIn(w), k, w.options[k]);
+    expect(afterDue(g, w.options[k].later!.s)).toBeUndefined();
   });
 });

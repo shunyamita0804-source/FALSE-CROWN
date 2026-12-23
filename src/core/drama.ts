@@ -22,7 +22,7 @@ import { heroWing, pairTime, PREDICT_KINDS, scenesOf, troubledNpc, wingNpcs, typ
 import { mainOf } from './lineup';
 import { loverOf } from './lover';
 import { Rng } from './rng';
-import { adjustRel, aliveNpcs, rel, transfer } from './state';
+import { adjustRel, rel, transfer } from './state';
 import type { GameState } from './types';
 
 export const WATT: NpcId = 'npc_24_watt';
@@ -243,7 +243,7 @@ export function dramaText(s: GameState, t: string, x: DramaCtx): string {
 /** 絵の無い表情の代わり（通常の顔に戻ると、泣く・笑う場面で気持ちが消えるため） */
 const FACE_ALT: Partial<Record<string, string[]>> = {
   npc_03_kurose: ['resolve', 'sp_flustered'], npc_05_shiraishi: ['sp_flustered'], npc_06_kiryu: ['cry', 'laugh', 'resolve'],
-  npc_07_tachibana: ['cry', 'laugh'], npc_09_asahina: ['laugh', 'resolve'],
+  npc_07_tachibana: ['cry', 'laugh', 'resolve'], npc_09_asahina: ['laugh', 'resolve'],
 };
 const ALT: Record<string, string> = { cry: 'sad', laugh: 'smile', resolve: 'normal', sp_flustered: 'surprise' };
 const faceOf = (who: string, e?: string): string | undefined => (e && FACE_ALT[who]?.includes(e) ? ALT[e] : e);

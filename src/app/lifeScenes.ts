@@ -8,6 +8,7 @@
  */
 import { zukanSee } from './zukan';
 import { dramaHolding, dramaTick } from './drama';
+import { noteSceneAfter } from '../core/sceneAfter';
 import { dueCinChat } from '../core/cin_social';
 import { G } from './game';
 import { fillLine, toStory } from './life';
@@ -280,6 +281,7 @@ async function pairScene(): Promise<void> {
     const o = sc.options[pick];
     await G.ui.playStory(toStory(castLines([...o.lines, ...(sc.post ?? [])], st.a, st.b)));
     finishPair(s, st, o);
+    noteSceneAfter(s, sc0.id, heroWing(s) === 'prison', membersOf(st), pick, o); // 次に話した時の最初の一言
     zukanSee(`pair:${sc0.fam ?? sc0.id}`);
     const ex = applyPairExtras(s, st, { ...sc, predictEcho: sc0.predictEcho }, o);
     if (ex.min) spendTime(s, ex.min);

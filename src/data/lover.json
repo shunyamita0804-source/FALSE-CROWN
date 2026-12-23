@@ -1084,7 +1084,7 @@
   "npc_24_watt": {
    "partner": false,
    "needSeen": "night_watt_3",
-   "needFlag": "watt_stopfollow",
+   "needFlag": "dr_w7",
    "needFlagUnless": [
     "npc_03_kurose",
     "npc_09_asahina"

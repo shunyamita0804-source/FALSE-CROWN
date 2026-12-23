@@ -36,6 +36,8 @@ import { talkOf, todaysTalk } from '../core/talkEvents';
 import { tourKey } from '../core/tour';
 import { tvOf } from '../core/tvshow';
 import { EXTRA_SCENES, sceneMembers, scenesOf } from '../core/lifeScenes';
+import { DRAMA_SCENES } from '../core/drama';
+import { devCast as dramaCast, devDrama } from '../app/drama';
 import { CLOCK } from '../core/clock';
 import { CONFIG, scheduleFor } from '../data/config';
 import { t } from '../i18n/i18n';
@@ -63,6 +65,7 @@ let castForce: string[] | null = null;
 let genderForce: 'm' | 'f' | null = null;
 /** 2026-12-16 の色恋と共同生活の出来事：開発メニューで選んでいる番号 */
 let pairPick = 0;
+let dramaPick = 0;
 function devCast(): { cast?: string[]; castMode?: 'random' | 'default' } {
   if (castForce) return { cast: castForce };
   const v = (() => { try { return localStorage.getItem('fc_dev_cast'); } catch { return null; } })();
@@ -659,6 +662,24 @@ export function devMenu(): Promise<GameState | null> {
       placeIn(s, 'hero', room);
       done(s);
     };
+    /** 2026-12-23 の揉め事と良い出来事（data/drama_1223.json。app/drama.ts devDrama）：DAY2 の夜、その場面をすぐ始める */
+    const dramaCase = async (id: string, wing: 'living' | 'prison', pick = 0) => {
+      const { sc, need } = dramaCast(id, pick);
+      castForce = [...need, ...POOL_IDS.filter((n) => !need.includes(n))].slice(0, 11);
+      genderForce = sc.when?.hero ?? null;
+      let s: GameState | null = null;
+      try { s = await wingDay2('night', wing); } finally { castForce = null; genderForce = null; }
+      if (!s) return;
+      if (sc.when?.hero) { s.hero.gender = sc.when.hero; setHeroGender(sc.when.hero); }
+      if (sc.time === 'wear') s.phaseLeft = (CLOCK.curfew - (CLOCK.nightwear + 30)) * 1000;
+      s.flags[`arrow:${wing}`] = true;
+      s.flags[`outNight:${s.day}`] = true;
+      const c = scenesOf(s);
+      c.trouble = { day: s.day, npc: need[0], room: 'dining', done: true, told: true };
+      c.staged = { day: s.day, key: 'dev', id: 'dev', a: need[0], b: need[0], wing, room: 'dining', done: true, told: true };
+      devDrama(s, id, pick);
+      done(s);
+    };
     /** 夜の部屋着（v0.152.0 の歩く小さい絵）：DAY2 の夜、生活棟のリビングと食堂に全員を集める。half＝21:05、浴びた人の半分だけ部屋着／all＝21:40、全員部屋着 */
     const nightWearCase = async (kind: 'half' | 'all') => {
       const s = await wingDay2('night', 'living');
@@ -972,6 +993,13 @@ export function devMenu(): Promise<GameState | null> {
               b('◀', () => { pairPick--; render(); }),
               b(`${sc.title ?? sc.id}（${who}${sc.hero ? `・主人公${sc.hero === 'm' ? '男' : '女'}` : ''}${sc.night ? '・夜' : ''}）を始める`, () => void pairCase(sc.id)),
               b('▶', () => { pairPick++; render(); }));
+          })(),
+          // 2026-12-23 の揉め事と良い出来事。◀ ▶ で選び、棟を選んで始める
+          (() => {
+            const n = DRAMA_SCENES.length, i = ((dramaPick % n) + n) % n, sc = DRAMA_SCENES[i];
+            const go = (w: 'living' | 'prison') => b(`${sc.id} ${sc.title}${sc.when?.hero ? `（主人公${sc.when.hero === 'm' ? '男' : '女'}）` : ''}${w === 'prison' ? '・奈落棟' : ''}を始める`, () => void dramaCase(sc.id, w));
+            return row(tag('仮'), h('small', { class: 'dim' }, `揉め事と良い出来事 ${i + 1}/${n}`), b('◀', () => { dramaPick--; render(); }),
+              ...(sc.kind === 'visit' || sc.rooms.L ? [go('living')] : []), ...(sc.rooms.P ? [go('prison')] : []), b('▶', () => { dramaPick++; render(); }));
           })(),
           row(tag('仮'), h('small', { class: 'dim' }, '夜'), b('ナイト・ブラフ', () => void nightCase('bluff')), b('直談判（奈落棟）', () => void nightCase('petition')), b('深夜ラジオ', () => void nightCase('radio')), b('ナイト・ブラフ・代わりの人', () => void nightCase('bluff', true)), b('直談判・代わりの人', () => void nightCase('petition', true)), b('深夜ラジオ・代わりの人', () => void nightCase('radio', true)))),
         // DAY4 ラスト・サバイバル・DAY5 フォールス・ハンドは 2026-12-13 本人の指示で本編入り（docs/ls.md・docs/fh.md）
