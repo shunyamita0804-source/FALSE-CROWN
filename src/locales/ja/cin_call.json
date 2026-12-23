@@ -260,5 +260,17 @@
   "chat.otherStart.cold@stern": "始まれば分かる",
   "chat.otherStart.cold@lady": "さあ、どうかしら。始まれば分かるわ",
   "chat.otherStart.cold@elder": "どうだろうね。始まれば分かることだ",
-  "cin.title.nextShow": "次：答えの開示"
+  "cin.title.nextShow": "次：答えの開示",
+  "cin.fl.rethink.0@polite": "待ってください。今のヒントも合わせると、「{text}」の方が合うと思います",
+  "cin.fl.rethink.0@stern": "待て。今のヒントも合わせると、「{text}」の方が合う",
+  "cin.fl.rethink.0@lady": "待って。今のヒントも合わせると、「{text}」の方が合うと思うわ",
+  "cin.fl.rethink.0@elder": "待ってくれるかな。今のヒントも合わせると、「{text}」の方が合うと思う",
+  "cin.fl.rethink.1@polite": "考え直しました。届いたヒントを全部当てはめると「{text}」になります",
+  "cin.fl.rethink.1@stern": "考え直した。届いたヒントを全部当てると「{text}」だ",
+  "cin.fl.rethink.1@lady": "考え直したわ。届いたヒントを全部当てはめると「{text}」になるの",
+  "cin.fl.rethink.1@elder": "考え直したよ。届いたヒントを全部当てはめると「{text}」になる",
+  "cin.fl.rethink.2@polite": "ごめんなさい、前言撤回です。「{text}」じゃないでしょうか",
+  "cin.fl.rethink.2@stern": "前言は撤回する。「{text}」だ",
+  "cin.fl.rethink.2@lady": "ごめんなさい、前言撤回。「{text}」じゃないかしら",
+  "cin.fl.rethink.2@elder": "すまない、前言撤回だ。「{text}」ではないかな"
 }

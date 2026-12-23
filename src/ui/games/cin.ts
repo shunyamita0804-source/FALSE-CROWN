@@ -11,7 +11,8 @@ import { Sound } from '../../audio/audio';
 import { buildCtx } from '../../core/runner';
 import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
-import { CIN, cinOpinion, cinPrivateChat, cinTeamOf, fallbackAlloc, lanePoints, lenFits, norm, OBJECT_REASONS, STAGES, type CinCand, type CinLog, type CinMove, type CinSight, type CinState, type CinTeam, type CinView, type TeamId } from '../../matches/cin';
+import { CIN, cinOpinion, cinPrivateChat, cinTeamOf, cinView, fallbackAlloc, lanePoints, lenFits, norm, OBJECT_REASONS, STAGES, type CinCand, type CinLog, type CinMove, type CinSight, type CinState, type CinTeam, type CinView, type TeamId } from '../../matches/cin';
+import { nestQ } from '../../core/cin_brain';
 import { face } from '../art';
 import { tn } from '../../npc/speech';
 import { getLang } from '../../i18n/i18n';
@@ -143,8 +144,12 @@ function chatLines(v: CinView, ui: MatchUi): HTMLElement[] {
   const other = (who: CharId, seed: string): CharId | null => { const xs = npcs.filter((m) => m !== who); return xs.length ? xs[hashN(seed) % xs.length] : null; };
   const out: HTMLElement[] = [];
   const say = (who: CharId | null, text: string, cls = 'fl') => { if (who) out.push(bubble(v, ui, who, text, cls)); };
-  const nLetters = [...v.mask].filter((c) => c !== ' ').length;
+  // 台詞の文字数・ヒントは、その発言の時の答えの物（見ている答えを切り替えても、過去の発言の文が変わらないように）
+  const lenOf = (lane?: number) => v.lanes[lane ?? 0]?.len ?? [...v.mask].filter((c) => c !== ' ').length;
   let lastStage = 0;
+  /** 相談が止まっている間の「考えさせて」は 1 回だけ出す */
+  let lull = false;
+  const hintAt = (lane: number, stage: number) => (lane === v.lane ? v : cinView(ui.slot.state as CinState, v.self as CharId, lane)).hints[stage - 1] ?? '';
   const said = ((ui.local as Local).said ?? []).filter((x) => x.q === undefined || x.q === v.qIndex);
   // 答えが 3 つの時：発言に①②③の札を付け、見ている答え以外の発言は薄く（2026-12-04 本人了承「1 本の欄＋①②③の小札・選んでいる答えを強調」）
   const multi = v.lanes.length > 1;
@@ -160,13 +165,14 @@ function chatLines(v: CinView, ui: MatchUi): HTMLElement[] {
     try { entry(e, i); } finally { markLane(from, LANE_KINDS.has(e.kind) ? e.lane : undefined); }
   });
   function entry(e: CinView['log'][number], i: number): void {
-    const seed = `${v.qid}:${e.stage}:${i}`;
+    const seed = `q${v.qIndex}:${e.stage}:${i}`;
+    if (e.kind !== 'pass') lull = false;
     if (e.stage !== lastStage) {
       lastStage = e.stage;
       out.push(h('div', { class: 'cin-sep' }, t('cin.stageSep', { st: e.stage })));
       // 段階の始まり：誰かが伏せ字とヒントについて一言
       const opener = npcs.length ? npcs[hashN(`${seed}:o`) % npcs.length] : null;
-      say(opener, fl('start', opener ?? 'hero', `${seed}:s`, { n: nLetters, hint: v.hints[e.stage - 1] ?? '' }));
+      say(opener, fl('start', opener ?? 'hero', `${seed}:s`, { n: lenOf(e.lane), hint: nestQ(hintAt(e.lane ?? 0, e.stage)) }));
     }
     // 台詞の中の名前は、主人公も本当の名前で呼ぶ（「あなたさん」にしない）
   const name = (x: CharId) => ui.name(x);
@@ -174,7 +180,7 @@ function chatLines(v: CinView, ui: MatchUi): HTMLElement[] {
     if ((e.kind === 'propose' || e.kind === 'support') && e.reason === 'rethink' && e.who !== v.self) say(e.who, fl('rethink', e.who, `${seed}:rt`, { text: e.kind === 'propose' ? e.text ?? '' : candText(e.cid, e.text) }));
     if (e.kind === 'propose') {
       out.push(bubble(v, ui, e.who, h('span', null, laneTag(v, e.lane), e.prev ? t('cin.chat.swap', { prev: e.prev, text: e.text ?? '' }) : t('cin.chat.propose', { text: e.text ?? '' }), ' ', confDots(e.conf ?? 1))));
-      if (hashN(seed) % 10 < 7) { const r = other(e.who, seed); say(r, fl('prop', r ?? 'hero', seed, { text: e.text ?? '', name: name(e.who), n: nLetters })); }
+      if (hashN(seed) % 10 < 7) { const r = other(e.who, seed); say(r, fl('prop', r ?? 'hero', seed, { text: e.text ?? '', name: name(e.who), n: lenOf(e.lane) })); }
     } else if (e.kind === 'support') {
       out.push(bubble(v, ui, e.who, h('span', null, laneTag(v, e.lane), t('cin.chat.support', { text: candText(e.cid, e.text) }), ' ', confDots(e.conf ?? 1))));
       if (hashN(seed) % 10 < 3) { const r = other(e.who, seed); say(r, fl('sup', r ?? 'hero', seed, { text: candText(e.cid, e.text), name: name(e.who) })); }
@@ -246,8 +252,9 @@ function chatLines(v: CinView, ui: MatchUi): HTMLElement[] {
       const byName = e.text === 'majority' ? (e.who === v.self ? t('cin.me') : name(e.who)) : '';
       out.push(h('div', { class: 'cin-sep gold' }, splitHowText(e.text ?? 'fallback', byName, Number(e.info) || 0, e.info === 'late')));
       if (v.split?.final) out.push(splitAllocEl([v.self as CharId, ...v.mates], v.split.final, (id) => ui.name(id), v.self as CharId));
-    } else if (e.kind === 'pass' && e.who !== v.self && e.text !== 'out' && hashN(seed) % 10 < 5) {
-      out.push(bubble(v, ui, e.who, fl('pass', e.who, seed, { n: nLetters }), 'fl'));
+    } else if (e.kind === 'pass' && e.who !== v.self && e.text !== 'out' && !lull && hashN(seed) % 10 < 5) {
+      lull = true;
+      out.push(bubble(v, ui, e.who, fl('pass', e.who, seed, { n: lenOf(e.lane) }), 'fl'));
     } else if (e.kind === 'fix') {
       // 暫定で決まった（2026-12-05 本人の進行案 v2）：区切りの 1 行と、次に取り組む答え
       const ln = laneName(e.lane ?? 0, v.lanes[e.lane ?? 0]?.len ?? 0);
@@ -287,7 +294,7 @@ export function splitChat(v: CinView, ui: MatchUi): HTMLElement[] {
   const out: HTMLElement[] = [];
   v.log.forEach((e, i) => {
     if (e.kind !== 'offer' && e.kind !== 'agree' && e.kind !== 'reject') return;
-    const seed = `${v.qid}:${e.stage}:${i}`;
+    const seed = `q${v.qIndex}:${e.stage}:${i}`;
     const tone = (e.text ?? 'fair') as string;
     const prev = v.log[i - 1];
     const counter = e.kind === 'offer' && prev?.kind === 'reject' && prev.who === e.who;

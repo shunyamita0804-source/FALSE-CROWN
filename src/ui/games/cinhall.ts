@@ -21,7 +21,7 @@ import { agreeNeed, allSent, CIN_LETTER_COST, sureCount, clueFits, cinLaneQuesti
 import { applyGrill, grillAnswer, heroAnswer, type GrillOutcome, type GrillTone } from '../../core/cin_grill';
 import { npcOut, planDebate, resolveOut, sparks, type Debate, type DebateLine, type DebateOut } from '../../core/cin_debate';
 import { buildCtx } from '../../core/runner';
-import { brainstorm } from '../../core/cin_brain';
+import { brainstorm, nestQ } from '../../core/cin_brain';
 import { murmur } from '../../core/cin_murmur';
 import { errandOutcome } from '../../core/cin_errand';
 import { askOdds, knockNo, knockNoKey, knockOdds } from '../../core/cin_call';
@@ -951,6 +951,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       if (e.kind !== 'fix' || e.team !== tm.id || e.q !== S.qi) continue;
       const v = eng.view(slot.state, 'hero') as CinView;
       const next = v.allPicked ? t('cin.fixToastAll') : t('cin.fixToastNext', { lane: laneName(v.cur, v.lanes[v.cur]?.len ?? 0) });
+      Sound.se('rank');
       toast(`${t('cin.fixToast', { lane: laneName(e.lane ?? 0, v.lanes[e.lane ?? 0]?.len ?? 0), text: e.text ?? '' })}${next}`, 'info', 3600);
     }
     fixSeen = S.log.length;
@@ -1866,7 +1867,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const warmLines = (tm: TeamId, mates: NpcId[]): [NpcId, string][] => {
     const S = st();
     const v = eng.view(slot.state, 'hero') as CinView;
-    const hint = S.stage >= 1 ? (v.hints[S.stage - 1] ?? v.hints[v.hints.length - 1] ?? '') : '';
+    const hint = nestQ(S.stage >= 1 ? (v.hints[S.stage - 1] ?? v.hints[v.hints.length - 1] ?? '') : '');
     const n = [...v.mask].filter((c) => c !== ' ').length;
     const order = [...mates].sort((a, b) => hash(`${a}#w${S.qi}`) - hash(`${b}#w${S.qi}`));
     const a = order[0];
@@ -2007,12 +2008,17 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
    * 最初の案が出るまでのつぶやき（2026-12-16 本人。core/cin_murmur.ts）：連想の話の後、その答えで最初の案が出るまで、
    * 「範囲広いよね」「ん〜〇〇かなあ」をぽつぽつ言う。主人公のチームだけ・NPC の手には関わらない
    */
-  const mm = { key: '', idx: 0, next: 0, used: [] as string[], kinds: [] as string[] };
+  const mm = { key: '', idx: 0, next: 0, used: [] as string[], kinds: [] as string[], moves: -1, quiet: 0 };
   const murmurTick = (tm: CinState['teams'][number], room: string, mates: NpcId[]) => {
     const S = st();
     const cur = tm.cur ?? 0;
     if (tm.lanes[cur]?.pick || tm.lanes[cur]?.status !== 'solving') return;
-    if (tm.cands.some((c) => c.lane === cur && c.stage === S.stage)) return;
+    // 案が出た後も、相談が 12 秒止まったら、案とは別の言葉をぽつぽつ言う（黙ったまま時間が過ぎないように）
+    const has = tm.cands.filter((c) => c.lane === cur);
+    const lull = has.some((c) => c.stage === S.stage);
+    const moves = S.log.filter((e) => e.team === tm.id && e.kind !== 'pass').length;
+    if (moves !== mm.moves) { mm.moves = moves; mm.quiet = clk; }
+    if (lull && clk - mm.quiet < 12_000) return;
     const end = brainEnd.get(tm.id) ?? 0;
     if (clk < end + 2500 || talkQ.some((x) => x.room === room)) return;
     const key = `${S.qi}:${S.stage}:${cur}`;
@@ -2020,6 +2026,12 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (clk < mm.next) return;
     const here = mates.filter((m) => s.actors[m]?.alive && s.actors[m].pos.room === room && !stepOutNow(S, m));
     if (!here.length) return;
+    if (lull) {
+      for (const c of has) if (!mm.used.includes(c.text)) mm.used.push(c.text);
+      // もう案は出ているので「そろそろ誰か案を」は言わない・始まりの一言もやり直さない
+      if (!mm.kinds.includes('soon')) mm.kinds.push('soon');
+      mm.idx = Math.max(1, mm.idx);
+    }
     const v = cinView(S, here[0], cur);
     const n = [...v.mask].filter((c) => c !== ' ').length;
     const hints = v.hints.filter((x): x is string => !!x);
@@ -2035,7 +2047,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       at += 3800 + Math.min(2400, [...text].length * 50);
     }
     // 次まで 7〜10 秒（読む時間を取る。2026-12-06 本人「チャットが早すぎて追いつかない」）
-    mm.next = at + 3500 + (hash(`${key}:${mm.idx}:gap`) % 4) * 1000;
+    mm.next = at + (lull ? 7000 : 3500) + (hash(`${key}:${mm.idx}:gap`) % 4) * 1000;
   };
   /** 考える時間の長さ：答えに取りかかった時は長め、新しいヒントの時は短め（cin.json npc.thinkSeconds） */
   const thinkMs = (id: TeamId) => {
@@ -2048,7 +2060,8 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const thinkLine = (tm: CinState['teams'][number], room: string, mates: NpcId[]) => {
     const S = st();
     const k = `${S.qi}:${S.stage}:${tm.cur ?? 0}`;
-    if (thinkSaid.has(k) || clk - (brainEnd.get(tm.id) ?? 0) < 6000) return;
+    // 最終ラウンドは、もう次のヒントが無い（「ヒントをもう少し見たい」と言わない）
+    if (S.stage >= STAGES || thinkSaid.has(k) || clk - (brainEnd.get(tm.id) ?? 0) < 6000) return;
     thinkSaid.add(k);
     const here = mates.filter((m) => s.actors[m]?.alive && s.actors[m].pos.room === room);
     if (!here.length) return;
@@ -2213,6 +2226,12 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       if (clk < x.at) continue;
       talkQ.splice(i, 1);
       if (!s.actors[x.who]?.alive) continue;
+      // 会議室の話：席を外した人は続きを話さない。もう決まった答え・終わったラウンドの話も出さない
+      if (isMeetingRoom(x.room)) {
+        if (s.actors[x.who].pos.room !== x.room || st().show || phase() !== 'answer') continue;
+        const tm = cinTeamOf(st(), x.who);
+        if (x.lane !== undefined && tm && (tm.status !== 'solving' || (tm.cur ?? 0) !== x.lane)) continue;
+      }
       if (s.actors.hero.pos.room === x.room) say(s, x.who, x.text, 3200);
       chatSay(x.who, x.text, x.lane);
     }
@@ -2301,7 +2320,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
           const v2 = eng.view(slot.state, m2) as CinView;
           const op = cinOpinion(v2, buildCtx(s, m2, slot.id, rngOf(s)));
           const n = [...v2.mask].filter((c) => c !== ' ').length;
-          const hint = v2.hints[v2.hints.length - 1] ?? '';
+          const hint = nestQ(v2.hints[v2.hints.length - 1] ?? '');
           const k = op ? hash(`${m2}:${S.qi}:${S.stage}:${S.round}:k`) % 4 : 3 + (hash(`${m2}:${S.round}`) % 3);
           talkQ.push({ at: clk + 3600, who: m2, text: tn(`cin.muse.${k}`, m2, { text: op?.text ?? '', hint, n }), room, ...(v2.lanes.length > 1 ? { lane: v2.lane } : {}) });
         }

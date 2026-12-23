@@ -522,6 +522,16 @@ function setCur(s: CinState, tm: CinTeam, lane: number): void {
   if (s.focus) for (const m of tm.members) delete s.focus[m];
 }
 /** 相談の手番：答えているチームの人（と、受付室で他チームに話せる、もう答え終えたチームの人は 1 巡目だけ） */
+/** そのチームの相談が止まってから、もう見送りを記録したか */
+function passedInLull(s: CinState, tm: CinTeam, p: CharId): boolean {
+  for (let i = s.log.length - 1; i >= 0; i--) {
+    const e = s.log[i];
+    if (e.team !== tm.id) continue;
+    if (e.kind !== 'pass' || e.q !== s.qi || e.stage !== s.stage) return false;
+    if (e.who === p) return true;
+  }
+  return false;
+}
 function talkers(s: CinState): CharId[] {
   const out = solving(s).flatMap((x) => x.members);
   if (O.crossTalk === 'desk' && s.round === 1) for (const x of s.teams) if (x.status !== 'solving') out.push(...x.members);
@@ -2397,7 +2407,8 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
       } else if (m.t === 'xtell') {
         s.tips.push({ q: s.qi, stage: s.stage, lane: laneOfMove(m), from: p, to: m.to, text: m.text.trim(), ...(holdWords(s, p, m.to) ? { held: true } : {}), ...toldAs(s, tm, p, m) });
       }
-      if (m.t === 'pass' && tm.status === 'solving') s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'pass', ...(stepOutNow(s, p) ? { text: 'out' } : {}) });
+      // 見送りは、次に誰かが動くまで 1 人 1 回だけ記録する（会場の時間は巡に上限が無く、行き詰まると「考えさせて」が何十行も並んでいた）
+      if (m.t === 'pass' && tm.status === 'solving' && !passedInLull(s, tm, p)) s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'pass', lane: tm.cur ?? 0, ...(stepOutNow(s, p) ? { text: 'out' } : {}) });
       bumpTalk(s, p);
       return;
     }

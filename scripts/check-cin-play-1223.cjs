@@ -61,7 +61,7 @@ const TAG = process.env.TAG || 'p';
         if (!away && v.room !== room) sim.placeIn(G.state, 'hero', room, { x: 6, y: 8 });
         if (away && v.room === room) { sim.standAll?.(G.state); G.state.actors.hero.seat = undefined; sim.placeIn(G.state, 'hero', 'main_arena', { x: 14, y: 12 }); }
       }
-      if (v.ph !== 'break' || v.left < 60000) { const m = r < 0.5 ? window.__fcHint?.() : null; if (m && !['stepout', 'hold'].includes(m.t)) window.__fcSubmit(m); }
+      if (v.ph !== 'reveal' && (v.ph !== 'break' || v.left < 60000)) { const m = r < 0.5 ? window.__fcHint?.() : null; if (m && !['stepout', 'hold'].includes(m.t)) window.__fcSubmit(m); }
     }, { v, r: Math.random() }).catch(() => {});
   }
   const rec = await page.evaluate(() => window.__rec);
