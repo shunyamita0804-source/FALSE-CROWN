@@ -1,0 +1,19 @@
+{
+ "lie.denied": "{a}本人は、{b}との話を「そんな事実はない」と否定した。",
+ "lie.exposed": "嘘だった",
+ "lie.disputed": "食い違い",
+ "lie.ntcExposed": "嘘だった",
+ "lie.ntcDisputed": "食い違い",
+ "lie.ntcText": "ほかの話と合わない：{name}から聞いた「{text}」",
+ "lie.fhDiff": "「{said}を出す」と言って、{shown}を出した",
+ "lie.fhSame": "言ったとおり{shown}を出した",
+ "lie.fhNone": "「{said}を出す」と言っていたが、対戦は無かった",
+ "lie.fhTitle": "聞いた色の答え合わせ",
+ "lie.fhCount": "言った色と違った：{n}回／{of}回",
+ "lie.denySay": "「{name}と？ そんな事実はないよ」",
+ "lie.denySay@polite": "「{name}と、ですか？ そんな事実はありませんよ」",
+ "lie.denySay@casual": "「{name}と？ ないない、そんな話」",
+ "lie.denySay@stern": "「{name}と？ そんな事実はない」",
+ "lie.denySay@lady": "「{name}と？ そんな事実はないわ」",
+ "lie.denySay@elder": "「{name}とかね？ そんな事実はないよ」"
+}

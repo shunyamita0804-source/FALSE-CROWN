@@ -9,14 +9,16 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = 'public/assets';
-const SKIP = [/^characters\/[^/]+\/portrait_/, /^ui\/ark\//, /^ui\/games\/arkconcepts\//, /^ui\/logo\/app_icon\.png$/, /^maps\/b2\/records_vault\.png$/];
+const SKIP = [/^characters\/[^/]+\/portrait_/, /^ui\/ark\//, /^ui\/logo\/app_icon\.png$/];
 const LIMIT = 200 * 1024;
+/** 公開データ全体の目安。GitHub Pages の上限 1GB に、プログラム（dist の JS など）と余裕の分を残す（2026-12-23） */
+const TOTAL_LIMIT = 930e6;
 
-function walk(dir: string, out: string[] = []): string[] {
+function walk(dir: string, out: string[] = [], all = false): string[] {
   for (const n of readdirSync(dir)) {
     const p = join(dir, n);
-    if (statSync(p).isDirectory()) walk(p, out);
-    else if (n.endsWith('.png')) out.push(p);
+    if (statSync(p).isDirectory()) walk(p, out, all);
+    else if (all || n.endsWith('.png')) out.push(p);
   }
   return out;
 }
@@ -27,5 +29,10 @@ describe('公開データの容量', () => {
       .map((p) => p.slice(ROOT.length + 1).split('\\').join('/'))
       .filter((rel) => !SKIP.some((r) => r.test(rel)) && statSync(join(ROOT, rel)).size > LIMIT);
     expect(big, 'python3 -I scripts/to-webp.py を走らせてください').toEqual([]);
+  });
+
+  it('公開データの合計が上限に近づいていない（曲は scripts/compress-bgm.py、大きい背景は scripts/shrink-scenes.py で縮める）', () => {
+    const total = walk(ROOT, [], true).reduce((n, p) => n + statSync(p).size, 0);
+    expect(total, `いま ${Math.round(total / 1e6)}MB`).toBeLessThan(TOTAL_LIMIT);
   });
 });

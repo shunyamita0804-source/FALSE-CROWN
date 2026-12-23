@@ -8,6 +8,7 @@ import { applyTwins } from './twins';
 import { applyOldTies } from './wing';
 import { Rng } from './rng';
 import { clockMinutes } from './clock';
+import { lieMark, liesTouched } from './lieMarks';
 import type { Actor, Deal, Fact, GameState, Info, Known, Relation, RippleState } from './types';
 
 export const SAVE_VERSION = 3;
@@ -213,6 +214,11 @@ export function learn(state: GameState, who: CharId, infoId: string, from: Known
         list.push({ id: uid(state, 'ntc'), kind: 'info', day: state.day, at, title: t('ntc.newInfo'), text: info.text, from, infoId, mine: info.about.includes('hero') || undefined, read: false });
       }
       if (list.length > 200) list.splice(0, list.length - 200);
+      // 前に聞いた話と合わない（core/lieMarks.ts）
+      for (const x of liesTouched(state, infoId)) {
+        const teller = a.knows[x.id].from;
+        list.push({ id: uid(state, 'ntc'), kind: 'info', day: state.day, at, title: t(lieMark(state, x.id) === 'exposed' ? 'lie.ntcExposed' : 'lie.ntcDisputed'), text: t('lie.ntcText', { name: shortName(state, teller), text: x.text }), from: teller, infoId: x.id, read: false });
+      }
     }
   }
   return !cur;

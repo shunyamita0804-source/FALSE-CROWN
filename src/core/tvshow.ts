@@ -5,7 +5,7 @@
  *   ロザリー（とユリウス）はその時間、自分の個室にこもって見ない（12-10 本人）。
  * - 告白部屋：夜 21:00〜23:00 に番組スタッフから呼ばれる。カメラの前で答えた言葉は、翌朝の番組で全員に流れる。
  *   名指しされた人は放送を見て気持ちが動く（信用＝うれしい、警戒＝気まずい、気になる＝照れる・その恋人は妬く）。
- *   NPC も夜ごとに 1〜2 人が呼ばれ、本音が流れる（主人公には情報になる）。
+ *   NPC も夜ごとに 2 人（終盤は 1 人）が呼ばれ、本音が必ず翌朝の番組で流れる（主人公には情報になる）。
  * - 合コンの夜：番組の演出。生活棟にセリーヌかランスがいる時だけ、1 大会 1 回、夕食の時間にリビングの食卓で。
  *   席替え・「二人きりで話したい人」を全員が同時に選ぶ。両思いはカップル成立（NPC どうしは付き合い始めることもある）。
  * 結果は固定しない：票は人の態度・知名度・昨日の出来事と乱数で決まり、主人公の補正はない。
@@ -17,7 +17,7 @@ import { adjustRel, aliveIds, rel } from './state';
 import { addFriend } from './friendship';
 import { canDate, DATING, datingStore, isDating, partnersOf, startDating } from './dating';
 import { MARRIED, loverOf } from './lover';
-import { romanceOf } from './romance';
+import { NO_NPC_DATING, romanceOf } from './romance';
 import { fameOf } from './fame';
 import { heroFameLevel } from './heroJob';
 import { hashString } from './rng';
@@ -54,6 +54,10 @@ export const TV = {
   /** NPC の告白の効き目（言われた相手の、言った人への好意） */
   npcTrustLike: 3,
   npcWaryLike: -4,
+  npcLoveLike: 4,
+  /** NPC が「気になる人」を挙げる好意の下限と見込み */
+  npcLoveFrom: 40,
+  npcLoveChance: 0.35,
   /** 合コン：隣に座った相手・両思いの相手 */
   seatFriend: 4,
   matchFriend: 8,
@@ -109,7 +113,8 @@ export const GOUKON_KEYS: readonly NpcId[] = ['npc_19_celine', 'npc_18_lance'];
 
 export type ConfKind = 'trust' | 'wary' | 'love' | 'win' | 'rival';
 export interface ConfAnswer { kind: ConfKind; who?: CharId; stance?: 'strong' | 'humble' | 'silent' }
-export interface NpcClip { by: NpcId; kind: 'trust' | 'wary'; who: CharId }
+/** NPC の告白部屋。love＝気になる人、wing＝その夜いた棟（奈落棟は別の部屋で撮る） */
+export interface NpcClip { by: NpcId; kind: 'trust' | 'wary' | 'love'; who: CharId; wing?: 'living' | 'prison' }
 export interface GoukonResult {
   day: number;
   seats: CharId[];
@@ -292,10 +297,13 @@ export function heroBand(rows: RankRow[]): 'top' | 'mid' | 'low' {
 
 // ---------------- 昨夜の名場面 ----------------
 
-export type HighlightKind = 'confTrust' | 'confWary' | 'confRival' | 'confLove' | 'confLoveRival' | 'confStrong' | 'confHumble' | 'confSilent' | 'npcConfTrust' | 'npcConfWary' | 'goukon' | 'goukonNone' | 'goukonHands' | 'dating' | 'elim' | 'quiet'
+export type HighlightKind = 'confTrust' | 'confWary' | 'confRival' | 'confLove' | 'confLoveRival' | 'confStrong' | 'confHumble' | 'confSilent' | 'npcConfTrust' | 'npcConfWary' | 'npcConfLove' | 'confSkip' | 'goukon' | 'goukonNone' | 'goukonHands' | 'dating' | 'elim' | 'quiet'
   | 'mainTop' | 'mainFlop' | 'prisonTop' | 'betray' | 'camCaught' | 'camCaughtDuo' | 'camShadow' | 'camVisit' | 'camVisitNpc' | 'camNightNpc' | 'escTheft';
 /** game＝その競技の名前の鍵（メインマッチ・奈落マッチ）、cam＝カメラの番号、place＝映った場所（館の部屋の名前の鍵） */
-export interface Highlight { kind: HighlightKind; a?: CharId; b?: CharId; pairs?: [CharId, CharId][]; game?: string; cam?: string; place?: string }
+const NPC_CONF_KIND: Record<NpcClip['kind'], HighlightKind> = { trust: 'npcConfTrust', wary: 'npcConfWary', love: 'npcConfLove' };
+/** 告白部屋の名場面か（主人公・NPC・来なかった夜） */
+export const isConfClip = (hl: Highlight): boolean => hl.kind.startsWith('conf') || hl.kind.startsWith('npcConf');
+export interface Highlight { kind: HighlightKind; a?: CharId; b?: CharId; pairs?: [CharId, CharId][]; game?: string; cam?: string; place?: string; /** 告白部屋を撮った棟 */ wing?: 'living' | 'prison' }
 
 /** カメラの映像として流す名場面（暗視の画面・頭の上の吹き出しのコメント） */
 export const CAM_KINDS: ReadonlySet<HighlightKind> = new Set(['camCaught', 'camCaughtDuo', 'camShadow', 'camVisit', 'camVisitNpc', 'camNightNpc']);
@@ -394,11 +402,14 @@ export function highlightsFor(s: GameState): Highlight[] {
   // 館のカメラ：NPC が夜に別の人の部屋を訪ねた（廊下のカメラ）
   const nv = s.facts.find((f) => f.type === 'invite' && f.day === y && f.actors.length === 2 && !f.actors.includes('hero') && /訪ねた（入室）/.test(f.text) && f.actors.every((x) => live(s, x)));
   if (nv) out.push({ kind: 'camNightNpc', a: nv.actors[0], b: nv.actors[1], cam: 'H2', place: 'living_hallway' });
-  for (const c of (tv.confNpc[y] ?? []).slice(0, 1)) out.push({ kind: c.kind === 'trust' ? 'npcConfTrust' : 'npcConfWary', a: c.by, b: c.who });
-  // 主人公の告白は全部流す（言ったことが流れるのが告白部屋の意味）。ほかは合わせて TV.clipsMax まで
-  const mine = out.filter((x) => x.kind.startsWith('conf'));
+  // 告白部屋のコーナー：主人公と NPC の告白は、どちらも全部流す（2026-12-23 本人「他の NPC も告白部屋に行って、番組にちゃんと出るように」。
+  // 前は並びの最後に 1 人分だけ足していて、ほかの名場面が多い朝は上限で落ちていた）。ほかは合わせて TV.clipsMax まで
+  const wing = tv.confWing?.[y];
+  const mine: Highlight[] = out.filter((x) => x.kind.startsWith('conf')).map((x) => ({ ...x, wing }));
+  if (tv.confSkipped.includes(y) && !mine.length) mine.push({ kind: 'confSkip', wing });
+  const npcs: Highlight[] = npcConfessions(s, y).filter((c) => live(s, c.by) && live(s, c.who)).map((c) => ({ kind: NPC_CONF_KIND[c.kind], a: c.by, b: c.who, wing: c.wing }));
   const rest = out.filter((x) => !x.kind.startsWith('conf'));
-  const pick = [...rest.slice(0, 1), ...mine, ...rest.slice(1, TV.clipsMax)];
+  const pick = [...rest.slice(0, 1), ...mine, ...npcs, ...rest.slice(1, TV.clipsMax)];
   return pick.length ? pick : [{ kind: 'quiet' }];
 }
 
@@ -428,9 +439,11 @@ export function applyAired(s: GameState): void {
       for (const p of partnersOf(s, w)) if (p !== 'hero' && live(s, p)) adjustRel(s, p, 'hero', { hostility: TV.jealousHostility, like: -3 });
     }
   }
-  for (const c of tv.confNpc[y] ?? []) {
-    if (!live(s, c.by) || !live(s, c.who) || c.who === 'hero') continue;
-    adjustRel(s, c.who, c.by, { like: c.kind === 'trust' ? TV.npcTrustLike : TV.npcWaryLike });
+  for (const c of npcConfessions(s, y)) {
+    if (!live(s, c.by) || !live(s, c.who)) continue;
+    addHeat(s, c.by, 0.6);
+    if (c.who === 'hero') continue;
+    adjustRel(s, c.who, c.by, { like: c.kind === 'trust' ? TV.npcTrustLike : c.kind === 'love' ? TV.npcLoveLike : TV.npcWaryLike });
   }
   // 館のカメラ・裏切り：流れた分だけ（highlightsFor と同じ並びで選ばれた物）
   for (const hl of highlightsFor(s)) {
@@ -533,22 +546,34 @@ export function recordConfession(s: GameState, answers: ConfAnswer[]): void {
   if (!tv.confCalled.includes(s.day)) tv.confCalled.push(s.day);
 }
 
-/** NPC の告白（夜ごとに 1〜2 人）。好意のいちばん高い相手を「信用」、いちばん低い相手を「警戒」と言う */
-export function npcConfessions(s: GameState): NpcClip[] {
+/**
+ * NPC の告白（夜ごとに 2 人。残りが少ない終盤は 1 人）。まだ呼ばれていない人から順に回す。
+ * 好意のいちばん高い相手を「信用」、いちばん低い相手を「警戒」、色恋のある人は時々「気になる人」を言う。
+ * 奈落棟の人は同じ棟の人だけを挙げる（主人公と同じ決まり）。夜のうちに撮れていなければ（主人公が早く寝た・場面が続いた）、翌朝の番組の前に決める
+ */
+export function npcConfessions(s: GameState, day = s.day): NpcClip[] {
   const tv = tvOf(s);
-  if (tv.confNpc[s.day]) return tv.confNpc[s.day];
+  if (tv.confNpc[day]) return tv.confNpc[day];
   const npcs = aliveIds(s).filter((id): id is NpcId => id !== 'hero');
   const out: NpcClip[] = [];
-  const n = npcs.length >= 6 ? 2 : 1;
-  const order = [...npcs].sort((a, b) => roll(s, `cn:${s.day}:${a}`) - roll(s, `cn:${s.day}:${b}`));
-  for (const by of order.slice(0, n)) {
-    const others = aliveIds(s).filter((x) => x !== by);
+  const n = npcs.length >= 4 ? 2 : 1;
+  const past = Object.values(tv.confNpc).flat();
+  const times = (id: NpcId) => past.filter((c) => c.by === id).length;
+  const order = [...npcs].sort((a, b) => times(a) - times(b) || roll(s, `cn:${day}:${a}`) - roll(s, `cn:${day}:${b}`));
+  for (const by of order) {
+    if (out.length >= n) break;
+    const wing = s.actors[by].house === 'prison' ? 'prison' as const : 'living' as const;
+    const others = aliveIds(s).filter((x) => x !== by && (wing === 'living' || s.actors[x].house === 'prison'));
     if (!others.length) continue;
     const likes = others.map((x) => ({ x, v: rel(s, by, x).like + rel(s, by, x).trust * 0.3 })).sort((a, b) => b.v - a.v);
-    const wary = roll(s, `cnk:${s.day}:${by}`) < 0.45;
-    out.push(wary ? { by, kind: 'wary', who: likes[likes.length - 1].x } : { by, kind: 'trust', who: likes[0].x });
+    // 気になる人：色恋のある未婚の人が、好意の高い異性を挙げる（NPC どうしの色恋に出ない人は主人公だけ）
+    const flame = romanceOf(by) > 0 && !MARRIED.has(by)
+      ? likes.find(({ x }) => genderOf(s, x) !== genderOf(s, by) && !MARRIED.has(x) && (x === 'hero' || (romanceOf(x) > 0 && !NO_NPC_DATING.has(by))) && rel(s, by, x).like >= TV.npcLoveFrom) : undefined;
+    if (flame && roll(s, `cnl:${day}:${by}`) < TV.npcLoveChance) { out.push({ by, kind: 'love', who: flame.x, wing }); continue; }
+    const wary = roll(s, `cnk:${day}:${by}`) < 0.45;
+    out.push(wary && likes.length > 1 ? { by, kind: 'wary', who: likes[likes.length - 1].x, wing } : { by, kind: 'trust', who: likes[0].x, wing });
   }
-  tv.confNpc[s.day] = out;
+  tv.confNpc[day] = out;
   return out;
 }
 
@@ -692,7 +717,7 @@ type FalloutLines = Record<'ask' | FalloutAns, [string, string]>;
 interface HL { telop: string; lines: TvLine[]; comments: string[]; /** 同性の二人など、色恋の目で見ない時の台詞とコメント */ pal?: { lines?: TvLine[]; comments?: string[] } }
 interface TvData {
   show: {
-    openFirst: TvLine[]; open: TvLine[][]; highlightIntro: TvLine[]; rankIntro: TvLine[]; rankIntroFirst: TvLine[]; half: TvLine[];
+    openFirst: TvLine[]; open: TvLine[][]; highlightIntro: TvLine[]; /** 告白部屋のコーナーの頭（{a}＝座った人たち。来なかった主人公だけの時は None） */ confIntro: TvLine[]; confIntroNone: TvLine[]; rankIntro: TvLine[]; rankIntroFirst: TvLine[]; half: TvLine[];
     call: string; callPrison: string; missed: string;
     lowest: TvLine[]; firstNew: TvLine[]; firstSame: TvLine[]; heroBand: Record<'top' | 'mid' | 'low', TvLine[]>; absent: TvLine[]; absentCeline: TvLine[]; close: TvLine[][];
     /** メダルの順位のコーナー（2026-12-16）。{a}＝1 位、{votes}＝枚数、tie＝1 位が何人もいる時 */
