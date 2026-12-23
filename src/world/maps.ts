@@ -744,7 +744,8 @@ const ROOMS_SRC: RoomSrc[] = [
     block: [],
     // 机の前の肘掛け椅子の座面の上に立てた（2026-12-01 夜の機械点検）。座る時は椅子の右（7,9）から
     solid: [[5,9,6,9]],
-    doors: [D('to_study','right',19,5,3,'study','to_vault','hidden','書斎')],
+    // 札と矢印は出入口の口の上に（右端のマスの上だと、2026-12-23 に足した木の壁を指してしまう）
+    doors: [{ ...D('to_study','right',19,5,3,'study','to_vault','hidden','書斎'), markX: 1180 }],
     decals: [
       { image: 'props/vault/safe_shadow', x: 440, y: 292, w: 400, h: 22, depth: 0.9 },
       { image: 'props/vault/bookshelf_shadow', x: 265, y: 298, w: 112, h: 19, depth: 0.9 },
