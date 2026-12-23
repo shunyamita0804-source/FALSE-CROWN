@@ -150,10 +150,10 @@ export function monPart(host: Host): Part<MonView> {
 
   // ---- 指の操作 ----
   let drag: { key: string; id: number; x: number; y: number; on: boolean; e: HTMLElement } | null = null;
+  /** 指の下に見えている駒（布は上が細いので、形に合わせて読む）。頭の先は、奥のマスを押したい時のために空ける */
   const hitPiece = (e: PointerEvent): string | null => {
-    // 手前の駒の頭が奥のマスにかかるので、体の下の方を押した時だけ駒と読む
-    const c = document.elementsFromPoint(e.clientX, e.clientY).map((x) => (x as HTMLElement).closest?.('.mo-piece') as HTMLElement | null).filter((x): x is HTMLElement => !!x);
-    for (const n of new Set(c)) { const r = (n.querySelector('.mo-body') as HTMLElement).getBoundingClientRect(); if (e.clientY > r.top + r.height * 0.3) return n.dataset.piece!; }
+    const near = [...nodes].map(([k, n]) => ({ k, z: Number(n.style.zIndex), r: (n.querySelector('.mo-body') as HTMLElement).getBoundingClientRect() })).sort((a, b) => b.z - a.z);
+    for (const { k, r } of near) { const v0 = (e.clientY - r.top) / r.height, u = Math.abs((e.clientX - r.left) / r.width - 0.5); if (v0 > 0.12 && v0 < 1.06 && u < 0.2 + 0.32 * v0) return k; }
     return null;
   };
   const cellOf = (e: PointerEvent): Cell | null => { const [x, y] = boxPoint(host.box, e), [u, w] = Q.from(x, y), c = { x: Math.floor(u * MON_COLS), y: Math.floor(w * MON_ROWS) }; return c.x >= 0 && c.y >= 0 && c.x < MON_COLS && c.y < MON_ROWS ? c : null; };
@@ -187,9 +187,9 @@ export function monPart(host: Host): Part<MonView> {
     if (busy || v.phase !== 'turn') return;
     const k = hitPiece(e), c = cellOf(e);
     if (sel !== null) {
-      const target = k ? v.pieces[Number(k[0]) as Side][Number(k.slice(1))] : c;
+      const own = k !== null && k[0] === '0', target = k && !own ? v.pieces[1][Number(k.slice(1))] : null;
       if (target && choose({ x: target.x, y: target.y })) return;
-      if (c && choose(c)) return;
+      if (c && !own && choose(c)) return;
     }
     clear(pop); pop.className = 'mo-pop';
     if (!k) { sel = null; look = null; paint(); return; }
@@ -458,7 +458,7 @@ export function monPart(host: Host): Part<MonView> {
         if (v.phase === 'show') {
           // 開き直した時は、盤に駒が無いので先に並べる
           if (!nodes.size) { busy = false; paint(); }
-          busy = true; host.run((q) => play(q, prev)); turnBar.className = 'mo-turn'; return;
+          busy = true; turnBar.className = 'mo-turn'; turnBar.textContent = ''; svg.replaceChildren(); host.run((q) => play(q, prev)); return;
         }
         if (v.phase === 'turn' && v.turn === 0) se('select');
       } else if (busy) return;

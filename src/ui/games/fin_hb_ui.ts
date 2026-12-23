@@ -24,7 +24,7 @@ const slots = (w: number, x: number, y: number) => {
   const e = Array.from({ length: HB_DIGITS }, (_, i) => h('b', { class: 'hb-d', style: `left:${[25.16, 41.88, 58.44, 75][i]}%` }));
   return { el: h('div', { class: 'hb-board', style: `${at(x, y, w)}--fs:${w * 0.105}px` }, img('hb_board'), ...e), e };
 };
-const marks = (r: { h: number; b: number }) => h('span', { class: 'hb-marks' }, img(r.h ? 'hb_hit' : 'hb_hit_off'), h('b', null, String(r.h)), img(r.b ? 'hb_blow' : 'hb_blow_off'), h('b', null, String(r.b)));
+const marks = (r: { h: number; b: number }) => h('span', { class: 'hb-marks' }, img(r.h ? 'hb_hit' : 'hb_hit_off'), h('b', null, String(r.h)), h('small', null, t('fin.hb.hit')), img(r.b ? 'hb_blow' : 'hb_blow_off'), h('b', null, String(r.b)), h('small', null, t('fin.hb.blow')));
 const row = (n: number, d: number[], r: { h: number; b: number }) => h('div', { class: `hb-row${r.h === HB_DIGITS ? ' full' : ''}` }, h('i', null, String(n)), h('span', { class: 'hb-ds' }, d.map((x) => h('b', null, String(x)))), marks(r));
 
 export function hbPart(host: Host): Part<HbView> {
@@ -86,7 +86,7 @@ export function hbPart(host: Host): Part<HbView> {
   }
   function logs(rows: HbRow[]): void {
     clear(log); clear(foeLog);
-    log.append(h('h4', null, t('fin.hb.mylog', { name: host.name(1) })), h('div', { class: 'hb-rows' }, rows.map((x, i) => row(i + 1, x.g[0], x.r[0])).slice(-14)));
+    log.append(h('h4', null, t('fin.hb.mylog', { name: host.name(1) })), h('div', { class: `hb-rows${rows.length < 8 ? ' few' : ''}` }, rows.map((x, i) => row(i + 1, x.g[0], x.r[0])).slice(-14)));
     foeLog.append(h('h4', null, t('fin.hb.foelog', { name: host.name(1) })), h('div', { class: 'hb-rows' }, rows.map((x, i) => row(i + 1, x.g[1], x.r[1])).slice(-5)));
     log.classList.toggle('empty', !rows.length); foeLog.classList.toggle('empty', !rows.length);
   }

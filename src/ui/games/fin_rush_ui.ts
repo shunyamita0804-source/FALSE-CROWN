@@ -25,7 +25,7 @@ const CUBE = ['cube_a', 'cube_b', 'cube_c'];
 const boxId = (b: Blocks['box']) => ['333', '433', '443', '444'].indexOf(b.join(''));
 function blocksBoard(p: Blocks, done: Done): Board {
   const e = Math.min(64, 372 / ((p.box[0] + p.box[1]) / 2 + p.box[2] + 0.35)), W = 620, H = 392, dpr = 2;
-  const cv = h('canvas', { class: 'ru-canvas', width: W * dpr, height: H * dpr, style: at(230, 0, W, H) }) as HTMLCanvasElement, g = cv.getContext('2d')!;
+  const cv = h('canvas', { class: 'ru-canvas', width: W * dpr, height: H * dpr, style: at(150, 0, W, H) }) as HTMLCanvasElement, g = cv.getContext('2d')!;
   const cx = W / 2 - ((p.box[0] - p.box[1]) * e * 0.866) / 2, cy = H - 14 - (p.box[0] + p.box[1]) * e * 0.5;
   const c = (x: number, y: number, z: number): [number, number] => [cx + (x - y) * e * 0.866, cy + (x + y + 1) * e * 0.5 - (z + 0.5) * e];
   let imgs: HTMLImageElement[] = [], fb: HTMLImageElement | null = null, ff: HTMLImageElement | null = null;
@@ -191,7 +191,9 @@ function shardBoard(p: Shard, done: Done): Board {
 
 // ---- 歯車 ----
 function gearBoard(p: Gears, done: Done): Board {
-  const K = 0.885, W = GEAR_BOX.w * K, H = GEAR_BOX.h * K, el = h('div', { class: 'ru-board gear' }), wrap = h('div', { class: 'ru-gears', style: at((1080 - W) / 2, 0, W, H) });
+  // 数が少ない問題は、盤いっぱいまで大きくする
+  const pad = 20, x0 = Math.min(...p.gears.map((g) => g.x - gearR(g.n))) - pad, x1 = Math.max(...p.gears.map((g) => g.x + gearR(g.n))) + pad, y0 = Math.min(...p.gears.map((g) => g.y - gearR(g.n))) - pad, y1 = Math.max(...p.gears.map((g) => g.y + gearR(g.n))) + pad;
+  const K = Math.min(1080 / (x1 - x0), 396 / (y1 - y0), 1.3), W = GEAR_BOX.w * K, H = GEAR_BOX.h * K, el = h('div', { class: 'ru-board gear' }), wrap = h('div', { class: 'ru-gears', style: at(540 - ((x0 + x1) / 2) * K, 196 - ((y0 + y1) / 2) * K, W, H) });
   el.append(wrap);
   const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', `0 0 ${GEAR_BOX.w} ${GEAR_BOX.h}`); svg.setAttribute('class', 'ru-belts');
   wrap.append(svg);
@@ -217,7 +219,7 @@ function gearBoard(p: Gears, done: Done): Board {
   arrow.innerHTML = '<svg viewBox="-70 -70 140 140"><path d="M -50 -20 A 54 54 0 0 1 46 -28"/><path class="tip" d="M 58 -8 L 26 -30 L 60 -44 Z"/></svg>';
   wrap.append(arrow, crown);
   const hs = p.handles.map((hi, i) => {
-    const g = p.gears[hi], b = h('button', { type: 'button', class: 'ru-handle', 'data-a': String(i), style: `left:${g.x * K}px;top:${g.y * K}px`, onclick: () => done(i) }, img('crank', 'ru-crank'), h('b', null, 'ABCD'[i]));
+    const g = p.gears[hi], b = h('button', { type: 'button', class: 'ru-handle', 'data-a': String(i), style: `left:${g.x * K}px;top:${g.y * K}px;--g:${Math.max(118, gearR(g.n) * 2 * K)}px`, onclick: () => done(i) }, img('crank', 'ru-crank'), h('b', null, 'ABCD'[i]));
     wrap.append(b);
     return b as HTMLButtonElement;
   });
@@ -246,16 +248,16 @@ export function rushPart(host: Host): Part<RushView> {
   const cart = img('cart', 'ru-cart'), chL = h('i', { class: 'ru-chain', style: `background-image:url("${art('chain')}")` }), chR = h('i', { class: 'ru-chain', style: `background-image:url("${art('chain')}")` });
   const ticks = Array.from({ length: RUSH_RAIL * 2 + 1 }, (_, i) => h('i', { class: `ru-tick${i === 0 ? ' l' : i === RUSH_RAIL * 2 ? ' r' : i === RUSH_RAIL ? ' c' : ''}`, style: `left:${crownX(i - RUSH_RAIL)}px` }));
   const rail = h('div', { class: 'ru-rail' }, ...ticks, chL, chR, cart), spot = h('div', { class: 'ru-spot' });
-  const ask = h('div', { class: 'ru-ask' }), field = h('div', { class: 'ru-field' }), foeBox = h('div', { class: 'ru-foe' }), me = h('div', { class: 'ru-me' }), over = h('div', { class: 'ru-over' });
+  const ask = h('div', { class: 'ru-ask' }), field = h('div', { class: 'ru-field' }), foeBox = h('div', { class: 'ru-foe' }), over = h('div', { class: 'ru-over' });
   const npc = pic(host.who(1), 'normal', 'ru-npc'), foeState = h('div', { class: 'ru-mood' }), ring = h('i', { class: 'ru-ring' });
   foeBox.append(ring, npc, foeState);
-  const el = h('div', { class: 'fn-part ru' }, spot, rail, ask, me, field, foeBox, over);
+  const el = h('div', { class: 'fn-part ru' }, spot, rail, ask, field, foeBox, over);
   let v!: RushView, seen = '', board: Board | null = null, plan: RushMove | null = null, ms = 0, last = 0, cue = 0, sent = false;
 
   function place(pos: number): void {
     const x = crownX(pos);
     cart.style.left = `${x}px`;
-    chL.style.cssText += `;left:236px;width:${Math.max(0, x - 52 - 236)}px`; chR.style.cssText += `;left:${x + 52}px;width:${Math.max(0, 1244 - x - 52)}px`;
+    chL.style.cssText += `;left:236px;width:${Math.max(0, x - 62 - 236)}px`; chR.style.cssText += `;left:${x + 62}px;width:${Math.max(0, 1244 - x - 62)}px`;
     el.classList.toggle('danger', pos >= RUSH_RAIL - 1); el.classList.toggle('chance', pos <= 1 - RUSH_RAIL);
     spot.style.setProperty('--x', `${x}px`);
   }
@@ -266,7 +268,7 @@ export function rushPart(host: Host): Part<RushView> {
     host.ui.submit({ t: 'ans', a, ms: Math.round(ms) } satisfies RushMove);
   }
   async function readyGo(q: Seq): Promise<void> {
-    clear(field); clear(over); clear(ask); me.textContent = '';
+    clear(field); clear(over); clear(ask);
     foeState.textContent = ''; ring.style.setProperty('--p', '0'); foeBox.className = 'ru-foe'; setPic(npc, host.who(1), 'normal');
     place(v.pos);
     const k = v.puzzle.kind, near = Math.abs(v.pos) === RUSH_RAIL - 1;
@@ -300,7 +302,7 @@ export function rushPart(host: Host): Part<RushView> {
     if (!board) { board = boardOf(v.puzzle, () => {}, host); clear(field); field.append(board.el); }
     board.lock();
     place(before);
-    clear(over);
+    clear(over); clear(ask);
     const who = r.who;
     if (who === null) {
       q.se('fhxSame');

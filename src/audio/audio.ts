@@ -130,6 +130,24 @@ export const SE = {
   arkcWarn: ['arkc_warn'],
   arkcWinBlack: ['arkc_win_black'],
   arkcWinWhite: ['arkc_win_white'],
+  // 決勝の3競技（2026-12-23、tools/se/fin_se.py で作った自作の音、仮。docs/fin.md）
+  finDrop: ['fin_drop'],
+  finDrop2: ['fin_drop2'],
+  finLift: ['fin_lift'],
+  finBolt: ['fin_bolt'],
+  finDial: ['fin_dial'],
+  finGear: ['fin_gear'],
+  finVault: ['fin_vault'],
+  finCloth: ['fin_cloth'],
+  finRoar: ['fin_roar'],
+  finClash: ['fin_clash'],
+  finFall: ['fin_fall'],
+  finCrown: ['fin_crown'],
+  finMirror: ['fin_mirror'],
+  finChain: ['fin_chain'],
+  finGo: ['fin_go'],
+  finBuzz: ['fin_buzz'],
+  finBuzz2: ['fin_buzz2'],
   // ラスト・サバイバル極寒（2026-12-14）。本人「すべてのアクションに SE」。ChatGPT が探した CC0 の音（BigSoundBank・OwlishMedia、
   // docs/audio/ls_cold_v1/）から使う所を切り出して音量をそろえた（/tmp の切り出しの手順は docs/ls.md の「音」）。
   // 見つからなかった3つ（空のタンクのゴボッ・木箱のふた・カイロ）は、木箱は前の仮の音、ゴボッは仮、カイロは袋を破る音と紙の音をつないで作った
