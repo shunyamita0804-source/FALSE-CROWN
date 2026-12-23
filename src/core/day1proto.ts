@@ -11,7 +11,7 @@
  */
 import { heroAlt } from '../npc/heroAlt';
 import { callS, twinCall } from '../npc/lineCtx';
-import { addFriend, friendOf, FRIEND, isTrueAlly, keptTrust, rankToRespect } from './friendship';
+import { addFriend, friendAsRel, friendOf, FRIEND, isTrueAlly, keptTrust, rankToRespect } from './friendship';
 import { isLover } from './lover';
 import { sameAlliance } from './bonds';
 import { heroHonestNpc } from './rival';
@@ -165,14 +165,14 @@ export const PRIO_INSIDE = ['cg', 'hs', 'ob', 'ct', 'cin', 'quest', 'ark', 'fh',
  */
 /**
  * クラウン・パーク（docs/park.md）：競技の中の打ち解け具合（0〜100。話してくれる量と、嘘の少なさに効く）。
- * 主人公とは大会の友好度（恋人・真同盟・同盟は高い）、NPC どうしは今の関係から。honest は、主人公に嘘をつかない人（真同盟・恋人・アレン・ユリア）
+ * 主人公とは大会の友好度を NPC どうしの目盛りに直した値（恋人・真同盟・同盟は高い）、NPC どうしは今の関係から。honest は、主人公に嘘をつかない人（真同盟・恋人・アレン・ユリア）
  */
 function parkOpts(s: GameState): Record<string, unknown> {
   const ids = aliveIds(s);
   const closeness = (a: CharId, b: CharId): number => {
     const npc = a === 'hero' ? b : b === 'hero' ? a : null;
     let v: number;
-    if (npc) v = isTrueAlly(s, npc) || isLover(s, npc) ? 95 : friendOf(s, npc);
+    if (npc) v = isTrueAlly(s, npc) || isLover(s, npc) ? 95 : friendAsRel(friendOf(s, npc)) - matchRel(s, npc, 'hero').hostility * 0.35;
     else { const r = matchRel(s, a, b); v = 40 + r.like * 0.4 + (r.trust - 50) * 0.3 - r.hostility * 0.35; }
     return Math.round(Math.max(0, Math.min(100, sameAlliance(s, a, b) ? Math.max(75, v) : v)));
   };

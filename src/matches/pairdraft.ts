@@ -10,6 +10,7 @@
  * 試合の決まり自体は変えない。組の決め方だけを差し替える（Q03 は相方を最後まで固定、Q05 は前半と、組替えの所でもう一度）。
  * 4 人の時だけ（3 人・2 人の奈落マッチは今まで通り）。練習卓・古いセーブ（opts.draft が無い）も今まで通り。
  */
+import { friendAsRel } from '../core/friendship';
 import type { CharId } from '../data/characters';
 import type { AiCtx, MatchEngine, StageInfo } from './types';
 
@@ -105,7 +106,7 @@ export function draftScore(ctx: AiCtx, cand: CharId, d: DraftInfo, noise = true)
   const wR = 0.6 + (P.loyalty - 50) / 200 + (P.followership - 50) / 300;
   const r = ctx.relation(cand);
   let rel = (r.like + r.trust * 0.5 + r.debt * 0.6 - r.hostility) / 100;
-  if (cand === 'hero' && ctx.friendship) rel += (ctx.friendship('hero') - 40) / 80;
+  if (cand === 'hero' && ctx.friendship) rel += (friendAsRel(ctx.friendship('hero')) - 40) / 80;
   const keep = keepOf(ctx);
   let v = wA * (d.hint[cand] ?? 0.5) + wR * rel;
   if (ctx.trueAllies?.includes(cand)) v += 2;
