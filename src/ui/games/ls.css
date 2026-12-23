@@ -746,7 +746,13 @@
 .lsw-faces { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35em; }
 .lsw-p { display: flex; flex-direction: column; align-items: center; width: 4.1em; }
 .lsw:not(.big) .lsw-p { width: auto; padding: 0.15em 0.5em; border-radius: 6px; background: rgba(140, 180, 220, 0.14); }
-.lsw:not(.big) .lsw-p em { font-size: 0.8em; }
+.lsw:not(.big) .lsw-p em { font-size: 1em; }
+/* まだ誰も組んでいない間は、名前を板いっぱいに大きく（上半分が空いて、名前が読めない大きさだった） */
+.lsw:not(.big) .lsw-teams:empty { display: none; }
+.lsw:not(.big) .lsw-teams:empty + .lsw-solo { flex: 1; flex-direction: column; gap: 0.5em; }
+.lsw:not(.big) .lsw-teams:empty + .lsw-solo small { font-size: 1em; }
+.lsw:not(.big) .lsw-teams:empty + .lsw-solo .lsw-faces { gap: 0.4em 0.7em; }
+.lsw:not(.big) .lsw-teams:empty + .lsw-solo em { font-size: 1.35em; }
 .lsw-p em { font-style: normal; font-size: 0.66em; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .lsw-p.me em { color: #f1d58a; }
 .lsw .lsw-face { width: 2.6em; height: 2.6em; border-radius: 50%; }
@@ -772,36 +778,11 @@
 .ls-shown-verdict { margin-top: 6px; padding: 6px 14px; border-radius: 8px; background: rgba(60, 140, 90, 0.35); font-weight: bold; }
 .ls-shown-verdict.bad { background: rgba(200, 40, 40, 0.45); }
 .ls-bagv-slot.over { filter: drop-shadow(0 0 10px rgba(255, 70, 70, 0.95)); }
-.ls-pane.ls-chatfull { width: min(1180px, calc(100vw - 40px)); height: calc(100vh - 60px); display: flex; flex-direction: column; gap: 10px; }
+.ls-pane.ls-chatfull { width: min(1180px, calc(100vw - 40px)); height: calc(100vh / var(--ui-scale, 1) - 60px); display: flex; flex-direction: column; gap: 10px; }
 .ls-pane.ls-chatfull .ls-c-log { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; font-size: 22px; line-height: 1.45; padding: 14px 18px; background: rgba(15, 24, 48, 0.9); border-radius: 14px; }
 /* 12-15 点検：会議の札の一言が「…」で切れていた → 2 行まで折り返す */
 .ls-board .ls-st-say { white-space: normal; font-size: 16px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-overflow: clip; }
 
-/* ゲージの上がり方の大画面（12-15 本人） */
-.ls-gain-bg { display: flex; align-items: center; justify-content: center; background: rgba(4, 8, 14, 0.72); }
-.ls-gain { width: min(92vw, 1000px); max-height: 86vh; overflow: auto; padding: 16px 22px 12px; border-radius: 14px; background: linear-gradient(180deg, #17222e, #0c131b); border: 1px solid rgba(200, 220, 240, 0.35); box-shadow: 0 10px 40px rgba(0,0,0,0.6); color: #e8eef4; }
-.ls-gain h2 { margin: 0 0 10px; font-size: 20px; text-align: center; color: #f3e3b0; }
-.ls-gain-list { display: grid; gap: 12px; grid-template-columns: 1fr; }
-.ls-gain-list.n2 { grid-template-columns: 1fr 1fr; }
-.ls-gain-list.n3 { grid-template-columns: 1fr 1fr 1fr; }
-.ls-gain-card { background: rgba(255,255,255,0.05); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
-.ls-gain-who { display: flex; align-items: center; gap: 8px; }
-.ls-gain-who b { font-size: 17px; }
-.ls-gain-who small { opacity: 0.75; font-size: 13px; }
-.ls-gain-row { display: grid; grid-template-columns: 26px 44px 1fr auto 52px; align-items: center; gap: 6px; }
-.ls-gain-row .ls-g-ic { width: 24px; height: 24px; }
-.ls-gain-k { font-size: 13px; opacity: 0.85; }
-.ls-gain-row .ls-g-bar { height: 20px; }
-.ls-gain-row .ls-g-bar i:not(.ls-gain-ghost) { transition: clip-path 900ms cubic-bezier(.2,.8,.2,1); }
-.ls-gain-ghost { position: absolute; top: 3px; bottom: 3px; background: rgba(255, 255, 255, 0.28) !important; border-radius: 3px; }
-.ls-gain-v { font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.ls-gain-v b { font-size: 17px; }
-.ls-gain-row em { font-style: normal; font-weight: 700; font-size: 18px; text-align: right; }
-.ls-gain-row em.up { color: #7ee08a; }
-.ls-gain-row em.down { color: #ff8a7a; }
-.ls-gain-tap { display: block; text-align: center; margin-top: 8px; opacity: 0.6; font-size: 12px; }
-.ls-gain-list.n3 .ls-gain-row { grid-template-columns: 22px 1fr auto 44px; }
-.ls-gain-list.n3 .ls-gain-k { display: none; }
 /* 12-15 本人：端末の左の欄が iPhone の高さに収まらない時も、送るボタンは常に見える（下に貼りつく）。物の札は少し小さく */
 .ls-term-left .ls-term-go { position: sticky; bottom: -6px; z-index: 2; margin: 0 -10px -6px; padding: 6px 10px; background: linear-gradient(180deg, rgba(13, 27, 34, 0.85), #0d1b22 40%); }
 /* 12-16 本人：妨害の赤いボタンが下に貼りつくと、チームの列に重なって押せなかった→妨害は貼りつけず、欄の終わりに置く */
@@ -843,12 +824,12 @@
 .ls-sec-cand.on { border-color: #f2d36b; background: rgba(201, 168, 106, 0.2); }
 /* 警報の帯：上の帯のすぐ下。左右 120 px（表示 60）は伸ばさず、真ん中だけ横に伸ばす */
 .ls-alarm { position: fixed; z-index: 9200; left: 50%; top: calc(var(--sa-top) + 46px); transform: translate(-50%, -6px); opacity: 0; pointer-events: none;
-  display: flex; flex-direction: column; gap: 4px; width: 760px; max-width: calc(100vw - 200px); transition: opacity 0.12s, transform 0.12s; }
+  display: flex; flex-direction: column; gap: 4px; width: 900px; max-width: calc(100% - 200px); transition: opacity 0.12s, transform 0.12s; }
 .ls-alarm.on { opacity: 1; transform: translate(-50%, 0); }
 .ls-alarm-row { display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 70px 0 64px; box-sizing: border-box; color: #fbe9d0; text-shadow: 0 1px 2px #000;
   border-style: solid; border-width: 0 60px; border-image: url('/assets/ui/ls/hud/ls_alarm_band.webp') 0 120 fill / 0 60px stretch; background: #3a1414; }
 .ls-alarm-row b { font-size: 24px; letter-spacing: 0.06em; white-space: nowrap; }
-.ls-alarm-row small { flex: 1; min-width: 0; font-size: 14px; color: #e8cdb8; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.ls-alarm-row small { flex: 1; min-width: 0; font-size: 18px; color: #e8cdb8; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .ls-alarm-ic { width: 44px; height: 44px; flex: none; margin-left: -46px; }
 .ls-alarm-ic img { width: 100%; height: 100%; }
 .ls-alarm-ic i { font-style: normal; font-size: 28px; }
@@ -958,3 +939,9 @@ body:has(.dlg-screen, .ls-pane, .ls-board, .ls-dead) .ls-minimap { display: none
    ポケットの行が下の説明文に重なっていた（2026-12-16 見切れの点検） */
 .ls-bagv .ls-bagv-left { flex-direction: row; flex-wrap: wrap; align-content: center; column-gap: 26px; row-gap: 8px; }
 .ls-bagv .ls-bagv-left > .ls-bagv-bag { flex: 0 0 100%; }
+
+/* 説明の最後の「申告の練習」：選ぶボタンと答えの説明を、字幕と同じくらいの大きさに */
+.ls-practice { display: flex; flex-direction: column; gap: 12px; }
+.ls-practice h3 { margin: 0 0 4px; font-size: 27px; }
+.ls-practice .btn { min-height: 62px; font-size: 25px; }
+.ls-practice p { margin: 4px 0 0; min-height: 62px; font-size: 22px; line-height: 1.4; color: #ffe9b0; }

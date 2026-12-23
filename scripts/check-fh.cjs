@@ -32,6 +32,30 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     await page.waitForTimeout(1400);
   };
   const tapBtn = async (re) => { const b = page.getByRole('button', { name: re }); const c = await b.count(); for (let i = c - 1; i >= 0; i--) { const v = b.nth(i); if (await v.isVisible().catch(() => false) && await v.isEnabled().catch(() => false)) { await v.tap(); return true; } } return false; };
+  // 12-23 本人：ラウンドの始まり・対戦の 2 人・開示・順位・結果発表の全画面（タップで早送り→次へ）。種類ごとに初めの数回は撮って、はみ出しを見る
+  const seen = {};
+  const scene = async () => {
+    const top = (await snap()).top;
+    const sel = { fhRound: '.fhs-round', fhVs: '.fhs-vs', fhReveal: '.fhs-rev', fhFinale: '.rks' }[top];
+    if (!sel) return false;
+    // 開示は 1 つの全画面の中で場面が替わる
+    const kind = top === 'fhReveal' ? await page.evaluate(() => 'fhReveal' + (['duel', 'other', 'out', 'ranks'].find((x) => document.querySelector(`.fhs-rev .fhs-${x}`)) ?? '')) : top;
+    const c = seen[kind] = (seen[kind] ?? 0) + 1;
+    if (c <= 2) {
+      await page.waitForFunction((q) => !document.querySelector(q) || document.querySelector(q).classList.contains('settled'), sel, { timeout: 15000 });
+      if (await page.locator(sel).count()) {
+        await page.waitForTimeout(250);
+        const bad = await offscreen(page, `${sel} :is(h2,b,small,img,span,em,.fhs-card,.fhs-line,.rks-card)`);
+        check(`全画面「${kind}」が画面の中`, !bad.length, bad.slice(0, 3).join(' | '));
+        if (kind === 'fhRevealduel' && c === 1) { const said = page.locator('.fhs-said .fh-saidone.off'); check('言った色と違う札を出した事が、めくった後に出る', await said.isVisible().catch(() => false), await said.innerText().catch(() => '')); }
+        await shot(`s_${kind}_${c}`);
+      }
+    }
+    await page.locator(sel).first().tap({ timeout: 1500 }).catch(() => {});
+    await page.waitForTimeout(200);
+    return true;
+  };
+  const scenes = async () => { for (let k = 0; k < 60; k++) { if (!(await scene())) { await page.waitForTimeout(350); if (!(await scene())) break; } } };
   try {
     await page.goto('http://localhost:4173/FALSE-CROWN/');
     await page.getByText('開発者メニュー', { exact: true }).tap();
@@ -95,7 +119,8 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     }
     s = await snap();
     check('会場の時間（第1ラウンドの相談）になる', s.hall && s.phase === 'main' && s.fh?.phase === 'talk', JSON.stringify(s));
-    await page.waitForTimeout(800);
+    await page.waitForTimeout(700);
+    await scenes();
     await shot('hall_r1');
     let bad = await offscreen(page, '.hall-side .btn, .hall-pick, .hud-match');
     check('会場の帯とボタンが画面の中', !bad.length, bad.slice(0, 3).join(' | '));
@@ -156,6 +181,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     };
     await finishRound();
     await page.waitForTimeout(700);
+    await scenes();
     await shot('duel_enter');
     s = await snap();
     check('相談の締切で対戦画面になる', s.fh?.phase === 'duel' && (await page.locator('.fh-arena').count()) > 0, JSON.stringify(s));
@@ -180,25 +206,32 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     check('正式な札の絵が読み込める（25 枚）・札に色の文字と「FH」が出ない', !art.bad.length && /fh_card_red/.test(art.bg) && art.nameW <= 1 && art.back === '', JSON.stringify(art));
     bad = await offscreen(page, '.fh-arena-row, .fh-pickarea .fh-card, .fh-lock, .fh-side .fh-row');
     check('対戦画面の札・ボタン・順位が画面の中', !bad.length, bad.slice(0, 3).join(' | '));
+    // 相手が「出さない色」を言っていた事にして、言った色と出した色の並びを見る（約束がある組では出ないので外す）
+    await page.evaluate(() => {
+      const st = window.__fc.G.state.match.state, b = st.pairs.find((x) => x.a === 'hero' || x.b === 'hero'), q = b.a === 'hero' ? b.b : b.a;
+      st.deals = st.deals.filter((d) => d.round !== st.round); st.pick[q] ??= 'red';
+      st.claims.push({ round: st.round, from: q, to: 'hero', color: ['red', 'blue', 'green'].find((c) => c !== st.pick[q]), asked: true });
+    });
     // 締切まで待つ（数秒早める）：めくる
     await page.evaluate(() => { window.__fcSlot.stageLeft = 600; });
-    await page.waitForTimeout(1000);
+    await page.waitForTimeout(900);
     await shot('reveal_down');
     // めくる前に残り枚数が変わって見えると、勝ち負けが先に分かってしまう
-    check('めくる前は残り枚数がラウンド前のまま', await page.evaluate(() => [...document.querySelectorAll('.fh-arena .fh-left-chip')].every((e) => /12/.test(e.textContent))));
-    await page.waitForTimeout(1300);
-    await shot('reveal_flip');
-    await page.waitForTimeout(3500);
+    check('めくる前は残り枚数がラウンド前のまま', await page.evaluate(() => [...document.querySelectorAll('.fh-arena .fh-left-chip, .fhs-duel:not(.gained) .fhs-left b')].every((e) => /12/.test(e.textContent))));
+    check('めくる前は札が裏向き', await page.evaluate(() => { const d = document.querySelector('.fhs-duel'); return !d || d.classList.contains('flipped') || getComputedStyle(d.querySelector('.fhs-card-in')).transform === 'none'; }));
+    await scenes();
+    await page.waitForTimeout(300);
     await shot('reveal_r1');
     s = await snap();
     check('締切で 2 人の札がめくれ、結果になる', s.fh?.phase === 'reveal' && (await page.locator('.fh-result').count()) > 0, JSON.stringify(s));
-    bad = await offscreen(page, '.fh-result, .fh-side .fh-bout, .fh-next');
+    bad = await offscreen(page, '.fh-result, .fh-side .fh-bout, .fh-side .fh-row, .fh-next');
     check('結果と「次へ」が画面の中', !bad.length, bad.slice(0, 3).join(' | '));
     // 残りのラウンド：主人公は CPU と同じ考え方で組む・札を選ぶ（状態で）、締切を早めて最後まで
     let rounds = 1, extraShot = false, limitShot = false;
     for (let k = 0; k < 400; k++) {
       s = await snap();
       if (s.fh?.phase === 'done' || !s.fh) break;
+      if (await scene()) continue;
       if (s.fh.phase === 'reveal') {
         if (await page.locator('.fh-extra').count()) { if (!extraShot) { extraShot = true; await shot('extra'); } await page.locator('.fh-extra .fh-card:not(.dim)').first().tap(); await page.waitForTimeout(300); continue; }
         if (!limitShot && await page.locator('.fh-met.max').count()) { limitShot = true; await shot('limit'); }
@@ -218,6 +251,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
             if (q) { window.__fcSubmit({ t: 'challenge', to: q }); const c = st.challenges[st.challenges.length - 1]; window.__fcNpc(q, { t: 'answer', id: c.id, yes: true }); }
           }
         });
+        await scenes();
         if (rounds === 3) {
           await shot('hall_r3');
           // 同じ相手の上限の見え方：記録の上でレオン役（最初の NPC）と上限まで当たったことにして、手札の画面と会話を見る（確認のためだけ）
@@ -258,6 +292,8 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
       // 主人公が上がった後：結果を見守る
       await page.waitForTimeout(300);
     }
+    await scenes();
+    for (const need of ['fhRound', 'fhVs', 'fhRevealduel', 'fhRevealother', 'fhRevealranks', 'fhFinale']) check(`全画面「${need}」が出る`, !!seen[need]);
     s = await snap();
     await page.waitForTimeout(600);
     await shot('final');

@@ -22,6 +22,7 @@ import { choose, h, toast } from '../dom';
 import { nearHero, type HallCommand, type HallHooks, type HallTalkApi } from '../hall';
 import type { MatchUi } from '../matchui';
 import { fhCard } from './fh';
+import { fhRoundScene } from './fhscene';
 import { saidHistory } from './fhsaid';
 
 /** NPC が主人公へ話しかけに来るのは、1 ラウンドにこの人数まで（歩けなくならないように） */
@@ -57,6 +58,8 @@ export function fhHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const pairsSeen = new Set<string>();
   let urged = false;
   const goals = new Map<NpcId, { x: number; y: number }>();
+  // ラウンドの始まりを全画面で（会場に出てから）
+  setTimeout(() => { if (live()) void fhRoundScene(view(), nm); }, 250);
 
   const npcMove = (p: NpcId, m: FhMove) => !!ui.npc?.(p, m);
   const think = (p: NpcId): FhMove => FH.ai(view(p), ctxOf(p));

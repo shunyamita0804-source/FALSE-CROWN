@@ -31,8 +31,7 @@ const { chromium } = require('playwright');
   };
   const place = async (root, i, side) => { await page.locator(`${root} .sb-tile[data-tile="${i}"]`).tap(); await page.waitForTimeout(50); await page.locator(`${root} .sb-pan.${side === 1 ? 'l' : 'r'} .sb-sum`).tap(); await page.waitForTimeout(60); };
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
-  await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
-  await page.getByRole('button', { name: /P08 数字の天秤/ }).tap(); await page.waitForTimeout(600);
+  await page.evaluate(() => { void window.__fc.audit().then((A) => A.tryMatch('p08', 4, { rules: true })); }); await page.waitForTimeout(600);
   let maxLen = 0;
   for (let i = 0; i < 4; i++) { maxLen = Math.max(maxLen, (await page.locator('.tut-text').innerText()).length); await shot(`tut${i + 1}`); await page.getByRole('button', { name: /次へ|練習へ/ }).tap(); await page.waitForTimeout(250); }
   check('説明は段階表示で、1 画面の文は 80 文字以内', maxLen > 0 && maxLen <= 80, String(maxLen));

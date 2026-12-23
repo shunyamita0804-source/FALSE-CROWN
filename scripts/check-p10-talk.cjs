@@ -16,8 +16,7 @@ const { newPhoneContext } = require('./iphone.cjs');
     const shot = async (n) => { if (out) await page.screenshot({ path: `${out}/${lang}_${n}.png` }); };
     await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
     if (lang !== 'ja') { await page.locator('.title-gear').tap(); await page.waitForTimeout(600); await page.getByRole('button', { name: 'English' }).tap(); await page.waitForTimeout(300); await page.getByRole('button', { name: /Close|閉じる/ }).tap(); await page.waitForTimeout(400); }
-    await page.getByRole('button', { name: /開発者メニュー|Developer/ }).tap(); await page.waitForTimeout(400);
-    await page.getByRole('button', { name: /P10/ }).first().tap(); await page.waitForTimeout(700);
+    await page.evaluate(() => { void window.__fc.audit().then((A) => A.tryMatch('p10', 2, { rules: true })); }); await page.waitForTimeout(700);
     const st = () => page.evaluate(() => { const s = window.__fcSlot && window.__fcSlot.state; return s && s.pieces ? { phase: s.phase, round: s.round, game: s.game, words: s.words, players: s.players } : null; });
     for (let i = 0; i < 30 && !(await st()); i++) {
       const skip = page.getByRole('button', { name: /^(説明を飛ばす|練習を飛ばして本番へ|Skip the explanation|Skip practice and start)$/ });
@@ -40,7 +39,7 @@ const { newPhoneContext } = require('./iphone.cjs');
     const talk = page.locator('.mq-talk .btn').first();
     const rows = page.locator('.choices .choice-row');
     await talk.tap(); await page.waitForTimeout(350);
-    check(`[${lang}] 札は 2 枚（伝える・組む）で、説明が付く`, (await rows.count()) === 3 && (await rows.first().innerText()).length > 15, String(await rows.count()));
+    check(`[${lang}] 札は 2 枚（伝える・組む）で、説明が付く`, (await rows.count()) === 2 && (await page.locator('.panel-x').count()) >= 1 && (await rows.first().innerText()).length > 10, `${await rows.count()} / ${(await rows.allInnerTexts()).join(' | ')}`);
     await shot('2_cards');
     // 伝える
     await rows.first().locator('.btn').tap(); await page.waitForTimeout(450);
