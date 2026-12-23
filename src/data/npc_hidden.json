@@ -112,8 +112,8 @@
       "explore": 5
     },
     "npc_03_kurose": {
-      "honesty": 7,
-      "promise": 7,
+      "honesty": 9,
+      "promise": 8,
       "scheming": 6,
       "rational": 3,
       "ambition": 3,
@@ -248,7 +248,7 @@
       "explore": 9
     },
     "npc_11_kisaragi": {
-      "honesty": 7,
+      "honesty": 5,
       "promise": 7,
       "scheming": 7,
       "rational": 6,

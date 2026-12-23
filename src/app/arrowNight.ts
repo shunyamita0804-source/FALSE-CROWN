@@ -7,7 +7,8 @@ import { Sound } from '../audio/audio';
 import { choose, toast } from '../ui/dom';
 import { arrowScreen } from '../ui/arrownight';
 import { ARROW_DATA, EMILY, arrowRoom, hostLine, arrowSetup, arrowTime, declineArrow, resolveArrow, styleLine, type ArrowSetup } from '../core/arrowNight';
-import type { NpcId } from '../data/characters';
+import { NPC_BY_ID, type NpcId } from '../data/characters';
+import { Rng } from '../core/rng';
 import { assemble, castReady, release } from './stage';
 
 /** 部屋に入ってから誘われるまで（ms、ゲーム内の時間） */
@@ -70,7 +71,9 @@ async function play(st: ArrowSetup): Promise<void> {
       pre.push({ s: st.standing, t: sl?.t ?? '私は端で見ているよ。' });
     }
     const joiners = [...st.top, ...st.bottom].filter((id): id is NpcId => id !== 'hero' && id !== leader && !!styleLine(id, 'join'));
-    for (const id of joiners.slice(0, 2)) pre.push({ s: id, t: styleLine(id, 'join')!.t });
+    // 席の順の先頭ではなく、その夜ごとに男女 1 人ずつ
+    const order = Rng.derive(s.seed, `arrowJoin:${st.key}`).shuffle(joiners);
+    for (const id of (['f', 'm'] as const).map((g) => order.find((n) => NPC_BY_ID[n].gender === g)).filter((n): n is NpcId => !!n)) pre.push({ s: id, t: styleLine(id, 'join', st.mode === 'hand')!.t });
     if (pre.length) await G.ui.playStory(toStory(pre));
     const rounds = await arrowScreen(s, st);
     resolveArrow(s, st, rounds);

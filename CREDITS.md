@@ -45,6 +45,25 @@
 - "Loss"（https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100171）— ラスト・サバイバルの寝室の夜
 - "Dreams Become Real"（https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500027）— 書斎（2026-12-19）
 
+2026-12-23 に追加した曲（いずれも "曲名" Kevin MacLeod (incompetech.com) — Licensed under Creative Commons: By Attribution 4.0 License（https://creativecommons.org/licenses/by/4.0/）。加工：下に書いた範囲を切り出して繰り返し用に編集し、128kbps の mp3 にした。テンポ・ピッチの変更なし）：
+
+- "Deadly Roulette"（https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600033）— DAY9 ポーカー。頭から40小節（約92秒）を抜粋し、つなぎ目を短く重ねた
+- "I Can Feel it Coming"（https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700085）— 決勝の番号当て。頭から64小節（約163秒）を抜粋し、つなぎ目を短く重ねた
+- "Chee Zee Caves V2"（https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100853）— 決勝の盤上戦。前後の無音だけを切った
+- "Urban Gauntlet"（https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500009）— 決勝の早解き勝負。抜粋し、末尾と先頭のクロスフェードでループ編集、音量調整
+- "Past Sadness"（https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1900007）— 負けた時の帰りの車とニュース。抜粋し、末尾と先頭のクロスフェードでループ編集、音量調整
+
+### Scott Buckley
+
+- 'Simplicity' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
+  - 楽曲ページ：https://www.scottbuckley.com.au/library/simplicity/
+  - 使用場面：優勝した主人公の5年後、真同盟の相方の場面
+- 'Moonlight' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
+  - 楽曲ページ：https://www.scottbuckley.com.au/library/moonlight/
+  - 使用場面：恋人との5年後
+- ライセンス：Creative Commons Attribution 4.0 International（https://creativecommons.org/licenses/by/4.0/）
+- 加工（2曲とも）：前後の無音の長さを整え、128kbps の mp3 に再エンコードした（曲の編集なし）
+
 ### PeriTune
 
 作曲・制作：PeriTune / むつき醒（Sei Mutsuki）（https://peritune.com/）
@@ -69,18 +88,19 @@
 | Machinery | https://peritune.com/blog/2016/08/05/machinery/ | 監獄マッチ（11）専用 |
 | Investigation2 | https://peritune.com/blog/2016/01/17/investigation2/ | メインマッチ（クラウン・ゲート・ハイスト・アウトブレイクと、競技ごとの曲が無いメインマッチ）。2026-12-01 本人の指示で元に戻した |
 | Departure | https://peritune.com/blog/2015/06/12/departure/ | 収録のみ（結果発表は 2026-12-01 に Win&Lose1-3 へ替えた。今は鳴らす場面なし） |
-| NoWay3 | https://peritune.com/blog/2018/10/06/noway3/ | イベント：コミカル（14） |
+| NoWay3 | https://peritune.com/blog/2018/10/06/noway3/ | イベント：コミカル（14）、バッドの結末 |
 | Gentle_Theme2_Piano / _MusicBox / _Guitar | https://peritune.com/blog/2018/11/21/gentle_theme2/ | イベント：ほのぼの（15） |
 | Memories6（Piano Solo） | https://peritune.com/blog/2021/06/10/memories6/ | イベント：切ない（16） |
-| Memories6 | https://peritune.com/blog/2021/06/10/memories6/ | イベント：感動・決意（19） |
+| Memories6 | https://peritune.com/blog/2021/06/10/memories6/ | イベント：感動・決意（19）、優勝して館を出る朝 |
 | Investigation | https://peritune.com/investigation/ | 秘密の取引・同盟・駆け引き（イベントと個室の会話）。裏ゲーム・隠し部屋も以前からこの曲（判断待ち） |
 | Win&Lose1-3（Win1〜3・Lose1〜3） | https://peritune.com/blog/2016/11/12/winlose1-3/ | 結果発表・勝敗・救いのメダル（主人公が監獄棟を免れたら Win、監獄棟へなら Lose） |
 | Piano_Sad2_Str | https://peritune.com/blog/2018/09/06/piano_sad2/ | 敗北・監獄への移送 |
 | Investigation3 | https://peritune.com/blog/2016/08/22/investigation3/ | イベント：緊迫・対立・裏切り発覚（17） |
 | Pale_Warmth | https://peritune.com/blog/2024/12/05/pale_warmth/ | 個室：友好度が深まった相手との会話 |
 | Guitar_Melancholy2 | https://peritune.com/blog/2016/09/11/guitar_melancholy2/ | 個室：さらに親密な相手との会話 |
-| TaishoRoman_Battle | https://peritune.com/blog/2021/04/29/taishoroman_battle/ | 決勝戦（以前からの曲） |
-| Piano_Melancholy3 | https://peritune.com/blog/2016/12/05/piano_melancholy3/ | エンディング（以前からの曲） |
+| Steam_Fortress | https://peritune.com/blog/2020/05/15/steam_fortress/ | DAY10 砦（2026-12-23） |
+| Zephyr_Fields | https://peritune.com/blog/2024/01/20/zephyr_fields/ | 優勝の授賞（2026-12-23） |
+| Piano_Melancholy3 | https://peritune.com/blog/2016/12/05/piano_melancholy3/ | エンディング（以前からの曲）、ビターの結末 |
 
 2026-12-01 の追加 6 組（Win&Lose1-3・Piano_Sad2_Str・Investigation3・Pale_Warmth・Guitar_Melancholy2・Investigation）も CC BY 4.0（すべて 2026 年 2 月以前の公開）。加工なし（Investigation は以前から収録している B08_investigation.m4a と同じファイルなので、それを使用）。
 

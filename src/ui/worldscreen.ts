@@ -20,6 +20,8 @@ let room = '';
 let shownKey = '';
 let lastEval = 0;
 let lastSync = 0;
+/** 中身を作り直した後、まだ枠に収まるか確かめていない */
+let needFit = false;
 let rect: { left: number; top: number; width: number; height: number } | null = null;
 
 export function setScreenProvider(roomId: string, p: Provider | null): void {
@@ -62,6 +64,36 @@ export function hideWorldScreen(): void {
 }
 
 /**
+ * 板の中の文字が枠（base の大きさ）からはみ出す時は、中身全体を縮めて全部見せる。板は枠で切り抜くので、はみ出した行は端で切れてしまう
+ * （2026-12-22 本人の実機：一番上の「DAY 2 クラウン・マッチ」が枠の上に隠れた）。字の種類や人数で高さが変わっても切れないための保険。
+ * 測るのは文字だけ（オブザーバーの姿のように、わざと枠の外まで描く絵は数えない）
+ */
+function fitContent(box: HTMLElement, base: { w: number; h: number }): void {
+  const el = box.firstElementChild as HTMLElement | null;
+  if (!el) return;
+  const cx = base.w / 2, cy = base.h / 2;
+  const o = box.getBoundingClientRect();
+  const k0 = o.width / base.w || 1;
+  // 真ん中から一番遠い文字の端までの距離
+  let dx = 0, dy = 0;
+  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  while (w.nextNode()) {
+    if (!w.currentNode.textContent?.trim()) continue;
+    range.selectNodeContents(w.currentNode);
+    for (const q of range.getClientRects()) {
+      if (!q.width) continue;
+      dx = Math.max(dx, Math.abs((q.left - o.left) / k0 - cx), Math.abs((q.right - o.left) / k0 - cx));
+      dy = Math.max(dy, Math.abs((q.top - o.top) / k0 - cy), Math.abs((q.bottom - o.top) / k0 - cy));
+    }
+  }
+  const k = Math.min(1, cx / (dx || 1), cy / (dy || 1));
+  if (k > 0.995) return;
+  el.style.transformOrigin = '50% 50%';
+  el.style.transform = `scale(${Math.max(0.5, k * 0.98)})`;
+}
+
+/**
  * フィールドから毎コマ呼ぶ。roomId の板を、画面上の rect（CSS px）に、base（ワールドの px）の大きさで重ねる。
  * rect が null（スクリーンの無い部屋、フィールドが出ていない）なら隠す。
  */
@@ -80,6 +112,7 @@ export function syncWorldScreen(roomId: string, r: { left: number; top: number; 
       inner!.replaceChildren(...(c ? [c.build()] : []));
       inner!.style.width = `${base.w}px`;
       inner!.style.height = `${base.h}px`;
+      needFit = !!c;
     }
   }
   rect = r;
@@ -87,6 +120,8 @@ export function syncWorldScreen(roomId: string, r: { left: number; top: number; 
   const k = r.width / base.w;
   inner!.style.transform = `translate(${r.left}px, ${r.top}px) scale(${k})`;
   root!.classList.add('on');
+  // 板が画面に出てから測る（隠れている間は大きさが 0）
+  if (needFit) { needFit = false; fitContent(inner!, base); }
 }
 
 // ---------------- 会場の机の上の板（模型卓など） ----------------
