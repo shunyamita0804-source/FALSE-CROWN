@@ -12,7 +12,7 @@ import { matchSkill } from '../data/abilities';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import heroJson from '../data/ending_hero.json';
 import matesJson from '../data/ending_mates.json';
-import { friendOf } from './friendship';
+import { bondDepth } from './friendship';
 import { heroJob, heroJobDef } from './heroJob';
 import { mainOf, prisonOf } from './lineup';
 import { hasPromise, loverOf } from './lover';
@@ -80,9 +80,6 @@ export function endWinner(s: GameState): CharId {
   return w;
 }
 
-/** 友好度と、100 を超えて深まった分（D1 の core/friendship.ts bondDepth と同じ値） */
-const depth = (s: GameState, id: NpcId): number => friendOf(s, id) + (s.friendOver?.[id] ?? 0);
-
 /** 一緒に結末を迎える人（いなければ null） */
 export function endingMate(s: GameState): EndingPlan['mate'] {
   const lover = loverOf(s);
@@ -91,7 +88,7 @@ export function endingMate(s: GameState): EndingPlan['mate'] {
   const top = ids
     .map((npc) => ({ npc, as: (npc === lover ? 'lover' : 'ally') as MateKind }))
     .filter((m) => !!END_MATES[m.npc]?.[m.as])
-    .sort((a, b) => depth(s, b.npc) - depth(s, a.npc) || since(a.npc) - since(b.npc))[0];
+    .sort((a, b) => bondDepth(s, b.npc) - bondDepth(s, a.npc) || since(a.npc) - since(b.npc))[0];
   return top ?? null;
 }
 

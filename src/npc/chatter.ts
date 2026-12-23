@@ -25,7 +25,7 @@ export const REPLY_AFTER = 2400;
 /** ただの内緒話（密約ではない「…」）になる割合の基準。人の性格で上下する */
 export const WHISPER_FAKE = 0.22;
 
-export type ChatTopic = 'teamPlan' | 'teamLast' | 'otherHow' | 'about' | 'waitMatch' | 'waitPuzzle' | 'teamOthers' | 'pledge' | 'rulesGot' | 'rulesFit' | 'teamDraw' | 'todayMatch';
+export type ChatTopic = 'teamPlan' | 'teamLast' | 'otherHow' | 'about' | 'waitMatch' | 'waitPuzzle' | 'teamOthers' | 'pledge' | 'rulesGot' | 'rulesFit' | 'teamDraw' | 'todayMatch' | 'teamStart' | 'otherStart';
 
 /**
  * チームの無い立ち話は、いつの話かで話題を変える（本人の実機の指摘 2026-12-04：
@@ -86,9 +86,9 @@ function aboutReply(s: GameState, b: CharId, x: CharId): string {
 
 /**
  * 立ち話の一言と返事を決める。
- * @param team チームのある競技なら、2 人のチーム（同じなら仲間どうしの話、違えば探りの話）
+ * @param team チームのある競技なら、2 人のチーム（同じなら仲間どうしの話、違えば探りの話）。start：まだ 1 問も始まっていない（「さっきの判定」「次は慎重に」を言わない）
  */
-export function chatLines(s: GameState, a: CharId, b: CharId, rng: Rng, team?: { a?: string; b?: string }): ChatLines {
+export function chatLines(s: GameState, a: CharId, b: CharId, rng: Rng, team?: { a?: string; b?: string; start?: boolean }): ChatLines {
   const others = aliveIds(s).filter((x) => x !== a && x !== b);
   const about = others.length ? rng.pick(others) : undefined;
   const warm = warmTo(s, b, a);
@@ -97,6 +97,10 @@ export function chatLines(s: GameState, a: CharId, b: CharId, rng: Rng, team?: {
     return { a: tn('chat.about.q', a, { name: shortName(s, about) }), b: warm ? aboutReply(s, b, about) : tn('chat.about.dodge', b), topic: 'about', about };
   }
   if (team?.a && team.b) {
+    if (team.start) {
+      const topic: ChatTopic = team.a === team.b ? 'teamStart' : 'otherStart';
+      return { a: tn(`chat.${topic}.q`, a, { team: team.b }), b: tn(`chat.${topic}.${warm ? 'warm' : 'cold'}`, b), topic };
+    }
     if (team.a === team.b) {
       const topic: ChatTopic = rng.pick(['teamPlan', 'teamLast', 'teamOthers'] as const);
       return { a: tn(`chat.${topic}.q`, a), b: tn(`chat.${topic}.${warm ? 'warm' : 'cold'}`, b), topic };

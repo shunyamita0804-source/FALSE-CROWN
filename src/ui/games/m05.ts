@@ -15,6 +15,7 @@ import { composeCard } from '../talkcard';
 import { ExprPad, exprEl } from '../exprpad';
 import type { MatchUi } from '../matchui';
 import { draftScreen } from './pairdraft';
+import { abyssStand } from './abyssscene';
 
 interface Local { pad?: ExprPad; pick?: number; tell?: boolean; timer?: ReturnType<typeof setInterval> }
 
@@ -122,6 +123,7 @@ const candRow = (v: M05View, sel: number | null, onPick?: (i: number) => void) =
 }));
 
 export function renderM05(v: M05View, ui: MatchUi): { main: Child; side: Child } {
+  abyssStand(ui, v, v.totals);
   const dr = draftScreen(v as never, ui);
   if (dr) return dr;
   const me = v.self as CharId;

@@ -14,11 +14,10 @@ const { newPhoneContext } = require('./iphone.cjs');
   page.on('pageerror', (e) => errs.push(String(e))); page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
   const shot = async (n) => { if (out) await page.screenshot({ path: `${out}/${n}.png` }); };
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
-  await page.getByRole('button', { name: /開発者メニュー/ }).tap(); await page.waitForTimeout(400);
-  await page.getByRole('button', { name: /P05/ }).first().tap(); await page.waitForTimeout(700);
+  await page.evaluate(() => { void window.__fc.audit().then((A) => A.tryMatch('p05', 3, { rules: true })); }); await page.waitForTimeout(700);
   const st = () => page.evaluate(() => { const s = window.__fcSlot && window.__fcSlot.state; return s && s.hands ? { phase: s.phase, set: s.set, words: s.words, ready: s.ready.hero, players: s.players } : null; });
   for (let i = 0; i < 30 && !(await st()); i++) {
-    const b = page.getByRole('button', { name: /^(次へ|練習へ|本番へ|練習を飛ばして本番へ|ルールを確認した|始める|OK)$/ });
+    const b = page.getByRole('button', { name: /^(次へ|練習へ|本番へ|練習を飛ばして本番へ|練習せず本番へ|ルールを確認した|始める|OK)$/ });
     if (await b.count()) { await b.last().tap().catch(() => {}); await page.waitForTimeout(300); continue; }
     const c = page.locator('.tut .p05-card:not([disabled])');
     if (await c.count()) { await c.first().tap(); await page.waitForTimeout(150); await c.first().tap().catch(() => {}); await page.waitForTimeout(400); continue; }

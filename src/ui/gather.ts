@@ -22,7 +22,7 @@ import { roomTitle } from '../world/rooms';
 import { moveActor, speedOf } from '../world/sim';
 import { bust, setBust } from './art';
 import { canGift } from '../core/life';
-import { giftMenu } from '../app/life';
+import { giftLabel, giftMenu } from '../app/life';
 import { alertDialog, button, clockPaused, closeLayer, confirmDialog, fade, fmtTime, h, openLayer, toast, topLayer, type Layer } from './dom';
 
 export interface GatherCtx {
@@ -109,7 +109,7 @@ export function gatherTalk(npc: NpcId): Promise<void> {
     const box = h('div', { class: 'dlg-box' }, h('div', { class: 'dlg-name' }, h('b', null, def.name), h('span', null, `${t('intro.age', { n: def.age })}　${jobText(def.id, def.job)}`)), textEl);
     const portrait = bust(npc, MOOD_EXPR[mood], 'dlg-portrait left');
     // 差し入れ：生活棟と奈落棟が合流するクラウン・マッチの集合で、冷蔵庫の品を渡せる（本人の案 2026-11-30。奈落棟の人には効きが大きい）
-    const giftBtn = canGift(s, npc) ? button(t('life.giftTalk'), async () => {
+    const giftBtn = canGift(s, npc) ? button(giftLabel(), async () => {
       const r = await giftMenu(npc);
       if (!r || closed) return;
       giftBtn?.remove();

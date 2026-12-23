@@ -15,6 +15,7 @@ import { face } from '../art';
 import { button, choose, h, type Child } from '../dom';
 import { FlipBoard, PIECE_ART, PIECE_COLORS, PIECE_EDGE, type FlipSel } from '../flipboard';
 import type { MatchUi } from '../matchui';
+import { abyssStand } from './abyssscene';
 
 interface Seen { n: number; timer?: ReturnType<typeof setTimeout>; sel: FlipSel; bad?: boolean }
 const SEEN = new WeakMap<object, Seen>();
@@ -65,6 +66,7 @@ export function renderP07(v: P07View, ui: MatchUi): { main: Child; side: Child }
   const St = S;
   if (St.n > v.log.length) St.n = v.log.length;
   const replaying = St.n < v.log.length;
+  abyssStand(ui, v, v.counts, { replaying, finalOnly: true, pts: 'abyss.stones' });
   if (replaying && !St.timer) {
     St.timer = setTimeout(() => {
       St.timer = undefined;
@@ -80,7 +82,7 @@ export function renderP07(v: P07View, ui: MatchUi): { main: Child; side: Child }
   const last = St.n > 0 ? v.log[St.n - 1] : undefined;
   const turnOf = replaying ? v.players[v.log[St.n].seat] : v.toMove;
 
-  const order = [...v.players].sort((a, b) => countOf(board, v.players.indexOf(b)) - countOf(board, v.players.indexOf(a)));
+  const order = [...v.players].sort((a, b) => countOf(board, v.players.indexOf(b)) - countOf(board, v.players.indexOf(a)) || v.centers[b] - v.centers[a]);
   const table = h('div', { class: 'p01-table fb-rank' }, order.map((p, i) => {
     const seat = v.players.indexOf(p);
     return h('div', { class: `p01-row${p === me ? ' me' : ''}${i === order.length - 1 ? ' last' : ''}${turnOf === p ? ' now' : ''}` },

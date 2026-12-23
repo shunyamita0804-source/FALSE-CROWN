@@ -57,7 +57,7 @@ export function lsVoiced(): VoicedGuide {
             [t('ls.practice.b'), true, t('ls.practice.rb')],
             [t('ls.practice.c'), false, t('ls.practice.rc')]
           ];
-          const el = h('div', { class: 'col' }, h('h3', null, t('ls.practice.q')), ...opts.map(([label, ok, why]) => button(label, () => { result.textContent = why; if (ok) finish(); })), result);
+          const el = h('div', { class: 'ls-practice' }, h('h3', null, t('ls.practice.q')), ...opts.map(([label, ok, why]) => button(label, () => { result.textContent = why; if (ok) finish(); })), result);
           return { el, task, final: true, prompt: t('ls.practice.prompt') };
         }
       }

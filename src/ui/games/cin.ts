@@ -11,7 +11,8 @@ import { Sound } from '../../audio/audio';
 import { buildCtx } from '../../core/runner';
 import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
-import { CIN, cinOpinion, cinPrivateChat, cinTeamOf, fallbackAlloc, lanePoints, lenFits, norm, OBJECT_REASONS, STAGES, type CinCand, type CinLog, type CinMove, type CinSight, type CinState, type CinTeam, type CinView, type TeamId } from '../../matches/cin';
+import { CIN, cinOpinion, cinPrivateChat, cinTeamOf, cinView, fallbackAlloc, lanePoints, lenFits, norm, OBJECT_REASONS, STAGES, type CinCand, type CinLog, type CinMove, type CinSight, type CinState, type CinTeam, type CinView, type TeamId } from '../../matches/cin';
+import { nestQ } from '../../core/cin_brain';
 import { face } from '../art';
 import { tn } from '../../npc/speech';
 import { getLang } from '../../i18n/i18n';
@@ -20,6 +21,7 @@ import { applyGrill, grillAnswer, type GrillTone } from '../../core/cin_grill';
 import { rel, rngOf } from '../../core/state';
 import { button, choose, fmtTime, h, toast, typeText, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
+import { answerShow, flowOpen } from './cinflow';
 import { callingNow, leaveSeat, lotCard, meetCaller, TEAM_CLS } from './cinhall';
 import { cinPmUnread, openCinPm } from './cinpm';
 import { colRows, laneCls, laneName, picEl, splitAllocEl, splitHowText } from './cinshow';
@@ -142,8 +144,12 @@ function chatLines(v: CinView, ui: MatchUi): HTMLElement[] {
   const other = (who: CharId, seed: string): CharId | null => { const xs = npcs.filter((m) => m !== who); return xs.length ? xs[hashN(seed) % xs.length] : null; };
   const out: HTMLElement[] = [];
   const say = (who: CharId | null, text: string, cls = 'fl') => { if (who) out.push(bubble(v, ui, who, text, cls)); };
-  const nLetters = [...v.mask].filter((c) => c !== ' ').length;
+  // 台詞の文字数・ヒントは、その発言の時の答えの物（見ている答えを切り替えても、過去の発言の文が変わらないように）
+  const lenOf = (lane?: number) => v.lanes[lane ?? 0]?.len ?? [...v.mask].filter((c) => c !== ' ').length;
   let lastStage = 0;
+  /** 相談が止まっている間の「考えさせて」は 1 回だけ出す */
+  let lull = false;
+  const hintAt = (lane: number, stage: number) => (lane === v.lane ? v : cinView(ui.slot.state as CinState, v.self as CharId, lane)).hints[stage - 1] ?? '';
   const said = ((ui.local as Local).said ?? []).filter((x) => x.q === undefined || x.q === v.qIndex);
   // 答えが 3 つの時：発言に①②③の札を付け、見ている答え以外の発言は薄く（2026-12-04 本人了承「1 本の欄＋①②③の小札・選んでいる答えを強調」）
   const multi = v.lanes.length > 1;
@@ -159,13 +165,14 @@ function chatLines(v: CinView, ui: MatchUi): HTMLElement[] {
     try { entry(e, i); } finally { markLane(from, LANE_KINDS.has(e.kind) ? e.lane : undefined); }
   });
   function entry(e: CinView['log'][number], i: number): void {
-    const seed = `${v.qid}:${e.stage}:${i}`;
+    const seed = `q${v.qIndex}:${e.stage}:${i}`;
+    if (e.kind !== 'pass') lull = false;
     if (e.stage !== lastStage) {
       lastStage = e.stage;
       out.push(h('div', { class: 'cin-sep' }, t('cin.stageSep', { st: e.stage })));
       // 段階の始まり：誰かが伏せ字とヒントについて一言
       const opener = npcs.length ? npcs[hashN(`${seed}:o`) % npcs.length] : null;
-      say(opener, fl('start', opener ?? 'hero', `${seed}:s`, { n: nLetters, hint: v.hints[e.stage - 1] ?? '' }));
+      say(opener, fl('start', opener ?? 'hero', `${seed}:s`, { n: lenOf(e.lane), hint: nestQ(hintAt(e.lane ?? 0, e.stage)) }));
     }
     // 台詞の中の名前は、主人公も本当の名前で呼ぶ（「あなたさん」にしない）
   const name = (x: CharId) => ui.name(x);
@@ -173,7 +180,7 @@ function chatLines(v: CinView, ui: MatchUi): HTMLElement[] {
     if ((e.kind === 'propose' || e.kind === 'support') && e.reason === 'rethink' && e.who !== v.self) say(e.who, fl('rethink', e.who, `${seed}:rt`, { text: e.kind === 'propose' ? e.text ?? '' : candText(e.cid, e.text) }));
     if (e.kind === 'propose') {
       out.push(bubble(v, ui, e.who, h('span', null, laneTag(v, e.lane), e.prev ? t('cin.chat.swap', { prev: e.prev, text: e.text ?? '' }) : t('cin.chat.propose', { text: e.text ?? '' }), ' ', confDots(e.conf ?? 1))));
-      if (hashN(seed) % 10 < 7) { const r = other(e.who, seed); say(r, fl('prop', r ?? 'hero', seed, { text: e.text ?? '', name: name(e.who), n: nLetters })); }
+      if (hashN(seed) % 10 < 7) { const r = other(e.who, seed); say(r, fl('prop', r ?? 'hero', seed, { text: e.text ?? '', name: name(e.who), n: lenOf(e.lane) })); }
     } else if (e.kind === 'support') {
       out.push(bubble(v, ui, e.who, h('span', null, laneTag(v, e.lane), t('cin.chat.support', { text: candText(e.cid, e.text) }), ' ', confDots(e.conf ?? 1))));
       if (hashN(seed) % 10 < 3) { const r = other(e.who, seed); say(r, fl('sup', r ?? 'hero', seed, { text: candText(e.cid, e.text), name: name(e.who) })); }
@@ -245,8 +252,9 @@ function chatLines(v: CinView, ui: MatchUi): HTMLElement[] {
       const byName = e.text === 'majority' ? (e.who === v.self ? t('cin.me') : name(e.who)) : '';
       out.push(h('div', { class: 'cin-sep gold' }, splitHowText(e.text ?? 'fallback', byName, Number(e.info) || 0, e.info === 'late')));
       if (v.split?.final) out.push(splitAllocEl([v.self as CharId, ...v.mates], v.split.final, (id) => ui.name(id), v.self as CharId));
-    } else if (e.kind === 'pass' && e.who !== v.self && e.text !== 'out' && hashN(seed) % 10 < 5) {
-      out.push(bubble(v, ui, e.who, fl('pass', e.who, seed, { n: nLetters }), 'fl'));
+    } else if (e.kind === 'pass' && e.who !== v.self && e.text !== 'out' && !lull && hashN(seed) % 10 < 5) {
+      lull = true;
+      out.push(bubble(v, ui, e.who, fl('pass', e.who, seed, { n: lenOf(e.lane) }), 'fl'));
     } else if (e.kind === 'fix') {
       // 暫定で決まった（2026-12-05 本人の進行案 v2）：区切りの 1 行と、次に取り組む答え
       const ln = laneName(e.lane ?? 0, v.lanes[e.lane ?? 0]?.len ?? 0);
@@ -278,6 +286,26 @@ function chatLines(v: CinView, ui: MatchUi): HTMLElement[] {
     }
   }
   for (const x of said) if (x.at >= v.log.length) { const k = out.length; out.push(bubble(v, ui, x.who, x.lane !== undefined && multi ? h('span', null, laneTag(v, x.lane), x.text) : x.text, 'aside')); markLane(k, x.lane); }
+  return out;
+}
+
+/** 点の分け合いの会話だけ（全画面の分け合い ui/games/cinflow.ts） */
+export function splitChat(v: CinView, ui: MatchUi): HTMLElement[] {
+  const out: HTMLElement[] = [];
+  const saidOnce = new Set<string>();
+  v.log.forEach((e, i) => {
+    if (e.kind !== 'offer' && e.kind !== 'agree' && e.kind !== 'reject') return;
+    const seed = `q${v.qIndex}:${e.stage}:${i}`;
+    const tone = (e.text ?? 'fair') as string;
+    const prev = v.log[i - 1];
+    const counter = e.kind === 'offer' && prev?.kind === 'reject' && prev.who === e.who;
+    // 対案の前の「反対」には取り分の印象が付かないので、対案の一言にまとめる
+    if (e.kind === 'reject' && !e.text) return;
+    const text = counter ? fl('counter', e.who, seed) : fl(`${e.kind}${tone.charAt(0).toUpperCase() + tone.slice(1)}`, e.who, seed);
+    // 案が替わるたびに同じ人が同じ返事をくり返さない（賛成・反対は左の札に出ている）
+    if (e.kind !== 'offer') { const k = `${e.who}:${text}`; if (saidOnce.has(k)) return; saidOnce.add(k); }
+    out.push(bubble(v, ui, e.who, text, e.kind === 'offer' ? 'split' : 'fl'));
+  });
   return out;
 }
 
@@ -762,12 +790,31 @@ function laneTabs(v: CinView, ui: MatchUi): HTMLElement | null {
 }
 
 
+/** 正解の発表の全画面を出したお題（枠に持たせる。描き直し・画面の作り直しで 2 回出さない） */
+type AnswerSeen = { _cinAnswer?: number };
+/** 正解の発表に入ったら、全画面の発表（ui/games/cinflow.ts）を 1 回だけ。「見直す」を選んだ時は、この画面（答えとヒント）に残る */
+function openAnswerShow(ui: MatchUi): void {
+  const st = () => ui.slot.state as CinState;
+  const mem = ui.slot as unknown as AnswerSeen;
+  const qi = st().qi;
+  if (!ui.hallMode || mem._cinAnswer === qi || !st().team.hero) return;
+  mem._cinAnswer = qi;
+  void (async () => {
+    // 分け合いの結果の画面が残っていれば、閉じてから
+    while (flowOpen()) await new Promise((r) => window.setTimeout(r, 120));
+    if (st().phase !== 'reveal' || st().qi !== qi) return;
+    const on = await answerShow({ s: ui.state, st, ui });
+    if (on && st().phase === 'reveal' && st().qi === qi) ui.submit({ t: 'ready' } satisfies CinMove);
+  })();
+}
+
 /**
  * 会場の時間にスクリーン（会議室の相談の画面・順位）から開いた時は、いつでも会場へ戻れるボタンを出す
  * （2026-12-03 本人の実機：くじの後の画面に戻るボタンが無く、操作できなくなった）
  */
 export function renderCin(v0: CinView, ui: MatchUi): { main: Child; side: Child } {
   const v = v0;
+  if (v.phase === 'reveal' && v.self !== 'spectator') openAnswerShow(ui);
   const out = renderCinBody(v, ui);
   // 上の段：全体の順位のボタンと、会場へ戻る丸い ×（2026-12-03 本人：順位を一覧で、戻るは × に）
   const label = t(v.phase === 'answer' || v.phase === 'verdict' || v.phase === 'split' ? 'cin.backToRoom' : 'mk.backToHall');
@@ -919,10 +966,23 @@ function giftBtn(v: CinView, ui: MatchUi, ctl: Child[]): void {
   })(), { kind: 'primary', disabled: !!v.giftTo }));
 }
 
-/** 全員の順位の一覧（同じチームの人は光で囲む、密約の相手は印） */
+/**
+ * 全員の順位の一覧（同じチームの人は光で囲む、組んだ相手は印）。
+ * 「組む」の印は、点の後ろに置くと印のある行だけ点の数字がずれるので、チームの札（A・B・C）のすぐ右に置く。点は右端でそろえる
+ * （2026-12-22 本人「組むのマークは、数字の右ではなく ABC のグループの右側に」）。同じ点の人は同じ順位
+ */
 function standList(v: CinView, ui: MatchUi): HTMLElement {
-  return h('div', { class: 'cin-stand', style: colRows(v.players.length) }, [...v.players].sort((a, b) => (v.pts[b] ?? 0) - (v.pts[a] ?? 0)).map((p, i) => h('div', { class: `cin-srow ${v.teamOf[p] ? TEAM_CLS[v.teamOf[p]] : ''}${v.deals.includes(p) ? ' deal' : ''}${v.myTeam && v.teamOf[p] === v.myTeam ? ' mine' : ''}` },
-    h('span', null, `${i + 1}`), face(p, 'xs'), h('span', { class: 'cin-sname' }, p === v.self ? t('cin.me') : ui.name(p)), v.teamOf[p] ? h('small', { class: 'cin-tm' }, v.teamOf[p]) : null, h('b', null, String(v.pts[p] ?? 0)))));
+  const ids = [...v.players].sort((a, b) => (v.pts[b] ?? 0) - (v.pts[a] ?? 0));
+  return h('div', { class: 'cin-stand', style: colRows(v.players.length) }, ids.map((p) => {
+    const tm = v.teamOf[p];
+    const deal = v.deals.includes(p);
+    return h('div', { class: `cin-srow ${tm ? TEAM_CLS[tm] : ''}${deal ? ' deal' : ''}${v.myTeam && tm === v.myTeam ? ' mine' : ''}${p === v.self ? ' me' : ''}` },
+      h('span', { class: 'cin-srank' }, String(1 + ids.filter((x) => (v.pts[x] ?? 0) > (v.pts[p] ?? 0)).length)), face(p, 'xs'),
+      h('span', { class: 'cin-sname' }, p === v.self ? t('cin.me') : ui.name(p)),
+      tm ? h('small', { class: 'cin-tm' }, tm) : null,
+      deal ? h('i', { class: 'cin-sdeal', 'aria-label': t('cin.rankDeal') }) : null,
+      h('b', { class: 'cin-spt' }, String(v.pts[p] ?? 0)));
+  }));
 }
 
 /** 全体の順位（ホール・会議室を歩いている時の「全体順位」から開く。2026-12-04 本人） */
