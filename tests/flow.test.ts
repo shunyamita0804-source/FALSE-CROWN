@@ -41,7 +41,15 @@ describe('1日の進行（自動対戦）', () => {
       const out = Object.values(s.actors).find((a) => !a.alive)!;
       outs.set(out.id, (outs.get(out.id) ?? 0) + 1);
     }
-    expect(outs.get('hero') ?? 0).toBeGreaterThan(0);
+    // CPU 操作の主人公が初日に落ちるのは約 1.2%（2,500 大会で 31 回）。120 大会では約 4 回に 1 回が 0 回になるので、出るまで最大 600 大会を見る
+    let heroOut = outs.get('hero') ?? 0;
+    for (let seed = 100 + N; seed < 700 && !heroOut; seed++) {
+      const s = freshState(seed);
+      s.phase = 'morning';
+      await autoAdvance(s, 2, 'morning');
+      if (!s.actors.hero.alive) heroOut++;
+    }
+    expect(heroOut).toBeGreaterThan(0);
     // 脱落者が固定されていない（多数の人物が脱落し得る）
     expect(outs.size).toBeGreaterThanOrEqual(6);
     // DAY1 の奈落マッチは頭脳戦 2 本（Q03/Q05）。頭脳戦が苦手なダニーは初日に落ちやすい（自動対戦で約 5 割）。
