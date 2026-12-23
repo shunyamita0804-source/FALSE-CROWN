@@ -201,24 +201,24 @@
     },
     "npc_11_kisaragi": {
       "morning": {
-        "ja": "おはよう。ふふっ、寝起きの顔、あなたにだけは見せてもいいかしら。",
-        "en": "Morning. Hmhm, maybe you're the one person I'd let see me just out of bed."
+        "ja": "おはよう。ふふっ、朝から私の顔が見たかったの？ 仕方のない人ね。",
+        "en": "Morning. Hmhm, you wanted to see my face first thing? Hopeless."
       },
       "hello": {
-        "ja": "あら、来てくれたの。ふふっ、待ってたのよ。",
-        "en": "Oh, you came. Hmhm, I was waiting for you."
+        "ja": "あら、また来たの。ふふっ、そんなに私が見たかった？",
+        "en": "Oh, you again. Hmhm, did you want to look at me that badly?"
       },
       "callout": {
-        "ja": "ねえ。……少しだけ、私に時間をくれる？",
-        "en": "Hey. ...Would you give me a little of your time?"
+        "ja": "ねえ。……少しだけ、私の時間を分けてあげる。",
+        "en": "Hey. ...I'll spare you a little of my time."
       },
       "again": {
         "ja": "また会いに来てくれたのね。ふふっ、悪い気はしないわ。",
         "en": "You came to see me again. Hmhm, I don't mind at all."
       },
       "exit": {
-        "ja": "もう行くの？ ……ふふっ、次はもっと長くいてね。",
-        "en": "Leaving already? ...Hmhm, stay longer next time."
+        "ja": "もう行くの？ ……ふふっ、私を置いていくなんて、いい度胸ね。",
+        "en": "Leaving already? ...Hmhm, walking out on me. You've got nerve."
       }
     },
     "npc_12_kuze": {

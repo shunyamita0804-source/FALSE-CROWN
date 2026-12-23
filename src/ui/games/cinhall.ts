@@ -24,6 +24,7 @@ import { buildCtx } from '../../core/runner';
 import { brainstorm, nestQ } from '../../core/cin_brain';
 import { murmur } from '../../core/cin_murmur';
 import { errandOutcome } from '../../core/cin_errand';
+import { principled } from '../../core/allianceArc';
 import { askOdds, knockNo, knockNoKey, knockOdds } from '../../core/cin_call';
 import { applyCinHelp, topHelp, type CinHelp } from '../../core/cin_help';
 import { applyRest, heroLieOutcome, REST_KEYS, restPick, restPlan, replyOutcome, theyLieOutcome, type HeroLieReply, type RestPlan, type RestReply, type RestTopic, type TheyLieReply } from '../../core/cin_rest';
@@ -505,7 +506,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const solvedL = their?.lanes[lane]?.status === 'solved';
     // このお題で主人公から何かもらっていれば、返したくなる
     const gotFromHero = [...st().tips, ...(st().gifts ?? []), ...(st().xhints ?? [])].some((x) => x.q === st().qi && x.from === 'hero' && x.to === npc);
-    const { p, lie, never } = askOdds(r, { morality: ps?.morality ?? 50, greed: ps?.greed ?? 50, ally: isTrueAlly(s, npc), deal: dealt, bond: bondOf(st(), npc, 'hero'), gotFromHero, solved: solvedL });
+    const { p, lie, never } = askOdds(r, { morality: ps?.morality ?? 50, greed: ps?.greed ?? 50, ally: isTrueAlly(s, npc), deal: dealt, bond: bondOf(st(), npc, 'hero'), gotFromHero, solved: solvedL, scheming: ps?.scheming, honesty: ps?.honesty, principled: principled(npc) });
     const roll = (hash(`${npc}:askInfo:${key}`) % 1000) / 1000;
     if (never || roll >= p) { api.say(tn('cin.ask1.no', npc)); adjustRel(s, 'hero', npc, { like: -1 }); return; }
     const lies = (hash(`${npc}:askLie:${key}`) % 1000) / 1000 < lie;

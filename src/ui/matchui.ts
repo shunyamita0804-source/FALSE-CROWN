@@ -79,6 +79,8 @@ import { fhHall } from './games/fhhall';
 import { wpHall } from './games/wphall';
 import { renderWp } from './games/wp';
 import { pkHall, renderPk } from './games/pk';
+import { fortHall, renderFort } from './games/fort';
+import { finHall, renderFin } from './games/fin';
 import { cqHall } from './games/cqhall';
 import { renderCq } from './games/cq';
 import { lsHall } from './games/lshall';
@@ -131,6 +133,8 @@ const HALLS: Record<string, (slot: MatchSlot, ui: MatchUi) => HallHooks> = {
   fh: fhHall,
   wp: wpHall,
   pk: pkHall,
+  ...(fortHall ? { fort: fortHall } : {}),
+  ...(finHall ? { fin: finHall } : {}),
   cc: ccHall,
   cq: cqHall,
   ls: lsHall,
@@ -195,6 +199,8 @@ const RENDERERS: Record<string, Renderer> = {
   fh: renderFh as Renderer,
   wp: renderWp as Renderer,
   pk: renderPk as Renderer,
+  fort: renderFort as Renderer,
+  fin: renderFin as Renderer,
   cc: renderCc as Renderer,
   cq: renderCq as Renderer,
   ls: renderLs as Renderer,
@@ -482,7 +488,7 @@ export function playMatch(slot: MatchSlot): Promise<void> {
     }, { small: true, kind: 'ghost', cls: 'mu-quit' }) : null;
     const rulesBtn = button(t('match.rules'), () => void (reviewVoiced(slot.id, sceneFor(slot.id, slot.players)) ?? alertDialog(engine.name, h('div', { class: 'col', style: 'gap:6px' }, engine.rules.map((r, i) => h('div', { class: 'entry small' }, `${i + 1}. ${r}`))), t('common.close'), true)), { small: true, kind: 'ghost', cls: 'mu-rules' });
     // 背景：奈落、裏ゲーム、サブゲーム、決勝（M11）で替える。素材が無ければ本戦と同じ
-    const venue = slot.kind === 'prison' || slot.id === 's07' || slot.id === 's08' ? ' prison' : slot.kind === 'hidden' || /^h\d/.test(slot.id) ? ' venue-hidden' : slot.kind === 'sub' || /^s\d/.test(slot.id) ? ' venue-sub' : slot.id === 'm11' || slot.kind === 'final' ? ' venue-final' : '';
+    const venue = slot.kind === 'prison' || slot.id === 's07' || slot.id === 's08' ? ' prison' : slot.kind === 'hidden' || /^h\d/.test(slot.id) ? ' venue-hidden' : slot.kind === 'sub' || /^s\d/.test(slot.id) ? ' venue-sub' : slot.id === 'm11' || slot.id === 'fin' || slot.kind === 'final' ? ' venue-final' : '';
     const el = h('div', { class: `match${venue}` },
       h('div', { class: 'match-head' }, title, stageEl, inboxEl, h('div', { class: 'spacer' }), heroIn ? h('span', { class: 'row', style: 'gap:6px' }, face('hero'), heroPiecesEl) : null, quitBtn, rulesBtn, icon('timer'), gaugeEl, timerEl),
       h('div', { class: 'match-body' }, main, side),

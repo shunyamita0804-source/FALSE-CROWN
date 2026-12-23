@@ -50,6 +50,8 @@ export async function knockSleeper(owner: NpcId): Promise<boolean> {
 
 let nextChat = 0;
 let chatCount = 0;
+/** 人ごとの、この朝に言った回数（同じ文をくり返さないため） */
+const said = new Map<string, number>();
 
 /** 朝の独り言・立ち話：朝食が終わるまで、主人公のいる部屋の起きている人の頭の上に、ときどき一言 */
 export function morningTick(): void {
@@ -60,7 +62,10 @@ export function morningTick(): void {
   const here = actorsIn(s, s.actors.hero.pos.room).filter((a) => a.id !== 'hero' && a.alive && !asleep(s, a.id) && !inCubicle(s, a.id) && !(a.bubble && a.bubble.until > s.simTime));
   if (!here.length) return;
   const a = here[chatCount++ % here.length];
-  const text = chatLine(s, a.id as NpcId, chatCount);
+  const k = `${s.seed}:${s.day}:${a.id}`;
+  const n = said.get(k) ?? 0;
+  said.set(k, n + 1);
+  const text = chatLine(s, a.id as NpcId, n);
   if (text) a.bubble = { text: fillLine(text), until: s.simTime + MORNING.chatShow };
 }
 

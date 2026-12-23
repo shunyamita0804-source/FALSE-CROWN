@@ -4,7 +4,7 @@
  * 文の終わりに付ける。付けるかどうか・どれにするかは、人と文で決まる（同じ文には毎回同じ）。頭の上の吹き出し（話し言葉）には付けない。
  * 日本語の時だけ（英語版は文の長さが変わるので、今は付けない）。
  */
-import type { CharId } from '../data/characters';
+import { heroGenderNow, type CharId } from '../data/characters';
 
 type Tone = 'pos' | 'neg' | 'neu';
 interface Style { rate: number; pos: string[]; neg: string[]; neu: string[]; /** この好意（主人公へ）に届くまでは付けない */ warmAt?: number }
@@ -36,6 +36,13 @@ const STYLES: Partial<Record<CharId, Style>> = {
   npc_26_monica: { rate: 0.85, pos: ['🎀', '💚', '✨', '🎀💚'], neg: ['🥺', '💔'], neu: ['🎀', '💚', '👀'] },
 };
 
+/** 主人公と同性の時の付け方（2026-12-09 本人OK「セリーヌは男にだけ甘える」、2026-12-23「ランスが男の主人公を口説く」の直し）。投げキス・ハートを付けない */
+const SAME_SEX: Partial<Record<CharId, { hero: 'm' | 'f'; st: Style }>> = {
+  npc_18_lance: { hero: 'm', st: { rate: 0.6, pos: ['😏', '✨', '👍'], neg: ['😅', '💦'], neu: ['😏', '✨'] } },
+  npc_19_celine: { hero: 'f', st: { rate: 0.25, pos: ['✨'], neg: ['💦'], neu: ['👀'] } },
+};
+const styleOf = (who: CharId): Style | undefined => (SAME_SEX[who] && SAME_SEX[who].hero === heroGenderNow() ? SAME_SEX[who].st : STYLES[who]);
+
 const NEG = /(No|Sad|Unfair|Hurt|Cold|Leaked|NoShow|Lose|broke|pile|stakes|many|\.ng|firm|deny|refuse|offended|dislike|jealous)/;
 const POS = /(Yes|Thanks|Glad|Done|Give|Kept|Tested|Win|\.ok|share|Warm|crush|invite|Date|cheer|Melt|Relief|Laugh)/;
 const hashN = (x: string) => { let k = 7; for (const c of x) k = (k * 31 + c.charCodeAt(0)) >>> 0; return k; };
@@ -52,7 +59,7 @@ function toneOf(key: string | undefined, text: string): Tone {
 
 /** 文の終わりに、その人らしい絵文字を付ける（付けないこともある） */
 export function withEmoji(text: string, who: CharId, key?: string, lang = 'ja', like?: number): string {
-  const st = STYLES[who];
+  const st = styleOf(who);
   if (!st || lang !== 'ja' || !text) return text;
   if (st.warmAt !== undefined && (like ?? 0) < st.warmAt) return text;
   const h = hashN(`${who}:${key ?? ''}:${text}`);
