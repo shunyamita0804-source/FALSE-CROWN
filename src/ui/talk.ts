@@ -163,16 +163,18 @@ export async function talkTo(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     const was = G.heroBusy;
     G.heroBusy = true;
     try {
-      const reacted = await playReaction(npc);
-      // 情報の波紋が戻ってくる（その話、○○から聞いたよ／私にだけって言ってたよね／自分の話が回っていた／乗り換えの言い訳。app/ripple.ts）
-      const rippled = !reacted && await playRipple(npc);
-      // 恋人の噂を聞いた人の冷やかし・嫉妬（app/lover.ts）
-      const teased = !reacted && !rippled && await playLoverReaction(npc);
-      // 断った困りごとを、後で気にかける（断った日と翌日に 1 回）
-      if (await followScene(npc)) return;
       // 出来事の後の最初の一言が残っている人は、持ちかけや世間話の話しかけに替えて、その一言から始まるいつもの会話にする（core/afterline.ts）。
-      // 持ちかけは消えず、次に話した時に出る
-      const after = !!afterDue(G.state!, npc);
+      // 今日の出来事なら、競技への反応・噂・断った困りごとの続きよりも先（どれも消えず、次に話した時に出る）。前の日の分は、競技への反応が先
+      const due = afterDue(G.state!, npc);
+      const after = !!due;
+      const first = due?.day === G.state!.day;
+      const reacted = !first && await playReaction(npc);
+      // 情報の波紋が戻ってくる（その話、○○から聞いたよ／私にだけって言ってたよね／自分の話が回っていた／乗り換えの言い訳。app/ripple.ts）
+      const rippled = !first && !reacted && await playRipple(npc);
+      // 恋人の噂を聞いた人の冷やかし・嫉妬（app/lover.ts）
+      const teased = !first && !reacted && !rippled && await playLoverReaction(npc);
+      // 断った困りごとを、後で気にかける（断った日と翌日に 1 回）
+      if (!first && await followScene(npc)) return;
       // 会話イベント：頼まれごとの場面か、その日の持ちかけ（app/talkEvents.ts）。流した後はいつもの会話へ
       const evented = !after && await playTalkEvent(npc);
       // 話題を持って話しかけてきた（ちょっといい？）：その話だけして終わる。会話の画面は開かない（core/approachChat.ts）。話題が無ければいつもの会話へ

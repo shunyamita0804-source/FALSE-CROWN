@@ -169,7 +169,10 @@ const data = require('../src/data/drama_1223.json');
         h.devDrama(s, id, n);
       }, [sc.id, wing, cast, sc.time === 'wear', sc.when && sc.when.hero]);
       const shot = out && want ? { line: `${out}/sweep_${sc.id}_${wing}_line_${vp}.png`, choose: `${out}/sweep_${sc.id}_${wing}_choose_${vp}.png` } : {};
-      const r = await run(page, tag, pick, { shots: shot });
+      const isDone = () => page.evaluate((id) => !!(window.__fc.G.state.drama?.count?.[id] ?? 0), sc.id);
+      let r = await run(page, tag, pick, { shots: shot });
+      // 別の出来事が先に流れた時は、続けて確かめたい場面まで送る
+      if (r.began && !(await isDone())) { const other = r.texts.slice(0, 2).join(' / '); r = await run(page, tag, pick, { shots: shot }); console.log(`     ${tag}：先に別の出来事「${other}」`); }
       const w = await page.evaluate((id) => { const s = window.__fc.G.state; return { done: !!(s.drama?.count?.[id] ?? 0), busy: window.__fc.G.heroBusy, room: s.actors.hero.pos.room }; }, sc.id);
       check(tag, r.began && w.done && !w.busy && !r.bad.length && errs.length === before, JSON.stringify({ n: r.texts.length, ...w, bad: r.bad, err: errs.slice(before) }) + (r.began ? '' : ' 始まらない'));
       if (!r.began || !w.done) { await page.screenshot({ path: `/tmp/shots/fail_${sc.id}_${wing}.png` }); }
