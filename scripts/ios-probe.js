@@ -27,6 +27,17 @@
     }
     return res;
   });
+  // 効果音と声は、読んだ物をその場で音にする（decodeAudioData）。どの形式ならできるか
+  await step('decode', async () => {
+    const res = {};
+    const dec = new OfflineAudioContext(1, 1, 48000);
+    const probe = document.createElement('audio');
+    for (const [p, type] of [['assets/audio/se/click_001.ogg', 'audio/ogg; codecs="vorbis"'], ['assets/audio/se/click_001.m4a', 'audio/mp4; codecs="mp4a.40.2"'], [window.__probeVoice, 'audio/mpeg']]) {
+      const buf = await (await fetch(p)).arrayBuffer();
+      res[p] = [probe.canPlayType(type), await dec.decodeAudioData(buf).then((b) => b.duration, (e) => `ERR ${e}`)];
+    }
+    return res;
+  });
   // 曲（audio 要素を Web Audio に通す）が無音にならないか。audio/audio.ts の bgm と同じつなぎ方
   await step('bgm', async () => {
     const file = window.__probeBgm;
@@ -48,7 +59,7 @@
     return { w: innerWidth, h: innerHeight, dpr: devicePixelRatio, scroll: [scrollX, scrollY], safe: ['top', 'right', 'bottom', 'left'].map((s) => cs.getPropertyValue(`padding-${s}`)), channel: document.body.dataset.channel, native: window.Capacitor.isNativePlatform(), sw: !!(navigator.serviceWorker && navigator.serviceWorker.controller), title: document.querySelector('#ui') && document.querySelector('#ui').innerText.slice(0, 300) };
   });
   // はじめから進める：いちばん手前の、進むボタンを押していく
-  const NEXT = /^(つづきから|はじめから|次へ|決定|この内容で|参加|進む|始める|はい|スキップ|登録)/;
+  const NEXT = /^(つづきから|はじめから|次へ|大会に参加する|決定|この内容で|参加|進む|始める|はい|スキップ|登録)/;
   for (let i = 0; i < 40; i++) {
     await wait(1500);
     const b = [...document.querySelectorAll('#ui button')].filter((x) => !x.disabled && x.offsetParent && NEXT.test(x.textContent.trim())).pop();

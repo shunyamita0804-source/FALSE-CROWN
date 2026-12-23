@@ -26,6 +26,12 @@ ls -la "$OUT/save_first" "$OUT/save_second"
 echo '--- 1 回目'; cat "$OUT/save_first/probe"; echo
 echo '--- 2 回目'; cat "$OUT/save_second/probe"; echo
 
+# Actions の写真を落とせない所（Claude の作業場所）からも見られるよう、小さくした物をログにも出す
+for n in first_02 first_04 first_08 first_16 first_24 second_03; do
+  sips -Z 900 -s formatOptions 45 "$OUT/$n.jpg" --out "$OUT/small.jpg" >/dev/null 2>&1 && echo "SHOT $n $(base64 -i "$OUT/small.jpg" | tr -d '\n')"
+done
+rm -f "$OUT/small.jpg"
+
 python3 - "$OUT" <<'PY'
 import json, sys
 from pathlib import Path
@@ -35,8 +41,10 @@ bad = []
 if a['screen']['channel'] != 'product' or not a['screen']['native']: bad.append('製品版のアプリとして動いていない')
 if a['screen']['w'] <= a['screen']['h']: bad.append('横向きになっていない')
 if not all(v['ok'] and v['bytes'] for v in a['fetch'].values()): bad.append('中のファイルを読めない')
+if not all(isinstance(v[1], (int, float)) for k, v in a['decode'].items() if not k.endswith('.ogg')): bad.append('効果音か声を音にできない')
+if not a['bgm']['peak']: bad.append('曲が無音')
 if b['runs']['runs'] != 2 or 'fc%2Emeta' not in [p.name for p in (out / 'save_first').iterdir()]: bad.append('終了させた後にセーブが残っていない')
-if a['errors'] or b['errors']: bad.append(f"エラー {a['errors']} {b['errors']}")
+if a['errors'] or b['errors']: bad.append(f"エラー {sorted({*a['errors'], *b['errors']})}")
 print('\n'.join(bad) or '全部よし')
 sys.exit(bool(bad))
 PY
