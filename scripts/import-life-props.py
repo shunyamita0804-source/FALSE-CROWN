@@ -146,8 +146,9 @@ def compose(base, items, name, pad=0):
     for it, cx, by in items:
         im = load(OUT / f'{it}.png'); b.alpha_composite(im, (round(cx - im.width / 2), round(by + pad - im.height)))
     b.save(OUT / f'{name}.png'); print(name, b.size)
-compose('living_coffee_table_bare', [('magazines', 95, 62), ('tea_set', 235, 66)], 'living_coffee_table_tea')
-compose('living_coffee_table_bare', [('chess_board', 120, 64), ('book_stack', 255, 60)], 'living_coffee_table_chess')
-compose('talk_coffee_table_bare', [('tea_set', 80, 50), ('playing_cards', 185, 48)], 'talk_coffee_table_tea')
+# 物は天板の真ん中に置く（2026-12-23。それまでは奥の縁に寄っていた。物の下の影は scripts/fix-props-1223.py の coffee）
+compose('living_coffee_table_bare', [('magazines', 95, 72), ('tea_set', 235, 77)], 'living_coffee_table_tea')
+compose('living_coffee_table_bare', [('chess_board', 120, 77), ('book_stack', 255, 71)], 'living_coffee_table_chess')
+compose('talk_coffee_table_bare', [('tea_set', 80, 58), ('playing_cards', 185, 55)], 'talk_coffee_table_tea')
 compose('study_desk_bare_rear', [('desk_lamp_on', 100, 52), ('globe', 215, 52), ('desk_lamp_on', 330, 52), ('open_book', 160, 80), ('pen_paper', 265, 78), ('book_stack', 385, 74)], 'study_desk_rear_items', pad=40)
 f = load(ROOT / 'public/assets/props/talkstudy/reading_desk_foreground.png'); c = Image.new('RGBA', (f.width, f.height + 40), (0, 0, 0, 0)); c.alpha_composite(f, (0, 40)); c.save(OUT / 'study_desk_foreground_tall.png')

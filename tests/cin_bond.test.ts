@@ -72,7 +72,7 @@ describe('インサイト：組む・この試合だけの信用度', () => {
     const qt = cinQuestion(t.lang, t.qs[t.qi * 3]);
     const c = otherTeam(t, 'hero');
     E.submit(t, 'hero', { t: 'deal', to: c });
-    t.tips.push({ q: t.qi, stage: t.stage, lane: 0, from: c, to: 'hero', text: `${qt.answer}ではない` });
+    t.tips.push({ q: t.qi, stage: t.stage, lane: 0, from: c, to: 'hero', text: `${qt.answer}ではない`, sure: true });
     toReveal(t);
     expect(bondOf(t, c, 'hero')).toBe(10);
   });

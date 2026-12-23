@@ -48,6 +48,8 @@ export function hallMingle(s: GameState, opt: {
   /** 場面の名前（変わると立ち位置を決め直す） */
   key: () => string;
   teamOf?: (id: CharId) => string | undefined;
+  /** まだ 1 問も始まっていないか（前の問題の話をしない） */
+  start?: () => boolean;
   speed: (id: NpcId) => number;
   /** 話しかけ・話しかけられてよいか（主人公と話している・競技の用事がある人は false） */
   free: (id: NpcId) => boolean;
@@ -169,7 +171,7 @@ export function hallMingle(s: GameState, opt: {
           if (v.kind === 'whisper') whisper(s, v.from, v.to, TALK_MS);
           else {
             const r = rng();
-            sayLines(s, v.from, v.to, chatLines(s, v.from, v.to, r, opt.teamOf ? { a: opt.teamOf(v.from), b: opt.teamOf(v.to) } : undefined));
+            sayLines(s, v.from, v.to, chatLines(s, v.from, v.to, r, opt.teamOf ? { a: opt.teamOf(v.from), b: opt.teamOf(v.to), start: opt.start?.() } : undefined));
           }
           return;
         }

@@ -22,19 +22,25 @@ function memStore() {
 }
 
 describe('友好度', () => {
-  it('会話・情報・イベントでは友好度は動かず、相手の様子の一言が出る（1 人 1 日 1 回）。下がる方は動く（2026-12-06 本人）', () => {
+  it('出来事では 1 回 2 まで・1 日 4 まで上がり、使い切った後は相手の様子の一言が出る（1 人 1 日 1 回）。下がる方も動く（2026-12-23 本人）', () => {
     const s = freshState(9);
     s.friend![K] = 30;
     drainFriendMoods();
-    expect(addFriend(s, 'hero', K, 4, 'talk:d1')).toBe(0);
+    let sum = 0;
+    for (let i = 0; i < 6; i++) { const d = addFriend(s, 'hero', K, 6, `talk:d${i}`); expect(d).toBeLessThanOrEqual(FRIEND.event.max); sum += d; }
+    expect(sum).toBe(FRIEND.event.dayMax);
     expect(addFriend(s, 'hero', K, 6, 'night:x')).toBe(0);
-    expect(friendOf(s, K)).toBe(30);
+    expect(friendOf(s, K)).toBe(30 + FRIEND.event.dayMax);
     expect(drainFriendMoods()).toEqual([K]);
-    expect(addFriend(s, 'hero', K, -4, 'chatq:bad')).toBeLessThan(0);
+    const down = addFriend(s, 'hero', K, -4, 'chatq:bad');
+    expect(down).toBeLessThan(0);
+    expect(down).toBeGreaterThanOrEqual(FRIEND.event.min);
+    s.day += 1;
+    expect(addFriend(s, 'hero', K, 6, 'talk:next')).toBeGreaterThan(0);
     expect(friendRate(K, 'kept:x', -6)).toBeGreaterThan(0.8);
   });
 
-  it('上がるのは 救いの鍵・メダルで買った品・メダル・信用度 だけ。性格では変えない', () => {
+  it('救いの鍵・メダルで買った品・メダル・信用度は、出来事の上限に入らない。性格では変えない', () => {
     const s = freshState(9);
     expect(addFriend(s, 'hero', K, 8, 'lifeGift:d1')).toBe(8);
     expect(addFriend(s, 'hero', K, 4, 'pieceGift:d1')).toBe(4);
@@ -277,14 +283,14 @@ describe('尊敬と雑談の質問', () => {
     expect(nextQuestion(s, K)).toBeTruthy();
   });
 
-  it('答えの受け止めは性格で決まり、友好度は上がらない（合わない答えだけ少し下がる）', async () => {
+  it('答えの受け止めは性格で決まり、友好度は −2〜+2 で動く', async () => {
     const { answerQuestion, CHAT_QUESTIONS } = await import('../src/core/chatq');
     const s = freshState(14);
     const v0 = friendOf(s, K);
     answerQuestion(s, K, CHAT_QUESTIONS[0].id, 0);
     const d = friendOf(s, K) - v0;
     expect(d).toBeGreaterThanOrEqual(-2);
-    expect(d).toBeLessThanOrEqual(0);
+    expect(d).toBeLessThanOrEqual(FRIEND.event.max);
   });
 });
 
@@ -308,11 +314,13 @@ describe('距離感の段（2026-12-06）', () => {
   });
   it('出来事で上がらなかった分は、見えない好感が半分だけ動く（同じ出来事は 1 回だけ）', () => {
     const s = freshState(22);
+    for (let i = 0; i < 6; i++) addFriend(s, 'hero', K, 2, `talk:${i}`); // その日の分を使い切る
+    const f0 = friendOf(s, K);
     const like0 = s.actors[K].rel.hero.like;
     expect(addFriend(s, 'hero', K, 6, 'talk:x')).toBe(0);
     expect(s.actors[K].rel.hero.like).toBe(like0 + 3);
     addFriend(s, 'hero', K, 6, 'talk:x');
     expect(s.actors[K].rel.hero.like).toBe(like0 + 3);
-    expect(friendOf(s, K)).toBe(0);
+    expect(friendOf(s, K)).toBe(f0);
   });
 });

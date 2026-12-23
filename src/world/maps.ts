@@ -312,12 +312,12 @@ function prisonWc(kind: 'toilet' | 'shower'): RoomSrc[] {
         glow(60), glow(1020),
         { image: `${P}v_lamp_left_on`, x: 144, y: 148, w: 32, h: 84, depth: 300.282 },
         { image: `${P}v_lamp_right_on`, x: 1104, y: 148, w: 32, h: 84, depth: 300.282 },
-        { image: `${P}v_sign_male_blank`, x: 202, y: 126, w: 108, h: 36, depth: 20 },
-        { image: `${P}v_sign_female_blank`, x: 1024, y: 126, w: 108, h: 36, depth: 20 },
+        { image: `${P}v_sign_male_blank`, x: 184, y: 126, w: 108, h: 36, depth: 20 },
+        { image: `${P}v_sign_female_blank`, x: 988, y: 126, w: 108, h: 36, depth: 20 },
       ],
       signs: [
-        { text: '男性用', x: 256, y: 144, depth: 21 },
-        { text: '女性用', x: 1078, y: 144, depth: 21 },
+        { text: '男性用', x: 238, y: 144, depth: 21 },
+        { text: '女性用', x: 1042, y: 144, depth: 21 },
       ],
       inspects: [],
       // たまり場：納品の待機候補 (224,566)・(1056,566) と、待機禁止の範囲（扉の前 3 つ）の外の 2 点
@@ -612,7 +612,6 @@ const ROOMS_SRC: RoomSrc[] = [
     decals: [
       { image: 'props/living/front_wall_foreground', x: 0, y: 943, w: 3584, h: 209, depth: 1149.5 },
       {image: 'props/living/screen_frame', x: 2001, y: 62, w: 956, h: 274, depth: 1},
-      {image: 'props/living/painting_west', x: 650, y: 70, w: 263, h: 125, depth: 1},
       // ワゴン（仮の絵 2026-12-06。床に置く物なので、足元の高さで人と前後する）。足元のマス（横 24・縦 7）は block
       {image: 'props/lifeprops/wagon_goods_tmp', x: 1508, y: 352, w: 120, h: 152, depth: 504},
       // 表示板（wall_display）と中の静物画は、縮めた時にその壁の区画ごと抜いた（scripts/shrink-living.py）
@@ -745,7 +744,8 @@ const ROOMS_SRC: RoomSrc[] = [
     block: [],
     // 机の前の肘掛け椅子の座面の上に立てた（2026-12-01 夜の機械点検）。座る時は椅子の右（7,9）から
     solid: [[5,9,6,9]],
-    doors: [D('to_study','right',19,5,3,'study','to_vault','hidden','書斎')],
+    // 札と矢印は出入口の口の上に（右端のマスの上だと、2026-12-23 に足した木の壁を指してしまう）
+    doors: [{ ...D('to_study','right',19,5,3,'study','to_vault','hidden','書斎'), markX: 1180 }],
     decals: [
       { image: 'props/vault/safe_shadow', x: 440, y: 292, w: 400, h: 22, depth: 0.9 },
       { image: 'props/vault/bookshelf_shadow', x: 265, y: 298, w: 112, h: 19, depth: 0.9 },
@@ -757,9 +757,9 @@ const ROOMS_SRC: RoomSrc[] = [
       { image: 'props/vault/wall_lamp_glow', x: 299, y: 32, w: 240, h: 275, depth: 1.1, blend: 'add' },
       { image: 'props/vault/wall_lamp_glow', x: 764, y: 32, w: 240, h: 275, depth: 1.1, blend: 'add' },
       { image: 'props/vault/desk_lamp_glow', x: 402, y: 379, w: 180, h: 110, depth: 583, blend: 'add' },
-      // 手前の壁と、入口の右の柱（人の上）
+      // 手前の壁と、入口の右の柱・そこから手前へ続く木の壁（人の上。出て行く人は壁の後ろに隠れる。2026-12-23 scripts/fix-rooms-1223.py）
       { image: 'props/vault/front_wall', x: 0, y: 651, w: 1280, h: 69, depth: 1100 },
-      { image: 'props/vault/entrance_right_foreground', x: 1210, y: 160, w: 70, h: 370, depth: 1100 },
+      { image: 'props/vault/entrance_right_foreground', x: 1224, y: 200, w: 256, h: 312, depth: 1100 },
     ],
     inspects: [
       // 生活棟の裏ゲーム（賢者の金庫）の挑戦

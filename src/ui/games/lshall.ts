@@ -42,7 +42,9 @@ import type { MatchUi } from '../matchui';
 import { setWorldCanvas } from '../worldcanvas';
 import { setScreenProvider } from '../worldscreen';
 import { hslice, lsArt, put, tinted } from './lsart';
-import { alarmIcon, hidArt, hidIcon, hidName, slotName, bagIcon, bagOpenIcon, eventText, lsG4, lsShowGain, type LsG4, itemArtBig, LS_BAG_COLORS, gaugeBars, itemIcon, itemName, itemsText, lsBoard, lsChatLog, lsMorph, lsOverlaps, roomName, type LsChatLine, type LsChoice } from './ls';
+import { alarmIcon, hidArt, hidIcon, hidName, slotName, bagIcon, bagOpenIcon, eventText, lsG4, type LsG4, itemArtBig, LS_BAG_COLORS, gaugeBars, itemIcon, itemName, itemsText, lsBoard, lsChatLog, lsMorph, lsOverlaps, roomName, type LsChatLine, type LsChoice } from './ls';
+import { lsShowGain, lsShowVitals, type VitalStep } from './lsvital';
+import { lsDeathScene, lsFinale, lsStageSplash } from './lsscene';
 import { lsRooms, LS_ROOM_ID, type LsSmallRoom } from './lsroom';
 import { lsInfoRoom, LS_INFO_ROOM } from './lsinfo';
 import { setDarkness } from '../darkfx';
@@ -618,7 +620,13 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         case 'bagOpened': { if (!e.who) break; const sp = other([e.who]); if (sp) window.setTimeout(() => !dead && say(sp, tl(lsKey('inherit', (e.n ?? 0) > 0 && 'hidden', ...rel(sp, e.who!)), sp, { name: name(e.who!) })), 2600); break; }
         // 調理できなかった（キッチンが使えない・食材がない）
         case 'noCook': { const sp = other([]); if (sp) say(sp, tl(lsKey('cook.cannot', (heroTeam()?.locks ?? []).includes('kitchen') ? 'locked' : (e.n ?? 0) > 0 ? 'nobody' : 'none'), sp)); break; }
-        case 'chilled': Sound.se('lsWind'); break;
+        case 'chilled':
+          Sound.se('lsWind');
+          // 共用部屋の温度が下げられた：全員の体温が落ちるのを大画面で（寝室の分は朝にまとめて）
+          if (e.stage === s.stage && e.gauges && heroAlive()) window.setTimeout(() => { if (!dead && !deathOpen) void lsShowVitals([{ head: t('ls.vital.chill'), why: [t('ls.vital.why.common')], rows: e.gauges!.map((x) => ({ id: x.id, before: lsG4(x.b), after: lsG4(x.a) })) }]); }, 700);
+          break;
+        // 仲間に魔法瓶の温かい飲み物を分けてもらった
+        case 'thermos': if (e.to === 'hero' && e.who !== 'hero' && e.gauges) void lsShowGain(t('ls.ev.thermosTo', { name: name(e.who!), to: name('hero') }), e.gauges.map((x) => ({ id: x.id, before: lsG4(x.b), after: lsG4(x.a) }))); break;
         // 段階③：食後に体調を崩した（誰が混ぜたかは出ない）。本人のつぶやきと、見ていた1人の一言
         case 'sick': {
           Sound.se('lsShiver');
@@ -843,6 +851,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       else nightWait = bed.night().then(() => { if (!dead && s.phase !== 'done') out(); });
     }
     if (s.phase === 'meet' && prev && !prev.startsWith(`${s.stage}:`)) void newStage();
+    else if (s.phase === 'done' && prev) void ending(prev.endsWith(':sleep'));
     else if (s.phase === 'sleep') { closeBoard(); walk.clear(); if (heroAlive()) void bed.enter(); }
     else if (s.phase === 'rooms') { closeBoard(); walk.clear(); gather = 'done'; setChoices(null); if (heroAlive() && prev.endsWith(':meet')) void planReview(); }
     else if (s.phase === 'talk') { reactDeclares(); seatTeam(); maybeBoard(); }
@@ -858,8 +867,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       // 12-15 本人：食事でみんなのゲージがどれだけ上がったかを大画面で
       const mb = mealBefore;
       mealBefore = null;
-      const rows = mb && heroAlive() ? [...mb.entries()].filter(([id]) => s.p[id]?.alive).map(([id, before]) => ({ id, before, after: lsG4(s.p[id].g) })) : [];
-      void (rows.length ? lsShowGain(t('ls.gain.meal'), rows, 4200) : Promise.resolve()).then(() => upEvent('end')).then(() => { afterMealToilet(); toBedLine(); });
+      void (mb && heroAlive() ? lsShowVitals(mealSteps(mb)) : Promise.resolve()).then(() => upEvent('end')).then(() => { afterMealToilet(); toBedLine(); });
     }
     else if (s.phase === 'kitchen') { mealBefore = new Map((heroTeam() ? lsAlive(s, heroTeam()!) : []).map((id) => [id, lsG4(s.p[id].g)])); cookAt = s.t + 5200; closeBoard(); if (heroTeam()?.cook === 'hero') toast(t('ls.cook.goKitchen')); else if (heroTeam()?.cook) toast(t('ls.cook.watch', { name: name(heroTeam()!.cook!) })); }
     else if (s.phase === 'meal') { closeBoard(); void mealScene(); }
@@ -1083,27 +1091,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     closeBoard();
     if (nightWait) { await nightWait; nightWait = null; }
     if (dead) return;
-    const g = heroTeam();
-    const fallen = g ? g.ids.filter((id) => !s.p[id].alive && s.p[id].died === s.stage - 1) : [];
-    // 夜の眠りでどれだけ戻ったか
-    const slept = (s.events[s.p.hero.team] ?? []).find((x) => x.stage === s.stage - 1 && x.kind === 'slept' && x.who === 'hero');
-    const st = slept ? eventText(slept, name) : null;
-    if (st && heroAlive()) toast(st);
-    // 12-15 本人：寝た時の休養・体温の上がり方を大画面で。一緒に寝た人の分も
-    if (slept?.sleep && slept.sleep.r0 !== undefined && heroAlive()) {
-      const rowOf = (e: typeof slept) => {
-        const z = e.sleep!;
-        const g0 = lsG4(s.p[e.who!].g);
-        const before = { ...g0, r: z.r0 ?? g0.r, t: z.t0 ?? g0.t };
-        return { id: e.who!, before, after: { ...before, r: clamp100(before.r + z.r), t: clamp100(before.t + z.t) }, note: t(`ls.sleep.where.${z.where}${z.two ? '2' : ''}`) };
-      };
-      const mateEv = slept.sleep.mate ? (s.events[s.p.hero.team] ?? []).find((x) => x.stage === s.stage - 1 && x.kind === 'slept' && x.who === slept.sleep!.mate) : undefined;
-      await lsShowGain(t('ls.gain.sleep'), [rowOf(slept), ...(mateEv?.sleep?.r0 !== undefined ? [rowOf(mateEv)] : [])]);
-      if (dead) return;
-    }
-    // 主人公が倒れた時は主人公を先に、そのまま結果へ（12-16 本人：一人残った仲間を眺めさせない）
-    // 同じ夜に仲間も倒れていても、主人公が倒れた時は主人公の場面だけ（結果の画面に仲間の場面が重ならない）
-    for (const id of fallen.includes('hero') ? ['hero' as CharId] : fallen) await deathScene(id);
+    await nightScenes(s.stage - 1);
     if (dead) return;
     if (!heroAlive()) { busy = false; fastForward(true); return; }
     if (heroAlive() && game.actors.hero.pos.room === LS_COMMON) {
@@ -1115,11 +1103,13 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       toast(t('ls.morning.go'), 'info', 3200);
       return;
     }
-    await fade(true, 260, t('ls.void.stage', { n: s.stage }));
+    await fade(true, 260);
     if (dead) return;
     arrive();
     applyRules();
+    await stageSplash();
     await fade(false, 260);
+    if (dead) return;
     busy = false;
     await alarmBand();
     await upEvent('start');
@@ -1129,7 +1119,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (busy || gather !== 'morning') return;
     busy = true;
     Sound.se('lsHeavyDoor');
-    await fade(true, 320, t('ls.void.stage', { n: s.stage }));
+    await fade(true, 320);
     if (dead) return;
     const team = (heroTeam()?.ids ?? []).filter((id) => s.p[id]?.alive).sort((a, b) => Number(b === 'hero') - Number(a === 'hero'));
     for (const [k, id] of team.entries()) {
@@ -1142,6 +1132,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     entering = true;
     gather = 'event';
     applyRules();
+    await stageSplash();
     await fade(false, 300);
     if (dead) return;
     await walkIn(team);
@@ -1152,21 +1143,87 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     await alarmBand();
     await upEvent('start');
   }
+  const stageSplash = () => lsStageSplash(s.stage, (heroTeam()?.ids ?? []).filter((id) => s.p[id]?.alive).sort((a, b) => Number(b === 'hero') - Number(a === 'hero')));
+  /** 食事で上がった分（傷んだ物に当たった人は、その後で下がる） */
+  function mealSteps(mb: Map<CharId, LsG4>): VitalStep[] {
+    const g = heroTeam();
+    const sick = (s.events[s.p.hero.team] ?? []).find((e) => e.stage === s.stage && e.kind === 'sick' && e.gauges)?.gauges ?? [];
+    const rows = [...mb.entries()].filter(([id]) => s.p[id]?.alive).map(([id, before]) => {
+      const now = lsG4(s.p[id].g);
+      const x = sick.find((q) => q.id === id);
+      const after = x ? { ...now, f: clamp100(now.f + x.b.f - x.a.f), r: clamp100(now.r + x.b.r - x.a.r) } : now;
+      // つまみ食いした人の上がり方で、こっそり食べた事が分かってしまわないように
+      if (g?.sneak && g.cook === id && id !== 'hero') after.f = Math.max(before.f, after.f - LS_CONF.provisional.sneak);
+      return { id, before, after, now };
+    });
+    const ill = rows.filter((r) => sick.some((q) => q.id === r.id));
+    return [
+      { head: t('ls.gain.meal'), rows },
+      ...(ill.length ? [{ head: t('ls.vital.sick'), why: [t('ls.vital.why.sick')], rows: ill.map((r) => ({ id: r.id, before: r.after, after: r.now })) }] : []),
+    ];
+  }
+  /**
+   * 夜の大画面（2026-12-23 本人：ゲージの上がり下がりを大画面で）：眠って戻った分 → 冷え込みで減った分。仲間の分も並べる。
+   * 主人公が倒れた夜は、自分の減りだけを短く（12-16 本人：待たせない）
+   */
+  function nightSteps(stage: number): VitalStep[] {
+    const evs = (s.events[s.p.hero.team] ?? []).filter((e) => e.stage === stage);
+    const all = evs.find((e) => e.kind === 'decay')?.gauges ?? [];
+    const mine = all.find((x) => x.id === 'hero');
+    if (!mine) return [];
+    const fell = Math.min(mine.a.w, mine.a.f, mine.a.r, mine.a.t) <= 0;
+    const list = fell ? [mine] : all;
+    const has = (k: LsEvent['kind']) => evs.some((e) => e.kind === k);
+    const slept = evs.filter((e) => e.kind === 'slept' && e.who && e.sleep);
+    const up: VitalStep = {
+      head: t('ls.gain.sleep'),
+      why: [
+        ...(evs.some((e) => e.kind === 'chilled' && e.where === 'bed') ? [t('ls.vital.why.bed')] : []),
+        ...(has('noPower') ? [t('ls.vital.why.noPower')] : has('heater') ? [t('ls.vital.why.heater')] : []),
+      ],
+      rows: list.flatMap((x) => {
+        const z = slept.find((e) => e.who === x.id)?.sleep;
+        const after = lsG4(x.b);
+        return z ? [{ id: x.id, before: { ...after, r: z.r0 ?? after.r, t: z.t0 ?? after.t }, after, note: t(`ls.sleep.where.${z.where}${z.two ? '2' : ''}`) }] : [];
+      }),
+    };
+    const me = s.p.hero;
+    const down: VitalStep = {
+      head: t('ls.vital.night'),
+      why: [
+        ...(evs.some((e) => e.kind === 'alarm' && e.alarm === 'storm') ? [t('ls.vital.why.storm')] : []),
+        ...(evs.some((e) => e.kind === 'decay' && e.rested?.includes('hero')) ? [t('ls.vital.why.stay')] : []),
+        ...(me.wear ? [t('ls.vital.why.coat')] : []),
+      ].slice(0, 2),
+      rows: list.map((x) => ({ id: x.id, before: lsG4(x.b), after: lsG4(x.a) })),
+    };
+    return fell ? [down] : [up, down];
+  }
+  /** 夜の終わり：ゲージの上がり下がり → 倒れた人（主人公が倒れた時は主人公だけ。一人残った仲間を眺めさせない。12-16 本人） */
+  async function nightScenes(stage: number) {
+    const g = heroTeam();
+    const fallen = g ? g.ids.filter((id) => !s.p[id].alive && s.p[id].died === stage) : [];
+    // 開いたままの窓（行き先の一覧・収穫・リュック）は、全画面の場面より手前に出るので閉じる
+    for (const c of [...openPanes]) c();
+    await lsShowVitals(nightSteps(stage));
+    for (const id of fallen.includes('hero') ? ['hero' as CharId] : fallen) await deathScene(id);
+  }
+  /** 競技の終わり：最後の夜を見せてから、結果発表 */
+  let ended = false;
+  async function ending(fromNight: boolean) {
+    if (ended) return;
+    ended = true;
+    if (fromNight) await nightScenes(s.stage);
+    const v = lsView(s, 'hero');
+    if (v.ranking?.length && v.fell) await lsFinale(v.ranking, v.fell, name);
+  }
   let deathOpen = 0;
   function deathScene(id: CharId): Promise<void> {
-    if (id === 'hero') for (const c of [...openPanes]) c();
     deathOpen++;
-    return new Promise<void>((res) => {
-      const e = (s.events[s.p[id].team] ?? []).find((x) => x.kind === 'bagOpened' && x.who === id);
-      const el = h('div', { class: 'ls-overlay ls-dead-bg' }, h('div', { class: 'ls-dead' },
-        h('h2', null, t('ls.ev.died', { name: name(id) })),
-        id === 'hero' ? null : h('div', { class: 'ls-say' }, lastWords(id)),
-        h('div', { class: 'ls-portrait' }, h('img', { src: portraitUrl(id, 'sad'), alt: '' })),
-        e ? bagOpenIcon(id) : null,
-        e ? h('div', { class: 'ls-note' }, eventText(e, name) ?? '') : null,
-        h('button', { class: 'btn primary', onclick: () => { closeLayer(layer); res(); } }, t('common.close'))));
-      Sound.se('gong');
-      const layer = openLayer(el, { name: 'lsDead', pausesClock: false, onCancel: () => { closeLayer(layer); res(); } });
+    const e = (s.events[s.p[id].team] ?? []).find((x) => x.kind === 'bagOpened' && x.who === id);
+    return lsDeathScene({
+      id, name: name(id), stage: s.p[id].died ?? s.stage,
+      ...(id === 'hero' ? {} : { words: lastWords(id), bag: e ? bagOpenIcon(id) : null, bagText: e ? eventText(e, name) ?? '' : '' }),
     }).finally(() => { deathOpen--; });
   }
 

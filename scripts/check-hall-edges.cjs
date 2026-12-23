@@ -49,6 +49,8 @@ const R = 'main_arena';
     if (r < 2) await tapIf(new RegExp(`^ラウンド ${r + 2} へ$`));
     else for (let i = 0; i < 10 && !(await page.getByText('最終順位').count()); i++) { await tapIf(/^(最終結果へ|次へ|最終順位へ)$/); await page.waitForTimeout(400); }
   }
+  // 最終順位の全画面（ui/games/bigscene.ts）は、押すまで待つ
+  for (let i = 0; i < 12 && (await page.locator('.scene-hint').count()); i++) { await page.locator('.scene-hint').first().locator('..').click({ position: { x: 20, y: 200 } }).catch(() => {}); await page.waitForTimeout(500); }
   for (let i = 0; i < 12 && !(await page.locator('.rank-list').count()); i++) { await tapIf(/^(結果へ進む|結果へ|閉じる|次へ|OK)$/); await page.waitForTimeout(500); }
   await tapIf(/^次へ$/);
   for (let i = 0; i < 30 && !(await page.getByText('メインマッチまで待機').count()); i++) await page.waitForTimeout(300);
