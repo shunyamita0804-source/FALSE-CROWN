@@ -1869,6 +1869,86 @@
   ],
   "wp.mur.issuer": [
    "当てないで……"
+  ],
+  "cin.thx.hintMiss": [
+   "さっきのヒント、違ってた。でも、くれたのはうれしかった"
+  ],
+  "cin.cut": [
+   "……時間。続きは、後で",
+   "開示。戻ろう"
+  ],
+  "cin.rv.good.0": [
+   "いい感じ。このまま行く"
+  ],
+  "cin.rv.good.1": [
+   "今の、大きい"
+  ],
+  "cin.rv.mid.0": [
+   "1つ取れた。悪くない"
+  ],
+  "cin.rv.mid.1": [
+   "残りも、取る"
+  ],
+  "cin.rv.miss.0": [
+   "……外れた"
+  ],
+  "cin.rv.miss.1": [
+   "どこで、ずれたんだろ"
+  ],
+  "cin.rv.none.0": [
+   "……何も出せなかった"
+  ],
+  "cin.rv.none.1": [
+   "次は、出す"
+  ],
+  "cin.sp.more": [
+   "……いいの？　もらっとく"
+  ],
+  "cin.sp.fair": [
+   "うん。これでいい"
+  ],
+  "cin.sp.less": [
+   "……少ない。覚えとく"
+  ],
+  "cin.an.caught": [
+   "……ごめん。嘘だった"
+  ],
+  "cin.an.angry": [
+   "……信じてたのに"
+  ],
+  "cin.rv.midOver": [
+   "残りも、あと少しだった"
+  ],
+  "cin.rv.fin.good": [
+   "最後、決まった"
+  ],
+  "cin.rv.fin.mid": [
+   "最後に1つ。……よかった"
+  ],
+  "cin.rv.fin.none": [
+   "最後、届かなかった"
+  ],
+  "chat.teamStart.q": [
+   "この4人で、どうする"
+  ],
+  "chat.teamStart.warm": [
+   "思いついたら、言って。私も言う"
+  ],
+  "chat.teamStart.cold": [
+   "お題を見てから"
+  ],
+  "chat.otherStart.q": [
+   "チーム{team}、強そう"
+  ],
+  "chat.otherStart.warm": [
+   "そっちも。……負けないけど"
+  ],
+  "chat.otherStart.cold": [
+   "さあ。始まれば分かる"
+  ],
+  "cin.fl.rethink": [
+   "待って。「{text}」の方が合う",
+   "変える。「{text}」だと思う"
   ]
  }
 }
