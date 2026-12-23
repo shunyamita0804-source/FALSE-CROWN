@@ -20,7 +20,7 @@ describe('H01 賢者の金庫', () => {
   it('6 つの条件を満たす数は 1 つだけ。条件を 1 つ外すと、複数になるか別の数になる（どの条件も必要）', () => {
     expect(h01Candidates()).toEqual([H01_ANSWER]);
     // 「1 から 6 を 1 回ずつ」は入力盤の決まりでもあるので、残りの 5 つを調べる
-    const needed = [1, 2, 3, 4, 5].filter((skip) => h01Candidates([0, 1, 2, 3, 4, 5].filter((i) => i !== skip)).length > 1);
+    const needed = [1, 2, 3, 4, 5].filter((skip) => h01Candidates(0, [0, 1, 2, 3, 4, 5].filter((i) => i !== skip)).length > 1);
     console.log(`h01: clues needed=${needed.join(',')}`);
   });
   it('5 回まで。合えば成功、5 回違えば失敗。答えは画面に渡らない', () => {

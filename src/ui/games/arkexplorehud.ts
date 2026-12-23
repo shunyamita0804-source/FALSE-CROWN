@@ -28,6 +28,8 @@ export const STAMP_NAME: Record<Ark2StampKind, string> = { help: '助けて', ok
 
 export interface ArkExploreHud {
   update(): void;
+  /** スタンプの扇が開いているか */
+  isOpen(): boolean;
   dispose(): void;
 }
 /** opts.plate＝false で手持ちと物資の札を出さない、opts.visible で頭の上のスタンプを見られる人を決める（PANDEMIC ARK 新、2026-12-12） */
@@ -49,7 +51,9 @@ export function installArkExploreHud(s: Ark2State, submit: (kind: Ark2StampKind)
           class: `akx-stamp s${i}`,
           'aria-label': STAMP_NAME[k],
           'data-stamp': k,
-          onclick: (e: Event) => {
+          // 押した瞬間に反応させる（スティックに指を置いたままでも 2 本目の指が効く。2026-12-23 本人「歩きながら打てるように」）
+          onpointerdown: (e: Event) => {
+            e.preventDefault();
             e.stopPropagation();
             const b = e.currentTarget as HTMLElement;
             b.classList.add('pressed');
@@ -72,7 +76,8 @@ export function installArkExploreHud(s: Ark2State, submit: (kind: Ark2StampKind)
       class: 'akx-btn',
       'aria-label': 'スタンプ',
       'data-testid': 'ark-stamp-btn',
-      onclick: (e: Event) => {
+      onpointerdown: (e: Event) => {
+        e.preventDefault();
         e.stopPropagation();
         if (cooling()) return;
         open = !open;
@@ -164,6 +169,7 @@ export function installArkExploreHud(s: Ark2State, submit: (kind: Ark2StampKind)
   sync();
   return {
     update,
+    isOpen: () => stampBox.classList.contains('open'),
     dispose() {
       const game = G.state;
       for (const [id] of shown) {
