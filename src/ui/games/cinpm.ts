@@ -13,7 +13,7 @@ import { Sound } from '../../audio/audio';
 import { adjustRel, rel, shortName } from '../../core/state';
 import { respectReady, respectWeight } from '../../core/friendship';
 import type { MatchSlot } from '../../core/types';
-import type { CharId, NpcId } from '../../data/characters';
+import { NPC_BY_ID, type CharId, type NpcId } from '../../data/characters';
 import { getLang, t } from '../../i18n/i18n';
 import { withEmoji } from '../../npc/emoji';
 import { treeCallback } from '../../core/cin_pm_tree';
@@ -451,7 +451,8 @@ export function cinPm(d: PmDeps) {
     const w = whoOf(npc);
     const others = st.players.filter((x) => x !== npc && x !== 'hero');
     const likeOf = (x: CharId) => rel(s, npc, x).like;
-    const crush = others.filter((x) => d.team(x) !== d.team(npc) && likeOf(x) >= 25).sort((a, b) => likeOf(b) - likeOf(a))[0] ?? null;
+    // 「気になってる」の相手は異性だけ（男のワットが男の人を「かわいいと思いません？」と言わないように、2026-12-23）
+    const crush = others.filter((x) => d.team(x) !== d.team(npc) && NPC_BY_ID[x as NpcId]?.gender !== NPC_BY_ID[npc].gender && likeOf(x) >= 25).sort((a, b) => likeOf(b) - likeOf(a))[0] ?? null;
     const dislike = others.filter((x) => likeOf(x) <= -10 || rel(s, npc, x).wary >= 45).sort((a, b) => likeOf(a) - likeOf(b))[0] ?? null;
     const heroClose = others.filter((x) => x !== npc && rel(s, 'hero', x).like >= 35).sort((a, b) => rel(s, 'hero', b).like - rel(s, 'hero', a).like)[0] ?? null;
     const gossip = others.filter((x) => x !== npc && rel(s, x, 'hero').like <= -10).sort((a, b) => rel(s, a, 'hero').like - rel(s, b, 'hero').like)[0] ?? null;
