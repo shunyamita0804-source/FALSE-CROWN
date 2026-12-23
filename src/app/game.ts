@@ -1528,7 +1528,7 @@ async function step(s: GameState): Promise<boolean> {
         if (!s.match || s.match.id !== 'wp' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, 'wp', aliveIds(s), 'main', mainOpts(s, 'wp')); }
         await wpBriefing(s.match);
       } else if (LATE_BRIEFING[mainMatchId(s, s.day)]) {
-        // DAY9〜決勝（docs/late_days.md）：始まりと説明は競技ごとのファイル（ui/<id>arrival.ts）
+        // DAY6 クラウン・バンク（docs/cbank.md）と DAY9〜決勝（docs/late_days.md）：始まりと説明は競技ごとのファイル（ui/<id>arrival.ts）
         const id = mainMatchId(s, s.day);
         if (!s.match || s.match.id !== id || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, id, aliveIds(s), 'main', mainOpts(s, id)); }
         await LATE_BRIEFING[id](s.match);

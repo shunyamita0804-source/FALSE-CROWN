@@ -175,6 +175,23 @@ export function applyWpSocial(g: GameState, s: import('../matches/wp').WpState):
 }
 
 /**
+ * クラウン・バンク（docs/cbank.md）：答え合わせで、嘘の話で疑いを向けたと分かった時だけ、疑われた人の信頼が下がる。
+ * 盗んだこと・見る側に入れたことは競技の中の手なので、関係には残さない
+ */
+export function applyCbankSocial(g: GameState, s: import('../matches/cbank').CbankState): void {
+  const key = `cbankSocial:${g.day}`;
+  if (s.phase !== 'done' || g.flags[key]) return;
+  g.flags[key] = true;
+  const seen = new Set<string>();
+  for (const c of s.claims) {
+    const pair = `${c.by}:${c.about}`;
+    if (!c.false || (c.k !== 'accuse' && c.k !== 'missing') || seen.has(pair) || !g.actors[c.by] || !g.actors[c.about]) continue;
+    seen.add(pair);
+    adjustRel(g, c.about, c.by, { trust: -2, wary: 1 });
+  }
+}
+
+/**
  * クラウン・ホールデム（docs/pk.md）：口約束を守った・破ったを、試合の後の関係へ残す。
  * 守った・破ったが決まった約束だけ（相手が張らなかった等で試されなかった約束は数えない）。破られた話を聞いた人の信頼も少し下がる
  */

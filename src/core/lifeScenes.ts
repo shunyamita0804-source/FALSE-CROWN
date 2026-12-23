@@ -138,7 +138,7 @@ export interface PairScene {
   gossip?: { about: NpcId; why: string };
 }
 /** 次のクラウン・マッチの予想の種類（PairOption.predict）と、競技ごとの答え。2026-12-16 Claude の仮の分け方 */
-export const PREDICT_KINDS: Record<string, 'brain' | 'lie' | 'team'> = { cin: 'team', ark: 'lie', cg: 'team', ls: 'team', fh: 'lie', ct: 'brain', tb: 'lie' };
+export const PREDICT_KINDS: Record<string, 'brain' | 'lie' | 'team'> = { cin: 'team', ark: 'lie', cg: 'team', ls: 'team', fh: 'lie', ct: 'brain', cbank: 'lie', tb: 'lie' };
 export type Wing = 'living' | 'prison';
 /** 出来事に出る人（2 人組は a・b） */
 export const sceneMembers = (sc: PairScene): NpcId[] => sc.members ?? [sc.a!, sc.b!];

@@ -30,6 +30,15 @@ const drive = (page) => page.evaluate(async () => {
   const on = sl && sl === m && sl.state?.phase !== 'done';
   const topName = window.__fc.layer().top;
   if (on && (!topName || topName === 'match' || topName === 'hallScreen')) { if (m.id === 'cin' && ['prep', 'plan', 'break'].includes(m.state.phase)) { if (!m.state.ready.hero) window.__fcSubmit?.({ t: 'ready' }); } else window.__fcAuto?.(); if (sl.stageLeft > 300) sl.stageLeft = 300; }
+  // クラウン・バンク：場面を早送りし、自分の番は A に貯める（歩く操作の代わり）。ひとことと話は最初の札
+  if (topName === 'cbank' && window.__cbk) {
+    window.__cbkRate = 10; const v = window.__cbk.view(), open = (x) => { const e = document.querySelector(x); return !!e && !e.hidden; };
+    if (v.phase === 'plan' && v.cur === 'hero') window.__cbk.send({ t: 'act', door: 'A', time: 25 });
+    else if (open('.cbk-modal')) document.querySelector('.cbk-modal .main')?.click();
+    else if (open('.cbk-cmd')) document.querySelector('.cbk-cmd [data-v="n"], .cbk-cmd [data-v="ok"], .cbk-cmd [data-v="fast"], .cbk-cmd button')?.click();
+    else if (open('.cbk-nx')) window.__cbk.next();
+    return;
+  }
   // 会場を歩く間は早送り（画面が開いている間は止まる物なので、いつもの処理をそのまま余分に呼ぶ）
   if (G.cutscene && (!window.__fc.layer().modal || m?.id === 'ls')) for (let k = 0; k < 30 && G.cutscene; k++) { s.simTime += 50; G.cutscene(50); }
   const gp = [...document.querySelectorAll('.gather-panel button')].find((b) => /^(会場へ移動|準備できた)$/.test(b.textContent.trim()) && vis(b));

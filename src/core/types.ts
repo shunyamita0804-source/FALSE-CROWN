@@ -313,8 +313,6 @@ export interface GameState {
   wing?: import('./wing').WingState;
   /** 主人公と真同盟を結んだ人（core/friendship.ts）。古いセーブには無い */
   trueAllies?: import('../data/characters').NpcId[];
-  /** 友好度が 100 で止まった後にたまる、画面に出さない分（core/friendship.ts bondDepth） */
-  friendOver?: Partial<Record<import('../data/characters').NpcId, number>>;
   /** 情報の波紋（誰が誰に話したか・あとで戻ってくる場面。core/ripple.ts）。古いセーブには無い */
   ripple?: RippleState;
   /** 友好度が 100 で止まった後にたまる、画面に出さない分（core/friendship.ts bondDepth） */
