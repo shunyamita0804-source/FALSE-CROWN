@@ -2,18 +2,21 @@
  * 2 周目から参加する 4 人（ノワール・ニヴェール・ユリウス・セバスチャン。2026-12-23）。
  * 解放（難易度ごとの優勝）・抽選・双子の同席と初日の同盟・双子の続きものの出来事の順番
  */
-import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { readFileSync, readdirSync } from 'node:fs';
+import { afterEach, describe, expect, it } from 'vitest';
 import { SECOND_CAST, lockedCast, lockedSecond, secondUnlocksBy } from '../src/core/castUnlock';
 import { CAST_SIZE, NPC_BY_ID, POOL_IDS, SECOND_IDS, TWINS, drawCast, twinOf, type NpcId } from '../src/data/characters';
 import { newGame, rel } from '../src/core/state';
-import { TWIN_START } from '../src/core/twins';
+import { TWIN_START, twinGap } from '../src/core/twins';
+import { TWIN_ALT, setTwinGapSource } from '../src/npc/heroAlt';
+import { mealBeat } from '../src/core/mealScene';
+import { lineText } from '../src/i18n/data';
 import { allianceOf, joinAlliance } from '../src/core/bonds';
-import { PAIR_SCENES, applyPairExtras, pendingPairs, sceneMembers } from '../src/core/lifeScenes';
+import { PAIR_SCENES, applyPairExtras, pendingPairs, sceneMembers, todaysTrouble } from '../src/core/lifeScenes';
 import { canDate } from '../src/core/dating';
 import { seatsOf } from '../src/world/furniture';
 import { gateLine } from '../src/core/day1proto';
-import { callS, personaLine } from '../src/npc/lineCtx';
+import { PERSONA_POOLS, callS, personaLine } from '../src/npc/lineCtx';
 import { PERSONA } from '../src/npc/persona';
 import { displayName } from '../src/data/characters';
 import gateLines from '../src/data/gate_lines.json';
@@ -173,5 +176,76 @@ describe('相手の呼び方', () => {
   it('「さん」を付ける 3 人が、競技中の台詞で相手を呼び捨てにしない', () => {
     for (const n of NAMES) for (const [key, list] of Object.entries(PERSONA[n].lines ?? {}))
       for (const x of [list].flat()) expect(x, `${n}:${key}`).not.toMatch(/\{name\}(?!さ(ー)?ん)/);
+  });
+});
+
+describe('双子の片方が近くにいない時の台詞', () => {
+  /** 台詞の置き場所（差し替えの表そのものは除く） */
+  const corpus = ['src/data', 'src/data/persona', 'src/locales/ja'].flatMap((d) => readdirSync(d).filter((f) => f.endsWith('.json') && !/^(hero|twin)_alt/.test(f)).map((f) => JSON.stringify(JSON.parse(readFileSync(`${d}/${f}`, 'utf8'))))).join('\n');
+  afterEach(() => setTwinGapSource(() => null));
+
+  it('表の元の文は、どれも実際の台詞にある。差し込み口は差し替えの後も同じ', () => {
+    for (const g of ['away', 'gone'] as const) for (const [k, v] of Object.entries(TWIN_ALT[g])) {
+      expect(corpus.includes(JSON.stringify(k)), k).toBe(true);
+      expect(v.match(/\{[^}]+\}/g), k).toEqual(k.match(/\{[^}]+\}/g));
+    }
+  });
+
+  it('同じ棟なら元の文、棟が分かれると away、脱落すると gone の文になる', () => {
+    const s = game(castWith(NOIR, NIVEAL));
+    setTwinGapSource(() => twinGap(s));
+    const near = 'おはよう。お姉様、もう起きてた？';
+    const out = 'お姉様と私、ふたりとも祝ってくれてありがとう。';
+    expect(twinGap(s)).toBeNull();
+    expect(lineText(near)).toBe(near);
+    s.actors[NOIR].house = 'prison';
+    expect(lineText(near)).toBe(TWIN_ALT.away[near]);
+    expect(lineText(out)).toBe(out);
+    s.actors[NIVEAL].house = 'prison';
+    expect(lineText(near)).toBe(near);
+    s.actors[NOIR].alive = false;
+    expect(lineText(near)).toBe(TWIN_ALT.away[near]);
+    expect(lineText(out)).toBe(TWIN_ALT.gone[out]);
+  });
+
+  it('双子の出ていない回では差し替えない', () => {
+    expect(twinGap(game(castWith()))).toBeNull();
+  });
+
+  it('競技・会話の束（personaLine）も差し替わる', () => {
+    setTwinGapSource(() => 'gone');
+    for (const [npc, pool] of Object.entries(PERSONA_POOLS)) if (npc === NOIR || npc === NIVEAL) for (const [key, list] of Object.entries(pool)) {
+      if (list.length !== 1 || !(list[0] in TWIN_ALT.gone || list[0] in TWIN_ALT.away) || key.includes('#')) continue;
+      const got = personaLine(key, npc, { name: 'ダニー' });
+      expect(got, key).not.toMatch(/お姉様(は呼ばなくて|と間違えた|の所に行く|には、これから)/);
+    }
+  });
+
+  it('食事の「お姉様の席」「妹の分」は、相手が脱落しておらず、同じ食卓にいない時だけ', () => {
+    const scenesSeen = (alive: boolean, at: NpcId[]) => {
+      const seen = new Set<string>();
+      for (let seed = 1; seed <= 60; seed++) {
+        const s = game(castWith(NOIR, NIVEAL), seed);
+        s.day = 4;
+        s.actors.hero.house = 'prison';
+        s.actors[NOIR].alive = alive;
+        const b = mealBeat(s, at);
+        if (b?.npc === NIVEAL && b.scene) seen.add(b.scene.id);
+      }
+      return seen;
+    };
+    expect(scenesSeen(true, [NIVEAL])).toContain('corner');
+    expect(scenesSeen(false, [NIVEAL])).not.toContain('corner');
+    expect(scenesSeen(true, [NIVEAL, NOIR])).not.toContain('corner');
+  });
+
+  it('ニヴェールの困りごと（姉のコーヒー）は、姉が同じ棟にいる間だけ', () => {
+    const picked = (gone: boolean) => Array.from({ length: 80 }, (_, i) => {
+      const s = game(castWith(NOIR, NIVEAL), i + 1);
+      s.actors[NOIR].alive = !gone;
+      return todaysTrouble(s, () => 'dining')?.npc;
+    });
+    expect(picked(false)).toContain(NIVEAL);
+    expect(picked(true)).not.toContain(NIVEAL);
   });
 });
