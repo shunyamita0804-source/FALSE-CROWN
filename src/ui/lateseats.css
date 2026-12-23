@@ -1,4 +1,6 @@
 /* 決勝前夜の十二の席（lateseats.ts） */
+/* 全画面の間は、右上のお知らせを隠す（相手の顔にかぶるため） */
+body:has(.lse) #toasts { visibility: hidden; }
 .lse { position: absolute; inset: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: calc(10px + var(--safe-top)) calc(20px + var(--safe-right)) calc(26px + var(--safe-bottom)) calc(20px + var(--safe-left)); background: #0c0911; transition: opacity .26s; }
 .lse.out { opacity: 0; }
 .lse-bg { position: absolute; inset: 0; background: center / cover no-repeat; opacity: .3; }
