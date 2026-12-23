@@ -51,11 +51,13 @@ export async function storyEnding(id: string): Promise<void> {
     const timer = window.setTimeout(end, ms);
     tap = () => { if (performance.now() - t0 >= min) end(); };
   });
-  const setPic = (name: string, still = false) => {
+  const setPic = (name: string) => {
     const url = bgUrl(name);
     clear(pic);
     pic.classList.remove('dim');
-    if (url) pic.append(h('div', { class: `end-img${still ? '' : ' slow'}`, style: `background-image:url("${url}")` }));
+    // 真ちゅうの板の絵（end_k4）は、板に 2 人の名前を彫って見せる
+    const plate = name === 'end_k4' && plan.mate ? h('div', { class: 'end-plate' }, h('p', null, h('b', null, s.hero.name), h('b', null, shortName(s, plan.mate.npc)))) : null;
+    if (url) pic.append(h('div', { class: 'end-img slow', style: `background-image:url("${url}")` }, plate));
   };
   const cut = async (name: string, ms = 500) => { await fade(true, ms, ''); clear(front); setPic(name); await fade(false, ms); };
 

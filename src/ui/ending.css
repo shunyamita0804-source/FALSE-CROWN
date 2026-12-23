@@ -12,6 +12,11 @@
 .end-shade.deep { opacity: 0.72; transition-duration: 1200ms; }
 .end-front { display: flex; align-items: center; justify-content: center; }
 
+/* 絵の上に重ねる物：絵（1672×941、上寄せの cover）と同じ大きさの枠を敷き、その割合で置く */
+.end-pic { container-type: size; }
+.end-plate { position: absolute; top: 0; width: max(100cqw, 177.68cqh); left: calc(50% - max(50cqw, 88.84cqh)); aspect-ratio: 1672 / 941; }
+.end-plate p { position: absolute; left: 25.6%; top: 42.9%; transform: translate(-50%, -50%); margin: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; font: 700 33px/1.25 'Noto Serif JP', 'Hiragino Mincho ProN', serif; letter-spacing: 0.08em; color: #4a3210; text-shadow: 0 1px 0 rgba(255, 236, 178, 0.75); }
+
 /* 五年後 */
 .end-years { display: flex; flex-direction: column; align-items: center; gap: 10px; animation: end-in 1100ms ease both; }
 .end-years b { font: 600 62px/1.2 'Noto Serif JP', 'Hiragino Mincho ProN', serif; letter-spacing: 0.32em; margin-right: -0.32em; color: #f3e3b3; }
