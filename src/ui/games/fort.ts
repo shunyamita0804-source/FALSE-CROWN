@@ -59,6 +59,7 @@ class FortScreen {
   private readonly rank = h('div', { class: 'fort-rank' });
   private readonly foot = h('div', { class: 'fort-foot' });
   private readonly banner = h('div', { class: 'fort-banner' });
+  private readonly probe = h('div', { class: 'fort-probe' });
   private readonly final = h('div', { class: 'fort-final', style: 'display:none' });
   private v!: FortView;
   /** 仮に置いた数（確定前。null はまだ置いていない） */
@@ -74,7 +75,7 @@ class FortScreen {
   private boost = false;
   private drag = false;
   /** 指が触れた時刻（離したら負の値） */
-  private press = -1e9;
+  private press = 0;
   private readonly due = new Set<string>();
   private stage = '';
   private seenIds = new Set<string>();
@@ -88,13 +89,14 @@ class FortScreen {
   constructor(private readonly ui: MatchUi) {
     this.fb.append(this.board.el, this.labels);
     this.cb.append(this.close.el, h('div', { class: 'fort-vig' }));
-    this.root = h('div', { class: 'fort' }, h('div', { class: 'fort-back' }), this.fb, this.cb, this.busts, this.bar, this.plates, this.rank, this.riv, this.bubble, this.note, this.panel, this.foot, this.banner, this.final);
+    this.root = h('div', { class: 'fort' }, h('div', { class: 'fort-back' }), this.fb, this.cb, this.busts, this.bar, this.plates, this.rank, this.riv, this.bubble, this.note, this.panel, this.foot, this.banner, this.final, this.probe);
     // 指が触れている間は NPC の手を待たせる（押している途中でボタンが作り直されて、押したのに反応しない、を防ぐ）
     this.root.addEventListener('pointerdown', () => { this.press = performance.now(); });
     for (const ev of ['pointerup', 'pointercancel'] as const) this.root.addEventListener(ev, () => { this.press = -Math.abs(performance.now()); });
     this.root.addEventListener('pointerdown', (e) => { if (this.playing && !(e.target as HTMLElement).closest('button')) this.boost = true; });
     const fit = () => {
-      const W = this.root.clientWidth, H = this.root.clientHeight;
+      // 下の余白（iPhone の横棒）の分だけ操作盤が上がるので、盤もその分だけ小さくする
+      const W = this.root.clientWidth, H = this.root.clientHeight - (parseFloat(getComputedStyle(this.probe).height) || 0);
       if (!W || !H) return;
       // 盤は全部見える大きさ。縦に余る画面では上に寄せ、下の操作盤と重ならないようにする
       const w = Math.min(W, H * (1688 / 780)), hh = w / (1688 / 780), top = Math.max(0, (H - hh) * 0.3);
@@ -245,7 +247,7 @@ class FortScreen {
     const go = () => {
       const now = this.ui.slot.state as FortState;
       if (this.ui.finished || now.stage !== stage || !FORT.pending(now).includes(who) || !still()) return;
-      const held = this.press > 0 ? performance.now() - this.press < 4000 : performance.now() + this.press < 220;
+      const held = this.playing || (this.press > 0 ? performance.now() - this.press < 4000 : this.press < 0 && performance.now() + this.press < 220);
       if (clockPaused() || document.hidden || this.drag || held || !this.alive()) { setTimeout(go, 350); return; }
       const m = FORT.ai(FORT.view(now, who), buildCtx(this.ui.state, who, 'fort', rngOf(this.ui.state)));
       this.ui.npc?.(who, FORT.validate(now, who, m) ? m : FORT.defaultMove(now, who));
@@ -458,8 +460,8 @@ class FortScreen {
   }
   private async reveal(): Promise<void> {
     this.playing = true; this.boost = false;
-    const v = this.v, k = v.opened - 1, r = v.results[k];
-    this.paint();
+    const v = this.v, k = Math.max(0, this.shown), r = v.results[k];
+    this.leaveClose(); this.paint();
     try {
       await this.board.ready;
       if (k === 0 && this.board.look[0] === 'park') await this.shutAll();
@@ -526,7 +528,10 @@ class FortScreen {
     this.showRank(r);
     await this.tween(700);
     this.boost = false;
-    clear(this.foot); this.foot.append(this.go(t(last ? 'fort.toFinal' : 'fort.toTalk'), null, () => { this.se('select'); this.leaveClose(); this.send({ t: 'ready' }); }, 'gold')); this.foot.classList.add('on');
+    clear(this.foot); this.foot.append(this.go(t(last ? 'fort.toFinal' : 'fort.toTalk'), null, () => {
+      this.se('select'); this.leaveClose();
+      if (this.v.phase === 'open' && this.v.opened === k + 1) this.send({ t: 'ready' }); else this.update(this.v);
+    }, 'gold')); this.foot.classList.add('on');
   }
   /** 1 人の兵がせり上がり、人数を数える。言っていた数と見比べる */
   private async count(p: CharId, l: Lane, pl: ReturnType<FortScreen['plate']>, fc: HTMLElement | undefined, heavy: boolean): Promise<void> {

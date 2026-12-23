@@ -59,7 +59,7 @@ export async function fortBriefing(slot: MatchSlot): Promise<void> {
   const hooks: HallHooks = {
     title: () => t('fort.arr.title'), timeText: () => '', noReady: true, ready: () => {}, screenHidden: () => true, approach: () => null, talk: () => [],
     notes: () => [t('fort.arr.prompt')], door: () => false,
-    fieldAct: () => heroAt() ? { act: t('fort.arr.stand'), prompt: t('fort.arr.prompt'), run: begin } : null,
+    fieldAct: () => heroAt() ? { act: t('fort.arr.stand'), prompt: t('fort.arr.ready'), run: begin } : null,
     move(dt) {
       for (const id of npcs) {
         const a = g.actors[id], sp = DESK[seatOf(id)];
