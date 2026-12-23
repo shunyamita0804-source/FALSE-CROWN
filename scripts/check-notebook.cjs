@@ -17,7 +17,7 @@ const { chromium, devices } = require('playwright');
   step('start');
   await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
   step('dev');
-  await page.getByRole('button', { name: 'リビング', exact: true }).tap();
+  await page.getByRole('button', { name: '生活棟 廊下', exact: true }).tap();
   step('living'); await page.waitForTimeout(900);
   for (const n of ['断る', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await page.waitForTimeout(300); } }
   // 同盟：主人公と K、M と S（主人公は知っている）、T と別の人（主人公は知らない）

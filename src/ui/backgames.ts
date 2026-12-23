@@ -2,6 +2,7 @@
  * 裏ゲーム 2 系統の画面：手掛かりの追記、錠、挑戦の確認と結果、手帳の「気になること」と組み合わせのパズル。
  * 決まり（記録、確かめ方、報酬）は src/story/backgames.ts。ここは画面と流れだけ。案と本人の決定は docs/back_games.md。
  */
+import { nbIcon } from './nbicons';
 import { G } from '../app/game';
 import { Sound } from '../audio/audio';
 import { recordSecret } from '../core/records';
@@ -251,6 +252,6 @@ function wingBlock(s: GameState, wing: BgWing, rerender: () => void): Child {
 export function renderOddTab(s: GameState, rerender: () => void): Child[] {
   syncClues(s);
   const wings = BG_WINGS.filter((w) => noticed(s, w));
-  if (!wings.length) return [h('div', { class: 'dim' }, t('bg.empty'))];
+  if (!wings.length) return [h('div', { class: 'nb-empty' }, nbIcon('odd', 'nb-empty-ic'), h('b', null, t('bg.empty')))];
   return [h('div', { class: 'small dim' }, t('bg.lead')), ...wings.map((w) => wingBlock(s, w, rerender))];
 }

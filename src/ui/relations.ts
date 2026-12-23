@@ -161,8 +161,8 @@ export function openRelationDetail(s: GameState, id: NpcId): void {
  */
 function renderMap(s: GameState): Child[] {
   const ids = (['hero', ...Object.keys(NPC_BY_ID)] as CharId[]).filter((id) => s.actors[id]);
-  // 顔（約 66）と名前（約 32）を縦に積むので、上下の端で名前が枠の外へ出ないよう、楕円は縦に低め。左右は名前（約 120）がはみ出さない幅
-  const W = 1000, H = 560, cx = W / 2, cy = H / 2 - 10, rx = 375, ry = 218;
+  // 顔（約 72）と名前（約 30）を縦に積むので、上下の端で名前が枠の外へ出ないよう、楕円は縦に低め。左右は名前（約 120）がはみ出さない幅
+  const W = 840, H = 560, cx = W / 2, cy = H / 2 - 12, rx = 338, ry = 226;
   const pos = new Map<CharId, { x: number; y: number }>();
   ids.forEach((id, i) => {
     const a = -Math.PI / 2 + (i / ids.length) * Math.PI * 2;
@@ -191,8 +191,10 @@ function renderMap(s: GameState): Child[] {
     return h('div', { class: `rm-p${out ? ' out' : ''}${id === 'hero' ? ' me' : ''}`, style: `left:${(p.x / W) * 100}%;top:${(p.y / H) * 100}%` }, h('div', { class: 'rm-fw' }, face(id, 'rm-face'), day12(id === 'hero' ? 'portrait_selected_ring' : 'portrait_socket_ring', 'rm-socket')), h('span', null, id === 'hero' ? t('pf.you') : shortName(s, id)));
   });
   const legend = h('div', { class: 'rm-legend small' }, h('span', null, day12('relation_confirmed', 'rm-keyimg') ?? h('i', { class: 'rm-key ally' }), t('rel.map.ally')), h('span', null, day12('relation_rumor', 'rm-keyimg') ?? h('i', { class: 'rm-key rumor' }), t('rel.map.rumor')));
-  const list = edges.length
-    ? edges.sort((a, b) => b.day - a.day).map((e) => h('div', { class: 'entry small' }, h('span', { class: `tag ${e.kind === 'ally' ? 'fact' : ''}` }, t(e.kind === 'ally' ? 'rel.map.ally' : 'rel.map.rumor')), ` DAY${e.day}　`, e.text))
+  // 線は 2 人ずつなので、同じ同盟の文が人数分くり返される。同じ日の同じ文は 1 つにまとめる
+  const notes = edges.sort((a, b) => b.day - a.day).filter((e, i, all) => all.findIndex((x) => x.day === e.day && x.kind === e.kind && x.text === e.text) === i);
+  const list = notes.length
+    ? notes.map((e) => h('div', { class: 'entry small' }, h('div', null, h('span', { class: `tag ${e.kind === 'ally' ? 'fact' : ''}` }, t(e.kind === 'ally' ? 'rel.map.ally' : 'rel.map.rumor')), h('span', { class: 'dim' }, `　DAY ${e.day}`)), e.text))
     : [h('div', { class: 'dim small' }, t('rel.map.none'))];
-  return [h('div', { class: 'dim small nb-note' }, t('rel.map.note')), legend, h('div', { class: 'rm-wrap' }, svg, ...people), ...list];
+  return [h('div', { class: 'dim small nb-note' }, t('rel.map.note')), h('div', { class: 'rm-cols' }, h('div', { class: 'rm-wrap' }, svg, ...people), h('div', { class: 'rm-side' }, legend, ...list))];
 }
