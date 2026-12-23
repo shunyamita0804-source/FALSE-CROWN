@@ -38,8 +38,8 @@ export const SMALL = {
   near: 3,
   /** 歩いて話しかけに行く相手までの距離 */
   walk: 24,
-  /** 主人公からこれより遠い所の話は、画面の外なので始めない */
-  view: 18,
+  /** 主人公からこれより遠い所の話は、画面の外なので始めない（横・縦） */
+  view: { x: 13, y: 8 },
 } as const;
 
 const MEAL_MARK = '🍽';
@@ -154,7 +154,7 @@ export function tickSmalltalk(s: GameState, heroBusy: boolean): void {
   if (!smallRoom(s, hero.pos.room)) { mem.next = s.simTime + 3000; return; }
   mem.next = s.simTime + rng.int(SMALL.gap[0], SMALL.gap[1]);
   const room = actorsIn(s, hero.pos.room);
-  const here = room.filter((a) => distance(a, hero) <= SMALL.view && idle(s, a));
+  const here = room.filter((a) => Math.abs(a.pos.x - hero.pos.x) <= SMALL.view.x && Math.abs(a.pos.y - hero.pos.y) <= SMALL.view.y && idle(s, a));
   const near: [Actor, Actor][] = [];
   const far: [Actor, Actor][] = [];
   for (const b of here) for (const a of room) {
