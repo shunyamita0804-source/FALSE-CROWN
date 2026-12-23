@@ -215,6 +215,8 @@ export function candidateFor(s: GameState, id: string, npc: NpcId): TalkCand | n
   const n = rk.length;
   const heroTop = n > 0 && rk[0] === 'hero';
   const like = (x: CharId) => rel(s, npc, x).like;
+  // 奈落マッチの前の奈落棟では、「明日、組もう・狙おう・助けよう」の話を持ちかけない：今夜この中のだれかが消えるのに合わない
+  if (['calc_top', 'calc_join', 'calc_low', 'calc_pact'].includes(id) && s.actors.hero.house === 'prison' && (s.phase === 'house' || s.phase === 'gatherPrison')) return null;
   switch (id) {
     case 'calc_top': {
       if (!n || heroTop) return null;
