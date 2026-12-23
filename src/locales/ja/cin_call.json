@@ -20,5 +20,18 @@
   "cin.askInfo.none": "ごめん、こっちもまだ何も分かってないんだ",
   "cin.call.owe": "それと、そっちは{lane}の答えを当てたよね。約束どおり教えて",
   "cin.deal.owe": "組んだ{name}に、{lane}の答えを教える約束がある（{room}の扉をノックして呼び出せる）",
-  "cin.ask.away": "席を外している"
+  "cin.ask.away": "席を外している",
+  "cin.at.desk": "受付で",
+  "cin.at.call": "呼び出しの時に",
+  "cin.at.hall": "ゲームホールで",
+  "cin.at.any": "インサイトで",
+  "cin.thing.answer": "答え",
+  "cin.thing.hint": "ヒント",
+  "cin.bond.why.tried": "外れたが、教えようとしてくれた",
+  "cin.bond.why.triedMe": "外れたが、教えようとした",
+  "cin.thx.hintMiss": "さっきのヒント、違ってたみたい。でも、教えてくれて助かった",
+  "cin.thx.hintMiss@polite": "さっきのヒント、違っていたようです。でも、教えてくれて助かりました",
+  "cin.thx.hintMiss@stern": "さっきのヒントは違っていた。だが、教えてくれたのは助かった",
+  "cin.thx.hintMiss@lady": "さっきのヒント、違っていたみたい。でも、教えてくれて助かったわ",
+  "cin.thx.hintMiss@elder": "さっきのヒントは違っていたようだ。でも、教えてくれて助かったよ"
 }

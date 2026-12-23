@@ -17,7 +17,7 @@ import type { MatchSlot } from '../../core/types';
 import type { CharId, NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { NPC_BY_ID } from '../../data/characters';
-import { agreeNeed, CIN_LETTER_COST, sureCount, clueFits, cinLaneQuestion, cinView, CIN, cinAi, isRight, owedLanes, cinPrivateChat, cinFastForward, cinOpinion, cinTeamOf, bondOf, dealsOf, grillTopics, lieTags, STAGES, stepOutNow, topicCount, type CinMove, type CinSight, type CinState, type CinView, type TeamId } from '../../matches/cin';
+import { agreeNeed, CIN_LETTER_COST, sureCount, clueFits, cinLaneQuestion, cinView, CIN, cinAi, isRight, owedLanes, cinPrivateChat, cinFastForward, cinOpinion, cinTeamOf, bondOf, dealsOf, grillTopics, lieTags, STAGES, stepOutNow, topicCount, type CinAt, type CinMove, type CinSight, type CinState, type CinView, type TeamId } from '../../matches/cin';
 import { applyGrill, grillAnswer, heroAnswer, type GrillOutcome, type GrillTone } from '../../core/cin_grill';
 import { npcOut, planDebate, resolveOut, sparks, type Debate, type DebateLine, type DebateOut } from '../../core/cin_debate';
 import { buildCtx } from '../../core/runner';
@@ -528,18 +528,19 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         return;
       }
       const text = lies ? wrongWord() ?? ans : ans;
-      if (send({ t: 'xtell', to: 'hero', text, face: true, lane })) { api.say(tn('cin.askInfo.sure', npc, { text })); return; }
+      if (send({ t: 'xtell', to: 'hero', text, face: true, lane, at: atNow(npc) })) { api.say(tn('cin.askInfo.sure', npc, { text })); return; }
     } else {
       const real = nv.clueMode ? nv.hints[nv.stage - 1] ?? null : nv.bought;
       if (real) {
         const fake = nv.clueMode ? lieTags(nv.cands0, nv.hints.filter((x): x is string => !!x))[hash(`${npc}:askFake:${key}`) % 3] : nv.reportChoices.find((x) => x !== real);
         const text = lies && fake ? fake : real;
-        if (send({ t: 'xhint', to: 'hero', text, face: true, lane })) { api.say(tn('cin.askInfo.hint', npc, { text })); return; }
+        if (send({ t: 'xhint', to: 'hero', text, face: true, lane, at: atNow(npc) })) { api.say(tn('cin.askInfo.hint', npc, { text })); return; }
       }
       // ヒントを渡せない時は、今考えている案（チームの暫定か、一番支持の多い候補）
       const lead = their?.lanes[lane]?.pick ? their.cands.find((c) => c.id === their.lanes[lane].pick!.cid)?.text : [...(their?.cands ?? [])].filter((c) => c.lane === lane && !c.out).sort((a, b) => Object.keys(b.support).length - Object.keys(a.support).length)[0]?.text;
       const text = lies ? [...(their?.cands ?? [])].filter((c) => c.lane === lane && c.text !== lead && !isRight(qq, c.text)).map((c) => c.text)[0] ?? wrongWord() ?? lead : lead;
-      if (text && send({ t: 'xtell', to: 'hero', text, face: true, lane })) { api.say(tn('cin.askInfo.think', npc, { text })); return; }
+      // わざと別の案を言った時だけ嘘の印（考えていた案が外れただけなら嘘ではない）
+      if (text && send({ t: 'xtell', to: 'hero', text, face: true, lane, at: atNow(npc), ...(lies && text !== lead ? { lie: true } : {}) })) { api.say(tn('cin.askInfo.think', npc, { text })); return; }
     }
     api.say(tn('cin.askInfo.none', npc));
   };
@@ -1239,6 +1240,8 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   };
   /** 会って答え（と思う物）を伝える。自分のチームの答え・候補から選ぶか、自分で書く（嘘も言える） */
   /** 組んだ相手に、買ったヒントを教える（本物・別の言葉。嘘は正解の発表で分かり、この試合の信用が大きく下がる） */
+  /** 渡した場所（後の「受付で教えてくれた答え」「呼び出しの時に…」の言い分け） */
+  const atNow = (npc: NpcId): CinAt => (s.actors.hero.pos.room === RECEPTION ? 'desk' : knockWith === npc || callingNow.has(npc) || errands.has(npc) ? 'call' : 'hall');
   const tellHintFace = async (npc: NpcId, api: HallTalkApi, quiet = false): Promise<boolean> => {
     const v = eng.view(slot.state, 'hero') as CinView;
     // チームごとのヒントの問題：教えるのは自分のチームの今のヒント（嘘の候補は、ほかの候補に当てはまる言葉）
@@ -1254,7 +1257,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       { label: t('common.cancel'), value: null },
     ], { pauses: false, cancel: null });
     if (!text || !eng.validate(slot.state, 'hero', { t: 'xhint', to: npc, text, face: true })) return false;
-    ui.submit({ t: 'xhint', to: npc, text, face: true, lane: heroLane() });
+    ui.submit({ t: 'xhint', to: npc, text, face: true, lane: heroLane(), at: atNow(npc) });
     Sound.se('confirm');
     if (!quiet) api.say(tn('cin.tellHint.thanks', npc));
     return true;
@@ -1291,7 +1294,8 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const roll = (hash(`${npc}:faceLie:${st().qi}:${st().stage}`) % 1000) / 1000;
     const text = roll < lieP && lies.length ? lies[hash(`${npc}:faceLieW:${st().qi}`) % lies.length] : real;
     if (!eng.validate(slot.state, npc, { t: 'xhint', to: 'hero', text, face: true })) return;
-    if (ui.npc) ui.npc(npc, { t: 'xhint', to: 'hero', text, face: true }); else eng.submit(slot.state, npc, { t: 'xhint', to: 'hero', text, face: true });
+    const mv = { t: 'xhint', to: 'hero', text, face: true, at: atNow(npc) } satisfies CinMove;
+    if (ui.npc) ui.npc(npc, mv); else eng.submit(slot.state, npc, mv);
     Sound.se('notice');
     api.say(tn(pick === 'swap' ? 'cin.pm.face.show' : 'cin.pm.face.freeOk', npc, { text }));
     adjustRel(s, npc, 'hero', { like: pick === 'swap' ? 2 : 0, trust: pick === 'swap' ? 2 : 0 });
@@ -1424,7 +1428,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     }
     if (o.kind === 'hint' || o.kind === 'fake') {
       if (!o.text || !eng.validate(slot.state, 'hero', { t: 'xhint', to: npc, text: o.text, face: true, lane })) return;
-      ui.submit({ t: 'xhint', to: npc, text: o.text, face: true, lane });
+      ui.submit({ t: 'xhint', to: npc, text: o.text, face: true, lane, at: atNow(npc) });
       Sound.se('confirm');
       api.say(tn('cin.tellHint.thanks', npc));
       return;
@@ -1433,7 +1437,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (o.kind === 'type') text = await typeText({ title: t('cin.give.typeTitle', { lane: laneName(lane) }), placeholder: t('cin.proposePh'), maxLength: 30, ok: t('cin.next'), cancel: t('common.cancel') });
     text = text?.trim() ?? null;
     if (!text || !eng.validate(slot.state, 'hero', { t: 'xtell', to: npc, text, face: true, lane })) return;
-    ui.submit({ t: 'xtell', to: npc, text, face: true, lane });
+    ui.submit({ t: 'xtell', to: npc, text, face: true, lane, at: atNow(npc) });
     Sound.se('confirm');
     api.say(tn(o.kind === 'sure' ? 'cin.give.re.sure' : 'cin.give.re.think', npc, { text }));
   };

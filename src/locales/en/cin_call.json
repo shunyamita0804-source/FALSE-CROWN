@@ -20,5 +20,14 @@
   "cin.askInfo.none": "Sorry, we haven't figured anything out either",
   "cin.call.owe": "Also, your team got the {lane} answer, right? Tell me, like we promised",
   "cin.deal.owe": "You promised {name} to share the {lane} answer (knock on {room} to call them out)",
-  "cin.ask.away": "Away from the table"
+  "cin.ask.away": "Away from the table",
+  "cin.at.desk": "at reception",
+  "cin.at.call": "when we stepped out",
+  "cin.at.hall": "in the hall",
+  "cin.at.any": "in Insight",
+  "cin.thing.answer": "answer",
+  "cin.thing.hint": "hint",
+  "cin.bond.why.tried": "it was wrong, but they tried to help",
+  "cin.bond.why.triedMe": "it was wrong, but you tried to help",
+  "cin.thx.hintMiss": "That hint turned out wrong, but thanks for telling me."
 }

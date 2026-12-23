@@ -170,21 +170,31 @@ export const GRILL_REPLIES: readonly GrillReply[] = ['admit', 'deny', 'deflect',
 /** 聞いた人の受け止め：納得・疑いが残る・礼を言う（打ち明けてくれた）・引き下がる・謝る（疑って悪かった） */
 export type GrillReact = 'accept' | 'doubt' | 'thanks' | 'drop' | 'sorry';
 export const GRILL_REACTS: readonly GrillReact[] = ['accept', 'doubt', 'thanks', 'drop', 'sorry'];
-export interface CinReport { q: number; stage: number; lane: number; who: CharId; team: TeamId; text: string; truth: boolean | null; src?: TeamId | null }
+/** duped：別チームの人から聞いた言葉をそのまま報告した（偽物でも、報告した人の嘘ではない） */
+export interface CinReport { q: number; stage: number; lane: number; who: CharId; team: TeamId; text: string; truth: boolean | null; src?: TeamId | null; duped?: boolean }
 /** held：会場の時間に主人公あての物は、相手が会議室の前まで来て、主人公が会いに行くまで届かない（2026-12-03 本人「部屋に来て呼び出す」） */
 /** sure：渡した時に、渡した人のチームがその答えを当てていた（「答えは〇〇だ」。外れていれば嘘。無ければ「〇〇だと思う」。2026-12-16 本人） */
-export interface CinTip { q: number; stage: number; lane: number; from: CharId; to: CharId; text: string; held?: boolean; sure?: boolean }
+/**
+ * lie：渡した時に、渡した人が違うと知っていた（自分のチームで×だった言葉・当てた答えと違う言葉・NPC がわざと言った言葉）。
+ * 後から×になっただけの案は嘘にしない（2026-12-22 本人「外れててもわざと嘘をついたわけじゃない」。前はお題の終わりの×の一覧で見ていた）。
+ * at：渡した場所（後の台詞で「受付で」「呼び出しの時に」を言い分ける）
+ */
+export interface CinTip { q: number; stage: number; lane: number; from: CharId; to: CharId; text: string; held?: boolean; sure?: boolean; lie?: boolean; at?: CinAt }
+export type CinAt = 'desk' | 'call' | 'hall';
+const AT: readonly CinAt[] = ['desk', 'call', 'hall'];
 export interface CinGift { q: number; stage: number; lane: number; from: CharId; to: CharId; idx: number; ch: string; held?: boolean }
 /** 他チームとの約束（答えが分かったら受付室で教え合う）。pay は見返り（競技の後に払う。払わないこともできる） */
 export interface CinDealPay { by: CharId; pieces?: number; medal?: boolean }
 export interface CinDeal { a: CharId; b: CharId; kind: 'share'; q: number; pay?: CinDealPay }
 export interface CinDealOut { q: number; from: CharId; to: CharId; kind: 'kept' | 'lied' | 'missed' }
 /** 組んだ相手との、この試合だけの信用度が動いた理由（2026-12-04 本人「正解に近い情報ほど大きく上がる。嘘・裏切りは大きく下がる」） */
-export type CinBondWhy = 'answerTrue' | 'answerFalse' | 'letter' | 'hintTrue' | 'hintFalse' | 'missed' | 'met';
+/** tried：外れたが、嘘ではなかった（考えた案・人から聞いたヒントをそのまま伝えた） */
+export type CinBondWhy = 'answerTrue' | 'answerFalse' | 'letter' | 'hintTrue' | 'hintFalse' | 'tried' | 'missed' | 'met';
 /** by が other に何かをした（して信用が動いた）。信用度は 2 人で 1 つ */
 export interface CinBondEvent { q: number; stage: number; by: CharId; other: CharId; d: number; why: CinBondWhy }
 /** 組んだ別チームの人へ、買ったヒント（と称する物）を教えた。held は会場で会うまで届かない */
-export interface CinXHint { q: number; stage: number; lane: number; from: CharId; to: CharId; text: string; held?: boolean }
+/** lie：渡した人が見た・聞いたどのヒントでもない言葉（作り話）。聞いたヒントをそのまま伝えた物は、偽物でも嘘にしない */
+export interface CinXHint { q: number; stage: number; lane: number; from: CharId; to: CharId; text: string; held?: boolean; lie?: boolean; at?: CinAt }
 export interface CinCreditEvent { q: number; who: CharId; kind: keyof typeof P.creditDelta; delta: number; lane?: number }
 
 export type CinPhase = 'brief' | 'prep' | 'plan' | 'answer' | 'verdict' | 'split' | 'reveal' | 'break' | 'done';
@@ -301,9 +311,9 @@ export type CinMove =
   /** aside：受付から戻った時の報告（手番を使わない。「ヒントを買ってくる」と言って出た人。2026-12-04 本人） */
   | { t: 'report'; text: string; aside?: boolean; lane?: number }
   /** face：会場で別チームの人と会って、その場で伝える（ノックで呼び出した時など。手番を使わない。同じ相手には 1 問に 1 回） */
-  | { t: 'xtell'; to: CharId; text: string; face?: boolean; lane?: number }
+  | { t: 'xtell'; to: CharId; text: string; face?: boolean; lane?: number; lie?: boolean; at?: CinAt }
   /** 組んだ別チームの人へ、買ったヒントを教える（本物とは限らない。手番を使わない。同じ相手には 1 段階に 1 回） */
-  | { t: 'xhint'; to: CharId; text: string; face?: boolean; lane?: number }
+  | { t: 'xhint'; to: CharId; text: string; face?: boolean; lane?: number; at?: CinAt }
   /** 見た（会場が出す。見た人の手。手番を使わない）。同じ問題・同じ 2 人・同じ種類は 1 つにまとめ、見た人を足す */
   | { t: 'saw'; who: CharId; with: CharId | null; kind: CinSightKind; text?: string }
   /**
@@ -613,7 +623,7 @@ function addReport(s: CinState, tm: CinTeam, p: CharId, text: string, lane: numb
   // 伝えた言葉が届いたヒントと同じなら、その人のチーム。買ったヒントと同じなら買った先。どちらでもなければ（嘘・言い換え）今まで通り
   const hx = heard.find((x) => norm(x.text) === norm(text)) ?? (s.xhints ?? []).find((x) => x.q === s.qi && x.lane === lane && x.to === p && !x.held && norm(x.text) === norm(text));
   const src = !clueMode(s, lane) ? undefined : hx ? (s.team[hx.from] as TeamId) : buy?.src ?? (heard.length ? (s.team[heard[heard.length - 1].from] as TeamId) : null);
-  const rep: CinReport = { q: s.qi, stage: s.stage, lane, who: p, team: tm.id, text: text.trim(), truth: null, ...(src !== undefined ? { src } : {}) };
+  const rep: CinReport = { q: s.qi, stage: s.stage, lane, who: p, team: tm.id, text: text.trim(), truth: null, ...(src !== undefined ? { src } : {}), ...(hx ? { duped: true } : {}) };
   s.reports.push(rep);
   noteReportClash(s, rep);
   s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'report', text: text.trim(), lane, ...(src ? { info: src } : {}), ...(src && (hx || !buy) ? { reason: 'heard' } : {}) });
@@ -973,7 +983,8 @@ function reveal(s: CinState): void {
   // 報告の照合（次の段階のヒントと同じなら本当。一度でも嘘が見つかれば −20、本当は +5。同じ人・同じ種類は 1 回）
   for (const r of s.reports.filter((x) => x.q === s.qi)) {
     r.truth = hintMatches(realHint(s, q(s, r.lane), r.src, r.stage, r.lane), r.text);
-    add(r.who, r.truth ? 'trueHint' : 'falseHint');
+    // 聞いた偽物をそのまま伝えた人は、嘘をついたのではない（信用度は下げない）
+    if (r.truth || !r.duped) add(r.who, r.truth ? 'trueHint' : 'falseHint');
   }
   judgeDeals(s);
   judgeBonds(s);
@@ -997,11 +1008,10 @@ function judgeDeals(s: CinState): void {
       if (!owed.length) continue;
       // 当てたのと同じラウンドで伝えた物も数える（2026-12-19 本人の通し：前は「当てたラウンドより後」だけを数えていて、
       // 当ててすぐ教えても約束破り（missed）になっていた）。当てる前に伝えた案が合っていた時も守ったことにする。
-      // 嘘（lied）は、当てた後に違う言葉を伝えた時だけ（当てる前の外れた案は、うっかりなので missed のまま）
       const tips = s.tips.filter((x) => x.q === s.qi && x.from === from && x.to === to && owed.includes(x.lane));
-      const after = tips.filter((x) => x.stage >= first(from, x.lane));
-      const kind = tips.some((x) => isRight(q(s, x.lane), x.text)) ? 'kept' : after.length ? 'lied' : 'missed';
-      out.push({ q: s.qi, from, to, kind });
+      // 違うと知っていて伝えた物だけが嘘。当てる前に伝えた案が外れていただけなら、約束を守ろうとした分として何も残さない
+      const kind = tips.some((x) => isRight(q(s, x.lane), x.text)) ? 'kept' : tips.some((x) => x.sure || x.lie) ? 'lied' : tips.length ? null : 'missed';
+      if (kind) out.push({ q: s.qi, from, to, kind });
     }
   }
 }
@@ -1042,13 +1052,34 @@ function judgeBonds(s: CinState): void {
   const once = (k: string) => (seen.has(k) ? false : (seen.add(k), true));
   for (const x of s.tips.filter((y) => y.q === s.qi && !y.held)) {
     const ok = isRight(q(s, x.lane), x.text);
-    if (once(`a:${x.from}>${x.to}:${x.lane}`)) bump(s, x.from, x.to, ok ? 'answerTrue' : 'answerFalse', x.stage);
+    if (once(`a:${x.from}>${x.to}:${x.lane}`)) bump(s, x.from, x.to, ok ? 'answerTrue' : x.sure || x.lie ? 'answerFalse' : 'tried', x.stage);
   }
   for (const x of (s.xhints ?? []).filter((y) => y.q === s.qi && !y.held)) {
-    const ok = hintMatches(realHint(s, q(s, x.lane), s.team[x.from] as TeamId | undefined, x.stage, x.lane), x.text);
-    if (once(`h:${x.from}>${x.to}:${x.stage}:${x.lane}`)) bump(s, x.from, x.to, ok ? 'hintTrue' : 'hintFalse', x.stage);
+    const ok = hintMatches(realHint(s, q(s, x.lane), s.team[x.from] as TeamId | undefined, x.stage, x.lane), x.text) || hintFits(q(s, x.lane), x.text);
+    if (once(`h:${x.from}>${x.to}:${x.stage}:${x.lane}`)) bump(s, x.from, x.to, ok ? 'hintTrue' : x.lie ? 'hintFalse' : 'tried', x.stage);
   }
   for (const o of (s.dealOut ?? []).filter((y) => y.q === s.qi && y.kind === 'missed')) bump(s, o.from, o.to, 'missed');
+}
+
+/** ヒントが正解に当てはまるか */
+function hintFits(qq: CinQuestion, text: string): boolean {
+  return clueFits(qq.answer, qq.cands.find((c) => norm(c.t) === norm(qq.answer))?.tags ?? [], text);
+}
+const atOf = (m: { at?: CinAt }): { at?: CinAt } => (m.at && AT.includes(m.at) ? { at: m.at } : {});
+/** 答えを伝えた時の印：sure（自分のチームが当てた後）と lie（違うと知っていた。CinTip の説明） */
+function toldAs(s: CinState, tm: CinTeam, p: CharId, m: { text: string; lane?: number; lie?: boolean; at?: CinAt }): Pick<CinTip, 'sure' | 'lie' | 'at'> {
+  const lane = laneOfMove(m);
+  const L = tm.lanes[lane];
+  const wrong = !isRight(q(s, lane), m.text);
+  const knew = L?.status === 'solved' || (L?.miss ?? []).some((x) => norm(x) === norm(m.text)) || (p !== 'hero' && !!m.lie);
+  return { ...(L?.status === 'solved' ? { sure: true } : {}), ...(wrong && knew ? { lie: true } : {}), ...atOf(m) };
+}
+/** 作り話のヒントか：正解に当てはまらず、その人が見た・買った・聞いた・仲間の報告にあったヒントのどれでもない */
+function madeUpHint(s: CinState, p: CharId, lane: number, text: string): boolean {
+  if (hintFits(q(s, lane), text)) return false;
+  const v = viewOf(s, p, lane);
+  const known = [...v.hints, v.bought, ...v.xhintsIn.map((x) => x.text), ...v.reports.map((x) => x.text)];
+  return !known.some((x) => !!x && norm(x) === norm(text));
 }
 
 // ---------------- 表示 ----------------
@@ -2207,7 +2238,7 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
       }
       return;
     }
-    if (m.t === 'meet') { for (const x of heldFrom(s, p, m.from)) x.held = false; if (dealsOf(s, p).includes(m.from)) bump(s, m.from, p, 'met'); return; }
+    if (m.t === 'meet') { for (const x of heldFrom(s, p, m.from)) { x.held = false; if ('text' in x) x.at ??= 'call'; } if (dealsOf(s, p).includes(m.from)) bump(s, m.from, p, 'met'); return; }
     if (m.t === 'stepout' || m.t === 'stepin') {
       (s.stepOut ??= {})[p] = m.t === 'stepout';
       if (tm) s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: m.t === 'stepout' ? 'out' : 'in' });
@@ -2216,7 +2247,7 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
     if (m.t === 'draw') { drawFor(s, p); enterPlan(s); return; }
     if (m.t === 'deal') { s.deals.push({ a: p, b: m.to, kind: 'share', q: s.qi, ...(m.pay && (m.pay.by === p || m.pay.by === m.to) ? { pay: { ...m.pay } } : {}) }); return; }
     if (m.t === 'hold') { (s.waiting ??= {})[p] = true; return; }
-    if (m.t === 'xhint') { (s.xhints ??= []).push({ q: s.qi, stage: s.stage, lane: laneOfMove(m), from: p, to: m.to, text: m.text.trim(), ...(!m.face && holdWords(s, p, m.to) ? { held: true } : {}) }); return; }
+    if (m.t === 'xhint') { (s.xhints ??= []).push({ q: s.qi, stage: s.stage, lane: laneOfMove(m), from: p, to: m.to, text: m.text.trim(), ...(!m.face && holdWords(s, p, m.to) ? { held: true } : {}), ...(madeUpHint(s, p, laneOfMove(m), m.text) ? { lie: true } : {}), ...atOf(m) }); return; }
     if (m.t === 'letter') {
       const lane = laneOfMove(m);
       const stageIdx = Math.min(s.stage, STAGES) - 1;
@@ -2327,10 +2358,10 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
         addReport(s, tm, p, m.text, laneOfMove(m));
         return;
       } else if (m.t === 'xtell' && m.face) {
-        s.tips.push({ q: s.qi, stage: s.stage, lane: laneOfMove(m), from: p, to: m.to, text: m.text.trim(), ...(tm.lanes[laneOfMove(m)]?.status === 'solved' ? { sure: true } : {}) });
+        s.tips.push({ q: s.qi, stage: s.stage, lane: laneOfMove(m), from: p, to: m.to, text: m.text.trim(), ...toldAs(s, tm, p, m) });
         return;
       } else if (m.t === 'xtell') {
-        s.tips.push({ q: s.qi, stage: s.stage, lane: laneOfMove(m), from: p, to: m.to, text: m.text.trim(), ...(holdWords(s, p, m.to) ? { held: true } : {}), ...(tm.lanes[laneOfMove(m)]?.status === 'solved' ? { sure: true } : {}) });
+        s.tips.push({ q: s.qi, stage: s.stage, lane: laneOfMove(m), from: p, to: m.to, text: m.text.trim(), ...(holdWords(s, p, m.to) ? { held: true } : {}), ...toldAs(s, tm, p, m) });
       }
       if (m.t === 'pass' && tm.status === 'solving') s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'pass', ...(stepOutNow(s, p) ? { text: 'out' } : {}) });
       bumpTalk(s, p);
