@@ -28,3 +28,14 @@ describe('DAY7の人ごとのトレイ',()=>{
   expect(q.controls.h).toBeGreaterThanOrEqual(54);
  });
 });
+// 2026-12-22 本人「5枚の時、隣の人の1番目と5番目の札が被る。幅を狭めて、自分の札どうしは少し重なってもいい」
+describe('DAY7の狭い画面（実機 852×393 の余白の内側は横734、小さい画面は横667）',()=>{
+ for(const [w,h] of [[734,330],[734,372],[667,340],[700,350]])for(const n of [5,4,3,2,1])it(`${w}×${h}・${n}枚：隣のトレイと離れ、札は自分のトレイの中`,()=>{
+  const q=tbLayout(w,h,n),T=q.seats.map(p=>p.tray);
+  for(const row of [[0,1,2],[3,4,5]])for(let k=0;k<2;k++)expect(T[row[k+1]].x-(T[row[k]].x+T[row[k]].w)).toBeGreaterThanOrEqual(12-.01);
+  for(const p of q.seats){expect(p.tray.x).toBeGreaterThanOrEqual(12);expect(p.tray.x+p.tray.w).toBeLessThanOrEqual(w-12);expect(p.x-q.handW/2).toBeGreaterThanOrEqual(p.tray.x);expect(p.x+q.handW/2).toBeLessThanOrEqual(p.tray.x+p.tray.w);}
+  // 自分の札どうしの重なりは4分の1まで（番号と絵が読める）
+  expect(q.step).toBeGreaterThanOrEqual(TB_CARD_W*.75);
+ });
+ it('広い画面と、4枚以下の時の実機では、札を重ねない',()=>{expect(tbLayout(814,350,5).gap).toBe(TB_CARD_GAP);expect(tbLayout(734,350,4).gap).toBe(TB_CARD_GAP);});
+});

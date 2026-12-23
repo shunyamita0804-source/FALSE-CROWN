@@ -6,7 +6,7 @@
 import { hashString } from '../core/rng';
 import { SAVE_VERSION, adoptCast } from '../core/state';
 import { NPC_BY_ID, NPC_IDS, setCast } from '../data/characters';
-import type { GameState } from '../core/types';
+import type { GameState, Phase } from '../core/types';
 import { CONFIG, type Difficulty } from '../data/config';
 import { relocateStranded } from '../world/sim';
 import { sweepSeats } from '../world/seats';
@@ -14,6 +14,7 @@ import { backGames } from '../story/backgames';
 import { initFriendship } from '../core/friendship';
 import { applyOldTies } from '../core/wing';
 import { refreshFutureMains } from '../core/lineup';
+import { repairState } from '../core/recover';
 
 export interface StorageLike {
   getItem(key: string): string | null;
@@ -46,6 +47,15 @@ export function setStorage(s: StorageLike): void {
 const KEY_MAIN = 'fc.save.main';
 const KEY_BACKUP = 'fc.save.backup';
 const KEY_META = 'fc.meta';
+/** 周回の記録の控え（書きかけで落ちた・壊れた時に、解放した参加者や結末を失わない） */
+const KEY_META_BACKUP = 'fc.meta.backup';
+/** 場面ごとの控え（区切りの控え）。枠は使い回し、どの枠に何があるかは KEY_CP_INDEX */
+const KEY_CP = (slot: number): string => `fc.save.cp${slot}`;
+const KEY_CP_INDEX = 'fc.save.cps';
+/** 「つづきから」が最後まで立ち上がったかの印（app/recover.ts） */
+const KEY_BOOT = 'fc.save.boot';
+/** 控えの枠の数。いまの場面と、その前の 3 つ */
+export const CP_SLOTS = 4;
 
 interface Envelope {
   app: 'false-crown';
@@ -134,8 +144,43 @@ function migrate(state: GameState, from: number): GameState {
   }
   // まだ始まっていない日のクラウン・マッチを今の日程に合わせる（DAY4 ラスト・サバイバル・DAY5 フォールス・ハンド、2026-12-13 本人）
   if (state.actors?.hero) refreshFutureMains(state);
+  // 先へ進めない食い違いを直す（core/recover.ts）
+  if (state.actors?.hero) {
+    const fixed = repairState(state);
+    if (fixed.length && import.meta.env?.DEV) console.warn('[save] 読み込みで直した所', fixed);
+  }
   state.version = SAVE_VERSION;
   return state;
+}
+
+/** 自分が最後に書いた主セーブ。同じ物なら、控えへ回す前の点検（重い）を省ける */
+let lastWritten: string | null = null;
+
+/** 入れ物が壊れていないか（中身を今の形へ直すことまではしない） */
+function intact(raw: string): boolean {
+  if (raw === lastWritten) return true;
+  try {
+    const env = JSON.parse(raw) as Envelope;
+    return env.app === 'false-crown' && typeof env.data === 'string' && hashString(env.data) === env.sum;
+  } catch {
+    return false;
+  }
+}
+
+/** 端末の空きが足りない時は、古い場面の控えから手放して書き直す。主セーブを優先する */
+function putRoomy(key: string, value: string): void {
+  for (;;) {
+    try {
+      storage.setItem(key, value);
+      return;
+    } catch (e) {
+      const list = readIndex();
+      if (!list.length) throw e;
+      const old = list.shift()!;
+      storage.removeItem(KEY_CP(old.slot));
+      writeIndex(list);
+    }
+  }
 }
 
 /** 保存。直前の主セーブをバックアップへ回す */
@@ -143,12 +188,94 @@ export function saveGame(state: GameState): boolean {
   try {
     const prev = storage.getItem(KEY_MAIN);
     const next = wrap(state);
-    if (prev && validate(prev).ok) storage.setItem(KEY_BACKUP, prev);
-    storage.setItem(KEY_MAIN, next);
+    // バックアップが書けなくても（空き不足）、主セーブは書く
+    if (prev && intact(prev)) { try { putRoomy(KEY_BACKUP, prev); } catch { storage.removeItem(KEY_BACKUP); } }
+    putRoomy(KEY_MAIN, next);
+    lastWritten = next;
     return true;
   } catch {
     return false;
   }
+}
+
+// ---------------- 場面の控え（2026-12-22 本人「アプリ落として立ち上げたら確実に復帰できるように」） ----------------
+
+/** 控えの見出し。run は大会の印（別の大会の控えを混ぜない。開発者メニューは同じ seed で何度も始めるので seed は使わない） */
+export interface Checkpoint { slot: number; run: string; day: number; phase: Phase; at: number }
+
+/** この大会の印。無ければ付ける（場面の控え・優勝の数え方が使う） */
+export function runOf(state: GameState): string {
+  if (typeof state.flags.runId !== 'string') state.flags.runId = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
+  return state.flags.runId;
+}
+
+function readIndex(): Checkpoint[] {
+  try {
+    const list = JSON.parse(storage.getItem(KEY_CP_INDEX) ?? '[]') as Checkpoint[];
+    return Array.isArray(list) ? list.filter((c) => c && Number.isInteger(c.slot) && c.slot >= 0 && c.slot < CP_SLOTS) : [];
+  } catch {
+    return [];
+  }
+}
+function writeIndex(list: Checkpoint[]): void {
+  try { storage.setItem(KEY_CP_INDEX, JSON.stringify(list)); } catch { /* 見出しが書けない時は控えが無いのと同じ */ }
+}
+
+/** この大会の場面の控え（古い順） */
+export const checkpoints = (state: GameState): Checkpoint[] => readIndex().filter((c) => c.run === state.flags.runId);
+
+/** 場面の始めの状態を控える。同じ場面の控えがもうあれば上書きしない（途中の状態で塗りつぶさない） */
+export function saveCheckpoint(state: GameState): boolean {
+  // 別の大会の控えは捨てる
+  const run = runOf(state);
+  const all = readIndex();
+  for (const c of all) if (c.run !== run) storage.removeItem(KEY_CP(c.slot));
+  const list = all.filter((c) => c.run === run);
+  if (list.some((c) => c.day === state.day && c.phase === state.phase)) { if (list.length !== all.length) writeIndex(list); return true; }
+  const used = new Set(list.map((c) => c.slot));
+  let slot = 0;
+  while (used.has(slot)) slot++;
+  if (slot >= CP_SLOTS) slot = list.shift()!.slot;
+  try {
+    // 書く間に落ちても、見出しと中身が食い違わないよう、先に見出しから外す
+    writeIndex(list);
+    storage.setItem(KEY_CP(slot), wrap(state));
+    writeIndex([...list, { slot, run, day: state.day, phase: state.phase, at: Date.now() }]);
+    return true;
+  } catch {
+    storage.removeItem(KEY_CP(slot));
+    return false;
+  }
+}
+
+/** 控えを読む。壊れていれば null */
+export function loadCheckpoint(c: Checkpoint): GameState | null {
+  const v = validate(storage.getItem(KEY_CP(c.slot)));
+  return v.ok && v.state.flags.runId === c.run && v.state.day === c.day && v.state.phase === c.phase ? v.state : null;
+}
+
+/** この控えより後の控えを捨てる（戻った後、古い続きの控えを残さない） */
+export function dropCheckpointsAfter(c: Checkpoint): void {
+  const list = readIndex();
+  const i = list.findIndex((x) => x.slot === c.slot);
+  if (i < 0) return;
+  for (const x of list.slice(i + 1)) storage.removeItem(KEY_CP(x.slot));
+  writeIndex(list.slice(0, i + 1));
+}
+
+function clearCheckpoints(): void {
+  for (let i = 0; i < CP_SLOTS; i++) storage.removeItem(KEY_CP(i));
+  storage.removeItem(KEY_CP_INDEX);
+  storage.removeItem(KEY_BOOT);
+}
+
+/** 立ち上げの印：同じ場面を続けて何回開いて、操作できる所まで行けていないか */
+export interface BootMark { key: string; n: number }
+export function readBoot(): BootMark | null {
+  try { return JSON.parse(storage.getItem(KEY_BOOT) ?? 'null') as BootMark | null; } catch { return null; }
+}
+export function writeBoot(b: BootMark | null): void {
+  try { if (b) storage.setItem(KEY_BOOT, JSON.stringify(b)); else storage.removeItem(KEY_BOOT); } catch { /* 印が書けなくても遊べる */ }
 }
 
 /** 読み込み。主セーブが壊れていればバックアップを使う */
@@ -167,6 +294,7 @@ export function hasSave(): boolean {
 export function deleteSave(): void {
   storage.removeItem(KEY_MAIN);
   storage.removeItem(KEY_BACKUP);
+  clearCheckpoints();
 }
 
 /**
@@ -187,6 +315,8 @@ export function wipeAllData(): void {
   storage.removeItem(KEY_MAIN);
   storage.removeItem(KEY_BACKUP);
   storage.removeItem(KEY_META);
+  storage.removeItem(KEY_META_BACKUP);
+  clearCheckpoints();
   // 端末の保存場所に残る、ほかの印も消す（ブラウザの localStorage。iOS のアプリで差し替えた保存先は上の 3 つ）
   try {
     if (typeof localStorage !== 'undefined') {
@@ -222,6 +352,9 @@ export function importSave(text: string): { ok: boolean; error?: string } {
 
 // ---------------- 周回をまたぐ記録・設定 ----------------
 
+/** 謎の 2 系統（story/backgames.ts の棟と同じ名前） */
+export type SecretId = 'living' | 'prison';
+
 export interface Meta {
   endings: string[];
   clears: number;
@@ -239,6 +372,14 @@ export interface Meta {
   zukan?: string[];
   /** 参加者のカスタマイズで選んだ 11 人（無ければ毎回の抽選。完成パックか参加者のカスタマイズを持っている時だけ使う、2026-12-06） */
   customCast?: string[];
+  /** 優勝した回数（難易度ごと）。2 周目の参加者の解放に使う（core/records.ts） */
+  wins?: Partial<Record<Difficulty, number>>;
+  /** 優勝をもう数えた大会の印（新しい 5 つ。同じ大会を 2 度数えない） */
+  wonRuns?: string[];
+  /** 解いた謎（生活棟・奈落棟。別々の大会で解いてもよい。トゥルーエンドの条件。core/records.ts） */
+  secrets?: SecretId[];
+  /** 結末ごとの見た記録（トゥルーエンドの「引き受ける」「断る」、恋人・真同盟の相手など、endings の id より細かい物。自由な文字の印） */
+  endingMarks?: string[];
   /** 初回ロックから解放した参加者（core/castUnlock.ts、2026-12-16。脱落しても残り、次の「はじめから」から抽選に入る。すべてのデータを削除で消える） */
   castUnlocked?: string[];
   settings: { bgm: number; se: number; voice: number; textScale: number; timeScale: number; difficulty: Difficulty; lang?: 'ja' | 'en'; /** 画質（無い時は高精細）。saver は館内の描画の倍率を 2 までにする */ quality?: 'high' | 'saver' };
@@ -252,23 +393,37 @@ const defaultMeta = (): Meta => ({
   settings: { bgm: 0.6, se: 0.8, voice: 0.8, textScale: 1, timeScale: 1, difficulty: 'normal' },
 });
 
-export function loadMeta(): Meta {
+function parseMeta(raw: string | null): Meta | null {
+  if (!raw) return null;
   try {
-    const raw = storage.getItem(KEY_META);
-    if (!raw) return defaultMeta();
     const m = JSON.parse(raw) as Meta;
+    if (!m || typeof m !== 'object') return null;
     const d = defaultMeta();
     const settings = { ...d.settings, ...m.settings };
     if (!(settings.difficulty in CONFIG.difficulty)) settings.difficulty = 'hard';
     return { ...d, ...m, settings };
+  } catch {
+    return null;
+  }
+}
+
+/** 周回の記録。壊れていれば控えから読む */
+export function loadMeta(): Meta {
+  try {
+    return parseMeta(storage.getItem(KEY_META)) ?? parseMeta(storage.getItem(KEY_META_BACKUP)) ?? defaultMeta();
   } catch {
     return defaultMeta();
   }
 }
 
 export function saveMeta(m: Meta): void {
+  const raw = JSON.stringify(m);
   try {
-    storage.setItem(KEY_META, JSON.stringify(m));
+    const prev = storage.getItem(KEY_META);
+    if (prev && prev !== raw && parseMeta(prev)) storage.setItem(KEY_META_BACKUP, prev);
+  } catch { /* 控えが書けなくても、本体は書く */ }
+  try {
+    putRoomy(KEY_META, raw);
   } catch {
     // 保存できない環境でもゲームは続行する
   }

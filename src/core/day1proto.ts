@@ -9,6 +9,7 @@
  *   ほかの競技への適用は、競技ごとの引き分けの決まりとの関係を本人が決めてから。docs/day1_proto.md の「同点処理の洗い出し」）。
  * - テストの成績は「パズルの実績」として全員に公開する。全競技の強さ・信用・交渉力が分かった扱いにはしない。
  */
+import { heroAlt } from '../npc/heroAlt';
 import { addFriend, friendOf, FRIEND, keptTrust, rankToRespect } from './friendship';
 import LINES from '../data/gate_lines.json';
 import LINES_EN from '../locales/en/data/gate_lines.json';
@@ -41,7 +42,7 @@ export function gateLine(who: CharId, key: LineKey | string, vars: Record<string
   // 英語などでは訳の表を先に見る（人物 → 共通）。訳が無い場面だけ日本語
   const tr = getLang() === 'ja' ? null : LINES_TR[getLang()];
   const list = tr?.[who]?.[k] ?? tr?.generic?.[k] ?? TABLE[who]?.[k] ?? TABLE.generic[k] ?? [''];
-  const raw = list[Math.abs(pick) % list.length];
+  const raw = heroAlt(list[Math.abs(pick) % list.length]);
   return raw.replace(/\{(\w+)\}/g, (_, x: string) => String(vars[x] ?? ''));
 }
 
@@ -87,11 +88,11 @@ export function testRank(s: GameState, id: CharId): number | null {
 /**
  * アセンブルパズルの優先順位を、その競技の同点に使うか（本人の決定 2026-11-29）。
  * 通常のクラウン・マッチ（主得点 → 既存の副得点 → 優先順位）とクラウン・ゲート（合計点 → 優先順位）だけ。
- * 奈落マッチ（脱落は競技内の決着）・M11 決勝（再戦）・裏ゲーム（H02 の返金など）・生活の遊び（引き分けが正式な結果）には使わない。
+ * 奈落マッチ（脱落は競技内の決着）・決勝（旧 M11 と fin。再戦）・裏ゲーム（H02 の返金など）・生活の遊び（引き分けが正式な結果）には使わない。
  * テストをしていない大会（旧セーブ）は優先順位が無いので、今までの同点処理のまま。
  */
 export function usesTiePriority(s: GameState, matchId: string, kind: MatchSlot['kind']): boolean {
-  return kind === 'main' && matchId !== 'm11' && !!s.tiePriority?.length;
+  return kind === 'main' && matchId !== 'm11' && matchId !== 'fin' && !!s.tiePriority?.length;
 }
 
 /**
@@ -149,7 +150,7 @@ export function holdOrder(s: GameState): CharId[] {
 }
 
 /** 優先順位を競技の中で使う競技（同点を競技の順位の中で分ける）。結果の画面の注記は cgPrioritySplits で拾う */
-export const PRIO_INSIDE = ['cg', 'hs', 'ob', 'ct', 'cin', 'quest', 'ark', 'fh', 'cc', 'cq', 'ls', 'tb', 'wp', 'pk'];
+export const PRIO_INSIDE = ['cg', 'hs', 'ob', 'ct', 'cin', 'quest', 'ark', 'fh', 'cc', 'cq', 'ls', 'tb', 'wp', 'pk', 'fort'];
 
 /** その日のクラウン・マッチの始めに渡す設定（クラウン・ゲートには同点時の優先順位を渡す） */
 /**
@@ -167,7 +168,9 @@ export function mainOpts(s: GameState, matchId: string): Record<string, unknown>
   // クラウン・インサイト：同点の優先順位と、前の遊びまでに出たお題（同じお題を後回しにする。save の Meta.cinPast、2026-12-14）
   if (matchId === 'cin') return { priority: [...(s.tiePriority ?? [])], past: cinPast() };
   if (matchId === 'tb' || matchId === 'wp' || matchId === 'pk') return { priority: [...(s.tiePriority ?? [])], bank: Object.fromEntries(aliveIds(s).map(id => [id, s.actors[id].pieces])) };
-  if (matchId === 'ct' || matchId === 'fh' || matchId === 'cc' || matchId === 'cq' || matchId === 'ls') return { priority: [...(s.tiePriority ?? [])] };
+  if (matchId === 'ct' || matchId === 'fh' || matchId === 'cc' || matchId === 'cq' || matchId === 'ls' || matchId === 'fort') return { priority: [...(s.tiePriority ?? [])] };
+  // 決勝：開発者メニューで 1 競技だけ試す時の印（ふだんは無い）
+  if (matchId === 'fin') return s.flags.finOnly ? { only: s.flags.finOnly } : undefined;
   // クラウン・クエスト：同点の優先順位、競技の中の信頼の初期値（いまの関係）、前の周回の問題（同じ問題を避ける。save の Meta.questPast）
   if (matchId === 'quest' || matchId === 'ark') {
     const ids = aliveIds(s);

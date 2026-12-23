@@ -6,6 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 const pw = require('playwright');
+const { iosFonts } = require('./iphone.cjs');
 
 const OUT = process.env.AUDIT_OUT || '/tmp/ui-audit';
 const LANG = process.env.AUDIT_LANG || '';
@@ -35,15 +36,18 @@ const DETECT = `(() => {
   window.__uiAudit = () => {
     const out = [];
     const W = window.innerWidth, H = window.innerHeight;
-    const notch = W === 932; const SL = notch ? 59 : 0, SR = W - SL, SB = H - (notch ? 21 : 0);
+    const sp = getComputedStyle(document.getElementById('safe-probe') || document.body); const SL = parseFloat(sp.paddingLeft) || 0, SR = W - (parseFloat(sp.paddingRight) || 0), SB = H - (parseFloat(sp.paddingBottom) || 0);
     const all = [...document.querySelectorAll('#ui > .layer')]; let lm = -1; all.forEach((l, i) => { if (!l.classList.contains('layer-passive') && !l.classList.contains('layer-covered')) lm = i; });
     const roots = all.filter((l, i) => i >= lm && !l.classList.contains('layer-covered') && !l.querySelector('.dev-sec'));
+    // ホールの大型スクリーン・題名の演出（#ui の外、body に直に置く物）
+    const extra = [...document.querySelectorAll('#world-screen.on .ws-inner, .world-panel.on, .scr-zoom-frame, .cin-chat-full, .daycard')].filter(vis);
     const texts = [];
-    for (const root of roots) {
+    for (const root of [...roots, ...extra]) {
+      const inWorld = extra.includes(root);
       const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
       while (w.nextNode()) {
         const n = w.currentNode; const v = n.textContent.trim(); if (!v) continue;
-        const el = n.parentElement; if (!el || skipRoot(el) || !vis(el)) continue;
+        const el = n.parentElement; if (!el || (!inWorld && skipRoot(el)) || !vis(el)) continue;
         const rg = document.createRange(); rg.selectNodeContents(n);
         const rects = [...rg.getClientRects()].filter((r) => r.width > 1 && r.height > 1);
         if (!rects.length) continue;
@@ -62,11 +66,17 @@ const DETECT = `(() => {
         }
         // E：画面の外
         const off = vr.find((r) => r.left < SL - 2 || r.right > SR + 2 || r.top < -2 || r.bottom > SB + 2);
-        if (off && !sc) out.push({ kind: 'text-offscreen', text: v.slice(0, 40), el: desc(el), r: [off.left, off.top, off.right, off.bottom].map(Math.round) });
+        if (off && !sc && !inWorld) out.push({ kind: 'text-offscreen', text: v.slice(0, 40), el: desc(el), r: [off.left, off.top, off.right, off.bottom].map(Math.round) });
       }
-      // A：切れている（overflow:hidden で中身がはみ出す・省略記号）
+      // G：縦に送らないと見えない部分がある欄（本人が「見切れ」と感じやすい。一覧など、わざと送る欄は見て除く）
       root.querySelectorAll('*').forEach((e) => {
-        if (skipRoot(e) || !vis(e) || !e.textContent.trim()) return;
+        if (!vis(e) || skipRoot(e)) return; const cs = getComputedStyle(e);
+        if (!/(auto|scroll)/.test(cs.overflowY) || e.scrollHeight <= e.clientHeight + 4 || !e.textContent.trim()) return;
+        const er = e.getBoundingClientRect(); out.push({ kind: 'scrolls', text: e.textContent.trim().slice(0, 24), el: desc(e), hidden: e.scrollHeight - e.clientHeight, r: [er.left, er.top, er.right, er.bottom].map(Math.round) });
+      });
+      // A：切れている（overflow:hidden で中身がはみ出す・省略記号）
+      [...(inWorld ? [root] : []), ...root.querySelectorAll('*')].forEach((e) => {
+        if ((!inWorld && skipRoot(e)) || !vis(e) || !e.textContent.trim()) return;
         if (e.matches('svg, svg *, canvas, img')) return;
         const cs = getComputedStyle(e);
         const clipX = /(hidden|clip)/.test(cs.overflowX), clipY = /(hidden|clip)/.test(cs.overflowY);
@@ -126,11 +136,12 @@ const DETECT = `(() => {
 
 async function hook(ctx) {
   if (ctx.__audited) return ctx; ctx.__audited = true;
+  await iosFonts(ctx);
   if (LANG) await ctx.addInitScript((lang) => { try { const k = 'fc.meta'; const m = JSON.parse(localStorage.getItem(k) || '{}'); m.settings = { ...(m.settings || {}), lang }; localStorage.setItem(k, JSON.stringify(m)); } catch {} }, LANG);
   await ctx.addInitScript({ content: `document.addEventListener('DOMContentLoaded', () => { ${DETECT} });` });
   await ctx.exposeBinding('__uiAuditReport', async (src, issues, lang) => {
     const page = src.page; const fresh = [];
-    for (const i of issues) { const key = `${lang}|${i.kind}|${i.text}|${i.el}`; if (seen.has(key)) continue; seen.add(key); fresh.push(i); }
+    for (const i of issues) { const key = i.kind === 'scrolls' ? `${lang}|${i.kind}|${i.el}` : `${lang}|${i.kind}|${i.text}|${i.el}`; if (seen.has(key)) continue; seen.add(key); fresh.push(i); }
     if (!fresh.length) return;
     const n = ++shotN; const file = `${TAG}_${lang}_${String(n).padStart(3, '0')}.png`;
     try {

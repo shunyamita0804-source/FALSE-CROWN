@@ -12,7 +12,7 @@ const out = process.argv[2] || '';
   await page.waitForTimeout(1500);
   await page.getByText('開発者メニュー').tap();
   await page.waitForTimeout(400);
-  await page.getByRole('button', { name: '中央ホール', exact: true }).tap();
+  await page.getByRole('button', { name: '生活棟 廊下', exact: true }).tap();
   await page.waitForTimeout(3000);
   const pos = () => page.evaluate(() => { const p = window.__fc.G.state.actors.hero.pos; return `${p.room}:${p.x},${p.y}`; });
   const xy = () => page.evaluate(() => { const p = window.__fc.G.state.actors.hero.pos; return { room: p.room, x: p.x, y: p.y, dir: p.dir }; });
@@ -85,6 +85,26 @@ const out = process.argv[2] || '';
   check('右側のボタンを離しても歩き続ける', (await active()) && (await held()) === '' && (await pos()) !== mid, `stick=${await active()} key=${await held()}`);
   await touch('touchEnd', []);
   s = await stopped(); check('両方離すと止まる', s.ok && !(await active()), s.detail);
+
+  // onclick のボタン（手帳・競技の会場の「準備完了」など）も、スティックに指を置いたまま 2 本目の指で押せて、1 回だけ効く（src/input/multitap.ts）
+  await place();
+  const T = await page.evaluate(() => {
+    const el = document.createElement('button'); el.id = 'mt-test'; el.textContent = '試し'; el.style.cssText = 'position:fixed;left:60%;top:45%;width:90px;height:50px;z-index:9999';
+    window.__mt = 0; el.addEventListener('click', () => { window.__mt++; }); document.body.append(el);
+    const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, id: 8 };
+  });
+  const taps = () => page.evaluate(() => window.__mt);
+  await touch('touchStart', [{ ...at(0), id: 1 }]); await page.waitForTimeout(250);
+  await touch('touchStart', [{ ...at(0), id: 1 }, T]); await page.waitForTimeout(80);
+  await touch('touchEnd', [T]); await page.waitForTimeout(400);
+  check('歩きながら、ふつうのボタンを押せる（1 回だけ）', (await taps()) === 1 && (await active()), `${await taps()} 回 stick=${await active()}`);
+  await touch('touchStart', [{ ...at(0), id: 1 }, T]); await page.waitForTimeout(80);
+  await touch('touchMove', [{ ...at(0), id: 1 }, { ...T, x: T.x + 120 }]); await touch('touchEnd', [{ ...T, x: T.x + 120 }]); await page.waitForTimeout(300);
+  check('歩きながら、ボタンの外へ滑らせて離すと押さない', (await taps()) === 1, `${await taps()} 回`);
+  await touch('touchEnd', []); await stopped();
+  await page.locator('#mt-test').tap(); await page.waitForTimeout(300);
+  check('1 本指のタップは今までどおり 1 回', (await taps()) === 2, `${await taps()} 回`);
+  await page.evaluate(() => document.getElementById('mt-test').remove());
 
   await place(); await touch('touchStart', [at(180)]); await page.waitForTimeout(400);
   await touch('touchCancel', []);

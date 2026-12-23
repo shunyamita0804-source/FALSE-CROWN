@@ -9,6 +9,7 @@ import { cgBriefing } from '../ui/cgarrival';
 import { fhBriefing } from '../ui/fharrival';
 import { tbBriefing } from '../ui/tbarrival';
 import { wpBriefing } from '../ui/wparrival';
+import { LATE_BRIEFING } from '../ui/latearrival';
 import { cqBriefing } from '../ui/cqarrival';
 import { lsBriefing } from '../ui/lsarrival';
 import { ccBriefing } from '../ui/ccarrival';
@@ -37,7 +38,7 @@ import { medalIssued, npcRescuePromises } from '../core/rescue';
 import { diceTableScreen, pushupScreen, subGamesScreen } from '../ui/subhub';
 import { hiddenInspect, resumeHiddenRun } from '../ui/hiddenhub';
 import { HOLD, HOLD_ID, type HoldState } from '../matches/hold';
-import { applyMainResult, applyPrisonResult, championEnding, endDay, gatherAt, isFinalDay, mainMatchId, moveToHouses, prisonMatchId, returnToMainVenue, startMorning } from '../core/tournament';
+import { applyMainResult, applyPrisonResult, championEnding, endDay, gatherAt, isFinalDay, mainMatchId, moveToHouses, prisonMatchId, returnToMainVenue, returnToPrisonVenue, startMorning } from '../core/tournament';
 import { CONFIG, scheduleFor } from '../data/config';
 import { escBed, escTick, escCurfew, escDinner, escEntered, escInspect, escMorningScene, escSoap, escSync } from './escape';
 import { escapeMorning, type EscMorning } from '../story/escape';
@@ -61,7 +62,8 @@ const dayPlayable = (day: number) => { const s = G.state; return !!s && isImplem
 import { pairTick } from '../ui/pairtalk';
 import { fastForward, isMealSeat, shareMeal, tickNpcs, type BrainEvent } from '../npc/brain';
 import { consumePledges, recordBetrayal, settlePlans } from '../npc/negotiation';
-import { loadMeta, saveGame, saveMeta, type Meta } from '../save/save';
+import { saveCheckpoint, saveGame, saveMeta, loadMeta, type Meta } from '../save/save';
+import { recordEnding } from '../core/records';
 import { stopsAfter } from '../config/playLimit';
 import { ARK_ID, ARK_KEYS, arkFlag } from '../matches/ark_places';
 import { QUEST_ID, type QuestState } from '../matches/quest';
@@ -1108,7 +1110,17 @@ function enter(phase: Phase): void {
   s.phase = phase;
   s.phaseLeft = 0;
   delete s.flags.phaseKey;
+  sceneFresh = true;
   save();
+}
+/** 今の場面に入ったばかりか（場面の途中の状態を「始め」として控えない） */
+let sceneFresh = false;
+
+/** 場面の始めの状態を控える（save/save.ts の saveCheckpoint。「この場面の始めから」と、開けなくなったセーブの戻り先） */
+function keepScene(s: GameState): void {
+  if (!sceneFresh) return;
+  sceneFresh = false;
+  if (!s.flags.practiceSandbox && s.phase !== 'ending') saveCheckpoint(s);
 }
 
 /** フェーズの初期化を 1 度だけ行う（セーブからの再開時は繰り返さない） */
@@ -1244,8 +1256,9 @@ async function finish(endingId: string): Promise<void> {
   const s = G.state!;
   s.ending = endingId;
   s.phase = 'ending';
+  // 見た結末と、難易度ごとの優勝の回数（2 周目の参加者の解放の条件。core/records.ts）
+  recordEnding(G.meta, s, endingId);
   save();
-  if (!G.meta.endings.includes(endingId)) G.meta.endings.push(endingId);
   saveMeta(G.meta);
   showField(false);
   Sound.bgm(endingId === 'E_BAD' ? 'elimination' : 'ending');
@@ -1282,6 +1295,8 @@ export async function runGame(): Promise<void> {
       }
       if (s.phase === 'ending') {
         showField(false);
+        // 記録を書く前に閉じていた時・優勝の回数を数える前の版で終えた大会は、ここで数える
+        if (recordEnding(G.meta, s, s.ending ?? 'E_BAD')) { save(); saveMeta(G.meta); }
         await G.ui.endingScreen(s.ending ?? 'E_BAD');
         break;
       }
@@ -1290,6 +1305,7 @@ export async function runGame(): Promise<void> {
         await finish(String(s.flags.endingChoice));
         break;
       }
+      keepScene(s);
       const cont = await step(s);
       if (!cont) break;
     }
@@ -1483,6 +1499,11 @@ async function step(s: GameState): Promise<boolean> {
         // ワード・ファントム（DAY8・5 人、docs/wp.md）：大画面で説明 → 演台を置いて、全員が自分の演台へ歩く
         if (!s.match || s.match.id !== 'wp' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, 'wp', aliveIds(s), 'main', mainOpts(s, 'wp')); }
         await wpBriefing(s.match);
+      } else if (LATE_BRIEFING[mainMatchId(s, s.day)]) {
+        // DAY9〜決勝（docs/late_days.md）：始まりと説明は競技ごとのファイル（ui/<id>arrival.ts）
+        const id = mainMatchId(s, s.day);
+        if (!s.match || s.match.id !== id || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, id, aliveIds(s), 'main', mainOpts(s, id)); }
+        await LATE_BRIEFING[id](s.match);
       } else await G.ui.rulesScreen(mainMatchId(s, s.day), { prison: false });
       // ルール説明の後の作戦時間（試作、まず M01。本人の決定 2026-11-28）
       enter(strategyEnabled(mainMatchId(s, s.day)) && !isFinalDay(s.day) ? 'strategy' : 'main');
@@ -1644,6 +1665,8 @@ async function step(s: GameState): Promise<boolean> {
         s.match = newSlot(s, id, prisoners, 'prison', draftOpts(s.today.mainRanking, prisoners));
         if (heroIn && !s.flags[`gathered:${s.day}:prison`]) gatherAt(s, 'prison_arena', prisoners);
       }
+      // 会場の外にいるまま始まった時は、会場へ戻す（クラウン・マッチの returnToMainVenue と同じ保険）
+      if (heroIn && returnToPrisonVenue(s, prisoners).length) save();
       if (!heroIn) {
         // 生活棟側（本人の決定 2026-11-28）：18:00〜19:00 も自由時間。試合は先に最後まで進め、公開できる途中経過を
         // リビングのモニターに時刻どおり出す。結果は 19:00 の発表まで反映しない
@@ -1828,9 +1851,10 @@ async function step(s: GameState): Promise<boolean> {
         return false;
       }
       const notes = endDay(s);
+      // 日付を進めたら、すぐ朝にして保存する（「DAY n　朝」の画面の間に閉じると、翌日の消灯から始まって 1 日飛んだ。2026-12-23）
+      enter('morning');
       // 翌日へ移る場面：朝の廊下の背景（DAY1〜2 UI 第2便）に「DAY n　朝」。押すと飛ばせる
       if (G.ui.dayCard) await G.ui.dayCard(s.day);
-      enter('morning');
       for (const n of notes) toast(n, 'info', 5000);
       // 07:00 起床の合図。奈落棟では鉄格子が開く
       Sound.se('alarm', { volume: 0.7 });
@@ -1845,13 +1869,16 @@ async function step(s: GameState): Promise<boolean> {
 
 /** クラウン・インサイトを始めたら、出したお題を覚えておく（次の遊びでは後回し。day1proto の rememberCinTopics） */
 function rememberCinOf(slot: MatchSlot): void {
-  if (slot.id === 'cin') rememberCinTopics((slot.state as { topics?: string[] }).topics ?? []);
+  if (slot.id !== 'cin') return;
+  rememberCinTopics((slot.state as { topics?: string[] }).topics ?? []);
+  // 端末の記録に直接書いたので、手元の写しも合わせる（合わせないと、次に G.meta を保存した時に消える）
+  G.meta.cinPast = loadMeta().cinPast;
 }
 
 /** 出たクラウン・クエストの問題の印を覚えておく（新しい 10 件。次の周回で同じ問題を避ける。day1proto の questPast） */
 function rememberQuest(q: QuestState): void {
   try {
-    const m = loadMeta();
+    const m = G.meta;
     const sig = questSig(q.puzzle);
     m.questPast = [...(m.questPast ?? []).filter((x) => x !== sig), sig].slice(-10);
     saveMeta(m);

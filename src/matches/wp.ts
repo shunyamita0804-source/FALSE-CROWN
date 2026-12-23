@@ -359,7 +359,8 @@ export function wpAdvice(v: WpView, ctx: AiCtx, asker: CharId): WpAdvice {
   const ahead = (v.score[ctx.self] ?? 0) - (v.score[asker] ?? 0);
   // 教えると相手も同じ点を取る：自分が上にいて近い相手には渋る
   const open = 0.35 + like / 160 + ((p.warmth ?? 50) - 50) / 200 + ((p.honesty ?? 50) - 50) / 250 - (ahead > 0 && ahead < 10 ? 0.15 : 0) - ((p.rational ?? 50) - 50) / 300 - (rel.hostility ?? 0) / 120;
-  const lie = ((p.scheming ?? 50) - 40) / 150 + (rel.hostility ?? 0) / 100 - like / 250;
+  // 原則の人は嘘をつかない（2026-12-23）
+  const lie = (p.honesty ?? 50) >= 90 && (p.loyalty ?? 50) >= 80 ? 0 : ((p.scheming ?? 50) - 40) / 150 + (rel.hostility ?? 0) / 100 - like / 250;
   const r = u({ seed }, ctx.self, asker, c.no, 'advice');
   if (r < lie * 0.6) {
     const other = cands.find((x) => x.word !== top && x.score > 0.2)?.word ?? cands[1]?.word;

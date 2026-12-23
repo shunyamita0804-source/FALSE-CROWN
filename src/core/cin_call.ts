@@ -26,10 +26,15 @@ export function knockNo(r: Pick<Relation, 'like'>, cold: boolean, c: KnockCtx): 
 }
 export const knockNoKey = (w: KnockNo): string => (w === 'refuse' ? 'cin.knock.refuse' : w === 'busy' ? 'cin.knock.busy' : `cin.knock.no.${w}`);
 
-export interface AskCtx { morality: number; greed: number; ally: boolean; deal: boolean; bond: number; gotFromHero: boolean; solved: boolean }
-/** 「教えてもらう」に教える確率（0.05〜0.9）と、教える時に嘘をつく確率（0.03〜0.6） */
+export interface AskCtx { morality: number; greed: number; ally: boolean; deal: boolean; bond: number; gotFromHero: boolean; solved: boolean; scheming?: number; honesty?: number; principled?: boolean }
+/** 「教えてもらう」に教える確率（0.05〜0.9）と、教える時に嘘をつく確率（0.03〜0.6。原則の人は 0） */
 export function askOdds(r: Pick<Relation, 'like' | 'trust'>, c: AskCtx): { p: number; lie: number; never: boolean } {
   const p = 0.25 + r.like / 150 + (r.trust - 40) / 100 + (c.morality - 50) / 150 + (50 - c.greed) / 200 + (c.ally ? 0.35 : 0) + (c.deal ? 0.35 + (c.bond - 50) / 100 : 0) + (c.gotFromHero ? 0.3 : 0) - (c.solved ? 0.1 : 0);
   const lie = 0.15 + (50 - c.morality) / 120 + (c.greed - 50) / 200 - (r.trust - 40) / 80 - r.like / 300 - (c.deal ? 0.1 : 0);
-  return { p: Math.max(0.05, Math.min(0.9, p)), lie: Math.max(0.03, Math.min(0.6, lie)), never: r.trust < 25 };
+  // 腹黒さによる下限（2026-12-23）：道徳と欲だけだと、腹黒いのに 3% しかつかない人がいた。信頼と好意で減る
+  const ease = Math.max(0, Math.min(1, 1 - Math.max(0, r.trust - 40) / 40 - r.like / 150));
+  const sly = (0.18 + ((c.scheming ?? 50) - 50) / 250 - ((c.honesty ?? 50) - 50) / 333) * ease - (c.deal ? 0.1 : 0);
+  const floor = c.scheming === undefined ? 0 : sly;
+  // 原則の人は嘘をつかない
+  return { p: Math.max(0.05, Math.min(0.9, p)), lie: c.principled ? 0 : Math.max(0.03, Math.min(0.6, Math.max(lie, floor))), never: r.trust < 25 };
 }
