@@ -34,6 +34,7 @@ const { chromium, devices } = require('playwright');
     await page.locator('.layer').last().locator('button').first().tap(); await page.waitForTimeout(450);
     if (price === 0) { await page.locator('.layer').last().locator('.stepper button').first().tap(); await page.waitForTimeout(200); }
     await page.locator('.layer').last().locator('.btn-primary').last().tap(); await page.waitForTimeout(450);
+    { const b = page.getByRole('button', { name: 'ふつうに売る', exact: true }); if (await b.count()) { await b.tap(); await page.waitForTimeout(450); } }
     await page.waitForTimeout(600);
     const txt = await say();
     await (out ? page.screenshot({ path: `${out}/sell_${label}.png` }) : null);
@@ -52,9 +53,9 @@ const { chromium, devices } = require('playwright');
   await page.waitForTimeout(800);
   const call = await say();
   await (out ? page.screenshot({ path: `${out}/callout.png` }) : null);
-  const vo = await page.evaluate(() => [...performance.getEntriesByType('resource')].map((r) => r.name).filter((n) => n.includes('17_callout')));
-  check('呼びかけの声（17_callout.mp3）を読み込んだ', vo.some((n) => n.includes('npc_03_kurose/17_callout')), vo.join(' '));
-  check('相手から話しかけてきた時の呼びかけ', call.includes('ねぇねぇ、ちょっといい？'), call);
+  // 呼びかけは一言集（data/hitokoto.json の call_*）から、関係に合わせて 1 つ選ぶ
+  const calls = Object.entries(require('../src/data/hitokoto.json').characters[K]).filter(([k]) => k.startsWith('call_')).map(([, v]) => v.t);
+  check('相手から話しかけてきた時の呼びかけ', calls.length > 0 && calls.some((c) => call.includes(c)), call);
   check('ページのエラーなし', errs.length === 0, errs.join(' / '));
   await browser.close();
   process.exit(res.every(Boolean) ? 0 : 1);
