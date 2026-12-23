@@ -21,6 +21,7 @@ import { t } from '../i18n/i18n';
 import { clockMinutes, CLOCK } from './clock';
 import type { GameState } from './types';
 import { aLine, giftContext } from './aftermath';
+import { TIER_RATE, insideReply, type ReactTier } from './washReact';
 
 /** 調整値（仮の値。設計書の 8 章） */
 export const LIFE = {
@@ -436,6 +437,12 @@ export function mishapTargets(s: GameState, room: string, present: NpcId[]): Npc
   return present.filter((n) => DATA.mishap[n] && !l.mishapSeen.includes(`${s.day}:${room}:${n}`));
 }
 
+/** 反応する 1 人のほかに、その場で見ていた人も「その日もう見た」にする（入り直した時に、改めて初めての反応をしない。2026-12-23） */
+export function mishapWitness(s: GameState, room: string, ids: NpcId[]): void {
+  const l = lifeOf(s);
+  for (const n of mishapTargets(s, room, ids)) l.mishapSeen.push(`${s.day}:${room}:${n}`);
+}
+
 /** その場の 3 択での、下がり方の倍率（すぐ謝ると半分、言い訳はそのまま、軽口は相手しだい） */
 const pickRate = (m: Mishap, pick: MishapPick): number => (pick === 'sorry' ? LIFE.sorryNow : pick === 'joke' ? m.joke : 1);
 
@@ -457,19 +464,22 @@ export function mishapOpen(s: GameState, room: string, npc: NpcId, shower: boole
 /**
  * 主人公の答え（すぐ謝る・言い訳する・軽口を言う）で、相手の返事と友好度の動きが決まる。
  * 同じ人に 2 回目からは重くなり、後から謝っても戻らない。その場で謝った時は、後から謝る件は残らない。
+ * 仲の良さ（tier。core/washReact.ts の reactTier）で、返事と下がり方が変わる。
  * 話し好き（gossip）の人なら、ほかの同性の参加者にも少し広がる（その場にいなかった人）。
  */
-export function mishapAnswer(s: GameState, room: string, npc: NpcId, scene: MishapScene, present: NpcId[], pick: MishapPick): { lines: Line[]; delta: number; gossipTo: NpcId[]; gather?: GatherKind } {
+export function mishapAnswer(s: GameState, room: string, npc: NpcId, scene: MishapScene, present: NpcId[], pick: MishapPick, tier: ReactTier = 'mid'): { lines: Line[]; delta: number; gossipTo: NpcId[]; gather?: GatherKind } {
   const l = lifeOf(s);
   const m = DATA.mishap[npc]!;
   const again = scene.endsWith('2');
-  const scale = (scene.startsWith('s') ? LIFE.showerScale : 1) * (again ? 1.5 : 1) * pickRate(m, pick);
-  const delta = addFriend(s, 'hero', npc, Math.round(m.friend * scale), `mishap:${s.day}:${room}`);
+  // 仲の良さで下がり方が変わる（友好度が低い人ほど重く、高い人は軽い。恋人は言い訳した時だけ少し。core/washReact.ts、2026-12-23 本人）
+  const scale = (scene.startsWith('s') ? LIFE.showerScale : 1) * (again ? 1.5 : 1) * pickRate(m, pick) * TIER_RATE[tier];
+  const delta = addFriend(s, 'hero', npc, tier === 'lover' ? (pick === 'excuse' ? -1 : 0) : Math.round(m.friend * scale), `mishap:${s.day}:${room}`);
   if (m.respect) addRespect(s, npc, Math.round(m.respect * scale), `mishapR:${s.day}:${room}`);
   if (pick === 'sorry') delete l.mishaps[npc];
   else l.mishaps[npc] = { lost: again ? 0 : -delta, day: s.day, count: l.mishapCount?.[npc] ?? 1 };
   const gossipTo: NpcId[] = [];
-  if (m.gossip) {
+  const soft = tier === 'hi' || tier === 'lover';
+  if (m.gossip && !soft) {
     const g = NPC_BY_ID[npc].gender;
     for (const o of aliveNpcs(s)) {
       if (o === npc || present.includes(o) || NPC_BY_ID[o].gender !== g) continue;
@@ -477,7 +487,9 @@ export function mishapAnswer(s: GameState, room: string, npc: NpcId, scene: Mish
     }
   }
   const reply = pick === 'excuse' ? m.scenes[scene].x : m.now[pick][again ? 1 : 0];
-  return { lines: [reply], delta, gossipTo, gather: m.gather?.[scene] };
+  const own = insideReply(npc, tier, pick);
+  // 仲の良い人は、集合の説教まではしない
+  return { lines: [own ? { s: npc, t: own[0], e: own[1] } : reply], delta, gossipTo, gather: soft ? undefined : m.gather?.[scene] };
 }
 
 /** 鉢合わせを 1 回ぶん通す（始まり＋答え。確認用と、答えを選ばせない所用） */

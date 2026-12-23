@@ -75,7 +75,8 @@ import { peopleRow } from '../ui/peoplecard';
 import { bindWearSeen, fxPop, setConditionFaceResolver, setInOwnRoomResolver, setNightWearResolver } from '../ui/art';
 import { zukanSeeWear } from './zukan';
 import { NIGHT_HALL, canEnter, denyReason, genderOf, heroMayTrespass, wingBlocked } from '../world/access';
-import { checkMishap, cubicleKnockWho, knockScene, nightKnock, nightOutAllowed, openFridge, openShop, prisonRequests } from './life';
+import { gateBefore, gateDenied, gateLeft, washLater, washLaterDue } from './washReact';
+import { checkMishap, talkBlockedInside, cubicleKnockWho, knockScene, nightKnock, nightOutAllowed, openFridge, openShop, prisonRequests } from './life';
 import { expireRequests } from '../core/life';
 import { wingTick } from './wingScenes';
 import { soroeTick } from './wingMorning';
@@ -415,6 +416,8 @@ export const G = {
       standUp(s, 'hero');
     } else if (target.kind === 'bed') {
       void inspect('cell_bed', t('cell.bedText'), 'rest_bed');
+    } else if (target.kind === 'npc' && !G.hall && talkBlockedInside()) {
+      // 異性用のトイレ・シャワーの中では、ふだんの会話を始めない（app/life.ts）
     } else if (target.kind === 'npc' && G.merge) {
       void mergeTalk(target.id as NpcId);
     } else if (target.kind === 'npc' && !G.hall && laterTalkDue(target.id as NpcId)) {
@@ -426,6 +429,8 @@ export const G = {
     } else if (target.kind === 'npc' && !G.hall && sceneTime(s) && troubledNpc(s) === target.id && s.actors[target.id].pos.room === scenesOf(s).trouble?.room) {
       // 困りごとの場面は、その人が困っている部屋にいる時だけ（「扉を開けると…」の個室の困りごとが、番組で食堂へ集まった時に食堂で始まっていた。12-11）
       void troubleScene(target.id as NpcId);
+    } else if (target.kind === 'npc' && !G.hall && washLaterDue(target.id as NpcId)) {
+      void washLater(target.id as NpcId);
     } else if (target.kind === 'npc') {
       void G.ui.talkTo(target.id as NpcId, G.hall ? { match: G.hall.slot } : {});
     } else if (target.kind === 'door') {
@@ -530,6 +535,7 @@ export const G = {
             }
             await new Promise((r) => setTimeout(r, 260));
             await fade(false, 240);
+            if (G.state === s) gateLeft(from);
             // 奈落棟の脱獄の抜け道（建物の隙間・床下・房へ戻った時の分け前。app/escape.ts）
             if (G.state === s && (from.startsWith('esc_') || d.to.startsWith('esc_'))) await escEntered(from, d.to);
           } finally {
@@ -544,6 +550,10 @@ export const G = {
         void (async () => {
           const ok = await confirmDialog(t(ROOMS[d.to].gender === 'f' ? 'life.trespassF' : 'life.trespassM'), t('life.trespassText'), { ok: t('life.trespassOk'), cancel: t('life.trespassNo') });
           if (!ok || G.state !== s) return;
+          // 前室にいる人のツッコミ（app/washReact.ts）を聞いてから、扉を通る
+          G.heroBusy = true;
+          try { await gateBefore(d.to); } finally { G.heroBusy = false; }
+          if (G.state !== s) return;
           s.flags.trespass = d.to;
           s.flags.trespassAt = s.simTime;
           G.interact({ kind: 'door', door: d }, true);
@@ -566,6 +576,7 @@ export const G = {
         if (why) {
           Sound.se('locked');
           toast(why, 'info', 2200);
+          if (!d.lock) gateDenied(d.to);
         }
       }
     } else if (target.kind === 'leave') {
