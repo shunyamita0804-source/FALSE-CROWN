@@ -1,0 +1,3 @@
+/* アセンブルパズルの結果（asm.ts、2026-12-23）：下の順位から 1 行ずつ出す */
+.asm-row.come { animation: asm-come .26s ease-out backwards; }
+@keyframes asm-come { from { opacity: 0; transform: translateX(46px); } }

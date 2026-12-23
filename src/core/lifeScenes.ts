@@ -12,6 +12,7 @@
 import { lineText } from '../i18n/data';
 import data from '../data/life_scenes.json';
 import extra from '../data/life_scenes_1216.json';
+import gossipData from '../data/gossip_scenes.json';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { Rng } from './rng';
 import { addRespect, friendOf } from './friendship';
@@ -93,6 +94,8 @@ export interface PairOption {
   npcLovers?: boolean; npcSplit?: boolean;
   /** 主人公への信用（rel.trust）の増減。ユリアを見捨てた時など（2026-12-17 本人「見捨てると傷が残る」） */
   trust?: Partial<Record<NpcId, number>>;
+  /** 陰口（PairScene.gossip）への態度：agree＝乗った、defend＝かばった。翌日から本人に届くことがある（core/gossip.ts） */
+  gossip?: 'agree' | 'defend';
 }
 /**
  * NPC どうしの出来事。2 人組は a・b、3 人以上は members。
@@ -131,6 +134,8 @@ export interface PairScene {
   minFriend?: number;
   /** a と b が付き合いの相手になれる時だけ（core/dating.ts の canDate：異性・色恋あり・既婚でない・ほかの人と付き合っていない） */
   canDate?: boolean;
+  /** 陰口：言われている人と中身（core/gossip.ts）。その人が同じ棟にいて、その場にいない時だけ起きる */
+  gossip?: { about: NpcId; why: string };
 }
 /** 次のクラウン・マッチの予想の種類（PairOption.predict）と、競技ごとの答え。2026-12-16 Claude の仮の分け方 */
 export const PREDICT_KINDS: Record<string, 'brain' | 'lie' | 'team'> = { cin: 'team', ark: 'lie', cg: 'team', ls: 'team', fh: 'lie', ct: 'brain', cbank: 'lie', tb: 'lie' };
@@ -148,7 +153,9 @@ type Voice = Record<'argue' | 'thanks' | 'agree' | 'laugh', string>;
 const BASE = data as unknown as { troubles: Partial<Record<NpcId, Trouble>>; pairs: PairScene[]; random: PairScene[]; voice: Partial<Record<NpcId, Voice>>; requests: Partial<Record<NpcId, { ask: string; thanks: string }>>; merge: Partial<Record<NpcId, { merge: string; late: string; visit: string }>> };
 /** 2026-12-16 本人の色恋と共同生活の出来事（data/life_scenes_1216.json）。waiting はオタク（NPC id 未定）が本編に入るまで起きない台本 */
 export const EXTRA_SCENES = extra as unknown as { pairs: PairScene[]; waiting: PairScene[] };
-const DATA = { ...BASE, pairs: [...BASE.pairs, ...EXTRA_SCENES.pairs] };
+/** 2026-12-23 陰口の出来事（data/gossip_scenes.json。結果は core/gossip.ts） */
+export const GOSSIP_SCENES = (gossipData as unknown as { pairs: PairScene[] }).pairs;
+const DATA = { ...BASE, pairs: [...BASE.pairs, ...EXTRA_SCENES.pairs, ...GOSSIP_SCENES] };
 /** 奈落棟へ移る人が品を頼む台詞と、届けた時のお礼（core/life.ts makeRequests） */
 export const requestLines = (npc: NpcId) => DATA.requests[npc];
 /** 人ごとの短い声（argue・thanks・agree・laugh。奈落棟の出来事 core/wing.ts でも使う） */
@@ -361,6 +368,8 @@ export function pendingPairs(s: GameState): { scene: PairScene; a: NpcId; b: Npc
     if (sc.hero && sc.hero !== s.hero.gender) continue;
     if ((sc.minDay && s.day < sc.minDay) || (sc.maxDay && s.day > sc.maxDay)) continue;
     if (!flagsReady(s, sc)) continue;
+    // 陰口は続けては起きない（中 1 日あける。言われている人は needs にも書いてある）
+    if (sc.gossip && s.day - Number(s.flags.gossipDay ?? -9) < 2) continue;
     // 同じ fam は大会で 1 回。版が何本か起きられる時は、データの先の版だけ
     if (sc.fam && (fams.has(sc.fam) || c.pairsDone.includes(`fam:${sc.fam}`))) continue;
     const m = sceneMembers(sc);

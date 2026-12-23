@@ -7,6 +7,7 @@
  * 1 夜に大きな出来事は 1 つ（誕生日会・アロー・ナイトを含む。takeBig）。それぞれ大会で 1 回、断ったら別の夜にまた誘われる。
  * 競技の勝ち負けや NPC の作戦には効かない。台詞は data/night_events.json（声なし）、流れは app/nightEvents.ts。
  */
+import { noteOutcome } from './afterEvents';
 import data from '../data/night_events.json';
 import { HIDDEN, NPC_IDS, type CharId, type NpcId } from '../data/characters';
 import { SPEECH_STYLE, YOU } from '../npc/speech';
@@ -204,6 +205,7 @@ export function resolvePetition(s: GameState, p: NightPlan, heroSigned: boolean,
     else for (const n of signers) if (n !== p.host) adjustRel(s, n, p.host, { like: 3, trust: 2 });
   }
   if (end === 'none' && s.wing) s.wing.unity = Math.max(0, s.wing.unity - 3);
+  noteOutcome(s, p.host, heroSigned ? 'yes' : 'no', 'petition');
   if (heroSigned) addFriend(s, 'hero', p.host, 2, `petition:${s.day}:host`);
   else if (end === 'won') for (const n of signers) adjustRel(s, n, 'hero', { like: -1 });
   const res = end === 'won' ? `通った（交換条件は${take === 'hero' ? shortName(s, 'hero') : shortName(s, p.host)}が引き受けた）` : end === 'none' ? '取り下げ（誰も引き受けなかった）' : '署名が足りず通らなかった';

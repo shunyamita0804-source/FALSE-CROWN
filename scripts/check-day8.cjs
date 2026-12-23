@@ -63,6 +63,8 @@ const STANDS = [{ x: 8, y: 8, dir: 'down' }, { x: 12, y: 9, dir: 'left' }, { x: 
         if (gp && !document.querySelector('.dialog, .confirm')) { gp.click(); return; }
         const live = sl && sl === s.match && ['main', 'prison', 'watch'].includes(s.phase) && sl.state?.phase !== 'done';
         if (live) { window.__fcAuto?.(); if (sl.stageLeft > 300) sl.stageLeft = 300; }
+        // 全画面の見せ場（ui/games/bigscene.ts）はボタンが無く、押されるまで待つ
+        const hint = [...document.querySelectorAll('.scene-hint')].pop(); if (hint) { hint.parentElement.click(); return; }
         const layers = [...document.querySelectorAll('.layer:not(.layer-passive)')].filter((l) => l.querySelector('button:not([disabled])'));
         const top = layers[layers.length - 1];
         if (top) {

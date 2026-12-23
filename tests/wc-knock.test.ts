@@ -57,7 +57,7 @@ describe('異性の前室の続き：扉ごしの声とノック（2026-12-05 �
       expect(all, id).not.toMatch(/\{you\}|うれしい|嬉しい|待って(る|た)|会いたい|♡|えへへ/);
     }
   });
-  it('ヘレナは軽口を嫌う、色恋の強い人は話す（軽口でも友好度は上がらない、12-06）', () => {
+  it('ヘレナは軽口を嫌う、色恋の強い人は話す（軽口で少し上がる、12-23）', () => {
     const s = newGame({ gender: 'm', name: '試験', seed: 4, cast: POOL_IDS.slice(0, 10).concat('npc_19_celine') });
     s.day = 2;
     const h = 'npc_15_helena';
@@ -68,7 +68,8 @@ describe('異性の前室の続き：扉ごしの声とノック（2026-12-05 �
     const r = 'npc_11_kisaragi';
     const b2 = friendOf(s, r);
     resolveKnock(s, 'toilet_female', r, 'joke');
-    expect(friendOf(s, r)).toBe(b2); // 2026-12-06 本人：出来事では友好度は上がらない（下がる方はそのまま）
+    expect(friendOf(s, r)).toBeGreaterThan(b2);
+    expect(friendOf(s, r)).toBeLessThanOrEqual(b2 + 4); // 2026-12-23 本人：出来事でも 1〜2 ずつ動く（1 日 4 まで）
   });
 });
 
@@ -131,13 +132,14 @@ describe('トイレのノック：人によって分ける（2026-12-05 本人�
     expect(toiletLines(s2, n)?.open).toBe(KNOCK.people[n].toilet!.k0!.open);
     expect(resolveToilet(s2, 'toilet_male', n, 'ally').key).toBe('allyNo');
   });
-  it('心配の場面：声をかけても友好度は動かない（2026-12-06 から、上がるのはメダル・品・救いの鍵・信用度だけ）', () => {
+  it('心配の場面：声をかけると少し仲が深まる（12-23）', () => {
     const s = game();
     const n = 'npc_09_asahina';
     const b = friendOf(s, n);
     const r = resolveToilet(s, 'toilet_female', n, 'ask');
     expect(r.key).toBe('ask');
-    expect(friendOf(s, n)).toBe(b); // 2026-12-06 本人：出来事では友好度は上がらない
+    expect(friendOf(s, n)).toBeGreaterThan(b);
+    expect(friendOf(s, n)).toBeLessThanOrEqual(b + 4); // 2026-12-23 本人：出来事でも 1〜2 ずつ動く（1 日 4 まで）
   });
 
   it('前に何も無いままノックした時（扉の前の行動ボタンから）は「さっき」に触れない（2026-12-06）', () => {

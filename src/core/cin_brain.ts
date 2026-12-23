@@ -31,7 +31,9 @@ const h32 = (s: string) => { let x = 2166136261; for (const c of s) x = Math.imu
 const pick = <T>(xs: T[], seed: string): T | undefined => (xs.length ? xs[h32(seed) % xs.length] : undefined);
 const len = (t: string) => [...t].length;
 /** ヒントの文を「」で囲む（「ペ」から始まる、のように中に「」がある時はそのまま） */
-export const hintQ = (hint: string) => (hint.includes('「') ? hint : `「${hint}」`);
+export const hintQ = (hint: string) => `「${nestQ(hint)}」`;
+/** 台詞の「」の中に入れるヒント。中の「ご」などは二重かぎに（「3文字目は『ご』」。「「ー」で終わる」と並べない） */
+export function nestQ(hint: string): string { return hint.replace(/「/g, '『').replace(/」/g, '』'); }
 
 /** 推理の強さの段：弱い（的外れ）・ふつう・強い（正解に近い） */
 export const brainTier = (sharp: number): 'weak' | 'mid' | 'strong' => (sharp < 0.4 ? 'weak' : sharp >= 0.7 ? 'strong' : 'mid');

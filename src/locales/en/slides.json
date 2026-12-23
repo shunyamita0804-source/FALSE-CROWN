@@ -40,7 +40,7 @@
   "sl.cin.final.rest": "If the round ends first, your current answers are submitted. Once done, you can visit the desk or talk with other teams while you wait.",
   "sl.cin.points.t": "Longer and sooner score more",
   "sl.cin.points.v": "Longer answers, and answers found earlier, score more. A wrong answer loses nothing.",
-  "sl.cin.points.same": "○/× right after you submit (other teams' ○/× show on your wall)",
+  "sl.cin.points.same": "○/× right after you submit (other teams' at the end-of-round reveal)",
   "sl.cin.points.miss": "Wrong",
   "sl.cin.points.noMinus": "no penalty",
   "sl.cin.split.t": "Teams share the points",
