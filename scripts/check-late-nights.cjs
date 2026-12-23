@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 const fs = require('node:fs');
 const { newPhoneContext, offscreen } = require('./iphone.cjs');
 const out = process.argv[2];
-const CAST = 'npc_02_kanzaki,npc_06_kiryu,npc_10_kujo,npc_17_allen,npc_24_watt,npc_25_rex,npc_03_kurose,npc_11_kisaragi,npc_15_helena,npc_19_celine,npc_26_monica';
+const CAST = process.env.CAST || 'npc_02_kanzaki,npc_06_kiryu,npc_10_kujo,npc_17_allen,npc_24_watt,npc_25_rex,npc_03_kurose,npc_11_kisaragi,npc_15_helena,npc_19_celine,npc_26_monica';
 // want：出るはずの文の一部、until：ここまで進んだら終わり、ban：その棟の人数では出てはいけない文
 const CASES = {
   duel: { btn: 'DAY9 の午後（奈落棟）', until: '9:gatherPrison', want: ['共同牢に残っているのは', '一人です。負けると', '何と言う？'], ban: ['競技で組む'], flag: 'late:duel:9' },

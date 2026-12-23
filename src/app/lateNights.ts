@@ -25,8 +25,10 @@ import { t } from '../i18n/i18n';
 import { engineOf } from '../core/runner';
 import { choose, fade, toast } from '../ui/dom';
 import { playSeats } from '../ui/lateseats';
+import type { Seat } from '../world/furniture';
 import { homeOf } from '../world/rooms';
-import { standUp } from '../world/seats';
+import { freeSeats, seatActor, seatOf, standUp } from '../world/seats';
+import { isMealSeat } from '../npc/brain';
 import { placeIn, setRouteTo } from '../world/sim';
 
 const DELAY = 1500;
@@ -128,12 +130,33 @@ async function duel(s: GameState, npc: NpcId): Promise<void> {
   answerDuel(s, npc, a);
 }
 
+/** 2人きりの食卓は、隣どうしでなく向かい合わせに。相手が奥（こちら向き）、主人公が手前：会話の枠に隠れず、2人とも見える */
+function sitAcross(s: GameState, npc: NpcId): void {
+  const me = seatOf(s, 'hero');
+  if (!me || me.room !== 'dining' || !isMealSeat('dining', me.seat)) return;
+  const mine = [me.seat, ...[seatOf(s, npc)?.seat].filter((q): q is Seat => !!q)];
+  const open = [...freeSeats(s, 'dining'), ...mine].filter((q) => isMealSeat('dining', q));
+  // 向かいどうしは椅子の位置（hip）で比べる。立つマスは席ごとにずれている
+  const gap = (q: Seat) => Math.abs(q.hip[0] - me.seat.hip[0]);
+  const near = open.filter((q) => q.facing === 'N').sort((a, b) => gap(a) - gap(b));
+  for (const q of near) {
+    const face = open.find((o) => o.facing === 'S' && o.hip[0] === q.hip[0]);
+    if (!face) continue;
+    standUp(s, npc);
+    standUp(s, 'hero');
+    seatActor(s, 'hero', 'dining', q.id);
+    seatActor(s, npc, 'dining', face.id);
+    return;
+  }
+}
+
 /** 2人だけの夕食。決勝前夜は、席が空いていった順を見てから話す */
 async function table(s: GameState, npc: NpcId, kind: 'table' | 'seats'): Promise<void> {
   const l = lateLines(npc)!, x = shortName(s, npc);
   const again = ateBefore(s, npc);
   // 2人とも食卓に着く（もう夕食を済ませていたら、立ったまま話さず席だけ取る）
   if (!s.flags[mealKey(s)] && mealState(s, npc) === 'ok') haveMeal(s, [npc], true);
+  sitAcross(s, npc);
   await G.ui.playStory([nar(kind === 'seats' ? 'seatsNarr' : 'tableNarr', { x })]);
   if (kind === 'seats') await playSeats(seatOrder(s).map((o) => ({ ...o, name: o.id === 'hero' ? s.hero.name : shortName(s, o.id as NpcId) })));
   await G.ui.playStory(again ? [nar('tableAgain', { x })] : [say(npc, l.table[lateBand(s, npc)])]);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { autoAdvance } from '../src/core/autoplay';
 import {
-  LATE_WINDOW, answerDuel, answerNote, answerTable, answerWait, arriveLine, ateBefore, lateBand, lateDone, lateDue, lateHeld, lateHold, lateLines, latePlan, noteGreeter, noteSender, seatOrder, shareFinal, tableAsks, wingMates, type LateKind, type LatePlan,
+  LATE_WINDOW, answerDuel, answerNote, answerTable, answerWait, arriveLine, ateBefore, lateBand, lateDone, lateDue, lateHeld, lateHold, lateLines, latePlan, lateReserved, noteGreeter, noteSender, seatOrder, shareFinal, tableAsks, wingMates, type LateKind, type LatePlan,
 } from '../src/core/lateNights';
 import { todaysTrouble, troubledNpc } from '../src/core/lifeScenes';
 import { friendOf } from '../src/core/friendship';
@@ -83,6 +83,14 @@ describe('終盤の1対1：人数と時刻', () => {
       expect(plans(s)).toEqual([]);
     }
   }, 120_000);
+  it('1対1の場面の前と間は、相手を別の出来事で待たせない', async () => {
+    const s = await at(9, 'night', 'living');
+    expect(lateReserved(s, LATE_WINDOW.table.from - 30)).toBe(false);
+    expect(lateReserved(s, LATE_WINDOW.table.from - 10)).toBe(true);
+    expect(lateReserved(s, LATE_WINDOW.table.from + 30)).toBe(true);
+    lateDone(s, 'table');
+    expect(lateReserved(s, LATE_WINDOW.table.from + 30)).toBe(false);
+  }, 60_000);
   it('5人以上いる日は、どの場面も起きない', async () => {
     const s = await at(7, 'night', 'living');
     expect(plans(s)).toEqual([]);

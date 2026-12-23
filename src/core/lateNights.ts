@@ -100,6 +100,11 @@ export function lateDue(s: GameState, minutes: number): LatePlan | null {
   return null;
 }
 
+/** 残った相手との場面がもうすぐ始まる（か、まだ済んでいない）時間：相手をほかの出来事で別の部屋に待たせない（app/drama.ts） */
+export function lateReserved(s: GameState, minutes: number): boolean {
+  return ORDER.some((kind) => minutes >= LATE_WINDOW[kind].from - 20 && minutes < LATE_WINDOW[kind].to && kind !== 'note' && !!latePlan(s, kind)?.npc);
+}
+
 /** 「時間を進める」を止める時刻（この先の場面の始まり。1つの場面で止まるのは1回だけ）。無ければ null */
 export function lateHold(s: GameState, minutes: number): { kind: LateKind; at: number } | null {
   for (const kind of ORDER) {

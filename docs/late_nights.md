@@ -23,3 +23,7 @@
 - `npx vitest run tests/late_nights.test.ts`
 - `npm run build` の後 `IPHONE=1 sh scripts/with-preview.sh node scripts/check-late-nights.cjs <写真の保存先> [duel,wait,table,note,evel,evep]`
 - 開発メニューの【DAY9】【DAY10】に、午後と夜の入口が両方の棟の分ある。
+
+## ほかの出来事と重なる時
+- 場面の20分前から終わりまで（手紙を除く）は、揉め事・良い出来事（app/drama.ts）が相手を別の部屋に待たせない（core/lateNights.ts の `lateReserved`）。重なると、相手が呼べず場面が始まらないまま夜が終わる。
+- リビングの2人の夕食は、相手が奥・主人公が手前の向かい合わせに座る（`sitAcross`）。隣どうしだと、会話の枠に隠れる。
