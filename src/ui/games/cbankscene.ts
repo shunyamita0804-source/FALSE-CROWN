@@ -2,8 +2,9 @@
  * クラウン・バンク（docs/cbank.md）の大画面の中継と、主人公が受付室の奥を歩く場面。
  * canvas に部屋と小さい絵、その上に独り言・アップの絵・帳簿を重ねる。画面は 844×390 の台紙で作り、cbank.ts が全体を拡大する。
  *
- * 見せ方（2026-12-23 本人「隠しカメラとバラエティの中間、バラエティ寄り」）：面白さは本人の独り言・顔・迷い・落ちる瞬間の驚いた顔から出す。
- * 派手な字幕・ツッコミ・オチ・賑やかな音は入れない。落ちた後は、開いた床だけを静かに映す。
+ * 見せ方（2026-12-23 本人「バラエティ版の方が良かった」「コメントは中身をバラエティっぽくしないで戻す」）：
+ * 寄り・切り返し・見ている人の顔と一言・落ちる時の叫びは入れる。見ている人の一言は、その場で本当に言いそうな短い言葉だけ。
+ * 番組風の字幕・ツッコミ・オチは入れない。落ちた後は、開いた床だけを静かに映す。
  */
 import { Sound, type SeName } from '../../audio/audio';
 import { assetUrl, charFolder } from '../../assets/registry';
@@ -11,10 +12,9 @@ import type { CharId } from '../../data/characters';
 import type { CbankLedger, CbankRec } from '../../matches/cbank';
 import { t } from '../../i18n/i18n';
 import { h } from '../dom';
-import { portraitUrl } from '../art';
+import { faceUrl, portraitUrl } from '../art';
 
 export const CBK_W = 844, CBK_H = 390;
-const wrap = (f: () => void) => f();
 
 // ---------- 時間。画面の上に別の窓が開いている間・裏に回っている間は止まる ----------
 export interface CbkClock {
@@ -67,7 +67,7 @@ function load(path: string): Promise<HTMLImageElement | null> {
 }
 const im = (path: string): HTMLImageElement | null => { const i = IMG.get(path); return i instanceof HTMLImageElement ? i : null; };
 
-type RoomId = 'recep' | 'doors' | 'vault' | 'b';
+export type RoomId = 'recep' | 'doors' | 'vault' | 'b';
 const ROOM: Record<RoomId, { bg: string; w: number; h: number }> = {
   recep: { bg: 'cbank/r_recep', w: 1280, h: 720 }, doors: { bg: 'cbank/r_doors', w: 1280, h: 720 }, vault: { bg: 'maps/b2/records_vault', w: 1408, h: 1024 }, b: { bg: 'cbank/r_b', w: 1536, h: 1000 },
 };
@@ -82,7 +82,7 @@ const HOLE = { t: 352, b: 502, tl: 565, tr: 715, bl: 555, br: 725 };
 export const STAND = { x: 640, y: 432 };
 const BODY = 0.65;
 
-type Dir = 'down' | 'up' | 'left' | 'right';
+export type Dir = 'down' | 'up' | 'left' | 'right';
 interface Actor { id: CharId; x: number; y: number; dir: Dir; walk: boolean; ph: number; s: number; oy: number; sink: boolean; fade: number }
 interface Coin { x0: number; y0: number; x: number; y: number; to: { x: number; y: number }; t: number; d: number; h: number }
 
@@ -100,16 +100,16 @@ export function createCbkScene(env: CbkEnv) {
   const { clock } = env, { wait, tween } = clock;
   const se = (n: SeName, volume = 1) => Sound.se(n, { volume });
   /** 心臓の音（短い低音を2つ） */
-  const beat = () => wrap(() => { Sound.beep(130, { dur: 0.16, volume: 2.4, type: 'sine', slideTo: 55 }); Sound.beep(112, { dur: 0.2, volume: 2, type: 'sine', slideTo: 48, at: 0.23 }); });
+  const beat = () => { Sound.beep(130, { dur: 0.16, volume: 2.4, type: 'sine', slideTo: 55 }); Sound.beep(112, { dur: 0.2, volume: 2, type: 'sine', slideTo: 48, at: 0.23 }); };
 
   const cv = h('canvas', { class: 'cbk-cv' }) as HTMLCanvasElement, cx = cv.getContext('2d')!;
   const rec = h('b'), where = h('span'), who = h('span'), potn = h('b', null, '0'), pocn = h('b', null, '0');
   const pot = h('span', null, h('img', { src: assetUrl('ui/icons/sl_safe') ?? '', alt: '' }), t('cbank.hud.vault'), potn), pocket = h('span', { class: 'cbk-pocket' }, t('cbank.hud.pocket'), pocn);
   const lt = h('div', { class: 'cbk-lt' }, rec, where), lr = h('div', { class: 'cbk-lr' }, who, pot, pocket);
   const cutImg = h('img', { alt: '' }) as HTMLImageElement, cut = h('div', { class: 'cbk-cut' }, h('div', null, cutImg)), cutsay = h('div', { class: 'cbk-box cbk-cutsay' }), ledc = h('div', { class: 'cbk-ledc' });
-  const mono = h('div', { class: 'cbk-box cbk-mono' }), telop = h('div', { class: 'cbk-box cbk-telop' }), eyes = h('div', { class: 'cbk-eyes' });
+  const obs = h('div', { class: 'cbk-obs' }), scream = h('div', { class: 'cbk-scream' }), mono = h('div', { class: 'cbk-box cbk-mono' }), telop = h('div', { class: 'cbk-box cbk-telop' }), eyes = h('div', { class: 'cbk-eyes' });
   const ff = h('button', { type: 'button', class: 'cbk-ff', onclick: () => { clock.rate = clock.rate > 1 ? 1 : 3; ff.classList.toggle('on', clock.rate > 1); clock.hurry(); } }, t('cbank.ff'));
-  const el = h('div', { class: 'cbk-live', onpointerdown: (e: Event) => { if (!(e.target as HTMLElement).closest('button')) clock.hurry(); } }, cv, h('div', { class: 'cbk-shade' }), eyes, cut, lt, lr, cutsay, ledc, mono, telop, ff);
+  const el = h('div', { class: 'cbk-live', onpointerdown: (e: Event) => { if (!(e.target as HTMLElement).closest('button')) clock.hurry(); } }, cv, h('div', { class: 'cbk-shade' }), eyes, cut, lt, lr, cutsay, ledc, obs, mono, telop, scream, ff);
   const show = (e: HTMLElement, on: boolean) => { e.hidden = !on; };
 
   const S = { room: 'recep' as RoomId, cam: { x: 640, y: 360, z: 0.8 }, act: null as Actor | null, door: [0, 0], safe: [0, 0, 0], pile: [1, 1, 1], trap: 0, dark: 0, spot: 0, coins: [] as Coin[], view: { x: 0, y: 0, z: 1 }, shake: 0 };
@@ -260,11 +260,26 @@ export function createCbkScene(env: CbkEnv) {
   const face = (id: CharId, ex: string, left = false) => { cut.className = `cbk-cut${left ? ' l' : ''}`; cutsay.classList.toggle('l', left); cut.style.setProperty('--bg', `url("${assetUrl(ROOM[S.room].bg)}")`); cutImg.src = portraitUrl(id, ex); show(cut, true); cut.style.animation = 'none'; void cut.offsetWidth; cut.style.animation = ''; };
   const faceSay = async (text: string) => { say(''); cutsay.textContent = text; show(cutsay, true); await wait(950 + text.length * 84); };
   const faceOff = () => { show(cut, false); show(cutsay, false); };
-  /** 見ている人たちの、無言の顔 */
-  async function watching(ids: CharId[], ms: number): Promise<void> {
-    const three = [...ids].sort(() => Math.random() - 0.5).slice(0, 3);
-    if (!three.length) return;
-    eyes.replaceChildren(...three.map((p, i) => h('div', null, h('img', { src: portraitUrl(p, ['wary', 'surprise', 'think'][i]), alt: '' })))); const keep = where.textContent; where.textContent = t('cbank.room.hall');
+  /** 下に並ぶ、見ている人の顔。react＝1〜2人が、その場で思わず言う一言 */
+  function setObs(ids: CharId[]): void { obs.replaceChildren(...ids.map((p) => h('div', { 'data-i': p }, h('img', { src: faceUrl(p), alt: '' })))); show(obs, ids.length > 0); }
+  let reactN = 0;
+  function react(key: string, n = 1): void {
+    const me = ++reactN, all = [...obs.children] as HTMLElement[], used: number[] = [];
+    for (const d of all) { d.querySelector('b')?.remove(); d.className = ''; }
+    for (const d of all.filter((x) => x.dataset.i !== 'hero').sort(() => Math.random() - 0.5)) {
+      const at = all.indexOf(d), id = d.dataset.i as CharId, text = env.line(id, key);
+      if (used.length >= n) break;
+      if (!text || used.some((u) => Math.abs(u - at) < 3)) continue;
+      used.push(at); d.className = `on${at < 2 ? ' l' : at > all.length - 3 ? ' r' : ''}`; d.append(h('b', null, text));
+      if (used.length === 1) env.vo(id, key);
+    }
+    void tween(2400, () => undefined, 'lin').then(() => { if (me === reactN) for (const d of all) { d.querySelector('b')?.remove(); d.className = ''; } });
+  }
+  /** 見ている人の顔の差し込み。1人が一言つぶやく */
+  async function watching(ids: CharId[], ms: number, key = ''): Promise<void> {
+    const three = [...ids].sort(() => Math.random() - 0.5).slice(0, 3), who = three.findIndex((p) => p !== 'hero');
+    if (who < 0) return;
+    eyes.replaceChildren(...three.map((p, i) => h('div', null, h('img', { src: portraitUrl(p, ['wary', 'surprise', 'think'][i]), alt: '' }), i === who && key ? h('b', null, env.line(p, key)) : null))); if (key) env.vo(three[who], key); const keep = where.textContent; where.textContent = t('cbank.room.hall');
     show(eyes, true); await wait(ms); show(eyes, false); where.textContent = keep;
   }
   /** 帳簿の大写し：書いていく所を見せる */
@@ -275,14 +290,14 @@ export function createCbkScene(env: CbkEnv) {
     for (const ch of String(wrote)) { se('cardSlide', 0.8); me.textContent += ch; await wait(330, false); }
     await wait(900);
   }
-  const clear = () => { faceOff(); say(''); for (const e of [mono, ledc, eyes, pocket]) show(e, false); };
+  const clear = () => { faceOff(); say(''); for (const e of [mono, ledc, eyes, pocket, scream]) show(e, false); setObs([]); };
 
   // ---- 場面 ----
   /** 部屋に入る前の準備（絵を取り寄せて、暗い画面から始める） */
-  async function begin(id: CharId, cls: string): Promise<void> {
+  async function begin(id: CharId, cls: string, at?: { x: number; y: number; dir: Dir }): Promise<void> {
     await Promise.all([...Object.values(ROOM).map((r) => r.bg), ...Object.values(PROPS), sheet(id, 'stand'), sheet(id, 'walk')].map(load));
     for (const e of ['smirk', 'smile', 'surprise']) new Image().src = portraitUrl(id, e);
-    Object.assign(S, { room: 'recep', door: [0, 0], safe: [0, 0, 0], pile: [1, 1, 1], trap: 0, dark: 1, coins: [], spot: 0, shake: 0, act: { id, x: 640, y: 560, dir: 'up', walk: false, ph: 0, s: 1, oy: 0, sink: false, fade: 1 } });
+    Object.assign(S, { room: 'recep', door: [0, 0], safe: [0, 0, 0], pile: [1, 1, 1], trap: 0, dark: 1, coins: [], spot: 0, shake: 0, act: { id, x: 640, y: 560, dir: 'up', walk: false, ph: 0, s: 1, oy: 0, sink: false, fade: 1, ...at } });
     Object.assign(S.cam, { x: 640, y: 400, z: 1 }); clear(); clock.rate = 1; ff.classList.remove('on');
     el.className = `cbk-live ${cls}`; where.textContent = t('cbank.room.recep'); show(el, true); draw();
   }
@@ -292,8 +307,8 @@ export function createCbkScene(env: CbkEnv) {
   async function live(r: CbankRec, watchers: CharId[], replay = false): Promise<void> {
     const id = r.who, nm = env.name(id), B = r.act.door === 'B', dx = DOOR_X[B ? 1 : 0], ox = DOOR_X[B ? 0 : 1];
     await begin(id, replay ? 'rep' : 'air'); S.spot = 0.12;
-    rec.textContent = replay ? t('cbank.live.replay', { n: r.round }) : t('cbank.live.on'); who.textContent = nm; potn.textContent = String(r.potSee);
-    void Sound.bgm('cbank_live', 500); await fade(0, 500);
+    rec.textContent = replay ? t('cbank.live.replay', { n: r.round, m: r.lap }) : t('cbank.live.on'); who.textContent = nm; potn.textContent = String(r.potSee);
+    setObs(watchers); void Sound.bgm('ev_tense', 500); await fade(0, 500);
     void cam(640, 330, 1.05, 1500); await walk(640, 210, 200); await walk(640, 150, 160);
     // 扉の前：立ち止まり、まわりを確かめて、独り言
     await room('doors', { x: 640, y: 640, dir: 'up' }, { x: 640, y: 400, z: 0.86 });
@@ -303,13 +318,13 @@ export function createCbkScene(env: CbkEnv) {
     if (r.act.feint) { void cam(B ? 540 : 750, 272, 1.15, 900); await walk(ox, 330, 150); turn('up'); se('locked', 0.5); await wait(1100); turn('down'); await wait(600); await walk((ox + dx) / 2, 408, 130); await wait(250); }
     void cam(dx, 262, 1.26, 1200); await walk(dx, 332, 150); turn('up'); beat(); await wait(700); turn(B ? 'left' : 'down'); await wait(500); turn('up'); await wait(700);
     await openDoor(B ? 1 : 0); await wait(300); await walk(dx, 262, 110); await wait(450);
-    if (B) { await watching(watchers, 1300); await inB(r, id); } else await inA(r, id);
+    if (B) { await watching(watchers, 1900, 'seeB'); await inB(r, id); } else await inA(r, id);
     // 帳簿に書く。盗んだ後なら、ここが一番いやらしい所
     S.door = [0, 0]; S.door[B ? 1 : 0] = 1;
     await room('doors', { x: dx, y: 296, dir: 'down' }, { x: 660, y: 330, z: 1.12 }); S.spot = 0.2; void openDoor(B ? 1 : 0, 0); await walk(dx, 400, 170); await walk(640, 420, 180); turn('up'); await wait(350);
     if (B) face(id, 'smile', true);
     await write(r.ledger, id, r.wrote);
-    if (B) { cutImg.src = portraitUrl(id, 'smirk'); await faceSay(env.line(id, 'aLie')); }
+    if (B) { cutImg.src = portraitUrl(id, 'smirk'); await faceSay(env.line(id, 'aLie')); react('seeLie', 2); await wait(1500); }
     show(ledc, false); faceOff();
     // 受付室へ戻る。何もなかった顔で、床の枠の中に立つ
     await room('recep', { x: 640, y: 160, dir: 'down' }, { x: 640, y: 300, z: 1.02 }); S.spot = 0.12; void cam(640, 380, 1.18, 1700); await walk(640, 300, 190); await walk(STAND.x, STAND.y, 130); turn('down');
@@ -320,13 +335,13 @@ export function createCbkScene(env: CbkEnv) {
   }
   /** 映されていた人の結果：B なら床が開く。A ならお詫び */
   async function verdict(r: CbankRec): Promise<void> {
-    if (r.fell) return fall(r);
+    if (r.fell) { await fall(r); return; }
     await wait(900); se('tick', 0.8); say(t('cbank.live.innocent', { name: env.name(r.who), n: r.sorry ?? 0 })); void potTo(r.potOut); await wait(2400);
   }
   async function inA(r: CbankRec, id: CharId): Promise<void> {
     await room('vault', { x: 470, y: 380, dir: 'up' }, { x: 640, y: 250, z: 1.12 }); await walk(520, 250, 190); await walk(704, 246, 180); turn('up'); void cam(704, 170, 1.4, 900); await wait(600);
     se('cgxSafe', 0.7); await wait(500);
-    if (r.dep) { se('coins', 0.8); coinsTo({ x: 704, y: 190 }, { x: 704, y: 118 }, Math.max(2, Math.round(r.dep / 5)), 46); void potTo(r.potSee + r.dep); }
+    if (r.dep) { se('coins', 0.8); coinsTo({ x: 704, y: 190 }, { x: 704, y: 118 }, Math.max(2, Math.round(r.dep / 5)), 46); void potTo(r.potSee + r.dep); react('seeA', 1); }
     await wait(1000); turn('down'); env.vo(id, 'a'); await think(env.line(id, 'aIn'));
   }
   async function inB(r: CbankRec, id: CharId): Promise<void> {
@@ -342,7 +357,7 @@ export function createCbkScene(env: CbkEnv) {
       se('lsHeavyDoor', 0.8); S.safe[k] = 1; await wait(650);
       // にやり
       turn('down'); face(id, 'smirk'); env.vo(id, k ? 'take' : 'b'); await faceSay(env.line(id, k === 0 ? 'bIn' : k === 2 ? 'bAll' : 'bTake')); show(cutsay, false);
-      se('coins', 0.8); coinsTo({ x: x + 34, y: 278 }, { x: x + 4, y: 350 }, 8, 60); void tween(1100, (q) => { S.pile[k] = r.potSee ? 1 - q : 0; }); void potTo(k === 2 ? 0 : r.potSee - Math.round((r.potSee * (k + 1)) / 3), 1100); await wait(1400);
+      se('coins', 0.8); coinsTo({ x: x + 34, y: 278 }, { x: x + 4, y: 350 }, 8, 60); void tween(1100, (q) => { S.pile[k] = r.potSee ? 1 - q : 0; }); void potTo(k === 2 ? 0 : r.potSee - Math.round((r.potSee * (k + 1)) / 3), 1100); react('seeTake', k ? 2 : 1); await wait(1400);
       if (k === n - 1) { if (k < 2) await faceSay(env.line(id, 'bStop')); faceOff(); break; }
       // 帰りかけて、止まる。振り返って、次の段へ戻る
       faceOff(); void cam(x + 90, 350, 0.98, 1100); await walk(x + 40, 520, 150); await wait(450); beat(); turn('left'); await wait(500); turn('up'); await wait(900); face(id, 'smirk'); await faceSay(env.line(id, 'bMore')); faceOff();
@@ -355,13 +370,14 @@ export function createCbkScene(env: CbkEnv) {
     Sound.bgm(null, 300); say(''); void cam(640, 396, 1.3, 2600); await wait(700, false); turn('left'); await wait(520, false); turn('down'); await wait(1300, false);
     se('locked'); await wait(900, false);
     se('cellGate'); a.sink = true; void tween(170, (k) => { S.trap = k; }, 'in'); face(a.id, 'surprise'); env.vo(a.id, 'fall'); await wait(780, false); faceOff();
-    await tween(520, (k) => { a.oy = 230 * k; a.s = 1 - 0.55 * k; }, 'in'); a.fade = 0; await wait(900, false); se('lsCollapse', 0.25);
-    void potTo(r.potOut); await wait(2300); se('cellGate', 0.5); await tween(420, (k) => { S.trap = 1 - k; }); await wait(500);
+    scream.textContent = env.line(a.id, 'scream'); show(scream, true); scream.style.animation = 'none'; void scream.offsetWidth; scream.style.animation = '';
+    await tween(520, (k) => { a.oy = 230 * k; a.s = 1 - 0.55 * k; }, 'in'); a.fade = 0; await wait(900, false); se('lsCollapse', 0.4); show(scream, false); react('seeFall', 2);
+    void potTo(r.potOut); await wait(2500); se('cellGate', 0.5); await tween(420, (k) => { S.trap = 1 - k; }); await wait(500);
   }
 
   show(el, false); clear();
   return {
-    el, S, cam, walk, turn, room, openDoor, coinsTo, potTo, count, face, faceSay, faceOff, think, begin, end, fade, live, verdict, beat, se, say, potn, pocn, who, rec, pocket,
+    el, S, cam, walk, turn, room, openDoor, coinsTo, potTo, count, face, faceSay, faceOff, think, begin, end, fade, live, verdict, setObs, react, watching, clear, write, ledc, show, where, beat, se, say, potn, pocn, who, rec, pocket,
     /** 描く大きさ（端末の画素に合わせる） */
     size(k: number) { cv.width = Math.round(CBK_W * k); cv.height = Math.round(CBK_H * k); if (!el.hidden) draw(); },
   };

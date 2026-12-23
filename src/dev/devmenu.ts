@@ -986,9 +986,10 @@ export function devMenu(): Promise<GameState | null> {
         sec('【DAY5】', '8 人（DAY1〜4 は自動対戦）',
           row(tag('正式'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('フォールス・ハンド（受付でカードから）', () => void mainAt(5, 'fh'))),
           row(h('small', { class: 'dim' }, '確認用'), b('DAY5 の夜（生活棟）', () => void startAt(5, 'night', 'living', undefined, true)))),
-        // DAY6 クラウン・テリトリー v2 は 2026-12-15 本人の指示で本編入り（docs/ct.md）
+        // DAY6 クラウン・バンク（docs/cbank.md）。2026-12-23 本人の指示でテリトリーと入れ替え（テリトリーは「旧」から遊べる）
         sec('【DAY6】', '7 人（DAY1〜5 は自動対戦）',
-          row(tag('正式'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('クラウン・テリトリー（7 人・1 卓）', () => void mainAt(6, 'ct'))),
+          row(tag('正式'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('クラウン・バンク（7 人・説明から全2ラウンド）', () => void mainAt(6, 'cbank'))),
+          row(h('small', { class: 'dim' }, '旧'), b('クラウン・テリトリー（7 人・1 卓）', () => void mainAt(6, 'ct'))),
           row(h('small', { class: 'dim' }, '確認用'), b('DAY6 の夜（生活棟）', () => void startAt(6, 'night', 'living', undefined, true)))),
         sec('【DAY7】', '6 人・トラップ・ボックスの検収用',
           row(tag('正式'), b('トラップ・ボックス（説明 → 着席 → 全6試合）', () => void mainAt(7, 'tb'))),

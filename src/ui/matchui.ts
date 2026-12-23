@@ -81,6 +81,7 @@ import { renderWp } from './games/wp';
 import { pkHall, renderPk } from './games/pk';
 import { fortHall, renderFort } from './games/fort';
 import { finHall, renderFin } from './games/fin';
+import { renderCbank } from './games/cbank';
 import { cqHall } from './games/cqhall';
 import { renderCq } from './games/cq';
 import { lsHall } from './games/lshall';
@@ -199,6 +200,7 @@ const RENDERERS: Record<string, Renderer> = {
   fh: renderFh as Renderer,
   wp: renderWp as Renderer,
   pk: renderPk as Renderer,
+  cbank: renderCbank as Renderer,
   fort: renderFort as Renderer,
   fin: renderFin as Renderer,
   cc: renderCc as Renderer,

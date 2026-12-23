@@ -45,6 +45,7 @@ import { HS } from './hs';
 import { OB } from './ob';
 import { CT } from './ct';
 import { TB } from './tb';
+import { CBANK } from './cbank';
 import { WP } from './wp';
 import { PK } from './pk';
 import { FORT } from './fort';
@@ -128,6 +129,8 @@ export const MATCHES: Record<string, MatchEngine> = {
   ob: OB,
   ct: withSocial(CT, applyCtSocial),
   tb: withSocial(TB, applyTbSocial),
+  // クラウン・バンク（DAY6・7 人、2026-12-23 本人の指示でテリトリーと入れ替え、docs/cbank.md）
+  cbank: CBANK,
   // ワード・ファントム（DAY8・5人、本人の仕様 2026-12-18・12-21、docs/wp.md）
   wp: withSocial(WP, applyWpSocial),
   // DAY9〜決勝（docs/late_days.md）。日程には入れてあるが、遊べる日の上限（config/playLimit.ts）はまだ外していない
