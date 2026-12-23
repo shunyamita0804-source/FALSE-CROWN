@@ -61,7 +61,7 @@ watch_app first done
 xcrun simctl terminate "$DEV" "$ID"
 rm "$(save)/probe"
 open_app
-watch_app second screen
+watch_app second last
 ls -la "$OUT/save_first" "$OUT/save_second"
 echo '--- 1 回目'; cat "$OUT/save_first/probe"; echo
 echo '--- 2 回目'; cat "$OUT/save_second/probe"; echo
@@ -85,6 +85,7 @@ if not all(v['ok'] and v['bytes'] for v in a['fetch'].values()): bad.append('中
 if not all(isinstance(v[1], (int, float)) for k, v in a['decode'].items() if not k.endswith('.ogg')): bad.append('効果音か声を音にできない')
 if not a['bgm']['peak']: bad.append('曲が無音')
 if b['runs']['runs'] <= a['runs']['runs'] or 'fc%2Emeta' not in [p.name for p in (out / 'save_first').iterdir()]: bad.append('終了させた後にセーブが残っていない')
+if not any(c.startswith('つづきから') for c in b['clicks']): bad.append('2回目の起動で「つづきから」が出ない')
 if a['errors'] or b['errors']: bad.append(f"エラー {sorted({*a['errors'], *b['errors']})}")
 print('\n'.join(bad) or '全部よし')
 sys.exit(bool(bad))

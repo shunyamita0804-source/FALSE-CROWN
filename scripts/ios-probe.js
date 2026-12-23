@@ -70,7 +70,9 @@
   const NEXT = /^(つづきから|はじめから|次へ|大会に参加する|決定|この内容で|参加|進む|始める|はい|スキップ|登録)/;
   for (let i = 0; i < 40; i++) {
     await wait(1500);
-    const b = [...document.querySelectorAll('#ui button')].filter((x) => !x.disabled && x.offsetParent && NEXT.test(x.textContent.trim())).pop();
+    const next = [...document.querySelectorAll('#ui button')].filter((x) => !x.disabled && x.offsetParent && NEXT.test(x.textContent.trim()));
+    // 2 回目の起動では、前の大会の「つづきから」を押す
+    const b = next.find((x) => x.textContent.trim().startsWith('つづきから')) || next.pop();
     if (b) { out.clicks.push(b.textContent.trim().slice(0, 20)); b.click(); } else { out.clicks.push('·'); document.elementFromPoint(innerWidth / 2, innerHeight * 0.85)?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); document.elementFromPoint(innerWidth / 2, innerHeight * 0.85)?.click?.(); }
     await step('last', async () => document.querySelector('#ui').innerText.replace(/\s+/g, ' ').slice(0, 160));
   }
