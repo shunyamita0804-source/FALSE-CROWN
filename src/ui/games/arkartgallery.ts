@@ -5,7 +5,7 @@ import './arkart.css';
 export function openArkArtGallery(): void {
   const image=h('img',{alt:'内装ラフ',class:'ark-art-concept'});
   const title=h('b',null,'内装ラフ：ラウンジ');
-  const select=(id:string,name:string)=>{image.src=`${import.meta.env.BASE_URL}assets/ui/games/arkconcepts/${id}.png`;image.alt=`${name}の内装ラフ`;title.textContent=`内装ラフ：${name}`;};
+  const select=(id:string,name:string)=>{image.src=`${import.meta.env.BASE_URL}assets/ui/games/arkconcepts/${id}.webp`;image.alt=`${name}の内装ラフ`;title.textContent=`内装ラフ：${name}`;};
   const root=h('section',{class:'ark-art-gallery','data-testid':'ark-art-gallery'},
     title,h('small',null,'内装の方向性を確認する資料です。完成背景・歩行マップではありません。'),
     h('nav',null,ARK2_AREAS.map(a=>button(a.name,()=>select(a.id,a.name)))),image);
