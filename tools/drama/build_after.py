@@ -1,4 +1,4 @@
-"""既存の出来事（life_scenes.json・life_scenes_1216.json）の選択肢ごとの「次に話した時の最初の一言」を src/data/scene_after.json にする。
+"""既存の出来事（life_scenes.json・life_scenes_1216.json・gossip_scenes.json）の選択肢ごとの「次に話した時の最初の一言」を src/data/scene_after.json にする。
 元の文は tools/drama/after_*.txt：#場面の id（奈落棟の版は /P）→「選択肢の番号 話す人の記号 表情 [&＝気まずい] 台詞」。
 使い方：python3 -I tools/drama/build_after.py（リポジトリの直下で）"""
 import json, re, glob, sys
@@ -23,7 +23,7 @@ def parse(t):
     if DAY.search(m[5]): bad.append('日の言葉: ' + t)
     return row
 cur = None
-for fn in sorted(glob.glob('tools/drama/after_[abc].txt')):
+for fn in sorted(glob.glob('tools/drama/after_[abcd].txt')):
     for l in open(fn, encoding='utf-8'):
         l = l.rstrip('\n')
         if not l: continue
@@ -37,7 +37,7 @@ for l in open('tools/drama/after_pool.txt', encoding='utf-8'):
     k, t = l.rstrip('\n').split('|')
     pool.setdefault(WHO[k[0]], {})['warm' if k[1] == '+' else 'cold'] = [named(t), 'smile' if k[1] == '+' else 'wary']
 seen = set(); miss = []
-for fn in ('life_scenes', 'life_scenes_1216'):
+for fn in ('life_scenes', 'life_scenes_1216', 'gossip_scenes'):
     for p in json.load(open(f'src/data/{fn}.json', encoding='utf-8'))['pairs']:
         mem = p.get('members') or [p['a'], p['b']]
         if any(x in GONE for x in mem): continue
