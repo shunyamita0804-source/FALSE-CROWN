@@ -14,6 +14,7 @@ import { rushRedeal, type RushState } from '../../matches/fin_rush';
 import { foe, type Side } from '../../matches/fin_util';
 import { face } from '../art';
 import { clear, clockPaused, h, type Child } from '../dom';
+import type { HallHooks } from '../hall';
 import type { MatchUi } from '../matchui';
 import { HB_BG, hbPart } from './fin_hb_ui';
 import { BOX_H, BOX_W, art, at, btn, burst, flash, img, npcLine, pic, Seq, setPic, shake, type Host, type Part } from './fin_kit';
@@ -23,6 +24,8 @@ import './fin.css';
 
 const PARTS: Record<FinGame, (host: Host) => Part<any>> = { hb: hbPart, mon: monPart, rush: rushPart };
 const BG: Record<FinGame, Part['bg']> = { hb: HB_BG, mon: MON_BG, rush: RUSH_BG };
+/** 会場を歩く段階は無い（最初から最後まで競技の画面。docs/late_days.md） */
+export const finHall: ((slot: MatchSlot, ui: MatchUi) => HallHooks) | undefined = undefined;
 const shells = new WeakMap<MatchSlot, Shell>();
 
 export function renderFin(v: FinView, ui: MatchUi): { main: Child } {

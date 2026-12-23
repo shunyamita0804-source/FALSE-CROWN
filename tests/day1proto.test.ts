@@ -369,7 +369,7 @@ describe('アセンブル・テストの優先順位を使う競技（本人の�
   it('奈落マッチ・M11 決勝・裏ゲーム・生活の遊びには使わない（今までの決着のまま）', () => {
     const s = withPrio();
     const g = [[ALL_IDS[0], ALL_IDS[1]]];
-    for (const [id, kind] of [['p01', 'prison'], ['m11', 'main'], ['m11', 'final'], ['h02', 'hidden'], ['s02', 'sub']] as const) {
+    for (const [id, kind] of [['p01', 'prison'], ['m11', 'main'], ['m11', 'final'], ['fin', 'main'], ['h02', 'hidden'], ['s02', 'sub']] as const) {
       expect(usesTiePriority(s, id, kind)).toBe(false);
       expect(splitByPriority(s, id, kind, g).groups).toEqual(g);
     }
