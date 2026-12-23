@@ -198,9 +198,9 @@ button.fh-card:active { transform: scale(0.96); }
 .fh-duel .fh-extra { padding: 8px 12px; gap: 6px; }
 .fh-duel .fh-extra .fh-card { width: 60px; height: 88px; }
 .fh-duel.reveal .fh-side { gap: 8px; overflow-y: auto; }
-.fh .fh-duel.reveal .fh-table.compact { gap: 3px; }
-.fh .fh-duel.reveal .fh-table.compact .fh-row { min-height: 34px; padding: 1px 8px; }
-.fh .fh-duel.reveal .fh-table.compact .who .face { width: 26px; height: 26px; }
+.fh .fh-duel.reveal .fh-table.compact { gap: 2px; }
+.fh .fh-duel.reveal .fh-table.compact .fh-row { min-height: 29px; padding: 0 8px; }
+.fh .fh-duel.reveal .fh-table.compact .who .face { width: 23px; height: 23px; }
 .fh-side-head { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
 .fh-side-head b { font-size: 20px; color: #ffe08a; }
 .fh-next { min-width: 140px; }

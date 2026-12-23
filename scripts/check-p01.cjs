@@ -10,8 +10,7 @@ const { chromium } = require('playwright');
   const res = []; const check = (n, ok, d = '') => { res.push(ok); console.log(`${ok ? 'OK  ' : 'FAIL'} ${n} ${d}`); };
   const shot = async (n) => { if (out) await page.screenshot({ path: `${out}/${n}.png` }); };
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
-  await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
-  await page.getByRole('button', { name: /P01 数字/ }).tap(); await page.waitForTimeout(600);
+  await page.evaluate(() => { void window.__fc.audit().then((A) => A.tryMatch('p01', 4, { rules: true })); }); await page.waitForTimeout(600);
   let maxLen = 0;
   for (let i = 0; i < 3; i++) { maxLen = Math.max(maxLen, (await page.locator('.tut-text').innerText()).length); if (i === 1) await shot('p01_tut2'); await page.getByRole('button', { name: /次へ|練習へ/ }).tap(); await page.waitForTimeout(250); }
   check('説明は段階表示で、1 画面の文は 70 文字以内', maxLen > 0 && maxLen <= 70, String(maxLen));

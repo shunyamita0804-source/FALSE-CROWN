@@ -9,6 +9,7 @@ import { face } from '../art';
 import { button, h, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
 import { SpeedTable } from '../speedtable';
+import { abyssStand } from './abyssscene';
 
 interface Local { table?: SpeedTable; last?: number; sent?: boolean }
 
@@ -30,6 +31,7 @@ function table(v: P03View, ui: MatchUi): HTMLElement {
 export function renderP03(v: P03View, ui: MatchUi): { main: Child; side: Child } {
   const me = v.self as CharId;
   const L = ui.local as Local;
+  abyssStand(ui, v, v.totals);
   const side = [h('div', { class: 'box scroll grow' }, h('h4', null, t('p03.rank')), table(v, ui), h('div', { class: 'small dim', style: 'margin-top:6px' }, t('p01.lastNote')))];
   if (v.phase !== 'solve' || v.self === 'spectator' || v.submitted) {
     const mine = v.results[me]?.[v.results[me].length - 1];

@@ -21,8 +21,7 @@ const { chromium } = require('playwright');
   const apply = (pieces, seat, s) => pieces.filter((p) => p.pos !== s.cap).map((p) => (p.pos === s.from && p.seat === seat ? { seat, pos: s.to } : p));
   const CENTERS = [12, 11, 13, 7, 17];
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
-  await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
-  await page.getByRole('button', { name: /P10 最後の一手/ }).tap(); await page.waitForTimeout(600);
+  await page.evaluate(() => { void window.__fc.audit().then((A) => A.tryMatch('p10', 2, { rules: true })); }); await page.waitForTimeout(600);
   let maxLen = 0;
   for (let i = 0; i < 4; i++) { maxLen = Math.max(maxLen, (await page.locator('.tut-text').innerText()).length); await shot(`tut${i + 1}`); await page.getByRole('button', { name: /次へ|練習へ/ }).tap(); await page.waitForTimeout(250); }
   check('説明は段階表示で、1 画面の文は 80 文字以内', maxLen > 0 && maxLen <= 80, String(maxLen));

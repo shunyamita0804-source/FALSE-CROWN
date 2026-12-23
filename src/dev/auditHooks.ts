@@ -15,3 +15,4 @@ export { NPC_IDS } from '../data/characters';
 export { homeOf } from '../world/rooms';
 export { genderOf } from '../world/access';
 export { setPathTo, setRouteTo } from '../world/sim';
+export { tryMatch } from './tryMatch';

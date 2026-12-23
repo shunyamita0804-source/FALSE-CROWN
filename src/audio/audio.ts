@@ -171,6 +171,10 @@ export const SE = {
   lsBreaker: ['ls_breaker'],
   // 12-15 ステージの異変の警報（Claude が合成。施設の拡声器の2音）
   lsAlarm: ['ls_alarm'],
+  // ゲージの上がり下がりの大画面（2026-12-23 本人「上昇と減少の SE を入れてほしい」、tools/se/ls_gauge_se.py で作った自作の音）
+  lsUp: ['ls_up1', 'ls_up2', 'ls_up3'],
+  lsDown: ['ls_down1', 'ls_down2', 'ls_down3'],
+  lsLow: ['ls_low'],
   // トラップ・ボックス（2026-12-17、tools/se/tb_se.py で作った自作の音、仮）。本人「必要な SE をすべて」。
   // 札を選ぶ・配る・試合の勝ち負けは今ある音（cardSlide・shuffle・card・fhxWin・fhxLose）を使う
   tbxAsk: ['tbx_ask'],

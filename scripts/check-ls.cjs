@@ -12,6 +12,21 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   const tap = async (re, required = true) => { for (let k = 0; k < 5; k++) { const loc = page.getByRole('button', { name: re }); for (let i = (await loc.count()) - 1; i >= 0; i--) { const e = loc.nth(i); if ((await e.isVisible().catch(() => false)) && (await e.isEnabled().catch(() => false))) { try { await e.tap(); return true; } catch (error) { if (!/attached|intercepts|stable/.test(String(error))) throw error; } } } await page.waitForTimeout(120); } if (required) throw Error('button unavailable ' + re); return false; };
   const shot = (n) => page.screenshot({ path: `${out}/${n}.png` });
   const fits = async (label) => { const bad = await offscreen(page, '.ls-board,.ls-room-ctl,.ls-dead,.ls-big,.ls-term,.ls-memo'); if (bad.length) throw Error(label + ' outside safe area ' + bad); const scroll = await page.evaluate(() => [...document.querySelectorAll('.ls-board')].filter((e) => e.scrollWidth > e.clientWidth + 2).map((e) => e.className)); if (scroll.length) { const wide = await page.evaluate(() => { const b = document.querySelector('.ls-board'); const r = b.getBoundingClientRect(); return [...b.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > r.right + 1).slice(0, 5).map((e) => e.className + ':' + Math.round(e.getBoundingClientRect().right - r.right)); }); throw Error(label + ' scrolls sideways ' + scroll + ' ' + wide); } };
+  // 12-23 本人：ゲージの上がり下がり・次のステージ・倒れた人・結果の全画面（タップで早送り→次へ）
+  const SCENES = { lsGain: '.lsv', lsStage: '.lss-stage', lsDead: '.lss-dead', lsFinale: '.rks' };
+  const seen = {};
+  // 1 秒ほどで閉じる場面（ステージの始まり）は、重い機械では見に行く前に閉じるので、出た事を画面の側で覚える
+  await page.evaluate((sel) => { window.__scenes = {}; new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.matches) for (const [k, q] of Object.entries(sel)) if (n.matches(q) || n.querySelector(q)) window.__scenes[k] = true; }).observe(document.body, { childList: true, subtree: true }); }, SCENES);
+  const scene = async (top) => {
+    const sel = SCENES[top]; if (!sel) return false;
+    const n = seen[top] = (seen[top] ?? 0) + 1;
+    const el = page.locator(sel).first();
+    if (n <= (top === 'lsGain' ? 6 : 2)) {
+      await page.waitForFunction((q) => !document.querySelector(q) || document.querySelector(q).classList.contains('settled'), sel, { timeout: 15000 });
+      if (await el.count()) { await page.waitForTimeout(150); const bad = await offscreen(page, `${sel} :is(h2,b,small,img,.lsv-card,.lsv-bar,.rks-card)`); if (bad.length) throw Error(top + ' outside safe area ' + bad); await shot(`s-${top}-${n}`); }
+    }
+    await el.click({ timeout: 1500 }).catch(() => {}); await page.waitForTimeout(200); return true;
+  };
   const walk = async (key, ms = 700) => { await page.keyboard.down(key); await page.waitForTimeout(ms); await page.keyboard.up(key); await page.waitForTimeout(300); };
   const setPos = (x, y) => page.evaluate(({ x, y }) => { const a = window.__fc.G.state.actors.hero; a.seat = undefined; a.pos.x = x; a.pos.y = y; a.path = []; a.route = []; a.step = undefined; a.goal = undefined; }, { x, y });
   const auto = () => page.evaluate(() => (window.__fcAuto ? window.__fcAuto() : false));
@@ -430,9 +445,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
         await shot('06-resumed');
         continue;
       }
-      if (s.top === 'lsDead') { await page.evaluate(() => document.querySelector('.ls-dead .btn')?.click()); await page.waitForTimeout(200); continue; }
-      // 12-15 本人：ゲージの上がり方の大画面（押すと閉じる）
-      if (s.top === 'lsGain') { const k = 'gain-' + s.ls.phase; if (!shots.has(k)) { shots.add(k); await page.waitForTimeout(1300); await fits(k); await shot(`05-${s.ls.stage}-${k}`); } await page.locator('.ls-gain-bg').click(); await page.waitForTimeout(250); continue; }
+      if (await scene(s.top)) continue;
       // 12-15 本人：食事は作った人が鍋を卓へ運び、全員が席に着いてから、水を何本飲むか決めて食べる
       if (s.ls.phase === 'meal' && s.ls.hero.alive) {
         if (await page.locator('.ls-meal-pane').count()) {
@@ -623,12 +636,14 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     if (s.ls && s.ls.phase !== 'done') {
       for (let k = 0; k < 400 && (await snap()).ls?.phase !== 'done'; k++) {
         const top = (await snap()).top;
-        if (top === 'lsDead') { if (!shots.has('dead')) { shots.add('dead'); await page.waitForTimeout(400); await fits('dead'); await shot('07-dead'); } await page.evaluate(() => document.querySelector('.ls-dead .btn')?.click()); await page.waitForTimeout(200); continue; }
+        if (await scene(top)) continue;
         if (top === 'lsBoard') await page.keyboard.press('Escape');
         await page.evaluate(() => window.__lsSkip?.());
         if (!(await auto())) await tick(30);
       }
     }
+    for (let k = 0; k < 40; k++) { const top = (await snap()).top; if (!(await scene(top))) { if (k > 2) break; await page.waitForTimeout(400); } }
+    const shown = await page.evaluate(() => window.__scenes); for (const need of ['lsGain', 'lsStage', 'lsFinale']) if (!seen[need] && !shown[need]) throw Error('scene never shown: ' + need);
     s = await snap();
     await page.waitForTimeout(800);
     await shot('09-end');
