@@ -1,10 +1,11 @@
 /**
- * 手帳「アイテム」タブ。メダルの残高と出入り、救いの鍵の所持（持ち越し）・使用済み・期限・使用条件を見るだけの画面。
- * 救いの鍵はここからは使えない（使えるのは今までどおり、クラウン・マッチの結果発表の直後だけ）。
+ * 手帳「アイテム」タブ。メダルの残高と出入り、救いの鍵（もらったその日だけ）と逆転の鍵の所持・使用済み・期限・使用条件を見るだけの画面。
+ * どちらの鍵もここからは使えない（使えるのは、クラウン・マッチの結果発表の場だけ）。
  */
 import { phaseName } from '../app/game';
-import { medalsOf, pieceLedger, type MedalEntry } from '../core/itemview';
+import { medalsOf, pieceLedger, reversalOf, type MedalEntry } from '../core/itemview';
 import { MEDAL_LAST_DAY } from '../core/rescue';
+import { REVERSAL_LAST_DAY } from '../core/reversal';
 import { nameOf } from '../core/state';
 import type { GameState } from '../core/types';
 import { t } from '../i18n/i18n';
@@ -26,7 +27,7 @@ function medalLine(s: GameState, m: MedalEntry): Child {
       ? t('items.medal.usedText', { day: m.usedDay ?? m.day, target: nameOf(s, m.target!), swapped: nameOf(s, m.swapped!) })
       : t(`items.medal.${m.status}Text`, { last: MEDAL_LAST_DAY });
   return h('div', { class: `entry row item-medal ${m.status}`, style: 'gap:12px;align-items:center', 'data-status': m.status },
-    art('ui/v11/common/rescue_medal_icon', 'item-medal-ic'),
+    art('ui/v11/common/key_rescue', 'item-medal-ic'),
     h('div', { class: 'col grow', style: 'gap:2px' },
       h('div', null, h('b', { class: 'gold' }, t('items.medal.got', { day: m.day })), '　', h('span', { class: 'tag' }, status)),
       h('div', { class: 'small' }, detail)));
@@ -56,12 +57,27 @@ export function renderItems(s: GameState): Child[] {
   }
 
   // 救いの鍵
-  out.push(h('h4', { class: 'gold row', style: 'gap:8px;align-items:center;margin-top:8px' }, art('ui/v11/common/rescue_medal_icon', 'item-medal-ic sm'), t('items.medal.title')));
+  out.push(h('h4', { class: 'gold row', style: 'gap:8px;align-items:center;margin-top:8px' }, art('ui/v11/common/key_rescue', 'item-medal-ic sm'), t('items.medal.title')));
   out.push(h('div', { class: 'small' }, t('items.medal.count', { held: medals.filter((m) => m.status === 'held').length, used: medals.filter((m) => m.status === 'used').length, unused: medals.filter((m) => m.status === 'unused' || m.status === 'lost').length })));
   if (!medals.length) out.push(h('div', { class: 'dim small' }, t('items.medal.none')));
   else out.push(...medals.map((m) => medalLine(s, m)));
   out.push(h('div', { class: 'note-box small items-rules' },
     h('b', { class: 'gold' }, t('items.medal.rulesTitle')),
-    h('ul', null, ['r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7'].map((k) => h('li', null, t(`items.medal.${k}`, { last: MEDAL_LAST_DAY }))))));
+    h('ul', null, ['r1', 'r2', 'r3', 'r4'].map((k) => h('li', null, t(`items.medal.${k}`, { last: MEDAL_LAST_DAY }))))));
+
+  // 逆転の鍵
+  const rev = reversalOf(s);
+  out.push(h('h4', { class: 'gold row', style: 'gap:8px;align-items:center;margin-top:8px' }, art('ui/v11/common/key_reversal', 'item-medal-ic sm'), t('reversal.name')));
+  if (!rev) out.push(h('div', { class: 'dim small' }, t('items.rev.none')));
+  else {
+    out.push(h('div', { class: `entry row item-medal ${rev.view}`, style: 'gap:12px;align-items:center', 'data-status': rev.view, 'data-key': 'reversal' },
+      art('ui/v11/common/key_reversal', 'item-medal-ic'),
+      h('div', { class: 'col grow', style: 'gap:2px' },
+        h('div', null, h('b', { class: 'gold' }, t('items.rev.got', { day: rev.day, wing: t(`house.${rev.wing}`) })), '　', h('span', { class: 'tag' }, t(`items.rev.${rev.view}`))),
+        h('div', { class: 'small' }, t(`items.rev.${rev.view}Text`, { day: rev.usedDay ?? rev.day, swapped: rev.swapped ? nameOf(s, rev.swapped) : '', last: REVERSAL_LAST_DAY })))));
+    out.push(h('div', { class: 'note-box small items-rules' },
+      h('b', { class: 'gold' }, t('items.medal.rulesTitle')),
+      h('ul', null, ['r1', 'r2', 'r3', 'r4'].map((k) => h('li', null, t(`items.rev.${k}`, { last: REVERSAL_LAST_DAY }))))));
+  }
   return out;
 }

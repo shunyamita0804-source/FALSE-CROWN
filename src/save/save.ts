@@ -168,17 +168,17 @@ function intact(raw: string): boolean {
 }
 
 /** 端末の空きが足りない時は、古い場面の控えから手放して書き直す。主セーブを優先する */
-function putRoomy(key: string, value: string): void {
+function putRoomy(key: string, value: string, keepSlot = -1): void {
   for (;;) {
     try {
       storage.setItem(key, value);
       return;
     } catch (e) {
       const list = readIndex();
-      if (!list.length) throw e;
-      const old = list.shift()!;
+      const old = list.find((c) => c.slot !== keepSlot);
+      if (!old) throw e;
       storage.removeItem(KEY_CP(old.slot));
-      writeIndex(list);
+      writeIndex(list.filter((c) => c !== old));
     }
   }
 }
@@ -261,6 +261,22 @@ export function dropCheckpointsAfter(c: Checkpoint): void {
   if (i < 0) return;
   for (const x of list.slice(i + 1)) storage.removeItem(KEY_CP(x.slot));
   writeIndex(list.slice(0, i + 1));
+}
+
+/** 場面の控えを主セーブに据える（続きからで、その場面の始めになる）。edit で戻した印を付ける。戻せなければ false */
+export function restoreCheckpoint(c: Checkpoint, edit: (s: GameState) => void): boolean {
+  const state = loadCheckpoint(c);
+  if (!state) return false;
+  edit(state);
+  try {
+    putRoomy(KEY_MAIN, wrap(state), c.slot);
+  } catch {
+    return false;
+  }
+  // 直前の控え（戻る前の続き）が残ると、主セーブが壊れた時に戻る前へ飛ぶ
+  storage.removeItem(KEY_BACKUP);
+  dropCheckpointsAfter(c);
+  return true;
 }
 
 function clearCheckpoints(): void {
