@@ -73,6 +73,8 @@ async function play(browser, key) {
       const s = window.__fc.G.state, txt = document.body.innerText;
       const e = /エンディング　(\S+)/.exec(txt);
       if (e) return { end: e[1] };
+      // 結末の場面（ui/ending.ts）が始まったら着いたとみなす。題字までは check-ending.cjs が見る
+      if (document.querySelector('.end-pic .end-img')) return { end: s?.ending ?? '結末の場面' };
       if (!s) return null;
       const vt = document.querySelector('.vt-wrap:not(.mi-wrap)');
       return { day: s.day, phase: s.phase, id: s.match?.id, kind: s.match?.kind, rank: s.today.mainRanking?.length ?? 0, slide: vt ? vt.innerText.replace(/\s+/g, ' ').slice(0, 60) : '' };
