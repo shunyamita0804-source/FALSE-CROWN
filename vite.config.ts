@@ -38,9 +38,10 @@ function assetList() {
 }
 
 // GitHub Pages ではリポジトリ名配下（/FALSE-CROWN/）で配信される。
-// iOS のアプリ（FC_TARGET=ios、scripts/ios-build.mjs が付ける）では相対パス './' を使う
+// iOS のアプリ（FC_TARGET=ios、scripts/ios-build.mjs が付ける）では根元（capacitor://localhost/）から配られる。
+// 相対パス './' にすると、CSS の変数に入れた絵（枠・ボタン）の場所が CSS ファイルからの相対になり、全部読めなくなる
 const ios = process.env.FC_TARGET === 'ios';
-const base = process.env.BASE_PATH ?? (ios ? './' : '/FALSE-CROWN/');
+const base = process.env.BASE_PATH ?? (ios ? '/' : '/FALSE-CROWN/');
 
 // ビルドごとの識別子。起動時に version.json と照らし合わせ、端末に古い版が残っていれば入れ替える
 const buildId = String(Date.now());
