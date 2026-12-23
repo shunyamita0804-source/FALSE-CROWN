@@ -1,0 +1,9 @@
+{
+ "inviteIn.say": "{name}: \"{line}\"\nIf you accept, you'll be able to enter {name}'s room.",
+ "mealev.with": "You sit down to eat with {names}.",
+ "mealev.share": "{name} moves something from their plate onto yours.",
+ "mealev.quiet": "For a while, there is only the quiet clink of dishes.",
+ "mealev.good": "{name} is eating more than usual.",
+ "mealev.bad": "{name} stops eating every now and then.",
+ "mealev.plain": "You and {name} trade opinions on the food."
+}

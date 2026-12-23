@@ -1,0 +1,9 @@
+{
+ "inviteIn.say": "{name}「{line}」\n応じると、{name}の個室に入れるようになります。",
+ "mealev.with": "{names}と同じ卓について、食事をした。",
+ "mealev.share": "{name}が、自分の皿から一つ、こちらの皿へ移した。",
+ "mealev.quiet": "しばらく、食器の触れ合う音だけが続いた。",
+ "mealev.good": "{name}は、いつもよりよく食べている。",
+ "mealev.bad": "{name}の箸が、途中で何度か止まる。",
+ "mealev.plain": "{name}と、料理の感想を一つずつ言い合った。"
+}

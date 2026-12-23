@@ -47,11 +47,12 @@ import { CT } from './ct';
 import { TB } from './tb';
 import { CBANK } from './cbank';
 import { WP } from './wp';
+import { PARK } from './park';
 import { PK } from './pk';
 import { FORT } from './fort';
 import { FIN } from './fin';
 import { applyFortSocial } from '../core/late_social';
-import { applyCbankSocial, applyPkSocial, applyTbSocial, applyWpSocial } from '../core/match_social';
+import { applyCbankSocial, applyParkSocial, applyPkSocial, applyTbSocial, applyWpSocial } from '../core/match_social';
 
 import { CONTRABAND } from './contraband';
 import { INSIGHT } from './insight';
@@ -133,6 +134,8 @@ export const MATCHES: Record<string, MatchEngine> = {
   cbank: withSocial(CBANK, applyCbankSocial),
   // ワード・ファントム（DAY8・5人、本人の仕様 2026-12-18・12-21、docs/wp.md）
   wp: withSocial(WP, applyWpSocial),
+  // クラウン・パーク（DAY8・5人、本人の指示 2026-12-23、docs/park.md）
+  park: withSocial(PARK, applyParkSocial),
   // DAY9〜決勝（docs/late_days.md）。日程には入れてあるが、遊べる日の上限（config/playLimit.ts）はまだ外していない
   // クラウン・ホールデム（名前は仮。DAY9・4 人、docs/pk.md）
   pk: withSocial(PK, applyPkSocial),

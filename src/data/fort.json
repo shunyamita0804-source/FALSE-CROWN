@@ -1,0 +1,66 @@
+{
+  "_note": "クラウン・フォート（DAY10・3人、docs/fort.md）。approved＝本人の決定（2026-12-22）。provisional＝Claude の仮の決め（本人未確認）。npc＝CPU の係数。pool＝自動対戦で学習した強い配置700通り（1文字＝1つの砦の人数、a=0人・y=24人。作り方は共有フォルダ day10_fort_1222/sim）",
+  "approved": {
+    "forts": 6,
+    "players": 3,
+    "moves": 1
+  },
+  "provisional": {
+    "_note": "rules：mid＝真ん中の人・most＝一番多い人の勝ち。moveAfter：この数の砦を開けた後まで移し替えができる。askMax：1回の相談で、1人に聞けるのは2つまで",
+    "soldiers": 24,
+    "points": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "rules": [
+      "mid",
+      "most",
+      "mid",
+      "most",
+      "mid",
+      "most"
+    ],
+    "moveAfter": 4,
+    "askMax": 2,
+    "placeSec": 180,
+    "talkSec": 90,
+    "openSec": 60
+  },
+  "npc": {
+    "_note": "placeMs/talkMs：画面で NPC が次の手を出すまでの間（最短・ゆらぎ）。natural：学習した配置ではなく、点に合わせて素直に分ける見込み。lie/hide：聞かれた時に嘘をつく・答えない見込み。credence：相手の言った数を信じる度合い。moveEdge：移し替えで勝つ割合がこれだけ上がるなら動く（開けた数ごと）",
+    "placeMs": [
+      4200,
+      5200
+    ],
+    "talkMs": [
+      2600,
+      2200
+    ],
+    "answerMs": 1700,
+    "candidates": 45,
+    "blur": 0.12,
+    "moveBlur": 0.03,
+    "samples": 70,
+    "natural": 0.45,
+    "naturalSkill": 0.75,
+    "lie": 0.42,
+    "lieScheming": 0.006,
+    "lieHonesty": 0.006,
+    "hide": 0.2,
+    "credence": 0.5,
+    "credenceTrust": 0.004,
+    "credenceTrue": 0.15,
+    "credenceLie": 0.3,
+    "moveEdge": [
+      0.17,
+      0.14,
+      0.11,
+      0.03
+    ]
+  },
+  "pool": "aacaaw aabdcs bdbkbi aaaabx aaaabx aabaax aaaacw ccbrca blaack aababw aacaaw bfcbcn aacaaw abapcg aaaabx aabaax aaaabx aabacv bnbgda aacabv babuca bnbddd bibdbk aadbbt bgbbbo bjchcd bncacg aacabv aaaacw bkbedf cbbsbb akbmba aabacv aaaqcg aabacv aabacv bfblbf bjcack aaaacw cabqcd bibibf aabfcq baatcc beadco aacaaw bebpda ccbqbc aacaaw blaack blbjbb aaaabx cabpdd bkabck blbgbe ahblbe abcbbt aabbcu bmbfdc abcgbo abbidl becoda bichdd bhbmda bhblea aabaax cbdibj bfbkde bdcjch bobdbe aacaaw bibibf bibdbk aaawca cabqbe aabbcu bnbgda aabacv bdbldf bobdbe ccbrca aabbcu aacabv blaack bqbdda aabbaw bmbgdb aaaacw aabdcs bgcbcm aaaabx cccibj cabpbf abcebq aaaabx aabacv bdbhbl abbvba aabaax blaack bjbjea bidabl blbfdd aaaabx bnccdd acbldh babuca blcccg aabacv babrbe aabdcs baatcc aacjcl bibcdj bkbedf babqdd abcdcq aacaaw bmbfdc adbrbc bcarcc aabacv bdbbbr bhchcf aacaaw bpaacg bdbhbl bmbibb bocecb bkcgcd aaaabx bhcacm bmbgdb aacaaw bkaacl aaaacw bdaqcc aaaacw bocacf aabacv aacjbm aaaabx aaaqcg aaaabx bjbjea bhdabm bncedb aaaabx bhbcbm aacaaw aaaacw babecq bocacf bnbabi aaaabx bpaacg aabbcu aaaabx aabacv abcbbt bfblbf bgbcbn bobfcb aabbcu bqbdda aabaax bhbcbm aacaaw aacaaw bdcbbq aacjbm bhckdb bbauca bhdabm bocfca bfdabo bcascb acatda abcbbt aaaacw aacaaw bqaacf cabldh aacaaw blbgdc aaaacw becgcj cacbbs aacaaw aabbcu cdbrba aaaacw bhbcbm aaaabx aabacv abbvba aacabv cdbobd bmbcdf bbcfbo bjbabm abcbbt bgcgch aabaax aabacv aacabv bdbjbj bebobd aaaabx blbkba aabaax bncedb bjcecg bicicd bhbkdc aabbcu aabacv bpaacg abcabu bibjeb bicech aabbcu ccccbp aabaax aacaaw bdamcg bmbgea bhckdb acarcd aacaaw abbvba aacabv bbbuba bkbcdh aaaabx aacfbq bnbgda bgaecl aacecq abcbbt beaecn aacaaw bqbdda aaaabx aaaabx aaaabx bdbodc aabacv bpaacg abbvba aaaacw bpcace bqbcdb bnbabi cabpdd aacaaw bmbgea bpcace aacaaw aabdcs cabkcj bpaacg aaaabx bocecb aachbo becoda becfck dbcibj bqbcdb bbbsbc aaaabx bealcg aabaax aaaucc bhdabm bnbgda cabpce bicacl bgaecl cbdibj bgcccl cablci bbbsbc aabbaw bdcqca aacaaw blcaci bfaici bqcacd aaaabx aabbcu aabbcu cabpce aaaabx bhbjdd abcabu aacaaw aabbcu bbbuba aacabv bdahcl bicacl abcfbp abbvba bncacg acbuba aabaax aaaabx bobgbb bpaacg aabaax aacaaw aacabv bdbbdp abbvba bbbtbb aabbcu aacjcl bmbfdc bbatcb aabaax blbida bhcdcj aabmdi aaaabx baauda bcbqdb aaaabx blchda aabaax baavca aabacv bpcace bkaacl babubb bibnba aaaabx aabacv bpbcdc bbbkbk bfbbco abcfco bcarcc bcascb bbbtbb cbccbq bfcbcn aaaabx blaack acatda bhblea aaclbk aabfcq aaaabx bcbbbs aaaabx bjcfcf bcascb aabdcs aaaabx cabsda aaaabx bcbhcl blbhbd bncedb aaaabx bccrca abamcj aacaaw bfbkde becbco abdbcr aabaax baaucb aacaaw acatda acbbcs bebmdd babsdb blbhea aaaacw bqbdda bkblba baavca bmcach aaaabx aabdcs bkbabl blbjbb bcascb bdbmbg aabacv bqbdda aaalcl aabbaw bfcbcn bobdbe aaaabx gbbccm bdbmbg aabdcs bebocc bibnba aacaaw aaaabx aaaacw aabacv bbcdbq aabbcu aaaabx aabaax bqcacd blbida bmbhda aabacv bocfca afboea cabndf becoda bfbmdc bibdbk bmbhbc aabmdi aaaabx bobabh bjbccj aabacv cibmba bbatcb baaucb aacaaw bqbdda bgcbcm bmbabj bgbebl bgahci aaaabx bgbcdl bocfca aacaaw bmbibb bpbddb aabacv bhdabm blcaci aaaabx babccs bcbidj aabdcs bkbjbc bkcgdc blbhea bibcck aaaabx ccbrca aabaax aaaabx bmaacj bjbjea aabacv aaaabx bkbcdh cebpbb aabaax bpcace bmcach adbqdb bebedl abcgbo aabbcu aabbcu cabrdb bpaacg abcecp bnbgda cabpdd aabaax bkcgcd aabacv cabndf bobfcb bfcbcn aabaax aacaaw bjbhdd aabaax abfbbq cbcabs bncacg aabacv baauda aabdcs biaacn cbbtba bmbccg bkcfce aabacv bhbccl bdcncd aabdcs brbcda bdaqdb bpaacg becjcg bmcach bbbtbb abbvba aabbaw bhcbcl albkbb bobgbb bpbbdd cbdabr biabcm baatcc abbvba bjbabm bncacg aaaacw bdbhbl bfbbbp bgdabn aaaabx bhclda cdbkdf aabbaw aabacv bhbkbe bjaacm aabbcu bdbhbl bmbgdb cabrea aabacv bkbfde bqbdda abdbcr bjcecg bebqbb aacaaw cbbsbb aacgbp aabbcu dabidj acbuba aaaabx aaaacw biaacn bfadcn aabaax abdbbs aabbcu bqaacf aacaaw cabpce aabaax abcabu aabdcs aabacv aaaabx bkaacl abcbbt bnbabi aabaax bjbjea aabdcs becgcj aacfbq becjcg bhckdb abcabu bgcmda blaack ccbodc bjaacm aaaacw aabacv aabacv aacaaw aacabv aacaaw bdcncd akbmba bjcecg bdbhbl baaucb bqbcdb aacdcr bdcncd bgcmda bdchcj ccbndd blchcb bmbhda aabecr aabbcu blbdbh cdbrba aabaax aabacv baavca bicfcg bhbbdl aabbaw aaaabx bbcgbn adbhdk aabmdi bhaaco bjdabk abcecp bocacf bgbmea bbbsbc bcbtba bebcdn bbbuba bfbcbo aabacv aaaabx bibjeb cabuba aaaacw aabacv bncedb cabpce bmbdde cbccbq bqbdda aaaacw aaaabx aadbbt cacmcg abccbs bdbmbg anbibb aacaaw cacncf bkaacl bgbhdg blcccg aabacv cacgbn bbascc cabqcd bickda bmbjba bickda bbbtbb blcaci aaaabx aaaabx bhblea bcapce aabaax aabbcu bcbtba bcbeco bgbmdb aacaaw aacaaw cbbsbb aacaaw bhcdcj bbcmcg aabaax bcbbdq abccbs addcbp bgbebl bobabh bcaqcd bobfbc bqbdda aabaax abdbbs bichce bjcfcf aabaax aaaacw aabaax blbfdd bobddc bebqbb aaaabx bebmdd bacrcc aabaax bcbtba aaaabx aacaaw aabacv bebcdn bqbdda abcbbt aabacv blbabk bkaacl aabbcu aacaaw aaaabx"
+}

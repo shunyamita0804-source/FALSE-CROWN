@@ -5,6 +5,7 @@
     "pk": {"main":"observation", "sub":"strategy", "talk":"口約束（あなたが賭けたら降りる・次はブラフで賭ける）と、賭けた人への「それ、ブラフ？」、破られた話を広める"},
     "fort": {"main":"strategy", "sub":"observation", "talk":"配置の後の相談（嘘もつける）"},
     "fin": {"main":"strategy", "sub":"logic"},
+    "park": {"main":"logic", "sub":"strategy", "talk":"置き場所の聞き出し・情報の交換・嘘と確かめ"},
     "wp": {"main":"logic", "sub":"observation", "talk":"答えの相談・出題者への質問・味方への耳打ちと誤誘導"},
     "cbank": {"main":"observation", "sub":"strategy", "talk":"入っている人の様子・中にいた時間・消えた額の相談（嘘もつける）、見る・見ないの多数決"},
     "tb": {"main":"observation", "sub":"strategy", "talk":"カードの申告・質問・嘘と誘導"},

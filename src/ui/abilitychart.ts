@@ -13,6 +13,7 @@ import { h } from './dom';
 import { day12Url } from './art';
 import { negoParts, selfRows, SELF_RULE } from '../core/selfrecord';
 import type { Child } from './dom';
+import { MATCHES } from '../matches/registry';
 
 /**
  * レーダーチャート。step 0 は「未評価」（線を中心に寄せず、その軸を点線にして印をつけない）。
@@ -90,7 +91,7 @@ export function renderSelfRecord(s: GameState): Child[] {
       if (nego.deal === null) return t('self.basis.negoNone', { n: nego.proposals, min: SELF_RULE.negoMinProposals });
       return t('self.basis.nego', { n: nego.proposals, k: nego.resolved });
     }
-    return r.n ? t('self.basis.matches', { list: r.matches.join(t('eng.listSep')) }) : t('self.basis.none');
+    return r.n ? t('self.basis.matches', { list: r.matches.map((id) => MATCHES[id.toLowerCase()]?.name ?? id).join(t('tr.listSep')) }) : t('self.basis.none');
   };
   const table = h('div', { class: 'ab-table' }, ...rows.map((r) => h('div', { class: `ab-row${r.key === 'luck' ? ' ab-row-luck' : ''}` },
     h('b', { class: 'ab-name' }, r.key === 'luck' ? t('self.luckAxis') : t(`ability.${r.key}`)),

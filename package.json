@@ -1,6 +1,6 @@
 {
   "name": "false-crown",
-  "version": "0.252.0",
+  "version": "0.253.0",
   "description": "FALSE CROWN",
   "scripts": {
     "dev": "vite --host",
@@ -8,7 +8,8 @@
     "preview": "vite preview --host",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "cap:sync": "npm run build && cap sync"
+    "ios": "node scripts/ios-build.mjs",
+    "ios:dev": "node scripts/ios-build.mjs --dev"
   },
   "keywords": [],
   "author": "",
@@ -17,8 +18,9 @@
     "phaser": "^4.2.1"
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.6.3",
-    "@capacitor/core": "^8.6.3",
+    "@capacitor/cli": "^8.7.2",
+    "@capacitor/core": "^8.7.2",
+    "@capacitor/ios": "^8.7.2",
     "typescript": "^7.0.2",
     "vite": "^8.4.0",
     "vite-plugin-pwa": "^2.0.0",
