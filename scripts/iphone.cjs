@@ -1,7 +1,14 @@
+// iPhone の字（ヒラギノ）の上下の幅を再現する。ヒラギノは行の高さを決めていない文字が 1.5 倍の行になり、手元の字（約 1.2 倍）より縦に長い。
+// これが無いと、実機だけで起きる「上の行が枠で切れる」を見逃す（2026-12-22 本人の実機：ホールのスクリーンの「DAY 2 クラウン・マッチ」）
+const IOS_FONTS = ['Hiragino Sans', 'Hiragino Mincho ProN'].map((f) => `@font-face{font-family:"${f}";src:local("WenQuanYi Zen Hei"),local("IPAGothic"),local("Noto Sans CJK JP");ascent-override:88%;descent-override:12%;line-gap-override:50%}`).join('');
+/** その画面の字を iPhone と同じ行の高さにする（IOS_FONTS=0 で切る）。ctx でも page でもよい */
+const iosFonts = (ctx) => (process.env.IOS_FONTS === '0' ? null : ctx.addInitScript((css) => { document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.dataset.iosFonts = '1'; st.textContent = css; document.head.append(st); }); }, IOS_FONTS));
+module.exports.iosFonts = iosFonts;
 // 確認用：IPHONE=1 の時、ノッチのある iPhone の横画面（932×430、左右 59・下 21 の余白）を再現する画面を開く
 module.exports.newPhoneContext = async (browser, opts = {}) => {
   const notch = !!process.env.IPHONE;
   const ctx = await browser.newContext({ viewport: notch ? { width: 932, height: 430 } : { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, ...opts });
+  await iosFonts(ctx);
   if (notch) await ctx.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '#safe-probe{padding:0 59px 21px 59px !important}'; document.head.append(st); setTimeout(() => window.dispatchEvent(new Event('resize')), 50); }); });
   return ctx;
 };
