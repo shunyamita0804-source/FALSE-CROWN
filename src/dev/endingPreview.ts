@@ -28,3 +28,23 @@ export async function previewEnding(make: (cast: NpcId[]) => GameState, kind: En
   await storyEnding(ENDING_IDS[kind]);
   G.state = null;
 }
+
+export const TRUE_GATE_NAMES = { mate: '相方', friend: '仲のいい3人', rival: '決勝の相手' } as const;
+export const TRUE_FROM_NAMES = { award: '授賞から', walk: '館を歩く', choice: '選ぶところから' } as const;
+/** 優勝の夜の確認：その段から始まるセーブを作る（続きは本編と同じ流れ） */
+export function trueNightCase(make: (cast: NpcId[]) => GameState, from: keyof typeof TRUE_FROM_NAMES, gate: keyof typeof TRUE_GATE_NAMES, mate: { npc: NpcId; as: MateKind }): GameState {
+  const cast = [mate.npc, ...POOL.filter((x) => x !== mate.npc)].slice(0, 11);
+  const s = make(cast);
+  s.day = 11;
+  // 決勝の相手だけが残っている
+  const rival = gate === 'rival' ? mate.npc : cast[1];
+  for (const id of cast) if (id !== rival) { s.actors[id].alive = false; s.actors[id].eliminatedDay = 6; }
+  s.today.mainRanking = ['hero', rival];
+  s.flags.heroMotive = 'money';
+  s.flags.betrayals_hero = 1;
+  if (gate === 'mate') { if (mate.as === 'lover') { const l = loverStore(s); l.id = mate.npc; l.day = 4; } else s.trueAllies = [mate.npc]; }
+  else s.friend = Object.fromEntries(cast.map((id) => [id, gate === 'friend' && cast.indexOf(id) < 3 ? 80 - cast.indexOf(id) : 10]));
+  s.flags.trueNight = from;
+  s.phase = from === 'walk' ? 'night' : 'ending';
+  return s;
+}

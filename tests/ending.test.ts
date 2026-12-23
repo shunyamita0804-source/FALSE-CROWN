@@ -8,7 +8,7 @@ import { NPC_BY_ID, NPC_IDS, POOL_NPCS, type NpcId } from '../src/data/character
 import openingJson from '../src/data/opening.json';
 import { freshState } from './helpers';
 
-const FACTS = ['money', 'test', 'fun', 'fmoney', 'ftest', 'ffun', 'nomotive', 'mate', 'nomate', 'bad', 'matewon', 'paid', 'nopay', 'final', 'promise', 'n1', 'n2', 'n3', 'booked'];
+const FACTS = ['money', 'test', 'fun', 'fmoney', 'ftest', 'ffun', 'nomotive', 'mate', 'nomate', 'bad', 'matewon', 'paid', 'nopay', 'final', 'promise', 'n1', 'n2', 'n3', 'booked', 'crown'];
 const EXTRAS = Object.keys((openingJson as { extras: Record<string, unknown> }).extras);
 const bg = (n: string) => existsSync(`public/assets/backgrounds/${n}.webp`);
 

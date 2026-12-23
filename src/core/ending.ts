@@ -21,7 +21,7 @@ import { aliveNpcs } from './state';
 import type { GameState } from './types';
 
 /** s：話し手（mate は相方、notice は入金の知らせ）、f：主人公が女性の時の文、if：出す条件、ph：スマホの吹き出し、fx：演出 */
-export interface EndLine { s?: string; t?: string; f?: string; e?: string; if?: string; ph?: 1; fx?: 'dim' | 'news' | 'home' }
+export interface EndLine { s?: string; t?: string; f?: string; e?: string; if?: string; ph?: 1; fx?: 'dim' | 'news' | 'home' | 'unmask' | 'silence' | 'dark' }
 export interface EndScene { title: string; cg?: string; nopay?: boolean; lines: EndLine[] }
 export interface MateScenes { msg: string; happy: EndScene; won: EndScene; lost: EndScene }
 export interface JobScenes { feat: string; award: EndLine; win: HeroScene; mate: HeroScene; lost: HeroScene }
@@ -36,7 +36,9 @@ export const ENDING_IDS = { happy: 'E_WIN', happyMate: 'E_WIN_MATE', mateWon: 'E
 export type EndingKind = keyof typeof ENDING_IDS;
 /** 前の版の優勝の結末（保存に残っている物。新しい結末として見せる） */
 const OLD_WINS = ['E_LONE', 'E_BOND'];
-const WINS: readonly string[] = [ENDING_IDS.happy, ENDING_IDS.happyMate, ...OLD_WINS];
+/** 優勝の夜の先の結末（core/trueEnding.ts） */
+export const TRUE_IDS = ['E_TRUE', 'E_ANOTHER'];
+const WINS: readonly string[] = [ENDING_IDS.happy, ENDING_IDS.happyMate, ...OLD_WINS, ...TRUE_IDS];
 /** この id は新しい結末の画面で見せるか（裏ルートの結末は前の画面のまま） */
 export const isStoryEnding = (id: string): boolean => WINS.includes(id) || (Object.values(ENDING_IDS) as string[]).includes(id);
 

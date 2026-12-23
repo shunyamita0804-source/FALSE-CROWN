@@ -1099,10 +1099,10 @@ export function eliminationScreen(id: CharId): Promise<void> {
 
 /** エンディングごとのストーリー背景（正式素材。未納品の組み合わせは背景なし） */
 const ENDING_BG: Record<string, string> = {
-  E_ESCAPE: 'ending_escape', E_RESCUE: 'isolation', E_REPORT: 'secret_lab', E_TRUE: 'ending_truth',
+  E_ESCAPE: 'ending_escape', E_RESCUE: 'isolation', E_REPORT: 'secret_lab',
 };
 
-export async function endingScreen(id: string): Promise<void> {
+export async function endingScreen(id: string): Promise<'title' | 'again'> {
   // 優勝・負けの結末は場面をつないだ画面（ui/ending.ts）。下は裏ルートの結末だけ
   if (isStoryEnding(id)) return storyEnding(id);
   const s = G.state;
@@ -1118,6 +1118,7 @@ export async function endingScreen(id: string): Promise<void> {
     const hist = s ? boardTexts(s).map((b) => h('div', { class: 'small dim' }, b.text)) : [];
     layer = openLayer(h('div', { class: 'overlay solid' }, panel(`${t('ending.label')}　${e.title}`, h('div', { class: 'col', style: 'gap:8px' }, h('div', { class: 'text' }, reached), h('div', { class: 'note-box' }, t(id === 'E_BAD' ? 'ending.badNote' : 'ending.note')), ...hist), { footer: button(t('common.toTitle'), done, { kind: 'primary', autofocus: true }) })), { pausesClock: true, name: 'ending' });
   });
+  return 'title';
 }
 
 export function boardScreen(): Promise<void> {

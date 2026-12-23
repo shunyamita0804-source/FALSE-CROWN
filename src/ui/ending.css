@@ -71,3 +71,19 @@
 .end-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .end-confetti i { position: absolute; top: -24px; width: 11px; height: 18px; background: var(--c); animation: end-fall var(--t) linear var(--d) infinite; }
 @keyframes end-fall { from { transform: translateY(0) rotate(var(--r)) rotateX(0); } to { transform: translateY(780px) rotate(calc(var(--r) + 260deg)) rotateX(720deg); } }
+
+/* 優勝の夜（app/trueNight.ts と、オブザーバーの部屋・門で待つ人） */
+.end-img.melt { animation: end-melt 1600ms ease both; }
+@keyframes end-melt { to { opacity: 0; } }
+.end-choice { position: absolute; left: 0; right: 0; bottom: calc(34px + var(--safe-bottom)); display: flex; flex-direction: column; align-items: center; gap: 16px; animation: end-in 700ms ease both; }
+.end-choice p { margin: 0; padding: 10px 26px; font-size: 27px; line-height: 1.4; color: #f3ecdc; background: rgba(6, 8, 18, 0.72); border-radius: 8px; }
+.end-choice div { display: flex; gap: 34px; }
+.end-choice .btn { min-width: 240px; }
+.end-gate { position: absolute; inset: 0; animation: end-in 900ms ease both; }
+.end-gate img { position: absolute; left: 50%; bottom: 120px; height: 84%; transform: translateX(-50%); }
+.end-gate img.left, .end-gate img.right { height: 74%; filter: brightness(0.86); }
+.end-gate img.left { left: 24%; }
+.end-gate img.right { left: 76%; }
+.end-title-foot { display: flex; gap: 18px; }
+.end-screen-off { width: 100%; height: 100%; background: #05060a; }
+.end-night-veil { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse 46% 62% at 50% 50%, rgba(8, 12, 40, 0.3) 0%, rgba(8, 12, 40, 0.55) 100%); }

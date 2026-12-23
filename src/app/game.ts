@@ -110,6 +110,8 @@ import { mergeTalk, mergeWanted, runMerge } from './merge';
 import { hallWaiting } from '../core/hallwait';
 import { beginHallWait, openWaitPanel } from './hallwait';
 import { arrivalInteract, runArrival } from './arrival';
+import { trueReady, trueStep } from '../core/trueEnding';
+import { backToChoice, runTrueNight, startTrueNight } from './trueNight';
 import { conditionOf, sceneTime, scenesOf, troubledNpc } from '../core/lifeScenes';
 import { ROOMS, type DoorDef } from '../world/maps';
 import { enterDoor, homeSpot, moveActor, placeIn, setPathTo, setRouteTo, speedOf } from '../world/sim';
@@ -162,7 +164,7 @@ export interface Screens {
   rulesScreen(matchId: string, opts: { prison: boolean }): Promise<void>;
   rankingScreen(opts: RankingView): Promise<void>;
   eliminationScreen(id: CharId): Promise<void>;
-  endingScreen(id: string): Promise<void>;
+  endingScreen(id: string): Promise<'title' | 'again'>;
   boardScreen(): Promise<void>;
   /** 翌日へ移る場面（朝の背景と「DAY n　朝」）。無い環境では出さない */
   dayCard?(day: number): Promise<void>;
@@ -300,6 +302,8 @@ export const G = {
   merge: false,
   /** オープニングの到着の場面（app/arrival.ts）。玄関ホールを歩いて会場へ */
   arrival: false,
+  /** 時計を止めて 1 人で歩く場面の「行動ボタン・扉」の扱い。true を返したら扱い終えた（arrival と一緒に使う。app/trueNight.ts） */
+  walkGuard: null as ((target: NonNullable<Target>, quiet: boolean) => boolean) | null,
   /** 自己紹介の途中：もう名乗った人（名札に名前を出す）。null なら全員の名前を出す（app/arrival.ts の arrivalName） */
   introKnown: null as Set<string> | null,
   /** 主人公をフィールドに描かない（到着で、正面玄関が開くまで主人公はまだ外にいる。app/arrival.ts） */
@@ -387,7 +391,9 @@ export const G = {
     // 個室に出入りしている途中・こもっている人には話しかけない（扉はノックで。2026-12-18）
     if (target.kind === 'npc' && target.id !== 'hero' && inCubicle(s, target.id)) return;
     // オープニングの到着（玄関ホールからゲームホールへ歩く）：ゲームホールへの道の扉と芳名帳だけ（app/arrival.ts）
-    if (G.arrival && arrivalInteract(target, quiet)) return;
+    if (G.arrival && !G.walkGuard && arrivalInteract(target, quiet)) return;
+    // 時計を止めて 1 人で歩く場面（優勝の夜。app/trueNight.ts）：通れる扉と、調べた時の一言はその場面が決める
+    if (G.walkGuard?.(target, quiet)) return;
     // 集合移動中：会場への道の扉だけ通れる。人には短い一言、ほかの物は「今は集合が先だ」
     if (G.gather && target.kind !== 'stand') {
       if (target.kind === 'npc') { void gatherTalk(target.id as NpcId); return; }
@@ -1258,6 +1264,8 @@ async function finish(endingId: string): Promise<void> {
   const s = G.state!;
   // 優勝・負けの結末は、相方（恋人・真同盟）と優勝者で種類が決まる（core/ending.ts）
   const plan = isStoryEnding(endingId) ? planFromId(s, endingId) : null;
+  // 謎を両方解いた端末で優勝した時は、授賞の後に「優勝の夜」が続く（app/trueNight.ts）
+  if (plan?.winner === 'hero' && trueReady(G.meta, endingId)) { await startTrueNight(s); return; }
   if (plan) { endingId = plan.id; markEnding(G.meta, endingMark(plan)); }
   s.ending = endingId;
   s.phase = 'ending';
@@ -1289,6 +1297,8 @@ export async function runGame(): Promise<void> {
     for (;;) {
       const s = G.state;
       if (!s) break;
+      // 優勝の夜（トゥルーエンドの道）の途中で閉じていた時は、その段から
+      if (trueStep(s)) { await runTrueNight(s); break; }
       if (s.phase !== 'prologue' && s.phase !== 'morning' && s.phase !== 'ending' && !dayPlayable(s.day)) {
         showField(false);
         await alertDialog(t('wip.title'), t('wip.text', { day: s.day }), t('common.toTitle'));
@@ -1305,7 +1315,7 @@ export async function runGame(): Promise<void> {
         showField(false);
         // 記録を書く前に閉じていた時・優勝の回数を数える前の版で終えた大会は、ここで数える
         if (recordEnding(G.meta, s, s.ending ?? 'E_BAD')) { save(); saveMeta(G.meta); }
-        await G.ui.endingScreen(s.ending ?? 'E_BAD');
+        if (await G.ui.endingScreen(s.ending ?? 'E_BAD') === 'again') await backToChoice(s);
         break;
       }
       if (s.flags.endingChoice) {

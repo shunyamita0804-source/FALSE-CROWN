@@ -48,7 +48,7 @@ import { ROOMS, ROOM_IDS, isPendingLock, isRetired } from '../world/maps';
 import { placeHome, placeIn } from '../world/sim';
 import { alertDialog, button, choose, clear, closeLayer, confirmDialog, h, openLayer, panel, toast, type Layer } from '../ui/dom';
 import { playMatch } from '../ui/matchui';
-import { ENDING_KIND_NAMES, ENDING_MATES, mateName, previewEnding } from './endingPreview';
+import { ENDING_KIND_NAMES, ENDING_MATES, mateName, previewEnding, TRUE_FROM_NAMES, TRUE_GATE_NAMES, trueNightCase } from './endingPreview';
 import type { EndingKind } from '../core/ending';
 import { castPickScreen, newGameScreen, shopScreen } from '../ui/register';
 import { rankingScreen, rulesScreen } from '../ui/screens';
@@ -1042,6 +1042,9 @@ export function devMenu(): Promise<GameState | null> {
         sec('【結末】', '優勝・負けの後の場面を題字まで。記録は残さない',
           row(tag('仮'), b('◀', () => { endPick.mate--; render(); }), b(`相方：${mateName(endMate())}`, () => { endPick.mate++; render(); }), b('▶', () => { endPick.mate++; render(); }), b(endPick.out ? 'DAY5 で脱落' : '決勝まで残った', () => { endPick.out = !endPick.out; render(); })),
           row(...(Object.keys(ENDING_KIND_NAMES) as EndingKind[]).map((k) => b(`結末：${ENDING_KIND_NAMES[k]}`, () => void previewEnding((cast) => { castForce = cast; try { return fresh(); } finally { castForce = null; } }, k, endMate(), { eliminated: endPick.out }))))),
+        sec('【優勝の夜】', '謎を両方解いて優勝した後（トゥルー・アナザー）。上の「相方」を使う。セーブは上書きされる',
+          ...(['mate', 'friend', 'rival'] as const).map((gate) => row(tag('仮'), h('small', { class: 'dim' }, `門で待つ人：${TRUE_GATE_NAMES[gate]}`),
+            ...(['award', 'walk', 'choice'] as const).map((from) => b(`優勝の夜：${TRUE_FROM_NAMES[from]}（${TRUE_GATE_NAMES[gate]}）`, () => done(trueNightCase((cast) => { castForce = cast; try { return fresh(); } finally { castForce = null; } }, from, gate, endMate()))))))),
         // 逆転の鍵・救いの鍵・2 つの謎（2026-12-23、docs/reversal_key.md）
         sec('【鍵と謎】', '逆転の鍵・救いの鍵（その日だけ）・毎大会変わる謎。DAY3 の結果発表から（前の日は自動対戦）',
           row(tag('正式'), h('small', { class: 'dim' }, '結果発表'), b('鍵：使うと残れる', () => void reversalCase('use')), b('鍵：2 人入れ替わる', () => void reversalCase('both')), b('鍵：救いの鍵が消える', () => void reversalCase('waste')), b('鍵：救いの鍵で落とされた後に使う', () => void reversalCase('drop')), b('DAY9 の 2 位以下（最後の日）', () => void reversalCase('use', 9))),

@@ -10,7 +10,7 @@ import { runOf, type Meta, type SecretId } from '../save/save';
 import type { GameState } from './types';
 
 /** 優勝の結末（大会を最後まで勝ち抜いた時だけ。E_LONE・E_BOND は 2026-12-23 に E_WIN へまとめた前の版の id） */
-export const WIN_ENDINGS: readonly string[] = ['E_WIN', 'E_WIN_MATE', 'E_LONE', 'E_BOND', 'E_TRUE'];
+export const WIN_ENDINGS: readonly string[] = ['E_WIN', 'E_WIN_MATE', 'E_LONE', 'E_BOND', 'E_TRUE', 'E_ANOTHER'];
 
 /**
  * 結末を記録する（見た結末と、優勝なら難易度ごとの回数）。同じ大会を何度記録しても優勝は 1 回だけ数える。
@@ -19,14 +19,18 @@ export const WIN_ENDINGS: readonly string[] = ['E_WIN', 'E_WIN_MATE', 'E_LONE', 
 export function recordEnding(meta: Meta, s: GameState, endingId: string): boolean {
   let changed = false;
   if (!meta.endings.includes(endingId)) { meta.endings.push(endingId); changed = true; }
-  const run = runOf(s);
-  if (WIN_ENDINGS.includes(endingId) && !meta.wonRuns?.includes(run)) {
-    meta.wonRuns = [...(meta.wonRuns ?? []), run].slice(-5);
-    meta.wins = { ...meta.wins, [s.difficulty]: (meta.wins?.[s.difficulty] ?? 0) + 1 };
-    meta.clears += 1;
-    changed = true;
-  }
+  if (WIN_ENDINGS.includes(endingId) && recordWin(meta, s)) changed = true;
   return changed;
+}
+
+/** 優勝だけを数える（結末がまだ決まっていない「優勝の夜」の始まり。結末を記録する時に 2 度は数えない） */
+export function recordWin(meta: Meta, s: GameState): boolean {
+  const run = runOf(s);
+  if (meta.wonRuns?.includes(run)) return false;
+  meta.wonRuns = [...(meta.wonRuns ?? []), run].slice(-5);
+  meta.wins = { ...meta.wins, [s.difficulty]: (meta.wins?.[s.difficulty] ?? 0) + 1 };
+  meta.clears += 1;
+  return true;
 }
 
 export const winsOn = (meta: Meta, d: Difficulty): number => meta.wins?.[d] ?? 0;

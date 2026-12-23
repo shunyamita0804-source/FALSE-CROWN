@@ -478,7 +478,7 @@
   },
   {
     "id": "ACH_054",
-    "title": "結末：偽りの王冠",
+    "title": "結末：王冠は、置いてきた",
     "metric": "ending:E_TRUE",
     "operator": "eq",
     "threshold": 1,
