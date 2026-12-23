@@ -14,7 +14,7 @@ import { lineClip } from '../audio/voice';
 import { fillNames } from '../data/characters';
 import { lineText } from '../i18n/data';
 import { shortName } from '../core/state';
-import { ARROW, ARROW_DATA, arrowChoosers, arrowCounts, arrowTurn, finishRound, npcPicks, hostLine, styleLine, type ArrowLine, type ArrowRound, type ArrowSetup } from '../core/arrowNight';
+import { ARROW, ARROW_DATA, arrowAboutText, arrowChoosers, arrowCounts, arrowTurn, endPlan, finishRound, markSaid, mutualPlan, newVoices, npcPicks, hostLine, quietFirst, reactPlan, styleLine, type ArrowLine, type ArrowReact, type ArrowRound, type ArrowSetup } from '../core/arrowNight';
 import type { CharId } from '../data/characters';
 import type { GameState } from '../core/types';
 import { Rng } from '../core/rng';
@@ -28,6 +28,11 @@ const COLOR = { m: '#8fd0ff', f: '#f3c98b', hero: '#ffffff', hand: '#f2ecdc', ha
 const DOT_GAP = 24;
 const STEP_MS = 75;
 const STEP_FAST = 28;
+
+/** リアクションの時の顔 */
+const REACT_FACE: Partial<Record<ArrowReact['key'], string>> = { picked: 'smile', pickedL: 'smile', popular: 'smile', fromHero: 'smile', tease: 'smile', missed: 'wary', none: 'wary' };
+/** 台詞が照れ隠し・突き放しの人は、笑顔にしない（ヘレナ） */
+const reactFace = (r: ArrowReact): string => (r.id === 'npc_15_helena' ? 'normal' : REACT_FACE[r.key] ?? 'normal');
 
 export async function arrowScreen(s: GameState, st: ArrowSetup): Promise<ArrowRound[]> {
   const seated = [...st.top, ...st.bottom];
@@ -44,9 +49,10 @@ export async function arrowScreen(s: GameState, st: ArrowSetup): Promise<ArrowRo
   const timer = h('div', { class: 'an-timer' }, '');
   const fx = h('div', { class: 'an-arrows' });
   const turnBanner = h('div', { class: 'an-turn' }, '');
-  const capName = h('div', { class: 'an-cap-name' });
+  const capName = h('span');
+  const capAbout = h('span', { class: 'an-cap-about' });
   const capText = h('div', { class: 'an-cap-text' });
-  const caption = h('div', { class: 'an-cap' }, h('div', { class: 'an-cap-body' }, capName, capText), h('div', { class: 'an-cap-next' }, '▼'));
+  const caption = h('div', { class: 'an-cap' }, h('div', { class: 'an-cap-body' }, h('div', { class: 'an-cap-name' }, capName, capAbout), capText), h('div', { class: 'an-cap-next' }, '▼'));
   const portrait = bust('npc_09_asahina', 'normal', 'an-bust');
 
   const seatCell = (id: CharId, i: number, row: 'top' | 'bottom', n: number) => {
@@ -92,10 +98,14 @@ export async function arrowScreen(s: GameState, st: ArrowSetup): Promise<ArrowRo
   // ---- 一言の窓（押すと次へ）と立ち絵 ----
   let advance: (() => void) | null = null;
   caption.addEventListener('click', () => advance?.());
-  const say = async (who: CharId | 'narrator', text: string, opts: { wait?: boolean; expr?: string } = {}) => {
+  const say = async (who: CharId | 'narrator', text: string, opts: { wait?: boolean; expr?: string; about?: string } = {}) => {
+    // 前の人の声を止めてから次へ（押して進めた時に、声だけ前の台詞が続かないように）
+    Sound.stopVoice();
     caption.classList.add('on');
     capName.textContent = who === 'narrator' ? '' : who === 'hero' ? s.hero.name : shortName(s, who);
+    capAbout.textContent = opts.about ?? '';
     capText.textContent = fillText(s, text);
+    seatEl.forEach((el, id) => el.classList.toggle('talk', id === who));
     if (who === 'narrator') portrait.classList.remove('on');
     else {
       setBust(portrait, who, opts.expr ?? 'normal');
@@ -121,7 +131,7 @@ export async function arrowScreen(s: GameState, st: ArrowSetup): Promise<ArrowRo
     advance = null;
     caption.classList.remove('wait');
   };
-  const quiet = () => { caption.classList.remove('on'); portrait.classList.remove('on'); };
+  const quiet = () => { caption.classList.remove('on'); portrait.classList.remove('on'); seatEl.forEach((el) => el.classList.remove('talk')); };
   const sayLine = (who: CharId, l: ArrowLine | null, expr?: string) => (l ? say(who, l.t, { expr }) : Promise.resolve());
   const banner = async (text: string) => {
     turnBanner.textContent = text;
@@ -278,6 +288,7 @@ export async function arrowScreen(s: GameState, st: ArrowSetup): Promise<ArrowRo
   const box = (expr: string, other?: string) => (!hand && leader === 'npc_09_asahina' ? expr : other);
   const roundKeys = ['round1', 'round2', 'round3', 'round4'] as const;
   const pairCounts = new Map<CharId, number>();
+  const voices = newVoices(st);
   try {
     for (let q = 0; q < st.prompts.length; q++) {
       const g = arrowTurn(q);
@@ -311,7 +322,9 @@ export async function arrowScreen(s: GameState, st: ArrowSetup): Promise<ArrowRo
       const rng = Rng.derive(s.seed, `arrowUi:${st.key}:${q}`);
       const k = last ? 'pick3' : 'pick1';
       const talkers = choosers.filter((id) => id !== 'hero' && styleLine(id, k));
-      if (talkers.length) { const tk = rng.pick(talkers); await sayLine(tk, styleLine(tk, k)); }
+      // 選ぶ前の一言（まだ話していない人から）
+      const tk = quietFirst(voices, talkers, rng)[0];
+      if (tk) { markSaid(voices, tk, k); await sayLine(tk, styleLine(tk, k, hand)); }
       const picks = npcPicks(s, st, q);
       if (choosers.includes('hero')) {
         void say(leader, hand ? '向かいの誰か一人、決めた？' : hostLine(leader, 'press').t, { wait: false, expr: box('arrow_excited') });
@@ -338,31 +351,35 @@ export async function arrowScreen(s: GameState, st: ArrowSetup): Promise<ArrowRo
       const rd = finishRound(st, q, picks, rounds[q - 1]);
       rounds.push(rd);
       for (const [id, n] of arrowCounts(rd)) pairCounts.set(id, (pairCounts.get(id) ?? 0) + n);
-      const said = new Set<CharId>();
-      const react = async (id: CharId, kk: Parameters<typeof styleLine>[1], expr?: string) => {
-        if (id === 'hero' || said.has(id) || said.size >= 2) return;
-        const l = styleLine(id, kk);
+      const react = async (r: ArrowReact, expr?: string) => {
+        const l = styleLine(r.id, r.key, hand);
         if (!l) return;
-        said.add(id);
-        await sayLine(id, l, expr);
+        markSaid(voices, r.id, r.key);
+        await say(r.id, l.t, { expr, about: arrowAboutText(s, r) });
       };
-      // 主人公の矢印が届いた人の一言
-      if (picks.hero) await react(picks.hero, 'fromHero');
-      if (pairStart) continue;
+      let teased: ArrowReact[] = [];
       // 組の終わり（2・4 問目）：互いに選び合った組を光で知らせる
-      await sleep(300);
-      if (rd.mutual.length) {
-        for (const [a, b] of rd.mutual) await beam(a, b);
-        await sayLine(leader, hand ? { t: '両思い、出た！', v: '' } : hostLine(leader, 'mutual'), box('arrow_excited', 'smile'));
-        for (const [a, b] of rd.mutual) { await react(a, 'mutual', 'smile'); await react(b, 'mutual', 'smile'); }
-      } else await say('narrator', '……両思いは、出なかった。');
-      const zero = seated.filter((id) => !pairCounts.get(id));
-      zero.forEach((id) => seatEl.get(id)?.classList.add('zero'));
-      const z = zero.filter((id) => id !== 'hero');
-      if (z.length) await react(rng.pick(z), 'none');
-      if (zero.includes('hero')) await say('narrator', '……自分には、矢印が1本も来なかった。');
+      if (!pairStart) {
+        await sleep(300);
+        if (rd.mutual.length) {
+          for (const [a, b] of rd.mutual) await beam(a, b);
+          const plan = mutualPlan(st, rd, voices, rng);
+          if (plan.host) await sayLine(leader, hand ? { t: '両思い、出た！', v: '' } : hostLine(leader, 'mutual'), box('arrow_excited', 'smile'));
+          for (const r of plan.own) await react(r, r.id === 'npc_15_helena' ? 'surprise' : 'smile');
+          teased = plan.tease;
+          for (const r of teased) await react(r, reactFace(r));
+        } else await say('narrator', '……両思いは、出なかった。');
+        const zero = seated.filter((id) => !pairCounts.get(id));
+        zero.forEach((id) => seatEl.get(id)?.classList.add('zero'));
+      }
+      // 周りのリアクション：男性 1 人・女性 1 人（core/arrowNight.ts の reactPlan）
+      for (const r of reactPlan(s, st, rounds, q, voices, rng, teased)) await react(r, reactFace(r));
+      if (!pairStart && !pairCounts.get('hero')) await say('narrator', '……自分には、矢印が1本も来なかった。');
+      quiet();
     }
     fx.replaceChildren();
+    // 終わった後の感想（男女 1 人ずつ）→ 進行役の締め
+    for (const r of endPlan(s, st, voices, Rng.derive(s.seed, `arrowEnd:${st.key}`))) { const l = styleLine(r.id, 'end', hand); if (l) { markSaid(voices, r.id, 'end'); await sayLine(r.id, l, reactFace({ ...r, key: 'picked' })); } }
     if (!hand) await sayLine(leader, hostLine(leader, 'end'), box('arrow_present', 'smile'));
     else await say(leader, '楽しかった！ 奈落棟でも、案外やれるもんだね。');
   } finally {

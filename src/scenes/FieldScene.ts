@@ -3015,10 +3015,11 @@ export class FieldScene extends Phaser.Scene {
       if (this.camRelease <= 0 || Math.abs(tx - this.camTarget.x) + Math.abs(ty - this.camTarget.y) < 2) { this.camRelease = 0; this.camTarget.set(tx, ty); }
       this.cameras.main.centerOn(this.camTarget.x, this.camTarget.y);
     } else if (hv) {
-      // 館内スクリーンに何か映っている部屋で、スクリーンの近くにいる時は、スクリーン全体が上の帯（HUD）の下に見えるよう少し上を映す
+      // 館内スクリーンに何か映っている部屋で、スクリーンの近くにいる時は、スクリーン全体が上の帯（HUD）の下に見えるよう少し上を映す。
+      // ゲームホールは、ロゴだけの間も同じ（ロゴの上半分が帯に隠れていた。2026-12-23 全競技の見切れの点検）
       const sb = this.screenBoard;
       let want = 0;
-      if (sb && screenShowing(this.roomId) && hv.sprite.y < sb.y + sb.h + 7 * TILE) {
+      if (sb && (this.roomId === 'main_arena' || screenShowing(this.roomId)) && hv.sprite.y < sb.y + sb.h + 7 * TILE) {
         const wv = this.cameras.main.worldView;
         const top = sb.y - (this.hudBottom() - wv.y) - 8;
         want = Math.max(0, (hv.sprite.y - 40) - (top + wv.height / 2));

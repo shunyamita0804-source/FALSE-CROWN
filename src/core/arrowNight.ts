@@ -33,7 +33,14 @@ import type { GameState, House } from './types';
 
 export type ArrowLine = { t: string; v: string };
 export interface ArrowPrompt { id: string; r: 1 | 2 | 3; text: string; read: string; w: { trust: number; like: number; romance: number } }
-interface ArrowStyle { romance: number; lines: Partial<Record<'join' | 'pick1' | 'pick3' | 'fromHero' | 'mutual' | 'none', ArrowLine>> }
+/**
+ * 周りのリアクション（2026-12-22 本人「全員分用意して、男性陣・女性陣から2人ぐらいはリアクションの台詞を言う」）。
+ * picked／pickedL＝選ばれた（L は「恋人にするなら」）、popular＝2 本以上来た、missed＝自分が選んだ人が別の人を選んだ、
+ * same＝ほかの人と同じ相手を選んだ、watch／watchL＝ほかの人の選択を見て、tease＝ほかの 2 人の両思いを知らせる、end＝終わった後の感想。
+ * 台詞に名前は入れない（そのまま録音できるように）。誰の事かは台詞の窓の名前の横に出す（arrowAboutText）
+ */
+export type ReactKey = 'fromHero' | 'none' | 'mutual' | 'picked' | 'pickedL' | 'popular' | 'missed' | 'same' | 'watch' | 'watchL' | 'tease' | 'end';
+interface ArrowStyle { romance: number; lines: Partial<Record<'join' | 'pick1' | 'pick3' | ReactKey, ArrowLine>> }
 export type HostKey = 'invite' | 'explain' | 'hostSelf' | 'round1' | 'round2' | 'round3' | 'round4' | 'turnM' | 'turnF' | 'press' | 'seeno' | 'mutual' | 'end';
 export const ARROW_DATA = data as unknown as {
   prompts: ArrowPrompt[];
@@ -45,6 +52,8 @@ export const ARROW_DATA = data as unknown as {
   handRead: ArrowLine;
   handSeeno: ArrowLine;
   styles: Partial<Record<NpcId, ArrowStyle>>;
+  /** 手作り版（紙と指さし。ボタンの機械が無い）での言い替え */
+  handLines: Partial<Record<NpcId, ArrowStyle['lines']>>;
 };
 
 export const EMILY = 'npc_09_asahina' as NpcId;
@@ -256,6 +265,130 @@ export function arrowCounts(rd: ArrowRound): Map<CharId, number> {
   return got;
 }
 
+/** 1 つのリアクション：誰が・どの種類の台詞を・誰の事で言うか */
+export interface ArrowReact { id: NpcId; key: ReactKey; a?: CharId; b?: CharId; n?: number }
+/** 話した回数（少ない人から順に話す。進行役は合図でずっと話しているので後回し）と、言い終えた台詞 */
+export interface ArrowVoices { spoke: Map<CharId, number>; used: Set<string> }
+export function newVoices(st: ArrowSetup): ArrowVoices {
+  return { spoke: new Map<CharId, number>([[st.leader, 3]]), used: new Set() };
+}
+const canSay = (v: ArrowVoices, id: CharId, key: ReactKey): boolean => id !== 'hero' && !v.used.has(`${id}:${key}`) && !!styleLine(id, key);
+export function markSaid(v: ArrowVoices, id: CharId, key: string): void {
+  v.spoke.set(id, (v.spoke.get(id) ?? 0) + 1);
+  v.used.add(`${id}:${key}`);
+}
+/** まだ話していない人を先に（同じなら引いた順）。st の全員のうち NPC だけ */
+export function quietFirst(v: ArrowVoices, ids: (CharId | null)[], rng: Rng): NpcId[] {
+  const npcs = ids.filter((id): id is NpcId => !!id && id !== 'hero');
+  return rng.shuffle([...npcs]).sort((x, y) => (v.spoke.get(x) ?? 0) - (v.spoke.get(y) ?? 0));
+}
+
+/** その人が、いまの 1 問について言える事（言いたい順）。どれも画面で起きた事そのまま */
+function reactsOf(st: ArrowSetup, id: NpcId, rounds: ArrowRound[], q: number, rng: Rng): ArrowReact[] {
+  const rd = rounds[q];
+  const lover = rd.prompt.r === 3;
+  const out: ArrowReact[] = [];
+  const mine = rd.picks[id];
+  const from = (Object.entries(rd.picks) as [CharId, CharId | null][]).filter(([, b]) => b === id).map(([a]) => a);
+  for (const [a, b] of rd.mutual) if (a !== id && b !== id) out.push({ id, key: 'tease', a, b });
+  if (id in rd.picks) {
+    const rival = (Object.entries(rd.picks) as [CharId, CharId | null][]).find(([a, b]) => a !== id && !!b && b === mine);
+    if (rival) out.push({ id, key: 'same', a: rival[0], b: mine! });
+  } else if (id !== st.standing) {
+    // 選ばれる側
+    if (from.includes('hero')) out.push({ id, key: 'fromHero', a: 'hero' });
+    if (from.length >= 2) out.push({ id, key: 'popular', n: from.length });
+    else if (from.length === 1 && from[0] !== 'hero') out.push({ id, key: lover ? 'pickedL' : 'picked', a: from[0] });
+    // 前の問で自分が選んだ人が、この問で別の人を選んだ
+    const want = q % 2 === 1 ? rounds[q - 1]?.picks[id] : null;
+    const went = want ? rd.picks[want] : null;
+    if (want && went && went !== id) out.push({ id, key: 'missed', b: want });
+    if (!from.length) out.push({ id, key: 'none' });
+  }
+  // ほかの人の選択を見て（自分が関わらない組）
+  const others = rng.shuffle((Object.entries(rd.picks) as [CharId, CharId | null][]).filter(([a, b]) => b && a !== id && b !== id));
+  if (others.length) out.push({ id, key: lover ? 'watchL' : 'watch', a: others[0][0], b: others[0][1]! });
+  return out;
+}
+
+/** 両思いが出た時の言い手（進行役の合図・当人・ほかの人の知らせ） */
+export interface MutualPlan { host: boolean; own: ArrowReact[]; tease: ArrowReact[] }
+/**
+ * 両思いの知らせ方（2026-12-22 本人：進行役が自分の両思いを司会の台詞で言い、続けて自分の反応も言うのはおかしい）。
+ * - 進行役が当人でなければ、進行役が「両思い、出た」と言う。
+ * - 進行役が当人なら合図は言わず、当人の反応だけ。ほかにも組があれば、その組は別の人が知らせる。
+ * - 当人の反応：1 組なら 2 人とも、2 組以上なら 1 組につき 1 人（長くしない）。
+ */
+export function mutualPlan(st: ArrowSetup, rd: ArrowRound, v: ArrowVoices, rng: Rng): MutualPlan {
+  const own: ArrowReact[] = [];
+  const tease: ArrowReact[] = [];
+  const parties = new Set<CharId>(rd.mutual.flat());
+  const host = !!rd.mutual.length && !parties.has(st.leader);
+  for (const [a, b] of rd.mutual) {
+    const mine = quietFirst(v, [a, b], rng).filter((id) => canSay(v, id, 'mutual'));
+    // 進行役の組は、進行役の反応を必ず入れる
+    if ([a, b].includes(st.leader)) mine.sort((x, y) => Number(y === st.leader) - Number(x === st.leader));
+    for (const id of mine.slice(0, rd.mutual.length > 1 ? 1 : 2)) own.push({ id, key: 'mutual', a: id === a ? b : a });
+    if (parties.has(st.leader) && ![a, b].includes(st.leader)) {
+      const w = quietFirst(v, [...st.top, ...st.bottom, st.standing], rng).find((id) => !parties.has(id) && canSay(v, id, 'tease') && !tease.some((t) => t.id === id));
+      if (w) tease.push({ id: w, key: 'tease', a, b });
+    }
+  }
+  return { host, own, tease };
+}
+
+/**
+ * 1 問が終わった後のリアクション：男性 1 人・女性 1 人（2 人くらい。全員だと長い）。まだ話していない人から順に回す。
+ * 主人公に選ばれた人は、その性別の番で必ず話す。両思いの当人は別（mutualPlan）なので入れない。teased＝mutualPlan で両思いを知らせた人の分
+ */
+export function reactPlan(s: GameState, st: ArrowSetup, rounds: ArrowRound[], q: number, v: ArrowVoices, rng: Rng, teased: ArrowReact[] = []): ArrowReact[] {
+  const rd = rounds[q];
+  // この問でもう話した人（両思いの当人と、別の組を知らせた人）は入れない
+  const parties = new Set<CharId>([...rd.mutual.flat(), ...teased.map((r) => r.id)]);
+  const out: ArrowReact[] = [];
+  const target = rd.picks.hero ?? null;
+  const all = [...st.top, ...st.bottom, st.standing];
+  const sides = (['m', 'f'] as const).map((g) => all.filter((id): id is NpcId => !!id && id !== 'hero' && !parties.has(id) && genderOf(s, id) === g));
+  // 主人公が選んだ人の側から話す
+  if (target && sides[1].includes(target as NpcId)) sides.reverse();
+  for (const side of sides) {
+    const order = quietFirst(v, side, rng);
+    if (target && order.includes(target as NpcId)) order.sort((x, y) => Number(y === target) - Number(x === target));
+    for (const id of order) {
+      const said = (r: ArrowReact) => out.some((o) => o.key === r.key || (r.key.startsWith('watch') && o.a === r.a && o.b === r.b));
+      const list = reactsOf(st, id, rounds, q, rng).filter((r) => canSay(v, id, r.key) && !(r.key === 'tease' && teased.length));
+      // 同じ種類の台詞が続かないように。両思いの知らせ（tease）は 1 回だけ
+      const r = (id === target && list.find((x) => x.key === 'fromHero')) || list.find((x) => !said(x)) || list.find((x) => x.key !== 'tease');
+      if (!r) continue;
+      out.push(r);
+      break;
+    }
+  }
+  return out;
+}
+
+/** 終わった後の感想：男女 1 人ずつ（話していない人から。進行役は自分の締めがあるので入れない） */
+export function endPlan(s: GameState, st: ArrowSetup, v: ArrowVoices, rng: Rng): ArrowReact[] {
+  const order = quietFirst(v, [...st.top, ...st.bottom, st.standing].filter((id) => id !== st.leader), rng).filter((id) => canSay(v, id, 'end'));
+  return (['m', 'f'] as const).map((g) => order.find((id) => genderOf(s, id) === g)).filter((id): id is NpcId => !!id).map((id) => ({ id, key: 'end' as const }));
+}
+
+/** 台詞の窓の、名前の横に出す「誰の事か」（台詞に名前を入れない代わり） */
+export function arrowAboutText(s: GameState, r: ArrowReact): string {
+  const nm = (x?: CharId) => (x === 'hero' ? s.hero.name : x ? shortName(s, x) : '');
+  switch (r.key) {
+    case 'fromHero': case 'picked': case 'pickedL': return `${nm(r.a)}に選ばれた`;
+    case 'popular': return `${r.n}人に選ばれた`;
+    case 'missed': return `選んだ${nm(r.b)}は、別の人を選んだ`;
+    case 'same': return `${nm(r.a)}と同じく、${nm(r.b)}を選んだ`;
+    case 'watch': case 'watchL': return `${nm(r.a)} → ${nm(r.b)} を見て`;
+    case 'tease': return `${nm(r.a)}と${nm(r.b)}が両思い`;
+    case 'mutual': return `${nm(r.a)}と両思い`;
+    case 'none': return '誰からも選ばれなかった';
+    default: return '';
+  }
+}
+
 /** 2 問の結果をまとめて当てる（友好度・好意・やきもち・記録・団結）。全員の前で選ぶので、片思いの矢印も見えている */
 export function resolveArrow(s: GameState, st: ArrowSetup, rounds: ArrowRound[]): void {
   s.flags[doneKey(st.wing)] = s.day;
@@ -303,8 +436,10 @@ export function resolveArrow(s: GameState, st: ArrowSetup, rounds: ArrowRound[])
 export function declineArrow(s: GameState): void { s.flags[declineKey(s)] = true; }
 
 /** 席の人の台詞（その人の台詞が無ければ null） */
-export function styleLine(id: CharId, k: keyof ArrowStyle['lines']): ArrowLine | null {
+export function styleLine(id: CharId, k: keyof ArrowStyle['lines'], hand = false): ArrowLine | null {
   if (id === 'hero') return null;
+  const alt = hand ? ARROW_DATA.handLines[id as NpcId]?.[k] : null;
+  if (alt) return alt;
   return ARROW_DATA.styles[id as NpcId]?.lines[k] ?? null;
 }
 
