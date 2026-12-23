@@ -16,7 +16,8 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   const SCENES = { lsGain: '.lsv', lsStage: '.lss-stage', lsDead: '.lss-dead', lsFinale: '.rks' };
   const seen = {};
   // 1 秒ほどで閉じる場面（ステージの始まり）は、重い機械では見に行く前に閉じるので、出た事を画面の側で覚える
-  await page.evaluate((sel) => { window.__scenes = {}; new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.matches) for (const [k, q] of Object.entries(sel)) if (n.matches(q) || n.querySelector(q)) window.__scenes[k] = true; }).observe(document.body, { childList: true, subtree: true }); }, SCENES);
+  // 途中の再読み込み（セーブの確認）の後も数え続けるよう、読み込みのたびに仕掛ける
+  await page.addInitScript((sel) => { window.__scenes = {}; new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.matches) for (const [k, q] of Object.entries(sel)) if (n.matches(q) || n.querySelector(q)) window.__scenes[k] = true; }).observe(document, { childList: true, subtree: true }); }, SCENES);
   const scene = async (top) => {
     const sel = SCENES[top]; if (!sel) return false;
     const n = seen[top] = (seen[top] ?? 0) + 1;
