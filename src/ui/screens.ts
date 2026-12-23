@@ -58,6 +58,7 @@ import { isReply, noteTurn, reactionFits } from '../audio/turn';
 import { lineClip, playExprVoice, playHitokoto, playVoice, resetVoiceHistory, setVoiceHero, sourceOf, voiceClip } from '../audio/voice';
 import { hkEmo, hkSlot } from '../npc/hitokotoTier';
 import { twinCall } from '../npc/lineCtx';
+import { twinAlt } from '../npc/heroAlt';
 import { readMs } from './voicetut';
 import { partsVoice, type PartsVoice } from './voiceParts';
 import { introLine } from '../core/introduction';
@@ -231,7 +232,7 @@ const OBSERVER_SCREENS = ['main_arena', 'dining'];
 export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string; cg?: boolean; noBust?: boolean; keepBust?: boolean | string; onSkip?: () => void; plainHk?: boolean; over?: boolean } = {}): Promise<void> {
   if (!lines.length) return Promise.resolve();
   // 双子は、文に入った「〇〇さん」をお互いの呼び方（お姉様・呼び捨て）に直して出す
-  if (getLang() === 'ja') lines = lines.map((l) => (twinOf(l.speaker) ? { ...l, text: twinCall(l.speaker, l.text) } : l));
+  if (getLang() === 'ja') lines = lines.map((l) => (twinOf(l.speaker) ? { ...l, text: twinCall(l.speaker, twinAlt(l.text)) } : l));
   return new Promise((resolve) => {
     let layer: Layer;
     let i = 0;

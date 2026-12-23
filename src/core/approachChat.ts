@@ -13,7 +13,7 @@
  */
 import DATA from '../data/approach_talk.json';
 import HIDDEN_JSON from '../data/npc_hidden.json';
-import { NPC_BY_ID, fillNames, type CharId, type NpcId } from '../data/characters';
+import { NPC_BY_ID, fillNames, twinOf, type CharId, type NpcId } from '../data/characters';
 import { CLOCK, clockMinutes } from './clock';
 import { FRIEND, friendOf, isTrueAlly } from './friendship';
 import { hallWaiting } from './hallwait';
@@ -21,6 +21,7 @@ import { lifeOf } from './life';
 import { mainOf } from './lineup';
 import { Rng } from './rng';
 import { aliveIds, allied, rel, shortName } from './state';
+import { twinGap } from './twins';
 import type { GameState, Info } from './types';
 import { MATCHES } from '../matches/registry';
 import { isWashRoom } from '../world/toilet';
@@ -345,6 +346,8 @@ export function pickTopic(s: GameState, npc: NpcId, dry = false): ChatPick | nul
     if (w.late !== undefined && w.late !== s.day >= 4) return false;
     if (w.minDay && s.day < w.minDay) return false;
     if (w.with && !s.actors[w.with as CharId]?.alive) return false;
+    // 双子がそばにいる話は、2 人が同じ棟にいる間だけ
+    if (w.with && twinOf(npc) === w.with && twinGap(s)) return false;
     return tierOk(s, npc, tp.tier);
   };
   const ofKind = (k: Kind) => all.filter((tp) => tp.kind === k && fits(tp));
