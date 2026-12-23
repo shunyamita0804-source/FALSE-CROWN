@@ -105,7 +105,7 @@ const check = (ok, what) => { console.log(ok ? 'OK ' : 'NG ', what); if (!ok) fa
   await page.waitForTimeout(1500);
   await page.screenshot({ path: OUT + '/m2_sat.png' });
   check(await ev(() => window.__fc.layer().top === 'hallRoom'), '席に座ると会議の画面が開く');
-  check((await offscreen(page, '.cgmt-panel')).length === 0, '会議の画面が画面に収まる');
+  check((await offscreen(page, '.gm-box, .gm-name, .gm-ttl, .gm-tm, .gm-x')).length === 0, '会議の画面が画面に収まる');
   console.log(fails.length ? `NG ${fails.length}` : 'ALL OK');
   await browser.close();
   process.exit(fails.length ? 1 : 0);

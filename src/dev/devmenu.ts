@@ -18,7 +18,7 @@ import { addInfo, learn, newGame, rel, shortName, transfer } from '../core/state
 import { assemblySlot, cinPast, finishAssembly, rememberCinTopics, useNewDay1 } from '../core/day1proto';
 import { joinAlliance, leaveAlliance, makeRequest, sameAlliance } from '../core/bonds';
 import { BG_DEFS, CLUE_KEYS, openLock, recOf, syncClues, type BgWing } from '../story/backgames';
-import { CLUES } from '../story/clues';
+import { CLUES, activeClue } from '../story/clues';
 import type { GameState, Phase } from '../core/types';
 import { devLocks, setDevLocks, type ProductId } from '../app/entitlement';
 import { PLAY_LIMIT_LAST_DAY, devDayLimitOff, setDevDayLimitOff } from '../config/playLimit';
@@ -36,6 +36,8 @@ import { talkOf, todaysTalk } from '../core/talkEvents';
 import { tourKey } from '../core/tour';
 import { tvOf } from '../core/tvshow';
 import { EXTRA_SCENES, sceneMembers, scenesOf } from '../core/lifeScenes';
+import { DRAMA_SCENES } from '../core/drama';
+import { devCast as dramaCast, devDrama } from '../app/drama';
 import { CLOCK } from '../core/clock';
 import { CONFIG, scheduleFor } from '../data/config';
 import { t } from '../i18n/i18n';
@@ -63,6 +65,7 @@ let castForce: string[] | null = null;
 let genderForce: 'm' | 'f' | null = null;
 /** 2026-12-16 の色恋と共同生活の出来事：開発メニューで選んでいる番号 */
 let pairPick = 0;
+let dramaPick = 0;
 function devCast(): { cast?: string[]; castMode?: 'random' | 'default' } {
   if (castForce) return { cast: castForce };
   const v = (() => { try { return localStorage.getItem('fc_dev_cast'); } catch { return null; } })();
@@ -313,6 +316,34 @@ export function devMenu(): Promise<GameState | null> {
       s.flags.devSwap = true;
       done(s);
     };
+    /**
+     * 逆転の鍵と救いの鍵の確認（2026-12-23）。順位発表の直前から：主人公の順位・1 位が救う相手を検証用に決める（前の日は自動対戦）。
+     * use：主人公が最下位で鍵を持つ／both：同じ日に 1 位が別の人を救う（2 人入れ替わる）／waste：1 位が主人公を救おうとする（救いの鍵が消える）
+     * ／drop：主人公は生活棟の最下位で、救いの鍵で落とされる
+     */
+    const reversalCase = async (kind: 'use' | 'both' | 'waste' | 'drop', day = 3) => {
+      for (let i = 0; i < 20; i++) {
+        const s = useNewDay1(fresh());
+        s.phase = 'morning';
+        if (!(await autoAdvance(s, day, 'reward', { free: true }))) continue;
+        const rest = (s.today.mainRanking ?? []).filter((p) => p !== 'hero');
+        const nLiving = rest.length + 1 - scheduleFor(day).prison;
+        const at = kind === 'drop' ? nLiving - 1 : rest.length;
+        const ranking: CharId[] = [...rest.slice(0, at), 'hero', ...rest.slice(at)];
+        s.today.mainRanking = ranking;
+        delete s.today.rescueDay;
+        s.medals = (s.medals ?? []).filter((m) => m.day !== day);
+        ranking.forEach((p, n) => { s.actors[p].house = n < nLiving ? 'living' : 'prison'; });
+        for (const p of ranking) Object.assign(rel(s, ranking[0], p), { like: 0, trust: 0, debt: 0 });
+        const fav = kind === 'waste' ? 'hero' : kind === 'use' ? null : ranking.filter((p) => p !== 'hero').at(-1)!;
+        if (fav) Object.assign(rel(s, ranking[0], fav), { like: 95, trust: 95, debt: 40, hostility: 0 });
+        s.today.rescuePromises = [];
+        s.reversal = { status: 'held', day: Math.max(1, day - 1), wing: 'living' };
+        s.flags.devSwap = true;
+        done(s);
+        return;
+      }
+    };
     /** 任意の施設から開始（DAY1 朝）。検証用に全ての鍵を開けた状態にする */
     const startIn = (roomId: string) => {
       const s = fresh();
@@ -350,7 +381,7 @@ export function devMenu(): Promise<GameState | null> {
     const giveBgClues = (s: GameState, wing: BgWing) => {
       for (const k of CLUE_KEYS) {
         const id = BG_DEFS[wing].clues[k];
-        const c = CLUES.find((x) => x.id === id)!;
+        const c = activeClue(s.flags, CLUES.find((x) => x.id === id)!.event)!;
         if (!s.infos[id]) addInfo(s, { id, kind: 'clue', text: c.text, truth: true, about: [], source: 'world', value: c.value, tags: c.tags });
         learn(s, 'hero', id, 'self', 1);
       }
@@ -663,6 +694,24 @@ export function devMenu(): Promise<GameState | null> {
       c.staged = { day: s.day, key: `${id}:dev`, id, a: m[0], b: m[1], ...(m.length > 2 ? { members: m } : {}), wing: 'living', room, told: true };
       for (const n of m) placeIn(s, n, room);
       placeIn(s, 'hero', room);
+      done(s);
+    };
+    /** 2026-12-23 の揉め事と良い出来事（data/drama_1223.json。app/drama.ts devDrama）：DAY2 の夜、その場面をすぐ始める */
+    const dramaCase = async (id: string, wing: 'living' | 'prison', pick = 0) => {
+      const { sc, need } = dramaCast(id, pick);
+      castForce = [...need, ...POOL_IDS.filter((n) => !need.includes(n))].slice(0, 11);
+      genderForce = sc.when?.hero ?? null;
+      let s: GameState | null = null;
+      try { s = await wingDay2('night', wing); } finally { castForce = null; genderForce = null; }
+      if (!s) return;
+      if (sc.when?.hero) { s.hero.gender = sc.when.hero; setHeroGender(sc.when.hero); }
+      if (sc.time === 'wear') s.phaseLeft = (CLOCK.curfew - (CLOCK.nightwear + 30)) * 1000;
+      s.flags[`arrow:${wing}`] = true;
+      s.flags[`outNight:${s.day}`] = true;
+      const c = scenesOf(s);
+      c.trouble = { day: s.day, npc: need[0], room: 'dining', done: true, told: true };
+      c.staged = { day: s.day, key: 'dev', id: 'dev', a: need[0], b: need[0], wing, room: 'dining', done: true, told: true };
+      devDrama(s, id, pick);
       done(s);
     };
     /** 夜の部屋着（v0.152.0 の歩く小さい絵）：DAY2 の夜、生活棟のリビングと食堂に全員を集める。half＝21:05、浴びた人の半分だけ部屋着／all＝21:40、全員部屋着 */
@@ -979,6 +1028,13 @@ export function devMenu(): Promise<GameState | null> {
               b(`${sc.title ?? sc.id}（${who}${sc.hero ? `・主人公${sc.hero === 'm' ? '男' : '女'}` : ''}${sc.night ? '・夜' : ''}）を始める`, () => void pairCase(sc.id)),
               b('▶', () => { pairPick++; render(); }));
           })(),
+          // 2026-12-23 の揉め事と良い出来事。◀ ▶ で選び、棟を選んで始める
+          (() => {
+            const n = DRAMA_SCENES.length, i = ((dramaPick % n) + n) % n, sc = DRAMA_SCENES[i];
+            const go = (w: 'living' | 'prison') => b(`${sc.id} ${sc.title}${sc.when?.hero ? `（主人公${sc.when.hero === 'm' ? '男' : '女'}）` : ''}${w === 'prison' ? '・奈落棟' : ''}を始める`, () => void dramaCase(sc.id, w));
+            return row(tag('仮'), h('small', { class: 'dim' }, `揉め事と良い出来事 ${i + 1}/${n}`), b('◀', () => { dramaPick--; render(); }),
+              ...(sc.kind === 'visit' || sc.rooms.L ? [go('living')] : []), ...(sc.rooms.P ? [go('prison')] : []), b('▶', () => { dramaPick++; render(); }));
+          })(),
           row(tag('仮'), h('small', { class: 'dim' }, '夜'), b('ナイト・ブラフ', () => void nightCase('bluff')), b('直談判（奈落棟）', () => void nightCase('petition')), b('深夜ラジオ', () => void nightCase('radio')), b('ナイト・ブラフ・代わりの人', () => void nightCase('bluff', true)), b('直談判・代わりの人', () => void nightCase('petition', true)), b('深夜ラジオ・代わりの人', () => void nightCase('radio', true)))),
         // DAY4 ラスト・サバイバル・DAY5 フォールス・ハンドは 2026-12-13 本人の指示で本編入り（docs/ls.md・docs/fh.md）
         sec('【DAY4】', '9人・3チーム（DAY1〜3は自動対戦）', row(tag('正式'), b('ラスト・サバイバル', () => void mainAt(4, 'ls')), h('small', { class: 'dim' }, '旧'), b('四択の回廊（仮）', () => void mainAt(4, 'cq'))),
@@ -1008,6 +1064,10 @@ export function devMenu(): Promise<GameState | null> {
           row(tag('仮'), b('決勝（全体）', () => void mainAt(11, 'fin'))),
           row(h('small', { class: 'dim' }, '1 競技だけ'), b('ヒット＆ブロー', () => void mainAt(11, 'fin', { finOnly: 'hb' })), b('モンスターの盤上戦', () => void mainAt(11, 'fin', { finOnly: 'mon' })), b('直感の早解き勝負', () => void mainAt(11, 'fin', { finOnly: 'rush' }))),
           row(h('small', { class: 'dim' }, '確認用'), b('DAY11 の朝（決勝の日）', () => void startAt(11, 'morning', undefined, undefined, true)))),
+        // 逆転の鍵・救いの鍵・2 つの謎（2026-12-23、docs/reversal_key.md）
+        sec('【鍵と謎】', '逆転の鍵・救いの鍵（その日だけ）・毎大会変わる謎。DAY3 の結果発表から（前の日は自動対戦）',
+          row(tag('正式'), h('small', { class: 'dim' }, '結果発表'), b('鍵：使うと残れる', () => void reversalCase('use')), b('鍵：2 人入れ替わる', () => void reversalCase('both')), b('鍵：救いの鍵が消える', () => void reversalCase('waste')), b('鍵：救いの鍵で落とされた後に使う', () => void reversalCase('drop')), b('DAY9 の 2 位以下（最後の日）', () => void reversalCase('use', 9))),
+          row(tag('正式'), h('small', { class: 'dim' }, '謎'), b('DAY1 朝・遊戯室（手掛かり無し）', () => hiddenCase(1, 'game_room', () => {})), b('DAY2 朝・リビング（生活棟の手掛かり 3 つ）', () => hiddenCase(2, 'dining', (s) => giveBgClues(s, 'living'))), b('DAY3 朝・共同牢（奈落棟の手掛かり 3 つ）', () => hiddenCase(3, 'prison_cells', (s) => giveBgClues(s, 'prison'))))),
         // 2026-12-09 本人：タイトルはメンテナンス中。試遊はここから（本編と同じ流れ）
         sec('【はじめから】', '本編と同じ流れ（参加者登録 → オープニング）。参加者は 15 人の候補から 11 人を抽選',
           row(tag('正式'), button(t('title.new'), () => void newGameCase(), { kind: 'primary', cls: 'dev-new-game' })),

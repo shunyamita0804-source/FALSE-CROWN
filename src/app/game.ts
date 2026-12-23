@@ -64,6 +64,7 @@ import { fastForward, isMealSeat, shareMeal, tickNpcs, type BrainEvent } from '.
 import { consumePledges, recordBetrayal, settlePlans } from '../npc/negotiation';
 import { saveCheckpoint, saveGame, saveMeta, loadMeta, type Meta } from '../save/save';
 import { recordEnding } from '../core/records';
+import { crashed, saveFailed } from './recover';
 import { stopsAfter } from '../config/playLimit';
 import { ARK_ID, ARK_KEYS, arkFlag } from '../matches/ark_places';
 import { QUEST_ID, type QuestState } from '../matches/quest';
@@ -93,6 +94,7 @@ import { afterShow, confessionTick, goukonTick, showHoldAt, showTalk, showTalkDu
 
 /** 夜の大きなイベントが始まる直前か最中。この間は NPC から主人公へ話しかけない */
 const bigEventHold = (): boolean => nightEventHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || washHolding() || tvHolding();
+import { dramaInviteToday } from '../core/drama';
 import { laterTalk, laterTalkDue, lifeSceneTick, troubleScene } from './lifeScenes';
 import { chooseAlarm, knockSleeper, morningTick, wakeToast } from './morning';
 import { nightOutScenes } from './prisonOut';
@@ -702,7 +704,7 @@ function holdForShow(s: GameState, target: number, resume: () => void): boolean 
 
 export function save(): void {
   // 練習卓（ui/practice.ts）は大会の写しで遊ぶので、保存しない
-  if (G.state && !G.state.flags.practiceSandbox) saveGame(G.state);
+  if (G.state && !G.state.flags.practiceSandbox && !saveGame(G.state)) saveFailed();
 }
 
 export function phaseName(p: Phase): string {
@@ -773,6 +775,8 @@ export function onBrainEvent(e: BrainEvent): void {
     void G.ui.talkTo(e.npc, { event: e });
   } else if (e.type === 'invite') {
     if (anyModal() || G.heroBusy || bigEventHold() || heroInWash(s)) return;
+    // その日「部屋に来て」のイベントがある人からは、ふつうの誘いを重ねない（core/drama.ts、2026-12-23 本人）
+    if (dramaInviteToday(s, e.npc)) return;
     Sound.se('notice');
     const npc = e.npc;
     const name = shortName(s, npc);
@@ -1278,6 +1282,8 @@ export async function runGame(): Promise<void> {
       s0.flags.rules = 'v11';
       if (had) await alertDialog(t('v11.title'), t('v11.text'), t('common.next'));
     }
+    // 場面に入ってすぐ（まだ何も始めていない所）で閉じていたセーブも、始めの状態として控える
+    sceneFresh = !!s0 && !s0.match && !s0.gather && s0.flags.phaseKey !== `${s0.day}:${s0.phase}`;
     for (;;) {
       const s = G.state;
       if (!s) break;
@@ -1306,7 +1312,14 @@ export async function runGame(): Promise<void> {
         break;
       }
       keepScene(s);
-      const cont = await step(s);
+      let cont: boolean;
+      try {
+        cont = await step(s);
+      } catch (e) {
+        // 止まったまま何も出ないことがないよう、読み込み直し・場面の始め・タイトルを選べるようにする（app/recover.ts）
+        await crashed(s, e);
+        break;
+      }
       if (!cont) break;
     }
   } finally {

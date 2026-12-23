@@ -1,0 +1,86 @@
+/* パンデミック・アーク：顔のアイコン・2 段の顔・その人の札・頭の上の一言（2026-12-23 本人が決めた見本。大きさは見本の px ÷ 0.54） */
+.arkc-tell.layer,.arkc-heads.layer {inset:0;pointer-events:none;}
+.arkc-tell.layer {z-index:3;}
+.arkc-tell[hidden],.arkc-heads[hidden],.arkc-tell [hidden],.arkc-heads [hidden] {display:none !important;}
+.arkc-tell button {font:inherit;color:inherit;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;}
+.arkc-heads.layer * {pointer-events:none;}
+.arkc-mark-ic {display:inline-flex;width:100%;height:100%;}
+.arkc-mark-ic svg {width:100%;height:100%;display:block;}
+
+/* ふだんはアイコン 1 つ（地図の下・スタンプの上） */
+.arkc-ppl {position:absolute;right:calc(41px + var(--safe-right,0px));top:calc(270px + var(--safe-top,0px));width:107px;height:107px;padding:0;border:0;border-radius:50%;background:radial-gradient(circle at 50% 32%,#34497f,#111b3a 62%,#0a1022);box-shadow:inset 0 0 0 3px #0a1022,0 0 0 4.5px #d8a94a,0 0 0 7px #5a3f12,0 7px 14px rgba(0,0,0,.6);}
+.arkc-ppl.open {background:radial-gradient(circle at 50% 32%,#8a6a25,#3a2a0c 70%);}
+.arkc-ppl > svg {position:absolute;left:19px;top:13px;width:69px;height:51px;}
+.arkc-ppl > b {position:absolute;left:0;right:0;bottom:15px;text-align:center;font-size:23px;line-height:1;color:#ffe9a8;text-shadow:0 2px 3px #000;}
+
+/* 顔 */
+.arkc-fcell {position:relative;display:block;width:76px;height:83px;padding:0;border:0;background:none;}
+.arkc-fcell .fc {position:absolute;left:50%;top:50%;width:66px;height:66px;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 3px #b89a55;}
+.arkc-fcell .fc .face {width:100%;height:100%;border-radius:50%;display:block;overflow:hidden;}
+.arkc-fcell.mate .fc {box-shadow:0 0 0 4.5px #b73a55;}
+.arkc-fcell.m-white .fc {box-shadow:0 0 0 4.5px #f6f0dc;}
+.arkc-fcell.m-black .fc {box-shadow:0 0 0 4.5px #e0525c;}
+.arkc-fcell.you .fc {box-shadow:0 0 0 4.5px #ffdf7c;}
+.arkc-fcell .bdg {position:absolute;right:-3px;top:-1px;width:33px;height:33px;}
+.arkc-fcell.aim .fc::after {content:"";position:absolute;inset:-9px;border:4px dashed #d58bff;border-radius:50%;animation:arkc-spin 5s linear infinite;}
+@keyframes arkc-spin {to {transform:rotate(360deg);}}
+.arkc-fcell.down .fc .face {filter:grayscale(1) brightness(.5);}
+.arkc-fcell.down .fc::before {content:"";position:absolute;z-index:1;inset:0;border-radius:50%;background:linear-gradient(45deg,transparent 46%,#e0525c 46%,#e0525c 54%,transparent 54%);}
+.arkc-fcell.off {opacity:.35;}
+.arkc-fcell:active .fc {filter:brightness(1.35);}
+
+/* 2 段の顔（右上、地図の左） */
+.arkc-faces {position:absolute;right:calc(185px + var(--safe-right,0px));top:calc(81px + var(--safe-top,0px));display:grid;grid-template-columns:repeat(6,76px);padding:5px 8px;background:rgba(13,20,40,.95);border:3px solid #d8b25a;border-radius:14px;box-shadow:0 11px 33px rgba(0,0,0,.6);pointer-events:auto;animation:arkc-pop-in .14s ease-out;}
+.arkc-faces-title {grid-column:1 / -1;text-align:center;font-size:21px;line-height:34px;color:#ffe3a0;}
+.arkc-faces-left {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;}
+.arkc-faces-left b {font-size:28px;line-height:1;color:#ffe08a;}
+.arkc-faces-left small {font-size:17px;line-height:1;color:#cfc8b2;}
+@keyframes arkc-pop-in {from {opacity:0;transform:translateY(-10px);} to {opacity:1;transform:none;}}
+
+/* その人の札 */
+.arkc-card {position:absolute;right:calc(185px + var(--safe-right,0px));top:calc(81px + var(--safe-top,0px));width:474px;box-sizing:border-box;padding:13px;background:rgba(13,20,40,.97);border:3px solid #d8b25a;border-radius:14px;box-shadow:0 11px 33px rgba(0,0,0,.6);color:#f3ead6;pointer-events:auto;animation:arkc-pop-in .14s ease-out;}
+.arkc-card .hd {display:flex;gap:15px;align-items:center;min-height:104px;margin-bottom:11px;}
+.arkc-card .hd .pic {flex:none;width:104px;height:104px;box-sizing:border-box;border-radius:9px;border:2px solid #b89a55;background:#28335c center 12% / 165% auto no-repeat;}
+.arkc-card .hd > div {flex:1;min-width:0;}
+.arkc-card .hd b {display:block;font-size:30px;line-height:1.25;}
+.arkc-card .hd small {display:flex;align-items:center;gap:7px;font-size:20px;line-height:1.35;color:#ffe3a0;}
+.arkc-card .hd small .arkc-mark-ic {width:28px;height:28px;}
+.arkc-card .hd small .none {color:#b9c1da;}
+.arkc-card .hd small.read.black {color:#ff9a9a;}
+.arkc-card .hd small.read.white {color:#c9ecff;}
+.arkc-card .hd .x {align-self:flex-start;width:74px;height:74px;margin:-8px -8px 0 0;border:0;background:none;font-size:40px;line-height:1;color:#e9dfc4;}
+.arkc-card .mk {display:grid;grid-template-columns:repeat(5,1fr);gap:7px;}
+.arkc-card .mk button {height:85px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;background:#202a4c;border:2px solid #55608a;border-radius:11px;font-size:18px;line-height:1.1;letter-spacing:-.02em;white-space:nowrap;}
+.arkc-card .mk .arkc-mark-ic {width:37px;height:37px;}
+.arkc-card .mk [aria-pressed="true"] {background:#4a4021;border-color:#ffd35c;box-shadow:inset 0 0 0 2px #ffd35c;}
+.arkc-card button.hit,.arkc-card button:active {filter:brightness(1.35);}
+.arkc-card .go {display:flex;gap:9px;margin-top:11px;}
+.arkc-card .go button {height:85px;border-radius:11px;font-weight:700;border:2px solid #ffd98a;padding:0 10px;color:#fff;}
+.arkc-card .go .tell {flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:linear-gradient(#a4323d,#7c1f2c);}
+.arkc-card .go .tell b {font-size:24px;line-height:1.2;}
+.arkc-card .go .tell span {display:flex;align-items:center;gap:4px;min-height:30px;font-size:18px;line-height:1;font-weight:400;}
+.arkc-card .go .tell .face {width:30px;height:30px;border-radius:50%;overflow:hidden;}
+.arkc-card .go .off {background:#343a50;border-color:#666e8a;color:#b7bccb;}
+.arkc-card .go .aim {width:156px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:24px;background:linear-gradient(#63309a,#42206c);}
+.arkc-card .go .aim.off {background:#343a50;}
+.arkc-card .go .aim img {width:52px;height:52px;}
+
+/* 話を聞いた・誰かが見つかった時、アイコンの横に 3 秒だけ */
+.arkc-pop {position:absolute;right:calc(165px + var(--safe-right,0px));top:calc(283px + var(--safe-top,0px));height:81px;padding:0 26px 0 6px;display:flex;align-items:center;gap:12px;background:rgba(13,20,40,.96);border:3px solid #ffd98a;border-radius:41px;font-size:23px;font-weight:700;white-space:nowrap;color:#f3ead6;animation:arkc-slide .18s ease-out;}
+.arkc-pop .arkc-fcell {flex:none;width:68px;height:68px;}
+.arkc-pop .arkc-fcell .fc {width:58px;height:58px;}
+@keyframes arkc-slide {from {transform:translateX(30px);opacity:0;} to {transform:none;opacity:1;}}
+
+/* 頭の上：一言・反応・印・狙う輪・聞こえる範囲 */
+.arkc-heads > * {position:absolute;left:0;top:0;}
+.arkc-say {display:flex;align-items:center;gap:13px;min-height:58px;box-sizing:border-box;white-space:nowrap;background:rgba(15,22,46,.96);border:3px solid #ffd98a;border-radius:37px;padding:5px 24px 5px 7px;font-size:24px;line-height:1.3;font-weight:700;color:#fff8e6;filter:drop-shadow(0 6px 11px rgba(0,0,0,.6));}
+.arkc-say.plain {padding-left:24px;}
+.arkc-say .face {width:59px;height:59px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 4px #e0525c;}
+.arkc-say::after {content:"";position:absolute;left:50%;bottom:-13px;margin-left:-11px;border:11px solid transparent;border-top-color:#ffd98a;border-bottom:0;}
+.arkc-react {width:56px;height:56px;box-sizing:border-box;border-radius:50%;display:grid;place-items:center;font:900 36px/1 "Hiragino Sans","Noto Sans JP",sans-serif;border:4px solid #ffd98a;background:#c4323f;color:#fff;}
+.arkc-react.doubt {background:#35518e;}
+.arkc-tagmark {width:32px;height:32px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.7));}
+.arkc-aimring {width:104px;height:52px;box-sizing:border-box;border:5px dashed #d58bff;border-radius:50%;box-shadow:0 0 16px rgba(213,139,255,.7);animation:arkc-aim .7s ease-in-out infinite alternate;}
+@keyframes arkc-aim {from {opacity:.65;} to {opacity:1;}}
+.arkc-ear-ring {box-sizing:border-box;border-radius:50%;background:rgba(255,217,138,.13);border:3px dashed rgba(230,170,70,.95);}
+@media (prefers-reduced-motion:reduce) {.arkc-fcell.aim .fc::after,.arkc-aimring {animation:none;}}

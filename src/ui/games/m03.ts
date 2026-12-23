@@ -15,6 +15,7 @@ import { composeCard } from '../talkcard';
 import { LinkBoard } from '../linkboard';
 import type { MatchUi } from '../matchui';
 import { draftScreen } from './pairdraft';
+import { abyssStand } from './abyssscene';
 
 interface Local {
   boards?: LinkBoard[];
@@ -120,6 +121,7 @@ function resultBox(v: M03View, ui: MatchUi, r: M03Result, roundNo: number): Chil
 }
 
 export function renderM03(v: M03View, ui: MatchUi): { main: Child; side: Child } {
+  abyssStand(ui, v, v.totals);
   const dr = draftScreen(v as never, ui);
   if (dr) return dr;
   const me = v.self as CharId;
@@ -232,10 +234,10 @@ export function renderM03(v: M03View, ui: MatchUi): { main: Child; side: Child }
   const solved = boards.filter((b) => b.complete).length;
   const side = [
     h('div', { class: 'box' }, h('h4', null, t('m03.partner')), v.partner ? L.mate : h('div', { class: 'dim small' }, t('m03.noPartner')),
-      h('div', { class: 'small dim', style: 'margin-top:4px' }, t('m03.pairNote', { n: PAIR_NEED, b: PAIR_BONUS })),
-      h('div', { class: 'small', style: 'margin-top:4px' }, v.clue ? h('span', { class: 'gold' }, t('m03.clueGot', { q: v.clue.puzzle + 1 })) : h('span', { class: 'dim' }, t('m03.clueNone')))),
-    h('div', { class: 'box' }, h('h4', null, t('m03.mine')), h('div', { class: 'row', style: 'gap:8px;align-items:center' }, pips(solved), h('b', null, `${solved * POINTS}`))),
-    h('div', { class: 'box' }, h('h4', null, t('m01.aid')), aidBtn, h('div', { class: 'small dim', style: 'margin-top:4px' }, v.aidUsed ? t('m01.hintUsed') : t('m03.aidOnce'))),
+      v.partner ? h('div', { class: 'small dim', style: 'margin-top:4px' }, t('m03.pairNote', { n: PAIR_NEED, b: PAIR_BONUS })) : null,
+      h('div', { class: 'small', style: 'margin-top:4px' }, v.clue ? h('span', { class: 'gold' }, t('m03.clueGot', { q: v.clue.puzzle + 1 })) : v.partner ? h('span', { class: 'dim' }, t('m03.clueNone')) : null)),
+    // 補助の細かい説明は、押した時の確認の窓にある。ここに書くと順位の欄が見出しだけになる
+    h('div', { class: 'box' }, h('h4', null, t('m03.mine')), h('div', { class: 'row', style: 'gap:8px;align-items:center;margin-bottom:8px' }, pips(solved), h('b', null, `${solved * POINTS}`)), v.aidUsed ? h('div', { class: 'small dim' }, t('m01.hintUsed')) : aidBtn),
     h('div', { class: 'box scroll grow' }, h('h4', null, t('m01.rank')), standings(v, ui, 4)),
   ];
   return { main: [h('div', { class: 'm03-play' }, tabs, boards[cur].el)], side };

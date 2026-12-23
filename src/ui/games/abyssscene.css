@@ -1,0 +1,67 @@
+/* 奈落マッチのラウンド結果と最終結果の全画面（abyssscene.ts、2026-12-23） */
+.aby { position: fixed; inset: 0; box-sizing: border-box; overflow: hidden; color: #f3e9e2; display: flex; align-items: center; justify-content: center; transition: opacity .24s;
+  padding: calc(14px + var(--safe-top)) calc(28px + var(--safe-right)) calc(14px + var(--safe-bottom)) calc(28px + var(--safe-left)); background: radial-gradient(ellipse at 50% 30%, #3a2226 0%, #170d12 58%, #070406 100%); }
+.aby.out { opacity: 0; }
+.aby-stage { width: 100%; display: flex; justify-content: center; }
+.aby h2 { margin: 0; font-size: 38px; letter-spacing: .1em; text-align: center; color: #f0d9a4; }
+
+/* ラウンドの終わり */
+.aby-round { width: 100%; max-width: 1180px; display: flex; flex-direction: column; gap: 22px; }
+.aby-list { --h: 122px; position: relative; height: calc(var(--n) * var(--h)); }
+.aby-row { position: absolute; left: 0; right: 0; top: calc(var(--at) * var(--h)); height: calc(var(--h) - 12px); box-sizing: border-box; display: grid; grid-template-columns: 58px 88px 210px 1fr 110px 110px 140px; gap: 18px; align-items: center; padding: 0 22px;
+  border-radius: 14px; background: rgba(46, 28, 34, 0.94); border: 2px solid rgba(226, 190, 150, 0.28); transition: top .5s cubic-bezier(.5, 0, .2, 1), border-color .3s, background-color .3s; }
+.aby-row.me { background: rgba(92, 70, 30, 0.95); border-color: #e3c27a; z-index: 2; }
+.aby-row img { width: 88px; height: 88px; border-radius: 50%; object-fit: cover; object-position: 50% 8%; display: block; background: #0d0709; }
+.aby-no { font-size: 46px; text-align: center; font-variant-numeric: tabular-nums; }
+.aby-name { font-size: 29px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aby-bar { height: 18px; border-radius: 9px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.aby-bar i { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, #a5702f, #ffd98a); transition: width .45s ease-out; }
+.aby-gain { font-size: 38px; text-align: right; color: #ffe08a; opacity: 0; font-variant-numeric: tabular-nums; }
+.aby-gain.none { color: #a99a94; } .aby-gain.down { color: #ff8f82; }
+.gained .aby-gain { opacity: 1; animation: aby-slam .3s cubic-bezier(.3, 1.4, .5, 1); }
+.aby-sum { font-size: 46px; text-align: right; font-variant-numeric: tabular-nums; }
+.aby-sum.hit { animation: aby-hit .4s cubic-bezier(.3, 1.6, .5, 1); }
+.aby-tag { display: flex; align-items: center; justify-content: center; min-height: 46px; border-radius: 10px; font-size: 21px; font-weight: 800; white-space: nowrap; background: #a8261f; color: #fff; opacity: 0; }
+.tags .aby-tag { opacity: 1; animation: aby-slam .3s cubic-bezier(.3, 1.4, .5, 1); }
+.aby-row.low { border-color: #d5443a; }
+
+/* 競技の終わり */
+.aby-final { display: flex; flex-direction: column; align-items: center; gap: 26px; }
+.aby-cards { display: flex; justify-content: center; gap: 34px; }
+.aby-card { width: 270px; display: flex; flex-direction: column; align-items: center; gap: 10px; transition: opacity .4s, transform .5s; }
+.aby-face { position: relative; width: 270px; height: 330px; border-radius: 18px; overflow: hidden; background: #120a0d; border: 3px solid rgba(226, 190, 150, 0.35); box-sizing: border-box; transition: border-color .4s, box-shadow .4s; }
+.aby-face img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 8%; display: block; filter: brightness(.42); transition: filter .5s; }
+.aby-card.me .aby-face { border-color: #e3c27a; }
+.aby-mark { position: absolute; left: 0; right: 0; bottom: 0; height: 74px; display: flex; align-items: center; justify-content: center; font-size: 38px; letter-spacing: .06em; opacity: 0; background: linear-gradient(180deg, rgba(20, 14, 8, 0), rgba(20, 14, 8, 0.92) 40%); }
+.aby-card .aby-name { font-size: 30px; max-width: 100%; }
+.aby-pts { font-size: 27px; color: #d8c3a6; visibility: hidden; }
+.aby-card.on .aby-pts { visibility: visible; }
+.aby-card.on .aby-mark { opacity: 1; animation: aby-slam .35s cubic-bezier(.3, 1.4, .5, 1); }
+.aby-card.safe .aby-face { border-color: #f0cf83; box-shadow: 0 0 34px rgba(255, 214, 130, 0.35); }
+.aby-card.safe img, .aby-card.even img { filter: none; }
+.aby-card.safe .aby-mark { color: #ffe39a; }
+.aby-card.even .aby-face { border-color: #d9a04a; }
+.aby-card.bottom .aby-face { border-color: #d5443a; box-shadow: 0 0 44px rgba(213, 48, 38, 0.5); }
+.aby-card.bottom img { filter: grayscale(.8) brightness(.62); }
+.aby-card.bottom .aby-mark { color: #fff; background: linear-gradient(180deg, rgba(150, 26, 20, 0), rgba(150, 26, 20, 0.96) 36%); }
+.aby-final.wait .aby-card:not(.hold) { opacity: .4; }
+.aby-card.hold .aby-face { animation: aby-pulse .5s ease-in-out infinite alternate; }
+.aby-final.shut .aby-cards { animation: aby-shake .32s; }
+.aby-note { margin: 0; min-height: 34px; font-size: 25px; color: #f0d9a4; opacity: 0; }
+.aby-final.shut .aby-note { opacity: 1; transition: opacity .4s .3s; }
+
+@keyframes aby-slam { from { opacity: 0; transform: scale(1.9); } }
+@keyframes aby-hit { 40% { transform: scale(1.35); } }
+@keyframes aby-pulse { from { border-color: rgba(226, 190, 150, 0.35); } to { border-color: #ff8a5c; box-shadow: 0 0 36px rgba(255, 120, 70, 0.5); } }
+@keyframes aby-shake { 25% { transform: translate(-8px, 5px); } 50% { transform: translate(7px, -5px); } 75% { transform: translate(-4px, 3px); } }
+
+/* 奈落マッチの準備・選ぶ・結果の画面：文字が鉄格子や壁の柱に重なって読みにくいので、下に板を敷く */
+.match.prison .match-main > :is(.m02-pick, .m02-prep, .m05-pick, .m01-break, .m03-prep, .pd-wrap) { flex: none; width: auto; max-width: 97%; margin: auto; box-sizing: border-box; padding: 20px 30px 22px; border: 2px solid rgba(214, 182, 110, 0.45); border-radius: 16px; background: rgba(9, 13, 32, 0.9); }
+
+/* 21の攻防の「超過」の印は .bust。人物のアップ絵の .bust（縦横比 10:11）と名前が同じで、超過の一言の枠が画面いっぱいに伸びていた */
+.p05-last.bust, .p05-card.bust { aspect-ratio: auto; background-size: auto; background-position: 0 0; }
+
+/* 記憶の盤面：絵の枠の内側の線が、一番上と一番下の行のマスにかぶっていた。枠とマスの間を空ける */
+html[data-ui-assets] .mq-frame > :is(.mq-board, .dq-board) { padding: 7px 5px; }
+/* 21の攻防：手札の「超過 −3」がカードの幅からはみ出さないように */
+.p05-card.bust small { white-space: nowrap; letter-spacing: -.05em; font-size: .7em; }
