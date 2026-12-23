@@ -209,11 +209,29 @@ describe('試合の外とのつながり', () => {
     g.trueAllies = [ids[2]] as never;
     const o = mainOpts(g, 'park') as { rel: Record<string, Record<string, number>>; honest: Record<string, string[]>; bank: Record<string, number> };
     expect(o.rel[ids[0]].hero).toBe(80);
-    expect(o.rel[ids[1]].hero).toBe(5);
+    // 友好度は他人が 0、NPC どうしは他人が 40 から。同じ目盛りに直して渡す
+    expect(o.rel[ids[1]].hero).toBe(43);
+    expect(o.rel.hero[ids[1]]).toBe(43);
     expect(o.rel[ids[2]].hero).toBe(95);
     expect(o.honest[ids[2]]).toEqual(['hero']);
     expect(o.bank.hero).toBe(g.actors.hero.pieces);
     for (const a of ids) for (const b of ids) if (a !== b) { expect(o.rel[a][b]).toBeGreaterThanOrEqual(0); expect(o.rel[a][b]).toBeLessThanOrEqual(100); }
+  });
+  it('友好度が 0 の主人公も、よそよそしい NPC と同じ扱いになる（主人公だけが不利にならない）', () => {
+    let low = 0;
+    const n = 150;
+    for (let i = 0; i < n; i++) {
+      const g = freshState(7000 + i), r = Rng.from(7000 + i);
+      const npc = r.shuffle((Object.keys(g.actors) as CharId[]).filter((p) => p !== 'hero'));
+      for (const p of npc.slice(4)) g.actors[p].alive = false;
+      const ps = r.shuffle(['hero' as CharId, ...npc.slice(0, 4)]);
+      g.friend = Object.fromEntries(npc.map((p) => [p, 0])) as never;
+      const s = PARK.init(ps, Rng.from(i), mainOpts(g, 'park')) as ParkState;
+      auto(s, g, Rng.from(i));
+      if (PARK.ranking(s).flat().indexOf('hero') >= 3) low++;
+    }
+    // 5 人のうち下の 2 人に入るのは、公平なら 40%（直す前は 70% を超えた）
+    expect(low / n).toBeLessThan(0.55);
   });
   it('信じて損をした嘘は信頼を下げ、役に立った話は上げる。1 日に 1 回だけ', () => {
     const s = init(), g = freshState(1), b = s.truth.best.wheel, far = parkFree(s.pub).find((c) => parkDist(c, b) >= 3)!;
