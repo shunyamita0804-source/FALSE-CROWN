@@ -298,7 +298,7 @@ export function openGateMeeting(c: GateMeetCtx): Promise<MeetResult> {
         const n = inGate(g).length, cap = capOf(conf, g), sg = signs.get(g)!;
         const lv = mem.levels?.[g as 'red' | 'blue'];
         sg.classList.toggle('over', n > cap);
-        const kids: Child[] = [h('b', null, gateName(g)), h('i', null, `${ptsOf(conf, g)}${t('cg.ptsUnit')}`), h('i', null, cap === Infinity ? t('cgm.free', { n }) : t(n > cap ? 'cgm.over' : 'cgm.cap', { n, cap })), lv ? h('em', { class: lv }, t(`cgm.lv.${lv}`)) : null];
+        const kids: Child[] = [h('b', null, gateName(g)), h('i', null, `${ptsOf(conf, g)}${t('cg.ptsUnit')}`), h('i', null, cap === Infinity ? t('cgm.free', { n }) : t(n > cap ? 'cgm.over' : 'cgm.cap', { n, cap })), lv && !(lv === 'room' && n >= cap) ? h('em', { class: lv }, t(`cgm.lv.${lv}`)) : null];
         sg.replaceChildren(...(kids.filter(Boolean) as Node[]));
         tb.querySelector(`.gm-mat[data-g=${g}]`)!.classList.toggle('lit', litGate === g);
       }
