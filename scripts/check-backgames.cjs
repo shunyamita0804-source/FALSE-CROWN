@@ -46,18 +46,39 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   const toStudyShelf = async () => {
     await page.evaluate(() => { const { G, sim, rooms } = window.__fc; const s = G.state; const a = s.actors.hero; const d = rooms.dining.doors.find((x) => x.id === 'to_study'); a.pos = { room: 'dining', x: d.tiles[0].x, y: d.tiles[0].y, dir: 'down' }; a.step = undefined; a.path = []; sim.enterDoor(s, a, d); });
     await W(800);
-    await walkHero(3, 6);
+    await walkHero(3, 6, 1);
     await page.evaluate(() => { window.__fc.G.state.actors.hero.pos.dir = 'left'; });
   };
-  const walkHero = async (x, y) => {
-    await page.evaluate(([x, y]) => { const { G, sim } = window.__fc; sim.setPathTo(G.state, G.state.actors.hero, x, y); }, [x, y]);
-    for (let i = 0; i < 80; i++) { await W(200); const m = await page.evaluate(() => { const a = window.__fc.G.state.actors.hero; return !!a.step || (a.path || []).length > 0; }); if (!m) break; }
+  // 着くまで歩く。部屋に入った時に NPC の出来事が始まることがある（抽選）ので、始まったら見終えてから歩き直す
+  // near：目的のマスに NPC が立っている時のために、何マス手前まで着いた事にするか
+  // 目的のマスが扉のマスなら、着いた時に次の部屋へ移る。そこで終わりにする
+  const walkHero = async (x, y, near = 0) => {
+    const from = await page.evaluate(() => window.__fc.G.state.actors.hero.pos.room);
+    for (let i = 0; i < 60; i++) {
+      if (!(await shut())) {
+        const sk = page.getByRole('button', { name: 'スキップ', exact: true });
+        if (await sk.count()) { await sk.last().tap(); await W(400); }
+        await advance(shut, 20);
+      }
+      const at = await page.evaluate(([x, y, from, near]) => {
+        const { G, sim } = window.__fc; const a = G.state.actors.hero;
+        if (a.pos.room !== from) return true;
+        if (a.step || (a.path || []).length) return false;
+        if (Math.abs(a.pos.x - x) + Math.abs(a.pos.y - y) <= near) return true;
+        sim.setPathTo(G.state, a, x, y); return false;
+      }, [x, y, from, near]);
+      if (at) return;
+      await W(200);
+    }
+    throw new Error(`(${x},${y}) に着かない：${JSON.stringify(await page.evaluate(() => window.__fc.G.state.actors.hero.pos))}`);
   };
-  // 書斎の通路の奥の扉から隠し金庫室へ入り、金庫の前まで歩く（2026-11-30 建物担当 secret_vault_v1）
+  // 開いた本棚の奥の扉（奥の壁）まで歩き、隠し金庫室へ入り、金庫の前まで歩く
   const enterVault = async () => {
-    await page.evaluate(() => { const { G, sim, rooms } = window.__fc; const s = G.state; const a = s.actors.hero; const d = rooms.study.doors.find((x) => x.id === 'to_vault'); sim.enterDoor(s, a, d); });
+    const d = await page.evaluate(() => { const t = window.__fc.rooms.study.doors.find((x) => x.id === 'to_vault').tiles; return t[Math.floor(t.length / 2)]; });
+    await walkHero(d.x, d.y);
+    await page.evaluate(() => { const { G, sim, rooms } = window.__fc; const a = G.state.actors.hero; if (a.pos.room === 'study') sim.enterDoor(G.state, a, rooms.study.doors.find((x) => x.id === 'to_vault')); });
     await W(800);
-    await walkHero(10, 5);
+    await walkHero(10, 5, 1);
     await page.evaluate(() => { window.__fc.G.state.actors.hero.pos.dir = 'up'; });
   };
   const tiles = async (xs) => { for (const x of xs) { await page.locator(`.bg-tile[data-tile="${x}"]`).first().tap(); await W(120); } };
@@ -110,7 +131,6 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   await W(2200);
   s = await S();
   check('押すと本棚が開き切る（通路の奥に調べる所が出る）', s.flags.study_shelf_open === true);
-  await walkHero(1, 6);
   await enterVault();
   check('通路の奥の扉から隠し金庫室に入る', (await page.evaluate(() => window.__fc.G.state.actors.hero.pos.room)) === 'secret_vault');
   await inspect('vault_safe');
@@ -144,7 +164,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   s = await S();
   if (s.actors?.hero?.pos?.room !== 'secret_vault' && (await page.evaluate(() => window.__fc.G.state.actors.hero.pos.room)) !== 'secret_vault') {
     if (!s.flags.study_shelf_open) { await toStudyShelf(); await inspect('study_hidden_shelf'); await advance(shut, 4); await W(2200); }
-    await walkHero(1, 6); await enterVault();
+    await enterVault();
   }
   await inspect('vault_safe');
   await advance(async () => (await page.getByRole('button', { name: '腕試しをする' }).count()) > 0, 4);
