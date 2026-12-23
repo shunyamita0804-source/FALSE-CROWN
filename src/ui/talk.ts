@@ -12,6 +12,7 @@ import { addFriend, canTrueAlly, daily, formTrueAlliance, FRIEND, friendOf, isTr
 import { announceUnlocks, friendMeter } from './friendui';
 import { answerQuestion, nextQuestion, skipQuestion } from '../core/chatq';
 import { clockMinutes } from '../core/clock';
+import { jumpVoiceTo, voiceReached } from './voiceParts';
 import { categoryForLine, lineClip, playHitokoto, playLineVoice, playVoice, setVoiceHero, stopVoice, voiceClip, type PlayOpts } from '../audio/voice';
 import { hkEmo, hkGreet, hkSlot } from '../npc/hitokotoTier';
 import { medalIssued, promiseRescue, promised } from '../core/rescue';
@@ -318,15 +319,15 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     const beatQ: Beat[] = [];
     let beatGen = 0;
     let beatRun: Promise<void> | null = null;
-    /** 押すまで待つ（▼ の印）。別の台詞に替わった・会話が閉じた時は false */
-    const waitBeatTap = (gen: number) => new Promise<boolean>((res) => {
+    /** 押すまで待つ（▼ の印）。声が続きの文に入った時は押さなくても進む（'voice'）。別の台詞に替わった・会話が閉じた時は false */
+    const waitBeatTap = (gen: number) => new Promise<boolean | 'voice'>((res) => {
       const mark = h('span', { class: 'dlg-tapnext', 'aria-hidden': 'true' }, '▼');
       text.append(mark);
       const scr = text.closest('.dlg-screen') as HTMLElement | null;
       scr?.classList.add('tapwait');
       let iv = 0;
       let to = 0;
-      const done = (ok: boolean) => { mark.remove(); scr?.classList.remove('tapwait'); document.removeEventListener('pointerup', onUp, true); window.clearInterval(iv); window.clearTimeout(to); res(ok); };
+      const done = (ok: boolean | 'voice') => { mark.remove(); scr?.classList.remove('tapwait'); document.removeEventListener('pointerup', onUp, true); window.clearInterval(iv); window.clearTimeout(to); res(ok); };
       const onUp = (e: Event) => {
         const el = e.target as HTMLElement | null;
         if (!el || el.closest('button, .talk-x, .choose, .overlay:not(.dlg-screen)')) return;
@@ -336,7 +337,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       };
       // 開いたその押し（会話を開いた指を離した時）で進まないように、少しおいてから受け付ける
       to = window.setTimeout(() => { if (!closed) document.addEventListener('pointerup', onUp, true); }, 250);
-      iv = window.setInterval(() => { if (closed || gen !== beatGen) done(false); }, 120);
+      iv = window.setInterval(() => { if (closed || gen !== beatGen) done(false); else if (beatQ.length && voiceReached(beatQ[0].text)) done('voice'); }, 120);
     });
     const showBeat = (b: Beat) => {
       const stage = b.stage || /^[（(]/.test(b.text.trim());
@@ -352,8 +353,11 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         await Promise.resolve();
         while (beatQ.length && !closed) {
           const gen = beatGen;
-          if ((text.textContent ?? '').trim() && !(await waitBeatTap(gen))) break;
+          const by = (text.textContent ?? '').trim() ? await waitBeatTap(gen) : 'voice';
+          if (!by) break;
           if (closed || gen !== beatGen) break;
+          // 押して次の文へ進めたら、前の文の声を止めて、その文の声から鳴らす（2026-12-22 本人「ボイスはそのまま喋る。違和感」）
+          if (by === true) jumpVoiceTo(beatQ[0].text);
           showBeat(beatQ.shift()!);
         }
         beatQ.length = 0;
