@@ -397,6 +397,7 @@ export function monPart(host: Host): Part<MonView> {
       q.se('finCrown'); flash(q, host.box, '#ffd36a', 800, 0.95); shake(q, host.root, 12, 520); burst(q, el, f.x, f.y - 80, { n: 34, r: 380, ms: 1300 });
       await banner(t(ev.side === 0 ? 'fin.mon.e.goalMine' : 'fin.mon.e.goalFoe', { name: host.name(1) }));
     } else if (v.how === 'further' || v.how === 'count' || v.how === 'even') {
+      paintSides(); // 最後の1手が終わった後の「残り0手」にしてから知らせる
       q.se('gong');
       await banner(t('fin.mon.e.count', { n: MON_MOVES }), '', 1500);
       // 2 人の王冠の位置を並べて見せる
