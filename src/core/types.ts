@@ -315,6 +315,12 @@ export interface GameState {
   trueAllies?: import('../data/characters').NpcId[];
   /** 情報の波紋（誰が誰に話したか・あとで戻ってくる場面。core/ripple.ts）。古いセーブには無い */
   ripple?: RippleState;
+  /** 出来事の後、最初に話しかけた時の一言（core/afterline.ts）。古いセーブには無い */
+  /** 友好度が 100 で止まった後にたまる、画面に出さない分（core/friendship.ts bondDepth） */
+  friendOver?: Partial<Record<import('../data/characters').NpcId, number>>;
+  /** 個室の会話の話題（core/topics.ts） */
+  topics?: import('./topics').TopicState;
+  afterLines?: Partial<Record<import('../data/characters').NpcId, import('./afterline').AfterLine>>;
   /** 恋人（core/lover.ts）。古いセーブには無い */
   lover?: import('./lover').LoverState;
   /** 表の付き合い・二股・一途（core/dating.ts）。古いセーブには無い */
