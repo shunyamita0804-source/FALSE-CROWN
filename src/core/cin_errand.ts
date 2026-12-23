@@ -29,7 +29,8 @@ const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 
 /** 型ごとの見込み（足して 1 にしない。上から順に引く）。テストと調整用に外へ出す */
 export function errandChances(p: { honesty: number; scheming: number; greed: number; morality: number; loyalty: number }, trust: number, hasPartner: boolean, honestToAsker: boolean, late: boolean) {
-  if (honestToAsker) return { nobuy: late ? 0.6 : 0, met: 0, lie: 0, quiet: 0, duped: 0.06 };
+  // 原則の人（素直さ 9 以上・約束 8 以上）も、分かっていて違う報告はしない（2026-12-23）
+  if (honestToAsker || (p.honesty >= 90 && p.loyalty >= 80)) return { nobuy: late ? 0.6 : 0, met: 0, lie: 0, quiet: 0, duped: 0.06 };
   return {
     // 締切に追われて戻った時は、本当に買えていないことが多い
     nobuy: late ? 0.6 : 0.04,

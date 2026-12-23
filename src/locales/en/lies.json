@@ -1,0 +1,14 @@
+{
+ "lie.denied": "{a} denied the story about {b}: \"That never happened.\"",
+ "lie.exposed": "It was a lie",
+ "lie.disputed": "Conflicting",
+ "lie.ntcExposed": "A lie",
+ "lie.ntcDisputed": "Conflicting",
+ "lie.ntcText": "Doesn't fit what you know: \"{text}\" (from {name})",
+ "lie.fhDiff": "Said {said}, played {shown}",
+ "lie.fhSame": "Played {shown}, as promised",
+ "lie.fhNone": "Said {said}, but had no duel",
+ "lie.fhTitle": "What they told you",
+ "lie.fhCount": "Played a different color: {n} of {of} times",
+ "lie.denySay": "\"With {name}? That never happened.\""
+}
