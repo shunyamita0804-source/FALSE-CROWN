@@ -9,6 +9,7 @@
  * - trouble:<人>          困りごと（life_scenes.json の troubles）
  * - request:<人>          奈落棟へ移る時の頼みごと（requests）
  * - pair:<出来事の id>    人どうしの出来事（pairs。2〜4 人。出てくる全員の一覧に載る）
+ * - drama:<場面の id>     揉め事と良い出来事（drama_1223.json。部屋へ入った後の場面は、誘いの場面と 1 つに数える）
  * - talk:<id>:<人>        会話イベント（talk_events.json。言い出す人ごとに台詞が違うので人ごとに 1 つ）
  * - night:<人>            夜の館内で会う（night_out.json）
  * - letter:<人>           脱落した人の置き土産の手紙（life_late.json）
@@ -16,12 +17,14 @@
  */
 import lifeData from '../data/life_scenes.json';
 import lifeExtra from '../data/life_scenes_1216.json';
+import gossipData from '../data/gossip_scenes.json';
+import dramaData from '../data/drama_1223.json';
 import talkData from '../data/talk_events.json';
 import nightData from '../data/night_out.json';
 import lateData from '../data/life_late.json';
 import loverData from '../data/lover.json';
 import zukanData from '../data/zukan.json';
-import { POOL_IDS, isSecondCast, type NpcId } from '../data/characters';
+import { POOL_IDS, fillNames, isSecondCast, type NpcId } from '../data/characters';
 
 export type ZukanKind = 'trouble' | 'request' | 'pair' | 'talk' | 'night' | 'letter' | 'lover';
 export interface ZukanEntry {
@@ -48,19 +51,35 @@ const LOVER_PLACE: Record<string, string> = { shower: '恋人とシャワー室�
 
 const membersOf = (p: PairRow): string[] => p.members ?? [p.a ?? '', p.b ?? ''];
 
+interface DramaRow { id: string; kind: string; title: string; when?: { from?: string[] }; with?: Record<string, string>; roles?: Record<string, { by?: string; from?: string[] }> }
+const DRAMA = (dramaData as unknown as { scenes: DramaRow[] }).scenes.filter((x) => x.kind !== 'visit');
+/** 揉め事と良い出来事に載せる人：いつも出る人と、2 人までに決まっている役（相手がその時に決まる役は載せない） */
+function dramaPeople(x: DramaRow): string[] {
+  const role = (r: string): string[] => {
+    if (r.startsWith('npc_')) return [r];
+    const d = x.roles?.[r];
+    return d?.by === 'wv' || (d?.by === 'keep' && x.id[0] === 'W') ? ['npc_03_kurose', 'npc_26_monica'] : d?.from && d.from.length <= 2 ? d.from : [];
+  };
+  return [...new Set([...(x.when?.from ?? []), ...Object.keys(x.with ?? {}), ...(x.roles?.V ? ['V'] : []), ...(x.id[0] === 'W' ? ['npc_24_watt'] : x.id[0] === 'R' ? ['npc_25_rex'] : x.id[0] === 'M' ? ['npc_26_monica'] : [])].flatMap(role))];
+}
+
 /** その人の出来事の一覧（図鑑の並び順：困りごと → 人どうし → 会話 → 夜 → 頼みごと → 手紙 → 恋人） */
 export function zukanEntries(npc: NpcId): ZukanEntry[] {
   const out: ZukanEntry[] = [];
   if (L.troubles[npc]) out.push({ key: `trouble:${npc}`, kind: 'trouble', title: Z.troubles[npc] ?? '困りごと' });
   // 2026-12-16 の出来事（life_scenes_1216.json）も並べる。出る人が違う版（fam）は 1 つにまとめる
   const seen = new Set<string>();
-  for (const p of [...L.pairs, ...X.pairs]) {
+  for (const p of [...L.pairs, ...X.pairs, ...(gossipData as unknown as { pairs: PairRow[] }).pairs]) {
     const m = membersOf(p);
     if (!m.includes(npc)) continue;
     const key = `pair:${p.fam ?? p.id}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({ key, kind: 'pair', title: Z.pairs[p.id] ?? p.title ?? '', with: m.filter((x) => x !== npc) as NpcId[] });
+    out.push({ key, kind: 'pair', title: fillNames(Z.pairs[p.id] ?? p.title ?? ''), with: m.filter((x) => x !== npc) as NpcId[] });
+  }
+  for (const x of DRAMA) {
+    const m = dramaPeople(x);
+    if (m.includes(npc)) out.push({ key: `drama:${x.id}`, kind: 'pair', title: x.title, with: m.filter((n) => n !== npc) as NpcId[] });
   }
   for (const [id, ev] of Object.entries(TALK)) {
     if (ev.lines?.[npc]) out.push({ key: `talk:${id}:${npc}`, kind: 'talk', title: ev.title ?? id });

@@ -11,7 +11,7 @@ import { t } from '../../i18n/i18n';
 import { Sound } from '../../audio/audio';
 import { bagAll, emptyBag, fixBag, itemsOf, LS_CONF, LS_ITEMS, LS_NAME, LS_OPEN, LS_SHARE, LS_STAGES, LS_TODAY, LS_USE, lsItemGain, type Bag, type LsAlarm, type LsDest, type LsEvent, type LsHidden, type LsItem, type LsMove, type LsReason, type LsShare, type LsSlot, type LsView } from '../../matches/ls';
 import { assetUrl } from '../../assets/registry';
-import { button, closeLayer, h, openLayer } from '../dom';
+import { button, h } from '../dom';
 import { face } from '../art';
 import type { MatchUi } from '../matchui';
 import { redButton } from '../redbtn';
@@ -133,41 +133,6 @@ export function gaugeBars(g: { w: number; f: number; r: number; t?: number }, ex
 /** ゲージ4本の値 */
 export type LsG4 = { w: number; f: number; t: number; r: number };
 export const lsG4 = (g: { w: number; f: number; r: number; t?: number }): LsG4 => ({ w: g.w, f: g.f, t: g.t ?? 100, r: g.r });
-/**
- * ゲージの上がり方の大画面（12-15 本人：食べる・飲む・トイレでこっそり・食事・寝た時に、パラメーターがどれだけ上がったか）。
- * 人ごとに前→後の棒が伸び、＋いくつを出す。押すか数秒で閉じる。変わらなかった人・ゲージは出さない
- */
-export function lsShowGain(head: string, rows: { id: CharId; before: LsG4; after: LsG4; note?: string }[], ms = 3200): Promise<void> {
-  const KS = ['w', 'f', 't', 'r'] as const;
-  const list = rows.filter((r) => KS.some((k) => Math.round(r.after[k]) !== Math.round(r.before[k])));
-  if (!list.length) return Promise.resolve();
-  return new Promise((res) => {
-    const fills: [HTMLElement, number][] = [];
-    const card = (r: (typeof list)[number]) => h('div', { class: 'ls-gain-card' },
-      h('div', { class: 'ls-gain-who' }, face(r.id, 'ls-face-m'), h('b', null, shortName(G.state!, r.id)), r.note ? h('small', null, r.note) : null),
-      ...KS.filter((k) => Math.round(r.after[k]) !== Math.round(r.before[k])).map((k) => {
-        const b = Math.max(0, Math.min(100, r.before[k]));
-        const a = Math.max(0, Math.min(100, r.after[k]));
-        const d = Math.round(r.after[k]) - Math.round(r.before[k]);
-        const fill = h('i', { style: `background-image:url("${LS_HUD(`ls_gauge_fill_${k}`)}");clip-path:inset(0 ${100 - b}% 0 0)` });
-        fills.push([fill, a]);
-        return h('div', { class: `ls-g ls-g-${k} ls-gain-row` },
-          h('img', { class: 'ls-g-ic', src: LS_HUD(`ls_gauge_ic_${k}`), alt: t(`ls.g.${k}`) }),
-          h('span', { class: 'ls-gain-k' }, t(`ls.g.${k}`)),
-          h('div', { class: 'ls-g-bar' }, h('i', { class: 'ls-gain-ghost', style: `left:${Math.min(a, b)}%;width:${Math.abs(a - b)}%` }), fill),
-          h('span', { class: 'ls-gain-v' }, `${Math.round(r.before[k])} → `, h('b', null, String(Math.round(r.after[k])))),
-          h('em', { class: d > 0 ? 'up' : 'down' }, d > 0 ? `+${d}` : String(d)));
-      }));
-    let done = false;
-    const close = () => { if (done) return; done = true; closeLayer(layer); res(); };
-    const el = h('div', { class: 'ls-overlay ls-gain-bg', onclick: close }, h('div', { class: 'ls-gain' }, h('h2', null, head), h('div', { class: `ls-gain-list n${list.length}` }, ...list.map(card)), h('small', { class: 'ls-gain-tap' }, t('ls.gain.tap'))));
-    const layer = openLayer(el, { name: 'lsGain', pausesClock: false, onCancel: close });
-    Sound.se(list.some((r) => KS.some((k) => r.after[k] > r.before[k])) ? 'chip' : 'select');
-    window.setTimeout(() => { for (const [f, a] of fills) f.style.clipPath = `inset(0 ${100 - a}% 0 0)`; }, 220);
-    window.setTimeout(close, ms);
-  });
-}
-
 /** 出来事の一行（チームに見えた物だけ） */
 export function eventText(e: LsEvent, name: (id: CharId) => string): string | null {
   const nm = e.who ? name(e.who) : '';

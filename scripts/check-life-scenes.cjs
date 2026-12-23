@@ -135,10 +135,10 @@ const { newPhoneContext } = require('./iphone.cjs');
   });
   await W(700);
   await shot('scenes_09_gather_talk');
-  const giftB = page.getByRole('button', { name: '差し入れを渡す', exact: true });
+  const giftB = page.getByRole('button', { name: /^差し入れを渡す/ }); // 1 つだけの時は「差し入れを渡す（品の名前）」で、選ばずに渡す
   check('集合中の会話に「差し入れを渡す」', (await giftB.count()) > 0);
   const f4 = await page.evaluate(() => window.__fc.G.state.friend.npc_03_kurose);
-  if (await giftB.count()) { await giftB.first().tap(); await W(400); await page.getByRole('button', { name: /ショートケーキ/ }).first().tap(); await W(700); }
+  if (await giftB.count()) { await giftB.first().tap(); await W(1100); }
   const t6 = await body();
   await shot('scenes_10_gather_gift');
   const f5 = await page.evaluate(() => window.__fc.G.state.friend.npc_03_kurose);

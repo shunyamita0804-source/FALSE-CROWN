@@ -116,7 +116,7 @@ const CAST = [...FOUR, 'npc_03_kurose', 'npc_04_mido', 'npc_07_tachibana', 'npc_
     }, { id, a, b, room });
     // 2 人は、主人公が見ていない間に、ゲームの進行が部屋へ移して座らせる
     await page.waitForFunction(([a, b, room]) => [a, b].every((x) => window.__fc.G.state.actors[x].pos.room === room), [a, b, room], { timeout: 40000 }).catch(() => {});
-    await W(400);
+    await W(1500);
     const sat = await page.evaluate(([a, b]) => [a, b].map((x) => window.__fc.G.state.actors[x].seat?.id ?? null), [a, b]);
     await page.evaluate(({ a, room }) => { const { G, sim } = window.__fc; const s = G.state; const p = s.actors[a].pos; sim.placeIn(s, 'hero', room, { x: p.x + 2, y: p.y + 1 }); }, { a, room });
     await W(700);

@@ -8,6 +8,7 @@
  * 段：DAY1 は全員まだ他人行儀（first）、DAY2 からは友好度で cool・mid・close（仲良し段）。行は人ごと → 話し方の順。
  * 台詞は data/wash_events.json（声なし）、流れは app/washEvents.ts。
  */
+import { noteWashOutcome } from './afterEvents';
 import { loverEventDue, loverOf } from './lover';
 import data from '../data/wash_events.json';
 import type { CharId, NpcId } from '../data/characters';
@@ -216,6 +217,7 @@ const key = (s: GameState, p: WashPlan, n: CharId) => `wash:${p.id}:${s.day}:${n
 export function resolveWash(s: GameState, p: WashPlan, pick: string): void {
   markWash(s, p);
   const a = p.a;
+  noteWashOutcome(s, a, p.id, pick);
   const warm = a ? tierOf(s, a) === 'mid' || tierOf(s, a) === 'close' : false;
   switch (p.id) {
     case 'sh_queue':

@@ -144,7 +144,13 @@
     10
    ],
    "note": "{short:npc_24_watt}は{short:npc_03_kurose}の配信を初期から見ている古参ファン。いじめられていた頃の居場所だった。{short:npc_03_kurose}は顔を覚えておらず、近すぎる距離に少し身構える（2026-12-17 本人の決め直しに沿った Claude の仮）"
-  }
+  },
+  {"a": "npc_15_helena", "b": "npc_04_mido", "kind": "bad", "on": true, "like": [-20, 0], "trust": [-12, 0], "wary": [15, 5], "note": "{short:npc_15_helena}には、研究を奪った男の上司と{short:npc_04_mido}が重なって見える（2026-12-23 Claude の仮。案は npc_balance_1217/ の A1）"},
+  {"a": "npc_20_marlene", "b": "npc_04_mido", "kind": "bad", "on": true, "like": [-15, 0], "trust": [-12, 0], "wary": [15, 5], "note": "{short:npc_04_mido}は、{short:npc_20_marlene}の夫の会社を潰した側の経営者を思い出させる（2026-12-23 Claude の仮。案は npc_balance_1217/ の A1）"},
+  {"a": "npc_06_kiryu", "b": "npc_10_kujo", "kind": "bad", "on": true, "like": [-15, -5], "trust": [-12, 0], "wary": [15, 0], "note": "{short:npc_06_kiryu}はゲーマーとしてイカサマを嫌っている（2026-12-23 Claude の仮。案は npc_balance_1217/ の A1）"},
+  {"a": "npc_11_kisaragi", "b": "npc_19_celine", "kind": "bad", "on": true, "like": [-15, -15], "trust": [-8, -8], "wary": [8, 8], "note": "{short:npc_11_kisaragi}は「品がない」、{short:npc_19_celine}は「おばさん」と、互いに張り合っている（2026-12-23 Claude の仮。案は npc_balance_1217/ の A1）"},
+  {"a": "npc_16_yulia", "b": "npc_19_celine", "kind": "bad", "on": true, "like": [-15, -5], "trust": [-10, 0], "wary": [12, 0], "note": "{short:npc_16_yulia}は、男に媚びて取り入るやり方が嫌い（2026-12-23 Claude の仮。案は npc_balance_1217/ の A1）"},
+  {"a": "npc_04_mido", "b": "npc_07_tachibana", "kind": "bad", "on": true, "like": [-12, 0], "trust": [-5, 0], "wary": [0, 5], "note": "{short:npc_04_mido}は、売れない芸人を人前で見下している（2026-12-23 Claude の仮。案は npc_balance_1217/ の A1）"}
  ],
  "voice": {
   "npc_02_kanzaki": {

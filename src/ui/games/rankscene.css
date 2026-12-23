@@ -1,0 +1,33 @@
+/* 競技の終わりの結果発表（rankscene.ts、2026-12-23） */
+.rks { position: fixed; inset: 0; box-sizing: border-box; overflow: hidden; color: #eef3f8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; transition: opacity .24s;
+  padding: calc(18px + var(--safe-top)) calc(30px + var(--safe-right)) calc(18px + var(--safe-bottom)) calc(30px + var(--safe-left)); background: radial-gradient(ellipse at 50% 20%, #26384c 0%, #0c131c 60%, #05080c 100%); }
+.rks.out { opacity: 0; }
+.rks h2 { margin: 0; font-size: 38px; letter-spacing: .08em; color: #f3e3b0; }
+.rks-in { width: 100%; max-width: 1420px; flex: 1; min-height: 0; display: grid; grid-template-columns: 420px 1fr; gap: 26px; align-items: center; }
+.rks-rest { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows), 1fr); grid-template-columns: 1fr 1fr; gap: 12px 18px; }
+.rks-card { position: relative; display: flex; align-items: center; gap: 14px; min-height: 104px; padding: 8px 18px; box-sizing: border-box; border-radius: 14px; background: rgba(40, 56, 74, 0.72); border: 2px solid rgba(190, 214, 236, 0.3); opacity: 0; }
+.rks-card.on { opacity: 1; animation: rks-slide .34s cubic-bezier(.2, 1.2, .4, 1); }
+.rks-card.me { border-color: #e2c57a; box-shadow: 0 0 18px rgba(226, 197, 122, 0.4); }
+.rks-card.dim { background: rgba(48, 30, 34, 0.76); }
+.rks-card.dim img { filter: grayscale(.8) brightness(.7); }
+.rks-n { flex: none; width: 46px; font-size: 42px; text-align: center; font-variant-numeric: tabular-nums; }
+.rks-card img { flex: none; width: 84px; height: 84px; object-fit: cover; object-position: 50% 10%; display: block; border-radius: 12px; background: rgba(0, 0, 0, 0.3); }
+.rks-w { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.rks-w b { font-size: 25px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rks-w small { font-size: 17px; opacity: .82; }
+.rks-card.top { flex-direction: column; justify-content: center; gap: 12px; height: 100%; max-height: 520px; text-align: center; background: linear-gradient(180deg, rgba(96, 78, 34, 0.9), rgba(30, 26, 16, 0.94)); border-color: #e9cf8a; }
+.rks-card.top img { width: 290px; height: 290px; }
+.rks-card.top .rks-n { font-size: 66px; line-height: 1; width: auto; color: #ffe9a8; }
+.rks-card.top .rks-w b { font-size: 36px; }
+.rks-card.top .rks-w small { font-size: 20px; }
+.rks-card.top.on { animation: rks-slam .5s cubic-bezier(.3, 1.4, .5, 1); box-shadow: 0 0 60px rgba(255, 220, 130, 0.45); }
+.rks.wait .rks-rest { opacity: .45; transition: opacity .5s; }
+.rks.champ .rks-rest { opacity: 1; }
+@keyframes rks-slam { from { opacity: 0; transform: scale(1.9); } }
+@keyframes rks-slide { from { opacity: 0; transform: translateX(70px); } }
+/* 10 人を超える時（アセンブルパズルは 12 人）：残りの行を低くして、画面に収める */
+.rks.many { gap: 12px; }
+.rks.many .rks-rest { gap: 10px 16px; }
+.rks.many .rks-rest .rks-card { min-height: 82px; padding: 5px 16px; }
+.rks.many .rks-rest .rks-card img { width: 68px; height: 68px; }
+.rks.many .rks-rest .rks-n { min-width: 1.45em; text-align: center; }

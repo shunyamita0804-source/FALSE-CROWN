@@ -175,13 +175,14 @@ describe('ゲームホール（v4）', () => {
     }
   });
 
-  it('ハイテーブルのグラスは天板の真ん中（台の絵より 12px 上に重ねる。2026-12-03 本人「テーブルの下の方に来てる」）', () => {
+  it('ハイテーブルのグラスは天板の真ん中（グラスの絵は台と同じ幅で、上に 14px だけ高い画布。2026-12-03 本人「テーブルの下の方に来てる」・2026-12-22「もう少し真ん中に」。置き方は scripts/fix-props-1223.py）', () => {
     const props = furnitureOf(R)!.props;
     for (const id of ['hall_lounge_high_table', 'hall_high_table_1', 'hall_high_table_2']) {
       const table = props.find((q) => q.id === id)!;
       const items = props.find((q) => q.id === `${id}_items`)!;
       expect(items.x).toBe(table.x);
-      expect(table.y - items.y).toBe(12);
+      expect(table.y - items.y).toBe(14);
+      expect(items.h).toBe(table.h + 14);
       expect(items.depth).toBeGreaterThan(table.depth);
     }
   });
