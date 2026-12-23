@@ -1,0 +1,3 @@
+// このファイルを Signing.xcconfig という名前で写し、2 行を自分の物に書き換える
+PRODUCT_BUNDLE_IDENTIFIER = com.example.falsecrown
+DEVELOPMENT_TEAM = XXXXXXXXXX
