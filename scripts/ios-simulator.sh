@@ -24,8 +24,16 @@ done
 [ -n "$DEV" ]
 step "入れる"
 limit 300 xcrun simctl install "$DEV" build/Build/Products/Debug-iphonesimulator/App.app
-shots() { for i in $(seq 1 "$2"); do sleep "$3"; limit 20 xcrun simctl io "$DEV" screenshot --type=jpeg "$OUT/$1_$(printf %02d "$i").jpg" >/dev/null 2>&1 || true; done; }
-data() { xcrun simctl get_app_container "$DEV" "$ID" data; }
+save() { echo "$(xcrun simctl get_app_container "$DEV" "$ID" data)/Library/Application Support/SaveData"; }
+# 確認の台本（ios-probe.js）が $2 まで書くのを待ちながら写真を撮る。写真1枚に20秒かかる事があるので枚数は少なく
+watch_app() {
+  for i in $(seq 1 14); do
+    sleep 15
+    limit 30 xcrun simctl io "$DEV" screenshot --type=jpeg "$OUT/$1_$(printf %02d "$i").jpg" >/dev/null 2>&1 || true
+    if grep -q "\"$2\":" "$(save)/probe" 2>/dev/null; then step "$2 まで進んだ"; break; fi
+  done
+  cp -R "$(save)" "$OUT/save_$1"
+}
 # 立ち上がった直後は開く命令が返らない事がある。3回とも駄目なら失敗にする
 open_app() {
   for _ in 1 2 3; do
@@ -37,19 +45,19 @@ open_app() {
 }
 
 open_app
-shots first 24 5
-cp -R "$(data)/Library/Application Support/SaveData" "$OUT/save_first"
+watch_app first done
 xcrun simctl terminate "$DEV" "$ID"
+rm "$(save)/probe"
 open_app
-shots second 8 5
-cp -R "$(data)/Library/Application Support/SaveData" "$OUT/save_second"
+watch_app second screen
 ls -la "$OUT/save_first" "$OUT/save_second"
 echo '--- 1 回目'; cat "$OUT/save_first/probe"; echo
 echo '--- 2 回目'; cat "$OUT/save_second/probe"; echo
 
 # Actions の写真を落とせない所（Claude の作業場所）からも見られるよう、小さくした物をログにも出す
-for n in first_02 first_04 first_08 first_16 first_24 second_03; do
-  sips -Z 900 -s formatOptions 45 "$OUT/$n.jpg" --out "$OUT/small.jpg" >/dev/null 2>&1 && echo "SHOT $n $(base64 -i "$OUT/small.jpg" | tr -d '\n')"
+for f in "$OUT"/first_*.jpg "$OUT"/second_*.jpg; do
+  n=$(basename "$f" .jpg)
+  sips -Z 900 -s formatOptions 45 "$f" --out "$OUT/small.jpg" >/dev/null 2>&1 && echo "SHOT $n $(base64 -i "$OUT/small.jpg" | tr -d '\n')"
 done
 rm -f "$OUT/small.jpg"
 
