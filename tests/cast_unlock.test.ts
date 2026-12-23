@@ -1,3 +1,4 @@
+import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FIRST_LOCKED_IDS, lockedCast, unlocksBy } from '../src/core/castUnlock';
 import { CAST_SIZE, NPC_BY_ID, POOL_IDS, drawCast } from '../src/data/characters';
@@ -53,5 +54,12 @@ describe('1 周目の初回ロック（2026-12-16 本人）', () => {
 
   it('ロックが無い時の抽選は今までと同じ', () => {
     for (let seed = 1; seed < 20; seed++) expect(drawCast(seed, [])).toEqual(drawCast(seed));
+  });
+});
+
+describe('告白の解放は、本人へ直接の告白だけ（2026-12-22 本人）', () => {
+  it('告白部屋で「気になっている人」を答えても解放しない。恋人になってほしいと切り出す所だけが呼ぶ', () => {
+    const calls = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.ts')).filter((f) => readFileSync(`src/${f}`, 'utf8').includes("unlockCastBy('confess')"));
+    expect(calls.map((f) => f.replace(/\\/g, '/'))).toEqual(['app/lover.ts']);
   });
 });
