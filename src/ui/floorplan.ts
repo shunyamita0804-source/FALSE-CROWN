@@ -12,6 +12,7 @@ import { t } from '../i18n/i18n';
 import { Sound } from '../audio/audio';
 import { h, type Child } from './dom';
 import { day12 } from './art';
+import { nbIcon } from './nbicons';
 
 /** 部屋でできること（短い言葉。i18n の map.do.<id>）。無い部屋は通り道 */
 const DO_KEYS = new Set(['living_hallway', 'dining', 'talk_room', 'study', 'game_room', 'main_arena', 'reception', 'meeting_a', 'meeting_b', 'meeting_c', 'prison_cells', 'prison_arena', 'cell_zero']);
@@ -63,7 +64,7 @@ export function renderFloorPlan(s: GameState, rerender: () => void): Child[] {
   const floor = shownFloor ?? floorOfHero(s);
   const heroRoom = s.actors.hero.pos.room;
   const heroFloor = floorOfHero(s);
-  const pills = h('div', { class: 'fp-floors' }, ...FLOORS.map((f) => h('button', { class: `nb-sub${f === floor ? ' on' : ''}`, type: 'button', 'aria-pressed': String(f === floor), onclick: () => { shownFloor = f; Sound.se('page'); rerender(); } }, t(`fp.floor.${f}`), f === heroFloor ? h('i', { class: 'fp-youdot', 'aria-label': t('fp.youHere') }) : null)));
+  const pills = h('div', { class: 'fp-floors' }, ...FLOORS.map((f) => h('button', { class: `nb-sub${f === floor ? ' on' : ''}`, type: 'button', 'aria-pressed': String(f === floor), onclick: () => { shownFloor = f; Sound.se('page'); rerender(); } }, nbIcon(f.toLowerCase() as '3f' | '1f' | 'b1'), h('span', null, t(`fp.stairs.${f}`)), f === heroFloor ? h('i', { class: 'fp-youdot', 'aria-label': t('fp.youHere') }) : null)));
   const rooms = PLAN[floor].filter((p) => p.kind === 'stairs' || p.kind === 'private' || (p.kind === 'pending' ? isPendingLock('pending:entrance') : visible(s, p.id)));
   const shown = new Map(rooms.map((p) => [p.id, p]));
   const cells = rooms.map((p) => {
@@ -71,7 +72,7 @@ export function renderFloorPlan(s: GameState, rerender: () => void): Child[] {
     const style = `left:${pct(x + GAP, COLS)};top:${pct(y + GAP, ROWS)};width:${pct(w - GAP * 2, COLS)};height:${pct(hh - GAP * 2, ROWS)}`;
     if (p.kind === 'stairs') {
       const [dir, to] = p.id.split(':');
-      return h('button', { class: 'fp-room fp-stairs', type: 'button', style, onclick: () => { shownFloor = to as Floor; Sound.se('page'); rerender(); } }, h('b', null, day12('map_stairs', 'fp-ic'), `${dir === 'up' ? '▲' : '▼'} ${t(`fp.floor.${to}`)}`), h('small', null, t('fp.stairs')));
+      return h('button', { class: 'fp-room fp-stairs', type: 'button', style, onclick: () => { shownFloor = to as Floor; Sound.se('page'); rerender(); } }, h('b', null, day12('map_stairs', 'fp-ic'), `${dir === 'up' ? '▲' : '▼'} ${t(`fp.stairs.${to}`)}`), h('small', null, t('fp.stairs')));
     }
     if (p.kind === 'pending') return h('div', { class: 'fp-room fp-pending', style }, h('b', null, t('fp.entrance')), h('small', null, t('fp.pending')));
     const here = inCell(p, heroRoom);
@@ -97,7 +98,7 @@ export function renderFloorPlan(s: GameState, rerender: () => void): Child[] {
     return [h('i', { class: `fp-door ${e.vertical ? 'v' : 'h'}`, style, 'aria-hidden': 'true' })];
   });
   const legend = h('div', { class: 'fp-legend small' }, ...['social', 'rest', 'match', 'talk', 'water'].map((z) => h('span', null, h('i', { class: `z-${z}` }), zoneIc(z), t(`fp.zone.${z}`))), h('span', null, h('i', { class: 'fp-door-key' }), t('fp.door')));
-  return [h('div', { class: 'fp-bar' }, pills, legend), h('div', { class: 'fp-plan' }, ...cells, ...doors)];
+  return [h('div', { class: 'fp-bar' }, pills, floor === 'B1' ? h('span', { class: 'dim small' }, t('fp.b1Note')) : null, legend), h('div', { class: 'fp-plan' }, ...cells, ...doors)];
 }
 
 /**
@@ -113,7 +114,7 @@ export function renderTourPlan(s: GameState, floor: Floor, mark: string[]): HTML
     const style = `left:${pct(x + GAP, COLS)};top:${pct(y + GAP, ROWS)};width:${pct(w - GAP * 2, COLS)};height:${pct(hh - GAP * 2, ROWS)}`;
     if (p.kind === 'stairs') {
       const [dir, to] = p.id.split(':');
-      return h('div', { class: 'fp-room fp-stairs', style }, h('b', null, `${dir === 'up' ? '▲' : '▼'} ${t(`fp.floor.${to}`)}`));
+      return h('div', { class: 'fp-room fp-stairs', style }, h('b', null, `${dir === 'up' ? '▲' : '▼'} ${t(`fp.stairs.${to}`)}`));
     }
     if (p.kind === 'pending') return h('div', { class: 'fp-room fp-pending', style }, h('b', null, t('fp.entrance')));
     const name = p.kind === 'private' ? privateName(p.id) : SHORT[p.id] ? t(SHORT[p.id]) : ROOMS[p.id].name.replace(/^奈落棟 /, '');

@@ -19,6 +19,8 @@ export function setOnTitle(v: boolean): void {
 
 /** タイトルの版の横の表示を埋める */
 export function fillVersionState(el: HTMLElement): void {
+  // iOS のアプリの更新は App Store が行うので、版の確認は出さない
+  if (import.meta.env.VITE_NATIVE) return;
   el.textContent = t('update.checking');
   void checkLatest().then((s) => {
     if (s === 'latest') el.textContent = t('update.latest');

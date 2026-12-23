@@ -1,19 +1,239 @@
 /**
- * DAY10（3 人）のクラウン・マッチ「クラウン・フォート」（id fort）。
- * 【仮の中身】入口（日程・画面・説明・開発メニュー）を先につなぐための置き場所。いまは旧 M10「トライアングル」の決まりでそのまま動く。
- * 砦の本体ができたら、このファイルを丸ごと差し替える（export の名前 FORT は変えない。つなぎ方は docs/late_days.md）。
- * init の opts：priority（同点の時に使うアセンブルパズルの順位）。
+ * DAY10（3 人）のクラウン・マッチ「クラウン・フォート」（id fort、docs/fort.md）。
+ *
+ * 本人の決定（2026-12-22）：
+ * - 3 人が同時に、兵を 6 つの砦へ隠して送る。砦ごとに確定すると、覆いのある馬車が 1 台ずつ走る（0 人でも空の馬車）。
+ * - 全員の配置が終わったら蓋が閉まり、1 つずつ開けて数を比べる。相談では嘘をついてよい。
+ * - 兵の移し替えは 1 人 1 回。馬車の行き先は見えて、人数は見えない。
+ * - 同じ数は打ち消し合い、残った 1 人の勝ち。最後の砦は一番多い人の勝ち。得点 1 位が決勝へ、残り 2 人は奈落棟。
+ * 仮の決め：兵 24 人（全部送りきる）・点は 1〜6・勝ち方の順・0 人では勝てない・勝者なしの点は次の砦へ・配置の間は残りの兵を隠す・
+ * 確定した砦は変えられない・相談は配置の後だけ・総合の同点はアセンブルパズルの順位・競技の中でメダルは使わない。
+ *
+ * NPC（fort_ai.ts）は自分の view（公開の情報・自分の兵・自分が聞いた話）だけで考える。
  */
+import DATA from '../data/fort.json';
+import type { CharId } from '../data/characters';
 import { t } from '../i18n/i18n';
+import { fortAi } from './fort_ai';
 import type { MatchEngine } from './types';
-import { M10, type M10State, type M10View } from './m10';
 
-export type FortState = M10State;
-export type FortView = M10View;
+export const FORT_CONF = DATA;
+export const FORT_N = DATA.approved.forts;
+export const FORT_MEN = DATA.provisional.soldiers;
+export const FORT_POINTS = DATA.provisional.points;
+export type FortRule = 'most' | 'mid';
+export const FORT_RULES = DATA.provisional.rules as FortRule[];
 
-export const FORT: MatchEngine<FortState> = Object.create(M10, {
-  id: { value: 'fort', enumerable: true },
-  name: { get: () => t('eng.fort.name'), enumerable: true },
-  summary: { get: () => t('eng.fort.summary'), enumerable: true },
-  rules: { get: () => [t('fort.stub'), ...M10.rules], enumerable: true },
-});
+/** 頼みごと：その砦へ移さないで・その砦から兵を引いて（どちらも馬車の行き先で守ったかが分かる） */
+export type FortPleaKind = 'stay' | 'leave';
+/** 相談で聞いた・伝えた人数。real はその時の本当の人数（言われた人には見えない） */
+export interface FortClaim { id: number; at: number; by: CharId; to: CharId; fort: number; n: number; real: number; verdict?: 'true' | 'lie' | 'moved' }
+export interface FortAsk { id: number; at: number; from: CharId; to: CharId; fort: number; reply: 'pending' | 'said' | 'hide' }
+export interface FortPlea { id: number; at: number; from: CharId; to: CharId; kind: FortPleaKind; fort: number; reply: 'pending' | 'yes' | 'no'; status: 'open' | 'kept' | 'broken' | 'none' }
+export interface FortMoveLog { by: CharId; at: number; from: number; to: number; n: number }
+export interface FortResult {
+  fort: number; rule: FortRule; n: Record<string, number>;
+  /** 同じ数で打ち消し合った人 */
+  cancel: CharId[];
+  winner: CharId | null;
+  /** この砦に懸かっていた点（前の砦から移った分を含む） */
+  points: number; carried: number;
+  /** 勝者なしの点が消えた（最後の砦） */
+  lost: boolean;
+}
+
+export type FortMove =
+  | { t: 'send'; fort: number; n: number; plan?: number[] }
+  | { t: 'ask'; to: CharId; fort: number }
+  | { t: 'answer'; id: number; n: number | null }
+  | { t: 'tell'; to: CharId; fort: number; n: number }
+  | { t: 'plea'; to: CharId; kind: FortPleaKind; fort: number }
+  | { t: 'reply'; id: number; yes: boolean }
+  | { t: 'move'; from: number; to: number; n: number }
+  | { t: 'ready' };
+
+export interface FortState {
+  players: CharId[]; priority: CharId[];
+  phase: 'place' | 'open' | 'talk' | 'done';
+  /** 画面の時計の区切り */
+  stage: string; serial: number;
+  /** 砦ごとの人数（送る前は null） */
+  men: Record<string, (number | null)[]>;
+  /** NPC が決めた配置の案（自分にだけ見える） */
+  plan: Record<string, number[]>;
+  /** 馬車を出した順（誰が・どの砦へ）。全員に見える */
+  sent: { by: CharId; fort: number }[];
+  moves: FortMoveLog[];
+  asks: FortAsk[]; claims: FortClaim[]; pleas: FortPlea[]; nextId: number;
+  /** 誰が誰に話しかけたか（中身は見えない）。相談ごとに消す */
+  chats: { from: CharId; to: CharId }[];
+  ready: Record<string, boolean>;
+  results: FortResult[]; score: Record<string, number>; carry: number;
+  /** 画面で主人公と遊ぶ時、NPC の手を 1 つずつ見せる。fast の間は待たせない */
+  live: boolean; fast: boolean;
+}
+
+export interface FortView extends Omit<FortState, 'men' | 'plan' | 'priority' | 'moves' | 'claims'> {
+  me: CharId | null;
+  /** 自分の兵 */
+  men: (number | null)[];
+  plan: number[] | null;
+  priority: CharId[];
+  /** 誰がどの砦へ馬車を出したか */
+  arrived: Record<string, boolean[]>;
+  moves: Omit<FortMoveLog, 'n'>[];
+  /** 自分が言った・言われた数だけ（言われた側に本当の人数は見えない） */
+  claims: (Omit<FortClaim, 'real'> & { real?: number })[];
+  opened: number;
+  /** 次に開く砦に懸かる点 */
+  pot: number;
+  /** 移し替えをまだ使える人 */
+  canMove: Record<string, boolean>;
+}
+
+const tick = (s: FortState) => { s.stage = String(++s.serial); };
+const sum = (xs: (number | null)[]) => xs.reduce<number>((a, x) => a + (x ?? 0), 0);
+
+/** 1 つの砦の勝者。同じ数は打ち消し合い、残った 1 人の勝ち。0 人では勝てない */
+export function fortWinner(rule: FortRule, n: Record<string, number>, players: CharId[]): { winner: CharId | null; cancel: CharId[] } {
+  const same = (p: CharId) => players.some((q) => q !== p && n[q] === n[p]);
+  const left = players.filter((p) => !same(p)), cancel = players.filter(same);
+  let w: CharId | null = null;
+  if (left.length === 1) w = left[0];
+  else if (left.length === 3) { const line = [...left].sort((a, b) => n[b] - n[a]); w = rule === 'most' ? line[0] : line[1]; }
+  return { winner: w && n[w] > 0 ? w : null, cancel };
+}
+
+const movable = (s: FortState, p: CharId) => s.results.length >= 1 && s.results.length <= DATA.provisional.moveAfter && !s.moves.some((m) => m.by === p);
+const isInt = (n: unknown, a: number, b: number): n is number => typeof n === 'number' && Number.isInteger(n) && n >= a && n <= b;
+
+function openNext(s: FortState): void {
+  const k = s.results.length, n = Object.fromEntries(s.players.map((p) => [p, s.men[p][k] ?? 0]));
+  const { winner, cancel } = fortWinner(FORT_RULES[k], n, s.players);
+  const points = FORT_POINTS[k] + s.carry, last = k === FORT_N - 1;
+  s.results.push({ fort: k, rule: FORT_RULES[k], n, cancel, winner, points, carried: s.carry, lost: !winner && last });
+  if (winner) { s.score[winner] += points; s.carry = 0; } else s.carry = last ? 0 : points;
+  // 言った数と本当の数。言った後にその砦へ・その砦から馬車を出した時は、嘘とは言い切れない
+  for (const c of s.claims) if (c.fort === k) c.verdict = c.n === n[c.by] ? 'true' : s.moves.some((m) => m.by === c.by && m.at >= c.at && (m.from === k || m.to === k)) && c.n === c.real ? 'moved' : 'lie';
+  for (const q of s.pleas) if (q.fort === k && q.reply === 'yes' && q.status === 'open') q.status = q.kind === 'stay' ? 'kept' : 'broken';
+  s.phase = 'open'; s.ready = {}; tick(s);
+}
+
+function afterOpen(s: FortState): void {
+  if (s.results.length === FORT_N) { s.phase = 'done'; for (const q of s.pleas) if (q.status === 'open') q.status = 'none'; tick(s); return; }
+  s.phase = 'talk'; s.ready = {}; s.chats = []; s.fast = false; tick(s);
+}
+
+function validate(s: FortState, p: CharId, m: FortMove): boolean {
+  if (!m || !s.players.includes(p)) return false;
+  if (s.phase === 'place') {
+    if (m.t !== 'send' || !isInt(m.fort, 0, FORT_N - 1) || s.men[p][m.fort] !== null) return false;
+    const rest = FORT_MEN - sum(s.men[p]);
+    // 24 人は全部送りきる：最後の砦には残り全員が行く
+    return s.men[p].filter((x) => x === null).length === 1 ? m.n === rest : isInt(m.n, 0, rest);
+  }
+  if (s.phase === 'open') return m.t === 'ready' && !s.ready[p];
+  if (s.phase !== 'talk') return false;
+  const at = s.results.length;
+  if (m.t === 'answer') return s.asks.some((a) => a.id === m.id && a.to === p && a.reply === 'pending') && (m.n === null || isInt(m.n, 0, FORT_MEN));
+  if (m.t === 'reply') return s.pleas.some((q) => q.id === m.id && q.to === p && q.reply === 'pending');
+  if (s.ready[p]) return false;
+  if (m.t === 'ready') return true;
+  if (m.t === 'move') return movable(s, p) && isInt(m.from, at, FORT_N - 1) && isInt(m.to, at, FORT_N - 1) && m.from !== m.to && isInt(m.n, 1, s.men[p][m.from] ?? 0);
+  if (m.t !== 'ask' && m.t !== 'tell' && m.t !== 'plea') return false;
+  if (m.to === p || !s.players.includes(m.to) || s.ready[m.to] || !isInt(m.fort, at, FORT_N - 1)) return false;
+  // 返事を待っている間は、同じ人へ続けて話しかけない
+  if ([...s.asks, ...s.pleas].some((a) => a.reply === 'pending' && ((a.from === p && a.to === m.to) || (a.from === m.to && a.to === p)))) return false;
+  if (m.t === 'ask') { const mine = s.asks.filter((a) => a.at === at && a.from === p && a.to === m.to); return mine.length < DATA.provisional.askMax && !mine.some((a) => a.fort === m.fort); }
+  if (m.t === 'tell') return isInt(m.n, 0, FORT_MEN) && !s.claims.some((c) => c.at === at && c.by === p && c.to === m.to && c.fort === m.fort);
+  return (m.kind === 'stay' || m.kind === 'leave') && movable(s, m.to) && !s.pleas.some((q) => q.at === at && q.from === p && q.to === m.to);
+}
+
+export const FORT: MatchEngine<FortState, FortMove, FortView> = {
+  id: 'fort', kind: 'main', minPlayers: 3, maxPlayers: 3,
+  get name() { return t('eng.fort.name'); },
+  get summary() { return t('eng.fort.summary'); },
+  get rules() { return Array.from({ length: 10 }, (_, i) => t(`fort.rules.${i}`)); },
+  init(players, _rng, opts = {}) {
+    return {
+      players: [...players], priority: [...((opts.priority as CharId[] | undefined) ?? players)], phase: 'place', stage: '0', serial: 0,
+      men: Object.fromEntries(players.map((p) => [p, Array<number | null>(FORT_N).fill(null)])), plan: {}, sent: [], moves: [],
+      asks: [], claims: [], pleas: [], nextId: 1, chats: [], ready: {}, results: [], score: Object.fromEntries(players.map((p) => [p, 0])), carry: 0, live: false, fast: false,
+    };
+  },
+  live(s) { s.live = true; },
+  held(s, p) { return s.live && !s.fast && p !== 'hero' && (s.phase === 'place' || s.phase === 'talk'); },
+  /** 締切：残りの NPC は待たせずに終える */
+  unhold(s) { s.fast = true; },
+  pending(s) {
+    if (s.phase === 'place') return s.players.filter((p) => s.men[p].includes(null));
+    if (s.phase === 'open') return s.players.filter((p) => !s.ready[p]);
+    if (s.phase === 'talk') return s.players.filter((p) => !s.ready[p] || s.asks.some((a) => a.to === p && a.reply === 'pending') || s.pleas.some((q) => q.to === p && q.reply === 'pending'));
+    return [];
+  },
+  stage(s) {
+    const P = DATA.provisional, n = s.results.length;
+    if (s.phase === 'place') return { label: t('fort.stage.place'), time: P.placeSec * 1000, deadline: true };
+    if (s.phase === 'open') return { label: t('fort.stage.open', { n }) };
+    if (s.phase === 'talk') return { label: t('fort.stage.talk', { n: n + 1 }), time: P.talkSec * 1000, deadline: true };
+    return { label: t('fort.stage.done') };
+  },
+  validate,
+  defaultMove(s, p) {
+    if (s.phase === 'place') {
+      // 残りの兵を、残りの砦の点に合わせて分ける
+      const left = s.men[p].flatMap((x, k) => (x === null ? [k] : [])), rest = FORT_MEN - sum(s.men[p]), k = left[0];
+      const total = left.reduce((a, j) => a + FORT_POINTS[j], 0);
+      return { t: 'send', fort: k, n: left.length === 1 ? rest : Math.min(rest, Math.round((rest * FORT_POINTS[k]) / total)) };
+    }
+    if (s.phase === 'talk') {
+      const a = s.asks.find((x) => x.to === p && x.reply === 'pending');
+      if (a) return { t: 'answer', id: a.id, n: null };
+      const q = s.pleas.find((x) => x.to === p && x.reply === 'pending');
+      if (q) return { t: 'reply', id: q.id, yes: false };
+    }
+    return { t: 'ready' };
+  },
+  submit(s, p, m) {
+    if (!validate(s, p, m)) throw new Error(`fort: 出せない手 ${p} ${JSON.stringify(m)}`);
+    const at = s.results.length;
+    if (m.t === 'send') {
+      s.men[p][m.fort] = m.n; s.sent.push({ by: p, fort: m.fort });
+      if (m.plan) s.plan[p] = [...m.plan];
+      if (!FORT.pending(s).length) openNext(s);
+      return;
+    }
+    if (m.t === 'ask') { s.asks.push({ id: s.nextId++, at, from: p, to: m.to, fort: m.fort, reply: 'pending' }); s.chats.push({ from: p, to: m.to }); }
+    else if (m.t === 'answer') {
+      const a = s.asks.find((x) => x.id === m.id)!;
+      a.reply = m.n === null ? 'hide' : 'said';
+      if (m.n !== null) s.claims.push({ id: s.nextId++, at, by: p, to: a.from, fort: a.fort, n: m.n, real: s.men[p][a.fort] ?? 0 });
+    } else if (m.t === 'tell') { s.claims.push({ id: s.nextId++, at, by: p, to: m.to, fort: m.fort, n: m.n, real: s.men[p][m.fort] ?? 0 }); s.chats.push({ from: p, to: m.to }); }
+    else if (m.t === 'plea') { s.pleas.push({ id: s.nextId++, at, from: p, to: m.to, kind: m.kind, fort: m.fort, reply: 'pending', status: 'open' }); s.chats.push({ from: p, to: m.to }); }
+    else if (m.t === 'reply') { const q = s.pleas.find((x) => x.id === m.id)!; q.reply = m.yes ? 'yes' : 'no'; if (!m.yes) q.status = 'none'; }
+    else if (m.t === 'move') {
+      s.men[p][m.from]! -= m.n; s.men[p][m.to]! += m.n; s.moves.push({ by: p, at, from: m.from, to: m.to, n: m.n });
+      for (const q of s.pleas) if (q.to === p && q.reply === 'yes' && q.status === 'open') q.status = q.kind === 'stay' ? (m.to === q.fort ? 'broken' : 'kept') : m.from === q.fort ? 'kept' : 'broken';
+    } else s.ready[p] = true;
+    if (!FORT.pending(s).length) { if (s.phase === 'talk') openNext(s); else if (s.phase === 'open') afterOpen(s); }
+  },
+  view(s, p) {
+    const me = p === 'spectator' ? null : p, at = s.results.length;
+    const { men, plan, moves, claims, asks, pleas, ...open } = s;
+    return structuredClone({
+      ...open, me, men: me ? men[me] : Array<number | null>(FORT_N).fill(null), plan: me ? plan[me] ?? null : null,
+      arrived: Object.fromEntries(s.players.map((q) => [q, men[q].map((x) => x !== null)])),
+      moves: moves.map(({ n: _n, ...m }) => m),
+      claims: claims.filter((c) => c.by === me || c.to === me).map(({ real, ...c }) => (c.by === me ? { ...c, real } : c)),
+      asks: asks.filter((a) => a.from === me || a.to === me), pleas: pleas.filter((q) => q.from === me || q.to === me),
+      opened: at, pot: at < FORT_N ? FORT_POINTS[at] + s.carry : 0, canMove: Object.fromEntries(s.players.map((q) => [q, movable(s, q)])),
+    });
+  },
+  ai: fortAi,
+  done: (s) => s.phase === 'done',
+  scores: (s) => ({ ...s.score }) as Partial<Record<CharId, number>>,
+  ranking(s) {
+    const prio = (p: CharId) => { const i = s.priority.indexOf(p); return i < 0 ? 99 : i; };
+    return [...s.players].sort((a, b) => s.score[b] - s.score[a] || prio(a) - prio(b)).map((p) => [p]);
+  },
+};
