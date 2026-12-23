@@ -252,6 +252,22 @@ export function returnToMainVenue(state: GameState): CharId[] {
   return back;
 }
 
+/**
+ * 奈落マッチに出る人が会場（prison_arena）の外にいたら、立ち位置へ戻す（クラウン・マッチの returnToMainVenue と同じ保険）。
+ * 戻した人を返す
+ */
+export function returnToPrisonVenue(state: GameState, players: CharId[]): CharId[] {
+  const spots = ROOMS.prison_arena.spots;
+  const back = players.filter((id) => state.actors[id].alive && state.actors[id].pos.room !== 'prison_arena');
+  for (const id of back) {
+    const line = lineSpot('prison_arena', players, id);
+    placeIn(state, id, 'prison_arena', line ?? spots[players.indexOf(id) % spots.length]);
+    if (line) state.actors[id].pos.dir = 'up';
+    state.actors[id].goal = undefined;
+  }
+  return back;
+}
+
 /** 決勝の日か（最後の 2 人が M11 で戦う日。奈落マッチも夜もなく、その場で大会が終わる） */
 export const isFinalDay = (day: number) => day >= FINAL_DAY;
 
