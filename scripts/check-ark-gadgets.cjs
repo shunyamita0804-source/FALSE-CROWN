@@ -49,7 +49,7 @@ const fs = require("node:fs");
     const roles = ["killer", "killer", "accomplice", "knight"];
     if (roles.includes(o.role)) roles.splice(roles.indexOf(o.role), 1);
     const h = s.p.hero; h.role = o.role; h.alive = true; h.hiddenUntil = 0; h.hideReadyAt = 0; h.using = undefined; h.tellReadyAt = 0; h.aimReadyAt = 0; h.readyAt = 0; h.knows = []; h.reads = {}; h.stunUntil = 0; h.nextStamp = 0; h.passageReadyAt = 0; h.transit = undefined;
-    ids.forEach((id, i) => { const p = s.p[id]; p.alive = true; p.role = roles[i] ?? "citizen"; p.hiddenUntil = 0; p.knows = []; p.using = undefined; p.nextThink = s.t + 1e9; p.shieldUntil = 0; p.goal = undefined; put(id, { x: 6 + (i % 4) * 2, y: 20 + Math.floor(i / 4) * 2 }); });
+    ids.forEach((id, i) => { const p = s.p[id]; p.alive = true; p.role = roles[i] ?? "citizen"; p.hiddenUntil = 0; p.knows = []; p.using = undefined; p.nextThink = s.t + 1e9; p.shieldUntil = p.immuneUntil = 0; p.goal = undefined; put(id, { x: 6 + (i % 4) * 2, y: 20 + Math.floor(i / 4) * 2 }); });
     for (const id of s.players) if (s.p[id].role === "killer") s.p[id].knows = s.players.filter((x) => x !== id && s.p[x].role === "killer");
     put("hero", o.at);
     (o.near ?? []).forEach((q, i) => put(ids[q.i ?? 4 + i], q));
@@ -57,7 +57,8 @@ const fs = require("node:fs");
   }, o);
   const S = (f, a) => page.evaluate(f, a);
   const btn = (k) => page.locator(`.arkc-act[data-act="${k}"]`);
-  const press = async (loc) => { await loc.waitFor({ state: "visible", timeout: 4000 }); const b = await loc.boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); };
+  // 札は秒数が変わるたびに描き直すので、位置が取れるまで待つ
+  const press = async (loc) => { let b = null; for (let i = 0; i < 40 && !b; i++) { b = await loc.boundingBox({ timeout: 1000 }).catch(() => null); if (!b) await ms(100); } await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); };
   try {
     await enter();
     const G = await S(() => window.__arkc.ARKC_GADGETS);

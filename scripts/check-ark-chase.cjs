@@ -194,6 +194,8 @@ const fs = require("node:fs");
     const target = await page.evaluate(() => {
       const { G } = window.__fc, s = G.state.match.state;
       s.p.hero.readyAt = 0;
+      // NPC がワクチンや試作抗体で守られていると、感染は正しく防がれてしまう
+      for (const id of s.players) { s.p[id].shieldUntil = 0; s.p[id].immuneUntil = 0; }
       const t = s.players.find((id) => id !== "hero" && s.p[id].alive && s.p[id].role === "citizen");
       return t;
     });
@@ -239,7 +241,7 @@ const fs = require("node:fs");
       const s = window.__fc.G.state.match.state, A = window.__arkc;
       s.p.hero.role = "citizen";
       const k = s.players.find((id) => id !== "hero" && s.p[id].role === "killer" && s.p[id].alive);
-      s.p[k].pos = { ...s.p.hero.pos }; s.p[k].readyAt = 0; s.p.hero.shieldUntil = 0; s.p.hero.hiddenUntil = 0;
+      s.p[k].pos = { ...s.p.hero.pos }; s.p[k].readyAt = 0; s.p.hero.shieldUntil = 0; s.p.hero.immuneUntil = 0; s.p.hero.hiddenUntil = 0;
       A.arkcAct(s, k, { t: "infect", target: "hero" });
     });
     await page.waitForTimeout(1200);
