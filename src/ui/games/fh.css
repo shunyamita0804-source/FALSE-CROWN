@@ -339,3 +339,7 @@ button.fh-card:active { transform: scale(0.96); }
   .fh .fh-talk .fh-hand .fh-card.big { width: 104px; height: 152px; }
   .fh .fh-talk .fh-mine { gap: 6px; padding-top: 6px; padding-bottom: 6px; }
 }
+
+/* 開示の後のまとめに置く「言った色と出した色」（fhsaid.ts） */
+.fh-opp-info .fh-saidone { font-size: 18px; flex-wrap: wrap; }
+.fh-after .fh-saidlist { font-size: 17px; }

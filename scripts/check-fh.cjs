@@ -47,6 +47,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
         await page.waitForTimeout(250);
         const bad = await offscreen(page, `${sel} :is(h2,b,small,img,span,em,.fhs-card,.fhs-line,.rks-card)`);
         check(`全画面「${kind}」が画面の中`, !bad.length, bad.slice(0, 3).join(' | '));
+        if (kind === 'fhRevealduel' && c === 1) { const said = page.locator('.fhs-said .fh-saidone.off'); check('言った色と違う札を出した事が、めくった後に出る', await said.isVisible().catch(() => false), await said.innerText().catch(() => '')); }
         await shot(`s_${kind}_${c}`);
       }
     }
@@ -205,6 +206,12 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     check('正式な札の絵が読み込める（25 枚）・札に色の文字と「FH」が出ない', !art.bad.length && /fh_card_red/.test(art.bg) && art.nameW <= 1 && art.back === '', JSON.stringify(art));
     bad = await offscreen(page, '.fh-arena-row, .fh-pickarea .fh-card, .fh-lock, .fh-side .fh-row');
     check('対戦画面の札・ボタン・順位が画面の中', !bad.length, bad.slice(0, 3).join(' | '));
+    // 相手が「出さない色」を言っていた事にして、言った色と出した色の並びを見る（約束がある組では出ないので外す）
+    await page.evaluate(() => {
+      const st = window.__fc.G.state.match.state, b = st.pairs.find((x) => x.a === 'hero' || x.b === 'hero'), q = b.a === 'hero' ? b.b : b.a;
+      st.deals = st.deals.filter((d) => d.round !== st.round); st.pick[q] ??= 'red';
+      st.claims.push({ round: st.round, from: q, to: 'hero', color: ['red', 'blue', 'green'].find((c) => c !== st.pick[q]), asked: true });
+    });
     // 締切まで待つ（数秒早める）：めくる
     await page.evaluate(() => { window.__fcSlot.stageLeft = 600; });
     await page.waitForTimeout(900);

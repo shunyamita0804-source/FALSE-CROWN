@@ -86,6 +86,7 @@
 .fhs-deal.kept { background: rgba(40, 90, 64, 0.95); border: 2px solid #8fe0b0; color: #dcffe8; }
 .fhs-deal.broken { background: rgba(130, 24, 20, 0.96); border: 2px solid #ff8f80; color: #ffe3dc; }
 .fhs-said:empty { display: none; }
+.fhs-said .fh-saidone { font-size: 26px; gap: 14px; padding: 10px 24px; border-radius: 12px; white-space: nowrap; }
 .fhs-duel.r-lose.judged { animation: fhs-shake .45s; }
 .fhs-duel.r-win.judged .fhs-row.me .fhs-card { transform: translateY(-34px) scale(1.12); }
 .fhs-duel.r-lose.judged .fhs-row.opp .fhs-card { transform: translateY(34px) scale(1.12); }
