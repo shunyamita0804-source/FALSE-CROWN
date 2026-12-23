@@ -72,7 +72,7 @@
 .fhs-gain { font-size: 58px; line-height: 1.05; font-weight: 800; color: #ffe08a; text-shadow: 0 0 22px rgba(255, 210, 90, 0.7); white-space: nowrap; opacity: 0; }
 .fhs-gain.none { font-size: 32px; color: #a99f8c; text-shadow: none; }
 .gained .fhs-gain { opacity: 1; animation: fhs-slam .36s cubic-bezier(.3, 1.5, .5, 1); }
-.fhs-line { font-size: 26px; line-height: 1.4; padding: 12px 24px; border-radius: 6px 22px 22px 22px; background: #f6eeda; color: #22190c; max-width: 590px; opacity: 0; text-wrap: balance; }
+.fhs-line { font-size: 24px; line-height: 1.4; padding: 12px 24px; border-radius: 6px 22px 22px 22px; background: #f6eeda; color: #22190c; white-space: nowrap; opacity: 0; }
 .told .fhs-line { opacity: 1; animation: fhs-rise .3s ease-out; }
 .fhs-mid { position: relative; z-index: 2; min-height: 96px; display: flex; align-items: center; justify-content: center; gap: 22px; background: url('/assets/ui/fh/fh_vs_line.webp') center / 1300px 52px no-repeat; }
 .fhs-wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 26px; color: #cdb88e; }
