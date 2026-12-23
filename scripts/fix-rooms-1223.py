@@ -9,7 +9,7 @@ hall  … ゲームホール。右奥の角の明かりが半分ずれて二重�
         左奥の角（きれいな方）の左右反転で描き直す。
 living … リビングの左の奥の壁。額絵が 2 枚重なっていたのを 1 枚にすると見える、壁の色の違う四角をまわりの壁になじませる。
 """
-import io, os, subprocess, sys
+import importlib.util, io, os, subprocess, sys, tempfile
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
@@ -26,7 +26,17 @@ def original(rel):
 
 
 def scene(im, rel):
-    im.save(os.path.join(ASSETS, rel), 'WEBP', quality=95, alpha_quality=100, method=6)
+    """縮め方は scripts/shrink-scenes.py と同じ（細い金の線の色を守る）"""
+    spec = importlib.util.spec_from_file_location('shrink_scenes', os.path.join(ROOT, 'scripts', 'shrink-scenes.py'))
+    shrink = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(shrink)
+    shrink.install_sharp()
+    with tempfile.TemporaryDirectory() as d:
+        png = os.path.join(d, 'scene.png')
+        im.save(png, compress_level=1)
+        data = shrink.encode_scene(png)
+    with open(os.path.join(ASSETS, rel), 'wb') as f:
+        f.write(data)
 
 
 def polygon(size, pts, feather=0, scale=4):
