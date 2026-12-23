@@ -161,7 +161,7 @@ body.touch .book .nb-sub.nbr-more { min-width: 172px; padding: 0 18px; border-co
 .it-slot.on .it-box { outline: 4px solid var(--gold2); outline-offset: 3px; }
 .it-slot:focus-visible { outline: none; }
 .it-slot:focus-visible .it-box { outline: 4px solid #fff; outline-offset: 3px; }
-.it-name { max-width: 100%; min-height: 2.5em; margin-top: 4px; font-size: 0.88em; line-height: 1.25; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
+.it-name { width: calc(100% + 12px); margin-inline: -6px; min-height: 2.5em; margin-top: 4px; font-size: 0.86em; line-height: 1.25; letter-spacing: 0; text-align: center; overflow-wrap: anywhere; }
 .it-slot.on .it-name { color: var(--gold2); font-weight: 700; }
 .it-n { position: absolute; right: -8px; bottom: -8px; min-width: 46px; height: 42px; box-sizing: border-box; padding: 0 8px; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 1.05em; line-height: 1; color: #14110a; background: var(--gold2); border: 3px solid #10172f; border-radius: 21px; font-variant-numeric: tabular-nums; }
 .it-mark { position: absolute; left: -6px; top: -8px; padding: 5px 9px; font-style: normal; font-size: 0.72em; font-weight: 700; line-height: 1; color: #fff; background: #b8414b; border: 2px solid #10172f; border-radius: 12px; }
@@ -183,6 +183,7 @@ body.touch .book .nb-sub.nbr-more { min-width: 172px; padding: 0 18px; border-co
 .it-stat .piece { line-height: 1; }
 /* 語の途中で折り返さない（使える環境だけ） */
 .it-detail, .it-name, .nbr-body, .book .logline, .nb-info { word-break: auto-phrase; text-wrap: pretty; }
+.it-name { text-wrap: balance; }
 .it-detail .item-medal { padding: 8px 12px; border-radius: 10px; background: rgba(255,255,255,0.05); box-shadow: none; }
 .it-detail .item-medal.held { box-shadow: inset 0 0 0 2px var(--gold2); }
 .it-detail .item-medal .tag { margin-left: 10px; }
@@ -211,7 +212,8 @@ html[data-ui-assets~="panel/hud"] .hud-band .hud-menu .btn.hud-book { padding-le
 html[data-ui-assets~="panel/hud"] .hud-band .hud-menu .btn.hud-book { box-sizing: border-box; min-height: 0; height: 60px; }
 /* 未読の数がベルの絵を隠していた。右上のふちに小さく出す */
 .hud-band .ntc-btn > span { position: static; }
-.hud-band .ntc-badge { top: -4px; right: -4px; min-width: 26px; height: 26px; padding: 0 5px; line-height: 26px; font-size: 0.85em; box-shadow: 0 0 0 2px #0c1228; }
+/* 位置の基準はボタンの枠の内側（約 22px 四方）なので、大きめに外へ出す */
+.hud-band .ntc-badge { box-sizing: border-box; top: -20px; right: -24px; min-width: 28px; height: 28px; padding: 0 6px; line-height: 28px; font-size: 0.85em; box-shadow: 0 0 0 2px #0c1228; }
 .hud-cell.has-sub > .ic, .hud-cell.has-sub > .hud-room { display: none; }
 .hud-match-sub { font-size: 0.9em; color: var(--ivory); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hud-band .hud-match .strat-slot { font-size: 0.84em; }

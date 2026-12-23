@@ -38,9 +38,11 @@ const TITLES = {
   }
   const back = await page.evaluate(() => { window.__fc.G.ui.hudMatch(null); return { sub: !!document.querySelector('.hud-match-sub'), room: document.querySelector('.hud-room').offsetWidth > 0 }; });
   check('競技が終わると、部屋の名前に戻る', !back.sub && back.room);
-  await page.evaluate(() => { const b = document.querySelector('.ntc-badge'); b.style.display = ''; b.textContent = '12'; });
-  const bell = await page.evaluate(() => { const i = document.querySelector('.ntc-btn img').getBoundingClientRect(), b = document.querySelector('.ntc-badge').getBoundingClientRect(); const w = Math.max(0, Math.min(i.right, b.right) - Math.max(i.left, b.left)), h = Math.max(0, Math.min(i.bottom, b.bottom) - Math.max(i.top, b.top)); const n = document.querySelector('.hud-book .ic').getBoundingClientRect(); return { size: i.height, cover: (w * h) / (i.width * i.height), book: n.height }; });
-  check('ベルと手帳の印が 22px 以上で、未読の数がベルを隠さない', bell.size >= 28 && bell.book >= 22 && bell.cover < 0.25, JSON.stringify(bell));
+  // 未読の数は毎コマ書き直されるので、出すのと測るのを同じ1回で行う
+  const bell = await page.evaluate(() => { const g = document.querySelector('.ntc-badge'); g.style.display = ''; g.textContent = '12'; const i = document.querySelector('.ntc-btn img').getBoundingClientRect(), b = document.querySelector('.ntc-badge').getBoundingClientRect(); const w = Math.max(0, Math.min(i.right, b.right) - Math.max(i.left, b.left)), h = Math.max(0, Math.min(i.bottom, b.bottom) - Math.max(i.top, b.top)); const n = document.querySelector('.hud-book .ic').getBoundingClientRect(); return { size: i.height, badge: b.width, cover: (w * h) / (i.width * i.height), book: n.height }; });
+  check('ベルと手帳の印が 22px 以上で、未読の数がベルを隠さない', bell.size >= 28 && bell.book >= 22 && bell.badge > 8 && bell.cover < 0.25, JSON.stringify(bell));
+  // 実際に出ている所も撮る（描き直しを止めて）
+  await page.evaluate(() => { const g = document.querySelector('.ntc-badge'); const c = g.cloneNode(true); c.style.display = ''; c.textContent = '12'; g.after(c); });
   await shot('bell');
   check('ページのエラーなし', !errs.length, errs.slice(0, 2).join(' | '));
   await browser.close();
