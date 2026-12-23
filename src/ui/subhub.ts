@@ -38,7 +38,7 @@ const rewardKey = (id: string, day: number) => `sub:${id}:${day}`;
 function nextHint(): string | null {
   const s = G.state!;
   for (const c of CLUES) {
-    if (activeClue(s.flags, c.event) !== c || knows(s, 'hero', c.id) || (c.fromDay && s.day < c.fromDay)) continue;
+    if (activeClue(s.flags, c.event)?.id !== c.id || knows(s, 'hero', c.id) || (c.fromDay && s.day < c.fromDay)) continue;
     const room = ROOM_IDS.find((r) => ROOMS[r].inspects?.some((i) => i.event === c.event));
     if (!room || s.flags[`hint:${c.id}`]) continue;
     s.flags[`hint:${c.id}`] = true;

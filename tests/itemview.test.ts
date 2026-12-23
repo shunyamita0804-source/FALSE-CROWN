@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { medalsOf, pieceLedger } from '../src/core/itemview';
+import { medalsOf, pieceLedger, reversalOf } from '../src/core/itemview';
 import { applyRescue, forgoRescue, issueMedal, provisional, startRescueDay } from '../src/core/rescue';
 import { aliveIds, transfer } from '../src/core/state';
 import { applyMainResult, endDay } from '../src/core/tournament';
@@ -66,7 +66,7 @@ describe('手帳「アイテム」：メダルの出入り', () => {
 });
 
 describe('手帳「アイテム」：救いの鍵', () => {
-  it('使えば使用済み、使わなければ持ち越して所持中、DAY 9 を過ぎると失効', () => {
+  it('使えば使用済み、使わなければその日のうちに失効', () => {
     const s = freshState(7);
     expect(medalsOf(s)).toEqual([]);
     applyMainResult(s, heroFirst(s), {});
@@ -76,22 +76,18 @@ describe('手帳「アイテム」：救いの鍵', () => {
     applyRescue(s, 'hero', target);
     expect(medalsOf(s)[0]).toMatchObject({ day: 1, status: 'used', usedDay: 1, target });
     endDay(s);
-    // 2 日目も 1 位。今度は使わない：持ち越す
+    // 2 日目も 1 位。今度は使わない
     applyMainResult(s, heroFirst(s), {});
     startRescueDay(s);
     forgoRescue(s, 'hero');
-    endDay(s);
-    expect(medalsOf(s).map((m) => [m.day, m.status])).toEqual([[2, 'held'], [1, 'used']]);
-    // DAY 9 の結果発表で使わなければ失効
-    s.day = 9;
-    applyMainResult(s, [...aliveIds(s).filter((p) => p !== 'hero'), 'hero'], {});
-    startRescueDay(s);
-    expect(medalsOf(s).find((m) => m.day === 2)!.status).toBe('held');
-    while (s.today.rescueDay && !s.today.rescueDay.done) {
-      const d = s.today.rescueDay;
-      forgoRescue(s, d.order.find((id) => !d.acted.includes(id))!);
-    }
-    expect(medalsOf(s).find((m) => m.day === 2)!.status).toBe('unused');
+    expect(medalsOf(s).map((m) => [m.day, m.status])).toEqual([[2, 'unused'], [1, 'used']]);
+  });
+
+  it('前の版で持ち越していた救いの鍵は、日をまたいだら失効と出す', () => {
+    const s = freshState(7);
+    s.day = 3;
+    s.medals = [{ day: 2, holder: 'hero', status: 'held' }];
+    expect(medalsOf(s)[0].status).toBe('unused');
   });
 
   it('脱落した人の救いの鍵は失った扱い', () => {
@@ -109,5 +105,18 @@ describe('手帳「アイテム」：救いの鍵', () => {
     issueMedal(s);
     expect(medalsOf(s)).toEqual([]);
     expect(medalsOf(s, ranking[0])).toHaveLength(1);
+  });
+});
+
+describe('手帳「アイテム」：逆転の鍵', () => {
+  it('手に入れる前は null。持っている・使った・失効、脱落したら失った扱い', () => {
+    const s = freshState(7);
+    expect(reversalOf(s)).toBeNull();
+    s.reversal = { status: 'held', day: 2, wing: 'prison' };
+    expect(reversalOf(s)).toMatchObject({ view: 'held', wing: 'prison' });
+    s.actors.hero.alive = false;
+    expect(reversalOf(s)!.view).toBe('lost');
+    s.reversal = { status: 'expired', day: 2, wing: 'prison' };
+    expect(reversalOf(s)!.view).toBe('expired');
   });
 });
