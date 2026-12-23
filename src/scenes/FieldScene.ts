@@ -13,6 +13,7 @@ import Phaser from 'phaser';
 import { G } from '../app/game';
 import { arrivalName } from '../app/arrival';
 import { splitSentences, unquote } from '../ui/lineSeq';
+import { placeBubble, wrapBubble, type Avoid } from './bubbleFit';
 import { isMeetingRoom } from '../world/meeting';
 import { assetFile, availableAssets, bodyScale, CHAR_FOOT, CHAR_H, CHAR_SCALE, CHAR_W, charFolder, isHeroJobFolder, TILE } from '../assets/registry';
 import { SHEET_KEY } from './BootScene';
@@ -96,6 +97,10 @@ interface ActorView {
   plate?: Phaser.GameObjects.NineSlice;
   /** 「…」の吹き出しの正式素材（UI 第5便 v2 conversation_bubble_light）。文字の吹き出しの代わりに出す */
   bubbleImg?: Phaser.GameObjects.Image;
+  /** 文字の吹き出しの、話している人を指すしっぽ */
+  tail?: Phaser.GameObjects.Graphics;
+  /** 吹き出しをほかの人からずらした量（同じ文の間は動かしすぎない。scenes/bubbleFit.ts） */
+  bubbleOff?: { text: string; dx: number; dy: number };
   /** 歩き始めてから進んだ距離（px）。歩行のコマ送りに使う */
   dist: number;
   /** 止まってからの経過時間（ms） */
@@ -150,7 +155,8 @@ interface SneakArt {
  * 出ている時間を文の長さで分け、順に切り替える。長く出し続ける吹き出しは 1 文あたり 2.2 秒以上で進めて最後の文で止める
  */
 const bubbleSeen = new WeakMap<object, number>();
-function bubbleNow(b: { text: string; from?: number; until: number }, now: number): string {
+const bubbleNow = (b: { text: string; from?: number; until: number }, now: number): string => wrapBubble(bubbleSentence(b, now));
+function bubbleSentence(b: { text: string; from?: number; until: number }, now: number): string {
   if (b.text.startsWith('§')) return b.text;
   // 頭の上の吹き出しは、それだけで台詞と分かるので外側の「」は付けない（ほかの吹き出しと形をそろえる）
   const text = unquote(b.text);
@@ -820,7 +826,7 @@ export class FieldScene extends Phaser.Scene {
     for (const k of this.roomTextures) if (this.textures.exists(k)) this.textures.remove(k);
     this.roomTextures = [];
     for (const v of this.actors.values()) {
-      v.shadow.destroy(); v.sprite.destroy(); v.over?.destroy(); v.label.destroy(); v.plate?.destroy(); v.bubbleImg?.destroy(); v.bubble.destroy(); v.comp?.destroy(); v.ally?.destroy(); v.allyImg?.destroy(); v.foeImg?.destroy();
+      v.shadow.destroy(); v.sprite.destroy(); v.over?.destroy(); v.label.destroy(); v.plate?.destroy(); v.bubbleImg?.destroy(); v.tail?.destroy(); v.bubble.destroy(); v.comp?.destroy(); v.ally?.destroy(); v.allyImg?.destroy(); v.foeImg?.destroy();
     }
     this.actors.clear();
   }
@@ -2104,7 +2110,7 @@ export class FieldScene extends Phaser.Scene {
     const plated = this.textures.exists('fld:person_name_normal');
     const label = this.add.text(0, 0, name, plated ? { ...style, strokeThickness: 2, padding: { x: 12, y: 3 } } : style).setOrigin(0.5, 1);
     // 頭の上の吹き出し（「…」など）。困りごと・話し込みに気づきやすいよう、明るい地の吹き出しにする（2026-11-30 本人の案）
-    const bubble = this.add.text(0, 0, '', { ...style, fontSize: '24px', fontStyle: 'bold', color: '#3a2a10', strokeThickness: 0, backgroundColor: '#fff6df', padding: { left: 10, right: 10, top: 0, bottom: 4 } }).setOrigin(0.5, 1).setVisible(false);
+    const bubble = this.add.text(0, 0, '', { ...style, fontSize: '24px', fontStyle: 'bold', color: '#3a2a10', strokeThickness: 0, backgroundColor: '#fff6df', align: 'center', padding: { left: 10, right: 10, top: 0, bottom: 4 } }).setOrigin(0.5, 1).setVisible(false);
     const v: ActorView = { id: a.id, shadow, sprite, label, bubble, dist: 0, idle: 1e9, lastX: NaN, lastY: NaN };
     void s;
     this.setTextRes(v);
@@ -2266,7 +2272,7 @@ export class FieldScene extends Phaser.Scene {
     }
     for (const [id, v] of this.actors) {
       if (!here.has(id)) {
-        v.shadow.destroy(); v.sprite.destroy(); v.over?.destroy(); v.label.destroy(); v.plate?.destroy(); v.bubbleImg?.destroy(); v.bubble.destroy(); v.comp?.destroy(); v.ally?.destroy(); v.allyImg?.destroy(); v.foeImg?.destroy();
+        v.shadow.destroy(); v.sprite.destroy(); v.over?.destroy(); v.label.destroy(); v.plate?.destroy(); v.bubbleImg?.destroy(); v.tail?.destroy(); v.bubble.destroy(); v.comp?.destroy(); v.ally?.destroy(); v.allyImg?.destroy(); v.foeImg?.destroy();
         this.actors.delete(id);
       }
     }
@@ -2281,7 +2287,8 @@ export class FieldScene extends Phaser.Scene {
    * 頭の上の吹き出しを、読める所へずらす（2026-12-19 本人の指摘：奈落マッチの観戦中、スクリーンの前に立つ人の応援の吹き出しが、
    * スクリーンの名前・点数に重なって読めない。吹き出しどうしも重なっていた）。
    * ・リビング／ゲームホールのスクリーンに掛かる吹き出しは、その人の足元の下に出す
-   * ・吹き出しどうしが重なる時は、後の方を少しずらす（頭の上の物は上へ、足元の物は下へ）
+   * ・吹き出しどうしが重なる時は、後の方を少しずらす（足元の物は下へ）
+   * ・頭の上の物は、ほかの人の名札・顔・体にも掛からない所へ（scenes/bubbleFit.ts。2026-12-23）
    */
   private padAt = -1e9;
   private padRects: { left: number; right: number; top: number; bottom: number }[] = [];
@@ -2328,20 +2335,54 @@ export class FieldScene extends Phaser.Scene {
     // 足元の物は上から順に、頭の上の物は下から順に置いていく
     const placed: Box[] = [];
     const order = [...boxes].sort((p, q) => (p.below === q.below ? (p.below ? p.y - q.y : q.y - p.y) : p.below ? 1 : -1));
+    const view = cam.worldView;
+    // 上の帯（時計など）の下に隠れないように
+    const top = view.y + 44 / cam.zoom;
+    const range = { left: view.x + 4, right: view.right - 4, top, bottom: view.bottom };
+    const people = this.bubbleAvoid();
     for (const bx of order) {
-      for (let i = 0; i < 6; i++) {
-        const o = placed.find((q) => overlap(bx, q));
-        if (!o) break;
-        bx.y = bx.below ? o.y + bx.h + 2 : o.y - o.h - 2;
+      if (bx.below) {
+        for (let i = 0; i < 6; i++) {
+          const o = placed.find((q) => overlap(bx, q));
+          if (!o) break;
+          bx.y = o.y + bx.h + 2;
+        }
+        if (bx.y - bx.h < top) bx.y = top + bx.h;
+        bx.v.bubbleOff = undefined;
+      } else {
+        const avoid: Avoid[] = [
+          ...people.filter((p) => p.id !== bx.v.id),
+          ...placed.map((q) => ({ left: q.x - q.w / 2 - 3, right: q.x + q.w / 2 + 3, top: q.y - q.h - 3, bottom: q.y + 3, w: 6 })),
+          ...pads.map((r) => ({ ...r, w: 6 })),
+        ];
+        const text = bx.v.bubble.text;
+        const prev = bx.v.bubbleOff?.text === text ? bx.v.bubbleOff : undefined;
+        const off = placeBubble(bx.x, bx.y, bx.w, bx.h, avoid, range, prev);
+        bx.v.bubbleOff = { text, dx: off.dx, dy: off.dy };
+        bx.x += off.dx;
+        bx.y += off.dy;
+        // どこへ置いても帯に掛かる時は、帯の下まで下げる
+        if (bx.y - bx.h < top) bx.y = top + bx.h;
       }
-      // 上の帯（時計など）の下に隠れないように
-      const view = this.cameras.main.worldView;
-      const top = view.y + 44 / this.cameras.main.zoom;
-      if (bx.y - bx.h < top) bx.y = top + bx.h;
       placed.push(bx);
       if (bx.y !== bx.v.bubble.y) bx.v.bubble.setY(bx.y);
       if (bx.x !== bx.v.bubble.x) bx.v.bubble.setX(bx.x);
     }
+  }
+
+  /** 吹き出しが避ける、この部屋の人の名札・顔・体（主人公も） */
+  private bubbleAvoid(): (Avoid & { id: CharId })[] {
+    const out: (Avoid & { id: CharId })[] = [];
+    for (const v of this.actors.values()) {
+      if (!v.sprite.visible) continue;
+      const head = v.sprite.y - v.sprite.originY * v.sprite.displayHeight;
+      const h = v.sprite.displayHeight;
+      const x = v.sprite.x;
+      if (v.label.visible && v.label.text) out.push({ id: v.id, left: v.label.x - v.label.displayWidth / 2, right: v.label.x + v.label.displayWidth / 2, top: v.label.y - v.label.displayHeight, bottom: v.label.y, w: 1.5 });
+      out.push({ id: v.id, left: x - 26, right: x + 26, top: head + h * 0.1, bottom: head + h * 0.45, w: 1.5 });
+      out.push({ id: v.id, left: x - 22, right: x + 22, top: head + h * 0.45, bottom: head + h * 0.8, w: 0.4 });
+    }
+    return out;
   }
 
   /**
@@ -2500,12 +2541,25 @@ export class FieldScene extends Phaser.Scene {
       const stamp = v.bubble.visible && v.bubble.text.startsWith('§stamp:') ? this.stampTexture(v.bubble.text.slice(7)) : null;
       const dots = v.bubble.visible && v.bubble.text === '…' && this.textures.exists(tex);
       v.bubble.setAlpha(dots || v.bubble.text.startsWith('§') ? 0 : 1);
+      this.syncTail(v, !dots && !stamp && v.bubble.visible && !!v.bubble.text && !v.bubble.text.startsWith('§'));
       if (!dots && !stamp) { v.bubbleImg?.setVisible(false); continue; }
       v.bubbleImg ??= this.add.image(0, 0, tex).setOrigin(0.5, 1);
       if (stamp) v.bubbleImg.setTexture(stamp).setDisplaySize(64, 72);
       else v.bubbleImg.setTexture(tex).setDisplaySize(44, 36);
       v.bubbleImg.setPosition(v.bubble.x, v.bubble.y + 4).setDepth(v.bubble.depth).setVisible(true);
     }
+  }
+  /** 文字の吹き出しのしっぽ：吹き出しの下の辺から、話している人の頭へ（横へずらした時も、誰の台詞か分かる） */
+  private syncTail(v: ActorView, on: boolean): void {
+    const above = v.bubble.y < v.sprite.y - v.sprite.displayHeight * 0.5;
+    if (!on || !above) { v.tail?.setVisible(false); return; }
+    v.tail ??= this.add.graphics();
+    const half = Math.max(0, v.bubble.displayWidth / 2 - 14);
+    const x = Math.min(Math.max(v.sprite.x, v.bubble.x - half), v.bubble.x + half);
+    const y = v.bubble.y - 1;
+    const len = Math.min(26, Math.max(9, v.label.y - v.label.displayHeight - 2 - y));
+    v.tail.clear().fillStyle(0xfff6df, 1).fillTriangle(x - 7, y, x + 7, y, x + Math.max(-10, Math.min(10, v.sprite.x - x)), y + len);
+    v.tail.setDepth(v.bubble.depth).setVisible(true);
   }
   /** スタンプの吹き出しの絵（吹き出し＋スタンプを1枚に重ねる）。絵が読めるまでは null */
   private stampTexture(kind: string): string | null {

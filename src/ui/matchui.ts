@@ -78,6 +78,8 @@ import { renderFh } from './games/fh';
 import { fhHall } from './games/fhhall';
 import { wpHall } from './games/wphall';
 import { renderWp } from './games/wp';
+import { parkHall } from './games/parkhall';
+import { renderPark } from './games/park';
 import { pkHall, renderPk } from './games/pk';
 import { fortHall, renderFort } from './games/fort';
 import { finHall, renderFin } from './games/fin';
@@ -133,6 +135,7 @@ const HALLS: Record<string, (slot: MatchSlot, ui: MatchUi) => HallHooks> = {
   quest: questHall,
   fh: fhHall,
   wp: wpHall,
+  park: parkHall,
   pk: pkHall,
   ...(fortHall ? { fort: fortHall } : {}),
   ...(finHall ? { fin: finHall } : {}),
@@ -199,6 +202,7 @@ const RENDERERS: Record<string, Renderer> = {
   quest: renderQuest as Renderer,
   fh: renderFh as Renderer,
   wp: renderWp as Renderer,
+  park: renderPark as Renderer,
   pk: renderPk as Renderer,
   cbank: renderCbank as Renderer,
   fort: renderFort as Renderer,

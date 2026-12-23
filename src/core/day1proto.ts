@@ -10,7 +10,10 @@
  * - テストの成績は「パズルの実績」として全員に公開する。全競技の強さ・信用・交渉力が分かった扱いにはしない。
  */
 import { heroAlt } from '../npc/heroAlt';
-import { addFriend, friendOf, FRIEND, keptTrust, rankToRespect } from './friendship';
+import { addFriend, friendOf, FRIEND, isTrueAlly, keptTrust, rankToRespect } from './friendship';
+import { isLover } from './lover';
+import { sameAlliance } from './bonds';
+import { heroHonestNpc } from './rival';
 import LINES from '../data/gate_lines.json';
 import LINES_EN from '../locales/en/data/gate_lines.json';
 import type { CharId, NpcId } from '../data/characters';
@@ -26,7 +29,7 @@ import { newSlot } from './runner';
 import { activeDeals, adjustRel, aliveIds, fact, nameOf, publish } from './state';
 import type { GameState, MatchSlot } from './types';
 import { noteCoop, noteHeroGate } from './aftermath';
-import { matchTrust } from './wing';
+import { matchRel, matchTrust } from './wing';
 
 type LineKey = keyof (typeof LINES)['generic'];
 const TABLE = LINES as unknown as Record<string, Partial<Record<LineKey, string[]>>>;
@@ -150,7 +153,7 @@ export function holdOrder(s: GameState): CharId[] {
 }
 
 /** 優先順位を競技の中で使う競技（同点を競技の順位の中で分ける）。結果の画面の注記は cgPrioritySplits で拾う */
-export const PRIO_INSIDE = ['cg', 'hs', 'ob', 'ct', 'cin', 'quest', 'ark', 'fh', 'cc', 'cq', 'ls', 'tb', 'cbank', 'wp', 'pk', 'fort'];
+export const PRIO_INSIDE = ['cg', 'hs', 'ob', 'ct', 'cin', 'quest', 'ark', 'fh', 'cc', 'cq', 'ls', 'tb', 'cbank', 'wp', 'park', 'pk', 'fort'];
 
 /** その日のクラウン・マッチの始めに渡す設定（クラウン・ゲートには同点時の優先順位を渡す） */
 /**
@@ -158,6 +161,26 @@ export const PRIO_INSIDE = ['cg', 'hs', 'ob', 'ct', 'cin', 'quest', 'ark', 'fh',
  * そのまま入れると DAY2 の主人公は全員から「普通より遠い人」になり、最初の議題に毎回上がる（12-11 の確認で見つけた）。
  * 他人（0）＝50（普通）、打ち解けた（50）＝75、親しい（80）＝90。仲の良さは庇ってもらいやすさにだけ効き、他人でも疑いは増えない。
  */
+/**
+ * クラウン・パーク（docs/park.md）：競技の中の打ち解け具合（0〜100。話してくれる量と、嘘の少なさに効く）。
+ * 主人公とは大会の友好度（恋人・真同盟・同盟は高い）、NPC どうしは今の関係から。honest は、主人公に嘘をつかない人（真同盟・恋人・アレン・ユリア）
+ */
+function parkOpts(s: GameState): Record<string, unknown> {
+  const ids = aliveIds(s);
+  const closeness = (a: CharId, b: CharId): number => {
+    const npc = a === 'hero' ? b : b === 'hero' ? a : null;
+    let v: number;
+    if (npc) v = isTrueAlly(s, npc) || isLover(s, npc) ? 95 : friendOf(s, npc);
+    else { const r = matchRel(s, a, b); v = 40 + r.like * 0.4 + (r.trust - 50) * 0.3 - r.hostility * 0.35; }
+    return Math.round(Math.max(0, Math.min(100, sameAlliance(s, a, b) ? Math.max(75, v) : v)));
+  };
+  return {
+    priority: [...(s.tiePriority ?? [])],
+    bank: Object.fromEntries(ids.map((id) => [id, s.actors[id].pieces])),
+    rel: Object.fromEntries(ids.map((a) => [a, Object.fromEntries(ids.filter((b) => b !== a).map((b) => [b, closeness(a, b)]))])),
+    honest: Object.fromEntries(ids.filter((id) => id !== 'hero' && (isTrueAlly(s, id) || isLover(s, id) || heroHonestNpc(id))).map((id) => [id, ['hero']])),
+  };
+}
 const arkHeroFriend = (v: number) => 50 + Math.max(0, Math.min(100, v)) * 0.5;
 /**
  * クラウン・バンク：同点の優先順位・メダル（受付で払える分）・いまの仲（-1〜1）・主人公に嘘をつかない人（真同盟）。
@@ -177,6 +200,7 @@ export function mainOpts(s: GameState, matchId: string): Record<string, unknown>
   // クラウン・インサイト：同点の優先順位と、前の遊びまでに出たお題（同じお題を後回しにする。save の Meta.cinPast、2026-12-14）
   if (matchId === 'cin') return { priority: [...(s.tiePriority ?? [])], past: cinPast() };
   if (matchId === 'tb' || matchId === 'wp' || matchId === 'pk') return { priority: [...(s.tiePriority ?? [])], bank: Object.fromEntries(aliveIds(s).map(id => [id, s.actors[id].pieces])) };
+  if (matchId === 'park') return parkOpts(s);
   if (matchId === 'cbank') return cbankOpts(s);
   if (matchId === 'ct' || matchId === 'fh' || matchId === 'cc' || matchId === 'cq' || matchId === 'ls' || matchId === 'fort') return { priority: [...(s.tiePriority ?? [])] };
   // 決勝：開発者メニューで 1 競技だけ試す時の印（ふだんは無い）

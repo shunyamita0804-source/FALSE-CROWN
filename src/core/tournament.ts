@@ -6,11 +6,11 @@
 import { addRespect, rankToRespect, RESPECT } from './friendship';
 import { t } from '../i18n/i18n';
 import { homeOf } from '../world/rooms';
-import { type CharId } from '../data/characters';
+import { type CharId, type NpcId } from '../data/characters';
 import { CONFIG, FINAL_DAY, scheduleFor } from '../data/config';
 import { expireDeals } from '../npc/negotiation';
 import { notify, npcAllianceTick, onEliminated, overdueTick, resolveRequests } from './bonds';
-import { dailyDecay } from '../npc/brain';
+import { dailyDecay, wingGoal } from '../npc/brain';
 import { ROOMS } from '../world/maps';
 import { placeHome, placeIn } from '../world/sim';
 import { releaseSeat } from '../world/seats';
@@ -106,8 +106,9 @@ export function moveToHouses(state: GameState, walk = false): CharId[] {
     if (walk) {
       if (a.pos.room !== 'main_arena') placeIn(state, id, 'main_arena');
       if (id === 'hero') continue;
-      a.goal = { kind: 'goto', room: a.house === 'prison' ? homeOf(state, id) : 'dining', until: state.simTime + 180_000, note: 'toWing' };
-      a.nextThink = state.simTime + 200 + walkers.length * 350;
+      // 行き先は人ごと（npc/brain.ts の wingGoal）。全員が同時に扉へ押し寄せないよう、少しずつずらして歩き出す
+      a.goal = wingGoal(state, id as NpcId, walkers.length);
+      a.busyUntil = state.simTime + walkers.length * 450;
       walkers.push(id);
       continue;
     }

@@ -7,16 +7,16 @@ import { applyMainResult } from '../src/core/tournament';
 import { PLAY_LIMIT_LAST_DAY, stopsAfter } from '../src/config/playLimit';
 import { freshState } from './helpers';
 import { saveGame, loadGame, setStorage } from '../src/save/save';
-import { WP } from '../src/matches/wp';
+import { PARK } from '../src/matches/park';
 import { Rng } from '../src/core/rng';
 
 const mem = new Map<string, string>();
 setStorage({ getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => void mem.set(k, v), removeItem: (k) => void mem.delete(k) });
 
-// 2026-12-21 本人「すべて本編に組み込んで公開」：DAY8 ワード・ファントム（docs/wp.md）
+// 2026-12-23 本人「本編に組み込みと開発メニューから遊べるように」：DAY8 クラウン・パーク（docs/park.md）。ワード・ファントムと入れ替え
 describe('DAY8 の本編入り', () => {
-  it('新しい大会の DAY8 は 5 人のワード・ファントム。上限は DAY8 の夜', () => {
-    for (let n = 1; n <= 10; n++) expect(mainOf(useNewDay1(freshState(n)), 8)).toBe('wp');
+  it('新しい大会の DAY8 は 5 人のクラウン・パーク。上限は DAY8 の夜', () => {
+    for (let n = 1; n <= 10; n++) expect(mainOf(useNewDay1(freshState(n)), 8)).toBe('park');
     expect(PLAY_LIMIT_LAST_DAY).toBe(8);
     expect(stopsAfter(7)).toBe(false);
     expect(stopsAfter(8)).toBe(true);
@@ -28,8 +28,14 @@ describe('DAY8 の本編入り', () => {
     const past = g.lineup!.main.slice(0, 7);
     expect(saveGame(g)).toBe(true);
     const saved = loadGame()!.state;
-    expect(mainOf(saved, 8)).toBe('wp');
+    expect(mainOf(saved, 8)).toBe('park');
     expect(saved.lineup!.main.slice(0, 7)).toEqual(past);
+  });
+  it('DAY8 のワード・ファントムを始めたセーブは、そのまま続けられる', () => {
+    const g = useNewDay1(freshState(14));
+    g.day = 8; g.phase = 'rules'; g.lineup!.main[7] = 'wp';
+    expect(refreshFutureMains(g)).toEqual([]);
+    expect(mainOf(g, 8)).toBe('wp');
   });
   it('既に DAY8 の競技を始めた旧セーブは壊さない', () => {
     const g = useNewDay1(freshState(14));
@@ -41,8 +47,8 @@ describe('DAY8 の本編入り', () => {
     const g = useNewDay1(freshState(3)); g.day = 8;
     const ids = aliveIds(g).slice(0, 5);
     for (const id of aliveIds(g)) if (!ids.includes(id)) g.actors[id].alive = false;
-    const st = WP.init(ids, Rng.from(3), mainOpts(g, 'wp'));
-    const r = applyMainResult(g, ids, WP.scores(st));
+    const st = PARK.init(ids, Rng.from(3), mainOpts(g, 'park'));
+    const r = applyMainResult(g, ids, PARK.scores(st));
     expect(r.prison).toEqual(ids.slice(3));
     expect(r.living).toEqual(ids.slice(0, 3));
   });
@@ -53,7 +59,7 @@ describe('DAY8 の本編入り', () => {
       if (!(await autoAdvance(g, 9, 'morning'))) continue;
       reached++;
       const d = g.history.find((x) => x.day === 8)!;
-      expect(d.main).toBe('wp');
+      expect(d.main).toBe('park');
       expect(d.mainRanking).toHaveLength(5);
       expect(d.prisonRanking).toHaveLength(2);
       expect(d.eliminated).toHaveLength(1);
