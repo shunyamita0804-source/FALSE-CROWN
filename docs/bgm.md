@@ -41,8 +41,8 @@ BGM は「場面」と「音源ファイル」の対応表だけで管理して�
 | `room_warm` / `room_deep` / `room_secret` | 個室の会話：友好度 40 以上は Pale_Warmth、70 以上は Guitar_Melancholy2、秘密の取引・同盟・駆け引きに入ると Investigation。話し終えたらフェードで元の曲へ（src/ui/talk.ts） |
 | `elimination` | 脱落、敗退の結末（13） |
 | `ev_comic` `ev_warm` `ev_warm2` `ev_warm3` `ev_sad` `ev_tense` `ev_secret` `ev_resolve` | イベント用のカテゴリ（14〜19）。緊迫は Investigation3、内緒話は Investigation。曲は登録済み。生活イベントへの割り当て（どのイベントがどのカテゴリか）はまだ |
-| `final` | 決勝戦 |
-| `ending` | エンディング |
+| `ending` | 以前からの結末の画面（1枚）。新しい結末が入ったら使わない |
+| `match_pk` ほか12場面 | DAY9・DAY10・決勝・結末。下の「2026-12-23」の節 |
 
 ## 各項目の意味
 
@@ -81,3 +81,23 @@ BGM は「場面」と「音源ファイル」の対応表だけで管理して�
 | `corridor` | Backed Vibes (clean) | 生活棟の廊下（Airport Lounge を番組へ譲った差し替え） | — |
 
 番組の始まりと終わり：app/tvshow.ts が `Sound.bgm('tv_*')` で切り替え、終わりに `setFieldBgm()` で場所の曲へ戻す。
+
+## 2026-12-23 DAY9〜DAY11 と結末の曲
+
+12-22 に本人が決めた割り当て。DAY9 と DAY10 だけは、いつもの Investigation2 ではなく専用の曲（本人の決定）。ルール説明は `rules` のまま。
+
+| 場面の名前 | 曲 | 鳴る所 | 呼び方 |
+|---|---|---|---|
+| `match_pk` | Deadly Roulette | DAY9 ポーカー。探偵ものに聞こえる時の代案は Cool Vibes | `mainBgm('pk')` が自動で選ぶ |
+| `match_fort` | Steam_Fortress | DAY10 砦 | `mainBgm('fort')` が自動で選ぶ |
+| `match_fin_hb` / `match_fin_mon` / `match_fin_rush` | I Can Feel it Coming / Chee Zee Caves V2 / Urban Gauntlet | 決勝の番号当て／盤上戦／早解き | 競技が替わる時に、決勝の画面が `Sound.bgm` で呼ぶ。くじなど競技の合間は `match_main` |
+| `end_award` | Zephyr_Fields | 優勝の授賞 | 結末の画面が呼ぶ（`end_*` は全部同じ） |
+| `end_leave` | Memories6 | 優勝して館を出る朝 | |
+| `end_future` | Simplicity | 主人公の5年後。続く真同盟の相方の場面は曲を替えない | |
+| `end_lover` | Moonlight | 恋人との5年後 | |
+| `end_loss` | Past Sadness | 負けた時の帰りの車とニュース | |
+| `end_bitter` / `end_bad` | Piano_Melancholy3 / NoWay3 | ビター／バッドの5年後 | |
+
+- つなぎ目は、曲の小節の長さに合わせて切ってある（ポーカー40小節・番号当て64小節・盤上戦は曲全体の112小節）。Simplicity と Moonlight は最後まで鳴って自然に終わる曲なので、切らずに頭から繰り返す。
+- つなぎ目は波形と数字で確かめた。耳で聴いた確認はまだ。
+- 旧「決勝戦」の TaishoRoman_Battle は、どこからも呼ばれておらず、新しい決勝でも使わないので外した。戻す時は `git show 63d3a34c:public/assets/audio/bgm/B10_taishoroman_battle.m4a`。
