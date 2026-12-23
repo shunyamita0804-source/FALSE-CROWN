@@ -294,6 +294,46 @@
         "h": 1024
       }
     },
+    "npc_21_noir": {
+      "style": "bust",
+      "face": {
+        "x": 390,
+        "y": 400,
+        "size": 470,
+        "w": 768,
+        "h": 1024
+      }
+    },
+    "npc_22_niveal": {
+      "style": "bust",
+      "face": {
+        "x": 390,
+        "y": 400,
+        "size": 470,
+        "w": 768,
+        "h": 1024
+      }
+    },
+    "npc_02_julius": {
+      "style": "bust",
+      "face": {
+        "x": 395,
+        "y": 440,
+        "size": 470,
+        "w": 768,
+        "h": 1024
+      }
+    },
+    "npc_23_sebastian": {
+      "style": "bust",
+      "face": {
+        "x": 395,
+        "y": 415,
+        "size": 470,
+        "w": 768,
+        "h": 1024
+      }
+    },
     "npc_26_monica": {
       "style": "bust",
       "face": {

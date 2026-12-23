@@ -22,7 +22,8 @@ import type { GameState } from './types';
 
 /** s：話し手（mate は相方、notice は入金の知らせ）、f：主人公が女性の時の文、if：出す条件、ph：スマホの吹き出し、fx：演出 */
 export interface EndLine { s?: string; t?: string; f?: string; e?: string; if?: string; ph?: 1; fx?: 'dim' | 'news' | 'home' | 'unmask' | 'silence' | 'dark' }
-export interface EndScene { title: string; cg?: string; nopay?: boolean; lines: EndLine[] }
+/** bg：一枚絵がまだ無い人（2 周目の 4 人）の、相方の場面の背景。立ち絵を出す */
+export interface EndScene { title: string; cg?: string; bg?: string; nopay?: boolean; lines: EndLine[] }
 export interface MateScenes { msg: string; happy: EndScene; won: EndScene; lost: EndScene }
 export interface JobScenes { feat: string; award: EndLine; win: HeroScene; mate: HeroScene; lost: HeroScene }
 /** cg：上寄せの一枚絵（立ち絵を出さない）、bg：背景（{g} は性別。立ち絵を出す） */

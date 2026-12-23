@@ -1,5 +1,5 @@
 import re,json,sys,glob
-ID={'レオン':'npc_02_kanzaki','ココ':'npc_03_kurose','リチャード':'npc_04_mido','クロエ':'npc_05_shiraishi','マイク':'npc_06_kiryu','ダニー':'npc_07_tachibana','エミリー':'npc_09_asahina','フェリックス':'npc_10_kujo','ロザリー':'npc_11_kisaragi','ヘレナ':'npc_15_helena','ユリア':'npc_16_yulia','アレン':'npc_17_allen','ランス':'npc_18_lance','セリーヌ':'npc_19_celine','マレーネ':'npc_20_marlene','ワット':'npc_24_watt','レックス':'npc_25_rex','モニカ':'npc_26_monica'}
+ID={'レオン':'npc_02_kanzaki','ココ':'npc_03_kurose','リチャード':'npc_04_mido','クロエ':'npc_05_shiraishi','マイク':'npc_06_kiryu','ダニー':'npc_07_tachibana','エミリー':'npc_09_asahina','フェリックス':'npc_10_kujo','ロザリー':'npc_11_kisaragi','ヘレナ':'npc_15_helena','ユリア':'npc_16_yulia','アレン':'npc_17_allen','ランス':'npc_18_lance','セリーヌ':'npc_19_celine','マレーネ':'npc_20_marlene','ワット':'npc_24_watt','レックス':'npc_25_rex','モニカ':'npc_26_monica','ノワール':'npc_21_noir','ニヴェール':'npc_22_niveal','ユリウス':'npc_02_julius','セバスチャン':'npc_23_sebastian'}
 FIX={'W':ID['ワット'],'R':ID['レックス'],'M':ID['モニカ']}
 NAMES=sorted(ID,key=len,reverse=True)
 def who(x):

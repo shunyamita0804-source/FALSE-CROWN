@@ -21,7 +21,6 @@ describe('参加者の抽選', () => {
   it('マルタ・ノーラは削除（2026-12-06）、ヘレナが候補に入る（2026-12-02）。抽選は主人公＋11 人・シードで決まり、オープニングの 3 人以外は誰もが抜けることがある', () => {
     expect(POOL_IDS).not.toContain('npc_13_marta');
     expect(POOL_IDS).not.toContain('npc_14_nora');
-    expect(POOL_IDS).not.toContain('npc_02_julius');
     expect(NPC_BY_ID['npc_13_marta' as NpcId]).toBeUndefined();
     expect(NPC_BY_ID['npc_14_nora' as NpcId]).toBeUndefined();
     expect(POOL_IDS).toContain('npc_15_helena');

@@ -5,6 +5,7 @@ import { CONFIG, FINAL_DAY, type Difficulty } from '../data/config';
 import { drawLineup } from './lineup';
 import { initFriendship } from './friendship';
 import { applyLeans } from './romance';
+import { applyTwins } from './twins';
 import { applyOldTies } from './wing';
 import { Rng } from './rng';
 import { clockMinutes } from './clock';
@@ -42,9 +43,9 @@ function makeActor(id: CharId): Actor {
  * 新しいゲーム。castMode 'random' なら候補から参加者を抽選する（本番の「はじめから」）。
  * 指定がなければ決まった顔ぶれ（DEFAULT_CAST。テスト・開発者メニュー）。cast で直接指定もできる。
  */
-export function newGame(opts: { gender: 'm' | 'f'; name: string; seed?: number; difficulty?: Difficulty; cast?: readonly string[]; castMode?: 'random' | 'default'; /** まだ解放していない人（抽選から外す。core/castUnlock.ts） */ locked?: readonly string[] }): GameState {
+export function newGame(opts: { gender: 'm' | 'f'; name: string; seed?: number; difficulty?: Difficulty; cast?: readonly string[]; castMode?: 'random' | 'default'; /** まだ解放していない人（抽選から外す。core/castUnlock.ts） */ locked?: readonly string[]; /** 抽選に必ず入れる人（解放したばかりの 2 周目の人） */ must?: readonly string[] }): GameState {
   const seed = opts.seed ?? (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
-  const cast = setCast(opts.cast ?? (opts.castMode === 'random' ? drawCast(seed, opts.locked) : DEFAULT_CAST));
+  const cast = setCast(opts.cast ?? (opts.castMode === 'random' ? drawCast(seed, opts.locked, opts.must) : DEFAULT_CAST));
   const rng = Rng.derive(seed, 'init');
   const actors = Object.fromEntries(ALL_IDS.map((id) => [id, makeActor(id)])) as Record<CharId, Actor>;
   // 初期関係：全員同じ基準値。プレイヤー専用の補正はしない
@@ -90,6 +91,7 @@ export function newGame(opts: { gender: 'm' | 'f'; name: string; seed?: number; 
   };
   applyOldTies(state);
   applyLeans(state);
+  applyTwins(state);
   initFriendship(state);
   return state;
 }

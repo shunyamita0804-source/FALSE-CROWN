@@ -5,6 +5,8 @@
  * 2026-12-15 本人「本編に入れて遊べるようにして」で DAY5 → DAY6 に（DAY6 クラウン・テリトリー v2 の本編入り）。
  * 2026-12-15 本人「本編に組み込み、公開まで」：DAY7 トラップ・ボックスを追加し、DAY7の夜まで解放。
  * 2026-12-21 本人「すべて本編に組み込んで公開」：DAY8 ワード・ファントムを追加し、DAY8の夜まで解放。2026-12-23 本人の決定で、DAY8 の中身はクラウン・パークへ入れ替え（上限は同じ）。
+ * 2026-12-24：DAY9 ポーカー・DAY10 砦・DAY11 決勝とエンディングがそろったので、上限を外した（null）。12-23 本人「すべて仕上げて、完成まで」。
+ *   また止めたい時は日の数字を入れるだけで、下の仕組みがそのまま働く。
  *
  * - DAY{PLAY_LIMIT_LAST_DAY} の消灯の後、眠って翌朝へ移るところで「続きは制作中」の画面を出し、タイトルへ戻す（app/game.ts の curfew）。
  * - セーブは DAY{PLAY_LIMIT_LAST_DAY} の消灯の時点で残る。上限を外せば（null にする）、同じセーブで眠ったところから翌朝へ進める。
@@ -15,7 +17,7 @@
 import { CHANNEL } from '../app/entitlement';
 
 /** 遊べる最後の日。null で制限なし */
-export const PLAY_LIMIT_LAST_DAY: number | null = 8;
+export const PLAY_LIMIT_LAST_DAY: number | null = null;
 
 /** 開発版で、上限を外して確かめる（開発者メニューの切り替え。端末に覚える） */
 export function devDayLimitOff(): boolean {

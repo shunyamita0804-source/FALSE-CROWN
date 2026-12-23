@@ -721,6 +721,150 @@
       },
       "reputationWeight": 1.1,
       "tier": "normal"
+    },
+    {
+      "id": "npc_21_noir",
+      "name": "ノワール",
+      "ability": {
+        "logic": 9,
+        "strategy": 8,
+        "memory": 8,
+        "negotiation": 8,
+        "acting": 7,
+        "observation": 7,
+        "luck": 5
+      },
+      "basePrices": {
+        "ALLIANCE": 3,
+        "SELL_INFO": 3,
+        "RECRUIT": 3,
+        "PLAN": 2
+      },
+      "secretDay": 6,
+      "secretTrust": 75,
+      "secretEvidenceKey": "evidence_npc_21_noir",
+      "secret": "世界一を決めた一局で、本当に勝ったのか今も疑っている",
+      "goal": "妹との勝負に、チェス以外で決着をつける。利の無い話には乗らないが、組んだ相手への筋は通す。",
+      "utilityWeights": {
+        "survival": 1.0,
+        "futureAdvantage": 1.15,
+        "pieceValue": 0.9,
+        "relationship": 0.9,
+        "personalGoal": 1.1,
+        "exploration": 0.8,
+        "risk": 1.0,
+        "time": 1.0
+      },
+      "reputationWeight": 0.95,
+      "tier": "strong"
+    },
+    {
+      "id": "npc_22_niveal",
+      "name": "ニヴェール",
+      "ability": {
+        "logic": 8,
+        "strategy": 8,
+        "memory": 7,
+        "negotiation": 9,
+        "acting": 7,
+        "observation": 8,
+        "luck": 5
+      },
+      "basePrices": {
+        "ALLIANCE": 3,
+        "SELL_INFO": 2,
+        "RECRUIT": 3,
+        "PLAN": 2
+      },
+      "secretDay": 6,
+      "secretTrust": 75,
+      "secretEvidenceKey": "evidence_npc_22_niveal",
+      "secret": "世界一を決めた一局で、姉にわざと負けた",
+      "goal": "姉のそばに居続ける。人の欲しい物を当てて、有利な話へ運ぶ。姉が危ない時は計算が崩れる。",
+      "utilityWeights": {
+        "survival": 1.0,
+        "futureAdvantage": 1.05,
+        "pieceValue": 1.0,
+        "relationship": 1.1,
+        "personalGoal": 1.1,
+        "exploration": 0.85,
+        "risk": 1.0,
+        "time": 1.0
+      },
+      "reputationWeight": 0.9,
+      "tier": "strong"
+    },
+    {
+      "id": "npc_02_julius",
+      "name": "ユリウス",
+      "ability": {
+        "logic": 10,
+        "strategy": 8,
+        "memory": 10,
+        "negotiation": 6,
+        "acting": 10,
+        "observation": 9,
+        "luck": 6
+      },
+      "basePrices": {
+        "ALLIANCE": 4,
+        "SELL_INFO": 4,
+        "RECRUIT": 4,
+        "PLAN": 3
+      },
+      "secretDay": 6,
+      "secretTrust": 80,
+      "secretEvidenceKey": "evidence_npc_02_julius",
+      "secret": "友人の手紙の暗号を解き、その友人を失った",
+      "goal": "人の言葉を読まなくていい暮らしのために勝つ。根拠のない提案は断るが、裏切る時も先に言う。",
+      "utilityWeights": {
+        "survival": 1.05,
+        "futureAdvantage": 1.12,
+        "pieceValue": 0.65,
+        "relationship": 1.0,
+        "personalGoal": 1.0,
+        "exploration": 1.0,
+        "risk": 0.9,
+        "time": 1.0
+      },
+      "reputationWeight": 0.7,
+      "tier": "strong"
+    },
+    {
+      "id": "npc_23_sebastian",
+      "name": "セバスチャン",
+      "ability": {
+        "logic": 10,
+        "strategy": 10,
+        "memory": 10,
+        "negotiation": 10,
+        "acting": 10,
+        "observation": 10,
+        "luck": 10
+      },
+      "basePrices": {
+        "ALLIANCE": 3,
+        "SELL_INFO": 2,
+        "RECRUIT": 3,
+        "PLAN": 2
+      },
+      "secretDay": 6,
+      "secretTrust": 80,
+      "secretEvidenceKey": "evidence_npc_23_sebastian",
+      "secret": "生まれつきの天才ではなく、毎晩寝る時間を削って勉強している",
+      "goal": "自分を負かす相手を探す。強い相手ほど近づき、わざと難しい方を選ぶこともある。",
+      "utilityWeights": {
+        "survival": 0.9,
+        "futureAdvantage": 1.1,
+        "pieceValue": 0.9,
+        "relationship": 1.0,
+        "personalGoal": 1.2,
+        "exploration": 1.0,
+        "risk": 1.25,
+        "time": 1.0
+      },
+      "reputationWeight": 0.8,
+      "tier": "strong"
     }
   ]
 }

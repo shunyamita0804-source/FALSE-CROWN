@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { FIRST_LOCKED_IDS, lockedCast, unlocksBy } from '../src/core/castUnlock';
+import { FIRST_LOCKED_IDS, SECOND_CAST, lockedCast, lockedSecond, secondUnlocksBy, unlocksBy } from '../src/core/castUnlock';
 import { CAST_SIZE, NPC_BY_ID, POOL_IDS, drawCast } from '../src/data/characters';
 
 describe('1 周目の初回ロック（2026-12-16 本人）', () => {
@@ -10,7 +10,7 @@ describe('1 周目の初回ロック（2026-12-16 本人）', () => {
   });
 
   it('初回の「はじめから」は抽選なしの固定 11 人（男 5・女 6、モニカ・ロザリーは入る）', () => {
-    const locked = lockedCast([]);
+    const locked = [...lockedCast([]), ...lockedSecond([])];
     const first = drawCast(1, locked);
     expect(first).toHaveLength(CAST_SIZE);
     for (let seed = 2; seed < 60; seed++) expect(drawCast(seed, locked)).toEqual(first);

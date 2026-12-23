@@ -7,7 +7,8 @@
  * - 図鑑・選ぶ画面には細かい条件を書かず「特定の条件をクリアしたら解放」とだけ出す（本人）。
  * ここは表と判定だけ（画面を持たない）。記録するのは app/castUnlock.ts
  */
-import type { NpcId } from '../data/characters';
+import { SECOND_IDS, type NpcId } from '../data/characters';
+import type { Difficulty } from '../data/config';
 
 /**
  * 解放のきっかけ。
@@ -38,4 +39,21 @@ export function lockedCast(unlocked: readonly string[] | undefined): NpcId[] {
 /** そのきっかけで新しく解放される人（もう解放済みの人は入れない） */
 export function unlocksBy(cond: CastUnlockCond, unlocked: readonly string[] | undefined): NpcId[] {
   return lockedCast(unlocked).filter((id) => FIRST_LOCKED[id] === cond);
+}
+
+// ---------------- 2 周目から参加する 4 人（2026-12-08 本人：やさしいで優勝→双子、ふつう→ユリウス、むずかしい→セバスチャン） ----------------
+
+/** その難易度で優勝すると解放される人 */
+export const SECOND_CAST: Readonly<Record<string, Difficulty>> = {
+  npc_21_noir: 'easy', npc_22_niveal: 'easy', npc_02_julius: 'normal', npc_23_sebastian: 'hard',
+};
+
+/** まだ解放していない 2 周目の人。1 周目の初回ロックと違い、開発版でも解放するまで抽選に入れない */
+export function lockedSecond(unlocked: readonly string[] | undefined): NpcId[] {
+  return SECOND_IDS.filter((id) => !(unlocked ?? []).includes(id));
+}
+
+/** 難易度ごとの優勝の回数（save の Meta.wins）から、新しく解放する 2 周目の人 */
+export function secondUnlocksBy(wins: Partial<Record<Difficulty, number>> | undefined, unlocked: readonly string[] | undefined): NpcId[] {
+  return lockedSecond(unlocked).filter((id) => (wins?.[SECOND_CAST[id]] ?? 0) > 0);
 }

@@ -34,7 +34,7 @@ def styles():
 
 
 # 恋人になれない人（色恋0・既婚）：三角関係の会話イベントは起きない
-NO_DATE = {'npc_02_kanzaki', 'npc_09_asahina', 'npc_15_helena', 'npc_20_marlene', 'npc_07_tachibana'}
+NO_DATE = {'npc_02_kanzaki', 'npc_09_asahina', 'npc_15_helena', 'npc_20_marlene', 'npc_07_tachibana', 'npc_02_julius', 'npc_21_noir', 'npc_22_niveal', 'npc_23_sebastian'}
 
 
 def rows_for(npc):
