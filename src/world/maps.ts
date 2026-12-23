@@ -202,6 +202,9 @@ function bedroom(owner: string, i: number): RoomSrc {
       // 寝台は長椅子の右（休む位置 (385,565) のマス）から、机は机の椅子の後ろ（(1023,441) のマス）から調べる
       { id: `bed_${owner}`, x: 5, y: 8, area: [1, 5, 4, 9], text: '上質な寝台。シーツはきれいに整えられている。', event: 'rest_bed' },
       { id: `desk_${owner}`, x: 15, y: 6, area: [14, 7, 17, 9], text: '机の引き出しには、施設の簡易な見取り図が入っていた。', event: 'desk_map' },
+      // 右奥の衣装棚と、その前に置いた荷物（2026-12-23 本人。app/roomLook.ts）
+      { id: `bag_${owner}`, x: 16, y: 5, area: [16, 4, 17, 4], text: '持ってきた荷物だ。' },
+      { id: `closet_${owner}`, x: 15, y: 4, area: [14, 2, 18, 3], text: 'クローゼットだ。' },
     ],
     spots: S([[10, 7], [8, 10], [12, 10]]),
   };

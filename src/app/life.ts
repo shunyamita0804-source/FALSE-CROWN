@@ -6,6 +6,8 @@
  * - トイレ・シャワーのハプニング：異性用の扉で「それでも入る」（app/game.ts）と、中で居合わせた時（tick から checkMishap）
  * イベントの間は画面の層が時計を止める（playStory・choose はどちらも時計を止める層）。
  */
+import { beginNightVisit } from './roomLook';
+import { nightGuestStory, setNightGuest } from '../core/roomLook';
 import { recordCam } from '../core/tvshow';
 import { zukanSee } from './zukan';
 import { G } from './game';
@@ -208,7 +210,10 @@ export async function prisonRequests(): Promise<void> {
 
 // ---------------- 夜の訪問 ----------------
 
-/** 消灯後に、生活棟の個室の扉を叩いた。入れてくれたら夜の話をして、朝を迎える */
+/**
+ * 消灯後に、生活棟の個室の扉を叩いた。入れてくれたら部屋の中へ。
+ * 入った後は部屋の中を歩いて物を調べられ、主に話しかけると夜の話（nightTalk）が始まる（2026-12-23 本人。app/roomLook.ts）
+ */
 export async function nightKnock(owner: NpcId, room: string, back = false): Promise<void> {
   const s = G.state!;
   // back：抜け出しから 2 人で戻ってきて、そのまま相手の部屋で話す（ノックも扉の前のやり取りも無い。app/lifeLate.ts）
@@ -233,22 +238,34 @@ export async function nightKnock(owner: NpcId, room: string, back = false): Prom
     G.save();
     return;
   }
-  const n = nightLines(owner);
   // 扉の前のやり取り（「扉が開いて…」「入って」まで）は、廊下にいるうちに見せる。部屋へ入るのはその後
   // （前は先に部屋へ入ってから「扉が少しだけ開いて」と出ていた。2026-12-02 本人の指摘）
   const door = v.story ? Math.min(v.story.door ?? 0, v.story.pre.length) : 0;
   if (v.story && door && !back) await G.ui.playStory(toStory(v.story.pre.slice(0, door)));
   // 部屋へ入る（扉の前から、相手の部屋の中へ）
   await fade(true, 260, '');
-  placeIn(s, 'hero', room);
+  if (back) placeIn(s, 'hero', room);
+  else beginNightVisit(owner, room, v.story?.id);
   await fade(false, 260);
+  if (back) await nightTalk(owner, true);
+  else G.save();
+}
+
+/** 部屋の中で主に話しかけた：抜け出しに誘うか、夜の話をして、朝を迎える */
+export async function nightTalk(owner: NpcId, back = false): Promise<void> {
+  const s = G.state!;
+  const v = nightVerdict(s, owner, back ? undefined : nightGuestStory(s));
+  if (!v.ok) { setNightGuest(s, null); return; }
+  const mood = nightMood(s, owner);
+  const n = nightLines(owner);
+  const door = v.story ? Math.min(v.story.door ?? 0, v.story.pre.length) : 0;
   // 部屋の中で、抜け出しに誘える（2 日目から。2026-12-03 本人「個室で誘ってからがスタート」）。来てくれたら、夜の話はせずに 2 人で廊下へ
   if (!back && sneakAllowed(s) && sneakBuddyLines(owner)) {
     const what = await choose<'talk' | 'sneak'>(t('life.nightTitle', { name: shortName(s, owner) }), t('late.roomAsk', { name: shortName(s, owner) }), [
       { label: t('late.roomTalk'), value: 'talk', kind: 'primary' },
       { label: t('late.roomSneak'), value: 'sneak' },
     ], { cancel: 'talk' });
-    if (what === 'sneak' && await inviteSneak(owner)) return;
+    if (what === 'sneak' && await inviteSneak(owner)) { setNightGuest(s, null); return; }
     if (G.state !== s) return;
   }
   const lines: StoryLine[] = [];
@@ -299,6 +316,7 @@ export async function nightKnock(owner: NpcId, room: string, back = false): Prom
   if (mood?.kind === 'anxious') tail.push({ speaker: owner, text: aLine('nv.anxious', owner), expr: 'smile' });
   if (tail.length) await G.ui.playStory(tail);
   finishNight(s, owner, v.story, fav, pick);
+  setNightGuest(s, null);
   // 廊下の固定カメラに、夜に部屋を訪ねたところが映る（翌朝の番組。2026-12-10）
   recordCam(s, { kind: 'visit', a: 'hero', b: owner });
   G.save();

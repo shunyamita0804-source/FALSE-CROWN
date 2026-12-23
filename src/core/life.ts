@@ -382,8 +382,10 @@ export function nightNeed(s: GameState, npc: NpcId): number {
 export type NightVerdict = { ok: true; story: NightStory | null; fav: boolean } | { ok: false; why: 'friend' | 'done' | 'again' };
 
 /** 消灯後に、その人の扉を叩いた時の判断 */
-export function nightVerdict(s: GameState, npc: NpcId): NightVerdict {
+export function nightVerdict(s: GameState, npc: NpcId, inside?: string): NightVerdict {
   const l = lifeOf(s);
+  // もう部屋に入れてもらっている（inside＝扉の前で始まった話の id、無ければ空）：中で少し機嫌を損ねても、同じ話をする
+  if (inside !== undefined && DATA.people[npc] && l.nightDay !== s.day) return { ok: true, story: DATA.people[npc]!.night.stories.find((x) => x.id === inside) ?? null, fav: l.gifted[giftKey(s, npc)] === 'love' };
   if (l.nightDay === s.day) return { ok: false, why: 'done' };
   if (l.nightRefused?.day === s.day && l.nightRefused.ids.includes(npc)) return { ok: false, why: 'again' };
   const p = DATA.people[npc];

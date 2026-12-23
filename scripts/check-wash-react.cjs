@@ -92,10 +92,13 @@ const { newPhoneContext } = require('./iphone.cjs');
     check(`${tag} 後で話しかけると、最初に「さっき」の一言`, /さっき|先ほど/.test(c1), `${who} ${c1}`);
     await page.evaluate(() => [...document.querySelectorAll('.dlg-screen .dlg-box')].pop()?.click()); await W(1500); await shot('5_talk');
     check(`${tag} その後はふだんの会話`, await page.getByText('話をする').count() + await page.locator('.talk-screen, .talk').count() > 0);
-    for (let i = 0; i < 30; i++) { // 会話を最後まで進めて閉じる
+    for (let i = 0; i < 40; i++) { // 会話を最後まで進めて閉じる（ゲームの時間が動き出すまで）
+      const t0 = await page.evaluate(() => window.__fc.G.state.simTime);
       const b = page.getByRole('button', { name: /^(会話を終える|終わる|閉じる|また今度)$/ });
-      if (await b.count()) { await b.first().tap(); await W(700); break; }
-      await page.evaluate(() => [...document.querySelectorAll('.dlg-screen .dlg-box')].pop()?.click()); await W(300);
+      if (await b.count()) await b.first().tap().catch(() => {});
+      else await page.evaluate(() => [...document.querySelectorAll('.dlg-screen .dlg-box')].pop()?.click());
+      await W(500);
+      if (await page.evaluate((t) => window.__fc.G.state.simTime > t, t0) && !(await page.locator('.dlg-screen').count())) break;
     }
     await drive();
     // D. 個室の前をふさぐ（男性用・主人公は男性。中は男性）

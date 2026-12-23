@@ -27,6 +27,7 @@ const OPPOSITE_ONLY: [RegExp, string][] = [
   [/^lover\.json/, '恋人（異性だけ）'],
   [/^wc_knock\.json/, '異性のトイレ・シャワーの扉ごし'],
   [/^life\.json\/mishap/, '異性の部屋に入った時'],
+  [/^wash_react\.json\/inside/, '異性の部屋に入った時（女の主人公は男性用に入れない）'],
   [/^job_reactions\.json\/mishap/, '異性の部屋に入った時（職業）'],
   [/^wash_events\.json\/x_/, '異性の水回りの出来事'],
   [/\/romance\//, '個室の夜の色恋の続き（異性だけ）'],
