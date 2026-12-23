@@ -1282,7 +1282,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
           ...(hasPromises() ? [{ id: 'check', label: t('strat.cmdPromise'), ic: 'cmd_promise_check', run: promiseCheck }] : []),
         ];
       },
-      consult: sameAlliance(s, 'hero', npc) ? consultMenu : null,
+      consult: () => (sameAlliance(s, 'hero', npc) ? consultMenu : null),
     }));
 
     const buildMenu = () => {

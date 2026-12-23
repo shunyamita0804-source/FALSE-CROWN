@@ -33,7 +33,8 @@ export interface PairApi {
   medal: () => PairItem[];
   team: () => PairItem[];
   /** 同盟の仲間だけ */
-  consult: (() => void | Promise<void>) | null;
+  /** 同盟の仲間の時だけ。会話の途中で同盟を結んだら、その場で出せるように毎回聞く */
+  consult: () => (() => void | Promise<void>) | null;
 }
 
 const art = (name: string, cls: string): HTMLElement | null => (name.startsWith('cmd_') || name.startsWith('topic_') ? day12(name, cls) ?? fieldArt(name, cls) : icon(name, cls));
@@ -183,13 +184,14 @@ export function createPairTopics(api: PairApi) {
     menu.append(h('div', { class: 'pt-cards' }, ...(shown.length ? shown.map((c) => c.el()) : [])));
     const note = left <= 0 ? t('tp.empty') : cards.length ? '' : t('tp.none');
     if (note) menu.append(h('div', { class: 'pt-note' }, note));
+    const consult = api.consult();
     const sub = (title: string, items: () => PairItem[]) => () => show({ k: 'sub', items: items(), title });
     menu.append(h('div', { class: 'pt-row' },
       pages > 1 ? cmd(t('tp.more'), undefined, () => { page++; Sound.se('page'); api.rebuild(); }) : null,
       cmd(t('tp.chat'), 'cmd_chat', sub(t('tp.chat'), api.chat)),
       cmd(t('tp.medal'), 'cmd_pieces', sub(t('tp.medal'), api.medal)),
       cmd(t('tp.team'), 'cmd_ally_propose', sub(t('tp.team'), api.team)),
-      api.consult ? cmd(t('tp.consult'), 'cmd_ally_consult', () => void runItem({ id: 'consult', label: '', run: api.consult! })) : null));
+      consult ? cmd(t('tp.consult'), 'cmd_ally_consult', () => void runItem({ id: 'consult', label: '', run: consult })) : null));
   }
 
   /** 会話を終える時：気まずく別れた時を除いて「2 人で話した」分の友好度（1 人 1 日 1 回） */
