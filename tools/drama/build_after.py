@@ -7,13 +7,18 @@ WHO = dict(O='npc_02_kanzaki', C='npc_03_kurose', R='npc_04_mido', K='npc_05_shi
            N='npc_20_marlene', W='npc_24_watt', X='npc_25_rex', Q='npc_26_monica')
 FACE = {'+': 'smile', '^': 'smirk', '-': 'sad', '!': 'anger', '?': 'surprise', '~': 'wary', '*': 'think'}
 GONE = ('npc_08_dojima', 'npc_12_kuze')  # 今は出ない人
+NAME = dict(レオン='O', ココ='C', リチャード='R', クロエ='K', マイク='M', ダニー='D', エミリー='E', フェリックス='F', ロザリー='S', ヘレナ='H', ユリア='Y', アレン='A',
+            ランス='L', セリーヌ='V', マレーネ='N', ワット='W', レックス='X', モニカ='Q')
+NAMES = re.compile('|'.join(sorted(NAME, key=len, reverse=True)))
+# 名前は印で書く（tests/npc_names.test.ts）
+def named(x): return NAMES.sub(lambda m: '{short:' + WHO[NAME[m[0]]] + '}', x)
 DAY = re.compile('昨日|今朝|さっき|今日の朝|ゆうべ|おととい|きのう')
 scenes, pool, bad = {}, {}, []
 def parse(t):
     m = re.match(r'([A-Z])([-+^!?~*]?)(&?)([-+^!?~*]?)(.+)$', t)
     if not m: raise SystemExit('読めない行: ' + t)
     f = m[2] or m[4]
-    row = [WHO[m[1]], m[5], FACE.get(f, 'normal')]
+    row = [WHO[m[1]], named(m[5]), FACE.get(f, 'normal')]
     if m[3]: row.append('awkward')
     if DAY.search(m[5]): bad.append('日の言葉: ' + t)
     return row
@@ -30,7 +35,7 @@ for fn in sorted(glob.glob('tools/drama/after_[abc].txt')):
         cur[i] = parse(l[len(i):])
 for l in open('tools/drama/after_pool.txt', encoding='utf-8'):
     k, t = l.rstrip('\n').split('|')
-    pool.setdefault(WHO[k[0]], {})['warm' if k[1] == '+' else 'cold'] = [t, 'smile' if k[1] == '+' else 'wary']
+    pool.setdefault(WHO[k[0]], {})['warm' if k[1] == '+' else 'cold'] = [named(t), 'smile' if k[1] == '+' else 'wary']
 seen = set(); miss = []
 for fn in ('life_scenes', 'life_scenes_1216'):
     for p in json.load(open(f'src/data/{fn}.json', encoding='utf-8'))['pairs']:

@@ -348,7 +348,7 @@ describe('既存の出来事の後の最初の一言（data/scene_after.json）'
           n++;
           if (!mem.includes(row[0])) bad.push(`${sc.id} ${i} 話す人`);
           if (row[2] !== 'normal' && !existsSync(`public/assets/characters/${row[0]}/portrait_${row[2]}.webp`)) bad.push(`${sc.id} ${i} 表情 ${row[0]}:${row[2]}`);
-          if (DAY.test(row[1]) || BAD.test(row[1])) bad.push(`${sc.id} ${i} ${row[1]}`);
+          if (DAY.test(row[1]) || BAD.test(fillNames(row[1]))) bad.push(`${sc.id} ${i} ${row[1]}`);
         });
       }
     }
