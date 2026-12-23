@@ -16,25 +16,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: ios-check-diag-${{ github.ref }}
+  group: ios-check-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: macos-26, ios: '26.5', device: 'iPhone 17 Pro' }
-          - { os: macos-26, ios: '26.2', device: 'iPhone 16e' }
-          - { os: macos-15, ios: '18', device: 'iPhone 16' }
-          - { os: macos-26-intel, ios: '26', device: 'iPhone 17' }
-    env:
-      IOS: ${{ matrix.ios }}
-      DEVICE: ${{ matrix.device }}
-      DIAG: 1
-    timeout-minutes: 60
+  device:
+    name: 実機向けの組み立て
+    runs-on: macos-26
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -43,7 +32,37 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run ios
-      - run: sysctl hw.memsize hw.ncpu; xcodebuild -version; xcrun simctl list runtimes
+      - name: 実機向けに組み立てる（署名なし）
+        run: |
+          xcodebuild -version
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -40
+          APP=build/Build/Products/Release-iphoneos/App.app
+          du -sm "$APP"
+          plutil -p "$APP/Info.plist"
+          ls "$APP"
+
+  # 実機向けの組み立てと同じ Mac で続けて動かすと、シミュレーターの立ち上がりが間に合わない事があったので分ける
+  simulator:
+    name: シミュレーター（iOS ${{ matrix.ios }}）
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-26, ios: '26.5', device: iPhone 17 Pro }
+          - { os: macos-15, ios: '18', device: iPhone 16 }
+    env:
+      IOS: ${{ matrix.ios }}
+      DEVICE: ${{ matrix.device }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run ios
       - name: シミュレーター向けに組み立てる（確認の台本を足す）
         run: |
           BGM=$(ls ios/App/App/public/assets/audio/bgm | head -1)
@@ -52,10 +71,10 @@ jobs:
           sed -i '' "s#</head>#<script>window.__probeBgm='$BGM';window.__probeVoice='$VOICE'</script><script defer src=\"ios-probe.js\"></script></head>#" ios/App/App/public/index.html
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build build | tail -40
       - name: 起動して、終了させて、もう一度起動する
-        timeout-minutes: 40
+        timeout-minutes: 30
         run: bash scripts/ios-simulator.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ios-check
+          name: ios-check-${{ matrix.ios }}
           path: ios-check

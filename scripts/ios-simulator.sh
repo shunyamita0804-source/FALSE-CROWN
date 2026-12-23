@@ -8,8 +8,14 @@ mkdir -p "$OUT"
 limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }
 step() { echo "$(date +%T) $*"; }
 
-# Mac が詰まっていないかの記録（負荷・スワップ・重い順の5つ）。時間切れの時に、アプリのせいかを見分ける
-load() { echo "   負荷 $(sysctl -n vm.loadavg) スワップ $(sysctl -n vm.swapusage | awk '{print $6}')"; ps -Aro %cpu=,rss=,comm= | head -5 | awk '{n=split($3,a,"/"); printf "     %5s%% %5dMB %s\n",$1,$2/1024,a[n]}'; }
+# Mac が詰まっていないか（負荷・スワップ・重い順の5つ）と、アプリのメモリの記録。遅い時に、アプリのせいかを見分ける
+load() {
+  echo "   負荷 $(sysctl -n vm.loadavg) スワップ $(sysctl -n vm.swapusage | awk '{print $6}')"
+  ps -Aro %cpu=,rss=,ucomm= 2>/dev/null | head -5 | awk '{c=$1; m=$2/1024; $1=$2=""; printf "     %5s%% %5dMB %s\n",c,m,$0}'
+  for p in $(pgrep -f 'App.app/App$|WebKit.WebContent|WebKit.GPU' || true); do
+    echo "     アプリ $(ps -p "$p" -o ucomm=) $(limit 20 footprint -p "$p" 2>/dev/null | grep -m1 -o 'Footprint: [0-9.]* [KMG]B')"
+  done
+}
 
 # 使う機種（IOS と DEVICE で選ぶ。無ければ新しい iOS から順）
 DEV=
@@ -27,7 +33,6 @@ print(*[x['udid'] for x in reversed(c)][:3])"); do
 done
 [ -n "$DEV" ]
 step "立ち上がった"; load
-[ -z "${DIAG:-}" ] || { for i in 1 2 3 4; do sleep 20; step "待つ"; load; done; }
 step "入れる"
 limit 300 xcrun simctl install "$DEV" build/Build/Products/Debug-iphonesimulator/App.app
 save() { echo "$(xcrun simctl get_app_container "$DEV" "$ID" data)/Library/Application Support/SaveData"; }
