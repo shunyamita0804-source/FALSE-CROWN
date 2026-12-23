@@ -13,7 +13,7 @@ import { t } from '../i18n/i18n';
 import { tn } from '../npc/speech';
 import { recordBetrayal } from '../npc/negotiation';
 import { topicCount, type CinState } from '../matches/cin';
-import { applyCinHelp, cinHelpsOf } from './cin_help';
+import { applyCinHelp, cinHelpsOf, type CinHelp } from './cin_help';
 import { noteCoop } from './aftermath';
 import { notify } from './bonds';
 import { FRIEND, addFriend, keptTrust, trustGain } from './friendship';
@@ -41,8 +41,8 @@ export const CIN_SOCIAL = {
   bondPer: 10, bondMax: 5,
   /** インサイト全体の貢献（信用度が上がった分の合計）で、試合の後に仲間からの友好度が上がる：8 ごとに 1（最大 6） */
   contribPer: 8, contribMax: 6,
-  /** 話題にするのは、その日と翌日まで */
-  window: 1,
+  /** 話題にするのは DAY1 のうちだけ（夜を越したら出さない。2026-12-23 本人「翌日にインサイトの噂が残る」。前は翌日まで） */
+  window: 0,
 };
 
 export type RemarkKind =
@@ -61,7 +61,12 @@ const MOOD: Record<RemarkKind, string> = {
 
 type ChatKind = 'thanks' | 'falseRep' | 'greedy' | 'win' | 'lose' | 'dealLied' | 'gift';
 /** 元チームなどの 2 人の短いやり取り（a が先に話す） */
-export interface CinChat { day: number; a: NpcId; b: NpcId; kind: ChatKind; about: CharId; said?: boolean }
+export interface CinChat { day: number; a: NpcId; b: NpcId; kind: ChatKind; about: CharId; said?: boolean; where?: Where; thing?: Thing }
+
+/** 渡した場所と物（「受付で教えてくれた答え」「呼び出しの時に教えてくれたヒント」の言い分け。2026-12-22 本人：受付に行っていないのに「受付で」と言われた） */
+type Where = 'desk' | 'call' | 'hall' | 'any';
+type Thing = 'answer' | 'hint';
+const placeVars = (where?: string, thing?: string) => ({ where: t(`cin.at.${where || 'any'}`), what: t(`cin.thing.${thing || 'answer'}`) });
 
 const isNpc = (game: GameState, id: CharId): id is NpcId => id !== 'hero' && !!game.actors[id];
 
@@ -76,15 +81,19 @@ export function applyCinSocial(game: GameState, s: CinState): void {
   if (s.socialDone || s.phase !== 'done') return;
   s.socialDone = true;
   const alive = (id: CharId) => !!game.actors[id];
-  const remarks = new Map<NpcId, RemarkKind>();
-  const remark = (npc: CharId, k: RemarkKind) => {
+  const helps: CinHelp[] = [];
+  for (let qi = 0; qi < Math.max(1, topicCount(s)); qi++) helps.push(...cinHelpsOf(s, qi));
+  /** from が to に渡した物のうち、その種類の最後の物（どこで・何を渡したか） */
+  const given = (from: CharId, to: CharId, kinds: CinHelp['kind'][]) => [...helps].reverse().find((x) => x.from === from && x.to === to && kinds.includes(x.kind));
+  const remarks = new Map<NpcId, { k: RemarkKind; h?: CinHelp }>();
+  const remark = (npc: CharId, k: RemarkKind, h?: CinHelp) => {
     if (!isNpc(game, npc)) return;
     const cur = remarks.get(npc);
-    if (!cur || PRIO[k] > PRIO[cur]) remarks.set(npc, k);
+    if (!cur || PRIO[k] > PRIO[cur.k]) remarks.set(npc, { k, h });
   };
-  const chat = (a: CharId, b: CharId, kind: ChatKind, about: CharId) => {
+  const chat = (a: CharId, b: CharId, kind: ChatKind, about: CharId, h?: CinHelp) => {
     if (!isNpc(game, a) || !isNpc(game, b)) return;
-    chats(game).push({ day: game.day, a, b, kind, about });
+    chats(game).push({ day: game.day, a, b, kind, about, ...(h ? { where: h.at ?? 'any', thing: h.thing } : {}) });
   };
 
   // ---- 密約 ----
@@ -105,9 +114,10 @@ export function applyCinSocial(game: GameState, s: CinState): void {
       // 違う答えを伝えた：裏切りとして記録（噂になる。友好度は recordBetrayal の中で下がる）
       recordBetrayal(game, from, to, [to], t('cin.soc.liedFact', { a: shortName(game, from), b: shortName(game, to) }), 1, 'lie');
       noteCoop(game, { key: `cin:${game.day}:${from}:${to}`, match: t('eng.cin.name'), a: from, b: to, kind: 'broke', breaker: from, paid: 0 });
-      if (to === 'hero') remark(from, 'theyLied');
-      else if (from === 'hero') remark(to, 'heroLied');
-      else chat(to, from, 'dealLied', from);
+      const h = given(from, to, ['lie']);
+      if (to === 'hero') remark(from, 'theyLied', h);
+      else if (from === 'hero') remark(to, 'heroLied', h);
+      else chat(to, from, 'dealLied', from, h);
     } else if (x.missed && !x.kept) {
       adjustRel(game, to, from, CIN_SOCIAL.missed);
       if (to === 'hero') remark(from, 'theyMissed');
@@ -116,18 +126,19 @@ export function applyCinSocial(game: GameState, s: CinState): void {
       adjustRel(game, to, from, CIN_SOCIAL.kept);
       addFriend(game, from, to, FRIEND.gain.kept, `cin:kept:${game.day}:${from}:${to}`);
       noteCoop(game, { key: `cin:${game.day}:${from}:${to}`, match: t('eng.cin.name'), a: from, b: to, kind: 'kept', paid: 0 });
-      if (to === 'hero') remark(from, 'theyKept');
-      else if (from === 'hero') remark(to, 'heroKept');
+      const h = given(from, to, ['answer', 'thinkHit']);
+      if (to === 'hero') remark(from, 'theyKept', h);
+      else if (from === 'hero') remark(to, 'heroKept', h);
     }
   }
 
   // ---- 呼び出して教えた（答え・自分の案・1 文字・ヒント。2026-12-16 本人。core/cin_help.ts）----
   // 信頼・好意はお題の答え合わせごとに会場が反映済み。最後のお題の分（と会場を通らなかった分）をここで。話題は答えの助けと嘘
   applyCinHelp(game, s);
-  for (let qi = 0; qi < Math.max(1, topicCount(s)); qi++) for (const x of cinHelpsOf(s, qi)) {
+  for (const x of helps) {
     if (!alive(x.from) || !alive(x.to) || x.kind === 'letter') continue;
     if (x.from === 'hero') {
-      if (x.kind === 'lie') remark(x.to, 'heroLied');
+      if (x.kind === 'lie') remark(x.to, 'heroLied', x);
       else if (x.kind === 'answer' || x.kind === 'thinkHit') remark(x.to, 'heroHelped');
     } else if (x.to === 'hero' && (x.kind === 'answer' || x.kind === 'thinkHit')) remark(x.from, 'theyHelped');
   }
@@ -206,7 +217,7 @@ export function applyCinSocial(game: GameState, s: CinState): void {
   for (const tm of s.teams) {
     const mates = tm.members.filter(alive);
     // 嘘の報告（正解発表で分かった）
-    const liars = [...new Set(s.reports.filter((r) => r.team === tm.id && r.truth === false).map((r) => r.who))].filter(alive);
+    const liars = [...new Set(s.reports.filter((r) => r.team === tm.id && r.truth === false && !r.duped).map((r) => r.who))].filter(alive);
     for (const l of liars) {
       for (const m of mates) if (m !== l) adjustRel(game, m, l, CIN_SOCIAL.falseReport);
       if (l === 'hero') for (const m of mates) remark(m, 'mateFalse');
@@ -253,18 +264,18 @@ export function applyCinSocial(game: GameState, s: CinState): void {
     }
   }
 
-  for (const [npc, k] of remarks) game.flags[`cinRemark:${npc}`] = `${game.day}|${k}`;
+  for (const [npc, { k, h }] of remarks) game.flags[`cinRemark:${npc}`] = `${game.day}|${k}|${h?.at ?? ''}|${h?.thing ?? ''}`;
 }
 
-/** 主人公と話した時の、インサイトの話題（一度だけ。その日と翌日まで）。出したら済みにする */
+/** 主人公と話した時の、インサイトの話題（一度だけ。その日のうちだけ）。出したら済みにする */
 export function takeCinRemark(game: GameState, npc: NpcId): { text: string; mood: string; kind: RemarkKind; replies: CinReply[] } | null {
   const v = game.flags[`cinRemark:${npc}`];
   if (typeof v !== 'string' || game.flags[`cinRemarkDone:${npc}`]) return null;
-  const [day, k] = v.split('|');
+  const [day, k, where, thing] = v.split('|');
   if (Number(day) < game.day - CIN_SOCIAL.window) return null;
   game.flags[`cinRemarkDone:${npc}`] = true;
   const kind = k as RemarkKind;
-  return { text: tn(`cin.rm.${k}`, npc, { name: shortName(game, 'hero') }), mood: MOOD[kind] ?? 'normal', kind, replies: REPLIES[kind] ?? [] };
+  return { text: tn(`cin.rm.${k}`, npc, { name: shortName(game, 'hero'), ...placeVars(where, thing) }), mood: MOOD[kind] ?? 'normal', kind, replies: REPLIES[kind] ?? [] };
 }
 
 /**
@@ -293,7 +304,7 @@ export function answerCinRemark(game: GameState, npc: NpcId, kind: RemarkKind, r
 
 /**
  * 元チームの 2 人のやり取り：2 人とも主人公と同じ部屋にいて近い時に、吹き出しで 2 言（a → b）。
- * 1 回に 1 組。その日と翌日まで
+ * 1 回に 1 組。その日のうちだけ
  */
 export function dueCinChat(game: GameState, near: (npc: NpcId) => boolean): { a: NpcId; b: NpcId; lineA: string; lineB: string } | null {
   const list = chats(game);
@@ -306,7 +317,7 @@ export function dueCinChat(game: GameState, near: (npc: NpcId) => boolean): { a:
     c.said = true;
     const name = shortName(game, c.about);
     const other = shortName(game, c.a === c.about ? c.b : c.a);
-    return { a: c.a, b: c.b, lineA: tn(`cin.ch.${c.kind}.a`, c.a, { name, other }), lineB: tn(`cin.ch.${c.kind}.b`, c.b, { name: shortName(game, c.a), other }) };
+    return { a: c.a, b: c.b, lineA: tn(`cin.ch.${c.kind}.a`, c.a, { name, other, ...placeVars(c.where, c.thing) }), lineB: tn(`cin.ch.${c.kind}.b`, c.b, { name: shortName(game, c.a), other }) };
   }
   return null;
 }

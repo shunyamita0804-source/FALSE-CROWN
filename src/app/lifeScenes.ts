@@ -7,6 +7,8 @@
  * 場面の間は画面の層が時計を止める。
  */
 import { zukanSee } from './zukan';
+import { dramaHolding, dramaTick } from './drama';
+import { noteSceneAfter } from '../core/sceneAfter';
 import { dueCinChat } from '../core/cin_social';
 import { G } from './game';
 import { fillLine, toStory } from './life';
@@ -24,6 +26,7 @@ import {
   troubleHint,
 } from '../core/lifeScenes';
 import { itemName } from '../core/life';
+import { noteGossip } from '../core/gossip';
 import { afterOf, afterPairLines, aLine, finishAfterPair, mournOf, mournRoom } from '../core/aftermath';
 import type { GameState } from '../core/types';
 
@@ -87,6 +90,9 @@ const namesOf = (s: GameState, ids: NpcId[]) => (ids.length === 2 ? t('life.pair
 export function lifeSceneTick(): void {
   const s = G.state;
   if (!s || busy) return;
+  // 揉め事と良い出来事（専用の枠）・ワットの付きまとい・普段の一言（app/drama.ts）
+  dramaTick();
+  if (dramaHolding()) return;
   if (sceneTime(s)) {
     holdMourner(s);
     const tr = todaysTrouble(s, (n) => homeOf(s, n));
@@ -113,7 +119,9 @@ export function lifeSceneTick(): void {
     }
     const hero = s.actors.hero;
     // 話し込む全員が、その部屋で立ち止まっている時だけ（歩きかけ・扉を通った直後は待つ）
-    if (held && hero.pos.room === st.room && !G.heroBusy && ids.every((n) => onStage(s, n, st.room)) && ids.some((n) => distance(hero, s.actors[n]) <= NEAR)) void pairScene();
+    // 陰口は、言われている本人がその部屋にいる間は始めない
+    const about = sceneById(st.id)?.gossip?.about;
+    if (held && hero.pos.room === st.room && !G.heroBusy && !(about && s.actors[about]?.pos.room === st.room) && ids.every((n) => onStage(s, n, st.room)) && ids.some((n) => distance(hero, s.actors[n]) <= NEAR)) void pairScene();
   }
 }
 
@@ -276,9 +284,11 @@ async function pairScene(): Promise<void> {
     const o = sc.options[pick];
     await G.ui.playStory(toStory(castLines([...o.lines, ...(sc.post ?? [])], st.a, st.b)));
     finishPair(s, st, o);
+    noteSceneAfter(s, sc0.id, heroWing(s) === 'prison', membersOf(st), pick, o); // 次に話した時の最初の一言
     zukanSee(`pair:${sc0.fam ?? sc0.id}`);
     const ex = applyPairExtras(s, st, { ...sc, predictEcho: sc0.predictEcho }, o);
     if (ex.min) spendTime(s, ex.min);
+    if (sc0.gossip) noteGossip(s, sc0, o);
     // 使った品と覚えた好みは、場面の最後の地の文で伝える（知らせは 3 つまでしか並ばず、友好度の知らせに押し出されるため）
     const memo = [ex.used ? t('life.pairUsed', { item: itemName(ex.used) }) : '', ...ex.learned.map((k) => t(`life.pairLearn.${k.taste}`, { name: shortName(s, k.npc), item: itemName(k.item) })), ex.learned.length ? t('life.pairLearnEnd') : ''].join('');
     if (memo) await G.ui.playStory([{ speaker: 'narrator', text: memo }]);

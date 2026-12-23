@@ -11,6 +11,7 @@ import { activeDeals, addInfo, adjustRel, allied, pledged, fact, learn, log, mar
 import { blabberKnown, RIPPLE } from '../core/ripple';
 import type { Deal, DealKind, GameState, Info, PlanTerm } from '../core/types';
 import type { LineKey } from './lines';
+import { HALL_ROOM } from '../world/hallspots';
 import { matchRel } from '../core/wing';
 import { pairMatchPlayers } from '../core/lineup';
 
@@ -334,16 +335,18 @@ export function commit(state: GameState, p: Proposal, witnesses: CharId[] = []):
   }
   state.deals.push(deal);
   fact(state, 'deal', [p.from, p.to], `${nameOf(state, p.from)}と${nameOf(state, p.to)}が取引（${dealLabel(deal.kind)}）`, { deal: deal.id });
-  // 目撃者には「何か約束した」という噂だけが伝わる（内容は非公開）
+  // 目撃者には「何か約束した」という噂だけが伝わる（内容は非公開）。ホールで声に出した「次は協力しよう」だけは、近くの人に中身まで聞こえる（2026-12-23）
+  const aloud = deal.kind === 'pledge' && state.actors[p.from].pos.room === HALL_ROOM;
   if (witnesses.length && deal.kind !== 'gift') {
     const info = addInfo(state, {
       kind: 'deal',
-      text: t('ng.sawDeal', { a: nameOf(state, p.from), b: nameOf(state, p.to) }),
+      text: t(aloud ? 'tp.heardPledge' : 'ng.sawDeal', { a: nameOf(state, p.from), b: nameOf(state, p.to) }),
       truth: true,
       about: [p.from, p.to],
       source: witnesses[0],
       value: 1,
       tags: ['deal'],
+      data: { deal: deal.id, ...(aloud ? { aloud: true } : {}) },
     });
     for (const w of witnesses) learn(state, w, info.id, 'self', 0.9);
   }

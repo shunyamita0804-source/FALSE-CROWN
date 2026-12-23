@@ -15,7 +15,8 @@ export { NPC_IDS } from '../data/characters';
 export { homeOf } from '../world/rooms';
 export { genderOf } from '../world/access';
 export { setPathTo, setRouteTo } from '../world/sim';
-export { tryMatch } from './tryMatch';
+export { DRAMA_SCENES, dramaOf, stageOf } from '../core/drama';
+export { devCast, devDrama, dramaHolding } from '../app/drama';
 import { addInfo, learn, rel, shortName, transfer } from '../core/state';
 import { joinAlliance, leaveAlliance, makeRequest, sameAlliance } from '../core/bonds';
 import { NPC_IDS as CAST } from '../data/characters';
@@ -60,3 +61,4 @@ export function midMatch(s: GameState, frac: number): boolean {
   for (let i = 0; i < Math.floor(total * frac); i++) stepNpcs(s, s.match, { includeHero: true });
   return !engineOf(id).done(s.match.state);
 }
+export { tryMatch } from './tryMatch';
