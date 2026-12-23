@@ -4,7 +4,8 @@
  * 開くだけで状態は変えない。
  */
 import { CONFIG } from '../data/config';
-import type { CharId } from '../data/characters';
+import type { CharId, NpcId } from '../data/characters';
+import { LIFE, itemDef, type ItemId } from './life';
 import { medals } from './rescue';
 import type { ReversalKey } from './reversal';
 import type { GameState, Phase } from './types';
@@ -93,3 +94,35 @@ export function reversalOf(state: GameState): (ReversalKey & { view: 'held' | 'u
   const k = state.reversal;
   return k ? { ...k, view: k.status === 'held' && !state.actors.hero?.alive ? 'lost' : k.status } : null;
 }
+
+/** 差し入れの袋の 1 マス。同じ品は 1 マスにまとめて数を出す。傷む品は「今日中」の印を付ける */
+export interface BagSlot {
+  id: ItemId;
+  count: number;
+  /** その日のうちに傷む（ケーキ・果物） */
+  today: boolean;
+}
+
+/** 主人公が今持っている差し入れの品（手に入れた順）と、袋の空き。日をまたいで傷んだ品は数えない（袋から消すのは core/life.ts） */
+export function bagView(state: GameState): { slots: BagSlot[]; held: number; max: number; free: number } {
+  const slots: BagSlot[] = [];
+  let held = 0;
+  for (const b of state.life?.bag ?? []) {
+    const def = itemDef(b.id);
+    if (!def || (def.perish && b.day < state.day)) continue;
+    held += 1;
+    const same = slots.find((x) => x.id === b.id);
+    if (same) same.count += 1;
+    else slots.push({ id: b.id, count: 1, today: !!def.perish });
+  }
+  return { slots, held, max: LIFE.bagMax, free: Math.max(0, LIFE.bagMax - held) };
+}
+
+/** 主人公が知っている、その品を大好きな人（脱落した人を除く）。core/life.ts の knownLovers と同じ中身で、状態に触らない */
+export function loversOf(state: GameState, id: ItemId): NpcId[] {
+  const known = state.life?.known ?? {};
+  return (Object.keys(known) as NpcId[]).filter((n) => known[n]?.[id] === 'love' && state.actors[n]?.alive);
+}
+
+/** 出入りの理由から、左の列と重なる頭の「DAY4 」を外す */
+export const ledgerReason = (reason: string): string => reason.replace(/^DAY\s?\d+\s*[：:]?\s*(?=\S)/, '');

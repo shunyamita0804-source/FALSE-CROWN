@@ -91,6 +91,7 @@ html[data-ui-assets~="button/primary_normal"] .park-st .c.g{background:none;bord
 .park-st .five .it u{font-size:11.5px;right:3px;top:3px}
 .park-st .five .it s{font-size:9px;right:3px;top:22px;letter-spacing:-.3px}
 .park-st .five .it em{font-size:8.5px;letter-spacing:-1px}
+.park-st .five .it em.lo{font-size:8px;letter-spacing:-1.6px}
 .park-st .it.no{opacity:.42}
 .park-st .it .hd{position:absolute;left:4px;top:4px;width:9px;height:9px;border-radius:50%;background:#ffd866}
 .park-st .px-mm{flex:1;background:#0e152dee;border:1px solid #39456f;border-radius:7px;padding:5px 8px;overflow-y:auto;font-size:12px;line-height:1.35;touch-action:pan-y}
