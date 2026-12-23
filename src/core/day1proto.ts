@@ -16,7 +16,7 @@ import type { CharId, NpcId } from '../data/characters';
 import { NPC_BY_ID } from '../data/characters';
 import { getLang, t } from '../i18n/i18n';
 import { ASM_ENGINE, type AsmState } from '../matches/asm';
-import { CG_DEAL, dealOn, GATES, membersOf, payerOf, type CgState, type Gate } from '../matches/cg';
+import { CG_DEAL, dealOn, GATES, membersOf, payerOf, renewed, type CgState, type Gate } from '../matches/cg';
 import { drawDailyMains } from './lineup';
 import { loadMeta, saveMeta } from '../save/save';
 import { nextCinPast } from '../matches/cin';
@@ -260,6 +260,7 @@ export function applyGateSocial(state: GameState, s: CgState & { socialDone?: nu
     if (picks.hero) noteHeroGate(state, picks.hero);
     for (const o of s.offers.filter((x) => x.round === r)) {
       if (o.kind === 'propose') {
+        if (o.moved) continue; // 会議で決め直した約束は、後の決まりだけを数える
         const agreed = membersOf(o).filter((m) => m === o.from || o.replies[m] === 'yes');
         if (agreed.length < 2) continue;
         // 競技の後の生活につなげる記録（2 人ずつ。守り合った・どちらかが破った。core/aftermath.ts）
@@ -310,7 +311,7 @@ export function applyGateSocial(state: GameState, s: CgState & { socialDone?: nu
           adjustRel(state, payer, doer, paid ? D.relPaidBroke : { trust: -7, wary: 5, hostility: 2 });
         }
       }
-      if (o.kind === 'ask' && o.answer && o.answer !== 'secret' && GATES.includes(o.answer)) {
+      if (o.kind === 'ask' && o.answer && o.answer !== 'secret' && GATES.includes(o.answer) && !renewed(s.offers, o)) {
         const q = o.to[0];
         if (alive(o.from) && alive(q) && picks[q] !== o.answer) adjustRel(state, o.from, q, { trust: -3, wary: 2 });
       }
