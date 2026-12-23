@@ -233,6 +233,16 @@ export const SE = {
   tbxRoleS: ['tbx_role_s'],
   tbxDeclare: ['tbx_declare'],
   tbxBusted: ['tbx_busted'],
+  // クラウン・ホールデム（2026-12-24、tools/se/pk_se.py で作った自作の音、仮）
+  pkxRound: ['pkx_round'],
+  pkxKnock: ['pkx_knock'],
+  pkxSlam: ['pkx_slam'],
+  pkxAllin: ['pkx_allin'],
+  pkxGain: ['pkx_gain'],
+  pkxFlip: ['pkx_flip'],
+  pkxHeart: ['pkx_heart'],
+  pkxWin: ['pkx_win'],
+  pkxPop: ['pkx_pop'],
   // 鍵の受け渡しの演出（2026-12-23）：鍵が真ん中で止まる・大事な受け渡しの溜め・受け取った顔が出る
   tbxHold: ['tbx_hold'],
   tbxHoldLong: ['tbx_hold_long'],
