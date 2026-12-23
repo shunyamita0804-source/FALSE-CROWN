@@ -26,7 +26,7 @@ import { dayResults } from '../core/selfrecord';
 import { isRankingLine, logByDay, logRows, logText } from '../core/logview';
 import { renderFloorPlan, resetFloorPlan } from './floorplan';
 import type { GameState } from '../core/types';
-import { NPC_BY_ID, NPC_IDS, type CharId, type NpcId } from '../data/characters';
+import { NPC_BY_ID, NPC_IDS, twinOf, type CharId, type NpcId } from '../data/characters';
 import { scheduleFor } from '../data/config';
 import { mainOf, prisonOf } from '../core/lineup';
 import guideJson from '../data/match_guide.json';
@@ -56,6 +56,7 @@ import { isLegacyLayout } from '../story/backgames';
 import { isReply, noteTurn, reactionFits } from '../audio/turn';
 import { lineClip, playExprVoice, playHitokoto, playVoice, resetVoiceHistory, setVoiceHero, sourceOf, voiceClip } from '../audio/voice';
 import { hkEmo, hkSlot } from '../npc/hitokotoTier';
+import { twinCall } from '../npc/lineCtx';
 import { readMs } from './voicetut';
 import { partsVoice, type PartsVoice } from './voiceParts';
 import { introLine } from '../core/introduction';
@@ -228,6 +229,8 @@ const OBSERVER_SCREENS = ['main_arena', 'dining'];
 
 export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string; cg?: boolean; noBust?: boolean; keepBust?: boolean | string; onSkip?: () => void; plainHk?: boolean; over?: boolean } = {}): Promise<void> {
   if (!lines.length) return Promise.resolve();
+  // 双子は、文に入った「〇〇さん」をお互いの呼び方（お姉様・呼び捨て）に直して出す
+  if (getLang() === 'ja') lines = lines.map((l) => (twinOf(l.speaker) ? { ...l, text: twinCall(l.speaker, l.text) } : l));
   return new Promise((resolve) => {
     let layer: Layer;
     let i = 0;

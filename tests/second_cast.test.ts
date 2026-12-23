@@ -12,8 +12,14 @@ import { allianceOf, joinAlliance } from '../src/core/bonds';
 import { PAIR_SCENES, applyPairExtras, pendingPairs, sceneMembers } from '../src/core/lifeScenes';
 import { canDate } from '../src/core/dating';
 import { seatsOf } from '../src/world/furniture';
+import { gateLine } from '../src/core/day1proto';
+import { callS, personaLine } from '../src/npc/lineCtx';
+import { PERSONA } from '../src/npc/persona';
+import { displayName } from '../src/data/characters';
+import gateLines from '../src/data/gate_lines.json';
 
 const [NOIR, NIVEAL] = TWINS;
+const shortOf = (id: NpcId) => displayName(id, 'ja').short;
 const castWith = (...ids: NpcId[]) => [...ids, ...POOL_IDS.filter((n) => !SECOND_IDS.includes(n)).slice(0, CAST_SIZE - ids.length)];
 const game = (cast: readonly string[], seed = 5) => newGame({ gender: 'm', name: 'アレックス', seed, cast });
 
@@ -146,5 +152,26 @@ describe('DAY6 クラウン・バンク・DAY9 ポーカー・決勝・結末の
       const night = read('src/data/ending_true.json');
       for (const g of ['gate', 'rival']) expect(night[g][id]?.left, `${id} ${g}`).toBeTruthy();
     }
+  });
+});
+
+describe('相手の呼び方', () => {
+  const NAMES: NpcId[] = [NOIR, NIVEAL, 'npc_02_julius'];
+  it('双子は、ニヴェールが「お姉様」、ノワールは呼び捨て。ほかの人には「さん」', () => {
+    expect(callS(NIVEAL, shortOf(NOIR))).toBe('お姉様');
+    expect(callS(NOIR, shortOf(NIVEAL))).toBe(shortOf(NIVEAL));
+    expect(callS(NIVEAL, 'レオン')).toBe('レオンさん');
+    expect(personaLine('pt.about.none', NIVEAL, { x: shortOf(NOIR) })).toContain('お姉様のこと');
+    expect(gateLine(NIVEAL, 'about_secret', { name: shortOf(NOIR) })).toBe('お姉様のことは内緒なの。');
+  });
+  it('ゲートの台詞で、名前が抜けない', () => {
+    const table = gateLines as unknown as Record<string, Record<string, string[]>>;
+    for (const n of NAMES) for (const [key, list] of Object.entries(table[n])) list.forEach((raw, i) => {
+      if (/\{name(S)?\}/.test(raw)) expect(gateLine(n, key, { name: 'レオン' }, i), `${n}:${key}`).toContain('レオンさん');
+    });
+  });
+  it('「さん」を付ける 3 人が、競技中の台詞で相手を呼び捨てにしない', () => {
+    for (const n of NAMES) for (const [key, list] of Object.entries(PERSONA[n].lines ?? {}))
+      for (const x of [list].flat()) expect(x, `${n}:${key}`).not.toMatch(/\{name\}(?!さ(ー)?ん)/);
   });
 });

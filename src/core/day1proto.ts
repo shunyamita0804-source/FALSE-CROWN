@@ -10,6 +10,7 @@
  * - テストの成績は「パズルの実績」として全員に公開する。全競技の強さ・信用・交渉力が分かった扱いにはしない。
  */
 import { heroAlt } from '../npc/heroAlt';
+import { callS, twinCall } from '../npc/lineCtx';
 import { addFriend, friendOf, FRIEND, isTrueAlly, keptTrust, rankToRespect } from './friendship';
 import { isLover } from './lover';
 import { sameAlliance } from './bonds';
@@ -46,7 +47,8 @@ export function gateLine(who: CharId, key: LineKey | string, vars: Record<string
   const tr = getLang() === 'ja' ? null : LINES_TR[getLang()];
   const list = tr?.[who]?.[k] ?? tr?.generic?.[k] ?? TABLE[who]?.[k] ?? TABLE.generic[k] ?? [''];
   const raw = heroAlt(list[Math.abs(pick) % list.length]);
-  return raw.replace(/\{(\w+)\}/g, (_, x: string) => String(vars[x] ?? ''));
+  const all = vars.name ? { ...vars, nameS: getLang() === 'ja' ? callS(who, String(vars.name)) : vars.name } : vars;
+  return twinCall(who, raw.replace(/\{(\w+)\}/g, (_, x: string) => String((all as typeof vars)[x] ?? '')));
 }
 
 // ---------------- アセンブルパズル ----------------
