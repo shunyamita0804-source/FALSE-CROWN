@@ -447,6 +447,8 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
         continue;
       }
       if (await scene(s.top)) continue;
+      // 行き先・抗議のあとの分け方の確かめは、押して閉じる（閉じるまでゲームは時間を進めない）
+      if (s.top === 'lsPane' && await page.locator('.ls-plan-go').count()) { await page.locator('.ls-plan-go').last().tap(); await page.waitForTimeout(300); continue; }
       // 12-15 本人：食事は作った人が鍋を卓へ運び、全員が席に着いてから、水を何本飲むか決めて食べる
       if (s.ls.phase === 'meal' && s.ls.hero.alive) {
         if (await page.locator('.ls-meal-pane').count()) {
