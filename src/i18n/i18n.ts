@@ -2,60 +2,20 @@
  * 多言語対応。文章は src/locales/<言語>/*.json に置き、プログラムからはキーで参照する。
  * 未翻訳のキーは日本語にフォールバックする（日本語版を先に完成させ、英語は後から正式翻訳する方針）。
  * 言語を追加する時は locales/<言語>/ を作り、LANGS と DICTS に登録する。
+ * 文章のファイルは置くだけで読み込む（ここへの登録は要らない。同じキーを 2 つのファイルに書かない。tests/i18n_files.test.ts）。
+ * 人ごとの台詞の表（*_lines.json・ark_council.json）は、使う所が直接読み込むので除く。
  */
-import jaTb from '../locales/ja/tb.json';
-import enTb from '../locales/en/tb.json';
-import jaUi from '../locales/ja/ui.json';
-import enUi from '../locales/en/ui.json';
-import jaQuest from '../locales/ja/quest.json';
-import enQuest from '../locales/en/quest.json';
-import jaSlides from '../locales/ja/slides.json';
-import enSlides from '../locales/en/slides.json';
-import jaChat from '../locales/ja/chat.json';
-import enChat from '../locales/en/chat.json';
-import jaCheer from '../locales/ja/cheer.json';
-import enCheer from '../locales/en/cheer.json';
-import jaGate from '../locales/ja/gate.json';
-import enGate from '../locales/en/gate.json';
-import jaFh from '../locales/ja/fh.json';
-import enFh from '../locales/en/fh.json';
-import jaCq from '../locales/ja/cq.json';
-import enCq from '../locales/en/cq.json';
-import jaLs from '../locales/ja/ls.json';
-import enLs from '../locales/en/ls.json';
-import jaCc from '../locales/ja/cc.json';
-import enCc from '../locales/en/cc.json';
-import jaCt from '../locales/ja/ct.json';
-import enCt from '../locales/en/ct.json';
-// インサイトの呼び出し・教えてもらう（2026-12-19）
-import jaCinCall from '../locales/ja/cin_call.json';
-import enCinCall from '../locales/en/cin_call.json';
-// 奈落棟の脱獄（2026-12-21）
-import jaEscape from '../locales/ja/escape.json';
-import enEscape from '../locales/en/escape.json';
-// 奈落マッチの結果の全画面
-import jaAbyss from '../locales/ja/abyss.json';
-import enAbyss from '../locales/en/abyss.json';
-// ワード・ファントム（DAY8、2026-12-21）
-import jaWp from '../locales/ja/wp.json';
-import enWp from '../locales/en/wp.json';
-import jaPk from '../locales/ja/pk.json';
-import enPk from '../locales/en/pk.json';
-// 嘘だったと分かる表示（2026-12-23）
-import jaLies from '../locales/ja/lies.json';
-import enLies from '../locales/en/lies.json';
-
 export type Lang = 'ja' | 'en';
 export const LANGS: { id: Lang; name: string }[] = [
   { id: 'ja', name: '日本語' },
   { id: 'en', name: 'English' },
 ];
 
+const merge = (files: Record<string, Record<string, string>>): Record<string, string> => Object.assign({}, ...Object.values(files)) as Record<string, string>;
+
 const DICTS: Record<Lang, Record<string, string>> = {
-  // クラウン・クエストの文は別のファイル（ui.json が大きくなりすぎたため。docs/quest.md）
-  // チーム内の会話（問い詰め・個人チャット）も別のファイル（2026-12-04）。奈落マッチ速報の応援も別（cheer.json、2026-12-05）。クラウン・ゲートの仕上げの文も別（gate.json、2026-12-11）
-  ja: { ...jaTb, ...(jaAbyss as Record<string, string>), ...(jaUi as Record<string, string>), ...(jaQuest as Record<string, string>), ...(jaSlides as Record<string, string>), ...(jaChat as Record<string, string>), ...(jaCheer as Record<string, string>), ...(jaGate as Record<string, string>), ...(jaFh as Record<string, string>), ...(jaCc as Record<string, string>), ...(jaCq as Record<string, string>), ...(jaLs as Record<string, string>), ...(jaCt as Record<string, string>), ...(jaCinCall as Record<string, string>), ...(jaEscape as Record<string, string>), ...(jaWp as Record<string, string>), ...(jaPk as Record<string, string>), ...(jaLies as Record<string, string>) },
-  en: { ...enTb, ...(enAbyss as Record<string, string>), ...(enUi as Record<string, string>), ...(enQuest as Record<string, string>), ...(enSlides as Record<string, string>), ...(enChat as Record<string, string>), ...(enCheer as Record<string, string>), ...(enGate as Record<string, string>), ...(enFh as Record<string, string>), ...(enCc as Record<string, string>), ...(enCq as Record<string, string>), ...(enLs as Record<string, string>), ...(enCt as Record<string, string>), ...(enCinCall as Record<string, string>), ...(enEscape as Record<string, string>), ...(enWp as Record<string, string>), ...(enPk as Record<string, string>), ...(enLies as Record<string, string>) },
+  ja: merge(import.meta.glob<Record<string, string>>(['../locales/ja/*.json', '!../locales/ja/*_lines.json', '!../locales/ja/ark_council.json'], { eager: true, import: 'default' })),
+  en: merge(import.meta.glob<Record<string, string>>(['../locales/en/*.json', '!../locales/en/*_lines.json'], { eager: true, import: 'default' })),
 };
 
 let lang: Lang = 'ja';

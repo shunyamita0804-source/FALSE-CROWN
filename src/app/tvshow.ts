@@ -31,12 +31,13 @@ import { hashString } from '../core/rng';
 import { MARRIED } from '../core/lover';
 import {
   TV, TV_DATA, applyAired, attitudeOf, confCallAt, confQuestions, drinkOf, DRINKS, fillTv, fmtVotes, goukonSeatTalk, goukonSeats, goukonTargets,
-  goukonTonight, heroBand, highlightsFor, hlTexts, palFrame, livingMembers, confCandidates, falloutsFor, applyFallout, trustTalkDue, type Fallout, type FalloutAns, npcConfessions, rankingFor, medalRowsFor, heroMedalBand, type MedalRow, recordConfession, resolveGoukon, romanceCandidates, SKIPS_SHOW, tvOf,
+  goukonTonight, heroBand, highlightsFor, hlTexts, isConfClip, palFrame, livingMembers, confCandidates, falloutsFor, applyFallout, trustTalkDue, type Fallout, type FalloutAns, npcConfessions, rankingFor, medalRowsFor, heroMedalBand, type MedalRow, recordConfession, resolveGoukon, romanceCandidates, SKIPS_SHOW, tvOf,
   type Attitude, type ConfKind, type Drink, type Highlight, type TvLine,
 } from '../core/tvshow';
 import { collisionOf, moveActor, occupiedSet, placeIn, setPathTo, speedOf } from '../world/sim';
 import { standUp } from '../world/seats';
 import { inCubicle, onStage } from '../world/presence';
+import { npcConfessLines } from '../core/tvConfess';
 import { VIEWERS, flowFor, lettersFor } from '../core/tvViewers';
 import { popBubble, reactLine } from '../npc/reactBubble';
 import { homeOf } from '../world/rooms';
@@ -153,11 +154,14 @@ function clipReaction(s: GameState, id: NpcId, hls: Highlight[]): { fam: string;
   for (const hl of hls) {
     if (hl.kind === 'confWary' && hl.a === id) return { fam: 'tv.namedBad', x: s.hero.name };
     if ((hl.kind === 'confTrust' || hl.kind === 'confLove' || hl.kind === 'confLoveRival' || hl.kind === 'confRival') && hl.a === id) return { fam: 'tv.namedGood', x: s.hero.name };
+    // NPC の告白で名前を出された人は、言った人へ返す
+    if (hl.kind === 'npcConfWary' && hl.b === id) return { fam: 'tv.namedBad', x: nm(hl.a) };
+    if ((hl.kind === 'npcConfTrust' || hl.kind === 'npcConfLove') && hl.b === id) return { fam: 'tv.namedGood', x: nm(hl.a) };
     if (hl.kind === 'betray' && hl.b === id) return { fam: 'tv.betrayed', x: nm(hl.a) };
     if (hl.kind === 'betray' && hl.a === id) return { fam: 'tv.betrayer', x: nm(hl.b) };
   }
   if (hls.some((hl) => hl.a === id || hl.b === id || hl.pairs?.some((p) => p.includes(id)))) return { fam: 'tv.me' };
-  const love = hls.find((hl) => ['goukon', 'goukonHands', 'dating', 'confLove', 'confLoveRival', 'camCaughtDuo'].includes(hl.kind) && !palFrame(s, hl));
+  const love = hls.find((hl) => ['goukon', 'goukonHands', 'dating', 'npcConfLove', 'confLove', 'confLoveRival', 'camCaughtDuo'].includes(hl.kind) && !palFrame(s, hl));
   const r = hashString(`${s.seed}:${s.day}:cr:${id}`) % 10;
   if (love && r < 4) return { fam: 'tv.love', x: nm(love.kind.startsWith('conf') || love.kind === 'camCaughtDuo' ? 'hero' : love.a ?? love.pairs?.[0]?.[0]) };
   const other = hls.filter((hl) => hl.a && hl.a !== id);
@@ -265,6 +269,9 @@ function clipOf(s: GameState, hl: Highlight): { view: ClipView; v: V } {
     case 'confSilent': cast = [{ id: 'hero', expr: 'normal' }]; rec = true; break;
     case 'npcConfTrust': cast = [{ id: hl.a!, expr: 'smile' }]; rec = true; break;
     case 'npcConfWary': cast = [{ id: hl.a!, expr: 'wary' }]; rec = true; break;
+    case 'npcConfLove': cast = [{ id: hl.a!, expr: 'blush' }]; rec = true; break;
+    // 呼ばれたのに断った夜：誰も座っていない椅子だけが映る
+    case 'confSkip': cast = []; rec = true; break;
     case 'goukon': {
       bg = 'goukon_night';
       const ps = hl.pairs ?? [];
@@ -292,6 +299,8 @@ function clipOf(s: GameState, hl: Highlight): { view: ClipView; v: V } {
     case 'escTheft': bg = 'living_night'; cast = [{ id: hl.a!, expr: 'surprise' }]; break;
     default: bg = 'studio_wide'; break;
   }
+  // 奈落棟で撮った告白は、奈落棟の告白部屋（古い物置）の絵
+  if (isConfClip(hl) && hl.wing === 'prison' && bgUrl('abyss_confession_room')) bg = 'abyss_confession_room';
   if (CAM_KINDS.has(hl.kind)) {
     const room = CAM_ROOM_BG[hl.place ?? 'dining'] ?? CAM_ROOM_BG.dining;
     bgSrc = assetUrl(room.img) ?? undefined;
@@ -306,6 +315,12 @@ function clipOf(s: GameState, hl: Highlight): { view: ClipView; v: V } {
     view: { bg, bgSrc, bgPos, cast, telop: fillT(s, H.telop, v), rec, dim, cam, comments: cms.map((c, i) => ({ text: fillT(s, c, v), hot: i === hot })), flow: flowFor(s, hl, [], CAM_KINDS.has(hl.kind)).map((c) => fillT(s, c, v)) },
     v,
   };
+}
+
+/** 告白部屋のコーナーの頭：昨夜カメラの前に座った人の名前（来なかった主人公だけの時は名前なし） */
+function confIntroLines(s: GameState, hls: Highlight[]): Line[] {
+  const ids = [...new Set(hls.filter((x) => isConfClip(x) && x.kind !== 'confSkip').map((x): CharId => (x.kind.startsWith('npcConf') ? x.a! : 'hero')))];
+  return ids.length ? lines(s, D.show.confIntro, { text: ids.map((id) => `${nameOf(s, id)}さん`).join('、') }) : lines(s, D.show.confIntroNone);
 }
 
 async function playShow(): Promise<void> {
@@ -362,8 +377,11 @@ async function playShow(): Promise<void> {
     await st.talk(lines(s, D.show.highlightIntro));
     for (const hl of hls) {
       if (st.skipped) break;
+      // 告白部屋のコーナー：誰が座ったかを MC が紹介してから、主人公と NPC の分を続けて流す
+      if (isConfClip(hl) && hl === hls.find(isConfClip)) await st.talk(confIntroLines(s, hls));
+      if (st.skipped) break;
       const { view, v } = clipOf(s, hl);
-      await st.clip(view, lines(s, hlTexts(s, hl).lines, v));
+      await st.clip(view, [...lines(s, npcConfessLines(s, hl), v), ...lines(s, hlTexts(s, hl).lines, v)]);
     }
     // 視聴者の声のコーナー：前日の出来事から、長めのお便りを 2〜3 通（12-10 本人）
     if (!st.skipped) {
@@ -587,7 +605,7 @@ async function playConfession(): Promise<void> {
       { label: C.skip, value: false, kind: 'secondary', hint: C.skipHint },
     ], { cancel: false });
     // 告白部屋で「告白しない」（今夜は断る）：初回ロックの参加者の解放（core/castUnlock.ts、2026-12-16）
-    if (!go) { tv.confSkipped.push(s.day); G.save(); unlockCastBy('confSkip'); return; }
+    if (!go) { tv.confSkipped.push(s.day); (tv.confWing ??= {})[s.day] = prison ? 'prison' : 'living'; G.save(); unlockCastBy('confSkip'); return; }
     const first = tv.confCalled.length === 0;
     // アレンは本物の番組のファン。初めて呼ばれた時、同じ部屋にいれば食いつく
     const allen: NpcId = 'npc_17_allen';
@@ -612,8 +630,6 @@ async function playConfession(): Promise<void> {
       if (!cands.length) continue;
       const v = await cf.pick(C.q[k], C.staff, cands.map((id) => ({ value: id, label: nameOf(s, id), face: id })), 6);
       answers.push({ kind: k, who: v as CharId });
-      // 告白部屋で「気になっている人」を答えた＝誰かへの告白：初回ロックの参加者の解放
-      if (k === 'love') unlockCastBy('confess');
       await cf.say(s.hero.name, fillT(s, C.say[k as 'trust' | 'wary' | 'love' | 'rival'], { a: v as CharId }), HERO_EXPR[k]);
     }
     for (const l of C.out) await cf.say('', fillT(s, l.t));

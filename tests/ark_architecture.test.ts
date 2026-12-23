@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import {arkArchitectureEdges} from '../src/ui/games/arkarchitecture';
 import {ARK2_CORRIDOR_ROUTES,ARK2_ROOM_BOUNDARIES,ARK2_AREAS,ark2Ground,ark2ArtStep,ark2PartitionStep,ark2Sight,ark2Path} from '../src/matches/ark_deduction_layout';
 import {arkSightPolygon} from '../src/ui/games/arkvisibility';
+import {arkPaintedOver,arkPaintedWall,arkWallPlan} from '../src/ui/games/arkwallplan';
 import manifest from '../resources/ark_1209/manifest.json';
 
 describe('ARK finished architecture',()=>{
@@ -26,7 +27,7 @@ describe('ARK finished architecture',()=>{
   const points=arkSightPolygon({x:96,y:500},576,[{x:0,y:-1000,length:3000,vertical:true,stone:true},{x:192,y:-1000,length:3000,vertical:true,stone:true}]);
   const near=points.filter(p=>Math.abs(p.y-500)<300);
   expect(near.length).toBeGreaterThan(50);
-  for(const p of near)expect(Math.min(Math.abs(p.x+18),Math.abs(p.x-210))).toBeLessThan(.0001);
+  for(const p of near)expect(Math.min(Math.abs(p.x+12),Math.abs(p.x-204))).toBeLessThan(.0001);
  });
  it('keeps sloped silhouettes straight instead of making tile-sized wall teeth',()=>{
   const edges=arkArchitectureEdges().filter(e=>e.endX!==undefined);
@@ -50,6 +51,26 @@ describe('ARK finished architecture',()=>{
     })).toBe(false);
    }
   }
+ });
+ it('receives every wall end, corner and junction with one post, and never doubles posts',()=>{
+  const {runs,posts}=arkWallPlan(),at=(x:number,y:number)=>posts.some(p=>Math.abs(p.x-x)<1&&Math.abs(p.y-y)<65);
+  for(const r of runs.filter(r=>r.kind!=='rail'))for(const [x,y] of [[r.x1,r.y1],[r.x2,r.y2]]){
+   // 長い壁を分けた継ぎ目（同じ向きの続きがある）は柱なしでよい
+   const goesOn=runs.some(o=>o!==r&&o.kind===r.kind&&((o.x1===x&&o.y1===y)||(o.x2===x&&o.y2===y)));
+   expect(at(x,y)||goesOn,`${r.kind} ${x/64},${y/64}`).toBe(true);
+  }
+  for(const [i,p] of posts.entries())for(const q of posts.slice(i+1))expect(Math.hypot(p.x-q.x,p.y-q.y),`${p.x/64},${p.y/64}`).toBeGreaterThan(p.cap||q.cap?25:60);
+ });
+ it('draws a wall on every closed floor edge, and none across a doorway or over painted back walls',()=>{
+  const {runs}=arkWallPlan();
+  const near=(px:number,py:number)=>runs.some(r=>r.kind!=='rail'&&(()=>{const dx=r.x2-r.x1,dy=r.y2-r.y1,t=Math.max(0,Math.min(1,((px-r.x1)*dx+(py-r.y1)*dy)/(dx*dx+dy*dy)));return Math.hypot(px-r.x1-dx*t,py-r.y1-dy*t)<66;})());
+  for(let y=0;y<127;y++)for(let x=0;x<85;x++){
+   if(!ark2Ground({x,y})||arkPaintedOver(x,y))continue;
+   for(const [dx,dy] of [[0,-1],[0,1],[-1,0],[1,0]])if(!ark2Ground({x:x+dx,y:y+dy})&&!arkPaintedWall(x+dx,y+dy))
+    expect(near((x+.5+dx/2)*64,(y+.5+dy/2)*64),`${x},${y} ${dx},${dy}`).toBe(true);
+  }
+  for(const e of ARK2_ROOM_BOUNDARIES.filter(e=>e.opening)){const x=e.x+(e.vertical?0:32),y=e.y+(e.vertical?32:0);
+   expect(runs.some(r=>r.kind===(e.vertical?'v':'h')&&x>=r.x1-1&&x<=r.x2+1&&y>=r.y1-1&&y<=r.y2+1),`${e.room} ${e.x/64},${e.y/64}`).toBe(false);}
  });
  it('keeps delivered room art, new wall materials, secret layers and action states available',()=>{
   expect(manifest.assets.filter(a=>a.file.includes('_floor_back'))).toHaveLength(7);

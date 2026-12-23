@@ -15,9 +15,9 @@ const { chromium, devices } = require('playwright');
   // 図鑑：ロック中の 5 人は黒い影に「？」と「特定の条件をクリアしたら解放」。名前は出さない
   await p.getByRole('button', { name: '図鑑' }).tap(); await W(700);
   const locked = await p.locator('.zk-card.zk-locked').evaluateAll((es) => es.map((e) => e.dataset.locked).sort());
-  check('図鑑：ロックの 5 人が黒い影', locked.join(',') === 'npc_02_kanzaki,npc_15_helena,npc_18_lance,npc_19_celine,npc_20_marlene', locked.join(','));
+  check('図鑑：ロックの 7 人が黒い影', locked.join(',') === 'npc_02_kanzaki,npc_06_kiryu,npc_10_kujo,npc_15_helena,npc_18_lance,npc_19_celine,npc_20_marlene', locked.join(','));
   const names = await p.locator('.zk-grid .zk-card:not(.zk-go):not(.zk-locked) .zk-name').allInnerTexts();
-  check('図鑑：ロック中の人の名前は出ない', !names.some((n) => /レオン|ヘレナ|ランス|セリーヌ|マレーネ/.test(n)) && (await p.locator('.zk-locked .zk-name').allInnerTexts()).every((n) => n === '？？？'));
+  check('図鑑：ロック中の人の名前は出ない', !names.some((n) => /レオン|マイク|フェリックス|ヘレナ|ランス|セリーヌ|マレーネ/.test(n)) && (await p.locator('.zk-locked .zk-name').allInnerTexts()).every((n) => n === '？？？'));
   check('図鑑：条件は「特定の条件をクリアしたら解放」だけ', (await p.locator('.zk-locked .zk-cond').allInnerTexts()).every((x) => x.replace(/\s/g, '') === '特定の条件をクリアしたら解放'));
   const nx = await p.locator('.zk-next').innerText();
   check('図鑑：右のボタンに行き先の名前', /2周目の参加者/.test(nx), nx);
@@ -34,7 +34,7 @@ const { chromium, devices } = require('playwright');
   check('解放のお知らせが出る', await p.locator('.toast', { hasText: '新しい参加者' }).count() >= 1);
   await shot('unlock_toast');
   const left = await p.evaluate(() => window.__fc.castUnlock.castLockedNow().slice().sort().join(','));
-  check('残りのロックは 3 人', left === 'npc_02_kanzaki,npc_15_helena,npc_20_marlene', left);
+  check('残りのロックは 5 人', left === 'npc_02_kanzaki,npc_06_kiryu,npc_10_kujo,npc_15_helena,npc_20_marlene', left);
   await p.keyboard.press('Escape'); await W(400);
   // タイトルの歯車：すべてのデータを削除（赤）
   await p.reload(); await W(1500);
