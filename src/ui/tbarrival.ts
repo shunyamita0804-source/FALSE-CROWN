@@ -10,7 +10,7 @@ import { TB_STANDS, tbCanStart, clearTbSideTables } from '../matches/tb_table';
 import { standAll } from '../world/seats';
 import { moveActor, setPathTo, speedOf } from '../world/sim';
 import { mainScreenPreview, mainZoomLabels, releaseZoom, screenZoom } from './asmbrief';
-import { fade, toast } from './dom';
+import { clearToasts, fade, toast } from './dom';
 import { runHall, type HallHooks } from './hall';
 import { setScreenProvider } from './worldscreen';
 
@@ -33,7 +33,7 @@ export async function tbBriefing(slot:MatchSlot):Promise<void>{
  const restoreTables=clearTbSideTables();
  await prepareTable();toast(t('tb.arr.host'),'info',4200);
  const parked=new Set<NpcId>();
- const begin=()=>{if(!tbCanStart(g))return;g.flags[key]=true;save();};
+ const begin=()=>{if(!tbCanStart(g))return;clearToasts();g.flags[key]=true;save();};
  const hooks:HallHooks={title:()=>t('tb.arr.title'),timeText:()=>'',noReady:true,ready:()=>{},screenHidden:()=>true,approach:()=>null,talk:()=>[],
  greet:npc=>({text:tn(getLang()==='ja'&&npc==='npc_19_celine'?`tb.before#hero${g.hero.gender==='m'?'M':'F'}`:'tb.before',npc)}),
  notes:()=>[t('tb.arr.prompt')],door:()=>false,

@@ -198,6 +198,15 @@ export function clockPaused(): boolean {
   return layers.some((l) => l.pausesClock);
 }
 
+/** 会話（bases のどれか）と、その上に続けて重なった窓（names）。上に別の画面が開いていても、下に残っている物を手前から順に返す */
+export function buriedStack(bases: readonly string[], names: readonly string[]): Layer[] {
+  const i = layers.findIndex((l) => bases.includes(l.name));
+  if (i < 0) return [];
+  let j = i;
+  while (j + 1 < layers.length && names.includes(layers[j + 1].name)) j++;
+  return layers.slice(i, j + 1).reverse();
+}
+
 export function layerNames(): string[] {
   return layers.map((l) => l.name);
 }
@@ -300,6 +309,11 @@ export function toast(text: string, kind: 'info' | 'good' | 'bad' = 'info', ms =
     t.classList.remove('show');
     setTimeout(() => t.remove(), 300);
   }, ms);
+}
+
+/** 出ているお知らせを今すぐ片付ける（「卓へお進みください」が、始まった競技の窓の上に残っていた） */
+export function clearToasts(): void {
+  document.getElementById('toasts')?.replaceChildren();
 }
 
 /** 確認ダイアログ */

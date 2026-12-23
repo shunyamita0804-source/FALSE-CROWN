@@ -416,6 +416,8 @@ html[data-ui-assets~="panel/hud"] .dlg-screen .talk-info { top: calc(84px + var(
 html[data-ui-assets~="panel/hud"] #toasts { top: calc(86px + var(--safe-top)); }
 /* 会話中は上の帯（友好度の数字）に重ならないよう、帯の下に出す */
 body.talking #toasts, html[data-ui-assets~="panel/hud"] body.talking #toasts { top: calc(96px + var(--safe-top)); }
+/* 集合・合流の板（右端に「会場へ移動」「準備できた」）にお知らせが重なって、押す所が見えなくなっていた（12-24 通し） */
+body:not(.talking):has(.gather-panel) #toasts { margin-top: 172px; }
 
 /* ピース */
 html[data-ui-assets~="icons/piece_gold"] .piece::before { width: 1.5em; height: 1.5em; clip-path: none; background: var(--asset-icons-piece-gold) center / contain no-repeat; }

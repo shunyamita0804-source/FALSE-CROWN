@@ -16,7 +16,7 @@ import type { CharId, NpcId } from '../data/characters';
 import { t } from '../i18n/i18n';
 import { moveActor, speedOf } from '../world/sim';
 import { clearMeetingRooms, isMeetingRoom } from '../world/meeting';
-import { button, choose, clear, clockPaused, closeLayer, confirmDialog, fmtTime, h, openLayer, topLayer, type Layer } from './dom';
+import { buriedStack, button, choose, clear, clockPaused, closeLayer, confirmDialog, fmtTime, h, openLayer, topLayer, type Layer } from './dom';
 import { face, icon } from './art';
 import { screenRect } from './worldscreen';
 import { shortName } from '../core/state';
@@ -166,11 +166,19 @@ export interface HallCtx {
 
 let panelLayer: Layer | null = null;
 
+const TALK_LAYERS = ['talk', 'strategyRoom', 'hallRoom', 'choose', 'confirm', 'hallScreen'];
+
 export function closeTalkLayers(): void {
   for (let i = 0; i < 6; i++) {
     const top = topLayer();
-    if (!top || !['talk', 'strategyRoom', 'hallRoom', 'choose', 'confirm', 'hallScreen'].includes(top.name) || !top.onCancel) break;
+    if (!top || !TALK_LAYERS.includes(top.name) || !top.onCancel) break;
     top.onCancel();
+  }
+  // 次の段階の画面（対戦の画面など）が先に上へ開いていると、会話と選ぶ窓がその下に残り、次のラウンドで前の相手の窓が出ていた（12-24 通し、DAY5）
+  for (let i = 0; i < 6; i++) {
+    const l = buriedStack(['talk', 'strategyRoom', 'hallRoom'], TALK_LAYERS)[0];
+    if (!l?.onCancel) break;
+    l.onCancel();
   }
 }
 

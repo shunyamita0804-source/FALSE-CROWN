@@ -79,6 +79,16 @@ export function applyMainResult(state: GameState, ranking: CharId[], scores: Par
   return { living, prison, rewards, balances };
 }
 
+const FELL = 'fellMain';
+/** その日のクラウン・マッチの中で、床が開いて奈落棟へ落ちた人を覚える（クラウン・バンク） */
+export function noteFell(state: GameState, ids: readonly CharId[]): void {
+  state.flags[FELL] = JSON.stringify({ day: state.day, ids });
+}
+export function fellToday(state: GameState, id: CharId): boolean {
+  const v = JSON.parse(String(state.flags[FELL] ?? '{}')) as { day?: number; ids?: CharId[] };
+  return v.day === state.day && !!v.ids?.includes(id);
+}
+
 /**
  * 棟分けの後：全員がゲームホールから、それぞれの棟へ歩いて行く（2026-12-01 本人の決定。会場から各棟への動線を使う）。
  * 主人公は会場に残り、自分で歩いて棟へ向かう（違う棟へは入れない。world/access.ts）。
@@ -91,6 +101,8 @@ export function moveToHouses(state: GameState, walk = false): CharId[] {
     a.goal = undefined;
     a.path = [];
     a.route = [];
+    // クラウン・バンクで床が開いて落ちた人は、もう下にいる。ゲームホールへ戻って歩き出す事は無い（救いの鍵で助かった人は別）
+    if (walk && a.house === 'prison' && fellToday(state, id)) { placeHome(state, id); continue; }
     if (walk) {
       if (a.pos.room !== 'main_arena') placeIn(state, id, 'main_arena');
       if (id === 'hero') continue;

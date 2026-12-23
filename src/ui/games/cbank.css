@@ -14,7 +14,7 @@
 .cbk-hall::before { content: ""; position: absolute; left: 120px; right: 120px; bottom: -30px; height: 200px; background: radial-gradient(closest-side, #ffd9912e, #0000); }
 .cbk-hall.zoom { transition: transform .6s cubic-bezier(.5,0,.8,.6), filter .6s; transform: translate(120px,102px) scale(2.1); filter: brightness(.35); }
 .cbk-rdoor { position: absolute; left: 658px; top: 56px; width: 128px; }
-.cbk-screen { position: absolute; left: 10px; top: 4px; width: 590px; height: 172px; border: 8px solid #0000; background: linear-gradient(180deg,#141b38,#0b1024) padding-box; box-shadow: 0 0 0 1px #8a7040 inset, 0 0 0 2px #0a0c14, 0 0 0 4px #8a7040, 0 6px 18px #000a; border-radius: 4px; z-index: 5; }
+.cbk-screen { position: absolute; left: 10px; top: 4px; width: 590px; height: 172px; border: 8px solid #0000; background: linear-gradient(180deg,#141b38,#0b1024) border-box; box-shadow: 0 0 0 2px #0a0c14, 0 0 0 4px #8a7040, 0 6px 18px #000a; border-radius: 4px; z-index: 5; }
 .cbk-chat { position: absolute; left: 0; top: -4px; width: 396px; bottom: -4px; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 5px; }
 .cbk-chat::-webkit-scrollbar { display: none; }
 .cbk-chat > :first-child { margin-top: auto !important; }
@@ -30,7 +30,7 @@
 .cbk-chat .msg.me i { border-color: var(--cg); }
 .cbk-chat .msg.me b { text-align: right; }
 .cbk-chat .msg.me p { background: #7a5c1f; border-radius: 12px 3px 12px 12px; margin-left: auto; }
-.cbk-chat.up { padding-bottom: 34px; }
+.cbk-chat.up { padding-bottom: 60px; }
 .cbk-chat .sys { flex: none; opacity: .55; text-align: center; font-size: 13.5px; color: #f0e6cc; background: #0007; border-radius: 12px; padding: 4px 14px; margin: 0 8px; }
 .cbk-nx { position: absolute; left: 376px; bottom: -2px; color: var(--cg2); font-size: 13px; animation: cbkbob .7s infinite alternate; }
 @keyframes cbkbob { to { transform: translateY(3px); } }
