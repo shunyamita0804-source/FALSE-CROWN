@@ -35,7 +35,9 @@ const CASES = [['ヒット＆ブロー', 'hb', 'guess', 3], ['モンスターの
     while (Date.now() - t0 < 20000) { await p.waitForTimeout(300); after = await state(p); if (after && await p.locator('.fin').count()) break; const c = p.locator('.layer button').filter({ hasText: /^(つづきから|続ける|次へ|閉じる|はい)$/ }).last(); if (await c.count()) await c.tap({ timeout: 600 }).catch(() => {}); }
     await p.waitForTimeout(1500);
     if (dir) await p.screenshot({ path: `${dir}/${id}_2_after.jpg`, type: 'jpeg' });
-    check(`${id}：開き直しても、同じ競技の同じ状態から続く`, !!after && JSON.parse(after.json).w.join() === JSON.parse(before.json).w.join() && JSON.stringify(JSON.parse(after.json).sub?.[id === 'hb' ? 'log' : id === 'mon' ? 'pieces' : 'pos']) === JSON.stringify(JSON.parse(before.json).sub?.[id === 'hb' ? 'log' : id === 'mon' ? 'pieces' : 'pos']), `${before?.phase}/${before?.sub} → ${after?.phase}/${after?.sub}`);
+    // 閉じる前に主人公がもう出していた時は、開き直した所で相手が出して先へ進む。前の記録がそのまま残っていれば良い
+    const pick = (x) => { const o = JSON.parse(x.json); return id === 'hb' ? [o.w, o.sub.sets, o.sub.secret, o.sub.log.slice(0, JSON.parse(before.json).sub.log.length)] : id === 'mon' ? [o.w, o.sub.ply, o.sub.crown, o.sub.pieces] : [o.w, o.sub.q, o.sub.pos]; };
+    check(`${id}：開き直しても、同じ競技の同じ状態から続く`, !!after && JSON.stringify(pick(after)) === JSON.stringify(pick(before)), `${before?.phase}/${before?.sub} → ${after?.phase}/${after?.sub}`);
     const end = await forward((s) => s.phase === 'done', 150000);
     check(`${id}：開き直した後も最後まで進む`, end?.phase === 'done', JSON.stringify(end?.wins));
     check(`${id}：画面のエラーが無い`, !errors.length, errors.slice(0, 3).join(' | '));
