@@ -387,6 +387,7 @@ export class PkStage {
     if (from && v.hand - from.hand > 1) { this.exact(v); return; }
     if (v.phase === 'talk') { await this.playTalk(from, v); return; }
     this.idle('');
+    if (from?.phase === 'talk') this.sub(''); // 時間切れで相談が終わると send を通らず、相談の案内が残っていた
     const newHand = !from || from.phase === 'talk' || from.phase === 'exchange' || from.hand !== v.hand;
     if (newHand) await this.startHand(v);
     const logs = v.log.slice(from ? from.log.length : v.log.length - (fresh ? 2 : 0)).filter((l) => l.hand === v.hand);
@@ -851,7 +852,7 @@ export class PkStage {
       const sh = res.shown[p];
       return [h('div', null, h('i', null, t('pks.no', { n: res.hand + 1 })), h('span', null, `「${pkSaid(l)!.text}」`), h('b', { class: sh ? (weakShown(sh, res.board) ? 'weak' : 'strong') : '' }, sh ? t(weakShown(sh, res.board) ? 'pk.rec.weakOne' : 'pk.rec.strong') : t('pk.rec.unknown')))];
     });
-    return [h('p', null, t('pk.rec.raised', { n: r.raised, max: r.hands }), '　', t('pk.rec.weak', { n: r.weak, max: r.shown })), h('div', { class: 'recrows' }, rows.length ? rows.reverse() : h('div', null, t('pk.rec.none')))];
+    return [h('p', null, t('pk.rec.raised', { n: r.raised, max: r.hands }), ...(r.shown ? ['　', t('pk.rec.weak', { n: r.weak, max: r.shown })] : [])), h('div', { class: 'recrows' }, rows.length ? rows.reverse() : h('div', null, t('pk.rec.none')))];
   }
 }
 

@@ -2,7 +2,7 @@
 //   ・落とす直前に保存されていた日・場面から始まる ・生き残りとメダルが変わらない ・その後もちゃんと先へ進む
 // ことを確かめる。主人公の手は CPU と同じ考え方（__fcAuto）で出し、待つだけの時間は早める。Playwright の iPhone 横画面相当（実機ではない）。
 //   npm run build の後に  sh scripts/with-preview.sh node scripts/check-resume.cjs [写真の保存先]
-//   DAYS=1,2（始める日。その日の朝から翌朝まで）  SEED=5  EVERY=6（だいたい何秒ごとに落とすか）  GIRL=1（女性の主人公）
+//   DAYS=1,2（始める日。その日の朝から翌朝まで。11 は結末に着くまで）  SEED=5  EVERY=6（だいたい何秒ごとに落とすか）  GIRL=1（女性の主人公）
 //   MID=1（通しで遊ぶ代わりに、競技の途中のセーブを 4 か所ずつ開く）
 //   HIDE=1（落とす前に、アプリを離れた時の合図を出す）  DEBUG=1
 const { chromium } = require('playwright');
@@ -12,7 +12,7 @@ const out = process.argv[2]; if (out) fs.mkdirSync(out, { recursive: true });
 const DAYS = (process.env.DAYS ?? '1,2,3,4,5,6,7,8').split(',').map(Number);
 const SEED = Number(process.env.SEED ?? 5), EVERY = Number(process.env.EVERY ?? 6) * 1000;
 const URL_ = 'http://localhost:4173/FALSE-CROWN/';
-const ORDER = ['prologue', 'morning', 'gather', 'rules', 'strategy', 'main', 'reward', 'house', 'gatherPrison', 'prison', 'watch', 'elimination', 'night', 'curfew'];
+const ORDER = ['prologue', 'morning', 'gather', 'rules', 'strategy', 'main', 'reward', 'house', 'gatherPrison', 'prison', 'watch', 'elimination', 'night', 'curfew', 'ending'];
 let rs = SEED * 7919 + 1; const rnd = () => { rs = (rs * 48271) % 2147483647; return rs / 2147483647; };
 const saved = (page) => page.evaluate(() => { try { const s = JSON.parse(JSON.parse(localStorage.getItem('fc.save.main')).data); return { day: s.day, phase: s.phase, alive: Object.values(s.actors).filter((a) => a.alive).length, pieces: Object.values(s.actors).reduce((n, a) => n + a.pieces, 0) }; } catch { return null; } });
 const live = (page) => page.evaluate(() => {
@@ -157,6 +157,7 @@ const cont = async (page) => {
       if (st.limit) { end = '日の上限'; break; }
       if (st.gone) { if (last && Date.now() - since > 8000) { end = 'タイトルへ戻った'; if (last.alive !== false) await fail('急にタイトルへ戻った ' + JSON.stringify(last)); break; } if (Date.now() - since > 60000) { await fail('始まらない'); break; } continue; }
       if (st.day > day && st.phase === 'morning') { end = '翌朝まで進んだ'; break; }
+      if (st.phase === 'ending') { end = '結末に着いた'; break; }
       if (!st.alive) { end = '主人公が脱落'; break; }
       if (st.fatal) { await fail('エラーの画面 ' + st.fatal); break; }
       if (st.pill) { await fail('進まない時の札が出た'); break; }
