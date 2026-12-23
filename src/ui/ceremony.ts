@@ -20,6 +20,7 @@ import { bgUrl, bust, emblemUrl, icon } from './art';
 const bg2 = () => bgUrl('opening_ceremony') ?? bgUrl('opening');
 import { button, clear, closeLayer, h, openLayer, type Child, type Layer } from './dom';
 import { oneLineParts } from './lineSeq';
+import { partsVoice, type PartsVoice } from './voiceParts';
 
 /** voice：進行役の声（announcer.json のキー）。参加者の行は、その人の開会式の声（voice.json の extra.ceremony）があれば鳴らす */
 /** answer：直前に参加者の問いかけが出る時は、こちらの言い方に替える（問いに答える形で自然につなぐ） */
@@ -151,26 +152,32 @@ export function ceremonyScreen(opts: { review?: boolean; skippable?: boolean } =
     const foot = h('div', { class: 'tut-foot' });
     // 進行の声：始めに歓迎、終わりに開幕の宣言（見返しの時は鳴らさない）
     // 説明が終わったら、開会式の曲をゆっくり消す（このあと自己紹介の曲に切り替わる）
-    const done = () => { voiceTurn++; Sound.stopVoice(); closeLayer(layer); if (!opts.review) { void announce('tournament_open'); Sound.bgm(null, 3200); } resolve(); };
+    const done = () => { voiceTurn++; pv?.end(); Sound.stopVoice(); closeLayer(layer); if (!opts.review) { void announce('tournament_open'); Sound.bgm(null, 3200); } resolve(); };
     // 声：始めの歓迎（opening）が終わってから 1 行目の声。行を進めたら前の声を止める
     let opened: Promise<unknown> | null = null;
     let voiceTurn = 0;
+    let pv: PartsVoice | null = null;
     const speak = (l: Line) => {
       const turn = ++voiceTurn;
+      pv?.end();
+      pv = null;
       // 始めの歓迎の声の途中なら止めずに、言い終わってから 1 行目を鳴らす
       if (!opened) Sound.stopVoice();
       if (opts.review) return;
       const clip = l.who === 'host' ? (l.voice ? announceClip(l.voice) : null) : voiceClip(l.who, 'ceremony');
       if (!clip) return;
-      const go = () => { if (turn === voiceTurn) Sound.voice(clip.url, clip.gain, { duck: true }); };
+      const v = pv = partsVoice(clip, { parts: () => parts, index: () => pi, show: showPart });
+      const go = () => { if (turn === voiceTurn) v.start(); };
       if (opened) { const p = opened; opened = null; void p.then(go); } else go();
     };
-    // 1 行に収まらない台詞は文で分けて、箱を押すたびに次の文へ（声は最初の分で鳴らしたまま）
+    // 1 行に収まらない台詞は文で分けて、箱を押すたびに次の文へ。声も押した文の所から鳴らし直し、押さずに待てば声に合わせて文が替わる（2026-12-22 本人。ui/voiceParts.ts）
     let parts: string[] = [];
     let pi = 0;
     let partEl: HTMLElement | null = null;
+    const showPart = (k: number) => { pi = k; if (partEl) partEl.textContent = parts[k]; };
     const next = () => {
-      if (partEl && pi < parts.length - 1) { pi++; partEl.textContent = parts[pi]; Sound.se('page'); return; }
+      // voiceTurn を進めて、歓迎の声の後に 1 行目を鳴らす約束を取り消してから、その文の声を鳴らす
+      if (partEl && pi < parts.length - 1) { showPart(pi + 1); Sound.se('page'); voiceTurn++; if (pv) pv.jump(); return; }
       const st = all[si];
       if (li < st.lines.length - 1) { li++; Sound.se('page'); drawLine(); return; }
       if (si < all.length - 1) { si++; li = 0; Sound.se('page'); draw(); return; }
