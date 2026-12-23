@@ -19,7 +19,7 @@ import { mainOf, prisonOf } from './lineup';
 import { startWingNight } from './wing';
 import { endReasonFor } from './aftermath';
 import { MATCHES } from '../matches/registry';
-import { aliveIds, fact, log, nameOf, publish, rel, shortName, transfer } from './state';
+import { aliveIds, fact, log, nameOf, publish, shortName, transfer } from './state';
 import type { DayRecord, GameState } from './types';
 
 /** 記録に書く競技の名前：旧競技は番号（M02 など）、新しい競技（アセンブルパズル・クラウン・ゲートなど）は名前 */
@@ -271,21 +271,8 @@ export function returnToPrisonVenue(state: GameState, players: CharId[]): CharId
 /** 決勝の日か（最後の 2 人が M11 で戦う日。奈落マッチも夜もなく、その場で大会が終わる） */
 export const isFinalDay = (day: number) => day >= FINAL_DAY;
 
-/** 優勝後の結末を決める数値（すべて暫定。仕様 v05/01） */
-export const ENDING_RULE = { loneBetrayals: 4, bondDeals: 4, bondPeople: 3, bondTrust: 70 };
-
 /**
- * 通常の優勝の結末。主人公が自分から破り、相手に知られた約束が 4 つ以上なら「孤独な王」。
- * そうでなく、果たした約束が 4 つ以上で、3 人以上から信頼 70 以上を得ていれば「信頼の証」。それ以外は「王者」。
- * 脱落した人との関係は、脱落したときの値をそのまま使う。
+ * 優勝した時の結末の入口。相方がいるかどうかの分かれ方は core/ending.ts（2026-12-23。前の「孤独な王」「信頼の証」は「王者」にまとめた）。
+ * 裏ルートで解放の準備まで済ませていれば「偽りの王冠」が先（v05）
  */
-export function championEnding(state: GameState): 'E_TRUE' | 'E_WIN' | 'E_LONE' | 'E_BOND' {
-  // 裏ルートで解放の準備まで済ませていれば、どの優勝の結末よりも「偽りの王冠」が先（v05）
-  if (state.flags.h08_cleared && state.flags.RESCUE_READY) return 'E_TRUE';
-  const broken = Number(state.flags.betrayals_hero ?? 0);
-  if (broken >= ENDING_RULE.loneBetrayals) return 'E_LONE';
-  const kept = state.deals.filter((d) => d.status === 'fulfilled' && (d.from === 'hero' || d.to === 'hero')).length;
-  const trusting = Object.values(state.actors).filter((a) => a.id !== 'hero' && rel(state, a.id, 'hero').trust >= ENDING_RULE.bondTrust).length;
-  if (kept >= ENDING_RULE.bondDeals && trusting >= ENDING_RULE.bondPeople) return 'E_BOND';
-  return 'E_WIN';
-}
+export const championEnding = (state: GameState): 'E_TRUE' | 'E_WIN' => (state.flags.h08_cleared && state.flags.RESCUE_READY ? 'E_TRUE' : 'E_WIN');

@@ -43,11 +43,13 @@ import { morningLeft, phaseDuration } from '../core/clock';
 import { CATALOG, isImplemented, MATCHES } from '../matches/registry';
 import { deleteSave, hasSave, loadGame, saveMeta } from '../save/save';
 import { NIGHT_PATTERNS, setHeroGender } from '../ui/art';
-import { ENDING_RULE, moveToHouses, startMorning } from '../core/tournament';
+import { moveToHouses, startMorning } from '../core/tournament';
 import { ROOMS, ROOM_IDS, isPendingLock, isRetired } from '../world/maps';
 import { placeHome, placeIn } from '../world/sim';
 import { alertDialog, button, choose, clear, closeLayer, confirmDialog, h, openLayer, panel, toast, type Layer } from '../ui/dom';
 import { playMatch } from '../ui/matchui';
+import { ENDING_KIND_NAMES, ENDING_MATES, mateName, previewEnding } from './endingPreview';
+import type { EndingKind } from '../core/ending';
 import { castPickScreen, newGameScreen, shopScreen } from '../ui/register';
 import { rankingScreen, rulesScreen } from '../ui/screens';
 import { castLockedNow } from '../app/castUnlock';
@@ -63,6 +65,9 @@ let castForce: string[] | null = null;
 let genderForce: 'm' | 'f' | null = null;
 /** 2026-12-16 の色恋と共同生活の出来事：開発メニューで選んでいる番号 */
 let pairPick = 0;
+/** 結末の確認で選んでいる相方と、途中で脱落した形で見るか */
+const endPick = { mate: 0, out: false };
+const endMate = () => ENDING_MATES[((endPick.mate % ENDING_MATES.length) + ENDING_MATES.length) % ENDING_MATES.length];
 function devCast(): { cast?: string[]; castMode?: 'random' | 'default' } {
   if (castForce) return { cast: castForce };
   const v = (() => { try { return localStorage.getItem('fc_dev_cast'); } catch { return null; } })();
@@ -274,7 +279,7 @@ export function devMenu(): Promise<GameState | null> {
       G.state = null;
     };
     /** 決勝の結末の検証。DAY11 の順位発表から始め、順位と約束の記録を検証用に置き換える */
-    const finalCase = async (kind: 'win' | 'lone' | 'bond' | 'lose' | 'true' | 'loseReady') => {
+    const finalCase = async (kind: 'win' | 'lose' | 'true' | 'loseReady') => {
       let s = fresh();
       for (let i = 0; i < 80; i++) {
         s = fresh();
@@ -286,9 +291,6 @@ export function devMenu(): Promise<GameState | null> {
       s.today.mainRanking = kind === 'lose' || kind === 'loseReady' ? [other, 'hero'] : ['hero', other];
       if (kind === 'true' || kind === 'loseReady') { s.flags.hiddenLayout = 'legacy'; s.flags.h08_cleared = true; s.flags.RESCUE_READY = true; s.actors.hero.items.RELEASE_AUTH = 1; }
       s.deals = s.deals.filter((d) => d.from !== 'hero' && d.to !== 'hero');
-      s.flags.betrayals_hero = kind === 'lone' ? ENDING_RULE.loneBetrayals : 0;
-      for (const id of NPC_IDS) rel(s, id, 'hero').trust = kind === 'bond' ? 80 : 40;
-      if (kind === 'bond') for (let i = 0; i < ENDING_RULE.bondDeals; i++) s.deals.push({ id: `dev_${i}`, day: 1, from: 'hero', to: NPC_IDS[i], kind: 'plan', payNow: 0, payOnSuccess: 0, untilDay: 10, status: 'fulfilled', witnesses: [], createdAt: 0 });
       s.flags.devSwap = true;
       done(s);
     };
@@ -994,6 +996,10 @@ export function devMenu(): Promise<GameState | null> {
         // DAY9 の試作（2026-12-22、docs/pk.md）。本編の日程には入れていない
         sec('【DAY9】', '4 人（DAY1〜8 は自動対戦）。まだ本編には入れていない',
           row(h('span', { class: 'pill' }, '試作'), b('クラウン・ホールデム（ポーカー・全16回）', () => void mainAt(9, 'pk')))),
+        // 結末（ui/ending.ts、2026-12-23）。職業と性別は【DAY1】の切り替えを使う
+        sec('【結末】', '優勝・負けの後の場面を題字まで。記録は残さない',
+          row(tag('仮'), b('◀', () => { endPick.mate--; render(); }), b(`相方：${mateName(endMate())}`, () => { endPick.mate++; render(); }), b('▶', () => { endPick.mate++; render(); }), b(endPick.out ? 'DAY5 で脱落' : '決勝まで残った', () => { endPick.out = !endPick.out; render(); })),
+          row(...(Object.keys(ENDING_KIND_NAMES) as EndingKind[]).map((k) => b(`結末：${ENDING_KIND_NAMES[k]}`, () => void previewEnding((cast) => { castForce = cast; try { return fresh(); } finally { castForce = null; } }, k, endMate(), { eliminated: endPick.out }))))),
         // 2026-12-09 本人：タイトルはメンテナンス中。試遊はここから（本編と同じ流れ）
         sec('【はじめから】', '本編と同じ流れ（参加者登録 → オープニング）。参加者は 15 人の候補から 11 人を抽選',
           row(tag('正式'), button(t('title.new'), () => void newGameCase(), { kind: 'primary', cls: 'dev-new-game' })),

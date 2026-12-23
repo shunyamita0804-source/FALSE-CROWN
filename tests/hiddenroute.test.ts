@@ -199,9 +199,9 @@ describe('裏ルート：代替経路と結末', () => {
   it('優勝の結末：H08 と解放の準備がそろえば、偽りの王冠が先', () => {
     const s = at(11);
     s.flags.betrayals_hero = 9;
-    expect(championEnding(s)).toBe('E_LONE');
+    expect(championEnding(s)).toBe('E_WIN');
     s.flags.h08_cleared = true;
-    expect(championEnding(s)).toBe('E_LONE');
+    expect(championEnding(s)).toBe('E_WIN');
     s.flags.RESCUE_READY = true;
     expect(championEnding(s)).toBe('E_TRUE');
   });

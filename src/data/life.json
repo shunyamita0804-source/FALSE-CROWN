@@ -162,7 +162,7 @@
           ],
           "q": "{short:npc_03_kurose}は、スマホを大事そうに胸に抱えた。",
           "options": [
-            { "label": "スタジオができたら、最初の配信を一番に予約する", "lines": [{ "s": "npc_03_kurose", "t": "ほんと？ じゃあ予約一号ね！ 約束だよ。", "e": "smile" }], "friend": 2},
+            { "label": "スタジオができたら、最初の配信を一番に予約する", "lines": [{ "s": "npc_03_kurose", "t": "ほんと？ じゃあ予約一号ね！ 約束だよ。", "e": "smile" }], "friend": 2, "flag": "booked_kurose"},
             { "label": "しゃべりの練習もしてるの？", "lines": [{ "s": "npc_03_kurose", "t": "実はね、ちょっと練習してるの。元モデルのくせにって笑わないでよ？", "e": "smile" }], "friend": 1, "respect": 1}
           ],
           "post": [

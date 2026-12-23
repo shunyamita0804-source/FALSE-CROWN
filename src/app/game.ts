@@ -62,7 +62,8 @@ import { pairTick } from '../ui/pairtalk';
 import { fastForward, isMealSeat, shareMeal, tickNpcs, type BrainEvent } from '../npc/brain';
 import { consumePledges, recordBetrayal, settlePlans } from '../npc/negotiation';
 import { saveCheckpoint, saveGame, saveMeta, loadMeta, type Meta } from '../save/save';
-import { recordEnding } from '../core/records';
+import { markEnding, recordEnding } from '../core/records';
+import { endingMark, isStoryEnding, planFromId } from '../core/ending';
 import { stopsAfter } from '../config/playLimit';
 import { ARK_ID, ARK_KEYS, arkFlag } from '../matches/ark_places';
 import { QUEST_ID, type QuestState } from '../matches/quest';
@@ -145,7 +146,7 @@ export const ENDINGS = (endingsJson as { endings: { id: string; title: string; l
 
 /** 画面側（ui/）が実装する機能。循環参照を避けるため起動時に登録する */
 export interface Screens {
-  playStory(lines: StoryLine[], opts?: { bg?: string; cg?: boolean; noBust?: boolean; keepBust?: boolean | string; onSkip?: () => void; plainHk?: boolean }): Promise<void>;
+  playStory(lines: StoryLine[], opts?: { bg?: string; cg?: boolean; noBust?: boolean; keepBust?: boolean | string; onSkip?: () => void; plainHk?: boolean; over?: boolean }): Promise<void>;
   /** 一枚絵を会話の後ろに出す。返す関数で消す（ui/screens.ts の showCg） */
   showCg(url: string): () => void;
   hudShow(v: boolean): void;
@@ -1253,6 +1254,9 @@ async function settleHeroPayments(): Promise<void> {
 
 async function finish(endingId: string): Promise<void> {
   const s = G.state!;
+  // 優勝・負けの結末は、相方（恋人・真同盟）と優勝者で種類が決まる（core/ending.ts）
+  const plan = isStoryEnding(endingId) ? planFromId(s, endingId) : null;
+  if (plan) { endingId = plan.id; markEnding(G.meta, endingMark(plan)); }
   s.ending = endingId;
   s.phase = 'ending';
   // 見た結末と、難易度ごとの優勝の回数（2 周目の参加者の解放の条件。core/records.ts）
@@ -1260,7 +1264,7 @@ async function finish(endingId: string): Promise<void> {
   save();
   saveMeta(G.meta);
   showField(false);
-  Sound.bgm(endingId === 'E_BAD' ? 'elimination' : 'ending');
+  if (!plan) Sound.bgm('ending');
   await G.ui.endingScreen(endingId);
 }
 
@@ -1598,7 +1602,6 @@ async function step(s: GameState): Promise<boolean> {
         Sound.se('gong');
         // 進行の声：主人公の優勝だけ祝う（負けた時は何も言わない）
         if (champ === 'hero') void announce('champion');
-        await alertDialog(t('final.crownTitle'), t('final.crownText', { name: nameOf(s, champ) }), t('common.next'), true);
         await finish(champ === 'hero' ? championEnding(s) : 'E_BAD');
         return false;
       }

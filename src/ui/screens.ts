@@ -62,6 +62,8 @@ import { loadImage } from './loading';
 import { bgUrl, day12, day12Url, emblemUrl, face, fieldArt, fxBanner, icon, logoUrl, portraitUrl, rankMark, setBust, setHeroGender } from './art';
 import { alertDialog, append, button, choose, clear, closablePanel, closeLayer, closeX, confirmDialog, h, openLayer, panel, toast, type Child, type Layer, setRichText } from './dom';
 import { oneLineParts } from './lineSeq';
+import { isStoryEnding } from '../core/ending';
+import { storyEnding } from './ending';
 
 const GUIDE = Object.fromEntries((guideJson as { id: string; goal: string; practice: string; attention: string }[]).map((g) => [g.id.toLowerCase(), g]));
 
@@ -213,7 +215,7 @@ export function showCg(url: string): () => void {
 /** オブザーバーが話している間、姿を映す館内のスクリーン（ゲームホールの壇の後ろ、生活棟リビングの壁） */
 const OBSERVER_SCREENS = ['main_arena', 'dining'];
 
-export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string; cg?: boolean; noBust?: boolean; keepBust?: boolean | string; onSkip?: () => void; plainHk?: boolean } = {}): Promise<void> {
+export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string; cg?: boolean; noBust?: boolean; keepBust?: boolean | string; onSkip?: () => void; plainHk?: boolean; over?: boolean } = {}): Promise<void> {
   if (!lines.length) return Promise.resolve();
   return new Promise((resolve) => {
     let layer: Layer;
@@ -367,7 +369,7 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
     const bg = opts.bg ? bgUrl(opts.bg) : null;
     // 台詞送りは画面のどこを押してもよい（2026-12-06 本人の実機「会話のウィンドウを押すしかなく左手で押さないといけないのがストレス」）。
     // スキップのボタンだけは送りに数えない
-    const el = h('div', { class: `overlay ${bg ? 'solid story-bg' : G.fieldVisible || opts.cg ? 'clear' : 'solid'}${opts.cg ? ' on-cg' : ''} dlg-screen tap-next`, style: bg ? `background-image:url("${bg}")` : '', onclick: (e: MouseEvent) => { if (!(e.target as HTMLElement).closest('.dlg-skip')) next(); } }, portrait, box, lines.length > 1 || opts.onSkip ? h('div', { class: 'dlg-skip' }, button(t('common.skip'), () => { opts.onSkip?.(); done(); }, { small: true, kind: 'ghost' })) : null);
+    const el = h('div', { class: `overlay ${bg ? 'solid story-bg' : G.fieldVisible || opts.cg || opts.over ? 'clear' : 'solid'}${opts.cg ? ' on-cg' : ''} dlg-screen tap-next`, style: bg ? `background-image:url("${bg}")` : '', onclick: (e: MouseEvent) => { if (!(e.target as HTMLElement).closest('.dlg-skip')) next(); } }, portrait, box, lines.length > 1 || opts.onSkip ? h('div', { class: 'dlg-skip' }, button(t('common.skip'), () => { opts.onSkip?.(); done(); }, { small: true, kind: 'ghost' })) : null);
     show();
     layer = openLayer(el, { pausesClock: true, name: 'story', onCancel: () => next(), onKey: (k) => (k === 'a' ? (next(), true) : false) });
   });
@@ -1081,11 +1083,12 @@ export function eliminationScreen(id: CharId): Promise<void> {
 
 /** エンディングごとのストーリー背景（正式素材。未納品の組み合わせは背景なし） */
 const ENDING_BG: Record<string, string> = {
-  E_BAD: 'prison_night', E_WIN: 'ending_winner', E_LONE: 'ending_winner', E_BOND: 'ending_winner',
   E_ESCAPE: 'ending_escape', E_RESCUE: 'isolation', E_REPORT: 'secret_lab', E_TRUE: 'ending_truth',
 };
 
 export async function endingScreen(id: string): Promise<void> {
+  // 優勝・負けの結末は場面をつないだ画面（ui/ending.ts）。下は裏ルートの結末だけ
+  if (isStoryEnding(id)) return storyEnding(id);
   const s = G.state;
   const e = ENDINGS.find((x) => x.id === id) ?? ENDINGS[0];
   await playStory(e.lines.map((text) => ({ speaker: 'narrator', text })), { bg: ENDING_BG[id] });

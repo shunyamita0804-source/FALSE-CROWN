@@ -9,8 +9,8 @@ import type { Difficulty } from '../data/config';
 import { runOf, type Meta, type SecretId } from '../save/save';
 import type { GameState } from './types';
 
-/** 優勝の結末（大会を最後まで勝ち抜いた時だけ） */
-export const WIN_ENDINGS: readonly string[] = ['E_WIN', 'E_LONE', 'E_BOND', 'E_TRUE'];
+/** 優勝の結末（大会を最後まで勝ち抜いた時だけ。E_LONE・E_BOND は 2026-12-23 に E_WIN へまとめた前の版の id） */
+export const WIN_ENDINGS: readonly string[] = ['E_WIN', 'E_WIN_MATE', 'E_LONE', 'E_BOND', 'E_TRUE'];
 
 /**
  * 結末を記録する（見た結末と、優勝なら難易度ごとの回数）。同じ大会を何度記録しても優勝は 1 回だけ数える。
