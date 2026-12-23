@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """大きい場面の絵（部屋の背景・画面の背景）を、見た目の変わらない高画質の WebP に縮める（2026-12-23、公開データの 1GB 上限の対策）。
 使い方: python3 -I scripts/shrink-scenes.py [--dry]   （新しい部屋・背景を足した後に走らせる。何度走らせても、縮めた物は二度と触らない）
+初回だけ、変換に使う npm の sharp を ~/.cache/false-crown-sharp/ に入れる（ゲームの package.json には足さない）。
 
 1. 場面の絵（SCENES の置き場にある、無劣化の WebP・PNG で 300KB を超える物）→ 画質 95 の WebP。
+   WebP は色を縦横半分の細かさで持つので、そのままだと細い金の線がくすむ。sharp の smartSubsample で線の色を守る
+   （Pillow の use_sharp_yuv は効かず、同じ絵が出る）。
    透明な所の形はそのまま残す。色の差の平均が MAX_MEAN（256 段階）を超える絵は縮めずに残す。
    人物・小物・ボタンなど小さい絵には使わない（線がにじむと目立ち、縮む量も少ない）。
 2. 透明な所が多い絵（部屋の手前に重ねる絵など）→ 無劣化のまま、見えない所に残っていた色だけを捨てる。見える所は 1 画素も変わらない。
@@ -10,7 +13,7 @@
 縮める前の無劣化の絵は git の履歴にある（2026-12-23 の分は git show e4fb4de8:public/assets/maps/... で取り出せる）。
 絵を描き直す・切り出す時は、縮めた物ではなく元の絵から作る。
 """
-import io, os, re, sys
+import io, os, re, subprocess, sys
 from concurrent.futures import ProcessPoolExecutor
 from PIL import Image, ImageChops, ImageStat
 
@@ -19,9 +22,28 @@ ASSETS = os.path.join(ROOT, 'public', 'assets')
 SCENES = re.compile(r'^(maps/|backgrounds/|cg/|ui/background/|ui/v11/bg/|ui/v11/day12/morning_corridor\.|ui/games/arkconcepts/)')
 SCENE_MIN = 300 * 1000
 QUALITY = 95
+SHARP = 'sharp@0.35.6'
+SHARP_DIR = os.path.join(os.path.expanduser('~'), '.cache', 'false-crown-sharp')
+ENCODE = """
+const sharp = require('sharp');
+const [src, quality] = process.argv.slice(1);
+sharp(src).keepIccProfile().webp({ quality: Number(quality), alphaQuality: 100, smartSubsample: true, effort: 6 }).toBuffer()
+  .then((b) => process.stdout.write(b)).catch((e) => { console.error(e); process.exit(1); });
+"""
 MAX_MEAN = 3.0
 # 2 で書き直すのは、これだけ減る時だけ（小さな差のために絵を作り直さない）
 TRIM_MIN = 30 * 1000
+
+
+def install_sharp():
+    if not os.path.isdir(os.path.join(SHARP_DIR, 'node_modules', 'sharp')):
+        os.makedirs(SHARP_DIR, exist_ok=True)
+        subprocess.run(['npm', 'install', '--prefix', SHARP_DIR, '--no-audit', '--no-fund', SHARP], check=True, stdout=subprocess.DEVNULL)
+
+
+def encode_scene(path):
+    env = {**os.environ, 'NODE_PATH': os.path.join(SHARP_DIR, 'node_modules')}
+    return subprocess.run(['node', '-e', ENCODE, os.path.abspath(path), str(QUALITY)], env=env, check=True, capture_output=True).stdout
 
 
 def lossless(path):
@@ -45,7 +67,7 @@ def shrink(path):
     if SCENES.search(rel):
         if a <= SCENE_MIN:
             return None
-        im.save(buf, 'WEBP', quality=QUALITY, alpha_quality=100, method=6, **icc)
+        buf.write(encode_scene(path))
         back = Image.open(io.BytesIO(buf.getvalue())).convert(im.mode)
         diff = ImageChops.difference(im.convert('RGB'), back.convert('RGB'))
         # 見えている所だけで色の差を測る
@@ -80,6 +102,7 @@ def shrink(path):
 
 
 def main():
+    install_sharp()
     todo = []
     for d, _, fs in os.walk(ASSETS):
         for f in fs:
