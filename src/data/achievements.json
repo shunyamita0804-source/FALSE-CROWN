@@ -433,8 +433,8 @@
   },
   {
     "id": "ACH_049",
-    "title": "結末：孤独な王",
-    "metric": "ending:E_LONE",
+    "title": "結末：二人の王冠",
+    "metric": "ending:E_WIN_MATE",
     "operator": "eq",
     "threshold": 1,
     "scope": "profile",
@@ -442,8 +442,8 @@
   },
   {
     "id": "ACH_050",
-    "title": "結末：信頼の証",
-    "metric": "ending:E_BOND",
+    "title": "結末：また、どこかで",
+    "metric": "ending:E_BITTER",
     "operator": "eq",
     "threshold": 1,
     "scope": "profile",
@@ -478,7 +478,7 @@
   },
   {
     "id": "ACH_054",
-    "title": "結末：偽りの王冠",
+    "title": "結末：王冠は、置いてきた",
     "metric": "ending:E_TRUE",
     "operator": "eq",
     "threshold": 1,
