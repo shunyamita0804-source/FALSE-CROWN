@@ -1,0 +1,46 @@
+{
+  "_note": "クラウン・バンク（DAY6・7人、docs/cbank.md）。approved＝本人の決定（2026-12-23）。provisional＝Claude の仮の決め（見本の自動対戦で合わせた数、本人未確認）。npc＝CPU の係数",
+  "approved": {
+    "deposit": 50,
+    "falls": 3,
+    "rounds": [4, 5, 6],
+    "deskCost": 1
+  },
+  "provisional": {
+    "_note": "start：最初の持ち金。allow：入るたびに受付でもらう額。interest：最後に金庫が増える倍率。minCost：中継の最低の費用。sorry：シロだった人へ渡す割合。missBack：シロだった時に金庫へ戻る割合。dialPenalty：B のダイヤルを外した時に延びる秒。time：中にいる秒（A・B・B の1段ごと）。voteSec：主人公が見る・見ないを決める時間",
+    "start": 50,
+    "allow": 50,
+    "interest": 3,
+    "minCost": 30,
+    "sorry": 0.5,
+    "missBack": 0.5,
+    "dialPenalty": 8,
+    "dialMissMax": 9,
+    "time": { "a": 24, "b": 21, "tier": 13, "aSway": 12, "bSway": 9 },
+    "voteSec": 20,
+    "noticeGap": 20,
+    "wordsPerTurn": 1
+  },
+  "npc": {
+    "_note": "wantCut：盗むと決める線。voteCut：見ると決める線。tellB・tellA：出がけの様子に出る率（B の時・A の時）。guessPerVisit：見ていない間に1人が入れたと見込む額。friendWant：同盟の相手がいる時に盗む気が減る量。deskAsk：疑い深い人が受付で B の回数を聞く率",
+    "wantCut": 54,
+    "voteCut": 45,
+    "potPull": 0.05,
+    "nature": 0.5,
+    "fear": 0.35,
+    "find": 60,
+    "tell": 36,
+    "tellB": 0.9,
+    "tellA": 0.1,
+    "guessPerVisit": 26,
+    "friendWant": 14,
+    "deskAsk": 0.16
+  },
+  "pace": {
+    "_note": "中にいる長さのくせ（秒、仮）。この人はいつも長い・短い、が手がかりになる",
+    "hero": 5,
+    "npc_02_kanzaki": 12, "npc_03_kurose": 4, "npc_04_mido": 2, "npc_05_shiraishi": 8, "npc_06_kiryu": 0, "npc_07_tachibana": 9,
+    "npc_09_asahina": 7, "npc_10_kujo": 1, "npc_11_kisaragi": 6, "npc_15_helena": 10, "npc_16_yulia": 3, "npc_17_allen": 5,
+    "npc_18_lance": 0, "npc_19_celine": 5, "npc_20_marlene": 11, "npc_24_watt": 8, "npc_25_rex": 1, "npc_26_monica": 3
+  }
+}
