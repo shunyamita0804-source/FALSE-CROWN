@@ -1,5 +1,5 @@
 // DAY2 の本編 PANDEMIC ARK（12-13 から追いかけっこ版）を本番の流れで最後まで。check-ark-day2-end.cjs（会議あり＝旧版）の追いかけっこ版。
-// 開発者メニューの「パンデミック・アーク新」（DAY1 は新 DAY1 を自動対戦）から、受付 → 説明 → 探索3ラウンド（間10秒）→ 結果 → 大会の結果・棟分け → DAY2 の奈落マッチか DAY3 の朝。
+// 開発者メニューの「パンデミック・アーク新」（DAY1 は新 DAY1 を自動対戦）から、受付 → 説明 → 2ゲーム（それぞれ探索3ラウンド・間10秒、間に真相の開示と役職の引き直し）→ 結果 → 大会の結果・棟分け → DAY2 の奈落マッチか DAY3 の朝。
 // 主人公は動かない（感染されれば幽霊）。会場の時計は早送りする。手で遊んだ確認ではない。
 // npm run build の後に sh scripts/with-preview.sh node scripts/check-ark-chase-day2-end.cjs [写真の保存先]
 const { chromium } = require('playwright');
@@ -74,7 +74,7 @@ const fs = require('node:fs');
         const m = s.match?.id === 'ark' ? s.match.state : null;
         return {
           day: s.day, phase: s.phase, arkOpen: !!s.flags.arkOpen, hall: !!G.hall,
-          ark: m ? { phase: m.phase, round: m.round, council: null, done: m.phase === 'done' || !!m.winner } : null,
+          ark: m ? { phase: m.phase, round: m.round, game: m.game, council: null, done: m.phase === 'done' || !!m.winner } : null,
           top: window.__fc.layer().top,
           heroAlive: m ? !!m.p?.hero?.alive : true,
           bgm: window.__fc.Sound.bgmId,
@@ -91,6 +91,7 @@ const fs = require('node:fs');
       if (st.ark) {
         seen.phases.add(st.ark.phase);
         seen.rounds = Math.max(seen.rounds, st.ark.round);
+        seen.games = Math.max(seen.games ?? 1, st.ark.game ?? 1);
         if (st.ark.council && st.ark.council !== lastCouncil) {
           if (st.ark.council.endsWith(':situation') || !lastCouncil || lastCouncil.split(':')[0] !== st.ark.council.split(':')[0]) seen.councils++;
           lastCouncil = st.ark.council;
@@ -113,8 +114,11 @@ const fs = require('node:fs');
         const pref = [...document.querySelectorAll('button')].find((b) => b.offsetParent && /希望せずランダムで参加/.test(b.textContent));
         if (pref) { pref.click(); return 'pref'; }
         const skip = document.querySelector('.vt-skipall'); if (skip && skip.offsetParent) { skip.click(); return 'skip'; }
+        // 真相の開示・ゲームの間：ボタンが出たら押し、演出はタップで早送り
+        const rv = document.querySelector('[data-testid="arkc-reveal"]');
+        if (rv) { const b = [...rv.querySelectorAll('button')].find((b) => /^第2ゲーム/.test(b.textContent.trim())); if (b) b.click(); else rv.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return 'reveal'; }
         // 会議の画面は時間で進む（主人公は選ばない）。それ以外の層は先へ
-        const layers = [...document.querySelectorAll('.layer:not(.layer-passive)')].filter((l) => !l.classList.contains('arkc-roster') && !l.classList.contains('arkc-fullmap'));
+        const layers = [...document.querySelectorAll('.layer:not(.layer-passive)')].filter((l) => !l.classList.contains('arkc-fullmap'));
         const top = layers[layers.length - 1];
         if (top) {
           const bs = [...top.querySelectorAll('button:not([disabled])')].filter((b) => b.offsetParent);
@@ -139,7 +143,8 @@ const fs = require('node:fs');
     }
     await shot('end');
     check('ARK を通った（探索・休憩・結果）', ['explore', 'done'].every((p) => seen.phases.has(p)), [...seen.phases].join(','));
-    check('最大 3 ラウンド', seen.rounds >= 1 && seen.rounds <= 3, `R${seen.rounds}`);
+    check('2ゲームを通った', seen.games === 2, `G${seen.games}`);
+    check('1ゲームは最大 3 ラウンド', seen.rounds >= 1 && seen.rounds <= 3, `R${seen.rounds}`);
     check('ARK が終わり最終結果が出た', seen.arkDone && seen.final);
     check('大会の結果が入り棟分けされた', !!(seen.houses && seen.houses.main > 0 && seen.houses.prison === 4), JSON.stringify(seen.houses));
     check('ARK の後、DAY2 の奈落マッチか、眠って DAY3 まで進んだ（DAY2 では止まらない）', !!(seen.prison || (seen.next && seen.next.day === 3)) && !seen.limit, seen.prison ? '奈落マッチの画面（主人公が奈落棟）' : JSON.stringify(seen.next || seen.limit));

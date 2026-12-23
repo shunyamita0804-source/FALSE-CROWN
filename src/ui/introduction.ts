@@ -27,6 +27,7 @@ import { collisionOf, dirTo, moveActor, placeIn, setPathTo, setRouteTo, speedOf 
 import { bust, portraitUrl, setBust } from './art';
 import { button, clear, closeLayer, h, openLayer, type Layer } from './dom';
 import { oneLineParts } from './lineSeq';
+import { partsVoice, type PartsVoice } from './voiceParts';
 
 const at = (a: Actor, p: { x: number; y: number }) => !a.step && a.pos.x === p.x && a.pos.y === p.y;
 const MARK = '▼';
@@ -150,10 +151,16 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
       card.append(h('p', { class: 'intro-text narration' }, t('intro.gatherText', { place: ROOMS[room].name })));
     };
 
-    // 1 行に収まらない台詞は文で分けて、押すたびに次の文へ（声は鳴らしたまま。2026-12-19 本人「2行出てるの嫌です」）
+    // 1 行に収まらない台詞は文で分けて、押すたびに次の文へ（2026-12-19 本人「2行出てるの嫌です」）。声も押した文の所から鳴らし直す（2026-12-22 本人。ui/voiceParts.ts）
     let parts: string[] = [];
     let pi = 0;
     let partEl: HTMLElement | null = null;
+    let pv: PartsVoice | null = null;
+    /** 登場の演出（サングラスを外すなど）を待っている間に押された時、待たずに済ませる */
+    let revealNow: (() => void) | null = null;
+    const showPart = (k: number) => { pi = k; if (partEl) partEl.textContent = parts[k]; };
+    const sayVoice = (v: { url: string; gain: number }) => { pv = partsVoice(v, { parts: () => parts, index: () => pi, show: showPart }); return pv; };
+    const hushVoice = () => { revealNow = null; pv?.end(); pv = null; Sound.stopVoice(); };
     const splitParts = () => {
       partEl = card.querySelector<HTMLElement>('.intro-text');
       parts = [];
@@ -167,7 +174,7 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
     };
     const speak = () => {
       clearTimer();
-      Sound.stopVoice();
+      hushVoice();
       for (const id of ids) s.actors[id].bubble = undefined;
       const beat = beats[idx];
       clear(profile);
@@ -185,7 +192,7 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
         tab.append(h('div', { class: 'intro-name' }, h('b', null, beat.by === 'hero' ? s.hero.name : NPC_BY_ID[beat.by as NpcId].name)));
         card.classList.add('react');
         const vc = beat.voice ? voiceClip(beat.by, beat.voice as ExtraVoice) : beat.by !== 'hero' ? lineClip(beat.by, beat.src ?? beat.text) : null;
-        if (vc) Sound.voice(vc.url, vc.gain, { duck: true });
+        if (vc) sayVoice(vc).start();
         // 台詞の声をまだ録っていない反応（2026-12-18 本人の通し：モニカの「えへへ、ありがとっ！……」が無音）は、
         // 台詞の場面（playStory）と同じく、表情に合う中身の無い一言（えへへ・あぁ!? など）だけを頭に鳴らす。「…………。」のような声の無い文は鳴らさない
         const tag = !vc && beat.by !== 'hero' && beat.by in NPC_BY_ID && getLang() === 'ja' && /[^…。、！？!?〜ー・\s]/.test(beat.text)
@@ -223,25 +230,33 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
       // 自動では次へ進まない。声は最後まで鳴らし、押されたら止めて次へ
       alignBust(); requestAnimationFrame(alignBust);
       splitParts();
-      const play = () => { if (l.voice) Sound.voice(l.voice.url, l.voice.gain, { duck: true }); };
+      const voice = l.voice ? sayVoice(l.voice) : null;
       if (reveal) {
-        timer = setTimeout(() => {
-          timer = null;
+        const show = () => {
+          clearTimer();
+          revealNow = null;
           setBust(b, l.id, 'normal');
           b.classList.remove('intro-reveal');
           void b.offsetWidth;
           b.classList.add('intro-reveal');
           Sound.se('click');
-          play();
-        }, reveal.ms);
-      } else play();
+        };
+        revealNow = show;
+        timer = setTimeout(() => { show(); voice?.start(); }, reveal.ms);
+      } else voice?.start();
     };
 
     const next = () => {
       if (mode === 'gather') return;
       if (mode === 'depart') { end(); return; }
       Sound.se('click');
-      if (partEl?.isConnected && pi < parts.length - 1) { pi++; partEl.textContent = parts[pi]; return; }
+      if (partEl?.isConnected && pi < parts.length - 1) {
+        // 押して次の文へ：前の文の声を止めて、その文の声から（声が無い時は、頭に鳴らした一言を止めるだけ）
+        showPart(pi + 1);
+        revealNow?.();
+        if (pv) pv.jump(); else Sound.stopVoice();
+        return;
+      }
       if (idx >= beats.length - 1) { finishTalks(); return; }
       idx++;
       speak();
@@ -258,7 +273,7 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
       if (mode === 'depart') { end(); return; }
       G.introKnown = null;
       clearTimer();
-      Sound.stopVoice();
+      hushVoice();
       // 集合の途中で飛ばした時は、まだ歩いている人をその場の席へ置く
       for (const id of npcs) {
         const a = s.actors[id];
@@ -293,7 +308,7 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
       G.introKnown = null;
       window.removeEventListener('resize', onResize);
       clearTimer();
-      Sound.stopVoice();
+      hushVoice();
       // まだ歩き出していない人にも行き先を渡す（あとは自由時間の行動に任せる）
       for (const d of departing) if (!d.started) startDepart(d);
       G.cutscene = null;
