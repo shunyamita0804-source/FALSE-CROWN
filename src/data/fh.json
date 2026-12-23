@@ -14,7 +14,7 @@
     "maxDealTries": 2
   },
   "npc": {
-    "_note": "keep：約束を守る気持ちの土台（素直さ・道徳・忠誠の平均で 0〜1）にかける重み。betrayRank：順位が下の人ほど裏切りやすくなる量。trustPrior：相手が約束を守ると見込む土台。",
+    "_note": "keep：約束を守る気持ちの土台（素直さ・道徳・忠誠の平均で 0〜1）にかける重み。betrayRank：順位が下の人ほど裏切りやすくなる量。trustPrior：相手が約束を守ると見込む土台。changeMind：正直に答えた後で気が変わる割合（素直さ 0 の時。素直なほど減る）。burned：答えた色のせいで負けた 1 回ごとに「言えない」が増える割合。",
     "keepBase": 0.35,
     "keepWeight": 0.6,
     "schemeWeight": 0.5,
@@ -25,6 +25,8 @@
     "claimWeight": 0.35,
     "rivalWeight": 0.25,
     "acceptBase": 0.88,
-    "dealPropose": 0.55
+    "dealPropose": 0.55,
+    "changeMind": 0.35,
+    "burned": 0.35
   }
 }

@@ -5934,7 +5934,7 @@
   "cin.fl.buyOk": [
    "頼んだわよ",
    "{name}、ちゃんと教えなさいよ？",
-   "待ってるわ"
+   "早くね"
   ],
   "cin.fl.ask": [
    "{name}、受付でヒントを買ってきてくれない？",
@@ -6473,7 +6473,7 @@
   "cin.grill.re.admit.deal": ["……{with}と組んでいるわ。向こうから頼まれたのよ"],
   "cin.grill.re.admit.tip": ["……{with}から「答えは{text}」って聞いているわ。言うかどうか、私が決めたかったの"],
   "cin.grill.re.admit.xhint": ["……{with}から、ヒントは「{text}」だって聞いたわ"],
-  "cin.grill.re.admit.gave": ["……{with}に少し教えたわ。頼まれたら断れなくて"],
+  "cin.grill.re.admit.gave": ["……{with}に少し教えたわ。頼み方が上手だったのよ"],
   "cin.grill.re.admit.talk": ["……チーム{team}の{with}とやり取りしていたわ。大した話じゃないけれど"],
   "cin.grill.ask.door.soft": ["{nameS}、扉の前で{with}と話していたわね。何のお話？"],
   "cin.grill.ask.door.hard": ["{nameS}、{with}と何を話していたの？　私に隠し事は通じないわよ"],
@@ -8847,10 +8847,10 @@
     "tb.call.openMe#subjF": ["「{I}の箱を開けたら？」", "「次は{I}の箱でいいでしょ。」"],
     "tb.call.warn#subjM": ["「{nameS}の箱、やめといたら？」", "「{nameS}、さっき嘘だったよね。」"],
     "tb.call.warn#subjF": ["「{nameS}の箱はやめといたら。」", "「{nameS}、さっき嘘ついてたけど。」"],
-    "tb.declare.saboteur": ["「あたし、妨害者なの。……びっくりした？」", "「ふふ、言っちゃう。あたしは妨害者。」"],
-    "tb.declare.saboteurToo": ["「あたしもだよ。妨害者。」", "「えー、あたしも妨害者なんだけど。」"],
-    "tb.declare.explorer": ["「あたしは探索者だよ。疑うの？」", "「探索者だってば。信じてよ。」"],
-    "tb.call.openMeAt": ["「あたしの{card}番、開けてくれる？」", "「{card}番。あたしの{card}番にして。」"],
+    "tb.declare.saboteur": ["「{I}、妨害者なの。……びっくりした？」", "「ふふ、言っちゃう。{I}は妨害者。」"],
+    "tb.declare.saboteurToo": ["「{I}もだよ。妨害者。」", "「えー、{I}も妨害者なんだけど。」"],
+    "tb.declare.explorer": ["「{I}は探索者だよ。疑うの？」", "「探索者だってば。信じてよ。」"],
+    "tb.call.openMeAt": ["「{I}の{card}番、開けてくれる？」", "「{card}番。{I}の{card}番にして。」"],
   "cin.mm.scope": ["「{topic}」って、ふわっとしすぎじゃない？", "{n}文字の「{topic}」かぁ……むずーい"],
   "cin.mm.hmm": ["{x}とか？　あたしの勘だけど", "ん〜、{x}かなぁ。なんとなく", "{x}……違う？　えー、あたしは好きだけど"],
   "cin.mm.near": ["……{x}、あたし当たってる気がする"],

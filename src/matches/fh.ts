@@ -14,6 +14,7 @@
 import FH_DATA from '../data/fh.json';
 import type { CharId } from '../data/characters';
 import type { Rng } from '../core/rng';
+import { lieEase } from '../core/lieEase';
 import { t } from '../i18n/i18n';
 import { skill, sortGroups, type AiCtx, type MatchEngine } from './types';
 
@@ -43,7 +44,8 @@ export interface FhChallenge { id: number; round: number; from: CharId; to: Char
 /** 「お互い ○ を出そう」の話（組んだ相手とだけ） */
 export interface FhDeal { id: number; round: number; from: CharId; to: CharId; color: FhColor; reply: Reply }
 /** 「私は ○ を出す」（聞かれて答えた・自分から言った）。null は「言えない」。本当とは限らない */
-export interface FhClaim { round: number; from: CharId; to: CharId; color: FhColor | null; asked: boolean }
+/** bluff：分かっていて違う色を言った（本人の画面・考えにだけ渡す） */
+export interface FhClaim { round: number; from: CharId; to: CharId; color: FhColor | null; asked: boolean; bluff?: true }
 /** 1 つの対戦の結果 */
 export interface FhBout {
   a: CharId; b: CharId; ca: FhColor; cb: FhColor;
@@ -109,7 +111,7 @@ export type FhMove =
   | { t: 'answer'; id: number; yes: boolean }
   | { t: 'deal'; to: CharId; color: FhColor }
   | { t: 'dealAnswer'; id: number; yes: boolean }
-  | { t: 'claim'; to: CharId; color: FhColor | null; asked?: boolean }
+  | { t: 'claim'; to: CharId; color: FhColor | null; asked?: boolean; bluff?: boolean }
   | { t: 'pick'; color: FhColor }
   | { t: 'extra'; color: FhColor }
   | { t: 'swap'; from: FhColor; to: FhColor }
@@ -313,7 +315,7 @@ function viewOf(s: FhState, p: CharId | 'spectator'): FhView {
     ready: { ...s.ready },
     challenges: s.challenges.filter((c) => c.round === s.round && mine(c)).map((c) => ({ ...c })),
     deals: s.deals.filter((d) => d.round === s.round && mine(d)).map((d) => ({ ...d })),
-    claims: s.claims.filter(mine).map((c) => ({ ...c })),
+    claims: s.claims.filter(mine).map(({ bluff, ...c }) => (bluff && c.from === me ? { ...c, bluff } : c)),
     log: s.log.map((r) => ({ ...r, idle: [...r.idle], out: [...r.out], bouts: r.bouts.map((b) => {
       const c: FhBout = { ...b, gain: { ...b.gain } };
       if (!me || (b.a !== me && b.b !== me)) delete c.deal;
@@ -414,6 +416,9 @@ function keepWill(v: FhView, ctx: AiCtx, q: CharId): number {
   return Math.max(0, Math.min(1, x));
 }
 
+/** 原則の人（素直さ 9 以上・約束 8 以上）。嘘をつかない */
+const straight = (ctx: AiCtx): boolean => ctx.personality.honesty >= 90 && ctx.personality.loyalty >= 80;
+
 /** 出す札を選ぶ（期待する消化＋約束を守る気持ち）。depth が 2 以上なら、相手の裏の読み（裏切りに勝つ色）も少し考える */
 export function choosePick(v: FhView, ctx: AiCtx): FhColor {
   const me = v.me!;
@@ -423,6 +428,12 @@ export function choosePick(v: FhView, ctx: AiCtx): FhColor {
   if (!q) return opts[0];
   const P = predict(v, ctx, q);
   const deal = agreedColor(v.deals, v.round, me, q);
+  // 原則の人は、約束した色を必ず出す（2026-12-23）
+  if (deal && hand[deal] > 0 && straight(ctx)) return deal;
+  // 正直に答えた後は、言った色をそのまま出す（考え直して違う札を出すと、嘘をついたのと同じに見えるため。2026-12-23）。
+  // 原則の人のほかは、素直でない人ほど、たまに気が変わる
+  const told = deal ? undefined : [...v.claims].reverse().find((c) => c.round === v.round && c.from === me);
+  if (told?.color && !told.bluff && hand[told.color] > 0 && (straight(ctx) || !ctx.rng.chance((1 - ctx.personality.honesty / 100) * NPC.changeMind))) return told.color;
   const keep = deal ? keepWill(v, ctx, q) : 0;
   const theirLeft = v.left[q] ?? 0;
   let best = opts[0];
@@ -499,20 +510,30 @@ export function acceptDeal(v: FhView, ctx: AiCtx, from: CharId, color: FhColor):
   return ctx.rng.chance(Math.max(0.1, p));
 }
 
-/** 「何を出す？」への答え：素直な人は今の考え、腹黒い人は相手をはめる色、慎重な人は「言えない」 */
-export function answerAsk(v: FhView, ctx: AiCtx, to: CharId): FhColor | null {
+/** 前に正直に答えたせいで to に負けた回数（自分との対戦だけ） */
+function burnedBy(v: FhView, to: CharId): number {
+  return v.log.filter((r) => r.bouts.some((b) => (b.a === v.me || b.b === v.me) && b.winner === to)
+    && v.claims.some((c) => c.round === r.round && c.from === v.me && c.to === to && c.color && !c.bluff)).length;
+}
+
+/** 「何を出す？」への答え：素直な人は今の考え、腹黒い人は相手をはめる色、慎重な人や前に答えて負けた人は「言えない」（null） */
+export function answerFull(v: FhView, ctx: AiCtx, to: CharId): { color: FhColor | null; bluff: boolean } {
   const P = ctx.personality;
   const plan = v.partner ? choosePick(v, ctx) : defaultColor(v.hand!);
-  if (ctx.honestTo?.includes(to) || ctx.trueAllies?.includes(to)) return plan;
-  const lie = (P.scheming / 100) * 0.8 - (P.honesty / 100) * 0.5 + (v.partner === to ? 0.15 : -0.1);
-  if (ctx.rng.chance(Math.max(0, lie))) {
+  if (ctx.honestTo?.includes(to) || ctx.trueAllies?.includes(to)) return { color: plan, bluff: false };
+  // 原則の人は嘘をつかない。ほかの人も、主人公と親しいほど嘘が減る（2026-12-23）
+  const ease = lieEase(to === 'hero' ? ctx.friendship?.(to) ?? 0 : 0);
+  const lie = straight(ctx) ? 0 : (P.scheming / 100) * 0.8 - (P.honesty / 100) * 0.5 + (v.partner === to ? 0.15 : -0.1);
+  if (ctx.rng.chance(Math.max(0, lie) * ease)) {
     // 言った色に勝つ色を相手が出すと読み、その色に勝つ自分の札が通るように言う
     const bait = FH_COLORS.find((c) => beaterOf(c) === FH_BEATS[plan]);
-    if (bait && v.hand![bait] > 0) return bait;
+    if (bait && v.hand![bait] > 0) return { color: bait, bluff: bait !== plan };
   }
-  if (ctx.rng.chance((P.suspicion - 40) / 150)) return null;
-  return plan;
+  const shy = (P.suspicion - 40) / 150 + (v.partner === to ? burnedBy(v, to) * NPC.burned * ease : 0);
+  if (ctx.rng.chance(Math.max(0, Math.min(0.9, shy)))) return { color: null, bluff: false };
+  return { color: plan, bluff: false };
 }
+export const answerAsk = (v: FhView, ctx: AiCtx, to: CharId): FhColor | null => answerFull(v, ctx, to).color;
 
 function fhAi(v: FhView, ctx: AiCtx): FhMove {
   const me = v.me!;
@@ -706,7 +727,7 @@ export const FH: MatchEngine<FhState, FhMove, FhView> = {
         if (m.yes) for (const x of [d.from, d.to]) if (x !== 'hero' || !s.live) s.ready[x] = false;
         break;
       }
-      case 'claim': s.claims.push({ round: s.round, from: p, to: m.to, color: m.color, asked: !!m.asked }); return;
+      case 'claim': s.claims.push({ round: s.round, from: p, to: m.to, color: m.color, asked: !!m.asked, ...(m.bluff ? { bluff: true as const } : {}) }); return;
       case 'swap': {
         s.hands[p][m.from]--;
         s.hands[p][m.to]++;

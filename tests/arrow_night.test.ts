@@ -4,10 +4,10 @@
 import { describe, expect, it } from 'vitest';
 import { freshState } from './helpers';
 import { aliveNpcs, rel } from '../src/core/state';
-import { ARROW, ARROW_DATA, arrowCounts, arrowSetup, arrowSides, arrowTurn, declineArrow, hostLine, npcChoice, playAll, playRound, resolveArrow } from '../src/core/arrowNight';
+import { ARROW, ARROW_DATA, arrowAboutText, arrowCounts, endPlan, markSaid, mutualPlan, newVoices, reactPlan, styleLine, type ArrowRound, type ReactKey, arrowSetup, arrowSides, arrowTurn, declineArrow, hostLine, npcChoice, playAll, playRound, resolveArrow } from '../src/core/arrowNight';
 import { friendOf } from '../src/core/friendship';
 import { Rng } from '../src/core/rng';
-import { NPC_BY_ID, type CharId, type NpcId } from '../src/data/characters';
+import { NPC_BY_ID, RETIRED_IDS, type CharId, type NpcId } from '../src/data/characters';
 import type { GameState } from '../src/core/types';
 
 const EM = 'npc_09_asahina' as NpcId;
@@ -183,5 +183,86 @@ describe('選び方と結果', () => {
       expect(st, id).toBeTruthy();
       for (const k of ['join', 'pick1', 'pick3', 'fromHero', 'mutual', 'none'] as const) expect(st!.lines[k]?.t, `${id} ${k}`).toBeTruthy();
     }
+  });
+});
+
+describe('周りのリアクション（2026-12-22 本人：全員分用意して、毎回 男女から 2 人ぐらい）', () => {
+  const KEYS: ReactKey[] = ['picked', 'pickedL', 'popular', 'missed', 'same', 'watch', 'watchL', 'tease', 'end'];
+  const all = (Object.keys(NPC_BY_ID) as NpcId[]).filter((id) => !(RETIRED_IDS as readonly string[]).includes(id));
+  const g = (id: CharId) => (id === 'hero' ? 'm' : NPC_BY_ID[id as NpcId].gender);
+  it('抽選に入る全員に、9 種類のリアクションがある。名前は入れない（録音できる形）', () => {
+    expect(all.length).toBeGreaterThanOrEqual(18);
+    for (const id of all) for (const k of KEYS) {
+      const l = styleLine(id, k);
+      expect(l?.t, `${id} ${k}`).toBeTruthy();
+      expect(l!.t).not.toMatch(/\{/);
+    }
+  });
+  it('手作り版（機械が無い）では、機械・押すの話をしない', () => {
+    for (const id of all) for (const k of ['join', 'pick1', 'pick3', 'fromHero', 'mutual', 'none', ...KEYS] as const) expect(styleLine(id, k, true)!.t, `${id} ${k}`).not.toMatch(/機械|誤作動|ボタン|押す|押し|ポチ/);
+  });
+  it('1 問ごとに男女 1 人ずつまで。起きた事に合う台詞だけで、4 問でなるべく多くの人が話す', () => {
+    let spoken = 0, seats = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const s = wingOf(seed, 'living', 4, 4);
+      const st = arrowSetup(s);
+      if (!st) continue;
+      const v = newVoices(st);
+      const rounds = playAll(s, st, (q) => (arrowTurn(q) === 'm' ? st.top[seed % st.top.length] : null));
+      const talked = new Set<CharId>();
+      rounds.forEach((rd, q) => {
+        const so = rounds.slice(0, q + 1);
+        const out = reactPlan(s, st, so, q, v, Rng.from(seed * 10 + q));
+        expect(out.length).toBeLessThanOrEqual(2);
+        expect(new Set(out.map((r) => g(r.id))).size).toBe(out.length);
+        expect(out.filter((r) => r.key === 'tease').length).toBeLessThanOrEqual(1);
+        const cnt = arrowCounts(rd);
+        for (const r of out) {
+          expect(rd.mutual.flat()).not.toContain(r.id);
+          if (r.key === 'fromHero') expect(rd.picks.hero).toBe(r.id);
+          if (r.key === 'picked' || r.key === 'pickedL') { expect(rd.picks[r.a!]).toBe(r.id); expect(cnt.get(r.id)).toBe(1); }
+          if (r.key === 'popular') expect(cnt.get(r.id)).toBe(r.n);
+          if (r.key === 'none') expect(cnt.get(r.id) ?? 0).toBe(0);
+          if (r.key === 'same') { expect(rd.picks[r.id]).toBe(r.b); expect(rd.picks[r.a!]).toBe(r.b); }
+          if (r.key === 'watch' || r.key === 'watchL') { expect(rd.picks[r.a!]).toBe(r.b); expect([r.a, r.b]).not.toContain(r.id); }
+          if (r.key === 'missed') { expect(rounds[q - 1].picks[r.id]).toBe(r.b); expect(rd.picks[r.b!]).not.toBe(r.id); }
+          expect(arrowAboutText(s, r)).toBeTruthy();
+          markSaid(v, r.id, r.key);
+          talked.add(r.id);
+        }
+      });
+      for (const r of endPlan(s, st, v, Rng.from(seed))) talked.add(r.id);
+      // 進行役は合図でずっと話しているので数えない
+      const npcs = [...st.top, ...st.bottom].filter((x) => x !== 'hero' && x !== st.leader);
+      spoken += npcs.filter((x) => talked.has(x)).length;
+      seats += npcs.length;
+    }
+    expect(seats).toBeGreaterThan(50);
+    expect(spoken / seats).toBeGreaterThan(0.85);
+  });
+  it('進行役が両思いの当人なら、司会の「両思い、出た」は言わない。ほかの組は別の人が知らせる', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const s = wingOf(seed, 'living', 4, 4);
+      const st = arrowSetup(s);
+      if (!st || !st.top.includes(st.leader)) continue;
+      const others = st.top.filter((x) => x !== st.leader);
+      const mine = st.bottom.filter((x) => x !== 'hero');
+      const rd = (mutual: [CharId, CharId][]) => ({ prompt: st.prompts[1], picks: {}, mutual }) as ArrowRound;
+      const one = mutualPlan(st, rd([[st.leader, 'hero']]), newVoices(st), Rng.from(seed));
+      expect(one.host).toBe(false);
+      expect(one.own.map((r) => r.id)).toEqual([st.leader]);
+      expect(one.tease).toEqual([]);
+      const two = mutualPlan(st, rd([[st.leader, mine[0]], [others[0], mine[1]]]), newVoices(st), Rng.from(seed));
+      expect(two.host).toBe(false);
+      expect(two.own.length).toBe(2);
+      expect(two.tease.length).toBe(1);
+      expect([st.leader, mine[0], others[0], mine[1], 'hero']).not.toContain(two.tease[0].id);
+      const no = mutualPlan(st, rd([[others[0], mine[1]]]), newVoices(st), Rng.from(seed));
+      expect(no.host).toBe(true);
+      expect(no.own.length).toBe(2);
+      expect(no.tease).toEqual([]);
+      return;
+    }
+    throw new Error('進行役が座る夜が見つからない');
   });
 });

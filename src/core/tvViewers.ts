@@ -33,14 +33,14 @@ const pick = <T,>(s: GameState, arr: readonly T[], k: string): T => arr[h(s, k) 
 const LETTER_TOPIC: Partial<Record<HighlightKind, string>> = {
   confTrust: 'confTrust', confWary: 'confWary', confLove: 'confLove', confLoveRival: 'confLoveRival', confRival: 'confRival',
   confStrong: 'confWin', confHumble: 'confWin', confSilent: 'confWin',
-  npcConfTrust: 'npcConfTrust', npcConfWary: 'npcConfWary',
+  npcConfTrust: 'npcConfTrust', npcConfWary: 'npcConfWary', npcConfLove: 'npcConfLove', confSkip: 'confSkip',
   goukon: 'goukon', goukonHands: 'goukon', goukonNone: 'goukonNone', dating: 'dating', elim: 'elim',
   mainTop: 'mainTop', mainFlop: 'mainFlop', prisonTop: 'prisonTop', betray: 'betray',
   camCaught: 'cam', camCaughtDuo: 'cam', camShadow: 'cam', camVisit: 'camVisit', camVisitNpc: 'camVisit', camNightNpc: 'camVisit',
 };
 /** お便りに選ぶ名場面の順（話題になりやすい順） */
-const LETTER_ORDER: readonly HighlightKind[] = ['betray', 'confLoveRival', 'confLove', 'goukon', 'goukonHands', 'confWary', 'mainTop', 'mainFlop', 'elim', 'dating', 'camCaughtDuo', 'camCaught',
-  'confTrust', 'confRival', 'prisonTop', 'camNightNpc', 'camVisit', 'camVisitNpc', 'npcConfWary', 'npcConfTrust', 'goukonNone', 'camShadow', 'confStrong', 'confHumble', 'confSilent'];
+const LETTER_ORDER: readonly HighlightKind[] = ['betray', 'confLoveRival', 'confLove', 'npcConfLove', 'goukon', 'goukonHands', 'confWary', 'mainTop', 'mainFlop', 'elim', 'dating', 'camCaughtDuo', 'camCaught',
+  'confTrust', 'confRival', 'prisonTop', 'camNightNpc', 'camVisit', 'camVisitNpc', 'npcConfWary', 'npcConfTrust', 'confSkip', 'goukonNone', 'camShadow', 'confStrong', 'confHumble', 'confSilent'];
 
 /** 流れるコメント（文は差し込む前の形。{a}{b}{hero}{game} は呼び出し側で埋める）。12〜16 件（skipHead の時は少なめ） */
 export function flowFor(s: GameState, hl: Highlight | null, extra: string[] = [], skipHead = false): string[] {
