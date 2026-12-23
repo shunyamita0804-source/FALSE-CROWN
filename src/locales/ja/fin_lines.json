@@ -18,6 +18,69 @@
   ],
   "fin.say.champion": [
    "数字では測れない勝負でした。相手があなたで、よかった。"
+  ],
+  "fin.say.intro.hb": [
+   "候補は5040通り。順番に絞れば、必ず当たります。"
+  ],
+  "fin.say.intro.mon": [
+   "王冠がどこにあるか、確率は五分の一です。……今は。"
+  ],
+  "fin.say.intro.rush": [
+   "考える時間が無いのは、少し不利ですね。"
+  ],
+  "fin.say.hb.close": [
+   "……候補を、ほとんど絞られていますね。"
+  ],
+  "fin.say.hb.almost": [
+   "残りの候補は、あとわずかです。"
+  ],
+  "fin.say.hb.won": [
+   "計算どおりです。最後の1つに絞れました。"
+  ],
+  "fin.say.hb.lost": [
+   "私の番号まで届きましたか。見事な絞り方です。"
+  ],
+  "fin.say.mon.trick": [
+   "正体は隠せなくなりますが、期待値はこちらが上です。"
+  ],
+  "fin.say.mon.found": [
+   "……見つかりましたか。計算を組み直します。"
+  ],
+  "fin.say.mon.see": [
+   "王冠の場所、確定しました。"
+  ],
+  "fin.say.mon.beat": [
+   "1体分、有利になりました。"
+  ],
+  "fin.say.mon.beaten": [
+   "その駒の可能性は、低く見ていました。"
+  ],
+  "fin.say.mon.even": [
+   "相打ちですか。差し引きゼロですね。"
+  ],
+  "fin.say.mon.won": [
+   "想定した形に持ち込めました。"
+  ],
+  "fin.say.mon.lost": [
+   "配置の読み合いで、私が負けましたね。"
+  ],
+  "fin.say.rush.near": [
+   "あと1目盛りです。油断はしません。"
+  ],
+  "fin.say.rush.behind": [
+   "まだ1目盛りあります。確率はゼロではありません。"
+  ],
+  "fin.say.rush.miss": [
+   "……焦りました。計算の前に手が動きました。"
+  ],
+  "fin.say.rush.gift": [
+   "今の1目盛りは、大きいですよ。"
+  ],
+  "fin.say.rush.won": [
+   "速さでも、計算は間に合いました。"
+  ],
+  "fin.say.rush.lost": [
+   "あなたの反応速度は、計算に入れていませんでした。"
   ]
  },
  "npc_03_kurose": {
@@ -38,6 +101,69 @@
   ],
   "fin.say.champion": [
    "作り笑いじゃないですよ。今日のは、ほんとに嬉しい顔です。"
+  ],
+  "fin.say.intro.hb": [
+   "数字、苦手なんですけど……えへへ、がんばります！"
+  ],
+  "fin.say.intro.mon": [
+   "わあ、モンスターさん、かわいい……じゃなくて、勝ちますね！"
+  ],
+  "fin.say.intro.rush": [
+   "反射神経なら、ちょっと自信あります！"
+  ],
+  "fin.say.hb.close": [
+   "えっ、もうそこまで分かっちゃったんですか？"
+  ],
+  "fin.say.hb.almost": [
+   "もしかして、あとちょっと……ですよね？"
+  ],
+  "fin.say.hb.won": [
+   "当たっちゃいました！　えへへ、信じられないです。"
+  ],
+  "fin.say.hb.lost": [
+   "わあ、開けられちゃいました……。"
+  ],
+  "fin.say.mon.trick": [
+   "見られちゃいますけど……えいっ、行きます！"
+  ],
+  "fin.say.mon.found": [
+   "うう、見つかっちゃいました……。"
+  ],
+  "fin.say.mon.see": [
+   "あっ、王冠みーつけた、です！"
+  ],
+  "fin.say.mon.beat": [
+   "やった、倒せました！"
+  ],
+  "fin.say.mon.beaten": [
+   "ええっ、その子だったんですか！？"
+  ],
+  "fin.say.mon.even": [
+   "2人とも、倒れちゃいましたね……。"
+  ],
+  "fin.say.mon.won": [
+   "勝てました！　この子たちのおかげです！"
+  ],
+  "fin.say.mon.lost": [
+   "うう、並べ方、もっと考えればよかったです。"
+  ],
+  "fin.say.rush.near": [
+   "あと1つ……！　手、震えてきました。"
+  ],
+  "fin.say.rush.behind": [
+   "まだです！　最後まで笑ってます！"
+  ],
+  "fin.say.rush.miss": [
+   "ああっ、押し間違えました……！"
+  ],
+  "fin.say.rush.gift": [
+   "えっ、いいんですか？　もらっちゃいます！"
+  ],
+  "fin.say.rush.won": [
+   "えへへ、早押し、得意なんです！"
+  ],
+  "fin.say.rush.lost": [
+   "速すぎます……。追いつけませんでした。"
   ]
  },
  "npc_04_mido": {
@@ -58,6 +184,69 @@
   ],
   "fin.say.champion": [
    "金より高くついた勝負だった。だが、買って損はなかったな。"
+  ],
+  "fin.say.intro.hb": [
+   "数字の読み合いか。帳簿よりは楽しめそうだ。"
+  ],
+  "fin.say.intro.mon": [
+   "駒の配置は、経営と同じだ。誰をどこに置くかで決まる。"
+  ],
+  "fin.say.intro.rush": [
+   "即断即決か。私の得意分野だな。"
+  ],
+  "fin.say.hb.close": [
+   "……そこまで詰めてきたか。"
+  ],
+  "fin.say.hb.almost": [
+   "もう底は見えた。次で買い取るぞ。"
+  ],
+  "fin.say.hb.won": [
+   "落ちたな。私の読み勝ちだ。"
+  ],
+  "fin.say.hb.lost": [
+   "破られたか。安い番号ではなかったはずだが。"
+  ],
+  "fin.say.mon.trick": [
+   "手の内を見せても、釣りが来る。"
+  ],
+  "fin.say.mon.found": [
+   "……私の切り札を見つけたか。"
+  ],
+  "fin.say.mon.see": [
+   "そこに隠していたか。高くつくぞ。"
+  ],
+  "fin.say.mon.beat": [
+   "1体、処分させてもらった。"
+  ],
+  "fin.say.mon.beaten": [
+   "その駒を置いていたとはな。抜け目がない。"
+  ],
+  "fin.say.mon.even": [
+   "相打ちか。損得なしだ。"
+  ],
+  "fin.say.mon.won": [
+   "配置の差だ。私の方が人を見ていた。"
+  ],
+  "fin.say.mon.lost": [
+   "見事な布陣だった。引き抜きたいくらいだ。"
+  ],
+  "fin.say.rush.near": [
+   "あと1つで決着だ。値切っても無駄だぞ。"
+  ],
+  "fin.say.rush.behind": [
+   "まだ終わっていない。崖っぷちには慣れている。"
+  ],
+  "fin.say.rush.miss": [
+   "……急ぎすぎたか。悪い癖だ。"
+  ],
+  "fin.say.rush.gift": [
+   "みすみす譲ってくれるとはな。"
+  ],
+  "fin.say.rush.won": [
+   "決断の早さで、私に勝とうとはな。"
+  ],
+  "fin.say.rush.lost": [
+   "速いな。現場の人間には敵わん。"
   ]
  },
  "npc_05_shiraishi": {
@@ -78,6 +267,69 @@
   ],
   "fin.say.champion": [
    "ずっと人を見てきましたけど、最後に見たのがあなたでよかったです。"
+  ],
+  "fin.say.intro.hb": [
+   "数字は顔に出ませんね。……でも、選んだ時の顔は見ています。"
+  ],
+  "fin.say.intro.mon": [
+   "王冠を置く時、どこを見ていましたか？"
+  ],
+  "fin.say.intro.rush": [
+   "見てすぐ決める。……それなら、私の仕事です。"
+  ],
+  "fin.say.hb.close": [
+   "……あなた、今ちょっと笑いましたよね。"
+  ],
+  "fin.say.hb.almost": [
+   "もうすぐです。あなたの目が、そう言っています。"
+  ],
+  "fin.say.hb.won": [
+   "開きましたね。癖って、数字にも出るんですよ。"
+  ],
+  "fin.say.hb.lost": [
+   "見られていたのは、私の方だったんですね。"
+  ],
+  "fin.say.mon.trick": [
+   "見せてもいいんです。あなたがどう動くか、見たいので。"
+  ],
+  "fin.say.mon.found": [
+   "……そんな所まで、見ていたんですか。"
+  ],
+  "fin.say.mon.see": [
+   "やっぱり。そこだけ、目をそらしていました。"
+  ],
+  "fin.say.mon.beat": [
+   "1体倒しました。……今の顔、悔しそうです。"
+  ],
+  "fin.say.mon.beaten": [
+   "隠すの、上手ですね。気づきませんでした。"
+  ],
+  "fin.say.mon.even": [
+   "2人とも、同じ顔をしていますよ。"
+  ],
+  "fin.say.mon.won": [
+   "大事な物ほど、人は見ないふりをするんです。"
+  ],
+  "fin.say.mon.lost": [
+   "見ているつもりで、見落としていました。"
+  ],
+  "fin.say.rush.near": [
+   "あと1つ。……息、止めていませんか？"
+  ],
+  "fin.say.rush.behind": [
+   "まだ見えています。大丈夫です。"
+  ],
+  "fin.say.rush.miss": [
+   "あっ……見間違えました。"
+  ],
+  "fin.say.rush.gift": [
+   "今、しまったって顔をしました。"
+  ],
+  "fin.say.rush.won": [
+   "見つけるのは、昔から早いんです。"
+  ],
+  "fin.say.rush.lost": [
+   "あなたの目の方が、早かったですね。"
   ]
  },
  "npc_06_kiryu": {
@@ -98,6 +350,69 @@
   ],
   "fin.say.champion": [
    "エンディングまで付き合ってくれて、ありがとな。最高の1周だった。"
+  ],
+  "fin.say.intro.hb": [
+   "暗証番号ハックか。燃えるぜ。"
+  ],
+  "fin.say.intro.mon": [
+   "戦略シミュは得意ジャンルだ。負けねえよ。"
+  ],
+  "fin.say.intro.rush": [
+   "早解きモードか。タイムアタックは任せろ。"
+  ],
+  "fin.say.hb.close": [
+   "やべえ、もう瀕死じゃねえか俺。"
+  ],
+  "fin.say.hb.almost": [
+   "よし、弱点は見えた。次で決める。"
+  ],
+  "fin.say.hb.won": [
+   "クリティカル！　解錠成功だ。"
+  ],
+  "fin.say.hb.lost": [
+   "うわ、突破されたか。セキュリティ甘かったな。"
+  ],
+  "fin.say.mon.trick": [
+   "スキル発動。正体バレは、コスト込みだ。"
+  ],
+  "fin.say.mon.found": [
+   "うおっ、索敵されてたか。"
+  ],
+  "fin.say.mon.see": [
+   "王冠の位置、マップに出たぜ。"
+  ],
+  "fin.say.mon.beat": [
+   "1体撃破。経験値うめえ。"
+  ],
+  "fin.say.mon.beaten": [
+   "そのキャラ、そこに置くのかよ！"
+  ],
+  "fin.say.mon.even": [
+   "相打ちか。ドローだな。"
+  ],
+  "fin.say.mon.won": [
+   "このステージはクリアだ。"
+  ],
+  "fin.say.mon.lost": [
+   "編成負けだな。いい構成してたぜ。"
+  ],
+  "fin.say.rush.near": [
+   "あと1つでクリアだ。落ち着け、俺。"
+  ],
+  "fin.say.rush.behind": [
+   "HP1でも、まだ動けるぜ。"
+  ],
+  "fin.say.rush.miss": [
+   "くそ、操作ミスった！"
+  ],
+  "fin.say.rush.gift": [
+   "サンキュー、ボーナス点いただき。"
+  ],
+  "fin.say.rush.won": [
+   "タイムアタックは俺の勝ちだな。"
+  ],
+  "fin.say.rush.lost": [
+   "はええよ！　チート使ってねえよな？"
   ]
  },
  "npc_07_tachibana": {
@@ -118,6 +433,69 @@
   ],
   "fin.say.champion": [
    "もう一回だけ、信じてみるもんだな。ありがとよ、相方みてえな相手だった。"
+  ],
+  "fin.say.intro.hb": [
+   "数字かあ。俺の通帳の残高なら、4けたも要らねえけどな。"
+  ],
+  "fin.say.intro.mon": [
+   "モンスターより、楽屋の先輩の方が怖いぜ。"
+  ],
+  "fin.say.intro.rush": [
+   "ボケるのは速いんだけどな、俺。"
+  ],
+  "fin.say.hb.close": [
+   "おいおい、もうそこまで来てんのかよ。"
+  ],
+  "fin.say.hb.almost": [
+   "おっ、これ、いけるんじゃねえか？"
+  ],
+  "fin.say.hb.won": [
+   "当たった！　宝くじは当たらねえのに！"
+  ],
+  "fin.say.hb.lost": [
+   "あーあ、開いちまった。中身は空っぽだぜ。"
+  ],
+  "fin.say.mon.trick": [
+   "出オチ上等！　行くぜ！"
+  ],
+  "fin.say.mon.found": [
+   "げっ、見つかった！　かくれんぼも下手なんだよな、俺。"
+  ],
+  "fin.say.mon.see": [
+   "おっ、王冠みっけ！　持ってんなあ、俺。"
+  ],
+  "fin.say.mon.beat": [
+   "よっしゃ、1体片付けたぜ！"
+  ],
+  "fin.say.mon.beaten": [
+   "そこでお前が出てくるのかよ！"
+  ],
+  "fin.say.mon.even": [
+   "相打ちか。……仲良く退場だな。"
+  ],
+  "fin.say.mon.won": [
+   "俺が取ったぞ！　誰か拍手してくれ！"
+  ],
+  "fin.say.mon.lost": [
+   "完敗だ。俺の配置、オチまで読まれてたな。"
+  ],
+  "fin.say.rush.near": [
+   "あと1つだぞ……。頼む、滑らないでくれ。"
+  ],
+  "fin.say.rush.behind": [
+   "崖っぷちは俺の指定席だからな。まだやれるぜ。"
+  ],
+  "fin.say.rush.miss": [
+   "やべっ、間違えた！　今のはカットで！"
+  ],
+  "fin.say.rush.gift": [
+   "おっ、いいのか？　遠慮なくもらうぜ。"
+  ],
+  "fin.say.rush.won": [
+   "俺の方が速かったぞ！　見たか！"
+  ],
+  "fin.say.rush.lost": [
+   "速えなあ。ツッコむ暇もなかったぜ。"
   ]
  },
  "npc_08_dojima": {
@@ -158,6 +536,69 @@
   ],
   "fin.say.champion": [
    "最初の日のことから、全部覚えてるよ。ここまで一緒に来てくれて、ありがとう。"
+  ],
+  "fin.say.intro.hb": [
+   "番号、誕生日にはしないでおくね。すぐばれちゃうから。"
+  ],
+  "fin.say.intro.mon": [
+   "みんなの並び、ちゃんと覚えておくね。"
+  ],
+  "fin.say.intro.rush": [
+   "見て、すぐ答える。よーし、集中！"
+  ],
+  "fin.say.hb.close": [
+   "えっ、もうほとんど当たってるじゃん！"
+  ],
+  "fin.say.hb.almost": [
+   "これ、たぶんもうすぐだよ。"
+  ],
+  "fin.say.hb.won": [
+   "開いた！　前の答え、全部覚えてたおかげだよ。"
+  ],
+  "fin.say.hb.lost": [
+   "あーあ、当てられちゃった。すごいね。"
+  ],
+  "fin.say.mon.trick": [
+   "ばれちゃうけど、ここは行くね！"
+  ],
+  "fin.say.mon.found": [
+   "うそ、見つかっちゃった……。"
+  ],
+  "fin.say.mon.see": [
+   "見つけた！　この場所、忘れないからね。"
+  ],
+  "fin.say.mon.beat": [
+   "1体やっつけた！"
+  ],
+  "fin.say.mon.beaten": [
+   "え、その子だったの？　覚えてなかった……。"
+  ],
+  "fin.say.mon.even": [
+   "どっちも倒れちゃったね。"
+  ],
+  "fin.say.mon.won": [
+   "やったあ！　どこに何がいるか、全部覚えてたよ。"
+  ],
+  "fin.say.mon.lost": [
+   "負けちゃった。この並べ方、覚えておくね。"
+  ],
+  "fin.say.rush.near": [
+   "あと1つだよ。どきどきする……。"
+  ],
+  "fin.say.rush.behind": [
+   "まだ終わってないよ。私、諦め悪いの。"
+  ],
+  "fin.say.rush.miss": [
+   "ああっ、間違えた！　もう、私のばか。"
+  ],
+  "fin.say.rush.gift": [
+   "あ、いいの？　ありがとう！"
+  ],
+  "fin.say.rush.won": [
+   "私の方が早かった！　やった！"
+  ],
+  "fin.say.rush.lost": [
+   "速かったなあ。今日のこと、ずっと言うからね。"
   ]
  },
  "npc_10_kujo": {
@@ -178,6 +619,69 @@
   ],
   "fin.say.champion": [
    "いい卓だった。お前が相手じゃなきゃ、ここまで熱くはなれなかったな。"
+  ],
+  "fin.say.intro.hb": [
+   "番号に全部張る。分かりやすくていい。"
+  ],
+  "fin.say.intro.mon": [
+   "伏せた札が5枚。いつもの卓と変わらねえよ。"
+  ],
+  "fin.say.intro.rush": [
+   "考えずに張る。俺向きだ。"
+  ],
+  "fin.say.hb.close": [
+   "……いい所まで来てるじゃねえか。"
+  ],
+  "fin.say.hb.almost": [
+   "次で当たる。そういう匂いがする。"
+  ],
+  "fin.say.hb.won": [
+   "当たりだ。流れが来てる時は、こんなもんだ。"
+  ],
+  "fin.say.hb.lost": [
+   "当てられたか。いい引きだ。"
+  ],
+  "fin.say.mon.trick": [
+   "ここは札を開いてでも張る。"
+  ],
+  "fin.say.mon.found": [
+   "……めくられたか。"
+  ],
+  "fin.say.mon.see": [
+   "王冠はそこか。見えた札には負けねえよ。"
+  ],
+  "fin.say.mon.beat": [
+   "1枚いただきだ。"
+  ],
+  "fin.say.mon.beaten": [
+   "その札を伏せてたか。やるな。"
+  ],
+  "fin.say.mon.even": [
+   "相打ちか。親の総取りとはいかねえな。"
+  ],
+  "fin.say.mon.won": [
+   "伏せ方で勝った。それだけだ。"
+  ],
+  "fin.say.mon.lost": [
+   "いい伏せ方だった。読めなかったぜ。"
+  ],
+  "fin.say.rush.near": [
+   "あと1つで上がりだ。"
+  ],
+  "fin.say.rush.behind": [
+   "ここから捲るのが、一番面白いんだよ。"
+  ],
+  "fin.say.rush.miss": [
+   "張り急いだか。……悪い目だ。"
+  ],
+  "fin.say.rush.gift": [
+   "そのツキ、こっちに回してもらう。"
+  ],
+  "fin.say.rush.won": [
+   "早い者勝ちなら、迷わねえ方が勝つ。"
+  ],
+  "fin.say.rush.lost": [
+   "速いな。迷いの無い張り方だ。"
   ]
  },
  "npc_11_kisaragi": {
@@ -198,6 +702,69 @@
   ],
   "fin.say.champion": [
    "あなた、悪くなかったわ。私の相手が務まる人なんて、そういないのよ。"
+  ],
+  "fin.say.intro.hb": [
+   "私の番号に届くかしら。せいぜい頑張りなさい。"
+  ],
+  "fin.say.intro.mon": [
+   "どの子に王冠を持たせるか、考えるだけで楽しいわね。"
+  ],
+  "fin.say.intro.rush": [
+   "早さを競うなんて慌ただしいわね。まあ、付き合ってあげる。"
+  ],
+  "fin.say.hb.close": [
+   "あら、いい所まで来たじゃない。"
+  ],
+  "fin.say.hb.almost": [
+   "もう見えているわ。諦めたら？"
+  ],
+  "fin.say.hb.won": [
+   "ほら、開いたでしょう。簡単だったわ。"
+  ],
+  "fin.say.hb.lost": [
+   "開けられたのね。褒めてあげるわ。"
+  ],
+  "fin.say.mon.trick": [
+   "見せてあげる。見とれないでね。"
+  ],
+  "fin.say.mon.found": [
+   "目ざといのね。嫌いじゃないわ。"
+  ],
+  "fin.say.mon.see": [
+   "そんな所に隠していたの？　可愛いわね。"
+  ],
+  "fin.say.mon.beat": [
+   "1体、下がらせたわ。舞台は狭いもの。"
+  ],
+  "fin.say.mon.beaten": [
+   "その子だったの。なかなかの演出ね。"
+  ],
+  "fin.say.mon.even": [
+   "2人とも退場ね。後味は悪くないわ。"
+  ],
+  "fin.say.mon.won": [
+   "王冠の扱いなら、私の方が慣れているの。"
+  ],
+  "fin.say.mon.lost": [
+   "悪くない配役だったわ。今回は譲ってあげる。"
+  ],
+  "fin.say.rush.near": [
+   "あと1つで幕よ。心の準備はいいかしら。"
+  ],
+  "fin.say.rush.behind": [
+   "慌てなくていいのよ。ここから見せ場だもの。"
+  ],
+  "fin.say.rush.miss": [
+   "……今のは見なかったことにしなさい。"
+  ],
+  "fin.say.rush.gift": [
+   "あら、気が利くのね。"
+  ],
+  "fin.say.rush.won": [
+   "待たせるのは好きじゃないの。早く終わったでしょう？"
+  ],
+  "fin.say.rush.lost": [
+   "速いのね。そこだけは認めてあげる。"
   ]
  },
  "npc_12_kuze": {
@@ -238,6 +805,69 @@
   ],
   "fin.say.champion": [
    "あなたには壁を作る必要が無かった。……いい勝負だったわ。"
+  ],
+  "fin.say.intro.hb": [
+   "根拠を積めば、必ず当たる。それだけの勝負ね。"
+  ],
+  "fin.say.intro.mon": [
+   "王冠の場所を悟らせない。……隠すのは得意よ。"
+  ],
+  "fin.say.intro.rush": [
+   "直感は信用していないの。でも、やるわ。"
+  ],
+  "fin.say.hb.close": [
+   "……絞り込みが正確ね。"
+  ],
+  "fin.say.hb.almost": [
+   "根拠はそろったわ。次で決める。"
+  ],
+  "fin.say.hb.won": [
+   "解けたわ。手順どおりよ。"
+  ],
+  "fin.say.hb.lost": [
+   "私の番号を解いたのね。筋が通っていたわ。"
+  ],
+  "fin.say.mon.trick": [
+   "見せる価値がある手よ。根拠もある。"
+  ],
+  "fin.say.mon.found": [
+   "……見抜かれたわ。"
+  ],
+  "fin.say.mon.see": [
+   "王冠はそこね。もう隠せないわよ。"
+  ],
+  "fin.say.mon.beat": [
+   "1体倒した。確実に進めるわ。"
+  ],
+  "fin.say.mon.beaten": [
+   "その可能性を外していたわ。甘かった。"
+  ],
+  "fin.say.mon.even": [
+   "相打ち。想定の範囲内よ。"
+  ],
+  "fin.say.mon.won": [
+   "組み立ての差ね。雑にやらなかった方が勝つの。"
+  ],
+  "fin.say.mon.lost": [
+   "隙の無い配置だった。認めるわ。"
+  ],
+  "fin.say.rush.near": [
+   "あと1つ。最後まで雑にやらない。"
+  ],
+  "fin.say.rush.behind": [
+   "まだ1つある。取り返すわ。"
+  ],
+  "fin.say.rush.miss": [
+   "……確かめずに答えたわ。最低ね。"
+  ],
+  "fin.say.rush.gift": [
+   "確かめないからよ。もらうわ。"
+  ],
+  "fin.say.rush.won": [
+   "確かめてから答えても、間に合ったわ。"
+  ],
+  "fin.say.rush.lost": [
+   "速くて正確。文句のつけようがないわ。"
   ]
  },
  "npc_17_allen": {
@@ -258,6 +888,69 @@
   ],
   "fin.say.champion": [
    "相手がお前でよかったよ。帰ったら、今日の話で飯が食えそうだ。"
+  ],
+  "fin.say.intro.hb": [
+   "数字当てか。飯の量なら当てられるんだけどな。"
+  ],
+  "fin.say.intro.mon": [
+   "どいつに任せるか、迷うなあ。"
+  ],
+  "fin.say.intro.rush": [
+   "体より頭が先か。よし、やってみるか。"
+  ],
+  "fin.say.hb.close": [
+   "うわ、もうそんなに当たってんのか。"
+  ],
+  "fin.say.hb.almost": [
+   "お、これはもうちょいだな。"
+  ],
+  "fin.say.hb.won": [
+   "よし、開いた！　気持ちいいな、これ。"
+  ],
+  "fin.say.hb.lost": [
+   "やられた。よく分かったな。"
+  ],
+  "fin.say.mon.trick": [
+   "ばれてもいいや。行くぞ！"
+  ],
+  "fin.say.mon.found": [
+   "あちゃー、見つかったか。"
+  ],
+  "fin.say.mon.see": [
+   "お、王冠そこにいたのか。"
+  ],
+  "fin.say.mon.beat": [
+   "よし、1体倒したぞ。"
+  ],
+  "fin.say.mon.beaten": [
+   "そいつだったのか！　やるなあ。"
+  ],
+  "fin.say.mon.even": [
+   "相打ちか。お疲れさん、だな。"
+  ],
+  "fin.say.mon.won": [
+   "俺の勝ちだな。みんなよく動いてくれたよ。"
+  ],
+  "fin.say.mon.lost": [
+   "うまい並べ方だったなあ。参った。"
+  ],
+  "fin.say.rush.near": [
+   "あと1つか。最後まで気は抜かねえぞ。"
+  ],
+  "fin.say.rush.behind": [
+   "まだまだ。こっからだろ。"
+  ],
+  "fin.say.rush.miss": [
+   "あっ、やっちまった。"
+  ],
+  "fin.say.rush.gift": [
+   "お、悪いな。もらうぞ。"
+  ],
+  "fin.say.rush.won": [
+   "体が勝手に動いたぜ。"
+  ],
+  "fin.say.rush.lost": [
+   "速えなあ。全然追いつけなかったよ。"
   ]
  },
  "npc_16_yulia": {
@@ -278,6 +971,69 @@
   ],
   "fin.say.champion": [
    "ありがとう。最後があなたで、よかった。"
+  ],
+  "fin.say.intro.hb": [
+   "数字。……静かでいい。"
+  ],
+  "fin.say.intro.mon": [
+   "隠すの、得意。"
+  ],
+  "fin.say.intro.rush": [
+   "速いの、好き。"
+  ],
+  "fin.say.hb.close": [
+   "……近い。"
+  ],
+  "fin.say.hb.almost": [
+   "もうすぐ。"
+  ],
+  "fin.say.hb.won": [
+   "当たり。"
+  ],
+  "fin.say.hb.lost": [
+   "……当てられた。"
+  ],
+  "fin.say.mon.trick": [
+   "見せる。でも、行く。"
+  ],
+  "fin.say.mon.found": [
+   "……見つかった。"
+  ],
+  "fin.say.mon.see": [
+   "そこ。王冠。"
+  ],
+  "fin.say.mon.beat": [
+   "1体。"
+  ],
+  "fin.say.mon.beaten": [
+   "……それは、読めなかった。"
+  ],
+  "fin.say.mon.even": [
+   "両方。……仕方ない。"
+  ],
+  "fin.say.mon.won": [
+   "勝ち。隠し方の差。"
+  ],
+  "fin.say.mon.lost": [
+   "うまい隠し方だった。"
+  ],
+  "fin.say.rush.near": [
+   "あと1つ。"
+  ],
+  "fin.say.rush.behind": [
+   "まだ。終わってない。"
+  ],
+  "fin.say.rush.miss": [
+   "……間違えた。"
+  ],
+  "fin.say.rush.gift": [
+   "もらう。"
+  ],
+  "fin.say.rush.won": [
+   "私の方が、速い。"
+  ],
+  "fin.say.rush.lost": [
+   "速い。……すごい。"
   ]
  },
  "npc_18_lance": {
@@ -298,6 +1054,69 @@
   ],
   "fin.say.champion": [
    "チャラいまま終わる気だったのにさ。最後、ちゃんと本気になれたわ。ありがとね。"
+  ],
+  "fin.say.intro.hb": [
+   "暗証番号みたいじゃん。キミの、当てちゃうよ？"
+  ],
+  "fin.say.intro.mon": [
+   "モンスターとか、テンション上がるじゃん。"
+  ],
+  "fin.say.intro.rush": [
+   "早い者勝ちね。俺、手は早いって言われるし。"
+  ],
+  "fin.say.hb.close": [
+   "ちょ、もうそんな当たってんの？"
+  ],
+  "fin.say.hb.almost": [
+   "これ、ワンチャン次で決まるじゃん。"
+  ],
+  "fin.say.hb.won": [
+   "開いたじゃん！　俺、天才かも。"
+  ],
+  "fin.say.hb.lost": [
+   "うわ、開けられたじゃん……。"
+  ],
+  "fin.say.mon.trick": [
+   "正体とか、見せてなんぼっしょ。"
+  ],
+  "fin.say.mon.found": [
+   "げ、バレてるじゃん。"
+  ],
+  "fin.say.mon.see": [
+   "王冠みっけ。隠すの下手じゃん？"
+  ],
+  "fin.say.mon.beat": [
+   "はい、1体お疲れ〜。"
+  ],
+  "fin.say.mon.beaten": [
+   "え、それ来る？　聞いてないじゃん。"
+  ],
+  "fin.say.mon.even": [
+   "相打ちとか、逆にエモいじゃん。"
+  ],
+  "fin.say.mon.won": [
+   "盤の上でもモテちゃうんだよな、俺。"
+  ],
+  "fin.say.mon.lost": [
+   "センスいい並べ方じゃん。完敗だわ。"
+  ],
+  "fin.say.rush.near": [
+   "あと1つじゃん。……ちょっと緊張してきた。"
+  ],
+  "fin.say.rush.behind": [
+   "こっから逆転したら、かっこよくね？"
+  ],
+  "fin.say.rush.miss": [
+   "やべ、ミスったじゃん！"
+  ],
+  "fin.say.rush.gift": [
+   "マジ？　いただいちゃうよ？"
+  ],
+  "fin.say.rush.won": [
+   "ほら、早かったっしょ？"
+  ],
+  "fin.say.rush.lost": [
+   "速すぎじゃん。目で追えなかったわ。"
   ]
  },
  "npc_19_celine": {
@@ -318,6 +1137,69 @@
   ],
   "fin.say.champion": [
    "楽しかった。……これは、ほんとに本気で言ってるからね。"
+  ],
+  "fin.say.intro.hb": [
+   "わたしの番号、知りたい？　簡単には教えないよ。"
+  ],
+  "fin.say.intro.mon": [
+   "どの子が本命か、当ててみて？　ふふ。"
+  ],
+  "fin.say.intro.rush": [
+   "早い者勝ち？　わたし、欲しい物は先に取る方だよ。"
+  ],
+  "fin.say.hb.close": [
+   "ええ、もうそんなに分かっちゃったの？"
+  ],
+  "fin.say.hb.almost": [
+   "ふふ、もうすぐ全部分かっちゃうね。"
+  ],
+  "fin.say.hb.won": [
+   "はい、当たり♡　隠し事はだめだよ？"
+  ],
+  "fin.say.hb.lost": [
+   "やだ、わたしの秘密、ばれちゃった。"
+  ],
+  "fin.say.mon.trick": [
+   "見せてあげる。特別だよ？"
+  ],
+  "fin.say.mon.found": [
+   "そんなにじっと見てたの？　えっち。"
+  ],
+  "fin.say.mon.see": [
+   "王冠、みーつけた♡"
+  ],
+  "fin.say.mon.beat": [
+   "1体もらっちゃった。ごめんね？"
+  ],
+  "fin.say.mon.beaten": [
+   "え、その子なの？　だまされちゃった。"
+  ],
+  "fin.say.mon.even": [
+   "一緒に倒れちゃったね。ロマンチックかも。"
+  ],
+  "fin.say.mon.won": [
+   "わたしの嘘の方が、上手だったね。"
+  ],
+  "fin.say.mon.lost": [
+   "うまく隠したね。ちょっと悔しい。"
+  ],
+  "fin.say.rush.near": [
+   "あと1つで、わたしの物だよ？"
+  ],
+  "fin.say.rush.behind": [
+   "まだだめ。終わらせてあげない。"
+  ],
+  "fin.say.rush.miss": [
+   "あ、違った……。今の、忘れて？"
+  ],
+  "fin.say.rush.gift": [
+   "くれるの？　優しいんだ。"
+  ],
+  "fin.say.rush.won": [
+   "早かったでしょ。もっと褒めていいよ？"
+  ],
+  "fin.say.rush.lost": [
+   "速いなあ。もうちょっと待ってくれてもいいのに。"
   ]
  },
  "npc_20_marlene": {
@@ -338,6 +1220,69 @@
   ],
   "fin.say.champion": [
    "みんなの分まで戦ったのよ。最後まで付き合ってくれて、ありがとうね。"
+  ],
+  "fin.say.intro.hb": [
+   "特売の値段なら覚えるの得意なのよ。数字は任せて。"
+  ],
+  "fin.say.intro.mon": [
+   "誰をどこに置くか、席決めみたいなものなのよ。"
+  ],
+  "fin.say.intro.rush": [
+   "朝の支度に比べたら、これくらい平気なのよ。"
+  ],
+  "fin.say.hb.close": [
+   "あらやだ、もうそこまで来たのね。"
+  ],
+  "fin.say.hb.almost": [
+   "そろそろ分かってきたのよ。"
+  ],
+  "fin.say.hb.won": [
+   "当たったのよ。ひとつずつ消していけばいいの。"
+  ],
+  "fin.say.hb.lost": [
+   "当てられたのよ。よく考えたわね。"
+  ],
+  "fin.say.mon.trick": [
+   "見られてもいいのよ。ここは進む所なの。"
+  ],
+  "fin.say.mon.found": [
+   "あらら、見つかっちゃったのね。"
+  ],
+  "fin.say.mon.see": [
+   "王冠はそこなのね。ちゃんと見てるのよ。"
+  ],
+  "fin.say.mon.beat": [
+   "1体、片付けたのよ。"
+  ],
+  "fin.say.mon.beaten": [
+   "その子だったのね。うっかりしてたわ。"
+  ],
+  "fin.say.mon.even": [
+   "おあいこなのよ。"
+  ],
+  "fin.say.mon.won": [
+   "誰がどう動くか、見ていれば分かるのよ。"
+  ],
+  "fin.say.mon.lost": [
+   "上手に並べたのね。感心しちゃったわ。"
+  ],
+  "fin.say.rush.near": [
+   "あと1つなのよ。慌てない、慌てない。"
+  ],
+  "fin.say.rush.behind": [
+   "まだまだ。粘り強いのが取り柄なのよ。"
+  ],
+  "fin.say.rush.miss": [
+   "あらやだ、間違えちゃったのよ。"
+  ],
+  "fin.say.rush.gift": [
+   "あら、いいの？　じゃあ、もらっておくわね。"
+  ],
+  "fin.say.rush.won": [
+   "手の早さなら、毎日鍛えてるのよ。"
+  ],
+  "fin.say.rush.lost": [
+   "若い子は速いのね。追いつけないわ。"
   ]
  },
  "npc_24_watt": {
@@ -358,6 +1303,69 @@
   ],
   "fin.say.champion": [
    "あの、ありがとうございました。僕、今日のことは、いい方の意味で一生覚えてます。"
+  ],
+  "fin.say.intro.hb": [
+   "数字を覚えるのは、得意です。……忘れられないだけですけど。"
+  ],
+  "fin.say.intro.mon": [
+   "僕みたいに目立たない駒が、案外大事なんですよ。へへ。"
+  ],
+  "fin.say.intro.rush": [
+   "急かされるの、苦手なんですけど……やります。"
+  ],
+  "fin.say.hb.close": [
+   "も、もうそんなに当たってるんですか……。"
+  ],
+  "fin.say.hb.almost": [
+   "へへ……だいたい、分かってきました。"
+  ],
+  "fin.say.hb.won": [
+   "当たりました。全部、書き留めておいたので。"
+  ],
+  "fin.say.hb.lost": [
+   "当てられました……。隠してたつもりだったのに。"
+  ],
+  "fin.say.mon.trick": [
+   "見られるのは嫌ですけど……ここは行きます。"
+  ],
+  "fin.say.mon.found": [
+   "……見つかるの、早いですね。"
+  ],
+  "fin.say.mon.see": [
+   "へへ、王冠、見つけちゃいました。"
+  ],
+  "fin.say.mon.beat": [
+   "た、倒せました。僕の駒が。"
+  ],
+  "fin.say.mon.beaten": [
+   "それ、だったんですか……。覚えておきます。"
+  ],
+  "fin.say.mon.even": [
+   "相打ち、ですか。1人で倒れるより、いいですね。"
+  ],
+  "fin.say.mon.won": [
+   "隠れるのは、慣れてますから。へへ。"
+  ],
+  "fin.say.mon.lost": [
+   "僕より隠すのが上手い人、初めて見ました。"
+  ],
+  "fin.say.rush.near": [
+   "あ、あと1つ……。手汗が……。"
+  ],
+  "fin.say.rush.behind": [
+   "まだです。こういうの、慣れてますから。"
+  ],
+  "fin.say.rush.miss": [
+   "あっ……。い、今の、見ました？"
+  ],
+  "fin.say.rush.gift": [
+   "いいんですか？　へへ、いただきます。"
+  ],
+  "fin.say.rush.won": [
+   "僕の方が、速かった……？　本当に？"
+  ],
+  "fin.say.rush.lost": [
+   "速いですね……。全然、見えませんでした。"
   ]
  },
  "npc_25_rex": {
@@ -378,6 +1386,69 @@
   ],
   "fin.say.champion": [
    "逃げずに最後までやったのは、いつぶりだろうな。……ありがとよ。"
+  ],
+  "fin.say.intro.hb": [
+   "数字かよ。面倒くせえが、やってやる。"
+  ],
+  "fin.say.intro.mon": [
+   "真っ向から潰す。小細工は、少しだけだ。"
+  ],
+  "fin.say.intro.rush": [
+   "早い者勝ちか。分かりやすくていいな。"
+  ],
+  "fin.say.hb.close": [
+   "チッ、もうそこまで来てんのか。"
+  ],
+  "fin.say.hb.almost": [
+   "見えてきたぜ。次で開ける。"
+  ],
+  "fin.say.hb.won": [
+   "開いたな。ざまあみろ。"
+  ],
+  "fin.say.hb.lost": [
+   "クソ、開けられたか。"
+  ],
+  "fin.say.mon.trick": [
+   "隠すのは性に合わねえ。行くぞ。"
+  ],
+  "fin.say.mon.found": [
+   "……見やがったな。"
+  ],
+  "fin.say.mon.see": [
+   "王冠はそこか。逃がさねえ。"
+  ],
+  "fin.say.mon.beat": [
+   "1体潰した。次だ。"
+  ],
+  "fin.say.mon.beaten": [
+   "そいつかよ。……やってくれたな。"
+  ],
+  "fin.say.mon.even": [
+   "相打ちか。悪くねえ根性だ。"
+  ],
+  "fin.say.mon.won": [
+   "力だけじゃねえって、分かったか。"
+  ],
+  "fin.say.mon.lost": [
+   "いい並べ方だった。頭の出来が違うな。"
+  ],
+  "fin.say.rush.near": [
+   "あと1つだ。黙って見てろ。"
+  ],
+  "fin.say.rush.behind": [
+   "追い込まれてからが、俺の時間だ。"
+  ],
+  "fin.say.rush.miss": [
+   "クソッ、早まった。"
+  ],
+  "fin.say.rush.gift": [
+   "へっ、もらっとくぜ。"
+  ],
+  "fin.say.rush.won": [
+   "遅えよ。俺の勝ちだ。"
+  ],
+  "fin.say.rush.lost": [
+   "速えな、お前。見えなかった。"
   ]
  },
  "npc_26_monica": {
@@ -398,6 +1469,69 @@
   ],
   "fin.say.champion": [
    "今日のことは、盛らないでそのまま話すね。ほんとに、いい勝負だったもん。"
+  ],
+  "fin.say.intro.hb": [
+   "数字当て？　モニカ、勘はいい方だよ。"
+  ],
+  "fin.say.intro.mon": [
+   "ねえ見て、この子たち、すごく映えるよ！"
+  ],
+  "fin.say.intro.rush": [
+   "早い者勝ちなら、モニカ負けないもん。"
+  ],
+  "fin.say.hb.close": [
+   "えっ、待って、もうそんなに？"
+  ],
+  "fin.say.hb.almost": [
+   "これ、もうすぐ当たっちゃうよね？"
+  ],
+  "fin.say.hb.won": [
+   "当たったあ！　ね、すごくない？"
+  ],
+  "fin.say.hb.lost": [
+   "えー、開けられちゃった。モニカの秘密なのに。"
+  ],
+  "fin.say.mon.trick": [
+   "見られるのは慣れてるもん。行くよ！"
+  ],
+  "fin.say.mon.found": [
+   "やだ、見つかっちゃった……。"
+  ],
+  "fin.say.mon.see": [
+   "王冠、撮っちゃった！　場所、ばればれだよ。"
+  ],
+  "fin.say.mon.beat": [
+   "1体倒したよ！　見てた？"
+  ],
+  "fin.say.mon.beaten": [
+   "え、その子なの？　聞いてないよお。"
+  ],
+  "fin.say.mon.even": [
+   "相打ちかあ。仲良く退場だね。"
+  ],
+  "fin.say.mon.won": [
+   "モニカの勝ち！　王冠、似合うでしょ？"
+  ],
+  "fin.say.mon.lost": [
+   "並べ方、上手だね……。真似しちゃおうかな。"
+  ],
+  "fin.say.rush.near": [
+   "あと1つだよ。ちゃんと見ててね？"
+  ],
+  "fin.say.rush.behind": [
+   "まだ終わってないもん。ここからが見せ場なの。"
+  ],
+  "fin.say.rush.miss": [
+   "あっ、違った……。今の、撮り直しがいいな。"
+  ],
+  "fin.say.rush.gift": [
+   "え、くれるの？　ありがと！"
+  ],
+  "fin.say.rush.won": [
+   "モニカの方が早かった！　やったあ！"
+  ],
+  "fin.say.rush.lost": [
+   "はやーい。モニカ、まばたきしてた。"
   ]
  }
 }

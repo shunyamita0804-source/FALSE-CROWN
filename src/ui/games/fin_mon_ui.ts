@@ -169,7 +169,9 @@ export function monPart(host: Host): Part<MonView> {
     pop.className = 'mo-pop on';
     pop.style.cssText = at(Math.min(1180, Math.max(300, f.x)) - 190, Math.max(80, f.y > 460 ? f.y - 330 : f.y + 20), 380);
     const a = v.pieces[0][sel];
-    for (const m of ms) pop.append(btn(h('span', { class: 'mo-act' }, h('b', null, t(`fin.mon.do.${m.k === 'move' ? 'hit' : m.k}`)), h('small', null, m.k === 'see' ? t('fin.mon.note.see') : hit ? t('fin.mon.note.hit', { n: MON_POWER[a.t!] + (a.t === 'wolf' ? 1 : 0) }) : t('fin.mon.note.open'))), () => go(m), { kind: m.k === 'see' ? 'navy' : hit ? 'red' : 'gold', cls: 'mo-do', attr: { 'data-k': m.k } }));
+    // 特技を使うと、王冠持ちかどうかまで相手に見える。王冠持ちの時は、はっきり書く
+    const note = (m: MonStep) => { const c = m.k !== 'move' && a.crown ? 'Crown' : ''; return m.k === 'see' ? t(`fin.mon.note.see${c}`) : hit ? t(`fin.mon.note.hit${c}`, { n: MON_POWER[a.t!] + (a.t === 'wolf' ? 1 : 0) }) : t(`fin.mon.note.open${c}`); };
+    for (const m of ms) pop.append(btn(h('span', { class: 'mo-act' }, h('b', null, t(`fin.mon.do.${m.k === 'move' ? 'hit' : m.k}`)), h('small', null, note(m))), () => go(m), { kind: m.k === 'see' ? 'navy' : hit ? 'red' : 'gold', cls: 'mo-do', attr: { 'data-k': m.k } }));
     pop.append(btn(t('fin.mon.cancel'), () => { clear(pop); pop.className = 'mo-pop'; }, { kind: 'navy', cls: 'mo-cancel' }));
     se('select');
     return true;

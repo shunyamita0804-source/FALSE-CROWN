@@ -3,7 +3,7 @@
  * 競技の画面は 1 枚の舞台として最初に作り、描き直しのたびに作り直さない（動きが途中で切れないようにするため）。
  * matchui の描き直しの中には目印だけを返し、舞台は .match の上に重ねる。
  */
-import { Sound } from '../../audio/audio';
+import { BGM, Sound, type BgmId } from '../../audio/audio';
 import { buildCtx } from '../../core/runner';
 import { rngOf } from '../../core/state';
 import type { MatchSlot } from '../../core/types';
@@ -148,6 +148,7 @@ class Shell implements Host {
       this.root.dataset.phase = v.phase;
       this.root.dataset.game = v.order[v.idx];
       if (prev) this.curtain();
+      this.music(v);
       clear(this.stage);
       if (v.phase !== 'won' && v.phase !== 'done') this.wins(v.wins);
       if (v.phase === 'play') {
@@ -160,6 +161,12 @@ class Shell implements Host {
       else this.done(v);
     }
     if (v.phase === 'play' && v.sub) this.part?.update(v.sub, v);
+  }
+  /** 競技ごとの曲。くじと競技の合間はいつもの曲、優勝の場面は一度静かにする（曲がまだ登録されていない間は、いつもの曲のまま） */
+  private music(v: FinView): void {
+    const id = `match_fin_${v.order[v.idx]}` as BgmId;
+    if (v.phase === 'done') Sound.bgm(null, 900);
+    else Sound.bgm((v.phase === 'intro' || v.phase === 'play') && BGM[id]?.file ? id : 'match_main', 900);
   }
   private curtain(): void {
     const c = this.root.querySelector('.fn-curtain') as HTMLElement;
@@ -305,6 +312,7 @@ class Shell implements Host {
       setPic(P, this.who(w), 'resolve');
       await q.play(crown, [{ opacity: 0, transform: 'translate(-50%,-260px)' }, { opacity: 1, transform: 'translate(-50%,-120px)', offset: 0.4 }, { opacity: 1, transform: 'translate(-50%,0)' }], { duration: 2200, easing: 'cubic-bezier(.5,0,.4,1)' });
       q.se('rankTop'); q.se('jingle', 0.8);
+      if (!q.dead) Sound.bgm('match_main', 1600);
       setPic(P, this.who(w), 'smile');
       void q.play(dark, [{ opacity: 1 }, { opacity: 0 }], 500);
       flash(q, this.box, '#fff0c0', 700, 0.95); shake(q, this.stage, 12, 520);

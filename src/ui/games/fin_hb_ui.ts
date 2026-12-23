@@ -107,16 +107,18 @@ export function hbPart(host: Host): Part<HbView> {
     const head = h('div', { class: `hb-head ${p ? 'r' : 'l'}` }, t(p ? 'fin.hb.foeTry' : 'fin.hb.myTry', { name: host.name(1), n: i + 1 }));
     const gears = Array.from({ length: res.b }, (_, k) => img('hb_blow', 'hb-gear', at(k % 2 ? 1066 : 294, 150 + (k >> 1) * 150, 120, 120)));
     const word = h('div', { class: 'hb-word' });
+    // 1 回目と、3 本以上抜ける回はたっぷり見せる。ほかの回は、くり返しなので短くする
+    const z = i === 0 || res.h >= 3 ? 1 : 0.55;
     clear(show);
     show.append(h('div', { class: 'hb-shade' }), g.el, b.el, head, ...gears, word);
     gears.forEach((x) => { x.style.opacity = '0'; }); word.style.opacity = '0';
     q.se('fhxOpen', 0.7);
     void q.play(show, [{ opacity: 0 }, { opacity: 1 }], 180);
-    await q.play(g.el, [{ transform: 'scale(.72)' }, { transform: 'scale(1)' }], 380);
-    for (let k = 0; k < HB_DIGITS; k++) { b.e[k].textContent = String(r.g[p][k]); q.se('latch'); await q.play(b.e[k], [{ transform: 'translate(-50%,-50%) scale(2.4)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }], 150); await q.wait(60); }
-    await q.wait(260);
+    await q.play(g.el, [{ transform: 'scale(.72)' }, { transform: 'scale(1)' }], 380 * z);
+    for (let k = 0; k < HB_DIGITS; k++) { b.e[k].textContent = String(r.g[p][k]); q.se('latch'); await q.play(b.e[k], [{ transform: 'translate(-50%,-50%) scale(2.4)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }], 150 * z); await q.wait(60 * z); }
+    await q.wait(260 * z);
     q.se('finDial');
-    await q.play(g.el, [{ transform: 'rotate(0deg)' }, { transform: 'rotate(1.2deg)', offset: 0.3 }, { transform: 'rotate(-1deg)', offset: 0.7 }, { transform: 'rotate(0deg)' }], 620);
+    await q.play(g.el, [{ transform: 'rotate(0deg)' }, { transform: 'rotate(1.2deg)', offset: 0.3 }, { transform: 'rotate(-1deg)', offset: 0.7 }, { transform: 'rotate(0deg)' }], 620 * z);
     for (let k = 0; k < res.h; k++) {
       // 3 本目からは、次が動くまでの間を長く取る
       await q.wait([80, 160, 420, 900][k]);
@@ -138,12 +140,12 @@ export function hbPart(host: Host): Part<HbView> {
       await q.wait(1500);
     } else {
       if (res.h) await q.wait(180);
-      for (const x of gears) { q.se('finGear'); await q.play(x, [{ opacity: 0, transform: 'scale(.4) rotate(-160deg)' }, { opacity: 1, transform: 'scale(1) rotate(0deg)' }], 260); }
+      for (const x of gears) { q.se('finGear'); await q.play(x, [{ opacity: 0, transform: 'scale(.4) rotate(-160deg)' }, { opacity: 1, transform: 'scale(1) rotate(0deg)' }], 260 * z); }
       if (!res.h && !res.b) q.se('locked');
       word.textContent = res.h || res.b ? t('fin.hb.result', { h: res.h, b: res.b }) : t('fin.hb.none');
       await q.play(word, [{ opacity: 0, transform: 'translate(-50%,-50%) scale(1.6)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }], 240);
       if (p === 0 && res.h === 3) { setPic(npc, host.who(1), 'wary'); host.say(1, 'hb.close'); } else if (p === 1 && res.h === 3) { setPic(npc, host.who(1), 'smirk'); host.say(1, 'hb.almost'); }
-      await q.wait(1050);
+      await q.wait(z < 1 ? 750 : 1050);
     }
   }
   async function reveal(q: Seq): Promise<void> {

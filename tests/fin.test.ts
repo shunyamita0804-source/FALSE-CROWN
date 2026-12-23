@@ -70,7 +70,7 @@ describe('ヒット&ブロー', () => {
     FIN_HB.submit(s, 0, { t: 'next' });
     expect([s.phase, s.sets, s.past[0].winner]).toEqual(['setend', [0, 0], null]);
     FIN_HB.submit(s, 0, { t: 'next' });
-    expect([s.phase, s.no, s.secret]).toEqual(['set', 2, [null, null]]);
+    expect([s.phase, s.no, s.secret]).toEqual(['set', 1, [null, null]]);
   });
 });
 

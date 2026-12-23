@@ -54,7 +54,7 @@ export function hbCandidates(rows: { g: number[]; r: HbHit }[]): number[][] {
   return ALL.filter((c) => rows.every((x) => same(hbJudge(c, x.g), x.r)));
 }
 
-function startSet(s: HbState): void { s.phase = 'set'; s.no++; s.secret = [null, null]; s.guess = [null, null]; s.log = []; s.serial++; }
+function startSet(s: HbState): void { s.phase = 'set'; s.no = s.sets[0] + s.sets[1] + 1; s.secret = [null, null]; s.guess = [null, null]; s.log = []; s.serial++; }
 function next(s: HbState): void {
   s.serial++;
   if (s.phase === 'reveal') {

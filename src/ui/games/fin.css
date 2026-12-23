@@ -204,3 +204,4 @@
 /* 人物の絵の切れ目（左右と下）をなじませる */
 .fn-duel, .fn-champ { -webkit-mask-image: linear-gradient(#000 72%, transparent 99%); mask-image: linear-gradient(#000 72%, transparent 99%); }
 .told .ru-again { visibility: hidden; }
+.hb-word.big { text-shadow: 0 0 6px #2a1200, 0 0 14px #2a1200, 0 4px 0 #4a2400; -webkit-text-stroke: 2px #3a1c00; paint-order: stroke fill; }
