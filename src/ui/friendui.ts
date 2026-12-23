@@ -49,7 +49,7 @@ export function announceUnlocks(skip?: NpcId): void {
   const s = G.state;
   if (!s) return;
   // 友好度が動いた時：「ココの友好度 +4」。一度に 3 人以上動いた時（順位の結果など）は 1 行にまとめる
-  const gs = drainFriendGains().filter((g) => g.delta !== 0 && g.npc !== skip);
+  const gs = drainFriendGains().filter((g) => g.delta !== 0 && g.npc !== skip && s.actors[g.npc]?.alive);
   const sign = (n: number) => (n > 0 ? `+${n}` : `−${-n}`);
   if (gs.length > 2) {
     const up = gs.filter((g) => g.delta > 0).length;

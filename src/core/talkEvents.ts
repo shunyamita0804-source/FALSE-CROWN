@@ -20,7 +20,7 @@ import { Rng } from './rng';
 import { addFriend, addRespect, friendOf, pieceGiftGain } from './friendship';
 import { heroHonestNpc, rivalDay } from './rival';
 import { DATING, clashFor, dateAskFor, datingDaily, datingStore, endDating, isDevoted, startDating } from './dating';
-import { addInfo, adjustRel, aliveNpcs, allied, learn, matchAhead, pledged, rel, shortName, transfer, markTell } from './state';
+import { addInfo, adjustRel, aliveNpcs, allied, learn, matchAhead, noTeam, pledged, rel, shortName, transfer, markTell } from './state';
 import { LIFE, canGift, giveItem, lifeFriend, lifeOf, tasteOf } from './life';
 import { makePledge } from './aftermath';
 import { allianceOf, alliances } from './bonds';
@@ -238,7 +238,7 @@ export function candidateFor(s: GameState, id: string, npc: NpcId): TalkCand | n
     }
     case 'calc_join': {
       // 主人公が 1 位：組みたい人。乗っかりたい（ついていく・野心）人ほど来る。主人公を落としたい側にいる人は来ない
-      if (!heroTop || pledged(s, npc, 'hero') || allied(s, npc, 'hero')) return null;
+      if (!heroTop || noTeam(s, npc, 'hero') || pledged(s, npc, 'hero') || allied(s, npc, 'hero')) return null;
       if (T.aims.some((a) => a.target === 'hero' && a.by.includes(npc) && s.day - a.day <= 1)) return null;
       return { id, npc, w: 0.6 + (per(npc)!.followership + per(npc)!.ambition) / 150 };
     }

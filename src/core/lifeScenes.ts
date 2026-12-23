@@ -239,6 +239,7 @@ export function troubleRoom(t: Trouble, home: string): string {
 export function todaysTrouble(s: GameState, homeOf: (npc: NpcId) => string): SceneState['trouble'] {
   const c = scenesOf(s);
   if (c.trouble?.day === s.day) { c.trouble.room = liveRoom(c.trouble.room); return c.trouble; }
+  if (loneLiving(s)) return undefined;
   // ニヴェールの困りごと（姉のコーヒー）は、姉が同じ棟にいる間だけ
   const cand = livingNpcs(s).filter((n) => DATA.troubles[n] && !c.troubleDone.includes(n) && !(n === TWINS[1] && twinGap(s)));
   if (!cand.length) { c.trouble = undefined; return undefined; }
@@ -248,10 +249,13 @@ export function todaysTrouble(s: GameState, homeOf: (npc: NpcId) => string): Sce
   return c.trouble;
 }
 
+/** 終盤、生活棟に残った NPC が 1 人だけ：その人が困りごとで自室にこもると、一晩中リビングに誰もいなくなるので起こさない（2026-12-24） */
+const loneLiving = (s: GameState): boolean => s.day >= 8 && livingNpcs(s).length <= 1;
+
 /** 今まさに困っている人（解決前） */
 export function troubledNpc(s: GameState): NpcId | null {
   const t = scenesOf(s).trouble;
-  if (!t || t.day !== s.day || t.done || !s.actors[t.npc]?.alive || s.actors[t.npc].house === 'prison') return null;
+  if (!t || t.day !== s.day || t.done || loneLiving(s) || !s.actors[t.npc]?.alive || s.actors[t.npc].house === 'prison') return null;
   return t.npc;
 }
 

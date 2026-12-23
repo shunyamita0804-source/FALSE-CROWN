@@ -37,7 +37,7 @@ import { followScene } from '../app/lifeScenes';
 import { conditionOf } from '../core/lifeScenes';
 import { Sound, type BgmId } from '../audio/audio';
 import { buildCtx, engineOf } from '../core/runner';
-import { activeDeals, adjustRel, allied, pledged, aliveIds, learn, log, markTell, nameOf, rel, rngOf, shortName, transfer } from '../core/state';
+import { activeDeals, adjustRel, allied, pledged, aliveIds, learn, log, markTell, nameOf, rel, rngOf, shortName, noTeam, transfer } from '../core/state';
 import type { Deal, GameState, Info, MatchSlot, PlanTerm } from '../core/types';
 import { NPC_BY_ID, PROFILES, fillNames, type CharId, type NpcId } from '../data/characters';
 import { CONFIG } from '../data/config';
@@ -811,7 +811,8 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         { label: s.flags[met] ? `${t('topic.chat')}${t('topic.doneMark')}` : t('topic.chat'), value: 'chat', icon: topicIc('topic_smalltalk') },
         ...(hadBadDay() ? [{ label: done('cheer', t('topic.cheer')), value: 'cheer', icon: topicIc('topic_cheer') }] : []),
         ...(cause && !s.flags[`sorry:${npc}:${cause}`] ? [{ label: t('topic.sorry'), value: 'sorry', icon: topicIc('topic_apology') }] : []),
-        { label: t('topic.coop'), value: 'coop', icon: topicIc('topic_cooperation') },
+        // 決勝の前夜・奈落マッチで1対1の相手：次に組める競技がもう無い（core/state.ts の noTeam）
+        ...(noTeam(s, 'hero', npc) ? [] : [{ label: t('topic.coop'), value: 'coop', icon: topicIc('topic_cooperation') }]),
         { label: t('topic.rumor'), value: 'rumor', icon: topicIc('topic_rumor') },
         // リビングで、まだ食事をしていない時：この人を食事に誘う（配膳台から誘うのと同じ。2026-11-30）
         ...(!inMatch && !G.strategy && mealOpen() ? [{ label: t('mealp.talk'), value: 'meal' }] : []),
@@ -1281,7 +1282,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       team: () => {
         const poach = !!knownOtherAlliance();
         return [
-          { id: 'coop', label: t('topic.coop'), ic: 'topic_cooperation_normal', run: treatyMenu },
+          ...(noTeam(s, 'hero', npc) ? [] : [{ id: 'coop', label: t('topic.coop'), ic: 'topic_cooperation_normal', run: treatyMenu }]),
           ...(!sameAlliance(s, 'hero', npc) && friendOf(s, npc) >= FRIEND.unlock.pieces ? [{ id: 'ally', label: t(poach ? 'ally.poach' : 'ally.propose'), ic: poach ? 'cmd_poach' : 'cmd_ally_propose', run: poach ? poachOffer : allianceOffer }] : []),
           ...(canTrueAlly(s, npc) ? [{ id: 'true', label: t('ta.cmd'), ic: 'cmd_true_ally', run: trueAllyOffer }]
             // 先に真同盟を結んだ相手にも、後から恋人を切り出せる

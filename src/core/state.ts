@@ -1,7 +1,7 @@
 import { newBgSet } from '../story/bgpuzzle';
 import { ALL_IDS, DEFAULT_CAST, NPC_BY_ID, drawCast, setCast, slotRoomOf, type CharId, type NpcId } from '../data/characters';
 import { t } from '../i18n/i18n';
-import { CONFIG, type Difficulty } from '../data/config';
+import { CONFIG, FINAL_DAY, type Difficulty } from '../data/config';
 import { drawLineup } from './lineup';
 import { initFriendship } from './friendship';
 import { applyLeans } from './romance';
@@ -137,6 +137,12 @@ export function adjustRel(state: GameState, a: CharId, b: CharId, d: Partial<Rel
 export function aliveIds(state: GameState): CharId[] {
   return ALL_IDS.filter((id) => state.actors[id].alive);
 }
+
+/** 決勝（1対1）しか残っていない：もう誰かと組める競技が無いので、協力・同盟の打診を出さない（2026-12-24） */
+export const teamsOver = (state: GameState): boolean => state.day >= FINAL_DAY || (state.day === FINAL_DAY - 1 && !!state.today.mainRanking?.length);
+/** この 2 人は、もう同じ競技で組めない：決勝だけが残っている時と、このあと奈落マッチで 1 対 1 で戦う 2 人（片方が今日で去る） */
+export const noTeam = (state: GameState, a: CharId, b: CharId): boolean => teamsOver(state)
+  || (['house', 'gatherPrison', 'prison'].includes(state.phase) && state.actors[a].house === 'prison' && state.actors[b].house === 'prison' && aliveIds(state).filter((x) => state.actors[x].house === 'prison').length === 2);
 
 export function aliveNpcs(state: GameState): NpcId[] {
   return aliveIds(state).filter((id): id is NpcId => id !== 'hero');
