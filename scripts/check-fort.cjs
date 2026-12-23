@@ -21,6 +21,8 @@ const pre = () => {
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader'] });
   const page = await (await newPhoneContext(browser)).newPage();
+  // CAST=人の id をカンマ区切り で、顔ぶれを決める
+  if (process.env.CAST) await page.addInitScript((c) => localStorage.setItem('fc_dev_cast', c), process.env.CAST);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
