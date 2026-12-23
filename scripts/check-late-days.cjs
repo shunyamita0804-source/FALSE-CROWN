@@ -25,6 +25,19 @@ const step = () => {
   const gp = [...document.querySelectorAll('.gather-panel button')].find((b) => /^(会場へ移動|準備できた)$/.test(b.textContent.trim()) && b.offsetParent);
   if (gp && !document.querySelector('.dialog, .confirm')) { gp.click(); return; }
   const live = sl && sl === s.match && ['main', 'prison', 'watch'].includes(s.phase) && sl.state?.phase !== 'done';
+  // ポーカーの始まり：ホールの卓まで歩いて座り、練習は飛ばす（中身は check-pk-start.cjs で見る）
+  if (s.flags[`pkTold:${s.day}`] && !s.flags[`pkSat:${s.day}`] && window.__fc.G.hall) {
+    const now = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === '替えずに席につく' && b.offsetParent);
+    if (now) { now.click(); return; }
+    const act = document.querySelector('.confirm, .dialog') ? null : window.__fc.G.hall.hooks.fieldAct?.();
+    if (act) { act.run(); return; }
+    const a = s.actors.hero;
+    if (!a.step && !a.path.length && !a.route.length && !document.querySelector('.vt')) window.__fc.sim.setRouteTo(s, a, 'main_arena', { x: 18, y: 15 });
+  }
+  const skip = [...document.querySelectorAll('.pk-practice .pks-rule')].find((b) => b.offsetParent);
+  if (skip) { skip.click(); return; }
+  const pks = document.querySelector('.pks'), fast = pks?.querySelector('[data-k="skip"]');
+  if (fast?.offsetParent) fast.click(); else if (pks?.dataset.busy) pks.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
   if (live) { window.__fcAuto?.(); if (sl.stageLeft > 300) sl.stageLeft = 300; }
   const layers = [...document.querySelectorAll('.layer:not(.layer-passive)')].filter((l) => l.querySelector('button:not([disabled])'));
   const top = layers[layers.length - 1];

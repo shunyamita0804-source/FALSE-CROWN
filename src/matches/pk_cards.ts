@@ -61,6 +61,18 @@ export function handValue(cards: readonly PkCard[]): number {
 }
 export const catOf = (value: number): PkCat => Math.floor(value / CAT) as PkCat;
 
+/** 役を作っている札だけ（光らせる用。ワンペアなら 2 枚、役なしなら一番大きい 1 枚） */
+export function madeBy(cards: readonly PkCard[]): PkCard[] {
+  const value = handValue(cards), cat = catOf(value);
+  let five = [...cards];
+  // 一番強い 5 枚まで、強さの変わらない札を外す
+  for (let i = five.length - 1; five.length > 5 && i >= 0; i--) { const rest = five.filter((_, k) => k !== i); if (handValue(rest) === value) { five = rest; i = five.length; } }
+  const count = (c: PkCard) => five.filter((x) => rankOf(x) === rankOf(c)).length;
+  if (cat === 0) return [five.reduce((a, b) => (rankOf(b) > rankOf(a) ? b : a))];
+  if (cat === 1 || cat === 2 || cat === 3 || cat === 7) return five.filter((c) => count(c) > 1);
+  return five;
+}
+
 /** 相手 n 人がでたらめな札を持つとして、勝てる割合（引き分けは分ける）。seed が同じなら同じ答え */
 export function winChance(hole: readonly PkCard[], board: readonly PkCard[], opponents: number, seed: number, samples: number): number {
   const deck: PkCard[] = [];

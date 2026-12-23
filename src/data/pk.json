@@ -3,19 +3,20 @@
   "provisional": {
     "hands": 16,
     "blinds": [[1, 2], [2, 4], [4, 8], [6, 12]],
-    "talkSec": 75, "turnSec": 30, "showSec": 15,
-    "npcActMs": 1500, "npcTalkMs": 2400, "npcFirstOfferMs": 6000, "npcShowMs": 2600
+    "talkSec": 55, "turnSec": 40, "showSec": 10,
+    "npcActMs": 850, "npcTalkMs": 2400, "npcFirstOfferMs": 6000, "npcShowMs": 1800
   },
   "npc": {
     "samples": 70,
     "tight": 0.02, "tightRisk": -0.0011, "tightGreed": -0.0004,
     "aggr": 0.5, "aggrDominance": 0.005, "aggrRisk": 0.004,
-    "bluff": 0.06, "bluffScheming": 0.0014, "bluffRisk": 0.0014, "bluffMax": 0.24,
+    "bluff": 0.13, "bluffScheming": 0.0014, "bluffRisk": 0.0014, "bluffMax": 0.34,
     "tiltBelow": 50, "tiltTight": -0.07, "tiltBluff": 0.09, "tiltLoss": 0.2,
     "slowScheming": 60, "slowChance": 0.35,
     "timidRisk": 40, "timid": 0.06,
     "sigma": 0.03, "sigmaSkill": 0.09,
-    "leak": 0.5, "leakActing": 0.5, "tellStrong": 0.2, "tellWeak": 0.06, "fakeScheming": 65, "fakeActing": 7, "fake": 0.3, "readTell": 0.14,
+    "leak": 0.4, "leakActing": 0.4, "leakStreet": 0.06, "leakEarly": 0.4, "barrel": 2, "tellWeak0": -0.06, "tellStrong": 0.2, "tellWeak": 0.04, "fakeScheming": 65, "fakeActing": 7, "fake": 0.3, "readTell": 0.14,
+    "misfire": 0.03, "ask": 0.1, "credit": 0.6,
     "keep": 0.62, "keepHonesty": 0.004, "keepLoyalty": 0.003, "keepScheming": -0.005, "keepTrust": 0.004, "keepTempt": 1.4, "keepLast": -0.15,
     "wantFold": 0.5, "wantBluff": 0.26, "giveFold": 0.18, "giveBluff": 0.08, "accept": 0.06
   }
