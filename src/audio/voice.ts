@@ -169,7 +169,8 @@ export function playLineVoice(charId: string, src: string | undefined, now = per
 // 会話の入口・出口と小さな出来事の台詞の頭に鳴らす、内容に寄らない短い声（data/hitokoto.json）。
 // 鍵の頭（例 greet_morning_c・emo_smile）を優先順に渡すと、録ってある中から直前と違う物を 1 つ選ぶ。録音が無ければ鳴らさない。
 
-interface HkEntry { t: string; g?: 'm' | 'f' }
+/** off：録音はあるが使わない行（主人公の服に触れるなど、今の絵に合わない物） */
+interface HkEntry { t: string; g?: 'm' | 'f'; off?: boolean }
 const HK = (hitokotoTable as unknown as { characters: Record<string, Record<string, HkEntry>> }).characters;
 
 /** voice.json の分類 → 一言集の鍵の頭（同じ意味の短い声） */
@@ -202,7 +203,7 @@ export function hitokotoCandidates(charId: string, prefix: string, gender?: 'm' 
   if (!re) { re = new RegExp(`^${prefix}\\d*$`); hkRe.set(prefix, re); }
   const c = LINE_CHARS[charId];
   return Object.entries(all)
-    .filter(([k, e]) => re!.test(k) && (!e.g || e.g === (gender ?? heroGender)) && (!tagOnly || isTagHk(e.t)) && (!recorded || !!hkUrl(charId, c?.hitokoto?.[k])))
+    .filter(([k, e]) => re!.test(k) && !e.off && (!e.g || e.g === (gender ?? heroGender)) && (!tagOnly || isTagHk(e.t)) && (!recorded || !!hkUrl(charId, c?.hitokoto?.[k])))
     .map(([k, e]) => ({ code: k, text: e.t }));
 }
 

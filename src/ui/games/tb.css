@@ -6,9 +6,10 @@
 .tb-table{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 3px 4px #0008)}
 .tb-table>.tb-art{object-fit:fill}
 .tb-seat{position:absolute;inset:0;pointer-events:none}
-.tb-hand{position:absolute;display:flex;gap:3px;align-items:center;width:max-content;height:68.75px;transform-origin:center;pointer-events:auto;z-index:2}
+.tb-hand{position:absolute;display:flex;align-items:center;width:max-content;height:68.75px;transform-origin:center;pointer-events:auto;z-index:2}
 .tb-stage .tb-box{position:relative;padding:0!important;margin:0!important;width:44px!important;height:68.75px!important;min-width:44px!important;min-height:0!important;flex:none;border:0!important;background:none!important;box-shadow:none!important;clip-path:none!important;opacity:1!important;filter:none!important;overflow:visible}
 .tb-stage .tb-box>span,.tb-stage .tb-box[disabled]>span{display:block;width:100%;height:100%;opacity:1!important;filter:none!important}
+.tb-stage .tb-hand>.tb-box+.tb-box{margin-left:var(--gap,3px)!important}
 .tb-card-stack{position:relative;width:100%;height:100%}
 .tb-card{position:relative;width:100%;height:100%;border-radius:4px;filter:drop-shadow(1px 2px 1px #0008)}
 .tb-card>.tb-art{object-fit:fill}
@@ -240,3 +241,76 @@
 .tb-person b{letter-spacing:-.02em}
 /* 相談の時間は操作が4つ（相談終了・名乗る・呼びかけ・履歴）になり、「名乗\nる」「呼びか\nけ」と1字だけ折り返していた。4つの時は枠と字を一回り小さくして4字まで1行に（12-17 まとめ公開の点検） */
 .tb-side:has(>button.tb-command:nth-of-type(4))>.tb-command{border-width:4px!important;padding:0!important;font-size:10.5px!important;letter-spacing:-.03em}
+
+/* 12-23 見せ場の幕：鍵の受け渡し（駆け引き）と試合の決着。動きは --e（経過時間の負の値）から続きを出す。押すと先へ */
+.tb-pass{position:absolute;inset:0;z-index:15;overflow:hidden;cursor:pointer;background:#040a16b8}
+.tb-pass-key{animation:tb-pass-dim .25s linear both;animation-delay:var(--e)}
+@keyframes tb-pass-dim{from{background:#040a1600}to{background:#040a16b8}}
+.tb-pass-band{position:absolute;left:0;right:0;top:50%;height:var(--ch,200px);margin-top:calc(var(--ch,200px)/-2);display:flex;overflow:hidden;background:linear-gradient(90deg,#1b2640,#0a1428 55%,#0d1a33);border-top:2px solid #d9bd78;border-bottom:2px solid #d9bd78;box-shadow:0 0 30px #000d}
+.tb-pass-key .tb-pass-band{animation:tb-pass-open .24s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(var(--e) + 220ms)}
+@keyframes tb-pass-open{from{clip-path:inset(50% 0)}to{clip-path:inset(0)}}
+.tb-pass-face{position:relative;flex:0 0 45%;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}
+.tb-cut{position:absolute;inset:0;background-repeat:no-repeat}
+.tb-pass-face{background:radial-gradient(ellipse at 50% 45%,#3b4c74,#17213a 75%)}
+/* 溜めの間はふだんの顔が少しずつ寄る → 顔が出る所で入れ替わる */
+.tb-cut.calm{animation:tb-cut-out 1ms linear both;animation-delay:calc(var(--e) + var(--mark))}
+.tb-cut.got{animation:tb-cut-in .22s cubic-bezier(.2,1.5,.4,1) both;animation-delay:calc(var(--e) + var(--mark))}
+@keyframes tb-cut-out{from{opacity:1}to{opacity:0}}
+@keyframes tb-cut-in{0%{opacity:0;transform:scale(1)}1%{opacity:1}55%{transform:scale(1.09)}100%{opacity:1;transform:scale(1.05)}}
+/* 結果の幕：顔が出るまでは影だけ */
+.tb-pass-face.veiled .calm{filter:brightness(0) opacity(.75)}
+.tb-pass-text{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:5px;padding:8px 16px 8px 88px}
+.tb-pass-lead{font-size:13px;line-height:16px;color:#d9bd78;letter-spacing:.12em}
+.tb-pass-text h3{margin:0;display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;font-size:25px;line-height:30px;color:#fff4d6}
+.tb-pass-tags{display:flex;flex-wrap:wrap;gap:5px}.tb-pass-tags:empty{display:none}
+.tb-pass-tag{display:inline-flex;align-items:center;justify-content:center;height:20px;padding:0 9px;border-radius:10px;font-style:normal;font-weight:700;font-size:11.5px;line-height:20px;letter-spacing:0}
+.tb-pass-tag.saboteur{background:#b8322a;color:#fff}.tb-pass-tag.explorer{background:#2a6fb8;color:#fff}.tb-pass-tag.lie{background:#f2c14e;color:#3a2600}
+.tb-pass-claim{display:flex;align-items:center;gap:9px;height:24px}
+.tb-pass-claim>small{font-size:12px;color:#cfdbe6}
+.tb-pass-claim>span{display:flex;align-items:center;gap:2px}
+.tb-pass-claim .tb-art{width:21px;height:21px}.tb-pass-claim b{font-size:16px;line-height:22px;color:#fff4d6}
+.tb-pass-claim .bomb b{color:#ff8f7d}.tb-pass-claim .nobomb b{color:#b9d6e6;font-size:14px}.tb-pass-claim .nobomb .tb-art{opacity:.55;filter:grayscale(.6)}
+.tb-pass-note{display:flex;align-items:center;gap:8px;margin-top:3px;padding:5px 10px 6px 6px;border:1.5px solid #e8d4a0;border-radius:12px;background:#fbf4e3;color:#1c2333;animation:tb-bubble-in .18s ease-out both;animation-delay:calc(var(--e) + var(--mark) + 380ms)}
+.tb-pass-note>.face{width:36px;height:36px;flex:none}
+.tb-pass-note b{display:block;font-size:11px;line-height:13px;color:#8a6a2c}
+.tb-pass-note p{margin:0;font-size:14px;line-height:18px;font-weight:600}
+.tb-pass-carry{position:absolute;left:46%;top:50%;width:92px;height:38px;margin:-19px 0 0 -46px;pointer-events:none;filter:drop-shadow(0 3px 5px #000c);animation:tb-carry-in .3s cubic-bezier(.2,.8,.3,1) both,tb-carry-go .3s ease-in both;animation-delay:var(--e),calc(var(--e) + var(--mark) + 60ms);animation-composition:replace}
+.tb-pass-carry>.tb-art{position:absolute;inset:0}
+.tb-pass-carry>.glow{inset:-14px -20px;width:calc(100% + 40px);height:calc(100% + 28px)}
+@keyframes tb-carry-in{from{transform:translate(var(--fx,0),var(--fy,0)) scale(.55)}to{transform:none}}
+@keyframes tb-carry-go{0%{transform:none;opacity:1}70%{opacity:1}100%{transform:translate(-190px,60px) scale(.6);opacity:0}}
+.tb-pass-key.long .tb-pass-carry>.tb-art{animation:tb-carry-beat .8s ease-in-out infinite;animation-delay:calc(var(--e) + 250ms)}
+@keyframes tb-carry-beat{0%,60%,100%{transform:none}15%{transform:scale(1.1)}30%{transform:scale(1)}42%{transform:scale(1.06)}}
+.tb-pass-key.long .tb-pass-face .calm{transform-origin:50% 45%}
+.tb-pass-skip{position:absolute;right:14px;bottom:8px;font-size:11px;color:#cfdbe6b3}
+/* 鍵は1本。運んでいる間は、席に掛かった鍵を消す */
+.tb-root:has(.tb-pass-key) .tb-seat .tb-key{visibility:hidden}
+/* 決着 */
+.tb-pass.tb-rv-win,.tb-pass.tb-rv-sab,.tb-pass.tb-rv-after{background:#040a16dd}
+/* 決着の場面は鍵が無いので、文字を顔に寄せる */
+.tb-rv-sab .tb-pass-text,.tb-rv-after .tb-pass-text{padding-left:34px}
+.tb-rv-title{margin:auto;text-align:center;animation:tb-claims-don .35s cubic-bezier(.2,1.6,.4,1) both;animation-delay:var(--e)}
+.tb-rv-title h2{margin:0;font-size:38px;line-height:48px;letter-spacing:.08em;color:#b9e2ff;text-shadow:0 0 18px #3f8fd0}
+.tb-rv-win.saboteur h2{color:#ffc3b5;text-shadow:0 0 18px #d0392c}
+.tb-rv-title p{margin:4px 0 0;font-size:15px;color:#f2e6cf}
+.tb-rv-win.saboteur .tb-pass-band{background:linear-gradient(90deg,#1a0d14,#4a1518,#1a0d14)}
+.tb-rv-win.explorer .tb-pass-band{background:linear-gradient(90deg,#0a1428,#173d63,#0a1428)}
+.tb-rv-sab .tb-pass-band{background:linear-gradient(90deg,#3a1518,#160c18 60%,#1a0d14)}
+.tb-rv-sab .tb-pass-face{background:radial-gradient(ellipse at 50% 45%,#7d3030,#2a1016 75%)}
+.tb-rv-open{animation:tb-bubble-in .2s ease-out both;animation-delay:calc(var(--e) + var(--mark))}
+.tb-rv-facts p{margin:5px 0 0;font-size:14px;line-height:19px;color:#e6dcc8}
+.tb-rv-facts p.lie{color:#ffd37a}
+.tb-rv-say{margin:0;font-size:19px;line-height:27px;font-weight:600;color:#fff4d6}
+/* 最終順位：下の順位から1人ずつ */
+.tb-final .tb-modal{max-width:560px}
+.tb-final h2{margin:0 0 6px;text-align:center}
+.tb-final-rows{flex:1;min-height:0;display:grid;grid-auto-rows:minmax(0,1fr);gap:4px}
+.tb-final-row{display:flex;align-items:center;gap:10px;padding:0 14px;border:1px solid #7f7559;border-radius:6px;background:#0c192d;font-size:15px;animation:tb-final-in .3s cubic-bezier(.2,1.3,.4,1) both}
+.tb-final-row .face{width:30px;height:30px}.tb-final-row>span{flex:1}
+.tb-final-row.me{border-color:#8fd8c8;background:#0d2532}
+.tb-final-row.top{border:2px solid #f0d48e;background:linear-gradient(90deg,#4a3a16,#1b2238);font-size:18px;color:#ffe9ae}
+.tb-final-no{width:22px;text-align:center;font-size:18px;color:#e6ca8a}
+.tb-final-go{flex:none;height:48px;margin-top:6px;display:flex;align-items:center;justify-content:center;animation:tb-pass-fade .25s linear both}
+@keyframes tb-final-in{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+@keyframes tb-pass-fade{from{opacity:0;visibility:hidden}to{opacity:1;visibility:visible}}
+@media(prefers-reduced-motion:reduce){.tb-pass,.tb-pass *,.tb-final-row{animation-duration:1ms!important;animation-iteration-count:1!important}}

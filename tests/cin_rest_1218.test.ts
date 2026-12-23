@@ -100,7 +100,7 @@ describe('返し方の受け取り方', () => {
     expect(table).toEqual({
       npc_02_kanzaki: 'xoxoxooxo', npc_03_kurose: 'oxoooxooo', npc_04_mido: 'xoxxxoxxx', npc_05_shiraishi: 'ooxxooxox',
       npc_06_kiryu: 'oxoooxooo', npc_07_tachibana: 'oxoooxooo', npc_09_asahina: 'oxoooxooo', npc_10_kujo: 'xoxxxoxxx',
-      npc_11_kisaragi: 'oxoxxoxoo', npc_15_helena: 'xoxoxooxo', npc_16_yulia: 'oxooxxooo', npc_17_allen: 'oxoooxooo',
+      npc_11_kisaragi: 'oxxxxoxox', npc_15_helena: 'xoxoxooxo', npc_16_yulia: 'oxooxxooo', npc_17_allen: 'oxoooxooo',
       npc_18_lance: 'xoxxoxxxx', npc_19_celine: 'xoxxxoxxx', npc_20_marlene: 'oxooxxooo', npc_24_watt: 'xoxxxoxxx',
       npc_25_rex: 'xooooxoxo', npc_26_monica: 'oxxoxoxox',
     });

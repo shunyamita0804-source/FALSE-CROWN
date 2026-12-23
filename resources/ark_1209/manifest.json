@@ -12,7 +12,7 @@
       "width": 2496,
       "height": 2432,
       "source": "ark_bg_garden_floor_back.png",
-      "sha256": "bcd0fdfc653664f226011c0fafc44a30db1583d2041d8e2484590d47cdc3ef78"
+      "sha256": "ac4abddf08df163a77230f5c447dac4fa1907315bbe774bca88172d28bb2b5b0"
     },
     {
       "file": "ark_bg_power_floor_back.webp",
@@ -26,7 +26,7 @@
       "width": 2112,
       "height": 1728,
       "source": "ark_bg_lab_floor_back.png",
-      "sha256": "b889e745a17ac1f1b271f8d5d3cfbc122054d4b62862ca24b20f473ffb28c5ea"
+      "sha256": "1de02e6ca129bee4525da96bddd23757f62c2b382f218850814c4887de6fce6c"
     },
     {
       "file": "ark_bg_medical_floor_back.webp",
@@ -40,14 +40,14 @@
       "width": 2368,
       "height": 1984,
       "source": "ark_bg_lounge_floor_back.png",
-      "sha256": "7295bd40ff340752c44bd187197c146bb843407031c2da5aa07bc74d4a066524"
+      "sha256": "b734a34bce3216400379835f3e283a5ac54b0617275f6bd413942c2ab41ee6c5"
     },
     {
       "file": "ark_bg_library_floor_back.webp",
       "width": 2176,
       "height": 2112,
       "source": "ark_bg_library_floor_back.png",
-      "sha256": "ce3b6c1aab96894e34f6ae4da396fa1f974b5cdbc05643fdd6ceaaceb7a065f8"
+      "sha256": "5942550c732293588b21a567d76590c65f243eb7a77b161e689951127e4c3453"
     },
     {
       "file": "ark_prop_secret_panel_closed.webp",
@@ -96,7 +96,7 @@
       "width": 1024,
       "height": 1024,
       "source": "ark_corridor_floor_tile.png",
-      "sha256": "236fe617988c9c24c7191dfb9f0c9c29d25bd53d896e891ac8dfe16d7f1af0bd"
+      "sha256": "324c6d6376453839df9849469f603b968cdd7ba635aa55d1ef2d9692f257ec4f"
     },
     {
       "file": "ark_prop_medical_terminal.webp",

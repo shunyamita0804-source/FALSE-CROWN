@@ -236,7 +236,8 @@ describe('クラウン・ゲート', () => {
   });
 
   it('CPU だけの試行：あふれる門もあれば、白に逃げる人もいる。勝つ人は固定されない', () => {
-    const N = 40;
+    // 40 回だと 1 位の割合の揺れが大きく（本当は 3 割強でも 4 割に届く）、上限の判定が偶然で決まるため 120 回（2026-12-23）
+    const N = 120;
     const first: Record<string, number> = {};
     const gates: Record<Gate, number> = { red: 0, blue: 0, white: 0 };
     let over = 0;
@@ -369,7 +370,7 @@ describe('アセンブル・テストの優先順位を使う競技（本人の�
   it('奈落マッチ・M11 決勝・裏ゲーム・生活の遊びには使わない（今までの決着のまま）', () => {
     const s = withPrio();
     const g = [[ALL_IDS[0], ALL_IDS[1]]];
-    for (const [id, kind] of [['p01', 'prison'], ['m11', 'main'], ['m11', 'final'], ['h02', 'hidden'], ['s02', 'sub']] as const) {
+    for (const [id, kind] of [['p01', 'prison'], ['m11', 'main'], ['m11', 'final'], ['fin', 'main'], ['h02', 'hidden'], ['s02', 'sub']] as const) {
       expect(usesTiePriority(s, id, kind)).toBe(false);
       expect(splitByPriority(s, id, kind, g).groups).toEqual(g);
     }

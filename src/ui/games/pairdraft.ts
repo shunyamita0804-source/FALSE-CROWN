@@ -4,6 +4,7 @@
  * 決まった直後なら発表（指名の矢印・両思いの組・「組む」と言ったのに別の人を指名した人）を出す。
  * NPC の返事は人ごとの文（data/pair_draft.json）。声なし。
  */
+import { heroAlt } from '../../npc/heroAlt';
 import './pairdraft.css';
 import DATA from '../../data/pair_draft.json';
 import { Sound } from '../../audio/audio';
@@ -28,7 +29,7 @@ const seen = new WeakMap<object, Set<number>>();
 /** 組み決めの返事の文（人ごと。自由時間の「奈落マッチで組もう」の約束の返事にも使う） */
 export const pairLine = (state: GameState, day: number, who: CharId, key: keyof Lines, w?: CharId): string => {
   const list = PEOPLE[who]?.[key]?.length ? PEOPLE[who]![key]! : PEOPLE._default[key]!;
-  const text = list[hashString(`${state.seed}:${day}:draft:${who}:${key}`) % list.length];
+  const text = heroAlt(list[hashString(`${state.seed}:${day}:draft:${who}:${key}`) % list.length]);
   return fillNames(w ? text.replace(/\{w\}/g, callName(state, who, w)) : text);
 };
 const line = (ui: MatchUi, who: CharId, key: keyof Lines, w?: CharId): string => pairLine(ui.state, ui.slot.day, who, key, w);
