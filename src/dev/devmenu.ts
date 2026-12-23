@@ -479,6 +479,9 @@ export function devMenu(): Promise<GameState | null> {
         for (const id of members) placeIn(s, id, room);
         placeIn(s, 'hero', room);
         delete s.flags['arrow:living']; delete s.flags['arrow:prison'];
+        // 今日の会話イベントは済んだことにする。それが誕生日会だった時は、1 夜に 1 つの決まりで始まらないので作り直す（arrowSetup が見る）
+        const talk = todaysTalk(s);
+        if (talk) talk.done = true;
         // 念のため、条件がそろっていない顔ぶれなら作り直す
         if (!arrowSetup(s)) continue;
         s.phase = 'night';
