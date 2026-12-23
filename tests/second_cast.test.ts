@@ -1,0 +1,120 @@
+/**
+ * 2 周目から参加する 4 人（ノワール・ニヴェール・ユリウス・セバスチャン。2026-12-23）。
+ * 解放（難易度ごとの優勝）・抽選・双子の同席と初日の同盟・双子の続きものの出来事の順番
+ */
+import { describe, expect, it } from 'vitest';
+import { SECOND_CAST, lockedCast, lockedSecond, secondUnlocksBy } from '../src/core/castUnlock';
+import { CAST_SIZE, NPC_BY_ID, POOL_IDS, SECOND_IDS, TWINS, drawCast, twinOf, type NpcId } from '../src/data/characters';
+import { newGame, rel } from '../src/core/state';
+import { TWIN_START } from '../src/core/twins';
+import { allianceOf, joinAlliance } from '../src/core/bonds';
+import { PAIR_SCENES, applyPairExtras, pendingPairs } from '../src/core/lifeScenes';
+import { canDate } from '../src/core/dating';
+
+const [NOIR, NIVEAL] = TWINS;
+const castWith = (...ids: NpcId[]) => [...ids, ...POOL_IDS.filter((n) => !SECOND_IDS.includes(n)).slice(0, CAST_SIZE - ids.length)];
+const game = (cast: readonly string[], seed = 5) => newGame({ gender: 'm', name: 'アレックス', seed, cast });
+
+describe('解放と抽選', () => {
+  it('やさしいで優勝すると双子、ふつうでユリウス、むずかしいでセバスチャン。ほかの難易度では解放しない', () => {
+    expect(Object.keys(SECOND_CAST).sort()).toEqual([...SECOND_IDS].sort());
+    expect(secondUnlocksBy({}, [])).toEqual([]);
+    expect(secondUnlocksBy({ easy: 1 }, []).sort()).toEqual([NOIR, NIVEAL].sort());
+    expect(secondUnlocksBy({ normal: 1 }, [])).toEqual(['npc_02_julius']);
+    expect(secondUnlocksBy({ hard: 2 }, [])).toEqual(['npc_23_sebastian']);
+    expect(secondUnlocksBy({ easy: 1, normal: 1 }, [NOIR, NIVEAL])).toEqual(['npc_02_julius']);
+  });
+  it('解放するまでは、人数の穴うめでも出ない', () => {
+    const locked = [...lockedCast([]), ...lockedSecond([])];
+    for (let seed = 1; seed < 100; seed++) expect(drawCast(seed, locked).some((n) => SECOND_IDS.includes(n))).toBe(false);
+  });
+  it('解放した次の大会には必ず出て、その後は抽選になる', () => {
+    let out = 0;
+    for (let seed = 1; seed < 200; seed++) {
+      const due = drawCast(seed, [], [NOIR, NIVEAL, 'npc_02_julius', 'npc_23_sebastian']);
+      expect(due).toHaveLength(CAST_SIZE);
+      for (const id of SECOND_IDS) expect(due).toContain(id);
+      if (!drawCast(seed).includes('npc_23_sebastian')) out++;
+    }
+    expect(out).toBeGreaterThan(40);
+  });
+  it('双子は必ず 2 人そろって出る。人数はいつも同じ', () => {
+    let seen = 0;
+    for (let seed = 1; seed < 400; seed++) {
+      const c = drawCast(seed);
+      expect(c).toHaveLength(CAST_SIZE);
+      expect(c.includes(NOIR)).toBe(c.includes(NIVEAL));
+      if (c.includes(NOIR)) seen++;
+    }
+    expect(seen).toBeGreaterThan(80);
+    expect(seen).toBeLessThan(320);
+    expect(twinOf(NOIR)).toBe(NIVEAL);
+    expect(twinOf('npc_02_julius')).toBeFalsy();
+  });
+});
+
+describe('双子の始まり', () => {
+  it('初日から 2 人の同盟を組み、好意と信頼が高い。形は joinAlliance で作った同盟と同じ', () => {
+    const s = game(castWith(NOIR, NIVEAL));
+    const a = allianceOf(s, NOIR)!;
+    expect([...a.members].sort()).toEqual([NOIR, NIVEAL].sort());
+    expect(rel(s, NOIR, NIVEAL).like).toBeGreaterThanOrEqual(TWIN_START.like - 10);
+    expect(rel(s, NIVEAL, NOIR).trust).toBeGreaterThanOrEqual(TWIN_START.trust - 10);
+    const other = joinAlliance(s, 'npc_02_kanzaki', 'npc_03_kurose');
+    expect(Object.keys(a).sort()).toEqual(Object.keys(other).sort());
+    const [x, y] = [s.infos[a.infoId], s.infos[other.infoId]];
+    expect({ ...x, id: 0, text: 0, about: 0, source: 0 }).toEqual({ ...y, id: 0, text: 0, about: 0, source: 0 });
+    expect(x.text).toContain(NPC_BY_ID[NOIR].short);
+  });
+  it('双子がいない大会では何も起きない', () => {
+    const s = game(castWith('npc_02_julius'));
+    expect(s.alliances ?? []).toEqual([]);
+  });
+  it('性格の値は 2 人で同じ（2026-12-15 本人）', () => {
+    expect(NPC_BY_ID[NOIR].personality).toEqual(NPC_BY_ID[NIVEAL].personality);
+  });
+  it('4 人とも恋人にはならない（仮の決め）', () => {
+    for (const gender of ['m', 'f'] as const) {
+      const s = newGame({ gender, name: 'アレックス', seed: 5, cast: castWith(...SECOND_IDS) });
+      for (const id of SECOND_IDS) expect(canDate(s, id, 'hero'), `${gender} ${id}`).toBe(false);
+    }
+  });
+});
+
+describe('双子の続きもの（並べ直した一局 → 何か聞いた？ → 離れた席・もう一局）', () => {
+  const ids = (s: ReturnType<typeof game>) => pendingPairs(s).map((p) => p.scene.id);
+  const at = (s: ReturnType<typeof game>, day: number, phase: string) => { s.day = day; s.phase = phase as never; };
+  const pick = (s: ReturnType<typeof game>, id: string, i: number) => {
+    const sc = PAIR_SCENES.find((x) => x.id === id)!;
+    applyPairExtras(s, { day: s.day, key: id, id, a: sc.a!, b: sc.b!, room: 'dining' }, sc, sc.options[i]);
+  };
+  it('夜に話を聞くまで、続きは起きない。聞いた次の日から起きる', () => {
+    const s = game(castWith(NOIR, NIVEAL));
+    at(s, 3, 'night');
+    expect(ids(s)).toContain('twin_replay');
+    expect(ids(s)).not.toContain('twin_asked');
+    pick(s, 'twin_replay', 0);
+    expect(ids(s)).not.toContain('twin_asked');
+    at(s, 4, 'house');
+    expect(ids(s)).toContain('twin_asked');
+    expect(ids(s)).toContain('twin_rematch');
+    expect(ids(s)).not.toContain('twin_apart');
+  });
+  it('姉に話すと次の日は席が離れ、もう一局の後は離れない。黙っていれば離れない', () => {
+    const s = game(castWith(NOIR, NIVEAL));
+    at(s, 2, 'night'); pick(s, 'twin_replay', 0);
+    at(s, 3, 'house'); pick(s, 'twin_asked', 0);
+    at(s, 4, 'house');
+    expect(ids(s)).toContain('twin_apart');
+    expect(ids(s)).not.toContain('twin_asked');
+    pick(s, 'twin_rematch', 2);
+    expect(ids(s)).not.toContain('twin_apart');
+    const k = game(castWith(NOIR, NIVEAL));
+    at(k, 2, 'night'); pick(k, 'twin_replay', 0);
+    at(k, 3, 'house'); pick(k, 'twin_asked', 1);
+    at(k, 5, 'house');
+    expect(ids(k)).not.toContain('twin_apart');
+    expect(ids(k)).not.toContain('twin_asked');
+    expect(ids(k)).toContain('twin_rematch');
+  });
+});

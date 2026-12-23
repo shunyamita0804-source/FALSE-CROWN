@@ -48,7 +48,7 @@ describe('夜に館内を歩いて回る（夜の抜け出しの作り直し、c
     expect(Object.keys(d.people).filter((n) => d.people[n].romance).sort()).toEqual(['npc_03_kurose', 'npc_11_kisaragi', 'npc_18_lance', 'npc_19_celine']);
     // どこも、候補の中で会える人が 3〜4 人（2026-12-09 15 人に）
     // 2026-12-17 18 人に（4 か所に 4〜5 人）
-    for (const r of ['fridge', ...NIGHT_ROOMS]) { const k = POOL_IDS.filter((n) => d.people[n].place === r).length; expect(k, r).toBeGreaterThanOrEqual(3); expect(k, r).toBeLessThanOrEqual(5); }
+    for (const r of ['fridge', ...NIGHT_ROOMS]) { const k = POOL_IDS.filter((n) => d.people[n].place === r).length; expect(k, r).toBeGreaterThanOrEqual(3); expect(k, r).toBeLessThanOrEqual(6); } // 2026-12-23 候補が 22 人になり、冷蔵庫は 6 人
   });
 
   it('その夜に起きている人：日で決まる。明かりは 2 か所まで。奈落棟の人と一緒に来た人は出ない', () => {

@@ -6979,21 +6979,21 @@
       "id": "npc_02_julius.eliminated.01",
       "npcId": "npc_02_julius",
       "event": "eliminated",
-      "text": "ここまでか。……君の声は、最後まで聞きやすかった。",
+      "text": "ここまでか。……思ったより、長くいられたな。",
       "condition": {}
     },
     {
       "id": "npc_02_julius.eliminated.02",
       "npcId": "npc_02_julius",
       "event": "eliminated",
-      "text": "外は、静かだろうか。……手紙を、開けてみるよ。",
+      "text": "外は、静かだろうか。……君の声は、覚えておく。",
       "condition": {}
     },
     {
       "id": "npc_02_julius.secret.01",
       "npcId": "npc_02_julius",
       "event": "secret",
-      "text": "昔、私の解いた暗号で、友人が一人帰ってこなかった。……最後の手紙は、まだ封を切っていない。読むと、終わる気がしてな。",
+      "text": "昔、私が解いた暗号で、友人が職を失った。……最後の手紙は、まだ封を切っていない。読むと、終わる気がしてな。",
       "condition": {
         "secretUnlocked": true
       }
@@ -7076,7 +7076,7 @@
       "id": "npc_02_julius.final_before.01",
       "npcId": "npc_02_julius",
       "event": "final_before",
-      "text": "最後だな。……終わったら、手紙を読む。",
+      "text": "最後だな。……静かに、終わらせよう。",
       "condition": {}
     },
     {
@@ -8010,7 +8010,7 @@
       "id": "npc_23_sebastian.secret.01",
       "npcId": "npc_23_sebastian",
       "event": "secret",
-      "text": "毎晩、隠れて勉強してる。……知らないと言うのが、怖いんだ。ガキの頃、間違えた俺を見て、親父が黙った。あの静けさが、まだ耳にある。",
+      "text": "実は、隠れて勉強してる。……ガキの頃、答えを当てると親父が笑ったんだ。ふだんは口をきかない人でな。間違えたら、また黙る気がして……今も怖い。",
       "condition": {
         "secretUnlocked": true
       }
