@@ -45,7 +45,7 @@ describe('個別チャット 12-06：相談と送信ミスを人ごとに', () =
       expect(E[`cin.pm.r.adv.${npc}.${k}.${x}`], `${npc} ${k} ${x}`).toBeTruthy();
     }
     // 送信ミスは本当にある約束の相手の名前を入れる
-    for (const npc of NPCS) for (const f of ['misfire.pact', 'misfire.deal']) expect(P[npc][`cin.pm.n.${f}`].every((l) => l.includes('{name}')), `${npc} ${f}`).toBe(true);
+    for (const npc of NPCS) for (const f of ['misfire.pact', 'misfire.deal']) expect(P[npc][`cin.pm.n.${f}`].every((l) => /\{nameS?\}/.test(l)), `${npc} ${f}`).toBe(true);
   });
 
   it('相談が届くと、その人のその悩みに合う返事が出て、返しも同じ悩みの文', () => {

@@ -58,7 +58,7 @@ import { canEnterStrategyRoom, heroLeftStrategyRoom, openStrategyRoom, reopenStr
 import { makerSplash } from './ui/splash';
 import { bootCheck, installWatch, takeResume } from './app/recover';
 import { loadImages, pinImages, setFieldGate } from './ui/loading';
-import { castLockedNow, unlockCastBy } from './app/castUnlock';
+import { castLockedNow, syncSecondCast, takeCastDue, unlockCastBy } from './app/castUnlock';
 
 if (window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) document.body.classList.add('touch');
 document.body.dataset.channel = CHANNEL;
@@ -198,6 +198,8 @@ async function boot(): Promise<void> {
     // 「この場面の始めから」などで読み込み直した直後は、タイトルを挟まずに続きから開く（app/recover.ts）
     const resume = takeResume();
     if (!resume) await makerSplash();
+    // 優勝の記録があるのにまだ解放していない 2 周目の人（前の版で優勝していた・結末の画面で閉じた）
+    syncSecondCast();
     const choice = resume ? 'continue' : await screens.titleScreen();
     let state: GameState | null = null;
     if (choice === 'continue') {
@@ -219,7 +221,7 @@ async function boot(): Promise<void> {
       deleteSave();
       // DAY1 は新しい流れ（自己紹介 → アセンブルパズル → 交流 → クラウン・ゲート）
       // 初回ロックの参加者（まだ解放していない人）は抽選に入れない（app/castUnlock.ts、2026-12-16）
-      state = useNewDay1(newGame({ gender: opt.gender, name: opt.name, difficulty: opt.difficulty, castMode: 'random', cast: opt.cast, locked: castLockedNow() }));
+      state = useNewDay1(newGame({ gender: opt.gender, name: opt.name, difficulty: opt.difficulty, castMode: 'random', cast: opt.cast, locked: castLockedNow(), must: opt.cast ? [] : takeCastDue() }));
       // 職業は参加者登録で選ぶ（2026-12-04 本人）。オープニングでは一言だけ言う
       state.flags.heroJob = opt.job;
     } else if (import.meta.env.VITE_CHANNEL !== 'product') {
@@ -241,7 +243,7 @@ if (!isNative) {
   void purgeOldCaches();
   watchUpdates();
 }
-if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __fc?: unknown }).__fc = { G, renderStats, field: () => game.scene.getScene('Field'), Input, Sound, layer: () => ({ top: topLayer()?.name ?? null, modal: anyModal() }), sim: { placeIn, placeHome, setPathTo, setRouteTo, gatherAt, seatActor, assignCell, standAll, furnitureOf, nearbyAction, enterDoor, collisionOf }, rooms: ROOMS, marks: { inspectMark, inspectsOf }, art: { bust, setBust, face, setHeroGender }, voice: { clip: voiceClip, play: playVoice }, meeting: { walkToMeeting, settled: meetingSettled }, reception: { recState, reserveQueue, queueIndex, QUEUE_TILES, SERVICE_TILE }, core: { applyMainResult, endDay, issueMedal, applyRescue, forgoRescue, provisional, transfer, notify, brainEvent: onBrainEvent }, bonds: { joinAlliance }, learn, after: { afterOf, noteCoop, recordMainAftermath, recordPrisonAftermath, moveToHouses, wingWalk, mealAftermath }, toilet: { requestLeave }, life: { prisonRequests, runMerge, chooseAlarm, eveScene, farewellScene, missScene, sneakCallScene, morningLeft, eliminate }, talk: talkTo, castUnlock: { unlockCastBy, castLockedNow }, ui: { openNotices, hudTitle: fitHudTitle, openMenu: screens.openMenu, pieceFly, pieceDialog, allianceFx, dayCard: screens.dayCard, peopleFx }, audit: () => import('./dev/auditHooks') };
+if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __fc?: unknown }).__fc = { G, renderStats, field: () => game.scene.getScene('Field'), Input, Sound, layer: () => ({ top: topLayer()?.name ?? null, modal: anyModal() }), sim: { placeIn, placeHome, setPathTo, setRouteTo, gatherAt, seatActor, assignCell, standAll, furnitureOf, nearbyAction, enterDoor, collisionOf }, rooms: ROOMS, marks: { inspectMark, inspectsOf }, art: { bust, setBust, face, setHeroGender }, voice: { clip: voiceClip, play: playVoice }, meeting: { walkToMeeting, settled: meetingSettled }, reception: { recState, reserveQueue, queueIndex, QUEUE_TILES, SERVICE_TILE }, core: { applyMainResult, endDay, issueMedal, applyRescue, forgoRescue, provisional, transfer, notify, brainEvent: onBrainEvent }, bonds: { joinAlliance }, learn, after: { afterOf, noteCoop, recordMainAftermath, recordPrisonAftermath, moveToHouses, wingWalk, mealAftermath }, toilet: { requestLeave }, life: { prisonRequests, runMerge, chooseAlarm, eveScene, farewellScene, missScene, sneakCallScene, morningLeft, eliminate }, talk: talkTo, castUnlock: { unlockCastBy, castLockedNow, syncSecondCast, takeCastDue }, ui: { openNotices, hudTitle: fitHudTitle, openMenu: screens.openMenu, pieceFly, pieceDialog, allianceFx, dayCard: screens.dayCard, peopleFx }, audit: () => import('./dev/auditHooks') };
 void boot();
 
 if (!isNative && 'serviceWorker' in navigator) registerSW({ immediate: true, onNeedReload: onServiceWorkerUpdated });

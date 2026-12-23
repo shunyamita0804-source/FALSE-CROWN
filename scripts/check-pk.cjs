@@ -2,6 +2,7 @@
 // npm run build && IPHONE=1 sh scripts/with-preview.sh node scripts/check-pk.cjs <写真の保存先> [real]
 // real：早送りをせず、かかった時間を出す（1 手に PK_THINK 秒、ふだん 4 秒）。
 // PK_SHOTS=450 で演出の途中も 0.45 秒ごとに撮る（最初の PK_HANDS 回だけ。PK_ONLY='show|breach|broke' で場面をしぼる）。PK_STOP=n で n 回で止める。
+// CAST=人の id をカンマ区切り で、顔ぶれを決める（先頭の人から残る）。
 // PK_CALL=1 で主人公はいつもコールする（約束破り・チップ切れの画面を出しやすくする）。
 const { chromium } = require('playwright');
 const { newPhoneContext } = require('./iphone.cjs');
@@ -31,6 +32,7 @@ const audit = (page) => page.evaluate(() => {
   const once = async (name) => { if (seen.has(name)) return; seen.add(name); for (const x of await audit(p)) issues.set(x.replace(/[0-9]+x[0-9]+$/, ''), name); await shot(name); };
   const tap = (k) => p.locator(`.pks [data-k="${k}"]`).first().tap({ timeout: 1500 }).then(() => true).catch(() => false);
   const st = () => p.evaluate(() => { const s = window.__fcSlot?.state, r = document.querySelector('.pks'); return s && { phase: s.phase, hand: s.hand, street: s.street, turn: s.turn, busy: !!r?.dataset.busy, on: !!r, out: !!s.out.hero, fold: !!s.folded.hero, say: !!document.querySelector('.pks-say'), full: document.querySelector('.pks-full.on')?.className ?? '', keys: [...document.querySelectorAll('.pks [data-k]:not(:disabled)')].filter((e) => e.offsetParent).map((e) => e.dataset.k) }; });
+  if (process.env.CAST) await p.addInitScript((c) => localStorage.setItem('fc_dev_cast', c), process.env.CAST);
   try {
     await p.goto(process.env.PK_URL || 'http://localhost:4173/FALSE-CROWN/');
     await p.getByText('開発者メニュー', { exact: true }).tap({ timeout: 60000 });

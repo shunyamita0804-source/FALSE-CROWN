@@ -1,0 +1,24 @@
+/**
+ * 双子（ノワール・ニヴェール、2 周目から参加）の始まりの関係。2026-12-23。
+ * - 2 人は必ずそろって出て、初日から強い同盟（生活中の同盟）を組んでいる。好意・信頼も初めから高い（2026-12-09 本人の要望）
+ * - 崩せる道も残す：同盟の引き抜き（bonds.ts poachVerdict）、棟が分かれる、出来事で姉妹の仲が動く。ここでは特別な守りを付けない
+ * state.ts の newGame から呼ばれるので、bonds.ts（negotiation → 競技の登録）は読み込まない。読み込むと、state.ts を最初に読むテストで循環する。
+ * 同盟の形は bonds.ts joinAlliance と同じ（2 人だけが知っている事実の情報つき。tests/second_cast.test.ts で照合）
+ */
+import { TWINS } from '../data/characters';
+import { t } from '../i18n/i18n';
+import { addInfo, adjustRel, learn, shortName, uid } from './state';
+import type { GameState } from './types';
+
+export const TWIN_START = { like: 48, trust: 44, wary: -20 } as const;
+
+export function applyTwins(s: GameState): void {
+  const [a, b] = TWINS;
+  if (!s.actors[a] || !s.actors[b]) return;
+  adjustRel(s, a, b, TWIN_START);
+  adjustRel(s, b, a, TWIN_START);
+  const names = [a, b].map((id) => shortName(s, id)).join(t('bonds.sep'));
+  const info = addInfo(s, { kind: 'fact', text: t('bonds.allyInfo', { names }), truth: true, about: [a, b], source: a, value: 2, tags: ['alliance', 'life'] });
+  (s.alliances ??= []).push({ id: uid(s, 'ally'), members: [a, b], day: s.day, infoId: info.id });
+  for (const id of [a, b]) learn(s, id, info.id, 'self', 1);
+}

@@ -18,6 +18,8 @@ import { choose, toast } from '../ui/dom';
 import { type NpcId } from '../data/characters';
 import { shortName } from '../core/state';
 import { distance, placeIn } from '../world/sim';
+import { seatActor, seatTaker, standUp } from '../world/seats';
+import { seatsOf } from '../world/furniture';
 import { engaged, freezeCast, inCubicle, onStage, summonable } from '../world/presence';
 import { ROOMS } from '../world/maps';
 import { homeOf, roomTitle } from '../world/rooms';
@@ -58,6 +60,17 @@ function holdIn(s: GameState, npc: NpcId, room: string, dry = false): boolean {
   a.route = [];
   a.bubble = { text: '…', until: s.simTime + HOLD };
   return true;
+}
+
+/** 座って話す出来事：主人公が見ていない間に、決めた席へ座らせる。全員の席が空いている時だけ（一人だけ立っている形にしない） */
+function seatCast(s: GameState, st: { id: string; room: string }, ids: NpcId[]): void {
+  const seats = sceneById(st.id)?.sit?.[st.room];
+  if (!seats || seats.length !== ids.length || s.actors.hero.pos.room === st.room) return;
+  if (ids.every((n, i) => s.actors[n].seat?.id === seats[i])) return;
+  if (!seats.every((q) => seatsOf(st.room).some((x) => x.id === q))) return;
+  if (seats.some((q) => { const by = seatTaker(s, st.room, q); return !!by && !ids.includes(by as NpcId); })) return;
+  ids.forEach((n) => standUp(s, n));
+  ids.forEach((n, i) => seatActor(s, n, st.room, { id: seats[i] }));
 }
 
 /** 親しい人を亡くした翌日、いつもと違う部屋で静かに過ごす（吹き出しなし。話しかければ応じる） */
@@ -111,6 +124,7 @@ export function lifeSceneTick(): void {
     const ids = membersOf(st);
     // 全員を留める（一人でも留められなければ、その時は始めない。先に全員を確かめ、一人だけ部屋へ移すことはしない）
     const held = ids.every((n) => holdIn(s, n, st.room, true)) && ids.map((n) => holdIn(s, n, st.room)).every(Boolean);
+    if (held) seatCast(s, st, ids);
     if (held && !st.told && inOwnWing(s) && s.actors.hero.pos.room !== st.room) {
       st.told = true;
       toast(ids.length === 2

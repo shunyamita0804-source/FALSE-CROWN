@@ -65,6 +65,8 @@ export const ROMANCE: Record<string, number> = {
   // 2026-12-17 本人：ワット・レックス・モニカは 3 人とも 3。ワット＝女性に行くがモテない（品よく慌てる形）、
   // レックス＝強引に迫る、モニカ＝自分から男に行く。ランスはふつうにモテて二股・三股
   npc_24_watt: 3, npc_25_rex: 3, npc_26_monica: 3,
+  // 2 周目の 4 人は恋人にならない（2026-12-23 仮の決め）
+  npc_21_noir: 0, npc_22_niveal: 0, npc_02_julius: 0, npc_23_sebastian: 0,
   npc_04_mido: 3, npc_07_tachibana: 2, npc_10_kujo: 1, npc_06_kiryu: 2, npc_08_dojima: 1, npc_02_kanzaki: 0, npc_12_kuze: 0,
 };
 /** 男性に壁を作る人（主人公が男性の時、ほめ言葉が逆効果） */

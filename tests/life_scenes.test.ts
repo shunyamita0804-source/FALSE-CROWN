@@ -44,8 +44,8 @@ describe('データ', () => {
     for (let i = 0; i < POOL_IDS.length; i++) for (let j = i + 1; j < POOL_IDS.length; j++) expect(pairs.has([POOL_IDS[i], POOL_IDS[j]].sort().join(':')), `${POOL_IDS[i]}:${POOL_IDS[j]}`).toBe(true);
     // 2026-12-16 の色恋と共同生活の出来事（life_scenes_1216.json）は別に数える
     const extra = new Set(EXTRA_SCENES.pairs.map((sc) => sc.id));
-    expect(PAIR_SCENES.filter((sc) => !extra.has(sc.id) && sc.members && sc.members.every((n) => POOL_IDS.includes(n))).length).toBe(12);
-    expect(POOL_IDS.length).toBe(18); // 2026-12-17 ワット・レックス・モニカを足した（3 人の 2 人組も上で確かめている）
+    expect(PAIR_SCENES.filter((sc) => !extra.has(sc.id) && sc.members && sc.members.every((n) => POOL_IDS.includes(n))).length).toBe(17); // 2026-12-23 2 周目の人が入る 3 人の出来事 5 つを足した
+    expect(POOL_IDS.length).toBe(22); // 2026-12-23 2 周目の 4 人。 2026-12-17 ワット・レックス・モニカを足した（3 人の 2 人組も上で確かめている）
   });
 
   it('台本の形：話し手は出る人か地の文、表情は 8 種、選択肢は 2〜3 個、友好度は -3〜+3 で出る人だけ', () => {

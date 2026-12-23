@@ -256,9 +256,9 @@ describe('奈落棟の脱獄', () => {
 
 describe('脱獄の NPC の台詞（data/escape_lines.json）', () => {
   const KEYS: EscLineKey[] = ['lookYes', 'lookNo', 'lookTattle', 'lookDone', 'wake', 'mateYes', 'mateNo', 'lift', 'shareOk', 'shareGrudge', 'victim'];
-  it('抽選の候補 18 人すべてに、全部の場面の台詞がある', () => {
+  it('抽選の候補 22 人すべてに、全部の場面の台詞がある', () => {
     const table = ESC_LINES as unknown as Record<string, Record<string, string[]>>;
-    expect(POOL_NPCS.length).toBe(18);
+    expect(POOL_NPCS.length).toBe(22); // 2026-12-23 2 周目の 4 人を足した
     for (const n of POOL_NPCS) for (const k of KEYS) {
       expect(table[n.id]?.[k]?.length, `${n.id}:${k}`).toBeGreaterThan(0);
       expect(escLines(n.id, k)).toEqual(table[n.id][k]);

@@ -192,7 +192,7 @@ async function futurePart(x: Stage): Promise<void> {
     if (!st.skipped) await x.phone([{ s: 'mate', t: END_MATES[plan.lover]!.lover!.msg, ph: 1 }], plan.lover);
   }
   if (plan.mate!.as === 'lover') Sound.bgm('end_lover', 2200);
-  await x.scene({ cg: last.cg, lines: last.lines }, 1900);
+  await x.scene(last, 1900);
 }
 
 /** 結末を流す。'again' は「選ぶ前に戻る」（トゥルー・アナザーだけ） */
@@ -207,7 +207,7 @@ export async function storyEnding(id: string): Promise<'title' | 'again'> {
     const B = END_HERO.base;
     const lost = plan.kind === 'mateWon' ? job.mate : job.lost;
     const last = mateScene(plan);
-    await load([picOf(won ? B.award : B.car), picOf(B.leave), picOf(won ? job.win : lost), picOf(job.mate), last?.cg ?? ''], ['phone', 'news', 'notice', 'bubble_you', 'bubble_me', 'years', titleArt(plan)]);
+    await load([picOf(won ? B.award : B.car), picOf(B.leave), picOf(won ? job.win : lost), picOf(job.mate), last ? picOf(last) : ''], ['phone', 'news', 'notice', 'bubble_you', 'bubble_me', 'years', titleArt(plan)]);
     if (won) {
       await awardPart(x);
       Sound.bgm('end_leave', 1600);
@@ -287,7 +287,7 @@ async function trueFuture(s: GameState, plan: EndingPlan, id: string): Promise<'
     }
     const B = END_HERO.base;
     const gate = gatePeople(s);
-    await load(['end_t3', 'end_t4', x.picOf(B.leave), x.picOf(x.job.win), mateScene(plan)?.cg ?? ''], ['phone', 'bubble_you', 'years', 'title_1']);
+    await load(['end_t3', 'end_t4', x.picOf(B.leave), x.picOf(x.job.win), x.picOf(mateScene(plan) ?? {})], ['phone', 'bubble_you', 'years', 'title_1']);
     Sound.bgm('end_leave', 1600);
     x.setPic('end_t3');
     await fade(false, 900);
