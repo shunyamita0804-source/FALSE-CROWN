@@ -1667,6 +1667,21 @@
   "fh.say.askSecret": [
    "手の内は明かさん"
   ],
+  "fh.say.greet": [
+   "相手はもう決めたのかね"
+  ],
+  "fh.say.greetMate": [
+   "今回の相手だな。遠慮はせんぞ"
+  ],
+  "fh.say.greetBusy": [
+   "私の相手は、もう決まっている"
+  ],
+  "fh.say.greetTaken": [
+   "相手は決まったようだな"
+  ],
+  "fh.say.greetOut": [
+   "私はもう上がった。高みの見物だ"
+  ],
   "fh.say.heard": [
    "{c}か。覚えておこう"
   ],

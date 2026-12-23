@@ -350,6 +350,21 @@
   "fh.say.askSecret": [
    "それは言えないわ"
   ],
+  "fh.say.greet": [
+   "お相手は、もうお決まり？"
+  ],
+  "fh.say.greetMate": [
+   "今回のお相手ね。どうぞよろしく"
+  ],
+  "fh.say.greetBusy": [
+   "ごめんなさい、私のお相手はもう決まっているの"
+  ],
+  "fh.say.greetTaken": [
+   "そう。お相手が決まったのね"
+  ],
+  "fh.say.greetOut": [
+   "私はもう上がったわ。静かに見ているの"
+  ],
   "fh.say.heard": [
    "{c}ね。覚えたわ"
   ],

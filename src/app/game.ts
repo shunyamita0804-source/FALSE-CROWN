@@ -39,7 +39,7 @@ import { medalIssued, npcRescuePromises } from '../core/rescue';
 import { diceTableScreen, pushupScreen, subGamesScreen } from '../ui/subhub';
 import { hiddenInspect, resumeHiddenRun } from '../ui/hiddenhub';
 import { HOLD, HOLD_ID, type HoldState } from '../matches/hold';
-import { applyMainResult, applyPrisonResult, championEnding, endDay, gatherAt, isFinalDay, mainMatchId, moveToHouses, prisonMatchId, returnToMainVenue, returnToPrisonVenue, startMorning } from '../core/tournament';
+import { applyMainResult, noteFell, applyPrisonResult, championEnding, endDay, gatherAt, isFinalDay, mainMatchId, moveToHouses, prisonMatchId, returnToMainVenue, returnToPrisonVenue, startMorning } from '../core/tournament';
 import { CONFIG, scheduleFor } from '../data/config';
 import { escBed, escTick, escCurfew, escDinner, escEntered, escInspect, escMorningScene, escSoap, escSync } from './escape';
 import { escapeMorning, type EscMorning } from '../story/escape';
@@ -1644,6 +1644,7 @@ async function step(s: GameState): Promise<boolean> {
       consumePledges(s, slot.players);
       s.strategy = undefined;
       const res = applyMainResult(s, ranking, scores);
+      if (id === 'cbank') noteFell(s, (slot.state as { fallen?: CharId[] }).fallen ?? []);
       s.match = null;
       s.flags.lastNotes = JSON.stringify(notes);
       s.flags.lastRewards = JSON.stringify(res.rewards);

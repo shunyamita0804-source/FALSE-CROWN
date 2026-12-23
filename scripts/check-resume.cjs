@@ -89,7 +89,7 @@ const drive = (page) => page.evaluate(async () => {
 const cont = async (page) => {
   for (let i = 0; i < 60; i++) {
     const b = page.getByRole('button', { name: 'つづきから', exact: true });
-    if (await b.count()) { await b.tap({ timeout: 2000 }).catch(() => {}); return true; }
+    if (await b.count() && await b.tap({ timeout: 2000 }).then(() => true, () => false)) return true; // 押せなかった時（混んでいて時間切れ）は押し直す。押せたのに始まらないのは、呼んだ側で失敗にする
     if (i % 3 === 2) await page.touchscreen.tap(400, 200).catch(() => {});
     await page.waitForTimeout(300);
   }

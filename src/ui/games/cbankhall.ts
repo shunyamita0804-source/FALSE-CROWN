@@ -44,7 +44,8 @@ export function createCbkHall(env: { clock: CbkClock; gender: 'm' | 'f'; players
     const el = h('div', { class: `cbk-seat${s.r ? ' r' : ''}${me ? ' me' : ''}`, style: `left:${s.x}px;top:${s.y}px;width:${s.w}px;height:${H}px;z-index:${me ? 40 : 10 + Math.round((s.y + H) / 20)}` },
       me ? null : h('img', { class: 'ch', src: url('cbank/ch_l'), alt: '' }), h('img', { class: 'ps', src: url(`cbank/seat/${charFolder(p, env.gender)}`) || url('cbank/seat/hero_m'), alt: '' }), me ? h('img', { class: 'cb', src: url('cbank/ch_b'), alt: '' }) : null);
     const plate = h('div', { class: `cbk-plate${me ? ' me' : ''}`, style: `left:${s.px}px;top:${s.py}px` });
-    const v = h('u', { class: 'cbk-vote', style: `left:${s.x + s.w / 2}px;top:${s.y - (me ? 4 : 6)}px` }); v.hidden = true;
+    // 票の札：頭の上だと奥の席（レオン・マレーネの場所）で大画面の文を隠していたので、名札の横の卓の上に出す
+    const v = h('u', { class: 'cbk-vote', style: me ? `left:${s.x + s.w / 2}px;top:${s.y - 4}px` : `left:${s.r ? 500 : 354}px;top:${s.py - 11}px` }); v.hidden = true;
     seats.set(p, el); plates.set(p, plate); votes.set(p, v); nodes.push(el, plate, v);
   }
   const pic = h('div'), fx = h('b'), walker = h('div', { class: 'cbk-walker' }, h('span'), pic, fx); walker.hidden = true;

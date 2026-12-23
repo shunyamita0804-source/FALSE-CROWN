@@ -10,7 +10,7 @@ import { fillLine, toStory } from './life';
 import { choose, toast } from '../ui/dom';
 import { notify } from '../core/bonds';
 import { shortName } from '../core/state';
-import { TALK_EVENTS, applyTalk, choicesOf, currentTalk, doErrand, errandFor, evLines, fillTalk, prisonBackHit, rumorHit, type TalkResult } from '../core/talkEvents';
+import { TALK_EVENTS, applyTalk, dayWord, choicesOf, currentTalk, doErrand, errandFor, evLines, fillTalk, prisonBackHit, rumorHit, type TalkResult } from '../core/talkEvents';
 import type { NpcId } from '../data/characters';
 import { playBirthdayAsk } from './birthday';
 
@@ -61,7 +61,7 @@ function tell(r: TalkResult, npc: NpcId): void {
   for (const n of r.notes) {
     if (n.startsWith('pledge:')) {
       const who = n.slice(7) as NpcId;
-      const text = `${shortName(s, who)}と、明日の競技で組む約束をした（手帳に記録）`;
+      const text = dayWord(s, `${shortName(s, who)}と、明日の競技で組む約束をした（手帳に記録）`);
       toast(text, 'good', 3000);
       notify(s, { kind: 'report', title: '約束', text, from: who, people: [who] });
     } else if (n === 'foes') {

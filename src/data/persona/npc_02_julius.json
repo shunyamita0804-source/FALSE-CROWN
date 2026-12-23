@@ -350,6 +350,21 @@
   "fh.say.askSecret": [
    "……言わない"
   ],
+  "fh.say.greet": [
+   "……相手は、もう決めたか"
+  ],
+  "fh.say.greetMate": [
+   "……今回の相手か。よろしく頼む"
+  ],
+  "fh.say.greetBusy": [
+   "……すまない。相手は、もう決まっている"
+  ],
+  "fh.say.greetTaken": [
+   "……決まったようだな"
+  ],
+  "fh.say.greetOut": [
+   "……もう上がった。見ているだけだ"
+  ],
   "fh.say.heard": [
    "{c}か。……聞いた"
   ],

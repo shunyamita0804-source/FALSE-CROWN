@@ -168,10 +168,20 @@ export function errandLine(key: string, npc: CharId): string {
   return typeof v === 'string' ? v : toneOf(v as Row, npc);
 }
 
+/**
+ * 朝に起きた会話イベントでは、「明日」を「今日」にする。台詞は「次のクラウン・マッチ」の話で、夜に話す前提で書いてあるが、
+ * その日の出来事は朝に決まる事が多く、昼に競技があるのに「明日、組もう」と言っていた（2026-12-24 DAY8 の朝）。
+ * 「明日の朝、もう一回聞く」は「後で」に、返すのが次の日と決まっている貸し借りと「明日も」はそのまま
+ */
+export function dayWord(s: GameState, text: string): string {
+  if (s.phase !== 'morning' || !text.includes('明日')) return text;
+  return text.split(/(?<=[。！？\n])/).map((x) => (/返す/.test(x) ? x : x.replace(/明日の朝に?/g, '後で').replace(/明日(?!も)/g, '今日'))).join('');
+}
+
 /** {target} などを名前に置き換える */
 export function fillTalk(s: GameState, text: string, p: Partial<TalkPlan> & { speaker?: CharId; a?: CharId; b?: CharId; foes?: string }): string {
   const nm = (id?: CharId) => (id ? (id === 'hero' ? s.hero.name : shortName(s, id)) : '');
-  return heroAlt(text)
+  return dayWord(s, heroAlt(text))
     .replace(/\{target\}/g, nm(p.target)).replace(/\{target2\}/g, nm(p.target2)).replace(/\{third\}/g, nm(p.third))
     .replace(/\{teller\}/g, nm(p.teller)).replace(/\{speaker\}/g, nm(p.speaker ?? p.npc)).replace(/\{a\}/g, nm(p.a)).replace(/\{b\}/g, nm(p.b))
     .replace(/\{foes\}/g, p.foes ?? '');
@@ -215,6 +225,8 @@ export function candidateFor(s: GameState, id: string, npc: NpcId): TalkCand | n
   const n = rk.length;
   const heroTop = n > 0 && rk[0] === 'hero';
   const like = (x: CharId) => rel(s, npc, x).like;
+  // 奈落マッチの前の奈落棟では、「明日、組もう・狙おう・助けよう」の話を持ちかけない：今夜この中のだれかが消えるのに合わない
+  if (['calc_top', 'calc_join', 'calc_low', 'calc_pact'].includes(id) && s.actors.hero.house === 'prison' && (s.phase === 'house' || s.phase === 'gatherPrison')) return null;
   switch (id) {
     case 'calc_top': {
       if (!n || heroTop) return null;
