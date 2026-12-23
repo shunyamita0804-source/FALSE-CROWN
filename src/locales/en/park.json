@@ -294,7 +294,7 @@
   "park.why3": "You already talked {n} times with {name} this round",
   "park.why.all": "Already asked this round",
   "park.why.hint": "No new hint to ask about",
-  "park.tell.title": "What do you tell {name} about the {i}?",
+  "park.tell.title": "What do you say about the {i}?",
   "park.tell.note": "They cannot tell whether you are honest.",
   "park.tell.true": "The truth",
   "park.tell.hint": "Pass on your hint as it is",

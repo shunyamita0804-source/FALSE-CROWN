@@ -290,3 +290,8 @@ html[data-ui-assets~="button/primary_normal"] .park-st .c.g{background:none;bord
 .park-slide .park-near b { font-size: 19px; line-height: 24px; }
 .park-slide .park-near .park-ic { position: absolute; left: 13px; top: 3px; width: 36px; height: 36px; }
 .park-done { display: grid; place-items: center; height: 100%; }
+
+/* 重ねる板：×と重ならないように、見出しと札の右をあける */
+.park-layer .park-st .ov { background: none; }
+.park-layer .rec .tb { margin-right: 40px; }
+.park-layer .cellp p, .park-layer .pick h3 { padding: 0 34px; }

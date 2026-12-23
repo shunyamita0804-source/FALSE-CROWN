@@ -145,13 +145,17 @@ const STANDS = [{ x: 8, y: 8, dir: 'down' }, { x: 12, y: 9, dir: 'left' }, { x: 
       }
       if (w.phase === 'talk') {
         if (!s.hall) { await page.waitForTimeout(200); continue; }
-        if (s.top && s.top !== 'hallPanel') { await leaveTalk(); continue; }
+        const wk = w.want && `want${w.want.gripe ? 'G' : 'A'}`;
+        if (s.top && s.top !== 'hallPanel' && !(wk && !seen[wk])) { await leaveTalk(); continue; }
         const ids = await page.evaluate(() => window.__fc.G.state.match.state.players.filter((p) => p !== 'hero'));
         if (!seen.talk) {
           seen.talk = 1;
+          // 相手から話しかけてきていたら先に終える（この段は、こちらから話しかける4つの札を見る）
+          await page.evaluate(() => { window.__fc.G.state.match.state.want = null; });
+          await leaveTalk();
           await page.evaluate(() => { for (let k = 0; k < 40; k++) window.__fc.G.tick(100); });
-          await page.waitForTimeout(600); await shot('talk_hall');
-          for (const [i, re, name] of [[0, /何をどこに置いたか全部聞く$/, 'all'], [1, /物を1つ選んで場所を聞く$/, 'item'], [2, /届いたヒントを聞く$/, 'hint'], [3, /こちらから教える$/, 'tell']]) {
+          await page.waitForTimeout(2600); await shot('talk_hall');
+          for (const [i, re, name] of [[0, /全部の場所を聞く$/, 'all'], [1, /物を選んで聞く$/, 'item'], [2, /ヒントを聞く$/, 'hint'], [3, /場所を教える$/, 'tell']]) {
             await page.evaluate(() => { window.__fc.G.state.match.stageLeft = 80_000; window.__fc.G.state.match.state.want = null; });
             await talkTo(ids[i]);
             if (i === 0) { await shot('talk_menu'); }
@@ -167,17 +171,17 @@ const STANDS = [{ x: 8, y: 8, dir: 'down' }, { x: 12, y: 9, dir: 'left' }, { x: 
           }
           const x = await snap();
           check('聞いた話が端末に残る', x.park.heard >= 0);
-        } else if (w.want && !seen[`want${w.want.gripe ? 'G' : 'A'}`]) {
-          seen[`want${w.want.gripe ? 'G' : 'A'}`] = 1;
+        } else if (wk && !seen[wk]) {
+          seen[wk] = 1;
           await page.evaluate(() => { window.__fc.G.state.match.stageLeft = 80_000; });
-          await talkTo(w.want.who); await shot(w.want.gripe ? 'want_gripe' : 'want_ask');
+          if (!s.top) await talkTo(w.want.who); await shot(w.want.gripe ? 'want_gripe' : 'want_ask');
           await page.touchscreen.tap(300, 330); await page.waitForTimeout(700); await shot('want_choice');
           check('相手から来た話に答えられる', await tapBtn(w.want.gripe ? /勝負だからね/ : /言えない、と断る|番|奥|入口/));
           await page.waitForTimeout(500);
           await leaveTalk();
         }
         if ((await snap()).park?.phase !== 'talk') continue;
-        if (!seen.seat) { seen.seat = 1; const p = await page.evaluate(() => window.__fc.G.state.match.state.pub.r); check('「席に戻る」を押せる', await tapBtn(/^席に戻る$/)); await page.evaluate(() => { for (let k = 0; k < 200; k++) window.__fc.G.tick(100); }); for (let i = 0; i < 20; i++) { const q = await snap(); if (q.park.r > p) break; await page.waitForTimeout(300); } const q = await snap(); check('歩いて席に着くと次のラウンドへ', q.park.r === p + 1, JSON.stringify(q.park)); }
+        if (!seen.seat) { seen.seat = 1; const p = await page.evaluate(() => window.__fc.G.state.match.state.pub.r); await page.evaluate(() => { window.__fc.G.state.match.state.want = null; }); await leaveTalk(); check('「席に戻る」を押せる', await tapBtn(/^席に戻る$/)); await page.evaluate(() => { for (let k = 0; k < 200; k++) window.__fc.G.tick(100); }); for (let i = 0; i < 20; i++) { const q = await snap(); if (q.park.r > p) break; await page.waitForTimeout(300); } const q = await snap(); check('歩いて席に着くと次のラウンドへ', q.park.r === p + 1, JSON.stringify(q.park)); }
         else await page.evaluate(() => { const m = window.__fc.G.state.match; if (m.state.phase === 'talk') m.stageLeft = 100; });
         await page.waitForTimeout(500);
         continue;

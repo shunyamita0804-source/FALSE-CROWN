@@ -15,7 +15,7 @@ import type { CharId, NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import {
   PARK, PARK_CONF, PARK_ITEM, parkFancy, parkKnow, parkMood, parkTellSay, parkUntold,
-  type ParkItemId, type ParkMove, type ParkSay, type ParkState, type ParkView,
+  type ParkItemId, type ParkMove, type ParkSay, type ParkState, type ParkView, type ParkWant,
 } from '../../matches/park';
 import { Rng } from '../../core/rng';
 import { wpAtStand, wpStandOf } from '../../matches/wp_podium';
@@ -118,7 +118,7 @@ export function parkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (d <= 1 && !a.step) {
       a.path = [];
       a.pos.dir = dirTo(a.pos.x, a.pos.y, b.x, b.y);
-      if (!met.has(id)) { met.add(id); m.until = Math.min(m.until, s.simTime + CHAT_MS); bubble(id, t('park.note.chat'), 2600); }
+      if (!met.has(id)) { met.add(id); m.until = Math.min(m.until, s.simTime + CHAT_MS); if (npcs.indexOf(id) < npcs.indexOf(m.to)) bubble(id, t('park.note.chat'), 2600); }
     // 片方だけが歩く（2人が同時に寄ると、すれ違い続ける）
     } else if (npcs.indexOf(id) < npcs.indexOf(m.to)) walkNear(id, b);
   };
@@ -204,7 +204,7 @@ export function parkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (asked) opts.push({ label: t('park.tell.refuse'), value: { k: 'no' } });
     const cancel: Pick_ = { k: 'cancel' };
     if (!asked) opts.push({ label: t('common.cancel'), value: cancel });
-    const x = await choose<Pick_>(t('park.tell.title', { name: nm(npc), i }), t('park.tell.note'), opts, { pauses: false, cancel: asked ? opts[opts.length - 1].value : cancel });
+    const x = await choose<Pick_>(t('park.tell.title', { i }), t('park.tell.note', { name: nm(npc) }), opts, { pauses: false, cancel: asked ? opts[opts.length - 1].value : cancel });
     if (!live() || x.k === 'cancel') return;
     if (x.k === 'no' || x.k === 'unknown') { send({ t: 'refuse', to, soft: x.k === 'unknown' }); api.say(tn('park.say.ref', npc), 'think'); return; }
     let m: ParkMove;
@@ -235,7 +235,7 @@ export function parkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const talk = (npc: NpcId): HallCommand[] => {
     if (!talking()) return [];
     // 相手から用がある時は、先にそれを聞く
-    if (st().want?.who === npc) return [{ label: t('park.cmd.listen'), icon: 'cmd_chat', run: (api) => opening(npc, api) }];
+    if (st().want?.who === npc) return opened ? [] : [{ label: t('park.cmd.listen'), icon: 'cmd_chat', run: (api) => opening(npc, api) }];
     const none = left(npc) <= 0, why = none ? t('park.why3', { name: nm(npc), n: P.asks }) : undefined, seatOf = st().seats[npc]!;
     const cmd = (label: string, ok: boolean, no: string | undefined, run: (api: HallTalkApi) => void | Promise<void>): HallCommand => ({ label, icon: 'cmd_chat', disabled: none || !ok, hint: why ?? (ok ? undefined : no), run });
     const out = [
@@ -248,9 +248,17 @@ export function parkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     return out;
   };
   /** 相手から来た時：聞いた話が外れた、という文句か、置き場所の相談 */
+  let opened = false;
+  // 自分から話しかけるのは1つの用件に1回だけ（×で閉じた後にすぐ開き直さない。話しかければ「話を聞く」で聞ける）
+  let called: ParkWant | null = null;
   const opening = async (npc: NpcId, api: HallTalkApi) => {
     const w = st().want;
-    if (w?.who !== npc || !talking()) return;
+    if (w?.who !== npc || !talking() || opened) return;
+    opened = true;
+    called = w;
+    try { await hear(npc, w, api); } finally { opened = false; }
+  };
+  const hear = async (npc: NpcId, w: ParkWant, api: HallTalkApi) => {
     if (w.gripe) {
       const a = saidOf(w.gripe);
       api.say(tn('park.say.gripe', npc, { i: itemShort(a.it!) }), 'wary');
@@ -304,7 +312,7 @@ export function parkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     fieldAct: () => (live() && !st().ready.hero && heroAt() ? { act: t(prep ? 'park.act.start' : 'park.act.seat'), prompt: t(prep ? 'park.act.startPrompt' : 'park.act.seatPrompt'), run: seat } : null),
     notes: () => [t(prep ? 'park.note.prep' : 'park.note.talk'), ...news].slice(-4),
     move,
-    approach: (ex = []) => { const w = st().want; return w && talking() && w.who !== 'hero' && !ex.includes(w.who as NpcId) && nearHero(w.who, 3) ? (w.who as NpcId) : null; },
+    approach: (ex = []) => { const w = st().want; return w && w !== called && talking() && w.who !== 'hero' && !ex.includes(w.who as NpcId) && nearHero(w.who, 3) ? (w.who as NpcId) : null; },
     wants: (npc) => talking() && st().want?.who === npc,
     autoTalk: true,
     greet,

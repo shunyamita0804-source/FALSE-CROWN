@@ -1,11 +1,12 @@
 // DAY8 を本編の流れで 1 日通す（2026-12-21 本人「すべて本編に組み込んで公開」）：
-// 開発者メニュー「DAY8 の朝（生活棟）」（DAY1〜7 は自動対戦）→ 朝 → 合流 → ワード・ファントム（説明・演台へ歩く・全10問）
+// 開発者メニュー「DAY8 の朝（生活棟）」（DAY1〜7 は自動対戦）→ 朝 → 合流 → クラウン・パーク（説明・演台へ歩く・全12ラウンド）
 // → 結果 → 奈落マッチ（主人公が奈落棟なら主人公も CPU と同じ考え方で指す）→ 夜 → 消灯 → 眠る → 「DAY8 終了・現在はここまでです」。
 // 主人公の手は __fcAuto（CPU と同じ考え方）で出し、待つだけの時間は早める。Playwright の iPhone 横画面相当（実機ではない）。
 //   npm run build の後  IPHONE=1 sh scripts/with-preview.sh node scripts/check-day8.cjs [写真の保存先]
 const { chromium } = require('playwright');
 const fs = require('node:fs');
 const { newPhoneContext } = require('./iphone.cjs');
+// 演台の立つマス（matches/park.ts も同じ演台を使う）
 const STANDS = [{ x: 8, y: 8, dir: 'down' }, { x: 12, y: 9, dir: 'left' }, { x: 11, y: 12, dir: 'up' }, { x: 5, y: 12, dir: 'up' }, { x: 4, y: 9, dir: 'right' }];
 (async () => {
   const out = process.argv[2];
@@ -45,7 +46,7 @@ const STANDS = [{ x: 8, y: 8, dir: 'down' }, { x: 12, y: 9, dir: 'left' }, { x: 
       if (!seen.has(st.phase)) { seen.add(st.phase); if (process.env.DEBUG) console.log('phase', i, JSON.stringify(st)); }
       if (key !== last) { last = key; if (!shots.has(st.phase)) { shots.add(st.phase); await page.waitForTimeout(400); await shot(st.phase); } }
       // 演台へ歩く時間（説明の後）：NPC が着くまで進め、主人公も自分の演台の後ろで「演台に立つ」
-      if (st.phase === 'rules' && st.hall && st.match?.id === 'wp' && !stood) {
+      if (st.phase === 'rules' && st.hall && st.match?.id === 'park' && !stood) {
         await page.evaluate((S) => { const G = window.__fc.G, s = G.state, w = s.match.state; for (let k = 0; k < 600; k++) { if (w.order.every((p, i) => p === 'hero' || (s.actors[p].pos.x === S[i].x && s.actors[p].pos.y === S[i].y && !s.actors[p].step))) break; G.tick(100); } const i = w.order.indexOf('hero'), sp = S[i], h = s.actors.hero; h.pos = { room: 'main_arena', x: sp.x, y: sp.y, dir: sp.dir }; h.path = []; h.route = []; h.step = undefined; }, STANDS);
         await page.waitForTimeout(500);
         await shot('stands');
@@ -84,7 +85,7 @@ const STANDS = [{ x: 8, y: 8, dir: 'down' }, { x: 12, y: 9, dir: 'left' }, { x: 
     await shot('limit');
     const ph = [...seen];
     check('朝 → 合流 → 説明 → 競技 → 奈落 → 夜 → 消灯 を通る', ['morning', 'gather', 'rules', 'main', 'night', 'curfew'].every((p) => ph.includes(p)) && ph.some((p) => /prison|watch/.test(p)), ph.join(' > '));
-    check('DAY8 のメインはワード・ファントム（5 人）、奈落 2 人・脱落 1 人（残り 4 人）', !!final && final.lineup === 'wp' && final.mainN === 5 && final.prisonN === 2 && final.alive === 4, JSON.stringify(final));
+    check('DAY8 のメインはクラウン・パーク（5 人）、奈落 2 人・脱落 1 人（残り 4 人）', !!final && final.lineup === 'park' && final.mainN === 5 && final.prisonN === 2 && final.alive === 4, JSON.stringify(final));
     check('DAY8 の消灯の後に「DAY8 終了・現在はここまでです」', !!limit && limit.day === 8 && /DAY8 終了/.test(limit.txt) && /現在はここまでです/.test(limit.txt) && /DAY9 から先/.test(limit.txt), JSON.stringify(limit).slice(0, 300));
     check('画面のエラーが無い', !errors.length, errors.slice(0, 3).join(' | '));
     await page.context().close();
