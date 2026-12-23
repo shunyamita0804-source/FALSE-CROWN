@@ -35,7 +35,6 @@ describe('私物の台詞', () => {
       }
       all.push(...Object.values(p.say));
       expect(LOOK_ITEMS).toContain(p.info.item);
-      expect(p.info.text).not.toMatch(/\{/);
     }
     // 使い回しが無い（人ごと・物ごと）
     expect(all.filter((x, i) => all.indexOf(x) !== i)).toEqual([]);
@@ -93,6 +92,7 @@ describe('調べた時の反応', () => {
       expect(lookLearn(s, id, p.info.item)).toBe(true);
       expect(lookLearn(s, id, p.info.item)).toBe(false);
       expect(s.infos[`roomLook:${id}`]).toMatchObject({ kind: 'fact', truth: true, about: [id] });
+      expect(s.infos[`roomLook:${id}`].text).not.toMatch(/\{/);
       expect(s.actors.hero.knows[`roomLook:${id}`]).toBeTruthy();
     }
   });

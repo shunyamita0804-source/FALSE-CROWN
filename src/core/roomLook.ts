@@ -6,7 +6,8 @@
  * 文は data/room_look.json（声なし）。画面の流れは app/roomLook.ts。
  */
 import data from '../data/room_look.json';
-import type { NpcId } from '../data/characters';
+import { fillNames, type NpcId } from '../data/characters';
+import { lineText } from '../i18n/data';
 import { friendOf } from './friendship';
 import { lifeFriend } from './life';
 import { addInfo, learn } from './state';
@@ -46,7 +47,7 @@ export function lookLearn(s: GameState, npc: NpcId, item: LookItem): boolean {
   const i = lookPerson(npc)?.info;
   if (!i || i.item !== item) return false;
   const id = `roomLook:${npc}`;
-  if (!s.infos[id]) addInfo(s, { id, kind: 'fact', text: i.text, truth: true, about: [npc], source: 'hero', value: 2, tags: ['secret', 'room'] });
+  if (!s.infos[id]) addInfo(s, { id, kind: 'fact', text: fillNames(lineText(i.text)), truth: true, about: [npc], source: 'hero', value: 2, tags: ['secret', 'room'] });
   return learn(s, 'hero', id, 'self', 1);
 }
 
