@@ -47,6 +47,7 @@ jobs:
           sed -i '' "s#</head>#<script>window.__probeBgm='$BGM';window.__probeVoice='$VOICE'</script><script defer src=\"ios-probe.js\"></script></head>#" ios/App/App/public/index.html
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build build | tail -40
       - name: 起動して、終了させて、もう一度起動する
+        timeout-minutes: 25
         run: bash scripts/ios-simulator.sh
       - uses: actions/upload-artifact@v4
         if: always()

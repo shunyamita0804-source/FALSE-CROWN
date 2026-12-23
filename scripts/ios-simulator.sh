@@ -4,22 +4,34 @@ set -eu
 ID=com.example.falsecrown
 OUT=ios-check
 mkdir -p "$OUT"
-DEV=$(xcrun simctl list devices available -j | python3 -c "
+# 決めた秒数で打ち切る（Mac には timeout が無い）。シミュレーターは時々固まる
+limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+step() { echo "$(date +%T) $*"; }
+
+# 新しい iOS の iPhone Pro から順に、立ち上がった物を使う
+DEV=
+for d in $(xcrun simctl list devices available -j | python3 -c "
 import json,sys
 d=json.load(sys.stdin)['devices']
 c=[x for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone') and 'Pro' in x['name']]
-print(c[-1]['udid'])")
-xcrun simctl boot "$DEV"
-xcrun simctl bootstatus "$DEV" -b >/dev/null
-xcrun simctl install "$DEV" build/Build/Products/Debug-iphonesimulator/App.app
-shots() { for i in $(seq 1 "$2"); do sleep "$3"; xcrun simctl io "$DEV" screenshot --type=jpeg "$OUT/$1_$(printf %02d "$i").jpg" >/dev/null 2>&1 || true; done; }
+print(*[x['udid'] for x in reversed(c)][:3])"); do
+  step "起動 $d"
+  xcrun simctl boot "$d" || true
+  if limit 480 xcrun simctl bootstatus "$d" -b >/dev/null; then DEV=$d; break; fi
+  step "立ち上がらないので次の機種へ"
+  limit 60 xcrun simctl shutdown "$d" || true
+done
+[ -n "$DEV" ]
+step "入れる"
+limit 300 xcrun simctl install "$DEV" build/Build/Products/Debug-iphonesimulator/App.app
+shots() { for i in $(seq 1 "$2"); do sleep "$3"; limit 20 xcrun simctl io "$DEV" screenshot --type=jpeg "$OUT/$1_$(printf %02d "$i").jpg" >/dev/null 2>&1 || true; done; }
 data() { xcrun simctl get_app_container "$DEV" "$ID" data; }
 
-xcrun simctl launch "$DEV" "$ID"
+step "開く"; limit 120 xcrun simctl launch "$DEV" "$ID"
 shots first 24 5
 cp -R "$(data)/Library/Application Support/SaveData" "$OUT/save_first"
 xcrun simctl terminate "$DEV" "$ID"
-xcrun simctl launch "$DEV" "$ID"
+step "開く"; limit 120 xcrun simctl launch "$DEV" "$ID"
 shots second 8 5
 cp -R "$(data)/Library/Application Support/SaveData" "$OUT/save_second"
 ls -la "$OUT/save_first" "$OUT/save_second"
