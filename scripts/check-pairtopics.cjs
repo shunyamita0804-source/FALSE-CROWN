@@ -3,6 +3,8 @@
 // npm run build の後に：sh scripts/with-preview.sh node scripts/check-pairtopics.cjs [スクリーンショットの保存先]
 const { chromium } = require('playwright');
 const { newPhoneContext, offscreen } = require('./iphone.cjs');
+// 日付を直に変えると、朝の案内などの物語が割り込むので、見た事にしておく
+const STORY = [require('../src/data/story_events.json')].flat().flatMap((x) => x.events ?? x).map((x) => x.id);
 (async () => {
   const out = process.argv[2] || null; const tag = process.env.IPHONE ? '932' : '844';
   const browser = await chromium.launch();
@@ -20,8 +22,8 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
   await page.getByRole('button', { name: '生活棟 廊下', exact: true }).tap(); await page.waitForTimeout(900);
   // ココ・リチャード・ヘレナの 3 人を、出来事と一緒に用意する
-  const setup = await page.evaluate(({ K, R }) => {
-    const { G, sim } = window.__fc; const s = G.state; s.phaseLeft = 4e5; s.day = Math.max(2, s.day);
+  const setup = await page.evaluate(({ K, R, story }) => {
+    const { G, sim } = window.__fc; const s = G.state; s.phaseLeft = 4e5; s.day = Math.max(2, s.day); s.phase = 'house'; s.flags['tour:living'] = s.flags['tour:prison'] = true; for (const x of story) if (!s.seen.includes(x)) s.seen.push(x);
     const H = Object.keys(s.actors).find((x) => ![K, R, 'hero'].includes(x) && s.actors[x].alive && !s.actors[K].knows.iR);
     for (const [id, a] of Object.entries(s.actors)) { if (id === 'hero') continue; a.talkCd = { hero: 1e15 }; a.goal = undefined; a.path = []; a.route = []; a.step = undefined; a.nextThink = 1e15; sim.placeIn(s, id, 'dining'); a.busyUntil = 1e15; s.friend[id] = 10; a.rel.hero.trust = 60; a.rel.hero.wary = 5; a.rel.hero.hostility = 0; s.flags[`jobFirst_${id}`] = true; }
     const add = (id, kind, text, about, tags, data, value = 1) => { s.infos[id] = { id, kind, text, truth: true, about, source: 'hero', day: s.day, value, tags, data }; s.actors.hero.knows[id] = { conf: 1, from: 'self', day: s.day }; };
@@ -31,10 +33,10 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     s.life.bag = [{ id: Object.keys(s.life.fridge ?? {})[0] ?? 'pudding', day: s.day }];
     const h = s.actors.hero; h.step = undefined; h.path = []; sim.placeIn(s, 'hero', 'bedroom_hero', { x: 6, y: 6 });
     return { H, bag: s.life.bag };
-  }, { K, R });
+  }, { K, R, story: STORY });
   const H = setup.H;
   console.log(JSON.stringify(setup));
-  const open = async (id) => { await page.evaluate((id) => { const { G, sim } = window.__fc; const s = G.state; for (const [x, a] of Object.entries(s.actors)) if (x !== 'hero' && a.pos.room === 'bedroom_hero') sim.placeIn(s, x, 'dining'); const a = s.actors[id]; const h = s.actors.hero; sim.placeIn(s, id, 'bedroom_hero', { x: h.pos.x + 1, y: h.pos.y }); a.busyUntil = 0; h.pos.dir = 'right'; void G.interact({ kind: 'npc', id }); }, id); await page.waitForTimeout(900); };
+  const open = async (id) => { await page.evaluate((id) => { const { G, sim } = window.__fc; const s = G.state; for (const [x, a] of Object.entries(s.actors)) if (x !== 'hero' && a.pos.room === 'bedroom_hero') sim.placeIn(s, x, 'dining'); const a = s.actors[id]; const h = s.actors.hero; sim.placeIn(s, id, 'bedroom_hero', { x: h.pos.x + 1, y: h.pos.y }); a.busyUntil = 0; h.pos.dir = 'right'; void G.interact({ kind: 'npc', id }); }, id); for (let i = 0; i < 12 && !(await page.locator('.dlg-screen').count()); i++) { await page.waitForTimeout(700); await page.evaluate((id) => { if (!document.querySelector('.dlg-screen')) window.__fc.G.interact({ kind: 'npc', id }); }, id); } await page.waitForTimeout(600); };
   const F = (id) => page.evaluate((id) => window.__fc.G.state.friend[id], id);
   const fits = async (n) => { const o = await offscreen(page, '.pt-card, .pt-way, .pt-row .btn, .pt-sub .btn, .pt-count, .talk-x, .pt-recap-ov .panel, .talk-info'); const lap = await page.evaluate(() => { const r = (q) => document.querySelector(q)?.getBoundingClientRect(); const a = r('.pt-menu'), b = r('.dlg-box'), c = r('.talk-info'), p = r('.pt-count'); const hit = (x, y) => x && y && x.width && y.width && x.left < y.right - 1 && y.left < x.right - 1 && x.top < y.bottom - 1 && y.top < x.bottom - 1; return [hit(a, b) && '並びと台詞枠', hit(a, c) && '並びと上の帯', hit(c, p) && '帯と回数', hit(a, p) && '並びと回数'].filter(Boolean); }); check(`${n}：画面の内側に収まり、重ならない`, !o.length && !lap.length, [...o, ...lap].join(' / ')); };
 
@@ -56,7 +58,8 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   const f0 = await F(K);
   await page.locator('.pt-card', { hasText: '持ち物' }).first().tap(); await page.waitForTimeout(250);
   await page.locator('.pt-way').first().tap(); await page.waitForTimeout(400);
-  await page.locator('.choose-dlg .choices button').first().tap(); await page.waitForTimeout(450);
+  // 品が 1 つだけなら、選ぶ窓は出ずにそのまま渡す
+  if (await page.locator('.choose-dlg .choices button').count()) await page.locator('.choose-dlg .choices button').first().tap(); await page.waitForTimeout(450);
   await shot('4_float');
   const fl = await txt('.fr-float'); const f1 = await F(K);
   check('差し入れの友好度が、その場で大きく出る', f1 > f0 && fl.includes(`+${f1 - f0}`), `${f0}→${f1} 「${fl}」`);

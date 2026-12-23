@@ -22,7 +22,7 @@ import nightData from '../data/night_out.json';
 import lateData from '../data/life_late.json';
 import loverData from '../data/lover.json';
 import zukanData from '../data/zukan.json';
-import { POOL_IDS, type NpcId } from '../data/characters';
+import { POOL_IDS, fillNames, type NpcId } from '../data/characters';
 
 export type ZukanKind = 'trouble' | 'request' | 'pair' | 'talk' | 'night' | 'letter' | 'lover';
 export interface ZukanEntry {
@@ -61,7 +61,7 @@ export function zukanEntries(npc: NpcId): ZukanEntry[] {
     const key = `pair:${p.fam ?? p.id}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({ key, kind: 'pair', title: Z.pairs[p.id] ?? p.title ?? '', with: m.filter((x) => x !== npc) as NpcId[] });
+    out.push({ key, kind: 'pair', title: fillNames(Z.pairs[p.id] ?? p.title ?? ''), with: m.filter((x) => x !== npc) as NpcId[] });
   }
   for (const [id, ev] of Object.entries(TALK)) {
     if (ev.lines?.[npc]) out.push({ key: `talk:${id}:${npc}`, kind: 'talk', title: ev.title ?? id });

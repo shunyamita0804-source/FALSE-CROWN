@@ -1,5 +1,5 @@
 {
- "note": "陰口の出来事（2026-12-23、案は npc_balance_1217/）。本人のいない部屋で 2 人が誰かの悪口を言い、主人公が通りかかる。形は life_scenes.json の pairs と同じで、gossip（言われている人・中身）と、選択肢の gossip（agree＝乗った／defend＝かばった）が加わる。原則の人（ダニー・エミリー・マレーネ・ココ）は言う側にならない。決まりは core/gossip.ts",
+ "note": "陰口の出来事（2026-12-23、案は npc_balance_1217/）。本人のいない部屋で 2 人が誰かの悪口を言い、主人公が通りかかる。形は life_scenes.json の pairs と同じで、gossip（言われている人・中身）と、選択肢の gossip（agree＝乗った／defend＝かばった）が加わる。原則の人は言う側にならない。決まりは core/gossip.ts",
  "pairs": [
   {
    "id": "gossip_danny",
@@ -11,8 +11,11 @@
     "game_room"
    ],
    "w": 2,
-   "title": "ダニーの陰口",
+   "title": "{short:npc_07_tachibana}の陰口",
    "minDay": 2,
+   "needs": [
+    "npc_07_tachibana"
+   ],
    "gossip": {
     "about": "npc_07_tachibana",
     "why": "売れない芸人だと笑っていた"
@@ -102,8 +105,11 @@
     "game_room"
    ],
    "w": 2,
-   "title": "マイクの陰口",
+   "title": "{short:npc_06_kiryu}の陰口",
    "minDay": 2,
+   "needs": [
+    "npc_06_kiryu"
+   ],
    "gossip": {
     "about": "npc_06_kiryu",
     "why": "口だけの子供だと笑っていた"
@@ -194,8 +200,11 @@
     "game_room"
    ],
    "w": 2,
-   "title": "フェリックスの陰口",
+   "title": "{short:npc_10_kujo}の陰口",
    "minDay": 2,
+   "needs": [
+    "npc_10_kujo"
+   ],
    "gossip": {
     "about": "npc_10_kujo",
     "why": "イカサマをしていると疑っていた"
@@ -296,8 +305,11 @@
     "game_room"
    ],
    "w": 2,
-   "title": "セリーヌの陰口",
+   "title": "{short:npc_19_celine}の陰口",
    "minDay": 2,
+   "needs": [
+    "npc_19_celine"
+   ],
    "gossip": {
     "about": "npc_19_celine",
     "why": "品がないと言っていた"
@@ -393,8 +405,11 @@
     "game_room"
    ],
    "w": 2,
-   "title": "ロザリーの陰口",
+   "title": "{short:npc_11_kisaragi}の陰口",
    "minDay": 2,
+   "needs": [
+    "npc_11_kisaragi"
+   ],
    "gossip": {
     "about": "npc_11_kisaragi",
     "why": "おばさんだと笑っていた"
@@ -495,8 +510,11 @@
     "game_room"
    ],
    "w": 2,
-   "title": "セリーヌの陰口",
+   "title": "{short:npc_19_celine}の陰口",
    "minDay": 2,
+   "needs": [
+    "npc_19_celine"
+   ],
    "gossip": {
     "about": "npc_19_celine",
     "why": "人の相手を横取りすると怒っていた"
@@ -592,8 +610,11 @@
     "game_room"
    ],
    "w": 2,
-   "title": "ユリアの陰口",
+   "title": "{short:npc_16_yulia}の陰口",
    "minDay": 2,
+   "needs": [
+    "npc_16_yulia"
+   ],
    "gossip": {
     "about": "npc_16_yulia",
     "why": "愛想がない、怖がられていると笑っていた"
@@ -689,8 +710,11 @@
     "game_room"
    ],
    "w": 2,
-   "title": "リチャードの陰口",
+   "title": "{short:npc_04_mido}の陰口",
    "minDay": 2,
+   "needs": [
+    "npc_04_mido"
+   ],
    "gossip": {
     "about": "npc_04_mido",
     "why": "人の手柄を取る男と同じだと言っていた"
@@ -786,8 +810,11 @@
     "game_room"
    ],
    "w": 2,
-   "title": "ワットの陰口",
+   "title": "{short:npc_24_watt}の陰口",
    "minDay": 2,
+   "needs": [
+    "npc_24_watt"
+   ],
    "gossip": {
     "about": "npc_24_watt",
     "why": "笑い方が気持ち悪いと言っていた"
@@ -883,8 +910,11 @@
     "game_room"
    ],
    "w": 2,
-   "title": "レオンの陰口",
+   "title": "{short:npc_02_kanzaki}の陰口",
    "minDay": 2,
+   "needs": [
+    "npc_02_kanzaki"
+   ],
    "gossip": {
     "about": "npc_02_kanzaki",
     "why": "電卓だと笑っていた"
@@ -907,7 +937,7 @@
     {
      "s": "npc_25_rex",
      "t": "ははっ、電卓か、あいつは。",
-     "e": "laugh"
+     "e": "smirk"
     },
     {
      "s": "npc_04_mido",
@@ -926,7 +956,7 @@
       {
        "s": "npc_25_rex",
        "t": "だろ！ お前、分かってんな。",
-       "e": "laugh"
+       "e": "smirk"
       },
       {
        "s": "npc_04_mido",
@@ -975,8 +1005,11 @@
     "game_room"
    ],
    "w": 2,
-   "title": "ランスの陰口",
+   "title": "{short:npc_18_lance}の陰口",
    "minDay": 2,
+   "needs": [
+    "npc_18_lance"
+   ],
    "gossip": {
     "about": "npc_18_lance",
     "why": "誰にでも同じ事を言うと話していた"
@@ -1072,8 +1105,11 @@
     "game_room"
    ],
    "w": 2,
-   "title": "エミリーの陰口",
+   "title": "{short:npc_09_asahina}の陰口",
    "minDay": 2,
+   "needs": [
+    "npc_09_asahina"
+   ],
    "gossip": {
     "about": "npc_09_asahina",
     "why": "いい子のふりをしていると言っていた"
@@ -1169,8 +1205,11 @@
     "game_room"
    ],
    "w": 2,
-   "title": "ヘレナの陰口",
+   "title": "{short:npc_15_helena}の陰口",
    "minDay": 2,
+   "needs": [
+    "npc_15_helena"
+   ],
    "gossip": {
     "about": "npc_15_helena",
     "why": "口うるさいと悪く言っていた"
@@ -1212,7 +1251,7 @@
       {
        "s": "npc_25_rex",
        "t": "ほらな！ みんな思ってんだよ。",
-       "e": "laugh"
+       "e": "smirk"
       },
       {
        "s": "npc_18_lance",
@@ -1261,8 +1300,11 @@
     "game_room"
    ],
    "w": 2,
-   "title": "マレーネの陰口",
+   "title": "{short:npc_20_marlene}の陰口",
    "minDay": 2,
+   "needs": [
+    "npc_20_marlene"
+   ],
    "gossip": {
     "about": "npc_20_marlene",
     "why": "世話を焼いて、自分の負けから逃げていると言っていた"
@@ -1353,8 +1395,11 @@
     "game_room"
    ],
    "w": 2,
-   "title": "アレンの陰口",
+   "title": "{short:npc_17_allen}の陰口",
    "minDay": 2,
+   "needs": [
+    "npc_17_allen"
+   ],
    "gossip": {
     "about": "npc_17_allen",
     "why": "いざとなれば逃げると賭けていた"
@@ -1445,8 +1490,11 @@
     "game_room"
    ],
    "w": 2,
-   "title": "ココの陰口",
+   "title": "{short:npc_03_kurose}の陰口",
    "minDay": 2,
+   "needs": [
+    "npc_03_kurose"
+   ],
    "gossip": {
     "about": "npc_03_kurose",
     "why": "画面の中だけの人気だと言っていた"

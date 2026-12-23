@@ -368,8 +368,8 @@ export function pendingPairs(s: GameState): { scene: PairScene; a: NpcId; b: Npc
     if (sc.hero && sc.hero !== s.hero.gender) continue;
     if ((sc.minDay && s.day < sc.minDay) || (sc.maxDay && s.day > sc.maxDay)) continue;
     if (!flagsReady(s, sc)) continue;
-    // 陰口は、言われている人が同じ棟にいる時だけ。続けては起きない（中 1 日あける）
-    if (sc.gossip && (!here.has(sc.gossip.about) || s.day - Number(s.flags.gossipDay ?? -9) < 2)) continue;
+    // 陰口は続けては起きない（中 1 日あける。言われている人は needs にも書いてある）
+    if (sc.gossip && s.day - Number(s.flags.gossipDay ?? -9) < 2) continue;
     // 同じ fam は大会で 1 回。版が何本か起きられる時は、データの先の版だけ
     if (sc.fam && (fams.has(sc.fam) || c.pairsDone.includes(`fam:${sc.fam}`))) continue;
     const m = sceneMembers(sc);
