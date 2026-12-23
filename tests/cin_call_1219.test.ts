@@ -64,7 +64,7 @@ describe('インサイト：組んだ相手に教える約束の照合', () => {
   });
   it('当てた後に違う言葉を伝えたら嘘、何も伝えなければ約束破り', () => {
     const a = dealt();
-    a.s.tips.push({ q: a.s.qi, stage: a.s.stage, lane: 0, from: a.o, to: 'hero', text: 'ちがうことば' });
+    a.s.tips.push({ q: a.s.qi, stage: a.s.stage, lane: 0, from: a.o, to: 'hero', text: 'ちがうことば', sure: true });
     toReveal(a.s);
     expect(a.s.dealOut?.find((d) => d.from === a.o && d.to === 'hero')?.kind).toBe('lied');
     const b = dealt();
