@@ -146,7 +146,7 @@ for fn in sorted(glob.glob('[0-9]_*.txt')):
                         if x.startswith('@'):
                             m3=re.match(r'@(\w+)(?:<!(.+)>)?$',x)
                             R[r]={'by':m3.group(1),**({'not':[ID[y] for y in m3.group(2).split(',')]} if m3.group(2) else {})}
-                        else: R[r]={'from':[ID[y] for y in x.split(',')]}
+                        else: R[r]={'from':[ID[y] for y in x.split(',') if y!='?'],**({'opt':True} if x.endswith('?') else {})}
                     cur['roles']=R
                 elif k=='rooms':
                     for m2 in re.finditer(r'([LP])=(\S+)',v): cur['rooms'][m2.group(1)]=m2.group(2).split(',')
@@ -217,5 +217,6 @@ def deep(x):
     if isinstance(x,dict): return {(ID.get(k) or k):(deep(v)) for k,v in x.items()}
     return x
 EX=deep(EX)
+for b in EX['barks']: b['who']=re.sub(r'\{short:(\w+)\}',r'\1',b['who'])
 json.dump({'note':'揉め事と良い出来事（2026-12-23 本人）。決まりは core/drama.ts、流れは app/drama.ts。台詞の ［男|女］ は主人公の性別で替わる','ui':EX['ui'],'wait':EX['wait'],'barks':EX['barks'],'scenes':SC,'tables':TB,'after':AT,'fx':FT},open(sys.argv[1],'w',encoding='utf8'),ensure_ascii=False,indent=1)
 print(len(SC),'scenes',sum(len(s['options']) for s in SC),'options')

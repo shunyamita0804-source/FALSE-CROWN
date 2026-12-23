@@ -7,6 +7,7 @@
  * 場面の間は画面の層が時計を止める。
  */
 import { zukanSee } from './zukan';
+import { dramaHolding, dramaTick } from './drama';
 import { dueCinChat } from '../core/cin_social';
 import { G } from './game';
 import { fillLine, toStory } from './life';
@@ -87,6 +88,9 @@ const namesOf = (s: GameState, ids: NpcId[]) => (ids.length === 2 ? t('life.pair
 export function lifeSceneTick(): void {
   const s = G.state;
   if (!s || busy) return;
+  // 揉め事と良い出来事（専用の枠）・ワットの付きまとい・普段の一言（app/drama.ts）
+  dramaTick();
+  if (dramaHolding()) return;
   if (sceneTime(s)) {
     holdMourner(s);
     const tr = todaysTrouble(s, (n) => homeOf(s, n));
