@@ -6,6 +6,7 @@ import jaCheer from '../src/locales/ja/cheer.json';
 import jaLs from '../src/locales/ja/ls.json';
 import jaFh from '../src/locales/ja/fh.json';
 import jaCinCall from '../src/locales/ja/cin_call.json';
+import jaArkc from '../src/locales/ja/arkc.json';
 import jaWp from '../src/locales/ja/wp.json';
 import jaLies from '../src/locales/ja/lies.json';
 import jaPark from '../src/locales/ja/park.json';
@@ -14,7 +15,7 @@ import { tn } from '../src/npc/speech';
 import { POOL_IDS } from '../src/data/characters';
 
 // インサイトの呼び出し（2026-12-19）の元は cin_call.json。個別チャットの台詞（pm_lines.json）の元は chat.json、速報の応援（cheer_lines.json）の元は cheer.json、ラスト・サバイバル（ls_lines.json）の元は ls.json、フォールス・ハンドの元は fh.json
-const dict = { ...jaTb, ...(jaPark as Record<string, string>), ...(ja as Record<string, string>), ...(jaChat as Record<string, string>), ...(jaCheer as Record<string, string>), ...(jaLs as Record<string, string>), ...(jaFh as Record<string, string>), ...(jaCinCall as Record<string, string>), ...(jaWp as Record<string, string>), ...(jaLies as Record<string, string>) };
+const dict = { ...jaTb, ...(jaPark as Record<string, string>), ...(ja as Record<string, string>), ...(jaChat as Record<string, string>), ...(jaCheer as Record<string, string>), ...(jaLs as Record<string, string>), ...(jaFh as Record<string, string>), ...(jaCinCall as Record<string, string>), ...(jaWp as Record<string, string>), ...(jaArkc as Record<string, string>), ...(jaLies as Record<string, string>) };
 const varsOf = (s: string) => new Set([...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]));
 const isWrapped = (s: string) => s.startsWith('「') && s.endsWith('」');
 /** ui.json にまだ無い族（仕組み側で足す物）の差し込める値 */

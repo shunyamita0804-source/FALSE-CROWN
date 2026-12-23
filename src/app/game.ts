@@ -65,6 +65,7 @@ import { fastForward, isMealSeat, shareMeal, tickNpcs, type BrainEvent } from '.
 import { consumePledges, recordBetrayal, settlePlans } from '../npc/negotiation';
 import { saveCheckpoint, saveGame, saveMeta, loadMeta, type Meta } from '../save/save';
 import { recordEnding } from '../core/records';
+import { crashed, saveFailed } from './recover';
 import { stopsAfter } from '../config/playLimit';
 import { ARK_ID, ARK_KEYS, arkFlag } from '../matches/ark_places';
 import { QUEST_ID, type QuestState } from '../matches/quest';
@@ -703,7 +704,7 @@ function holdForShow(s: GameState, target: number, resume: () => void): boolean 
 
 export function save(): void {
   // 練習卓（ui/practice.ts）は大会の写しで遊ぶので、保存しない
-  if (G.state && !G.state.flags.practiceSandbox) saveGame(G.state);
+  if (G.state && !G.state.flags.practiceSandbox && !saveGame(G.state)) saveFailed();
 }
 
 export function phaseName(p: Phase): string {
@@ -1279,6 +1280,8 @@ export async function runGame(): Promise<void> {
       s0.flags.rules = 'v11';
       if (had) await alertDialog(t('v11.title'), t('v11.text'), t('common.next'));
     }
+    // 場面に入ってすぐ（まだ何も始めていない所）で閉じていたセーブも、始めの状態として控える
+    sceneFresh = !!s0 && !s0.match && !s0.gather && s0.flags.phaseKey !== `${s0.day}:${s0.phase}`;
     for (;;) {
       const s = G.state;
       if (!s) break;
@@ -1307,7 +1310,14 @@ export async function runGame(): Promise<void> {
         break;
       }
       keepScene(s);
-      const cont = await step(s);
+      let cont: boolean;
+      try {
+        cont = await step(s);
+      } catch (e) {
+        // 止まったまま何も出ないことがないよう、読み込み直し・場面の始め・タイトルを選べるようにする（app/recover.ts）
+        await crashed(s, e);
+        break;
+      }
       if (!cont) break;
     }
   } finally {

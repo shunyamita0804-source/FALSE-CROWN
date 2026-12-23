@@ -178,10 +178,14 @@ export function recordMainAftermath(s: GameState, matchName = ''): Hap[] {
       if (h) out.push(h);
     }
   }
+  // 主人公が逆転の鍵で入れ替えた後は、救われた人が奈落棟へ、落とされた主人公が生活棟へ戻っていることがある。その出来事は残さない
+  const rev = s.today.rescueDay?.reversal?.swapped;
   for (const u of s.today.rescueDay?.uses ?? []) {
-    const h = pushHap(s, { kind: 'rescued', a: u.holder, b: u.target });
+    const h = u.target === rev ? null : pushHap(s, { kind: 'rescued', a: u.holder, b: u.target });
     if (h) out.push(h);
-    if (u.swapped !== u.holder) { const w = pushHap(s, { kind: 'swapped', a: u.holder, b: u.swapped, c: u.target }); if (w) out.push(w); }
+    if (u.swapped === u.holder || (rev && u.swapped === 'hero')) continue;
+    const w = pushHap(s, { kind: 'swapped', a: u.holder, b: u.swapped, c: u.target });
+    if (w) out.push(w);
   }
   npcResolve(s);
   return out;

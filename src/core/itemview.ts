@@ -6,6 +6,7 @@
 import { CONFIG } from '../data/config';
 import type { CharId } from '../data/characters';
 import { medals } from './rescue';
+import type { ReversalKey } from './reversal';
 import type { GameState, Phase } from './types';
 
 export interface PieceEntry {
@@ -72,17 +73,23 @@ export interface MedalEntry {
   swapped?: CharId;
 }
 
-/** id の人が得た救いの鍵（新しい順）。持ち越せる。DAY 9 の結果発表の場で使わなければ失効、脱落すると失う */
+/** id の人が得た救いの鍵（新しい順）。使えるのはもらったその日だけ。日をまたいだら失効、脱落すると失う */
 export function medalsOf(state: GameState, id: CharId = 'hero'): MedalEntry[] {
   const alive = !!state.actors[id]?.alive;
   return medals(state)
     .filter((m) => m.holder === id)
     .map((m) => ({
       day: m.day,
-      status: m.status === 'used' ? 'used' : m.status === 'expired' ? 'unused' : alive ? 'held' : 'lost',
+      status: m.status === 'used' ? 'used' : m.status === 'expired' || m.day !== state.day ? 'unused' : alive ? 'held' : 'lost',
       usedDay: m.usedDay,
       target: m.target,
       swapped: m.swapped,
     }) as MedalEntry)
     .sort((a, b) => b.day - a.day);
+}
+
+/** 主人公の逆転の鍵（手に入れていなければ null）。脱落すると失う */
+export function reversalOf(state: GameState): (ReversalKey & { view: 'held' | 'used' | 'expired' | 'lost' }) | null {
+  const k = state.reversal;
+  return k ? { ...k, view: k.status === 'held' && !state.actors.hero?.alive ? 'lost' : k.status } : null;
 }
