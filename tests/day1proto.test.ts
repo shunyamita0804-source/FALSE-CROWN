@@ -236,7 +236,8 @@ describe('クラウン・ゲート', () => {
   });
 
   it('CPU だけの試行：あふれる門もあれば、白に逃げる人もいる。勝つ人は固定されない', () => {
-    const N = 40;
+    // 40 回だと 1 位の割合の揺れが大きく（本当は 3 割強でも 4 割に届く）、上限の判定が偶然で決まるため 120 回（2026-12-23）
+    const N = 120;
     const first: Record<string, number> = {};
     const gates: Record<Gate, number> = { red: 0, blue: 0, white: 0 };
     let over = 0;

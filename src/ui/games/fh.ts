@@ -15,6 +15,7 @@ import { button, choose, h, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
 import { playRanking } from './rankscene';
 import { fhRevealScene, fhVsScene, leftBefore } from './fhscene';
+import { fhSaidEl, saidBadge, saidList } from './fhsaid';
 import './fh.css';
 
 interface Local {
@@ -232,7 +233,7 @@ function revealView(v: FhView, ui: MatchUi, L: Local): Child {
   if (L.revealRound !== r.round) {
     L.revealRound = r.round;
     L.revealDone = false;
-    void fhRevealScene(v, ui.name).then(() => { if (L.revealRound !== r.round) return; L.revealDone = true; if (!ui.finished) ui.rerender(); });
+    void fhRevealScene(v, ui.name, (vv, b) => fhSaidEl(vv, b, ui)).then(() => { if (L.revealRound !== r.round) return; L.revealDone = true; if (!ui.finished) ui.rerender(); });
   }
   const flipped = !!L.revealDone;
   // めくる前は、このラウンドの前の残り枚数を見せる（今の残りを出すと、めくる前に勝ち負けが分かってしまう）
@@ -242,6 +243,7 @@ function revealView(v: FhView, ui: MatchUi, L: Local): Child {
   if (L.revealDone) {
     if (r.idle.length) after.append(h('div', { class: 'fh-idle' }, h('small', { class: 'dim' }, t('fh.idle')), r.idle.map((p) => h('span', { class: 'fh-idle-p' }, face(p, 'fh-mini'), ui.name(p)))));
     if (r.out.length) after.append(h('div', { class: 'fh-outs gold' }, t('fh.outNow', { names: r.out.map((p) => ui.name(p)).join(t('eng.listSep')) })));
+    after.append(saidList(v, r.round, mineB ? (mineB.a === me ? mineB.b : mineB.a) : null) ?? '');
   }
   const canNext = !!L.revealDone && !v.extraDue && me !== null && !v.ready[me];
   const next = me ? button(t('fh.next'), () => ui.submit({ t: 'ready' } satisfies FhMove), { kind: 'primary', disabled: !canNext, cls: 'fh-next' }) : null;
@@ -258,7 +260,7 @@ function revealView(v: FhView, ui: MatchUi, L: Local): Child {
     const opp = h('div', { class: 'fh-arena-row opp' },
       h('div', { class: 'fh-who-box' }, face(q, 'fh-big-face'), h('div', { class: 'col' }, h('b', { class: 'fh-who-name' }, ui.name(q)), h('span', { class: 'fh-left-chip' }, t('fh.leftN', { n: leftNow(q) })))),
       slotCard(qc, { down: !flipped, win: flipped && mineB.winner === q, lose: flipped && !!mineB.winner && mineB.winner !== q }),
-      h('div', { class: 'fh-opp-info' }, flipped ? h('b', { class: 'fh-gain big' }, mineB.gain[q] ? `−${mineB.gain[q]}` : '±0') : null));
+      h('div', { class: 'fh-opp-info' }, flipped ? h('b', { class: 'fh-gain big' }, mineB.gain[q] ? `−${mineB.gain[q]}` : '±0') : null, flipped ? fhSaidEl(v, mineB, ui) : null));
     const hand = v.hand;
     const mine = h('div', { class: 'fh-arena-row me' },
       h('div', { class: 'fh-who-box' }, face(me, 'fh-big-face'), h('div', { class: 'col' }, h('b', { class: 'fh-who-name' }, t('fh.me')), h('span', { class: 'fh-left-chip' }, t('fh.leftN', { n: leftNow(me) })))),

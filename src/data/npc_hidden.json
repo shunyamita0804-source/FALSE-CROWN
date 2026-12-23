@@ -112,8 +112,8 @@
       "explore": 5
     },
     "npc_03_kurose": {
-      "honesty": 7,
-      "promise": 7,
+      "honesty": 9,
+      "promise": 8,
       "scheming": 6,
       "rational": 3,
       "ambition": 3,

@@ -16,13 +16,14 @@ import type { MatchSlot } from '../../core/types';
 import type { CharId, NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { tn } from '../../npc/speech';
-import { acceptChallenge, acceptDeal, answerAsk, canChallenge, canDeal, canMeet, FH, FH_COLORS, FH_MAX_VS, FH_ROUNDS, handTotal, partnerOf, timesMet, type FhColor, type FhMove, type FhState, type FhView } from '../../matches/fh';
+import { acceptChallenge, acceptDeal, answerFull, canChallenge, canDeal, canMeet, FH, FH_COLORS, FH_MAX_VS, FH_ROUNDS, handTotal, partnerOf, timesMet, type FhColor, type FhMove, type FhState, type FhView } from '../../matches/fh';
 import { dirTo, moveActor, setPathTo, speedOf } from '../../world/sim';
 import { choose, h, toast } from '../dom';
 import { nearHero, type HallCommand, type HallHooks, type HallTalkApi } from '../hall';
 import type { MatchUi } from '../matchui';
 import { fhCard } from './fh';
 import { fhRoundScene } from './fhscene';
+import { saidHistory } from './fhsaid';
 
 /** NPC が主人公へ話しかけに来るのは、1 ラウンドにこの人数まで（歩けなくならないように） */
 const MAX_APPROACH = 3;
@@ -245,8 +246,8 @@ export function fhHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (!k || !live()) return;
     if (k === 'ask') {
       api.say(t('fh.line.ask'));
-      const ans = answerAsk(view(npc), ctxOf(npc), 'hero');
-      npcMove(npc, { t: 'claim', to: 'hero', color: ans, asked: true });
+      const { color: ans, bluff } = answerFull(view(npc), ctxOf(npc), 'hero');
+      npcMove(npc, { t: 'claim', to: 'hero', color: ans, asked: true, bluff });
       api.say(ans ? tn('fh.say.askSay', npc, { c: cn(ans) }) : tn('fh.say.askSecret', npc));
       return;
     }
@@ -346,7 +347,7 @@ export function fhHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         out.push({ who: other, text: t('fh.rec.deal', { c: cn(d.color) }), state: t(`fh.rec.${d.reply}`) });
       }
       for (const c of v.claims.filter((x) => x.round === round && x.to === 'hero')) out.push({ who: c.from, text: c.color ? t('fh.rec.said', { c: cn(c.color) }) : t('fh.rec.secret'), state: t('fh.rec.maybe') });
-      return out;
+      return [...out, ...saidHistory(v)];
     },
     murmur: (id) => {
       const v = view(id);
