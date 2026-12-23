@@ -6,7 +6,7 @@
  * - トイレ・シャワーのハプニング：異性用の扉で「それでも入る」（app/game.ts）と、中で居合わせた時（tick から checkMishap）
  * イベントの間は画面の層が時計を止める（playStory・choose はどちらも時計を止める層）。
  */
-import { beginNightVisit } from './roomLook';
+import { beginNightVisit, settleIn } from './roomLook';
 import { nightGuestStory, setNightGuest } from '../core/roomLook';
 import { recordCam } from '../core/tvshow';
 import { zukanSee } from './zukan';
@@ -242,6 +242,7 @@ export async function nightKnock(owner: NpcId, room: string, back = false): Prom
   // （前は先に部屋へ入ってから「扉が少しだけ開いて」と出ていた。2026-12-02 本人の指摘）
   const door = v.story ? Math.min(v.story.door ?? 0, v.story.pre.length) : 0;
   if (v.story && door && !back) await G.ui.playStory(toStory(v.story.pre.slice(0, door)));
+  else if (!back) toast(t('knock.yes', { name: shortName(s, owner) }), 'good', 2400);
   // 部屋へ入る（扉の前から、相手の部屋の中へ）
   await fade(true, 260, '');
   if (back) placeIn(s, 'hero', room);
@@ -261,13 +262,15 @@ export async function nightTalk(owner: NpcId, back = false): Promise<void> {
   const door = v.story ? Math.min(v.story.door ?? 0, v.story.pre.length) : 0;
   // 部屋の中で、抜け出しに誘える（2 日目から。2026-12-03 本人「個室で誘ってからがスタート」）。来てくれたら、夜の話はせずに 2 人で廊下へ
   if (!back && sneakAllowed(s) && sneakBuddyLines(owner)) {
-    const what = await choose<'talk' | 'sneak'>(t('life.nightTitle', { name: shortName(s, owner) }), t('late.roomAsk', { name: shortName(s, owner) }), [
+    const what = await choose<'talk' | 'sneak'>(t('life.nightTitle', { name: shortName(s, owner) }), t('look.roomAsk', { name: shortName(s, owner) }), [
       { label: t('late.roomTalk'), value: 'talk', kind: 'primary' },
       { label: t('late.roomSneak'), value: 'sneak' },
     ], { cancel: 'talk' });
     if (what === 'sneak' && await inviteSneak(owner)) { setNightGuest(s, null); return; }
     if (G.state !== s) return;
   }
+  // 「ベッドの上で〜を見つめていた」のように、その人の様子から始まる話：立って迎えた所から少し時間を置き、話に合う場所にいるところから始める
+  if (!back && v.story && !door && v.story.pre[0]?.s === 'narrator') await settleIn(owner, v.story.pre[0].t);
   const lines: StoryLine[] = [];
   // 出来事に応じた入り方：助けてもらった夜は礼を、約束を破られた夜は理由を聞く。身の上は出来事をきっかけに少しずつ
   // 身の上のかけら：礼・問いただしの夜、または残りが少なくなって不安な夜だけ（毎晩は明かさない）。いつもの夜の話の後に

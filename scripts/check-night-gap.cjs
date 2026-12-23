@@ -42,6 +42,9 @@ const { newPhoneContext } = require('./iphone.cjs');
   const visit = async (id, day, shot) => {
     await boot(); await reset(day, 'curfew'); await W(300);
     await knock(id); await W(1600);
+    // 扉の前のやり取りを送って部屋へ入り、主に話しかける（2026-12-23 から、入った後は歩ける）
+    for (let i = 0; i < 30; i++) { if (await page.evaluate((id) => { const { G } = window.__fc; const s = G.state; if (String(s.flags.nightIn ?? '').startsWith(`${s.day}:${id}`) && !document.querySelector('.dlg-screen')) { G.interact({ kind: 'npc', id }); return true; } return false; }, id)) break; await box(); await W(300); }
+    await W(500);
     await tap('部屋で話す'); await tap('話す');
     const seen = new Set();
     for (let i = 0; i < 30; i++) {

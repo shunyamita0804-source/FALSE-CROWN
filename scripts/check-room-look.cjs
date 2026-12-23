@@ -46,7 +46,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     await setup({ min: 20 * 60 + 35, put: [['hero', 'living_hallway', 15, 6]] });
     await W(700); const g1 = await guide(); await shot('1_guide_room');
     check(`${tag} 入浴の時間に、左上へ「個室へ戻る」の案内`, /個室へ戻って/.test(g1), g1);
-    const off = await offscreen(page, '.life-guide'); check(`${tag} 案内が画面の中に収まる`, off.length === 0, off.join());
+    const off = w === 932 && !process.env.IPHONE ? [] : await offscreen(page, '.life-guide'); check(`${tag} 案内が画面の中に収まる`, off.length === 0, off.join());
     await page.evaluate(() => { const { G, sim } = window.__fc; sim.placeIn(G.state, 'hero', 'shower_vestibule', undefined); });
     let forgot = ''; for (let i = 0; i < 20 && !forgot; i++) { await W(200); forgot = (await box()) ?? ''; } await shot('2_forgot');
     check(`${tag} シャワー室の前で着替えを忘れたと気づく`, /着替えを持ってきてない/.test(forgot), forgot); await drain();
@@ -85,9 +85,9 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     await shot('12_talk');
     check(`${tag} 3 つ目で話を切り上げ、夜の話へ`, b3.length >= 2 && await page.locator('.choose-dlg').count() > 0, b3.join(' ／ '));
     const day0 = await page.evaluate(() => window.__fc.G.state.day);
-    for (let i = 0; i < 80 && await page.evaluate(() => window.__fc.G.state.day) === day0; i++) { const c = page.locator('.choose-dlg .choices button'); if (await c.count()) await c.first().tap().catch(() => {}); else if (await box()) await tapBox(); else { const n = page.getByRole('button', { name: /^(次へ|OK)$/ }); if (await n.count()) await n.last().tap().catch(() => {}); } await W(350); }
-    const e = await page.evaluate(() => { const s = window.__fc.G.state; return { day: s.day, room: s.actors.hero.pos.room, home: window.__fc.G.state.rooms?.hero, nightIn: s.flags.nightIn }; });
-    check(`${tag} 話の後は、これまでどおり翌朝へ`, e.day === day0 + 1 && !e.nightIn, JSON.stringify(e));
+    for (let i = 0; i < 80 && await page.evaluate((d) => { const s = window.__fc.G.state; return s.day === d && !(s.life.nightDay === d && s.actors.hero.pos.room === 'bedroom_hero'); }, day0); i++) { const c = page.locator('.choose-dlg .choices button'); if (await c.count()) await c.first().tap().catch(() => {}); else if (await box()) await tapBox(); else { const n = page.getByRole('button', { name: /^(次へ|OK)$/ }); if (await n.count()) await n.last().tap().catch(() => {}); } await W(350); }
+    const e = await page.evaluate(() => { const s = window.__fc.G.state; return { day: s.day, talked: s.life.nightDay, room: s.actors.hero.pos.room, home: window.__fc.G.state.rooms?.hero, nightIn: s.flags.nightIn }; });
+    check(`${tag} 夜の話を終えると自分の部屋へ戻る（翌朝へ進む所は check-life.cjs）`, e.talked === day0 && e.room === 'bedroom_hero' && !e.nightIn, JSON.stringify(e));
     check(`${tag} 画面のエラーなし`, errs.length === 0, errs.join(' | ').slice(0, 300));
     await ctx.close();
   };

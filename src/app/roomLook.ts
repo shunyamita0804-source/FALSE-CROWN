@@ -155,6 +155,24 @@ export function beginNightVisit(owner: NpcId, room: string, story = ''): void {
   G.doorHold = true;
 }
 
+/** 話の始まりの文に合う場所（机・寝台・窓辺・部屋の真ん中）と、主人公の立つ所。少し時間がたったことを暗転で見せる */
+export async function settleIn(owner: NpcId, opening: string): Promise<void> {
+  const s = G.state!;
+  const room = s.actors.hero.pos.room;
+  const [ox, oy, od, hx, hy, hd] = /ベッド|枕|毛布/.test(opening) ? [5, 6, 'right', 7, 6, 'left'] as const
+    : /机|ノート|便せん|手帳|地図|帳簿/.test(opening) ? [15, 6, 'down', 13, 6, 'right'] as const
+      : /窓/.test(opening) ? [10, 4, 'down', 10, 6, 'up'] as const
+        : [10, 7, 'right', 12, 7, 'left'] as const;
+  await fade(true, 280, t('look.after'));
+  await new Promise((r) => setTimeout(r, 350));
+  if (G.state !== s) return;
+  placeIn(s, owner, room, { x: ox, y: oy });
+  placeIn(s, 'hero', room, { x: hx, y: hy });
+  s.actors[owner].pos.dir = od;
+  s.actors.hero.pos.dir = hd;
+  await fade(false, 280);
+}
+
 /** 主に話しかけた・3 つ目を調べた：夜の話へ（そのまま朝まで） */
 export async function nightVisitTalk(): Promise<void> {
   const s = G.state!;

@@ -16,6 +16,8 @@
   "look.leaveText": "You haven't talked with {name} yet. If you leave, you won't be let in again tonight.",
   "look.leaveOk": "Leave",
   "look.leaveNo": "Stay",
+  "look.after": "A little later...",
+  "look.roomAsk": "What will you do with {name}?",
   "look.guide.visit": "Talk to {name} to begin the night's conversation",
   "look.guide.room": "Bath time: go back to your room for a change of clothes",
   "look.guide.closet": "Bath time: check the closet at the back right for your clothes",

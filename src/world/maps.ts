@@ -204,7 +204,7 @@ function bedroom(owner: string, i: number): RoomSrc {
       { id: `desk_${owner}`, x: 15, y: 6, area: [14, 7, 17, 9], text: '机の引き出しには、施設の簡易な見取り図が入っていた。', event: 'desk_map' },
       // 右奥の衣装棚と、その前に置いた荷物（2026-12-23 本人。app/roomLook.ts）
       { id: `bag_${owner}`, x: 16, y: 5, area: [16, 4, 17, 4], text: '持ってきた荷物だ。' },
-      { id: `closet_${owner}`, x: 15, y: 4, area: [14, 2, 18, 3], text: 'クローゼットだ。' },
+      { id: `closet_${owner}`, x: 15, y: 4, area: [14, 2, 18, 3], mark: [990, 140], text: 'クローゼットだ。' },
     ],
     spots: S([[10, 7], [8, 10], [12, 10]]),
   };

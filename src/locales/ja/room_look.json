@@ -16,6 +16,8 @@
   "look.leaveText": "{name}とまだ話していません。出ると、今夜はもう入れてもらえません。",
   "look.leaveOk": "出る",
   "look.leaveNo": "残る",
+  "look.after": "少しして……",
+  "look.roomAsk": "{name}と、これからどうする？",
   "look.guide.visit": "{name}に話しかけると、夜の話が始まる",
   "look.guide.room": "入浴の時間：まず自分の個室へ戻って、着替えを取りに行く",
   "look.guide.closet": "入浴の時間：右奥のクローゼットを調べて、着替えを取り出す",
