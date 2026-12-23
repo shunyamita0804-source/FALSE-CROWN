@@ -27,7 +27,8 @@
 - 会話：data/persona/<id>.json、基本の台詞：data/dialogue.json、一言集：data/hitokoto.json、競技中：locales/ja/*_lines.json。
 - 出来事：data/life_scenes.json。人どうし78組、双子の続きもの4話、双子の小さな場面2本、3人以上の場面5本。
 - 続きものは twin_replay（夜）、twin_asked、twin_apart、twin_rematch の順。twin_heard・twin_told・twin_kept・twin_seat・twin_done の印で進む。
-- 確認：tests/second_cast.test.ts、scripts/check-cast-unlock.cjs、scripts/check-zukan-cast.cjs。
+- 座って話す出来事は sit に席を書く（部屋ごと、出る人の順）。主人公が見ていない間に座らせる。席が空いていなければ立ったまま（app/lifeScenes.ts seatCast）。
+- 確認：tests/second_cast.test.ts、scripts/check-cast-unlock.cjs、scripts/check-second-cast.cjs。
 
 ## 新しい競技・場面を足す時
 1周目18人に人ごとの台詞を書いたら、この4人の分も足す。無い時は共通の台詞が出る。

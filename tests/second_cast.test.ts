@@ -8,8 +8,9 @@ import { CAST_SIZE, NPC_BY_ID, POOL_IDS, SECOND_IDS, TWINS, drawCast, twinOf, ty
 import { newGame, rel } from '../src/core/state';
 import { TWIN_START } from '../src/core/twins';
 import { allianceOf, joinAlliance } from '../src/core/bonds';
-import { PAIR_SCENES, applyPairExtras, pendingPairs } from '../src/core/lifeScenes';
+import { PAIR_SCENES, applyPairExtras, pendingPairs, sceneMembers } from '../src/core/lifeScenes';
 import { canDate } from '../src/core/dating';
+import { seatsOf } from '../src/world/furniture';
 
 const [NOIR, NIVEAL] = TWINS;
 const castWith = (...ids: NpcId[]) => [...ids, ...POOL_IDS.filter((n) => !SECOND_IDS.includes(n)).slice(0, CAST_SIZE - ids.length)];
@@ -116,5 +117,17 @@ describe('双子の続きもの（並べ直した一局 → 何か聞いた？ �
     expect(ids(k)).not.toContain('twin_apart');
     expect(ids(k)).not.toContain('twin_asked');
     expect(ids(k)).toContain('twin_rematch');
+  });
+});
+
+describe('座って話す出来事の席', () => {
+  it('書いてある席は実際にあり、出る人の数と同じで、重ならない', () => {
+    const list = PAIR_SCENES.filter((x) => x.sit);
+    expect(list.length).toBeGreaterThan(5);
+    for (const sc of list) for (const [room, seats] of Object.entries(sc.sit!)) {
+      expect(sc.rooms, sc.id).toContain(room);
+      expect(new Set(seats).size, sc.id).toBe(sceneMembers(sc).length);
+      for (const q of seats) expect(seatsOf(room).map((x) => x.id), `${sc.id} ${room}`).toContain(q);
+    }
   });
 });

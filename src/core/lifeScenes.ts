@@ -103,6 +103,8 @@ export interface PairScene {
   id: string; a?: NpcId; b?: NpcId; members?: NpcId[]; rooms: string[]; pre: Line[]; q: string; options: PairOption[]; post?: Line[];
   prison?: { rooms: string[]; pre?: Line[]; q?: string; options?: PairOption[]; learn?: [NpcId, ItemId][] };
   night?: boolean;
+  /** 座って話す出来事の席（部屋ごとに、出る人の順の席の id。主人公が見ていない間に座らせる。空いていなければ立ったまま） */
+  sit?: Record<string, string[]>;
   /** 前置きの中で見えた好み（どれを選んでも覚える） */
   learn?: [NpcId, ItemId][];
   // ---- 2026-12-16 本人（色恋と共同生活の出来事）。data/life_scenes_1216.json ----
