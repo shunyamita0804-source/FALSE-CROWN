@@ -9,6 +9,7 @@
  *   ほかの競技への適用は、競技ごとの引き分けの決まりとの関係を本人が決めてから。docs/day1_proto.md の「同点処理の洗い出し」）。
  * - テストの成績は「パズルの実績」として全員に公開する。全競技の強さ・信用・交渉力が分かった扱いにはしない。
  */
+import { heroAlt } from '../npc/heroAlt';
 import { addFriend, friendOf, FRIEND, keptTrust, rankToRespect } from './friendship';
 import LINES from '../data/gate_lines.json';
 import LINES_EN from '../locales/en/data/gate_lines.json';
@@ -41,7 +42,7 @@ export function gateLine(who: CharId, key: LineKey | string, vars: Record<string
   // 英語などでは訳の表を先に見る（人物 → 共通）。訳が無い場面だけ日本語
   const tr = getLang() === 'ja' ? null : LINES_TR[getLang()];
   const list = tr?.[who]?.[k] ?? tr?.generic?.[k] ?? TABLE[who]?.[k] ?? TABLE.generic[k] ?? [''];
-  const raw = list[Math.abs(pick) % list.length];
+  const raw = heroAlt(list[Math.abs(pick) % list.length]);
   return raw.replace(/\{(\w+)\}/g, (_, x: string) => String(vars[x] ?? ''));
 }
 
