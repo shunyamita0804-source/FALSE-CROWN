@@ -7,6 +7,7 @@
  */
 import './pairTopics.css';
 import { Sound } from '../audio/audio';
+import { heroWing } from '../core/lifeScenes';
 import { addFriend, daily, FRIEND, friendOf, isTrueAlly } from '../core/friendship';
 import { shortName } from '../core/state';
 import { accountOf, arrowOf, otherOf, TOPIC, topicsFor, usesLeft, usesMax, type Topic, type WayId } from '../core/topics';
@@ -161,7 +162,7 @@ export function createPairTopics(api: PairApi) {
     }
     if (view?.k === 'act') {
       const { it } = view;
-      menu.append(h('div', { class: 'pt-ways' }, wayBtn(it.id === 'gift' ? it.label : t(`tp.act.${it.id}`), `${t(`tp.act.${it.id}.n`)}（${t('tp.free')}）`, () => void runItem(it))), h('div', { class: 'pt-row' }, back()));
+      menu.append(h('div', { class: 'pt-ways' }, wayBtn(it.id === 'gift' ? it.label : t(`tp.act.${it.id}`), `${t(it.id === 'meal' && heroWing(s) === 'prison' ? 'tp.act.meal.nP' : `tp.act.${it.id}.n`)}（${t('tp.free')}）`, () => void runItem(it))), h('div', { class: 'pt-row' }, back()));
       return;
     }
     if (view?.k === 'sub') {

@@ -98,6 +98,7 @@
  "tp.act.meal": "\"Want to eat together?\"",
  "tp.act.meal.t": "Invite to a meal",
  "tp.act.meal.n": "End the talk and head to the living room together",
+ "tp.act.meal.nP": "End the talk and head to the table together",
  "tp.act.bcc": "\"Who are you rooting for?\"",
  "tp.act.bcc.t": "Abyss Match updates",
  "tp.act.bcc.n": "Talk about the match on screen",

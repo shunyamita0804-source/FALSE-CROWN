@@ -157,7 +157,10 @@ export function openLayer(el: HTMLElement, opts: Partial<Omit<Layer, 'el'>> = {}
   // 暗転したまま画面を開くと、真っ暗で何も押せなくなる。操作を求める画面を開く時は、必ず暗転を解く
   if (layer.modal && document.getElementById('fade')?.classList.contains('on')) void fade(false, 200);
   // 後ろの画面（競技の画面・会場の相談の画面）は、上に重ねている画面（sticky）の下に入れる。問いかけなどの窓は今まで通り一番上
-  const keep = BACK_SCREENS.has(layer.name) ? layers.findIndex((l) => l.sticky) : -1;
+  // 競技の始まりにルールを開くと、後から出る HUD や丸いボタンがルールの上に重なって先へ進めなくなる（アーク、2026-12-24 通し点検）。
+  // 競技の画面と、操作を求めない表示（modal: false）は、開いているルールの下に入れる
+  const back = BACK_SCREENS.has(layer.name);
+  const keep = back || !layer.modal ? layers.findIndex((l) => (back && l.sticky) || l.name === 'tutorial') : -1;
   if (keep >= 0) {
     stage.insertBefore(el, layers[keep].el);
     layers.splice(keep, 0, layer);
