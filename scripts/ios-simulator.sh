@@ -26,12 +26,21 @@ step "入れる"
 limit 300 xcrun simctl install "$DEV" build/Build/Products/Debug-iphonesimulator/App.app
 shots() { for i in $(seq 1 "$2"); do sleep "$3"; limit 20 xcrun simctl io "$DEV" screenshot --type=jpeg "$OUT/$1_$(printf %02d "$i").jpg" >/dev/null 2>&1 || true; done; }
 data() { xcrun simctl get_app_container "$DEV" "$ID" data; }
+# 立ち上がった直後は開く命令が返らない事がある。3回とも駄目なら失敗にする
+open_app() {
+  for _ in 1 2 3; do
+    step "開く"
+    if limit 120 xcrun simctl launch "$DEV" "$ID"; then return 0; fi
+    limit 30 xcrun simctl terminate "$DEV" "$ID" || true
+  done
+  return 1
+}
 
-step "開く"; limit 120 xcrun simctl launch "$DEV" "$ID"
+open_app
 shots first 24 5
 cp -R "$(data)/Library/Application Support/SaveData" "$OUT/save_first"
 xcrun simctl terminate "$DEV" "$ID"
-step "開く"; limit 120 xcrun simctl launch "$DEV" "$ID"
+open_app
 shots second 8 5
 cp -R "$(data)/Library/Application Support/SaveData" "$OUT/save_second"
 ls -la "$OUT/save_first" "$OUT/save_second"
@@ -55,7 +64,7 @@ if a['screen']['w'] <= a['screen']['h']: bad.append('横向きになっていな
 if not all(v['ok'] and v['bytes'] for v in a['fetch'].values()): bad.append('中のファイルを読めない')
 if not all(isinstance(v[1], (int, float)) for k, v in a['decode'].items() if not k.endswith('.ogg')): bad.append('効果音か声を音にできない')
 if not a['bgm']['peak']: bad.append('曲が無音')
-if b['runs']['runs'] != 2 or 'fc%2Emeta' not in [p.name for p in (out / 'save_first').iterdir()]: bad.append('終了させた後にセーブが残っていない')
+if b['runs']['runs'] <= a['runs']['runs'] or 'fc%2Emeta' not in [p.name for p in (out / 'save_first').iterdir()]: bad.append('終了させた後にセーブが残っていない')
 if a['errors'] or b['errors']: bad.append(f"エラー {sorted({*a['errors'], *b['errors']})}")
 print('\n'.join(bad) or '全部よし')
 sys.exit(bool(bad))
