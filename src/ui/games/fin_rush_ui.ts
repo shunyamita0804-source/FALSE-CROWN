@@ -293,6 +293,7 @@ export function rushPart(host: Host): Part<RushView> {
     field.append(board.el);
     board.el.animate([{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 160, easing: 'ease-out' });
     place(v.pos);
+    el.classList.remove('told');
     // NPC の答えと時間は、問題が出た時に一度だけ決める
     plan = host.think(1) as RushMove;
     foeState.textContent = t('fin.rush.thinking'); setPic(npc, host.who(1), 'think');
@@ -301,6 +302,7 @@ export function rushPart(host: Host): Part<RushView> {
     const r = v.last!, before = r.to === null ? v.pos : v.pos - (r.to ? 1 : -1);
     if (!board) { board = boardOf(v.puzzle, () => {}, host); clear(field); field.append(board.el); }
     board.lock();
+    el.classList.add('told'); foeState.textContent = ''; foeBox.classList.remove('soon');
     place(before);
     clear(over); clear(ask);
     const who = r.who;

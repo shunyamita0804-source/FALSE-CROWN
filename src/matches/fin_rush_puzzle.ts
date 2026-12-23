@@ -156,25 +156,25 @@ function genGears(rng: Rng, lv: number): Gears {
       // 1 本ずつ、置けなければその 1 本だけやり直す
       const keep = [p.gears.length, p.links.length];
       for (let again = 0; again < 24; again++) {
-      p.gears.length = keep[0]; p.links.length = keep[1]; prev = 0; ok = true;
-      for (let i = 0; i < kinds.length && ok; i++) {
-        const a = p.gears[prev], end = i === kinds.length - 1;
-        let put = false;
-        for (let g = 0; g < 40 && !put; g++) {
-          const n = end ? 12 : rng.pick(sizes), r = gearR(n);
-          const d = kinds[i] === 'mesh' ? gearR(a.n) + r : gearR(a.n) + r + 34 + rng.next() * 60;
-          const ang = Math.atan2(sy * (0.15 + rng.next() * 1.1), sx * (0.25 + rng.next())), x = Math.round(a.x + Math.cos(ang) * d), y = Math.round(a.y + Math.sin(ang) * d);
-          if (x < r + 16 || y < r + 14 || x > GEAR_W - r - 16 || y > GEAR_H - r - 14) continue;
-          if (p.gears.some((q, j) => j !== prev && Math.hypot(q.x - x, q.y - y) < gearR(q.n) + r + 20)) continue;
-          // ベルトがほかの歯車の上を通らない
-          const cross = (u: { x: number; y: number }, v: { x: number; y: number }, skip: number[], pad: number) => p.gears.some((q, j) => { if (skip.includes(j)) return false; const L = Math.hypot(v.x - u.x, v.y - u.y), s = Math.max(0, Math.min(1, ((q.x - u.x) * (v.x - u.x) + (q.y - u.y) * (v.y - u.y)) / (L * L))); return Math.hypot(u.x + (v.x - u.x) * s - q.x, u.y + (v.y - u.y) * s - q.y) < gearR(q.n) + pad; });
-          if (kinds[i] === 'belt' && cross(a, { x, y }, [prev], 34)) continue;
-          if (p.links.some((l) => l.k === 'belt' && ![l.a, l.b].includes(prev) && (() => { const u = p.gears[l.a], v = p.gears[l.b], L = Math.hypot(v.x - u.x, v.y - u.y), s = Math.max(0, Math.min(1, ((x - u.x) * (v.x - u.x) + (y - u.y) * (v.y - u.y)) / (L * L))); return Math.hypot(u.x + (v.x - u.x) * s - x, u.y + (v.y - u.y) * s - y) < r + 34; })())) continue;
-          p.gears.push({ x, y, n }); p.links.push({ a: prev, b: p.gears.length - 1, k: kinds[i] }); prev = p.gears.length - 1; put = true;
+        p.gears.length = keep[0]; p.links.length = keep[1]; prev = 0; ok = true;
+        for (let i = 0; i < kinds.length && ok; i++) {
+          const a = p.gears[prev], end = i === kinds.length - 1;
+          let put = false;
+          for (let g = 0; g < 40 && !put; g++) {
+            const n = end ? 12 : rng.pick(sizes), r = gearR(n);
+            const d = kinds[i] === 'mesh' ? gearR(a.n) + r : gearR(a.n) + r + 34 + rng.next() * 60;
+            const ang = Math.atan2(sy * (0.15 + rng.next() * 1.1), sx * (0.25 + rng.next())), x = Math.round(a.x + Math.cos(ang) * d), y = Math.round(a.y + Math.sin(ang) * d);
+            if (x < r + 16 || y < r + 14 || x > GEAR_W - r - 16 || y > GEAR_H - r - 14) continue;
+            if (p.gears.some((q, j) => j !== prev && Math.hypot(q.x - x, q.y - y) < gearR(q.n) + r + 20)) continue;
+            // ベルトがほかの歯車の上を通らない
+            const cross = (u: { x: number; y: number }, v: { x: number; y: number }, skip: number[], pad: number) => p.gears.some((q, j) => { if (skip.includes(j)) return false; const L = Math.hypot(v.x - u.x, v.y - u.y), s = Math.max(0, Math.min(1, ((q.x - u.x) * (v.x - u.x) + (q.y - u.y) * (v.y - u.y)) / (L * L))); return Math.hypot(u.x + (v.x - u.x) * s - q.x, u.y + (v.y - u.y) * s - q.y) < gearR(q.n) + pad; });
+            if (kinds[i] === 'belt' && cross(a, { x, y }, [prev], 34)) continue;
+            if (p.links.some((l) => l.k === 'belt' && ![l.a, l.b].includes(prev) && (() => { const u = p.gears[l.a], v = p.gears[l.b], L = Math.hypot(v.x - u.x, v.y - u.y), s = Math.max(0, Math.min(1, ((x - u.x) * (v.x - u.x) + (y - u.y) * (v.y - u.y)) / (L * L))); return Math.hypot(u.x + (v.x - u.x) * s - x, u.y + (v.y - u.y) * s - y) < r + 34; })())) continue;
+            p.gears.push({ x, y, n }); p.links.push({ a: prev, b: p.gears.length - 1, k: kinds[i] }); prev = p.gears.length - 1; put = true;
+          }
+          ok = put;
         }
-        ok = put;
-      }
-      if (ok) break;
+        if (ok) break;
       }
       p.handles.push(prev);
     }
@@ -182,7 +182,6 @@ function genGears(rng: Rng, lv: number): Gears {
     // 選ぶ札（左上から）と位置を合わせる
     p.handles.sort((a, b) => p.gears[a].x - p.gears[b].x);
     if (p.handles.filter((x) => gearSpin(p, x)[0] === 1).length === 1) return p;
-    
   }
 }
 export const GEAR_BOX = { w: GEAR_W, h: GEAR_H };
