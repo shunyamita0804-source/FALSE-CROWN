@@ -142,12 +142,14 @@ export function devMenu(): Promise<GameState | null> {
       const fresh2 = () => { const x = proto ? useNewDay1(fresh()) : fresh(); if (mainOverride && x.lineup) x.lineup.main[day - 1] = mainOverride; return x; };
       let s = fresh2();
       s.phase = 'morning';
-      let ok = await autoAdvance(s, day, phase, { free: day < 8 });
+      // DAY9 からは残れる大会がまれなので、主人公を残す検証専用の進め方で 1 回で作る（core/autoplay.ts の keepHero）
+      const keepHero = day >= 9;
+      let ok = await autoAdvance(s, day, phase, { free: day < 8, keepHero });
       // 終盤の日は、主人公が自動対戦で残っている大会が出るまで作り直す（補正なし。残れた大会を選ぶだけ）
       for (let i = 0; !ok && day >= 8 && i < 80; i++) {
         s = fresh2();
         s.phase = 'morning';
-        ok = await autoAdvance(s, day, phase, { free: false });
+        ok = await autoAdvance(s, day, phase, { free: false, keepHero });
       }
       if (!ok) {
         await alertDialog('開始できません', s.actors.hero.alive ? `DAY${day} は未実装の競技を含むため、そこまで進められません。` : '自動対戦の途中で主人公が脱落しました（補正なしのため起こり得ます）。もう一度試してください。');
@@ -449,7 +451,7 @@ export function devMenu(): Promise<GameState | null> {
         if (s.lineup) s.lineup.main[day - 1] = id;
         Object.assign(s.flags, flags);
         s.phase = 'morning';
-        if (await autoAdvance(s, day, 'rules', { free: true })) { done(s); return; }
+        if (await autoAdvance(s, day, 'rules', { free: true, keepHero: day >= 9 })) { done(s); return; }
       }
       await alertDialog('開始できません', `DAY${day} まで進められませんでした（主人公が自動対戦で脱落しました）。もう一度試してください。`);
     };
@@ -505,6 +507,9 @@ export function devMenu(): Promise<GameState | null> {
         for (const id of members) placeIn(s, id, room);
         placeIn(s, 'hero', room);
         delete s.flags['arrow:living']; delete s.flags['arrow:prison'];
+        // 今日の会話イベントは済んだことにする。それが誕生日会だった時は、1 夜に 1 つの決まりで始まらないので作り直す（arrowSetup が見る）
+        const talk = todaysTalk(s);
+        if (talk) talk.done = true;
         // 念のため、条件がそろっていない顔ぶれなら作り直す
         if (!arrowSetup(s)) continue;
         s.phase = 'night';
@@ -638,7 +643,8 @@ export function devMenu(): Promise<GameState | null> {
         // 翌朝の言い分（警戒と言われた人が話しかけてくる）も見られるように、同じ棟の人を警戒に入れる
         const mate = others.find((id) => s.actors[id].house === s.actors.hero.house && id !== others[0]);
         tv.conf[s.day - 1] = [{ kind: 'trust', who: others[0] }, ...(mate ? [{ kind: 'wary' as const, who: mate }] : [])];
-        tv.confNpc[s.day - 1] = [{ by: others[1], kind: 'wary', who: others[2] }];
+        // NPC の告白は、本番と同じ決め方（core/tvshow.ts の npcConfessions）
+        delete tv.confNpc[s.day - 1];
         // 館のカメラの映像（抜け出しで見つかった夜）と、裏切りの名場面も見られるように（12-10）
         if (kind === 'show') (tv.cam ??= {})[s.day - 1] = [{ kind: 'caught', a: 'hero', b: mate, cam: '03', place: 'fridge' }];
         s.facts.push({ t: s.simTime, day: s.day - 1, phase: 'main', type: 'betrayal', actors: [others[3], others[4]], text: '' });
@@ -1019,9 +1025,17 @@ export function devMenu(): Promise<GameState | null> {
         sec('【DAY8】', '5 人（DAY1〜7 は自動対戦）',
           row(tag('正式'), b('ワード・ファントム（説明 → 演台 → 全10問）', () => void mainAt(8, 'wp'))),
           row(h('small', { class: 'dim' }, '確認用'), b('DAY8 の朝（生活棟）', () => void startAt(8, 'morning', 'living', undefined, true)), b('DAY8 の夜（生活棟）', () => void startAt(8, 'night', 'living', undefined, true)))),
-        // DAY9 の試作（2026-12-22、docs/pk.md）。本編の日程には入れていない
-        sec('【DAY9】', '4 人（DAY1〜8 は自動対戦）。まだ本編には入れていない',
-          row(h('span', { class: 'pill' }, '試作'), b('クラウン・ホールデム（ポーカー・全16回）', () => void mainAt(9, 'pk')))),
+        // DAY9〜決勝の入口（2026-12-23、docs/late_days.md）。日程には入れてあるが、遊べる日の上限は DAY8 のまま
+        sec('【DAY9】', '4 人（DAY1〜8 は自動対戦。主人公は必ず残す）。本編では DAY8 の夜で止まる',
+          row(tag('仮'), b('クラウン・ホールデム（ポーカー・全16回）', () => void mainAt(9, 'pk'))),
+          row(h('small', { class: 'dim' }, '確認用'), b('DAY9 の朝（生活棟）', () => void startAt(9, 'morning', 'living', undefined, true)), b('DAY9 の夜（生活棟）', () => void startAt(9, 'night', 'living', undefined, true)))),
+        sec('【DAY10】', '3 人（DAY1〜9 は自動対戦。主人公は必ず残す）',
+          row(tag('仮'), b('クラウン・フォート（砦）', () => void mainAt(10, 'fort'))),
+          row(h('small', { class: 'dim' }, '確認用'), b('DAY10 の朝（生活棟）', () => void startAt(10, 'morning', 'living', undefined, true)), b('DAY10 の夜（生活棟）', () => void startAt(10, 'night', 'living', undefined, true)))),
+        sec('【DAY11】', '決勝・2 人（DAY1〜10 は自動対戦。主人公は必ず残す）',
+          row(tag('仮'), b('決勝（全体）', () => void mainAt(11, 'fin'))),
+          row(h('small', { class: 'dim' }, '1 競技だけ'), b('ヒット＆ブロー', () => void mainAt(11, 'fin', { finOnly: 'hb' })), b('モンスターの盤上戦', () => void mainAt(11, 'fin', { finOnly: 'mon' })), b('直感の早解き勝負', () => void mainAt(11, 'fin', { finOnly: 'rush' }))),
+          row(h('small', { class: 'dim' }, '確認用'), b('DAY11 の朝（決勝の日）', () => void startAt(11, 'morning', undefined, undefined, true)))),
         // 逆転の鍵・救いの鍵・2 つの謎（2026-12-23、docs/reversal_key.md）
         sec('【鍵と謎】', '逆転の鍵・救いの鍵（その日だけ）・毎大会変わる謎。DAY3 の結果発表から（前の日は自動対戦）',
           row(tag('正式'), h('small', { class: 'dim' }, '結果発表'), b('鍵：使うと残れる', () => void reversalCase('use')), b('鍵：2 人入れ替わる', () => void reversalCase('both')), b('鍵：救いの鍵が消える', () => void reversalCase('waste')), b('鍵：救いの鍵で落とされた後に使う', () => void reversalCase('drop')), b('DAY9 の 2 位以下（最後の日）', () => void reversalCase('use', 9))),

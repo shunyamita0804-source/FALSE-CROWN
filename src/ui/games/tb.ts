@@ -9,6 +9,7 @@ import { button, closeX, h, talkCmdRow, type Child } from '../dom';
 import { face } from '../art';
 import type { MatchUi } from '../matchui';
 import { tbLayout } from './tb_layout';
+import { tbHoldClock, tbPassBeat, tbRevealBeats, tbSceneOn, tbSceneText, tbSceneView, tbStartScene } from './tb_pass';
 import './tb.css';
 
 type Local={ selected?:{to:CharId;index:number}; chat?:boolean; private?:boolean; modalClosed?:boolean; order?:string[]; pick?:string; claimGems?:number; claimBomb?:boolean; scheduled?:string; answerMenu?:boolean; historyScroll?:number; claimsSeen?:boolean; claimsAt?:number; menu?:'declare'|'call' };
@@ -28,7 +29,7 @@ export function tbLineText(ui:MatchUi,l:TbLine):string {
   let cache=lineCache.get(ui.slot);if(!cache)lineCache.set(ui.slot,cache=new Map());
   const old=cache.get(l.id);if(old)return old;
   const vars={name:l.to?(l.to==='hero'?t('cin.me'):ui.name(l.to)):t('cin.me'),n:l.claim?.gems??0,bomb:t(l.claim?.bomb?'tb.have':'tb.none'),card:(l.index??0)+1,kind:kindName(l.kind??'unknown'),_seed:l.id,_st:l.game*4+l.round};
-  const key=l.type==='answer'?`tb.answer.${l.kind??'unknown'}`:l.type==='call'?(l.call==='openMe'&&l.index!==undefined?'tb.call.openMeAt':`tb.call.${l.call}`):l.type==='declare'?(l.side==='saboteur'&&l.react!==undefined?'tb.declare.saboteurToo':`tb.declare.${l.side}`):`tb.say.${l.type}`;
+  const key=l.type==='key'?(l.note==='fooled'||l.note==='knew'?`tb.after.${l.note}`:`tb.key.${l.note??'doubt'}`):l.type==='answer'?`tb.answer.${l.kind??'unknown'}`:l.type==='call'?(l.call==='openMe'&&l.index!==undefined?'tb.call.openMeAt':l.call==='warn'&&l.why==='side'?'tb.call.warnSide':`tb.call.${l.call}`):l.type==='declare'?(l.side==='saboteur'&&l.react!==undefined?'tb.declare.saboteurToo':`tb.declare.${l.side}`):`tb.say.${l.type}`;
   const gender=l.to==='hero'?ui.state.hero.gender:l.to?NPC_BY_ID[l.to as NpcId]?.gender:undefined;
   const typed=getLang()==='ja'&&l.who==='npc_19_celine'&&gender?`${key}#subj${gender==='m'?'M':'F'}`:key;
   let text=l.who==='hero'?t(`${key}.hero`,vars):tn(typed,l.who,vars);
@@ -36,8 +37,9 @@ export function tbLineText(ui:MatchUi,l:TbLine):string {
   else if(l.to&&(l.who==='npc_18_lance'||l.who==='npc_20_marlene')){const name=ui.name(l.to);const younger=l.who==='npc_18_lance'||NPC_BY_ID[l.to as NpcId]?.age<NPC_BY_ID[l.who as NpcId]?.age;if(younger)text=text.split(`${name}さん`).join(`${name}${gender==='f'?'ちゃん':'くん'}`);}
   cache.set(l.id,text);return text;
 }
+tbSceneText(tbLineText);
 /** 吹き出しで見せる発言（質問・回答・呼びかけ）。いちばん新しい発言がそれの時だけ、話した人の札から出す。開封・申告の後は消す */
-const BUBBLE_TYPES:TbLine['type'][]=['ask','answer','call','declare'];
+const BUBBLE_TYPES:TbLine['type'][]=['ask','answer','call','declare','key'];
 export function tbBubbleLine(v:Pick<TbView,'lines'|'game'|'round'>):TbLine|undefined {
   const l=v.lines.at(-1);
   return l&&l.game===v.game&&l.round===v.round&&BUBBLE_TYPES.includes(l.type)?l:undefined;
@@ -52,7 +54,7 @@ function sinceLastLine(v:TbView,ui:MatchUi):number {
 /** NPC の手を1人ずつ、吹き出しを読める間をあけて出す（相談の雑談と、開封の手番の質問・回答・開封） */
 function npcStep(v:TbView,ui:MatchUi,L:Local):void {
   const since=sinceLastLine(v,ui);
-  if(!v.live||ui.finished||(v.phase!=='cut'&&v.phase!=='consult'))return;
+  if(!v.live||ui.finished||tbSceneOn(ui)||(v.phase!=='cut'&&v.phase!=='consult'))return;
   const s0=ui.slot.state as TbState,P=TB_CONF.provisional;
   // 相談：全員の申告の大画面を閉じてから、席の順に1人ずつ
   if(v.phase==='consult'&&!L.claimsSeen)return;
@@ -63,7 +65,7 @@ function npcStep(v:TbView,ui:MatchUi,L:Local):void {
   const key=`${v.stage}:${who}:${v.lines.length}:${Object.keys(s0.ready).length}`;if(L.scheduled===key)return;L.scheduled=key;
   const answering=v.question?.answer===undefined&&v.question?.to===who;
   const base=reacting?Math.max(700,P.bubbleMinMs-since):v.phase==='consult'?(v.lines.some(l=>l.game===v.game&&l.round===v.round&&l.type==='call')?P.npcTalkMs:900)
-    :answering?P.npcAnswerMs:v.turnAsks.length?P.npcFollowMs:P.npcThinkMs;
+    :answering?P.npcAnswerMs:v.turnAsks.length?P.npcFollowMs:['open','key'].includes(v.lines.at(-1)?.type??'')&&v.cutsInRound?P.npcAfterKeyMs:P.npcThinkMs;
   const ms=Math.max(base-(v.phase==='consult'?since:0),v.phase==='consult'?P.bubbleMinMs-since:0,0);
   setTimeout(()=>{
     const s=ui.slot.state as TbState;
@@ -111,6 +113,20 @@ function personMarks(v:TbView,p:CharId):HTMLElement|null {
 function rankRows(v:TbView,ui:MatchUi):HTMLElement {
   const ids=TB.ranking(ui.slot.state as TbState).flat();
   return h('div',{class:'tb-ranking'},ids.map((p,i)=>h('div',{class:`tb-rankrow ${p===v.me?'me':''}`},h('b',null,i+1),face(p),h('span',null,ui.name(p)),h('b',null,t('tb.points',{n:v.score[p]??0})))));
+}
+/** 最終順位：下の順位から1人ずつ出す。描き直しても続きから（押すと全部出る） */
+const finalAt=new WeakMap<object,number>();
+const FINAL_STEP=520;
+function finalBoard(v:TbView,ui:MatchUi):HTMLElement {
+  const ids=TB.ranking(ui.slot.state as TbState).flat(),now=performance.now();
+  let at=finalAt.get(ui.slot);
+  if(at===undefined){at=now;finalAt.set(ui.slot,at);ids.forEach((_,i)=>setTimeout(()=>{if(finalAt.get(ui.slot)===at)Sound.se(i===ids.length-1?'fhxWin':'card',{gap:30});},400+i*FINAL_STEP));}
+  const elapsed=now-at,end=400+(ids.length-1)*FINAL_STEP;
+  const el=h('div',{class:'tb-overlay tb-final'},h('section',{class:'tb-modal'},h('h2',null,t('tb.final')),
+    h('div',{class:'tb-final-rows'},ids.map((p,i)=>h('div',{class:`tb-final-row${p===v.me?' me':''}${i===0?' top':''}`,style:`animation-delay:${Math.round(400+(ids.length-1-i)*FINAL_STEP-elapsed)}ms`},h('b',{class:'tb-final-no'},i+1),face(p),h('span',null,ui.name(p)),h('b',null,t('tb.points',{n:v.score[p]??0}))))),
+    h('div',{class:'tb-final-go','data-done-slot':'1',style:`animation-delay:${Math.round(end+300-elapsed)}ms`})));
+  el.addEventListener('click',()=>{if(performance.now()-at!<end+300){finalAt.set(ui.slot,performance.now()-end-1000);ui.rerender();}});
+  return el;
 }
 function modal(title:string,body:Child,close:()=>void,cls=''):HTMLElement {
   return h('div',{class:`tb-overlay ${cls}`},h('section',{class:'tb-modal'},h('h2',null,title),closeX(t('common.close'),close,'tb-modal-x'),body));
@@ -166,18 +182,21 @@ function openingFrame(v:TbView,ui:MatchUi){
   if(old.game===o.game&&old.round===o.round){
    const now=performance.now(),ms=FLIP_MS[o.kind];
    e.owner=o.owner;e.index=o.index;e.kind=o.kind;e.start=now;e.until=now+ms;
-   e.board={...old,openings:v.openings,opened:{...old.opened,[o.owner]:[...(old.opened[o.owner]??[]),o.index]},question:null,holder:o.owner,gems:old.gems+(o.kind==='gem'?1:0),cutsInRound:old.cutsInRound+1};
+   e.board={...old,openings:v.openings,opened:{...old.opened,[o.owner]:[...(old.opened[o.owner]??[]),o.index]},question:null,gems:old.gems+(o.kind==='gem'?1:0),cutsInRound:old.cutsInRound+1};
    // 音：めくる「パシッ」→ 中身（宝石のきらめき／空箱の「コトッ」／爆弾は導火線の溜めから爆発）→ 鍵が渡る。嘘がばれたら「ブブッ」
    const lie=v.evidence.length>old.evidence.length;
    Sound.se('tbxFlip');
    if(o.kind==='bomb'){setTimeout(()=>Sound.se('tbxFuse'),120);setTimeout(()=>Sound.se('tbxBomb'),TB_BOMB_AT);}
-   else{setTimeout(()=>Sound.se(o.kind==='gem'?'tbxGem':'tbxEmpty'),200);if(v.phase!=='result')setTimeout(()=>Sound.se('tbxKey'),lie?900:560);}
+   else{setTimeout(()=>Sound.se(o.kind==='gem'?'tbxGem':'tbxEmpty'),200);}
    if(lie)setTimeout(()=>Sound.se('tbxBusted'),o.kind==='bomb'?1300:560);
-   setTimeout(()=>ui.rerender(),250);setTimeout(()=>ui.rerender(),ms+20);
+   // めくり終えたら幕へ：鍵が渡る（駆け引き）か、試合の決着（12-23）
+   const r=v.phase==='result'?v.results.at(-1):undefined;
+   tbStartScene(ui,r?tbRevealBeats(e.board,r,ui):[tbPassBeat(v,e.board,o,ui,l=>tbLineText(ui,l))],ms);
+   setTimeout(()=>ui.rerender(),250);
   }
  }
  const active=performance.now()<e.until;e.last=v;
- return {view:active&&e.board?e.board:v,active,owner:e.owner,index:e.index,kind:e.kind,elapsed:performance.now()-e.start};
+ return {view:(active||tbSceneOn(ui))&&e.board?e.board:v,active,busy:active||tbSceneOn(ui),owner:e.owner,index:e.index,kind:e.kind,elapsed:performance.now()-e.start};
 }
 const transfers=new WeakMap<object,{game:number;round:number;until:number}>();
 /** エンジンは未開封のみを配り直す。こちらはその境目を有限の演出で見せる。 */
@@ -187,7 +206,7 @@ function roundTransfer(v:TbView,ui:MatchUi):HTMLElement|null {
  if(x.game!==v.game||x.round!==v.round){
   const nextRound=x.game===v.game&&v.round>x.round;
   x.game=v.game;x.round=v.round;x.until=nextRound?performance.now()+2600:0;
-  if(nextRound){setTimeout(()=>ui.rerender(),2650);dealSe(300);}
+  if(nextRound){const x0=x;setTimeout(()=>ui.rerender(),2650);dealSe(300);tbHoldClock(ui,()=>performance.now()<x0.until);}
  }
  if(performance.now()>=x.until)return null;
  return h('div',{class:'tb-transfer',role:'status'},h('div',{class:'tb-transfer-stack'},[0,1,2].map(i=>h('div',{style:`--i:${i}`},tbCard(null)))),h('p',null,t('tb.redeal.note',{n:v.hand.length})),h('div',{class:'tb-transfer-steps'},t('tb.redeal.steps')));
@@ -203,7 +222,6 @@ function phaseSe(v:TbView,ui:MatchUi,flipping:boolean):void {
   if(v.phase==='role'&&v.role)setTimeout(()=>Sound.se(v.role==='saboteur'?'tbxRoleS':'tbxRoleE'),150);
   else if(v.phase==='layout'&&v.round===0)dealSe();
   else if(v.phase==='consult')Sound.se('tbxClaims');
-  else if(v.phase==='result'&&v.role){const r=v.results.at(-1);if(r)Sound.se(r.winner===v.role?'fhxWin':'fhxLose');}
 }
 /** 吹き出しが出た時の音（問いかけは「ポン↑ポン↑」、ほかは小さな「ポッ」） */
 const bubbleSeen=new WeakMap<object,number>();
@@ -259,15 +277,15 @@ function placeBubble(stage:HTMLElement,bubble:HTMLElement,seats:HTMLElement[],q:
 }
 const observers=new WeakMap<object,ResizeObserver>();
 export function renderTb(v:TbView,ui:MatchUi):{main:Child;side?:Child} {
-  const L=ui.local as Local;npcStep(v,ui,L);const frame=openingFrame(v,ui);v=frame.view;phaseSe(v,ui,frame.active);
-  const root=h('div',{class:`tb-root${frame.active?' tb-flipping':''}`}),stage=h('div',{class:'tb-stage'});
+  const L=ui.local as Local;const frame=openingFrame(v,ui);npcStep(v,ui,L);v=frame.view;phaseSe(v,ui,frame.busy);
+  const root=h('div',{class:`tb-root${frame.busy?' tb-flipping':''}`}),stage=h('div',{class:'tb-stage'});
   // 爆弾：爆発の瞬間に卓が揺れる
   if(frame.active&&frame.kind==='bomb'){stage.classList.add('tb-quake');stage.style.setProperty('--quake-delay',`${TB_BOMB_AT-frame.elapsed}ms`);}
   const me=v.me;
   const other=v.players.filter(p=>p!==me),topCount=3,seating=[...other.slice(0,3),other[3],me,other[4]].filter((p):p is CharId=>!!p);
   const seatsById=new Map<CharId,number>();
   const selected=selection(v,L);
-  const speech=frame.active?undefined:tbBubbleLine(v);
+  const speech=frame.busy?undefined:tbBubbleLine(v);
   // 赤い枠：自分が選んだ札。無ければ、いま吹き出しで話題の札（質問・回答の札）
   const talked=speech&&speech.type!=='call'&&speech.index!==undefined?{to:speech.type==='ask'?speech.to!:speech.who,index:speech.index}:null;
   const focus=selected??(v.question&&v.question.answer===undefined?{to:v.question.to,index:v.question.index}:talked&&!opened(v,talked.to,talked.index)?talked:null);
@@ -280,7 +298,7 @@ export function renderTb(v:TbView,ui:MatchUi):{main:Child;side?:Child} {
     if(p===me){person.setAttribute('aria-label',t('tb.private.see'));person.classList.add('tb-me-person');const note=person.querySelector('small');if(note)note.textContent=v.role?roleName(v.role):t('tb.see.short');}
     const cards=h('div',{class:'tb-hand'},Array.from({length:v.hand.length||TB_CONF.approved.cards},(_,j)=>{
       const o=v.openings.find(o=>o.game===v.game&&o.round===v.round&&o.owner===p&&o.index===j);
-      return button([h('div',{class:'tb-card-stack'},tbCard(o?.kind??null,focus?.to===p&&focus.index===j),frame.active&&frame.owner===p&&frame.index===j?tbImage('tb_card_back','tb-flip-back'):null),h('span',{class:'tb-box-number'},j+1)],()=>select(p,j),{disabled:frame.active||!!o||!['consult','cut'].includes(v.phase)||v.phase==='cut'&&v.holder!==me||p===me,cls:`tb-box${o?' open':''}${focus?.to===p&&focus.index===j?' targeted':''}${frame.active&&frame.owner===p&&frame.index===j?' tb-flip':''}`,title:t('tb.box.label',{name:ui.name(p),n:j+1})});
+      return button([h('div',{class:'tb-card-stack'},tbCard(o?.kind??null,focus?.to===p&&focus.index===j),frame.active&&frame.owner===p&&frame.index===j?tbImage('tb_card_back','tb-flip-back'):null),h('span',{class:'tb-box-number'},j+1)],()=>select(p,j),{disabled:frame.busy||!!o||!['consult','cut'].includes(v.phase)||v.phase==='cut'&&v.holder!==me||p===me,cls:`tb-box${o?' open':''}${focus?.to===p&&focus.index===j?' targeted':''}${frame.active&&frame.owner===p&&frame.index===j?' tb-flip':''}`,title:t('tb.box.label',{name:ui.name(p),n:j+1})});
     }));
     // トレイ＝名札と札をひとまとめにする台（誰の札か分かるように）。鍵の持ち主は名札と顔を黄色で光らせ、選んだ札の赤とは分ける
     const holder=v.holder===p;
@@ -290,15 +308,14 @@ export function renderTb(v:TbView,ui:MatchUi):{main:Child;side?:Child} {
   stage.append(h('div',{class:'tb-center'},h('div',{class:'tb-progress'},Array.from({length:v.players.length},(_,i)=>tbImage(i<v.gems?'tb_gem_on':'tb_gem_off'))),h('b',null,t('tb.progress',{n:v.gems,max:v.players.length})),h('p',null,t('tb.opened.short',{n:v.cutsInRound,max:v.players.length}))));
   const side=h('aside',{class:'tb-side'});
   const controls=h('div',{class:'tb-controls'});
-  if(v.phase==='done')side.append(h('h3',null,t('tb.final')),rankRows(v,ui));
-  else if(v.react&&v.react.left[0]===me)side.append(reactControls(v,ui));
+  if(v.react&&v.react.left[0]===me)side.append(reactControls(v,ui));
   else if(v.question?.to===me&&v.question.answer===undefined)side.append(replyControls(v,ui));
   else if(L.menu&&(v.phase==='consult'||v.phase==='cut'))side.append(menuControls(v,ui,L));
   else if(selected){
     side.append(h('h3',null,t('tb.selected',{name:ui.name(selected.to),n:selected.index+1})));
     const askedThis=v.turnAsks.some(a=>a.to===selected.to&&a.index===selected.index);
     const ask=command(t(askedThis?'tb.ask.done':'tb.ask.short'),()=>ui.submit({t:'ask',...selected}),!!v.question&&v.question.answer===undefined||askedThis||v.timeUp);ask.setAttribute('aria-label',t('tb.ask'));controls.append(ask);
-    if(canOpen(v,L)&&!frame.active){const rb=h('button',{class:'tb-open',type:'button','aria-label':t('tb.open')},tbImage('tb_open_idle','idle'),tbImage('tb_open_pressed','pressed'),tbImage('tb_open_disabled','disabled'),h('b',null,t('tb.open')));rb.addEventListener('click',()=>{if(!canOpen(TB.view(ui.slot.state as TbState,me!),L))return;Sound.se('tbxOpen');ui.submit({t:'open',...selected});});controls.append(rb);}
+    if(canOpen(v,L)&&!frame.busy){const rb=h('button',{class:'tb-open',type:'button','aria-label':t('tb.open')},tbImage('tb_open_idle','idle'),tbImage('tb_open_pressed','pressed'),tbImage('tb_open_disabled','disabled'),h('b',null,t('tb.open')));rb.addEventListener('click',()=>{if(!canOpen(TB.view(ui.slot.state as TbState,me!),L))return;Sound.se('tbxOpen');ui.submit({t:'open',...selected});});controls.append(rb);}
     side.append(talkCmdRow(controls,closeX(t('common.cancel'),()=>{L.selected=undefined;ui.rerender();},'tb-command-x')));
   }else{
     side.append(h('h3',null,t(`tb.stage.${v.phase}`,{g:v.game+1,r:v.round+1})),h('p',null,t(v.phase==='cut'?(v.holder===me?'tb.choose':'tb.otherTurn'):'tb.stage.help',{name:ui.name(v.holder)})));
@@ -327,13 +344,17 @@ export function renderTb(v:TbView,ui:MatchUi):{main:Child;side?:Child} {
   if(L.private)stage.append(modal(t('tb.private'),h('div',{class:'tb-private-inline'},v.hand.map((c,i)=>h('div',null,h('b',null,t('tb.number',{n:i+1})),tbCard(c.kind)))),()=>{L.private=false;ui.rerender();}));
   if(L.chat)stage.append(lineView(v,ui,L));
   const redeal=roundTransfer(v,ui);if(redeal)stage.append(redeal);
+  if(v.phase==='done'&&!frame.busy)stage.append(finalBoard(v,ui));
+  // 鍵の受け渡し・決着の幕（12-23）
+  const scene=tbSceneView(ui);if(scene)stage.append(scene);
 
   root.append(stage);
   const fit=()=>{
    if(!root.isConnected)return;const r=root.getBoundingClientRect();if(!r.width||!r.height)return;
-   const zoom=Math.max(1,Math.min(r.width/814,r.height/350));const q=tbLayout(r.width/zoom,r.height/zoom,v.hand.length||TB_CONF.approved.cards);stage.style.width=`${q.w}px`;stage.style.height=`${q.h}px`;stage.style.transform=`scale(${root.clientWidth/r.width*zoom})`;stage.style.left='0';
+   const zoom=Math.max(1,Math.min(r.width/814,r.height/350));const q=tbLayout(r.width/zoom,r.height/zoom,v.hand.length||TB_CONF.approved.cards);stage.style.width=`${q.w}px`;stage.style.height=`${q.h}px`;stage.style.transform=`scale(${root.clientWidth/r.width*zoom})`;stage.style.left='0';stage.style.setProperty('--ch',`${Math.round(Math.min(230,q.h*.6))}px`);
+   const carry=stage.querySelector<HTMLElement>('.tb-pass-carry');if(carry){const p=q.seats[seating.indexOf(carry.dataset.from as CharId)];if(p){carry.style.setProperty('--fx',`${Math.round(p.x-q.w*.46)}px`);carry.style.setProperty('--fy',`${Math.round((p.far?p.tray.y-8:p.tray.y+p.tray.h+9)-q.h/2)}px`);}}
    seats.forEach((seat,i)=>{const p=q.seats[i];if(!p)return;
-    const hand=seat.querySelector<HTMLElement>('.tb-hand')!;hand.style.left=`${p.x}px`;hand.style.top=`${p.y}px`;hand.style.setProperty('--angle',`${p.angle}deg`);hand.style.transform=`translate(-50%,-50%) rotate(${p.angle}deg)`;
+    const hand=seat.querySelector<HTMLElement>('.tb-hand')!;hand.style.setProperty('--gap',`${q.gap}px`);hand.style.left=`${p.x}px`;hand.style.top=`${p.y}px`;hand.style.setProperty('--angle',`${p.angle}deg`);hand.style.transform=`translate(-50%,-50%) rotate(${p.angle}deg)`;
     const person=seat.querySelector<HTMLElement>('.tb-person')!;person.style.left=`${p.px}px`;person.style.top=`${p.py}px`;
     const tray=seat.querySelector<HTMLElement>('.tb-tray')!;tray.style.left=`${p.tray.x}px`;tray.style.top=`${p.tray.y}px`;tray.style.width=`${p.tray.w}px`;tray.style.height=`${p.tray.h}px`;
     // 鍵はトレイの外の縁（名札の側）に札のように掛ける

@@ -14,6 +14,7 @@ import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { ROOMS } from '../world/maps';
 import { followBonus } from './group';
 import { FRIEND, friendOf, isTrueAlly, shareCount } from '../core/friendship';
+import { denyAbout, lieAbout } from '../core/lies';
 import storyJson from '../data/story_events.json';
 import { actorsIn } from '../world/sim';
 import { remarkPair } from './pairRemarks';
@@ -251,9 +252,9 @@ export interface AboutAnswer {
 
 /**
  * 「他者の動向」を尋ねられた NPC の返事。本人が実際に知っていることだけを話す。
- * 知らなければ知らないと答える。信用していない相手には値段を付けるか断る。演技が得意で道徳心の低い人物は作り話をすることがある。
+ * 知らなければ知らないと答える。信用していない相手には値段を付けるか断る。性格と友好度しだいで嘘をつく（core/lies.ts。乱数はその日・その人ごとに決まるので、_rng は使わない）。
  */
-export function aboutTarget(state: GameState, npc: NpcId, asker: CharId, target: CharId, rng: Rng): AboutAnswer {
+export function aboutTarget(state: GameState, npc: NpcId, asker: CharId, target: CharId, _rng?: Rng): AboutAnswer {
   const def = NPC_BY_ID[npc];
   const r = rel(state, npc, asker);
   const sworn = isTrueAlly(state, npc, asker);
@@ -261,23 +262,25 @@ export function aboutTarget(state: GameState, npc: NpcId, asker: CharId, target:
   const A = state.actors[npc];
   const known = Object.keys(A.knows)
     .map((k) => state.infos[k])
-    .filter((i): i is Info => !!i && i.about.includes(target) && !i.about.includes(asker) && i.source !== 'public' && i.kind !== 'profile' && i.kind !== 'result');
+    .filter((i): i is Info => !!i && i.about.includes(target) && !i.about.includes(asker) && i.source !== 'public' && i.kind !== 'profile' && i.kind !== 'result' && !i.tags.includes('denial'));
   // 自分と対象の同盟は、頼まれても明かさない
   const mine = known.filter((i) => !i.about.includes(npc));
   const friendly = sworn || !!allied(state, npc, asker) || r.trust >= 60 || (asker === 'hero' && friendOf(state, npc) >= FRIEND.unlock.consult);
+  const price = def.personality.greed >= 70 ? 2 : 1;
+  // よそで聞いた話に出てきた本人へ尋ねた時は、まずその話を否定することがある
+  const denied = asker === 'hero' ? denyAbout(state, npc, target) : null;
+  if (denied) return { kind: 'tell', infos: [denied], price: 0, fabricated: !denied.truth };
+  // 嘘（core/lies.ts）。親しくない相手には、嘘の話にも値段を付ける
+  const lie = lieAbout(state, npc, asker, target, mine);
+  if (lie) return { kind: friendly ? 'tell' : 'price', infos: [lie], price: friendly ? 0 : price, fabricated: true };
   if (!mine.length) {
     // 真同盟：知っているのに言えない時は、知らないふりをしない
     if (sworn) return { kind: known.length ? 'secret' : 'none', infos: [], price: 0 };
-    if (!friendly && def.stats.acting >= 8 && def.personality.morality <= 45 && !allied(state, npc, target) && rng.chance(0.35)) {
-      const fake = addInfo(state, { kind: 'rumor', text: t('tr.fakeRumor', { name: nameOf(state, target) }), truth: false, about: [target], source: npc, value: 1, tags: ['danger', 'accuse'] });
-      learn(state, npc, fake.id, 'self', 1);
-      return { kind: 'tell', infos: [fake], price: 0, fabricated: true };
-    }
     return { kind: 'none', infos: [], price: 0 };
   }
   const list = mine.sort((x, y) => y.day - x.day || y.value - x.value).slice(0, asker === 'hero' ? shareCount(state, npc) : 2);
   if (friendly) return { kind: 'tell', infos: list, price: 0 };
-  return { kind: 'price', infos: list, price: def.personality.greed >= 70 ? 2 : 1 };
+  return { kind: 'price', infos: list, price };
 }
 
 /** 主人公から見た「相手の好意」の推定。観測した会話と行動だけで動く（内部の本当の値ではない） */

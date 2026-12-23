@@ -318,7 +318,7 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     // 横長：画布 256×140（PNG 512×280）、敷居の線の中央が (128,116)。縦長：64×280（PNG 128×560）、戸口の中心が (32,140)
     const rect = v ? { x: e.x1 - 32, y: (e.y1 + e.y2) / 2 - 140, w: 64, h: 280 } : { x: (e.x1 + e.x2) / 2 - 128, y: e.y1 - 116, w: 256, h: 140 };
     const name = `door_${d.room}_${v ? "v" : "h"}`;
-    const lamp = v ? { x: 28, y: 32 } : { x: 24, y: 24 };
+    const lamp = v ? { x: 32, y: 40 } : { x: 32, y: 112 }; // 戸口の左（上）の柱の前の面
     setWorldCanvas(`arkc_door_${d.id}`, {
       room: ARK2_ROOM,
       rect,

@@ -3156,7 +3156,7 @@
       "id": "npc_11_kisaragi.trust_high.01",
       "npcId": "npc_11_kisaragi",
       "event": "trust_high",
-      "text": "あなたには飾らない言葉で話せそう。",
+      "text": "あなたには、飾った言葉はいらなさそうね。",
       "condition": {}
     },
     {
@@ -3230,14 +3230,14 @@
       "id": "npc_11_kisaragi.prison_before.01",
       "npcId": "npc_11_kisaragi",
       "event": "prison_before",
-      "text": "……怖くなんかないわ。少し寒いだけ。",
+      "text": "怖い？ 私が？ ……ふふっ、寒いだけよ。",
       "condition": {}
     },
     {
       "id": "npc_11_kisaragi.prison_before.02",
       "npcId": "npc_11_kisaragi",
       "event": "prison_before",
-      "text": "ここでも自分を見失わないようにするわ。",
+      "text": "こんな場所でも、私は私よ。",
       "condition": {}
     },
     {
@@ -3295,7 +3295,7 @@
       "id": "npc_11_kisaragi.loan_request.01",
       "npcId": "npc_11_kisaragi",
       "event": "loan_request",
-      "text": "少しだけ融通していただけない？",
+      "text": "少し貸してくれる？ 私に貸しを作れるなんて、めったにないわよ。",
       "condition": {}
     },
     {
@@ -3334,7 +3334,7 @@
       "id": "npc_11_kisaragi.plan_request.01",
       "npcId": "npc_11_kisaragi",
       "event": "plan_request",
-      "text": "それで、私は何をすればいいの？",
+      "text": "それで？ 私に何をさせたいの？",
       "condition": {}
     },
     {

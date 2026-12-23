@@ -10,10 +10,12 @@ import { createHash } from 'node:crypto';
 import type { Ark2Node } from '../src/matches/ark_deduction';
 
 const folder=path.resolve('public/assets/ui/ark');
+/** 内装ラフの原本は公開データに入れず resources/ark_1208/concepts/ に置く（公開データには縮めた webp だけ。2026-12-23） */
+const approved=(file:string)=>file.includes('arkconcepts/')?path.resolve('resources/ark_1208/concepts',path.basename(file)):path.join(folder,file);
 describe('ARK delivered art integration',()=>{
  it('keeps all approved image bytes including the v03 plant and concepts',()=>{
   expect(manifest.assets).toHaveLength(61);
-  for(const asset of manifest.assets) expect(createHash('sha256').update(fs.readFileSync(path.join(folder,asset.file))).digest('hex')).toBe(asset.sha256);
+  for(const asset of manifest.assets) expect(createHash('sha256').update(fs.readFileSync(approved(asset.file))).digest('hex')).toBe(asset.sha256);
  });
  it('resolves every layer in all device states, including shared payload',()=>{
   for (const f of Object.values(assembly.families)) {

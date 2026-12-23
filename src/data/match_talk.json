@@ -19,6 +19,7 @@
     "m09": { "window": "during", "pre": { "slots": 0 } },
     "m10": { "window": "between", "pre": { "slots": 0 } },
     "m11": { "window": "none", "pre": { "slots": 0 } },
+    "fin": { "window": "none", "pre": { "slots": 0 } },
     "p01": { "window": "none", "pre": { "slots": 0 } },
     "p02": { "window": "none", "pre": { "slots": 0 } },
     "p03": { "window": "none", "pre": { "slots": 0 } },

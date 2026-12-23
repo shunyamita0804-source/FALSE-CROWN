@@ -10,6 +10,7 @@
  * 応援する相手は、恋人（主人公なら恋人の状態、NPC どうしは付き合い）→ 主人公（友好度）→ いちばん仲のいい NPC（好意）の順に 2 人まで。
  * 嫌っている人がいれば一言だけ毒を吐く。誰もいなければ全体への一言。主人公補正はしない（友好度が低ければ主人公には触れない）。
  */
+import { heroAlt } from '../npc/heroAlt';
 import DATA from '../data/elim_interview.json';
 import { partnersOf } from './dating';
 import { callName as goukonCall } from './goukonTalk';
@@ -139,7 +140,7 @@ export function npcInterview(s: GameState, who: CharId, names: { main?: string; 
   const out: InterviewLine[] = [];
   const say = (key: LineKey, v: Record<string, string | number | undefined> = {}, salt = '') => {
     const p = pick(s, who, key, salt);
-    if (p.text) out.push({ speaker: who, text: fill(p.text, v), expr: p.expr });
+    if (p.text) out.push({ speaker: who, text: fill(heroAlt(p.text), v), expr: p.expr });
   };
   const staff = (key: string, v: Record<string, string | number | undefined> = {}) => out.push({ speaker: 'staff', text: fill(D.staff[key], { name: me, ...v }) });
 
@@ -213,7 +214,7 @@ export function heroSendOff(s: GameState): InterviewLine[] {
   const out: InterviewLine[] = [{ speaker: 'narrator', text: D.hero.send }];
   for (const x of fans) {
     const p = pick(s, x, x === lover ? 'cheerLover' : 'sendHero');
-    out.push({ speaker: x, text: fill(p.text, { w: callName(s, x, 'hero') }), expr: p.expr });
+    out.push({ speaker: x, text: fill(heroAlt(p.text), { w: callName(s, x, 'hero') }), expr: p.expr });
   }
   out.push({ speaker: 'narrator', text: D.hero.outro });
   return out;
