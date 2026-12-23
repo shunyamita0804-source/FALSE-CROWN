@@ -83,7 +83,7 @@ export function escItemName(id: string): string {
 /** 持ち物の絵（ui/escape/） */
 export function escItemArt(id: string): string | null {
   if (id.startsWith('ESC_COPY_')) return 'ui/escape/esc_copykey';
-  if (id.startsWith('ESC_REAL_')) return 'ui/escape/esc_oldkey';
+  if (id.startsWith('ESC_REAL_')) return 'ui/escape/esc_realkey';
   const m: Record<string, string> = { ESC_WIRE: 'wire', ESC_OLDKEY: 'oldkey', ESC_SOAP: 'soap', ESC_SOAP_MOLD: 'soap_mold', ESC_CANDLE: 'candle', ESC_KNIFE: 'knife', ESC_CLOTH: 'cloth' };
   return m[id] ? `ui/escape/esc_${m[id]}` : null;
 }

@@ -1,0 +1,219 @@
+/* 手帳（2026-12-23 本人「この手帳も全部見やすくしたい」「1番上のバーのアイコンをもう少し大きく、手帳のアイコンも大きく、下のフィルターもアイコンを作りその横に文字」）。
+   #ui の中は設計の px（844×390 で約 0.51 倍）。高さに vh を使う時は --ui-scale で割る。 */
+
+/* ---- 外枠：横を広く使う ---- */
+/* 前は .panel の max-width 1040px が勝ち、画面の左右が 3 割も余っていた */
+.book.nb-compact { box-sizing: border-box; width: min(1520px, 100%); max-width: 100%; }
+/* 枠の内側の余りと、上下の余白をつめて、中身を広く見せる */
+.overlay:has(> .book.nb-compact) { padding-top: calc(2px + var(--safe-top)); padding-bottom: calc(2px + var(--safe-bottom)); }
+.book.nb-compact > .panel-body { margin: -14px -6px; padding: 0 8px; }
+.book.nb-compact > .panel-body > .scroll { font-size: 1.05em; overflow-x: hidden; }
+.book.nb-compact .nb-top { gap: 12px; }
+.book.nb-compact .nb-mark { width: 74px; height: 74px; opacity: 1; }
+.book.nb-compact .tabs { gap: 8px; }
+html .book.nb-compact .tab, body.touch .book.nb-compact .tab { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 76px; padding-top: 0; padding-bottom: 0; font-size: 1.12em; line-height: 1.2; white-space: nowrap; }
+.book.nb-compact .tab .ic { width: 54px; height: 54px; margin: 0; object-fit: contain; }
+.book.nb-compact .tab.on { font-weight: 700; }
+.book.nb-compact .tab.tab-gear { min-width: 78px; }
+
+/* 欄の中の切り替え：印＋文字 */
+.book.nb-compact .nb-subs { gap: 8px; margin-top: 0; }
+.book .nb-sub, body.touch .book .nb-sub { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 62px; padding: 0 18px 0 11px; font-size: 1em; line-height: 1.2; color: var(--ivory); white-space: nowrap; }
+.book .nb-sub .nb-ic { width: 42px; height: 42px; flex: none; object-fit: contain; }
+html .book .nb-sub.on, body.touch .book .nb-sub.on { color: var(--black); }
+/* 選択中は明るい金の地なので、印の金の線が沈まないように紺の丸を敷く */
+.book .nb-sub.on .nb-ic { border-radius: 50%; background: #0f1730; box-shadow: 0 0 0 3px #0f1730; }
+body.touch .book .nb-sub.nb-help { min-width: 62px; padding: 0 8px; }
+.book .nb-sub.nb-help img { width: 40px; height: 40px; }
+body.touch .book .hs-days .nb-sub { padding: 0 20px; min-height: 56px; }
+
+/* 知らせの帯は、手帳を開いている間は下に出す（上の段と中身の右上を隠していた） */
+body:has(.book.nb-compact) #toasts, html[data-ui-assets~="panel/hud"] body:has(.book.nb-compact) #toasts { top: auto; bottom: calc(14px + var(--safe-bottom)); }
+
+/* 中身が無い時 */
+.nb-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: calc(56vh / var(--ui-scale, 1)); text-align: center; }
+.nb-empty .nb-empty-ic { width: 96px; height: 96px; object-fit: contain; opacity: 0.75; }
+.nb-empty b { font-size: 1.1em; }
+
+/* ---- 状況 ---- */
+.book .st-plaque { flex-direction: row; align-items: center; gap: 16px; padding: 0 10px; }
+.st-pic { width: 62px; height: 62px; flex: none; }
+.st-pic .ic { width: 100%; height: 100%; object-fit: contain; }
+.st-ptext { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.st-me { display: flex; gap: 18px; align-items: center; padding: 6px 4px 10px; }
+.st-name { display: flex; align-items: baseline; gap: 18px; }
+.st-name b { font-size: 1.25em; }
+.st-today { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.st-today b { font-size: 1.12em; }
+.st-today .st-emblem { width: 44px; height: 44px; object-fit: contain; }
+.st-day { display: grid; grid-template-columns: 92px 1fr; gap: 14px; padding: 6px 0; border-top: 1px solid rgba(240,216,144,0.22); }
+.st-dayno { align-self: start; padding: 4px 0; text-align: center; font-weight: 700; color: var(--gold2); background: rgba(240,216,144,0.1); border-radius: 8px; }
+.st-lines { min-width: 0; }
+.book .logline { font-size: 0.95em; padding: 5px 0; line-height: 1.45; }
+.st-lines .logline:last-child { border-bottom: 0; }
+
+/* ---- ルール ---- */
+.nbr-core { display: flex; align-items: center; gap: 20px; margin-bottom: 8px; }
+.nbr-core .text { flex: 1; line-height: 1.55; }
+.nbr-core .btn { flex: none; }
+.nbr-card { margin-bottom: 8px; padding: 8px 14px; border: 1px solid rgba(240,216,144,0.28); border-radius: 12px; background: rgba(10,14,28,0.5); }
+.nbr-card.open { border-color: var(--gold-dim); background: rgba(16,22,44,0.7); }
+.nbr-head { display: flex; align-items: center; gap: 14px; }
+.nbr-mark { width: 66px; height: 66px; flex: none; display: grid; place-items: center; }
+.nbr-mark img { width: 100%; height: 100%; object-fit: contain; }
+.nbr-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.nbr-name > b { font-size: 1.15em; }
+.nbr-tags { display: flex; gap: 6px; }
+.nbr-tags .tag { margin: 0; }
+.tag.nbr-abyss { border-color: rgba(229,107,111,0.7); color: #f2a3a6; }
+body.touch .book .nb-sub.nbr-more { min-width: 172px; padding: 0 18px; border-color: var(--gold-dim); }
+.nbr-body { display: none; padding: 8px 6px 4px 80px; }
+.nbr-card.open .nbr-body { display: block; }
+.nbr-body ul { margin: 0; padding: 0 0 0 1.1em; }
+.nbr-body li { margin: 0 0 7px; line-height: 1.55; }
+.nbr-body li::marker { color: var(--gold2); }
+
+/* ---- 関係一覧・同盟・派閥・関係図 ---- */
+.book .rl-row { grid-template-columns: minmax(230px, 1.1fr) 250px minmax(150px, 1fr) minmax(220px, 1.5fr) 150px; min-height: 74px; }
+.book .rl-row .face { width: 62px; height: 62px; }
+.book .rl-head { min-height: 48px !important; }
+.book .rl-hbtn { margin-left: 0; min-height: 48px; font-size: 1em; }
+.book .rl-head { padding: 0 2px; }
+.book .rl-cell .tag { justify-content: center; text-align: center; }
+.book .al-grid { grid-template-columns: repeat(auto-fill, minmax(560px, 1fr)); gap: 14px; }
+.book .al-card { padding: 14px 18px; }
+.book .al-head { font-size: 1.08em; margin-bottom: 10px; }
+.book .al-people { gap: 14px; }
+.book .al-p { min-width: 104px; font-size: 0.95em; gap: 6px; }
+.book .al-p .face { width: 92px; height: 92px; }
+.book .fc-grid { grid-template-columns: 1fr 1.7fr 1fr; gap: 14px; }
+.book .fc-col > .dim { padding: 14px; text-align: center; }
+.book .fc-col h4 { font-size: 1.1em; }
+.book .fc-box { gap: 12px; padding: 14px; }
+.book .fc-p { min-width: 104px; font-size: 0.92em; gap: 5px; }
+.book .fc-p .face { width: 78px; height: 78px; }
+.rm-cols { display: grid; grid-template-columns: auto minmax(300px, 1fr); gap: 20px; align-items: start; }
+.book .rm-wrap { width: calc((100vh / var(--ui-scale, 1) - 206px) * 1.5); aspect-ratio: 840 / 560; margin: 0; }
+.rm-side .rm-legend { flex-direction: column; align-items: flex-start; gap: 6px; padding-bottom: 8px; }
+.rm-side .entry { line-height: 1.5; }
+.rm-side .tag { margin-left: 0; }
+
+/* ---- 人物メモ ---- */
+.book .pp-row { display: grid; grid-template-columns: 124px 268px minmax(0, 1fr); gap: 18px; align-items: start; padding: 12px 0; }
+.book .pp-row .face { width: 92px; height: 92px; }
+.book .entry .rel-gauge { width: 268px; gap: 8px; }
+.book .rel-gauge .fr-both { display: flex; flex-direction: column; gap: 10px; }
+.book .rel-gauge .fr-meter { gap: 2px 8px; }
+.book .rel-gauge .fr-meter small { font-size: 0.86em; }
+.book .rel-gauge .fr-meter .fr-bar { width: 80px; }
+.book .fr-meter .fr-ic, .book .fr-meter.compact .fr-ic { width: 24px; height: 24px; }
+.book .rl-step .fr-meter.compact small { font-size: 0.82em; }
+.book .rl-step .fr-meter.compact b { font-size: 0.95em; }
+.book .rl-step .fr-meter.compact .fr-bar { width: 62px; height: 10px; }
+.book .pp-row .intro-note { flex-wrap: nowrap; gap: 10px; }
+.book .pp-row .intro-note .tag { flex: none; margin: 0; }
+.book .pp-row .intro-note .btn { flex: none; margin-left: auto; min-height: 58px; }
+.book .pp-row .tag.living, .book .pp-row b + .dim + .tag { margin-left: 10px; }
+.book .rel-out .face { width: 62px; height: 62px; }
+.book .pp-ability { white-space: nowrap; }
+.nb-info { display: flex; align-items: center; gap: 12px; padding: 9px 0; line-height: 1.5; }
+.nb-info .tag { flex: none; margin: 0; }
+.nb-info .nb-day { flex: none; min-width: 70px; }
+
+/* ---- 約束 ---- */
+.pc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(540px, 1fr)); gap: 10px 14px; align-items: stretch; margin-top: 8px; }
+.pc-grid .pcard { margin: 0; }
+.pc-grid .pcard-face { width: 76px; height: 76px; }
+
+/* ---- 大会の記録・自分の成績 ---- */
+.book .hs-list { font-size: 0.95em; gap: 8px 18px; }
+.book .hs-p .face { width: 38px; height: 38px; }
+.book .hs-game { margin-top: 8px; padding: 10px 16px; }
+.book .hs-ghead b { font-size: 1.1em; }
+.book .ab-row { grid-template-columns: 7.2em auto 5.4em 1fr; gap: 14px; }
+.book .ab-table { gap: 8px; }
+.book .ab-chart { width: 320px; }
+
+/* ---- 館内図：1 枚が縦に収まる大きさ ---- */
+.book .fp-bar { flex-wrap: nowrap; }
+.book .fp-legend { flex-wrap: wrap; justify-content: flex-end; font-size: 0.86em; }
+.book .fp-legend .fp-ic, .book .fp-legend img { width: 26px; height: 26px; }
+.book .fp-plan { height: calc(100vh / var(--ui-scale, 1) - 206px); min-height: 440px; margin-left: 2px; margin-right: 2px; width: auto; aspect-ratio: auto; }
+.book .fp-room b { font-size: 1em; }
+.book .fp-room .fp-ic { width: 24px; height: 24px; vertical-align: -5px; }
+.book .fp-you img.fp-pin { width: 22px; height: 22px; }
+.book .fp-room small { font-size: 0.82em; }
+
+/* ---- アイテム（持ち物） ---- */
+.it-top { display: grid; grid-template-columns: minmax(0, 1fr) 456px; gap: 20px; align-items: start; }
+.it-groups { padding: 0 0 0 7px; display: flex; flex-wrap: wrap; gap: 10px 24px; }
+.it-group h4 { margin: 0 0 6px; }
+.it-group.found { flex-basis: 100%; }
+.it-grid { display: flex; flex-wrap: wrap; gap: 10px 12px; }
+.it-slot { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 130px; padding: 0; font: inherit; color: var(--ivory); background: none; border: 0; cursor: pointer; }
+.it-box { position: relative; display: grid; place-items: center; width: 128px; height: 128px; box-sizing: border-box; border: 3px solid #56649a; border-radius: 14px; background: radial-gradient(circle at 50% 38%, #2b3868, #10172f 78%); box-shadow: inset 0 0 0 2px rgba(0,0,0,0.45), inset 0 0 18px rgba(0,0,0,0.35); }
+.it-box .it-pic { width: 98px; height: 98px; margin: 0; object-fit: contain; filter: drop-shadow(0 4px 5px rgba(0,0,0,0.5)); }
+.it-slot.gold-rim .it-box { border-color: #d8b45a; background: radial-gradient(circle at 50% 38%, #4a3d22, #171a2c 78%); box-shadow: inset 0 0 0 2px rgba(0,0,0,0.45), inset 0 0 20px rgba(240,216,144,0.22); }
+.it-slot.ghost .it-box { border-style: dashed; border-color: rgba(150,164,210,0.5); background: rgba(10,14,28,0.55); box-shadow: none; }
+.it-slot.ghost.gold-rim .it-box { border-color: rgba(216,178,90,0.55); }
+.it-slot.ghost .it-pic, .it-dhead.ghost .it-pic { filter: grayscale(1) brightness(0.62); opacity: 0.65; }
+.it-slot.ghost .it-name { color: var(--ivory-dim); }
+.it-slot.on .it-box { outline: 4px solid var(--gold2); outline-offset: 3px; }
+.it-slot:focus-visible { outline: none; }
+.it-slot:focus-visible .it-box { outline: 4px solid #fff; outline-offset: 3px; }
+.it-name { width: calc(100% + 12px); margin-inline: -6px; min-height: 2.5em; margin-top: 4px; font-size: 0.86em; line-height: 1.25; letter-spacing: 0; text-align: center; overflow-wrap: anywhere; }
+.it-slot.on .it-name { color: var(--gold2); font-weight: 700; }
+.it-n { position: absolute; right: -8px; bottom: -8px; min-width: 46px; height: 42px; box-sizing: border-box; padding: 0 8px; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 1.05em; line-height: 1; color: #14110a; background: var(--gold2); border: 3px solid #10172f; border-radius: 21px; font-variant-numeric: tabular-nums; }
+.it-mark { position: absolute; left: -6px; top: -8px; padding: 5px 9px; font-style: normal; font-size: 0.72em; font-weight: 700; line-height: 1; color: #fff; background: #b8414b; border: 2px solid #10172f; border-radius: 12px; }
+.it-group.found .it-mark { left: auto; right: -8px; min-width: 20px; text-align: center; font-size: 0.95em; background: #3d5aa8; }
+.it-detail { box-sizing: border-box; min-height: 430px; padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; border: 2px solid rgba(240,216,144,0.4); border-radius: 14px; background: rgba(10,14,28,0.66); line-height: 1.5; }
+.it-dhead { display: flex; align-items: center; gap: 18px; }
+.it-dpic { width: 124px; height: 124px; flex: none; display: grid; place-items: center; border-radius: 14px; background: radial-gradient(circle at 50% 38%, #2b3868, #10172f 78%); border: 2px solid #56649a; box-sizing: border-box; }
+.it-dhead.gold-rim .it-dpic { border-color: #d8b45a; }
+.it-dpic .it-pic { width: 96px; height: 96px; margin: 0; object-fit: contain; }
+.it-dname { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+.it-dname b { font-size: 1.3em; line-height: 1.25; }
+.it-dname .tag { margin: 0; }
+.it-line small { display: block; font-size: 0.82em; font-weight: 700; }
+.it-lovers { display: flex; align-items: center; gap: 8px; }
+.it-love { width: 34px; height: 34px; object-fit: contain; }
+.items-balance { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 24px; }
+.it-stat { display: flex; align-items: center; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.1); }
+.it-stat b { font-size: 1.15em; line-height: 1; }
+.it-stat .piece { line-height: 1; }
+/* 語の途中で折り返さない（使える環境だけ） */
+.it-detail, .it-name, .nbr-body, .book .logline, .nb-info { word-break: auto-phrase; text-wrap: pretty; }
+.it-name { text-wrap: balance; }
+.it-detail .item-medal { padding: 8px 12px; border-radius: 10px; background: rgba(255,255,255,0.05); box-shadow: none; }
+.it-detail .item-medal.held { box-shadow: inset 0 0 0 2px var(--gold2); }
+.it-detail .item-medal .tag { margin-left: 10px; }
+.it-past { display: flex; flex-direction: column; gap: 6px; }
+.it-detail .items-rules ul { margin-top: 4px; }
+
+/* メダルの出入り：見出しと残高・ボタンを 1 行に、数字は縦の中心をそろえる */
+.it-ledger { margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(240,216,144,0.3); }
+.it-lhead { display: flex; align-items: center; gap: 26px; min-height: 62px; }
+.it-lhead h4 { margin: 0; }
+.it-lhead .spacer { flex: 1; }
+.it-bal { display: inline-flex; align-items: center; gap: 12px; }
+.it-bal b { display: inline-flex; font-size: 1.3em; line-height: 1; }
+.book .item-row { grid-template-columns: 320px minmax(0, 1fr) 100px 100px; gap: 16px; min-height: 48px; padding: 4px 18px; }
+.book .item-row.head { min-height: 0; }
+.item-when { display: inline-flex; align-items: center; gap: 14px; white-space: nowrap; }
+.item-when b { min-width: 4.2em; color: var(--gold2); font-weight: 700; }
+
+.book .rl-row, .book .rl-head { box-sizing: border-box; }
+
+/* ---- 上の帯：ベルと手帳の印を大きく、競技の段階の続きを右隣の欄に ---- */
+html[data-ui-assets~="panel/hud"] .hud-band .hud-menu .btn.ntc-btn { min-width: 60px; width: 60px; height: 60px; }
+html[data-ui-assets~="panel/hud"] .hud-band .hud-menu .btn.ntc-btn > img.icon { width: 58px; height: 58px; }
+html[data-ui-assets~="panel/hud"] .hud-band .hud-menu .btn.hud-book { padding-left: 4px; padding-right: 4px; }
+.hud-menu .hud-book .ic { width: 44px; height: 44px; margin: 0 2px 0 0; object-fit: contain; }
+html[data-ui-assets~="panel/hud"] .hud-band .hud-menu .btn.hud-book { box-sizing: border-box; min-height: 0; height: 60px; }
+/* 未読の数がベルの絵を隠していた。右上のふちに小さく出す */
+.hud-band .ntc-btn > span { position: static; }
+/* 位置の基準はボタンの枠の内側（約 22px 四方）なので、大きめに外へ出す */
+.hud-band .ntc-badge { box-sizing: border-box; top: -20px; right: -24px; min-width: 28px; height: 28px; padding: 0 6px; line-height: 28px; font-size: 0.85em; box-shadow: 0 0 0 2px #0c1228; }
+.hud-cell.has-sub > .ic, .hud-cell.has-sub > .hud-room { display: none; }
+.hud-match-sub { font-size: 0.9em; color: var(--ivory); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hud-band .hud-match .strat-slot { font-size: 0.84em; }
