@@ -847,7 +847,8 @@ function settingsBody(rerender: () => void): HTMLElement {
     ...qualityRow(rerender),
     h('label', null, t('title.language')),
     h('div', { class: 'row', style: 'gap:6px' }, LANGS.map((l) => button(l.name, () => { applyLang(l.id); rerender(); }, { small: true, cls: getLang() === l.id ? 'selected' : '' }))),
-    h('label', null, t('set.data')),
+    // セーブの文字列の書き出しと読み込みは、開発版だけ（製品版では長い文字列を扱わせない。引き継ぎは別の仕組みで作る）
+    ...(CHANNEL === 'dev' ? [h('label', null, t('set.data')),
     h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap' }, [
       button(t('set.export'), async () => {
         const raw = exportSave();
@@ -865,7 +866,7 @@ function settingsBody(rerender: () => void): HTMLElement {
         const r = importSave(ta.value.trim());
         toast(r.ok ? t('set.imported') : `${t('set.importFail')} ${r.error ?? ''}`, r.ok ? 'good' : 'bad');
       }, { small: true }),
-    ]),
+    ])] : []),
   ]);
 }
 
