@@ -27,6 +27,10 @@ export type NpcId =
   | 'npc_18_lance'
   | 'npc_19_celine'
   | 'npc_20_marlene'
+  | 'npc_02_julius'
+  | 'npc_21_noir'
+  | 'npc_22_niveal'
+  | 'npc_23_sebastian'
   | 'npc_24_watt'
   | 'npc_25_rex'
   | 'npc_26_monica';
@@ -276,6 +280,40 @@ const BASE: CharacterBase[] = [
     favoriteRooms: ['dining', 'talk_room'],
     rules: {},
   },
+  // 2 周目から参加する 4 人（2026-12-23 組み込み。難易度ごとの優勝で解放＝core/castUnlock.ts SECOND_CAST）。
+  // 人物の決まりと出来事は docs/second_cast.md。並びは最後（個室と名簿の並びが、前からいる人でずれないように）
+  {
+    id: 'npc_21_noir', gender: 'f', age: 22, job: 'チェスプレイヤー',
+    profile: 'チェス世界1位の双子の姉。無駄を嫌い、必要なことしか口にしない。',
+    secret: '世界一を決めた妹との一局で、本当に勝ったのか今も疑っている。',
+    palette: { hair: '#17161c', skin: '#f6e2d8', coat: '#1c1a22', accent: '#a9c8e0', pants: '#141218' },
+    favoriteRooms: ['game_room', 'study'],
+    rules: {},
+  },
+  {
+    id: 'npc_22_niveal', gender: 'f', age: 22, job: 'チェスプレイヤー',
+    profile: 'チェス世界2位の双子の妹。笑顔で挑発し、相手の動揺を楽しむ。',
+    secret: '世界一を決めた一局で、姉にわざと負けた。',
+    palette: { hair: '#e6e6ec', skin: '#f8e6de', coat: '#f0eef2', accent: '#a9c8e0', pants: '#e8e6ec' },
+    favoriteRooms: ['talk_room', 'game_room'],
+    rules: {},
+  },
+  {
+    id: 'npc_02_julius', gender: 'm', age: 27, job: '元・国家機関の暗号解読官',
+    profile: '元・国家機関の暗号解読官。表情は薄く、根拠のない話には決して乗らない。',
+    secret: '友人の手紙の暗号を解いて、その友人を失った。',
+    palette: { hair: '#b9bcc4', skin: '#f0d8c8', coat: '#18181e', accent: '#e8e8ee', pants: '#141418' },
+    favoriteRooms: ['study', 'talk_room'],
+    rules: { requireRational: true },
+  },
+  {
+    id: 'npc_23_sebastian', gender: 'm', age: 38, job: 'クイズ王',
+    profile: 'あらゆるクイズ番組で優勝してきた頭脳番組の王。余裕の笑みで場を支配する。',
+    secret: '生まれつきの天才ではない。毎晩、寝る時間を削って勉強している。',
+    palette: { hair: '#d8b46a', skin: '#f0d0b4', coat: '#22304e', accent: '#b8323a', pants: '#1c2434' },
+    favoriteRooms: ['dining', 'study'],
+    rules: {},
+  },
 ];
 
 // ---- 表示名（内部ID → 名前）。改名は npc_names.json だけで行う ----
@@ -394,9 +432,16 @@ const ALL_DEFS: CharacterDef[] = BASE.map((b) => {
  * 抽選・図鑑には出さない
  */
 export const RETIRED_IDS: readonly NpcId[] = ['npc_08_dojima', 'npc_12_kuze'];
-/** 候補の全員（参加者の抽選の元。ユリウスなど 2 周目の人は入れない）。2026-12-09 から 15 人、2026-12-17 にワット（オタク）が入って 16 人、同日レックス・モニカで 18 人 */
+/** 候補の全員（参加者の抽選の元）。2026-12-09 から 15 人、12-17 にワット・レックス・モニカで 18 人、12-23 に 2 周目の 4 人で 22 人（解放するまでは抽選に入らない） */
 export const POOL_NPCS: CharacterDef[] = ALL_DEFS.filter((n) => !RETIRED_IDS.includes(n.id));
 export const POOL_IDS: NpcId[] = POOL_NPCS.map((n) => n.id);
+
+/** 2 周目から参加する人（難易度ごとの優勝で解放） */
+export const SECOND_IDS: readonly NpcId[] = ['npc_21_noir', 'npc_22_niveal', 'npc_02_julius', 'npc_23_sebastian'];
+export const isSecondCast = (id: string): boolean => (SECOND_IDS as readonly string[]).includes(id);
+/** 双子。必ず 2 人そろって出る（片方だけの大会は作らない） */
+export const TWINS: readonly [NpcId, NpcId] = ['npc_21_noir', 'npc_22_niveal'];
+export const twinOf = (id: string): NpcId | null => (id === TWINS[0] ? TWINS[1] : id === TWINS[1] ? TWINS[0] : null);
 
 /** 定義のある全員（今回の参加者でない人も引ける） */
 export const NPC_BY_ID: Record<NpcId, CharacterDef> = Object.fromEntries(ALL_DEFS.map((n) => [n.id, n])) as Record<NpcId, CharacterDef>;
@@ -450,14 +495,21 @@ export const ALWAYS_IDS: readonly NpcId[] = [];
  * 候補から CAST_SIZE 人を抽選する（シードで決まる。並びは候補の表の順）。
  * locked＝まだ解放していない人（core/castUnlock.ts の初回ロック、2026-12-16）。抽選から外す。
  * ロックを外すと人数が足りない時は、足りない分だけロック中の人から抽選で埋める（2026-12-18 から候補 18 人−ロック 7 人＝11 人でちょうど＝初回は抽選なしの固定 11 人）
+ * must＝必ず入れる人（2 周目の人は、解放した次の大会に必ず出る。2026-12-23）。双子は片方が当たればもう片方も入る（席が 1 つしか残っていなければ 2 人とも見送る）
  */
-export function drawCast(seed: number, locked: readonly string[] = []): NpcId[] {
+export function drawCast(seed: number, locked: readonly string[] = [], must: readonly string[] = []): NpcId[] {
   let x = (seed ^ 0x9e3779b9) >>> 0;
   const next = () => { x = (Math.imul(x ^ (x >>> 15), 0x2c1b3c6d) + 0x297a2d39) >>> 0; x = (x ^ (x >>> 12)) >>> 0; return x / 4294967296; };
   const shuffle = (a: NpcId[]) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(next() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const free = shuffle(POOL_IDS.filter((id) => !ALWAYS_IDS.includes(id) && !locked.includes(id)));
-  const fill = shuffle(POOL_IDS.filter((id) => !ALWAYS_IDS.includes(id) && locked.includes(id)));
-  const pick = new Set([...ALWAYS_IDS, ...[...free, ...fill].slice(0, CAST_SIZE - ALWAYS_IDS.length)]);
+  // 足りない時の穴うめに、まだ解放していない 2 周目の人は使わない
+  const fill = shuffle(POOL_IDS.filter((id) => !ALWAYS_IDS.includes(id) && locked.includes(id) && !isSecondCast(id)));
+  const pick = new Set<NpcId>();
+  const add = (id: NpcId) => {
+    const unit = [id, ...(twinOf(id) ? [twinOf(id)!] : [])].filter((n) => !pick.has(n));
+    if (pick.size + unit.length <= CAST_SIZE) for (const n of unit) pick.add(n);
+  };
+  for (const id of [...ALWAYS_IDS, ...POOL_IDS.filter((n) => must.includes(n)), ...free, ...fill]) add(id);
   return POOL_IDS.filter((id) => pick.has(id));
 }
 

@@ -16,7 +16,7 @@ import { CHANNEL, PRODUCTS, Purchase, SPECIAL_JOBS, castCustomOpen, devLocks, jo
 import { Sound } from '../audio/audio';
 import { assetUrl } from '../assets/registry';
 import { FAME_START, HERO_JOBS, PICKABLE_JOBS, jobText, type JobDef } from '../core/heroJob';
-import { CAST_SIZE, DEFAULT_HERO_NAMES, NPC_BY_ID, POOL_IDS, type NpcId } from '../data/characters';
+import { CAST_SIZE, DEFAULT_HERO_NAMES, NPC_BY_ID, POOL_IDS, isSecondCast, twinOf, type NpcId } from '../data/characters';
 import { ZUKAN_SECOND } from '../core/zukan';
 import { CONFIG, type Difficulty } from '../data/config';
 import { t } from '../i18n/i18n';
@@ -239,7 +239,8 @@ export function castPickScreen(initial?: readonly string[]): Promise<string[] | 
       body.append(
         h('div', { class: 'cp-head' }, h('span', null, t('cp.lead')), h('b', { class: n === CAST_SIZE ? 'gold' : 'cp-over' }, t('cp.count', { n, max: CAST_SIZE }))),
         h('div', { class: 'rg-grid cp-grid' },
-          ...POOL_IDS.map((id) => {
+          // 2 周目の人は、解放するまで下の黒いシルエットの枠に出す
+          ...POOL_IDS.filter((id) => !(isSecondCast(id) && isCastLocked(id))).map((id) => {
             // 初回ロック中の人：黒いシルエットに「？」、名前を伏せて選べない（2026-12-16 本人）
             if (isCastLocked(id)) return h('button', { type: 'button', class: 'rg-card cp-card secret locked', 'data-locked': id, onclick: () => { Sound.se('back'); toast(t('zk.lockedCond').replace('\n', ''), 'info', 2600); } },
               h('span', { class: 'rg-art sil', style: `background-image:url("${portraitUrl(id, 'normal')}")` }),
@@ -247,15 +248,17 @@ export function castPickScreen(initial?: readonly string[]): Promise<string[] | 
               h('span', { class: 'rg-name rg-cond' }, t('zk.lockedCond')));
             const on = pick.has(id);
             return h('button', { type: 'button', class: `rg-card cp-card${on ? ' on' : ' off'}`, 'data-npc': id, onclick: () => {
-              if (on) pick.delete(id);
-              else if (pick.size >= CAST_SIZE) { Sound.se('back'); toast(t('cp.full', { max: CAST_SIZE }), 'info', 2600); return; } else pick.add(id);
+              // 双子は 2 人で 1 組（片方を選ぶ・外すと、もう片方も一緒に動く。2026-12-23）
+              const unit = [id, ...(twinOf(id) ? [twinOf(id)!] : [])];
+              if (on) for (const n of unit) pick.delete(n);
+              else if (pick.size + unit.length > CAST_SIZE) { Sound.se('back'); toast(t('cp.full', { max: CAST_SIZE }), 'info', 2600); return; } else for (const n of unit) pick.add(n);
               Sound.se('select'); render();
             } },
               h('span', { class: 'rg-art', style: `background-image:url("${portraitUrl(id, 'normal')}")` }),
               on ? h('span', { class: 'cp-check', 'aria-hidden': 'true' }, '✓') : null,
               h('span', { class: 'rg-name' }, NPC_BY_ID[id].short));
           }),
-          ...ZUKAN_SECOND.map((x) => {
+          ...ZUKAN_SECOND.filter((x) => isCastLocked(x.npc)).map((x) => {
             const sil = assetUrl(`ui/zukan/sil_${x.sil}`);
             return h('button', { type: 'button', class: 'rg-card cp-card secret locked', onclick: () => { Sound.se('back'); toast(t('zk.second'), 'info', 2600); } },
               h('span', { class: 'rg-art sil', style: sil ? `background-image:url("${sil}")` : '' }),

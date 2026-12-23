@@ -1,6 +1,6 @@
 # DAY9〜決勝の入口（2026-12-23）
 
-DAY9・10・11 の競技の id・日程・画面・説明・開発メニューを先につないだ物。**遊べる日の上限は DAY8 のまま**（`src/config/playLimit.ts`）。競技とエンディングがそろったら外す。
+DAY9・10・11 の競技の id・日程・画面・説明・開発メニューを先につないだ物。遊べる日の上限は 2026-12-24 に外した（`src/config/playLimit.ts` が null）。確認は `scripts/check-play-limit.cjs`（DAY8 の夜から DAY9 の朝へ）と `scripts/check-late-days.cjs`。
 
 | 日 | id | 人数 | 本体 | 画面 | 始まり | 説明 | 今の中身 |
 |---|---|---|---|---|---|---|---|

@@ -48,6 +48,7 @@ function stages(): Stage[] {
         { who: 'host', text: t('cer.h1', { n: d1.players }), voice: 'cer_h1' },
         { who: 'npc_09_asahina', text: t('cer.r1a') },
         { who: 'npc_04_mido', text: t('cer.r1b') },
+        { who: 'npc_23_sebastian', text: t('cer.r1c') },
       ],
     },
     {
@@ -87,6 +88,8 @@ function stages(): Stage[] {
         { who: 'host', text: t('cer.h4b'), voice: 'cer_h4b' },
         // レオンの合いの手（2026-12-01 本人の録音。ユリウスと入れ替えた時に台本から抜けていた）
         { who: 'npc_02_kanzaki', text: t('cer.r4b') },
+        { who: 'npc_21_noir', text: t('cer.r4c') },
+        { who: 'npc_22_niveal', text: t('cer.r4d') },
       ],
     },
     {
@@ -112,6 +115,7 @@ function stages(): Stage[] {
         { who: 'npc_05_shiraishi', text: t('cer.r6a') },
         { who: 'npc_12_kuze', text: t('cer.r6b') },
         { who: 'npc_20_marlene', text: t('cer.r6c') },
+        { who: 'npc_02_julius', text: t('cer.r6d') },
       ],
     },
     {

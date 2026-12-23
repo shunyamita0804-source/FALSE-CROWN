@@ -79,7 +79,7 @@ describe('DAY9〜決勝の入口', () => {
     await autoAdvance(plain, 11, 'main');
     expect(plain.flags.devSwap).toBeUndefined();
   }, 300000);
-  it('遊べる上限は、終盤の競技とエンディングがそろうまで DAY8 のまま', () => {
-    expect(PLAY_LIMIT_LAST_DAY).toBe(8);
+  it('遊べる日の上限は無い（終盤の競技とエンディングがそろった、2026-12-24）', () => {
+    expect(PLAY_LIMIT_LAST_DAY).toBeNull();
   });
 });

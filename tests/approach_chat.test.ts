@@ -106,7 +106,7 @@ describe('話しかけてくる頻度', () => {
 
 describe('話題', () => {
   it('台本のある 18 人（2026-12-09 追加の 5 人、2026-12-17 ワットを足した。外したヴィクター・アルバートの台本も残す）全員に、全部の種類の話題がそろっている', () => {
-    expect(NPCS.length).toBe(20); // 2026-12-17 レックス・モニカを足した
+    expect(NPCS.length).toBe(24); // 2026-12-17 レックス・モニカ、2026-12-23 2 周目の 4 人を足した
     for (const id of NPCS) {
       const tps = CHAT_DATA.npcs[id].topics;
       for (const k of ['self', 'house', 'recap', 'next', 'gone', 'gossip', 'hero', 'probe']) expect(tps.some((t) => t.kind === k), `${id} ${k}`).toBe(true);

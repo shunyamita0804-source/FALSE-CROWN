@@ -570,7 +570,10 @@ class FortScreen {
       for (const p of ps) { plates[p].el.classList.add('lose'); if (!plates[p].el.classList.contains('lied')) plates[p].em.textContent = text(p); }
       await this.tween(520, (x) => { for (const p of ps) { lane(p).gray = x; lane(p).glow = 0; } this.close.draw(); });
     };
-    if (r.cancel.length) {
+    // 2 人とも 0 人の時は「打ち消し」と呼ばず、兵がいないと見せる（勝敗は変わらない）
+    const empty = r.cancel.length === 2 && r.n[r.cancel[0]] === 0;
+    if (empty) await out(r.cancel, () => t('fort.open.none'));
+    else if (r.cancel.length) {
       this.big([ic('cancel'), t('fort.open.cancel')], r.cancel.length === 3 ? t('fort.open.cancel3') : t('fort.open.cancelWho', { a: this.name(r.cancel[0]), b: this.name(r.cancel[1]), n: r.n[r.cancel[0]] }), 'mini');
       this.se('fhxSame'); this.shake(6, 420);
       for (const p of r.cancel) if (faces[p]) setBust(faces[p], p, 'surprise');
@@ -591,7 +594,7 @@ class FortScreen {
     this.se(w === 'hero' ? 'fhxWin' : 'fhxLose'); if (last) this.se('rankTop');
     this.big(t('fort.open.winner', { name: this.name(w) }), t('fort.open.gain', { n: r.points }), `mini win s-${this.seat(w)}`);
     for (const p of this.others) setBust(faces[p], p, p === w ? 'smile' : 'wary');
-    const talker = w !== 'hero' ? w : this.others.find((p) => !r.cancel.includes(p));
+    const talker = w !== 'hero' ? w : this.others.find((p) => empty || !r.cancel.includes(p));
     if (talker) this.speak(talker, fortSay(talker === w ? 'win' : 'lose', talker), 3200);
     await this.tween(last ? 3000 : 2200); this.big(null);
   }

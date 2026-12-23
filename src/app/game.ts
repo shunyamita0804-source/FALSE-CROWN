@@ -85,7 +85,7 @@ import { expireRequests } from '../core/life';
 import { wingTick } from './wingScenes';
 import { soroeTick } from './wingMorning';
 import { tourHolding, tourTick } from './wingTour';
-import { unlockCastBy } from './castUnlock';
+import { syncSecondCast, unlockCastBy } from './castUnlock';
 import { arrowHolding, arrowTick } from './arrowNight';
 import { birthdayHolding, birthdayTick } from './birthday';
 import { nightEventHolding, nightEventTick } from './nightEvents';
@@ -1288,6 +1288,7 @@ async function finish(endingId: string): Promise<void> {
   // 優勝・負けの結末の曲は場面ごとに ui/ending.ts が替える。裏ルートの結末は 1 枚の画面なので 1 曲だけ
   if (!plan) Sound.bgm('end_future');
   await G.ui.endingScreen(endingId);
+  syncSecondCast(); // 優勝した難易度の 2 周目の人を解放（結末の画面を閉じてから知らせる）
 }
 
 /** 1 日の流れを、現在のフェーズから終局まで進める */
@@ -1327,6 +1328,7 @@ export async function runGame(): Promise<void> {
         // 記録を書く前に閉じていた時・優勝の回数を数える前の版で終えた大会は、ここで数える
         if (recordEnding(G.meta, s, s.ending ?? 'E_BAD')) { save(); saveMeta(G.meta); }
         if (await G.ui.endingScreen(s.ending ?? 'E_BAD') === 'again') await backToChoice(s);
+        syncSecondCast();
         break;
       }
       if (s.flags.endingChoice) {

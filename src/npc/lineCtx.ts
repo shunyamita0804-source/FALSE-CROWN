@@ -74,7 +74,7 @@ const hash = (x: string): number => {
  * 12-21 本人：リチャード（npc_04_mido）も呼び捨ての組へ（決定カードで「リチャードは呼び捨てにする」）。
  * 台詞の書き手が {nameS} と書いた行でも、この人たちの口からは呼び捨てで出る
  */
-export const BARE_CALLERS: ReadonlySet<string> = new Set(['npc_04_mido', 'npc_06_kiryu', 'npc_07_tachibana', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance', 'npc_25_rex']);
+export const BARE_CALLERS: ReadonlySet<string> = new Set(['npc_04_mido', 'npc_06_kiryu', 'npc_07_tachibana', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance', 'npc_25_rex', 'npc_23_sebastian']);
 /** {nameS} の中身：話す人と相手の名前から（相手が主人公の「あなた」の時は何も付けない） */
 export const callS = (npc: string, name: string, me = 'あなた'): string => (name === me || BARE_CALLERS.has(npc) ? name : `${name}さん`);
 

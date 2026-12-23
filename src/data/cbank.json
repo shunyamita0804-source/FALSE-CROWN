@@ -96,7 +96,11 @@
     "npc_20_marlene": 11,
     "npc_24_watt": 8,
     "npc_25_rex": 1,
-    "npc_26_monica": 3
+    "npc_26_monica": 3,
+    "npc_21_noir": 12,
+    "npc_22_niveal": 4,
+    "npc_02_julius": 10,
+    "npc_23_sebastian": 7
   },
   "style": {
     "_note": "時間の使い方が上手い人（仮の決め、本人未確認）。stay＝A だけなのにわざと長くいて、外れの中継のお詫びをもらう。quick＝手早く盗むので、時間ではばれにくい。npc_01_julius は2周目の人なので値だけ用意",
@@ -185,6 +189,22 @@
     "npc_26_monica": [
       "hesitate",
       "fast"
+    ],
+    "npc_21_noir": [
+      "hesitate",
+      "fast"
+    ],
+    "npc_22_niveal": [
+      "dodge",
+      "glad"
+    ],
+    "npc_02_julius": [
+      "lookback",
+      "gaze"
+    ],
+    "npc_23_sebastian": [
+      "hurry",
+      "sweat"
     ]
   }
 }

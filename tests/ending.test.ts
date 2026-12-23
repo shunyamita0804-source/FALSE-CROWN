@@ -4,7 +4,7 @@ import { END_HERO, END_MATES, endingFacts, endingMark, endingMate, endWinner, is
 import { HERO_JOBS } from '../src/core/heroJob';
 import { loverStore } from '../src/core/lover';
 import { WIN_ENDINGS } from '../src/core/records';
-import { NPC_BY_ID, NPC_IDS, POOL_NPCS, type NpcId } from '../src/data/characters';
+import { NPC_BY_ID, NPC_IDS, POOL_IDS, POOL_NPCS, type NpcId } from '../src/data/characters';
 import openingJson from '../src/data/opening.json';
 import { freshState } from './helpers';
 
@@ -37,13 +37,14 @@ describe('結末の台本', () => {
     expect(bad).toEqual([]);
   });
 
-  it('選べる職業と 1 周目の参加者の全員に場面があり、絵のファイルもある', () => {
+  it('選べる職業と参加者（2 周目の 4 人も）の全員に場面があり、絵のファイルもある', () => {
     for (const j of HERO_JOBS) { const s = freshState(1); s.flags.heroJob = j.id; expect(jobScenes(s).win.lines.length, j.id).toBeGreaterThan(0); }
-    for (const n of POOL_NPCS) expect(END_MATES[n.id]?.ally, n.id).toBeTruthy();
+    for (const id of POOL_IDS) expect(END_MATES[id]?.ally, id).toBeTruthy();
     const pics: string[] = [];
     for (const [at, sc] of allScenes) {
       const p = (sc as HeroScene).cg ?? (sc as HeroScene).bg;
-      if (at.endsWith('.happy')) expect((sc as EndScene).cg, at).toBeTruthy();
+      // 2 周目の 4 人は一枚絵がまだ無いので、背景と立ち絵で見せる
+      if (at.endsWith('.happy')) expect((sc as EndScene).cg ?? (sc as EndScene).bg, at).toBeTruthy();
       if (p) for (const g of ['m', 'f']) pics.push(p.replace('{g}', g));
     }
     expect([...new Set(pics)].filter((p) => !bg(p))).toEqual([]);

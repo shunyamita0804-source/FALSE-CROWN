@@ -28,7 +28,7 @@ import { devOpenCinChatFull } from '../ui/games/cin';
 import { nightLines } from '../core/life';
 import { nightMood } from '../core/aftermath';
 import { friendOf } from '../core/friendship';
-import { DEFAULT_HERO_NAMES, NPC_BY_ID, NPC_IDS, POOL_IDS, type CharId, type NpcId } from '../data/characters';
+import { DEFAULT_HERO_NAMES, NPC_BY_ID, NPC_IDS, POOL_IDS, SECOND_IDS, isSecondCast, type CharId, type NpcId } from '../data/characters';
 import { ARROW, arrowSetup } from '../core/arrowNight';
 import { ORGANIZERS, birthdayOf, chooseRole, devBirthdayToday, saveBirthday } from '../core/birthday';
 import { NIGHT, NIGHT_DATA, nightPlan, nightRoom, type NightKind } from '../core/nightEvents';
@@ -55,7 +55,7 @@ import type { EndingKind } from '../core/ending';
 import { castPickScreen, newGameScreen, shopScreen } from '../ui/register';
 import { rankingScreen, rulesScreen } from '../ui/screens';
 import { castLockedNow } from '../app/castUnlock';
-import { FIRST_LOCKED_IDS, lockedCast } from '../core/castUnlock';
+import { FIRST_LOCKED_IDS, lockedCast, lockedSecond } from '../core/castUnlock';
 
 /**
  * 開発者メニューの顔ぶれ。ふだんは本番の「はじめから」と同じく候補から 11 人を毎回抽選（2026-12-01 本人「NPCは11人ランダムにしてね」）。
@@ -996,11 +996,21 @@ export function devMenu(): Promise<GameState | null> {
             b(`製品版の鍵：${devLocks() ? '見る' : '見ない'}`, () => { setDevLocks(!devLocks()); render(); }),
             // 初回ロックの 7 人（core/castUnlock.ts、2026-12-16、12-18 にマイク・フェリックスを足した）。解放の記録を一度に入れる／消す（図鑑・抽選の見え方の確認用）
             b(`初回ロックの${FIRST_LOCKED_IDS.length}人：${lockedCast(G.meta.castUnlocked).length ? `ロック中 ${lockedCast(G.meta.castUnlocked).length}人` : '全員解放'}`, () => {
-              G.meta.castUnlocked = lockedCast(G.meta.castUnlocked).length ? [...FIRST_LOCKED_IDS] : [];
+              const second = (G.meta.castUnlocked ?? []).filter((id) => isSecondCast(id));
+              G.meta.castUnlocked = lockedCast(G.meta.castUnlocked).length ? [...FIRST_LOCKED_IDS, ...second] : second;
+              saveMeta(G.meta); render();
+            }),
+            // 2 周目の 4 人（2026-12-23）。解放すると、次の「はじめから」に必ず出る。戻すと優勝の記録も消して、解放の流れを確かめ直せる
+            b(`2周目の4人：${lockedSecond(G.meta.castUnlocked).length ? `ロック中 ${lockedSecond(G.meta.castUnlocked).length}人` : '全員解放'}`, () => {
+              const first = (G.meta.castUnlocked ?? []).filter((id) => !isSecondCast(id));
+              const open = lockedSecond(G.meta.castUnlocked).length > 0;
+              G.meta.castUnlocked = open ? [...first, ...SECOND_IDS] : first;
+              G.meta.castDue = open ? [...SECOND_IDS] : [];
+              if (!open) G.meta.wins = {};
               saveMeta(G.meta); render();
             }),
             // 遊べる日の上限（config/playLimit.ts、2026-12-10 本人。12-11 に DAY3 まで）。本編の流れのまま先の日へ進めて確かめる時だけ外す
-            b(`DAY${(PLAY_LIMIT_LAST_DAY ?? 0) + 1}以降の制限：${devDayLimitOff() ? '外す' : 'かける'}`, () => { setDevDayLimitOff(!devDayLimitOff()); render(); })),
+            ...(PLAY_LIMIT_LAST_DAY === null ? [] : [b(`DAY${PLAY_LIMIT_LAST_DAY + 1}以降の制限：${devDayLimitOff() ? '外す' : 'かける'}`, () => { setDevDayLimitOff(!devDayLimitOff()); render(); })])),
           // 初めて棟に入った時の館内の案内（2026-12-03）。クラウン・マッチは自動対戦で済ませ、14:30 のゲームホールから歩き出す
           row(tag('正式'), h('small', { class: 'dim' }, 'クラウン・マッチの後'), b('生活棟へ（初めての案内）', () => void houseAt('living')), b('奈落棟へ（初めての案内）', () => void houseAt('prison'))),
           prisonRow(1),

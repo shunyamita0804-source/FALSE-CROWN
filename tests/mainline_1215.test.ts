@@ -13,9 +13,9 @@ import { PLAY_LIMIT_LAST_DAY } from '../src/config/playLimit';
 import { freshState } from './helpers';
 
 describe('DAY6 の本編（2026-12-15 テリトリー → 2026-12-23 クラウン・バンク）', () => {
-  it('新しい大会は DAY6＝クラウン・バンク、遊べる日の上限は DAY6 の夜まで', () => {
+  it('新しい大会は DAY6＝クラウン・バンク、遊べる日の上限は DAY6 の夜より先', () => {
     for (let seed = 1; seed <= 10; seed++) expect(mainOf(useNewDay1(freshState(seed)), 6)).toBe('cbank');
-    expect(PLAY_LIMIT_LAST_DAY).toBeGreaterThanOrEqual(6);
+    expect(PLAY_LIMIT_LAST_DAY ?? Infinity).toBeGreaterThanOrEqual(6);
   });
   it('CPU だけで DAY1 から DAY7 の朝まで：DAY6 は 7 人のクラウン・バンクで、下位が奈落棟へ・1 人脱落', async () => {
     let reached = 0;

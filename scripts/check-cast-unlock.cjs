@@ -34,7 +34,8 @@ const { chromium, devices } = require('playwright');
   check('解放のお知らせが出る', await p.locator('.toast', { hasText: '新しい参加者' }).count() >= 1);
   await shot('unlock_toast');
   const left = await p.evaluate(() => window.__fc.castUnlock.castLockedNow().slice().sort().join(','));
-  check('残りのロックは 5 人', left === 'npc_02_kanzaki,npc_06_kiryu,npc_10_kujo,npc_15_helena,npc_20_marlene', left);
+  // 2 周目の 4 人は難易度ごとの優勝で解放（12-23）。それまではロックのまま
+  check('残りのロックは 1 周目の 5 人と 2 周目の 4 人', left === 'npc_02_kanzaki,npc_06_kiryu,npc_10_kujo,npc_15_helena,npc_20_marlene,npc_21_noir,npc_22_niveal,npc_23_sebastian'.replace('npc_02_kanzaki', 'npc_02_julius,npc_02_kanzaki'), left);
   await p.keyboard.press('Escape'); await W(400);
   // タイトルの歯車：すべてのデータを削除（赤）
   await p.reload(); await W(1500);
