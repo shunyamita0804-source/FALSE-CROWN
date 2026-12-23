@@ -1012,7 +1012,8 @@ export function rulesScreen(matchId: string, opts: { prison: boolean }): Promise
   // 優先順位を使わない競技（奈落マッチ・決勝など）は、そのことをルールの画面で伝える。同点は今までの決め方のまま
   const noPrio = !prio && !PRIO_INSIDE.includes(matchId) && matchId !== 'asm' && !!G.state?.tiePriority?.length;
   const cut = t(opts.prison ? 'rules.prisonCut' : 'rules.mainCut', { n: scheduleFor(G.state?.day ?? 1).prison });
-  if (hasGuide(matchId)) return tutorialScreen(matchId, { cutNote: matchId === 'asm' ? t('asm.prioNote') : prio ? `${cut}　${t('rules.tiePrio')}` : noPrio ? `${cut}　${t('rules.noTiePrio')}` : cut, scene: sceneFor(matchId), voiceAfter: rulesSaid });
+  // 決勝は 2 人だけで、奈落棟へ行く人がいない（「下位 0 人」と出さない）
+  if (hasGuide(matchId)) return tutorialScreen(matchId, { cutNote: matchId === 'fin' ? '' : matchId === 'asm' ? t('asm.prioNote') : prio ? `${cut}　${t('rules.tiePrio')}` : noPrio ? `${cut}　${t('rules.noTiePrio')}` : cut, scene: sceneFor(matchId), voiceAfter: rulesSaid });
   const eng = MATCHES[matchId];
   const g = GUIDE[matchId];
   return new Promise((resolve) => {
@@ -1053,7 +1054,7 @@ export function rankingScreen(v: RankingView): Promise<void> {
         withPieces
           ? [h('span', { class: `gain ${gain(id) > 0 ? 'good' : 'dim'}` }, `+${gain(id)}`), h('span', { class: 'bal' }, pieces(v.balances?.[id] ?? 0))]
           : v.rewards && v.rewards[id] ? h('span', { class: 'good' }, '+', pieces(v.rewards[id] ?? 0)) : h('span'),
-        h('span', { class: 'pts' }, `${v.scores[id] ?? 0}${t('rank.pts')}`));
+        h('span', { class: 'pts' }, `${v.scores[id] ?? 0}${t(v.final ? 'fin.rankWins' : 'rank.pts')}`));
     }));
     const mine = v.ranking.indexOf('hero');
     // 自分の行の要約：順位、獲得メダル、獲得後の残高（救いの鍵で棟が変わっても、報酬は変わらない）
