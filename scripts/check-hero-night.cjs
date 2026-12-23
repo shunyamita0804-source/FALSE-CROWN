@@ -1,5 +1,5 @@
 // 主人公の部屋着の小さい絵（2026-12-21、characters/<主人公の絵>/night_a/）の画面確認。iPhone 横画面相当（Playwright の Chromium）。実機 iPhone ではない。
-// - 昼・夜のシャワー前は昼の服、夜にシャワーを浴びたら（bathed:<日>:hero）と消灯後は部屋着。奈落棟は着替えない
+// - 昼・夜のシャワー前は昼の服、夜に着替えを取ってシャワーを浴びたら（heroNw・bathed）と消灯後は部屋着。奈落棟は着替えない
 // - 部屋着の絵が無い職業（選べない職業など）は夜も昼の服のまま
 // npm run build の後、sh scripts/with-preview.sh node scripts/check-hero-night.cjs [写真の保存先]
 const { chromium } = require('playwright');
@@ -20,10 +20,10 @@ const { newPhoneContext } = require('./iphone.cjs');
     const { G, sim } = window.__fc; const s = G.state;
     s.day = 2; s.phase = phase; s.phaseLeft = 1e9; s.match = undefined; delete s.sneak;
     s.hero.gender = g; s.flags.heroJob = jobs || 'sales';
-    for (const k of Object.keys(s.flags)) if (/^(bathed:|sneak|night|big:)/.test(k)) delete s.flags[k];
+    for (const k of Object.keys(s.flags)) if (/^(bathed:|heroNw|sneak|night|big:)/.test(k)) delete s.flags[k];
     for (const a of Object.values(s.actors)) { a.goal = undefined; a.path = []; a.route = []; a.step = undefined; a.busyUntil = 1e15; a.nextThink = 1e15; a.talkCd = { hero: 1e15 }; }
     sim.standAll(s);
-    if (bathed) s.flags[`bathed:2:hero`] = 1;
+    if (bathed) { s.flags[`bathed:2:hero`] = 1; s.flags["heroNw:2"] = 1; }
     s.actors.hero.house = house;
     sim.placeIn(s, 'hero', 'living_hallway', { x: 12, y: 8 });
     s.actors.hero.pos.dir = 'down';

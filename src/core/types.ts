@@ -98,7 +98,7 @@ export interface Actor {
   searched: string[];
   /** 表示用の吹き出し */
   /** 頭の上の吹き出し。from があれば、その時刻（simTime）から出す（会話の返事を少し遅らせる時） */
-  bubble?: { text: string; until: number; from?: number };
+  bubble?: { text: string; until: number; from?: number; /** 閉まった個室の中からの声（扉の上に出す。world/toilet.ts） */ door?: boolean };
   busyUntil?: number;
   /** NPC どうしの出来事（話し込み・困りごと・沈んでいる人。app/lifeScenes.ts）でその部屋に留められている時刻まで。
    *  この間はほかの出来事（トイレの「出られない」など）に呼ばない（world/presence.ts の engaged） */
