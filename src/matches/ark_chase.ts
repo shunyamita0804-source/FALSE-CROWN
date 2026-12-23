@@ -1,6 +1,7 @@
 /**
  * PANDEMIC ARK 新（追いかけっこ版、2026-12-12 本人の作り直し案 → 設計書「PANDEMIC ARK 追いかけっこ版 設計書」）。
- * 会議・投票・物資集めは無い。探索 3 分 × 3 ラウンド（間 10 秒）。
+ * 会議・投票・物資集めは無い。探索 3 分 × 3 ラウンド（間 10 秒）を 2 ゲーム（2026-12-22 本人。ゲームごとに役職を引き直し、全員復活。点は 2 ゲームの合計）。
+ * 7 つの部屋に仕掛けが 1 つずつ（2026-12-23 本人）、近くの人に「〇〇、怪しいかも」と知らせる、黒の「狙う」合図も本体に持つ。
  * 黒＝感染者（その場で感染させる）・協力者（部屋をロック）。白＝医師（他人にワクチン）・市民。
  * 白は時間いっぱい生き延びれば勝ち。黒は白を全員感染させたら即勝ち、または時間切れで白の生存が 2 人以下なら勝ち（設計書の推奨）。
  * 今の本番の ARK（ark_deduction.ts）とは別の状態（protocol 3）。12-13 から DAY2 の本編（新しい試合の既定）。会議ありの v2 は開発メニューの「PANDEMIC ARK 旧」と古いセーブだけ。
@@ -31,9 +32,12 @@ import {
 import type { Ark2StampKind } from "./ark_deduction";
 
 export const ARKC_RULES = {
+  /** 1 ラウンドの長さ（長さを変える時はここだけ） */
   explore: 180000,
   break: 10000,
   rounds: 3,
+  /** 1 試合のゲーム数（2026-12-22 本人「3分×3ラウンドを2ゲーム」） */
+  games: 2,
   /**
    * 感染者のクールダウン（各ラウンドの最初は firstCd）。設計書の推奨は 30 秒・20 秒・届く距離 1.8 だったが、
    * 自動対戦で黒の勝ちが 98% になったので、試作は 40 秒・30 秒・1.5（隣のマスと斜め）にした（2026-12-12、tests/ark_chase.test.ts）
@@ -82,9 +86,50 @@ export const ARKC_RULES = {
   lightBonus: 2,
   /** 携帯ライトの値段（メダル） */
   lightCost: 1,
+  // ---- 部屋の仕掛け（2026-12-23 本人の表。秒数は自動対戦で合わせた値）
+  /** 1 人で使う仕掛けの操作 */
+  gadgetHold: 2500,
+  gadgetReach: 1.8,
+  /** 医務室の消毒装置：2 人で 3 秒 → この部屋で感染が起きない */
+  cleanHold: 3000,
+  cleanWait: 15000,
+  clean: 20000,
+  cleanReach: 2.6,
+  radar: 5000,
+  /** 試作抗体ワクチン：作った瞬間から */
+  immune: 20000,
+  mist: 15000,
+  mistSight: 3,
+  gather: 15000,
+  /** にせの悲鳴は操作の 10 秒後に、選んだ部屋から */
+  screamDelay: 10000,
+  dark: 15000,
+  /** 停電中の白の見える範囲（携帯ライトがあれば +2） */
+  darkSight: 5,
+  // ---- 近くの人に知らせる・狙う
+  tellRange: 4,
+  tellCd: 10000,
+  aim: 20000,
+  aimCd: 6000,
 } as const;
-/** 会場の時計の総量（3 ラウンド＋間＋入場のゆとり） */
-export const ARKC_TOTAL = ARKC_RULES.rounds * (ARKC_RULES.explore + ARKC_RULES.break) + 90000;
+/** 会場の時計の総量（全ゲームのラウンド＋間＋入場のゆとり） */
+export const ARKC_TOTAL = ARKC_RULES.games * ARKC_RULES.rounds * (ARKC_RULES.explore + ARKC_RULES.break) + 90000;
+
+/** 部屋の仕掛け（emp＝電磁波は bellRound／bellUntil に状態を持つ。前の名前は「鐘」） */
+export type ArkcGadget = "radar" | "lab" | "crystal" | "disinfect" | "mist" | "cast" | "emp" | "blackout";
+export type ArkcGadgetDef = { kind: ArkcGadget; room: Ark2Area; pos: Ark2Point; name: string; use: "all" | "white" | "black" };
+/** pos は操作する所（装置の手前のマス）。隠れ場所・家具・出入口と重ならない所に置く */
+export const ARKC_GADGETS: ArkcGadgetDef[] = [
+  { kind: "radar", room: "storage", pos: { x: 62, y: 63 }, name: "レーダー", use: "all" },
+  { kind: "lab", room: "lab", pos: { x: 70, y: 95 }, name: "調合台", use: "all" },
+  { kind: "crystal", room: "library", pos: { x: 70, y: 31 }, name: "占いの水晶", use: "all" },
+  { kind: "disinfect", room: "medical", pos: { x: 12, y: 54 }, name: "消毒装置", use: "all" },
+  { kind: "mist", room: "garden", pos: { x: 31, y: 111 }, name: "散水", use: "all" },
+  { kind: "cast", room: "lounge", pos: { x: 17, y: 27 }, name: "放送", use: "all" },
+  { kind: "emp", room: "power", pos: { x: 58, y: 113 }, name: "電磁波", use: "white" },
+  { kind: "blackout", room: "power", pos: { x: 73, y: 112 }, name: "配電盤", use: "black" },
+];
+export const arkcGadget = (kind: ArkcGadget) => ARKC_GADGETS.find((g) => g.kind === kind)!;
 
 export type ArkcRole = "killer" | "accomplice" | "knight" | "citizen";
 export const ARKC_ROLES: ArkcRole[] = ["killer", "accomplice", "knight", "citizen"];
@@ -119,21 +164,22 @@ export const ARKC_ROLE: Record<ArkcRole, { name: string; en: string; color: stri
     color: "#7fc5ba",
     art: "citizen",
     goal: "時間いっぱい生き延びる。",
-    ability: "逃げる・隠れる・2人でロックを解除・動力室の鐘を鳴らす。",
+    ability: "逃げる・隠れる・2人でロックを解除・部屋の仕掛けを使う。動力室の電磁波は白だけが使える。",
   },
 };
 export const arkcBlack = (role: ArkcRole) => role === "killer" || role === "accomplice";
 
-export type ArkcPhase = "entry" | "explore" | "break" | "done";
+/** interval＝ゲームの結果発表と、次のゲームの役職決め（会場の時計は止まる） */
+export type ArkcPhase = "entry" | "explore" | "break" | "interval" | "done";
 export type ArkcDoor = { id: number; room: Ark2Area; center: Ark2Point; inside: Ark2Point; outside: Ark2Point; lamp: { x: number; y: number; vertical: boolean }; edge: { x1: number; y1: number; x2: number; y2: number } };
 export type ArkcHide = { pos: Ark2Point; label: string };
-export type ArkcEventKind = "lock" | "unlock" | "lockEnd" | "body" | "bell" | "seal" | "sealNext" | "reveal" | "shieldBreak";
+export type ArkcEventKind = "lock" | "unlock" | "lockEnd" | "body" | "bell" | "seal" | "sealNext" | "reveal" | "shieldBreak" | "blackout" | "gather";
 export type ArkcEvent = { id: number; round: number; at: number; kind: ArkcEventKind; room?: Ark2Area; by?: CharId[]; victim?: CharId; area?: Ark2Area; pos?: Ark2Point };
 /** 真相の発表に使う記録（試合中は誰にも見せない） */
-export type ArkcLog = { at: number; round: number; kind: "infect" | "save" | "lock" | "unlock" | "bell" | "cheer" | "know"; by: CharId; target?: CharId; area?: Ark2Area; pos?: Ark2Point };
+export type ArkcLog = { at: number; round: number; kind: "infect" | "save" | "lock" | "unlock" | "bell" | "cheer" | "know" | "gadget" | "tell"; by: CharId; target?: CharId; area?: Ark2Area; pos?: Ark2Point; gadget?: ArkcGadget; trick?: boolean };
 export type ArkcBody = { id: CharId; by: CharId; pos: Ark2Point; area: Ark2Area; at: number; round: number; found?: { by: CharId | null; at: number } };
 /** 自分だけに届く出来事（音や演出のきっかけ）。主人公の画面が拾う */
-export type ArkcCue = { id: number; at: number; to: CharId; kind: "scream" | "rustle" | "pulled" | "saved" | "savedYou" | "infected" | "infectedBy" | "know" | "pounce" | "passage" | "shieldOn" | "cheerOn" | "lockStart" | "unlockStart" | "ready"; who?: CharId; pos?: Ark2Point };
+export type ArkcCue = { id: number; at: number; to: CharId; kind: "scream" | "rustle" | "pulled" | "saved" | "savedYou" | "infected" | "infectedBy" | "know" | "pounce" | "passage" | "shieldOn" | "cheerOn" | "lockStart" | "unlockStart" | "ready" | "radar" | "immune" | "drug" | "read" | "clean" | "rigged" | "mist" | "castSet" | "used" | "aim"; who?: CharId; pos?: Ark2Point; room?: Ark2Area };
 
 export type ArkcPlayer = {
   role: ArkcRole;
@@ -173,7 +219,7 @@ export type ArkcPlayer = {
   nextThink: number;
   nextStamp?: number;
   // NPC の考え
-  mode?: "wander" | "flee" | "hunt" | "lock" | "unlock" | "bell" | "follow" | "ambush" | "hide" | "blend";
+  mode?: "wander" | "flee" | "hunt" | "lock" | "unlock" | "bell" | "follow" | "ambush" | "hide" | "blend" | "gadget" | "gather" | "aim";
   modeUntil?: number;
   target?: CharId;
   huntSince?: number;
@@ -181,6 +227,43 @@ export type ArkcPlayer = {
   lastSeen?: Partial<Record<CharId, { d: number; at: number }>>;
   giveUp?: Partial<Record<CharId, number>>;
   ghostNext?: number;
+  // 仕掛け
+  using?: { kind: ArkcGadget; started: number; rig?: boolean; target?: CharId; room?: Ark2Area };
+  radarUntil?: number;
+  immuneUntil?: number;
+  /** 水晶で見た結果（白が使うと side だけ、黒が使うと役職まで） */
+  reads?: Partial<Record<CharId, { side: "white" | "black"; role?: ArkcRole }>>;
+  /** 一緒に消毒した人（NPC の疑いに使う） */
+  cleanedWith?: { who: CharId; at: number };
+  // 知らせる・狙う
+  tellReadyAt?: number;
+  aimReadyAt?: number;
+  /** NPC：誰の事を誰に伝えたか */
+  told?: Partial<Record<CharId, CharId[]>>;
+  /** NPC：その人を最後に見た時、すぐそばに 1 人だけいた相手 */
+  near?: Partial<Record<CharId, { who: CharId; at: number }>>;
+  /** 黒の NPC：自分か仲間が疑われているのを聞いた（目の前で言われた時だけ） */
+  heatAt?: number;
+  accuser?: CharId;
+  gad?: ArkcGadget;
+  goalDoor?: number;
+};
+/** 「〇〇、怪しいかも」。hear は聞こえた人と、信じたかどうか */
+export type ArkcSay = { id: number; from: CharId; target: CharId; at: number; hear: { id: CharId; ok: boolean }[]; back?: boolean };
+/** 主人公の推理の印（自分だけに見える。W＝白確定・w＝たぶん白・b＝たぶん黒・B＝黒確定） */
+export type ArkcMark = "W" | "w" | "b" | "B";
+export type ArkcPoints = { victory: number; survival: number; personal: number; points: number };
+/** 終わったゲームの記録 */
+export type ArkcGameResult = {
+  game: number;
+  winner: "white" | "black";
+  reason: string;
+  rounds: number;
+  roles: Partial<Record<CharId, { role: ArkcRole; alive: boolean; by?: CharId; deathRound?: number; survived: number }>>;
+  points: Partial<Record<CharId, ArkcPoints>>;
+  log: ArkcLog[];
+  bodies: ArkcBody[];
+  marks?: { hit: number; total: number };
 };
 export interface ArkcState {
   protocol: 3;
@@ -229,6 +312,25 @@ export interface ArkcState {
   lightPaid?: CharId[];
   heroName?: string;
   heroGender?: "m" | "f";
+  // ---- 2 ゲーム制（無い時は 12-23 より前のセーブ＝1 ゲームで終わる）
+  games?: number;
+  game?: number;
+  past?: ArkcGameResult[];
+  /** このゲームで役職の希望の代金を払う人（charged はゲームをまたいだ通し） */
+  wished?: CharId[];
+  /** 主人公の推理の印（ゲームごとに消える） */
+  marks?: Partial<Record<CharId, ArkcMark>>;
+  // ---- 仕掛け：最後に使われたラウンド（emp は bellRound）
+  used?: Partial<Record<ArkcGadget, number>>;
+  cleanUntil?: number;
+  cleanFake?: boolean;
+  cleanBy?: CharId[];
+  mistUntil?: number;
+  darkUntil?: number;
+  gatherUntil?: number;
+  screamPlan?: { at: number; room: Ark2Area; by: CharId }[];
+  says?: ArkcSay[];
+  aims?: { by: CharId; target: CharId; at: number; until: number; pos: Ark2Point }[];
 }
 export type ArkcMove =
   | { t: "infect"; target: CharId }
@@ -241,6 +343,9 @@ export type ArkcMove =
   | { t: "bell" }
   | { t: "cheer"; target: CharId }
   | { t: "stamp"; kind: Ark2StampKind }
+  | { t: "gadget"; kind: ArkcGadget; rig?: boolean; target?: CharId; room?: Ark2Area }
+  | { t: "tell"; target: CharId }
+  | { t: "aim"; target: CharId; off?: boolean }
   | { t: "cancel" }
   | { t: "timeup" }
   | { t: "sim" };
@@ -256,7 +361,7 @@ const person = (id: CharId) =>
 const stat = (id: CharId, k: "observation" | "logic" | "strategy") => NPC_BY_ID[id as NpcId]?.stats[k] ?? 6;
 const dist = (a: Ark2Point, b: Ark2Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
-// ---------------------------------------------------------------- 地図（部屋・入口・隠れ場所・鐘）
+// ---------------------------------------------------------------- 地図（部屋・入口・隠れ場所・電磁波）
 const W = ARK2_SIZE.w, H = ARK2_SIZE.h;
 const ROOM_IDS = ARK2_AREAS.map((a) => a.id) as Ark2Area[];
 /** マスごとの部屋（ARK2_AREAS の番号。廊下は -1） */
@@ -332,7 +437,7 @@ export const ARKC_HIDES: ArkcHide[] = (() => {
   if (best) list.push({ pos: best, label: "保管室のコンテナの陰" });
   return list;
 })();
-/** 鐘：動力室（出入口 1 つの袋小路）の操作地点 */
+/** 電磁波（前の名前は鐘）：動力室（出入口 1 つの袋小路）の操作地点 */
 export const ARKC_BELL: Ark2Point = { ...ARK2_AREAS.find((a) => a.id === "power")!.terminal };
 /** 封鎖の候補（動力室は除く。廊下は封鎖しない） */
 const SEAL_CANDIDATES = ROOM_IDS.filter((r) => r !== "power");
@@ -362,6 +467,11 @@ export const ARKC_NAV: Ark2Point[] = (() => {
 // ---------------------------------------------------------------- 通れるか・道探し
 export const arkcLocked = (s: ArkcState, room: Ark2Area | null) => !!room && s.locks.some((l) => l.room === room && l.until > s.t);
 export const arkcSealed = (s: ArkcState, room: Ark2Area | null) => !!room && s.sealed.includes(room);
+/** その仕掛けは、このラウンドにもう使われたか（各ラウンド 1 回、先に使った人だけ） */
+export const arkcGadgetUsed = (s: ArkcState, kind: ArkcGadget) => (kind === "emp" ? s.bellRound : s.used?.[kind] ?? 0) === s.round;
+export const arkcCleanOn = (s: ArkcState) => (s.cleanUntil ?? 0) > s.t;
+export const arkcMistOn = (s: ArkcState) => (s.mistUntil ?? 0) > s.t;
+export const arkcDarkOn = (s: ArkcState) => (s.darkUntil ?? 0) > s.t;
 /** その人がそのマスに入れるか（ロック中の部屋は黒だけ、封鎖された部屋は誰も入れない） */
 export function arkcBlocked(s: ArkcState, id: CharId, p: Ark2Point): boolean {
   const room = arkcRoomAt(p);
@@ -428,20 +538,27 @@ export function arkcVisible(s: ArkcState, a: CharId, b: CharId): boolean {
   if (!q.alive || q.transit || (q.hiddenUntil ?? 0) > s.t || !q.pos) return false;
   if (!p.alive) return true; // 幽霊は全部見える
   if (p.transit || !p.pos) return false;
+  // 温室の霧：中にいる人からも、外から中も、すぐ近くしか見えない（白も黒も同じ）
+  if (arkcMistOn(s) && (arkcRoomAt(p.pos) === "garden" || arkcRoomAt(q.pos) === "garden") && dist(p.pos, q.pos) > ARKC_RULES.mistSight) return false;
   return ark2Sight(p.pos, q.pos, arkcSightOf(s, a));
 }
-/** その人の見える範囲（携帯ライトを持っていれば少し広い） */
-export const arkcSightOf = (s: ArkcState, id: CharId): number => ARKC_RULES.sight + (s.lights?.includes(id) ? ARKC_RULES.lightBonus : 0);
+/** その人の見える範囲（携帯ライトを持っていれば少し広い。停電中の白・霧の温室の中は狭い） */
+export const arkcSightOf = (s: ArkcState, id: CharId): number => {
+  const p = s.p[id];
+  if (arkcMistOn(s) && p?.alive && p.pos && arkcRoomAt(p.pos) === "garden") return ARKC_RULES.mistSight;
+  const base = arkcDarkOn(s) && p?.alive && !arkcBlack(p.role) ? ARKC_RULES.darkSight : ARKC_RULES.sight;
+  return base + (s.lights?.includes(id) ? ARKC_RULES.lightBonus : 0);
+};
 /** 携帯ライトを持たせる（代金は settle で受付に払う） */
 export function arkcGiveLight(s: ArkcState, id: CharId): void {
   if (!s.players.includes(id) || s.lights?.includes(id)) return;
   (s.lights ??= []).push(id);
 }
 export const arkcSpeed = (s: ArkcState, id: CharId) => ARKC_RULES.speed * ((arkcP(s, id).boostUntil ?? 0) > s.t ? ARKC_RULES.cheerMul : 1);
-/** 動けない（ロック・解除・鐘・調べている間、隠れ中、通路の中、引きずり出された直後） */
+/** 動けない（ロック・解除・仕掛け・調べている間、隠れ中、通路の中、引きずり出された直後） */
 export const arkcBusy = (s: ArkcState, id: CharId) => {
   const p = arkcP(s, id);
-  return !p.alive || !!p.transit || (p.hiddenUntil ?? 0) > s.t || !!p.locking || !!p.unlocking || !!p.ringing || !!p.inspecting || (p.stunUntil ?? 0) > s.t;
+  return !p.alive || !!p.transit || (p.hiddenUntil ?? 0) > s.t || !!p.locking || !!p.unlocking || !!p.ringing || !!p.inspecting || !!p.using || (p.stunUntil ?? 0) > s.t;
 };
 export const arkcPhaseLeft = (s: ArkcState) =>
   Math.max(0, (s.phase === "explore" ? ARKC_RULES.explore : s.phase === "break" ? ARKC_RULES.break : 0) - (s.t - s.phaseAt));
@@ -478,13 +595,19 @@ export function arkcSlots(n: number): ArkcRole[] {
 export function arkcAssign(s: ArkcState, heroPreference?: ArkcRole): void {
   if (s.assigned) return;
   if (heroPreference && heroPreference !== "citizen" && (s.balances.hero ?? 0) >= 1) s.preferences.hero = heroPreference;
+  // 希望はゲームごと（仮の決め）。古いセーブで先に charged に入っている人は、第 1 ゲームの分として数える
+  s.wished ??= (s.game ?? 1) === 1 ? [...s.charged] : [];
   for (const id of s.players)
-    if (s.preferences[id] && (s.balances[id] ?? 0) >= 1 && !s.charged.includes(id)) s.charged.push(id);
+    if (s.preferences[id] && (s.balances[id] ?? 0) >= 1 && !s.wished.includes(id)) {
+      s.wished.push(id);
+      s.charged.push(id);
+      s.balances[id] = (s.balances[id] ?? 0) - 1;
+    }
   const slots = arkcSlots(s.players.length);
   const assigned = new Set<CharId>();
   for (const role of ["killer", "accomplice", "knight"] as ArkcRole[]) {
     const capacity = slots.filter((x) => x === role).length;
-    const winners = rng(s).shuffle(s.players.filter((id) => s.preferences[id] === role && s.charged.includes(id))).slice(0, capacity);
+    const winners = rng(s).shuffle(s.players.filter((id) => s.preferences[id] === role && s.wished!.includes(id))).slice(0, capacity);
     for (const id of winners) {
       arkcP(s, id).role = role;
       assigned.add(id);
@@ -534,7 +657,8 @@ export function arkcBegin(s: ArkcState): void {
     p.hideReadyAt = 0;
     p.transit = undefined;
     p.passageReadyAt = 0;
-    p.locking = p.unlocking = p.ringing = p.inspecting = undefined;
+    p.locking = p.unlocking = p.ringing = p.inspecting = p.using = undefined;
+    p.radarUntil = p.immuneUntil = 0;
     p.stunUntil = 0;
     p.readyAt = s.t + ARKC_RULES.firstCd;
     p.lockReadyAt = s.t + ARKC_RULES.lockFirst;
@@ -547,8 +671,74 @@ export function arkcBegin(s: ArkcState): void {
     p.target = undefined;
     p.lastSeen = {};
     p.giveUp = {};
+    p.near = {};
+    p.gad = undefined;
+    p.cleanedWith = undefined;
+    p.tellReadyAt = s.t;
+    p.aimReadyAt = s.t;
     p.nextThink = s.t + rng(s).int(200, 1600);
   }
+  s.cleanUntil = s.mistUntil = s.darkUntil = s.gatherUntil = 0;
+  s.screamPlan = [];
+  s.aims = [];
+}
+/** 封鎖する部屋を先に決める（ランダム。館がつながったままになる組み合わせだけ） */
+function planSeals(s: ArkcState, r: Rng): void {
+  s.sealPlan = [];
+  for (let tries = 0; tries < 30; tries++) {
+    const plan = r.shuffle([...SEAL_CANDIDATES]).slice(0, ARKC_RULES.seals);
+    if (connectedWithout(plan)) { s.sealPlan = plan; break; }
+  }
+}
+/** NPC の役職の希望（メダルを持つ人の 45%。積極的な人は黒、臆病な人は希望しない） */
+function planWishes(s: ArkcState, r: Rng): void {
+  for (const id of s.players) {
+    if (id === "hero" || (s.balances[id] ?? 0) < 1 || !r.chance(0.45)) continue;
+    const pr = person(id);
+    if ((pr.risk ?? 50) < 35) continue;
+    s.preferences[id] = r.weighted(["killer", "accomplice", "knight"] as ArkcRole[], (role) =>
+      role === "killer" ? (pr.risk ?? 50) + (pr.scheming ?? 50) - 60 : role === "accomplice" ? (pr.scheming ?? 50) - 20 : (pr.loyalty ?? 50) + (pr.warmth ?? 50) - 60);
+  }
+}
+export const arkcGames = (s: ArkcState) => s.games ?? 1;
+export const arkcGameNo = (s: ArkcState) => s.game ?? 1;
+/**
+ * 次のゲームへ（2026-12-23 本人「2回とも完全ランダム」）：役職を引き直し、全員復活、封鎖・仕掛け・疑い・推理の印は最初から。
+ * 携帯ライトと点の合計は持ち越す。主人公の希望（メダル 1 枚）はここで受け取る
+ */
+export function arkcNextGame(s: ArkcState, heroPreference?: ArkcRole): void {
+  if (s.phase !== "interval") return;
+  s.game = arkcGameNo(s) + 1;
+  for (const id of s.players) s.p[id] = blankPlayer("citizen", s.p[id]?.friend);
+  s.round = 1;
+  s.phase = "entry";
+  s.phaseAt = s.t;
+  s.assigned = false;
+  s.winner = undefined;
+  s.reason = undefined;
+  s.preferences = {};
+  s.wished = [];
+  s.marks = {};
+  s.locks = [];
+  s.sealed = [];
+  s.nextSeal = undefined;
+  s.bodies = [];
+  s.bellRound = 0;
+  s.bellUntil = 0;
+  s.bellBy = undefined;
+  s.bellClaim = undefined;
+  s.used = {};
+  s.events = [];
+  s.log = [];
+  s.cues = [];
+  s.screams = [];
+  s.stamps = [];
+  s.says = [];
+  s.results = [];
+  const r = rng(s);
+  planSeals(s, r);
+  planWishes(s, r);
+  arkcAssign(s, heroPreference);
 }
 
 // ---------------------------------------------------------------- 出来事
@@ -572,13 +762,25 @@ function suspect(s: ArkcState, who: CharId, of: CharId, v: number, absolute = fa
 const watchers = (s: ArkcState, who: CharId, except: CharId[] = []) =>
   arkcAlive(s).filter((id) => id !== who && !except.includes(id) && !arkcBlack(arkcP(s, id).role) && arkcVisible(s, id, who));
 function finish(s: ArkcState, winner: "white" | "black", reason: string): void {
-  if (s.phase === "done") return;
+  if (s.phase === "done" || s.phase === "interval") return;
   s.winner = winner;
   s.reason = reason;
   for (const id of s.players) if (arkcP(s, id).alive) arkcP(s, id).survived = s.round;
-  s.phase = "done";
-  s.phaseAt = s.t;
   for (const b of s.bodies) if (!b.found) b.found = { by: null, at: s.t };
+  const marks = Object.entries(s.marks ?? {}) as [CharId, ArkcMark][];
+  (s.past ??= []).push({
+    game: arkcGameNo(s),
+    winner,
+    reason,
+    rounds: s.round,
+    roles: Object.fromEntries(s.players.map((id) => { const p = arkcP(s, id); return [id, { role: p.role, alive: p.alive, by: p.by, deathRound: p.deathRound, survived: p.survived }]; })),
+    points: Object.fromEntries(s.players.map((id) => [id, gamePoints(s, id)])),
+    log: s.log,
+    bodies: s.bodies,
+    ...(marks.length ? { marks: { total: marks.length, hit: marks.filter(([id, m]) => arkcBlack(arkcP(s, id).role) === (m === "b" || m === "B")).length } } : {}),
+  });
+  s.phase = arkcGameNo(s) < arkcGames(s) ? "interval" : "done";
+  s.phaseAt = s.t;
 }
 
 // ---------------------------------------------------------------- 操作できるか
@@ -594,18 +796,38 @@ export function arkcValid(s: ArkcState, id: CharId, m: ArkcMove): boolean {
   }
   if (s.phase !== "explore" || !p.alive || p.transit) return false;
   const hidden = (p.hiddenUntil ?? 0) > s.t;
-  if (m.t === "cancel") return !!(p.locking || p.unlocking || p.ringing);
+  if (m.t === "cancel") return !!(p.locking || p.unlocking || p.ringing || p.using);
   if (m.t === "stamp") return (p.nextStamp ?? 0) <= s.t;
   if (m.t === "unhide") return hidden;
   if ((p.stunUntil ?? 0) > s.t) return false;
+  // 知らせる：操作中でも口は動く。聞こえる人が 1 人もいなければ出せない
+  if (m.t === "tell") return !hidden && m.target !== id && !!s.p[m.target]?.alive && (p.tellReadyAt ?? 0) <= s.t && arkcHearers(s, id).some((x) => x !== m.target);
+  // 狙う：正体の分かっている黒の仲間が生きている時だけ
+  if (m.t === "aim") {
+    const q = s.p[m.target];
+    if (m.off) return (s.aims ?? []).some((a) => a.by === id && a.target === m.target && a.until > s.t);
+    return arkcBlack(p.role) && m.target !== id && !!q?.alive && !p.knows.includes(m.target) && (p.aimReadyAt ?? 0) <= s.t && p.knows.some((x) => arkcP(s, x).alive);
+  }
   if (m.t === "infect") {
     const q = s.p[m.target];
     if (p.role !== "killer" || p.readyAt > s.t || !q?.alive || arkcBlack(q.role) || !q.pos || !p.pos || q.transit || (q.hiddenUntil ?? 0) > s.t) return false;
-    if (p.locking || p.unlocking || p.ringing || p.inspecting) return false;
+    if (p.locking || p.unlocking || p.ringing || p.inspecting || p.using) return false;
+    // 消毒が効いている医務室では感染が起きない（細工されていれば起きる）
+    if (arkcCleanOn(s) && !s.cleanFake && arkcRoomAt(q.pos) === "medical") return false;
     if (hidden && s.t - (p.hideAt ?? 0) < ARKC_RULES.pounceAfter) return false;
     return dist(p.pos, q.pos) <= ARKC_RULES.reach && ark2Sight(p.pos, q.pos, ARKC_RULES.reach + 0.5);
   }
-  if (hidden || p.locking || p.unlocking || p.ringing || p.inspecting) return false;
+  if (hidden || p.locking || p.unlocking || p.ringing || p.inspecting || p.using) return false;
+  if (m.t === "gadget") {
+    const g = ARKC_GADGETS.find((x) => x.kind === m.kind);
+    if (!g || g.kind === "emp" || arkcGadgetUsed(s, g.kind) || arkcSealed(s, g.room)) return false;
+    const black = arkcBlack(p.role);
+    if (g.use === "black" && !black) return false;
+    if (m.rig && (!black || g.kind !== "disinfect")) return false;
+    if (g.kind === "crystal" && (!m.target || m.target === id || !s.p[m.target])) return false;
+    if (g.kind === "cast" && black && !m.room) return false;
+    return near(p, g.pos, g.kind === "disinfect" ? ARKC_RULES.cleanReach : ARKC_RULES.gadgetReach);
+  }
   if (m.t === "lock") {
     const d = ARKC_DOORS[m.door];
     return !!d && p.role === "accomplice" && p.lockReadyAt <= s.t && !s.locks.some((l) => l.until > s.t) && d.room !== "power" &&
@@ -613,7 +835,8 @@ export function arkcValid(s: ArkcState, id: CharId, m: ArkcMove): boolean {
   }
   if (m.t === "unlock") {
     const d = ARKC_DOORS[m.door];
-    return !!d && !arkcBlack(p.role) && arkcLocked(s, d.room) && near(p, d.center, ARKC_RULES.doorReach);
+    // 黒も手伝うふりができる（2026-12-23 仮の決め「ロック解除を手伝って油断させる」）
+    return !!d && arkcLocked(s, d.room) && near(p, d.center, ARKC_RULES.doorReach);
   }
   if (m.t === "shield") {
     const q = s.p[m.target];
@@ -653,7 +876,23 @@ export function arkcAct(s: ArkcState, id: CharId, m: ArkcMove): void {
     return;
   }
   if (m.t === "cancel") {
-    p.locking = p.unlocking = p.ringing = undefined;
+    p.locking = p.unlocking = p.ringing = p.using = undefined;
+    return;
+  }
+  if (m.t === "gadget") {
+    p.using = { kind: m.kind, started: s.t, rig: m.rig || undefined, target: m.target, room: m.room };
+    return;
+  }
+  if (m.t === "tell") return tell(s, id, m.target);
+  if (m.t === "aim") {
+    if (m.off) {
+      s.aims = (s.aims ?? []).filter((a) => a.by !== id);
+      return;
+    }
+    p.aimReadyAt = s.t + ARKC_RULES.aimCd;
+    s.aims = (s.aims ?? []).filter((a) => a.by !== id && a.until > s.t);
+    s.aims.push({ by: id, target: m.target, at: s.t, until: s.t + ARKC_RULES.aim, pos: { ...(arkcP(s, m.target).pos ?? p.pos!) } });
+    for (const x of p.knows) if (arkcP(s, x).alive) cue(s, x, "aim", { who: m.target });
     return;
   }
   if (m.t === "unhide") {
@@ -728,17 +967,22 @@ function infect(s: ArkcState, id: CharId, target: CharId): void {
     cue(s, target, "pounce", { who: id });
   }
   const seen = watchers(s, id, [target]);
-  if ((q.shieldUntil ?? 0) > s.t) {
-    // ワクチンが感染を防いだ：守られた人には襲った人が分かる。感染者のクールダウンは半分だけ使う
-    q.shieldUntil = 0;
+  const immune = (q.immuneUntil ?? 0) > s.t;
+  if (immune || (q.shieldUntil ?? 0) > s.t) {
+    // ワクチンが感染を防いだ：守られた人には襲った人が分かる。感染者のクールダウンは半分だけ使う。
+    // 試作抗体（immuneUntil）は時間まで何度でも防ぎ、医師のワクチンは 1 回で切れる
+    if (!immune) q.shieldUntil = 0;
     p.readyAt = s.t + ARKC_RULES.killCd / 2;
     suspect(s, target, id, 100, true);
     for (const w of seen) suspect(s, w, id, 100, true);
-    if (q.shieldBy) arkcP(s, q.shieldBy).stats.saves++;
-    s.log.push({ at: s.t, round: s.round, kind: "save", by: q.shieldBy ?? target, target, pos: q.pos ? { ...q.pos } : undefined, area: q.pos ? ark2Area(q.pos) : undefined });
+    const doctor = immune ? undefined : q.shieldBy;
+    if (doctor) arkcP(s, doctor).stats.saves++;
+    s.log.push({ at: s.t, round: s.round, kind: "save", by: doctor ?? target, target, pos: q.pos ? { ...q.pos } : undefined, area: q.pos ? ark2Area(q.pos) : undefined });
     cue(s, target, "saved", { who: id, pos: q.pos ?? undefined });
     cue(s, id, "savedYou", { who: target, pos: q.pos ?? undefined });
-    if (q.shieldBy && q.shieldBy !== target) cue(s, q.shieldBy, "saved", { who: target });
+    if (doctor && doctor !== target) cue(s, doctor, "saved", { who: target });
+    p.heatAt = s.t;
+    p.accuser = target;
     return;
   }
   q.alive = false;
@@ -746,7 +990,8 @@ function infect(s: ArkcState, id: CharId, target: CharId): void {
   q.deathAt = s.t;
   q.by = id;
   q.hiddenUntil = 0;
-  q.locking = q.unlocking = q.ringing = q.inspecting = undefined;
+  q.locking = q.unlocking = q.ringing = q.inspecting = q.using = undefined;
+  s.aims = (s.aims ?? []).filter((a) => a.target !== target && a.by !== target);
   const pos = q.pos ? { ...q.pos } : { ...p.pos! };
   s.bodies.push({ id: target, by: id, pos, area: ark2Area(pos), at: s.t, round: s.round });
   p.readyAt = s.t + ARKC_RULES.killCd;
@@ -772,7 +1017,7 @@ function infect(s: ArkcState, id: CharId, target: CharId): void {
 // ---------------------------------------------------------------- 時間を進める
 export function arkcTick(s: ArkcState, dt: number): void {
   const end = s.t + Math.max(0, dt);
-  while (s.t < end && s.phase !== "done") {
+  while (s.t < end && s.phase !== "done" && s.phase !== "interval") {
     const step = Math.min(200, end - s.t);
     s.t += step;
     if (s.phase === "explore") exploreStep(s, step);
@@ -784,13 +1029,13 @@ export function arkcTick(s: ArkcState, dt: number): void {
       if (!s.live) { arkcDistributeStarts(s); arkcBegin(s); }
     }
   }
-  if (s.phase !== "done" && s.phase !== "entry") s.t = Math.max(s.t, end);
+  if (s.phase !== "done" && s.phase !== "entry" && s.phase !== "interval") s.t = Math.max(s.t, end);
 }
 function endRound(s: ArkcState): void {
   for (const id of s.players) {
     const p = arkcP(s, id);
     if (p.alive) p.survived = s.round;
-    p.locking = p.unlocking = p.ringing = p.inspecting = undefined;
+    p.locking = p.unlocking = p.ringing = p.inspecting = p.using = undefined;
     p.transit = undefined;
     p.hiddenUntil = 0;
     p.goal = undefined;
@@ -862,7 +1107,7 @@ function exploreStep(s: ArkcState, step: number): void {
         }
       }
     }
-    // 鐘
+    // 電磁波（前の名前は鐘）
     if (p.ringing) {
       if (!p.pos || dist(p.pos, ARKC_BELL) > 2.4 || s.bellRound === s.round) p.ringing = undefined;
       else if (s.t - p.ringing.started >= ARKC_RULES.bellHold) {
@@ -871,7 +1116,7 @@ function exploreStep(s: ArkcState, step: number): void {
         s.bellUntil = s.t + ARKC_RULES.bellShow;
         s.bellBy = id;
         p.stats.bell++;
-        for (const x of s.players) suspect(s, x, id, -100, true);
+        for (const x of s.players) suspect(s, x, id, -100, true); // 電磁波は白だけが使えるので、使った人は白
         s.log.push({ at: s.t, round: s.round, kind: "bell", by: id, pos: { ...ARKC_BELL } });
         pushEvent(s, { kind: "bell", by: [id], pos: { ...ARKC_BELL } });
       }
@@ -892,7 +1137,7 @@ function exploreStep(s: ArkcState, step: number): void {
       }
     }
   }
-  // 解除：白 2 人が同じ入口の前で 3 秒
+  // 解除：2 人が同じ入口の前で 3 秒
   for (const l of s.locks) {
     const doors = arkcDoorsOf(l.room).map((d) => d.id);
     for (const door of doors) {
@@ -908,8 +1153,9 @@ function exploreStep(s: ArkcState, step: number): void {
           l.until = s.t - 1;
           const pair = ok.slice(0, 2);
           for (const x of pair) { arkcP(s, x).unlocking = undefined; arkcP(s, x).stats.unlocks++; }
-          suspect(s, pair[0], pair[1], -100, true);
-          suspect(s, pair[1], pair[0], -100, true);
+          // 黒も手伝えるので「白と確定」ではなく「かなり信用する」
+          suspect(s, pair[0], pair[1], -60);
+          suspect(s, pair[1], pair[0], -60);
           for (const x of ok.slice(2)) arkcP(s, x).unlocking = undefined;
           s.log.push({ at: s.t, round: s.round, kind: "unlock", by: pair[0], target: pair[1], area: l.room });
           pushEvent(s, { kind: "unlock", room: l.room, by: pair });
@@ -934,6 +1180,14 @@ function exploreStep(s: ArkcState, step: number): void {
     // 死体の近くにいたのに報告しなかった人を、見つけた人が疑う
     for (const other of arkcAlive(s)) if (other !== finder && arkcVisible(s, finder, other) && dist(arkcP(s, other).pos!, b.pos) <= 6) suspect(s, finder, other, 25);
     pushEvent(s, { kind: "body", by: [finder], victim: b.id, area: b.area, pos: b.pos });
+    // 発表を聞いた白は、倒れる少し前にそばにいた人を思い出す（自分が見ていた時だけ）
+    for (const w of arkcAlive(s)) {
+      const n = arkcP(s, w).near?.[b.id];
+      if (n && n.who !== w && b.at - n.at < 25000 && n.at <= b.at + 1000) suspect(s, w, n.who, 30 + stat(w, "logic") * 3);
+      // 消毒した直後の医務室で倒れた：一緒に操作した相手の細工を疑う
+      const c = arkcP(s, w).cleanedWith;
+      if (c && b.area === "medical" && b.at >= c.at && b.at - c.at < ARKC_RULES.clean) suspect(s, w, c.who, 70);
+    }
   }
   // 隠れ場所の前を通ると「ガサッ」
   for (const id of arkcAlive(s)) {
@@ -946,9 +1200,10 @@ function exploreStep(s: ArkcState, step: number): void {
       if (!last || s.t - last.at > 4000) cue(s, id, "rustle", { pos: h.pos });
     }
   }
-  // 鐘が鳴っている間に感染者が見えた白は、その人を黒と確定する
+  // 電磁波で光っている間に感染者が見えた白は、その人を黒と確定する
   if (s.bellUntil > s.t) for (const k of s.players.filter((x) => arkcP(s, x).role === "killer" && arkcP(s, x).alive))
     for (const w of watchers(s, k)) suspect(s, w, k, 100, true);
+  gadgetStep(s);
   // NPC
   for (const id of s.players) {
     if (id === "hero" && s.live) continue;
@@ -982,6 +1237,161 @@ function freeNear(s: ArkcState, p: Ark2Point, notRoom: Ark2Area): Ark2Point | nu
   return null;
 }
 
+// ---------------------------------------------------------------- 部屋の仕掛け・近くの人に知らせる（2026-12-23 本人の表と見本）
+const PASSIVE_HOLD = (kind: ArkcGadget) => (kind === "disinfect" ? ARKC_RULES.cleanHold : ARKC_RULES.gadgetHold);
+function gadgetStep(s: ArkcState): void {
+  for (const id of s.players) {
+    const p = arkcP(s, id), u = p.using;
+    if (!u) continue;
+    const g = arkcGadget(u.kind);
+    const reach = u.kind === "disinfect" ? ARKC_RULES.cleanReach : ARKC_RULES.gadgetReach;
+    if (!p.alive || !p.pos || dist(p.pos, g.pos) > reach + 0.6) { p.using = undefined; continue; }
+    if (arkcGadgetUsed(s, u.kind)) { p.using = undefined; cue(s, id, "used"); continue; }
+    if (u.kind === "disinfect") {
+      if (id !== "hero" && s.t - u.started > ARKC_RULES.cleanWait) p.using = undefined;
+      continue;
+    }
+    if (s.t - u.started >= PASSIVE_HOLD(u.kind)) { p.using = undefined; gadgetDone(s, id, u); }
+  }
+  // 消毒装置：2 人がそろって 3 秒
+  const crew = arkcAlive(s).filter((x) => arkcP(s, x).using?.kind === "disinfect");
+  if (crew.length >= 2) {
+    const pair = crew.sort((a, b) => arkcP(s, a).using!.started - arkcP(s, b).using!.started).slice(0, 2);
+    if (s.t - arkcP(s, pair[1]).using!.started >= ARKC_RULES.cleanHold) {
+      const rig = pair.filter((x) => arkcP(s, x).using!.rig);
+      (s.used ??= {}).disinfect = s.round;
+      s.cleanUntil = s.t + ARKC_RULES.clean;
+      s.cleanFake = rig.length > 0;
+      s.cleanBy = pair;
+      for (const x of crew) arkcP(s, x).using = undefined;
+      for (const [i, x] of pair.entries()) {
+        const mate = pair[1 - i];
+        arkcP(s, x).cleanedWith = { who: mate, at: s.t };
+        suspect(s, x, mate, -40);
+        cue(s, x, rig.includes(x) ? "rigged" : "clean", { who: mate });
+        s.log.push({ at: s.t, round: s.round, kind: "gadget", gadget: "disinfect", by: x, target: mate, trick: rig.includes(x) || undefined });
+      }
+      // 細工した事は、正体の分かっている黒の仲間にだけ伝わる
+      if (rig.length) for (const x of s.players) if (!pair.includes(x) && arkcBlack(arkcP(s, x).role) && rig.some((r) => arkcP(s, x).knows.includes(r))) cue(s, x, "rigged", { who: rig[0] });
+    }
+  }
+  // にせの悲鳴：本物と同じ記録・同じ合図（見分ける手がかりは出さない）
+  for (const plan of (s.screamPlan ?? []).filter((x) => x.at <= s.t)) {
+    const area = ARK2_AREAS.find((a) => a.id === plan.room)!;
+    const pos = nearFloor({ x: (area.rect[0] + area.rect[2]) / 2, y: (area.rect[1] + area.rect[3]) / 2 }) ?? area.terminal;
+    s.screams.push({ at: s.t, pos: { ...pos }, round: s.round });
+    for (const x of s.players) if (arkcP(s, x).pos && dist(arkcP(s, x).pos!, pos) <= ARKC_RULES.scream) cue(s, x, "scream", { pos: { ...pos } });
+  }
+  s.screamPlan = (s.screamPlan ?? []).filter((x) => x.at > s.t);
+  // 狙う合図の位置：黒の仲間のだれかに見えている間だけ新しくなる
+  s.aims = (s.aims ?? []).filter((a) => a.until > s.t && arkcP(s, a.target).alive);
+  for (const a of s.aims) {
+    const q = arkcP(s, a.target);
+    if (q.pos && [a.by, ...arkcP(s, a.by).knows].some((x) => arkcP(s, x).alive && arkcVisible(s, x, a.target))) a.pos = { ...q.pos };
+  }
+}
+function gadgetDone(s: ArkcState, id: CharId, u: NonNullable<ArkcPlayer["using"]>): void {
+  const p = arkcP(s, id), black = arkcBlack(p.role), g = arkcGadget(u.kind);
+  (s.used ??= {})[u.kind] = s.round;
+  s.log.push({ at: s.t, round: s.round, kind: "gadget", gadget: u.kind, by: id, target: u.target, area: u.room, trick: (black && (u.kind === "cast" || u.kind === "lab")) || undefined });
+  switch (u.kind) {
+    case "radar":
+      p.radarUntil = s.t + ARKC_RULES.radar;
+      cue(s, id, "radar");
+      if (id !== "hero" || !s.live) afterRadar(s, id);
+      return;
+    case "lab":
+      if (black) {
+        if (p.role === "killer") p.readyAt = Math.min(p.readyAt, s.t);
+        else p.lockReadyAt = Math.min(p.lockReadyAt, s.t);
+        cue(s, id, "drug");
+      } else {
+        p.immuneUntil = s.t + ARKC_RULES.immune;
+        cue(s, id, "immune");
+      }
+      return;
+    case "crystal": {
+      const q = s.p[u.target!];
+      if (!q) return;
+      // 水晶は抗体を映す：協力者は感染していないので、白が見ると白と出る（仮の決め）
+      const side = q.role === "killer" ? "black" : "white";
+      (p.reads ??= {})[u.target!] = black ? { side: arkcBlack(q.role) ? "black" : "white", role: q.role } : { side };
+      suspect(s, id, u.target!, side === "black" ? 100 : -60, side === "black");
+      cue(s, id, "read", { who: u.target });
+      return;
+    }
+    case "mist":
+      s.mistUntil = s.t + ARKC_RULES.mist;
+      for (const x of s.players) if (arkcP(s, x).pos && arkcRoomAt(arkcP(s, x).pos!) === "garden") cue(s, x, "mist");
+      return;
+    case "cast":
+      if (black) {
+        (s.screamPlan ??= []).push({ at: s.t + ARKC_RULES.screamDelay, room: u.room!, by: id });
+        cue(s, id, "castSet", { room: u.room });
+      } else {
+        s.gatherUntil = s.t + ARKC_RULES.gather;
+        pushEvent(s, { kind: "gather", room: g.room });
+      }
+      return;
+    case "blackout":
+      s.darkUntil = s.t + ARKC_RULES.dark;
+      pushEvent(s, { kind: "blackout" });
+      return;
+  }
+}
+/** 声が届く人（4 マス以内で、お互いが見える所） */
+export function arkcHearers(s: ArkcState, id: CharId): CharId[] {
+  const p = arkcP(s, id);
+  if (!p.pos) return [];
+  return arkcAlive(s).filter((x) => {
+    const q = arkcP(s, x);
+    return x !== id && !!q.pos && !q.transit && (q.hiddenUntil ?? 0) <= s.t && dist(q.pos, p.pos!) <= ARKC_RULES.tellRange && ark2Sight(p.pos!, q.pos, ARKC_RULES.tellRange + 0.5);
+  });
+}
+/**
+ * 話を信じるか：話し手への信用（仲・自分が見てきた事）と聞き手の疑い深さ、相手を前からどう見ていたかだけで決める。
+ * 話し手や名指しされた人の本当の役職は見ない。
+ */
+function believes(s: ArkcState, id: CharId, from: CharId, target: CharId): boolean {
+  const p = arkcP(s, id), pr = person(id);
+  const spk = p.susp[from] ?? 0, cur = p.susp[target] ?? 0;
+  if (spk >= 60) return false;
+  let v = 52 + ((p.friend?.[from] ?? 50) - 50) * 0.5 - spk * 0.35 - ((pr.suspicion ?? 50) - 50) * 0.4 + cur * 0.3 - ((p.friend?.[target] ?? 50) - 50) * 0.35;
+  // 別の人からも同じ名前を聞いていれば信じやすい
+  const also = new Set((s.says ?? []).filter((x) => !x.back && x.target === target && x.from !== from && x.hear.some((h) => h.id === id)).map((x) => x.from)).size;
+  v += also * 14;
+  if (cur <= -90) v -= 40;
+  return v + rng(s).int(-14, 14) >= 50;
+}
+function tell(s: ArkcState, id: CharId, target: CharId): void {
+  const p = arkcP(s, id);
+  p.tellReadyAt = s.t + ARKC_RULES.tellCd;
+  const hear: ArkcSay["hear"] = [];
+  const all = arkcHearers(s, id);
+  for (const x of all) {
+    if (x === target) continue;
+    const q = arkcP(s, x);
+    if (x === "hero" && s.live) { hear.push({ id: x, ok: false }); continue; } // 主人公は自分で決める
+    const ok = believes(s, x, id, target);
+    hear.push({ id: x, ok });
+    if (ok) suspect(s, x, target, Math.max(0, Math.round(66 + (stat(x, "observation") - 6) * 2 - Math.max(0, q.susp[target] ?? 0))));
+    else suspect(s, x, id, (q.susp[target] ?? 0) <= -50 ? 14 : 5);
+    // 黒の NPC は、自分か仲間の名前を耳にした時だけ「疑われている」と気づく
+    if (arkcBlack(q.role) && q.knows.includes(target)) { q.heatAt = s.t; q.accuser = id; }
+  }
+  (p.told ??= {})[target] = [...new Set([...(p.told[target] ?? []), ...all])];
+  s.says = [...(s.says ?? []).slice(-30), { id: ++s.seq, from: id, target, at: s.t, hear }];
+  s.log.push({ at: s.t, round: s.round, kind: "tell", by: id, target });
+  // 名指しされた本人が聞こえていれば、言い返す
+  if (all.includes(target) && !(target === "hero" && s.live)) {
+    const q = arkcP(s, target);
+    q.heatAt = s.t;
+    q.accuser = id;
+    suspect(s, target, id, 22);
+    s.says.push({ id: ++s.seq, from: target, target: id, at: s.t + 1400, hear: [], back: true });
+  }
+}
+
 // ---------------------------------------------------------------- NPC の考え（設計書 9 章：優先順の上から選ぶ）
 function stampIf(s: ArkcState, id: CharId, kind: Ark2StampKind, chance = 1): void {
   const p = arkcP(s, id);
@@ -1007,10 +1417,9 @@ function fleeGoal(s: ArkcState, id: CharId, from: Ark2Point): Ark2Point | undefi
     const dot = (q.x - p.pos.x) * (p.pos.x - from.x) + (q.y - p.pos.y) * (p.pos.y - from.y);
     let sc = away - mine * 0.35 + (dot > 0 ? 8 : -10) + rng(s).next() * 4;
     if (arkcRoomAt(q) === "power") sc -= 30; // 袋小路は避ける
-    // 信用できる白が近くにいる所へ
     // 人がいる所へ（見られていると黒は手を出しにくい）。信用できる白ならなお良い
     for (const o of arkcAlive(s)) {
-      if (o === id || !arkcP(s, o).pos || dist(arkcP(s, o).pos!, q) >= 8 || dist(arkcP(s, o).pos!, from) < 6) continue;
+      if (o === id || !arkcVisible(s, id, o) || dist(arkcP(s, o).pos!, q) >= 8 || dist(arkcP(s, o).pos!, from) < 6) continue;
       const v = p.susp[o] ?? 0;
       sc += v <= -50 ? 7 : v < 25 ? 3 : -6;
     }
@@ -1020,10 +1429,23 @@ function fleeGoal(s: ArkcState, id: CharId, from: Ark2Point): Ark2Point | undefi
 }
 function think(s: ArkcState, id: CharId): void {
   const p = arkcP(s, id);
-  if (!p.pos || p.transit || (p.stunUntil ?? 0) > s.t || p.locking || p.unlocking && p.role !== "citizen" && p.role !== "knight") return;
+  if (!p.pos || p.transit || (p.stunUntil ?? 0) > s.t || p.locking) return;
+  rememberNear(s, id);
   if (p.role === "killer") return thinkKiller(s, id);
   if (p.role === "accomplice") return thinkAccomplice(s, id);
   return thinkWhite(s, id);
+}
+/** 見えている人が、だれと 2 人きりでいるかを覚える（後で倒れて見つかった時に「最後に一緒にいた人」を疑う） */
+function rememberNear(s: ArkcState, id: CharId): void {
+  const p = arkcP(s, id);
+  if (arkcBlack(p.role) || stat(id, "observation") < 4) return;
+  const seen = arkcAlive(s).filter((o) => o !== id && arkcVisible(s, id, o));
+  p.near ??= {};
+  for (const o of seen) {
+    const by = seen.filter((x) => x !== o && dist(arkcP(s, x).pos!, arkcP(s, o).pos!) <= 3.5);
+    if (by.length === 1 && dist(arkcP(s, o).pos!, p.pos!) > 3.5) p.near[o] = { who: by[0], at: s.t };
+    else delete p.near[o];
+  }
 }
 /** 白の NPC が今いちばん怖い相手 */
 function threatOf(s: ArkcState, id: CharId): { pos: Ark2Point; who?: CharId; level: number } | null {
@@ -1044,6 +1466,9 @@ function threatOf(s: ArkcState, id: CharId): { pos: Ark2Point; who?: CharId; lev
     const last = p.lastSeen[o];
     const approaching = !!last && s.t - last.at < 2500 && last.d - d >= 1;
     p.lastSeen[o] = { d, at: s.t };
+    // 赤いランプの部屋から出てきた・ロック中の部屋にいる人は黒
+    const room = arkcRoomAt(q.pos!);
+    if (room && arkcLocked(s, room) && arkcRoomAt(me) !== room) { suspect(s, id, o, 100, true); consider(q.pos!, 5, o); continue; }
     if (sus <= -50) continue;
     // 友好度：仲の良い人が近づいても逃げにくい（設計書 10 章 案B）
     const fr = (p.friend?.[o] ?? 50) - 50;
@@ -1056,9 +1481,6 @@ function threatOf(s: ArkcState, id: CharId): { pos: Ark2Point; who?: CharId; lev
       suspect(s, id, o, 4);
       consider(q.pos!, 1 + timid, o);
     }
-    // 赤いランプの部屋から出てきた・ロック中の部屋にいる人は黒
-    const room = arkcRoomAt(q.pos!);
-    if (room && arkcLocked(s, room) && arkcRoomAt(me) !== room) { suspect(s, id, o, 100, true); consider(q.pos!, 5, o); }
   }
   for (const sc of s.screams) if (sc.round === s.round && s.t - sc.at < 3500 && dist(sc.pos, me) <= ARKC_RULES.scream) consider(sc.pos, 2.5 + timid);
   if (s.bellUntil > s.t) for (const k of s.players.filter((x) => arkcP(s, x).role === "killer" && arkcP(s, x).alive && arkcP(s, x).pos))
@@ -1069,24 +1491,149 @@ function threatOf(s: ArkcState, id: CharId): { pos: Ark2Point; who?: CharId; lev
 function alertOf(s: ArkcState, id: CharId): number {
   const recent = (at: number) => s.t - at < 60000;
   let a = 0;
-  if (s.events.some((e) => e.round === s.round && (e.kind === "body" || e.kind === "lock") && recent(e.at))) a = 0.7;
+  if (s.events.some((e) => e.round === s.round && (e.kind === "body" || e.kind === "lock" || e.kind === "blackout") && recent(e.at))) a = 0.7;
   if (s.cues.some((c) => c.to === id && (c.kind === "scream" || c.kind === "saved") && recent(c.at))) a = 1;
   a = Math.max(a, s.round > 1 ? 0.6 : 0.4);
   return a;
 }
-/** 近くの信用できる白から、確かな疑いを聞く（会議がないので、そばにいる人どうしで伝わる） */
-function hearFromNear(s: ArkcState, id: CharId): void {
-  const p = arkcP(s, id), me = p.pos!;
-  for (const o of arkcAlive(s)) {
-    if (o === id || (p.susp[o] ?? 0) > 10 || !arkcVisible(s, id, o) || dist(arkcP(s, o).pos!, me) > 4) continue;
-    const q = arkcP(s, o);
-    if (arkcBlack(q.role)) continue;
-    for (const [k, v] of Object.entries(q.susp) as [CharId, number][]) if (v >= 100 && k !== id && (p.susp[k] ?? 0) < 70) suspect(s, id, k, 70, true);
+/** 近くの人に「〇〇、怪しいかも」と知らせる。白は自分が疑っている人だけ、黒は疑われた時や口のうまい人が別の人の名前を出す */
+function tellIf(s: ArkcState, id: CharId): boolean {
+  const p = arkcP(s, id), pr = person(id);
+  if ((p.tellReadyAt ?? 0) > s.t) return false;
+  const hear = arkcHearers(s, id);
+  if (!hear.length) return false;
+  const say = (target: CharId) => {
+    if (!arkcValid(s, id, { t: "tell", target })) return false;
+    arkcAct(s, id, { t: "tell", target });
+    return true;
+  };
+  if (!arkcBlack(p.role)) {
+    const list = (Object.entries(p.susp) as [CharId, number][]).filter(([k, v]) => v >= 60 && arkcP(s, k).alive).sort((a, b) => b[1] - a[1]);
+    for (const [k, v] of list) {
+      const fresh = hear.filter((x) => x !== k && !(p.told?.[k] ?? []).includes(x) && (p.susp[x] ?? 0) < 60);
+      if (!fresh.length) continue;
+      // 確かに見た時はすぐ、そうでなければ物おじしない人ほど口に出す
+      if (v >= 100 ? rng(s).chance(0.75) : rng(s).chance(0.06 + (pr.dominance ?? 50) / 400)) return say(k);
+    }
+    return false;
   }
+  const lie = (pr.scheming ?? 50) / 100, honest = (pr.honesty ?? 50) / 100;
+  const hot = s.t - (p.heatAt ?? -1e9) < 40000;
+  if (!rng(s).chance(hot ? 0.12 + lie * 0.45 : lie * 0.03)) return false;
+  // 仲の良い主人公が聞いている時は、無実の人の名前を出すのを控える（素直でない人はたまに言う。2026-12-23 本人）
+  if (hear.includes("hero") && (p.friend?.hero ?? 50) >= 70 && !rng(s).chance(0.12 * (1 - honest) + 0.02)) return false;
+  const pool = s.players.filter((x) => x !== id && arkcP(s, x).alive && !p.knows.includes(x) && !(p.told?.[x] ?? []).some((h) => hear.includes(h)) && !(x === "hero" && (p.friend?.hero ?? 50) >= 70));
+  // 疑われたら言い出した人に返す。そうでなければ、その場にいない人の名前を出す（言い返されない）
+  const target = hot && p.accuser && pool.includes(p.accuser) ? p.accuser : pool.filter((x) => !hear.includes(x)).sort((a, b) => (p.friend?.[a] ?? 50) - (p.friend?.[b] ?? 50))[rng(s).int(0, 2)];
+  return target ? say(target) : false;
+}
+/** 仕掛けへ行く・使う。使ったら true */
+function useGadget(s: ArkcState, id: CharId, kind: ArkcGadget): boolean {
+  const p = arkcP(s, id), black = arkcBlack(p.role);
+  let m: ArkcMove = { t: "gadget", kind };
+  if (kind === "crystal") {
+    const known = p.reads ?? {};
+    const pool = s.players.filter((x) => x !== id && arkcP(s, x).alive && !known[x] && !p.knows.includes(x) && Math.abs(p.susp[x] ?? 0) < 90);
+    if (!pool.length) return false;
+    // 白は怪しいと思っている人から、黒は疑い深い厄介な相手から見る
+    const target = pool.sort((a, b) => (black ? stat(b, "logic") - stat(a, "logic") : (p.susp[b] ?? 0) - (p.susp[a] ?? 0)))[rng(s).chance(0.7) ? 0 : rng(s).int(0, pool.length - 1)];
+    m = { t: "gadget", kind, target };
+  } else if (kind === "cast" && black) {
+    // 人を走らせたい部屋：自分から離れた、いま入れる部屋
+    const rooms = ROOM_IDS.filter((r) => r !== "lounge" && !arkcSealed(s, r));
+    m = { t: "gadget", kind, room: rng(s).pick(rooms) };
+  } else if (kind === "disinfect" && black) {
+    m = { t: "gadget", kind, rig: (person(id).scheming ?? 50) >= 45 || rng(s).chance(0.4) };
+  }
+  if (!arkcValid(s, id, m)) return false;
+  arkcAct(s, id, m);
+  return true;
+}
+/** 仕掛けのうち、いま行く値打ちのある物（近くにある物だけ。遠くの部屋の様子は知らない） */
+function gadgetWish(s: ArkcState, id: CharId): ArkcGadget | null {
+  const p = arkcP(s, id), me = p.pos!, pr = person(id), black = arkcBlack(p.role);
+  const body = s.events.some((e) => e.round === s.round && e.kind === "body");
+  const smart = stat(id, "strategy") / 10;
+  const ready = p.role === "killer" ? p.readyAt - s.t : p.lockReadyAt - s.t;
+  let best: ArkcGadget | null = null, score = 0.45;
+  for (const g of ARKC_GADGETS) {
+    if (g.kind === "emp" || arkcGadgetUsed(s, g.kind) || arkcSealed(s, g.room) || (g.use === "black" && !black) || !reachable(s, id, g.pos)) continue;
+    const d = dist(g.pos, me);
+    if (d > (black && g.kind === "blackout" ? 34 : 24)) continue;
+    let v = 0;
+    if (g.kind === "lab") v = black ? (ready > 9000 ? 0.75 + smart * 0.4 : 0) : 0.45 + (100 - (pr.risk ?? 50)) / 250;
+    else if (g.kind === "crystal") v = 0.35 + smart * 0.5;
+    else if (g.kind === "radar") v = black ? (ready < 8000 ? 0.7 : 0.3) : 0.3 + smart * 0.3;
+    else if (g.kind === "disinfect") {
+      const others = arkcAlive(s).filter((o) => o !== id && arkcVisible(s, id, o) && (p.susp[o] ?? 0) < 40 && dist(arkcP(s, o).pos!, g.pos) <= 12);
+      const waiting = others.some((o) => arkcP(s, o).using?.kind === "disinfect");
+      v = waiting ? 1.1 : others.length ? 0.62 + (black ? smart * 0.3 : 0.15) : 0;
+    } else if (g.kind === "mist") v = black ? (ready < 4000 && arkcRoomAt(me) === "garden" ? 0.8 : 0) : 0.2;
+    else if (g.kind === "cast") v = black ? 0.35 + smart * 0.35 : body ? 0.5 + (pr.dominance ?? 50) / 300 : 0.15;
+    else if (g.kind === "blackout") v = ready < 14000 ? 0.6 + smart * 0.4 : 0.35;
+    v -= d * 0.012;
+    if (v > score) { score = v; best = g.kind; }
+  }
+  return best;
+}
+/** 仕掛けへ向かっている間の動き。続ける時は true */
+function gadgetMode(s: ArkcState, id: CharId, chance: number): boolean {
+  const p = arkcP(s, id), me = p.pos!;
+  if (p.using) return true;
+  if (p.mode !== "gadget" || !p.gad) {
+    // 消毒装置の前で相方を待っている人が見えたら、手伝いに行きやすい
+    const waiting = arkcAlive(s).some((o) => o !== id && arkcP(s, o).using?.kind === "disinfect" && arkcVisible(s, id, o));
+    if (!rng(s).chance(waiting ? 0.5 : chance)) return false;
+    const kind = gadgetWish(s, id);
+    if (!kind) return false;
+    p.mode = "gadget";
+    p.gad = kind;
+    p.modeUntil = s.t + 14000;
+  }
+  const g = arkcGadget(p.gad);
+  if (arkcGadgetUsed(s, g.kind) || (p.modeUntil ?? 0) < s.t || !reachable(s, id, g.pos)) { p.mode = undefined; p.gad = undefined; return false; }
+  if (useGadget(s, id, g.kind)) { p.goal = undefined; return true; }
+  // 装置の前が人でふさがっている時は、隣のマスへ
+  const busy = arkcAlive(s).some((o) => o !== id && arkcP(s, o).pos && dist(arkcP(s, o).pos!, g.pos) < 0.5);
+  p.goal = busy ? { ...(besideOf(s, id, g.pos) ?? g.pos) } : { ...g.pos };
+  if (dist(me, p.goal) < 0.5) { p.mode = undefined; p.gad = undefined; return false; }
+  return true;
+}
+function besideOf(s: ArkcState, id: CharId, c: Ark2Point): Ark2Point | null {
+  const opts = [[1, 0], [-1, 0], [0, 1], [1, 1], [-1, 1]].map(([dx, dy]) => ({ x: c.x + dx, y: c.y + dy }))
+    .filter((q) => ark2Floor(q) && reachable(s, id, q) && !arkcAlive(s).some((o) => o !== id && arkcP(s, o).pos && dist(arkcP(s, o).pos!, q) < 0.5));
+  return opts.sort((a, b) => dist(a, arkcP(s, id).pos!) - dist(b, arkcP(s, id).pos!))[0] ?? null;
+}
+/** レーダーで点を見た後の動き（点だけで名前は分からない） */
+function afterRadar(s: ArkcState, id: CharId): void {
+  const p = arkcP(s, id);
+  const dots = arkcAlive(s).filter((o) => o !== id && arkcP(s, o).pos).map((o) => arkcP(s, o).pos!);
+  if (!dots.length) return;
+  const rate = dots.map((q) => ({ q, n: dots.filter((x) => x !== q && dist(x, q) <= 7).length, d: dist(q, p.pos!) }));
+  // 白は人の集まりへ、感染者はひとりきりの点へ
+  const pick = rate.sort((a, b) => (arkcBlack(p.role) ? a.n - b.n : b.n - a.n) || a.d - b.d)[0];
+  p.mode = "wander";
+  p.goal = { ...(nearFloor(pick.q) ?? pick.q) };
+  p.modeUntil = s.t + 12000;
+}
+/** ロックを解きに行く（黒は手伝って信用を得る）。動いたら true */
+function helpUnlock(s: ArkcState, id: CharId, range: number): boolean {
+  const p = arkcP(s, id), me = p.pos!;
+  const lock = s.locks.find((l) => l.until > s.t);
+  if (!lock) { if (p.mode === "unlock") p.mode = undefined; return false; }
+  const d = arkcDoorsOf(lock.room).filter((d) => reachable(s, id, d.outside)).sort((a, b) => dist(a.outside, me) - dist(b.outside, me))[0];
+  if (!d || dist(d.outside, me) > range) return false;
+  const near = arkcAlive(s).filter((o) => o !== id && arkcVisible(s, id, o) && dist(arkcP(s, o).pos!, d.center) <= 6);
+  const working = near.filter((o) => arkcP(s, o).unlocking).length;
+  if (p.mode !== "unlock" && working >= 2) return false;
+  p.mode = "unlock";
+  p.target = lock.room as unknown as CharId;
+  if (arkcValid(s, id, { t: "unlock", door: d.id })) { arkcAct(s, id, { t: "unlock", door: d.id }); stampIf(s, id, "help", 0.6); return true; }
+  p.goal = { ...d.outside };
+  return true;
 }
 function thinkWhite(s: ArkcState, id: CharId): void {
   const p = arkcP(s, id), me = p.pos!, pr = person(id);
-  hearFromNear(s, id);
   const hidden = (p.hiddenUntil ?? 0) > s.t;
   const threat = threatOf(s, id);
   if (hidden) {
@@ -1094,20 +1641,25 @@ function thinkWhite(s: ArkcState, id: CharId): void {
     if (!threat && s.t - (p.hideAt ?? 0) > 5000 && rng(s).chance(0.35)) arkcAct(s, id, { t: "unhide" });
     return;
   }
+  // 逃げながらでも、近くの人には伝える
+  tellIf(s, id);
   // 医師のワクチン（危なそうな人・仲の良い人を優先）
   if (p.role === "knight" && p.shieldReadyAt <= s.t) {
     const cands = arkcAlive(s).filter((o) => arkcValid(s, id, { t: "shield", target: o }) && (p.susp[o] ?? 0) < 60 && (arkcP(s, o).shieldUntil ?? 0) <= s.t);
     const pick = cands.sort((a, b) => (p.friend?.[b] ?? 50) - (p.friend?.[a] ?? 50))[0];
     if (pick) { arkcAct(s, id, { t: "shield", target: pick }); return; }
   }
-  if (p.unlocking) {
-    if (threat && threat.level >= 2) arkcAct(s, id, { t: "cancel" });
-    else { stampIf(s, id, "help", 0.15); return; }
+  if (p.unlocking || p.using) {
+    // 試作抗体は作り終えれば助かるので、よほど近くなければ手を止めない
+    if (threat && threat.level >= (p.using?.kind === "lab" ? 4 : 2) && dist(threat.pos, me) <= 9) arkcAct(s, id, { t: "cancel" });
+    else { stampIf(s, id, "help", 0.12); return; }
   }
   if (p.ringing) return;
   // 1. 逃げる
   if (threat && threat.level >= 1.4) {
     if (threat.who && (p.susp[threat.who] ?? 0) >= 60) stampIf(s, id, "warn", 0.5);
+    // 温室で追われたら、霧にまぎれる
+    if (arkcRoomAt(me) === "garden" && arkcValid(s, id, { t: "gadget", kind: "mist" })) { arkcAct(s, id, { t: "gadget", kind: "mist" }); return; }
     // 慎重な人は近くの隠れ場所へ
     if ((pr.risk ?? 50) < 45 && (p.hideReadyAt ?? 0) <= s.t) {
       const spot = ARKC_HIDES.findIndex((h, i) => dist(h.pos, me) <= 1.5 && arkcValid(s, id, { t: "hide", spot: i }) && dist(h.pos, threat.pos) > 4);
@@ -1129,22 +1681,9 @@ function thinkWhite(s: ArkcState, id: CharId): void {
     return;
   }
   if (p.mode === "flee" && (p.modeUntil ?? 0) > s.t && p.goal) return;
-  // 2. ロックを解く（近くでロックがあれば、2 人まで向かう）
-  const lock = s.locks.find((l) => l.until > s.t);
-  if (lock) {
-    const doors = arkcDoorsOf(lock.room).filter((d) => reachable(s, id, d.outside)).sort((a, b) => dist(a.outside, me) - dist(b.outside, me));
-    const d = doors[0];
-    const going = arkcAlive(s).filter((o) => o !== id && arkcP(s, o).mode === "unlock" && arkcP(s, o).target === (lock.room as unknown as CharId)).length;
-    const others = arkcAlive(s).filter((o) => o !== id && (arkcP(s, o).unlocking?.door === d?.id));
-    if (d && dist(d.outside, me) <= 28 && (p.mode === "unlock" || going < 2 || others.length)) {
-      p.mode = "unlock";
-      p.target = lock.room as unknown as CharId;
-      if (arkcValid(s, id, { t: "unlock", door: d.id })) { arkcAct(s, id, { t: "unlock", door: d.id }); stampIf(s, id, "help", 0.6); return; }
-      p.goal = { ...d.outside };
-      return;
-    }
-  } else if (p.mode === "unlock") p.mode = undefined;
-  // 3. 鐘（死体が見つかった後、大胆な人が 1 人だけ）
+  // 2. ロックを解く
+  if (helpUnlock(s, id, 28)) return;
+  // 3. 電磁波（死体が見つかった後、大胆な人が 1 人だけ）
   if (s.bellRound !== s.round && s.events.some((e) => e.round === s.round && e.kind === "body")) {
     const claim = s.bellClaim;
     const claimed = claim && claim.round === s.round && claim.id !== id && arkcP(s, claim.id).alive && s.t - claim.at < 30000;
@@ -1156,7 +1695,18 @@ function thinkWhite(s: ArkcState, id: CharId): void {
       return;
     }
   }
-  // 4. 信用できる人と一緒にいる
+  // 4. 近くの仕掛け
+  if (gadgetMode(s, id, 0.09)) return;
+  // 5. 「ここに集まって」の放送（人の話に乗りやすい人から）
+  if ((s.gatherUntil ?? 0) > s.t && dist(me, arkcGadget("cast").pos) <= 45 && reachable(s, id, arkcGadget("cast").pos) && (pr.suspicion ?? 50) < 85) {
+    if (p.mode !== "gather" || !p.goal) {
+      const c = arkcGadget("cast").pos;
+      p.mode = "gather";
+      p.goal = { ...(nearFloor({ x: c.x + rng(s).int(-4, 4), y: c.y + rng(s).int(0, 3) }) ?? c) };
+    }
+    return;
+  }
+  // 6. 信用できる人と一緒にいる
   const buddy = arkcAlive(s)
     .filter((o) => o !== id && arkcVisible(s, id, o) && (p.susp[o] ?? 0) < 20 && ((p.susp[o] ?? 0) <= -50 || (p.friend?.[o] ?? 50) >= 60))
     .sort((a, b) => dist(arkcP(s, a).pos!, me) - dist(arkcP(s, b).pos!, me))[0];
@@ -1167,7 +1717,7 @@ function thinkWhite(s: ArkcState, id: CharId): void {
     else if (rng(s).chance(0.1)) p.goal = undefined;
     return;
   }
-  // 5. 警戒している時は、人が集まっている所へ（黒は見られていると手を出しにくい）
+  // 7. 警戒している時は、人が集まっている所へ（黒は見られていると手を出しにくい）
   if (alertOf(s, id) > 0 && (pr.risk ?? 50) < 80) {
     const others = arkcAlive(s).filter((o) => o !== id && arkcVisible(s, id, o) && (p.susp[o] ?? 0) < 25);
     const hub = others
@@ -1182,7 +1732,7 @@ function thinkWhite(s: ArkcState, id: CharId): void {
       return;
     }
   }
-  // 6. 歩き回る（警戒している慎重な人は、人の通る廊下を選ぶ。部屋の奥でひとりになりにくい）
+  // 8. 歩き回る（警戒している慎重な人は、人の通る廊下を選ぶ。部屋の奥でひとりになりにくい）
   if (alertOf(s, id) >= 0.6 && (pr.risk ?? 50) < 60 && (!p.goal || p.mode !== "wander" || (p.modeUntil ?? 0) < s.t || dist(me, p.goal) < 1.5)) {
     const hall = ARKC_NAV.filter((q) => !arkcRoomAt(q) && reachable(s, id, q) && dist(q, me) > 6 && dist(q, me) < 30);
     if (hall.length) {
@@ -1198,6 +1748,13 @@ function thinkWhite(s: ArkcState, id: CharId): void {
     p.modeUntil = s.t + rng(s).int(7000, 15000);
   }
 }
+/** 黒の仲間からの「狙う」合図（正体の分かっている仲間の分だけ） */
+const aimFor = (s: ArkcState, id: CharId) => (s.aims ?? []).filter((a) => a.by !== id && a.until > s.t && arkcP(s, id).knows.includes(a.by)).at(-1);
+function aimIf(s: ArkcState, id: CharId, target: CharId, chance: number): void {
+  if (!rng(s).chance(chance) || (s.aims ?? []).some((a) => a.target === target && a.until > s.t)) return;
+  if (arkcValid(s, id, { t: "aim", target })) arkcAct(s, id, { t: "aim", target });
+  arkcP(s, id).aimReadyAt = Math.max(arkcP(s, id).aimReadyAt ?? 0, s.t + 15000);
+}
 function thinkKiller(s: ArkcState, id: CharId): void {
   const p = arkcP(s, id), me = p.pos!, pr = person(id);
   const hidden = (p.hiddenUntil ?? 0) > s.t;
@@ -1212,24 +1769,40 @@ function thinkKiller(s: ArkcState, id: CharId): void {
     if (s.t - (p.hideAt ?? 0) > 13000) arkcAct(s, id, { t: "unhide" });
     return;
   }
+  tellIf(s, id);
+  if (p.unlocking || p.using) {
+    // 手伝うふりの最中でも、相手と 2 人きりになったら手を止めて感染させる
+    const alone = ready ? arkcAlive(s).find((o) => o !== id && !arkcBlack(arkcP(s, o).role) && dist(arkcP(s, o).pos ?? { x: -99, y: -99 }, me) <= ARKC_RULES.reach && !watchers(s, id, [o]).length) : undefined;
+    if (!alone) return;
+    arkcAct(s, id, { t: "cancel" });
+  }
   if (ready) {
-    // 隣に獲物がいて、ほかに見ている白がいなければ感染させる
+    // 隣に獲物がいて、ほかに見ている白がいなければ感染させる（人目が多ければ待つ）
     const now = arkcAlive(s).filter((o) => arkcValid(s, id, { t: "infect", target: o }));
     for (const o of now) if (watchers(s, id, [o]).length <= (bold ? 1 : 0)) { arkcAct(s, id, { t: "infect", target: o }); p.mode = undefined; return; }
-    // 獲物を選ぶ：見えている白のうち、ひとりきりの人
+    // 獲物を選ぶ：見えている白のうち、ひとりきりの人。仲間の「狙う」と、水晶で医師と分かった人を先に
     p.giveUp ??= {};
+    const aim = aimFor(s, id);
     const prey = arkcAlive(s)
       .filter((o) => o !== id && !arkcBlack(arkcP(s, o).role) && !p.knows.includes(o) && arkcVisible(s, id, o) && (p.giveUp![o] ?? 0) <= s.t && !arkcBlocked(s, o, me))
-      .map((o) => ({ o, d: dist(arkcP(s, o).pos!, me), w: watchers(s, o, [id]).filter((w) => w !== o).length }))
+      .map((o) => ({ o, d: dist(arkcP(s, o).pos!, me), w: watchers(s, o, [id]).filter((w) => w !== o).length, plus: (aim?.target === o ? 5 : 0) + (p.reads?.[o]?.role === "knight" ? 4 : 0) }))
       .filter((x) => x.w <= (bold ? 1 : 0) && x.d <= 14)
-      .sort((a, b) => a.d - b.d)[0];
+      .sort((a, b) => a.d - a.plus - (b.d - b.plus))[0];
     if (prey) {
       if (p.target !== prey.o) { p.target = prey.o; p.huntSince = s.t; }
       p.mode = "hunt";
       // まっすぐ走らず、少しずれた所を通る（設計書 9 章）
       const q = arkcP(s, prey.o).pos!;
       p.goal = prey.d > 5 ? { ...(nearFloor({ x: q.x + rng(s).int(-2, 2), y: q.y + rng(s).int(-2, 2) }) ?? q) } : { ...q };
+      if (prey.d > 6) aimIf(s, id, prey.o, 0.08);
       if (s.t - (p.huntSince ?? s.t) > 9000) { p.giveUp[prey.o] = s.t + 12000; p.target = undefined; p.mode = undefined; }
+      return;
+    }
+    // 仲間が「狙う」を出した相手の所へ追い込みに行く
+    if (aim && dist(aim.pos, me) > 3 && dist(aim.pos, me) <= 45 && !arkcSealed(s, arkcRoomAt(aim.pos))) {
+      p.mode = "aim";
+      p.target = aim.target;
+      p.goal = { ...(nearFloor(aim.pos) ?? aim.pos) };
       return;
     }
     // 調べる：近くの隠れ場所がガサッとしたら
@@ -1249,7 +1822,14 @@ function thinkKiller(s: ArkcState, id: CharId): void {
       if (spot >= 0 && !watchers(s, id).length) arkcAct(s, id, { t: "hide", spot });
       return;
     }
+  } else {
+    // 待ち時間中：ひとりきりの白を見つけたら、動ける仲間に合図する
+    const lone = arkcAlive(s).find((o) => o !== id && !p.knows.includes(o) && arkcVisible(s, id, o) && !watchers(s, o, [id]).length && p.readyAt - s.t > 6000);
+    if (lone) aimIf(s, id, lone, 0.1);
+    // 手伝って油断させる：人のいるロックの解除と消毒装置
+    if ((pr.scheming ?? 50) >= 40 && arkcAlive(s).some((o) => o !== id && arkcVisible(s, id, o) && !!arkcP(s, o).unlocking) && helpUnlock(s, id, 12)) return;
   }
+  if (gadgetMode(s, id, ready ? 0.05 : 0.14)) return;
   // 秘密通路：遠くへ行く時に、見られていなければ使う
   if (p.goal && dist(p.goal, me) > 30 && !watchers(s, id).length) {
     for (const [route, r] of ARK2_PASSAGES.entries()) {
@@ -1269,40 +1849,68 @@ function thinkKiller(s: ArkcState, id: CharId): void {
       return;
     }
   }
-  if (!p.goal || (p.modeUntil ?? 0) < s.t || dist(me, p.goal) < 1.5 || p.mode === "hunt") {
+  if (!p.goal || (p.modeUntil ?? 0) < s.t || dist(me, p.goal) < 1.5 || p.mode === "hunt" || p.mode === "aim") {
     p.mode = "wander";
     p.goal = wanderGoal(s, id);
     p.modeUntil = s.t + rng(s).int(6000, 12000);
   }
 }
+/**
+ * 協力者（2026-12-22 本人「あまりロックしない印象」）：前は、だれかに見られている間はほぼ閉めず、群れに混ざり続けていた。
+ * 今はロックできるようになったら群れを離れ、人目の届かない入口を選んで閉めに行く。
+ */
 function thinkAccomplice(s: ArkcState, id: CharId): void {
   const p = arkcP(s, id), me = p.pos!, pr = person(id);
   if ((p.hiddenUntil ?? 0) > s.t) { if (rng(s).chance(0.3)) arkcAct(s, id, { t: "unhide" }); return; }
+  tellIf(s, id);
+  if (p.unlocking || p.using) return;
   const seen = watchers(s, id).length;
-  if (p.lockReadyAt <= s.t && !s.locks.some((l) => l.until > s.t)) {
-    // 白が 2 人以上いる部屋、または知っている感染者の近くの部屋を閉じる
-    const doors = ARKC_DOORS.filter((d) => d.room !== "power" && !arkcSealed(s, d.room) && dist(d.center, me) <= 14);
-    const scored = doors.map((d) => {
-      const inside = arkcAlive(s).filter((o) => !arkcBlack(arkcP(s, o).role) && arkcVisible(s, id, o) && arkcRoomAt(arkcP(s, o).pos!) === d.room).length;
-      const killerNear = p.knows.some((k) => arkcP(s, k).pos && dist(arkcP(s, k).pos!, d.center) <= 18);
-      return { d, sc: inside * 3 + (killerNear ? 4 : 0) - dist(d.center, me) * 0.2 + rng(s).next() * 2 };
-    }).sort((a, b) => b.sc - a.sc)[0];
-    if (scored && (scored.sc > 2 || rng(s).chance(0.04)) && (seen === 0 || (pr.risk ?? 50) >= 75)) {
-      if (arkcValid(s, id, { t: "lock", door: scored.d.id })) { arkcAct(s, id, { t: "lock", door: scored.d.id }); return; }
-      p.mode = "lock";
-      p.goal = { ...scored.d.outside };
+  const free = !s.locks.some((l) => l.until > s.t);
+  const wait = p.lockReadyAt - s.t;
+  if (wait <= 2500 && free) {
+    const aim = aimFor(s, id);
+    const whites = arkcAlive(s).filter((o) => !arkcBlack(arkcP(s, o).role) && arkcVisible(s, id, o));
+    if (p.mode !== "lock" || p.goalDoor === undefined || (p.modeUntil ?? 0) < s.t) {
+      // 近い入口から選ぶ。中に白がいる・正体の分かっている感染者の近く・人目の少ない入口ほど良い
+      const best = ARKC_DOORS.filter((d) => d.room !== "power" && !arkcSealed(s, d.room) && dist(d.center, me) <= 26 && reachable(s, id, d.outside)).map((d) => {
+        const inside = whites.filter((o) => arkcRoomAt(arkcP(s, o).pos!) === d.room).length;
+        const near = whites.filter((o) => dist(arkcP(s, o).pos!, d.center) <= 7 && arkcRoomAt(arkcP(s, o).pos!) !== d.room).length;
+        const killerNear = p.knows.some((k) => arkcP(s, k).alive && arkcP(s, k).pos && dist(arkcP(s, k).pos!, d.center) <= 18);
+        const aimed = aim && dist(aim.pos, d.center) <= 14;
+        return { d, sc: Math.min(2, inside) * 2 + (killerNear ? 4 : 0) + (aimed ? 4 : 0) - near * 2.5 - dist(d.center, me) * 0.16 + rng(s).next() * 3 };
+      }).sort((a, b) => b.sc - a.sc)[0];
+      if (best) {
+        p.mode = "lock";
+        p.goalDoor = best.d.id;
+        p.modeUntil = s.t + 9000;
+      }
+    }
+    if (p.mode === "lock" && p.goalDoor !== undefined) {
+      const d = ARKC_DOORS[p.goalDoor];
+      // 見ている人がいる間は手を出さず、少し待つ。度胸のある人・2 回目に来た時は 1 人の目なら閉める
+      const nerve = (pr.risk ?? 50) >= 70 ? 1 : 0;
+      if (seen <= nerve && arkcValid(s, id, { t: "lock", door: d.id })) { arkcAct(s, id, { t: "lock", door: d.id }); p.mode = undefined; p.goalDoor = undefined; return; }
+      if (dist(d.center, me) <= ARKC_RULES.doorReach && seen > nerve) {
+        // 入口の前で見られている：別の入口へ
+        p.modeUntil = Math.min(p.modeUntil ?? 0, s.t + 1500);
+      }
+      p.goal = { ...d.outside };
       return;
     }
   }
+  const lone = arkcAlive(s).find((o) => o !== id && !p.knows.includes(o) && arkcVisible(s, id, o) && !watchers(s, o, [id]).length);
+  if (lone && p.knows.length) aimIf(s, id, lone, 0.12);
   // 感染者の近くにいる（クールダウンが早く回る）
   const k = p.knows.map((x) => arkcP(s, x)).filter((q) => q.alive && q.pos)[0];
-  if (k && p.lockReadyAt > s.t) {
+  if (k && wait > 0) {
     p.mode = "follow";
     if (dist(k.pos!, me) > 6) p.goal = { ...k.pos! };
     return;
   }
+  if (wait > 0 && gadgetMode(s, id, 0.12)) return;
+  if (wait > 0 && (pr.scheming ?? 50) >= 40 && helpUnlock(s, id, 8) && !s.log.some((e) => e.kind === "lock" && e.by === id && s.t - e.at < 45000)) return;
   const crowd = arkcAlive(s).filter((o) => o !== id && arkcVisible(s, id, o)).sort((a, b) => dist(arkcP(s, a).pos!, me) - dist(arkcP(s, b).pos!, me))[0];
-  if (crowd && p.lockReadyAt > s.t && rng(s).chance(0.5)) { p.mode = "blend"; const q = arkcP(s, crowd).pos!; if (dist(q, me) > 4) p.goal = { ...q }; return; }
+  if (crowd && wait > 6000 && rng(s).chance(0.5)) { p.mode = "blend"; const q = arkcP(s, crowd).pos!; if (dist(q, me) > 4) p.goal = { ...q }; return; }
   if (!p.goal || (p.modeUntil ?? 0) < s.t || dist(me, p.goal) < 1.5) {
     p.mode = "wander";
     p.goal = wanderGoal(s, id);
@@ -1353,28 +1961,30 @@ export function arkcSimWalk(s: ArkcState, paths: Map<CharId, SimPath>, dt: numbe
     if (p.goal && p.pos.x === p.goal.x && p.pos.y === p.goal.y) p.goal = undefined;
   }
 }
-export function arkcSimulate(s: ArkcState): void {
+export function arkcSimulate(s: ArkcState, stopAtGame = false): void {
   if (!s.assigned) arkcAssign(s);
   if (s.phase === "entry") { arkcDistributeStarts(s); arkcBegin(s); }
   const paths = new Map<CharId, SimPath>();
   let guard = 0;
-  while (s.phase !== "done" && guard++ < 20000) {
+  while (s.phase !== "done" && !(s.phase === "interval" && stopAtGame) && guard++ < 20000) {
+    if (s.phase === "interval") arkcNextGame(s);
     if (s.phase === "entry") { arkcDistributeStarts(s); arkcBegin(s); paths.clear(); }
     if (s.phase === "explore") arkcSimWalk(s, paths, 200);
     arkcTick(s, 200);
   }
-  if (s.phase !== "done") throw new Error("ARK chase simulation failed to terminate");
+  if (s.phase !== "done" && !(stopAtGame && s.phase === "interval")) throw new Error("ARK chase simulation failed to terminate");
 }
-/** 主人公が倒れていて「結果まで飛ばす」を選んだ時：残りを自動対戦と同じ歩き方で進める */
+/** 主人公が倒れていて「このゲームの結果まで」を選んだ時：このゲームの残りだけを、自動対戦と同じ歩き方で進める */
 export function arkcSkipToEnd(s: ArkcState): void {
   const live = s.live;
   s.live = false;
-  try { arkcSimulate(s); } finally { s.live = live; }
+  try { arkcSimulate(s, true); } finally { s.live = live; }
 }
 
 // ---------------------------------------------------------------- 点数（設計書 10 章）
 export const ARKC_POINTS = { victory: 40, perRound: 3 } as const;
-export function arkcPoints(s: ArkcState, id: CharId) {
+/** 今のゲームだけの点 */
+function gamePoints(s: ArkcState, id: CharId): ArkcPoints {
   const p = arkcP(s, id);
   const black = arkcBlack(p.role);
   const victory = s.winner && (s.winner === "black") === black ? ARKC_POINTS.victory : 0;
@@ -1385,6 +1995,15 @@ export function arkcPoints(s: ArkcState, id: CharId) {
     : Math.min(6, p.stats.unlocks * 3) + Math.min(10, p.stats.saves * 5) + Math.min(3, p.stats.bell * 3) + Math.min(6, cheerWins * 2);
   return { victory, survival, personal, points: victory + survival + personal };
 }
+/** 全ゲームの合計（1 ゲームごとの配点は前と同じ。2026-12-23 本人「点の配分は今のまま、それを2回行うだけ」） */
+export function arkcPoints(s: ArkcState, id: CharId): ArkcPoints {
+  if (!s.past?.length) return gamePoints(s, id);
+  const list = s.past.map((g) => g.points[id] ?? { victory: 0, survival: 0, personal: 0, points: 0 });
+  if (s.phase !== "done" && s.phase !== "interval") list.push(gamePoints(s, id));
+  return list.reduce((a, b) => ({ victory: a.victory + b.victory, survival: a.survival + b.survival, personal: a.personal + b.personal, points: a.points + b.points }));
+}
+/** 全ゲームの記録（終わったゲームの分。古いセーブは今の記録だけ） */
+export const arkcLogs = (s: ArkcState): ArkcLog[] => (s.past?.length ? s.past.flatMap((g) => g.log) : s.log);
 export const arkcOrder = (s: ArkcState) =>
   [...s.players].sort((a, b) => arkcPoints(s, b).points - arkcPoints(s, a).points || s.priority.indexOf(a) - s.priority.indexOf(b));
 
@@ -1399,6 +2018,8 @@ export interface ArkcView {
   outcome: { id: CharId; role: ArkcRole; alive: boolean; points: number; victory: number; survival: number; personal: number }[];
   log: ArkcLog[];
   bodies: ArkcBody[];
+  /** 終わったゲームの記録（結果発表に使う） */
+  past: ArkcGameResult[];
 }
 export function arkcView(s: ArkcState, who: CharId | "spectator"): ArkcView {
   const done = s.phase === "done";
@@ -1413,6 +2034,7 @@ export function arkcView(s: ArkcState, who: CharId | "spectator"): ArkcView {
     outcome: done ? arkcOrder(s).map((id) => ({ id, role: arkcP(s, id).role, alive: arkcP(s, id).alive, ...arkcPoints(s, id) })) : [],
     log: done ? s.log : [],
     bodies: done ? s.bodies : [],
+    past: done || s.phase === "interval" ? s.past ?? [] : [],
   });
 }
 
@@ -1424,21 +2046,27 @@ export const ARKC: MatchEngine<ArkcState, ArkcMove, ArkcView> = {
   maxPlayers: 12,
   summary: "会議なしの追いかけっこ。感染から逃げ切るか、全員を感染させるか。",
   rules: [
-    "会議はありません。探索3分×3ラウンド（間10秒・カウントダウンで自動で次へ）。白は時間いっぱい生き延びれば勝ち。",
-    "黒＝感染者2・協力者1、白＝医師1・市民7（11人の時）。役職は非公開。",
+    "会議はありません。3分×3ラウンドの追いかけっこを2ゲーム行い、2ゲームの合計点で順位が決まります。第2ゲームは役職を引き直し、倒れた人も全員復活します。",
+    "黒＝感染者2・協力者1、白＝医師1・市民7（11人の時）。役職は非公開。どちらのゲームも完全にランダムです。",
     "感染者は隣の白をその場で感染させる（間隔40秒、各ラウンドの最初は30秒）。もう1人の感染者の方向が画面の縁に出る。秘密通路とロック中の部屋を通れる。",
     "協力者は部屋の入口のランプで部屋をロック（3秒・最大45秒・間隔40秒）。中の白は入口の前へ出される。感染者の近くで間隔が早く回り、初めて回った時に互いの正体が分かる。",
-    "ロックは白2人が同じ入口の前で3秒かけて解除できる。ロック・解除は全員に発表（解除した人の名前は出る、ロックした人は出ない）。",
+    "ロックは2人が同じ入口の前で3秒かけて解除できる。ロック・解除は全員に発表（解除した人の名前は出る、ロックした人は出ない）。黒も手伝うふりができる。",
     "医師はほかの1人にワクチン（30秒、間隔35秒、自分には不可）。ワクチンは感染を1回防ぎ、守られた人には襲った感染者が分かる。",
-    "倒れた人は死体として残り、黒以外が近づくと自動で発表される。見つけた人は白と確定。",
-    "隠れ場所は6か所・最大15秒。前を通ると『ガサッ』と揺れる。調べると中の人を引きずり出せる。感染者は隠れて待ち伏せもできる。",
-    "動力室の鐘は各ラウンド1回、白だけが鳴らせる。鳴らすと感染者の位置が白全員に5秒見え、鳴らした人の位置も全員に知られる。",
-    "ラウンド2・3の始めに部屋が1つずつ封鎖される（ランダム、解除できない）。",
+    "倒れた人は床に残り、黒以外が近づくと自動で発表され、そばに札が立つ。見つけた人は白と確定。",
+    "隠れ場所は6か所・最大15秒。隠れると姿が見えなくなる。前を通ると『ガサッ』と揺れ、調べると中の人を引きずり出せる。感染者は隠れて待ち伏せもできる。",
+    "部屋の仕掛けは各ラウンド1回ずつ、先に使った人だけ。使った後は『使用済み』とだけ出て、誰が使ったかは出ない。",
+    "保管室のレーダー＝全員の位置が5秒、点で見える（名前は出ない）。温室の散水＝15秒、霧で温室の中が見えにくくなる。",
+    "研究室の調合台＝白は試作抗体ワクチン（20秒、感染しない）、黒は待ち時間がすぐ終わる薬。図書館の水晶＝選んだ1人が、白には白か黒か、黒には役職まで見える（協力者は感染していないので、白には白と映る）。",
+    "医務室の消毒装置＝2人で3秒、20秒この部屋で感染が起きない。黒は手伝うふりで細工ができ、ランプは同じ緑でも効いていない。",
+    "ラウンジの放送＝白は全員を呼び集める。黒は部屋を1つ選び、10秒後にそこからにせの悲鳴を鳴らす。",
+    "動力室の電磁波は白だけが使える。感染者の抗体が反応して光り、位置が白全員に5秒見える。使った人の位置も全員に知られる。右の配電盤は黒だけが使え、15秒の停電で白の見える範囲が狭くなる。",
+    "近くの人に『〇〇、怪しいかも』と知らせられる（4マス以内・10秒おき）。黒は嘘にも使える。信じるかどうかは聞いた人しだい。",
+    "黒は仲間にだけ見える『狙う』の印を付けられる。協力者とは互いの正体が分かった後だけ。",
+    "ラウンド2・3の始めに部屋が1つずつ封鎖される（ランダム、解除できない）。次のゲームでは全部開く。",
     "黒の勝ち：白が全員感染、または時間切れで白の生存1人以下。それ以外は白の勝ち。",
     "倒れた人は幽霊として見守り、生きている白を応援できる（足が4秒だけ1.2倍、間隔30秒、同時に2人まで）。",
-    "『近づいて何も起きない＝白』とは限らない。感染者は間隔中のことも、見られていてわざと何もしないこともある。",
-    "陣営勝利40点・生き残ったラウンドごとに3点・役割の個人点（解除・ワクチン・鐘・応援、感染・ロック）。",
-    "受付（メダル）：役職の希望は1枚（希望した時点で払い、外れても戻らない）。携帯ライトは1枚で、この試合のあいだ見える範囲が9→11マス。どちらも周りには知らされない。",
+    "点は1ゲームごとに、陣営勝利40点・生き残ったラウンドごとに3点・役割の個人点（解除・ワクチン・電磁波・応援、感染・ロック）。",
+    "受付（メダル）：役職の希望はゲームごとに1枚（希望した時点で払い、外れても戻らない）。携帯ライトは1枚で、この試合のあいだ見える範囲が9→11マス。どちらも周りには知らされない。",
   ],
   init(players, random, opts) {
     const friend = (opts?.friend ?? {}) as Record<string, Record<string, number>>;
@@ -1473,24 +2101,15 @@ export const ARKC: MatchEngine<ArkcState, ArkcMove, ArkcView> = {
       balances: { ...((opts?.balances ?? {}) as Record<string, number>) },
       charged: [],
       settled: [],
+      games: ARKC_RULES.games,
+      game: 1,
       heroName: typeof opts?.heroName === "string" ? opts.heroName : undefined,
       heroGender: opts?.heroGender === "f" ? "f" : opts?.heroGender === "m" ? "m" : undefined,
     };
     for (const id of players) s.p[id] = blankPlayer("citizen", friend[id] ? { ...friend[id] } : undefined);
-    // 封鎖する部屋を先に決める（ランダム。館がつながったままになる組み合わせだけ）
     const r = new Rng(s.rng);
-    for (let tries = 0; tries < 30; tries++) {
-      const plan = r.shuffle([...SEAL_CANDIDATES]).slice(0, ARKC_RULES.seals);
-      if (connectedWithout(plan)) { s.sealPlan = plan; break; }
-    }
-    // NPC の役職の希望（メダルを持つ人の 45%。積極的な人は黒、臆病な人は希望しない）
-    for (const id of players) {
-      if (id === "hero" || (s.balances[id] ?? 0) < 1 || !r.chance(0.45)) continue;
-      const pr = person(id);
-      if ((pr.risk ?? 50) < 35) continue;
-      s.preferences[id] = r.weighted(["killer", "accomplice", "knight"] as ArkcRole[], (role) =>
-        role === "killer" ? (pr.risk ?? 50) + (pr.scheming ?? 50) - 60 : role === "accomplice" ? (pr.scheming ?? 50) - 20 : (pr.loyalty ?? 50) + (pr.warmth ?? 50) - 60);
-    }
+    planSeals(s, r);
+    planWishes(s, r);
     // NPC の携帯ライト（役職の希望の分を残して払える人の一部。用心深い人・賭けに出る人が買う。欲の強い人は買わない）
     for (const id of players) {
       if (id === "hero") continue;
@@ -1504,9 +2123,11 @@ export const ARKC: MatchEngine<ArkcState, ArkcMove, ArkcView> = {
   },
   settle(game, s) {
     // 役職の希望（希望を出した人全員。外れても払う）と携帯ライトの代金は、受付に払う（core/desk.ts）
-    for (const id of s.charged)
-      if (!s.settled.includes(id)) {
-        if (!game.actors[id] || !deskPay(game, id, 1, "arkc:role")) continue;
+    // charged には 2 ゲーム分で同じ人が 2 回入ることがある（払った回数で比べる）
+    const times = (list: CharId[], id: CharId) => list.filter((x) => x === id).length;
+    for (const id of new Set(s.charged))
+      while (times(s.settled, id) < times(s.charged, id)) {
+        if (!game.actors[id] || !deskPay(game, id, 1, "arkc:role")) break;
         s.settled.push(id);
       }
     for (const id of [...(s.lights ?? [])])

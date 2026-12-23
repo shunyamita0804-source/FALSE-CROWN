@@ -1,0 +1,54 @@
+/* 救いの鍵・逆転の鍵の画面（ui/rescue.ts、ui/backgames.ts）。2026-12-23 */
+.rs-medal-img[src*="key_rescue"] { object-fit: contain; }
+.rs-ic[src*="key_"] { object-fit: contain; }
+.rs-rev { display: flex; align-items: center; gap: 30px; }
+.rs-rev-key { width: 250px; height: 250px; object-fit: contain; filter: drop-shadow(0 0 24px rgba(220,80,70,0.5)); }
+.rs-rev-body { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 28px; border-radius: 14px; border: 1.5px solid var(--gold-dim); background: rgba(10,14,28,0.82); }
+.rs-rev-swap { display: flex; align-items: center; gap: 18px; }
+.rs .rs-rev-foot { align-items: center; gap: 36px; margin-top: 0; }
+.rs-say { display: flex; align-items: center; gap: 14px; max-width: 900px; padding: 8px 24px 8px 12px; border-radius: 14px; border: 1.5px solid var(--gold-dim); background: rgba(10,14,28,0.86); text-align: left; }
+.rs-say .face { width: 64px; height: 64px; border-radius: 50%; flex-shrink: 0; }
+.rs-say > div:last-child { display: flex; flex-direction: column; gap: 2px; }
+.rs-say small { color: var(--gold2); }
+.rs-say span { font-size: 1.1em; }
+.rs-clash { position: relative; display: flex; align-items: center; justify-content: center; width: 420px; height: 210px; }
+.rs-clash-key { width: 200px; height: 200px; object-fit: contain; filter: drop-shadow(0 0 22px rgba(220,80,70,0.55)); }
+.rs-clash-key.gone { filter: grayscale(0.85) brightness(0.7); opacity: 0.55; animation: rs-gone 1.1s ease-out both; }
+@keyframes rs-gone { from { filter: none; opacity: 1; transform: none; } to { transform: translateX(-14px) rotate(-10deg); } }
+.rs-effect.rev { height: 230px; }
+.rs-effect.rev .rs-effect-img { filter: hue-rotate(-30deg) saturate(1.4); }
+.rs-effect-key { width: 116px; height: 116px; object-fit: contain; filter: drop-shadow(0 0 16px rgba(220,80,70,0.6)); }
+.rs-use-key { width: 34px; height: 34px; object-fit: contain; }
+.item-medal-ic[src*="key_"] { object-fit: contain; }
+.key-got { display: flex; align-items: center; gap: 24px; text-align: left; }
+.key-got-img { width: 190px; height: 190px; object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 0 20px rgba(220,80,70,0.5)); }
+.key-got-body { display: flex; flex-direction: column; gap: 10px; max-width: 520px; }
+.key-got-body b { font-size: 1.25em; color: var(--gold2); }
+@media (prefers-reduced-motion: reduce) { .rs-clash-key.gone { animation: none; } }
+/* 金庫のメモの表 */
+.hd-memo { display: grid; grid-template-columns: 58px repeat(6, 89px); gap: 4px; align-items: center; }
+.hd-memo-h { font-size: 0.78em; color: var(--ivory-dim); text-align: center; white-space: nowrap; }
+.hd-memo-n { font-size: 1.15em; font-weight: 700; color: var(--gold2); text-align: center; font-variant-numeric: tabular-nums; }
+.hd-memo-c { height: 55px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 7px; border: 1.5px solid rgba(216,178,90,0.35); background: rgba(255,255,255,0.05); color: var(--ivory-dim); font: inherit; font-size: 1.2em; line-height: 1; }
+.hd-memo-c.yes { color: #9be7a6; border-color: #9be7a6; background: rgba(120,220,140,0.14); font-weight: 700; }
+.hd-memo-c.no { color: #ff9c94; background: rgba(0,0,0,0.25); }
+/* 記号の無い丸ボタンは、文字を円の真ん中に */
+.rs .rs-rev-foot .fc-redbtn-label { top: 50%; bottom: auto; transform: translateY(-50%); font-size: 1.5em; }
+.rs .rs-text { text-wrap: balance; }
+.match .hd-h01 .hd-clue { background: rgba(10,14,28,0.78); }
+.match .hd-h01 .hd-clue.on { background: rgba(28,66,44,0.86); }
+.match .hd-h01 .hd-memo-c { background-color: rgba(10,14,28,0.78); }
+.match .hd-h01 .hd-memo-c.yes { background-color: rgba(28,66,44,0.86); }
+.box > .hd-safe { margin-top: 8px; }
+.box:has(> .hd-safe) > .dim, .box:has(> .hd-safe) > .hd-try { margin-left: 8px; margin-right: 8px; }
+/* 本番の金庫：入力の枠と「消す・開ける」を 1 段に並べ、空いた高さをメモのマスに回す（指で押せる大きさに） */
+.match .hd-h01 { gap: 26px; }
+.match .hd-h01 .hd-clues { width: 480px; }
+.match .hd-h01 .hd-pad { display: grid; grid-template-columns: auto auto; justify-content: space-between; align-items: center; gap: 8px; width: 618px; }
+.match .hd-h01 .hd-pad .sg-slots { gap: 4px; }
+.match .hd-h01 .sg-slot { width: 58px; height: 74px; font-size: 2em; }
+.match .hd-h01 .hd-keys { grid-column: 1 / -1; grid-row: 2; grid-template-columns: repeat(6, 1fr) !important; }
+.match .hd-h01 .hd-keys .sg-key { width: 100%; height: 74px; }
+.match .hd-h01 .hd-pad > .row { gap: 6px !important; grid-row: 1; grid-column: 2; flex-wrap: nowrap; }
+.match .hd-h01 .hd-pad .sg-key.del { width: 80px; min-width: 0; padding: 0; height: 74px; font-size: 1.05em; }
+.match .hd-h01 .hd-pad .sg-ok { min-width: 0; width: 126px; min-height: 74px; height: 74px; padding: 0; }

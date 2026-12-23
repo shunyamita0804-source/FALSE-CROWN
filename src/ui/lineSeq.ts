@@ -41,6 +41,8 @@ export function lineSeq(text: HTMLElement, menu?: HTMLElement): (lines: string[]
       for (const l of rest) {
         if (!(await waitLineTap(text, () => gen !== my))) break;
         if (gen !== my) break;
+        // 押して次の文へ進めたら、前の文の声は止める（2026-12-22 本人）
+        Sound.stopVoice();
         text.textContent = l;
       }
       if (gen === my) menu?.classList.remove('beat-wait');
