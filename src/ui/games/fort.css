@@ -171,3 +171,5 @@
 .fsl .fsl-lane { width: 300px; } .fsl-men { display: flex; justify-content: center; height: 128px; align-items: flex-end; } .fsl .fsl-men .fsl-man { height: 124px; margin: 0 -20px; } .fsl .fsl-lane > b { font-size: 40px; line-height: 1.1; } .fsl-lane.out { filter: grayscale(.9) brightness(.6); } .fsl .fsl-lane.win small { color: #ffe08a; font-weight: 800; }
 .fsl-pts .cer-box { min-width: 150px; } .fsl-pts .cer-box b { font-size: 38px; color: #ffe2a0; } .fsl-pts .most { border-color: #c8485c; } .fsl-pts .mid { border-color: #4f92dc; }
 .fort-probe { position: absolute; width: 0; height: var(--safe-bottom); visibility: hidden; }
+/* 大きな帯が出ている間は、後ろの札を消す（文字が重なって読みにくいため） */
+.fort:has(.fort-banner.on:not(.mini)) .fort-labels { opacity: 0; }
