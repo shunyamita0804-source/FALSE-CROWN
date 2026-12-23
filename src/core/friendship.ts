@@ -73,6 +73,12 @@ function store(s: GameState): Partial<Record<NpcId, number>> {
   return (s.friend ??= {});
 }
 
+/**
+ * 競技の中で、NPC どうしの仲（他人が 40）と並べて使う時の値：0→40、80→80。
+ * 友好度は他人が 0 なので、そのまま並べると、主人公だけが全員に嫌われた扱いになる
+ */
+export const friendAsRel = (friend: number): number => 40 + friend * 0.5;
+
 /** 友好度がまだ無い人に、始まりの値を入れる（新しい大会・古いセーブの読み込み） */
 export function initFriendship(s: GameState): void {
   const f = store(s);
