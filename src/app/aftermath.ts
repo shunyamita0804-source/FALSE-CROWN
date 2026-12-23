@@ -13,6 +13,7 @@ import { noteTalkClosed } from '../core/approachChat';
 import { G, type StoryLine } from './game';
 import { fillLine, toStory } from './life';
 import { t } from '../i18n/i18n';
+import { mealScene, soloMealScene } from './mealScene';
 import { Sound } from '../audio/audio';
 import { choose, fade, toast } from '../ui/dom';
 import { shortName } from '../core/state';
@@ -345,7 +346,8 @@ export async function mealAftermath(at: NpcId[]): Promise<void> {
   }
   if (lines.length) await G.ui.playStory(lines);
   const m = mealTopic(s, at);
-  if (!m) return;
+  // その日の出来事の話が無ければ、人ごとの短い出来事を 1 つ（app/mealScene.ts。2026-12-23 本人「食事に誘っても何も起こらない」）
+  if (!m) return at.length ? mealScene(at) : lines.length ? undefined : soloMealScene();
   const a = shortName(s, m.a), b = m.b ? shortName(s, m.b) : '';
   const narrKey = m.kind === 'broke' ? (m.known ? 'after.meal.broke' : 'after.meal.brokeVague') : m.kind === 'survivor' ? 'after.meal.survivor' : 'after.meal.ally';
   await G.ui.playStory([{ speaker: 'narrator', text: t(narrKey, { a, b }) }]);
