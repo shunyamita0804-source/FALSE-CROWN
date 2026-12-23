@@ -18,6 +18,7 @@ import { ENDINGS, G, phaseName, type RankingView, type StoryLine } from '../app/
 import { BGM, BGM_CREDITS, Sound } from '../audio/audio';
 import { clockMinutes, fmtClock, nextSchedule, skipTargets } from '../core/clock';
 import { activeDeals, nameOf, shortName } from '../core/state';
+import { isFinalDay } from '../core/tournament';
 import { dueText, requestLabel, requests } from '../core/bonds';
 import { noticeButton, updateNoticeBadge } from './notices';
 import { boardTexts } from '../core/rescue';
@@ -784,21 +785,22 @@ function renderTab(s: GameState, tab: Tab, close: () => void, rerender: () => vo
         if (id && id !== 'hold' && isImplemented(id) && !list.some((x) => x.id === id)) list.push({ id, day: d, kind });
       }
       const ruleCard = (name: string, ruleLines: string[], o: { mark?: Child; tags?: Child[]; tut?: Child; open: boolean }) => {
-        const bodyEl = h('div', { class: 'ru-body' }, h('ul', null, ruleLines.map((x) => h('li', null, x))));
+        const bodyEl = h('div', { class: 'nbr-body' }, h('ul', null, ruleLines.map((x) => h('li', null, x))));
         const lbl = h('span', null, t(o.open ? 'rules.less' : 'rules.more'));
-        const card = h('div', { class: `ru-card${o.open ? ' open' : ''}` });
-        const more = h('button', { class: 'nb-sub ru-more', type: 'button', 'aria-expanded': String(o.open), onclick: () => { const on = card.classList.toggle('open'); more.setAttribute('aria-expanded', String(on)); lbl.textContent = t(on ? 'rules.less' : 'rules.more'); Sound.se('page'); } }, lbl);
-        append(card, [h('div', { class: 'ru-head' }, h('span', { class: 'ru-mark' }, o.mark ?? icon('help')), h('div', { class: 'ru-name' }, h('div', { class: 'ru-tags' }, ...(o.tags ?? [])), h('b', { class: 'gold' }, name)), o.tut ?? null, more), bodyEl]);
+        const card = h('div', { class: `nbr-card${o.open ? ' open' : ''}` });
+        const more = h('button', { class: 'nb-sub nbr-more', type: 'button', 'aria-expanded': String(o.open), onclick: () => { const on = card.classList.toggle('open'); more.setAttribute('aria-expanded', String(on)); lbl.textContent = t(on ? 'rules.less' : 'rules.more'); Sound.se('page'); } }, lbl);
+        append(card, [h('div', { class: 'nbr-head' }, h('span', { class: 'nbr-mark' }, o.mark ?? icon('help')), h('div', { class: 'nbr-name' }, h('div', { class: 'nbr-tags' }, ...(o.tags ?? [])), h('b', { class: 'gold' }, name)), o.tut ?? null, more), bodyEl]);
         return card;
       };
       return [
-        h('div', { class: 'ru-core' }, h('div', { class: 'text' }, t('rules.core')), button([icon('help'), t('rules.ceremony')], () => void ceremonyScreen({ review: true }), { small: true })),
+        h('div', { class: 'nbr-core' }, h('div', { class: 'text' }, t('rules.core')), button([icon('help'), t('rules.ceremony')], () => void ceremonyScreen({ review: true }), { small: true })),
         ...list.map(({ id, day, kind }) => ruleCard(MATCHES[id].name, MATCHES[id].rules, {
-          mark: emblem(id, 'ru-emblem') ?? undefined,
-          tags: [h('span', { class: 'tag' }, t('rules.day', { n: day })), h('span', { class: `tag ru-${kind}` }, t(`rules.${kind}`)), day === s.day ? h('span', { class: 'tag fact' }, t('rules.today')) : null],
+          // 紋章の絵がまだ無い競技（砦・決勝）は、種別の印で代える
+          mark: emblem(id, 'nbr-emblem') ?? (kind === 'crown' ? day12('record_kind_main', 'nbr-emblem') : null) ?? undefined,
+          tags: [h('span', { class: 'tag' }, t('rules.day', { n: day })), h('span', { class: `tag nbr-${kind}` }, t(isFinalDay(day) ? 'rules.final' : `rules.${kind}`)), day === s.day ? h('span', { class: 'tag fact' }, t('rules.today')) : null],
           // いつでも説明を見直せる（音声付きの説明は声つき、それ以外は図と練習）
           tut: hasGuide(id) ? button([icon('help'), t('rules.replayTut')], () => void (reviewVoiced(id, sceneFor(id)) ?? tutorialScreen(id, { scene: sceneFor(id) })), { small: true, cls: 'nb-tut' }) : null,
-          open: day === s.day && kind === (hero.house === 'prison' && s.phase !== 'main' ? 'abyss' : 'crown'),
+          open: day === s.day && kind === (hero.house === 'prison' && s.phase !== 'main' && !isFinalDay(day) ? 'abyss' : 'crown'),
         })),
         ruleCard(TIEBREAK.name, TIEBREAK.rules, { open: false })];
     }

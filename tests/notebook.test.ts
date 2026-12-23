@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { useNewDay1 } from '../src/core/day1proto';
 import { bagView, ledgerReason, loversOf } from '../src/core/itemview';
 import { isRankingLine, logByDay, logRows, logText } from '../src/core/logview';
 import { LIFE, lifeOf, learnTaste } from '../src/core/life';
+import { mainOf } from '../src/core/lineup';
 import { aliveNpcs } from '../src/core/state';
+import { MATCHES } from '../src/matches/registry';
 import { titleSplits } from '../src/ui/hudsub';
 import ja from '../src/locales/ja/notebook.json';
 import en from '../src/locales/en/notebook.json';
@@ -64,5 +67,16 @@ describe('手帳の記録の文', () => {
   it('上の帯の長い題は、後ろから分ける', () => {
     expect(titleSplits('第1ラウンド／3　取る前の相談　あなた 0 点')).toEqual([['第1ラウンド／3　取る前の相談', 'あなた 0 点'], ['第1ラウンド／3', '取る前の相談　あなた 0 点']]);
     expect(titleSplits('短い題')).toEqual([]);
+  });
+});
+
+describe('手帳のルールの頁', () => {
+  it('DAY1〜決勝のどのクラウン・マッチにも、名前とルールの文がある', () => {
+    const g = useNewDay1(freshState(5));
+    for (let d = 1; d <= 11; d++) {
+      const m = MATCHES[mainOf(g, d)];
+      expect(m?.name, `DAY${d}`).toBeTruthy();
+      expect(m.rules.length, `DAY${d} ${m.id}`).toBeGreaterThan(1);
+    }
   });
 });

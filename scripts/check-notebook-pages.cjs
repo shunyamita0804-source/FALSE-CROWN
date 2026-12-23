@@ -2,7 +2,9 @@
 // npm run build の後に：[IPHONE=1|852] sh scripts/with-preview.sh node scripts/check-notebook-pages.cjs [スクリーンショットの保存先]
 const { chromium } = require('playwright');
 const { newPhoneContext, offscreen } = require('./iphone.cjs');
-const PAGES = ['status', 'record', 'history', 'rules', 'relations', 'allies', 'faction', 'relmap', 'others', 'people', 'info', 'deals', 'items', 'odd', 'map', 'system'];
+// DAY=9 などで後半の日、PAGES=rules,status で見るページを選べる
+const ALL = ['status', 'record', 'history', 'rules', 'relations', 'allies', 'faction', 'relmap', 'others', 'people', 'info', 'deals', 'items', 'odd', 'map', 'system'];
+const PAGES = process.env.PAGES ? process.env.PAGES.split(',') : ALL;
 (async () => {
   const out = process.argv[2] || null;
   if (out) require('fs').mkdirSync(out, { recursive: true });
@@ -15,13 +17,14 @@ const PAGES = ['status', 'record', 'history', 'rules', 'relations', 'allies', 'f
   await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
   // 前の日は自動対戦で済ませた夜から（DAY=4 など）。成績・記録・関係は本物の中身になる
   const day = Number(process.env.DAY || 4);
-  await page.getByRole('button', { name: `DAY${day} の夜（生活棟）`, exact: true }).tap();
-  await page.waitForFunction((d) => window.__fc.G.state?.day === d && window.__fc.G.fieldVisible, day, { timeout: 30000 }); await page.waitForTimeout(1500);
+  await page.getByRole('button', { name: day === 11 ? 'DAY11 の朝（決勝の日）' : `DAY${day} の夜（生活棟）`, exact: true }).tap();
+  await page.waitForFunction((d) => window.__fc.G.state?.day === d && window.__fc.G.fieldVisible, day, { timeout: 45000 }); await page.waitForTimeout(1500);
   // 持ち物・約束・情報を足す
   await page.evaluate(() => {
     const { G, core, bonds, learn } = window.__fc; const s = G.state; s.phaseLeft = 400000;
     for (const [id, a] of Object.entries(s.actors)) { if (id === 'hero') continue; a.talkCd = { hero: 1e15 }; a.nextThink = 1e15; a.busyUntil = 1e15; }
     const npc = Object.keys(s.actors).filter((x) => x !== 'hero' && s.actors[x].alive);
+    if (!npc[1]) npc[1] = Object.keys(s.actors).find((x) => x !== 'hero' && x !== npc[0]); // DAY10・11 は残りが 1 人のことがある
     bonds.joinAlliance(s, 'hero', npc[0]);
     if (npc[2]) { const a2 = bonds.joinAlliance(s, npc[1], npc[2]); learn(s, 'hero', a2.infoId, 'self', 1); }
     core.transfer(s, 'host', 'hero', 3, '賢者の金庫'); core.transfer(s, 'hero', npc[1], 1, '情報の代金'); core.transfer(s, npc[0], 'hero', 1, '貸したメダルの返済');
@@ -36,10 +39,11 @@ const PAGES = ['status', 'record', 'history', 'rules', 'relations', 'allies', 'f
   await page.waitForTimeout(500);
   for (const p of PAGES) {
     await page.evaluate((p) => window.__fc.ui.openMenu(p), p); await page.waitForTimeout(450);
-    if (out) await page.screenshot({ path: `${out}/${String(PAGES.indexOf(p) + 1).padStart(2, '0')}_${p}.png` });
+    if (out) await page.screenshot({ path: `${out}/${String(ALL.indexOf(p) + 1).padStart(2, '0')}_${p}.png` });
     const r = await page.evaluate(() => {
       const book = document.querySelector('.book'); const sc = book.querySelector('.scroll'); const bad = [];
       const txt = (e) => (e.innerText || e.className).replace(/\s+/g, ' ').slice(0, 30);
+      for (const c of book.querySelectorAll('.nbr-card')) if (c.offsetHeight < 40) { bad.push(`ルールの札がつぶれている ${c.offsetHeight}`); break; }
       if (sc.scrollWidth > sc.clientWidth + 1) bad.push(`横にはみ出し ${sc.scrollWidth}>${sc.clientWidth}`);
       const subs = book.querySelector('.nb-subs'); if (subs && subs.scrollWidth > subs.clientWidth + 1) bad.push(`切り替えの段が収まらない ${subs.scrollWidth}>${subs.clientWidth}`);
       const tabs = book.querySelector('.tabs'); if (tabs.scrollWidth > tabs.clientWidth + 1) bad.push(`欄の段が収まらない ${tabs.scrollWidth}>${tabs.clientWidth}`);
@@ -53,7 +57,7 @@ const PAGES = ['status', 'record', 'history', 'rules', 'relations', 'allies', 'f
     });
     r.push(...await offscreen(page, '.nb-top *, .nb-subs > *'));
     check(p, !r.length, r.slice(0, 6).join(' / '));
-    if (out && await page.evaluate(() => { const e = document.querySelector('.book .scroll'); if (e.scrollHeight <= e.clientHeight + 8) return false; e.scrollTop = e.scrollHeight; return true; })) { await page.waitForTimeout(150); await page.screenshot({ path: `${out}/${String(PAGES.indexOf(p) + 1).padStart(2, '0')}_${p}_end.png` }); }
+    if (out && await page.evaluate(() => { const e = document.querySelector('.book .scroll'); if (e.scrollHeight <= e.clientHeight + 8) return false; e.scrollTop = e.scrollHeight; return true; })) { await page.waitForTimeout(150); await page.screenshot({ path: `${out}/${String(ALL.indexOf(p) + 1).padStart(2, '0')}_${p}_end.png` }); }
     await page.locator('.nb-close').tap(); await page.waitForTimeout(250);
   }
   if (out) await page.screenshot({ path: `${out}/00_field.png` });
