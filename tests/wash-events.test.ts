@@ -136,7 +136,7 @@ describe('シャワー・トイレの出来事（2026-12-05 本人「全て採�
     expect(stuckLetsIn(s, 'npc_15_helena')).toBe(false);
   });
 
-  it('湯上がりの鉢合わせ：男性主人公がヘレナをほめると逆効果、目をそらしても友好度は戻らない（12-06）', () => {
+  it('湯上がりの鉢合わせ：男性主人公がヘレナをほめると逆効果、目をそらすと少しだけ戻る（12-23）', () => {
     const s = at(13, 3, 'night', CLOCK.nightwear + 30, 'm');
     const h = 'npc_15_helena';
     addFriend(s, 'hero', h, 30);
@@ -146,7 +146,8 @@ describe('シャワー・トイレの出来事（2026-12-05 本人「全て採�
     s.day = 4;
     const b2 = friendOf(s, h);
     resolveWash(s, { id: 'x_bump', kind: 'shower', room: 'shower_vestibule', a: h }, 'away');
-    expect(friendOf(s, h)).toBe(b2); // 2026-12-06 本人：出来事では友好度は上がらない（下がる方はそのまま）
+    expect(friendOf(s, h)).toBeGreaterThan(b2);
+    expect(friendOf(s, h)).toBeLessThanOrEqual(b2 + 4); // 2026-12-23 本人：出来事でも 1〜2 ずつ動く（1 日 4 まで）
     expect(Number(s.flags['x_bump:npc_15_helena'])).toBe(2);
   });
 

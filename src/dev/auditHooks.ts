@@ -61,3 +61,4 @@ export function midMatch(s: GameState, frac: number): boolean {
   for (let i = 0; i < Math.floor(total * frac); i++) stepNpcs(s, s.match, { includeHero: true });
   return !engineOf(id).done(s.match.state);
 }
+export { tryMatch } from './tryMatch';

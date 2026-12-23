@@ -16,8 +16,7 @@ const { newPhoneContext } = require('./iphone.cjs');
     const shot = async (n) => { if (out) await page.screenshot({ path: `${out}/${lang}_${n}.png` }); };
     await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
     if (lang !== 'ja') { await page.locator('.title-gear').tap(); await page.waitForTimeout(600); await page.getByRole('button', { name: 'English' }).tap(); await page.waitForTimeout(300); await page.getByRole('button', { name: /Close|閉じる/ }).tap(); await page.waitForTimeout(400); }
-    await page.getByRole('button', { name: /開発者メニュー|Developer/ }).tap(); await page.waitForTimeout(400);
-    await page.getByRole('button', { name: /Q05/ }).first().tap(); await page.waitForTimeout(700);
+    await page.evaluate(() => { void window.__fc.audit().then((A) => A.tryMatch('q05', 4, { rules: true })); }); await page.waitForTimeout(700);
     const st = () => page.evaluate(() => { const s = window.__fcSlot && window.__fcSlot.state; return s && s.halves ? { phase: s.phase, round: s.round, words: s.words, players: s.players, tell: s.tell } : null; });
     for (let i = 0; i < 30 && !(await st()); i++) {
       const skip = page.getByRole('button', { name: /^(説明を飛ばす|練習を飛ばして本番へ|Skip the explanation|Skip practice and start)$/ });
@@ -26,6 +25,9 @@ const { newPhoneContext } = require('./iphone.cjs');
       if (await b.count()) { await b.last().tap().catch(() => {}); await page.waitForTimeout(300); continue; }
       await page.waitForTimeout(400);
     }
+    // 4 人なら組み決めから。決まった組の発表を閉じて準備へ
+    for (let g = 0; g < 400 && (await st())?.phase === 'team'; g++) { await page.evaluate(() => window.__fcAuto && window.__fcAuto()); await page.waitForTimeout(60); }
+    for (let g = 0; g < 20 && await page.locator('.pd-wrap').count(); g++) { await page.evaluate(() => document.querySelector('.pd-reveal button, .pd-wrap .pd-go button, .pd-wrap button.btn-primary')?.click()); await page.waitForTimeout(400); }
     let s = await st();
     check(`[${lang}] Q05 が始まる（4 人）`, s && s.players.length === 4, JSON.stringify(s && s.phase));
     // 出題の段階（主人公が担当なら、教えずに選ぶ）を越えて準備へ
@@ -43,7 +45,7 @@ const { newPhoneContext } = require('./iphone.cjs');
     for (let k = 0; k < 2 && await page.locator('.p07-in').count(); k++) { await shot('1b_inbox'); await page.locator('.p07-in .btn').last().tap(); await page.waitForTimeout(300); }
     const rows = page.locator('.choices .choice-row');
     await page.waitForTimeout(400); await page.locator('.mq-talk .btn').first().dispatchEvent('click'); await page.waitForTimeout(350);
-    check(`[${lang}] 札は 2 枚（頼む・組む）と、やめる`, (await rows.count()) === 3 && (await rows.first().innerText()).length > 10, String(await rows.count()));
+    check(`[${lang}] 札は 2 枚（頼む・組む）と、やめる`, (await rows.count()) === 2 && (await page.locator('.panel-x').count()) >= 1 && (await rows.first().innerText()).length > 10, String(await rows.count()));
     await shot('2_cards');
     const enabled = [];
     for (let i = 0; i < 2; i++) if (!(await rows.nth(i).locator('.btn').isDisabled())) enabled.push(i);

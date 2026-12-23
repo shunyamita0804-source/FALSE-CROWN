@@ -17,13 +17,14 @@
  */
 import lifeData from '../data/life_scenes.json';
 import lifeExtra from '../data/life_scenes_1216.json';
+import gossipData from '../data/gossip_scenes.json';
 import dramaData from '../data/drama_1223.json';
 import talkData from '../data/talk_events.json';
 import nightData from '../data/night_out.json';
 import lateData from '../data/life_late.json';
 import loverData from '../data/lover.json';
 import zukanData from '../data/zukan.json';
-import { POOL_IDS, type NpcId } from '../data/characters';
+import { POOL_IDS, fillNames, type NpcId } from '../data/characters';
 
 export type ZukanKind = 'trouble' | 'request' | 'pair' | 'talk' | 'night' | 'letter' | 'lover';
 export interface ZukanEntry {
@@ -68,13 +69,13 @@ export function zukanEntries(npc: NpcId): ZukanEntry[] {
   if (L.troubles[npc]) out.push({ key: `trouble:${npc}`, kind: 'trouble', title: Z.troubles[npc] ?? '困りごと' });
   // 2026-12-16 の出来事（life_scenes_1216.json）も並べる。出る人が違う版（fam）は 1 つにまとめる
   const seen = new Set<string>();
-  for (const p of [...L.pairs, ...X.pairs]) {
+  for (const p of [...L.pairs, ...X.pairs, ...(gossipData as unknown as { pairs: PairRow[] }).pairs]) {
     const m = membersOf(p);
     if (!m.includes(npc)) continue;
     const key = `pair:${p.fam ?? p.id}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({ key, kind: 'pair', title: Z.pairs[p.id] ?? p.title ?? '', with: m.filter((x) => x !== npc) as NpcId[] });
+    out.push({ key, kind: 'pair', title: fillNames(Z.pairs[p.id] ?? p.title ?? ''), with: m.filter((x) => x !== npc) as NpcId[] });
   }
   for (const x of DRAMA) {
     const m = dramaPeople(x);

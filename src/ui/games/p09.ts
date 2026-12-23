@@ -8,6 +8,7 @@ import { face, fxOnce } from '../art';
 import { button, confirmDialog, h, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
 import { MirrorBoard, tileEl, type MirrorTool } from '../mirrorboard';
+import { abyssStand } from './abyssscene';
 
 interface Local { board?: MirrorBoard; sent?: boolean }
 
@@ -35,6 +36,7 @@ export function renderP09(v: P09View, ui: MatchUi): { main: Child; side: Child }
   const me = v.self as CharId;
   const L = ui.local as Local;
   const watching = v.self === 'spectator';
+  abyssStand(ui, v, v.totals);
   const rank = h('div', { class: 'box scroll grow' }, h('h4', null, t('m01.rank')), table(v, ui), h('div', { class: 'small dim', style: 'margin-top:6px' }, t('p01.lastNote')));
   const n = v.results[v.players[0]].length;
   const mine: P09Result | undefined = !watching ? v.results[me]?.[n - 1] : undefined;

@@ -26,6 +26,7 @@ import {
   troubleHint,
 } from '../core/lifeScenes';
 import { itemName } from '../core/life';
+import { noteGossip } from '../core/gossip';
 import { afterOf, afterPairLines, aLine, finishAfterPair, mournOf, mournRoom } from '../core/aftermath';
 import type { GameState } from '../core/types';
 
@@ -118,7 +119,9 @@ export function lifeSceneTick(): void {
     }
     const hero = s.actors.hero;
     // 話し込む全員が、その部屋で立ち止まっている時だけ（歩きかけ・扉を通った直後は待つ）
-    if (held && hero.pos.room === st.room && !G.heroBusy && ids.every((n) => onStage(s, n, st.room)) && ids.some((n) => distance(hero, s.actors[n]) <= NEAR)) void pairScene();
+    // 陰口は、言われている本人がその部屋にいる間は始めない
+    const about = sceneById(st.id)?.gossip?.about;
+    if (held && hero.pos.room === st.room && !G.heroBusy && !(about && s.actors[about]?.pos.room === st.room) && ids.every((n) => onStage(s, n, st.room)) && ids.some((n) => distance(hero, s.actors[n]) <= NEAR)) void pairScene();
   }
 }
 
@@ -285,6 +288,7 @@ async function pairScene(): Promise<void> {
     zukanSee(`pair:${sc0.fam ?? sc0.id}`);
     const ex = applyPairExtras(s, st, { ...sc, predictEcho: sc0.predictEcho }, o);
     if (ex.min) spendTime(s, ex.min);
+    if (sc0.gossip) noteGossip(s, sc0, o);
     // 使った品と覚えた好みは、場面の最後の地の文で伝える（知らせは 3 つまでしか並ばず、友好度の知らせに押し出されるため）
     const memo = [ex.used ? t('life.pairUsed', { item: itemName(ex.used) }) : '', ...ex.learned.map((k) => t(`life.pairLearn.${k.taste}`, { name: shortName(s, k.npc), item: itemName(k.item) })), ex.learned.length ? t('life.pairLearnEnd') : ''].join('');
     if (memo) await G.ui.playStory([{ speaker: 'narrator', text: memo }]);

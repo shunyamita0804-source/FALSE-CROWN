@@ -50,6 +50,13 @@ export const capOf = (c: RoundConf, g: Gate) => (g === 'white' ? Infinity : c[g]
 
 export type Reply = 'pending' | 'yes' | 'no';
 
+/** 別の門を勧められて迷った時の、引っかかっている点：crowd＝その門が混みそう／stay＝今の門で困っていない／aim＝話し手の狙いが分からない */
+export type CgWorry = 'crowd' | 'stay' | 'aim';
+/** 迷っている人に話す理由：desk＝受付で聞いた混み具合／talk＝ほかの人の行き先／split＝話の食い違い／self＝自分の行き先。none は理由を話さなかった印 */
+export type CgWhy = 'desk' | 'talk' | 'split' | 'self' | 'none';
+/** 理由の中身（話した時点で、話し手が本当に聞いていた事だけ。作り話はできない。自分の行き先だけは嘘もある） */
+export interface CgFacts { levels?: Record<'red' | 'blue', CrowdLevel>; counts: Record<Gate, number>; split: Gate[]; say?: Gate }
+
 export interface CgOffer {
   id: number;
   round: number;
@@ -91,6 +98,14 @@ export interface CgOffer {
   push?: boolean;
   /** propose：会議室の作戦ボードでまとまった案（試作。返事は boardVerdict と同じ判断） */
   board?: boolean;
+  /** propose：同じ顔ぶれで後から決め直した（会議で決めた事が後の決まり）。約束としては数えない */
+  moved?: boolean;
+  /** suggest：迷った（引っかかっている点）。why が付くまでは、理由を話す余地がある */
+  waver?: CgWorry;
+  why?: CgWhy;
+  facts?: CgFacts;
+  /** suggest：的外れな理由で、かえって警戒された */
+  missed?: boolean;
   /** 頼む・組む の札の口調（無ければ対等。core/talkjudge.ts） */
   manner?: Manner;
   /** tell（自分のこと）：言った門が、その時の自分の選択と違う（主人公の画面には出さない。NPC は catchLie を通してだけ見る） */
@@ -122,7 +137,11 @@ export type CgMove =
   | { t: 'deliver'; offer: number }
   /** 管理人の窓口で混み具合の目安を買う（1 ラウンド 1 回）。left は締切までの残り（記録用、ミリ秒）。skip は行くのをやめた印（NPC。買わない） */
   | { t: 'desk'; left?: number; skip?: boolean }
-  | { t: 'reply'; offer: number; yes: boolean; tone?: string; answer?: Gate | null | 'secret'; counter?: Record<string, Gate>; price?: number; keep?: boolean; rumor?: { about: CharId; gate: Gate }; caught?: boolean };
+  /** 迷っている人に理由を話す（勧めた本人だけ、1 つの話に 1 回）。say は自分の行き先（why が self の時） */
+  | { t: 'persuade'; offer: number; why: CgWhy; say?: Gate }
+  /** 受付で聞いた混み具合を、組んだ相手に見せる（聞いた通りにだけ伝わる） */
+  | { t: 'share'; to: CharId }
+  | { t: 'reply'; offer: number; yes: boolean; tone?: string; answer?: Gate | null | 'secret'; counter?: Record<string, Gate>; price?: number; keep?: boolean; rumor?: { about: CharId; gate: Gate }; caught?: boolean; waver?: CgWorry };
 
 export interface CgRoundResult {
   picks: Record<string, Gate>;
@@ -162,6 +181,8 @@ export interface CgState extends TjHolder {
   priority: CharId[];
   /** 管理人の窓口で買った混み具合の目安（「ラウンド:人」→ 記録）。本人の view にだけ出す。古いセーブには無い */
   desk?: Record<string, CgIntel>;
+  /** 組んだ相手から見せてもらった混み具合の目安（「ラウンド:見せてもらった人」→ 記録）。古いセーブには無い */
+  shared?: Record<string, CgIntel>;
   /** 有料の依頼を引き受けた NPC の本心（offer id → 守るつもりか）。本人の view にだけ出す。古いセーブには無い */
   resolve?: Record<string, boolean>;
 }
@@ -176,6 +197,8 @@ export interface CgIntel {
   paid?: boolean;
   void?: boolean;
   skip?: boolean;
+  /** 自分で聞いたのでなく、この人に見せてもらった */
+  from?: CharId;
 }
 
 export const deskKey = (round: number, p: CharId) => `${round}:${p}`;
@@ -186,6 +209,8 @@ export interface CgPromise {
   from: CharId;
   terms: Record<string, Gate>;
   replies: Record<string, Reply>;
+  /** 会議室で決めた割り振り */
+  board?: boolean;
   /** 公開後：各人が約束の門を選んだか（未公開は undefined） */
   kept?: Record<string, boolean>;
 }
@@ -205,6 +230,10 @@ export interface CgHeard {
   matched?: boolean;
   /** suggest：勧められた時の受け止め（1＝素直に聞いた、0.5＝聞き流した、0＝狙いを疑った）。古い view には無い（1 と同じ） */
   taken?: number;
+  /** suggest：理由を聞いて納得した（その理由。自分の行き先を話しただけの時は、混み具合や人の話より軽い） */
+  sure?: CgWhy;
+  /** suggest：的外れな理由を言われた（この人の勧めに身構える） */
+  missed?: boolean;
 }
 
 export interface CgRow { id: CharId; rank: number; total: number; gap: number; byPriority: boolean }
@@ -355,6 +384,34 @@ export function boardVerdict(v: CgView, ctx: AiCtx, from: CharId, terms: Record<
 
 export const membersOf = (o: CgOffer): CharId[] => [o.from, ...o.to];
 
+/** そのラウンドに a と b が会議室で決めた割り振り（決め直したら最後の物）。無ければ undefined */
+export const boardOf = (offers: CgOffer[], round: number, a: CharId, b: CharId = a): CgOffer | undefined =>
+  offers.filter((o) => o.round === round && o.board && !o.moved && o.to.every((x) => o.replies[x] === 'yes') && membersOf(o).includes(a) && membersOf(o).includes(b)).pop();
+/** 会議で決める前に 2 人の間で言った行き先か（会議で決め直したので、違っていても嘘に数えない） */
+export const renewed = (offers: CgOffer[], o: CgOffer): boolean => (boardOf(offers, o.round, o.from, o.to[0])?.id ?? -1) > o.id;
+
+/**
+ * 会議室で割り振りが決まった：同じ顔ぶれの前の約束は決め直しにし、まだ届けていない食い違う話は取り下げる。
+ * これが無いと、会議で「私が赤、あなたが白」と決めた後に、相談の始めに考えていた別の案を同じ相手が持ちかけに来る（2026-12-23 本人の指摘）
+ */
+function agreeBoard(s: CgState, b: CgOffer): void {
+  const mem = membersOf(b);
+  const inn = (x: CharId) => mem.includes(x);
+  s.offers = s.offers.filter((o) => {
+    if (o.round !== b.round || o.delivered || o.id === b.id || !inn(o.from)) return true;
+    // 決めた相手への、行き先の話
+    if (o.to.some(inn) && (o.kind === 'propose' || o.kind === 'request' || o.kind === 'suggest' || o.kind === 'ask' || (o.kind === 'tell' && o.about === o.from))) return false;
+    if (o.kind === 'shun' && inn(o.about!)) return false;
+    // ほかの人への、決めた門と違う約束
+    return !(o.kind === 'propose' && o.terms![o.from] !== b.terms![o.from]);
+  });
+  for (const o of s.offers) {
+    if (o.round !== b.round || o.id === b.id || o.kind !== 'propose' || !o.delivered) continue;
+    const on = membersOf(o).filter((x) => x === o.from || o.replies[x] !== 'no');
+    if (on.length >= 2 && on.every(inn)) o.moved = true;
+  }
+}
+
 /** 同じラウンドに、同じ相手へ出せる話の数（聞く・勧めるは 1 回、提案は別案を含めて 2 回） */
 export function canOffer(s: CgState, from: CharId, r: CgReq): boolean {
   if (s.phase !== 'talk') return false;
@@ -382,7 +439,9 @@ export function canOffer(s: CgState, from: CharId, r: CgReq): boolean {
     // 自分が門に入る側で、すでに有料の依頼を引き受けている（自分のことなので分かる）
     if (r.doer === from && r.pieces > 0 && paidDealOf(s.offers, from, s.round)) return false;
   }
-  const lim = r.kind === 'propose' ? 2 : r.kind === 'request' ? CG_DEAL.perPairPerRound : 1;
+  // 会議室で決めた相手に、後から別の行き先を持ちかけない（決め直しは、もう一度会議で）
+  if (from !== 'hero' && (r.kind === 'suggest' || r.kind === 'request' || (r.kind === 'propose' && !r.board)) && to.some((x) => boardOf(s.offers, s.round, from, x))) return false;
+  const lim = r.kind === 'propose' ? (r.board ? 6 : 2) : r.kind === 'request' ? CG_DEAL.perPairPerRound : 1;
   for (const x of to) {
     const n = s.offers.filter((o) => o.round === s.round && o.from === from && o.kind === r.kind && o.to.includes(x)).length;
     if (n >= lim) return false;
@@ -752,6 +811,8 @@ function judge(v: CgView, ctx: AiCtx, extra?: { who: CharId; gate: Gate; w: numb
     // 守りたい気持ちは裏の性格と、相手との友好度・尊敬・信頼で決まる（必ず守るわけではない。honorOf）
     // 真同盟の相手との約束は必ず守る（通常の判断より優先）
     if (partners.some((x) => ctx.trueAllies?.includes(x))) u[pr.terms[me]] += 1000;
+    // 会議室で顔を合わせて決めた割り振りは、立ち話の約束より重い（腹黒い人ほど、その重みは薄い）
+    if (pr.board) u[pr.terms[me]] += CG_TALK.board * (1.25 - pct(P.scheming) * 0.75);
     u[pr.terms[me]] += honorOf(ctx, partners, pressure);
   }
   // 門の依頼を引き受けた：有料は、受けた時に決めた本心（守る・裏切る）に従う。無料は約束と同じ気持ちの強さ
@@ -771,6 +832,8 @@ function judge(v: CgView, ctx: AiCtx, extra?: { who: CharId; gate: Gate; w: numb
   for (const hd of v.heard) if (hd.round === v.round && hd.kind === 'suggest' && hd.gate && hd.gate !== 'secret') {
     const k = hd.taken ?? 1;
     u[hd.gate] += credence(v, ctx, hd.from) * 0.4 * k;
+    // 引っかかっていた点に合う理由を聞いて納得した：自分の読みとして傾く
+    if (hd.sure) u[hd.gate] += CG_TALK.sure * (hd.sure === 'self' ? CG_TALK.sureSelf : 1);
     sugg.set(hd.gate, (sugg.get(hd.gate) ?? 0) + credence(v, ctx, hd.from) * Math.max(0.5, k));
   }
   for (const [g, c] of sugg) if (v.heard.filter((hd) => hd.round === v.round && hd.kind === 'suggest' && hd.gate === g).length >= 2) u[g] += c * CG_TALK.chorus * (1.2 - pct(P.independence) * 0.6);
@@ -813,6 +876,9 @@ function answerAsk(v: CgView, ctx: AiCtx, q: CharId): { answer: Gate | null | 's
   const P = ctx.personality;
   const r = ctx.relation(q);
   const truth = intentOf(v, ctx);
+  // 会議室で一緒に決めた相手には、決めた門を言う（守る気の無い人も、ここで本心は見せない）
+  const plan = v.promises.filter((p) => p.board && p.round === v.round && me in p.terms && q in p.terms).pop();
+  if (plan) return { answer: plan.terms[me], tone: 'ask_say' };
   // 真同盟の相手には嘘をつかない（行き先は本心のまま。迷っている時も今の考えを言う）
   if (ctx.trueAllies?.includes(q)) return { answer: truth, tone: 'ask_say' };
   const close = ctx.allies.includes(q) || !!ctx.pledged?.includes(q) || r.trust >= 60 || r.like >= 45 || (ctx.friendship?.(q) ?? 0) >= 70;
@@ -942,19 +1008,101 @@ function answerRequest(v: CgView, ctx: AiCtx, o: CgOffer): { yes: boolean; tone:
   return { yes: false, tone: loss > 1.5 ? 'req_loss' : 'req_no' };
 }
 
-/** 別の門を勧められた時の受け止め */
-function answerSuggest(v: CgView, ctx: AiCtx, o: CgOffer): { yes: boolean; tone: string } {
-  const me = v.self as CharId;
-  const mine = judge(v, ctx, undefined, false).best;
+/** その人が、このラウンドに人の行き先について聞いた話（本人から・又聞き）。食い違いを調べるのに使う */
+export function claimsOf(v: Pick<CgView, 'heard' | 'round'>): { about: CharId; gate: Gate; src: CharId }[] {
+  return v.heard.filter((h) => h.round === v.round && h.gate && h.gate !== 'secret' && (h.kind === 'said' || h.kind === 'terms' || (h.kind === 'rumor' && h.about)))
+    .map((h) => ({ about: h.kind === 'rumor' ? h.about! : h.from, gate: h.gate as Gate, src: h.from }));
+}
+
+/** 迷っている人に話せる理由の中身（自分が本当に聞いた事だけ。target 本人についての話は除く） */
+export function factsOf(v: CgView, target: CharId): CgFacts {
+  const counts: Record<Gate, number> = { red: 0, blue: 0, white: 0 };
+  const split = new Set<Gate>();
+  const by = new Map<CharId, Set<Gate>>();
+  for (const c of claimsOf(v)) if (c.about !== target && c.about !== v.self) (by.get(c.about) ?? by.set(c.about, new Set()).get(c.about)!).add(c.gate);
+  for (const gs of by.values()) {
+    if (gs.size === 1) counts[[...gs][0]]++;
+    else for (const g of gs) split.add(g);
+  }
+  const intel = v.intel?.find((x) => x.round === v.round && x.paid && x.levels);
+  return { ...(intel?.levels ? { levels: { ...intel.levels } } : {}), counts, split: [...split] };
+}
+
+/** 話せる理由（材料がある物だけ） */
+export function whysOf(f: CgFacts): CgWhy[] {
+  const out: CgWhy[] = [];
+  if (f.levels) out.push('desk');
+  if (GATES.some((g) => f.counts[g] > 0)) out.push('talk');
+  if (f.split.length) out.push('split');
+  out.push('self');
+  return out;
+}
+
+/** その理由は、引っかかっている点の答えになっているか（mine は聞く人の今の考え） */
+export function whyFits(c: RoundConf, worry: CgWorry, why: CgWhy, f: CgFacts, gate: Gate, mine: Gate): boolean {
+  const capped = (g: Gate): g is 'red' | 'blue' => g !== 'white';
+  // 今の門に、もう定員の近くまで人がいる
+  const full = capped(mine) && f.counts[mine] >= capOf(c, mine) - 1;
+  // 「その門は混みそう」：勧めた門が空いている証拠だけが答えになる
+  if (worry === 'crowd') {
+    if (!capped(gate)) return false;
+    if (why === 'desk') return f.levels?.[gate] === 'room';
+    return why === 'talk' && f.counts[gate] <= capOf(c, gate) - 2 && GATES.reduce((a, g) => a + f.counts[g], 0) >= 3;
+  }
+  // 「今の門で困っていない」：今の門が危ない証拠
+  if (worry === 'stay') {
+    if (why === 'desk') return capped(mine) && !!f.levels && f.levels[mine] !== 'room' && !(capped(gate) && f.levels[gate] === 'over');
+    return why === 'talk' ? full : why === 'split' && capped(mine) && f.split.includes(mine);
+  }
+  // 「狙いが分からない」：自分の行き先を明かす（相手の門を狙っていないと分かる）か、人の行き先で説明する
+  return why === 'self' ? !!f.say && f.say !== mine : why === 'talk' && full;
+}
+
+/** 別の門を勧められた時の受け止め：乗る・迷う・断る（2026-12-23：乗ると断るの間に、理由しだいで動く段階を足した） */
+function answerSuggest(v: CgView, ctx: AiCtx, o: CgOffer): { yes: boolean; tone: string; waver?: CgWorry } {
+  const c = v.conf[v.round];
+  const j = judge(v, ctx, undefined, false);
+  const mine = j.best;
+  const gate = o.gate!;
+  // 迷った後に、理由を聞いた
+  if (o.waver && o.why) {
+    const ok = !!o.facts && whyFits(c, o.waver, o.why, o.facts, gate, mine);
+    return { yes: ok, tone: ok ? 'waver_ok' : 'waver_miss' };
+  }
+  const cred = credence(v, ctx, o.from);
+  // 前に的外れな理由を言われた相手には身構える
+  const missed = v.heard.filter((h) => h.kind === 'suggest' && h.from === o.from && h.missed).length;
   // 自分が行こうとしている門から外させたい話かもしれない、と疑う
   const self = v.heard.find((h) => h.round === v.round && h.from === o.from && (h.kind === 'said' || h.kind === 'terms'));
-  const suspicious = (self?.gate === mine) || (o.gate === 'white' && mine !== 'white') || ctx.relation(o.from).trust < 35;
-  if (suspicious && skill(ctx.stats.observation) + skill(ctx.stats.negotiation) > 0.7) return { yes: false, tone: 'suggest_wary' };
-  void me;
-  const yes = credence(v, ctx, o.from) > 0.35;
+  const r = ctx.relation(o.from);
+  const suspicious = (self?.gate === mine) || (gate === 'white' && mine !== 'white') || r.trust < 35;
+  const sharp = skill(ctx.stats.observation) + skill(ctx.stats.negotiation) > 0.7;
+  const lowest = CG_TALK.waver + missed * CG_TALK.missUp;
+  const open = cred > lowest && r.hostility < 25 && r.wary < 60;
+  if (suspicious && sharp) return open && r.trust >= 35 && mine !== gate ? { yes: false, tone: 'waver_aim', waver: 'aim' } : { yes: false, tone: 'suggest_wary' };
+  // もともとその門のつもりだった人は、話に乗る
+  if (mine === gate || cred > 0.35 + missed * CG_TALK.missUp) return { yes: true, tone: 'suggest_ok' };
+  if (open) {
+    const fit = gate === 'white' ? 1 : j.ev[gate] / Math.max(1, ptsOf(c, gate));
+    return fit < 0.5 ? { yes: false, tone: 'waver_crowd', waver: 'crowd' } : { yes: false, tone: 'waver_stay', waver: 'stay' };
+  }
   // 前のラウンドに、言った門と違う門へ行った人の話（信用度が低い）：断る時は、そのことを言う（2026-12-12 本人「前ラウンドの信用がない、と言われる」）
   const rec = v.record[o.from];
-  return { yes, tone: yes ? 'suggest_ok' : rec && rec.said > rec.matched ? 'suggest_distrust' : 'suggest_meh' };
+  return { yes: false, tone: rec && rec.said > rec.matched ? 'suggest_distrust' : 'suggest_meh' };
+}
+
+/** 迷わせた NPC が、次に話す理由（聞いた事の中から、引っかかりに合いそうな物。無ければ引き下がる） */
+function pickWhy(v: CgView, ctx: AiCtx, o: CgOffer): { why: CgWhy; say?: Gate } {
+  const c = v.conf[v.round];
+  const f = factsOf(v, o.to[0]);
+  const mine = intentOf(v, ctx);
+  // 相手の今の門は、本人から聞いていれば分かる。聞いていなければ、いちばん混んでいそうな門と見る
+  const said = claimsOf(v).filter((x) => x.about === o.to[0]).pop()?.gate;
+  const guess = said ?? [...CAPPED].filter((g) => g !== o.gate).sort((a, b) => f.counts[b] - f.counts[a])[0];
+  // 正直な人は自分の行き先をそのまま言う。腹黒い人は、相手の門とも勧めた門とも違う所を言う
+  const say = ctx.personality.scheming >= 60 && ctx.personality.honesty < 60 ? GATES.find((g) => g !== o.gate && g !== guess) ?? mine : mine;
+  for (const why of whysOf(f)) if (whyFits(c, o.waver!, why, { ...f, say }, o.gate!, guess)) return why === 'self' ? { why, say } : { why };
+  return { why: 'none' };
 }
 
 // ---- 全競技共通の会話の札（第三者についての話。設計メモ 2026-12-01） ----
@@ -1190,6 +1338,8 @@ function planOf(v: CgView, ctx: AiCtx): { gate: Gate; req: CgReq[] } {
 function cgAi(v: CgView, ctx: AiCtx): CgMove {
   if (v.phase !== 'talk') return { t: 'ready' };
   const me = v.self as CharId;
+  const w = v.sent.find((x) => x.round === v.round && x.waver && !x.why);
+  if (w && me !== 'hero') return { t: 'persuade', offer: w.id, ...pickWhy(v, ctx, w) };
   const o = v.inbox[0];
   if (o) {
     if (o.kind === 'ask') { const a = answerAsk(v, ctx, o.from); const rumor = a.answer !== 'secret' ? rumorOf(v, ctx, o.from) : undefined; return { t: 'reply', offer: o.id, yes: a.answer !== 'secret', tone: a.tone, answer: a.answer, ...(rumor ? { rumor } : {}) }; }
@@ -1201,7 +1351,7 @@ function cgAi(v: CgView, ctx: AiCtx): CgMove {
     if (o.kind === 'steer') { const a = answerSteer(v, ctx, o); return { t: 'reply', offer: o.id, yes: a.yes, tone: a.tone }; }
     if (o.kind === 'shun') { const a = answerShun(v, ctx, o); return { t: 'reply', offer: o.id, yes: a.yes, tone: a.tone }; }
     const a = answerSuggest(v, ctx, o);
-    return { t: 'reply', offer: o.id, yes: a.yes, tone: a.tone };
+    return { t: 'reply', offer: o.id, yes: a.yes, tone: a.tone, ...(a.waver ? { waver: a.waver } : {}) };
   }
   if (!v.acted) {
     const p = planOf(v, ctx);
@@ -1235,7 +1385,8 @@ function viewOf(s: CgState, p: CharId | 'spectator'): CgView {
   const me = p === 'spectator' ? null : p;
   const mineOf = (o: CgOffer) => !!me && (o.from === me || o.to.includes(me));
   const revealed = (round: number) => round < s.history.length;
-  const promises: CgPromise[] = s.offers.filter((o) => o.kind === 'propose' && mineOf(o)).map((o) => ({
+  const promises: CgPromise[] = s.offers.filter((o) => o.kind === 'propose' && !o.moved && mineOf(o)).map((o) => ({
+    ...(o.board ? { board: true } : {}),
     offer: o.id, round: o.round, from: o.from, terms: { ...o.terms! }, replies: { ...o.replies },
     kept: revealed(o.round) ? Object.fromEntries(Object.keys(o.terms!).map((m) => [m, s.history[o.round].picks[m] === o.terms![m]])) : undefined,
   }));
@@ -1245,7 +1396,7 @@ function viewOf(s: CgState, p: CharId | 'spectator'): CgView {
       // 自分が聞いた行き先の答え
       if (o.kind === 'ask' && o.from === me && o.replies[o.to[0]] !== 'pending' && o.answer !== undefined) {
         const q = o.to[0];
-        heard.push({ round: o.round, from: q, kind: 'said', offer: o.id, gate: o.answer, matched: revealed(o.round) && o.answer && o.answer !== 'secret' ? s.history[o.round].picks[q] === o.answer : undefined });
+        heard.push({ round: o.round, from: q, kind: 'said', offer: o.id, gate: o.answer, matched: revealed(o.round) && o.answer && o.answer !== 'secret' && !renewed(s.offers, o) ? s.history[o.round].picks[q] === o.answer : undefined });
         // 答えに添えられた伝聞（話した人は q、話の中身は about の行き先。公開後も「言った通りか」は数えない：本人の言葉ではない）
         if (o.rumor) heard.push({ round: o.round, from: q, kind: 'rumor', offer: o.id, gate: o.rumor.gate, about: o.rumor.about });
       }
@@ -1253,13 +1404,13 @@ function viewOf(s: CgState, p: CharId | 'spectator'): CgView {
       if (o.kind === 'askAbout' && o.from === me && o.replies[o.to[0]] !== 'pending' && o.answer && o.answer !== 'secret') heard.push({ round: o.round, from: o.to[0], kind: 'rumor', offer: o.id, gate: o.answer, about: o.about });
       // 伝えられた話（信じた時だけ、読みの材料になる。主人公は返事に関係なく一覧に出す）
       if (o.kind === 'tell' && o.delivered && o.to.includes(me) && (o.replies[me] === 'yes' || me === 'hero')) {
-        if (o.about === o.from) heard.push({ round: o.round, from: o.from, kind: 'said', offer: o.id, gate: o.gate!, matched: revealed(o.round) ? s.history[o.round].picks[o.from] === o.gate : undefined });
+        if (o.about === o.from) heard.push({ round: o.round, from: o.from, kind: 'said', offer: o.id, gate: o.gate!, matched: revealed(o.round) && !renewed(s.offers, o) ? s.history[o.round].picks[o.from] === o.gate : undefined });
         else heard.push({ round: o.round, from: o.from, kind: 'rumor', offer: o.id, gate: o.gate!, about: o.about });
       }
       if (o.kind === 'warn' && o.delivered && o.to.includes(me) && (o.replies[me] === 'yes' || me === 'hero')) heard.push({ round: o.round, from: o.from, kind: 'warn', offer: o.id, gate: null, about: o.about });
       // 自分に向けて言われた門（勧め）と、提案の中で相手が言った自分の門
-      if (o.delivered && o.to.includes(me) && o.kind === 'suggest') heard.push({ round: o.round, from: o.from, kind: 'suggest', gate: o.gate ?? null, taken: o.tone[me] === 'suggest_wary' ? 0 : o.tone[me] === 'suggest_meh' ? 0.5 : 1 });
-      if (o.delivered && o.kind === 'propose' && o.to.includes(me)) heard.push({ round: o.round, from: o.from, kind: 'terms', gate: o.terms![o.from], matched: revealed(o.round) ? s.history[o.round].picks[o.from] === o.terms![o.from] : undefined });
+      if (o.delivered && o.to.includes(me) && o.kind === 'suggest') heard.push({ round: o.round, from: o.from, kind: 'suggest', gate: o.gate ?? null, taken: o.tone[me] === 'suggest_wary' || o.missed ? 0 : o.tone[me] === 'suggest_meh' || o.waver && o.replies[me] !== 'yes' ? 0.5 : 1, ...(o.waver && o.replies[me] === 'yes' ? { sure: o.why } : {}), ...(o.missed ? { missed: true } : {}) });
+      if (o.delivered && o.kind === 'propose' && !o.moved && o.to.includes(me)) heard.push({ round: o.round, from: o.from, kind: 'terms', gate: o.terms![o.from], matched: revealed(o.round) ? s.history[o.round].picks[o.from] === o.terms![o.from] : undefined });
       // 成立した門の依頼で、相手が入ると言った門（言ったことと実際の行動の記録に入れる）
       if (o.kind === 'request' && (o.from === me || o.to.includes(me)) && o.doer !== me && dealOn(o)) heard.push({ round: o.round, from: o.doer!, kind: 'terms', gate: o.gate!, matched: revealed(o.round) ? s.history[o.round].picks[o.doer!] === o.gate : undefined });
     }
@@ -1292,14 +1443,15 @@ function viewOf(s: CgState, p: CharId | 'spectator'): CgView {
     priority: [...s.priority],
     acted: me ? !!s.acted[me] : true,
     told: me ? [
-      ...s.offers.filter((o) => o.kind === 'ask' && o.to[0] === me && o.answer && o.answer !== 'secret').map((o) => ({ round: o.round, to: o.from, gate: o.answer as Gate })),
+      ...s.offers.filter((o) => o.kind === 'ask' && o.to[0] === me && o.answer && o.answer !== 'secret' && !renewed(s.offers, o)).map((o) => ({ round: o.round, to: o.from, gate: o.answer as Gate })),
       // 自分から「私は赤へ行く」と伝えた門も、言ったことに数える
-      ...s.offers.filter((o) => o.kind === 'tell' && o.from === me && o.about === me).map((o) => ({ round: o.round, to: o.to[0], gate: o.gate! })),
+      ...s.offers.filter((o) => o.kind === 'tell' && o.from === me && o.about === me && !renewed(s.offers, o)).map((o) => ({ round: o.round, to: o.to[0], gate: o.gate! })),
     ] : [],
     plots: me ? s.offers.filter((o) => (o.kind === 'steer' || o.kind === 'shun') && (o.from === me || (o.to.includes(me) && o.delivered))).map((o) => structuredClone(o)) : [],
     // 門の依頼：自分が言い出したもの（届く前も）と、自分に届いたもの
     requests: me ? s.offers.filter((o) => o.kind === 'request' && (o.from === me || (o.to.includes(me) && o.delivered))).map((o) => structuredClone(o)) : [],
-    intel: me ? Object.entries(s.desk ?? {}).filter(([k, r]) => k === deskKey(r.round, me) && (r.paid || r.skip || r.void)).map(([, r]) => structuredClone(r)) : [],
+    intel: me ? Object.entries(s.desk ?? {}).filter(([k, r]) => k === deskKey(r.round, me) && (r.paid || r.skip || r.void)).map(([, r]) => structuredClone(r))
+      .concat(Object.entries(s.shared ?? {}).filter(([k, r]) => k === deskKey(r.round, me)).map(([, r]) => structuredClone(r))) : [],
     myResolve: me ? Object.fromEntries(s.offers.filter((o) => o.kind === 'request' && o.doer === me && s.resolve?.[o.id] !== undefined).map((o) => [o.id, s.resolve![o.id]])) : {},
   };
 }
@@ -1350,10 +1502,12 @@ export const CG: MatchEngine<CgState, CgMove, CgView> = {
     if (s.phase !== 'talk') return s.players.filter((p) => !s.ready[p]);
     // 届いた話に答える人 → 方針をまだ出していない人 → 考え直して確定する人（会場の時間では、画面側が準備完了を出す）
     const inbox = s.players.filter((p) => s.offers.some((o) => o.round === s.round && o.delivered && o.to.includes(p) && o.replies[p] === 'pending'));
+    // 勧めた相手が迷っている NPC：理由を話すか決める（主人公は会話の画面で選ぶ）
+    const sway = s.players.filter((p) => p !== 'hero' && s.offers.some((o) => o.round === s.round && o.from === p && o.waver && !o.why));
     const fresh = s.players.filter((p) => !s.acted[p] && !s.ready[p] && !s.waiting?.[p]);
     const rest = s.players.filter((p) => !s.ready[p] && !s.waiting?.[p]);
     const out: CharId[] = [];
-    for (const p of [...inbox, ...fresh, ...rest]) if (!out.includes(p)) out.push(p);
+    for (const p of [...inbox, ...sway, ...fresh, ...rest]) if (!out.includes(p)) out.push(p);
     return out;
   },
   stage(s) {
@@ -1375,7 +1529,14 @@ export const CG: MatchEngine<CgState, CgMove, CgView> = {
       case 'final': return !s.ready[p] && GATES.includes(m.gate);
       case 'offer': return !late && canOffer(s, p, m as CgReq);
       case 'deliver': { const o = s.offers.find((x) => x.id === m.offer); return !!o && o.from === p && o.round === s.round && !o.delivered; }
-      case 'desk': return !late && !s.desk?.[deskKey(s.round, p)] && (m.left === undefined || (Number.isFinite(m.left) && m.left >= 0));
+      case 'desk': return !late && (!s.desk?.[deskKey(s.round, p)] || (!m.skip && !!s.desk[deskKey(s.round, p)].skip)) && (m.left === undefined || (Number.isFinite(m.left) && m.left >= 0));
+      case 'persuade': {
+        const o = s.offers.find((x) => x.id === m.offer);
+        if (!o || o.round !== s.round || o.from !== p || o.kind !== 'suggest' || !o.waver || o.why) return false;
+        if (m.why === 'self') return GATES.includes(m.say as Gate);
+        return m.why === 'none' || whysOf(factsOf(viewOf(s, p), o.to[0])).includes(m.why);
+      }
+      case 'share': return m.to !== p && s.players.includes(m.to) && !!(s.desk?.[deskKey(s.round, p)]?.paid) && !s.desk?.[deskKey(s.round, m.to)]?.paid && !s.shared?.[deskKey(s.round, m.to)];
       case 'reply': {
         const o = s.offers.find((x) => x.id === m.offer);
         if (!o || o.round !== s.round || !o.to.includes(p) || o.replies[p] !== 'pending' || !o.delivered) return false;
@@ -1441,8 +1602,22 @@ export const CG: MatchEngine<CgState, CgMove, CgView> = {
         (s.desk ??= {})[deskKey(s.round, p)] = rec;
         return;
       }
+      case 'persuade': {
+        const o = s.offers.find((x) => x.id === m.offer)!;
+        o.why = m.why;
+        if (m.why === 'none') return;
+        o.facts = { ...factsOf(viewOf(s, p), o.to[0]), ...(m.why === 'self' ? { say: m.say } : {}) };
+        // もう一度、相手が考える番になる
+        o.replies[o.to[0]] = 'pending';
+        // 自分の行き先を言った：言った事として残る（違う門へ行けば、嘘になる）
+        const req: CgReq = { kind: 'tell', to: o.to[0], about: p, gate: m.say! };
+        if (m.why === 'self' && canOffer(s, p, req)) { const x = place(s, p, req, true); x.replies[o.to[0]] = 'yes'; x.tone[o.to[0]] = 'tell_ok'; }
+        return;
+      }
+      case 'share': (s.shared ??= {})[deskKey(s.round, m.to)] = { ...structuredClone(s.desk![deskKey(s.round, p)]), from: p }; return;
       case 'reply': {
         const o = s.offers.find((x) => x.id === m.offer)!;
+        if (o.kind === 'suggest') { if (m.waver && !o.why) o.waver = m.waver; if (o.why && !m.yes) o.missed = true; }
         o.replies[p] = m.yes ? 'yes' : 'no';
         o.tone[p] = m.tone ?? (m.yes ? 'yes' : 'no');
         if (m.caught && o.lie && !m.yes) noteTj(s, { kind: 'caught', a: o.from, b: p });
@@ -1466,6 +1641,7 @@ export const CG: MatchEngine<CgState, CgMove, CgView> = {
           const req: CgReq = { kind: 'suggest', to: o.about!, gate: o.gate! };
           if (canOffer(s, p, req)) place(s, p, req, !s.live);
         }
+        if (o.board && o.to.every((x) => o.replies[x] === 'yes')) agreeBoard(s, o);
         if (o.kind === 'propose' && m.counter && !m.yes) {
           // 別案：返事をした人から、言い出した人への新しい提案（その場で話しているので届いている）
           const mem = membersOf(o);
