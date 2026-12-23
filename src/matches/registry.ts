@@ -47,6 +47,9 @@ import { CT } from './ct';
 import { TB } from './tb';
 import { WP } from './wp';
 import { PK } from './pk';
+import { FORT } from './fort';
+import { FIN } from './fin';
+import { applyFortSocial } from '../core/late_social';
 import { applyPkSocial, applyTbSocial, applyWpSocial } from '../core/match_social';
 
 import { CONTRABAND } from './contraband';
@@ -127,8 +130,13 @@ export const MATCHES: Record<string, MatchEngine> = {
   tb: withSocial(TB, applyTbSocial),
   // ワード・ファントム（DAY8・5人、本人の仕様 2026-12-18・12-21、docs/wp.md）
   wp: withSocial(WP, applyWpSocial),
-  // クラウン・ホールデム（名前は仮。DAY9・4 人の試作、docs/pk.md）。日程・抽選・一覧には入れない。開発者メニューからだけ使う
+  // DAY9〜決勝（docs/late_days.md）。日程には入れてあるが、遊べる日の上限（config/playLimit.ts）はまだ外していない
+  // クラウン・ホールデム（名前は仮。DAY9・4 人、docs/pk.md）
   pk: withSocial(PK, applyPkSocial),
+  // クラウン・フォート（DAY10・3 人）
+  fort: withSocial(FORT, applyFortSocial),
+  // 決勝（DAY11・2 人）。旧 m11 は古いセーブ用に残す
+  fin: FIN,
 
   // DAY2 クラウン・マッチ②の候補（docs/contraband_proto.md、仮 ID）。日程・抽選・一覧には入れない。開発者メニューからだけ使う
   crown_contraband: CONTRABAND,
