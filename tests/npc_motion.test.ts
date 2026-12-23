@@ -10,7 +10,7 @@ import { inviteOdds, mayInvite } from '../src/core/approachChat';
 import { gatherAt, moveToHouses } from '../src/core/tournament';
 import { tickNpcs } from '../src/npc/brain';
 import { REPLY_AFTER } from '../src/npc/chatter';
-import { SMALL, SMALL_TOPICS, smallRoom, smallTalk, smallTopics } from '../src/npc/smalltalk';
+import { SMALL, SMALL_TOPICS, smallRoom, smallTalk, smallTopics, tickSmalltalk } from '../src/npc/smalltalk';
 import type { NpcId } from '../src/data/characters';
 import type { GameState } from '../src/core/types';
 import { ROOMS } from '../src/world/maps';
@@ -67,7 +67,36 @@ describe('競技の後のリビング', () => {
   });
 });
 
+describe('棟への行き先', () => {
+  it('生活棟の人の半分はまずリビングへ。来てみたら誰もいない、にならない', () => {
+    for (const seed of [7, 14, 21, 28, 35, 42]) {
+      const { s, living } = afterMatch(seed);
+      expect(living.filter((id) => s.actors[id].goal?.room === 'dining').length, `seed ${seed}`).toBeGreaterThanOrEqual(Math.floor(living.length / 2));
+    }
+  });
+});
+
 describe('立ち話（npc/smalltalk.ts）', () => {
+  it('画面に映る所に人がいない時は、離れた所の人が 1 人ずつ移ってくる。主人公のすぐ隣は選ばない', () => {
+    const { s, living } = afterMatch(7);
+    const hero = s.actors.hero;
+    const spots = ROOMS.dining.spots;
+    const far = spots.filter((p) => Math.abs(p.x - hero.pos.x) > SMALL.view.x || Math.abs(p.y - hero.pos.y) > SMALL.view.y);
+    expect(far.length).toBeGreaterThan(3);
+    living.forEach((id, i) => {
+      if (i < 4) placeIn(s, id, 'dining', far[i]); else placeIn(s, id, 'living_hallway');
+      Object.assign(s.actors[id], { goal: undefined, path: [], route: [], busyUntil: 0, nextThink: s.simTime + 60_000, talkCd: { hero: 1e15 } });
+    });
+    // 話せる 2 人はいるが、映らない所なので立ち話は始めず、1 人が動き出す
+    tickSmalltalk(s, false);
+    const moved = living.filter((id) => s.actors[id].goal?.kind === 'wander');
+    expect(moved.length).toBe(1);
+    const at = (s.actors[moved[0]].goal as { spot: { x: number; y: number } }).spot;
+    expect(Math.abs(at.x - hero.pos.x)).toBeLessThanOrEqual(SMALL.view.x);
+    expect(Math.abs(at.y - hero.pos.y)).toBeLessThanOrEqual(SMALL.view.y);
+    expect(Math.abs(at.x - hero.pos.x) + Math.abs(at.y - hero.pos.y)).toBeGreaterThanOrEqual(SMALL.driftFar);
+    expect(living.some((id) => s.actors[id].bubble)).toBe(false);
+  });
   it('主人公のいるリビングで、午後の間に何度か起きる。出ている間は次が始まらない', () => {
     let total = 0;
     for (const seed of [7, 14, 21]) {

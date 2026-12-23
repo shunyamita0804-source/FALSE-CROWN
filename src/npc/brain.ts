@@ -159,7 +159,7 @@ export function bedtime(state: GameState, id?: CharId): boolean {
  * 顔を合わせる事も話す事も無かった（2026-12-23 本人「NPC 同士で動いたりがあんまりない」）。敵視している相手のそばは選ばない
  */
 function companySpot(state: GameState, a: Actor, room: string, rng: Rng): { x: number; y: number } {
-  const spots = ROOMS[room].spots;
+  const spots = awayFromDoors(room);
   const near = actorsIn(state, room).filter((o) => o.id !== a.id && !o.step && !o.path.length && rel(state, a.id, o.id).hostility < 40);
   if (!near.length || !rng.chance(0.5)) return rng.pick(spots);
   const o = rng.pick(near);
@@ -556,7 +556,7 @@ function takeSeat(state: GameState, a: Actor, rng: Rng): void {
  * クラウン・マッチの後、各棟へ歩いて行く時の行き先（core/tournament.ts の moveToHouses）。
  * 前は生活棟の全員が目当てのマスの無いまま「リビング」へ向かい、入口に着いた所で 3 分間（実時間）止まっていた
  * （2026-12-23 本人「メインマッチ終わった後リビングに来た時にみんな入り口に溜まってる」）。
- * 人ごとの溜まり場（data/hangouts.ts）へ散らし、リビングの人も部屋じゅうの別々の地点へ向かわせる。奈落棟の人は自分の房まで。
+ * 半分は人ごとの溜まり場（data/hangouts.ts）へ散らし、リビングの人も部屋じゅうの別々の地点へ向かわせる。奈落棟の人は自分の房まで。
  */
 export function wingGoal(state: GameState, id: NpcId, order: number): NonNullable<Actor['goal']> {
   const rng = Rng.derive(state.seed, `wing:${state.day}:${id}`);
@@ -568,8 +568,18 @@ export function wingGoal(state: GameState, id: NpcId, order: number): NonNullabl
   let room: string = r < HANGOUT_ODDS.main ? hg.main : r < HANGOUT_ODDS.main + HANGOUT_ODDS.sub ? hg.sub : 'dining';
   if (room === 'home') room = rng.chance(0.5) ? homeOf(state, id) : 'dining';
   if (!canEnter(state, id, room)) room = 'dining';
-  const spots = ROOMS[room].spots;
+  // 散らばりすぎて、リビングへ来たら誰もいない事にならないよう、生活棟の人の半分はまずリビングへ
+  const going = Object.values(state.actors).filter((o) => o.id !== id && o.house === 'living' && o.goal?.note === 'toWing');
+  if (going.filter((o) => o.goal?.room === 'dining').length < Math.ceil((going.length + 1) / 2)) room = 'dining';
+  const spots = awayFromDoors(room);
   return { kind: 'goto', room, spot: room === homeOf(state, id) ? homeSpot(state, id).spot : spots[(rng.int(0, spots.length - 1) + order) % spots.length], until, note: 'toWing' };
+}
+/** 部屋の待機地点のうち、扉のそば（4 マス以内）でない所。無ければ全部 */
+export function awayFromDoors(room: string): { x: number; y: number }[] {
+  const { spots, doors } = ROOMS[room];
+  const tiles = doors.flatMap((d) => d.tiles);
+  const out = spots.filter((p) => tiles.every((t) => Math.abs(t.x - p.x) + Math.abs(t.y - p.y) > 4));
+  return out.length ? out : spots;
 }
 /** 棟へ歩く時間の上限（ふつうは 1 分ほどで着く） */
 const WING_WALK_MAX = 180_000;

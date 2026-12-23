@@ -40,12 +40,16 @@ export const SMALL = {
   walk: 24,
   /** 主人公からこれより遠い所の話は、画面の外なので始めない（横・縦。844×390 で横 12・縦 5.6 マスまで映る） */
   view: { x: 11, y: 5 },
+  /** 映る範囲に話せる 2 人がいない時、同じ部屋の人が 1 人、近くの席や壁際へ移ってくる。同じ人は次までこれだけ空ける */
+  driftGap: 75_000,
+  /** 移ってくる人は、主人公のすぐ隣には立たない（話しかけに来たように見えない） */
+  driftFar: 3,
 } as const;
 
 const MEAL_MARK = '🍽';
 const PHASES = new Set(['morning', 'house', 'watch', 'night']);
 
-interface SmallMem { day: number; next: number; used: string[]; plate: Record<string, number> }
+interface SmallMem { day: number; next: number; used: string[]; plate: Record<string, number>; drift?: Record<string, number> }
 function memOf(s: GameState): SmallMem {
   const l = lifeOf(s) as ReturnType<typeof lifeOf> & { small?: SmallMem };
   l.small ??= { day: s.day, next: 0, used: [], plate: {} };
@@ -154,7 +158,8 @@ export function tickSmalltalk(s: GameState, heroBusy: boolean): void {
   if (!smallRoom(s, hero.pos.room)) { mem.next = s.simTime + 3000; return; }
   mem.next = s.simTime + rng.int(SMALL.gap[0], SMALL.gap[1]);
   const room = actorsIn(s, hero.pos.room);
-  const here = room.filter((a) => Math.abs(a.pos.x - hero.pos.x) <= SMALL.view.x && Math.abs(a.pos.y - hero.pos.y) <= SMALL.view.y && idle(s, a));
+  const seen = (p: { x: number; y: number }) => Math.abs(p.x - hero.pos.x) <= SMALL.view.x && Math.abs(p.y - hero.pos.y) <= SMALL.view.y;
+  const here = room.filter((a) => seen(a.pos) && idle(s, a));
   const near: [Actor, Actor][] = [];
   const far: [Actor, Actor][] = [];
   for (const b of here) for (const a of room) {
@@ -173,7 +178,28 @@ export function tickSmalltalk(s: GameState, heroBusy: boolean): void {
   } else if (near.length) {
     const [a, b] = rng.pick(near);
     smallTalk(s, a, b);
-  } else mem.next = s.simTime + 3000; // 話せる 2 人がいない：少し後にまた見る
+  } else {
+    mem.next = s.simTime + 3000; // 話せる 2 人がいない：少し後にまた見る
+    drift(s, room, seen, rng);
+  }
+}
+
+/** 主人公の見える所に人が 2 人いない時、部屋の離れた所にいる人が 1 人、見える所の席や壁際へ移る */
+function drift(s: GameState, room: Actor[], seen: (p: { x: number; y: number }) => boolean, rng: Rng): void {
+  const hero = s.actors.hero;
+  // 見える所へ歩いている途中の人も数える（何人も続けて来ない）
+  const coming = room.filter((a) => a.id !== 'hero' && (seen(a.pos) || (a.goal?.kind === 'wander' && a.goal.spot && seen(a.goal.spot)))).length;
+  if (coming >= 2) return;
+  const mem = memOf(s);
+  const last = (mem.drift ??= {});
+  const spots = ROOMS[hero.pos.room].spots.filter((p) => seen(p) && Math.abs(p.x - hero.pos.x) + Math.abs(p.y - hero.pos.y) >= SMALL.driftFar && !room.some((a) => a.pos.x === p.x && a.pos.y === p.y));
+  const who = room.filter((a) => !seen(a.pos) && canWalk(s, a) && !a.seat && s.simTime >= (last[a.id] ?? 0));
+  if (!spots.length || !who.length) return;
+  const a = rng.pick(who);
+  last[a.id] = s.simTime + SMALL.driftGap;
+  a.goal = { kind: 'wander', room: hero.pos.room, spot: rng.pick(spots), until: s.simTime + 20_000 };
+  a.path = [];
+  a.route = [];
 }
 
 /** 個室へ誘う時の言葉（人ごと。無い人は null＝ふつうの知らせの文） */

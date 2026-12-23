@@ -13,6 +13,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   const res = []; const check = (n, ok, d = '') => { res.push(!!ok); console.log(`${ok ? 'OK  ' : 'FAIL'} ${n} ${d}`); };
   const shot = async (name) => { if (out) await page.screenshot({ path: `${out}/${name}.png` }); };
   const W = (ms) => page.waitForTimeout(ms);
+  const skipTalk = async () => { const b = page.getByText('スキップ', { exact: true }); if (await b.count() && await b.first().isVisible()) { await b.first().tap().catch(() => {}); await W(300); } };
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await W(1500);
   await page.getByText('開発者メニュー').tap(); await W(400);
   await page.getByRole('button', { name: '生活棟 廊下', exact: true }).tap(); await W(900);
@@ -49,6 +50,8 @@ const { newPhoneContext } = require('./iphone.cjs');
   let worst = 0, talks = 0, hits = 0, shown = 0; const seen = new Set();
   for (let i = 0; i < 55; i++) {
     await W(1000);
+    // 日ごとの独り言などが始まったら、送って先へ進む（開いている間は館の時間が止まる）
+    await skipTalk();
     const d = await page.evaluate((ids) => {
       const { G, rooms } = window.__fc; const s = G.state; const tiles = rooms.dining.doors.flatMap((x) => x.tiles);
       return { door: ids.filter((id) => { const a = s.actors[id]; return a.pos.room === 'dining' && !a.step && Math.min(...tiles.map((t) => Math.abs(t.x - a.pos.x) + Math.abs(t.y - a.pos.y))) <= 4; }).length, say: ids.filter((id) => s.actors[id].bubble && s.actors[id].bubble.text.length > 2 && s.actors[id].pos.room === 'dining').map((id) => s.actors[id].bubble.text) };
