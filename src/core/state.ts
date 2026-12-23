@@ -1,3 +1,4 @@
+import { newBgSet } from '../story/bgpuzzle';
 import { ALL_IDS, DEFAULT_CAST, NPC_BY_ID, drawCast, setCast, slotRoomOf, type CharId, type NpcId } from '../data/characters';
 import { t } from '../i18n/i18n';
 import { CONFIG, type Difficulty } from '../data/config';
@@ -75,7 +76,7 @@ export function newGame(opts: { gender: 'm' | 'f'; name: string; seed?: number; 
     deals: [],
     infos: {},
     facts: [],
-    flags: { rules: 'v11' },
+    flags: { rules: 'v11', bgSet: newBgSet(seed) },
     seen: [],
     claimed: [],
     history: [],

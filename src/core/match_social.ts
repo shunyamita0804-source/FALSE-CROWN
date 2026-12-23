@@ -15,7 +15,7 @@ import { wpSameAnswer } from '../matches/wp';
 import type { GameState } from './types';
 import type { ArkState } from '../matches/ark';
 import { isArk2, type Ark2State } from '../matches/ark_deduction';
-import { isArkChase, type ArkcState } from '../matches/ark_chase';
+import { arkcLogs, isArkChase, type ArkcState } from '../matches/ark_chase';
 import type { QuestState } from '../matches/quest';
 import { dealOutcome, membersOf, swapEarned, swapKept, type CtState } from '../matches/ct';
 
@@ -104,7 +104,7 @@ export function applyArkSocial(g: GameState, s: ArkState | Ark2State | ArkcState
     if (s.socialDone || s.phase !== 'done') return;
     s.socialDone = true;
     const seen = new Set<string>();
-    for (const e of s.log) {
+    for (const e of arkcLogs(s)) {
       if ((e.kind !== 'unlock' && e.kind !== 'save') || !e.target || e.by === e.target) continue;
       const key = `arkc:${g.day}:${[e.by, e.target].sort().join(':')}`;
       if (seen.has(key)) continue;

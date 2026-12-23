@@ -8,11 +8,15 @@
 import type { GameState } from '../core/types';
 import { transfer } from '../core/state';
 import type { CharId } from '../data/characters';
+import { canEarnReversal, grantReversal } from '../core/reversal';
+import { bgPuzzle, type BgWing, type ClueKey } from './bgpuzzle';
 import { claimOnce, type HiddenRun } from './hiddenroute';
 
-export type BgWing = 'living' | 'prison';
+export type { BgWing, ClueKey };
+/** 謎のごほうびが逆転の鍵でない時（その大会で 2 つ目に解いた謎。もう鍵を使えない日も）のメダル（2026-12-22 本人） */
+export const BG_MEDALS = 5;
+
 export const BG_WINGS: BgWing[] = ['living', 'prison'];
-export type ClueKey = 'A' | 'B' | 'C';
 export const CLUE_KEYS: ClueKey[] = ['A', 'B', 'C'];
 
 export interface BgDef {
@@ -27,22 +31,13 @@ export interface BgDef {
   lockEvent: string;
   /** 挑戦を始める調べる所の event（奈落棟は第零牢の卓。生活棟は隠し本棚の奥の通路） */
   playEvent: string;
-  /** 並べる札 */
+  /** 並べる札（答え・数字・手掛かりは大会ごとに変わる。story/bgpuzzle.ts） */
   tiles: string[];
-  answer: string[];
-  /** 札 → 数字（奈落棟。手掛かり A を知っている時だけ見える） */
-  digits?: Record<string, string>;
-  /** 手掛かりごとの確かめ方（並びが、その手掛かりと食い違わないか） */
-  fits: Record<ClueKey, (order: string[]) => boolean>;
   /** 錠を開けた時に立てる扉の鍵（地図の扉。生活棟は部屋へ移らないので無し） */
   doorFlag?: string;
   /** 1 回の挑戦で進む時間（分） */
   minutes: number;
-  /** 成功の報酬（メダル。1 大会 1 回） */
-  reward: number;
 }
-
-const idx = (o: string[], x: string) => o.indexOf(x);
 
 export const BG_DEFS: Record<BgWing, BgDef> = {
   living: {
@@ -50,32 +45,15 @@ export const BG_DEFS: Record<BgWing, BgDef> = {
     clues: { A: 'bg_live_a', B: 'bg_live_b', C: 'bg_live_c' }, lockInfo: 'bg_live_lock',
     // 錠は書斎の左の壁の隠し本棚の金具（2026-11-29 談話室・書斎 完成素材）。開くと本棚が滑り、奥の通路（bg_live_play）から挑む
     lockEvent: 'bg_live_lock', playEvent: 'bg_live_play',
-    tiles: ['☾', '★', '♛', '☀'], answer: ['☾', '★', '♛', '☀'],
-    fits: {
-      // 遊戯室の王冠の空箱：王冠は、いちばん前にも、いちばん後ろにも並ばない
-      A: (o) => idx(o, '♛') !== 0 && idx(o, '♛') !== o.length - 1,
-      // リビングの楽譜：月が鳴ったら、すぐ星が続く
-      B: (o) => idx(o, '★') === idx(o, '☾') + 1,
-      // シャワー前室のタイル（旧・浴室の鏡）：太陽は、いちばん最後に昇る
-      C: (o) => o[o.length - 1] === '☀',
-    },
-    minutes: 15, reward: 3,
+    tiles: ['☾', '★', '♛', '☀'],
+    minutes: 15,
   },
   prison: {
     wing: 'prison', game: 'h06',
     clues: { A: 'bg_prison_a', B: 'bg_prison_b', C: 'bg_prison_c' }, lockInfo: 'bg_prison_lock',
     lockEvent: 'bg_prison_lock', playEvent: 'bg_prison_play',
-    tiles: ['■', '▲', '●', '◆'], answer: ['●', '◆', '■', '▲'],
-    digits: { '■': '3', '▲': '1', '●': '4', '◆': '2' },
-    fits: {
-      // 共同牢の石壁：図形と数字の組（並びの決まりは無い）
-      A: () => true,
-      // 奈落マッチ会場の柵：● から始めて、▲ で終える
-      B: (o) => o[0] === '●' && o[o.length - 1] === '▲',
-      // 奈落の衛生設備の鏡：◆ は ■ より先に
-      C: (o) => idx(o, '◆') >= 0 && idx(o, '◆') < idx(o, '■'),
-    },
-    doorFlag: 'h04_open', minutes: 25, reward: 3,
+    tiles: ['■', '▲', '●', '◆'],
+    doorFlag: 'h04_open', minutes: 25,
   },
 };
 
@@ -90,8 +68,11 @@ export const BG_CLUE_EVENTS: Record<string, { wing: BgWing; key: ClueKey }> = {
 };
 export const BG_INFO_IDS = new Set(BG_WINGS.flatMap((w) => [...Object.values(BG_DEFS[w].clues), BG_DEFS[w].lockInfo]));
 
-/** 奈落棟の答え（数字） */
-export const prisonCode = (): string => BG_DEFS.prison.answer.map((x) => BG_DEFS.prison.digits![x]).join('');
+/** 解いた後に手帳と錠で見せる答え（生活棟は印の順、奈落棟は数字） */
+export function bgCode(s: GameState, wing: BgWing): string {
+  const p = bgPuzzle(s.flags, wing);
+  return p.digits ? p.answer.map((x) => p.digits![x]).join('') : p.answer.join(' → ');
+}
 
 // ---------------- どちらの構成か ----------------
 
@@ -210,8 +191,9 @@ export function checkOrder(s: GameState, wing: BgWing, order: string[]): CheckRe
   const n = CLUE_KEYS.length - clueCount(s, wing);
   if (n > 0) return { ok: false, why: 'clues', n };
   if (order.length !== def.tiles.length || new Set(order).size !== def.tiles.length || order.some((x) => !def.tiles.includes(x))) return { ok: false, why: 'shape' };
-  if (order.join('|') === def.answer.join('|')) return { ok: true };
-  const miss = CLUE_KEYS.filter((k) => !def.fits[k](order));
+  const puzzle = bgPuzzle(s.flags, wing);
+  if (order.join('|') === puzzle.answer.join('|')) return { ok: true };
+  const miss = CLUE_KEYS.filter((k) => !puzzle.fits[k](order));
   return { ok: false, why: 'wrong', miss };
 }
 
@@ -274,7 +256,8 @@ export function beginBg(s: GameState, wing: BgWing, practice: boolean): void {
 }
 
 export type BgOutcome = 'win' | 'lose' | 'draw';
-export interface BgResult { outcome: BgOutcome; reward: number; practice: boolean; already: boolean }
+/** key：逆転の鍵を手に入れた。reward：受け取ったメダル */
+export interface BgResult { outcome: BgOutcome; key: boolean; reward: number; practice: boolean; already: boolean }
 
 export function bgOutcome(wing: BgWing, scores: Partial<Record<CharId, number>>, ranking: CharId[][]): BgOutcome {
   if (wing === 'living') return (scores.hero ?? 0) >= 1 ? 'win' : 'lose';
@@ -282,25 +265,28 @@ export function bgOutcome(wing: BgWing, scores: Partial<Record<CharId, number>>,
 }
 
 /**
- * 結果の清算。報酬は 1 大会 1 回（rewardDay と claimed の両方で防ぐ）。腕試しでは報酬も解放も動かさない。
+ * 結果の清算。報酬は謎ごとに 1 大会 1 回（rewardDay と claimed の両方で防ぐ）。先に解いた方が逆転の鍵、2 つ目はメダル（どちらの謎が先でもよい）。
+ * 腕試しでは報酬も解放も動かさない。
  * 同点（奈落棟）は何も記録しない（その場でもう一度。挑戦中の記録は残す）。
  */
 export function settleBg(s: GameState, wing: BgWing, scores: Partial<Record<CharId, number>>, ranking: CharId[][]): BgResult {
   const run = readBgRun(s);
   const practice = run?.bg === wing ? run.practice : recOf(s, wing).rewardDay !== null;
   const outcome = bgOutcome(wing, scores, ranking);
-  if (outcome === 'draw') return { outcome, reward: 0, practice, already: false };
+  if (outcome === 'draw') return { outcome, key: false, reward: 0, practice, already: false };
   delete s.flags.hiddenRun;
   const rec = recOf(s, wing);
   let reward = 0;
+  let key = false;
   if (outcome === 'win') {
     if (!practice && rec.rewardDay === null && claimOnce(s, `bg:${wing}:reward`)) {
       rec.rewardDay = s.day;
-      if (transfer(s, 'host', 'hero', BG_DEFS[wing].reward, wing === 'living' ? '賢者の金庫' : '影の対戦者')) reward = BG_DEFS[wing].reward;
+      if (canEarnReversal(s)) key = grantReversal(s, wing);
+      else if (transfer(s, 'host', 'hero', BG_MEDALS, wing === 'living' ? '賢者の金庫' : '影の対戦者')) reward = BG_MEDALS;
     }
     rec.failSlot = null;
   } else rec.failSlot = freeSlot(s);
-  return { outcome, reward, practice, already: outcome === 'win' && reward === 0 };
+  return { outcome, key, reward, practice, already: outcome === 'win' && !key && reward === 0 };
 }
 
 /**

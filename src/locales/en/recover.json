@@ -1,0 +1,22 @@
+{
+  "rec.redo": "Restart this scene",
+  "rec.redoTitle": "Restart this scene?",
+  "rec.redoText": "You will return to the start of {at}. Progress since then will be lost. You can do this once per scene.",
+  "rec.redoTextFree": "You will return to the start of {at}. Progress since then will be lost.",
+  "rec.redoNote": "For when you can't continue. Usable once per scene.",
+  "rec.at": "DAY {day} – {phase}",
+  "rec.done": "Returned to the start of {at}.",
+  "rec.none": "There is no scene to return to right now.",
+  "rec.pill": "Stuck? Tap here",
+  "rec.stuckTitle": "If the game won't continue",
+  "rec.stuckText": "Try \"Reload\" first. You will continue from the last save. If that doesn't help, use \"Restart this scene\".",
+  "rec.reload": "Reload",
+  "rec.stay": "Keep playing",
+  "rec.bootTitle": "Trouble opening your save?",
+  "rec.bootText": "The game was closed several times in the same scene. Returning to the start of {at} may fix it.",
+  "rec.bootGo": "Continue as is",
+  "rec.errTitle": "Something went wrong",
+  "rec.errText": "Your save is safe. Reload to continue from the last save.",
+  "rec.toTitle": "Title",
+  "rec.saveFail": "Couldn't save. Please check your device's free storage."
+}
