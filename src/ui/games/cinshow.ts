@@ -1,9 +1,8 @@
 /**
  * 新クラウン・インサイトの「画面の時間」と、会議室・ホールでの短いやり取り（2026-12-03 本人の試遊の指摘）。
  *
- * - お題の発表：問題が変わるたびに、ゲームホールの大型スクリーンへカメラを向け、スクリーンから画面いっぱいへ飛び出す板で一斉に見せる。
- *   その間は操作とコマンドを隠し、NPC はスクリーンを向いて止まる。最後に何人かが頭の上で反応する（「むずすぎだろ」など）。
- * - 段階の結果：会議室の大画面から飛び出す板で 3 チームの○×と自分のチームの答えを見せる（同じく操作を隠す）。
+ * - チーム発表：ホールの大型スクリーンから画面いっぱいへ飛び出す板（popOut）。
+ * - 答えの開示・点の分け合い・次の案内・正解の発表の全画面は ui/games/cinflow.ts（2026-12-23）。
  * - 会議室に入った時の短いイベント：前の問題の振り返り（ほめる・責める・怪しむ）を、仲間の頭の上で 2〜3 言。
  * - 部屋を出入りする時の「どこ行くの？」（NPC どうし、主人公が聞かれる）。
  *
@@ -16,7 +15,7 @@ import type { GameState } from '../../core/types';
 import type { CharId, NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { tn } from '../../npc/speech';
-import { CIN, cinView, lanePoints, LANES, othersMarks, STAGES, topicCount, type CinPicView, type CinState, type TeamId } from '../../matches/cin';
+import { CIN, cinView, lanePoints, LANES, othersMarks, topicCount, type CinPicView, type CinState, type TeamId } from '../../matches/cin';
 import { h } from '../dom';
 import { face } from '../art';
 import { screenRect } from '../worldscreen';
@@ -25,14 +24,6 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** ホールの大型スクリーン（マス。asmbrief.ts と同じ） */
 export { HALL_SCREEN, GATHER_HERO, GATHER_ROWS } from '../../world/hallspots';
-
-let showing = 0;
-/** 画面の時間（操作を隠す）。入れ子にしても最後に外れる */
-export function showMode(on: boolean): void {
-  showing = Math.max(0, showing + (on ? 1 : -1));
-  document.body.classList.toggle('cin-show', showing > 0);
-}
-export const inShow = () => showing > 0;
 
 /** 頭の上の吹き出し */
 export function say(s: GameState, id: CharId, text: string, ms = 3600): void {
@@ -76,24 +67,6 @@ export async function popOut(body: HTMLElement, hold: number, cls = '', until?: 
   shade.remove();
 }
 
-/**
- * 「第◯お題・第◯ラウンド」の大きな帯（2026-12-10 本人「お題とラウンド毎に大きい表示でパッと出てきてスッとなくなって、
- * いまいくつ目のお題の何ラウンド目かがしっかりわかるように」）。画面の真ん中の少し上に横長の帯で出し、約 2 秒で消える。
- * 押せない（pointer-events: none）ので操作の邪魔をしない。sub は下の小さな 1 行（新しいヒント・残りの答え）
- */
-export function roundBanner(st: CinState, sub = ''): void {
-  document.querySelector('.cin-banner')?.remove();
-  const last = st.stage >= STAGES;
-  const el = h('div', { class: `cin-banner${last ? ' last' : ''}`, role: 'status', 'aria-live': 'polite' },
-    h('div', { class: 'cin-banner-in' },
-      h('div', { class: 'cin-banner-q' }, t('cin.banner.topic', { n: Math.min(st.qi + 1, topicCount(st)) }), h('small', null, t('cin.qOf', { max: topicCount(st) }))),
-      h('div', { class: 'cin-banner-r' }, t('cin.banner.round', { st: st.stage }), last ? h('span', { class: 'cin-banner-tag' }, t('cin.banner.last')) : h('small', null, t('cin.banner.of', { max: STAGES }))),
-      sub ? h('div', { class: 'cin-banner-sub' }, sub) : null));
-  document.body.append(el);
-  Sound.se('phase');
-  window.setTimeout(() => el.remove(), 2600);
-}
-
 /** 伏せ字の大きなマス */
 /**
  * 答えの呼び名は文字数そのもの（4文字・6文字・8文字。2026-12-05 本人：①②③は段階の番号・チーム ABC・会議室 ABC と紛れて分かりにくい）。
@@ -124,7 +97,9 @@ export function laneBoard(st: CinState, mine: TeamId | undefined, cls = '', text
       const x = team?.lanes?.[l];
       const done = x && x.status !== 'solving';
       // ほかのチームも○×は回答のたびに見せる（othersMarks。答えの言葉は出さない。2026-12-11 本人「他のチームの○×がつかない」）
-      const marks = own || over || othersMarks();
+      // 会場では、ほかのチームの○×は開示（ui/games/cinflow.ts）まで「回答済み」。開示の前に壁で分かってしまわないように（2026-12-23）
+      const early = !!st.staged && !over && !own && !!team?.adopted.some((a) => a.lane === l && a.stage === st.stage);
+      const marks = own || over || (othersMarks() && !early);
       const k = !x ? '' : done && marks ? (x.status === 'solved' ? 'ok' : 'ng') : own && x.pick ? 'pick' : own && x.miss?.length ? 'retry' : !own && marks && x.miss?.length ? 'oretry' : sent ? 'sent' : '';
       const ans = own ? [...(team?.adopted ?? [])].reverse().find((a) => a.lane === l)?.text ?? null : null;
       const label = k === 'ok' ? (text ? (own ? t('cin.board.mineOk', { text: ans ?? '', n: x!.pts }) : t('cin.board.ok', { n: x!.pts })) : t('cin.board.pts', { n: x!.pts }))
@@ -256,37 +231,6 @@ export function teamsCard(s: GameState, st: CinState, compact = false): HTMLElem
 }
 
 /**
- * ラウンドの回答の結果の板（会議室の大画面。2026-12-10 本人：ラウンドごとに回答、○は確定・×だけ次のラウンドで探る）。
- * このラウンドで出した答えの○×、前のラウンドまでに確定した答え、出さなかった答え。お題が終わったチームは合計と待ち
- */
-export function teamResultCard(st: CinState, mine: TeamId): HTMLElement {
-  const my = st.teams.find((x) => x.id === mine);
-  const lv = cinView(st, 'spectator').lanes;
-  const round = my?.sent ?? st.stage;
-  const rows = (my?.lanes ?? []).map((l, i) => {
-    const a = [...(my?.adopted ?? [])].reverse().find((x) => x.lane === i);
-    const now = !!a && a.stage === round;
-    const ok = l.status === 'solved';
-    const k = ok ? (now ? 'ok' : 'prev') : l.status === 'out' ? 'ng' : now ? 'retry' : 'skip';
-    return h('div', { class: `cin-res-row ${k === 'prev' ? 'ok prev' : k === 'retry' ? 'ng retry' : k === 'skip' ? 'skip' : k}` },
-      h('b', { class: laneCls(i) }, laneName(i, lv[i]?.len ?? 0)),
-      h('span', { class: 'cin-res-text' }, k === 'skip' ? '―' : a?.text ?? t('cin.noAnswer')),
-      h('i', { class: 'm' }, ok ? '○' : k === 'skip' ? '' : '×'),
-      h('small', null, ok ? (now ? t('cin.show.rPts', { n: l.pts, st: l.stage ?? 1 }) : `${t('cin.show.rPrev')} ${t('cin.show.rPts', { n: l.pts, st: l.stage ?? 1 })}`)
-        : k === 'retry' ? t('cin.show.rRetry') : k === 'skip' ? t('cin.show.rSkip') : t('cin.show.rNg')));
-  });
-  const sum = (my?.lanes ?? []).reduce((n, l) => n + l.pts, 0);
-  const waiting = st.teams.filter((x) => x.status === 'solving').length;
-  const going = my?.status === 'solving';
-  return h('div', { class: 'cin-pop-v cin-pop-res-card' },
-    h('div', { class: 'cin-pop-head' }, t('cin.show.rHead', { n: st.qi + 1, st: round, team: mine })),
-    h('div', { class: 'cin-res-rows' }, ...rows),
-    going ? h('div', { class: 'cin-pop-res retry' }, t('cin.show.rNext', { st: Math.min(STAGES, round + 1) }))
-      : h('div', { class: `cin-pop-res ${sum > 0 ? 'ok' : 'ng'}` }, t(sum > 0 ? 'cin.show.rSum' : 'cin.show.rZero', { n: sum })),
-    going ? null : h('div', { class: 'cin-pop-sub' }, waiting ? t('cin.show.rWait', { n: waiting }) : t('cin.show.rAll')));
-}
-
-/**
  * 点の分け方の結果（2026-12-18 本人の通し「結局みんな何点もらって、自分が何点もらったのか分からない」）。
  * チームの 4 人の顔・名前・もらった点。自分は光で囲む。多い順（同じなら自分が先）
  * 箱は cin-allocres（相談の画面の分ける箱 cin-alloc と同じ名前だと、2 列の並びが分ける箱にも効いて 4 人が 2 段に折り返し、
@@ -301,19 +245,6 @@ export function splitAllocEl(members: CharId[], alloc: Record<string, number>, n
 export function splitHowText(how: string, byName: string, yes: number, late: boolean): string {
   return how === 'agreed' ? t('cin.split.settledOk') : how === 'majority' ? t('cin.split.settledMaj', { name: byName, n: yes }) : t(late ? 'cin.split.settledLate' : 'cin.split.settledFb');
 }
-/** 分け方が決まった時の板（会議室の相談の画面を見ていない時に飛び出す） */
-export function splitResultCard(s: GameState, st: CinState, mine: TeamId): HTMLElement | null {
-  const tm = st.teams.find((x) => x.id === mine);
-  const sp = tm?.split;
-  if (!tm || !sp?.final) return null;
-  // 休憩に出す時はお題の番号が先に進んでいるので、そのチームの最後の分け方を見る（2026-12-21 通しの確認：「賛成の多かったの案」と名前が抜けていた）
-  const by = [...(st.splits ?? [])].reverse().find((x) => x.team === mine)?.by ?? null;
-  return h('div', { class: 'cin-pop-v cin-pop-split-card' },
-    h('div', { class: 'cin-pop-head' }, t('cin.split.resultHead', { team: mine, n: sp.pool })),
-    h('div', { class: 'cin-pop-sub' }, splitHowText(sp.how ?? 'fallback', by ? (by === 'hero' ? t('cin.me') : shortName(s, by)) : '', sp.yes ?? 0, !!sp.late)),
-    splitAllocEl(tm.members, sp.final, (id) => shortName(s, id), 'hero'));
-}
-
 /** お題を見た反応（頭の上）。1 問目は多め、2 問目からは 2 人だけ（試合を長くしない） */
 export function reactToQuestion(s: GameState, st: CinState, ids: NpcId[]): void {
   const n = st.qi === 0 ? 4 : 2;
@@ -401,8 +332,11 @@ export function recapLines(s: GameState, st: CinState, myTeam: TeamId, mates: Np
 
 /** 部屋を出る NPC と、仲間の「どこ行くの？」 */
 export type Errand = 'buy' | 'gift' | 'tip' | 'step';
+let lastWhereAsk = 0;
 export function errandLines(s: GameState, who: NpcId, asker: NpcId | null, kind: Errand, lie: boolean): void {
-  if (asker) say(s, asker, tn('cin.where.ask', asker), 2600);
+  // 続けて 2 人が席を立った時に、同じ「どこ行くの？」を並べない
+  if (asker && Math.abs(Date.now() - lastWhereAsk) < 9000) asker = null;
+  if (asker) { lastWhereAsk = Date.now(); say(s, asker, tn('cin.where.ask', asker), 2600); }
   window.setTimeout(() => say(s, who, tn(lie ? `cin.where.lie.${hash(who) % 3}` : `cin.where.${kind}`, who), 3000), asker ? 1300 : 0);
 }
 

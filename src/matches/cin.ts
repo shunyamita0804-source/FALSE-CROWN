@@ -245,6 +245,14 @@ export interface CinState {
   /** 試合の後の関係への反映を済ませた（core/cin_social.ts） */
   socialDone?: boolean;
   live?: boolean;
+  /**
+   * 会場の画面（ui/games/cinhall.ts）が「集める→開示→分け合い→次の案内」を順に見せる（2026-12-23 本人：話の途中で開示される・
+   * 分け合いの結果がいつの間にか出る）。立っている間は、開示を見終えるまで先へ進めず、主人公のチームの分け合いは画面が 1 人ずつ進める。
+   * 自動対戦・画面の無い確認では立てない（今まで通り止まらずに進む）
+   */
+  staged?: boolean;
+  /** 開示を待っているラウンド（staged の時だけ）。end：お題の最後のラウンド。主人公の画面が見せ終えたら 'shown' で消える */
+  show?: { q: number; stage: number; end: boolean };
   /** 会場の時間：最後の段の締切が近い（残り 45 秒。cinhall の pace が立てる。NPC が合わない暫定のまま最終回答を押すのはこの時だけ） */
   endsSoon?: boolean;
   /** 相談の NPC の手を、会場の画面（ui/games/cinhall.ts）が 1 人ずつ間を空けて出す（2026-12-04 本人「チャットが速い」） */
@@ -282,6 +290,8 @@ export interface CinPact { q: number; stage: number; who: CharId; back: CharId }
 export type CinMove =
   | { t: 'ready' }
   | { t: 'unready' }
+  /** 開示を見終えた（会場の画面が出す。staged の時だけ） */
+  | { t: 'shown' }
   /** 会場の時間：手を出し終えて会場を歩く（準備完了は会場が出す） */
   | { t: 'hold' }
   | { t: 'draw' }
@@ -564,6 +574,7 @@ function endStage(s: CinState): void {
   const last = s.stage >= STAGES;
   for (const tm of solving(s)) if (tm.sent !== s.stage) { judgeRound(s, tm, last, true); closeTeam(s, tm); }
   if (!solving(s).length || last) { endTopic(s); return; }
+  if (s.staged && s.live) s.show = { q: s.qi, stage: s.stage, end: false };
   s.stage++;
   for (const tm of s.teams) tm.final = {};
   noteHintLies(s);
@@ -577,6 +588,8 @@ function endStage(s: CinState): void {
 /** お題の終わり：残りのチームを最終回答にし、点を分け終えていないチームがあれば待ってから、答え合わせ */
 function endTopic(s: CinState): void {
   for (const tm of solving(s)) finalizeTeam(s, tm, true);
+  // 会場の画面がある時は、点を分けるチームが無くても、最後のラウンドの開示を見せてから答え合わせへ
+  if (s.staged) { s.show = { q: s.qi, stage: s.stage, end: true }; s.phase = 'split'; s.ready = {}; return; }
   if (s.teams.some((x) => x.status === 'split')) { s.phase = 'split'; s.ready = {}; return; }
   reveal(s);
 }
@@ -879,7 +892,7 @@ function finishSplit(s: CinState, tm: CinTeam, alloc: Record<string, number>, ho
 
 function afterSplits(s: CinState): void {
   // 最後にまとめて分けている時（phase 'split'）だけ、全チームが終われば答え合わせへ
-  if (s.phase !== 'split' || s.teams.some((x) => x.status === 'split')) return;
+  if (s.phase !== 'split' || s.show || s.teams.some((x) => x.status === 'split')) return;
   reveal(s);
 }
 
@@ -894,13 +907,15 @@ function archiveOffer(sp: CinSplit): void {
   else hist.push({ id: o.id, by: o.by, alloc: { ...o.alloc }, yes });
 }
 
+/** 全員の賛成がそろわない時に、その案で決まる賛成の数 */
+export const splitNeed = (n: number): number => Math.max(Math.floor(n / 2) + 1, Math.min(n - 1, P.splitMajority ?? 3));
 /**
  * 全員の賛成がそろわなかった時の着地（2026-12-18 本人「自分の案が却下されたら他の人の案になったり、着地のさせ方を考えて」。Claude の仮の決め）：
  * これまでに出た案のうち、賛成が splitMajority 人（4 人なら 3 人）以上の案があれば、賛成の多い案（同数は先に出た案）に決まる。
  * どの案も届かなければ決まりの分け方（options.splitFallback）
  */
 export function splitLanding(sp: CinSplit, members: CharId[]): CinOfferRec | null {
-  const need = Math.max(Math.floor(members.length / 2) + 1, Math.min(members.length - 1, P.splitMajority ?? 3));
+  const need = splitNeed(members.length);
   const ok = (sp.hist ?? []).filter((x) => x.yes.length >= need);
   return ok.sort((a, b) => b.yes.length - a.yes.length || a.id - b.id)[0] ?? null;
 }
@@ -1940,6 +1955,9 @@ function pendingOf(s: CinState): CharId[] {
     // 分け方の案を見る前に締切で「反対」にされ、賛成の多い案に決まっていた）。答えの時間が全部終わった後の分配の時間で締める
     case 'answer': return [...talkPending(s), ...splitPending(s).filter((p) => !(s.live && p === 'hero'))];
     case 'split':
+      // 開示を見終えるまでは、誰も分け合いを始めない。主人公も「手番待ち」にしない
+      // （締切の処理は、段を締めた直後に主人公の既定の手も出すので、ここに入れると最終ラウンドの開示が一瞬で終わる）
+      if (s.show) return [];
       return s.teams.filter((x) => x.status === 'split').flatMap((x) => x.members.filter((m) => !x.split!.resp[m]));
     default:
       return s.players.filter((p) => !s.ready[p]);
@@ -1963,6 +1981,10 @@ function turnOpen(s: CinState, p: CharId): boolean {
   const mates = talkers(s).filter((x) => x !== 'hero' && teamOf(s, x) === tm);
   return a <= Math.min(...mates.map((x) => s.acts[x] ?? 0));
 }
+/** 主人公のチームが点を分けている途中 */
+export const heroSplitting = (s: CinState): boolean => teamOf(s, 'hero')?.status === 'split';
+/** このラウンドで、解いているチームが全部回答を終えた（残りの時間は開示を待つだけ） */
+export const allSent = (s: CinState): boolean => s.phase === 'answer' && solving(s).every((x) => x.sent === s.stage);
 /** 点を分けているチームで、まだ答えていない人（相談の段階と並行） */
 function splitPending(s: CinState): CharId[] {
   return s.teams.filter((x) => x.status === 'split').flatMap((x) => x.members.filter((m) => !x.split!.resp[m]));
@@ -2028,7 +2050,7 @@ export function cinFastForward(s: CinState, frac: number, act: (p: CharId) => vo
     s.round = r;
     s.sub = 'talk';
     for (const p of talkers(s)) s.acts[p] = r - 1;
-    for (let guard = 0; guard < 20_000 && (s.phase === 'answer' || s.phase === 'split'); guard++) {
+    for (let guard = 0; guard < 20_000 && (s.phase === 'answer' || s.phase === 'split') && !s.show; guard++) {
       const pend = pendingOf(s);
       if (!pend.length) {
         // 誰の手番も無いのに段が終わらない（巡の数え違いなど）：締切と同じに段を終える
@@ -2052,7 +2074,7 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
   maxPlayers: 12,
   get summary() { return t('eng.cin.summary'); },
   get rules() {
-    return t('eng.cin.rules', { q: A.questions, cost: A.hintCost }).split('\n');
+    return t('eng.cin.rules', { q: A.questions, cost: A.hintCost, split: A.splitSeconds }).split('\n');
   },
   init(players, rg: Rng, opts) {
     const lang: Lang = getLang() === 'en' ? 'en' : 'ja';
@@ -2074,8 +2096,14 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
     };
   },
   live(s) { s.live = true; s.waiting ??= {}; },
-  held: (s, p) => !!s.paced && p !== 'hero' && s.phase === 'answer' && s.sub === 'talk' && talkers(s).includes(p),
-  unhold(s) { s.paced = false; },
+  held: (s, p) => (!!s.staged && !!s.live && p !== 'hero' && heroSplitting(s) && teamOf(s, p) === teamOf(s, 'hero')) || (!!s.paced && p !== 'hero' && s.phase === 'answer' && s.sub === 'talk' && talkers(s).includes(p)),
+  // 分配の時間の締切では、画面が進める分も放す（画面が何かの理由で開けなくても、必ず先へ進む）
+  unhold(s) {
+    s.paced = false;
+    if (s.phase !== 'split') return;
+    s.staged = false;
+    if (s.show) { delete s.show; afterSplits(s); }
+  },
   timeUp(s) { if (s.live && s.phase === 'answer') endStage(s); },
   waiting(s) { return (s.phase === 'prep' || s.phase === 'plan' || s.phase === 'break') ? s.players.filter((p) => !s.ready[p] && !!s.waiting?.[p]) : []; },
   // 会場の時間で遊ぶ時は、1 問の間（回答・判定・分配）も会場を歩き続ける（チームの会議室で相談する。2026-12-03 本人の決定②）。
@@ -2109,6 +2137,9 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
     if (!m || !s.players.includes(p) || s.phase === 'done') return false;
     const tm = teamOf(s, p);
     if (m.t === 'meet') return heldFrom(s, p, m.from).length > 0;
+    if (m.t === 'shown') return p === 'hero' && !!s.show;
+    // 開示を見終えるまでは、点の分け合いを始めない
+    if (s.show && isSplitMove(m)) return false;
     if (m.t === 'pm') return cinPrivateChat() && !!s.live && s.phase !== 'brief' && m.to !== p && s.players.includes(m.to) && typeof m.key === 'string' && m.key.startsWith('cin.pm.') && m.key.length <= 60 && (m.re === undefined || (s.pms ?? []).some((x) => x.id === m.re));
     if (m.t === 'pmRead') return (s.pms ?? []).some((x) => x.from === m.from && x.to === p && !x.read);
     if (m.t === 'pact') return cinPrivateChat() && s.phase === 'answer' && s.sub === 'talk' && !!tm && tm.status === 'solving' && m.back !== p && tm.members.includes(m.back) && !(s.pacts ?? []).some((x) => x.q === s.qi && x.stage === s.stage && x.who === p);
@@ -2207,7 +2238,7 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
         if (tm?.status === 'split' && tm.split && !tm.split.resp[p]) return tm.split.offer ? { t: 'reject', late: true } : { t: 'offer', alloc: fallbackAlloc(tm, s) };
         return { t: 'pass' };
       }
-      case 'split': { const sp = teamOf(s, p)?.split; return sp?.offer ? { t: 'reject', late: true } : { t: 'offer', alloc: fallbackAlloc(teamOf(s, p)!, s) }; }
+      case 'split': { if (s.show) return { t: 'shown' }; const sp = teamOf(s, p)?.split; return sp?.offer ? { t: 'reject', late: true } : { t: 'offer', alloc: fallbackAlloc(teamOf(s, p)!, s) }; }
       default: return { t: 'ready' };
     }
   },
@@ -2215,6 +2246,7 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
     if (!this.validate(s, p, m)) throw new Error(`${CIN_ID}: illegal move ${p} ${JSON.stringify(m).slice(0, 160)}`);
     const tm = teamOf(s, p);
     if (m.t === 'unready') { s.ready[p] = false; return; }
+    if (m.t === 'shown') { delete s.show; afterSplits(s); return; }
     if (m.t === 'pm') {
       const xs = (s.pms ??= []);
       xs.push({ id: xs.length + 1, q: s.qi, stage: s.stage, phase: s.phase, from: p, to: m.to, key: m.key, ...(m.vars ? { vars: { ...m.vars } } : {}), ...(m.act ? { act: m.act } : {}), ...(m.re !== undefined ? { re: m.re } : {}) });
@@ -2298,6 +2330,8 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
         if (tm.members.filter((x) => tm.final![x]).length >= agreeNeed(tm.members.length)) {
           judgeRound(s, tm, s.stage >= STAGES, false, p);
           closeTeam(s, tm);
+          // 会場の画面がある時は、急に開示へ飛ばない：残り時間を 10 秒に縮めて知らせてから締める（ui/games/cinhall.ts）
+          if (s.staged && s.live && allSent(s)) return;
           if (!solving(s).length) { endTopic(s); return; }
           // 全チームがこのラウンドの回答を終えたら、時間を待たずに次のラウンドへ（間延びさせない）
           if (solving(s).every((x) => x.sent === s.stage)) { endStage(s); return; }
@@ -2403,3 +2437,62 @@ export function settleCin(game: GameState, s: CinState): void {
 }
 
 export { teamOf as cinTeamOf, boughtHint as cinBoughtHint };
+
+// ---------------- 開示の画面に出す中身（ui/games/cinflow.ts。画面に依存しない） ----------------
+
+/** そのラウンドの 1 つの答えの結果。prev＝前のラウンドまでに正解済み、retry＝×（次のラウンドでもう一度）、ng＝外れ（お題の終わり）、none＝答えなしで終わり、skip＝このラウンドは出していない */
+export interface CinRoundMark { lane: number; k: 'ok' | 'prev' | 'retry' | 'ng' | 'none' | 'skip'; text: string | null; pts: number; cid: number | null }
+/** そのチームの、そのラウンドの結果（赤・青・緑の順）。そのお題の間だけ使える */
+export function roundMarks(s: CinState, team: TeamId, stage: number): CinRoundMark[] {
+  const tm = s.teams.find((x) => x.id === team);
+  return Array.from({ length: LANES }, (_, lane) => {
+    const xs = (tm?.adopted ?? []).filter((a) => a.lane === lane);
+    const prev = xs.find((a) => a.ok && a.stage < stage);
+    if (prev) return { lane, k: 'prev' as const, text: prev.text, pts: lanePoints(lane, prev.stage), cid: prev.cid };
+    const now = xs.find((a) => a.stage === stage);
+    if (!now) return { lane, k: 'skip' as const, text: null, pts: 0, cid: null };
+    const k = now.ok ? 'ok' as const : now.text === null ? 'none' as const : tm!.lanes[lane]?.status === 'out' ? 'ng' as const : 'retry' as const;
+    return { lane, k, text: now.text, pts: now.ok ? lanePoints(lane, stage) : 0, cid: now.cid };
+  });
+}
+
+/** 言った事との食い違い・手柄（開示の後に 2 つまで）。doubt＝正解の案に反対していた、sure＝「これで勝負する」と言った案が外れた、star＝正解を言い出した、gave＝主人公が教えた答えを別のチームが出した */
+export interface CinRoundNote { k: 'doubt' | 'sure' | 'star' | 'gaveOk' | 'gaveNg'; who: CharId; text: string; team?: TeamId }
+export function roundNotes(s: CinState, mine: TeamId, stage: number, max = 2): CinRoundNote[] {
+  const tm = s.teams.find((x) => x.id === mine);
+  if (!tm) return [];
+  const doubt: CinRoundNote[] = [], sure: CinRoundNote[] = [], star: CinRoundNote[] = [], gave: CinRoundNote[] = [];
+  for (const m of roundMarks(s, mine, stage)) {
+    const c = m.cid == null ? null : tm.cands.find((x) => x.id === m.cid) ?? null;
+    if (!c || (m.k !== 'ok' && m.k !== 'retry' && m.k !== 'ng')) continue;
+    if (m.k === 'ok') {
+      const who = c.objections.map((o) => o.who).find((x) => tm.members.includes(x) && c.support[x] === undefined);
+      if (who) doubt.push({ k: 'doubt', who, text: c.text });
+      star.push({ k: 'star', who: c.by, text: c.text });
+    } else if ((c.support[c.by] ?? c.conf) >= 3) sure.push({ k: 'sure', who: c.by, text: c.text });
+  }
+  for (const x of s.tips) {
+    const team = s.team[x.to];
+    if (x.q !== s.qi || x.from !== 'hero' || x.held || !team || team === mine) continue;
+    const a = s.teams.find((y) => y.id === team)?.adopted.find((y) => y.lane === x.lane && y.stage === stage && y.text !== null && norm(y.text) === norm(x.text));
+    if (a) gave.push({ k: a.ok ? 'gaveOk' : 'gaveNg', who: x.to, text: x.text, team });
+  }
+  return [...gave.slice(0, 1), ...doubt.slice(0, 1), ...sure.slice(0, 1), ...star.slice(0, 1)].slice(0, max);
+}
+
+/** 正解の発表で分かる「言った事と、本当の事」。主人公が見た・聞いた物だけ（チームへの報告と、主人公が教わった答え・ヒント） */
+export interface CinTruth { k: 'liar' | 'liarMe' | 'tipLie' | 'tipSure' | 'tipMiss' | 'tipOk'; who: CharId; text: string }
+export function topicTruths(s: CinState, max = 4): CinTruth[] {
+  const mine = s.team.hero as TeamId | undefined;
+  const out: CinTruth[] = [];
+  const bad: CinTruth[] = [], ok: CinTruth[] = [];
+  for (const r of s.reports) if (r.q === s.qi && r.team === mine && r.truth === false && !r.duped && !out.some((x) => x.who === r.who)) out.push({ k: r.who === 'hero' ? 'liarMe' : 'liar', who: r.who, text: r.text });
+  for (const x of s.tips) {
+    if (x.q !== s.qi || x.to !== 'hero' || x.held) continue;
+    const right = isRight(q(s, x.lane), x.text);
+    // 相手のチームが先に正解していたのに違う答えを渡した：表の○で主人公にも分かる（わざとかどうかの断定はしない）
+    const knew = !!teamOf(s, x.from)?.adopted.some((a) => a.ok && a.lane === x.lane && a.stage <= x.stage);
+    (right ? ok : bad).push({ k: right ? 'tipOk' : x.lie && knew ? 'tipLie' : x.sure ? 'tipSure' : 'tipMiss', who: x.from, text: x.text });
+  }
+  return [...out, ...bad, ...ok].slice(0, max);
+}

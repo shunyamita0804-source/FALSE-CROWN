@@ -20,6 +20,7 @@ import { applyGrill, grillAnswer, type GrillTone } from '../../core/cin_grill';
 import { rel, rngOf } from '../../core/state';
 import { button, choose, fmtTime, h, toast, typeText, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
+import { answerShow, flowOpen } from './cinflow';
 import { callingNow, leaveSeat, lotCard, meetCaller, TEAM_CLS } from './cinhall';
 import { cinPmUnread, openCinPm } from './cinpm';
 import { colRows, laneCls, laneName, picEl, splitAllocEl, splitHowText } from './cinshow';
@@ -278,6 +279,22 @@ function chatLines(v: CinView, ui: MatchUi): HTMLElement[] {
     }
   }
   for (const x of said) if (x.at >= v.log.length) { const k = out.length; out.push(bubble(v, ui, x.who, x.lane !== undefined && multi ? h('span', null, laneTag(v, x.lane), x.text) : x.text, 'aside')); markLane(k, x.lane); }
+  return out;
+}
+
+/** 点の分け合いの会話だけ（全画面の分け合い ui/games/cinflow.ts） */
+export function splitChat(v: CinView, ui: MatchUi): HTMLElement[] {
+  const out: HTMLElement[] = [];
+  v.log.forEach((e, i) => {
+    if (e.kind !== 'offer' && e.kind !== 'agree' && e.kind !== 'reject') return;
+    const seed = `${v.qid}:${e.stage}:${i}`;
+    const tone = (e.text ?? 'fair') as string;
+    const prev = v.log[i - 1];
+    const counter = e.kind === 'offer' && prev?.kind === 'reject' && prev.who === e.who;
+    // 対案の前の「反対」には取り分の印象が付かないので、対案の一言にまとめる
+    if (e.kind === 'reject' && !e.text) return;
+    out.push(bubble(v, ui, e.who, counter ? fl('counter', e.who, seed) : fl(`${e.kind}${tone.charAt(0).toUpperCase() + tone.slice(1)}`, e.who, seed), e.kind === 'offer' ? 'split' : 'fl'));
+  });
   return out;
 }
 
@@ -762,12 +779,31 @@ function laneTabs(v: CinView, ui: MatchUi): HTMLElement | null {
 }
 
 
+/** 正解の発表の全画面を出したお題（枠に持たせる。描き直し・画面の作り直しで 2 回出さない） */
+type AnswerSeen = { _cinAnswer?: number };
+/** 正解の発表に入ったら、全画面の発表（ui/games/cinflow.ts）を 1 回だけ。「見直す」を選んだ時は、この画面（答えとヒント）に残る */
+function openAnswerShow(ui: MatchUi): void {
+  const st = () => ui.slot.state as CinState;
+  const mem = ui.slot as unknown as AnswerSeen;
+  const qi = st().qi;
+  if (!ui.hallMode || mem._cinAnswer === qi || !st().team.hero) return;
+  mem._cinAnswer = qi;
+  void (async () => {
+    // 分け合いの結果の画面が残っていれば、閉じてから
+    while (flowOpen()) await new Promise((r) => window.setTimeout(r, 120));
+    if (st().phase !== 'reveal' || st().qi !== qi) return;
+    const on = await answerShow({ s: ui.state, st, ui });
+    if (on && st().phase === 'reveal' && st().qi === qi) ui.submit({ t: 'ready' } satisfies CinMove);
+  })();
+}
+
 /**
  * 会場の時間にスクリーン（会議室の相談の画面・順位）から開いた時は、いつでも会場へ戻れるボタンを出す
  * （2026-12-03 本人の実機：くじの後の画面に戻るボタンが無く、操作できなくなった）
  */
 export function renderCin(v0: CinView, ui: MatchUi): { main: Child; side: Child } {
   const v = v0;
+  if (v.phase === 'reveal' && v.self !== 'spectator') openAnswerShow(ui);
   const out = renderCinBody(v, ui);
   // 上の段：全体の順位のボタンと、会場へ戻る丸い ×（2026-12-03 本人：順位を一覧で、戻るは × に）
   const label = t(v.phase === 'answer' || v.phase === 'verdict' || v.phase === 'split' ? 'cin.backToRoom' : 'mk.backToHall');
@@ -919,10 +955,23 @@ function giftBtn(v: CinView, ui: MatchUi, ctl: Child[]): void {
   })(), { kind: 'primary', disabled: !!v.giftTo }));
 }
 
-/** 全員の順位の一覧（同じチームの人は光で囲む、密約の相手は印） */
+/**
+ * 全員の順位の一覧（同じチームの人は光で囲む、組んだ相手は印）。
+ * 「組む」の印は、点の後ろに置くと印のある行だけ点の数字がずれるので、チームの札（A・B・C）のすぐ右に置く。点は右端でそろえる
+ * （2026-12-22 本人「組むのマークは、数字の右ではなく ABC のグループの右側に」）。同じ点の人は同じ順位
+ */
 function standList(v: CinView, ui: MatchUi): HTMLElement {
-  return h('div', { class: 'cin-stand', style: colRows(v.players.length) }, [...v.players].sort((a, b) => (v.pts[b] ?? 0) - (v.pts[a] ?? 0)).map((p, i) => h('div', { class: `cin-srow ${v.teamOf[p] ? TEAM_CLS[v.teamOf[p]] : ''}${v.deals.includes(p) ? ' deal' : ''}${v.myTeam && v.teamOf[p] === v.myTeam ? ' mine' : ''}` },
-    h('span', null, `${i + 1}`), face(p, 'xs'), h('span', { class: 'cin-sname' }, p === v.self ? t('cin.me') : ui.name(p)), v.teamOf[p] ? h('small', { class: 'cin-tm' }, v.teamOf[p]) : null, h('b', null, String(v.pts[p] ?? 0)))));
+  const ids = [...v.players].sort((a, b) => (v.pts[b] ?? 0) - (v.pts[a] ?? 0));
+  return h('div', { class: 'cin-stand', style: colRows(v.players.length) }, ids.map((p) => {
+    const tm = v.teamOf[p];
+    const deal = v.deals.includes(p);
+    return h('div', { class: `cin-srow ${tm ? TEAM_CLS[tm] : ''}${deal ? ' deal' : ''}${v.myTeam && tm === v.myTeam ? ' mine' : ''}${p === v.self ? ' me' : ''}` },
+      h('span', { class: 'cin-srank' }, String(1 + ids.filter((x) => (v.pts[x] ?? 0) > (v.pts[p] ?? 0)).length)), face(p, 'xs'),
+      h('span', { class: 'cin-sname' }, p === v.self ? t('cin.me') : ui.name(p)),
+      tm ? h('small', { class: 'cin-tm' }, tm) : null,
+      deal ? h('i', { class: 'cin-sdeal', 'aria-label': t('cin.rankDeal') }) : null,
+      h('b', { class: 'cin-spt' }, String(v.pts[p] ?? 0)));
+  }));
 }
 
 /** 全体の順位（ホール・会議室を歩いている時の「全体順位」から開く。2026-12-04 本人） */
