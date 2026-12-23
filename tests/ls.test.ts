@@ -400,6 +400,24 @@ describe('ラスト・サバイバル：CPU だけの対戦', () => {
     expect(s.teams[0].table.find((x) => x.from === C)?.bag.blanket).toBe(1);
     expect(s.events[0].some((e) => e.kind === 'wear' && e.who === C)).toBe(true);
   });
+
+  it('報告を出した後、公開の前に上着を着ても、出せなかった事にはならない', () => {
+    const run = (hide: boolean) => {
+      const s = formed(3);
+      s.phase = 'declare';
+      for (const id of s.players) Object.assign(s.p[id], { room: 'supply', got: emptyBag(), bag: emptyBag(), hand: emptyBag(), decl: null, wear: 0 });
+      s.p[C].got.coat1 = s.p[C].bag.coat1 = 1;
+      LS.submit(s, C, { t: 'declare', n: hide ? emptyBag() : { ...s.p[C].got } });
+      LS.submit(s, C, { t: 'wear', coat: 'coat1' });
+      for (const id of s.players) if (!s.p[id].decl && s.phase === 'declare') LS.submit(s, id, { t: 'declare', n: emptyBag() });
+      return s.events[0].filter((e) => e.who === C).map((e) => e.kind);
+    };
+    expect(run(false)).toContain('wear');
+    expect(run(false)).not.toContain('short');
+    expect(run(false)).not.toContain('ateStash');
+    // 申告しなかった上着を着たら、隠し持ちがばれる
+    expect(run(true)).toContain('ateStash');
+  });
 });
 
 describe('ラスト・サバイバル：極寒（寝室・体温）', () => {
