@@ -42,7 +42,7 @@ import { deleteSave, loadGame } from './save/save';
 import { BootScene } from './scenes/BootScene';
 import { FieldScene } from './scenes/FieldScene';
 import { bust, face, setBust, setHeroGender } from './ui/art';
-import { alertDialog, anyModal, initStage, installErrorScreen, isCloseLabel, topLayer, uiKey } from './ui/dom';
+import { alertDialog, anyModal, initStage, installErrorScreen, isCloseLabel, topLayer, uiKey, toast } from './ui/dom';
 import { playMatch } from './ui/matchui';
 import { playVoice, voiceClip } from './audio/voice';
 import { drainBetrayals } from './npc/negotiation';
@@ -54,6 +54,7 @@ import { peopleFx } from './ui/peoplecard';
 import { joinAlliance, notify } from './core/bonds';
 import { canEnterStrategyRoom, heroLeftStrategyRoom, openStrategyRoom, reopenStrategyMenu, runStrategy } from './ui/strategy';
 import { makerSplash } from './ui/splash';
+import { bootCheck, installWatch, takeResume } from './app/recover';
 import { loadImages, pinImages, setFieldGate } from './ui/loading';
 import { castLockedNow, unlockCastBy } from './app/castUnlock';
 
@@ -62,6 +63,7 @@ document.body.dataset.channel = CHANNEL;
 
 initStage();
 installErrorScreen(__APP_VERSION__);
+installWatch();
 applyUiAssets();
 // 暗転を明ける前に、映す館内の部屋の絵がそろうのを待つ（ui/loading.ts、scenes/FieldScene.ts の viewReady）
 setHeroGenderSource(() => G.state?.hero.gender);
@@ -190,8 +192,10 @@ async function boot(): Promise<void> {
   for (;;) {
     // タイトルへ戻るたびに新しい版を確認し、あれば入れ替える（プレイ中には読み込み直さない）
     if (!isNative && (await applyUpdateIfAny())) return;
-    await makerSplash();
-    const choice = await screens.titleScreen();
+    // 「この場面の始めから」などで読み込み直した直後は、タイトルを挟まずに続きから開く（app/recover.ts）
+    const resume = takeResume();
+    if (!resume) await makerSplash();
+    const choice = resume ? 'continue' : await screens.titleScreen();
     let state: GameState | null = null;
     if (choice === 'continue') {
       const loaded = loadGame();
@@ -204,6 +208,8 @@ async function boot(): Promise<void> {
       // 朝の番組などの「見終わるまで留める」長い保留（ゲーム内で何十時間も先）は、場面の途中で閉じると解けないまま残る。
       // 読み込んだ時は解く（2026-12-21 通しの確認：番組の後の反応の間に閉じて続きから始めると、スクリーンの前の 4 人が昼まで立ったままだった）
       for (const a of Object.values(state.actors)) if (a.id !== 'hero' && (a.busyUntil ?? 0) > state.simTime + 600_000) a.busyUntil = state.simTime;
+      if (resume && resume !== '1') toast(resume, 'good', 4200);
+      if (!(await bootCheck(state))) return;
     } else if (choice === 'new') {
       const opt = await screens.newGameScreen();
       if (!opt) continue;

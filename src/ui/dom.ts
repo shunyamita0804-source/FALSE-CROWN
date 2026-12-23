@@ -585,7 +585,7 @@ export function installErrorScreen(version: string): void {
     (box.querySelector('pre') as HTMLElement).textContent = `${msg}\n${version}`;
     box.addEventListener('click', (e) => {
       const a = (e.target as HTMLElement).dataset.a;
-      if (a === 'reload') location.reload();
+      if (a === 'reload') { try { sessionStorage.setItem('fc_resume', '1'); } catch { /* タイトルから */ } location.reload(); }
       else if (a === 'close') { box.remove(); shown = false; }
     });
     document.body.appendChild(box);

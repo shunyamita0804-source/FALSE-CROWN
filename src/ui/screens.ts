@@ -37,6 +37,7 @@ import { sceneFor } from './scene';
 import { VOICED } from './voiceguides';
 import { announce } from '../audio/announce';
 import { describeDeal } from '../npc/negotiation';
+import { askRedo, canRedoNow, savedRedo } from '../app/recover';
 import { deleteSave, exportSave, hasSave, importSave, saveMeta, wipeAllData } from '../save/save';
 import { ROOMS } from '../world/maps';
 import { setScreenOverride } from './worldscreen';
@@ -119,6 +120,7 @@ export function titleScreen(): Promise<TitleChoice> {
       clear(root);
       const saved = hasSave();
       const maint = MAINTENANCE && !navigator.webdriver;
+      const redo = saved && !maint ? savedRedo() : null;
       const startButtons = maint ? [
         h('div', { class: 'title-maint' }, h('div', { class: 'title-maint-head' }, t('title.maint')), h('div', { class: 'title-maint-sub' }, t('title.maintSub'))),
       ] : [
@@ -137,6 +139,8 @@ export function titleScreen(): Promise<TitleChoice> {
           // 2026-12-06 本人：つづきからの下に図鑑、はじめからの下にショップ。開発者メニューは歯車の設定の中（発売時に消す）
           ? h('div', { class: 'title-menu-wrap' }, h('div', { class: 'title-menu' }, startButtons),
             h('div', { class: 'title-dev-row' }, button(t('title.zukan'), () => void zukanScreen(), { kind: 'ghost', cls: 'title-zukan' }), button(t('title.shop'), () => void shopScreen(), { kind: 'ghost', cls: 'title-shop' })),
+            // 進めなくなった時の逃げ道（app/recover.ts）。戻れる場面がある時だけ
+            redo ? button(t('rec.redo'), () => void askRedo(redo), { kind: 'ghost', small: true, cls: 'title-redo' }) : null,
             // 確認の台本（Playwright）だけは、今までどおりタイトルの開発者メニューから入る（人には見えない）
             devButton && navigator.webdriver ? button(t('title.dev'), () => done('dev'), { kind: 'ghost', cls: 'title-dev-auto' }) : null)
           : h('div', { class: 'title-menu' }, [
@@ -793,6 +797,10 @@ function renderTab(s: GameState, tab: Tab, close: () => void, rerender: () => vo
           }
         }, { kind: 'danger' }),
       ),
+      // 進めなくなった時の逃げ道（app/recover.ts）
+      canRedoNow() ? h('div', { class: 'col', style: 'gap:4px;margin-top:14px' },
+        h('div', null, button(t('rec.redo'), () => void askRedo(G.state!))),
+        h('div', { class: 'small dim' }, t('rec.redoNote'))) : null,
       // この大会をあきらめる（2026-12-16 本人）：今の大会のセーブだけ消す。図鑑・解放した参加者・遊んだ記録は残る（全部消すのはタイトルの歯車の「すべてのデータを削除」）
       h('div', { class: 'col system-giveup', style: 'gap:4px;margin-top:14px' },
         h('div', null, button(t('system.giveUp'), () => void askGiveUp(close), { kind: 'danger', cls: 'system-giveup-btn' })),
