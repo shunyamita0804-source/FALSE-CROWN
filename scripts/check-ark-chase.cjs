@@ -85,9 +85,11 @@ const fs = require("node:fs");
     for (let i = 0; i < 10; i++) {
       const b = page.locator(".vt-next");
       if (!(await b.isVisible().catch(() => false))) break;
+      if (i) { await page.waitForTimeout(350); await shot(`03-guide-${i}`); }
       await b.tap();
       await page.waitForTimeout(250);
     }
+    if (process.env.GUIDEONLY) { await browser.close(); return; }
     await page.waitForFunction(() => window.__fc.G.state.match?.state?.phase === "explore", null, { timeout: 30000 });
     await page.waitForFunction(() => !window.__fc.G.heroBusy && window.__fc.field().viewReady(), null, { timeout: 15000 });
     await page.waitForTimeout(800);
@@ -162,8 +164,12 @@ const fs = require("node:fs");
     await page.waitForSelector(".arkc-alarm.lock", { timeout: 6000 }).catch(() => {});
     check("lock is announced to everyone", await page.locator(".arkc-alarm.lock").isVisible().catch(() => false) && /ロックされた/.test(await page.locator(".arkc-alarm.lock").textContent()) && !(await page.evaluate(() => { const s = window.__fc.G.state.match.state, acc = s.players.find((id) => s.p[id].role === "accomplice"); return document.querySelector(".arkc-alarm.lock").textContent.includes(window.__fc.G.state.actors[acc]?.name ?? "@@"); })), await page.evaluate(() => JSON.stringify(window.__fc.G.state.match.state.events.slice(-3))));
     await shot("06-lock-notice");
-    // 上の顔の列・右上の地図（押すと全体）
-    check("roster shows every player's face", (await page.locator(".arkc-roster-face").count()) === 11);
+    // 顔のアイコン（1 つ。押すと 11 人が 2 段、12-23）・右上の地図（押すと全体）。くわしくは check-ark-gadgets.cjs
+    await page.locator('[data-testid="arkc-people"]').tap();
+    await page.waitForTimeout(300);
+    check("people icon opens every player's face", (await page.locator(".arkc-faces [data-face]").count()) === 11);
+    await page.locator('[data-testid="arkc-people"]').tap();
+    await page.waitForTimeout(300);
     check("minimap is shown top-right", await page.locator('[data-testid="arkc-minimap"]').isVisible());
     await page.locator('[data-testid="arkc-minimap"]').tap();
     await page.locator('[data-testid="arkc-fullmap"]').waitFor({ state: "visible", timeout: 3000 }).catch(() => {});
@@ -188,6 +194,8 @@ const fs = require("node:fs");
     const target = await page.evaluate(() => {
       const { G } = window.__fc, s = G.state.match.state;
       s.p.hero.readyAt = 0;
+      // NPC がワクチンや試作抗体で守られていると、感染は正しく防がれてしまう
+      for (const id of s.players) { s.p[id].shieldUntil = 0; s.p[id].immuneUntil = 0; }
       const t = s.players.find((id) => id !== "hero" && s.p[id].alive && s.p[id].role === "citizen");
       return t;
     });
@@ -233,7 +241,7 @@ const fs = require("node:fs");
       const s = window.__fc.G.state.match.state, A = window.__arkc;
       s.p.hero.role = "citizen";
       const k = s.players.find((id) => id !== "hero" && s.p[id].role === "killer" && s.p[id].alive);
-      s.p[k].pos = { ...s.p.hero.pos }; s.p[k].readyAt = 0; s.p.hero.shieldUntil = 0; s.p.hero.hiddenUntil = 0;
+      s.p[k].pos = { ...s.p.hero.pos }; s.p[k].readyAt = 0; s.p.hero.shieldUntil = 0; s.p.hero.immuneUntil = 0; s.p.hero.hiddenUntil = 0;
       A.arkcAct(s, k, { t: "infect", target: "hero" });
     });
     await page.waitForTimeout(1200);
@@ -250,8 +258,26 @@ const fs = require("node:fs");
     // 結果まで早送り
     await page.locator(".arkc-ghost-skip").tap();
     await page.getByRole("button", { name: "早送りする", exact: true }).tap();
-    await page.waitForFunction(() => window.__fc.G.state.match?.state?.phase === "done" || window.__fc.G.state.phase !== "main", null, { timeout: 20000 });
-    await page.waitForTimeout(2500);
+    // 早送りは第 1 ゲームの結果まで。真相の開示を見て、第 2 ゲームへ（全員復活・役職の引き直し）
+    await page.waitForFunction(() => window.__fc.G.state.match?.state?.phase === "interval", null, { timeout: 20000 });
+    check("skipping stops at the end of game 1", await page.evaluate(() => window.__fc.G.state.match.state.past.length === 1));
+    const reveal = page.locator('[data-testid="arkc-reveal"]');
+    await reveal.waitFor({ state: "visible", timeout: 8000 });
+    for (let i = 0; i < 80; i++) {
+      const go = page.getByRole("button", { name: /^(第2ゲームへ|希望せずランダムで参加|第2ゲームを始める)$/ }).first();
+      if (await go.isVisible().catch(() => false)) await go.tap();
+      else if (await reveal.isVisible().catch(() => false)) await page.touchscreen.tap(430, 200);
+      if (await page.evaluate(() => window.__fc.G.state.match.state.game === 2 && window.__fc.G.state.match.state.phase === "explore")) break;
+      await page.waitForTimeout(300);
+    }
+    await page.waitForTimeout(1200);
+    await shot("08b-game2");
+    check("game 2 starts with everyone back", await page.evaluate(() => { const s = window.__fc.G.state.match.state; return s.game === 2 && s.phase === "explore" && s.players.every((id) => s.p[id].alive); }));
+    check("the ghost panel is gone in game 2", !(await page.locator(".arkc-ghost-face").first().isVisible().catch(() => false)));
+    await page.evaluate(() => { const s = window.__fc.G.state.match.state; s.round = 3; s.phaseAt = s.t - 180000 + 400; });
+    await page.waitForFunction(() => window.__fc.G.state.match?.state?.phase === "done", null, { timeout: 20000 });
+    await reveal.waitFor({ state: "visible", timeout: 8000 }).catch(() => {});
+    for (let i = 0; i < 80 && (await reveal.isVisible().catch(() => false)); i++) { await page.touchscreen.tap(430, 200); await page.waitForTimeout(300); }
     for (let i = 0; i < 20; i++) {
       if (await page.locator('[data-testid="arkc-result"]').isVisible().catch(() => false)) break;
       const b = page.getByRole("button", { name: /^(次へ|OK|閉じる|結果を見る)$/ }).first();

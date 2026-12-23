@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyRescue, autoRescue, currentHolder, declineRescue, forgoRescue, heldCount, issueMedal, medals, npcAcceptsRescue, npcChooseRescue, promiseRescue, provisional, rescueCandidates, rescueError, resolveNpcRescue, startRescueDay, swapVictim } from '../src/core/rescue';
+import { applyRescue, autoRescue, currentHolder, declineRescue, forgoRescue, holdsRescue, issueMedal, medals, npcAcceptsRescue, npcChooseRescue, promiseRescue, provisional, rescueCandidates, rescueError, resolveNpcRescue, startRescueDay, swapVictim } from '../src/core/rescue';
 import { aliveIds, rel } from '../src/core/state';
 import { applyMainResult, eliminate, endDay } from '../src/core/tournament';
 import type { GameState } from '../src/core/types';
@@ -50,12 +50,12 @@ describe('救いの鍵（v11）', () => {
       const swapped = applyRescue(s, holder, target);
       expect(swapped).toBe(lowestLiving);
       expect(s.actors[target].house).toBe('living');
-      expect(s.actors[swapped].house).toBe('prison');
+      expect(s.actors[swapped!].house).toBe('prison');
       expect(s.actors[holder].house).toBe('living');
       expect(houses(s)).toEqual(before);
       expect(houses(s).prison).toBe(scheduleFor(day).prison);
       for (const p of aliveIds(s)) expect(s.actors[p].pieces).toBe(pieces[p]);
-      expect(heldCount(s, holder)).toBe(0);
+      expect(holdsRescue(s, holder)).toBe(false);
       expect(d.done).toBe(true);
     }
   });
@@ -74,92 +74,37 @@ describe('救いの鍵（v11）', () => {
     expect(houses(s).prison).toBe(4);
   });
 
-  it('使わなければ配属は順位のまま、救いの鍵は持ち越して次の日に使える', () => {
+  it('使わなければ配属は順位のまま、救いの鍵はその場で失効する（次の日には使えない）', () => {
     const s = ranked(1);
     const d = startRescueDay(s)!;
     const holder = d.order[0];
     const snap = aliveIds(s).map((p) => s.actors[p].house);
+    expect(holdsRescue(s, holder)).toBe(true);
     forgoRescue(s, holder);
     expect(d.done).toBe(true);
     expect(aliveIds(s).map((p) => s.actors[p].house)).toEqual(snap);
     expect(rescueCandidates(s, holder)).toEqual([]);
-    expect(heldCount(s, holder)).toBe(1);
-    // 次の日：別の人が 1 位。持ち越した人は 1 位の後に決める
+    expect(holdsRescue(s, holder)).toBe(false);
+    expect(medals(s)[0].status).toBe('expired');
+    // 次の日：決めるのは、その日の 1 位だけ
     endDay(s);
     const alive = aliveIds(s);
     const other = alive.find((p) => p !== holder)!;
-    const order = [other, ...alive.filter((p) => p !== other && p !== holder).slice(0, 3), holder, ...alive.filter((p) => p !== other && p !== holder).slice(3)];
-    applyMainResult(s, order, {});
-    const d2 = startRescueDay(s)!;
-    expect(d2.order).toEqual([other, holder]);
-    expect(currentHolder(s)).toBe(other);
-    forgoRescue(s, other);
-    expect(currentHolder(s)).toBe(holder);
-    const target = rescueCandidates(s, holder)[0];
-    applyRescue(s, holder, target);
-    expect(medals(s).find((m) => m.day === 1)).toMatchObject({ status: 'used', usedDay: 2, target });
-    expect(heldCount(s, other)).toBe(1);
+    applyMainResult(s, [other, holder, ...alive.filter((p) => p !== other && p !== holder)], {});
+    expect(startRescueDay(s)!.order).toEqual([other]);
   });
 
-  it('同じ日に 2 人が使う：順位の高い人から。救われた人は戻されず、代わりに送られた人は後の人が救える', () => {
-    const s = ranked(1);
-    // 主人公が DAY1 に得た救いの鍵を持っている状態にする（NPC の 1 位が今日の 1 枚目）
-    const ids = aliveIds(s);
-    medals(s).push({ day: 0, holder: 'hero', status: 'held' });
-    const order: CharId[] = [ids.find((p) => p !== 'hero')!, ...ids.filter((p) => p !== 'hero').slice(1, 5), 'hero', ...ids.filter((p) => p !== 'hero').slice(5)];
-    applyMainResult(s, order, {});
+  it('持ち越せた頃のセーブに残っている救いの鍵は、次の結果発表で失効する', () => {
+    const s = ranked(2);
+    const hero = 'hero' as CharId;
+    medals(s).push({ day: 1, holder: hero, status: 'held' });
+    applyMainResult(s, [NPC_IDS[0], ...aliveIds(s).filter((p) => p !== NPC_IDS[0])], {});
     const d = startRescueDay(s)!;
-    const npc = order[0];
-    expect(d.order).toEqual([npc, 'hero']);
-    // 主人公は NPC が決めるまで使えない
-    const prison0 = provisional(s).prison;
-    expect(rescueError(s, 'hero', prison0[0])).not.toBeNull();
-    // NPC が奈落棟の 1 人を救う：生活棟の最下位（8 位）が代わりに奈落棟へ
-    const lowest = provisional(s).lowestLiving!;
-    expect(applyRescue(s, npc, prison0[0])).toBe(lowest);
-    // 主人公の番：救われた人は候補に出ない。代わりに送られた人は救える
-    expect(currentHolder(s)).toBe('hero');
-    const cands = rescueCandidates(s, 'hero');
-    expect(cands).toContain(lowest);
-    expect(cands).not.toContain(prison0[0]);
-    // 次に送られるのは、救われた人を除いた生活棟の最下位（7 位）
-    const next = order[6];
-    expect(swapVictim(s)).toBe(next);
-    expect(applyRescue(s, 'hero', lowest)).toBe(next);
-    expect(s.actors[prison0[0]].house).toBe('living');
-    expect(s.actors[lowest].house).toBe('living');
-    expect(s.actors[next].house).toBe('prison');
-    expect(houses(s).prison).toBe(4);
-    expect(d.uses.map((u) => u.holder)).toEqual([npc, 'hero']);
-    expect(d.done).toBe(true);
+    expect(d.order).toEqual([NPC_IDS[0]]);
+    expect(medals(s).find((m) => m.day === 1)!.status).toBe('expired');
   });
 
-  it('生活棟の最下位が持ち主自身なら、使うと自分が奈落棟へ行く（NPC はそうは使わない）', () => {
-    const s = ranked(1);
-    const ids = aliveIds(s).filter((p) => p !== 'hero');
-    medals(s).push({ day: 0, holder: 'hero', status: 'held' });
-    applyMainResult(s, [...ids.slice(0, 7), 'hero', ...ids.slice(7)], {});
-    const d = startRescueDay(s)!;
-    forgoRescue(s, d.order[0]);
-    expect(currentHolder(s)).toBe('hero');
-    expect(swapVictim(s)).toBe('hero');
-    const t = rescueCandidates(s, 'hero')[0];
-    applyRescue(s, 'hero', t);
-    expect(s.actors.hero.house).toBe('prison');
-    expect(s.actors[t].house).toBe('living');
-    // NPC の場合
-    const s2 = ranked(1);
-    const n = NPC_IDS[3];
-    medals(s2).push({ day: 0, holder: n, status: 'held' });
-    const rest = aliveIds(s2).filter((p) => p !== n);
-    applyMainResult(s2, [...rest.slice(0, 7), n, ...rest.slice(7)], {});
-    startRescueDay(s2);
-    forgoRescue(s2, currentHolder(s2)!);
-    for (const p of aliveIds(s2)) bond(s2, n, p);
-    expect(npcChooseRescue(s2, n)).toBeNull();
-  });
-
-  it('DAY 9 の後は残った救いの鍵が失効し、DAY 10 には使えない', () => {
+  it('DAY 9 でも、使わなかった救いの鍵はその場で失効する', () => {
     const s = ranked(9);
     const d = startRescueDay(s)!;
     forgoRescue(s, d.order[0]);
@@ -208,7 +153,7 @@ describe('救いの鍵（v11）', () => {
     expect(s2.actors.hero.house).toBe('prison');
     expect(d2.declined[NPC_IDS[0]]).toContain('hero');
     expect(d2.uses).toEqual([]);
-    expect(heldCount(s2, NPC_IDS[0])).toBe(1);
+    expect(holdsRescue(s2, NPC_IDS[0])).toBe(false);
     const s3 = ranked(1, [...NPC_IDS, 'hero']);
     startRescueDay(s3);
     bond(s3, NPC_IDS[0], 'hero');
@@ -224,7 +169,7 @@ describe('救いの鍵（v11）', () => {
     const { prison } = provisional(s);
     const swapped = applyRescue(s, holder, prison[0]);
     expect(rel(s, prison[0], holder).debt).toBeGreaterThanOrEqual(30);
-    expect(rel(s, swapped, holder).hostility).toBeGreaterThanOrEqual(25);
+    expect(rel(s, swapped!, holder).hostility).toBeGreaterThanOrEqual(25);
     expect(s.facts.some((f) => f.type === 'rescue')).toBe(true);
     expect(s.board.some((b) => b.text.includes('救いの鍵'))).toBe(true);
   });

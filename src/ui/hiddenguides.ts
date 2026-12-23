@@ -25,7 +25,7 @@ function h01Guide(): Guide {
     pages: [
       { title: t('tut.h01.t1'), text: t('tut.h01.p1'), figure: () => h('div', { class: 'tg-row' }, safe ? h('img', { class: 'hd-safe tg', src: safe, alt: '', draggable: false }) : null, slots(['?', '?', '?', '?', '?', '?'])) },
       { title: t('tut.h01.t2'), text: t('tut.h01.p2'), figure: () => h('div', { class: 'tg-row' }, clueList(clues), h('span', { class: 'dq-arrow' }, '▶'), slots(['3', '1', '2'])) },
-      { title: t('tut.h01.t3'), text: t('tut.h01.p3'), figure: () => facts([['5', t('tut.h01.f1')], ['3', t('tut.h01.f2')]]) },
+      { title: t('tut.h01.t3'), text: t('tut.h01.p3'), figure: () => facts([['5', t('tut.h01.f1')], ['5', t('tut.h01.f2')]]) },
     ],
     practice: {
       text: t('tut.h01.practice'),
