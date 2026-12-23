@@ -201,6 +201,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     key: () => `cin:${st().qi}:${prep() ? 'prep' : planning() ? 'plan' : 'break'}`,
     // 準備の間はまだくじを引いていない人がいるので、チームでは分けない（引くたびに全員の位置が変わらないように）
     teamOf: (id) => (prep() ? undefined : team(id)),
+    start: () => planning(),
     speed: (id) => npcSpeed(id),
     free: (id) => !inQuestion() && id !== coming && (plan.get(id) ?? (team(id) ? 'done' : 'idle')) !== 'going' && plan.get(id) !== 'drawing' && plan.get(id) !== 'back' && (s.actors[id].busyUntil ?? 0) <= s.simTime,
   });
@@ -2621,6 +2622,8 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       const S = st();
       const n = S.qi + 1, more = n < topicCount(S);
       const pair = (now: string, next: string) => t('cin.title.pair', { now, next });
+      // 開示を見せ終えるまでは、段が進んでいても「開示中のラウンド」を出す
+      if (S.show) return pair(t(S.show.stage >= STAGES ? 'cin.title.last' : 'cin.title.now', { n, st: S.show.stage }), t('cin.title.nextShow'));
       if (phase() === 'answer') {
         const now = t(S.stage >= STAGES ? 'cin.title.last' : 'cin.title.now', { n, st: S.stage });
         const done = !!heroTeam() && heroTeam()!.status !== 'solving';

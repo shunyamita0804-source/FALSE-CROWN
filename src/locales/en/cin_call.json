@@ -149,5 +149,12 @@
   "cin.rv.midOver": "The others were so close",
   "cin.rv.fin.good": "We nailed the last one",
   "cin.rv.fin.mid": "Glad we got one at the end",
-  "cin.rv.fin.none": "We couldn't finish it"
+  "cin.rv.fin.none": "We couldn't finish it",
+  "chat.teamStart.q": "How do the four of us play this?",
+  "chat.teamStart.warm": "Let's put every idea on the table",
+  "chat.teamStart.cold": "Let's see the topic first",
+  "chat.otherStart.q": "Team {team} looks tough",
+  "chat.otherStart.warm": "So does yours. Good luck to us both",
+  "chat.otherStart.cold": "Who knows. We'll find out soon",
+  "cin.title.nextShow": "Next: reveal"
 }

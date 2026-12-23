@@ -127,7 +127,7 @@ body .cnf .cnf-presets .btn { min-height: 60px; padding: 0 14px; font-size: 0.86
 .cnf-log-none { color: var(--ivory-dim); text-align: center; padding: 12px; }
 .cnf-sp-chat { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 14px; background: rgba(6,8,18,0.7); border: 1px solid rgba(216,178,90,0.25); }
 .cnf-sp-chat .cin-msg.split .cin-bub { box-shadow: none; outline: 0; }
-.cnf-sp-ctl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex-shrink: 0; } body .cnf .cnf-sp-ctl .btn { min-height: 76px; padding: 0 8px; font-size: 1em; }
+.cnf-sp-ctl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex-shrink: 0; } body .cnf .cnf-sp-ctl .btn { min-height: 76px; padding: 0 8px; font-size: 1em; } body .cnf .cnf-sp-ctl .btn:only-child { grid-column: 1 / -1; }
 .cnf-sp-wait { grid-column: 1 / -1; text-align: center; padding: 8px; color: var(--ivory-dim); } .cnf-sp-wait.you { color: var(--gold2); font-weight: 700; padding: 0; }
 .cnf-res { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; background: radial-gradient(ellipse at 50% 40%, rgba(26,22,44,0.98), rgba(5,6,14,0.99) 75%); animation: cnf-up 0.3s ease 1; }
 .cnf-res-cs { display: flex; gap: 22px; justify-content: center; }
@@ -157,3 +157,8 @@ body .cnf .cnf-presets .btn { min-height: 60px; padding: 0 14px; font-size: 0.86
 .cnf-rk .tm { color: var(--gold2); font-weight: 700; text-align: center; } .cnf-rk .g { text-align: right; color: #9be8a8; font-size: 0.92em; } .cnf-rk .p { text-align: right; font-size: 1.5em; font-variant-numeric: tabular-nums; } .cnf-rk .d { text-align: right; font-size: 0.95em; color: var(--ivory-dim); } .cnf-rk .d.up { color: #9be8a8; } .cnf-rk .d.down { color: #ff9aa6; }
 .cnf-an.last .cnf-rk.first { box-shadow: 0 0 26px rgba(240,216,144,0.5); }
 @media (prefers-reduced-motion: reduce) { .cnf *, .cnf-frame { animation-duration: 0.01s !important; } }
+
+/* 相談の画面の右上「案」：答えの言葉は全部読めるように、1 段目に言葉・2 段目に賛成の数（2026-12-23 見切れの点検：4 文字でも「ろう…」になっていた） */
+.cin-candbox .cin-crows .cin-crow { flex-direction: column; align-items: stretch; gap: 1px; padding: 5px 10px; flex-shrink: 0; }
+.cin-candbox .cin-crow > b { white-space: normal; overflow: visible; overflow-wrap: anywhere; line-height: 1.25; }
+.cin-candbox .cin-crow-n { flex-wrap: wrap; row-gap: 0; }

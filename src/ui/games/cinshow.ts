@@ -88,19 +88,21 @@ export const laneCls = (l: number) => `lc${l}`;
 export function laneBoard(st: CinState, mine: TeamId | undefined, cls = '', text = false): HTMLElement {
   const lanes = cinView(st, 'spectator').lanes;
   const over = st.phase === 'reveal' || st.phase === 'break' || st.phase === 'done';
+  // 締切の直後は、段がもう次へ進んでいる。開示を見せ終えるまでは、開示するラウンドの○×を自分のチームも含めて伏せる
+  const veil = st.show ? st.show.stage : st.stage;
   const rows = (['A', 'B', 'C'] as TeamId[]).map((tm) => {
     const team = st.teams.find((x) => x.id === tm);
     const own = tm === mine;
     // 回答済み：解き終えたか、このラウンドの回答を済ませた（ほかのチームの○×は答え合わせまで伏せる）
-    const sent = !!team && (team.status !== 'solving' || team.sent === st.stage);
+    const sent = !!team && (team.status !== 'solving' || team.sent === veil);
     const cells = Array.from({ length: LANES }, (_, l) => {
       const x = team?.lanes?.[l];
       const done = x && x.status !== 'solving';
       // ほかのチームも○×は回答のたびに見せる（othersMarks。答えの言葉は出さない。2026-12-11 本人「他のチームの○×がつかない」）
       // 会場では、ほかのチームの○×は開示（ui/games/cinflow.ts）まで「回答済み」。開示の前に壁で分かってしまわないように（2026-12-23）
-      const early = !!st.staged && !over && !own && !!team?.adopted.some((a) => a.lane === l && a.stage === st.stage);
-      const marks = own || over || (othersMarks() && !early);
-      const k = !x ? '' : done && marks ? (x.status === 'solved' ? 'ok' : 'ng') : own && x.pick ? 'pick' : own && x.miss?.length ? 'retry' : !own && marks && x.miss?.length ? 'oretry' : sent ? 'sent' : '';
+      const early = !!st.staged && !over && (!own || !!st.show) && !!team?.adopted.some((a) => a.lane === l && a.stage === veil);
+      const marks = (own && !early) || over || (othersMarks() && !early);
+      const k = !x ? '' : done && marks ? (x.status === 'solved' ? 'ok' : 'ng') : own && x.pick ? 'pick' : own && !early && x.miss?.length ? 'retry' : !own && marks && x.miss?.length ? 'oretry' : sent || early ? 'sent' : '';
       const ans = own ? [...(team?.adopted ?? [])].reverse().find((a) => a.lane === l)?.text ?? null : null;
       const label = k === 'ok' ? (text ? (own ? t('cin.board.mineOk', { text: ans ?? '', n: x!.pts }) : t('cin.board.ok', { n: x!.pts })) : t('cin.board.pts', { n: x!.pts }))
         : k === 'ng' ? (text ? (own ? t('cin.board.mineNg', { text: ans ?? t('cin.noAnswer') }) : t('cin.board.ng')) : '')
