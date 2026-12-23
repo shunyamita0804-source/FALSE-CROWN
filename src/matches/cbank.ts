@@ -17,7 +17,7 @@ import { deskPay } from '../core/desk';
 import { Rng, type RngState } from '../core/rng';
 import type { GameState } from '../core/types';
 import { t } from '../i18n/i18n';
-import type { AiCtx, MatchEngine, StageInfo } from './types';
+import { skill, type AiCtx, type MatchEngine, type StageInfo } from './types';
 import DATA from '../data/cbank.json';
 
 export const CBANK_ID = 'cbank';
@@ -370,11 +370,13 @@ function learn(s: CbankState, i: CharId, e: CbankRec, missIn: number): void {
 // ---------- NPC の考え（自分の view から） ----------
 function plan(v: CbankView, ctx: AiCtx): CbankMove {
   const T = traits(ctx.self), m = v.mind!, R = () => ctx.rng.next(), sway = 0.6 + ctx.noise * 0.8;
+  // 戦略の高い人ほど、自分がどれだけ疑われているかを考えに入れて、危ない時に手を出さない
+  const care = 0.64 + 0.6 * skill(ctx.stats.strategy);
   if (v.bcount === null && v.bank >= A.deskCost + 1 && ctx.pieces >= A.deskCost + 1 && T.suspicion >= 7 && v.log.length >= 7 && R() < N.deskAsk) return { t: 'desk' };
   // 消えた分を取った人がいるのに、自分は貯めただけ＝いまのままだと下の3人に入りそう
   const danger = !m.stole && v.opens.some((o) => o.gone > 0) ? 1 : 0, heat = m.heat + (R() - 0.5) * 14 * sway;
   let want = Math.min(m.est, 500) * N.potPull + N.nature * ((T.greed - 5) * 3 + (T.scheming - 5) * 3.2 - (T.honesty - 5) * 3.4 + (T.risk - 5) * 2.4)
-    + danger * (16 + T.ambition) - Math.max(0, heat - 26) * N.fear + (R() - 0.5) * 38 + N.byLap[Math.min(v.round, N.byLap.length) - 1][Math.min(v.lap, 3) - 1];
+    + danger * (16 + T.ambition) - Math.max(0, heat - 26) * N.fear * care + (R() - 0.5) * 38 + N.byLap[Math.min(v.round, N.byLap.length) - 1][Math.min(v.lap, 3) - 1];
   if (m.stole) want -= 16;            // 一度うまくいったら、少し様子を見る
   if (m.est < 80) want -= 40;
   // 同盟の相手がいる間は盗みにくい。真同盟の相手がいる間は盗まない
@@ -391,7 +393,9 @@ function plan(v: CbankView, ctx: AiCtx): CbankMove {
 }
 function vote(v: CbankView, ctx: AiCtx): CbankMove {
   const x = v.cur!, T = traits(ctx.self), m = v.mind!, lose = (costOf(m.est) * multOf(v.round)) / v.alive.length;   // 自分の分け前がどれだけ減りそうか
-  let n = (m.susp[x] ?? 0) + (m.saw ? N.tell : 0) + (m.late ? N.late / (1 + m.bluffed * 1.5) : 0) + (T.suspicion - 5) * 1.6 - lose * 0.07 * (T.rational / 7) - (m.like[x] ?? 0) * 8
+  // 観察の高い人ほど、出がけの様子や戻りの遅さを重く見る
+  const eye = 0.64 + 0.6 * skill(ctx.stats.observation);
+  let n = (m.susp[x] ?? 0) + (m.saw ? N.tell * eye : 0) + (m.late ? (N.late * eye) / (1 + m.bluffed * 1.5) : 0) + (T.suspicion - 5) * 1.6 - lose * 0.07 * (T.rational / 7) - (m.like[x] ?? 0) * 8
     + (ctx.rng.next() - 0.5) * 16 * (0.6 + ctx.noise * 0.8);
   if (m.est < 60) n -= 26;
   if (m.justWatched) n -= 9;
