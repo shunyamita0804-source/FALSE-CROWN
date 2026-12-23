@@ -68,3 +68,15 @@
 .arkc-rv-role.open h1 {margin:4px 0 12px;font-size:76px;color:var(--role);}
 .arkc-rv-role.open p {margin:0 0 14px;font-size:24px;line-height:1.5;}
 @media (prefers-reduced-motion:reduce) {.arkc-rv * {animation-duration:.01s !important;animation-delay:0s !important;}}
+
+/* 役職の希望（受付の後と、第 2 ゲームの前）：絵の右に目的とボタンを置き、縦の短い画面でも送らずに全部見せる */
+.ark2-choice .panel.arkc-wish {width:min(1150px,100%);max-height:none;padding:22px 30px;box-sizing:border-box;}
+.arkc-wish h2 {margin:0 0 6px;}
+.arkc-wish > p {margin:0 0 12px;font-size:20px;}
+.arkc-wish > p.dim {margin:12px 0;font-size:18px;}
+.arkc-wish .ark2-choice-options {display:grid;grid-template-columns:repeat(3,1fr);gap:18px;}
+.arkc-wish-one {display:grid;grid-template-columns:118px 1fr;gap:14px;min-width:0;}
+.arkc-wish-one .ark2-role-card {width:118px;}
+.arkc-wish-one > div:last-child {display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-width:0;}
+.ark2-choice .arkc-wish-one small {font-size:19px;line-height:1.45;color:#dfe6f2;}
+.arkc-rv-wish .arkc-wish h2 {display:none;}

@@ -28,7 +28,7 @@ export function arkDrawSeenSurfaces(g:CanvasRenderingContext2D,s:Ark2State):void
  // 壁の角の柱：まわりの床のどれかが見えていれば丸ごと見せる（視界の線で半分に切れて、つなぎ目が途切れて見えた。2026-12-22 本人）
  const hero=s.p.hero?.pos,half=ARK_WALL.post/2;
  if(hero&&!s.p.hero?.transit)for(const p of arkWallPlan().posts){
-  const px=p.x/64,py=p.y/64;if(p.cap||Math.hypot(px-.5-hero.x,py-.5-hero.y)>8.5)continue;
+  const px=p.x/64,py=p.y/64;if(p.cap||Math.hypot(px-.5-hero.x,py-.5-hero.y)>artSight()-.5)continue; // 停電・霧の間は柱も近くだけ
   if([[-1,-1],[0,-1],[-1,0],[0,0]].some(([dx,dy])=>ark2Ground({x:px+dx,y:py+dy})&&ark2Sight(hero,{x:px+dx,y:py+dy},9)))
    g.fillRect((p.x-half)/4,(p.y+half-ARK_WALL.post-ARK_WALL.postFace-(p.rise??0))/4,(ARK_WALL.post+4)/4,(ARK_WALL.post+ARK_WALL.postFace+(p.rise??0)+2)/4);
  }

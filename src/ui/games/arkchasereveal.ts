@@ -138,15 +138,17 @@ export async function arkcFinale(s: ArkcState, name: (id: CharId) => string): Pr
 
 /** 役職の希望（受付と、ゲームの間で同じ形）。希望した時点でメダル 1 枚 */
 export function arkcWishBody(have: number, select: (role?: ArkcRole) => void): HTMLElement {
-  return h("div", { class: "panel" },
+  return h("div", { class: "panel arkc-wish" },
     h("h2", null, "非公開の役職希望"),
     h("p", null, "メダル1枚。希望を出した時点で払います（外れても戻りません）。定員を超えたら抽選、外れたら残りの役職へランダム。"),
     h("div", { class: "ark2-choice-options" },
       (["killer", "accomplice", "knight"] as ArkcRole[]).map((role) =>
-        h("div", { class: "col", style: "align-items:center;gap:10px;max-width:230px" },
+        h("div", { class: "arkc-wish-one" },
           arkcRoleCard(role, true),
-          h("small", null, ARKC_ROLE[role].goal),
-          button(`${ARKC_ROLE[role].name}を希望`, () => select(role), { disabled: have < 1 }),
+          h("div", null,
+            h("small", null, ARKC_ROLE[role].goal),
+            button(`${ARKC_ROLE[role].name}を希望`, () => select(role), { disabled: have < 1 }),
+          ),
         ),
       ),
     ),

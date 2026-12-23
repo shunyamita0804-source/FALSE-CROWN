@@ -22,24 +22,22 @@ const fs = require("node:fs");
     const b = page.getByRole("button", { name: /^パンデミック・アーク新/ });
     await b.waitFor({ state: "attached", timeout: 10000 });
     await b.tap();
-    await page.waitForFunction(() => window.__fc?.G?.state?.match?.id === "ark", null, { timeout: 30000 });
     // 受付・役職・説明は check-ark-chase.cjs が見るので、ここは飛ばして会場へ
-    for (let i = 0; i < 300; i++) {
-      if (await page.evaluate(() => window.__fc.G.hall && window.__fc.G.state.phase === "rules").catch(() => false)) break;
-      for (const sel of [".vt-skipall", ".dlg-box"]) { const e = page.locator(sel).first(); if (await e.isVisible().catch(() => false)) await e.tap().catch(() => {}); }
+    const step = async () => {
+      for (const sel of [".vt-skipall", ".vt-next", ".dlg-box"]) { const e = page.locator(sel).first(); if (await e.isVisible().catch(() => false)) await e.tap({ timeout: 800 }).catch(() => {}); }
+      const b = page.getByRole("button", { name: /^(次へ|OK|閉じる|始める|はじめる|ルールを確認した)$/ }).first();
+      if (await b.isVisible().catch(() => false)) await b.tap({ timeout: 800 }).catch(() => {});
       await ms(100);
-    }
+    };
+    for (let i = 0; i < 300; i++) { if (await page.evaluate(() => !!window.__fc.G.hall && window.__fc.G.state.match?.id === "ark" && window.__fc.G.state.phase === "rules").catch(() => false)) break; await step(); }
     await page.evaluate(() => {
       const G = window.__fc.G, gs = G.state;
-      for (const id of gs.match.players) { gs.flags[`arkTablet:${gs.day}:${id}`] = true; const a = gs.actors[id]; a.path = []; a.route = []; a.step = undefined; a.goal = undefined; a.seat = undefined; a.pos = { room: "main_arena", x: 5 + (gs.match.players.indexOf(id) % 6) * 2, y: 10, dir: "up" }; }
+      for (const id of gs.match.players) { gs.flags[`arkTablet:${gs.day}:${id}`] = true; const a = gs.actors[id]; a.path = []; a.route = []; a.step = undefined; a.goal = undefined; a.seat = undefined; a.pos = { room: id === "hero" ? "reception" : "main_arena", x: 5 + (gs.match.players.indexOf(id) % 6) * 2, y: 10, dir: "up" }; }
       gs.flags[`arkRole:${gs.day}`] = true;
     });
-    for (let i = 0; i < 200; i++) {
-      if (await page.evaluate(() => window.__fc.G.state.match?.state?.phase === "explore").catch(() => false)) break;
-      const e = page.locator(".vt-skipall, .vt-next").first();
-      if (await e.isVisible().catch(() => false)) await e.tap().catch(() => {});
-      await ms(150);
-    }
+    // 主人公は受付室から本物の扉で戻る
+    await page.evaluate(() => { const { G, rooms } = window.__fc, d = rooms.reception.doors.find((x) => x.id === "to_hall"), a = G.state.actors.hero; a.pos = { room: "reception", ...d.tiles[0], dir: d.dir }; G.interact({ kind: "door", door: d }); });
+    for (let i = 0; i < 250; i++) { if (await page.evaluate(() => window.__fc.G.state.match?.state?.phase === "explore").catch(() => false)) break; await step(); }
     await page.waitForFunction(() => !window.__fc.G.heroBusy && window.__fc.field().viewReady(), null, { timeout: 15000 });
     await ms(900);
   };
@@ -50,7 +48,7 @@ const fs = require("node:fs");
     s.locks = []; s.sealed = []; s.used = {}; s.bellRound = 0; s.cleanUntil = s.mistUntil = s.darkUntil = 0; s.aims = []; s.phaseAt = s.t - 20000; if (!o.keep) s.bodies = [];
     const roles = ["killer", "killer", "accomplice", "knight"];
     if (roles.includes(o.role)) roles.splice(roles.indexOf(o.role), 1);
-    const h = s.p.hero; h.role = o.role; h.alive = true; h.hiddenUntil = 0; h.hideReadyAt = 0; h.using = undefined; h.tellReadyAt = 0; h.aimReadyAt = 0; h.readyAt = 0; h.knows = []; h.reads = {}; h.stunUntil = 0; h.nextStamp = 0;
+    const h = s.p.hero; h.role = o.role; h.alive = true; h.hiddenUntil = 0; h.hideReadyAt = 0; h.using = undefined; h.tellReadyAt = 0; h.aimReadyAt = 0; h.readyAt = 0; h.knows = []; h.reads = {}; h.stunUntil = 0; h.nextStamp = 0; h.passageReadyAt = 0; h.transit = undefined;
     ids.forEach((id, i) => { const p = s.p[id]; p.alive = true; p.role = roles[i] ?? "citizen"; p.hiddenUntil = 0; p.knows = []; p.using = undefined; p.nextThink = s.t + 1e9; p.shieldUntil = 0; p.goal = undefined; put(id, { x: 6 + (i % 4) * 2, y: 20 + Math.floor(i / 4) * 2 }); });
     for (const id of s.players) if (s.p[id].role === "killer") s.p[id].knows = s.players.filter((x) => x !== id && s.p[x].role === "killer");
     put("hero", o.at);
@@ -59,7 +57,7 @@ const fs = require("node:fs");
   }, o);
   const S = (f, a) => page.evaluate(f, a);
   const btn = (k) => page.locator(`.arkc-act[data-act="${k}"]`);
-  const press = async (loc) => { const b = await loc.boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); };
+  const press = async (loc) => { await loc.waitFor({ state: "visible", timeout: 4000 }); const b = await loc.boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); };
   try {
     await enter();
     const G = await S(() => window.__arkc.ARKC_GADGETS);
@@ -71,6 +69,7 @@ const fs = require("node:fs");
         await shot(`p-${g.kind}`);
         const walk = await S((q) => window.__arkc.ark2Floor(q), at);
         check(`${g.kind}: the spot is walkable`, walk);
+        check(`${g.kind}: nobody walks through it`, !(await S((q) => window.__arkc.ark2Floor({ x: q.x, y: q.y - 1 }), at)));
       }
       await S(() => { const s = window.__fc.G.state.match.state; s.used = { radar: s.round }; });
     }
@@ -215,6 +214,8 @@ const fs = require("node:fs");
       for (let i = 0; i < 60; i++) { if (!(await page.locator('[data-testid="arkc-reveal"]').isVisible().catch(() => false))) break; await page.touchscreen.tap(420, 200); await ms(350); }
       for (let i = 0; i < 20; i++) { if (await page.locator('[data-testid="arkc-result"]').isVisible().catch(() => false)) break; const b = page.getByRole("button", { name: /^(次へ|OK|結果を見る)$/ }).first(); if (await b.isVisible().catch(() => false)) await b.tap(); await ms(400); }
       await ms(800); await shot("e9-result");
+      bad = await offscreen(page, ".arkc-score-list .ark2-score-row, .arkc-log-row, .arkc-mine"); check("the whole result is on screen", !bad.length, JSON.stringify(bad));
+      await page.locator(".arkc-game-tabs button").first().tap(); await ms(400); await shot("e9-result1");
       check("the result shows both games", (await page.locator(".arkc-game-tabs button").count()) === 2);
     }
     check("no uncaught browser errors", errors.length === 0, [...new Set(errors)].join(" ; "));

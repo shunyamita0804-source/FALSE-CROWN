@@ -45,7 +45,12 @@ export function renderArkc(v: ArkcView, ui: MatchUi): { main: HTMLElement } {
     points: Object.fromEntries(v.outcome.map((o) => [o.id, { victory: o.victory, survival: o.survival, personal: o.personal, points: o.points }])),
   }];
   const many = games.length > 1;
-  const roleTag = (role: ArkcRole, alive: boolean) => h("small", { class: `arkc-role-tag${alive ? "" : " down"}`, style: `--role:${ARKC_ROLE[role].color}` }, ARKC_ROLE[role].name);
+  /** 1 ゲームの役職と点（倒れた人は薄く） */
+  const roleTag = (g: ArkcGameResult, id: CharId) => {
+    const q = g.roles[id];
+    return q ? h("small", { class: `arkc-role-tag${q.alive ? "" : " down"}`, style: `--role:${ARKC_ROLE[q.role].color}` }, h("b", null, ARKC_ROLE[q.role].name), `${g.points[id]?.points ?? 0}`) : null;
+  };
+  const me = v.outcome.find((o) => o.id === "hero");
   const page = (g: ArkcGameResult) => {
     const white = g.winner === "white", roleOf = (id: CharId) => g.roles[id]?.role ?? "citizen";
     const rows = g.log.filter((e) => e.kind === "infect" || e.kind === "save");
@@ -62,7 +67,7 @@ export function renderArkc(v: ArkcView, ui: MatchUi): { main: HTMLElement } {
         ? h("div", { class: "arkc-log" }, h("b", null, "記録"), rows.map((e) =>
             h("div", { class: `arkc-log-row ${e.kind}` }, h("small", null, `R${e.round}`),
               e.kind === "infect"
-                ? `${name(e.by)}（${ARKC_ROLE[roleOf(e.by)].name}）が${name(e.target!)}を感染させた${e.area ? ` · ${arkcRoomName(e.area)}` : ""}`
+                ? `${name(e.by)}が${name(e.target!)}を感染${e.area ? ` · ${arkcRoomName(e.area)}` : ""}`
                 : e.by === e.target ? `${name(e.by)}の試作抗体が感染を防いだ` : `${name(e.by)}のワクチンが${name(e.target!)}を守った`)))
         : null,
     );
@@ -80,15 +85,16 @@ export function renderArkc(v: ArkcView, ui: MatchUi): { main: HTMLElement } {
     : null;
   return {
     main: h("div", { class: "ark2-final arkc-final", "data-testid": "arkc-result" },
-      h("div", { class: "arkc-final-left" }, h("small", { class: "arkc-final-kicker" }, "パンデミック・アーク · 真相"), tabs, holder),
+      h("div", { class: "arkc-final-left" }, h("small", { class: "arkc-final-kicker" }, "パンデミック・アーク · 真相"), tabs, holder,
+        me ? h("p", { class: "arkc-mine" }, `あなた ${me.points}点（陣営 ${me.victory}・生存 ${me.survival}・役割 ${me.personal}）`) : null),
       h("div", { class: "ark2-score-list arkc-score-list" },
         v.outcome.map((p, i) =>
           h("div", { class: `ark2-score-row${p.id === "hero" ? " you" : ""}` },
             h("b", null, `${i + 1}`),
             face(p.id),
-            h("span", null, name(p.id), games.map((g) => { const q = g.roles[p.id]; return q ? roleTag(q.role, q.alive) : null; })),
-            h("strong", null, `${p.points} pt`),
-            h("small", null, `${many ? `${games.map((g) => g.points[p.id]?.points ?? 0).join(" + ")}　` : ""}陣営${p.victory} / 生存${p.survival} / 役割${p.personal}`),
+            h("span", null, name(p.id)),
+            h("span", { class: "arkc-tags" }, games.map((g) => roleTag(g, p.id))),
+            h("strong", null, `${p.points}`),
           ),
         ),
       ),

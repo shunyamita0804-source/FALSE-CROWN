@@ -531,6 +531,16 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
           }
           arkDrawSeenSurfaces(g, artState);
           g.globalCompositeOperation = "source-over";
+          // 停電・霧の間は、見える丸の縁をぼかして闇（霧）に溶かす
+          const R = arkcSightOf(s, "hero") * 16;
+          if (R < 9 * 16 && !hero().transit) {
+            const cx = (a.pos.x + 0.5) * 16, cy = (a.pos.y + 0.5) * 16, q = g.createRadialGradient(cx, cy, R * 0.55, cx, cy, R);
+            q.addColorStop(0, "rgba(0,0,0,0)");
+            q.addColorStop(0.6, "rgba(0,0,0,.45)");
+            q.addColorStop(1, "#000");
+            g.fillStyle = q;
+            g.fillRect(cx - R * 3, cy - R * 3, R * 6, R * 6);
+          }
         },
       };
     },
@@ -786,7 +796,9 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const mainSlot = h("div", { class: "arkc-main-slot" });
   let mainBtn: ReturnType<typeof mkBtn> | null = null;
   const actRoot = h("div", { class: "arkc-act-root" }, progressEl, h("div", { class: "arkc-act-row" }, actWrap, gadWrap, mainSlot));
+  const transitEl = h("div", { class: "arkc-transit", hidden: true }, h("b", null, "秘密の通路を移動中"), h("span"), h("i"));
   const actLayer = openLayer(actRoot, { name: "arkcActs", modal: false, pausesClock: false });
+  const transitLayer = openLayer(h("div", { class: "arkc-transit-layer" }, transitEl), { name: "arkcTransit", modal: false, pausesClock: false });
   let actKey = "-", cdMax = 0, cdAt = 0, wasReady = true;
   const syncActs = () => {
     const on = s.phase === "explore" && !ghost();
@@ -829,6 +841,12 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     }
     const p = hero();
     const work = p.locking ? { what: "ロック中", at: p.locking.started, len: ARKC_RULES.lockHold } : p.unlocking ? { what: s.players.filter((x) => arkcP(s, x).unlocking?.door === p.unlocking!.door).length >= 2 ? "解除中" : "解除：もう1人を待っています", at: p.unlocking.started, len: ARKC_RULES.unlockHold } : p.ringing ? { what: "電磁波をためている", at: p.ringing.started, len: ARKC_RULES.bellHold } : p.using ? usingWork(p.using) : p.inspecting ? { what: "調べている（無防備）", at: p.inspecting.started, len: ARKC_RULES.inspect } : null;
+    transitEl.hidden = !p.transit || s.phase !== "explore";
+    if (p.transit) {
+      const to = arkcRoomName(arkcRoomAt(ARK2_PASSAGES[p.transit.route].exits[p.transit.to]) ?? "lounge");
+      (transitEl.children[1] as HTMLElement).textContent = `行き先：${to}`;
+      (transitEl.children[2] as HTMLElement).style.backgroundSize = `${Math.min(100, Math.round(((s.t - p.transit.started) / (p.transit.until - p.transit.started)) * 100))}% 100%, auto`;
+    }
     progressEl.hidden = !on || !work;
     if (work) {
       const r = Math.min(1, (s.t - work.at) / work.len);
@@ -1224,6 +1242,7 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     disposed = true;
     closeLayer(roleLayer);
     closeLayer(actLayer);
+    closeLayer(transitLayer);
     closeLayer(ghostLayer);
     stampHud.dispose();
     hud.dispose();

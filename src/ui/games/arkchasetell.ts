@@ -305,14 +305,20 @@ export function installArkcTell(ctx: ArkcTellCtx): ArkcTell {
     };
     const seen = (id: CharId) => id === "hero" || (arkcP(s, id).alive && arkcVisible(s, "hero", id));
     heads = heads.filter((x) => { if (now < x.until) return true; x.el.remove(); return false; });
-    for (const x of heads) {
+    const boxes: { l: number; r: number; t: number; b: number }[] = [];
+    // 新しい一言から順に置き、前の一言と重なる時は前の方を上へ押し上げる
+    for (const x of [...heads].reverse()) {
       const q = now >= x.from && seen(x.id) ? spot(x.id) : null, c = q && at(q.x, q.y - 152);
       if (now >= x.from && x.se) { if (c) x.se(); x.se = undefined; }
       x.el.hidden = !c;
       if (!c) continue;
       const saying = x.kind === "react" && heads.some((y) => y !== x && y.id === x.id && y.kind === "say" && now >= y.from);
-      const w = x.el.offsetWidth / 2, top = c[1] - (x.id === "hero" ? 6 : 44) - (saying ? 66 : 0);
-      x.el.style.transform = `translate(${Math.min(Math.max(c[0], w + 150), W - w - 12)}px,${Math.max(top, 220)}px) translate(-50%,-100%)`;
+      const w = x.el.offsetWidth / 2, hgt = x.el.offsetHeight, cx = Math.min(Math.max(c[0], w + 150), W - w - 12);
+      let top = Math.max(c[1] - (x.id === "hero" ? 6 : 44) - (saying ? 66 : 0), 220);
+      for (const o of boxes) if (cx - w < o.r && cx + w > o.l && top - hgt < o.b && top > o.t) top = o.t - 14;
+      top = Math.max(top, 84 + hgt);
+      boxes.push({ l: cx - w, r: cx + w, t: top - hgt, b: top });
+      x.el.style.transform = `translate(${cx}px,${top}px) translate(-50%,-100%)`;
     }
     // 自分の付けた印：名札のすぐ上
     for (const id of s.players) {
