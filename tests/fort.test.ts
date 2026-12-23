@@ -1,0 +1,110 @@
+import { describe, expect, it } from 'vitest';
+import { Rng } from '../src/core/rng';
+import type { CharId } from '../src/data/characters';
+import { FORT, FORT_MEN, fortWinner, type FortMove, type FortState } from '../src/matches/fort';
+import { credence, winAt } from '../src/matches/fort_ai';
+import type { AiCtx } from '../src/matches/types';
+
+const A = 'hero' as CharId, B = 'npc_02_kanzaki' as CharId, C = 'npc_11_kisaragi' as CharId, IDS = [A, B, C];
+const ctx = (self: CharId, rng: Rng, over: Partial<AiCtx> = {}, strat = 6): AiCtx => ({
+  self, rng, noise: 1, depth: 2, memoryLoss: 0, allies: [], nonAggression: [], myPlans: [], theirPlans: [], pieces: 0, spend: () => false, name: (x) => x,
+  stats: { logic: 6, strategy: strat, memory: 6, negotiation: 6, acting: 6, observation: 6, luck: 5 },
+  personality: new Proxy({}, { get: () => 50 }) as AiCtx['personality'], relation: () => ({ trust: 50, like: 50, hostility: 0, wary: 0 }) as ReturnType<AiCtx['relation']>, ...over,
+});
+const start = () => FORT.init(IDS, Rng.from(1), { priority: [C, A, B] }) as FortState;
+const place = (s: FortState, p: CharId, xs: number[]) => xs.forEach((n, fort) => FORT.submit(s, p, { t: 'send', fort, n }));
+const ready = (s: FortState) => { for (const p of FORT.pending(s)) FORT.submit(s, p, { t: 'ready' }); };
+function run(s: FortState, seed: number, strat: Partial<Record<CharId, number>> = {}) {
+  const rng = Rng.from(seed); let guard = 0;
+  while (!FORT.done(s)) {
+    if (++guard > 900) throw new Error('終わらない');
+    const p = rng.pick(FORT.pending(s)), m = FORT.ai(FORT.view(s, p), ctx(p, rng, {}, strat[p] ?? 6));
+    expect(FORT.validate(s, p, m), JSON.stringify(m)).toBe(true);
+    FORT.submit(s, p, m);
+  }
+  return guard;
+}
+
+describe('クラウン・フォートの決まり', () => {
+  it('同じ数は打ち消し合い、残った1人が勝つ。0人では勝てない', () => {
+    const w = (rule: 'most' | 'mid', x: number, y: number, z: number) => fortWinner(rule, { [A]: x, [B]: y, [C]: z }, IDS).winner;
+    expect(w('most', 8, 5, 2)).toBe(A); expect(w('mid', 8, 5, 2)).toBe(B);
+    expect(w('most', 8, 8, 2)).toBe(C); expect(w('mid', 8, 8, 2)).toBe(C);
+    expect(w('most', 5, 0, 0)).toBe(A); expect(w('mid', 5, 0, 0)).toBe(A);
+    expect(w('most', 4, 4, 0)).toBeNull(); expect(w('mid', 3, 3, 3)).toBeNull();
+    for (const r of ['most', 'mid'] as const) for (let x = 0; x < 7; x++) for (let y = 0; y < 7; y++) for (let z = 0; z < 7; z++) expect(winAt(r, x, y, z)).toBe(IDS.indexOf(w(r, x, y, z) as CharId));
+  });
+  it('24人は全部送りきる。確定した砦は変えられない。最後の砦には残り全員', () => {
+    const s = start();
+    expect(FORT.validate(s, A, { t: 'send', fort: 0, n: 25 })).toBe(false);
+    FORT.submit(s, A, { t: 'send', fort: 0, n: 0 });
+    expect(FORT.validate(s, A, { t: 'send', fort: 0, n: 3 })).toBe(false);
+    for (const k of [1, 2, 3, 4]) FORT.submit(s, A, { t: 'send', fort: k, n: 4 });
+    expect(FORT.validate(s, A, { t: 'send', fort: 5, n: 7 })).toBe(false);
+    FORT.submit(s, A, { t: 'send', fort: 5, n: 8 });
+    expect(FORT.pending(s)).toEqual([B, C]);
+    // ほかの人には、馬車の行き先だけが見える
+    const v = FORT.view(s, B);
+    expect(v.arrived[A]).toEqual([true, true, true, true, true, true]);
+    expect(JSON.stringify(v)).not.toContain('"men":[0,4');
+  });
+  it('勝者なしの点は次の砦へ移り、最後の砦では消える', () => {
+    const s = start(); place(s, A, [2, 2, 2, 2, 2, 14]); place(s, B, [2, 2, 2, 2, 2, 14]); place(s, C, [2, 1, 2, 2, 3, 14]);
+    expect(s.results[0]).toMatchObject({ winner: null, points: 1, lost: false });
+    ready(s); ready(s);
+    expect(s.results[1]).toMatchObject({ winner: C, points: 3, carried: 1, cancel: [A, B] });
+    for (let i = 0; i < 9 && !FORT.done(s); i++) ready(s);
+    expect(s.results[5]).toMatchObject({ winner: null, lost: true });
+    expect(s.score).toEqual({ [A]: 0, [B]: 0, [C]: 3 + 12 });
+    // 同点はアセンブルパズルの順位
+    expect(FORT.ranking(s)).toEqual([[C], [A], [B]]);
+  });
+  it('移し替えは1人1回、開けていない砦どうし、第4の砦の後まで。人数は見えない', () => {
+    const s = start(); for (const p of IDS) place(s, p, [1, 3, 2, 6, 3, 9]);
+    expect(FORT.validate(s, A, { t: 'move', from: 5, to: 1, n: 1 })).toBe(false);
+    ready(s);
+    expect(FORT.validate(s, A, { t: 'move', from: 0, to: 1, n: 1 })).toBe(false);
+    expect(FORT.validate(s, A, { t: 'move', from: 5, to: 1, n: 10 })).toBe(false);
+    FORT.submit(s, A, { t: 'move', from: 5, to: 1, n: 4 });
+    expect(s.men[A]).toEqual([1, 7, 2, 6, 3, 5]);
+    expect(FORT.validate(s, A, { t: 'move', from: 5, to: 1, n: 1 })).toBe(false);
+    expect(FORT.view(s, B).moves).toEqual([{ by: A, at: 1, from: 5, to: 1 }]);
+    for (let k = 0; k < 4; k++) { ready(s); ready(s); }
+    expect(s.results.length).toBe(5); expect(s.phase).toBe('talk');
+    expect(FORT.validate(s, B, { t: 'move', from: 5, to: 5, n: 1 })).toBe(false);
+    expect(FORT.view(s, B).canMove[B]).toBe(false);
+  });
+  it('言った数と本当の数：嘘・本当・後から移した、を開けた時に分ける。言われた人に本当の人数は見えない', () => {
+    const s = start(); for (const p of IDS) place(s, p, [1, 3, 2, 6, 3, 9]);
+    ready(s);
+    FORT.submit(s, B, { t: 'tell', to: A, fort: 1, n: 8 }); FORT.submit(s, C, { t: 'tell', to: A, fort: 1, n: 3 }); FORT.submit(s, B, { t: 'tell', to: C, fort: 1, n: 3 });
+    expect(FORT.view(s, A).claims.every((c) => c.real === undefined)).toBe(true);
+    expect(FORT.view(s, A).claims.length).toBe(2);
+    FORT.submit(s, C, { t: 'move', from: 5, to: 1, n: 2 });
+    ready(s);
+    expect(s.claims.map((c) => c.verdict)).toEqual(['lie', 'moved', 'true']);
+    const x = ctx(A, Rng.from(1));
+    expect(credence(FORT.view(s, A), x, B)).toBeLessThan(credence(FORT.view(s, A), x, C));
+  });
+  it('頼みごと：引き受けて守った・破ったが、馬車の行き先で決まる', () => {
+    const s = start(); for (const p of IDS) place(s, p, [1, 3, 2, 6, 3, 9]);
+    ready(s);
+    FORT.submit(s, A, { t: 'plea', to: B, kind: 'stay', fort: 5 }); FORT.submit(s, A, { t: 'plea', to: C, kind: 'stay', fort: 5 });
+    for (const q of [...s.pleas]) FORT.submit(s, q.to, { t: 'reply', id: q.id, yes: true });
+    FORT.submit(s, B, { t: 'move', from: 3, to: 5, n: 1 }); FORT.submit(s, C, { t: 'move', from: 5, to: 3, n: 1 });
+    expect(s.pleas.map((q) => q.status)).toEqual(['broken', 'kept']);
+  });
+  it('NPC だけで必ず最後まで進み、点の合計が合う', () => {
+    for (let i = 0; i < 40; i++) {
+      const s = start(); run(s, i);
+      expect(Object.values(s.score).reduce((a, b) => a + b, 0) + (s.results[5].lost ? s.results[5].points : 0)).toBe(21);
+      for (const p of IDS) expect(s.men[p].reduce<number>((a, x) => a + (x ?? 0), 0)).toBe(FORT_MEN);
+      expect(FORT.ranking(s).flat().sort()).toEqual([...IDS].sort());
+    }
+  });
+  it('時間切れでも、残りの兵を分けて送りきる', () => {
+    const s = start(); FORT.submit(s, A, { t: 'send', fort: 3, n: 10 });
+    while (FORT.pending(s).length && s.phase === 'place') for (const p of FORT.pending(s)) FORT.submit(s, p, FORT.defaultMove(s, p) as FortMove);
+    expect(s.men[A].reduce<number>((a, x) => a + (x ?? 0), 0)).toBe(FORT_MEN);
+  });
+});

@@ -1057,14 +1057,13 @@ export function devMenu(): Promise<GameState | null> {
         // DAY6 クラウン・バンク（docs/cbank.md）。2026-12-23 本人の指示でテリトリーと入れ替え（テリトリーは「旧」から遊べる）
         sec('【DAY6】', '7 人（DAY1〜5 は自動対戦）',
           row(tag('正式'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('クラウン・バンク（7 人・説明から全2ラウンド）', () => void mainAt(6, 'cbank'))),
-          row(h('small', { class: 'dim' }, '旧'), b('クラウン・テリトリー（7 人・1 卓）', () => void mainAt(6, 'ct'))),
           row(h('small', { class: 'dim' }, '確認用'), b('DAY6 の夜（生活棟）', () => void startAt(6, 'night', 'living', undefined, true)))),
         sec('【DAY7】', '6 人・トラップ・ボックスの検収用',
           row(tag('正式'), b('トラップ・ボックス（説明 → 着席 → 全6試合）', () => void mainAt(7, 'tb'))),
           row(h('small', { class: 'dim' }, '確認用'), b('DAY7 の夜（生活棟）', () => void startAt(7, 'night', 'living', undefined, true)))),
-        // ワード・ファントム（DAY8・5 人、docs/wp.md）。2026-12-21 本人の指示で本編入り
+        // クラウン・パーク（DAY8・5 人、docs/park.md）。2026-12-23 本人の指示でワード・ファントムと入れ替え
         sec('【DAY8】', '5 人（DAY1〜7 は自動対戦）',
-          row(tag('正式'), b('ワード・ファントム（説明 → 演台 → 全10問）', () => void mainAt(8, 'wp'))),
+          row(tag('正式'), b('クラウン・パーク（説明 → 演台 → 全12ラウンド）', () => void mainAt(8, 'park'))),
           row(h('small', { class: 'dim' }, '確認用'), b('DAY8 の朝（生活棟）', () => void startAt(8, 'morning', 'living', undefined, true)), b('DAY8 の夜（生活棟）', () => void startAt(8, 'night', 'living', undefined, true)))),
         // DAY9〜決勝の入口（2026-12-23、docs/late_days.md）。日程には入れてあるが、遊べる日の上限は DAY8 のまま
         sec('【DAY9】', '4 人（DAY1〜8 は自動対戦。主人公は必ず残す）。本編では DAY8 の夜で止まる',
@@ -1077,6 +1076,10 @@ export function devMenu(): Promise<GameState | null> {
           row(tag('仮'), b('決勝（全体）', () => void mainAt(11, 'fin'))),
           row(h('small', { class: 'dim' }, '1 競技だけ'), b('ヒット＆ブロー', () => void mainAt(11, 'fin', { finOnly: 'hb' })), b('モンスターの盤上戦', () => void mainAt(11, 'fin', { finOnly: 'mon' })), b('直感の早解き勝負', () => void mainAt(11, 'fin', { finOnly: 'rush' }))),
           row(h('small', { class: 'dim' }, '確認用'), b('DAY11 の朝（決勝の日）', () => void startAt(11, 'morning', undefined, undefined, true)))),
+        // 本編から外した競技。コードと素材は残し、ここからだけ遊べる（2026-12-23 本人）
+        sec('【古い競技】', '本編から外した競技（今の大会には出ない）',
+          row(h('span', { class: 'pill' }, '旧'), h('small', { class: 'dim' }, 'DAY6・7 人'), b('クラウン・テリトリー（7 人・1 卓）', () => void mainAt(6, 'ct'))),
+          row(h('span', { class: 'pill' }, '旧'), h('small', { class: 'dim' }, 'DAY8・5 人'), b('ワード・ファントム（説明 → 演台 → 全10問）', () => void mainAt(8, 'wp')))),
         // 結末（ui/ending.ts、2026-12-23）。職業と性別は【DAY1】の切り替えを使う
         sec('【結末】', '優勝・負けの後の場面を題字まで。記録は残さない',
           row(tag('仮'), b('◀', () => { endPick.mate--; render(); }), b(`相方：${mateName(endMate())}`, () => { endPick.mate++; render(); }), b('▶', () => { endPick.mate++; render(); }), b(endPick.out ? 'DAY5 で脱落' : '決勝まで残った', () => { endPick.out = !endPick.out; render(); })),

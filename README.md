@@ -69,16 +69,6 @@ src/
 
 `public/assets/` 以下に置いたファイルは Service Worker のプリキャッシュ対象になり、オフラインでも読み込めます。
 
-## iOS アプリ化（将来）
+## iPhone アプリ
 
-Mac（Xcode）環境で以下を実行します。
-
-```bash
-npm install @capacitor/ios
-npx cap add ios
-BASE_PATH=./ npm run build && npx cap sync ios
-npx cap open ios
-```
-
-- アプリ内では相対パス（`BASE_PATH=./`）でビルドし、Service Worker は登録しません（アプリ本体に同梱されるため不要）。
-- `capacitor.config.json` の `appId`（`com.example.falsecrown`）は仮の値です。App Store 登録前に正式な ID へ変更してください。
+`npm run ios` で中身を作り、`npx cap open ios` で Xcode を開きます。手順・提出の前に決める物・仕組みは [docs/ios.md](docs/ios.md)。

@@ -29,9 +29,12 @@ const memoryStorage: StorageLike = {
   removeItem: (k) => void memory.delete(k),
 };
 
-let storage: StorageLike = memoryStorage;
+/** iOS のアプリの保存先。本体を読み込む前に native/entry.ts が置く（ブラウザでは無い） */
+const nativeStorage = (globalThis as { __fcStorage?: StorageLike }).__fcStorage;
+
+let storage: StorageLike = nativeStorage ?? memoryStorage;
 try {
-  if (typeof localStorage !== 'undefined') {
+  if (!nativeStorage && typeof localStorage !== 'undefined') {
     localStorage.setItem('fc.probe', '1');
     localStorage.removeItem('fc.probe');
     storage = localStorage;
