@@ -46,7 +46,7 @@
   border-style:solid;border-width:0 60px;border-image:url('/assets/ui/ls/hud/ls_alarm_band.webp') 0 120 fill / 0 60px stretch;background:#3a1414;animation:arkc-alarm-in .14s ease-out,arkc-alarm-blink .5s ease-in-out .14s 3 alternate;}
 .arkc-alarm i {font-style:normal;font-size:28px;margin-left:-40px;color:#ffd27a;}
 .arkc-alarm b {font-size:24px;letter-spacing:.05em;white-space:nowrap;}
-.arkc-alarm small {flex:1;min-width:0;font-size:19px;color:#e8cdb8;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;}
+.arkc-alarm small {flex:1;min-width:0;font-size:19px;color:#e8cdb8;line-height:1.2;letter-spacing:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;}
 .arkc-alarm.seal {background:#2c2416;}
 .arkc-alarm.seal b {color:#ffe08a;}
 @keyframes arkc-alarm-in {from {opacity:0;transform:translateY(-8px);} to {opacity:1;transform:none;}}
@@ -206,14 +206,20 @@ html.arkc-field .arkc-progress {margin-right:150px;}
 .arkc-final .arkc-log {max-height:172px;overflow-y:auto;text-align:left;font-size:18px;line-height:28px;background:rgba(0,0,0,.25);border-radius:10px;padding:6px 12px;margin:6px 0;display:grid;grid-template-columns:1fr 1fr;column-gap:14px;}
 .arkc-log > b {grid-column:1 / 3;}
 
-/* 説明：7 つの部屋の仕掛け */
-.arkc-guide-rooms {display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;width:100%;}
-.arkc-guide-row {display:flex;align-items:center;gap:12px;min-height:84px;padding:4px 14px 4px 8px;box-sizing:border-box;border-radius:12px;background:rgba(14,20,36,.82);border:1px solid #6d6243;text-align:left;}
-.arkc-guide-row .ic {flex:none;display:flex;width:136px;justify-content:center;}
-.arkc-guide-row .ic img {width:66px;height:66px;}
-.arkc-guide-row > b {flex:none;width:112px;font-size:21px;line-height:1.25;color:#ffe3a0;}
-.arkc-guide-row > b small {display:block;font-size:16px;font-weight:400;color:#cfc8b2;}
-.arkc-guide-row > p {margin:0;font-size:18px;line-height:1.35;}
+/* 説明：7 つの部屋の仕掛け・操作の絵つきの要点。枠に入らないと全体が縮むので、狭い枠（932×430 のノッチあり）の幅 860 で組む */
+.arkc-guide-rooms {display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;width:860px;}
+.arkc-guide-points {display:grid;gap:10px;width:860px;}
+.arkc-guide-row {display:flex;align-items:center;gap:8px;min-height:84px;padding:4px 12px 4px 8px;box-sizing:border-box;border-radius:12px;background:rgba(14,20,36,.82);border:1px solid #6d6243;text-align:left;}
+.arkc-gi {flex:none;display:flex;align-items:center;justify-content:center;width:108px;}
+.arkc-gi img {width:54px;height:54px;display:block;}
+.arkc-guide-row > b {flex:none;width:102px;font-size:22px;line-height:1.2;color:#ffe3a0;}
+.arkc-guide-row > b small {display:block;font-size:17px;font-weight:400;color:#cfc8b2;white-space:nowrap;letter-spacing:-.03em;}
+.arkc-guide-row > p {margin:0;font-size:20px;line-height:1.3;}
+.arkc-guide-points .arkc-guide-row {min-height:112px;gap:18px;padding-right:22px;}
+.arkc-guide-points .arkc-gi {width:140px;}
+.arkc-guide-points .arkc-gi img {width:68px;height:68px;}
+.arkc-guide-points .arkc-guide-row > b {width:136px;font-size:26px;}
+.arkc-guide-points .arkc-guide-row > p {font-size:24px;line-height:1.4;}
 
 /* 秘密の通路の中：何も見えない間、行き先と着くまでの時間を真ん中に出す */
 .arkc-transit-layer.layer {pointer-events:none;}

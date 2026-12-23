@@ -930,14 +930,14 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const room = e.room ? arkcRoomName(e.room) : "";
     switch (e.kind) {
       // ロックと時間の封鎖は、ラスト・サバイバルの警報の音と赤い帯で知らせる（誰がロックしたかは出さない。2026-12-16 本人）
-      case "lock": return { title: `${room}がロックされた`, sub: "中にいた人は入口の前へ。白2人で3秒かけて解除できます", se: "lsAlarm", tone: "red", alarm: true };
+      case "lock": return { title: `${room}がロックされた`, sub: "入口で2人が3秒押すと解除。中の人は入口の前へ", se: "lsAlarm", tone: "red", alarm: true };
       case "unlock": return { title: `${room}のロックが解除された`, sub: `${(e.by ?? []).map((x) => ui.name(x)).join("と")}が解除`, se: "arkcUnlock", tone: "blue" };
       case "lockEnd": return { title: `${room}のロックが解けた`, sub: "時間切れ", se: "arkcLockEnd", tone: "" };
       case "body": return { title: `${e.by?.[0] ? ui.name(e.by[0]) : "誰か"}が${e.victim ? ui.name(e.victim) : "誰か"}を見つけた`, sub: `${e.area ? arkcRoomName(e.area) : ""} · 見つけた人は白です`, se: "arkcBody", tone: "red" };
       case "bell": return { title: `${e.by?.[0] ? ui.name(e.by[0]) : "誰か"}が動力室で電磁波を使った`, sub: "感染者の抗体が反応して光る。5秒だけ、居場所が白全員に見える", se: "arkgEmp", tone: "gold" };
       case "blackout": return { title: "館が停電した", sub: "15秒、白の見える範囲がせまくなる", se: "arkgBlackout", tone: "red", alarm: true };
       case "gather": return { title: "館内放送「ラウンジに集まって！」", sub: "白のだれかの呼びかけ。放送した人の名前は出ません", se: "arkgGather", tone: "blue" };
-      case "seal": return { title: `${room}が時間で封鎖された`, sub: "このラウンドは誰も入れません（解除できません）", se: "lsAlarm", tone: "", alarm: true };
+      case "seal": return { title: `${room}が時間で封鎖された`, sub: "このラウンドは誰も入れない（解除不可）", se: "lsAlarm", tone: "", alarm: true };
       case "sealNext": return null;
       default: return null;
     }

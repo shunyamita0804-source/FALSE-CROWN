@@ -187,7 +187,7 @@ export function installArkcHud(ctx: ArkcHudCtx): ArkcHud {
   const fullCanvas = h("canvas", { class: "arkc-fullmap-canvas" }) as HTMLCanvasElement;
   const drawFull = () => {
     const sc = uiScale() * (window.devicePixelRatio || 1);
-    const k = Math.min(1.6, 500 / (ARK2_SIZE.h * T)) * sc;
+    const k = Math.min(1.6, 478 / (ARK2_SIZE.h * T)) * sc;
     fullCanvas.width = Math.round(ARK2_SIZE.w * T * k);
     fullCanvas.height = Math.round(ARK2_SIZE.h * T * k);
     fullCanvas.style.width = `${fullCanvas.width / sc}px`;

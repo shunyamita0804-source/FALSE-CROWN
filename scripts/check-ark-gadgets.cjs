@@ -1,6 +1,6 @@
 // パンデミック・アーク（2 ゲーム制・7 部屋の仕掛け・知らせる・推理の印・隠れる、2026-12-23）の実画面の確認。
 // 開発メニューから入って探索まで進め、主人公の役職と位置を動かして 1 つずつ見る（手で通しで遊んだ確認ではない）。
-// 使い方：npm run build && IPHONE=1 sh scripts/with-preview.sh node scripts/check-ark-gadgets.cjs <写真の保存先> [見る組：props,ui,hide,black,end]
+// 使い方：npm run build && IPHONE=1 sh scripts/with-preview.sh node scripts/check-ark-gadgets.cjs <写真の保存先> [見る組：props,ui,use,hide,body,black,end,resume]
 const { chromium } = require("playwright");
 const { newPhoneContext, offscreen } = require("./iphone.cjs");
 const fs = require("node:fs");
@@ -217,6 +217,26 @@ const fs = require("node:fs");
       bad = await offscreen(page, ".arkc-score-list .ark2-score-row, .arkc-log-row, .arkc-mine"); check("the whole result is on screen", !bad.length, JSON.stringify(bad));
       await page.locator(".arkc-game-tabs button").first().tap(); await ms(400); await shot("e9-result1");
       check("the result shows both games", (await page.locator(".arkc-game-tabs button").count()) === 2);
+    }
+    if (want("resume")) {
+      // 第 1 ゲームの後（真相の開示の途中）で閉じて、つづきから入り直す
+      await S(() => { const s = window.__fc.G.state.match.state; s.round = 3; s.phaseAt = s.t - 180000 + 200; });
+      const rv = page.locator('[data-testid="arkc-reveal"]');
+      await rv.waitFor({ state: "visible", timeout: 8000 }); await ms(1200);
+      const before = await S(() => window.__fc.G.state.match.state.past[0].winner);
+      await page.reload();
+      await page.getByRole("button", { name: /つづきから/ }).first().tap(); await ms(1500); await shot("r1-continue");
+      for (let i = 0; i < 40 && !(await rv.isVisible().catch(() => false)); i++) { const b = page.getByRole("button", { name: /^(再開|つづける|はい|OK|DAY ?2.*|オート.*)/ }).first(); if (await b.isVisible().catch(() => false)) await b.tap({ timeout: 800 }).catch(() => {}); await ms(300); }
+      await ms(1000); await shot("r2-resumed");
+      check("reopening during the reveal comes back between the games", (await rv.isVisible()) && (await S(() => window.__fc.G.state.match.state.past[0].winner)) === before);
+      for (let i = 0; i < 80; i++) {
+        const go = page.getByRole("button", { name: /^(第2ゲームへ|希望せずランダムで参加|第2ゲームを始める)$/ }).first();
+        if (await go.isVisible().catch(() => false)) await go.tap(); else if (await rv.isVisible().catch(() => false)) await page.touchscreen.tap(430, 200);
+        if (await S(() => window.__fc.G.state.match.state.game === 2 && window.__fc.G.state.match.state.phase === "explore")) break;
+        await ms(300);
+      }
+      await ms(900); await shot("r3-game2");
+      check("game 2 starts after reopening", await S(() => window.__fc.G.state.match.state.game === 2 && window.__fc.G.state.match.state.phase === "explore"));
     }
     check("no uncaught browser errors", errors.length === 0, [...new Set(errors)].join(" ; "));
   } catch (e) {
