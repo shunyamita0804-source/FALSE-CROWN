@@ -11,6 +11,10 @@
 .arkc-act-row {display:flex;align-items:flex-end;gap:10px;}
 .arkc-acts {display:flex;flex-direction:column-reverse;flex-wrap:wrap-reverse;max-height:200px;gap:6px;align-items:flex-end;}
 .arkc-main-slot {display:flex;}
+/* 部屋の仕掛け：主ボタンの左に大きめに 1〜2 個 */
+.arkc-gads {display:flex;gap:10px;align-items:flex-end;}
+.arkc-gads .arkc-act {width:114px;height:114px;}
+.arkc-gads .arkc-act > span {font-size:18px;}
 .arkc-act {--p:1;position:relative;pointer-events:auto;width:88px;height:88px;padding:0;border:0;border-radius:50%;background:none;color:#fff;-webkit-tap-highlight-color:transparent;touch-action:none;user-select:none;-webkit-user-select:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.55));}
 .arkc-act[hidden] {display:none;}
 .arkc-act > img {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
@@ -35,8 +39,8 @@
 .arkc-progress i {position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#c9a640,#ffe08a);transition:width .15s linear;}
 .arkc-progress span {position:relative;display:block;text-align:center;line-height:26px;font-size:14px;font-weight:800;color:#fff;text-shadow:0 1px 3px #000;}
 
-/* ロック・時間の封鎖の警報（2026-12-16 本人：サバイバルの警報の音と、上に「どこどこがロックされた／時間で封鎖された」）。顔の列のすぐ下、上の真ん中 */
-.arkc-alarm-layer.layer {inset:calc(140px + var(--safe-top,0px)) 0 auto 0;height:auto;display:flex;justify-content:center;pointer-events:none;}
+/* ロック・時間の封鎖の警報（2026-12-16 本人：サバイバルの警報の音と、上に「どこどこがロックされた／時間で封鎖された」）。上の真ん中 */
+.arkc-alarm-layer.layer {inset:calc(92px + var(--safe-top,0px)) 0 auto 0;height:auto;display:flex;justify-content:center;pointer-events:none;}
 .arkc-alarm-layer.layer * {pointer-events:none;}
 .arkc-alarm {display:flex;align-items:center;gap:12px;height:60px;width:780px;max-width:calc(100% - 480px);box-sizing:border-box;padding:0 64px 0 58px;color:#fbe9d0;text-shadow:0 1px 2px #000;
   border-style:solid;border-width:0 60px;border-image:url('/assets/ui/ls/hud/ls_alarm_band.webp') 0 120 fill / 0 60px stretch;background:#3a1414;animation:arkc-alarm-in .14s ease-out,arkc-alarm-blink .5s ease-in-out .14s 3 alternate;}
@@ -86,8 +90,18 @@
 .arkc-points-note {grid-column:1 / 3;margin:0;}
 .arkc-truth {justify-content:flex-start;}
 .arkc-final .arkc-final-kicker {letter-spacing:.2em;color:#c9b8b8;}
-.arkc-final.black h2 {color:#ff8a8a;}
-.arkc-final.white h2 {color:#9fe0d4;}
+.arkc-game h2 {display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;}
+.arkc-game h2 small {font-size:20px;font-weight:400;color:#dfe5f0;}
+.arkc-game.black h2 {color:#ff8a8a;}
+.arkc-game.white h2 {color:#9fe0d4;}
+.arkc-game-tabs {display:flex;gap:10px;margin:4px 0 6px;}
+.arkc-game-tabs button {display:flex;align-items:center;justify-content:center;gap:10px;height:60px;min-width:200px;padding:0 20px;border:2px solid #55608a;border-radius:10px;background:#1a2340;color:#cfd6e8;font:inherit;font-size:22px;font-weight:700;}
+.arkc-game-tabs [aria-selected="true"] {background:#4a4021;border-color:#ffd35c;color:#fff;}
+.arkc-game-tabs i {font-style:normal;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;font-size:19px;line-height:1;background:#f6f0dc;color:#10162a;}
+.arkc-game-tabs i.black {background:#b8303c;color:#fff;}
+.arkc-marks-hit {margin:2px 0;font-size:19px;color:#ffe08a;}
+.arkc-role-tag.down {opacity:.6;text-decoration:line-through;}
+.arkc-score-list .ark2-score-row.you {outline:2px solid #ffdf7c;outline-offset:-2px;border-radius:8px;}
 .arkc-truth {display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:8px 0;}
 .arkc-truth-col {min-width:150px;border:2px solid var(--role);border-radius:12px;padding:6px 10px;background:rgba(0,0,0,.25);display:flex;flex-direction:column;gap:4px;}
 .arkc-truth-col > b {color:var(--role);}
@@ -101,22 +115,30 @@
 .ark2-score-row.down {opacity:.8;}
 .arkc-wait {text-align:center;padding:30px;}
 
+html.arkc-field .akx-btn,html.arkc-field .akx-stamp {touch-action:none;}
+
 /* スタンプの札だけ使う（物資の札は出さない） */
 .akx-plate[hidden] {display:none;}
 
-/* 上：全員の顔の列（design_1213 の roster_*。倒れたと分かった人は暗く） */
-.arkc-roster.layer {inset:calc(82px + var(--safe-top,0px)) auto auto 50%;transform:translateX(-50%);width:auto;height:auto;display:flex;align-items:center;gap:3px;padding:0 6px;border-style:solid;border-width:8px 14px;border-image:url('/assets/ui/ark/chase/roster_plate.png') 24 40 fill / 8px 14px stretch;box-sizing:border-box;}
-.arkc-roster.layer * {pointer-events:none;}
-.arkc-roster[hidden] {display:none;}
-.arkc-roster-face {position:relative;width:40px;height:40px;flex:0 0 auto;}
-.arkc-roster-face .face {position:absolute;left:5px;top:5px;width:30px;height:30px;border-radius:50%;overflow:hidden;}
-.arkc-roster-face.you .face {left:6px;top:6px;width:28px;height:28px;}
-.arkc-roster-face::before {content:"";position:absolute;inset:0;background:url('/assets/ui/ark/chase/roster_down.png') center/100% 100% no-repeat;opacity:0;}
-.arkc-roster-face::after {content:"";position:absolute;inset:0;background:url('/assets/ui/ark/chase/roster_frame.png') center/100% 100% no-repeat;}
-.arkc-roster-face.you::after {background-image:url('/assets/ui/ark/chase/roster_frame_you.png');}
-.arkc-roster-face.down::before {opacity:1;z-index:1;}
-.arkc-roster-face.down .face {filter:grayscale(1);}
-.arkc-roster-left {margin-left:6px;font-size:18px;color:#ffe08a;min-width:22px;text-align:center;text-shadow:0 1px 2px #000;}
+/* レーダー：全員の位置（保管室の仕掛けを使った人だけ、5 秒） */
+.arkc-radar-root.layer {inset:calc(84px + var(--safe-top,0px)) auto auto calc(300px + var(--safe-left,0px));width:auto;height:auto;}
+.arkc-radar-root.layer * {pointer-events:none;}
+.arkc-radar[hidden] {display:none;}
+.arkc-radar {display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 13px;background:rgba(8,24,24,.95);border:3px solid #5fbf9b;border-radius:14px;box-shadow:0 8px 26px rgba(0,0,0,.6);}
+.arkc-radar b {font-size:20px;line-height:1.2;color:#c9ffe9;}
+.arkc-radar small {font-size:16px;line-height:1.2;color:#9fd8c4;}
+
+/* 水晶：映った人と、白か黒か */
+.arkc-read-layer.layer {inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:4;}
+.arkc-read-layer.layer * {pointer-events:none;}
+.arkc-read {position:relative;display:flex;flex-direction:column;align-items:center;animation:arkc-read-out .3s ease-in 3s both;}
+.arkc-read .orb {width:260px;height:260px;border-radius:50%;background:#182347 center 10% / 150% auto no-repeat;border:5px solid #cfe6ff;box-shadow:0 0 50px rgba(150,200,255,.7),inset 0 0 60px rgba(180,215,255,.75);animation:arkc-orb .9s ease-out both;}
+.arkc-read small {margin-top:10px;font-size:26px;font-weight:700;color:#fff;text-shadow:0 2px 6px #000,0 0 3px #000;}
+.arkc-read b {margin-top:2px;padding:4px 34px;border-radius:12px;font-size:50px;line-height:1.2;color:#10162a;background:#f6f0dc;animation:arkc-read-in .35s cubic-bezier(.2,1.3,.3,1) .9s both;}
+.arkc-read.black b {background:#b8303c;color:#fff;}
+@keyframes arkc-orb {from {opacity:0;transform:scale(.6);filter:blur(14px) brightness(2);} to {opacity:1;transform:none;filter:none;}}
+@keyframes arkc-read-in {from {opacity:0;transform:scale(1.8);} to {opacity:1;transform:none;}}
+@keyframes arkc-read-out {to {opacity:0;}}
 
 /* 右上：小さい地図（押すと全体）。design_1213 の minimap_*・map_panel */
 .arkc-minimap-root.layer {inset:calc(82px + var(--safe-top,0px)) calc(20px + var(--safe-right,0px)) auto auto;width:auto;height:auto;}
@@ -176,3 +198,12 @@ html.arkc-field .arkc-progress {margin-right:150px;}
 @keyframes arkc-tick {from {transform:scale(1.35);} to {transform:scale(1);}}
 /* 結果の「記録」は、画面の縮みでは 7px ほどになり読めなかった（2026-12-21 通しの確認、844×390）。ほかの結果の文に近い大きさに */
 .arkc-final .arkc-log { font-size: 18px; line-height: 1.45; max-height: 170px; }
+
+/* 説明：7 つの部屋の仕掛け */
+.arkc-guide-rooms {display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;width:100%;}
+.arkc-guide-row {display:flex;align-items:center;gap:12px;min-height:84px;padding:4px 14px 4px 8px;box-sizing:border-box;border-radius:12px;background:rgba(14,20,36,.82);border:1px solid #6d6243;text-align:left;}
+.arkc-guide-row .ic {flex:none;display:flex;width:136px;justify-content:center;}
+.arkc-guide-row .ic img {width:66px;height:66px;}
+.arkc-guide-row > b {flex:none;width:112px;font-size:21px;line-height:1.25;color:#ffe3a0;}
+.arkc-guide-row > b small {display:block;font-size:16px;font-weight:400;color:#cfc8b2;}
+.arkc-guide-row > p {margin:0;font-size:18px;line-height:1.35;}

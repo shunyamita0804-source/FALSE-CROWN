@@ -9,7 +9,7 @@ import { face } from "../art";
 import { Sound } from "../../audio/audio";
 import type { MatchUi } from "../matchui";
 import { ark2Asset } from "./arkdeduction";
-import { ARKC_ROLE, ARKC_POINTS, arkcBlack, arkcRoomName, type ArkcRole, type ArkcView } from "../../matches/ark_chase";
+import { ARKC_ROLE, ARKC_POINTS, arkcRoomName, type ArkcGameResult, type ArkcRole, type ArkcView } from "../../matches/ark_chase";
 import "./arkdeduction.css";
 import "./arkart.css";
 import "./arkchase.css";
@@ -31,74 +31,68 @@ const mmss = (ms: number) => {
   return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
 };
 
-/** 結果：勝った陣営・全員の役職（真相の発表）・誰が誰を感染させたか・点数 */
+/** 結果：ゲームごとの勝った陣営・役職（真相）・誰が誰を感染させたか、2 ゲームの合計点 */
 export function renderArkc(v: ArkcView, ui: MatchUi): { main: HTMLElement } {
   if (v.phase !== "done") {
     return { main: h("div", { class: "arkc-wait" }, h("h2", null, "パンデミック・アーク"), h("p", null, "会場で追いかけっこが続いています。")) };
   }
   Sound.bgm("ark_vote", 1200);
   const name = (id: CharId) => ui.name(id);
-  const whiteWin = v.winner === "white";
-  const infections = v.log.filter((e) => e.kind === "infect");
-  const saves = v.log.filter((e) => e.kind === "save");
-  const roleTag = (role: ArkcRole) => h("small", { class: "arkc-role-tag", style: `--role:${ARKC_ROLE[role].color}` }, ARKC_ROLE[role].name);
-  const roleOf = (id: CharId) => v.outcome.find((o) => o.id === id)?.role ?? "citizen";
-  return {
-    main: h(
-      "div",
-      { class: `ark2-final arkc-final ${whiteWin ? "white" : "black"}`, "data-testid": "arkc-result" },
-      h("div", { class: "arkc-final-left" },
-      h("small", { class: "arkc-final-kicker" }, "パンデミック・アーク · 真相"),
-      h("h2", null, whiteWin ? "白の陣営 WIN" : "黒の陣営 WIN"),
-      h("p", null, v.reason ?? ""),
-      h(
-        "div",
-        { class: "arkc-truth" },
-        (["killer", "accomplice", "knight"] as ArkcRole[]).map((role) =>
-          h(
-            "div",
-            { class: "arkc-truth-col", style: `--role:${ARKC_ROLE[role].color}` },
-            h("b", null, ARKC_ROLE[role].name),
-            v.outcome.filter((o) => o.role === role).map((o) => h("span", { class: o.alive ? "" : "down" }, face(o.id), name(o.id))),
-          ),
-        ),
+  // 12-23 より前のセーブ（1 ゲーム）は、今のゲームの記録だけを同じ形にして見せる
+  const games: ArkcGameResult[] = v.past.length ? v.past : [{
+    game: 1, winner: v.winner ?? "white", reason: v.reason ?? "", rounds: v.round, log: v.log, bodies: v.bodies,
+    roles: Object.fromEntries(v.outcome.map((o) => [o.id, { role: o.role, alive: o.alive, survived: 0 }])),
+    points: Object.fromEntries(v.outcome.map((o) => [o.id, { victory: o.victory, survival: o.survival, personal: o.personal, points: o.points }])),
+  }];
+  const many = games.length > 1;
+  const roleTag = (role: ArkcRole, alive: boolean) => h("small", { class: `arkc-role-tag${alive ? "" : " down"}`, style: `--role:${ARKC_ROLE[role].color}` }, ARKC_ROLE[role].name);
+  const page = (g: ArkcGameResult) => {
+    const white = g.winner === "white", roleOf = (id: CharId) => g.roles[id]?.role ?? "citizen";
+    const rows = g.log.filter((e) => e.kind === "infect" || e.kind === "save");
+    return h("div", { class: `arkc-game ${white ? "white" : "black"}` },
+      h("h2", null, white ? "白の陣営 WIN" : "黒の陣営 WIN", h("small", null, g.reason)),
+      h("div", { class: "arkc-truth" },
+        (["killer", "accomplice", "knight"] as ArkcRole[]).map((role) => {
+          const ids = v.outcome.map((o) => o.id).filter((id) => roleOf(id) === role);
+          return ids.length ? h("div", { class: "arkc-truth-col", style: `--role:${ARKC_ROLE[role].color}` }, h("b", null, ARKC_ROLE[role].name), ids.map((id) => h("span", { class: g.roles[id]!.alive ? "" : "down" }, face(id), name(id)))) : null;
+        }),
       ),
-      infections.length || saves.length
-        ? h(
-            "div",
-            { class: "arkc-log" },
-            h("b", null, "記録"),
-            [...infections, ...saves]
-              .sort((a, b) => a.at - b.at)
-              .map((e) =>
-                h(
-                  "div",
-                  { class: `arkc-log-row ${e.kind}` },
-                  h("small", null, `R${e.round}`),
-                  e.kind === "infect"
-                    ? `${name(e.by)}（${ARKC_ROLE[roleOf(e.by)].name}）が${name(e.target!)}を感染させた${e.area ? ` · ${arkcRoomName(e.area)}` : ""}`
-                    : `${name(e.by)}のワクチンが${name(e.target!)}を守った`,
-                ),
-              ),
-          )
+      g.marks ? h("p", { class: "arkc-marks-hit" }, `あなたの推理の印：${g.marks.total}人中${g.marks.hit}人が当たり`) : null,
+      rows.length
+        ? h("div", { class: "arkc-log" }, h("b", null, "記録"), rows.map((e) =>
+            h("div", { class: `arkc-log-row ${e.kind}` }, h("small", null, `R${e.round}`),
+              e.kind === "infect"
+                ? `${name(e.by)}（${ARKC_ROLE[roleOf(e.by)].name}）が${name(e.target!)}を感染させた${e.area ? ` · ${arkcRoomName(e.area)}` : ""}`
+                : e.by === e.target ? `${name(e.by)}の試作抗体が感染を防いだ` : `${name(e.by)}のワクチンが${name(e.target!)}を守った`)))
         : null,
-      ),
-      h(
-        "div",
-        { class: "ark2-score-list arkc-score-list" },
+    );
+  };
+  const holder = h("div", { class: "arkc-game-page" }, page(games.at(-1)!));
+  const tabs = many
+    ? h("div", { class: "arkc-game-tabs", role: "tablist" }, games.map((g, i) => {
+        const b = h("button", { type: "button", role: "tab", "aria-selected": String(i === games.length - 1), onclick: () => {
+          Sound.se("page");
+          tabs!.querySelectorAll("button").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+          holder.replaceChildren(page(g));
+        } }, `第${g.game}ゲーム`, h("i", { class: g.winner }, g.winner === "white" ? "白" : "黒"));
+        return b;
+      }))
+    : null;
+  return {
+    main: h("div", { class: "ark2-final arkc-final", "data-testid": "arkc-result" },
+      h("div", { class: "arkc-final-left" }, h("small", { class: "arkc-final-kicker" }, "パンデミック・アーク · 真相"), tabs, holder),
+      h("div", { class: "ark2-score-list arkc-score-list" },
         v.outcome.map((p, i) =>
-          h(
-            "div",
-            { class: `ark2-score-row${p.alive ? "" : " down"}` },
+          h("div", { class: `ark2-score-row${p.id === "hero" ? " you" : ""}` },
             h("b", null, `${i + 1}`),
             face(p.id),
-            h("span", null, name(p.id), roleTag(p.role)),
+            h("span", null, name(p.id), games.map((g) => { const q = g.roles[p.id]; return q ? roleTag(q.role, q.alive) : null; })),
             h("strong", null, `${p.points} pt`),
-            h("small", null, `陣営${p.victory} / 生存${p.survival} / 役割${p.personal}${arkcBlack(p.role) ? "" : p.alive ? " · 生存" : " · 感染"}`),
+            h("small", null, `${many ? `${games.map((g) => g.points[p.id]?.points ?? 0).join(" + ")}　` : ""}陣営${p.victory} / 生存${p.survival} / 役割${p.personal}`),
           ),
         ),
       ),
-      h("p", { class: "dim small arkc-points-note" }, `陣営の勝ち ${ARKC_POINTS.victory} 点・生き残ったラウンドごとに ${ARKC_POINTS.perRound} 点・役割の点（感染・ロック／解除・ワクチン・鐘・応援）。`),
+      h("p", { class: "dim small arkc-points-note" }, `${many ? "2ゲームの合計点。1ゲームごとに、" : ""}陣営の勝ち ${ARKC_POINTS.victory} 点・生き残ったラウンドごとに ${ARKC_POINTS.perRound} 点・役割の点（感染・ロック／解除・ワクチン・電磁波・応援）。`),
     ),
   };
 }

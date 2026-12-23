@@ -345,7 +345,7 @@ export type ArkcMove =
   | { t: "stamp"; kind: Ark2StampKind }
   | { t: "gadget"; kind: ArkcGadget; rig?: boolean; target?: CharId; room?: Ark2Area }
   | { t: "tell"; target: CharId }
-  | { t: "aim"; target: CharId }
+  | { t: "aim"; target: CharId; off?: boolean }
   | { t: "cancel" }
   | { t: "timeup" }
   | { t: "sim" };
@@ -805,6 +805,7 @@ export function arkcValid(s: ArkcState, id: CharId, m: ArkcMove): boolean {
   // 狙う：正体の分かっている黒の仲間が生きている時だけ
   if (m.t === "aim") {
     const q = s.p[m.target];
+    if (m.off) return (s.aims ?? []).some((a) => a.by === id && a.target === m.target && a.until > s.t);
     return arkcBlack(p.role) && m.target !== id && !!q?.alive && !p.knows.includes(m.target) && (p.aimReadyAt ?? 0) <= s.t && p.knows.some((x) => arkcP(s, x).alive);
   }
   if (m.t === "infect") {
@@ -884,6 +885,10 @@ export function arkcAct(s: ArkcState, id: CharId, m: ArkcMove): void {
   }
   if (m.t === "tell") return tell(s, id, m.target);
   if (m.t === "aim") {
+    if (m.off) {
+      s.aims = (s.aims ?? []).filter((a) => a.by !== id);
+      return;
+    }
     p.aimReadyAt = s.t + ARKC_RULES.aimCd;
     s.aims = (s.aims ?? []).filter((a) => a.by !== id && a.until > s.t);
     s.aims.push({ by: id, target: m.target, at: s.t, until: s.t + ARKC_RULES.aim, pos: { ...(arkcP(s, m.target).pos ?? p.pos!) } });

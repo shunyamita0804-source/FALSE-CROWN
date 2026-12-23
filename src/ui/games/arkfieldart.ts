@@ -8,10 +8,12 @@ import { canvasImage, setWorldCanvas, type WorldCanvasDef } from '../worldcanvas
 
 type Surface={def:WorldCanvasDef;anchor:{x:number;y:number;span?:number}};
 const fogSurfaces=new Map<string,Surface>();
+/** 物が見える距離（追いかけっこ版は停電・霧で狭くなる） */
+let artSight=():number=>9;
 function surfaceVisible(s:Ark2State,a:Surface['anchor']):boolean{
  const h=s.p.hero?.pos;if(!h)return false;
  return [[0,0],[-(a.span??0),0],[a.span??0,0],[0,-1.5],[-(a.span??0),-.7],[a.span??0,-.7]].some(([dx,dy])=>{
-  const target={x:a.x+dx,y:a.y+dy},d=Math.hypot(target.x-h.x,target.y-h.y);if(d>9)return false;
+  const target={x:a.x+dx,y:a.y+dy},d=Math.hypot(target.x-h.x,target.y-h.y);if(d>artSight())return false;
   if(!ark2PartitionStep(h,target))return false;
   for(let t=.2;t<d-.8;t+=.2)if(!ark2Ground({x:Math.round(h.x+(target.x-h.x)*t/d),y:Math.round(h.y+(target.y-h.y)*t/d)}))return false;
   return true;
@@ -59,10 +61,12 @@ const placements = [
 ] as const;
 
 /**
- * chase：PANDEMIC ARK 新（追いかけっこ版、2026-12-12）。物資・納品・部屋の装置は置かず、動力室の装置は「鐘」、
+ * chase：PANDEMIC ARK 新（追いかけっこ版、2026-12-12）。物資・納品・部屋の装置は置かず、部屋の仕掛け（gadgets、2026-12-23）を置く。
  * 隠れ場所は extraHides を足す（保管室のコンテナの陰）。
  */
-export function installArkFieldArt(s: Ark2State, opts?: { chase?: boolean; extraHides?: {x:number;y:number}[] }): () => void {
+export interface ArkGadgetArt { id: string; file: string; x: number; y: number; width: number; label: () => string; used: () => boolean }
+export function installArkFieldArt(s: Ark2State, opts?: { chase?: boolean; extraHides?: {x:number;y:number}[]; gadgets?: ArkGadgetArt[]; sight?: () => number }): () => void {
+  artSight = () => Math.min(9, opts?.sight?.() ?? 9);
   const chase = !!opts?.chase;
   const ids: string[] = [];
   const bounds: {x:number;y:number;w:number;h:number}[]=[];
@@ -146,13 +150,22 @@ export function installArkFieldArt(s: Ark2State, opts?: { chase?: boolean; extra
       get:()=>!s.p.hero?.pos||!surfaceVisible(s,{...d.terminal,span:1})?null:{key:'deposit',draw(g){g.fillStyle='#07111f';g.strokeStyle='#e5c779';g.lineWidth=2;g.beginPath();g.roundRect(1,1,134,40,8);g.fill();g.stroke();g.font='bold 25px sans-serif';g.textAlign='center';g.fillStyle='#fff2c7';g.fillText('納品',68,29);}},
     },d.terminal);
   }
-  for(const a of ARK2_AREAS.filter(a=>(chase?['power']:['lab','power','medical','library']).includes(a.id))){
+  for(const a of ARK2_AREAS.filter(a=>!chase&&['lab','power','medical','library'].includes(a.id))){
     const file=a.id==='lab'?'record_terminal':a.id==='power'?'power_terminal':a.id==='medical'?'medical_terminal':'deposit';
     prop(`terminal_${a.id}`,()=>`ark_prop_${file}.webp`,a.terminal.x,a.terminal.y,190);
-    const x=(a.terminal.x+.5)*64,y=(a.terminal.y+.5)*64,title=chase?'鐘':a.id==='library'?'公開納品':a.id==='lab'?'記録':a.id==='medical'?'予防':'復旧';
+    const x=(a.terminal.x+.5)*64,y=(a.terminal.y+.5)*64,title=a.id==='library'?'公開納品':a.id==='lab'?'記録':a.id==='medical'?'予防':'復旧';
     put(`ark_art_special_label_${a.id}`,{room:ARK2_ROOM,rect:{x:x-86,y:y-176,w:172,h:42},base:{w:172,h:42},depth:y+11,
       get:()=>!s.p.hero?.pos||!surfaceVisible(s,{...a.terminal,span:1})?null:{key:title,draw(g){g.fillStyle='#07111f';g.strokeStyle='#e5c779';g.lineWidth=2;g.beginPath();g.roundRect(1,1,170,40,8);g.fill();g.stroke();g.font='bold 24px sans-serif';g.textAlign='center';g.fillStyle='#fff2c7';g.fillText(title,86,29);}},
     },a.terminal);
+  }
+  // 部屋の仕掛け（2026-12-23）：置物と名前の札。使われた後は札が「使用済み」に変わるだけ（誰が使ったかは出さない）
+  for(const q of opts?.gadgets??[]){
+    prop(`gadget_${q.id}`,()=>`${q.file}.webp`,q.x,q.y,q.width);
+    const x=(q.x+.5)*64,top=(q.y+.5)*64-30-q.width*(420/512)-46;
+    put(`ark_art_gadget_label_${q.id}`,{room:ARK2_ROOM,rect:{x:x-86,y:top,w:172,h:42},base:{w:172,h:42},depth:(q.y+.5)*64+11,
+      get:()=>{if(!s.p.hero?.pos||!surfaceVisible(s,{x:q.x,y:q.y,span:1}))return null;const used=q.used(),title=used?'使用済み':q.label();
+        return {key:title,draw(g){g.fillStyle=used?'#23262d':'#07111f';g.strokeStyle=used?'#7d828c':'#e5c779';g.lineWidth=2;g.beginPath();g.roundRect(1,1,170,40,8);g.fill();g.stroke();g.font='bold 24px sans-serif';g.textAlign='center';g.fillStyle=used?'#a9aeb8':'#fff2c7';g.fillText(title,86,30);}};},
+    },{x:q.x,y:q.y});
   }
   for(const [i,h] of [...ARK2_HIDES.map(h=>h.pos),...(opts?.extraHides??[])].entries())prop(`hide_${i}`,()=>`ark_prop_hide_partition.webp`,h.x,h.y,175);
   for(const [r,p] of ARK2_PASSAGES.entries())for(const [exit,pt] of p.exits.entries()){
