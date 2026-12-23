@@ -18,7 +18,7 @@ const CASES = [['ヒット＆ブロー', 'hb', 'guess', 3], ['モンスターの
     const forward = async (until, ms = 90000) => { const t0 = Date.now(); let s; while (Date.now() - t0 < ms) {
       s = await state(p); if (s && until(s)) return s;
       const btn = p.locator('.fin .fn-go, .vt-wrap button, .layer button').filter({ hasText: /^(次へ|始める|第1競技へ|次の競技へ|決着へ|本番へ|閉じる|説明を飛ばす|結果へ進む)$/ }).last();
-      if (await btn.count() && await btn.isVisible().catch(() => false)) await btn.tap({ timeout: 700 }).catch(() => {});
+      if (await btn.count() && await btn.isVisible().catch(() => false)) await btn.tap({ timeout: 4000 }).catch(() => {});
       else if (s?.phase === 'play') { await p.touchscreen.tap(466, 12); await p.evaluate(() => window.__fcAuto?.()); } else await p.touchscreen.tap(466, 200);
       await p.waitForTimeout(220); } return s; };
     let k = 0, last = '';

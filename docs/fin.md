@@ -28,6 +28,7 @@
 | `src/locales/{ja,en}/fin.json` | 文。`fin.say.*` は NPC の台詞（口調 5 種） |
 | `src/locales/ja/fin_lines.json` | 大事な場面（始まり・取った・取られた・優勝・負け・締め）の 20 人それぞれの台詞 |
 | `public/assets/ui/fin/` | 絵。もとは会社GPT の納品（design_1222）。積み木・歯車は個数とかみ合いが正解になるので `tools/fin/blender_parts.py` で描いた |
+| 曲 | `match_fin_hb`・`match_fin_mon`・`match_fin_rush`（docs/bgm.md）。競技の題から競技の間だけ。くじと合間は `match_main`、優勝の場面は一度静かにする |
 | `public/assets/audio/se/fin_*` | 効果音 17 個。`tools/se/fin_se.py` で合成した（外の素材は使っていない） |
 
 画面は 1480×720 の箱を、画面の大きさに合わせて縮める。`only`（`hb`・`mon`・`rush`）は開発メニューで 1 競技だけ試す時の印。
@@ -37,6 +38,7 @@
 - `npx vitest run tests/fin.test.ts`（決まり・NPC どうしの通し・見えてはいけない情報・問題に必ず答えがある事）
 - `npm run build` の後 `IPHONE=1 sh scripts/with-preview.sh node scripts/check-fin.cjs <写真の保存先> [all|hb|mon|rush] [fast]`
   指の操作だけで最後まで遊ぶ。文字の大きさ・はみ出し・文字がボタンの真ん中にあるか・無い絵・エラーも見る。`FIN_WATCH=1` は早解きで NPC に勝たせる。
+- `IPHONE=1 sh scripts/with-preview.sh node scripts/check-fin-resume.cjs [写真の保存先]`（途中で閉じて開き直しても続くか）
 - `IPHONE=1 sh scripts/with-preview.sh node scripts/check-late-days.cjs <写真の保存先> final,night10`（決勝の入口から結末まで）
 
 ## 仮の決め（本人の確認待ち）
