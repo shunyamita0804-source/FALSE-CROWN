@@ -82,8 +82,10 @@ export function interviewFacts(s: GameState, who: CharId): InterviewFacts {
   const mr = s.today.mainRanking ?? [];
   const mi = mr.indexOf(who);
   if (mi >= 0) f.main = { id: '', rank: mi + 1, n: mr.length, last: mi === mr.length - 1 };
-  const r = s.today.rescue;
-  if (r && r.status === 'used' && r.swapped === who && r.target) f.swapped = { holder: r.holder, target: r.target };
+  // 今の救いの鍵の記録（rescueDay）を見る。rescue は古いセーブの記録
+  const old = s.today.rescue;
+  const r = s.today.rescueDay?.uses.find((u) => u.swapped === who) ?? (old?.status === 'used' && old.swapped === who ? old : undefined);
+  if (r?.target && r.holder !== who) f.swapped = { holder: r.holder, target: r.target };
   const pr = s.today.prisonRanking ?? [];
   const pi = pr.indexOf(who);
   if (pi > 0) {

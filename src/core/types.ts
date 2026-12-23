@@ -212,7 +212,7 @@ export interface DayRecord {
   rewards: Partial<Record<CharId, number>>;
   /** 救いの鍵の結果（v11） */
   rescue?: import('./rescue').RescueState;
-  /** その日の救いの鍵の使用（持ち越しに変えた後の記録） */
+  /** その日の救いの鍵・逆転の鍵の使用 */
   rescueDay?: import('./rescue').RescueDay;
 }
 
@@ -258,7 +258,9 @@ export interface GameState {
   broadcast?: import('./broadcast').Broadcast;
   /** 競技会場への集合移動（集合案内から会場に着くまで。core/gather.ts） */
   gather?: import('./gather').GatherState;
-  /** 救いの鍵（全員分。持ち越せる。古いセーブには無く、core/rescue.ts medals() が作り直す） */
+  /** 逆転の鍵（1 大会に 1 本、主人公だけ。core/reversal.ts） */
+  reversal?: import('./reversal').ReversalKey;
+  /** 救いの鍵（全員分の記録。古いセーブには無く、core/rescue.ts medals() が作り直す） */
   medals?: import('./rescue').Medal[];
   /** 当日のメイン結果（棟分けまで） */
   today: { mainRanking?: CharId[]; mainScores?: Partial<Record<CharId, number>>; prisonRanking?: CharId[]; prisonScores?: Partial<Record<CharId, number>>; teams?: Record<string, CharId[]>; rescue?: import('./rescue').RescueState; rescueDay?: import('./rescue').RescueDay; rescuePromises?: import('./rescue').RescuePromise[] };

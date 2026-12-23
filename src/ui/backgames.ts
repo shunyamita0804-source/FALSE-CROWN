@@ -4,6 +4,7 @@
  */
 import { G } from '../app/game';
 import { Sound } from '../audio/audio';
+import { recordSecret } from '../core/records';
 import { engineOf, newSlot } from '../core/runner';
 import { log, shortName } from '../core/state';
 import type { GameState } from '../core/types';
@@ -11,14 +12,18 @@ import type { CharId } from '../data/characters';
 import { t } from '../i18n/i18n';
 import { saveMeta } from '../save/save';
 import {
-  BG_CLUE_EVENTS, BG_DEFS, BG_WINGS, CLUE_KEYS,
-  beginBg, bgPlayers, canChallenge, confirmClue, checkOrder, clueCount, noticed, openLock, prisonCode, readBgRun, recOf, retireLegacyRun, settleBg, syncClues, unlock,
+  BG_CLUE_EVENTS, BG_DEFS, BG_MEDALS, BG_WINGS, CLUE_KEYS,
+  beginBg, bgCode, bgPlayers, canChallenge, confirmClue, checkOrder, clueCount, isLegacyLayout, noticed, openLock, readBgRun, recOf, retireLegacyRun, settleBg, syncClues, unlock,
   type BgWing, type ClueKey,
 } from '../story/backgames';
+import { REVERSAL_LAST_DAY, canEarnReversal } from '../core/reversal';
+import { bgNoteText, bgPuzzle, safeIndex } from '../story/bgpuzzle';
+import { assetUrl } from '../assets/registry';
 import { alertDialog, button, confirmDialog, h, toast, type Child } from './dom';
 import { playMatch } from './matchui';
 import { requestShelfOpen, studyShelfMode } from '../world/studyshelf';
 import { tutorialScreen } from './tutorial';
+import './keys.css';
 
 /** 手掛かりを記録した知らせ（新しく記録した時だけ） */
 function noteNew(): void {
@@ -29,12 +34,17 @@ function noteNew(): void {
 
 // ---------------- 挑戦 ----------------
 
+/** 謎を解いた記録を端末に残す（大会をまたいで残り、両方そろうとトゥルーエンドの条件の片方になる。core/records.ts） */
+function noteSolved(wing: BgWing): void {
+  if (recordSecret(G.meta, wing)) saveMeta(G.meta);
+}
+
 async function playBg(wing: BgWing): Promise<void> {
   const s = G.state!;
   const def = BG_DEFS[wing];
   const eng = engineOf(def.game);
   for (;;) {
-    const slot = s.match && s.match.kind === 'hidden' && s.match.id === def.game ? s.match : newSlot(s, def.game, bgPlayers(wing), 'hidden');
+    const slot = s.match && s.match.kind === 'hidden' && s.match.id === def.game ? s.match : newSlot(s, def.game, bgPlayers(wing), 'hidden', { q: safeIndex(s.flags, readBgRun(s)?.practice, recOf(s, wing).plays) });
     s.match = slot;
     G.save();
     await playMatch(slot);
@@ -42,9 +52,11 @@ async function playBg(wing: BgWing): Promise<void> {
     const res = settleBg(s, wing, eng.scores(slot.state), eng.ranking(slot.state));
     // 影の対戦者は、同点ならその場でもう一度（挑戦中の記録はそのまま）
     if (res.outcome === 'draw') { G.save(); await alertDialog(eng.name, t('hid.h06.again'), t('common.next')); continue; }
+    if (res.outcome === 'win') noteSolved(wing);
     s.phaseLeft = Math.max(5000, s.phaseLeft - def.minutes * 1000);
     log(s, t('log.hidden', { game: eng.name, res: t(`bg.res.${wing}.${res.outcome}`) }));
     G.save();
+    if (res.key) { await keyScreen(wing); return; }
     if (res.reward) Sound.se('coins');
     const lines: string[] = [];
     if (res.reward) lines.push(t('bg.rw.pieces', { n: res.reward, have: s.actors.hero.pieces }));
@@ -57,6 +69,18 @@ async function playBg(wing: BgWing): Promise<void> {
   }
 }
 
+/** 逆転の鍵を手に入れた画面（絵と効き目） */
+async function keyScreen(wing: BgWing): Promise<void> {
+  Sound.se('result');
+  const art = assetUrl('ui/v11/common/key_reversal');
+  await alertDialog(t(`bg.res.${wing}.win`), h('div', { class: 'key-got' },
+    art ? h('img', { class: 'key-got-img', src: art, alt: '', draggable: 'false' }) : null,
+    h('div', { class: 'key-got-body' },
+      h('b', null, t('reversal.got')),
+      h('div', null, t('reversal.gotText')),
+      h('div', { class: 'small dim' }, t('reversal.gotSub', { last: REVERSAL_LAST_DAY })))), t('common.next'));
+}
+
 /** 挑戦の確認（かかる時間、報酬、腕試しかどうかを先に出す）→ 対局 → 清算 */
 async function launchBg(wing: BgWing): Promise<void> {
   const s = G.state!;
@@ -65,7 +89,7 @@ async function launchBg(wing: BgWing): Promise<void> {
   const can = canChallenge(s, wing);
   if (!can.ok) { await alertDialog(eng.name, t(`bg.deny.${can.why}`, { min: def.minutes }), t('common.close')); return; }
   const notes = [t('bg.confirm.time', { min: def.minutes })];
-  notes.push(t(can.practice ? 'bg.confirm.practice' : 'bg.confirm.reward', { n: def.reward }));
+  notes.push(t(can.practice ? 'bg.confirm.practice' : canEarnReversal(s) ? 'bg.confirm.key' : 'bg.confirm.reward', { n: BG_MEDALS }));
   if (wing === 'prison') notes.push(t('bg.confirm.free'));
   const ok = await confirmDialog(eng.name, h('div', { class: 'col', style: 'gap:6px' }, h('div', { class: 'small dim' }, eng.summary), ...notes.map((n) => h('div', null, n))),
     { ok: t(can.practice ? 'bg.confirm.okPractice' : 'hid.confirm.ok'), cancel: t('common.cancel') });
@@ -93,7 +117,7 @@ async function lockInspect(wing: BgWing): Promise<void> {
     return;
   }
   if (rec.openedDay === null) {
-    const ok = await confirmDialog(t(`bg.lock.${wing}.title`), t(`bg.lock.${wing}.ask`, { code: wing === 'prison' ? prisonCode() : BG_DEFS.living.answer.join(' → ') }), { ok: t(`bg.lock.${wing}.ok`), cancel: t('common.cancel') });
+    const ok = await confirmDialog(t(`bg.lock.${wing}.title`), t(`bg.lock.${wing}.ask`, { code: bgCode(s, wing) }), { ok: t(`bg.lock.${wing}.ok`), cancel: t('common.cancel') });
     if (!ok) return;
     openLock(s, wing);
     G.save();
@@ -114,7 +138,7 @@ async function lockInspect(wing: BgWing): Promise<void> {
 export async function bgInspect(event: string): Promise<boolean> {
   const clue = BG_CLUE_EVENTS[event];
   if (clue) {
-    await G.ui.showInspect(t(`bg.note.${clue.wing}.${clue.key}`));
+    await G.ui.showInspect(bgNoteText(G.state!.flags, clue.wing, clue.key));
     noteNew();
     confirmClue(G.state!, clue.wing, clue.key);
     G.save();
@@ -135,6 +159,8 @@ export async function bgInspect(event: string): Promise<boolean> {
 export async function resumeBgRun(): Promise<void> {
   const s = G.state;
   if (!s) return;
+  // この記録ができる前の版で、もうごほうびを受け取っていた謎も解いた扱いにする
+  if (!isLegacyLayout(s)) for (const w of BG_WINGS) if (recOf(s, w).rewardDay !== null) noteSolved(w);
   const back = retireLegacyRun(s);
   if (back) { G.save(); toast(t('bg.legacyRefund', { n: back }), 'info'); }
   const run = readBgRun(s);
@@ -173,7 +199,7 @@ function wingBlock(s: GameState, wing: BgWing, rerender: () => void): Child {
   const have = CLUE_KEYS.filter((k) => rec.clues[k]);
   const clueRows = have.map((k) => {
     const miss = lastMiss[wing]?.includes(k);
-    return h('div', { class: `bg-clue${miss ? ' miss' : ''}` }, h('b', null, miss ? '× ' : '・'), G.state!.infos[def.clues[k]]?.text ?? t(`bg.note.${wing}.${k}`),
+    return h('div', { class: `bg-clue${miss ? ' miss' : ''}` }, h('b', null, miss ? '× ' : '・'), G.state!.infos[def.clues[k]]?.text ?? bgNoteText(s.flags, wing, k),
       h('span', { class: 'small dim' }, `（${viaText(s, rec.clues[k]!.via)}）`));
   });
   const status = rec.rewardDay !== null ? t('bg.st.reward') : rec.unlockedDay !== null ? t(`bg.st.unlocked.${wing}`) : '';
@@ -183,12 +209,13 @@ function wingBlock(s: GameState, wing: BgWing, rerender: () => void): Child {
   if (rec.unlockedDay === null) {
     // 組み合わせのパズル：札をタップして枠へ。枠をタップすると外す
     const left = def.tiles.filter((x) => !order.includes(x));
-    const digit = (x: string) => (def.digits ? (rec.clues.A ? def.digits[x] : '？') : '');
+    const digits = bgPuzzle(s.flags, wing).digits;
+    const digit = (x: string) => (digits ? (rec.clues.A ? digits[x] : '？') : '');
     parts.push(
       h('div', { class: 'small' }, t(`bg.puzzle.${wing}`)),
       h('div', { class: 'sg-slots bg-slots' }, def.tiles.map((_, i) => {
         const x = order[i];
-        const b = h('button', { class: `sg-slot${x ? ' on' : ''}`, type: 'button', 'data-slot': String(i) }, x ? h('span', null, x, def.digits ? h('small', null, digit(x)) : null) : '');
+        const b = h('button', { class: `sg-slot${x ? ' on' : ''}`, type: 'button', 'data-slot': String(i) }, x ? h('span', null, x, digits ? h('small', null, digit(x)) : null) : '');
         b.addEventListener('click', () => { if (!x) return; draft[wing] = order.filter((y) => y !== x); lastMiss[wing] = null; Sound.se('click'); rerender(); });
         return b;
       })),
@@ -205,7 +232,7 @@ function wingBlock(s: GameState, wing: BgWing, rerender: () => void): Child {
             lastMiss[wing] = null;
             G.save();
             Sound.se('latch');
-            void alertDialog(t(`bg.title.${wing}`), t(`bg.solved.${wing}`, { code: wing === 'prison' ? prisonCode() : def.answer.join(' → ') }), t('common.next')).then(rerender);
+            void alertDialog(t(`bg.title.${wing}`), t(`bg.solved.${wing}`, { code: bgCode(s, wing) }), t('common.next')).then(rerender);
             return;
           }
           Sound.se('error');
@@ -216,7 +243,7 @@ function wingBlock(s: GameState, wing: BgWing, rerender: () => void): Child {
         }, { small: true, kind: 'primary', disabled: have.length < CLUE_KEYS.length }),
         button(t('bg.puzzle.reset'), () => { draft[wing] = []; lastMiss[wing] = null; rerender(); }, { small: true, kind: 'ghost' })),
     );
-  } else parts.push(h('div', { class: 'gold' }, status), h('div', { class: 'small dim' }, t(`bg.where.${wing}`, { code: wing === 'prison' ? prisonCode() : def.answer.join(' → ') })));
+  } else parts.push(h('div', { class: 'gold' }, status), h('div', { class: 'small dim' }, t(`bg.where.${wing}`, { code: bgCode(s, wing) })));
   return h('div', { class: 'box col bg-wing', style: 'gap:6px' }, parts);
 }
 
