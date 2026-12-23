@@ -49,6 +49,8 @@ const drive = (page) => page.evaluate(async () => {
     const t0 = Number(sessionStorage.getItem('lsAt') || 0) || Date.now(); sessionStorage.setItem('lsAt', t0);
     if (Date.now() - t0 > 60000) { sessionStorage.removeItem('lsAt'); (await window.__fc.audit()).finishMatch(s); return; }
   }
+  // ボタンの無い全画面の場面（開示・ゲージ・順位）は、人と同じように画面を押して進める
+  const scene = document.querySelector('.fhs, .rks, .aby, .lss, .lsv'); if (scene) { scene.click(); return; }
   const layers = [...document.querySelectorAll('.layer:not(.layer-passive)')].filter((l) => l.querySelector('button:not([disabled])'));
   const top = layers[layers.length - 1];
   const dlg = document.querySelector('.dlg-screen, .dlg-box');
