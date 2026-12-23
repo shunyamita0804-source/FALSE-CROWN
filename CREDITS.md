@@ -9,7 +9,7 @@
 - "Shiny Tech" Kevin MacLeod (incompetech.com) — Licensed under Creative Commons: By Attribution 4.0 License（https://creativecommons.org/licenses/by/4.0/）
   - 楽曲ページ：https://remote.incompetech.com/music/royalty-free/index.html?Search=Search&isrc=USUAN1100078
   - 使用場面：タイトル
-  - 加工：なし（提供された MP3 のまま収録。ループ時のクロスフェードと音量調整はゲーム内の再生処理）
+  - 加工：なし（編集はせず、容量のための再エンコードだけ。ループ時のクロスフェードと音量調整はゲーム内の再生処理）
 - "Airport Lounge" Kevin MacLeod (incompetech.com) — Licensed under Creative Commons: By Attribution 4.0 License（https://creativecommons.org/licenses/by/4.0/）
   - 楽曲ページ：https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100806
   - 使用場面：朝の番組（2026-12-11 から。それまでは生活棟の廊下）
@@ -21,8 +21,9 @@
   - Licensed under Creative Commons: By Attribution 4.0 License
   - https://creativecommons.org/licenses/by/4.0/
   - 使用場面：開会式・大会説明
-  - 加工：なし（提供された MP3 のまま収録。繰り返し、音量を下げる処理、フェードアウトはゲーム内の再生処理）
+  - 加工：なし（編集はせず、容量のための再エンコードだけ。繰り返し、音量を下げる処理、フェードアウトはゲーム内の再生処理）
 - 注意：Shiny Tech は、作者の過去の記事に Content ID の誤検出と類似旋律に関する記述がある。宣伝動画に使う前に確認すること（https://incompetech.com/wordpress/2011/11/music-plus-youtube-update/ 、https://incompetech.com/wordpress/2006/11/electronica-jam-ii/ ）。
+- 変更：Shiny Tech・Stay the Course・Avec Soin は、容量を減らすため 128kbps に再エンコードしたもの（2026-12-23、編集なし）
 
 2026-12-11 に追加した曲（いずれも "曲名" Kevin MacLeod (incompetech.com) — Licensed under Creative Commons: By Attribution 4.0 License（https://creativecommons.org/licenses/by/4.0/）。加工：原曲から抜粋し、末尾と先頭のクロスフェードでループ編集、音量調整。テンポ・ピッチの変更なし）：
 
@@ -52,7 +53,7 @@
 - 規約変更について：https://peritune.com/blog/2026/03/01/terms-update/
 - ライセンス：上記楽曲はすべて Creative Commons Attribution 4.0 International（CC BY 4.0）に基づき利用しています。https://creativecommons.org/licenses/by/4.0/
 - 2026 年 2 月以前に公開された楽曲には CC BY 4.0 が継続して適用されます。下記の曲はすべて 2026 年 2 月以前の公開です。
-- 音源の変更：取得・納品時点では変更なし。Departure は公式通常版、その他は公式ループ版を使用しています。再エンコード・トリミング・音量加工は行っていません（音量はゲーム内の再生時の倍率だけで合わせています）。
+- 音源の変更：mp3 の曲は、容量を減らすため 128kbps に再エンコードしています（2026-12-23）。Departure は公式通常版、その他は公式ループ版を使用しています。トリミング・編集・音量加工は行っていません（音量はゲーム内の再生時の倍率だけで合わせています）。
 - これらの音源には、ゲーム本体とは別に CC BY 4.0 が適用されます。
 
 | 曲名 | 出典 | 使用場面（BGM 一覧の番号） |
@@ -67,9 +68,6 @@
 | Positive | https://peritune.com/blog/2015/08/04/positive/ | 集合・合流（08） |
 | Machinery | https://peritune.com/blog/2016/08/05/machinery/ | 監獄マッチ（11）専用 |
 | Investigation2 | https://peritune.com/blog/2016/01/17/investigation2/ | メインマッチ（クラウン・ゲート・ハイスト・アウトブレイクと、競技ごとの曲が無いメインマッチ）。2026-12-01 本人の指示で元に戻した |
-| Rapid | https://peritune.com/blog/2015/11/06/rapid/ | 収録のみ（2026-12-01 にメインマッチを Investigation2 へ戻した。今は鳴らす場面なし） |
-| Rapid2 | https://peritune.com/blog/2016/05/09/rapid2/ | 収録のみ（同上） |
-| Rapid4 | https://peritune.com/blog/2018/11/27/rapid4/ | 収録のみ（同上） |
 | Departure | https://peritune.com/blog/2015/06/12/departure/ | 収録のみ（結果発表は 2026-12-01 に Win&Lose1-3 へ替えた。今は鳴らす場面なし） |
 | NoWay3 | https://peritune.com/blog/2018/10/06/noway3/ | イベント：コミカル（14） |
 | Gentle_Theme2_Piano / _MusicBox / _Guitar | https://peritune.com/blog/2018/11/21/gentle_theme2/ | イベント：ほのぼの（15） |
