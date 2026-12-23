@@ -1010,7 +1010,7 @@ export function devMenu(): Promise<GameState | null> {
               saveMeta(G.meta); render();
             }),
             // 遊べる日の上限（config/playLimit.ts、2026-12-10 本人。12-11 に DAY3 まで）。本編の流れのまま先の日へ進めて確かめる時だけ外す
-            b(`DAY${(PLAY_LIMIT_LAST_DAY ?? 0) + 1}以降の制限：${devDayLimitOff() ? '外す' : 'かける'}`, () => { setDevDayLimitOff(!devDayLimitOff()); render(); })),
+            ...(PLAY_LIMIT_LAST_DAY === null ? [] : [b(`DAY${PLAY_LIMIT_LAST_DAY + 1}以降の制限：${devDayLimitOff() ? '外す' : 'かける'}`, () => { setDevDayLimitOff(!devDayLimitOff()); render(); })])),
           // 初めて棟に入った時の館内の案内（2026-12-03）。クラウン・マッチは自動対戦で済ませ、14:30 のゲームホールから歩き出す
           row(tag('正式'), h('small', { class: 'dim' }, 'クラウン・マッチの後'), b('生活棟へ（初めての案内）', () => void houseAt('living')), b('奈落棟へ（初めての案内）', () => void houseAt('prison'))),
           prisonRow(1),
