@@ -134,6 +134,26 @@ export const SE = {
   arkcWarn: ['arkc_warn'],
   arkcWinBlack: ['arkc_win_black'],
   arkcWinWhite: ['arkc_win_white'],
+  // アークの部屋の仕掛け・知らせる・狙う・役職の開示（2026-12-23、tools/se/ark_gadget_se.py で作った自作の音、仮）
+  arkgStart: ['arkg_start'],
+  arkgRadar: ['arkg_radar'],
+  arkgImmune: ['arkg_immune'],
+  arkgDrug: ['arkg_drug'],
+  arkgCrystal: ['arkg_crystal'],
+  arkgClean: ['arkg_clean'],
+  arkgMist: ['arkg_mist'],
+  arkgGather: ['arkg_gather'],
+  arkgBlackout: ['arkg_blackout'],
+  arkgPower: ['arkg_power'],
+  arkgEmp: ['arkg_emp'],
+  arkgTell: ['arkg_tell'],
+  arkgYes: ['arkg_yes'],
+  arkgNo: ['arkg_no'],
+  arkgMark: ['arkg_mark'],
+  arkgAim: ['arkg_aim'],
+  arkgRoll: ['arkg_roll'],
+  arkgFlip: ['arkg_flip'],
+  arkgBlack: ['arkg_black'],
   // ラスト・サバイバル極寒（2026-12-14）。本人「すべてのアクションに SE」。ChatGPT が探した CC0 の音（BigSoundBank・OwlishMedia、
   // docs/audio/ls_cold_v1/）から使う所を切り出して音量をそろえた（/tmp の切り出しの手順は docs/ls.md の「音」）。
   // 見つからなかった3つ（空のタンクのゴボッ・木箱のふた・カイロ）は、木箱は前の仮の音、ゴボッは仮、カイロは袋を破る音と紙の音をつないで作った

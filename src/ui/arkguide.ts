@@ -5,12 +5,16 @@ import type { VoicedGuide } from "./voicetut";
 import { h, button } from "./dom";
 import { ark2RoleCard } from "./games/arkdeduction";
 import { ARK2_ROLE, ARK2_ROLES } from "../matches/ark_deduction";
-import { ARKC_ROLE, ARKC_ROLES, isArkChase } from "../matches/ark_chase";
+import { ARKC_ROLE, ARKC_ROLES, arkcGames, isArkChase } from "../matches/ark_chase";
 import { arkcRoleCard } from "./games/arkchase";
 
-/** PANDEMIC ARK 新（追いかけっこ版、2026-12-12）の説明。声は無く字幕と図だけ（段階 ID は chase_ で始め、今の ARK の録音と混ぜない） */
+/** PANDEMIC ARK 新（追いかけっこ版、2026-12-12。2 ゲーム制と部屋の仕掛けは 12-23）の説明。声は無く字幕と図だけ（段階 ID は chase_ で始め、今の ARK の録音と混ぜない） */
 function arkChaseGuide(): VoicedGuide {
-  const demo = (big: string, text: string) => ({ el: h("div", { class: "ark-guide-demo" }, h("div", { class: "ark-guide-hero" }, big), h("p", null, text)) });
+  const slot = G.state?.match, two = !slot || !isArkChase(slot.state) || arkcGames(slot.state) > 1;
+  const act = (n: string) => `${import.meta.env.BASE_URL}assets/ui/ark/chase/act_${n}_idle.webp`;
+  const row = (art: string[], room: string, name: string, text: string) => h("div", { class: "arkc-guide-row" }, h("span", { class: "arkc-gi" }, art.map((n) => h("img", { src: act(n), alt: "" }))), h("b", null, room, name ? h("small", null, name) : null), h("p", null, text));
+  /** 1 枚に 3 つまで：操作の絵・見出し・短い文 */
+  const points = (...list: [string[], string, string][]) => ({ el: h("div", { class: "arkc-guide-points" }, list.map(([art, head, text]) => row(art, head, "", text))) });
   return {
     name: "パンデミック・アーク",
     plainHead: true,
@@ -19,32 +23,70 @@ function arkChaseGuide(): VoicedGuide {
       {
         id: "chase_roles",
         title: "パンデミック・アーク\n会議のない追いかけっこ",
-        text: "黒（感染者2・協力者1）と白（医師1・市民）。役職は最後まで秘密。",
+        text: "黒（感染者2・協力者1）と白（医師1・市民）。役職はゲームが終わるまで秘密。",
         build: () => ({ el: h("div", { class: "ark2-role-list" }, ARKC_ROLES.map((role) => h("div", null, arkcRoleCard(role, true), h("small", null, ARKC_ROLE[role].ability)))) }),
       },
       {
         id: "chase_win",
-        title: "3分 × 3ラウンド · 生き延びるか、感染させるか",
+        title: two ? "3分 × 3ラウンドを、2ゲーム" : "3分 × 3ラウンド · 生き延びるか、感染させるか",
         text: "白は時間いっぱい生き延びれば勝ち。黒は白を全員感染させるか、時間切れで白の生存を1人以下にすれば勝ち。",
-        build: () => demo("逃げる　隠れる　助け合う", "会議も投票もありません。倒れた人はその場に残り、白が近づくと「誰が誰を見つけたか」が全員に発表されます。見つけた人は白と確定。"),
+        build: () => points(
+          [["infect", "vaccine"], "黒と白", "会議も投票もありません。役職は動きから見抜きます。"],
+          [["inspect"], "倒れた人", "白が近づくと「誰が誰を見つけたか」を全員に発表し、札が立ちます。見つけた人は白と確定。"],
+          ...(two ? [[["cheer"], "第2ゲーム", "倒れた人も全員復活し、役職を引き直します。点は2ゲームの合計。"] as [string[], string, string]] : []),
+        ),
       },
       {
         id: "chase_lock",
         title: "ロックと解除",
-        text: "協力者は部屋の入口のランプで部屋をロック（3秒）。白2人が入口の前で3秒かけると解除。",
-        build: () => demo("🔵 → 🔴", "ロックされた部屋の白は入口の前へ出されます。黒はロック中も出入りできます。ロック・解除は全員に発表され、解除した人の名前が出ます（ロックした人は出ません）。"),
+        text: "協力者は部屋の入口のランプで部屋をロック（3秒）。2人が入口の前で3秒かけると解除。",
+        build: () => points(
+          [["lock"], "ロック", "部屋にいた白は入口の前へ出されます。黒はロック中も出入りできます。誰がロックしたかは出ません。"],
+          [["unlock"], "解除", "解除した2人の名前は全員に発表されます。黒が味方のふりをして手伝うこともあります。"],
+        ),
+      },
+      {
+        id: "chase_tell",
+        title: "怪しい人を、近くの人に知らせる",
+        text: "右の丸いアイコンから顔を選ぶ。印は自分だけに見える。知らせた声は4マス以内の人に届く。",
+        build: () => points(
+          [["target"], "知らせる", "「〇〇、怪しいかも」と声をかけます。黒も同じ言葉で嘘をつけます。"],
+          [["gather"], "周りの反応", "頭の上に「！」が出たら信じた合図、「？」なら疑っている合図。"],
+          [["infect"], "黒の合図", "黒は「狙う」を押すと、仲間にだけ狙う相手を伝えられます。"],
+        ),
+      },
+      {
+        id: "chase_rooms",
+        title: "7つの部屋の仕掛け",
+        text: "どれも各ラウンド1回、先に使った人だけ。使った後は「使用済み」とだけ出る。誰が使ったかは出ない。",
+        build: () => ({ el: h("div", { class: "arkc-guide-rooms" },
+          row(["radar"], "保管室", "レーダー", "5秒、全員の位置が点で見える"),
+          row(["brew", "drug"], "研究室", "調合台", "白は20秒感染しない抗体。黒は待ち時間がすぐ終わる薬"),
+          row(["crystal"], "図書館", "占いの水晶", "1人を選ぶ。白には白か黒か、黒には役職まで"),
+          row(["disinfect", "sabotage"], "医務室", "消毒装置", "2人で3秒、20秒この部屋は安全。黒は細工もできる"),
+          row(["mist"], "温室", "散水", "15秒、霧で中が見えにくくなる"),
+          row(["gather", "scream"], "ラウンジ", "放送", "白は皆を集める。黒は別の部屋からにせの悲鳴"),
+          row(["emp", "blackout"], "動力室", "電磁波・停電", "白は感染者を5秒光らせる。黒は15秒の停電"),
+        ) }),
       },
       {
         id: "chase_tools",
-        title: "隠れ場所・鐘・封鎖",
-        text: "隠れ場所は最大15秒。動力室の鐘は白だけが各ラウンド1回、感染者の居場所を5秒見せる。ラウンド2・3の始めに部屋が1つずつ封鎖される。",
-        build: () => demo("隠れる　鐘　封鎖", "隠れ場所の前を通ると「ガサッ」。調べれば引きずり出せます。感染者が隠れて待ち伏せすることも。鐘を鳴らした人の居場所は全員に知られます。封鎖する部屋は毎回ランダムで、解除できません。"),
+        title: "隠れ場所と封鎖",
+        text: "隠れ場所は最大15秒、姿が見えなくなる。ラウンド2・3の始めに部屋が1つずつ封鎖される。",
+        build: () => points(
+          [["hide"], "隠れる", "中にいる間は誰からも見えません。ただし、そばを通った人には「ガサッ」と聞こえます。"],
+          [["inspect"], "調べる", "隠れている人を引きずり出せます。感染者が待ち伏せしていることも。"],
+          [["passage"], "秘密の通路", "黒だけが通れます。出入りを見られたら、正体を知られます。"],
+        ),
       },
       {
         id: "chase_ghost",
         title: "倒れても、まだ終わらない",
         text: "倒れた人は幽霊になり、顔を選んで見守れる。白の仲間を応援すると、足が4秒だけ1.2倍。",
-        build: () => demo("👻 応援", "陣営の点は倒れた後も入ります。応援は間隔30秒、同時に2人まで。『近づいて何も起きない＝白』とは限りません。感染者は間隔中のことも、見られていてわざと何もしないこともあります。"),
+        build: () => points(
+          [["cheer"], "応援", "間隔30秒、同時に2人まで。陣営の点は、倒れた後も入ります。"],
+          [["infect"], "気をつけて", "「近づいて何も起きない＝白」とは限りません。感染者は待ち時間中のことも、見られていてわざと何もしないこともあります。"],
+        ),
       },
     ],
   };
