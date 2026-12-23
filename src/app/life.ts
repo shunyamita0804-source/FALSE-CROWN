@@ -11,6 +11,7 @@ import { zukanSee } from './zukan';
 import { G } from './game';
 import { assetUrl } from '../assets/registry';
 import { requestLines } from '../core/lifeScenes';
+import { noteOutcome } from '../core/afterEvents';
 import { aLine, nextFrag, nightMood } from '../core/aftermath';
 import type { StoryLine } from './game';
 import { t } from '../i18n/i18n';
@@ -35,7 +36,7 @@ import { fleeToCubicle } from '../world/toilet';
 import { fillWash } from '../core/washEvents';
 import { KNOCK, LINGER_MS, dareOut, knockLines, knockUi, knockWhoAt, priorMeet, trustAsk, markStageOne, resolveKnock, resolveToilet, toiletKind, toiletLines, type KnockPick, type ToiletPick } from '../core/wcKnock';
 import {
-  LIFE, ITEMS, mishapAnswer, mishapGather, mishapOpen, lifeFriend, makeRequests, eatHint, eatText, finishNight, fridgeOf, giveItem, itemName, knownLovers, lifeOf, mishapTargets, nightLines, nightVerdict,
+  LIFE, ITEMS, canGift, lovedItem, mishapAnswer, mishapGather, mishapOpen, lifeFriend, makeRequests, eatHint, eatText, finishNight, fridgeOf, giveItem, itemName, knownLovers, lifeOf, mishapTargets, nightLines, nightVerdict,
   nightRomance, refuseNight, takeFromFridge, type GatherKind, type ItemId, type MishapPick,
   buyItem, itemDef, shopItems, shopOf, type ShopKind,
 } from '../core/life';
@@ -167,11 +168,12 @@ export async function openShop(kind: ShopKind): Promise<void> {
 // ---------------- 差し入れ ----------------
 
 /** 会話の中で差し入れを渡す。返すのは相手の台詞と表情（渡さなかったら null） */
-export async function giftMenu(npc: NpcId): Promise<{ text: string; expr: string } | null> {
+export async function giftMenu(npc: NpcId): Promise<{ text: string; expr: string; item: ItemId } | null> {
   const s = G.state!;
   const l = lifeOf(s);
   if (!l.bag.length) return null;
-  const pick = await choose<ItemId | null>(t('life.giftTitle'), t('life.giftText', { name: shortName(s, npc) }), [
+  // 渡せる物が 1 つだけなら、そのまま渡す（ボタンに品の名前が出ている。giftLabel）。2 つ以上なら選ぶ
+  const pick = l.bag.length === 1 ? l.bag[0].id as ItemId : await choose<ItemId | null>(t('life.giftTitle'), t('life.giftText', { name: shortName(s, npc) }), [
     ...l.bag.map((b) => ({ label: itemName(b.id), value: b.id as ItemId | null, icon: itemIcon(b.id) ?? undefined })),
     { label: t('common.cancel'), value: null },
   ], { cancel: null, pauses: false });
@@ -182,8 +184,13 @@ export async function giftMenu(npc: NpcId): Promise<{ text: string; expr: string
   G.save();
   // 奈落棟へ移る時に頼まれた品を届けた：お礼の台詞
   const thanks = r.kept ? requestLines(npc)?.thanks : undefined;
-  if (thanks) return { text: fillLine(thanks), expr: 'smile' };
-  return { text: fillLine(r.text), expr: r.expr };
+  if (thanks) return { text: fillLine(thanks), expr: 'smile', item: pick };
+  return { text: fillLine(r.text), expr: r.expr, item: pick };
+}
+/** 「差し入れを渡す」のボタンの文字。渡せる物が 1 つだけなら、その名前を添える */
+export function giftLabel(): string {
+  const bag = lifeOf(G.state!).bag;
+  return bag.length === 1 ? t('life.giftOne', { item: itemName(bag[0].id) }) : t('life.giftTalk');
 }
 
 // ---------------- 奈落棟の人への頼みごと ----------------
@@ -216,6 +223,7 @@ export async function nightKnock(owner: NpcId, room: string, back = false): Prom
     if (v.why === 'done') { toast(t('life.nightDone'), 'info', 2600); return; }
     if (v.why === 'again') { toast(t('life.nightAgainNo', { name: shortName(s, owner) }), 'info', 2600); return; }
     await G.ui.playStory([say1(owner, refuseNight(s, owner))]);
+    noteOutcome(s, owner, 'nightNo', 'nightNo');
     G.save();
     return;
   }
@@ -236,15 +244,19 @@ export async function nightKnock(owner: NpcId, room: string, back = false): Prom
   await fade(true, 260, '');
   placeIn(s, 'hero', room);
   await fade(false, 260);
-  // 部屋の中で、抜け出しに誘える（2 日目から。2026-12-03 本人「個室で誘ってからがスタート」）。来てくれたら、夜の話はせずに 2 人で廊下へ
-  if (!back && sneakAllowed(s) && sneakBuddyLines(owner)) {
-    const what = await choose<'talk' | 'sneak'>(t('life.nightTitle', { name: shortName(s, owner) }), t('late.roomAsk', { name: shortName(s, owner) }), [
-      { label: t('late.roomTalk'), value: 'talk', kind: 'primary' },
-      { label: t('late.roomSneak'), value: 'sneak' },
-    ], { cancel: 'talk' });
-    if (what === 'sneak' && await inviteSneak(owner)) return;
-    if (G.state !== s) return;
+  // 迎える台詞が先、差し入れは自分で選ぶ（2026-12-23 本人「ショートケーキの台詞が先に出る。迎える台詞を最初にし、差し入れを渡すを選べるように」）。
+  // 扉の前で迎えられた時はもう済んでいる。初めての訪問で扉の場面が無い話は、話の最初の一言が迎える台詞になる
+  const visited = n.stories.some((x) => s.seen.includes(x.id));
+  let used = door;
+  if (!back && !v.story) await G.ui.playStory([say1(owner, n.again)]);
+  else if (!back && v.story && !v.story.pre.slice(0, door).some((x) => x.s === owner)) {
+    if (visited) await G.ui.playStory([say1(owner, n.again)]);
+    else {
+      used = Math.max(door, v.story.pre.findIndex((x) => x.s === owner) + 1);
+      await G.ui.playStory(toStory(v.story.pre.slice(door, used)));
+    }
   }
+  if (G.state !== s) return;
   const lines: StoryLine[] = [];
   // 出来事に応じた入り方：助けてもらった夜は礼を、約束を破られた夜は理由を聞く。身の上は出来事をきっかけに少しずつ
   // 身の上のかけら：礼・問いただしの夜、または残りが少なくなって不安な夜だけ（毎晩は明かさない）。いつもの夜の話の後に
@@ -252,16 +264,31 @@ export async function nightKnock(owner: NpcId, room: string, back = false): Prom
   const frag = deep ? nextFrag(s, owner) : null;
   if (mood?.kind === 'thanks') { lines.push({ speaker: owner, text: fillLine(aLine('nv.thanks', owner)), expr: 'smile' }); lifeFriend(s, owner, 2, `nightThanks:d${s.day}`); }
   if (mood?.kind === 'askWhy') lines.push({ speaker: 'narrator', text: t('after.night.askWhy', { name: shortName(s, owner) }) }, { speaker: owner, text: aLine('nv.askWhy', owner), expr: 'sad' });
-  // 持っている品があれば、最初に渡せる（夜の差し入れ）
+  if (lines.length) await G.ui.playStory(lines);
+  // 話す・差し入れを渡す（1 回の訪問で 1 回）・抜け出しに誘う（2 日目から。2026-12-03 本人「個室で誘ってからがスタート」。来てくれたら、夜の話はせずに 2 人で廊下へ）
   let fav = v.fav;
-  const bag = lifeOf(s).bag;
-  if (bag.length && !lifeOf(s).gifted[`${s.day}:${owner}`]) {
-    const g = await giftMenu(owner);
-    if (g) {
-      fav = lifeOf(s).gifted[`${s.day}:${owner}`] === 'love';
-      lines.push(fav ? say1(owner, n.fav) : { speaker: owner, text: g.text, expr: g.expr });
+  let sneak = !back && sneakAllowed(s) && !!sneakBuddyLines(owner);
+  for (;;) {
+    if (G.state !== s) return;
+    const gift = canGift(s, owner);
+    if (!gift && !sneak) break;
+    const what = await choose<'talk' | 'gift' | 'sneak'>(t('life.nightTitle', { name: shortName(s, owner) }), t('late.roomAsk', { name: shortName(s, owner) }), [
+      { label: t('late.roomTalk'), value: 'talk', kind: 'primary' },
+      ...(gift ? [{ label: giftLabel(), value: 'gift' as const }] : []),
+      ...(sneak ? [{ label: t('late.roomSneak'), value: 'sneak' as const }] : []),
+    ], { cancel: 'talk' });
+    if (what === 'talk') break;
+    if (what === 'sneak') {
+      if (await inviteSneak(owner)) return;
+      sneak = false;
+      continue;
     }
-  } else if (fav) lines.push(say1(owner, n.fav));
+    const g = await giftMenu(owner);
+    if (!g) continue;
+    fav = lifeOf(s).gifted[`${s.day}:${owner}`] === 'love';
+    // 夜だけの喜び方（n.fav）は、いちばんの好物の名前を言う台詞なので、その品の時だけ
+    await G.ui.playStory([fav && g.item === lovedItem(owner) ? say1(owner, n.fav) : { speaker: owner, text: g.text, expr: g.expr }]);
+  }
   let pick: { friend?: number; respect?: number; flag?: string } | undefined;
   /** 身の上のかけら：ぽつりと漏らした一言と、それを受け止める間（言いっぱなしで終わらせない） */
   const fragLines = (): StoryLine[] => (frag ? [
@@ -272,10 +299,9 @@ export async function nightKnock(owner: NpcId, room: string, back = false): Prom
     // 一番深い夜の話（家族や過去の打ち明け話）は、立ち絵ではなく一枚絵で見せる（2026-12-02 本人「作る」、人物担当の納品）。
     // 扉の前のやり取りは廊下で済んでいるので、一枚絵は部屋に入った後の話から
     const cg = cgFor(owner, v.story);
-    if (lines.length) await G.ui.playStory(lines);
     const hideCg = cg ? G.ui.showCg(cg) : null;
     try {
-      const pre = toStory(v.story.pre.slice(door));
+      const pre = toStory(v.story.pre.slice(used));
       if (pre.length) await G.ui.playStory(pre, { cg: !!cg });
       const opt = await choose(t('life.nightTitle', { name: shortName(s, owner) }), fillLine(v.story.q), v.story.options.map((o, i) => ({ label: fillLine(o.label), value: i, kind: 'secondary' as const })), {});
       const o = v.story.options[opt];
@@ -286,7 +312,7 @@ export async function nightKnock(owner: NpcId, room: string, back = false): Prom
       hideCg?.();
     }
   } else {
-    await G.ui.playStory([...lines, say1(owner, n.again), ...fragLines(), { speaker: 'narrator', text: t('life.nightAgainEnd') }]);
+    await G.ui.playStory([...fragLines(), { speaker: 'narrator', text: t('life.nightAgainEnd') }]);
   }
   const tail: StoryLine[] = [];
   // 翌日の再会が不安な夜：また話したいと伝えてくる

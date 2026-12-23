@@ -95,6 +95,7 @@ import { afterShow, confessionTick, goukonTick, showHoldAt, showTalk, showTalkDu
 
 /** 夜の大きなイベントが始まる直前か最中。この間は NPC から主人公へ話しかけない */
 const bigEventHold = (): boolean => nightEventHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || washHolding() || tvHolding();
+import { dramaInviteToday } from '../core/drama';
 import { laterTalk, laterTalkDue, lifeSceneTick, troubleScene } from './lifeScenes';
 import { chooseAlarm, knockSleeper, morningTick, wakeToast } from './morning';
 import { nightOutScenes } from './prisonOut';
@@ -775,6 +776,8 @@ export function onBrainEvent(e: BrainEvent): void {
     void G.ui.talkTo(e.npc, { event: e });
   } else if (e.type === 'invite') {
     if (anyModal() || G.heroBusy || bigEventHold() || heroInWash(s)) return;
+    // その日「部屋に来て」のイベントがある人からは、ふつうの誘いを重ねない（core/drama.ts、2026-12-23 本人）
+    if (dramaInviteToday(s, e.npc)) return;
     Sound.se('notice');
     const npc = e.npc;
     const name = shortName(s, npc);

@@ -115,7 +115,8 @@ describe('困りごと', () => {
     expect(troubledNpc(s)).toBe(a.npc);
     for (const n of NPC_IDS) (s.friend ??= {})[n] = 30;
     solveTrouble(s, a.npc, 'together', []);
-    expect(friendOf(s, a.npc)).toBe(30); // 2026-12-06 本人：出来事では友好度は上がらない
+    expect(friendOf(s, a.npc)).toBeGreaterThan(30);
+    expect(friendOf(s, a.npc)).toBeLessThanOrEqual(30 + 4); // 2026-12-23 本人：出来事でも 1〜2 ずつ動く（1 日 4 まで）
     expect(troubledNpc(s)).toBe(null);
     for (let d = 3; d < 14; d++) {
       s.day = d;
@@ -131,7 +132,7 @@ describe('困りごと', () => {
     expect(t.room).toBe(troubleOf(t.npc)!.place === 'own' ? home(t.npc) : troubleOf(t.npc)!.place);
   });
 
-  it('同じ部屋の向いている人がヒントをくれ、解決しても友好度は動かない（12-06）', () => {
+  it('同じ部屋の向いている人がヒントをくれ、解決するとその人とも少し仲が深まる（12-23）', () => {
     const s = freshState(23);
     const npc = 'npc_07_tachibana' as NpcId; // 観察が向いている
     const obs = NPC_IDS.filter((n) => n !== npc && NPC_BY_ID[n].stats.observation >= SCENES.suitedAbility);
@@ -142,7 +143,8 @@ describe('困りごと', () => {
     expect(troubleHelpers(s, npc, 'study')).not.toContain(h);
     for (const n of NPC_IDS) (s.friend ??= {})[n] = 30;
     solveTrouble(s, npc, 'together', [h]);
-    expect(friendOf(s, h)).toBe(30); // 2026-12-06 本人：出来事では友好度は上がらない
+    expect(friendOf(s, h)).toBeGreaterThan(30);
+    expect(friendOf(s, h)).toBeLessThanOrEqual(30 + 4); // 2026-12-23 本人：出来事でも 1〜2 ずつ動く（1 日 4 まで）
   });
 
   it('初日の朝と、競技の時間と、主人公が奈落棟の時は起きない', () => {
@@ -207,7 +209,7 @@ describe('NPC どうしの出来事', () => {
     const st = { day: 3, key: p.key, id: g.id, a: p.a, b: p.b, members: p.members, wing: 'living' as const, room: 'dining' };
     const o = g.options.find((x) => Object.values(x.friend ?? {}).some((v) => (v ?? 0) > 0))!;
     finishPair(s, st, o);
-    for (const [id, v] of Object.entries(o.friend!)) if ((v ?? 0) > 0) expect(friendOf(s, id as NpcId), id).toBe(30); // 2026-12-06 本人：出来事では友好度は上がらない
+    for (const [id, v] of Object.entries(o.friend!)) if ((v ?? 0) > 0) expect(friendOf(s, id as NpcId), id).toBeGreaterThan(30); // 2026-12-23 本人：出来事でも 1〜2 ずつ動く（1 日 4 まで）
   });
 
   it('夜だけの出来事は、生活棟の夜にだけ候補になる', () => {

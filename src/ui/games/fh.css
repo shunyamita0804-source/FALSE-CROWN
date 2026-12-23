@@ -198,9 +198,9 @@ button.fh-card:active { transform: scale(0.96); }
 .fh-duel .fh-extra { padding: 8px 12px; gap: 6px; }
 .fh-duel .fh-extra .fh-card { width: 60px; height: 88px; }
 .fh-duel.reveal .fh-side { gap: 8px; overflow-y: auto; }
-.fh .fh-duel.reveal .fh-table.compact { gap: 3px; }
-.fh .fh-duel.reveal .fh-table.compact .fh-row { min-height: 34px; padding: 1px 8px; }
-.fh .fh-duel.reveal .fh-table.compact .who .face { width: 26px; height: 26px; }
+.fh .fh-duel.reveal .fh-table.compact { gap: 2px; }
+.fh .fh-duel.reveal .fh-table.compact .fh-row { min-height: 29px; padding: 0 8px; }
+.fh .fh-duel.reveal .fh-table.compact .who .face { width: 23px; height: 23px; }
 .fh-side-head { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
 .fh-side-head b { font-size: 20px; color: #ffe08a; }
 .fh-next { min-width: 140px; }
@@ -339,3 +339,7 @@ button.fh-card:active { transform: scale(0.96); }
   .fh .fh-talk .fh-hand .fh-card.big { width: 104px; height: 152px; }
   .fh .fh-talk .fh-mine { gap: 6px; padding-top: 6px; padding-bottom: 6px; }
 }
+
+/* 開示の後のまとめに置く「言った色と出した色」（fhsaid.ts） */
+.fh-opp-info .fh-saidone { font-size: 18px; flex-wrap: wrap; }
+.fh-after .fh-saidlist { font-size: 17px; }

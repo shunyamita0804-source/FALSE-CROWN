@@ -17,8 +17,10 @@ import { day12, face, icon } from '../art';
 import { autoFit, button, clockPaused, h, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
 import { PolyBoard } from '../polyboard';
+import { playRanking } from './rankscene';
+import './asm.css';
 
-interface Local { counting?: boolean; board?: PolyBoard; acc?: number; last?: number; iv?: ReturnType<typeof setInterval>; clock?: HTMLElement; sent?: boolean }
+interface Local { counting?: boolean; board?: PolyBoard; acc?: number; last?: number; iv?: ReturnType<typeof setInterval>; clock?: HTMLElement; sent?: boolean; shownAt?: number; finale?: boolean }
 
 /** 0.1 秒単位の数を「12.3」に（切り捨てた値そのもの） */
 export const sec = (tenths: number) => `${Math.floor(tenths / 10)}.${tenths % 10}`;
@@ -49,6 +51,22 @@ export function asmTable(v: AsmView, ui: MatchUi, round: number): HTMLElement {
         h('span', { class: 'no' }, String(row.rank)), h('span', { class: 'who' }, face(row.id), h('span', { class: 'nm' }, ui.name(row.id)), byTag(row)),
         h('span', { class: 'rd' }, round >= 0 ? resultChip(r) : null), h('span', { class: 'pt' }, r ? `+${num(r.score)}` : ''), h('b', { class: 'tot' }, num(row.total)));
     }));
+}
+
+/** 結果の表を、下の順位から 1 行ずつ出す間（ミリ秒） */
+const ROW_MS = 95;
+
+/** ラウンドの結果：下の順位から順に出す。画面を描き直しても、出し終えた行はやり直さない */
+function revealRows(table: HTMLElement, L: Local, sound: boolean): void {
+  const rows = [...table.querySelectorAll<HTMLElement>('.asm-row:not(.head)')].reverse();
+  const first = L.shownAt === undefined;
+  L.shownAt ??= performance.now();
+  const past = performance.now() - L.shownAt;
+  rows.forEach((el, i) => {
+    const at = 300 + i * ROW_MS;
+    if (past < at + 260) { el.classList.add('come'); el.style.animationDelay = `${Math.round(at - past)}ms`; }
+    if (first && sound) setTimeout(() => { if (document.contains(table) || i < rows.length - 1) Sound.se(i === rows.length - 1 ? 'result' : 'chip', { gap: 0, volume: i === rows.length - 1 ? 1 : 0.5 }); }, at);
+  });
 }
 
 /** 自分の順位と、一つ上との点差 */
@@ -109,6 +127,12 @@ export function renderAsm(v: AsmView, ui: MatchUi): { main: Child; side: Child }
     // 進行の声「途中順位を発表いたします」（ラウンドごとに 1 回。最後のラウンドは最終順位の画面で発表する）
     if (v.phase === 'result' && midSaid !== `${v.lottery.join()}:${round}`) { midSaid = `${v.lottery.join()}:${round}`; void announce('asm_mid'); }
     const mine = v.results[me]?.[round];
+    const table = asmTable(v, ui, round);
+    if (v.phase === 'result') revealRows(table, L, true);
+    else if (!L.finale) {
+      L.finale = true;
+      setTimeout(() => void playRanking(t('asm.final'), v.rows.map((r) => ({ id: r.id, name: ui.name(r.id), sub: t('abyss.pts', { n: num(r.total) }) })), 'asmFinale'), 0);
+    }
     return {
       main: h('div', { class: 'asm-result' },
         h('div', { class: 'asm-left', 'data-done-slot': '' },
@@ -117,7 +141,7 @@ export function renderAsm(v: AsmView, ui: MatchUi): { main: Child; side: Child }
           mine ? h('div', { class: 'asm-mychip' }, resultChip(mine), h('b', { class: 'gold' }, `+${num(mine.score)}`)) : null,
           player ? myStanding(v, ui) : null,
           player && v.phase === 'result' && !v.ready[me] ? button(t('asm.next', { n: v.round + 2 }), () => ui.submit({ t: 'ready' } satisfies AsmMove), { kind: 'primary', autofocus: true }) : null),
-        asmTable(v, ui, round)),
+        table),
       side: null,
     };
   }

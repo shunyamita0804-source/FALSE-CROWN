@@ -40,8 +40,7 @@ const { chromium } = require('playwright');
     for (let k = 0; k <= ['u', 'r', 'd', 'l'].indexOf(tl); k++) { await cell(root, c).tap(); await page.waitForTimeout(40); }
   };
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
-  await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
-  await page.getByRole('button', { name: /P09 鏡の決闘/ }).tap(); await page.waitForTimeout(600);
+  await page.evaluate(() => { void window.__fc.audit().then((A) => A.tryMatch('p09', 4, { rules: true })); }); await page.waitForTimeout(600);
   let maxLen = 0;
   for (let i = 0; i < 4; i++) { maxLen = Math.max(maxLen, (await page.locator('.tut-text').innerText()).length); await shot(`tut${i + 1}`); await page.getByRole('button', { name: /次へ|練習へ/ }).tap(); await page.waitForTimeout(250); }
   check('説明は段階表示で、1 画面の文は 80 文字以内', maxLen > 0 && maxLen <= 80, String(maxLen));
@@ -90,7 +89,7 @@ const { chromium } = require('playwright');
       // 補助：1 ピースで、正しい 1 マスが光る
       const before = await pieces();
       await page.locator('.match').getByRole('button', { name: /正しい 1 マス/ }).tap(); await page.waitForTimeout(300);
-      await page.getByRole('button', { name: /1 ピース支払う/ }).tap(); await page.waitForTimeout(400);
+      await page.getByRole('button', { name: /1 メダル(を)?支払う/ }).tap(); await page.waitForTimeout(400);
       await shot('aid');
       const after = await pieces();
       const hint = await page.locator('.match .mb-cell.hint').count();
