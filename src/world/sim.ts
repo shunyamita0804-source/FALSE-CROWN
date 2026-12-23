@@ -8,6 +8,7 @@ import { ALL_IDS, type CharId } from '../data/characters';
 import { CONFIG } from '../data/config';
 import type { Actor, Dir, GameState } from '../core/types';
 import { canEnter, passFn } from './access';
+import { hallWaiting, WAIT_ROOM } from '../core/hallwait';
 import { RETIRED_ROOMS, ROOMS, buildCollision, isRetired, doorApproach, doorAt, doorDir, findDoor, type DoorDef } from './maps';
 import { findPath, nearestFree, roomRoute } from './path';
 import { cellOf, cellSpots, gateOpen, seatAllowed, type CellRef } from './cells';
@@ -479,6 +480,8 @@ export function relocateStranded(state: GameState): boolean {
       const spot = (a.goal as { room?: string; spot?: { x: number; y: number } } | undefined);
       if (spot?.spot && spot.room && ROOMS[spot.room] && (collisionOf(state, spot.room)[spot.spot.y]?.[spot.spot.x] !== false)) { a.goal = undefined; a.path = []; a.route = []; }
       // 自分の寝起きする場所へ歩いて戻れない所（入れない部屋に囲まれた所）に残っている人も、寝起きする場所へ移す
+      // DAY1 の待機の間は、全員がホールから出られないのが正しい（個室へ移すと、そこから出られなくなる。2026-12-23）
+      if (hallWaiting(state)) { if (a.pos.room !== WAIT_ROOM) { placeIn(state, id, WAIT_ROOM); a.goal = undefined; moved = true; } continue; }
       const home = homeOf(state, id);
       if (a.pos.room !== home && ROOMS[home] && roomRoute(a.pos.room, home, passFn(state, id)) === null) { placeHome(state, id); a.goal = undefined; moved = true; }
       continue;
