@@ -141,7 +141,8 @@ export const cbankAlive = (s: Pick<CbankState, 'players' | 'fallen'>) => s.playe
 export const cbankBook = (led: CbankLedger[]) => led.reduce((n, l) => n + (l.fee !== undefined ? -l.fee : l.add !== undefined ? l.add : l.void ? 0 : l.wrote ?? 0), 0);
 export const cbankMissing = (s: Pick<CbankState, 'ledger' | 'pot'>) => Math.max(0, cbankBook(s.ledger) - s.pot);
 const multOf = (round: number) => P.mult[Math.min(round, P.mult.length) - 1];
-const share = (s: CbankState) => Math.round((s.pot * multOf(s.round)) / Math.max(1, cbankAlive(s).length));
+/** 1人ぶんの分け前（端数は配らない） */
+const share = (s: CbankState) => Math.floor((s.pot * multOf(s.round)) / Math.max(1, cbankAlive(s).length));
 /** 途中の周の通し番号（1 から） */
 const tick = (s: { round: number; lap: number; opens: CbankOpen[] }) => s.opens.reduce((n, o) => n + o.laps, 0) + s.lap;
 const worth = (s: CbankState, p: CharId) => (s.gold[p] ?? 0) + (s.fallen.includes(p) ? 0 : share(s));

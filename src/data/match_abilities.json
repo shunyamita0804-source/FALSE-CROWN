@@ -6,6 +6,7 @@
     "fort": {"main":"strategy", "sub":"observation", "talk":"配置の後の相談（嘘もつける）"},
     "fin": {"main":"strategy"},
     "wp": {"main":"logic", "sub":"observation", "talk":"答えの相談・出題者への質問・味方への耳打ちと誤誘導"},
+    "cbank": {"main":"observation", "sub":"strategy", "talk":"入っている人の様子・中にいた時間・消えた額の相談（嘘もつける）、見る・見ないの多数決"},
     "tb": {"main":"observation", "sub":"strategy", "talk":"カードの申告・質問・嘘と誘導"},
     "cq": {"main":"logic", "sub":"observation", "talk":"チーム結成・カテゴリ相談・個人回答・ヒントの負担"},
     "ls": {"main":"strategy", "sub":"observation", "talk":"チーム結成・行き先の会議・申告と見せて・分配の訴え・耳打ちの約束"},

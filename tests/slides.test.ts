@@ -10,6 +10,7 @@ describe('インサイト・クエスト・テリトリーのスライド式の�
     const steps: Record<string, string[]> = {
       tb: ['title', 'roles', 'cards', 'layout', 'key', 'talk', 'rounds', 'points', 'medal', 'practice'],
       wp: ['title', 'order', 'issue', 'answer', 'talk', 'points', 'medal'],
+      cbank: ['title', 'doors', 'tiers', 'ledger', 'watch', 'cost', 'open', 'end'],
       cin: ['title', 'teams', 'puzzle', 'decide', 'hold', 'final', 'points', 'split', 'hint', 'others', 'practice'],
       quest: ['title', 'keys', 'a', 'b', 'c', 'talk', 'rank', 'practice'],
       ct: ['title', 'goal', 'pieces', 'pick', 'place', 'stone', 'talk', 'rounds', 'practice'],

@@ -1,0 +1,15 @@
+/* クラウン・バンクの説明のスライド（ui/cbankvoiced.ts） */
+.cbk-slide .cer-box { min-width: 176px; padding: 12px 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; }
+.cbk-slide .cbks-plaque { width: 76px; height: 76px; object-fit: contain; }
+.cbk-slide .cbks-safe { width: 150px; height: 105px; object-fit: contain; }
+.cbk-slide .cbks-say { font-size: 21px; line-height: 1.35; white-space: pre-line; }
+.cbk-slide .cbks-num { min-width: 150px; padding: 6px 16px; text-align: center; }
+.cbk-slide .cbks-num small { display: block; font-size: 16px; opacity: .85; }
+.cbk-slide .cbks-num b { display: block; font-size: 46px; line-height: 1.15; }
+.cbk-slide .cbks-num.gone b, .cbk-slide .cbks-num.lie b { color: #ff7f8a; }
+.cbk-slide .cbks-num.pay b { color: #f3d994; }
+.cbk-slide .cbks-foot { display: block; font-size: 16px; text-align: center; opacity: .85; }
+.cbk-slide .cer-box small { font-size: 16px; }
+.cbk-slide .cer-big b { font-size: 50px; }
+.cbk-slide .cer-big small { font-size: 16px; }
+.cbk-slide .cer-arrow { font-size: 30px; }

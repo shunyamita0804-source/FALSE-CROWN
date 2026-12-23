@@ -100,7 +100,7 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
     const v = V(), o: Partial<Record<CharId, SeatState>> = {};
     for (const p of players) {
       const l = v.log.filter((x) => x.who === p).at(-1), n = v.order.indexOf(p);
-      o[p] = { fell: v.fallen.includes(p) && p !== holdFall, away: away === p, now: v.phase !== 'done' && v.phase !== 'open' && v.phase !== 'round' && (v.cur === p || showing === p), order: n >= 0 && v.phase !== 'open' && v.phase !== 'done' ? n + 1 : 0, time: l && !(hideTime && showing === p) ? l.time : null, watched: l?.watched };
+      o[p] = { fell: v.fallen.includes(p) && p !== holdFall, away: away === p, now: v.phase !== 'done' && v.phase !== 'open' && v.phase !== 'round' && (v.cur === p || showing === p), order: n >= 0 && v.phase !== 'round' && v.phase !== 'open' && v.phase !== 'done' ? n + 1 : 0, time: l && !(hideTime && showing === p) ? l.time : null, watched: l?.watched };
     }
     hall.tokens(o);
     rd.textContent = t('cbank.hud.round', { n: v.round, m: Math.max(1, v.lap) });
@@ -345,10 +345,9 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
         const B = l.act.door === 'B', text = B ? t('cbank.ans.took', { n: l.took }) : t('cbank.ans.dep', { n: l.dep }), sm = h('small', null, l.fell ? t('cbank.ans.fell') : l.act.style === 'stay' ? t('cbank.ans.stay') : t('cbank.sec', { n: l.time }));
         return h('td', { class: `${B ? 'b' : ''}${l.watched ? ' w' : ''}` }, B && !l.watched && p !== 'hero' ? h('button', { type: 'button', 'data-v': `p${l.i}` }, text, sm) : [text, sm]);
       };
-      sheet(h('div', { class: 'hd' }, h('h2', null, t('cbank.ans.title')), h('button', { type: 'button', class: 'cbk-btn main', 'data-v': 'end', 'data-autofocus': '1' }, t('cbank.ans.end'))),
+      sheet(h('div', { class: 'hd' }, h('h2', null, t('cbank.ans.title')), h('small', { class: 'op' }, t('cbank.ans.note')), h('button', { type: 'button', class: 'cbk-btn main', 'data-v': 'end', 'data-autofocus': '1' }, t('cbank.ans.end'))),
         best.length ? h('div', { class: 'acts rp' }, best.map((l) => btn({ v: `p${l.i}`, label: t('cbank.ans.replay', { name: name(l.who) }), sub: t('cbank.ans.replaySub', { r: l.round, m: l.lap, n: l.took }) }))) : null,
-        h('table', null, h('tr', null, h('th', null, ''), laps.map((k) => h('th', null, t('cbank.hud.round', { n: k.split('|')[0], m: k.split('|')[1] })))), v.players.map((p) => h('tr', null, h('td', null, h('img', { src: faceUrl(p), alt: '' }), name(p)), laps.map((k) => cell(p, k))))),
-        h('p', { class: 'op' }, t('cbank.ans.note')));
+        h('table', null, h('tr', null, h('th', null, ''), laps.map((k) => h('th', null, t('cbank.hud.round', { n: k.split('|')[0], m: k.split('|')[1] })))), v.players.map((p) => h('tr', null, h('td', null, h('img', { src: faceUrl(p), alt: '' }), name(p)), laps.map((k) => cell(p, k))))));
       const a = await pick(modal); modal.hidden = true;
       if (a === null || a === 'end' || dead) return;
       hall.el.hidden = true; const l = all.find((x) => x.i === Number(a.slice(1)))!; await scene.live(l, [], true); mainBgm(); toHall();
@@ -361,6 +360,7 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
   async function lapStart(v: CbankView): Promise<void> {
     if (fast) return;
     toHall(); showing = null; away = null; hall.showVotes(null); await hall.coming; tokens();
+    if (v.round === 1 && v.lap === 1 && !v.log.length) await hall.enter();
     if (v.round === 1 && v.lap === 1) { await say(null, t('cbank.say.start1')); await say(null, t('cbank.say.start2')); await say(null, t('cbank.say.start3')); } else if (v.lap === 1) await say(null, t('cbank.say.second', { m: P.mult[Math.min(v.round, P.mult.length) - 1] }));
     se('arkcBell', 0.8); await big(1900, t('cbank.hud.round', { n: v.round, m: v.lap }), h('small', null, t('cbank.say.order')), h('small', { class: 'nm' }, v.order.map((p, i) => `${i + 1} ${name(p)}`).join('　')));
   }
@@ -392,6 +392,7 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
   if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __cbk?: unknown }).__cbk = { clock, hall, scene, view: V, send, fast: () => { fast = true; next?.(); }, next: () => next?.() };
   queueMicrotask(() => {
     layer = openLayer(root, { pausesClock: false, name: 'cbank', onKey: (k) => { if (k === 'a' && next && cmd.hidden && modal.hidden) { next(); return true; } return !!pan.hidden && !!cmd.hidden && !!modal.hidden; } });
+    { const v = V(); if (v.phase === 'round' && v.round === 1 && v.lap === 1 && !v.log.length) hall.empty(); }
     ro.observe(root); fit(); mainBgm();
     // 競技の画面が閉じられたら（途中でやめる等）、一緒に閉じる
     clock.onFrame(() => { if (!under.isConnected) close(false); });

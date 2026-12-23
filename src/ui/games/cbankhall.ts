@@ -54,7 +54,7 @@ export function createCbkHall(env: { clock: CbkClock; gender: 'm' | 'f'; players
   function tokens(st: Partial<Record<CharId, SeatState>>): void {
     for (const p of players) {
       const q = st[p] ?? {}, pl = plates.get(p)!;
-      seats.get(p)!.classList.toggle('away', !!(q.away || q.fell));
+      seats.get(p)!.classList.toggle('away', vacant || !!(q.away || q.fell));
       pl.className = `cbk-plate${p === 'hero' ? ' me' : ''}${q.fell ? ' fell' : ''}${q.now ? ' now' : ''}`;
       pl.replaceChildren(...([q.order && !q.fell ? h('em', null, String(q.order)) : null, h('span', null, env.name(p)), q.fell ? h('i', null, t('cbank.hall.fell')) : q.time ? h('i', { class: q.watched ? 'seen' : '' }, t('cbank.sec', { n: q.time })) : null].filter(Boolean) as HTMLElement[]));
     }
@@ -108,6 +108,8 @@ export function createCbkHall(env: { clock: CbkClock; gender: 'm' | 'f'; players
     await Promise.all([a, b].map((u) => { const i = new Image(); i.src = u; return i.decode().catch(() => undefined); }));
   };
   const effect = (cls: string) => { fx.className = cls; };
+  /** 左の席の人は大画面の前を通るので、その間は新しい話を上へ寄せて、頭で隠れないようにする */
+  const clearWay = (p: CharId, on: boolean) => { chat.classList.toggle('up', on && p !== 'hero' && !seatOf.get(p)!.r); chat.scrollTop = 1e6; };
   let coming: Promise<void> = Promise.resolve();
 
   /** 席を立って、扉の中へ入る。cue＝出がけの様子 */
@@ -116,19 +118,20 @@ export function createCbkHall(env: { clock: CbkClock; gender: 'm' | 'f'; players
     const me = ++job, R = route(p); await dress(p); effect('');
     Object.assign(at, R[0], { dir: 'down', step: null, hop: 0 }); put(); walker.hidden = false; seats.get(p)!.classList.add('away'); se('creak', 0.35);
     if (cue === 'hesitate') { await wait(700, false); at.dir = 'up'; put(); await wait(520, false); at.dir = 'down'; put(); await wait(620, false); } else await wait(260, false);
+    clearWay(p, true);
     const sp = cue === 'hurry' ? SPEED * 1.75 : SPEED;
     for (const q of R.slice(1)) { if (me !== job) return; await go(q, sp, me); }
     if (me !== job) return;
     if (cue === 'lookback') { at.dir = 'left'; put(); await wait(520, false); at.dir = 'down'; put(); await wait(820, false); }
     at.dir = 'up'; put(); door(true); await wait(300, false); await go({ x: DOOR.x, y: DOOR.y - 6 }, 70, me);
-    if (me === job) { walker.hidden = true; door(false); }
+    if (me === job) { walker.hidden = true; door(false); clearWay(p, false); }
   }
   /** 扉から出て、席に着く。cue＝戻った時の様子 */
   function back(p: CharId, cue?: CbankBackCue | null): Promise<void> {
     coming = (async () => {
       const me = ++job, R = route(p).reverse(); await dress(p); effect(cue === 'sweat' ? 'sweat' : '');
       Object.assign(at, { x: DOOR.x, y: DOOR.y - 6, dir: 'down', step: null, hop: 0 }); put(); door(true); walker.hidden = false; await wait(260, false);
-      await go(R[0], 70, me); if (me !== job) return; door(false);
+      await go(R[0], 70, me); if (me !== job) return; door(false); clearWay(p, true);
       const sp = cue === 'fast' ? SPEED * 1.6 : SPEED;
       if (cue === 'glad') for (let i = 0; i < 2; i++) await clock.tween(260, (k) => { at.hop = Math.sin(k * Math.PI) * 34; put(); }, 'lin');
       if (cue === 'pocket') { await wait(260, false); effect('pocket'); await wait(900, false); effect(''); }
@@ -140,14 +143,39 @@ export function createCbkHall(env: { clock: CbkClock; gender: 'm' | 'f'; players
         if (cue === 'pocket' && i === 0) { effect('pocket'); await wait(620, false); effect(''); }
       }
       if (me !== job) return;
-      walker.hidden = true; effect(''); seats.get(p)!.classList.remove('away'); se('creak', 0.3);
+      walker.hidden = true; effect(''); clearWay(p, false); seats.get(p)!.classList.remove('away'); se('creak', 0.3);
     })();
     return coming;
   }
-  function reset(): void { job++; walker.hidden = true; effect(''); rdoor.src = url('props/hall/door_reception_closed'); coming = Promise.resolve(); }
+  /** 始まりの前：まだだれも座っていない */
+  let vacant = false;
+  const empty = () => { vacant = true; for (const e of seats.values()) e.classList.add('away'); };
+  /** 試合の始まり：7人がホールの左右と手前から歩いてきて、自分の席に着く */
+  async function enter(): Promise<void> {
+    const list = await Promise.all(players.map(async (p, i) => {
+      const s = seatOf.get(p)!, f = charFolder(p, env.gender), a = url(`characters/${f}/stand@2x`), b = url(`characters/${f}/walk@2x`);
+      const to = { x: s.x + s.w / 2, y: Math.min(388, s.y + s.w * 1.32) }, from = p === 'hero' ? { x: to.x, y: 520 } : { x: s.r ? 905 : -60, y: to.y };
+      await Promise.all([a, b].map((u) => { const im = new Image(); im.src = u; return im.decode().catch(() => undefined); }));
+      const body = h('div', { class: 'w', style: `--stand:url("${a}");--walk:url("${b}")` }), node = h('div', { class: 'cbk-walker' }, h('span'), body);
+      return { p, to, from, body, node, row: p === 'hero' ? 1 : s.r ? 2 : 3, late: i * 130, ms: Math.hypot(to.x - from.x, to.y - from.y) / SPEED * 1000 + 250, done: false };
+    }));
+    empty();
+    const draw = (w: (typeof list)[number], now: number) => {
+      const k = Math.max(0, Math.min(1, (now - w.late) / w.ms)), x = w.from.x + (w.to.x - w.from.x) * k, y = w.from.y + (w.to.y - w.from.y) * k;
+      w.node.style.transform = `translate(${x}px,${y}px) scale(${0.36 + Math.max(0, w.to.y - DOOR.y) / 200 * 0.24})`; w.node.style.zIndex = String(w.p === 'hero' ? 41 : 9 + Math.round(w.to.y / 20));
+      w.body.style.backgroundPosition = `${-(Math.floor(now / 135) % 4) * 192}px ${-w.row * 256}px`;
+      if (k >= 1 && !w.done) { w.done = true; w.node.remove(); seats.get(w.p)!.classList.remove('away'); se('creak', 0.25); }
+    };
+    for (const w of list) { draw(w, 0); el.append(w.node); }
+    const all = Math.max(...list.map((w) => w.late + w.ms)); let st = -1;
+    await clock.tween(all, (k) => { const now = k * all; for (const w of list) if (!w.done) draw(w, now); const n = Math.floor(now / 270); if (n !== st) { st = n; se('step', 0.4); } }, 'lin');
+    vacant = false;
+    for (const w of list) { w.node.remove(); seats.get(w.p)!.classList.remove('away'); }
+  }
+  function reset(): void { job++; vacant = false; chat.classList.remove('up'); walker.hidden = true; effect(''); rdoor.src = url('props/hall/door_reception_closed'); coming = Promise.resolve(); }
   /** 大画面に寄って、中継の画面へ移る */
   async function zoom(): Promise<void> { el.classList.add('zoom'); se('lsTermBoot', 0.8); await wait(620, false); el.hidden = true; el.classList.remove('zoom'); }
 
   big.hidden = true; nx.hidden = true; clockEl.hidden = true;
-  return { el, tokens, showVotes, post, bigText, bigOff, big, nx, sideEl, clockEl, leave, back, reset, zoom, get coming() { return coming; }, clearChat: () => chat.replaceChildren() };
+  return { el, tokens, showVotes, post, bigText, bigOff, big, nx, sideEl, clockEl, leave, back, enter, empty, reset, zoom, get coming() { return coming; }, clearChat: () => chat.replaceChildren() };
 }
