@@ -1408,6 +1408,8 @@ async function step(s: GameState): Promise<boolean> {
       // 2 回目以降（前に見た端末）は、見るか飛ばすかを選べる。最初に「飛ばす」を選んだ時だけ、玄関から歩く所も飛ばす
       let arrived = false;
       if (!s.flags.openingDone) {
+        // オープニングと玄関の歩きの間に落としても、登録した名前と難易度は残す（「つづきから」でオープニングの始めへ）
+        save();
         const watch = !G.meta.openingSeen || await choose(t('opening.again'), '', [{ label: t('opening.watch'), value: true, kind: 'secondary' as const }, { label: t('opening.skip'), value: false }], {});
         if (watch) {
           const r = await G.ui.opening();
