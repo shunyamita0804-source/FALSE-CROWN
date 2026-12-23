@@ -51,6 +51,7 @@ import { isReply, noteTurn, reactionFits } from '../audio/turn';
 import { lineClip, playExprVoice, playHitokoto, playVoice, resetVoiceHistory, setVoiceHero, sourceOf, voiceClip } from '../audio/voice';
 import { hkEmo, hkSlot } from '../npc/hitokotoTier';
 import { readMs } from './voicetut';
+import { partsVoice, type PartsVoice } from './voiceParts';
 import { introLine } from '../core/introduction';
 import openingJson from '../data/opening.json';
 import { arrivalName } from '../app/arrival';
@@ -231,8 +232,12 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
     for (const p of under) p.classList.add('under-story');
     const name = h('div', { class: 'dlg-name' });
     const text = h('div', { class: 'dlg-text' });
+    /** いまの台詞の声（文ごとに分けて出す台詞と合わせる。ui/voiceParts.ts） */
+    let pv: PartsVoice | null = null;
     const hush = () => {
       clearTimeout(timer);
+      pv?.end();
+      pv = null;
       if (voiced) Sound.stopVoice();
       voiced = false;
     };
@@ -294,8 +299,7 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
       voiced = true;
       // 見張り：読み込みが遅い、端末の音が途中で止まった時も、台詞のまま止まらないようにする
       hold(readMs(l.text) + 5000);
-      Sound.voice(l.voice.url, l.voice.gain ?? 1, {
-        duck: true,
+      pv = partsVoice(l.voice, { parts: () => parts, index: () => pi, show: showPart }, {
         onStart: (sec) => { started = true; clearTimeout(timer); hold(sec * 1000 + STORY_AFTER_VOICE_MS + 1500); },
         onEnd: () => {
           if (closed || i !== mine) return;
@@ -304,6 +308,7 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
           hold(started ? STORY_AFTER_VOICE_MS : readMs(l.text));
         },
       });
+      pv.start();
     };
     // 台詞に出てくるアップ絵を先に全部読み始める（話し手が替わった時に絵が後から出ないように）
     if (!opts.cg && !opts.noBust) for (const l of lines) if (l.speaker !== 'narrator' && (l.speaker === 'hero' || l.speaker === 'host_observer' || l.speaker in NPC_BY_ID)) void loadImage(portraitUrl(l.speaker, l.expr ?? opts.expr ?? 'normal'));
@@ -335,7 +340,7 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
           body,
           h('div', { class: 'letter-from' }, f.ruby ? h('ruby', null, f.name, h('rt', null, f.ruby)) : f.name, f.rest ? ` ${f.rest}` : ''));
       } else setRichText(text, l.text);
-      // 1 行に収まらない台詞は、文の区切りで分けて押すたびに次の文へ（声は最初に鳴らしたまま。2026-12-19 本人「2行出てるの嫌です」）
+      // 1 行に収まらない台詞は、文の区切りで分けて押すたびに次の文へ（2026-12-19 本人「2行出てるの嫌です」）。声も押した文の所から鳴らし直す（2026-12-22 本人）
       parts = [l.text];
       pi = 0;
       if (!l.letter) {
@@ -349,12 +354,14 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
     };
     let parts: string[] = [];
     let pi = 0;
+    const showPart = (k: number) => { pi = k; setRichText(text, parts[pi]); };
     const next = (auto = false) => {
       if (closed) return;
       if (!auto) Sound.se('click');
       if (pi < parts.length - 1) {
-        pi++;
-        setRichText(text, parts[pi]);
+        showPart(pi + 1);
+        // 押して進めた時は、前の文の声を止める。声のある台詞は、その文の声から鳴らす（2026-12-22 本人「ボイスはそのまま喋る。違和感」）
+        if (!auto && voiced) { if (pv) pv.jump(); else hush(); }
         // 声が終わって自動で進む時は、残りの文も読める間を置いてから進む
         if (auto) { clearTimeout(timer); const mine = i; timer = window.setTimeout(() => { if (!closed && i === mine) next(true); }, readMs(parts[pi])); }
         return;

@@ -119,6 +119,8 @@ export async function arrowScreen(s: GameState, st: ArrowSetup): Promise<ArrowRo
     });
     stretch = null;
     advance = null;
+    // 押して次へ進めたら、前の人の声は止める（2026-12-22 本人）
+    if (clip) Sound.stopVoice();
     caption.classList.remove('wait');
   };
   const quiet = () => { caption.classList.remove('on'); portrait.classList.remove('on'); };
