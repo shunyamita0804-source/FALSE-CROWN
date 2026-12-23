@@ -2,6 +2,7 @@
  * 裏ゲーム H01、H03、H04、H05、H07、H08 の画面（H02 はカード対決、H06 は駒の盤面の画面を使う）。
  * 入力はタップだけ。答えを出す、開ける、といった戻せない操作は、入力してから確定ボタンで決める。
  */
+import '../keys.css';
 import { assetUrl } from '../../assets/registry';
 import { Sound } from '../../audio/audio';
 import { t } from '../../i18n/i18n';
@@ -40,7 +41,24 @@ export function keyPad(o: { value: string; keys: string[]; max: number; cols: nu
 
 // ---------------- H01 賢者の金庫 ----------------
 
-interface L1 { code?: string; marks?: boolean[] }
+interface L1 { code?: string; marks?: boolean[]; memo?: string[] }
+
+/** 金庫のメモ：桁（横）と数字（縦）の表。押すたびに × → ○ → 空き。考えるための道具で、答え合わせはしない */
+function safeMemo(L: L1, can: boolean, rerender: () => void): HTMLElement {
+  const memo = (L.memo ??= Array.from({ length: 36 }, () => ''));
+  const next: Record<string, string> = { '': '×', '×': '○', '○': '' };
+  return h('div', { class: 'hd-memo', title: t('safe.memoNote') },
+    h('span', { class: 'hd-memo-h' }, t('safe.memo')),
+    [1, 2, 3, 4, 5, 6].map((c) => h('span', { class: 'hd-memo-h' }, t('safe.pos', { n: c }))),
+    [1, 2, 3, 4, 5, 6].flatMap((d, r) => [
+      h('span', { class: 'hd-memo-n' }, String(d)),
+      ...[0, 1, 2, 3, 4, 5].map((c) => {
+        const i = r * 6 + c;
+        const b = h('button', { class: `hd-memo-c${memo[i] === '○' ? ' yes' : memo[i] ? ' no' : ''}`, type: 'button', 'data-memo': `${d}-${c + 1}`, 'aria-label': `${t('safe.pos', { n: c + 1 })} ${d} ${memo[i]}`, disabled: !can }, memo[i]);
+        b.addEventListener('click', () => { memo[i] = next[memo[i]]; Sound.se('select'); rerender(); });
+        return b;
+      })]));
+}
 
 export function renderH01(v: H01View, ui: MatchUi): Out {
   const L = ui.local as L1;
@@ -59,7 +77,8 @@ export function renderH01(v: H01View, ui: MatchUi): Out {
     ? endBox(v.solved, t(v.solved ? 'h01.open' : 'h01.fail'), h('div', { class: 'dim small' }, t(v.solved ? 'h01.openNote' : 'h01.failNote')))
     : h('div', { class: 'col', style: 'gap:8px;align-items:center' },
       h('div', { class: 'sg-lead' }, tried ? t('h01.tried') : t('h01.lead', { n: v.left })),
-      can ? keyPad({ value: code, keys: ['1', '2', '3', '4', '5', '6'], max: 6, cols: 6, unique: true, onChange: (c) => { L.code = c; ui.rerender(); }, onOk: code.length === 6 && !tried ? () => { L.code = ''; Sound.se('latch'); ui.submit({ t: 'try', code } satisfies H01Move); } : null, ok: t('h01.ok') }) : null);
+      can ? keyPad({ value: code, keys: ['1', '2', '3', '4', '5', '6'], max: 6, cols: 6, unique: true, onChange: (c) => { L.code = c; ui.rerender(); }, onOk: code.length === 6 && !tried ? () => { L.code = ''; Sound.se('latch'); ui.submit({ t: 'try', code } satisfies H01Move); } : null, ok: t('h01.ok') }) : null,
+      safeMemo(L, can, ui.rerender));
   const side = h('div', { class: 'box scroll grow' }, h('h4', null, t('h01.triesTitle', { n: v.tries.length, m: H01_MAX })),
     safe ? h('img', { class: 'hd-safe', src: safe, alt: '', draggable: false }) : null,
     v.tries.length ? v.tries.map((c, i) => h('div', { class: `hd-try${v.solved && i === v.tries.length - 1 ? ' ok' : ''}` }, h('span', { class: 'no' }, String(i + 1)), h('b', null, c), h('span', null, v.solved && i === v.tries.length - 1 ? '○' : '×'))) : h('div', { class: 'dim small' }, t('h01.noTry')));

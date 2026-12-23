@@ -1,6 +1,6 @@
 // セーブから戻った後も、同盟・借り・依頼・お知らせ・ピース・関係・競技の途中が残るか（画面の操作。ブラウザで、実機ではない）。
 // npm run build の後に：sh scripts/with-preview.sh node scripts/check-saveload.cjs
-// 1. 開発者メニュー「同盟・借り（今日が期限）・依頼・噂がある DAY2 朝」→ 手帳の「ここまでを保存」→ 再読み込み → 「つづきから」→ 中身が同じ
+// 1. 同盟・借り（今日が期限）・依頼・噂がある DAY2 朝（台本が作る）→ 手帳の「ここまでを保存」→ 再読み込み → 「つづきから」→ 中身が同じ
 // 2. その後、夜まで進めて借りの延滞・依頼の報告が起きてから保存 → 再読み込み → 延滞と報告が残る（二重に起きない、ピースが増えない）
 // 競技の途中の保存と再開は check-day1proto.cjs（クラウン・ゲートの第 3 ラウンドで保存 → 再読み込み）で確かめている。
 const { chromium } = require('playwright');
@@ -30,8 +30,18 @@ const { newPhoneContext } = require('./iphone.cjs');
     await page.waitForTimeout(500);
   };
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
-  await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(500);
-  await page.getByRole('button', { name: '同盟・借り（今日が期限）・依頼・噂がある DAY2 朝' }).tap();
+  // 同盟・借り（今日が期限）・依頼がある DAY2 の朝を作って保存し、つづきから入る（前は開発者メニューの入口から。その入口は無くなった）
+  await page.evaluate(async () => {
+    const a = await window.__fc.audit();
+    const s = a.useNewDay1(a.newGame({ gender: 'm', name: '試験 太郎', seed: 77, castMode: 'random' }));
+    Object.assign(s.flags, { heroJob: 'student', rules: 'v11', openingDone: true, introDone: true });
+    await a.autoAdvance(s, 2, 'morning', { free: true });
+    a.seedBonds(s);
+    s.phase = 'morning'; a.saveGame(s);
+  });
+  await page.reload(); await page.waitForTimeout(1500);
+  for (let i = 0; i < 12 && !(await page.getByRole('button', { name: 'つづきから', exact: true }).count()); i++) { await page.touchscreen.tap(400, 200); await page.waitForTimeout(600); }
+  await page.getByRole('button', { name: 'つづきから', exact: true }).tap();
   for (let i = 0; i < 60; i++) { await page.waitForTimeout(500); await tapIf(['スキップ', 'OK', '閉じる']); if (await page.evaluate(() => !!window.__fc?.G?.fieldActive && !document.querySelector('.overlay'))) break; }
   const a = await snap();
   console.log('   保存前', JSON.stringify(a));

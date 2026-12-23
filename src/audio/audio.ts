@@ -134,6 +134,26 @@ export const SE = {
   arkcWarn: ['arkc_warn'],
   arkcWinBlack: ['arkc_win_black'],
   arkcWinWhite: ['arkc_win_white'],
+  // アークの部屋の仕掛け・知らせる・狙う・役職の開示（2026-12-23、tools/se/ark_gadget_se.py で作った自作の音、仮）
+  arkgStart: ['arkg_start'],
+  arkgRadar: ['arkg_radar'],
+  arkgImmune: ['arkg_immune'],
+  arkgDrug: ['arkg_drug'],
+  arkgCrystal: ['arkg_crystal'],
+  arkgClean: ['arkg_clean'],
+  arkgMist: ['arkg_mist'],
+  arkgGather: ['arkg_gather'],
+  arkgBlackout: ['arkg_blackout'],
+  arkgPower: ['arkg_power'],
+  arkgEmp: ['arkg_emp'],
+  arkgTell: ['arkg_tell'],
+  arkgYes: ['arkg_yes'],
+  arkgNo: ['arkg_no'],
+  arkgMark: ['arkg_mark'],
+  arkgAim: ['arkg_aim'],
+  arkgRoll: ['arkg_roll'],
+  arkgFlip: ['arkg_flip'],
+  arkgBlack: ['arkg_black'],
   // ラスト・サバイバル極寒（2026-12-14）。本人「すべてのアクションに SE」。ChatGPT が探した CC0 の音（BigSoundBank・OwlishMedia、
   // docs/audio/ls_cold_v1/）から使う所を切り出して音量をそろえた（/tmp の切り出しの手順は docs/ls.md の「音」）。
   // 見つからなかった3つ（空のタンクのゴボッ・木箱のふた・カイロ）は、木箱は前の仮の音、ゴボッは仮、カイロは袋を破る音と紙の音をつないで作った
@@ -221,6 +241,8 @@ class AudioManager {
   private voiceGain: GainNode | null = null;
   private voiceSrc: AudioBufferSourceNode | null = null;
   private voiceSeq = 0;
+  /** いま鳴っている声の頭（0 秒目）にあたる時刻（ctx.currentTime） */
+  private voiceZero = 0;
   /** ボイスの間だけ BGM を下げる */
   private duckGain: GainNode | null = null;
   private voiceEnd: (() => void) | null = null;
@@ -681,8 +703,9 @@ class AudioManager {
   /**
    * ボイスを 1 つ鳴らす（url は音源ファイル、gain は音量の補正倍率）。前のボイスは止める（同時再生しない）。
    * 音量が 0、未解錠、中断中は鳴らさない。読み込めなければ無音のまま。
+   * from：声の途中（秒）から鳴らす（台詞を文ごとに送った時）。onStart にはそこから終わりまでの長さが渡る
    */
-  voice(url: string, gain = 1, opts: { duck?: boolean; onStart?: (sec: number) => void; onEnd?: () => void } = {}): void {
+  voice(url: string, gain = 1, opts: { duck?: boolean; from?: number; onStart?: (sec: number) => void; onEnd?: () => void } = {}): void {
     this.stopVoice();
     this.lastVoice = url;
     if (!this.unlocked || !this.ctx || this.suspended || this.voiceVol <= 0) { opts.onEnd?.(); return; }
@@ -709,7 +732,10 @@ class AudioManager {
       const src = ctx.createBufferSource();
       src.buffer = b;
       const g = ctx.createGain();
+      const from = Math.max(0, Math.min(opts.from ?? 0, b.duration - 0.05));
       g.gain.value = gain;
+      // 途中から鳴らす時は、頭がプツッと鳴らないようにごく短く立ち上げる
+      if (from > 0) { g.gain.setValueAtTime(0, ctx.currentTime); g.gain.linearRampToValueAtTime(gain, ctx.currentTime + 0.02); }
       src.connect(g).connect(this.voiceGain);
       const end = () => {
         if (this.voiceEnd !== end) return;
@@ -721,9 +747,15 @@ class AudioManager {
       this.voiceSrc = src;
       this.voiceEnd = end;
       if (opts.duck && this.duckGain) this.duckGain.gain.setTargetAtTime(0.3, ctx.currentTime, 0.08);
-      src.start();
-      opts.onStart?.(b.duration);
+      src.start(0, from);
+      this.voiceZero = ctx.currentTime - from;
+      opts.onStart?.(b.duration - from);
     });
+  }
+
+  /** その声がいま何秒目か。鳴っていない・別の声が鳴っている時は null */
+  voicePos(url: string): number | null {
+    return this.ctx && this.voiceSrc && this.lastVoice === url ? this.ctx.currentTime - this.voiceZero : null;
   }
 
   /** 再生中のボイスを止める（次の会話、画面の切り替え） */
