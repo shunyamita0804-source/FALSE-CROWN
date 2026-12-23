@@ -1,0 +1,6 @@
+/* フォールス・ハンド：聞いた色の答え合わせ（fhsaid.ts） */
+.fh-saidlist { display: flex; flex-direction: column; gap: 3px; font-size: 14px; }
+.fh-saidrow { display: flex; gap: 6px; align-items: center; color: #ffe08a; }
+.fh-saidrow.off { color: #ffb0a6; }
+.fh-saidone { display: inline-flex; gap: 6px; align-items: center; padding: 4px 12px; border-radius: 8px; font-size: 15px; background: rgba(7, 8, 15, 0.72); color: #ffe08a; }
+.fh-saidone.off { color: #ffb0a6; box-shadow: inset 0 0 0 1px rgba(220, 70, 60, 0.7); }

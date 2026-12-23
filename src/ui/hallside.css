@@ -5,9 +5,13 @@
    どれも表示で 44pt 以上（この画面の 1px は約 0.6pt なので、押す所は高さ 76px 以上）。 */
 .hall-panel.hall-v2 { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
 .hall-panel.hall-v2 > * { pointer-events: none; }
-.hall-panel.hall-v2 .hall-under { position: absolute; top: calc(88px + var(--safe-top)); left: calc(14px + var(--safe-left)); max-width: min(62%, 1100px);
-  display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.hall-panel.hall-v2 .hall-under { position: absolute; top: var(--under-top, calc(88px + var(--safe-top))); left: calc(14px + var(--safe-left)); max-width: min(62%, 1100px);
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px; transition: top 0.2s linear; }
 .hall-panel.hall-v2 .hall-under > * { pointer-events: auto; }
+/* 文字だけの案内は、下にある物の操作（移動のスティックなど）をさえぎらない */
+.hall-panel.hall-v2 .hall-under > .strat-note, .hall-panel.hall-v2 .hall-under > .hall-toast { pointer-events: none; }
+/* 会話の間は上の帯が消えるので、空いた一番上へ（後ろの大型スクリーンの見出しに重ねない） */
+body.talking .hall-panel.hall-v2 .hall-under { top: calc(10px + var(--safe-top)); }
 .hall-panel.hall-v2 .strat-note { align-items: flex-start; gap: 4px; font-size: 0.86em; }
 .hall-panel.hall-v2 .strat-note:empty { display: none; }
 .hall-panel.hall-v2 .strat-note > div { padding: 4px 14px; border-radius: 999px; background: rgba(9,12,26,0.85); }
