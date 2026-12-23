@@ -410,6 +410,7 @@ export function showInspect(text: string): Promise<void> {
     let parts = [text];
     let pi = 0;
     const next = () => {
+      Sound.se('click');
       if (pi + 1 < parts.length) { pi++; textEl.textContent = parts[pi]; return; }
       done();
     };

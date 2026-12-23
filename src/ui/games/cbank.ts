@@ -128,11 +128,11 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
     cbkVoice(c.by, key); await say(c.by, cbkLine(c.by, key, { x: cbkCall(c.by, name(c.about), me), n: c.n ?? 0, c: cueWord(c.cue) }), REMARK_FACE[c.k]);
   }
   /** 中にいる秒数の時計。部屋の中は見えないので、ここだけ早く進める */
-  let clockOff: (() => void) | null = null;
+  let clockOff: (() => void) | null = null, hurryTo = 0;
   function runClock(x: CharId, to: number, late: boolean): void {
-    clockOff?.(); let n = 0; const el = hall.clockEl; el.hidden = false; el.className = 'cbk-timer';
+    clockOff?.(); hurryTo = 0; let n = 0; const el = hall.clockEl; el.hidden = false; el.className = 'cbk-timer';
     const draw = () => { el.replaceChildren(h('small', null, t('cbank.clock.in', { name: name(x) })), h('b', null, t('cbank.sec', { n: Math.floor(n) }))); if (late && n >= to) { el.classList.add('late'); el.append(h('em', null, t('cbank.clock.late'))); } };
-    draw(); clockOff = clock.onFrame((d) => { if (n >= to) return; const a = Math.floor(n); n = Math.min(to, n + (d / 1000) * 7); if (Math.floor(n) !== a || n >= to) draw(); });
+    draw(); clockOff = clock.onFrame((d) => { if (n >= to) return; const a = Math.floor(n); n = Math.min(to, n + (d / 1000) * (n < hurryTo ? 60 : 7)); if (Math.floor(n) !== a || n >= to) draw(); });
   }
   const stopClock = () => { clockOff?.(); clockOff = null; hall.clockEl.hidden = true; };
 
@@ -144,7 +144,11 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
     const k = cue === 'dodge' ? 'dodge0' : cue === 'hesitate' ? 'odd' : 'ok';
     cbkVoice(x, k === 'ok' ? 'ok' : 'odd'); await say(x, cbkLine(x, k), cue === 'hesitate' ? 'wary' : 'normal');
     away = x; await hall.leave(x, cue); tokens(); runClock(x, n, late);
-    for (const c of v.talk.filter((q) => !q.reply)) await speak(c);
+    for (const c of v.talk.filter((q) => !q.reply)) {
+      // 「もう48秒だよ」と言う時は、先に時計をその秒数まで進める（1秒のまま言うと食い違う）
+      if (c.k === 'late' && c.n) { hurryTo = c.n; await wait(Math.min(900, (c.n / 60) * 1000 + 150)); }
+      await speak(c);
+    }
   }
   async function meet(v: CbankView): Promise<void> {
     const x = v.cur!, stageId = v.stage;

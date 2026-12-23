@@ -1676,6 +1676,21 @@
   "fh.say.askSecret": [
    "それは、言えない"
   ],
+  "fh.say.greet": [
+   "相手、もう決めた？"
+  ],
+  "fh.say.greetMate": [
+   "今回の相手だね。よろしく"
+  ],
+  "fh.say.greetBusy": [
+   "私、もう相手いるの"
+  ],
+  "fh.say.greetTaken": [
+   "相手、決まったんだね"
+  ],
+  "fh.say.greetOut": [
+   "私はもう上がったよ。見てるだけ"
+  ],
   "fh.say.heard": [
    "{c}。覚えておく"
   ],
@@ -1761,7 +1776,7 @@
    "……そう。……うん"
   ],
   "cin.door.call.0": [
-   "{name}さん、少しいい？"
+   "{name}、少しいい？"
   ],
   "cin.door.call.1": [
    "{name}、少しいい？"
@@ -1779,7 +1794,7 @@
    "もう時間ない。無理"
   ],
   "cin.knock.no.cold": [
-   "……{name}さんとは、話したくない"
+   "……{name}とは、話したくない"
   ],
   "cin.askInfo.sure": [
    "うちは当てた。答えは「{text}」"

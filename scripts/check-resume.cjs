@@ -56,6 +56,9 @@ const drive = (page) => page.evaluate(async () => {
   }
   // ボタンの無い全画面の場面（開示・ゲージ・順位）は、人と同じように画面を押して進める
   const scene = document.querySelector('.fhs, .rks, .aby, .lss, .lsv'); if (scene) { scene.click(); return; }
+  // アークのゲームの間の開示は約 25 秒。早送りしないと、見終わる前に落とし続けて終わらない。止まる所は最後のボタン（第2ゲームへ・希望せず参加・始める）
+  const rv = document.querySelector('.arkc-rv');
+  if (rv) { const bs = [...rv.querySelectorAll('button:not([disabled])')].filter(vis); if (bs.length) bs.at(-1).click(); else rv.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return; }
   const layers = [...document.querySelectorAll('.layer:not(.layer-passive)')].filter((l) => l.querySelector('button:not([disabled])'));
   const top = layers[layers.length - 1];
   const dlg = document.querySelector('.dlg-screen, .dlg-box');
@@ -89,7 +92,7 @@ const drive = (page) => page.evaluate(async () => {
 const cont = async (page) => {
   for (let i = 0; i < 60; i++) {
     const b = page.getByRole('button', { name: 'つづきから', exact: true });
-    if (await b.count()) { await b.tap({ timeout: 2000 }).catch(() => {}); return true; }
+    if (await b.count() && await b.tap({ timeout: 2000 }).then(() => true, () => false)) return true; // 押せなかった時（混んでいて時間切れ）は押し直す。押せたのに始まらないのは、呼んだ側で失敗にする
     if (i % 3 === 2) await page.touchscreen.tap(400, 200).catch(() => {});
     await page.waitForTimeout(300);
   }

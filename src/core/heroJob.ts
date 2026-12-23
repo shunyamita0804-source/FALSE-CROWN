@@ -157,6 +157,8 @@ export function jobFirstLine(s: GameState, npc: string, short: boolean): { text:
   const d = heroJobDef(s);
   if (!d || s.flags[`jobFirst_${npc}`] || !(s.flags.introDone || s.flags[`introHeard_${npc}`])) return null;
   s.flags[`jobFirst_${npc}`] = true;
+  // 何日も一緒に過ごした後に「〇〇の人だよね」とは言わない（2026-12-24 通し点検）。短い版は初日だけ
+  if (short && s.day > 1) return null;
   const job = jobText(d, 'short', s.hero.gender);
   const fill = (t: string) => lineText(t).replace(/\{job\}/g, job).replace(/\{player\}/g, s.hero.name).replace(/\{you\}/g, YOU[npc] ?? 'あなた');
   const own = !short && (REACT.firstOwn[d.id] ?? []).find((r) => r.by === npc && (!r.g || r.g === s.hero.gender));
@@ -166,7 +168,10 @@ export function jobFirstLine(s: GameState, npc: string, short: boolean): { text:
   if (!row) return null;
   // その人の行（data/persona/<id>.json の job）が先。無ければ口調の型
   const mine = personaOne(npc, 'job', short ? 'firstShort' : `first.${jid}`);
-  return { text: fill(mine ?? (row[STYLE_COL[SPEECH_STYLE[npc] ?? 'casual'] ?? 0] || row[0])), e: 'normal' };
+  const text = mine ?? (row[STYLE_COL[SPEECH_STYLE[npc] ?? 'casual'] ?? 0] || row[0]);
+  // 自己紹介の話は初日だけ
+  if (s.day > 1 && /自己紹介|さっき|の人だよね|の方ですよね|の人よね/.test(text)) return null;
+  return { text: fill(text), e: 'normal' };
 }
 
 /**

@@ -15882,12 +15882,12 @@
      "depth": 325
     },
     {
-     "id": "console_clock",
-     "x": 1006,
-     "y": 190,
-     "w": 37,
-     "h": 51,
-     "img": "props/corridor2/console_clock",
+     "id": "console_vase",
+     "x": 1002,
+     "y": 191,
+     "w": 44,
+     "h": 47,
+     "img": "props/corridor2/flower_vase",
      "depth": 326
     },
     {

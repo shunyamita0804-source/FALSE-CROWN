@@ -14,7 +14,7 @@ import { moveActor, setPathTo, speedOf } from '../world/sim';
 import type { ParkState } from '../matches/park';
 import { wpAtStand, wpStandOf } from '../matches/wp_podium';
 import { mainScreenPreview, mainZoomLabels, releaseZoom, screenZoom } from './asmbrief';
-import { fade, toast } from './dom';
+import { clearToasts, fade, toast } from './dom';
 import { runHall, type HallHooks } from './hall';
 import { setScreenProvider } from './worldscreen';
 
@@ -46,7 +46,7 @@ export async function parkBriefing(slot: MatchSlot): Promise<void> {
     if (!allAt()) { toast(t('park.arr.wait'), 'info', 2000); return; }
     const sp = wpStandOf(order, 'hero');
     if (sp) { const h = g.actors.hero; if (h.pos.x === sp.x && h.pos.y === sp.y) h.pos.dir = sp.dir; }
-    g.flags[key] = true; save();
+    clearToasts(); g.flags[key] = true; save();
   };
   const hooks: HallHooks = {
     title: () => t('park.arr.title'), timeText: () => '', noReady: true, ready: () => {}, screenHidden: () => true, approach: () => null, talk: () => [],

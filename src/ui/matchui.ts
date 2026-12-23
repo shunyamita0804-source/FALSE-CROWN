@@ -428,7 +428,7 @@ export function playMatch(slot: MatchSlot): Promise<void> {
           // 制限時間のある解答（1 分以上）が始まる時だけ、開始の帯を短く出す（手番ごとの短い時間では出さない）
           // アセンブルパズルは盤面が出た瞬間から計るので、盤面を隠す帯は出さない（ラウンドは説明の画面で出している）
           // 並びを覚える競技（瞬間記憶・フラッグ・フラッシュ）も、覚える時間が減るので出さない
-          if (!first && stageTime >= 60_000 && !['asm', 'fin', 'p02', 'q02', 'm02'].includes(slot.id) && !(slot.id === 'ls' && (slot.state as { phase?: string }).phase === 'meet') && !(slot.id === 'cin' && (slot.state as { live?: boolean }).live) && engine.pending(slot.state).includes('hero')) fxPop('round_start', stageText(st.label), 1400);
+          if (!first && stageTime >= 60_000 && !['asm', 'fin', 'p02', 'q02', 'm02', 'fh'].includes(slot.id) && !(slot.id === 'ls' && (slot.state as { phase?: string }).phase === 'meet') && !(slot.id === 'cin' && (slot.state as { live?: boolean }).live) && engine.pending(slot.state).includes('hero')) fxPop('round_start', stageText(st.label), 1400);
           if (!(first && slot.stageLeft > 0 && slot.stageLeft <= stageTime)) slot.stageLeft = stageTime;
           ui.local = {};
           ui.timeoutMove = undefined;
@@ -470,7 +470,7 @@ export function playMatch(slot: MatchSlot): Promise<void> {
         engine.timeUp?.(slot.state);
         // 進行の声：ステージの制限時間（1 分以上）が切れた時だけ。手番ごとの短い時間では鳴らさない
         // クラウン・ゲートの締切は、画面の公開と一緒に「締め切りました。一斉に公開します」（cg_close）を言うので鳴らさない
-        if ((st.time ?? 0) >= 60_000 && baseOf(slot.id) !== 'cg') { voiceChain = announce('time_up'); fxPop('time_up', t(st.hall ? 'fx.deadline' : 'fx.timeUp'), 1800); }
+        if ((st.time ?? 0) >= 60_000 && baseOf(slot.id) !== 'cg') { voiceChain = announce('time_up'); /* fh は対戦の始まりの全画面、park はオークションや集客の画面がすぐ出るので、帯は重ねない */ if (slot.id !== 'fh' && slot.id !== 'park') fxPop('time_up', t(st.hall ? 'fx.deadline' : 'fx.timeUp'), 1800); }
         const own = ui.timeoutMove?.();
         if (engine.pending(slot.state).includes('hero')) engine.submit(slot.state, 'hero', own && engine.validate(slot.state, 'hero', own) ? own : engine.defaultMove(slot.state, 'hero'));
         // 締切：まだ準備完了でない人（会場を歩いている NPC）もここで締める

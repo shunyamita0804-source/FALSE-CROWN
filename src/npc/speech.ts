@@ -7,7 +7,7 @@
  * - lady：〜わ・〜よ（ロザリー、ヘレナ）
  * - elder：落ち着いた年長者の話し方（アルバート）
  */
-import { getLang, t, tStyled } from '../i18n/i18n';
+import { getLang, hasKey, t, tStyled } from '../i18n/i18n';
 import { callS, personaLine } from './lineCtx';
 
 export type SpeechStyle = 'polite' | 'casual' | 'stern' | 'lady' | 'elder';
@@ -77,6 +77,9 @@ export function tn(key: string, npc: string, vars?: Record<string, string | numb
   const all: Record<string, string | number> = { you: YOU[npc] ?? 'あなた', I: ME(npc), ...vars };
   // 人ごとの言い回し（npc_lines.json、lineCtx.ts）があればそれを。無ければ口調の型か元の文
   if (getLang() === 'ja') { const p = personaLine(key, npc, all, t('cin.me')); if (p !== null) return p; }
+  // 相手の性別などで分けた鍵（`tb.key.doubt#subjM`）に専用の文が無い時は、分ける前の鍵へ戻す。戻さないと鍵の文字がそのまま画面に出る
+  const cut = key.indexOf('#');
+  if (cut > 0 && !hasKey(key)) return tn(key.slice(0, cut), npc, vars);
   // 口調の型の文でも {nameS}（相手の名前＋さん。主人公なら「あなた」のまま）を使えるように
   const name = all.name === undefined ? undefined : String(all.name);
   const me = t('cin.me');

@@ -1271,7 +1271,7 @@
   "cin.grill.re.admit.tip": ["……実は{with}さんから「答えは{text}」って聞いてて……言うの怖くて……"],
   "cin.grill.re.admit.xhint": ["……{with}さんから、ヒントは「{text}」って聞きました……ごめんなさい"],
   "cin.grill.re.admit.gave": ["……{with}さんに、ちょっとだけ教えちゃいました。ごめんなさい……"],
-  "cin.grill.re.admit.talk": ["……チーム{team}の{with}さんとチャットしてました……ごめんなさい"],
+  "cin.grill.re.admit.talk": ["……チーム{team}の{with}さんと話してました……ごめんなさい"],
   "cin.grill.ask.door.soft": ["あの、{nameS}……さっき扉の前で{with}さんとお話ししてましたよね……？"],
   "cin.grill.ask.door.hard": ["{nameS}、{with}さんと何話してたんですか……！　ちゃんと教えてください……！"],
   "cin.grill.ask.desk.soft": ["{nameS}、受付で{with}さんと一緒でしたよね……何かあったんですか？"],
@@ -3208,7 +3208,7 @@
   "cin.grill.re.deny.desk": ["受付に用があっただけ。誰ともパーティ組んでねえ"],
   "cin.grill.re.deny.deal": ["組んでねえって。ソロプレイだよ"],
   "cin.grill.re.deny.hint": ["受付でそう聞いたんだって。バグってたのかもな"],
-  "cin.grill.re.deny.device": ["端末はただ見てただけ。チャットしてねえよ"],
+  "cin.grill.re.deny.device": ["端末はただ見てただけ。誰とも話してねえよ"],
   "cin.grill.re.explain.door": ["呼ばれたけど、何ももらってねえ。イベントスキップしただけ"],
   "cin.grill.re.explain.desk": ["ヒントの値段チェックしてただけ。課金するか迷ってた"],
   "cin.grill.re.explain.deal": ["雑談だって。フレンド申請くらいの軽さ"],
@@ -3223,14 +3223,14 @@
   "cin.grill.re.admit.tip": ["……{with}から「答えは{text}」って聞いてる。言うタイミング逃してた"],
   "cin.grill.re.admit.xhint": ["……{with}から、ヒントは「{text}」って聞いた。ガセかもだけど"],
   "cin.grill.re.admit.gave": ["……{with}にちょっと教えた。わりい"],
-  "cin.grill.re.admit.talk": ["……チーム{team}の{with}とチャットしてた。大した話じゃねえ"],
+  "cin.grill.re.admit.talk": ["……チーム{team}の{with}と話してた。大した話じゃねえ"],
   "cin.grill.ask.door.soft": ["{nameS}、さっき扉の前で{with}と話してたろ。何のイベント？"],
   "cin.grill.ask.door.hard": ["{nameS}、{with}と何話してた？　隠しコマンドでも教わったか"],
   "cin.grill.ask.desk.soft": ["{nameS}、受付で{with}と一緒だったじゃん。何かドロップした？"],
   "cin.grill.ask.desk.hard": ["{nameS}、受付で{with}から何もらった？　吐けよ"],
   "cin.grill.ask.deal.soft": ["{nameS}、{with}とパーティ組んでる？"],
   "cin.grill.ask.deal.hard": ["{nameS}、{with}と組んでるだろ。裏切りフラグ立ってんぞ"],
-  "cin.grill.ask.device.soft": ["{nameS}、端末で誰とチャットしてた？"],
+  "cin.grill.ask.device.soft": ["{nameS}、端末で誰と話してた？"],
   "cin.grill.ask.device.hard": ["{nameS}、端末の相手言えよ。チームの情報なら共有しろって"],
   "cin.grill.ask.hint.soft": ["{nameS}、ヒント「{text}」って言ってたけど、ズレてたよな"],
   "cin.grill.ask.hint.hard": ["{nameS}、「{text}」ガセだったじゃん。わざとか？"],
@@ -3881,7 +3881,7 @@
   "cin.grill.re.admit.tip": ["……{with}から「答えは{text}」って聞いてる。言ったら怒られそうで"],
   "cin.grill.re.admit.xhint": ["……{with}から、ヒントは「{text}」って聞いた。たぶん本当"],
   "cin.grill.re.admit.gave": ["……{with}にちょっとだけ教えた。ごめん、押しに弱くて"],
-  "cin.grill.re.admit.talk": ["……チーム{team}の{with}とチャットしてた。ごめん"],
+  "cin.grill.re.admit.talk": ["……チーム{team}の{with}と話してた。ごめん"],
   "cin.grill.ask.door.soft": ["ねえ{nameS}、さっき扉の前で{with}と話してなかった？"],
   "cin.grill.ask.door.hard": ["{nameS}、{with}と何話してたの！　俺にも教えてよ！"],
   "cin.grill.ask.desk.soft": ["{nameS}、受付で{with}と一緒だったよね？　何かあった？"],
@@ -4575,24 +4575,24 @@
   ],
   "cin.fl.prop": [
    "「{text}」！　あっ、それっぽい！",
-   "{name}、それ自信ある？",
+   "{nameS}、それ自信ある？",
    "えっ、すごい、そういうのもあるんだ",
    "いいね、候補に入れよ！",
    "{n}文字……あ、ほんとだ、合ってる！"
   ],
   "cin.fl.prop#subjLow": [
-   "{name}の案かあ……うーん、ちょっと様子見ていい？",
+   "{nameS}の案かあ……うーん、ちょっと様子見ていい？",
    "さっきの報告のこと、覚えてるよ？　……一応ね"
   ],
   "cin.fl.prop#subjHigh": [
-   "{name}が言うなら、ありそう！",
-   "さすが{name}！"
+   "{nameS}が言うなら、ありそう！",
+   "さすが{nameS}！"
   ],
   "cin.fl.prop#s3": [
    "最後だよ。「{text}」で大丈夫かな……？"
   ],
   "cin.fl.sup": [
-   "{name}も「{text}」なんだ！　じゃあ私も！",
+   "{nameS}も「{text}」なんだ！　じゃあ私も！",
    "みんな「{text}」になってきたね",
    "うん、その線でいこ！"
   ],
@@ -4601,21 +4601,21 @@
   ],
   "cin.fl.obj": [
    "えっ、けっこう自信あったのに……",
-   "じゃあ{name}は何だと思うの？",
+   "じゃあ{nameS}は何だと思うの？",
    "あ……言われてみれば、そうかも。ごめん！",
    "うう、もう少し考えるね"
   ],
   "cin.fl.rep": [
    "やった、助かる！",
    "「{text}」！　一気に絞れるね",
-   "ありがとう、{name}！"
+   "ありがとう、{nameS}！"
   ],
   "cin.fl.rep#subjLow": [
    "……それ、本当？　前のこと、覚えてるからね？",
    "信じたいけど……ちょっとだけ、気になる"
   ],
   "cin.fl.rep#subjHigh": [
-   "{name}の報告なら安心だね！"
+   "{nameS}の報告なら安心だね！"
   ],
   "cin.fl.buy": [
    "受付でヒント買ってくるね！",
@@ -4623,12 +4623,12 @@
   ],
   "cin.fl.buyOk": [
    "頼んだよ！",
-   "{name}、よろしくね！",
+   "{nameS}、よろしくね！",
    "待ってる！"
   ],
   "cin.fl.ask": [
-   "{name}、受付でヒント買ってきてくれない？",
-   "{name}、お願い！　ヒント見てきてほしいな"
+   "{nameS}、受付でヒント買ってきてくれない？",
+   "{nameS}、お願い！　ヒント見てきてほしいな"
   ],
   "cin.fl.askOk": [
    "うん、いいよ！　行ってくる！",
@@ -4658,11 +4658,11 @@
    "戻ったよ！　何か進んだ？"
   ],
   "cin.fl.gift": [
-   "チーム{team}の{name}、困ってたから……一文字だけ教えてくるね",
+   "チーム{team}の{nameS}、困ってたから……一文字だけ教えてくるね",
    "全部は言わないよ。一文字だけ！"
   ],
   "cin.fl.giftRe": [
-   "{name}に？　優しいね！",
+   "{nameS}に？　優しいね！",
    "いいと思う。困ってる時はお互い様だもん"
   ],
   "cin.fl.offerMore": [
@@ -4717,7 +4717,7 @@
    "「焦らずいこ！」"
   ],
   "cin.room.sus.a": [
-   "「さっきの{name}の報告、公開されたヒントと違ったよね。覚えてるよ」"
+   "「さっきの{nameS}の報告、公開されたヒントと違ったよね。覚えてるよ」"
   ],
   "cin.room.sus.b": [
    "「……聞き間違えちゃっただけ！　ほんとだよ！」"
@@ -4726,16 +4726,16 @@
    "「次は確かめてから信じよっか」"
   ],
   "cin.room.star.a": [
-   "「さっきの{name}の答え、すごかったね！」"
+   "「さっきの{nameS}の答え、すごかったね！」"
   ],
   "cin.room.fast.a": [
-   "「さっきは早かったね！　{name}のおかげ！」"
+   "「さっきは早かったね！　{nameS}のおかげ！」"
   ],
   "cin.room.star.b": [
    "「えへへ、たまたまだよ。次もいこ！」"
   ],
   "cin.room.wrong.a": [
-   "「さっきの{name}の答え、惜しかったね……」"
+   "「さっきの{nameS}の答え、惜しかったね……」"
   ],
   "cin.room.wrong.b": [
    "「……次は当てる！」"
@@ -4959,22 +4959,22 @@
    "ありがとう！　絶対お返しするね！"
   ],
   "cin.knock.seen": [
-   "さっき、チーム{team}の{name}と話してたよね？　見てたよ"
+   "さっき、チーム{team}の{nameS}と話してたよね？　見てたよ"
   ],
   "cin.recap.good": [
-   "{name}、すごい！　当たったね！"
+   "{nameS}、すごい！　当たったね！"
   ],
   "cin.recap.fast": [
-   "一段階目で当てちゃうなんて、{name}すごすぎ！"
+   "一段階目で当てちゃうなんて、{nameS}すごすぎ！"
   ],
   "cin.recap.miss": [
    "取れなかったね……悔しい"
   ],
   "cin.recap.blame": [
-   "{name}の答え、惜しかったね。……でも、みんなで決めたことだもん"
+   "{nameS}の答え、惜しかったね。……でも、みんなで決めたことだもん"
   ],
   "cin.recap.sus": [
-   "{name}、さっきの報告、ヒントと違ってたよね。私、ちゃんと覚えてるよ"
+   "{nameS}、さっきの報告、ヒントと違ってたよね。私、ちゃんと覚えてるよ"
   ],
   "cin.recap.thanks": [
    "えへへ、みんなのおかげだよ！"
@@ -4995,7 +4995,7 @@
    "今回はうちが勝つからね！　……たぶん！"
   ],
   "chat.about.q": [
-   "{name}のこと、どう思う？"
+   "{nameS}のこと、どう思う？"
   ],
   "chat.about.good": [
    "いい人だと思う！"
@@ -5136,13 +5136,13 @@
   "cin.grill.re.explain.errandNo": ["ほんとだよ。受付がいっぱいで、時間がなくなりそうで戻ってきたの。メダルも減ってない"],
   "cin.talk.t.goodPair": ["ねえねえ、私たちいい感じだよね！　このまま上まで行こう！", "組んでからずっと楽しい！　覚えとくね、今日のこと"],
   "cin.talk.t.thanks": ["この前のヒント、ほんとにありがとう！　ちゃんと覚えてるからね", "あれ、すっごく助かった！　今度は私が返す番だね"],
-  "cin.talk.t.mateStar": ["うちの{name}、すごいんだよ！　ヒント一つで当てちゃうの", "{name}がいてくれてよかった〜。私、横で拍手してるだけ"],
-  "cin.talk.t.mateGripe": ["……{name}がね、さっきから私の話を聞いてくれないの。ちょっとむっとしてる", "{name}のヒント、外れてたんだ。悪気はないと思うけど……覚えとく"],
+  "cin.talk.t.mateStar": ["うちの{nameS}、すごいんだよ！　ヒント一つで当てちゃうの", "{nameS}がいてくれてよかった〜。私、横で拍手してるだけ"],
+  "cin.talk.t.mateGripe": ["……{nameS}がね、さっきから私の話を聞いてくれないの。ちょっとむっとしてる", "{nameS}のヒント、外れてたんだ。悪気はないと思うけど……覚えとく"],
   "cin.talk.t.teamTop": ["うちのチーム、いま一番なの！　ちょっと自慢！"],
   "cin.talk.t.teamLow": ["うち最下位なんだよね……でも、まだ諦めてないよ！"],
-  "cin.talk.t.heroMateStar": ["そっちの{name}、すごいよね！　敵だけど尊敬しちゃう"],
-  "cin.talk.t.sameStar": ["{name}、今日冴えてるよね！　乗っちゃおう！"],
-  "cin.talk.t.sameGripe": ["ねえ、{name}の案ちょっと怪しくない？　私だけ？"],
+  "cin.talk.t.heroMateStar": ["そっちの{nameS}、すごいよね！　敵だけど尊敬しちゃう"],
+  "cin.talk.t.sameStar": ["{nameS}、今日冴えてるよね！　乗っちゃおう！"],
+  "cin.talk.t.sameGripe": ["ねえ、{nameS}の案ちょっと怪しくない？　私だけ？"],
   "cin.talk.t.hintGot": ["さっきのヒント、ありがとう！　ちゃんと覚えとくね！"],
   "cin.talk.t.hintGiven": ["私のヒント、役に立った？　立ってたら覚えといてね！"],
   "cin.grill.re.deny.door": ["呼ばれたからあいさつしただけだよ！　ほんとだよ！"],
@@ -5164,7 +5164,7 @@
   "cin.grill.re.admit.tip": ["……実は{with}から「答えは{text}」って聞いてるの。言うか迷ってた"],
   "cin.grill.re.admit.xhint": ["……{with}から、ヒントは「{text}」って聞いたよ"],
   "cin.grill.re.admit.gave": ["……{with}にちょっとだけ教えちゃった。ごめんね"],
-  "cin.grill.re.admit.talk": ["……チーム{team}の{with}とチャットしてた。ごめん"],
+  "cin.grill.re.admit.talk": ["……チーム{team}の{with}と話してた。ごめん"],
   "cin.grill.ask.door.soft": ["ねえ{nameS}、さっき扉の前で{with}と話してたよね？　覚えてるよ"],
   "cin.grill.ask.door.hard": ["{nameS}、{with}と何話してたの？　ちゃんと覚えてるからね！"],
   "cin.grill.ask.desk.soft": ["{nameS}、受付で{with}と一緒だったよね？　何かあった？"],
@@ -5197,8 +5197,8 @@
   "cin.thx.answer": ["さっきの「{text}」、合ってたよ！　ほんとにありがとう！"],
   "cin.thx.lie": ["さっきの「{text}」、違ったじゃん。……信じたのに"],
   "cin.rk.top": ["うそ、私1位！？　えー、どうしよう、緊張してきた……"],
-  "cin.rk.heroTop": ["{name}、1位だ！　{n}点ってすごくない？", "{name}が{n}点で1位かあ……。いいなあ"],
-  "cin.rk.leader": ["{name}、もう{n}点なんだ……！　すごいなあ", "{name}が1位かあ。私も追いつきたい！"],
+  "cin.rk.heroTop": ["{nameS}、1位だ！　{n}点ってすごくない？", "{nameS}が{n}点で1位かあ……。いいなあ"],
+  "cin.rk.leader": ["{nameS}、もう{n}点なんだ……！　すごいなあ", "{nameS}が1位かあ。私も追いつきたい！"],
   "cin.rk.high": ["{r}位！　やった、上の方だ", "{r}位だって！　ちょっと嬉しい"],
   "cin.rk.mid": ["{r}位……。うーん、もうちょっと上がりたいな"],
   "cin.rk.low": ["{r}位……。うう、次はがんばる！", "{r}位かあ……。まだ、諦めないよ"],
@@ -8551,7 +8551,7 @@
   "cin.grill.ask.desk.hard": ["{nameS}、受付で{with}から何もらったの？"],
   "cin.grill.ask.deal.soft": ["{nameS}、{with}と組んでたりする？"],
   "cin.grill.ask.deal.hard": ["{nameS}、{with}と組んでるでしょ。バレバレだよ"],
-  "cin.grill.ask.device.soft": ["{nameS}、端末で誰とチャットしてたの？"],
+  "cin.grill.ask.device.soft": ["{nameS}、端末で誰と話してたの？"],
   "cin.grill.ask.device.hard": ["{nameS}、端末の相手、俺にも教えてよ"],
   "cin.grill.ask.hint.soft": ["{nameS}、ヒント「{text}」って言ってたけど、違ったよね"],
   "cin.grill.ask.hint.hard": ["{nameS}、「{text}」って嘘だったじゃん。なんで？"],
