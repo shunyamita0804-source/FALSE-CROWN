@@ -30,7 +30,8 @@ const plans = (s: GameState): LatePlan[] => (Object.keys(LATE_WINDOW) as LateKin
 
 describe('終盤の1対1：台詞', () => {
   it('抽選に出る全員に、すべての場面の台詞がある（空・1つの箱に長すぎる文が無い）', () => {
-    for (const { id } of POOL_NPCS.filter((n) => late.people[n.id as keyof typeof late.people])) {
+    for (const { id } of POOL_NPCS) expect(lateLines(id as NpcId), id).toBeTruthy();
+    for (const id of Object.keys(late.people)) {
       const l = lateLines(id as NpcId)!;
       const all: string[] = [];
       const walk = (x: unknown): void => { if (typeof x === 'string') all.push(x); else if (x && typeof x === 'object') Object.values(x).forEach(walk); };
@@ -38,7 +39,7 @@ describe('終盤の1対1：台詞', () => {
       expect(all.length, id).toBe(24);
       for (const t of all) { expect(t.length, `${id}: ${t}`).toBeGreaterThan(3); for (const m of t.matchAll(/\{(\w+)\}/g)) expect(['player', 'chan', 'game', 'kun', 'san'], t).toContain(m[1]); }
     }
-    expect(Object.keys(late.people).length).toBe(18);
+    expect(Object.keys(late.people).length).toBe(22);
   });
 });
 
