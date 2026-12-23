@@ -6774,6 +6774,1362 @@
       "event": "timeout",
       "text": "あ、時間……。続きは、また今度ね？",
       "condition": {}
+    },
+    {
+      "id": "npc_02_julius.greeting.01",
+      "npcId": "npc_02_julius",
+      "event": "greeting",
+      "text": "おはよう。……君は、足音が静かだな。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.greeting.02",
+      "npcId": "npc_02_julius",
+      "event": "greeting",
+      "text": "君か。何か用か。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.alliance_offer.01",
+      "npcId": "npc_02_julius",
+      "event": "alliance_offer",
+      "text": "手を組みたい。……理由は、君の声に嘘が少ないからだ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.alliance_offer.02",
+      "npcId": "npc_02_julius",
+      "event": "alliance_offer",
+      "text": "組もう。役割は、短く決めればいい。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.accept.01",
+      "npcId": "npc_02_julius",
+      "event": "accept",
+      "text": "分かった。受けよう。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.accept.02",
+      "npcId": "npc_02_julius",
+      "event": "accept",
+      "text": "いい。言った通りにする。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.reject_price.01",
+      "npcId": "npc_02_julius",
+      "event": "reject_price",
+      "text": "……高い。その数字の理由を、聞きたいくらいだ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.reject_price.02",
+      "npcId": "npc_02_julius",
+      "event": "reject_price",
+      "text": "その値では受けられない。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.reject_principle.01",
+      "npcId": "npc_02_julius",
+      "event": "reject_principle",
+      "text": "断る。……誰かが困る話だ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.reject_principle.02",
+      "npcId": "npc_02_julius",
+      "event": "reject_principle",
+      "text": "それはしない。やると、後で眠れなくなる。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.counter.01",
+      "npcId": "npc_02_julius",
+      "event": "counter",
+      "text": "条件を一つ、変えたい。それなら受ける。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.counter.02",
+      "npcId": "npc_02_julius",
+      "event": "counter",
+      "text": "半分なら、今ここで払う。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.info_offer.01",
+      "npcId": "npc_02_julius",
+      "event": "info_offer",
+      "text": "……一つ、気づいたことがある。聞くか。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.info_offer.02",
+      "npcId": "npc_02_julius",
+      "event": "info_offer",
+      "text": "ある人の声が、途中で変わった。どこで変わったか、話してもいい。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.trust_high.01",
+      "npcId": "npc_02_julius",
+      "event": "trust_high",
+      "text": "君の話なら、裏を取らなくていい。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.trust_high.02",
+      "npcId": "npc_02_julius",
+      "event": "trust_high",
+      "text": "……君といると、耳を休められる。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.trust_low.01",
+      "npcId": "npc_02_julius",
+      "event": "trust_low",
+      "text": "……今の話は、半分だけ聞いておく。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.trust_low.02",
+      "npcId": "npc_02_julius",
+      "event": "trust_low",
+      "text": "君の声は、今日は聞き取りにくい。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.betrayal_observed.01",
+      "npcId": "npc_02_julius",
+      "event": "betrayal_observed",
+      "text": "……約束と違うな。声で分かっていれば、よかった。",
+      "condition": {
+        "observedBreach": true
+      }
+    },
+    {
+      "id": "npc_02_julius.betrayal_observed.02",
+      "npcId": "npc_02_julius",
+      "event": "betrayal_observed",
+      "text": "見ていた。……何も言わなくていい。",
+      "condition": {
+        "observedBreach": true
+      }
+    },
+    {
+      "id": "npc_02_julius.main_win.01",
+      "npcId": "npc_02_julius",
+      "event": "main_win",
+      "text": "……勝ったか。静かに帰りたい。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.main_win.02",
+      "npcId": "npc_02_julius",
+      "event": "main_win",
+      "text": "読みが合っていた。それだけだ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.main_low.01",
+      "npcId": "npc_02_julius",
+      "event": "main_low",
+      "text": "……読み違えた。それだけだ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.main_low.02",
+      "npcId": "npc_02_julius",
+      "event": "main_low",
+      "text": "下の方か。……言い訳は、ない。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.prison_before.01",
+      "npcId": "npc_02_julius",
+      "event": "prison_before",
+      "text": "行ってくる。……心配は、いらない。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.prison_before.02",
+      "npcId": "npc_02_julius",
+      "event": "prison_before",
+      "text": "下は、声がよく響くそうだな。……耳をふさいでいたい。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.prison_survive.01",
+      "npcId": "npc_02_julius",
+      "event": "prison_survive",
+      "text": "……残った。まだ、ここにいていいらしい。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.prison_survive.02",
+      "npcId": "npc_02_julius",
+      "event": "prison_survive",
+      "text": "長かったな。……甘い物が欲しい。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.eliminated.01",
+      "npcId": "npc_02_julius",
+      "event": "eliminated",
+      "text": "ここまでか。……君の声は、最後まで聞きやすかった。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.eliminated.02",
+      "npcId": "npc_02_julius",
+      "event": "eliminated",
+      "text": "外は、静かだろうか。……手紙を、開けてみるよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.secret.01",
+      "npcId": "npc_02_julius",
+      "event": "secret",
+      "text": "昔、私の解いた暗号で、友人が一人帰ってこなかった。……最後の手紙は、まだ封を切っていない。読むと、終わる気がしてな。",
+      "condition": {
+        "secretUnlocked": true
+      }
+    },
+    {
+      "id": "npc_02_julius.npc_trade.01",
+      "npcId": "npc_02_julius",
+      "event": "npc_trade",
+      "text": "条件を先に言ってくれ。それから考える。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.investigate.01",
+      "npcId": "npc_02_julius",
+      "event": "investigate",
+      "text": "少し、歩いてくる。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.loan_request.01",
+      "npcId": "npc_02_julius",
+      "event": "loan_request",
+      "text": "……貸してほしい。返す日は、今決める。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.repay_refused.01",
+      "npcId": "npc_02_julius",
+      "event": "repay_refused",
+      "text": "期限を過ぎている。……忘れたのなら、今、思い出してくれ。",
+      "condition": {
+        "paymentOverdueObserved": true
+      }
+    },
+    {
+      "id": "npc_02_julius.gift_received.01",
+      "npcId": "npc_02_julius",
+      "event": "gift_received",
+      "text": "……私に、か。ありがとう。大事に使う。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.promise_fulfilled.01",
+      "npcId": "npc_02_julius",
+      "event": "promise_fulfilled",
+      "text": "言った通りにしてくれたな。……ありがとう。",
+      "condition": {
+        "observedFulfillment": true
+      }
+    },
+    {
+      "id": "npc_02_julius.report_received.01",
+      "npcId": "npc_02_julius",
+      "event": "report_received",
+      "text": "その話は、誰の声で聞いた？",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.plan_request.01",
+      "npcId": "npc_02_julius",
+      "event": "plan_request",
+      "text": "誰が何をするか、短く決めてくれ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.success_payment.01",
+      "npcId": "npc_02_julius",
+      "event": "success_payment",
+      "text": "約束の分だ。確かめてくれ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.day_end.01",
+      "npcId": "npc_02_julius",
+      "event": "day_end",
+      "text": "もう休む。……明かりは、消しておく。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.final_before.01",
+      "npcId": "npc_02_julius",
+      "event": "final_before",
+      "text": "最後だな。……終わったら、手紙を読む。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.subgame_invite.01",
+      "npcId": "npc_02_julius",
+      "event": "subgame_invite",
+      "text": "……少し、遊ばないか。静かなものがいい。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.hidden_invite.01",
+      "npcId": "npc_02_julius",
+      "event": "hidden_invite",
+      "text": "見せたい場所がある。……静かで、いい所だ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.info_uncertain.01",
+      "npcId": "npc_02_julius",
+      "event": "info_uncertain",
+      "text": "まだ、分からない。分かったふりは、しない。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.exit.01",
+      "npcId": "npc_02_julius",
+      "event": "exit",
+      "text": "では。",
+      "condition": {}
+    },
+    {
+      "id": "npc_02_julius.timeout.01",
+      "npcId": "npc_02_julius",
+      "event": "timeout",
+      "text": "時間か。……続きは、また話そう。",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.greeting.01",
+      "npcId": "npc_21_noir",
+      "event": "greeting",
+      "text": "おはよう。よく眠れた顔ね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.greeting.02",
+      "npcId": "npc_21_noir",
+      "event": "greeting",
+      "text": "あら、早いのね。……座ったら？",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.alliance_offer.01",
+      "npcId": "npc_21_noir",
+      "event": "alliance_offer",
+      "text": "私と組まない？ 二手先までは、約束できるわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.alliance_offer.02",
+      "npcId": "npc_21_noir",
+      "event": "alliance_offer",
+      "text": "味方は多くなくていいの。一人、確かな人が欲しいのよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.accept.01",
+      "npcId": "npc_21_noir",
+      "event": "accept",
+      "text": "ええ、いいわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.accept.02",
+      "npcId": "npc_21_noir",
+      "event": "accept",
+      "text": "決まりね。守ってちょうだい。",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.reject_price.01",
+      "npcId": "npc_21_noir",
+      "event": "reject_price",
+      "text": "つり合わないわ。もう一度、考えてみて。",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.reject_price.02",
+      "npcId": "npc_21_noir",
+      "event": "reject_price",
+      "text": "その額では、私は動かないわね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.reject_principle.01",
+      "npcId": "npc_21_noir",
+      "event": "reject_principle",
+      "text": "それは、私の指し方ではないわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.reject_principle.02",
+      "npcId": "npc_21_noir",
+      "event": "reject_principle",
+      "text": "お断りするわ。勝っても、盤を見られなくなるもの。",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.counter.01",
+      "npcId": "npc_21_noir",
+      "event": "counter",
+      "text": "惜しいわね。……もう一つだけ、条件を足してもいい？",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.counter.02",
+      "npcId": "npc_21_noir",
+      "event": "counter",
+      "text": "先に半分。残りは、終わってからにしましょう。",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.info_offer.01",
+      "npcId": "npc_21_noir",
+      "event": "info_offer",
+      "text": "見えたことがあるの。買う気はある？",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.info_offer.02",
+      "npcId": "npc_21_noir",
+      "event": "info_offer",
+      "text": "一つ、話があるわ。急がないけれど、早い方が役に立つと思う。",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.trust_high.01",
+      "npcId": "npc_21_noir",
+      "event": "trust_high",
+      "text": "あなたの言うことなら、一手分は無条件で信じるわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.trust_high.02",
+      "npcId": "npc_21_noir",
+      "event": "trust_high",
+      "text": "困ったら来て。……眠れない夜でも、構わないから。",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.trust_low.01",
+      "npcId": "npc_21_noir",
+      "event": "trust_low",
+      "text": "……そう。考えておくわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.trust_low.02",
+      "npcId": "npc_21_noir",
+      "event": "trust_low",
+      "text": "今のあなたの話は、少し急ぎすぎね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.betrayal_observed.01",
+      "npcId": "npc_21_noir",
+      "event": "betrayal_observed",
+      "text": "今のを見たわ。……あなたは、そう指すのね。",
+      "condition": {
+        "observedBreach": true
+      }
+    },
+    {
+      "id": "npc_21_noir.betrayal_observed.02",
+      "npcId": "npc_21_noir",
+      "event": "betrayal_observed",
+      "text": "約束は、破れば終わりよ。二度目は置かないわ。",
+      "condition": {
+        "observedBreach": true
+      }
+    },
+    {
+      "id": "npc_21_noir.main_win.01",
+      "npcId": "npc_21_noir",
+      "event": "main_win",
+      "text": "勝ったわ。……ええ、うれしいわよ。これでも。",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.main_win.02",
+      "npcId": "npc_21_noir",
+      "event": "main_win",
+      "text": "一手も、無駄にしなかったつもりよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.main_low.01",
+      "npcId": "npc_21_noir",
+      "event": "main_low",
+      "text": "どこで間違えたか、今夜のうちに並べ直すわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.main_low.02",
+      "npcId": "npc_21_noir",
+      "event": "main_low",
+      "text": "負けは負けね。……次は、同じ所で止まらない。",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.prison_before.01",
+      "npcId": "npc_21_noir",
+      "event": "prison_before",
+      "text": "行ってくるわ。……負けるつもりは、ないの。",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.prison_before.02",
+      "npcId": "npc_21_noir",
+      "event": "prison_before",
+      "text": "一局分だけ、時間をちょうだい。戻ってくるわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.prison_survive.01",
+      "npcId": "npc_21_noir",
+      "event": "prison_survive",
+      "text": "戻ったわ。……手が、少し冷たいだけ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.prison_survive.02",
+      "npcId": "npc_21_noir",
+      "event": "prison_survive",
+      "text": "残ったのね。……次は、ここに来ないように指すわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.eliminated.01",
+      "npcId": "npc_21_noir",
+      "event": "eliminated",
+      "text": "……投了ね。いい対局だったわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.eliminated.02",
+      "npcId": "npc_21_noir",
+      "event": "eliminated",
+      "text": "終わったのね。……今夜は、眠れる気がする。",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.secret.01",
+      "npcId": "npc_21_noir",
+      "event": "secret",
+      "text": "世界一になった最後の一局、妹の指した一手が、ずっと分からないの。……分からないふりを、しているのかもしれないわ。",
+      "condition": {
+        "secretUnlocked": true
+      }
+    },
+    {
+      "id": "npc_21_noir.npc_trade.01",
+      "npcId": "npc_21_noir",
+      "event": "npc_trade",
+      "text": "先に条件を並べましょう。話は、それからよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.investigate.01",
+      "npcId": "npc_21_noir",
+      "event": "investigate",
+      "text": "気になる所があるの。見てくるわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.loan_request.01",
+      "npcId": "npc_21_noir",
+      "event": "loan_request",
+      "text": "少し、貸してもらえる？ 期限は守るわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.repay_refused.01",
+      "npcId": "npc_21_noir",
+      "event": "repay_refused",
+      "text": "期限は、もう過ぎているわね。……理由を聞かせて。",
+      "condition": {
+        "paymentOverdueObserved": true
+      }
+    },
+    {
+      "id": "npc_21_noir.gift_received.01",
+      "npcId": "npc_21_noir",
+      "event": "gift_received",
+      "text": "ありがとう。……こういう時の顔は、練習していないの。",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.promise_fulfilled.01",
+      "npcId": "npc_21_noir",
+      "event": "promise_fulfilled",
+      "text": "約束、守ってくれたのね。ええ、覚えておくわ。",
+      "condition": {
+        "observedFulfillment": true
+      }
+    },
+    {
+      "id": "npc_21_noir.report_received.01",
+      "npcId": "npc_21_noir",
+      "event": "report_received",
+      "text": "それは、あなたが見たこと？ それとも、聞いたこと？",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.plan_request.01",
+      "npcId": "npc_21_noir",
+      "event": "plan_request",
+      "text": "役割を決めましょう。私は、どこへ動けばいい？",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.success_payment.01",
+      "npcId": "npc_21_noir",
+      "event": "success_payment",
+      "text": "約束の分よ。数えてちょうだい。",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.day_end.01",
+      "npcId": "npc_21_noir",
+      "event": "day_end",
+      "text": "もう休むわ。……横になるだけ、かもしれないけれど。",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.final_before.01",
+      "npcId": "npc_21_noir",
+      "event": "final_before",
+      "text": "最後ね。ここからは、誰の手も借りないわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.subgame_invite.01",
+      "npcId": "npc_21_noir",
+      "event": "subgame_invite",
+      "text": "一局、付き合わない？ 短いものでいいわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.hidden_invite.01",
+      "npcId": "npc_21_noir",
+      "event": "hidden_invite",
+      "text": "気になる場所を見つけたの。一緒に来てくれる？",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.info_uncertain.01",
+      "npcId": "npc_21_noir",
+      "event": "info_uncertain",
+      "text": "まだ読み切れないわ。……保留にしておいて。",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.exit.01",
+      "npcId": "npc_21_noir",
+      "event": "exit",
+      "text": "それじゃ、また。",
+      "condition": {}
+    },
+    {
+      "id": "npc_21_noir.timeout.01",
+      "npcId": "npc_21_noir",
+      "event": "timeout",
+      "text": "時間切れね。続きは、今度にしましょう。",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.greeting.01",
+      "npcId": "npc_22_niveal",
+      "event": "greeting",
+      "text": "おはよう。ねえ、何か面白いことあった？",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.greeting.02",
+      "npcId": "npc_22_niveal",
+      "event": "greeting",
+      "text": "あら、いい所に来たわね。ちょうど退屈してたの。",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.alliance_offer.01",
+      "npcId": "npc_22_niveal",
+      "event": "alliance_offer",
+      "text": "ねえ、私と組まない？ 損はさせないわよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.alliance_offer.02",
+      "npcId": "npc_22_niveal",
+      "event": "alliance_offer",
+      "text": "仲間になって？ ……断られるの、あまり慣れてないの。",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.accept.01",
+      "npcId": "npc_22_niveal",
+      "event": "accept",
+      "text": "いいわよ。ふふっ、楽しくなりそう。",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.accept.02",
+      "npcId": "npc_22_niveal",
+      "event": "accept",
+      "text": "うん、乗った。約束よ？",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.reject_price.01",
+      "npcId": "npc_22_niveal",
+      "event": "reject_price",
+      "text": "えー、高い。もう一声、おまけして？",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.reject_price.02",
+      "npcId": "npc_22_niveal",
+      "event": "reject_price",
+      "text": "だめよ。私、お買い物には厳しいの。",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.reject_principle.01",
+      "npcId": "npc_22_niveal",
+      "event": "reject_principle",
+      "text": "いやよ。それ、面白くないもの。",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.reject_principle.02",
+      "npcId": "npc_22_niveal",
+      "event": "reject_principle",
+      "text": "だめ。お姉様に顔向けできないことは、しないの。",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.counter.01",
+      "npcId": "npc_22_niveal",
+      "event": "counter",
+      "text": "うーん……もうちょっとだけ、何かつけて？",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.counter.02",
+      "npcId": "npc_22_niveal",
+      "event": "counter",
+      "text": "じゃあ、間を取りましょ。それなら仲良しでしょ？",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.info_offer.01",
+      "npcId": "npc_22_niveal",
+      "event": "info_offer",
+      "text": "ねえ、いいこと知ってるの。……知りたい？",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.info_offer.02",
+      "npcId": "npc_22_niveal",
+      "event": "info_offer",
+      "text": "内緒の話があるの。あなたになら、売ってあげる。",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.trust_high.01",
+      "npcId": "npc_22_niveal",
+      "event": "trust_high",
+      "text": "あなたには、嘘つきたくないのよね。……困ったわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.trust_high.02",
+      "npcId": "npc_22_niveal",
+      "event": "trust_high",
+      "text": "ねえ、もう少しここにいて？",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.trust_low.01",
+      "npcId": "npc_22_niveal",
+      "event": "trust_low",
+      "text": "ふーん。……それ、誰にでも言ってるでしょ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.trust_low.02",
+      "npcId": "npc_22_niveal",
+      "event": "trust_low",
+      "text": "今日は、だまされてあげる気分じゃないの。",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.betrayal_observed.01",
+      "npcId": "npc_22_niveal",
+      "event": "betrayal_observed",
+      "text": "……ひどい。今の、ちゃんと見てたんだから。",
+      "condition": {
+        "observedBreach": true
+      }
+    },
+    {
+      "id": "npc_22_niveal.betrayal_observed.02",
+      "npcId": "npc_22_niveal",
+      "event": "betrayal_observed",
+      "text": "破ったわね？ ……私、こういうの忘れないの。",
+      "condition": {
+        "observedBreach": true
+      }
+    },
+    {
+      "id": "npc_22_niveal.main_win.01",
+      "npcId": "npc_22_niveal",
+      "event": "main_win",
+      "text": "勝っちゃった。ねえ、見てた？ 見てたわよね？",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.main_win.02",
+      "npcId": "npc_22_niveal",
+      "event": "main_win",
+      "text": "ふふっ、今日の主役は私ね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.main_low.01",
+      "npcId": "npc_22_niveal",
+      "event": "main_low",
+      "text": "あーあ。……今日は、慰めてくれてもいいのよ？",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.main_low.02",
+      "npcId": "npc_22_niveal",
+      "event": "main_low",
+      "text": "うそ、こんなに下？ ……ちょっと、見ないでちょうだい。",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.prison_before.01",
+      "npcId": "npc_22_niveal",
+      "event": "prison_before",
+      "text": "ねえ、怖くなんてないわよ。……ちょっと手、貸して？",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.prison_before.02",
+      "npcId": "npc_22_niveal",
+      "event": "prison_before",
+      "text": "行ってきます。……お姉様には、平気だったって言って。",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.prison_survive.01",
+      "npcId": "npc_22_niveal",
+      "event": "prison_survive",
+      "text": "残ったー……！ もう、足に力が入らないわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.prison_survive.02",
+      "npcId": "npc_22_niveal",
+      "event": "prison_survive",
+      "text": "ただいま。……ねえ、もっと喜んで？",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.eliminated.01",
+      "npcId": "npc_22_niveal",
+      "event": "eliminated",
+      "text": "……終わっちゃった。ねえ、泣いてないわよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.eliminated.02",
+      "npcId": "npc_22_niveal",
+      "event": "eliminated",
+      "text": "またね。……さよならって言うの、嫌いなの。",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.secret.01",
+      "npcId": "npc_22_niveal",
+      "event": "secret",
+      "text": "お姉様が世界一になった日ね。……私、本当は勝てたの。でも、お姉様の嬉しそうな顔が見たくなっちゃって。……言えないでしょ、こんなの。",
+      "condition": {
+        "secretUnlocked": true
+      }
+    },
+    {
+      "id": "npc_22_niveal.npc_trade.01",
+      "npcId": "npc_22_niveal",
+      "event": "npc_trade",
+      "text": "交換ね？ じゃあ、欲しい物を先に言って。",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.investigate.01",
+      "npcId": "npc_22_niveal",
+      "event": "investigate",
+      "text": "ちょっと探検してくるわね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.loan_request.01",
+      "npcId": "npc_22_niveal",
+      "event": "loan_request",
+      "text": "ねえ、少し貸して？ 倍にして……は無理だけど、ちゃんと返すわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.repay_refused.01",
+      "npcId": "npc_22_niveal",
+      "event": "repay_refused",
+      "text": "ねえ、返してくれる約束よね？ 私、待つの嫌いなの。",
+      "condition": {
+        "paymentOverdueObserved": true
+      }
+    },
+    {
+      "id": "npc_22_niveal.gift_received.01",
+      "npcId": "npc_22_niveal",
+      "event": "gift_received",
+      "text": "わあ、うれしい！ ねえ、開けていい？",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.promise_fulfilled.01",
+      "npcId": "npc_22_niveal",
+      "event": "promise_fulfilled",
+      "text": "守ってくれたんだ。……ふふっ、いい子。",
+      "condition": {
+        "observedFulfillment": true
+      }
+    },
+    {
+      "id": "npc_22_niveal.report_received.01",
+      "npcId": "npc_22_niveal",
+      "event": "report_received",
+      "text": "へえ、そうなの？ ……誰が言ってたの、それ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.plan_request.01",
+      "npcId": "npc_22_niveal",
+      "event": "plan_request",
+      "text": "ねえ、私は何をすればいいの？ 簡単なのがいいわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.success_payment.01",
+      "npcId": "npc_22_niveal",
+      "event": "success_payment",
+      "text": "はい、約束の分。ちゃんとあるでしょ？",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.day_end.01",
+      "npcId": "npc_22_niveal",
+      "event": "day_end",
+      "text": "もう寝るわ。おやすみ。……いい夢見てね？",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.final_before.01",
+      "npcId": "npc_22_niveal",
+      "event": "final_before",
+      "text": "最後だって。……ふふっ、さすがに手が震えるわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.subgame_invite.01",
+      "npcId": "npc_22_niveal",
+      "event": "subgame_invite",
+      "text": "ねえ、遊びましょ。負けた方が、お茶を淹れるの。",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.hidden_invite.01",
+      "npcId": "npc_22_niveal",
+      "event": "hidden_invite",
+      "text": "面白い所を見つけたの。……二人だけの秘密よ？",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.info_uncertain.01",
+      "npcId": "npc_22_niveal",
+      "event": "info_uncertain",
+      "text": "んー、どうかしら。まだ決めてないの。",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.exit.01",
+      "npcId": "npc_22_niveal",
+      "event": "exit",
+      "text": "じゃあね。またすぐ来て？",
+      "condition": {}
+    },
+    {
+      "id": "npc_22_niveal.timeout.01",
+      "npcId": "npc_22_niveal",
+      "event": "timeout",
+      "text": "あら、もう時間？ つまんないの。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.greeting.01",
+      "npcId": "npc_23_sebastian",
+      "event": "greeting",
+      "text": "よう。調子はどうだ？",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.greeting.02",
+      "npcId": "npc_23_sebastian",
+      "event": "greeting",
+      "text": "おはよう。今日は何が分かる日だろうな。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.alliance_offer.01",
+      "npcId": "npc_23_sebastian",
+      "event": "alliance_offer",
+      "text": "組まないか。一人で勝つのは、もう十分やった。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.alliance_offer.02",
+      "npcId": "npc_23_sebastian",
+      "event": "alliance_offer",
+      "text": "お前と組みたい。俺の知らないことを、知っていそうだ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.accept.01",
+      "npcId": "npc_23_sebastian",
+      "event": "accept",
+      "text": "よし、乗った。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.accept.02",
+      "npcId": "npc_23_sebastian",
+      "event": "accept",
+      "text": "いいだろう。面白くなってきたな。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.reject_price.01",
+      "npcId": "npc_23_sebastian",
+      "event": "reject_price",
+      "text": "そいつは高いな。半分でも考えるぞ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.reject_price.02",
+      "npcId": "npc_23_sebastian",
+      "event": "reject_price",
+      "text": "ははっ、足元を見たな？ その値じゃ買わないよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.reject_principle.01",
+      "npcId": "npc_23_sebastian",
+      "event": "reject_principle",
+      "text": "そいつはやらない。勝ち方くらいは選びたいんでな。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.reject_principle.02",
+      "npcId": "npc_23_sebastian",
+      "event": "reject_principle",
+      "text": "悪いな。正解でも、押したくないボタンがあるんだ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.counter.01",
+      "npcId": "npc_23_sebastian",
+      "event": "counter",
+      "text": "待て、もう少し詰めよう。お互い、損のない所があるはずだ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.counter.02",
+      "npcId": "npc_23_sebastian",
+      "event": "counter",
+      "text": "その話、半分なら今すぐ乗るぞ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.info_offer.01",
+      "npcId": "npc_23_sebastian",
+      "event": "info_offer",
+      "text": "面白い話を仕入れたぞ。どうだ、聞くか？",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.info_offer.02",
+      "npcId": "npc_23_sebastian",
+      "event": "info_offer",
+      "text": "一つ、ほかの奴がまだ知らないことがある。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.trust_high.01",
+      "npcId": "npc_23_sebastian",
+      "event": "trust_high",
+      "text": "お前の言うことなら、調べなくても信じるよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.trust_high.02",
+      "npcId": "npc_23_sebastian",
+      "event": "trust_high",
+      "text": "困ったら呼べ。知恵なら、いくらでも貸す。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.trust_low.01",
+      "npcId": "npc_23_sebastian",
+      "event": "trust_low",
+      "text": "ふむ。……その答えは、保留だな。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.trust_low.02",
+      "npcId": "npc_23_sebastian",
+      "event": "trust_low",
+      "text": "悪いが、鵜呑みにはしないぞ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.betrayal_observed.01",
+      "npcId": "npc_23_sebastian",
+      "event": "betrayal_observed",
+      "text": "おい、今のは約束と違うだろ。",
+      "condition": {
+        "observedBreach": true
+      }
+    },
+    {
+      "id": "npc_23_sebastian.betrayal_observed.02",
+      "npcId": "npc_23_sebastian",
+      "event": "betrayal_observed",
+      "text": "……そうか。そっちを選んだか。覚えておくよ。",
+      "condition": {
+        "observedBreach": true
+      }
+    },
+    {
+      "id": "npc_23_sebastian.main_win.01",
+      "npcId": "npc_23_sebastian",
+      "event": "main_win",
+      "text": "よし、もらった！ はははっ、気持ちいいな！",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.main_win.02",
+      "npcId": "npc_23_sebastian",
+      "event": "main_win",
+      "text": "勝ったぞ。……だが、今の三つ目は危なかったな。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.main_low.01",
+      "npcId": "npc_23_sebastian",
+      "event": "main_low",
+      "text": "……はははっ、やられたな。いや、悔しいぞ、これは。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.main_low.02",
+      "npcId": "npc_23_sebastian",
+      "event": "main_low",
+      "text": "下の方か。久しぶりの景色だ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.prison_before.01",
+      "npcId": "npc_23_sebastian",
+      "event": "prison_before",
+      "text": "さて、行ってくるか。土産話を待ってろよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.prison_before.02",
+      "npcId": "npc_23_sebastian",
+      "event": "prison_before",
+      "text": "ここで間違えたら終わりか。……悪くない緊張だ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.prison_survive.01",
+      "npcId": "npc_23_sebastian",
+      "event": "prison_survive",
+      "text": "生き残ったぞ。はははっ、生きてるってのはいいな。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.prison_survive.02",
+      "npcId": "npc_23_sebastian",
+      "event": "prison_survive",
+      "text": "危なかった。……正直、答えが最後まで見えなかったよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.eliminated.01",
+      "npcId": "npc_23_sebastian",
+      "event": "eliminated",
+      "text": "不正解、か。……ははっ、清々しいもんだな。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.eliminated.02",
+      "npcId": "npc_23_sebastian",
+      "event": "eliminated",
+      "text": "負けたよ。……俺を負かした奴が見つかった。来た甲斐があった。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.secret.01",
+      "npcId": "npc_23_sebastian",
+      "event": "secret",
+      "text": "毎晩、隠れて勉強してる。……知らないと言うのが、怖いんだ。ガキの頃、間違えた俺を見て、親父が黙った。あの静けさが、まだ耳にある。",
+      "condition": {
+        "secretUnlocked": true
+      }
+    },
+    {
+      "id": "npc_23_sebastian.npc_trade.01",
+      "npcId": "npc_23_sebastian",
+      "event": "npc_trade",
+      "text": "よし、条件を出し合おう。お互い、一つずつな。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.investigate.01",
+      "npcId": "npc_23_sebastian",
+      "event": "investigate",
+      "text": "気になることができた。調べてくる。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.loan_request.01",
+      "npcId": "npc_23_sebastian",
+      "event": "loan_request",
+      "text": "すまん、少し貸してくれないか。期限は守る。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.repay_refused.01",
+      "npcId": "npc_23_sebastian",
+      "event": "repay_refused",
+      "text": "おい、期限を過ぎてるぞ。忘れたとは言わせないからな。",
+      "condition": {
+        "paymentOverdueObserved": true
+      }
+    },
+    {
+      "id": "npc_23_sebastian.gift_received.01",
+      "npcId": "npc_23_sebastian",
+      "event": "gift_received",
+      "text": "おお、いいのか？ ……ははっ、照れるな。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.promise_fulfilled.01",
+      "npcId": "npc_23_sebastian",
+      "event": "promise_fulfilled",
+      "text": "約束通りだな。気持ちがいい。",
+      "condition": {
+        "observedFulfillment": true
+      }
+    },
+    {
+      "id": "npc_23_sebastian.report_received.01",
+      "npcId": "npc_23_sebastian",
+      "event": "report_received",
+      "text": "ほう。出どころは、どこだ？",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.plan_request.01",
+      "npcId": "npc_23_sebastian",
+      "event": "plan_request",
+      "text": "役割を決めよう。俺は、余った所でいいぞ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.success_payment.01",
+      "npcId": "npc_23_sebastian",
+      "event": "success_payment",
+      "text": "ほら、約束の分だ。間違いないぞ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.day_end.01",
+      "npcId": "npc_23_sebastian",
+      "event": "day_end",
+      "text": "今日はここまでだ。……俺は、もう少し起きてるがな。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.final_before.01",
+      "npcId": "npc_23_sebastian",
+      "event": "final_before",
+      "text": "最後の一問だな。……終わらせたくないもんだ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.subgame_invite.01",
+      "npcId": "npc_23_sebastian",
+      "event": "subgame_invite",
+      "text": "どうだ、一勝負。頭を使わないやつがいいな。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.hidden_invite.01",
+      "npcId": "npc_23_sebastian",
+      "event": "hidden_invite",
+      "text": "妙な場所を見つけたぞ。一緒に確かめないか。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.info_uncertain.01",
+      "npcId": "npc_23_sebastian",
+      "event": "info_uncertain",
+      "text": "……分からんな。いや、本当に分からん。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.exit.01",
+      "npcId": "npc_23_sebastian",
+      "event": "exit",
+      "text": "じゃあな。",
+      "condition": {}
+    },
+    {
+      "id": "npc_23_sebastian.timeout.01",
+      "npcId": "npc_23_sebastian",
+      "event": "timeout",
+      "text": "おっと、時間か。続きは宿題だな。",
+      "condition": {}
     }
   ]
 }
