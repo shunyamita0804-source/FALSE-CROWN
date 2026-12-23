@@ -18,7 +18,7 @@ import { addInfo, learn, newGame, rel, shortName, transfer } from '../core/state
 import { assemblySlot, cinPast, finishAssembly, rememberCinTopics, useNewDay1 } from '../core/day1proto';
 import { joinAlliance, leaveAlliance, makeRequest, sameAlliance } from '../core/bonds';
 import { BG_DEFS, CLUE_KEYS, openLock, recOf, syncClues, type BgWing } from '../story/backgames';
-import { CLUES } from '../story/clues';
+import { CLUES, activeClue } from '../story/clues';
 import type { GameState, Phase } from '../core/types';
 import { devLocks, setDevLocks, type ProductId } from '../app/entitlement';
 import { PLAY_LIMIT_LAST_DAY, devDayLimitOff, setDevDayLimitOff } from '../config/playLimit';
@@ -311,6 +311,34 @@ export function devMenu(): Promise<GameState | null> {
       s.flags.devSwap = true;
       done(s);
     };
+    /**
+     * 逆転の鍵と救いの鍵の確認（2026-12-23）。順位発表の直前から：主人公の順位・1 位が救う相手を検証用に決める（前の日は自動対戦）。
+     * use：主人公が最下位で鍵を持つ／both：同じ日に 1 位が別の人を救う（2 人入れ替わる）／waste：1 位が主人公を救おうとする（救いの鍵が消える）
+     * ／drop：主人公は生活棟の最下位で、救いの鍵で落とされる
+     */
+    const reversalCase = async (kind: 'use' | 'both' | 'waste' | 'drop', day = 3) => {
+      for (let i = 0; i < 20; i++) {
+        const s = useNewDay1(fresh());
+        s.phase = 'morning';
+        if (!(await autoAdvance(s, day, 'reward', { free: true }))) continue;
+        const rest = (s.today.mainRanking ?? []).filter((p) => p !== 'hero');
+        const nLiving = rest.length + 1 - scheduleFor(day).prison;
+        const at = kind === 'drop' ? nLiving - 1 : rest.length;
+        const ranking: CharId[] = [...rest.slice(0, at), 'hero', ...rest.slice(at)];
+        s.today.mainRanking = ranking;
+        delete s.today.rescueDay;
+        s.medals = (s.medals ?? []).filter((m) => m.day !== day);
+        ranking.forEach((p, n) => { s.actors[p].house = n < nLiving ? 'living' : 'prison'; });
+        for (const p of ranking) Object.assign(rel(s, ranking[0], p), { like: 0, trust: 0, debt: 0 });
+        const fav = kind === 'waste' ? 'hero' : kind === 'use' ? null : ranking.filter((p) => p !== 'hero').at(-1)!;
+        if (fav) Object.assign(rel(s, ranking[0], fav), { like: 95, trust: 95, debt: 40, hostility: 0 });
+        s.today.rescuePromises = [];
+        s.reversal = { status: 'held', day: Math.max(1, day - 1), wing: 'living' };
+        s.flags.devSwap = true;
+        done(s);
+        return;
+      }
+    };
     /** 任意の施設から開始（DAY1 朝）。検証用に全ての鍵を開けた状態にする */
     const startIn = (roomId: string) => {
       const s = fresh();
@@ -348,7 +376,7 @@ export function devMenu(): Promise<GameState | null> {
     const giveBgClues = (s: GameState, wing: BgWing) => {
       for (const k of CLUE_KEYS) {
         const id = BG_DEFS[wing].clues[k];
-        const c = CLUES.find((x) => x.id === id)!;
+        const c = activeClue(s.flags, CLUES.find((x) => x.id === id)!.event)!;
         if (!s.infos[id]) addInfo(s, { id, kind: 'clue', text: c.text, truth: true, about: [], source: 'world', value: c.value, tags: c.tags });
         learn(s, 'hero', id, 'self', 1);
       }
@@ -994,6 +1022,10 @@ export function devMenu(): Promise<GameState | null> {
         // DAY9 の試作（2026-12-22、docs/pk.md）。本編の日程には入れていない
         sec('【DAY9】', '4 人（DAY1〜8 は自動対戦）。まだ本編には入れていない',
           row(h('span', { class: 'pill' }, '試作'), b('クラウン・ホールデム（ポーカー・全16回）', () => void mainAt(9, 'pk')))),
+        // 逆転の鍵・救いの鍵・2 つの謎（2026-12-23、docs/reversal_key.md）
+        sec('【鍵と謎】', '逆転の鍵・救いの鍵（その日だけ）・毎大会変わる謎。DAY3 の結果発表から（前の日は自動対戦）',
+          row(tag('正式'), h('small', { class: 'dim' }, '結果発表'), b('鍵：使うと残れる', () => void reversalCase('use')), b('鍵：2 人入れ替わる', () => void reversalCase('both')), b('鍵：救いの鍵が消える', () => void reversalCase('waste')), b('鍵：救いの鍵で落とされた後に使う', () => void reversalCase('drop')), b('DAY9 の 2 位以下（最後の日）', () => void reversalCase('use', 9))),
+          row(tag('正式'), h('small', { class: 'dim' }, '謎'), b('DAY1 朝・遊戯室（手掛かり無し）', () => hiddenCase(1, 'game_room', () => {})), b('DAY2 朝・リビング（生活棟の手掛かり 3 つ）', () => hiddenCase(2, 'dining', (s) => giveBgClues(s, 'living'))), b('DAY3 朝・共同牢（奈落棟の手掛かり 3 つ）', () => hiddenCase(3, 'prison_cells', (s) => giveBgClues(s, 'prison'))))),
         // 2026-12-09 本人：タイトルはメンテナンス中。試遊はここから（本編と同じ流れ）
         sec('【はじめから】', '本編と同じ流れ（参加者登録 → オープニング）。参加者は 15 人の候補から 11 人を抽選',
           row(tag('正式'), button(t('title.new'), () => void newGameCase(), { kind: 'primary', cls: 'dev-new-game' })),
