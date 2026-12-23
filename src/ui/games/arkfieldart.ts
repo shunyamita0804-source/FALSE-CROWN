@@ -1,5 +1,6 @@
 /** Match-local artwork. Source pixels are scaled to world pixels once, with shared anchors. */
 import { installArkArchitecture } from './arkarchitecture';
+import { ARK_WALL, arkWallPlan } from './arkwallplan';
 import assembly from '../../../resources/ark_1208/assembly.json';
 import furniture from '../../../resources/ark_1208/furniture_anchors.json';
 import { ark2NodeDuration, ark2NodePeople, ark2Player, type Ark2State, type Ark2Node } from '../../matches/ark_deduction';
@@ -22,6 +23,13 @@ export function arkFogSurfaceKey(s:Ark2State):string{
 }
 /** Remove fog only through the alpha of a seen object, never a rectangle revealing actors behind it. */
 export function arkDrawSeenSurfaces(g:CanvasRenderingContext2D,s:Ark2State):void{
+ // 壁の角の柱：まわりの床のどれかが見えていれば丸ごと見せる（視界の線で半分に切れて、つなぎ目が途切れて見えた。2026-12-22 本人）
+ const hero=s.p.hero?.pos,half=ARK_WALL.post/2;
+ if(hero&&!s.p.hero?.transit)for(const p of arkWallPlan().posts){
+  const px=p.x/64,py=p.y/64;if(p.cap||Math.hypot(px-.5-hero.x,py-.5-hero.y)>8.5)continue;
+  if([[-1,-1],[0,-1],[-1,0],[0,0]].some(([dx,dy])=>ark2Ground({x:px+dx,y:py+dy})&&ark2Sight(hero,{x:px+dx,y:py+dy},9)))
+   g.fillRect((p.x-half)/4,(p.y+half-ARK_WALL.post-ARK_WALL.postFace-(p.rise??0))/4,(ARK_WALL.post+4)/4,(ARK_WALL.post+ARK_WALL.postFace+(p.rise??0)+2)/4);
+ }
  for(const r of fogSurfaces.values()){
   if(!surfaceVisible(s,r.anchor))continue;const c=r.def.get();if(!c)continue;
   const d=r.def;g.save();g.translate(d.rect.x/4,d.rect.y/4);g.scale(d.rect.w/d.base.w/4,d.rect.h/d.base.h/4);c.draw(g,d.base.w,d.base.h);g.restore();

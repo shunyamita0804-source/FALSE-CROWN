@@ -18,6 +18,7 @@ import { moveActor, speedOf } from '../world/sim';
 import { clearMeetingRooms, isMeetingRoom } from '../world/meeting';
 import { button, choose, clear, clockPaused, closeLayer, confirmDialog, fmtTime, h, openLayer, topLayer, type Layer } from './dom';
 import { face, icon } from './art';
+import { screenRect } from './worldscreen';
 import { shortName } from '../core/state';
 import { clearReception, setDeskSession, tickReception } from '../world/reception';
 import type { DeskHooks } from './desk';
@@ -276,7 +277,21 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       sk.go();
       render();
     };
-    const el = h('div', { class: `hall-panel hall-v2${hooks.screenPrimary ? ' pick-first' : ''}` }, h('div', { class: 'hall-under' }, skipEl, note, toastEl, waitsEl), quick, side);
+    const under = h('div', { class: 'hall-under' }, skipEl, note, toastEl, waitsEl);
+    const el = h('div', { class: `hall-panel hall-v2${hooks.screenPrimary ? ' pick-first' : ''}` }, under, quick, side);
+    /**
+     * 左上の案内は、大型スクリーンに重なる間だけスクリーンの下へずらす（見出しの「第○ラウンド」に重なって読めなかった。2026-12-23 全競技の見切れの点検）。
+     * 移動の操作（左下のスティック）にかかるほど案内が多い時は、いつもの位置のまま
+     */
+    const placeUnder = () => {
+      const r = screenRect();
+      const box = el.getBoundingClientRect();
+      const k = box.height / (el.offsetHeight || 1);
+      const u = under.getBoundingClientRect();
+      const y = r && k ? (r.top + r.height - box.top) / k + 10 : 0;
+      const hit = !!r && u.height > 0 && r.left < u.right && r.left + r.width > u.left;
+      under.style.setProperty('--under-top', hit && y > 88 && y + u.height / k < 400 ? `${Math.round(y)}px` : '');
+    };
     /** 一度出した案内（同じ文は二度通知しない） */
     const shown = new Set<string>();
     const toastQueue: string[] = [];
@@ -366,6 +381,7 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
         const go = t(skipHeld ? 'hall.skip.ff' : 'hall.skip.now');
         if (skipGo.textContent !== go) skipGo.textContent = go;
       }
+      placeUnder();
     };
 
     const finish = () => {

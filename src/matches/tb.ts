@@ -14,7 +14,9 @@ export type TbPhase = 'preference' | 'role' | 'layout' | 'claim' | 'consult' | '
 export interface TbCard { id: string; kind: TbKind }
 export interface TbClaim { gems: number; bomb: boolean }
 export interface TbQuestion { from: CharId; to: CharId; index: number; answer?: TbKind | 'unknown' }
-export interface TbLine { id: number; game: number; round: number; who: CharId; type: 'claim' | 'ask' | 'answer' | 'call' | 'open' | 'declare'; to?: CharId; index?: number; kind?: TbKind | 'unknown'; claim?: TbClaim; call?: 'openMe' | 'warn'; side?: TbRole; react?: number }
+export interface TbLine { id: number; game: number; round: number; who: CharId; type: 'claim' | 'ask' | 'answer' | 'call' | 'open' | 'declare' | 'key'; to?: CharId; index?: number; kind?: TbKind | 'unknown'; claim?: TbClaim; call?: 'openMe' | 'warn'; side?: TbRole; react?: number; why?: 'lie' | 'side'; note?: TbKeyNote | 'fooled' | 'knew' }
+/** 鍵が渡った時の周りの一言（12-23）：疑う・名乗った人に渡った・自分の箱が選ばれなかった・開けた人が信じて渡した */
+export type TbKeyNote = 'doubt' | 'known' | 'missed' | 'trust';
 /** 名乗りへの返事を順に聞く窓（12-17）。名乗った人の次の席から1人ずつ、名乗り返すか黙るか */
 export interface TbReact { id: number; by: CharId; side: TbRole; left: CharId[] }
 export interface TbOpening { game: number; round: number; opener: CharId; owner: CharId; index: number; kind: TbKind; points: number }
@@ -66,7 +68,7 @@ export interface TbView {
   /** 画面の側だけが入れる、今の手番の残り時間。CPU 同士の対戦では無い */
   timeLeftMs?:number;
 }
-const A=DATA.approved, P=DATA.provisional;
+const A=DATA.approved, P=DATA.provisional, N=DATA.npc;
 const kinds:TbKind[]=['gem','bomb','empty'];
 const roles:TbRole[]=['explorer','saboteur'];
 export const tbSaboteurs=(n:number)=>Math.max(1,Math.min(n-1,Math.round(n/3)));
@@ -133,19 +135,27 @@ export function tbBeliefs(v:TbView,ctx:AiCtx):Partial<Record<CharId,number>> {
   const self=ctx.self,others=v.players.filter(p=>p!==self);
   const n=Math.max(0,v.saboteurs-(v.role==='saboteur'?1:0));
   const score:Partial<Record<CharId,number>>={};
+  // 妨害者だと名乗った人数が、残りの妨害者の人数とちょうど同じなら、ほぼその人たち（12-22 本人：2人とも名乗ったら残りの4人で回すはず）。
+  // 多い時は誰かが偽って名乗っているので、1人ずつは信じきらない
+  const named=others.filter(q=>v.declared[q]==='saboteur').length;
   for(const q of others){
     let x=0;
     const lies=v.evidence.filter(e=>e.game===v.game&&e.from===q).length;x+=lies*1.3;
     const told=v.lines.filter(l=>l.game===v.game&&l.who===q&&l.type==='answer'&&l.kind!=='unknown');
-    for(const l of told){const o=v.openings.find(o=>o.game===v.game&&o.round===l.round&&o.owner===q&&o.index===l.index);if(o&&o.kind===l.kind)x-=.3;}
-    const d=v.declared[q];if(d==='saboteur')x+=1.1;else if(d==='explorer')x-=.35;
+    let truths=0;for(const l of told){const o=v.openings.find(o=>o.game===v.game&&o.round===l.round&&o.owner===q&&o.index===l.index);if(o&&o.kind===l.kind)truths++;}
+    // 本当を言った分だけ信用が増える（上限あり）。自分から妨害者だと名乗った人は、前に本当を言っていても割り引かない
+    if(v.declared[q]!=='saboteur')x-=Math.min(.75,truths*.3);
+    const d=v.declared[q];if(d==='saboteur')x+=named===n&&n>0?(v.role==='saboteur'?2:2.4):1.2;else if(d==='explorer')x-=.35;
     const gemsOpened=v.openings.filter(o=>o.game===v.game&&o.opener===q&&o.kind==='gem').length;x-=gemsOpened*.15;
     const claim=v.claims[q];if(claim){const seen=v.openings.filter(o=>o.game===v.game&&o.round===v.round&&o.owner===q&&o.kind==='gem').length;if(seen>claim.gems)x+=.7;}
     x-=((ctx.relation(q).trust??50)-50)/250;
     score[q]=x;
   }
-  const w=others.map(q=>Math.exp(score[q]!)),sum=w.reduce((a,b)=>a+b,0)||1;
-  const out:Partial<Record<CharId,number>>={};others.forEach((q,i)=>{out[q]=Math.max(.02,Math.min(.97,n*w[i]/sum));});
+  // 残りの妨害者 n 人の組み合わせ全部を重みで数え、その人が入っている割合を出す（1人が確実に怪しくても、もう1人の見込みは消えない）
+  const w=others.map(q=>Math.exp(score[q]!));
+  const combos=(ws:number[],k:number)=>{const e=[1,...Array<number>(k).fill(0)];for(const x of ws)for(let j=k;j>0;j--)e[j]+=e[j-1]*x;return e[k];};
+  const whole=n>0?combos(w,n):1;
+  const out:Partial<Record<CharId,number>>={};others.forEach((q,i)=>{out[q]=Math.max(.02,Math.min(.97,n>0?w[i]*combos(w.filter((_,j)=>j!==i),n-1)/whole:0));});
   return out;
 }
 /** 嘘をつく強さ（0.15〜0.95）。腹黒いほど上手に、素直な人ほど顔に出る（嘘が減る） */
@@ -158,6 +168,8 @@ function partnerOf(v:TbView,b:Partial<Record<CharId,number>>):CharId|undefined {
   if(v.role!=='saboteur')return undefined;
   return v.players.filter(q=>q!==v.me&&v.declared[q]==='saboteur'&&(b[q]??0)>=.45).sort((a,c)=>(b[c]??0)-(b[a]??0))[0];
 }
+/** この見込み以上の人は、妨害者と分かったものとして動く（鍵を渡さない・札を教えない） */
+const KNOWN=.7;
 /** 回答：探索者は基本本当。爆弾は妨害者らしい人には隠す。妨害者は鍵がほしくて嘘で開けさせる（序盤は本当を言って信用を貯める） */
 function tbAnswer(v:TbView,ctx:AiCtx,b:Partial<Record<CharId,number>>):TbKind|'unknown' {
   const q=v.question!,actual=v.hand[q.index].kind,asker=q.from,lie=lieScale(ctx);
@@ -165,9 +177,10 @@ function tbAnswer(v:TbView,ctx:AiCtx,b:Partial<Record<CharId,number>>):TbKind|'u
   const sus=b[asker]??.4;
   if(v.role==='explorer'){
     // 妨害者らしい人には、どの札でもときどき答えない（「答えない＝爆弾」と読まれないように）
-    if(actual!=='bomb')return sus>.5&&ctx.rng.chance(.25)?'unknown':actual;
+    if(actual!=='bomb')return sus>.5&&ctx.rng.chance(sus>=KNOWN?.6:.25)?'unknown':actual;
+    // 自分の爆弾を仲間（ほかの探索者）が開けたら負けるので「宝石」とは言わない。信じられる人には教え、そうでなければ空箱と言うか、はぐらかす
     if(sus<.22)return 'bomb';
-    return ctx.rng.chance(.72+lie*.25)?(ctx.rng.chance(.3)?'gem':'empty'):'unknown';
+    return ctx.rng.chance(.68+lie*.25)?'empty':'unknown';
   }
   // 妨害者：相方と見なした人には本当のこと（爆弾の場所も）
   if(partnerOf(v,b)===asker)return actual;
@@ -183,16 +196,27 @@ function tbReact(v:TbView,ctx:AiCtx,b:Partial<Record<CharId,number>>):TbMove {
   if(v.timeUp)return {t:'pass'};
   if(r.side!=='saboteur'||tbDeclares(v,ctx.self)>=2||v.declared[ctx.self])return {t:'pass'};
   const answered=thisGame(v).some(l=>l.type==='declare'&&l.react===r.id&&l.side==='saboteur');
-  if(v.role==='saboteur'){const believe=.45+(b[r.by]??.5)*.4+((p.risk??50)-50)/250-(answered?.25:0);return ctx.rng.chance(believe)?{t:'declare',side:'saboteur'}:{t:'pass'};}
-  if(answered)return {t:'pass'};
-  return ctx.rng.chance(.08+lie*.3+(ctx.stats.acting-5)*.02)?{t:'declare',side:'saboteur'}:{t:'pass'};
+  if(v.role==='saboteur'){// 名乗った人が鍵を持っている時は、名乗り返せばすぐ鍵が回ってくる。持っていない時は2人とも締め出されるので慎重に
+    const believe=.45+(b[r.by]??.5)*.4+((p.risk??50)-50)/250-(answered?.25:0)+(v.holder===r.by?.12:-.2);return ctx.rng.chance(believe)?{t:'declare',side:'saboteur'}:{t:'pass'};}
+  // 探索者の偽の名乗り（裏の裏）は、妨害者から鍵を取り上げ、爆弾の番号を言わせるため。鍵を持っていない人の名乗りに乗っても得がない
+  const fake=(N.fakeReactBase+lie*N.fakeReactLie+(ctx.stats.acting-5)*.02)*(v.holder===r.by?1:.3)*(answered?.6:1);
+  return ctx.rng.chance(Math.max(0,fake))?{t:'declare',side:'saboteur'}:{t:'pass'};
 }
-/** 自分から名乗るか：妨害者は爆弾を持ち、鍵を持つ（または相談）時に。後のラウンドほど */
-function wantDeclare(v:TbView,ctx:AiCtx):boolean {
-  if(v.role!=='saboteur'||tbDeclares(v,ctx.self)>=1||v.declared[ctx.self])return false;
-  const hasBomb=v.hand.some((c,i)=>c.kind==='bomb'&&!(v.opened[ctx.self]??[]).includes(i));if(!hasBomb)return false;
-  const p=ctx.personality,late=v.round>=1||v.cutsInRound>=3;
-  return ctx.rng.chance(.12+(p.scheming??50)/100*.3+((p.risk??50)-50)/200+(late?.25:0)+(v.holder===ctx.self?.2:0));
+/**
+ * 自分から名乗るか：妨害者は鍵を持っている時に名乗って相方を探す（相方が名乗り返せば、鍵と爆弾の番号を渡せる）。
+ * 鍵が無い時に名乗ると、探索者は二度と鍵を渡さなくなるので、めったに名乗らない。
+ * 偽って名乗った探索者は、鍵を取り上げた後に「実は探索者」と明かすことがある
+ */
+function wantDeclare(v:TbView,ctx:AiCtx):TbRole|null {
+  const mine=tbDeclares(v,ctx.self),holding=v.holder===ctx.self,p=ctx.personality;
+  if(v.role==='explorer')return mine===1&&holding&&v.declared[ctx.self]==='saboteur'&&ctx.rng.chance(.6)?'explorer':null;
+  if(mine>=1||v.declared[ctx.self])return null;
+  const hasBomb=v.hand.some((c,i)=>c.kind==='bomb'&&!(v.opened[ctx.self]??[]).includes(i));
+  const late=v.round>=1||v.cutsInRound>=3;
+  // もう誰かが妨害者だと名乗っているなら、鍵を持った今が名乗り返す時
+  const mate=v.players.some(q=>q!==ctx.self&&v.declared[q]==='saboteur');
+  const base=N.declareBase+(p.scheming??50)/100*.3+((p.risk??50)-50)/200+(late?.15:0)+(mate&&holding?.25:0);
+  return ctx.rng.chance(base*(holding?1:.25)*(hasBomb?1:.45))?'saboteur':null;
 }
 /** 1回の手番で聞く回数の上限（1〜3）。観察・戦略が高い人、慎重な人ほど確かめる */
 export function tbAskBudget(ctx:AiCtx):number {
@@ -209,10 +233,13 @@ export function tbAi(v:TbView,ctx:AiCtx):TbMove {
     if(v.timeUp)return {t:'ready'};
     const said=thisGame(v).some(l=>l.round===v.round&&l.who===ctx.self&&(l.type==='call'||l.type==='declare'));
     if(said)return {t:'ready'};
-    if(wantDeclare(v,ctx))return {t:'declare',side:'saboteur'};
+    {const side=wantDeclare(v,ctx);if(side)return {t:'declare',side};}
     // 嘘がばれた人には注意を（探索者）。妨害者は相方の気を引くため自分の箱を勧める
     const liar=v.players.find(q=>q!==ctx.self&&v.evidence.some(e=>e.game===v.game&&e.from===q)&&(b[q]??0)>.5);
     if(v.role==='explorer'&&liar&&ctx.rng.chance(.6))return {t:'call',to:liar,call:'warn'};
+    // 妨害者だと名乗った人には鍵を渡さないよう、残りの人へ呼びかける
+    const named=v.players.filter(q=>q!==ctx.self&&v.declared[q]==='saboteur'&&(b[q]??0)>=KNOWN);
+    if(v.role==='explorer'&&named.length&&ctx.rng.chance(.4))return {t:'call',to:ctx.rng.pick(named),call:'warn'};
     const useful=v.hand.some(c=>c.kind===(v.role==='saboteur'?'bomb':'gem'));
     if(useful&&ctx.rng.chance(v.role==='saboteur'?.5+lieScale(ctx)*.3:.45))return {t:'call',to:ctx.self,call:'openMe'};
     return {t:'ready'};
@@ -237,9 +264,13 @@ export function tbAi(v:TbView,ctx:AiCtx):TbMove {
     // 名乗った妨害者で爆弾を持つ：相方が名乗り出たら、自分の爆弾の番号を教える（まだなら）
     if(!v.timeUp&&partner&&myBomb>=0&&!thisGame(v).some(l=>l.round===v.round&&l.who===ctx.self&&l.type==='call'&&l.index===myBomb))return {t:'call',to:ctx.self,call:'openMe',index:myBomb};
     // 爆弾を持つ妨害者は、鍵を持った時に名乗る
-    if(!v.timeUp&&!q&&wantDeclare(v,ctx))return {t:'declare',side:'saboteur'};
+    if(!v.timeUp&&!q){const side=wantDeclare(v,ctx);if(side)return {t:'declare',side};}
     const unopened=candidates.length,gemsLeft=v.players.length-v.gems;
     const pg0=Math.min(.9,gemsLeft/Math.max(1,unopened+v.hand.length)),pb0=1/Math.max(2,unopened+v.hand.length);
+    // 最後のラウンドの終わりぎわ：信じられる人の申告だけでは宝石が足りないなら、妨害者らしい人の箱も開けるしかない
+    const openedGems=(o:CharId)=>v.openings.filter(t=>t.game===v.game&&t.round===v.round&&t.owner===o&&t.kind==='gem').length;
+    const safeGems=v.hand.filter((c,i)=>c.kind==='gem'&&!(v.opened[ctx.self]??[]).includes(i)).length+v.players.filter(o=>o!==ctx.self&&(b[o]??.4)<KNOWN).reduce((a,o)=>a+Math.max(0,(v.claims[o]?.gems??0)-openedGems(o)),0);
+    const forced=v.role==='explorer'&&v.round===A.rounds-1&&safeGems<gemsLeft&&v.cutsInRound>=v.players.length-2;
     const rating=(x:{to:CharId;index:number})=>{
       const o=x.to,sab=b[o]??.4,rel=partner===o?.92:Math.max(.08,1-sab*.9);
       const answer=[...v.lines].reverse().find(l=>l.game===v.game&&l.round===v.round&&l.who===o&&l.type==='answer'&&l.index===x.index);
@@ -253,9 +284,12 @@ export function tbAi(v:TbView,ctx:AiCtx):TbMove {
       else if(answer?.kind==='unknown'){pb=Math.max(pb,.22);}
       // 名乗った妨害者が「開けて」と言った自分の札は、爆弾の見込みが高い
       if(hint&&v.declared[o]==='saboteur')pb=Math.max(pb,.5+.4*(partner===o?1:sab));
+      // 爆弾は1つだけ。自分が持っているなら、ほかの人の箱には無い（12-22 本人：爆弾を持っているのに人の箱へ当てに行った）
+      if(myBomb>=0)pb=0;
       // 鍵は開けた札の持ち主へ渡る。探索者は探索者らしい人へ、妨害者は相方へ渡したい
       const key=v.role==='saboteur'?(partner===o?1:sab*.6-.3):(1-sab)-sab;
-      const objective=v.role==='saboteur'?pb*5-pg*1.2+key*(myBomb>=0&&partner===o?3:.8):pg*2-pb*6+key*1.0;
+      // 相方が分かったら妨害者どうしで鍵を回す（爆弾を持っている時は必ず相方へ）。探索者は、妨害者と分かった人には渡さず残りの人で回す
+      const objective=v.role==='saboteur'?pb*5-pg*1.2+key*(partner===o?(myBomb>=0?6:2.4):.8):pg*2-pb*6+key*1.0-(sab>=KNOWN&&!forced?5*sab:0);
       return {r:objective+ctx.rng.gauss(0,ctx.noise*(.05+(10-ctx.stats.observation)*.005+(10-ctx.stats.strategy)*.003)),pg,pb};
     };
     const sorted=candidates.map(x=>({x,...rating(x)})).sort((a,c)=>c.r-a.r);const top=sorted[0],best=top.x;
@@ -316,7 +350,11 @@ export const TB:MatchEngine<TbState,TbMove,TbView>={
   defaultMove(s,p){if(s.react?.left[0]===p)return {t:'pass'};if(s.question&&s.question.to===p&&s.question.answer===undefined)return {t:'answer',kind:'unknown'};if(s.phase==='preference')return {t:'prefer',role:null};if(s.phase==='layout')return {t:'arrange',ids:s.hands[p]!.map(c=>c.id)};if(s.phase==='claim')return {t:'claim',gems:s.hands[p]!.filter(c=>c.kind==='gem').length,bomb:s.hands[p]!.some(c=>c.kind==='bomb')};if(s.phase==='cut'){if(s.question&&s.question.to===p&&s.question.answer===undefined)return {t:'answer',kind:'unknown'};const options=s.players.filter(q=>q!==p).flatMap(to=>tbAvailable(s,to).map(index=>({to,index})));return {t:'open',...new Rng(s.rng).pick(options)};}return {t:'ready'};},
   submit(s,p,m){
     if(!validate(s,p,m))throw Error('tb: illegal move');
-    if(m.t==='call'){line(s,{who:p,type:'call',to:m.to,call:m.call,...(m.index!==undefined?{index:m.index}:{})});return;}
+    if(m.t==='call'){
+      // 注意の理由（嘘がばれた／妨害者だと名乗った）を残し、言い方を合わせる
+      const why=m.call!=='warn'?undefined:s.evidence.some(e=>e.game===s.game&&e.from===m.to)?'lie' as const:s.declared?.[m.to]==='saboteur'?'side' as const:undefined;
+      line(s,{who:p,type:'call',to:m.to,call:m.call,...(m.index!==undefined?{index:m.index}:{}),...(why?{why}:{})});return;
+    }
     if(m.t==='pass'){s.react!.left.shift();if(!s.react!.left.length)s.react=null;return;}
     if(m.t==='declare'){
       const reacting=s.react?.left[0]===p;

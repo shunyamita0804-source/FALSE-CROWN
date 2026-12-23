@@ -8,8 +8,8 @@
       "loop": true,
       "xfade": true,
       "by": "incompetech",
-      "lufs": -14.0,
-      "gain": 0.355
+      "lufs": -14.5,
+      "gain": 0.376
     },
     "opening": {
       "label": "開会式・大会説明（ゲームマスターの説明の声の間は自動で音量を下げる。説明の終わりにフェードアウト）",
@@ -18,8 +18,8 @@
       "loop": true,
       "xfade": true,
       "by": "incompetech",
-      "lufs": -21.4,
-      "gain": 0.832
+      "lufs": -21.9,
+      "gain": 0.881
     },
     "introduction": {
       "label": "参加者の自己紹介（開会式の後。自己紹介の声の間は自動で音量を下げる）。BGM 一覧 01",
@@ -27,8 +27,8 @@
       "title": "Cafe_Seaside",
       "loop": true,
       "by": "peritune",
-      "lufs": -11.4,
-      "gain": 0.263
+      "lufs": -11.9,
+      "gain": 0.279
     },
     "corridor": {
       "label": "生活棟の廊下。2026-12-11 に Airport Lounge を朝の番組へ譲って差し替え",
@@ -48,8 +48,8 @@
       "xfade": true,
       "resume": true,
       "by": "incompetech",
-      "lufs": -16.3,
-      "gain": 0.462
+      "lufs": -16.8,
+      "gain": 0.49
     },
     "living": {
       "label": "生活棟のその他の部屋（遊戯室など。談話室・玄関ホール・書斎は別の曲。2026-12-05、書斎は 2026-12-19 に分けた）。BGM 一覧 03",
@@ -58,8 +58,8 @@
       "loop": true,
       "by": "peritune",
       "resume": true,
-      "lufs": -8.7,
-      "gain": 0.193
+      "lufs": -9.1,
+      "gain": 0.202
     },
     "study": {
       "label": "書斎（2026-12-19 本人「書斎の BGM が初期の BGM、合ってない」＝ルール説明と同じ Sparkle だったのを分けた）。静か・知的・考えごと向けのピアノとシンセ、60BPM。ラスト・サバイバル極寒の候補で使わなかった Dreams Become Real（共有フォルダの納品ZIP）。頭と終わりの無音を切って音量を調整。Claude は未試聴",
@@ -79,8 +79,8 @@
       "loop": true,
       "by": "peritune",
       "resume": true,
-      "lufs": -13.5,
-      "gain": 0.335
+      "lufs": -14.0,
+      "gain": 0.355
     },
     "entrance_hall": {
       "label": "玄関ホール（2026-12-05、どこでも鳴っていなかった Departure。ループ版が無いので末尾と先頭を重ねる。新しい曲が来るまでの仮）",
@@ -90,8 +90,8 @@
       "xfade": true,
       "by": "peritune",
       "resume": true,
-      "lufs": -10.0,
-      "gain": 0.224
+      "lufs": -10.5,
+      "gain": 0.237
     },
     "living_room": {
       "label": "3F リビング（新しい生活棟の中心）と、トイレ・シャワー。本人の指示（2026-11-30）で旧・生活棟ラウンジ（以前の生活棟の中心）の曲。トイレ・シャワーへ移っても同じ曲のまま続けて鳴らす BGM 一覧 02",
@@ -100,8 +100,8 @@
       "loop": true,
       "by": "peritune",
       "resume": true,
-      "lufs": -8.6,
-      "gain": 0.191
+      "lufs": -9.1,
+      "gain": 0.202
     },
     "common": {
       "label": "ゲームホール・受付・会議室など 1 階（競技の無い時間）。BGM 一覧 04",
@@ -110,8 +110,8 @@
       "loop": true,
       "by": "peritune",
       "resume": true,
-      "lufs": -13.8,
-      "gain": 0.347
+      "lufs": -14.2,
+      "gain": 0.363
     },
     "lounge": {
       "label": "ラウンジ",
@@ -120,8 +120,8 @@
       "loop": true,
       "by": "peritune",
       "resume": true,
-      "lufs": -8.6,
-      "gain": 0.191
+      "lufs": -9.1,
+      "gain": 0.202
     },
     "prison": {
       "label": "奈落棟の朝・夕（夜は prison_night）。2026-12-11 に RainDrop から差し替え",
@@ -159,17 +159,8 @@
       "title": "Machinery",
       "loop": true,
       "by": "peritune",
-      "lufs": -7.7,
-      "gain": 0.172
-    },
-    "final": {
-      "label": "決勝戦",
-      "file": "B10_taishoroman_battle.m4a",
-      "title": "TaishoRoman_Battle",
-      "loop": true,
-      "by": "peritune",
-      "lufs": -7.6,
-      "gain": 0.17
+      "lufs": -8.1,
+      "gain": 0.18
     },
     "elimination": {
       "label": "脱落、敗退の結末。BGM 一覧 13",
@@ -177,11 +168,11 @@
       "title": "Recollection",
       "loop": true,
       "by": "peritune",
-      "lufs": -12.9,
-      "gain": 0.313
+      "lufs": -13.3,
+      "gain": 0.327
     },
     "ending": {
-      "label": "エンディング",
+      "label": "以前からの結末の画面（1枚の画面）。新しい結末の場面は end_* を使う。新しい結末が入ったら、この行は消してよい",
       "file": "B12_piano_melancholy3.m4a",
       "title": "Piano_Melancholy3",
       "loop": true,
@@ -195,8 +186,8 @@
       "title": "Positive",
       "loop": true,
       "by": "peritune",
-      "lufs": -10.0,
-      "gain": 0.224
+      "lufs": -10.4,
+      "gain": 0.234
     },
     "rules": {
       "label": "ルール説明・作戦時間。BGM 一覧 09",
@@ -204,8 +195,8 @@
       "title": "Sparkle",
       "loop": true,
       "by": "peritune",
-      "lufs": -8.7,
-      "gain": 0.193
+      "lufs": -9.1,
+      "gain": 0.202
     },
     "match_cg": {
       "label": "クラウン・ゲート。本人の指示 2026-12-01 で元の Investigation2 に戻した",
@@ -250,8 +241,8 @@
       "loop": true,
       "by": "peritune",
       "resume": true,
-      "lufs": -12.0,
-      "gain": 0.282
+      "lufs": -12.4,
+      "gain": 0.295
     },
     "morning2": {
       "label": "朝（偶数の日）。BGM 一覧 07",
@@ -260,8 +251,8 @@
       "loop": true,
       "by": "peritune",
       "resume": true,
-      "lufs": -12.0,
-      "gain": 0.282
+      "lufs": -12.4,
+      "gain": 0.295
     },
     "night": {
       "label": "夜・消灯後。BGM 一覧 06",
@@ -270,8 +261,8 @@
       "loop": true,
       "by": "peritune",
       "resume": true,
-      "lufs": -12.9,
-      "gain": 0.313
+      "lufs": -13.3,
+      "gain": 0.327
     },
     "ev_comic": {
       "label": "イベント：おちゃらけ・コミカル。BGM 一覧 14",
@@ -279,8 +270,8 @@
       "title": "NoWay3",
       "loop": true,
       "by": "peritune",
-      "lufs": -13.0,
-      "gain": 0.316
+      "lufs": -13.5,
+      "gain": 0.335
     },
     "ev_warm": {
       "label": "イベント：ほのぼの（ピアノ）。BGM 一覧 15",
@@ -288,8 +279,8 @@
       "title": "Gentle_Theme2_Piano",
       "loop": true,
       "by": "peritune",
-      "lufs": -12.8,
-      "gain": 0.309
+      "lufs": -13.3,
+      "gain": 0.327
     },
     "ev_warm2": {
       "label": "イベント：ほのぼの（オルゴール）。BGM 一覧 15",
@@ -297,8 +288,8 @@
       "title": "Gentle_Theme2_MusicBox",
       "loop": true,
       "by": "peritune",
-      "lufs": -13.9,
-      "gain": 0.351
+      "lufs": -14.4,
+      "gain": 0.372
     },
     "ev_warm3": {
       "label": "イベント：ほのぼの（ギター）。2026-12-05 に談話室へ移したので空き（ほのぼのはピアノとオルゴールの 2 つ）。BGM 一覧 15",
@@ -315,8 +306,8 @@
       "title": "Memories6（Piano Solo）",
       "loop": true,
       "by": "peritune",
-      "lufs": -15.3,
-      "gain": 0.412
+      "lufs": -15.8,
+      "gain": 0.437
     },
     "ev_tense": {
       "label": "イベント：緊迫・対立・裏切り発覚（本人の指示 2026-12-01）",
@@ -324,8 +315,8 @@
       "title": "Investigation3",
       "loop": true,
       "by": "peritune",
-      "lufs": -10.6,
-      "gain": 0.24
+      "lufs": -11.0,
+      "gain": 0.251
     },
     "ev_secret": {
       "label": "イベント：秘密の取引・同盟・駆け引き（本人の指示 2026-12-01）",
@@ -342,8 +333,8 @@
       "title": "Memories6",
       "loop": true,
       "by": "peritune",
-      "lufs": -14.0,
-      "gain": 0.355
+      "lufs": -14.4,
+      "gain": 0.372
     },
     "room_warm": {
       "label": "個室の会話：友好度が深まった相手（友好度 40 以上）",
@@ -351,8 +342,8 @@
       "title": "Pale_Warmth",
       "loop": true,
       "by": "peritune",
-      "lufs": -12.1,
-      "gain": 0.285,
+      "lufs": -12.5,
+      "gain": 0.299,
       "xfade": true
     },
     "room_deep": {
@@ -361,8 +352,8 @@
       "title": "Guitar_Melancholy2",
       "loop": true,
       "by": "peritune",
-      "lufs": -12.0,
-      "gain": 0.282
+      "lufs": -12.4,
+      "gain": 0.295
     },
     "room_secret": {
       "label": "個室の会話：秘密の取引・同盟・駆け引き",
@@ -379,8 +370,8 @@
       "title": "Piano_Sad2_Str",
       "loop": true,
       "by": "peritune",
-      "lufs": -11.9,
-      "gain": 0.279,
+      "lufs": -12.3,
+      "gain": 0.292,
       "xfade": true
     },
     "result_win1": {
@@ -389,8 +380,8 @@
       "title": "Win&Lose1-3（Win1）",
       "loop": false,
       "by": "peritune",
-      "lufs": -8.8,
-      "gain": 0.195
+      "lufs": -9.3,
+      "gain": 0.207
     },
     "result_lose1": {
       "label": "結果発表：主人公が奈落棟へ（日ごとに 1〜3 を順に）",
@@ -398,8 +389,8 @@
       "title": "Win&Lose1-3（Lose1）",
       "loop": false,
       "by": "peritune",
-      "lufs": -9.7,
-      "gain": 0.216
+      "lufs": -10.1,
+      "gain": 0.226
     },
     "result_win2": {
       "label": "結果発表：主人公が奈落棟を免れた（日ごとに 1〜3 を順に）",
@@ -407,8 +398,8 @@
       "title": "Win&Lose1-3（Win2）",
       "loop": false,
       "by": "peritune",
-      "lufs": -9.0,
-      "gain": 0.2
+      "lufs": -9.4,
+      "gain": 0.209
     },
     "result_lose2": {
       "label": "結果発表：主人公が奈落棟へ（日ごとに 1〜3 を順に）",
@@ -416,8 +407,8 @@
       "title": "Win&Lose1-3（Lose2）",
       "loop": false,
       "by": "peritune",
-      "lufs": -11.8,
-      "gain": 0.275
+      "lufs": -12.2,
+      "gain": 0.288
     },
     "result_win3": {
       "label": "結果発表：主人公が奈落棟を免れた（日ごとに 1〜3 を順に）",
@@ -425,8 +416,8 @@
       "title": "Win&Lose1-3（Win3）",
       "loop": false,
       "by": "peritune",
-      "lufs": -8.2,
-      "gain": 0.182
+      "lufs": -8.6,
+      "gain": 0.191
     },
     "result_lose3": {
       "label": "結果発表：主人公が奈落棟へ（日ごとに 1〜3 を順に）",
@@ -434,8 +425,8 @@
       "title": "Win&Lose1-3（Lose3）",
       "loop": false,
       "by": "peritune",
-      "lufs": -9.9,
-      "gain": 0.221
+      "lufs": -10.3,
+      "gain": 0.232
     },
     "prison_night": {
       "label": "奈落棟の夜（消灯前後。phase が night・curfew の時）",
@@ -550,13 +541,121 @@
       "by": "incompetech",
       "lufs": -23.4,
       "gain": 1.047
+    },
+    "match_pk": {
+      "label": "DAY9 ポーカー（競技の間）。2026-12-22 本人：DAY9 と DAY10 だけは専用の曲。探偵ものに聞こえる時の代案は Cool Vibes",
+      "file": "k_poker_deadly_roulette_loop.mp3",
+      "title": "Deadly Roulette",
+      "loop": true,
+      "by": "incompetech",
+      "lufs": -21.2,
+      "gain": 0.813
+    },
+    "match_fort": {
+      "label": "DAY10 砦（競技の間）。2026-12-22 本人：DAY9 と DAY10 だけは専用の曲",
+      "file": "pt_steam_fortress_loop.mp3",
+      "title": "Steam_Fortress",
+      "loop": true,
+      "by": "peritune",
+      "lufs": -10.3,
+      "gain": 0.232
+    },
+    "match_fin_hb": {
+      "label": "決勝：番号当て（ヒット&ブロー）",
+      "file": "k_fin_i_can_feel_it_coming_loop.mp3",
+      "title": "I Can Feel it Coming",
+      "loop": true,
+      "by": "incompetech",
+      "lufs": -15.9,
+      "gain": 0.442
+    },
+    "match_fin_mon": {
+      "label": "決勝：モンスターの盤上戦（2026-12-22 本人が選んだ曲）",
+      "file": "k_fin_chee_zee_caves_v2_loop.mp3",
+      "title": "Chee Zee Caves V2",
+      "loop": true,
+      "by": "incompetech",
+      "lufs": -16.0,
+      "gain": 0.447
+    },
+    "match_fin_rush": {
+      "label": "決勝：早解き勝負",
+      "file": "k_fin_urban_gauntlet_loop.mp3",
+      "title": "Urban Gauntlet",
+      "loop": true,
+      "by": "incompetech",
+      "lufs": -23.4,
+      "gain": 1.047
+    },
+    "end_award": {
+      "label": "結末：優勝の授賞",
+      "file": "pt_zephyr_fields_loop.mp3",
+      "title": "Zephyr_Fields",
+      "loop": true,
+      "by": "peritune",
+      "lufs": -7.9,
+      "gain": 0.176
+    },
+    "end_leave": {
+      "label": "結末：優勝して館を出る朝",
+      "file": "pt_memories6_loop.mp3",
+      "title": "Memories6",
+      "loop": true,
+      "by": "peritune",
+      "lufs": -14.4,
+      "gain": 0.372
+    },
+    "end_future": {
+      "label": "結末：優勝した主人公の5年後。続く真同盟の相方の場面も、この曲のまま。最後まで鳴って自然に終わり、頭から繰り返す",
+      "file": "sb_simplicity.mp3",
+      "title": "Simplicity",
+      "loop": true,
+      "by": "scottbuckley",
+      "lufs": -14.3,
+      "gain": 0.367
+    },
+    "end_lover": {
+      "label": "結末：恋人との5年後。最後まで鳴って自然に終わり、頭から繰り返す",
+      "file": "sb_moonlight.mp3",
+      "title": "Moonlight",
+      "loop": true,
+      "by": "scottbuckley",
+      "lufs": -15.4,
+      "gain": 0.417
+    },
+    "end_loss": {
+      "label": "結末：負けた時の帰りの車とニュース",
+      "file": "k_end_past_sadness_loop.mp3",
+      "title": "Past Sadness",
+      "loop": true,
+      "by": "incompetech",
+      "lufs": -23.5,
+      "gain": 1.059
+    },
+    "end_bitter": {
+      "label": "結末：ビター（5年後と相方の場面）",
+      "file": "B12_piano_melancholy3.m4a",
+      "title": "Piano_Melancholy3",
+      "loop": true,
+      "by": "peritune",
+      "lufs": -9.5,
+      "gain": 0.211
+    },
+    "end_bad": {
+      "label": "結末：バッド（5年後、軽め）",
+      "file": "pt_noway3_loop.mp3",
+      "title": "NoWay3",
+      "loop": true,
+      "by": "peritune",
+      "lufs": -13.5,
+      "gain": 0.335
     }
   },
   "credits": {
     "peritune": {
       "name": "PeriTune / むつき醒（Sei Mutsuki）",
       "url": "https://peritune.com/",
-      "license": "Creative Commons Attribution 4.0 International（CC BY 4.0）https://creativecommons.org/licenses/by/4.0/\n音源の変更：なし（Departure は公式通常版、その他は公式ループ版。再エンコード・トリミング・音量加工なし。ゲーム内では再生時の音量だけ合わせています）。これらの音源には、ゲーム本体とは別に CC BY 4.0 が適用されます。",
+      "license": "Creative Commons Attribution 4.0 International（CC BY 4.0）https://creativecommons.org/licenses/by/4.0/\n音源の変更：mp3 の曲は容量を減らすため 128kbps に再エンコードしています（2026-12-23）。トリミング・編集なし（Departure は公式通常版、その他は公式ループ版。ゲーム内では再生時の音量だけ合わせています）。これらの音源には、ゲーム本体とは別に CC BY 4.0 が適用されます。",
       "pages": {
         "Memories6": "https://peritune.com/blog/2021/06/10/memories6/",
         "Memories6（Piano Solo）": "https://peritune.com/blog/2021/06/10/memories6/",
@@ -572,13 +671,9 @@
         "Sparkle": "https://peritune.com/blog/2015/08/14/sparkle/",
         "Positive": "https://peritune.com/blog/2015/08/04/positive/",
         "Machinery": "https://peritune.com/blog/2016/08/05/machinery/",
-        "Rapid": "https://peritune.com/blog/2015/11/06/rapid/",
-        "Rapid2": "https://peritune.com/blog/2016/05/09/rapid2/",
-        "Rapid4": "https://peritune.com/blog/2018/11/27/rapid4/",
         "Departure": "https://peritune.com/blog/2015/06/12/departure/",
         "NoWay3": "https://peritune.com/blog/2018/10/06/noway3/",
         "Investigation": "https://peritune.com/investigation/",
-        "TaishoRoman_Battle": "https://peritune.com/blog/2021/04/29/taishoroman_battle/",
         "Piano_Melancholy3": "https://peritune.com/blog/2016/12/05/piano_melancholy3/",
         "Win&Lose1-3（Win1）": "https://peritune.com/blog/2016/11/12/winlose1-3/",
         "Win&Lose1-3（Lose1）": "https://peritune.com/blog/2016/11/12/winlose1-3/",
@@ -589,20 +684,37 @@
         "Piano_Sad2_Str": "https://peritune.com/blog/2018/09/06/piano_sad2/",
         "Investigation3": "https://peritune.com/blog/2016/08/22/investigation3/",
         "Pale_Warmth": "https://peritune.com/blog/2024/12/05/pale_warmth/",
-        "Guitar_Melancholy2": "https://peritune.com/blog/2016/09/11/guitar_melancholy2/"
+        "Guitar_Melancholy2": "https://peritune.com/blog/2016/09/11/guitar_melancholy2/",
+        "Steam_Fortress": "https://peritune.com/blog/2020/05/15/steam_fortress/",
+        "Zephyr_Fields": "https://peritune.com/blog/2024/01/20/zephyr_fields/"
       }
     },
     "incompetech": {
       "name": "Kevin MacLeod (incompetech.com)",
       "url": "https://incompetech.com/",
-      "license": "Licensed under Creative Commons: By Attribution 4.0 License\nhttps://creativecommons.org/licenses/by/4.0/\n変更：2026-12-11 に追加した曲（Airport Lounge・Blue Paint・Jazz Brunch・Backed Vibes (clean)・BossaBossa・Deep Haze・Crypto・Constance・Dissappointment・Clean Soul）は、原曲を抜粋し、末尾と先頭のクロスフェードでループ編集して音量を調整したもの（テンポ・ピッチの変更なし）。2026-12-14 に追加した曲（Immersed・Scissors・The Machine Thinks・Loss）は、原曲の頭と終わりの無音を切り（The Machine Thinks は 0:00〜1:58 を抜粋）、音量を調整し、ゲーム内で末尾と先頭をクロスフェードしてループ再生しているもの（テンポ・ピッチの変更なし）。 2026-12-19 に追加した曲（Dreams Become Real）も、原曲の頭と終わりの無音を切り、終わりを短くフェードし、音量を調整して、ゲーム内でクロスフェードしてループ再生しているもの（テンポ・ピッチの変更なし）。",
+      "license": "Licensed under Creative Commons: By Attribution 4.0 License\nhttps://creativecommons.org/licenses/by/4.0/\n変更：2026-12-11 に追加した曲（Airport Lounge・Blue Paint・Jazz Brunch・Backed Vibes (clean)・BossaBossa・Deep Haze・Crypto・Constance・Dissappointment・Clean Soul）は、原曲を抜粋し、末尾と先頭のクロスフェードでループ編集して音量を調整したもの（テンポ・ピッチの変更なし）。2026-12-14 に追加した曲（Immersed・Scissors・The Machine Thinks・Loss）は、原曲の頭と終わりの無音を切り（The Machine Thinks は 0:00〜1:58 を抜粋）、音量を調整し、ゲーム内で末尾と先頭をクロスフェードしてループ再生しているもの（テンポ・ピッチの変更なし）。 2026-12-19 に追加した曲（Dreams Become Real）も、原曲の頭と終わりの無音を切り、終わりを短くフェードし、音量を調整して、ゲーム内でクロスフェードしてループ再生しているもの（テンポ・ピッチの変更なし）。 Shiny Tech・Stay the Course・Avec Soin は、容量を減らすため 128kbps に再エンコードしたもの（2026-12-23、編集なし）。 2026-12-23 に追加した曲（Deadly Roulette・I Can Feel it Coming・Chee Zee Caves V2・Urban Gauntlet・Past Sadness）は、原曲を抜粋してつなぎ目をなめらかにし（Chee Zee Caves V2 は前後の無音だけを切り）、繰り返し用に編集したもの。Urban Gauntlet と Past Sadness は音量も調整（テンポ・ピッチの変更なし）。",
       "perTitle": "“{title}” Kevin MacLeod (incompetech.com)",
       "pages": {
         "Immersed": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600010",
         "Scissors": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100781",
         "The Machine Thinks": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100351",
         "Loss": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100171",
-        "Dreams Become Real": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500027"
+        "Dreams Become Real": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500027",
+        "Deadly Roulette": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600033",
+        "I Can Feel it Coming": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700085",
+        "Chee Zee Caves V2": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100853",
+        "Urban Gauntlet": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500009",
+        "Past Sadness": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1900007"
+      }
+    },
+    "scottbuckley": {
+      "name": "Scott Buckley",
+      "url": "https://www.scottbuckley.com.au/",
+      "license": "Creative Commons Attribution 4.0 International（CC BY 4.0）https://creativecommons.org/licenses/by/4.0/\n変更：前後の無音の長さを整え、128kbps の mp3 に再エンコードしたもの（曲の編集なし）。",
+      "perTitle": "'{title}' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au",
+      "pages": {
+        "Simplicity": "https://www.scottbuckley.com.au/library/simplicity/",
+        "Moonlight": "https://www.scottbuckley.com.au/library/moonlight/"
       }
     }
   },

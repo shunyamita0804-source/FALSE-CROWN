@@ -1,4 +1,7 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('../src/assets/registry', () => ({ availableAssets: () => [] }));
+
 import { readFileSync, readdirSync } from 'node:fs';
 import { HERO_ALT, hasHeroAlt, heroAlt } from '../src/npc/heroAlt';
 import { setHeroGenderSource, type NpcId } from '../src/data/characters';
@@ -7,6 +10,10 @@ import { lineText } from '../src/i18n/data';
 import { closeLine } from '../src/npc/closegreet';
 import { CLOSE_TIER, initFriendship } from '../src/core/friendship';
 import { fillChat } from '../src/core/approachChat';
+import { gateLine } from '../src/core/day1proto';
+import { escLines } from '../src/story/escape';
+import { hitokotoCandidates } from '../src/audio/voice';
+import { withEmoji } from '../src/npc/emoji';
 import { freshState } from './helpers';
 
 /**
@@ -78,5 +85,40 @@ describe('主人公の性別で言い方を変える台詞', () => {
       expect(closeLine(s, LANCE, 'hello'), `lance hello ${g}`).not.toBeNull();
       expect(closeLine(s, CELINE, 'hello') === null, `celine ${g}`).toBe(g === 'f');
     }
+  });
+
+  it('差し込みを先に済ませる入口（ゲートのやり取り・組み決めの返事・脱獄）でも差し替わる', () => {
+    const gate = (g: 'm' | 'f') => { setHeroGenderSource(() => g); return [0, 1, 2, 3].map((i) => gateLine(LANCE, 'r_kept', {}, i)); };
+    expect(gate('f').some((t) => t.includes('好きになりそう'))).toBe(true);
+    expect(gate('m').some((t) => t.includes('好きになりそう'))).toBe(false);
+    // 組み決めの返事（ui/games/pairdraft.ts）は画面の部品ごと読み込むので、入口を通しているかだけ見る
+    expect(readFileSync('src/ui/games/pairdraft.ts', 'utf8')).toMatch(/const text = heroAlt\(/);
+    expect(HERO_ALT.f['どうしよっかなあ。もうちょっと口説いてくれたら、考える']).toBeTruthy();
+    setHeroGenderSource(() => 'm');
+    expect(escLines(LANCE, 'wake').join()).not.toContain('夜這い');
+    setHeroGenderSource(() => 'f');
+    expect(escLines(LANCE, 'wake').join()).toContain('夜這い');
+  });
+
+  it('12-23 本人「今日もいいねその髪、とか」：ランスは男の主人公の髪をほめない・触ろうとしない', () => {
+    setHeroGenderSource(() => 'm');
+    const chat = JSON.parse(readFileSync('src/data/approach_talk.json', 'utf8')).npcs[LANCE].topics[0];
+    const said = [...chat.lines.map((l: string[]) => l[0]), ...chat.replies.map((r: { label: string }) => r.label)].map((t: string) => fillChat(t, { you: 'アレックス' }));
+    expect(said.join()).not.toMatch(/いい髪|触/);
+    const greet = new Set<string>();
+    for (let seed = 1; seed <= 40; seed++) { const s = freshState(seed); s.hero.gender = 'm'; for (let i = 0; i < 4; i++) greet.add(say(s, LANCE, 'greeting')); }
+    expect([...greet].join()).not.toMatch(/髪|決まってん|寝ぐせ、直して/);
+  });
+
+  it('主人公の服に合わない一言（モニカの「そのカーディガン」）は選ばない', () => {
+    for (const g of ['m', 'f'] as const) expect(hitokotoCandidates('npc_26_monica', 'greet_morning_n', g, false).some((x) => x.text.includes('カーディガン')), g).toBe(false);
+  });
+
+  it('チャットの絵文字：同性の主人公には、ランスは投げキス・セリーヌはハートを付けない', () => {
+    const marks = (g: 'm' | 'f', who: NpcId) => { setHeroGenderSource(() => g); return Array.from({ length: 400 }, (_, i) => withEmoji(`${i}番、ありがとう`, who, 'cin.pm.n.Thanks')).join(''); };
+    expect(marks('f', LANCE)).toContain('😘');
+    expect(marks('m', LANCE)).not.toContain('😘');
+    expect(marks('m', CELINE)).toMatch(/💕|♡/u);
+    expect(marks('f', CELINE)).not.toMatch(/💕|♡|🥺/u);
   });
 });
