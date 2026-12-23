@@ -112,7 +112,7 @@ const CAST = [...FOUR, 'npc_03_kurose', 'npc_04_mido', 'npc_07_tachibana', 'npc_
     await page.evaluate(({ id, a, b, room }) => {
       const { G, sim } = window.__fc; const s = G.state;
       const key = `${id}:${[a, b].sort().join(':')}`;
-      s.life = { bag: [], known: {}, gifted: {}, mishaps: {}, mishapSeen: [], gain: {}, scenes: { troubleDone: [], pairsDone: [], rnd: {}, rndGen: {}, staged: { day: 2, key, id, a, b, room } } };
+      s.life = { bag: [], known: {}, gifted: {}, mishaps: {}, mishapSeen: [], gain: {}, scenes: { trouble: { day: s.day, npc: 'npc_10_kujo', room: 'dining', done: true }, troubleDone: [], pairsDone: [], rnd: {}, rndGen: {}, staged: { day: 2, key, id, a, b, room } } };
     }, { id, a, b, room });
     // 2 人は、主人公が見ていない間に、ゲームの進行が部屋へ移して座らせる
     await page.waitForFunction(([a, b, room]) => [a, b].every((x) => window.__fc.G.state.actors[x].pos.room === room), [a, b, room], { timeout: 40000 }).catch(() => {});
