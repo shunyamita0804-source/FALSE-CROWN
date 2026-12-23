@@ -292,6 +292,7 @@ function chatLines(v: CinView, ui: MatchUi): HTMLElement[] {
 /** 点の分け合いの会話だけ（全画面の分け合い ui/games/cinflow.ts） */
 export function splitChat(v: CinView, ui: MatchUi): HTMLElement[] {
   const out: HTMLElement[] = [];
+  const saidOnce = new Set<string>();
   v.log.forEach((e, i) => {
     if (e.kind !== 'offer' && e.kind !== 'agree' && e.kind !== 'reject') return;
     const seed = `q${v.qIndex}:${e.stage}:${i}`;
@@ -300,7 +301,10 @@ export function splitChat(v: CinView, ui: MatchUi): HTMLElement[] {
     const counter = e.kind === 'offer' && prev?.kind === 'reject' && prev.who === e.who;
     // 対案の前の「反対」には取り分の印象が付かないので、対案の一言にまとめる
     if (e.kind === 'reject' && !e.text) return;
-    out.push(bubble(v, ui, e.who, counter ? fl('counter', e.who, seed) : fl(`${e.kind}${tone.charAt(0).toUpperCase() + tone.slice(1)}`, e.who, seed), e.kind === 'offer' ? 'split' : 'fl'));
+    const text = counter ? fl('counter', e.who, seed) : fl(`${e.kind}${tone.charAt(0).toUpperCase() + tone.slice(1)}`, e.who, seed);
+    // 案が替わるたびに同じ人が同じ返事をくり返さない（賛成・反対は左の札に出ている）
+    if (e.kind !== 'offer') { const k = `${e.who}:${text}`; if (saidOnce.has(k)) return; saidOnce.add(k); }
+    out.push(bubble(v, ui, e.who, text, e.kind === 'offer' ? 'split' : 'fl'));
   });
   return out;
 }
