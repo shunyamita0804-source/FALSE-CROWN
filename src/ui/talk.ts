@@ -17,6 +17,7 @@ import { hkEmo, hkGreet, hkSlot } from '../npc/hitokotoTier';
 import { medalIssued, promiseRescue, promised } from '../core/rescue';
 import { G, eatMeal } from '../app/game';
 import { acceptsMeal, canHaveMeal, mealState } from '../app/meal';
+import { afterDue, takeAfter } from '../core/afterline';
 import { canGift, lifeOf, mishapPending, sorryMishap } from '../core/life';
 import { fillLine, giftMenu } from '../app/life';
 import { playReaction } from '../app/aftermath';
@@ -173,8 +174,10 @@ export async function talkTo(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       const evented = await playTalkEvent(npc);
       // 話題を持って話しかけてきた（ちょっといい？）：その話だけして終わる。会話の画面は開かない（core/approachChat.ts）。話題が無ければいつもの会話へ
       // 仲の良い人・同盟の仲間が、手持ちの少ない主人公に自分からメダルを渡しに来た（2026-12-06、app/pieceShare.ts）
-      if (opts.event?.chat && !reacted && !rippled && !teased && !evented && await playSpontaneousShare(npc)) return;
-      if (opts.event?.chat && !reacted && !evented && await playApproachChat(npc)) return;
+      // 出来事の後の最初の一言が残っている人は、世間話の話しかけに替えて、その一言から始まるいつもの会話にする（core/afterline.ts）
+      const after = !!afterDue(G.state!, npc);
+      if (opts.event?.chat && !after && !reacted && !rippled && !teased && !evented && await playSpontaneousShare(npc)) return;
+      if (opts.event?.chat && !after && !reacted && !evented && await playApproachChat(npc)) return;
       // 困りごとが片付くまでの間は、会話の始めに一言（腰・眼鏡・寝不足）
       const st = G.state!;
       const cond = conditionOf(st, npc);
@@ -1385,7 +1388,13 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     else {
       // 競技の会場は、競技に合ったあいさつを先に（ラスト・サバイバルで生活棟の「さっきぶり」が出ていた、2026-12-14 本人の指摘）
       const hg = hall?.hooks.greet?.(npc) ?? null;
-      if (hg) raw(hg.text, hg.expr ?? 'normal');
+      // 出来事の後の最初の一言：あいさつの代わりに 1 文だけ。あとは普通に戻る（2026-12-23 本人。core/afterline.ts）
+      const af = !hg && !inMatch && !strat && !opts.spoke && !opts.afterEvent && !opts.event?.proposal ? takeAfter(s, npc) : null;
+      if (af) {
+        void raw(fillLine(af.text), af.expr);
+        // 台詞の録音は無いので、気持ちの声（一言集）だけ鳴らす。字幕は変えない
+        if (getLang() === 'ja' && !playLineVoice(npc, af.text, undefined, FORCE)) playHitokoto(npc, hkEmo(af.expr), s.hero.gender, undefined, FORCE);
+      } else if (hg) raw(hg.text, hg.expr ?? 'normal');
       else {
         // 朝、その日に初めて話しかけた時は朝のあいさつ（core/morning.ts）
         const wary = r0.wary > 60 || r0.hostility > 40;

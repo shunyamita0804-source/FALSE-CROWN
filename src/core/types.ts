@@ -313,6 +313,8 @@ export interface GameState {
   trueAllies?: import('../data/characters').NpcId[];
   /** 情報の波紋（誰が誰に話したか・あとで戻ってくる場面。core/ripple.ts）。古いセーブには無い */
   ripple?: RippleState;
+  /** 出来事の後、最初に話しかけた時の一言（core/afterline.ts）。古いセーブには無い */
+  afterLines?: Partial<Record<import('../data/characters').NpcId, import('./afterline').AfterLine>>;
   /** 恋人（core/lover.ts）。古いセーブには無い */
   lover?: import('./lover').LoverState;
   /** 表の付き合い・二股・一途（core/dating.ts）。古いセーブには無い */
