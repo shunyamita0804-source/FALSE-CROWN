@@ -17,6 +17,7 @@ import {
 import { heroWing, pairTime, wingNpcs } from '../core/lifeScenes';
 import { markCircle } from '../core/nightCircle';
 import { aliveNpcs, shortName } from '../core/state';
+import { tvOf } from '../core/tvshow';
 import type { Actor, GameState } from '../core/types';
 import { NPC_BY_ID, type NpcId } from '../data/characters';
 import { t } from '../i18n/i18n';
@@ -215,6 +216,23 @@ function pickCrowd(s: GameState, key: string, n: number, x: DramaCtx, main: read
   return pool.sort((a, b) => Number(s.actors[b].pos.room === room) - Number(s.actors[a].pos.room === room) || ((s.seed ^ a.charCodeAt(5)) & 7) - ((s.seed ^ b.charCodeAt(5)) & 7) || a.localeCompare(b)).slice(0, n);
 }
 
+/** 個室の入口は部屋のいちばん下で、そのまま話すと 2 人が会話の窓に隠れる。部屋の中ほどまで通してから始める */
+async function comeIn(s: GameState, host: NpcId): Promise<void> {
+  const hero = s.actors.hero;
+  const a = s.actors[host];
+  const room = hero.pos.room;
+  await fade(true, 220);
+  if (G.state === s) {
+    placeIn(s, 'hero', room, { x: hero.pos.x, y: hero.pos.y - 5 });
+    placeIn(s, host, room, { x: hero.pos.x + 1, y: hero.pos.y });
+    hero.path = [];
+    a.path = [];
+    face(hero, a.pos.x, a.pos.y);
+    face(a, hero.pos.x, hero.pos.y);
+  }
+  await fade(false, 220);
+}
+
 /** 場面を始めから終わりまで */
 export async function playDrama(st: DramaStage): Promise<void> {
   const s = G.state!;
@@ -227,8 +245,9 @@ export async function playDrama(st: DramaStage): Promise<void> {
   const x = ctxOf(st, [...new Set([...main, ...wingNpcs(s).filter((n) => onStage(s, n, room))])]);
   const came = new Set<NpcId>();
   freezeCast(main, true);
+  if (sc.kind === 'visit') await comeIn(s, st.vars.HO);
   const here = main.map((id) => s.actors[id]).filter((a) => a.pos.room === room);
-  const focus = !G.camFocus && here.length > 0 && sc.kind !== 'visit';
+  const focus = !G.camFocus && here.length > 0;
   if (focus) G.camFocus = { x: here.reduce((n, a) => n + a.pos.x, 0) / here.length, y: here.reduce((n, a) => n + a.pos.y, 0) / here.length + 1 };
   let visit: string | undefined;
   try {
@@ -557,6 +576,8 @@ export function devDrama(s: GameState, id: string, pick = 0): void {
   }
   if (sc.id === 'H1b') d.guess = { kind: 'team', day: s.day, n: 1 };
   d.slotDay = s.day;
+  // 入口から始めた夜は、告白部屋の呼び出しに先を越されないようにする
+  if (!tvOf(s).confCalled.includes(s.day)) tvOf(s).confSkipped.push(s.day);
   d.endAt = undefined;
   d.extra = d.today = undefined;
   held.clear();

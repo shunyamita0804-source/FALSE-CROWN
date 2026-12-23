@@ -170,12 +170,13 @@ export async function talkTo(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       const teased = !reacted && !rippled && await playLoverReaction(npc);
       // 断った困りごとを、後で気にかける（断った日と翌日に 1 回）
       if (await followScene(npc)) return;
+      // 出来事の後の最初の一言が残っている人は、持ちかけや世間話の話しかけに替えて、その一言から始まるいつもの会話にする（core/afterline.ts）。
+      // 持ちかけは消えず、次に話した時に出る
+      const after = !!afterDue(G.state!, npc);
       // 会話イベント：頼まれごとの場面か、その日の持ちかけ（app/talkEvents.ts）。流した後はいつもの会話へ
-      const evented = await playTalkEvent(npc);
+      const evented = !after && await playTalkEvent(npc);
       // 話題を持って話しかけてきた（ちょっといい？）：その話だけして終わる。会話の画面は開かない（core/approachChat.ts）。話題が無ければいつもの会話へ
       // 仲の良い人・同盟の仲間が、手持ちの少ない主人公に自分からメダルを渡しに来た（2026-12-06、app/pieceShare.ts）
-      // 出来事の後の最初の一言が残っている人は、世間話の話しかけに替えて、その一言から始まるいつもの会話にする（core/afterline.ts）
-      const after = !!afterDue(G.state!, npc);
       if (opts.event?.chat && !after && !reacted && !rippled && !teased && !evented && await playSpontaneousShare(npc)) return;
       if (opts.event?.chat && !after && !reacted && !evented && await playApproachChat(npc)) return;
       // 困りごとが片付くまでの間は、会話の始めに一言（腰・眼鏡・寝不足）

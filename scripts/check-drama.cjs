@@ -99,6 +99,8 @@ const data = require('../src/data/drama_1223.json');
       await start(page, id, 'living');
       await quiet(page, id);
       const a = await run(page, id, 0, { shots: out ? { line: `${out}/visit_${id}_line_${vp}.png`, choose: `${out}/visit_${id}_choose_${vp}.png` } : {} });
+      // 困りごとなど、別の場面が先に始まった時は、続けて確かめたい場面まで送る（ゲームでも、済んだ後に始まる）
+      for (let k = 0; k < 2 && await page.evaluate(() => { const d = window.__fc.G.state.drama; return !d.visit && !!d.today && !d.today.done; }); k++) { const r = await run(page, id, 0); a.bad.push(...r.bad); a.chosen = r.chosen; }
       const v = await page.evaluate(() => { const s = window.__fc.G.state; return s.drama.visit && { ...s.drama.visit, now: s.simTime }; });
       check(`${id}（${vp}）：近づくと誘われ、受けると部屋で待つ`, a.began && !!v && !a.bad.length, JSON.stringify({ c: a.chosen, bad: a.bad, v: !!v }));
       if (v) {
