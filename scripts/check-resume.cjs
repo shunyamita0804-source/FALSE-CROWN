@@ -29,6 +29,11 @@ const drive = (page) => page.evaluate(async () => {
   const m = s.match ?? s.assembly?.slot;
   const on = sl && sl === m && sl.state?.phase !== 'done';
   const topName = window.__fc.layer().top;
+  // ポーカー：替えずに座る・練習は飛ばす・見せ合いは画面を押して早送り
+  const sit = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === '替えずに席につく' && vis(b)); if (sit) { sit.click(); return; }
+  const lesson = document.querySelector('.pk-practice .pks-rule'); if (lesson) { lesson.click(); return; }
+  const pks = document.querySelector('.pks'), fast = pks?.querySelector('[data-k="skip"]');
+  if (fast && vis(fast)) fast.click(); else if (pks?.dataset.busy) pks.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
   if (on && (!topName || topName === 'match' || topName === 'hallScreen')) { if (m.id === 'cin' && ['prep', 'plan', 'break'].includes(m.state.phase)) { if (!m.state.ready.hero) window.__fcSubmit?.({ t: 'ready' }); } else window.__fcAuto?.(); if (sl.stageLeft > 300) sl.stageLeft = 300; }
   // 会場を歩く間は早送り（画面が開いている間は止まる物なので、いつもの処理をそのまま余分に呼ぶ）
   if (G.cutscene && (!window.__fc.layer().modal || m?.id === 'ls')) for (let k = 0; k < 30 && G.cutscene; k++) { s.simTime += 50; G.cutscene(50); }

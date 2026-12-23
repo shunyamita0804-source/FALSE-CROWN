@@ -75,7 +75,7 @@
 - 演出の間は `.pks` に `data-busy` が付く。画面を押すと早送り。押せるボタンには `data-k`。
 - 数字は `data/pk.json`、文は `locales/*/pk.json`、台詞は `data/pk_lines.json`（18 人＋共通。2 周目の 4 人は共通の台詞。英語は共通だけ）。
 - 絵は `public/assets/ui/pk/`、効果音は `public/assets/audio/se/pkx_*`（`tools/se/pk_se.py` で作った自作の音、仮）。
-- テスト：`tests/pk.test.ts`（規則）・`tests/pk_stage.test.ts`（練習・声かけ・台詞・日英）。画面：`scripts/check-pk-start.cjs`（説明→受付→席→練習→本番）・`scripts/check-pk.cjs`（16 回を最後まで。`real` を付けると実際の速さ）。
+- テスト：`tests/pk.test.ts`（規則）・`tests/pk_stage.test.ts`（練習・声かけ・台詞・日英）。画面：`scripts/check-pk-start.cjs`（説明→受付→席→練習→本番）・`scripts/check-pk.cjs`（16 回を最後まで。`real` を付けると実際の速さ）・`scripts/check-resume.cjs`（`DAYS=9`、途中で落として戻れるか）。
 
 ## 残っていること
 
