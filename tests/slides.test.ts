@@ -11,6 +11,7 @@ describe('インサイト・クエスト・テリトリーのスライド式の�
   it('3 競技とも、どの段階にも見出しとオブザーバーの台詞がある（声が届くまで字幕だけで進む）', () => {
     const steps: Record<string, string[]> = {
       tb: ['title', 'roles', 'cards', 'layout', 'key', 'talk', 'rounds', 'points', 'medal', 'practice'],
+      park: ['title', 'place', 'spot', 'near', 'talk', 'auction', 'medal'],
       wp: ['title', 'order', 'issue', 'answer', 'talk', 'points', 'medal'],
       cbank: ['title', 'doors', 'tiers', 'ledger', 'watch', 'cost', 'open', 'end'],
       cin: ['title', 'teams', 'puzzle', 'decide', 'hold', 'final', 'points', 'split', 'hint', 'others', 'practice'],

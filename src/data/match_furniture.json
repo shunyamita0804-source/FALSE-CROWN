@@ -44,6 +44,13 @@
       "wp_podium_3",
       "wp_podium_4",
       "wp_podium_5"
+    ],
+    "park": [
+      "wp_podium_1",
+      "wp_podium_2",
+      "wp_podium_3",
+      "wp_podium_4",
+      "wp_podium_5"
     ]
   },
   "props": {

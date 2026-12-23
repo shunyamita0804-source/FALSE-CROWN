@@ -9,6 +9,7 @@ import { cgBriefing } from '../ui/cgarrival';
 import { fhBriefing } from '../ui/fharrival';
 import { tbBriefing } from '../ui/tbarrival';
 import { wpBriefing } from '../ui/wparrival';
+import { parkBriefing } from '../ui/parkarrival';
 import { LATE_BRIEFING } from '../ui/latearrival';
 import { cqBriefing } from '../ui/cqarrival';
 import { lsBriefing } from '../ui/lsarrival';
@@ -1534,6 +1535,10 @@ async function step(s: GameState): Promise<boolean> {
         // ワード・ファントム（DAY8・5 人、docs/wp.md）：大画面で説明 → 演台を置いて、全員が自分の演台へ歩く
         if (!s.match || s.match.id !== 'wp' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, 'wp', aliveIds(s), 'main', mainOpts(s, 'wp')); }
         await wpBriefing(s.match);
+      } else if (mainMatchId(s, s.day) === 'park') {
+        // クラウン・パーク（DAY8・5 人、docs/park.md）：大画面で説明 → 演台を置いて、全員が自分の演台へ歩く
+        if (!s.match || s.match.id !== 'park' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, 'park', aliveIds(s), 'main', mainOpts(s, 'park')); }
+        await parkBriefing(s.match);
       } else if (LATE_BRIEFING[mainMatchId(s, s.day)]) {
         // DAY6 クラウン・バンク（docs/cbank.md）と DAY9〜決勝（docs/late_days.md）：始まりと説明は競技ごとのファイル（ui/<id>arrival.ts）
         const id = mainMatchId(s, s.day);
