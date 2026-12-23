@@ -289,6 +289,13 @@ export function allied(state: GameState, a: CharId, b: CharId, kinds: Deal['kind
   );
 }
 
+/** その日のクラウン・マッチがまだこれから（朝の自由時間） */
+export const matchAhead = (state: GameState): boolean => state.phase === 'morning' && !state.today.mainRanking?.length;
+
+/** 朝に「明日の競技」と言わない：その日の競技がこれからなら「今日の競技」と言う */
+export const matchDayWord = (state: GameState, text: string): string =>
+  (matchAhead(state) ? text.replace(/明日(の(?:競技|試合|クラウン・マッチ))/g, '今日$1') : text);
+
 /** 2 人の間に有効な緩い約束（「次は協力しよう」）があるか */
 export function pledged(state: GameState, a: CharId, b: CharId): Deal | undefined {
   return allied(state, a, b, ['pledge']);

@@ -8,6 +8,7 @@
  * - 全部の操作に SE（本人 12-12「臨場感・壮大感」）。音は tools/se/ark_chase_se.py の自作（仮）
  * 本体は matches/ark_chase.ts。今の ARK（arkdeductionhall.ts）は触らない。
  */
+import { chaseArt } from "./arkchaseart";
 import { installArkFieldArt, type ArkGadgetArt, arkDrawSeenSurfaces, arkFogSurfaceKey } from "./arkfieldart";
 import { arkSightPolygon } from "./arkvisibility";
 import { G } from "../../app/game";
@@ -749,12 +750,9 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   // 丸いボタンの絵（design_1213 の UI 納品）。主ボタンは cool の上に idle を 12 時から時計回りに --p の分だけ重ねる
   const ACT_ART: Record<string, string> = { infect: "act_infect", shield: "act_vaccine", lock: "act_lock", unlock: "act_unlock", bell: "act_emp", hide: "act_hide", unhide: "act_unhide", inspect: "act_inspect", passage: "act_passage", cancel: "act_cancel",
     radar: "act_radar", brew: "act_brew", drug: "act_drug", crystal: "act_crystal", disinfect: "act_disinfect", sabotage: "act_sabotage", mist: "act_mist", gather: "act_gather", scream: "act_scream", blackout: "act_blackout" };
-  /** 12-23 の納品は webp、12-13 の納品は png */
-  const WEBP_ART = new Set(["act_emp", "act_radar", "act_brew", "act_drug", "act_crystal", "act_disinfect", "act_sabotage", "act_mist", "act_gather", "act_scream", "act_blackout"]);
-  const CHASE_ART = (n: string) => `${import.meta.env.BASE_URL}assets/ui/ark/chase/${n}.${WEBP_ART.has(n.replace(/_(idle|pressed)$/, "")) ? "webp" : "png"}`;
   const mkBtn = (a: Act, main: boolean) => {
     const art = ACT_ART[a.key] ?? "act_cancel";
-    const img = (n: string, cls: string) => h("img", { class: cls, src: CHASE_ART(n), alt: "", draggable: false });
+    const img = (n: string, cls: string) => h("img", { class: cls, src: chaseArt(n), alt: "", draggable: false });
     const el = h(
       "button",
       {

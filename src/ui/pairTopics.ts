@@ -7,6 +7,7 @@
  */
 import './pairTopics.css';
 import { Sound } from '../audio/audio';
+import { heroWing } from '../core/lifeScenes';
 import { addFriend, daily, FRIEND, friendOf, isTrueAlly } from '../core/friendship';
 import { shortName } from '../core/state';
 import { accountOf, arrowOf, otherOf, TOPIC, topicsFor, usesLeft, usesMax, type Topic, type WayId } from '../core/topics';

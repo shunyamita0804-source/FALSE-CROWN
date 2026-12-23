@@ -73,9 +73,11 @@ const hash = (x: string): number => {
  * 相手の名前を呼び捨てにする人（{nameS} にさんを付けない。2026-12-19 本人「レックスはさん付けしない、全員呼び捨て」。
  * 12-18 の人ごとの台詞の決め：マイク・ダニー・フェリックス・アレン・ランス・レックスは {name}、ほかは {nameS}）。
  * 12-21 本人：リチャード（npc_04_mido）も呼び捨ての組へ（決定カードで「リチャードは呼び捨てにする」）。
+ * 12-24 通し点検（仮の決め）：ロザリー・ヘレナ・ユリア・セリーヌも呼び捨ての組へ。台詞の約9割が呼び捨てで、同じ競技の中で「さん」と混ざっていた。
+ * エミリーは声のある行が「さん」なので、台詞の側を {nameS} に揃えた。
  * 台詞の書き手が {nameS} と書いた行でも、この人たちの口からは呼び捨てで出る
  */
-export const BARE_CALLERS: ReadonlySet<string> = new Set(['npc_04_mido', 'npc_06_kiryu', 'npc_07_tachibana', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance', 'npc_25_rex', 'npc_23_sebastian']);
+export const BARE_CALLERS: ReadonlySet<string> = new Set(['npc_04_mido', 'npc_06_kiryu', 'npc_07_tachibana', 'npc_10_kujo', 'npc_11_kisaragi', 'npc_15_helena', 'npc_16_yulia', 'npc_17_allen', 'npc_18_lance', 'npc_19_celine', 'npc_25_rex', 'npc_23_sebastian']);
 /** 双子の、相手の呼び方：ニヴェールは「お姉様」、ノワールは妹を呼び捨て。文に入った「〇〇さん」を直す（12-24） */
 export function twinCall(npc: string, text: string): string {
   const o = twinOf(npc);

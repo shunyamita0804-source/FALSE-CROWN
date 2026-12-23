@@ -100,5 +100,25 @@ export function haveMeal(s: GameState, invited: CharId[], agreed = false): { wit
   return { with: yes, declined: no };
 }
 
+/** 主人公と mates を、食卓の近い席に着かせる（盆を囲む出来事の前に、暗転の間に呼ぶ）。食べた扱いにはしない */
+export function seatAtMeal(s: GameState, mates: CharId[]): void {
+  const room = mealRoomOf(s, 'hero');
+  const meal = (q: Seat) => isMealSeat(room, q);
+  const hero = s.actors.hero;
+  seatActor(s, 'hero', room, { near: { x: hero.pos.x, y: hero.pos.y }, usable: meal });
+  const at = seatOf(s, 'hero');
+  const center = at ? seatTile(at.seat) : { x: hero.pos.x, y: hero.pos.y };
+  for (const id of mates) {
+    const a = s.actors[id];
+    const mine = seatOf(s, id);
+    if (!(mine && mine.room === room && isMealSeat(room, mine.seat) && a.seat)) seatActor(s, id, room, { near: center, usable: meal });
+    a.goal = undefined;
+    a.path = [];
+    a.route = [];
+    a.busyUntil = s.simTime + mealStay(s, 20);
+    a.bubble = { text: '🍽', until: a.busyUntil };
+  }
+}
+
 /** 名前を「、」で並べる */
 export const names = (s: GameState, ids: CharId[]): string => ids.map((x) => shortName(s, x)).join('、');

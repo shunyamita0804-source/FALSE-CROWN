@@ -163,6 +163,9 @@ type PeopleFood = Partial<Record<NpcId, { love?: string[]; like?: string[]; disl
 const ITEMS = (lifeData as unknown as { items: ItemDef[] }).items;
 const FOOD = (lifeData as unknown as { people: PeopleFood }).people;
 
+/** 口にできる物だけ（香水・チェスセット・金貨なども好物の表にある。「口にしたいもの」の札に出ていた。2026-12-24 通し点検） */
+const EDIBLE = new Set(['beer', 'wine', 'whisky', 'snacks', 'cake', 'pudding', 'chocolate', 'chips', 'dorayaki', 'fruit', 'coffee', 'energy', 'vintage_wine', 'jar_pudding', 'herb_tea', 'choco_box', 'vintage_whisky']);
+
 /** 上に戻れたら最初に口にしたいもの：奈落組の好物 + 前の日の献立の「タルト」（出来事があった時） */
 function menuPrompt(s: GameState, npcs: readonly NpcId[], rng: Rng): SoroePrompt {
   const p = SOROE_DATA.prompts.menu;
@@ -170,7 +173,7 @@ function menuPrompt(s: GameState, npcs: readonly NpcId[], rng: Rng): SoroePrompt
   if (menuShared(s) !== null) opts.push({ id: 'tart', label: p.tart });
   for (const n of rng.shuffle([...npcs])) {
     for (const id of FOOD[n]?.love ?? []) {
-      if (opts.length >= 4 || opts.some((o) => o.id === id)) continue;
+      if (opts.length >= 4 || !EDIBLE.has(id) || opts.some((o) => o.id === id)) continue;
       const it = ITEMS.find((x) => x.id === id);
       if (it) opts.push({ id, label: it.name });
     }
