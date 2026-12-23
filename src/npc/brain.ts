@@ -15,7 +15,7 @@ import { WATCH_SPOTS, watchLine } from '../core/broadcast';
 import { watchCheerLine } from '../core/cheer';
 import { t } from '../i18n/i18n';
 import { Rng } from '../core/rng';
-import { activeDeals, addInfo, adjustRel, aliveIds, aliveNpcs, allied, pledged, fact, learn, nameOf, rel, rngOf } from '../core/state';
+import { activeDeals, addInfo, adjustRel, aliveIds, aliveNpcs, allied, pledged, fact, learn, nameOf, rel, rngOf, noTeam } from '../core/state';
 import type { Actor, GameState, Info } from '../core/types';
 import { activeClue } from '../story/clues';
 import { canEnter, passFn } from '../world/access';
@@ -622,7 +622,7 @@ export function chooseProposal(state: GameState, a: NpcId, b: CharId, rng: Rng, 
   const base: Omit<Proposal, 'kind'> = { from: a, to: b, payNow: 0, payOnSuccess: 0, untilDay: state.day };
   const opts: { u: number; p: Proposal }[] = [];
   if (mode === 'life') {
-    if (!pledged(state, a, b) && !allied(state, a, b) && r.hostility < 40) {
+    if (!noTeam(state, a, b) && !pledged(state, a, b) && !allied(state, a, b) && r.hostility < 40) {
       const strength = perceivedStrength(state, b);
       let u = need * 50 + r.like * 0.5 + (r.trust - 40) * 0.6 + strength * 15 - r.wary * 0.3 + testAppeal(state, a, b) * 20;
       if (def.rules.requireRational) u += (strength - 0.5) * 40 - 8;
@@ -640,7 +640,9 @@ export function chooseProposal(state: GameState, a: NpcId, b: CharId, rng: Rng, 
   // 情報：相手が知らない情報を売る／共有する
   const mine = Object.keys(state.actors[a].knows)
     .map((k) => state.infos[k])
-    .filter((i): i is Info => !!i && i.source !== 'public' && !state.actors[b].knows[i.id] && !i.about.includes(b) && passOnOk(state, a, i.id));
+    .filter((i): i is Info => !!i && i.source !== 'public' && !state.actors[b].knows[i.id] && !i.about.includes(b) && passOnOk(state, a, i.id)
+      // もう館にいない人との同盟は、情報にならない（2026-12-24）
+      && (!i.tags?.includes('alliance') || i.about.every((x) => state.actors[x]?.alive)));
   if (mine.length) {
     const info = mine.sort((x, y) => y.value - x.value)[0];
     const price = Math.max(0, Math.min(PROFILES[a].basePrices.SELL_INFO, info.value) - (r.trust >= 70 ? 1 : 0) - (r.debt >= 40 ? 1 : 0));

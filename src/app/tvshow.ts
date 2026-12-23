@@ -31,8 +31,8 @@ import { hashString } from '../core/rng';
 import { MARRIED } from '../core/lover';
 import {
   TV, TV_DATA, applyAired, attitudeOf, confCallAt, confQuestions, drinkOf, DRINKS, fillTv, fmtVotes, goukonSeatTalk, goukonSeats, goukonTargets,
-  goukonTonight, heroBand, highlightsFor, hlTexts, isConfClip, palFrame, livingMembers, confCandidates, falloutsFor, applyFallout, trustTalkDue, type Fallout, type FalloutAns, npcConfessions, rankingFor, medalRowsFor, heroMedalBand, type MedalRow, recordConfession, resolveGoukon, romanceCandidates, SKIPS_SHOW, tvOf,
-  type Attitude, type ConfKind, type Drink, type Highlight, type TvLine,
+  goukonTonight, dayCandidates, heroBand, missCandidates, rankEdge, highlightsFor, hlTexts, isConfClip, palFrame, livingMembers, confCandidates, falloutsFor, applyFallout, trustTalkDue, type Fallout, type FalloutAns, npcConfessions, rankingFor, medalRowsFor, heroMedalBand, type MedalRow, recordConfession, resolveGoukon, romanceCandidates, SKIPS_SHOW, tvOf,
+  type Attitude, type ConfAnswer, type Drink, type Highlight, type TvLine,
 } from '../core/tvshow';
 import { collisionOf, moveActor, occupiedSet, placeIn, setPathTo, speedOf } from '../world/sim';
 import { standUp } from '../world/seats';
@@ -65,10 +65,10 @@ function ready(s: GameState, key: string, onArm?: () => void): boolean {
 const pickOf = <T,>(s: GameState, arr: readonly T[], key: string): T => arr[hashString(`${s.seed}:${key}`) % arr.length];
 const nameOf = (s: GameState, id: string): string =>
   id === 'narrator' ? '' : id === 'hero' ? s.hero.name : id.startsWith('studio_') ? studioName(id) : id in NPC_BY_ID ? shortName(s, id as NpcId) : '';
-type V = { a?: CharId; b?: CharId; votes?: string; m?: CharId; text?: string; game?: string; cam?: string };
+type V = { a?: CharId; b?: CharId; votes?: string; m?: CharId; text?: string; game?: string; cam?: string; day?: number };
 /** {a} の代わりに文（合コンの組の並び）を入れる時は v.text。{game} は競技の名前、{cam} はカメラの番号 */
 const fillT = (s: GameState, t: string, v: V = {}): string =>
-  fillLine(fillTv(s, v.text ? t.replace(/\{a\}/g, v.text) : t, v)).replace(/\{game\}/g, v.game ?? '').replace(/\{cam\}/g, v.cam ?? '');
+  fillLine(fillTv(s, v.text ? t.replace(/\{a\}/g, v.text) : t, v)).replace(/\{game\}/g, v.game ?? '').replace(/\{cam\}/g, v.cam ?? '').replace(/\{day\}/g, String(v.day ?? ''));
 const who = (l: TvLine, v: V): string => (l.s === '{a}' ? v.a ?? 'narrator' : l.s === '{b}' ? v.b ?? 'narrator' : l.s === '{m}' ? v.m ?? 'narrator' : l.s);
 const lines = (s: GameState, ls: readonly TvLine[], v: V = {}): Line[] => ls.map((l) => { const w = who(l, v); return { who: w, name: nameOf(s, w), text: fillT(s, l.t, v), expr: l.e }; });
 const story = (s: GameState, ls: readonly TvLine[], v: V = {}) => toStory(ls.map((l) => ({ s: who(l, v), t: fillTv(s, v.text ? l.t.replace(/\{a\}/g, v.text) : l.t, v), e: l.e })));
@@ -175,9 +175,10 @@ function rankReaction(s: GameState, id: NpcId, rows: ReturnType<typeof rankingFo
   const me = rows.find((r) => r.id === id);
   const hero = rows.find((r) => r.id === 'hero');
   const fond = rel(s, id, 'hero').like >= 15;
-  if (hero && fond && (hero.rank <= 3 || hero.rank > n - 3) && hashString(`${s.seed}:${s.day}:rh:${id}`) % 2 === 0) return { fam: hero.rank <= 3 ? 'tv.heroTop' : 'tv.heroLow', x: s.hero.name };
+  const k = rankEdge(n);
+  if (hero && fond && (hero.rank <= k || hero.rank > n - k) && hashString(`${s.seed}:${s.day}:rh:${id}`) % 2 === 0) return { fam: hero.rank <= k ? 'tv.heroTop' : 'tv.heroLow', x: s.hero.name };
   if (!me) return { fam: 'tv.cm' };
-  return { fam: me.rank === 1 ? 'tv.rankFirst' : me.rank <= 3 ? 'tv.rankTop' : me.rank > n - 3 ? 'tv.rankLow' : 'tv.rankMid' };
+  return { fam: me.rank === 1 ? 'tv.rankFirst' : me.rank <= k ? 'tv.rankTop' : me.rank > n - k ? 'tv.rankLow' : 'tv.rankMid' };
 }
 
 // ======================================================================
@@ -221,10 +222,11 @@ async function medalCorner(s: GameState, st: Awaited<ReturnType<typeof openStudi
   const tops = rows.filter((r) => r.rank === 1);
   const top = tops.find((r) => r.id !== 'hero') ?? tops[0];
   const band = heroMedalBand(rows);
-  if (tops.length > 1) await st.rankSay(lines(s, M.tie));
+  if (tops.length > 1) await st.rankSay(lines(s, tops.length === 2 ? M.tie2 : M.tie));
   else if (top.id !== 'hero') await st.rankSay(lines(s, pickOf(s, M.first, `medal:${s.day}`), { a: top.id, votes: D.medals.replace('{n}', String(top.medals)) }));
   await st.rankSay(lines(s, M.hero[band]));
-  if (rows.some((r) => r.prison) && hashString(`${s.seed}:${s.day}:mp`) % 2 === 0) await st.rankSay(lines(s, M.prison));
+  const down = rows.filter((r) => r.prison);
+  if (down.length && hashString(`${s.seed}:${s.day}:mp`) % 2 === 0) await st.rankSay(lines(s, down.length === 1 ? M.prisonOne : M.prison, { a: down[0].id }));
 }
 
 function airOffscreen(s: GameState): void {
@@ -252,7 +254,7 @@ const CAM_ROOM_BG: Record<string, { img: string; pos: string }> = {
 function clipOf(s: GameState, hl: Highlight): { view: ClipView; v: V } {
   const H = hlTexts(s, hl);
   const g = tvOf(s).goukon;
-  let v: V = { a: hl.a, b: hl.b, game: gameName(hl.game), cam: hl.cam };
+  let v: V = { a: hl.a, b: hl.b, game: gameName(hl.game), cam: hl.cam, day: hl.day };
   let bg = 'confession_room';
   let bgSrc: string | undefined;
   let bgPos: string | undefined;
@@ -267,6 +269,10 @@ function clipOf(s: GameState, hl: Highlight): { view: ClipView; v: V } {
     case 'confStrong': cast = [{ id: 'hero', expr: 'smirk' }]; rec = true; break;
     case 'confHumble': cast = [{ id: 'hero', expr: 'tired' }]; rec = true; break;
     case 'confSilent': cast = [{ id: 'hero', expr: 'normal' }]; rec = true; break;
+    case 'confMiss': cast = [{ id: 'hero', expr: 'think' }]; rec = true; break;
+    case 'confDay': cast = [{ id: 'hero', expr: 'think' }]; rec = true; break;
+    case 'confEve': cast = [{ id: 'hero', expr: 'resolve' }]; rec = true; break;
+    case 'npcConfFinal': cast = [{ id: hl.a!, expr: 'resolve' }]; rec = true; break;
     case 'npcConfTrust': cast = [{ id: hl.a!, expr: 'smile' }]; rec = true; break;
     case 'npcConfWary': cast = [{ id: hl.a!, expr: 'wary' }]; rec = true; break;
     case 'npcConfLove': cast = [{ id: hl.a!, expr: 'blush' }]; rec = true; break;
@@ -371,7 +377,9 @@ async function playShow(): Promise<void> {
     if (fromScreen) setScreenOverride(room, null);
     G.camFocus = null;
     const first = tv.shown.length === 0;
-    await st.wide(lines(s, first ? D.show.openFirst : pickOf(s, D.show.open, `open:${s.day}`)));
+    // 残り 4 人以下の朝は、残りの人数に合わせた言い方（2 人＝決勝の朝）
+    const few = D.show.few[String(aliveIds(s).length) as '4'] as (typeof D.show.few)['4'] | undefined;
+    await st.wide(few ? lines(s, few.open, { a: aliveIds(s).find((id) => id !== 'hero') }) : lines(s, first ? D.show.openFirst : pickOf(s, D.show.open, `open:${s.day}`)));
     // 昨夜の名場面
     const hls = highlightsFor(s);
     await st.talk(lines(s, D.show.highlightIntro));
@@ -414,7 +422,7 @@ async function playShow(): Promise<void> {
     }
     // 人気ランキング：下の順位から 2 回に分けて
     rows = rankingFor(s);
-    await st.talk(lines(s, first ? D.show.rankIntroFirst : D.show.rankIntro));
+    await st.talk(lines(s, few ? few.rankIntro : first ? D.show.rankIntroFirst : D.show.rankIntro));
     const views: RankRowView[] = rows.map((r) => ({ id: r.id, name: nameOf(s, r.id), votes: r.votes, rank: r.rank, move: r.move, me: r.id === 'hero' }));
     st.rankOpen(`${D.rankTitle}　DAY ${s.day}`, views, (n) => D.votes.replace('{n}', fmtVotes(n)));
     const n = rows.length;
@@ -423,10 +431,10 @@ async function playShow(): Promise<void> {
     const low = range(half + 1, n);
     st.rankShow(low);
     await st.rankReveal([...low].reverse());
-    await st.rankSay(lines(s, [pickOf(s, D.show.lowest, `low:${s.day}`)], { a: rows[n - 1].id }));
-    await st.rankSay(lines(s, D.show.half));
+    await st.rankSay(lines(s, few ? few.lowest : [pickOf(s, D.show.lowest, `low:${s.day}`)], { a: rows[n - 1].id }));
+    if (!few) await st.rankSay(lines(s, D.show.half));
     st.rankShow(range(1, half));
-    await st.rankReveal(range(2, half).reverse());
+    if (half > 1) await st.rankReveal(range(2, half).reverse());
     const top = rows[0];
     const fl = top.prev === 1 ? D.show.firstSame : D.show.firstNew;
     const fv: V = { a: top.id, votes: D.votes.replace('{n}', fmtVotes(top.votes)) };
@@ -435,13 +443,13 @@ async function playShow(): Promise<void> {
     // 一位の発表で、お祝いのコメントがまとめて流れる
     st.flow([...VIEWERS.flow.rankFirst, ...(heroBand(rows) === 'top' ? VIEWERS.flow.rankHero : [])].map((c) => fillT(s, c, { a: top.id })), true);
     await st.rankSay(lines(s, fl.slice(1), fv));
-    await st.rankSay(lines(s, [pickOf(s, D.show.heroBand[heroBand(rows)], `band:${s.day}`)]));
+    await st.rankSay(lines(s, [few ? few.heroBand[heroBand(rows)] : pickOf(s, D.show.heroBand[heroBand(rows)], `band:${s.day}`)]));
     const absent = [...SKIPS_SHOW].find((id) => s.actors[id as NpcId]?.alive);
     if (absent) await st.rankSay(lines(s, absent === 'npc_19_celine' ? D.show.absentCeline : D.show.absent, { a: absent as NpcId }));
     // 今のクラウンメダルの順位（2026-12-16 本人）。飛ばした時も枚数は残す（翌朝の上がり下がり）
     const medals = medalRowsFor(s);
-    if (!st.skipped) await medalCorner(s, st, medals);
-    await st.wide(lines(s, pickOf(s, D.show.close, `close:${s.day}`)), true);
+    if (!st.skipped && n > 2) await medalCorner(s, st, medals);
+    await st.wide(lines(s, few ? few.close : pickOf(s, D.show.close, `close:${s.day}`)), true);
     await st.close();
     ok = true;
   } finally {
@@ -506,7 +514,7 @@ async function falloutTalk(s: GameState, f: Fallout, approach: boolean): Promise
 }
 
 /** 同じ部屋の NPC を、主人公の左右の隣（空いていなければ近くの空いたマス）まで歩かせ、向かい合わせる（最長 4 秒で打ち切る） */
-async function walkUpToHero(s: GameState, id: CharId): Promise<void> {
+export async function walkUpToHero(s: GameState, id: CharId): Promise<void> {
   const a = s.actors[id], hero = s.actors.hero;
   if (!a?.alive || a.pos.room !== hero.pos.room) return;
   const near = () => Math.abs(a.pos.x - hero.pos.x) + Math.abs(a.pos.y - hero.pos.y) <= 1 && !a.step;
@@ -553,15 +561,17 @@ async function reactions(s: GameState, rows: ReturnType<typeof rankingFor>): Pro
   // 歩いている途中・個室にこもっている人は言わない（2026-12-18）
   const here = (id: CharId) => { const a = s.actors[id]; return id !== 'hero' && !SKIPS_SHOW.has(id) && !!a?.alive && a.pos.room === room && !a.step && !inCubicle(s, id); };
   const n = rows.length;
-  const topId = rows.slice(0, 3).map((r) => r.id).find(here);
-  const lowId = rows.slice(Math.max(3, n - 3)).map((r) => r.id).find(here);
+  const k = rankEdge(n);
+  const topId = rows.slice(0, k).map((r) => r.id).find(here);
+  const lowId = rows.slice(Math.max(k, n - k)).map((r) => r.id).find(here);
   const TOP: Record<Attitude, string> = { enjoy: 'laugh', fame: 'smile', used: 'smirk', nervous: 'surprise', cold: 'normal', fan: 'laugh' };
   const LOW: Record<Attitude, string> = { enjoy: 'smile', fame: 'sad', used: 'smirk', nervous: 'sad', cold: 'normal', fan: 'sad' };
   const out: { s: string; t: string; e?: string }[] = [];
   // 型の文は一人称が決まっている（fan の「俺」など）。口調に合わない人は、その人の文を使う（2026-12-21 ワットが「俺が上位！？」と言っていた）
-  if (topId) { const a = attitudeOf(topId); out.push({ s: topId, t: pickOf(s, D.react.byNpc?.[topId as NpcId]?.top ?? D.react.top[a], `rt:${s.day}:${topId}`), e: TOP[a] }); }
-  if (lowId) { const a = attitudeOf(lowId); out.push({ s: lowId, t: pickOf(s, D.react.byNpc?.[lowId as NpcId]?.low ?? D.react.low[a], `rl:${s.day}:${lowId}`), e: LOW[a] }); }
-  out.push({ s: 'narrator', t: D.react.hero[heroBand(rows)] });
+  // 決勝の朝（2 人）は「上の方」「下の方」が合わない。相手とは番組のあとに話す（app/lateNights.ts の dawn）
+  if (topId && n > 2) { const a = attitudeOf(topId); out.push({ s: topId, t: pickOf(s, D.react.byNpc?.[topId as NpcId]?.top ?? D.react.top[a], `rt:${s.day}:${topId}`), e: TOP[a] }); }
+  if (lowId && n > 2) { const a = attitudeOf(lowId); out.push({ s: lowId, t: pickOf(s, D.react.byNpc?.[lowId as NpcId]?.low ?? D.react.low[a], `rl:${s.day}:${lowId}`), e: LOW[a] }); }
+  out.push({ s: 'narrator', t: n === 2 ? D.react.heroFinal[heroBand(rows) === 'top' ? 'top' : 'low'] : D.react.hero[heroBand(rows)] });
   busy = true;
   G.heroBusy = true;
   try { await G.ui.playStory(toStory(out)); } finally { busy = false; G.heroBusy = false; }
@@ -588,7 +598,7 @@ export function confessionTick(hold: boolean): void {
   void playConfession();
 }
 
-const HERO_EXPR: Record<string, string> = { trust: 'smile', wary: 'wary', love: 'blush', rival: 'resolve', none: 'think', strong: 'smirk', humble: 'tired', silent: 'normal' };
+const HERO_EXPR: Record<string, string> = { trust: 'smile', wary: 'wary', love: 'blush', rival: 'resolve', miss: 'think', none: 'think', strong: 'smirk', humble: 'tired', silent: 'normal' };
 
 async function playConfession(): Promise<void> {
   const s = G.state!;
@@ -616,7 +626,7 @@ async function playConfession(): Promise<void> {
     await fade(false, 300);
     const firstHere = !tv.confCalled.some((d) => (tv.confWing?.[d] ?? 'living') === (prison ? 'prison' : 'living'));
     for (const l of prison ? (firstHere ? C.prisonEnterFirst : C.prisonEnter) : first ? C.enterFirst : C.enter) await cf.say('', fillT(s, l.t));
-    const answers: { kind: ConfKind; who?: CharId; stance?: 'strong' | 'humble' | 'silent' }[] = [];
+    const answers: ConfAnswer[] = [];
     for (const k of confQuestions(s)) {
       if (k === 'win') {
         const v = await cf.pick(C.q.win, C.staff, (['strong', 'humble', 'silent'] as const).map((x) => ({ value: x, label: C.win[x] })), 3) as 'strong' | 'humble' | 'silent';
@@ -624,13 +634,28 @@ async function playConfession(): Promise<void> {
         await cf.say(s.hero.name, C.win[v], HERO_EXPR[v]);
         continue;
       }
+      // 残りが少ない終盤の問い（2026-12-24）
+      if (k === 'eve') {
+        const foe = aliveIds(s).find((id) => id !== 'hero')!;
+        const v = await cf.pick(fillT(s, C.q.eve, { a: foe }), C.staff, (['strong', 'humble', 'silent'] as const).map((x) => ({ value: x, label: `「${fillT(s, C.eve[x], { a: foe })}」` })), 1) as 'strong' | 'humble' | 'silent';
+        answers.push({ kind: 'eve', who: foe, stance: v });
+        await cf.say(s.hero.name, fillT(s, C.eve[v], { a: foe }), HERO_EXPR[v]);
+        continue;
+      }
+      if (k === 'day') {
+        const days = dayCandidates(s);
+        const v = Number(await cf.pick(C.q.day, C.staff, days.map((d) => ({ value: String(d.day), label: fillT(s, C.dayLabel, { day: d.day, game: gameName(d.game) }) })), 4));
+        answers.push({ kind: 'day', day: v });
+        await cf.say(s.hero.name, fillT(s, C.say.day, { day: v, game: gameName(days.find((d) => d.day === v)?.game) }), 'think');
+        continue;
+      }
       // 必ず誰かの名前を言う（「言わない」はなし。12-10 本人）。「信用」で名前を挙げた人は、「警戒」の候補に出さない
       const trusted = answers.find((a) => a.kind === 'trust')?.who;
-      const cands: CharId[] = k === 'love' ? romanceCandidates(s) : confCandidates(s).filter((x) => !(k === 'wary' && x === trusted));
+      const cands: CharId[] = k === 'miss' ? missCandidates(s) : k === 'love' ? romanceCandidates(s) : confCandidates(s).filter((x) => !(k === 'wary' && x === trusted));
       if (!cands.length) continue;
       const v = await cf.pick(C.q[k], C.staff, cands.map((id) => ({ value: id, label: nameOf(s, id), face: id })), 6);
       answers.push({ kind: k, who: v as CharId });
-      await cf.say(s.hero.name, fillT(s, C.say[k as 'trust' | 'wary' | 'love' | 'rival'], { a: v as CharId }), HERO_EXPR[k]);
+      await cf.say(s.hero.name, fillT(s, C.say[k as 'trust' | 'wary' | 'love' | 'rival' | 'miss'], { a: v as CharId }), HERO_EXPR[k]);
     }
     for (const l of C.out) await cf.say('', fillT(s, l.t));
     await fade(true, 260);

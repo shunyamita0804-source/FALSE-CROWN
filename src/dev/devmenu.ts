@@ -1055,14 +1055,14 @@ export function devMenu(): Promise<GameState | null> {
         // ワード・ファントム（DAY8・5 人、docs/wp.md）。2026-12-21 本人の指示で本編入り
         sec('【DAY8】', '5 人（DAY1〜7 は自動対戦）',
           row(tag('正式'), b('ワード・ファントム（説明 → 演台 → 全10問）', () => void mainAt(8, 'wp'))),
-          row(h('small', { class: 'dim' }, '確認用'), b('DAY8 の朝（生活棟）', () => void startAt(8, 'morning', 'living', undefined, true)), b('DAY8 の夜（生活棟）', () => void startAt(8, 'night', 'living', undefined, true)))),
+          row(h('small', { class: 'dim' }, '確認用'), b('DAY8 の朝（生活棟）', () => void startAt(8, 'morning', 'living', undefined, true)), b('DAY8 の夜（生活棟）', () => void startAt(8, 'night', 'living', undefined, true)), b('DAY8 の夜（奈落棟）', () => void startAt(8, 'night', 'prison', undefined, true)))),
         // DAY9〜決勝の入口（2026-12-23、docs/late_days.md）。日程には入れてあるが、遊べる日の上限は DAY8 のまま
         sec('【DAY9】', '4 人（DAY1〜8 は自動対戦。主人公は必ず残す）。本編では DAY8 の夜で止まる',
           row(tag('仮'), b('クラウン・ホールデム（ポーカー・全16回）', () => void mainAt(9, 'pk'))),
-          row(h('small', { class: 'dim' }, '確認用'), b('DAY9 の朝（生活棟）', () => void startAt(9, 'morning', 'living', undefined, true)), b('DAY9 の夜（生活棟）', () => void startAt(9, 'night', 'living', undefined, true)))),
+          row(h('small', { class: 'dim' }, '確認用'), b('DAY9 の朝（生活棟）', () => void startAt(9, 'morning', 'living', undefined, true)), b('DAY9 の夜（生活棟）', () => void startAt(9, 'night', 'living', undefined, true)), b('DAY9 の夜（奈落棟）', () => void startAt(9, 'night', 'prison', undefined, true)), b('DAY9 の午後（生活棟）', () => void startAt(9, 'house', 'living', undefined, true)), b('DAY9 の午後（奈落棟）', () => void startAt(9, 'house', 'prison', undefined, true)))),
         sec('【DAY10】', '3 人（DAY1〜9 は自動対戦。主人公は必ず残す）',
           row(tag('仮'), b('クラウン・フォート（砦）', () => void mainAt(10, 'fort'))),
-          row(h('small', { class: 'dim' }, '確認用'), b('DAY10 の朝（生活棟）', () => void startAt(10, 'morning', 'living', undefined, true)), b('DAY10 の夜（生活棟）', () => void startAt(10, 'night', 'living', undefined, true)))),
+          row(h('small', { class: 'dim' }, '確認用'), b('DAY10 の朝（生活棟）', () => void startAt(10, 'morning', 'living', undefined, true)), b('DAY10 の夜（生活棟）', () => void startAt(10, 'night', 'living', undefined, true)), b('DAY10 の夜（奈落棟）', () => void startAt(10, 'night', 'prison', undefined, true)), b('DAY10 の午後（生活棟）', () => void startAt(10, 'house', 'living', undefined, true)), b('DAY10 の午後（奈落棟）', () => void startAt(10, 'house', 'prison', undefined, true)))),
         sec('【DAY11】', '決勝・2 人（DAY1〜10 は自動対戦。主人公は必ず残す）',
           row(tag('仮'), b('決勝（全体）', () => void mainAt(11, 'fin'))),
           row(h('small', { class: 'dim' }, '1 競技だけ'), b('ヒット＆ブロー', () => void mainAt(11, 'fin', { finOnly: 'hb' })), b('モンスターの盤上戦', () => void mainAt(11, 'fin', { finOnly: 'mon' })), b('直感の早解き勝負', () => void mainAt(11, 'fin', { finOnly: 'rush' }))),

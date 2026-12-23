@@ -4,6 +4,7 @@
  */
 import data from '../data/tv_confess.json';
 import type { NpcId } from '../data/characters';
+import { lateLines } from './lateNights';
 import { fillB } from './goukonTalk';
 import type { Highlight, TvLine } from './tvshow';
 import type { GameState } from './types';
@@ -14,6 +15,8 @@ const KIND: Partial<Record<Highlight['kind'], Kind>> = { npcConfTrust: 'trust', 
 
 /** NPC の告白の名場面なら、本人の言葉（相手の呼び方もその人の物）。ほかは空 */
 export function npcConfessLines(s: GameState, hl: Highlight): TvLine[] {
+  // 決勝の前夜の言葉（主人公へ）
+  if (hl.kind === 'npcConfFinal' && hl.a) { const l = lateLines(hl.a as NpcId); return l ? [{ s: '{a}', t: l.cam, e: 'resolve' }] : []; }
   const k = KIND[hl.kind];
   if (!k || !hl.a || !hl.b) return [];
   const t = CONFESS.people[hl.a as NpcId]?.[k] ?? CONFESS.people._default[k]!;
