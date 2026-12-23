@@ -7,6 +7,8 @@
  * 場面の間は画面の層が時計を止める。
  */
 import { zukanSee } from './zukan';
+import { dramaHolding, dramaTick } from './drama';
+import { noteSceneAfter } from '../core/sceneAfter';
 import { dueCinChat } from '../core/cin_social';
 import { G } from './game';
 import { fillLine, toStory } from './life';
@@ -88,6 +90,9 @@ const namesOf = (s: GameState, ids: NpcId[]) => (ids.length === 2 ? t('life.pair
 export function lifeSceneTick(): void {
   const s = G.state;
   if (!s || busy) return;
+  // 揉め事と良い出来事（専用の枠）・ワットの付きまとい・普段の一言（app/drama.ts）
+  dramaTick();
+  if (dramaHolding()) return;
   if (sceneTime(s)) {
     holdMourner(s);
     const tr = todaysTrouble(s, (n) => homeOf(s, n));
@@ -279,6 +284,7 @@ async function pairScene(): Promise<void> {
     const o = sc.options[pick];
     await G.ui.playStory(toStory(castLines([...o.lines, ...(sc.post ?? [])], st.a, st.b)));
     finishPair(s, st, o);
+    noteSceneAfter(s, sc0.id, heroWing(s) === 'prison', membersOf(st), pick, o); // 次に話した時の最初の一言
     zukanSee(`pair:${sc0.fam ?? sc0.id}`);
     const ex = applyPairExtras(s, st, { ...sc, predictEcho: sc0.predictEcho }, o);
     if (ex.min) spendTime(s, ex.min);

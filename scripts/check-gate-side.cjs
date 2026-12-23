@@ -81,16 +81,6 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await page.waitForTimeout(2500);
   await page.screenshot({ path: OUT + '/m1_meeting.png' });
   console.log('meeting open', await ev(() => window.__fc.layer().top));
-  console.log('measure', await ev(() => { const q = (s) => { const e = document.querySelector(s); if (!e) return s + ':none'; const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return `${s}: x${Math.round(r.x)} w${Math.round(r.width)} h${Math.round(r.height)} maxw=${cs.maxWidth} width=${cs.width}`; }; return [innerWidth, innerHeight, q('.cgmt-panel'), q('.cgmt-top'), q('.cgmt-conf'), q('.cgmt-intel'), q('.cgmt-plan'), q('.cgmt-says'), q('.cgmt-row')].join('\n'); }));
-  // 仲間の案を採る → この分け方でどうだ
-  const use = page.getByRole('button', { name: 'この案にする' });
-  if (await use.count()) { await use.first().tap(); await page.waitForTimeout(600); }
-  await page.screenshot({ path: OUT + '/m2_plan.png' });
-  const askb = page.getByRole('button', { name: 'この案でどうだ' });
-  if (await askb.count() && await askb.isEnabled()) { await askb.tap(); await page.waitForTimeout(800); }
-  await page.screenshot({ path: OUT + '/m3_asked.png' });
-  const help = page.getByRole('button', { name: '頼む' });
-  console.log('help buttons', await help.count());
-  if (await help.count()) { await help.first().tap(); await page.waitForTimeout(600); await page.screenshot({ path: OUT + '/m4_help.png' }); }
+  // 会議の画面の中は check-gate-meet-1223.cjs で確かめる
   await browser.close();
 })();

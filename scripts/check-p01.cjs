@@ -10,8 +10,7 @@ const { chromium } = require('playwright');
   const res = []; const check = (n, ok, d = '') => { res.push(ok); console.log(`${ok ? 'OK  ' : 'FAIL'} ${n} ${d}`); };
   const shot = async (n) => { if (out) await page.screenshot({ path: `${out}/${n}.png` }); };
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
-  await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
-  await page.getByRole('button', { name: /P01 数字/ }).tap(); await page.waitForTimeout(600);
+  await page.evaluate(() => { void window.__fc.audit().then((A) => A.tryMatch('p01', 4, { rules: true })); }); await page.waitForTimeout(600);
   let maxLen = 0;
   for (let i = 0; i < 3; i++) { maxLen = Math.max(maxLen, (await page.locator('.tut-text').innerText()).length); if (i === 1) await shot('p01_tut2'); await page.getByRole('button', { name: /次へ|練習へ/ }).tap(); await page.waitForTimeout(250); }
   check('説明は段階表示で、1 画面の文は 70 文字以内', maxLen > 0 && maxLen <= 70, String(maxLen));
@@ -49,12 +48,16 @@ const { chromium } = require('playwright');
     if (n === 0) await shot('p01_q1_path');
     const en = await page.getByRole('button', { name: '確定' }).isEnabled();
     if (!en) { check(`問 ${n + 1}：${n % 2 === 0 ? 'なぞって' : 'タップで'}鎖ができる`, false, JSON.stringify({ path, board, target })); break; }
+    await page.waitForTimeout(400); // なぞり終えてから押すまでの、人の手の間。直後の合成タップはブラウザが取りこぼす
     await page.getByRole('button', { name: '確定' }).tap();
+    const took = await page.waitForFunction((k) => window.__fcSlot.state.answers.hero.length > k, n, { timeout: 2000 }).then(() => true, () => false);
+    if (!took) { check(`問 ${n + 1}：確定が 1 回で受け付けられる`, false); break; }
     n++;
-    await page.waitForFunction((k) => window.__fcSlot.state.answers.hero.length >= k && !document.querySelector('.p01-play .cb:not(.locked)'), n, { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(300);
+    // 次の問の盤に替わるまで待つ（最後の問は終わりまで）
+    await page.waitForFunction((k) => { const x = window.__fcSlot.state; return x.phase !== 'solve' || `${x.round}/${x.q}` !== k; }, `${st.round}/${st.q}`, { timeout: 60000 }).catch(() => {}); await page.waitForTimeout(400);
   }
-  check('12 問をなぞりとタップで解けた', n === 12, String(n));
-  const fin = await page.evaluate(() => { const s = window.__fcSlot.state; return { phase: s.phase, ok: s.answers.hero.filter((a) => a.ok).length, n: s.answers.hero.length }; });
+  const fin = await page.evaluate(() => { const s = window.__fcSlot.state; return { phase: s.phase, ok: s.answers.hero.filter((a) => a.ok).length, n: s.answers.hero.length, all: s.targets.flat().length }; });
+  check('全部の問をなぞりとタップで解けた', n === fin.all, `${n} / ${fin.all}`);
   check('すべて正解として記録された', fin.ok === 12 && fin.n === 12, JSON.stringify(fin));
   await shot('p01_end');
   console.log(res.every(Boolean) ? `全 ${res.length} 件成功` : `${res.filter((x) => !x).length} 件失敗`, 'errors', errs.length, errs.slice(0, 3));

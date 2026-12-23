@@ -11,13 +11,12 @@ const { chromium } = require('playwright');
   const shot = async (n) => { if (out) await page.screenshot({ path: `${out}/p04_${n}.png` }); };
   const shots = new Set(); const once = async (n) => { if (!shots.has(n)) { shots.add(n); await shot(n); } };
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
-  await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
-  await page.getByRole('button', { name: /P04 消えた/ }).tap(); await page.waitForTimeout(600);
+  await page.evaluate(() => { void window.__fc.audit().then((A) => A.tryMatch('p04', 4, { rules: true })); }); await page.waitForTimeout(600);
   let maxLen = 0;
   for (let i = 0; i < 4; i++) { maxLen = Math.max(maxLen, (await page.locator('.tut-text').innerText()).length); await shot(`tut${i + 1}`); await page.getByRole('button', { name: /次へ|練習へ/ }).tap(); await page.waitForTimeout(250); }
   check('説明は段階表示で、1 画面の文は 75 文字以内', maxLen > 0 && maxLen <= 75, String(maxLen));
   // 練習：見えている盤面を読み取り、切り替わった後と見比べて答える
-  const read = (sel) => page.evaluate((s) => [...document.querySelectorAll(`${s} .dq-board .dq-cell`)].map((c) => { const g = c.querySelector('svg'); return g ? g.getAttribute('aria-label') : null; }), sel);
+  const read = (sel) => page.evaluate((s) => [...document.querySelectorAll(`${s} .dq-board .dq-cell`)].map((c) => { const g = c.querySelector('svg, img'); return g ? g.outerHTML : null; }), sel);
   const a0 = await read('.tut'); await shot('practice_show');
   check('練習：盤面に図柄が表示される', a0.filter(Boolean).length === 7, String(a0.filter(Boolean).length));
   await page.waitForFunction(() => document.querySelector('.tut .dq-cell.tap'), null, { timeout: 9000 });

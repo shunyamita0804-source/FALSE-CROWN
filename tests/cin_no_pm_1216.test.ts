@@ -6,7 +6,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import ja from '../src/locales/ja/ui.json';
-import en from '../src/locales/en/ui.json';
+import enUi from '../src/locales/en/ui.json';
+import enCall from '../src/locales/en/cin_call.json';
 import { ALL_IDS, POOL_IDS, type CharId } from '../src/data/characters';
 import { newSlot } from '../src/core/runner';
 import { rel } from '../src/core/state';
@@ -16,6 +17,7 @@ import { murmur, MURMUR_MAX } from '../src/core/cin_murmur';
 import { tn } from '../src/npc/speech';
 import { freshState } from './helpers';
 
+const en = { ...enUi, ...enCall };
 const P = ALL_IDS.slice(0, 12) as CharId[];
 function start(seed = 21) {
   const state = freshState(seed);

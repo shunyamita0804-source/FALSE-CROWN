@@ -16,8 +16,7 @@ const { newPhoneContext } = require('./iphone.cjs');
     const shot = async (n) => { if (out) await page.screenshot({ path: `${out}/${lang}_${n}.png` }); };
     await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
     if (lang !== 'ja') { await page.locator('.title-gear').tap(); await page.waitForTimeout(600); await page.getByRole('button', { name: 'English' }).tap(); await page.waitForTimeout(300); await page.getByRole('button', { name: /Close|閉じる/ }).tap(); await page.waitForTimeout(400); }
-    await page.getByRole('button', { name: /開発者メニュー|Developer/ }).tap(); await page.waitForTimeout(400);
-    await page.getByRole('button', { name: /P07/ }).first().tap(); await page.waitForTimeout(700);
+    await page.evaluate(() => { void window.__fc.audit().then((A) => A.tryMatch('p07', 3, { rules: true })); }); await page.waitForTimeout(700);
     // 説明と練習を進める
     for (let i = 0; i < 4; i++) { const b = page.getByRole('button', { name: /次へ|練習へ|Next|practice/i }); if (await b.count()) { await b.first().tap(); await page.waitForTimeout(250); } }
     const lgT = await page.evaluate(() => [...document.querySelectorAll('.tut .hx.lg')].map((e) => e.getAttribute('data-cell')));

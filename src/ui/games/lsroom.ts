@@ -22,7 +22,8 @@ import { button, closeLayer, fade, h, openLayer, type Layer } from '../dom';
 import { redButton } from '../redbtn';
 import { setWorldCanvas } from '../worldcanvas';
 import { frontDoor, lsArt, put } from './lsart';
-import { bagIcon, hidArt, hidName, itemArtBig, itemIcon, itemName, lsG4, lsShowGain, roomName, useText } from './ls';
+import { bagIcon, hidArt, hidName, itemArtBig, itemIcon, itemName, lsG4, roomName, useText } from './ls';
+import { lsShowGain } from './lsvital';
 
 export type LsSmallRoom = 'water' | 'food' | 'supply';
 export const LS_ROOM_ID: Record<LsSmallRoom, string> = { water: 'ls_water', food: 'ls_food', supply: 'ls_supply' };
