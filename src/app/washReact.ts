@@ -7,10 +7,9 @@
  * 言うのは「それでも入る」を見ていた人だけ（後から来た人が「だから言ったのに」と言わない）。
  */
 import { G } from './game';
-import type { StoryLine } from './game';
 import type { CharId, NpcId } from '../data/characters';
 import { lineText } from '../i18n/data';
-import { denyLine, gateLine, gateOutLine, gateSpeakers, laterDue, laterLine } from '../core/washReact';
+import { denyLine, gateLine, gateOutLine, gateSpeakers, laterDue, queueLater } from '../core/washReact';
 import { wearingNight } from '../core/nightCircle';
 import { actorsIn, dirTo } from '../world/sim';
 import { ROOMS } from '../world/maps';
@@ -98,9 +97,6 @@ export function gateDenied(room: string): void {
 export const washLaterDue = (n: NpcId): boolean => !!G.state && !heroInWash(G.state) && laterDue(G.state, n);
 export async function washLater(n: NpcId): Promise<void> {
   const s = G.state!;
-  const [text, expr] = laterLine(s, n);
-  const line: StoryLine = { speaker: n, text: lineText(text), expr: wearFace(s, n, expr) };
-  G.heroBusy = true;
-  try { await G.ui.playStory([line]); } finally { G.heroBusy = false; }
-  if (G.state === s) await G.ui.talkTo(n);
+  queueLater(s, n, (e) => wearFace(s, n, e)!);
+  await G.ui.talkTo(n);
 }

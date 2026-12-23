@@ -7,7 +7,7 @@
  * - 個室の前をふさがれた時の、中からの声（blockLine）。順番と動きは world/toilet.ts。
  * 台詞は data/wash_react.json（声なし）。ほかの部品に依存しないように、画面も部屋の情報もここでは見ない。
  */
-import { afterDue, takeAfter } from './afterline';
+import { noteAfter } from './afterline';
 import data from '../data/wash_react.json';
 import type { CharId, NpcId } from '../data/characters';
 import { distTier } from './friendship';
@@ -128,11 +128,17 @@ export const laterDue = (s: GameState, n: NpcId): boolean => s.flags[`wrLater:${
 export const forgetLater = (s: GameState, n: NpcId): void => { delete s.flags[`wrLater:${n}`]; };
 export function laterLine(s: GameState, n: NpcId): Said {
   forgetLater(s, n);
-  // 同じ件の「出来事の後の最初の一言」（core/afterEvents.ts の mishap）が続けて出て、同じ話を2度しないように
-  if (afterDue(s, n)?.id.startsWith('mishap:')) takeAfter(s, n);
   const I = REACT.inside[n];
   const tier = reactTier(s, n);
   return tier === 'lover' ? I.lover!.later : tier === 'hi' ? I.later.hi : I.later.lo;
+}
+/**
+ * 「出来事の後の最初の一言」（core/afterline.ts）として渡す：次の会話が、あいさつの代わりにこの一言で始まる。
+ * 鉢合わせの共通の一言（core/afterEvents.ts の mishap）とは入れ替えるので、同じ話を2度しない。face は部屋着の時の顔の寄せ方
+ */
+export function queueLater(s: GameState, n: NpcId, face: (e: string) => string = (e) => e): void {
+  const [text, expr] = laterLine(s, n);
+  noteAfter(s, n, { id: `mishap:${s.day}`, tone: 'light', lines: [[text, face(expr)]] });
 }
 
 // ---------------- 個室の前をふさがれた時 ----------------

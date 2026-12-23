@@ -4,14 +4,14 @@
 import { describe, expect, it } from 'vitest';
 import data from '../src/data/wash_react.json';
 import { NPC_BY_ID, POOL_IDS, type NpcId } from '../src/data/characters';
-import { afterDue } from '../src/core/afterline';
+import { afterDue, takeAfter } from '../src/core/afterline';
 import { noteOutcome } from '../src/core/afterEvents';
 import { friendOf } from '../src/core/friendship';
 import { mishapAnswer, mishapOpen, mishapTargets, mishapWitness } from '../src/core/life';
 import { newGame } from '../src/core/state';
 import type { GameState } from '../src/core/types';
 import { ROMANCE } from '../src/core/washEvents';
-import { REACT, backLine, denyLine, gateLine, gateOutLine, gateSpeakers, insideOpen, insideReply, laterDue, laterLine, noteLater, reactTier, reactorOf } from '../src/core/washReact';
+import { REACT, backLine, denyLine, gateLine, gateOutLine, gateSpeakers, insideOpen, insideReply, laterDue, laterLine, noteLater, queueLater, reactTier, reactorOf } from '../src/core/washReact';
 import { collisionOf, placeIn } from '../src/world/sim';
 import { cubicleOf, cubiclesOf, placeInCubicle, requestLeave, reserveCubicle, tickToilets, toiletPose, TOILET_ROOMS, SHOWER_ROOMS } from '../src/world/toilet';
 
@@ -155,17 +155,14 @@ describe('中で反応するのは 1 人だけ', () => {
     expect(laterDue(s, COCO)).toBe(false);
     expect(friendOf(s, COCO)).toBeGreaterThanOrEqual(0);
   });
-  it('同じ件の一言が続けて2回出ない（「さっき」の後に「あの件は…」が出ない）。ほかの出来事の一言は残る', () => {
+  it('次の会話のあいさつの代わりに出る。鉢合わせの共通の一言とは入れ替わり、同じ件の一言は1回だけ', () => {
     const s = game();
     noteOutcome(s, COCO, 'mishap', 'mishap');
     noteLater(s, COCO);
-    expect(afterDue(s, COCO)).toBeTruthy();
-    laterLine(s, COCO);
+    queueLater(s, COCO);
+    expect(laterDue(s, COCO)).toBe(false);
+    expect(takeAfter(s, COCO)?.text).toBe(REACT.inside[COCO].later.lo[0]);
     expect(afterDue(s, COCO)).toBeUndefined();
-    noteOutcome(s, CHLOE, 'kind', 'talk:x');
-    noteLater(s, CHLOE);
-    laterLine(s, CHLOE);
-    expect(afterDue(s, CHLOE)).toBeTruthy();
   });
 });
 
