@@ -50,6 +50,8 @@ export function sayText(a: ParkSay): string {
   if (a.kind === 'num') return t(a.gain !== undefined ? 'park.s.gain' : a.src === 'hear' ? 'park.s.second' : 'park.s.num', { i, c: a.c!, n: a.gain ?? 0 });
   return t(a.src === 'own' && a.good === false ? 'park.s.zoneBad' : 'park.s.zone', { i, z: zoneText(a.z!, true) });
 }
+/** 物の札の下の名前。長い名前は詰めて、枠に収める */
+const nameTag = (id: ParkItemId) => { const n = itemShort(id); return `<em${n.length > 7 ? ' class="lo"' : ''}>${esc(n)}</em>`; };
 const signed = (n: number) => (n < 0 ? '−' : '+') + Math.abs(n);
 const people = (n: number | string) => t('park.people', { n });
 /** 板を開く時の共通の台：画面の大きさに合わせた 844×390 */
@@ -82,7 +84,7 @@ export function parkOverlay(build: (st: HTMLElement, close: () => void) => void,
   const close = () => { if (!layer) return; const l = layer; layer = null; overs.delete(close); closeLayer(l); opts.onClose?.(); };
   build(st, close);
   overs.add(close);
-  if (opts.x !== false) { const c = st.querySelector('.card'); c?.append(closeX(t('common.close'), () => { Sound.se('back'); close(); }, 'xx')); }
+  if (opts.x !== false) { const c = st.querySelector('.pbx'); c?.append(closeX(t('common.close'), () => { Sound.se('back'); close(); }, 'xx')); }
   // 名前は choose：会場の時間が終わる時に、会話と一緒に閉じる（ui/hall.ts の closeTalkLayers）
   layer = openLayer(root, { pausesClock: false, name: 'choose', onCancel: opts.must ? undefined : close });
   return close;
@@ -184,7 +186,7 @@ function placeScreen(ui: MatchUi, get: () => ParkView): HTMLElement {
     ty.classList.toggle('five', list.length > 12);
     ty.innerHTML = list.map((i) => {
       const c = parkCellOf(me, i.id), price = parkPrice(me, i.id), known = me.hints.some((x) => x.it === i.id) || me.heard.some((a) => a.it === i.id && !a.g);
-      return `<button class="it ${sel === i.id ? 'on' : ''} ${c ? 'pl' : price > me.gold ? 'no' : ''}" data-i="${i.id}" aria-label="${esc(itemName(i.id))}"><i>${parkIcon(i.id)}</i>${c ? `<span class="done">${t('park.placed')}<b>${t('park.z.num', { n: c })}</b></span>` : `${known ? '<span class="hd"></span>' : ''}<u>${price ? `${price}G` : t('park.free')}</u><s>${t('park.about', { n: i.m })}</s>`}<em>${esc(itemShort(i.id))}</em></button>`;
+      return `<button class="it ${sel === i.id ? 'on' : ''} ${c ? 'pl' : price > me.gold ? 'no' : ''}" data-i="${i.id}" aria-label="${esc(itemName(i.id))}"><i>${parkIcon(i.id)}</i>${c ? `<span class="done">${t('park.placed')}<b>${t('park.z.num', { n: c })}</b></span>` : `${known ? '<span class="hd"></span>' : ''}<u>${price ? `${price}G` : t('park.free')}</u><s>${t('park.about', { n: i.m })}</s>`}${nameTag(i.id)}</button>`;
     }).join('');
     const last = me.hints[me.hints.length - 1];
     $(st, '.px-mm').innerHTML = !sel
@@ -305,7 +307,7 @@ function openScreen(ui: MatchUi, get: () => ParkView): HTMLElement {
     const x = me.fresh;
     if (!x) return;
     const icons = x.k === 'group' ? PARK_ITEMS.filter((i) => i.g === x.g).map((i) => i.id) : x.k === 'item' ? [x.it!] : x.pair!.slice(0, 2) as string[];
-    const o = add(st, `<div class="ov"><div class="card hint"><div class="wh">${icons.map((i) => `<i>${parkIcon(i)}</i>`).join('')}</div><h3>${t('park.hint.title')}</h3><p>${esc(hintText(x))}</p>${r < A.rounds ? `<p style="font-size:13px;margin-top:8px;color:var(--dim)">${t('park.hint.next')} ${foreText(v.pub.fore)}</p>` : ''}<button class="c g">${t('park.toTalk')}</button></div></div>`);
+    const o = add(st, `<div class="ov"><div class="pbx hint"><div class="wh">${icons.map((i) => `<i>${parkIcon(i)}</i>`).join('')}</div><h3>${t('park.hint.title')}</h3><p>${esc(hintText(x))}</p>${r < A.rounds ? `<p style="font-size:13px;margin-top:8px;color:var(--dim)">${t('park.hint.next')} ${foreText(v.pub.fore)}</p>` : ''}<button class="c g">${t('park.toTalk')}</button></div></div>`);
     Sound.se('cgxDevice');
     await press($(o, '.c'));
   };
@@ -325,7 +327,7 @@ const lotCard = (id: ParkItemId) => `<div class="lot"><i>${parkIcon(id)}</i><b>$
 export function parkLots(v: ParkView): void {
   const r = nextAuction(v);
   if (!r) return;
-  parkOverlay((st) => { st.innerHTML = `<div class="ov"><div class="card auc"><h3>${t('park.auc.preview', { n: r })}<small>${t('park.auc.rule', { n: P.grant[P.auctionAt.indexOf(r)] })}</small></h3><div class="lots">${v.pub.lots[r].map(lotCard).join('')}</div></div></div>`; });
+  parkOverlay((st) => { st.innerHTML = `<div class="ov"><div class="pbx auc"><h3>${t('park.auc.preview', { n: r })}<small>${t('park.auc.rule', { n: P.grant[P.auctionAt.indexOf(r)] })}</small></h3><div class="lots">${v.pub.lots[r].map(lotCard).join('')}</div></div></div>`; });
 }
 function auctionScreen(ui: MatchUi, get: () => ParkView): { root: HTMLElement; update: () => void } {
   const { root, st } = parkStage();
@@ -335,9 +337,9 @@ function auctionScreen(ui: MatchUi, get: () => ParkView): { root: HTMLElement; u
   const later = (ms: number, f: () => void) => { clearTimeout(timer); timer = window.setTimeout(function go() { if (!alive()) return; if (!root.isConnected || clockPaused() || document.hidden) { timer = window.setTimeout(go, 300); return; } f(); }, ms); };
   const intro = () => {
     const v = get(), i = P.auctionAt.indexOf(r);
-    st.innerHTML = `<div class="ov" style="background:none"><div class="card auc"><h3>${t('park.auc.title', { n: i + 1 })}<small>${t('park.auc.grant', { n: P.grant[i], g: v.seat!.gold })}</small></h3><div class="lots">${v.pub.lots[r].map(lotCard).join('')}</div><p class="nt">${t('park.auc.how')}</p><button class="c g">${t('park.auc.start')}</button></div></div>`;
+    st.innerHTML = `<div class="ov" style="background:none"><div class="pbx auc"><h3>${t('park.auc.title', { n: i + 1 })}<small>${t('park.auc.grant', { n: P.grant[i], g: v.seat!.gold })}</small></h3><div class="lots">${v.pub.lots[r].map(lotCard).join('')}</div><p class="nt">${t('park.auc.how')}</p><button class="c g">${t('park.auc.start')}</button></div></div>`;
     Sound.se('gong');
-    on($(st, '.card .c'), () => { started = true; update(); }, 'confirm');
+    on($(st, '.pbx .c'), () => { started = true; update(); }, 'confirm');
   };
   const frame = () => {
     const v = get(), a = v.auction!, x = PARK_ITEM[a.lot], won = Object.fromEntries(v.pub.sold.filter((q) => q.r === r && q.who && q.lot !== a.lot).map((q) => [q.who!, q.lot]));
@@ -370,7 +372,7 @@ function auctionScreen(ui: MatchUi, get: () => ParkView): { root: HTMLElement; u
       ui.submit({ t: 'survey', it });
       const x = [...get().seat!.hints].reverse().find((q) => q.fine === 2);
       Sound.se('cgxDevice');
-      if (x) parkOverlay((o, close) => { o.innerHTML = `<div class="ov"><div class="card hint"><div class="wh"><i>${parkIcon(it)}</i></div><h3>${t('park.survey.title')}</h3><p>${esc(hintText(x))}</p><button class="c g">${t('park.ok')}</button></div></div>`; on($(o, '.c'), close, 'confirm'); }, { x: false });
+      if (x) parkOverlay((o, close) => { o.innerHTML = `<div class="ov"><div class="pbx hint"><div class="wh"><i>${parkIcon(it)}</i></div><h3>${t('park.survey.title')}</h3><p>${esc(hintText(x))}</p><button class="c g">${t('park.ok')}</button></div></div>`; on($(o, '.c'), close, 'confirm'); }, { x: false });
     });
   };
   const update = () => {
@@ -416,7 +418,7 @@ export function pickItem(title: string, v: ParkView, opts: { can?: (it: ParkItem
   return new Promise((res) => {
     let got: ParkItemId | null = null;
     parkOverlay((st, close) => {
-      st.innerHTML = `<div class="ov"><div class="card pick"><h3>${esc(title)}</h3><div class="g">${[...PARK_ITEMS.map((i) => i.id), ...(opts.extra ?? [])].map((i) => { const c = parkCellOf(v.seat!, i), ok = !opts.can || opts.can(i); return `<button class="it ${c ? 'pl' : ''} ${ok ? '' : 'no'}" data-i="${i}" ${ok ? '' : 'disabled'}><i>${parkIcon(i)}</i>${c ? `<span class="done">${t('park.placed')}<b>${t('park.z.num', { n: c })}</b></span>` : ''}<em>${esc(itemShort(i))}</em></button>`; }).join('')}</div></div></div>`;
+      st.innerHTML = `<div class="ov"><div class="pbx pick"><h3>${esc(title)}</h3><div class="g">${[...PARK_ITEMS.map((i) => i.id), ...(opts.extra ?? [])].map((i) => { const c = parkCellOf(v.seat!, i), ok = !opts.can || opts.can(i); return `<button class="it ${c ? 'pl' : ''} ${ok ? '' : 'no'}" data-i="${i}" ${ok ? '' : 'disabled'}><i>${parkIcon(i)}</i>${c ? `<span class="done">${t('park.placed')}<b>${t('park.z.num', { n: c })}</b></span>` : ''}${nameTag(i)}</button>`; }).join('')}</div></div></div>`;
       for (const b of all(st, '[data-i]')) on(b, () => { got = b.dataset.i!; close(); });
     }, { onClose: () => res(got), x: !opts.must, must: opts.must });
   });
@@ -427,7 +429,7 @@ export function pickCell(title: string, v: ParkView, it: ParkItemId): Promise<nu
     let got: number | null = null;
     parkOverlay((st, close) => {
       const c0 = parkCellOf(v.seat!, it);
-      st.innerHTML = `<div class="ov"><div class="card cellp"><p>${esc(title)}</p><div class="mp">${ground(v.pub.ponds)}${c0 ? piece(it, c0) : ''}</div></div></div>`;
+      st.innerHTML = `<div class="ov"><div class="pbx cellp"><p>${esc(title)}</p><div class="mp">${ground(v.pub.ponds)}${c0 ? piece(it, c0) : ''}</div></div></div>`;
       for (const p of all(st, '.cel')) on(p, () => { const c = Number(p.dataset.c); if (v.pub.ponds.includes(c)) return; got = c; close(); }, 'chip');
     }, { onClose: () => res(got) });
   });
@@ -443,7 +445,7 @@ function theirPark(v: ParkView, says: ParkSay[]): string {
 export function parkTold(v: ParkView, name: ParkNames, who: CharId, says: ParkSay[], whole: boolean): Promise<void> {
   return new Promise((res) => {
     parkOverlay((st, close) => {
-      st.innerHTML = `<div class="ov"><div class="card pkc"><h3>${esc(t('park.told.title', { n: name(who) }))}<small>${t(whole ? 'park.told.all' : 'park.told.some')}</small></h3>${theirPark(v, says)}<button class="c g">${t('park.ok')}</button></div></div>`;
+      st.innerHTML = `<div class="ov"><div class="pbx pkc"><h3>${esc(t('park.told.title', { n: name(who) }))}<small>${t(whole ? 'park.told.all' : 'park.told.some')}</small></h3>${theirPark(v, says)}<button class="c g">${t('park.ok')}</button></div></div>`;
       on($(st, '.c.g'), close, 'confirm');
     }, { onClose: res, x: false });
     Sound.se('page');
@@ -454,7 +456,7 @@ export function parkRecords(v: ParkView, name: ParkNames, tab = 'memo'): void {
   const me = v.seat!, others = v.players.filter((p) => p !== 'hero');
   let who: CharId = others.find((p) => me.heard.some((a) => a.by === p && a.src === 'own')) ?? others[0];
   parkOverlay((st) => {
-    st.innerHTML = `<div class="ov"><div class="card rec"><div class="tb">${['memo', 'map', 'their', 'board', 'combo'].map((k) => `<button data-t="${k}">${t(`park.rec.${k}`)}</button>`).join('')}</div><div class="sc"></div></div></div>`;
+    st.innerHTML = `<div class="ov"><div class="pbx rec"><div class="tb">${['memo', 'map', 'their', 'board', 'combo'].map((k) => `<button data-t="${k}">${t(`park.rec.${k}`)}</button>`).join('')}</div><div class="sc"></div></div></div>`;
     const sc = $(st, '.sc');
     const show = (k: string) => {
       for (const b of all(st, '.tb button')) b.classList.toggle('on', b.dataset.t === k);
@@ -520,7 +522,7 @@ function resultScreen(ui: MatchUi, get: () => ParkView): HTMLElement {
     const w = worst();
     if (!w) return;
     const { a, n } = w;
-    st.innerHTML = `<div class="px-fin"><div class="card bare"><div class="pic"><img src="${portraitUrl(a.by as NpcId, 'normal')}" alt=""></div><div><h3>${esc(t('park.bare.title', { n: nm(a.by) }))}</h3><p>${esc(t('park.bare.said', { s: sayText(a) }))}</p><p class="tr" style="visibility:hidden">${esc(t('park.bare.truth', { i: itemName(a.it!), c: res.truth.best[a.it!], n: res.truth.peak[a.it!] }))}${n > 0 ? `<br>${esc(t('park.bare.loss', { n }))}` : ''}</p><p class="q" style="visibility:hidden">${esc(tn('park.say.cl', a.by, { i: itemShort(a.it!) }))}</p><button class="c g" style="visibility:hidden">${t('park.end.answers')}</button></div></div></div>`;
+    st.innerHTML = `<div class="px-fin"><div class="pbx bare"><div class="pic"><img src="${portraitUrl(a.by as NpcId, 'normal')}" alt=""></div><div><h3>${esc(t('park.bare.title', { n: nm(a.by) }))}</h3><p>${esc(t('park.bare.said', { s: sayText(a) }))}</p><p class="tr" style="visibility:hidden">${esc(t('park.bare.truth', { i: itemName(a.it!), c: res.truth.best[a.it!], n: res.truth.peak[a.it!] }))}${n > 0 ? `<br>${esc(t('park.bare.loss', { n }))}` : ''}</p><p class="q" style="visibility:hidden">${esc(tn('park.say.cl', a.by, { i: itemShort(a.it!) }))}</p><button class="c g" style="visibility:hidden">${t('park.end.answers')}</button></div></div></div>`;
     Sound.se('phase');
     await pause(1700);
     $(st, '.tr').style.visibility = '';
@@ -535,7 +537,7 @@ function resultScreen(ui: MatchUi, get: () => ParkView): HTMLElement {
   };
   const answers = () => {
     const heard = res.said.filter((a) => a.to === 'hero' && a.kind !== 'no' && a.kind !== 'unk'), told = v.told, me = v.seat!, others = v.players.filter((p) => p !== 'hero');
-    st.innerHTML = `<div class="ov" style="background:none"><div class="card rec" style="height:372px"><div class="tb">${['best', 'heard', 'told', 'combo', 'auction'].map((k) => `<button data-t="${k}">${t(`park.ans.${k}`)}</button>`).join('')}</div><div class="sc"></div><div class="row" style="align-items:center;margin-top:6px"><span style="font-size:13px;color:var(--dim)">${t('park.ans.rank', { r: order.indexOf('hero') + 1, n: me.total })}</span><button class="c g" data-a="go" style="margin:0">${t('match.toResult')}</button></div></div></div>`;
+    st.innerHTML = `<div class="ov" style="background:none"><div class="pbx rec" style="height:372px"><div class="tb">${['best', 'heard', 'told', 'combo', 'auction'].map((k) => `<button data-t="${k}">${t(`park.ans.${k}`)}</button>`).join('')}</div><div class="sc"></div><div class="row" style="align-items:center;margin-top:6px"><span style="font-size:13px;color:var(--dim)">${t('park.ans.rank', { r: order.indexOf('hero') + 1, n: me.total })}</span><button class="c g" data-a="go" style="margin:0">${t('match.toResult')}</button></div></div></div>`;
     const sc = $(st, '.sc');
     const lie = (id: number) => { const x = res.truth.lies[id]; return x ? `<span class="bad">${t(x === 'second' ? 'park.ans.second' : x === 'combo' ? 'park.ans.lieCombo' : 'park.ans.lie')}</span>` : `<span class="ok">${t('park.ans.true')}</span>`; };
     const show = (k: string) => {
