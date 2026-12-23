@@ -148,14 +148,14 @@ export function truthOf(s: GameState, e: SeenEvent): Truth {
   // 主人公の話が 2 人の間で渡っていた
   const tell = (s.ripple?.tells ?? []).filter((x) => x.d === e.day && pair(x.f, x.to));
   const aboutHero = tell.find((x) => s.infos[x.i]?.about.includes('hero') && s.infos[x.i]?.source !== 'public');
-  const other = tell.find((x) => { const i = s.infos[x.i]; return !!i && i.source !== 'public' && !['result', 'profile'].includes(i.kind) && !i.about.includes('hero') && !i.about.some((z) => z === e.a || z === e.b); });
+  const other = tell.find((x) => { const i = s.infos[x.i]; return !!i && i.about.length > 0 && i.source !== 'public' && !['result', 'profile'].includes(i.kind) && !i.about.includes('hero') && !i.about.some((z) => z === e.a || z === e.b); });
   const al = allianceOf(s, e.a);
   let tr: Truth;
   if (d && ['alliance', 'pledge', 'nonaggression', 'plan', 'poach'].includes(d.kind)) tr = { k: 'pact', deal: d.id, kind: d.kind, from, to };
   else if (al && al.day === e.day && al.members.includes(e.b)) tr = { k: 'pact', kind: 'alliance' };
   else if (aboutHero) tr = { k: 'hero', info: aboutHero.i, from: aboutHero.f as NpcId, to: aboutHero.to as NpcId };
   else if (d && (d.kind === 'loan' || d.kind === 'gift')) tr = { k: 'loan', deal: d.id, kind: d.kind, from, to };
-  else if (d?.infoId && s.infos[d.infoId] && !s.infos[d.infoId].about.includes('hero')) tr = { k: 'info', info: d.infoId, from, to };
+  else if (d?.infoId && s.infos[d.infoId]?.about.length && !s.infos[d.infoId].about.includes('hero')) tr = { k: 'info', info: d.infoId, from, to };
   else if (other) tr = { k: 'info', info: other.i, from: other.f as NpcId, to: other.to as NpcId };
   else tr = { k: 'chat' };
   // 何も起きていない間は決め切らない（部屋に入ったばかりで、これから約束するかもしれない）
@@ -367,7 +367,8 @@ export function topicsFor(s: GameState, npc: NpcId): Topic[] {
     add({ id: `info:${i.id}`, kind: 'rumor', tag: t(i.kind === 'clue' ? 'tp.tag.clue' : i.kind === 'betrayal' ? 'tp.tag.secret' : 'tp.tag.rumor'), title: t('tp.aboutWho', { names: i.about.slice(0, 2).map(nm).join(t('eng.listSep')) }), faces: i.about.slice(0, 2), ways: ['tell', 'trade'], pri: 50 + Math.min(5, i.value), info: i.id });
   }
   const ar = arrowOf(s, npc);
-  if (ar) {
+  // 主人公に選ばれただけの人には、冷やかす相手がいない
+  if (ar && (ar.picked.length || ar.pickedBy.some((x) => x !== 'hero'))) {
     const w = ar.mutual.find((x) => x !== 'hero') ?? ar.picked.find((x) => x !== 'hero') ?? ar.pickedBy.find((x) => x !== 'hero');
     add({ id: `arrow:${ar.info.id}`, kind: 'arrow', tag: t('tp.tag.arrow'), title: t('tp.arrowTitle'), faces: w ? [npc, w] : [npc], ways: ar.picked.length ? ['arrow', ...(ar.mutual.length ? ['arrowTease' as const] : [])] : ['arrowTease'], pri: 70 });
   }

@@ -1,0 +1,60 @@
+/* 個室で 2 人で話す時の「話題」の並び（ui/pairTopics.ts。2026-12-23） */
+.dlg-screen .talk-menu.pt-menu, body.touch .dlg-screen .talk-menu.pt-menu { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.pt-cards { display: flex; gap: 8px; }
+.pt-row { display: flex; gap: 8px; align-items: center; }
+.pt-menu .pt-row .btn, body.touch .pt-menu .pt-row .btn { min-width: 132px; min-height: 52px; }
+.pt-menu .pt-sub { display: grid; grid-template-columns: repeat(2, 296px); gap: 8px; justify-content: end; }
+.pt-card { position: relative; width: 122px; height: 164px; padding: 13px 10px 11px; border: 0; background: var(--asset-panel-card, #111a33) center / 100% 100% no-repeat; color: var(--ivory);
+  display: flex; flex-direction: column; align-items: center; font: inherit; text-align: center; cursor: pointer; filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.5)); }
+.pt-tag { font-size: 14px; line-height: 20px; color: var(--gold2); white-space: nowrap; }
+.pt-pic { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; }
+.pt-pic .face { width: 50px; height: 50px; flex: none; }
+.pt-pic .face + .face { margin-left: -13px; }
+.pt-pic .pt-ic { width: 52px; height: 52px; object-fit: contain; }
+.pt-title { height: 42px; display: flex; align-items: center; justify-content: center; font-size: 15px; line-height: 20px; font-weight: 600; text-wrap: balance; word-break: auto-phrase; }
+.pt-card.hot { filter: drop-shadow(0 0 9px rgba(255, 125, 107, 0.95)); }
+.pt-card.hot .pt-tag { color: #ff9d8f; }
+.pt-card:active, .pt-way:active { filter: brightness(1.35); }
+.pt-card:disabled { opacity: 0.45; cursor: default; }
+.pt-card:focus-visible, .pt-way:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.pt-new { position: absolute; right: -4px; top: -7px; background: #c8505a; color: #fff; font: 700 12px/19px sans-serif; padding: 0 6px; border-radius: 3px; }
+.pt-note { padding: 9px 20px; border: 1px dashed #cbb47a; border-radius: 4px; background: rgba(12, 19, 48, 0.88); font-size: 17px; }
+.pt-ways { display: flex; flex-direction: column; gap: 8px; }
+.pt-way { width: 480px; min-height: 64px; padding: 7px 18px; border: 1px solid #8a7040; border-left: 5px solid var(--gold); border-radius: 3px; background: rgba(12, 19, 48, 0.96); color: var(--ivory); font: inherit; text-align: left; cursor: pointer; }
+.pt-way b { display: block; font-size: 19px; line-height: 27px; font-weight: 600; }
+.pt-way small { display: block; font-size: 15px; line-height: 21px; color: #cdbf9f; }
+.dlg-screen > .pt-count { position: absolute; left: calc(40px + var(--safe-left)); top: calc(62px + var(--safe-top)); z-index: 2; display: flex; align-items: center; gap: 7px; white-space: nowrap; font-size: 16px; }
+html[data-ui-assets~="panel/hud"] .dlg-screen > .pt-count { top: calc(84px + var(--safe-top)); }
+.pt-count i { width: 14px; height: 20px; border: 1px solid var(--gold); border-radius: 2px; }
+.pt-count i.on { background: var(--gold); }
+.layer-covered > .pt-count { visibility: hidden; }
+
+/* 数字の出ない知らせ（はぐらかした・話しやすくなった など）：上の帯と重ならない所に、短く重ねて出す */
+.pt-pops { position: absolute; left: 50%; top: 128px; transform: translateX(-50%); z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+.pt-pop { padding: 6px 20px; border: 1px solid var(--gold); border-radius: 4px; background: rgba(12, 19, 48, 0.96); font-size: 18px; white-space: nowrap; animation: ptPop 2.8s ease-out both; }
+@keyframes ptPop { 0% { opacity: 0; transform: translateY(8px); } 10%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+/* 会話中の館のお知らせは、友好度の帯の下に出す */
+body.talking:has(.pt-count) #toasts { margin-top: 48px; }
+
+/* 友好度の動き：上がる＝オレンジ、下がる＝水色（本人 2026-12-23）。色だけに頼らず ＋／− も付ける */
+.fr-float { position: absolute; left: calc(300px + var(--safe-left)); top: 150px; z-index: 5; white-space: nowrap; pointer-events: none; color: #ff9a2e; font-weight: 800; line-height: 1.1;
+  -webkit-text-stroke: 5px #1a1004; paint-order: stroke fill; animation: frFloat 2s ease-out both; }
+.fr-float small { font-size: 21px; margin-right: 8px; }
+.fr-float b { font-size: 46px; }
+.fr-float.dn { color: #8fd0ff; }
+@keyframes frFloat { 0% { opacity: 0; transform: translateY(20px) scale(0.8); } 14% { opacity: 1; transform: none; } 75% { opacity: 1; transform: translateY(-10px); } 100% { opacity: 0; transform: translateY(-28px); } }
+@media (prefers-reduced-motion: reduce) { .fr-float { animation-name: frFloatStill; } @keyframes frFloatStill { 0%, 90% { opacity: 1; } 100% { opacity: 0; } } }
+
+/* 会話の後のまとめ */
+.pt-recap-ov .panel { width: 860px; max-width: calc(100% - 80px); }
+.pt-recap { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; text-align: left; }
+.pt-re-head { display: flex; align-items: center; gap: 12px; font-size: 21px; }
+.pt-re-head .face { width: 52px; height: 52px; flex: none; }
+.pt-re-bar { display: flex; height: 12px; margin: 8px 0 12px; border-radius: 6px; overflow: hidden; background: #0a1024; }
+.pt-re-bar i { background: #d8b25a; } .pt-re-bar u { background: #ff9a2e; } .pt-re-bar u.dn { background: #4b7fb8; }
+.pt-re-row { display: flex; justify-content: space-between; font-size: 18px; line-height: 30px; }
+.pt-re-row b.up { color: #ff9a2e; } .pt-re-row b.dn { color: #8fd0ff; }
+.pt-re-row.total { margin-top: 4px; padding-top: 4px; border-top: 1px solid #56618c; }
+.pt-recap h4 { margin: 0 0 8px; font-size: 19px; color: var(--gold2); }
+.pt-recap p { margin: 0 0 8px; font-size: 17px; line-height: 25px; }
+.pt-re-medal { color: var(--gold2); }
