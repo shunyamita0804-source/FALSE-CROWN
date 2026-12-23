@@ -993,9 +993,9 @@ export function devMenu(): Promise<GameState | null> {
         sec('【DAY7】', '6 人・トラップ・ボックスの検収用',
           row(tag('正式'), b('トラップ・ボックス（説明 → 着席 → 全6試合）', () => void mainAt(7, 'tb'))),
           row(h('small', { class: 'dim' }, '確認用'), b('DAY7 の夜（生活棟）', () => void startAt(7, 'night', 'living', undefined, true)))),
-        // ワード・ファントム（DAY8・5 人、docs/wp.md）。2026-12-21 本人の指示で本編入り
+        // クラウン・パーク（DAY8・5 人、docs/park.md）。2026-12-23 本人の指示でワード・ファントムと入れ替え
         sec('【DAY8】', '5 人（DAY1〜7 は自動対戦）',
-          row(tag('正式'), b('ワード・ファントム（説明 → 演台 → 全10問）', () => void mainAt(8, 'wp'))),
+          row(tag('正式'), b('クラウン・パーク（説明 → 演台 → 全12ラウンド）', () => void mainAt(8, 'park'))),
           row(h('small', { class: 'dim' }, '確認用'), b('DAY8 の朝（生活棟）', () => void startAt(8, 'morning', 'living', undefined, true)), b('DAY8 の夜（生活棟）', () => void startAt(8, 'night', 'living', undefined, true)))),
         // DAY9〜決勝の入口（2026-12-23、docs/late_days.md）。日程には入れてあるが、遊べる日の上限は DAY8 のまま
         sec('【DAY9】', '4 人（DAY1〜8 は自動対戦。主人公は必ず残す）。本編では DAY8 の夜で止まる',
@@ -1008,6 +1008,9 @@ export function devMenu(): Promise<GameState | null> {
           row(tag('仮'), b('決勝（全体）', () => void mainAt(11, 'fin'))),
           row(h('small', { class: 'dim' }, '1 競技だけ'), b('ヒット＆ブロー', () => void mainAt(11, 'fin', { finOnly: 'hb' })), b('モンスターの盤上戦', () => void mainAt(11, 'fin', { finOnly: 'mon' })), b('直感の早解き勝負', () => void mainAt(11, 'fin', { finOnly: 'rush' }))),
           row(h('small', { class: 'dim' }, '確認用'), b('DAY11 の朝（決勝の日）', () => void startAt(11, 'morning', undefined, undefined, true)))),
+        // 本編から外した競技。コードと素材は残し、ここからだけ遊べる（2026-12-23 本人）
+        sec('【古い競技】', '本編から外した競技（今の大会には出ない）',
+          row(h('span', { class: 'pill' }, '旧'), h('small', { class: 'dim' }, 'DAY8・5 人'), b('ワード・ファントム（説明 → 演台 → 全10問）', () => void mainAt(8, 'wp')))),
         // 2026-12-09 本人：タイトルはメンテナンス中。試遊はここから（本編と同じ流れ）
         sec('【はじめから】', '本編と同じ流れ（参加者登録 → オープニング）。参加者は 15 人の候補から 11 人を抽選',
           row(tag('正式'), button(t('title.new'), () => void newGameCase(), { kind: 'primary', cls: 'dev-new-game' })),
