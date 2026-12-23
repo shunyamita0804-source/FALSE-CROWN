@@ -1643,6 +1643,21 @@
   "fh.say.askSecret": [
    "それは言えないなあ"
   ],
+  "fh.say.greet": [
+   "相手、もう決めた？ 俺は決めるの苦手！"
+  ],
+  "fh.say.greetMate": [
+   "今回の相手だね。お手柔らかに！"
+  ],
+  "fh.say.greetBusy": [
+   "ごめん、俺もう相手いるんだ。モテモテ！"
+  ],
+  "fh.say.greetTaken": [
+   "お、相手決まったの？ いいねえ"
+  ],
+  "fh.say.greetOut": [
+   "俺もう上がっちゃった。ガヤは任せて！"
+  ],
   "fh.say.heard": [
    "{c}な。覚えとく"
   ],

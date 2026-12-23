@@ -304,6 +304,12 @@ table.list tr.out td { color: #6a7088; text-decoration: line-through; }
 .rank-head span:nth-child(n+5), .rank .gain, .rank .bal, .rank-list.with-pieces .rank .pts { text-align: right; justify-self: end; font-variant-numeric: tabular-nums; }
 .rank .gain { font-weight: 600; }
 .rank-mine { font-size: 1.05em; }
+/* 自分の結果の帯と要約は横に並べる。縦に積むと、順位の表が2人分しか見えなかった */
+.rank-top { display: flex; align-items: center; gap: 14px; }
+.rank-top > .fx { flex: none; margin: 0; }
+.rank-top > .fx.sm .fx-art { width: 270px; }
+.rank-top > .fx.sm .fx-text { font-size: 20px; letter-spacing: .12em; }
+.rank-top > .rank-mine { flex: 1; }
 @keyframes slidein { to { opacity: 1; transform: none; } }
 .banner { font-family: var(--serif); font-size: 44px; letter-spacing: 0.3em; text-align: center; color: var(--gold2); padding: 8px 0; text-shadow: 0 4px 20px rgba(0,0,0,0.8); }
 .banner.red { color: var(--crimson2); }

@@ -2189,6 +2189,21 @@
   "fh.say.askSecret": [
    "それは、言えません"
   ],
+  "fh.say.greet": [
+   "対戦の相手は、もう計算できましたか？"
+  ],
+  "fh.say.greetMate": [
+   "今回のお相手ですね。よろしくお願いします"
+  ],
+  "fh.say.greetBusy": [
+   "私の相手は、もう決まっています"
+  ],
+  "fh.say.greetTaken": [
+   "お相手、決まったようですね"
+  ],
+  "fh.say.greetOut": [
+   "私は上がりました。あとは観察だけです"
+  ],
   "fh.say.heard": [
    "{c}ですね。覚えておきます"
   ],

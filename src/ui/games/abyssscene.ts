@@ -1,3 +1,5 @@
+/** 同点の次に、正解・完成の数 → かかった時間で決める競技 */
+const BY_TIME = ['p01', 'p02', 'p04', 'p06', 'p08', 'p09'];
 /**
  * 奈落マッチの大事な場面の全画面（2026-12-23 本人：大事な場面・結果開示は 1 つずつ重みを持たせる）。
  * - ラウンドの終わり：前の順位で並べ、増えた点を下の人から 1 人ずつ出し、合計が増えてから行が入れ替わる（短く）。
@@ -77,8 +79,11 @@ function finalStep(ui: MatchUi, groups: CharId[][], score: Record<string, number
     c.img.src = portraitUrl(c.id, c.bottom ? (even ? 'wary' : 'sad') : 'smile');
   };
   // 顔は並び順で決まりが分からないように、参加順で置く
+  // 点が同じなのに「1位」と「最下位」に分かれた時は、何で決まったかを書く（同点の次の基準は、競技ごとの ranking）
+  const low = lastGroup[0], split = !even && order.some((id) => id !== low && score[id] === score[low]);
+  const why = even ? t('abyss.evenNote') : split ? t(BY_TIME.includes(ui.slot.id) ? 'abyss.splitTime' : 'abyss.split') : ' ';
   const root = h('div', { class: 'aby-final' }, h('h2', null, t('abyss.final')), h('div', { class: 'aby-cards' }, ...ui.slot.players.flatMap((p) => card.filter((c) => c.id === p).map((c) => c.el))),
-    h('p', { class: 'aby-note' }, even ? t('abyss.evenNote') : ' '));
+    h('p', { class: 'aby-note' }, why));
   return {
     enter: () => { stage.replaceChildren(root); Sound.se('fhxOpen', { gap: 0 }); },
     beats: [

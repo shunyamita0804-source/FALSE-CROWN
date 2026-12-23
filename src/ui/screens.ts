@@ -1092,7 +1092,7 @@ export function rankingScreen(v: RankingView): Promise<void> {
       : null;
     // 奈落マッチで脱落を免れた時は勝ち抜けの帯（1 位も含む）。本戦の 1 位は勝利の帯
     const fx = mine < 0 ? null : mine >= n - v.cut ? fxBanner('defeat', v.cutLabel, 'sm') : v.prison ? fxBanner('prison_survive', t('rank.survive'), 'sm') : mine === 0 ? fxBanner('victory', t('rank.first'), 'sm') : null;
-    const body = h('div', { class: 'col', style: 'gap:8px' }, fx, mineBox, list, ...v.notes.map((x) => h('div', { class: 'note-box' }, x)));
+    const body = h('div', { class: 'col', style: 'gap:8px' }, fx && mineBox ? h('div', { class: 'rank-top' }, fx, mineBox) : fx ?? mineBox, list, ...v.notes.map((x) => h('div', { class: 'note-box' }, x)));
     // 追加ボイス：1 位の人の勝利の声。持っていなければ、最下位の人の敗北の声（奈落マッチの最下位は、脱落の画面で鳴らす）
     // 進行の声：結果の発表（主人公が 1 位なら勝利の祝い。決勝の優勝は、このあとの戴冠で祝う）。そのあとに参加者の声
     let shown = true;

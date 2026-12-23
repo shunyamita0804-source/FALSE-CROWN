@@ -1667,6 +1667,21 @@
   "fh.say.askSecret": [
    "手札は見せねえ主義でな"
   ],
+  "fh.say.greet": [
+   "勝負の相手は、もう決めたか？"
+  ],
+  "fh.say.greetMate": [
+   "今回の相手だな。いい勝負にしようぜ"
+  ],
+  "fh.say.greetBusy": [
+   "悪いな、俺の相手はもう決まってる"
+  ],
+  "fh.say.greetTaken": [
+   "相手は決まったみたいだな"
+  ],
+  "fh.say.greetOut": [
+   "俺はもう上がった。人の勝負を眺めるのも悪くない"
+  ],
   "fh.say.heard": [
    "{c}か。覚えとくぜ"
   ],
