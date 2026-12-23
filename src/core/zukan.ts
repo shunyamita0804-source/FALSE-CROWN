@@ -24,7 +24,7 @@ import nightData from '../data/night_out.json';
 import lateData from '../data/life_late.json';
 import loverData from '../data/lover.json';
 import zukanData from '../data/zukan.json';
-import { POOL_IDS, fillNames, type NpcId } from '../data/characters';
+import { POOL_IDS, fillNames, isSecondCast, type NpcId } from '../data/characters';
 import type { SecretId } from '../save/save';
 
 export type ZukanKind = 'trouble' | 'request' | 'pair' | 'talk' | 'night' | 'letter' | 'lover';
@@ -106,21 +106,21 @@ export function zukanCount(npc: NpcId, seen: readonly string[]): { seen: number;
 
 /** 図鑑に載る全部の印（同じ出来事に何人出ても 1 つ） */
 export function zukanAllKeys(): string[] {
-  return [...new Set(ZUKAN_SHOWN.flatMap((n) => zukanEntries(n).map((e) => e.key)))];
+  return [...new Set([...ZUKAN_SHOWN, ...ZUKAN_SECOND.map((x) => x.npc)].flatMap((n) => zukanEntries(n).map((e) => e.key)))];
 }
 
 /**
  * 2 周目から出る人の枠（2026-12-06 本人：「一旦今はユリウスの枠と女性姉妹、チャンピオンの 4 人」）。
- * まだゲームに入っていないので、開くことはない。シルエットの絵は ui/zukan/sil_<id>（ユリウスは本人の絵から作った黒い影。
+ * 2026-12-23 に 4 人とも本編に入った：優勝して解放するまでは黒いシルエット、解放したら 1 ページ目の人と同じように開ける（ui/zukan.ts）。シルエットの絵は ui/zukan/sil_<id>（ユリウスは本人の絵から作った黒い影。
  * 姉妹とチャンピオンはまだ人物が決まっていないので、仮の影）
  */
-export const ZUKAN_SECOND: readonly { id: string; sil: string; unlock: 'hard' | 'normal' | 'easy' }[] = [
+export const ZUKAN_SECOND: readonly { id: string; npc: NpcId; sil: string; unlock: 'hard' | 'normal' | 'easy' }[] = [
   // 解放条件（2026-12-08 本人）：むずかしいで優勝→チャンピオン（セバスチャン）、ふつう→ユリウス、やさしい→姉妹（双子）。図鑑の 2 ページ目に書く
   // 並び（2026-12-18 本人）：左から双子、ユリウス、セバスチャン。解放条件は各枠についているので並びと一緒に動く
-  { id: 'sister1', sil: 'sister1', unlock: 'easy' },
-  { id: 'sister2', sil: 'sister2', unlock: 'easy' },
-  { id: 'julius', sil: 'julius', unlock: 'normal' },
-  { id: 'champion', sil: 'champion', unlock: 'hard' },
+  { id: 'sister1', npc: 'npc_21_noir', sil: 'sister1', unlock: 'easy' },
+  { id: 'sister2', npc: 'npc_22_niveal', sil: 'sister2', unlock: 'easy' },
+  { id: 'julius', npc: 'npc_02_julius', sil: 'julius', unlock: 'normal' },
+  { id: 'champion', npc: 'npc_23_sebastian', sil: 'champion', unlock: 'hard' },
 ];
 
 /**
@@ -129,7 +129,7 @@ export const ZUKAN_SECOND: readonly { id: string; sil: string; unlock: 'hard' | 
  */
 export const ZUKAN_HIDDEN: readonly NpcId[] = ['npc_08_dojima', 'npc_12_kuze'];
 /** 図鑑の 1 ページ目に出る今の NPC */
-export const ZUKAN_SHOWN: readonly NpcId[] = POOL_IDS.filter((n) => !ZUKAN_HIDDEN.includes(n));
+export const ZUKAN_SHOWN: readonly NpcId[] = POOL_IDS.filter((n) => !ZUKAN_HIDDEN.includes(n) && !isSecondCast(n));
 
 /**
  * 1 周目に加わる 5 人（2026-12-08 本人決定）。まだゲームのデータ（能力・声・台詞・出来事）が無いので、図鑑では立ち絵・名前・職業・紹介文だけ。

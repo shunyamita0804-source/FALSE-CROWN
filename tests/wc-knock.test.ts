@@ -6,7 +6,7 @@ import { KNOCK, doorDue, knockLines, knockUi, knockable, resolveDoor, resolveKno
 import { ROMANCE } from '../src/core/washEvents';
 
 const game = () => { const s = newGame({ gender: 'm', name: '試験', seed: 4, cast: POOL_IDS.slice(0, 11) }); s.day = 2; return s; };
-const ORE = new Set(['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance', 'npc_25_rex']);
+const ORE = new Set(['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance', 'npc_25_rex', 'npc_23_sebastian']);
 
 describe('異性の前室の続き：扉ごしの声とノック（2026-12-05 本人）', () => {
   it('全員分の台詞がそろっていて、一人称が合っている', () => {
@@ -95,7 +95,7 @@ describe('シャワーのノック（2026-12-05 本人「シャワーは少し�
 });
 
 describe('トイレのノック：人によって分ける（2026-12-05 本人）', () => {
-  const WORRY = ['npc_03_kurose', 'npc_09_asahina', 'npc_02_kanzaki', 'npc_07_tachibana', 'npc_06_kiryu', 'npc_12_kuze', 'npc_17_allen', 'npc_20_marlene', 'npc_24_watt', 'npc_26_monica']; // ワット（12-17）・モニカ（12-17）は心配、レックスは内密。追加 5 人は 12-09 の案：アレン・マレーネが心配、ユリア・ランス・セリーヌが内密
+  const WORRY = ['npc_03_kurose', 'npc_09_asahina', 'npc_02_kanzaki', 'npc_07_tachibana', 'npc_06_kiryu', 'npc_12_kuze', 'npc_17_allen', 'npc_20_marlene', 'npc_24_watt', 'npc_26_monica', 'npc_22_niveal']; // 2 周目はニヴェールだけ心配（一人が苦手）。 ワット（12-17）・モニカ（12-17）は心配、レックスは内密。追加 5 人は 12-09 の案：アレン・マレーネが心配、ユリア・ランス・セリーヌが内密
   it('全員に台詞があり、繊細な人は心配の場面、芯の強い人は内密の話', () => {
     for (const id of POOL_IDS) {
       const T = KNOCK.people[id].toilet!;

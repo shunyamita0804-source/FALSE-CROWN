@@ -13,10 +13,11 @@ import { lineText } from '../i18n/data';
 import data from '../data/life_scenes.json';
 import extra from '../data/life_scenes_1216.json';
 import gossipData from '../data/gossip_scenes.json';
-import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
+import { NPC_BY_ID, TWINS, type CharId, type NpcId } from '../data/characters';
 import { Rng } from './rng';
 import { addRespect, friendOf } from './friendship';
 import { adjustRel } from './state';
+import { twinGap } from './twins';
 import { afterOf, afterPairCandidate, styledText } from './aftermath';
 import { personaOne } from '../npc/persona';
 import { aliveNpcs } from './state';
@@ -106,6 +107,8 @@ export interface PairScene {
   id: string; a?: NpcId; b?: NpcId; members?: NpcId[]; rooms: string[]; pre: Line[]; q: string; options: PairOption[]; post?: Line[];
   prison?: { rooms: string[]; pre?: Line[]; q?: string; options?: PairOption[]; learn?: [NpcId, ItemId][] };
   night?: boolean;
+  /** 座って話す出来事の席（部屋ごとに、出る人の順の席の id。主人公が見ていない間に座らせる。空いていなければ立ったまま） */
+  sit?: Record<string, string[]>;
   /** 前置きの中で見えた好み（どれを選んでも覚える） */
   learn?: [NpcId, ItemId][];
   // ---- 2026-12-16 本人（色恋と共同生活の出来事）。data/life_scenes_1216.json ----
@@ -236,7 +239,9 @@ export function troubleRoom(t: Trouble, home: string): string {
 export function todaysTrouble(s: GameState, homeOf: (npc: NpcId) => string): SceneState['trouble'] {
   const c = scenesOf(s);
   if (c.trouble?.day === s.day) { c.trouble.room = liveRoom(c.trouble.room); return c.trouble; }
-  const cand = livingNpcs(s).filter((n) => DATA.troubles[n] && !c.troubleDone.includes(n));
+  if (loneLiving(s)) return undefined;
+  // ニヴェールの困りごと（姉のコーヒー）は、姉が同じ棟にいる間だけ
+  const cand = livingNpcs(s).filter((n) => DATA.troubles[n] && !c.troubleDone.includes(n) && !(n === TWINS[1] && twinGap(s)));
   if (!cand.length) { c.trouble = undefined; return undefined; }
   const rng = Rng.derive(s.seed, `trouble:${s.day}`);
   const npc = rng.pick(cand.sort());
@@ -244,10 +249,13 @@ export function todaysTrouble(s: GameState, homeOf: (npc: NpcId) => string): Sce
   return c.trouble;
 }
 
+/** 終盤、生活棟に残った NPC が 1 人だけ：その人が困りごとで自室にこもると、一晩中リビングに誰もいなくなるので起こさない（2026-12-24） */
+const loneLiving = (s: GameState): boolean => s.day >= 8 && livingNpcs(s).length <= 1;
+
 /** 今まさに困っている人（解決前） */
 export function troubledNpc(s: GameState): NpcId | null {
   const t = scenesOf(s).trouble;
-  if (!t || t.day !== s.day || t.done || !s.actors[t.npc]?.alive || s.actors[t.npc].house === 'prison') return null;
+  if (!t || t.day !== s.day || t.done || loneLiving(s) || !s.actors[t.npc]?.alive || s.actors[t.npc].house === 'prison') return null;
   return t.npc;
 }
 

@@ -2196,11 +2196,12 @@ export class FieldScene extends Phaser.Scene {
       const jumped = moved > TILE * 1.5;
       v.lastX = px;
       v.lastY = py;
-      if ((a.step || pose?.moving) && !jumped) {
+      // 会話や説明の画面で館の時間が止まった時は、マスの途中（a.step あり）でも進まない。その間は片足を上げたまま固まらず、立ち姿にする
+      if ((a.step || pose?.moving) && !jumped && moved > 0) {
         v.dist += moved;
         v.idle = 0;
       } else v.idle += dt;
-      const walking = !!a.step || !!pose?.moving || v.idle < WALK_LINGER_MS;
+      const walking = v.idle < (a.step || pose?.moving ? WALK_LINGER_MS * 2 : WALK_LINGER_MS);
       if (!walking || jumped) v.dist = 0;
       const folder = this.folderOf(a.id);
       const standKey = `stand:${folder}`;
@@ -2266,7 +2267,7 @@ export class FieldScene extends Phaser.Scene {
       const want = a.id === 'hero' ? '' : arrivalName(a.id) ?? NPC_BY_ID[a.id as NpcId].short;
       if (v.label.text !== want) v.label.setText(want);
       v.label.setPosition(px, py - CHAR_H * CHAR_SCALE * bk + 14).setDepth(8700).setVisible(!pose?.inside);
-      if (a.bubble && a.bubble.until > s.simTime && (a.bubble.from ?? 0) <= s.simTime && !pose?.inside) v.bubble.setText(bubbleNow(a.bubble, s.simTime)).setPosition(px, py - CHAR_H * CHAR_SCALE * bk - 10).setDepth(8701).setVisible(true);
+      if (a.bubble && a.bubble.until > s.simTime && (a.bubble.from ?? 0) <= s.simTime && (!pose?.inside || a.bubble.door)) v.bubble.setText(bubbleNow(a.bubble, s.simTime)).setPosition(px, py - CHAR_H * CHAR_SCALE * bk - 10).setDepth(8701).setVisible(true);
       else v.bubble.setVisible(false);
     }
     for (const [id, v] of this.actors) {

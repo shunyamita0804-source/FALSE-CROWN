@@ -1,6 +1,6 @@
 // DAY8 を本編の流れで 1 日通す（2026-12-21 本人「すべて本編に組み込んで公開」）：
 // 開発者メニュー「DAY8 の朝（生活棟）」（DAY1〜7 は自動対戦）→ 朝 → 合流 → クラウン・パーク（説明・演台へ歩く・全12ラウンド）
-// → 結果 → 奈落マッチ（主人公が奈落棟なら主人公も CPU と同じ考え方で指す）→ 夜 → 消灯 → 眠る → 「DAY8 終了・現在はここまでです」。
+// → 結果 → 奈落マッチ（主人公が奈落棟なら主人公も CPU と同じ考え方で指す）→ 夜 → 消灯 → 眠る → DAY9 の朝（遊べる日の上限は 2026-12-24 に外した）。
 // 主人公の手は __fcAuto（CPU と同じ考え方）で出し、待つだけの時間は早める。Playwright の iPhone 横画面相当（実機ではない）。
 //   npm run build の後  IPHONE=1 sh scripts/with-preview.sh node scripts/check-day8.cjs [写真の保存先]
 const { chromium } = require('playwright');
@@ -23,7 +23,7 @@ const STANDS = [{ x: 8, y: 8, dir: 'down' }, { x: 12, y: 9, dir: 'left' }, { x: 
     let n = 0;
     const shot = async (name) => { if (out) await page.screenshot({ path: `${out}/${attempt}_${String(++n).padStart(2, '0')}_${name}.png` }); };
     const seen = new Set(); const shots = new Set();
-    let stood = false, limit = null, dead = false, last = '';
+    let stood = false, limit = null, next = null, final = null, dead = false, last = '';
     await page.goto('http://localhost:4173/FALSE-CROWN/');
     await page.evaluate(() => localStorage.setItem('fc.devDayLimitOff', '0'));
     await page.getByText('開発者メニュー', { exact: true }).tap();
@@ -39,9 +39,11 @@ const STANDS = [{ x: 8, y: 8, dir: 'down' }, { x: 12, y: 9, dir: 'left' }, { x: 
       });
       if (st.limit) { limit = st; break; }
       if (st.gone) { if (seen.size) { dead = true; break; } continue; }
-      if (st.day !== 8) { if (st.day > 8) break; continue; }
+      if (st.day !== 8) { if (st.day > 8) { next = st; break; } continue; }
       if (st.alive === false) { dead = true; break; }
       if (process.env.DEBUG && i % 40 === 0 && st.match) console.log('m', i, JSON.stringify(st.match), await page.evaluate(() => { const sl = window.__fc.G.state.match, w = sl?.state; return JSON.stringify({ top: window.__fc.layer().top, stageLeft: sl?.stageLeft, slotSame: window.__fcSlot === sl, q: w?.q, ph: w?.phase, pend: sl && window.__fc.G.state.match ? (w?.ready ? Object.keys(w.ready) : null) : null, hero: window.__fc.G.state.actors.hero.pos }); }));
+      // 1 日の結果は、日付が進むと消えるので消灯の間に控える
+      if (st.phase === 'curfew') final = await page.evaluate(() => { const s = window.__fc.G.state; if (!s) return null; const t = s.today || {}; const ids = Object.keys(s.actors).filter((k) => s.actors[k].alive !== false); return { main: s.match?.id ?? null, lineup: s.lineup?.main?.[7], mainN: t.mainRanking?.length, prisonN: t.prisonRanking?.length, alive: ids.length }; }).catch(() => null);
       const key = `${st.phase}${st.match ? `:${st.match.id}/${st.match.kind}` : ''}`;
       if (!seen.has(st.phase)) { seen.add(st.phase); if (process.env.DEBUG) console.log('phase', i, JSON.stringify(st)); }
       if (key !== last) { last = key; if (!shots.has(st.phase)) { shots.add(st.phase); await page.waitForTimeout(400); await shot(st.phase); } }
@@ -80,15 +82,14 @@ const STANDS = [{ x: 8, y: 8, dir: 'down' }, { x: 12, y: 9, dir: 'left' }, { x: 
         if (s.phaseLeft > 0.05) s.phaseLeft = 0.01;
       });
     }
-    const final = await page.evaluate(() => { const s = window.__fc.G.state; if (!s) return null; const t = s.today || {}; const ids = Object.keys(s.actors).filter((k) => s.actors[k].alive !== false); return { main: s.match?.id ?? null, lineup: s.lineup?.main?.[7], mainN: t.mainRanking?.length, prisonN: t.prisonRanking?.length, alive: ids.length }; }).catch(() => null);
     if (dead) { console.log(`(試行 ${attempt}：主人公が DAY8 の奈落マッチで脱落。作り直し)`); await page.context().close(); continue; }
     done = true;
     await page.waitForTimeout(800);
-    await shot('limit');
+    await shot('day9');
     const ph = [...seen];
     check('朝 → 合流 → 説明 → 競技 → 奈落 → 夜 → 消灯 を通る', ['morning', 'gather', 'rules', 'main', 'night', 'curfew'].every((p) => ph.includes(p)) && ph.some((p) => /prison|watch/.test(p)), ph.join(' > '));
     check('DAY8 のメインはクラウン・パーク（5 人）、奈落 2 人・脱落 1 人（残り 4 人）', !!final && final.lineup === 'park' && final.mainN === 5 && final.prisonN === 2 && final.alive === 4, JSON.stringify(final));
-    check('DAY8 の消灯の後に「DAY8 終了・現在はここまでです」', !!limit && limit.day === 8 && /DAY8 終了/.test(limit.txt) && /現在はここまでです/.test(limit.txt) && /DAY9 から先/.test(limit.txt), JSON.stringify(limit).slice(0, 300));
+    check('DAY8 の消灯で眠ると、止まらず DAY9 へ', !limit && next?.day === 9, JSON.stringify(limit ?? next));
     check('画面のエラーが無い', !errors.length, errors.slice(0, 3).join(' | '));
     await page.context().close();
   }

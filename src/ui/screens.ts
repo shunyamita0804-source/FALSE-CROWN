@@ -14,6 +14,7 @@ import { knockWhoAt } from '../core/wcKnock';
 import { CHANNEL, fullUnlocked, Purchase } from '../app/entitlement';
 import { shopScreen } from './register';
 import { zukanScreen } from './zukan';
+import { medalIssued } from '../core/rescue';
 import { ENDINGS, G, phaseName, type RankingView, type StoryLine } from '../app/game';
 import { BGM, BGM_CREDITS, Sound } from '../audio/audio';
 import { clockMinutes, fmtClock, nextSchedule, skipTargets } from '../core/clock';
@@ -26,7 +27,7 @@ import { dayResults } from '../core/selfrecord';
 import { isRankingLine, logByDay, logRows, logText } from '../core/logview';
 import { renderFloorPlan, resetFloorPlan } from './floorplan';
 import type { GameState } from '../core/types';
-import { NPC_BY_ID, NPC_IDS, type CharId, type NpcId } from '../data/characters';
+import { NPC_BY_ID, NPC_IDS, twinOf, type CharId, type NpcId } from '../data/characters';
 import { scheduleFor } from '../data/config';
 import { mainOf, prisonOf } from '../core/lineup';
 import guideJson from '../data/match_guide.json';
@@ -56,6 +57,8 @@ import { isLegacyLayout } from '../story/backgames';
 import { isReply, noteTurn, reactionFits } from '../audio/turn';
 import { lineClip, playExprVoice, playHitokoto, playVoice, resetVoiceHistory, setVoiceHero, sourceOf, voiceClip } from '../audio/voice';
 import { hkEmo, hkSlot } from '../npc/hitokotoTier';
+import { twinCall } from '../npc/lineCtx';
+import { twinAlt } from '../npc/heroAlt';
 import { readMs } from './voicetut';
 import { partsVoice, type PartsVoice } from './voiceParts';
 import { introLine } from '../core/introduction';
@@ -228,6 +231,8 @@ const OBSERVER_SCREENS = ['main_arena', 'dining'];
 
 export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string; cg?: boolean; noBust?: boolean; keepBust?: boolean | string; onSkip?: () => void; plainHk?: boolean; over?: boolean } = {}): Promise<void> {
   if (!lines.length) return Promise.resolve();
+  // 双子は、文に入った「〇〇さん」をお互いの呼び方（お姉様・呼び捨て）に直して出す
+  if (getLang() === 'ja') lines = lines.map((l) => (twinOf(l.speaker) ? { ...l, text: twinCall(l.speaker, twinAlt(l.text)) } : l));
   return new Promise((resolve) => {
     let layer: Layer;
     let i = 0;
@@ -405,6 +410,7 @@ export function showInspect(text: string): Promise<void> {
     let parts = [text];
     let pi = 0;
     const next = () => {
+      Sound.se('click');
       if (pi + 1 < parts.length) { pi++; textEl.textContent = parts[pi]; return; }
       done();
     };
@@ -1088,11 +1094,13 @@ export function rankingScreen(v: RankingView): Promise<void> {
     const mine = v.ranking.indexOf('hero');
     // 自分の行の要約：順位、獲得メダル、獲得後の残高（救いの鍵で棟が変わっても、報酬は変わらない）
     const mineBox = withPieces && mine >= 0
-      ? h('div', { class: 'note-box rank-mine' }, t('rank.mine', { rank: mine + 1, gain: gain('hero'), balance: v.balances?.hero ?? 0 }), h('br'), h('span', { class: 'small dim' }, t('rank.rewardNote')))
+      ? h('div', { class: 'note-box rank-mine' }, t('rank.mine', { rank: mine + 1, gain: gain('hero'), balance: v.balances?.hero ?? 0 }), h('br'), h('span', { class: 'small dim' }, t(medalIssued(s.day) ? 'rank.rewardNote' : 'rank.rewardNoteLast')))
       : null;
     // 奈落マッチで脱落を免れた時は勝ち抜けの帯（1 位も含む）。本戦の 1 位は勝利の帯
     const fx = mine < 0 ? null : mine >= n - v.cut ? fxBanner('defeat', v.cutLabel, 'sm') : v.prison ? fxBanner('prison_survive', t('rank.survive'), 'sm') : mine === 0 ? fxBanner('victory', t('rank.first'), 'sm') : null;
-    const body = h('div', { class: 'col', style: 'gap:8px' }, fx, mineBox, list, ...v.notes.map((x) => h('div', { class: 'note-box' }, x)));
+    // 自分の要約がある時は、帯をその横に置く（縦に積むと、3〜4 人の順位表でも下の行が切れる）
+    const top = fx && mineBox ? h('div', { class: `rank-top${(fx.textContent ?? '').length > 5 ? ' long' : ''}` }, mineBox, fx) : [fx, mineBox];
+    const body = h('div', { class: 'col', style: 'gap:8px' }, top, list, ...v.notes.map((x) => h('div', { class: 'note-box' }, x)));
     // 追加ボイス：1 位の人の勝利の声。持っていなければ、最下位の人の敗北の声（奈落マッチの最下位は、脱落の画面で鳴らす）
     // 進行の声：結果の発表（主人公が 1 位なら勝利の祝い。決勝の優勝は、このあとの戴冠で祝う）。そのあとに参加者の声
     let shown = true;

@@ -24,6 +24,7 @@ import { mergeGreeter, mergeOthers } from '../core/lifeScenes';
 import { joinHuddle, SOROE_DATA, soroeLine, wingMood, wingWarner } from '../core/wingMorning';
 import { collisionOf, occupiedSet, setPathTo } from '../world/sim';
 import { ensureSoroe } from './wingMorning';
+import { noteGreeter } from '../core/lateNights';
 import type { CharId, NpcId } from '../data/characters';
 import type { GameState } from '../core/types';
 
@@ -104,7 +105,7 @@ export function runMerge(): Promise<void> {
         const line = soroeLine(warn.npc, warn.target === 'hero' ? 'warnHero' : 'warn', { target: `{short:${warn.target}}` });
         await G.ui.playStory([{ speaker: warn.npc, text: fillLine(line), expr: 'wary' }]);
       } else {
-        const g = mergeGreeter(s, (n) => friendOf(s, n), (n) => !!lifeOf(s).requests?.[n]);
+        const g = noteGreeter(s) ?? mergeGreeter(s, (n) => friendOf(s, n), (n) => !!lifeOf(s).requests?.[n]);
         if (g) await G.ui.playStory([{ speaker: g.npc, text: fillLine(g.text), expr: 'smile' }]);
       }
     })();

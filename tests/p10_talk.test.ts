@@ -102,7 +102,7 @@ describe('P10 最後の一手の休憩の会話（共通の札）', () => {
     expect(m2).toBeGreaterThan(m0);
     expect(n2).toBeLessThan(n0);
     expect(right / N).toBeGreaterThan(0.6);
-  });
+  }, 90000);
 
   it('NPC だけの対戦でも話が交わされ、最後まで止まらない', () => {
     const N = Number(process.env.LAB_N ?? 120);

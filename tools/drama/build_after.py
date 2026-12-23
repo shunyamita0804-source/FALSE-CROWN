@@ -4,11 +4,13 @@
 import json, re, glob, sys
 WHO = dict(O='npc_02_kanzaki', C='npc_03_kurose', R='npc_04_mido', K='npc_05_shiraishi', M='npc_06_kiryu', D='npc_07_tachibana', E='npc_09_asahina',
            F='npc_10_kujo', S='npc_11_kisaragi', H='npc_15_helena', Y='npc_16_yulia', A='npc_17_allen', L='npc_18_lance', V='npc_19_celine',
-           N='npc_20_marlene', W='npc_24_watt', X='npc_25_rex', Q='npc_26_monica')
+           N='npc_20_marlene', W='npc_24_watt', X='npc_25_rex', Q='npc_26_monica',
+           I='npc_21_noir', B='npc_22_niveal', J='npc_02_julius', T='npc_23_sebastian')
 FACE = {'+': 'smile', '^': 'smirk', '-': 'sad', '!': 'anger', '?': 'surprise', '~': 'wary', '*': 'think'}
 GONE = ('npc_08_dojima', 'npc_12_kuze')  # 今は出ない人
 NAME = dict(レオン='O', ココ='C', リチャード='R', クロエ='K', マイク='M', ダニー='D', エミリー='E', フェリックス='F', ロザリー='S', ヘレナ='H', ユリア='Y', アレン='A',
-            ランス='L', セリーヌ='V', マレーネ='N', ワット='W', レックス='X', モニカ='Q')
+            ランス='L', セリーヌ='V', マレーネ='N', ワット='W', レックス='X', モニカ='Q',
+            ノワール='I', ニヴェール='B', ユリウス='J', セバスチャン='T')
 NAMES = re.compile('|'.join(sorted(NAME, key=len, reverse=True)))
 # 名前は印で書く（tests/npc_names.test.ts）
 def named(x): return NAMES.sub(lambda m: '{short:' + WHO[NAME[m[0]]] + '}', x)
@@ -23,7 +25,7 @@ def parse(t):
     if DAY.search(m[5]): bad.append('日の言葉: ' + t)
     return row
 cur = None
-for fn in sorted(glob.glob('tools/drama/after_[abcd].txt')):
+for fn in sorted(glob.glob('tools/drama/after_[abcde].txt')):
     for l in open(fn, encoding='utf-8'):
         l = l.rstrip('\n')
         if not l: continue

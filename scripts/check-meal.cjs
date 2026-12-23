@@ -12,6 +12,8 @@ const { newPhoneContext } = require('./iphone.cjs');
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const ctx = await newPhoneContext(browser);
   const page = await ctx.newPage();
+  // CAST=人の id をカンマ区切り で、顔ぶれを決める
+  if (process.env.CAST) await page.addInitScript((c) => localStorage.setItem('fc_dev_cast', c), process.env.CAST);
   const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
   const res = []; const check = (n, ok, d = '') => { res.push(!!ok); console.log(`${ok ? 'OK  ' : 'FAIL'} ${n} ${d}`); };
   const shot = async (name) => { if (out) await page.screenshot({ path: `${out}/${name}.png` }); };

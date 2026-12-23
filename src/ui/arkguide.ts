@@ -6,12 +6,13 @@ import { h, button } from "./dom";
 import { ark2RoleCard } from "./games/arkdeduction";
 import { ARK2_ROLE, ARK2_ROLES } from "../matches/ark_deduction";
 import { ARKC_ROLE, ARKC_ROLES, arkcGames, isArkChase } from "../matches/ark_chase";
+import { chaseArt } from "./games/arkchaseart";
 import { arkcRoleCard } from "./games/arkchase";
 
 /** PANDEMIC ARK 新（追いかけっこ版、2026-12-12。2 ゲーム制と部屋の仕掛けは 12-23）の説明。声は無く字幕と図だけ（段階 ID は chase_ で始め、今の ARK の録音と混ぜない） */
 function arkChaseGuide(): VoicedGuide {
   const slot = G.state?.match, two = !slot || !isArkChase(slot.state) || arkcGames(slot.state) > 1;
-  const act = (n: string) => `${import.meta.env.BASE_URL}assets/ui/ark/chase/act_${n}_idle.webp`;
+  const act = (n: string) => chaseArt(`act_${n}_idle`);
   const row = (art: string[], room: string, name: string, text: string) => h("div", { class: "arkc-guide-row" }, h("span", { class: "arkc-gi" }, art.map((n) => h("img", { src: act(n), alt: "" }))), h("b", null, room, name ? h("small", null, name) : null), h("p", null, text));
   /** 1 枚に 3 つまで：操作の絵・見出し・短い文 */
   const points = (...list: [string[], string, string][]) => ({ el: h("div", { class: "arkc-guide-points" }, list.map(([art, head, text]) => row(art, head, "", text))) });

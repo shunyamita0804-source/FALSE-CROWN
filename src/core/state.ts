@@ -1,10 +1,11 @@
 import { newBgSet } from '../story/bgpuzzle';
 import { ALL_IDS, DEFAULT_CAST, NPC_BY_ID, drawCast, setCast, slotRoomOf, type CharId, type NpcId } from '../data/characters';
 import { t } from '../i18n/i18n';
-import { CONFIG, type Difficulty } from '../data/config';
+import { CONFIG, FINAL_DAY, type Difficulty } from '../data/config';
 import { drawLineup } from './lineup';
 import { initFriendship } from './friendship';
 import { applyLeans } from './romance';
+import { applyTwins } from './twins';
 import { applyOldTies } from './wing';
 import { Rng } from './rng';
 import { clockMinutes } from './clock';
@@ -42,9 +43,9 @@ function makeActor(id: CharId): Actor {
  * 新しいゲーム。castMode 'random' なら候補から参加者を抽選する（本番の「はじめから」）。
  * 指定がなければ決まった顔ぶれ（DEFAULT_CAST。テスト・開発者メニュー）。cast で直接指定もできる。
  */
-export function newGame(opts: { gender: 'm' | 'f'; name: string; seed?: number; difficulty?: Difficulty; cast?: readonly string[]; castMode?: 'random' | 'default'; /** まだ解放していない人（抽選から外す。core/castUnlock.ts） */ locked?: readonly string[] }): GameState {
+export function newGame(opts: { gender: 'm' | 'f'; name: string; seed?: number; difficulty?: Difficulty; cast?: readonly string[]; castMode?: 'random' | 'default'; /** まだ解放していない人（抽選から外す。core/castUnlock.ts） */ locked?: readonly string[]; /** 抽選に必ず入れる人（解放したばかりの 2 周目の人） */ must?: readonly string[] }): GameState {
   const seed = opts.seed ?? (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
-  const cast = setCast(opts.cast ?? (opts.castMode === 'random' ? drawCast(seed, opts.locked) : DEFAULT_CAST));
+  const cast = setCast(opts.cast ?? (opts.castMode === 'random' ? drawCast(seed, opts.locked, opts.must) : DEFAULT_CAST));
   const rng = Rng.derive(seed, 'init');
   const actors = Object.fromEntries(ALL_IDS.map((id) => [id, makeActor(id)])) as Record<CharId, Actor>;
   // 初期関係：全員同じ基準値。プレイヤー専用の補正はしない
@@ -90,6 +91,7 @@ export function newGame(opts: { gender: 'm' | 'f'; name: string; seed?: number; 
   };
   applyOldTies(state);
   applyLeans(state);
+  applyTwins(state);
   initFriendship(state);
   return state;
 }
@@ -135,6 +137,12 @@ export function adjustRel(state: GameState, a: CharId, b: CharId, d: Partial<Rel
 export function aliveIds(state: GameState): CharId[] {
   return ALL_IDS.filter((id) => state.actors[id].alive);
 }
+
+/** 決勝（1対1）しか残っていない：もう誰かと組める競技が無いので、協力・同盟の打診を出さない（2026-12-24） */
+export const teamsOver = (state: GameState): boolean => state.day >= FINAL_DAY || (state.day === FINAL_DAY - 1 && !!state.today.mainRanking?.length);
+/** この 2 人は、もう同じ競技で組めない：決勝だけが残っている時と、このあと奈落マッチで 1 対 1 で戦う 2 人（片方が今日で去る） */
+export const noTeam = (state: GameState, a: CharId, b: CharId): boolean => teamsOver(state)
+  || (['house', 'gatherPrison', 'prison'].includes(state.phase) && state.actors[a].house === 'prison' && state.actors[b].house === 'prison' && aliveIds(state).filter((x) => state.actors[x].house === 'prison').length === 2);
 
 export function aliveNpcs(state: GameState): NpcId[] {
   return aliveIds(state).filter((id): id is NpcId => id !== 'hero');
@@ -286,6 +294,13 @@ export function allied(state: GameState, a: CharId, b: CharId, kinds: Deal['kind
     (d) => d.status === 'active' && kinds.includes(d.kind) && ((d.from === a && d.to === b) || (d.from === b && d.to === a)) && d.untilDay >= state.day,
   );
 }
+
+/** その日のクラウン・マッチがまだこれから（朝の自由時間） */
+export const matchAhead = (state: GameState): boolean => state.phase === 'morning' && !state.today.mainRanking?.length;
+
+/** 朝に「明日の競技」と言わない：その日の競技がこれからなら「今日の競技」と言う */
+export const matchDayWord = (state: GameState, text: string): string =>
+  (matchAhead(state) ? text.replace(/明日(の(?:競技|試合|クラウン・マッチ))/g, '今日$1') : text);
 
 /** 2 人の間に有効な緩い約束（「次は協力しよう」）があるか */
 export function pledged(state: GameState, a: CharId, b: CharId): Deal | undefined {

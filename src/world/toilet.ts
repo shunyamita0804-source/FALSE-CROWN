@@ -19,6 +19,8 @@
 import type { CharId } from '../data/characters';
 import type { GameState, Actor } from '../core/types';
 import { ROOMS } from './maps';
+import { lineText } from '../i18n/data';
+import { blockLine } from '../core/washReact';
 import { collisionOf, moveActor, occupiedSet, placeIn, setPathTo, setRouteTo, speedOf } from './sim';
 
 const T = 64;
@@ -142,7 +144,7 @@ export const DOOR_LINE_Y = 286;
 export const LAYER = { inside: 100, door: 150, wall: 200, indicator: 220, common: 300, exit: 500 };
 
 export type CubiclePhase = 'walk' | 'open1' | 'in' | 'close1' | 'use' | 'open2' | 'out' | 'close2';
-export interface CubicleUse { who: CharId; phase: CubiclePhase; t: number; useMs: number; /** 主人公が「出る」を押した（主人公は押すまで中にいる） */ exit?: boolean }
+export interface CubicleUse { who: CharId; phase: CubiclePhase; t: number; useMs: number; /** 主人公が「出る」を押した（主人公は押すまで中にいる） */ exit?: boolean; /** 扉の前をふさがれて待ち始めた時刻と、中から声をかけた印 */ blocked?: number; asked?: boolean; /** 扉の前がふさがっているので、代わりに出る隣のマス */ side?: { x: number; y: number } }
 /** NPC の用事の段階。before：使う前の設備（タオル棚）、basin：使った後の設備（洗面台・返却かご）。basin は寄っている設備の id */
 export interface ToiletVisit { stage: 'before' | 'seek' | 'wait' | 'basin'; t: number; tries: number; basin?: string; washFrom?: number; pre?: boolean }
 /** 手前の前室での順番待ち（room は入りたい男女の中の部屋、since は並んだ時刻、go は入ってよいと決まった時刻） */
@@ -177,6 +179,12 @@ const LINE_MS: Record<FacilityKind, number> = { toilet: 45_000, shower: 75_000 }
 const LINE_GO_MS = 12_000;
 /** 夜のシャワーをあきらめた人が、もう一度向かうまで */
 const SHOWER_RETRY_MS = 40_000;
+/**
+ * 個室の前に人が立っていて出られない時（2026-12-23 本人の依頼）：少し待って中から声をかけ、それでも動かなければ隣のマスへよけて出る。
+ * NPC どうしの時は、声はかけずに同じだけ待ってからよける
+ */
+const BLOCK_ASK_MS = 2500;
+const BLOCK_PASS_MS = 7500;
 /** タオル棚が空くのを待つ長さ */
 const TOWEL_WAIT_MS = 4000;
 
@@ -345,6 +353,31 @@ function along(pts: [number, number][], d: number): [number, number] {
   return pts[pts.length - 1];
 }
 const pathIn = (def: CubicleDef): [number, number][] => [footOf(def.front), ...def.route];
+/** 出る時の経路（逆向きに使う）。扉の前がふさがっていれば、入口の端を通って隣のマスへ */
+function pathOut(def: CubicleDef, u: CubicleUse): [number, number][] {
+  if (!u.side) return pathIn(def);
+  const f = footOf(u.side);
+  const x = Math.max(def.aperture[0] + SIDE_ROOM, Math.min(def.aperture[1] - SIDE_ROOM, f[0]));
+  return [f, [x, def.route[0][1]], [x, def.route[1][1]], ...def.route.slice(2)];
+}
+/** 入口の端から体の幅の半分 */
+const SIDE_ROOM = 36;
+/** 扉の前がふさがっている時に出る隣のマス：立っている人からいちばん離れて通れる側。左右がだめなら斜め下。無ければ null */
+function sideTile(state: GameState, room: string, def: CubicleDef, who: CharId): { x: number; y: number } | null {
+  const grid = collisionOf(state, room);
+  const occ = occupiedSet(state, room, who);
+  const gap = (dx: number) => {
+    const x = footOf({ x: def.front.x + dx, y: def.front.y })[0];
+    return Math.abs(Math.max(def.aperture[0] + SIDE_ROOM, Math.min(def.aperture[1] - SIDE_ROOM, x)) - footOf(def.front)[0]);
+  };
+  const dxs = [-1, 1].sort((a, b) => gap(b) - gap(a));
+  for (const dy of [0, 1]) for (const dx of dxs) {
+    const x = def.front.x + dx;
+    const y = def.front.y + dy;
+    if (grid[y]?.[x] === false && !occ.has(`${x},${y}`)) return { x, y };
+  }
+  return null;
+}
 
 /**
  * 個室の出入りの途中・使用中の人の、絵の上の足元と向き（無ければ null：マスの位置で描く）。
@@ -353,7 +386,7 @@ const pathIn = (def: CubicleDef): [number, number][] => [footOf(def.front), ...d
 export function toiletPose(state: GameState, who: CharId): { x: number; y: number; dir: 'up' | 'down'; moving: boolean; inside: boolean } | null {
   const c = cubicleOf(state, who);
   if (!c || c.use.phase === 'walk' || c.use.phase === 'open1' || c.use.phase === 'close2') return null;
-  const pts = pathIn(c.def);
+  const pts = c.use.phase === 'out' ? pathOut(c.def, c.use) : pathIn(c.def);
   const len = routeLen(pts);
   const el = state.simTime - c.use.t;
   let p: [number, number];
@@ -431,11 +464,25 @@ function tickCubicles(state: GameState): void {
       else if (state.simTime - u.t > NPC_WALK_LIMIT) release(state, k);
       continue;
     }
-    if (a.pos.x !== def.front.x || a.pos.y !== def.front.y || a.step) { release(state, k); continue; }
+    const at = u.side ?? def.front;
+    if (a.pos.x !== at.x || a.pos.y !== at.y || a.step) { release(state, k); continue; }
     const el = state.simTime - u.t;
-    const travel = (routeLen(pathIn(def)) / POSE_SPEED) * 1000;
+    const travel = (routeLen(u.phase === 'out' ? pathOut(def, u) : pathIn(def)) / POSE_SPEED) * 1000;
     const dm = doorMs(room);
     const next = (p: CubiclePhase) => { u.phase = p; u.t = state.simTime; };
+    const front = `${def.front.x},${def.front.y}`;
+    /** 出始める。扉の前がふさがっていれば隣のマスへ（帳簿の上の居場所もそこへ移して、ほかの人が入らないようにする）。出られなければ false */
+    const goOut = (): boolean => {
+      if (!u.side && occupiedSet(state, room, u.who).has(front)) {
+        const side = sideTile(state, room, def, u.who);
+        if (!side) return false;
+        u.side = side;
+        a.pos.x = side.x;
+        a.pos.y = side.y;
+      }
+      next('open2');
+      return true;
+    };
     const hero = u.who === 'hero';
     if (u.phase === 'open1' && el >= dm) next(hero && u.exit ? 'close2' : 'in');
     else if (u.phase === 'in' && el >= travel) next(hero && u.exit ? 'out' : 'close1');
@@ -443,17 +490,29 @@ function tickCubicles(state: GameState): void {
     else if (u.phase === 'use' && hero) {
       // 主人公は「出る」を押すまで中にいる（勝手に出ない）。シャワーの奥にいる時は着替えの位置へ戻ってから
       if (u.exit) {
-        if (!def.shower) next('open2');
+        if (!def.shower) goOut();
         else {
           const { stand, walk, back } = showerTimes(def, u.useMs);
-          if (el < stand || el >= back + walk) next('open2');
+          if (el < stand || el >= back + walk) goOut();
           else if (el < stand + walk) u.t = state.simTime - (back + walk - (el - stand));
           else if (el < back) u.t = state.simTime - back;
         }
       }
     }
-    // 扉の前に誰か立っている間は出てこない（中にこもった人は扉の前のマスをふさがないので、主人公がノックしに立てる。2026-12-06）
-    else if (u.phase === 'use' && el >= u.useMs) { if (!occupiedSet(state, room, u.who).has(`${def.front.x},${def.front.y}`)) next('open2'); }
+    // 扉の前に誰か立っている間は、すぐには出てこない（中にこもった人は扉の前のマスをふさがないので、主人公がノックしに立てる。2026-12-06）。
+    // 主人公がふさいでいれば中から声をかけ、動かなければ隣へよけて出る（2026-12-23 本人）
+    else if (u.phase === 'use' && el >= u.useMs) {
+      if (!occupiedSet(state, room, u.who).has(front)) { u.blocked = undefined; goOut(); continue; }
+      u.blocked ??= state.simTime;
+      const wait = state.simTime - u.blocked;
+      const h = state.actors.hero;
+      const byHero = h.pos.room === room && !h.step && h.pos.x === def.front.x && h.pos.y === def.front.y;
+      if (byHero && !u.asked && wait >= BLOCK_ASK_MS) {
+        u.asked = true;
+        a.bubble = { text: lineText(blockLine(u.who, 'ask')), until: state.simTime + 3200, door: true };
+      }
+      if (wait >= BLOCK_PASS_MS && goOut() && u.asked) a.bubble = { text: lineText(blockLine(u.who, 'pass')), until: state.simTime + 2400, door: true };
+    }
     else if (u.phase === 'open2' && el >= dm) next('out');
     else if (u.phase === 'out' && el >= travel) { a.pos.dir = 'down'; next('close2'); }
     else if (u.phase === 'close2' && el >= dm) {

@@ -17,7 +17,7 @@ import opening from '../src/data/opening.json';
 import lifeScenes from '../src/data/life_scenes.json';
 
 // 恋人になれない人（色恋 0・既婚）。三角関係の会話イベントは起きないので書かない（scripts/persona/sheet.py の NO_DATE と同じ）
-const NO_DATE = new Set(['npc_02_kanzaki', 'npc_09_asahina', 'npc_15_helena', 'npc_20_marlene', 'npc_07_tachibana']);
+const NO_DATE = new Set(['npc_02_kanzaki', 'npc_09_asahina', 'npc_15_helena', 'npc_20_marlene', 'npc_07_tachibana', 'npc_02_julius', 'npc_21_noir', 'npc_22_niveal', 'npc_23_sebastian']);
 
 type Ev = { tone?: Record<string, unknown>; lines?: Record<string, Record<string, unknown>> };
 const has = (npc: string, ns: 'after' | 'talk' | 'job' | 'trouble', key: string) => PERSONA[npc]?.[ns]?.[key] !== undefined;

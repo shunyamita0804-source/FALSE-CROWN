@@ -103,6 +103,8 @@ describe('返し方の受け取り方', () => {
       npc_11_kisaragi: 'oxxxxoxox', npc_15_helena: 'xoxoxooxo', npc_16_yulia: 'oxooxxooo', npc_17_allen: 'oxoooxooo',
       npc_18_lance: 'xoxxoxxxx', npc_19_celine: 'xoxxxoxxx', npc_20_marlene: 'oxooxxooo', npc_24_watt: 'xoxxxoxxx',
       npc_25_rex: 'xooooxoxo', npc_26_monica: 'oxxoxoxox',
+      // 2 周目の 4 人（2026-12-23）。双子は性格の値が同じ
+      npc_02_julius: 'xoxoxooxo', npc_21_noir: 'oooxooooo', npc_22_niveal: 'oooxooooo', npc_23_sebastian: 'ooxxxoxox',
     });
   });
   it('誰にでも同じ返しが効くわけではない（乗る・流す・探るのどれも、喜ぶ人と喜ばない人がいる）', () => {
@@ -138,7 +140,7 @@ describe('台詞', () => {
     for (const id of POOL_IDS) for (const f of REST_FAMILIES) expect(PERSONA_POOLS[id]?.[f]?.length, `${id} ${f}`).toBeTruthy();
   });
   it('差し込みは {text}・{name}・{nameS} だけ。呼び捨ての人は {name}、ほかは {nameS}。さんの二重・漏れがない', () => {
-    const plain = new Set(['npc_06_kiryu', 'npc_07_tachibana', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance', 'npc_25_rex']);
+    const plain = new Set(['npc_06_kiryu', 'npc_07_tachibana', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance', 'npc_25_rex', 'npc_23_sebastian']);
     for (const id of POOL_IDS) for (const f of REST_FAMILIES) for (const line of PERSONA_POOLS[id][f]) {
       for (const v of line.match(/\{\w+\}/g) ?? []) expect(['{text}', '{name}', '{nameS}'], `${id} ${f}: ${line}`).toContain(v);
       expect(line).not.toMatch(/\{nameS\}さん/);
@@ -148,7 +150,7 @@ describe('台詞', () => {
     }
   });
   it('一人称が人と合っている（俺の人・僕の人・わたしの人・モニカ）', () => {
-    const ore = new Set(['npc_06_kiryu', 'npc_07_tachibana', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance', 'npc_25_rex']);
+    const ore = new Set(['npc_06_kiryu', 'npc_07_tachibana', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance', 'npc_25_rex', 'npc_23_sebastian']);
     for (const id of POOL_IDS) for (const f of REST_FAMILIES) for (const line of PERSONA_POOLS[id][f]) {
       if (!ore.has(id)) expect(line, `${id} ${f}`).not.toMatch(/俺/);
       if (ore.has(id)) expect(line, `${id} ${f}`).not.toMatch(/(^|[^わ])私|僕/);

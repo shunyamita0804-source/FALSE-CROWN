@@ -15,11 +15,10 @@ setStorage({ getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => void mem.set
 
 // 2026-12-23 本人「本編に組み込みと開発メニューから遊べるように」：DAY8 クラウン・パーク（docs/park.md）。ワード・ファントムと入れ替え
 describe('DAY8 の本編入り', () => {
-  it('新しい大会の DAY8 は 5 人のクラウン・パーク。上限は DAY8 の夜', () => {
+  it('新しい大会の DAY8 は 5 人のクラウン・パーク。遊べる日の上限は無い', () => {
     for (let n = 1; n <= 10; n++) expect(mainOf(useNewDay1(freshState(n)), 8)).toBe('park');
-    expect(PLAY_LIMIT_LAST_DAY).toBe(8);
-    expect(stopsAfter(7)).toBe(false);
-    expect(stopsAfter(8)).toBe(true);
+    expect(PLAY_LIMIT_LAST_DAY).toBeNull();
+    for (let d = 1; d <= 11; d++) expect(stopsAfter(d)).toBe(false);
   });
   it('DAY7 の消灯で止まった既存セーブは、まだ始まっていない DAY8 だけ差し替わる', () => {
     const g = useNewDay1(freshState(14));

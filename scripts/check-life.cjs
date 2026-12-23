@@ -111,6 +111,9 @@ const { newPhoneContext } = require('./iphone.cjs');
   await W(1200);
   const in7 = await page.evaluate(() => window.__fc.G.state.actors.hero.pos.room);
   check('その後で部屋へ入る', /^bedroom_/.test(in7), in7);
+  // 部屋の中は歩ける。主に話しかけると夜の話（2026-12-23）
+  await tapStory();
+  await page.evaluate((id) => window.__fc.G.interact({ kind: 'npc', id }), V); await W(700);
   await tapStory();
   await W(300);
   await shot('life_10_night_choice');

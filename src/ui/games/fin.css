@@ -30,6 +30,7 @@
 .fn-say.l { left: 24px; } .fn-say.l::before { left: 26px; }
 .fn-say.r { right: 88px; } .fn-say.r::before { right: 20px; }
 .fn-say.on { opacity: 1; transform: none; }
+.won .fn-say { max-width: 440px; } .won .fn-say.r { max-width: 380px; } /* 勝者の場面の題（中央 510〜970px）にかからない幅 */
 /* 絵の板のボタン */
 .fn-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 72px; padding: 0 12px; border: 20px solid transparent; border-width: 14px 20px; background: none; color: #fff3d6; font-family: var(--serif); font-size: 27px; letter-spacing: 0; white-space: nowrap; box-sizing: border-box; }
 .fn-btn > span { display: inline-flex; align-items: center; gap: 8px; transform: translateY(-1.4%); text-shadow: 0 2px 3px rgba(0, 0, 0, 0.55); }
@@ -59,7 +60,7 @@
 .fn-lot-b, .fn-lot-f { position: absolute; inset: 0; border-radius: 16px; border: 4px solid #d5ad54; backface-visibility: hidden; -webkit-backface-visibility: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 14px 30px rgba(0, 0, 0, 0.7), inset 0 0 0 3px #0a0d1c, inset 0 0 0 5px rgba(213, 173, 84, 0.6); }
 .fn-lot-b { background: radial-gradient(circle at 50% 45%, #7a1526, #35060f); } .fn-lot-b img { width: 150px; }
 .fn-lot-f { background: radial-gradient(circle at 50% 35%, #26366e, #0a1024 75%); transform: rotateY(180deg); gap: 10px; }
-.fn-lot-f small { font-size: 24px; color: #e8c777; } .fn-lot-f img { width: 164px; } .fn-lot-f b { font-family: var(--serif); font-size: 25px; text-align: center; line-height: 1.25; padding: 0 8px; }
+.fn-lot-f small { font-size: 24px; color: #e8c777; } .fn-lot-f img { width: 164px; } .fn-lot-f b { font-family: var(--serif); font-size: 22px; text-align: center; line-height: 1.25; white-space: nowrap; }
 .fn-veil { position: absolute; inset: -60px -400px; background: radial-gradient(ellipse at 50% 45%, rgba(4, 6, 16, 0.72), rgba(4, 6, 16, 0.92)); }
 .fn-in-em { position: absolute; left: 50%; top: 62px; width: 210px; transform: translateX(-50%); }
 .fn-in-name { position: absolute; left: 50%; top: 270px; transform: translateX(-50%); text-align: center; white-space: nowrap; font-family: var(--serif); }

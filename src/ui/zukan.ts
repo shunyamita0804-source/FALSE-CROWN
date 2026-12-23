@@ -102,6 +102,17 @@ export function zukanScreen(open?: NpcId): Promise<void> {
         return h('div', { class: 'zk-list' }, total, h('div', { class: 'zk-grid' }, cards.length % 9 ? [...cards, go] : cards));
       }
       const second = ZUKAN_SECOND.map((x) => {
+        // 優勝して解放した人（2026-12-23）：1 ページ目の人と同じカード。押すとその人の画面
+        if (!isCastLocked(x.npc)) {
+          const es = zukanEntries(x.npc);
+          const c = es.filter((e) => seen.has(e.key)).length;
+          return h('div', { class: 'zk-sec' },
+            h('button', { type: 'button', class: `zk-card${es.length > 0 && c === es.length ? ' full' : ''}`, 'data-npc': x.npc, onclick: () => { Sound.se('open'); who = x.npc; expr = 0; wear = 0; render(); } },
+              h('span', { class: 'zk-art', style: `background-image:url("${portraitUrl(x.npc, 'normal')}")` }),
+              h('span', { class: 'zk-count' }, es.length > 0 && c === es.length ? '♛ ' : '', `${c}/${es.length}`),
+              h('span', { class: 'zk-name' }, NPC_BY_ID[x.npc].short)),
+            h('div', { class: 'zk-unlock', 'data-unlock': x.unlock }, h('span', { class: 'zk-unlock-h' }, t('zk.unlockedHead')), t(`zk.unlock.${x.unlock}`)));
+        }
         const sil = assetUrl(`ui/zukan/sil_${x.sil}`);
         return h('div', { class: 'zk-sec' },
           h('button', { type: 'button', class: 'zk-card secret', 'data-second': x.id, onclick: () => { Sound.se('back'); toast(t(`zk.unlock.${x.unlock}`).replace('\n', ''), 'info', 2800); } },

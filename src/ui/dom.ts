@@ -157,7 +157,10 @@ export function openLayer(el: HTMLElement, opts: Partial<Omit<Layer, 'el'>> = {}
   // 暗転したまま画面を開くと、真っ暗で何も押せなくなる。操作を求める画面を開く時は、必ず暗転を解く
   if (layer.modal && document.getElementById('fade')?.classList.contains('on')) void fade(false, 200);
   // 後ろの画面（競技の画面・会場の相談の画面）は、上に重ねている画面（sticky）の下に入れる。問いかけなどの窓は今まで通り一番上
-  const keep = BACK_SCREENS.has(layer.name) ? layers.findIndex((l) => l.sticky) : -1;
+  // 競技の始まりにルールを開くと、後から出る HUD や丸いボタンがルールの上に重なって先へ進めなくなる（アーク、2026-12-24 通し点検）。
+  // 競技の画面と、操作を求めない表示（modal: false）は、開いているルールの下に入れる
+  const back = BACK_SCREENS.has(layer.name);
+  const keep = back || !layer.modal ? layers.findIndex((l) => (back && l.sticky) || l.name === 'tutorial') : -1;
   if (keep >= 0) {
     stage.insertBefore(el, layers[keep].el);
     layers.splice(keep, 0, layer);
@@ -196,6 +199,15 @@ export function anyModal(): boolean {
 
 export function clockPaused(): boolean {
   return layers.some((l) => l.pausesClock);
+}
+
+/** 会話（bases のどれか）と、その上に続けて重なった窓（names）。上に別の画面が開いていても、下に残っている物を手前から順に返す */
+export function buriedStack(bases: readonly string[], names: readonly string[]): Layer[] {
+  const i = layers.findIndex((l) => bases.includes(l.name));
+  if (i < 0) return [];
+  let j = i;
+  while (j + 1 < layers.length && names.includes(layers[j + 1].name)) j++;
+  return layers.slice(i, j + 1).reverse();
 }
 
 export function layerNames(): string[] {
@@ -300,6 +312,11 @@ export function toast(text: string, kind: 'info' | 'good' | 'bad' = 'info', ms =
     t.classList.remove('show');
     setTimeout(() => t.remove(), 300);
   }, ms);
+}
+
+/** 出ているお知らせを今すぐ片付ける（「卓へお進みください」が、始まった競技の窓の上に残っていた） */
+export function clearToasts(): void {
+  document.getElementById('toasts')?.replaceChildren();
 }
 
 /** 確認ダイアログ */

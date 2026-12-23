@@ -37,6 +37,7 @@ import { nightEventHolding } from './nightEvents';
 import { assemble, castReady, release } from './stage';
 import { tvHolding } from './tvshow';
 import { washHolding } from './washEvents';
+import { lateReserved } from '../core/lateNights';
 import { zukanSee } from './zukan';
 
 /** 主人公がこれだけ近づくと始まる（マス） */
@@ -161,7 +162,8 @@ function stageTick(s: GameState, dt: number): void {
   if (d.visit || s.simTime - (d.endAt ?? -1e12) < DRAMA.gap) return;
   const st = todaysDrama(s);
   const sc = st && dramaById(st.id);
-  if (!st || !sc || st.done || !hourOk(s, sc)) { if (held.size) letGo(s); return; }
+  // 残り4人以下で、相手との1対1の場面（app/lateNights.ts）が近い間は、別の部屋で待たせない
+  if (!st || !sc || st.done || !hourOk(s, sc) || lateReserved(s, clockMinutes(s))) { if (held.size) letGo(s); return; }
   const ids = stageOf(sc, st.vars);
   // 扉ごしに話す人（付きまとわれている人）は、自分の個室にいる
   let spot: { x: number; y: number } | undefined;

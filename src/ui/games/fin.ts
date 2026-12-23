@@ -145,6 +145,7 @@ class Shell implements Host {
       this.key = key;
       this.seq?.kill();
       this.says.forEach((e) => e.classList.remove('on'));
+      this.box.classList.remove('won');
       this.root.dataset.phase = v.phase;
       this.root.dataset.game = v.order[v.idx];
       if (prev) this.curtain();
@@ -250,6 +251,7 @@ class Shell implements Host {
   // ---- その競技の勝者 ----
   private won(v: FinView): void {
     this.hall();
+    this.box.classList.add('won'); // 題が上の真ん中に出る場面。吹き出しを左右の人の幅に収める
     const last = v.results[v.results.length - 1], w = last.winner, need = v.only ? 1 : FIN_NEED, over = Math.max(...v.wins) >= need;
     const before: [number, number] = [...v.wins]; before[w]--;
     this.wins(before);

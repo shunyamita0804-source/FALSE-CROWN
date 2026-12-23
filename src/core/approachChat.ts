@@ -13,7 +13,7 @@
  */
 import DATA from '../data/approach_talk.json';
 import HIDDEN_JSON from '../data/npc_hidden.json';
-import { NPC_BY_ID, fillNames, type CharId, type NpcId } from '../data/characters';
+import { NPC_BY_ID, fillNames, twinOf, type CharId, type NpcId } from '../data/characters';
 import { CLOCK, clockMinutes } from './clock';
 import { FRIEND, friendOf, isTrueAlly } from './friendship';
 import { hallWaiting } from './hallwait';
@@ -21,6 +21,7 @@ import { lifeOf } from './life';
 import { mainOf } from './lineup';
 import { Rng } from './rng';
 import { aliveIds, allied, rel, shortName } from './state';
+import { twinGap } from './twins';
 import type { GameState, Info } from './types';
 import { MATCHES } from '../matches/registry';
 import { isWashRoom } from '../world/toilet';
@@ -345,6 +346,8 @@ export function pickTopic(s: GameState, npc: NpcId, dry = false): ChatPick | nul
     if (w.late !== undefined && w.late !== s.day >= 4) return false;
     if (w.minDay && s.day < w.minDay) return false;
     if (w.with && !s.actors[w.with as CharId]?.alive) return false;
+    // 双子がそばにいる話は、2 人が同じ棟にいる間だけ
+    if (w.with && twinOf(npc) === w.with && twinGap(s)) return false;
     return tierOk(s, npc, tp.tier);
   };
   const ofKind = (k: Kind) => all.filter((tp) => tp.kind === k && fits(tp));
@@ -446,7 +449,7 @@ export function fillChat(text: string, vars: Record<string, string>): string {
 }
 
 /** その人の一人称（台詞の点検用） */
-export const firstPerson = (npc: NpcId): string => (['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance', 'npc_25_rex'].includes(npc) ? '俺' : npc === 'npc_19_celine' ? 'わたし' : npc === 'npc_24_watt' ? '僕' : '私');
+export const firstPerson = (npc: NpcId): string => (['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance', 'npc_25_rex', 'npc_23_sebastian'].includes(npc) ? '俺' : npc === 'npc_19_celine' ? 'わたし' : npc === 'npc_24_watt' ? '僕' : '私');
 
 /** 話題が開くまでの残り（点検・開発者メニュー用）：その人の話題の数と、使った数 */
 export function topicStock(s: GameState, npc: NpcId): { total: number; used: number } {

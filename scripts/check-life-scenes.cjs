@@ -24,6 +24,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   for (const n of ['断る', '会話を終える', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await W(300); } }
   await page.evaluate(({ DA, MI, FE }) => {
     const { G, sim } = window.__fc; const s = G.state; s.phaseLeft = 1e9;
+    s.drama = { queue: [], count: {}, log: [], victims: [], clues: [], proof: 0, endAt: 1e15 }; // 揉め事の場面（くじ引き）が、同じ部屋で先に始まらないように
     s.day = 2; s.phase = 'house'; s.flags['tour:living'] = s.flags['tour:prison'] = true;
     for (const a of Object.values(s.actors)) { a.goal = undefined; a.path = []; a.route = []; a.step = undefined; a.busyUntil = 1e15; a.nextThink = 1e15; a.talkCd = { hero: 1e15 }; if (a.id !== 'hero') { a.alive = true; a.house = 'living'; } }
     sim.standAll(s);

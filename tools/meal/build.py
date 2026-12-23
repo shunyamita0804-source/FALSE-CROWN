@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """食事の出来事の台本（scenes_*.txt・lines.txt・solo.txt）→ src/data/meal_scenes.json
 
-scenes：@人 / # 場面の名前 [w=living|prison] [t=am|pm] [d=この日から] / N 地の文 / L 相手の台詞|表情 /
+scenes：@人 / # 場面の名前 [w=living|prison] [t=am|pm] [d=この日から] [a=この人が同じ食卓にいない時だけ（脱落した後も出さない）] / N 地の文 / L 相手の台詞|表情 /
         ? 選択肢|友好度 / > その返事|表情 / ~ 次の食事の後、最初に話しかけた時の一言|表情
 lines ：share＝おかずを分ける、quiet＝静かに食べる、good/bad＝その日の結果、warm/cold＝同じ卓の 2 人目の一言
 """
@@ -31,7 +31,7 @@ for f in sorted(glob.glob(os.path.join(here, 'scenes_*.txt'))):
             sc = {'id': sid, 'pre': [], 'options': []}
             for x in kv:
                 a, b = x.split('=')
-                sc[{'w': 'wing', 't': 'time', 'd': 'minDay'}[a]] = int(b) if a == 'd' else b
+                sc[{'w': 'wing', 't': 'time', 'd': 'minDay', 'a': 'absent'}[a]] = int(b) if a == 'd' else b
             who['scenes'].append(sc)
         elif k == 'N':
             sc['pre'].append([r])

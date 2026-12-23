@@ -8,6 +8,8 @@
   "abyss.bottom": "Last place",
   "abyss.even": "Tied",
   "abyss.evenNote": "The tied players will settle it",
+  "abyss.split": "Tied on points: placed by the next criterion",
+  "abyss.splitTime": "Tied on points: placed by correct answers, then faster time",
   "abyss.pts": "{n} pts",
   "abyss.stones": "{n} stones"
 }

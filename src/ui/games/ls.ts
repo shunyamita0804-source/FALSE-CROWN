@@ -40,6 +40,10 @@ export const LS_BAG_COLORS: Record<string, [string, string]> = {
   npc_24_watt: ['#3e5a86', '#f2a6bc'],
   npc_25_rex: ['#1c1c20', '#e6c45a'],
   npc_26_monica: ['#24242a', '#a8d4b8'],
+  npc_21_noir: ['#1c1a22', '#a9c8e0'],
+  npc_22_niveal: ['#f0eef2', '#a9c8e0'],
+  npc_02_julius: ['#2b2f38', '#b9bcc4'],
+  npc_23_sebastian: ['#22304e', '#b8323a'],
 };
 
 const ROOM_KEYS: Record<LsDest, string> = { water: 'ls.room.water', food: 'ls.room.food', supply: 'ls.room.supply', info: 'ls.room.info', stay: 'ls.room.stay' };
@@ -345,7 +349,7 @@ function chatScreen(v: LsView, o: LsBoardOpts): HTMLElement {
     ...cmdBtns(o),
     o.close ? button('×', () => o.close!(), { small: true, kind: 'ghost', cls: 'ls-x' }) : null);
   // 12-14 本人：アップ絵は無しにして、チャットを横長に
-  const log = h('div', { class: 'ls-c-log', onclick: () => o.fullChat?.() }, ...chat.slice(-14).map((l) => chatLine(v, l, o)));
+  const log = h('div', { class: 'ls-c-log', onclick: () => { if (!o.fullChat) return; Sound.se('select'); o.fullChat(); } }, ...chat.slice(-14).map((l) => chatLine(v, l, o)));
   const side = h('div', { class: 'ls-c-side' });
   if (o.choices) {
     side.append(h('div', { class: 'ls-c-ask' }, o.choices.ask));

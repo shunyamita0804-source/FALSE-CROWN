@@ -87,11 +87,15 @@ export function callName(s: GameState, speaker: CharId, target: CharId): string 
   const base = target === 'hero' ? s.hero.name : `{short:${target}}`;
   const g = genderOf(s, target);
   switch (speaker) {
+    // ランスは競技中の短い一言だけ呼び捨て。生活の場面と合コンは、もとからちゃん・くん
     case 'npc_18_lance': return base + (g === 'f' ? 'ちゃん' : 'くん');
     case 'npc_19_celine': return base + (g === 'm' ? 'くん' : '');
     case 'npc_26_monica': return base + (g === 'm' ? 'くん' : 'ちゃん');
     case 'npc_20_marlene': return base + (ageOf(s, target) < 36 ? (g === 'f' ? 'ちゃん' : 'くん') : 'さん');
-    case 'npc_03_kurose': case 'npc_05_shiraishi': case 'npc_06_kiryu': case 'npc_09_asahina': case 'npc_02_kanzaki': case 'npc_24_watt': return base + 'さん';
+    case 'npc_03_kurose': case 'npc_05_shiraishi': case 'npc_09_asahina': case 'npc_02_kanzaki': case 'npc_24_watt': case 'npc_02_julius': return base + 'さん';
+    // 双子どうしは「お姉様」と呼び捨て、ほかの人には「さん」
+    case 'npc_21_noir': return target === 'npc_22_niveal' ? base : base + 'さん';
+    case 'npc_22_niveal': return target === 'npc_21_noir' ? 'お姉様' : base + 'さん';
     default: return base;
   }
 }

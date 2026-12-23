@@ -1658,8 +1658,12 @@ function wearCoat(s: LsState, id: CharId, coat: 'coat1' | 'coat2') {
   const was = p.wear ?? 0;
   p.bag[coat]--;
   // 備品室の中で見つけてすぐ着た：卓には出さないが、着ているのは戻れば全員に見える
-  const inRoom = s.phase === 'rooms' && !p.out && p.got[coat] > 0;
+  // 報告の間（公開の前）に着た時も同じ：申告した数から着た分を引く（着ただけで「卓に出せなかった」と嘘つき扱いになっていた。2026-12-24）
+  // ただし、申告しなかった上着を着た時は隠し持ちのまま（下で known を見る）
+  const declared = s.phase === 'declare' && p.got[coat] > 0 && (!p.decl || (p.decl[coat] ?? 0) > 0);
+  const inRoom = (s.phase === 'rooms' && !p.out && p.got[coat] > 0) || declared;
   if (inRoom) p.got[coat]--;
+  if (declared && p.decl) p.decl[coat] = (p.decl[coat] ?? 0) - 1;
   const known = inRoom || p.known[coat] > 0;
   if (!inRoom && p.known[coat] > 0) p.known[coat]--;
   p.wear = coat === 'coat2' ? 2 : 1;
