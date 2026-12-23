@@ -20,7 +20,7 @@ import { Rng } from './rng';
 import { addFriend, addRespect, friendOf, pieceGiftGain } from './friendship';
 import { heroHonestNpc, rivalDay } from './rival';
 import { DATING, clashFor, dateAskFor, datingDaily, datingStore, endDating, isDevoted, startDating } from './dating';
-import { addInfo, adjustRel, aliveNpcs, allied, learn, pledged, rel, shortName, transfer, markTell } from './state';
+import { addInfo, adjustRel, aliveNpcs, allied, learn, matchAhead, pledged, rel, shortName, transfer, markTell } from './state';
 import { LIFE, canGift, giveItem, lifeFriend, lifeOf, tasteOf } from './life';
 import { makePledge } from './aftermath';
 import { allianceOf, alliances } from './bonds';
@@ -168,10 +168,17 @@ export function errandLine(key: string, npc: CharId): string {
   return typeof v === 'string' ? v : toneOf(v as Row, npc);
 }
 
+/**
+ * 出来事の台詞は、夜に翌日の相談をする前提で「明日」と書いてある。朝に持ちかける時は今日の競技の話なので「今日」と言う
+ * （「明日の朝」「明日も」「明日から」と、貸した物を返す話はそのまま）
+ */
+const dayWord = (s: GameState, text: string): string =>
+  (matchAhead(s) && !text.includes('返す') ? text.replace(/明日(?!の朝|も|から)/g, '今日') : text);
+
 /** {target} などを名前に置き換える */
 export function fillTalk(s: GameState, text: string, p: Partial<TalkPlan> & { speaker?: CharId; a?: CharId; b?: CharId; foes?: string }): string {
   const nm = (id?: CharId) => (id ? (id === 'hero' ? s.hero.name : shortName(s, id)) : '');
-  return heroAlt(text)
+  return heroAlt(dayWord(s, text))
     .replace(/\{target\}/g, nm(p.target)).replace(/\{target2\}/g, nm(p.target2)).replace(/\{third\}/g, nm(p.third))
     .replace(/\{teller\}/g, nm(p.teller)).replace(/\{speaker\}/g, nm(p.speaker ?? p.npc)).replace(/\{a\}/g, nm(p.a)).replace(/\{b\}/g, nm(p.b))
     .replace(/\{foes\}/g, p.foes ?? '');
@@ -545,7 +552,14 @@ export function applyTalk(s: GameState, p: TalkPlan, choice: string): TalkResult
   const out: TalkResult = { lines: [], notes: [] };
   const reply = (key: string, e = 'normal') => { for (const t of evLines(p.id, n, key)) out.lines.push(say(n, fillTalk(s, t, p), e)); };
   const friend = (d: number, who: NpcId = n) => lifeFriend(s, who, d, `talk:${p.id}:${p.day}:${who}`);
-  const pledge = (who: NpcId, note: string) => { if (!pledged(s, 'hero', who)) makePledge(s, 'hero', who, note); out.notes.push(`pledge:${who}`); };
+  const pledge = (who: NpcId, note: string) => {
+    if (!pledged(s, 'hero', who)) {
+      const d = makePledge(s, 'hero', who, note);
+      // 朝に交わした約束は、その日の競技から効く
+      if (matchAhead(s)) { d.startsDay = s.day; d.untilDay = s.day + 1; }
+    }
+    out.notes.push(`pledge:${who}`);
+  };
   const tg = p.target as NpcId | undefined;
   // 次に話しかけた時の最初の一言（core/afterEvents.ts）
   noteTalkOutcome(s, n, p.id, choice);

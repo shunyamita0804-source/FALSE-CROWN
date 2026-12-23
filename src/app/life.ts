@@ -21,7 +21,7 @@ import { choose, fade, toast } from '../ui/dom';
 import { fridgeWindow, hasFridgeArt, itemIcon } from '../ui/fridge';
 import { fridgeView } from '../world/furniture';
 import { NPC_BY_ID, fillNames, type NpcId } from '../data/characters';
-import { shortName } from '../core/state';
+import { matchDayWord, shortName } from '../core/state';
 import { notify } from '../core/bonds';
 import { actorsIn, placeIn } from '../world/sim';
 import { freezeCast, inCubicle, justEntered } from '../world/presence';
@@ -44,7 +44,8 @@ import {
 type Line = { s: string; t: string; e?: string };
 
 export const fillLine = (str: string): string => {
-  const out = fillNames(lineText(str)).replace(/\{player\}/g, G.state?.hero.name ?? '');
+  const raw = fillNames(lineText(str)).replace(/\{player\}/g, G.state?.hero.name ?? '');
+  const out = G.state ? matchDayWord(G.state, raw) : raw;
   noteSource(out, str);
   return out;
 };

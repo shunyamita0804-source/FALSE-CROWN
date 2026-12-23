@@ -7,9 +7,12 @@ import { shortName } from '../core/state';
 import type { NpcId } from '../data/characters';
 import { mealBeat, settleMeal, soloMeal, type MealBeat, type MealLine } from '../core/mealScene';
 
+/** 台詞の {you} は主人公の名前（「{you}さん」のように、さんは台詞の側に書く） */
+const callYou = (text: string) => text.replaceAll('{you}', '{player}');
+
 /** 表情の無い行は地の文 */
 const story = (npc: NpcId, name: string, ls: readonly MealLine[]): StoryLine[] =>
-  ls.map(([text, expr]) => (expr ? { speaker: npc, text: fillLine(text), expr } : { speaker: 'narrator', text: fillLine(text.replaceAll('{name}', name)) }));
+  ls.map(([text, expr]) => (expr ? { speaker: npc, text: fillLine(callYou(text)), expr } : { speaker: 'narrator', text: fillLine(text.replaceAll('{name}', name)) }));
 
 /** 一緒に食べた人との短い出来事を 1 つ */
 export async function mealScene(at: NpcId[]): Promise<void> {
@@ -18,7 +21,7 @@ export async function mealScene(at: NpcId[]): Promise<void> {
   const beat = mealBeat(s, at);
   if (!beat) return;
   const name = shortName(s, beat.npc);
-  const chime: StoryLine[] = beat.chime ? [{ speaker: beat.chime.npc, text: fillLine(beat.chime.line[0]), expr: beat.chime.line[1] }] : [];
+  const chime: StoryLine[] = beat.chime ? [{ speaker: beat.chime.npc, text: fillLine(callYou(beat.chime.line[0])), expr: beat.chime.line[1] }] : [];
   if (!beat.scene) {
     await G.ui.playStory([...smallLines(beat, name), ...chime]);
     settleMeal(s, beat, null);
