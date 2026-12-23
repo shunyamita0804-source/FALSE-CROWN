@@ -31,17 +31,22 @@ export function subSentences(text: string): string[] {
   if (cur.trim()) out.push(cur.trim());
   return out.length ? out : [text];
 }
-/** 声の進み k（0〜1）で、いま読んでいる文（文字数の割合で区切る） */
-export function sentenceAt(text: string, k: number): string {
-  const parts = subSentences(text);
-  if (parts.length < 2) return parts[0] ?? text;
-  const lens = parts.map((p) => plain(p).length);
-  const total = lens.reduce((a, b) => a + b, 0) || 1;
-  const at = Math.max(0, Math.min(1, k)) * total;
+/** 声の無い文を読む時間の目安（ミリ秒）。短い文がすぐ消えないように、1 文ごとに読み始めの間を足す */
+export const readSentenceMs = (one: string): number => 800 + plain(one).length * 130;
+/** 声が無い時の、文ごとの始まり（0〜1）。読む時間の割合で分ける */
+export function readStarts(text: string): number[] {
+  const ms = subSentences(text).map(readSentenceMs);
+  const total = ms.reduce((a, b) => a + b, 0) || 1;
   let sum = 0;
-  for (let i = 0; i < parts.length; i++) {
-    sum += lens[i];
-    if (at < sum) return parts[i];
-  }
-  return parts[parts.length - 1];
+  return ms.map((m) => { const at = sum / total; sum += m; return at; });
+}
+/**
+ * 進み k（0〜1）で、いま出す文。starts は文ごとの始まり（0〜1）。声がある時は、声のファイルで実際に文が始まる所（audio/voiceCue.ts）を渡す。
+ * 省くと読む時間の割合（2026-12-22 本人「1つ目の文から2つ目の文への切り替わりがとても早い」。前は文字数の割合だけで、声より先に替わっていた）
+ */
+export function sentenceAt(text: string, k: number, starts: number[] = readStarts(text)): string {
+  const parts = subSentences(text);
+  let i = 0;
+  while (i + 1 < parts.length && k >= (starts[i + 1] ?? 2)) i++;
+  return parts[i] ?? text;
 }
