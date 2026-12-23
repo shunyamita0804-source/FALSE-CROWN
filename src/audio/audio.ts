@@ -187,6 +187,10 @@ export const SE = {
   tbxRoleS: ['tbx_role_s'],
   tbxDeclare: ['tbx_declare'],
   tbxBusted: ['tbx_busted'],
+  // 鍵の受け渡しの演出（2026-12-23）：鍵が真ん中で止まる・大事な受け渡しの溜め・受け取った顔が出る
+  tbxHold: ['tbx_hold'],
+  tbxHoldLong: ['tbx_hold_long'],
+  tbxFace: ['tbx_face'],
   // 環境音（Sound.amb で繰り返し鳴らす）：建物の外の風・変電室のうなり
   lsAmbWind: ['ls_amb_wind'],
   lsAmbHum: ['ls_amb_hum'],
