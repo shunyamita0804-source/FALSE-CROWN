@@ -1,42 +1,6 @@
 {
   "endings": [
     {
-      "id": "E_BAD",
-      "title": "敗者",
-      "conditionKey": "eliminated",
-      "lines": [
-        "扉が閉じる。大会の音が遠ざかっていく。",
-        "王冠には届かなかった。それでも、ここで交わした駆け引きは確かに自分のものだ。"
-      ]
-    },
-    {
-      "id": "E_WIN",
-      "title": "王者",
-      "conditionKey": "champion",
-      "lines": [
-        "オブザーバーが王冠を差し出す。",
-        "十一日間の戦いを制した。賞金と栄誉は、あなたのものだ。"
-      ]
-    },
-    {
-      "id": "E_LONE",
-      "title": "孤独な王",
-      "conditionKey": "champion_betrayals",
-      "lines": [
-        "王冠を手にした。交わした約束の数だけ、静かな空席が残る。",
-        "勝利は確かだった。信頼まで取り戻せるかは、別の問題だ。"
-      ]
-    },
-    {
-      "id": "E_BOND",
-      "title": "信頼の証",
-      "conditionKey": "champion_trust",
-      "lines": [
-        "勝つために結んだ約束を、最後まで守り抜いた。",
-        "王冠だけでは測れないものが、十一日間にはあった。"
-      ]
-    },
-    {
       "id": "E_ESCAPE",
       "title": "脱出者",
       "conditionKey": "explicit_escape",

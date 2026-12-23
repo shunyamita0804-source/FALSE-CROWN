@@ -63,7 +63,8 @@ import { pairTick } from '../ui/pairtalk';
 import { fastForward, isMealSeat, shareMeal, tickNpcs, type BrainEvent } from '../npc/brain';
 import { consumePledges, recordBetrayal, settlePlans } from '../npc/negotiation';
 import { saveCheckpoint, saveGame, saveMeta, loadMeta, type Meta } from '../save/save';
-import { recordEnding } from '../core/records';
+import { markEnding, recordEnding } from '../core/records';
+import { endingMark, isStoryEnding, planFromId } from '../core/ending';
 import { crashed, saveFailed } from './recover';
 import { stopsAfter } from '../config/playLimit';
 import { ARK_ID, ARK_KEYS, arkFlag } from '../matches/ark_places';
@@ -110,6 +111,8 @@ import { mergeTalk, mergeWanted, runMerge } from './merge';
 import { hallWaiting } from '../core/hallwait';
 import { beginHallWait, openWaitPanel } from './hallwait';
 import { arrivalInteract, runArrival } from './arrival';
+import { trueReady, trueStep } from '../core/trueEnding';
+import { backToChoice, runTrueNight, startTrueNight } from './trueNight';
 import { conditionOf, sceneTime, scenesOf, troubledNpc } from '../core/lifeScenes';
 import { ROOMS, type DoorDef } from '../world/maps';
 import { enterDoor, homeSpot, moveActor, placeIn, setPathTo, setRouteTo, speedOf } from '../world/sim';
@@ -148,7 +151,7 @@ export const ENDINGS = (endingsJson as { endings: { id: string; title: string; l
 
 /** 画面側（ui/）が実装する機能。循環参照を避けるため起動時に登録する */
 export interface Screens {
-  playStory(lines: StoryLine[], opts?: { bg?: string; cg?: boolean; noBust?: boolean; keepBust?: boolean | string; onSkip?: () => void; plainHk?: boolean }): Promise<void>;
+  playStory(lines: StoryLine[], opts?: { bg?: string; cg?: boolean; noBust?: boolean; keepBust?: boolean | string; onSkip?: () => void; plainHk?: boolean; over?: boolean }): Promise<void>;
   /** 一枚絵を会話の後ろに出す。返す関数で消す（ui/screens.ts の showCg） */
   showCg(url: string): () => void;
   hudShow(v: boolean): void;
@@ -162,7 +165,7 @@ export interface Screens {
   rulesScreen(matchId: string, opts: { prison: boolean }): Promise<void>;
   rankingScreen(opts: RankingView): Promise<void>;
   eliminationScreen(id: CharId): Promise<void>;
-  endingScreen(id: string): Promise<void>;
+  endingScreen(id: string): Promise<'title' | 'again'>;
   boardScreen(): Promise<void>;
   /** 翌日へ移る場面（朝の背景と「DAY n　朝」）。無い環境では出さない */
   dayCard?(day: number): Promise<void>;
@@ -300,6 +303,8 @@ export const G = {
   merge: false,
   /** オープニングの到着の場面（app/arrival.ts）。玄関ホールを歩いて会場へ */
   arrival: false,
+  /** 時計を止めて 1 人で歩く場面の「行動ボタン・扉」の扱い。true を返したら扱い終えた（arrival と一緒に使う。app/trueNight.ts） */
+  walkGuard: null as ((target: NonNullable<Target>, quiet: boolean) => boolean) | null,
   /** 自己紹介の途中：もう名乗った人（名札に名前を出す）。null なら全員の名前を出す（app/arrival.ts の arrivalName） */
   introKnown: null as Set<string> | null,
   /** 主人公をフィールドに描かない（到着で、正面玄関が開くまで主人公はまだ外にいる。app/arrival.ts） */
@@ -387,7 +392,9 @@ export const G = {
     // 個室に出入りしている途中・こもっている人には話しかけない（扉はノックで。2026-12-18）
     if (target.kind === 'npc' && target.id !== 'hero' && inCubicle(s, target.id)) return;
     // オープニングの到着（玄関ホールからゲームホールへ歩く）：ゲームホールへの道の扉と芳名帳だけ（app/arrival.ts）
-    if (G.arrival && arrivalInteract(target, quiet)) return;
+    if (G.arrival && !G.walkGuard && arrivalInteract(target, quiet)) return;
+    // 時計を止めて 1 人で歩く場面（優勝の夜。app/trueNight.ts）：通れる扉と、調べた時の一言はその場面が決める
+    if (G.walkGuard?.(target, quiet)) return;
     // 集合移動中：会場への道の扉だけ通れる。人には短い一言、ほかの物は「今は集合が先だ」
     if (G.gather && target.kind !== 'stand') {
       if (target.kind === 'npc') { void gatherTalk(target.id as NpcId); return; }
@@ -1258,6 +1265,11 @@ async function settleHeroPayments(): Promise<void> {
 
 async function finish(endingId: string): Promise<void> {
   const s = G.state!;
+  // 優勝・負けの結末は、相方（恋人・真同盟）と優勝者で種類が決まる（core/ending.ts）
+  const plan = isStoryEnding(endingId) ? planFromId(s, endingId) : null;
+  // 謎を両方解いた端末で優勝した時は、授賞の後に「優勝の夜」が続く（app/trueNight.ts）
+  if (plan?.winner === 'hero' && trueReady(G.meta, endingId)) { await startTrueNight(s); return; }
+  if (plan) { endingId = plan.id; markEnding(G.meta, endingMark(plan)); }
   s.ending = endingId;
   s.phase = 'ending';
   // 見た結末と、難易度ごとの優勝の回数（2 周目の参加者の解放の条件。core/records.ts）
@@ -1265,7 +1277,8 @@ async function finish(endingId: string): Promise<void> {
   save();
   saveMeta(G.meta);
   showField(false);
-  Sound.bgm(endingId === 'E_BAD' ? 'elimination' : 'ending');
+  // 優勝・負けの結末の曲は場面ごとに ui/ending.ts が替える。裏ルートの結末は 1 枚の画面なので 1 曲だけ
+  if (!plan) Sound.bgm('end_future');
   await G.ui.endingScreen(endingId);
 }
 
@@ -1287,6 +1300,8 @@ export async function runGame(): Promise<void> {
     for (;;) {
       const s = G.state;
       if (!s) break;
+      // 優勝の夜（トゥルーエンドの道）の途中で閉じていた時は、その段から
+      if (trueStep(s)) { await runTrueNight(s); break; }
       if (s.phase !== 'prologue' && s.phase !== 'morning' && s.phase !== 'ending' && !dayPlayable(s.day)) {
         showField(false);
         await alertDialog(t('wip.title'), t('wip.text', { day: s.day }), t('common.toTitle'));
@@ -1303,7 +1318,7 @@ export async function runGame(): Promise<void> {
         showField(false);
         // 記録を書く前に閉じていた時・優勝の回数を数える前の版で終えた大会は、ここで数える
         if (recordEnding(G.meta, s, s.ending ?? 'E_BAD')) { save(); saveMeta(G.meta); }
-        await G.ui.endingScreen(s.ending ?? 'E_BAD');
+        if (await G.ui.endingScreen(s.ending ?? 'E_BAD') === 'again') await backToChoice(s);
         break;
       }
       if (s.flags.endingChoice) {
@@ -1513,7 +1528,7 @@ async function step(s: GameState): Promise<boolean> {
         if (!s.match || s.match.id !== 'wp' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, 'wp', aliveIds(s), 'main', mainOpts(s, 'wp')); }
         await wpBriefing(s.match);
       } else if (LATE_BRIEFING[mainMatchId(s, s.day)]) {
-        // DAY9〜決勝（docs/late_days.md）：始まりと説明は競技ごとのファイル（ui/<id>arrival.ts）
+        // DAY6 クラウン・バンク（docs/cbank.md）と DAY9〜決勝（docs/late_days.md）：始まりと説明は競技ごとのファイル（ui/<id>arrival.ts）
         const id = mainMatchId(s, s.day);
         if (!s.match || s.match.id !== id || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, id, aliveIds(s), 'main', mainOpts(s, id)); }
         await LATE_BRIEFING[id](s.match);
@@ -1617,7 +1632,6 @@ async function step(s: GameState): Promise<boolean> {
         Sound.se('gong');
         // 進行の声：主人公の優勝だけ祝う（負けた時は何も言わない）
         if (champ === 'hero') void announce('champion');
-        await alertDialog(t('final.crownTitle'), t('final.crownText', { name: nameOf(s, champ) }), t('common.next'), true);
         await finish(champ === 'hero' ? championEnding(s) : 'E_BAD');
         return false;
       }

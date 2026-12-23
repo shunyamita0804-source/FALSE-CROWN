@@ -1,0 +1,89 @@
+/* 結末の画面（ui/ending.ts） */
+.end-stage { background: #05060c; padding: 0; overflow: hidden; }
+.end-pic, .end-shade, .end-front { position: absolute; inset: 0; }
+/* スマホの横長では絵の上下が切れる。顔が上にある絵が多いので上寄せ */
+.end-img { position: absolute; inset: 0; background: center top / cover no-repeat; transform-origin: 50% 20%; }
+.end-img.slow { animation: end-slow 26s ease-out both; }
+@keyframes end-slow { from { transform: scale(1); } to { transform: scale(1.05); } }
+.end-pic { transition: filter 1500ms ease; }
+.end-pic.dim { filter: brightness(0.34); }
+.end-shade { background: #04050b; opacity: 0; transition: opacity 400ms ease; pointer-events: none; }
+.end-shade.on { opacity: 0.5; }
+.end-shade.deep { opacity: 0.72; transition-duration: 1200ms; }
+.end-front { display: flex; align-items: center; justify-content: center; }
+
+/* 絵の上に重ねる物：絵（1672×941、上寄せの cover）と同じ大きさの枠を敷き、その割合で置く */
+.end-pic { container-type: size; }
+.end-plate { position: absolute; top: 0; width: max(100cqw, 177.68cqh); left: calc(50% - max(50cqw, 88.84cqh)); aspect-ratio: 1672 / 941; }
+.end-plate p { position: absolute; left: 25.6%; top: 42.9%; transform: translate(-50%, -50%); margin: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; font: 700 33px/1.25 'Noto Serif JP', 'Hiragino Mincho ProN', serif; letter-spacing: 0.08em; color: #4a3210; text-shadow: 0 1px 0 rgba(255, 236, 178, 0.75); }
+
+/* 五年後 */
+.end-years { display: flex; flex-direction: column; align-items: center; gap: 10px; animation: end-in 1100ms ease both; }
+.end-years b { font: 600 62px/1.2 'Noto Serif JP', 'Hiragino Mincho ProN', serif; letter-spacing: 0.32em; margin-right: -0.32em; color: #f3e3b3; }
+.end-years img { width: 720px; }
+@keyframes end-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* ニュース：窓 870×338、下の帯の中心は 0.893 */
+.end-news { position: relative; width: 940px; aspect-ratio: 870 / 338; margin-bottom: 170px; animation: end-in 400ms ease both; box-shadow: 0 18px 60px rgba(0,0,0,0.7); }
+.end-news-frame { position: absolute; inset: 0; width: 100%; height: 100%; }
+.end-news-in { position: absolute; left: 1%; right: 1%; top: 1.5%; bottom: 20%; overflow: hidden; background: radial-gradient(ellipse at 50% 30%, #8e2331 0%, #3a0c18 60%, #14060c 100%); }
+.end-news-in img { position: absolute; left: 50%; top: 3%; height: 150%; transform: translateX(-50%); }
+.end-news-live, .end-news-text { position: absolute; top: 81%; height: 16.5%; display: flex; align-items: center; font-weight: 700; color: #fff; white-space: nowrap; }
+.end-news-live { left: 0.8%; width: 7%; justify-content: center; font-size: 25px; }
+.end-news-text { left: 10%; font-size: 30px; letter-spacing: 0.04em; }
+
+/* スマホ：上の部分だけを大きく見せる（文字を実機でも読める大きさにするため） */
+.end-phone { position: absolute; left: 50%; top: 26px; bottom: 0; width: 620px; margin-left: -310px; padding: 40px 34px 0; animation: end-up 420ms cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.end-phone::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1248px; background: var(--frame) center / 100% 100% no-repeat; }
+.end-phone.out { transition: transform 260ms ease-in; animation: none; transform: translateY(720px); }
+@keyframes end-up { from { transform: translateY(720px); } to { transform: none; } }
+.end-phone-head { position: relative; display: flex; align-items: center; gap: 14px; height: 62px; padding-bottom: 12px; border-bottom: 1px solid rgba(214, 178, 94, 0.35); color: #f5ecd6; font-size: 28px; }
+.end-phone-head .face { width: 50px; height: 50px; flex: none; }
+.end-chat { position: absolute; left: 34px; right: 34px; top: 104px; bottom: calc(46px + var(--safe-bottom)); overflow: hidden; display: flex; flex-direction: column; gap: 12px; padding-top: 16px; }
+.end-chat::before { content: ''; margin-top: auto; }
+.end-bub { position: relative; flex: none; word-break: auto-phrase; max-width: 92%; border-style: solid; border-color: transparent; font-size: 27px; line-height: 1.45; opacity: 0; transform: translateY(14px); transition: opacity 220ms ease, transform 220ms ease; }
+.end-bub.in { opacity: 1; transform: none; }
+.end-bub span { display: block; position: relative; }
+/* 枠の絵の継ぎ目が、画面の縮小で細い線に見えるのを、同じ色の地で埋める */
+.end-bub.you::before, .end-bub.me::before { content: ''; position: absolute; inset: -8px; z-index: -1; background: #e9dfd0; }
+.end-bub.me::before { background: #1f243b; }
+.end-bub { isolation: isolate; }
+/* 四隅の幅は絵の寸法（00_一覧）。文字は、しっぽを除いた枠の内側の真ん中 */
+.end-bub.you { align-self: flex-start; color: #2a2118; border-width: 16px 18px 26px 34px; border-image: none 40 40 60 85 fill / 16px 16px 24px 34px stretch; padding: 0 8px 0 0; }
+.end-bub.me { align-self: flex-end; color: #f3ecdc; border-width: 16px 34px 26px 18px; border-image: none 40 85 60 40 fill / 16px 34px 24px 16px stretch; padding: 0 0 0 8px; }
+.end-bub.note { align-self: stretch; max-width: none; aspect-ratio: 877 / 164; border: 0; background: center / 100% 100% no-repeat; color: #2a2118; font-weight: 700; font-size: 30px; display: flex; align-items: center; justify-content: center; padding: 0 3% 0 17%; }
+.end-bub.note i { position: absolute; left: 9.4%; top: 51.5%; transform: translate(-50%, -50%); font: 700 34px/1 'Noto Serif JP', serif; color: #e8c465; }
+.end-tap { position: absolute; left: 0; right: 0; bottom: calc(10px + var(--safe-bottom)); text-align: center; color: #e8c465; font-size: 22px; line-height: 1; animation: bob 1s ease-in-out infinite; }
+
+/* 題字 */
+.end-title { display: flex; flex-direction: column; align-items: center; margin-bottom: 70px; animation: end-in 1400ms ease both; }
+.end-title-art { position: relative; width: 900px; }
+.end-title-art img { display: block; width: 100%; }
+.end-title-text { position: absolute; left: 0; right: 0; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; text-align: center; color: #f8ecc8; text-shadow: 0 2px 10px #000; }
+.end-title-text small { font-size: 20px; letter-spacing: 0.4em; margin-right: -0.4em; color: #d9b765; }
+.end-title-text b { font: 700 58px/1.35 'Noto Serif JP', 'Hiragino Mincho ProN', serif; letter-spacing: 0.06em; }
+.end-title-text span { font-size: 27px; white-space: nowrap; }
+.end-title-foot { position: absolute; left: 50%; bottom: calc(26px + var(--safe-bottom)); transform: translateX(-50%); animation: end-fade 500ms ease both; }
+.end-title-btn { min-width: 260px; }
+@keyframes end-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* 授賞の紙吹雪 */
+.end-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.end-confetti i { position: absolute; top: -24px; width: 11px; height: 18px; background: var(--c); animation: end-fall var(--t) linear var(--d) infinite; }
+@keyframes end-fall { from { transform: translateY(0) rotate(var(--r)) rotateX(0); } to { transform: translateY(780px) rotate(calc(var(--r) + 260deg)) rotateX(720deg); } }
+
+/* 優勝の夜（app/trueNight.ts と、オブザーバーの部屋・門で待つ人） */
+.end-img.melt { animation: end-melt 1600ms ease both; }
+@keyframes end-melt { to { opacity: 0; } }
+.end-choice { position: absolute; left: 0; right: 0; bottom: calc(34px + var(--safe-bottom)); display: flex; flex-direction: column; align-items: center; gap: 16px; animation: end-in 700ms ease both; }
+.end-choice p { margin: 0; padding: 10px 26px; font-size: 27px; line-height: 1.4; color: #f3ecdc; background: rgba(6, 8, 18, 0.72); border-radius: 8px; }
+.end-choice div { display: flex; gap: 34px; }
+.end-choice .btn { min-width: 240px; }
+.end-gate { position: absolute; inset: 0; animation: end-in 900ms ease both; }
+.end-gate img { position: absolute; left: 50%; bottom: 120px; height: 84%; transform: translateX(-50%); }
+.end-gate img.left, .end-gate img.right { height: 74%; filter: brightness(0.86); }
+.end-gate img.left { left: 24%; }
+.end-gate img.right { left: 76%; }
+.end-title-foot { display: flex; gap: 18px; }
+.end-screen-off { width: 100%; height: 100%; background: #05060a; }
+.end-night-veil { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse 46% 62% at 50% 50%, rgba(8, 12, 40, 0.3) 0%, rgba(8, 12, 40, 0.55) 100%); }

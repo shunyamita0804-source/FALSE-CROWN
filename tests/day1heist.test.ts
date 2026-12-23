@@ -17,9 +17,9 @@ import { playersOf, playWith, strategyTable } from './hs_sim';
 
 describe('クラウン・マッチの日ごとの抽選', () => {
   // 本人の決定 2026-12-02 夕：DAY1＝アウトブレイク／コントラバンド、DAY2＝インサイト／シグナル、DAY3＝ゲート／テリトリー
-  // 2026-12-03 本人：クラウン・マッチは 1 日 1 本。DAY1・2 は準備中（hold）、DAY3 はゲート、7 人の日（DAY6）はテリトリー
+  // 2026-12-03 本人：クラウン・マッチは 1 日 1 本。DAY1・2 は準備中（hold）、DAY3 はゲート、7 人の日（DAY6）はテリトリー → 2026-12-23 本人：クラウン・バンク
   // 2026-12-06 本人：DAY2 は PANDEMIC ARK（docs/ark.md）
-  const DAYS: Record<number, string[]> = { 1: ['cin'], 2: ['ark'], 3: ['cg'], 6: ['ct'] };
+  const DAYS: Record<number, string[]> = { 1: ['cin'], 2: ['ark'], 3: ['cg'], 6: ['cbank'] };
   it('日ごとの候補は 1 本ずつで、その競技に決まる。抽選済みの日は引き直さない', () => {
     for (const d of [1, 2, 3, 6]) expect(dailyCandidates(d)).toEqual(DAYS[d]);
     for (let seed = 1; seed <= 20; seed++) {
@@ -39,7 +39,7 @@ describe('クラウン・マッチの日ごとの抽選', () => {
     const later = a.lineup!.main.slice(3);
     later[0] = 'ls'; // DAY4 はラスト・サバイバル（2026-12-13 本人の設計書 OK、docs/ls.md）
     later[1] = 'fh'; // DAY5 は日ごとの割り当てでフォールス・ハンド（2026-12-11）
-    later[2] = 'ct'; // DAY6 は日ごとの割り当てでテリトリー
+    later[2] = 'cbank'; // DAY6 は日ごとの割り当てでクラウン・バンク（2026-12-23）
     later[3] = 'tb'; // DAY7 は本編の日程でトラップ・ボックス
     later[4] = 'wp'; // DAY8 は本編の日程でワード・ファントム（2026-12-21）
     // DAY9〜決勝の入口（2026-12-23、docs/late_days.md）

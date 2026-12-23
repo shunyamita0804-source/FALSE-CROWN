@@ -26,6 +26,8 @@ import cheerPools from '../locales/ja/cheer_lines.json';
 import lsPools from '../locales/ja/ls_lines.json';
 // トラップ・ボックスの鍵の受け渡しの一言・名乗った妨害者への注意・試合の後（tb.key.*・tb.after.*、2026-12-23）
 import tbPools from '../locales/ja/tb_lines.json';
+// 決勝（DAY11）の人ごとの台詞（fin.say.*、2026-12-23）
+import finPools from '../locales/ja/fin_lines.json';
 // パンデミック・アークの「〇〇、怪しいかも」と言い返し（arkc.*、2026-12-23）
 import arkcPools from '../locales/ja/arkc_lines.json';
 // 個室で 2 人で話す時の台詞（pt.*、2026-12-23）
@@ -41,7 +43,7 @@ type CtxFn = (npc: string, vars: Vars) => LineCtx | null;
 
 const POOLS: Record<string, Record<string, string[]>> = (() => {
   const out: Record<string, Record<string, string[]>> = {};
-  for (const src of [pools, pmPools, cheerPools, lsPools, tbPools, arkcPools, pairPools] as unknown as Record<string, Record<string, string[]> | string>[]) {
+  for (const src of [pools, pmPools, cheerPools, lsPools, tbPools, arkcPools, pairPools, finPools] as unknown as Record<string, Record<string, string[]> | string>[]) {
     for (const [npc, fams] of Object.entries(src)) if (typeof fams === 'object') out[npc] = { ...(out[npc] ?? {}), ...fams };
   }
   for (const [npc, f] of Object.entries(PERSONA)) if (f.lines) out[npc] = { ...(out[npc] ?? {}), ...f.lines };
