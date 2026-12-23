@@ -175,17 +175,23 @@ export function noteSeek(s: GameState, npc: NpcId): void {
 
 /** 個室へ誘うのに慣れた人（仲良くなる前でも誘う）。ランスは女性の主人公へ、セリーヌは男性の主人公へ、リチャードは誰にでも（仮の決め 2026-12-23） */
 const FORWARD: Partial<Record<NpcId, 'm' | 'f' | 'any'>> = { npc_18_lance: 'f', npc_19_celine: 'm', npc_04_mido: 'any' };
-/** 慣れた人でも、この日より前は誘わない（本人「初日や 2 日目で個室に誘ってくるのも違和感」） */
-const FORWARD_DAY = 3;
+/** だれでも、この日より前は誘わない（本人「初日や 2 日目で個室に誘ってくるのも違和感」） */
+export const INVITE_DAY = 3;
 export const INVITE_FRIEND = 20;
 /** 館全体で、主人公を個室へ誘う人は 1 日 2 人まで（仲の良い人が増えても、誘われ続けない） */
 export const INVITES_PER_DAY = 2;
-/** 雑談に来た人が、その場で話す代わりに個室へ誘う確率（友好度 20 から。crowd＝近くに人目がある） */
-export function inviteOdds(s: GameState, npc: NpcId, crowd: boolean): number {
+/** 主人公を個室へ誘ってよい人か（DAY3 から。友好度 20 以上か、誘うのに慣れた人。雑談の誘いも、同盟の話での誘いも同じ条件） */
+export function mayInvite(s: GameState, npc: NpcId): boolean {
+  if (s.day < INVITE_DAY) return false;
   const f = friendOf(s, npc);
-  if (f >= INVITE_FRIEND) return crowd ? 0.55 : 0.3;
+  if (f >= INVITE_FRIEND) return true;
   const to = FORWARD[npc];
-  if (!to || s.day < FORWARD_DAY || f < 0 || (to !== 'any' && s.hero?.gender !== to)) return 0;
+  return !!to && f >= 0 && (to === 'any' || s.hero?.gender === to);
+}
+/** 雑談に来た人が、その場で話す代わりに個室へ誘う確率（crowd＝近くに人目がある） */
+export function inviteOdds(s: GameState, npc: NpcId, crowd: boolean): number {
+  if (!mayInvite(s, npc)) return 0;
+  if (friendOf(s, npc) >= INVITE_FRIEND) return crowd ? 0.55 : 0.3;
   return crowd ? 0.35 : 0.2;
 }
 

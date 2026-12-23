@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import DATA from '../src/data/smalltalk.json';
 import { CLOCK, phaseDuration } from '../src/core/clock';
 import { aliveNpcs } from '../src/core/state';
-import { inviteOdds } from '../src/core/approachChat';
+import { inviteOdds, mayInvite } from '../src/core/approachChat';
 import { gatherAt, moveToHouses } from '../src/core/tournament';
 import { tickNpcs } from '../src/npc/brain';
 import { REPLY_AFTER } from '../src/npc/chatter';
@@ -124,6 +124,10 @@ describe('個室への誘い（本人 2026-12-23：友好度 20 から。性格�
     expect(inviteOdds(s, EMILY, true)).toBe(0);
     s.friend![EMILY] = 20;
     expect(inviteOdds(s, EMILY, true)).toBeGreaterThan(0);
+  });
+  it('友好度が足りていても、DAY1・DAY2 は誰も誘わない', () => {
+    for (const d of [1, 2]) { const s = base('f', d); s.friend = { ...s.friend, [EMILY]: 60 }; expect(inviteOdds(s, EMILY, true)).toBe(0); expect(mayInvite(s, EMILY)).toBe(false); }
+    const s = base('f', 3); s.friend = { ...s.friend, [EMILY]: 60 }; expect(mayInvite(s, EMILY)).toBe(true);
   });
   it('ランスは女性、セリーヌは男性、リチャードは誰にでも、20 の手前から誘う。DAY2 までは誘わない', () => {
     expect(inviteOdds(base('f', 3), LANCE, true)).toBeGreaterThan(0);

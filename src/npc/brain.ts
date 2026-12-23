@@ -26,7 +26,7 @@ import { noteApproach, wantsApproach } from '../core/aftermath';
 import { talkWants } from '../core/talkEvents';
 import { HANGOUT_ODDS, LIVING_HANGOUT_ROOMS, PASS_THROUGH_ROOMS, PRISON_SPOTS, hangoutOf, watchHabit } from '../data/hangouts';
 import { remarkPair } from './pairRemarks';
-import { APPROACH, approachedRecently, noteAnyApproach, INVITES_PER_DAY, chatHazard, chatUrge, chatSeeks, inviteOdds, noteSeek, sociability, chatWants, heroStill, noteChat, noteHeroMotion } from '../core/approachChat';
+import { APPROACH, approachedRecently, noteAnyApproach, INVITES_PER_DAY, chatHazard, chatUrge, chatSeeks, inviteOdds, mayInvite, noteSeek, sociability, chatWants, heroStill, noteChat, noteHeroMotion } from '../core/approachChat';
 import { actorsIn, collisionOf, distance, homeSpot, moveActor, occupiedSet, seatUsable, setPathTo, setRouteTo, speedOf } from '../world/sim';
 import { justEntered } from '../world/presence';
 import { conditionSpeed } from '../core/lifeScenes';
@@ -1100,8 +1100,8 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
               a.talkCd.hero = state.simTime + CONFIG.npc.approachHeroCooldown;
               a.goal = undefined;
               const secrecy = 0.15 + NPC_BY_ID[id].stats.acting * 0.03 + (100 - NPC_BY_ID[id].personality.morality) / 500;
-              if (p && p.kind === 'alliance' && state.phase !== 'curfew' && !isBedroom(a.pos.room) && othersPresent(state, id, 'hero') && isPrivateRoom(homeOf(state, id)) && canEnter(state, id, homeOf(state, id)) && reachable(state, a, homeOf(state, id)) !== null && rng.chance(secrecy)) {
-                // 人目があるので、同盟の話は自分の個室でしたい（主人公も NPC 同士と同じ扱い）
+              if (p && p.kind === 'alliance' && mayInvite(state, id) && state.phase !== 'curfew' && !isBedroom(a.pos.room) && othersPresent(state, id, 'hero') && isPrivateRoom(homeOf(state, id)) && canEnter(state, id, homeOf(state, id)) && reachable(state, a, homeOf(state, id)) !== null && rng.chance(secrecy)) {
+                // 人目があるので、同盟の話は自分の個室でしたい。主人公を誘う条件は雑談の誘いと同じ（mayInvite。満たさない人は、その場で切り出す）
                 a.busyUntil = state.simTime + 1500;
                 events.push({ type: 'invite', npc: id, other: 'hero' });
               } else if (p) {

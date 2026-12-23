@@ -21,6 +21,7 @@ const { newPhoneContext } = require('./iphone.cjs');
     const f = window.__fc.field(); const vs = [...f.actors.values()]; const bad = []; let n = 0;
     for (const v of vs) {
       if (!v.bubble.visible || !v.bubble.text || v.bubble.text === '…') continue;
+      const w = f.cameras.main.worldView; if (v.sprite.x < w.x || v.sprite.x > w.right || v.sprite.y < w.y || v.sprite.y > w.bottom + 40) continue; // 画面の外で話す人は見えない
       n++;
       const b = { l: v.bubble.x - v.bubble.displayWidth / 2, r: v.bubble.x + v.bubble.displayWidth / 2, t: v.bubble.y - v.bubble.displayHeight, b: v.bubble.y };
       for (const o of vs) {
@@ -45,7 +46,7 @@ const { newPhoneContext } = require('./iphone.cjs');
     sim.placeIn(s, 'hero', 'dining', { x: 24, y: 16 });
     return npcs.filter((x) => s.actors[x].house === 'living');
   });
-  let worst = 0, talks = 0, hits = 0; const seen = new Set();
+  let worst = 0, talks = 0, hits = 0, shown = 0; const seen = new Set();
   for (let i = 0; i < 55; i++) {
     await W(1000);
     const d = await page.evaluate((ids) => {
@@ -53,7 +54,7 @@ const { newPhoneContext } = require('./iphone.cjs');
       return { door: ids.filter((id) => { const a = s.actors[id]; return a.pos.room === 'dining' && !a.step && Math.min(...tiles.map((t) => Math.abs(t.x - a.pos.x) + Math.abs(t.y - a.pos.y))) <= 4; }).length, say: ids.filter((id) => s.actors[id].bubble && s.actors[id].bubble.text.length > 2 && s.actors[id].pos.room === 'dining').map((id) => s.actors[id].bubble.text) };
     }, ids);
     if (i >= 25) worst = Math.max(worst, d.door);
-    const o = await overlaps(); hits += o.bad.length;
+    const o = await overlaps(); hits += o.bad.length; shown += o.n; for (const x of o.bad) { console.log(`参考：${i}s ${x}`); if (hits < 4) await shot(`motion_hit${hits}`); }
     for (const x of d.say) if (!seen.has(x)) { seen.add(x); talks++; if (talks <= 4) await shot(`motion_talk${talks}`); }
     if (i === 30 || i === 50) await shot(`motion_${i}s`);
   }
@@ -74,7 +75,7 @@ const { newPhoneContext } = require('./iphone.cjs');
     const o = await overlaps(); await shot(`bubble_${name}`);
     check(`吹き出しがほかの人の名札・顔に重ならない（${name}）`, o.n > 0 && !o.bad.length, `${o.n} 個 ${o.bad.join('、')}`);
   }
-  console.log(`参考：歩き回っている 55 秒の間の重なり ${hits} 回`);
+  console.log(`参考：歩き回っている 55 秒の間の重なり ${hits} 回／見えた吹き出し ${shown} 個（1 秒ごと）`);
   await page.evaluate((id) => { const { G, core } = window.__fc; const s = G.state; for (const a of Object.values(s.actors)) a.bubble = undefined; core.brainEvent({ type: 'invite', npc: id, other: 'hero', chat: true }); }, ids[0]);
   await W(800); await shot('invite');
   const t = await page.locator('.layer').last().textContent();
