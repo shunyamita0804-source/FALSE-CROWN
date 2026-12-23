@@ -7,7 +7,7 @@
 - 要る物：ffmpeg、pip の sherpa-onnx・numpy、上の型（k2-fsa/sherpa-onnx の配布物）。
 - 前の JSON を渡すと、そこに無い声と、音源が新しくなった声だけを調べ直す。
 - 出力：{ "audio/voice/…mp3": { dur, segs: [[始まり, 終わり, 最大dB]…], full: [文, 文字の並び, 時刻の並び], parts: [区間ごとの文] } }
-- scripts/voice/build_cues.py（文の切れ目の秒）と check_cuts.py（切り分けの点検）が読む。
+- scripts/voice/build_cues.py（文の切れ目の秒）が読む。
 """
 import json, os, subprocess, sys
 from concurrent.futures import ProcessPoolExecutor
