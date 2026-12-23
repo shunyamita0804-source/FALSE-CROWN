@@ -33,6 +33,7 @@ import arkcPools from '../locales/ja/arkc_lines.json';
 // 個室で 2 人で話す時の台詞（pt.*、2026-12-23）
 import pairPools from '../locales/ja/pair_lines.json';
 import { heroAlt } from './heroAlt';
+import { displayName, twinOf } from '../data/characters';
 // 1 人 1 ファイルの人ごとの台詞（data/persona/<id>.json の lines。2026-12-18）
 import { isPersonaClose, PERSONA } from './persona';
 
@@ -75,8 +76,16 @@ const hash = (x: string): number => {
  * 台詞の書き手が {nameS} と書いた行でも、この人たちの口からは呼び捨てで出る
  */
 export const BARE_CALLERS: ReadonlySet<string> = new Set(['npc_04_mido', 'npc_06_kiryu', 'npc_07_tachibana', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance', 'npc_25_rex', 'npc_23_sebastian']);
+/** 双子の、相手の呼び方：ニヴェールは「お姉様」、ノワールは妹を呼び捨て。文に入った「〇〇さん」を直す（12-24） */
+export function twinCall(npc: string, text: string): string {
+  const o = twinOf(npc);
+  if (!o) return text;
+  const name = displayName(o, 'ja').short;
+  if (npc !== 'npc_22_niveal') return text.split(`${name}さん`).join(name);
+  return text.split(`${name}さーん`).join('お姉様ー').split(`${name}さん`).join('お姉様');
+}
 /** {nameS} の中身：話す人と相手の名前から（相手が主人公の「あなた」の時は何も付けない） */
-export const callS = (npc: string, name: string, me = 'あなた'): string => (name === me || BARE_CALLERS.has(npc) ? name : `${name}さん`);
+export const callS = (npc: string, name: string, me = 'あなた'): string => (name === me || BARE_CALLERS.has(npc) ? name : twinCall(npc, `${name}さん`));
 
 /** その人がこの族の束を持っているか */
 export function hasPersonaLine(key: string, npc: string): boolean {
@@ -115,7 +124,7 @@ export function personaLine(key: string, npc: string, vars: Vars, me = 'あな�
   const name = vars.name;
   const all: Vars = { ...vars, nameS: name === undefined ? '' : callS(npc, String(name), me) };
   for (const [k, v] of Object.entries(all)) if (!k.startsWith('_')) s = s.split(`{${k}}`).join(String(v));
-  return s;
+  return twinCall(npc, s);
 }
 
 /** 点検用：人ごとの束の一覧 */
