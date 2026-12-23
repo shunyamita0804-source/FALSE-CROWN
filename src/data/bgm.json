@@ -171,15 +171,6 @@
       "lufs": -13.3,
       "gain": 0.327
     },
-    "ending": {
-      "label": "以前からの結末の画面（1枚の画面）。新しい結末の場面は end_* を使う。新しい結末が入ったら、この行は消してよい",
-      "file": "B12_piano_melancholy3.m4a",
-      "title": "Piano_Melancholy3",
-      "loop": true,
-      "by": "peritune",
-      "lufs": -9.5,
-      "gain": 0.211
-    },
     "gather": {
       "label": "集合・合流の時間（ゲームホールに集まって競技の前に話す）。BGM 一覧 08",
       "file": "pt_positive_loop.mp3",

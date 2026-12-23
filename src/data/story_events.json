@@ -496,7 +496,7 @@
       "lines": [
         {
           "speaker": "host_observer",
-          "text": "最後の対戦者は{opponent}。五つの競技のうち、先に三勝した者が王冠を手にします。"
+          "text": "最後の対戦者は{opponent}。三つの競技のうち、先に二勝した者が王冠を手にします。"
         },
         {
           "speaker": "narrator",

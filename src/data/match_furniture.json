@@ -12,6 +12,7 @@
       "ct_table_a",
       "ct_table_b",
       "tb_table",
+      "pk_table",
       "wp_podium_1",
       "wp_podium_2",
       "wp_podium_3",
@@ -33,6 +34,9 @@
     ],
     "tb": [
       "tb_table"
+    ],
+    "pk": [
+      "pk_table"
     ],
     "wp": [
       "wp_podium_1",
@@ -133,6 +137,15 @@
         "w": 480,
         "h": 340,
         "depth": 730
+      },
+      {
+        "id": "pk_table",
+        "img": "ui/pk/pk_table_hall",
+        "x": 830,
+        "y": 600,
+        "w": 760,
+        "h": 380,
+        "depth": 850
       },
       {
         "id": "tb_table",
@@ -318,6 +331,27 @@
           [
             272,
             740
+          ]
+        ]
+      },
+      {
+        "id": "pk_table",
+        "poly": [
+          [
+            870,
+            740
+          ],
+          [
+            1550,
+            740
+          ],
+          [
+            1550,
+            940
+          ],
+          [
+            870,
+            940
           ]
         ]
       },

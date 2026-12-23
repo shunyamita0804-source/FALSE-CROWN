@@ -25,6 +25,19 @@ const step = () => {
   const gp = [...document.querySelectorAll('.gather-panel button')].find((b) => /^(会場へ移動|準備できた)$/.test(b.textContent.trim()) && b.offsetParent);
   if (gp && !document.querySelector('.dialog, .confirm')) { gp.click(); return; }
   const live = sl && sl === s.match && ['main', 'prison', 'watch'].includes(s.phase) && sl.state?.phase !== 'done';
+  // ポーカーの始まり：ホールの卓まで歩いて座り、練習は飛ばす（中身は check-pk-start.cjs で見る）
+  if (s.flags[`pkTold:${s.day}`] && !s.flags[`pkSat:${s.day}`] && window.__fc.G.hall) {
+    const now = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === '替えずに席につく' && b.offsetParent);
+    if (now) { now.click(); return; }
+    const act = document.querySelector('.confirm, .dialog') ? null : window.__fc.G.hall.hooks.fieldAct?.();
+    if (act) { act.run(); return; }
+    const a = s.actors.hero;
+    if (!a.step && !a.path.length && !a.route.length && !document.querySelector('.vt')) window.__fc.sim.setRouteTo(s, a, 'main_arena', { x: 18, y: 15 });
+  }
+  const skip = [...document.querySelectorAll('.pk-practice .pks-rule')].find((b) => b.offsetParent);
+  if (skip) { skip.click(); return; }
+  const pks = document.querySelector('.pks'), fast = pks?.querySelector('[data-k="skip"]');
+  if (fast?.offsetParent) fast.click(); else if (pks?.dataset.busy) pks.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
   if (live) { window.__fcAuto?.(); if (sl.stageLeft > 300) sl.stageLeft = 300; }
   const layers = [...document.querySelectorAll('.layer:not(.layer-passive)')].filter((l) => l.querySelector('button:not([disabled])'));
   const top = layers[layers.length - 1];
@@ -60,6 +73,8 @@ async function play(browser, key) {
       const s = window.__fc.G.state, txt = document.body.innerText;
       const e = /エンディング　(\S+)/.exec(txt);
       if (e) return { end: e[1] };
+      // 結末の場面（ui/ending.ts）が始まったら着いたとみなす。題字までは check-ending.cjs が見る
+      if (document.querySelector('.end-pic .end-img')) return { end: s?.ending ?? '結末の場面' };
       if (!s) return null;
       const vt = document.querySelector('.vt-wrap:not(.mi-wrap)');
       return { day: s.day, phase: s.phase, id: s.match?.id, kind: s.match?.kind, rank: s.today.mainRanking?.length ?? 0, slide: vt ? vt.innerText.replace(/\s+/g, ' ').slice(0, 60) : '' };

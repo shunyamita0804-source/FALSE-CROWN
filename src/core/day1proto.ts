@@ -153,7 +153,7 @@ export function holdOrder(s: GameState): CharId[] {
 }
 
 /** 優先順位を競技の中で使う競技（同点を競技の順位の中で分ける）。結果の画面の注記は cgPrioritySplits で拾う */
-export const PRIO_INSIDE = ['cg', 'hs', 'ob', 'ct', 'cin', 'quest', 'ark', 'fh', 'cc', 'cq', 'ls', 'tb', 'wp', 'park', 'pk', 'fort'];
+export const PRIO_INSIDE = ['cg', 'hs', 'ob', 'ct', 'cin', 'quest', 'ark', 'fh', 'cc', 'cq', 'ls', 'tb', 'cbank', 'wp', 'park', 'pk', 'fort'];
 
 /** その日のクラウン・マッチの始めに渡す設定（クラウン・ゲートには同点時の優先順位を渡す） */
 /**
@@ -182,6 +182,15 @@ function parkOpts(s: GameState): Record<string, unknown> {
   };
 }
 const arkHeroFriend = (v: number) => 50 + Math.max(0, Math.min(100, v)) * 0.5;
+/**
+ * クラウン・バンク：同点の優先順位・メダル（受付で払える分）・いまの仲（-1〜1）・主人公に嘘をつかない人（真同盟）。
+ * 友好度は 0〜19 が他人なので、0 をふつう（0）として、親しいほど庇われやすい・言葉が通りやすい。
+ */
+function cbankOpts(s: GameState): Record<string, unknown> {
+  const ids = aliveIds(s), each = <T>(f: (id: CharId) => T) => Object.fromEntries(ids.map((id) => [id, f(id)]));
+  const like = each((a) => Object.fromEntries(ids.filter((b) => b !== a).map((b) => [b, b === 'hero' ? friendOf(s, a) / 100 : a === 'hero' ? friendOf(s, b) / 100 : Math.max(-1, Math.min(1, (s.actors[a].rel[b]?.like ?? 0) / 100))])));
+  return { priority: [...(s.tiePriority ?? [])], bank: each((id) => s.actors[id].pieces), like, honest: [...(s.trueAllies ?? [])] };
+}
 export function mainOpts(s: GameState, matchId: string): Record<string, unknown> | undefined {
   // クラウン・ハイスト：同点・取り合いの優先順位と、開発者メニューで選んだ主人公の陣営（検証用。ふだんは乱数）
   // クラウン・アウトブレイク（DAY2 試作）：同点の優先順位と、開発者メニューで選んだ主人公の開始役職（検証用。ふだんは乱数）
@@ -192,6 +201,7 @@ export function mainOpts(s: GameState, matchId: string): Record<string, unknown>
   if (matchId === 'cin') return { priority: [...(s.tiePriority ?? [])], past: cinPast() };
   if (matchId === 'tb' || matchId === 'wp' || matchId === 'pk') return { priority: [...(s.tiePriority ?? [])], bank: Object.fromEntries(aliveIds(s).map(id => [id, s.actors[id].pieces])) };
   if (matchId === 'park') return parkOpts(s);
+  if (matchId === 'cbank') return cbankOpts(s);
   if (matchId === 'ct' || matchId === 'fh' || matchId === 'cc' || matchId === 'cq' || matchId === 'ls' || matchId === 'fort') return { priority: [...(s.tiePriority ?? [])] };
   // 決勝：開発者メニューで 1 競技だけ試す時の印（ふだんは無い）
   if (matchId === 'fin') return s.flags.finOnly ? { only: s.flags.finOnly } : undefined;

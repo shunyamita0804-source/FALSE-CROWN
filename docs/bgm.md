@@ -41,7 +41,6 @@ BGM は「場面」と「音源ファイル」の対応表だけで管理して�
 | `room_warm` / `room_deep` / `room_secret` | 個室の会話：友好度 40 以上は Pale_Warmth、70 以上は Guitar_Melancholy2、秘密の取引・同盟・駆け引きに入ると Investigation。話し終えたらフェードで元の曲へ（src/ui/talk.ts） |
 | `elimination` | 脱落、敗退の結末（13） |
 | `ev_comic` `ev_warm` `ev_warm2` `ev_warm3` `ev_sad` `ev_tense` `ev_secret` `ev_resolve` | イベント用のカテゴリ（14〜19）。緊迫は Investigation3、内緒話は Investigation。曲は登録済み。生活イベントへの割り当て（どのイベントがどのカテゴリか）はまだ |
-| `ending` | 以前からの結末の画面（1枚）。新しい結末が入ったら使わない |
 | `match_pk` ほか12場面 | DAY9・DAY10・決勝・結末。下の「2026-12-23」の節 |
 
 ## 各項目の意味

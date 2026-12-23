@@ -102,7 +102,7 @@
   {
     "id": "M11",
     "title": "最後の王座",
-    "goal": "複数種の競技で先に3勝",
+    "goal": "3つの競技で先に2勝",
     "practice": "各ステージの練習を選択",
     "attention": "メダル補助不可",
     "visibility": "when_available",

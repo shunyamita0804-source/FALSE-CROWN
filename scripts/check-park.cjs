@@ -53,6 +53,7 @@ const STANDS = [{ x: 8, y: 8, dir: 'down' }, { x: 12, y: 9, dir: 'left' }, { x: 
     await page.getByText('開発者メニュー', { exact: true }).tap();
     await page.getByRole('button', { name: /クラウン・パーク/ }).waitFor();
     check('開発メニュー：ワード・ファントムは「古い競技」に残る', (await page.getByRole('button', { name: /ワード・ファントム/ }).count()) === 1);
+    check('開発メニュー：クラウン・テリトリーも「古い競技」に1つだけある', (await page.getByRole('button', { name: /クラウン・テリトリー（7 人/ }).count()) === 1);
     await page.getByRole('button', { name: /クラウン・パーク/ }).tap();
     let slides = 0, last = '';
     for (let i = 0; i < 300; i++) {

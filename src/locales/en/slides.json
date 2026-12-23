@@ -236,5 +236,21 @@
   "sl.wp.points.t": "一人でも当てれば、出題者は零点",
   "sl.wp.points.v": "当てた人は、二枚のヒントの点を受け取ります。遠回しのヒントほど大きい点です。全員が外した時だけ、出題者が点を受け取ります。こちらは素直なヒントほど大きく、四人全員を外させた分、大きな点です。",
   "sl.wp.medal.t": "メダルで答えを二つ",
-  "sl.wp.medal.v": "受付でメダルを一枚払うと、その問だけ答えを二つ書けます。同じ答えは二つ書けません。合計点の同点は、アセンブルパズルの順位で決まります。"
+  "sl.wp.medal.v": "受付でメダルを一枚払うと、その問だけ答えを二つ書けます。同じ答えは二つ書けません。合計点の同点は、アセンブルパズルの順位で決まります。",
+  "sl.cbank.title.t": "Crown Bank",
+  "sl.cbank.title.v": "Everyone's gold grows in one shared vault. Only the person inside knows whether they saved or stole.",
+  "sl.cbank.doors.t": "Door A saves, door B withdraws",
+  "sl.cbank.doors.v": "One at a time, players leave their seats and go behind reception. Everyone receives the same allowance on each turn. Door A leads to saving in the shared vault. Door B lets you take gold out.",
+  "sl.cbank.tiers.t": "Door B has three safes",
+  "sl.cbank.tiers.v": "Whatever you take becomes your own. Each further safe holds more, but it also keeps you inside longer.",
+  "sl.cbank.ledger.t": "Everyone writes the same number",
+  "sl.cbank.ledger.v": "On the way back you sign the ledger. Thieves write the same number, pretending they saved. If the vault holds less than the ledger says, someone has stolen.",
+  "sl.cbank.watch.t": "Watch, or let it go",
+  "sl.cbank.watch.v": "While one player is inside, the others talk. If the majority agrees, that player is shown live on the big screen. The time spent inside is announced every turn.",
+  "sl.cbank.cost.t": "Watching costs half the vault",
+  "sl.cbank.cost.v": "If the player was behind door B, the floor opens on the way back and they are sent to the Abyss Wing. The cost and their gold return to the vault. If it was door A, half of the cost goes to that player as an apology and the rest returns to the vault.",
+  "sl.cbank.open.t": "Open, grow, share",
+  "sl.cbank.open.v": "At the end of a round the vault is opened and the missing amount is announced. What is left grows, and is shared equally among those still in. The final round grows even more.",
+  "sl.cbank.end.t": "Three go to the Abyss Wing",
+  "sl.cbank.end.v": "If fewer than three have fallen, the players holding the least gold make up the number. Nobody sees another player's gold until the final results."
 }

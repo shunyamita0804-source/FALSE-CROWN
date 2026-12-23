@@ -61,7 +61,7 @@
   "S10P.1": "Today's eliminated participant is {eliminated}.",
   "S10P.2": "Those eliminated leave the tournament here. Let us honor their efforts.",
   "S_MAIN_RESULT.0": "The rankings are final. Please move to your assigned wing.",
-  "S_FINAL.0": "Your final opponent is {opponent}. Of five matches, the first to win three takes the crown.",
+  "S_FINAL.0": "Your final opponent is {opponent}. Of three games, the first to win two takes the crown.",
   "S_FINAL.1": "No promise or betrayal so far will make the last move for you.",
   "I04.0": "At the edge of the old records was an unfamiliar code: B2-I. It's a section not shown on the mansion's guide map.",
   "I07.0": "Application to view old records. It says the procedure can be done at the exchange counter.",

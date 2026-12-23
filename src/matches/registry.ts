@@ -45,13 +45,14 @@ import { HS } from './hs';
 import { OB } from './ob';
 import { CT } from './ct';
 import { TB } from './tb';
+import { CBANK } from './cbank';
 import { WP } from './wp';
 import { PARK } from './park';
 import { PK } from './pk';
 import { FORT } from './fort';
 import { FIN } from './fin';
 import { applyFortSocial } from '../core/late_social';
-import { applyParkSocial, applyPkSocial, applyTbSocial, applyWpSocial } from '../core/match_social';
+import { applyCbankSocial, applyParkSocial, applyPkSocial, applyTbSocial, applyWpSocial } from '../core/match_social';
 
 import { CONTRABAND } from './contraband';
 import { INSIGHT } from './insight';
@@ -129,6 +130,8 @@ export const MATCHES: Record<string, MatchEngine> = {
   ob: OB,
   ct: withSocial(CT, applyCtSocial),
   tb: withSocial(TB, applyTbSocial),
+  // クラウン・バンク（DAY6・7 人、2026-12-23 本人の指示でテリトリーと入れ替え、docs/cbank.md）
+  cbank: withSocial(CBANK, applyCbankSocial),
   // ワード・ファントム（DAY8・5人、本人の仕様 2026-12-18・12-21、docs/wp.md）
   wp: withSocial(WP, applyWpSocial),
   // クラウン・パーク（DAY8・5人、本人の指示 2026-12-23、docs/park.md）

@@ -45,11 +45,13 @@ import { morningLeft, phaseDuration } from '../core/clock';
 import { CATALOG, isImplemented, MATCHES } from '../matches/registry';
 import { deleteSave, hasSave, loadGame, saveMeta } from '../save/save';
 import { NIGHT_PATTERNS, setHeroGender } from '../ui/art';
-import { ENDING_RULE, moveToHouses, startMorning } from '../core/tournament';
+import { moveToHouses, startMorning } from '../core/tournament';
 import { ROOMS, ROOM_IDS, isPendingLock, isRetired } from '../world/maps';
 import { placeHome, placeIn } from '../world/sim';
 import { alertDialog, button, choose, clear, closeLayer, confirmDialog, h, openLayer, panel, toast, type Layer } from '../ui/dom';
 import { playMatch } from '../ui/matchui';
+import { ENDING_KIND_NAMES, ENDING_MATES, mateName, previewEnding, TRUE_FROM_NAMES, TRUE_GATE_NAMES, trueNightCase } from './endingPreview';
+import type { EndingKind } from '../core/ending';
 import { castPickScreen, newGameScreen, shopScreen } from '../ui/register';
 import { rankingScreen, rulesScreen } from '../ui/screens';
 import { castLockedNow } from '../app/castUnlock';
@@ -66,6 +68,9 @@ let genderForce: 'm' | 'f' | null = null;
 /** 2026-12-16 の色恋と共同生活の出来事：開発メニューで選んでいる番号 */
 let pairPick = 0;
 let dramaPick = 0;
+/** 結末の確認で選んでいる相方と、途中で脱落した形で見るか */
+const endPick = { mate: 0, out: false };
+const endMate = () => ENDING_MATES[((endPick.mate % ENDING_MATES.length) + ENDING_MATES.length) % ENDING_MATES.length];
 function devCast(): { cast?: string[]; castMode?: 'random' | 'default' } {
   if (castForce) return { cast: castForce };
   const v = (() => { try { return localStorage.getItem('fc_dev_cast'); } catch { return null; } })();
@@ -279,7 +284,7 @@ export function devMenu(): Promise<GameState | null> {
       G.state = null;
     };
     /** 決勝の結末の検証。DAY11 の順位発表から始め、順位と約束の記録を検証用に置き換える */
-    const finalCase = async (kind: 'win' | 'lone' | 'bond' | 'lose' | 'true' | 'loseReady') => {
+    const finalCase = async (kind: 'win' | 'lose' | 'true' | 'loseReady') => {
       let s = fresh();
       for (let i = 0; i < 80; i++) {
         s = fresh();
@@ -291,9 +296,6 @@ export function devMenu(): Promise<GameState | null> {
       s.today.mainRanking = kind === 'lose' || kind === 'loseReady' ? [other, 'hero'] : ['hero', other];
       if (kind === 'true' || kind === 'loseReady') { s.flags.hiddenLayout = 'legacy'; s.flags.h08_cleared = true; s.flags.RESCUE_READY = true; s.actors.hero.items.RELEASE_AUTH = 1; }
       s.deals = s.deals.filter((d) => d.from !== 'hero' && d.to !== 'hero');
-      s.flags.betrayals_hero = kind === 'lone' ? ENDING_RULE.loneBetrayals : 0;
-      for (const id of NPC_IDS) rel(s, id, 'hero').trust = kind === 'bond' ? 80 : 40;
-      if (kind === 'bond') for (let i = 0; i < ENDING_RULE.bondDeals; i++) s.deals.push({ id: `dev_${i}`, day: 1, from: 'hero', to: NPC_IDS[i], kind: 'plan', payNow: 0, payOnSuccess: 0, untilDay: 10, status: 'fulfilled', witnesses: [], createdAt: 0 });
       s.flags.devSwap = true;
       done(s);
     };
@@ -1042,9 +1044,9 @@ export function devMenu(): Promise<GameState | null> {
         sec('【DAY5】', '8 人（DAY1〜4 は自動対戦）',
           row(tag('正式'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('フォールス・ハンド（受付でカードから）', () => void mainAt(5, 'fh'))),
           row(h('small', { class: 'dim' }, '確認用'), b('DAY5 の夜（生活棟）', () => void startAt(5, 'night', 'living', undefined, true)))),
-        // DAY6 クラウン・テリトリー v2 は 2026-12-15 本人の指示で本編入り（docs/ct.md）
+        // DAY6 クラウン・バンク（docs/cbank.md）。2026-12-23 本人の指示でテリトリーと入れ替え（テリトリーは「旧」から遊べる）
         sec('【DAY6】', '7 人（DAY1〜5 は自動対戦）',
-          row(tag('正式'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('クラウン・テリトリー（7 人・1 卓）', () => void mainAt(6, 'ct'))),
+          row(tag('正式'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('クラウン・バンク（7 人・説明から全2ラウンド）', () => void mainAt(6, 'cbank'))),
           row(h('small', { class: 'dim' }, '確認用'), b('DAY6 の夜（生活棟）', () => void startAt(6, 'night', 'living', undefined, true)))),
         sec('【DAY7】', '6 人・トラップ・ボックスの検収用',
           row(tag('正式'), b('トラップ・ボックス（説明 → 着席 → 全6試合）', () => void mainAt(7, 'tb'))),
@@ -1066,7 +1068,15 @@ export function devMenu(): Promise<GameState | null> {
           row(h('small', { class: 'dim' }, '確認用'), b('DAY11 の朝（決勝の日）', () => void startAt(11, 'morning', undefined, undefined, true)))),
         // 本編から外した競技。コードと素材は残し、ここからだけ遊べる（2026-12-23 本人）
         sec('【古い競技】', '本編から外した競技（今の大会には出ない）',
+          row(h('span', { class: 'pill' }, '旧'), h('small', { class: 'dim' }, 'DAY6・7 人'), b('クラウン・テリトリー（7 人・1 卓）', () => void mainAt(6, 'ct'))),
           row(h('span', { class: 'pill' }, '旧'), h('small', { class: 'dim' }, 'DAY8・5 人'), b('ワード・ファントム（説明 → 演台 → 全10問）', () => void mainAt(8, 'wp')))),
+        // 結末（ui/ending.ts、2026-12-23）。職業と性別は【DAY1】の切り替えを使う
+        sec('【結末】', '優勝・負けの後の場面を題字まで。記録は残さない',
+          row(tag('仮'), b('◀', () => { endPick.mate--; render(); }), b(`相方：${mateName(endMate())}`, () => { endPick.mate++; render(); }), b('▶', () => { endPick.mate++; render(); }), b(endPick.out ? 'DAY5 で脱落' : '決勝まで残った', () => { endPick.out = !endPick.out; render(); })),
+          row(...(Object.keys(ENDING_KIND_NAMES) as EndingKind[]).map((k) => b(`結末：${ENDING_KIND_NAMES[k]}`, () => void previewEnding((cast) => { castForce = cast; try { return fresh(); } finally { castForce = null; } }, k, endMate(), { eliminated: endPick.out }))))),
+        sec('【優勝の夜】', '謎を両方解いて優勝した後（トゥルー・アナザー）。上の「相方」を使う。セーブは上書きされる',
+          ...(['mate', 'friend', 'rival'] as const).map((gate) => row(tag('仮'), h('small', { class: 'dim' }, `門で待つ人：${TRUE_GATE_NAMES[gate]}`),
+            ...(['award', 'walk', 'choice'] as const).map((from) => b(`優勝の夜：${TRUE_FROM_NAMES[from]}（${TRUE_GATE_NAMES[gate]}）`, () => done(trueNightCase((cast) => { castForce = cast; try { return fresh(); } finally { castForce = null; } }, from, gate, endMate()))))))),
         // 逆転の鍵・救いの鍵・2 つの謎（2026-12-23、docs/reversal_key.md）
         sec('【鍵と謎】', '逆転の鍵・救いの鍵（その日だけ）・毎大会変わる謎。DAY3 の結果発表から（前の日は自動対戦）',
           row(tag('正式'), h('small', { class: 'dim' }, '結果発表'), b('鍵：使うと残れる', () => void reversalCase('use')), b('鍵：2 人入れ替わる', () => void reversalCase('both')), b('鍵：救いの鍵が消える', () => void reversalCase('waste')), b('鍵：救いの鍵で落とされた後に使う', () => void reversalCase('drop')), b('DAY9 の 2 位以下（最後の日）', () => void reversalCase('use', 9))),

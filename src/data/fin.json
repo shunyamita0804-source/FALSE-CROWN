@@ -1,0 +1,21 @@
+{
+  "approved": { "need": 2, "digits": 4, "rail": 5, "pick": 5 },
+  "provisional": {
+    "hb": { "sets": 2, "setSec": 60, "guessSec": 45 },
+    "mon": { "pickSec": 120, "turnSec": 40, "moves": 25 },
+    "rush": { "maxQ": 25, "solveSec": 45 }
+  },
+  "monsters": {
+    "dragon": { "power": 5 }, "wolf": { "power": 3 }, "golem": { "power": 3 }, "ghost": { "power": 2 },
+    "harpy": { "power": 2 }, "goblin": { "power": 1 }, "slime": { "power": 1 }, "witch": { "power": 1 }
+  },
+  "npc": {
+    "hb": { "slip": 0.05, "slipSkill": 0.4, "sharpFrom": 8, "sample": 60 },
+    "mon": { "iters": 60, "itersSkill": 520, "fastIters": 40, "msCap": 260 },
+    "rush": {
+      "base": { "blocks": 11, "stroke": 13, "shard": 8, "gear": 10 },
+      "speed": { "easy": 1.35, "normal": 1.05, "hard": 0.85 }, "miss": { "easy": 0.14, "normal": 0.09, "hard": 0.05 },
+      "skill": 0.05, "missSkill": 0.012, "grow": 0.02, "spread": 0.35
+    }
+  }
+}
