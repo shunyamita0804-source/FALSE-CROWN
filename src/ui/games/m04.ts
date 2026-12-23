@@ -72,7 +72,8 @@ export function renderM04(v: M04View, ui: MatchUi): { main: Child; side: Child }
     const el = h('div', { class: `m04-ms${m.done ? ' done' : ''}${on ? ' sel' : ''}`, 'data-ms': String(opts.cand ?? i) },
       h('span', { class: 'rt' }, routeName(m)), h('span', { class: 'pt' }, t('m04.pts', { p: m.points })), h('span', { class: 'st' }, state),
       myTurn && r && !m.done && r.toll <= funds ? button(t('m04.move'), () => ui.submit({ t: 'transport', mission: i } satisfies M04Move), { small: true, kind: 'primary' }) : null);
-    el.addEventListener('click', () => {
+    el.addEventListener('click', (e) => {
+      if (!(e.target as Element).closest('button')) Sound.se('select');
       if (opts.cand !== undefined) { L.cand = L.cand === opts.cand ? undefined : opts.cand; L.ms = i; } else { L.ms = L.ms === i && L.cand === undefined ? undefined : i; L.cand = undefined; }
       ui.rerender();
     });

@@ -514,7 +514,7 @@ export function ctHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         rows.append(h('div', { class: 'ct-pb-sims' },
           h('div', { class: 'row', style: 'gap:6px;align-items:center;justify-content:space-between' }, h('small', { class: 'gold' }, t('ct2.simTitle')), button(t('ct2.forecast'), forecast, { small: true })),
           // 1 人 1 枚の小さな札（置く順・顔・番号）。押すとその人の駒を盤に仮置きできる。置いた札は色の枠、もう一度押して「外す」
-          h('div', { class: 'ct-pb-simgrid' }, others.map((x) => h('div', { class: `ct-pb-sim${sel === x ? ' sel' : ''}${sims[x].at ? ' set' : ''}`, title: nm(x), onclick: () => { if (sel === x && sims[x].at) { delete sims[x].at; draw(); return; } sel = x; rot = orientsOf(tb.picks[x])[0].rot; draw(); } },
+          h('div', { class: 'ct-pb-simgrid' }, others.map((x) => h('div', { class: `ct-pb-sim${sel === x ? ' sel' : ''}${sims[x].at ? ' set' : ''}`, title: nm(x), onclick: () => { Sound.se('select'); if (sel === x && sims[x].at) { delete sims[x].at; draw(); return; } sel = x; rot = orientsOf(tb.picks[x])[0].rot; draw(); } },
             h('span', { class: 'ct-pb-ord' }, String(tb.placeOrder.indexOf(x) + 1)), face(x), h('span', { class: `ct-dot c-${col(x)}` }), numBadge(tb.picks[x], 'sm'),
             h('small', { class: 'nm' }, sel === x && sims[x].at ? t('ct2.simClear') : nm(x)))))));
       }

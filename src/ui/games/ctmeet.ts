@@ -414,7 +414,7 @@ export function openCtMeeting(c: MeetCtx): Promise<'done' | 'cancel'> {
           if (tm.stone !== undefined && stage !== 'num' && stage !== 'spot') info.push(t('ct2m.stoneSet'));
           if (s && (stage !== 'read' || readN > steps.indexOf(s))) info.push(!s.cells ? t('ct2m.noFit') : s.choke !== null ? t('ct2m.choke', { k: s.count }) : t('ct2m.fits', { k: s.count > 20 ? '20+' : s.count }));
           const order = pre ? null : tb.placeOrder.indexOf(m) + 1;
-          return h('div', { class: `ctm-row${editing && sel === m ? ' sel' : ''}${editing ? ' tap' : ''}`, onclick: editing ? () => { sel = m; rot = tm.at?.rot ?? orientsOf(tm.num)[0].rot; draw(); } : undefined },
+          return h('div', { class: `ctm-row${editing && sel === m ? ' sel' : ''}${editing ? ' tap' : ''}`, onclick: editing ? () => { Sound.se('select'); sel = m; rot = tm.at?.rot ?? orientsOf(tm.num)[0].rot; draw(); } : undefined },
             face(m), h('span', { class: `ct-dot c-${col(m)}` }), h('b', { class: 'nm' }, c.nm(m)),
             stage === 'wait' ? null : numBadge(tm.num, 'sm'),
             order ? h('small', { class: 'dim' }, t('ct2m.order', { k: order })) : null,

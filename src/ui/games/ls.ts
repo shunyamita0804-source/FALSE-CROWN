@@ -345,7 +345,7 @@ function chatScreen(v: LsView, o: LsBoardOpts): HTMLElement {
     ...cmdBtns(o),
     o.close ? button('×', () => o.close!(), { small: true, kind: 'ghost', cls: 'ls-x' }) : null);
   // 12-14 本人：アップ絵は無しにして、チャットを横長に
-  const log = h('div', { class: 'ls-c-log', onclick: () => o.fullChat?.() }, ...chat.slice(-14).map((l) => chatLine(v, l, o)));
+  const log = h('div', { class: 'ls-c-log', onclick: () => { if (!o.fullChat) return; Sound.se('select'); o.fullChat(); } }, ...chat.slice(-14).map((l) => chatLine(v, l, o)));
   const side = h('div', { class: 'ls-c-side' });
   if (o.choices) {
     side.append(h('div', { class: 'ls-c-ask' }, o.choices.ask));

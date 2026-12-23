@@ -131,6 +131,7 @@ function lineView(s: CouncilState, l: CLine, ui: CouncilUi, rerender: () => void
       class: `akc-line k-${l.kind}${mine ? ' mine' : ''}${l.contradicted ? ' contradicted' : ''}${ui.react === l.id ? ' selected' : ''}${fresh ? ' fresh' : ''}${reactable ? ' reactable' : ''}`,
       onclick: () => {
         if (!reactable) return;
+        Sound.se('select');
         ui.react = l.id;
         ui.sheet = 'react';
         rerender();
