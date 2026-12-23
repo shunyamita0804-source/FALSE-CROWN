@@ -35,4 +35,5 @@
 
 - 全部必須（足りないとテストが落ちるか、レオンの台詞で代用される）：data/pk_lines.json、locales/ja/cbank_lines.json と data/cbank.json の pace・habit、locales/ja/fin_lines.json、data/ending_mates.json（ally だけ）、data/ending_true.json の gate・rival、tools/drama の最初の一言（after_e.txt）。
 - 結末の相方の場面は、4人の一枚絵がまだ無い。ending_mates.json の `bg` に背景を書き、立ち絵で見せている。絵が届いたら `bg` を `cg` に替えるだけでよい。
-- まだ書いていない場面（DAY10 砦・DAY8 パーク・水回りの反応と部屋の物色）は、それぞれが main に入った後に足す。
+- DAY10 砦（fort_lines.json）・DAY8 パーク（persona の park.*）・立ち話（smalltalk.json）・食事の出来事（tools/meal/scenes_3.txt）・水回りの反応（wash_react.json、中での反応は双子だけ）・部屋の物色（room_look.json）にも4人分がある。新しい場面を足したら、4人分も同時に書く。
+- 結末の相方の一枚絵4枚（K19〜K22）は依頼中。届いたら ending_mates.json の `bg` を `cg` に替える。
