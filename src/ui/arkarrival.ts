@@ -21,6 +21,7 @@ import {
 import { ark2RoleCard, ark2Asset } from "./games/arkdeduction";
 import { ARKC, ARKC_ROLE, ARKC_RULES, arkcAssign, arkcGiveLight, isArkChase, type ArkcRole, type ArkcState } from "../matches/ark_chase";
 import { arkcRoleCard } from "./games/arkchase";
+import { arkcWishBody } from "./games/arkchasereveal";
 import { moveActor, placeIn, setRouteTo, setPathTo, speedOf } from "../world/sim";
 import { reserveSeat,seatTile,sitDown } from '../world/seats';
 import { setReceptionCounter } from "../world/furniture";
@@ -52,25 +53,8 @@ async function arkcRolePreference(slot: MatchSlot): Promise<void> {
         resolve();
       });
     };
-    const available = G.state!.actors.hero.pieces >= 1;
     layer = openLayer(
-      h("div", { class: "overlay ark2-choice" },
-        h("div", { class: "panel" },
-          h("h2", null, "非公開の役職希望"),
-          h("p", null, "メダル1枚。希望を出した時点で払います（外れても戻りません）。定員を超えたら抽選、外れたら残りの役職へランダム。"),
-          h("div", { class: "ark2-choice-options" },
-            (["killer", "accomplice", "knight"] as ArkcRole[]).map((role) =>
-              h("div", { class: "col", style: "align-items:center;gap:10px;max-width:230px" },
-                arkcRoleCard(role, true),
-                h("small", null, ARKC_ROLE[role].goal),
-                button(`${ARKC_ROLE[role].name}を希望`, () => select(role), { disabled: !available }),
-              ),
-            ),
-          ),
-          h("p", { class: "dim small" }, `所持メダル：${G.state!.actors.hero.pieces}。希望・当落・支払いはほかの参加者に公開しません。`),
-          button("希望せずランダムで参加", () => select(), { kind: "primary" }),
-        ),
-      ),
+      h("div", { class: "overlay ark2-choice" }, arkcWishBody(G.state!.actors.hero.pieces, select)),
       { pausesClock: true, name: "ark2Preference" },
     );
   });
@@ -238,7 +222,7 @@ export function arkRoleReveal(slot: MatchSlot): Promise<void> {
                 h("h1", { style: `color:${ARKC_ROLE[role].color}` }, ARKC_ROLE[role].name),
                 h("p", null, ARKC_ROLE[role].goal),
                 h("p", null, ARKC_ROLE[role].ability),
-                h("small", null, "会議はありません。役職は最後まで公開されません。"),
+                h("small", null, "会議はありません。役職はゲームが終わるまで公開されません。第2ゲームでは引き直します。"),
                 button("役職を確認した", () => {
                   s.flags[`arkRole:${s.day}`] = true;
                   save();

@@ -75,6 +75,7 @@ export function playVoice(charId: string, cat: VoiceCategory | ExtraVoice | null
   if (blocked(k, now, o)) return false;
   last.set(k, now);
   lastAny = now;
+  nowLine = { url: clip.url, gain: clip.gain, src: clip.text };
   Sound.voice(clip.url, clip.gain);
   return true;
 }
@@ -161,9 +162,13 @@ export function playLineVoice(charId: string, src: string | undefined, now = per
   if (blocked(k, now, o)) return false;
   last.set(k, now);
   lastAny = now;
+  nowLine = { ...clip, src: src! };
   Sound.voice(clip.url, clip.gain);
   return true;
 }
+/** 会話で最後に鳴らした、台詞の全文の声（押して次の文へ進めた時に、その文の声から鳴らすのに使う。ui/voiceParts.ts） */
+let nowLine: { url: string; gain: number; src: string } | null = null;
+export const speakingLine = () => (nowLine && Sound.lastVoice === nowLine.url ? nowLine : null);
 
 // ---------------- 一言集（2026-12-11） ----------------
 // 会話の入口・出口と小さな出来事の台詞の頭に鳴らす、内容に寄らない短い声（data/hitokoto.json）。

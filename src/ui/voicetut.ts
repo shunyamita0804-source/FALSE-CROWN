@@ -15,7 +15,8 @@ import { fitsScene } from '../audio/voicefit';
 import { t } from '../i18n/i18n';
 import { bgUrl, bust, emblem, setBust, v11Url } from './art';
 import { append, button, clear, closeLayer, autoFit, h, openLayer, plainText, setRichText, type Child, type Layer } from './dom';
-import { sentenceAt, subSentences } from './subSentences';
+import { sentenceTimes } from '../audio/voiceCue';
+import { readSentenceMs, readStarts, sentenceAt, subSentences } from './subSentences';
 
 /** fits：この収録が合う場面（競技の順番、組の数、ステージ数など）。合わない時は部品の声と字幕に切り替える */
 /** then：この段階の声の後に続けて鳴らす共通の部品（slots の slot・key）。字幕も続けて出す */
@@ -222,6 +223,8 @@ export function voicedTutorial(matchId: string, g: VoicedGuide, opts: { review?:
 
     /** 字幕に出した声の進み（声を止めた後、続きの文を字幕だけで送るのに使う） */
     let lastK = 0;
+    /** 文ごとの始まり（0〜1）。声があれば、その声で実際に文が始まる所 */
+    let starts: number[] = [0];
     /**
      * 字幕の枠の高さを、その段階でいちばん長い 1 文に合わせて固定する（文が替わるたびに枠と図の大きさが揺れないように）
      */
@@ -238,8 +241,8 @@ export function voicedTutorial(matchId: string, g: VoicedGuide, opts: { review?:
       lastK = k;
       if (SUB_MODE === 'full') {
         // 1 つの枠に 1 文（2026-12-22 本人「その方が見やすいので全部変えて」）：声の進みに合わせて、いま読んでいる文だけを出す。
-        // 声は 1 本の収録のまま。文の切り替わりは文字数の割合で決める
-        const one = sentenceAt(text, k);
+        // 声は 1 本の収録のまま。次の文の声が始まった所で文を替える（data/voice_cues.json。声が無い時は読む時間の割合）
+        const one = sentenceAt(text, k, starts);
         if (subText.dataset.s !== one) { subText.dataset.s = one; setRichText(subText, one); }
         subRest.textContent = '';
         return;
@@ -284,7 +287,8 @@ export function voicedTutorial(matchId: string, g: VoicedGuide, opts: { review?:
       readTimer = window.setTimeout(() => { if (!alive || g.steps[idx] !== step) return; readDone = true; maybeAdvance(); }, readMs(text));
       playing = true;
       renderFoot();
-      const est = Math.max(2.2, plainText(text).length * 0.13);
+      const est = Math.max(2.2, subSentences(text).reduce((sum, x) => sum + readSentenceMs(x), 0) / 1000);
+      starts = readStarts(text);
       const startTick = (sec: number) => {
         const t0 = performance.now();
         const tick = () => {
@@ -326,7 +330,7 @@ export function voicedTutorial(matchId: string, g: VoicedGuide, opts: { review?:
       guardTimer = window.setTimeout(() => { if (!started) { startTick(est); guardTimer = window.setTimeout(finish, est * 1000); } }, 5000);
       Sound.voice(a.parts[0].url, a.parts[0].gain, {
         duck: true,
-        onStart: (sec) => { started = true; startTick(sec); clearTimeout(guardTimer); guardTimer = window.setTimeout(finish, sec * 1000 + 1500); },
+        onStart: (sec) => { started = true; starts = sentenceTimes(a.parts[0].url, subSentences(text), sec).map((x) => x / sec); startTick(sec); clearTimeout(guardTimer); guardTimer = window.setTimeout(finish, sec * 1000 + 1500); },
         onEnd: () => {
           clearTimeout(guardTimer);
           if (started) finish();
@@ -344,11 +348,19 @@ export function voicedTutorial(matchId: string, g: VoicedGuide, opts: { review?:
       if (SUB_MODE === 'full' && playing && lastK < 1 && subSentences(text).length > 1) {
         const step = g.steps[idx];
         const k0 = Math.max(0, lastK);
-        const ms = Math.max(1200, plainText(text).length * 130 * (1 - k0));
+        // 残りの文は声が無いので、文ごとに読む時間を取る（今の文の途中から）
+        const all = subSentences(text);
+        const now = Math.max(0, all.indexOf(sentenceAt(text, k0, starts)));
+        const from = readStarts(text);
+        const next = now + 1 < all.length ? starts[now + 1] : 1;
+        const done = (k0 - starts[now]) / Math.max(0.001, next - starts[now]);
+        const r0 = from[now] + done * ((from[now + 1] ?? 1) - from[now]);
+        const ms = Math.max(1200, all.reduce((sum, x) => sum + readSentenceMs(x), 0) * (1 - r0));
+        starts = from;
         const t0 = performance.now();
         const tick = () => {
           if (!alive || g.steps[idx] !== step || !playing) return;
-          const k = k0 + ((performance.now() - t0) / ms) * (1 - k0);
+          const k = r0 + ((performance.now() - t0) / ms) * (1 - r0);
           if (k < 1) { showSub(text, k); runCues(k); raf = requestAnimationFrame(tick); return; }
           playing = false;
           voiceDone = true;

@@ -1,12 +1,13 @@
 /**
  * PANDEMIC ARK 新（追いかけっこ版）の画面の部品（2026-12-13 本人の試遊の指摘）
- * - 上：全員の顔の列。倒れた人は暗く（死体が見つかった人・ラウンドが終わった人だけ。見つかっていない感染は伏せる）
+ * - 全員の顔は、右のアイコンを押した時だけ出す（arkchasetell.ts。2026-12-23 本人「常に出ているのは見にくい」）
  * - 右上：今いる辺りの小さい地図と部屋の名前。押すと館全体の地図
+ * - レーダー：5 秒だけ、全員の位置を館の地図に点で出す（名前なし）
  * - 画面の端：相方（黒の仲間）の顔と向きの矢印（見えていない時だけ）
- * 正式の絵は design_1213 の UI 依頼（roster_*・minimap_*・map_panel・mate_*）。届くまではコードで描いた仮の見た目。
+ * 正式の絵は design_1213 の UI 依頼（minimap_*・map_panel・mate_*）。届くまではコードで描いた仮の見た目。
  */
 import type { CharId } from "../../data/characters";
-import { ARKC_DOORS, arkcP, arkcBlack, arkcLocked, arkcSealed, arkcRoomAt, arkcRoomName, arkcVisible, type ArkcState } from "../../matches/ark_chase";
+import { ARKC_DOORS, ARKC_RULES, arkcP, arkcBlack, arkcLocked, arkcSealed, arkcRoomAt, arkcRoomName, arkcVisible, type ArkcState } from "../../matches/ark_chase";
 import { ARK2_ROOM, ARK2_SIZE, ark2Ground, type Ark2Point } from "../../matches/ark_deduction_layout";
 import { h, openLayer, closeLayer, closeX, uiScale, type Layer } from "../dom";
 import { face } from "../art";
@@ -104,24 +105,47 @@ export interface ArkcHud {
 export function installArkcHud(ctx: ArkcHudCtx): ArkcHud {
   const { s } = ctx;
   const hero = () => arkcP(s, "hero");
-  // ---------------------------------------------------------------- 全員の顔の列
-  const rosterEl = h("div", { class: "arkc-roster", "data-testid": "arkc-roster" });
-  const rosterLayer = openLayer(rosterEl, { name: "arkcRoster", modal: false, pausesClock: false });
-  /** 倒れたと皆が知っている人（自分・死体が見つかった人） */
-  const knownDown = (id: CharId) => !arkcP(s, id).alive && (id === "hero" || !!s.bodies.find((b) => b.id === id)?.found);
-  let rosterKey = "";
-  const syncRoster = () => {
-    const on = s.phase === "explore" && !ctx.ghost();
-    rosterEl.hidden = !on;
+  // ---------------------------------------------------------------- レーダー（保管室の仕掛けを使った人だけ）
+  const radarC = h("canvas", null) as HTMLCanvasElement;
+  const radarEl = h("div", { class: "arkc-radar", hidden: true, "data-testid": "arkc-radar" }, h("b", null, "全員の位置"), radarC, h("small", null, "名前は出ません"));
+  const radarLayer = openLayer(h("div", { class: "arkc-radar-root" }, radarEl), { name: "arkcRadar", modal: false, pausesClock: false });
+  const syncRadar = () => {
+    const on = s.phase === "explore" && hero().alive && (hero().radarUntil ?? 0) > s.t;
+    radarEl.hidden = !on;
     if (!on) return;
-    const key = s.players.map((id) => `${id}${knownDown(id) ? 0 : 1}`).join(",");
-    if (key === rosterKey) return;
-    rosterKey = key;
-    const left = s.players.filter((id) => !knownDown(id)).length;
-    rosterEl.replaceChildren(
-      ...s.players.map((id) => h("span", { class: `arkc-roster-face${knownDown(id) ? " down" : ""}${id === "hero" ? " you" : ""}`, title: ctx.name(id) }, face(id))),
-      h("b", { class: "arkc-roster-left" }, `${left}`),
-    );
+    const sc = uiScale() * (window.devicePixelRatio || 1), k = (372 / (ARK2_SIZE.h * T)) * sc;
+    const w = Math.round(ARK2_SIZE.w * T * k), hh = Math.round(ARK2_SIZE.h * T * k);
+    if (radarC.width !== w) { radarC.width = w; radarC.height = hh; radarC.style.width = `${w / sc}px`; radarC.style.height = `${hh / sc}px`; }
+    const g = radarC.getContext("2d")!;
+    g.clearRect(0, 0, w, hh);
+    g.globalAlpha = 0.75;
+    g.drawImage(mapBase(), 0, 0, w, hh);
+    g.globalAlpha = 1;
+    drawMarks(g, s, k);
+    // 探知の輪が広がる
+    const left = (hero().radarUntil! - s.t) / ARKC_RULES.radar, turn = (1 - left) * 3 % 1, me = hero().pos;
+    const pt = (q: Ark2Point) => [(q.x + 0.5) * T * k, (q.y + 0.5) * T * k] as const;
+    if (me) {
+      const [x, y] = pt(me);
+      g.strokeStyle = `rgba(120,255,200,${1 - turn})`;
+      g.lineWidth = 2.5 * sc;
+      g.beginPath();
+      g.arc(x, y, turn * hh * 0.8, 0, Math.PI * 2);
+      g.stroke();
+    }
+    for (const id of s.players) {
+      const q = arkcP(s, id);
+      if (id === "hero" || !q.alive || !q.pos) continue;
+      const [x, y] = pt(q.pos);
+      g.fillStyle = "#fff";
+      g.strokeStyle = "#0b1220";
+      g.lineWidth = 2 * sc;
+      g.beginPath();
+      g.arc(x, y, 5.5 * sc, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+    }
+    if (me) { const [x, y] = pt(me); drawYou(g, x, y, ctx.heroDir(), 9 * sc); }
   };
 
   // ---------------------------------------------------------------- 右上の小さい地図（押すと全体）
@@ -163,7 +187,7 @@ export function installArkcHud(ctx: ArkcHudCtx): ArkcHud {
   const fullCanvas = h("canvas", { class: "arkc-fullmap-canvas" }) as HTMLCanvasElement;
   const drawFull = () => {
     const sc = uiScale() * (window.devicePixelRatio || 1);
-    const k = Math.min(1.6, 500 / (ARK2_SIZE.h * T)) * sc;
+    const k = Math.min(1.6, 478 / (ARK2_SIZE.h * T)) * sc;
     fullCanvas.width = Math.round(ARK2_SIZE.w * T * k);
     fullCanvas.height = Math.round(ARK2_SIZE.h * T * k);
     fullCanvas.style.width = `${fullCanvas.width / sc}px`;
@@ -270,7 +294,7 @@ export function installArkcHud(ctx: ArkcHudCtx): ArkcHud {
   };
 
   const update = () => {
-    syncRoster();
+    syncRadar();
     syncMini();
     syncMates();
     if (full) {
@@ -286,7 +310,7 @@ export function installArkcHud(ctx: ArkcHudCtx): ArkcHud {
     update,
     dispose() {
       closeFull();
-      closeLayer(rosterLayer);
+      closeLayer(radarLayer);
       closeLayer(miniLayer);
       closeLayer(mateLayer);
     },
