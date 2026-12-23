@@ -11,6 +11,7 @@
  * - 生活のイベントで動く友好度は、1 人あたり 1 日 LIFE.dailyCap まで（生活だけで 100 に届かせない。競技の約束や同盟が主）。
  * 主人公への補正は無い。条件はすべて関係と性格と好みで決まり、脱落した人のイベントは消えるだけ。
  */
+import { noteOutcome } from './afterEvents';
 import lifeJson from '../data/life.json';
 import { lineText } from '../i18n/data';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
@@ -409,6 +410,8 @@ export function nightRomance(s: GameState, npc: NpcId, story: NightStory | null)
   return s.hero.gender !== NPC_BY_ID[npc]?.gender ? story.romance : [];
 }
 
+/** いちばんの好物（夜の訪問の喜ぶ台詞が名前を言う品） */
+export const lovedItem = (npc: NpcId): ItemId | undefined => DATA.people[npc]?.love[0];
 export const nightLines = (npc: NpcId) => DATA.people[npc]!.night;
 
 /** 夜の話を終えた：友好度と尊敬を動かし、その夜を使い切る */
@@ -416,6 +419,7 @@ export function finishNight(s: GameState, npc: NpcId, story: NightStory | null, 
   const l = lifeOf(s);
   if (pick?.flag && s.flags[pick.flag] === undefined) s.flags[pick.flag] = s.day;
   l.nightDay = s.day;
+  noteOutcome(s, npc, 'night', 'night');
   let moved = 0;
   if (story) {
     if (!s.seen.includes(story.id)) s.seen.push(story.id);
@@ -466,6 +470,7 @@ export function mishapAnswer(s: GameState, room: string, npc: NpcId, scene: Mish
   const scale = (scene.startsWith('s') ? LIFE.showerScale : 1) * (again ? 1.5 : 1) * pickRate(m, pick);
   const delta = addFriend(s, 'hero', npc, Math.round(m.friend * scale), `mishap:${s.day}:${room}`);
   if (m.respect) addRespect(s, npc, Math.round(m.respect * scale), `mishapR:${s.day}:${room}`);
+  noteOutcome(s, npc, pick === 'sorry' ? 'mishapOk' : 'mishap', 'mishap');
   if (pick === 'sorry') delete l.mishaps[npc];
   else l.mishaps[npc] = { lost: again ? 0 : -delta, day: s.day, count: l.mishapCount?.[npc] ?? 1 };
   const gossipTo: NpcId[] = [];
@@ -509,6 +514,7 @@ export function sorryMishap(s: GameState, npc: NpcId): { text: string; expr: str
   const m = DATA.mishap[npc];
   const rec = l.mishaps[npc];
   delete l.mishaps[npc];
+  noteOutcome(s, npc, 'mishapOk', 'mishap');
   const back = rec?.lost ? addFriend(s, 'hero', npc, Math.round(rec.lost * LIFE.sorryBack), `mishapSorry:${rec.day}`) : 0;
   const [text, expr] = m?.sorry ?? ['……。', 'normal'];
   return { text, expr, back };

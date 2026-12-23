@@ -75,7 +75,7 @@ describe('応援：主人公の応援を見た人', () => {
 });
 
 describe('応援：「誰を応援してる？」の反応', () => {
-  it('同じ推しは共感（友好度は動かない、12-06）、嫌っている相手は反感（下がる）', () => {
+  it('同じ推しは共感（少し上がる、12-23）、嫌っている相手は反感（下がる）', () => {
     const { s, players, watchers } = watchDay(9);
     const w = watchers[0];
     rel(s, w, players[0]).like = 95;
@@ -83,7 +83,8 @@ describe('応援：「誰を応援してる？」の反応', () => {
     const f0 = friendOf(s, w);
     expect(reactToCheer(s, w, players[0], false)).toBe('same');
     const f1 = friendOf(s, w);
-    expect(f1).toBe(f0); // 2026-12-06 本人：会話では友好度は上がらない（下がる方はそのまま）
+    expect(f1).toBeGreaterThan(f0);
+    expect(f1).toBeLessThanOrEqual(f0 + 4); // 2026-12-23 本人：出来事でも 1〜2 ずつ動く（1 日 4 まで）
     const w2 = watchers[1];
     rel(s, w2, players[1]).hostility = 80;
     rel(s, w2, players[1]).like = -50;

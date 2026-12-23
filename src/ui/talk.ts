@@ -18,8 +18,10 @@ import { hkEmo, hkGreet, hkSlot } from '../npc/hitokotoTier';
 import { medalIssued, promiseRescue, promised } from '../core/rescue';
 import { G, eatMeal } from '../app/game';
 import { acceptsMeal, canHaveMeal, mealState } from '../app/meal';
-import { canGift, lifeOf, mishapPending, sorryMishap } from '../core/life';
-import { fillLine, giftMenu } from '../app/life';
+import { afterDue, takeAfter } from '../core/afterline';
+import { canGift, itemName, lifeOf, mishapPending, sorryMishap } from '../core/life';
+import { itemIcon } from './fridge';
+import { fillLine, giftLabel, giftMenu } from '../app/life';
 import { playReaction } from '../app/aftermath';
 import { playTalkEvent } from '../app/talkEvents';
 import { playApproachChat, playChatTopic } from '../app/approachChat';
@@ -68,6 +70,9 @@ import { greetLineSrc } from '../core/morning';
 import { closeLine, type CloseSlot } from '../npc/closegreet';
 import { greetFace } from '../npc/speech';
 import { beginPair, endPair, pairWith } from './pairtalk';
+import { createPairTopics, friendFloat, type PairItem } from './pairTopics';
+import { isParty, loosen, seenEvents } from '../core/topics';
+import type { Said } from '../npc/topicPlay';
 import { peopleFx, peopleRow, type PersonSlot, type SlotState } from './peoplecard';
 import { cheerTalk, cheerTopic, cheerTopicOpen, wantsCheerTalk } from './cheer';
 import { mournTalk, wantsMournTalk } from '../app/prisonOut';
@@ -174,8 +179,10 @@ export async function talkTo(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       const evented = await playTalkEvent(npc);
       // 話題を持って話しかけてきた（ちょっといい？）：その話だけして終わる。会話の画面は開かない（core/approachChat.ts）。話題が無ければいつもの会話へ
       // 仲の良い人・同盟の仲間が、手持ちの少ない主人公に自分からメダルを渡しに来た（2026-12-06、app/pieceShare.ts）
-      if (opts.event?.chat && !reacted && !rippled && !teased && !evented && await playSpontaneousShare(npc)) return;
-      if (opts.event?.chat && !reacted && !evented && await playApproachChat(npc)) return;
+      // 出来事の後の最初の一言が残っている人は、世間話の話しかけに替えて、その一言から始まるいつもの会話にする（core/afterline.ts）
+      const after = !!afterDue(G.state!, npc);
+      if (opts.event?.chat && !after && !reacted && !rippled && !teased && !evented && await playSpontaneousShare(npc)) return;
+      if (opts.event?.chat && !after && !reacted && !evented && await playApproachChat(npc)) return;
       // 困りごとが片付くまでの間は、会話の始めに一言（腰・眼鏡・寝不足）
       const st = G.state!;
       const cond = conditionOf(st, npc);
@@ -389,6 +396,15 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       setBust(portrait, npc, expr);
       return rest.length ? addBeat(rest.map((x) => ({ text: x, stage: false }))) : Promise.resolve();
     };
+    /** 表情の違う台詞を続けて出す（個室の話題の答え。npc/topicPlay.ts） */
+    const play = (said: Said[]): Promise<void> => {
+      stopVoice();
+      dropBeats();
+      const bs = said.flatMap((x) => splitLines(x.text).map((y) => ({ text: y, stage: false, expr: x.expr })));
+      if (!bs.length) return Promise.resolve();
+      showBeat(bs[0]);
+      return bs.length > 1 ? addBeat(bs.slice(1)) : Promise.resolve();
+    };
     /** いまの場所と、そこで使える話の範囲（生活棟・個室・奈落棟・競技ごと） */
     const whereLabel = () => {
       if (hall) return t('talk.where.hall');
@@ -422,7 +438,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       A.bubble = undefined;
       // 話し終えたら、次に誰かが話しかけてくるまで一息おく（core/approachChat.ts）
       noteTalkClosed(s);
-      announceUnlocks();
+      announceUnlocks(floats() ? npc : undefined);
       G.save();
       resolve();
     };
@@ -624,6 +640,8 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
 
     /** 他者の動向（私的な場所だけ）：相手が実際に知っていることだけを聞ける。
      * 人を選ぶ画面を開いたまま、続けて何人でも聞ける（答えは画面の上に出る）。「やめる」で話題の選択に戻る（2026-12-01 本人の依頼） */
+    /** ついさっきまで、その人と話していたか（NPC どうしの会話の後の間が残っている・今日その 2 人を見た） */
+    const justWith = (x: CharId) => (A.talkCd[x] ?? 0) > s.simTime || seenEvents(s).some((e) => e.day === s.day && isParty(e, npc) && isParty(e, x));
     const askAbout = async () => {
       const targets = aliveIds(s).filter((x) => x !== 'hero' && x !== npc);
       const asked = new Set<CharId>();
@@ -637,8 +655,9 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         asked.add(target);
         const ans = aboutTarget(s, npc, 'hero', target, rngOf(s));
         if (ans.kind === 'refuse') return line('trust_low');
-        if (ans.kind === 'none') raw(t('talk.aboutNone', { name: shortName(s, target) }));
-        else if (ans.kind === 'secret') raw(tn('ta.cantSay', npc), 'think');
+        // 直前まで一緒にいた人のことを「何も知らない」とは言わない（2026-12-23 本人の指摘。その人の口調で答える）
+        if (ans.kind === 'none') raw(tn(justWith(target) ? 'pt.about.just' : 'pt.about.none', npc, { x: shortName(s, target) }), justWith(target) ? 'normal' : 'think');
+        else if (ans.kind === 'secret') raw(tn('pt.about.secret', npc, { x: shortName(s, target) }), 'think');
         else {
           if (ans.kind === 'price') {
             const ok = await choose(t('talk.about'), t('talk.aboutPrice', { name: def.short, n: ans.price }), [{ label: t('talk.aboutPay', { n: ans.price }), value: true, kind: 'primary', disabled: hero.pieces < ans.price }, { label: t('common.cancel'), value: false }], { cancel: false, pauses: false });
@@ -650,7 +669,8 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
             absorb(s, 'hero', i.id, npc, Math.min(0.85, (A.knows[i.id]?.conf ?? 0.6) * 0.9));
             if (ans.kind === 'price') markTell(s, npc, 'hero', i.id, { paid: true });
           }
-          const said = ans.infos.map((i) => `「${i.text}」`).join('\n');
+          // 「一緒にいた」ことを隠す嘘（core/lies.ts の denyAbout）は、手帳の文でなく、その人の口調で言う
+          const said = ans.infos.map((i) => (i.tags.includes('denial') ? tn('lie.denySay', npc, { name: shortName(s, target) }) : `「${i.text}」`)).join('\n');
           void raw(said, 'think');
           // 答えは人を選ぶ画面の上にまとめて出す（箱の台詞は 1 文ずつ）
           last = { who: target, text: said };
@@ -769,16 +789,12 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     };
 
     const rumor = async () => {
-      const pick = await choose<string | null>(t('topic.rumor'), pairMode() ? t('talk.infoPrivateText') : t('talk.infoPublicText'), [
+      const pick = await choose<string | null>(t('topic.rumor'), t('talk.infoPublicText'), [
         { label: t('talk.pubAsk'), value: 'pub', icon: fIc('cmd_ask_info') }, { label: t('topic.tellRumor'), value: 'accuse', icon: fIc('cmd_rumor') },
-        ...(pairMode() ? [{ label: t('talk.about'), value: 'about', icon: fIc('cmd_topic') }, { label: t('talk.secretInfo'), value: 'buy', icon: fIc('cmd_trade_info') }, { label: t('talk.secretSell'), value: 'sell', icon: fIc('cmd_trade_info') }] : []),
         { label: t('common.cancel'), value: null },
       ], { cancel: null, pauses: false });
       if (pick === 'pub') await publicInfo();
       else if (pick === 'accuse') await doAccuse();
-      else if (pick === 'about') await askAbout();
-      else if (pick === 'buy') await buyInfo();
-      else if (pick === 'sell') await sellInfo();
     };
 
     /** 応援の話（ui/cheer.ts）から台詞と関係の欄を書き換える */
@@ -794,36 +810,38 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         ...(cause && !s.flags[`sorry:${npc}:${cause}`] ? [{ label: t('topic.sorry'), value: 'sorry', icon: topicIc('topic_apology') }] : []),
         { label: t('topic.coop'), value: 'coop', icon: topicIc('topic_cooperation') },
         { label: t('topic.rumor'), value: 'rumor', icon: topicIc('topic_rumor') },
-        // 身の上話は、話してくれる時だけ出す（出せない時のボタンは置かない）
-        ...(pairMode() && personalState(s, npc).kind === 'ready' ? [{ label: t('talk.personal'), value: 'personal', icon: fIc('cmd_chat') }] : []),
         // リビングで、まだ食事をしていない時：この人を食事に誘う（配膳台から誘うのと同じ。2026-11-30）
-        ...(!inMatch && !G.strategy && canHaveMeal(s) && mealState(s, npc) === 'ok' ? [{ label: t('mealp.talk'), value: 'meal' }] : []),
+        ...(!inMatch && !G.strategy && mealOpen() ? [{ label: t('mealp.talk'), value: 'meal' }] : []),
         // 奈落マッチの速報中のリビング：誰を応援しているかの話（ui/cheer.ts）
         ...(!inMatch && !G.strategy && cheerTopicOpen(npc) ? [{ label: t('bcc.topic'), value: 'bcc', icon: topicIc('topic_smalltalk') }] : []),
         // 冷蔵庫から持ってきた品を渡す（1 人に 1 日 1 回。core/life.ts）
-        ...(!inMatch && !G.strategy && canGift(s, npc) ? [{ label: t('life.giftTalk'), value: 'gift' }] : []),
+        ...(!inMatch && !G.strategy && canGift(s, npc) ? [{ label: giftLabel(), value: 'gift' }] : []),
         { label: t('common.cancel'), value: null },
       ];
       const pick = await choose<string | null>(t('topic.title'), t('topic.text'), opts2, { cancel: null, pauses: false });
-      if (pick === 'gift') {
-        const r = await giftMenu(npc);
-        if (r) raw(r.text, r.expr);
-        return;
-      }
-      if (pick === 'chat') await smalltalk();
+      if (pick === 'gift') await giftFlow();
+      else if (pick === 'chat') await smalltalk();
       else if (pick === 'cheer') await encourage();
       else if (pick === 'sorry') await apologize();
       else if (pick === 'coop') await treatyMenu();
       else if (pick === 'rumor') await rumor();
-      else if (pick === 'personal') await personal();
       else if (pick === 'bcc') await cheerTopic(npc, cheerApi);
-      else if (pick === 'meal') {
-        if (!acceptsMeal(s, npc)) { observeAttitude(s, npc, -1); return raw(tn('mealp.talkNo', npc), 'normal'); }
-        Sound.se('confirm');
-        close();
-        await eatMeal([npc], true);
-      }
+      else if (pick === 'meal') await mealFlow();
     };
+    /** 差し入れを渡す（1 人に 1 日 1 回。渡した後は、その日は話しやすくなる） */
+    const giftFlow = async () => {
+      const r = await giftMenu(npc);
+      if (!r) return;
+      loosen(s, npc);
+      void raw(r.text, r.expr);
+    };
+    const mealFlow = async () => {
+      if (!acceptsMeal(s, npc)) { observeAttitude(s, npc, -1); return raw(tn('mealp.talkNo', npc), 'normal'); }
+      Sound.se('confirm');
+      close();
+      await eatMeal([npc], true);
+    };
+    const mealOpen = () => canHaveMeal(s) && mealState(s, npc) === 'ok';
 
     /** 2人で話す：承諾されたら同行して、自室（生活棟）か話せる一角（奈落棟）へ歩く */
     const pairInvite = async () => {
@@ -912,21 +930,25 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       G.save();
     };
 
-    /** メダルのやりとり：渡す・分けてもらう・借りる（返す）を 1 つにまとめる */
-    const piecesMenu = async () => {
+    /** メダルのやりとり：渡す・分けてもらう・借りる（返す） */
+    const pieceItems = (): (PairItem & { primary?: boolean })[] => {
       const owed = heroLoans(s, npc)[0];
       const canLend = friendOf(s, npc) >= FRIEND.unlock.pieces;
-      const pick = await choose<'give' | 'share' | 'borrow' | 'repay' | null>(t('fr.cmdPieces'), t('fr.piecesText', { name: def.short }), [
-        ...(owed ? [{ label: t('talk.repayTitle'), value: 'repay' as const, kind: 'primary' as const, icon: fIc('cmd_return_piece') }] : []),
-        ...(canLend ? [{ label: t('talk.gift'), value: 'give' as const, icon: fIc('cmd_give_piece') }] : []),
-        ...(canLend && shareLines(npc) ? [{ label: t('share.ask'), value: 'share' as const, icon: fIc('cmd_borrow_piece') }] : []),
-        ...(canLend && !owed ? [{ label: t('talk.loan'), value: 'borrow' as const, icon: fIc('cmd_borrow_piece') }] : []),
-        { label: t('common.cancel'), value: null },
-      ], { cancel: null, pauses: false });
-      if (pick === 'give') await giveFlow();
-      else if (pick === 'share') await shareFlow();
-      else if (pick === 'borrow') await borrowFlow();
-      else if (pick === 'repay' && owed) await repayFlow(owed);
+      return [
+        ...(owed ? [{ id: 'repay', label: t('talk.repayTitle'), ic: 'cmd_return_piece', primary: true, run: () => repayFlow(owed) }] : []),
+        ...(canLend ? [{ id: 'give', label: t('talk.gift'), ic: 'cmd_give_piece', why: 'piece', run: giveFlow }] : []),
+        ...(canLend && shareLines(npc) ? [{ id: 'share', label: t('share.ask'), ic: 'cmd_borrow_piece', run: shareFlow }] : []),
+        ...(canLend && !owed ? [{ id: 'borrow', label: t('talk.loan'), ic: 'cmd_borrow_piece', run: borrowFlow }] : []),
+      ];
+    };
+    /** 人目のある場所では、1 つの窓にまとめる */
+    const piecesMenu = async () => {
+      const items = pieceItems();
+      const pick = await choose<number>(t('fr.cmdPieces'), t('fr.piecesText', { name: def.short }), [
+        ...items.map((x, i) => ({ label: x.label, value: i, kind: x.primary ? 'primary' as const : undefined, icon: fIc(x.ic ?? '') })),
+        { label: t('common.cancel'), value: -1 },
+      ], { cancel: -1, pauses: false });
+      if (pick >= 0) await items[pick].run();
     };
 
     /** 同盟の相談：同盟について・情報を聞く・（友好度 70 から）計略を相談する を 1 つにまとめる */
@@ -1217,12 +1239,62 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       } else line('noInfo');
     };
 
+    // ---- 個室で 2 人で話す時の並び（話題・雑談・メダル・組む） ----
+    /** 生活の時間の会話は、友好度の動きを大きい数字で出す（下のお知らせとは重ねない） */
+    const floats = () => !inMatch && !strat;
+    let lastFriend = friendOf(s, npc);
+    const floatGain = () => {
+      const now = friendOf(s, npc);
+      if (floats() && now !== lastFriend) friendFloat(el, now - lastFriend);
+      lastFriend = now;
+    };
+    let pairUi: ReturnType<typeof createPairTopics> | null = null;
+    const pair = () => (pairUi ??= createPairTopics({
+      s, npc, root: () => el, play, closed: () => closed, refresh: () => refreshInfo(), rebuild: () => { if (!closed) buildMenu(); },
+      acts: () => {
+        const cause = apologyCause();
+        return [
+          ...(canGift(s, npc) ? [{ id: 'gift', label: giftLabel(), title: lifeOf(s).bag.length === 1 ? itemName(lifeOf(s).bag[0].id) : undefined, pic: lifeOf(s).bag.length === 1 ? itemIcon(lifeOf(s).bag[0].id) : null, ic: 'cmd_give_piece', why: 'gift', run: giftFlow }] : []),
+          ...(cause && !s.flags[`sorry:${npc}:${cause}`] ? [{ id: 'sorry', label: t('topic.sorry'), ic: 'topic_apology_normal', why: 'sorry', run: apologize }] : []),
+          ...(hadBadDay() && !s.flags[topicKey('cheer')] ? [{ id: 'cheer', label: t('topic.cheer'), ic: 'topic_cheer_normal', why: 'cheer', run: encourage }] : []),
+          // 身の上話は、話してくれる時だけ出す（出せない時は置かない）
+          ...(personalState(s, npc).kind === 'ready' ? [{ id: 'personal', label: t('talk.personal'), why: 'personal', run: personal }] : []),
+          ...(mealOpen() ? [{ id: 'meal', label: t('mealp.talk'), run: mealFlow }] : []),
+          ...(cheerTopicOpen(npc) ? [{ id: 'bcc', label: t('bcc.topic'), ic: 'topic_smalltalk_normal', run: () => cheerTopic(npc, cheerApi) }] : []),
+        ];
+      },
+      chat: () => [
+        { id: 'chat', label: t('tp.chatHow'), ic: 'cmd_chat', why: 'chat', run: smalltalk },
+        { id: 'about', label: t('tp.chatWho'), ic: 'cmd_topic', run: askAbout },
+        { id: 'pub', label: t('tp.chatAll'), ic: 'cmd_ask_info', run: publicInfo },
+        { id: 'accuse', label: t('tp.chatRumor'), ic: 'cmd_rumor', run: doAccuse },
+      ],
+      medal: () => [
+        ...pieceItems(),
+        { id: 'buy', label: t('tp.buy'), ic: 'cmd_trade_info', run: buyInfo },
+        { id: 'sell', label: t('tp.sell'), ic: 'cmd_trade_info', run: sellInfo },
+      ],
+      // 使えないものは並べない（同盟に誘う＝友好度 40〜、真同盟＝100）
+      team: () => {
+        const poach = !!knownOtherAlliance();
+        return [
+          { id: 'coop', label: t('topic.coop'), ic: 'topic_cooperation_normal', run: treatyMenu },
+          ...(!sameAlliance(s, 'hero', npc) && friendOf(s, npc) >= FRIEND.unlock.pieces ? [{ id: 'ally', label: t(poach ? 'ally.poach' : 'ally.propose'), ic: poach ? 'cmd_poach' : 'cmd_ally_propose', run: poach ? poachOffer : allianceOffer }] : []),
+          ...(canTrueAlly(s, npc) ? [{ id: 'true', label: t('ta.cmd'), ic: 'cmd_true_ally', run: trueAllyOffer }]
+            // 先に真同盟を結んだ相手にも、後から恋人を切り出せる
+            : isTrueAlly(s, npc) && canAskLover(s, npc) ? [{ id: 'lover', label: t('lv.cmd'), ic: 'cmd_true_ally', run: loverOffer }] : []),
+          ...(hasPromises() ? [{ id: 'check', label: t('strat.cmdPromise'), ic: 'cmd_promise_check', run: promiseCheck }] : []),
+        ];
+      },
+      consult: () => (sameAlliance(s, 'hero', npc) ? consultMenu : null),
+    }));
+
     const buildMenu = () => {
       clear(menu);
       const add = (label: string, fn: () => void | Promise<void>, ic?: string) => menu.append(button([ic ? cmdIc(ic) : null, label], async () => {
         await fn();
         // 友好度が動いたら、上の帯の数字を新しくし「友好度 +N」を短く出す
-        if (!closed) { refreshInfo(); announceUnlocks(); buildMenu(); }
+        if (!closed) { refreshInfo(); floatGain(); announceUnlocks(floats() ? npc : undefined); buildMenu(); }
       }, { small: true }));
       const busy = strat ? engagedElsewhere(npc) : null;
       const gate = inMatch && !hall ? matchGate(inMatch) : null;
@@ -1271,18 +1343,8 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         add(t('talk.nonaggression'), () => proposeTreaty('nonaggression'), 'contract');
         // 競技中の贈り物（メダル）は無し（2026-12-01）
       } else if (pairMode()) {
-        // 2 人で話す（自室に 2 人きり／奈落棟の一角）。コマンドは友好度で増える（本人の指示 2026-11-30。使えないものは並べない）
-        //   0〜39：話をする　40〜：メダルのやりとり・同盟に誘う　同盟の仲間：同盟の相談（70〜で計略も）　100：真同盟を結ぶ
-        const ally = sameAlliance(s, 'hero', npc);
-        const f = friendOf(s, npc);
-        add(t('talk.talk'), topicMenu, 'cmd_talk');
-        if (f >= FRIEND.unlock.pieces || heroLoans(s, npc).length) add(t('fr.cmdPieces'), piecesMenu, 'cmd_pieces');
-        if (ally) add(t('fr.cmdConsult'), consultMenu, 'cmd_ally_consult');
-        else if (f >= FRIEND.unlock.pieces) add(knownOtherAlliance() ? t('ally.poach') : t('ally.propose'), knownOtherAlliance() ? poachOffer : allianceOffer, knownOtherAlliance() ? 'cmd_poach' : 'cmd_ally_propose');
-        if (canTrueAlly(s, npc)) add(t('ta.cmd'), trueAllyOffer, 'cmd_true_ally');
-        // 先に真同盟を結んだ相手にも、後から恋人を切り出せる
-        else if (isTrueAlly(s, npc) && canAskLover(s, npc)) add(t('lv.cmd'), loverOffer, 'cmd_true_ally');
-        if (hasPromises()) add(t('strat.cmdPromise'), promiseCheck, 'cmd_promise_check');
+        // 2 人で話す（自室に 2 人きり／奈落棟の一角）：話題と「雑談・メダル・組む」（ui/pairTopics.ts。2026-12-23 本人）
+        pair().build(menu);
       } else {
         // 通常の会話（人目のある場所）：話をする・2人で話す・会話を終える。約束がある相手には「約束を確かめる」
         const following = A.goal?.kind === 'follow' && A.goal.target === 'hero';
@@ -1368,6 +1430,11 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     });
     // 続きの文が残っていれば、それを出し切ってから押すのを待つ
     const hallApi = { say: (str: string, expr = 'normal') => { refreshInfo(); void raw(str, expr); }, close: () => close(), next: async () => { await pumpBeats(); await tapNext(); } };
+    /** 出来事の後の最初の一言。台詞の録音は無いので、気持ちの声（一言集）だけ鳴らす。字幕は変えない */
+    const sayAfter = (af: { text: string; expr: string }) => {
+      void raw(fillLine(af.text), af.expr);
+      if (getLang() === 'ja' && !playLineVoice(npc, af.text, undefined, FORCE)) playHitokoto(npc, hkEmo(af.expr), s.hero.gender, undefined, FORCE);
+    };
     G.heroBusy = true;
     hold();
     s.flags[`heroMet_${npc}`] = true;
@@ -1383,13 +1450,18 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     const r0 = rel(s, npc, 'hero');
     /** 初めての 1 対 1 で出した職業の一言（相手からの呼びかけの声に字幕をそろえる時、下に残す） */
     let jobShown: { text: string; e: string } | null = null;
-    if (opts.pair) raw(t(priv() ? 'pair.openLiving' : 'pair.openPrison', { name: def.short }), 'normal');
-    // 2 人で話せた（1 日 1 回）
-    if (pairMode()) addFriend(s, 'hero', npc, FRIEND.gain.pair, daily(s, 'pair'));
-    else {
+    if (pairMode() && !opts.event?.proposal) {
+      // 2 人で向かい合った最初の一言。出来事の後なら、それを受けた一言（core/afterline.ts）。「2 人で話した」分の友好度は、話し終えた時に付く
+      const af = !opts.spoke && !opts.afterEvent ? takeAfter(s, npc) : null;
+      if (af) sayAfter(af);
+      else raw(tn('pt.open', npc), greetFace(npc));
+    } else {
       // 競技の会場は、競技に合ったあいさつを先に（ラスト・サバイバルで生活棟の「さっきぶり」が出ていた、2026-12-14 本人の指摘）
       const hg = hall?.hooks.greet?.(npc) ?? null;
-      if (hg) raw(hg.text, hg.expr ?? 'normal');
+      // 出来事の後の最初の一言：あいさつの代わりに 1 文だけ。あとは普通に戻る（2026-12-23 本人。core/afterline.ts）
+      const af = !hg && !inMatch && !strat && !opts.spoke && !opts.afterEvent && !opts.event?.proposal ? takeAfter(s, npc) : null;
+      if (af) sayAfter(af);
+      else if (hg) raw(hg.text, hg.expr ?? 'normal');
       else {
         // 朝、その日に初めて話しかけた時は朝のあいさつ（core/morning.ts）
         const wary = r0.wary > 60 || r0.hostility > 40;
@@ -1443,13 +1515,33 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     // 会話を終えるのは、コマンドの並びではなく丸い ×（2026-12-03 本人「閉じるもわざわざコマンドにいれるから文字文字して見える」）。
     // 置き場所はコマンドの並びのすぐ右（同日「コマンドの近くに置かないとわかんないよ」。右上は上の帯と重なっていた）。
     // 読み上げ名は「会話を終える」「2人の会話を終える」のまま
-    const leaveX = closeX(t(inMatch || strat ? 'talk.leave' : pairMode() ? 'talk.pairEnd' : 'talk.leave'), () => {
+    let leaving = false;
+    const leave = async () => {
+      // 別れ際の一言の途中でもう一度押したら、まとめを出さずに閉じる
+      if (leaving) { close(); return; }
+      if (closed) return;
+      leaving = true;
       Sound.se('back');
+      const priv2 = pairMode();
+      const talked = priv2 && !!pairUi?.acted();
+      if (talked) {
+        // 別れ際の一言 → 「2 人で話した」分の数字 → 会話のまとめ（2026-12-23 本人）
+        menu.classList.add('beat-wait');
+        dropBeats();
+        pairUi!.leaveGain();
+        if (pairUi!.sour()) void raw(tn('pt.bye.bad', npc), 'wary');
+        else line('exit', {}, greetFace(npc));
+        menu.classList.add('beat-wait');
+        await tapNext();
+        if (closed) return;
+        await pairUi!.recap();
+        if (closed) return;
+      }
       // 2 人の会話を終えたら、相手は通常の行動へ戻る（同行・招待を解く。結んだ約束はそのまま）
-      if (pairMode() && A.goal?.kind === 'follow' && A.goal.target === 'hero' && !opts.pair) dismissGuest(s, npc);
+      if (priv2 && A.goal?.kind === 'follow' && A.goal.target === 'hero' && !opts.pair) dismissGuest(s, npc);
       close();
-      // 別れ際の一言を頭の上に出す（声があれば鳴らす。生活の時間だけ。2026-12-03）
-      if (!inMatch && !strat && !hall) {
+      // 別れ際の一言を頭の上に出す（声があれば鳴らす。生活の時間だけ。2026-12-03）。2 人で話した後は、もう言ったので出さない
+      if (!inMatch && !strat && !hall && !talked) {
         const cl = closeLine(s, npc, 'exit');
         let bye = cl?.text ?? say(s, npc, 'exit');
         // 録音が無ければ、一言集の別れ際（段ごと）を鳴らし、頭の上の一言もそれにそろえる（2026-12-11）
@@ -1459,12 +1551,13 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         }
         A.bubble = { text: bye, until: s.simTime + 3200 };
       }
-    }, 'talk-x');
+    };
+    const leaveX = closeX(t(inMatch || strat ? 'talk.leave' : pairMode() ? 'talk.pairEnd' : 'talk.leave'), () => void leave(), 'talk-x');
     const el = h('div', { class: `overlay ${inMatch && !hall ? '' : 'clear'} dlg-screen` }, portrait, info, talkCmdRow(menu, leaveX), box);
     document.body.classList.add('talking');
     // 生活の時間の会話中は時計を止める（2026-11-30 本人「会話している時は時間流れないようにしよう」）。
     // 競技中の会場・作戦時間の会話は、競技の残り時間を止めない（全員同じ条件で進む）
-    layer = openLayer(el, { pausesClock: !inMatch && !G.strategy, name: 'talk', onCancel: () => close() });
+    layer = openLayer(el, { pausesClock: !inMatch && !G.strategy, name: 'talk', onCancel: () => (pairMode() ? void leave() : close()) });
     if (approached && !opts.afterEvent) {
       calling = true;
       stopVoice();
