@@ -55,6 +55,7 @@ import { t } from '../i18n/i18n';
 import { clampPhaseLeft, CLOCK, clockMinutes, crossed, fmtClock, morningLeft, phaseDuration, lifeSlot } from '../core/clock';
 import { isImplemented } from '../matches/registry';
 import { remarkPair } from '../npc/pairRemarks';
+import { inviteLine } from '../npc/smalltalk';
 import { addInvite, clearSocial, dismissGuest, endInvite, followersOf, INVITE_TIME, isBedroom, observeAttitude, ownerOf, visitVerdict, witnessEntry } from '../npc/social';
 
 /** その日のクラウン・マッチと奈落マッチが両方とも実装済みか */
@@ -261,7 +262,7 @@ export async function eatMeal(invited: CharId[], agreed = false): Promise<void> 
   const r = haveMeal(s, invited, agreed);
   await fade(false, 250);
   Sound.se('confirm');
-  const lines = [r.with.length ? t('meal.with', { names: mealNames(s, r.with), more: '' }) : t('meal.alone')];
+  const lines = [r.with.length ? t('mealev.with', { names: mealNames(s, r.with) }) : t('meal.alone')];
   if (r.declined.length) lines.unshift(t('mealp.declined', { names: mealNames(s, r.declined) }));
   await G.ui.showInspect(lines.join('\n'));
   log(s, t('meal.log'));
@@ -762,6 +763,12 @@ async function knockAt(d: DoorDef): Promise<void> {
 /** 個室を出る時の確認を済ませた（同じ扉の通過で二度聞かない） */
 let leaveChecked = false;
 
+/** 個室への誘いの文（人ごとの言葉。npc/smalltalk.ts） */
+const inviteText = (npc: NpcId, name: string): string => {
+  const line = inviteLine(npc);
+  return line ? t('inviteIn.say', { name, line: lineText(line) }) : t('inviteIn.text', { name });
+};
+
 export function onBrainEvent(e: BrainEvent): void {
   const s = G.state!;
   if (e.type === 'approach' && e.other === 'hero') {
@@ -777,7 +784,7 @@ export function onBrainEvent(e: BrainEvent): void {
     const npc = e.npc;
     const name = shortName(s, npc);
     G.heroBusy = true;
-    void choose(t('inviteIn.title', { name }), h('div', { class: 'col', style: 'gap:8px' }, peopleRow([{ id: npc, state: 'self', label: t('inviteIn.st') }, { id: 'hero' }], 'companion'), h('div', null, t('inviteIn.text', { name }))), [{ label: t('inviteIn.yes'), value: true, kind: 'primary' }, { label: t('inviteIn.no'), value: false }], { cancel: false, pauses: false }).then((ok) => {
+    void choose(t('inviteIn.title', { name }), h('div', { class: 'col', style: 'gap:8px' }, peopleRow([{ id: npc, state: 'self', label: t('inviteIn.st') }, { id: 'hero' }], 'companion'), h('div', null, inviteText(npc, name))), [{ label: t('inviteIn.yes'), value: true, kind: 'primary' }, { label: t('inviteIn.no'), value: false }], { cancel: false, pauses: false }).then((ok) => {
       G.heroBusy = false;
       const a = s.actors[npc];
       if (!ok || !a.alive || !addInvite(s, npc, 'hero')) return;

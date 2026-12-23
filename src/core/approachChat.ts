@@ -32,12 +32,15 @@ import { PAST_NIGHT } from '../npc/lines';
 type Hidden = { warmth: number; initiative: number; independence: number };
 const HIDDEN = (HIDDEN_JSON as unknown as { characters: Record<string, Hidden> }).characters;
 
-/** 調整値（実時間ミリ秒。生活の時間は 1 秒 ≒ ゲーム内 0.35 分） */
+/**
+ * 調整値（実時間ミリ秒。生活の時間は 1 秒 ≒ ゲーム内 0.46 分）。
+ * 2026-12-23 本人「主人公に話しかけてきたりがあんまりない」→ 間を 45→32 秒・一息を 20→16 秒に縮め、1 日の回数と思い立つ速さを上げた（仮の値）
+ */
 export const APPROACH = {
   /** 館全体で、誰かが話しかけてきてから次の人が話しかけてくるまでの最短の間 */
-  globalGap: 45_000,
+  globalGap: 32_000,
   /** 会話を終えてから、次に誰かが話しかけてくるまでの一息 */
-  afterTalk: 20_000,
+  afterTalk: 16_000,
   /** 同じ人が次に話しかけてくるまでの基準の間（性格と友好度で 0.55〜1.6 倍） */
   perNpc: 150_000,
   /** 主人公が立ち止まってから声をかけるまで */
@@ -67,7 +70,7 @@ function wallFactor(s: GameState, npc: NpcId): number {
 export function dailyCap(s: GameState, npc: NpcId): number {
   const f = friendOf(s, npc);
   const soc = sociability(npc) * wallFactor(s, npc);
-  return Math.max(0, Math.min(APPROACH.maxPerDay, Math.floor(0.5 + soc * 2 + f / 35)));
+  return Math.max(0, Math.min(APPROACH.maxPerDay, Math.floor(0.9 + soc * 2 + f / 35)));
 }
 
 /** 同じ人が次に来るまでの間（ミリ秒） */
@@ -84,10 +87,10 @@ export function chatUrge(s: GameState, npc: NpcId): number {
 /**
  * 同じ部屋で過ごしている間、この人がふと「ちょっといい？」と思い立つ確率（dt ミリ秒あたり）。
  * 考え直しの順番（50〜120 秒おき）を待たずに声をかけに来られるよう、過ごしている最中にも少しずつ引く。
- * 平均：話し好き（ダニー・エミリー）で 1 分半ほど、無口（レオン・ヴィクター）で 3 分ほど。友好度で縮む。
+ * 平均：話し好き（ダニー・エミリー）で 1 分ほど、無口（レオン・ヴィクター）で 2 分ほど。友好度で縮む。
  */
 export function chatHazard(s: GameState, npc: NpcId, dt: number): number {
-  const rate = (0.25 + sociability(npc) * wallFactor(s, npc) * 0.85 + friendOf(s, npc) / 80) / 110_000;
+  const rate = (0.25 + sociability(npc) * wallFactor(s, npc) * 0.85 + friendOf(s, npc) / 80) / 80_000;
   return Math.min(1, rate * dt);
 }
 
@@ -136,12 +139,12 @@ export function chatTime(s: GameState): boolean {
  * この人が今、主人公に「ちょっといい？」と話しかけに来てよいか。
  * 回数・間・同時に 1 人まで・話題があるか まで見る（主人公が歩いているかは、着いた時に見る）
  */
-export function chatWants(s: GameState, npc: NpcId): boolean {
+export function chatWants(s: GameState, npc: NpcId, anyRoom = false): boolean {
   if (!chatTime(s)) return false;
   const a = s.actors[npc];
   const hero = s.actors.hero;
   if (!a?.alive || (a.house === 'prison') !== (hero.house === 'prison')) return false;
-  if (a.pos.room !== hero.pos.room) return false;
+  if (!anyRoom && a.pos.room !== hero.pos.room) return false;
   if (a.goal?.note && BUSY_NOTES.has(a.goal.note)) return false;
   if (a.seat && a.goal?.note === 'meal') return false;
   if (Number(s.flags[`distance:${npc}`] ?? -9) >= s.day) return false;
@@ -158,6 +161,32 @@ export function chatWants(s: GameState, npc: NpcId): boolean {
     if (g?.kind === 'talk' && g.target === 'hero' && g.note === 'chat') return false;
   }
   return !!pickTopic(s, npc, true);
+}
+
+/** 別の部屋にいる主人公を探して話しに来るか（話し好きか、少し仲の良い人。1 人 1 日 1 回） */
+export function chatSeeks(s: GameState, npc: NpcId): boolean {
+  if (s.actors[npc].pos.room === s.actors.hero.pos.room || s.flags[`seek:${s.day}:${npc}`]) return false;
+  if (sociability(npc) * wallFactor(s, npc) < 0.6 && friendOf(s, npc) < FRIEND.tier.known) return false;
+  return chatWants(s, npc, true);
+}
+export function noteSeek(s: GameState, npc: NpcId): void {
+  s.flags[`seek:${s.day}:${npc}`] = true;
+}
+
+/** 個室へ誘うのに慣れた人（仲良くなる前でも誘う）。ランスは女性の主人公へ、セリーヌは男性の主人公へ、リチャードは誰にでも（仮の決め 2026-12-23） */
+const FORWARD: Partial<Record<NpcId, 'm' | 'f' | 'any'>> = { npc_18_lance: 'f', npc_19_celine: 'm', npc_04_mido: 'any' };
+/** 慣れた人でも、この日より前は誘わない（本人「初日や 2 日目で個室に誘ってくるのも違和感」） */
+const FORWARD_DAY = 3;
+export const INVITE_FRIEND = 20;
+/** 館全体で、主人公を個室へ誘う人は 1 日 2 人まで（仲の良い人が増えても、誘われ続けない） */
+export const INVITES_PER_DAY = 2;
+/** 雑談に来た人が、その場で話す代わりに個室へ誘う確率（友好度 20 から。crowd＝近くに人目がある） */
+export function inviteOdds(s: GameState, npc: NpcId, crowd: boolean): number {
+  const f = friendOf(s, npc);
+  if (f >= INVITE_FRIEND) return crowd ? 0.55 : 0.3;
+  const to = FORWARD[npc];
+  if (!to || s.day < FORWARD_DAY || f < 0 || (to !== 'any' && s.hero?.gender !== to)) return 0;
+  return crowd ? 0.35 : 0.2;
 }
 
 /** だれかが（雑談に限らず）主人公に声をかけた。続けざまに次の人が来ないよう、時刻だけ残す */
