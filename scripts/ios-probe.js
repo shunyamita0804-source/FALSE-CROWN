@@ -8,7 +8,15 @@
   const out = { errors: [], clicks: [], ua: navigator.userAgent };
   window.addEventListener('error', (e) => out.errors.push(String(e.message || (e.target && (e.target.src || e.target.href)) || e.type)), true);
   window.addEventListener('unhandledrejection', (e) => out.errors.push(`promise: ${e.reason}`));
-  const step = async (name, f) => { try { out[name] = await f(); } catch (e) { out[name] = `ERR ${e}`; } await store.set({ key: 'probe', value: JSON.stringify(out) }); };
+  // 画面の更新が1秒に何回か・各手順が起動から何秒か（重い時に、どこで遅れたかを見る）
+  let frames = 0, since = performance.now();
+  out.time = {};
+  (function tick() { frames++; requestAnimationFrame(tick); })();
+  const step = async (name, f) => {
+    const now = performance.now();
+    out.time[name] = [Math.round(now / 1000), Math.round(frames * 1000 / Math.max(1, now - since))];
+    frames = 0; since = now;
+    try { out[name] = await f(); } catch (e) { out[name] = `ERR ${e}`; } await store.set({ key: 'probe', value: JSON.stringify(out) }); };
 
   // 前に起動した時の分がファイルに残っているか（2 回目の起動で runs が増える）
   await step('runs', async () => {
@@ -62,7 +70,9 @@
   const NEXT = /^(つづきから|はじめから|次へ|大会に参加する|決定|この内容で|参加|進む|始める|はい|スキップ|登録)/;
   for (let i = 0; i < 40; i++) {
     await wait(1500);
-    const b = [...document.querySelectorAll('#ui button')].filter((x) => !x.disabled && x.offsetParent && NEXT.test(x.textContent.trim())).pop();
+    const next = [...document.querySelectorAll('#ui button')].filter((x) => !x.disabled && x.offsetParent && NEXT.test(x.textContent.trim()));
+    // 2 回目の起動では、前の大会の「つづきから」を押す
+    const b = next.find((x) => x.textContent.trim().startsWith('つづきから')) || next.pop();
     if (b) { out.clicks.push(b.textContent.trim().slice(0, 20)); b.click(); } else { out.clicks.push('·'); document.elementFromPoint(innerWidth / 2, innerHeight * 0.85)?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); document.elementFromPoint(innerWidth / 2, innerHeight * 0.85)?.click?.(); }
     await step('last', async () => document.querySelector('#ui').innerText.replace(/\s+/g, ' ').slice(0, 160));
   }
