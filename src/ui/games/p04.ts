@@ -7,6 +7,7 @@ import { button, h, type Child } from '../dom';
 import { DiffQuiz, diffReview } from '../diffquiz';
 import type { MatchUi } from '../matchui';
 import { boostButton, memTable, talkRow, type RoundResult } from './memcommon';
+import { abyssStand } from './abyssscene';
 
 interface Local { quiz?: DiffQuiz }
 
@@ -14,6 +15,7 @@ export function renderP04(v: P04View, ui: MatchUi): { main: Child; side: Child }
   const me = v.self as CharId;
   const L = ui.local as Local;
   const spectator = v.self === 'spectator';
+  abyssStand(ui, v, v.totals);
   const last = v.last;
   const lastRes: Record<string, RoundResult> | null = last ? Object.fromEntries(v.players.map((p) => { const r = v.results[p][last.round]; return [p, { correct: r.hits, points: r.points, ok: [], picks: [] }]; })) : null;
   const side = [h('div', { class: 'box scroll grow' }, h('h4', null, t('p01.rank')), memTable(v.players, v.totals, lastRes, last?.set.k ?? 0, v.self, ui, { markLast: true }), h('div', { class: 'small dim', style: 'margin-top:6px' }, t('p01.lastNote')))];

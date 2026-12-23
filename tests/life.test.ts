@@ -115,16 +115,20 @@ describe('差し入れ', () => {
     expect(friendOf(s, E)).toBe(30);
   });
 
-  it('生活で上がる友好度は 1 人 1 日 20 まで（品を渡す分）。会話や夜の話の分は上がらない', () => {
+  it('生活で上がる友好度は 1 人 1 日 20 まで（品を渡す分）。会話や夜の話の分は 1 回 2 まで', () => {
     const s = freshState(7);
     setFriend(s, C, 20);
-    expect(lifeFriend(s, C, 10, 'night:x')).toBe(0);
+    const e = lifeFriend(s, C, 10, 'night:x');
+    expect(e).toBeGreaterThan(0);
+    expect(e).toBeLessThanOrEqual(2);
     lifeFriend(s, C, 15, 'lifeGift:a');
     lifeFriend(s, C, 15, 'lifeGift:b');
-    expect(friendOf(s, C)).toBe(20 + LIFE.dailyCap);
+    const f1 = friendOf(s, C);
+    expect(f1).toBeLessThanOrEqual(20 + LIFE.dailyCap + e);
+    expect(f1).toBeGreaterThanOrEqual(20 + LIFE.dailyCap);
     s.day += 1;
     lifeFriend(s, C, 5, 'lifeGift:c');
-    expect(friendOf(s, C)).toBe(20 + LIFE.dailyCap + 5);
+    expect(friendOf(s, C)).toBe(f1 + 5);
   });
 });
 
@@ -136,7 +140,7 @@ describe('夜の訪問', () => {
     expect(nightVerdict(s, C)).toEqual({ ok: false, why: 'friend' });
   });
 
-  it('足りれば第1話。夜の話では友好度は動かない（2026-12-06）。その夜はもう訪ねられない', () => {
+  it('足りれば第1話。夜の話で少し仲が深まる（2026-12-23）。その夜はもう訪ねられない', () => {
     const s = freshState(9);
     s.phase = 'curfew';
     setFriend(s, C, 30);
@@ -145,7 +149,8 @@ describe('夜の訪問', () => {
     if (!v.ok) return;
     expect(v.story?.id).toBe('night_kurose_1');
     finishNight(s, C, v.story, false, { friend: 1 });
-    expect(friendOf(s, C)).toBe(30);
+    expect(friendOf(s, C)).toBeGreaterThan(30);
+    expect(friendOf(s, C)).toBeLessThanOrEqual(30 + 4); // 2026-12-23 本人：出来事でも 1〜2 ずつ動く（1 日 4 まで）
     expect(nightVerdict(s, C)).toEqual({ ok: false, why: 'done' });
     s.day += 1;
     const v2 = nightVerdict(s, C);

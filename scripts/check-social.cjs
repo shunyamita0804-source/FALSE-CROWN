@@ -21,7 +21,7 @@ const { chromium, devices } = require('playwright');
   await page.evaluate((K) => { const { G } = window.__fc; G.interact({ kind: 'npc', id: K }); }, K);
   await page.waitForTimeout(700);
   const menu1 = (await page.locator('.talk-menu').innerText()).replace(/\s+/g, ' ');
-  check('公の場の主メニュー（話をする／2人で話す／会話を終える）', ['話をする', '2人で話す', '会話を終える'].every((x) => menu1.includes(x)), menu1);
+  check('公の場の主メニュー（話をする／2人で話す）', ['話をする', '2人で話す'].every((x) => menu1.includes(x)), menu1);
   await shot('social_public');
   await page.getByRole('button', { name: '会話を終える' }).tap(); await page.waitForTimeout(400);
   // 部屋を出る時の 3 択は、同行したまま個室にいる時（NPC から誘われた密談など）に出る。ここでは同行を直接つくって確かめる
@@ -37,10 +37,11 @@ const { chromium, devices } = require('playwright');
   await page.waitForTimeout(1000);
   await page.evaluate((K) => window.__fc.G.interact({ kind: 'npc', id: K }), K); await page.waitForTimeout(700);
   const menu3 = (await page.locator('.talk-menu').innerText()).replace(/\s+/g, ' ');
-  check('個室で 2 人きり：2 人用のメニュー', ['話をする', 'ピースを渡す', 'ピースを借りる', '2人の会話を終える'].every((x) => menu3.includes(x)), menu3);
+  check('個室で 2 人きり：話題の画面（雑談・メダル・組む）', ['雑談', 'メダル', '組む'].every((x) => menu3.includes(x)), menu3);
   await shot('social_private');
-  await page.evaluate(() => { const L = [...document.querySelectorAll('.layer')].pop(); }); 
-  await page.keyboard.press('Escape'); await page.waitForTimeout(500);
+  // 話を終えると同行は解ける。3 択は、まだ話を始めていない同行中に出るので、同行を作り直して確かめる
+  await page.getByRole('button', { name: '2人の会話を終える' }).tap(); await page.waitForTimeout(600);
+  await page.evaluate((K) => { const s = window.__fc.G.state; s.actors[K].goal = { kind: 'follow', target: 'hero', note: 'private', until: s.simTime + 110000 }; s.actors[K].busyUntil = 0; (s.invites ||= []).push({ host: 'hero', guest: K, until: s.simTime + 110000 }); }, K);
   // 約束（緩い約束）を 1 つ持たせておき、部屋を出る時のどの選択でも残ることを確かめる
   const deals0 = await page.evaluate(() => JSON.stringify(window.__fc.G.state.deals.map((d) => [d.id, d.kind, d.status])));
   // 部屋を出る：扉を調べると 3 択が出る

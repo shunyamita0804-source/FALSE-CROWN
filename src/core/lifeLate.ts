@@ -8,6 +8,7 @@
  *   夜に起きている人と会う話は core/nightOut.ts。ここは、ついて来る人と、冷蔵庫の夜食と、見つかった時の罰（メダル 1 枚）。
  * 主人公への補正は無い。乱数は日で決まる派生乱数だけ。
  */
+import { noteOutcome } from './afterEvents';
 import lateJson from '../data/life_late.json';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { Rng } from './rng';
@@ -147,6 +148,7 @@ export function sneakFine(s: GameState): number {
 
 /** 一緒に来た人との友好度（1 晩に 1 回） */
 export function sneakWith(s: GameState, buddy: NpcId): void {
+  noteOutcome(s, buddy, 'sneak', 'sneak');
   lifeFriend(s, buddy, LATE.sneakBuddy, `sneak:${s.day}:${buddy}`);
 }
 
