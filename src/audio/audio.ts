@@ -9,7 +9,7 @@ import bgmTable from '../data/bgm.json';
  */
 const BASE = import.meta.env.BASE_URL;
 
-export type BgmId = 'title' | 'opening' | 'introduction' | 'corridor' | 'room' | 'living' | 'living_room' | 'common' | 'lounge' | 'prison' | 'hidden' | 'match_main' | 'match_prison' | 'elimination' | 'ending'
+export type BgmId = 'title' | 'opening' | 'introduction' | 'corridor' | 'room' | 'living' | 'living_room' | 'common' | 'lounge' | 'prison' | 'hidden' | 'match_main' | 'match_prison' | 'elimination'
   /** 談話室・玄関ホール（2026-12-05、遊戯室・書斎と同じ曲だったのを分けた） */
   | 'talk_room' | 'entrance_hall'
   /** 書斎（2026-12-19、ルール説明と同じ Sparkle だったのを分けた） */
