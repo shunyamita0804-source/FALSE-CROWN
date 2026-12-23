@@ -157,6 +157,7 @@
   "cbank.end.falls": "{n} players have fallen",
   "cbank.end.laps": "Two rounds are done",
   "cbank.res.title": "Results",
+  "cbank.res.tie": "Players tied at {n} gold were ranked by the Assemble Puzzle",
   "cbank.res.legend": "  Grey: gold before the last share   Gold: the last share",
   "cbank.res.fell": "Caught live and fell",
   "cbank.res.out": "Abyss Wing",

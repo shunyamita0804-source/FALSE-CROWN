@@ -332,7 +332,9 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
     await vault(R.open, true);
     const mx = Math.max(1, ...R.rows.map((r) => r.sum)), row = (r: (typeof R.rows)[number]) => h('div', { class: `rw${r.who === 'hero' ? ' me' : ''}`, 'data-i': r.who }, h('i', null, String(r.rank)), h('img', { src: faceUrl(r.who), alt: '' }), h('span', null, name(r.who)), r.fell ? h('u', null, t('cbank.res.fell')) : h('div', { class: 'br' }, h('s', { style: `width:${(r.gold / mx) * 100}%` }), h('s', { class: 'g', style: `width:${(r.pay / mx) * 100}%` })), h('b', null, r.fell ? '0' : String(r.sum)), h('em', null, t(r.out ? 'cbank.res.out' : 'cbank.res.in')));
     const go = h('button', { type: 'button', class: 'cbk-btn main', 'data-v': 'a' }, t('cbank.res.answers')); go.style.visibility = 'hidden';
-    sheet(h('h2', null, t('cbank.res.title'), h('small', null, t('cbank.res.legend'))), h('div', { class: 'cbk-res' }, R.rows.map(row)), h('div', { class: 'acts' }, go));
+    // 奈落棟行きの境目が同じ額：何で決まったかを書く
+    const tied = R.rows.find((r) => r.out && !r.fell && R.rows.some((q) => !q.out && q.sum === r.sum));
+    sheet(h('h2', null, t('cbank.res.title'), h('small', null, t('cbank.res.legend'))), h('div', { class: 'cbk-res' }, R.rows.map(row)), h('div', { class: 'acts' }, tied ? h('small', { class: 'op' }, t('cbank.res.tie', { n: tied.sum })) : null, go));
     for (const r of [...R.rows].reverse()) { await wait(r.out ? 800 : 520); const d = modal.querySelector<HTMLElement>(`[data-i="${r.who}"]`)!; d.classList.add('on', r.out ? 'out' : 'in'); se(r.out ? 'cellGate' : 'chip', 0.6); }
     const me = R.rows.find((r) => r.who === 'hero'); await wait(500, false); if (me) Sound.bgm(me.out ? 'result_lose' : 'result_win', 800);
     go.style.visibility = ''; await pick(modal); await answers(v);

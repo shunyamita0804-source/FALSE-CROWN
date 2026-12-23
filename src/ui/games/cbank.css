@@ -244,7 +244,7 @@
 .cbk-sheet ul { margin: 8px 0 0; padding: 0; list-style: none; font-size: 13px; }
 .cbk-sheet li { border-bottom: 1px solid #232c4a; padding: 3px 0; } .cbk-sheet li b { color: var(--cg2); font-weight: 600; margin-right: 10px; }
 .cbk-sheet .op { margin: 6px 0; font-size: 12.5px; color: var(--cd); }
-.cbk-sheet .acts { display: flex; gap: 10px; justify-content: center; } .cbk-stage .acts .cbk-btn { width: auto; min-width: 220px; min-height: 42px; }
+.cbk-sheet .acts { align-items: center; display: flex; gap: 10px; justify-content: center; } .cbk-stage .acts .cbk-btn { width: auto; min-width: 220px; min-height: 42px; }
 .cbk-sheet .rp { justify-content: flex-start; margin-bottom: 7px; } .cbk-stage .rp .cbk-btn { min-width: 0; flex: 1; font-size: 13px; }
 .cbk-sheet .hd { display: flex; align-items: center; margin-bottom: 5px; } .cbk-sheet .hd h2 { margin: 0 12px 0 0; } .cbk-sheet .hd .op { flex: 1; margin: 0; font-size: 11.5px; line-height: 1.35; } .cbk-stage .hd .cbk-btn { width: 170px; }
 .cbk-res { display: grid; gap: 3px; margin: 2px 0 7px; }

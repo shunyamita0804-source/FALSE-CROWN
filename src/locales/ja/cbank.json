@@ -157,6 +157,7 @@
   "cbank.end.falls": "{n}人が落ちました",
   "cbank.end.laps": "2ラウンドが終わりました",
   "cbank.res.title": "結果発表",
+  "cbank.res.tie": "{n}ゴールドで並んだ人は、アセンブルパズルの順位で決まりました",
   "cbank.res.legend": "　灰色＝最後に配る前の手持ち　金色＝最後に配られた分",
   "cbank.res.fell": "中継されて、落ちた",
   "cbank.res.out": "奈落棟行き",
