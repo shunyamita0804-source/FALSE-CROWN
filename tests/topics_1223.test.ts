@@ -49,6 +49,22 @@ describe('個室の話題', () => {
     expect(usesLeft(s, CELINE)).toBe(before - 1);
     expect(topicsFor(s, CELINE).some((x) => x.id === tp.id)).toBe(false);
   });
+  it('ばれた嘘は話題になり、突きつけると友好度が下がって消える', () => {
+    const s = game();
+    // 本当の相手はロザリー。セリーヌは「リチャードとランス」にすり替えて話し、主人公は後で本当の所を自分の目で見た
+    const real = addInfo(s, { kind: 'rumor', text: '本当', truth: true, about: [RICH, ROSA], source: 'hero', value: 1, tags: ['deal'] });
+    const lie = addInfo(s, { kind: 'rumor', text: '嘘', truth: false, about: [RICH, LANCE], source: CELINE, value: 1, tags: ['deal'], data: { lie: true, lieOf: real.id } });
+    s.actors.hero.knows[lie.id] = { conf: 1, from: CELINE, day: s.day };
+    expect(topicsFor(s, CELINE).some((x) => x.kind === 'lie')).toBe(false);
+    s.actors.hero.knows[real.id] = { conf: 1, from: 'self', day: s.day };
+    const tp = topicsFor(s, CELINE).find((x) => x.kind === 'lie')!;
+    expect(tp.title).toContain(shortName(s, RICH));
+    expect(topicsFor(s, ROSA).some((x) => x.kind === 'lie')).toBe(false);
+    s.friend[CELINE] = 30;
+    playTopic(s, CELINE, tp, 'lie');
+    expect(friendOf(s, CELINE)).toBeLessThan(30);
+    expect(topicsFor(s, CELINE).some((x) => x.kind === 'lie')).toBe(false);
+  });
   it('素直な人は嘘をつかず、はぐらかすだけ', () => {
     const honest = POOL_IDS.filter((n) => NPC_BY_ID[n].personality.honesty >= 80);
     expect(honest.length).toBeGreaterThan(3);

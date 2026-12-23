@@ -11,6 +11,7 @@
  * 画面と流れは app/talkEvents.ts、台詞は data/talk_events.json。
  */
 import { noteOutcome, noteTalkOutcome } from './afterEvents';
+import { heroAlt } from '../npc/heroAlt';
 import data from '../data/talk_events.json';
 import { HIDDEN, NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { ME, SPEECH_STYLE, YOU } from '../npc/speech';
@@ -170,7 +171,7 @@ export function errandLine(key: string, npc: CharId): string {
 /** {target} などを名前に置き換える */
 export function fillTalk(s: GameState, text: string, p: Partial<TalkPlan> & { speaker?: CharId; a?: CharId; b?: CharId; foes?: string }): string {
   const nm = (id?: CharId) => (id ? (id === 'hero' ? s.hero.name : shortName(s, id)) : '');
-  return text
+  return heroAlt(text)
     .replace(/\{target\}/g, nm(p.target)).replace(/\{target2\}/g, nm(p.target2)).replace(/\{third\}/g, nm(p.third))
     .replace(/\{teller\}/g, nm(p.teller)).replace(/\{speaker\}/g, nm(p.speaker ?? p.npc)).replace(/\{a\}/g, nm(p.a)).replace(/\{b\}/g, nm(p.b))
     .replace(/\{foes\}/g, p.foes ?? '');

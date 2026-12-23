@@ -13,6 +13,7 @@ import { HIDDEN, type CharId, type HiddenKey, type NpcId } from '../data/charact
 import { t } from '../i18n/i18n';
 import { allianceOf, sameAlliance } from './bonds';
 import { friendOf, isTrueAlly } from './friendship';
+import { exposedLies } from './lies';
 import { npcPartnerOf } from './lover';
 import { Rng } from './rng';
 import { activeDeals, addInfo, allied, learn, shortName } from './state';
@@ -290,12 +291,6 @@ export function tiedTo(s: GameState, npc: NpcId, e: SeenEvent): NpcId | null {
   return null;
 }
 
-/** 後でばれた嘘（core/lies.ts が入れば、そこから登録する）。無ければ空 */
-export interface LieSource { list(s: GameState, npc: NpcId): Info[]; confronted(s: GameState, npc: NpcId, infoId: string): void }
-let lieSource: LieSource | null = null;
-export const setLieSource = (x: LieSource | null): void => { lieSource = x; };
-export const confrontLie = (s: GameState, npc: NpcId, infoId: string): void => lieSource?.confronted(s, npc, infoId);
-
 const sellable = (i: Info): boolean => i.source !== 'public' && !['result', 'profile'].includes(i.kind) && i.value >= 1 && !i.about.includes('hero');
 
 /** 主人公が知っていて、その人がまだ知らず、その人自身の事ではない話（新しい順） */
@@ -337,6 +332,7 @@ export function topicsFor(s: GameState, npc: NpcId): Topic[] {
   const nm = (x: CharId) => shortName(s, x);
   const add = (x: Topic) => { if (x.ways.length && !isUsed(s, npc, x.id)) out.push(x); };
   const told = new Set<string>();
+  const settled = new Set<string>();
   for (const e of seenEvents(s)) {
     if (!fresh(s, e)) continue;
     for (const i of e.infos) told.add(i.id);
@@ -345,6 +341,7 @@ export function topicsFor(s: GameState, npc: NpcId): Topic[] {
     if (isParty(e, npc)) {
       const o = otherOf(e, npc);
       const mine = accountOf(s, e.id, npc), his = accountOf(s, e.id, o);
+      if (mine) for (const i of e.infos) settled.add(i.id);
       const oTitle = t(`tp.sawWith.${e.how}`, { o: nm(o) });
       if (!mine) {
         add({ id: `saw:${e.id}`, kind: 'saw', tag: t('tp.tag.saw'), title: oTitle, faces: [npc, o], ways: e.how === 'aloud' ? ['ask'] : ['ask', 'probe'], pri: 90, ev: e });
@@ -362,7 +359,14 @@ export function topicsFor(s: GameState, npc: NpcId): Topic[] {
     if (tie) add({ id: `ally:${e.id}`, kind: 'ally', tag: t('tp.tag.ally'), title: t('tp.allyTitle', { a: nm(tie), b: nm(otherOf(e, tie)) }), faces: [tie, otherOf(e, tie)], ways: ['tellAlly', 'knowAlly'], pri: 80, ev: e });
     else add({ id: `rumor:${e.id}`, kind: 'rumor', tag: t('tp.tag.rumor'), title, faces: [e.a, e.b], ways: ['tell', 'trade'], pri: 60, ev: e, info: bestInfo(e).id });
   }
-  for (const i of lieSource?.list(s, npc) ?? []) add({ id: `lie:${i.id}`, kind: 'lie', tag: t('tp.tag.lie'), title: t('tp.lieTitle'), faces: [npc], hot: true, ways: ['lie'], pri: 97, info: i.id });
+  // ばれた嘘（core/lies.ts）。同じ場面について、上の「見たこと」の話題でもう答えを聞いている分は、そちらの食い違いにまとめる
+  for (const i of exposedLies(s, npc)) {
+    const of = i.data?.lieOf as string | undefined;
+    if (of && settled.has(of)) continue;
+    const [a, b] = i.about;
+    const title = i.data?.denies ? t('tp.lieDenied', { o: nm(b) }) : b ? t('tp.lieTitle', { a: nm(a), b: nm(b) }) : t('tp.lieTitle1', { a: nm(a) });
+    add({ id: `lie:${i.id}`, kind: 'lie', tag: t('tp.tag.lie'), title, faces: i.about.slice(0, 2), hot: true, ways: ['lie'], pri: 97, info: i.id });
+  }
   // 陰で悪く言われていたこと（本人にだけ。翌日まで）
   for (const i of Object.keys(s.actors.hero.knows).map((k) => s.infos[k])) {
     if (!i?.tags.includes('gossip') || i.data?.target !== npc || s.day - i.day > TOPIC.keepDays) continue;

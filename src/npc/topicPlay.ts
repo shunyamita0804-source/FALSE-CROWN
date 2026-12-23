@@ -4,10 +4,11 @@
  */
 import { noteAfter } from '../core/afterline';
 import { FRIEND, addFriend, friendOf } from '../core/friendship';
+import { markConfronted } from '../core/lies';
 import { MARRIED } from '../core/lover';
 import { adjustRel, markTell, shortName } from '../core/state';
 import {
-  TOPIC, accountOf, admits, arrowOf, bestInfo, compareAccounts, confrontLie, decideAccount, learnTruth, leakSeen, loosen, markUsed, noteAccounts, openness, otherOf,
+  TOPIC, accountOf, admits, arrowOf, bestInfo, compareAccounts, decideAccount, learnTruth, leakSeen, loosen, markUsed, noteAccounts, openness, otherOf,
   setAccount, spendUse, tiedTo, tradeBack, truthOf, type Account, type SeenEvent, type Topic, type WayId,
 } from '../core/topics';
 import type { GameState, Info } from '../core/types';
@@ -180,7 +181,7 @@ export function playTopic(s: GameState, npc: NpcId, tp: Topic, way: WayId): Outc
     }
     case 'lie': {
       friend(TOPIC.hit, 'hit', `lie:${tp.info ?? tp.id}`);
-      if (tp.info) confrontLie(s, npc, tp.info);
+      if (tp.info) markConfronted(s, tp.info);
       say('pt.lie', 'sad');
       break;
     }

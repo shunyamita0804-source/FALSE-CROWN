@@ -47,7 +47,7 @@
  "tp.gapSaw": "Not what you saw",
  "tp.gapTold": "Not what {o} said",
  "tp.allyTitle": "{a} met with {b}",
- "tp.lieTitle": "Not what they told you",
+ "tp.lieTitle": "The story about {a} and {b} was a lie", "tp.lieTitle1": "The story about {a} was a lie", "tp.lieDenied": "Hid the talk with {o}",
  "tp.aboutWho": "About {names}",
  "tp.arrowTitle": "Who they picked",
  "tp.promiseTitle": "Your promise",

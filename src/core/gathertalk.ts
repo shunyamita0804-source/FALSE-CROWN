@@ -6,6 +6,7 @@
  * - 前の競技の結果（公開された順位）を気にする一言もある。
  * - 関係の値は動かさない。同じ相手に 2 度目以降は「続きは会場で」の短い返事だけ（繰り返して親密度を上げられない）。
  */
+import { heroAlt } from '../npc/heroAlt';
 import data from '../data/gather_talk.json';
 import dataEn from '../locales/en/data/gather_talk.json';
 import { getLang } from '../i18n/i18n';
@@ -67,7 +68,7 @@ export function gatherLine(state: GameState, npc: NpcId, mood: GatherMood, heroN
   const atVenue = here ? (tr ? tr[npc]?.here?.[mood] ?? tr.default?.here?.[mood] : T[npc]?.here?.[mood] ?? (T[npc] ? undefined : T.default.here?.[mood])) : undefined;
   const lines = atVenue ?? tr?.[npc]?.[mood] ?? tr?.default?.[mood] ?? T[npc]?.[mood] ?? T.default[mood] ?? T.default.again ?? [''];
   const i = hashString(`${state.seed}:${state.day}:${npc}:${mood}:line`) % lines.length;
-  return lines[i].replace(/\{name\}/g, heroName);
+  return heroAlt(lines[i]).replace(/\{name\}/g, heroName);
 }
 
 /** 気分に合う表情（立ち絵の差分名） */

@@ -12,6 +12,7 @@ import type { CharId, NpcId } from '../data/characters';
 import { Rng } from './rng';
 import { CLOCK, clockMinutes } from './clock';
 import { homeOf } from '../world/rooms';
+import { tvOf } from './tvshow';
 import type { GameState } from './types';
 
 export const MORNING = {
@@ -30,8 +31,12 @@ export const MORNING = {
   chatShow: 3_200,
 } as const;
 
-interface MorningPerson { wake: [number, number]; deep: boolean; sleepy: [string, string]; greet: string[]; chat: string[] }
-const DATA = morningJson as unknown as { people: Partial<Record<NpcId, MorningPerson>> };
+interface MorningPerson { wake: [number, number]; deep: boolean; sleepy: [string, string]; greet: string[]; chat: MorningChat }
+/** 頭の上の独り言。any 以外は、その朝に本当に当てはまる時だけ候補に入る（chatPool） */
+export interface MorningChat { any: string[]; food: string[]; prison: string[]; top: string[]; gone: string[]; gossip: string[] }
+const DATA = morningJson as unknown as { people: Partial<Record<NpcId, MorningPerson>>; livingOnly: string[] };
+/** 光や天気の話。地下の奈落棟では言わない */
+const LIVING_ONLY = new Set(DATA.livingOnly);
 export const morningOf = (npc: NpcId): MorningPerson | undefined => DATA.people[npc];
 
 /** アラームの選択肢（奈落棟の房なら 7:00 から） */
@@ -84,13 +89,34 @@ export function greetLineSrc(s: GameState, npc: NpcId): { text: string; src: str
   const k = `greet:${s.day}:${npc}`;
   if (s.flags[k]) return null;
   s.flags[k] = true;
-  const src = Rng.derive(s.seed, k).pick(p.greet);
+  const src = Rng.derive(s.seed, k).pick(s.actors[npc]?.house === 'prison' ? p.greet.filter((x) => !LIVING_ONLY.has(x)) : p.greet);
   return { text: lineText(src), src };
 }
 
-/** 朝の独り言・立ち話（日と人と回数で決まる） */
+/**
+ * いま言ってよい朝の独り言（2026-12-22 本人「モニカの頭に出てるコメント、セリフがおかしい」＝話題の名前だけが出ていた）。
+ * 時刻・棟・前の日にあった事に合う物だけを候補にする
+ */
+export function chatPool(s: GameState, npc: NpcId): string[] {
+  const c = morningOf(npc)?.chat;
+  if (!c) return [];
+  const y = s.day - 1;
+  const out = [...c.any];
+  const wing = s.actors[npc]?.house;
+  if (!s.flags[`ate:${s.day}:breakfast:${npc}`]) out.push(...c.food);
+  if (wing === 'prison') out.push(...c.prison);
+  const h = s.history.find((x) => x.day === y);
+  const rank = h?.mainRanking.indexOf(npc) ?? -1;
+  if (rank >= 0 && rank < 3) out.push(...c.top);
+  // 誰かが脱落した次の朝は、昨夜の盛り上がりを話さない
+  if (h?.eliminated.length) out.push(...c.gone);
+  else if ((wing === 'living' && tvOf(s).goukon?.day === y) || s.flags[`arrow:${wing}`] === y) out.push(...c.gossip);
+  return out;
+}
+
+/** 朝の独り言・立ち話（日と人で並びが決まり、順に使う。候補を使い切るまで同じ文をくり返さない） */
 export function chatLine(s: GameState, npc: NpcId, n: number): string | null {
-  const p = morningOf(npc);
-  if (!p?.chat.length) return null;
-  return lineText(Rng.derive(s.seed, `mchat:${s.day}:${npc}:${n}`).pick(p.chat));
+  const pool = chatPool(s, npc);
+  if (!pool.length) return null;
+  return lineText(Rng.derive(s.seed, `mchat:${s.day}:${npc}`).shuffle([...pool])[n % pool.length]);
 }

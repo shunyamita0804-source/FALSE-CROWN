@@ -47,7 +47,7 @@
  "tp.gapSaw": "見たことと違う",
  "tp.gapTold": "{o}の話と違う",
  "tp.allyTitle": "{a}が、{b}と会っていた",
- "tp.lieTitle": "前に聞いた話と違う",
+ "tp.lieTitle": "{a}と{b}の話は嘘だった", "tp.lieTitle1": "{a}の話は嘘だった", "tp.lieDenied": "{o}との話を隠していた",
  "tp.aboutWho": "{names}の話",
  "tp.arrowTitle": "選んだ相手",
  "tp.promiseTitle": "2人の約束",

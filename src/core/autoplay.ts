@@ -22,6 +22,11 @@ import { assemblySlot, finishAssembly, isProto, mainOpts, splitByPriority } from
 export interface AutoOpts {
   /** 自由時間の NPC 行動を再現する（false なら省略して高速化） */
   free?: boolean;
+  /**
+   * 開発者メニューの検証専用：主人公が奈落マッチの最下位になったら、1 つ上の人と順位を入れ替えて残す（flags.devSwap を付ける）。
+   * 終盤の日は主人公が残る大会がなかなか出ず、入口を押してから長く待つため。本編・自動対戦の測定では使わない
+   */
+  keepHero?: boolean;
 }
 
 async function rank(s: GameState, id: string, players: CharId[], kind: 'main' | 'prison'): Promise<{ ranking: CharId[]; scores: Partial<Record<CharId, number>> }> {
@@ -98,6 +103,12 @@ export async function autoAdvance(s: GameState, untilDay: number, untilPhase: Ph
         if (id && prisoners.length >= 2) {
           if (!isImplemented(id)) return false;
           const r = await rank(s, id, prisoners, 'prison');
+          if (opts.keepHero && r.ranking[r.ranking.length - 1] === 'hero') {
+            const up = r.ranking[r.ranking.length - 2];
+            r.ranking.splice(-2, 2, 'hero', up);
+            [r.scores.hero, r.scores[up]] = [r.scores[up], r.scores.hero];
+            s.flags.devSwap = true;
+          }
           recordPrisonAftermath(s, applyPrisonResult(s, r.ranking, r.scores));
         }
         s.phase = 'elimination';
