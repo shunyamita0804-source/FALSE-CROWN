@@ -38,6 +38,8 @@ const OPPOSITE_ONLY: [RegExp, string][] = [
   [/^cheer_lines\.json\/[^/]+\/bcc\.(jealous|pout)/, 'やきもち（異性だけ：core/cheer.ts の jealousOf）'],
   [/^life_scenes(_1216)?\.json\/pairs\/\d+\/pre\//, 'NPC どうしのやり取り'],
   [/^fame\.json\/(scenes|reactions\/npc_)/, '自己紹介の NPC どうしの反応'],
+  [/^after_lines\.json\/[^/]+\/lover(Miss)?\//, '告白・恋人になった後の一言（異性だけ）'],
+  [/^pair_lines\.json\/[^/]+\/pt\.arrow\.me\//, '矢印の夜で主人公を選んだ人の一言（相手の性別の側だけを指す）'],
   [/^arrow_night\.json/, '矢印の夜（相手の性別の側だけを指す）'],
   [/^elim_interview\.json\/people\/[^/]+\/cheerLover/, '恋人への言葉'],
   [/\.lover(\/|$)/, '恋人への言葉（競技）'],

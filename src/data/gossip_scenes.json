@@ -1,0 +1,1584 @@
+{
+ "note": "陰口の出来事（2026-12-23、案は npc_balance_1217/）。本人のいない部屋で 2 人が誰かの悪口を言い、主人公が通りかかる。形は life_scenes.json の pairs と同じで、gossip（言われている人・中身）と、選択肢の gossip（agree＝乗った／defend＝かばった）が加わる。原則の人は言う側にならない。決まりは core/gossip.ts",
+ "pairs": [
+  {
+   "id": "gossip_danny",
+   "a": "npc_04_mido",
+   "b": "npc_05_shiraishi",
+   "rooms": [
+    "talk_room",
+    "dining",
+    "game_room"
+   ],
+   "w": 2,
+   "title": "{short:npc_07_tachibana}の陰口",
+   "minDay": 2,
+   "needs": [
+    "npc_07_tachibana"
+   ],
+   "gossip": {
+    "about": "npc_07_tachibana",
+    "why": "売れない芸人だと笑っていた"
+   },
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "{short:npc_04_mido}と{short:npc_05_shiraishi}が、声を落として話している。"
+    },
+    {
+     "s": "npc_04_mido",
+     "t": "あの芸人、また朝から寒い冗談を言っていたな。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_05_shiraishi",
+     "t": "誰も笑っていませんでした。",
+     "e": "normal"
+    },
+    {
+     "s": "npc_04_mido",
+     "t": "あの歳で売れていないのは、才能がないと世間に言われているのと同じだ。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_05_shiraishi",
+     "t": "それでも続けられるのは、気づいていないからでしょうか。",
+     "e": "think"
+    }
+   ],
+   "q": "2人が、こちらに気づいた。",
+   "options": [
+    {
+     "label": "「確かに、あれは寒かった」",
+     "fa": 1,
+     "fb": 1,
+     "gossip": "agree",
+     "lines": [
+      {
+       "s": "npc_04_mido",
+       "t": "君は話が分かるな。",
+       "e": "smirk"
+      },
+      {
+       "s": "npc_05_shiraishi",
+       "t": "……今の言葉、本人には聞かせられませんね。",
+       "e": "normal"
+      }
+     ]
+    },
+    {
+     "label": "「自分は、あの冗談で笑ったよ」",
+     "fa": -1,
+     "fb": 1,
+     "gossip": "defend",
+     "lines": [
+      {
+       "s": "npc_04_mido",
+       "t": "ほう。君は、あの冗談で笑ったのか。",
+       "e": "wary"
+      },
+      {
+       "s": "npc_05_shiraishi",
+       "t": "……いいえ。笑っていたのは、本当です。私、見ていましたから。",
+       "e": "surprise"
+      }
+     ]
+    },
+    {
+     "label": "何も言わずに離れる",
+     "lines": [
+      {
+       "s": "narrator",
+       "t": "背中の方で、{short:npc_04_mido}の低い笑い声が続いた。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gossip_mike",
+   "a": "npc_04_mido",
+   "b": "npc_10_kujo",
+   "rooms": [
+    "talk_room",
+    "dining",
+    "game_room"
+   ],
+   "w": 2,
+   "title": "{short:npc_06_kiryu}の陰口",
+   "minDay": 2,
+   "needs": [
+    "npc_06_kiryu"
+   ],
+   "gossip": {
+    "about": "npc_06_kiryu",
+    "why": "口だけの子供だと笑っていた"
+   },
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "{short:npc_04_mido}と{short:npc_10_kujo}が、並んで座っている。"
+    },
+    {
+     "s": "npc_04_mido",
+     "t": "{short:npc_06_kiryu}とかいう若いの、口だけは一人前だ。",
+     "e": "normal"
+    },
+    {
+     "s": "npc_10_kujo",
+     "t": "ゲームで飯を食ってたってやつだろ。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_04_mido",
+     "t": "遊びで食えると思っている間は、子供だよ。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_10_kujo",
+     "t": "負けた時の顔が見ものだ。ああいうのは、最初の1敗で崩れる。",
+     "e": "smirk"
+    }
+   ],
+   "q": "{short:npc_04_mido}が、こちらを見て片方の眉を上げた。",
+   "options": [
+    {
+     "label": "「強がっているだけに見える」",
+     "fa": 1,
+     "fb": 1,
+     "gossip": "agree",
+     "lines": [
+      {
+       "s": "npc_04_mido",
+       "t": "だろう。君とは話が合いそうだ。",
+       "e": "smirk"
+      },
+      {
+       "s": "npc_10_kujo",
+       "t": "そういう奴から、先にいただくのが礼儀だ。",
+       "e": "smirk"
+      }
+     ]
+    },
+    {
+     "label": "「本気で戦ってきた人だと思う」",
+     "fa": -1,
+     "fb": 1,
+     "gossip": "defend",
+     "lines": [
+      {
+       "s": "npc_04_mido",
+       "t": "ふん。若い者は、若い者の肩を持つか。",
+       "e": "wary"
+      },
+      {
+       "s": "npc_10_kujo",
+       "t": "……まあ、賭けた物を引っこめねえ所は、嫌いじゃねえがな。",
+       "e": "think"
+      }
+     ]
+    },
+    {
+     "label": "何も言わずに離れる",
+     "lines": [
+      {
+       "s": "npc_10_kujo",
+       "t": "聞かなかった事にするってよ。賢い客だ。",
+       "e": "smirk"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gossip_felix",
+   "a": "npc_06_kiryu",
+   "b": "npc_16_yulia",
+   "rooms": [
+    "talk_room",
+    "dining",
+    "game_room"
+   ],
+   "w": 2,
+   "title": "{short:npc_10_kujo}の陰口",
+   "minDay": 2,
+   "needs": [
+    "npc_10_kujo"
+   ],
+   "gossip": {
+    "about": "npc_10_kujo",
+    "why": "イカサマをしていると疑っていた"
+   },
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "{short:npc_06_kiryu}が、腕を組んで{short:npc_16_yulia}に話している。"
+    },
+    {
+     "s": "npc_06_kiryu",
+     "t": "{short:npc_10_kujo}のやつ、昨日カードを配る時、指の動きが変だったんだよ。",
+     "e": "anger"
+    },
+    {
+     "s": "npc_16_yulia",
+     "t": "……見間違いじゃなくて？",
+     "e": "normal"
+    },
+    {
+     "s": "npc_06_kiryu",
+     "t": "見間違えるかよ。俺、イカサマする奴が一番嫌いなんだ。",
+     "e": "anger"
+    },
+    {
+     "s": "npc_16_yulia",
+     "t": "それ、本人に言えばいい。",
+     "e": "think"
+    },
+    {
+     "s": "npc_06_kiryu",
+     "t": "……証拠がねえんだよ。",
+     "e": "wary"
+    }
+   ],
+   "q": "{short:npc_06_kiryu}が、こちらに気づいた。",
+   "options": [
+    {
+     "label": "「自分も、手つきが怪しいと思ってた」",
+     "fa": 2,
+     "fb": -1,
+     "gossip": "agree",
+     "lines": [
+      {
+       "s": "npc_06_kiryu",
+       "t": "だよな！ ほら、見てる奴は見てるんだよ。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_16_yulia",
+       "t": "……私は、見てから決める。",
+       "e": "think"
+      }
+     ]
+    },
+    {
+     "label": "「証拠がないなら、言わない方がいい」",
+     "fa": -1,
+     "fb": 2,
+     "gossip": "defend",
+     "lines": [
+      {
+       "s": "npc_06_kiryu",
+       "t": "お、お前まで{short:npc_16_yulia}みたいな事言うなよ。",
+       "e": "wary"
+      },
+      {
+       "s": "npc_16_yulia",
+       "t": "正しいと思う。",
+       "e": "smile"
+      }
+     ]
+    },
+    {
+     "label": "何も言わずに離れる",
+     "lines": [
+      {
+       "s": "npc_06_kiryu",
+       "t": "……なんだよ、黙って行くなよ。悪口みたいになるだろ。",
+       "e": "sad"
+      },
+      {
+       "s": "npc_16_yulia",
+       "t": "悪口だよ。",
+       "e": "normal"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gossip_celine1",
+   "a": "npc_11_kisaragi",
+   "b": "npc_15_helena",
+   "rooms": [
+    "talk_room",
+    "dining",
+    "game_room"
+   ],
+   "w": 2,
+   "title": "{short:npc_19_celine}の陰口",
+   "minDay": 2,
+   "needs": [
+    "npc_19_celine"
+   ],
+   "gossip": {
+    "about": "npc_19_celine",
+    "why": "品がないと言っていた"
+   },
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "{short:npc_11_kisaragi}が、紅茶のカップを置いた。"
+    },
+    {
+     "s": "npc_11_kisaragi",
+     "t": "{short:npc_19_celine}さん、今日はもう3人目よ。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_15_helena",
+     "t": "何の数かしら。",
+     "e": "normal"
+    },
+    {
+     "s": "npc_11_kisaragi",
+     "t": "腕に触った男の人の数。品がないわね、本当に。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_15_helena",
+     "t": "統計を取る気にもならないわ。",
+     "e": "think"
+    },
+    {
+     "s": "npc_11_kisaragi",
+     "t": "あの子、愛されるのと、珍しがられるのの違いを知らないのよ。",
+     "e": "normal"
+    }
+   ],
+   "q": "{short:npc_11_kisaragi}が、こちらに目を向けた。",
+   "options": [
+    {
+     "label": "「見ていて、ちょっと恥ずかしい」",
+     "fa": 1,
+     "fb": 1,
+     "gossip": "agree",
+     "lines": [
+      {
+       "s": "npc_11_kisaragi",
+       "t": "あら、目は悪くないのね。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_15_helena",
+       "t": "感想としては、妥当だと思うわ。",
+       "e": "normal"
+      }
+     ]
+    },
+    {
+     "label": "「あれは、あの人なりの戦い方だと思う」",
+     "fa": -1,
+     "fb": 1,
+     "gossip": "defend",
+     "lines": [
+      {
+       "s": "npc_11_kisaragi",
+       "t": "ふふ、優しいこと。あなたも触られた1人なのかしら。",
+       "e": "smirk"
+      },
+      {
+       "s": "npc_15_helena",
+       "t": "……本人のいない場所で言う事ではないわね。それは認めるわ。",
+       "e": "think"
+      }
+     ]
+    },
+    {
+     "label": "何も言わずに離れる",
+     "lines": [
+      {
+       "s": "npc_11_kisaragi",
+       "t": "聞こえていたわよね。いいのよ、本人にも同じ事を言うつもりだから。",
+       "e": "smile"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gossip_rosa",
+   "a": "npc_19_celine",
+   "b": "npc_18_lance",
+   "rooms": [
+    "talk_room",
+    "dining",
+    "game_room"
+   ],
+   "w": 2,
+   "title": "{short:npc_11_kisaragi}の陰口",
+   "minDay": 2,
+   "needs": [
+    "npc_11_kisaragi"
+   ],
+   "gossip": {
+    "about": "npc_11_kisaragi",
+    "why": "おばさんだと笑っていた"
+   },
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "{short:npc_19_celine}が、{short:npc_18_lance}の隣でくすくす笑っている。"
+    },
+    {
+     "s": "npc_19_celine",
+     "t": "ねえ、{short:npc_11_kisaragi}さんって、いつまで女優さんのつもりなのかな。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_18_lance",
+     "t": "いやいや、今もきれいでしょ、あの人。",
+     "e": "smile"
+    },
+    {
+     "s": "npc_19_celine",
+     "t": "若い頃の写真と比べちゃだめだよ？ かわいそうだから。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_18_lance",
+     "t": "うわ、それ言う？ こわいなあ。",
+     "e": "surprise"
+    },
+    {
+     "s": "npc_19_celine",
+     "t": "えー、心配してるだけだよ。おばさんって、傷つきやすいでしょ。",
+     "e": "smile"
+    }
+   ],
+   "q": "{short:npc_19_celine}が、こちらに手を振った。",
+   "options": [
+    {
+     "label": "「確かに、過去の人かも」",
+     "fa": 1,
+     "fb": 1,
+     "gossip": "agree",
+     "lines": [
+      {
+       "s": "npc_19_celine",
+       "t": "ふふ、だよね。これ、3人の秘密ね。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_18_lance",
+       "t": "俺は何も言ってないからね〜。",
+       "e": "smirk"
+      }
+     ]
+    },
+    {
+     "label": "「今の{short:npc_11_kisaragi}の方が、ずっとすごいと思う」",
+     "fa": -1,
+     "fb": 1,
+     "gossip": "defend",
+     "lines": [
+      {
+       "s": "npc_19_celine",
+       "t": "……ふうん。ああいう人が、好みなんだ。",
+       "e": "wary"
+      },
+      {
+       "s": "npc_18_lance",
+       "t": "ほら、俺もそう思ってたんだよ。きれいな人はきれいだって。",
+       "e": "smile"
+      }
+     ]
+    },
+    {
+     "label": "何も言わずに離れる",
+     "lines": [
+      {
+       "s": "npc_19_celine",
+       "t": "行っちゃった。……言いつけるかな？",
+       "e": "smirk"
+      },
+      {
+       "s": "npc_18_lance",
+       "t": "え、それ俺もまずくない？",
+       "e": "surprise"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gossip_celine2",
+   "a": "npc_26_monica",
+   "b": "npc_05_shiraishi",
+   "rooms": [
+    "talk_room",
+    "dining",
+    "game_room"
+   ],
+   "w": 2,
+   "title": "{short:npc_19_celine}の陰口",
+   "minDay": 2,
+   "needs": [
+    "npc_19_celine"
+   ],
+   "gossip": {
+    "about": "npc_19_celine",
+    "why": "人の相手を横取りすると怒っていた"
+   },
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "{short:npc_26_monica}が、頬をふくらませて話している。"
+    },
+    {
+     "s": "npc_26_monica",
+     "t": "{short:npc_19_celine}さんってさ、モニカが先に話してた人のとこに、あとから来るんだよ？",
+     "e": "anger"
+    },
+    {
+     "s": "npc_05_shiraishi",
+     "t": "3回ありました。",
+     "e": "normal"
+    },
+    {
+     "s": "npc_26_monica",
+     "t": "えっ、数えてたの？",
+     "e": "surprise"
+    },
+    {
+     "s": "npc_05_shiraishi",
+     "t": "はい。来る前に、必ずあなたの顔を見ています。",
+     "e": "normal"
+    },
+    {
+     "s": "npc_26_monica",
+     "t": "やっぱり、わざとじゃん！ 性格わる〜い。",
+     "e": "anger"
+    }
+   ],
+   "q": "{short:npc_26_monica}が、こちらを振り向いた。",
+   "options": [
+    {
+     "label": "「あれは、わざとだと思う」",
+     "fa": 1,
+     "fb": 1,
+     "gossip": "agree",
+     "lines": [
+      {
+       "s": "npc_26_monica",
+       "t": "でしょ〜？ モニカ、ひとりじゃなかった！",
+       "e": "smile"
+      },
+      {
+       "s": "npc_05_shiraishi",
+       "t": "味方が増えましたね。記録しておきます。",
+       "e": "smirk"
+      }
+     ]
+    },
+    {
+     "label": "「ただ話しかけただけじゃないかな」",
+     "fa": -1,
+     "fb": 0,
+     "gossip": "defend",
+     "lines": [
+      {
+       "s": "npc_26_monica",
+       "t": "えー、{short:npc_19_celine}さんの味方するの？ モニカ、泣いちゃうよ。",
+       "e": "sad"
+      },
+      {
+       "s": "npc_05_shiraishi",
+       "t": "……張り合っているつもりは、相手にはないのかもしれませんね。",
+       "e": "think"
+      }
+     ]
+    },
+    {
+     "label": "何も言わずに離れる",
+     "lines": [
+      {
+       "s": "npc_26_monica",
+       "t": "あっ、聞いてた？ 今の、なしね？ 冗談だからね？",
+       "e": "surprise"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gossip_yulia",
+   "a": "npc_19_celine",
+   "b": "npc_26_monica",
+   "rooms": [
+    "talk_room",
+    "dining",
+    "game_room"
+   ],
+   "w": 2,
+   "title": "{short:npc_16_yulia}の陰口",
+   "minDay": 2,
+   "needs": [
+    "npc_16_yulia"
+   ],
+   "gossip": {
+    "about": "npc_16_yulia",
+    "why": "愛想がない、怖がられていると笑っていた"
+   },
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "{short:npc_19_celine}と{short:npc_26_monica}が、顔を寄せて話している。"
+    },
+    {
+     "s": "npc_19_celine",
+     "t": "{short:npc_16_yulia}さんって、にこりともしないよね。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_26_monica",
+     "t": "わかる〜。モニカが手を振ったら、うなずいただけだったもん。",
+     "e": "smile"
+    },
+    {
+     "s": "npc_19_celine",
+     "t": "ああいう子、女の子の前でだけ強いんだよ。",
+     "e": "smile"
+    },
+    {
+     "s": "npc_26_monica",
+     "t": "えー、男の人の前でも強そうだけど。",
+     "e": "surprise"
+    },
+    {
+     "s": "npc_19_celine",
+     "t": "怖がられてるだけなのにね。かわいそう。",
+     "e": "smirk"
+    }
+   ],
+   "q": "2人が、こちらを見て笑った。",
+   "options": [
+    {
+     "label": "「確かに、近寄りにくい」",
+     "fa": 1,
+     "fb": 1,
+     "gossip": "agree",
+     "lines": [
+      {
+       "s": "npc_19_celine",
+       "t": "ね？ みんな思ってるんだよ。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_26_monica",
+       "t": "じゃあ、モニカたち、にこにこ組だね。",
+       "e": "smile"
+      }
+     ]
+    },
+    {
+     "label": "「あの人は、信用できる人だよ」",
+     "fa": -1,
+     "fb": 1,
+     "gossip": "defend",
+     "lines": [
+      {
+       "s": "npc_19_celine",
+       "t": "守ってあげたくなるタイプじゃ、ないと思うけどな。",
+       "e": "wary"
+      },
+      {
+       "s": "npc_26_monica",
+       "t": "……そうだね。モニカも、助けてもらったことあるし。",
+       "e": "sad"
+      }
+     ]
+    },
+    {
+     "label": "何も言わずに離れる",
+     "lines": [
+      {
+       "s": "npc_19_celine",
+       "t": "真面目だなあ。悪口くらい、付き合ってくれてもいいのに。",
+       "e": "smirk"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gossip_rich",
+   "a": "npc_15_helena",
+   "b": "npc_11_kisaragi",
+   "rooms": [
+    "talk_room",
+    "dining",
+    "game_room"
+   ],
+   "w": 2,
+   "title": "{short:npc_04_mido}の陰口",
+   "minDay": 2,
+   "needs": [
+    "npc_04_mido"
+   ],
+   "gossip": {
+    "about": "npc_04_mido",
+    "why": "人の手柄を取る男と同じだと言っていた"
+   },
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "{short:npc_15_helena}が、珍しく強い声を出している。"
+    },
+    {
+     "s": "npc_15_helena",
+     "t": "{short:npc_04_mido}さんのような人間を、私は1人知っているの。",
+     "e": "anger"
+    },
+    {
+     "s": "npc_11_kisaragi",
+     "t": "あら。昔の男？",
+     "e": "normal"
+    },
+    {
+     "s": "npc_15_helena",
+     "t": "人の研究に、自分の名前を書いた男の上司よ。話し方まで同じ。",
+     "e": "anger"
+    },
+    {
+     "s": "npc_11_kisaragi",
+     "t": "成功した男は、みんな自分が作った顔をするのよ。作ったのは、周りの人間なのに。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_15_helena",
+     "t": "……言い過ぎたわ。別人だという事は、分かっているの。",
+     "e": "think"
+    }
+   ],
+   "q": "{short:npc_15_helena}が、眼鏡を直してこちらを見た。",
+   "options": [
+    {
+     "label": "「自分も、あの人は信用できない」",
+     "fa": 1,
+     "fb": 1,
+     "gossip": "agree",
+     "lines": [
+      {
+       "s": "npc_15_helena",
+       "t": "そう。……私の偏見だけではなかったのね。",
+       "e": "think"
+      },
+      {
+       "s": "npc_11_kisaragi",
+       "t": "気が合うじゃない。珍しい事。",
+       "e": "smirk"
+      }
+     ]
+    },
+    {
+     "label": "「あの人が、同じ事をしたわけじゃない」",
+     "fa": 1,
+     "fb": -1,
+     "gossip": "defend",
+     "lines": [
+      {
+       "s": "npc_15_helena",
+       "t": "……そうね。別人の罪で、人を裁くべきではないわ。",
+       "e": "think"
+      },
+      {
+       "s": "npc_11_kisaragi",
+       "t": "まじめね、2人とも。私は遠慮なく嫌うけれど。",
+       "e": "smile"
+      }
+     ]
+    },
+    {
+     "label": "何も言わずに離れる",
+     "lines": [
+      {
+       "s": "npc_15_helena",
+       "t": "……見苦しい所を見せたわね。",
+       "e": "sad"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gossip_watt1",
+   "a": "npc_26_monica",
+   "b": "npc_18_lance",
+   "rooms": [
+    "talk_room",
+    "dining",
+    "game_room"
+   ],
+   "w": 2,
+   "title": "{short:npc_24_watt}の陰口",
+   "minDay": 2,
+   "needs": [
+    "npc_24_watt"
+   ],
+   "gossip": {
+    "about": "npc_24_watt",
+    "why": "笑い方が気持ち悪いと言っていた"
+   },
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "{short:npc_26_monica}が、{short:npc_18_lance}の袖を引いている。"
+    },
+    {
+     "s": "npc_26_monica",
+     "t": "ねえ、{short:npc_24_watt}さん、さっきからずっとこっち見てない？",
+     "e": "wary"
+    },
+    {
+     "s": "npc_18_lance",
+     "t": "見てるね〜。目が合ったら、にやっとされた。",
+     "e": "smile"
+    },
+    {
+     "s": "npc_26_monica",
+     "t": "やだ〜。モニカ、ああいうの苦手。",
+     "e": "sad"
+    },
+    {
+     "s": "npc_18_lance",
+     "t": "あの笑い方、夢に出そうだよね。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_26_monica",
+     "t": "もう、{short:npc_18_lance}くん、ひどい〜。",
+     "e": "smile"
+    }
+   ],
+   "q": "{short:npc_18_lance}が、こちらに笑いかけた。",
+   "options": [
+    {
+     "label": "「自分も、ちょっと苦手」",
+     "fa": 1,
+     "fb": 1,
+     "gossip": "agree",
+     "lines": [
+      {
+       "s": "npc_18_lance",
+       "t": "ほら、満場一致。",
+       "e": "smirk"
+      },
+      {
+       "s": "npc_26_monica",
+       "t": "モニカだけじゃなくて、よかった〜。",
+       "e": "sad"
+      }
+     ]
+    },
+    {
+     "label": "「何もされてないなら、言い過ぎだよ」",
+     "fa": -1,
+     "fb": 1,
+     "gossip": "defend",
+     "lines": [
+      {
+       "s": "npc_18_lance",
+       "t": "……ま、そうか。話してみたら、案外いい奴かもね。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_26_monica",
+       "t": "うーん……。近くに来なかったら、平気かも。",
+       "e": "sad"
+      }
+     ]
+    },
+    {
+     "label": "何も言わずに離れる",
+     "lines": [
+      {
+       "s": "npc_18_lance",
+       "t": "あらら、真面目な人に聞かれちゃった。",
+       "e": "smile"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gossip_leon",
+   "a": "npc_25_rex",
+   "b": "npc_04_mido",
+   "rooms": [
+    "talk_room",
+    "dining",
+    "game_room"
+   ],
+   "w": 2,
+   "title": "{short:npc_02_kanzaki}の陰口",
+   "minDay": 2,
+   "needs": [
+    "npc_02_kanzaki"
+   ],
+   "gossip": {
+    "about": "npc_02_kanzaki",
+    "why": "電卓だと笑っていた"
+   },
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "{short:npc_25_rex}が、足を投げ出して座っている。"
+    },
+    {
+     "s": "npc_25_rex",
+     "t": "あの{short:npc_02_kanzaki}ってのよ。人の顔見りゃ、確率、確率ってよ。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_04_mido",
+     "t": "数字は、使う人間がいて初めて金になる。彼は使われる側だ。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_25_rex",
+     "t": "ははっ、電卓か、あいつは。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_04_mido",
+     "t": "電卓なら、黙っている分だけ上等だよ。",
+     "e": "normal"
+    }
+   ],
+   "q": "{short:npc_25_rex}が、こちらに顎をしゃくった。",
+   "options": [
+    {
+     "label": "「確かに、数字の話ばかりだ」",
+     "fa": 1,
+     "fb": 1,
+     "gossip": "agree",
+     "lines": [
+      {
+       "s": "npc_25_rex",
+       "t": "だろ！ お前、分かってんな。",
+       "e": "smirk"
+      },
+      {
+       "s": "npc_04_mido",
+       "t": "覚えておきなさい。ああいう男は、使う物だ。",
+       "e": "smirk"
+      }
+     ]
+    },
+    {
+     "label": "「あの読みは、頼りになるよ」",
+     "fa": -1,
+     "fb": 0,
+     "gossip": "defend",
+     "lines": [
+      {
+       "s": "npc_25_rex",
+       "t": "あ？ じゃあお前、あいつの言ってる事、分かんのかよ。",
+       "e": "wary"
+      },
+      {
+       "s": "npc_04_mido",
+       "t": "……役に立つのは認めよう。だから、使うと言っている。",
+       "e": "think"
+      }
+     ]
+    },
+    {
+     "label": "何も言わずに離れる",
+     "lines": [
+      {
+       "s": "npc_25_rex",
+       "t": "なんだよ、ノリの悪い奴だな。",
+       "e": "wary"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gossip_lance",
+   "a": "npc_24_watt",
+   "b": "npc_05_shiraishi",
+   "rooms": [
+    "talk_room",
+    "dining",
+    "game_room"
+   ],
+   "w": 2,
+   "title": "{short:npc_18_lance}の陰口",
+   "minDay": 2,
+   "needs": [
+    "npc_18_lance"
+   ],
+   "gossip": {
+    "about": "npc_18_lance",
+    "why": "誰にでも同じ事を言うと話していた"
+   },
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "{short:npc_24_watt}が、指をもじもじさせながら話している。"
+    },
+    {
+     "s": "npc_24_watt",
+     "t": "{short:npc_18_lance}さんって、女の人に、み、みんな同じ事言ってますよね。",
+     "e": "wary"
+    },
+    {
+     "s": "npc_05_shiraishi",
+     "t": "髪を褒めるのが、今日で5回目です。",
+     "e": "normal"
+    },
+    {
+     "s": "npc_24_watt",
+     "t": "へへ……。僕、全部覚えてるんです。言葉も、順番も。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_05_shiraishi",
+     "t": "……それは、あなたも少し怖いですよ。",
+     "e": "think"
+    },
+    {
+     "s": "npc_24_watt",
+     "t": "えっ。",
+     "e": "surprise"
+    }
+   ],
+   "q": "{short:npc_24_watt}が、助けを求めるようにこちらを見た。",
+   "options": [
+    {
+     "label": "「あの褒め言葉は、軽いよね」",
+     "fa": 1,
+     "fb": 1,
+     "gossip": "agree",
+     "lines": [
+      {
+       "s": "npc_24_watt",
+       "t": "で、ですよね！ よかった、僕だけじゃなくて。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_05_shiraishi",
+       "t": "では、6回目も一緒に数えましょうか。",
+       "e": "smirk"
+      }
+     ]
+    },
+    {
+     "label": "「誰にでも声をかけられるのは、すごい事だよ」",
+     "fa": -1,
+     "fb": 1,
+     "gossip": "defend",
+     "lines": [
+      {
+       "s": "npc_24_watt",
+       "t": "……う。そ、それが、できる人は、いいですよね。",
+       "e": "sad"
+      },
+      {
+       "s": "npc_05_shiraishi",
+       "t": "うらやましい、という顔ですね。",
+       "e": "normal"
+      }
+     ]
+    },
+    {
+     "label": "何も言わずに離れる",
+     "lines": [
+      {
+       "s": "npc_24_watt",
+       "t": "あ、い、言わないでくださいね。お願いします。",
+       "e": "surprise"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gossip_emily",
+   "a": "npc_05_shiraishi",
+   "b": "npc_26_monica",
+   "rooms": [
+    "talk_room",
+    "dining",
+    "game_room"
+   ],
+   "w": 2,
+   "title": "{short:npc_09_asahina}の陰口",
+   "minDay": 2,
+   "needs": [
+    "npc_09_asahina"
+   ],
+   "gossip": {
+    "about": "npc_09_asahina",
+    "why": "いい子のふりをしていると言っていた"
+   },
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "{short:npc_05_shiraishi}が、静かな声で話している。"
+    },
+    {
+     "s": "npc_05_shiraishi",
+     "t": "{short:npc_09_asahina}さんは、今日も全員に優しかったですね。",
+     "e": "normal"
+    },
+    {
+     "s": "npc_26_monica",
+     "t": "うん、いい子だよね〜。",
+     "e": "smile"
+    },
+    {
+     "s": "npc_05_shiraishi",
+     "t": "いい子だと思われるのが、いちばん得な場所ですから。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_26_monica",
+     "t": "えっ。……あれ、わざとってこと？",
+     "e": "surprise"
+    },
+    {
+     "s": "npc_05_shiraishi",
+     "t": "さあ。私はただ、そう見えるという話をしただけです。",
+     "e": "think"
+    }
+   ],
+   "q": "{short:npc_05_shiraishi}が、こちらの顔をじっと見ている。",
+   "options": [
+    {
+     "label": "「いい子すぎて、逆に怪しい」",
+     "fa": 1,
+     "fb": 1,
+     "gossip": "agree",
+     "lines": [
+      {
+       "s": "npc_05_shiraishi",
+       "t": "……やっぱり。あなたも、そう見えていたんですね。",
+       "e": "smirk"
+      },
+      {
+       "s": "npc_26_monica",
+       "t": "えー……。モニカ、これから話しにくくなっちゃう。",
+       "e": "sad"
+      }
+     ]
+    },
+    {
+     "label": "「あれは、本当に優しいだけだよ」",
+     "fa": -2,
+     "fb": 2,
+     "gossip": "defend",
+     "lines": [
+      {
+       "s": "npc_05_shiraishi",
+       "t": "……言い切るんですね。根拠は、ないのに。",
+       "e": "surprise"
+      },
+      {
+       "s": "npc_26_monica",
+       "t": "うん、モニカもそう思う！ {short:npc_09_asahina}ちゃん、昨日もお水くれたもん。",
+       "e": "smile"
+      }
+     ]
+    },
+    {
+     "label": "何も言わずに離れる",
+     "lines": [
+      {
+       "s": "npc_05_shiraishi",
+       "t": "否定は、しないんですね。……覚えておきます。",
+       "e": "smirk"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gossip_helena",
+   "a": "npc_25_rex",
+   "b": "npc_18_lance",
+   "rooms": [
+    "talk_room",
+    "dining",
+    "game_room"
+   ],
+   "w": 2,
+   "title": "{short:npc_15_helena}の陰口",
+   "minDay": 2,
+   "needs": [
+    "npc_15_helena"
+   ],
+   "gossip": {
+    "about": "npc_15_helena",
+    "why": "口うるさいと悪く言っていた"
+   },
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "{short:npc_25_rex}と{short:npc_18_lance}が、笑いながら話している。"
+    },
+    {
+     "s": "npc_25_rex",
+     "t": "{short:npc_15_helena}のやつ、また俺に説教しやがった。足を机に乗せるな、だとよ。",
+     "e": "anger"
+    },
+    {
+     "s": "npc_18_lance",
+     "t": "あはは、先生っぽいもんね、あの人。",
+     "e": "smile"
+    },
+    {
+     "s": "npc_25_rex",
+     "t": "男に相手にされねえから、口うるせえんだよ。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_18_lance",
+     "t": "いや〜、それは言っちゃだめなやつでしょ。",
+     "e": "surprise"
+    }
+   ],
+   "q": "{short:npc_25_rex}が、にやにやしながらこちらを見た。",
+   "options": [
+    {
+     "label": "「確かに、口うるさい所はある」",
+     "fa": 2,
+     "fb": -1,
+     "gossip": "agree",
+     "lines": [
+      {
+       "s": "npc_25_rex",
+       "t": "ほらな！ みんな思ってんだよ。",
+       "e": "smirk"
+      },
+      {
+       "s": "npc_18_lance",
+       "t": "……俺は、そこまで言ってないからね？",
+       "e": "wary"
+      }
+     ]
+    },
+    {
+     "label": "「机に足を乗せる方が悪いよ」",
+     "fa": -2,
+     "fb": 1,
+     "gossip": "defend",
+     "lines": [
+      {
+       "s": "npc_25_rex",
+       "t": "……ちっ。先生が2人に増えやがった。",
+       "e": "wary"
+      },
+      {
+       "s": "npc_18_lance",
+       "t": "ほんとそれ。足は下ろそうよ、{short:npc_25_rex}。",
+       "e": "smile"
+      }
+     ]
+    },
+    {
+     "label": "何も言わずに離れる",
+     "lines": [
+      {
+       "s": "npc_25_rex",
+       "t": "逃げんなよ、つまんねえ奴。",
+       "e": "smirk"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gossip_mar",
+   "a": "npc_10_kujo",
+   "b": "npc_19_celine",
+   "rooms": [
+    "talk_room",
+    "dining",
+    "game_room"
+   ],
+   "w": 2,
+   "title": "{short:npc_20_marlene}の陰口",
+   "minDay": 2,
+   "needs": [
+    "npc_20_marlene"
+   ],
+   "gossip": {
+    "about": "npc_20_marlene",
+    "why": "世話を焼いて、自分の負けから逃げていると言っていた"
+   },
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "{short:npc_10_kujo}が、コインを指の上で転がしている。"
+    },
+    {
+     "s": "npc_10_kujo",
+     "t": "あの奥さん、また全員の飯の心配してやがったぜ。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_19_celine",
+     "t": "{short:npc_20_marlene}さん？ お母さんごっこ、好きだよね。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_10_kujo",
+     "t": "賭場にもいた。人の世話を焼いてる間は、自分の負けを見なくて済むんだ。",
+     "e": "normal"
+    },
+    {
+     "s": "npc_19_celine",
+     "t": "わあ、いじわる。……でも、当たってるかも。",
+     "e": "smile"
+    }
+   ],
+   "q": "{short:npc_10_kujo}が、転がしていたコインを握った。",
+   "options": [
+    {
+     "label": "「無理しているようには見える」",
+     "fa": 1,
+     "fb": 1,
+     "gossip": "agree",
+     "lines": [
+      {
+       "s": "npc_10_kujo",
+       "t": "見る目があるな。……まあ、飯はうまいがな。",
+       "e": "smirk"
+      },
+      {
+       "s": "npc_19_celine",
+       "t": "ふふ、食べてるんだ。",
+       "e": "smile"
+      }
+     ]
+    },
+    {
+     "label": "「あの人の世話に、みんな助けられてる」",
+     "fa": 1,
+     "fb": -1,
+     "gossip": "defend",
+     "lines": [
+      {
+       "s": "npc_10_kujo",
+       "t": "……ふん。そう言われると、昨日の茶の分だけ分が悪いな。",
+       "e": "think"
+      },
+      {
+       "s": "npc_19_celine",
+       "t": "えー、つまんない。いい人の味方なんだ。",
+       "e": "wary"
+      }
+     ]
+    },
+    {
+     "label": "何も言わずに離れる",
+     "lines": [
+      {
+       "s": "npc_10_kujo",
+       "t": "黙って降りるか。それも手だ。",
+       "e": "smirk"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gossip_allen",
+   "a": "npc_05_shiraishi",
+   "b": "npc_10_kujo",
+   "rooms": [
+    "talk_room",
+    "dining",
+    "game_room"
+   ],
+   "w": 2,
+   "title": "{short:npc_17_allen}の陰口",
+   "minDay": 2,
+   "needs": [
+    "npc_17_allen"
+   ],
+   "gossip": {
+    "about": "npc_17_allen",
+    "why": "いざとなれば逃げると賭けていた"
+   },
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "{short:npc_05_shiraishi}と{short:npc_10_kujo}が、壁際で話している。"
+    },
+    {
+     "s": "npc_05_shiraishi",
+     "t": "{short:npc_17_allen}さん、今日も4人に「困ったら言えよ」と言っていました。",
+     "e": "normal"
+    },
+    {
+     "s": "npc_10_kujo",
+     "t": "安い保険だな。誰も使わねえと踏んでる。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_05_shiraishi",
+     "t": "1人でも本当に頼ったら、どうするんでしょう。",
+     "e": "think"
+    },
+    {
+     "s": "npc_10_kujo",
+     "t": "そこで初めて、値打ちが分かるのさ。俺は、逃げる方に1枚だ。",
+     "e": "smirk"
+    }
+   ],
+   "q": "{short:npc_10_kujo}が、指を1本立ててこちらに見せた。",
+   "options": [
+    {
+     "label": "「口だけかもしれない」",
+     "fa": 1,
+     "fb": 1,
+     "gossip": "agree",
+     "lines": [
+      {
+       "s": "npc_10_kujo",
+       "t": "よし、同じ側に張ったな。",
+       "e": "smirk"
+      },
+      {
+       "s": "npc_05_shiraishi",
+       "t": "……では、誰かが頼る日を待ちましょう。",
+       "e": "smirk"
+      }
+     ]
+    },
+    {
+     "label": "「あの人は、本当に来るよ」",
+     "fa": 1,
+     "fb": 1,
+     "gossip": "defend",
+     "lines": [
+      {
+       "s": "npc_10_kujo",
+       "t": "ほう。じゃあ、お前は逆に張るんだな。覚えとくぜ。",
+       "e": "think"
+      },
+      {
+       "s": "npc_05_shiraishi",
+       "t": "……迷わず言いましたね。少し、うらやましいです。",
+       "e": "normal"
+      }
+     ]
+    },
+    {
+     "label": "何も言わずに離れる",
+     "lines": [
+      {
+       "s": "npc_05_shiraishi",
+       "t": "行ってしまいましたね。……今の、本人に言うでしょうか。",
+       "e": "normal"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gossip_coco",
+   "a": "npc_26_monica",
+   "b": "npc_19_celine",
+   "rooms": [
+    "talk_room",
+    "dining",
+    "game_room"
+   ],
+   "w": 2,
+   "title": "{short:npc_03_kurose}の陰口",
+   "minDay": 2,
+   "needs": [
+    "npc_03_kurose"
+   ],
+   "gossip": {
+    "about": "npc_03_kurose",
+    "why": "画面の中だけの人気だと言っていた"
+   },
+   "pre": [
+    {
+     "s": "narrator",
+     "t": "{short:npc_26_monica}と{short:npc_19_celine}が、ソファの端で話している。"
+    },
+    {
+     "s": "npc_26_monica",
+     "t": "{short:npc_03_kurose}ちゃんってさ、配信で人気だったんでしょ？ モニカ、ちょっとくやしい。",
+     "e": "sad"
+    },
+    {
+     "s": "npc_19_celine",
+     "t": "画面の中なら、誰でもかわいくなれるよ。",
+     "e": "smile"
+    },
+    {
+     "s": "npc_26_monica",
+     "t": "えっ、そうなの？",
+     "e": "surprise"
+    },
+    {
+     "s": "npc_19_celine",
+     "t": "ここにはカメラの加工がないからね。……最近、静かでしょ、あの子。",
+     "e": "smirk"
+    },
+    {
+     "s": "npc_26_monica",
+     "t": "……ほんとだ。",
+     "e": "wary"
+    }
+   ],
+   "q": "2人が、こちらに気づいて声を止めた。",
+   "options": [
+    {
+     "label": "「確かに、配信の時とは違うね」",
+     "fa": 1,
+     "fb": 1,
+     "gossip": "agree",
+     "lines": [
+      {
+       "s": "npc_19_celine",
+       "t": "ほらね。みんな、ちゃんと気づいてるの。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_26_monica",
+       "t": "なんか……ちょっと、言い過ぎちゃったかな。",
+       "e": "sad"
+      }
+     ]
+    },
+    {
+     "label": "「ここでも、ちゃんとかわいいよ」",
+     "fa": 1,
+     "fb": -1,
+     "gossip": "defend",
+     "lines": [
+      {
+       "s": "npc_26_monica",
+       "t": "……うん。モニカも、本当はそう思ってた。くやしいけど。",
+       "e": "smile"
+      },
+      {
+       "s": "npc_19_celine",
+       "t": "ふうん。いい子が2人もいると、つまんないな。",
+       "e": "wary"
+      }
+     ]
+    },
+    {
+     "label": "何も言わずに離れる",
+     "lines": [
+      {
+       "s": "npc_26_monica",
+       "t": "待って、今の、{short:npc_03_kurose}ちゃんには言わないで！",
+       "e": "sad"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
