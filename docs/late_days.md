@@ -5,7 +5,7 @@ DAY9・10・11 の競技の id・日程・画面・説明・開発メニュー�
 | 日 | id | 人数 | 本体 | 画面 | 始まり | 説明 | 今の中身 |
 |---|---|---|---|---|---|---|---|
 | DAY9 | `pk` | 4 | `matches/pk.ts` | `ui/games/pk.ts` | `ui/pkarrival.ts` | `ui/pkvoiced.ts` | 試作（docs/pk.md）。始まりと説明は仮 |
-| DAY10 | `fort` | 3 | `matches/fort.ts` | `ui/games/fort.ts` | `ui/fortarrival.ts` | `ui/fortvoiced.ts` | 仮：旧 M10 の決まりで動く |
+| DAY10 | `fort` | 3 | `matches/fort.ts` | `ui/games/fort.ts` | `ui/fortarrival.ts` | `ui/fortvoiced.ts` | 本体（docs/fort.md） |
 | DAY11 | `fin` | 2 | `matches/fin.ts` | `ui/games/fin.ts` | `ui/finarrival.ts` | `ui/finvoiced.ts` | 仮：旧 M11 の決まりで動く |
 
 「仮」のファイルは丸ごと差し替えてよい。export の名前だけ変えない（`FORT`・`renderFort`・`fortHall`・`fortBriefing`・`fortVoiced`、`FIN`・`renderFin`・`finHall`・`finBriefing`・`finVoiced`、`pkBriefing`・`pkVoiced`）。文は `locales/{ja,en}/fort.json`・`fin.json`・`pk.json`。

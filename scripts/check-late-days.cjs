@@ -24,6 +24,8 @@ const step = () => {
   if (!s) return;
   const gp = [...document.querySelectorAll('.gather-panel button')].find((b) => /^(会場へ移動|準備できた)$/.test(b.textContent.trim()) && b.offsetParent);
   if (gp && !document.querySelector('.dialog, .confirm')) { gp.click(); return; }
+  // DAY10 の卓：NPC が操作盤に着くまで進め、主人公を手前の操作盤に立たせる（指で歩く所は check-fort.cjs で見る）
+  if (s.phase === 'rules' && s.match?.id === 'fort' && window.__fc.G.hall && !s.flags[`fortStood:${s.day}`]) { for (let k = 0; k < 200; k++) window.__fc.G.tick(100); const hh = s.actors.hero; hh.pos = { ...hh.pos, x: 13, y: 14, dir: 'up' }; hh.path = []; hh.route = []; hh.step = undefined; const b = document.querySelector('.touch-act button'); if (b && /位置につく/.test(b.textContent)) { for (const t of ['pointerdown', 'pointerup', 'click']) b.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 1 })); } return; }
   const live = sl && sl === s.match && ['main', 'prison', 'watch'].includes(s.phase) && sl.state?.phase !== 'done';
   if (live) { window.__fcAuto?.(); if (sl.stageLeft > 300) sl.stageLeft = 300; }
   const layers = [...document.querySelectorAll('.layer:not(.layer-passive)')].filter((l) => l.querySelector('button:not([disabled])'));

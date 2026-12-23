@@ -16,7 +16,8 @@
       "wp_podium_2",
       "wp_podium_3",
       "wp_podium_4",
-      "wp_podium_5"
+      "wp_podium_5",
+      "fort_table"
     ]
   },
   "matches": {
@@ -33,6 +34,9 @@
     ],
     "tb": [
       "tb_table"
+    ],
+    "fort": [
+      "fort_table"
     ],
     "wp": [
       "wp_podium_1",
@@ -126,6 +130,15 @@
         "w": 480,
         "h": 340,
         "depth": 730
+      },
+      {
+        "id": "fort_table",
+        "img": "ui/fort/table_hall",
+        "x": 347,
+        "y": 293,
+        "w": 1034,
+        "h": 652,
+        "depth": 812
       },
       {
         "id": "tb_table",
@@ -437,6 +450,27 @@
           [
             323,
             661
+          ]
+        ]
+      },
+      {
+        "id": "fort_table_base",
+        "poly": [
+          [
+            416,
+            470
+          ],
+          [
+            1316,
+            470
+          ],
+          [
+            1316,
+            806
+          ],
+          [
+            416,
+            806
           ]
         ]
       }

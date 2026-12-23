@@ -1,0 +1,172 @@
+/* クラウン・フォート（docs/fort.md）。全面が盤の絵で、操作盤・札・相手の様子を上に重ねる。
+   寸法は横 1558×縦 720 の画面を基準にし、盤の上の札だけ盤の大きさ（--fk）に合わせる。文字は 24px 以上（iPhone で約 13px） */
+.match:has(.fort) { padding: 0; background: #06080f; }
+.match-body:has(.fort) { position: absolute; inset: 0; padding: 0; }
+.match-main:has(.fort) { overflow: hidden; gap: 0; }
+.match:has(.fort) > .match-head { position: absolute; z-index: 30; left: calc(var(--safe-left) + 14px); top: calc(var(--safe-top) + 10px); width: 460px; flex-wrap: wrap; gap: 8px 12px; padding: 0; border: 0; pointer-events: none; text-shadow: 0 2px 4px #000; }
+.match:has(.fort) > .match-head .btn { pointer-events: auto; }
+.match:has(.fort) > .match-head .match-title { padding: 4px 8px 4px 6px; font-size: 27px; letter-spacing: .06em; }
+.match:has(.fort) > .match-head .match-stage { font-size: 24px; }
+.match:has(.fort) > .match-head .spacer { flex: 0 0 100%; height: 0; }
+.match:has(.fort) > .match-head > .row, .match:has(.fort) > .match-head .match-gauge { display: none; }
+.match:has(.fort) > .match-head .match-timer:empty, .match:has(.fort) > .match-head :has(+ .match-gauge) { display: none; }
+.match:has(.fort) > .match-head .match-timer { font-size: 27px; min-width: 0; }
+
+.fort { position: relative; width: 100%; height: 100%; overflow: hidden; color: #f4ecd9; font-size: 24px; line-height: 1.25; --leo: #46cf94; --you: #f0c24e; --ros: #c27bf0; user-select: none; -webkit-user-select: none; }
+.fort small, .fort b, .fort i, .fort em, .fort u, .fort q { font-style: normal; text-decoration: none; }
+.fort q::before, .fort q::after { content: none; }
+.fort button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+.fort button:disabled { cursor: default; }
+.fort .s-leo { --pc: var(--leo); } .fort .s-you { --pc: var(--you); } .fort .s-ros { --pc: var(--ros); }
+.fort .face { width: 46px; height: 46px; flex: none; border: 2px solid var(--pc, #c9a24c); }
+.fort-ic { width: 46px; height: 46px; object-fit: contain; flex: none; }
+.fort-back { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, #1c2036, #05060c 75%); }
+.fort-board, .fort-close { position: absolute; }
+.fort-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fort-close { overflow: hidden; }
+.fort-vig { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, transparent 42%, rgba(3, 5, 12, .72) 100%); }
+
+/* 盤の上の札 */
+.fort-labels { position: absolute; inset: 0; transition: opacity .3s; }
+.fort .fort-lab { position: absolute; transform: translate(-50%, 0) scale(var(--fk, 1)); transform-origin: 50% 0; padding: 0 0 8px; display: flex; flex-direction: column; align-items: center; }
+.fort-lab::before { content: ''; position: absolute; left: -10px; right: -10px; bottom: 0; top: -130px; }
+.fort-lab:disabled::before { display: none; }
+.fort-plate { position: relative; display: block; width: 184px; height: 54px; background: url('/assets/ui/fort/plate_red.webp') center / 100% 100%; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .7)); }
+.fort-lab.mid .fort-plate { background-image: url('/assets/ui/fort/plate_blue.webp'); }
+.fort-plate > i { position: absolute; left: 16.35%; top: 50%; transform: translate(-50%, -50%); font-size: 28px; line-height: 1; font-weight: 800; color: #fff; }
+.fort-res { position: absolute; left: 30%; right: 6%; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 800; font-size: 27px; line-height: 1; white-space: nowrap; }
+.fort-res .fort-ic { width: 46px; height: 46px; margin-top: -4px; }
+.fort-res .face { width: 40px; height: 40px; }
+.fort-res .none { color: #b9bccb; font-size: 25px; }
+.fort-lab.can .fort-plate { animation: fort-can 1.3s ease-in-out infinite alternate; }
+@keyframes fort-can { to { filter: drop-shadow(0 0 10px #ffd66e) brightness(1.18); } }
+.fort-lab.on .fort-plate { background-image: url('/assets/ui/fort/plate_glow.webp'), url('/assets/ui/fort/plate_red.webp'); filter: drop-shadow(0 0 12px #ffd66e); animation: none; }
+.fort-lab.on.mid .fort-plate { background-image: url('/assets/ui/fort/plate_glow.webp'), url('/assets/ui/fort/plate_blue.webp'); }
+.fort-lab.next .fort-plate { filter: drop-shadow(0 0 9px #fff2b0); }
+.fort-lab.done .fort-plate { filter: brightness(.82) drop-shadow(0 3px 5px rgba(0, 0, 0, .7)); }
+.fort-tags { display: flex; gap: 4px; align-items: center; justify-content: center; margin-top: 2px; }
+.fort-tags em { display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 9px; border-radius: 17px; font-size: 24px; line-height: 1; font-weight: 800; white-space: nowrap; background: rgba(8, 11, 24, .92); color: var(--pc); border: 2px solid var(--pc); box-sizing: border-box; }
+.fort-tags em.s-you { background: #e8c25e; color: #221806; border-color: #fff0b8; }
+.fort-tags em.tent { background: rgba(8, 11, 24, .92); color: #ffe08a; border: 2px dashed #ffe08a; }
+.fort-tags em.car { padding: 0 5px; } .fort-tags em.car .fort-ic { width: 30px; height: 30px; }
+.fort-tags em.said { padding: 0 6px 0 1px; } .fort-tags em.said .face { width: 28px; height: 28px; border-width: 1px; }
+.fort-tags em.win { box-shadow: 0 0 8px var(--pc); }
+
+/* 右上：相手の進み（配置）・得点（相談） */
+.fort-riv { position: absolute; right: calc(var(--safe-right) + 16px); top: calc(var(--safe-top) + 10px); display: flex; flex-direction: column; gap: 6px; align-items: stretch; transition: opacity .3s; }
+.fort-riv > span { display: flex; align-items: center; gap: 10px; padding: 3px 14px 3px 4px; border-radius: 28px; background: rgba(8, 11, 24, .88); border: 1.5px solid var(--pc); }
+.fort-riv b { font-size: 30px; line-height: 1; min-width: 58px; text-align: right; font-variant-numeric: tabular-nums; }
+.fort-riv b small { font-size: 24px; color: #c8cbd8; margin-left: 2px; }
+.fort-riv i { display: inline-flex; } .fort-riv i .fort-ic { width: 40px; height: 32px; } .fort-riv i.used { opacity: .22; filter: grayscale(1); }
+.fort-riv .ready { box-shadow: 0 0 0 3px rgba(123, 224, 160, .75); }
+
+/* 知らせの帯と吹き出し */
+.fort-note { position: absolute; left: 50%; top: calc(var(--safe-top) + 12px); transform: translate(-50%, -10px); opacity: 0; transition: .25s; pointer-events: none; z-index: 6; }
+.fort-note.on { opacity: 1; transform: translate(-50%, 0); }
+.fort-note span { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 2px 30px; border-radius: 26px; background: rgba(8, 11, 24, .94); border: 2px solid #e8c25e; color: #ffe08a; font-weight: 700; font-size: 26px; white-space: nowrap; }
+.fort-bubble { position: absolute; z-index: 20; display: flex; gap: 12px; align-items: center; max-width: 600px; min-height: 72px; text-wrap: balance; padding: 6px 24px 6px 8px; border-radius: 40px; background: #fbf6e8; color: #221d2c; border: 3px solid var(--pc); box-shadow: 0 8px 22px rgba(0, 0, 0, .55); opacity: 0; transform: translateY(12px); transition: .22s; pointer-events: none; right: calc(var(--safe-right) + 210px); top: calc(var(--safe-top) + 14px); }
+.fort-bubble.on { opacity: 1; transform: none; }
+.fort-bubble .face { width: 64px; height: 64px; }
+.fort-bubble small { display: block; font-size: 24px; line-height: 1.1; color: #6a5a3a; }
+.fort-bubble b { font-size: 27px; line-height: 1.25; }
+.fort.playing .fort-bubble { top: auto; bottom: 376px; right: auto; left: calc(var(--safe-left) + 40px); }
+.fort.playing .fort-bubble.s-ros { left: auto; right: calc(var(--safe-right) + 40px); }
+
+/* 下の操作盤 */
+.fort-panel { position: absolute; z-index: 5; left: calc(max(40px, var(--safe-left) + 8px)); right: calc(max(40px, var(--safe-right) + 8px)); bottom: 2px; height: 176px; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 14px 34px; transform: translateY(210px); transition: transform .3s; }
+.fort-panel::before { content: ''; position: absolute; inset: 0; z-index: -1; border: 60px solid transparent; border-image: url('/assets/ui/fort/panel.webp') 120 fill / 60px stretch; filter: drop-shadow(0 -6px 18px rgba(0, 0, 0, .6)); }
+.fort-panel.on { transform: none; }
+.fort-target { flex: none; width: 250px; display: flex; flex-direction: column; gap: 2px; }
+.fort-target small { font-size: 24px; color: #c8cbd8; white-space: nowrap; }
+.fort-target > b { font-family: var(--serif); font-size: 36px; color: #ffe2a0; white-space: nowrap; }
+.fort-target > span { display: flex; align-items: center; gap: 8px; font-size: 24px; white-space: nowrap; } .fort-target .fort-ic { width: 42px; height: 42px; }
+.fort-target .most, .fort-bar.most b { color: #ffb3bf; } .fort-target .mid, .fort-bar.mid b { color: #a9d2ff; } .fort-target .warn { color: #ff9a86; font-weight: 700; }
+.fort-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; }
+.fort-mid { flex: 1; min-width: 0; padding: 0 14px; }
+.fort-men { display: flex; height: 92px; align-items: flex-end; }
+.fort-men img { flex: 1 1 0; min-width: 0; height: 92px; object-fit: cover; object-position: 50% 100%; margin: 0 -9px; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .6)); }
+.fort-men.few { padding: 0 9px; } .fort-men.few img { object-fit: contain; }
+.fort-men img.off { filter: brightness(.6) saturate(.5); } .fort-men img.no { opacity: .1; filter: brightness(.2); }
+.fort-track { position: relative; height: 34px; margin-top: 6px; }
+.fort-track::before { content: ''; position: absolute; left: -16px; right: -16px; top: 4px; height: 26px; background: url('/assets/ui/fort/track.webp') center / 100% 100% no-repeat; }
+.fort-track > i { position: absolute; left: 0; top: 12px; height: 10px; border-radius: 5px; background: linear-gradient(180deg, #ffe08a, #c98a2e); box-shadow: 0 0 8px rgba(255, 208, 96, .6); }
+.fort-cap { position: absolute; left: 0; top: 12px; height: 10px; border-radius: 5px; background: rgba(255, 224, 138, .22); }
+.fort-track > u { position: absolute; top: 50%; width: 58px; height: 58px; transform: translate(-50%, -50%); background: url('/assets/ui/fort/knob.webp') center / 100% 100% no-repeat; filter: drop-shadow(0 3px 5px #000); }
+.fort-zone { position: absolute; left: -24px; right: -24px; top: -98px; bottom: -14px; touch-action: none; cursor: grab; }
+.fort-pick.fixed .fort-track > u { filter: grayscale(.7) brightness(.8); }
+.fort .fort-step { flex: none; width: 62px; height: 82px; border-radius: 14px; border: 2px solid #c9a24c; background: linear-gradient(180deg, #2a3767, #10172f); color: #ffe2a0; font-size: 40px; font-weight: 800; line-height: 1; display: flex; align-items: center; justify-content: center; }
+.fort .fort-step:active { transform: scale(.94); } .fort .fort-step:disabled { opacity: .35; }
+.fort-num { position: relative; flex: none; width: 124px; text-align: center; line-height: 1; white-space: nowrap; }
+.fort-num b { font-size: 76px; line-height: .95; color: #ffd873; font-variant-numeric: tabular-nums; } .fort-num small { font-size: 26px; margin-left: 3px; } .fort-num .fort-hand { display: block; margin: 8px 0 0; font-size: 24px; color: #c8cbd8; }
+.fort .fort-go { position: relative; flex: none; width: 262px; height: 118px; display: flex; align-items: center; justify-content: center; text-align: center; color: #2a1a04; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .6)); }
+.fort-go::before { content: ''; position: absolute; inset: 0; border: 36px solid transparent; border-image: url('/assets/ui/fort/btn_gold.webp') 48 fill / 36px stretch; }
+.fort-go.navy::before { border-image-source: url('/assets/ui/fort/btn_navy.webp'); } .fort-go.red::before { border-image-source: url('/assets/ui/fort/btn_red.webp'); } .fort-go:disabled::before { border-image-source: url('/assets/ui/fort/btn_off.webp'); }
+.fort .fort-go.navy, .fort .fort-go.red { color: #fff2d2; } .fort .fort-go.small { width: 150px; }
+.fort-go > span { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; transform: translateY(-2px); white-space: nowrap; }
+.fort-go b { font-size: 33px; line-height: 1.1; font-weight: 900; letter-spacing: .04em; } .fort-go small { font-size: 24px; line-height: 1.1; font-weight: 700; } .fort-go.small b { font-size: 28px; }
+.fort-go small.truth { color: #12552f; } .fort-go small.lie { color: #a3122c; }
+.fort-go:active:not(:disabled) { transform: translateY(3px); filter: brightness(1.12); }
+.fort-sure { flex: 1; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.fort-sure > div { display: flex; align-items: center; gap: 12px; } .fort-sure b { font-family: var(--serif); font-size: 38px; color: #ffe2a0; white-space: nowrap; } .fort-sure span { font-size: 30px; font-weight: 700; } .fort-sure small { font-size: 24px; color: #ffb3a6; }
+.fort-wait { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; } .fort-wait b { font-family: var(--serif); font-size: 36px; color: #ffe2a0; } .fort-wait span { font-size: 26px; }
+.fort-gap { flex: 1; }
+.fort-verbs { flex: 1; display: flex; gap: 12px; justify-content: center; }
+.fort .fort-verb { flex: 1 1 0; max-width: 200px; height: 134px; border-radius: 14px; border: 2px solid #8a7040; background: linear-gradient(180deg, #24305c, #0c1228); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+.fort-verb .fort-ic { width: 54px; height: 54px; } .fort-verb b { font-size: 29px; line-height: 1.15; color: #ffe2a0; } .fort-verb small { font-size: 24px; line-height: 1.15; color: #c8cbd8; white-space: nowrap; }
+.fort-verb.move { border-color: #e8c25e; background: linear-gradient(180deg, #4a3818, #1a1208); } .fort-verb:disabled { opacity: .38; filter: grayscale(.8); } .fort-verb:active:not(:disabled) { filter: brightness(1.25); }
+.fort-people { flex: none; display: flex; gap: 14px; } .fort-people.wide { flex: 1; justify-content: center; }
+.fort .fort-people button { min-width: 210px; height: 112px; padding: 0 20px; border-radius: 16px; border: 3px solid var(--pc, #c9a24c); background: rgba(20, 28, 58, .95); display: flex; align-items: center; justify-content: center; gap: 12px; white-space: nowrap; }
+.fort-people .face { width: 76px; height: 76px; } .fort-people b { font-size: 28px; } .fort-people .on { background: color-mix(in srgb, var(--pc) 35%, #141c3a); box-shadow: 0 0 0 3px var(--pc); } .fort-people button:disabled { opacity: .35; }
+.fort-q { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; } .fort-q b { font-family: var(--serif); font-size: 32px; color: #ffe2a0; text-align: center; } .fort-q small { font-size: 25px; color: #c8cbd8; }
+.fort-asker { flex: none; max-width: 520px; display: flex; align-items: center; gap: 16px; } .fort-asker .face { width: 104px; height: 104px; } .fort-asker b { display: block; font-size: 28px; color: #ffe2a0; } .fort-asker small { font-size: 25px; color: #c8cbd8; }
+.fort-asker:has(+ .fort-pick) { width: 330px; }
+
+/* 画面の真ん中の大きな帯 */
+.fort-banner { position: absolute; z-index: 25; left: 0; right: 0; top: 50%; transform: translateY(-50%) scaleY(.2); opacity: 0; pointer-events: none; transition: .28s; padding: 26px 0; text-align: center; background: linear-gradient(90deg, transparent, rgba(6, 9, 20, .95) 18%, rgba(6, 9, 20, .95) 82%, transparent); }
+.fort-banner::before, .fort-banner::after { content: ''; position: absolute; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, transparent, #e8c25e 25%, #fff0b8 50%, #e8c25e 75%, transparent); } .fort-banner::before { top: 0; } .fort-banner::after { bottom: 0; }
+.fort-banner.on { opacity: 1; transform: translateY(-50%); }
+.fort-banner b { display: flex; align-items: center; justify-content: center; gap: 20px; font-family: var(--serif); font-size: 60px; line-height: 1.2; color: #ffe2a0; letter-spacing: .06em; } .fort-banner .fort-ic { width: 96px; height: 96px; }
+.fort-banner span { display: block; margin-top: 6px; font-size: 34px; font-weight: 700; } .fort-banner span i { font-size: 27px; color: #ffe08a; } .fort-banner.most span { color: #ffc2cb; } .fort-banner.mid span { color: #bfe0ff; }
+.fort-banner.last { background: linear-gradient(90deg, transparent, rgba(58, 12, 24, .96) 18%, rgba(58, 12, 24, .96) 82%, transparent); }
+.fort-banner.mini { top: 27%; padding: 12px 0; } .fort-banner.mini b { font-size: 48px; } .fort-banner.mini .fort-ic { width: 70px; height: 70px; } .fort-banner.mini span { font-size: 30px; margin-top: 0; } .fort-banner.gray b { color: #cfd3e2; } .fort-banner.win b { color: #fff; text-shadow: 0 0 22px var(--pc), 0 0 6px var(--pc); }
+
+/* 寄りの画面 */
+.fort-bar { position: absolute; z-index: 12; left: 50%; top: calc(var(--safe-top) + 10px); transform: translate(-50%, -90px); transition: transform .35s; display: flex; align-items: center; gap: 16px; padding: 4px 32px; border-radius: 14px; background: rgba(10, 20, 46, .94); border: 2px solid #4f92dc; white-space: nowrap; }
+.fort-bar.most { background: rgba(46, 12, 22, .94); border-color: #c8485c; } .fort-bar.on { transform: translate(-50%, 0); } .fort-bar small { font-size: 25px; color: #d5d8e4; } .fort-bar b { font-family: var(--serif); font-size: 32px; letter-spacing: .04em; } .fort-bar .fort-ic { width: 54px; height: 54px; }
+.fort-plates { position: absolute; z-index: 12; left: 50%; bottom: 8px; transform: translate(-50%, 240px); transition: transform .35s; display: flex; gap: 14px; align-items: flex-end; } .fort-plates.on { transform: translate(-50%, 0); }
+.fort-cnt { position: relative; width: 218px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; padding: 6px 8px 8px; border-radius: 16px; background: rgba(8, 11, 24, .93); border: 3px solid var(--pc); white-space: nowrap; transition: filter .3s, transform .3s; }
+.fort-cnt > span { display: flex; align-items: center; gap: 8px; font-size: 25px; } .fort-cnt .face { width: 38px; height: 38px; }
+.fort-cntn { line-height: 1; } .fort-cntn b { display: inline-block; font-size: 66px; line-height: 1; color: var(--pc); font-variant-numeric: tabular-nums; } .fort-cntn small { font-size: 26px; margin-left: 4px; }
+.fort-cnt > em { min-height: 32px; font-weight: 800; font-size: 26px; line-height: 32px; }
+.fort-cnt.now { transform: translateY(-8px) scale(1.04); box-shadow: 0 0 26px var(--pc); }
+.fort-cnt.lose { filter: brightness(.6) saturate(.7); } .fort-cnt.win { box-shadow: 0 0 34px #ffd060; border-color: #ffe08a; background: linear-gradient(180deg, #6a4c12, #221806); } .fort-cnt.win > em { color: #ffe08a; }
+.fort-cnt q { position: absolute; bottom: 18px; width: 176px; padding: 8px 0 10px; border-radius: 14px; background: #fbf6e8; color: #4a3d28; text-align: center; font-size: 24px; line-height: 1.2; border: 3px solid var(--pc); } .fort-cnt q b { display: block; font-size: 38px; line-height: 1.1; color: #221d2c; }
+.fort-cnt:first-child q { right: calc(100% + 14px); } .fort-cnt:last-child q { left: calc(100% + 14px); }
+.fort-cnt.lied q { background: #7d1226; color: #ffd9dd; border-color: #ff6a7e; animation: fort-lie .45s; } .fort-cnt.lied q b { color: #fff; text-decoration: line-through; text-decoration-thickness: 5px; } .fort-cnt.lied > em { color: #ff8b9a; }
+.fort-cnt.true q { background: #d9f3e2; border-color: #5fc48c; } .fort-cnt.true > em { color: #9fe8bd; }
+@keyframes fort-lie { 0% { transform: scale(1.5) rotate(-6deg); } 60% { transform: scale(.94) rotate(3deg); } }
+.fort-busts { position: absolute; z-index: 8; inset: 0; pointer-events: none; } .fort-busts .bust { position: absolute; bottom: 0; width: 330px; opacity: 0; transition: .4s; filter: drop-shadow(0 0 16px rgba(0, 0, 0, .8)); -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
+.fort-busts .left { left: calc(var(--safe-left) + 4px); transform: translateX(-70px); } .fort-busts .right { right: calc(var(--safe-right) + 4px); transform: translateX(70px); } .fort-busts.on .bust { opacity: 1; transform: none; }
+.fort-rank { position: absolute; z-index: 14; right: calc(var(--safe-right) + 16px); top: calc(var(--safe-top) + 10px); width: 330px; box-sizing: border-box; padding: 8px 12px 10px; border-radius: 16px; background: rgba(8, 11, 24, .94); border: 2px solid #c9a24c; opacity: 0; transform: translateX(60px); transition: opacity .3s, transform .3s; pointer-events: none; } .fort-rank.on { opacity: 1; transform: none; }
+.fort-rank > small { display: block; text-align: center; font-size: 24px; color: #ffe2a0; } .fort-rank > div { display: flex; align-items: center; gap: 10px; height: 54px; font-size: 25px; } .fort-rank > div i { width: 26px; text-align: center; font-weight: 800; color: #ffe2a0; } .fort-rank > div span { flex: 1; overflow: hidden; white-space: nowrap; } .fort-rank > div b { font-size: 32px; color: var(--pc); font-variant-numeric: tabular-nums; } .fort-rank .gain b { animation: fort-gain .6s; }
+@keyframes fort-gain { 30% { transform: scale(1.7); text-shadow: 0 0 14px #ffd66e; } }
+.fort-foot { position: absolute; z-index: 16; right: calc(var(--safe-right) + 22px); bottom: 16px; display: none; } .fort-foot.on { display: block; } .fort-foot .fort-go { height: 100px; }
+
+/* 最終結果 */
+.fort-final { position: absolute; z-index: 40; inset: 0; background: rgba(4, 6, 13, .8); display: flex; align-items: center; justify-content: center; }
+.fort-fbox { position: relative; width: 900px; padding: 34px 60px 30px; box-sizing: border-box; } .fort-fbox::before { content: ''; position: absolute; inset: 0; z-index: -1; border: 90px solid transparent; border-image: url('/assets/ui/fort/panel.webp') 120 fill / 90px stretch; } .fort-final { z-index: 40; isolation: isolate; }
+.fort-fbox h2 img { width: 60px; height: 60px; }
+.fort-fbox h2 { margin: 0 0 10px; display: flex; align-items: center; justify-content: center; gap: 14px; font-family: var(--serif); font-size: 42px; color: #ffe2a0; } .fort-fbox p { margin: 6px 0 8px; text-align: center; font-size: 24px; color: #c8cbd8; min-height: 30px; }
+.fort-frow { display: flex; align-items: center; gap: 20px; height: 92px; margin: 8px 0; padding: 0 28px; border-radius: 16px; border: 2px solid var(--pc); background: rgba(20, 28, 58, .9); opacity: 0; transform: translateX(-80px); transition: .45s; } .fort-frow.on { opacity: 1; transform: none; }
+.fort-frow i { font-size: 44px; font-weight: 800; width: 40px; text-align: center; } .fort-frow .face { width: 76px; height: 76px; } .fort-frow span { flex: 1; font-size: 32px; font-weight: 700; } .fort-frow b { font-size: 42px; color: var(--pc); } .fort-frow em { width: 190px; text-align: center; font-size: 30px; font-weight: 800; color: #9aa0b8; }
+.fort-frow.top { background: linear-gradient(90deg, #6a4c12, #2c1f08); border: 3px solid #ffe08a; } .fort-frow.top.on { box-shadow: 0 0 40px rgba(255, 208, 96, .6); } .fort-frow.top em { color: #ffe08a; }
+.fort-doneslot { display: flex; justify-content: center; min-height: 72px; opacity: 0; pointer-events: none; transition: opacity .3s; } .fort-doneslot.on { opacity: 1; pointer-events: auto; } .fort-doneslot .btn { font-size: 28px; min-height: 72px; min-width: 300px; color: #2a1a04; }
+
+/* 説明のスライド（ui/fortvoiced.ts） */
+.fsl { font-size: 24px; } .fsl .cer-box, .fsl .cer-big { font-size: 26px; background: rgba(8, 11, 24, .92); } .fsl .cer-box small, .fsl .cer-big small { font-size: 24px; }
+.fsl-ic { width: 76px; height: 76px; object-fit: contain; } .fsl-big { width: 170px; height: 150px; object-fit: contain; } .fsl .fsl-man { height: 150px; }
+.fsl-board { width: 620px; border-radius: 14px; overflow: hidden; border: 3px solid #c9a24c; box-shadow: 0 8px 24px rgba(0, 0, 0, .6); } .fsl-board img { display: block; width: 100%; }
+.fsl-rule { padding: 4px 26px; border-radius: 40px; background: rgba(8, 11, 24, .92); border: 2px solid #c9a24c; } .fsl-rule.most { border-color: #c8485c; } .fsl-rule.mid { border-color: #4f92dc; } .fsl-rule b { font-size: 32px; color: #ffe2a0; } .fsl-rule .fsl-ic { width: 60px; height: 60px; }
+.fsl-rule i { font-style: normal; font-weight: 800; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #a82c40; font-size: 27px; } .fsl-rule.mid i { background: #2f6cb4; }
+.fsl .fsl-lane { width: 300px; } .fsl-men { display: flex; justify-content: center; height: 128px; align-items: flex-end; } .fsl .fsl-men .fsl-man { height: 124px; margin: 0 -20px; } .fsl .fsl-lane > b { font-size: 40px; line-height: 1.1; } .fsl-lane.out { filter: grayscale(.9) brightness(.6); } .fsl .fsl-lane.win small { color: #ffe08a; font-weight: 800; }
+.fsl-pts .cer-box { min-width: 150px; } .fsl-pts .cer-box b { font-size: 38px; color: #ffe2a0; } .fsl-pts .most { border-color: #c8485c; } .fsl-pts .mid { border-color: #4f92dc; }

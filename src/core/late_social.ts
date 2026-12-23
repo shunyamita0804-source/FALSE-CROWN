@@ -1,8 +1,28 @@
 /**
  * DAY10 クラウン・フォートの結果を、試合の外の関係へ残す（matches/registry.ts の withSocial から、手を出すたびに呼ばれる）。
- * 【仮】まだ何も残さない。相談での嘘・約束の結果などを足す時は、flags の印で 1 回だけにする（手本 core/match_social.ts の applyPkSocial）。
+ * 最後の砦が開いてから 1 回だけ：ばれた嘘（開いた砦の本当の数と違った。言った後に移した分は嘘に数えない）と、
+ * 引き受けた頼みごとを守ったか・破ったか。強さは他の競技と同じ MATCH_SOCIAL。
  */
 import type { FortState } from '../matches/fort';
+import { adjustRel } from './state';
+import { MATCH_SOCIAL } from './match_social';
 import type { GameState } from './types';
 
-export function applyFortSocial(_g: GameState, _s: FortState): void { /* 砦の本体と一緒に入れる */ }
+export function applyFortSocial(g: GameState, s: FortState): void {
+  const key = `fortSocial:${g.day}`;
+  if (s.phase !== 'done' || g.flags[key]) return;
+  g.flags[key] = true;
+  // 同じ相手への嘘は、何度ついても 1 回分
+  const lied = new Set<string>();
+  for (const c of s.claims) {
+    const k = `${c.to}>${c.by}`;
+    if (c.verdict !== 'lie' || lied.has(k) || !g.actors[c.by] || !g.actors[c.to]) continue;
+    lied.add(k);
+    adjustRel(g, c.to, c.by, MATCH_SOCIAL.caught);
+  }
+  for (const p of s.pleas) {
+    if (!g.actors[p.from] || !g.actors[p.to]) continue;
+    if (p.status === 'kept') adjustRel(g, p.from, p.to, MATCH_SOCIAL.kept);
+    else if (p.status === 'broken') adjustRel(g, p.from, p.to, MATCH_SOCIAL.broke);
+  }
+}
