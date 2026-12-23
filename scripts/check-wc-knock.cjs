@@ -32,7 +32,9 @@ const { newPhoneContext } = require('./iphone.cjs');
     if (s.life) { s.life.scenes ??= { troubleDone: [], pairsDone: [], rnd: {}, rndGen: {} }; s.life.scenes.staged = { day: 2, done: true, key: 'x', id: 'x', a: 'npc_02_kanzaki', b: 'npc_04_mido', wing: 'living', room: 'talk_room' }; }
     for (const k of ['circle:lounge:2', 'circle:cards:2']) s.flags[k] = true;
     s.flags['visitTried:2'] = true;
-    if (s.tv) s.tv.confCalled = [1, 2, 3]; // 告白部屋の呼び出しが割り込まないように
+    // 揉め事の場面（くじ引き）と、時間帯の始まりの処理が、途中に割り込まないように
+    s.drama = { queue: [], count: {}, log: [], victims: [], clues: [], proof: 0, endAt: 1e15 }; s.flags.phaseKey = `${s.day}:${s.phase}`;
+    s.tv = { votes: {}, shown: [], heat: {}, conf: {}, confCalled: [1, 2, 3], confSkipped: [], confNpc: {} }; // 告白部屋の呼び出しが割り込まないように
     if (s.life) s.life.mishapSeen = [];
     s.friend[V] = 35;
     sim.placeIn(s, 'hero', 'toilet_vestibule');
@@ -95,7 +97,7 @@ const { newPhoneContext } = require('./iphone.cjs');
 
   // B. 前室（個室の外）で鉢合わせ → 入った時に起きる → 相手は個室に逃げ込む → 扉の前でノック
   await setup();
-  await page.evaluate((V) => { const { G } = window.__fc; const s = G.state; const a = s.actors[V]; a.goal = undefined; a.path = []; a.busyUntil = 1e15; s.toilets = {}; }, V); // 用意の直後にもう個室へ向かい始めている事がある
+  await page.evaluate((V) => { const { G } = window.__fc; const s = G.state; const a = s.actors[V]; a.goal = undefined; a.path = []; a.route = []; a.step = undefined; a.busyUntil = 1e15; s.toilets = {}; s.toiletVisits = {}; s.washLines = undefined; }, V); // 用意の直後にもう個室へ向かい始めている事がある
   await enter();
   check('個室の外にいる相手とは、入った時に鉢合わせ', await waitDlg(4000));
   const s3 = await drive(['すぐ謝る']);

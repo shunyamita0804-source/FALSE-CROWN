@@ -30,8 +30,10 @@ const { newPhoneContext } = require('./iphone.cjs');
       if (s.life) { s.life.scenes ??= { troubleDone: [], pairsDone: [], rnd: {}, rndGen: {} }; s.life.scenes.staged = { day: 2, done: true, key: 'x', id: 'x', a: 'npc_02_kanzaki', b: 'npc_04_mido', wing: 'living', room: 'talk_room' }; s.life.mishapSeen = []; s.life.mishapCount = {}; }
       for (const k of ['circle:lounge:2', 'circle:cards:2']) s.flags[k] = true;
       s.flags['visitTried:2'] = true;
+      // 揉め事の場面（くじ引き）と、時間帯の始まりの処理が、途中に割り込まないように
+      s.drama = { queue: [], count: {}, log: [], victims: [], clues: [], proof: 0, endAt: 1e15 }; s.flags.phaseKey = `${s.day}:${s.phase}`;
       // 告白部屋の呼び出し（22 時ごろ）が、途中に割り込まないように
-      if (s.tv) s.tv.confCalled = [1, 2, 3];
+      s.tv = { votes: {}, shown: [], heat: {}, conf: {}, confCalled: [1, 2, 3], confSkipped: [], confNpc: {} };
       for (const id of Object.keys(s.actors)) if (id !== 'hero') s.friend[id] = 12;
       for (const [id, room, x, y] of o.put) sim.placeIn(s, id, room, { x, y });
     }, o);
