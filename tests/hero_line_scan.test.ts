@@ -25,6 +25,8 @@ const TO_WOMAN = /♡|好きにな|(キミ|あなた|君)[^。]{0,8}好きだよ
 const OPPOSITE_ONLY: [RegExp, string][] = [
   [/^voice\.json\/.*\/introduction/, '自己紹介（みんなの前）'],
   [/^lover\.json/, '恋人（異性だけ）'],
+  [/^ending_mates\.json\/mates\/[^/]+\/lover\//, '結末の恋人の場面（異性だけ）'],
+  [/^ending_true\.json\/gate\/[^/]+\/lover/, '門で待つ恋人の最後の1行（異性だけ）'],
   [/^wc_knock\.json/, '異性のトイレ・シャワーの扉ごし'],
   [/^life\.json\/mishap/, '異性の部屋に入った時'],
   [/^wash_react\.json\/inside/, '異性の部屋に入った時（女の主人公は男性用に入れない）'],
@@ -56,10 +58,11 @@ function collect(): Row[] {
     if (Array.isArray(o)) { o.forEach((v, i) => walk(v, `${at}/${i}`, who, g)); return; }
     if (!o || typeof o !== 'object') return;
     const r = o as Record<string, unknown>;
-    const sp = [r.s, r.npcId, r.by].find((x): x is string => typeof x === 'string') ?? who;
+    // 結末の台本の mate は、その場面の相方
+    const sp = [r.s, r.npcId, r.by].find((x): x is string => typeof x === 'string' && x !== 'mate') ?? who;
     // 出し分けのある行：g・hero は、その性別の主人公だけ。reactM は男の主人公の返事なので、react は女の主人公だけになる
     const only = (['m', 'f'] as const).find((x) => r.g === x || r.hero === x) ?? g;
-    for (const [k, v] of Object.entries(r)) walk(v, `${at}/${k}`, NPC.test(k) ? k : sp, k === 'react' && r.reactM ? 'f' : k === 'reactM' ? 'm' : only);
+    for (const [k, v] of Object.entries(r)) walk(v, `${at}/${k}`, NPC.test(k) ? k : sp, k === 'f' && typeof r.t === 'string' ? 'f' : k === 't' && typeof r.f === 'string' ? 'm' : k === 'react' && r.reactM ? 'f' : k === 'reactM' ? 'm' : only);
   };
   for (const d of ['src/data', 'src/data/persona', 'src/locales/ja']) {
     for (const f of readdirSync(d)) if (f.endsWith('.json') && !SKIP.test(f)) walk(JSON.parse(readFileSync(`${d}/${f}`, 'utf8')), f, NPC.test(f.slice(0, -5)) ? f.slice(0, -5) : '');

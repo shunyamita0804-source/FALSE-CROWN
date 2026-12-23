@@ -401,7 +401,7 @@ export function voicedTutorial(matchId: string, g: VoicedGuide, opts: { review?:
         button(t(tutorialVoiceOff() ? 'vt.voiceOff' : 'vt.voiceOn'), () => { setTutorialVoiceOff(!tutorialVoiceOff()); fired = new Set(); play(); }, { small: true, cls: 'vt-voice' }),
         idx > 0 ? button(t('common.back'), () => go(idx - 1), { small: true }) : null,
         last
-          ? button(t(taskDone || opts.review ? 'tut.start' : 'tut.startSkip'), close, { kind: 'primary', cls: `vt-next${taskDone ? ' ready' : ''}` })
+          ? button(t(taskDone || opts.review || !view?.task ? 'tut.start' : 'tut.startSkip'), close, { kind: 'primary', cls: `vt-next${taskDone ? ' ready' : ''}` })
           : button(t('common.next'), () => go(idx + 1), { kind: 'primary', cls: `vt-next${nextReady ? ' ready' : ''}` }),
       ]);
     };
