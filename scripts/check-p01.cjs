@@ -48,9 +48,13 @@ const { chromium } = require('playwright');
     if (n === 0) await shot('p01_q1_path');
     const en = await page.getByRole('button', { name: '確定' }).isEnabled();
     if (!en) { check(`問 ${n + 1}：${n % 2 === 0 ? 'なぞって' : 'タップで'}鎖ができる`, false, JSON.stringify({ path, board, target })); break; }
+    await page.waitForTimeout(400); // なぞり終えてから押すまでの、人の手の間。直後の合成タップはブラウザが取りこぼす
     await page.getByRole('button', { name: '確定' }).tap();
-    await page.waitForTimeout(150); n = await page.evaluate(() => window.__fcSlot.state.answers.hero.length);
-    await page.waitForFunction((k) => window.__fcSlot.state.answers.hero.length >= k && !document.querySelector('.p01-play .cb:not(.locked)'), n, { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(300);
+    const took = await page.waitForFunction((k) => window.__fcSlot.state.answers.hero.length > k, n, { timeout: 2000 }).then(() => true, () => false);
+    if (!took) { check(`問 ${n + 1}：確定が 1 回で受け付けられる`, false); break; }
+    n++;
+    // 次の問の盤に替わるまで待つ（最後の問は終わりまで）
+    await page.waitForFunction((k) => { const x = window.__fcSlot.state; return x.phase !== 'solve' || `${x.round}/${x.q}` !== k; }, `${st.round}/${st.q}`, { timeout: 60000 }).catch(() => {}); await page.waitForTimeout(400);
   }
   const fin = await page.evaluate(() => { const s = window.__fcSlot.state; return { phase: s.phase, ok: s.answers.hero.filter((a) => a.ok).length, n: s.answers.hero.length, all: s.targets.flat().length }; });
   check('全部の問をなぞりとタップで解けた', n === fin.all, `${n} / ${fin.all}`);
