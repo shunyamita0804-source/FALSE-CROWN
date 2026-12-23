@@ -32,3 +32,7 @@
 
 ## 新しい競技・場面を足す時
 1周目18人に人ごとの台詞を書いたら、この4人の分も足す。無い時は共通の台詞が出る。
+
+- 全部必須（足りないとテストが落ちるか、レオンの台詞で代用される）：data/pk_lines.json、locales/ja/cbank_lines.json と data/cbank.json の pace・habit、locales/ja/fin_lines.json、data/ending_mates.json（ally だけ）、data/ending_true.json の gate・rival、tools/drama の最初の一言（after_e.txt）。
+- 結末の相方の場面は、4人の一枚絵がまだ無い。ending_mates.json の `bg` に背景を書き、立ち絵で見せている。絵が届いたら `bg` を `cg` に替えるだけでよい。
+- まだ書いていない場面（DAY10 砦・DAY8 パーク・水回りの反応と部屋の物色）は、それぞれが main に入った後に足す。
