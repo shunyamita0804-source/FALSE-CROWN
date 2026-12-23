@@ -8,7 +8,8 @@ BGM は「場面」と「音源ファイル」の対応表だけで管理して�
 2. `src/data/bgm.json` の該当する場面の `file`（ファイル名）、`title`（曲名。クレジット画面に出る）、`by`（配布元。`credits` にある名前）を書き換える。
 3. 新しい配布元の場合は、同じファイルの `credits` に名前、URL、ライセンス表記を足し、リポジトリ直下の `CREDITS.md` にも書く。
 4. 使わなくなった古い音源は `public/assets/audio/bgm/` から削除する。
-5. `npm run build` で確認し、main へ反映する。
+5. mp3 の曲は `python3 -I scripts/compress-bgm.py` を走らせる（平均 180kbps 以上の曲だけを 128kbps に縮める。長さは変えない）。続けて `python3 -I scripts/level-bgm.py`。公開データには GitHub Pages の 1GB の上限がある。
+6. `npm run build` で確認し、main へ反映する。
 
 ## 場面の一覧
 
@@ -61,6 +62,8 @@ BGM は「場面」と「音源ファイル」の対応表だけで管理して�
 違う用途で同じ曲を使い回さない。Machinery は監獄マッチ専用、RainDrop は監獄棟専用（2026-12-11 に Dissappointment・Clean Soul へ差し替え）。メインマッチは本人の指示（12-01）で Rapid 系から Investigation2 に戻した。
 
 2026-12-05 の点検（本人「談話室・遊戯室・玄関が同じ BGM」）：一覧は共有フォルダ bgm_1205/BGM一覧_1205.md、新しい曲探しの依頼は bgm_1205/FALSE_CROWN_BGM探し_ChatGPT用_1205.zip。談話室と玄関ホールを手持ちの曲で分け、朝の曲を 9:00 までにした。残る重複（新曲待ち）：Sparkle（遊戯室・書斎・ルール説明）、Investigation2（メインマッチ全部）、Recollection（消灯後と脱落）、Investigation（秘密の取引と隠し部屋）、Sunlit_Café（ゲームホール・受付・会議室）。
+
+2026-12-23 に、どこでも鳴らしていない Rapid・Rapid2・Rapid4 を公開データから外した。戻す時は `git show e4fb4de8:public/assets/audio/bgm/pt_rapid_loop.mp3` のように取り出す（縮める前のほかの曲も同じ）。
 
 ## 2026-12-11 の新曲 10 曲（本人が集めた Kevin MacLeod、CC BY 4.0）
 
