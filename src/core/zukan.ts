@@ -25,6 +25,7 @@ import lateData from '../data/life_late.json';
 import loverData from '../data/lover.json';
 import zukanData from '../data/zukan.json';
 import { POOL_IDS, fillNames, isSecondCast, type NpcId } from '../data/characters';
+import type { SecretId } from '../save/save';
 
 export type ZukanKind = 'trouble' | 'request' | 'pair' | 'talk' | 'night' | 'letter' | 'lover';
 export interface ZukanEntry {
@@ -43,7 +44,9 @@ const TALK = (talkData as unknown as { events: Record<string, { title?: string; 
 const NIGHT = (nightData as unknown as { people: Record<string, { place?: string }> }).people;
 const LATE = (lateData as unknown as { people: Record<string, { letter?: unknown }> }).people;
 const LOVER = (loverData as unknown as { people: Record<string, { events?: Record<string, unknown> }> }).people;
-const Z = zukanData as unknown as { pairs: Record<string, string>; troubles: Record<string, string> };
+const Z = zukanData as unknown as { pairs: Record<string, string>; troubles: Record<string, string>; endings: { head: string; marks: [SecretId, string][]; rows: [string, string, string][] } };
+/** 隠れた結末の枠（2 ページ目の下。見るまで「？？？」。印は謎を解いた端末の記録＝Meta.secrets） */
+export const ZUKAN_ENDINGS = Z.endings;
 
 /** 夜の館内の場所の呼び名 */
 const NIGHT_PLACE: Record<string, string> = { fridge: '深夜の冷蔵庫の前で', talk_room: '眠れない夜の談話室で', game_room: '夜ふかしの遊戯室で', entrance_side: '夜の玄関わきで' };

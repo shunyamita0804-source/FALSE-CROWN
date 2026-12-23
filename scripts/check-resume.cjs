@@ -29,7 +29,21 @@ const drive = (page) => page.evaluate(async () => {
   const m = s.match ?? s.assembly?.slot;
   const on = sl && sl === m && sl.state?.phase !== 'done';
   const topName = window.__fc.layer().top;
+  // ポーカー：替えずに座る・練習は飛ばす・見せ合いは画面を押して早送り
+  const sit = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === '替えずに席につく' && vis(b)); if (sit) { sit.click(); return; }
+  const lesson = document.querySelector('.pk-practice .pks-rule'); if (lesson) { lesson.click(); return; }
+  const pks = document.querySelector('.pks'), fast = pks?.querySelector('[data-k="skip"]');
+  if (fast && vis(fast)) fast.click(); else if (pks?.dataset.busy) pks.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
   if (on && (!topName || topName === 'match' || topName === 'hallScreen')) { if (m.id === 'cin' && ['prep', 'plan', 'break'].includes(m.state.phase)) { if (!m.state.ready.hero) window.__fcSubmit?.({ t: 'ready' }); } else window.__fcAuto?.(); if (sl.stageLeft > 300) sl.stageLeft = 300; }
+  // クラウン・バンク：場面を早送りし、自分の番は A に貯める（歩く操作の代わり）。ひとことと話は最初の札
+  if (topName === 'cbank' && window.__cbk) {
+    window.__cbkRate = 10; const v = window.__cbk.view(), open = (x) => { const e = document.querySelector(x); return !!e && !e.hidden; };
+    if (v.phase === 'plan' && v.cur === 'hero') window.__cbk.send({ t: 'act', door: 'A', time: 25 });
+    else if (open('.cbk-modal')) document.querySelector('.cbk-modal .main')?.click();
+    else if (open('.cbk-cmd')) document.querySelector('.cbk-cmd [data-v="n"], .cbk-cmd [data-v="ok"], .cbk-cmd [data-v="fast"], .cbk-cmd button')?.click();
+    else if (open('.cbk-nx')) window.__cbk.next();
+    return;
+  }
   // 会場を歩く間は早送り（画面が開いている間は止まる物なので、いつもの処理をそのまま余分に呼ぶ）
   if (G.cutscene && (!window.__fc.layer().modal || m?.id === 'ls')) for (let k = 0; k < 30 && G.cutscene; k++) { s.simTime += 50; G.cutscene(50); }
   const gp = [...document.querySelectorAll('.gather-panel button')].find((b) => /^(会場へ移動|準備できた)$/.test(b.textContent.trim()) && vis(b));
@@ -40,6 +54,8 @@ const drive = (page) => page.evaluate(async () => {
     const t0 = Number(sessionStorage.getItem('lsAt') || 0) || Date.now(); sessionStorage.setItem('lsAt', t0);
     if (Date.now() - t0 > 60000) { sessionStorage.removeItem('lsAt'); (await window.__fc.audit()).finishMatch(s); return; }
   }
+  // ボタンの無い全画面の場面（開示・ゲージ・順位）は、人と同じように画面を押して進める
+  const scene = document.querySelector('.fhs, .rks, .aby, .lss, .lsv'); if (scene) { scene.click(); return; }
   const layers = [...document.querySelectorAll('.layer:not(.layer-passive)')].filter((l) => l.querySelector('button:not([disabled])'));
   const top = layers[layers.length - 1];
   const dlg = document.querySelector('.dlg-screen, .dlg-box');

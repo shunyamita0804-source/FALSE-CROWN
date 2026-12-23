@@ -2,6 +2,7 @@
  * 2 周目から参加する 4 人（ノワール・ニヴェール・ユリウス・セバスチャン。2026-12-23）。
  * 解放（難易度ごとの優勝）・抽選・双子の同席と初日の同盟・双子の続きものの出来事の順番
  */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SECOND_CAST, lockedCast, lockedSecond, secondUnlocksBy } from '../src/core/castUnlock';
 import { CAST_SIZE, NPC_BY_ID, POOL_IDS, SECOND_IDS, TWINS, drawCast, twinOf, type NpcId } from '../src/data/characters';
@@ -128,6 +129,22 @@ describe('座って話す出来事の席', () => {
       expect(sc.rooms, sc.id).toContain(room);
       expect(new Set(seats).size, sc.id).toBe(sceneMembers(sc).length);
       for (const q of seats) expect(seatsOf(room).map((x) => x.id), `${sc.id} ${room}`).toContain(q);
+    }
+  });
+});
+
+describe('DAY6 クラウン・バンク・DAY9 ポーカー・決勝・結末の 4 人分', () => {
+  const read = (p: string) => JSON.parse(readFileSync(p, 'utf8'));
+  it('1 周目の人が持つ場面を、全部持っている（ほかの人の台詞で代用しない）', () => {
+    const tables = [read('src/data/pk_lines.json'), read('src/locales/ja/cbank_lines.json'), read('src/locales/ja/fin_lines.json')];
+    for (const id of SECOND_IDS) {
+      for (const tb of tables) for (const k of Object.keys(tb.npc_06_kiryu)) expect(tb[id]?.[k]?.length, `${id} ${k}`).toBeGreaterThan(0);
+      expect(tables[1]._dodge[id], id).toBeTruthy();
+      const bank = read('src/data/cbank.json');
+      expect(bank.pace[id], id).toBeGreaterThanOrEqual(0);
+      expect(bank.habit[id], id).toHaveLength(2);
+      const night = read('src/data/ending_true.json');
+      for (const g of ['gate', 'rival']) expect(night[g][id]?.left, `${id} ${g}`).toBeTruthy();
     }
   });
 });

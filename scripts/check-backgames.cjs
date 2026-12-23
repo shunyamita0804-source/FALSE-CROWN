@@ -154,7 +154,10 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   const mv = await hint();
   for (const d of mv.code) { await page.locator(`.match .sg-key[data-key="${d}"]`).tap(); await W(40); }
   await page.locator('.match .sg-ok').tap(); await W(800);
-  await advance(async () => (await page.locator('.key-got').count()) > 0, 6);
+  // 前ぶれの一言（data/ending_true.json の omen）の後に、鍵の画面
+  await advance(async () => (await body()).includes('古い招待状'), 6);
+  check('金庫の奥の古い招待状（結末の前ぶれ）', (await body()).includes('古い招待状')); await shot('live_omen');
+  await advance(async () => (await page.locator('.key-got').count()) > 0, 10);
   await shot('live_result');
   check('金庫が開き、逆転の鍵を手に入れる', (await body()).includes('「逆転の鍵」を手に入れた') && !(await offscreen(page, '.key-got')).length);
   await advance(shut, 6);
