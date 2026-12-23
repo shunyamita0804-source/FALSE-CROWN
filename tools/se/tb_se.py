@@ -198,3 +198,28 @@ finish(out, 'tbx_declare.wav', 0.3, 0.8)
 out = np.zeros(int(SR * 0.5))
 add(out, 0.0, beep(0.6, 155, 0.11)); add(out, 0.16, beep(0.7, 130, 0.16))
 finish(out, 'tbx_busted.wav', 0.06, 0.55)
+
+# ここから 2026-12-23（鍵の受け渡しの演出）
+# 鍵が卓の真ん中で止まる：持ち上げる「シャッ」と、短く張りつめる高い響き（約 0.9 秒）
+out = np.zeros(int(SR * 1.0))
+t = tt(0.16); add(out, 0.0, hp(noise(len(t), 2), 5) * np.sin(np.pi * t / 0.16) * 0.35)
+for i in range(3): add(out, 0.05 + i * 0.03, chime(0.22, rng.uniform(2600, 3800), 0.08, 0.3))
+t = tt(0.8); add(out, 0.12, (np.sin(2 * np.pi * 311.1 * t) + 0.6 * np.sin(2 * np.pi * 329.6 * t)) * np.sin(np.pi * t / 0.8) ** 2 * 0.22)
+out = reverb(out, 0.8, 0.25)
+finish(out, 'tbx_hold.wav', 0.2, 0.5)
+
+# 大事な受け渡し：低い鼓動2回と、せり上がる響き（約 1.9 秒）
+out = np.zeros(int(SR * 2.1))
+t = tt(0.16); add(out, 0.0, hp(noise(len(t), 2), 5) * np.sin(np.pi * t / 0.16) * 0.3)
+for at in (0.25, 0.43, 1.05, 1.23): add(out, at, boom(0.75 if at in (0.25, 1.05) else 0.5, 46, 0.12, 0.5))
+t = tt(1.7); f = 146.8 * 2 ** (t / 1.7 * 0.5)
+add(out, 0.1, (np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.5 * np.sin(2 * np.pi * np.cumsum(f * 1.06) / SR)) * (t / 1.7) ** 1.6 * 0.4)
+finish(out, 'tbx_hold_long.wav', 0.12, 0.62)
+
+# 受け取った顔が出る：低い弦の「ドゥン」と短い鈴（どの顔でも同じ音。音で顔や役が分からないように）
+out = np.zeros(int(SR * 0.9))
+add(out, 0.0, saw_stab(0.55, [98.0, 146.8], 0.7, 0.22, 5))
+add(out, 0.0, boom(0.45, 52, 0.2, 0.6))
+add(out, 0.02, chime(0.25, 1975.5, 0.25, 0.6))
+out = reverb(out, 0.6, 0.2)
+finish(out, 'tbx_face.wav', 0.2, 0.62)
