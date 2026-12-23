@@ -479,6 +479,9 @@ export function devMenu(): Promise<GameState | null> {
         for (const id of members) placeIn(s, id, room);
         placeIn(s, 'hero', room);
         delete s.flags['arrow:living']; delete s.flags['arrow:prison'];
+        // 今日の会話イベントは済んだことにする。それが誕生日会だった時は、1 夜に 1 つの決まりで始まらないので作り直す（arrowSetup が見る）
+        const talk = todaysTalk(s);
+        if (talk) talk.done = true;
         // 念のため、条件がそろっていない顔ぶれなら作り直す
         if (!arrowSetup(s)) continue;
         s.phase = 'night';
@@ -612,7 +615,8 @@ export function devMenu(): Promise<GameState | null> {
         // 翌朝の言い分（警戒と言われた人が話しかけてくる）も見られるように、同じ棟の人を警戒に入れる
         const mate = others.find((id) => s.actors[id].house === s.actors.hero.house && id !== others[0]);
         tv.conf[s.day - 1] = [{ kind: 'trust', who: others[0] }, ...(mate ? [{ kind: 'wary' as const, who: mate }] : [])];
-        tv.confNpc[s.day - 1] = [{ by: others[1], kind: 'wary', who: others[2] }];
+        // NPC の告白は、本番と同じ決め方（core/tvshow.ts の npcConfessions）
+        delete tv.confNpc[s.day - 1];
         // 館のカメラの映像（抜け出しで見つかった夜）と、裏切りの名場面も見られるように（12-10）
         if (kind === 'show') (tv.cam ??= {})[s.day - 1] = [{ kind: 'caught', a: 'hero', b: mate, cam: '03', place: 'fridge' }];
         s.facts.push({ t: s.simTime, day: s.day - 1, phase: 'main', type: 'betrayal', actors: [others[3], others[4]], text: '' });

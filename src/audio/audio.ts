@@ -9,7 +9,7 @@ import bgmTable from '../data/bgm.json';
  */
 const BASE = import.meta.env.BASE_URL;
 
-export type BgmId = 'title' | 'opening' | 'introduction' | 'corridor' | 'room' | 'living' | 'living_room' | 'common' | 'lounge' | 'prison' | 'hidden' | 'match_main' | 'match_prison' | 'final' | 'elimination' | 'ending'
+export type BgmId = 'title' | 'opening' | 'introduction' | 'corridor' | 'room' | 'living' | 'living_room' | 'common' | 'lounge' | 'prison' | 'hidden' | 'match_main' | 'match_prison' | 'elimination' | 'ending'
   /** 談話室・玄関ホール（2026-12-05、遊戯室・書斎と同じ曲だったのを分けた） */
   | 'talk_room' | 'entrance_hall'
   /** 書斎（2026-12-19、ルール説明と同じ Sparkle だったのを分けた） */
@@ -24,7 +24,11 @@ export type BgmId = 'title' | 'opening' | 'introduction' | 'corridor' | 'room' |
   /** PANDEMIC ARK の探索（match_ark）・会議・匿名投票 */
   | 'match_ark' | 'ark_council' | 'ark_vote'
   /** ラスト・サバイバル極寒（12-14）：共用部屋と卓・小部屋の探索・変電室・寝室の夜 */
-  | 'ls_common' | 'ls_search' | 'ls_substation' | 'ls_night';
+  | 'ls_common' | 'ls_search' | 'ls_substation' | 'ls_night'
+  /** DAY9 ポーカー・DAY10 砦（mainBgm が競技の id で自動で選ぶ）と、決勝の3競技（競技が替わる時に画面側が呼ぶ） */
+  | 'match_pk' | 'match_fort' | 'match_fin_hb' | 'match_fin_mon' | 'match_fin_rush'
+  /** 結末の場面：授賞・館を出る朝・5年後（真同盟の相方も続けて）・恋人との5年後・負けた帰りの車・ビター・バッド */
+  | 'end_award' | 'end_leave' | 'end_future' | 'end_lover' | 'end_loss' | 'end_bitter' | 'end_bad';
 export interface BgmDef { label: string; file: string; title: string; loop: boolean; xfade?: boolean; resume?: boolean; by: string; /** 曲ごとの音量の倍率（曲の大きさを揃えるため。scripts/level-bgm.py で測って書く） */ gain?: number }
 /** 場面 → 音源の対応は src/data/bgm.json で管理する（差し替え手順は docs/bgm.md） */
 export const BGM = (bgmTable as unknown as { scenes: Record<BgmId, BgmDef> }).scenes;
@@ -205,6 +209,10 @@ export const SE = {
   tbxRoleS: ['tbx_role_s'],
   tbxDeclare: ['tbx_declare'],
   tbxBusted: ['tbx_busted'],
+  // 鍵の受け渡しの演出（2026-12-23）：鍵が真ん中で止まる・大事な受け渡しの溜め・受け取った顔が出る
+  tbxHold: ['tbx_hold'],
+  tbxHoldLong: ['tbx_hold_long'],
+  tbxFace: ['tbx_face'],
   // 環境音（Sound.amb で繰り返し鳴らす）：建物の外の風・変電室のうなり
   lsAmbWind: ['ls_amb_wind'],
   lsAmbHum: ['ls_amb_hum'],

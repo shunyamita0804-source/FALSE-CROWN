@@ -348,6 +348,8 @@ function declareMove(v: LsView, ctx: AiCtx): LsMove {
   const P2 = ctx.personality;
   const others = mates(v).filter((m) => m.id !== me.id);
   // 嘘をつかない相手（真同盟・アレン/ユリアの主人公）がチームにいる時は隠さない
+  // 原則の人（素直さ 9 以上・約束 8 以上）は、危ない時でも隠さない（2026-12-23）
+  if (P2.honesty >= 90 && P2.loyalty >= 80) return { t: 'declare', n };
   if (others.some((o) => ctx.trueAllies?.includes(o.id) || ctx.honestTo?.includes(o.id))) return { t: 'declare', n };
   const avgTrust = others.length ? others.reduce((s, o) => s + lsTrustOf(v, ctx, o.id), 0) / others.length : 50;
   const danger = dangerOf(v, me);

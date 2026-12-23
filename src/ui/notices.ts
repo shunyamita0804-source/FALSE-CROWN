@@ -123,5 +123,5 @@ export function openNotices(): void {
   render();
   const close = () => { closeLayer(layer); updateNoticeBadge(); };
   const markAll = button(t('ntc.readAll'), () => { for (const n of notices(s)) n.read = true; render(); updateNoticeBadge(); }, { small: true, kind: 'ghost' });
-  layer = openLayer(closablePanel(t('ntc.title'), h('div', { class: 'scroll', style: 'max-height:60vh' }, listEl), close, { cls: 'dialog ntc-panel', footer: [markAll] }), { onCancel: close, name: 'notices', pausesClock: true });
+  layer = openLayer(closablePanel(t('ntc.title'), h('div', { class: 'scroll', style: 'max-height:calc(60vh / var(--ui-scale, 1))' }, listEl), close, { cls: 'dialog ntc-panel', footer: [markAll] }), { onCancel: close, name: 'notices', pausesClock: true });
 }
