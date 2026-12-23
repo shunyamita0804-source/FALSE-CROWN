@@ -10,7 +10,7 @@ d=json.load(sys.stdin)['devices']
 c=[x for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone') and 'Pro' in x['name']]
 print(c[-1]['udid'])")
 xcrun simctl boot "$DEV"
-xcrun simctl bootstatus "$DEV" -b
+xcrun simctl bootstatus "$DEV" -b >/dev/null
 xcrun simctl install "$DEV" build/Build/Products/Debug-iphonesimulator/App.app
 shots() { for i in $(seq 1 "$2"); do sleep "$3"; xcrun simctl io "$DEV" screenshot --type=jpeg "$OUT/$1_$(printf %02d "$i").jpg" >/dev/null 2>&1 || true; done; }
 data() { xcrun simctl get_app_container "$DEV" "$ID" data; }
