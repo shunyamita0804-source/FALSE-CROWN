@@ -4,6 +4,7 @@
  */
 import { G } from '../app/game';
 import { Sound } from '../audio/audio';
+import { recordSecret } from '../core/records';
 import { engineOf, newSlot } from '../core/runner';
 import { log, shortName } from '../core/state';
 import type { GameState } from '../core/types';
@@ -12,7 +13,7 @@ import { t } from '../i18n/i18n';
 import { saveMeta } from '../save/save';
 import {
   BG_CLUE_EVENTS, BG_DEFS, BG_MEDALS, BG_WINGS, CLUE_KEYS,
-  beginBg, bgCode, bgPlayers, canChallenge, confirmClue, checkOrder, clueCount, noticed, openLock, readBgRun, recOf, retireLegacyRun, settleBg, syncClues, unlock,
+  beginBg, bgCode, bgPlayers, canChallenge, confirmClue, checkOrder, clueCount, isLegacyLayout, noticed, openLock, readBgRun, recOf, retireLegacyRun, settleBg, syncClues, unlock,
   type BgWing, type ClueKey,
 } from '../story/backgames';
 import { REVERSAL_LAST_DAY, canEarnReversal } from '../core/reversal';
@@ -33,6 +34,11 @@ function noteNew(): void {
 
 // ---------------- 挑戦 ----------------
 
+/** 謎を解いた記録を端末に残す（大会をまたいで残り、両方そろうとトゥルーエンドの条件の片方になる。core/records.ts） */
+function noteSolved(wing: BgWing): void {
+  if (recordSecret(G.meta, wing)) saveMeta(G.meta);
+}
+
 async function playBg(wing: BgWing): Promise<void> {
   const s = G.state!;
   const def = BG_DEFS[wing];
@@ -46,6 +52,7 @@ async function playBg(wing: BgWing): Promise<void> {
     const res = settleBg(s, wing, eng.scores(slot.state), eng.ranking(slot.state));
     // 影の対戦者は、同点ならその場でもう一度（挑戦中の記録はそのまま）
     if (res.outcome === 'draw') { G.save(); await alertDialog(eng.name, t('hid.h06.again'), t('common.next')); continue; }
+    if (res.outcome === 'win') noteSolved(wing);
     s.phaseLeft = Math.max(5000, s.phaseLeft - def.minutes * 1000);
     log(s, t('log.hidden', { game: eng.name, res: t(`bg.res.${wing}.${res.outcome}`) }));
     G.save();
@@ -152,6 +159,8 @@ export async function bgInspect(event: string): Promise<boolean> {
 export async function resumeBgRun(): Promise<void> {
   const s = G.state;
   if (!s) return;
+  // この記録ができる前の版で、もうごほうびを受け取っていた謎も解いた扱いにする
+  if (!isLegacyLayout(s)) for (const w of BG_WINGS) if (recOf(s, w).rewardDay !== null) noteSolved(w);
   const back = retireLegacyRun(s);
   if (back) { G.save(); toast(t('bg.legacyRefund', { n: back }), 'info'); }
   const run = readBgRun(s);

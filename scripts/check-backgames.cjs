@@ -139,6 +139,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   check('金庫が開き、逆転の鍵を手に入れる', (await body()).includes('「逆転の鍵」を手に入れた') && !(await offscreen(page, '.key-got')).length);
   await advance(shut, 6);
   s = await S();
+  check('解いた記録が端末に残る（生活棟だけ）', JSON.stringify(await page.evaluate(() => window.__fc.G.meta.secrets)) === '["living"]');
   check('報酬受領済み。メダルは増えない', s.pieces === p0 && s.bg.living.rewardDay === 2 && s.claimed.includes('bg:living:reward'));
   s = await S();
   if (s.actors?.hero?.pos?.room !== 'secret_vault' && (await page.evaluate(() => window.__fc.G.state.actors.hero.pos.room)) !== 'secret_vault') {
