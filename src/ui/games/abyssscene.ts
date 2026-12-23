@@ -7,21 +7,12 @@
 import { Sound } from '../../audio/audio';
 import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
+import { standRows } from '../../matches/stand_rows';
 import { portraitUrl } from '../art';
 import { h } from '../dom';
 import type { MatchUi } from '../matchui';
 import { playScene, sceneHint, type SceneStep } from './bigscene';
 import './abyssscene.css';
-
-export interface StandRow { id: CharId; before: number; after: number; from: number; to: number }
-
-/** 同点は同じ順位。並びは今の並びを保つ（前の順位が上の人が上） */
-export function standRows(players: CharId[], before: Record<string, number>, after: Record<string, number>): (StandRow & { at: number; next: number })[] {
-  const first = [...players].sort((a, b) => before[b] - before[a]);
-  const then = [...first].sort((a, b) => after[b] - after[a]);
-  const rank = (x: Record<string, number>, p: CharId) => 1 + players.filter((q) => x[q] > x[p]).length;
-  return first.map((id, at) => ({ id, before: before[id], after: after[id], from: rank(before, id), to: rank(after, id), at, next: then.indexOf(id) }));
-}
 
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '+0');
 const nameOf = (ui: MatchUi, id: CharId) => (id === 'hero' ? t('p05.you') : ui.name(id));

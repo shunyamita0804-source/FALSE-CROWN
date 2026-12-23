@@ -49,11 +49,11 @@ const { chromium } = require('playwright');
     const en = await page.getByRole('button', { name: '確定' }).isEnabled();
     if (!en) { check(`問 ${n + 1}：${n % 2 === 0 ? 'なぞって' : 'タップで'}鎖ができる`, false, JSON.stringify({ path, board, target })); break; }
     await page.getByRole('button', { name: '確定' }).tap();
-    n++;
+    await page.waitForTimeout(150); n = await page.evaluate(() => window.__fcSlot.state.answers.hero.length);
     await page.waitForFunction((k) => window.__fcSlot.state.answers.hero.length >= k && !document.querySelector('.p01-play .cb:not(.locked)'), n, { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(300);
   }
-  check('12 問をなぞりとタップで解けた', n === 12, String(n));
-  const fin = await page.evaluate(() => { const s = window.__fcSlot.state; return { phase: s.phase, ok: s.answers.hero.filter((a) => a.ok).length, n: s.answers.hero.length }; });
+  const fin = await page.evaluate(() => { const s = window.__fcSlot.state; return { phase: s.phase, ok: s.answers.hero.filter((a) => a.ok).length, n: s.answers.hero.length, all: s.targets.flat().length }; });
+  check('全部の問をなぞりとタップで解けた', n === fin.all, `${n} / ${fin.all}`);
   check('すべて正解として記録された', fin.ok === 12 && fin.n === 12, JSON.stringify(fin));
   await shot('p01_end');
   console.log(res.every(Boolean) ? `全 ${res.length} 件成功` : `${res.filter((x) => !x).length} 件失敗`, 'errors', errs.length, errs.slice(0, 3));

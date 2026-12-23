@@ -25,6 +25,9 @@ const { newPhoneContext } = require('./iphone.cjs');
       if (await b.count()) { await b.last().tap().catch(() => {}); await page.waitForTimeout(300); continue; }
       await page.waitForTimeout(400);
     }
+    // 4 人なら組み決めから。決まった組の発表を閉じて準備へ
+    for (let g = 0; g < 400 && (await st())?.phase === 'team'; g++) { await page.evaluate(() => window.__fcAuto && window.__fcAuto()); await page.waitForTimeout(60); }
+    for (let g = 0; g < 20 && await page.locator('.pd-wrap').count(); g++) { await page.evaluate(() => document.querySelector('.pd-reveal button, .pd-wrap .pd-go button, .pd-wrap button.btn-primary')?.click()); await page.waitForTimeout(400); }
     let s = await st();
     check(`[${lang}] Q03 が始まる（準備）`, s && s.phase === 'prep', JSON.stringify(s && s.phase));
     await page.evaluate(() => { window.__fcSlot.stageLeft = 600000; });
@@ -40,7 +43,7 @@ const { newPhoneContext } = require('./iphone.cjs');
     check(`[${lang}] 組の相手に話すボタンが出る`, (await page.locator('.m03-talkbtn').count()) === 1);
     const rows = page.locator('.choices .choice-row');
     await page.waitForTimeout(500); await page.locator('.m03-talkbtn').dispatchEvent('click'); await page.waitForTimeout(350);
-    check(`[${lang}] 札は 2 枚（頼む・組む）と、やめる`, (await rows.count()) === 3 && (await rows.first().innerText()).length > 10, String(await rows.count()));
+    check(`[${lang}] 札は 2 枚（頼む・組む）と、やめる`, (await rows.count()) === 2 && (await page.locator('.panel-x').count()) >= 1 && (await rows.first().innerText()).length > 10, String(await rows.count()));
     await shot('2_cards');
     const pactBtn = rows.nth(1).locator('.btn');
     const usePact = !(await pactBtn.isDisabled());

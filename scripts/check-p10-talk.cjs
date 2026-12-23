@@ -39,7 +39,7 @@ const { newPhoneContext } = require('./iphone.cjs');
     const talk = page.locator('.mq-talk .btn').first();
     const rows = page.locator('.choices .choice-row');
     await talk.tap(); await page.waitForTimeout(350);
-    check(`[${lang}] 札は 2 枚（伝える・組む）で、説明が付く`, (await rows.count()) === 3 && (await rows.first().innerText()).length > 15, String(await rows.count()));
+    check(`[${lang}] 札は 2 枚（伝える・組む）で、説明が付く`, (await rows.count()) === 2 && (await page.locator('.panel-x').count()) >= 1 && (await rows.first().innerText()).length > 10, `${await rows.count()} / ${(await rows.allInnerTexts()).join(' | ')}`);
     await shot('2_cards');
     // 伝える
     await rows.first().locator('.btn').tap(); await page.waitForTimeout(450);

@@ -14,7 +14,8 @@ import { face } from '../art';
 import { button, choose, h, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
 import { playRanking } from './rankscene';
-import { fhRevealScene, fhVsScene, leftBefore } from './fhscene';
+import { fhRevealScene, fhVsScene } from './fhscene';
+import { leftBefore } from '../../matches/fh_rank';
 import { fhSaidEl, saidBadge, saidList } from './fhsaid';
 import './fh.css';
 
@@ -204,7 +205,7 @@ function duelView(v: FhView, ui: MatchUi, L: Local): Child {
   const opp = h('div', { class: 'fh-arena-row opp' },
     h('div', { class: 'fh-who-box' }, face(q, 'fh-big-face'), h('div', { class: 'col' }, h('b', { class: 'fh-who-name' }, ui.name(q)), h('span', { class: 'fh-nth' }, t('fh.nth', { n: (v.met[q] ?? 0) + 1, max: FH_MAX_VS })), h('span', { class: 'fh-left-chip' }, t('fh.leftN', { n: v.left[q] ?? 0 })))),
     slotCard(null, { down: !!L.oppDown, empty: t('fh.thinking') }),
-    h('div', { class: 'fh-opp-info' }, guessEl(v, q), intelEl(v, q)));
+    h('div', { class: 'fh-opp-info' }, guessEl(v, q), intelEl(v, q), saidBadge(v, q)));
   const mid = h('div', { class: 'fh-arena-mid' }, fhRing(true), h('div', { class: 'fh-countbox' }, h('small', null, t('fh.flipIn')), count), h('div', { class: 'fh-note' }, pick ? t('fh.duelPicked', { c: cn(pick) }) : t('fh.duelNoPick', { c: cn(fallback) })));
   const mine = h('div', { class: 'fh-arena-row me' },
     h('div', { class: 'fh-who-box' }, face(me, 'fh-big-face'), h('div', { class: 'col' }, h('b', { class: 'fh-who-name' }, t('fh.me')), h('span', { class: 'fh-left-chip' }, t('fh.leftN', { n: v.left[me] ?? 0 })))),

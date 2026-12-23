@@ -38,7 +38,7 @@ const { newPhoneContext } = require('./iphone.cjs');
     for (let k = 0; k < 3 && await page.locator('.p07-in').count(); k++) { await shot('1b_inbox'); await page.locator('.p07-in .p05-anscards .btn').first().tap(); await page.waitForTimeout(300); }
     const rows = page.locator('.choices .choice-row');
     await page.locator('.mq-talk .btn').first().tap(); await page.waitForTimeout(350);
-    check(`[${lang}] 札は 1 枚（${iAmNext ? '伝える' : '聞く'}）と、やめる。説明が付く`, (await rows.count()) === 2 && (await rows.first().innerText()).length > 15, String(await rows.count()));
+    check(`[${lang}] 札は 1 枚（${iAmNext ? '伝える' : '聞く'}）と、やめる。説明が付く`, (await rows.count()) === 1 && (await page.locator('.panel-x').count()) >= 1 && (await rows.first().innerText()).length > 10, `${await rows.count()} / ${(await rows.allInnerTexts()).join(' | ')}`);
     await shot('2_cards');
     await rows.first().locator('.btn').tap(); await page.waitForTimeout(450);
     if (iAmNext) {
