@@ -1,4 +1,5 @@
 import { Input } from './input/InputState';
+import { installMultiTap } from './input/multitap';
 import { prisonRequests } from './app/life';
 import { runMerge } from './app/merge';
 import { chooseAlarm } from './app/morning';
@@ -62,6 +63,7 @@ if (window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) 
 document.body.dataset.channel = CHANNEL;
 
 initStage();
+installMultiTap();
 installErrorScreen(__APP_VERSION__);
 installWatch();
 applyUiAssets();

@@ -1,16 +1,17 @@
 /** Production ARK backgrounds: exact floor topology, textured cutaway walls, streamed tiles. */
-import {ARK_ENTRY_LANES,ARK_ROOM_FLOORS,arkTerrain} from '../../matches/ark_terrain';
+import {ARK_ROOM_FLOORS,arkTerrain} from '../../matches/ark_terrain';
 import contract from '../../../resources/ark_1209/room_contract.json';
 import {ARK2_AREAS,ARK2_SIZE,ARK2_ROOM,ARK2_ROOM_BOUNDARIES,ark2Ground,ark2InPolygon} from '../../matches/ark_deduction_layout';
 import type {Ark2State} from '../../matches/ark_deduction';
 import {canvasImage,setWorldCanvas,type WorldCanvasDef} from '../worldcanvas';
+import {ARK_ROOM_ART,ARK_WALL,ARK_LANE_FEET,arkPaintedOver,arkPaintedWall,arkWallPlan} from './arkwallplan';
 
 const url=(f:string)=>`${import.meta.env.BASE_URL}assets/ui/ark/${f}.webp`;
 const TILE=64,CHUNK=512;
+/** 廊下の床の絵（4×4 の石の板）を何 px に敷くか。板 1 枚＝2 マス */
+const FLOOR_TILE=512;
 /** back：部屋の絵に描いてある奥の壁の下の線（見えない線として視界・当たりには使うが、壁の絵は重ねない。2026-12-16 本人「壁が重なってる」） */
 export type ArkWallEdge={x:number;y:number;length:number;vertical:boolean;stone:boolean;partition?:boolean;back?:boolean;endX?:number;endY?:number};
-/** 部屋の絵（ark_bg_*_floor_back）の範囲に入っているマスか */
-const inRoomArt=(x:number,y:number)=>Object.values(contract).some(c=>{const px=(x+.5)*64,py=(y+.5)*64;return px>=c.world_origin_px[0]&&px<c.world_origin_px[0]+c.width&&py>=c.world_origin_px[1]&&py<c.world_origin_px[1]+c.height;});
 let edgeCache:ArkWallEdge[]|undefined;
 /** The same floor union used by walking cuts every opening, including T intersections. */
 export function arkArchitectureEdges():ArkWallEdge[]{
@@ -23,7 +24,7 @@ export function arkArchitectureEdges():ArkWallEdge[]{
   for(const [dx,dy] of [[0,-1],[0,1],[-1,0],[1,0]]){
    if(ark2Ground({x:x+dx,y:y+dy}))continue;
    // 上の線（床の上が壁）で、その上のマスが部屋の絵の奥の壁なら、作った壁は描かない
-   const back=dy<0&&arkTerrain({x,y:y-1})==='wall'&&inRoomArt(x,y-1);
+   const back=dy<0&&arkPaintedWall(x,y-1);
    edges.push({x:(x+(dx>0?1:0))*TILE,y:(y+(dy>0?1:0))*TILE,length:TILE,vertical:dx!==0,stone,back});
   }
  }
@@ -36,7 +37,7 @@ export function arkArchitectureEdges():ArkWallEdge[]{
    const x=a[0]+c.world_origin_px[0],y=a[1]+c.world_origin_px[1]-22,dx=b[0]-a[0],dy=b[1]-a[1],length=Math.hypot(dx,dy),nx=-dy/length,ny=dx/length;
    let begin:number|undefined;
    const count=Math.ceil(length/16);
-   const flush=(end:number)=>{if(begin===undefined)return;const sx=x+dx*begin,sy=y+dy*begin,ex=x+dx*end,ey=y+dy*end;diagonal.push({x:sx,y:sy,endX:ex,endY:ey,length:Math.hypot(ex-sx,ey-sy),vertical:false,stone:['garden','medical','lab','storage'].includes(id)});begin=undefined;};
+   const flush=(end:number)=>{if(begin===undefined)return;const sx=x+dx*begin,sy=y+dy*begin,ex=x+dx*end,ey=y+dy*end;diagonal.push({back:arkPaintedWall(Math.floor((sx+ex)/128),Math.floor((sy+ey)/128)-1),x:sx,y:sy,endX:ex,endY:ey,length:Math.hypot(ex-sx,ey-sy),vertical:false,stone:['garden','medical','lab','storage'].includes(id)});begin=undefined;};
    for(let j=0;j<count;j++){
     const t=(j+.5)/count,px=x+dx*t,py=y+dy*t;
     const ground=(sign:number)=>ark2Ground({x:(px+nx*sign*20)/64-.5,y:(py+ny*sign*20)/64-.5});
@@ -61,7 +62,7 @@ export function arkArchitectureEdges():ArkWallEdge[]{
  }
  return edgeCache=[...out,...diagonal];
 }
-/** PANDEMIC ARK 新は部屋ごとの扉の絵（枠・閉じた扉・ランプ）を自分で描くので、ここの仮の柱を隠す（2026-12-13） */
+/** PANDEMIC ARK 新は部屋ごとの扉の絵（敷居・閉じた扉・ランプ）を自分で描くので、ここの敷居を隠す（2026-12-13） */
 let hideDoorJambs=false;
 export const setArkDoorJambsHidden=(v:boolean)=>{hideDoorJambs=v;};
 export function installArkArchitecture(s:Ark2State):()=>void{
@@ -76,52 +77,82 @@ export function installArkArchitecture(s:Ark2State):()=>void{
   put(`ark_arch_floor_${x}_${y}`,{room:ARK2_ROOM,rect:{x:ox,y:oy,w,h},base:{w:w/2,h:h/2},depth:.51,get:()=>!near(x,y,w,h)?null:{key:'official-v2-bleed',draw(g){
    // One-pixel bleed avoids GPU sampling cracks between adjacent texture tiles.
    g.save();g.scale(.5,.5);g.translate(-ox,-oy);g.fillStyle='#11151b';g.fillRect(ox,oy,w,h);
-   const floor=canvasImage(url('ark_corridor_floor_tile'));
-   if(floor){g.save();g.beginPath();for(let yy=Math.floor(oy/TILE);yy<Math.ceil((oy+h)/TILE);yy++)for(let xx=Math.floor(ox/TILE);xx<Math.ceil((ox+w)/TILE);xx++)if(ark2Ground({x:xx,y:yy}))g.rect(xx*TILE,yy*TILE,TILE,TILE);g.clip();const pat=g.createPattern(floor,'repeat');if(pat){g.fillStyle=pat;g.fillRect(ox,oy,w,h);}g.restore();}
-   for(const a of ARK2_AREAS){const c=contract[a.id as keyof typeof contract],ox=c.world_origin_px[0],oy=c.world_origin_px[1];if(ox>x+w||oy>y+h||ox+c.width<x||oy+c.height<y)continue;
-    const im=canvasImage(url(`ark_bg_${a.id}_floor_back`));if(im){g.save();g.beginPath();a.polygon.forEach(([px,py],i)=>i?g.lineTo(px*TILE,py*TILE):g.moveTo(px*TILE,py*TILE));g.closePath();g.clip();
-    // 絵の左右の余白（床より外に描いてある横の壁・黒い四角）は出さない：作った横の壁と二重になる（2026-12-16 本人「壁が重なってる」）
-    const fx=ARK_ROOM_FLOORS[a.id as keyof typeof ARK_ROOM_FLOORS].map(p=>p[0]),left=ox+Math.min(...fx)-16,right=ox+Math.max(...fx)+16;
-    g.beginPath();g.rect(left,oy,right-left,c.height);g.clip();
-    g.beginPath();g.rect(ox,oy,c.width,c.height);for(const [x,y,X,Y] of ARK_ENTRY_LANES)for(let ty=y;ty<=Y;ty++)for(let tx=x;tx<=X;tx++)if(arkTerrain({x:tx,y:ty})!=='floor')g.rect(tx*TILE,ty*TILE,TILE,TILE);g.clip('evenodd');g.drawImage(im,ox,oy,c.width,c.height);g.restore();}
+   for(const a of ARK2_AREAS){const c=contract[a.id as keyof typeof contract],[ax,ay]=c.world_origin_px;if(ax>x+w||ay>y+h||ax+c.width<x||ay+c.height<y)continue;
+    const im=canvasImage(url(`ark_bg_${a.id}_floor_back`));if(!im)continue;
+    g.save();g.beginPath();ARK_ROOM_ART[a.id as keyof typeof contract].forEach(([px,py],i)=>i?g.lineTo(px,py):g.moveTo(px,py));g.closePath();g.clip();g.drawImage(im,ax,ay,c.width,c.height);g.restore();
+   }
+   // 廊下と、奥の壁を切り抜いて下りる通路に石の板を敷く（部屋の床は部屋の絵のまま。斜めの壁の外へ階段状に出さない）
+   const floor=canvasImage(url('ark_corridor_floor_tile'));if(floor){
+    g.beginPath();
+    for(let yy=Math.floor(oy/TILE);yy<Math.ceil((oy+h)/TILE);yy++)for(let xx=Math.floor(ox/TILE);xx<Math.ceil((ox+w)/TILE);xx++)
+     if(ark2Ground({x:xx,y:yy})&&arkTerrain({x:xx,y:yy})!=='floor'&&!arkPaintedOver(xx,yy))g.rect(xx*TILE,yy*TILE,TILE,TILE);
+    // 奥の壁を切り抜いた通路は、絵の床が始まる所まで敷く（腰板の切れはしが通路の前に残らないように）
+    for(const [x0,y0,x1,y1] of ARK_LANE_FEET)g.rect(x0,y0,x1-x0,y1-y0);
+    g.clip();
+    for(let yy=Math.floor(oy/FLOOR_TILE)*FLOOR_TILE;yy<oy+h;yy+=FLOOR_TILE)for(let xx=Math.floor(ox/FLOOR_TILE)*FLOOR_TILE;xx<ox+w;xx+=FLOOR_TILE)g.drawImage(floor,xx,yy,FLOOR_TILE,FLOOR_TILE);
    }
    g.restore();
   }}});
  }
- // 横の壁の高さ（線の上に立てる面）を 1 マスごとに。縦の壁の端は、そこに横の壁があればその面の上の縁にそろえる
- // （上の端は面の上まで伸ばして角をふさぎ、下の端は面の上で止める＝床や前の壁へ突き出さない。2026-12-16 本人「壁が突き出てる」）
- const faces=new Map<string,number>();
- for(const e of arkArchitectureEdges())if(!e.vertical&&e.endX===undefined&&!e.back)for(let x=e.x;x<e.x+e.length;x+=TILE)faces.set(`${x},${e.y}`,Math.max(faces.get(`${x},${e.y}`)??0,e.partition?76:44));
- const faceAt=(x:number,y:number)=>Math.max(faces.get(`${x-TILE},${y}`)??0,faces.get(`${x},${y}`)??0);
- for(const [i,e] of arkArchitectureEdges().entries()){
-  if(e.back)continue;
-  if(e.endX!==undefined&&e.endY!==undefined){
-   const rect={x:Math.min(e.x,e.endX)-22,y:Math.min(e.y,e.endY)-22,w:Math.abs(e.endX-e.x)+44,h:Math.abs(e.endY-e.y)+44};
-   put(`ark_arch_wall_${i}`,{room:ARK2_ROOM,rect,base:{w:rect.w,h:rect.h},depth:(e.y+e.endY)/2+.1,get:()=>!near(rect.x,rect.y,rect.w,rect.h)?null:{key:'diagonal-profile-v1',draw(g){
-    const im=canvasImage(url(`ark_wall_material_${e.stone?'stone':'wood'}`));if(!im)return;
-    g.save();g.translate(e.x-rect.x,e.y-rect.y);g.rotate(Math.atan2(e.endY!-e.y,e.endX!-e.x));
-    for(let x=0;x<e.length;x+=320){const width=Math.min(320,e.length-x);g.drawImage(im,30,e.stone?238:190,2100*width/320,e.stone?278:400,x-1,-18,width+2,36);}
-    g.restore();
-   }}});continue;
-  }
-  // A low profile preserves player visibility. All anchors lie at the actual non-walkable boundary.
-  const height=e.partition?76:44;
-  const top=faceAt(e.x,e.y),bottom=faceAt(e.x,e.y+e.length);
-  const up=top?top-2:0,down=bottom?-(bottom-2):0,len=Math.max(8,e.length+up+down);
-  const rect=e.vertical?{x:e.x-16,y:e.y-up,w:32,h:len}:{x:e.x,y:e.y-height+2,w:e.length,h:height};
-  put(`ark_arch_wall_${i}`,{room:ARK2_ROOM,rect,base:{w:rect.w/2,h:rect.h/2},depth:e.y+(e.vertical?e.length/2:0)+.1,get:()=>!near(rect.x,rect.y,rect.w,rect.h)?null:{key:'cutaway-v1',draw(g,w,h){
-   const im=canvasImage(url(`ark_wall_material_${e.stone?'stone':'wood'}`));if(!im)return;
-   const sy=e.stone?238:190,sh=e.stone?278:400;
-   if(!e.vertical){for(let x=0;x<w;x+=160){const pw=Math.min(160,w-x);g.drawImage(im,30,sy,2100*pw/160,sh,x,0,pw,h);}}
-   else {
-    // Side walls use the timber/stone top surface vertically; a narrow side face supplies thickness.
-    g.drawImage(im,150,sy,1750,48,0,0,w,h);
-    g.fillStyle=e.stone?'#5a534266':'#0a101a88';g.fillRect(w*.65,0,w*.35,h);
-    g.strokeStyle=e.stone?'#dfcfa1':'#b99b60';g.lineWidth=.6;g.strokeRect(.5,.5,w-1,h-1);
-   }
+ const {cap:CAP,face:FACE,post:POST,postFace:PF}=ARK_WALL,HALF=CAP/2,WOOD='ark_wall_material_wood',GOLD='#c49c56';
+ const wall=(id:string,rect:{x:number;y:number;w:number;h:number},depth:number,draw:(g:CanvasRenderingContext2D,im:HTMLImageElement)=>void)=>
+  put(id,{room:ARK2_ROOM,rect,base:{w:rect.w*2,h:rect.h*2},depth,get:()=>!near(rect.x,rect.y,rect.w,rect.h)?null:{key:'timber-v2',draw(g){
+   const im=canvasImage(url(WOOD));if(!im)return;
+   g.save();g.imageSmoothingQuality='high';g.scale(2,2);g.translate(-rect.x,-rect.y);draw(g,im);g.restore();
   }}});
+ /** 上の板：木目は壁の長さの向き。w＝長さ。両わきに金の細い線 */
+ const plank=(g:CanvasRenderingContext2D,im:HTMLImageElement,w:number)=>{
+  for(let x=0;x<w;x+=640){const pw=Math.min(640,w-x);g.drawImage(im,700,215,1250*pw/640,40,x,-HALF,pw+.5,CAP);}
+  g.fillStyle=GOLD;g.fillRect(0,-HALF,w,1);g.fillRect(0,HALF-1,w,1);
+ };
+ /** 前の面：羽目板を長さに合わせて等分（途中で切れない） */
+ const panels=(g:CanvasRenderingContext2D,im:HTMLImageElement,x:number,y:number,w:number,tall:number=FACE)=>{
+  const n=Math.max(1,Math.round(w/102));for(let i=0;i<n;i++)g.drawImage(im,580,262,930,328,x+w*i/n,y,w/n+.5,tall);
+ };
+ const plan=arkWallPlan();
+ for(const [i,r] of plan.runs.entries()){
+  const id=`ark_arch_wall_${i}`;
+  if(r.kind==='rail'){
+   wall(id,{x:r.x1,y:r.y1-HALF-FACE,w:r.x2-r.x1,h:CAP+8},r.y1-FACE-1,(g,im)=>{
+    g.fillStyle='#00000059';g.fillRect(r.x1,r.y1+HALF-FACE,r.x2-r.x1,6);g.translate(r.x1,r.y1-FACE);plank(g,im,r.x2-r.x1);});
+  }else if(r.kind==='h'){
+   const F=FACE+(r.rise??0);
+   wall(id,{x:r.x1,y:r.y1-HALF-F,w:r.x2-r.x1,h:CAP+F+8},r.y1+.1,(g,im)=>{
+    const w=r.x2-r.x1,shade=g.createLinearGradient(0,r.y1+HALF,0,r.y1+HALF+8);shade.addColorStop(0,'#00000066');shade.addColorStop(1,'#0000');
+    g.fillStyle=shade;g.fillRect(r.x1,r.y1+HALF,w,8);panels(g,im,r.x1,r.y1+HALF-F,w,F);
+    g.fillStyle='#00000059';g.fillRect(r.x1,r.y1+HALF-F,w,3);g.translate(r.x1,r.y1-F);plank(g,im,w);});
+  }else if(r.kind==='v'){
+   const top=r.fromPost?r.y1+POST/2:r.y1-FACE,len=r.y2-FACE-top;if(len<=0)continue;
+   wall(id,{x:r.x1-HALF,y:top,w:CAP+8,h:len},(r.y1+r.y2)/2+.1,(g,im)=>{
+    const shade=g.createLinearGradient(r.x1+HALF,0,r.x1+HALF+8,0);shade.addColorStop(0,'#00000059');shade.addColorStop(1,'#0000');
+    g.fillStyle=shade;g.fillRect(r.x1+HALF,top,8,len);g.translate(r.x1,r.y2-FACE);g.rotate(-Math.PI/2);plank(g,im,len);});
+  }else{
+   const top=Math.min(r.y1,r.y2);
+   wall(id,{x:r.x1,y:top-HALF-FACE-4,w:r.x2-r.x1,h:Math.abs(r.y2-r.y1)+CAP+FACE+8},(r.y1+r.y2)/2+.1,(g,im)=>{
+    const dx=r.x2-r.x1,dy=r.y2-r.y1,len=Math.hypot(dx,dy);
+    g.save();g.transform(1,dy/dx,0,1,r.x1,r.y1);panels(g,im,0,HALF-FACE,dx);g.fillStyle='#00000059';g.fillRect(0,HALF-FACE,dx,5);g.restore();
+    g.translate(r.x1,r.y1-FACE);g.rotate(Math.atan2(dy,dx));plank(g,im,len);});
+  }
  }
- // Door jambs and a flush threshold make every room transition legible without blocking its opening.
+ // つなぎ目の柱：真上から見て四角なので、どの向きの壁が来ても同じ形で受けられる
+ const H=POST/2;
+ for(const [i,p] of plan.posts.entries()){
+  const PF=ARK_WALL.postFace+(p.rise??0);
+  wall(`ark_arch_post_${i}`,{x:p.x-H-1,y:p.y-(p.cap?FACE+H:H+PF)-1,w:POST+8,h:(p.cap?POST:POST+PF)+6},p.y+(p.cap?600:.25),(g,im)=>{
+   const x=p.x-H,y=p.y-(p.cap?FACE+H:H+PF);
+   if(!p.cap){
+    g.fillStyle='#00000059';g.fillRect(p.x+H,p.y+H-PF+6,5,PF-6);g.fillRect(x+3,p.y+H,POST,4);
+    g.drawImage(im,556,262,106,250,x,p.y+H-PF,POST,PF);g.fillStyle='#3c2012';g.fillRect(x,p.y+H-5,POST,5);
+    g.fillStyle='#321a0e';g.fillRect(x,p.y+H-PF,1,PF);g.fillRect(p.x+H-1,p.y+H-PF,1,PF);g.fillStyle='#00000066';g.fillRect(x,p.y+H-PF,POST,3);
+   }
+   g.drawImage(im,900,215,100,40,x,y,POST,POST);
+   g.strokeStyle='#cea65c';g.lineWidth=1.5;g.strokeRect(x+.75,y+.75,POST-1.5,POST-1.5);
+   g.strokeStyle='#784e24';g.lineWidth=1;g.strokeRect(x+6.5,y+6.5,POST-13,POST-13);
+   g.fillStyle='#182642';g.strokeStyle='#cea65c';g.lineWidth=1.2;g.beginPath();
+   const cx=p.x,cy=y+H;g.moveTo(cx,cy-7);g.lineTo(cx+7,cy);g.lineTo(cx,cy+7);g.lineTo(cx-7,cy);g.closePath();g.fill();g.stroke();
+  });
+ }
+ // 戸口の敷居（旧版の ARK だけ。わきの柱は上の共通の柱が受ける。追いかけっこ版は部屋ごとの敷居の絵を自分で描く）
  const doors=new Map<string,typeof ARK2_ROOM_BOUNDARIES>();
  for(const e of ARK2_ROOM_BOUNDARIES.filter(e=>e.opening)){
   const key=`${e.room}:${e.vertical}:${e.vertical?e.x:e.y}`,list=doors.get(key)??[];list.push(e);doors.set(key,list);
@@ -131,13 +162,8 @@ export function installArkArchitecture(s:Ark2State):()=>void{
   const runs:typeof list[]=[];for(const e of list){const r=runs.at(-1),last=r?.at(-1);if(last&&(e.vertical?last.y+64===e.y:last.x+64===e.x))r!.push(e);else runs.push([e]);}
   for(const [i,run] of runs.entries()){
    const a=run[0],length=run.length*64;
-   const rect=a.vertical?{x:a.x-18,y:a.y-42,w:36,h:length+84}:{x:a.x-20,y:a.y-82,w:length+40,h:100};
-   put(`ark_arch_door_${key}_${i}`,{room:ARK2_ROOM,rect,base:{w:rect.w,h:rect.h},depth:a.y+(a.vertical?length:0)+.2,get:()=>hideDoorJambs||!near(rect.x,rect.y,rect.w,rect.h)?null:{key:'door-jamb-v1',draw(g,w,h){
-    const stone=['garden','medical','lab','storage'].includes(a.room),im=canvasImage(url(`ark_wall_material_${stone?'stone':'wood'}`));if(!im)return;
-    g.strokeStyle='#c6aa68';g.lineWidth=2;
-    if(a.vertical){g.drawImage(im,150,stone?238:190,1750,80,0,0,w,42);g.drawImage(im,150,stone?238:190,1750,80,0,h-42,w,42);g.fillStyle='#b99a5966';g.fillRect(14,42,8,h-84);g.strokeRect(.5,.5,w-1,41);g.strokeRect(.5,h-42,w-1,41);}
-    else {g.drawImage(im,60,stone?238:190,300,stone?278:400,0,0,20,h);g.drawImage(im,60,stone?238:190,300,stone?278:400,w-20,0,20,h);g.fillStyle='#b99a5966';g.fillRect(20,h-20,w-40,8);g.strokeRect(.5,.5,19,h-1);g.strokeRect(w-20,.5,19,h-1);}
-   }}});
+   const rect=a.vertical?{x:a.x-4,y:a.y+POST/2,w:8,h:length-POST/2-H-PF}:{x:a.x+H,y:a.y-4,w:length-POST,h:8};
+   put(`ark_arch_door_${key}_${i}`,{room:ARK2_ROOM,rect,base:{w:rect.w,h:rect.h},depth:.6,get:()=>hideDoorJambs||!near(rect.x,rect.y,rect.w,rect.h)?null:{key:'door-sill-v2',draw(g,w,h){g.fillStyle='#b99a59aa';g.fillRect(0,0,w,h);}}});
   }
  }
  return()=>ids.forEach(id=>setWorldCanvas(id,null));

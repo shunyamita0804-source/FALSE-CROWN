@@ -22,9 +22,9 @@ async function main(){
   else{const next=p.getByRole('button',{name:'次へ',exact:true});if(await next.isVisible().catch(()=>false))await next.click();}
   await p.waitForTimeout(300);
  }
- await p.evaluate(()=>{const {G,sim}=window.__fc;sim.placeIn(G.state,'hero','main_arena',{x:18,y:13});});
+ await p.evaluate(()=>{const {G,sim}=window.__fc;sim.placeIn(G.state,'hero','main_arena',{x:18,y:11});});
  await p.getByRole('button',{name:'競技を始める',exact:true}).last().waitFor();
- if(!process.env.TB_SKIP_HALL_WAIT)await p.waitForFunction(()=>{const g=window.__fc.G.state,spots=[[15,10],[18,10],[21,10],[15,13],[21,13]];return g.match.players.filter(p=>p!=='hero').every((p,i)=>{const a=g.actors[p];return !a.step&&a.pos.x===spots[i][0]&&a.pos.y===spots[i][1]&&!a.seat;});},{},{timeout:45000});await shot('hall.png');
+ if(!process.env.TB_SKIP_HALL_WAIT)await p.waitForFunction(()=>{const g=window.__fc.G.state,spots=[[15,8],[18,8],[21,8],[15,11],[21,11]];return g.match.players.filter(p=>p!=='hero').every((p,i)=>{const a=g.actors[p];return !a.step&&a.pos.x===spots[i][0]&&a.pos.y===spots[i][1]&&!a.seat;});},{},{timeout:45000});await shot('hall.png');
  await p.getByRole('button',{name:'競技を始める',exact:true}).last().click();await p.locator('.tb-root').waitFor();console.log('TB board entered');}
 
  for(let i=0;i<240;i++){
@@ -83,10 +83,10 @@ async function main(){
   const bad=await p.evaluate(()=>{const modal=document.querySelector('.tb-modal'),r=modal.getBoundingClientRect(),bad=[];for(const e of [modal,...modal.querySelectorAll('.tb-layout,.tb-phase,.tb-places,.tb-dealt')])if(e.scrollHeight>e.clientHeight+2||e.scrollWidth>e.clientWidth+2)bad.push(e.className+' scroll '+e.scrollHeight+'/'+e.clientHeight+' '+e.scrollWidth+'/'+e.clientWidth);for(const e of modal.querySelectorAll('.tb-card,.tb-command,.tb-place')){const b=e.getBoundingClientRect();if(b.top<r.top-1||b.bottom>r.bottom+1||b.left<r.left-1||b.right>r.right+1)bad.push(e.className+' clipped');}return bad;});if(bad.length)throw Error(label+': '+bad.join(';'));
  }
  async function fixture(phase,n){await p.evaluate(({seed,phase,n})=>{const slot=window.__fcSlot,s=slot.state,serial=s.serial;Object.assign(s,structuredClone(seed));for(const id of s.players)s.hands[id]=s.hands[id].slice(0,n);s.phase=phase;s.question=null;s.openings=[];s.opened={};s.ready={};s.arranged={};s.claims={};s.preference={};s.live=true;s.serial=serial+1;s.stage=String(s.serial);if(phase==='result')s.results=[{winner:'explorer',why:'gems',roles:s.roles,delta:Object.fromEntries(s.players.map(id=>[id,10]))}];window.__fcRender();},{seed:fullHandFixture,phase,n});await p.waitForTimeout(350);if(phase==='cut')await p.locator('.tb-modal').waitFor({state:'hidden'});else await p.locator('.tb-modal').waitFor();}
- for(const [width,height] of [[844,390],[932,430]]){
-  await p.setViewportSize({width,height});await p.evaluate(width=>{let st=document.getElementById('tb-test-safe');if(!st){st=document.createElement('style');st.id='tb-test-safe';document.head.append(st);}st.textContent=`#safe-probe{padding:${width===932?'0 59px 21px 59px':'0'} !important}`;window.dispatchEvent(new Event('resize'));},width);await p.waitForTimeout(300);
+ for(const [width,height] of [[844,390],[932,430],[852,393]]){
+  await p.setViewportSize({width,height});await p.evaluate(width=>{let st=document.getElementById('tb-test-safe');if(!st){st=document.createElement('style');st.id='tb-test-safe';document.head.append(st);}st.textContent=`#safe-probe{padding:${width!==844?'0 59px 21px 59px':'0'} !important}`;window.dispatchEvent(new Event('resize'));},width);await p.waitForTimeout(300);
   await fixture('cut',5);await p.waitForFunction(()=>!!document.querySelector('.tb-hand')?.style.transform);
-  const alignment=await p.evaluate(()=>{const rs=[...document.querySelectorAll('.tb-seat')].map(s=>({p:s.querySelector('.tb-person').getBoundingClientRect(),h:s.querySelector('.tb-hand').getBoundingClientRect()}));return rs.every((r,i)=>Math.abs(r.p.x+r.p.width/2-r.h.x-r.h.width/2)<1&&Math.abs(r.p.y-rs[i<3?0:3].p.y)<1&&Math.abs(r.h.y-rs[i<3?0:3].h.y)<1);});if(!alignment)throw Error('人物と手札の列がずれている '+width);
+  const alignment=await p.evaluate(()=>{const rs=[...document.querySelectorAll('.tb-seat')].map(s=>({p:s.querySelector('.tb-person').getBoundingClientRect(),h:s.querySelector('.tb-hand').getBoundingClientRect()}));return rs.every((r,i)=>Math.abs(r.p.x+r.p.width/2-r.h.x-r.h.width/2)<1&&Math.abs(r.p.y-rs[i<3?0:3].p.y)<1&&Math.abs(r.h.y-rs[i<3?0:3].h.y)<1);});const trays=await p.evaluate(()=>{const t=[...document.querySelectorAll('.tb-tray')].map(e=>e.getBoundingClientRect());return [[0,1],[1,2],[3,4],[4,5]].every(([a,b])=>t[a].right+8<=t[b].left);});if(!trays)throw Error('隣の人の札とトレイが重なる '+width);if(!alignment)throw Error('人物と手札の列がずれている '+width);
   await shot(`board-${width}.png`);
   for(const n of [5,4,3,2]){await fixture('layout',n);await p.waitForFunction(n=>document.querySelectorAll('.tb-place').length===n,n);await panelFits(`${width} layout ${n}`);if(n===5)await shot(`layout-${width}.png`);
    // 本人が実際に並べて決定する。既定の順をsubmitするだけで済ませない。
@@ -96,7 +96,7 @@ async function main(){
   }
   for(const phase of ['preference','role','result']){await fixture(phase,5);await panelFits(`${width} ${phase}`);}
  }
- console.log('TB PANELS OK: 5/4/3/2 cards, manual arrangement, claim, role, preference, results at 844 and 932');
+ console.log('TB PANELS OK: 5/4/3/2 cards, manual arrangement, claim, role, preference, results at 844, 932 and 852');
  if(errors.length)throw Error(errors.join('\n'));console.log('TB PRESENCE OK',JSON.stringify({viewport:p.viewportSize(),...geometry,round,focus}));
  }catch(e){console.error(e);console.error((await p.locator('body').innerText()).slice(-1800));await p.screenshot({path:path.join(output,'failure.png'),timeout:3000}).catch(()=>{});throw e;}finally{await b.close();}
 }

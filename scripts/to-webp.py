@@ -5,8 +5,9 @@ public/assets/ の PNG を、見た目の変わらない WebP（無劣化・透�
 - 変換した WebP を読み戻し、全画素が元の PNG と同じ時だけ置き換える（違えば PNG のまま）。WebP の方が大きい時も PNG のまま。
 - コードは拡張子を選ばない（assets/registry.ts の assetFile が png → webp → jpg の順に探す）ので、参照の書き換えは要らない。
   ただし、ファイル名を拡張子つきで直接書いている所（src・index.html・vite.config.ts に「名前.png」が出てくる物）は変換しない。
-- 外す物：アップ絵（characters/*/portrait_*、別の作業で WebP 化）、PANDEMIC ARK の絵（ui/ark・ui/games/arkconcepts、作り直し中）。
+- 外す物：アップ絵（characters/*/portrait_*、別の作業で WebP 化）、PANDEMIC ARK の絵（ui/ark、作り直し中）。
 - 新しく届いた PNG を入れた後にもう一度走らせる：python3 -I scripts/to-webp.py  （--dry で一覧だけ）
+- 部屋や画面の大きい背景は、続けて python3 -I scripts/shrink-scenes.py も走らせる（無劣化のままだと 1 枚 2〜3MB になる）
 """
 import io, os, re, sys
 from concurrent.futures import ProcessPoolExecutor
@@ -14,7 +15,7 @@ from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 ASSETS = os.path.join(ROOT, 'public', 'assets')
-SKIP = [re.compile(p) for p in (r'^characters/[^/]+/portrait_', r'^ui/ark/', r'^ui/games/arkconcepts/', r'^ui/logo/app_icon\.png$')]
+SKIP = [re.compile(p) for p in (r'^characters/[^/]+/portrait_', r'^ui/ark/', r'^ui/logo/app_icon\.png$')]
 
 
 def referenced_names():

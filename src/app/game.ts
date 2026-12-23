@@ -9,6 +9,7 @@ import { cgBriefing } from '../ui/cgarrival';
 import { fhBriefing } from '../ui/fharrival';
 import { tbBriefing } from '../ui/tbarrival';
 import { wpBriefing } from '../ui/wparrival';
+import { LATE_BRIEFING } from '../ui/latearrival';
 import { cqBriefing } from '../ui/cqarrival';
 import { lsBriefing } from '../ui/lsarrival';
 import { ccBriefing } from '../ui/ccarrival';
@@ -1508,6 +1509,11 @@ async function step(s: GameState): Promise<boolean> {
         // ワード・ファントム（DAY8・5 人、docs/wp.md）：大画面で説明 → 演台を置いて、全員が自分の演台へ歩く
         if (!s.match || s.match.id !== 'wp' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, 'wp', aliveIds(s), 'main', mainOpts(s, 'wp')); }
         await wpBriefing(s.match);
+      } else if (LATE_BRIEFING[mainMatchId(s, s.day)]) {
+        // DAY9〜決勝（docs/late_days.md）：始まりと説明は競技ごとのファイル（ui/<id>arrival.ts）
+        const id = mainMatchId(s, s.day);
+        if (!s.match || s.match.id !== id || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, id, aliveIds(s), 'main', mainOpts(s, id)); }
+        await LATE_BRIEFING[id](s.match);
       } else await G.ui.rulesScreen(mainMatchId(s, s.day), { prison: false });
       // ルール説明の後の作戦時間（試作、まず M01。本人の決定 2026-11-28）
       enter(strategyEnabled(mainMatchId(s, s.day)) && !isFinalDay(s.day) ? 'strategy' : 'main');
