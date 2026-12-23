@@ -2,7 +2,7 @@
 import LINES from '../../locales/ja/cbank_lines.json';
 import VOICE from '../../data/cbank_voice.json';
 import { playHitokoto } from '../../audio/voice';
-import type { CharId } from '../../data/characters';
+import { NPC_BY_ID, type CharId, type NpcId } from '../../data/characters';
 import type { CbankCue, CbankRemark } from '../../matches/cbank';
 import { BARE_CALLERS, callS } from '../../npc/lineCtx';
 
@@ -17,7 +17,8 @@ export function cbkLine(id: CharId, key: string, vars: Record<string, string | n
   if (!pool.length) return '';
   const k = `${id}|${key}`, rest = pool.length > 1 ? pool.filter((x) => x !== last.get(k)) : pool, text = rest[Math.floor(Math.random() * rest.length)];
   last.set(k, text);
-  return text.replace(/\{(\w)\}/g, (m, q: string) => String(vars[q] ?? m));
+  // {self}＝話す人の名前（自分を名前で呼ぶ台詞）
+  return text.replace(/\{(\w+)\}/g, (m, q: string) => String(vars[q] ?? (q === 'self' ? NPC_BY_ID[id as NpcId]?.short : undefined) ?? m));
 }
 /** 話す人から見た、相手の呼び方（主人公は自分の言葉なので「さん」を付けない） */
 export const cbkCall = (by: CharId, name: string, me: string): string => (by === 'hero' ? name : callS(by, name, me));
