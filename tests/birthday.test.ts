@@ -76,7 +76,7 @@ describe('誕生日会', () => {
     expect(partyTonight(s)).toBeTruthy();
     expect(arrowSetup(s)).toBeNull();
   });
-  it('手伝って来ても友好度は上がらない（12-06）。手伝うと言って来ないと言い出し役が下がる', () => {
+  it('手伝って来ると少し友好度が上がる（12-23）。手伝うと言って来ないと言い出し役が下がる', () => {
     const s = dayState(5, 2, 5);
     todaysTalk(s);
     const b0 = chooseRole(s, 'food');
@@ -85,9 +85,9 @@ describe('誕生日会', () => {
     const f0 = friendOf(s, who);
     const o0 = friendOf(s, org);
     resolveParty(s, b0, 'plain');
-    // 2026-12-06 本人：出来事では友好度は上がらない（下がる方はそのまま）
-    expect(friendOf(s, who)).toBe(f0);
-    expect(friendOf(s, org)).toBe(o0);
+    expect(friendOf(s, who)).toBeGreaterThan(f0);
+    expect(friendOf(s, who)).toBeLessThanOrEqual(f0 + 4); // 2026-12-23 本人：出来事でも 1〜2 ずつ動く（1 日 4 まで）
+    expect(friendOf(s, org)).toBeGreaterThanOrEqual(o0);
     expect(birthdayOf(s).done).toBe('party');
     const s2 = dayState(5, 2, 5);
     todaysTalk(s2);

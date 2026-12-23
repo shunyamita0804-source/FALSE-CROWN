@@ -15,6 +15,7 @@ import { HEX_COLORS } from '../hexboard';
 import type { MatchUi } from '../matchui';
 import { duelKind, pieceBoard } from '../pieceboard';
 import { composeCard } from '../talkcard';
+import { abyssStand } from './abyssscene';
 
 /**
  * 休憩の NPC の話を進める（主人公が「再開する」を押すまで NPC の手は止まっているので、画面がここで進める）。
@@ -121,6 +122,8 @@ export function renderP10(v: P10View, ui: MatchUi): { main: Child; side: Child }
   if (!watching && v.phase === 'break' && !v.ready[me] && npcTalk(v, ui)) queueMicrotask(() => ui.rerender());
   if (St.n > v.log.length) St.n = v.log.length;
   const replaying = St.n < v.log.length;
+  // 休憩は 1 ゲームに何度もあるので、途中経過はゲームが終わった時だけ
+  abyssStand(ui, v, Object.fromEntries(v.players.map((p, i) => [p, v.points[i]])), { replaying: replaying || (v.phase === 'break' && v.round > 0), title: t('abyss.mid') });
   if (replaying && !St.timer) {
     const nxt = v.log[St.n];
     St.timer = setTimeout(() => {

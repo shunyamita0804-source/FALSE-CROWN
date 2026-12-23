@@ -10,6 +10,7 @@
  * - 残るもの：祝われる人・言い出し役の友好度、来た人からの好意、奈落棟の団結、手帳の記録。競技の勝ち負けには効かない。
  * 台詞は data/birthday.json（声なし）。流れは app/birthday.ts。
  */
+import { noteOutcome } from './afterEvents';
 import data from '../data/birthday.json';
 import { HIDDEN, type CharId, type NpcId } from '../data/characters';
 import { SPEECH_STYLE, YOU } from '../npc/speech';
@@ -203,6 +204,8 @@ export function resolveParty(s: GameState, b: Birthday, gift: Gift): { delta: nu
   if (gift === 'piece' && transfer(s, 'hero', who, 1, 'birthday')) { d += BIRTHDAY.friendPiece; addRespect(s, who, 2, `birthday:${s.day}`); }
   if (gift === 'joke') d += jokeDelta(who);
   addFriend(s, 'hero', who, d, `birthday:${s.day}:${who}`);
+  noteOutcome(s, who, 'bday', 'birthday');
+  if (helped) noteOutcome(s, org, 'kind', 'birthday');
   adjustRel(s, who, 'hero', { like: Math.max(1, Math.round(d / 2)), trust: helped ? 2 : 1 });
   if (helped) {
     addFriend(s, 'hero', org, BIRTHDAY.orgHelped, `birthday:${s.day}:${org}`);
@@ -218,7 +221,7 @@ export function resolveParty(s: GameState, b: Birthday, gift: Gift): { delta: nu
 
 /** 主人公が来なかった（会は開かれた）。手伝うと言っていたら言い出し役ががっかりする */
 export function resolveMissed(s: GameState, b: Birthday): void {
-  if (b.role === 'food' || b.role === 'invite') addFriend(s, 'hero', b.org!, BIRTHDAY.orgNoShow, `birthday:${s.day}:noshow`);
+  if (b.role === 'food' || b.role === 'invite') { addFriend(s, 'hero', b.org!, BIRTHDAY.orgNoShow, `birthday:${s.day}:noshow`); noteOutcome(s, b.org, 'cold', 'birthday'); }
   for (const g of partyGuests(s, b)) adjustRel(s, b.who!, g, { like: 2 });
   finish(s, b, 'missed');
 }

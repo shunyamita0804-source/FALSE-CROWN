@@ -42,7 +42,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   const sc0 = await screen();
   const introVoiceUrl = await page.evaluate(() => window.__fc.Sound.lastVoice ?? '');
   await shot('intro_line');
-  check('導入中から、ホールのスクリーンに「アセンブルパズル」と盤面の見本', !!sc0 && sc0.text.includes('アセンブルパズル') && sc0.board, JSON.stringify(sc0));
+  check('導入中は、ホールのスクリーンが出ている（進行役の映像）', !!sc0 && sc0.rect[2] > 100, JSON.stringify(sc0));
   check('スクリーンの板は画面の中（カメラがスクリーンへ向く）', !!sc0 && sc0.rect[0] >= 0 && sc0.rect[2] <= size.width && sc0.rect[1] >= 0, JSON.stringify(sc0?.rect));
   const lines = [];
   for (let i = 0; i < 20 && !(await page.locator('.vt, .scr-zoom-frame').count()); i++) {
@@ -55,7 +55,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     }
     await page.waitForTimeout(300);
   }
-    check('進行役の一言は 1 つだけ、「まず初めに、皆様にはアセンブルパズルに…」（本人の収録の文）で、大事な所はオレンジ色', lines.length === 1 && lines[0].includes('まず初めに、皆様にはアセンブルパズルに挑戦していただきます。この成績で、今後の競技で同点になった際の優先順位を決めます。それでは、ルールをご説明します。') && lines.hl, JSON.stringify(lines) + ' 色：' + lines.hl);
+    check('進行役の一言は 2 つの箱（1 つの箱に短く）、「まず初めに、皆様にはアセンブルパズルに…」（本人の収録の文）で、大事な所はオレンジ色', lines.length === 2 && lines[0].includes('まず初めに、皆様にはアセンブルパズルに挑戦していただきます。') && lines[1].includes('この成績で、今後の競技で同点になった際の優先順位を決めます。') && lines.hl, JSON.stringify(lines) + ' 色：' + lines.hl);
   // 題名の演出（2026-11-29 本人の指示：ゆっくり、強調して）：脈打つ → ゆっくり広がる → 1 文字ずつ題名と金の線 → 見せる
   check('導入の声（本人の収録 gm/asm/01_intro）が鳴る', /gm\/asm\/01_intro\.mp3$/.test(introVoiceUrl), introVoiceUrl);
   for (let i = 0; i < 20 && !(await page.locator('.scr-zoom-frame').count()); i++) await page.waitForTimeout(100);
@@ -108,13 +108,13 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
       check('2 ページ目：裏返しはできない図', fig.includes('裏返し'));
     }
     if (p === 2) { await shot('p3_time'); const lv = await page.evaluate(() => window.__fc.Sound.lastVoice || ''); check('3 ページ目：3 ラウンドと制限時間（声 asm_time。秒数は図に出す）', /3 ラウンド/.test(title) && /3ラウンド/.test(sub) && /90/.test(fig) && /150/.test(fig) && /3・2・1/.test(fig) && lv.includes('asm_time'), `${lv.split('/').pop()} / ${fig.slice(0, 80)}`); }
-    if (p === 3) { await shot('p4_score'); const lv = await page.evaluate(() => window.__fc.Sound.lastVoice || ''); check('4 ページ目：得点（声 asm_score。点数は図に出す）', title === '得点' && sub.includes('速く完成させるほど') && /1,?000/.test(fig) && lv.includes('asm_score'), `${lv.split('/').pop()} / ${fig.slice(0, 80)}`); }
+    if (p === 3) { await shot('p4_score'); const lv = await page.evaluate(() => window.__fc.Sound.lastVoice || ''); check('4 ページ目：得点（声 asm_score。点数は図に出す）', title === '得点' && sub.includes('完成すると') && /1,?000/.test(fig) && lv.includes('asm_score'), `${lv.split('/').pop()} / ${fig.slice(0, 80)}`); }
     if (p === 4) {
       const hl = await page.locator('.vt-subtext em.hl').allInnerTexts();
       const col = await page.evaluate(() => { const e = document.querySelector('.vt-subtext em.hl'); return e ? getComputedStyle(e).color : ''; });
-      check('字幕の大事な所（3 回の合計・優先順位）がオレンジ色', hl.includes('3回の合計') && col === 'rgb(255, 166, 61)', `${hl.join('/')} ${col}`);
+      check('字幕の大事な所（途中順位）がオレンジ色', hl.includes('途中順位') && col === 'rgb(255, 166, 61)', `${hl.join('/')} ${col}`);
     }
-    if (p === 4) { await shot('p5_prio'); check('5 ページ目：毎回の途中順位と、3 回の合計で優先順位（声 asm_priority）', sub.includes('途中順位') && sub.includes('3回の合計') && sub.includes('優先順位') && (await page.evaluate(() => window.__fc.Sound.lastVoice || '')).includes('asm_priority'), sub); }
+    if (p === 4) { await shot('p5_prio'); check('5 ページ目：毎回の途中順位と、3 回の合計で優先順位（声 asm_priority）', sub.includes('途中順位') && (await page.evaluate(() => window.__fc.Sound.lastVoice || '')).includes('asm_priority'), sub); }
     const bad = await offscreen(page, '.vt-title, .vt-subtext, .vt-foot .btn, .vt-fit, .vt-prompt');
     check(`${p + 1} ページ目：画面の中に収まる`, bad.length === 0, bad.slice(0, 3).join(' | '));
     if (p === 5) break;

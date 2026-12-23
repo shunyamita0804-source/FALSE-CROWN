@@ -13,6 +13,7 @@ import type { MatchUi } from '../matchui';
 import { MemQuiz } from '../memquiz';
 import { composeCard } from '../talkcard';
 import { boostButton, memTable, reviewEl } from './memcommon';
+import { abyssStand } from './abyssscene';
 
 /** 休憩の NPC の話を進める（主人公が次へ進むまで NPC の手は止まっているので、画面がここで進める） */
 function npcTalk(ui: MatchUi): boolean {
@@ -103,6 +104,7 @@ export function renderM02(v: M02View, ui: MatchUi): { main: Child; side: Child }
   const me = v.self as CharId;
   const L = ui.local as Local;
   const spectator = v.self === 'spectator';
+  abyssStand(ui, v, v.totals);
   const side = [h('div', { class: 'box scroll grow' }, h('h4', null, t('p01.rank')), memTable(v.players, v.totals, v.last?.results ?? null, QUESTIONS, v.self, ui, { setter: v.phase === 'done' ? undefined : v.setter }))];
   if (!spectator && v.phase === 'break' && !v.ready[me] && npcTalk(ui)) queueMicrotask(() => ui.rerender());
   const setterLine = h('div', { class: 'm02-setter' }, face(v.setter), h('span', null, t(v.setter === me ? 'm02.setterMe' : 'm02.setter', { name: ui.name(v.setter) })));

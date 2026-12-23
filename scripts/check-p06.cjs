@@ -21,8 +21,7 @@ const { chromium } = require('playwright');
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(40);
   };
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
-  await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
-  await page.getByRole('button', { name: /P06 一筆/ }).tap(); await page.waitForTimeout(600);
+  await page.evaluate(() => { void window.__fc.audit().then((A) => A.tryMatch('p06', 4, { rules: true })); }); await page.waitForTimeout(600);
   let maxLen = 0;
   for (let i = 0; i < 4; i++) { maxLen = Math.max(maxLen, (await page.locator('.tut-text').innerText()).length); await shot(`tut${i + 1}`); await page.getByRole('button', { name: /次へ|練習へ/ }).tap(); await page.waitForTimeout(250); }
   check('説明は段階表示で、1 画面の文は 80 文字以内', maxLen > 0 && maxLen <= 80, String(maxLen));
@@ -69,7 +68,7 @@ const { chromium } = require('playwright');
       // 補助：わざと行き止まりの向きへ数マス進めてから使う
       await drag('.match', sol.slice(0, 3), m.size);
       await page.getByRole('button', { name: /次の 1 マス/ }).tap(); await page.waitForTimeout(300);
-      await page.getByRole('button', { name: /2 ピース支払う/ }).tap(); await page.waitForTimeout(400);
+      await page.getByRole('button', { name: /2 メダル(を)?支払う/ }).tap(); await page.waitForTimeout(400);
       const a = await state();
       check('補助：ピース 2 個で、次に進むマスが示される', a.aid && await page.locator('.match .pb2-hint').count() === 1);
       await once('aid'); aidDone = true;
