@@ -190,5 +190,16 @@
  "pt.bye.bad": "...I'm going back now.",
  "pt.about.none": "I don't know much about {x}.",
  "pt.about.just": "I was with {x} just now.",
- "pt.about.secret": "I can't talk about me and {x}."
+ "pt.about.secret": "I can't talk about me and {x}.",
+ "tp.tag.gossip": "Gossip",
+ "tp.gossipTitle": "Talked about behind their back",
+ "tp.w.name": "\"{a} and {b} were badmouthing you.\"",
+ "tp.w.name.n": "Names them. It sours things between them, and they may learn you told",
+ "tp.w.hint": "\"I won't say who, but watch out.\"",
+ "tp.w.hint.n": "Keeps the names back. No trouble",
+ "pt.gossip.name": "So {name} said that.",
+ "pt.gossip.hint": "Thanks for telling me.",
+ "pt.gossip.found": "You passed that on, didn't you.",
+ "tp.info.gossip": "DAY {day}: {a} and {b} talked about {c} behind their back.",
+ "tp.why.gossip": "Told them about the gossip"
 }

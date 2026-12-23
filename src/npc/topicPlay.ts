@@ -11,6 +11,7 @@ import {
   setAccount, spendUse, tiedTo, tradeBack, truthOf, type Account, type SeenEvent, type Topic, type WayId,
 } from '../core/topics';
 import type { GameState, Info } from '../core/types';
+import { gossipParts, tellGossip } from '../core/gossip';
 import { HIDDEN, type NpcId } from '../data/characters';
 import { t } from '../i18n/i18n';
 import { absorb } from './negotiation';
@@ -181,6 +182,14 @@ export function playTopic(s: GameState, npc: NpcId, tp: Topic, way: WayId): Outc
       friend(TOPIC.hit, 'hit', `lie:${tp.info ?? tp.id}`);
       if (tp.info) confrontLie(s, npc, tp.info);
       say('pt.lie', 'sad');
+      break;
+    }
+    case 'name': case 'hint': {
+      const i = tp.info ? s.infos[tp.info] : undefined;
+      if (!i) break;
+      const r = tellGossip(s, i, way === 'name', (x) => tn('pt.gossip.found', x, { name: me }));
+      say(`pt.gossip.${way}`, way === 'name' ? 'sad' : 'think', { name: nm(gossipParts(i).a) });
+      if (r.friend) out.friend = { n: r.friend, why: 'gossip' };
       break;
     }
     case 'arrow': {

@@ -665,7 +665,8 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
             absorb(s, 'hero', i.id, npc, Math.min(0.85, (A.knows[i.id]?.conf ?? 0.6) * 0.9));
             if (ans.kind === 'price') markTell(s, npc, 'hero', i.id, { paid: true });
           }
-          const said = ans.infos.map((i) => `「${i.text}」`).join('\n');
+          // 「一緒にいた」ことを隠す嘘（core/lies.ts の denyAbout）は、手帳の文でなく、その人の口調で言う
+          const said = ans.infos.map((i) => (i.tags.includes('denial') ? tn('lie.denySay', npc, { name: shortName(s, target) }) : `「${i.text}」`)).join('\n');
           void raw(said, 'think');
           // 答えは人を選ぶ画面の上にまとめて出す（箱の台詞は 1 文ずつ）
           last = { who: target, text: said };

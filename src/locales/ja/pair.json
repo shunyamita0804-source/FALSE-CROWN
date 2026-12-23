@@ -190,5 +190,16 @@
  "pt.bye.bad": "……今日は、もう戻ります。",
  "pt.about.none": "{x}さんのことは、分かりません。",
  "pt.about.just": "{x}さんなら、さっきまで一緒でした。",
- "pt.about.secret": "{x}さんとのことは、言えません。"
+ "pt.about.secret": "{x}さんとのことは、言えません。",
+ "tp.tag.gossip": "陰口",
+ "tp.gossipTitle": "陰で言われていた",
+ "tp.w.name": "「{a}と{b}が、悪く言ってたよ」",
+ "tp.w.name.n": "名前まで伝える。2人との仲は悪くなり、告げ口したと知られるかもしれない",
+ "tp.w.hint": "「誰とは言わないけど、気をつけて」",
+ "tp.w.hint.n": "名前は伏せる。波風は立たない",
+ "pt.gossip.name": "{nameS}が、そう言っていたんですね。",
+ "pt.gossip.hint": "教えてくれて、ありがとうございます。",
+ "pt.gossip.found": "あの話、本人に伝えたんですね。",
+ "tp.info.gossip": "DAY {day}、{a}と{b}が、{c}のことを{why}。",
+ "tp.why.gossip": "悪口を知らせた"
 }

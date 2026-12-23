@@ -16,6 +16,7 @@
  */
 import lifeData from '../data/life_scenes.json';
 import lifeExtra from '../data/life_scenes_1216.json';
+import gossipData from '../data/gossip_scenes.json';
 import talkData from '../data/talk_events.json';
 import nightData from '../data/night_out.json';
 import lateData from '../data/life_late.json';
@@ -54,7 +55,7 @@ export function zukanEntries(npc: NpcId): ZukanEntry[] {
   if (L.troubles[npc]) out.push({ key: `trouble:${npc}`, kind: 'trouble', title: Z.troubles[npc] ?? '困りごと' });
   // 2026-12-16 の出来事（life_scenes_1216.json）も並べる。出る人が違う版（fam）は 1 つにまとめる
   const seen = new Set<string>();
-  for (const p of [...L.pairs, ...X.pairs]) {
+  for (const p of [...L.pairs, ...X.pairs, ...(gossipData as unknown as { pairs: PairRow[] }).pairs]) {
     const m = membersOf(p);
     if (!m.includes(npc)) continue;
     const key = `pair:${p.fam ?? p.id}`;

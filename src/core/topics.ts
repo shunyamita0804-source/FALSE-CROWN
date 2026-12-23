@@ -265,8 +265,9 @@ export type WayId =
   | 'tellAlly' | 'knowAlly' // 当事者の仲間・恋人
   | 'tell' | 'trade' // 噂・情報
   | 'lie' // 後でばれた嘘（core/lies.ts）
+  | 'name' | 'hint' // 陰口を本人に伝える（core/gossip.ts）
   | 'arrow' | 'arrowTease' | 'hold' | 'do';
-export type TopicKind = 'saw' | 'evade' | 'gap' | 'heard' | 'ally' | 'rumor' | 'lie' | 'arrow' | 'promise' | 'act';
+export type TopicKind = 'saw' | 'evade' | 'gap' | 'heard' | 'ally' | 'rumor' | 'lie' | 'gossip' | 'arrow' | 'promise' | 'act';
 export interface Topic {
   id: string;
   kind: TopicKind;
@@ -362,6 +363,12 @@ export function topicsFor(s: GameState, npc: NpcId): Topic[] {
     else add({ id: `rumor:${e.id}`, kind: 'rumor', tag: t('tp.tag.rumor'), title, faces: [e.a, e.b], ways: ['tell', 'trade'], pri: 60, ev: e, info: bestInfo(e).id });
   }
   for (const i of lieSource?.list(s, npc) ?? []) add({ id: `lie:${i.id}`, kind: 'lie', tag: t('tp.tag.lie'), title: t('tp.lieTitle'), faces: [npc], hot: true, ways: ['lie'], pri: 97, info: i.id });
+  // 陰で悪く言われていたこと（本人にだけ。翌日まで）
+  for (const i of Object.keys(s.actors.hero.knows).map((k) => s.infos[k])) {
+    if (!i?.tags.includes('gossip') || i.data?.target !== npc || s.day - i.day > TOPIC.keepDays) continue;
+    const by = [i.data.a, i.data.b] as NpcId[];
+    add({ id: `gossip:${i.id}`, kind: 'gossip', tag: t('tp.tag.gossip'), title: t('tp.gossipTitle'), faces: by, ways: ['name', 'hint'], pri: 88, info: i.id });
+  }
   // ほかの噂・情報：新しい物から 3 つまで
   for (const i of rumorsFor(s, npc).filter((x) => !told.has(x.id)).slice(0, 3)) {
     add({ id: `info:${i.id}`, kind: 'rumor', tag: t(i.kind === 'clue' ? 'tp.tag.clue' : i.kind === 'betrayal' ? 'tp.tag.secret' : 'tp.tag.rumor'), title: t('tp.aboutWho', { names: i.about.slice(0, 2).map(nm).join(t('eng.listSep')) }), faces: i.about.slice(0, 2), ways: ['tell', 'trade'], pri: 50 + Math.min(5, i.value), info: i.id });
