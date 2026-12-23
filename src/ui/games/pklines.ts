@@ -7,6 +7,7 @@ import LINES from '../../data/pk_lines.json';
 import LINES_EN from '../../locales/en/data/pk_lines.json';
 import type { CharId } from '../../data/characters';
 import { getLang } from '../../i18n/i18n';
+import { heroAlt } from '../../npc/heroAlt';
 import type { PkLog } from '../../matches/pk';
 
 type Table = Record<string, Partial<Record<string, string[]>>>;
@@ -22,7 +23,7 @@ export const pkHash = (s: string): number => {
 export function pkLine(who: CharId, key: string, seed: string): string {
   const tr = getLang() === 'ja' ? null : TR[getLang()];
   const list = tr?.[who]?.[key] ?? tr?.generic?.[key] ?? TABLE[who]?.[key] ?? TABLE.generic[key] ?? [''];
-  return list[pkHash(`${who}|${key}|${seed}`) % list.length] ?? '';
+  return heroAlt(list[pkHash(`${who}|${key}|${seed}`) % list.length] ?? '');
 }
 /** 賭けた・そろえた・降りた時に言う台詞。言わない時は null。弱い札の癖（habit）と強気（boast）は必ず口に出す */
 export function pkSaid(l: PkLog): { key: string; text: string } | null {
