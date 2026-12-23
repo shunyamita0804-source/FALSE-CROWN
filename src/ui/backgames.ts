@@ -6,10 +6,12 @@ import { nbIcon } from './nbicons';
 import { G } from '../app/game';
 import { Sound } from '../audio/audio';
 import { recordSecret } from '../core/records';
+import { TRUE_END } from '../core/trueEnding';
 import { engineOf, newSlot } from '../core/runner';
 import { log, shortName } from '../core/state';
 import type { GameState } from '../core/types';
 import type { CharId } from '../data/characters';
+import { lineText } from '../i18n/data';
 import { t } from '../i18n/i18n';
 import { saveMeta } from '../save/save';
 import {
@@ -40,6 +42,15 @@ function noteSolved(wing: BgWing): void {
   if (recordSecret(G.meta, wing)) saveMeta(G.meta);
 }
 
+/** 謎を解いた後の一言（その先の話の前ぶれ。台本は data/ending_true.json の omen、2026-12-22 本人 OK）。ごほうびをもらう時だけ */
+async function omenLines(wing: BgWing, key: boolean): Promise<void> {
+  const done = new Set((G.meta.secrets ?? []).map((x) => `${x}Done`));
+  const reward = lineText(key ? TRUE_END.ui.gotKey : TRUE_END.ui.gotMedals);
+  await G.ui.playStory(TRUE_END.omen[wing]
+    .filter((l) => !l.if || (l.if.startsWith('!') ? !done.has(l.if.slice(1)) : done.has(l.if)))
+    .map((l) => ({ speaker: l.s!, text: lineText(l.t!).replace('{reward}', reward) })));
+}
+
 async function playBg(wing: BgWing): Promise<void> {
   const s = G.state!;
   const def = BG_DEFS[wing];
@@ -57,6 +68,7 @@ async function playBg(wing: BgWing): Promise<void> {
     s.phaseLeft = Math.max(5000, s.phaseLeft - def.minutes * 1000);
     log(s, t('log.hidden', { game: eng.name, res: t(`bg.res.${wing}.${res.outcome}`) }));
     G.save();
+    if (res.outcome === 'win' && (res.key || res.reward)) await omenLines(wing, !!res.key);
     if (res.key) { await keyScreen(wing); return; }
     if (res.reward) Sound.se('coins');
     const lines: string[] = [];
