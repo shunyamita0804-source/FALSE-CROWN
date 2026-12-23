@@ -1159,6 +1159,550 @@
   ],
   "ls.say.stash.pass": [
    "……言わないのか。……ありがとう。"
+  ],
+  "cg.board.v.yes": [
+   "「……いい。それで行く」"
+  ],
+  "cg.board.v.flaw": [
+   "「乗る。……だが、{gate}は、この卓だけで定員を超えている」"
+  ],
+  "cg.board.alt.booked": [
+   "「……{gate}は、もう約束がある。変えられない」"
+  ],
+  "cg.board.alt.distrust": [
+   "「……{about}の言葉は、まだ使えない。外してくれるなら、乗る」"
+  ],
+  "cg.board.alt.crowd": [
+   "「{gate}は、人が多すぎる。ここを変えたい」"
+  ],
+  "cg.board.alt.share": [
+   "「……これは、{you}だけが得をする。ここを変えたい」"
+  ],
+  "cg.board.alt.loss": [
+   "「……私の分が、足りない。ここを変えたい」"
+  ],
+  "topic.again": [
+   "「……さっき、聞いた。気持ちは、受け取った」"
+  ],
+  "topic.newsFirst": [
+   "「まだ、始まったばかりだ。……皆の声を、覚えている所だ」"
+  ],
+  "topic.newsTop": [
+   "「昨日は、よかった。……だから、今日は静かに座っている」"
+  ],
+  "topic.newsPrison": [
+   "「……昨日は、奈落棟にいた。床が冷たかった」"
+  ],
+  "topic.newsMid": [
+   "「昨日は、{n} 位だ。……目立たなくて、助かっている」"
+  ],
+  "topic.newsOut": [
+   "「……{name}の声が、しなくなった。館が、広くなった」"
+  ],
+  "topic.cheerOk": [
+   "「……ありがとう。今のは、よく聞こえた」"
+  ],
+  "topic.cheerCold": [
+   "「……今は、いい。気持ちだけ、もらう」"
+  ],
+  "topic.sorryAgain": [
+   "「……その話は、もう聞いた」"
+  ],
+  "topic.sorryOk": [
+   "「……分かった。声が、本当だった」"
+  ],
+  "topic.sorryCold": [
+   "「……謝る声は、聞いた。だが、まだ残っている」"
+  ],
+  "ally.no.trust": [
+   "「……まだ、君の声を、よく知らない」"
+  ],
+  "ally.no.busy": [
+   "「……今は、決められない」"
+  ],
+  "ally.no.hostile": [
+   "「……君とは、組めない」"
+  ],
+  "ally.no.already": [
+   "「……もう、組んでいるだろう」"
+  ],
+  "ally.yes": [
+   "「……分かった。隣にいる」"
+  ],
+  "gate.remark.kept": [
+   "「ゲートで、{name}は言った通りの門にいた。……忘れない」"
+  ],
+  "gate.remark.broke": [
+   "「……ゲートの約束は、守られなかった。まだ、覚えている」"
+  ],
+  "gate.remark.paidBroke": [
+   "「ゲートで、君はメダルを受け取って、約束を破った。……理由を、まだ聞いていない」"
+  ],
+  "gate.remark.theyBroke": [
+   "「……ゲートのことを、怒っているか。怖くなった。それだけだ」"
+  ],
+  "gate.remark.paidTheyBroke": [
+   "「……ゲートで、メダルをもらって約束を破った。すまない。言い訳は、しない」"
+  ],
+  "ta.yes": [
+   "「……君には、嘘を言わない。約束する」"
+  ],
+  "ta.cantSay": [
+   "「……それは、言えない。知らないのではない。君に、嘘は言いたくない」"
+  ],
+  "chat.warm": [
+   "「……君と話していると、手袋を外していることに、後で気づく」"
+  ],
+  "chat.respect": [
+   "「……君の手は、迷わないな。見ていて、静かでいい」"
+  ],
+  "chat.doubt": [
+   "「……君の声は、昨日と少し違う。……気のせいなら、いい」"
+  ],
+  "chatq.skipped": [
+   "「……言わなくていい。黙っている方が、伝わることもある」"
+  ],
+  "chatq.r.good": [
+   "「……いい答えだ。声が、明るかった」"
+  ],
+  "chatq.r.ok": [
+   "「……そうか」"
+  ],
+  "chatq.r.bad": [
+   "「……そうか。私とは、違うな」"
+  ],
+  "ally.poachYes": [
+   "「……分かった。君の側へ行く。……あの人には、私が自分で言う」"
+  ],
+  "ally.poachNo.never": [
+   "「……仲間は、渡さない。メダルなら、なおさらだ」"
+  ],
+  "ally.poachNo.loyal": [
+   "「……今の仲間に、背中を向けられない。すまない」"
+  ],
+  "ally.poachNo.hostile": [
+   "「……君の側へ行く理由が、ない」"
+  ],
+  "talk.rescueYes": [
+   "……分かった。今日、救いの鍵を使えるなら、君に使う。"
+  ],
+  "talk.rescueNo": [
+   "……すまない。まだ、約束できるほど、君を知らない。"
+  ],
+  "talk.rescueAlready": [
+   "……その約束は、もうしている。"
+  ],
+  "talk.rescueThanks": [
+   "……覚えておく。君が、そう言ったことを。"
+  ],
+  "mealp.talkNo": [
+   "「……今は、食べることだけにしたい」と断られた。"
+  ],
+  "role.propose": [
+   "……役割を、決めないか。"
+  ],
+  "role.accept": [
+   "……{role}だな。分かった。"
+  ],
+  "role.counter": [
+   "……私は、{role}の方がいいと思う。"
+  ],
+  "role.counterOk": [
+   "……それでいい。"
+  ],
+  "role.counterNo": [
+   "……すまない。最初の形で、頼む。"
+  ],
+  "role.refuse": [
+   "……今回は、役は持てない。"
+  ],
+  "role.leave": [
+   "……すまない。ここは、抜ける。"
+  ],
+  "req.no.trust": [
+   "「……すまない。君の頼みは、まだ受けられない」"
+  ],
+  "req.no.busy": [
+   "「……今、別の頼まれごとがある」"
+  ],
+  "req.no.target": [
+   "「……あの人とは、うまく話せない」"
+  ],
+  "ct.board.v.yes": [
+   "「……いい。その番号で行く」"
+  ],
+  "ct.board.v.alt": [
+   "「……{n} 番なら、乗る」"
+  ],
+  "ct.board.v.no.loss": [
+   "「……その番号では、私の損が大きい」"
+  ],
+  "ct.board.v.no.distrust": [
+   "「……{you}とは、まだ組めない」"
+  ],
+  "ct.board.v.no.taken": [
+   "「……その駒は、もうない」"
+  ],
+  "ct.board.v.no.hostile": [
+   "「……すまない。ほかの人に、頼んでくれ」"
+  ],
+  "cin.rm.theyLied": [
+   "「……受付で伝えた答えは、嘘だった。怒っているだろう。すまない」"
+  ],
+  "cin.rm.heroLied": [
+   "「受付で聞いた答えは、嘘だった。……聞いた時、少し迷ったんだ」"
+  ],
+  "cin.rm.heroMissed": [
+   "「……答えを教え合う約束だった。受付で、足音を待っていた」"
+  ],
+  "cin.rm.theyMissed": [
+   "「インサイトの約束を、果たせなかった。……すまない」"
+  ],
+  "cin.rm.heroKept": [
+   "「受付で、答えを教えてくれたな。……{name}の言葉は、信じていい」"
+  ],
+  "cin.rm.theyKept": [
+   "「受付で伝えた答えは、役に立ったか。……約束だったからな」"
+  ],
+  "cin.rm.mateFalse": [
+   "「受付で聞いたという話は、違っていた。……皆、あれで迷った」"
+  ],
+  "cin.rm.mateGreedy": [
+   "「点を分ける時、{name}は多めに取った。……誰も、声に出さなかったが」"
+  ],
+  "cin.rm.mateFair": [
+   "「点を分ける時、君は自分を後にした。……ありがとう」"
+  ],
+  "cin.rm.mateStar": [
+   "「インサイトでは、{name}の答えに助けられた」"
+  ],
+  "cin.rm.mateWin": [
+   "「インサイトは、私たちが一番だった。……いいチームだったな」"
+  ],
+  "cin.rm.mateLose": [
+   "「インサイトは、だめだったな。……だが、話せてよかった」"
+  ],
+  "cin.rm.mateMid": [
+   "「インサイトは、同じチームだったな。……話しやすかった」"
+  ],
+  "cin.rm.rivalWin": [
+   "「インサイトは、私たちのチームが勝った。……そちらも、強かった」"
+  ],
+  "cin.ch.thanks.a": [
+   "「{name}の答えに、助けられた」"
+  ],
+  "cin.ch.thanks.b": [
+   "「……皆が、先に話してくれたからだ」"
+  ],
+  "cin.ch.falseRep.a": [
+   "「{name}。受付で聞いたという話は、違っていた」"
+  ],
+  "cin.ch.falseRep.b": [
+   "「……聞き違えたのかもしれない。すまない」"
+  ],
+  "cin.ch.greedy.a": [
+   "「点を分ける時、{name}が一番多く取ったな」"
+  ],
+  "cin.ch.greedy.b": [
+   "「……答えを言ったのは、私だ」"
+  ],
+  "cin.ch.win.a": [
+   "「インサイトは、私たちが一番だったな」"
+  ],
+  "cin.ch.win.b": [
+   "「……次も、{name}と同じチームがいい」"
+  ],
+  "cin.ch.lose.a": [
+   "「インサイトは、だめだったな」"
+  ],
+  "cin.ch.lose.b": [
+   "「……次がある、{name}」"
+  ],
+  "cin.ch.dealLied.a": [
+   "「{name}。受付で聞いた答えは、嘘だった。……知っていて、言ったな」"
+  ],
+  "cin.ch.dealLied.b": [
+   "「……そうだ。嘘を言った」"
+  ],
+  "cin.rm.theyGifted": [
+   "「インサイトで伝えた1文字は、足りたか」"
+  ],
+  "cin.rm.heroGifted": [
+   "「インサイトの1文字に、助けられた。……{name}に、返したい」"
+  ],
+  "cin.ch.gift.a": [
+   "「{name}。あの1文字に、助けられた」"
+  ],
+  "cin.ch.gift.b": [
+   "「……次は、私が頼むかもしれない」"
+  ],
+  "cin.where.re.buy": [
+   "「……頼む」"
+  ],
+  "cin.where.re.look": [
+   "「……早く、戻ってくれ」"
+  ],
+  "cin.where.re.secret": [
+   "「……そうか」"
+  ],
+  "cin.chat.opinion3": [
+   "「{text}」だ。……これで、合っている"
+  ],
+  "cin.chat.opinion2": [
+   "「{text}」が、近いと思う"
+  ],
+  "cin.chat.opinion1": [
+   "「{text}」、だろうか"
+  ],
+  "cin.chat.noIdea": [
+   "……まだ、浮かばない"
+  ],
+  "cin.chat.report": [
+   "受付で、聞いてきた。次のヒントは「{text}」だ"
+  ],
+  "cin.chat.reportBack": [
+   "戻った。次のヒントは「{text}」だ"
+  ],
+  "cin.warm.ask": [
+   "……言葉遊びは、得意か"
+  ],
+  "cin.warm.self": [
+   "……考えすぎる方だ。止めてほしい",
+   "聞く方なら、できる"
+  ],
+  "cin.warm.praise": [
+   "{nameS}は、落ち着いているな。頼りにする"
+  ],
+  "cin.warm.probe": [
+   "「{hint}」で、{n}文字か。……どこから、行く"
+  ],
+  "cin.warm.next": [
+   "次は「{hint}」、{n}文字だ"
+  ],
+  "cin.warm.stage": [
+   "新しいヒントだ。「{hint}」。……さっきのは、違ったな"
+  ],
+  "cin.call.hint": [
+   "……ヒントを買った。次は「{text}」だ。小さい声で頼む"
+  ],
+  "cin.call.seenAtDoor": [
+   "……チーム{team}の{name}が、扉の外で呼んでいる"
+  ],
+  "cin.tellHint.thanks": [
+   "……助かる。次は、私が教える"
+  ],
+  "cin.repBack.ask": [
+   "……戻ったか。ヒントは、何だった"
+  ],
+  "cin.repBack.quitRe": [
+   "……そうか"
+  ],
+  "cin.muse": [
+   "「{text}」も、ある",
+   "「{hint}」で{n}文字。……「{text}」が、浮かんだ",
+   "……「{text}」が、頭から離れない"
+  ],
+  "cin.nudge": [
+   "あと一人で決まる。……「{text}」で、いいか",
+   "「{text}」に乗ってくれれば、先へ進める"
+  ],
+  "cin.br.openNoTopic": [
+   "{hq}で、{n}文字だ。……浮かんだ物から、言ってくれ"
+  ],
+  "cin.br.newHint": [
+   "新しいヒントは、{hq}か。……消える物が、あるな"
+  ],
+  "cin.br.elim": [
+   "{hq}なら、{x}は消える"
+  ],
+  "cin.br.off": [
+   "{hq}……{x}は、どうだろう"
+  ],
+  "cin.br.offLen": [
+   "{x}は近い。だが、{m}文字だ。{hq}でも、数が合わない"
+  ],
+  "cin.br.offNo": [
+   "{x}は、{hq}とは少し違う"
+  ],
+  "cin.br.offStub": [
+   "……{x}も、悪くないと思うが"
+  ],
+  "cin.br.lost": [
+   "{hq}だけでは……まだ、分からない"
+  ],
+  "cin.br.weakAsk": [
+   "{hq}とは……たとえば、何だ"
+  ],
+  "cin.br.cat1": [
+   "{hq}なら、{a}のような物か"
+  ],
+  "cin.br.len": [
+   "{n}文字だ。{a}のように、長さの合わない物は外そう"
+  ],
+  "cin.br.near": [
+   "{n}文字で{hq}。……{x}が、一番近い。まだ、決めないが"
+  ],
+  "cin.br.nearWow": [
+   "{x}か。……今、皆が黙った。近いんだな"
+  ],
+  "cin.br.nearWait": [
+   "{x}か。……もう一つ、待とう"
+  ],
+  "cin.br.lean": [
+   "{hq}で{n}文字なら、{a}か{b}だ"
+  ],
+  "cin.ev.sum": [
+   "……一度、並べよう。今あるのは、{list}だ"
+  ],
+  "cin.ev.sumRe": [
+   "……並べると、静かになるな"
+  ],
+  "cin.ev.recall": [
+   "さっき、{name}が{x}と言っていた。……今なら、合うかもしれない"
+  ],
+  "cin.ev.recallRe": [
+   "……聞いていてくれたのか"
+  ],
+  "cin.ev.quiet": [
+   "……皆、黙ったな。悪くない"
+  ],
+  "cin.ev.quietRe": [
+   "……考えている"
+  ],
+  "cin.ev.stakes": [
+   "……10億だ。急いで決めなくていい"
+  ],
+  "cin.ev.stakesRe": [
+   "……分かっている"
+  ],
+  "cin.mm.scopeRe": [
+   "{hq}が、ある。そこから考えよう",
+   "{n}文字だ。それだけでも、だいぶ減る"
+  ],
+  "cin.mm.newHint": [
+   "{hq}か。……少し、待ってくれ"
+  ],
+  "cin.mm.hmmNo": [
+   "{x}……いや、{hq}ではないな"
+  ],
+  "cin.mm.len": [
+   "{x}は、{m}文字だ。……{n}文字、か"
+  ],
+  "cin.mm.two": [
+   "{a}か、{b}か。……どちらも、ありそうだ",
+   "{a}と{b}。……どちらかで、迷っている"
+  ],
+  "cin.mm.ask": [
+   "……{x}を、どう思う"
+  ],
+  "cin.mm.askYes": [
+   "{x}か。……悪くない"
+  ],
+  "cin.mm.askNo": [
+   "{x}か。……{hq}とは、少し遠い"
+  ],
+  "cin.mm.feel": [
+   "……{tag}、という感じもする",
+   "{hq}で、{tag}。……そういう物か"
+  ],
+  "cin.mm.mask": [
+   "……{n}文字が、効いているな"
+  ],
+  "cin.mm.you": [
+   "{you}は、何か浮かんだか"
+  ],
+  "cin.mm.soon": [
+   "……そろそろ、誰か、言ってみないか"
+  ],
+  "cin.mm.soonRe": [
+   "……もう少しだけ、待ってくれ"
+  ],
+  "cin.give.re.letter": [
+   "1文字か。……十分だ。ありがとう"
+  ],
+  "cin.give.re.sure": [
+   "「{text}」か。……本当の声だ。皆に伝える"
+  ],
+  "cin.give.re.think": [
+   "「{text}」か。……皆に、話してみる"
+  ],
+  "cin.call.tipSure": [
+   "……答えが、出た。「{text}」だ。間違いない"
+  ],
+  "cin.call.tipThink": [
+   "確かではない。……だが、「{text}」だと思う"
+  ],
+  "cin.thx.thinkHit": [
+   "{you}の言った「{text}」が、合っていた。……ありがとう"
+  ],
+  "cin.thx.letter": [
+   "さっきの{lane}の1文字で、絞れた。……ありがとう"
+  ],
+  "cin.thx.hint": [
+   "……さっきのヒントに、助けられた。ありがとう"
+  ],
+  "cin.thx.thinkMiss": [
+   "「{text}」は、違った。……だが、来てくれたことは、覚えておく"
+  ],
+  "cin.rm.heroHelped": [
+   "「インサイトで、答えを教えてくれたな。……{name}に、助けられた」"
+  ],
+  "cin.rm.theyHelped": [
+   "「インサイトで伝えた答えは、使えたか。……{name}の声が、焦っていたから」"
+  ],
+  "wp.say.full": [
+   "……{w}だと思う"
+  ],
+  "wp.say.hedge": [
+   "{w}か、{w2}だ"
+  ],
+  "wp.say.dodge": [
+   "……まだ、言わない"
+  ],
+  "wp.say.none": [
+   "……ヒントを、待っている"
+  ],
+  "wp.say.heard": [
+   "{w}か。……聞いておく"
+  ],
+  "wp.say.issuerDodge": [
+   "……出題者だ。言えない"
+  ],
+  "wp.say.issuerLie": [
+   "……{w}と考える人も、いるだろう"
+  ],
+  "wp.say.issuerHeard": [
+   "……{w}、か"
+  ],
+  "wp.say.askHero": [
+   "{you}は、どう思う"
+  ],
+  "wp.say.askIssuerHero": [
+   "……このヒントは、どういう意味だ"
+  ],
+  "wp.say.refused": [
+   "……そうか"
+  ],
+  "wp.say.ask": [
+   "……どう思う"
+  ],
+  "wp.say.present": [
+   "……この2枚だ"
+  ],
+  "wp.say.greetSolver": [
+   "……見えたか"
+  ],
+  "wp.say.greetIssuer": [
+   "……何だ。答えは、言わない"
+  ],
+  "wp.mur.think": [
+   "……どれだ……"
+  ],
+  "wp.mur.locked": [
+   "……決めた"
+  ],
+  "wp.mur.issuer": [
+   "……言わないでくれ……"
   ]
  }
 }
