@@ -122,10 +122,10 @@ const STANDS = [{ x: 8, y: 8, dir: 'down' }, { x: 12, y: 9, dir: 'left' }, { x: 
         await once('open', async () => { await page.waitForTimeout(2600); await shot('open_mid'); });
         const b = page.locator('.park-root .px-sd.op > .c, .park-root .px-bs .c, .park-root .pbx.hint .c');
         let hit = false;
-        for (let i = 0; i < await b.count(); i++) if (await b.nth(i).isVisible().catch(() => false)) {
+        for (let i = await b.count() - 1; i >= 0; i--) if (await b.nth(i).isVisible().catch(() => false)) {
           const cls = await b.nth(i).evaluate((e) => (e.closest('.px-bs') ? 'big' : e.closest('.hint') ? 'hint' : 'crowd'));
           await once(`${cls}${w.r === 11 ? '_hid' : w.r === 5 ? '5' : ''}`, async () => { await page.waitForTimeout(900); await shot(`${cls}_r${w.r}`); await inside(cls, '.park-root .c, .park-root .pbx, .park-root .rk'); await clip(cls); });
-          await b.nth(i).tap().catch(() => {}); hit = true; break;
+          await b.nth(i).tap({ timeout: 3000 }).catch(async (e) => { check(`${cls} のボタンを押せる（${w.r}ラウンド目）`, false, String(e.message).split('\n').filter((x) => /intercept|stable|visible|enabled|outside/.test(x)).slice(0, 2).join(' / ')); await shot(`blocked_${cls}`); }); hit = true; break;
         }
         if (!hit) await page.touchscreen.tap(420, 60);
         await page.waitForTimeout(250);
@@ -155,7 +155,7 @@ const STANDS = [{ x: 8, y: 8, dir: 'down' }, { x: 12, y: 9, dir: 'left' }, { x: 
           await leaveTalk();
           await page.evaluate(() => { for (let k = 0; k < 40; k++) window.__fc.G.tick(100); });
           await page.waitForTimeout(2600); await shot('talk_hall');
-          for (const [i, re, name] of [[0, /全部の場所を聞く$/, 'all'], [1, /物を選んで聞く$/, 'item'], [2, /ヒントを聞く$/, 'hint'], [3, /場所を教える$/, 'tell']]) {
+          for (const [i, re, name] of [[0, /場所を全部聞く$/, 'all'], [1, /物を選んで聞く$/, 'item'], [2, /ヒントを聞く$/, 'hint'], [3, /場所を教える$/, 'tell']]) {
             await page.evaluate(() => { window.__fc.G.state.match.stageLeft = 80_000; window.__fc.G.state.match.state.want = null; });
             await talkTo(ids[i]);
             if (i === 0) { await shot('talk_menu'); }
@@ -181,7 +181,7 @@ const STANDS = [{ x: 8, y: 8, dir: 'down' }, { x: 12, y: 9, dir: 'left' }, { x: 
           await leaveTalk();
         }
         if ((await snap()).park?.phase !== 'talk') continue;
-        if (!seen.seat) { seen.seat = 1; const p = await page.evaluate(() => window.__fc.G.state.match.state.pub.r); await page.evaluate(() => { window.__fc.G.state.match.state.want = null; }); await leaveTalk(); check('「席に戻る」を押せる', await tapBtn(/^席に戻る$/)); await page.evaluate(() => { for (let k = 0; k < 200; k++) window.__fc.G.tick(100); }); for (let i = 0; i < 20; i++) { const q = await snap(); if (q.park.r > p) break; await page.waitForTimeout(300); } const q = await snap(); check('歩いて席に着くと次のラウンドへ', q.park.r === p + 1, JSON.stringify(q.park)); }
+        if (!seen.seat) { seen.seat = 1; const p = await page.evaluate(() => window.__fc.G.state.match.state.pub.r); await page.evaluate(() => { window.__fc.G.state.match.state.want = null; }); await leaveTalk(); check('「席に戻る」を押せる', await tapBtn(/^席に戻る$/)); await page.evaluate(() => { for (let k = 0; k < 200; k++) window.__fc.G.tick(100); }); for (let i = 0; i < 20; i++) { const q = await snap(); if (q.park.r > p) break; await page.waitForTimeout(300); } const q = await snap(); check('歩いて席に着くと次のラウンドへ', q.park.r === p + 1, JSON.stringify(q.park) + (q.park.r === p + 1 ? '' : await page.evaluate(() => { const G = window.__fc.G, h = G.state.actors.hero; return JSON.stringify([h.pos, h.path.length, h.route.length, G.heroBusy, window.__fc.layer(), G.state.match.state.ready]); }))); }
         else await page.evaluate(() => { const m = window.__fc.G.state.match; if (m.state.phase === 'talk') m.stageLeft = 100; });
         await page.waitForTimeout(500);
         continue;
@@ -202,7 +202,7 @@ const STANDS = [{ x: 8, y: 8, dir: 'down' }, { x: 12, y: 9, dir: 'left' }, { x: 
     s = await snap();
     check('最後まで進む', !s.park || s.park.phase === 'done', JSON.stringify(s));
     await page.waitForTimeout(1500); await shot('done');
-    for (let i = 0; i < 20; i++) { if (!(await tapBtn(/^(結果へ|次へ|OK|閉じる)$/))) break; await page.waitForTimeout(700); if (i < 4) await shot(`result_${i}`); }
+    for (let i = 0; i < 20; i++) { if (!(await tapBtn(/^(結果へ進む|結果へ|次へ|OK|閉じる)$/))) break; await page.waitForTimeout(700); if (i < 4) await shot(`result_${i}`); }
     for (const k of ['place', 'open', 'crowd', 'big', 'big_hid', 'hint', 'lots', 'auc', 'talk', 'final', 'answers']) check(`出た場面：${k}`, !!seen[k]);
   } catch (e) { check('途中で止まらない', false, String(e).slice(0, 400)); await shot('error').catch(() => {}); }
   check('画面のエラーが無い', !errors.length, errors.slice(0, 5).join(' | '));

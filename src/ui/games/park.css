@@ -82,6 +82,7 @@ html[data-ui-assets~="button/primary_normal"] .park-st .c.g{background:none;bord
 .park-st .it.pl{background:#0b1020!important;border:1.5px dashed #4a5270!important}
 .park-st .it.pl i{filter:grayscale(1);opacity:.3}
 .park-st .it.pl em{color:#7f88a5;background:none}
+.park-st .it.pl em.lo{font-size:8.5px;letter-spacing:-1.9px}
 .park-st .it.pl.on{border-color:#ffd866!important}
 .park-st .done{position:absolute;left:0;right:0;top:7px;text-align:center;font:700 11px/1.35 sans-serif;color:#cfd6ea;text-shadow:0 0 3px #000,0 0 3px #000}
 .park-st .done b{display:block;font-size:15px;line-height:1.2;color:#fff}
@@ -102,7 +103,7 @@ html[data-ui-assets~="button/primary_normal"] .park-st .c.g{background:none;bord
 .park-st .px-act .c{flex:1;min-width:0;height:44px;padding:0 6px}
 
 /* 全画面の板 */
-.park-st .ov{position:absolute;inset:0;z-index:10;background:#060a18d0;display:grid;place-items:center;animation:park-fd .2s}
+.park-st .ov{position:absolute;inset:0;z-index:10;background:#060a18d0;box-shadow:0 0 0 400px #060a18d0;display:grid;place-items:center;animation:park-fd .2s}
 @keyframes park-fd{0%{opacity:0}}
 .park-st .pbx{position:relative;max-width:640px;background:#111a38;border:2px solid var(--gold);border-radius:10px;padding:18px 26px;box-shadow:0 12px 40px #000c;text-align:center}
 .park-st .pbx h3{font:600 20px/1.3 var(--serif);color:var(--gold2);margin:0 0 8px}
@@ -215,9 +216,9 @@ html[data-ui-assets~="button/primary_normal"] .park-st .c.g{background:none;bord
 .park-st .bd u{position:absolute;right:9px;bottom:6px;text-decoration:none;font:700 17px/1 sans-serif;color:#9aa3c2}
 .park-st .bd span{margin-bottom:22px;white-space:nowrap}
 .park-st .bd em{position:absolute;left:0;right:0;top:-17px;text-align:center;font:600 11px/16px sans-serif;color:#9fe0b0;white-space:nowrap}
-.park-st .bd.ld{border-color:#ffd866;background:#3b3a28}
-.park-st .bd.ld u{color:#ffd866}
-.park-st .bd.wn{box-shadow:0 0 0 3px #ffd866}
+.park-st .bd.ldr{border-color:#ffd866;background:#3b3a28}
+.park-st .bd.ldr u{color:#ffd866}
+.park-st .bd.wnr{box-shadow:0 0 0 3px #ffd866}
 .park-st .sy{position:absolute;left:4px;bottom:80px;background:#fff;color:#2a2010;border-radius:12px;padding:3px 11px;font:600 12.5px/1.5 sans-serif;white-space:nowrap;z-index:6;animation:park-pop3 .2s}
 .park-st .sy::after{content:"";position:absolute;left:22px;bottom:-9px;border:5px solid #0000;border-top-color:#fff}
 @keyframes park-pop3{0%{opacity:0;transform:translateY(8px)}}
@@ -234,7 +235,7 @@ html[data-ui-assets~="button/primary_normal"] .park-st .c.g{background:none;bord
 .park-st .tb{display:flex;gap:6px;margin-bottom:8px}
 .park-st .tb button{flex:1;height:36px;border-radius:6px;background:#1b2549!important;border:1px solid #39456f!important;font-size:13px!important}
 .park-st .tb .on{background:var(--gold)!important;color:#17120a!important;font-weight:700!important}
-.park-st .sc{flex:1;width:100%;overflow-y:auto;touch-action:pan-y;font-size:13px}
+.park-st .sc{display:block;user-select:none;flex:1;width:100%;overflow-y:auto;touch-action:pan-y;font-size:13px}
 .park-st .sc table{border-collapse:collapse;width:100%}
 .park-st .sc td,.park-st .sc th{padding:3px 5px;border-bottom:1px solid #ffffff18;text-align:right;font-variant-numeric:tabular-nums;font-size:13px}
 .park-st .sc th{color:var(--gold2);font-weight:600}
@@ -242,7 +243,7 @@ html[data-ui-assets~="button/primary_normal"] .park-st .c.g{background:none;bord
 .park-st .sc td .fc_{width:26px;height:26px;display:inline-block;vertical-align:middle;margin-right:5px}
 .park-st .ln{display:flex;align-items:center;gap:9px;padding:4px 2px;border-bottom:1px solid #ffffff14}
 .park-st .ln .a{width:34px;height:34px;flex:none}
-.park-st .ln small{margin-left:auto;color:#9aa3c2;white-space:nowrap}
+.park-st .ln small{display:flex;align-items:center;gap:3px;margin-left:auto;color:#9aa3c2;white-space:nowrap}
 .park-st .ln .bad{color:#ff8b98;font-weight:700}
 .park-st .ln .ok{color:#9fe0b0;font-weight:700}
 .park-st .ru{width:640px}
@@ -289,9 +290,11 @@ html[data-ui-assets~="button/primary_normal"] .park-st .c.g{background:none;bord
 .park-slide .park-near > .on { background: #ffd24a; }
 .park-slide .park-near b { font-size: 19px; line-height: 24px; }
 .park-slide .park-near .park-ic { position: absolute; left: 13px; top: 3px; width: 36px; height: 36px; }
-.park-done { display: grid; place-items: center; height: 100%; }
+.park-st .park-go { position: absolute; right: 22px; bottom: 6px; }
 
 /* 重ねる板：×と重ならないように、見出しと札の右をあける */
-.park-layer .park-st .ov { background: none; }
+.park-layer .park-st .ov { background: none; box-shadow: none; }
 .park-layer .rec .tb { margin-right: 40px; }
 .park-layer .cellp p, .park-layer .pick h3 { padding: 0 34px; }
+.park-layer .cellp .mp { width: 412px; height: 270px; overflow: hidden; margin: 6px auto 0; }
+.park-layer .cellp .mp > div { position: relative; width: 528px; height: 346px; transform: scale(.78); transform-origin: 0 0; }

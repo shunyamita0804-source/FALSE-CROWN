@@ -47,7 +47,7 @@ const STANDS = [{ x: 8, y: 8, dir: 'down' }, { x: 12, y: 9, dir: 'left' }, { x: 
       if (key !== last) { last = key; if (!shots.has(st.phase)) { shots.add(st.phase); await page.waitForTimeout(400); await shot(st.phase); } }
       // 演台へ歩く時間（説明の後）：NPC が着くまで進め、主人公も自分の演台の後ろで「演台に立つ」
       if (st.phase === 'rules' && st.hall && st.match?.id === 'park' && !stood) {
-        await page.evaluate((S) => { const G = window.__fc.G, s = G.state, w = s.match.state; for (let k = 0; k < 600; k++) { if (w.order.every((p, i) => p === 'hero' || (s.actors[p].pos.x === S[i].x && s.actors[p].pos.y === S[i].y && !s.actors[p].step))) break; G.tick(100); } const i = w.order.indexOf('hero'), sp = S[i], h = s.actors.hero; h.pos = { room: 'main_arena', x: sp.x, y: sp.y, dir: sp.dir }; h.path = []; h.route = []; h.step = undefined; }, STANDS);
+        await page.evaluate((S) => { const G = window.__fc.G, s = G.state, w = s.match.state; for (let k = 0; k < 600; k++) { if (w.players.every((p, i) => p === 'hero' || (s.actors[p].pos.x === S[i].x && s.actors[p].pos.y === S[i].y && !s.actors[p].step))) break; G.tick(100); } const i = w.players.indexOf('hero'), sp = S[i], h = s.actors.hero; h.pos = { room: 'main_arena', x: sp.x, y: sp.y, dir: sp.dir }; h.path = []; h.route = []; h.step = undefined; }, STANDS);
         await page.waitForTimeout(500);
         await shot('stands');
         const b = page.locator('.touch-act button');

@@ -7,6 +7,7 @@
  * - 「席に戻る」は演台まで歩いて戻り、着いたら次のラウンドへ進む。
  * - 相手の答えは競技の中（matches/park_ai.ts）が、その人の知っている事だけで決める。ここは台詞にするだけ。
  */
+import { Input } from '../../input/InputState';
 import { G } from '../../app/game';
 import { Sound } from '../../audio/audio';
 import { shortName } from '../../core/state';
@@ -147,15 +148,17 @@ export function parkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       moveActor(s, a, dt, speedOf(id));
     }
     if (backToSeat && heroAt()) { const h0 = s.actors.hero; if (!h0.step && !h0.path.length && !h0.route.length) { backToSeat = false; seat(); } }
-    else if (backToSeat && (G.heroBusy || topLayer())) backToSeat = false;
+    else if (backToSeat && (G.heroBusy || topLayer() || Input.stickActive())) backToSeat = false;
+    // 人とすれ違って足が止まったら、席へ歩き直す（自分で動かしたらやめる）
+    else if (backToSeat) { const h0 = s.actors.hero; if (!h0.step && !h0.path.length && !h0.route.length && (reseat -= dt) <= 0) { reseat = 400; backToSeat = again-- > 0 && walk(HALL, stand('hero')!); } }
   };
 
   // ---------- 主人公 ----------
-  let backToSeat = false;
+  let backToSeat = false, reseat = 400, again = 0;
   const heroAt = () => atStand('hero') && inHall('hero');
   const walk = (room: string, spot: { x: number; y: number }) => { if (setRouteTo(s, s.actors.hero, room, spot)) return true; Sound.se('error'); return false; };
   const seat = () => { if (!st().ready.hero && send({ t: 'ready' })) Sound.se('confirm'); };
-  const back = () => { const sp = stand('hero'); if (!sp) return; if (heroAt()) seat(); else backToSeat = walk(HALL, sp); };
+  const back = () => { const sp = stand('hero'); if (!sp) return; if (heroAt()) seat(); else { again = 8; reseat = 400; backToSeat = walk(HALL, sp); } };
 
   // ---------- 会話 ----------
   const used = (id: CharId) => st().talks[id] ?? 0;
@@ -204,7 +207,7 @@ export function parkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (asked) opts.push({ label: t('park.tell.refuse'), value: { k: 'no' } });
     const cancel: Pick_ = { k: 'cancel' };
     if (!asked) opts.push({ label: t('common.cancel'), value: cancel });
-    const x = await choose<Pick_>(t('park.tell.title', { i }), t('park.tell.note', { name: nm(npc) }), opts, { pauses: false, cancel: asked ? opts[opts.length - 1].value : cancel });
+    const x = await choose<Pick_>(t('park.tell.title', { i: itemShort(it) }), t('park.tell.note', { name: nm(npc) }), opts, { pauses: false, cancel: asked ? opts[opts.length - 1].value : cancel });
     if (!live() || x.k === 'cancel') return;
     if (x.k === 'no' || x.k === 'unknown') { send({ t: 'refuse', to, soft: x.k === 'unknown' }); api.say(tn('park.say.ref', npc), 'think'); return; }
     let m: ParkMove;

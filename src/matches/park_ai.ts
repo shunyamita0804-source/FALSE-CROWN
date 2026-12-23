@@ -423,6 +423,6 @@ export function parkWants(m: ParkMind): ParkItemId[] {
 /** 開園前とオークションの前に、窓口でゴールドに換えるメダルの枚数 */
 export function parkMedals(ctx: AiCtx, bank: number, rounds: number): number {
   const p = ctx.personality, want = (p.ambition + p.risk - p.greed) / 100;
-  const share = clamp(0.25 + want * 0.25 + (ctx.rng.next() - 0.5) * 0.2, 0, 0.7) * (rounds > 6 ? 1 : 0.6);
+  const share = clamp(0.2 + want * 0.2 + (ctx.rng.next() - 0.5) * 0.2, 0, 0.6) * (rounds > 10 ? 1 : 0.5);
   return Math.round(bank * share);
 }
