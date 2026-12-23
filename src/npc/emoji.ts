@@ -34,6 +34,9 @@ const STYLES: Partial<Record<CharId, Style>> = {
   npc_25_rex: { rate: 0.2, pos: ['👊', '🔥'], neg: ['💢'], neu: ['👊'] },
   // モニカ（2026-12-17 仮）：表は🎀💚✨の連打。機嫌が悪いと🥺か、何も付けない
   npc_26_monica: { rate: 0.85, pos: ['🎀', '💚', '✨', '🎀💚'], neg: ['🥺', '💔'], neu: ['🎀', '💚', '👀'] },
+  // 2 周目の 4 人（2026-12-23 仮）：ノワール・ユリウスは付けない、ニヴェールは白い物、セバスチャンはたまに
+  npc_22_niveal: { rate: 0.35, pos: ['🤍', '😏'], neg: ['🥀'], neu: ['🤍', '👀'] },
+  npc_23_sebastian: { rate: 0.2, pos: ['👍', '😄'], neg: ['🤔'], neu: ['📖'] },
 };
 
 const NEG = /(No|Sad|Unfair|Hurt|Cold|Leaked|NoShow|Lose|broke|pile|stakes|many|\.ng|firm|deny|refuse|offended|dislike|jealous)/;
