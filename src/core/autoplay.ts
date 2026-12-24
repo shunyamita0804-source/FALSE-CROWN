@@ -16,6 +16,7 @@ import { applyMainResult, applyPrisonResult, endDay, gatherAt, isFinalDay, mainM
 import type { GameState, Phase } from './types';
 import { placeHome, placeIn } from '../world/sim';
 import { settleBroadcast } from './broadcast';
+import { noteMatchFacts } from './matchFacts';
 import { recordMainAftermath, recordPrisonAftermath } from './aftermath';
 import { assemblySlot, finishAssembly, isProto, mainOpts, splitByPriority } from './day1proto';
 
@@ -37,6 +38,7 @@ async function rank(s: GameState, id: string, players: CharId[], kind: 'main' | 
   const engine = engineOf(id);
   const ranking = await resolveTies(s, splitByPriority(s, id, slot.kind, engine.ranking(slot.state)).groups, async (tb) => runToEnd(s, tb));
   settlePlans(s, id, (plan, actor, obs) => engine.checkPlan?.(slot.state, plan, actor, obs) ?? 'unknown');
+  noteMatchFacts(s, slot);
   return { ranking, scores: engine.scores(slot.state) };
 }
 
