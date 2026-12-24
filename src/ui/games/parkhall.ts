@@ -295,7 +295,7 @@ export function parkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
 
   return {
     title: () => t(prep ? 'park.hall.prep' : 'park.hall.talk', { n: st().pub.r, max: A.rounds }),
-    ...(prep ? {} : { noClock: true, timeText: () => t('park.hall.left', { n: left() }) }),
+    ...(prep ? {} : { noClock: true, talkLeft: () => t('park.hall.talkLeft', { n: left() }), timeText: () => t('park.hall.left', { n: left() }) }),
     noReady: true,
     screenHidden: () => true,
     sideStack: {

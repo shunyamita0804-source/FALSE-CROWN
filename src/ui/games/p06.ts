@@ -76,7 +76,7 @@ export function renderP06(v: P06View, ui: MatchUi): { main: Child; side: Child }
     button(t('p06.undo'), () => board.undo(), { small: true, disabled: board.path.length <= 1 || board.complete }),
     button(t('p06.reset'), () => board.reset(), { small: true, kind: 'ghost', disabled: board.path.length <= 1 || board.complete }),
     aid,
-    h('div', { class: 'small dim' }, v.aidUsed ? t('m01.hintUsed') : t('p06.aidOnce')));
+    h('div', { class: 'small dim' }, board.path.length <= 1 ? t('p06.how') : v.aidUsed ? t('m01.hintUsed') : t('p06.aidOnce')));
   const side = [
     h('div', { class: 'box' }, h('h4', null, t('p06.scoreTitle')), h('div', { class: 'small' }, t('p06.scoreNote', { d: DONE_PTS, tp: TIME_PTS, c: CHECK_PTS, m: CHECK_MAX }))),
     rank,

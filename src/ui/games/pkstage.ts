@@ -348,7 +348,7 @@ export class PkStage {
       this.paintBet(k, S.bet[p] ?? 0);
       const pl = this.plateEl[k], deal = v.promises.some((q) => q.round === v.round && q.status === 'open' && (q.by === p && q.to === this.me || q.to === p && q.by === this.me));
       pl.className = `pks-plate ${k}${S.turn === p ? ' turn' : ''}${off ? ' off' : ''}`; pl.dataset.seat = p;
-      clear(pl); append(pl, [h('div', { class: 'n' }, h('span', null, this.nm(p)), S.button === p ? h('i', null, t('pk.dealer')) : null, deal ? h('em', null, t('pks.promised')) : null), h('div', { class: 'c' }, out ? t('pk.out') : t('pk.chips', { n: S.chips[p] }))]);
+      clear(pl); append(pl, [h('div', { class: 'n' }, h('span', null, this.nm(p)), S.button === p ? h('i', null, t('pk.dealer')) : null, deal ? h('em', null, t('pks.promised')) : null), h('div', { class: 'c' }, out ? t('pk.out') : t('pk.chips', { n: S.chips[p] }), p === this.me ? null : h('u', null, t('pks.recTag')))]);
       const tg = S.tag[p], te = this.tagEl[k];
       te.className = `pks-tag ${tg ? tg[0] : 'none'}`; clear(te); if (tg) append(te, [tg[1], tg[2] ? h('small', null, tg[2]) : null]);
       const op = this.openEl[k], cs = S.open[p], cat = S.cat[p];
@@ -907,7 +907,9 @@ export class PkStage {
       const sh = res.shown[p];
       return [h('div', null, h('i', null, t('pks.no', { n: res.hand + 1 })), h('span', null, `「${pkSaid(l)!.text}」`), h('b', { class: sh ? (weakShown(sh, res.board) ? 'weak' : 'strong') : '' }, sh ? t(weakShown(sh, res.board) ? 'pk.rec.weakOne' : 'pk.rec.strong') : t('pk.rec.unknown')))];
     });
-    return [h('p', null, t('pk.rec.raised', { n: raised, max: r.hands }), ...(r.shown ? ['　', t('pk.rec.weak', { n: r.weak, max: r.shown })] : [])), h('div', { class: 'recrows' }, rows.length ? rows.reverse() : raised ? null : h('div', null, t('pk.rec.none')))];
+    // いま効いている約束の中身も、名札から見直せるように
+    const deals = v.promises.filter((q) => q.round === v.round && q.status === 'open' && (q.by === p && q.to === this.me || q.to === p && q.by === this.me));
+    return [deals.length ? h('div', { class: 'recdeal' }, deals.map((q) => h('p', null, h('small', null, t('pks.promiseOf', { name: this.nm(q.by) })), kindText(q.kind, this.nm(q.by), this.nm(q.to))))) : null, h('p', null, t('pk.rec.raised', { n: raised, max: r.hands }), ...(r.shown ? ['　', t('pk.rec.weak', { n: r.weak, max: r.shown })] : [])), h('div', { class: 'recrows' }, rows.length ? rows.reverse() : raised ? null : h('div', null, t('pk.rec.none')))];
   }
 }
 

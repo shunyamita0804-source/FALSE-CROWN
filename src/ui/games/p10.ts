@@ -53,8 +53,8 @@ function breakTalk(v: P10View, ui: MatchUi): Child[] {
   const claimText = (c: P10Claim | undefined) => t(c === 'hold' ? 'p10.s.hold' : 'p10.s.center');
   const talk = async () => {
     const pick = await choose<'tell' | 'pact' | null>(t('p05.talk.title', { name: ui.name(opp) }), t('p10.talk.text'), [
-      { label: `${t('tc.head.tell')}：${t('p10.card.tell')}`, value: 'tell', hint: t('p10.hint.tell'), disabled: sent('tell') },
-      { label: `${t('tc.head.deal')}：${t('p10.card.pact')}`, value: 'pact', hint: t('p10.hint.pact'), disabled: sent('pact') },
+      { label: `${t('tc.head.tell')}：${t('p10.card.tell')}`, value: 'tell', hint: t(sent('tell') ? 'why.sent' : 'p10.hint.tell'), disabled: sent('tell') },
+      { label: `${t('tc.head.deal')}：${t('p10.card.pact')}`, value: 'pact', hint: t(sent('pact') ? 'why.pactSent' : 'p10.hint.pact'), disabled: sent('pact') },
       { label: t('common.cancel'), value: null },
     ], { cancel: null, pauses: false });
     if (pick === 'tell') {

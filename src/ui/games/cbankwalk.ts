@@ -12,7 +12,7 @@ import { h } from '../dom';
 import { DOOR_X, SAFE_X, SLOT, STAND, VAULT, type CbkClock, type CbkScene, type Dir, type RoomId } from './cbankscene';
 
 export interface HeroVisit { door: CbankDoor; tiers: number; time: number }
-interface Spot { x: number; y: number; r: number; label: () => string; /** 物そのものに印がある（A・B の札、金庫の段の字）ので、上の名札は出さない */ plain?: boolean; act: () => void | Promise<void>; on?: () => boolean }
+interface Spot { x: number; y: number; r: number; label: () => string; /** 物そのものに印がある（A・B の札、金庫の段の字）ので、上には用件だけを出す（A は貯める、B は引き出す。開ける前に、何をする所か分かるように） */ tag?: () => string; /** 札の高さ（物の y から上へ） */ up?: number; act: () => void | Promise<void>; on?: () => boolean }
 type Rect = [number, number, number, number];
 const SPEED = 320, MAX = CBANK_CONF.provisional.timeMax, WARN = 15;
 const OVER = CBANK_CONF.provisional.overSec, FEE = CBANK_CONF.approved.over, SOON = 10;
@@ -41,7 +41,7 @@ export interface WalkEnv {
   /** メダルを払って、B が開いた回数を聞く。聞けたら回数 */
   desk: () => number | null;
   /** 板を出して、押されたものを返す */
-  panel: (title: string, body: (HTMLElement | null)[], opts: { v: string; label: string; sub?: string; main?: boolean; off?: boolean }[]) => Promise<string | null>;
+  panel: (title: string, body: (HTMLElement | null)[], opts: { v: string; label: string; sub?: string; main?: boolean; off?: boolean; why?: string }[]) => Promise<string | null>;
   closePanel: () => void;
   line: (key: string, vars?: Record<string, string | number>) => string;
   ledger: () => HTMLElement;
@@ -97,22 +97,24 @@ export async function heroWalk(env: WalkEnv): Promise<HeroVisit> {
     if (room === 'doors') from ??= clock.now() - env.spent * 1000;
     setSpots(SPOTS[room]()); busy = over;
   }
-  function setSpots(list: Spot[]): void { spots = list; marks.replaceChildren(...list.map((s) => h('div', { class: 'cbk-mark' }, h('span', null, s.label())))); }
-  const relabel = () => spots.forEach((s, i) => { const e = marks.children[i] as HTMLElement; e.firstElementChild!.textContent = s.label(); });
+  function setSpots(list: Spot[]): void { spots = list; marks.replaceChildren(...list.map((s) => h('div', { class: 'cbk-mark' }, h('span', null, (s.tag ?? s.label)())))); }
+  const relabel = () => spots.forEach((s, i) => { const e = marks.children[i] as HTMLElement; e.firstElementChild!.textContent = (s.tag ?? s.label)(); });
+  /** i 段目まで開けた時に、ポケットに入っている額 */
+  const upTo = (i: number) => (i === 2 ? inside.pot : Math.round((inside.pot * (i + 1)) / 3));
 
   const SPOTS: Record<RoomId, () => Spot[]> = {
     recep: () => (door ? [] : [{ x: 1060, y: 176, r: 90, label: () => t('cbank.walk.terminal'), act: terminal }]),
     doors: () => [
-      ...([0, 1] as const).map((i): Spot => ({ x: DOOR_X[i], y: 306, r: 78, plain: true, label: () => t(i ? 'cbank.walk.openB' : 'cbank.walk.openA'), on: () => !door, act: () => through(i) })),
+      ...([0, 1] as const).map((i): Spot => ({ x: DOOR_X[i], y: 306, r: 78, tag: () => t(i ? 'cbank.walk.tagB' : 'cbank.walk.tagA'), up: 188, label: () => t(i ? 'cbank.walk.openB' : 'cbank.walk.openA'), on: () => !door, act: () => through(i) })),
       { x: 640, y: 404, r: 74, label: () => t(door && !wrote ? 'cbank.walk.write' : 'cbank.walk.read'), act: () => (door && !wrote ? write() : read()) },
     ],
     vault: () => [{ x: VAULT.x, y: VAULT.y, r: 110, label: () => t('cbank.walk.deposit'), on: () => !door, act: deposit }],
-    b: () => SAFE_X.map((x, i): Spot => ({ x: x + 6, y: 412, r: 84, plain: true, label: () => t('cbank.walk.safe', { n: i + 1 }), on: () => i === tiers, act: () => crack(i) })),
+    b: () => SAFE_X.map((x, i): Spot => ({ x: x + 6, y: 412, r: 84, tag: () => t('cbank.walk.tagSafe', { n: upTo(i) - got }), up: 250, label: () => t('cbank.walk.crack', { n: i + 1 }), on: () => i === tiers, act: () => crack(i) })),
   };
 
   async function terminal(): Promise<void> {
     const v = env.view(), cost = CBANK_CONF.approved.deskCost, heard = v.notes.filter((n) => n.k === 'desk').at(-1);
-    const a = await env.panel(t('cbank.walk.terminal'), [h('p', null, v.bcount === null ? t('cbank.walk.termNote', { c: cost, n: v.bank }) : t('cbank.walk.termWas', { r: heard?.round ?? v.round, m: heard?.lap ?? v.lap, n: v.bcount }))], v.bcount === null ? [{ v: 'ask', label: t('cbank.walk.termAsk', { c: cost }), main: true, off: v.bank < cost }, { v: 'no', label: t('cbank.walk.stop') }] : [{ v: 'no', label: t('cbank.walk.close'), main: true }]);
+    const a = await env.panel(t('cbank.walk.terminal'), [h('p', null, v.bcount === null ? t('cbank.walk.termNote', { c: cost, n: v.bank }) : t('cbank.walk.termWas', { r: heard?.round ?? v.round, m: heard?.lap ?? v.lap, n: v.bcount }))], v.bcount === null ? [{ v: 'ask', label: t('cbank.walk.termAsk', { c: cost }), main: true, off: v.bank < cost, why: t('cbank.walk.termPoor') }, { v: 'no', label: t('cbank.walk.stop') }] : [{ v: 'no', label: t('cbank.walk.close'), main: true }]);
     if (a !== 'ask' || over) return;
     const n = env.desk();
     if (n !== null) { se('deskBell'); await env.panel(t('cbank.walk.terminal'), [h('p', { class: 'l' }, t('cbank.walk.termSaid', { n }))], [{ v: 'no', label: t('cbank.walk.close'), main: true }]); }
@@ -142,13 +144,13 @@ export async function heroWalk(env: WalkEnv): Promise<HeroVisit> {
     void S.cam(SAFE_X[i] + 150, 300, 1.15, 420);
     if (!(await dial(i)) || over) return;
     se('lsHeavyDoor', 0.9); st.safe[i] = 1; tiers = i + 1; door = 'B'; st.shake = 4;
-    const next = i === 2 ? inside.pot : Math.round((inside.pot * (i + 1)) / 3);
+    const next = upTo(i);
     if (!inside.pot) { await clock.wait(500, false); say(t('cbank.walk.empty')); return; }
     st.act!.dir = 'down'; S.face('hero', 'smirk', true); void S.faceSay(env.line(i === 0 ? 'bIn' : i === 2 ? 'bAll' : 'bTake'));
     se('coins'); coinsTo({ x: SAFE_X[i] + 34, y: 278 }, { x: SAFE_X[i] + 4, y: 350 }, 14, 60); void clock.tween(700, (q) => { st.pile[i] = 1 - q; });
     void S.potTo(inside.pot - next, 700); void S.count(S.pocn, got, next, 700); got = next;
     await clock.wait(1500); S.faceOff(); S.say('');
-    if (i < 2) { S.beat(); say(t('cbank.walk.more', { n: got, m: i === 1 ? inside.pot : Math.round((inside.pot * 2) / 3) }), 4200); } else say(t('cbank.walk.afterB'));
+    if (i < 2) { S.beat(); say(t('cbank.walk.more', { n: got, m: upTo(i + 1) }), 4200); } else say(t('cbank.walk.afterB'));
     relabel();
   }
   /** 金庫のダイヤル：針が金色に入った時に止める。続けて3回で開く。外しても、やり直すぶんの時間がかかるだけ */
@@ -157,7 +159,7 @@ export async function heroWalk(env: WalkEnv): Promise<HeroVisit> {
       const width = [74, 58, 44][i], speed = [200, 235, 270][i], need = 3;
       let at = 80 + Math.random() * 220, a = 0, hit = 0, end = false, way = 1;
       const nd = h('div', { class: 'nd' }), ring = h('div', { class: 'ring' }, nd), pins = h('div', { class: 'pins' }, h('i'), h('i'), h('i')), msg = h('p', null, t('cbank.walk.dialNote')), stop = h('button', { type: 'button', class: 'cbk-btn main' }, t('cbank.walk.dialStop')), quit = h('button', { type: 'button', class: 'cbk-btn' }, t('cbank.walk.stop'));
-      const box = h('div', { class: 'cbk-pan cbk-dial' }, h('h3', null, t('cbank.walk.safe', { n: i + 1 })), h('div', { class: 'row' }, ring, h('div', null, msg, pins, stop, quit)));
+      const box = h('div', { class: 'cbk-pan cbk-dial' }, h('h3', null, `${t('cbank.walk.safe', { n: i + 1 })}　${t('cbank.walk.tagSafe', { n: upTo(i) - got })}`), h('div', { class: 'row' }, ring, h('div', null, msg, pins, stop, quit)));
       const paintRing = () => { ring.style.background = `conic-gradient(from ${at}deg,#e8b84a 0 ${width}deg,#39424f ${width}deg 360deg)`; };
       paintRing(); stage.append(box);
       const off = clock.onFrame((ms) => { a = (a + (ms / 1000) * speed * way + 360) % 360; nd.style.transform = `rotate(${a}deg)`; if ((over || env.dead()) && !end) finish(false); });
@@ -207,7 +209,7 @@ export async function heroWalk(env: WalkEnv): Promise<HeroVisit> {
     if (left <= WARN && Math.ceil(left) !== lastTick && left > 0) { lastTick = Math.ceil(left); se('tick', 0.7); if (lastTick === WARN) say(t('cbank.walk.warn', { n: WARN }), 4000); }
     if (left <= 0 && !over) { over = true; forced = true; busy = true; env.closePanel(); finishWait(); return; }
     // 印：物の上に出す
-    spots.forEach((s, i) => { const e = marks.children[i] as HTMLElement, on = s.on?.() ?? true; e.hidden = !on || busy || !!s.plain; const v = st.view; e.style.transform = `translate(${(s.x - v.x) * v.z}px,${Math.max(66, (s.y - 150 - v.y) * v.z)}px)`; e.classList.toggle('near', s === near); });
+    spots.forEach((s, i) => { const e = marks.children[i] as HTMLElement, on = s.on?.() ?? true; e.hidden = !on || busy; const v = st.view; e.style.transform = `translate(${(s.x - v.x) * v.z}px,${Math.max(66, (s.y - (s.up ?? 150) - v.y) * v.z)}px)`; e.classList.toggle('near', s === near); });
     ui.classList.toggle('busy', busy);
     if (busy) { go.hidden = true; return; }
     const d = dir();

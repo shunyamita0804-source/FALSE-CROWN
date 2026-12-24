@@ -47,6 +47,9 @@
 .pks-plate .n { display: flex; justify-content: center; align-items: center; gap: 5px; font-size: 12px; }
 .pks-plate .c { font-size: 15px; font-weight: 700; color: #ffd873; }
 .pks-plate i, .pks-plate em { font-style: normal; font-size: 10.5px; line-height: 15px; padding: 0 5px; border-radius: 7px; background: #f3ead2; color: #241d18; }
+/* 名札を押すと賭け方の記録が開く、という印 */
+.pks-plate .c u { margin-left: 6px; padding: 0 5px; border: 1px solid rgba(216,178,90,.6); border-radius: 7px; text-decoration: none; font-size: 10.5px; font-weight: 400; line-height: 14px; vertical-align: 2px; color: #f3ead2; }
+.pks-boxin .recdeal { display: flex; gap: .8em; justify-content: center; margin: 0 0 .5em; } .pks-boxin .recdeal p { margin: 0; padding: .3em .9em; border-radius: .5em; background: #1d4a3c; border: 1px solid #5fa98a; } .pks-boxin .recdeal small { display: block; color: #a9dcc6; font-size: .8em; }
 .pks-plate em { background: #5fa98a; color: #06231a; }
 .pks-plate.left { left: calc(12px + var(--sl)); top: 222px; }
 .pks-plate.right { right: calc(12px + var(--sr)); top: 222px; }
