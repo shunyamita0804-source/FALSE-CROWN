@@ -464,7 +464,7 @@ html[data-ui-assets~="background/prison_result"] .match.prison { background: #05
 .fx-pop { position: absolute; left: 50%; top: 16%; transform: translateX(-50%); z-index: 30; opacity: 0; pointer-events: none; transition: opacity 260ms ease; }
 .fx-pop.show { opacity: 1; }
 /* 結果などの全画面の場面が開いたら、前の段の帯は重ねない（最終結果の顔の上に「ラウンド3／3」が残っていた） */
-#ui:has(.aby-round, .aby-final, .rks-in, .gm) > .fx-pop { visibility: hidden; }
+#ui:has(.aby-round, .aby-final, .rks-in, .gm, .px-bs) > .fx-pop { visibility: hidden; }
 /* 選ぶ窓・確かめる窓が開いたら、題やボタンに重ねない（「手掛かりを発見」が「やめる」に重なっていた、12-25） */
 #ui:has(.layer.open > .panel.dialog, .layer.open .book) > .fx-pop { visibility: hidden; }
 .fx-pop .fx-text.below { font-size: 22px; letter-spacing: 0.12em; background: rgba(6,8,18,0.82); padding: 2px 18px; border-radius: 16px; }

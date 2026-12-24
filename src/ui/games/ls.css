@@ -982,3 +982,6 @@ body:has(.dlg-screen, .ls-pane, .ls-board, .ls-dead) .ls-minimap { display: none
 .ls-rank li > b { flex: none; white-space: nowrap; }
 .ls-rank li > span:last-child { font-size: 18px; line-height: 1.2; text-wrap: balance; }
 .ls-rank li { min-height: 58px; box-sizing: border-box; }
+/* 説明が長い物は、絵を縮めて赤いボタンを枠の中に収める（上着の「着る」が下の説明に重なっていた、12-25） */
+.ls-bagv-detail > .ls-bagv-big { flex: 0 1 auto; min-height: 64px; }
+.ls-bagv-detail > :not(.ls-bagv-big) { flex-shrink: 0; }
