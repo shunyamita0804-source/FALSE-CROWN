@@ -80,6 +80,9 @@
 .fort-bubble { position: absolute; z-index: 20; display: flex; gap: 12px; align-items: center; max-width: 600px; min-height: 72px; text-wrap: balance; padding: 6px 24px 6px 8px; border-radius: 40px; background: #fbf6e8; color: #221d2c; border: 3px solid var(--pc); box-shadow: 0 8px 22px rgba(0, 0, 0, .55); opacity: 0; transform: translateY(12px); transition: .22s; pointer-events: none; right: calc(var(--safe-right) + 330px); top: calc(var(--safe-top) + 14px); }
 .fort-bubble.on { opacity: 1; transform: none; }
 .fort-bubble .face { width: 64px; height: 64px; }
+.fort-bubble:has(.fort-nx) { padding-right: 48px; }
+.fort-nx { position: absolute; right: 20px; bottom: 20px; font-size: 18px; font-style: normal; line-height: 1; color: #a8842e; animation: fortnx .7s infinite alternate; }
+@keyframes fortnx { to { transform: translateY(4px); } }
 .fort-bubble small { display: block; font-size: 24px; line-height: 1.1; color: #6a5a3a; }
 .fort-bubble b { font-size: 27px; line-height: 1.25; }
 .fort.playing .fort-bubble { top: auto; bottom: 376px; right: auto; left: calc(var(--safe-left) + 40px); }

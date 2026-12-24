@@ -196,8 +196,7 @@ export function hbPart(host: Host): Part<HbView> {
     static_();
     await q.play(big, [{ opacity: 0, transform: 'translateX(-50%) scale(1.8)' }, { opacity: 1, transform: 'translateX(-50%) scale(1)' }], 360);
     if (w !== null) burst(q, show, 740, 520, { n: 22, r: 320 });
-    if (w === 0) host.say(1, 'hb.lost'); else if (w === 1) host.say(1, 'hb.won');
-    await q.wait(2300);
+    if (w === null) await q.wait(2300); else await host.tell(q, 1, w === 0 ? 'hb.lost' : 'hb.won');
     await q.play(show, [{ opacity: 1 }, { opacity: 0 }], 240);
     clear(show);
     await host.ready();

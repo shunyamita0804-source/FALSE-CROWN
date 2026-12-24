@@ -29,6 +29,8 @@
 .fn-say::before { content: ''; position: absolute; top: -12px; border: 7px solid transparent; border-bottom-color: rgba(250, 244, 228, 0.97); }
 .fn-say.l { left: 24px; } .fn-say.l::before { left: 26px; }
 .fn-say.r { right: 88px; } .fn-say.r::before { right: 20px; }
+.fn-nx { display: inline-block; margin-left: 10px; font-size: 18px; font-style: normal; color: #a8842e; animation: fnnx .7s infinite alternate; }
+@keyframes fnnx { to { transform: translateY(4px); } }
 .fn-say.on { opacity: 1; transform: none; }
 .won .fn-say { max-width: 440px; } .won .fn-say.r { max-width: 380px; } /* 勝者の場面の題（中央 510〜970px）にかからない幅 */
 /* 絵の板のボタン */

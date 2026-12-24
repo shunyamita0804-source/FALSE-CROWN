@@ -235,9 +235,9 @@ export class PkStage {
       setTimeout(tick, Math.min(50, ms));
     });
   }
-  /** 見せ場の台詞・知らせ：押すまで待つ（▼ を出す）。早送りを選んだ後と、確認の台本が __pksAuto を付けた時だけ、ms 後に自動で進む */
+  /** 見せ場の台詞・知らせ：押すまで待つ（▼ を出す）。早送りを選んだ後と、確認の台本が __fcReadAuto を付けた時だけ、ms 後に自動で進む */
   private async read(ms: number, on: Element): Promise<void> {
-    const auto = this.host.state().fast || !!(window as unknown as { __pksAuto?: boolean }).__pksAuto;
+    const auto = this.host.state().fast || !!(window as unknown as { __fcReadAuto?: boolean }).__fcReadAuto;
     if (auto) return this.sleep(ms);
     this.rush = false;
     const nx = h('i', { class: 'pks-nx' }, '▼'); on.append(nx);
