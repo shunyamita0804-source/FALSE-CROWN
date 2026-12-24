@@ -9,6 +9,7 @@ import lineTable from '../data/voice_lines.json';
 import hitokotoTable from '../data/hitokoto.json';
 import { isFullVoice } from './voiceScope';
 import { isTagHk } from './hkTag';
+import { fitHitokoto, type HkAsk, type HkClip } from './hkFit';
 
 export { isTagHk };
 import { saysCurrentName } from '../data/characters';
@@ -140,20 +141,6 @@ function templates(charId: string, c: CharLines): [RegExp, LineClip, string][] {
   return t;
 }
 
-/** 台詞に声が無い時に、表情に合わせて頭に鳴らす短い声。同じ人の同じ声は続けない */
-export function playExprVoice(charId: string, expr: string | undefined, now = performance.now()): boolean {
-  const c = LINE_CHARS[charId];
-  if (!c) return false;
-  const clip = clipUrl(c, c.expr?.[expr ?? 'normal'] ?? c.expr?.normal);
-  if (!clip) return false;
-  const k = `${charId}:expr:${expr}`;
-  if (now - (last.get(k) ?? -1e9) < REPEAT_GAP || now - lastAny < MIN_GAP) return false;
-  last.set(k, now);
-  lastAny = now;
-  Sound.voice(clip.url, clip.gain, { duck: true });
-  return true;
-}
-
 /** 台詞ごとの声を、その文で鳴らす（会話のあいさつなど）。鳴らしたら true。同じ文は続けない */
 export function playLineVoice(charId: string, src: string | undefined, now = performance.now(), o: PlayOpts = {}): boolean {
   const clip = lineClip(charId, src, o.any);
@@ -198,6 +185,9 @@ const hkUrl = (charId: string, clip: LineClip | undefined): { url: string; gain:
 let heroGender: 'm' | 'f' | undefined;
 export const setVoiceHero = (g: 'm' | 'f' | undefined): void => { heroGender = g; };
 const hkRe = new Map<string, RegExp>();
+/** 今の場面に合う言い方か（「今日もいい試合だったな」を初日や競技の前に言わない。npc/hkTimely.ts）。会話を開く時に入れ、閉じたら外す */
+let timely: ((text: string) => boolean) | null = null;
+export const setVoiceTimely = (fn: ((text: string) => boolean) | null): void => { timely = fn; };
 
 
 /** 録ってある一言の候補（鍵の頭ごと。主人公の性別で出し分ける行は gender で絞る） */
@@ -208,7 +198,7 @@ export function hitokotoCandidates(charId: string, prefix: string, gender?: 'm' 
   if (!re) { re = new RegExp(`^${prefix}\\d*$`); hkRe.set(prefix, re); }
   const c = LINE_CHARS[charId];
   return Object.entries(all)
-    .filter(([k, e]) => re!.test(k) && !e.off && (!e.g || e.g === (gender ?? heroGender)) && (!tagOnly || isTagHk(e.t)) && (!recorded || !!hkUrl(charId, c?.hitokoto?.[k])))
+    .filter(([k, e]) => re!.test(k) && !e.off && (!e.g || e.g === (gender ?? heroGender)) && (!tagOnly || isTagHk(e.t)) && (!timely || timely(e.t)) && (!recorded || !!hkUrl(charId, c?.hitokoto?.[k])))
     .map(([k, e]) => ({ code: k, text: e.t }));
 }
 
@@ -240,3 +230,55 @@ export function playHitokoto(charId: string, prefixes: string[], gender?: 'm' | 
   Sound.voice(p.url, p.gain, { duck: !!o.duck });
   return p.text;
 }
+
+// ---------------- 台詞の文に合う一言（2026-12-24） ----------------
+
+/** voice.json の汎用の声を、一言集と同じ並びの鍵で候補に混ぜる（同じ人の同じ意味の声） */
+const CAT_AS: Partial<Record<VoiceCategory | ExtraVoice, string>> = {
+  accept: 'ans_accept', refuse: 'ans_refuse', thanks: 'ans_thanks', understand: 'ans_learn', happy: 'ans_glad', disappointed: 'ans_down',
+  surprise: 'emo_surprise', thinking: 'emo_think', callout: 'call_n',
+};
+/** 段に合わない言い方（恋人だけの言い方・仲良しだけの言い方）を外す */
+const tierOk = (code: string, tier: HkAsk['tier']): boolean => (/_l\d*$/.test(code) ? tier === 'l' : /_c\d*$/.test(code) ? tier === 'l' || tier === 'c' : true);
+/** その人の、台詞の頭に使える録音済みの声（一言集と汎用の声） */
+export function fitClips(charId: string, tier: HkAsk['tier'] = 'n', gender?: 'm' | 'f'): (HkClip & { url: string; gain: number })[] {
+  const c = LINE_CHARS[charId];
+  const out: (HkClip & { url: string; gain: number })[] = [];
+  for (const [code, e] of Object.entries(HK[charId] ?? {})) {
+    if (e.off || (timely && !timely(e.t)) || (e.g && e.g !== (gender ?? heroGender)) || !tierOk(code, tier)) continue;
+    const u = hkUrl(charId, c?.hitokoto?.[code]);
+    if (u) out.push({ code, text: e.t, ...u });
+  }
+  for (const [cat, pre] of Object.entries(CAT_AS)) {
+    const v = voiceClip(charId, cat as VoiceCategory);
+    if (v) out.push({ code: `${pre}9${cat}`, text: v.text, url: v.url, gain: v.gain });
+  }
+  return out;
+}
+
+/**
+ * 画面の台詞に合う一言だけを選んで、台詞の頭に鳴らす（選び方は audio/hkFit.ts）。鳴らした声の文を返す。合う声が無ければ鳴らさず null。
+ * text は差し込み前の元の文（sourceOf）でも、表示した文でもよい
+ */
+export function playFit(charId: string, ask: HkAsk & { gender?: 'm' | 'f' }, o: PlayOpts = {}, now = performance.now()): string | null {
+  if (!o.force && now - lastAny < MIN_GAP) return null;
+  const clips = fitClips(charId, ask.tier, ask.gender);
+  const fit = fitHitokoto(ask, clips);
+  if (!fit) return null;
+  // 同じ声の連発を避ける（ほかに合う声があれば、そちらへ）
+  const age = (code: string) => now - (last.get(`${charId}:fit:${code}`) ?? -1e9);
+  const fresh = fit.codes.filter((x) => age(x) >= REPEAT_GAP);
+  if (!fresh.length && !o.force) return null;
+  const from = fresh.length ? fresh : fit.codes;
+  const prev = lastHk.get(`${charId}:fit`);
+  const pool = from.length > 1 ? from.filter((x) => x !== prev) : from;
+  const code = pool[Math.floor(Math.random() * pool.length) % pool.length];
+  const clip = clips.find((x) => x.code === code)!;
+  last.set(`${charId}:fit:${code}`, now);
+  lastHk.set(`${charId}:fit`, code);
+  lastAny = now;
+  Sound.voice(clip.url, clip.gain, { duck: true });
+  return clip.text;
+}
+/** 一言集の、その鍵の文（無ければ空） */
+export const clipText = (charId: string, code: string): string => HK[charId]?.[code]?.t ?? '';

@@ -1,0 +1,128 @@
+import { describe, expect, it, vi } from 'vitest';
+
+// 本物の音は鳴らさない。素材の一覧は public/assets/ の実際のファイル
+vi.mock('../src/audio/audio', () => ({ Sound: { voice: () => undefined, stopVoice: () => undefined, se: () => undefined, bgm: () => undefined } }));
+vi.mock('../src/assets/registry', async (orig) => {
+  const { readdirSync } = await import('node:fs');
+  const list = (readdirSync('public/assets', { recursive: true }) as string[]).map((p) => p.replace(/\\/g, '/'));
+  return { ...(await (orig as () => Promise<object>)().catch(() => ({}))), availableAssets: () => list };
+});
+import CBK_LINES from '../src/locales/ja/cbank_lines.json';
+import hk from '../src/data/hitokoto.json';
+import voiceLines from '../src/data/voice_lines.json';
+import { agrees, fitHitokoto, type HkAsk } from '../src/audio/hkFit';
+import { fitClips, playFit, resetVoiceHistory } from '../src/audio/voice';
+import { cbkVoiceKeys } from '../src/ui/games/cbanklines';
+import { hkTimelyText, type HkNow } from '../src/npc/hkTimely';
+import { hkTier } from '../src/npc/hitokotoTier';
+import type { GameState } from '../src/core/types';
+import type { CharId } from '../src/data/characters';
+
+// 12-24 本人「ボイスの一言とセリフの感じが合わない箇所をすべて洗い出して適切なものに」
+const H = (hk as unknown as { characters: Record<string, Record<string, { t: string; off?: boolean }>> }).characters;
+const VL = (voiceLines as unknown as { characters: Record<string, { hitokoto?: Record<string, unknown> }> }).characters;
+const heard = (id: string, ask: HkAsk): string[] => {
+  const cs = Object.entries(H[id]).filter(([k, e]) => !e.off && VL[id]?.hitokoto?.[k]).map(([code, e]) => ({ code, text: e.t }));
+  return (fitHitokoto(ask, cs)?.codes ?? []).map((c) => H[id][c].t);
+};
+const COCO = 'npc_03_kurose', MIKE = 'npc_06_kiryu', DANNY = 'npc_07_tachibana', EMILY = 'npc_09_asahina', YULIA = 'npc_16_yulia', KANZAKI = 'npc_02_kanzaki';
+
+describe('台詞の文に合う一言だけを選ぶ', () => {
+  it('出だしが同じ言葉なら、その声', () => {
+    expect(heard(MIKE, { text: 'おう、またな。', reply: true })).toEqual(['おう。']);
+    expect(heard(COCO, { text: 'えへへ、そうかも。', reply: true })).toEqual(['えへへ。']);
+  });
+  it('普通の話に「ここだけの話」「実は」を付けない。内緒の話には付ける', () => {
+    for (const id of [COCO, MIKE, DANNY, EMILY, YULIA, KANZAKI]) for (const x of heard(id, { text: 'おなか、空いてきたな。朝から何も食べてないんだ。', first: true, toHero: true })) expect(x, id).not.toMatch(/ここだけ|実は|内緒|だけ/);
+    expect(heard(COCO, { text: 'これ、内緒の話なんですけど。昨日、廊下で見たんです。', first: true, toHero: true, tier: 'c' }).length).toBeGreaterThan(0);
+  });
+  it('話の途中の台詞に、呼びかけの声を付けない', () => {
+    expect(heard(MIKE, { text: '昨日の夜、全然眠れなかったんだよな。', reply: true })).toEqual([]);
+  });
+  it('泣き顔・照れ顔が「うん。」に落ちない', () => {
+    for (const id of Object.keys(VL)) if (H[id]) for (const expr of ['cry', 'blush', 'sp_shy', 'resolve', 'laugh']) {
+      expect(heard(id, { text: '最後まで、残りたかったな。', expr, reply: true }), `${id} ${expr}`).not.toContain('うん。');
+    }
+  });
+  it('断る台詞に、引き受ける声を付けない。逆も', () => {
+    for (const id of Object.keys(VL)) if (H[id]) {
+      for (const x of heard(id, { text: 'やめておくよ。今は組めない。', reply: true })) expect(x, id).not.toMatch(/^(うん|いいよ|任せ|乗った|よし|おう|はい)/);
+      for (const x of heard(id, { text: '乗った。明日は一緒に行こう。', reply: true })) expect(x, id).not.toMatch(/断|ごめん|無理|やめ|パス/);
+    }
+  });
+  it('お礼・断りの台詞には、出だしの言葉が違う人でも、同じ返事の声が鳴る', () => {
+    const none: string[] = [];
+    // セリーヌの断りの声は「いらないってば」「や〜だ」だけで、ふつうの断りには強すぎるので鳴らさない
+    for (const id of Object.keys(VL)) if (H[id] && Object.keys(VL[id].hitokoto ?? {}).length) for (const text of ['ありがとう、助かったよ。', 'やめておくよ。今は組めない。', 'ごめん、今回はパス。', 'いや、やめておく。']) {
+      if (!heard(id, { text, reply: true }).length && !(id === 'npc_19_celine' && !/^ありがとう/.test(text))) none.push(`${id} ${text}`);
+    }
+    expect(none).toEqual([]);
+  });
+  it('「いいよ、別に」に「乗る」を付けない', () => {
+    expect(heard(YULIA, { text: 'いいよ、別に。', reply: true }).join()).not.toContain('乗る');
+  });
+  it('静かに始まる台詞・問い返しに、叫び声を付けない', () => {
+    expect(heard(DANNY, { text: 'え、直したの？ すごいじゃん。', reply: true })).not.toContain('ええーっ！');
+    expect(heard(EMILY, { text: '……ありがとう。もう大丈夫。', reply: true }).join()).not.toMatch(/[！!]/);
+  });
+  it('主人公に向けた台詞と分からない時は「お前」「キミ」の声を使わない', () => {
+    for (const id of Object.keys(VL)) if (H[id]) for (const x of heard(id, { text: '実は、昨日のうちに鍵を見つけていたんだ。', first: true, toHero: false, tier: 'l' })) expect(x, id).not.toMatch(/お前|キミ|君|あなた|相棒/);
+  });
+  it('動作の書き方・記号だけの行には鳴らさない', () => {
+    expect(heard(COCO, { text: '（館の中を見回している。）', first: true })).toEqual([]);
+    expect(heard(COCO, { text: '…………。', reply: true })).toEqual([]);
+  });
+  it('鳴らす時も、録ってある声だけから選ぶ', () => {
+    resetVoiceHistory();
+    const x = playFit(MIKE, { text: 'おう、またな。', reply: true }, { force: true }, 1e6);
+    expect(x).toBe('おう。');
+    expect(fitClips(MIKE).every((c) => !c.code.startsWith('cue_') || VL[MIKE].hitokoto?.[c.code])).toBe(true);
+  });
+});
+
+describe('クラウン・バンクの声と台詞', () => {
+  it('打ち消す台詞の頭に「うん」「ええ」を重ねない・同じ言葉を二度言わない', () => {
+    expect(agrees('ええ。', '……いえ、何でもありません。')).toBe(false);
+    expect(agrees('うん。', 'なんでみんな、モニカのこと見てるの？')).toBe(false);
+    expect(agrees('……顔に書いてあるわよ。', '今の子、顔に書いてあったわよ。')).toBe(false);
+    expect(agrees('うん。', 'その人は大丈夫だと思いますよ。')).toBe(true);
+  });
+  it('全部の台詞で、外した後に残る声が台詞の出だしと食い違わない', () => {
+    const bad: string[] = [];
+    for (const [id, sc] of Object.entries(CBK_LINES as unknown as Record<string, Record<string, string[]>>)) {
+      if (id.startsWith('_') || !VL[id]) continue;
+      for (const [k, ls] of Object.entries(sc)) for (const t of ls) for (const key of cbkVoiceKeys(id as CharId, k)) {
+        const c = H[id][key]?.t ?? '';
+        if (agrees(c, t) && /^[…「]*(いえ|いや、|別に|べつに)/.test(t) && /^(うん|ええ|ああ|おう|はい|あ、はい)/.test(c)) bad.push(`${id} ${k} ${c}＋${t}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+});
+
+describe('あいさつの声が、今の出来事に合う', () => {
+  const now: HkNow = { day: 3, m: 20 * 60, played: true, heroLow: false, lost: false, others: false };
+  it('初日・競技の前・奈落棟では、試合をほめない', () => {
+    expect(hkTimelyText('今日もいい試合だったな。', now)).toBe(true);
+    expect(hkTimelyText('今日もいい試合だったな。', { ...now, day: 1 })).toBe(false);
+    expect(hkTimelyText('今日もいい試合だったな。', { ...now, played: false })).toBe(false);
+    expect(hkTimelyText('今日もいい試合だったな。', { ...now, heroLow: true })).toBe(false);
+  });
+  it('大勢いる所で「ひとり？」と言わない・朝遅くに「早いですね」と言わない', () => {
+    expect(hkTimelyText('あれ、ひとり？', { ...now, others: true })).toBe(false);
+    expect(hkTimelyText('おはようございます。早いですね。', { ...now, m: 590 })).toBe(false);
+    expect(hkTimelyText('おはようございます。早いですね。', { ...now, m: 420 })).toBe(true);
+  });
+  it('どんな時でも、全員にあいさつの声が1つは残る', () => {
+    const cases: HkNow[] = [1, 3].flatMap((day) => [true, false].flatMap((played) => [true, false].flatMap((heroLow) => [true, false].map((others) => ({ day, m: 0, played, heroLow, lost: others, others })))));
+    const miss: string[] = [];
+    for (const [id, h] of Object.entries(H)) for (const [slot, m] of [['morning', 590], ['day', 900], ['night', 1300], ['sleep', 1370]] as const) for (const c of cases) {
+      const keys = Object.entries(h).filter(([k, e]) => !e.off && (k.startsWith(`greet_${slot}_n`) || (slot === 'sleep' && k.startsWith('greet_night_n'))));
+      if (!keys.some(([, e]) => hkTimelyText(e.t, { ...c, m }))) miss.push(`${id} ${slot} DAY${c.day} ${c.heroLow ? '奈落' : ''}`);
+    }
+    expect([...new Set(miss)]).toEqual([]);
+  });
+  it('大会に出ていない人が話しても止まらない（関係の値が無い）', () => {
+    expect(hkTier({ actors: {}, flags: {}, friend: {} } as unknown as GameState, 'npc_19_celine')).toBe('n');
+  });
+});

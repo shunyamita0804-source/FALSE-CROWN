@@ -13,8 +13,9 @@ import { announceUnlocks, friendMeter } from './friendui';
 import { answerQuestion, nextQuestion, skipQuestion } from '../core/chatq';
 import { clockMinutes } from '../core/clock';
 import { jumpVoiceTo, voiceReached } from './voiceParts';
-import { categoryForLine, hitokotoCandidates, lineClip, playHitokoto, playLineVoice, playVoice, setVoiceHero, stopVoice, voiceClip, type PlayOpts } from '../audio/voice';
-import { hkEmo, hkGreet, hkSlot } from '../npc/hitokotoTier';
+import { categoryForLine, hitokotoCandidates, lineClip, playFit, playHitokoto, playLineVoice, playVoice, setVoiceHero, setVoiceTimely, sourceOf, stopVoice, voiceClip, type PlayOpts } from '../audio/voice';
+import { hkGreet, hkSlot, hkTier } from '../npc/hitokotoTier';
+import { hkTimely } from '../npc/hkTimely';
 import { medalIssued, promiseRescue, promised } from '../core/rescue';
 import { G, eatMeal } from '../app/game';
 import { acceptsMeal, canHaveMeal, mealState } from '../app/meal';
@@ -244,6 +245,13 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     }, 400);
     holdForTalk(npc, true);
     setVoiceHero(s.hero.gender);
+    setVoiceTimely(hkTimely(s, npc));
+    /**
+     * 字幕を変えずに、その台詞に合う一言だけを頭に鳴らす（選び方は audio/hkFit.ts。合う声が無ければ鳴らさない。2026-12-24）。
+     * opening＝相手から話し始めた台詞（「あのさ」などの切り出しを使ってよい）。返事の時は false
+     */
+    const sayFit = (str: string, expr: string | undefined, opening: boolean): boolean =>
+      getLang() === 'ja' && !!playFit(npc, { text: sourceOf(str) ?? str, expr, first: opening, reply: !opening, toHero: true, tier: hkTier(s, npc), gender: s.hero.gender }, FORCE);
     /** 相手から近づいて話しかけてきた（生活中）：最初に「ねぇねぇ」などの呼びかけ。声が届くまでは文字だけ（2026-11-30 本人の依頼） */
     const approached = opts.event?.type === 'approach' && !opts.pair && !opts.spoke;
     let calling = false;
@@ -276,7 +284,9 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         //（2026-12-05 本人「リビングで話しかけても一言目のボイスが出ない」。2 回目以降は字幕だけだった）
         const again = key === 'greetAgain' && !opts.event;
         const cat = again ? 'hello' : categoryForLine(key, { hour: Math.floor(clockMinutes(s) / 60), heroStarted: !opts.event });
-        if (!playVoice(npc, cat, undefined, vo)) stopVoice();
+        // 返事の台詞は、文に合う声だけ（前は種類だけで選び、対案の台詞に「少し、考えさせてください」、お金を渡す台詞に「ありがとうございます」が鳴っていた。2026-12-24）
+        if (getLang() === 'ja' && key !== 'greeting' && !again) { if (!sayFit(shown, expr ?? EXPR[key], false)) stopVoice(); }
+        else if (!playVoice(npc, cat, undefined, vo)) stopVoice();
         // 最初のあいさつは、字幕を鳴っている声の文にそろえる（字幕と声が別の文だった。2026-12-03）
         else if ((key === 'greeting' || again) && cat && getLang() === 'ja') { const c = voiceClip(npc, cat); if (c) text.textContent = c.text; }
       }
@@ -287,7 +297,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
      */
     const hkOpen = (key: LineKey): boolean => {
       if (opts.event || getLang() !== 'ja') return false;
-      const keys = key === 'greeting' ? hkGreet(s, npc) : key === 'greetAgain' ? hkSlot(s, npc, 'open') : key === 'greetWary' ? ['greet_wary'] : null;
+      const keys = key === 'greeting' ? hkGreet(s, npc) : key === 'greetAgain' ? hkSlot(s, npc, 'open') : key === 'greetWary' ? ['greet_wary'] : key === 'exit' && !inMatch ? hkSlot(s, npc, 'bye') : null;
       const hk = keys ? playHitokoto(npc, keys, s.hero.gender, undefined, FORCE) : null;
       if (!hk) return false;
       text.textContent = hk;
@@ -441,6 +451,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       // 会話の中で相手から聞いた情報は、画面で読んだので既読にする（お知らせの未読を増やさない）
       for (const n of notices(s)) if (!noticesBefore.has(n.id) && n.from === npc && n.kind === 'info') n.read = true;
       clearInterval(timer);
+      setVoiceTimely(null);
       holdForTalk(npc, false);
       if (bgmChanged && bgmBefore) Sound.bgm(bgmBefore, 1800);
       document.body.classList.remove('talking');
@@ -1461,7 +1472,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     /** 出来事の後の最初の一言。台詞の録音は無いので、気持ちの声（一言集）だけ鳴らす。字幕は変えない */
     const sayAfter = (af: { text: string; expr: string }) => {
       void raw(fillLine(af.text), af.expr);
-      if (getLang() === 'ja' && !playLineVoice(npc, af.text, undefined, FORCE)) playHitokoto(npc, hkEmo(af.expr), s.hero.gender, undefined, FORCE);
+      if (getLang() === 'ja' && !playLineVoice(npc, af.text, undefined, FORCE)) sayFit(af.text, af.expr, true);
     };
     G.heroBusy = true;
     hold();
@@ -1487,7 +1498,11 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         const ok = `ptOpen:${s.day}:${npc}`, n = Number(s.flags[ok] ?? 0);
         s.flags[ok] = n + 1;
         const wary = r0.wary > 60 || r0.hostility > 40;
-        if (!(n % 2 === 1 && !wary && closeSay('again'))) raw(tn('pt.open', npc, { _pick: s.day + (isClose(s, npc) ? Math.floor(n / 2) : n) }), greetFace(npc));
+        if (!(n % 2 === 1 && !wary && closeSay('again'))) {
+          const open = tn('pt.open', npc, { _pick: s.day + (isClose(s, npc) ? Math.floor(n / 2) : n) });
+          void raw(open, greetFace(npc));
+          sayFit(open, greetFace(npc), true);
+        }
       }
     } else {
       // 競技の会場は、競技に合ったあいさつを先に（ラスト・サバイバルで生活棟の「さっきぶり」が出ていた、2026-12-14 本人の指摘）
@@ -1495,7 +1510,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       // 出来事の後の最初の一言：あいさつの代わりに 1 文だけ。あとは普通に戻る（2026-12-23 本人。core/afterline.ts）
       const af = !hg && !inMatch && !strat && !opts.spoke && !opts.afterEvent && !opts.event?.proposal ? takeAfter(s, npc) : null;
       if (af) sayAfter(af);
-      else if (hg) raw(hg.text, hg.expr ?? 'normal');
+      else if (hg) { void raw(hg.text, hg.expr ?? 'normal'); sayFit(hg.text, hg.expr, true); }
       else {
         // 朝、その日に初めて話しかけた時は朝のあいさつ（core/morning.ts）
         const wary = r0.wary > 60 || r0.hostility > 40;
@@ -1510,7 +1525,8 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
           raw(jf.text, jf.e);
           // 職業を踏まえた一言は録音が無い：あいさつの一言（時間帯と段に合う声）を鳴らすが、字幕は職業の一言の1行だけ（2026-12-17 本人
           //「どうもとかはなくして、下の一文だけ。どうもって言うんだけど、下の1行が出てる方が良い」。12-12 の #409 から上にあいさつの行が出ていた）
-          if (getLang() === 'ja' && !opts.event) playHitokoto(npc, wary ? ['greet_wary'] : hkGreet(s, npc), s.hero.gender, undefined, FORCE);
+          // その一言に合う声があれば、そちらを先に（2026-12-24）
+          if (getLang() === 'ja' && !opts.event && !sayFit(jf.text, jf.e, true)) playHitokoto(npc, wary ? ['greet_wary'] : hkGreet(s, npc), s.hero.gender, undefined, FORCE);
         }
         else if (!inMatch && !wary && closeSay(slot)) { if (!talkedToday) s.flags[`greet:${s.day}:${npc}`] = nowM; }
         else if (gm) {
@@ -1581,7 +1597,9 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         let bye = cl?.text ?? say(s, npc, 'exit');
         // 録音が無ければ、一言集の別れ際（段ごと）を鳴らし、頭の上の一言もそれにそろえる（2026-12-11）
         if (!playLineVoice(npc, cl?.src ?? (getLang() === 'ja' ? bye : undefined), undefined, ANY) && getLang() === 'ja') {
+          setVoiceTimely(hkTimely(s, npc));
           const hk = playHitokoto(npc, hkSlot(s, npc, 'bye'), s.hero.gender);
+          setVoiceTimely(null);
           if (hk) bye = hk;
         }
         A.bubble = { text: bye, until: s.simTime + 3200 };
@@ -1637,7 +1655,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         if (!mood || beatQ.length || beatRun) return follow(str, expr);
         text.textContent = str;
         setBust(portrait, npc, expr);
-        if (getLang() === 'ja') playHitokoto(npc, hkEmo('sad'), s.hero.gender, undefined, FORCE);
+        sayFit(str, 'sad', true);
       } };
     };
     if (bcc) void cheerTalk(npc, openApi(false)).then(() => !closed && buildMenu());
