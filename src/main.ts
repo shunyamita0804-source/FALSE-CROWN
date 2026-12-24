@@ -189,7 +189,7 @@ installRenderGate(game, {
     // 縦向きの「横向きに」の案内の間も館内は見えない（2026-12-07）
     if (portraitHold()) return 'opaque';
     // インサイトの全画面のチャットも館内を覆い切る（2026-12-07 本人の実機「全画面にしたら落ちる」）
-    if (document.querySelector('#ui > .layer.open.overlay.solid, #ui > .layer.open.match, .cin-chat-full')) return 'opaque';
+    if (document.querySelector('#ui > .layer.open.overlay.solid, #ui > .layer-ghost, #ui > .layer.open.match, .cin-chat-full')) return 'opaque';
     return anyModal() ? 'dim' : 'none';
   },
 });
