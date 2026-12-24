@@ -1,4 +1,5 @@
 import { t as tt } from '../../../i18n/i18n';
+import { assetUrl } from '../../../assets/registry';
 import { splitSentences } from '../../../core/sentences';
 import * as RL from '../../../matches/comp_rule';
 import { $, LIVE, alive, AU, FX, TB, U, WD, art, face, later, line, portrait, raf, rate, short } from './ctx';
@@ -123,9 +124,15 @@ export function initCore(): void {
     await U.sleep(ms);
     if (U.tk === k) e.classList.remove('on');
   };
-  U.big = async (html: any, ms = 1500) => {
+  /** 選ぶ札や知らせの帯に付ける絵。名前は ui/icons の sl_…、crown は社長の冠 */
+  U.icon = (n: string) => (n === 'crown' ? art('e_ceo') : n === 'back9' ? (assetUrl('ui/pk/back') ?? '') : (assetUrl(`ui/icons/sl_${n}`) ?? assetUrl(`ui/icons/${n}`) ?? art(n)));
+  U.ic = (n: string) => (n.startsWith('<') ? n : `<img src="${U.icon(n)}" alt="">`);
+  U.big = async (html: any, ms = 1500, o: { ic?: string; bad?: number } = {}) => {
     const e = $('#big');
-    e.innerHTML = `<div>${html}</div>`;
+    // 文字だけの知らせは、部屋の絵の上の金の帯に載せる
+    const plain = !/^\s*<div/.test(html);
+    e.style.setProperty('--bn', `url("${art(WD.show && WD.room !== 'recep' ? `m_${WD.room}` : 'r_meet')}")`);
+    e.innerHTML = plain ? `<div class="bn9 ${o.bad ? 'bad9' : ''}" ${o.ic ? `style="--ic:url('${U.icon(o.ic)}')"` : ''}><u></u>${html}</div>` : `<div>${html}</div>`;
     e.hidden = false;
     await new Promise((r: any) => {
       const t = later(end, ms);
@@ -267,8 +274,11 @@ export function initCore(): void {
     const s = document.createElement('b');
     s.className = `pm9 ${up ? 'up9g' : 'dn9g'}`;
     s.innerHTML = `<small>${tt(id === '#mc' ? 'comp.top.cash' : 'comp.top.gold')}</small>${up ? tt('comp.core.10', { n: d }) : tt('comp.core.11', { n: -d })}`;
-    const q = up ? a : { x: to.x - 40, y: to.y + 66 };
-    put(s, q.x, q.y - (up ? 34 : 0), [
+    // 減った時も、部屋の中では主人公の所に出す（部屋の名札に重ねない）
+    const here = WD.show && $('#big').hidden && $('#cast').hidden,
+      q = up ? a : here ? spot() : { x: to.x - 40, y: to.y + 66 };
+    // 2つ続けて動く時は、後の札を上に重ねず、1段上に出す
+    put(s, q.x, q.y - (up || here ? 34 : 0) - (wait ? 50 : 0), [
       { transform: 'translate(-50%,0) scale(.5)', opacity: 0 },
       { transform: 'translate(-50%,-14px) scale(1.15)', opacity: 1, offset: 0.18 },
       { transform: 'translate(-50%,-16px) scale(1)', opacity: 1, offset: 0.75 },

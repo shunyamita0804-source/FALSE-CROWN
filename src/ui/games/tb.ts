@@ -29,7 +29,7 @@ export function tbLineText(ui:MatchUi,l:TbLine):string {
   let cache=lineCache.get(ui.slot);if(!cache)lineCache.set(ui.slot,cache=new Map());
   const old=cache.get(l.id);if(old)return old;
   const vars={name:l.to?(l.to==='hero'?t('cin.me'):ui.name(l.to)):t('cin.me'),n:l.claim?.gems??0,bomb:t(l.claim?.bomb?'tb.have':'tb.none'),card:(l.index??0)+1,kind:kindName(l.kind??'unknown'),_seed:l.id,_st:l.game*4+l.round};
-  const key=l.type==='key'?(l.note==='fooled'||l.note==='knew'?`tb.after.${l.note}`:`tb.key.${l.note??'doubt'}`):l.type==='answer'?`tb.answer.${l.kind??'unknown'}`:l.type==='call'?(l.call==='openMe'&&l.index!==undefined?'tb.call.openMeAt':l.call==='warn'&&l.why==='side'?'tb.call.warnSide':`tb.call.${l.call}`):l.type==='declare'?(l.side==='saboteur'&&l.react!==undefined?'tb.declare.saboteurToo':`tb.declare.${l.side}`):`tb.say.${l.type}`;
+  const key=l.type==='key'?(l.note==='fooled'||l.note==='knew'||l.note==='held'?`tb.after.${l.note}`:`tb.key.${l.note??'doubt'}`):l.type==='answer'?`tb.answer.${l.kind??'unknown'}`:l.type==='call'?(l.call==='openMe'&&l.index!==undefined?'tb.call.openMeAt':l.call==='warn'&&l.why==='side'?'tb.call.warnSide':`tb.call.${l.call}`):l.type==='declare'?(l.who!=='hero'&&l.note==='counter'?'tb.declare.saboteurCounter':l.who!=='hero'&&l.note==='late'?'tb.declare.saboteurLate':l.side==='saboteur'&&l.react!==undefined?'tb.declare.saboteurToo':`tb.declare.${l.side}`):`tb.say.${l.type}`;
   const gender=l.to==='hero'?ui.state.hero.gender:l.to?NPC_BY_ID[l.to as NpcId]?.gender:undefined;
   const typed=getLang()==='ja'&&l.who==='npc_19_celine'&&gender?`${key}#subj${gender==='m'?'M':'F'}`:key;
   let text=l.who==='hero'?t(`${key}.hero`,vars):tn(typed,l.who,vars);
@@ -51,6 +51,12 @@ function sinceLastLine(v:TbView,ui:MatchUi):number {
   if(!e||e.n!==v.lines.length){e={n:v.lines.length,at:now};spokenAt.set(ui.slot,e);}
   return now-e.at;
 }
+const reactHeld=new WeakSet<object>();
+/** NPC が返事をしている間だけ時計を止める（主人公の返事の番は進む） */
+function holdReact(ui:MatchUi):void {
+  if(reactHeld.has(ui.slot))return;reactHeld.add(ui.slot);
+  tbHoldClock(ui,()=>{const left=(ui.slot.state as TbState).react?.left;const on=!!left?.length&&left[0]!=='hero';if(!on)reactHeld.delete(ui.slot);return on;});
+}
 /** NPC の手を1人ずつ、吹き出しを読める間をあけて出す（相談の雑談と、開封の手番の質問・回答・開封） */
 function npcStep(v:TbView,ui:MatchUi,L:Local):void {
   const since=sinceLastLine(v,ui);
@@ -62,7 +68,9 @@ function npcStep(v:TbView,ui:MatchUi,L:Local):void {
   const reacting=!!v.react;
   const who=v.phase==='cut'||reacting?TB.pending(s0)[0]:v.players.find(p=>p!=='hero'&&!s0.ready[p]);
   if(!who||who==='hero')return;
-  const key=`${v.stage}:${who}:${v.lines.length}:${Object.keys(s0.ready).length}`;if(L.scheduled===key)return;L.scheduled=key;
+  // 名乗りへの返事を1人ずつ聞いている間は、残り時間を減らさない（後ろの席の人が時間切れで黙った事になっていた。2026-12-25）
+  if(reacting)holdReact(ui);
+  const key=`${v.stage}:${who}:${v.lines.length}:${s0.react?.left.length??0}:${Object.keys(s0.ready).length}`;if(L.scheduled===key)return;L.scheduled=key;
   const answering=v.question?.answer===undefined&&v.question?.to===who;
   const base=reacting?Math.max(700,P.bubbleMinMs-since):v.phase==='consult'?(v.lines.some(l=>l.game===v.game&&l.round===v.round&&l.type==='call')?P.npcTalkMs:900)
     :answering?P.npcAnswerMs:v.turnAsks.length?P.npcFollowMs:['open','key'].includes(v.lines.at(-1)?.type??'')&&v.cutsInRound?P.npcAfterKeyMs:P.npcThinkMs;
@@ -249,7 +257,7 @@ function revealFx(frame:{active:boolean;owner?:CharId;index?:number;kind?:TbKind
 function claimBadge(claim:TbView['claims'][CharId]):HTMLElement {
   if(!claim)return h('span',{class:'tb-claim-badge empty'});
   // 爆弾は印だけ（あり＝赤い輪、なし＝斜線）。名前を削らないように短くする
-  return h('span',{class:'tb-claim-badge'},tbImage('tb_ic_gem','tb-claim-ic'),h('b',null,claim.gems),h('span',{class:`tb-bomb-mark ${claim.bomb?'yes':'no'}`},tbImage('tb_ic_bomb','tb-claim-ic')));
+  return h('span',{class:'tb-claim-badge'},h('i',null,t('tb.claim.tag')),tbImage('tb_ic_gem','tb-claim-ic'),h('b',null,claim.gems),h('span',{class:`tb-bomb-mark ${claim.bomb?'yes':'no'}`},tbImage('tb_ic_bomb','tb-claim-ic')));
 }
 /** 持ち主がその箱について最後に何と答えたか（嘘かもしれない、本人の言葉のまま） */
 function saidMark(v:TbView,p:CharId,index:number):HTMLElement|null {
@@ -333,7 +341,7 @@ export function renderTb(v:TbView,ui:MatchUi):{main:Child;side?:Child} {
   }else{
     side.append(h('h3',null,t(`tb.stage.${v.phase}`,{g:v.game+1,r:v.round+1})),h('p',null,t(v.phase==='cut'?(v.holder===me?'tb.choose':'tb.otherTurn'):'tb.stage.help',{name:ui.name(v.holder)})));
     if(v.phase==='consult'){const done=command(t('tb.consult.short'),()=>ui.submit({t:'ready'}),!!v.ready[me!]);done.setAttribute('aria-label',t('tb.consult.done'));side.append(done);}
-    if(['preference','role','layout','claim','result'].includes(v.phase))side.append(command(t('tb.panel.reopen'),()=>{L.modalClosed=false;ui.rerender();}));
+    if(['preference','role','layout','claim','result'].includes(v.phase))side.append(command(t(v.phase==='result'?'tb.panel.result':'tb.panel.reopen'),()=>{L.modalClosed=false;ui.rerender();}));
     // 名乗る（12-17）・呼びかけ（番号つきで自分の箱を勧められる）
     if(v.phase==='consult'||v.phase==='cut'){
       const free=!v.timeUp&&!v.react&&(!v.question||v.question.answer!==undefined);
@@ -368,7 +376,7 @@ export function renderTb(v:TbView,ui:MatchUi):{main:Child;side?:Child} {
   root.append(stage);
   const fit=()=>{
    if(!root.isConnected)return;const r=root.getBoundingClientRect();if(!r.width||!r.height)return;
-   const zoom=Math.max(1,Math.min(r.width/814,r.height/350));const q=tbLayout(r.width/zoom,r.height/zoom,v.hand.length||TB_CONF.approved.cards);stage.style.width=`${q.w}px`;stage.style.height=`${q.h}px`;stage.style.transform=`scale(${root.clientWidth/r.width*zoom})`;stage.style.left='0';stage.style.setProperty('--ch',`${Math.round(Math.min(230,q.h*.6))}px`);
+   const zoom=Math.max(1,Math.min(r.width/814,r.height/350));const q=tbLayout(r.width/zoom,r.height/zoom,v.hand.length||TB_CONF.approved.cards);stage.style.width=`${q.w}px`;stage.style.height=`${q.h}px`;stage.style.transform=`scale(${root.clientWidth/r.width*zoom})`;stage.style.left='0';const mid=stage.querySelector<HTMLElement>('.tb-center');if(mid)mid.style.left=`${Math.round((q.seats[0].x+q.seats[1].x)/2)}px`;stage.style.setProperty('--ch',`${Math.round(Math.min(230,q.h*.6))}px`);
    const carry=stage.querySelector<HTMLElement>('.tb-pass-carry');if(carry){const p=q.seats[seating.indexOf(carry.dataset.from as CharId)];if(p){carry.style.setProperty('--fx',`${Math.round(p.x-q.w*.46)}px`);carry.style.setProperty('--fy',`${Math.round((p.far?p.tray.y-8:p.tray.y+p.tray.h+9)-q.h/2)}px`);}}
    seats.forEach((seat,i)=>{const p=q.seats[i];if(!p)return;
     const hand=seat.querySelector<HTMLElement>('.tb-hand')!;hand.style.setProperty('--gap',`${q.gap}px`);hand.style.left=`${p.x}px`;hand.style.top=`${p.y}px`;hand.style.setProperty('--angle',`${p.angle}deg`);hand.style.transform=`translate(-50%,-50%) rotate(${p.angle}deg)`;
