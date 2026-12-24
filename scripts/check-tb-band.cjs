@@ -53,6 +53,9 @@ const folders=fs.readdirSync(dir).filter(f=>/^(hero_|npc_)/.test(f));
  await p.waitForFunction(()=>!window.__fcSlot.state.react,{},{timeout:30000});const t1=await p.evaluate(()=>window.__fcSlot.stageLeft);
  if(t0-t1>1000)fails.push(`返事の間に残り時間が ${t0-t1}ms 減った`);
  console.log('名乗り',JSON.stringify(await p.evaluate(()=>window.__fcSlot.state.lines.filter(l=>l.type==='declare').map(l=>[l.who,l.side,l.note]))),'残り',flow.left,t0,t1);await p.screenshot({path:path.join(out,'declared.png')});
+ // 奥の3席の誰が名乗っても、名乗りの印が宝石の数に重ならない
+ const hit=await p.evaluate(()=>{const s=window.__fcSlot.state,keep={...s.declared},o=s.players.filter(x=>x!=='hero').slice(0,3);for(const q of o)s.declared[q]??='saboteur';window.__fcRender();const c=[...document.querySelectorAll('.tb-center>*')].map(x=>x.getBoundingClientRect()),m=[...document.querySelectorAll('.tb-seat:not(.front) .tb-marks')].map(x=>x.getBoundingClientRect());const n=m.filter(a=>c.some(b=>a.left<b.right&&b.left<a.right&&a.top<b.bottom-1&&b.top<a.bottom)).length;s.declared=keep;window.__fcRender();return {n,marks:m.length};});
+ if(hit.n||hit.marks<3)fails.push('名乗りの印と宝石の数 '+JSON.stringify(hit));
  const open=async()=>{await p.locator('.tb-seat[data-seat="2"] .tb-box:not([disabled])').first().tap();await p.locator('.tb-open').tap();};
  await p.evaluate(()=>{const s=window.__fcSlot.state;for(const h of Object.values(s.hands))for(const c of h)c.kind='empty';});
  await open();await p.locator('.tb-pass-key').waitFor();await p.waitForTimeout(300);await p.screenshot({path:path.join(out,'pass_carry.png')});await p.waitForTimeout(1100);await p.screenshot({path:path.join(out,'pass.png')});

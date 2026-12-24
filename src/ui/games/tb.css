@@ -324,3 +324,5 @@
 .tb-claim-badge>b{margin-right:1px}
 .tb-claim-badge>i{font-style:normal;font-size:8.5px;line-height:9px;letter-spacing:0;text-align:center;color:#c9d6e6;white-space:pre}
 .tb-person b{letter-spacing:-.04em}
+/* 奥の席の名乗りの印は少し下げる：上に並ぶ「宝石 n / 6」の字に重ならないように */
+.tb-seat:not(.front) .tb-marks{left:-10px;top:-3px}
