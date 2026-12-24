@@ -38,6 +38,8 @@ import { sleptLiving } from '../src/core/lastNight';
 import { chooseProposal } from '../src/npc/brain';
 import { Rng } from '../src/core/rng';
 import { addInfo, adjustRel, infoLive, learn, newGame } from '../src/core/state';
+import { accuse } from '../src/npc/negotiation';
+import { mergeGreeter, mergeSaidKey } from '../src/core/lifeScenes';
 import { morningFits } from '../src/core/approachChat';
 import { rumorsFor, tradeBack } from '../src/core/topics';
 import AFTER_JSON from '../src/data/life_after.json';
@@ -841,6 +843,42 @@ describe('同じ夜の話・場所の食い違い（DAY4 の通し）', () => {
     };
     for (const f of [LIFE_JSON, LIFE_1216]) walk(f);
     expect(bad).toEqual([]);
+  });
+});
+
+describe('同じ話・同じ一言・同じ約束のくり返し', () => {
+  it('もう知っている話を告げても、同じ文の「新しい情報」が主人公に届かない', () => {
+    const s = newGame({ gender: 'f', name: '試験', seed: 5 });
+    const info = addInfo(s, { kind: 'betrayal', text: '試しの話', truth: true, about: ['npc_24_watt'], source: 'world', value: 1, tags: [] });
+    learn(s, 'hero', info.id, 'self', 1);
+    const count = () => (s.notices ?? []).length;
+    const n0 = count(), i0 = Object.keys(s.infos).length;
+    accuse(s, 'hero', 'npc_05_shiraishi', 'npc_24_watt', info.text, false, true);
+    expect(count()).toBe(n0);
+    expect(Object.keys(s.infos).length).toBe(i0);
+    expect(s.actors.npc_05_shiraishi.knows[info.id]?.from).toBe('hero');
+    // 主人公が自分で言い出した話も、本人には届かない（相手には伝わる）
+    accuse(s, 'hero', 'npc_05_shiraishi', 'npc_24_watt', '作り話', true, true);
+    expect(count()).toBe(n0);
+    expect(Object.keys(s.infos).length).toBe(i0 + 1);
+  });
+  it('合流の時間に声をかける人は、前に言った一言をくり返さない', () => {
+    const s = newGame({ gender: 'f', name: '試験', seed: 5 });
+    const [a, b] = livingNpcs(s);
+    s.actors[a].house = 'prison'; s.actors[b].house = 'prison';
+    const f = (n: string) => (n === a ? 60 : n === b ? 40 : 0);
+    const g = mergeGreeter(s, f, () => false)!;
+    expect(g.npc).toBe(a);
+    s.flags[mergeSaidKey(g.npc, g.text)] = true;
+    const g2 = mergeGreeter(s, f, () => false)!;
+    expect(g2.npc).toBe(b);
+    s.flags[mergeSaidKey(g2.npc, g2.text)] = true;
+    expect(mergeGreeter(s, f, () => false)).toBeNull();
+  });
+  it('もう明日の約束がある相手とは、奈落棟で同じ約束をもう一度交わさない', () => {
+    const src = readFileSync('src/app/aftermath.ts', 'utf8');
+    const body = src.slice(src.indexOf('async function pactScene'), src.indexOf('function pactMade'));
+    expect(body.match(/pledged\(s, (withNpc|n), 'hero'\)/g)?.length).toBe(2);
   });
 });
 

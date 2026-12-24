@@ -428,8 +428,12 @@ export function recordBetrayal(state: GameState, traitor: CharId, victim: CharId
 
 /** 告発：対象についての噂を相手に伝える（真偽は内部のみ保持） */
 export function accuse(state: GameState, from: CharId, to: CharId, target: CharId, text: string, fabricated: boolean, believed: boolean): void {
-  const info = addInfo(state, { kind: 'rumor', text, truth: !fabricated, about: [target], source: from, value: 1, tags: ['danger', 'accuse'] });
-  learn(state, from, info.id, 'self', 1);
+  // もう知っている話を告げる時は、同じ文の話を作り直さない（主人公が自分で告げた話が「新しい情報」で届き、手帳に2つ並んでいた。12-25 通し）
+  const known = Object.keys(state.actors[from]?.knows ?? {}).map((id) => state.infos[id]).find((i) => i?.text === text && i.about.includes(target));
+  const info = known ?? addInfo(state, { kind: 'rumor', text, truth: !fabricated, about: [target], source: from, value: 1, tags: ['danger', 'accuse'] });
+  // 主人公が自分で言い出した話は、本人への「新しい情報」にしない
+  if (!known && from === 'hero') state.actors[from].knows[info.id] = { conf: 1, from: 'self', day: state.day };
+  else if (!known) learn(state, from, info.id, 'self', 1);
   if (believed) {
     absorb(state, to, info.id, from, 0.4 + rel(state, to, from).trust / 200);
     adjustRel(state, to, target, { trust: -8, wary: 8 });
