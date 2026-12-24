@@ -5,6 +5,7 @@
  */
 import type { CharId } from "../../data/characters";
 import { h } from "../dom";
+import { chaseArt } from "./arkchaseart";
 import { face } from "../art";
 import { Sound } from "../../audio/audio";
 import type { MatchUi } from "../matchui";
@@ -25,6 +26,24 @@ export const arkcRoleCard = (role: ArkcRole, small = false) =>
     h("b", null, ARKC_ROLE[role].name),
     h("small", { class: "ark2-role-en" }, ARKC_ROLE[role].en),
   );
+
+/**
+ * 黒の役職の人にだけ見せる大事な 3 つ（役職の札の横。受付と第 2 ゲームの始まり）。
+ * 2026-12-24 本人「感染者も協力者が分かるように、チュートリアルでしっかり伝えよう」
+ */
+export function arkcRoleTips(role: ArkcRole, mates: string[]): HTMLElement | null {
+  const list: [string, string, string][] | null =
+    role === "killer" ? [
+      ["act_infect_idle", "誤爆に注意", "味方の協力者も感染させてしまう。だれが協力者かは、始めは分からない。"],
+      ["act_cheer_idle", "支援してくれた人が協力者", "感染の待ち時間が20秒縮み、仲間の欄に名前が出る。もう誤爆しない。"],
+      ["act_target_idle", "狙う", `仲間に次の相手を合図する。${mates.length ? `もう1人の感染者は${mates.join("・")}。` : ""}`],
+    ] : role === "accomplice" ? [
+      ["act_cheer_idle", "感染者に「支援」", "そばで押すと感染の待ち時間が20秒縮み、味方だと伝わる。白に押すとばれる。"],
+      ["act_lock_idle", "感染者の探し方", "感染者が近いと、ロックの待ち時間が早く回る。だれのそばで早いかを見る。"],
+      ["act_infect_idle", "誤爆に注意", "伝えるまでは、味方の感染者に感染させられることがある。"],
+    ] : null;
+  return list && h("div", { class: "arkc-role-tips" }, list.map(([art, head, text]) => h("div", null, h("img", { src: chaseArt(art), alt: "" }), h("p", null, h("b", null, head), text))));
+}
 
 const mmss = (ms: number) => {
   const sec = Math.max(0, Math.floor(ms / 1000));
@@ -67,7 +86,7 @@ export function renderArkc(v: ArkcView, ui: MatchUi): { main: HTMLElement } {
         ? h("div", { class: "arkc-log" }, h("b", null, "記録"), rows.map((e) =>
             h("div", { class: `arkc-log-row ${e.kind}` }, h("small", null, `R${e.round}`),
               e.kind === "infect"
-                ? `${name(e.by)}が${name(e.target!)}を感染${e.area ? ` · ${arkcRoomName(e.area)}` : ""}`
+                ? `${name(e.by)}が${roleOf(e.target!) === "accomplice" ? "味方の" : ""}${name(e.target!)}を感染${roleOf(e.target!) === "accomplice" ? "（誤爆）" : ""}${e.area ? ` · ${arkcRoomName(e.area)}` : ""}`
                 : e.by === e.target ? `${name(e.by)}の試作抗体が感染を防いだ` : `${name(e.by)}のワクチンが${name(e.target!)}を守った`)))
         : null,
     );
@@ -100,7 +119,7 @@ export function renderArkc(v: ArkcView, ui: MatchUi): { main: HTMLElement } {
           ),
         ),
       ),
-      h("p", { class: "dim small arkc-points-note" }, `${many ? "2ゲームの合計点。1ゲームごとに、" : ""}陣営の勝ち 白 ${ARKC_POINTS.white} 点・黒 ${ARKC_POINTS.black} 点・生き残ったラウンドごとに ${ARKC_POINTS.perRound} 点・役割の点（感染・ロック／解除・ワクチン・電磁波・応援）。`),
+      h("p", { class: "dim small arkc-points-note" }, `${many ? "1ゲームごとに、" : ""}陣営の勝ち 白 ${ARKC_POINTS.white} 点・黒 ${ARKC_POINTS.black} 点・生き残ったラウンドごとに ${ARKC_POINTS.perRound} 点・役割の点（感染・ロック・支援／解除・ワクチン・電磁波・応援）。`),
     ),
   };
 }

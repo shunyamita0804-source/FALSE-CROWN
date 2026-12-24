@@ -3,7 +3,41 @@
 /* 左上：役職と間隔の残り */
 .arkc-role .arkc-status {display:flex;flex-direction:column;gap:3px;margin-top:6px;}
 .arkc-role .arkc-status span {display:block;font-size:18px;font-weight:700;color:#fff;background:rgba(8,14,22,.78);border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:3px 7px;white-space:nowrap;text-shadow:0 1px 2px #000;}
-.arkc-role .ark-field-mate span.down {opacity:.4;filter:grayscale(1);}
+/* 黒の仲間の欄：1 人 1 行で「顔・名前・役割」（2026-12-24 本人「アレンも感染者？」） */
+.arkc-role .ark-field-mate {width:max-content;min-width:110px;box-sizing:border-box;margin-top:6px;padding:5px 12px 5px 6px;display:flex;flex-direction:column;gap:5px;background:rgba(53,23,34,.94);border:1px solid rgba(224,120,140,.5);}
+.arkc-role .ark-field-mate[hidden] {display:none;}
+.arkc-role .ark-field-mate .m {display:flex;align-items:center;gap:8px;white-space:nowrap;}
+.arkc-role .ark-field-mate .m .face,.arkc-role .ark-field-mate .m .q {flex:none;width:38px;height:38px;border-radius:50%;box-shadow:0 0 0 2px var(--role);overflow:hidden;}
+.arkc-role .ark-field-mate .m .q {display:grid;place-items:center;background:#171d33;font-size:22px;font-weight:800;color:#cfd6ea;}
+.arkc-role .ark-field-mate .m b {display:block;font-size:18px;line-height:1.15;color:#fff;}
+.arkc-role .ark-field-mate .m small {display:block;font-size:16px;line-height:1.2;font-weight:700;color:var(--role);}
+.arkc-role .ark-field-mate .m.down {opacity:.45;}
+
+/* 役職の札の横の、黒の人への大事な 3 つ */
+/* タブレットの中で、題・3 つ・ボタンが送らずに全部入る大きさ */
+.ark2-art-device .ark2-role-reveal.arkc-black > div:last-child > small {display:none;}
+.ark2-art-device .ark2-role-reveal.arkc-black h1 {margin:0;font-size:38px;line-height:1.15;}
+.ark2-art-device .ark2-role-reveal.arkc-black > div:last-child > p {margin:2px 0 6px;font-size:20px;line-height:1.35;}
+.arkc-role-tips {display:grid;gap:8px;margin:4px 0 10px;text-align:left;}
+.arkc-role-tips > div {display:flex;align-items:center;gap:13px;padding:5px 12px 5px 8px;border-radius:12px;background:rgba(14,20,36,.82);border:1px solid #6d6243;}
+.arkc-role-tips img {flex:none;width:54px;height:54px;}
+.arkc-role-tips p,.ark2-art-device .ark2-role-reveal .arkc-role-tips p,.arkc-rv-role.open .arkc-role-tips p {margin:0;font-size:20px;line-height:1.35;color:#f0e9d8;}
+.arkc-role-tips p b {display:block;font-size:21px;line-height:1.25;color:#ffe3a0;}
+
+/* 仲間・正体が分かった時の札（会場の上の真ん中。時計も操作も止めない） */
+.arkc-know-layer.layer {inset:calc(170px + var(--safe-top,0px)) 0 auto 0;height:auto;display:flex;justify-content:center;pointer-events:none;z-index:4;}
+.arkc-know-layer.layer * {pointer-events:none;}
+.arkc-know {display:flex;align-items:center;gap:20px;max-width:700px;box-sizing:border-box;padding:14px 28px 14px 18px;border-radius:18px;background:rgba(26,14,34,.96);border:3px solid var(--role,#c48ae0);box-shadow:0 12px 36px rgba(0,0,0,.65);animation:arkc-know-in .32s cubic-bezier(.2,1.3,.3,1);}
+.arkc-know .fs {display:flex;gap:10px;}
+.arkc-know .face {flex:none;width:92px;height:92px;border-radius:50%;box-shadow:0 0 0 4px var(--role,#c48ae0);overflow:hidden;}
+.arkc-know b {display:block;font-size:29px;line-height:1.25;color:#fff;}
+.arkc-know b em {font-style:normal;color:var(--role,#c48ae0);}
+.arkc-know span {display:block;margin-top:4px;font-size:21px;line-height:1.35;color:#eadff0;}
+@keyframes arkc-know-in {from {opacity:0;transform:scale(1.25);} to {opacity:1;transform:none;}}
+
+/* 支援のボタンに、だれに使うかの顔 */
+.arkc-act .who {position:absolute;right:-6px;top:-8px;width:44px;height:44px;border-radius:50%;box-shadow:0 0 0 3px #ffe08a;overflow:hidden;background:#141a30;}
+.arkc-act .who .face {width:100%;height:100%;}
 
 /* 右下：丸い行動ボタン（design_1213 の act_*）。主ボタンは役職の行動で、待ち時間は cool の上に idle を時計回りに --p の分だけ出す */
 .arkc-act-root.layer {inset:auto calc(22px + var(--safe-right,0px)) calc(20px + var(--safe-bottom,0px)) auto;width:auto;height:auto;pointer-events:none;display:flex;flex-direction:column;align-items:flex-end;gap:8px;}
@@ -166,7 +200,9 @@ html.arkc-field .akx-btn,html.arkc-field .akx-stamp {touch-action:none;}
 /* 画面の端：相方の顔と向きの矢印（design_1213 の mate_*） */
 .arkc-mates.layer {inset:0;pointer-events:none;}
 .arkc-mates.layer * {pointer-events:none;}
-.arkc-mate {position:absolute;left:0;top:0;width:48px;height:48px;filter:drop-shadow(0 2px 5px rgba(0,0,0,.7));}
+/* 毎コマ動く物に filter の影を付けない：iPhone で影の描き残しが黒い縦の線になって見えた（2026-12-24 本人の実機）。影は丸い絵で描き、1 枚の層ごと動かす */
+.arkc-mate {position:absolute;left:0;top:0;width:48px;height:48px;will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden;}
+.arkc-mate::before {content:"";position:absolute;inset:-7px;border-radius:50%;background:radial-gradient(circle at 50% 54%,rgba(0,0,0,.65) 60%,transparent 71%);}
 .arkc-mate[hidden] {display:none;}
 .arkc-mate .face {position:absolute;left:6.5px;top:6.5px;width:35px;height:35px;border-radius:50%;overflow:hidden;}
 .arkc-mate::after {content:"";position:absolute;inset:0;background:url('/assets/ui/ark/chase/mate_frame.png') center/100% 100% no-repeat;}
