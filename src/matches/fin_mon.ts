@@ -150,6 +150,12 @@ function endTurn(s: MonState): void {
 const okSeats = (p: Side, seats: MonSeat[]) => Array.isArray(seats) && seats.length === MON_PICK && seats.every((q) => MONSTERS.includes(q.t) && inside(q.x, q.y) && monHome(p, q.x))
   && new Set(seats.map((q) => q.t)).size === MON_PICK && new Set(seats.map((q) => `${q.x},${q.y}`)).size === MON_PICK && seats.filter((q) => q.crown).length === 1;
 
+/** 駒がぶつかった時の NPC の一言。「その駒だったのか」は、それまで正体を知らなかった駒に倒された時だけ */
+export function monClashKey(heroDead: boolean, npcDead: boolean, knewHeroPiece: boolean): 'beat' | 'beaten' | 'down' | 'even' {
+  if (heroDead && npcDead) return 'even';
+  return npcDead ? (knewHeroPiece ? 'down' : 'beaten') : 'beat';
+}
+
 export const FIN_MON: FinSub<MonState, MonMove, MonView> = {
   init(rng, live) {
     const s: MonState = { phase: 'pick', live, serial: 0, rng: { s: rng.int(1, 2 ** 31) }, round: 0, set: [false, false], pieces: [[], []], crown: [-1, -1], turn: 0, first: 0, ply: 0, last: [-1, -1], ev: null, win: null, how: null };

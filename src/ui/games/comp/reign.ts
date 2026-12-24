@@ -206,7 +206,7 @@ export function initReign(): void {
       const x = g.people[v.x];
       se('warn', 0.6);
       await U.say(p, to(p, 'search1', x), 'anger');
-      if (x.i) await U.say(x, LINES[x.id][v.n ? '8ac' : '8in'], v.n ? 'pale' : 'wary');
+      if (x.i) await U.say(x, LINES[x.id][v.n ? '8ac' : '8bl'], v.n ? 'pale' : 'wary');
       se(v.n ? 'coin2' : 'latch');
       await pic(v.n ? x : p, v.n ? 'pale' : 'wary', v.n ? `${tt('comp.reign.search.ok', { n: v.n })}<small>${tt('comp.reign.search.ok.s')}</small>` : `${tt('comp.reign.search.ng')}<small>${tt('comp.reign.search.ng.s', { x: nm(x) })}</small>`);
       U.log(tt('comp.reign.search.log', { x: nm(x) }), tt('comp.reign.logk'));

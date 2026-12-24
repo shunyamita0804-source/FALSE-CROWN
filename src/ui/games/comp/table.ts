@@ -1,5 +1,6 @@
 import { t as tt } from '../../../i18n/i18n';
-import { $, $$, FX, TB, U, WD, label, later, short } from './ctx';
+import { readMs } from './facts';
+import { $, $$, FX, TB, U, WD, hold, label, later, short } from './ctx';
 
 /** 会議の卓：出席者が並んで座り、1人ずつ話す。定例会と役員会議の両方で使う */
 export function initTable(): void {
@@ -90,10 +91,10 @@ export function initTable(): void {
     $('#mp').innerHTML = h;
     return $('#mp');
   };
-  const tap = (ms = 10000) =>
+  const tap = (ms = 0) =>
     new Promise((r: any) => {
       const e = $('#cast'),
-        t = later(end, ms);
+        t = ms ? later(end, ms) : hold(end);
       function end() {
         t();
         e.removeEventListener('click', end);
@@ -116,7 +117,7 @@ export function initTable(): void {
   };
   TB.cut = async (p: any, t: any, ex: any, ms = 1200, c = '', foe: any = null) => {
     $('#cut').innerHTML = `<div class="ct ${c}"><img src="${U.pic(p, ex)}" alt=""><b>${t}</b>${foe ? `<img class="fo9" src="${U.pic(foe, 'wary')}" alt="">` : ''}</div>`;
-    await U.sleep(ms);
+    await U.sleep(readMs(String(t), ms));
     if ($('#cut')) $('#cut').innerHTML = '';
   };
   TB.act = (v: any, ic: any, t: any, s = '', dis = 0) => `<button class="ac" data-v="${v}" ${dis ? 'disabled' : ''}><i>${U.ic(ic)}</i>${t}<small>${s}</small></button>`;

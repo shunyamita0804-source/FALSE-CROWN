@@ -36,6 +36,8 @@ const press = (page) => page.evaluate(async () => {
   const sit = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === '替えずに席につく' && vis(b)); if (sit) { sit.click(); return; }
   const lesson = document.querySelector('.pk-practice .pks-rule'); if (lesson) { lesson.click(); return; }
   const pks = document.querySelector('.pks'), fast = pks?.querySelector('[data-k="skip"]');
+  // 砦・決勝：見せ場の台詞は、押すまで残る（▼）
+  for (const nx of document.querySelectorAll('.fort-nx, .fn-nx')) nx.closest('.fort, .fin')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
   if (fast && vis(fast)) fast.click(); else if (pks?.dataset.busy) pks.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
   if (on && (!topName || topName === 'match' || topName === 'hallScreen')) { if (m.id === 'cin' && ['prep', 'plan', 'break'].includes(m.state.phase)) { if (!m.state.ready.hero) window.__fcSubmit?.({ t: 'ready' }); } else window.__fcAuto?.(); if (sl.stageLeft > 300) sl.stageLeft = 300; }
   if (topName === 'comp') return; // クラウン・カンパニーは comp-bot.cjs が遊ぶ

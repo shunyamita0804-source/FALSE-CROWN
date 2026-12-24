@@ -2,7 +2,7 @@
 import { Sound, type SeName } from '../../audio/audio';
 import { t } from '../../i18n/i18n';
 import { Rng } from '../../core/rng';
-import { MONSTERS, MON_COLS, MON_MOVES, MON_PICK, MON_POWER, MON_ROWS, monHome, monSteps, type Cell, type MonEvent, type MonSeat, type MonSeen, type MonStep, type Monster, type MonView } from '../../matches/fin_mon';
+import { MONSTERS, MON_COLS, MON_MOVES, MON_PICK, MON_POWER, MON_ROWS, monClashKey, monHome, monSteps, type Cell, type MonEvent, type MonSeat, type MonSeen, type MonStep, type Monster, type MonView } from '../../matches/fin_mon';
 import { monPickAi } from '../../matches/fin_mon_ai';
 import { foe, type Side } from '../../matches/fin_util';
 import { clear, h } from '../dom';
@@ -370,7 +370,8 @@ export function monPart(host: Host): Part<MonView> {
             if (ev.battle.dead[1]) { gone(d, o, ev.battle.crown[1]); nodes.delete(`${o}${j}`); } else if (d) dress(d, o, v.pieces[o][j], o === 0);
             if (ev.battle.dead[0]) { gone(e, p, ev.battle.crown[0]); nodes.delete(`${p}${ev.i}`); } else { dress(e, p, a, p === 0); await slide(q, e, near, { x: ev.x, y: ev.y }, 20, 240); }
             const mineDead = ev.battle.dead[p === 0 ? 0 : 1], foeDead = ev.battle.dead[p === 0 ? 1 : 0];
-            if (!v.how) host.say(1, mineDead && !foeDead ? 'mon.beat' : foeDead && !mineDead ? 'mon.beaten' : 'mon.even');
+            const knew = p === 0 ? !!oldRev : !!od?.rev;
+            if (!v.how) host.say(1, `mon.${monClashKey(mineDead, foeDead, knew)}`);
           } else if (k === 'dash') { const mid = { x: (ev.from.x + ev.x) / 2, y: (ev.from.y + ev.y) / 2 }; await slide(q, e, ev.from, mid, 26, 220); await slide(q, e, mid, ev, 26, 220); } else { q.se('finLift', 0.6); await slide(q, e, ev.from, ev, k === 'leap' ? 150 : k === 'fly' ? 90 : 42, k === 'move' ? 380 : 520); }
           if (!v.how && a.alive) dress(e, p, a, p === 0);
         }
@@ -383,12 +384,12 @@ export function monPart(host: Host): Part<MonView> {
     if (!v.how) { await q.wait(p1() ? 200 : 80); return end(q); }
     // ---- 決着 ----
     busy = true;
-    const banner = async (text: string, sub = '', ms = 1900) => {
+    const banner = async (text: string, sub = '', ms = 1900, key = '') => {
       clear(show); show.className = 'mo-show on slim';
       const b = h('div', { class: 'mo-banner' }, sub ? h('small', null, sub) : null, h('b', null, text));
       show.append(b); show.style.opacity = '1';
       await q.play(b, [{ opacity: 0, transform: 'translate(-50%,-50%) scale(1.8)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }], 360);
-      await q.wait(ms);
+      if (key) await host.tell(q, 1, key); else await q.wait(ms);
       await q.play(show, [{ opacity: 1 }, { opacity: 0 }], 200);
       clear(show); show.className = 'mo-show';
     };
@@ -418,8 +419,7 @@ export function monPart(host: Host): Part<MonView> {
     await q.wait(700);
     if (v.win !== null) {
       q.se(v.win === 0 ? 'fhxWin' : 'fhxLose');
-      host.say(1, v.win === 0 ? 'mon.lost' : 'mon.won');
-      await banner(t(host.who(v.win) === 'hero' ? 'fin.mon.e.win' : 'fin.mon.e.lose', { name: host.name(1) }), t(`fin.mon.e.${v.how === 'slain' ? 'slain' : v.how === 'goal' ? 'goal' : v.how}Sub`), 1700);
+      await banner(t(host.who(v.win) === 'hero' ? 'fin.mon.e.win' : 'fin.mon.e.lose', { name: host.name(1) }), t(`fin.mon.e.${v.how === 'slain' ? 'slain' : v.how === 'goal' ? 'goal' : v.how}Sub`), 1700, v.win === 0 ? 'mon.lost' : 'mon.won');
     }
     await end(q);
   }

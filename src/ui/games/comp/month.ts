@@ -1,5 +1,6 @@
 import { t as tt } from '../../../i18n/i18n';
 import * as RL from '../../../matches/comp_rule';
+import * as FACT from './facts';
 import { $, AU, FX, LINES, M8, TB, U, WD, art, depName, later, line, raf, rate } from './ctx';
 
 /** 毎月の定例会：全員で卓を囲む。大きな数字 → 1人ずつ報告 → 社長の評価（A・B・C）→ 話し合い → 給料 → 社長の犬・部署の予算 */
@@ -144,7 +145,8 @@ export function initMonth(): void {
       me = g.people[0],
       pr = RL.pres(g);
     if (!v) return;
-    const ot = T.list().filter((z: any) => z.i && z !== x && z !== pr),
+    // 先月の会議にいなかった人（呼び戻された人）は、約束を聞いていない
+    const ot = T.list().filter((z: any) => z.i && z !== x && z !== pr && (!g.heard9 || g.heard9.includes(z.i))),
       // 外した時に口を出すのは、その人と仲がよくない人から
       jab = ot.sort((p: any, z: any) => (p.rel[x.i] || 0) - p.bold * 0.3 - ((z.rel[x.i] || 0) - z.bold * 0.3))[0],
       by = x !== pr && pr.i ? pr : jab;
@@ -170,6 +172,7 @@ export function initMonth(): void {
     T.list().forEach((x: any) => T.note(x, ''));
     T.wait(tt(g.vowed9 ? 'comp.vow.wait' : 'comp.vow.wait1'));
     if (!g.vowed9) await T.tap(6000);
+    g.heard9 = L.map((x: any) => x.i);
     RL.npcVows(g);
     for (const x of L) {
       if (x.role === 'sen') continue;
@@ -407,7 +410,7 @@ export function initMonth(): void {
     }
     T.dark(false);
     T.list().forEach((p: any) => p.i && p !== x && T.mood(p, p.sch > 0.6 ? 'smirk' : 'surprise'));
-    await say(x, LINES[x.id]['8ac'], 'pale');
+    await say(x, line(x, FACT.caughtKey(r.t, r.b)), 'pale');
     if (pr.i) await say(pr, ln(pr, 'pV'), 'wary');
     if (win !== x && 'ABC'.indexOf(g.gr[win.i]) > 'ABC'.indexOf(g.gr[x.i])) swap(g, win, x);
     await T.react(s0);
@@ -450,7 +453,7 @@ export function initMonth(): void {
         if (v === 'y') {
           swap(g, a, me);
           rel(a, me, 0.22);
-          await say(a, ln(a, 'gA'), 'smile');
+          await say(a, line(a, FACT.upKey(g.gr[a.i]), up), 'smile');
           n = 0;
         } else if (v === 'n') {
           await say(me, pct(a) ? tt('comp.month.70', { v: pct(me), name: a.name, v2: pct(a) }) : tt('comp.month.69', { v: pct(me), name: a.name }), 'normal');
@@ -566,7 +569,7 @@ export function initMonth(): void {
           await say(t, ln(t, 'df', a), 'anger');
         }
         await reply(g, a, t, 2, (RL.perf(g, a) - RL.perf(g, t)) * 1.8, s0);
-        await say(a, ln(a, 'gA') && g.gr[a.i] === 'A' ? ln(a, 'gA') : LINES[a.id]['9tk'], 'smile');
+        await say(a, line(a, FACT.upKey(g.gr[a.i])), 'smile');
       }
     }
   }
@@ -597,7 +600,7 @@ export function initMonth(): void {
         swap(g, a, up);
         a.t = cl(a.t + 5, 3, 97);
         up.t = cl(up.t - 6, 3, 97);
-        await say(a, ln(a, 'gA'), 'smile');
+        await say(a, line(a, FACT.upKey(g.gr[a.i])), 'smile');
         await say(up, ln(up, 'df', a), 'anger');
       } else if (v === 'p') {
         a.next8 = 1;
@@ -609,7 +612,7 @@ export function initMonth(): void {
         const ok = q.d <= 0.02 || a.t / 100 + a.warm * 0.4 > 0.85;
         await say(me, q.d <= 0.02 ? tt('comp.month.131') : tt('comp.month.132'), 'normal');
         a.t = cl(a.t + (ok ? 0.5 : -5), 3, 97);
-        await say(a, ok ? ln(a, 'gC') : LINES[a.id]['9wb'], ok ? 'think' : 'anger');
+        await say(a, line(a, ok ? FACT.agreeKey(g.gr[a.i]) : '9wb'), ok ? 'think' : 'anger');
       } else {
         a.t = cl(a.t - 6, 3, 97);
         if (o) o.t = cl(o.t - 3, 3, 97);
@@ -692,10 +695,10 @@ export function initMonth(): void {
           v3: me.com ? tt('comp.month.146', { com: me.com }) : '',
         }),
       );
-    const c = L.find((x: any) => x.i && g.gr[x.i] === 'C' && x.fair8 < 0) || L.find((x: any) => x.broke8);
+    const c = FACT.payGripe(L, g);
     if (c) {
-      c.broke8 = 0;
-      await say(c, ln(c, 'pb') && me === pr ? ln(c, 'pb') : LINES[c.id]['9wb'], 'anger');
+      c.x.broke8 = 0;
+      await say(c.x, line(c.x, c.k), 'anger');
     }
     U.log(
       tt('comp.month.150', {
@@ -734,10 +737,12 @@ export function initMonth(): void {
       T.mood(x, x.t < 45 ? 'sad' : 'smile');
       await U.sleep(260);
     }
+    // 手を挙げた人のうち1人が、わけを話す
+    const why = C.find((x: any) => x.i && LINES[x.id]['9dw']);
+    if (why) await say(why, LINES[why.id]['9dw'], 'resolve');
     let d: any = null;
     if (!C.length) {
       se('ng', 0.5);
-      if (pr.i) await say(pr, LINES[pr.id]['9dw'], 'wary');
       await say(null, tt('comp.month.160'));
     } else if (pr === me) d = await T.pick(C, tt('comp.month.161'), tt('comp.month.162'));
     else {

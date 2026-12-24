@@ -15,8 +15,9 @@ import data from '../data/night_circle.json';
 import { HIDDEN, type CharId, type NpcId } from '../data/characters';
 import { SPEECH_STYLE, YOU } from '../npc/speech';
 import { FRIEND, addFriend, addRespect, friendOf } from './friendship';
-import { addInfo, adjustRel, aliveNpcs, learn, rel, shortName, transfer } from './state';
+import { addInfo, adjustRel, aliveIds, aliveNpcs, learn, rel, shortName, transfer } from './state';
 import { heroWing, wingNpcs } from './lifeScenes';
+import { rankEdge } from './tvshow';
 import { CLOCK, clockMinutes } from './clock';
 import { isLover, loverCallKey } from './lover';
 import { Rng } from './rng';
@@ -50,7 +51,7 @@ type Topic = { open: ByStyle; reply: ByStyle; choices: Choice[]; info: string };
 export const CIRCLE = data as unknown as {
   lounge: { intro: string; join: string; listen: string; pass: string; caught: string; joinLine: string; silent: string; topics: Record<TopicId, Topic> };
   cards: Record<string, string> & { invite: ByStyle; win: ByStyle; lose: ByStyle };
-  visit: { greet: ByStyle; people: Record<string, Record<VisitGreet, string>>; replyWarm: Record<VisitTopic, ByStyle>; byeWarm: ByStyle; q: string; topics: { id: VisitTopic; label: string }[]; hero: Record<VisitTopic, string>; reply: Record<VisitTopic, ByStyle>; good: string; plain: string; bye: ByStyle; close: string };
+  visit: { greet: ByStyle; people: Record<string, Record<VisitGreet, string>>; replyWarm: Record<VisitTopic, ByStyle>; byeWarm: ByStyle; q: string; topics: { id: VisitTopic; label: string }[]; hero: Record<VisitTopic, string>; reply: Record<VisitTopic, ByStyle>; /** 今日の試合で上位だった人の「今日の試合」 */ matchTop: ByStyle; /** 決勝前夜（残り 2 人）の「明日のこと」 */ eve: ByStyle; good: string; plain: string; bye: ByStyle; close: string };
   prison: { intro: string; topics: Record<'rival' | 'gripe', Topic>; cards: string; play: string; watch: string; breadWin: string; breadLose: string };
 };
 export type VisitTopic = 'match' | 'tomorrow' | 'small';
@@ -143,7 +144,10 @@ export function talkPlan(s: GameState, kind: 'lounge' | 'prison', members: NpcId
   const others = aliveNpcs(s).filter((n) => !members.includes(n));
   // いちばん警戒している相手（奈落棟は生活棟の人から）
   const pool = (kind === 'prison' ? others.filter((n) => s.actors[n].house !== 'prison') : others);
-  const rival = [...pool].sort((x, y) => rel(s, a, y).threat - rel(s, a, x).threat || x.localeCompare(y))[0];
+  // 生活棟の話は「今日いちばん怖かったのは」なので、今日の試合で上の半分にいた人から（下の方で終わった人を怖がらない。2026-12-25）
+  const today = s.today.mainRanking ?? [];
+  const feared = (n: CharId): boolean => kind === 'prison' || (today.includes(n) && today.indexOf(n) < Math.ceil(today.length / 2));
+  const rival = pool.filter(feared).sort((x, y) => rel(s, a, y).threat - rel(s, a, x).threat || x.localeCompare(y))[0];
   const topics: TopicId[] = [];
   if (rival) topics.push('rival');
   // 誰が誰を気にしているか（生活棟の、輪にいない 2 人。気持ちが 25 以上ある時だけ）
@@ -348,6 +352,16 @@ export function visitGreet(s: GameState, owner: NpcId): string[] {
 }
 /** 打ち解けた段（友好度 50〜）なら、返事と別れの言葉も親しい言い方に */
 export const visitWarm = (s: GameState, owner: NpcId): boolean => friendOf(s, owner) >= FRIEND.tier.open;
+/** 話題への返事。今日の試合で上位だった人は悔しがらず、決勝前夜は「明日も一緒に残ろう」と言わない（2026-12-25） */
+export function visitReply(s: GameState, owner: NpcId, topic: VisitTopic): string {
+  const V = CIRCLE.visit;
+  if (topic === 'tomorrow' && aliveIds(s).length <= 2) return byStyle(s, V.eve, owner);
+  const warm = visitWarm(s, owner);
+  const rank = s.today.mainRanking ?? [];
+  const won = rank.includes(owner) && rank.indexOf(owner) < rankEdge(rank.length);
+  if (topic === 'match' && !warm && won) return byStyle(s, V.matchTop, owner);
+  return byStyle(s, (warm ? V.replyWarm : V.reply)[topic], owner);
+}
 export function resolveVisit(s: GameState, owner: NpcId, topic: VisitTopic): boolean {
   markCircle(s, `visit:${owner}`);
   const fit = visitFit(owner, topic);

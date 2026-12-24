@@ -105,6 +105,14 @@ export function tbKeyNote(q: TbNoteAsk): { who: CharId; note: TbKeyNote } | null
   if (from && opener !== 'hero' && opener !== q.last && from.view.role === 'explorer' && (tbBeliefs(from.view, from.ctx)[to] ?? 1) <= .2 && rng.chance(.22)) return { who: opener, note: 'trust' };
   return null;
 }
+/** 一言の相手。「自分の箱は開けないのか」は、鍵が渡った人ではなく、箱を選んだ（鍵を使った）人へ言う */
+export const tbNoteTo = (note: TbKeyNote, opener: CharId, to: CharId): CharId => (note === 'missed' ? opener : to);
+type TbLine = TbView['lines'][number];
+/** 名乗りの文を作る時の形。「探索者だ」への返事で妨害者だと名乗った人は、「私も」ではなく「私は」 */
+export function tbReactLine(l: TbLine, lines: TbLine[]): TbLine {
+  if (l.type !== 'declare' || l.side !== 'saboteur' || l.react === undefined) return l;
+  return lines.find((x) => x.id === l.react)?.side === 'explorer' ? { ...l, react: undefined } : l;
+}
 /** 試合の後の一言：妨害者だと分かった人へ。いちばん信じていた探索者（騙された）か、いちばん疑っていた探索者（やっぱり） */
 export function tbAfterNote(seat: { id: CharId; suspicion: Partial<Record<CharId, number>> }[], saboteurs: CharId[]): { who: CharId; to: CharId; kind: 'fooled' | 'knew' } | null {
   let best: { who: CharId; to: CharId; kind: 'fooled' | 'knew'; w: number } | null = null;
@@ -112,7 +120,8 @@ export function tbAfterNote(seat: { id: CharId; suspicion: Partial<Record<CharId
     if (x.id === 'hero' || saboteurs.includes(x.id)) continue;
     for (const s of saboteurs) {
       const b = x.suspicion[s];
-      if (b === undefined) continue;
+      // どちらとも思っていなかった人は「信じていた」「やっぱり」と言わない
+      if (b === undefined || (b > .3 && b < .5)) continue;
       const w = Math.abs(b - .4);
       if (!best || w > best.w) best = { who: x.id, to: s, kind: b >= .5 ? 'knew' : 'fooled', w };
     }

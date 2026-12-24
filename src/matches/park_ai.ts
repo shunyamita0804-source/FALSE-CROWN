@@ -63,6 +63,8 @@ export interface ParkSay {
   gain?: number;
   /** その物を置いたと言ったラウンド */
   pr?: number;
+  /** その日は雨だった（言う人数は晴れの日の数なので、「晴れなら」と付ける。大画面で全員に見えている事だけで決まる） */
+  wet?: boolean;
   /** 何をもとに話したか（own＝自分が置いた、hint＝届いたヒント、hear＝人から聞いた、grp＝仲間のヒント） */
   src?: 'own' | 'hint' | 'hear' | 'grp';
   good?: boolean;
@@ -212,6 +214,17 @@ function keepGold(m: ParkMind, t: ParkTraits): number {
   const n = P.auctionAt.find((r) => r > m.pub.r);
   return n ? t.save * (n === P.auctionAt[0] ? 1 : 0.6) : 0;
 }
+/** 残りの回と軍資金で、客の合計が一番多くなる組（いま思っている場所での見こみで数える） */
+export function spread(m: ParkMind, left: number, gold: number): ParkItem[] {
+  const w = Math.max(0, Math.floor(gold)), T = Array.from({ length: left + 1 }, () => Array.from({ length: w + 1 }, () => ({ v: 0, set: [] as ParkItem[] })));
+  for (const it of parkLeft(m.me)) {
+    const v = Math.max(maxOf(parkExpect(m, it.id)), it.m * 0.72) * (m.me.taste[it.id] ?? 1), pr = parkPrice(m.me, it.id);
+    for (let l = left; l > 0; l--) for (let q = w; q >= pr; q--) { const o = T[l - 1][q - pr]; if (o.v + v > T[l][q].v) T[l][q] = { v: o.v + v, set: [...o.set, it] }; }
+  }
+  return T[left][w].set;
+}
+/** 天気の見込みで、あしたの集まり方が何倍になりそうか */
+const tomorrow = (m: ParkMind, it: ParkItem) => 1 + (m.pub.fore / 100) * ((it.ind ? P.rainIn : P.rainOut) - 1);
 /**
  * 残りの回と軍資金で置ける物を選び、その中で「あとに回しても得が小さい物」から置く。
  * 場所をもう知っている物ほど今置き、まだ分からない大物は話を集めてから置く。
@@ -222,7 +235,9 @@ export function parkThink(m: ParkMind, ctx: AiCtx): ParkAct {
   const nz = () => 1 + (ctx.rng.next() - 0.5) * (1 - t.smart) * 1.2;
   let gold = s.gold - keepGold(m, t);
   const plan: ParkItem[] = [];
-  for (const it of parkLeft(s).sort((a, b) => b.m * (s.taste[b.id] ?? 1) - a.m * (s.taste[a.id] ?? 1))) {
+  // 軍資金の割り振りを考える人は、高い物で使い切って後の回に何も置けなくなる買い方をしない
+  if (!st.rush && !st.random && ctx.rng.next() < t.smart * 0.55) plan.push(...spread(m, left, gold));
+  if (!plan.length) for (const it of parkLeft(s).sort((a, b) => b.m * (s.taste[b.id] ?? 1) - a.m * (s.taste[a.id] ?? 1))) {
     if (plan.length >= left) break;
     const pr = parkPrice(s, it.id);
     if (pr === 0 || pr <= gold) { plan.push(it); gold -= pr; }
@@ -242,7 +257,7 @@ export function parkThink(m: ParkMind, ctx: AiCtx): ParkAct {
     // 戦略の高い人ほど、大物を場所が分かるまで取っておく
     const wait = 0.7 + 0.35 * skill(ctx.stats.strategy);
     let fut = 0;
-    for (let w = 1; w <= 5 && r + w <= A.rounds; w++) fut = Math.max(fut, (q + Math.max(0, 0.85 - q) * Math.min(1, w / Math.max(1, 9 - r)) * 0.85) * it.m);
+    for (let w = 1; w <= 5 && r + w <= A.rounds; w++) fut = Math.max(fut, (q + Math.max(0, 0.85 - q) * Math.min(1, w / Math.max(1, 9 - r)) * 0.85) * it.m * (w === 1 ? 1 + (tomorrow(m, it) - 1) * t.smart : 1));
     const v = now - fut * wait + (s.own.includes('ticket') && !s.ticketUsed ? now * (P.ticketRate - 1) : 0);
     opts.push({ it: it.id, c: bc, s: st.rush ? it.m : st.random ? ctx.rng.next() : v });
   }
@@ -297,10 +312,17 @@ export function parkFancy(m: ParkMind, rng: Rng): ParkItemId | null {
 }
 
 // ---------- 話す ----------
+/** 大画面で自分より上にいる首位の人には、よい場所を渡したくない（差が大きいほど。真同盟・恋人は別） */
+function ahead(m: ParkMind, to: CharId): number {
+  const s = m.me, tot = [...m.pub.board].reverse().find((b) => b.tot)?.tot;
+  if (!tot || m.pub.r < 4 || s.honest.includes(to)) return 0;
+  const top = Math.max(...Object.values(tot).map((v) => v ?? 0)), gap = (tot[to] ?? 0) - (tot[s.id] ?? 0);
+  return (tot[to] ?? 0) >= top && gap > 0 ? Math.min(18, 6 + gap * 0.15) : 0;
+}
 /** 話してもよいと思う度合い（0〜100） */
 export function parkClose(m: ParkMind, to: CharId): number {
-  const s = m.me, give = s.give[to] ?? 0;
-  return clamp((s.rel[to] ?? 40) + ((s.trust[to] ?? 0.4) - 0.62) * 150 + Math.min(24, give * 10) - Math.max(0, (s.asked[to] ?? 0) - 1 - give * 2) * 6, 0, 100);
+  const s = m.me, give = s.give[to] ?? 0, wary = ahead(m, to);
+  return clamp(-wary + (s.rel[to] ?? 40) + ((s.trust[to] ?? 0.4) - 0.62) * 150 + Math.min(24, give * 10) - Math.max(0, (s.asked[to] ?? 0) - 1 - give * 2) * 6, 0, 100);
 }
 function lieRate(m: ParkMind, to: CharId): number {
   const s = m.me, t = parkTraits(s.id);

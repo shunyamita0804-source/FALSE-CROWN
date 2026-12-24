@@ -193,7 +193,7 @@ export function diceTableScreen(): Promise<void> {
           Sound.se('confirm');
           closeLayer(layer);
           void playDice([...picked]).then(resolve);
-        }, { kind: 'primary', disabled: !picked.size, cls: 'dice-start' }))]);
+        }, { kind: 'primary', disabled: !picked.size, why: t(here.length ? 'cells.dice.pick' : 'cells.dice.nobody'), cls: 'dice-start' }))]);
     };
     const playDice = async (opps: NpcId[]): Promise<void> => {
       const eng = engineOf(ID);

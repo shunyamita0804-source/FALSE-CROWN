@@ -15,7 +15,7 @@ import { greetFace } from '../npc/speech';
 import { markSawNight, sawNightKey, visitGreet, visitWarm } from '../core/nightCircle';
 import {
   CIRCLE, byStyle, cardBettors, cardName, circleDone, circleKindOf, circleMembers, dealHiLo, fillCircle, hiloRight, listenCaught, markCircle,
-  namesOf, resolveHiLo, visitDue, resolveTalk, resolveVisit, talkPlan, type VisitTopic, type CircleKind, type TalkPick, type TalkPlan,
+  namesOf, resolveHiLo, visitDue, resolveTalk, resolveVisit, visitReply, talkPlan, type VisitTopic, type CircleKind, type TalkPick, type TalkPlan,
 } from '../core/nightCircle';
 import { nightDue } from '../core/nightEvents';
 import { nightEventHolding } from './nightEvents';
@@ -244,7 +244,7 @@ export async function nightVisitScene(owner: NpcId): Promise<void> {
     const fit = resolveVisit(s, owner, topic);
     await story([
       { s: 'hero', t: V.hero[topic] },
-      { s: owner, t: fillCircle(s, byStyle(s, (warm ? V.replyWarm : V.reply)[topic], owner), {}, owner), e: fit ? 'smile' : 'normal' },
+      { s: owner, t: fillCircle(s, visitReply(s, owner, topic), {}, owner), e: fit ? 'smile' : 'normal' },
       { s: 'narrator', t: fillCircle(s, fit ? V.good : V.plain, { a: owner }) },
       { s: owner, t: byStyle(s, warm ? V.byeWarm : V.bye, owner), e: 'smile' },
       { s: 'narrator', t: V.close },

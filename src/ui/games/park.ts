@@ -48,7 +48,7 @@ export function hintText(x: ParkHint): string {
 export function sayText(a: ParkSay): string {
   if (a.kind === 'combo') return t(a.pair![2] > 0 ? 'park.s.up' : 'park.s.down', { a: itemShort(a.pair![0]), b: itemShort(a.pair![1]) });
   const i = a.g ? groupName(a.g) : itemShort(a.it!);
-  if (a.kind === 'num') return t(a.gain !== undefined ? 'park.s.gain' : a.src === 'hear' ? 'park.s.second' : 'park.s.num', { i, c: a.c!, n: a.gain ?? 0 });
+  if (a.kind === 'num') return t(a.gain !== undefined ? (a.wet ? 'park.s.gainWet' : 'park.s.gain') : a.src === 'hear' ? 'park.s.second' : 'park.s.num', { i, c: a.c!, n: a.gain ?? 0 });
   return t(a.src === 'own' && a.good === false ? 'park.s.zoneBad' : 'park.s.zone', { i, z: zoneText(a.z!, true) });
 }
 /** 種類の印と名前。置く画面の列の見出し・ヒント・聞いた話で同じ形にする */
@@ -202,7 +202,7 @@ function placeScreen(ui: MatchUi, get: () => ParkView): HTMLElement {
     ty.classList.toggle('five', list.length > 12);
     ty.innerHTML = groupBoxes(list, (id, won) => {
       const i = PARK_ITEM[id], c = parkCellOf(me, i.id), price = parkPrice(me, i.id), known = me.hints.some((x) => x.it === i.id) || me.heard.some((a) => a.it === i.id && !a.g);
-      return `<button class="it ${sel === i.id ? 'on' : ''} ${c ? 'pl' : price > me.gold ? 'no' : ''}" data-i="${i.id}" aria-label="${esc(itemName(i.id))}"><i>${parkIcon(i.id)}</i>${c ? `<span class="done">${t('park.placed')}<b>${t('park.z.num', { n: c })}</b></span>` : `${known ? '<span class="hd"></span>' : ''}<u>${price ? `${price}G` : t('park.free')}</u><s>${t('park.about', { n: i.m })}</s>${won ? cornerMark(i.id) : ''}`}${nameTag(i.id)}</button>`;
+      return `<button class="it ${sel === i.id ? 'on' : ''} ${c ? 'pl' : price > me.gold ? 'no' : ''}" data-i="${i.id}" aria-label="${esc(itemName(i.id))}"><i>${parkIcon(i.id)}</i>${c ? `<span class="done">${t('park.placed')}<b>${t('park.z.num', { n: c })}</b></span>` : `${known ? '<span class="hd"></span>' : ''}<u>${price ? `${price}G` : t('park.free')}</u><s><small>${t('park.top.max')}</small>${t('park.about', { n: i.m })}</s>${won ? cornerMark(i.id) : ''}`}${nameTag(i.id)}</button>`;
     });
     const last = me.hints[me.hints.length - 1];
     $(st, '.px-mm').innerHTML = !sel
@@ -276,7 +276,9 @@ function openScreen(ui: MatchUi, get: () => ParkView): HTMLElement {
       for (let k = 1; k <= 10 && !fast; k++) { big.textContent = signed(Math.round((cr.dry * k) / 10)); if (k % 3 === 1) Sound.se('tick', { volume: 0.4 }); await pause(55); }
       big.textContent = t('park.plus', { n: signed(cr.dry) });
       Sound.se('coins');
-      line(parkIcon(put.it), t('park.op.placed', { i: esc(itemShort(put.it)), c: put.c }), cr.dry, '', 'now');
+      // 多いか少ないかは、その物が集められる最大（置く画面でも見えている数）と比べて分かるように、ゲージで出す
+      const top = PARK_ITEM[put.it].m;
+      line(parkIcon(put.it), t('park.op.placed', { i: esc(itemShort(put.it)), c: put.c }), cr.dry, top ? `<span class="mxg"><i style="width:${Math.min(100, Math.max(0, Math.round((cr.dry / top) * 100)))}%"></i></span>${t('park.lot.max', { n: top })}` : '', 'now');
       await pause(1300);
     } else { line(PARK_MARK.sun, t('park.op.none'), 0); await pause(900); }
     if (cr.ticket) { line(parkIcon('ticket'), itemName('ticket'), cr.ticket, t('park.op.ticket')); Sound.se('fhxWin'); await pause(1200); }
@@ -311,7 +313,7 @@ function openScreen(ui: MatchUi, get: () => ParkView): HTMLElement {
     const order = (tot: Partial<Record<CharId, number>> | null | undefined) => [...v.players].sort((a, b) => (tot?.[b] ?? 0) - (tot?.[a] ?? 0) || v.players.indexOf(a) - v.players.indexOf(b));
     const o = order(now.tot), before = hid ? o : prev ? order(prev.tot) : [...v.players], mx = Math.max(1, now.tot![o[0]]!);
     const H = 44, row = (p: CharId) => `<div class="rk ${p === 'hero' ? 'me_' : ''}" data-p="${p}" style="top:${before.indexOf(p) * H}px"><b>${before.indexOf(p) + 1}</b>${faceHtml(p)}<span>${esc(ui.name(p))}</span><div class="bar"><i style="width:${(100 * ((hid ? now : prev)?.tot?.[p] ?? 0)) / mx}%"></i></div><span class="r d">${hid ? '？' : ''}</span><span class="r s">${hid ? '？' : t('park.approx', { n: prev?.tot?.[p] ?? 0 })}</span></div>`;
-    st.innerHTML = `<div class="px-bs"><h3>${t(hid ? 'park.big.hidden' : 'park.big.title', { n })}<small>${t('park.big.note')}</small></h3><div class="rk h"><span></span><span></span><span></span><span></span><span class="r">${t('park.op.today')}</span><span class="r">${t('park.top.total')}</span></div><div class="rows">${v.players.map(row).join('')}</div><div class="ft">${t(hid ? 'park.big.footHidden' : r === A.hideFrom - 1 ? 'park.big.footLast' : v.pub.rain ? 'park.big.footRain' : 'park.big.foot')}</div><button class="c g" style="visibility:hidden">${t(r === A.rounds ? 'park.big.toResult' : 'common.next')}</button></div>`;
+    st.innerHTML = `<div class="px-bs"><h3>${t(hid ? 'park.big.hidden' : 'park.big.title', { n })}<small>${t('park.big.note')}</small></h3><div class="rk h"><span></span><span></span><span></span><span></span><span class="r">${t('park.op.today')}</span><span class="r">${t('park.top.total')}</span></div><div class="rows">${v.players.map(row).join('')}<div class="cut" style="top:${(v.players.length - 2) * H}px"><span>${t('park.big.line')}</span></div></div><div class="ft">${t(hid ? 'park.big.footHidden' : r === A.hideFrom - 1 ? 'park.big.footLast' : v.pub.rain ? 'park.big.footRain' : 'park.big.foot')}</div><button class="c g" style="visibility:hidden">${t(r === A.rounds ? 'park.big.toResult' : 'common.next')}</button></div>`;
     Sound.se('phase');
     const rk = (p: CharId) => $(st, `.rk[data-p="${p}"]`);
     if (!hid) {
@@ -376,7 +378,7 @@ function auctionScreen(ui: MatchUi, get: () => ParkView): { root: HTMLElement; u
   };
   const frame = () => {
     const v = get(), a = v.auction!, x = PARK_ITEM[a.lot], won = Object.fromEntries(v.pub.sold.filter((q) => q.r === r && q.who && q.lot !== a.lot).map((q) => [q.who!, q.lot]));
-    st.innerHTML = `<div class="px-ac"><div class="hd2">${t('park.auc.item', { n: a.k + 1, m: v.pub.lots[r].length })}<span>${t('park.auc.mine', { g: v.seat!.gold })}　<small>${restNote(v)}</small></span></div><div class="big">${parkIcon(a.lot)}</div><div class="ds"><h3>${esc(itemName(a.lot))}</h3><p>${t(`park.lotd.${a.lot}`)}</p><p class="mt">${x.tool ? t('park.lot.toolLong') : `${lotNote(a.lot)}・${t(x.ind ? 'park.in' : 'park.out')}・${groupHtml(x.g)}`}</p></div><div class="pr"><small class="px-who">${t('park.lot.from', { n: x.p })}</small><b class="px-pv">${x.p}<i>G</i></b><div class="px-bt"><i></i><i></i><i></i></div></div>
+    st.innerHTML = `<div class="px-ac"><div class="hd2">${t('park.auc.item', { n: a.k + 1, m: v.pub.lots[r].length })}<span>${t('park.auc.mine', { g: v.seat!.gold })}　<small>${restNote(v)}</small></span></div><div class="big">${parkIcon(a.lot)}</div><div class="ds"><h3>${esc(itemName(a.lot))}</h3><p>${t(`park.lotd.${a.lot}`)}</p><p class="mt">${x.tool ? t('park.lot.toolLong') : `${lotNote(a.lot)}・${t(x.ind ? 'park.in' : 'park.out')}・${groupHtml(x.g)}`}</p></div><div class="pr"><small class="px-who">${t('park.lot.from', { n: x.p })}</small><b class="px-pv">${x.p}<i>G</i></b><div class="px-bt"><i></i><i></i><i></i></div><small class="px-bn"></small></div>
     <div class="fc" style="grid-template-columns:repeat(${v.players.length},1fr)">${v.players.map((p) => `<div class="bd" data-p="${p}">${faceHtml(p)}<span>${esc(nm(p))}</span>${won[p] ? `<em>${esc(itemShort(won[p]))}</em>` : ''}<u></u></div>`).join('')}</div><div class="ab"></div></div>`;
   };
   const bubble = (p: CharId, text: string) => { st.querySelector('.sy')?.remove(); const e = add($(st, `.bd[data-p="${p}"]`), `<div class="sy">${esc(text)}</div>`); setTimeout(() => e.remove(), 1700); };
@@ -392,7 +394,7 @@ function auctionScreen(ui: MatchUi, get: () => ParkView): { root: HTMLElement; u
     }
     if (a.out) { ab.innerHTML = `<span>${t(mine ? 'park.auc.already' : 'park.auc.outed')}</span>`; return; }
     const lead = a.lead === 'hero', v1 = parkAskPrice(a), v2 = parkJumpPrice(a);
-    ab.innerHTML = `<button class="c g" data-v="${v1}" ${lead || v1 > gold ? 'disabled' : ''}>${v1 > gold ? t('park.act.poor') : t('park.auc.bid', { n: v1 })}</button><button class="c" data-v="${v2}" ${lead || v2 > gold ? 'disabled' : ''}>${t('park.auc.jump', { n: v2 })}</button><button class="c" data-o="1" ${lead ? 'disabled' : ''}>${t('park.auc.out')}</button>`;
+    ab.innerHTML = `<button class="c g" data-v="${v1}" ${lead || v1 > gold ? 'disabled' : ''}>${lead ? t('park.auc.leading') : v1 > gold ? t('park.act.poor') : t('park.auc.bid', { n: v1 })}</button><button class="c" data-v="${v2}" ${lead || v2 > gold ? 'disabled' : ''}>${t('park.auc.jump', { n: v2 })}</button><button class="c" data-o="1" ${lead ? 'disabled' : ''}>${t('park.auc.out')}</button>`;
     for (const b of all(ab, '[data-v]')) on(b, () => { if (alive()) ui.submit({ t: 'bid', v: Number(b.dataset.v) }); }, null);
     on($(ab, '[data-o]'), () => { if (alive()) ui.submit({ t: 'out' }); }, 'back');
   };
@@ -426,6 +428,8 @@ function auctionScreen(ui: MatchUi, get: () => ParkView): { root: HTMLElement; u
       if (a.lead !== 'hero' && (a.bids + a.k) % 2 === 1) bubble(a.lead!, tn('park.say.bid', a.lead!, { _n: a.bids }));
     } else if (!a.sold && a.quiet > seen.quiet && a.quiet > 0) Sound.se('akcBallot');
     all(st, '.px-bt i').forEach((e, i) => e.classList.toggle('on', i < a.quiet));
+    // 赤い灯り：だれも上げないと1つずつ点き、3つで決まる
+    $(st, '.px-bn').textContent = a.sold ? '' : a.quiet ? t(a.lead ? 'park.auc.lamp' : 'park.auc.lampNone', { n: 3 - a.quiet }) : t('park.auc.lampHow');
     if (newSold) {
       const ac = $(st, '.px-ac');
       if (a.lead) {
