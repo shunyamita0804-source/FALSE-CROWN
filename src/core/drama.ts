@@ -75,7 +75,7 @@ export interface DramaScene {
   rooms: { L?: string[]; P?: string[] };
   time?: 'night' | 'wear';
   when?: {
-    from?: string[]; minDay?: number; w?: number; prio?: number; noFlag?: string[]; needs?: string[]; hero?: 'm' | 'f'; maxv?: boolean;
+    from?: string[]; minDay?: number; /** 主人公を入れて、これだけ残っている間だけ（人数を言う台詞が合わなくなる） */ minAlive?: number; w?: number; prio?: number; noFlag?: string[]; needs?: string[]; hero?: 'm' | 'f'; maxv?: boolean;
     invite?: boolean; soft?: boolean; light?: boolean; notlover?: NpcId; lover?: boolean; predict?: boolean; times?: number; after?: boolean; free?: boolean;
     queue?: boolean; queueflag?: string; fallen?: boolean; wing?: Wing; talked?: string; heroFree?: boolean; rich?: number; fam?: string;
     /** この役の人たち（hero も書ける）が前の夜、生活棟にいた時だけ（core/lastNight.ts） */
@@ -91,7 +91,7 @@ export interface DramaScene {
   after?: DramaAfter[];
   exit?: boolean;
 }
-export interface DramaBark { id: string; who: NpcId; to: 'V' | 'woman' | 'any'; a: string; b: Partial<Record<NpcId | '*', string>>; minDay?: number; wing?: Wing }
+export interface DramaBark { id: string; who: NpcId; to: 'V' | 'woman' | 'any'; a: string; b: Partial<Record<NpcId | '*', string>>; minDay?: number; minAlive?: number; wing?: Wing }
 
 const D = raw as unknown as {
   ui: Record<string, string>; wait: AfterText[]; barks: DramaBark[]; scenes: DramaScene[];
@@ -366,12 +366,15 @@ export function stageOf(sc: DramaScene, vars: Vars): NpcId[] {
 
 const mainAhead = (s: GameState): number => (mainDone(s) ? s.day + 1 : s.day);
 
+/** 残っている人数（主人公を入れて） */
+const aliveCount = (s: GameState): number => Object.values(s.actors).filter((a) => a?.alive).length;
+
 /** 日・性別・印などの条件（役は見ない） */
 export function whenOk(s: GameState, sc: DramaScene): boolean {
   const w = sc.when ?? {};
   const d = dramaOf(s);
   const wing = heroWing(s);
-  if ((w.minDay ?? 1) > s.day) return false;
+  if ((w.minDay ?? 1) > s.day || (w.minAlive ?? 0) > aliveCount(s)) return false;
   if (w.hero && w.hero !== s.hero.gender) return false;
   if (w.wing && w.wing !== wing) return false;
   if (w.noFlag?.some((f) => s.flags[f] !== undefined)) return false;
@@ -787,7 +790,7 @@ export function nextBark(s: GameState, who: NpcId, to: NpcId): { a: string; b?: 
   const B = d.bark;
   if ((B.n[who] ?? 0) >= BARK.perDay) return null;
   const wing = heroWing(s);
-  const fit = D.barks.filter((x) => x.who === who && (x.minDay ?? 1) <= s.day && (!x.wing || x.wing === wing)
+  const fit = D.barks.filter((x) => x.who === who && (x.minDay ?? 1) <= s.day && (x.minAlive ?? 0) <= aliveCount(s) && (!x.wing || x.wing === wing)
     && (x.to === 'any' ? to !== WATT || !!x.b[WATT] : !!x.b[to]));
   if (!fit.length) return null;
   const rng = Rng.derive(s.seed, `bark:${who}:${s.day}:${B.n[who] ?? 0}`);

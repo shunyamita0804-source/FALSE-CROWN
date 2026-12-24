@@ -1009,6 +1009,7 @@
   },
   "npc_20_marlene": {
     "place": "dining",
+    "minAlive": 9,
     "rumor": "{short:npc_20_marlene}が、食堂で冷蔵庫とにらめっこしているらしい。",
     "pre": [
       { "s": "narrator", "t": "食堂で、{short:npc_20_marlene}が冷蔵庫の扉を開けたまま、腕を組んでいた。" },

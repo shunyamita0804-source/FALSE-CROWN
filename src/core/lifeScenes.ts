@@ -50,6 +50,8 @@ type Line = { s: string; t: string; e?: string };
 type Ability = 'logic' | 'memory' | 'observation' | 'strategy' | 'negotiation' | 'acting';
 export interface Trouble {
   place: string; rumor: string; pre: Line[];
+  /** 主人公を入れて、これだけ残っている間だけ（「十人分には足りない」が、6 人になった日に出る） */
+  minAlive?: number;
   /** 解決した時の地の文と、本人のお礼 */
   found: Line[]; ok: Line[];
   /** 人に相談した時、相談された人が言う手がかり */
@@ -246,7 +248,8 @@ export function todaysTrouble(s: GameState, homeOf: (npc: NpcId) => string): Sce
   if (c.trouble?.day === s.day) { c.trouble.room = liveRoom(c.trouble.room); return c.trouble; }
   if (loneLiving(s)) return undefined;
   // ニヴェールの困りごと（姉のコーヒー）は、姉が同じ棟にいる間だけ
-  const cand = livingNpcs(s).filter((n) => DATA.troubles[n] && !c.troubleDone.includes(n) && !(n === TWINS[1] && twinGap(s)) && n !== aloneToday(s));
+  const left = Object.values(s.actors).filter((a) => a?.alive).length;
+  const cand = livingNpcs(s).filter((n) => DATA.troubles[n] && (DATA.troubles[n]!.minAlive ?? 0) <= left && !c.troubleDone.includes(n) && !(n === TWINS[1] && twinGap(s)) && n !== aloneToday(s));
   if (!cand.length) { c.trouble = undefined; return undefined; }
   const rng = Rng.derive(s.seed, `trouble:${s.day}`);
   const npc = rng.pick(cand.sort());

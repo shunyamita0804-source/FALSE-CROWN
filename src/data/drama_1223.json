@@ -262,6 +262,7 @@
   },
   {
    "id": "m2",
+   "minAlive": 8,
    "who": "npc_26_monica",
    "to": "any",
    "a": "ここだけの話だよ？ ……もう五人に話したけど。",
@@ -11658,7 +11659,8 @@
     "from": [
      "npc_05_shiraishi"
     ],
-    "minDay": 2
+    "minAlive": 8,
+     "minDay": 2
    },
    "rumor": "{short:npc_05_shiraishi}が、{room}で探し物をしている。",
    "q": "自分の名前は、まだ目に入っていない。"

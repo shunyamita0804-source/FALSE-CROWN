@@ -11,7 +11,7 @@ import { factMem } from '../src/core/matchFacts';
 import { IMPRESSIONS, takeImpression } from '../src/core/matchTalk';
 import { askedInKey, sawNightKey, visitGreet } from '../src/core/nightCircle';
 import { specialFor } from '../src/core/talkEvents';
-import { castScene, DRAMA_SCENES, stageOf } from '../src/core/drama';
+import { castScene, DRAMA_SCENES, stageOf, whenOk } from '../src/core/drama';
 import { pendingPairs, scenesOf, todaysPair, todaysTrouble } from '../src/core/lifeScenes';
 import { sleptLiving } from '../src/core/lastNight';
 import { chooseProposal } from '../src/npc/brain';
@@ -314,5 +314,20 @@ describe('朝の番組と「2人で話す」', () => {
     const tick = src.slice(src.indexOf('export function showTick('), src.indexOf('void playShow();'));
     expect(tick).toMatch(/if \(pairing\(\) && m < TV\.showUntil[^)]*\) return;/);
     expect(tick.indexOf('pairing()')).toBeLessThan(tick.indexOf('ready(s,'));
+  });
+});
+
+describe('人数を言う台詞', () => {
+  it('残りが少ない日に「上から五人」「もう五人に話した」「十人分」と言う出来事を出さない（5 人になった DAY8 に「上から五人は、隣に座らなかった」と出た）', () => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed: 5 });
+    s.day = 8; s.phase = 'morning';
+    const g1 = DRAMA_SCENES.find((x) => x.id === 'G1')!;
+    expect(whenOk(s, g1)).toBe(true);
+    for (const a of Object.values(s.actors).filter((x) => x.id !== 'hero').slice(4)) { a.alive = false; a.eliminatedDay = 3; }
+    expect(whenOk(s, g1)).toBe(false);
+    // 数を言う文がある出来事には、必ず人数の条件を付ける
+    for (const sc of DRAMA_SCENES) if (/上から[五六七八]人|下から[三四五]番目/.test(JSON.stringify(sc))) expect(sc.when?.minAlive, sc.id).toBeGreaterThan(7);
+    const life = JSON.parse(readFileSync('src/data/life_scenes.json', 'utf8')) as { troubles: Record<string, { minAlive?: number }> };
+    for (const [id, x] of Object.entries(life.troubles)) if (/[七八九十]人分/.test(JSON.stringify(x))) expect(x.minAlive, id).toBeGreaterThan(8);
   });
 });
