@@ -103,7 +103,10 @@ const STANDS = [{ x: 8, y: 8, dir: 'down' }, { x: 12, y: 9, dir: 'left' }, { x: 
       if (stuck > 150) { check(`止まらない（${key}）`, false); await shot('stuck'); break; }
       if (w.phase === 'place') {
         if (!(await page.locator('.park-root .px-ty').isVisible().catch(() => false))) { await page.waitForTimeout(200); continue; }
-        await once('place', async () => { await page.waitForTimeout(400); await shot('place'); await inside('置く画面', '.park-st .it, .park-st .px-top .t, .park-st .px-act .c'); await clip('置く画面'); });
+        await once('place', async () => { await page.waitForTimeout(400); await shot('place'); await inside('置く画面', '.park-st .it, .park-st .px-top .t, .park-st .px-act .c'); await clip('置く画面');
+          const gp = await page.evaluate(() => [...document.querySelectorAll('.park-root .px-ty .gp')].map((e) => { const a = e.getBoundingClientRect(), g = e.querySelector('h5 .gk').getBoundingClientRect(); return { n: e.querySelectorAll('.it').length, ok: !!e.querySelector('h5 svg') && !!e.querySelector('h5').textContent && g.left >= a.left - 0.5 && g.right <= a.right + 0.5 }; }));
+          check('物が種類ごとの4列（3つずつ）に分かれ、見出しに印と名前がある', gp.length === 4 && gp.every((g) => g.n === 3 && g.ok), JSON.stringify(gp));
+          check('種類のヒントの文に、見出しと同じ印が付く', (await page.locator('.park-root .px-mm .me .gk svg').count()) === 1); });
         for (const name of order) { const b = page.locator(`.park-root .it[aria-label="${name}"]:not(.pl):not(.no)`); if (await b.count()) { await b.first().tap(); break; } }
         await page.waitForTimeout(150);
         const cells = await page.evaluate(() => { const w = window.__fc.G.state.match.state, me = w.seats.hero; return Array.from({ length: 20 }, (_, i) => i + 1).filter((c) => !w.pub.ponds.includes(c) && !me.park[c]); });

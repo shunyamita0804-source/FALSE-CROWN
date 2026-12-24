@@ -11,7 +11,7 @@ import { Sound, type SeName } from '../../audio/audio';
 import type { CharId, NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import {
-  PARK_CELLS, PARK_CONF, PARK_ITEM, PARK_ITEMS, PARK_LOTS,
+  PARK_CELLS, PARK_CONF, PARK_GROUPS, PARK_ITEM, PARK_ITEMS, PARK_LOTS,
   parkAskPrice, parkCellOf, parkCol, parkDist, parkFree, parkJumpPrice, parkNear, parkPrice, parkRow, zoneCells,
   type ParkCombo, type ParkGroup, type ParkHint, type ParkItemId, type ParkMove, type ParkPair, type ParkSay, type ParkView, type ParkZone,
 } from '../../matches/park';
@@ -20,7 +20,7 @@ import { face, portraitUrl } from '../art';
 import { alertDialog, clockPaused, closeLayer, closeX, fmtTime, h, openLayer, type Child, type Layer } from '../dom';
 import { loadImages } from '../loading';
 import type { MatchUi } from '../matchui';
-import { PARK_MARK, parkBoard, parkIcon, parkPictures, parkPond, parkVisitor } from './parkart';
+import { PARK_GROUP_MARK, PARK_MARK, parkBoard, parkIcon, parkPictures, parkPond, parkVisitor } from './parkart';
 import './park.css';
 
 const A = PARK_CONF.approved, P = PARK_CONF.provisional;
@@ -51,6 +51,20 @@ export function sayText(a: ParkSay): string {
   if (a.kind === 'num') return t(a.gain !== undefined ? 'park.s.gain' : a.src === 'hear' ? 'park.s.second' : 'park.s.num', { i, c: a.c!, n: a.gain ?? 0 });
   return t(a.src === 'own' && a.good === false ? 'park.s.zoneBad' : 'park.s.zone', { i, z: zoneText(a.z!, true) });
 }
+/** 種類の印と名前。置く画面の列の見出し・ヒント・聞いた話で同じ形にする */
+const groupHtml = (g: ParkGroup) => `<span class="gk">${PARK_GROUP_MARK[g]}${esc(groupName(g))}</span>`;
+/** 種類のヒント（「マスコットは、…」）は、文の中の種類の名前に印を付ける */
+const hintHtml = (x: ParkHint) => (x.k === 'group' ? esc(hintText(x)).replace(esc(groupName(x.g!)), () => groupHtml(x.g!)) : esc(hintText(x)));
+/** 話の対象の絵。種類の話は種類の印 */
+const topicIcon = (it: ParkItemId, g?: ParkGroup) => (g ? `<i class="a gi">${PARK_GROUP_MARK[g]}</i>` : `<i class="a">${parkIcon(it)}</i>`);
+/** 物の札を種類ごとに分けて並べる。落札した物は最後の組（見出しは木づち）にまとめる */
+const groupBoxes = (list: { id: ParkItemId; g: ParkGroup }[], card: (id: ParkItemId, won: boolean) => string) => {
+  const won = list.filter((i) => PARK_LOTS.some((x) => x.id === i.id));
+  return PARK_GROUPS.map((g) => `<div class="gp" data-g="${g}"><h5>${groupHtml(g)}</h5>${list.filter((i) => i.g === g && !won.includes(i)).map((i) => card(i.id, false)).join('')}</div>`).join('')
+    + (won.length ? `<div class="gp"><h5><span class="gk">${PARK_MARK.hammer}${t('park.g.won')}</span></h5>${won.map((i) => card(i.id, true)).join('')}</div>` : '');
+};
+/** 落札した物の札の隅に出す、種類の印（どこでも同じだけ集まる物は、種類が関係ないので出さない） */
+const cornerMark = (id: ParkItemId) => (PARK_ITEM[id].flat ? '' : `<span class="gc">${PARK_GROUP_MARK[PARK_ITEM[id].g]}</span>`);
 /** 物の札の下の名前。長い名前は詰めて、枠に収める */
 const nameTag = (id: ParkItemId) => { const n = itemShort(id); return `<em${n.length > 7 ? ' class="lo"' : ''}>${esc(n)}</em>`; };
 const signed = (n: number) => (n < 0 ? '−' : '+') + Math.abs(n);
@@ -186,14 +200,14 @@ function placeScreen(ui: MatchUi, get: () => ParkView): HTMLElement {
     }
     const list = choices(), ty = $(st, '.px-ty');
     ty.classList.toggle('five', list.length > 12);
-    ty.innerHTML = list.map((i) => {
-      const c = parkCellOf(me, i.id), price = parkPrice(me, i.id), known = me.hints.some((x) => x.it === i.id) || me.heard.some((a) => a.it === i.id && !a.g);
-      return `<button class="it ${sel === i.id ? 'on' : ''} ${c ? 'pl' : price > me.gold ? 'no' : ''}" data-i="${i.id}" aria-label="${esc(itemName(i.id))}"><i>${parkIcon(i.id)}</i>${c ? `<span class="done">${t('park.placed')}<b>${t('park.z.num', { n: c })}</b></span>` : `${known ? '<span class="hd"></span>' : ''}<u>${price ? `${price}G` : t('park.free')}</u><s>${t('park.about', { n: i.m })}</s>`}${nameTag(i.id)}</button>`;
-    }).join('');
+    ty.innerHTML = groupBoxes(list, (id, won) => {
+      const i = PARK_ITEM[id], c = parkCellOf(me, i.id), price = parkPrice(me, i.id), known = me.hints.some((x) => x.it === i.id) || me.heard.some((a) => a.it === i.id && !a.g);
+      return `<button class="it ${sel === i.id ? 'on' : ''} ${c ? 'pl' : price > me.gold ? 'no' : ''}" data-i="${i.id}" aria-label="${esc(itemName(i.id))}"><i>${parkIcon(i.id)}</i>${c ? `<span class="done">${t('park.placed')}<b>${t('park.z.num', { n: c })}</b></span>` : `${known ? '<span class="hd"></span>' : ''}<u>${price ? `${price}G` : t('park.free')}</u><s>${t('park.about', { n: i.m })}</s>${won ? cornerMark(i.id) : ''}`}${nameTag(i.id)}</button>`;
+    });
     const last = me.hints[me.hints.length - 1];
     $(st, '.px-mm').innerHTML = !sel
-      ? `<h4>${t(v.pub.r === 1 ? 'park.pick.first' : 'park.pick.title')}</h4>${t(v.pub.r === 1 ? 'park.pick.how' : 'park.pick.dot')}${me.own.includes('ticket') && !me.ticketUsed ? `<br>${t('park.lotd.ticket')}` : ''}${me.own.includes('speaker') ? `<br>${t('park.lotd.speaker')}` : ''}${last ? `<div class="me" style="margin-top:4px"><i>${PARK_MARK.hint}</i>${esc(hintText(last))}</div>` : ''}`
-      : `<h4>${esc(itemName(sel))}　<small style="font-weight:400;color:#cbd2ea">${t(PARK_ITEM[sel].ind ? 'park.indoor' : 'park.outdoor', { g: groupName(PARK_ITEM[sel].g) })}</small></h4>${PARK_ITEM[sel].k ? `<div class="me"><i>${PARK_MARK.hammer}</i>${t(`park.lotd.${sel}`)}</div>` : ''}${PARK_ITEM[sel].flat ? '' : ms.length ? ms.map((m, i) => `<button class="me ${L.hl === i ? 'on' : ''}" data-m="${i}">${m.f ? faceHtml(m.f) : `<i>${m.icon}</i>`}<span>${esc(m.text)}</span><small>${m.r ? t('park.rn', { n: m.r }) : t('park.before')}</small></button>`).join('') : t(`park.sense.${PARK_ITEM[sel].g}`)}`;
+      ? `<h4>${t(v.pub.r === 1 ? 'park.pick.first' : 'park.pick.title')}</h4>${t(v.pub.r === 1 ? 'park.pick.how' : 'park.pick.dot')}${me.own.includes('ticket') && !me.ticketUsed ? `<br>${t('park.lotd.ticket')}` : ''}${me.own.includes('speaker') ? `<br>${t('park.lotd.speaker')}` : ''}${last ? `<div class="me" style="margin-top:4px"><i>${PARK_MARK.hint}</i><span>${hintHtml(last)}</span></div>` : ''}`
+      : `<h4>${esc(itemName(sel))}　<small style="font-weight:400;color:#cbd2ea">${t(PARK_ITEM[sel].ind ? 'park.indoor' : 'park.outdoor', { g: groupHtml(PARK_ITEM[sel].g) })}</small></h4>${PARK_ITEM[sel].k ? `<div class="me"><i>${PARK_MARK.hammer}</i>${t(`park.lotd.${sel}`)}</div>` : ''}${PARK_ITEM[sel].flat ? '' : ms.length ? ms.map((m, i) => `<button class="me ${L.hl === i ? 'on' : ''}" data-m="${i}">${m.f ? faceHtml(m.f) : `<i>${m.icon}</i>`}<span>${esc(m.text)}</span><small>${m.r ? t('park.rn', { n: m.r }) : t('park.before')}</small></button>`).join('') : t(`park.sense.${PARK_ITEM[sel].g}`)}`;
     const price = sel ? parkPrice(me, sel) : 0;
     // 買える物が1つも無い時は、何を選んでいても「置かない」を押せる
     const broke = list.every((i) => parkCellOf(me, i.id) || parkPrice(me, i.id) > me.gold);
@@ -320,7 +334,7 @@ function openScreen(ui: MatchUi, get: () => ParkView): HTMLElement {
     const x = me.fresh;
     if (!x) return;
     const icons = x.k === 'group' ? PARK_ITEMS.filter((i) => i.g === x.g).map((i) => i.id) : x.k === 'item' ? [x.it!] : x.pair!.slice(0, 2) as string[];
-    const o = add(st, `<div class="ov"><div class="pbx hint"><div class="wh">${icons.map((i) => `<i>${parkIcon(i)}</i>`).join('')}</div><h3>${t('park.hint.title')}</h3><p>${esc(hintText(x))}</p>${r < A.rounds ? `<p style="font-size:13px;margin-top:8px;color:var(--dim)">${t('park.hint.next')} ${foreText(v.pub.fore)}</p>` : ''}<button class="c g">${t('park.toTalk')}</button></div></div>`);
+    const o = add(st, `<div class="ov"><div class="pbx hint"><div class="wh">${icons.map((i) => `<i>${parkIcon(i)}</i>`).join('')}</div><h3>${t('park.hint.title')}</h3><p>${hintHtml(x)}</p>${r < A.rounds ? `<p style="font-size:13px;margin-top:8px;color:var(--dim)">${t('park.hint.next')} ${foreText(v.pub.fore)}</p>` : ''}<button class="c g">${t('park.toTalk')}</button></div></div>`);
     Sound.se('cgxDevice');
     await press($(o, '.c'));
   };
@@ -336,7 +350,7 @@ function openScreen(ui: MatchUi, get: () => ParkView): HTMLElement {
 
 // ---------- オークション ----------
 const lotNote = (id: ParkItemId) => (PARK_ITEM[id].tool ? t('park.lot.tool') : t('park.lot.max', { n: PARK_ITEM[id].m }));
-const lotCard = (id: ParkItemId) => `<div class="lot"><i>${parkIcon(id)}</i><b>${esc(itemName(id))}</b><p>${t(`park.lotd.${id}`)}</p><span>${lotNote(id)}　${t('park.lot.from', { n: PARK_ITEM[id].p })}</span></div>`;
+const lotCard = (id: ParkItemId) => `<div class="lot">${PARK_ITEM[id].tool || PARK_ITEM[id].flat ? '' : groupHtml(PARK_ITEM[id].g)}<i>${parkIcon(id)}</i><b>${esc(itemName(id))}</b><p>${t(`park.lotd.${id}`)}</p><span>${lotNote(id)}　${t('park.lot.from', { n: PARK_ITEM[id].p })}</span></div>`;
 /** 競りに回せる額の目安：残りのラウンドで、まだ置いていない物を高い順に置いた時の代金を引く */
 const restNote = (v: ParkView) => {
   const k = A.rounds - v.pub.r + 1, me = v.seat!;
@@ -362,7 +376,7 @@ function auctionScreen(ui: MatchUi, get: () => ParkView): { root: HTMLElement; u
   };
   const frame = () => {
     const v = get(), a = v.auction!, x = PARK_ITEM[a.lot], won = Object.fromEntries(v.pub.sold.filter((q) => q.r === r && q.who && q.lot !== a.lot).map((q) => [q.who!, q.lot]));
-    st.innerHTML = `<div class="px-ac"><div class="hd2">${t('park.auc.item', { n: a.k + 1, m: v.pub.lots[r].length })}<span>${t('park.auc.mine', { g: v.seat!.gold })}　<small>${restNote(v)}</small></span></div><div class="big">${parkIcon(a.lot)}</div><div class="ds"><h3>${esc(itemName(a.lot))}</h3><p>${t(`park.lotd.${a.lot}`)}</p><p class="mt">${x.tool ? t('park.lot.toolLong') : `${lotNote(a.lot)}・${t(x.ind ? 'park.in' : 'park.out')}・${groupName(x.g)}`}</p></div><div class="pr"><small class="px-who">${t('park.lot.from', { n: x.p })}</small><b class="px-pv">${x.p}<i>G</i></b><div class="px-bt"><i></i><i></i><i></i></div></div>
+    st.innerHTML = `<div class="px-ac"><div class="hd2">${t('park.auc.item', { n: a.k + 1, m: v.pub.lots[r].length })}<span>${t('park.auc.mine', { g: v.seat!.gold })}　<small>${restNote(v)}</small></span></div><div class="big">${parkIcon(a.lot)}</div><div class="ds"><h3>${esc(itemName(a.lot))}</h3><p>${t(`park.lotd.${a.lot}`)}</p><p class="mt">${x.tool ? t('park.lot.toolLong') : `${lotNote(a.lot)}・${t(x.ind ? 'park.in' : 'park.out')}・${groupHtml(x.g)}`}</p></div><div class="pr"><small class="px-who">${t('park.lot.from', { n: x.p })}</small><b class="px-pv">${x.p}<i>G</i></b><div class="px-bt"><i></i><i></i><i></i></div></div>
     <div class="fc" style="grid-template-columns:repeat(${v.players.length},1fr)">${v.players.map((p) => `<div class="bd" data-p="${p}">${faceHtml(p)}<span>${esc(nm(p))}</span>${won[p] ? `<em>${esc(itemShort(won[p]))}</em>` : ''}<u></u></div>`).join('')}</div><div class="ab"></div></div>`;
   };
   const bubble = (p: CharId, text: string) => { st.querySelector('.sy')?.remove(); const e = add($(st, `.bd[data-p="${p}"]`), `<div class="sy">${esc(text)}</div>`); setTimeout(() => e.remove(), 1700); };
@@ -437,7 +451,7 @@ export function pickItem(title: string, v: ParkView, opts: { can?: (it: ParkItem
   return new Promise((res) => {
     let got: ParkItemId | null = null;
     parkOverlay((st, close) => {
-      st.innerHTML = `<div class="ov"><div class="pbx pick"><h3>${esc(title)}</h3><div class="g">${[...PARK_ITEMS.map((i) => i.id), ...(opts.extra ?? [])].map((i) => { const c = parkCellOf(v.seat!, i), ok = !opts.can || opts.can(i); return `<button class="it ${c ? 'pl' : ''} ${ok ? '' : 'no'}" data-i="${i}" ${ok ? '' : 'disabled'}><i>${parkIcon(i)}</i>${c ? `<span class="done">${t('park.placed')}<b>${t('park.z.num', { n: c })}</b></span>` : ''}${nameTag(i)}</button>`; }).join('')}</div></div></div>`;
+      st.innerHTML = `<div class="ov"><div class="pbx pick"><h3>${esc(title)}</h3><div class="g">${groupBoxes([...PARK_ITEMS, ...(opts.extra ?? []).map((i) => PARK_ITEM[i])], (i, won) => { const c = parkCellOf(v.seat!, i), ok = !opts.can || opts.can(i); return `<button class="it ${c ? 'pl' : ''} ${ok ? '' : 'no'}" data-i="${i}" ${ok ? '' : 'disabled'}><i>${parkIcon(i)}</i>${c ? `<span class="done">${t('park.placed')}<b>${t('park.z.num', { n: c })}</b></span>` : ''}${won && !c ? cornerMark(i) : ''}${nameTag(i)}</button>`; })}</div></div></div>`;
       for (const b of all(st, '[data-i]')) on(b, () => { got = b.dataset.i!; close(); });
     }, { onClose: () => res(got), x: !opts.must, must: opts.must });
   });
@@ -481,10 +495,10 @@ export function parkRecords(v: ParkView, name: ParkNames, tab = 'memo'): void {
       for (const b of all(st, '.tb button')) b.classList.toggle('on', b.dataset.t === k);
       sc.scrollTop = 0;
       if (k === 'memo') {
-        const L = [...me.hints.map((x) => ({ r: x.r, icon: `<i class="a" style="padding:4px">${PARK_MARK.hint}</i>`, it: x.it ?? x.pair?.[0] ?? PARK_ITEMS.find((i) => i.g === x.g)!.id, text: hintText(x), felt: undefined as ParkSay['felt'] })),
-          ...me.heard.map((a) => ({ r: a.r, icon: faceHtml(a.by), it: a.it!, text: sayText(a), felt: a.felt })),
-          ...me.combos.filter((c) => c.src !== 'hint' && c.src !== 'own').map((c) => ({ r: c.r, icon: faceHtml(c.src as CharId), it: c.pair[0], text: t(c.pair[2] > 0 ? 'park.s.up' : 'park.s.down', { a: itemShort(c.pair[0]), b: itemShort(c.pair[1]) }), felt: undefined }))].sort((a, b) => b.r - a.r);
-        sc.innerHTML = L.map((x) => `<div class="ln">${x.icon}<i class="a">${parkIcon(x.it)}</i><span>${esc(x.text)}</span>${x.felt === 'bad' ? `<span class="bad">${t('park.felt.bad')}</span>` : x.felt === 'good' ? `<span class="ok">${t('park.felt.good')}</span>` : ''}<small>${whenText(x.r)}</small></div>`).join('') || `<p>${t('park.rec.noneHeard')}</p>`;
+        const L = [...me.hints.map((x) => ({ r: x.r, icon: `<i class="a" style="padding:4px">${PARK_MARK.hint}</i>`, it: x.it ?? x.pair?.[0] ?? PARK_ITEMS.find((i) => i.g === x.g)!.id, g: x.k === 'group' ? x.g : undefined, text: hintText(x), felt: undefined as ParkSay['felt'] })),
+          ...me.heard.map((a) => ({ r: a.r, icon: faceHtml(a.by), it: a.it!, g: a.g, text: sayText(a), felt: a.felt })),
+          ...me.combos.filter((c) => c.src !== 'hint' && c.src !== 'own').map((c) => ({ r: c.r, icon: faceHtml(c.src as CharId), it: c.pair[0], g: undefined, text: t(c.pair[2] > 0 ? 'park.s.up' : 'park.s.down', { a: itemShort(c.pair[0]), b: itemShort(c.pair[1]) }), felt: undefined }))].sort((a, b) => b.r - a.r);
+        sc.innerHTML = L.map((x) => `<div class="ln">${x.icon}${topicIcon(x.it, x.g)}<span>${esc(x.text)}</span>${x.felt === 'bad' ? `<span class="bad">${t('park.felt.bad')}</span>` : x.felt === 'good' ? `<span class="ok">${t('park.felt.good')}</span>` : ''}<small>${whenText(x.r)}</small></div>`).join('') || `<p>${t('park.rec.noneHeard')}</p>`;
       } else if (k === 'map') {
         sc.innerHTML = `<div class="mymap">${ground(v.pub.ponds)}${myPieces(me.park)}${Object.entries(me.park).map(([c, it]) => (me.results[it] ? popAt(Number(c), people(me.results[it].b), '', 0.1) : '')).join('')}</div>`;
       } else if (k === 'their') {
@@ -563,8 +577,8 @@ function resultScreen(ui: MatchUi, get: () => ParkView): HTMLElement {
       for (const b of all(st, '.tb button')) b.classList.toggle('on', b.dataset.t === k);
       sc.scrollTop = 0;
       if (k === 'best') sc.innerHTML = [...PARK_ITEMS, ...PARK_LOTS.filter((x) => !x.tool && me.own.includes(x.id))].map((i) => { const o = me.results[i.id], b = res.truth.best[i.id], hit = others.filter((p) => res.seats[p]!.results[i.id]?.c === b); return `<div class="ln"><i class="a">${parkIcon(i.id)}</i><span class="w1">${esc(itemName(i.id))}</span><b class="w2">${i.flat ? t('park.ans.any', { n: res.truth.peak[i.id] }) : t('park.ans.at', { c: b, n: res.truth.peak[i.id] })}</b><span>${o ? `${t('park.ans.you', { c: o.c, n: o.b })}${o.c === b ? ` <span class="ok">${t('park.ans.hit')}</span>` : ''}` : `<span style="color:var(--dim)">${t('park.ans.notPlaced')}</span>`}</span><small class="hits">${hit.map(faceHtml).join('')}${hit.length ? `<span>${t('park.ans.hitBy')}</span>` : ''}</small></div>`; }).join('');
-      if (k === 'heard') sc.innerHTML = heard.length ? `<p class="nt2">${t('park.ans.heardNote', { n: heard.length, m: heard.filter((a) => res.truth.lies[a.id] && res.truth.lies[a.id] !== 'second').length })}</p>${heard.map((a) => `<div class="ln">${faceHtml(a.by)}<i class="a">${parkIcon(a.it!)}</i><span>${esc(sayText(a))}</span>${lie(a.id)}<small>${whenText(a.r)}</small></div>`).join('')}` : `<p>${t('park.ans.noHeard')}</p>`;
-      if (k === 'told') sc.innerHTML = told.length ? told.map((a) => { const x = res.seats[a.to]!.hist.find((q) => q.t === 'place' && q.it === a.it && q.r > a.r) as { c: number } | undefined, near = !!x && a.kind === 'num' && parkDist(x.c, a.c!) <= 1; return `<div class="ln">${faceHtml(a.to)}<i class="a">${parkIcon(a.it!)}</i><span>${esc(sayText(a))}</span>${lie(a.id)}<small>${x ? esc(t(near ? 'park.ans.near' : 'park.ans.put', { n: nm(a.to), c: x.c })) : t('park.ans.never')}</small></div>`; }).join('') : `<p>${t('park.ans.noTold')}</p>`;
+      if (k === 'heard') sc.innerHTML = heard.length ? `<p class="nt2">${t('park.ans.heardNote', { n: heard.length, m: heard.filter((a) => res.truth.lies[a.id] && res.truth.lies[a.id] !== 'second').length })}</p>${heard.map((a) => `<div class="ln">${faceHtml(a.by)}${topicIcon(a.it!, a.g)}<span>${esc(sayText(a))}</span>${lie(a.id)}<small>${whenText(a.r)}</small></div>`).join('')}` : `<p>${t('park.ans.noHeard')}</p>`;
+      if (k === 'told') sc.innerHTML = told.length ? told.map((a) => { const x = res.seats[a.to]!.hist.find((q) => q.t === 'place' && q.it === a.it && q.r > a.r) as { c: number } | undefined, near = !!x && a.kind === 'num' && parkDist(x.c, a.c!) <= 1; return `<div class="ln">${faceHtml(a.to)}${topicIcon(a.it!, a.g)}<span>${esc(sayText(a))}</span>${lie(a.id)}<small>${x ? esc(t(near ? 'park.ans.near' : 'park.ans.put', { n: nm(a.to), c: x.c })) : t('park.ans.never')}</small></div>`; }).join('') : `<p>${t('park.ans.noTold')}</p>`;
       if (k === 'combo') sc.innerHTML = res.truth.combos.map((c) => `<div class="ln"><i class="a">${parkIcon(c[0])}</i><i class="a">${parkIcon(c[1])}</i><span class="w3">${esc(comboText(c))}</span><span style="color:var(--dim)">${t(`park.why.${c[0]}_${c[1]}`)}</span><small>${t(me.combos.some((x) => x.src === 'own' && x.pair[0] === c[0] && x.pair[1] === c[1]) ? 'park.ans.found' : 'park.ans.notFound')}</small></div>`).join('');
       if (k === 'auction') sc.innerHTML = v.pub.sold.map((q) => `<div class="ln"><i class="a">${parkIcon(q.lot)}</i><span class="w1">${esc(itemName(q.lot))}</span>${q.who ? `${faceHtml(q.who)}<b class="w2">${esc(nm(q.who))}　${q.price}G</b>` : `<span>${t('park.auc.nobody')}</span>`}<small>${whenText(q.r)}</small></div>`).join('');
     };
