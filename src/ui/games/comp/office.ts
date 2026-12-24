@@ -2,7 +2,7 @@ import { t as tt } from '../../../i18n/i18n';
 import * as RL from '../../../matches/comp_rule';
 import { $, BO, FX, LINES, OF, U, WD, depName, line } from './ctx';
 
-/** 社長室に入ると起きる場面。全員が部屋に立ったまま、アップ絵と台詞で進む。毎月1つ、同じ物は続けて出ない */
+/** 社長室の列で、自分の番の続きに起きる場面。全員が部屋に立ったまま、アップ絵と台詞で進む。毎月1つ、同じ物は続けて出ない */
 export function initOffice(): void {
   const { se } = U,
     R = RL.rand,
@@ -44,6 +44,7 @@ export function initOffice(): void {
   const S = (OF.S = {
     // しかられている人がいる
     scold: {
+      side: 1,
       ok: (g: any) => RL.on(g).filter((x: any) => x.i && x.role !== 'pres').length > 2,
       run: async (g: any, c: any) => {
         const pr = c.pr,
@@ -53,6 +54,7 @@ export function initOffice(): void {
               .filter((z: any) => z.i && z !== pr && RL.dep(z))
               .sort((a: any, b: any) => (a.a[g.k] ?? 0.5) - (b.a[g.k] ?? 0.5))[0] || pick(RL.on(g).filter((z: any) => z.i && z !== pr)),
           a = c.ac(x);
+        await U.say(null, tt('comp.office.in1', { name: x.name }));
         await walk(a, 640, 396);
         a.bow = 0.7;
         await U.say(pr, L0(pr, 's0', x), 'anger');
@@ -122,6 +124,7 @@ export function initOffice(): void {
     },
     // 2人の言い争い。社長は、好きな方の味方をする
     quarrel: {
+      side: 1,
       ok: (g: any) => RL.on(g).length > 4,
       run: async (g: any, c: any) => {
         const pr = c.pr,
@@ -131,7 +134,8 @@ export function initOffice(): void {
           b = C.slice(1).sort((p: any, q: any) => (p.rel[a.i] || 0) - (q.rel[a.i] || 0))[0],
           A = c.ac(a),
           B = c.ac(b);
-        await Promise.all([walk(A, 570, 400, 3), walk(B, 710, 400, 2)]);
+        await U.say(null, tt('comp.office.in2', { name: a.name, name2: b.name }));
+        await Promise.all([walk(A, 580, 396, 3), walk(B, 704, 396, 2)]);
         await U.say(a, L9(a, 'tell', b), 'anger');
         await U.say(b, line(b, 'df', a), 'anger');
         if (pr !== me) await U.say(pr, L0(pr, 'p0'), 'wary');
@@ -268,8 +272,7 @@ export function initOffice(): void {
           await Promise.race([WD.go(c.h, 'pres', 1010, 420), U.sleep(3200)]);
           se('latch', 0.6);
           if (R() < 0.3 + pr.sus * 0.2) {
-            P.nap = 0;
-            P.zy = 0;
+            WD.seat(P);
             await U.say(pr, L0(pr, 'z'), 'anger');
             await U.say(me, tt('comp.office.71'), 'pale');
             c.fav(-7);
@@ -277,12 +280,7 @@ export function initOffice(): void {
           } else if (pr.bag > 0) await c.got(pr.i, 'steal', tt('comp.office.73'));
           else await U.say(null, tt('comp.office.74'));
         }
-        P.nap = 0;
-        P.zy = 0;
-        P.x = 640;
-        P.y = 303;
-        P.sit = 1;
-        P.dir = 0;
+        WD.seat(P);
       },
     },
     shoe: {

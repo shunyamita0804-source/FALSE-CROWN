@@ -65,7 +65,6 @@ export function initMeet(): void {
       T.clear();
       T.wait(t + tt('comp.meet.14'));
       for (const o of K) {
-        AU.beat();
         await U.sleep(760);
         T.badge(o, [V[o.i] ? yes : no, V[o.i] ? 'vy' : 'vn'], 1);
         T.mood(o, V[o.i] ? (o.i ? 'wary' : 'normal') : 'normal');
@@ -264,13 +263,20 @@ export function initMeet(): void {
         if (b.i) await say(b, 're', 'smirk');
       }
     }
-    const n = me.role ? RL.keep(g) : (RL.keep(g), 0);
+    const mb = $('#mb').getBoundingClientRect(),
+      n = me.role ? RL.keep(g) : (RL.keep(g), 0);
     if (n > 0) {
       se('win');
       await U.big(`<small>${tt('comp.meet.74')}</small>${tt('comp.meet.75', { n })}<small>${tt('comp.meet.76')}</small>`, 3600);
       U.log(tt('comp.meet.77', { n }), tt('comp.meet.7'));
     }
+    if (n > 0 && mb.width) {
+      // 隠し金の札から、手持ちへ移る
+      const q = U.pt({ clientX: mb.left + mb.width / 2, clientY: mb.bottom });
+      U.from(q.x, q.y + 30);
+    }
     U.top();
+    if (n > 0) await U.sleep(1300);
   };
   // 社長が落ちる：全員が手のひらを返す
   async function fall(g: any, o: any) {

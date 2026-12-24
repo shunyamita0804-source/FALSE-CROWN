@@ -71,7 +71,7 @@ const SEED = Number(process.env.SEED ?? 3), SEC = Number(process.env.SEC ?? 90);
     for (const [p, key, t] of all) { P.textContent = t; if (B.getBoundingClientRect().bottom > O.getBoundingClientRect().top + 1 || !fit(P, B)) o.push(`選ぶ ${p}.${key} ${t}`); }
     [c.className, c.innerHTML, c.hidden] = old;
     document.querySelector('#cp_cut')?.remove(); const cut = document.createElement('div'); cut.id = 'cp_cut'; st.append(cut); cut.innerHTML = '<div class="ct bl" style="animation:none"><b></b></div>'; const cb = cut.querySelector('b');
-    for (const [p, key, t] of all) if (key === 'bl') { cb.textContent = t; const r = cb.getBoundingClientRect(); if (r.right > st.getBoundingClientRect().right || cb.offsetHeight > 150) o.push(`叫び ${p} ${t} 右${Math.round(r.right)}/${Math.round(st.getBoundingClientRect().right)} 高さ${cb.offsetHeight}`); }
+    for (const [p, key, t] of all) if (key === 'bl') { const w = document.createElement('span'); w.textContent = t; cb.replaceChildren(w); /* b は帯いっぱいの高さなので、文だけを測る */ const r = w.getBoundingClientRect(); if (r.right > st.getBoundingClientRect().right || w.offsetHeight > 150) o.push(`叫び ${p} ${t} 右${Math.round(r.right)}/${Math.round(st.getBoundingClientRect().right)} 高さ${w.offsetHeight}`); }
     cut.remove();
     return o;
   }, all);

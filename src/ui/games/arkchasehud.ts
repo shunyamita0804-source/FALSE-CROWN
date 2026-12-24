@@ -11,6 +11,7 @@ import { ARKC_DOORS, ARKC_RULES, arkcP, arkcBlack, arkcLocked, arkcSealed, arkcR
 import { ARK2_ROOM, ARK2_SIZE, ark2Ground, type Ark2Point } from "../../matches/ark_deduction_layout";
 import { h, openLayer, closeLayer, closeX, uiScale, type Layer } from "../dom";
 import { face } from "../art";
+import { arkcMates } from "./arkchasetell";
 import { worldToClient } from "../worldscreen";
 import { canvasImage } from "../worldcanvas";
 import { Sound } from "../../audio/audio";
@@ -248,7 +249,7 @@ export function installArkcHud(ctx: ArkcHudCtx): ArkcHud {
   const syncMates = () => {
     const p = hero();
     const on = s.phase === "explore" && p.alive && arkcBlack(p.role);
-    const mates = on ? s.players.filter((x) => x !== "hero" && arkcP(s, x).alive && arkcP(s, x).pos && !arkcP(s, x).transit && ((p.role === "killer" && arkcP(s, x).role === "killer") || p.knows.includes(x))) : [];
+    const mates = on ? arkcMates(s).filter((x) => arkcP(s, x).alive && arkcP(s, x).pos && !arkcP(s, x).transit) : [];
     const stage = mateLayer.el.parentElement;
     const rect = stage?.getBoundingClientRect();
     const sc = uiScale() || 1;
@@ -257,6 +258,7 @@ export function installArkcHud(ctx: ArkcHudCtx): ArkcHud {
     const heroC = me && worldToClient(ARK2_ROOM, (me.x + 0.5) * 64, (me.y + 0.5) * 64 - 40);
     for (const [id, m] of mateEls) if (!mates.includes(id)) { m.el.remove(); mateEls.delete(id); }
     const placed: [number, number][] = [];
+    const noticeBottom = mates.length && rect ? Math.max(0, ...[...document.querySelectorAll(".arkc-alarm, .arkc-notice")].map((e) => (e.getBoundingClientRect().bottom - rect.top) / sc)) : 0;
     for (const id of mates) {
       const q = arkcP(s, id).pos!;
       const c = worldToClient(ARK2_ROOM, (q.x + 0.5) * 64, (q.y + 0.5) * 64 - 40);
@@ -274,7 +276,9 @@ export function installArkcHud(ctx: ArkcHudCtx): ArkcHud {
       let x = (c![0] - rect!.left) / sc, y = (c![1] - rect!.top) / sc;
       const ang = Math.atan2(y - hy, x - hx);
       // 画面の内側の枠（上の帯・左右の操作の所を避ける）に収める
-      const L = 70, R = W - 70, Tp = 175, B = H - 60;
+      // 上は、警報の帯・発表が出ている間はその下まで下げる（顔が帯に重なっていた、2026-12-24 本人の実機）
+      // 右は、地図・顔のアイコン・狙う・スタンプ・行動のボタンの列の左まで
+      const L = 70, R = W - 280, Tp = Math.max(175, noticeBottom + 56), B = H - 60;
       if (x < L || x > R || y < Tp || y > B) {
         const dx = Math.cos(ang), dy = Math.sin(ang);
         const tx = dx > 0 ? (R - hx) / dx : dx < 0 ? (L - hx) / dx : Infinity;
@@ -283,15 +287,13 @@ export function installArkcHud(ctx: ArkcHudCtx): ArkcHud {
         x = hx + dx * t;
         y = hy + dy * t;
       }
-      // 右上の地図とスタンプのボタンには重ねない
-      if (x > W - 240 && y < 360) { if (x > R - 1) y = Math.max(y, 380); else x = Math.min(x, W - 250); }
       // 左上の役職の札と、左下の移動のスティックにも重ねない（指で隠れて向きが見えなかった、2026-12-24）
       if (x < 160 && y < 380) x = 160;
       else if (x < 310 && y > 410) { if (x < L + 1) y = 395; else x = 310; }
       // 2 人が同じ所に重なる時はずらす
       for (let n = 0; n < 4 && placed.some(([px, py]) => Math.hypot(px - x, py - y) < 52); n++) y += y > H / 2 ? -54 : 54;
       placed.push([x, y]);
-      m.el.style.transform = `translate(${x - 24}px, ${y - 24}px)`;
+      m.el.style.transform = `translate3d(${Math.round(x - 24)}px, ${Math.round(y - 24)}px, 0)`;
       m.arrow.style.transform = `rotate(${ang}rad) translateX(34px)`;
     }
   };

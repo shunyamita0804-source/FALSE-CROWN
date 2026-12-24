@@ -8,7 +8,7 @@
 import { G } from "../../app/game";
 import { NPC_BY_ID, type CharId, type NpcId } from "../../data/characters";
 import {
-  ARKC_ROLE, ARKC_RULES, arkcBlack, arkcHearers, arkcP, arkcValid, arkcVisible,
+  ARKC_ROLE, ARKC_RULES, arkcAimReply, arkcBlack, arkcHearers, arkcP, arkcValid, arkcVisible,
   type ArkcMark, type ArkcMove, type ArkcSay, type ArkcState,
 } from "../../matches/ark_chase";
 import { ARK2_ROOM } from "../../matches/ark_deduction_layout";
@@ -54,10 +54,10 @@ export interface ArkcTell {
 }
 /** 倒れたと皆が知っている人（自分・死体が見つかった人）。まだ見つかっていない感染は伏せる */
 export const arkcKnownDown = (s: ArkcState, id: CharId) => !arkcP(s, id).alive && (id === "hero" || !!s.bodies.find((b) => b.id === id)?.found);
-/** 主人公が正体を知っている黒の仲間 */
+/** 主人公が正体を知っている黒の仲間（感染者どうしはいつも互いを知っている） */
 export const arkcMates = (s: ArkcState): CharId[] => {
   const p = arkcP(s, "hero");
-  return arkcBlack(p.role) ? s.players.filter((x) => x !== "hero" && p.knows.includes(x)) : [];
+  return arkcBlack(p.role) ? s.players.filter((x) => x !== "hero" && (p.knows.includes(x) || (p.role === "killer" && arkcP(s, x).role === "killer"))) : [];
 };
 
 export function installArkcTell(ctx: ArkcTellCtx): ArkcTell {
@@ -75,7 +75,10 @@ export function installArkcTell(ctx: ArkcTellCtx): ArkcTell {
   const popEl = h("button", { class: "arkc-pop", type: "button", hidden: true, "data-testid": "arkc-pop" });
   const listEl = h("div", { class: "arkc-faces", hidden: true, "data-testid": "arkc-faces" });
   const cardEl = h("div", { class: "arkc-card", hidden: true, "data-testid": "arkc-card" });
-  const root = h("div", { class: "arkc-tell" }, icon, popEl, listEl, cardEl);
+  // 黒だけ：「狙う」の入口（札の中にもあるが、見つけにくかった。2026-12-24 本人「相方に◯◯狙うみたいなのができない」）
+  const aimWho = h("span", { class: "who", hidden: true }), aimTx = h("b", null, "狙う");
+  const aimBtn = h("button", { class: "arkc-aimbtn", type: "button", hidden: true, "aria-label": "狙う相手を仲間に合図する", "data-testid": "arkc-aim" }, h("img", { src: `${import.meta.env.BASE_URL}assets/ui/ark/chase/act_target_idle.webp`, alt: "" }), aimTx, aimWho);
+  const root = h("div", { class: "arkc-tell" }, icon, aimBtn, popEl, listEl, cardEl);
   // 頭の上の物（吹き出し・反応・印・聞こえる範囲の輪）は、操作の部品より下に重ねる
   const world = h("div", { class: "arkc-heads" });
   const ring = h("i", { class: "arkc-ear-ring", hidden: true });
@@ -117,6 +120,41 @@ export function installArkcTell(ctx: ArkcTellCtx): ArkcTell {
     Sound.se("select");
     openList();
   });
+  const matesUp = () => arkcMates(s).filter((x) => arkcP(s, x).alive);
+  const myAim = () => (s.aims ?? []).find((a) => a.by === "hero" && a.until > s.t)?.target;
+  const aimLeft = () => Math.max(0, Math.ceil(((hero().aimReadyAt ?? 0) - s.t) / 1000));
+  /** 仲間に合図して、動けるかどうかの返事をアイコンの横に出す */
+  const aimAt = (id: CharId): boolean => {
+    const off = heroAims(id);
+    if (!arkcValid(s, "hero", { t: "aim", target: id, off }) || !ctx.act({ t: "aim", target: id, off })) return false;
+    Sound.se(off ? "back" : "arkgAim");
+    if (!off) window.setTimeout(() => {
+      if (!live() || !heroAims(id)) return;
+      const say = { go: "が向かう", wait: "は待ち時間中", far: "は遠い" };
+      pop(id, matesUp().map((x) => `${ctx.name(x)}${say[arkcAimReply(s, x, id)]}`).join("・"));
+    }, 700);
+    return true;
+  };
+  press(aimBtn, () => {
+    if (open || sel) { Sound.se("back"); close(); return; }
+    const now = myAim();
+    if (!now && aimLeft() > 0) { Sound.se("error"); return; }
+    Sound.se("select");
+    picking = { title: "だれを狙う？ 仲間だけに伝わる", can: (id) => heroAims(id) || (!down(id) && arkcValid(s, "hero", { t: "aim", target: id })), done: (id) => void aimAt(id) };
+    openList();
+  });
+  let aimKey = "";
+  const drawAim = () => {
+    aimBtn.hidden = !matesUp().length || ctx.fanOpen() || open || !!sel;
+    const now = myAim(), left = now ? 0 : aimLeft(), key = `${now ?? ""}|${left}`;
+    if (key === aimKey) return;
+    aimKey = key;
+    aimBtn.classList.toggle("on", !!now);
+    aimBtn.classList.toggle("cool", left > 0);
+    aimTx.textContent = now ? "合図中" : left ? `${left}秒` : "狙う";
+    aimWho.hidden = !now;
+    if (now) aimWho.replaceChildren(face(now));
+  };
   press(popEl, () => { if (popOf) openCard(popOf); });
   press(listEl, (e) => {
     if (performance.now() - openAt < 180) return;
@@ -143,9 +181,8 @@ export function installArkcTell(ctx: ArkcTellCtx): ArkcTell {
       return;
     }
     if (what === "aim") {
-      const off = heroAims(id);
-      if (!arkcValid(s, "hero", { t: "aim", target: id, off })) { Sound.se("error"); return; }
-      if (ctx.act({ t: "aim", target: id, off })) { Sound.se(off ? "back" : "arkgAim"); close(); }
+      if (aimAt(id)) close();
+      else Sound.se("error");
       return;
     }
     // 印：同じ印をもう一度押すと消える
@@ -210,7 +247,7 @@ export function installArkcTell(ctx: ArkcTellCtx): ArkcTell {
         h("i", { class: "pic", style: `background-image:url("${portraitUrl(id)}")` }),
         h("div", null,
           h("b", null, ctx.name(id)),
-          h("small", null, mate ? `黒の相方（${ARKC_ROLE[arkcP(s, id).role].name}）` : dead ? "倒れています" : m ? [arkcMarkIcon(m), ARKC_MARK_NAME[m]] : h("span", { class: "none" }, "印なし")),
+          h("small", null, mate ? `黒の仲間（${ARKC_ROLE[arkcP(s, id).role].name}）` : dead ? "倒れています" : m ? [arkcMarkIcon(m), ARKC_MARK_NAME[m]] : h("span", { class: "none" }, "印なし")),
           read ? h("small", { class: `read ${read.side}` }, `水晶：${read.role ? ARKC_ROLE[read.role].name : read.side === "black" ? "黒" : "白"}`) : null,
         ),
         h("button", { class: "x", type: "button", "data-do": "x", "aria-label": "閉じる" }, "×"),
@@ -226,7 +263,7 @@ export function installArkcTell(ctx: ArkcTellCtx): ArkcTell {
       ),
     );
   };
-  const draw = () => { drawIcon(); drawList(); drawCard(); };
+  const draw = () => { drawIcon(); drawAim(); drawList(); drawCard(); };
   const pop = (id: CharId, text: string) => {
     popOf = id;
     popEl.replaceChildren(cell(id, "span"), h("span", { class: "tx" }, text));
@@ -239,8 +276,13 @@ export function installArkcTell(ctx: ArkcTellCtx): ArkcTell {
   // ---------------------------------------------------------------- 頭の上：一言・信じた「！」・疑う「？」・自分の印・狙う輪
   type Head = { id: CharId; el: HTMLElement; from: number; until: number; kind: "say" | "react"; se?: () => void };
   let heads: Head[] = [];
+  /** 頭の上に、いま何か出ているか。吹き出しは時間が切れても記録が残る（ホールの一言など）ので、時刻まで見る。残った記録で札や印が消えたままになった */
+  const talking = (id: CharId, now: number) => {
+    const b = G.state!.actors[id].bubble, t = G.state!.simTime;
+    return heads.some((x) => x.id === id && now >= x.from) || (!!b && b.until > t && (b.from ?? 0) <= t);
+  };
   const badges = new Map<CharId, { el: HTMLElement; key: string }>();
-  const aims = new Map<CharId, HTMLElement>();
+  const aims = new Map<CharId, HTMLElement>(), mateTags = new Map<CharId, HTMLElement>();
   const addHead = (id: CharId, kind: Head["kind"], el: HTMLElement, delay: number, ms: number, se?: () => void) => {
     const now = performance.now();
     heads = heads.filter((x) => { const drop = x.id === id && x.kind === kind && x.from <= now + delay; if (drop) x.el.remove(); return !drop; });
@@ -278,7 +320,7 @@ export function installArkcTell(ctx: ArkcTellCtx): ArkcTell {
     for (const c of s.cues) {
       if (c.id <= cueDone) continue;
       cueDone = c.id;
-      if (c.kind === "aim" && c.to === "hero" && c.who && live()) { Sound.se("arkgAim"); pop(c.who, "相方が狙っている"); }
+      if (c.kind === "aim" && c.to === "hero" && c.who && live()) { Sound.se("arkgAim"); pop(c.who, c.by ? `${ctx.name(c.by)}がこの人を狙っている` : "仲間が狙っている"); }
     }
     for (const e of s.events) {
       if (e.id <= eventDone) continue;
@@ -320,13 +362,23 @@ export function installArkcTell(ctx: ArkcTellCtx): ArkcTell {
       boxes.push({ l: cx - w, r: cx + w, t: top - hgt, b: top });
       x.el.style.transform = `translate(${cx}px,${top}px) translate(-50%,-100%)`;
     }
+    // 黒の仲間：頭の上に役割を出して、白と見分ける
+    const mateSet = new Set(arkcMates(s));
+    for (const [id, el] of mateTags) if (!mateSet.has(id)) { el.remove(); mateTags.delete(id); }
+    for (const id of mateSet) {
+      const q = seen(id) ? spot(id) : null, c = q && at(q.x, q.y - 152);
+      let el = mateTags.get(id);
+      if (!el) { const r = ARKC_ROLE[arkcP(s, id).role]; el = h("i", { class: "arkc-matetag", style: `--role:${r.color}` }, r.name); mateTags.set(id, el); world.prepend(el); }
+      el.hidden = !c || talking(id, now);
+      if (c) el.style.transform = `translate(${Math.round(c[0])}px,${Math.round(c[1] - 38)}px) translate(-50%,-50%)`;
+    }
     // 自分の付けた印：名札のすぐ上
     for (const id of s.players) {
-      const m = s.marks?.[id], q = m && id !== "hero" && seen(id) ? spot(id) : null, c = q && at(q.x, q.y - 152);
+      const m = s.marks?.[id], q = m && id !== "hero" && !mateSet.has(id) && seen(id) ? spot(id) : null, c = q && at(q.x, q.y - 152);
       let b = badges.get(id);
       if (!c) { if (b) b.el.hidden = true; continue; }
       if (!b || b.key !== m) { b?.el.remove(); b = { el: h("i", { class: "arkc-tagmark" }, arkcMarkIcon(m!)), key: m! }; badges.set(id, b); world.prepend(b.el); }
-      const busy = heads.some((x) => x.id === id && now >= x.from) || !!G.state!.actors[id].bubble;
+      const busy = talking(id, now);
       b.el.hidden = busy;
       b.el.style.transform = `translate(${c[0]}px,${c[1] - 36}px) translate(-50%,-50%)`;
     }

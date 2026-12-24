@@ -1,6 +1,6 @@
 import { t as tt } from '../../../i18n/i18n';
 import * as RL from '../../../matches/comp_rule';
-import { $, img, FR, FX, LINES, OF, U, WD, called, line, short } from './ctx';
+import { $, img, FR, FX, LINES, OF, U, WD, called, depName, line, short } from './ctx';
 
 /** 自由時間：社内を歩き、人と話し、社長室に入ると出来事が起きる。会議室の机で、定例会を始める */
 export function initCourt(): void {
@@ -88,19 +88,28 @@ export function initCourt(): void {
       e = $('#evb'),
       L = g.ev;
     e.hidden = !L.length || !WD.show;
-    e.innerHTML = L.map((v: any) => `<span>${U.face(g.people[v.who])}<b>${({ steal: tt('comp.court.70'), pact: tt('comp.court.71'), bribe: tt('comp.court.72') } as any)[v.t]}</b></span>`).join('');
+    e.innerHTML = L.map((v: any) => `<span>${U.face(g.people[v.who])}<b>${({ steal: tt('comp.court.70'), pact: tt('comp.court.71'), bribe: tt('comp.court.72') } as any)[v.t]}<small>${F.use(v.who, 1)}</small></b></span>`).join('');
+  };
+  /** 弱みの使い道：だれの所へ行けばよいか */
+  F.use = (who: number, brief = 0) => {
+    const g = U.g,
+      me = g.people[0],
+      k = me.role === 'pres' ? 'self' : who === RL.pres(g).i ? (me.role === 'sen' ? 'board' : 'down') : 'tell';
+    return tt(`comp.use.${k}${brief ? '.s' : ''}`);
   };
   const got = (F.gotEv = async (who: any, t: any, txt: any) => {
     const g = U.g;
     if (!RL.addEv(g, who, t)) return false;
     se('jingle', 0.6);
     F.evs();
-    await U.big(`<div class="wk9"><small>${tt('comp.court.73')}</small><div>${U.face(g.people[who])}<b>${nm(g.people[who])}</b></div><p>${txt}</p></div>`, 3000);
+    await U.big(`<div class="wk9"><small>${tt('comp.court.73')}</small><div>${U.face(g.people[who])}<b>${nm(g.people[who])}</b></div><p>${txt}</p><p class="us9">${F.use(who)}</p></div>`, 5200);
     U.log(txt, tt('comp.court.74'));
     return true;
   });
   const WHY: any = { steal: (x: any) => tt('comp.court.75', { name: x.name }), pact: () => tt('comp.court.76'), bribe: (x: any) => tt('comp.court.77', { name: x.name }) };
 
+  /** 自由時間に集めた分が、月の信頼に足す量 */
+  F.hfOf = (v: number) => (v > 0 ? 10 * (1 - Math.exp(-v / 8)) : Math.max(-9, v));
   // ---- 仕事と会議の間 ----
   F.run = (g: any) =>
     new Promise((done: any) => {
@@ -141,7 +150,8 @@ export function initCourt(): void {
       const { Q, rest } = RL.queue(g, boss ? 3 : 2),
         SK = OF.pick(g, boss),
         LN = Q.map((p: any) => F.ac(p)),
-        spot = (i: any) => [640, 396 + i * 74];
+        /** 列の立つ所：縦に重なって頭しか見えなくならないよう、左右に互い違いに並ぶ */
+        spot = (i: any) => [i % 2 ? 704 : 640, 396 + i * 58];
       S.line = LN;
       LN.forEach((a: any, i: any) => {
         a.busy = 1;
@@ -157,14 +167,13 @@ export function initCourt(): void {
         }
       });
       if (!boss) {
-        WD.halt(P0);
-        P0.room = 'pres';
-        P0.x = 640;
-        P0.y = 303;
-        P0.sit = 1;
-        P0.dir = 0;
+        WD.seat(P0);
         if (OF.S[SK].pre) OF.S[SK].pre({ P0 });
+        S.zz = P0.nap;
       }
+      // 見回りの気配：専務が帳簿を調べる月は、帳簿を持って机を回っている（調べない月も、たまに回っている）
+      S.pat = sn && sn.i && (RL.patrol(g) || R() < 0.2);
+      if (S.pat) void U.sleep(F.tip || 600).then(() => S.on && !WD.lock && U.toast(tt('comp.court.pat', { name: sn!.name }), 3600));
       WD.gate = (to: any) => !(to === 'recep');
 
       // ほかの人は、自分の机か、休憩室か、会議室にいる
@@ -191,8 +200,14 @@ export function initCourt(): void {
         if (a.path) return;
         a.w8 -= dt;
         if (a.w8 > 0) return;
-        const d = F.desk(a.p);
-        if ((a.p.act === 'work' && R() < 0.6) || (a.p === sn && R() < 0.5)) WD.go(a, ...d);
+        if (a.p === sn && S.pat) {
+          const z = F.desk(pick(RL.on(g).filter((q: any) => RL.dep(q))));
+          WD.go(a, z[0], z[1] + 70, z[2]);
+          WD.bub(a, tt('comp.court.patsay'), 3);
+          a.w8 = 4 + R() * 3;
+          return;
+        }
+        if ((a.p.act === 'work' && R() < 0.6) || (a.p === sn && R() < 0.5)) F.toDesk(a);
         else {
           const q = R() < 0.5 ? 'rest' : 'hub',
             [x, y]: any = pos(q);
@@ -203,8 +218,10 @@ export function initCourt(): void {
 
       // ---- 机の封筒・金庫：押している間つかむ。取るほど手が早くなり、離しても止まりにくい ----
       const G = F.grabAt(me),
-        cap = RL.honey(g, me) * 1.15,
-        base = me.bag;
+        // 1か月に取れる上限。端数があると、もう増えないのにボタンだけが残る
+        cap = Math.max(1, Math.floor(RL.honey(g, me) * 1.15)),
+        /** 今月、あといくら取れるか */
+        more = () => cap - S.got;
       let hid: any = null,
         stick = 0,
         gT = 0,
@@ -212,7 +229,7 @@ export function initCourt(): void {
         stk = 0;
       const grab = (dt: any) => {
         const v = (RL.honey(g, me) / 2.6) * (1 + me.rot * 1.6) * dt;
-        gT += Math.min(v, base + cap - me.bag - gT);
+        gT = Math.min(gT + v, more());
         ct -= dt;
         if (ct <= 0) {
           ct = Math.max(0.05, 0.13 - me.rot * 0.08);
@@ -225,6 +242,19 @@ export function initCourt(): void {
           gT -= n;
           RL.take(g, me, n);
           S.got += n;
+          U.bag();
+          const mb = $('#mb');
+          mb.classList.remove('bp9');
+          void mb.offsetWidth;
+          mb.classList.add('bp9');
+          if (more() <= 0) {
+            // 上限まで取った。ボタンを消して、理由を出す
+            stick = 0;
+            WD.held = false;
+            se('ok', 0.6);
+            WD.pop(G[1], G[2] - 120, tt('comp.court.full'), '#ffe27a', 30, 2.2);
+            U.toast(tt('comp.court.full2', { n: S.got }), 3200);
+          }
           lux();
         }
         WD.shakeT = Math.max(WD.shakeT, me.rot * 3);
@@ -359,7 +389,6 @@ export function initCourt(): void {
             x.rel[0] = Math.min(1, x.rel[0] + 0.09);
             if (pr.bag > 0 && R() < 0.3) await got(pr.i, 'steal', WHY.steal(pr));
           } else if (x.sch > 0.4 || x.i === g.dogI) {
-            S.fav -= 3;
             S.leak = x;
           }
         }
@@ -473,6 +502,7 @@ export function initCourt(): void {
         h.bow = 0.8;
         await U.say(pr, L9(pr, w.dup && w.r < 2 ? 'ag' : w.r === 1 ? 'm0' : (w.r ? 'g' : 'b') + (R() < 0.5 ? 0 : 1)), ['wary', 'normal', 'smile'][w.r]);
         S.fav += RL.HF[w.r];
+        U.trust();
         S.woo = w.r;
         se(['ng', 'tick', 'ok'][w.r], 0.7);
         WD.pop(h.x, h.y - 150, ['✕', '♥', '♥♥'][w.r], w.r ? '#ff9ab0' : '#cfd6f3', 46);
@@ -510,8 +540,9 @@ export function initCourt(): void {
           await got(pr.i, 'steal', tt('comp.court.143', { v: WHY.steal(pr) }));
         }
         h.bow = 0;
-        S.qd = 1;
         await U.sleep(300);
+        if (!S.sc) await story();
+        S.qd = 1;
         P0.busy = 0;
         busy = false;
         WD.lock = false;
@@ -521,6 +552,7 @@ export function initCourt(): void {
         const v = await F.shoe(pr),
           n = ri((v > 0.9 ? 16 : v > 0.6 ? 10 : 4) * sea(g));
         S.fav += v > 0.9 ? 3 : v > 0.6 ? 1.5 : 0;
+        U.trust();
         g.leak += n;
         me.gold += n;
         U.top();
@@ -568,7 +600,7 @@ export function initCourt(): void {
               ln,
               EX[t],
               A.map((k: any) => [k, pick(ANS[k]), k === 'coin' ? tt('comp.court.152', { c }) : k === 'steal' ? tt('comp.court.153', { v: ri(12 * sea(g)) }) : '']),
-              LN.length - i - 1 ? tt('comp.court.154', { v: LN.length - i - 1 }) : '',
+              tt('comp.court.154', { v: LN.length - i }),
             ),
             r = RL.hear(
               g,
@@ -610,6 +642,7 @@ export function initCourt(): void {
             });
           await U.sleep(500);
         }
+        if (!S.sc) await story();
         if (rest.length) {
           RL.waited(g, rest);
           await U.say(
@@ -676,22 +709,16 @@ export function initCourt(): void {
         shine,
         fav: (v: any) => {
           S.fav += v;
+          U.trust();
         },
       };
-      const scene = async () => {
+      /** 毎月1つの社長室の出来事。列で自分の番が来た（社長なら、列を聞き終えた）その続きに起きる。部屋に入っただけでは始まらない */
+      const story = async () => {
         S.sc = 1;
-        busy = true;
-        WD.lock = true;
-        WD.btn(null);
-        WD.btn2(null);
-        WD.aim = null;
-        WD.held = false;
-        if (boss) {
-          if (h.y > 470 || h.x > 820 || h.x < 460) await Promise.race([WD.go(h, 'pres', 640, 352), U.sleep(3000)]);
-          h.dir = 0;
-        } else {
-          await Promise.race([WD.go(h, 'pres', 520, 480), U.sleep(3000)]);
-          h.dir = 1;
+        if (OF.S[SK].side) {
+          // ほかの人が呼ばれて前へ出る。主人公は横へ下がって見ている
+          await Promise.race([WD.go(h, 'pres', 500, 440), U.sleep(2500)]);
+          h.dir = 3;
         }
         await OF.S[SK].run(g, ctx);
         U.top();
@@ -700,21 +727,49 @@ export function initCourt(): void {
           a.bow = 0;
           if (a !== P0 && a.i && a.busy && !LN.includes(a)) leave(a);
         });
-        LN.forEach((a: any, i: any) => {
-          if (!S.qd)
-            WD.go(a, 'pres', ...spot(i)).then(() => {
-              a.dir = 1;
-            });
-        });
+      };
+      /** 社長が寝ている月：声をかけて起こすまで、列は進まない */
+      const wake = async () => {
+        hold(P0);
+        WD.aim = null;
+        await story();
+        S.zz = 0;
+        busy = false;
+        WD.lock = false;
+      };
+      /** 初めて会社のお金に手を出す前に、1回だけ確かめる */
+      const dare = async () => {
+        WD.held = false;
+        busy = true;
+        WD.lock = true;
+        WD.btn(null);
+        const k = boss ? 'pres' : me === sn ? 'sen' : 'dep',
+          v = await U.modal(
+            `<h2>${tt('comp.grab.t')}</h2><div class="how w1"><ol><li>${tt('comp.grab.1')}</li><li>${tt('comp.grab.2')}</li><li>${tt(`comp.grab.3.${k}`)}</li></ol></div><div class="acts">${U.btn('n', tt('comp.grab.no'))}${U.btn('y', tt('comp.grab.yes'), '', 1)}</div>`,
+          );
+        if (v === 'y') {
+          F.taught().grab = 1;
+          U.toast(tt('comp.grab.go'), 2600);
+        }
+        busy = false;
+        WD.lock = false;
+      };
+      const safe = async () => {
+        hold(P0);
+        await U.say(null, tt('comp.grab.safe1'));
+        await U.say(null, me === sn ? tt('comp.grab.safe2.sen') : tt('comp.grab.safe2', { d: depName(RL.dep(me)!) }));
         busy = false;
         WD.lock = false;
       };
       const near = (r: any, x: any, y: any, d = 86) => h.room === r && H(h.x - x, h.y - y) < d;
       const what = () => {
-        if (!S.qd && (boss ? near('pres', 640, 350, 84) || near('pres', 640, 396, 60) : h.room === 'pres' && Math.abs(h.x - 640) < 110 && h.y > 380))
+        if (S.zz && near('pres', 420, 500, 130)) return { id: 'wake', t: tt('comp.court.wake'), press: wake };
+        if (!S.qd && !S.zz && (boss ? near('pres', 640, 350, 84) || near('pres', 640, 396, 60) : h.room === 'pres' && Math.abs(h.x - 640) < 110 && h.y > 380))
           return { id: 'q', t: boss ? tt('comp.court.173') : tt('comp.court.174'), press: boss ? court : audience };
         if (h.room === 'hub' && Math.abs(h.x - 640) < 235 && Math.abs(h.y - 450) < 118) return { id: 'end', t: tt('comp.court.175'), press: finish };
-        if (near(G[0], G[1], G[2]) && me.bag < base + cap - 0.5) return { id: 'grab', t: me.rot > 0.55 ? tt('comp.court.176') : tt('comp.court.177'), hold: grab };
+        if (near(G[0], G[1], G[2]) && more() > 0) 
+          return F.taught().grab ? { id: 'grab', t: me.rot > 0.55 ? tt('comp.court.176') : tt('comp.court.177'), hold: grab } : { id: 'dare', t: tt('comp.court.177'), press: dare };
+        if (!boss && near('pres', 1090, 346)) return { id: 'safe', t: tt('comp.court.safe'), press: safe };
         if (boss && !S.nap && S.n > 0 && near('pres', 420, 480, 84)) return { id: 'nap', t: tt('comp.court.178'), press: fake };
         if (near('hub', 1002, 300, 80)) return { id: 'shop', t: tt('comp.court.179'), press: () => F.shop() };
       };
@@ -727,13 +782,23 @@ export function initCourt(): void {
         a.tk = 0;
       });
       F.evs();
+      /** 頭の上の印：今月まだ話せる人。見て分かる事だけを出す（社長には、不満は見せない） */
+      const mark = (x: any): string[] =>
+        x.kind && x.kindK < g.k
+          ? [tt('comp.mark.th'), '#fff0f3', '#b3204a']
+          : x.bag > 0 && F.ratio(x) > 0.45
+            ? [tt('comp.mark.hid'), '#e6f3ff', '#1f4f86']
+            : !boss && x.t < 45 && x.sch <= 0.55
+              ? [tt('comp.mark.mad'), '#ffe9dc', '#9a3412']
+              : [tt('comp.mark.talk'), '#fffaf0', '#3a2414'];
+      F.tip = 0;
       let cur: any = null;
       if (rest.length === 0 && boss) S.easy = 1;
       WD.over = (cx: any) => {
-        if (h.room === G[0] && me.bag < base + cap - 0.5) {
+        if (h.room === G[0] && more() > 0) {
           const y = G[2] - (boss ? 110 : 84) + Math.sin(WD.t * 4) * 5;
-          if (boss) WD.txt(tt('comp.court.180'), G[1], y - 34, 22, '#ffe9a8');
-          else {
+          WD.txt(near(G[0], G[1], G[2], 150) ? tt('comp.court.take') : boss ? tt('comp.court.180') : tt('comp.court.env'), G[1], y - 34, 22, '#ffe9a8');
+          if (!boss) {
             WD.box(G[1] - 28, y - 17, 56, 34, 4, '#f3e2b4', '#7a4a18', 3);
             cx.beginPath();
             cx.moveTo(G[1] - 28, y - 17);
@@ -742,13 +807,20 @@ export function initCourt(): void {
             cx.stroke();
           }
         }
-        if (me.bag > 0 && !WD.lock) WD.txt(tt('comp.court.181', { v: ri(me.bag) }), h.x, h.y + 26, 22, '#ffe27a');
         if (S.n > 0 && !WD.lock)
           WD.A.forEach((a: any) => {
             if (a.i && a !== P0 && !a.busy && !a.tk && a.room === WD.room && !(a.bs > 0)) {
-              const y = a.y - 172 + Math.sin(WD.t * 4 + a.p.i) * 4;
-              WD.box(a.x - 20, y - 14, 40, 26, 9, '#fffaf0', '#3a2414', 2);
-              WD.txt('…', a.x, y - 4, 24, '#3a2414', '', 0);
+              const y = a.y - 172 + Math.sin(WD.t * 4 + a.p.i) * 4,
+                [t, c, o] = mark(a.p),
+                w = t.length * 21 + 20;
+              WD.box(a.x - w / 2, y - 18, w, 34, 11, c, o, 3);
+              cx.fillStyle = c;
+              cx.beginPath();
+              cx.moveTo(a.x - 7, y + 14);
+              cx.lineTo(a.x + 7, y + 14);
+              cx.lineTo(a.x, y + 24);
+              cx.fill();
+              WD.txt(t, a.x, y, 21, o, '', 0);
             }
           });
       };
@@ -763,9 +835,10 @@ export function initCourt(): void {
           WD.btn2(null);
           return;
         }
-        U.clk(tt('comp.court.184', { v: S.n > 0 ? tt('comp.court.182', { n: S.n }) : tt('comp.court.183') }));
-        if (!S.sc && h.room === 'pres' && (S.st = (S.st || 0) + dt) > (boss ? 0.8 : 0.25)) return void scene();
-        S.sc && (S.qd || !boss) ? F.aim('hub', 640, 560) : F.aim('pres', 640, boss ? 380 : 560);
+        U.clk(S.zz && h.room === 'pres' ? tt('comp.court.zz') : tt('comp.court.184', { v: S.n > 0 ? tt('comp.court.182', { n: S.n }) : tt('comp.court.183') }));
+        if (S.qd) F.aim('hub', 640, 560);
+        else if (S.zz) F.aim('pres', 420, 500);
+        else F.aim('pres', 640, boss ? 380 : 560);
         h.slow = 1;
         h.bow = 0;
         cur = what() || null;
@@ -791,6 +864,8 @@ export function initCourt(): void {
           });
           if (WD.held && cur.hold && hid === cur.id) cur.hold(dt);
         } else WD.btn(null);
+        // 押している間、ボタンのふちが、今月取れる分まで満ちていく
+        $('#act').style.setProperty('--gp', cur?.id === 'grab' ? String((S.got + gT) / cap) : '0');
         if (!WD.held) hid = null;
         if (t && cur.id !== 'talk')
           WD.btn2(tt('comp.court.186'), () => {
@@ -816,13 +891,16 @@ export function initCourt(): void {
         h.slow = 1;
         h.stun = 0;
         $('#cmd').hidden = true;
-        if (S.leak) await U.say(null, tt('comp.court.187', { name: S.leak.name }));
+        if (S.leak) {
+          S.fav -= 3;
+          U.trust();
+          await U.say(null, tt('comp.court.187', { name: S.leak.name }));
+        }
         WD.dyn = [];
         $('#evb').hidden = true;
         S.on = 0;
         se('bell', 0.7);
-        const hf = S.fav > 0 ? 10 * (1 - Math.exp(-S.fav / 8)) : Math.max(-9, S.fav);
-        done({ hf, S });
+        done({ hf: F.hfOf(S.fav), S });
       };
       S.finish = finish;
     });
