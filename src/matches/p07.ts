@@ -318,7 +318,9 @@ export function p07Reactions(v: P07View, round: number, opts: { max?: number; co
   const me = v.self as CharId;
   if (v.self === 'spectator') return [];
   const out: (P07Reaction & { w: number })[] = [];
-  const last = [...v.players].sort((a, b) => v.counts[a] - v.counts[b])[0];
+  // 同数の時は、順位と同じく真ん中の駒の数で比べる
+  const mid = (p: CharId) => centerOf(v.board, v.players.indexOf(p));
+  const last = [...v.players].sort((a, b) => v.counts[a] - v.counts[b] || mid(a) - mid(b))[0];
   for (const x of v.pacts) {
     if (x.round !== round || !x.kept || !x.flips) continue;
     const q = x.from === me ? x.to : x.from;
@@ -326,7 +328,8 @@ export function p07Reactions(v: P07View, round: number, opts: { max?: number; co
     else if (!x.kept[q]) out.push({ w: 9, who: q, key: opts.cold?.(q) ? 'r_mybreak_cold' : 'r_mybreak_sorry', n: x.flips[q].partner });
     else out.push({ w: 6, who: q, key: last === x.target ? 'r_kept' : 'r_kept_over', about: x.target });
   }
-  for (const x of v.asks) if (x.round === round && x.from === me && x.wrong) out.push({ w: 5, who: x.to, key: opts.cold?.(x.to) ? 'r_mybreak_cold' : 'r_changed', about: x.answer ?? undefined });
+  // 狙う相手を聞いただけで、約束はしていない。「約束？」とは言わせない
+  for (const x of v.asks) if (x.round === round && x.from === me && x.wrong) out.push({ w: 5, who: x.to, key: 'r_changed', about: x.answer ?? undefined });
   return pickReactions(out, me, { max: opts.max });
 }
 
