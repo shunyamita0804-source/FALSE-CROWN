@@ -416,6 +416,7 @@ export function reactionFor(s: GameState, npc: NpcId): Reaction | null {
       if (a.alive || a.id === 'hero' || a.eliminatedDay === undefined) continue;
       const ago = s.day - a.eliminatedDay;
       if (ago < 1 || ago > 3 || !afterPerson(a.id as NpcId)) continue;
+      if (s.flags[`recalled:${a.id}`]) continue; // 同じ人の同じ言葉は、大会を通して1回（モニカの翌日にリチャードも同じ言葉を引いた。12-25 通し）
       if (rel(s, npc, a.id).like < AFTER.recallLike) continue;
       add({ role: 'recall', key: `recall:${a.id}:${npc}`, gone: a.id, prio: 2 });
     }
@@ -548,7 +549,7 @@ export function reactionChoices(s: GameState, r: Reaction, tr: (k: string, v?: R
 export function applyReaction(s: GameState, r: Reaction, choice: string | null): { lines: Line[]; note?: { key: string; vars?: Record<string, string | number> } } {
   const A = afterOf(s);
   if (!A.done.includes(r.key)) A.done.push(r.key);
-  if (r.role === 'recall') s.flags[`recall:${s.day}`] = true;
+  if (r.role === 'recall') { s.flags[`recall:${s.day}`] = true; s.flags[`recalled:${r.gone}`] = true; }
   const n = r.npc;
   const p = per(n);
   const k = r.key;

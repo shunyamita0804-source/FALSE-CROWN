@@ -35,6 +35,7 @@ import { claimed, mayHold, newHoldSpell, noteSceneEnd, sceneBreath } from '../co
 import { loverCallDue } from '../core/lover';
 import { clockMinutes } from '../core/clock';
 import type { GameState } from '../core/types';
+import { pairing } from '../ui/pairtalk';
 
 const HOLD = 3000;
 /** 話し込む人たちを留めている長さ（core/sceneHold.ts） */
@@ -146,7 +147,7 @@ export function lifeSceneTick(): void {
     // 話し込む全員が、その部屋で立ち止まっている時だけ（歩きかけ・扉を通った直後は待つ）
     // 陰口は、言われている本人がその部屋にいる間は始めない
     const about = sceneById(st.id)?.gossip?.about;
-    if (held && hero.pos.room === st.room && !G.heroBusy && !sceneBreath(s) && !tvHolding() && !(about && s.actors[about]?.pos.room === st.room) && ids.every((n) => onStage(s, n, st.room)) && ids.some((n) => distance(hero, s.actors[n]) <= NEAR)) void pairScene();
+    if (held && hero.pos.room === st.room && !G.heroBusy && !sceneBreath(s) && !pairing() && !tvHolding() && !(about && s.actors[about]?.pos.room === st.room) && ids.every((n) => onStage(s, n, st.room)) && ids.some((n) => distance(hero, s.actors[n]) <= NEAR)) void pairScene();
   }
 }
 

@@ -15,6 +15,8 @@ import { placeTitle, roomTitle } from '../src/world/rooms';
 import { finishRipple, rippleDue } from '../src/core/ripple';
 import { answerMourn } from '../src/core/prisonOut';
 import { swapFace } from '../src/ui/loading';
+import { canHaveMeal } from '../src/app/meal';
+import { livingNpcs } from '../src/core/lifeScenes';
 import { missOf } from '../src/core/lifeLate';
 import { WING_SCENES } from '../src/core/wing';
 import { wingLines } from '../src/core/wingEvents';
@@ -454,6 +456,37 @@ describe('同じ言い方のくり返し', () => {
     expect(sceneAfterRow('pair_rosalie_rex', true, 2)?.[1]).not.toMatch(/紅茶/);
     expect(sceneAfterRow('pair_mido_kisaragi', true, 1)?.[1]).not.toMatch(/グラス/);
     expect(sceneAfterRow('pair_marlene_monica', true, 2)?.[1]).not.toMatch(/からあげ/);
+  });
+});
+
+describe('同じ言葉・同じ事の繰り返し', () => {
+  it('「席が一つ空くと、場の値段が変わる」は、同じ人が翌朝もう一度言わない', () => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed: 5 });
+    for (const x of Object.values(s.actors)) x.house = 'living';
+    const [who, out1, out2] = livingNpcs(s);
+    const like = (a: NpcId, b: NpcId, v: number) => { if (a !== b) s.actors[a].rel[b].like = v; };
+    for (const x of livingNpcs(s)) { like(x, out1, 0); like(x, out2, 0); }
+    like(who, out1, 90); like(who, out2, 90);
+    s.day = 7; s.actors[out1].alive = false; s.actors[out1].eliminatedDay = 6;
+    expect(missOf(s)?.who).toBe(who);
+    s.day = 8; s.actors[out2].alive = false; s.actors[out2].eliminatedDay = 7;
+    expect(missOf(s)?.who).not.toBe(who);
+  });
+  it('「2人で話す」で歩いている間は、配給や部屋の出来事を割り込ませない（応じてくれた直後に「やめになった」）', () => {
+    for (const f of ['aftermath', 'wingScenes', 'lifeScenes', 'drama']) {
+      const src = readFileSync(`src/app/${f}.ts`, 'utf8');
+      for (const line of src.split('\n').filter((x) => x.includes('sceneBreath(s)'))) expect(line, f).toContain('pairing()');
+    }
+  });
+  it('奈落棟の配給を食べた午後は、15時を過ぎてももう一度食事をしない', () => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed: 5 });
+    s.actors.hero.house = 'prison'; s.actors.hero.pos.room = 'prison_cells';
+    s.day = 7; s.phase = 'house'; s.phaseLeft = 60_000;
+    expect(canHaveMeal(s)).toBe(true);
+    s.flags['rationAte:7'] = true;
+    expect(canHaveMeal(s)).toBe(false);
+    s.phase = 'night';
+    expect(canHaveMeal(s)).toBe(true);
   });
 });
 

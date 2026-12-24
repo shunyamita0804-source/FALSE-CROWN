@@ -41,6 +41,7 @@ import { lateReserved } from '../core/lateNights';
 import { loverCallDue } from '../core/lover';
 import { claimed, mayHold, newHoldSpell, noteSceneEnd, sceneBreath } from '../core/sceneHold';
 import { zukanSee } from './zukan';
+import { pairing } from '../ui/pairtalk';
 
 /** 主人公がこれだけ近づくと始まる（マス） */
 const NEAR = 5;
@@ -194,7 +195,7 @@ function stageTick(s: GameState, dt: number): void {
           : fillLine(DRAMA_UI.oneRumor).replace('{a}', shortName(s, ids[0])).replace('{room}', placeTitle(s, st.room));
     toast(txt, 'info', 4200);
   }
-  if (G.heroBusy || sceneBreath(s) || otherHold() || hero.pos.room !== st.room) return;
+  if (G.heroBusy || sceneBreath(s) || pairing() || otherHold() || hero.pos.room !== st.room) return;
   if (ids.every((n) => onStage(s, n, st.room)) && ids.some((n) => distance(hero, s.actors[n]) <= NEAR)) void playDrama(st);
 }
 

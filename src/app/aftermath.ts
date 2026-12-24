@@ -38,6 +38,7 @@ import {
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import type { GameState } from '../core/types';
 import { phaseDuration } from '../core/clock';
+import { pairing } from '../ui/pairtalk';
 
 let busy = false;
 export const afterBusy = (): boolean => busy;
@@ -177,7 +178,7 @@ function npcVisitTick(s: GameState): void {
 
 /** 奈落棟の午後（14:30〜18:00）と消灯後の出来事。主人公が奈落棟にいる時だけ */
 function prisonTick(s: GameState): void {
-  if (busy || G.heroBusy || sceneBreath(s) || s.actors.hero.house !== 'prison') return;
+  if (busy || G.heroBusy || sceneBreath(s) || pairing() || s.actors.hero.house !== 'prison') return;
   const room = ROOMS[s.actors.hero.pos.room];
   if (room?.area !== 'prison') return;
   // 水回り（前室・男女の中）では、練習の誘いや共同作戦の話を持ちかけない（2026-12-06 本人の実機。出てから）
@@ -243,6 +244,7 @@ function runWith(s: GameState, mates: NpcId[], f: () => Promise<void>): void {
 async function rationScene(s: GameState, mates: NpcId[]): Promise<void> {
   markPrison(s, 'ration');
   s.flags[mealKey(s)] = true;
+  s.flags[`rationAte:${s.day}`] = true;
   Sound.se('notice', { volume: 0.5 });
   // 文の通りに、全員が食卓に着いてから始める（立ったまま・離れた所にいるのに「腰を下ろした」と出ていた。2026-12-24 通し点検）
   await fade(true, 250);
