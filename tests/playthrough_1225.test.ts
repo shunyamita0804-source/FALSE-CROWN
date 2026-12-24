@@ -437,6 +437,17 @@ describe('同じ言い方のくり返し', () => {
     finishRipple(s, rippleDue(s, a)!);
     expect(rippleDue(s, a)).toBeNull();
   });
+  it('「その話なら、もう聞いた」は、同じ人から1日1回まで（14:41 と 17:35 に同じ台詞を言った）', () => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed: 3 });
+    s.day = 5; s.phase = 'house';
+    const [a, b, c, d] = Object.keys(s.actors).filter((k) => k !== 'hero') as NpcId[];
+    s.ripple = { tells: [], due: [], done: [] } as never;
+    const i = addInfo(s, { kind: 'deal', text: 'x', truth: true, about: [d], source: 'hero', value: 1, tags: [] });
+    finishRipple(s, { k: 'resale', npc: a, d: 5, info: i.id, other: b });
+    s.ripple!.tells.push({ i: 'i9', f: c, to: a, d: 5 } as never);
+    expect(rippleDue(s, a)).toBeNull();
+    expect(readFileSync('src/core/ripple.ts', 'utf8')).toMatch(/done\(s, `resale:day:\$\{s\.day\}:\$\{npc\}`\)\) return null/);
+  });
   it('出来事の後の一言は、奈落棟で選んだ中身に合わせる（水を飲んだのに「紅茶は、おいしかった？」と言った）', () => {
     expect(sceneAfterRow('pair_rosalie_rex', true, 2)?.[1]).not.toMatch(/紅茶/);
     expect(sceneAfterRow('pair_mido_kisaragi', true, 1)?.[1]).not.toMatch(/グラス/);

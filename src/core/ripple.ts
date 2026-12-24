@@ -230,6 +230,8 @@ export function rippleDue(s: GameState, npc: CharId): RippleDue | null {
   const order: RippleDue['k'][] = ['owner', 'leak', 'blab', 'switch'];
   mine.sort((x, y) => order.indexOf(x.k) - order.indexOf(y.k));
   if (mine[0]) return mine[0];
+  // 「その話なら、もう聞いた」は、同じ人から1日1回まで（14:41 と 17:35 に、違う人の名前で同じ台詞を言った。12-25 通し）
+  if (done(s, `resale:day:${s.day}:${npc}`)) return null;
   const rs = resaleFor(s, npc);
   return rs ? { k: 'resale', npc, d: s.day, info: rs.info, other: rs.by } : null;
 }
@@ -248,6 +250,7 @@ export function finishRipple(s: GameState, due: RippleDue): boolean {
   if (due.k === 'owner' && due.other) mark(s, `owner:by:${due.other}:${due.npc}`);
   if (due.k === 'resale' && due.info && due.other) {
     mark(s, `resale:${due.info}:${due.npc}`);
+    mark(s, `resale:day:${s.day}:${due.npc}`);
     mark(s, `resale:by:${due.other}:${due.npc}`);
     const id = `rp_resale_${due.other}`;
     const first = !s.actors.hero.knows[id];
