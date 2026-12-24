@@ -4,10 +4,11 @@
     "deposit": 50,
     "falls": 3,
     "deskCost": 1,
-    "allow": 50
+    "allow": 50,
+    "over": 20
   },
   "provisional": {
-    "_note": "start：最初の持ち金。sets：ラウンドの数。laps：1ラウンドの周の数（どちらかは秘密）。mult：ラウンドの終わりに金庫が増える倍率。minCost：中継の最低の費用。sorry：シロだった人へ渡す割合。missBack：シロだった時に金庫へ戻る割合。time：中にいる秒（A・B・B の1段ごと、stay＝わざと長くいる時に足す秒、quick＝手早い人の段ごとの倍率、slowRate＝A でも手間取る率）。timeMax：中にいられる長さの上限（秒）。lateOver：いつもの秒数をこれだけ過ぎると「まだ戻らない」。voteSec：主人公が見る・見ないを決める時間",
+    "_note": "start：最初の持ち金。sets：ラウンドの数。laps：1ラウンドの周の数（どちらかは秘密）。mult：ラウンドの終わりに金庫が増える倍率。minCost：中継の最低の費用。sorry：シロだった人へ渡す割合。missBack：シロだった時に金庫へ戻る割合。time：中にいる秒（A・B・B の1段ごと、stay＝わざと長くいる時に足す秒、quick＝手早い人の段ごとの倍率、slowRate＝A でも手間取る率）。timeMax：中にいられる長さの上限（秒）。overSec：中の時間がこの秒数を超えると、延長料（approved.over）がかかる。A で貯めて戻る人は、手間取っても必ずこれまでに出てくる。この線を過ぎると「まだ戻らない」と話が出る。voteSec：主人公が見る・見ないを決める時間",
     "start": 50,
     "minCost": 30,
     "sorry": 0.5,
@@ -27,7 +28,7 @@
     "noticeGap": 20,
     "wordsPerTurn": 1,
     "timeMax": 90,
-    "lateOver": 12,
+    "overSec": 55,
     "sets": 2,
     "laps": [
       2,
@@ -39,7 +40,7 @@
     ]
   },
   "npc": {
-    "_note": "wantCut：盗むと決める線。byLap：ラウンドと周ごとの盗む気（初めは低く、金庫がたまるほど上がる）。potPull：残高1あたりの盗む気。voteCut：見ると決める線。tellB・tellA／backB・backA：行き／帰りの様子に出る率（B の時・A の時）。poise：腹黒い人ほど様子に出ない量。late：戻りが遅い時に疑う量。backTell：帰りの様子に気づいた時に疑う量。richFrom：「たまっている」と話し始める残高。stay・stayFrom：わざと長くいる率と、始める残高。guessPerVisit：見ていない間に1人が入れたと見込む額。friendWant：同盟の相手がいる時に盗む気が減る量。deskAsk：疑い深い人が受付で B の回数を聞く率。gone・goneMax：発表で消えていた額から、だれかを疑う量。slow：いつもより長くいた1秒あたりの疑い",
+    "_note": "wantCut：盗むと決める線。byLap：ラウンドと周ごとの盗む気（初めは低く、金庫がたまるほど上がる）。potPull：残高1あたりの盗む気。voteCut：見ると決める線。tellB・tellA／backB・backA：行き／帰りの様子に出る率（B の時・A の時）。poise：腹黒い人ほど様子に出ない量。late：延長料の線を過ぎても戻らない時に疑う量。backTell：帰りの様子に気づいた時に疑う量。richFrom：「たまっている」と話し始める残高。stay：延長料を払っても得になりそうな時に、わざと長くいる率。staySeen：その時に、映してもらえそうと見込む率の土台。cutHeat：これより疑われていると、1段で切り上げる。guessPerVisit：見ていない間に1人が入れたと見込む額。friendWant：同盟の相手がいる時に盗む気が減る量。deskAsk：疑い深い人が受付で B の回数を聞く率。gone・goneMax：発表で消えていた額から、だれかを疑う量。slow：いつもより長くいた1秒あたりの疑い",
     "wantCut": 54,
     "voteCut": 47,
     "potPull": 0.05,
@@ -55,11 +56,12 @@
     "poise": 0.05,
     "backB": 0.55,
     "backA": 0.12,
-    "late": 5,
+    "late": 24,
     "backTell": 14,
     "richFrom": 240,
-    "stay": 0.4,
-    "stayFrom": 180,
+    "stay": 0.75,
+    "staySeen": 0.4,
+    "cutHeat": 42,
     "byLap": [
       [
         -34,

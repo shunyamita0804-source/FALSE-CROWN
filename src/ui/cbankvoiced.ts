@@ -14,26 +14,27 @@ const A = CBANK_CONF.approved, P = CBANK_CONF.provisional;
 const u = (p: string) => assetUrl(p) ?? '';
 const img = (name: string, cls: string) => h('img', { class: cls, src: u(name), alt: '' });
 const door = (d: 'a' | 'b') => img(`cbank/plaque_${d}`, 'cbks-plaque');
-const safe = (open: boolean) => img(`props/vault/safe_${open ? 'open' : 'closed'}`, 'cbks-safe');
+const safe = (n: number) => img(`cbank/safe${n}_gold`, 'cbks-safe');
 const say = (key: string, vars?: Record<string, string | number>) => h('b', { class: 'cbks-say' }, t(key, vars));
 const num = (label: string, n: string | number, cls = '') => h('div', { class: `cbks-num ${cls}` }, h('small', null, label), h('b', null, String(n)));
 
-/** 説明の例：6人が貯めて1人が1段目だけ盗んだ時の数（cbank.rules.6 と同じ） */
+/** 説明の例：6人が貯めて1人が1段目だけ盗んだ時の数（cbank.rules.7 と同じ） */
 const EX = { book: 300, pot: 240, gone: 60, heads: 6 };
 
 export function cbankVoiced(): VoicedGuide {
-  const ids = ['title', 'doors', 'tiers', 'ledger', 'watch', 'cost', 'open', 'end'];
+  const ids = ['title', 'doors', 'tiers', 'ledger', 'watch', 'over', 'cost', 'open', 'end'];
   return {
-    name: t('eng.cbank.name'), plainHead: true,
+    name: t('eng.cbank.name'), plainHead: true, bg: 'cbank',
     steps: ids.map((id) => ({
       id, title: t(`sl.cbank.${id}.t`), text: t(`sl.cbank.${id}.v`),
       build: () => {
         if (id === 'title') return { el: titleCard(t('eng.cbank.name'), 'CROWN BANK', undefined, 'cbank') };
         let el: HTMLElement;
         if (id === 'doors') el = col('', row('', big(`+${A.allow}`, t('cbank.slide.allow')), card('living', 'a', door('a'), say('cbank.slide.a', { n: A.deposit })), card('prison', 'b', door('b'), say('cbank.slide.b'))));
-        else if (id === 'tiers') el = row('', ...['third', 'twoThirds', 'all'].flatMap((k, i) => [i ? arrow() : null, card(i === 2 ? 'gold' : '', k, safe(i === 2), h('small', null, t('cbank.tier', { n: i + 1 })), say(`cbank.slide.${k}`))]));
+        else if (id === 'tiers') el = row('', ...['third', 'twoThirds', 'all'].flatMap((k, i) => [i ? arrow() : null, card(i === 2 ? 'gold' : '', k, safe(i + 1), h('small', null, t('cbank.tier', { n: i + 1 })), say(`cbank.slide.${k}`))]));
         else if (id === 'ledger') el = row('', card('living', 'a', door('a'), say('cbank.slide.didA', { n: A.deposit }), num(t('cbank.ledger'), A.deposit)), card('prison', 'b', door('b'), say('cbank.slide.didB'), num(t('cbank.ledger'), A.deposit, 'lie')));
         else if (id === 'watch') el = row('', card('', 'talk', say('cbank.slide.talk')), arrow(), card('gold', 'vote', say('cbank.slide.vote'), h('small', null, t('cbank.slide.tieNo'))), arrow(), card('', 'live', say('cbank.slide.live')));
+        else if (id === 'over') el = col('', row('', big(t('cbank.sec', { n: P.overSec }), t('cbank.slide.overSec')), arrow(), card('gold', 'fee', h('strong', null, `−${A.over}`), say('cbank.slide.overFee'))), row('', card('living', 'a', door('a')), card('prison', 'b', door('b'))), h('small', { class: 'cbks-foot' }, t('cbank.slide.overNote')));
         else if (id === 'cost') el = col('', big(t('cbank.slide.half'), t('cbank.slide.costMin', { n: P.minCost })), row('', card('ng', 'fell', door('b'), say('cbank.slide.fell')), card('', 'sorry', door('a'), say('cbank.slide.sorry'))));
         else if (id === 'open') {
           const sum = EX.pot * P.mult[0];
