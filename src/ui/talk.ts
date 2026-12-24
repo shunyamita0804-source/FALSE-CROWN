@@ -42,7 +42,7 @@ import { followScene } from '../app/lifeScenes';
 import { conditionOf } from '../core/lifeScenes';
 import { Sound, type BgmId } from '../audio/audio';
 import { buildCtx, engineOf } from '../core/runner';
-import { activeDeals, adjustRel, allied, pledged, aliveIds, learn, log, markTell, nameOf, rel, rngOf, shortName, noTeam, transfer } from '../core/state';
+import { activeDeals, adjustRel, allied, pledged, aliveIds, infoLive, learn, log, markTell, nameOf, rel, rngOf, shortName, noTeam, transfer } from '../core/state';
 import type { Deal, GameState, Info, MatchSlot, PlanTerm } from '../core/types';
 import { NPC_BY_ID, PROFILES, fillNames, twinOf, type CharId, type NpcId } from '../data/characters';
 import { CONFIG, FINAL_DAY } from '../data/config';
@@ -563,7 +563,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       secretBgm();
       const r = rel(s, npc, 'hero');
       if (r.hostility >= 50 || r.trust < 20) return line('trust_low');
-      const list = Object.keys(A.knows).map((k) => s.infos[k]).filter((i): i is Info => !!i && i.source !== 'public' && !hero.knows[i.id] && i.value >= 1 && !i.about.includes(npc) && !i.about.includes('hero'));
+      const list = Object.keys(A.knows).map((k) => s.infos[k]).filter((i): i is Info => !!i && i.source !== 'public' && !hero.knows[i.id] && i.value >= 1 && !i.about.includes(npc) && !i.about.includes('hero') && infoLive(s, i));
       if (!list.length) return line('noInfo');
       const priced = list.slice(0, 5).map((i) => ({ i, price: Math.max(0, Math.min(PROFILES[npc].basePrices.SELL_INFO, i.value) - (r.trust >= 70 ? 1 : 0) - (r.debt >= 40 ? 1 : 0)) }));
       line('info_offer', { x: String(priced[0].price) });
@@ -579,7 +579,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
 
     const sellInfo = async () => {
       secretBgm();
-      const list = Object.keys(hero.knows).map((k) => s.infos[k]).filter((i): i is Info => !!i && i.source !== 'public' && !A.knows[i.id] && i.kind !== 'result' && !i.about.includes(npc) && !aboutHero(i));
+      const list = Object.keys(hero.knows).map((k) => s.infos[k]).filter((i): i is Info => !!i && i.source !== 'public' && !A.knows[i.id] && i.kind !== 'result' && !i.about.includes(npc) && !aboutHero(i) && infoLive(s, i));
       if (!list.length) return raw(t('talk.nothingToSell'));
       const pick = await choose(t('talk.sellTitle'), t('talk.sellText'), [...list.slice(0, 6).map((i) => ({ label: i.text.length > 34 ? i.text.slice(0, 34) + '…' : i.text, value: i })), { label: t('common.cancel'), value: null }], { cancel: null, pauses: false });
       if (!pick) return;

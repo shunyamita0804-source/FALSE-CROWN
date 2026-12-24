@@ -704,6 +704,8 @@ export function applyReaction(s: GameState, r: Reaction, choice: string | null):
 export function mournOf(s: GameState): { npc: NpcId; gone: CharId } | null {
   const gone = Object.values(s.actors).find((a) => !a.alive && a.id !== 'hero' && a.eliminatedDay === s.day - 1);
   if (!gone) return null;
+  // 決勝の2人だけになったら、一人で過ごす役は置かない（「今日は一人でいたい」と言った直後に、2人の夕食や決勝前夜の話が始まる。12-25 通し）
+  if (aliveNpcs(s).length < 2) return null;
   // その日のうちに別の人へ替わらない（競技の後に棟や気持ちが変わると、朝は笑っていた人が 15:00 に「今日は一人でいたい」と言った。12-25 の通し）
   const key = `mournWho:${s.day}`;
   const kept = s.flags[key] as NpcId | '' | undefined;

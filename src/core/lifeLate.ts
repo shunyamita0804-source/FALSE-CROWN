@@ -107,6 +107,8 @@ export function missOf(s: GameState): { who: NpcId; gone: NpcId; text: string } 
   if (!best) return null;
   const p = latePerson(best);
   if (!p) return null;
+  // 主人公と2人だけの朝に「みんな」とは言わない（12-25 通し）
+  if (/みんな/.test(p.miss) && aliveIds(s).length <= 2) return null;
   s.flags[key] = true;
   return { who: best, gone, text: p.miss };
 }

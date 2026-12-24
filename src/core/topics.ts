@@ -16,7 +16,7 @@ import { friendOf, isTrueAlly } from './friendship';
 import { exposedLies } from './lies';
 import { npcPartnerOf } from './lover';
 import { Rng } from './rng';
-import { activeDeals, addInfo, allied, learn, shortName } from './state';
+import { activeDeals, addInfo, allied, infoLive, learn, shortName } from './state';
 import type { Deal, GameState, Info } from './types';
 
 /** 調整値（仮の値。2026-12-23） */
@@ -298,13 +298,13 @@ export function rumorsFor(s: GameState, npc: NpcId): Info[] {
   const A = s.actors[npc];
   return Object.entries(s.actors.hero.knows)
     .map(([id, k]) => ({ i: s.infos[id], d: k.day }))
-    .filter((x): x is { i: Info; d: number } => !!x.i && sellable(x.i) && !A.knows[x.i.id] && !x.i.about.includes(npc) && x.i.about.length > 0 && x.i.about.every((c) => s.actors[c]?.alive !== false))
+    .filter((x): x is { i: Info; d: number } => !!x.i && sellable(x.i) && !A.knows[x.i.id] && !x.i.about.includes(npc) && x.i.about.length > 0 && infoLive(s, x.i))
     .sort((x, y) => y.d - x.d || y.i.value - x.i.value).map((x) => x.i);
 }
 /** その人が引き換えに話せる話（主人公がまだ知らない物） */
 export function tradeBack(s: GameState, npc: NpcId): Info | null {
   const xs = Object.keys(s.actors[npc].knows).map((k) => s.infos[k])
-    .filter((i): i is Info => !!i && sellable(i) && !s.actors.hero.knows[i.id] && !i.about.includes(npc) && !i.tags.includes('life'));
+    .filter((i): i is Info => !!i && sellable(i) && !s.actors.hero.knows[i.id] && !i.about.includes(npc) && !i.tags.includes('life') && infoLive(s, i));
   return xs.sort((x, y) => y.value - x.value || y.day - x.day)[0] ?? null;
 }
 

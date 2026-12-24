@@ -15,7 +15,7 @@ import { WATCH_SPOTS, watchLine } from '../core/broadcast';
 import { watchCheerLine } from '../core/cheer';
 import { t } from '../i18n/i18n';
 import { Rng } from '../core/rng';
-import { activeDeals, addInfo, adjustRel, aliveIds, aliveNpcs, allied, pledged, fact, learn, nameOf, rel, rngOf, noTeam } from '../core/state';
+import { activeDeals, addInfo, adjustRel, aliveIds, aliveNpcs, allied, pledged, fact, infoLive, learn, nameOf, rel, rngOf, noTeam } from '../core/state';
 import type { Actor, GameState, Info } from '../core/types';
 import { activeClue } from '../story/clues';
 import { canEnter, passFn } from '../world/access';
@@ -703,8 +703,8 @@ export function chooseProposal(state: GameState, a: NpcId, b: CharId, rng: Rng, 
   const mine = Object.keys(state.actors[a].knows)
     .map((k) => state.infos[k])
     .filter((i): i is Info => !!i && i.source !== 'public' && !state.actors[b].knows[i.id] && !i.about.includes(b) && passOnOk(state, a, i.id)
-      // もう館にいない人との同盟は、情報にならない（2026-12-24）
-      && (!i.tags?.includes('alliance') || i.about.every((x) => state.actors[x]?.alive)));
+      // もう館にいない人の話は、情報にならない（2026-12-24 は同盟だけ、2026-12-25 に全部の話へ）
+      && infoLive(state, i));
   if (mine.length) {
     const info = mine.sort((x, y) => y.value - x.value)[0];
     const price = Math.max(0, Math.min(PROFILES[a].basePrices.SELL_INFO, info.value) - (r.trust >= 70 ? 1 : 0) - (r.debt >= 40 ? 1 : 0));
@@ -741,7 +741,7 @@ function gossip(state: GameState, a: NpcId, b: CharId, rng: Rng): void {
   const r = rel(state, a, b);
   // 知っている裏切りや噂を共有（好感・信頼がある相手に）
   if (r.like + r.trust > 45) {
-    const known = Object.keys(A.knows).map((k) => state.infos[k]).filter((i): i is Info => !!i && (i.kind === 'betrayal' || i.kind === 'deal' || i.kind === 'rumor') && !state.actors[b].knows[i.id] && !i.about.includes(b) && passOnOk(state, a, i.id));
+    const known = Object.keys(A.knows).map((k) => state.infos[k]).filter((i): i is Info => !!i && (i.kind === 'betrayal' || i.kind === 'deal' || i.kind === 'rumor') && !state.actors[b].knows[i.id] && !i.about.includes(b) && infoLive(state, i) && passOnOk(state, a, i.id));
     if (known.length) {
       const info = known[0];
       const conf = Math.min(0.8, (20 + 0.6 * rel(state, b, a).trust - 0.3 * rel(state, b, a).wary) / 100) * Math.min(1, (A.knows[info.id]?.conf ?? 0.5) * 0.75 + 0.25);

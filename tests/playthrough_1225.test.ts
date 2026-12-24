@@ -20,7 +20,8 @@ import { pendingPairs, scenesOf, todaysPair, todaysTrouble } from '../src/core/l
 import { sleptLiving } from '../src/core/lastNight';
 import { chooseProposal } from '../src/npc/brain';
 import { Rng } from '../src/core/rng';
-import { adjustRel, newGame } from '../src/core/state';
+import { addInfo, adjustRel, infoLive, learn, newGame } from '../src/core/state';
+import { rumorsFor, tradeBack } from '../src/core/topics';
 import AFTER_JSON from '../src/data/life_after.json';
 import LIFE_1216 from '../src/data/life_scenes_1216.json';
 import { addFriend } from '../src/core/friendship';
@@ -436,6 +437,50 @@ describe('同じ言い方のくり返し', () => {
     expect(sceneAfterRow('pair_rosalie_rex', true, 2)?.[1]).not.toMatch(/紅茶/);
     expect(sceneAfterRow('pair_mido_kisaragi', true, 1)?.[1]).not.toMatch(/グラス/);
     expect(sceneAfterRow('pair_marlene_monica', true, 2)?.[1]).not.toMatch(/からあげ/);
+  });
+});
+
+describe('もう館にいない人の話', () => {
+  it('脱落した2人の約束や噂は、引き換えにも、持ちかける話にも出さない（決勝前夜に、何日も前に脱落した2人の約束を持ちかけた）', () => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed: 5 });
+    s.day = 10; s.phase = 'night';
+    const [a, b, c, d] = Object.keys(s.actors).filter((k) => k !== 'hero') as NpcId[];
+    const put = (x: NpcId, y: NpcId) => addInfo(s, { kind: 'deal', text: `${x}と${y}`, truth: true, about: [x, y], source: x, value: 2, tags: [] });
+    const i = put(b, c);
+    learn(s, a, i.id, 'self', 1);
+    expect(infoLive(s, i)).toBe(true);
+    expect(tradeBack(s, a)?.id).toBe(i.id);
+    learn(s, 'hero', i.id, a, 1);
+    expect(rumorsFor(s, d).map((x) => x.id)).toContain(i.id);
+    s.actors[b].alive = false; s.actors[c].alive = false;
+    delete s.actors.hero.knows[i.id];
+    expect(infoLive(s, i)).toBe(false);
+    expect(tradeBack(s, a)).toBeNull();
+    for (let seed = 1; seed <= 40; seed++) {
+      const p = chooseProposal(s, a, 'hero', new Rng({ s: seed }), 'life');
+      expect(p?.infoId).not.toBe(i.id);
+    }
+    // 話しかけての売り買いも同じ決まり（画面の側）
+    const talk = readFileSync('src/ui/talk.ts', 'utf8');
+    expect(talk.match(/infoLive\(s, i\)/g)?.length).toBe(2);
+  });
+  it('決勝の2人だけになったら、「今日は一人でいたい」人を置かない（言った直後に、2人の夕食が始まった）', () => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed: 6 });
+    const ids = Object.keys(s.actors).filter((k) => k !== 'hero') as NpcId[];
+    s.day = 11; s.phase = 'morning';
+    const [a, b, c, ...rest] = ids;
+    for (const id of rest) { s.actors[id].alive = false; s.actors[id].eliminatedDay = 3; }
+    s.actors[b].alive = false; s.actors[b].eliminatedDay = 10;
+    for (const id of [a, c]) { s.actors[id].house = 'living'; s.actors[id].rel[b]!.like = 90; }
+    expect(aloneToday(s)).not.toBeNull();
+    for (const k of Object.keys(s.flags)) if (k.startsWith('mournWho')) delete s.flags[k];
+    s.actors[c].alive = false; s.actors[c].eliminatedDay = 9;
+    expect(aloneToday(s)).toBeNull();
+  });
+  it('先に夕食を済ませた夜は、2人の食卓の場面で、もう一度食べ始めた事にしない', () => {
+    const src = readFileSync('src/app/lateNights.ts', 'utf8');
+    expect(src).toMatch(/fed \? 'seatsAfter' : 'seatsNarr'/);
+    expect(src).toMatch(/fed \? 'tableAfter' : 'tableNarr'/);
   });
 });
 
