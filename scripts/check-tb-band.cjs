@@ -63,7 +63,9 @@ const folders=fs.readdirSync(dir).filter(f=>/^(hero_|npc_)/.test(f));
  await p.evaluate(()=>{const s=window.__fcSlot.state;s.question=null;s.react=null;s.holder='hero';const o=s.players.filter(p=>p!=='hero');for(const c of s.hands[o[2]])c.kind='bomb';for(const q of o)if(q!==o[0]&&s.declared[q])delete s.declared[q];s.lines=s.lines.filter(l=>!(l.type==='declare'&&l.who===o[4]));if(!s.lines.some(l=>l.type==='declare'&&l.who===o[0]))s.lines.push({id:s.lines.length,game:s.game,round:s.round,who:o[0],type:'declare',side:'saboteur',react:0});window.__fcRender();});
  // 段（stage）は進めない：段が替わった直後の 0.3 秒は、押し間違いよけで札が押せない
  await p.waitForTimeout(500);await open();
- for(const [sel,n] of [['.tb-rv-win','rv_win'],['.tb-rv-sab','rv_sab'],['.tb-rv-after','rv_after']]){await p.locator(sel).waitFor({timeout:15000});await p.waitForTimeout(sel==='.tb-rv-sab'?1700:500);await p.screenshot({path:path.join(out,n+'.png')});}
+ for(const [sel,n] of [['.tb-rv-win','rv_win'],['.tb-rv-sab','rv_sab'],['.tb-rv-after','rv_after']]){await p.locator(sel).waitFor({timeout:15000});await p.waitForTimeout(sel==='.tb-rv-sab'?1700:500);await p.screenshot({path:path.join(out,n+'.png')});
+  // 種明かしと試合の後の一言は、押すまで残る。人と同じように押して次へ進める
+  if(sel!=='.tb-rv-win'){await p.waitForTimeout(900);for(let i=0;i<12&&await p.locator(sel).count();i++){await p.locator('.tb-pass').click({position:{x:60,y:60}}).catch(()=>{});await p.waitForTimeout(500);if(await p.locator('.tb-rv-after').count()&&sel==='.tb-rv-sab')break;}}}
  await p.waitForFunction(()=>!document.querySelector('.tb-pass'),{},{timeout:15000});
  // 4. 結果を閉じた後の操作が1行
  await p.evaluate(()=>{const s=window.__fcSlot.state;s.results=[{game:0,winner:'explorer',why:'gems',roles:s.roles,delta:{},score:{},cuts:1}];s.phase='result';s.ready={};s.stage=String(++s.serial);window.__fcRender();});

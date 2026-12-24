@@ -21,7 +21,13 @@ export function titleSplits(title: string): [string, string][] {
 
 /** 題を欄に収める。入りきらない時は後ろの分を右隣の欄へ移し、それでも長い時だけ文字を小さくする。まだ画面に無くて測れない時は false */
 export function fitHudTitle(el: HTMLElement, title: string): boolean {
-  const fits = () => el.scrollWidth <= el.clientWidth;
+  // 端数だけはみ出した時も「…」になるので、文字の実際の幅でも比べる
+  const fits = () => {
+    if (el.scrollWidth > el.clientWidth) return false;
+    const r = document.createRange(); r.selectNodeContents(el);
+    const k = el.getBoundingClientRect().width / (el.offsetWidth || 1);
+    return r.getBoundingClientRect().width / k <= el.clientWidth - 1;
+  };
   el.style.fontSize = '';
   el.textContent = title;
   if (!el.isConnected || !el.clientWidth) return false;

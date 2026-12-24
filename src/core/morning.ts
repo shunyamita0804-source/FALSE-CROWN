@@ -12,7 +12,7 @@ import type { CharId, NpcId } from '../data/characters';
 import { Rng } from './rng';
 import { CLOCK, clockMinutes } from './clock';
 import { homeOf } from '../world/rooms';
-import { tvOf } from './tvshow';
+import { rankEdge, tvOf } from './tvshow';
 import type { GameState } from './types';
 
 export const MORNING = {
@@ -82,6 +82,19 @@ export function greetLine(s: GameState, npc: NpcId): string | null {
   return greetLineSrc(s, npc)?.text ?? null;
 }
 
+/** 「早いな」と言うのはここまで（分。7:30） */
+const EARLY_UNTIL = 450;
+/** そのあいさつが、いまの棟・時刻・朝食・眠っている人に合うか（2026-12-25：8 時半の「早いな」、食べ終わった人の「朝飯で回復してくる」） */
+export function greetFits(s: GameState, npc: NpcId, text: string): boolean {
+  if (s.actors[npc]?.house === 'prison' && LIVING_ONLY.has(text)) return false;
+  if (/早いな|早いね|早えな|早いわね/.test(text) && clockMinutes(s) > EARLY_UNTIL) return false;
+  if (/朝飯/.test(text) && s.flags[`ate:${s.day}:breakfast:${npc}`]) return false;
+  if (/妹は、まだ寝ている/.test(text) && !asleep(s, 'npc_22_niveal')) return false;
+  return true;
+}
+/** ほかの人がまだ眠っている時だけの独り言（「まだ寝ている者がいるのか」など） */
+const SLEEPER = /まだ寝て(い)?る|誰か起きて/;
+
 /** 朝のあいさつと、その日本語の元の文（録音済みの台詞ごとの声を引くため。2026-12-03） */
 export function greetLineSrc(s: GameState, npc: NpcId): { text: string; src: string } | null {
   const p = morningOf(npc);
@@ -89,7 +102,8 @@ export function greetLineSrc(s: GameState, npc: NpcId): { text: string; src: str
   const k = `greet:${s.day}:${npc}`;
   if (s.flags[k]) return null;
   s.flags[k] = true;
-  const src = Rng.derive(s.seed, k).pick(s.actors[npc]?.house === 'prison' ? p.greet.filter((x) => !LIVING_ONLY.has(x)) : p.greet);
+  const fit = p.greet.filter((x) => greetFits(s, npc, x));
+  const src = Rng.derive(s.seed, k).pick(fit.length ? fit : p.greet);
   return { text: lineText(src), src };
 }
 
@@ -101,13 +115,14 @@ export function chatPool(s: GameState, npc: NpcId): string[] {
   const c = morningOf(npc)?.chat;
   if (!c) return [];
   const y = s.day - 1;
-  const out = [...c.any];
+  const others = Object.keys(s.actors).some((id) => id !== npc && id !== 'hero' && asleep(s, id as NpcId));
+  const out = c.any.filter((x) => others || !SLEEPER.test(x));
   const wing = s.actors[npc]?.house;
   if (!s.flags[`ate:${s.day}:breakfast:${npc}`]) out.push(...c.food);
   if (wing === 'prison') out.push(...c.prison);
   const h = s.history.find((x) => x.day === y);
   const rank = h?.mainRanking.indexOf(npc) ?? -1;
-  if (rank >= 0 && rank < 3) out.push(...c.top);
+  if (rank >= 0 && rank < rankEdge(h!.mainRanking.length)) out.push(...c.top);
   // 誰かが脱落した次の朝は、昨夜の盛り上がりを話さない
   if (h?.eliminated.length) out.push(...c.gone);
   else if ((wing === 'living' && tvOf(s).goukon?.day === y) || s.flags[`arrow:${wing}`] === y) out.push(...c.gossip);

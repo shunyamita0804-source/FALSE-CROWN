@@ -267,6 +267,8 @@ export function rushPart(host: Host): Part<RushView> {
     board?.lock();
     host.ui.submit({ t: 'ans', a, ms: Math.round(ms) } satisfies RushMove);
   }
+  /** 直前の問題で「間違えた」「もらった」の一言を出した（読み終える前に、次の一言で消さない） */
+  let slip = false;
   async function readyGo(q: Seq): Promise<void> {
     clear(field); clear(over); clear(ask);
     foeState.textContent = ''; ring.style.setProperty('--p', '0'); foeBox.className = 'ru-foe'; setPic(npc, host.who(1), 'normal');
@@ -276,7 +278,7 @@ export function rushPart(host: Host): Part<RushView> {
     over.append(card);
     q.se('cardSlide');
     await q.play(card, [{ opacity: 0, transform: 'translate(-50%,-50%) scale(.7)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }], 260);
-    if (near) { const w = h('div', { class: `ru-near ${v.pos > 0 ? 'r' : 'l'}` }, t(v.pos > 0 ? 'fin.rush.nearFoe' : 'fin.rush.nearMe', { name: host.name(1) })); over.append(w); q.se('fhxRoll'); void q.play(w, [{ opacity: 0, transform: 'translateX(-50%) scale(1.5)' }, { opacity: 1, transform: 'translateX(-50%) scale(1)' }], 300); host.say(1, v.pos > 0 ? 'rush.near' : 'rush.behind'); }
+    if (near) { const w = h('div', { class: `ru-near ${v.pos > 0 ? 'r' : 'l'}` }, t(v.pos > 0 ? 'fin.rush.nearFoe' : 'fin.rush.nearMe', { name: host.name(1) })); over.append(w); q.se('fhxRoll'); void q.play(w, [{ opacity: 0, transform: 'translateX(-50%) scale(1.5)' }, { opacity: 1, transform: 'translateX(-50%) scale(1)' }], 300); if (!slip) host.say(1, v.pos > 0 ? 'rush.near' : 'rush.behind'); }
     await q.wait(v.q === 1 ? 1700 : near ? 1500 : 950);
     q.se('finGo');
     await q.play(card, [{ opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }, { opacity: 0, transform: 'translate(-50%,-50%) scale(1.5)' }], 200);
@@ -299,6 +301,7 @@ export function rushPart(host: Host): Part<RushView> {
     foeState.textContent = t('fin.rush.thinking'); setPic(npc, host.who(1), 'think');
   }
   async function result(q: Seq): Promise<void> {
+    slip = false;
     const r = v.last!, before = r.to === null ? v.pos : v.pos - (r.to ? 1 : -1);
     if (!board) { board = boardOf(v.puzzle, () => {}, host); clear(field); field.append(board.el); }
     board.lock();
@@ -325,6 +328,7 @@ export function rushPart(host: Host): Part<RushView> {
       q.se(r.ok ? (mine ? 'fhxWin' : 'fhxLose') : 'error');
       await q.play(call, [{ transform: 'translateX(-50%) scale(1.35)' }, { transform: 'translateX(-50%) scale(1)' }], 240);
       setPic(npc, host.who(1), who === 1 ? (r.ok ? 'smile' : 'sad') : r.ok ? 'surprise' : 'smirk');
+      slip = !r.ok;
       if (!r.ok) host.say(1, who === 1 ? 'rush.miss' : 'rush.gift');
       await q.wait(300);
     }
@@ -350,8 +354,8 @@ export function rushPart(host: Host): Part<RushView> {
         const w = h('div', { class: `ru-end ${v.pos > 0 ? 'r' : 'l'}` }, t(host.who(v.pos < 0 ? 0 : 1) === 'hero' ? 'fin.rush.endMe' : 'fin.rush.endFoe', { name: host.name(1) }));
         over.append(w);
         await q.play(w, [{ opacity: 0, transform: 'translate(-50%,-50%) scale(2)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }], 380);
-        host.say(1, v.pos < 0 ? 'rush.lost' : 'rush.won');
-        await q.wait(2200);
+        // 間違いで王冠が着いた時は、速さの話をしない（直前の「間違えた」「もらった」の一言で終える）
+        if (r.ok) await host.tell(q, 1, v.pos < 0 ? 'rush.lost' : 'rush.won'); else await q.wait(2400);
       } else await q.wait(420);
     } else await q.wait(500);
     if (v.q >= RUSH_MAX && Math.abs(v.pos) < RUSH_RAIL) {

@@ -67,6 +67,8 @@ export class SpeedTable {
       el?.classList.remove('shake');
       void el?.offsetWidth;
       el?.classList.add('shake');
+      const note = this.el.querySelector('.sc-note');
+      if (note) note.textContent = t(canPlayAny(this.table) ? 'sc.no' : 'sc.needSwap');
       return;
     }
     if (a && b) {
@@ -112,7 +114,7 @@ export class SpeedTable {
     }));
     const note = this.locked && !this.opts.readonly
       ? (tb.hand.length === 0 ? t('sc.cleared') : t('sc.stuck'))
-      : this.sel >= 0 ? t('sc.choose') : refresh ? t('sc.needSwap') : canPlayAny(tb) ? '' : '';
+      : this.sel >= 0 ? t('sc.choose') : refresh ? t('sc.needSwap') : canPlayAny(tb) && !this.opts.readonly ? t('sc.how') : '';
     clear(this.el);
     this.el.append(
       h('div', { class: 'sc-top' },

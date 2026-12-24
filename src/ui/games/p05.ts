@@ -55,9 +55,9 @@ function breakTalk(v: P05View, ui: MatchUi): Child[] {
   const talkTo = async (p: CharId) => {
     const target = others.find((q) => q !== p);
     const pick = await choose<'ask' | 'tell' | 'pact' | null>(t('p05.talk.title', { name: ui.name(p) }), t('p05.talk.text'), [
-      { label: `${t('tc.head.ask')}：${t('p05.card.ask')}`, value: 'ask', hint: t('p05.hint.ask'), disabled: sent(p, 'ask') },
-      { label: `${t('tc.head.tell')}：${t('p05.card.tell')}`, value: 'tell', hint: t('p05.hint.tell'), disabled: sent(p, 'tell') },
-      ...(target ? [{ label: `${t('tc.head.deal')}：${t('p05.card.pact', { name: ui.name(target) })}`, value: 'pact' as const, hint: t('p05.hint.pact', { name: ui.name(target) }), disabled: sent(p, 'pact') || !!pact }] : []),
+      { label: `${t('tc.head.ask')}：${t('p05.card.ask')}`, value: 'ask', hint: t(sent(p, 'ask') ? 'why.sent' : 'p05.hint.ask'), disabled: sent(p, 'ask') },
+      { label: `${t('tc.head.tell')}：${t('p05.card.tell')}`, value: 'tell', hint: t(sent(p, 'tell') ? 'why.sent' : 'p05.hint.tell'), disabled: sent(p, 'tell') },
+      ...(target ? [{ label: `${t('tc.head.deal')}：${t('p05.card.pact', { name: ui.name(target) })}`, value: 'pact' as const, hint: pact ? t('why.pact') : sent(p, 'pact') ? t('why.sent') : t('p05.hint.pact', { name: ui.name(target) }), disabled: sent(p, 'pact') || !!pact }] : []),
       { label: t('common.cancel'), value: null },
     ], { cancel: null, pauses: false });
     if (pick === 'ask') ui.submit({ t: 'ask', to: p } satisfies P05Move);

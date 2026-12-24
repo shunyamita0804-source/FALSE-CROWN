@@ -12,14 +12,14 @@ import { faceUrl } from '../art';
 import { closeLayer, closeX, h, openLayer, topLayer, uiScale, type Child, type Layer } from '../dom';
 import type { MatchUi } from '../matchui';
 import { createCbkHall, type SeatState } from './cbankhall';
-import { cbkCall, cbkLine, cbkVoice, cueWord, REMARK_FACE, remarkKey } from './cbanklines';
+import { cbkCall, cbkLine, cbkVoice, cueWord, REMARK_FACE, remarkKey, remarkN } from './cbanklines';
 import { CBK_H, CBK_W, cbkClock, createCbkScene, releaseCbkArt, STAND } from './cbankscene';
 import { heroWalk } from './cbankwalk';
 import { save } from '../../app/game';
 import './cbank.css';
 
 const A = CBANK_CONF.approved, P = CBANK_CONF.provisional;
-interface Opt { v: string; label: string; sub?: string; main?: boolean; off?: boolean; face?: CharId }
+interface Opt { v: string; label: string; sub?: string; main?: boolean; /** 押せない。why に、いま押せない理由（札の2行目に出す） */ off?: boolean; why?: string; face?: CharId }
 
 const RUN = new WeakMap<MatchUi, { under: HTMLElement; poke: () => void }>();
 export function renderCbank(_v: CbankView, ui: MatchUi): { main: Child } {
@@ -36,11 +36,13 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
   /** 台詞の中での呼び方。札の「あなた」は使わず、主人公も名前で呼ぶ */
   const callName = (by: CharId, p: CharId) => cbkCall(by, p === 'hero' ? ui.state.hero.name : ui.name(p), t('cbank.you'));
   const name = (p: CharId) => (p === 'hero' ? t('cbank.you') : ui.name(p)), se = (n: SeName, volume = 1) => Sound.se(n, { volume });
+  /** 人ごとの台詞。{m} は、いまのラウンドで金庫の残りが何倍になるか */
+  const lineOf = (id: CharId, key: string, vars: Record<string, string | number> = {}) => cbkLine(id, key, { m: P.mult[Math.min(V().round, P.mult.length) - 1], ...vars });
   const under = h('div', { class: 'cbk-under', 'data-done-slot': '1' });
   let layer: Layer | null = null, recording = false, dead = false, mine = false, fast = false, epoch = 0;
   const clock = cbkClock(() => document.hidden || recording || (!!layer && topLayer() !== layer)), { wait } = clock;
   const hall = createCbkHall({ clock, gender, players, name });
-  const scene = createCbkScene({ clock, gender, name, line: (id, key, vars) => cbkLine(id, key, vars), vo: cbkVoice });
+  const scene = createCbkScene({ clock, gender, name, line: (id, key, vars) => lineOf(id, key, vars), vo: cbkVoice });
   const modal = h('div', { class: 'cbk-modal' }); modal.hidden = true;
   const cmd = h('div', { class: 'cbk-cmd' }); cmd.hidden = true;
   const pan = h('div', { class: 'cbk-pan' }); pan.hidden = true;
@@ -75,7 +77,7 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
       if (ms) off = clock.onFrame((d) => { left -= d / clock.rate; if (bar) bar.style.width = `${Math.max(0, (left / ms) * 100)}%`; if (left <= 0) end(over); });
     });
   }
-  const btn = (o: Opt) => h('button', { type: 'button', class: `cbk-btn${o.main ? ' main' : ''}${o.face ? ' face' : ''}`, 'data-v': o.v, disabled: !!o.off, ...(o.main ? { 'data-autofocus': '1' } : {}) }, o.face ? h('img', { src: faceUrl(o.face), alt: '' }) : null, o.label, o.sub ? h('small', null, o.sub) : null);
+  const btn = (o: Opt) => h('button', { type: 'button', class: `cbk-btn${o.main ? ' main' : ''}${o.face ? ' face' : ''}`, 'data-v': o.v, disabled: !!o.off, ...(o.main ? { 'data-autofocus': '1' } : {}) }, o.face ? h('img', { src: faceUrl(o.face), alt: '' }) : null, o.label, (o.off && o.why) || o.sub ? h('small', null, (o.off && o.why) || o.sub) : null);
   async function ask(text: string, opts: Opt[], o: { ms?: number; over?: string; grid?: boolean } = {}): Promise<string | null> {
     cmd.replaceChildren(h('p', null, text), ...(o.ms ? [h('div', { class: 'bar' }, h('i'))] : []), h('div', { class: o.grid ? 'grid' : 'list' }, opts.map(btn))); cmd.hidden = false;
     const v = await pick(cmd, o.ms, o.over ?? null); cmd.hidden = true; return v;
@@ -110,7 +112,7 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
       o[p] = { fell: v.fallen.includes(p) && p !== holdFall, away: away === p, now: v.phase !== 'done' && v.phase !== 'open' && v.phase !== 'round' && (v.cur === p || showing === p), order: n >= 0 && v.phase !== 'round' && v.phase !== 'open' && v.phase !== 'done' ? n + 1 : 0, time: l && !(hideTime && showing === p) ? l.time : null, watched: l?.watched };
     }
     hall.tokens(o);
-    rd.textContent = t('cbank.hud.round', { n: v.round, m: Math.max(1, v.lap) });
+    rd.textContent = t('cbank.hud.now', { n: v.round, r: P.mult.length, m: Math.max(1, v.lap) });
     fl.replaceChildren(t('cbank.hud.falls'), h('b', null, `${v.fallen.filter((p) => p !== holdFall).length}`), ` / ${v.falls}`);
     side();
   }
@@ -132,7 +134,7 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
   async function speak(c: CbankRemark): Promise<void> {
     if (fast) return;
     const key = remarkKey(c);
-    const line = cbkLine(c.by, key, { x: callName(c.by, c.about), n: c.n ?? 0, c: cueWord(c.cue) }); cbkVoice(c.by, key, line, REMARK_FACE[c.k]); await say(c.by, line, REMARK_FACE[c.k]);
+    const line = lineOf(c.by, key, { x: callName(c.by, c.about), n: remarkN(c), c: cueWord(c.cue) }); cbkVoice(c.by, key, line, REMARK_FACE[c.k]); await say(c.by, line, REMARK_FACE[c.k]);
   }
   /** 中にいる秒数の時計。部屋の中は見えないので、ここだけ早く進める */
   let clockOff: (() => void) | null = null, hurryTo = 0;
@@ -149,7 +151,7 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
     if (fast) return;
     toHall(); hall.showVotes(null); tokens();
     const k = cue === 'dodge' ? 'dodge0' : cue === 'hesitate' ? 'odd' : 'ok';
-    const line = cbkLine(x, k), face = cue === 'hesitate' ? 'wary' : 'normal'; cbkVoice(x, k === 'ok' ? 'ok' : 'odd', line, face); await say(x, line, face);
+    const line = lineOf(x, k), face = cue === 'hesitate' ? 'wary' : 'normal'; cbkVoice(x, k === 'ok' ? 'ok' : 'odd', line, face); await say(x, line, face);
     away = x; await hall.leave(x, cue); tokens(); runClock(x, n, late);
     for (const c of v.talk.filter((q) => !q.reply)) {
       // 「もう48秒だよ」と言う時は、先に時計をその秒数まで進める（1秒のまま言うと食い違う）
@@ -169,19 +171,19 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
       left -= (clock.now() - t0) / clock.rate;
       if (a !== 'w') { send({ t: 'vote', yes: a === 'y' }); return; }
       const who = w.alive.filter((p) => p !== 'hero' && p !== x && w.log.some((l) => l.who === p && l.round === w.round));
-      const b = await ask(t('cbank.word.q'), [{ v: 'accuse', label: t('cbank.word.accuse', { name: name(x) }), main: true }, { v: 'calm', label: t('cbank.word.calm', { name: name(x) }) }, { v: 'ask', label: t('cbank.word.ask'), off: !who.length }, { v: 'back', label: t('cbank.word.back') }]);
+      const b = await ask(t('cbank.word.q'), [{ v: 'accuse', label: t('cbank.word.accuse', { name: name(x) }), main: true }, { v: 'calm', label: t('cbank.word.calm', { name: name(x) }) }, { v: 'ask', label: t('cbank.word.ask'), off: !who.length, why: t('cbank.word.askNone') }, { v: 'back', label: t('cbank.word.back') }]);
       if (b === null || over()) return;
       if (b === 'back') continue;
       if (b === 'ask') {
         const to = await ask(t('cbank.word.who'), [...who.map((p) => ({ v: p, label: name(p), face: p })), { v: 'back', label: t('cbank.word.back') }], { grid: true });
         if (to === null || over()) return;
         if (to === 'back') continue;
-        await say('hero', cbkLine('hero', 'askq', { x: name(to as CharId) }));
+        await say('hero', lineOf('hero', 'askq', { x: name(to as CharId) }));
         if (over()) return;
         send({ t: 'word', k: 'ask', to: to as CharId });
         const c = V().talk.filter((q) => q.reply).at(-1); if (c) await speak(c);
       } else {
-        await say('hero', cbkLine('hero', b, { x: name(x) }), b === 'calm' ? 'smile' : 'normal');
+        await say('hero', lineOf('hero', b, { x: name(x) }), b === 'calm' ? 'smile' : 'normal');
         if (over()) return;
         send({ t: 'word', k: b as 'accuse' | 'calm' });
       }
@@ -200,15 +202,15 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
     await wait(350);
     await big(1700, t('cbank.vote.count', { a: yes.length, b: voters.length - yes.length }), h('small', null, t(l.watched ? 'cbank.vote.on' : 'cbank.vote.off')));
     if (l.watched && l.open) {
-      const s = yes.filter((p) => p !== 'hero'); if (s.length) { const p = s[Math.floor(Math.random() * s.length)]; const line = cbkLine(p, 'yes'); cbkVoice(p, 'yes', line, 'smirk'); await say(p, line, 'smirk', { auto: true }); }
+      const s = yes.filter((p) => p !== 'hero'); if (s.length) { const p = s[Math.floor(Math.random() * s.length)]; const line = lineOf(p, 'yes'); cbkVoice(p, 'yes', line, 'smirk'); await say(p, line, 'smirk', { auto: true }); }
       hall.showVotes(null); stopClock(); await hall.zoom(); const keep = clock.rate; clock.rate = 1;
       await scene.live(l.open, voters); clock.rate = keep; mainBgm(); toHall(); hideTime = false; holdFall = null;
-      if (l.open.fell) { away = null; tokens(); hall.reset(); await after(l.open, yes); } else { tokens(); void hall.back(x, l.cue).then(() => { if (away === x) { away = null; tokens(); } }); const p = yes.filter((q) => q !== 'hero')[0]; await timeUp(x, l.time); if (p) { const line = cbkLine(p, 'miss', { x: cbkCall(p, name(x), t('cbank.you')) }); cbkVoice(p, 'slow', line, 'sad'); await say(p, line, 'sad'); } }
+      if (l.open.fell) { away = null; tokens(); hall.reset(); await after(l.open, yes); } else { tokens(); void hall.back(x, l.cue).then(() => { if (away === x) { away = null; tokens(); } }); const p = yes.filter((q) => q !== 'hero')[0]; await timeUp(x, l.time); if (p) { const line = lineOf(p, 'miss', { x: cbkCall(p, name(x), t('cbank.you')) }); cbkVoice(p, 'slow', line, 'sad'); await say(p, line, 'sad'); } }
     } else {
       stopClock(); hall.showVotes(null); await timeUp(x, l.time); hideTime = false; tokens();
       const coming = hall.back(x, l.cue).then(() => { if (away === x) { away = null; tokens(); } });
       const key = l.cue === 'glad' || l.cue === 'fast' ? l.cue : l.tone;
-      await wait(500); const line = cbkLine(x, key, { n: A.deposit }), face = key === 'glad' ? 'smile' : 'normal'; cbkVoice(x, 'back', line, face); await say(x, line, face);
+      await wait(500); const line = lineOf(x, key, { n: A.deposit }), face = key === 'glad' ? 'smile' : 'normal'; cbkVoice(x, 'back', line, face); await say(x, line, face);
       if (l.cue) await coming;   // 様子が出ている時は、席に着くまで見せる
     }
     showing = null; hideTime = false;
@@ -225,7 +227,7 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
   async function after(e: CbankRec, yes: CharId[]): Promise<void> {
     await wait(600);
     const who = [...yes, ...V().alive].filter((p, i, a) => p !== 'hero' && p !== e.who && a.indexOf(p) === i).slice(0, 1);
-    for (const p of who) await say(p, cbkLine(p, 'after'), 'wary');
+    for (const p of who) await say(p, lineOf(p, 'after'), 'wary');
     await say(null, t('cbank.say.fell', { name: name(e.who) }));
   }
 
@@ -243,11 +245,11 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
   async function heroTurn(v: CbankView): Promise<void> {
     const stageId = v.stage; showing = 'hero'; staged = v.log.length;
     if (!v.inside) { send({ t: 'act', door: 'A' }); return; }
-    toHall(); hall.showVotes(null); tokens(); await say(null, t('cbank.say.yourTurn')); await say('hero', cbkLine('hero', 'go'));
+    toHall(); hall.showVotes(null); tokens(); await say(null, t('cbank.say.yourTurn')); await say('hero', lineOf('hero', 'go'));
     away = 'hero'; await hall.leave('hero'); if (dead || V().stage !== stageId) return;
     const keep = clock.rate; clock.rate = 1; hall.el.hidden = true;
     const r = await heroWalk({
-      clock, scene, stage, view: V, name: name('hero'), panel, closePanel: () => pendingPick?.(null), line: (k, vars) => cbkLine('hero', k, vars), dead: () => dead,
+      clock, scene, stage, view: V, name: name('hero'), panel, closePanel: () => pendingPick?.(null), line: (k, vars) => lineOf('hero', k, vars), dead: () => dead,
       ledger: () => ledgerEl(V().inside?.ledger ?? v.inside!.ledger),
       spent: st().walked?.stage === stageId ? st().walked!.sec : 0, keep: (sec) => { st().walked = { stage: stageId, sec }; save(); },
       desk: () => { if (!CBANK.validate(st(), 'hero', { t: 'desk' })) return null; send({ t: 'desk' }); return V().bcount; },
@@ -263,16 +265,16 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
     const a = scene.S.act!; a.walk = false; void scene.cam(640, 390, 1.18, 900); if (Math.hypot(a.x - STAND.x, a.y - STAND.y) > 4) await scene.walk(STAND.x, STAND.y, 180); scene.turn('down');
     scene.potn.textContent = '？'; await wait(500, false); scene.beat(); await wait(1000, false); scene.beat(); await wait(1000, false);
     if (l.watched) {
-      scene.el.className = 'cbk-live air'; scene.rec.textContent = t('cbank.live.on'); scene.who.textContent = name('hero'); scene.potn.textContent = String(e.potSee); scene.setObs(voters); se('lsTermBoot', 0.7); scene.say(t('cbank.live.wasOn')); await wait(1700); scene.say('');
+      scene.el.className = 'cbk-live air'; scene.rec.textContent = t('cbank.live.on'); scene.who.textContent = name('hero'); scene.potn.textContent = String(e.potSee); scene.setObs(voters); se('lsTermBoot', 0.7); scene.say(t('cbank.live.wasOn')); await scene.read(1700); scene.say('');
       if (e.fell) scene.react('seeTake', 2); await scene.verdict(e);
-    } else { if (e.took) scene.face('hero', 'smirk'); scene.say(t('cbank.live.wasOff')); await wait(1700); }
+    } else { if (e.took) scene.face('hero', 'smirk'); scene.say(t('cbank.live.wasOff')); await scene.read(1700); }
     // 延長料：払ったことは、自分の画面にだけ出る
-    if (e.over) { se('coins', 0.7); scene.say(t('cbank.over.paid', { n: e.over })); await wait(2200); scene.say(''); }
+    if (e.over) { se('coins', 0.7); scene.say(t('cbank.over.paid', { n: e.over })); await scene.read(2200); scene.say(''); }
     await scene.end(); clock.rate = keep; mainBgm(); toHall(); holdFall = null;
     if (e.fell) { away = null; hideTime = false; hall.reset(); tokens(); await after(e, l.votes); if (V().fallen.length < V().falls) await heroOut(); showing = null; return; }
     const coming = hall.back('hero').then(() => { away = null; tokens(); });
     await timeUp('hero', l.time); hideTime = false; tokens();
-    if (l.watched) { const p = l.votes[0]; if (p) await say(p, cbkLine(p, 'miss', { x: callName(p, 'hero') }), 'sad'); }
+    if (l.watched) { const p = l.votes[0]; if (p) await say(p, lineOf(p, 'miss', { x: callName(p, 'hero') }), 'sad'); }
     await coming; showing = null;
   }
   async function heroOut(): Promise<void> {
@@ -280,10 +282,10 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
     if (a === 'f') fast = true;
   }
   async function claimStep(v: CbankView): Promise<void> {
-    const c = v.after!, pn = name(c.prev), real = c.gap >= P.noticeGap, n = real ? c.gap : 40, stageId = v.stage;
-    const a = await ask(t('cbank.claim.q'), [{ v: 'ok', label: t('cbank.claim.ok'), sub: real ? t('cbank.claim.okLie') : undefined, main: !real }, { v: 'missing', label: t('cbank.claim.missing', { n }), sub: real ? t('cbank.claim.missTrue', { name: pn }) : t('cbank.claim.missLie', { name: pn }), main: real }, { v: 'accuse', label: t('cbank.claim.accuse', { name: pn }) }, { v: 'no', label: t('cbank.claim.no') }], { ms: P.voteSec * 1000, over: 'no' });
+    const c = v.after!, pn = name(c.prev), real = c.gap >= P.noticeGap, n = real ? c.miss : c.miss + 40, kept = !real && c.miss > 0, stageId = v.stage;
+    const a = await ask(t('cbank.claim.q'), [{ v: 'ok', label: t(kept ? 'cbank.claim.same' : 'cbank.claim.ok'), sub: real ? t('cbank.claim.okLie') : undefined, main: !real }, { v: 'missing', label: t('cbank.claim.missing', { n }), sub: real ? t('cbank.claim.missTrue', { name: pn }) : t('cbank.claim.missLie', { name: pn }), main: real }, { v: 'accuse', label: t('cbank.claim.accuse', { name: pn }) }, { v: 'no', label: t('cbank.claim.no') }], { ms: P.voteSec * 1000, over: 'no' });
     if (a === null || dead || V().stage !== stageId) return;
-    if (a !== 'no') await say('hero', cbkLine('hero', a === 'ok' ? 'okay' : a, { x: pn, n }));
+    if (a !== 'no') await say('hero', lineOf('hero', a === 'ok' ? (kept ? 'same' : 'okay') : a, { x: pn, n }));
     send({ t: 'claim', k: a as 'ok' | 'missing' | 'accuse' | 'no' });
   }
 
@@ -297,7 +299,7 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
     const safe = h('img', { class: 'safe', src: u('cbank/safe3_closed'), alt: '' }) as HTMLImageElement, pile = h('div', { class: 'pile' });
     const cell = (label: string, cls = '') => { const b = h('b', null, '？'); return { el: h('div', { class: `cell ${cls}` }, h('small', null, label), b), b }; };
     const book = cell(t('cbank.open.book')), pot = cell(t('cbank.open.pot')), live = h('p', { class: 'live' }), msg = h('div', { class: 'msg' }), row = h('div', { class: 'faces' }, alive.map((p) => h('div', { 'data-i': p }, h('img', { src: faceUrl(p), alt: '' }), h('span', null, name(p)), h('b'))));
-    const el = h('div', { class: 'cbk-vault', style: `--bg:url("${u('cbank/r_a')}")` }, h('h2', null, t('cbank.open.title', { n: o.round })), h('div', { class: 'mid' }, book.el, h('div', { class: 'box' }, safe, pile), pot.el), live, msg, row);
+    const el = h('div', { class: 'cbk-vault', style: `--bg:url("${u('cbank/r_a')}")` }, h('h2', null, t('cbank.open.title', { n: o.round })), h('div', { class: 'mid' }, book.el, h('div', { class: 'box' }, safe, pile), pot.el), live, msg, row), nx = h('div', { class: 'cbk-nx live' }, '▼'); nx.hidden = true; el.append(nx);
     el.addEventListener('pointerdown', () => clock.hurry()); stage.append(el);
     const num = async (b: HTMLElement, from: number, to: number, ms: number, tick = true) => { let q = -1; await clock.tween(ms, (k) => { b.textContent = String(Math.round(from + (to - from) * k)); const n = Math.floor(k * 14); if (tick && n !== q) { q = n; se('tick', 0.45); } }, 'out'); };
     const coins = (n: number) => { pile.replaceChildren(...Array.from({ length: Math.min(28, n) }, (_, i) => h('img', { src: u('ui/v11/life/item_gold_coin'), alt: '', style: `left:${(i % 7) * 13 + (Math.floor(i / 7) % 2) * 6}px;bottom:${Math.floor(i / 7) * 11}px` }))); };
@@ -312,13 +314,13 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
     // 反応は、分ける前に
     for (const c of o.talk.slice(0, 3)) {
       const key = remarkKey(c), d = row.querySelector<HTMLElement>(`[data-i="${c.by}"]`); if (!d) continue;
-      const b = h('i', null, cbkLine(c.by, key, { x: callName(c.by, c.about), n: c.n ?? 0, c: cueWord(c.cue) })); d.classList.add('talk'); d.append(b); cbkVoice(c.by, key, b.textContent!, REMARK_FACE[c.k]); await wait(1500 + b.textContent!.length * 75); b.remove(); d.classList.remove('talk');
+      const b = h('i', null, lineOf(c.by, key, { x: callName(c.by, c.about), n: remarkN(c), c: cueWord(c.cue) })); d.classList.add('talk'); d.append(b); cbkVoice(c.by, key, b.textContent!, REMARK_FACE[c.k]); await clock.read(1500 + b.textContent!.length * 75, nx, fast || keep > 1); b.remove(); d.classList.remove('talk');
     }
     // 残りを増やして、同じ額ずつ配る
     msg.className = 'msg'; msg.replaceChildren(t('cbank.open.mult', { a: o.pot, m: o.mult })); se('chip'); await wait(900); coins(Math.ceil(o.total / 18)); se('coins'); await num(pot.b, o.pot, o.total, 1300); await wait(600);
     msg.replaceChildren(t('cbank.open.share', { a: alive.length, n: o.share })); se('coins');
     for (const p of alive) { const d = row.querySelector<HTMLElement>(`[data-i="${p}"]`)!; d.classList.add('got'); d.querySelector('b')!.textContent = `＋${o.share}`; se('chip', 0.7); await wait(170, false); }
-    void num(pot.b, o.total, 0, 700, false); coins(0); await wait(2300);
+    void num(pot.b, o.total, 0, 700, false); coins(0); await clock.read(2300, nx, fast || keep > 1);
     el.remove(); clock.rate = keep; if (!last) mainBgm(); toHall(); tokens();
   }
 
@@ -338,7 +340,7 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
     if (n.k === 'desk') return t('cbank.walk.termSaid', { n: n.n ?? 0 });
     const x = n.about ? name(n.about) : '';
     if (n.k === 'live') return t(n.fell ? 'cbank.note.fell' : 'cbank.note.clean', { name: x, n: n.n ?? 0 });
-    return t(`cbank.note.${n.k}`, { by: name(n.by as CharId), name: x, n: n.n ?? 0, c: cueWord(n.cue) });
+    return t(`cbank.note.${n.k === 'ok' && n.kept ? 'same' : n.k}`, { by: name(n.by as CharId), name: x, n: remarkN(n), c: cueWord(n.cue) });
   }
   async function result(v: CbankView): Promise<void> {
     const R = v.result!; fast = false; stopClock(); await hall.coming; hall.reset(); toHall(); showing = null; away = null; tokens();
@@ -378,7 +380,7 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
     toHall(); showing = null; away = null; hall.showVotes(null); await hall.coming; tokens();
     if (v.round === 1 && v.lap === 1 && !v.log.length) await hall.enter();
     if (v.round === 1 && v.lap === 1) { await say(null, t('cbank.say.start1')); await say(null, t('cbank.say.start2')); await say(null, t('cbank.say.start3')); } else if (v.lap === 1) await say(null, t('cbank.say.second', { m: P.mult[Math.min(v.round, P.mult.length) - 1] }));
-    se('arkcBell', 0.8); await big(1900, t('cbank.hud.round', { n: v.round, m: v.lap }), h('small', null, t('cbank.say.order')), h('small', { class: 'nm' }, v.order.map((p, i) => `${i + 1} ${name(p)}`).join('　')));
+    se('arkcBell', 0.8); await big(1900, t('cbank.stage.round', { n: v.round, m: v.lap }), h('small', null, t('cbank.say.order')), h('small', { class: 'nm' }, v.order.map((p, i) => `${i + 1} ${name(p)}`).join('　')));
   }
   async function run(): Promise<void> {
     for (;;) {

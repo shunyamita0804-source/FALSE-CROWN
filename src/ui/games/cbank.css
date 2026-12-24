@@ -38,6 +38,7 @@
 .cbk-chat.up { padding-bottom: 60px; }
 .cbk-chat .sys { flex: none; opacity: .55; text-align: center; font-size: 13.5px; color: #f0e6cc; background: #0007; border-radius: 12px; padding: 4px 14px; margin: 0 8px; }
 .cbk-nx { position: absolute; left: 376px; bottom: -2px; color: var(--cg2); font-size: 13px; animation: cbkbob .7s infinite alternate; }
+.cbk-nx.live { position: absolute; left: auto; right: 18px; bottom: 10px; z-index: 40; font-size: 17px; text-shadow: 0 1px 3px #000; }
 @keyframes cbkbob { to { transform: translateY(3px); } }
 .cbk-sidebox { position: absolute; right: 2px; top: -4px; bottom: -4px; width: 170px; border-left: 1px solid #5a4c2c; padding: 2px 0 0 10px; display: flex; flex-direction: column; gap: 3px; font-size: 12px; line-height: 1.3; }
 .cbk-timer { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 6px; background: #0a0f22; border: 1px solid #5a4c2c; border-radius: 5px; padding: 1px 8px; }
@@ -94,7 +95,7 @@
 @keyframes cbkpop { from { transform: translateX(-50%) scale(.3); } }
 .cbk-top { position: absolute; left: 612px; width: 224px; top: 5px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 12.5px; z-index: 48; }
 .cbk-top span { background: #080d1ee8; border: 1px solid #5a4c2c; border-radius: 5px; line-height: 20px; text-align: center; white-space: nowrap; font-size: 12px; }
-.cbk-top .rd { color: var(--cg2); }
+.cbk-top .rd { color: var(--cg2); letter-spacing: -.7px; }
 .cbk-top .fl b { color: #ff8492; font-size: 13px; }
 .cbk-top button { height: 27px; border-radius: 5px; background: #0b1230f2; border: 1px solid #8a7440; white-space: nowrap; position: relative; }
 .cbk-top button::after { content: ""; position: absolute; inset: -3px -2px -9px; }

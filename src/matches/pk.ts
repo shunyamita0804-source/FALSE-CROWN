@@ -25,7 +25,8 @@ export const PK_ROUNDS = PK_HANDS / PK_ROUND;
 export type PkKind = 'fold' | 'bluff';
 /** 賭けた・合わせた時の様子（周りに見える）。NPC の癖で、本心が出る人も、わざと作る人もいる */
 export type PkTell = 'calm' | 'uneasy' | 'confident';
-export interface PkOffer { id: number; round: number; from: CharId; to: CharId; give: PkKind | null; want: PkKind | null; reply: 'pending' | 'yes' | 'no' }
+/** reply の gone は、断られたのではなく、どちらかがほかの人と約束して流れた話 */
+export interface PkOffer { id: number; round: number; from: CharId; to: CharId; give: PkKind | null; want: PkKind | null; reply: 'pending' | 'yes' | 'no' | 'gone' }
 export interface PkPromise { id: number; round: number; by: CharId; to: CharId; kind: PkKind; status: 'open' | 'kept' | 'broken' | 'none'; hand?: number; heard: CharId[] }
 export type PkAction = 'small' | 'big' | 'fold' | 'check' | 'call' | 'raise';
 export interface PkLog { hand: number; street: number; who: CharId; act: PkAction; amount: number; allin?: boolean; tell?: PkTell }
@@ -355,7 +356,7 @@ export const PK: MatchEngine<PkState, PkMove, PkView> = {
         if (o.give) s.promises.push({ id: s.nextId++, round, by: o.from, to: o.to, kind: o.give, status: 'open', heard: [] });
         if (o.want) s.promises.push({ id: s.nextId++, round, by: o.to, to: o.from, kind: o.want, status: 'open', heard: [] });
         // 1 周に約束できる相手は 1 人：2 人が入っているほかの話は流れる
-        for (const x of s.offers) if (x.reply === 'pending' && [x.from, x.to].some((q) => q === o.from || q === o.to)) x.reply = 'no';
+        for (const x of s.offers) if (x.reply === 'pending' && [x.from, x.to].some((q) => q === o.from || q === o.to)) x.reply = 'gone';
       }
     } else if (m.t === 'tell') s.promises.find((q) => q.id === m.id)!.heard.push(m.to);
     else if (m.t === 'act') act(s, p, m);

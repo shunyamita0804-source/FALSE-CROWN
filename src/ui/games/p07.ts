@@ -157,8 +157,8 @@ export function renderP07(v: P07View, ui: MatchUi): { main: Child; side: Child }
     const talkTo = async (p: CharId) => {
       const target = others.find((q) => q !== p)!;
       const pick = await choose<'ask' | 'pact' | null>(t('p07.talk.title', { name: ui.name(p) }), t('p07.talk.text'), [
-        { label: `${t('tc.head.ask')}：${t('p07.card.ask')}`, value: 'ask', hint: t('p07.hint.ask'), disabled: v.sent.ask.includes(p) },
-        { label: `${t('tc.head.deal')}：${t('p07.card.pact', { name: ui.name(target) })}`, value: 'pact', hint: t('p07.hint.pact', { name: ui.name(target) }) + (partner && partner !== p ? ' ' + t('p07.talk.switch', { name: ui.name(partner) }) : ''), disabled: v.sent.pact.includes(p) || (!!cur && partner === p) },
+        { label: `${t('tc.head.ask')}：${t('p07.card.ask')}`, value: 'ask', hint: t(v.sent.ask.includes(p) ? 'why.sent' : 'p07.hint.ask'), disabled: v.sent.ask.includes(p) },
+        { label: `${t('tc.head.deal')}：${t('p07.card.pact', { name: ui.name(target) })}`, value: 'pact', hint: !!cur && partner === p ? t('why.pact') : v.sent.pact.includes(p) ? t('why.sent') : t('p07.hint.pact', { name: ui.name(target) }) + (partner && partner !== p ? ' ' + t('p07.talk.switch', { name: ui.name(partner) }) : ''), disabled: v.sent.pact.includes(p) || (!!cur && partner === p) },
       ], { cancel: null, pauses: false });
       if (pick === 'ask') ui.submit({ t: 'ask', to: p } satisfies P07Move);
       else if (pick === 'pact') ui.submit({ t: 'pact', to: p, target } satisfies P07Move);

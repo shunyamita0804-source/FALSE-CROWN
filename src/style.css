@@ -121,7 +121,7 @@ ul.plain li { margin: 3px 0; }
 .btn:hover { filter: brightness(1.18); }
 .btn:active, .btn.pressed { transform: translateY(1px) scale(0.985); filter: brightness(0.9); }
 .btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(240,216,144,0.75), 0 3px 10px rgba(0,0,0,0.4); }
-.btn[disabled] { opacity: 0.42; cursor: default; filter: grayscale(0.6); }
+.btn[disabled], .btn.btn-why { opacity: 0.42; cursor: default; filter: grayscale(0.6); }
 .btn.selected { border-color: var(--gold2); box-shadow: 0 0 0 2px rgba(240,216,144,0.6), inset 0 0 18px rgba(216,178,90,0.25); color: var(--gold2); }
 html[data-ui-assets~="button/primary_normal"] .btn-primary { background: none; border: 0 solid transparent; border-image: var(--asset-button-primary-normal) var(--asset-button-primary-normal-slice) fill stretch; border-width: 14px 20px; box-shadow: none; }
 html[data-ui-assets~="button/secondary_normal"] .btn-secondary { background: none; border: 0 solid transparent; border-image: var(--asset-button-secondary-normal) var(--asset-button-secondary-normal-slice) fill stretch; border-width: 14px 20px; box-shadow: none; }
@@ -396,7 +396,7 @@ html[data-ui-assets~="button/danger_pressed"] .btn-danger:active:not([disabled])
 html[data-ui-assets~="button/primary_disabled"] .btn-primary[disabled] { border-image-source: var(--asset-button-primary-disabled); }
 html[data-ui-assets~="button/secondary_disabled"] .btn-secondary[disabled] { border-image-source: var(--asset-button-secondary-disabled); }
 html[data-ui-assets~="button/danger_disabled"] .btn-danger[disabled] { border-image-source: var(--asset-button-danger-disabled); }
-html[data-ui-assets~="button/primary_normal"] .btn[disabled] > span { opacity: 0.45; }
+html[data-ui-assets~="button/primary_normal"] .btn[disabled] > span, html[data-ui-assets~="button/primary_normal"] .btn.btn-why > span { opacity: 0.45; }
 html[data-ui-assets~="button/primary_normal"] .btn.selected { box-shadow: none; }
 html[data-ui-assets~="button/primary_normal"] .btn:focus-visible { box-shadow: none; outline: 2px solid var(--gold2); outline-offset: 2px; }
 /* 選択カーソル（キーボードやゲームパッドで選んでいる項目） */
@@ -703,6 +703,8 @@ html .p01-table .p01-row:has(> .p01-ans) { min-height: 68px; box-sizing: border-
 .cb-pip { width: 20px; height: 12px; border-radius: 4px; border: 1.5px solid #55629a; box-sizing: border-box; }
 .cb-pip.need { border-style: dashed; }
 .cb-pip.on { background: var(--gold); border-color: var(--gold); border-style: solid; }
+.cb-note { min-height: 2.7em; line-height: 1.35; font-size: 0.92em; color: #e6dfca; }
+.cb-note.ok { color: #7ed48a; }
 .cb-ctl { display: flex; gap: 8px; align-items: center; }
 .cb-ctl .btn-primary { flex: 1; }
 .cb-gain { flex: 1; text-align: center; font-size: 1.7em; line-height: 1.4; color: #7ed48a; }
@@ -3915,11 +3917,11 @@ html[data-ui-assets~="v11/life/fridge_shelf"] .fr-shelf { border: 0 solid transp
 .fr-slot { position: relative; width: 112px; height: 132px; flex: 0 0 auto; padding: 0; box-sizing: border-box; display: block;
   background: #18203c; border: 1px solid var(--gold); border-radius: 8px; color: var(--ivory); cursor: pointer; font: inherit; }
 html[data-ui-assets~="v11/life/item_slot_normal"] .fr-slot { background: var(--asset-v11-life-item-slot-normal) center / 100% 100% no-repeat; border: 0; border-radius: 0; }
-html[data-ui-assets~="v11/life/item_slot_selected"] .fr-slot:not([disabled]):active, html[data-ui-assets~="v11/life/item_slot_selected"] .fr-slot:focus-visible { background-image: var(--asset-v11-life-item-slot-selected); }
-html[data-ui-assets~="v11/life/item_slot_disabled"] .fr-slot[disabled] { background-image: var(--asset-v11-life-item-slot-disabled); }
-@media (hover: hover) { html[data-ui-assets~="v11/life/item_slot_selected"] .fr-slot:not([disabled]):hover { background-image: var(--asset-v11-life-item-slot-selected); } }
-.fr-slot[disabled] { cursor: default; }
-.fr-slot[disabled] .fr-item { filter: grayscale(0.7) brightness(0.7); }
+html[data-ui-assets~="v11/life/item_slot_selected"] .fr-slot:not([disabled], [aria-disabled]):active, html[data-ui-assets~="v11/life/item_slot_selected"] .fr-slot:focus-visible { background-image: var(--asset-v11-life-item-slot-selected); }
+html[data-ui-assets~="v11/life/item_slot_disabled"] .fr-slot:is([disabled], [aria-disabled]) { background-image: var(--asset-v11-life-item-slot-disabled); }
+@media (hover: hover) { html[data-ui-assets~="v11/life/item_slot_selected"] .fr-slot:not([disabled], [aria-disabled]):hover { background-image: var(--asset-v11-life-item-slot-selected); } }
+.fr-slot:is([disabled], [aria-disabled]) { cursor: default; }
+.fr-slot:is([disabled], [aria-disabled]) .fr-item { filter: grayscale(0.7) brightness(0.7); }
 .fr-item { position: absolute; left: 50%; top: 10px; width: 74px; height: 74px; transform: translateX(-50%); pointer-events: none; }
 .fr-name { position: absolute; left: 8px; right: 8px; top: 96px; bottom: 9px; display: flex; align-items: center; justify-content: center;
   font-size: 0.7em; line-height: 1.15; text-align: center; overflow: hidden; }

@@ -156,5 +156,7 @@
   "chat.otherStart.q": "Team {team} looks tough",
   "chat.otherStart.warm": "So does yours. Good luck to us both",
   "chat.otherStart.cold": "Who knows. We'll find out soon",
-  "cin.title.nextShow": "Next: reveal"
+  "cin.title.nextShow": "Next: reveal",
+  "cin.untilShow": "Reveal in {t}",
+  "cin.untilNext": "Next topic in {t}"
 }

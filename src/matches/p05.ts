@@ -294,7 +294,13 @@ function p05Ai(v: P05View, ctx: AiCtx): P05Move {
   const fixed = v.players.map((p) => (p === me ? undefined : believedFirst(v, p)));
   // 2 人で狙う約束：狙う人の得点は重く、相手の得点は軽く見る（守るつもりの時だけ）
   const pact = myPact(v);
-  const w = v.players.map((p) => (p === me ? 0 : 1 / (k - 1)));
+  let w = v.players.map((p) => (p === me ? 0 : 1 / (k - 1)));
+  // 脱落するのは一番低い 1 人だけ：後のセットほど、最下位を争っている（点の低い方の）人との差を大事にする
+  if (k > 2 && v.set > 0) {
+    const low = Math.min(...v.players.filter((p) => p !== me).map((p) => v.scores[p])), much = (v.set >= SETS - 1 ? 1 : 0.5) * (0.3 + 0.7 * st);
+    const near = v.players.map((p) => (p === me ? 0 : Math.exp(-(v.scores[p] - low) * 0.15 * much))), sum = near.reduce((a, b) => a + b, 0);
+    w = near.map((x) => x / sum);
+  }
   if (pact && pact.will?.[me] !== false) {
     w[seatOf(pact.target!)] *= 1 + PACT_AIM;
     w[seatOf(partnerOf(pact, me))] *= 1 - PACT_SPARE;

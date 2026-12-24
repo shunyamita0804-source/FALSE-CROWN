@@ -9,7 +9,7 @@ import { rngOf } from '../../core/state';
 import type { MatchSlot } from '../../core/types';
 import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
-import { FIN, FIN_NEED, finLive, type FinGame, type FinState, type FinView } from '../../matches/fin';
+import { FIN, FIN_NEED, finLive, finWinKey, type FinGame, type FinState, type FinView } from '../../matches/fin';
 import { rushRedeal, type RushState } from '../../matches/fin_rush';
 import { foe, type Side } from '../../matches/fin_util';
 import { face } from '../art';
@@ -114,13 +114,21 @@ class Shell implements Host {
     return FIN.validate(st, id, m) ? m : FIN.defaultMove(st, id);
   }
   npc(p: Side, move: unknown): void { this.ui.npc?.(this.who(p), move); }
-  say(p: Side, key: string, vars?: Record<string, string | number>): void {
-    const text = npcLine(key, this.who(p), vars), e = this.says[p];
+  say(p: Side, key: string, stay = false): void {
+    const text = npcLine(key, this.who(p)), e = this.says[p];
     if (!text) return;
     clearTimeout(this.sayT[p]);
     e.textContent = text;
     e.classList.add('on');
-    this.sayT[p] = setTimeout(() => e.classList.remove('on'), 2200 + text.length * 70);
+    if (!stay) this.sayT[p] = setTimeout(() => e.classList.remove('on'), 2600 + text.length * 110);
+  }
+  async tell(q: Seq, p: Side, key: string): Promise<void> {
+    if (this.who(p) === 'hero' || q.dead) { await q.wait(1800); return; }
+    this.say(p, key, true);
+    const e = this.says[p], nx = h('i', { class: 'fn-nx' }, '▼'); e.append(nx);
+    await q.read(2400);
+    nx.remove();
+    if (!q.dead) e.classList.remove('on');
   }
 
   // ---- 共通の帯 ----
@@ -144,7 +152,7 @@ class Shell implements Host {
       this.part = null;
       this.key = key;
       this.seq?.kill();
-      this.says.forEach((e) => e.classList.remove('on'));
+      this.says.forEach((e, p) => { clearTimeout(this.sayT[p]); e.classList.remove('on'); });
       this.box.classList.remove('won');
       this.root.dataset.phase = v.phase;
       this.root.dataset.game = v.order[v.idx];
@@ -196,7 +204,7 @@ class Shell implements Host {
       q.se('finDrop');
       await q.play(title, [{ transform: 'translateX(-50%) scale(2.2)', opacity: 0 }, { transform: 'translateX(-50%) scale(1)', opacity: 1 }], 420);
       flash(q, this.box, '#ffe2a0', 420, 0.55); shake(q, this.stage, 8);
-      this.say(1, 'open');
+      this.say(1, 'open', true);
       await q.wait(1700);
       line.textContent = t('fin.draw.line');
       void q.play(title, [{ opacity: 1 }, { opacity: 0 }], 300);
@@ -249,7 +257,7 @@ class Shell implements Host {
       await q.wait(350);
       for (const e of pts) { q.se('cardSlide'); await q.play(e, [{ opacity: 0, transform: 'translateY(40px)' }, { opacity: 1, transform: 'none' }], 300); await q.wait(120); }
       await q.play(go, [{ opacity: 0 }, { opacity: 1 }], 220);
-      this.say(1, `intro.${g}`);
+      this.say(1, `intro.${g}`, true);
     });
   }
 
@@ -290,7 +298,7 @@ class Shell implements Host {
       c.remove(); q.se('chip'); this.wins(v.wins);
       big.textContent = String(v.wins[w]);
       await q.play(big, [{ transform: 'scale(1.9)' }, { transform: 'scale(1)' }], 320);
-      this.say(w, over ? 'winAll' : 'win'); if (this.who(w) === 'hero') this.say(foe(w), over ? 'loseAll' : 'lose');
+      this.say(w, finWinKey(v.wins, need), true); if (this.who(w) === 'hero') this.say(foe(w), over ? 'loseAll' : 'lose', true);
       if (line.textContent) await q.play(line, [{ opacity: 0 }, { opacity: 1 }], 260);
       await q.play(go, [{ opacity: 0 }, { opacity: 1 }], 250);
       go.style.pointerEvents = '';
@@ -326,7 +334,7 @@ class Shell implements Host {
       for (const [x, y] of [[740, 200], [420, 260], [1060, 260]]) burst(q, this.stage, x, y, { n: 26, r: 380, ms: 1300, size: 12 });
       await q.play(res, [{ opacity: 0, transform: 'translateX(-50%) scale(2)' }, { opacity: 1, transform: 'translateX(-50%) scale(1)' }], 460);
       await q.wait(700);
-      this.say(w, 'champion');
+      this.say(w, 'champion', true);
       for (let i = 0; i < 3 && !q.fast; i++) { burst(q, this.stage, 300 + i * 440, 180, { n: 20, r: 300, ms: 1400, size: 11 }); await q.wait(420); }
       await q.play(go, [{ opacity: 0 }, { opacity: 1 }], 300);
       go.style.pointerEvents = '';
