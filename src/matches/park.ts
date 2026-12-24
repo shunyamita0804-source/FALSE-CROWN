@@ -4,7 +4,7 @@
  * - 各自が端末で自分のパークを作る。12ラウンド、1ラウンドに1つだけ物を置き、その日に置いた物の客だけを合計に足す。
  * - 物ごとに一番よい場所（全員同じ・毎回変わる）があり、近いほど客が多い。隣どうしで増える組と減る組がある。雨の日は屋外が減り、屋内が増える。
  * - 端末に届くヒントは2ラウンドに1回だけ。あとは席を離れて、人から聞き出す（1ラウンドに全員合わせて5回まで、時計は無い。嘘もある）。
- * - 5・9ラウンド目の前に、手持ちのゴールドで競るオークション。メダルは受付で10ゴールドに換えられる（上限なし）。
+ * - 5・9ラウンド目の前に、手持ちのゴールドで競るオークション。メダルは受付でゴールドに換えられる（1枚の額は park.json の medalGold、上限なし）。
  * - 大画面の順位は10人単位で、最後の2ラウンドは伏せる。最後に一番客を集めた人の勝ち。
  * - 本当の場所と「話が嘘だったか」は truth に分け、NPC の考え（park_ai.ts）と画面には渡さない。
  */
@@ -495,7 +495,7 @@ export const PARK: MatchEngine<ParkState, ParkMove, ParkView> = {
   minPlayers: 3,
   maxPlayers: 6,
   get summary() { return t('eng.park.summary'); },
-  get rules() { return Array.from({ length: 8 }, (_, i) => t(`park.rules.${i}`)); },
+  get rules() { return Array.from({ length: 8 }, (_, i) => t(`park.rules.${i}`, { gold: A.medalGold })); },
   init(players, rng, opts = {}) {
     if (players.length < 3 || players.length > 6 || new Set(players).size !== players.length) throw Error('park: players');
     const own = new Rng({ s: rng.int(0, 0xffffffff) });

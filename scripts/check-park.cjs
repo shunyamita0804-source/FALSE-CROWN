@@ -83,9 +83,9 @@ const STANDS = [{ x: 8, y: 8, dir: 'down' }, { x: 12, y: 9, dir: 'left' }, { x: 
     const before = await page.evaluate(() => { const G = window.__fc.G, h = G.state.actors.hero, w = G.state.match.state; if (h.pieces < 2) { h.pieces = 2; w.bank.hero = 2; } return { p: h.pieces, g: w.seats.hero.gold }; });
     await page.evaluate(() => { const { G, rooms } = window.__fc, ins = rooms.reception.inspects.find((i) => i.event === 'reception_desk'); G.state.actors.hero.pos = { room: 'reception', x: ins.x, y: ins.y, dir: 'up' }; G.interact({ kind: 'inspect', ins }); });
     await page.waitForTimeout(700); await shot('desk');
-    await tapBtn(/軍資金 10ゴールド/); await page.waitForTimeout(700);
+    await tapBtn(/軍資金 5ゴールド/); await page.waitForTimeout(700);
     const after = await page.evaluate(() => { const G = window.__fc.G; return { p: G.state.actors.hero.pieces, g: G.state.match.state.seats.hero.gold }; });
-    check('受付でメダル1枚が10ゴールドになる', after.p === before.p - 1 && after.g === before.g + 10, JSON.stringify({ before, after }));
+    check('受付でメダル1枚が5ゴールドになる', after.p === before.p - 1 && after.g === before.g + 5, JSON.stringify({ before, after }));
     for (let i = 0; i < 5; i++) { if (!(await tapBtn(/^(閉じる|OK|用はない|立ち去る|用事はない)$/))) { const x = page.locator('.panel-x').last(); if (await x.isVisible().catch(() => false)) await x.tap().catch(() => {}); else break; } await page.waitForTimeout(300); }
     await toStand();
     check('演台で「開園」', await act('開園'));
