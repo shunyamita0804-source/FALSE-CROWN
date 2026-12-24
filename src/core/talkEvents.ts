@@ -17,7 +17,7 @@ import { HIDDEN, NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { ME, SPEECH_STYLE, YOU } from '../npc/speech';
 import { personaOne, personaText } from '../npc/persona';
 import { Rng } from './rng';
-import { FRIEND, addFriend, addRespect, friendOf, pieceGiftGain } from './friendship';
+import { FRIEND, addFriend, addRespect, friendOf, isTrueAlly, pieceGiftGain } from './friendship';
 import { isLover, loverType, worryHeard, worrySolved } from './lover';
 import { heroHonestNpc, rivalDay } from './rival';
 import { DATING, clashFor, dateAskFor, datingDaily, datingStore, endDating, isDevoted, startDating } from './dating';
@@ -28,6 +28,8 @@ import { allianceOf, alliances } from './bonds';
 import { heroWing, pairTime, scenesOf, wingNpcs } from './lifeScenes';
 import { birthdayPlanToday, birthdayReplan } from './birthday';
 import type { GameState } from './types';
+import { ARROW } from './arrowNight';
+import { clockMinutes } from './clock';
 
 /** 調整値（仮の値） */
 export const TALK = {
@@ -232,7 +234,8 @@ export function candidateFor(s: GameState, id: string, npc: NpcId): TalkCand | n
     case 'calc_top': {
       if (!n || heroTop) return null;
       const target = rk.find((x) => x !== npc && x !== 'hero' && others.includes(x as NpcId));
-      if (!target || allied(s, npc, target) || like(target) >= 40) return null;
+      // 主人公の恋人・真同盟の相手を落とす話は、主人公には持ちかけない（2026-12-24）
+      if (!target || isTrueAlly(s, target) || allied(s, npc, target) || like(target) >= 40) return null;
       const hr = rk.indexOf('hero');
       const target2 = hr >= 0 && hr <= 2 ? rk.find((x) => x !== npc && x !== 'hero' && x !== target && others.includes(x as NpcId)) : undefined;
       return { id, npc, target, target2, w: 1 + (per(npc)!.ambition - 50) / 50 };
@@ -398,12 +401,15 @@ export function todaysTalk(s: GameState): TalkPlan | undefined {
   return T.plan;
 }
 
+/** 誕生日会の相談は、会の時刻（21:30）の 30 分前まで。「夜、リビングでな」と夜遅くに持ちかけない（2026-12-24） */
+const tooLateToAsk = (s: GameState, p: TalkPlan): boolean => p.id === 'birthday' && s.phase === 'night' && clockMinutes(s) > ARROW.from - 30;
+
 /** その人に、まだ話していない会話イベントがあるか（自分から近づいてくる） */
 export function talkWants(s: GameState, npc: NpcId): boolean {
   const n = nightTalk(s);
   if (n && !n.done && n.npc === npc && aloneWith(s, npc)) return true;
   const p = todaysTalk(s);
-  return !!p && !p.done && p.npc === npc && !!p.id && pairTime(s) && sameWing(s, npc, 'hero');
+  return !!p && !p.done && p.npc === npc && !!p.id && !tooLateToAsk(s, p) && pairTime(s) && sameWing(s, npc, 'hero');
 }
 
 /** その人に話しかけた時に流す出来事（二人きりの夜が先。周りに人がいれば昼の出来事） */
@@ -411,7 +417,7 @@ export function currentTalk(s: GameState, npc: NpcId): TalkPlan | undefined {
   const n = nightTalk(s);
   if (n && !n.done && n.npc === npc && aloneWith(s, npc)) return n;
   const p = todaysTalk(s);
-  return p && !p.done && p.npc === npc && p.id ? p : undefined;
+  return p && !p.done && p.npc === npc && p.id && !tooLateToAsk(s, p) ? p : undefined;
 }
 
 // ---------------- 特殊条件 ----------------

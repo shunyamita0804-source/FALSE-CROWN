@@ -1001,7 +1001,13 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       secretBgm();
       // 場面の間は会話の画面を隠す（アップ絵が 2 枚並ばないように）
       el.style.visibility = 'hidden';
-      try { if (await askLover(npc)) refreshInfo(); } finally { el.style.visibility = ''; }
+      try {
+        // 場面の前の一言が残っていると、告白が無かったように見える。場面の最後の一言に替える
+        const last = await askLover(npc);
+        if (closed) return;
+        if (last) raw(last.text, last.e);
+        refreshInfo();
+      } finally { el.style.visibility = ''; }
     };
 
     /** 同盟を提案する（生活中の同盟。結んでも協力や約束の履行は強制されない） */

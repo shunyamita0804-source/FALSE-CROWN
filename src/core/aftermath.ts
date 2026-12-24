@@ -19,6 +19,7 @@ import { getLang } from '../i18n/i18n';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { SPEECH_STYLE, YOU } from '../npc/speech';
 import { personaOne } from '../npc/persona';
+import { CLOCK } from './clock';
 import { Rng } from './rng';
 import { addFriend, addRespect, friendOf, isTrueAlly } from './friendship';
 import { addInfo, adjustRel, aliveIds, aliveNpcs, learn, rel, shortName, transfer, uid } from './state';
@@ -202,6 +203,17 @@ export function recordPrisonAftermath(s: GameState, out: CharId): Hap[] {
   return res;
 }
 
+/**
+ * 奈落マッチの後、もう顔を合わせたか。「戻ってこれた」「戻ってきたのか」は、別の棟で待っていた相手との最初の一言だけ
+ * （同じ奈落マッチに出ていた 2 人や、朝にさんざん話した後にも出ていた。2026-12-24）
+ */
+function metSinceMatch(s: GameState, h: Hap, npc: CharId): boolean {
+  const rk = h.day === s.day ? s.today.prisonRanking : s.history.find((x) => x.day === h.day)?.prisonRanking;
+  if (rk?.includes('hero') && rk.includes(npc)) return true;
+  const at = s.flags[`heroTalk:${s.day}:${npc}`];
+  return h.day < s.day ? at !== undefined : typeof at === 'number' && at >= CLOCK.prison;
+}
+
 // ---------------- 応じ方（性格と関係） ----------------
 
 const per = (id: CharId) => NPC_BY_ID[id as NpcId]?.personality;
@@ -317,7 +329,7 @@ export function reactionFor(s: GameState, npc: NpcId): Reaction | null {
       if (h.a === npc && h.b === 'hero') add({ role: 'heroSwapped', key: k, hap: h, target: h.c, prio: 7 });
     }
     // 「昨夜の奈落マッチを生き残った」は、次の日のクラウン・マッチまで（決勝前夜に前の日の話が出ていた。2026-12-24）
-    if (h.kind === 'survived' && !(h.day < s.day && s.today.mainRanking?.length)) {
+    if (h.kind === 'survived' && !(h.day < s.day && s.today.mainRanking?.length) && !metSinceMatch(s, h, npc)) {
       const close = friendOf(s, npc) >= AFTER.survivorMin || sameAlliance(s, 'hero', npc);
       if (h.a === npc && close) add({ role: 'survivor', key: k, hap: h, gone: h.b, prio: 5 });
       if (h.a === 'hero' && friendOf(s, npc) >= AFTER.heroBackMin) add({ role: 'heroBack', key: k, hap: h, prio: 4 });
