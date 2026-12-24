@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CBANK, CBANK_CONF, cbankAlive, cbankBook, cbankMissing, type CbankMove, type CbankState } from '../src/matches/cbank';
+import { CBANK, CBANK_CONF, cbankAlive, cbankBook, cbankCostGuess, cbankMissing, type CbankMove, type CbankState } from '../src/matches/cbank';
 import type { CharId } from '../src/data/characters';
 import { Rng } from '../src/core/rng';
 import { buildCtx } from '../src/core/runner';
@@ -9,7 +9,7 @@ const POOL: CharId[] = ['npc_02_kanzaki', 'npc_03_kurose', 'npc_04_mido', 'npc_0
 const seven = (seed: number): CharId[] => ['hero', ...Rng.from(seed * 31 + 7).shuffle([...POOL]).slice(0, 6)];
 const mk = (seed = 1, players = seven(seed), opts: Record<string, unknown> = {}) => CBANK.init(players, Rng.from(seed), { priority: Rng.from(seed + 5).shuffle([...players]), bank: Object.fromEntries(players.map((p) => [p, 5])), ...opts });
 const go = (s: CbankState, p: CharId, m: CbankMove) => { expect(CBANK.validate(s, p, m), `${s.phase} ${p} ${JSON.stringify(m)}`).toBe(true); CBANK.submit(s, p, m); };
-type Strat = (s: CbankState) => { door: 'A' | 'B'; tiers?: number; style?: 'stay' | 'quick' } | null;
+type Strat = (s: CbankState) => { door: 'A' | 'B'; tiers?: number; time?: number; style?: 'stay' | 'quick' } | null;
 const g = freshState(5), P = CBANK_CONF.provisional;
 /** 1試合を最後まで。主人公の番は strat（null は NPC と同じ考え）、それ以外は CPU と同じ */
 function play(seed: number, strat?: Strat, players = seven(seed)): CbankState {
@@ -53,7 +53,7 @@ describe('クラウン・バンクの決まり', () => {
     const s = mk(4);
     until(s, (x) => x.lap === 2 && x.phase === 'plan');
     const x = turnOf(s), pot = s.pot, gold = s.gold[x]!;
-    go(s, x, { t: 'act', door: 'B', tiers: 2 }); voteAll(s, false);
+    go(s, x, { t: 'act', door: 'B', tiers: 2, time: 40 }); voteAll(s, false);
     const e = s.log.at(-1)!;
     expect(e.took).toBe(Math.round((pot * 2) / 3));
     expect(s.gold[x]).toBe(gold + e.took);
@@ -146,7 +146,7 @@ describe('クラウン・バンクの決まり', () => {
     expect(CBANK.view(s, 'hero').clock!.late).toBe(true);
     expect(JSON.stringify(CBANK.view(s, 'hero')).includes('stay')).toBe(false);
     voteAll(s, false);
-    expect(CBANK.view(s, 'hero').log.at(-1)!.time).toBeGreaterThan(CBANK_CONF.provisional.time.a + P.lateOver);
+    expect(CBANK.view(s, 'hero').log.at(-1)!.time).toBeGreaterThan(P.overSec);
   });
   it('分け前は残った人で同じ額。足りない人数は合計の少ない順、同点はパズルの順位', () => {
     const s = mk(9);
@@ -160,6 +160,15 @@ describe('クラウン・バンクの決まり', () => {
 });
 
 describe('見える物', () => {
+  it('見る費用の目安は、見えている事だけで出す。だれも盗んでいなければ、本当の費用と同じ', () => {
+    const s = mk(19);
+    until(s, (x) => x.lap === 2 && x.phase === 'meet');
+    expect(cbankCostGuess(CBANK.view(s, 'hero'))).toBe(Math.round(s.pot / 2));
+    const t0 = mk(20);
+    until(t0, (x) => x.phase === 'plan' && turnOf(x) !== 'hero' && x.at < 5 && x.lap === 2);
+    go(t0, turnOf(t0), { t: 'act', door: 'B', tiers: 3, time: 40 }); voteAll(t0, false); until(t0, (x) => x.phase === 'meet');
+    expect(cbankCostGuess(CBANK.view(t0, 'hero'))).toBeGreaterThan(t0.pot / 2);
+  });
   it('人の持ち金・中での行動・終わる周は、試合の後まで見えない', () => {
     const s = mk(11);
     until(s, (x) => x.lap === 2 && x.phase === 'plan' && turnOf(x) !== 'hero');
@@ -175,6 +184,35 @@ describe('見える物', () => {
     expect(after.log.at(-1)!.open).toBeUndefined();
     expect(after.log.at(-1)!.time).toBeGreaterThan(0);
     expect(after.inside).toBeUndefined();
+  });
+  it('延長料：60秒までは払わず、超えたら A でも B でも20。本人だけが知り、金庫にも消えた額にも入らない', () => {
+    for (const [door, time, fee] of [['A', P.overSec, 0], ['A', P.overSec + 1, 20], ['B', P.overSec + 1, 20], ['A', P.timeMax, 20]] as const) {
+      const s = mk(16);
+      until(s, (x) => x.lap === 2 && x.phase === 'plan' && turnOf(x) === 'hero');
+      const gold = s.gold.hero!, pot = s.pot, gone = cbankMissing(s);
+      go(s, 'hero', { t: 'act', door, tiers: 1, time }); voteAll(s, false);
+      const e = s.log.at(-1)!, move = door === 'A' ? -50 : e.took;
+      expect(e.over ?? 0).toBe(fee);
+      expect(s.gold.hero).toBe(gold + move - fee);
+      expect(s.pot).toBe(pot - move);
+      expect(cbankMissing(s)).toBe(gone + (door === 'B' ? e.took + 50 : 0));
+      expect(CBANK.view(s, 'hero').log.at(-1)!.open!.over ?? 0).toBe(fee);
+      expect(CBANK.view(s, turnOf(s) === 'hero' ? s.order[0] : turnOf(s)).log.at(-1)!.open).toBeUndefined();
+    }
+  });
+  it('中継された人が延長料を払っても、ほかの人には出さない。落ちた人は払わない', () => {
+    for (const door of ['A', 'B'] as const) {
+      const s = mk(17);
+      until(s, (x) => x.phase === 'plan' && turnOf(x) !== 'hero');
+      const x = turnOf(s);
+      go(s, x, { t: 'act', door, tiers: 3, time: P.overSec + 5 }); voteAll(s, true);
+      expect(s.log.at(-1)!.over).toBe(door === 'A' ? 20 : undefined);
+      expect(CBANK.view(s, 'hero').log.at(-1)!.open!.over).toBeUndefined();
+      if (door === 'A') expect(CBANK.view(s, x).log.at(-1)!.open!.over).toBe(20);
+    }
+  });
+  it('貯めて戻るだけの NPC は、延長料を払わない', () => {
+    for (let seed = 1; seed <= 30; seed++) for (const l of play(seed).log) if (l.act.door === 'A' && l.act.style !== 'stay') expect(l.over).toBeUndefined();
   });
   it('中継された人の行動は、全員に見える', () => {
     const s = mk(12);
@@ -233,7 +271,7 @@ describe('NPC', () => {
       'NPCと同じ': () => null, 毎回貯める: () => ({ door: 'A' }),
       '1ラウンド目に1段': (s) => ({ door: s.round === 1 && s.lap === 2 ? 'B' : 'A', tiers: 1 }), '2ラウンド目に1段': (s) => ({ door: s.round === 2 && s.lap === 2 ? 'B' : 'A', tiers: 1 }),
       '2ラウンド目に全部': (s) => ({ door: s.round === 2 && s.lap === 2 ? 'B' : 'A', tiers: 3 }), 毎回1段: () => ({ door: 'B', tiers: 1 }),
-      毎回長居: () => ({ door: 'A', style: 'stay' }), '長居1回の後に盗む': (s) => (s.bluffed.hero ? { door: s.lap > 1 && !s.log.some((l) => l.who === 'hero' && l.act.door === 'B') ? 'B' : 'A', tiers: 2 } : { door: 'A', style: s.lap > 1 ? 'stay' : undefined }),
+      毎回長居: () => ({ door: 'A', style: 'stay' }), 毎回ぎりぎり: () => ({ door: 'A', time: P.overSec }), '長居1回の後に盗む': (s) => (s.bluffed.hero ? { door: s.lap > 1 && !s.log.some((l) => l.who === 'hero' && l.act.door === 'B') ? 'B' : 'A', tiers: 2 } : { door: 'A', style: s.lap > 1 ? 'stay' : undefined }),
     };
     const live: Record<string, number> = {}, out: string[] = [];
     for (const [name, f] of Object.entries(all)) {
@@ -268,6 +306,7 @@ describe('NPC', () => {
     console.info(out.join('\n'));
     expect(live['毎回貯める']).toBeLessThan(0.8);
     expect(live['毎回1段']).toBeLessThan(0.35);
-    expect(live['毎回長居']).toBeLessThan(0.85);
+    expect(live['毎回長居']).toBeLessThan(0.65);
+    expect(live['毎回ぎりぎり']).toBeLessThan(0.82);
   }, 120000);
 });
