@@ -117,7 +117,8 @@ describe('話題', () => {
   });
 
   it('台詞の一人称が人と合う・差し込みは決まった物だけ', () => {
-    const vars = new Set(['you', 'match', 'when', 'rank', 'gone', 'who', 'n', 'day', 'dir', 'where']);
+    // chan：主人公への「ちゃん」「くん」（data/characters.ts の fillNames が性別で入れる）
+    const vars = new Set(['you', 'chan', 'match', 'when', 'rank', 'gone', 'who', 'n', 'day', 'dir', 'where']);
     for (const id of NPCS) {
       const me = firstPerson(id);
       const nd = CHAT_DATA.npcs[id];

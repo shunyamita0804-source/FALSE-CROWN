@@ -13,7 +13,7 @@ import DATA from '../data/match_impressions.json';
 import { fillNames, twinOf, type CharId, type NpcId } from '../data/characters';
 import { lineText } from '../i18n/data';
 import { heroAlt } from '../npc/heroAlt';
-import { callS, twinCall } from '../npc/lineCtx';
+import { callS, fillPerson, fixCalls } from '../npc/lineCtx';
 import { MATCHES } from '../matches/registry';
 import { actorsIn } from '../world/sim';
 import { ROOMS } from '../world/maps';
@@ -130,7 +130,7 @@ function fill(s: GameState, npc: CharId, text: string, v: { x?: CharId; n?: numb
   const me = shortName(s, 'hero');
   const x = v.x ? shortName(s, v.x) : '';
   const vars: Record<string, string> = { you: me, youS: callS(npc, me), x, xS: x && callS(npc, x), n: String(v.n ?? ''), match: v.match ?? '' };
-  return fillNames(twinCall(npc, heroAlt(lineText(text)).replace(/\{(\w+)\}/g, (all, k: string) => vars[k] ?? all)));
+  return fillNames(fixCalls(npc, Object.entries(vars).reduce((t, [k, val]) => fillPerson(npc, t, k, val), heroAlt(lineText(text)))));
 }
 
 const liked = (s: GameState, a: CharId, b: CharId): boolean => rel(s, a, b).like >= IMPRESS.like || !!allied(s, a, b);

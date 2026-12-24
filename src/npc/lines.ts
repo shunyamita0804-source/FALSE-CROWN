@@ -9,7 +9,8 @@ import { Rng } from '../core/rng';
 import { clockMinutes } from '../core/clock';
 import type { GameState } from '../core/types';
 import { dataText } from '../i18n/data';
-import { t } from '../i18n/i18n';
+import { getLang, t } from '../i18n/i18n';
+import { fixCalls } from './lineCtx';
 
 export type DialogueEvent =
   | 'greeting' | 'alliance_offer' | 'accept' | 'reject_price' | 'reject_principle' | 'counter' | 'info_offer' | 'trust_high' | 'trust_low'
@@ -103,7 +104,7 @@ const L: Record<NpcId, Partial<Lines>> = {
     greetAgain: ['また君か。用件を聞こう。', 'さっきの続きかね。手短に頼む。'],
     pledge_offer: ['次の勝負、私の側に付く気はないか。中身は後で詰めればいい。'],
     greetWary: ['お前のような奴に貸す耳はないが……金次第だな。'],
-    smalltalk: ['メダルを持つ者が場を支配する。大会も経営も同じだ。', '人は恩ではなく利益で動く。覚えておけ。', 'ここの食事は悪くない。料理人の腕は確かだ。', '十億か。使い道はもう決めてある。お前はどうだ。', '若いのに度胸があるな。うちの会社に欲しいくらいだ。'],
+    smalltalk: ['メダルを持つ者が場を支配する。大会も経営も同じだ。', '人は恩ではなく利益で動く。覚えておけ。', 'ここの食事は悪くない。料理人の腕は確かだ。', '十億か。使い道はもう決めてある。君はどうだ。', '若いのに度胸があるな。うちの会社に欲しいくらいだ。'],
     refuse: ['話にならん。'],
     propose_nap: ['互いに潰し合うのは無駄だ。手を出すな、私も出さん。'],
     noInfo: ['タダで教える話はない。'], accuseBelieve: ['ほう……使える話だ。'], accuseDoubt: ['証拠もなしに人を動かせると思うな。'],
@@ -188,7 +189,7 @@ const L: Record<NpcId, Partial<Lines>> = {
     greetAgain: ['あ、また会ったね！', 'さっきぶり！ どうしたの？'],
     pledge_offer: ['次のゲーム、一緒だったら協力しようね。'],
     greetWary: ['……あのね、この前の話、私ぜんぶ覚えてるからね。'],
-    smalltalk: ['リビングのごはん、昨日と一品だけ違うんだよ。気づいた？', 'みんなの名前と顔、もう全部覚えたよ！', '遊戯室のボードゲーム、あとで一緒にやらない？', '十億円あったら何する？ わたしはまず学費かなあ。', '緊張するけど、ちょっと修学旅行みたいで楽しい！'],
+    smalltalk: ['リビングのごはん、昨日と一品だけ違うんだよ。気づいた？', 'みんなの名前と顔、もう全部覚えたよ！', '遊戯室のボードゲーム、あとで一緒にやらない？', '十億円あったら何する？ 私はまず学費かなあ。', '緊張するけど、ちょっと修学旅行みたいで楽しい！'],
     refuse: ['ごめんね、それはちょっと……。'],
     propose_nap: ['お互い攻撃しないって、約束しない？'],
     noInfo: ['今は新しい話、ないんだ。'], accuseBelieve: ['えっ、ほんとに……？ 覚えておくね。'], accuseDoubt: ['それ、前に聞いた話と違うよ。'],
@@ -276,7 +277,7 @@ const L: Record<NpcId, Partial<Lines>> = {
     greetAgain: ['また会ったね。', 'なに？'], pledge_offer: ['次の競技、同じ場になったら組もう。'], greetWary: ['……ちょっと、警戒してる。'],
     smalltalk: ['月、きれいだったよ。夜、窓から見た。', '勘が、いやな方向に当たる日もある。'],
     refuse: ['それは、やらない。'], propose_nap: ['お互い、手を出さない。それでいい？'], noInfo: ['今は、話すことがない。'],
-    accuseBelieve: ['……分かった。信じる。'], accuseDoubt: ['それ、根拠は？'], toPrison: ['……奈落。いやな予感は、してた。'],
+    accuseBelieve: ['……分かった。信じる。'], accuseDoubt: ['それ、誰から聞いた？'], toPrison: ['……奈落。いやな予感は、してた。'],
     info_bought: ['それ、買う。'], info_free: ['ありがとう。覚えておく。'], info_counter: ['それなら、{x}まで。'], info_pass: ['その値段では、買わない。'],
     callout: ['ねえ。ちょっといい？'],
   },
@@ -529,7 +530,8 @@ export function say(state: GameState | null, id: NpcId, key: LineKey, vars: { na
     while (hist.length > Math.min(3, pool.length - 1)) hist.shift();
   }
   const text = dataText('dialogue', pick.tk ?? pick.id, pick.text);
-  return text.replace('{name}', esc(vars.name ?? t('name.you'))).replace('{x}', esc(vars.x ?? ''));
+  const out = text.replace('{name}', esc(vars.name ?? t('name.you'))).replace('{x}', esc(vars.x ?? ''));
+  return getLang() === 'ja' ? fixCalls(id, out) : out;
 }
 
 /** DAY1 のクラウン・マッチ前に言える台詞か。参加者はまだ生活棟・遊戯室・談話室・書斎を見ておらず、館で一晩も過ごしていない */

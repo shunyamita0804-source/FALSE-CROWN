@@ -42,6 +42,7 @@ import { VIEWERS, flowFor, lettersFor } from '../core/tvViewers';
 import { popBubble, reactLine } from '../npc/reactBubble';
 import { homeOf } from '../world/rooms';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
+import { fixCalls } from '../npc/lineCtx';
 import type { GameState } from '../core/types';
 
 const D = TV_DATA;
@@ -511,7 +512,7 @@ async function falloutTalk(s: GameState, f: Fallout, approach: boolean): Promise
   if (approach) await walkUpToHero(s, f.who);
   await G.ui.playStory(toStory([...(approach ? [{ s: 'narrator', t: fillTv(s, FO.approach, { a: f.who }) }] : []), { s: f.who, t: fillB2(L.ask[0]), e: L.ask[1] }]));
   const H = FO.hero[f.kind];
-  const a = await choose<FalloutAns>(FO.title, fillLine(fillB2(L.ask[0])), (['true', 'lie', 'forced'] as const).map((k) => ({
+  const a = await choose<FalloutAns>(FO.title, fixCalls(f.who, fillLine(fillB2(L.ask[0]))), (['true', 'lie', 'forced'] as const).map((k) => ({
     label: FO.kinds[k], value: k, kind: 'secondary' as const, hint: fillLine(H[k]),
   })), { cancel: undefined });
   applyFallout(s, f, a);

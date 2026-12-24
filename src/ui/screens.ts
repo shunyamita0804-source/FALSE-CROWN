@@ -56,9 +56,9 @@ import './notebook.css';
 import { hasOddNotes, renderOddTab } from './backgames';
 import { isLegacyLayout } from '../story/backgames';
 import { answersPerson, noteTurn, opensTalk } from '../audio/turn';
-import { lineClip, playFit, playVoice, resetVoiceHistory, setVoiceHero, sourceOf, voiceClip } from '../audio/voice';
+import { lineClip, noteSource, playFit, playVoice, resetVoiceHistory, setVoiceHero, sourceOf, voiceClip } from '../audio/voice';
 import { hkTier } from '../npc/hitokotoTier';
-import { twinCall } from '../npc/lineCtx';
+import { fixCalls, heroHonor } from '../npc/lineCtx';
 import { twinAlt } from '../npc/heroAlt';
 import { readMs } from './voicetut';
 import { partsVoice, type PartsVoice } from './voiceParts';
@@ -232,8 +232,16 @@ const OBSERVER_SCREENS = ['main_arena', 'dining'];
 
 export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string; cg?: boolean; noBust?: boolean; keepBust?: boolean | string; onSkip?: () => void; plainHk?: boolean; over?: boolean } = {}): Promise<void> {
   if (!lines.length) return Promise.resolve();
-  // 双子は、文に入った「〇〇さん」をお互いの呼び方（お姉様・呼び捨て）に直して出す
-  if (getLang() === 'ja') lines = lines.map((l) => (twinOf(l.speaker) ? { ...l, text: twinCall(l.speaker, twinAlt(l.text)) } : l));
+  // 文に入った「〇〇さん」を、話す人の呼び方（双子どうしの「お姉様」・マレーネとモニカの「ちゃん」「くん」）に直して出す
+  if (getLang() === 'ja') lines = lines.map((l) => {
+    const src = sourceOf(l.text), hero = heroHonor(l.speaker, l.text, src);
+    const all = fixCalls(l.speaker, twinOf(l.speaker) ? twinAlt(hero) : hero);
+    // 録音がある文は、声と字幕がずれるので、声に入らない主人公の名前だけを直す
+    const text = all !== hero && !twinOf(l.speaker) && lineClip(l.speaker, src ?? l.text) ? hero : all;
+    if (text === l.text) return l;
+    if (src) noteSource(text, src);
+    return { ...l, text };
+  });
   return new Promise((resolve) => {
     let layer: Layer;
     let i = 0;

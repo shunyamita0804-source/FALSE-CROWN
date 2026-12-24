@@ -1,6 +1,6 @@
 import { Input } from './input/InputState';
 import { installMultiTap } from './input/multitap';
-import { prisonRequests } from './app/life';
+import { fillLine, prisonRequests } from './app/life';
 import { runMerge } from './app/merge';
 import { chooseAlarm } from './app/morning';
 import { eveScene, farewellScene, missScene, sneakCallScene } from './app/lifeLate';
@@ -28,14 +28,14 @@ import { ceremonyScreen, handoutScreen } from './ui/ceremony';
 import { openingScreen } from './ui/opening';
 import { introductionEvent } from './ui/introduction';
 import { G, onBrainEvent, runGame } from './app/game';
-import { setHeroGenderSource } from './data/characters';
+import { setHeroGenderSource, setHeroNameSource } from './data/characters';
 import { setTwinGapSource } from './npc/heroAlt';
 import { twinGap } from './core/twins';
 import { applyUiAssets, availableAssets, bindHeroJob, hasHeroJobArt } from './assets/registry';
 import { HERO_JOBS, jobArtId } from './core/heroJob';
 import { Sound } from './audio/audio';
 import { BACKGROUND_COLOR } from './config/display';
-import { adoptCast, learn, newGame, transfer } from './core/state';
+import { adoptCast, learn, newGame, shortName, transfer } from './core/state';
 import { requestLeave } from './world/toilet';
 import { useNewDay1 } from './core/day1proto';
 import type { GameState } from './core/types';
@@ -72,6 +72,7 @@ installWatch();
 applyUiAssets();
 // 暗転を明ける前に、映す館内の部屋の絵がそろうのを待つ（ui/loading.ts、scenes/FieldScene.ts の viewReady）
 setHeroGenderSource(() => G.state?.hero.gender);
+setHeroNameSource(() => (G.state ? [...new Set([G.state.hero.name, shortName(G.state, 'hero')])] : []));
 setTwinGapSource(() => (G.state ? twinGap(G.state) : null));
 // 館内の上の帯・操作ボタン・アイコン・会話の札など、館内に重ねる小さな UI の絵（合わせて 2MB ほど）も、起動した時に読み始め、
 // 読み終わるまで館内を明けない（2026-12-10 本人の指摘：後からポンポン出てくる。通信を遅くした点検 scripts/audit-popin.cjs で、
@@ -252,7 +253,7 @@ if (!isNative) {
   void purgeOldCaches();
   watchUpdates();
 }
-if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __fc?: unknown }).__fc = { G, renderStats, field: () => game.scene.getScene('Field'), Input, Sound, layer: () => ({ top: topLayer()?.name ?? null, modal: anyModal() }), sim: { placeIn, placeHome, setPathTo, setRouteTo, gatherAt, seatActor, assignCell, standAll, furnitureOf, nearbyAction, enterDoor, collisionOf }, rooms: ROOMS, marks: { inspectMark, inspectsOf }, art: { bust, setBust, face, setHeroGender }, voice: { clip: voiceClip, play: playVoice }, meeting: { walkToMeeting, settled: meetingSettled }, reception: { recState, reserveQueue, queueIndex, QUEUE_TILES, SERVICE_TILE }, core: { applyMainResult, endDay, issueMedal, applyRescue, forgoRescue, provisional, transfer, notify, brainEvent: onBrainEvent }, bonds: { joinAlliance }, learn, after: { afterOf, noteCoop, recordMainAftermath, recordPrisonAftermath, moveToHouses, wingWalk, mealAftermath }, toilet: { requestLeave }, life: { prisonRequests, runMerge, chooseAlarm, eveScene, farewellScene, missScene, sneakCallScene, morningLeft, eliminate }, talk: talkTo, castUnlock: { unlockCastBy, castLockedNow, syncSecondCast, takeCastDue }, ui: { openNotices, hudTitle: fitHudTitle, openMenu: screens.openMenu, pieceFly, pieceDialog, allianceFx, dayCard: screens.dayCard, peopleFx }, audit: () => import('./dev/auditHooks') };
+if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __fc?: unknown }).__fc = { G, renderStats, field: () => game.scene.getScene('Field'), Input, Sound, layer: () => ({ top: topLayer()?.name ?? null, modal: anyModal() }), sim: { placeIn, placeHome, setPathTo, setRouteTo, gatherAt, seatActor, assignCell, standAll, furnitureOf, nearbyAction, enterDoor, collisionOf }, rooms: ROOMS, marks: { inspectMark, inspectsOf }, art: { bust, setBust, face, setHeroGender }, voice: { clip: voiceClip, play: playVoice }, meeting: { walkToMeeting, settled: meetingSettled }, reception: { recState, reserveQueue, queueIndex, QUEUE_TILES, SERVICE_TILE }, core: { applyMainResult, endDay, issueMedal, applyRescue, forgoRescue, provisional, transfer, notify, brainEvent: onBrainEvent }, bonds: { joinAlliance }, learn, after: { afterOf, noteCoop, recordMainAftermath, recordPrisonAftermath, moveToHouses, wingWalk, mealAftermath }, toilet: { requestLeave }, fillLine, life: { prisonRequests, runMerge, chooseAlarm, eveScene, farewellScene, missScene, sneakCallScene, morningLeft, eliminate }, talk: talkTo, castUnlock: { unlockCastBy, castLockedNow, syncSecondCast, takeCastDue }, ui: { openNotices, hudTitle: fitHudTitle, openMenu: screens.openMenu, pieceFly, pieceDialog, allianceFx, dayCard: screens.dayCard, peopleFx }, audit: () => import('./dev/auditHooks') };
 void boot();
 
 if (!isNative && 'serviceWorker' in navigator) registerSW({ immediate: true, onNeedReload: onServiceWorkerUpdated });

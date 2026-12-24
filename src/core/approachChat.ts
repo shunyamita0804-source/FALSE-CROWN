@@ -28,6 +28,8 @@ import { isWashRoom } from '../world/toilet';
 import { isPrivateRoom } from '../world/rooms';
 import { ROOMS } from '../world/maps';
 import { heroAlt } from '../npc/heroAlt';
+import { chanSlot } from '../npc/lineCtx';
+import { getLang } from '../i18n/i18n';
 import { PAST_NIGHT } from '../npc/lines';
 
 type Hidden = { warmth: number; initiative: number; independence: number };
@@ -441,9 +443,10 @@ export function pickTopic(s: GameState, npc: NpcId, dry = false): ChatPick | nul
 export const replyLabel = (r: Reply): string => r.label ?? D.replies[r.id] ?? r.id;
 
 /** 台詞の差し込み */
-export function fillChat(text: string, vars: Record<string, string>): string {
+export function fillChat(text: string, vars: Record<string, string>, npc?: NpcId): string {
   // 主人公の性別で言い方を変える台詞（男の主人公へのランスの口説き調など。npc/heroAlt.ts）
-  return fillNames(heroAlt(text).replace(/\{(\w+)\}/g, (all, k: string) => vars[k] ?? all));
+  const said = heroAlt(text);
+  return fillNames((npc && getLang() === 'ja' ? chanSlot(npc, said) : said).replace(/\{(\w+)\}/g, (all, k: string) => vars[k] ?? all));
 }
 
 /** その人の一人称（台詞の点検用） */
