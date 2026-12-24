@@ -11,6 +11,7 @@
  *   トイレ（左の壁、キッチンの下）：ひとりになれる唯一の場所。入ったのは全員に見える。寝室で先に横になると、まだ起きている2人の話し声が字幕で聞こえる（lsbed.ts）。
  *   ゲージが下がると口調が弱る（不安＝短く、危ない＝途切れる）。
  */
+import { wallPlan, type WallFact } from '../../core/lsWall';
 import { G, save } from '../../app/game';
 import { Sound } from '../../audio/audio';
 import { buildCtx } from '../../core/runner';
@@ -3075,8 +3076,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (hushed) return [say2(a0, 'hush'), t('ls.wall.whisper')];
     // 取り上げる出来事（新しい順）。about＝その出来事に関わった仲間（その人が話し出す）
     const evs = (s.events[ti] ?? []).filter((e) => e.stage >= s.stage - 1).reverse();
-    type Fact = { key: string; good: boolean; about?: CharId; vars?: Record<string, string> };
-    const facts: Fact[] = [];
+    const facts: WallFact[] = [];
     for (const e of evs) {
       if (e.who !== 'hero') continue;
       if (e.kind === 'yielded' && e.to) facts.push({ key: 'yield', good: true, about: e.to, vars: { room: roomName(e.room ?? 'water') } });
@@ -3089,18 +3089,9 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       else if (e.kind === 'defied') facts.push({ key: 'defied', good: false });
     }
     if ((s.p.hero.wc ?? 0) >= 2) facts.push({ key: 'wc', good: false });
-    const f: Fact = facts.find((x) => !x.about || x.about === a0 || x.about === b0) ?? { key: 'none', good: true };
-    const a = f.about === b0 ? b0 : a0;
-    const b = a === a0 ? b0 : a0;
-    const trB = lsTrustOf(lsView(s, b), ctx(b), 'hero');
-    const trA = lsTrustOf(lsView(s, a), ctx(a), 'hero');
-    const out = [say2(a, `f.${f.key}`, f.vars ?? {})];
-    if (f.key === 'none') out.push(say2(b, trB >= 55 ? 'agree.good' : trB < 38 ? 'doubt' : 'agree.plain'));
-    else if (f.good) out.push(say2(b, trB >= 45 ? 'agree.good' : 'agree.plain'));
-    else out.push(say2(b, trB < 45 ? 'neg.agree' : 'neg.defend'));
-    const avg = (trA + trB) / 2;
-    out.push(say2(a, avg >= 55 ? 'close.good' : avg < 38 ? 'close.bad' : 'close.plain'));
-    return out;
+    const lines = wallPlan(facts, a0, b0, (id) => lsTrustOf(lsView(s, id), ctx(id), 'hero'), s.wallSaid ?? []);
+    s.wallSaid = [...(s.wallSaid ?? []), ...lines.map((l) => `${l.who}:${l.key}`)];
+    return lines.map((l) => say2(l.who, l.key, l.vars ?? {}));
   }
 
   // ---- いつでも開ける「チーム」「バッグ」（12-14 本人） ----

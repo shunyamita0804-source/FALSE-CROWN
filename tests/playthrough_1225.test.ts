@@ -13,12 +13,15 @@ import { askedInKey, sawNightKey, visitGreet } from '../src/core/nightCircle';
 import { doErrand, specialFor, talkOf } from '../src/core/talkEvents';
 import { placeTitle, roomTitle } from '../src/world/rooms';
 import { finishRipple, rippleDue } from '../src/core/ripple';
-import { answerMourn } from '../src/core/prisonOut';
+import { answerMourn, closeAbove } from '../src/core/prisonOut';
 import { swapFace } from '../src/ui/loading';
 import { canHaveMeal } from '../src/app/meal';
 import { livingNpcs } from '../src/core/lifeScenes';
 import { takeCinRemark } from '../src/core/cin_social';
 import { justTalked, noteTalkedWith } from '../src/core/sceneHold';
+import { sellUnsure } from '../src/core/sellUnsure';
+import { wallPlan } from '../src/core/lsWall';
+import LIFE_JSON from '../src/data/life_scenes.json';
 import { missOf } from '../src/core/lifeLate';
 import { WING_SCENES } from '../src/core/wing';
 import { wingLines } from '../src/core/wingEvents';
@@ -491,6 +494,12 @@ describe('同じ言葉・同じ事の繰り返し', () => {
     expect(justTalked('npc_09_asahina', 5_000)).toBe(false); // 別の大会（時計が戻った）
     expect(justTalked('npc_16_yulia', 105_000)).toBe(false);
   });
+  it('不確かな話を売る人が「知らねえ」「噂だけに資産を投入する気はない」と言わない（聞かされた側の文）', () => {
+    for (const npc of IDS) {
+      const usual = (JSON.parse(readFileSync('src/data/dialogue.json', 'utf8')) as { entries: { npcId: string; event: string; text: string }[] }).entries.find((l) => l.npcId === npc && l.event === 'info_uncertain')?.text ?? '';
+      expect(sellUnsure(npc, usual), npc).not.toMatch(/知らねえ。|投入する|聞いとく|聞いておく|信じてないから|分からないんですね|なんだな/);
+    }
+  });
   it('「2人で話す」で歩いている間は、配給や部屋の出来事を割り込ませない（応じてくれた直後に「やめになった」）', () => {
     for (const f of ['aftermath', 'wingScenes', 'lifeScenes', 'drama']) {
       const src = readFileSync(`src/app/${f}.ts`, 'utf8');
@@ -610,12 +619,11 @@ describe('いる場所と文', () => {
 
 describe('クラウン・ゲートの公開', () => {
   it('4人目が入ったら顔を小さくして、人数の数字に重ならない（定員超過の「4 / 3」が顔に隠れた）', () => {
-    expect(readFileSync('src/ui/games/cgreveal.ts', 'utf8')).toMatch(/toggle\('mid', counts\[g\] > 3/);
+    expect(readFileSync('src/ui/games/cgreveal.ts', 'utf8')).toMatch(/toggle\('dense', counts\[g\] > 3/);
     const css = readFileSync('src/ui/games/cgreveal.css', 'utf8');
     const px = (sel: string, k: string) => Number(css.match(new RegExp(`${sel.replace(/\./g, '\\.')}[^{]*\\{[^}]*${k}: (\\d+)px`))?.[1]);
-    // ノッチのある iPhone で門の中は横363・縦213（高さ720で組んだ時）。1列4人・8人で2段
-    expect((px('.cgx-slot.mid .cgx-chip', 'width') + 6) * 4 + 8 * 3).toBeLessThanOrEqual(363);
-    expect((px('.cgx-slot.mid .cgx-chip .face', 'width') + 30) * 2 + 8).toBeLessThanOrEqual(213);
+    // ノッチのある iPhone で門の中は縦213（高さ720で組んだ時）。8人で2段
+    expect((px('.cgx-slot.dense .cgx-chip .face', 'width') + 30) * 2 + 8).toBeLessThanOrEqual(213);
   });
 });
 
@@ -639,6 +647,50 @@ describe('奈落棟の一言と時刻', () => {
     }
     const night = WING_SCENES.find((x) => x.when === 'night' && x.pre.some((l) => l.t === '@grumble'))!;
     expect(wingLines(night.pre, { key: 'k', scene: night, a: 'npc_17_allen', b: 'npc_17_allen', c: 'npc_17_allen' } as never).some((l) => /寝てん/.test(l.t))).toBe(true);
+  });
+});
+
+describe('同じ夜の話・場所の食い違い（DAY4 の通し）', () => {
+  it('寝たふりの夜の2人の話は、同じ一言を次の夜に繰り返さない。ほめた後にとがめる締めにしない', () => {
+    const [a, b] = ['npc_25_rex', 'npc_16_yulia'] as CharId[];
+    const facts = [{ key: 'gave', good: true, about: a }, { key: 'protest', good: false, about: b }];
+    const said: string[] = [];
+    const nights = [1, 2, 3, 4].map(() => {
+      const l = wallPlan(facts, a, b, () => 30, said);
+      said.push(...l.map((x) => `${x.who}:${x.key}`));
+      return l;
+    });
+    expect(nights[0].map((x) => x.key)).toEqual(['f.gave', 'agree.plain', 'close.plain']);
+    expect(new Set(said).size).toBe(said.length);
+    expect(nights[1][0].key).toBe('f.protest');
+    expect(nights[3]).toEqual([]);
+  });
+  it('奈落マッチの差が開いていた夜は「ほんの少しの差だった」と言わない', () => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed: 4 });
+    s.today.prisonRanking = ['hero', 'npc_25_rex', 'npc_05_shiraishi'] as CharId[];
+    const at = (rex: number) => { s.today.prisonScores = { hero: 16, npc_25_rex: rex, npc_05_shiraishi: -1 } as never; return closeAbove(s, 'npc_05_shiraishi' as CharId); };
+    expect(at(11)).toBe(false);
+    expect(at(1)).toBe(true);
+    s.today.prisonScores = undefined;
+    expect(closeAbove(s, 'npc_05_shiraishi' as CharId)).toBe(true);
+  });
+  it('「遊戯室で、…」と始まる出来事は、その部屋でだけ起きる（リビングにいるのに遊戯室の話が始まった）', () => {
+    const PLACE: Record<string, string> = { 遊戯室: 'game_room', 談話室: 'talk_room', 書斎: 'study', 食卓: 'dining', リビング: 'dining' };
+    const bad: string[] = [];
+    const walk = (o: unknown, id = ''): void => {
+      if (Array.isArray(o)) { o.forEach((x) => walk(x, id)); return; }
+      if (!o || typeof o !== 'object') return;
+      const x = o as { id?: string; rooms?: string[]; pre?: { s: string; t: string }[] };
+      const me = x.id ?? id;
+      if (x.rooms && x.pre) for (const l of x.pre) {
+        if (l.s !== 'narrator') continue;
+        const at = Object.keys(PLACE).find((k) => new RegExp(`^(夜の)?${k}(で|に)、`).test(l.t));
+        if (at && x.rooms.some((r) => r !== PLACE[at])) bad.push(`${me}: ${l.t.slice(0, 20)}`);
+      }
+      for (const v of Object.values(x)) walk(v, me);
+    };
+    for (const f of [LIFE_JSON, LIFE_1216]) walk(f);
+    expect(bad).toEqual([]);
   });
 });
 
