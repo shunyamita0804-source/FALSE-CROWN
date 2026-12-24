@@ -3826,7 +3826,7 @@ body.talking .strat-room { visibility: hidden; }
 .m03-side .m03-mate { min-height: 30px; gap: 6px; }
 .m03-side .m03-mate .face { width: 28px; height: 28px; }
 .m03-side .m03-mate .nm { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.m03-aid { font-size: 0.78em; white-space: nowrap; padding-inline: 4px; }
+.m03-side .btn.m03-aid.btn-s { font-size: 0.8em; white-space: nowrap; padding-inline: 4px; min-width: 0; }
 .m03-prev .m01-chip small { white-space: nowrap; }
 /* 準備：左に前の結果が無い 1 ラウンド目は、手掛かりの文と持ちかけの札を横に広げる（縦に積み上がって下の説明が切れていた） */
 .m03-prep .m03-partner { padding: 6px 34px; }

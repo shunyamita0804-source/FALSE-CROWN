@@ -1990,12 +1990,13 @@ export function arkcSkipToEnd(s: ArkcState): void {
 }
 
 // ---------------------------------------------------------------- 点数（設計書 10 章）
-export const ARKC_POINTS = { victory: 40, perRound: 3 } as const;
+/** 陣営の勝ちの点は、勝ちにくい白を高くする（2026-12-24 本人。前は両方 40 点で、平均が感染者 44・市民 23 と黒に偏っていた） */
+export const ARKC_POINTS = { white: 55, black: 25, perRound: 3 } as const;
 /** 今のゲームだけの点 */
 function gamePoints(s: ArkcState, id: CharId): ArkcPoints {
   const p = arkcP(s, id);
   const black = arkcBlack(p.role);
-  const victory = s.winner && (s.winner === "black") === black ? ARKC_POINTS.victory : 0;
+  const victory = s.winner && (s.winner === "black") === black ? ARKC_POINTS[s.winner] : 0;
   const survival = p.survived * ARKC_POINTS.perRound;
   const cheerWins = s.log.filter((e) => e.kind === "cheer" && e.by === id && e.target && arkcP(s, e.target).survived >= e.round).length;
   const personal = black
@@ -2003,7 +2004,7 @@ function gamePoints(s: ArkcState, id: CharId): ArkcPoints {
     : Math.min(6, p.stats.unlocks * 3) + Math.min(10, p.stats.saves * 5) + Math.min(3, p.stats.bell * 3) + Math.min(6, cheerWins * 2);
   return { victory, survival, personal, points: victory + survival + personal };
 }
-/** 全ゲームの合計（1 ゲームごとの配点は前と同じ。2026-12-23 本人「点の配分は今のまま、それを2回行うだけ」） */
+/** 全ゲームの合計 */
 export function arkcPoints(s: ArkcState, id: CharId): ArkcPoints {
   if (!s.past?.length) return gamePoints(s, id);
   const list = s.past.map((g) => g.points[id] ?? { victory: 0, survival: 0, personal: 0, points: 0 });
@@ -2073,7 +2074,7 @@ export const ARKC: MatchEngine<ArkcState, ArkcMove, ArkcView> = {
     "ラウンド2・3の始めに部屋が1つずつ封鎖される（ランダム、解除できない）。次のゲームでは全部開く。",
     "黒の勝ち：白が全員感染、または時間切れで白の生存1人以下。それ以外は白の勝ち。",
     "倒れた人は幽霊として見守り、生きている白を応援できる（足が4秒だけ1.2倍、間隔30秒、同時に2人まで）。",
-    "点は1ゲームごとに、陣営勝利40点・生き残ったラウンドごとに3点・役割の個人点（解除・ワクチン・電磁波・応援、感染・ロック）。",
+    "点は1ゲームごとに、陣営の勝ち（白55点・黒25点）・生き残ったラウンドごとに3点・役割の個人点（解除・ワクチン・電磁波・応援、感染・ロック）。",
     "受付（メダル）：役職の希望はゲームごとに1枚（希望した時点で払い、外れても戻らない）。携帯ライトは1枚で、この試合のあいだ見える範囲が9→11マス。どちらも周りには知らされない。",
   ],
   init(players, random, opts) {

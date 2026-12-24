@@ -100,7 +100,7 @@ export function renderArkc(v: ArkcView, ui: MatchUi): { main: HTMLElement } {
           ),
         ),
       ),
-      h("p", { class: "dim small arkc-points-note" }, `${many ? "2ゲームの合計点。1ゲームごとに、" : ""}陣営の勝ち ${ARKC_POINTS.victory} 点・生き残ったラウンドごとに ${ARKC_POINTS.perRound} 点・役割の点（感染・ロック／解除・ワクチン・電磁波・応援）。`),
+      h("p", { class: "dim small arkc-points-note" }, `${many ? "2ゲームの合計点。1ゲームごとに、" : ""}陣営の勝ち 白 ${ARKC_POINTS.white} 点・黒 ${ARKC_POINTS.black} 点・生き残ったラウンドごとに ${ARKC_POINTS.perRound} 点・役割の点（感染・ロック／解除・ワクチン・電磁波・応援）。`),
     ),
   };
 }
