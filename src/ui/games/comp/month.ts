@@ -85,7 +85,7 @@ export function initMonth(): void {
   const heroSays: any = {
     b: {
       t: [tt('comp.month.18'), tt('comp.month.19'), tt('comp.month.20')],
-      ex: ['pale', 'smirk', 'smirk'],
+      ex: ['pale', 'smirk', 'smile'],
       d: (x: any, r: any) => (r === 2 ? (x.amb > 0.8 ? -0.03 : 0.07) : r ? 0.01 : x.read > 0.45 ? -0.09 : 0.03),
     },
     h: { t: [tt('comp.month.21'), tt('comp.month.21'), tt('comp.month.22')], ex: ['normal', 'normal', 'smile'], d: (x: any) => 0.02 + x.warm * 0.04 },
@@ -110,7 +110,7 @@ export function initMonth(): void {
       await T.cut(me, v === 'b' ? tt('comp.month.43') : tt('comp.month.44'), 'pale', 1200, 'bl');
     } else if (r === 2 && v === 'b') {
       se('jingle', 0.7);
-      await T.cut(me, tt('comp.month.45'), 'smirk', 900, 'gr');
+      await T.cut(me, tt('comp.month.45'), 'laugh', 1100, 'gr');
     }
     await say(me, S.t[r], S.ex[r]);
     for (const x of T.list()) {
@@ -126,7 +126,7 @@ export function initMonth(): void {
   async function npcReport(p: any, k: any, r: any) {
     if (r === 2) {
       se('jingle', 0.6);
-      await say(p, ln(p, k + 'G'), 'smirk');
+      await say(p, ln(p, k + 'G'), 'smile');
     } else if (r) await say(p, ln(p, k + 'N'), 'normal');
     else {
       se('over', 0.6);
@@ -372,7 +372,7 @@ export function initMonth(): void {
           me,
         );
       se('warn', 0.5);
-      await T.cut(me, tt('comp.month.106', { name: nm(t) }), 'surprise', 900);
+      await T.cut(me, tt('comp.month.106', { name: nm(t) }), 'resolve', 1100, 'vs9', t);
       await say(me, h === 'n' ? tt('comp.month.107') : h === 'g' ? tt('comp.month.108') : tt('comp.month.109'), h === 'a' ? 'surprise' : 'smirk');
       await say(t, ln(t, 'df', me), 'anger');
       rel(t, me, -0.08);

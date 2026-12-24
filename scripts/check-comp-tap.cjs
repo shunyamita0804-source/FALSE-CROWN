@@ -1,5 +1,6 @@
 // クラウン・カンパニー（DAY5）：1試合を勝手に遊びながら、押す物が全部、ノッチと下の線の内側にあって、真ん中に指が届くかを見る。
 //   IPHONE=1 sh scripts/with-preview.sh node scripts/check-comp-tap.cjs [写真の保存先]   （IPHONE=852・付けない 844×390・SEED=数）
+// アップ絵の顔が横に伸びたり、頭やあごが枠で切れたりしていないかも見る。
 // compBot は要素を直に押すので、画面の外や別の物の下にあるボタンでも通ってしまう。それをここで見つける。
 const { chromium } = require('playwright');
 const { newPhoneContext } = require('./iphone.cjs');
@@ -22,6 +23,19 @@ const watch = () => {
       if (!why) return;
       const k = `${box} ${e.tagName}.${e.className}「${e.textContent.trim().slice(0, 12)}」${why}`;
       now.add(k); cnt[k] = (cnt[k] ?? 0) + 1; if (cnt[k] >= 3) res.bad[k] = cnt[k];
+    });
+    // アップ絵：3:4 のまま、頭のてっぺん（上から4%）からあご（60%）までが、枠と画面の内側にあるか
+    document.querySelectorAll('.comp-root img[src*="portrait_"]').forEach((e) => {
+      if (!e.offsetParent || !e.naturalWidth || e.offsetWidth < 90 || getComputedStyle(e).visibility === 'hidden' || e.getAnimations({ subtree: false }).length) return;
+      const r = e.getBoundingClientRect(), top = r.top + r.height * 0.04, chin = r.top + r.height * 0.6; let hi = 0, lo = innerHeight, why = '';
+      for (let q = e.parentElement; q; q = q.parentElement) {
+        if (q.getAnimations().some((a) => a.playState === 'running')) return;
+        if (getComputedStyle(q).overflowY !== 'visible') { const b = q.getBoundingClientRect(); hi = Math.max(hi, b.top); lo = Math.min(lo, b.bottom); }
+      }
+      const w = e.offsetWidth / e.offsetHeight; res.faces = (res.faces ?? 0) + 1;
+      if (Math.abs(w - 0.75) > 0.02) why = `横に伸びている ${w.toFixed(2)}`; else if (r.top < lo && (top < hi - 1 || chin > lo + 1)) why = `頭かあごが切れている ${[top, chin, hi, lo].map(Math.round)}`;
+      if (!why) return;
+      const k = `顔 ${e.parentElement.className || e.parentElement.id}「${e.src.match(/portrait_[a-z_]+/)}」${why.replace(/ .*/, '')}`; now.add(k); cnt[k] = (cnt[k] ?? 0) + 1; if (cnt[k] >= 2) res.bad[`${k} ${why}`] = cnt[k];
     });
     for (const k in cnt) if (!now.has(k)) delete cnt[k];
   }, 80);
@@ -51,7 +65,7 @@ const watch = () => {
   const t0 = Date.now(); let n = 0;
   while (Date.now() - t0 < 420000 && await p.evaluate(() => !!document.querySelector('.comp-root'))) { if (out && n < 60) await p.screenshot({ path: `${out}/tap${String(n++).padStart(2, '0')}.jpg`, type: 'jpeg', quality: 80 }); await p.waitForTimeout(3000); }
   const done = !(await p.evaluate(() => !!document.querySelector('.comp-root'))), r = await p.evaluate(() => window.__tap), bad = Object.keys(r.bad);
-  console.log(`種 ${seed}　${done ? '決算まで進んだ' : '時間切れ'}　見た所 ${Object.keys(r.seen).join(' ')}`);
+  console.log(`種 ${seed}　${done ? '決算まで進んだ' : '時間切れ'}　見た所 ${Object.keys(r.seen).join(' ')}　顔 ${r.faces ?? 0}回`);
   bad.forEach((k) => console.log('NG', k)); err.forEach((e) => console.log('NG エラー', e));
   const ok = done && !bad.length && !err.length && Object.keys(r.seen).length > 4;
   console.log(ok ? 'ALL OK' : `NG ${bad.length + err.length}`); await br.close(); process.exit(ok ? 0 : 1);

@@ -23,6 +23,16 @@ export function initFlow(): void {
     se('flip');
     await U.big(`<div class="cal"><i></i><b>${t}</b></div><small>${sub}</small>`, ms);
   };
+  /** 月のカレンダーの後に、最終決算まであと何か月かを出す。押さなくても進む */
+  const left = async (k: number) => {
+    const v = ({ 6: '6', 9: '3', 10: '2', 11: '1' } as Record<number, string>)[k];
+    if (!v) return;
+    se(k === 11 ? 'warn' : 'sel', 0.6);
+    await U.big(
+      `<div class="lf9 ${k > 9 ? 'hot' : ''}"><p>${tt('comp.left.t')}</p><b>${tt('comp.left.' + v)}</b><ol>${RL.MON.slice(0, 12).map((m: any, i: number) => `<li class="${i < k ? 'ok' : i === k ? 'nw' : ''}">${m}</li>`).join('')}</ol></div>`,
+      1700,
+    );
+  };
   const world = (r: any, x: any, y: any) => {
     hide();
     WD.clear();
@@ -272,6 +282,7 @@ export function initFlow(): void {
       if (!me.role) {
         U.top();
         await flip(m + tt('comp.flow.83'), RL.isQ(g) ? tt('comp.flow.84') : '');
+        await left(g.k);
         if (await out(g)) return ffwd(io);
         RL.begin(g);
         g.rv = null;
@@ -280,6 +291,7 @@ export function initFlow(): void {
       RL.begin(g);
       U.top();
       await flip(m + tt('comp.flow.83'), RL.isQ(g) ? tt('comp.flow.84') : g.k ? '' : tt('comp.flow.85'));
+      await left(g.k);
       if (g.carded !== RL.pres(g).i) await FX.CEO(g);
       floor(g);
       if (g.k % 3 === 0) {

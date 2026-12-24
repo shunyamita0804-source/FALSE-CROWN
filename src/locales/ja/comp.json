@@ -1305,5 +1305,10 @@
   "comp.use.self": "使い道：本人に話しかけて、突きつける。",
   "comp.use.self.s": "本人に突きつける",
   "comp.use.tell": "使い道：社長室の列に並び、社長に告げ口する。使わずに見逃してもよい。",
-  "comp.use.tell.s": "社長に告げ口する"
+  "comp.use.tell.s": "社長に告げ口する",
+  "comp.left.t": "最終決算まで",
+  "comp.left.6": "あと半年",
+  "comp.left.3": "あと3か月",
+  "comp.left.2": "あと2か月",
+  "comp.left.1": "あと1か月"
 }

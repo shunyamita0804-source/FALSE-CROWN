@@ -114,8 +114,8 @@ export function initTable(): void {
     TB.lit(null);
     TB.mp(`<p class="say big3">${t}</p>`);
   };
-  TB.cut = async (p: any, t: any, ex: any, ms = 1200, c = '') => {
-    $('#cut').innerHTML = `<div class="ct ${c}"><img src="${U.pic(p, ex)}" alt=""><b>${t}</b></div>`;
+  TB.cut = async (p: any, t: any, ex: any, ms = 1200, c = '', foe: any = null) => {
+    $('#cut').innerHTML = `<div class="ct ${c}"><img src="${U.pic(p, ex)}" alt=""><b>${t}</b>${foe ? `<img class="fo9" src="${U.pic(foe, 'wary')}" alt="">` : ''}</div>`;
     await U.sleep(ms);
     $('#cut').innerHTML = '';
   };
