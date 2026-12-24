@@ -18,6 +18,8 @@ const SPEED = 320, MAX = CBANK_CONF.provisional.timeMax, WARN = 15;
 const OVER = CBANK_CONF.provisional.overSec, FEE = CBANK_CONF.approved.over, SOON = 10;
 /** 中にいた秒数を控える間隔（秒） */
 const KEEP = 3;
+/** 入った所からこれだけ（px）離れるまでは、出口に触れただけでは戻らない。出口へ PUSH ミリ秒押し続ければ戻れる（2026-12-24 サバイバルの本人の指摘と同じ型） */
+const AWAY = 120, PUSH = 350;
 
 /** 部屋ごとの歩ける所：奥と手前の y、その高さでの左右の端、通れない物 */
 const FLOOR: Record<RoomId, { y0: number; y1: number; l: [number, number]; r: [number, number]; block: Rect[] }> = {
@@ -56,6 +58,8 @@ export async function heroWalk(env: WalkEnv): Promise<HeroVisit> {
   let from: number | null = null, till: number | null = null;
   const time = () => (from === null ? 0 : ((till ?? clock.now()) - from) / 1000);
   let door: CbankDoor | null = null, tiers = 0, got = 0, wrote = false, busy = true, over = false, forced = false;
+  // 入った所・そこから離れたか・出口を押し続けている時間
+  let home = { x: 0, y: 0 }, away = true, push = 0;
 
   // ---- 操作：スティック・矢印キー・右下のボタン ----
   const pad = new StickTracker(), knob = h('div', { class: 'k' }), stick = h('div', { class: 'cbk-stick' }, h('div', { class: 'b' }, knob));
@@ -87,6 +91,7 @@ export async function heroWalk(env: WalkEnv): Promise<HeroVisit> {
 
   async function enter(room: RoomId, at: { x: number; y: number; dir: Dir }): Promise<void> {
     busy = true; near = null; setSpots([]);
+    home = { x: at.x, y: at.y }; away = false; push = 0;
     st.safe = room === 'b' ? st.safe : [0, 0, 0];
     await S.room(room, at, { x: at.x, y: at.y - 90, z: ZOOM[room] });
     if (room === 'doors') from ??= clock.now() - env.spent * 1000;
@@ -118,7 +123,7 @@ export async function heroWalk(env: WalkEnv): Promise<HeroVisit> {
     await S.openDoor(i, 1, 460); await S.walk(DOOR_X[i], 262, 230);
     if (i) { st.safe = [0, 0, 0]; st.pile = inside.pot ? [1, 1, 1] : [0, 0, 0]; }
     S.potn.textContent = String(inside.pot);
-    await enter(i ? 'b' : 'vault', { x: i ? 768 : 773, y: 900, dir: 'up' });
+    await enter(i ? 'b' : 'vault', { x: i ? 768 : 773, y: 860, dir: 'up' });
     if (i) S.show(S.pocket, true);
     if (!forced) say(t(i ? 'cbank.walk.inB' : 'cbank.walk.inA'));
   }
@@ -215,14 +220,18 @@ export async function heroWalk(env: WalkEnv): Promise<HeroVisit> {
     const c = st.cam, k = 1 - Math.exp(-ms / 170), z = ZOOM[st.room]; c.x += (a.x - c.x) * k; c.y += (a.y - 60 - c.y) * k; c.z += (z - c.z) * k;
     near = spots.filter((s) => (s.on?.() ?? true) && Math.hypot(s.x - a.x, (s.y - a.y) * 1.3) < s.r).sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y))[0] ?? null;
     go.hidden = !near; if (near) go.textContent = near.label();
-    // 部屋の出入り
+    // 部屋の出入り。入ってすぐは、少し触れただけで元の部屋へ戻らない（用を済ませて帰る時は、待たずに通れる）
     const r = st.room;
+    if (Math.hypot(a.x - home.x, a.y - home.y) > AWAY) away = true;
+    const atExit = r === 'recep' ? !door && a.y <= 176 && Math.abs(a.x - 640) < 78 : a.y >= (r === 'doors' ? 684 : r === 'b' ? 942 : 952);
+    push = atExit && d && (r === 'recep' ? d.y < -0.3 : d.y > 0.3) ? push + ms : 0;
+    const pass = atExit && (away || push >= PUSH);
     if (r === 'recep') {
-      if (!door && a.y <= 176 && Math.abs(a.x - 640) < 78) void enter('doors', { x: 640, y: 660, dir: 'up' });
+      if (pass) void enter('doors', { x: 640, y: 610, dir: 'up' });
       else if (door && a.y > STAND.y - 40 && Math.abs(a.x - STAND.x) < 66) { over = true; busy = true; finishWait(); }
     } else if (r === 'doors') {
-      if (a.y >= 684) { if (door && !wrote) { a.y = 676; say(t('cbank.walk.mustWrite')); } else { const back = !!door; if (back) till = clock.now(); void enter('recep', { x: 640, y: 190, dir: 'down' }).then(() => { if (back && !forced) say(t('cbank.walk.stand')); }); } }
-    } else if (a.y >= (r === 'b' ? 942 : 952)) {
+      if (atExit) { if (door && !wrote) { a.y = 676; say(t('cbank.walk.mustWrite')); } else if (pass) { const back = !!door; if (back) till = clock.now(); void enter('recep', { x: 640, y: 240, dir: 'down' }).then(() => { if (back && !forced) say(t('cbank.walk.stand')); }); } }
+    } else if (pass) {
       const i = r === 'b' ? 1 : 0; st.door = [0, 0]; st.door[i] = 1;
       void enter('doors', { x: DOOR_X[i], y: 312, dir: 'down' }).then(() => { void S.openDoor(i, 0); S.show(S.pocket, false); S.potn.textContent = '？'; if (door && !wrote && !forced) say(t('cbank.walk.mustWrite')); });
     }
