@@ -94,7 +94,13 @@
   "gift.down": "……今日、これを持ってきてくれたのね。落ち込んでいるの、気づかれていたのね。ありがとう",
   "gift.again": "また{item}？ ……ありがたいけれど、そんなに気を使わなくていいわ",
   "tr.askHelper": "{owner}が？ ……それなら、思い当たることがあるわ",
-  "tr.askThanks": "{helper}に聞いてくれたのね。……今度、きちんとお礼を言っておくわ"
+  "tr.askThanks": "{helper}に聞いてくれたのね。……今度、きちんとお礼を言っておくわ",
+  "mt.thanks.0": "{match}では助かったわ。あなたのおかげで、二人とも上に残れた。ありがとう",
+  "mt.thanks.1": "先にお礼を言うわ。……今日の結果は、あなたの分が大きいもの",
+  "mt.call.0": "{match}でのあの判断、良かったわ。根拠も筋も通っていた",
+  "mt.call.1": "今日の決断、正しかったと思う。……私が言うのだから、素直に受け取って",
+  "mt.mate.0": "{match}、二人とも残れたわね。……望んだとおりの結果よ",
+  "mt.mate.1": "お疲れさま。あなたも残れて、よかったわ。これは本心よ"
  },
  "talk": {
   "calc_pact.open": [
@@ -2106,6 +2112,78 @@
   ],
   "park.mur.think": [
    "話の食い違いを、整理しましょう"
+  ],
+  "cin.rp.theyLied.blame.re": [
+   "「……そうね。弁解はしないわ」"
+  ],
+  "cin.rp.theyLied.forgive.re": [
+   "「……ありがとう。この借りは、必ず返すわ」"
+  ],
+  "cin.rp.heroLied.sorry.re": [
+   "「謝罪は受け取るわ。でも、二度目は記録に残すわよ」"
+  ],
+  "cin.rp.heroLied.game.re": [
+   "「そう。合理的ね。なら、私もそう扱うわ」"
+  ],
+  "cin.rp.heroMissed.sorry.re": [
+   "「次は来なさい。私の時間は、有限なの」"
+  ],
+  "cin.rp.heroMissed.late.re": [
+   "「……根拠の薄い説明ね。まあ、いいわ」"
+  ],
+  "cin.rp.theyMissed.fine.re": [
+   "「助かるわ。次は、必ず行く」"
+  ],
+  "cin.rp.theyMissed.next.re": [
+   "「ええ。約束するわ」"
+  ],
+  "cin.rp.theyKept.thanks.re": [
+   "「守ると言ったもの。当然よ」"
+  ],
+  "cin.rp.theyKept.again.re": [
+   "「ええ。結果も出ているし、続ける価値はあるわ」"
+  ],
+  "cin.rp.heroKept.promise.re": [
+   "「そういう人の言葉なら、根拠になるわ」"
+  ],
+  "cin.rp.heroKept.yourTurn.re": [
+   "「分かっているわ。借りは早めに返すわよ」"
+  ],
+  "cin.rp.theyGifted.thanks.re": [
+   "「期待しておくわ」"
+  ],
+  "cin.rp.theyHelped.next.re": [
+   "「期待しておくわ」"
+  ],
+  "cin.rp.theyGifted.cold.re": [
+   "「……そう。必要な情報だと思ったのだけど」"
+  ],
+  "cin.rp.heroGifted.mutual.re": [
+   "「そう言ってもらえると、気が楽ね」"
+  ],
+  "cin.rp.heroHelped.mutual.re": [
+   "「そう言ってもらえると、気が楽ね」"
+  ],
+  "cin.rp.heroGifted.owe.re": [
+   "「分かっているわ。きちんと返す」"
+  ],
+  "cin.rp.heroHelped.owe.re": [
+   "「分かっているわ。きちんと返す」"
+  ],
+  "cin.rp.theyHelped.thanks.re": [
+   "「ならよかったわ。次は、私に手を貸しなさい」"
+  ],
+  "talk.pubRich": [
+   "最多は{nameS}、{n}枚。数えたから確かよ。"
+  ],
+  "talk.pubRichHero": [
+   "最多はあなた、{n}枚。自分で数えた方が確かよ。"
+  ],
+  "talk.selfAllySay": [
+   "私は{others}と組んでいるわ。調べれば分かることよ。"
+  ],
+  "talk.pubRichMe": [
+   "最多は私。{n}枚よ。……管理の問題ね。"
   ]
  }
 }

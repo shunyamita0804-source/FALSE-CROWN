@@ -126,7 +126,7 @@ export class PathBoard {
     if (trace(this.maze, next).valid !== next.length) return false;
     p.push(to);
     if (this.hint?.next === to) this.hint = null;
-    if (this.maze.checks.includes(to)) Sound.se('chip');
+    Sound.se(this.maze.checks.includes(to) ? 'chip' : 'tick');
     return true;
   }
 

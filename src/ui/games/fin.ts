@@ -161,6 +161,9 @@ class Shell implements Host {
       else if (v.phase === 'won') this.won(v);
       else this.done(v);
     }
+    // 残り時間は 0.2 秒ごとに書きかえるので、自分の番が終わった時はここですぐ消す（次の場面の見出しに重なる）
+    const st = this.state();
+    if (!FIN.stage(st).time || !FIN.pending(st).includes('hero')) this.clock.textContent = '';
     if (v.phase === 'play' && v.sub) this.part?.update(v.sub, v);
   }
   /** 競技ごとの曲。くじと競技の合間はいつもの曲、優勝の場面は一度静かにする（曲がまだ登録されていない間は、いつもの曲のまま） */
@@ -227,9 +230,11 @@ class Shell implements Host {
 
   // ---- 競技の題 ----
   private intro(v: FinView): void {
-    const g = v.order[v.idx];
+    const g = v.order[v.idx], ahead = ([0, 1] as Side[]).filter((p) => v.wins[p] === FIN_NEED - 1);
+    // 優勝が懸かる競技は、始まる前に知らせる
+    const decide = v.only || !ahead.length ? '' : ahead.length > 1 ? t('fin.decide.both') : t('fin.decide.one', { name: this.name(ahead[0]) });
     this.background(BG[g]);
-    const em = img(`em_final_${g}`, 'fn-in-em'), name = h('div', { class: 'fn-in-name' }, h('small', null, v.only ? 'FINAL' : t('fin.nth', { n: v.idx + 1 })), h('b', null, t(`fin.${g}.name`)), h('em', null, t(`fin.${g}.goal`)));
+    const em = img(`em_final_${g}`, 'fn-in-em'), name = h('div', { class: 'fn-in-name' }, h('small', null, v.only ? 'FINAL' : t('fin.nth', { n: v.idx + 1 }), decide ? h('i', { class: 'decide' }, decide) : null), h('b', null, t(`fin.${g}.name`)), h('em', null, t(`fin.${g}.goal`)));
     const pts = [0, 1, 2].map((i) => h('div', { class: 'fn-in-pt' }, h('i', null, img(INTRO_ICON[g][i])), h('p', null, t(`fin.${g}.pt.${i}`))));
     const go = btn(t('fin.start'), () => { Sound.se('finDrop'); this.next(); }, { cls: 'fn-go' });
     const veil = h('div', { class: 'fn-veil' });

@@ -10,6 +10,7 @@
  * - 伝える「［候補］を選ぶつもり」：次の出題者だけが出せる。本当でも嘘でも言える。
  * 聞いた・信じた答えは、そのラウンドの「出題者から届いた情報」になる。ラウンドの終わりに、選ばれた候補と見比べて答え合わせする。
  */
+import { diffOf } from './fin_util';
 import type { CharId } from '../data/characters';
 import type { GameState } from '../core/types';
 import { catchLie, noteTj, settleTalkJudge, type TjHolder } from '../core/talkjudge';
@@ -279,6 +280,9 @@ function breakAi(v: M02View, ctx: AiCtx): M02Move {
   return { t: 'ready' };
 }
 
+/** 難易度ごとの、覚えていられる枚数の増減（ふつうは 0） */
+const LEVEL_CAP = { easy: -0.55, normal: 0, hard: 0.35 };
+
 function m02Ai(v: M02View, ctx: AiCtx): M02Move {
   const me = ctx.self;
   if (v.phase === 'break') return breakAi(v, ctx);
@@ -305,7 +309,7 @@ function m02Ai(v: M02View, ctx: AiCtx): M02Move {
   const n = v.set.board.cells.filter((c) => c != null).length;
   const sec = v.set.showMs / 1000;
   // 覚えられる枚数の目安。能力差は小さめにして、回ごとの出来不出来を大きくする
-  const cap = 2.65 + mem * 1.2 + obs * 0.4 + sec * 0.2 + ctx.rng.gauss(0, 1.2) - ctx.noise * 0.3;
+  const cap = 2.65 + mem * 1.2 + obs * 0.4 + sec * 0.2 + ctx.rng.gauss(0, 1.2) - ctx.noise * 0.3 + LEVEL_CAP[diffOf(ctx, 'q02')];
   let pLoc = Math.max(0.15, Math.min(0.95, cap / n));
   let pSeen = Math.max(0.3, Math.min(0.98, pLoc + 0.22));
   // 何が問われるかを知っている（と信じている）時は、そこに集中する

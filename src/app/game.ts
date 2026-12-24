@@ -93,6 +93,7 @@ import { birthdayHolding, birthdayTick } from './birthday';
 import { nightEventHolding, nightEventTick } from './nightEvents';
 import { circleDone, visitDue, wearingNight } from '../core/nightCircle';
 import { nightCircleHolding, nightCircleTick } from './nightCircle';
+import { isLover, loverCallDue, loverCallKey, loverPerson } from '../core/lover';
 import { washHolding, washTick } from './washEvents';
 import { inCubicle, noteSeen } from '../world/presence';
 import { afterShow, confessionTick, goukonTick, showHoldAt, showTalk, showTalkDue, showTick, tvHolding } from './tvshow';
@@ -364,7 +365,7 @@ export const G = {
     // トイレ・シャワーの個室の中では、NPC から話しかけられない（主人公は手がふさがっている扱い）
     // 困りごと・NPC どうしの話し込み（app/lifeScenes.ts）：その日の人を部屋に留め、近づくと場面
     // 初めて自分の棟に入った時の館内の案内（app/wingTour.ts）が始まったコマは、ほかの出来事を始めない（配給の場面などは案内の後）
-    if (!anyModal() && !tourTick()) { lifeSceneTick(); morningTick(); aftermathTick(); wingTick(); soroeTick(); birthdayTick(); arrowTick(); nightEventTick(); nightCircleTick(); washTick(nightEventHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || tvHolding() || lateHolding());
+    if (!anyModal() && !tourTick()) { lifeSceneTick(); morningTick(); aftermathTick(); wingTick(); soroeTick(); birthdayTick(); arrowTick(); nightEventTick(); nightCircleTick(); loverCallTick(); washTick(nightEventHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || tvHolding() || lateHolding());
       // リアリティ番組（app/tvshow.ts）：朝の番組・夕食の合コン・夜の告白部屋。ほかの夜の出来事の最中や水回りの中では始めない
       const otherHold = nightEventHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || washHolding() || heroInToilet(s) || heroInWash(s);
       showTick(); goukonTick(otherHold || lateHolding()); confessionTick(otherHold || lateHolding());
@@ -809,10 +810,53 @@ async function knockAt(d: DoorDef): Promise<void> {
 let leaveChecked = false;
 
 /** 個室への誘いの文（人ごとの言葉。npc/smalltalk.ts） */
-const inviteText = (npc: NpcId, name: string): string => {
-  const line = inviteLine(npc);
+const inviteText = (npc: NpcId, name: string, own?: string): string => {
+  const line = own ?? inviteLine(npc);
   return line ? t('inviteIn.say', { name, line: lineText(line) }) : t('inviteIn.text', { name });
 };
+
+/** 個室への誘いの窓。受けると、相手は自分の個室へ向かって待つ（own＝その場面だけの誘いの言葉） */
+function askHeroIn(npc: NpcId, own?: string): void {
+  const s = G.state!;
+  Sound.se('notice');
+  const name = shortName(s, npc);
+  G.heroBusy = true;
+  void choose(t('inviteIn.title', { name }), h('div', { class: 'col', style: 'gap:8px' }, peopleRow([{ id: npc, state: 'self', label: t('inviteIn.st') }, { id: 'hero' }], 'companion'), h('div', null, inviteText(npc, name, own))), [{ label: t('inviteIn.yes'), value: true, kind: 'primary' }, { label: t('inviteIn.no'), value: false }], { cancel: false, pauses: false }).then((ok) => {
+    G.heroBusy = false;
+    const a = s.actors[npc];
+    if (!ok || !a.alive || !addInvite(s, npc, 'hero')) return;
+    observeAttitude(s, npc, 4);
+    // 同じ部屋で見ていた人の頭の上に一言（「〇〇と〇〇か」。npc/pairRemarks.ts）
+    remarkPair(s, npc, 'hero', actorsIn(s, a.pos.room).map((x) => x.id), rngOf(s));
+    a.goal = { kind: 'goto', room: homeOf(s, npc), note: 'host:hero', until: s.simTime + INVITE_TIME };
+    a.path = [];
+    a.route = [];
+    setRouteTo(s, a, homeOf(s, npc));
+    toast(t('inviteIn.go', { name }), 'info', 3600);
+  });
+}
+
+/** 消灯前、恋人が主人公のいる所まで来て、自分の部屋へ誘う（core/lover.ts の loverCallDue。1 晩に 1 回） */
+export function loverCallTick(): void {
+  const s = G.state;
+  if (!s || s.phase !== 'night' || !s.lover?.id || anyModal() || G.heroBusy || bigEventHold() || heroInWash(s)) return;
+  const lv = loverCallDue(s, clockMinutes(s));
+  if (!lv || circleDone(s, `visit:${lv}`) || nightCircleHolding() || dramaInviteToday(s, lv)) return;
+  const room = s.actors.hero.pos.room;
+  const a = s.actors[lv];
+  // もう恋人の部屋にいるなら、誘うまでもない。ほかの人の個室にいる間は探しに来ない
+  if (room === homeOf(s, lv) || (isPrivateRoom(room) && room !== homeOf(s, 'hero'))) return;
+  if (a.pos.room !== room) {
+    if (isPrivateRoom(room) || a.goal?.note === 'loverCall') return;
+    a.goal = { kind: 'goto', room, note: 'loverCall', until: s.simTime + 60_000 };
+    a.path = [];
+    a.route = [];
+    setRouteTo(s, a, room);
+    return;
+  }
+  s.flags[loverCallKey(s)] = 1;
+  askHeroIn(lv, loverPerson(lv)?.nightCall);
+}
 
 export function onBrainEvent(e: BrainEvent): void {
   const s = G.state!;
@@ -825,25 +869,11 @@ export function onBrainEvent(e: BrainEvent): void {
     void G.ui.talkTo(e.npc, { event: e });
   } else if (e.type === 'invite') {
     if (anyModal() || G.heroBusy || bigEventHold() || heroInWash(s)) return;
+    // 恋人は、夜は消灯前の誘い（loverCallTick）だけにする
+    if (s.phase === 'night' && isLover(s, e.npc)) return;
     // その日「部屋に来て」のイベントがある人からは、ふつうの誘いを重ねない（core/drama.ts、2026-12-23 本人）
     if (dramaInviteToday(s, e.npc)) return;
-    Sound.se('notice');
-    const npc = e.npc;
-    const name = shortName(s, npc);
-    G.heroBusy = true;
-    void choose(t('inviteIn.title', { name }), h('div', { class: 'col', style: 'gap:8px' }, peopleRow([{ id: npc, state: 'self', label: t('inviteIn.st') }, { id: 'hero' }], 'companion'), h('div', null, inviteText(npc, name))), [{ label: t('inviteIn.yes'), value: true, kind: 'primary' }, { label: t('inviteIn.no'), value: false }], { cancel: false, pauses: false }).then((ok) => {
-      G.heroBusy = false;
-      const a = s.actors[npc];
-      if (!ok || !a.alive || !addInvite(s, npc, 'hero')) return;
-      observeAttitude(s, npc, 4);
-      // 同じ部屋で見ていた人の頭の上に一言（「〇〇と〇〇か」。npc/pairRemarks.ts）
-      remarkPair(s, npc, 'hero', actorsIn(s, a.pos.room).map((x) => x.id), rngOf(s));
-      a.goal = { kind: 'goto', room: homeOf(s, npc), note: 'host:hero', until: s.simTime + INVITE_TIME };
-      a.path = [];
-      a.route = [];
-      setRouteTo(s, a, homeOf(s, npc));
-      toast(t('inviteIn.go', { name }), 'info', 3600);
-    });
+    askHeroIn(e.npc);
   } else if (e.type === 'knock' && e.other === 'hero') {
     // 自分の個室にいる時に、誰かが訪ねてきた。入れるかどうかは自分で決める
     if (anyModal() || G.heroBusy || bigEventHold()) return;

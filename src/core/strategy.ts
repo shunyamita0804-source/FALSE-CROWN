@@ -9,9 +9,10 @@
  */
 import talkJson from '../data/match_talk.json';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
+import { friendReady } from './friendship';
 import { canReframe, commit, evaluate, type Proposal } from '../npc/negotiation';
 import type { Rng } from './rng';
-import { activeDeals, addInfo, adjustRel, allied, fact, learn, log, nameOf, pledged, rel, shortName } from './state';
+import { activeDeals, addInfo, adjustRel, allied, fact, learn, lifeAllies, log, nameOf, pledged, rel, shortName } from './state';
 import type { GameState, MatchSlot } from './types';
 import { medalIssued, promiseRescue, promised } from './rescue';
 import { answerRole, assignRoles, followBonus, leadDesire, meetingPlace, takeCounter, talkChance, type RoleId } from '../npc/group';
@@ -137,7 +138,7 @@ export const roomById = (id: string | null | undefined) => STRATEGY_ROOMS.find((
 
 /**
  * a から見た「b と相談したい度合い」。同じ組（組の加点がある）、緩い約束、同盟、関係、律儀さで決める。
- * 主人公への補正はない。
+ * 主人公と十分に仲の良い人は、同盟の相手と同じだけ応じやすい（core/friendship.ts friendReady。2026-12-24 本人）。
  */
 export function consultScore(state: GameState, slot: MatchSlot | null, a: CharId, b: CharId): number {
   // 翌日のクラウン・マッチでは、前の夜の棟の気持ち（奈落棟の団結・生活棟への対抗心）も入る（core/wing.ts）
@@ -150,7 +151,7 @@ export function consultScore(state: GameState, slot: MatchSlot | null, a: CharId
   // この競技で、相手の集まりから抜けた（抜けられた）ことがある
   const left = state.flags[leftKey(state.day, match, a, b)] || state.flags[leftKey(state.day, match, b, a)] ? -15 : 0;
   const seek = slot ? talkRule(slot.id).seek ?? 0 : 0;
-  return -6 + mate + seek + follow + left + (pledged(state, a, b) ? 8 : 0) + (allied(state, a, b) ? 10 : 0) + r.like * 0.3 + r.trust * 0.2 - r.wary * 0.15 - r.hostility * 0.5 + (per ? (per.loyalty - 50) / 10 : 0);
+  return -6 + mate + seek + follow + left + (pledged(state, a, b) ? 8 : 0) + (allied(state, a, b) || lifeAllies(state, a).includes(b) || (b === 'hero' && friendReady(state, a)) ? 10 : 0) + r.like * 0.3 + r.trust * 0.2 - r.wary * 0.15 - r.hostility * 0.5 + (per ? (per.loyalty - 50) / 10 : 0);
 }
 
 /** guest（NPC）が host の「相談しよう」に応じるか */

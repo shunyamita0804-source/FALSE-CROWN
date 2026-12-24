@@ -11,7 +11,8 @@ import { PRIO_INSIDE, usesTiePriority } from '../core/day1proto';
 import { CORE01, EVIDENCE, LETTERS } from '../story/hiddendata';
 import { isPrivateRoom, knockable, roomTitle } from '../world/rooms';
 import { knockWhoAt } from '../core/wcKnock';
-import { CHANNEL, fullUnlocked, Purchase } from '../app/entitlement';
+import { CHANNEL, fullUnlocked, Purchase, shopOpen } from '../app/entitlement';
+import { shownLangs, STORE_LINKS } from '../config/storeRelease';
 import { shopScreen } from './register';
 import { zukanScreen } from './zukan';
 import { medalIssued } from '../core/rescue';
@@ -150,7 +151,7 @@ export function titleScreen(): Promise<TitleChoice> {
         FRIEND_TITLE
           // 2026-12-06 本人：つづきからの下に図鑑、はじめからの下にショップ。開発者メニューは歯車の設定の中（発売時に消す）
           ? h('div', { class: 'title-menu-wrap' }, h('div', { class: 'title-menu' }, startButtons),
-            h('div', { class: 'title-dev-row' }, button(t('title.zukan'), () => void zukanScreen(), { kind: 'ghost', cls: 'title-zukan' }), button(t('title.shop'), () => void shopScreen(), { kind: 'ghost', cls: 'title-shop' })),
+            h('div', { class: 'title-dev-row' }, button(t('title.zukan'), () => void zukanScreen(), { kind: 'ghost', cls: 'title-zukan' }), shopOpen() ? button(t('title.shop'), () => void shopScreen(), { kind: 'ghost', cls: 'title-shop' }) : null),
             // 進めなくなった時の逃げ道（app/recover.ts）。戻れる場面がある時だけ
             redo ? button(t('rec.redo'), () => void askRedo(redo), { kind: 'ghost', small: true, cls: 'title-redo' }) : null,
             // 確認の台本（Playwright）だけは、今までどおりタイトルの開発者メニューから入る（人には見えない）
@@ -875,6 +876,22 @@ function qualityRow(rerender: () => void): HTMLElement[] {
   ];
 }
 
+/** 言語の切り替え。選べる言語が 1 つだけの間（製品版で英語がそろう前）は出さない */
+function langRow(rerender: () => void): HTMLElement[] {
+  const langs = shownLangs();
+  if (langs.length < 2) return [];
+  return [h('label', null, t('title.language')),
+    h('div', { class: 'row', style: 'gap:6px' }, langs.map((l) => button(l.name, () => { applyLang(l.id); rerender(); }, { small: true, cls: getLang() === l.id ? 'selected' : '' })))];
+}
+
+/** プライバシーポリシーとサポートの入口（config/storeRelease.ts。URL が空の間は出さない）。外のブラウザで開く */
+function linkRow(): HTMLElement[] {
+  const links = (['privacy', 'support'] as const).filter((k) => STORE_LINKS[k]);
+  if (!links.length) return [];
+  return [h('label', null, t('set.links')),
+    h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap' }, links.map((k) => button(t(`set.links.${k}`), () => { window.open(STORE_LINKS[k], '_blank', 'noopener'); }, { small: true })))];
+}
+
 function settingsBody(rerender: () => void): HTMLElement {
   const st = G.meta.settings;
   const commit = () => {
@@ -889,8 +906,7 @@ function settingsBody(rerender: () => void): HTMLElement {
     h('label', null, t('set.text')),
     h('div', { class: 'row', style: 'gap:6px' }, [0.9, 1, 1.15, 1.3].map((v) => button(t(`set.text.${v}`), () => { st.textScale = v; commit(); rerender(); }, { small: true, cls: st.textScale === v ? 'selected' : '' }))),
     ...qualityRow(rerender),
-    h('label', null, t('title.language')),
-    h('div', { class: 'row', style: 'gap:6px' }, LANGS.map((l) => button(l.name, () => { applyLang(l.id); rerender(); }, { small: true, cls: getLang() === l.id ? 'selected' : '' }))),
+    ...langRow(rerender),
     // セーブの文字列の書き出しと読み込みは、開発版だけ（製品版では長い文字列を扱わせない。引き継ぎは別の仕組みで作る）
     ...(CHANNEL === 'dev' ? [h('label', null, t('set.data')),
     h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap' }, [
@@ -1014,8 +1030,7 @@ function titleSettingsScreen(): Promise<'dev' | void> {
       clear(body);
       body.append(
         h('div', { class: 'form-grid' }, [
-          h('label', null, t('title.language')),
-          h('div', { class: 'row', style: 'gap:6px' }, LANGS.map((l) => button(l.name, () => { applyLang(l.id); render(); }, { small: true, cls: getLang() === l.id ? 'selected' : '' }))),
+          ...langRow(render),
           ...qualityRow(render),
           ...(CHANNEL === 'dev' ? [h('label', null, t('title.devShort')), h('div', null, button(t('title.dev'), () => { closeLayer(layer); resolve('dev'); }, { small: true, cls: 'title-settings-dev' }))] : []),
           // データの削除（2026-12-14 本人「本番環境でもデータ削除は行えるように」「赤色で、他の UI と差が出ないように」）。製品版にも出す
@@ -1023,6 +1038,7 @@ function titleSettingsScreen(): Promise<'dev' | void> {
           h('div', { class: 'col', style: 'gap:4px' },
             h('div', null, button(t('set.wipe'), () => void askWipe(), { small: true, kind: 'danger', cls: 'title-settings-wipe' })),
             h('div', { class: 'small dim' }, t('set.wipe.note'))),
+          ...linkRow(),
         ]),
         h('div', { class: 'title-settings-credits' }, h('h4', { class: 'gold' }, t('title.credits')), creditsBody()),
       );
@@ -1081,7 +1097,7 @@ export function rankingScreen(v: RankingView): Promise<void> {
     // クラウン・マッチの結果では、全員の獲得メダル（0 も）と獲得後の残高を出す
     const withPieces = !!v.balances && !v.prison && !v.final;
     const gain = (id: CharId) => v.rewards?.[id] ?? 0;
-    const list = h('div', { class: `rank-list${withPieces ? ' with-pieces' : ''}` }, withPieces ? h('div', { class: 'rank-head' }, h('span', null, t('rank.colRank')), h('span'), h('span', null, t('rank.colName')), h('span'), h('span', null, t('rank.colGain')), h('span', null, t('rank.colBalance')), h('span', null, t('rank.colScore'))) : null, v.ranking.map((id, i) => {
+    const list = h('div', { class: `rank-list${withPieces ? ' with-pieces' : ''}${n === 5 ? ' tight' : ''}` }, withPieces ? h('div', { class: 'rank-head' }, h('span', null, t('rank.colRank')), h('span'), h('span', null, t('rank.colName')), h('span'), h('span', null, t('rank.colGain')), h('span', null, t('rank.colBalance')), h('span', null, t('rank.colScore'))) : null, v.ranking.map((id, i) => {
       const cut = i >= n - v.cut;
       return h('div', { class: `rank${cut ? ' prison' : ''}${id === 'hero' ? ' me' : ''}`, 'data-id': id },
         h('span', { class: 'no' }, rankMark(i)), face(id), h('span', { class: 'grow' }, nameOf(s, id)),
@@ -1107,6 +1123,10 @@ export function rankingScreen(v: RankingView): Promise<void> {
     const said = announce(v.announce ?? (mine === 0 && !v.final ? 'victory' : 'results'));
     void said.then(() => { if (shown && !playVoice(v.ranking[0], 'victory') && !v.prison && n > 1) playVoice(v.ranking[n - 1], 'defeat'); });
     layer = openLayer(h('div', { class: `overlay solid ${v.prison ? 'prison-bg' : 'result-bg'}` }, panel(v.title, body, { wide: true, footer: button(t('common.next'), done, { kind: 'primary', autofocus: true }) })), { pausesClock: true, name: 'ranking' });
+    // 競技の終わりの帯が、結果の上に残らないようにする
+    for (const e of document.querySelectorAll('#ui > .fx-pop')) e.remove();
+    // 人数が多い日は表がはみ出す。自分の行が切れて見えない時だけ、見える所まで送る
+    requestAnimationFrame(() => list.querySelector('.rank.me')?.scrollIntoView({ block: 'nearest' }));
   });
 }
 

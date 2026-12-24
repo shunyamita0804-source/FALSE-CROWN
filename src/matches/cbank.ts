@@ -49,6 +49,8 @@ export interface CbankRec {
   potSee: number; bookIn: number;
   ledger: CbankLedger[];
   dep: number; took: number; wrote: number;
+  /** 長居の延長料（本人だけが知る。中継されても出さず、消えた額にも入れない） */
+  over?: number;
   cost?: number; sorry?: number; fell?: boolean; potOut: number; missOut: number;
 }
 /** ラウンドの終わりに金庫を開けた記録（全員に公開）。paid＝帳簿に書かれた貯金の合計、live＝中継の費用や、落ちた人から戻った額の差し引き、book＝帳簿どおりなら入っているはずの額、gone＝消えた額 */
@@ -77,7 +79,7 @@ export interface CbankState {
   act?: CbankAct;
   /** 出がけの様子と、それに気づいた人 */
   odd?: { cue?: CbankGoCue; saw: CharId[] };
-  /** いま入っている人が出てくるまでの秒数（戻るまで秘密）と、相談を締め切る時の秒数。late＝いつもならもう戻っている */
+  /** いま入っている人が出てくるまでの秒数（戻るまで秘密）と、相談を締め切る時の秒数。late＝延長料の線を過ぎても戻らない */
   clock?: { time: number; now: number; late: boolean };
   /** 戻った時の様子に気づいた人（記録の番号ごと） */
   backSaw: Partial<Record<CharId, number[]>>;
@@ -137,6 +139,11 @@ function traits(id: CharId) {
 }
 const paceOf = (id: CharId) => P.time.a + ((DATA.pace as unknown as Record<string, number>)[id] ?? 5);
 export const cbankPace = paceOf;
+/** みんなから見た、その人の「いつもの長さ」。毎回長い人は、それがいつものことになって怪しまれなくなる（before＝その記録より前だけで見る） */
+function usualOf(s: CbankState, i: CharId, before = s.log.length): number {
+  const past = s.log.slice(0, before).filter((l) => l.who === i);
+  return past.reduce((n, l) => n + l.time, paceOf(i)) / (past.length + 1);
+}
 export const cbankAlive = (s: Pick<CbankState, 'players' | 'fallen'>) => s.players.filter((p) => !s.fallen.includes(p));
 export const cbankBook = (led: CbankLedger[]) => led.reduce((n, l) => n + (l.fee !== undefined ? -l.fee : l.add !== undefined ? l.add : l.void ? 0 : l.wrote ?? 0), 0);
 export const cbankMissing = (s: Pick<CbankState, 'ledger' | 'pot'>) => Math.max(0, cbankBook(s.ledger) - s.pot);
@@ -149,6 +156,11 @@ const worth = (s: CbankState, p: CharId) => (s.gold[p] ?? 0) + (s.fallen.include
 const prio = (s: CbankState, p: CharId) => { const i = s.priority.indexOf(p); return i < 0 ? 999 : i; };
 const cur = (s: CbankState): CharId | null => (s.phase === 'round' || s.phase === 'done' ? null : s.order[s.at] ?? null);
 const costOf = (pot: number) => Math.max(P.minCost, Math.round(pot / 2));
+/** 中継の費用の目安：最後に見た残高から、後の人がみんな貯めたとして数える（全員に見えていることだけで出す） */
+export function cbankCostGuess(v: CbankView): number {
+  const set = v.log.filter((l) => l.round === v.round), at = set.map((l) => !!l.open).lastIndexOf(true);
+  return costOf((at < 0 ? 0 : set[at].open!.potOut) + (set.length - 1 - at) * A.deposit);
+}
 const suspOf = (s: CbankState, i: CharId, j: CharId) => s.susp[i]?.[j] ?? 0;
 function moveSusp(s: CbankState, i: CharId, j: CharId, d: number, k = 1): void { const m = (s.susp[i] ??= {}); m[j] = clamp((m[j] ?? 0) * k + d, 0, 100); }
 /** その人が思っている金庫の残高（自分が最後に見た額か、中継で全員が見た額に、その後の人数ぶんを足す） */
@@ -191,7 +203,7 @@ function openVault(s: CbankState): void {
   for (const p of a) s.gold[p] = (s.gold[p] ?? 0) + pay;
   // 消えた額から、みんなが思い当たる人（長くいた・様子が変だった）を疑う
   if (gone) for (const i of a) {
-    const sus = a.filter((j) => j !== i), w = sus.map((j) => s.log.filter((l) => l.who === j && l.round === s.round && !l.watched).reduce((n, l) => n + 0.4 + (Math.max(0, l.time - paceOf(j) - 10) / 12) / (1 + (s.bluffed[j] ?? 0)) + (l.cue && s.backSaw[i]?.includes(l.i) ? 0.8 : 0), 0.2)), tot = w.reduce((x, y) => x + y, 0);
+    const sus = a.filter((j) => j !== i), w = sus.map((j) => s.log.filter((l) => l.who === j && l.round === s.round && !l.watched).reduce((n, l) => n + 0.4 + (Math.max(0, l.time - usualOf(s, j, l.i) - 10) / 12) / (1 + (s.bluffed[j] ?? 0)) + (l.cue && s.backSaw[i]?.includes(l.i) ? 0.8 : 0), 0.2)), tot = w.reduce((x, y) => x + y, 0);
     sus.forEach((j, n) => moveSusp(s, i, j, (Math.min(N.goneMax, gone * N.gone) * w[n]) / tot));
   } else for (const i of a) for (const j of a) if (i !== j) moveSusp(s, i, j, -8);
   const talk: CbankRemark[] = [], who = rng.shuffle(a.filter((i) => i !== 'hero'));
@@ -200,7 +212,7 @@ function openVault(s: CbankState): void {
     if (!gone || talk.length >= 3) break;
     const x = a.filter((j) => j !== i).sort((p, q) => suspOf(s, i, q) - suspOf(s, i, p))[0], l = s.log.filter((q) => q.who === x && q.round === s.round).sort((p, q) => q.time - p.time)[0];
     if (!l || talk.some((c) => c.about === x)) continue;
-    talk.push(l.time >= paceOf(x) + 14 && !s.bluffed[x] ? { by: i, about: x, k: 'slow', n: l.time } : l.cue && s.backSaw[i]?.includes(l.i) ? { by: i, about: x, k: 'cue', cue: l.cue } : { by: i, about: x, k: 'accuse' });
+    talk.push(l.time >= usualOf(s, x, l.i) + 14 && !s.bluffed[x] ? { by: i, about: x, k: 'slow', n: l.time } : l.cue && s.backSaw[i]?.includes(l.i) ? { by: i, about: x, k: 'cue', cue: l.cue } : { by: i, about: x, k: 'accuse' });
   }
   s.opens.push({ round: s.round, laps: s.lap, paid: sum((l) => (l.void ? 0 : l.wrote ?? 0)), live: sum((l) => (l.add ?? 0) - (l.fee ?? 0)), book: cbankBook(s.ledger), pot: s.pot, gone, mult: multOf(s.round), total: s.pot * multOf(s.round), share: pay, talk });
 }
@@ -211,10 +223,16 @@ function habit(x: CharId, kind: 0 | 1, rng: Rng): CbankCue {
   const all: CbankCue[] = kind ? ['gaze', 'sweat', 'pocket', 'glad', 'fast'] : ['hesitate', 'lookback', 'dodge', 'hurry'], own = (DATA.habit as unknown as Record<string, CbankCue[]>)[x]?.[kind];
   return own && rng.next() < 0.7 ? own : all[rng.int(0, all.length - 1)];
 }
+/** 中にいた秒数でかかる延長料（A でも B でも同じ） */
+export const cbankOver = (time: number) => (time > P.overSec ? A.over : 0);
 /** 中にいた秒数。A でも、たまに手間取る。stay＝わざと長くいる、quick＝段を開けるのが早い */
 function insideTime(x: CharId, act: CbankAct, rng: Rng): number {
   const T = P.time;
-  if (act.door === 'A') return Math.min(P.timeMax, paceOf(x) + rng.next() * T.aSway + (act.style === 'stay' ? T.stay + rng.next() * T.staySway : rng.next() < T.slowRate ? 6 + rng.next() * 14 : 0));
+  if (act.door === 'A') {
+    if (act.style === 'stay') return Math.min(P.timeMax, Math.max(P.overSec + 1 + rng.next() * 6, paceOf(x) + rng.next() * T.aSway + T.stay + rng.next() * T.staySway));
+    // 貯めて戻るだけの人は、手間取っても延長料の線までには出てくる
+    return Math.min(P.overSec, paceOf(x) + rng.next() * T.aSway + (rng.next() < T.slowRate ? 6 + rng.next() * 14 : 0));
+  }
   return Math.min(P.timeMax, T.b + (paceOf(x) - T.a) * 0.6 + T.tier * act.tiers * (act.style === 'quick' ? T.quick : 1) + rng.next() * T.bSway);
 }
 /** 行動が決まって席を立つ：出がけの様子（ふだんどおり／ちょっと変）と、残った人の会話 */
@@ -223,8 +241,8 @@ function leave(s: CbankState, x: CharId, act: CbankAct, seconds?: number): void 
   s.act = act;
   const cue = rng.next() < (act.door === 'B' ? N.tellB - (T.scheming - 5) * N.poise : N.tellA) ? habit(x, 0, rng) as CbankGoCue : undefined;
   s.odd = { cue, saw: cue ? cbankAlive(s).filter((i) => i !== x && rng.next() < 0.45 + traits(i).suspicion * 0.05) : [] };
-  const time = Math.round(seconds ?? insideTime(x, act, rng)), usual = paceOf(x), late = time > usual + P.lateOver;
-  s.clock = { time, late, now: late ? usual + P.lateOver + rng.int(1, 4) : Math.max(8, Math.min(time - 2, usual + rng.int(2, 8))) };
+  const time = Math.round(seconds ?? insideTime(x, act, rng)), usual = paceOf(x), late = time > P.overSec;
+  s.clock = { time, late, now: late ? Math.min(time, P.overSec + rng.int(1, 4)) : Math.max(8, Math.min(time - 2, usual + rng.int(2, 8))) };
   discuss(s, x, rng);
   touch(s, 'meet');
 }
@@ -235,7 +253,7 @@ function discuss(s: CbankState, x: CharId, rng: Rng): void {
     const k = s.know[i]!, T = traits(i), su = suspOf(s, i, x), est = estPot(s, i), add = (w: number, r: Omit<CbankRemark, 'by' | 'about'>) => cand.push({ w, by: i, about: x, ...r });
     if (k.newsD && k.newsAt >= s.log.length - 3 && !k.told) { const inn = k.newsSus.includes(x); add(60 + k.newsD * 0.5 + (inn ? 25 : 0) + rng.next() * 20, { k: 'missing', n: k.newsD, inn }); }
     else if (k.okAt >= s.log.length - 2 && k.okAt > 0 && !k.told && tick(s) > 1) add(26 + rng.next() * 20, { k: 'ok' });
-    if (seen && seen.time >= paceOf(x) + 14 && !s.bluffed[x]) add(34 + (seen.time - paceOf(x)) + rng.next() * 24, { k: 'slow', n: seen.time });
+    if (seen && seen.time >= usualOf(s, x, seen.i) + 14 && !s.bluffed[x]) add(34 + (seen.time - usualOf(s, x, seen.i)) + rng.next() * 24, { k: 'slow', n: seen.time });
     if (s.odd?.saw.includes(i)) add(48 + rng.next() * 34, { k: rng.next() < 0.5 ? 'cue' : 'odd', cue: s.odd.cue });
     if (seen?.cue && s.backSaw[i]?.includes(seen.i)) add(40 + rng.next() * 34, { k: 'cue', cue: seen.cue });
     if (s.clock?.late) add(44 + rng.next() * 34, { k: 'late', n: s.clock.now });
@@ -309,6 +327,7 @@ function resolve(s: CbankState): void {
     i: s.log.length, who: x, round: s.round, lap: s.lap, act, watched, votes, time: s.clock!.time, go: s.odd!.cue, tone: rng.next() < (act.door === 'B' ? 0.45 : 0.72) ? 'back' : 'lie',
     potSee, bookIn, ledger, dep, took, wrote, potOut: s.pot, missOut: 0,
   };
+  const fee = cbankOver(e.time);
   if (watched) {
     e.cost = cost;
     if (act.door === 'B') {
@@ -325,6 +344,8 @@ function resolve(s: CbankState): void {
     }
     s.notes.push({ round: s.round, lap: s.lap, by: 'live', k: 'live', about: x, door: act.door, n: act.door === 'B' ? took : dep, fell: !!e.fell });
   }
+  // 延長料は施設へ払う。金庫にも帳簿にも入れないので、消えた額の発表には混ざらない（落ちた人は、もう払う物がない）
+  if (fee && !e.fell) { e.over = Math.min(fee, s.gold[x]!); s.gold[x]! -= e.over; }
   e.potOut = s.pot; e.missOut = cbankMissing(s);
   s.log.push(e);
   s.justWatched = watched;
@@ -349,7 +370,7 @@ function resolve(s: CbankState): void {
   if (s.players.includes('hero')) touch(s, 'show'); else nextTurn(s);
 }
 /** その人の長居に、みんなが慣れた度合い：外れの中継をされた回数と、長居したのに何も起きなかった回数 */
-const used = (s: CbankState, i: CharId) => (s.bluffed[i] ?? 0) + s.log.slice(0, -1).filter((l) => l.who === i && !l.watched && l.time > paceOf(i) + P.lateOver).length * 0.7;
+const used = (s: CbankState, i: CharId) => (s.bluffed[i] ?? 0) + s.log.slice(0, -1).filter((l) => l.who === i && !l.watched && l.time > P.overSec).length * 0.7;
 /** 中に入った人が気づくこと（帳簿と残高を見比べる）と、外の人が秒数から思うこと */
 function learn(s: CbankState, i: CharId, e: CbankRec, missIn: number): void {
   const k = s.know[i]!;
@@ -358,12 +379,12 @@ function learn(s: CbankState, i: CharId, e: CbankRec, missIn: number): void {
     k.told = false;
     if (d >= P.noticeGap && sus.length) {
       k.newsD = d; k.newsSus = sus; k.newsAt = s.log.length;
-      const w = sus.map((j) => 1 + Math.max(0, s.log.filter((q) => q.who === j).at(-1)!.time - paceOf(j)) / 12), tot = w.reduce((a, b) => a + b, 0);
+      const w = sus.map((j) => { const q = s.log.filter((l) => l.who === j).at(-1)!; return 1 + Math.max(0, q.time - usualOf(s, j, q.i)) / 12; }), tot = w.reduce((a, b) => a + b, 0);
       sus.forEach((j, n) => moveSusp(s, i, j, ((Math.min(N.find, d * 0.5) * w[n]) / tot) * 1.6));
     } else { k.newsD = 0; k.newsSus = []; k.okAt = s.log.length; sus.forEach((j) => moveSusp(s, i, j, -6)); }
   }
   Object.assign(k, { miss: cbankMissing(s), at: s.log.length, pot: s.pot });
-  const over = e.time - paceOf(i);
+  const over = e.time - usualOf(s, i, e.i);
   for (const j of cbankAlive(s)) if (j !== i) moveSusp(s, j, i, over > 12 ? ((over - 12) * N.slow) / (1 + used(s, i) * 1.5) : -2);
 }
 
@@ -380,15 +401,21 @@ function plan(v: CbankView, ctx: AiCtx): CbankMove {
   if (m.stole) want -= 16;            // 一度うまくいったら、少し様子を見る
   if (m.est < 80) want -= 40;
   // 同盟の相手がいる間は盗みにくい。真同盟の相手がいる間は盗まない
-  if (ctx.trueAllies?.some((p) => v.alive.includes(p))) want -= 90;
-  else if (ctx.allies.some((p) => v.alive.includes(p))) want -= N.friendWant;
+  // （双子どうしは、2 人とも盗まないと分かりきってしまうので、同盟の相手と同じ重さ）
+  if (ctx.trueAllies?.some((p) => (p === 'hero' || ctx.self === 'hero') && v.alive.includes(p))) want -= 90;
+  else if ([...ctx.allies, ...(ctx.trueAllies ?? [])].some((p) => v.alive.includes(p))) want -= N.friendWant;
   const feint = R() < 0.5;
   const style = (k: CbankStyle) => (DATA.style[k] as string[]).includes(ctx.self);
-  // わざと長くいる：金庫がたまっているほど、外れの中継のお詫びが大きい
-  if (want <= N.wantCut) return { t: 'act', door: 'A', feint, ...(style('stay') && m.est >= N.stayFrom && R() < N.stay + danger * 0.2 ? { style: 'stay' as const } : {}) };
+  // わざと長くいる：延長料を払っても、外れの中継のお詫び（金庫がたまっているほど大きい）で取り返せそうな時だけ。長居に慣れられた人は、もう映してもらえない
+  if (want <= N.wantCut) {
+    const seen = clamp(N.staySeen + heat * 0.006, 0, 0.7) / (1 + m.bluffed * 1.5), gain = costOf(m.est) * P.sorry * seen * (0.8 + 0.4 * R()) - A.over;
+    return { t: 'act', door: 'A', feint, ...(style('stay') && v.gold >= A.deposit + A.over && gain > 0 && R() < N.stay + danger * 0.2 ? { style: 'stay' as const } : {}) };
+  }
   let tiers = 1;
   if (R() * 10 < T.greed * 0.55 + T.risk * 0.35 + danger * 2) tiers = 2;
   if (tiers === 2 && R() * 10 < T.greed * 0.45 + T.risk * 0.3 + danger * 1.5 - 1.5) tiers = 3;
+  // 2段目からは、手早い人でなければ延長料の線を越える：取れる額が見合わない時や、もう疑われている時は、1段で切り上げる
+  if (tiers > 1 && !style('quick') && (m.est / 3 < A.over * 1.5 || heat * care > N.cutHeat)) tiers = 1;
   return { t: 'act', door: 'B', tiers, feint, ...(style('quick') ? { style: 'quick' as const } : {}) };
 }
 function vote(v: CbankView, ctx: AiCtx): CbankMove {
@@ -423,10 +450,11 @@ function gapFor(s: CbankState, i: number): number {
   const e = s.log[i], before = s.log.slice(0, i).filter((l) => l.round === e.round && (l.who === e.who || l.watched)).at(-1);
   return Math.max(0, e.bookIn - e.potSee - (before?.missOut ?? 0));
 }
-/** 途中で見せる記録。わざと長くいたかどうかは、試合の後まで出さない */
-function onAir(l: CbankRec, done: boolean): CbankRec {
+/** 途中で見せる記録。わざと長くいたかどうかは試合の後まで、延長料は本人だけに見せる */
+function onAir(l: CbankRec, done: boolean, mine: boolean): CbankRec {
   const e = structuredClone(l);
   if (!done) delete e.act.style;
+  if (!done && !mine) delete e.over;
   return e;
 }
 function view(s: CbankState, p: CharId | 'spectator'): CbankView {
@@ -441,7 +469,7 @@ function view(s: CbankState, p: CharId | 'spectator'): CbankView {
     gold: me ? s.gold[me] ?? 0 : 0, bank: me ? s.bank[me] ?? 0 : 0,
     odd: s.odd?.cue ?? null, clock: s.clock && s.phase === 'meet' ? { now: s.clock.now, late: s.clock.late } : null, talk: s.talk.map((c) => ({ ...c })), votes: s.phase === 'meet' ? {} : { ...s.votes }, worded: s.worded,
     notes: s.notes.map((n) => ({ ...n })),
-    log: s.log.map((l) => ({ i: l.i, who: l.who, round: l.round, lap: l.lap, time: l.time, watched: l.watched, votes: [...l.votes], tone: l.tone, go: l.go, cue: l.cue, ...(done || l.watched || l.who === me ? { open: onAir(l, done) } : {}) })),
+    log: s.log.map((l) => ({ i: l.i, who: l.who, round: l.round, lap: l.lap, time: l.time, watched: l.watched, votes: [...l.votes], tone: l.tone, go: l.go, cue: l.cue, ...(done || l.watched || l.who === me ? { open: onAir(l, done, l.who === me) } : {}) })),
     seen, bcount: know?.bc ? know.bc - 1 : null, opens: structuredClone(s.opens),
   };
   if (s.phase === 'plan' && me && me === x) v.inside = { pot: s.pot, book: cbankBook(s.ledger), ledger: s.ledger.map((l) => ({ ...l })) };
@@ -500,7 +528,7 @@ export const CBANK: MatchEngine<CbankState, CbankMove, CbankView> = {
   minPlayers: 5,
   maxPlayers: 7,
   get summary() { return t('eng.cbank.summary'); },
-  get rules() { return Array.from({ length: 8 }, (_, i) => t(`cbank.rules.${i}`)); },
+  get rules() { return Array.from({ length: 9 }, (_, i) => t(`cbank.rules.${i}`, { s: P.overSec, g: A.over })); },
   init(players, rng, opts = {}) {
     if (players.length < 5 || players.length > 7 || new Set(players).size !== players.length) throw Error('cbank: players');
     const seed = rng.int(0, 0xffffffff), R = new Rng({ s: seed }), like = (opts.like ?? {}) as CbankState['like'];

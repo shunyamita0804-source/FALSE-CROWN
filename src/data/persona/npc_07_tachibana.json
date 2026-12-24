@@ -94,7 +94,13 @@
   "gift.down": "……今日、これ持ってきてくれたんだ。落ち込んでるの、ばれてた？ ありがとな",
   "gift.again": "また{item}？ ……ありがたいけど、そんなに気を使わなくていいって",
   "tr.askHelper": "{owner}が？ ……それなら、思い当たることがあるよ",
-  "tr.askThanks": "{helper}に聞いてくれたんだ。……今度、ちゃんと礼言っとくよ"
+  "tr.askThanks": "{helper}に聞いてくれたんだ。……今度、ちゃんと礼言っとくよ",
+  "mt.thanks.0": "{match}、ありがとな！ あんたのおかげで、二人とも上に残れたよ",
+  "mt.thanks.1": "まず礼を言わせてくれよ。……今日は、ほんとに助かった",
+  "mt.call.0": "{match}のあの判断、良かったぜ！ 迷わず行くとこ、しびれたね",
+  "mt.call.1": "今日のあれは、あんたの手柄だな。いやあ、いいもん見たよ",
+  "mt.mate.0": "{match}、二人とも残れたな！ よーし、今夜はうまい飯が食えるぞ",
+  "mt.mate.1": "お疲れさん！ あんたと一緒に帰ってこれて、うれしいよ"
  },
  "talk": {
   "calc_pact.third": "いいね。{third}も入れば三人だ。心強いよ",
@@ -2087,6 +2093,78 @@
   ],
   "park.mur.think": [
    "どこに置いても、裏目に出そうだなあ"
+  ],
+  "cin.rp.theyLied.blame.re": [
+   "「……そりゃそうだ。笑えないよな、ごめん」"
+  ],
+  "cin.rp.theyLied.forgive.re": [
+   "「……優しいなあ。この借り、ネタじゃなくちゃんと返すよ」"
+  ],
+  "cin.rp.heroLied.sorry.re": [
+   "「いいよ。……でも二回目は、ウケないからね？」"
+  ],
+  "cin.rp.heroLied.game.re": [
+   "「うわ、正論。……オッケー、俺も覚えとくわ」"
+  ],
+  "cin.rp.heroMissed.sorry.re": [
+   "「次は来てよ？ 客が一人もいない舞台、きついんだから」"
+  ],
+  "cin.rp.heroMissed.late.re": [
+   "「……はいはい。そういうオチね」"
+  ],
+  "cin.rp.theyMissed.fine.re": [
+   "「助かる！ 次は一番乗りで行くわ」"
+  ],
+  "cin.rp.theyMissed.next.re": [
+   "「おう、任せて。約束する」"
+  ],
+  "cin.rp.theyKept.thanks.re": [
+   "「いやいや、守っただけだって。照れるな」"
+  ],
+  "cin.rp.theyKept.again.re": [
+   "「こっちこそ！ いいコンビじゃん、俺ら」"
+  ],
+  "cin.rp.heroKept.promise.re": [
+   "「そういう人、信用できるなあ」"
+  ],
+  "cin.rp.heroKept.yourTurn.re": [
+   "「分かってるって。次は俺の出番ね」"
+  ],
+  "cin.rp.theyGifted.thanks.re": [
+   "「おっ、楽しみにしてるよ」"
+  ],
+  "cin.rp.theyHelped.next.re": [
+   "「おっ、楽しみにしてるよ」"
+  ],
+  "cin.rp.theyGifted.cold.re": [
+   "「……すべったか。ごめんごめん」"
+  ],
+  "cin.rp.heroGifted.mutual.re": [
+   "「そう言ってもらえると、救われるわ」"
+  ],
+  "cin.rp.heroHelped.mutual.re": [
+   "「そう言ってもらえると、救われるわ」"
+  ],
+  "cin.rp.heroGifted.owe.re": [
+   "「分かってる分かってる。ちゃんと返すって」"
+  ],
+  "cin.rp.heroHelped.owe.re": [
+   "「分かってる分かってる。ちゃんと返すって」"
+  ],
+  "cin.rp.theyHelped.thanks.re": [
+   "「よかった！ 俺が困ったら、今度はツッコミ頼むね」"
+  ],
+  "talk.pubRich": [
+   "今のメダル長者は{nameS}だね。{n}枚だって。"
+  ],
+  "talk.pubRichHero": [
+   "今のメダル長者？ あんたでしょ。{n}枚も持ってさ。"
+  ],
+  "talk.selfAllySay": [
+   "俺さ、{others}と組んでるんだよね。ここだけの話。"
+  ],
+  "talk.pubRichMe": [
+   "今の一番は、なんと俺。{n}枚！ ……おごらないよ？"
   ]
  }
 }

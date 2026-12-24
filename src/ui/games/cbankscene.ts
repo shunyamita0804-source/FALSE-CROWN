@@ -65,20 +65,25 @@ function load(path: string): Promise<HTMLImageElement | null> {
   IMG.set(path, p);
   return p;
 }
+/** 競技が終わったら絵を手放す（持ったままだと、部屋と人の絵の分のメモリが大会の最後まで残る） */
+export const releaseCbkArt = (): void => IMG.clear();
 const im = (path: string): HTMLImageElement | null => { const i = IMG.get(path); return i instanceof HTMLImageElement ? i : null; };
 
 export type RoomId = 'recep' | 'doors' | 'vault' | 'b';
 const ROOM: Record<RoomId, { bg: string; w: number; h: number }> = {
-  recep: { bg: 'cbank/r_recep', w: 1280, h: 720 }, doors: { bg: 'cbank/r_doors', w: 1280, h: 720 }, vault: { bg: 'maps/b2/records_vault', w: 1408, h: 1024 }, b: { bg: 'cbank/r_b', w: 1536, h: 1000 },
+  recep: { bg: 'cbank/r_recep', w: 1280, h: 720 }, doors: { bg: 'cbank/r_doors', w: 1280, h: 720 }, vault: { bg: 'cbank/r_a', w: 1536, h: 1024 }, b: { bg: 'cbank/r_b', w: 1536, h: 1024 },
 };
-const PROPS = { desk: 'props/vault/reading_desk', open: 'props/vault/safe_open', closed: 'props/vault/safe_closed', coin: 'ui/v11/life/item_gold_coin', a: 'cbank/plaque_a', b: 'cbank/plaque_b' };
+const PROPS = { desk: 'props/vault/reading_desk', safes: [1, 2, 3].map((n) => ['closed', 'gold', 'empty'].map((k) => `cbank/safe${n}_${k}`)), trap: [0, 1, 2, 3, 4].map((n) => `cbank/trap_${n}`), doorsOpen: 'cbank/r_doors_open', coin: 'ui/v11/life/item_gold_coin', a: 'cbank/plaque_a', b: 'cbank/plaque_b' };
 /** 扉（A・B）の場所。扉の前の部屋の絵の座標 */
 const DOOR = [{ x: 386, y: 62, w: 162, h: 219 }, { x: 741, y: 62, w: 163, h: 219 }];
 export const DOOR_X = [467, 822];
 /** B の3段の金庫の場所 */
 export const SAFE_X = [496, 768, 1040];
-/** 受付室の床の枠（扉の正面）。床が開く所 */
-const HOLE = { t: 352, b: 502, tl: 565, tr: 715, bl: 555, br: 725 };
+/** A の部屋の、大きな金庫の扉の前と、右の柱にある投入口 */
+export const VAULT = { x: 830, y: 316 };
+export const SLOT = { x: 960, y: 193 };
+/** 受付室の床の落とし穴（扉の正面）。b＝穴の手前のふち */
+const HOLE = { x: 545, y: 346, w: 190, h: 162, b: 502 };
 export const STAND = { x: 640, y: 432 };
 const BODY = 0.65;
 
@@ -126,49 +131,42 @@ export function createCbkScene(env: CbkEnv) {
     cx.drawImage(i, (a.walk ? Math.floor(a.ph * 7) % 4 : col) * 192, (a.walk ? col : 0) * 256, 192, 256, -96, -240, 192, 256);
     cx.restore();
   }
-  // 扉の奥の明かり
+  /** 扉の奥の部屋と、床にこぼれる明かり */
   function doorway(k: number, d: number): void {
-    if (d <= 0) return;
-    const r = DOOR[k], c = k ? '190,30,34' : '232,176,84';
-    cx.save(); cx.fillStyle = '#050308'; cx.fillRect(r.x, r.y, r.w, r.h);
-    const l = cx.createLinearGradient(0, r.y, 0, r.y + r.h); l.addColorStop(0, `rgba(${c},.12)`); l.addColorStop(1, `rgba(${c},.75)`); cx.fillStyle = l; cx.fillRect(r.x + 4, r.y + 4, r.w - 8, r.h - 4);
-    const f = cx.createRadialGradient(r.x + r.w / 2, r.y + r.h + 20, 8, r.x + r.w / 2, r.y + r.h + 20, 190); f.addColorStop(0, `rgba(${c},${0.42 * d})`); f.addColorStop(1, `rgba(${c},0)`);
+    const g = im(PROPS.doorsOpen);
+    if (d <= 0 || !g) return;
+    const r = DOOR[k], c = k ? '190,30,34' : '232,176,84', R = ROOM.doors, sx = g.width / R.w, sy = g.height / R.h;
+    cx.drawImage(g, r.x * sx, r.y * sy, r.w * sx, r.h * sy, r.x, r.y, r.w, r.h);
+    cx.save(); const f = cx.createRadialGradient(r.x + r.w / 2, r.y + r.h + 20, 8, r.x + r.w / 2, r.y + r.h + 20, 190); f.addColorStop(0, `rgba(${c},${0.42 * d})`); f.addColorStop(1, `rgba(${c},0)`);
     cx.translate(0, (r.y + r.h) * 0.62); cx.scale(1, 0.38); cx.fillStyle = f; cx.fillRect(r.x - 130, r.y + r.h - 10, r.w + 260, 420); cx.restore();
+    // 開ききる所で、開いた扉の絵（板・奥・床の光）へ入れ替える。A は左半分、B は右半分
+    const full = opened(d);
+    if (full > 0) { cx.save(); cx.globalAlpha = full; cx.drawImage(g, k ? g.width / 2 : 0, 0, g.width / 2, g.height, k ? R.w / 2 : 0, 0, R.w / 2, R.h); cx.restore(); }
   }
+  const opened = (d: number) => Math.max(0, Math.min(1, (d - 0.82) / 0.18));
   // 扉の板：右の柱が蝶つがい。厚みのある板1枚が、部屋の側（手前）へ開く
   function leaf(k: number, d: number): void {
     const g = im(ROOM.doors.bg);
     if (d <= 0 || !g) return;
     const r = DOOR[k], a = d * 1.42, w = Math.cos(a), sk = Math.sin(a) * 0.34, th = 1 / Math.max(0.3, w);
-    cx.save(); cx.translate(r.x + r.w, r.y); cx.transform(w, -sk, 0, 1, 0, 0);
+    cx.save(); cx.globalAlpha = 1 - opened(d); cx.translate(r.x + r.w, r.y); cx.transform(w, -sk, 0, 1, 0, 0);
     cx.fillStyle = '#3a1c0c'; cx.fillRect(-r.w - 7 * th, 0, 9 * th, r.h);
     cx.drawImage(g, r.x, r.y, r.w, r.h, -r.w, 0, r.w, r.h); cx.fillStyle = `rgba(0,0,0,${0.4 * d})`; cx.fillRect(-r.w, 0, r.w, r.h); cx.restore();
   }
-  function frame(): void { const H = HOLE; cx.beginPath(); cx.moveTo(H.tl, H.t); cx.lineTo(H.tr, H.t); cx.lineTo(H.br, H.b); cx.lineTo(H.bl, H.b); cx.closePath(); }
-  // 床：2枚の床板が下へ折れる
+  /** 受付室の床の落とし穴。閉じている時も床の印として見えていて、2枚の床板が下へ折れて開く */
   function hole(k: number): void {
-    const g = im(ROOM.recep.bg), H = HOLE;
-    if (k <= 0 || !g) return;
-    cx.save(); frame();
-    const q = cx.createLinearGradient(0, H.t, 0, H.b); q.addColorStop(0, '#2a2438'); q.addColorStop(0.35, '#0b0814'); q.addColorStop(1, '#000'); cx.fillStyle = q; cx.fill(); cx.clip();
-    cx.fillStyle = '#4b4660'; cx.fillRect(H.bl, H.t, H.br - H.bl, 12); cx.fillStyle = '#ffffff18'; cx.fillRect(H.bl, H.t + 12, H.br - H.bl, 2);
-    const m = (H.tl + H.tr) / 2, w = (H.br - H.bl) / 2, o = 1 - k;
-    if (o > 0.02) for (const s of [-1, 1]) {
-      cx.save(); cx.translate(s < 0 ? H.bl : H.br, 0); cx.scale(o, 1);
-      cx.drawImage(g, s < 0 ? H.bl : m, H.t, w, H.b - H.t, s < 0 ? 0 : -w, H.t, w, H.b - H.t); cx.fillStyle = `rgba(0,0,0,${0.75 * k})`; cx.fillRect(s < 0 ? 0 : -w, H.t, w, H.b - H.t); cx.restore();
-    }
-    cx.restore(); cx.strokeStyle = `rgba(230,184,96,${0.5 + 0.5 * k})`; cx.lineWidth = 3; frame(); cx.stroke();
+    const g = im(PROPS.trap[Math.round(k * (PROPS.trap.length - 1))]);
+    if (g) cx.drawImage(g, HOLE.x, HOLE.y, HOLE.w, HOLE.h);
   }
   function safes(): void {
     SAFE_X.forEach((x, i) => {
-      const o = S.safe[i], w = 216, H = 151, y = 338 - H, img = im(o ? PROPS.open : PROPS.closed), c = im(PROPS.coin);
+      const o = S.safe[i], w = 216, H = 155, y = 338 - H, [closed, gold, empty] = PROPS.safes[i], img = im(o ? empty : closed), full = im(gold);
       if (!img) return;
       cx.fillStyle = 'rgba(0,0,0,.45)'; cx.fillRect(x - w / 2 + 6, 334, w - 12, 9); cx.drawImage(img, x - w / 2, y, w, H);
       if (o) {
         // 中は金貨の山（取ると減る）
-        cx.fillStyle = '#17130f'; cx.fillRect(x + 6, y + 38, 60, 68); cx.fillStyle = '#5a4322'; cx.fillRect(x + 6, y + 104, 62, 3);
-        if (c) for (let j = 0, n = Math.round(S.pile[i] * 16); j < n; j++) { const row = j < 6 ? 0 : j < 11 ? 1 : j < 14 ? 2 : 3, base = [0, 6, 11, 14][row], cnt = [6, 5, 3, 2][row]; cx.drawImage(c, x + 37 - cnt * 5 + (j - base) * 10 - 7, y + 90 - row * 9, 15, 15); }
-        const g = cx.createRadialGradient(x + 36, y + 80, 4, x + 36, y + 80, 90); g.addColorStop(0, `rgba(255,204,96,${0.34 * S.pile[i] + 0.06})`); g.addColorStop(1, 'rgba(255,204,96,0)'); cx.fillStyle = g; cx.fillRect(x - 60, y - 20, 200, 200);
+        if (full && S.pile[i] > 0) { cx.save(); cx.globalAlpha = S.pile[i]; cx.drawImage(full, x - w / 2, y, w, H); cx.restore(); }
+        const g = cx.createRadialGradient(x + 36, y + 80, 4, x + 36, y + 80, 90); g.addColorStop(0, `rgba(255,204,96,${0.26 * S.pile[i]})`); g.addColorStop(1, 'rgba(255,204,96,0)'); cx.fillStyle = g; cx.fillRect(x - 60, y - 20, 200, 200);
       }
       cx.fillStyle = o ? '#f0c860' : '#c8b48a'; cx.font = '700 26px "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif'; cx.textAlign = 'center'; cx.shadowColor = '#000'; cx.shadowBlur = 6;
       cx.fillText(t('cbank.tier', { n: i + 1 }), x, Math.max(y - 14, S.view.y + 38 / S.view.z + 24)); cx.shadowBlur = 0;
@@ -279,13 +277,17 @@ export function createCbkScene(env: CbkEnv) {
   async function watching(ids: CharId[], ms: number, key = ''): Promise<void> {
     const three = [...ids].sort(() => Math.random() - 0.5).slice(0, 3), who = three.findIndex((p) => p !== 'hero');
     if (who < 0) return;
-    eyes.replaceChildren(...three.map((p, i) => h('div', null, h('img', { src: portraitUrl(p, ['wary', 'surprise', 'think'][i]), alt: '' }), i === who && key ? h('b', null, env.line(p, key)) : null))); if (key) env.vo(three[who], key); const keep = where.textContent; where.textContent = t('cbank.room.hall');
+    eyes.replaceChildren(...three.map((p, i) => h('div', null, h('img', { src: portraitUrl(p, ['wary', 'surprise', 'think'][i]), alt: '' }), i === who && key ? h('b', null, env.line(p, key)) : null)));
+    // 顔が読み込めてから出す（回線が遅いと、暗い枠だけが先に見えてしまう）
+    await Promise.race([Promise.all([...eyes.querySelectorAll('img')].map((g) => g.decode().catch(() => undefined))), new Promise((r) => setTimeout(r, 1200))]);
+    if (key) env.vo(three[who], key); const keep = where.textContent; where.textContent = t('cbank.room.hall');
     show(eyes, true); await wait(ms); show(eyes, false); where.textContent = keep;
   }
   /** 帳簿の大写し：書いていく所を見せる */
   async function write(led: CbankLedger[], id: CharId, wrote: number): Promise<void> {
     const me = h('em'), rows = led.filter((l) => l.who && !l.void).slice(-3);
-    ledc.replaceChildren(h('h4', null, t('cbank.ledger')), ...rows.map((l) => h('p', null, h('span', null, env.name(l.who!)), h('em', null, String(l.wrote)))), h('p', { class: 'me' }, h('span', null, env.name(id)), me));
+    ledc.style.setProperty('--led', `url("${assetUrl('cbank/ledger') ?? ''}")`);
+    ledc.replaceChildren(h('div', { class: 'pl' }, h('h4', null, t('cbank.ledger')), ...rows.map((l) => h('p', null, h('span', null, env.name(l.who!)), h('em', null, String(l.wrote))))), h('div', { class: 'pr' }, h('p', { class: 'me' }, h('span', null, env.name(id)), me)));
     show(ledc, true); se('lsRustle', 0.6); await wait(650);
     for (const ch of String(wrote)) { se('cardSlide', 0.8); me.textContent += ch; await wait(330, false); }
     await wait(900);
@@ -295,7 +297,7 @@ export function createCbkScene(env: CbkEnv) {
   // ---- 場面 ----
   /** 部屋に入る前の準備（絵を取り寄せて、暗い画面から始める） */
   async function begin(id: CharId, cls: string, at?: { x: number; y: number; dir: Dir }): Promise<void> {
-    await Promise.all([...Object.values(ROOM).map((r) => r.bg), ...Object.values(PROPS), sheet(id, 'stand'), sheet(id, 'walk')].map(load));
+    await Promise.all([...Object.values(ROOM).map((r) => r.bg), ...Object.values(PROPS).flat(2), 'cbank/ledger', sheet(id, 'stand'), sheet(id, 'walk')].map(load));
     for (const e of ['smirk', 'smile', 'surprise']) new Image().src = portraitUrl(id, e);
     Object.assign(S, { room: 'recep', door: [0, 0], safe: [0, 0, 0], pile: [1, 1, 1], trap: 0, dark: 1, coins: [], spot: 0, shake: 0, act: { id, x: 640, y: 560, dir: 'up', walk: false, ph: 0, s: 1, oy: 0, sink: false, fade: 1, ...at } });
     Object.assign(S.cam, { x: 640, y: 400, z: 1 }); clear(); clock.rate = 1; ff.classList.remove('on');
@@ -339,9 +341,9 @@ export function createCbkScene(env: CbkEnv) {
     await wait(900); se('tick', 0.8); say(t('cbank.live.innocent', { name: env.name(r.who), n: r.sorry ?? 0 })); void potTo(r.potOut); await wait(2400);
   }
   async function inA(r: CbankRec, id: CharId): Promise<void> {
-    await room('vault', { x: 470, y: 380, dir: 'up' }, { x: 640, y: 250, z: 1.12 }); await walk(520, 250, 190); await walk(704, 246, 180); turn('up'); void cam(704, 170, 1.4, 900); await wait(600);
+    await room('vault', { x: 773, y: 640, dir: 'up' }, { x: 773, y: 400, z: 0.9 }); void cam(800, 290, 1.1, 1900); await walk(773, 420, 190); await walk(VAULT.x, VAULT.y, 180); turn('up'); void cam(VAULT.x, 230, 1.35, 900); await wait(600);
     se('cgxSafe', 0.7); await wait(500);
-    if (r.dep) { se('coins', 0.8); coinsTo({ x: 704, y: 190 }, { x: 704, y: 118 }, Math.max(2, Math.round(r.dep / 5)), 46); void potTo(r.potSee + r.dep); react('seeA', 1); }
+    if (r.dep) { se('coins', 0.8); coinsTo({ x: VAULT.x + 14, y: VAULT.y - 60 }, SLOT, Math.max(2, Math.round(r.dep / 5)), 46); void potTo(r.potSee + r.dep); react('seeA', 1); }
     await wait(1000); turn('down'); env.vo(id, 'a'); await think(env.line(id, 'aIn'));
   }
   async function inB(r: CbankRec, id: CharId): Promise<void> {

@@ -2,10 +2,13 @@
 import DATA from '../data/fort.json';
 import type { CharId } from '../data/characters';
 import type { FortClaim, FortMove, FortRule, FortView } from './fort';
+import { diffOf } from './fin_util';
 import { skill, type AiCtx } from './types';
 
 const N = DATA.npc, P = DATA.provisional, K = DATA.approved.forts;
 const POOL: number[][] = DATA.pool.split(' ').map((x) => [...x].map((c) => c.charCodeAt(0) - 97));
+/** 難易度で変わるのは NPC の腕だけ：くらべる案の数・点に合わせただけの配置が混ざる割合・見積もりのぶれ・移し替えの決断・嘘のつじつま */
+const level = (ctx: AiCtx) => N.level[diffOf(ctx, 'fort')];
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 const RULES = P.rules as FortRule[];
 
@@ -83,13 +86,13 @@ const chanceOf = (g: Known, mine: number[], seen: [number[], number[]][]) => see
 
 /** 配置の案：学習した配置と素直な配置から、勝てそうな物を選ぶ。戦略の低い人ほど見積もりがぶれ、素直な配置が混ざる */
 export function choosePlan(v: FortView, ctx: AiCtx): number[] {
-  const me = ctx.self, g = known(v, me), able = skill(ctx.stats.strategy);
-  const seen = Array.from({ length: N.samples }, () => [0, 1].map(() => (ctx.rng.chance(N.natural) ? naturalPlan(ctx) : ctx.rng.pick(POOL)))) as [number[], number[]][];
-  const cands = Array.from({ length: Math.round(2 + N.candidates * able) }, () => (ctx.rng.chance(clamp(N.naturalSkill * (2 - 2.2 * able), 0.05, 0.95)) ? naturalPlan(ctx) : [...ctx.rng.pick(POOL)]));
+  const me = ctx.self, g = known(v, me), L = level(ctx), able = clamp(skill(ctx.stats.strategy) + L.able, 0, 1);
+  const seen = Array.from({ length: Math.round(N.samples * L.look) }, () => [0, 1].map(() => (ctx.rng.chance(N.natural) ? naturalPlan(ctx) : ctx.rng.pick(POOL)))) as [number[], number[]][];
+  const cands = Array.from({ length: Math.round(2 + N.candidates * able * L.look) }, () => (ctx.rng.chance(clamp(N.naturalSkill * (2 - 2.2 * able), 0.05, 0.95)) ? naturalPlan(ctx) : [...ctx.rng.pick(POOL)]));
   const bold = (ctx.personality.risk - 50) * 0.0025;
   let best = cands[0], bv = -1e9;
   for (const c of cands) {
-    const x = chanceOf(g, c, seen) + bold * (Math.max(...c) / P.soldiers - 0.45) + ctx.rng.gauss(0, N.blur * ctx.noise * (1.2 - able));
+    const x = chanceOf(g, c, seen) + bold * (Math.max(...c) / P.soldiers - 0.45) + ctx.rng.gauss(0, N.blur * ctx.noise * L.blur * (1.2 - able));
     if (x > bv) { bv = x; best = c; }
   }
   return best;
@@ -98,7 +101,7 @@ export function choosePlan(v: FortView, ctx: AiCtx): number[] {
 /** 移し替えの一番良い手と、勝つ割合の上がり幅 */
 function bestMove(v: FortView, ctx: AiCtx): { m: Extract<FortMove, { t: 'move' }>; gain: number } | null {
   const g = known(v, ctx.self), mine = v.men.map((x) => x ?? 0), at = v.opened;
-  const seen = Array.from({ length: N.samples }, () => [guess(v, ctx, g.y), guess(v, ctx, g.z)] as [number[], number[]]);
+  const L = level(ctx), seen = Array.from({ length: Math.round(N.samples * L.look) }, () => [guess(v, ctx, g.y), guess(v, ctx, g.z)] as [number[], number[]]);
   const base = chanceOf(g, mine, seen);
   let out: { m: Extract<FortMove, { t: 'move' }>; gain: number } | null = null;
   for (let from = at; from < K; from++) for (let to = at; to < K; to++) if (from !== to) for (let n = 1; n <= mine[from]; n += mine[from] > 6 ? 2 : 1) {
@@ -107,7 +110,7 @@ function bestMove(v: FortView, ctx: AiCtx): { m: Extract<FortMove, { t: 'move' }
     const broke = v.pleas.some((q) => q.to === ctx.self && q.reply === 'yes' && q.status === 'open' && (q.kind === 'stay' ? to === q.fort : from !== q.fort));
     const friend = v.pleas.some((q) => q.to === ctx.self && q.reply === 'yes' && q.status === 'open' && (ctx.trueAllies?.includes(q.from) || ctx.honestTo?.includes(q.from)));
     if (broke && friend) continue;
-    const gain = chanceOf(g, a, seen) - base - (broke ? 0.03 + ctx.personality.honesty * 0.0015 : 0) + ctx.rng.gauss(0, N.moveBlur * ctx.noise * (1.2 - skill(ctx.stats.strategy)));
+    const gain = chanceOf(g, a, seen) - base - (broke ? 0.03 + ctx.personality.honesty * 0.0015 : 0) + ctx.rng.gauss(0, N.moveBlur * ctx.noise * L.blur * (1.2 - skill(ctx.stats.strategy)));
     if (!out || gain > out.gain) out = { m: { t: 'move', from, to, n }, gain };
   }
   return out;
@@ -123,7 +126,11 @@ function word(v: FortView, ctx: AiCtx, fort: number, to: CharId): number {
   const n = RULES[fort] === 'most'
     ? real >= 7 ? (ctx.rng.chance(0.65) ? ctx.rng.int(0, 3) : real + ctx.rng.int(3, 7)) : ctx.rng.int(7, 13)
     : real + (ctx.rng.chance(0.5) && real >= 3 ? -ctx.rng.int(2, 3) : ctx.rng.int(2, 5));
-  const x = clamp(n, 0, rest);
+  // つじつま：その人にもう言った数と合わせて、残りの兵を超える嘘は、頭の回る人ほど避ける
+  const told = new Map<number, number>();
+  for (const c of v.claims) if (c.by === ctx.self && c.to === to && c.fort >= v.opened && c.fort !== fort) told.set(c.fort, c.n);
+  const room = ctx.rng.chance(clamp(skill(ctx.stats.logic) + level(ctx).neat, 0, 1)) ? Math.max(0, rest - [...told.values()].reduce((a, b) => a + b, 0)) : rest;
+  const x = clamp(n, 0, room);
   return x === real ? (real > 0 ? real - 1 : Math.min(rest, 3)) : x;
 }
 
@@ -164,7 +171,7 @@ function talk(v: FortView, ctx: AiCtx): FortMove {
   }
   if (v.canMove[me]) {
     const b = bestMove(v, ctx);
-    if (b && b.gain > N.moveEdge[at - 1]) return b.m;
+    if (b && b.gain > N.moveEdge[at - 1] * level(ctx).edge) return b.m;
   }
   return { t: 'ready' };
 }

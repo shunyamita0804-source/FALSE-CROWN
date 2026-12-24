@@ -14,7 +14,7 @@ export function renderP02(v: P02View, ui: MatchUi): { main: Child; side: Child }
   const me = v.self as CharId;
   const L = ui.local as Local;
   const spectator = v.self === 'spectator';
-  abyssStand(ui, v, v.totals);
+  abyssStand(ui, v, v.totals, { left: v.rounds - v.round - (v.phase === 'break' ? 1 : 0) });
   const side = [h('div', { class: 'box scroll grow' }, h('h4', null, t('p01.rank')), memTable(v.players, v.totals, v.last?.results ?? null, QUESTIONS, v.self, ui, { markLast: true }), h('div', { class: 'small dim', style: 'margin-top:6px' }, t('p01.lastNote')))];
 
   if (v.phase === 'quiz' && !spectator && !v.submitted && v.set) {

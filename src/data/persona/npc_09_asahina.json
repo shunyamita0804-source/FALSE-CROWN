@@ -94,7 +94,13 @@
   "gift.down": "……今日、これ持ってきてくれたの？ 落ち込んでるの、ばれてた？ ……ありがとう",
   "gift.again": "また{item}？ ……うれしいけど、そんなに気を使わなくていいよ",
   "tr.askHelper": "{owner}さんが？ ……それなら、思い当たること、あるよ",
-  "tr.askThanks": "{helper}さんに聞いてくれたんだ。……今度、ちゃんとお礼言っとく"
+  "tr.askThanks": "{helper}さんに聞いてくれたんだ。……今度、ちゃんとお礼言っとく",
+  "mt.thanks.0": "{match}、ありがとう！ おかげで二人とも残れたね",
+  "mt.thanks.1": "先にお礼言わせて？ 今日ね、ほんとに助かったんだ",
+  "mt.call.0": "{match}のあの判断、すっごく良かったよ！ 私だったら、まだ悩んでたと思う",
+  "mt.call.1": "今日の、あそこで決めたの……すごいなって思っちゃった",
+  "mt.mate.0": "{match}、二人とも残れたね！ はぁ……やっと息ができるよ",
+  "mt.mate.1": "おつかれさま！ 一緒に戻ってこれて、うれしいな"
  },
  "talk": {
   "calc_pact.open": [
@@ -2093,6 +2099,78 @@
   ],
   "park.mur.think": [
    "1番から順に、思い出してみよう"
+  ],
+  "cin.rp.theyLied.blame.re": [
+   "「……うん。ごめんね」"
+  ],
+  "cin.rp.theyLied.forgive.re": [
+   "「……ありがとう。今度はちゃんと守るね」"
+  ],
+  "cin.rp.heroLied.sorry.re": [
+   "「うん、いいよ。でも、もうしないでね？」"
+  ],
+  "cin.rp.heroLied.game.re": [
+   "「そっか……。じゃあ、私も覚えておくね」"
+  ],
+  "cin.rp.heroMissed.sorry.re": [
+   "「次は来てね？ ずっときょろきょろしちゃった」"
+  ],
+  "cin.rp.heroMissed.late.re": [
+   "「……ほんと？ ……うん、分かった」"
+  ],
+  "cin.rp.theyMissed.fine.re": [
+   "「よかったあ。次はぜったい行くね！」"
+  ],
+  "cin.rp.theyMissed.next.re": [
+   "「うん！ 約束！」"
+  ],
+  "cin.rp.theyKept.thanks.re": [
+   "「えへへ、約束だもん」"
+  ],
+  "cin.rp.theyKept.again.re": [
+   "「うん！ また一緒にやろうね！」"
+  ],
+  "cin.rp.heroKept.promise.re": [
+   "「そういうところ、すごいと思うな」"
+  ],
+  "cin.rp.heroKept.yourTurn.re": [
+   "「分かってるよ！ 次は私が助けるね」"
+  ],
+  "cin.rp.theyGifted.thanks.re": [
+   "「うん、楽しみにしてる！」"
+  ],
+  "cin.rp.theyHelped.next.re": [
+   "「うん、楽しみにしてる！」"
+  ],
+  "cin.rp.theyGifted.cold.re": [
+   "「あ……ごめんね。よけいなことしちゃった」"
+  ],
+  "cin.rp.heroGifted.mutual.re": [
+   "「えへへ、ありがと。ほっとした」"
+  ],
+  "cin.rp.heroHelped.mutual.re": [
+   "「えへへ、ありがと。ほっとした」"
+  ],
+  "cin.rp.heroGifted.owe.re": [
+   "「うん、忘れないよ。ちゃんと返すね」"
+  ],
+  "cin.rp.heroHelped.owe.re": [
+   "「うん、忘れないよ。ちゃんと返すね」"
+  ],
+  "cin.rp.theyHelped.thanks.re": [
+   "「よかった！ 私が困ってたら、今度は助けてね？」"
+  ],
+  "talk.pubRich": [
+   "えっとね、いちばん持ってるのは{nameS}だよ。{n}枚！"
+  ],
+  "talk.pubRichHero": [
+   "えっとね、いちばんはあなただよ。{n}枚！ すごいなあ。"
+  ],
+  "talk.selfAllySay": [
+   "私ね、{others}と組んでるの。内緒にしてね。"
+  ],
+  "talk.pubRichMe": [
+   "ふふ、いちばんは私なの。{n}枚もあるよ！"
   ]
  }
 }

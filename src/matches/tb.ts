@@ -235,10 +235,12 @@ export function tbAi(v:TbView,ctx:AiCtx):TbMove {
     if(said)return {t:'ready'};
     {const side=wantDeclare(v,ctx);if(side)return {t:'declare',side};}
     // 嘘がばれた人には注意を（探索者）。妨害者は相方の気を引くため自分の箱を勧める
-    const liar=v.players.find(q=>q!==ctx.self&&v.evidence.some(e=>e.game===v.game&&e.from===q)&&(b[q]??0)>.5);
+    // もう2人が注意した相手には、重ねて言わない（同じ注意が3人以上続くと間延びする）
+    const warned=(q:CharId)=>thisGame(v).filter(l=>l.round===v.round&&l.type==='call'&&l.call==='warn'&&l.to===q).length>=2;
+    const liar=v.players.find(q=>q!==ctx.self&&!warned(q)&&v.evidence.some(e=>e.game===v.game&&e.from===q)&&(b[q]??0)>.5);
     if(v.role==='explorer'&&liar&&ctx.rng.chance(.6))return {t:'call',to:liar,call:'warn'};
     // 妨害者だと名乗った人には鍵を渡さないよう、残りの人へ呼びかける
-    const named=v.players.filter(q=>q!==ctx.self&&v.declared[q]==='saboteur'&&(b[q]??0)>=KNOWN);
+    const named=v.players.filter(q=>q!==ctx.self&&!warned(q)&&v.declared[q]==='saboteur'&&(b[q]??0)>=KNOWN);
     if(v.role==='explorer'&&named.length&&ctx.rng.chance(.4))return {t:'call',to:ctx.rng.pick(named),call:'warn'};
     const useful=v.hand.some(c=>c.kind===(v.role==='saboteur'?'bomb':'gem'));
     if(useful&&ctx.rng.chance(v.role==='saboteur'?.5+lieScale(ctx)*.3:.45))return {t:'call',to:ctx.self,call:'openMe'};
@@ -248,7 +250,8 @@ export function tbAi(v:TbView,ctx:AiCtx):TbMove {
   if(v.phase==='layout')return {t:'arrange',ids:ctx.rng.shuffle(v.hand.map(c=>c.id))};
   if(v.phase==='claim'){
     const real={gems:v.hand.filter(c=>c.kind==='gem').length,bomb:v.hand.some(c=>c.kind==='bomb')};
-    if(v.players.some(p=>p!==ctx.self&&honestTo(ctx,p)))return {t:'claim',...real};
+    // 全員に聞こえる名乗り：主人公に嘘をつかない人は、本当の事を言う（双子どうしの真同盟は、相方が事情を知っているだけなので変えない）
+    if(v.players.includes('hero')&&ctx.self!=='hero'&&honestTo(ctx,'hero')||ctx.self==='hero'&&v.players.some(p=>p!==ctx.self&&honestTo(ctx,p)))return {t:'claim',...real};
     const lie=lieScale(ctx);
     // 探索者：宝石の数は本当。爆弾は妨害者に場所の見当をつけさせないよう、隠すことが多い
     if(v.role==='explorer')return {t:'claim',gems:real.gems,bomb:real.bomb&&ctx.rng.chance(.2)};

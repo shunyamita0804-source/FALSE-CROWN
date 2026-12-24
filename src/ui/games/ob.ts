@@ -8,13 +8,12 @@
  */
 import { G } from '../../app/game';
 import { Sound } from '../../audio/audio';
-import { shortName } from '../../core/state';
 import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
-import { AREAS, OB_CONF, OB_ROUNDS, alarmAnswer, type Area, type Dest, type ObAct, type ObMove, type ObNote, type ObPrivate, type ObState, type ObView, type Role, type Status } from '../../matches/ob';
+import { AREAS, OB_CONF, OB_ROUNDS, type Area, type Dest, type ObAct, type ObMove, type ObNote, type ObPrivate, type ObState, type ObView, type Role, type Status } from '../../matches/ob';
 import { face, portraitUrl } from '../art';
 import { assetUrl } from '../../assets/registry';
-import { button, choose, clear, closeLayer, h, openLayer, toast, type Child, type Layer } from '../dom';
+import { button, choose, h, toast, type Child } from '../dom';
 import { obLineup } from './oblineup';
 import type { MatchUi } from '../matchui';
 
@@ -439,6 +438,3 @@ export function screenBoard(s: ObState, name: (id: CharId) => string): HTMLEleme
     h('div', { class: 'hs-screen-row' }, h('b', null, t('ob.roundN', { n: Math.min(s.round + 1, OB_ROUNDS), max: OB_ROUNDS })), h('span', null, t('ob.regsN', { n: regs, max: s.players.length })), L ? h('small', null, t('ob.screenLast', { n: L.round + 1 })) : h('small', null, t('ob.screenStart'))),
     townMap({ slots, counts: L?.counts, small: true }).el);
 }
-
-void alarmAnswer; void clear; void closeLayer; void openLayer; void G; void shortName;
-export type { Layer };

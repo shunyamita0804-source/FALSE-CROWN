@@ -31,7 +31,7 @@ import { applyRest, heroLieOutcome, REST_KEYS, restPick, restPlan, replyOutcome,
 import { matchSkill } from '../../data/abilities';
 import { errandLines, HALL_SCREEN, hash, laneBoard, laneName, picEl, popOut, questionCard, reactToQuestion, recapLines, say, hallTopicCard, standingsCard, teamsCard, wait, type Errand } from './cinshow';
 import { tn } from '../../npc/speech';
-import { isTrueAlly, respectAccepts, respectWeight } from '../../core/friendship';
+import { isTrueAlly, teamAccepts, teamWeight } from '../../core/friendship';
 import { HALL, hallDoorOf, isMeetingRoom, MEETING_MAPS, releaseStanding, walkOutOfMeeting, walkToMeeting } from '../../world/meeting';
 import { EXIT_TILES, RECEPTION, SERVICE_TILE } from '../../world/reception';
 import { collisionOf, dirTo, moveActor, placeIn, setPathTo, setRouteTo, speedOf } from '../../world/sim';
@@ -439,9 +439,9 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     ], { pauses: false, cancel: null });
     if (!pay) { if (fromNpc) api.say(tn('cin.deal.declined', npc)); return; }
     const r = rel(s, npc, 'hero');
-    // その日に要る尊敬を超えていれば、基本は受ける（2026-12-06 本人：パズル 1 位なら DAY1 は 1 周目の全員と組める）
-    const ready = r.hostility < 40 && respectAccepts(s, npc, 'cinDeal');
-    const score = (isTrueAlly(s, npc) || ready ? 100 : r.trust + r.like / 4 + Math.min(0, respectWeight(s, npc)) * 15) + (pay === 'p2' ? 12 : pay === 'medal' ? 16 : 0) + (fromNpc ? 30 : 0) + ((hash(`${npc}:${st().qi}:${phase()}:deal`) % 100) / 100 - 0.5) * 16;
+    // その日に要る尊敬か、その人に要る友好度を超えていれば、基本は受ける（2026-12-06 本人：パズル 1 位なら DAY1 は 1 周目の全員と組める。2026-12-24 本人：友好度でも）
+    const ready = r.hostility < 40 && teamAccepts(s, npc, 'cinDeal');
+    const score = (isTrueAlly(s, npc) || ready ? 100 : r.trust + r.like / 4 + Math.min(0, teamWeight(s, npc)) * 15) + (pay === 'p2' ? 12 : pay === 'medal' ? 16 : 0) + (fromNpc ? 30 : 0) + ((hash(`${npc}:${st().qi}:${phase()}:deal`) % 100) / 100 - 0.5) * 16;
     // 揺れは、同じ場面では同じ（断られた直後に同じ条件で押し直すと、何度目かで通っていた。2026-12-24 通しの点検）。見返りを上げれば変わる
     if (score < 55) { api.say(tn('cin.deal.no', npc)); return; }
     if (eng.validate(slot.state, 'hero', { t: 'deal', to: npc })) {

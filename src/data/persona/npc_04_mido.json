@@ -94,7 +94,13 @@
   "gift.down": "……これを持ってきたのか。落ち込んでいるのが顔に出ていたか。……礼を言う",
   "gift.again": "また{item}か。……ありがたいが、そこまで気を回さなくていい",
   "tr.askHelper": "{owner}が？ ……それなら、心当たりがある",
-  "tr.askThanks": "{helper}に聞いたのか。……後で礼を言っておく"
+  "tr.askThanks": "{helper}に聞いたのか。……後で礼を言っておく",
+  "mt.thanks.0": "{match}では助かった。君のおかげで、二人とも上に残れた。礼を言う",
+  "mt.thanks.1": "先に礼を言っておく。……今日の働き、覚えておこう",
+  "mt.call.0": "{match}でのあの判断、良かった。私の部下なら、昇進させている",
+  "mt.call.1": "今日の決断は見事だった。……迷わない人間は、貴重だ",
+  "mt.mate.0": "{match}、二人とも残ったな。上々の結果だ",
+  "mt.mate.1": "戻ったか。……君と一緒に残れたのは、悪くない気分だ"
  },
  "talk": {
   "calc_pact.open": [
@@ -2107,6 +2113,78 @@
   ],
   "park.mur.think": [
    "客の流れは、入口から決まる"
+  ],
+  "cin.rp.theyLied.blame.re": [
+   "「……当然だ。言い訳はしない」"
+  ],
+  "cin.rp.theyLied.forgive.re": [
+   "「……借りができたな。返すまで、覚えておく」"
+  ],
+  "cin.rp.heroLied.sorry.re": [
+   "「謝罪は聞いた。だが、二度目の契約はないぞ」"
+  ],
+  "cin.rp.heroLied.game.re": [
+   "「よろしい。では、こちらも遠慮はせん」"
+  ],
+  "cin.rp.heroMissed.sorry.re": [
+   "「私を待たせるとは、いい度胸だ。……次は来たまえ」"
+  ],
+  "cin.rp.heroMissed.late.re": [
+   "「……ふん。そういうことにしておこう」"
+  ],
+  "cin.rp.theyMissed.fine.re": [
+   "「すまんな。次は時間を空けておく」"
+  ],
+  "cin.rp.theyMissed.next.re": [
+   "「いいだろう。約束する」"
+  ],
+  "cin.rp.theyKept.thanks.re": [
+   "「礼は要らん。契約を守っただけだ」"
+  ],
+  "cin.rp.theyKept.again.re": [
+   "「こちらこそだ。君との取引は悪くない」"
+  ],
+  "cin.rp.heroKept.promise.re": [
+   "「約束を守る人間は、信用に値する」"
+  ],
+  "cin.rp.heroKept.yourTurn.re": [
+   "「分かっている。借りは返す主義だ」"
+  ],
+  "cin.rp.theyGifted.thanks.re": [
+   "「期待しているぞ。利息もな」"
+  ],
+  "cin.rp.theyHelped.next.re": [
+   "「期待しているぞ。利息もな」"
+  ],
+  "cin.rp.theyGifted.cold.re": [
+   "「……そうか。余計な投資だったな」"
+  ],
+  "cin.rp.heroGifted.mutual.re": [
+   "「そう言ってもらえると、話が早い」"
+  ],
+  "cin.rp.heroHelped.mutual.re": [
+   "「そう言ってもらえると、話が早い」"
+  ],
+  "cin.rp.heroGifted.owe.re": [
+   "「分かっている。帳簿につけてある」"
+  ],
+  "cin.rp.heroHelped.owe.re": [
+   "「分かっている。帳簿につけてある」"
+  ],
+  "cin.rp.theyHelped.thanks.re": [
+   "「ならいい。次は、君が私に投資する番だ」"
+  ],
+  "talk.pubRich": [
+   "今、最も持っているのは{nameS}だ。{n}枚。"
+  ],
+  "talk.pubRichHero": [
+   "今、最も持っているのは君だ。{n}枚。……それを聞いて、どうする？"
+  ],
+  "talk.selfAllySay": [
+   "私は{others}と組んでいる。それを踏まえて話せ。"
+  ],
+  "talk.pubRichMe": [
+   "今、最も持っているのは私だ。{n}枚。……当然の結果だろう。"
   ]
  }
 }

@@ -21,7 +21,7 @@ import { shortName } from '../core/state';
 import { distance, placeIn } from '../world/sim';
 import { seatActor, seatTaker, standUp } from '../world/seats';
 import { seatsOf } from '../world/furniture';
-import { engaged, freezeCast, inCubicle, onStage, summonable } from '../world/presence';
+import { awaitsHero, engaged, freezeCast, inCubicle, onStage, summonable } from '../world/presence';
 import { ROOMS } from '../world/maps';
 import { homeOf, roomTitle } from '../world/rooms';
 import {
@@ -31,9 +31,14 @@ import {
 import { itemName } from '../core/life';
 import { noteGossip } from '../core/gossip';
 import { afterOf, afterPairLines, aLine, finishAfterPair, mournOf, mournRoom } from '../core/aftermath';
+import { mayHold, newHoldSpell } from '../core/sceneHold';
+import { loverCallDue } from '../core/lover';
+import { clockMinutes } from '../core/clock';
 import type { GameState } from '../core/types';
 
 const HOLD = 3000;
+/** 話し込む人たちを留めている長さ（core/sceneHold.ts） */
+const pairSpell = newHoldSpell();
 /** 話し込む 2 人に、これだけ近づくと場面が始まる（マス） */
 const NEAR = 5;
 let busy = false;
@@ -50,7 +55,7 @@ function holdIn(s: GameState, npc: NpcId, room: string, dry = false): boolean {
     if (!summonable(s, npc, room)) return false;
     if (dry) return true;
     placeIn(s, npc, room);
-  } else if (inCubicle(s, npc) || engaged(npc)) return false;
+  } else if (inCubicle(s, npc) || engaged(npc) || awaitsHero(a)) return false;
   if (dry) return true;
   a.busyUntil = s.simTime + HOLD;
   // この部屋の出来事に出ている間は、ほかの出来事（トイレの「出られない」など）に呼ばない（2026-12-19 本人の指摘：
@@ -124,7 +129,9 @@ export function lifeSceneTick(): void {
   if (st && !st.done) {
     const ids = membersOf(st);
     // 全員を留める（一人でも留められなければ、その時は始めない。先に全員を確かめ、一人だけ部屋へ移すことはしない）
-    const held = ids.every((n) => holdIn(s, n, st.room, true)) && ids.map((n) => holdIn(s, n, st.room)).every(Boolean);
+    // 恋人が誘いに来る時間は、恋人をここで待たせない
+    const may = mayHold(pairSpell, `${s.seed}:${s.day}:${st.id}`, s.simTime, s.actors.hero.pos.room === st.room) && !ids.includes(loverCallDue(s, clockMinutes(s)) as NpcId);
+    const held = may && ids.every((n) => holdIn(s, n, st.room, true)) && ids.map((n) => holdIn(s, n, st.room)).every(Boolean);
     if (held) seatCast(s, st, ids);
     if (held && !st.told && inOwnWing(s) && s.actors.hero.pos.room !== st.room) {
       st.told = true;

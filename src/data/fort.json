@@ -6,7 +6,7 @@
     "moves": 1
   },
   "provisional": {
-    "_note": "rules：mid＝真ん中の人・most＝一番多い人の勝ち。moveAfter：この数の砦を開けた後まで移し替えができる。askMax：1回の相談で、1人に聞けるのは2つまで",
+    "_note": "rules：mid＝真ん中の人・most＝一番多い人の勝ち。moveAfter：この数の砦を開けた後まで、相談と移し替えができる。askMax：1回の相談で、1人に聞けるのは2つまで",
     "soldiers": 24,
     "points": [
       1,
@@ -32,6 +32,11 @@
   },
   "npc": {
     "_note": "placeMs/talkMs：画面で NPC が次の手を出すまでの間（最短・ゆらぎ）。natural：学習した配置ではなく、点に合わせて素直に分ける見込み。lie/hide：聞かれた時に嘘をつく・答えない見込み。credence：相手の言った数を信じる度合い。moveEdge：移し替えで勝つ割合がこれだけ上がるなら動く（開けた数ごと）",
+    "level": {
+      "easy": { "able": -1, "look": 0.4, "blur": 4, "edge": 1.6, "neat": -0.4 },
+      "normal": { "able": -0.25, "look": 0.8, "blur": 1.6, "edge": 1, "neat": 0 },
+      "hard": { "able": 0.6, "look": 2, "blur": 0.3, "edge": 1.2, "neat": 0.4 }
+    },
     "placeMs": [
       4200,
       5200

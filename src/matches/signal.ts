@@ -229,7 +229,7 @@ export function csAi(v: CsView, ctx: AiCtx): CsMove {
     if (friends.length && ctx.rng.chance(CONF.npc.tipShare * (0.5 + ctx.personality.loyalty / 200))) return { t: 'tell', to: ctx.rng.pick(friends), topic: guess };
     // 出題者を嫌っていれば、予想を広めて出題者の点を下げようとする
     if (ctx.relation(v.setter).hostility > 50 && others.length && ctx.rng.chance(CONF.npc.spoil * 3)) return { t: 'tell', to: ctx.rng.pick(others), topic: guess };
-    if (!ctx.trueAllies?.length && ctx.personality.morality < 45 && others.length && ctx.rng.chance(CONF.npc.lie)) {
+    if (!ctx.trueAllies?.includes('hero') && ctx.personality.morality < 45 && others.length && ctx.rng.chance(CONF.npc.lie)) {
       const foe = ctx.rng.pick(others.filter((x) => !ctx.allies.includes(x)).concat(others).slice(0, 3));
       if (ctx.honestTo?.includes(foe)) return { t: 'tell', to: null };
       const wrong = ctx.rng.pick(opts.filter((x) => x !== guess));

@@ -11,7 +11,11 @@ import { TWIN_START, twinGap } from '../src/core/twins';
 import { TWIN_ALT, setTwinGapSource } from '../src/npc/heroAlt';
 import { mealBeat } from '../src/core/mealScene';
 import { lineText } from '../src/i18n/data';
-import { allianceOf, joinAlliance } from '../src/core/bonds';
+import { allianceOf, allianceVerdict, joinAlliance, poachToHero } from '../src/core/bonds';
+import { pickDefector } from '../src/core/allianceArc';
+import { addFriend, friendNeed, isTrueAlly } from '../src/core/friendship';
+import { buildCtx } from '../src/core/runner';
+import { Rng } from '../src/core/rng';
 import { PAIR_SCENES, applyPairExtras, pendingPairs, sceneMembers, todaysTrouble } from '../src/core/lifeScenes';
 import { canDate } from '../src/core/dating';
 import { seatsOf } from '../src/world/furniture';
@@ -76,6 +80,30 @@ describe('双子の始まり', () => {
     const [x, y] = [s.infos[a.infoId], s.infos[other.infoId]];
     expect({ ...x, id: 0, text: 0, about: 0, source: 0 }).toEqual({ ...y, id: 0, text: 0, about: 0, source: 0 });
     expect(x.text).toContain(NPC_BY_ID[NOIR].short);
+  });
+  it('最初から真同盟。片方を誘うと 2 人そろって入り、片方だけの引き抜き・離脱は起きない（2026-12-24 本人）', () => {
+    const s = game(castWith(NOIR, NIVEAL));
+    expect(isTrueAlly(s, NOIR, NIVEAL)).toBe(true);
+    expect(isTrueAlly(s, NOIR, 'npc_03_kurose')).toBe(false);
+    expect(buildCtx(s, NOIR, 'cg', Rng.derive(1, 'x')).trueAllies).toEqual([NIVEAL]);
+    // 腕も仲も無い間は、ほかの人と同じように断る。もう組んでいることは理由にしない
+    rel(s, NOIR, 'hero').trust = 20;
+    expect(allianceVerdict(s, 'hero', NOIR)).toMatchObject({ accept: false, reason: 'trust' });
+    addFriend(s, 'hero', NOIR, friendNeed(NOIR));
+    expect(allianceVerdict(s, 'hero', NOIR).accept).toBe(true);
+    const a = joinAlliance(s, 'hero', NOIR);
+    expect([...a.members].sort()).toEqual(['hero', NOIR, NIVEAL].sort());
+    expect(allianceOf(s, NIVEAL)!.id).toBe(a.id);
+    expect(s.alliances!.filter((x) => x.endedDay === undefined).length).toBe(1);
+    expect(pickDefector(s, [{ members: [NOIR, NIVEAL, 'npc_02_kanzaki'] }])).not.toBe(NOIR);
+  });
+  it('よその同盟にいる双子を引き抜くと、2 人とも移る', () => {
+    const s = game(castWith(NOIR, NIVEAL));
+    joinAlliance(s, NOIR, 'npc_03_kurose');
+    expect(allianceOf(s, 'npc_03_kurose')!.members.length).toBe(3);
+    const a = poachToHero(s, NIVEAL, 0);
+    expect([...a.members].sort()).toEqual(['hero', NOIR, NIVEAL].sort());
+    expect(allianceOf(s, 'npc_03_kurose')).toBeUndefined();
   });
   it('双子がいない大会では何も起きない', () => {
     const s = game(castWith('npc_02_julius'));

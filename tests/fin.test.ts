@@ -57,20 +57,29 @@ describe('ヒット&ブロー', () => {
     expect(hbCandidates([])).toHaveLength(5040);
     expect(hbCandidates([{ g: [1, 2, 3, 4], r: { h: 4, b: 0 } }])).toEqual([[1, 2, 3, 4]]);
   });
-  it('相手の番号と、まだ公開していない予想は見えない。同じ回に当てたら番号を作り直す', () => {
+  it('相手の番号と、まだ公開していない予想は見えない。同じ回に当てたら、回答時間の短い方の1本。時間も同じなら番号を作り直す', () => {
     const s = FIN_HB.init(Rng.from(1), true) as HbState;
     FIN_HB.submit(s, 0, { t: 'secret', d: [1, 2, 3, 4] });
     expect(FIN_HB.view(s, 1).secret).toBeNull();
     FIN_HB.submit(s, 1, { t: 'secret', d: [5, 6, 7, 8] });
     expect(FIN_HB.validate(s, 0, { t: 'guess', d: [1, 1, 2, 3] })).toBe(false);
-    FIN_HB.submit(s, 0, { t: 'guess', d: [5, 6, 7, 8] });
+    FIN_HB.submit(s, 0, { t: 'guess', d: [5, 6, 7, 8], ms: 9000 });
     const v = FIN_HB.view(s, 1);
     expect([v.guess, v.open, v.sent]).toEqual([null, null, [true, false]]);
-    FIN_HB.submit(s, 1, { t: 'guess', d: [1, 2, 3, 4] });
+    expect(JSON.stringify(v)).not.toContain('9000');
+    FIN_HB.submit(s, 1, { t: 'guess', d: [1, 2, 3, 4], ms: 9000 });
     FIN_HB.submit(s, 0, { t: 'next' });
     expect([s.phase, s.sets, s.past[0].winner]).toEqual(['setend', [0, 0], null]);
     FIN_HB.submit(s, 0, { t: 'next' });
     expect([s.phase, s.no, s.secret]).toEqual(['set', 1, [null, null]]);
+    // 時間が違えば、短い方の 1 本。時間を付けない予想は、時間いっぱい使った事にする
+    for (const [a, b, w] of [[9000, 8999, 1], [9000, undefined, 0]] as const) {
+      const x = FIN_HB.init(Rng.from(1), true) as HbState;
+      FIN_HB.submit(x, 0, { t: 'secret', d: [1, 2, 3, 4] }); FIN_HB.submit(x, 1, { t: 'secret', d: [5, 6, 7, 8] });
+      FIN_HB.submit(x, 0, { t: 'guess', d: [5, 6, 7, 8], ms: a }); FIN_HB.submit(x, 1, { t: 'guess', d: [1, 2, 3, 4], ms: b });
+      FIN_HB.submit(x, 0, { t: 'next' });
+      expect([x.phase, x.past[0].winner, x.sets[w]]).toEqual(['setend', w, 1]);
+    }
   });
 });
 

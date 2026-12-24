@@ -94,7 +94,13 @@
   "gift.down": "……これ持ってきたのか。落ち込んでんの、顔に出てたかよ。……悪いな",
   "gift.again": "また{item}かよ。……ありがてえけど、そんな気使うな",
   "tr.askHelper": "{owner}が？ ……それなら、心当たりがある",
-  "tr.askThanks": "{helper}に聞いたのか。……後で、礼言っとく"
+  "tr.askThanks": "{helper}に聞いたのか。……後で、礼言っとく",
+  "mt.thanks.0": "{match}じゃ助かった。……お前のおかげで、二人とも残れた。それだけだ",
+  "mt.thanks.1": "……ありがとよ。二度は言わねえからな",
+  "mt.call.0": "{match}のあの判断、良かったじゃねえか。……見直した",
+  "mt.call.1": "今日のあれ、よく腹くくったな。……嫌いじゃねえよ、ああいうの",
+  "mt.mate.0": "{match}、二人とも残ったな。……けっ、しぶてえ奴だ",
+  "mt.mate.1": "おう、お疲れ。……お前が下じゃなくて、まあ、よかったわ"
  },
  "talk": {
   "calc_pact.open": [
@@ -2117,6 +2123,78 @@
   ],
   "park.mur.think": [
    "考えるより、置いた方が早えだろ"
+  ],
+  "cin.rp.theyLied.blame.re": [
+   "「……だろうな。好きに言え」"
+  ],
+  "cin.rp.theyLied.forgive.re": [
+   "「……ちっ。借りができたな。返すぜ」"
+  ],
+  "cin.rp.heroLied.sorry.re": [
+   "「……謝んなよ、調子狂う。次はねえからな」"
+  ],
+  "cin.rp.heroLied.game.re": [
+   "「ああ、そうかよ。なら、俺も好きにやる」"
+  ],
+  "cin.rp.heroMissed.sorry.re": [
+   "「次は来い。俺を待たせんな」"
+  ],
+  "cin.rp.heroMissed.late.re": [
+   "「……下手な言い訳だな。まあいい」"
+  ],
+  "cin.rp.theyMissed.fine.re": [
+   "「悪いな。次は行く」"
+  ],
+  "cin.rp.theyMissed.next.re": [
+   "「おう。約束してやるよ」"
+  ],
+  "cin.rp.theyKept.thanks.re": [
+   "「礼なんかいらねえ。言ったことはやる」"
+  ],
+  "cin.rp.theyKept.again.re": [
+   "「おう。また組んでやるよ」"
+  ],
+  "cin.rp.heroKept.promise.re": [
+   "「……口だけじゃねえ奴は、嫌いじゃねえ」"
+  ],
+  "cin.rp.heroKept.yourTurn.re": [
+   "「分かってるよ。借りっぱなしは性に合わねえ」"
+  ],
+  "cin.rp.theyGifted.thanks.re": [
+   "「おう、期待してるぜ」"
+  ],
+  "cin.rp.theyHelped.next.re": [
+   "「おう、期待してるぜ」"
+  ],
+  "cin.rp.theyGifted.cold.re": [
+   "「……あ？ じゃあもう知らねえ」"
+  ],
+  "cin.rp.heroGifted.mutual.re": [
+   "「そう言うなら、気にしねえぞ」"
+  ],
+  "cin.rp.heroHelped.mutual.re": [
+   "「そう言うなら、気にしねえぞ」"
+  ],
+  "cin.rp.heroGifted.owe.re": [
+   "「分かってるっつの。返しゃいいんだろ」"
+  ],
+  "cin.rp.heroHelped.owe.re": [
+   "「分かってるっつの。返しゃいいんだろ」"
+  ],
+  "cin.rp.theyHelped.thanks.re": [
+   "「そりゃよかったな。次は、お前が俺を助けろよ」"
+  ],
+  "talk.pubRich": [
+   "一番持ってんのは{nameS}だ。{n}枚。……面白くねえ。"
+  ],
+  "talk.pubRichHero": [
+   "一番持ってんのはお前だろ。{n}枚。……面白くねえ。"
+  ],
+  "talk.selfAllySay": [
+   "俺は{others}と組んでる。文句あんのか。"
+  ],
+  "talk.pubRichMe": [
+   "一番は俺だ。{n}枚。文句あるか。"
   ]
  }
 }

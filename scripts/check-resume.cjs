@@ -4,13 +4,14 @@
 //   npm run build の後に  sh scripts/with-preview.sh node scripts/check-resume.cjs [写真の保存先]
 //   DAYS=1,2（始める日。その日の朝から翌朝まで。11 は結末に着くまで）  SEED=5  EVERY=6（だいたい何秒ごとに落とすか）  GIRL=1（女性の主人公）
 //   MID=1（通しで遊ぶ代わりに、競技の途中のセーブを 4 か所ずつ開く）
+//   SPAN=3（3 日続けて遊ぶ。EVERY=99999 と合わせると落とさずに続ける）
 //   HIDE=1（落とす前に、アプリを離れた時の合図を出す）  DEBUG=1
 const { chromium } = require('playwright');
 const fs = require('node:fs');
 const { newPhoneContext } = require('./iphone.cjs');
 const out = process.argv[2]; if (out) fs.mkdirSync(out, { recursive: true });
 const DAYS = (process.env.DAYS ?? '1,2,3,4,5,6,7,8').split(',').map(Number);
-const SEED = Number(process.env.SEED ?? 5), EVERY = Number(process.env.EVERY ?? 6) * 1000;
+const SEED = Number(process.env.SEED ?? 5), EVERY = Number(process.env.EVERY ?? 6) * 1000, SPAN = Number(process.env.SPAN ?? 1);
 const URL_ = 'http://localhost:4173/FALSE-CROWN/';
 const ORDER = ['prologue', 'morning', 'gather', 'rules', 'strategy', 'main', 'reward', 'house', 'gatherPrison', 'prison', 'watch', 'elimination', 'night', 'curfew', 'ending'];
 let rs = SEED * 7919 + 1; const rnd = () => { rs = (rs * 48271) % 2147483647; return rs / 2147483647; };
@@ -153,13 +154,13 @@ const cont = async (page) => {
     if (made === null) { console.log(`DAY${day} の状態を作れなかった`); fails++; continue; }
     await page.reload(); await page.waitForTimeout(800);
     if (!(await cont(page))) { await fail('はじめの「つづきから」が押せない'); continue; }
-    let told = false, key = '', since = Date.now(), nextKill = Date.now() + EVERY, last = null, end = null; let trace = 0; const seen = [], spots = new Set();
+    let told = false, key = '', since = Date.now(), nextKill = Date.now() + EVERY, last = null, end = null; let trace = 0, poke = 0; const seen = [], spots = new Set();
     for (;;) {
       await page.waitForTimeout(100);
       let st; try { await drive(page); st = await live(page); } catch (e) { if (/navigation|destroyed|closed/i.test(String(e))) { await page.waitForTimeout(500); continue; } throw e; }
       if (st.limit) { end = '日の上限'; break; }
       if (st.gone) { if (last && Date.now() - since > 8000) { end = 'タイトルへ戻った'; if (last.alive !== false) await fail('急にタイトルへ戻った ' + JSON.stringify(last)); break; } if (Date.now() - since > 60000) { await fail('始まらない'); break; } continue; }
-      if (st.day > day && st.phase === 'morning') { end = '翌朝まで進んだ'; break; }
+      if (st.day >= day + SPAN && st.phase === 'morning') { end = '翌朝まで進んだ'; break; }
       if (st.phase === 'ending') { end = '結末に着いた'; break; }
       if (!st.alive) { end = '主人公が脱落'; break; }
       if (st.fatal) { await fail('エラーの画面 ' + st.fatal); break; }
@@ -169,6 +170,8 @@ const cont = async (page) => {
       const k = [st.day, st.phase, st.match, st.sig, st.seen, st.hall].join('|');
       if (k !== key) { key = k; since = Date.now(); told = false; }
       else if (process.env.DEBUG && Date.now() - since > 12000 && !told) { told = true; console.log('   12 秒進まない', JSON.stringify(st), await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => b.offsetParent).map((b) => b.textContent.trim().slice(0, 20)).join(' / '))); if (out) await page.screenshot({ path: `${out}/slow_${day}_${st.phase}.png` }); }
+      // 台本が押し方を知らない画面：6 秒変わらなければ、いちばん手前の画面の最後のボタンを押す（人なら迷わず押せる「休憩へ」など）
+      else if (Date.now() - since > 6000 && Date.now() > poke) { poke = Date.now() + 1500; await page.evaluate(() => { const ls = [...document.querySelectorAll('.layer:not(.layer-passive), .overlay')].filter((l) => l.offsetParent !== null || getComputedStyle(l).position === 'fixed'); const bs = [...(ls.at(-1) ?? document).querySelectorAll('button:not([disabled])')].filter((b) => b.offsetParent); (bs.at(-1) ?? ls.at(-1))?.click(); }).catch(() => {}); }
       else if (Date.now() - since > Number(process.env.WAIT ?? 90) * 1000) { await fail('90 秒進まない'); break; }
       // 初めて見る場面・段階では、入ってすぐ〜2.5 秒のどこかで必ず 1 回落とす。あとはときどき
       if (process.env.TRACE && Date.now() > trace) { trace = Date.now() + 4000; console.log('   ..', JSON.stringify(st).slice(0, 260), await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => b.offsetParent).map((b) => b.textContent.trim().slice(0, 14)).join('/').slice(0, 260)), process.env.TRACE.length > 1 ? await page.evaluate((x) => { try { return JSON.stringify(eval(x)); } catch (e) { return String(e); } }, process.env.TRACE) : ''); }

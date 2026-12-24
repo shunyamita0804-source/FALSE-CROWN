@@ -12,7 +12,7 @@
  */
 import data from '../data/goukon_talk.json';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
-import { adjustRel, rel } from './state';
+import { adjustRel, rel, shortName } from './state';
 import { friendOf } from './friendship';
 import { partnersOf } from './dating';
 import { MARRIED, loverOf } from './lover';
@@ -84,7 +84,7 @@ export const married = (id: CharId): boolean => MARRIED.has(id);
 
 /** 話す人の、相手の呼び方（{b} を埋める。主人公も同じ） */
 export function callName(s: GameState, speaker: CharId, target: CharId): string {
-  const base = target === 'hero' ? s.hero.name : `{short:${target}}`;
+  const base = target === 'hero' ? shortName(s, 'hero') : `{short:${target}}`;
   const g = genderOf(s, target);
   switch (speaker) {
     // ランスは競技中の短い一言だけ呼び捨て。生活の場面と合コンは、もとからちゃん・くん

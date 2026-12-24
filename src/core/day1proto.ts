@@ -29,7 +29,7 @@ import { Rng } from './rng';
 import { newSlot } from './runner';
 import { activeDeals, adjustRel, aliveIds, fact, nameOf, publish } from './state';
 import type { GameState, MatchSlot } from './types';
-import { noteCoop, noteHeroGate } from './aftermath';
+import { noteCoop, noteMate, noteHeroGate } from './aftermath';
 import { matchRel, matchTrust } from './wing';
 
 type LineKey = keyof (typeof LINES)['generic'];
@@ -306,7 +306,11 @@ export function applyGateSocial(state: GameState, s: CgState & { socialDone?: nu
         for (const a of agreed) for (const b of agreed) {
           if (a >= b || !alive(a) || !alive(b)) continue;
           const ka = picks[a] === o.terms![a], kb = picks[b] === o.terms![b];
-          if (ka && kb) noteCoop(state, { key: `${o.id}:${a}:${b}`, match: '', a, b, kind: 'kept', paid: 0 });
+          if (ka && kb) {
+            noteCoop(state, { key: `${o.id}:${a}:${b}`, match: '', a, b, kind: 'kept', paid: 0 });
+            // 主人公が持ちかけた作戦が、2 人とも守って通った（帰ってからの「あの判断」の話。core/aftermath.ts）
+            if (o.from === 'hero' && (a === 'hero' || b === 'hero')) noteMate(state, a === 'hero' ? b : a, 'call');
+          }
           else if (ka !== kb) noteCoop(state, { key: `${o.id}:${a}:${b}`, match: '', a, b, kind: 'broke', breaker: ka ? b : a, paid: 0 });
         }
         for (const a of agreed) for (const b of agreed) {

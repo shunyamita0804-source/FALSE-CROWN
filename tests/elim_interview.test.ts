@@ -30,7 +30,7 @@ describe('脱落者インタビュー', () => {
 
   it('相手の名前は呼び方ごと差し込むので、台詞の側に「さん」を重ねない', () => {
     for (const [id, p] of Object.entries(people)) for (const [k, list] of Object.entries(p)) {
-      expect(JSON.stringify(list), `${id}.${k}`).not.toMatch(/\{(w|target|holder|above)\}(さん|ちゃん|くん)/);
+      expect(JSON.stringify(list), `${id}.${k}`).not.toMatch(/\{(w|target|holder|above|winner)\}(さん|ちゃん|くん)/);
     }
   });
 
@@ -41,6 +41,7 @@ describe('脱落者インタビュー', () => {
       const text = lines.map((l) => l.text).join('\n');
       expect(text.replace(/\{short:[a-z0-9_]+\}/g, ''), text).not.toMatch(/[{}]/);
       expect(text).not.toContain('（奈落版）');
+      expect(text).not.toMatch(/さんさん|ちゃんさん|くんさん/);
       expect(text).toContain('クラウン・インサイト');
       expect(text).toContain('ナンバー・リレー');
       expect(lines.filter((l) => l.speaker === out).length).toBeGreaterThanOrEqual(4);

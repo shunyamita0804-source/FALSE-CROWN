@@ -94,7 +94,13 @@
   "gift.down": "……今日、これをくれるのか。……君は、よく見ているな",
   "gift.again": "また{item}か。……ありがとう。二つ並べて、置いておく",
   "tr.askHelper": "{owner}が？ ……一つ、思い当たることがある",
-  "tr.askThanks": "{helper}に、聞いてくれたのか。……後で、礼を言いに行く"
+  "tr.askThanks": "{helper}に、聞いてくれたのか。……後で、礼を言いに行く",
+  "mt.thanks.0": "{match}では、助けられた。……ありがとう。二人とも残れて、よかった",
+  "mt.thanks.1": "君がいなければ、私は下だった。……礼は、早いうちに言う",
+  "mt.call.0": "{match}での、君の判断。……正しかった。隣で見ていた",
+  "mt.call.1": "……今日の決め方は、よかった。迷いが、なかった",
+  "mt.mate.0": "{match}、君と一緒に残れた。……悪くない夜だ",
+  "mt.mate.1": "……君も、ここにいる。それを、確かめに来た"
  },
  "talk": {
   "calc_pact.open": [
@@ -2078,6 +2084,78 @@
   ],
   "park.mur.think": [
    "……客の足音は、どちらへ向かうだろう"
+  ],
+  "cin.rp.theyLied.blame.re": [
+   "「……当然だね。反論はしない」"
+  ],
+  "cin.rp.theyLied.forgive.re": [
+   "「……感謝する。この借りは、忘れない」"
+  ],
+  "cin.rp.heroLied.sorry.re": [
+   "「謝罪は受け取った。二度目は、茶を出さないよ」"
+  ],
+  "cin.rp.heroLied.game.re": [
+   "「勝負、か。では、こちらも相応に打とう」"
+  ],
+  "cin.rp.heroMissed.sorry.re": [
+   "「次は来てくれ。一人で飲む茶は、味気ない」"
+  ],
+  "cin.rp.heroMissed.late.re": [
+   "「……二秒の間があったな。まあ、いい」"
+  ],
+  "cin.rp.theyMissed.fine.re": [
+   "「助かる。次は、時間を守ろう」"
+  ],
+  "cin.rp.theyMissed.next.re": [
+   "「ああ。約束しよう」"
+  ],
+  "cin.rp.theyKept.thanks.re": [
+   "「約束を守るのは、礼儀のうちだ」"
+  ],
+  "cin.rp.theyKept.again.re": [
+   "「こちらこそ。君となら、また組みたい」"
+  ],
+  "cin.rp.heroKept.promise.re": [
+   "「そういう相手は、信用に足る」"
+  ],
+  "cin.rp.heroKept.yourTurn.re": [
+   "「分かっている。次は、こちらの番だ」"
+  ],
+  "cin.rp.theyGifted.thanks.re": [
+   "「楽しみにしている」"
+  ],
+  "cin.rp.theyHelped.next.re": [
+   "「楽しみにしている」"
+  ],
+  "cin.rp.theyGifted.cold.re": [
+   "「……そうか。差し出がましかったな」"
+  ],
+  "cin.rp.heroGifted.mutual.re": [
+   "「そう言われると、気が楽だ」"
+  ],
+  "cin.rp.heroHelped.mutual.re": [
+   "「そう言われると、気が楽だ」"
+  ],
+  "cin.rp.heroGifted.owe.re": [
+   "「分かっている。きちんと返そう」"
+  ],
+  "cin.rp.heroHelped.owe.re": [
+   "「分かっている。きちんと返そう」"
+  ],
+  "cin.rp.theyHelped.thanks.re": [
+   "「それは何より。次に私が迷った時は、君の声を聞かせてくれ」"
+  ],
+  "talk.pubRich": [
+   "最も持っているのは{nameS}だ。{n}枚。"
+  ],
+  "talk.pubRichHero": [
+   "最も持っているのは君だ。{n}枚。……知っていて、聞いたのか？"
+  ],
+  "talk.selfAllySay": [
+   "私は、{others}と組んでいる。……隠しても、声で分かるだろう。"
+  ],
+  "talk.pubRichMe": [
+   "最も持っているのは私だ。{n}枚。……狙われるのも、時間の問題だな。"
   ]
  }
 }

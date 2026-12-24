@@ -1609,7 +1609,7 @@ export function lieTags(cands: readonly { tags: readonly string[] }[], known: re
 
 /** 裏切る気があるか（他チームと約束していて、自分のチームより約束の相手を取る。序盤は信用を稼ぐ） */
 function sabotaging(v: CinView, ctx: AiCtx): boolean {
-  if (!v.deals.length || ctx.trueAllies?.length) return false;
+  if (!v.deals.length || ctx.trueAllies?.some((p) => p === 'hero' || v.deals.includes(p))) return false;
   if (v.qIndex < 2) return false;
   const ps = ctx.personality;
   return ps.morality < 40 && ps.loyalty < 50 && ctx.rng.chance(0.35);

@@ -28,9 +28,10 @@ const { chromium } = require('playwright');
   await page.evaluate((R) => { void window.__fc.G.ui.talkTo(R, { pair: true }); }, R); await W(1200);
   await page.screenshot({ path: `${out}/1_talk.png` });
   const tap = async (name) => { const b = page.getByRole('button', { name, exact: true }); if (await b.count()) { await b.first().tap(); await W(800); return true; } return false; };
-  console.log('cmd', await tap('真同盟を結ぶ'));
+  // 2人の会話の「組む」→「気持ちを伝える」か「返事を聞く」（2026-12-24 から。前は「真同盟を結ぶ」→「恋人になってほしい」）
+  const press = async (re) => { const b = page.getByRole('button', { name: re }); if (await b.count()) { await b.first().tap(); await W(800); return true; } return false; };
+  console.log('cmd', await press(/^組む/), await press(/^(気持ちを伝える|返事を聞く|真同盟を結ぶ)/), await press(/^恋人になってほしい/));
   await page.screenshot({ path: `${out}/2_pick.png` });
-  await tap('恋人になってほしい');
   // 悩みの台詞を送り、正しい答えを選ぶ
   for (let i = 0; i < 8; i++) { if (await page.getByRole('button', { name: '全部終わらせてから来て。私は二番目にはならない' }).count()) break; await page.mouse.click(420, 330); await W(600); }
   await page.screenshot({ path: `${out}/3_answers.png` });
@@ -46,5 +47,8 @@ const { chromium } = require('playwright');
   await W(800); await page.screenshot({ path: `${out}/7_yes.png` });
   for (let i = 0; i < 4; i++) { const x = page.locator('.btn-x:visible'); if (await x.count()) { await x.first().click(); await W(500); } else { await page.mouse.click(420, 330); await W(400); } }
   console.log(await page.evaluate(() => JSON.stringify({ lover: window.__fc.G.state.lover, ta: window.__fc.G.state.trueAllies })));
+  const ok = await page.evaluate((R) => window.__fc.G.state.lover?.id === R, R);
+  console.log(ok ? 'ALL OK' : 'FAIL 恋人になれない');
   await browser.close();
+  process.exit(ok ? 0 : 1);
 })();

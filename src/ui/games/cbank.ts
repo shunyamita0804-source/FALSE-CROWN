@@ -7,13 +7,13 @@ import { Sound, type SeName } from '../../audio/audio';
 import { assetUrl } from '../../assets/registry';
 import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
-import { CBANK, CBANK_CONF, cbankBook, type CbankLedger, type CbankMove, type CbankOpen, type CbankRec, type CbankRecView, type CbankRemark, type CbankState, type CbankView } from '../../matches/cbank';
+import { CBANK, CBANK_CONF, cbankBook, cbankCostGuess, type CbankLedger, type CbankMove, type CbankOpen, type CbankRec, type CbankRecView, type CbankRemark, type CbankState, type CbankView } from '../../matches/cbank';
 import { faceUrl } from '../art';
 import { closeLayer, closeX, h, openLayer, topLayer, uiScale, type Child, type Layer } from '../dom';
 import type { MatchUi } from '../matchui';
 import { createCbkHall, type SeatState } from './cbankhall';
 import { cbkCall, cbkLine, cbkVoice, cueWord, REMARK_FACE, remarkKey } from './cbanklines';
-import { CBK_H, CBK_W, cbkClock, createCbkScene, STAND } from './cbankscene';
+import { CBK_H, CBK_W, cbkClock, createCbkScene, releaseCbkArt, STAND } from './cbankscene';
 import { heroWalk } from './cbankwalk';
 import './cbank.css';
 
@@ -32,6 +32,8 @@ export function renderCbank(_v: CbankView, ui: MatchUi): { main: Child } {
 function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
   const st = () => ui.slot.state as CbankState, V = () => CBANK.view(st(), 'hero') as CbankView;
   const v0 = V(), players = v0.players, gender = ui.state.hero.gender, heroIn = players.includes('hero');
+  /** 台詞の中での呼び方。札の「あなた」は使わず、主人公も名前で呼ぶ */
+  const callName = (by: CharId, p: CharId) => cbkCall(by, p === 'hero' ? ui.state.hero.name : ui.name(p), t('cbank.you'));
   const name = (p: CharId) => (p === 'hero' ? t('cbank.you') : ui.name(p)), se = (n: SeName, volume = 1) => Sound.se(n, { volume });
   const under = h('div', { class: 'cbk-under', 'data-done-slot': '1' });
   let layer: Layer | null = null, recording = false, dead = false, mine = false, fast = false, epoch = 0;
@@ -124,8 +126,8 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
   // ---------- 相談 ----------
   async function speak(c: CbankRemark): Promise<void> {
     if (fast) return;
-    const key = remarkKey(c), me = t('cbank.you');
-    cbkVoice(c.by, key); await say(c.by, cbkLine(c.by, key, { x: cbkCall(c.by, name(c.about), me), n: c.n ?? 0, c: cueWord(c.cue) }), REMARK_FACE[c.k]);
+    const key = remarkKey(c);
+    cbkVoice(c.by, key); await say(c.by, cbkLine(c.by, key, { x: callName(c.by, c.about), n: c.n ?? 0, c: cueWord(c.cue) }), REMARK_FACE[c.k]);
   }
   /** 中にいる秒数の時計。部屋の中は見えないので、ここだけ早く進める */
   let clockOff: (() => void) | null = null, hurryTo = 0;
@@ -156,8 +158,8 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
     const over = () => dead || V().stage !== stageId;
     let left = P.voteSec * 1000;
     while (!over()) {
-      const w = V(), t0 = clock.now(), cost = t('cbank.vote.cost');
-      const a = await ask(t('cbank.vote.q', { name: name(x) }), [{ v: 'y', label: t('cbank.vote.yes'), sub: cost, main: true }, { v: 'n', label: t('cbank.vote.no') }, ...(w.worded < P.wordsPerTurn ? [{ v: 'w', label: t('cbank.word.title'), sub: t('cbank.word.sub') }] : [])], { ms: Math.max(4000, left), over: 'n' });
+      const w = V(), t0 = clock.now(), cost = t('cbank.vote.cost', { n: cbankCostGuess(w) });
+      const a = await ask(t('cbank.vote.q', { name: name(x) }), [{ v: 'y', label: t('cbank.vote.yes'), sub: cost }, { v: 'n', label: t('cbank.vote.no') }, ...(w.worded < P.wordsPerTurn ? [{ v: 'w', label: t('cbank.word.title'), sub: t('cbank.word.sub') }] : [])], { ms: Math.max(4000, left), over: 'n' });
       if (a === null || over()) return;
       left -= (clock.now() - t0) / clock.rate;
       if (a !== 'w') { send({ t: 'vote', yes: a === 'y' }); return; }
@@ -258,11 +260,13 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
       scene.el.className = 'cbk-live air'; scene.rec.textContent = t('cbank.live.on'); scene.who.textContent = name('hero'); scene.potn.textContent = String(e.potSee); scene.setObs(voters); se('lsTermBoot', 0.7); scene.say(t('cbank.live.wasOn')); await wait(1700); scene.say('');
       if (e.fell) scene.react('seeTake', 2); await scene.verdict(e);
     } else { if (e.took) scene.face('hero', 'smirk'); scene.say(t('cbank.live.wasOff')); await wait(1700); }
+    // 延長料：払ったことは、自分の画面にだけ出る
+    if (e.over) { se('coins', 0.7); scene.say(t('cbank.over.paid', { n: e.over })); await wait(2200); scene.say(''); }
     await scene.end(); clock.rate = keep; mainBgm(); toHall(); holdFall = null;
     if (e.fell) { away = null; hideTime = false; hall.reset(); tokens(); await after(e, l.votes); if (V().fallen.length < V().falls) await heroOut(); showing = null; return; }
     const coming = hall.back('hero').then(() => { away = null; tokens(); });
     await timeUp('hero', l.time); hideTime = false; tokens();
-    if (l.watched) { const p = l.votes[0]; if (p) await say(p, cbkLine(p, 'miss', { x: cbkCall(p, name('hero'), t('cbank.you')) }), 'sad'); }
+    if (l.watched) { const p = l.votes[0]; if (p) await say(p, cbkLine(p, 'miss', { x: callName(p, 'hero') }), 'sad'); }
     await coming; showing = null;
   }
   async function heroOut(): Promise<void> {
@@ -284,10 +288,10 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
     await say(null, t(last ? 'cbank.open.callLast' : 'cbank.open.call', { n: o.round }));
     await hall.zoom(); const keep = clock.rate; clock.rate = 1; Sound.bgm('ev_tense', 800);
     const alive = players.filter((p) => !V().fallen.includes(p)), u = (p: string) => assetUrl(p) ?? '';
-    const safe = h('img', { class: 'safe', src: u('props/vault/safe_closed'), alt: '' }) as HTMLImageElement, pile = h('div', { class: 'pile' });
+    const safe = h('img', { class: 'safe', src: u('cbank/safe3_closed'), alt: '' }) as HTMLImageElement, pile = h('div', { class: 'pile' });
     const cell = (label: string, cls = '') => { const b = h('b', null, '？'); return { el: h('div', { class: `cell ${cls}` }, h('small', null, label), b), b }; };
     const book = cell(t('cbank.open.book')), pot = cell(t('cbank.open.pot')), live = h('p', { class: 'live' }), msg = h('div', { class: 'msg' }), row = h('div', { class: 'faces' }, alive.map((p) => h('div', { 'data-i': p }, h('img', { src: faceUrl(p), alt: '' }), h('span', null, name(p)), h('b'))));
-    const el = h('div', { class: 'cbk-vault', style: `--bg:url("${u('maps/b2/records_vault')}")` }, h('h2', null, t('cbank.open.title', { n: o.round })), h('div', { class: 'mid' }, book.el, h('div', { class: 'box' }, safe, pile), pot.el), live, msg, row);
+    const el = h('div', { class: 'cbk-vault', style: `--bg:url("${u('cbank/r_a')}")` }, h('h2', null, t('cbank.open.title', { n: o.round })), h('div', { class: 'mid' }, book.el, h('div', { class: 'box' }, safe, pile), pot.el), live, msg, row);
     el.addEventListener('pointerdown', () => clock.hurry()); stage.append(el);
     const num = async (b: HTMLElement, from: number, to: number, ms: number, tick = true) => { let q = -1; await clock.tween(ms, (k) => { b.textContent = String(Math.round(from + (to - from) * k)); const n = Math.floor(k * 14); if (tick && n !== q) { q = n; se('tick', 0.45); } }, 'out'); };
     const coins = (n: number) => { pile.replaceChildren(...Array.from({ length: Math.min(28, n) }, (_, i) => h('img', { src: u('ui/v11/life/item_gold_coin'), alt: '', style: `left:${(i % 7) * 13 + (Math.floor(i / 7) % 2) * 6}px;bottom:${Math.floor(i / 7) * 11}px` }))); };
@@ -295,14 +299,14 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
     if (o.live) { live.textContent = t('cbank.open.live', { a: o.paid, n: `${o.live < 0 ? '−' : '＋'}${Math.abs(o.live)}` }); }
     await wait(1500);
     for (let i = 0; i < 3; i++) { se('latch', 0.8); await wait(420, false); }
-    se('lsHeavyDoor'); safe.src = u('props/vault/safe_open'); coins(Math.ceil(o.pot / 18)); pot.el.classList.add('wait'); await wait(1100, false); scene.beat(); await wait(900, false);
+    se('lsHeavyDoor'); safe.src = u('cbank/safe3_empty'); coins(Math.ceil(o.pot / 18)); pot.el.classList.add('wait'); await wait(1100, false); scene.beat(); await wait(900, false);
     await num(pot.b, 0, o.pot, 1500); await wait(900, false);
     if (o.gone) { se('arkcWarn', 0.8); msg.className = 'msg gone'; msg.replaceChildren(t('cbank.open.gone1'), h('b', null, String(o.gone)), t('cbank.open.gone2')); } else { se('confirm'); msg.className = 'msg ok'; msg.replaceChildren(t('cbank.open.clean')); }
     await wait(2600);
     // 反応は、分ける前に
     for (const c of o.talk.slice(0, 3)) {
       const key = remarkKey(c), d = row.querySelector<HTMLElement>(`[data-i="${c.by}"]`); if (!d) continue;
-      const b = h('i', null, cbkLine(c.by, key, { x: cbkCall(c.by, name(c.about), t('cbank.you')), n: c.n ?? 0, c: cueWord(c.cue) })); d.classList.add('talk'); d.append(b); cbkVoice(c.by, key); await wait(1500 + b.textContent!.length * 75); b.remove(); d.classList.remove('talk');
+      const b = h('i', null, cbkLine(c.by, key, { x: callName(c.by, c.about), n: c.n ?? 0, c: cueWord(c.cue) })); d.classList.add('talk'); d.append(b); cbkVoice(c.by, key); await wait(1500 + b.textContent!.length * 75); b.remove(); d.classList.remove('talk');
     }
     // 残りを増やして、同じ額ずつ配る
     msg.className = 'msg'; msg.replaceChildren(t('cbank.open.mult', { a: o.pot, m: o.mult })); se('chip'); await wait(900); coins(Math.ceil(o.total / 18)); se('coins'); await num(pot.b, o.pot, o.total, 1300); await wait(600);
@@ -348,7 +352,7 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
     for (;;) {
       const cell = (p: CharId, k: string) => {
         const l = all.find((x) => x.who === p && `${x.round}|${x.lap}` === k); if (!l) return h('td', null, '―');
-        const B = l.act.door === 'B', text = B ? t('cbank.ans.took', { n: l.took }) : t('cbank.ans.dep', { n: l.dep }), sm = h('small', null, l.fell ? t('cbank.ans.fell') : l.act.style === 'stay' ? t('cbank.ans.stay') : t('cbank.sec', { n: l.time }));
+        const B = l.act.door === 'B', text = B ? t('cbank.ans.took', { n: l.took }) : t('cbank.ans.dep', { n: l.dep }), sm = h('small', null, l.fell ? t('cbank.ans.fell') : l.act.style === 'stay' ? t('cbank.ans.stay') : t('cbank.sec', { n: l.time }), l.over ? h('u', null, t('cbank.ans.over', { n: l.over })) : null);
         return h('td', { class: `${B ? 'b' : ''}${l.watched ? ' w' : ''}` }, B && !l.watched && p !== 'hero' ? h('button', { type: 'button', 'data-v': `p${l.i}` }, text, sm) : [text, sm]);
       };
       sheet(h('div', { class: 'hd' }, h('h2', null, t('cbank.ans.title')), h('small', { class: 'op' }, t('cbank.ans.note')), h('button', { type: 'button', class: 'cbk-btn main', 'data-v': 'end', 'data-autofocus': '1' }, t('cbank.ans.end'))),
@@ -391,7 +395,7 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
   }
   function close(done: boolean): void {
     if (dead) return;
-    dead = true; clock.stop(); ro.disconnect(); hall.reset(); Sound.stopVoice(); if (layer) closeLayer(layer);
+    dead = true; clock.stop(); ro.disconnect(); hall.reset(); Sound.stopVoice(); if (layer) closeLayer(layer); releaseCbkArt();
     if (done) under.querySelector<HTMLButtonElement>('button')?.click();
   }
   const ro = new ResizeObserver(fit);

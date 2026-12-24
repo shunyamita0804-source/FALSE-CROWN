@@ -27,6 +27,8 @@ export interface AutoOpts {
    * 終盤の日は主人公が残る大会がなかなか出ず、入口を押してから長く待つため。本編・自動対戦の測定では使わない
    */
   keepHero?: boolean;
+  /** 検証専用：主人公のほかに残す人（恋人のいる終盤と結末を通す用。scripts/play-life.cjs） */
+  keep?: CharId[];
 }
 
 async function rank(s: GameState, id: string, players: CharId[], kind: 'main' | 'prison'): Promise<{ ranking: CharId[]; scores: Partial<Record<CharId, number>> }> {
@@ -103,11 +105,16 @@ export async function autoAdvance(s: GameState, untilDay: number, untilPhase: Ph
         if (id && prisoners.length >= 2) {
           if (!isImplemented(id)) return false;
           const r = await rank(s, id, prisoners, 'prison');
-          if (opts.keepHero && r.ranking[r.ranking.length - 1] === 'hero') {
-            const up = r.ranking[r.ranking.length - 2];
-            r.ranking.splice(-2, 2, 'hero', up);
-            [r.scores.hero, r.scores[up]] = [r.scores[up], r.scores.hero];
-            s.flags.devSwap = true;
+          const last = r.ranking[r.ranking.length - 1];
+          if ((opts.keepHero && last === 'hero') || opts.keep?.includes(last)) {
+            // 入れ替える相手は、残す人でない一番下の人。残す人どうしなら、主人公を残す
+            const up = [...r.ranking].reverse().find((x) => x !== last && x !== 'hero' && !opts.keep?.includes(x)) ?? (last === 'hero' ? r.ranking[r.ranking.length - 2] : undefined);
+            if (up) {
+              const i = r.ranking.indexOf(up);
+              [r.ranking[i], r.ranking[r.ranking.length - 1]] = [last, up];
+              [r.scores[last], r.scores[up]] = [r.scores[up], r.scores[last]];
+              s.flags.devSwap = true;
+            }
           }
           recordPrisonAftermath(s, applyPrisonResult(s, r.ranking, r.scores));
         }

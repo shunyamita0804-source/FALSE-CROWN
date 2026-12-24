@@ -94,7 +94,13 @@
   "gift.down": "……今日、これ持ってきてくれたの？ 落ち込んでるの、ばれてたのね。ありがとう",
   "gift.again": "また{item}？ ……ありがたいけど、そんなに気を使わなくていいのよ",
   "tr.askHelper": "{owner}が？ ……それなら、思い当たることがあるわ",
-  "tr.askThanks": "{helper}に聞いてくれたのね。……今度、ちゃんとお礼を言っておくわ"
+  "tr.askThanks": "{helper}に聞いてくれたのね。……今度、ちゃんとお礼を言っておくわ",
+  "mt.thanks.0": "{match}ではありがとう。あなたのおかげで、二人とも上に残れたわ",
+  "mt.thanks.1": "まずはお礼を言わせてちょうだい。今日は本当に助かったのよ",
+  "mt.call.0": "{match}のあの判断、良かったわよ。肝が据わってるのね",
+  "mt.call.1": "今日の決め方、立派だったわ。……見ていて、気持ちがよかった",
+  "mt.mate.0": "{match}、二人とも残れたわね。さ、今夜はちゃんと食べるのよ",
+  "mt.mate.1": "お疲れさま。あなたと一緒に戻ってこられて、ほっとしたわ"
  },
  "talk": {
   "calc_pact.open": [
@@ -2103,6 +2109,78 @@
   ],
   "park.mur.think": [
    "みんな、同じ場所を見ているわね"
+  ],
+  "cin.rp.theyLied.blame.re": [
+   "「……そうよね。怒って当然だわ」"
+  ],
+  "cin.rp.theyLied.forgive.re": [
+   "「……ありがとうねえ。今度は、ちゃんと守るわ」"
+  ],
+  "cin.rp.heroLied.sorry.re": [
+   "「いいのよ、謝ってくれたんだから。でも、次はだめよ？」"
+  ],
+  "cin.rp.heroLied.game.re": [
+   "「あらあら、厳しいのねえ。……覚えておくわ」"
+  ],
+  "cin.rp.heroMissed.sorry.re": [
+   "「次は来てちょうだいね。お茶が冷めちゃうもの」"
+  ],
+  "cin.rp.heroMissed.late.re": [
+   "「……はいはい。そういうことにしておくわね」"
+  ],
+  "cin.rp.theyMissed.fine.re": [
+   "「まあ、助かるわ。次はきっと行くわね」"
+  ],
+  "cin.rp.theyMissed.next.re": [
+   "「ええ、約束するわ」"
+  ],
+  "cin.rp.theyKept.thanks.re": [
+   "「いいのよ、約束だもの」"
+  ],
+  "cin.rp.theyKept.again.re": [
+   "「こちらこそ。また一緒にやりましょうね」"
+  ],
+  "cin.rp.heroKept.promise.re": [
+   "「えらいわねえ。そういう子は、信じられるわ」"
+  ],
+  "cin.rp.heroKept.yourTurn.re": [
+   "「分かってますよ。今度は私の番ね」"
+  ],
+  "cin.rp.theyGifted.thanks.re": [
+   "「あら、うれしい。待ってるわね」"
+  ],
+  "cin.rp.theyHelped.next.re": [
+   "「あら、うれしい。待ってるわね」"
+  ],
+  "cin.rp.theyGifted.cold.re": [
+   "「まあ……ごめんなさいね、おせっかいで」"
+  ],
+  "cin.rp.heroGifted.mutual.re": [
+   "「そう言ってもらえると、ほっとするわ」"
+  ],
+  "cin.rp.heroHelped.mutual.re": [
+   "「そう言ってもらえると、ほっとするわ」"
+  ],
+  "cin.rp.heroGifted.owe.re": [
+   "「はいはい、ちゃんとお返ししますよ」"
+  ],
+  "cin.rp.heroHelped.owe.re": [
+   "「はいはい、ちゃんとお返ししますよ」"
+  ],
+  "cin.rp.theyHelped.thanks.re": [
+   "「よかったわあ。私が困った時は、手を貸してちょうだいね」"
+  ],
+  "talk.pubRich": [
+   "いちばん持っているのは{nameS}ねえ。{n}枚よ。"
+  ],
+  "talk.pubRichHero": [
+   "いちばん持っているのは、あなたよ。{n}枚。落とさないようにねえ。"
+  ],
+  "talk.selfAllySay": [
+   "私はね、{others}と組んでいるのよ。心配しないでねえ。"
+  ],
+  "talk.pubRichMe": [
+   "あら、いちばんは私なのよ。{n}枚。どうしましょうねえ。"
   ]
  }
 }

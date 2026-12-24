@@ -215,6 +215,8 @@
   "park.auc.preview": "Auction before round {n}",
   "park.auc.rule": "Everyone gets {n}G first. One lot per person",
   "park.auc.how": "The highest bidder takes the lot. One lot per person.",
+  "park.auc.rest": "Up to {n}G for the last {k} rounds, so about {g}G to bid",
+  "park.auc.left": "Leftover gold does not count toward your rank.",
   "park.auc.start": "Start",
   "park.auc.item": "Lot {n}/{m}",
   "park.auc.mine": "Your gold: {g}G",

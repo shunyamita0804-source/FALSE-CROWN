@@ -14,7 +14,12 @@
     "tiltBelow": 50, "tiltTight": -0.07, "tiltBluff": 0.09, "tiltLoss": 0.2,
     "slowScheming": 60, "slowChance": 0.35,
     "timidRisk": 40, "timid": 0.06,
-    "sigma": 0.03, "sigmaSkill": 0.09,
+    "sigma": 0.03, "sigmaSkill": 0.09, "later": 0.3,
+    "level": {
+      "easy": { "blur": 0.12, "loose": 0.14, "aggr": 0.5, "leak": 1.5, "read": 0.4 },
+      "normal": { "blur": 0, "loose": 0, "aggr": 1, "leak": 1, "read": 1 },
+      "hard": { "blur": -0.03, "loose": -0.01, "aggr": 1.35, "leak": 0.6, "read": 1.4 }
+    },
     "leak": 0.4, "leakActing": 0.4, "leakStreet": 0.06, "leakEarly": 0.4, "barrel": 2, "tellWeak0": -0.06, "tellStrong": 0.2, "tellWeak": 0.04, "fakeScheming": 65, "fakeActing": 7, "fake": 0.3, "readTell": 0.14,
     "misfire": 0.03, "ask": 0.1, "credit": 0.6,
     "keep": 0.62, "keepHonesty": 0.004, "keepLoyalty": 0.003, "keepScheming": -0.005, "keepTrust": 0.004, "keepTempt": 1.4, "keepLast": -0.15,
