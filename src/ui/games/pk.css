@@ -27,8 +27,9 @@
 .pks-face.red { color: #c0212a; }
 .pks-face b { position: absolute; left: 0; right: 0; top: 9%; font: 700 1em var(--serif); letter-spacing: -.04em; }
 .pks-face span { position: absolute; left: 0; right: 0; bottom: 8%; font-size: 1.02em; }
-.pks-face.court b { left: 5%; right: auto; top: 1.5%; width: 34%; font-size: .8em; text-shadow: 0 0 2px #fbf3df, 0 0 2px #fbf3df, 0 0 3px #fbf3df; }
-.pks-face.court span { left: 5%; right: auto; top: 23.5%; bottom: auto; width: 34%; font-size: .58em; text-shadow: 0 0 2px #fbf3df, 0 0 2px #fbf3df; }
+.pks-face.court::before { content: ""; position: absolute; left: 0; top: 0; width: 47%; height: 63%; border-radius: 5px 0 7px 0; background: linear-gradient(#fffdf6, #f6efdd); box-shadow: 1px 1px 0 rgba(120,90,40,.35); }
+.pks-face.court b { left: 0; right: auto; top: 6%; width: 47%; font-size: .92em; }
+.pks-face.court span { left: 0; right: auto; top: 35%; bottom: auto; width: 47%; font-size: .74em; }
 .pks-card.glow { box-shadow: 0 0 0 2.5px #ffd24d, 0 0 14px 3px rgba(255,205,70,.85); }
 .pks-hole { transform: translateY(calc(var(--sb) * -1)); }
 .pks-hole.off { opacity: .4; }
@@ -141,8 +142,9 @@
 /* 帯の上に出る欄 */
 .pks-panel { position: absolute; left: 0; right: 0; bottom: calc(62px + var(--sb)); height: 0; }
 .pks-panel > * { position: absolute; bottom: 7px; background: rgba(9,12,32,.97); border: 1.5px solid var(--gold); border-radius: 12px; box-shadow: 0 8px 22px rgba(0,0,0,.6); }
-.pks-strip { right: calc(10px + var(--sr)); width: 420px; padding: 9px 11px; }
-.pks-strip .q { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+/* 自分の手札と場の札を隠さないように、左に出す */
+.pks-strip { left: calc(10px + var(--sl)); width: 408px; padding: 9px 11px; }
+.pks-strip .q { display: grid; gap: 7px; }
 .pks-strip .q button { height: 40px; border: 1px solid rgba(216,178,90,.6); border-radius: 8px; padding: 0; font-size: 12px; background: #182048; line-height: 1.2; }
 .pks-strip .q b { display: block; color: #ffd873; font-size: 15px; }
 .pks-strip .q .on { background: #5a4418; box-shadow: 0 0 0 2px #ffd873; }
@@ -156,6 +158,7 @@
 .pks-ask { position: absolute; right: calc(12px + var(--sr)); top: 44px; margin-top: var(--st) !important; height: 44px; padding: 0 14px; border-radius: 10px; background: linear-gradient(#5a2440, #2c1026); border: 1.5px solid #e9a7b9; line-height: 1.2; }
 .pks-ask b { display: block; font-size: 13px; }
 .pks-ask small { font-size: 11px; color: #f0cdd6; }
+.pks-panel:has(.pks-strip) .pks-tut { bottom: 130px; }
 .pks-tut { left: calc(10px + var(--sl)); width: 300px; min-height: 66px; padding: 8px 13px 9px 11px; display: flex; gap: 10px; align-items: center; }
 .pks-tut .face { width: 46px; height: 46px; flex: none; }
 .pks-tut small { font-size: 12px; color: #ffd873; font-weight: 700; }
@@ -166,7 +169,7 @@
 .pks-talk .deal > div { display: flex; align-items: center; gap: 9px; min-height: 62px; padding: 6px 10px; border-radius: 9px; background: #161e44; border: 1px solid rgba(216,178,90,.5); }
 .pks-talk .deal img { width: 44px; height: 44px; flex: none; }
 .pks-talk .deal img.none { display: none; }
-.pks-talk p { margin: 0; font-size: 14px; line-height: 1.35; }
+.pks-talk p { margin: 0; font-size: 14px; line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }
 .pks-talk small { display: block; font-size: 12px; color: #ffd873; }
 .pks-talk .heard { margin-top: 7px; text-align: center; color: #ffb59a; font-size: 13px; }
 .pks-talk.small { width: auto; max-width: 620px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; bottom: 44px; padding: 8px 12px; }
@@ -174,7 +177,7 @@
 .pks-talk.pickers { width: 640px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .pks-talk .pick { display: flex; flex-direction: column; gap: 6px; }
 .pks-talk .pick small { text-align: center; }
-.pks-talk .pick button { min-height: 40px; padding: 4px 8px; border-radius: 9px; background: #161e44; border: 1px solid rgba(216,178,90,.5); font-size: 13px; line-height: 1.25; }
+.pks-talk .pick button { word-break: keep-all; overflow-wrap: anywhere; min-height: 40px; padding: 4px 8px; border-radius: 9px; background: #161e44; border: 1px solid rgba(216,178,90,.5); font-size: 13px; line-height: 1.25; }
 .pks-talk .pick button.on { background: #5a4418; box-shadow: 0 0 0 2px #ffd873; font-weight: 700; }
 
 /* メダル → チップ */
@@ -203,6 +206,8 @@
 .pks-full.end .ln.a { top: 7%; } .pks-full.end .ln.b { top: 95%; }
 .pks-full .in { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(9px * var(--k)); font-size: calc(15px * var(--k)); text-align: center; }
 .pks-full .t1 { font: 500 1em/1.3 var(--serif); letter-spacing: .3em; text-indent: .3em; color: #e3c987; }
+.pks-full .t1.gap { display: flex; align-items: baseline; gap: 1.4em; letter-spacing: .12em; }
+.pks-full .t1.gap b { font-family: var(--sans, inherit); letter-spacing: 0; text-indent: 0; font-weight: 700; color: #bcd3ff; } .pks-full .t1.gap b.chase { color: #ffb59a; }
 .pks-full .t2 { font: 700 4.4em/1.15 var(--serif); letter-spacing: .06em; color: #ffe9b5; text-shadow: 0 0 .4em rgba(255,205,100,.55), 0 .045em 0 #6b4513; white-space: nowrap; }
 .pks-full .t2.sm { font-size: 2.2em; }
 .pks-full .t2 small { font-size: .36em; color: #d9c08a; margin-left: .4em; }
@@ -283,7 +288,7 @@
 .pk-slide small { display: block; }
 .cer-box .pks-face span, .cer-box .pks-face b { color: inherit; }
 .cer-box .pks-face b { font-size: 1em; } .cer-box .pks-face span { font-size: 1.02em; }
-.cer-box .pks-face.court b { font-size: .8em; } .cer-box .pks-face.court span { font-size: .58em; }
+.cer-box .pks-face.court b { font-size: .92em; } .cer-box .pks-face.court span { font-size: .74em; }
 .pk-sl-cards { display: flex; gap: 8px; justify-content: center; margin: 8px 0 4px; }
 .pk-sl-cards .pks-card { position: relative; box-sizing: border-box; }
 .pk-sl-ic { width: 84px; height: 84px; display: block; margin: 0 auto; }

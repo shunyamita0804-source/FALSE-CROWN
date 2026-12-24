@@ -103,15 +103,22 @@ function step(s: Sim, m: number): void {
   for (let i = 0; i < 10; i++) if (s.pos[i] >= 0) n += i < 5 ? 1 : -1;
   s.win = a !== b ? (a > b ? 0 : 1) : n ? (n > 0 ? 0 : 1) : 2;
 }
-/** 伏せた相手の駒の中身を、分かっている事と合うように決める */
-function guess(s: Sim, me: number, r: () => number): void {
+/**
+ * 伏せた相手の駒の中身を、分かっている事と合うように決める。王冠は、前へ出てきた駒ほど疑う（eye＝疑いの強さ。端へ走る王冠を見逃さない）。
+ * 疑いは公開の位置だけから作るので、王冠の無い駒を前へ出して釣ることもできる
+ */
+function guess(s: Sim, me: number, r: () => number, eye: number): void {
   const o = (1 - me) * 5, pool: number[] = [], c: number[] = [];
   for (let ty = 0; ty < 8; ty++) { let used = false; for (let i = o; i < o + 5; i++) if (s.rev[i] && s.t[i] === ty) used = true; if (!used) pool.push(ty); }
   for (let i = o; i < o + 5; i++) {
     if (!s.rev[i]) { const k = (r() * pool.length) | 0; s.t[i] = pool[k]; pool[k] = pool[pool.length - 1]; pool.pop(); }
     if (s.pos[i] >= 0 && !s.noc[i]) c.push(i);
   }
-  if (c.length) s.cr[1 - me] = c[(r() * c.length) | 0];
+  if (!c.length) return;
+  const w = c.map((i) => { const x = (s.pos[i] / ROWS) | 0; return 1 + eye * Math.max(0, (me ? x : COLS - 1 - x) - 1) ** 2; });
+  let z = r() * w.reduce((a, b) => a + b, 0), q = 0;
+  while (q < c.length - 1 && (z -= w[q]) > 0) q++;
+  s.cr[1 - me] = c[q];
 }
 const w = new Float64Array(120);
 function playout(s: Sim, r: () => number): number {
@@ -154,12 +161,13 @@ export function monThink(v: MonView, ctx: AiCtx): MonStep | null {
   if (!n0) return null;
   const out = (m: number): MonStep => ({ i: ((m / 350) | 0) % 5, x: ((((m % 350) / 10) | 0) / ROWS) | 0, y: (((m % 350) / 10) | 0) % ROWS, k: KIND[m % 10] });
   if (n0 === 1) return out(buf[0]);
-  const iters = v.live ? Math.round((N.iters + skill(ctx.stats.strategy) * N.itersSkill) * { easy: 0.35, normal: 1, hard: 2 }[d]) : N.fastIters;
+  const eye = N.eye[d];
+  const iters = v.live ? Math.round((N.iters + skill(ctx.stats.strategy) * N.itersSkill) * N.itersBy[d]) : N.fastIters;
   const tree: Node[] = [{ m: -1, par: -1, vis: 0, av: 0, who: 1 - me, w: 0, ch: [] }], t0 = performance.now();
   for (let k = 0; k < iters; k++) {
     if (v.live && (k & 15) === 15 && performance.now() - t0 > N.msCap) break;
     const s = copy(s0);
-    guess(s, me, r);
+    guess(s, me, r, eye);
     let c = 0;
     while (s.win < 0) {
       const n = gen(s);

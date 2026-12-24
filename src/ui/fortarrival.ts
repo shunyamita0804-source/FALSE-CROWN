@@ -49,7 +49,8 @@ export async function fortBriefing(slot: MatchSlot): Promise<void> {
   Sound.se('gong'); toast(t('fort.arr.host'), 'info', 4200);
   const parked = new Set<NpcId>(), landed = new Set<NpcId>(), retry = new Map<NpcId, number>();
   const at = (p: CharId, sp: Spot) => { const a = g.actors[p]; return a.pos.x === sp.x && a.pos.y === sp.y && !a.step; };
-  const heroAt = () => { const h = g.actors.hero.pos, d = DESK.you; return h.room === 'main_arena' && Math.abs(h.x - d.x) + Math.abs(h.y - d.y) <= 1; };
+  // 操作盤の台の横まで入り込んでも、「位置につく」が消えないようにする
+  const heroAt = () => { const h = g.actors.hero.pos, d = DESK.you; return h.room === 'main_arena' && Math.abs(h.x - d.x) <= 1 && h.y >= d.y - 3 && h.y <= d.y + 1; };
   const begin = () => {
     if (!heroAt()) return;
     if (!npcs.every((p) => at(p, DESK[seatOf(p)]))) { toast(t('fort.arr.wait'), 'info', 2000); return; }

@@ -50,6 +50,7 @@
 .fort-tags em.tent { background: rgba(8, 11, 24, .92); color: #ffe08a; border: 2px dashed #ffe08a; }
 .fort-tags em.car { padding: 0 5px; } .fort-tags em.car .fort-ic { width: 30px; height: 30px; }
 .fort-tags em.said { padding: 0 6px 0 1px; } .fort-tags em.said .face { width: 28px; height: 28px; border-width: 1px; }
+.fort-tags em.mv { gap: 2px; padding: 0 7px 0 1px; font-size: 22px; } .fort-tags em.mv .face { width: 28px; height: 28px; border-width: 1px; }
 .fort-tags em.win { box-shadow: 0 0 8px var(--pc); }
 
 /* 右上：相手の進み（配置）・得点（相談） */
@@ -58,13 +59,14 @@
 .fort-riv b { font-size: 30px; line-height: 1; min-width: 58px; text-align: right; font-variant-numeric: tabular-nums; }
 .fort-riv b small { font-size: 24px; color: #c8cbd8; margin-left: 2px; }
 .fort-riv i { display: inline-flex; } .fort-riv i .fort-ic { width: 40px; height: 32px; } .fort-riv i.used { opacity: .22; filter: grayscale(1); }
+.fort-riv .rest { margin-right: auto; font-size: 24px; color: #e6e8f2; white-space: nowrap; }
 .fort-riv .ready { box-shadow: 0 0 0 3px rgba(123, 224, 160, .75); }
 
 /* 知らせの帯と吹き出し */
 .fort-note { position: absolute; left: 50%; top: calc(var(--safe-top) + 12px); transform: translate(-50%, -10px); opacity: 0; transition: .25s; pointer-events: none; z-index: 6; }
 .fort-note.on { opacity: 1; transform: translate(-50%, 0); }
 .fort-note span { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 2px 30px; border-radius: 26px; background: rgba(8, 11, 24, .94); border: 2px solid #e8c25e; color: #ffe08a; font-weight: 700; font-size: 26px; white-space: nowrap; }
-.fort-bubble { position: absolute; z-index: 20; display: flex; gap: 12px; align-items: center; max-width: 600px; min-height: 72px; text-wrap: balance; padding: 6px 24px 6px 8px; border-radius: 40px; background: #fbf6e8; color: #221d2c; border: 3px solid var(--pc); box-shadow: 0 8px 22px rgba(0, 0, 0, .55); opacity: 0; transform: translateY(12px); transition: .22s; pointer-events: none; right: calc(var(--safe-right) + 210px); top: calc(var(--safe-top) + 14px); }
+.fort-bubble { position: absolute; z-index: 20; display: flex; gap: 12px; align-items: center; max-width: 600px; min-height: 72px; text-wrap: balance; padding: 6px 24px 6px 8px; border-radius: 40px; background: #fbf6e8; color: #221d2c; border: 3px solid var(--pc); box-shadow: 0 8px 22px rgba(0, 0, 0, .55); opacity: 0; transform: translateY(12px); transition: .22s; pointer-events: none; right: calc(var(--safe-right) + 330px); top: calc(var(--safe-top) + 14px); }
 .fort-bubble.on { opacity: 1; transform: none; }
 .fort-bubble .face { width: 64px; height: 64px; }
 .fort-bubble small { display: block; font-size: 24px; line-height: 1.1; color: #6a5a3a; }
@@ -127,6 +129,7 @@
 .fort-banner.on { opacity: 1; transform: translateY(-50%); }
 .fort-banner b { display: flex; align-items: center; justify-content: center; gap: 20px; font-family: var(--serif); font-size: 60px; line-height: 1.2; color: #ffe2a0; letter-spacing: .06em; } .fort-banner .fort-ic { width: 96px; height: 96px; }
 .fort-banner span { display: block; margin-top: 6px; font-size: 34px; font-weight: 700; } .fort-banner span i { font-size: 27px; color: #ffe08a; } .fort-banner.most span { color: #ffc2cb; } .fort-banner.mid span { color: #bfe0ff; }
+.fort-banner span .duel { display: block; margin-top: 10px; font-size: 38px; color: #ffe2a0; }
 .fort-banner.last { background: linear-gradient(90deg, transparent, rgba(58, 12, 24, .96) 18%, rgba(58, 12, 24, .96) 82%, transparent); }
 .fort-banner.mini { top: 27%; padding: 12px 0; } .fort-banner.mini b { font-size: 48px; } .fort-banner.mini .fort-ic { width: 70px; height: 70px; } .fort-banner.mini span { font-size: 30px; margin-top: 0; } .fort-banner.gray b { color: #cfd3e2; } .fort-banner.win b { color: #fff; text-shadow: 0 0 22px var(--pc), 0 0 6px var(--pc); }
 
@@ -173,3 +176,5 @@
 .fort-probe { position: absolute; width: 0; height: var(--safe-bottom); visibility: hidden; }
 /* 大きな帯が出ている間は、後ろの札を消す（文字が重なって読みにくいため） */
 .fort:has(.fort-banner.on:not(.mini)) .fort-labels { opacity: 0; }
+/* 日本語は、読点・句点のところで折る（1文字だけ次の行に残さない） */
+.fort-asker, .fort-q, .fort-sure, .fort-wait, .fort-bubble { word-break: keep-all; overflow-wrap: anywhere; }
