@@ -96,7 +96,7 @@ const CALLED: Record<string, [name: string, known: RegExp]> = {
 /** 順位だけを言う最初の一文（順位をもう話した後の感想では省く） */
 const RANK_ONLY = /上位|上の方|上だ|上で終え|真ん中|まんなか|中くらい|中ほど|中位|だめだ|だめで|だめ。|負けた|負けちゃ|下の方|最下位|一番(上|下|だ|よ|！)|いちばん(上|下|！)/;
 
-interface Cand { path: string; bag: Bag | undefined; key: string; w: number; x?: CharId; n?: number; match?: string; ng?: RegExp[] }
+interface Cand { path: string; bag: Bag | undefined; key: string; w: number; x?: CharId; n?: number; match?: string; ng?: RegExp[]; /** 頭から省く文の数（相手がもう知っている説明） */ skip?: number }
 
 const fits = (boxes: string[], ng: RegExp[]): boolean => !boxes.some((b) => ng.some((r) => r.test(b)));
 
@@ -123,7 +123,7 @@ function take(s: GameState, npc: NpcId, cands: Cand[], salt: string, dry: boolea
   const hit = rng.pick(all.filter((x) => x.c === kind));
   if (!dry) mem.used.push(hit.id);
   const [boxes, expr] = kind.bag![kind.key][hit.i];
-  return { key: `${kind.path}.${kind.key}`, lines: boxes.map((b) => [fill(s, npc, b, kind), expr]) };
+  return { key: `${kind.path}.${kind.key}`, lines: boxes.slice(kind.skip ?? 0).map((b) => [fill(s, npc, b, kind), expr]) };
 }
 
 function fill(s: GameState, npc: CharId, text: string, v: { x?: CharId; n?: number; match?: string }): string {
@@ -200,7 +200,10 @@ function abyssCands(s: GameState, npc: NpcId, w: Window): Cand[] {
   const gone = lm.prison.find((x) => x !== 'hero' && !s.actors[x]?.alive);
   if (lm.prison.includes(npc)) {
     const book = factMem(s).prison;
-    if (book?.day === lm.day) out.push({ path, bag, key: book.match, w: 4, ng });
+    // 1 文目は「どんな競技だったか」の説明（全員この形）。同じ奈落マッチに出ていた主人公には、説明を省いて感想だけ話す。
+    // 二人組の競技（q03）は、組んだ相手が主人公かもしれないので話さない（2026-12-25 通し：いっしょに出たロザリーが「数字の札で数を作る競技よ」と教えてきた）
+    const together = lm.prison.includes('hero');
+    if (book?.day === lm.day && !(together && book.match === 'q03')) out.push({ path, bag, key: book.match, w: 4, ng, skip: together ? 1 : 0 });
     const i = lm.prison.indexOf(npc), left = lm.prison.filter((x) => s.actors[x]?.alive);
     out.push({ path, bag, key: i === 0 ? 'win' : left.length >= 3 && left[left.length - 1] === npc ? 'edge' : 'ok', w: 3, ng });
     if (lm.prison.includes('hero')) out.push({ path, bag, key: 'heroWith', w: 3, ng });

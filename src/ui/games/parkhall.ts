@@ -266,7 +266,8 @@ export function parkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       api.say(tn('park.say.gripe', npc, { i: itemShort(a.it!) }), 'wary');
       await api.next?.();
       if (!talking()) return;
-      const k = await choose<1 | 2 | 3>(t('park.gripe.title', { name: nm(npc) }), '', [1, 2, 3].map((n) => ({ label: t(`park.gripe.${n}`), value: n as 1 | 2 | 3 })), { pauses: false });
+      const k = await choose<1 | 2 | 3 | null>(t('park.gripe.title', { name: nm(npc) }), '', [1, 2, 3].map((n) => ({ label: t(`park.gripe.${n}`), value: n as 1 | 2 | 3 })), { pauses: false, expire: null });
+      if (k === null) return; // 返さないうちに会場の時間が終わった
       if (send({ t: 'gripe', k })) api.say(tn(`park.say.g${k}`, npc), k === 3 ? 'smirk' : 'think');
       return;
     }

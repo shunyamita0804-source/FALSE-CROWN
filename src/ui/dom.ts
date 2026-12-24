@@ -109,6 +109,8 @@ export interface Layer {
   el: HTMLElement;
   /** B（キャンセル）で呼ばれる */
   onCancel?: () => void;
+  /** 「やめる」の無い窓が、競技の段が替わって切り上げになった時に呼ばれる（closeTalkLayers）。B では閉じない */
+  onExpire?: () => void;
   /** このレイヤーが開いている間、大会の時計と NPC を止める（手帳・ポーズ・強制説明など） */
   pausesClock: boolean;
   /** フィールド操作を奪う */
@@ -479,7 +481,7 @@ export function closablePanel(title: Child | null, body: Child, onclose: () => v
  * 選択肢。cancel と同じ値で「やめる」「閉じる」の選択肢は、並びに入れず右上の丸い × にする（2026-12-03 本人の指示）。
  * 文言が違っても閉じるだけの選択肢（受付の「用はない」など）は closeX: true で × にする。
  */
-export function choose<T>(title: string, text: Child, options: { label: string; value: T; kind?: 'primary' | 'secondary' | 'danger'; hint?: string; disabled?: boolean; icon?: Child }[], opts: { pauses?: boolean; cancel?: T; closeX?: boolean; cls?: string } = {}): Promise<T> {
+export function choose<T>(title: string, text: Child, options: { label: string; value: T; kind?: 'primary' | 'secondary' | 'danger'; hint?: string; disabled?: boolean; icon?: Child }[], opts: { pauses?: boolean; cancel?: T; /** 必ず選ばせる窓でも、競技の段が替わって切り上げになった時の答え */ expire?: T; closeX?: boolean; cls?: string } = {}): Promise<T> {
   return new Promise((resolve) => {
     let layer: Layer;
     const ready = tapGuard();
@@ -495,7 +497,7 @@ export function choose<T>(title: string, text: Child, options: { label: string; 
     const p = panel(title, [h('div', { class: 'text' }, text), shown.length ? h('div', { class: `choices${shown.length >= 4 ? ' many' : ''}` }, shown.map((o, i) => h('div', { class: 'choice-row' }, button(o.icon ? [o.icon, o.label] : o.label, () => tap(o.value), { kind: o.kind ?? 'secondary', autofocus: i === 0, disabled: o.disabled, cls: o.icon ? 'has-ic' : undefined }), o.hint ? h('span', { class: 'hint' }, o.hint) : null))) : null], { cls: `dialog choose-dlg${opts.cls ? ` ${opts.cls}` : ''}` });
     const el = h('div', { class: 'overlay' }, p);
     if (xi >= 0) withCloseX(el, p, options[xi].label, () => tap(opts.cancel as T));
-    layer = openLayer(el, { onCancel: opts.cancel !== undefined ? () => done(opts.cancel as T) : undefined, pausesClock: opts.pauses ?? true, name: 'choose' });
+    layer = openLayer(el, { onCancel: opts.cancel !== undefined ? () => done(opts.cancel as T) : undefined, onExpire: opts.expire !== undefined ? () => done(opts.expire as T) : undefined, pausesClock: opts.pauses ?? true, name: 'choose' });
   });
 }
 
