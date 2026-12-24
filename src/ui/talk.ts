@@ -13,7 +13,7 @@ import { announceUnlocks, friendMeter } from './friendui';
 import { answerQuestion, nextQuestion, skipQuestion } from '../core/chatq';
 import { clockMinutes } from '../core/clock';
 import { jumpVoiceTo, voiceReached } from './voiceParts';
-import { categoryForLine, lineClip, playHitokoto, playLineVoice, playVoice, setVoiceHero, stopVoice, voiceClip, type PlayOpts } from '../audio/voice';
+import { categoryForLine, hitokotoCandidates, lineClip, playHitokoto, playLineVoice, playVoice, setVoiceHero, stopVoice, voiceClip, type PlayOpts } from '../audio/voice';
 import { hkEmo, hkGreet, hkSlot } from '../npc/hitokotoTier';
 import { medalIssued, promiseRescue, promised } from '../core/rescue';
 import { G, eatMeal } from '../app/game';
@@ -67,7 +67,7 @@ import { BONDS, allianceOf, allianceVerdict, poachToHero, poachVerdict, dueText,
 import { allianceFx, pieceDialog, pieceFly } from './pieceflow';
 import { ARC, invitePieceValue } from '../core/allianceArc';
 import { greetLineSrc } from '../core/morning';
-import { closeLine, type CloseSlot } from '../npc/closegreet';
+import { closeLine, varyGreet, type CloseSlot } from '../npc/closegreet';
 import { greetFace } from '../npc/speech';
 import { beginPair, endPair, pairWith } from './pairtalk';
 import { createPairTopics, friendFloat, type PairItem } from './pairTopics';
@@ -307,8 +307,18 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     const closeSay = (slot: CloseSlot): boolean => {
       const cl = closeLine(s, npc, slot);
       if (!cl) return false;
-      text.textContent = cl.text;
       setBust(portrait, npc, greetFace(npc));
+      const nk = `againN:${s.day}:${npc}`;
+      const nth = slot === 'again' ? Number(s.flags[nk] ?? 0) : 0;
+      if (slot === 'again') s.flags[nk] = nth + 1;
+      // 同じ 1 文ばかりにならないよう、一言集の仲良し・恋人の段と替わりばんこに（録っていない人は字幕だけ）
+      if (!calling && !opts.event && getLang() === 'ja' && varyGreet(s, npc, slot, nth)) {
+        const ks = slot === 'again' ? hkSlot(s, npc, 'open') : hkGreet(s, npc);
+        if (hkFallback(ks)) return true;
+        const cands = hitokotoCandidates(npc, ks[0], s.hero.gender, false);
+        if (cands.length) { text.textContent = cands[(s.day + nth) % cands.length].text; stopVoice(); return true; }
+      }
+      text.textContent = cl.text;
       if (calling || playLineVoice(npc, cl.src, undefined, slot === 'exit' ? ANY : FORCE)) return true;
       const keys = slot === 'morning' || slot === 'hello' ? hkGreet(s, npc) : slot === 'again' ? hkSlot(s, npc, 'open') : slot === 'exit' ? hkSlot(s, npc, 'bye') : null;
       if (!hkFallback(keys, slot === 'exit' ? ANY : FORCE)) stopVoice();
@@ -461,6 +471,8 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         line('reject_price');
         return false;
       }
+      // 値が付かない話（買い取り 0 枚）は対案ではなく断り。前は「条件を出してきた：」の後が空のまま出て、合意するとただで教えることになっていた（2026-12-24）
+      if (!v.accept && v.counter && !v.counterText) v = { ...v, counter: undefined };
       if (!v.accept && v.counter) {
         line(sell ? 'info_counter' : 'counter', { x: v.counterText ?? '' });
         const next: Proposal = { ...cur, ...v.counter };

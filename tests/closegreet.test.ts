@@ -1,7 +1,7 @@
 /** 仲良し段のあいさつ（2026-12-03 本人の決定：友好度 40 で入り、30 を下回ったら戻る） */
 import { describe, expect, it } from 'vitest';
 import { CLOSE_TIER, addFriend, friendOf, initFriendship, isClose } from '../src/core/friendship';
-import { closeIds, closeLine } from '../src/npc/closegreet';
+import { closeIds, closeLine, varyGreet } from '../src/npc/closegreet';
 import data from '../src/data/greet_close.json';
 import { freshState } from './helpers';
 
@@ -31,5 +31,22 @@ describe('仲良し段のあいさつ', () => {
         expect(v.ja + v.en).not.toMatch(/[{}]/);
       }
     }
+  });
+
+  it('同じ一言が続かない：仲良しは 1 回おき・1 日おき、恋人はいつも一言集から（2026-12-24）', () => {
+    const s = freshState(1);
+    initFriendship(s);
+    const npc = 'npc_05_shiraishi';
+    s.friend![npc] = 60;
+    expect(isClose(s, npc)).toBe(true);
+    expect([0, 1, 2, 3].map((n) => varyGreet(s, npc, 'again', n))).toEqual([false, true, false, true]);
+    s.day = 3;
+    expect(varyGreet(s, npc, 'morning')).toBe(false);
+    s.day = 4;
+    expect(varyGreet(s, npc, 'morning')).toBe(true);
+    s.lover = { id: npc, missed: {}, solved: [], seen: [] };
+    s.day = 3;
+    expect(varyGreet(s, npc, 'again', 0)).toBe(true);
+    expect(varyGreet(s, npc, 'exit')).toBe(false);
   });
 });

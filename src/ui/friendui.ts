@@ -60,6 +60,8 @@ export function announceUnlocks(skip?: NpcId): void {
     for (const u of c.unlocked) {
       // 80：先に気持ちを伝えて「まだ待って」と言われている相手だけ
       if (u === 'lover' && !(loverTold(s, c.npc) && canAskLover(s, c.npc) && loverOpen(s, c.npc))) continue;
+      // 100：同じ会話の中でもう真同盟を結んだ相手には出さない
+      if (u === 'trueAlly' && isTrueAlly(s, c.npc)) continue;
       toast(t(`fr.unlock.${u}`, { name: shortName(s, c.npc) }), 'good', 3600);
       if (u === 'consult' && !loverTold(s, c.npc) && canAskLover(s, c.npc)) toast(t('fr.unlock.confess', { name: shortName(s, c.npc) }), 'good', 3600);
     }
