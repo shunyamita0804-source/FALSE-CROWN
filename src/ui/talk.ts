@@ -253,14 +253,15 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
      * 字幕を変えずに、その台詞に合う一言だけを頭に鳴らす（選び方は audio/hkFit.ts。合う声が無ければ鳴らさない。2026-12-24）。
      * opening＝相手から話し始めた台詞（「あのさ」などの切り出しを使ってよい）。返事の時は false
      */
-    const sayFit = (str: string, expr: string | undefined, opening: boolean): boolean =>
-      getLang() === 'ja' && !!playFit(npc, { text: sourceOf(str) ?? str, expr, first: opening, reply: !opening, toHero: true, tier: hkTier(s, npc), gender: s.hero.gender }, FORCE);
+    const sayFit = (str: string, expr: string | undefined, opening: boolean, reply = !opening): boolean =>
+      getLang() === 'ja' && !!playFit(npc, { text: sourceOf(str) ?? str, expr, first: opening, reply, toHero: true, tier: hkTier(s, npc), gender: s.hero.gender }, FORCE);
     /**
      * 会話を開いて最初に出す台詞の声（最初の一言は必ず声を出す）。台詞に合う一言 → その日初めてなら、ただのあいさつ（「こんばんは。」）
      * → 表情に合う中身の無い声。沈んだ・怒った台詞には、はしゃいだあいさつを重ねない。字幕は変えない（2026-12-24）
+     * calls＝相手が自分から切り出した台詞か。主人公が声を掛けて返ってきた一言（競技の会場など）は false にして、「あのね」「ねえ」を付けない
      */
-    const openVoice = (str: string, expr: string | undefined, greeted: boolean): void => {
-      if (getLang() !== 'ja' || sayFit(str, expr, true)) return;
+    const openVoice = (str: string, expr: string | undefined, greeted: boolean, calls = true): void => {
+      if (getLang() !== 'ja' || sayFit(str, expr, calls, false)) return;
       const of = (pres: string[], tagOnly: boolean) => pres.flatMap((k) => hitokotoCandidates(npc, k, s.hero.gender, true, tagOnly));
       const keys = openingFallback(str, expr, greeted, of(hkGreet(s, npc), false), of(hkEmo(expr), true), of(['emo_think'], true));
       if (keys.length) playHitokoto(npc, [keys[Math.floor(Math.random() * keys.length)]], s.hero.gender, undefined, FORCE);
@@ -288,7 +289,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       // 自己紹介イベントが済んだ（聞いた・飛ばした・途中から始めた）後は、自己紹介の声を鳴らさない（2026-12-01 本人の指摘）
       // 競技の会場でも鳴らさない（同じ日、ハイストの会場でココの挨拶が自己紹介の声になった）
       const firstMeet = key === 'greeting' && !opts.event && !inMatch && !s.flags.introDone && !s.flags[`introHeard_${npc}`] && !s.flags[`voice_intro_${npc}`];
-      if (firstMeet && playVoice(npc, 'introduction')) s.flags[`voice_intro_${npc}`] = true;
+      if (firstMeet && playVoice(npc, 'introduction')) { s.flags[`voice_intro_${npc}`] = true; if (getLang() === 'ja') text.textContent = voiceClip(npc, 'introduction')?.text ?? shown; }
       // その文の声が録ってあれば、それを鳴らす（2 回目のあいさつ・別れ際など。2026-12-03）
       else if (getLang() === 'ja' && lineClip(npc, shown, true)) { if (!playLineVoice(npc, shown, undefined, { ...vo, any: true })) stopVoice(); }
       else if (hkOpen(key)) { /* 一言集のあいさつ・第一声（字幕もその一言にそろえる） */ }
@@ -1532,7 +1533,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       // 出来事の後の最初の一言：あいさつの代わりに 1 文だけ。あとは普通に戻る（2026-12-23 本人。core/afterline.ts）
       const af = !hg && !inMatch && !strat && !opts.spoke && !opts.afterEvent && !opts.event?.proposal ? takeAfter(s, npc) : null;
       if (af) sayAfter(af);
-      else if (hg) { void raw(own(hg.text), hg.expr ?? 'normal'); openVoice(hg.text, hg.expr, true); }
+      else if (hg) { void raw(own(hg.text), hg.expr ?? 'normal'); openVoice(hg.text, hg.expr, true, false); }
       else {
         // 朝、その日に初めて話しかけた時は朝のあいさつ（core/morning.ts）
         const wary = r0.wary > 60 || r0.hostility > 40;
@@ -1550,7 +1551,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
           // 職業を踏まえた一言は録音が無い：あいさつの一言（時間帯と段に合う声）を鳴らすが、字幕は職業の一言の1行だけ（2026-12-17 本人
           //「どうもとかはなくして、下の一文だけ。どうもって言うんだけど、下の1行が出てる方が良い」。12-12 の #409 から上にあいさつの行が出ていた）
           // その一言に合う声があれば、そちらを先に（2026-12-24）
-          if (getLang() === 'ja' && !opts.event) { if (wary) playHitokoto(npc, ['greet_wary'], s.hero.gender, undefined, FORCE); else openVoice(jf.text, jf.e, false); }
+          if (getLang() === 'ja' && !opts.event) openVoice(jf.text, jf.e, wary, !wary);
           for (const [x, e] of im?.lines ?? []) follow(x, e);
         }
         // インサイトで主人公との間に起きた事は、あいさつを挟まずにその話から

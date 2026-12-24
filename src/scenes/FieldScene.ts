@@ -2991,6 +2991,8 @@ export class FieldScene extends Phaser.Scene {
     for (const d of room.doors) {
       if (doorDir(d) === hero.pos.dir && doorApproach(room, d).some((t) => t.x === hero.pos.x && t.y === hero.pos.y)) return { kind: 'door', door: d };
     }
+    // 会場が決める「席に着く」（卓のまわりのどこからでも。話せる相手がいない時だけ）
+    if (G.hall?.hooks.seatAct?.()) return { kind: 'hallAct' };
     // 椅子に座る、立つ、房の寝台で休む
     const na = nearbyAction(s);
     if (na) return na.kind === 'sit' ? { kind: 'sit', seat: na.seat } : { kind: na.kind };
