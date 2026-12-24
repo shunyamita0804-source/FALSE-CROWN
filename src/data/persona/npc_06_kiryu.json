@@ -2163,6 +2163,12 @@
   "talk.pubRich": [
    "メダルのトップは{nameS}だな。{n}枚。"
   ],
+  "talk.pubRichHero": [
+   "トップはお前だろ。{n}枚。……見せびらかしに来たのか？"
+  ],
+  "talk.selfAllySay": [
+   "俺、{others}と組んでんだ。言いふらすなよ。"
+  ],
   "talk.pubRichMe": [
    "トップは俺。{n}枚。……ドヤっていい？"
   ]

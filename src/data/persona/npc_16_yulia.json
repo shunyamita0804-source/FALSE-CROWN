@@ -2175,6 +2175,12 @@
   "talk.pubRich": [
    "いちばんは{nameS}。{n}枚。"
   ],
+  "talk.pubRichHero": [
+   "いちばんは、あなた。{n}枚。……知ってるよね。"
+  ],
+  "talk.selfAllySay": [
+   "私、{others}と組んでる。……隠すのは、苦手。"
+  ],
   "talk.pubRichMe": [
    "いちばんは、私。{n}枚。……内緒にしてもすぐ分かるし。"
   ]

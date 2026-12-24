@@ -2176,6 +2176,12 @@
   "talk.pubRich": [
    "一番持ってんのは{nameS}だ。{n}枚。……面白くねえ。"
   ],
+  "talk.pubRichHero": [
+   "一番持ってんのはお前だろ。{n}枚。……面白くねえ。"
+  ],
+  "talk.selfAllySay": [
+   "俺は{others}と組んでる。文句あんのか。"
+  ],
   "talk.pubRichMe": [
    "一番は俺だ。{n}枚。文句あるか。"
   ]

@@ -2161,6 +2161,12 @@
   "talk.pubRich": [
    "今のトップは{nameS}だ！ {n}枚だってよ。"
   ],
+  "talk.pubRichHero": [
+   "今のトップはお前だぞ！ {n}枚だってよ。"
+  ],
+  "talk.selfAllySay": [
+   "俺、{others}と組んでるんだ。黙ってるのも変だろ？"
+  ],
   "talk.pubRichMe": [
    "今のトップは俺だぜ！ {n}枚！"
   ]

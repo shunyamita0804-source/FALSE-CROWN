@@ -2139,6 +2139,12 @@
   "talk.pubRich": [
    "今の首位は{nameS}だ。{n}枚。"
   ],
+  "talk.pubRichHero": [
+   "今の首位はお前だ。{n}枚。……サービス問題か？"
+  ],
+  "talk.selfAllySay": [
+   "俺は、{others}と組んでいる。……これは出題じゃない、ただの事実だ。"
+  ],
   "talk.pubRichMe": [
    "今の首位は俺だ。{n}枚。追いかけてこい。"
   ]

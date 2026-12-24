@@ -2152,6 +2152,12 @@
   "talk.pubRich": [
    "えっとね、いちばん持ってるのは{nameS}だよ。{n}枚！"
   ],
+  "talk.pubRichHero": [
+   "えっとね、いちばんはあなただよ。{n}枚！ すごいなあ。"
+  ],
+  "talk.selfAllySay": [
+   "私ね、{others}と組んでるの。内緒にしてね。"
+  ],
   "talk.pubRichMe": [
    "ふふ、いちばんは私なの。{n}枚もあるよ！"
   ]

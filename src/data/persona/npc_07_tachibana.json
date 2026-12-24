@@ -2146,6 +2146,12 @@
   "talk.pubRich": [
    "今のメダル長者は{nameS}だね。{n}枚だって。"
   ],
+  "talk.pubRichHero": [
+   "今のメダル長者？ あんたでしょ。{n}枚も持ってさ。"
+  ],
+  "talk.selfAllySay": [
+   "俺さ、{others}と組んでるんだよね。ここだけの話。"
+  ],
   "talk.pubRichMe": [
    "今の一番は、なんと俺。{n}枚！ ……おごらないよ？"
   ]

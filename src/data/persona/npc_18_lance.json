@@ -2162,6 +2162,12 @@
   "talk.pubRich": [
    "いちばん持ってるのは{nameS}だよ〜。{n}枚。"
   ],
+  "talk.pubRichHero": [
+   "いちばん持ってるのはキミだよ〜。{n}枚。今度おごってよ。"
+  ],
+  "talk.selfAllySay": [
+   "俺ね、{others}と組んでるんだ〜。びっくりした？"
+  ],
   "talk.pubRichMe": [
    "いちばんは俺〜。{n}枚。……モテるでしょ、メダルにも。"
   ]

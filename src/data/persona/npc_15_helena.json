@@ -2165,6 +2165,12 @@
   "talk.pubRich": [
    "最多は{nameS}、{n}枚。数えたから確かよ。"
   ],
+  "talk.pubRichHero": [
+   "最多はあなた、{n}枚。自分で数えた方が確かよ。"
+  ],
+  "talk.selfAllySay": [
+   "私は{others}と組んでいるわ。調べれば分かることよ。"
+  ],
   "talk.pubRichMe": [
    "最多は私。{n}枚よ。……管理の問題ね。"
   ]

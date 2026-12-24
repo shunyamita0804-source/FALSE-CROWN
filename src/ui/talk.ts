@@ -39,10 +39,11 @@ import { Sound, type BgmId } from '../audio/audio';
 import { buildCtx, engineOf } from '../core/runner';
 import { activeDeals, adjustRel, allied, pledged, aliveIds, learn, log, markTell, nameOf, rel, rngOf, shortName, noTeam, transfer } from '../core/state';
 import type { Deal, GameState, Info, MatchSlot, PlanTerm } from '../core/types';
-import { NPC_BY_ID, PROFILES, fillNames, type CharId, type NpcId } from '../data/characters';
+import { NPC_BY_ID, PROFILES, fillNames, twinOf, type CharId, type NpcId } from '../data/characters';
 import { CONFIG, FINAL_DAY } from '../data/config';
 import { getLang, t } from '../i18n/i18n';
 import { tn } from '../npc/speech';
+import { inOwnWords } from '../npc/ownWords';
 import { measureParts, unquote } from './lineSeq';
 import type { BrainEvent } from '../npc/brain';
 import { say, type LineKey } from '../npc/lines';
@@ -532,7 +533,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       if (!d) return line('reject_price');
       if (pick.price) Sound.se('coins');
       const conf = A.knows[pick.i.id]?.conf ?? 0.5;
-      raw(`${conf < 0.7 ? say(s, npc, 'info_uncertain', { name: me }) + '\n' : ''}「${pick.i.text}」`, 'think');
+      raw(`${conf < 0.7 ? say(s, npc, 'info_uncertain', { name: me }) + '\n' : ''}「${inOwnWords(s, npc, pick.i)}」`, 'think');
       refreshInfo();
     };
 
@@ -653,7 +654,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       const parts: string[] = [];
       if (last?.mainRanking?.length) parts.push(t('talk.pubRank', { day: last.day, name: shortName(s, last.mainRanking[0]) }));
       if (last?.eliminated?.length) parts.push(t('talk.pubOut', { day: last.day, name: shortName(s, last.eliminated[0]) }));
-      raw([rich === npc ? tn('talk.pubRichMe', npc, { n }) : tn('talk.pubRich', npc, { name: rich === 'hero' ? me : shortName(s, rich), n }), ...(parts.length ? [t('talk.pubHint', { list: parts.join('') })] : [])].join('\n'));
+      raw([rich === npc ? tn('talk.pubRichMe', npc, { n }) : rich === 'hero' ? tn('talk.pubRichHero', npc, { name: me, n }) : tn('talk.pubRich', npc, { name: shortName(s, rich), n }), ...(parts.length ? [t('talk.pubHint', { list: parts.join('') })] : [])].join('\n'));
     };
 
     /** 他者の動向（私的な場所だけ）：相手が実際に知っていることだけを聞ける。
@@ -674,7 +675,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         const ans = aboutTarget(s, npc, 'hero', target, rngOf(s));
         if (ans.kind === 'refuse') return line('trust_low');
         // 直前まで一緒にいた人のことを「何も知らない」とは言わない（2026-12-23 本人の指摘。その人の口調で答える）
-        if (ans.kind === 'none') raw(tn(justWith(target) ? 'pt.about.just' : 'pt.about.none', npc, { x: shortName(s, target) }), justWith(target) ? 'normal' : 'think');
+        if (ans.kind === 'none') raw(tn(justWith(target) ? 'pt.about.just' : twinOf(npc) === target ? 'pt.about.twin' : 'pt.about.none', npc, { x: shortName(s, target) }), justWith(target) ? 'normal' : 'think');
         else if (ans.kind === 'secret') raw(tn('pt.about.secret', npc, { x: shortName(s, target) }), 'think');
         else {
           if (ans.kind === 'price') {
@@ -688,7 +689,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
             if (ans.kind === 'price') markTell(s, npc, 'hero', i.id, { paid: true });
           }
           // 「一緒にいた」ことを隠す嘘（core/lies.ts の denyAbout）は、手帳の文でなく、その人の口調で言う
-          const said = ans.infos.map((i) => (i.tags.includes('denial') ? tn('lie.denySay', npc, { name: shortName(s, target) }) : `「${i.text}」`)).join('\n');
+          const said = ans.infos.map((i) => (i.tags.includes('denial') ? tn('lie.denySay', npc, { name: shortName(s, target) }) : `「${inOwnWords(s, npc, i)}」`)).join('\n');
           void raw(said, 'think');
           // 答えは人を選ぶ画面の上にまとめて出す（箱の台詞は 1 文ずつ）
           last = { who: target, text: said };
@@ -1122,7 +1123,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       const out = share.map((i) => {
         const conf = Math.min(0.9, (A.knows[i.id]?.conf ?? 0.6) * 0.95);
         absorb(s, 'hero', i.id, npc, conf);
-        return `「${i.text}」（${t(conf >= 0.8 ? 'ally.sure' : conf >= 0.55 ? 'ally.maybe' : 'ally.rumor')}）`;
+        return `「${inOwnWords(s, npc, i)}」（${t(conf >= 0.8 ? 'ally.sure' : conf >= 0.55 ? 'ally.maybe' : 'ally.rumor')}）`;
       });
       raw(out.join('\n'), 'think');
     };
@@ -1419,8 +1420,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
           Sound.se(p.payNow ? 'coins' : 'confirm');
           // 自分のいる同盟を教える時は、自分のことを名前で呼ばない（2026-12-21 通しの確認：ココが「ココ・ダニーは同盟を組んでいる。」と言っていた）
           const sold = p.kind === 'info_sell' && p.infoId ? s.infos[p.infoId] : null;
-          if (sold && sold.tags?.includes('alliance') && sold.about?.includes(npc)) raw(t('talk.selfAlly', { name: def.short, others: sold.about.filter((x) => x !== npc).map((x) => shortName(s, x)).join('・') }), 'think');
-          else if (sold) raw(`「${sold.text}」`, 'think');
+          if (sold) raw(`「${inOwnWords(s, npc, sold)}」`, 'think');
           else if (p.kind === 'pledge' && activeDeals(s, 'hero', npc).some((d) => d.kind === 'pledge' && d.note === PAIR_PLEDGE)) raw(pairLine(s, s.day, npc, 'yes'), 'normal');
           else line(p.kind === 'loan' ? 'loan_thanks' : p.kind === 'pledge' ? 'pledge_ok' : 'offer_taken');
           refreshInfo();

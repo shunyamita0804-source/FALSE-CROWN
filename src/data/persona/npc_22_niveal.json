@@ -2139,6 +2139,12 @@
   "talk.pubRich": [
    "一番は{nameS}ですって。{n}枚。"
   ],
+  "talk.pubRichHero": [
+   "一番はあなたですって。{n}枚。ねえ、自慢しに来たの？"
+  ],
+  "talk.selfAllySay": [
+   "私ね、{others}と組んでるの。ふふっ、驚いた？"
+  ],
   "talk.pubRichMe": [
    "一番は私よ。{n}枚。……お姉様より多いの。言わないでね？"
   ]

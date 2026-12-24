@@ -571,7 +571,7 @@ async function reactions(s: GameState, rows: ReturnType<typeof rankingFor>): Pro
   // 決勝の朝（2 人）は「上の方」「下の方」が合わない。相手とは番組のあとに話す（app/lateNights.ts の dawn）
   if (topId && n > 2) { const a = attitudeOf(topId); out.push({ s: topId, t: pickOf(s, D.react.byNpc?.[topId as NpcId]?.top ?? D.react.top[a], `rt:${s.day}:${topId}`), e: TOP[a] }); }
   if (lowId && n > 2) { const a = attitudeOf(lowId); out.push({ s: lowId, t: pickOf(s, D.react.byNpc?.[lowId as NpcId]?.low ?? D.react.low[a], `rl:${s.day}:${lowId}`), e: LOW[a] }); }
-  out.push({ s: 'narrator', t: n === 2 ? D.react.heroFinal[heroBand(rows) === 'top' ? 'top' : 'low'] : D.react.hero[heroBand(rows)] });
+  out.push({ s: 'narrator', t: n === 2 ? D.react.heroFinal[heroBand(rows) === 'top' ? 'top' : 'low'] : D.react.hero[heroBand(rows)][s.day % 3] });
   busy = true;
   G.heroBusy = true;
   try { await G.ui.playStory(toStory(out)); } finally { busy = false; G.heroBusy = false; }

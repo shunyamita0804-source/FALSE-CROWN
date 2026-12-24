@@ -404,10 +404,11 @@ export function pickTopic(s: GameState, npc: NpcId, dry = false): ChatPick | nul
   // 4) 去った人（昨日の脱落者。好きだった人なら別の言い方）
   const gone = s.history.find((h) => h.day === s.day - 1)?.eliminated.find((g) => g !== 'hero' && g !== npc);
   if (gone && !day1Morning && fresh('d:gone') && !m.used.includes(`${npc}:gone:${gone}`)) {
-    const liked = rel(s, npc, gone).like >= 35;
+    const liked = rel(s, npc, gone).like >= 35, said = `${npc}:goneSay:${liked}`;
     const tp = ofKind('gone').find((x) => x.when?.like === (liked ? 'like' : 'wary')) ?? ofKind('gone')[0];
-    if (tp) {
-      if (!dry) m.used.push(`${npc}:gone:${gone}`);
+    // 言い方は人ごとに 1 つずつなので、同じ大会で同じ文をくり返さない（2026-12-24 ロザリーが二日続けて同じ感想を言っていた）
+    if (tp && !m.used.includes(said)) {
+      if (!dry) m.used.push(`${npc}:gone:${gone}`, said);
       return out(tp, 'd:gone', { gone: shortName(s, gone) });
     }
   }

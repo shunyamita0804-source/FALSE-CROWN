@@ -2176,6 +2176,12 @@
   "talk.pubRich": [
    "いちばんは{nameS}だよ。{n}枚！"
   ],
+  "talk.pubRichHero": [
+   "いちばんはキミだよ。{n}枚！ いいな〜。"
+  ],
+  "talk.selfAllySay": [
+   "モニカね、{others}と組んでるんだ。ひみつだよ？"
+  ],
   "talk.pubRichMe": [
    "いちばん、モニカなの！ {n}枚！ すごい？"
   ]
