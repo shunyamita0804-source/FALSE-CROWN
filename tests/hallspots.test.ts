@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { aliveIds } from '../src/core/state';
 import { NPC_BY_ID, type NpcId } from '../src/data/characters';
-import { chatLines, chatMoment, fakeWhisper, sayLines, whisper } from '../src/npc/chatter';
+import { chatLines, chatMoment, fakeWhisper, newChatMemo, sayLines, whisper } from '../src/npc/chatter';
 import { hallMingle } from '../src/npc/hallmingle';
 import { Rng } from '../src/core/rng';
 import { furnitureOf, hallLoungeOn, seatsOf, setMatchFurniture } from '../src/world/furniture';
@@ -179,6 +179,33 @@ describe('ホールの立ち話', () => {
         expect(l.b).not.toMatch(/^chat\./);
         expect(l.a + l.b).not.toMatch(/何(を)?や(る|らされる)/);
       }
+    }
+  });
+
+  it('休憩の立ち話は、直近 3 回に出た話題を避け、別のチームの人とも 5 つ以上の話題で話す（12-24 話題の偏り）', () => {
+    const s = freshState(1);
+    s.phase = 'main';
+    s.match = { id: 'cin' } as typeof s.match;
+    const ids = aliveIds(s).filter((x) => x !== 'hero');
+    const teamOf = (x: string) => 'ABC'[ids.indexOf(x as (typeof ids)[number]) % 3];
+    for (const start of [false, true]) {
+      const memo = newChatMemo();
+      const r = Rng.derive(3, `memo${start}`);
+      const seen: string[] = [];
+      const other = new Set<string>();
+      for (let i = 0; i < 60; i++) {
+        const a = r.pick(ids);
+        const b = r.pick(ids.filter((x) => x !== a));
+        const l = chatLines(s, a, b, r, { a: teamOf(a), b: teamOf(b), start }, memo);
+        expect(l.a).not.toMatch(/^chat\.|\{/);
+        expect(l.b).not.toMatch(/^chat\.|\{/);
+        // 始まる前に「さっきの問題」や順位の話はしない
+        if (start) expect(['teamStart', 'otherStart', 'rulesFit', 'rulesGot', 'about']).toContain(l.topic);
+        expect(seen.slice(start ? -1 : -3), `${i}`).not.toContain(l.topic);
+        seen.push(l.topic);
+        if (teamOf(a) !== teamOf(b)) other.add(l.topic);
+      }
+      if (!start) expect(other.size).toBeGreaterThanOrEqual(5);
     }
   });
 

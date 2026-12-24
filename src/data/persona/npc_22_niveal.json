@@ -2157,6 +2157,42 @@
   ],
   "talk.pubRichMe": [
    "一番は私よ。{n}枚。……お姉様より多いの。言わないでね？"
+  ],
+  "chat.brkQuiz.q": [
+   "ねえ、お題って考えるの楽しくない？"
+  ],
+  "chat.brkQuiz.warm": [
+   "楽しいわ！ 外れても、笑えるもの"
+  ],
+  "chat.brkQuiz.cold": [
+   "ふうん。あなたはそうなのね"
+  ],
+  "chat.brkTired.q": [
+   "疲れた？ 私はまだ平気よ"
+  ],
+  "chat.brkTired.warm": [
+   "ほんのちょっと。甘い物があれば直るわ"
+  ],
+  "chat.brkTired.cold": [
+   "平気よ。子ども扱いしないで"
+  ],
+  "chat.brkRank.q": [
+   "ねえ、順位見た？"
+  ],
+  "chat.brkRank.warm": [
+   "見たわ！ どきどきするわね"
+  ],
+  "chat.brkRank.cold": [
+   "教えてあげないわ"
+  ],
+  "chat.brkNext.q": [
+   "次のお題、当てっこしない？"
+  ],
+  "chat.brkNext.warm": [
+   "お菓子がいいわ！ ぜったいお菓子！"
+  ],
+  "chat.brkNext.cold": [
+   "教えない。当たったら困るもの"
   ]
  }
 }
