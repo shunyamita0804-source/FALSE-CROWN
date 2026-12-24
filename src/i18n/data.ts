@@ -43,7 +43,7 @@ function filledLine(ja: string): string | undefined {
     shape.re ??= new RegExp(`^${shape.ja.split(HOLE).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)')}$`, 's');
     const m = shape.re.exec(ja);
     // 決まった文字がいちばん多い（埋めた所がいちばん短い）原文を選ぶ
-    if (m && (!best || m.slice(1).join('').length < best.m.slice(1).join('').length)) best = { shape, m };
+    if (m && fits(shape, m) && (!best || m.slice(1).join('').length < best.m.slice(1).join('').length)) best = { shape, m };
   }
   let out: string | undefined;
   if (best) {
@@ -54,12 +54,28 @@ function filledLine(ja: string): string | undefined {
   memo.set(ja, out);
   return out;
 }
+// 「{a}と{b}」のように決まった文字が少ない原文は、ただ「と」が入っているだけの文にも合ってしまう。
+// 埋めた所が文の途中で切れている時（。や！を含む）と、訳せない日本語の時は合ったことにしない
+function fits(shape: Shape, m: RegExpExecArray): boolean {
+  const lit = shape.ja.replace(/\{[^{}]+\}/g, '').length, vals = m.slice(1);
+  if (lit < 8 && vals.some((v) => /[。！？…、]/.test(v))) return false;
+  return lit >= 4 || vals.every((v) => !JP.test(v) || lineOf(v) !== undefined);
+}
 const filledValue = (x: string): string => (JP.test(x) ? lineOf(x) ?? x : x);
 export function lineText(ja: string): string {
   const out = lineIf(ja);
   const miss = (globalThis as { __fcMiss?: Set<string> }).__fcMiss;
   if (miss && out === undefined) miss.add(`line:${ja}`);
   return out ?? ja;
+}
+/**
+ * プログラムの中で `「${名前}」` のように足している全角の印を、英語の時だけ半角へ直す（画面へ文字を入れる dom.ts が通す）。
+ * まだ訳していない日本語が残る文は触らない
+ */
+export function plainMarks(text: string): string {
+  if (getLang() === 'ja' || !/[「」『』（）、。：！？　]/.test(text) || JP.test(text)) return text;
+  return text.replace(/[「」]/g, '"').replace(/[『』]/g, "'").replace(/ ?（/g, ' (').replace(/）/g, ')').replace(/、 ?/g, ', ').replace(/。 ?/g, '. ')
+    .replace(/： ?/g, ': ').replace(/！/g, '!').replace(/？(?=.)/g, '?').replace(/　/g, ' ');
 }
 /** 順位の言い方（英語の文の中の {rank}）。1st・2nd・3rd・4th・11th */
 export const rankWord = (n: number): string => (getLang() === 'ja' ? String(n) : `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`);

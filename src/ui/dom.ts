@@ -6,6 +6,7 @@
  */
 import { notePick } from '../audio/turn';
 import { fitPageToScreen, onTypingEnd, portraitHold, typingNow } from '../display/viewport';
+import { plainMarks } from '../i18n/data';
 import { t } from '../i18n/i18n';
 import { LOADING_DELAY, fieldReady, hideLoading, holdBlack, isLoaded, isOpaqueScreen, loadImages, loadingIndicator, nextFrame, pendingScreens, showLoading, urlsIn } from './loading';
 import './closex.css';
@@ -40,7 +41,7 @@ export function append(el: Node, children: Child): void {
     return;
   }
   // 文字列は必ずテキストノードとして挿入する（プレイヤー名などのエスケープ）
-  el.appendChild(children instanceof Node ? children : document.createTextNode(String(children)));
+  el.appendChild(children instanceof Node ? children : document.createTextNode(plainMarks(String(children))));
 }
 
 export function clear(el: Element): void {
@@ -53,7 +54,7 @@ export function clear(el: Element): void {
  */
 export function setRichText(el: Element, text: string): void {
   clear(el);
-  const parts = text.split(/\[\[|\]\]/);
+  const parts = plainMarks(text).split(/\[\[|\]\]/);
   parts.forEach((p, i) => { if (p) el.append(i % 2 ? h('em', { class: 'hl' }, p) : p); });
 }
 

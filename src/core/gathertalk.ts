@@ -8,8 +8,7 @@
  */
 import { heroAlt } from '../npc/heroAlt';
 import data from '../data/gather_talk.json';
-import dataEn from '../locales/en/data/gather_talk.json';
-import { getLang } from '../i18n/i18n';
+import { lineText } from '../i18n/data';
 import type { CharId, NpcId } from '../data/characters';
 import { NPC_BY_ID } from '../data/characters';
 import type { GameState } from './types';
@@ -21,7 +20,6 @@ export type GatherMood = 'nervous' | 'confident' | 'observe' | 'joke' | 'lastGoo
 /** here：会場にもう着いている時の言い換え（「行こう」「急ごう」「会場で」を言わない。2026-12-05 本人の実機） */
 type Table = Partial<Record<GatherMood, string[]>> & { here?: Partial<Record<GatherMood, string[]>> };
 const T = data as unknown as Record<string, Table>;
-const TR: Partial<Record<string, Record<string, Table>>> = { en: dataEn as unknown as Record<string, Table> };
 
 /** 前の競技（メインか奈落で、いちばん新しいもの）での公開の順位。上位 1/3 なら good、下位 1/3 なら bad */
 export function lastResult(state: GameState, who: CharId): 'good' | 'bad' | null {
@@ -61,14 +59,13 @@ export function gatherMood(state: GameState, g: Pick<GatherState, 'kind' | 'talk
 
 /**
  * 一言を選ぶ（{name} は主人公の呼び名）。here：もう会場に着いている（主人公が会場にいる）時は、歩きながらの言い方をしない文を選ぶ。
- * その人の here に無い気分は、ふだんの文（場所によらない文）。英語は人ごとの here が無いので、共通の here を使う
+ * その人の here に無い気分は、ふだんの文（場所によらない文）。訳は lineText が引く
  */
 export function gatherLine(state: GameState, npc: NpcId, mood: GatherMood, heroName: string, here = false): string {
-  const tr = getLang() === 'ja' ? null : TR[getLang()];
-  const atVenue = here ? (tr ? tr[npc]?.here?.[mood] ?? tr.default?.here?.[mood] : T[npc]?.here?.[mood] ?? (T[npc] ? undefined : T.default.here?.[mood])) : undefined;
-  const lines = atVenue ?? tr?.[npc]?.[mood] ?? tr?.default?.[mood] ?? T[npc]?.[mood] ?? T.default[mood] ?? T.default.again ?? [''];
+  const atVenue = here ? T[npc]?.here?.[mood] ?? (T[npc] ? undefined : T.default.here?.[mood]) : undefined;
+  const lines = atVenue ?? T[npc]?.[mood] ?? T.default[mood] ?? T.default.again ?? [''];
   const i = hashString(`${state.seed}:${state.day}:${npc}:${mood}:line`) % lines.length;
-  return heroAlt(lines[i]).replace(/\{name\}/g, heroName);
+  return lineText(heroAlt(lines[i])).replace(/\{name\}/g, heroName);
 }
 
 /**

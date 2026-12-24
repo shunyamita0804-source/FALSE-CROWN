@@ -28,7 +28,7 @@ import { fitCameraToReference, type LogicalView } from '../display/viewport';
 import { getLang, t } from '../i18n/i18n';
 import { fixCalls, heroHonor } from '../npc/lineCtx';
 import { sourceOf } from '../audio/voice';
-import { dataText } from '../i18n/data';
+import { dataText, plainMarks } from '../i18n/data';
 import { Input } from '../input/InputState';
 import { anyModal, fading, layerNames } from '../ui/dom';
 import { ROOMS, isPendingLock, doorApproach, inspectsOf, inspectMark, doorDir, propVisible, type DoorDef, type InspectDef, type RoomDef } from '../world/maps';
@@ -2279,7 +2279,7 @@ export class FieldScene extends Phaser.Scene {
         } else v.over?.setVisible(false);
         v.shadow.setVisible(false);
         v.label.setPosition(seat.hip[0], seat.hip[1] - (SEAT_HIP_Y - 8) * CHAR_SCALE * bk).setDepth(8700);
-        if (a.bubble && a.bubble.until > s.simTime && (a.bubble.from ?? 0) <= s.simTime) v.bubble.setText(bubbleNow(calledRight(a.id, a.bubble), s.simTime)).setPosition(seat.hip[0], seat.hip[1] - (SEAT_HIP_Y + 4) * CHAR_SCALE * bk - 10).setDepth(8701).setVisible(true);
+        if (a.bubble && a.bubble.until > s.simTime && (a.bubble.from ?? 0) <= s.simTime) v.bubble.setText(plainMarks(bubbleNow(calledRight(a.id, a.bubble), s.simTime))).setPosition(seat.hip[0], seat.hip[1] - (SEAT_HIP_Y + 4) * CHAR_SCALE * bk - 10).setDepth(8701).setVisible(true);
         else v.bubble.setVisible(false);
         v.lastX = NaN;
         continue;
@@ -2368,7 +2368,7 @@ export class FieldScene extends Phaser.Scene {
       const want = a.id === 'hero' ? '' : arrivalName(a.id) ?? NPC_BY_ID[a.id as NpcId].short;
       if (v.label.text !== want) v.label.setText(want);
       v.label.setPosition(px, py - CHAR_H * CHAR_SCALE * bk + 14).setDepth(8700).setVisible(!pose?.inside);
-      if (a.bubble && a.bubble.until > s.simTime && (a.bubble.from ?? 0) <= s.simTime && (!pose?.inside || a.bubble.door)) v.bubble.setText(bubbleNow(calledRight(a.id, a.bubble), s.simTime)).setPosition(px, py - CHAR_H * CHAR_SCALE * bk - 10).setDepth(8701).setVisible(true);
+      if (a.bubble && a.bubble.until > s.simTime && (a.bubble.from ?? 0) <= s.simTime && (!pose?.inside || a.bubble.door)) v.bubble.setText(plainMarks(bubbleNow(calledRight(a.id, a.bubble), s.simTime))).setPosition(px, py - CHAR_H * CHAR_SCALE * bk - 10).setDepth(8701).setVisible(true);
       else v.bubble.setVisible(false);
     }
     for (const [id, v] of this.actors) {

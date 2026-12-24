@@ -5694,5 +5694,6 @@
   "ペンネーム「{pen}」さん、{tag}の方から。": "From \"{pen},\" {tag}.",
   "さあ、お待ちかねの人気ランキングは……CMのあと！": "Now, the popularity ranking you've been waiting for... after the break!",
   "おかえりなさい！": "Welcome back!",
-  "このあと 人気ランキング発表！": "Up next: the popularity ranking!"
+  "このあと 人気ランキング発表！": "Up next: the popularity ranking!",
+  "去った人の中から{a}さんを選んだの、いちばん長く話した相手だからだと思う。残った人より先に、思い出す顔がある。": "I think they chose {a} because that's who they talked with longest. There's a face that comes to mind before those who are left."
 }

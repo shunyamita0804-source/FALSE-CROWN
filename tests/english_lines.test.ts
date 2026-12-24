@@ -4,7 +4,7 @@
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { LINES } from '../src/i18n/en';
-import { hasLine, lineIf, lineText } from '../src/i18n/data';
+import { hasLine, lineIf, lineText, plainMarks } from '../src/i18n/data';
 import { getLang, setLang } from '../src/i18n/i18n';
 import { fillNames } from '../src/data/characters';
 import { tn, ME, YOU } from '../src/npc/speech';
@@ -44,6 +44,17 @@ describe('英語で引く', () => {
     await setLang('en');
     expect(lineText('今日の奈落組がいちばん警戒しているのは……アレックス、あなただよ。')).toBe('The one the Abyss group is most wary of today is... you, アレックス.');
     expect(fillNames('{short:npc_16_yulia}は「平気」と言って笑ってみせた。')).toBe('Yulia smiled and said, "I\'m fine."');
+  });
+  it('決まった文字の少ない原文（「{a}と{b}」など）は、たまたま「と」が入った文には合わない', async () => {
+    await setLang('en');
+    expect(lineIf('……分け方で揉めないといいですね')).toBeUndefined();
+    expect(lineIf('Curry and riceだと14文字なんだよね。')).toBeUndefined();
+  });
+  it('プログラムで足した全角の印は、英語の時だけ半角になる。日本語の残る文は触らない', async () => {
+    expect(plainMarks('「あ」（い）')).toBe('「あ」（い）');
+    await setLang('en');
+    expect(plainMarks('Hmm, 「Lots of books」 alone（2）')).toBe('Hmm, "Lots of books" alone (2)');
+    expect(plainMarks('「あ」（い）')).toBe('「あ」（い）');
   });
   it('呼び方と一人称は you と I になる', async () => {
     expect(ME('npc_26_monica')).toBe('モニカ');

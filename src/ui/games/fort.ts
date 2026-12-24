@@ -12,7 +12,8 @@ import { buildCtx } from '../../core/runner';
 import { rngOf } from '../../core/state';
 import type { MatchSlot } from '../../core/types';
 import type { CharId } from '../../data/characters';
-import { getLang, t } from '../../i18n/i18n';
+import { t } from '../../i18n/i18n';
+import { lineIf } from '../../i18n/data';
 import { FORT, FORT_CONF, FORT_MEN, FORT_N, FORT_POINTS, FORT_RULES, fortCaught, fortLoseKey, type FortMove, type FortPleaKind, type FortResult, type FortRule, type FortState, type FortView } from '../../matches/fort';
 import { tn } from '../../npc/speech';
 import { bust, emblem, face, setBust } from '../art';
@@ -35,7 +36,7 @@ const fortName = (k: number) => t('fort.fort', { n: k + 1 });
 type SayKey = 'ans' | 'hide' | 'ask' | 'tell' | 'stay' | 'leave' | 'yes' | 'no' | 'lie' | 'win' | 'lose' | 'cancel' | 'win2' | 'lose2' | 'cancel2' | 'heard' | 'fooled' | 'over' | 'none' | 'last';
 /** その人の一言（人ごとの口調。無い人は口調の型） */
 export function fortSay(key: SayKey, npc: CharId, vars: { k?: number; n?: number } = {}): string {
-  const own = getLang() === 'ja' ? (LINES as unknown as Record<string, Record<string, string>>)[npc]?.[key] : undefined;
+  const src = (LINES as unknown as Record<string, Record<string, string>>)[npc]?.[key], own = src && lineIf(src);
   return own ? own.replace('{k}', String(vars.k ?? '')).replace('{n}', String(vars.n ?? '')) : tn(`fort.say.${key}`, npc, vars as Record<string, number>);
 }
 
