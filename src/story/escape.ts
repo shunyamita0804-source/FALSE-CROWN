@@ -11,7 +11,7 @@
  *  ⑥⑦ 型を取った石鹸 ⑧ 型の石鹸＋ろうそく＋針金 → 型の番号の自作の鍵（最大 2 本）
  *  ⑨ 夕食の大画面でバターナイフ。1 番の房の奥の壁を削る（1 晩 10 回で「今日はここまで」、2 晩目で開通）。
  *     見張りを 1 人、房の入口に立ててから削る（友好度 0 の人は看守に告げ口する）。
- *     ついたての布が無いと、翌朝の見回りで穴が見つかり、ふさがれてメダルをすべて没収。
+ *     布（ついたて・両端の壁の 3 枚。外した布は戻らない）で隠さないと、翌朝の見回りで穴が見つかり、ふさがれてメダルをすべて没収。
  *  ⑩ 開通の後の消灯：穴 → 建物の隙間（右は行き止まり、左から回り込んで古い配管の縦穴）。縦穴は 1 人では登れない（仲間に肩を借りる）。
  *     仲間は、自作の鍵で就寝後に自分の房と相手の房を開け、「抜け道について話す」で誘う（友好度しだい）。
  *     縦穴の上は生活棟の個室の床下。各個室の下で「メダルを盗む」（その人の持ち分の半分まで、1 晩に合わせて 5 枚まで）。
@@ -119,14 +119,28 @@ export function cellOccupant(s: GameState, n: number): NpcId | null {
 // ---------------- ① 針金 ② 古い鍵 ④ 石鹸 ⑤ ろうそく ⑨ バターナイフ・布 ----------------
 
 /** 1 回だけ拾える物。拾えたら true */
-export function pickOnce(s: GameState, key: 'wire' | 'soap' | 'candle' | 'knife' | 'cloth'): boolean {
+export function pickOnce(s: GameState, key: 'wire' | 'soap' | 'candle' | 'knife'): boolean {
   if (!claimOnce(s, `esc:${key}`)) return false;
   giveItem(s, ESC_ITEM[key]);
   if (key === 'candle') F(s).escCandle = true;
-  if (key === 'cloth') F(s).escCloth = true;
   return true;
 }
-export const picked = (s: GameState, key: 'wire' | 'soap' | 'candle' | 'knife' | 'cloth') => s.claimed.includes(`esc:${key}`);
+export const picked = (s: GameState, key: 'wire' | 'soap' | 'candle' | 'knife') => s.claimed.includes(`esc:${key}`);
+
+/**
+ * 布を取れる所：会話の一角のついたてと、共同牢の両端の壁（2026-12-24 本人「両端の壁にかかっている布も取れるようにして」）。
+ * 旗が立つと、布を外した絵になる（data/prison_table4.json）。持てるのは 1 枚ずつ。
+ * 外した布は戻らない：1 つの大会で 3 回まで（12-24 本人「布は戻らないようにしよう。壁２つと立て掛けから１つで3回取れるから問題ない」）
+ */
+export const CLOTH_FLAG = { screen: 'escCloth', left: 'escClothL', right: 'escClothR' } as const;
+export type ClothSpot = keyof typeof CLOTH_FLAG;
+export const clothTaken = (s: GameState, at: ClothSpot): boolean => !!F(s)[CLOTH_FLAG[at]];
+/** 布を外して持つ。もう外してあるか、布を持っていれば false */
+export function takeCloth(s: GameState, at: ClothSpot): boolean {
+  if (clothTaken(s, at) || !giveItem(s, ESC_ITEM.cloth)) return false;
+  F(s)[CLOTH_FLAG[at]] = true;
+  return true;
+}
 
 /** 針金で排水溝の古い鍵をすくう */
 export function fishKey(s: GameState): boolean {
