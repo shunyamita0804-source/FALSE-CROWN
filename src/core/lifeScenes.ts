@@ -18,7 +18,7 @@ import { Rng } from './rng';
 import { addRespect, friendOf } from './friendship';
 import { adjustRel } from './state';
 import { twinGap } from './twins';
-import { afterOf, afterPairCandidate, styledText } from './aftermath';
+import { afterOf, afterPairCandidate, aloneToday, styledText } from './aftermath';
 import { personaOne } from '../npc/persona';
 import { aliveNpcs } from './state';
 import { learnTaste, lifeFriend, lifeOf, tasteOf, type ItemId, type Taste } from './life';
@@ -246,7 +246,7 @@ export function todaysTrouble(s: GameState, homeOf: (npc: NpcId) => string): Sce
   if (c.trouble?.day === s.day) { c.trouble.room = liveRoom(c.trouble.room); return c.trouble; }
   if (loneLiving(s)) return undefined;
   // ニヴェールの困りごと（姉のコーヒー）は、姉が同じ棟にいる間だけ
-  const cand = livingNpcs(s).filter((n) => DATA.troubles[n] && !c.troubleDone.includes(n) && !(n === TWINS[1] && twinGap(s)));
+  const cand = livingNpcs(s).filter((n) => DATA.troubles[n] && !c.troubleDone.includes(n) && !(n === TWINS[1] && twinGap(s)) && n !== aloneToday(s));
   if (!cand.length) { c.trouble = undefined; return undefined; }
   const rng = Rng.derive(s.seed, `trouble:${s.day}`);
   const npc = rng.pick(cand.sort());
@@ -419,21 +419,24 @@ function flagsReady(s: GameState, sc: PairScene): boolean {
   return true;
 }
 
+/** 今日の揉め事・良い出来事（core/drama.ts）で、これから出番のある人。同じ2人が同じ部屋で「教えている」と「話し込んでいる」の2つを同時に抱えない */
+const dramaCast = (s: GameState): NpcId[] => [s.drama?.today, s.drama?.extra].flatMap((x) => (x && x.day === s.day && !x.done ? x.cast ?? [] : []));
+
 /** その日に集まって話し込む 2 人（困っている人は選ばない） */
 export function todaysPair(s: GameState): SceneState['staged'] {
   const c = scenesOf(s);
   const wing = heroWing(s);
   // 1 日 1 つ。済んでいればその日はもう起きない。まだで、主人公が別の棟へ移った（クラウン・マッチの後）なら選び直す
   if (c.staged?.day === s.day && (c.staged.done || (c.staged.wing ?? 'living') === wing)) { c.staged.room = liveRoom(c.staged.room); return c.staged; }
-  const busy = troubledNpc(s);
+  const busy = new Set<CharId | null>([troubledNpc(s), aloneToday(s), ...dramaCast(s)]);
   // 競技の出来事（NPC 同士の約束破り・救いの鍵・協力）があれば、その 2 人が話し込む（core/aftermath.ts）。台本は実際の応じ方から作る
   const h = wing === 'living' ? afterPairCandidate(s) : null;
-  if (h && h.a !== busy && h.b !== busy) {
+  if (h && !busy.has(h.a) && !busy.has(h.b)) {
     const rng = Rng.derive(s.seed, `stageAfter:${s.day}`);
     c.staged = { day: s.day, key: `after:${h.id}`, id: `after:${h.id}`, a: h.a as NpcId, b: h.b as NpcId, wing, room: rng.pick(['dining', 'talk_room', 'game_room']) };
     return c.staged;
   }
-  const list = pendingPairs(s).filter((p) => !p.members.includes(busy as NpcId));
+  const list = pendingPairs(s).filter((p) => !p.members.some((n) => busy.has(n)));
   if (!list.length) { c.staged = undefined; return undefined; }
   const rng = Rng.derive(s.seed, `stage:${s.day}:${wing}`);
   // 夜だけの出来事は、夜になってから選ぶ（昼に選ばれて夜まで待たせない）。夜にまだ選んでいなければ夜の出来事を先に

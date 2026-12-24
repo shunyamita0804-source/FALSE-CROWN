@@ -117,7 +117,7 @@ const recorder = () => {
   const cont = async () => { for (let i = 0; i < 80; i++) { const b = page.getByRole('button', { name: 'つづきから', exact: true }); if (await b.count() && await b.tap({ timeout: 2000 }).then(() => true, () => false)) return true; if (i % 3 === 2) await page.touchscreen.tap(400, 200).catch(() => {}); await page.waitForTimeout(300); } return false; };
   const again = async () => { await page.reload(); await page.waitForTimeout(700); if (!(await cont())) put('!!「つづきから」が押せない'); for (let i = 0; i < 60; i++) { await page.waitForTimeout(100); const go = page.getByRole('button', { name: '続きから開く', exact: true }); if (await go.count().catch(() => 0)) await go.tap({ timeout: 1000 }).catch(() => {}); if (!(await live().catch(() => ({ gone: 1 }))).gone) break; } };
   if (E.START) { await page.evaluate((ls) => { localStorage.clear(); for (const [k, v] of Object.entries(JSON.parse(ls))) localStorage.setItem(k, v); }, fs.readFileSync(E.START, 'utf8')); await again(); }
-  const spots = new Set(), days = {}; let snapMorning = null, snapPrison = null, prisonTry = 0, retry = 0, key = '', since = Date.now(), poke = 0, told = 0, last = null, end = '時間切れ', spotAt = null, nextKill = Date.now() + 1e9, kills = 0, dayAt = Date.now();
+  let held = 0; const spots = new Set(), days = {}; let snapMorning = null, snapPrison = null, prisonTry = 0, retry = 0, key = '', since = Date.now(), poke = 0, told = 0, last = null, end = '時間切れ', spotAt = null, nextKill = Date.now() + 1e9, kills = 0, dayAt = Date.now();
   if (E.KILL) nextKill = Date.now() + Number(E.KILL) * 1000;
   while (Date.now() - t0 < Number(E.MAX ?? 5400) * 1000) {
     await page.waitForTimeout(30);
@@ -170,7 +170,6 @@ const recorder = () => {
     }
   }
   /** サバイバルの夜と朝：寝室へ歩いて入る・横になる・次の部屋の扉へ歩く（ここを省くと、2ステージ目からの場面を見ないまま終わる） */
-  let held = 0;
   async function survive() {
     const to = await page.evaluate(() => {
       const w = window.__fc, s = w.G.state, m = s.match?.state, h = s.actors.hero; if (!m?.p?.hero?.alive) return null; if (w.G.heroBusy) return m.phase === 'forming' ? null : { wait: 1 };

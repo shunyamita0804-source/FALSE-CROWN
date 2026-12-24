@@ -6,16 +6,16 @@ import { describe, expect, it } from 'vitest';
 import { NPC_BY_ID, type NpcId } from '../src/data/characters';
 import { CLOCK } from '../src/core/clock';
 import { useNewDay1 } from '../src/core/day1proto';
-import { afterOf, hapBefore, noteCoop, pastWing, reactionAskKey, reactionFor, reactionOpen, recordMainAftermath } from '../src/core/aftermath';
+import { afterOf, aloneToday, hapBefore, noteCoop, pastWing, reactionAskKey, reactionFor, reactionOpen, recordMainAftermath } from '../src/core/aftermath';
 import { factMem } from '../src/core/matchFacts';
 import { IMPRESSIONS, takeImpression } from '../src/core/matchTalk';
 import { askedInKey, sawNightKey, visitGreet } from '../src/core/nightCircle';
 import { specialFor } from '../src/core/talkEvents';
-import { castScene, DRAMA_SCENES } from '../src/core/drama';
-import { pendingPairs } from '../src/core/lifeScenes';
+import { castScene, DRAMA_SCENES, stageOf } from '../src/core/drama';
+import { pendingPairs, scenesOf, todaysPair, todaysTrouble } from '../src/core/lifeScenes';
 import { sleptLiving } from '../src/core/lastNight';
 import { Rng } from '../src/core/rng';
-import { newGame } from '../src/core/state';
+import { adjustRel, newGame } from '../src/core/state';
 import AFTER_JSON from '../src/data/life_after.json';
 import LIFE_1216 from '../src/data/life_scenes_1216.json';
 import type { GameState } from '../src/core/types';
@@ -239,5 +239,48 @@ describe('奈落棟の昼の出来事', () => {
   it('昼（14:30〜）の出来事の地の文は「奈落マッチまで、あと少し」と言わない', () => {
     const src = readFileSync('src/data/wing.json', 'utf8');
     expect(src).not.toMatch(/奈落マッチまで、あと少し/);
+  });
+});
+
+describe('親しい人が脱落した翌日に一人で過ごす人', () => {
+  const setup = (seed: number) => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed });
+    const [gone, m] = Object.keys(s.actors).filter((k) => k !== 'hero') as NpcId[];
+    s.day = 6; s.phase = 'morning';
+    s.actors[gone].alive = false; s.actors[gone].eliminatedDay = 5;
+    for (const a of Object.values(s.actors)) a.house = 'living';
+    adjustRel(s, m, gone, { like: 95 });
+    return { s, m };
+  };
+  it('昼のあいだ、話し込む・はしゃぐ・困りごとの出来事に出さない（「今日は一人にして」の直後に笑って人を誘っていた）', () => {
+    let seen = 0;
+    for (let seed = 1; seed <= 24; seed++) {
+      const { s, m } = setup(seed);
+      expect(aloneToday(s)).toBe(m);
+      const st = todaysPair(s);
+      if (st) { seen++; expect(st.members ?? [st.a, st.b]).not.toContain(m); }
+      expect(todaysTrouble(s, () => 'dining')?.npc).not.toBe(m);
+      for (const sc of DRAMA_SCENES) {
+        if (sc.when?.fallen) continue;
+        const v = castScene(s, sc, {}, Rng.derive(seed, sc.id));
+        if (v) expect(stageOf(sc, v), sc.id).not.toContain(m);
+      }
+      s.phase = 'night';
+      expect(aloneToday(s)).toBeNull();
+    }
+    expect(seen).toBeGreaterThan(3);
+  });
+  it('今日の揉め事・良い出来事に出る人は、同じ日の「話し込む2人」に選ばない（同じ2人の知らせが2つ並んだ）', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const s = newGame({ gender: 'f', name: '試験 花子', seed });
+      s.day = 4; s.phase = 'morning';
+      const first = todaysPair(s);
+      if (!first) continue;
+      const cast = first.members ?? [first.a, first.b];
+      scenesOf(s).staged = undefined;
+      s.drama = { ...(s.drama ?? { queue: [], count: {}, log: [], victims: [], clues: [], proof: 0 }), today: { day: 4, id: 'x', wing: 'living', room: 'talk_room', vars: {}, cast } };
+      const next = todaysPair(s);
+      for (const n of next?.members ?? (next ? [next.a, next.b] : [])) expect(cast).not.toContain(n);
+    }
   });
 });

@@ -14,6 +14,7 @@ import { NPC_BY_ID, type NpcId } from '../data/characters';
 import { lineText } from '../i18n/data';
 import { ROOMS } from '../world/maps';
 import { homeOf, isPrivateRoom, roomTitle } from '../world/rooms';
+import { aloneToday } from './aftermath';
 import { noteAfter, type AfterText, type AfterTone } from './afterline';
 import { CLOCK, clockMinutes } from './clock';
 import { addRespect, friendOf } from './friendship';
@@ -113,6 +114,8 @@ export interface DramaStage {
   since?: number;
   /** 専用の枠を使ったか */
   slot?: boolean;
+  /** その場に立つ人（ほかの出来事と重ねないために見る） */
+  cast?: NpcId[];
   told?: boolean; done?: boolean;
   /** 棟が替わって起こせなくなった時に、予約へ戻す分 */
   q?: DramaQueue;
@@ -279,8 +282,11 @@ export function voices(s: GameState, key: string, n: number, x: DramaCtx, main: 
 const inWing = (s: GameState): Set<NpcId> => new Set(wingNpcs(s));
 
 /** 今ほかの出来事に使われている人（その日の「話し込む 2 人」・困っている人） */
-function taken(s: GameState): Set<NpcId> {
+function taken(s: GameState, fallen = false): Set<NpcId> {
   const out = new Set<NpcId>();
+  // 親しい人が脱落した翌日に一人で過ごす人は、その脱落の話の場面にだけ出る
+  const m = fallen ? null : aloneToday(s);
+  if (m) out.add(m);
   const t = troubledNpc(s);
   if (t) out.add(t);
   const st = scenesOf(s).staged;
@@ -313,8 +319,8 @@ function rexPool(s: GameState, not: readonly NpcId[] = []): NpcId[] {
 export function castScene(s: GameState, sc: DramaScene, given: Vars, rng: Rng): Vars | null {
   const here = inWing(s);
   const wing = heroWing(s);
-  const busy = taken(s);
   const w = sc.when ?? {};
+  const busy = taken(s, !!w.fallen);
   const vars: Vars = { ...given };
   const lv = loverOf(s);
   const used = new Set<NpcId>();
@@ -446,7 +452,7 @@ function fromQueue(s: GameState, q: DramaQueue, rng: Rng): { sc: DramaScene; var
 function stage(s: GameState, sc: DramaScene, vars: Vars, rng: Rng, more: Partial<DramaStage>): DramaStage {
   const wing = heroWing(s);
   const rooms = sc.rooms[wing === 'prison' ? 'P' : 'L'] ?? [];
-  return { day: s.day, id: sc.id, wing, room: rng.pick(rooms), vars, ...more };
+  return { day: s.day, id: sc.id, wing, room: rng.pick(rooms), vars, cast: stageOf(sc, vars), ...more };
 }
 
 /** 揉め事がまだ起こせるか・次は良い出来事の番か */

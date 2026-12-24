@@ -721,6 +721,9 @@ export function mournOf(s: GameState): { npc: NpcId; gone: CharId } | null {
   return best ? { npc: best, gone: gone.id } : null;
 }
 
+/** 今、一人で過ごしている人（夜になるまで）。話し込む・はしゃぐ・困りごとの出来事には出さない（12-25 の通し：「今日は一人にして」の直後に、笑って人を誘っていた） */
+export const aloneToday = (s: GameState): NpcId | null => (s.phase === 'night' ? null : mournOf(s)?.npc ?? null);
+
 /** 一人で過ごす場所（いつもの好きな場所でない、静かな部屋） */
 export function mournRoom(npc: NpcId): string {
   const fav = NPC_BY_ID[npc]?.favoriteRooms ?? [];
