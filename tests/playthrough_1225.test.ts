@@ -887,6 +887,12 @@ describe('同じ話・同じ一言・同じ約束のくり返し', () => {
 });
 
 describe('画面の端・下の窓に隠れる', () => {
+  // 奈落棟の門の前など部屋の下の端で話すと、カメラが端で止まって2人とも会話の窓の後ろに隠れていた
+  it('部屋の下の端で話す時も、会話の間だけカメラを上げて人を窓の上に出す', () => {
+    const src = readFileSync('src/scenes/FieldScene.ts', 'utf8');
+    expect(src).toMatch(/this\.liftBounds\(talking && /);
+    expect(src).toMatch(/cam\.setBounds\(b\.x, b\.y, b\.width, b\.height \+ this\.talkLift\)/);
+  });
   it('結果の表で、単位のある数（10ステージなど）は1行で入る幅があり、左の残高とくっつかない', () => {
     const css = readFileSync('src/style.css', 'utf8');
     const m = css.match(/\.rank-list\.with-unit \.rank[^{]*\{ grid-template-columns: ([^;]+);/);

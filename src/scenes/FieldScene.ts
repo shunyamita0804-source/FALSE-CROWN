@@ -57,6 +57,10 @@ import { CAM_ART, CAM_MOUNT_DY, camArtFor, camDepth, camOriginY, wallCamsOf } fr
 const STAND_ALIGN = standAlign as Record<string, Record<string, { x: number; y: number; k: number }>>;
 /** 確認用の素材（dev/review.ts）に替えた人物。STAND_ALIGN は旧の待機画像のための補正なので、替えた人には使わない */
 const REVIEW_IDS = reviewIds();
+/** 会話の窓が開いている間、主人公の足元を置く高さ（画面の上から。名札とボタンの帯がこの下に来る） */
+const TALK_CLEAR = 0.64;
+/** そのために上げる量の上限（会話の窓の高さまで。部屋の外の黒い所が窓の上に見えない） */
+const TALK_LIFT_MAX = 0.25;
 
 /** 仮素材テクスチャの解像度倍率（論理 64px/タイル に対して） */
 const TEX = 1.5;
@@ -1974,6 +1978,18 @@ export class FieldScene extends Phaser.Scene {
     }
   }
 
+  /** 会話の間だけ、部屋の下の端より下まで映す量（会話の窓の後ろに人が隠れない所まで上げる） */
+  private talkLift = 0;
+  private liftBounds(want: number, dt: number): void {
+    if (!want && !this.talkLift) return;
+    this.talkLift += (want - this.talkLift) * Math.min(1, dt / 180);
+    if (Math.abs(want - this.talkLift) < 0.5) this.talkLift = want;
+    this.applyBounds();
+    if (!this.talkLift) return;
+    const cam = this.cameras.main, b = cam.getBounds();
+    cam.setBounds(b.x, b.y, b.width, b.height + this.talkLift);
+  }
+
   private applyBounds(): void {
     if (!this.roomId || !this.view) return;
     const room = ROOMS[this.roomId];
@@ -3203,6 +3219,9 @@ export class FieldScene extends Phaser.Scene {
       }
       this.screenBias += (want - this.screenBias) * Math.min(1, dt / 250);
       if (Math.abs(want - this.screenBias) < 0.5) this.screenBias = want;
+      // 部屋の下の端で話す時：カメラが部屋の端で止まり、2人とも下の窓の後ろに隠れていた（ゲームホールの奈落棟の門の前など。12-25 通し）
+      const cam = this.cameras.main, seen = cam.worldView.height, low = cam.getBounds().bottom - this.talkLift;
+      this.liftBounds(talking && seen > 0 && low - seen < hv.sprite.y - 40 - seen / 2 ? Math.min(seen * TALK_LIFT_MAX, Math.max(0, hv.sprite.y - (low - seen * (1 - TALK_CLEAR)))) : 0, dt);
       this.camTarget.set(hv.sprite.x, hv.sprite.y - 40 - this.screenBias);
       this.cameras.main.centerOn(this.camTarget.x, this.camTarget.y);
     }
