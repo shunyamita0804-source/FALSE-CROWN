@@ -446,7 +446,8 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const ready = r.hostility < 40 && teamAccepts(s, npc, 'cinDeal');
     const score = (isTrueAlly(s, npc) || ready ? 100 : r.trust + r.like / 4 + Math.min(0, teamWeight(s, npc)) * 15) + (pay === 'p2' ? 12 : pay === 'medal' ? 16 : 0) + (fromNpc ? 30 : 0) + ((hash(`${npc}:${st().qi}:${phase()}:deal`) % 100) / 100 - 0.5) * 16;
     // 揺れは、同じ場面では同じ（断られた直後に同じ条件で押し直すと、何度目かで通っていた。2026-12-24 通しの点検）。見返りを上げれば変わる
-    if (score < 55) { api.say(tn('cin.deal.no', npc)); return; }
+    // 断られた理由と、どうすれば組めるかを添える（初めての人は、何人に頼んでも断られる訳が分からなかった。2026-12-25 通しの確認）
+    if (score < 55) { api.say(tn('cin.deal.no', npc)); toast(t(pay === 'none' ? 'cin.deal.noPay' : 'cin.deal.noWhy')); return; }
     if (eng.validate(slot.state, 'hero', { t: 'deal', to: npc })) {
       ui.submit({ t: 'deal', to: npc, pay: pay === 'p2' ? { by: 'hero', pieces: 2 } : pay === 'medal' ? { by: 'hero', medal: true } : undefined });
       Sound.se('confirm');
@@ -1728,6 +1729,8 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   // ---------- 問い詰め（2026-12-04 本人「チーム内の人が他の人と話してたとか、チャットでそういう会話もするように」） ----------
   // 主人公のチームの会議室で、仲間が見た事・噂・違ったヒントをチームのチャットで問いただす。チャットが埋まらないよう 1 段階に 1 回まで。
   // 主人公が聞かれた時は、答え（本当のこと・否定・はぐらかす）を選ぶ
+  /** 1 問目の第 1 ラウンドで、最初の問い詰めまで待つ時間（ms） */
+  const FIRST_GRILL_MS = 75_000;
   const grillDone = new Set<string>();
   let grillKey = '';
   let grillAt = 0;
@@ -1743,7 +1746,8 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const tm = mine ? S.teams.find((x) => x.id === mine) : undefined;
     if (!tm || tm.status !== 'solving' || S.sub !== 'talk' || phase() !== 'answer' || grillBusy) return;
     const key = `${S.qi}:${S.stage}`;
-    if (grillKey !== key) { grillKey = key; grillAt = clk + 9000 + (hash(`grill:${key}:${s.day}`) % 9000); }
+    // 1 問目の第 1 ラウンドは、答えの相談が始まってしばらくしてから（座って数秒で仲間どうしの責め合いが始まり、初めての人には何の話か分からなかった。2026-12-25 通しの確認）
+    if (grillKey !== key) { grillKey = key; grillAt = clk + (S.qi === 0 && S.stage === 1 ? FIRST_GRILL_MS : 9000) + (hash(`grill:${key}:${s.day}`) % 9000); }
     if (grillDone.has(key) || clk < grillAt || slot.stageLeft < 25_000) return;
     const room = MEETING_MAPS[mine!];
     const here = (m: CharId) => m !== 'hero' && npcs.includes(m as NpcId) && s.actors[m]?.pos.room === room && !errands.has(m as NpcId) && !stepOutNow(S, m);
