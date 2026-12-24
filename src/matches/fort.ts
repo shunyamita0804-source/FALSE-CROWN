@@ -121,6 +121,8 @@ function openNext(s: FortState): void {
 
 function afterOpen(s: FortState): void {
   if (s.results.length === FORT_N) { s.phase = 'done'; for (const q of s.pleas) if (q.status === 'open') q.status = 'none'; tick(s); return; }
+  // 移し替えができなくなった後は、話しても何も変えられない。相談をせず、すぐ次の砦を開く（2026-12-24 本人）
+  if (s.results.length > DATA.provisional.moveAfter) { openNext(s); return; }
   s.phase = 'talk'; s.ready = {}; s.chats = []; s.fast = false; tick(s);
 }
 
