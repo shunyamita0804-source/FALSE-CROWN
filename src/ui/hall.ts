@@ -133,7 +133,11 @@ export interface HallHooks {
   /** 会議室の卓の行動ボタンの文字（無ければ「作戦」「卓で作戦を話す」）。インサイトは「相談」「相談の画面を開く」 */
   tableAct?: { act: string; prompt: string };
   /** 歩く場所の今の行動（右下の丸い行動ボタンに出す。ラスト・サバイバルの小部屋の「調べる」「横になる」。2026-12-14 本人） */
-  fieldAct?(): { act: string; prompt: string; run: () => void } | null;
+  fieldAct?(): { act: string; prompt: string; run: () => void; /** 札の左の絵（無ければ「調べる」の絵） */ icon?: string } | null;
+  /** 席に着く行動。fieldAct と違い、話せる相手がいればそちら（「話す」）が先（サバイバルの卓のまわり。2026-12-24） */
+  seatAct?(): { act: string; prompt: string; run: () => void } | null;
+  /** 主人公が離れていても、今すぐ話しかけてくる人か（サバイバル：同じ卓に座っている。2026-12-24） */
+  talkNow?(id: NpcId): boolean;
   /** 今は「準備完了」を隠す（インサイト：相談の間は画面の中で進むので、帯の準備完了は意味が無い） */
   hideReady?(): boolean;
   /** スクリーンのボタンを隠す時（インサイト：問題の合間は順位をホールの大型スクリーンに映すだけ。2026-12-03 本人） */
@@ -487,7 +491,7 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       // 隣まで来た人が自分から話しかける（会話を閉じた後は 5 秒あける）
       if (autoGap > 0) autoGap -= dt;
       else if (hooks.autoTalk && free && !hero.path.length && !hero.step && !hero.route.length) {
-        const w = waiting.find((id) => nearHero(id, 2));
+        const w = waiting.find((id) => nearHero(id, 2) || hooks.talkNow?.(id));
         if (w) { autoGap = 5000; Sound.se('notice'); talkWith(w); }
       }
       if (hooks.murmur) murmurTick(dt, free);

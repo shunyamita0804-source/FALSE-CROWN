@@ -23,7 +23,10 @@
 .arkc-rv-done .q {background:#141a30;font-size:30px;font-weight:800;color:#8c95b0;}
 
 .arkc-rv-one {display:flex;align-items:center;justify-content:center;gap:56px;width:100%;margin-top:56px;}
-.arkc-rv-pic {flex:none;width:430px;height:510px;background:center bottom/contain no-repeat;filter:drop-shadow(0 14px 30px rgba(0,0,0,.7));}
+/* 絵は左右と下が切れて描かれているので、箱を絵と同じ 3:4 にして縁だけぼかす（style.css の .bust-art と同じ決まり。影は付けない） */
+.arkc-rv-pic {flex:none;width:405px;height:540px;background:center bottom/contain no-repeat;
+  -webkit-mask-image:linear-gradient(to right,transparent 0,#000 13%,#000 87%,transparent 100%),linear-gradient(#000 74%,transparent 97%);-webkit-mask-composite:source-in;
+  mask-image:linear-gradient(to right,transparent 0,#000 13%,#000 87%,transparent 100%),linear-gradient(#000 74%,transparent 97%);mask-composite:intersect;}
 .arkc-rv-pic.shade {filter:brightness(0) drop-shadow(0 0 18px rgba(214,190,120,.55));animation:arkc-rv-breathe 1.3s ease-in infinite;}
 @keyframes arkc-rv-breathe {from {transform:scale(1);} to {transform:scale(1.045);}}
 .arkc-rv-one .tx {width:700px;}

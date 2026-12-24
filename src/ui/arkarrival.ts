@@ -22,7 +22,7 @@ import {
 } from "../matches/ark_deduction";
 import { ark2RoleCard, ark2Asset } from "./games/arkdeduction";
 import { ARKC, ARKC_ROLE, ARKC_RULES, arkcAssign, arkcGiveLight, isArkChase, type ArkcRole, type ArkcState } from "../matches/ark_chase";
-import { arkcRoleCard } from "./games/arkchase";
+import { arkcRoleCard, arkcRoleTips } from "./games/arkchase";
 import { arkcWishBody } from "./games/arkchasereveal";
 import { moveActor, placeIn, setRouteTo, setPathTo, speedOf } from "../world/sim";
 import { reserveSeat,seatTile,sitDown } from '../world/seats';
@@ -215,16 +215,16 @@ export function arkRoleReveal(slot: MatchSlot): Promise<void> {
         );
       else {
         if (isArkChase(slot.state)) {
-          const role = slot.state.p.hero!.role;
+          const role = slot.state.p.hero!.role, tips = arkcRoleTips(role, slot.state.p.hero!.knows.map((id) => shortName(s, id)));
           body.append(
-            h("div", { class: "ark2-role-reveal" },
+            h("div", { class: `ark2-role-reveal${tips ? " arkc-black" : ""}` },
               arkcRoleCard(role),
               h("div", null,
                 h("small", null, "PRIVATE · あなただけの役職"),
                 h("h1", { style: `color:${ARKC_ROLE[role].color}` }, ARKC_ROLE[role].name),
                 h("p", null, ARKC_ROLE[role].goal),
-                h("p", null, ARKC_ROLE[role].ability),
-                h("small", null, "会議はありません。役職はゲームが終わるまで公開されません。第2ゲームでは引き直します。"),
+                tips ?? h("p", null, ARKC_ROLE[role].ability),
+                tips ? null : h("small", null, "会議はありません。役職はゲームが終わるまで公開されません。第2ゲームでは引き直します。"),
                 button("役職を確認した", () => {
                   s.flags[`arkRole:${s.day}`] = true;
                   save();

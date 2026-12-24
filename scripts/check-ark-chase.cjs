@@ -61,20 +61,23 @@ const fs = require("node:fs");
       G.state.actors.hero.pos = { room: "reception", x: ins.x, y: ins.y, dir: "up" };
       G.interact({ kind: "inspect", ins });
     });
+    await page.waitForTimeout(700); // 開いた直後は指を受けない
     await page.getByRole("button", { name: "タブレットを受け取る", exact: true }).tap();
     await page.getByRole("button", { name: "役職希望を選び、タブレットを起動", exact: true }).tap();
     await page.locator(".ark2-choice").waitFor({ state: "visible" });
     check("preference offers killer / accomplice / knight for one medal", (await page.getByRole("button", { name: "感染者を希望" }).count()) === 1 && (await page.getByText(/メダル1枚/).count()) >= 1);
     await shot("01-preference");
-    await page.getByRole("button", { name: "希望せずランダムで参加", exact: true }).tap();
+    await page.getByRole("button", { name: process.env.WISH ? `${process.env.WISH}を希望` : "希望せずランダムで参加" }).first().tap(); // WISH=感染者 などで役職の札を見る
     // 12-15 の携帯ライト（メダルがある時だけ聞かれる）は借りない
     const power = page.getByRole("button", { name: "電源を入れる", exact: true }), noLight = page.getByRole("button", { name: "借りない", exact: true });
     await power.or(noLight).first().waitFor({ state: "visible", timeout: 15000 });
+    await page.waitForTimeout(900);
     if (await noLight.isVisible().catch(() => false)) await noLight.tap();
     await power.tap();
     await page.locator(".ark2-role-reveal").waitFor({ state: "visible" });
     await page.waitForTimeout(700);
     await shot("02-role");
+    { const bad = await require("./iphone.cjs").untappable(page, ".ark2-role-reveal .btn, .ark2-role-reveal h1"); check("the role, its tips and the button are all on screen", bad.length <= 1 && !bad.some((x) => /btn/.test(x)), JSON.stringify(bad)); }
     check("role reveal shows a chase role", await page.locator(".ark2-role-reveal h1").evaluate((e) => ["感染者", "協力者", "医師", "市民"].includes(e.textContent)));
     await page.getByRole("button", { name: "役職を確認した", exact: true }).tap();
     await page.getByRole("button", { name: "閉じる", exact: true }).last().tap();

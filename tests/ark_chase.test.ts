@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { NPC_IDS, type CharId } from "../src/data/characters";
 import { Rng } from "../src/core/rng";
-import { ARKC, ARKC_DOORS, ARKC_GADGETS, ARKC_HIDES, ARKC_RULES, arkcGadget, arkcNextGame, arkcOrder, arkcPoints, arkcView, arkcVisible, arkcAssign, arkcBegin, arkcP, arkcSimulate, arkcBlack, arkcWhitesAlive, arkcValid, arkcAct, arkcTick, arkcDistributeStarts, type ArkcRole, type ArkcState } from "../src/matches/ark_chase";
+import { ARKC, ARKC_DOORS, ARKC_GADGETS, ARKC_HIDES, ARKC_RULES, arkcGadget, arkcNextGame, arkcOrder, arkcPoints, arkcView, arkcVisible, arkcAssign, arkcBegin, arkcP, arkcSimulate, arkcBlack, arkcWhitesAlive, arkcValid, arkcAct, arkcTick, arkcDistributeStarts, arkcAimReply, arkcRoomAt, arkcSealed, arkcAlive, arkcSimWalk, arkcBusy, type ArkcRole, type ArkcState } from "../src/matches/ark_chase";
 
 const ids = (n: number): CharId[] => ["hero", ...NPC_IDS.slice(0, n - 1)];
 function run(seed: number, n = 11) {
@@ -218,6 +218,88 @@ describe("ARK 新（追いかけっこ）", () => {
     arkcAct(s, "hero", { t: "hide", spot: 0 });
     expect(arkcVisible(s, w, "hero")).toBe(false);
   });
+  it("支援：感染者に使うと待ち時間が20秒縮み、黒の3人が互いに分かる。もう誤爆しない", () => {
+    const s = field("accomplice"), [, k1, k2] = ids(11);
+    arkcP(s, k1).knows = [k2]; arkcP(s, k2).knows = [k1];
+    move(s, "hero", { x: 60, y: 96 }); move(s, k1, { x: 61, y: 96 });
+    arkcP(s, k1).readyAt = s.t + 35000;
+    expect(arkcValid(s, k1, { t: "support", target: "hero" })).toBe(false); // 支援は協力者だけ
+    arkcAct(s, "hero", { t: "support", target: k1 });
+    expect(arkcP(s, k1).readyAt - s.t).toBe(35000 - ARKC_RULES.supportCut);
+    expect(arkcP(s, k1).knows).toContain("hero");
+    expect(arkcP(s, k2).knows).toContain("hero");
+    expect([...arkcP(s, "hero").knows].sort()).toEqual([k1, k2].sort());
+    expect(arkcValid(s, "hero", { t: "support", target: k1 })).toBe(false); // 次まで待つ
+    arkcP(s, k1).readyAt = 0;
+    expect(arkcValid(s, k1, { t: "infect", target: "hero" })).toBe(false);
+  });
+  it("支援：白に使うと、その人にだけ協力者だと知られる", () => {
+    const s = field("accomplice"), w = ids(11)[6], other = ids(11)[7];
+    move(s, "hero", { x: 60, y: 96 }); move(s, w, { x: 61, y: 96 });
+    arkcAct(s, "hero", { t: "support", target: w });
+    expect(arkcP(s, "hero").knows).toEqual([]);
+    expect(arkcP(s, w).susp.hero).toBe(100);
+    expect(arkcP(s, other).susp.hero ?? 0).toBeLessThan(100);
+    expect(s.cues.some((c) => c.to === w && c.kind === "exposed" && c.who === "hero")).toBe(true);
+  });
+  it("誤爆：協力者だと知らない間は感染させてしまい、個人点が下がる。勝ち負けは白の人数だけで決まる", () => {
+    const s = field("killer"), acc = ids(11)[2], w = ids(11)[6];
+    expect(arkcP(s, acc).role).toBe("accomplice");
+    move(s, "hero", { x: 60, y: 96 }); move(s, acc, { x: 61, y: 96 });
+    arkcP(s, "hero").readyAt = 0;
+    const whites = arkcWhitesAlive(s).length;
+    arkcAct(s, "hero", { t: "infect", target: acc });
+    expect(arkcP(s, acc).alive).toBe(false);
+    expect(arkcWhitesAlive(s).length).toBe(whites);
+    expect(arkcP(s, "hero").stats).toMatchObject({ infections: 0, misfires: 1 });
+    move(s, w, { x: 61, y: 96 }); arkcP(s, "hero").readyAt = 0;
+    arkcAct(s, "hero", { t: "infect", target: w });
+    const p = arkcP(s, "hero"), one = arkcPoints(s, "hero").points;
+    p.stats.misfires = 0;
+    expect(arkcPoints(s, "hero").points - one).toBe(4);
+  });
+  it("狙う：感染者も協力者も合図でき、仲間が動けるかどうかを返す", () => {
+    for (const role of ["killer", "accomplice"] as const) {
+      const s = field(role), mate = ids(11)[1], w = ids(11)[6];
+      expect(arkcValid(s, "hero", { t: "aim", target: w })).toBe(false); // 仲間を知らない間は出せない
+      arkcP(s, "hero").knows = [mate]; arkcP(s, mate).knows = ["hero"];
+      move(s, "hero", { x: 60, y: 96 }); move(s, mate, { x: 62, y: 96 }); move(s, w, { x: 58, y: 96 });
+      arkcP(s, mate).readyAt = 0;
+      arkcAct(s, "hero", { t: "aim", target: w });
+      expect(s.cues.some((c) => c.to === mate && c.kind === "aim" && c.who === w && c.by === "hero")).toBe(true);
+      expect(arkcAimReply(s, mate, w)).toBe("go");
+      arkcP(s, mate).readyAt = s.t + 60000;
+      expect(arkcAimReply(s, mate, w)).toBe("wait");
+    }
+  });
+  it("封鎖中の部屋に人が残らず、ロックを解除した後に NPC が立ち止まらない（2026-12-24 本人の実機）", () => {
+    let inside = 0, longest = 0, shut = 0;
+    for (let i = 0; i < 12; i++) {
+      const s = ARKC.init(ids(11), Rng.from(9000 + i)), paths = new Map(), freed = new Map<CharId, { at: number; k: string }>();
+      arkcAssign(s); arkcDistributeStarts(s); arkcBegin(s);
+      while (s.phase !== "done") {
+        if (s.phase === "interval") arkcNextGame(s);
+        if (s.phase === "entry") { arkcDistributeStarts(s); arkcBegin(s); paths.clear(); freed.clear(); }
+        if (s.phase === "explore") arkcSimWalk(s, paths, 200);
+        const n = s.log.length;
+        arkcTick(s, 200);
+        if (s.phase !== "explore") { freed.clear(); continue; }
+        if (s.sealed.length) shut++;
+        for (const id of arkcAlive(s)) {
+          const p = arkcP(s, id);
+          if (p.pos && !p.transit && arkcSealed(s, arkcRoomAt(p.pos))) inside++;
+        }
+        for (const e of s.log.slice(n)) if (e.kind === "unlock") for (const id of [e.by, e.target!]) freed.set(id, { at: s.t, k: JSON.stringify(arkcP(s, id).pos) });
+        for (const [id, v] of freed) {
+          if (!arkcP(s, id).alive || arkcBusy(s, id) || JSON.stringify(arkcP(s, id).pos) !== v.k) freed.delete(id);
+          else longest = Math.max(longest, s.t - v.at);
+        }
+      }
+    }
+    expect(shut).toBeGreaterThan(1000); // 封鎖のあるラウンドを見ている
+    expect(inside).toBe(0);
+    expect(longest).toBeLessThan(8000);
+  }, 120000);
   it("自動対戦は必ず終わり、勝率が極端に偏らない", () => {
     const r = stats(20);
     console.log(r.line);

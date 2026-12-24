@@ -66,6 +66,7 @@ export interface CompG {
   leak: number; slump: boolean; inv: number; scat: number; note: { t: 'expose'; x: number; z: number; n: number }[]; lazy: number; mood: CompMood;
   gr: Record<number, CompGrade> | null; dogI: number | null; plead: Partial<Record<CompDep, number>>; tip: number;
   rp: number | null; rv: CompReign | null; spared: number[]; split?: number; thank?: number; spill?: number; sus?: number; myCut?: number;
+  /** 今月、専務が帳簿を調べるか（patrol） */ patrol?: boolean | null;
   /** 早送りで使う、主人公の代わりの動き方 */ h?: CompAuto;
   /** クビの後、会社の前で頭を下げた分（呼び戻されやすさ） */ beg?: number;
 }
@@ -316,9 +317,11 @@ export function toSen(g: CompG, n: number, me: CompPerson): 'ok' | 'leak' | 'spl
 export function tell(g: CompG, n: number, me: CompPerson) { const e = g.ev.splice(n, 1)[0], x = g.people[e.who], b = x.bag; x.bag = 0; g.co.cash += b; trust(x, -17); x.caught = 1; trust(me, pres(g).id === 'celine' ? 16 : 9); if (chance(0.45)) like(x, me, -0.3); return { x, b }; }
 /** 部長に、社長の弱みを見せる。通れば、下ろす時に味方になる */
 export function show(g: CompG, x: CompPerson, me: CompPerson): boolean { const ok = chance(cl(0.35 + x.rel[me.i] * 0.5 + (55 - x.t) / 60 - (x.rel[pres(g).i] - 0.45) * 0.5, 0.1, 0.95)); g.turned[x.i] = ok ? 1 : -1; if (!ok) trust(me, -6); return ok; }
+/** 今月、専務が帳簿を調べるか。自由時間の前に決めておき、気配として見せる（画面なしの時は、調べる時に決まる） */
+export const patrol = (g: CompG): boolean => (g.patrol ??= rnd() <= P.aud);
 /** NPC の専務の見回り */
 export function audit(g: CompG): { x: number; how: 'keep' | 'share' | 'bust'; n: number } | null {
-  const s = sen(g); if (!s || s.me || rnd() > P.aud) return null;
+  const s = sen(g), due = !!s && !s.me && patrol(g); g.patrol = null; if (!s || !due) return null;
   const x = order(on(g).filter((y) => y !== s && y.bag > 0), (y) => y.bag / honey(g, y) + rnd() + (0.5 - s.rel[y.i]))[0];
   if (!x || rnd() > P.see * (0.6 + (x.bag / honey(g, x)) * 0.55) + (x.sn ?? 0) * 0.12) return null;
   if (x.role === 'pres') { if (!g.ally) { g.W += 20; g.weak++; } return { x: x.i, how: 'keep', n: 0 }; }
