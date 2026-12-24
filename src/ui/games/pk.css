@@ -37,7 +37,7 @@
 .pks-pottag { position: absolute; left: 458px; top: 229px; transform: translateY(-50%); display: flex; align-items: center; gap: 6px; height: 24px; font-size: 12px; padding: 0 12px; border-radius: 14px; background: rgba(6,30,24,.85); border: 1px solid rgba(216,178,90,.5); white-space: nowrap; }
 .pks-pottag b { font-size: 17px; line-height: 1; color: #ffd873; }
 .pks-now, .pks-list { position: absolute; left: 602px; display: flex; align-items: center; height: 23px; padding: 0 11px; border-radius: 12px; font-size: 12px; white-space: nowrap; }
-.pks-now { top: 276px; gap: 7px; background: rgba(8,11,28,.9); border: 1px solid rgba(216,178,90,.55); translate: 0 calc(var(--sb) * -1); }
+.pks-now { top: 278.5px; gap: 7px; background: rgba(8,11,28,.9); border: 1px solid rgba(216,178,90,.55); translate: 0 calc(var(--sb) * -1); }
 .pks-now b { font-size: 14px; color: #ffe2a0; }
 .pks-list { top: 302px; border: 1px solid rgba(216,178,90,.8); background: rgba(20,27,64,.95); translate: 0 calc(var(--sb) * -1); }
 .pks-list::before { content: ""; position: absolute; inset: -9px -4px; }
