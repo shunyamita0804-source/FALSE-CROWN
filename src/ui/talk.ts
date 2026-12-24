@@ -40,7 +40,7 @@ import { buildCtx, engineOf } from '../core/runner';
 import { activeDeals, adjustRel, allied, pledged, aliveIds, learn, log, markTell, nameOf, rel, rngOf, shortName, noTeam, transfer } from '../core/state';
 import type { Deal, GameState, Info, MatchSlot, PlanTerm } from '../core/types';
 import { NPC_BY_ID, PROFILES, fillNames, type CharId, type NpcId } from '../data/characters';
-import { CONFIG } from '../data/config';
+import { CONFIG, FINAL_DAY } from '../data/config';
 import { getLang, t } from '../i18n/i18n';
 import { tn } from '../npc/speech';
 import { measureParts, unquote } from './lineSeq';
@@ -542,6 +542,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       await negotiate({ kind: 'info_sell', from: 'hero', to: npc, payNow: -price, payOnSuccess: 0, infoId: pick.id, untilDay: s.day, only });
     };
 
+    const othersLeft = () => aliveIds(s).some((x) => x !== 'hero' && x !== npc);
     const doAccuse = async () => {
       const targets = aliveIds(s).filter((x) => x !== 'hero' && x !== npc);
       const target = await choose<CharId | null>(t('talk.accuse'), t('talk.accuseAsk'), [...targets.map((x) => ({ label: nameOf(s, x), value: x as CharId | null })), { label: t('common.cancel'), value: null }], { cancel: null, pauses: false });
@@ -795,7 +796,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
 
     const rumor = async () => {
       const pick = await choose<string | null>(t('topic.rumor'), t('talk.infoPublicText'), [
-        { label: t('talk.pubAsk'), value: 'pub', icon: fIc('cmd_ask_info') }, { label: t('topic.tellRumor'), value: 'accuse', icon: fIc('cmd_rumor') },
+        { label: t('talk.pubAsk'), value: 'pub', icon: fIc('cmd_ask_info') }, ...(othersLeft() ? [{ label: t('topic.tellRumor'), value: 'accuse', icon: fIc('cmd_rumor') }] : []),
         { label: t('common.cancel'), value: null },
       ], { cancel: null, pauses: false });
       if (pick === 'pub') await publicInfo();
@@ -883,7 +884,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       if (hasOverdueWith(s, 'hero', npc)) return line('trust_low');
       const max = Math.min(BONDS.loanMax, A.pieces);
       if (max < 1) return raw(t('pf.theyHaveNone', { name: def.short }));
-      const r = await pieceDialog({ title: t('talk.loan'), from: npc, to: 'hero', min: 1, max, init: 1, dueDays: BONDS.loanDueDays, note: t('pf.loanNote'), okLabel: t('pf.askOk') });
+      const r = await pieceDialog({ title: t('talk.loan'), from: npc, to: 'hero', min: 1, max, init: 1, dueDays: BONDS.loanDueDays.filter((d) => s.day + d <= FINAL_DAY), note: t('pf.loanNote'), okLabel: t('pf.askOk') });
       if (!r || r.dueDay === undefined) return;
       const before = { from: A.pieces, to: hero.pieces };
       if (await negotiate({ kind: 'loan', from: 'hero', to: npc, payNow: -r.n, payOnSuccess: r.n, untilDay: r.dueDay })) pieceFly(npc, 'hero', r.n, before);
@@ -905,7 +906,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
 
     /** 約束を確かめる：この相手との貸し借り・約束・依頼（期限と状況） */
     const promiseCheck = async () => {
-      const ds = s.deals.filter((d) => ((d.from === 'hero' && d.to === npc) || (d.from === npc && d.to === 'hero')) && (d.status === 'active' || d.status === 'overdue'));
+      const ds = s.deals.filter((d) => ((d.from === 'hero' && d.to === npc) || (d.from === npc && d.to === 'hero')) && ((d.status === 'active' && d.untilDay >= s.day) || d.status === 'overdue'));
       const reqs = requests(s).filter((q) => q.client === 'hero' && q.agent === npc && q.status === 'pending');
       const lines = [
         ...ds.map((d) => `${describeDeal(s, d)}${d.kind === 'loan' ? `（${d.status === 'overdue' ? t('pf.overdueTag') : dueText(d.untilDay)}）` : ''}`),
@@ -919,7 +920,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       ], { cancel: null, pauses: false });
       if (pick === 'repay' && owed) await repayFlow(owed);
     };
-    const hasPromises = () => s.deals.some((d) => ((d.from === 'hero' && d.to === npc) || (d.from === npc && d.to === 'hero')) && (d.status === 'active' || d.status === 'overdue')) || promised(s, 'hero', npc) || promised(s, npc, 'hero') || requests(s).some((q) => q.client === 'hero' && q.agent === npc && q.status === 'pending');
+    const hasPromises = () => s.deals.some((d) => ((d.from === 'hero' && d.to === npc) || (d.from === npc && d.to === 'hero')) && ((d.status === 'active' && d.untilDay >= s.day) || d.status === 'overdue')) || promised(s, 'hero', npc) || promised(s, npc, 'hero') || requests(s).some((q) => q.client === 'hero' && q.agent === npc && q.status === 'pending');
 
     /** 少し分けてくれない？（2026-12-06 本人案。くれても友好度は動かない。1 人 1 日 1 回、頼みすぎると好感が下がる） */
     const shareFlow = async () => {
@@ -940,11 +941,13 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     const pieceItems = (): (PairItem & { primary?: boolean })[] => {
       const owed = heroLoans(s, npc)[0];
       const canLend = friendOf(s, npc) >= FRIEND.unlock.pieces;
+      // 返す日が残っていない日（決勝の日）は、借りられない
+      const canOwe = BONDS.loanDueDays.some((d) => s.day + d <= FINAL_DAY);
       return [
         ...(owed ? [{ id: 'repay', label: t('talk.repayTitle'), ic: 'cmd_return_piece', primary: true, run: () => repayFlow(owed) }] : []),
         ...(canLend ? [{ id: 'give', label: t('talk.gift'), ic: 'cmd_give_piece', why: 'piece', run: giveFlow }] : []),
         ...(canLend && shareLines(npc) ? [{ id: 'share', label: t('share.ask'), ic: 'cmd_borrow_piece', run: shareFlow }] : []),
-        ...(canLend && !owed ? [{ id: 'borrow', label: t('talk.loan'), ic: 'cmd_borrow_piece', run: borrowFlow }] : []),
+        ...(canLend && canOwe && !owed ? [{ id: 'borrow', label: t('talk.loan'), ic: 'cmd_borrow_piece', run: borrowFlow }] : []),
       ];
     };
     /** 人目のある場所では、1 つの窓にまとめる */
@@ -1277,9 +1280,10 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       },
       chat: () => [
         { id: 'chat', label: t('tp.chatHow'), ic: 'cmd_chat', why: 'chat', run: smalltalk },
-        { id: 'about', label: t('tp.chatWho'), ic: 'cmd_topic', run: askAbout },
+        // 館に 2 人だけなら、ほかの人の話は出せない（選ぶ相手のいない窓が開いていた）
+        ...(othersLeft() ? [{ id: 'about', label: t('tp.chatWho'), ic: 'cmd_topic', run: askAbout }] : []),
         { id: 'pub', label: t('tp.chatAll'), ic: 'cmd_ask_info', run: publicInfo },
-        { id: 'accuse', label: t('tp.chatRumor'), ic: 'cmd_rumor', run: doAccuse },
+        ...(othersLeft() ? [{ id: 'accuse', label: t('tp.chatRumor'), ic: 'cmd_rumor', run: doAccuse }] : []),
       ],
       medal: () => [
         ...pieceItems(),

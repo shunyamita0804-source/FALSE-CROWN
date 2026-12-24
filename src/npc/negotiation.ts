@@ -2,6 +2,7 @@
  * 交渉・約束・裏切りの評価。NPC 同士もプレイヤー相手も同じ関数を使う（プレイヤー専用の補正なし）。
  * 評価は「メダル換算の効用」で行い、受諾/拒否/対案と、その理由（台詞キー）を返す。
  */
+import { FINAL_DAY } from '../data/config';
 import { noteHeroBetrayal } from '../core/rival';
 import { addFriend, daily, FRIEND, friendOf, friendWeight, isTrueAlly, pieceGiftGain, respectWeight } from '../core/friendship';
 import { t } from '../i18n/i18n';
@@ -281,7 +282,8 @@ export function commit(state: GameState, p: Proposal, witnesses: CharId[] = []):
     infoId: p.infoId,
     infoBackId: p.infoBackId,
     target: p.target,
-    untilDay: p.untilDay,
+    // 大会は決勝の日まで。「DAY12 まで」のような無い日を期限にしない（2026-12-24）
+    untilDay: Math.min(p.untilDay, FINAL_DAY),
     status: 'active',
     witnesses,
     createdAt: state.simTime,

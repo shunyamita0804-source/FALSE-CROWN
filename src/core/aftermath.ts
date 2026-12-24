@@ -11,6 +11,7 @@
  * - NPC は自分が当事者か、公開の結果（救いの鍵・奈落マッチ・脱落）だけで反応する。
  * 主人公への補正は無い。乱数は日と人で決まる派生乱数だけ（読み込み直しても同じ）。
  */
+import { FINAL_DAY } from '../data/config';
 import { cinWantsApproach } from './cin_social';
 import { rippleWantsApproach } from './ripple';
 import afterJson from '../data/life_after.json';
@@ -251,7 +252,7 @@ function paysBack(_s: GameState, breaker: CharId, style: string): boolean {
 /** 緩い約束（次は協力しよう）。結果発表の後に結ぶので、使うのは翌日のクラウン・マッチから（その日の奈落マッチでは使い終えない） */
 export function makePledge(s: GameState, from: CharId, to: CharId, note: string): Deal {
   const d: Deal = {
-    id: uid(s, 'deal'), day: s.day, from, to, kind: 'pledge', payNow: 0, payOnSuccess: 0, untilDay: s.day + 2,
+    id: uid(s, 'deal'), day: s.day, from, to, kind: 'pledge', payNow: 0, payOnSuccess: 0, untilDay: Math.min(s.day + 2, FINAL_DAY),
     status: 'active', witnesses: [], createdAt: s.simTime, note, startsDay: s.day + 1,
   };
   s.deals.push(d);
