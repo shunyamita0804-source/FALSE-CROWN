@@ -316,7 +316,8 @@ export function reactionFor(s: GameState, npc: NpcId): Reaction | null {
       if (h.a === 'hero' && h.b === npc) add({ role: 'swappedByHero', key: k, hap: h, target: h.c, prio: 9 });
       if (h.a === npc && h.b === 'hero') add({ role: 'heroSwapped', key: k, hap: h, target: h.c, prio: 7 });
     }
-    if (h.kind === 'survived') {
+    // 「昨夜の奈落マッチを生き残った」は、次の日のクラウン・マッチまで（決勝前夜に前の日の話が出ていた。2026-12-24）
+    if (h.kind === 'survived' && !(h.day < s.day && s.today.mainRanking?.length)) {
       const close = friendOf(s, npc) >= AFTER.survivorMin || sameAlliance(s, 'hero', npc);
       if (h.a === npc && close) add({ role: 'survivor', key: k, hap: h, gone: h.b, prio: 5 });
       if (h.a === 'hero' && friendOf(s, npc) >= AFTER.heroBackMin) add({ role: 'heroBack', key: k, hap: h, prio: 4 });

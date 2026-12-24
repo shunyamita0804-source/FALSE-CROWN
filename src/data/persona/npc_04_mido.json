@@ -2102,6 +2102,72 @@
   ],
   "park.mur.think": [
    "客の流れは、入口から決まる"
+  ],
+  "cin.rp.theyLied.blame.re": [
+   "「……当然だ。言い訳はしない」"
+  ],
+  "cin.rp.theyLied.forgive.re": [
+   "「……借りができたな。返すまで、覚えておく」"
+  ],
+  "cin.rp.heroLied.sorry.re": [
+   "「謝罪は聞いた。だが、二度目の契約はないぞ」"
+  ],
+  "cin.rp.heroLied.game.re": [
+   "「よろしい。では、こちらも遠慮はせん」"
+  ],
+  "cin.rp.heroMissed.sorry.re": [
+   "「私を待たせるとは、いい度胸だ。……次は来たまえ」"
+  ],
+  "cin.rp.heroMissed.late.re": [
+   "「……ふん。そういうことにしておこう」"
+  ],
+  "cin.rp.theyMissed.fine.re": [
+   "「すまんな。次は時間を空けておく」"
+  ],
+  "cin.rp.theyMissed.next.re": [
+   "「いいだろう。約束する」"
+  ],
+  "cin.rp.theyKept.thanks.re": [
+   "「礼は要らん。契約を守っただけだ」"
+  ],
+  "cin.rp.theyKept.again.re": [
+   "「こちらこそだ。君との取引は悪くない」"
+  ],
+  "cin.rp.heroKept.promise.re": [
+   "「約束を守る人間は、信用に値する」"
+  ],
+  "cin.rp.heroKept.yourTurn.re": [
+   "「分かっている。借りは返す主義だ」"
+  ],
+  "cin.rp.theyGifted.thanks.re": [
+   "「期待しているぞ。利息もな」"
+  ],
+  "cin.rp.theyHelped.next.re": [
+   "「期待しているぞ。利息もな」"
+  ],
+  "cin.rp.theyGifted.cold.re": [
+   "「……そうか。余計な投資だったな」"
+  ],
+  "cin.rp.heroGifted.mutual.re": [
+   "「そう言ってもらえると、話が早い」"
+  ],
+  "cin.rp.heroHelped.mutual.re": [
+   "「そう言ってもらえると、話が早い」"
+  ],
+  "cin.rp.heroGifted.owe.re": [
+   "「分かっている。帳簿につけてある」"
+  ],
+  "cin.rp.heroHelped.owe.re": [
+   "「分かっている。帳簿につけてある」"
+  ],
+  "cin.rp.theyHelped.thanks.re": [
+   "「ならいい。次は、君が私に投資する番だ」"
+  ],
+  "talk.pubRich": [
+   "今、最も持っているのは{nameS}だ。{n}枚。"
+  ],
+  "talk.pubRichMe": [
+   "今、最も持っているのは私だ。{n}枚。……当然の結果だろう。"
   ]
  }
 }

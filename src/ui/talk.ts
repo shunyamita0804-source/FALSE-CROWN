@@ -28,7 +28,7 @@ import { playApproachChat, playChatTopic } from '../app/approachChat';
 import { playSpontaneousShare } from '../app/pieceShare';
 import { playRipple } from '../app/ripple';
 import { askLover, playLoverReaction } from '../app/lover';
-import { canAskLover } from '../core/lover';
+import { canAskLover, loverTold } from '../core/lover';
 import { lineText } from '../i18n/data';
 import { askShare, shareAgainLine, shareLines, sharePesterText } from '../core/pieceShare';
 import { aboutHero, heroSighting, noteTalkClosed, pickTopic } from '../core/approachChat';
@@ -635,10 +635,12 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       const alive = aliveIds(s);
       const rich = [...alive].sort((a, b) => s.actors[b].pieces - s.actors[a].pieces)[0];
       const last = s.history[s.history.length - 1];
-      const parts = [t('talk.pubRich', { name: rich === 'hero' ? me : shortName(s, rich), n: s.actors[rich].pieces })];
+      // 1 行目はその人の言葉、残りは誰でも知っている記録
+      const n = s.actors[rich].pieces;
+      const parts: string[] = [];
       if (last?.mainRanking?.length) parts.push(t('talk.pubRank', { day: last.day, name: shortName(s, last.mainRanking[0]) }));
       if (last?.eliminated?.length) parts.push(t('talk.pubOut', { day: last.day, name: shortName(s, last.eliminated[0]) }));
-      raw(parts.join('\n') + '\n' + t('talk.pubHint'));
+      raw([rich === npc ? tn('talk.pubRichMe', npc, { n }) : tn('talk.pubRich', npc, { name: rich === 'hero' ? me : shortName(s, rich), n }), ...(parts.length ? [t('talk.pubHint', { list: parts.join('') })] : [])].join('\n'));
     };
 
     /** 他者の動向（私的な場所だけ）：相手が実際に知っていることだけを聞ける。
@@ -974,7 +976,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       secretBgm();
       // 恋人になれる人（異性・色恋 1 以上・既婚でない）には、真同盟か恋人かを先に選ぶ（core/lover.ts）
       if (canAskLover(s, npc)) {
-        const which = await choose<'ally' | 'lover' | null>(t('lv.pickTitle'), t('lv.pickText', { name: def.short }), [
+        const which = await choose<'ally' | 'lover' | null>(t('lv.pickTitle'), t('lv.pickText', { name: def.short, n: friendOf(s, npc) }), [
           { label: t('lv.pickAlly'), value: 'ally', kind: 'primary' },
           { label: t('lv.pickLover'), value: 'lover' },
           { label: t('common.cancel'), value: null },
@@ -1283,10 +1285,10 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         const poach = !!knownOtherAlliance();
         return [
           ...(noTeam(s, 'hero', npc) ? [] : [{ id: 'coop', label: t('topic.coop'), ic: 'topic_cooperation_normal', run: treatyMenu }]),
-          ...(!sameAlliance(s, 'hero', npc) && friendOf(s, npc) >= FRIEND.unlock.pieces ? [{ id: 'ally', label: t(poach ? 'ally.poach' : 'ally.propose'), ic: poach ? 'cmd_poach' : 'cmd_ally_propose', run: poach ? poachOffer : allianceOffer }] : []),
+          ...(!sameAlliance(s, 'hero', npc) && !noTeam(s, 'hero', npc) && friendOf(s, npc) >= FRIEND.unlock.pieces ? [{ id: 'ally', label: t(poach ? 'ally.poach' : 'ally.propose'), ic: poach ? 'cmd_poach' : 'cmd_ally_propose', run: poach ? poachOffer : allianceOffer }] : []),
           ...(canTrueAlly(s, npc) ? [{ id: 'true', label: t('ta.cmd'), ic: 'cmd_true_ally', run: trueAllyOffer }]
-            // 先に真同盟を結んだ相手にも、後から恋人を切り出せる
-            : isTrueAlly(s, npc) && canAskLover(s, npc) ? [{ id: 'lover', label: t('lv.cmd'), ic: 'cmd_true_ally', run: loverOffer }] : []),
+            // 友好度 50 から気持ちを伝えられる。先に真同盟を結んだ相手にも、後から切り出せる
+            : canAskLover(s, npc) ? [{ id: 'lover', label: t(loverTold(s, npc) ? 'lv.cmdAgain' : 'lv.cmd'), ic: 'cmd_true_ally', run: loverOffer }] : []),
           ...(hasPromises() ? [{ id: 'check', label: t('strat.cmdPromise'), ic: 'cmd_promise_check', run: promiseCheck }] : []),
         ];
       },
@@ -1458,7 +1460,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       // 2 人で向かい合った最初の一言。出来事の後なら、それを受けた一言（core/afterline.ts）。「2 人で話した」分の友好度は、話し終えた時に付く
       const af = !opts.spoke && !opts.afterEvent ? takeAfter(s, npc) : null;
       if (af) sayAfter(af);
-      else raw(tn('pt.open', npc), greetFace(npc));
+      else raw(tn('pt.open', npc, { _seed: `${s.day}:${s.phase}` }), greetFace(npc));
     } else {
       // 競技の会場は、競技に合ったあいさつを先に（ラスト・サバイバルで生活棟の「さっきぶり」が出ていた、2026-12-14 本人の指摘）
       const hg = hall?.hooks.greet?.(npc) ?? null;

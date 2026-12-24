@@ -2098,6 +2098,72 @@
   ],
   "park.mur.think": [
    "みんな、同じ場所を見ているわね"
+  ],
+  "cin.rp.theyLied.blame.re": [
+   "「……そうよね。怒って当然だわ」"
+  ],
+  "cin.rp.theyLied.forgive.re": [
+   "「……ありがとうねえ。今度は、ちゃんと守るわ」"
+  ],
+  "cin.rp.heroLied.sorry.re": [
+   "「いいのよ、謝ってくれたんだから。でも、次はだめよ？」"
+  ],
+  "cin.rp.heroLied.game.re": [
+   "「あらあら、厳しいのねえ。……覚えておくわ」"
+  ],
+  "cin.rp.heroMissed.sorry.re": [
+   "「次は来てちょうだいね。お茶が冷めちゃうもの」"
+  ],
+  "cin.rp.heroMissed.late.re": [
+   "「……はいはい。そういうことにしておくわね」"
+  ],
+  "cin.rp.theyMissed.fine.re": [
+   "「まあ、助かるわ。次はきっと行くわね」"
+  ],
+  "cin.rp.theyMissed.next.re": [
+   "「ええ、約束するわ」"
+  ],
+  "cin.rp.theyKept.thanks.re": [
+   "「いいのよ、約束だもの」"
+  ],
+  "cin.rp.theyKept.again.re": [
+   "「こちらこそ。また一緒にやりましょうね」"
+  ],
+  "cin.rp.heroKept.promise.re": [
+   "「えらいわねえ。そういう子は、信じられるわ」"
+  ],
+  "cin.rp.heroKept.yourTurn.re": [
+   "「分かってますよ。今度は私の番ね」"
+  ],
+  "cin.rp.theyGifted.thanks.re": [
+   "「あら、うれしい。待ってるわね」"
+  ],
+  "cin.rp.theyHelped.next.re": [
+   "「あら、うれしい。待ってるわね」"
+  ],
+  "cin.rp.theyGifted.cold.re": [
+   "「まあ……ごめんなさいね、おせっかいで」"
+  ],
+  "cin.rp.heroGifted.mutual.re": [
+   "「そう言ってもらえると、ほっとするわ」"
+  ],
+  "cin.rp.heroHelped.mutual.re": [
+   "「そう言ってもらえると、ほっとするわ」"
+  ],
+  "cin.rp.heroGifted.owe.re": [
+   "「はいはい、ちゃんとお返ししますよ」"
+  ],
+  "cin.rp.heroHelped.owe.re": [
+   "「はいはい、ちゃんとお返ししますよ」"
+  ],
+  "cin.rp.theyHelped.thanks.re": [
+   "「よかったわあ。私が困った時は、手を貸してちょうだいね」"
+  ],
+  "talk.pubRich": [
+   "いちばん持っているのは{nameS}ねえ。{n}枚よ。"
+  ],
+  "talk.pubRichMe": [
+   "あら、いちばんは私なのよ。{n}枚。どうしましょうねえ。"
   ]
  }
 }

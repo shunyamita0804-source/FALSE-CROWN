@@ -17,8 +17,9 @@ import HERO_HONEST from '../data/hero_honest.json';
 
 export const FRIEND = {
   max: 100,
+  /** confess＝気持ちを伝えられる、lover＝恋人になれる（2026-12-24 本人。前はどちらも 100） */
   /** コマンドが増える境目（2026-12-06：メダルの受け渡しと同盟の誘いは最初から。同盟の誘いは尊敬度で決まる。計略の相談 70 → 50） */
-  unlock: { pieces: 0, consult: 50, trueAlly: 100 },
+  unlock: { pieces: 0, consult: 50, trueAlly: 100, confess: 50, lover: 80 },
   /** 個室の BGM を温かい曲にする友好度 */
   warmBgm: 20,
   /** 距離感の段（2026-12-06 本人）：0〜19 他人、20〜49 顔見知り、50〜79 打ち解けた、80〜 親しい */
@@ -124,7 +125,7 @@ export function bandOf(v: number): FriendBand {
   return v >= FRIEND.unlock.trueAlly ? 3 : v >= FRIEND.tier.open ? 2 : v >= FRIEND.tier.known ? 1 : 0;
 }
 
-export interface FriendChange { npc: NpcId; from: number; to: number; unlocked: ('pieces' | 'consult' | 'trueAlly')[] }
+export interface FriendChange { npc: NpcId; from: number; to: number; unlocked: ('pieces' | 'consult' | 'trueAlly' | 'lover')[] }
 
 /** 友好度が増えて、新しくコマンドが使えるようになった時の知らせ（UI が拾って短く出す） */
 const pending: FriendChange[] = [];
@@ -196,6 +197,7 @@ export function addFriend(s: GameState, a: CharId, b: CharId, delta: number, key
   const unlocked: FriendChange['unlocked'] = [];
   if (from < FRIEND.unlock.consult && to >= FRIEND.unlock.consult) unlocked.push('consult');
   if (from < FRIEND.unlock.trueAlly && to >= FRIEND.unlock.trueAlly) unlocked.push('trueAlly');
+  if (from < FRIEND.unlock.lover && to >= FRIEND.unlock.lover) unlocked.push('lover');
   if (unlocked.length) pending.push({ npc, from, to, unlocked });
   if (to !== from) {
     const g = gains.find((x) => x.npc === npc);
@@ -285,13 +287,13 @@ export function isTrueAlly(s: GameState, a: CharId, b: CharId = 'hero'): boolean
 }
 
 /** 真同盟を結べるか（友好度 100、まだ結んでいない、2 人とも残っている） */
-export function canTrueAlly(s: GameState, npc: NpcId): boolean {
-  return !isTrueAlly(s, npc) && !!s.actors[npc]?.alive && s.actors.hero.alive && friendOf(s, npc) >= FRIEND.unlock.trueAlly;
+export function canTrueAlly(s: GameState, npc: NpcId, from: number = FRIEND.unlock.trueAlly): boolean {
+  return !isTrueAlly(s, npc) && !!s.actors[npc]?.alive && s.actors.hero.alive && friendOf(s, npc) >= from;
 }
 
-/** 真同盟を結ぶ（2 人が中身を確かめた後に呼ぶ。100 になっただけでは呼ばない） */
-export function formTrueAlliance(s: GameState, npc: NpcId): boolean {
-  if (!canTrueAlly(s, npc)) return false;
+/** 真同盟を結ぶ（2 人が中身を確かめた後に呼ぶ。100 になっただけでは呼ばない）。恋人になる時は 80 から同じ約束を持つ（core/lover.ts） */
+export function formTrueAlliance(s: GameState, npc: NpcId, from: number = FRIEND.unlock.trueAlly): boolean {
+  if (!canTrueAlly(s, npc, from)) return false;
   (s.trueAllies ??= []).push(npc);
   store(s)[npc] = FRIEND.max;
   s.flags[`trueAllyDay_${npc}`] = s.day;

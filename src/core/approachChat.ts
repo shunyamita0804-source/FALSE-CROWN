@@ -379,10 +379,12 @@ export function pickTopic(s: GameState, npc: NpcId, dry = false): ChatPick | nul
   // 奈落棟へ行く人数：今日の結果なら今の棟分けから（日によって人数が違う。前は 3 と決め打ちしていた）
   const nPrison = !lm ? 3 : lm.today ? Math.max(1, lm.ranking.filter((x) => s.actors[x]?.house === 'prison').length) : lm.prison.length || 3;
   // 2) 主人公の成績（直近の競技で上位・下位）
-  if (lm && fresh('d:hero')) {
+  // 同じ競技の話は 1 回だけ（その日の夕方に言われた言葉を、翌朝もう一度そのまま言われていた。2026-12-24）
+  if (lm && fresh('d:hero') && !m.used.includes(`${npc}:hero${lm.day}`)) {
     const hr = resultOf(lm.ranking, 'hero', nPrison);
     if (hr !== 'mid') {
       const tp = ofKind('hero').find((x) => x.when?.hero === hr);
+      if (tp && !dry) m.used.push(`${npc}:hero${lm.day}`);
       if (tp) return out(tp, 'd:hero', { match: MATCH_NAME(lm.id), when: lm.today ? '今日' : '昨日' });
     }
   }

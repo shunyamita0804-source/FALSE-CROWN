@@ -2075,6 +2075,72 @@
   ],
   "park.mur.think": [
    "うーん、どこに置いたらかわいいかなあ"
+  ],
+  "cin.rp.theyLied.blame.re": [
+   "「……まあ、そうよね。ごめんなさい」"
+  ],
+  "cin.rp.theyLied.forgive.re": [
+   "「……優しいのね。お姉様にも、話しておくわ」"
+  ],
+  "cin.rp.heroLied.sorry.re": [
+   "「いいわ、許してあげる。でも、お姉様は許さないかもよ？」"
+  ],
+  "cin.rp.heroLied.game.re": [
+   "「あら、冷たい。……じゃあ私も、そうさせてもらうわ」"
+  ],
+  "cin.rp.heroMissed.sorry.re": [
+   "「次は来てね。待たされた分、高くつくわよ？」"
+  ],
+  "cin.rp.heroMissed.late.re": [
+   "「ふふ、嘘が下手。……まあ、かわいいから許すわ」"
+  ],
+  "cin.rp.theyMissed.fine.re": [
+   "「まあ、うれしい。次はちゃんと行くわ」"
+  ],
+  "cin.rp.theyMissed.next.re": [
+   "「ええ、約束。私、約束は好きよ」"
+  ],
+  "cin.rp.theyKept.thanks.re": [
+   "「でしょう？ 私だって、やる時はやるの」"
+  ],
+  "cin.rp.theyKept.again.re": [
+   "「ええ、また組みましょう。お姉様がうらやむくらいにね」"
+  ],
+  "cin.rp.heroKept.promise.re": [
+   "「あら、すてき。そういう人、好きよ」"
+  ],
+  "cin.rp.heroKept.yourTurn.re": [
+   "「分かってるわ。次は、私の番でしょう？」"
+  ],
+  "cin.rp.theyGifted.thanks.re": [
+   "「ふふ、楽しみにしてるわ」"
+  ],
+  "cin.rp.theyHelped.next.re": [
+   "「ふふ、楽しみにしてるわ」"
+  ],
+  "cin.rp.theyGifted.cold.re": [
+   "「……あら、かわいくない返事。もう教えてあげない」"
+  ],
+  "cin.rp.heroGifted.mutual.re": [
+   "「そう？ なら、遠慮なく甘えるわ」"
+  ],
+  "cin.rp.heroHelped.mutual.re": [
+   "「そう？ なら、遠慮なく甘えるわ」"
+  ],
+  "cin.rp.heroGifted.owe.re": [
+   "「分かってるわよ。催促しないで」"
+  ],
+  "cin.rp.heroHelped.owe.re": [
+   "「分かってるわよ。催促しないで」"
+  ],
+  "cin.rp.theyHelped.thanks.re": [
+   "「よかったわ。次は、私を助けてちょうだいね？」"
+  ],
+  "talk.pubRich": [
+   "一番は{nameS}ですって。{n}枚。"
+  ],
+  "talk.pubRichMe": [
+   "一番は私よ。{n}枚。……お姉様より多いの。言わないでね？"
   ]
  }
 }

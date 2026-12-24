@@ -3,8 +3,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { freshState } from './helpers';
-import { addFriend, isTrueAlly } from '../src/core/friendship';
-import { answerOrder, answerWorry, canAskLover, formLover, isLover, loverEventDue, loverOf, loverPerson, loverReaction, loverType, markLoverEvent, markLoverReaction, worryReady, worrySolved } from '../src/core/lover';
+import { addFriend, canTrueAlly, isTrueAlly } from '../src/core/friendship';
+import { answerOrder, answerWorry, canAskLover, formLover, isLover, loverEventDue, loverOf, loverOpen, loverPerson, loverReaction, loverTold, loverType, tellLove, markLoverEvent, markLoverReaction, worryReady, worrySolved } from '../src/core/lover';
 import { washPlan } from '../src/core/washEvents';
 import { CLOCK } from '../src/core/clock';
 import loverJson from '../src/data/lover.json';
@@ -32,14 +32,36 @@ describe('恋人を選べる人', () => {
     expect([DANNY, ALBERT, LEON, COCO].some((n) => loverType(f, n))).toBe(false);
   });
 
-  it('友好度 100 から。ヴィクターは夜の話「写真立て」を聞いた後だけ', () => {
+  it('気持ちは友好度 50 から伝えられ、恋人になれるのは 80 から。ヴィクターは夜の話「写真立て」を聞いた後だけ', () => {
     const s = game('f');
+    s.friend = { ...s.friend, [RICH]: 49 };
     expect(canAskLover(s, RICH)).toBe(false);
-    full(s, RICH); full(s, VIC);
+    addFriend(s, 'hero', RICH, 1);
     expect(canAskLover(s, RICH)).toBe(true);
-    expect(canAskLover(s, VIC)).toBe(false);
+    expect(loverOpen(s, RICH)).toBe(false);
+    expect(formLover(s, RICH)).toBe(false);
+    addFriend(s, 'hero', RICH, 30); full(s, VIC);
+    expect(loverOpen(s, RICH)).toBe(true);
+    expect(loverOpen(s, VIC)).toBe(false);
     s.seen.push('night_dojima_3');
-    expect(canAskLover(s, VIC)).toBe(true);
+    expect(loverOpen(s, VIC)).toBe(true);
+  });
+
+  it('80 未満で伝えると「まだ待って」。その日はもう聞けず、翌日か 80 になればまた聞ける。80 で恋人になれば真同盟の約束も持つ', () => {
+    const s = game('m');
+    s.friend = { ...s.friend, [COCO]: 60 };
+    expect(loverTold(s, COCO)).toBe(false);
+    expect(tellLove(s, COCO)).toBe(true);
+    expect(loverTold(s, COCO)).toBe(true);
+    expect(canAskLover(s, COCO)).toBe(false);
+    s.day += 1;
+    expect(canAskLover(s, COCO)).toBe(true);
+    expect(tellLove(s, COCO)).toBe(false);
+    addFriend(s, 'hero', COCO, 20);
+    expect(canAskLover(s, COCO)).toBe(true);
+    expect(canTrueAlly(s, COCO)).toBe(false);
+    expect(formLover(s, COCO)).toBe(true);
+    expect(isTrueAlly(s, COCO)).toBe(true);
   });
 });
 
@@ -52,6 +74,9 @@ describe('悩みと返事', () => {
     expect(worryReady(s, COCO)).toBe(false);
     s.day += 1;
     expect(worryReady(s, COCO)).toBe(true);
+    // 外した答えは、もう出さない。古いセーブ（tried が無い）は 3 つとも出る
+    expect(answerOrder(s, COCO).slice().sort()).toEqual([0, 1]);
+    delete s.lover!.tried;
     expect(answerWorry(s, COCO, 0)).toBe(true);
     expect(worrySolved(s, COCO)).toBe(true);
     // 答えの並びは 3 つで、悩みを解く答え（0）はいつも先頭とは限らない
@@ -113,12 +138,12 @@ describe('台詞', () => {
     const D = loverJson as unknown as { people: Record<string, Record<string, unknown>> };
     const ids = Object.keys(D.people).sort();
     expect(ids).toEqual([COCO, RICH, CHLOE, MIKE, VIC, FELIX, ROSA, 'npc_16_yulia', 'npc_17_allen', 'npc_18_lance', 'npc_19_celine', 'npc_24_watt', 'npc_25_rex', 'npc_26_monica'].sort());
-    const ex = ['normal', 'smile', 'anger', 'sad', 'wary', 'smirk', 'surprise', 'think'];
+    const ex = ['normal', 'smile', 'anger', 'sad', 'wary', 'smirk', 'surprise', 'think', 'sp_shy', 'sp_dreamy'];
     for (const id of ids) {
       const p = loverPerson(id as NpcId)!;
       expect(p.answers.length, id).toBe(3);
       expect(p.worry.length, id).toBeGreaterThan(1);
-      for (const l of [...p.worry, p.wrong, p.right, p.ask, p.yes, p.tease, p.jealous]) { expect(l.t.length).toBeGreaterThan(0); expect(ex).toContain(l.e); }
+      for (const l of [...p.worry, ...p.wait, p.wait2, p.wrong, p.wrong2!, p.again!, p.right, p.ask, p.yes, p.tease, p.jealous]) { expect(l.t.length).toBeGreaterThan(0); expect(ex).toContain(l.e); }
       for (const pl of ['shower', 'toilet', 'room'] as const) {
         const e = p.events[pl];
         expect(e.intro && e.a && e.b && e.aRe.t && e.bRe.t, `${id}.${pl}`).toBeTruthy();

@@ -2106,6 +2106,72 @@
   ],
   "park.mur.think": [
    "次は、どの目に張るかな"
+  ],
+  "cin.rp.theyLied.blame.re": [
+   "「……だろうな。言い訳の札は持ってねえよ」"
+  ],
+  "cin.rp.theyLied.forgive.re": [
+   "「……悪いな。この借りは、でかく返す」"
+  ],
+  "cin.rp.heroLied.sorry.re": [
+   "「謝る奴は嫌いじゃねえ。だが、次は席を立つぜ」"
+  ],
+  "cin.rp.heroLied.game.re": [
+   "「ああ、勝負だ。なら、俺も手加減はしねえ」"
+  ],
+  "cin.rp.heroMissed.sorry.re": [
+   "「次は来いよ。一人で札を切るのは退屈だ」"
+  ],
+  "cin.rp.heroMissed.late.re": [
+   "「……そういうことにしといてやるよ」"
+  ],
+  "cin.rp.theyMissed.fine.re": [
+   "「助かるぜ。次は必ず席につく」"
+  ],
+  "cin.rp.theyMissed.next.re": [
+   "「ああ。次は降りねえよ」"
+  ],
+  "cin.rp.theyKept.thanks.re": [
+   "「礼はいい。賭けた分を払っただけだ」"
+  ],
+  "cin.rp.theyKept.again.re": [
+   "「こっちこそ。お前と組むと、ツキがいい」"
+  ],
+  "cin.rp.heroKept.promise.re": [
+   "「そういう奴となら、同じ卓に座れる」"
+  ],
+  "cin.rp.heroKept.yourTurn.re": [
+   "「分かってるさ。次は俺が張る番だ」"
+  ],
+  "cin.rp.theyGifted.thanks.re": [
+   "「ああ、期待してるぜ」"
+  ],
+  "cin.rp.theyHelped.next.re": [
+   "「ああ、期待してるぜ」"
+  ],
+  "cin.rp.theyGifted.cold.re": [
+   "「……そうかい。張る場所を間違えたな」"
+  ],
+  "cin.rp.heroGifted.mutual.re": [
+   "「そう言われると、肩が軽くなるぜ」"
+  ],
+  "cin.rp.heroHelped.mutual.re": [
+   "「そう言われると、肩が軽くなるぜ」"
+  ],
+  "cin.rp.heroGifted.owe.re": [
+   "「分かってる。借りは踏み倒さねえ」"
+  ],
+  "cin.rp.heroHelped.owe.re": [
+   "「分かってる。借りは踏み倒さねえ」"
+  ],
+  "cin.rp.theyHelped.thanks.re": [
+   "「そいつはよかった。次に俺が沈みそうな時は、頼むぜ」"
+  ],
+  "talk.pubRich": [
+   "今いちばん積んでるのは{nameS}だ。{n}枚だな。"
+  ],
+  "talk.pubRichMe": [
+   "今いちばん積んでるのは俺だ。{n}枚。……狙うなら、覚悟しな。"
   ]
  }
 }

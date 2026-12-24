@@ -12,9 +12,9 @@ import { t } from '../i18n/i18n';
 import { log, shortName } from '../core/state';
 import { CLOCK } from '../core/clock';
 import {
-  LOVER, answerOrder, answerWorry, canAskLover, formLover, loverPerson, loverReaction, markLoverEvent, markLoverReaction, worryReady, worrySolved,
+  LOVER, answerOrder, answerWorry, canAskLover, formLover, loverPerson, loverReaction, markLoverEvent, markLoverReaction, worryHeard, worryReady, worrySolved,
   type LoverLine, type LoverPlace,
-  loverRefusal, notePromise,
+  loverOpen, loverRefusal, loverTold, notePromise, tellLove,
 } from '../core/lover';
 import { choose } from '../ui/dom';
 import { peopleFx } from '../ui/peoplecard';
@@ -38,18 +38,28 @@ export async function askLover(npc: NpcId): Promise<boolean> {
   // 誰かに告白した（恋人になってほしいと切り出した。返事や結果は問わない）：初回ロックの参加者の解放（core/castUnlock.ts、2026-12-16）
   unlockCastBy('confess');
   const name = shortName(s, npc);
+  // 初めて切り出す時は、主人公から気持ちを伝える
+  if (!loverTold(s, npc)) await G.ui.playStory([{ speaker: 'hero', text: t(s.hero.gender === 'f' ? 'lv.say.f' : 'lv.say.m') }]);
+  if (!loverOpen(s, npc)) {
+    // 友好度 80 までは「まだ待って」（2026-12-24 本人）。その日はもう聞けない
+    await play(npc, tellLove(s, npc) ? P.wait : [P.wait2]);
+    await G.ui.playStory([{ speaker: 'narrator', text: t('lv.waitNarr', { name }) }]);
+    G.save();
+    return false;
+  }
   if (!worrySolved(s, npc)) {
     if (!worryReady(s, npc)) {
       await G.ui.playStory([{ speaker: 'narrator', text: t('lv.later', { name }) }]);
       return false;
     }
-    await play(npc, P.worry);
+    // 二度目からは、同じ打ち明け話を繰り返さない
+    await play(npc, P.again && worryHeard(s, npc) ? [P.again] : P.worry);
     const order = answerOrder(s, npc);
     const idx = await choose<number>(name, t('lv.q', { name }), order.map((i) => ({ label: fill(npc, P.answers[i]), value: i })), { cancel: order.find((i) => i !== 0) ?? 1, pauses: false });
     if (G.state !== s) return false;
     await G.ui.playStory([{ speaker: 'hero', text: fill(npc, P.answers[idx]) }]);
     if (!answerWorry(s, npc, idx)) {
-      await play(npc, [P.wrong]);
+      await play(npc, [idx === 2 ? P.wrong2 ?? P.wrong : P.wrong]);
       G.save();
       return false;
     }

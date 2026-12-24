@@ -2075,6 +2075,72 @@
   ],
   "park.mur.think": [
    "さて、この配置問題、どう解くか"
+  ],
+  "cin.rp.theyLied.blame.re": [
+   "「……だろうな。弁解はしない」"
+  ],
+  "cin.rp.theyLied.forgive.re": [
+   "「……すまん。この借りは、体を張ってでも返す」"
+  ],
+  "cin.rp.heroLied.sorry.re": [
+   "「謝ったなら、それで終わりだ。だが、二度目は無いぞ」"
+  ],
+  "cin.rp.heroLied.game.re": [
+   "「勝負なら当然だ。俺も、手は抜かん」"
+  ],
+  "cin.rp.heroMissed.sorry.re": [
+   "「次は来い。遅刻は、五分前に来れば無くなる」"
+  ],
+  "cin.rp.heroMissed.late.re": [
+   "「……そうか。なら、次は早めに動け」"
+  ],
+  "cin.rp.theyMissed.fine.re": [
+   "「助かる。次は必ず行く」"
+  ],
+  "cin.rp.theyMissed.next.re": [
+   "「ああ、約束する」"
+  ],
+  "cin.rp.theyKept.thanks.re": [
+   "「約束を守るのは、試合に出る前の話だ」"
+  ],
+  "cin.rp.theyKept.again.re": [
+   "「ああ、また組もう。いいチームになる」"
+  ],
+  "cin.rp.heroKept.promise.re": [
+   "「それが言える奴は、信用できる」"
+  ],
+  "cin.rp.heroKept.yourTurn.re": [
+   "「分かっている。次は俺が走る番だ」"
+  ],
+  "cin.rp.theyGifted.thanks.re": [
+   "「おう、期待しているぞ」"
+  ],
+  "cin.rp.theyHelped.next.re": [
+   "「おう、期待しているぞ」"
+  ],
+  "cin.rp.theyGifted.cold.re": [
+   "「……そうか。余計なパスだったな」"
+  ],
+  "cin.rp.heroGifted.mutual.re": [
+   "「そう言ってくれると、助かる」"
+  ],
+  "cin.rp.heroHelped.mutual.re": [
+   "「そう言ってくれると、助かる」"
+  ],
+  "cin.rp.heroGifted.owe.re": [
+   "「分かっている。必ず返す」"
+  ],
+  "cin.rp.heroHelped.owe.re": [
+   "「分かっている。必ず返す」"
+  ],
+  "cin.rp.theyHelped.thanks.re": [
+   "「それは何よりだ。次は、お前が俺を支えてくれ」"
+  ],
+  "talk.pubRich": [
+   "今の首位は{nameS}だ。{n}枚。"
+  ],
+  "talk.pubRichMe": [
+   "今の首位は俺だ。{n}枚。追いかけてこい。"
   ]
  }
 }

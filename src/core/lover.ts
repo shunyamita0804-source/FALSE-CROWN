@@ -17,6 +17,7 @@ import { formTrueAlliance, friendOf, isTrueAlly, FRIEND } from './friendship';
 import { noteOutcome } from './afterEvents';
 import { addInfo, aliveIds, learn, shortName } from './state';
 import { ROMANCE } from './washEvents';
+import { CLOCK } from './clock';
 import type { GameState } from './types';
 
 export interface LoverLine { t: string; e: string; s?: string; after?: boolean }
@@ -28,13 +29,18 @@ export interface LoverPerson {
   needSeen?: string;
   /** この印（s.flags）がある時だけ（ワット：付きまといをやめた後。2026-12-17 本人）。unless の人が誰も大会にいなければ要らない */
   needFlag?: string; needFlagUnless?: NpcId[];
+  /** 友好度 80 未満で気持ちを伝えられた時の「まだ待って」（初めて・二度目から） */
+  wait: LoverLine[]; wait2: LoverLine;
   worry: LoverLine[];
   answers: string[];
-  wrong: LoverLine; right: LoverLine;
+  /** wrong2＝答えの 2 番を選んだ時の返事（無ければ wrong）。again＝外した次の日に、もう一度聞く時の短い入り */
+  wrong: LoverLine; wrong2?: LoverLine; again?: LoverLine; right: LoverLine;
   phoneAsk?: LoverLine; call?: LoverLine[]; after?: LoverLine; afterPeek?: LoverLine;
   warn?: LoverLine; photo?: LoverLine[];
   ask: LoverLine; yes: LoverLine;
   events: Record<LoverPlace, LoverEvent>;
+  /** 消灯前に、恋人の方から部屋へ誘う言葉 */
+  nightCall: string;
   tease: LoverLine; jealous: LoverLine;
 }
 const DATA = loverJson as unknown as {
@@ -73,6 +79,10 @@ export interface LoverState {
   day?: number;
   /** 悩みの答えを外した日（その日はもう聞けない） */
   missed: Partial<Record<NpcId, number>>;
+  /** 気持ちを伝えて「まだ待って」と言われた日（いちばん新しい日） */
+  told?: Partial<Record<NpcId, number>>;
+  /** 外した答えの番号。同じ答えは二度出さない（12-24 より前のセーブには無い） */
+  tried?: Partial<Record<NpcId, number[]>>;
   /** 悩みを解いた人（「少し考えさせて」の後は、悩みの話をせずに答えを待っている） */
   solved: NpcId[];
   /** 見た場面（恋人の場面・冷やかし・嫉妬） */
@@ -94,14 +104,30 @@ export function loverType(s: GameState, npc: NpcId): boolean {
   return def.gender !== s.hero.gender && (ROMANCE[npc] ?? 0) >= 1;
 }
 
-/** 今「恋人になる」を切り出せるか */
+/** 気持ちを伝えられる相手か（友好度 50 から。2026-12-24 本人）。返事が「まだ待って」だった日は、もう聞けない */
 export function canAskLover(s: GameState, npc: NpcId): boolean {
   if (!loverType(s, npc) || loverOf(s) || !s.actors[npc]?.alive || !s.actors.hero.alive || npcPartnerOf(s, npc)) return false;
-  if (friendOf(s, npc) < FRIEND.unlock.trueAlly && !isTrueAlly(s, npc)) return false;
+  if (friendOf(s, npc) < FRIEND.unlock.confess && !isTrueAlly(s, npc)) return false;
+  return loverOpen(s, npc) || s.lover?.told?.[npc] !== s.day;
+}
+
+/** 返事をもらえる所まで来ているか（友好度 80 から。ヴィクター・ワットは、先に済ませておく話がある） */
+export function loverOpen(s: GameState, npc: NpcId): boolean {
+  if (friendOf(s, npc) < FRIEND.unlock.lover && !isTrueAlly(s, npc)) return false;
   const P = loverPerson(npc);
   if (P?.needSeen && !s.seen.includes(P.needSeen)) return false;
   if (P?.needFlag && s.flags[P.needFlag] === undefined && (P.needFlagUnless ?? []).some((id) => !!s.actors[id])) return false;
   return true;
+}
+
+/** もう気持ちを伝えた相手か */
+export const loverTold = (s: GameState, npc: NpcId): boolean => s.lover?.told?.[npc] !== undefined || worryHeard(s, npc) || worrySolved(s, npc);
+/** 気持ちを伝えた（返事は「まだ待って」）。初めてなら true */
+export function tellLove(s: GameState, npc: NpcId): boolean {
+  const first = !loverTold(s, npc);
+  (loverStore(s).told ??= {})[npc] = s.day;
+  if (first) noteOutcome(s, npc, 'loverWait', 'lover');
+  return first;
 }
 
 // ---------------- 向こうから迫る・告白する恋人と、NPC どうしの恋人（2026-12-17 本人） ----------------
@@ -137,29 +163,31 @@ export function formLoverAccepted(s: GameState, npc: NpcId): boolean {
   return true;
 }
 
+/** 主人公が一度切り出して、答えを外したままの人か（悩みは一度聞いている） */
+export const worryHeard = (s: GameState, npc: NpcId): boolean => s.lover?.missed[npc] !== undefined;
 /** 悩みの話をもう聞けるか（外した日は翌日から） */
 export const worryReady = (s: GameState, npc: NpcId): boolean => (s.lover?.missed[npc] ?? -1) < s.day;
 export const worrySolved = (s: GameState, npc: NpcId): boolean => !!s.lover?.solved.includes(npc);
 
-/** 答えの並び（画面に出す順。悩みを解く答えの位置は人と日で変わる） */
+/** 答えの並び（画面に出す順。悩みを解く答えの位置は人と日で変わる）。外した答えは次から出さない */
 export function answerOrder(s: GameState, npc: NpcId): number[] {
   const n = loverPerson(npc)?.answers.length ?? 0;
   const shift = (s.day + npc.length) % Math.max(1, n);
-  return Array.from({ length: n }, (_, i) => (i + shift) % n);
+  return Array.from({ length: n }, (_, i) => (i + shift) % n).filter((i) => !s.lover?.tried?.[npc]?.includes(i));
 }
 
 /** 悩みに答える。0 番目が悩みを解く答え */
 export function answerWorry(s: GameState, npc: NpcId, idx: number): boolean {
   const L = loverStore(s);
-  if (idx !== 0) { L.missed[npc] = s.day; noteOutcome(s, npc, 'loverMiss', 'lover'); return false; }
+  if (idx !== 0) { L.missed[npc] = s.day; ((L.tried ??= {})[npc] ??= []).push(idx); noteOutcome(s, npc, 'loverMiss', 'lover'); return false; }
   if (!L.solved.includes(npc)) L.solved.push(npc);
   return true;
 }
 
 /** 恋人になる。真同盟の効き目も持つ。噂は同じ棟の人から広まる */
 export function formLover(s: GameState, npc: NpcId): boolean {
-  if (!canAskLover(s, npc)) return false;
-  if (!isTrueAlly(s, npc) && !formTrueAlliance(s, npc)) return false;
+  if (!canAskLover(s, npc) || !loverOpen(s, npc)) return false;
+  if (!isTrueAlly(s, npc) && !formTrueAlliance(s, npc, FRIEND.unlock.lover)) return false;
   const L = loverStore(s);
   L.id = npc;
   L.day = s.day;
@@ -169,6 +197,18 @@ export function formLover(s: GameState, npc: NpcId): boolean {
   noteOutcome(s, npc, 'lover', 'lover');
   return true;
 }
+
+/**
+ * 消灯前、恋人の方から部屋へ誘いに来るか（2026-12-24）。前は主人公が自分で訪ねない限り、恋人のいる夜も何も起きなかった。1 晩に 1 回、同じ生活棟にいる時だけ。
+ * 引数の minute は今の時刻（分）。来てもらう間と、部屋での時間が残るように、着替えの少し後から消灯の 50 分前まで
+ */
+export function loverCallDue(s: GameState, minute: number): NpcId | null {
+  const lv = loverOf(s);
+  if (!lv || s.phase !== 'night' || !s.actors[lv]?.alive || !s.actors.hero.alive || s.actors[lv].house !== 'living' || s.actors.hero.house !== 'living') return null;
+  if (minute < CLOCK.nightwear + 25 || minute > CLOCK.curfew - 50 || s.flags[loverCallKey(s)]) return null;
+  return lv;
+}
+export const loverCallKey = (s: GameState): string => `loverCall:${s.day}`;
 
 /** 恋人の場面がまだか（各場所 1 回） */
 export const loverEventDue = (s: GameState, place: LoverPlace): boolean => !!loverOf(s) && !s.lover!.seen.includes(`${place}:${s.lover!.id}`);

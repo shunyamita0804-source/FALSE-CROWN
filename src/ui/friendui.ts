@@ -2,6 +2,7 @@
  * 友好度の見せ方（数字と横棒）と、コマンドが増えた時の短い知らせ。
  * 色だけで分けず、数字と状態の文字も出す（承認仕様 2026-11-30 §2）。
  */
+import { canAskLover, loverOpen, loverTold } from '../core/lover';
 import { G } from '../app/game';
 import { bandOf, drainFriendGains, drainFriendMoods, drainFriendUnlocks, drainRespectGains, friendOf, isTrueAlly, respectOf } from '../core/friendship';
 import { shortName } from '../core/state';
@@ -56,7 +57,12 @@ export function announceUnlocks(skip?: NpcId): void {
     toast(t('fr.gainMany', { n: gs.length }), up >= gs.length / 2 ? 'good' : 'bad', 2600);
   } else for (const g of gs) toast(t('fr.gain', { name: shortName(s, g.npc), d: sign(g.delta) }), g.delta > 0 ? 'good' : 'bad', 2600);
   for (const c of drainFriendUnlocks()) {
-    for (const u of c.unlocked) toast(t(`fr.unlock.${u}`, { name: shortName(s, c.npc) }), 'good', 3600);
+    for (const u of c.unlocked) {
+      // 80：先に気持ちを伝えて「まだ待って」と言われている相手だけ
+      if (u === 'lover' && !(loverTold(s, c.npc) && canAskLover(s, c.npc) && loverOpen(s, c.npc))) continue;
+      toast(t(`fr.unlock.${u}`, { name: shortName(s, c.npc) }), 'good', 3600);
+      if (u === 'consult' && !loverTold(s, c.npc) && canAskLover(s, c.npc)) toast(t('fr.unlock.confess', { name: shortName(s, c.npc) }), 'good', 3600);
+    }
   }
   // その日の出来事で上がる分を使い切った時は、相手の様子を一言（1 人 1 日 1 回）
   for (const n of drainFriendMoods().slice(0, 2)) toast(t('fr.mood', { name: shortName(s, n) }), 'info', 2400);

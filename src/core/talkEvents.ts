@@ -17,7 +17,8 @@ import { HIDDEN, NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { ME, SPEECH_STYLE, YOU } from '../npc/speech';
 import { personaOne, personaText } from '../npc/persona';
 import { Rng } from './rng';
-import { addFriend, addRespect, friendOf, pieceGiftGain } from './friendship';
+import { FRIEND, addFriend, addRespect, friendOf, pieceGiftGain } from './friendship';
+import { isLover, loverType, worryHeard, worrySolved } from './lover';
 import { heroHonestNpc, rivalDay } from './rival';
 import { DATING, clashFor, dateAskFor, datingDaily, datingStore, endDating, isDevoted, startDating } from './dating';
 import { addInfo, adjustRel, aliveNpcs, allied, learn, matchAhead, noTeam, pledged, rel, shortName, transfer, markTell } from './state';
@@ -283,9 +284,11 @@ export function candidateFor(s: GameState, id: string, npc: NpcId): TalkCand | n
       return { id, npc, target, w: 1 };
     }
     case 'love_crush': {
+      // 恋人、主人公が気持ちを伝えた相手、主人公と仲の良い恋人候補は、ほかの人への恋の相談をしない（2026-12-24）
+      if (isLover(s, npc) || worryHeard(s, npc) || worrySolved(s, npc) || (loverType(s, npc) && friendOf(s, npc) >= FRIEND.tier.close)) return null;
       // 気になっている異性（同じ棟）。いなければ起きない
       const g = genderOfNpc(npc);
-      const target = [...others].filter((x) => genderOfNpc(x) && genderOfNpc(x) !== g && like(x) >= TALK.crushLike && !allied(s, npc, x))
+      const target = [...others].filter((x) => genderOfNpc(x) && genderOfNpc(x) !== g && like(x) >= TALK.crushLike && !allied(s, npc, x) && !isLover(s, x))
         .sort((a, b) => like(b) - like(a) || a.localeCompare(b))[0];
       if (!target) return null;
       return { id, npc, target, w: 1.2 };

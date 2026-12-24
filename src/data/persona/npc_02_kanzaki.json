@@ -2628,6 +2628,72 @@
   ],
   "park.mur.think": [
    "確率の高い場所から埋めます"
+  ],
+  "cin.rp.theyLied.blame.re": [
+   "「……当然の評価です。言い訳はしません」"
+  ],
+  "cin.rp.theyLied.forgive.re": [
+   "「……ありがとうございます。この借りは、必ず清算します」"
+  ],
+  "cin.rp.heroLied.sorry.re": [
+   "「謝罪は受け取りました。……次は、計算に入れておきます」"
+  ],
+  "cin.rp.heroLied.game.re": [
+   "「勝負、ですか。では、こちらもそのつもりで計算します」"
+  ],
+  "cin.rp.heroMissed.sorry.re": [
+   "「次は、時間どおりにお願いします」"
+  ],
+  "cin.rp.heroMissed.late.re": [
+   "「……理由としては、弱いですね」"
+  ],
+  "cin.rp.theyMissed.fine.re": [
+   "「助かります。次は、予定を空けておきます」"
+  ],
+  "cin.rp.theyMissed.next.re": [
+   "「はい。次は、必ず」"
+  ],
+  "cin.rp.theyKept.thanks.re": [
+   "「約束を守る方が、長い目で見て得ですから」"
+  ],
+  "cin.rp.theyKept.again.re": [
+   "「こちらこそ。あなたとは、計算が合います」"
+  ],
+  "cin.rp.heroKept.promise.re": [
+   "「そういう人は、式に入れやすいです」"
+  ],
+  "cin.rp.heroKept.yourTurn.re": [
+   "「分かっています。借りは、忘れない方なので」"
+  ],
+  "cin.rp.theyGifted.thanks.re": [
+   "「期待しています。返す時期は、お任せします」"
+  ],
+  "cin.rp.theyHelped.next.re": [
+   "「期待しています。返す時期は、お任せします」"
+  ],
+  "cin.rp.theyGifted.cold.re": [
+   "「……そうですか。余計な変数でしたね」"
+  ],
+  "cin.rp.heroGifted.mutual.re": [
+   "「そう言ってもらえると、気が軽くなります」"
+  ],
+  "cin.rp.heroHelped.mutual.re": [
+   "「そう言ってもらえると、気が軽くなります」"
+  ],
+  "cin.rp.heroGifted.owe.re": [
+   "「覚えています。利子はつけないでくださいね」"
+  ],
+  "cin.rp.heroHelped.owe.re": [
+   "「覚えています。利子はつけないでくださいね」"
+  ],
+  "cin.rp.theyHelped.thanks.re": [
+   "「それはよかった。次は、こちらが頼るかもしれません」"
+  ],
+  "talk.pubRich": [
+   "今、メダルを一番持っているのは{nameS}です。{n}枚。"
+  ],
+  "talk.pubRichMe": [
+   "今、一番持っているのは私です。{n}枚。……隠しても、数えれば分かりますから。"
   ]
  }
 }
