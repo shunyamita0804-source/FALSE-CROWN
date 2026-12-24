@@ -37,7 +37,12 @@ async function makeSave({ day, phase, seed, gender, second, love, wing }) {
     // 主人公との仲をばらけさせる（友好度の高い出来事・低い出来事の両方が起きるように）
     let r = seed * 31 + day; const rnd = () => { r = (r * 48271 + 11) % 2147483647; return r / 2147483647; };
     for (const id of Object.keys(s.actors)) if (id !== 'hero') { s.friend ??= {}; s.friend[id] = Math.round(rnd() * 95); }
-    if (love) { const c = Object.values(s.actors).find((x) => x.id !== 'hero' && x.alive && x.house === s.actors.hero.house); if (c) { s.friend[c.id] = 95; s.lover = { ...(s.lover ?? {}), id: c.id, since: Math.max(1, day - 1), day: Math.max(1, day - 1), told: s.lover?.told ?? {}, missed: s.lover?.missed ?? {} }; } }
+    if (love) {
+      const c = Object.values(s.actors).find((x) => x.id !== 'hero' && x.alive && x.house === s.actors.hero.house && a.loverType(s, x.id));
+      if (!c) continue;
+      s.friend[c.id] = 95;
+      s.lover = { missed: {}, solved: [c.id], seen: [], ...(s.lover ?? {}), id: c.id, day: Math.max(1, day - 1) };
+    }
     s.actors.hero.pieces = Math.max(s.actors.hero.pieces, 6);
     if (phase === 'watch' && s.actors.hero.house !== 'living') continue;
     if (wing && s.actors.hero.house !== wing) continue;

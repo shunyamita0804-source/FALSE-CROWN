@@ -4,7 +4,7 @@
 // - 生活：4 人に話しかけられる、双子の夜の出来事（twin_replay）が始まり、選んだ後まで進む
 // npm run build の後、sh scripts/with-preview.sh node scripts/check-second-cast.cjs [写真の保存先]
 const { chromium } = require('playwright');
-const { newPhoneContext } = require('./iphone.cjs');
+const { newPhoneContext, seeStories } = require('./iphone.cjs');
 const FOUR = ['npc_21_noir', 'npc_22_niveal', 'npc_02_julius', 'npc_23_sebastian'];
 const NAMES = ['ノワール', 'ニヴェール', 'ユリウス', 'セバスチャン'];
 const CAST = [...FOUR, 'npc_03_kurose', 'npc_04_mido', 'npc_07_tachibana', 'npc_09_asahina', 'npc_11_kisaragi', 'npc_16_yulia', 'npc_17_allen'];
@@ -79,7 +79,7 @@ const CAST = [...FOUR, 'npc_03_kurose', 'npc_04_mido', 'npc_07_tachibana', 'npc_
   // 生活
   await home();
   await page.getByText('開発者メニュー').tap(); await W(400);
-  await page.getByRole('button', { name: '生活棟 廊下', exact: true }).tap(); await W(900);
+  await page.getByRole('button', { name: '生活棟 廊下', exact: true }).tap(); await W(900); await seeStories(page);
   const close = async () => { for (const n of ['断る', '会話を終える', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap().catch(() => {}); await W(300); } } };
   await close();
   const inCast = await page.evaluate((f) => f.every((x) => window.__fc.G.state.actors[x]), FOUR);
@@ -130,7 +130,7 @@ const CAST = [...FOUR, 'npc_03_kurose', 'npc_04_mido', 'npc_07_tachibana', 'npc_
     return { first, btns, bad, sat };
   };
   // さっきまで主人公が見ていた人は部屋へ移さない決まりなので、開き直してから
-  const reopen = async () => { await home(); await page.getByText('開発者メニュー').tap(); await W(400); await page.getByRole('button', { name: '生活棟 廊下', exact: true }).tap(); await W(900); await close(); };
+  const reopen = async () => { await home(); await page.getByText('開発者メニュー').tap(); await W(400); await page.getByRole('button', { name: '生活棟 廊下', exact: true }).tap(); await W(900); await seeStories(page); await close(); };
   await reopen();
   const r = await scene('twin_replay', 'npc_22_niveal', 'npc_21_noir', 'talk_room', true);
   check('双子は席に着いて話している', r.sat.join() === 'talk_L1,talk_L2', r.sat.join());

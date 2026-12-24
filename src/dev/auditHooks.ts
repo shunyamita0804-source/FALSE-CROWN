@@ -62,3 +62,4 @@ export function midMatch(s: GameState, frac: number): boolean {
   return !engineOf(id).done(s.match.state);
 }
 export { tryMatch } from './tryMatch';
+export { loverType } from '../core/lover';

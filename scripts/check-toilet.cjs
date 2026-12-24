@@ -27,6 +27,8 @@ const R = 'toilet_vestibule';
   for (const n of ['断る', '会話を終える', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await W(300); } }
   await page.evaluate(() => {
     const { G, sim } = window.__fc; const s = G.state; s.phaseLeft = 1e9;
+    // 水回りの出来事は済んだ事にする（前室に入った時に始まって、確認の邪魔になる）
+    for (const k of ['toilet', 'shower']) s.flags[`wash:${k}:${s.day}`] = true;
     for (const a of Object.values(s.actors)) { a.goal = undefined; a.path = []; a.route = []; a.step = undefined; a.busyUntil = 1e15; a.nextThink = 1e15; a.talkCd = { hero: 1e15 }; }
     sim.standAll(s);
     for (const id of Object.keys(s.actors)) if (id !== 'hero') sim.placeIn(s, id, `bedroom_${id}`);
