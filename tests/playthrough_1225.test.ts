@@ -972,4 +972,12 @@ describe('決勝前夜までの通し（6回目）', () => {
     expect(src.match(/async function back\(\) \{[\s\S]*?\n  \}/)?.[0]).toContain('clearToasts()');
     expect(src.match(/async function night\(\) \{[\s\S]*?\n  \}/)?.[0]).toContain('clearToasts()');
   });
+  // 決勝の題の出そろう前に進むと、相手の一言が消えないまま、駒を選ぶ窓の題と札にかぶさっていた
+  it('決勝：消えない一言は、もう次の場面へ進んでいたら出さない', () => {
+    const src = readFileSync('src/ui/games/fin.ts', 'utf8');
+    const stay = [...src.matchAll(/\n( *this\.say\([^\n]*, true\);[^\n]*)/g)].filter((m) => !m[1].includes('key, true'));
+    expect(stay.length).toBeGreaterThanOrEqual(4);
+    for (const m of stay) expect(src.slice(Math.max(0, m.index - 80), m.index), m[1]).toMatch(/if \(q\.dead\) return;$/);
+    for (const g of src.matchAll(/this\.next\(\); \}, \{ cls: 'fn-go'([^}]*)\}/g)) expect(g[1]).toContain('pointer-events:none');
+  });
 });
