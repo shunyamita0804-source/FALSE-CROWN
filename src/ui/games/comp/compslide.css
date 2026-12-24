@@ -1,0 +1,13 @@
+/* クラウン・カンパニーの説明のスライド（ui/compvoiced.ts） */
+.cmp-slide .cer-box { min-width: 150px; padding: 10px 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; text-align: center; }
+.cmp-slide .cmps-i { width: 104px; height: 88px; object-fit: contain; }
+.cmp-slide .cmps-i.s { width: 50px; height: 56px; }
+.cmp-slide .cmps-i.down { transform: rotate(150deg); filter: saturate(.5) brightness(.8); }
+.cmp-slide .cmps-say { font-size: 19px; line-height: 1.35; }
+.cmp-slide .cer-box strong { font-size: 22px; line-height: 1.2; }
+.cmp-slide .cer-box strong.cmps-g { font-size: 38px; }
+.cmp-slide .cer-box small { font-size: 16px; }
+.cmp-slide .cmps-foot { display: block; font-size: 16px; text-align: center; opacity: .85; }
+.cmp-slide .cer-big b { font-size: 40px; }
+.cmp-slide .cer-big small { font-size: 16px; }
+.cmp-slide .cer-arrow { font-size: 30px; }

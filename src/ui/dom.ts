@@ -4,7 +4,7 @@
  *
  * 論理画面は高さ 720 を基準とし、横幅は端末の縦横比に合わせて伸縮する（1280×720 が基準）。
  */
-import { noteTurn } from '../audio/turn';
+import { notePick } from '../audio/turn';
 import { fitPageToScreen, onTypingEnd, portraitHold, typingNow } from '../display/viewport';
 import { t } from '../i18n/i18n';
 import { LOADING_DELAY, fieldReady, hideLoading, holdBlack, isLoaded, isOpaqueScreen, loadImages, loadingIndicator, nextFrame, pendingScreens, showLoading, urlsIn } from './loading';
@@ -147,6 +147,50 @@ function refreshCover(): void {
   stage.classList.toggle('has-modal', !!top);
 }
 
+// ---------------- 画面のつなぎ目 ----------------
+
+/**
+ * 閉じた全画面の画面の残像。次の全画面の画面が出そろうまで、後ろに残しておく。
+ * 台詞の場面→札→台詞の場面と続く時、前の画面を先に消すと、次が出るまでの間だけ後ろの明るい館内が見え、押すたびに画面がちらついた
+ * （2026-12-24 本人の実機：合コンの夜）。続きの画面が開かなければ、次に描く前に消す（閉じる時の見え方は変わらない）
+ */
+let ghosts: HTMLElement[] = [];
+/** 残像の上に出てくる、次の全画面の画面 */
+let ghostHeir: HTMLElement | null = null;
+/** 今のコマで閉じた台詞の場面（館内の上に台詞だけを出す場面も含む）。同じ背景で続く台詞は、枠を出し直して見せない */
+let closedStory: HTMLElement | null = null;
+
+const ghostsHeld = (): boolean => !!ghostHeir && layers.some((l) => l.el === ghostHeir);
+function clearGhosts(): void {
+  for (const g of ghosts) g.remove();
+  ghosts = [];
+  ghostHeir = null;
+}
+
+/** 閉じた画面を片づける。見えていた全画面の台詞・説明などは残像にする（競技の画面は中身が動き続けるので残さない） */
+function retire(layer: Layer): void {
+  const el = layer.el;
+  if (layer.name === 'story' && el.classList.contains('open')) closedStory = el;
+  if (el.classList.contains('open') && isOpaqueScreen(el) && !el.classList.contains('match')) {
+    // 残像は押せない・選べない。layer を外して、開いている画面として数えられないようにする
+    el.classList.remove('layer', 'open', 'layer-covered');
+    el.classList.add('layer-ghost');
+    el.setAttribute('inert', '');
+    ghosts.push(el);
+  } else {
+    el.classList.remove('open');
+    el.remove();
+  }
+  requestAnimationFrame(() => {
+    if (closedStory === el) closedStory = null;
+    if (ghosts.length && !ghostsHeld()) clearGhosts();
+  });
+}
+
+/** 前の台詞の場面から、同じ背景のまま続く台詞の場面か */
+const storyGoesOn = (layer: Layer): boolean => layer.name === 'story' && !!closedStory
+  && closedStory.style.backgroundImage === layer.el.style.backgroundImage && isOpaqueScreen(closedStory) === isOpaqueScreen(layer.el);
+
 /** 上に重ねた画面（sticky）の下に入れる、後ろの画面の名前 */
 const BACK_SCREENS = new Set(['match', 'hallScreen']);
 
@@ -154,6 +198,8 @@ export function openLayer(el: HTMLElement, opts: Partial<Omit<Layer, 'el'>> = {}
   const layer: Layer = { el, pausesClock: opts.pausesClock ?? false, modal: opts.modal ?? true, onCancel: opts.onCancel, onKey: opts.onKey, name: opts.name ?? 'layer', sticky: opts.sticky };
   el.classList.add('layer');
   if (!layer.modal) el.classList.add('layer-passive');
+  if (ghosts.length && isOpaqueScreen(el)) ghostHeir = el;
+  if (storyGoesOn(layer)) el.classList.add('layer-cut');
   // 暗転したまま画面を開くと、真っ暗で何も押せなくなる。操作を求める画面を開く時は、必ず暗転を解く
   if (layer.modal && document.getElementById('fade')?.classList.contains('on')) void fade(false, 200);
   // 後ろの画面（競技の画面・会場の相談の画面）は、上に重ねている画面（sticky）の下に入れる。問いかけなどの窓は今まで通り一番上
@@ -180,8 +226,7 @@ export function closeLayer(layer: Layer): void {
   const i = layers.indexOf(layer);
   if (i < 0) return;
   layers.splice(i, 1);
-  layer.el.classList.remove('open');
-  layer.el.remove();
+  retire(layer);
   refreshCover();
   listeners.forEach((f) => f());
   const top = topLayer();
@@ -436,7 +481,7 @@ export function choose<T>(title: string, text: Child, options: { label: string; 
     const ready = tapGuard();
     const done = (v: T) => {
       // 選んだのは主人公の番（このあとの NPC の台詞は返事。audio/turn.ts）
-      noteTurn('hero');
+      notePick();
       closeLayer(layer);
       resolve(v);
     };
@@ -488,7 +533,7 @@ export function typeText(opts: { title: string; note?: Child; placeholder?: stri
       input.blur();
       wrap.remove();
       closeLayer(layer);
-      noteTurn('hero');
+      notePick();
       resolve(v);
     };
     const submit = () => { const v = input.value.trim(); if (v) finish(v); else input.focus(); };
@@ -585,15 +630,33 @@ async function runFade(toBlack: boolean, ms: number, label?: string): Promise<vo
   return new Promise((r) => setTimeout(r, ms + 20));
 }
 
+/** 前の画面の残像を見せたまま待つ長さ（ミリ秒）。これを超えたら暗転して「Loading…」（少しの待ちで黒い画面をはさまない） */
+const GHOST_WAIT = 900;
+/** 次の画面が出きったかを見るのをやめて、残像を消すまでの長さ（ミリ秒）。ふだんは出きった時（約 180ms）に消える */
+const GHOST_MAX = 1200;
+
+/** 全画面の画面を出す。前の画面の残像があれば、その上に出きってから消す */
+function showOver(el: HTMLElement): void {
+  el.classList.add('open');
+  if (ghostHeir !== el) return;
+  const t0 = performance.now();
+  const check = () => {
+    if (ghostHeir !== el) return;
+    if (Number(getComputedStyle(el).opacity) > 0.99 || performance.now() - t0 > GHOST_MAX) clearGhosts();
+    else requestAnimationFrame(check);
+  };
+  requestAnimationFrame(check);
+}
+
 /**
  * 全画面の画面（ui/loading.ts の isOpaqueScreen）を、中の絵がそろってから出す。
- * そろうまでは見えないまま（後ろの画面が見えたまま）。LOADING_DELAY を超えたら暗転して「Loading…」を出し、そろったら明ける
+ * そろうまでは見えないまま（後ろの画面か、前の全画面の画面の残像が見えたまま）。LOADING_DELAY を超えたら暗転して「Loading…」を出し、そろったら明ける
  */
 async function revealWhenLoaded(el: HTMLElement): Promise<void> {
-  if (!el.isConnected) return;
+  if (!el.isConnected || !el.classList.contains('layer')) return;
   if (!isOpaqueScreen(el)) { el.classList.add('open'); return; }
   const need = urlsIn(el).filter((u) => !isLoaded(u));
-  if (!need.length) { el.classList.add('open'); return; }
+  if (!need.length) { showOver(el); return; }
   el.classList.add('layer-wait');
   const p = loadImages(need);
   pendingScreens.add(p);
@@ -604,12 +667,13 @@ async function revealWhenLoaded(el: HTMLElement): Promise<void> {
     coverNow(f);
     covered = fadeSeq;
     showLoading(f);
-  }, LOADING_DELAY);
+  }, ghostHeir === el ? GHOST_WAIT : LOADING_DELAY);
   await p;
   pendingScreens.delete(p);
   clearTimeout(timer);
   el.classList.remove('layer-wait');
-  el.classList.add('open');
+  // 待っている間に閉じられた画面は出さない
+  if (el.classList.contains('layer')) showOver(el);
   // 自分で暗転した時だけ明ける（その後で別の所が暗転させていたら、そちらに任せる）
   if (covered && covered === fadeSeq) await fade(false, 220);
   else if (!pendingScreens.size && fieldReady()) await hideLoading(f);

@@ -56,10 +56,10 @@ import { hudMatchSub } from './hudsub';
 import './notebook.css';
 import { hasOddNotes, renderOddTab } from './backgames';
 import { isLegacyLayout } from '../story/backgames';
-import { answersPerson, noteTurn, opensTalk } from '../audio/turn';
-import { lineClip, playFit, playVoice, resetVoiceHistory, setVoiceHero, sourceOf, voiceClip } from '../audio/voice';
+import { answersPerson, answersPick, noteTurn, opensTalk } from '../audio/turn';
+import { lineClip, noteSource, playFit, playVoice, resetVoiceHistory, setVoiceHero, sourceOf, voiceClip } from '../audio/voice';
 import { hkTier } from '../npc/hitokotoTier';
-import { twinCall } from '../npc/lineCtx';
+import { fixCalls, heroHonor } from '../npc/lineCtx';
 import { twinAlt } from '../npc/heroAlt';
 import { readMs } from './voicetut';
 import { partsVoice, type PartsVoice } from './voiceParts';
@@ -233,8 +233,16 @@ const OBSERVER_SCREENS = ['main_arena', 'dining'];
 
 export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string; cg?: boolean; noBust?: boolean; keepBust?: boolean | string; onSkip?: () => void; plainHk?: boolean; over?: boolean } = {}): Promise<void> {
   if (!lines.length) return Promise.resolve();
-  // 双子は、文に入った「〇〇さん」をお互いの呼び方（お姉様・呼び捨て）に直して出す
-  if (getLang() === 'ja') lines = lines.map((l) => (twinOf(l.speaker) ? { ...l, text: twinCall(l.speaker, twinAlt(l.text)) } : l));
+  // 文に入った「〇〇さん」を、話す人の呼び方（双子どうしの「お姉様」・マレーネとモニカの「ちゃん」「くん」）に直して出す
+  if (getLang() === 'ja') lines = lines.map((l) => {
+    const src = sourceOf(l.text), hero = heroHonor(l.speaker, l.text, src);
+    const all = fixCalls(l.speaker, twinOf(l.speaker) ? twinAlt(hero) : hero);
+    // 録音がある文は、声と字幕がずれるので、声に入らない主人公の名前だけを直す
+    const text = all !== hero && !twinOf(l.speaker) && lineClip(l.speaker, src ?? l.text) ? hero : all;
+    if (text === l.text) return l;
+    if (src) noteSource(text, src);
+    return { ...l, text };
+  });
   return new Promise((resolve) => {
     let layer: Layer;
     let i = 0;
@@ -287,13 +295,16 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
     let prevWho: string | null = null;
     let reply = false;
     let opening = false;
+    /** 主人公が選んだ事の続きの場面。長い地の文をゆっくり読んだ後でも、切り出し（あのさ・聞いてほしいことが）の声にしない */
+    const afterPick = answersPick();
     /** ほかの NPC もいる場面か（いれば、主人公に向けた言い方「相棒」「お前にだけ」の声は使わない） */
     const crowd = new Set(lines.map((l) => l.speaker).filter((x) => x in NPC_BY_ID)).size > 1;
     if (s) setVoiceHero(s.hero.gender);
     /**
      * 声の無い台詞（小さな出来事。フルボイスの範囲外は録音があっても鳴らさない：audio/voiceScope.ts）の頭に、一言集の短い声を鳴らす（2026-12-11 本人）。
      * 台詞の文に合う声だけ（2026-12-24 本人「ボイスの一言とセリフの感じが合わない箇所を適切なものに」。選び方は audio/hkFit.ts）。
-     * plainHk：競技の卓の会話などは、切り出し（ねえ・ここだけの話）の声を使わない。鳴らしたら true
+     * plainHk：競技の卓の会話や、いま起きた事への一言（合コンの結果・鉢合わせ・扉のノックなど。間が空いても話し始めではない）は、
+     * 切り出し（ねえ・ここだけの話・聞いてほしいことが）の声を使わない。鳴らしたら true
      */
     const hitokoto = (l0: StoryLine): boolean => {
       if (!s || !(l0.speaker in NPC_BY_ID) || getLang() !== 'ja') return false;
@@ -364,7 +375,7 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
       }
       // 返事か・話し始めかは、この台詞を出す前の番で決める。同じ場面の中では時間で数えない（ゆっくり読むと、返事が話し始めに化けていた）
       reply = prevWho ? prevWho !== l.speaker : answersPerson(l.speaker);
-      opening = !prevWho && opensTalk();
+      opening = !prevWho && !afterPick && opensTalk();
       speak(l);
       if (l.speaker !== 'narrator') prevWho = l.speaker;
       noteTurn(l.speaker);

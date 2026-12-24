@@ -30,6 +30,7 @@ import { birthdayPlanToday, birthdayReplan } from './birthday';
 import type { GameState } from './types';
 import { ARROW } from './arrowNight';
 import { clockMinutes } from './clock';
+import { callS } from '../npc/lineCtx';
 
 /** 調整値（仮の値） */
 export const TALK = {
@@ -745,7 +746,7 @@ export function applyTalk(s: GameState, p: TalkPlan, choice: string): TalkResult
       const aim = T.aims.find((a) => a.target === 'hero' && s.day - a.day <= 1 && !a.by.includes(n));
       const foes = (aim?.by ?? []).filter((b): b is NpcId => b !== 'hero' && b !== n && !!s.actors[b]?.alive);
       for (const f of foes) noteFoe(s, f, false, n);
-      const names = foes.map((f) => shortName(s, f)).join('と') || '誰か';
+      const names = foes.map((f) => callS(n, shortName(s, f))).join('と') || '誰か';
       for (const t of evLines(p.id, n, 'names')) out.lines.push(say(n, fillTalk(s, t, { ...p, foes: names }), 'wary'));
       friend(2);
       if (foes.length) out.notes.push('foes');

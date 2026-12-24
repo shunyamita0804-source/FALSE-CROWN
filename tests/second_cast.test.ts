@@ -209,7 +209,8 @@ describe('相手の呼び方', () => {
 
 describe('双子の片方が近くにいない時の台詞', () => {
   /** 台詞の置き場所（差し替えの表そのものは除く） */
-  const corpus = ['src/data', 'src/data/persona', 'src/locales/ja'].flatMap((d) => readdirSync(d).filter((f) => f.endsWith('.json') && !/^(hero|twin)_alt/.test(f)).map((f) => JSON.stringify(JSON.parse(readFileSync(`${d}/${f}`, 'utf8'))))).join('\n');
+  const corpus = ['src/data', 'src/data/persona', 'src/locales/ja'].flatMap((d) => readdirSync(d).filter((f) => f.endsWith('.json') && !/^(hero|twin)_alt/.test(f)).map((f) => JSON.stringify(JSON.parse(readFileSync(`${d}/${f}`, 'utf8'))))).join('\n')
+    + readFileSync('src/npc/lines.ts', 'utf8').replace(/'/g, '"'); // 立ち話・頼みごとの台詞は lines.ts に直接書いてある
   afterEach(() => setTwinGapSource(() => null));
 
   it('表の元の文は、どれも実際の台詞にある。差し込み口は差し替えの後も同じ', () => {

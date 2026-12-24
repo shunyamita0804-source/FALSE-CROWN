@@ -67,6 +67,10 @@ html, body {
 .layer.open { opacity: 1; }
 /* 中の絵がそろうのを待っている全画面の画面（ui/dom.ts の revealWhenLoaded）：見えないまま、押せない */
 .layer.layer-wait { opacity: 0 !important; pointer-events: none !important; }
+/* 閉じた全画面の画面の残像（ui/dom.ts の retire）：次の全画面の画面が出きるまで後ろに残す */
+.layer-ghost { position: absolute; inset: 0; pointer-events: none !important; }
+/* 同じ背景のまま続く台詞の場面は、枠をふわっと出し直さない */
+.layer.layer-cut { transition: none; }
 .layer-passive { pointer-events: none !important; }
 .layer-passive > * { pointer-events: auto; }
 .overlay { display: flex; align-items: center; justify-content: center; background: rgba(4, 5, 12, 0.62); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);

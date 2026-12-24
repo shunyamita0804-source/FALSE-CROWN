@@ -9,13 +9,14 @@
 const { chromium } = require('playwright');
 const fs = require('node:fs');
 const { newPhoneContext } = require('./iphone.cjs');
+const { compBot } = require('./comp-bot.cjs');
 const out = process.argv[2]; if (out) fs.mkdirSync(out, { recursive: true });
 const DAYS = (process.env.DAYS ?? '1,2,3,4,5,6,7,8').split(',').map(Number);
 const SEED = Number(process.env.SEED ?? 5), EVERY = Number(process.env.EVERY ?? 6) * 1000, SPAN = Number(process.env.SPAN ?? 1);
 const URL_ = 'http://localhost:4173/FALSE-CROWN/';
 const ORDER = ['prologue', 'morning', 'gather', 'rules', 'strategy', 'main', 'reward', 'house', 'gatherPrison', 'prison', 'watch', 'elimination', 'night', 'curfew', 'ending'];
 let rs = SEED * 7919 + 1; const rnd = () => { rs = (rs * 48271) % 2147483647; return rs / 2147483647; };
-const saved = (page) => page.evaluate(() => { try { const s = JSON.parse(JSON.parse(localStorage.getItem('fc.save.main')).data); return { day: s.day, phase: s.phase, alive: Object.values(s.actors).filter((a) => a.alive).length, pieces: Object.values(s.actors).reduce((n, a) => n + a.pieces, 0) }; } catch { return null; } });
+const saved = (page) => page.evaluate(() => { try { const s = JSON.parse(JSON.parse(localStorage.getItem('fc.save.main')).data); /* 受付で出すと決まって、まだ引いていないメダル（開き直すとすぐ引かれる） */ const owe = s.match?.id === 'comp' ? (s.match.state.charges ?? []).reduce((n, c) => n + (c.paid ? 0 : c.n), 0) : 0; return { day: s.day, phase: s.phase, alive: Object.values(s.actors).filter((a) => a.alive).length, pieces: Object.values(s.actors).reduce((n, a) => n + a.pieces, 0) - owe }; } catch { return null; } });
 const live = (page) => page.evaluate(() => {
   const w = window.__fc, s = w?.G?.state;
   if (document.querySelector('.limitcard.on')) return { limit: true };
@@ -24,7 +25,8 @@ const live = (page) => page.evaluate(() => {
   let sig = 0; if (m) { const j = JSON.stringify(m.state); for (let i = 0; i < j.length; i += 3) sig = (sig * 31 + j.charCodeAt(i)) | 0; }
   return { day: s.day, phase: s.phase, room: s.actors.hero.pos.room, alive: s.actors.hero.alive, n: Object.values(s.actors).filter((a) => a.alive).length, pieces: Object.values(s.actors).reduce((n, a) => n + a.pieces, 0), match: m?.id, sub: m ? `${m.state.phase ?? m.state.stage ?? m.state.step ?? ''}`.slice(0, 16) : '', sig, top: w.layer().top, hall: !!w.G.hall, act: w.G.fieldActive, pill: !!document.getElementById('stuck-pill'), fatal: document.querySelector('#fatal pre')?.textContent?.slice(0, 200), left: Math.round(s.phaseLeft), seen: s.seen.length + Object.keys(s.flags).length };
 });
-const drive = (page) => page.evaluate(async () => {
+const drive = async (page) => { await page.evaluate(compBot, 10); await press(page); };
+const press = (page) => page.evaluate(async () => {
   const G = window.__fc.G, s = G.state; if (!s) return;
   const sl = window.__fcSlot, vis = (b) => !!b.offsetParent;
   const m = s.match ?? s.assembly?.slot;
@@ -36,6 +38,7 @@ const drive = (page) => page.evaluate(async () => {
   const pks = document.querySelector('.pks'), fast = pks?.querySelector('[data-k="skip"]');
   if (fast && vis(fast)) fast.click(); else if (pks?.dataset.busy) pks.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
   if (on && (!topName || topName === 'match' || topName === 'hallScreen')) { if (m.id === 'cin' && ['prep', 'plan', 'break'].includes(m.state.phase)) { if (!m.state.ready.hero) window.__fcSubmit?.({ t: 'ready' }); } else window.__fcAuto?.(); if (sl.stageLeft > 300) sl.stageLeft = 300; }
+  if (topName === 'comp') return; // クラウン・カンパニーは comp-bot.cjs が遊ぶ
   // クラウン・バンク：場面を早送りし、自分の番は A に貯める（歩く操作の代わり）。ひとことと話は最初の札
   if (topName === 'cbank' && window.__cbk) {
     window.__cbkRate = 10; const v = window.__cbk.view(), open = (x) => { const e = document.querySelector(x); return !!e && !e.hidden; };

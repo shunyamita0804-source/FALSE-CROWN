@@ -7,6 +7,7 @@
     "fin": {"main":"strategy", "sub":"logic"},
     "park": {"main":"logic", "sub":"strategy", "talk":"置き場所の聞き出し・情報の交換・嘘と確かめ"},
     "wp": {"main":"logic", "sub":"observation", "talk":"答えの相談・出題者への質問・味方への耳打ちと誤誘導"},
+    "comp": {"main":"negotiation", "sub":"logic", "talk":"社長へのほめ方と頼み方、会議での推薦と言い分、弱みの受け渡し、クビの多数決。営業は交渉力、開発は論理力、広報は観察力が、そのまま部署の適性になる"},
     "cbank": {"main":"observation", "sub":"strategy", "talk":"入っている人の様子・中にいた時間・消えた額の相談（嘘もつける）、見る・見ないの多数決"},
     "tb": {"main":"observation", "sub":"strategy", "talk":"カードの申告・質問・嘘と誘導"},
     "cq": {"main":"logic", "sub":"observation", "talk":"チーム結成・カテゴリ相談・個人回答・ヒントの負担"},

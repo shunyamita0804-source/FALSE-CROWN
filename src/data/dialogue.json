@@ -1017,7 +1017,7 @@
       "id": "npc_04_mido.timeout.01",
       "npcId": "npc_04_mido",
       "event": "timeout",
-      "text": "時間が金だ。今日はここまで。",
+      "text": "時間は金だ。今日はここまで。",
       "condition": {}
     },
     {
@@ -5963,7 +5963,7 @@
       "id": "npc_24_watt.prison_survive.02",
       "npcId": "npc_24_watt",
       "event": "prison_survive",
-      "text": "へへ。誰が僕に入れなかったか、ちゃんと覚えてますよ。……感謝の意味で。",
+      "text": "へへ。誰が応援してくれたか、ちゃんと覚えてますよ。……感謝の意味で。",
       "condition": {}
     },
     {
@@ -6298,7 +6298,7 @@
       "id": "npc_25_rex.prison_survive.02",
       "npcId": "npc_25_rex",
       "event": "prison_survive",
-      "text": "俺に入れたやつ、全員覚えたからな。",
+      "text": "俺が落ちると思ってたやつ、全員覚えたからな。",
       "condition": {}
     },
     {
@@ -6633,7 +6633,7 @@
       "id": "npc_26_monica.prison_survive.02",
       "npcId": "npc_26_monica",
       "event": "prison_survive",
-      "text": "残ったよ。……誰がモニカに入れたか、ちゃんと聞いてたからね。",
+      "text": "残ったよ。……誰が心配してくれてたか、ちゃんと見てたからね。",
       "condition": {}
     },
     {

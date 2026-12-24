@@ -1,0 +1,649 @@
+import { t as tt } from '../../../i18n/i18n';
+import * as RL from '../../../matches/comp_rule';
+import { $, AU, FX, LINES, M8, TB, U, WD, art, depName, later, line, raf, rate } from './ctx';
+
+/** 毎月の定例会：全員で卓を囲む。大きな数字 → 1人ずつ報告 → 社長の評価（A・B・C）→ 話し合い → 給料 → 社長の犬・部署の予算 */
+export function initMonth(): void {
+  const { se } = U,
+    R = RL.rand,
+    ri = Math.round,
+    T = TB,
+    nm = (p: any) => (p.i ? p.name : tt('comp.month.1')),
+    RT = () => rate(),
+    act = T.act;
+  const ln = (p: any, k: any, x?: any) => line(p, k, x),
+    say = (p: any, t: any, ex?: any) => (p && !p.i && !t ? Promise.resolve() : T.say(p, t, ex)),
+    cl = RL.cl;
+  const SEAT = RL.ROLES,
+    seats = (g: any) => SEAT.map((r: any) => RL.by(g, r)).filter(Boolean);
+  M8.seats = seats;
+  const rel = (x: any, p: any, d: any) => {
+      if (x.i && x !== p) x.rel[p.i] = cl((x.rel[p.i] || 0) + d, 0, 1);
+    },
+    trust = (g: any, x: any, d: any) => {
+      if (x !== RL.pres(g)) x.t = cl(x.t + d, 3, 97);
+    };
+  const roll = (e: any, v: any, ms = 800) => {
+    const t0 = performance.now();
+    (function f(n: any) {
+      const u = Math.min(1, (Math.max(0, n - t0) / ms) * RT());
+      e.textContent = ri(v * (1 - Math.pow(1 - u, 3)));
+      if (u < 1) raf(f);
+    })(t0);
+  };
+  const STEPS = (g: any) => [tt('comp.month.2'), tt('comp.month.3'), tt('comp.month.4'), tt('comp.month.5'), ...(dogDay(g) ? [tt('comp.month.6')] : []), ...(RL.isQ(g) ? [tt('comp.month.7')] : [])],
+    dogDay = (g: any) => g.k % 3 === 0;
+
+  // ---- 1 大画面の数字 ----
+  async function board(g: any, b: any) {
+    const h = g.rec.at(-1),
+      boss = !RL.pres(g).i,
+      mx = Math.max(1, ...b.rk.map((z: any) => z.e)),
+      last = (d: any) => {
+        const q = h && h.rk.find((z: any) => z.d === d);
+        return q ? q.e : null;
+      },
+      e = $('#big');
+    AU.bgm('watch', 0.4);
+    e.innerHTML = `<div class="bd"><h2>${tt('comp.month.12', { m: b.m })}<small>${b.slump ? tt('comp.month.8') : ''}</small></h2><div class="bl"><small>${tt('comp.month.13')}</small><b id="cp_b1">0</b>${U.dl(b.cash - b.from)}<ul><li><span>${tt('comp.month.14')}</span>${U.dl(b.inv)}</li><li><span>${tt('comp.month.15')}</span>${U.dl(-b.fix)}</li>${b.leak > 8 ? `<li class="hot"><span>${boss ? tt('comp.month.9') : tt('comp.month.10')}</span>${U.dl(-b.leak)}</li>` : ''}</ul></div><div class="br"><small>${tt('comp.month.16')}</small><b id="cp_b2">0</b>${h ? U.dl(b.E - h.E) : ''}<div class="bars">${b.rk
+      .map((z: any) => {
+        const o = last(z.d);
+        return `<div><span>${tt('comp.month.11', { d: depName(z.d) })}<small class="lvv">Lv${g.co.lv[z.d]}</small></span><i><u style="width:0" data-w="${(z.e / mx) * 100}"></u></i><b>${z.e}</b>${o == null ? '<em></em>' : U.dl(z.e - o)}</div>`;
+      })
+      .join('')}</div></div><p class="tp">${tt('comp.month.17')}</p></div>`;
+    e.hidden = false;
+    se('bell', 0.6);
+    await U.sleep(300);
+    roll($('#b1'), b.cash);
+    se('coin2', 0.6);
+    await U.sleep(700);
+    roll($('#b2'), b.E);
+    e.querySelectorAll('.bars u').forEach((u: any, i: any) =>
+      later(
+        () => {
+          u.style.width = u.dataset.w + '%';
+          se('chip', 0.7);
+        },
+        (i * 240),
+      ),
+    );
+    await new Promise((r: any) => {
+      const t = later(f, 14000);
+      function f() {
+        t();
+        e.removeEventListener('click', f);
+        r();
+      }
+      e.addEventListener('click', f);
+    });
+    e.hidden = true;
+  }
+
+  // ---- 2 報告 ----
+  const lvl = (a: any) => (a > 0.74 ? 2 : a < 0.5 ? 0 : 1),
+    pct = (x: any) => (x.a[U.g.k] == null ? '' : `${ri(x.a[U.g.k] * 100)}%`);
+  const heroSays: any = {
+    b: {
+      t: [tt('comp.month.18'), tt('comp.month.19'), tt('comp.month.20')],
+      ex: ['pale', 'smirk', 'smirk'],
+      d: (x: any, r: any) => (r === 2 ? (x.amb > 0.8 ? -0.03 : 0.07) : r ? 0.01 : x.read > 0.45 ? -0.09 : 0.03),
+    },
+    h: { t: [tt('comp.month.21'), tt('comp.month.21'), tt('comp.month.22')], ex: ['normal', 'normal', 'smile'], d: (x: any) => 0.02 + x.warm * 0.04 },
+    s: { t: [tt('comp.month.23'), tt('comp.month.24'), tt('comp.month.24')], ex: ['pale', 'normal', 'normal'], d: (x: any, r: any) => (r ? 0.02 : 0.03 + x.warm * 0.07) },
+    e: { t: [tt('comp.month.25'), tt('comp.month.25'), tt('comp.month.25')], ex: ['surprise', 'surprise', 'surprise'], d: (x: any) => (x.read > 0.55 ? -0.09 : 0.03) },
+  };
+  async function heroReport(g: any, r: any) {
+    const me = g.people[0],
+      pr = RL.pres(g),
+      v = await T.ask(
+        tt('comp.month.29', { v: [tt('comp.month.26'), tt('comp.month.27'), tt('comp.month.28')][r] }),
+        act('b', tt('comp.month.30'), tt('comp.month.31'), r === 2 ? tt('comp.month.32') : tt('comp.month.33')) +
+          act('h', tt('comp.month.34'), tt('comp.month.35'), tt('comp.month.36')) +
+          act('s', '◇', tt('comp.month.37'), r ? tt('comp.month.38') : tt('comp.month.39')) +
+          act('e', tt('comp.month.40'), tt('comp.month.41'), tt('comp.month.42')),
+        me,
+      ),
+      S = heroSays[v] || heroSays.h;
+    if (!r) {
+      T.shake(me);
+      se('over', 0.5);
+      await T.cut(me, v === 'b' ? tt('comp.month.43') : tt('comp.month.44'), 'pale', 1200, 'bl');
+    } else if (r === 2 && v === 'b') {
+      se('jingle', 0.7);
+      await T.cut(me, tt('comp.month.45'), 'smirk', 900, 'gr');
+    }
+    await say(me, S.t[r], S.ex[r]);
+    for (const x of T.list()) {
+      if (!x.i) continue;
+      const d = S.d(x, r);
+      rel(x, me, d);
+      T.mood(x, d > 0.04 ? 'smile' : d < 0 ? 'wary' : 'normal');
+      if (x === pr) trust(g, me, d * 45);
+      else if (me === pr) trust(g, x, d * 30);
+    }
+    await U.sleep(500);
+  }
+  async function npcReport(p: any, k: any, r: any) {
+    if (r === 2) {
+      se('jingle', 0.6);
+      await say(p, ln(p, k + 'G'), 'smirk');
+    } else if (r) await say(p, ln(p, k + 'N'), 'normal');
+    else {
+      se('over', 0.6);
+      T.shake(p);
+      await T.cut(p, tt('comp.month.44'), 'pale', 1100, 'bl');
+      await say(p, ln(p, k + 'B'), 'pale');
+    }
+  }
+  async function report(g: any, b: any, au: any, bag0: any) {
+    T.step(tt('comp.month.2'));
+    const me = g.people[0],
+      pr = RL.pres(g),
+      sn = RL.sen(g);
+    for (const d of RL.DEP) {
+      const z = b.rk.find((q: any) => q.d === d);
+      if (!z) continue;
+      const L = z.L,
+        p = L.includes(me) ? me : L.find(RL.head) || L[0],
+        a = L.reduce((s: any, x: any) => s + x.a[g.k], 0) / L.length,
+        r = lvl(p === me ? me.a[g.k] : a);
+      L.forEach((x: any) => T.note(x, pct(x)));
+      T.lit(p, 'normal');
+      T.mp(`<p class="say big3">${tt('comp.month.46', { d: depName(d) })}</p>`);
+      se('paper');
+      await U.sleep(750);
+      p === me ? await heroReport(g, r) : await npcReport(p, 'r', r);
+      // 部長が、部下の手柄を自分の物にする
+      if (p !== me && L[1] && RL.head(p) && p.sch > 0.55 && L[1].a[g.k] - p.a[g.k] > 0.12 && R() < 0.6) {
+        await say(null, tt('comp.month.47', { name: nm(p), v: nm(L[1]) }));
+        T.mood(L[1], 'wary');
+        rel(L[1], p, -0.06);
+      }
+    }
+    if (sn && sn.a[g.k] != null) T.note(sn, pct(sn));
+    const f = Math.max(1, RL.fund(g)),
+      q = b.inv / f,
+      r = q > 0.2 ? 2 : q < -0.08 ? 0 : 1;
+    T.note(pr, `${tt('comp.month.48')} ${U.dl(b.inv)}`);
+    T.lit(pr, 'normal');
+    T.mp(`<p class="say big3">${tt('comp.month.49')}</p>`);
+    se('paper');
+    await U.sleep(750);
+    pr === me ? await heroReport(g, r) : await npcReport(pr, 'i', r);
+    if (pr.i && b.leak > 8) {
+      const th = T.list().filter((p: any) => p.i && bag0[p.i] > 0 && p !== pr),
+        ok = T.list().filter((p: any) => p.i && !bag0[p.i] && p !== pr);
+      se('warn', 0.6);
+      await say(null, tt('comp.month.50', { leak: b.leak }));
+      if (ok.length) {
+        const x: any = RL.pick(ok);
+        await say(x, LINES[x.id]['8in'], 'wary');
+      }
+      if (th.length) {
+        const x: any = RL.pick(th);
+        await say(x, LINES[x.id]['8gu'], 'pale');
+      }
+      if (bag0[0] > 0 && !me.caught) await say(me, tt('comp.month.51'), 'pale');
+    }
+    if (au && au.how === 'bust') await M8.bust(g, g.people[au.x], au.n, sn);
+    else if (au && au.how === 'keep' && me !== pr) await say(null, tt('comp.month.52'));
+  }
+
+  // ---- 3 評価 ----
+  const MO: any = { A: 'smile', B: 'normal', C: 'sad' };
+  async function grade(g: any) {
+    T.step(tt('comp.month.3'));
+    const pr = RL.pres(g),
+      st = RL.staff(g).sort((a: any, b: any) => T.list().indexOf(a) - T.list().indexOf(b));
+    if (pr.i) {
+      await say(pr, ln(pr, 'pG'), 'think');
+      g.gr = RL.grade(g);
+      T.wait(tt('comp.month.53'));
+      for (const x of RL.shuf(st.slice()).sort((a: any, b: any) => (g.gr[a.i] < g.gr[b.i] ? 1 : -1))) {
+        AU.beat();
+        await U.sleep(480);
+        T.badge(x, g.gr[x.i], 1);
+        T.mood(x, x.i ? MO[g.gr[x.i]] : g.gr[0] === 'C' ? 'surprise' : MO[g.gr[0]]);
+      }
+      await U.sleep(500);
+      return;
+    }
+    g.gr = RL.fair(g);
+    const n = RL.gradeN(st.length),
+      e = $('#cast');
+    st.forEach((x: any) => {
+      T.badge(x, g.gr[x.i]);
+      if (x.next8) T.pic(x).insertAdjacentHTML('beforeend', `<span class="wt9">${tt('comp.month.54')}</span>`);
+    });
+    let sel: any = null;
+    await new Promise((done: any) => {
+      T.mp(`<p class="say q">${tt('comp.month.56', { A: n, C: n })}<small>${tt('comp.month.57')}</small></p><div class="ch">${U.btn('ok', tt('comp.month.55'), '', 1)}</div>`);
+      T.lit(null);
+      st.forEach((x: any) => {
+        T.pic(x).classList.add('pk');
+        T.card(x).classList.add('pk');
+      });
+      const f = (v: any) => {
+        const b = v.target.closest('[data-v="ok"],.pk');
+        if (!b) return;
+        if (b.dataset.v === 'ok') {
+          e.removeEventListener('click', f);
+          e.querySelectorAll('.pk').forEach((z: any) => z.classList.remove('pk', 'sel'));
+          se('vote');
+          return done();
+        }
+        const x = g.people[+b.dataset.i];
+        if (!sel) {
+          sel = x;
+          T.pic(x).classList.add('sel');
+          se('sel');
+        } else {
+          T.pic(sel).classList.remove('sel');
+          if (sel !== x) {
+            RL.swap(g, sel, x);
+            T.badge(x, g.gr[x.i], 1);
+            T.badge(sel, g.gr[sel.i]);
+          }
+          sel = null;
+        }
+      };
+      e.addEventListener('click', f);
+    });
+    st.forEach((x: any) => T.mood(x, MO[g.gr[x.i]]));
+    await U.sleep(400);
+  }
+
+  // ---- 4 話し合い ----
+  const swap = (g: any, a: any, b: any) => {
+    RL.swap(g, a, b);
+    T.badge(a, g.gr[a.i], 1);
+    T.badge(b, g.gr[b.i]);
+    T.shake(a);
+  };
+  async function reply(g: any, a: any, up: any, n: any, w: any) {
+    const pr = RL.pres(g);
+    if (RL.yields(g, n, w, a, up)) {
+      await say(pr, ln(pr, 'pV'), pr.warm > 0.5 ? 'sad' : 'wary');
+      swap(g, a, up);
+      rel(up, a, -0.1);
+      T.mood(up, up.i ? 'anger' : 'surprise');
+      await say(null, tt('comp.month.58', { name: nm(a), v: g.gr[a.i], name2: nm(up), v2: g.gr[up.i] }));
+      return true;
+    }
+    await say(pr, ln(pr, 'pK'), 'wary');
+    se('ng', 0.6);
+    trust(g, a, -2);
+    return false;
+  }
+  async function talk(g: any) {
+    T.step(tt('comp.month.4'));
+    const me = g.people[0],
+      pr = RL.pres(g),
+      st = RL.staff(g),
+      ot = st.filter((x: any) => x !== me && x.i),
+      top = () =>
+        ot
+          .map((x: any) => RL.gripe(g, x))
+          .filter((q: any) => q.up)
+          .sort((a: any, b: any) => b.n - a.n);
+    if (pr === me) return talkBoss(g, ot, top);
+    const q = top()[0];
+    if (q && q.n > 0.3) {
+      const a = q.x,
+        up = q.up;
+      await say(a, ln(a, 'gX', up), 'anger');
+      let n = 1,
+        w = q.d * 1.8;
+      if (up === me) {
+        const v = await T.ask(
+          tt('comp.month.59', { name: a.name, v: g.gr[0] }),
+          act('n', tt('comp.month.60'), tt('comp.month.61'), RL.perf(g, me) >= RL.perf(g, a) ? tt('comp.month.62') : tt('comp.month.63')) +
+            act('y', tt('comp.month.64'), tt('comp.month.65'), tt('comp.month.66', { name: a.name })) +
+            act('k', tt('comp.month.67'), tt('comp.month.68'), ''),
+          a,
+        );
+        if (v === 'y') {
+          swap(g, a, me);
+          rel(a, me, 0.22);
+          await say(a, ln(a, 'gA'), 'smile');
+          n = 0;
+        } else if (v === 'n') {
+          await say(me, tt('comp.month.70', { v: pct(me), name: a.name, v2: pct(a) || tt('comp.month.69') }), 'normal');
+          w += RL.perf(g, me) >= RL.perf(g, a) ? -0.6 : 0.25;
+          rel(a, me, -0.05);
+        }
+      } else {
+        const v = await T.ask(
+          tt('comp.month.71', { name: a.name, name2: nm(up), v: g.gr[up!.i] }),
+          act('y', tt('comp.month.72'), tt('comp.month.73', { name: a.name }), tt('comp.month.74', { name: nm(up) })) +
+            act('d', tt('comp.month.75'), tt('comp.month.76', { name: nm(up) }), tt('comp.month.77')) +
+            act('k', tt('comp.month.67'), tt('comp.month.78'), ''),
+          a,
+        );
+        if (v === 'y') {
+          n++;
+          rel(a, me, 0.12);
+          rel(up, me, -0.12);
+          await say(me, tt('comp.month.79', { name: a.name }), 'normal');
+        } else if (v === 'd') {
+          w -= 0.45;
+          rel(up, me, 0.12);
+          rel(a, me, -0.1);
+          trust(g, me, 2);
+          await say(me, tt('comp.month.80', { name: nm(up) }), 'normal');
+        }
+        await say(up, ln(up, 'df', a), 'anger');
+        const y = ot.find((x: any) => x !== a && x !== up && RL.backs(g, x, a, up!));
+        if (y) {
+          n++;
+          await say(y, ln(y, 'bk', a), 'think');
+        }
+      }
+      if (n) await reply(g, a, up, n, w);
+    } else await say(null, tt('comp.month.81'));
+    const up = st.filter((x: any) => g.gr[x.i] < g.gr[0]).sort((a: any, b: any) => RL.perf(g, a) - RL.perf(g, b)),
+      lo = ot.filter((x: any) => g.gr[x.i] !== 'A');
+    if (!me.role) return;
+    const v = await T.ask(
+      tt('comp.month.82'),
+      act('me', tt('comp.month.83'), tt('comp.month.84'), g.gr[0] === 'A' ? tt('comp.month.85') : tt('comp.month.86', { v: nm(up[0]) }), !up.length) +
+        act('ot', tt('comp.month.87'), tt('comp.month.88'), tt('comp.month.89'), !lo.length) +
+        act('ag', tt('comp.month.90'), tt('comp.month.91'), tt('comp.month.92')) +
+        act('no', tt('comp.month.67'), tt('comp.month.78'), ''),
+      me,
+    );
+    if (v === 'ag') {
+      trust(g, me, 3.5);
+      ot.forEach((x: any) => g.gr[x.i] === 'C' && rel(x, me, -0.04));
+      await say(me, tt('comp.month.93'), 'smile');
+      const c = ot.find((x: any) => g.gr[x.i] === 'C');
+      if (c) T.mood(c, 'wary');
+      await say(pr, LINES[pr.id]['9g0'], 'smile');
+    }
+    if (v === 'me') {
+      const t = up[0],
+        pv = me.a[g.k - 1],
+        gw = pv == null || me.a[g.k] == null ? null : ri((me.a[g.k] - pv) * 100),
+        d = RL.perf(g, me) - RL.perf(g, t),
+        h = await T.ask(
+          tt('comp.month.94', { name: nm(t) }),
+          act('n', tt('comp.month.60'), tt('comp.month.95'), d >= 0 ? tt('comp.month.96', { v: ri(d * 100) }) : tt('comp.month.97', { v: ri(-d * 100) })) +
+            act('g', tt('comp.month.98'), tt('comp.month.99'), gw == null ? tt('comp.month.100') : gw >= 0 ? tt('comp.month.101', { gw }) : tt('comp.month.102', { v: -gw }), gw == null) +
+            act('a', tt('comp.month.103'), tt('comp.month.104'), tt('comp.month.105')),
+          me,
+        );
+      se('warn', 0.5);
+      await T.cut(me, tt('comp.month.106', { name: nm(t) }), 'surprise', 900);
+      await say(me, h === 'n' ? tt('comp.month.107') : h === 'g' ? tt('comp.month.108') : tt('comp.month.109'), h === 'a' ? 'surprise' : 'smirk');
+      await say(t, ln(t, 'df', me), 'anger');
+      rel(t, me, -0.08);
+      let n = 1;
+      const y = ot.find((x: any) => x !== t && RL.backs(g, x, me, t));
+      if (y) {
+        n++;
+        await say(y, ln(y, 'bk', me), 'think');
+      }
+      await reply(g, me, t, n, h === 'n' ? d * 2 * (0.5 + pr.read) : h === 'g' ? gw! / 30 : pr.warm * 0.9 + (me.t - 50) / 80 - 0.35);
+    }
+    if (v === 'ot') {
+      const a = await T.pick(lo, tt('comp.month.110'), tt('comp.month.111'));
+      if (a) {
+        const t = st.filter((x: any) => g.gr[x.i] < g.gr[a.i] && x !== me).sort((p: any, z: any) => RL.perf(g, p) - RL.perf(g, z))[0] || me;
+        await say(me, tt('comp.month.112', { name: a.name }), 'normal');
+        rel(a, me, 0.16);
+        if (t !== me) {
+          rel(t, me, -0.08);
+          await say(t, ln(t, 'df', a), 'anger');
+        }
+        await reply(g, a, t, 2, (RL.perf(g, a) - RL.perf(g, t)) * 1.8);
+        await say(a, ln(a, 'gA') && g.gr[a.i] === 'A' ? ln(a, 'gA') : LINES[a.id]['9th'], 'smile');
+      }
+    }
+  }
+  async function talkBoss(g: any, ot: any, top: any) {
+    const me = g.people[0],
+      done = new Set();
+    let any = 0;
+    for (let n = 0; n < 2; n++) {
+      const q = top().filter((z: any) => !done.has(z.x.i) && z.n > 0.28)[0];
+      if (!q) break;
+      any = 1;
+      const a = q.x,
+        up = q.up;
+      done.add(a.i);
+      await say(a, ln(a, 'gX', up), 'anger');
+      const o = ot.find((x: any) => x !== a && x !== up && RL.backs(g, x, a, up!));
+      if (o) await say(o, ln(o, 'bk', a), 'think');
+      const v = await T.ask(
+        tt('comp.month.114', { name: a.name, v: o ? tt('comp.month.113', { name: o.name }) : '' }),
+        act('r', tt('comp.month.115'), tt('comp.month.116'), q.d > 0.02 ? tt('comp.month.117', { name: a.name }) : tt('comp.month.118')) +
+          act('p', tt('comp.month.119'), tt('comp.month.120'), tt('comp.month.121')) +
+          act('s', tt('comp.month.122'), tt('comp.month.123'), tt('comp.month.124', { name: up.name })) +
+          act('k', tt('comp.month.125'), tt('comp.month.126'), tt('comp.month.127')),
+        a,
+      );
+      if (v === 's') {
+        swap(g, a, up);
+        a.t = cl(a.t + 5, 3, 97);
+        up.t = cl(up.t - 6, 3, 97);
+        await say(a, ln(a, 'gA'), 'smile');
+        await say(up, ln(up, 'df', a), 'anger');
+      } else if (v === 'p') {
+        a.next8 = 1;
+        a.t = cl(a.t + 4 * (1.4 - a.sus), 3, 97);
+        await say(me, tt('comp.month.128'), 'normal');
+        await say(a, ln(a, 'pr'), 'smile');
+        U.log(tt('comp.month.129', { name: a.name }), tt('comp.month.130'));
+      } else if (v === 'r') {
+        const ok = q.d <= 0.02 || a.t / 100 + a.warm * 0.4 > 0.85;
+        await say(me, q.d <= 0.02 ? tt('comp.month.131') : tt('comp.month.132'), 'normal');
+        a.t = cl(a.t + (ok ? 0.5 : -5), 3, 97);
+        await say(a, ok ? ln(a, 'gC') : LINES[a.id]['9wb'], ok ? 'think' : 'anger');
+      } else {
+        a.t = cl(a.t - 6, 3, 97);
+        if (o) o.t = cl(o.t - 3, 3, 97);
+        await say(me, tt('comp.month.133'), 'smirk');
+        T.shake(a);
+        T.mood(a, 'anger');
+        se('ng', 0.6);
+      }
+    }
+    if (!any) await say(null, tt('comp.month.134'));
+  }
+
+  // ---- 5 給料 ----
+  async function pay(g: any) {
+    T.step(tt('comp.month.5'));
+    const me = g.people[0],
+      pr = RL.pres(g);
+    RL.graded(g);
+    const r = RL.pay(g);
+    g.last = r;
+    M8.sal = r.me.sal;
+    const L = T.list();
+    if (r.minus) {
+      const b = r.blame != null ? g.people[r.blame] : null;
+      se('over');
+      await say(null, tt('comp.month.135'));
+      if (b) {
+        await say(null, tt('comp.month.136', { name: nm(b) }));
+        T.shake(b);
+        L.forEach((x: any) => T.mood(x, x === b ? 'pale' : 'wary'));
+        if (b.i) await say(b, LINES[b.id]['8bl'], 'anger');
+        else {
+          WD.jolt(8);
+          await say(null, tt('comp.month.137'));
+        }
+      }
+    } else await say(null, tt('comp.month.138'));
+    for (const x of L) {
+      se('chip', 0.6);
+      T.note(x, `${r.minus ? '' : `${tt('comp.month.5')} `}<b>${x.sal < 0 ? tt('comp.month.139') + -x.sal : x.sal}</b>`);
+      await U.sleep(200);
+    }
+    if (!r.minus) {
+      $('#cut').innerHTML = `<div class="env" id="cp_env"><b>${me.sal + (me.com || 0)}</b><span>${tt('comp.month.141', { v: g.gr[0] ? tt('comp.month.140') + g.gr[0] : '' })}</span></div>`;
+      T.mp(`<p class="say">${tt('comp.month.142')}</p>`);
+      await new Promise((ok: any) => {
+        const e = $('#env'),
+          f = () => {
+            t();
+            ok();
+          },
+          t = later(f, 6000);
+        e.onclick = f;
+      });
+      $('#env').classList.add('op');
+      se('coin2');
+      se('flip');
+      T.mood(me, g.gr[0] === 'A' || me === pr ? 'smirk' : g.gr[0] === 'C' ? 'surprise' : 'smile');
+      U.top();
+      await U.sleep(1300);
+      $('#cut').innerHTML = '';
+    } else U.top();
+    await say(
+      null,
+      tt('comp.month.147', {
+        v: me === pr ? tt('comp.month.1') : tt('comp.month.143', { v: g.gr[0] }),
+        v2: r.minus ? tt('comp.month.144', { sal: -me.sal }) : tt('comp.month.145', { sal: me.sal }),
+        v3: me.com ? tt('comp.month.146', { com: me.com }) : '',
+      }),
+    );
+    const c = L.find((x: any) => x.i && g.gr[x.i] === 'C' && x.fair8 < 0) || L.find((x: any) => x.broke8);
+    if (c) {
+      c.broke8 = 0;
+      await say(c, ln(c, 'pb') && me === pr ? ln(c, 'pb') : LINES[c.id]['9wb'], 'anger');
+    }
+    U.log(
+      tt('comp.month.150', {
+        v: g.gr[0] || tt('comp.month.139'),
+        v2: r.minus ? tt('comp.month.148') : tt('comp.month.5'),
+        v3: Math.abs(me.sal),
+        v4: me.com ? tt('comp.month.149', { com: me.com }) : '',
+      }),
+      tt('comp.month.151'),
+    );
+  }
+
+  // ---- 6 社長の犬：希望した人の中から、社長が選ぶ ----
+  async function dog(g: any) {
+    const me = g.people[0],
+      pr = RL.pres(g),
+      C = RL.wants(g),
+      must = dogDay(g);
+    if (!must && (RL.dog(g) || (!C.length && pr === me))) return;
+    if (must) T.step(tt('comp.month.6'));
+    L0().forEach((x: any) => {
+      T.badge(x, '');
+    });
+    await say(null, pr === me ? tt('comp.month.152') : tt('comp.month.153', { name: pr.name }));
+    if (pr !== me && me.role !== 'sen') {
+      const v = await T.ask(
+        tt('comp.month.154'),
+        act('y', tt('comp.month.155'), tt('comp.month.156'), RL.dog(g) === me ? tt('comp.month.157') : tt('comp.month.158')) + act('n', tt('comp.month.67'), tt('comp.month.159'), ''),
+        me,
+      );
+      if (v === 'y') C.push(me);
+    }
+    for (const x of C) {
+      se('vote', 0.6);
+      T.badge(x, [tt('comp.month.155'), 'hd9']);
+      T.mood(x, x.t < 45 ? 'sad' : 'smile');
+      await U.sleep(260);
+    }
+    let d: any = null;
+    if (!C.length) {
+      se('ng', 0.5);
+      if (pr.i) await say(pr, LINES[pr.id]['9dw'], 'wary');
+      await say(null, tt('comp.month.160'));
+    } else if (pr === me) d = await T.pick(C, tt('comp.month.161'), tt('comp.month.162'));
+    else d = RL.pickDog(g, C);
+    const old = RL.dog(g);
+    if (old && old !== d) {
+      se('latch');
+      await U.big(`<div class="dgr off"><img src="${U.pic(old, old.i ? 'sad' : 'pale')}" alt="">${FX.EARS}</div><small>${nm(old)}</small>${tt('comp.month.163')}`, 2800);
+      if (old.i) await say(old, LINES[old.id]['8ls'], 'sad');
+    }
+    RL.setDog(g, d);
+    T.ears();
+    C.forEach((x: any) => T.badge(x, ''));
+    if (d && d !== old) {
+      se('jingle');
+      await U.big(
+        `<div class="dgr"><img src="${U.pic(d, 'smirk')}" alt="">${FX.EARS}<b>${tt('comp.month.30')}</b></div><small>${tt('comp.month.164')}</small>${tt('comp.month.165', { name: nm(d) })}`,
+        3000,
+      );
+      if (d.i) await say(d, LINES[d.id]['8dg'], 'smirk');
+      U.log(tt('comp.month.165', { name: nm(d) }), tt('comp.month.6'));
+    } else if (d) await say(null, tt('comp.month.166', { name: nm(d) }));
+    U.top();
+  }
+  const L0 = () => T.list();
+
+  // ---- 7 部署の予算 ----
+  async function budget(g: any) {
+    T.step(tt('comp.month.7'));
+    T.clear();
+    const me = g.people[0],
+      pr = RL.pres(g),
+      c = RL.budCost(g),
+      lv = g.co.lv;
+    if (!RL.canBud(g)) {
+      await say(null, tt('comp.month.167', { v: ri(c * 1.6) }));
+      return;
+    }
+    let d: any;
+    if (pr === me) {
+      const v = await T.ask(
+        tt('comp.month.168', { c }),
+        RL.DEP.map((x: any) => act(x, `<img src="${art(`e_${x}`)}" alt="">`, tt('comp.month.169', { x: depName(x) }), lv[x] > 4 ? tt('comp.month.170') : `Lv${lv[x]} → Lv${lv[x] + 1}`, lv[x] > 4)).join('') +
+          act('no', tt('comp.month.171'), tt('comp.month.172'), tt('comp.month.173')),
+      );
+      if (v === 'no' || !v) {
+        await say(me, tt('comp.month.174'), 'normal');
+        return;
+      }
+      d = v;
+    } else d = RL.bestDep(g);
+    const n = RL.giveBud(g, d),
+      h = RL.by(g, RL.headOf(d)) || RL.by(g, d);
+    se('win', 0.6);
+    await U.big(`<small>${tt('comp.month.176', { c })}</small>${tt('comp.month.177', { d: depName(d), n })}<small>${tt('comp.month.178', { d: depName(d) })}</small>`, 3000);
+    U.top();
+    if (h && h.i) await say(h, LINES[h.id]['9th'], 'smile');
+    U.log(tt('comp.month.179', { d: depName(d), n }), tt('comp.month.7'));
+  }
+
+  M8.month = async (g: any, hf: any) => {
+    const bag0 = g.people.map((p: any) => p.bag);
+    RL.favour(g, hf);
+    const au = RL.audit(g),
+      b = RL.books(g);
+    WD.lock = true;
+    WD.btn(null);
+    WD.btn2(null);
+    U.clk(tt('comp.month.151'));
+    T.open(seats(g), { steps: STEPS(g) });
+    await board(g, b);
+    AU.bgm('vote', 0.36);
+    await report(g, b, au, bag0);
+    for (const n of g.note)
+      if (n.t === 'expose') {
+        const x = g.people[n.x],
+          z = g.people[n.z];
+        se('warn');
+        await say(null, tt('comp.month.180', { name: x.name }));
+        await say(null, tt('comp.month.181', { name: nm(z), n: n.n }));
+        if (z.i) await say(z, LINES[z.id]['8ac'], 'pale');
+        U.log(tt('comp.month.182', { name: x.name, name2: nm(z) }), tt('comp.month.183'));
+      }
+    T.calm();
+    await grade(g);
+    await talk(g);
+    await pay(g);
+    T.calm();
+    await dog(g);
+    if (RL.isQ(g)) await budget(g);
+    if (!RL.isQ(g)) T.close();
+  };
+}

@@ -59,7 +59,7 @@ async function play(st: ArrowSetup): Promise<void> {
     ], {});
     if (!join) {
       declineArrow(s);
-      await G.ui.playStory(toStory([{ s: leader, t: st.mode === 'board' ? 'そっかー……じゃあ、また今度ね！' : 'ちぇー。じゃ、また今度ね。' }]));
+      await G.ui.playStory(toStory([{ s: leader, t: st.mode === 'board' ? 'そっかー……じゃあ、また今度ね！' : 'ちぇー。じゃ、また今度ね。' }]), { plainHk: true });
       G.save();
       return;
     }
@@ -76,7 +76,7 @@ async function play(st: ArrowSetup): Promise<void> {
     // 席の順の先頭ではなく、その夜ごとに男女 1 人ずつ
     const order = Rng.derive(s.seed, `arrowJoin:${st.key}`).shuffle(joiners);
     for (const id of (['f', 'm'] as const).map((g) => order.find((n) => NPC_BY_ID[n].gender === g)).filter((n): n is NpcId => !!n)) pre.push({ s: id, t: styleLine(id, 'join', st.mode === 'hand')!.t });
-    if (pre.length) await G.ui.playStory(toStory(pre));
+    if (pre.length) await G.ui.playStory(toStory(pre), { plainHk: true });
     const rounds = await arrowScreen(s, st);
     resolveArrow(s, st, rounds);
     const heroMutual = rounds.some((rd) => rd.mutual.some(([a, b]) => a === 'hero' || b === 'hero'));

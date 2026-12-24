@@ -321,7 +321,7 @@
     },
     {
      "s": "npc_11_kisaragi",
-     "t": "{short:npc_19_celine}さん、今日はもう3人目よ。",
+     "t": "{short:npc_19_celine}ったら、今日はもう3人目よ。",
      "e": "smirk"
     },
     {
@@ -726,7 +726,7 @@
     },
     {
      "s": "npc_15_helena",
-     "t": "{short:npc_04_mido}さんのような人間を、私は1人知っているの。",
+     "t": "{short:npc_04_mido}のような人間を、私は1人知っているの。",
      "e": "anger"
     },
     {

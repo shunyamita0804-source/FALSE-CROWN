@@ -157,7 +157,7 @@ function ark2StatementContent(
       npc_04_mido: `私は${role}だ。先に立場を伝えておく。`,
       npc_05_shiraishi: `私は${role}です。その上で、お話を聞かせてください。`,
       npc_06_kiryu: `俺は${role}。ここは情報を出す。`,
-      npc_07_tachibana: `俺は${role}。疑いの目は、ほどほどにな。`,
+      npc_07_tachibana: `俺は${role}。疑いの目は、ほどほどにね。`,
       npc_08_dojima: `俺は${role}だ。話の裏は取ってくれ。`,
       npc_09_asahina: `私は${role}だよ。覚えておいてね。`,
       npc_10_kujo: `俺は${role}だ。この申告も、判断の材料にしてくれ。`,
