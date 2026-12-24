@@ -39,6 +39,7 @@ import { medalIssued, npcRescuePromises } from '../core/rescue';
 import { diceTableScreen, pushupScreen, subGamesScreen } from '../ui/subhub';
 import { hiddenInspect, resumeHiddenRun } from '../ui/hiddenhub';
 import { HOLD, HOLD_ID, type HoldState } from '../matches/hold';
+import { noteMatchFacts } from '../core/matchFacts';
 import { applyMainResult, noteFell, applyPrisonResult, championEnding, endDay, gatherAt, isFinalDay, mainMatchId, moveToHouses, prisonMatchId, returnToMainVenue, returnToPrisonVenue, startMorning } from '../core/tournament';
 import { CONFIG, scheduleFor } from '../data/config';
 import { escBed, escTick, escCurfew, escDinner, escEntered, escInspect, escMorningScene, escSoap, escSync } from './escape';
@@ -1721,6 +1722,7 @@ async function step(s: GameState): Promise<boolean> {
       consumePledges(s, slot.players);
       s.strategy = undefined;
       const res = applyMainResult(s, ranking, scores);
+      noteMatchFacts(s, slot);
       if (id === 'cbank') noteFell(s, (slot.state as { fallen?: CharId[] }).fallen ?? []);
       s.match = null;
       s.flags.lastNotes = JSON.stringify(notes);
@@ -1835,6 +1837,7 @@ async function step(s: GameState): Promise<boolean> {
       settleDraftPromises(s, slot.state, slot.players);
       consumePledges(s, slot.players);
       applyPrisonResult(s, ranking, scores);
+      noteMatchFacts(s, slot);
       s.match = null;
       s.flags.lastNotes = JSON.stringify(notes);
       enter('elimination');

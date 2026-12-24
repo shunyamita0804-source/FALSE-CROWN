@@ -34,7 +34,7 @@ import { nightPeople } from '../core/nightOut';
 import { circleRoomFor, circleUtility, isCircleSeat } from '../core/nightCircle';
 import { MORNING_SHOWER, MORNING_SHOWER_TO, morningShowerAt, nightShowerAt, toiletLikely, toiletPerDay } from '../core/routine';
 import { chatLines, fakeWhisper, pledgeLines, sayLines, whisper } from './chatter';
-import { smallRoom, smallTalk, tickSmalltalk } from './smalltalk';
+import { smallRoom, smallTalk, watchTogether, tickSmalltalk } from './smalltalk';
 import { tickMealAfter } from '../core/mealScene';
 import { HALL_ROOM, hallPickSpot, hallWanderSpots } from '../world/hallspots';
 import { hallWaiting } from '../core/hallwait';
@@ -466,6 +466,8 @@ export function shareMeal(state: GameState, id: CharId): void {
 /** 観戦中の一言（モニターに出ている公開の内容だけを話題にする） */
 function sayWatch(state: GameState, a: Actor, rng: Rng): void {
   // 推しのいる人は、半分くらい「〇〇、いけ！」のような応援の一言（core/cheer.ts、2026-12-05 本人）
+  // 隣で見ている人と、ときどき一言ずつ（npc/smalltalk.ts、2026-12-24 本人）
+  if (Rng.derive(state.seed, `watch2:${state.simTime}:${a.id}`).chance(0.35) && watchTogether(state, a)) return;
   const cheer = rng.chance(0.5) ? watchCheerLine(state, a.id) : '';
   if (cheer) { a.bubble = { text: cheer, until: state.simTime + 3800 }; return; }
   const text = watchLine(state, clockMinutes(state), (xs) => rng.pick(xs), (o) => NPC_BY_ID[o as NpcId]?.short ?? nameOf(state, o), t);

@@ -68,6 +68,7 @@ import { BONDS, allianceOf, allianceVerdict, otherAlliance, twinPair, poachToHer
 import { allianceFx, pieceDialog, pieceFly } from './pieceflow';
 import { ARC, invitePieceValue } from '../core/allianceArc';
 import { greetLineSrc } from '../core/morning';
+import { takeImpression } from '../core/matchTalk';
 import { closeLine, varyGreet, type CloseSlot } from '../npc/closegreet';
 import { greetFace } from '../npc/speech';
 import { beginPair, endPair, pairWith } from './pairtalk';
@@ -1480,6 +1481,9 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     s.flags[todayKey] = nowM;
     learn(s, 'hero', `profile_${npc}`, 'self', 1);
     const r0 = rel(s, npc, 'hero');
+    // インサイトの出来事（密約・同じチームだったこと）：次に話した時に一度だけ（core/cin_social.ts）
+    const cr = !inMatch && !opts.event ? takeCinRemark(s, npc) : null;
+    let crShown: Promise<void> | null = null;
     /** 初めての 1 対 1 で出した職業の一言（相手からの呼びかけの声に字幕をそろえる時、下に残す） */
     let jobShown: { text: string; e: string } | null = null;
     if (pairMode() && !opts.event?.proposal) {
@@ -1503,6 +1507,8 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       else {
         // 朝、その日に初めて話しかけた時は朝のあいさつ（core/morning.ts）
         const wary = r0.wary > 60 || r0.hostility > 40;
+        // 試合の感想・いま起きている事から始める（2026-12-24 本人。core/matchTalk.ts）。警戒している相手・ほかの話が控えている人は、いつものあいさつ
+        const im = wary || cr || inMatch || strat || opts.event || opts.spoke || opts.afterEvent || wantsCheerTalk(npc) || wantsMournTalk(npc) ? null : takeImpression(s, npc);
         // 仲良し段（友好度 40〜）は、あいさつの言い方が変わる（本人の決定 2026-12-03）。朝のあいさつより先
         const slot: CloseSlot = talkedToday ? 'again' : clockMinutes(s) < 600 ? 'morning' : 'hello';
         const gm = !opts.event && !inMatch && !wary && !closeLine(s, npc, slot) && greetLineSrc(s, npc);
@@ -1515,6 +1521,15 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
           // 職業を踏まえた一言は録音が無い：あいさつの一言（時間帯と段に合う声）を鳴らすが、字幕は職業の一言の1行だけ（2026-12-17 本人
           //「どうもとかはなくして、下の一文だけ。どうもって言うんだけど、下の1行が出てる方が良い」。12-12 の #409 から上にあいさつの行が出ていた）
           if (getLang() === 'ja' && !opts.event) playHitokoto(npc, wary ? ['greet_wary'] : hkGreet(s, npc), s.hero.gender, undefined, FORCE);
+          for (const [x, e] of im?.lines ?? []) follow(x, e);
+        }
+        // インサイトで主人公との間に起きた事は、あいさつを挟まずにその話から
+        else if (cr && !wary) { sayAfter({ text: cr.text, expr: cr.mood }); crShown = Promise.resolve(); }
+        else if (im) {
+          const [[x, e], ...rest] = im.lines;
+          sayAfter({ text: x, expr: e });
+          for (const [y, e2] of rest) follow(y, e2);
+          if (!talkedToday) s.flags[`greet:${s.day}:${npc}`] = nowM;
         }
         else if (!inMatch && !wary && closeSay(slot)) { if (!talkedToday) s.flags[`greet:${s.day}:${npc}`] = nowM; }
         else if (gm) {
@@ -1541,9 +1556,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       s.flags[`heistRemark:${npc}`] = true;
       follow(tn(`heist.remark.${hp}`, npc, { name: shortName(s, 'hero') }), hp === 'kept' ? 'smile' : hp === 'broke' || hp === 'paidBroke' ? 'wary' : 'think');
     }
-    // インサイトの出来事（密約・同じチームだったこと）：次に話した時に一度だけ（core/cin_social.ts）
-    const cr = !inMatch && !opts.event ? takeCinRemark(s, npc) : null;
-    const crShown = cr ? follow(cr.text, cr.mood) : null;
+    if (cr && !crShown) crShown = follow(cr.text, cr.mood);
     // 奈落マッチの速報を見ている人：一度だけ「誰を応援してる？」（ui/cheer.ts、2026-12-05 本人）
     const bcc = !cr && !inMatch && !strat && !opts.event?.proposal && wantsCheerTalk(npc);
     // 奈落マッチの敗退者と仲の良かった人が、その夜一人で落ち込んでいる（app/prisonOut.ts）
