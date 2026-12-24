@@ -503,7 +503,7 @@ export function lsGiveAlloc(v: LsView, ctx: AiCtx): Record<string, Bag> {
         let u = 60 - proj[o.id][key];
         if (proj[o.id][key] > 70) u -= 40;
         if (coat) u += wears[o.id] ? -60 : 20;
-        if (o.id === me.id) u += LS_LEVEL[ctx.level ?? 'normal'].self + P2.greed / 100 * 18 + (myDanger === 'danger' ? 25 : myDanger === 'uneasy' ? 8 : 0) - P2.warmth / 100 * 10;
+        if (o.id === me.id) u += P2.greed / 100 * 18 + (myDanger === 'danger' ? 25 : myDanger === 'uneasy' ? 8 : 0) - P2.warmth / 100 * 10;
         else u += (lsTrustOf(v, ctx, o.id) - 50) * 0.3 + appealOf(o, it) + lsBackedBy(v, me.id, o.id) * 4 + (v.pacts.includes(o.id) ? 14 + P2.loyalty / 100 * 10 : 0) + (o.id === wedge ? 18 : 0);
         u += ctx.rng.gauss(0, ctx.noise * 4);
         if (u > bv) {
