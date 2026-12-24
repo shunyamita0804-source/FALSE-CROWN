@@ -863,6 +863,11 @@ html .p01-table .p01-row:has(> .p01-ans) { min-height: 68px; box-sizing: border-
 .mq-rv-row.ok .no, .mq-rv-row.ok .mk { color: #7ed48a; } .mq-rv-row.ng .no, .mq-rv-row.ng .mk { color: var(--crimson2); }
 .mq-rv-row .kd { min-width: 2.6em; color: var(--ivory-dim); } .mq-rv-row .mk { font-size: 1.2em; width: 1.2em; }
 .m02-pick, .m02-prep, .m02-break { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+.m02-break.tight { gap: 6px; }
+.m02-break.tight .mq-rv-list { display: grid; grid-template-columns: auto auto; gap: 2px 26px; }
+.m02-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 28px; }
+.m02-foot > :is(.p07-inbox, .p07-saids) { flex: 0 0 100%; box-sizing: border-box; }
+.m02-foot > .p07-saids { order: 1; }
 .m02-cands { display: flex; gap: 16px; }
 .m02-cand { position: relative; width: 270px; padding: 10px 14px; border-radius: 12px; border: 2px solid #3a4468; background: rgba(10,14,28,0.75); display: flex; flex-direction: column; gap: 2px; text-align: center; color: inherit; font: inherit; }
 button.m02-cand { cursor: pointer; min-height: 130px; }

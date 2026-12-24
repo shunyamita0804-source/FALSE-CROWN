@@ -39,7 +39,7 @@ export function hbPart(host: Host): Part<HbView> {
   const el = h('div', { class: 'fn-part hb' }, G[0].el, G[1].el, mine.el, theirs.el, ...setMarks, foeLog, npc, mood, desk, show);
 
   const se = (n: SeName) => Sound.se(n);
-  let v!: HbView, d: number[] = [], memoOn = false, memo: number[] = Array(10).fill(0), seen = '', npcWait = 0, npcDone = 999;
+  let v!: HbView, d: (number | null)[] = Array(HB_DIGITS).fill(null), memoOn = false, memo: number[] = Array(10).fill(0), seen = '', npcWait = 0, npcDone = 999;
 
   const keyEls = Array.from({ length: 10 }, (_, n) => {
     const k = h('button', { type: 'button', class: 'hb-key', 'data-key': String(n), 'aria-label': String(n) }, img('hb_key'), h('b', null, String(n)), h('i')) as HTMLButtonElement;
@@ -48,29 +48,34 @@ export function hbPart(host: Host): Part<HbView> {
   });
   keys.append(...keyEls);
   const okBtn = btn('', () => send(), { cls: 'hb-ok' });
-  const delBtn = btn(t('fin.hb.del'), () => { if (!d.length) return; d.pop(); se('cardSlide'); paint(); }, { kind: 'navy' });
+  const delBtn = btn(t('fin.hb.del'), () => { let i = HB_DIGITS - 1; while (i >= 0 && d[i] === null) i--; if (i < 0) return; d[i] = null; se('cardSlide'); paint(); }, { kind: 'navy' });
   const memoBtn = btn(t('fin.hb.memo'), () => { memoOn = !memoOn; se('toggle'); paint(); }, { kind: 'navy', cls: 'hb-memo' });
   side.append(delBtn, memoBtn, okBtn);
 
+  /** 入力は 4 つの枠ごとに持つ（ヒットは場所が大事なので、1 つ消しても残りの場所は動かさない） */
+  const full = () => d.every((x) => x !== null), nextSlot = () => d.indexOf(null);
   const active = () => v && (v.phase === 'set' || v.phase === 'guess') && !v.sent[0];
   function press(n: number): void {
     if (!active()) return;
     if (memoOn) { memo[n] = (memo[n] + 1) % 3; se('tick'); paint(); return; }
-    if (d.includes(n)) d = d.filter((x) => x !== n);
-    else if (d.length < HB_DIGITS) d.push(n);
-    else return;
+    const at = d.indexOf(n), free = nextSlot();
+    if (at >= 0) d[at] = null; else if (free >= 0) d[free] = n; else return;
     se('latch');
     paint();
   }
+  // 枠を押すと、その数字だけ消える。空いた枠に、次に押した数字が入る
+  input.e.forEach((e, i) => e.addEventListener('pointerdown', () => { if (!active() || d[i] === null) return; d[i] = null; se('cardSlide'); paint(); }));
+  /** 前の予想を押すと、その 4 つを枠に写す */
+  function copy(g: number[]): void { if (!active()) return; d = [...g]; se('latch'); paint(); }
   function send(): void {
-    if (!active() || d.length !== HB_DIGITS) return;
+    if (!active() || !full()) return;
     se('finBolt');
-    host.ui.submit({ t: v.phase === 'set' ? 'secret' : 'guess', d: [...d] });
+    host.ui.submit({ t: v.phase === 'set' ? 'secret' : 'guess', d: d as number[] });
   }
   /** 入力の様子だけ描き直す */
   function paint(): void {
-    const cur = active() ? d : v.sent[0] && v.guess && v.phase === 'guess' ? v.guess : v.phase === 'set' && v.secret ? v.secret : [];
-    input.e.forEach((e, i) => { e.textContent = cur[i] === undefined ? '' : String(cur[i]); e.classList.toggle('next', active() && i === d.length); });
+    const cur: (number | null)[] = active() ? d : v.sent[0] && v.guess && v.phase === 'guess' ? v.guess : v.phase === 'set' && v.secret ? v.secret : [];
+    input.e.forEach((e, i) => { e.textContent = cur[i] === undefined || cur[i] === null ? '' : String(cur[i]); e.classList.toggle('next', active() && i === nextSlot()); });
     input.el.classList.toggle('locked', !active());
     keyEls.forEach((k, n) => {
       const on = active() && d.includes(n);
@@ -79,14 +84,14 @@ export function hbPart(host: Host): Part<HbView> {
       k.classList.toggle('out', memo[n] === 1); k.classList.toggle('sure', memo[n] === 2); k.classList.toggle('on', on);
     });
     memoBtn.classList.toggle('on', memoOn);
-    okBtn.disabled = !active() || d.length !== HB_DIGITS;
-    delBtn.disabled = !active() || !d.length;
+    okBtn.disabled = !active() || !full();
+    delBtn.disabled = !active() || d.every((x) => x === null);
     (okBtn.firstElementChild as HTMLElement).textContent = !v.sent[0] ? t(v.phase === 'set' ? 'fin.hb.okSet' : 'fin.hb.ok') : t('fin.hb.sent');
     desk.classList.toggle('wait', !active());
   }
   function logs(rows: HbRow[]): void {
     clear(log); clear(foeLog);
-    log.append(h('h4', null, t('fin.hb.mylog', { name: host.name(1) })), h('div', { class: `hb-rows${rows.length < 8 ? ' few' : ''}` }, rows.map((x, i) => row(i + 1, x.g[0], x.r[0])).slice(-14)));
+    log.append(h('h4', null, t('fin.hb.mylog', { name: host.name(1) }), h('small', null, t('fin.hb.copy'))), h('div', { class: `hb-rows${rows.length < 8 ? ' few' : ''}` }, rows.map((x, i) => { const e = row(i + 1, x.g[0], x.r[0]); e.classList.add('copy'); e.addEventListener('click', () => copy(x.g[0])); return e; }).slice(-14)));
     foeLog.append(h('h4', null, t('fin.hb.foelog', { name: host.name(1) })), h('div', { class: 'hb-rows' }, rows.map((x, i) => row(i + 1, x.g[1], x.r[1])).slice(-5)));
     log.classList.toggle('empty', !rows.length); foeLog.classList.toggle('empty', !rows.length);
   }
@@ -203,7 +208,7 @@ export function hbPart(host: Host): Part<HbView> {
       if (key !== seen) {
         seen = key;
         if (v.phase === 'set' || v.phase === 'guess') {
-          d = []; npcWait = 0;
+          d = Array(HB_DIGITS).fill(null); npcWait = 0;
           if (v.phase === 'set') { memo = Array(10).fill(0); memoOn = false; }
           G.forEach((g) => { if (v.phase === 'set' || g.open.style.opacity !== '1') g.reset(); });
           npcDone = v.phase === 'set' ? 5 + Math.random() * 7 : v.log.length === 0 ? 5 + Math.random() * 6 : 8 + Math.random() * 14;
@@ -216,7 +221,7 @@ export function hbPart(host: Host): Part<HbView> {
       if (v.phase === 'guess' && v.sent[1] && old && !old.sent[1] && old.phase === 'guess') { se('latch'); setPic(npc, host.who(1), 'smirk'); }
       if (v.phase !== 'reveal' && v.phase !== 'setend') static_();
       paint();
-      host.ui.timeoutMove = () => (active() && d.length === HB_DIGITS ? { t: v.phase === 'set' ? 'secret' : 'guess', d: [...d] } : undefined);
+      host.ui.timeoutMove = () => (active() && full() ? { t: v.phase === 'set' ? 'secret' : 'guess', d: [...d] as number[] } : undefined);
     },
     tick() {
       if (!v || (v.phase !== 'set' && v.phase !== 'guess') || v.sent[1]) return;
