@@ -37,6 +37,8 @@ const EXIT = { x: 6, y: 6 };
 /** 寝室の出口（前で「外へ出る」を押すと共用部屋へ。夜中の徘徊、12-14 本人） */
 export const LS_BED_EXIT = EXIT;
 /** 布団の区画（2×3 マス）の左上 x。y は 2〜4。立つ所は y=5（布団の足元） */
+/** 一言の吹き出しの左はし（寝室の絵の上の px）。これより左は、自分のゲージの板が重なる */
+const BUBBLE_LEFT = 92;
 const SLOT_X = [1, 5, 9];
 const SLOT_Y = 2;
 /** 畳で寝る人が歩いて行く所（手前の通路の左右） */
@@ -208,7 +210,8 @@ export function lsBedroom(host: LsBedHost) {
     if (cur) lines.push(cur);
     const bw = Math.max(...lines.map((l) => c.measureText(l).width)) + 20;
     const bh = lines.length * 34 + 16;
-    const x = Math.max(4, Math.min(w - bw - 4, cx - bw / 2));
+    // 左はしは、寝室の左に重なる自分のゲージの板をよける（いちばん左の布団の一言の頭が隠れていた。12-25 通し）
+    const x = Math.max(BUBBLE_LEFT, Math.min(w - bw - 4, cx - bw / 2));
     const y = Math.max(4, bottom - bh - 13);
     c.fillStyle = 'rgba(14,20,28,0.86)';
     c.beginPath(); c.roundRect(x, y, bw, bh, 14); c.fill();

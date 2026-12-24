@@ -29,7 +29,7 @@ import { fixCalls, heroHonor } from '../npc/lineCtx';
 import { sourceOf } from '../audio/voice';
 import { dataText } from '../i18n/data';
 import { Input } from '../input/InputState';
-import { anyModal, fading } from '../ui/dom';
+import { anyModal, fading, layerNames } from '../ui/dom';
 import { ROOMS, isPendingLock, doorApproach, inspectsOf, inspectMark, doorDir, propVisible, type DoorDef, type InspectDef, type RoomDef } from '../world/maps';
 import { routeFor } from '../core/gather';
 import { PROPS } from '../world/props';
@@ -3192,7 +3192,11 @@ export class FieldScene extends Phaser.Scene {
       // ゲームホールは、ロゴだけの間も同じ（ロゴの上半分が帯に隠れていた。2026-12-23 全競技の見切れの点検）
       const sb = this.screenBoard;
       let want = 0;
-      if (sb && (this.roomId === 'main_arena' || screenShowing(this.roomId)) && hv.sprite.y < sb.y + sb.h + 7 * TILE) {
+      // 会話の窓が開いている間は寄せない（主人公と話している人が、下の窓の後ろに隠れていた。12-25 通し）。競技中は、画面の説明が先
+      const talking = G.state?.phase !== 'main' && layerNames().some((n) => n === 'story' || n === 'talk');
+      // 同じ部屋でも、スクリーンが横に外れている所（リビングの食卓の側など）では寄せない
+      const inView = !!sb && Math.abs(hv.sprite.x - (sb.x + sb.w / 2)) < (this.cameras.main.worldView.width + sb.w) / 2 - 2 * TILE;
+      if (sb && !talking && inView && (this.roomId === 'main_arena' || screenShowing(this.roomId)) && hv.sprite.y < sb.y + sb.h + 7 * TILE) {
         const wv = this.cameras.main.worldView;
         const top = sb.y - (this.hudBottom() - wv.y) - 8;
         want = Math.max(0, (hv.sprite.y - 40) - (top + wv.height / 2));

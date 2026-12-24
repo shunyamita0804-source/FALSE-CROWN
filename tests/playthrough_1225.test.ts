@@ -844,6 +844,24 @@ describe('同じ夜の話・場所の食い違い（DAY4 の通し）', () => {
   });
 });
 
+describe('画面の端・下の窓に隠れる', () => {
+  it('結果の表で、単位のある数（10ステージなど）は1行で入る幅があり、左の残高とくっつかない', () => {
+    const css = readFileSync('src/style.css', 'utf8');
+    const m = css.match(/\.rank-list\.with-unit \.rank[^{]*\{ grid-template-columns: ([^;]+);/);
+    const last = Number(m?.[1].trim().split(/\s+/).at(-1)?.replace('px', ''));
+    expect(last).toBeGreaterThanOrEqual(120);
+  });
+  it('寝室の一言は、左に重なる自分のゲージの板をよけて出る', () => {
+    const src = readFileSync('src/ui/games/lsbed.ts', 'utf8');
+    expect(Number(src.match(/const BUBBLE_LEFT = (\d+)/)?.[1])).toBeGreaterThanOrEqual(80);
+    expect(src).toContain('Math.max(BUBBLE_LEFT');
+  });
+  it('会話の窓が開いている間と、スクリーンが横に外れている所では、カメラを上へ寄せない', () => {
+    const src = readFileSync('src/scenes/FieldScene.ts', 'utf8');
+    expect(src).toMatch(/if \(sb && !talking && inView && /);
+  });
+});
+
 // 顔ぶれを抽選する（全体の一覧が書き換わる）ので、このファイルのいちばん最後に置く
 describe('奈落マッチの読み', () => {
   it('「今夜は○○が一番危ない」と言いに来るのは、1日に1人だけ', () => {
