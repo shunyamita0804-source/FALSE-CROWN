@@ -436,7 +436,7 @@ export function wantsApproach(s: GameState, npc: NpcId): boolean {
   // 一緒に残れたお礼（同じ側だっただけの人は、話しかけた時に言う）は、その日まだ誰も来ていない時に 1 人だけ
   const mate = r?.role === 'mates' && r.hap?.how !== 'mate' && !(A.auto?.day === s.day && A.auto.n > 0);
   if ((!r || !(STRONG.includes(r.role) || mate)) && !cinWantsApproach(s, npc) && !rippleWantsApproach(s, npc)) return false;
-  if (distanced(s, npc)) return false;
+  if (distanced(s, npc) || aloneToday(s) === npc) return false;
   const au = A.auto;
   if (au && au.day === s.day && (au.n >= AFTER.autoPerDay || s.simTime - au.last < AFTER.autoGap)) return false;
   return true;
@@ -556,6 +556,8 @@ export function applyReaction(s: GameState, r: Reaction, choice: string | null):
   if (r.hap && choice) A.picks[`${r.hap.id}:hero`] = choice;
   const say = (key: string, e = 'normal', v: Record<string, string | number> = {}): Line => ({ s: n, t: aLine(key, n, v), e });
   const paid = r.hap?.paid ?? 0;
+  // 競技の後に「今日は、一人でいたい」と言った人は、その夜も一人で過ごす（18:20 に言って、20:12 に取引を持ちかけ、22:08 に遊びの卓へ着いた。12-25 通し）
+  if (r.role === 'mourn' && (s.phase === 'house' || s.phase === 'watch')) noteAloneNight(s, n);
   switch (r.role) {
     case 'theyBroke': {
       // ゲートの一言（gate.remark）と重ならないように、済んだ印をつける

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { NPC_BY_ID, type NpcId } from '../src/data/characters';
 import { CLOCK } from '../src/core/clock';
 import { useNewDay1 } from '../src/core/day1proto';
-import { afterOf, aloneToday, hapBefore, noteCoop, pastWing, reactionFor, reactionOpen, recordMainAftermath } from '../src/core/aftermath';
+import { afterOf, aloneToday, applyReaction, hapBefore, noteCoop, pastWing, reactionFor, reactionOpen, recordMainAftermath } from '../src/core/aftermath';
 import { factMem } from '../src/core/matchFacts';
 import { IMPRESSIONS, takeImpression } from '../src/core/matchTalk';
 import { askedInKey, sawNightKey, visitGreet } from '../src/core/nightCircle';
@@ -20,6 +20,8 @@ import { livingNpcs } from '../src/core/lifeScenes';
 import { takeCinRemark } from '../src/core/cin_social';
 import { justTalked, noteTalkedWith } from '../src/core/sceneHold';
 import { sellUnsure } from '../src/core/sellUnsure';
+import { nightPlan } from '../src/core/nightEvents';
+import { answerQuestion, CHAT_QUESTIONS, nextQuestion } from '../src/core/chatq';
 import { wallPlan } from '../src/core/lsWall';
 import LIFE_JSON from '../src/data/life_scenes.json';
 import { missOf } from '../src/core/lifeLate';
@@ -664,6 +666,33 @@ describe('同じ夜の話・場所の食い違い（DAY4 の通し）', () => {
     expect(new Set(said).size).toBe(said.length);
     expect(nights[1][0].key).toBe('f.protest');
     expect(nights[3]).toEqual([]);
+  });
+  it('競技の後に「今日は、一人でいたい」と言った人は、その夜の遊びの卓や深夜ラジオに出ない（18:20 に言って 22:08 に遊んでいた）', () => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed: 4 });
+    const ids = Object.keys(s.actors).filter((x) => x !== 'hero') as NpcId[];
+    s.day = 5; s.phase = 'watch';
+    const [who, gone] = ids;
+    s.actors[gone].alive = false; s.actors[gone].eliminatedDay = 4;
+    const said = () => applyReaction(s, { npc: who, role: 'mourn', key: `mourn:5:${who}`, gone } as never, null);
+    said();
+    s.phase = 'night';
+    expect(aloneToday(s)).toBe(who);
+    const p = nightPlan(s, 'bluff', { ignoreDone: true })!;
+    expect(p).toBeTruthy();
+    for (let d = 5; d < 25; d++) { s.day = d; s.flags[`aloneNight:${d}`] = who; expect(nightPlan(s, 'bluff', { ignoreDone: true })!.people).not.toContain(who); }
+    // 朝に聞いた時は、夜には立ち直っている
+    s.day = 30; s.phase = 'morning'; said(); s.phase = 'night';
+    expect(aloneToday(s)).toBeNull();
+  });
+  it('雑談の質問は、別の人から今日か昨日に聞かれた物を後回しにする（2日続けて「メダルが余ったら」と聞かれた）', () => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed: 4 });
+    const ids = Object.keys(s.actors).filter((x) => x !== 'hero') as NpcId[];
+    s.day = 5;
+    const got: string[] = [];
+    for (const id of ids.slice(0, CHAT_QUESTIONS.length)) { const q = nextQuestion(s, id)!; got.push(q.id); answerQuestion(s, id, q.id, 0); }
+    expect(new Set(got).size).toBe(CHAT_QUESTIONS.length);
+    // 全部聞かれた後でも、質問は止まらない
+    expect(nextQuestion(s, ids[CHAT_QUESTIONS.length])).toBeTruthy();
   });
   it('奈落マッチの差が開いていた夜は「ほんの少しの差だった」と言わない', () => {
     const s = newGame({ gender: 'm', name: '試験 太郎', seed: 4 });

@@ -31,11 +31,9 @@ export function nextQuestion(s: GameState, npc: NpcId): (typeof CHAT_QUESTIONS)[
   // 人ごとに順番を変える（同じ順で全員から同じ質問が来ないように）
   let h = 7;
   for (const c of npc) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  for (let i = 0; i < CHAT_QUESTIONS.length; i++) {
-    const q = CHAT_QUESTIONS[(h + i) % CHAT_QUESTIONS.length];
-    if (!s.flags[`chatq:${npc}:${q.id}`]) return q;
-  }
-  return null;
+  const left = CHAT_QUESTIONS.map((_, i) => CHAT_QUESTIONS[(h + i) % CHAT_QUESTIONS.length]).filter((q) => !s.flags[`chatq:${npc}:${q.id}`]);
+  // 別の人から今日か昨日に聞かれた質問は後回し（DAY5 に聞かれた「メダルが余ったら」を、DAY6 の朝に別の人も聞いた。12-25 通し）
+  return left.find((q) => s.day - Number(s.flags[`chatqAsked:${q.id}`] ?? -9) > 1) ?? left[0] ?? null;
 }
 
 /** 答えへの受け止め（good / ok / bad）。乱数は使わない */
@@ -51,12 +49,14 @@ export function answerQuestion(s: GameState, npc: NpcId, qid: string, i: number)
   const q = CHAT_QUESTIONS.find((x) => x.id === qid)!;
   s.flags[`chatq:${npc}:${qid}`] = i + 1;
   s.flags[`chatqDay:${npc}:${s.day}`] = true;
+  s.flags[`chatqAsked:${qid}`] = s.day;
   const r = judgeAnswer(npc, q.answers[i]);
   addFriend(s, 'hero', npc, CHAT_GAIN[r], `chatq:${qid}`);
   return r;
 }
 
 /** 質問を出したが答えずにやめた：その日はもう出さない（何度も開いて出し直せない） */
-export function skipQuestion(s: GameState, npc: NpcId): void {
+export function skipQuestion(s: GameState, npc: NpcId, qid?: string): void {
+  if (qid) s.flags[`chatqAsked:${qid}`] = s.day;
   s.flags[`chatqDay:${npc}:${s.day}`] = true;
 }

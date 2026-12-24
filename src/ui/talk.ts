@@ -662,7 +662,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
           ...q.answers.map((_, i) => ({ label: t(`chatq.${q.id}.a${i}`), value: i as number | null })),
           { label: t('chatq.skip'), value: null },
         ], { cancel: null, pauses: false });
-        if (pick === null) { skipQuestion(s, npc); raw(tn('chatq.skipped', npc), 'normal'); }
+        if (pick === null) { skipQuestion(s, npc, q.id); raw(tn('chatq.skipped', npc), 'normal'); }
         else {
           const r = answerQuestion(s, npc, q.id, pick);
           raw(tn(`chatq.r.${r}`, npc), r === 'good' ? 'smile' : r === 'bad' ? 'wary' : 'normal');
