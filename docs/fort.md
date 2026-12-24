@@ -59,6 +59,8 @@ Blender のスクリプトと書き出しの手順は、共有フォルダ `day1
 
 操作盤（`console.webp`・`console_lamps.webp`）は盤の絵に重ねる別の絵で、盤を作り直さずに替えられる。形は `console.py`、書き出しは `over_console.py go`（約2分）、まとめは `pack_console.py`。ホールの卓の3台は `hall2.py` の後に `pack_hall_console.py`。盤の絵そのもの（`board_closed`・`board_park`）には古い操作盤が残っていて、重ねた絵が隠す。灯りの位置は `fortscene.ts` の `CON`。
 
+第4・第6の砦の床は、奥の照明（`rim`）が磨いた床に映って白く光っていた（2026-12-24 本人）。床だけこの照明を受けない設定にして、床の範囲だけ書き出し直した（同じフォルダの `fix.py`・`fixov.py`、重ねるのは `mergeclose.py`・`mergeov.py`、約5分）。全部を作り直す時は、始めから床をこの照明の対象から外す。
+
 ## 確かめ方
 
 - `npx vitest run tests/fort.test.ts`
