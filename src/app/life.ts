@@ -234,7 +234,7 @@ export async function nightKnock(owner: NpcId, room: string, back = false): Prom
   if (!v.ok) {
     if (v.why === 'done') { toast(t('life.nightDone'), 'info', 2600); return; }
     if (v.why === 'again') { toast(t('life.nightAgainNo', { name: shortName(s, owner) }), 'info', 2600); return; }
-    await G.ui.playStory([say1(owner, refuseNight(s, owner))]);
+    await G.ui.playStory([say1(owner, refuseNight(s, owner))], { plainHk: true });
     noteOutcome(s, owner, 'nightNo', 'nightNo');
     G.save();
     return;
@@ -243,7 +243,7 @@ export async function nightKnock(owner: NpcId, room: string, back = false): Prom
   const mood = nightMood(s, owner);
   if (mood?.kind === 'grief') {
     refuseNight(s, owner);
-    await G.ui.playStory([{ speaker: owner, text: aLine('nv.grief', owner), expr: 'sad' }]);
+    await G.ui.playStory([{ speaker: owner, text: aLine('nv.grief', owner), expr: 'sad' }], { plainHk: true });
     G.save();
     return;
   }
@@ -252,7 +252,7 @@ export async function nightKnock(owner: NpcId, room: string, back = false): Prom
   const door = v.story ? Math.min(v.story.door ?? 0, v.story.pre.length) : 0;
   if (v.story && door && !back) await G.ui.playStory(toStory(v.story.pre.slice(0, door)));
   // 迎える台詞が先（2026-12-23 本人「迎える台詞を最初にし」）。扉の前で本人が何も言わない話・新しい話の無い夜は、いつもの迎える一言を。「入って」と言う人がいるので廊下で
-  if (!back && !(v.story?.pre.slice(0, door) ?? []).some((x) => x.s === owner)) await G.ui.playStory([say1(owner, nightLines(owner).again)]);
+  if (!back && !(v.story?.pre.slice(0, door) ?? []).some((x) => x.s === owner)) await G.ui.playStory([say1(owner, nightLines(owner).again)], { plainHk: true });
   if (G.state !== s) return;
   // 部屋へ入る（扉の前から、相手の部屋の中へ）
   await fade(true, 260, '');
@@ -301,7 +301,7 @@ export async function nightTalk(owner: NpcId, back = false): Promise<void> {
     if (!g) continue;
     fav = lifeOf(s).gifted[`${s.day}:${owner}`] === 'love';
     // 夜だけの喜び方（n.fav）は、いちばんの好物の名前を言う台詞なので、その品の時だけ
-    await G.ui.playStory([fav && g.item === lovedItem(owner) ? say1(owner, n.fav) : { speaker: owner, text: g.text, expr: g.expr }]);
+    await G.ui.playStory([fav && g.item === lovedItem(owner) ? say1(owner, n.fav) : { speaker: owner, text: g.text, expr: g.expr }], { plainHk: true });
   }
   // 「ベッドの上で〜を見つめていた」のように、その人の様子から始まる話：立って迎えた所から少し時間を置き、話に合う場所にいるところから始める
   if (!back && v.story && !door && v.story.pre[0]?.s === 'narrator') await settleIn(owner, v.story.pre[0].t);
@@ -401,7 +401,7 @@ export async function knockScene(n: NpcId, room: string): Promise<void> {
     Sound.knock();
     if (TL) { await toiletKnock(n, room, TL, U); return; }
     const L = knockLines(s, n, shower, prior);
-    await G.ui.playStory([{ speaker: 'narrator', text: U.knocked }, { speaker: n, text: shower ? L.open_s : L.open, expr: 'surprise' }]);
+    await G.ui.playStory([{ speaker: 'narrator', text: U.knocked }, { speaker: n, text: shower ? L.open_s : L.open, expr: 'surprise' }], { plainHk: true });
     const pick = await choose<KnockPick>(nm, U.afterQ, [
       { label: U.sorry, value: 'sorry', kind: 'secondary' },
       { label: U.talk, value: 'talk', kind: 'secondary' },
@@ -427,7 +427,7 @@ async function toiletKnock(n: NpcId, room: string, TL: NonNullable<ReturnType<ty
   const nm = shortName(s, n);
   const worry = toiletKind(n) === 'worry';
   const second = trustAsk(s, n);
-  await G.ui.playStory([{ speaker: 'narrator', text: worry ? U.w_knock : U.s_knock }, { speaker: n, text: fillWash(s, TL.open, {}, n), expr: worry ? 'sad' : 'normal' }]);
+  await G.ui.playStory([{ speaker: 'narrator', text: worry ? U.w_knock : U.s_knock }, { speaker: n, text: fillWash(s, TL.open, {}, n), expr: worry ? 'sad' : 'normal' }], { plainHk: true });
   const opts: { label: string; value: ToiletPick; kind: 'secondary' }[] = worry
     ? [{ label: U.w_ask, value: 'ask', kind: 'secondary' }, { label: U.w_pretend, value: 'pretend', kind: 'secondary' }, { label: U.w_stay, value: 'stay', kind: 'secondary' }]
     : [{ label: second ? U.s_ask2 : U.s_ask, value: 'ask', kind: 'secondary' }, { label: U.s_ally, value: 'ally', kind: 'secondary' }, { label: U.s_drop, value: 'drop', kind: 'secondary' }];
@@ -493,7 +493,7 @@ export function checkMishap(): boolean {
       if (!first) {
         // 入り直し：一言だけ。友好度が少し下がるのは、その日の 2 度目の入室だけ
         const b = backLine(s, n);
-        await G.ui.playStory([say(b.said)]);
+        await G.ui.playStory([say(b.said)], { plainHk: true });
         if (b.times === 1) addFriend(s, 'hero', n, -1, `mishapBack:${s.day}`);
         mishapWitness(s, room, c.cands);
         noteLater(s, n);
@@ -505,7 +505,7 @@ export function checkMishap(): boolean {
       const alone = tier === 'lover' && c.present.length === 1 ? aloneLine(n, room) : null;
       if (alone) {
         mishapOpen(s, room, n, shower);
-        await G.ui.playStory([say(alone)]);
+        await G.ui.playStory([say(alone)], { plainHk: true });
         const place = shower ? 'shower' : 'toilet';
         const due = isLover(s, n) && loverEventDue(s, place) && (!shower || (s.phase === 'night' && clockMinutes(s) >= CLOCK.nightwear));
         const out = def.doors[0]?.to;
@@ -528,14 +528,14 @@ export function checkMishap(): boolean {
       const lines = face(own ? [{ s: n, t: own[0], e: own[1] }] : o.lines);
       // 特別な職業の主人公：その人との 1 回目だけ、職業を踏まえた一言を先に（トイレ・シャワー共通）
       const jm = o.scene.endsWith('1') && tier !== 'lover' ? jobMishapLine(s, n) : null;
-      await G.ui.playStory(toStory(jm ? [{ s: n, t: jm, e: lines.find((l) => l.s === n)?.e ?? 'surprise' }, ...lines] : lines));
+      await G.ui.playStory(toStory(jm ? [{ s: n, t: jm, e: lines.find((l) => l.s === n)?.e ?? 'surprise' }, ...lines] : lines), { plainHk: true });
       const pick = await choose<MishapPick>(shortName(s, n), t('life.mishapAsk'), [
         { label: t('life.mishapPick.sorry'), value: 'sorry' },
         { label: t('life.mishapPick.excuse'), value: 'excuse' },
         { label: t('life.mishapPick.joke'), value: 'joke' },
       ], { cancel: 'excuse' });
       const r = mishapAnswer(s, room, n, o.scene, c.present, pick, tier);
-      await G.ui.playStory(toStory(face(r.lines)));
+      await G.ui.playStory(toStory(face(r.lines)), { plainHk: true });
       // 見ていただけの人も、次に入り直した時は「また」になる
       mishapWitness(s, room, c.cands);
       noteLater(s, n);

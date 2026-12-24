@@ -31,7 +31,7 @@ export async function npcInterviewScene(out: CharId): Promise<void> {
     tv.elimWord ??= {};
     tv.elimWord[s.day] = { who: out, text: fillLine(last.text) };
   }
-  await G.ui.playStory(toStory(lines), { bg: bg(), keepBust: out });
+  await G.ui.playStory(toStory(lines), { bg: bg(), keepBust: out, plainHk: true });
   G.save();
 }
 

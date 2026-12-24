@@ -134,10 +134,10 @@ export async function inviteSneak(owner: NpcId): Promise<boolean> {
   const go = await confirmDialog(t('late.inviteTitle', { name: shortName(s, owner) }), t('late.sneakText', { n: LATE.sneakFine }), { ok: t('late.inviteGo'), cancel: t('late.sneakNo') });
   if (!go || G.state !== s) return false;
   if (!buddyOk(s, owner)) {
-    await G.ui.playStory([{ speaker: owner, text: fillLine(l.refuse), expr: 'normal' }]);
+    await G.ui.playStory([{ speaker: owner, text: fillLine(l.refuse), expr: 'normal' }], { plainHk: true });
     return false;
   }
-  await G.ui.playStory(buddyLines(owner));
+  await G.ui.playStory(buddyLines(owner), { plainHk: true });
   await walkOutTogether(s, owner);
   return true;
 }

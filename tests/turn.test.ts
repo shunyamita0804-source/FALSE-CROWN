@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isReply, noteTurn, reactionFits } from '../src/audio/turn';
+import { answersPick, isReply, notePick, noteTurn, opensTalk, reactionFits } from '../src/audio/turn';
 
 // 表情の短い汎用の声（「はい、そうですね！」など）は、返事の時だけ鳴らす（2026-12-03 本人の実機の指摘）
 describe('汎用の声を鳴らす台詞', () => {
@@ -25,5 +25,12 @@ describe('汎用の声を鳴らす台詞', () => {
     expect(reactionFits('……開会式は、まだですか。', 'normal', true)).toBe(false);
     expect(reactionFits('本当に？', undefined, true)).toBe(false);
     expect(reactionFits('本当に？', 'surprise', true)).toBe(true);
+  });
+  it('選んだ直後に始まる場面は、選んだ事の続き。時間がたって始まる場面は話し始め', () => {
+    notePick(100000);
+    expect(isReply('npc_05_shiraishi', 101000)).toBe(true);
+    expect(answersPick(101000)).toBe(true);
+    expect(answersPick(130000)).toBe(false);
+    expect(opensTalk(130000)).toBe(true);
   });
 });

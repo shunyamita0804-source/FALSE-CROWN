@@ -16,6 +16,16 @@ export function noteTurn(who: string, now = performance.now()): void {
   if (who && who !== 'narrator') lastPerson = { who, at: now };
 }
 
+/** 主人公が選択肢を選んだ時刻。選んだ後に続く場面は、地の文をゆっくり読んでも「話し始め」にしない（2026-12-24） */
+let lastPick = -1e9;
+const PICK_WINDOW = 10000;
+export function notePick(now = performance.now()): void {
+  lastPick = now;
+  noteTurn('hero', now);
+}
+/** いま始まる場面が、主人公が選んだ事の続きか（場面の最初に一度だけ調べる） */
+export const answersPick = (now = performance.now()): boolean => now - lastPick < PICK_WINDOW;
+
 /** その人のいまの台詞が、別の人の直前の言葉・行動への返事か */
 export function isReply(who: string, now = performance.now()): boolean {
   return !!last.who && last.who !== who && now - last.at < REPLY_WINDOW;
