@@ -190,6 +190,24 @@ export function fillPerson(npc: string, text: string, key: string, value: string
   return text.replace(new RegExp(`\\{${reEsc(key)}\\}(?!さん|ちゃん|くん|\\{chan\\})`, 'g'), () => callS(npc, value)).split(`{${key}}`).join(value);
 }
 
+const HERO_BARE = /\{(?:player|you)\}(?!さん|さーん|ちゃん|ちゃーん|くん|くーん|\{chan\}|[[［])/g;
+/** 主人公を「ちゃん」「くん」で呼ぶ人（マレーネ・モニカ・ランス・セリーヌ）か */
+const callsHeroSoft = (npc: string): boolean => { const h = honorOf(npc, 'hero'); return h === 'ちゃん' || h === 'くん'; };
+/** 名前を差し込む前の文で、名前だけの {player}・{you} に {chan}（性別で「ちゃん」「くん」）を足す */
+export const chanSlot = (npc: string, src: string): string => (callsHeroSoft(npc) ? src.replace(HERO_BARE, '$&{chan}') : src);
+/**
+ * 差し込んだ後の文に、主人公の名前の「ちゃん」「くん」を足す。src は差し込む前の文（名前の場所の数が合う時だけ直す）。
+ * 声は主人公の名前を読まない（字幕だけに出る）ので、録音のある文でも、字幕と声はずれない
+ */
+export function heroHonor(npc: string, shown: string, src: string | undefined): string {
+  if (!src || !callsHeroSoft(npc) || chanSlot(npc, src) === src) return shown;
+  const name = [...heroNamesNow()].filter(Boolean).sort((a, b) => b.length - a.length).find((x) => shown.includes(x));
+  if (!name) return shown;
+  const parts = shown.split(name);
+  if (parts.length - 1 !== (src.match(/\{(?:player|you)\}/g) ?? []).length) return shown;
+  return parts.reduce((x, y) => x + name + (/^(さん|さーん|ちゃん|ちゃーん|くん|くーん)/.test(y) ? '' : honorOf(npc, 'hero')) + y);
+}
+
 /** その人がこの族の束を持っているか */
 export function hasPersonaLine(key: string, npc: string): boolean {
   const p = POOLS[npc];

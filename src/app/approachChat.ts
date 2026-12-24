@@ -20,7 +20,7 @@ import type { NpcId } from '../data/characters';
 import type { GameState } from '../core/types';
 
 const toLines = (npc: NpcId, ls: LineT[], vars: Record<string, string>): StoryLine[] =>
-  ls.map(([text, expr]) => ({ speaker: text.startsWith('（') ? 'narrator' : npc, text: fillChat(text, vars), expr: expr || 'normal' }));
+  ls.map(([text, expr]) => ({ speaker: text.startsWith('（') ? 'narrator' : npc, text: fillChat(text, vars, npc), expr: expr || 'normal' }));
 
 /** 呼びかけの一言（仲良し段の言い方 → 録音済みの呼びかけ → 台詞の表） */
 function callout(s: GameState, npc: NpcId): StoryLine {
@@ -56,7 +56,7 @@ export async function playChatTopic(npc: NpcId, called: boolean, pick?: ChatPick
   if (G.state !== s) return true;
   const rs = p.topic.replies;
   if (rs.length) {
-    const r = await choose<Reply>(shortName(s, npc), fixCalls(npc, fillChat(p.topic.lines[p.topic.lines.length - 1][0], p.vars)), rs.map((x, i) => ({ label: fillChat(replyLabel(x), p.vars), value: x, kind: i === 0 ? 'primary' as const : 'secondary' as const })), { cancel: rs[rs.length - 1] });
+    const r = await choose<Reply>(shortName(s, npc), fixCalls(npc, fillChat(p.topic.lines[p.topic.lines.length - 1][0], p.vars, npc)), rs.map((x, i) => ({ label: fillChat(replyLabel(x), p.vars), value: x, kind: i === 0 ? 'primary' as const : 'secondary' as const })), { cancel: rs[rs.length - 1] });
     applyReply(s, p, r);
     const react = reactOf(s, r);
     if (react.length) await G.ui.playStory(toLines(npc, react, p.vars));

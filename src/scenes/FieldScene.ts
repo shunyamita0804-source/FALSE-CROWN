@@ -24,7 +24,8 @@ import type { Actor, Dir } from '../core/types';
 import { ALL_IDS, HERO_PALETTES, NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { fitCameraToReference, type LogicalView } from '../display/viewport';
 import { getLang, t } from '../i18n/i18n';
-import { fixCalls } from '../npc/lineCtx';
+import { fixCalls, heroHonor } from '../npc/lineCtx';
+import { sourceOf } from '../audio/voice';
 import { dataText } from '../i18n/data';
 import { Input } from '../input/InputState';
 import { anyModal } from '../ui/dom';
@@ -159,7 +160,7 @@ const bubbleSeen = new WeakMap<object, number>();
 /** 吹き出しの「〇〇さん」を、話す人の呼び方にそろえる（1つの吹き出しにつき1回だけ。npc/lineCtx.ts） */
 const calledOnce = new WeakSet<object>();
 const calledRight = <B extends { text: string }>(id: string, b: B): B => {
-  if (!calledOnce.has(b)) { calledOnce.add(b); if (getLang() === 'ja') b.text = fixCalls(id, b.text); }
+  if (!calledOnce.has(b)) { calledOnce.add(b); if (getLang() === 'ja') b.text = fixCalls(id, heroHonor(id, b.text, sourceOf(b.text))); }
   return b;
 };
 const bubbleNow = (b: { text: string; from?: number; until: number }, now: number): string => wrapBubble(bubbleSentence(b, now));

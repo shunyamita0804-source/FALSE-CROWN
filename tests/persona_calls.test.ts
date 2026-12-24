@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { NPC_BY_ID, setHeroGenderSource, setHeroNameSource } from '../src/data/characters';
-import { fixCalls, honorOf } from '../src/npc/lineCtx';
+import { chanSlot, fillPerson, fixCalls, heroHonor, honorOf } from '../src/npc/lineCtx';
 import { ME } from '../src/npc/speech';
 import REMARKS from '../src/data/pair_remarks.json';
 
@@ -25,6 +25,26 @@ describe('人の呼び方', () => {
     setHeroGenderSource(() => 'm');
     expect(fixCalls('npc_26_monica', 'アキさんっ')).toBe('アキくんっ');
     expect(fixCalls('npc_03_kurose', 'アキさん、レックスさん')).toBe('アキさん、レックスさん');
+  });
+
+  it('ランスとセリーヌは、差し込んだ主人公の名前にも「ちゃん」「くん」が付く。呼び捨ての人には付かない', () => {
+    setHeroNameSource(() => ['アキ']);
+    setHeroGenderSource(() => 'm');
+    for (const id of ['npc_18_lance', 'npc_19_celine']) expect(fillPerson(id, '{you}だったの？', 'you', 'アキ')).toBe('アキくんだったの？');
+    for (const id of ['npc_07_tachibana', 'npc_17_allen', 'npc_10_kujo']) expect(fillPerson(id, '{you}だったのか', 'you', 'アキ')).toBe('アキだったのか');
+  });
+
+  it('名前だけで書いてある主人公にも、マレーネ・モニカ・ランス・セリーヌは「ちゃん」「くん」を付ける（声は名前を読まないので字幕だけ変わる）', () => {
+    setHeroNameSource(() => ['三浦 薫', '薫']);
+    setHeroGenderSource(() => 'f');
+    expect(heroHonor('npc_20_marlene', '薫、使いなさい。', '{player}、使いなさい。')).toBe('薫ちゃん、使いなさい。');
+    expect(heroHonor('npc_20_marlene', '三浦 薫、使いなさい。', '{player}、使いなさい。')).toBe('三浦 薫ちゃん、使いなさい。');
+    expect(heroHonor('npc_18_lance', '薫ちゃん、おはよ', '{player}{chan}、おはよ')).toBe('薫ちゃん、おはよ');
+    // 名前と同じ字が文の中にもある時は、どれが名前か決められないので触らない
+    expect(heroHonor('npc_26_monica', '薫、薫る風だね', '{player}、薫る風だね')).toBe('薫、薫る風だね');
+    expect(heroHonor('npc_10_kujo', '薫、行くぞ', '{player}、行くぞ')).toBe('薫、行くぞ');
+    expect(chanSlot('npc_26_monica', 'ねえ{you}、見ちゃった')).toBe('ねえ{you}{chan}、見ちゃった');
+    expect(chanSlot('npc_03_kurose', 'ねえ{you}さん')).toBe('ねえ{you}さん');
   });
 
   it('双子はお互いを「お姉様」・呼び捨てにする', () => {
