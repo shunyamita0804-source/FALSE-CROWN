@@ -164,6 +164,8 @@ const OPENING_KEYS = new Set<string>(['greeting', 'greetAgain', 'greetWary']);
 /** 会話の入口と出口の声は、フルボイスの範囲（audio/voiceScope.ts）に関係なく録音どおり鳴らす */
 const FORCE = { force: true, any: true } as const;
 const ANY = { any: true } as const;
+/** 一人でいたい日の、そっけない様子（話しかけるたびに替える） */
+const ALONE_KEYS = ['talk.alone', 'talk.alone2', 'talk.alone3'] as const;
 
 /**
  * 話しかける。生活の時間（合流の時間を含む）は、いつもの会話の前に、その人の競技の出来事への反応を一度だけ流す
@@ -1207,7 +1209,13 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     const strat = !inMatch ? G.strategy : null;
     /** 親しい人の脱落の翌日で、今日は一人で過ごしている人（core/aftermath.ts）。明るいあいさつも世間話もしない */
     const alone = !inMatch && !strat && aloneToday(s) === npc;
-    const hush = () => void raw(t('talk.alone', { name: shortName(s, npc) }), 'sad');
+    /** 続けて話しかけても同じ一文を出さない（1日に6回同じ文が出た。12-25 通し） */
+    const hush = () => {
+      const k = `hush:${s.day}:${npc}`;
+      const n = Number(s.flags[k] ?? 0);
+      s.flags[k] = n + 1;
+      void raw(t(ALONE_KEYS[n % ALONE_KEYS.length], { name: shortName(s, npc) }), 'sad');
+    };
     const v2 = !!strat || (!!inMatch && !!talkRule(inMatch.id).breakTalk);
     const mslot = inMatch ?? strat?.slot ?? null;
     const stCtx = () => s.strategy ?? newStrategy(s, mslot?.id ?? '');

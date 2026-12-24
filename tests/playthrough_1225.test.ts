@@ -720,6 +720,17 @@ describe('同じ夜の話・場所の食い違い（DAY4 の通し）', () => {
       expect(keys.filter((k) => !d[`${k}.hero`])).toEqual([]);
     }
   });
+  it('別の人と組んだ事を打ち明けるのは競技の後か次の日。これから組むような言い方をしない（競技の後に「今日はユリアと組む」と言った）', () => {
+    const d = JSON.parse(readFileSync('src/data/ripple.json', 'utf8')) as { people: Record<string, Record<string, [string, string]>>; generic: Record<string, [string, string]> };
+    const lines = [...Object.values(d.people), d.generic].flatMap((p) => [p.switch?.[0], p.drift?.[0]]).filter((x): x is string => !!x);
+    expect(lines.length).toBeGreaterThan(40);
+    expect(lines.filter((x) => /今日は\{other\}(さん|君)?と組む(。|こと)|そっちで行く|そっちに行く|今日はそっち。|先に言っ/.test(x))).toEqual([]);
+    expect(readFileSync('src/app/ripple.ts', 'utf8')).toMatch(/due\.d < s\.day \?/);
+  });
+  it('一人でいたい人に続けて話しかけても、同じ一文だけにならない', () => {
+    const ui = JSON.parse(readFileSync('src/locales/ja/ui.json', 'utf8')) as Record<string, string>;
+    expect(new Set(['talk.alone', 'talk.alone2', 'talk.alone3'].map((k) => ui[k])).size).toBe(3);
+  });
   it('もう奈落棟にいる人は「次で奈落棟かも」と言わない', () => {
     const s = newGame({ gender: 'm', name: '試験 太郎', seed: 4 });
     s.day = 7;
