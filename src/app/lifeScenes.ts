@@ -151,6 +151,8 @@ export function lifeSceneTick(): void {
   }
 }
 
+/** 元チームの2人のやり取りが終わる時刻（simTime）。試合の後は同じ部屋に何組もいるので、1組が終わるまで次の組は話し始めない */
+let cinChatEnd = 0;
 /** 翌日のひとこと：きのうの出来事の続きを、近くに来た主人公に一言だけ言う（頭の上の吹き出し。場面は始めない） */
 function echoTick(s: GameState): void {
   if (G.heroBusy) return;
@@ -162,8 +164,11 @@ function echoTick(s: GameState): void {
   if (e) { s.actors[e.npc].bubble = { text: fillLine(e.t), until: s.simTime + 5200 }; return; }
   // インサイトで同じチーム（や密約の相手）だった 2 人の短いやり取り（core/cin_social.ts）
   const free = (n: NpcId) => { const a = s.actors[n]; return distance(hero, a) <= ECHO_NEAR + 2 && !(a.bubble && a.bubble.until > s.simTime); };
+  // はじめからやり直すと simTime は戻るので、先すぎる時刻は無かったことにする
+  if (cinChatEnd > s.simTime && cinChatEnd < s.simTime + 9000) return;
   const c = dueCinChat(s, free);
   if (c) {
+    cinChatEnd = s.simTime + 7600;
     s.actors[c.a].bubble = { text: c.lineA, until: s.simTime + 4600 };
     const later = () => { const b = G.state?.actors[c.b]; if (b?.alive) b.bubble = { text: c.lineB, until: G.state!.simTime + 4600 }; };
     window.setTimeout(later, 2600);

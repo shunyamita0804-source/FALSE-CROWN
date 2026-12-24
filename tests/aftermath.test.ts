@@ -287,6 +287,15 @@ describe('組んだ相手と 2 人とも生活棟に残った（2026-12-24 本�
     const s = mk(() => {}); s.day += 1;
     expect(reactionFor(s, A)?.role).not.toBe('mates');
   });
+  it('主人公が救いの鍵で残った日は、「おかげで二人とも残れた」と言わない', () => {
+    const say = (saved: boolean) => {
+      const s = day2(); noteMate(s, A, 'thanks', 'カンパニー'); recordMainAftermath(s, 'カンパニー');
+      if (saved) { const h = afterOf(s).haps[0]; afterOf(s).haps.push({ ...h, id: `${h.id}:saved`, kind: 'rescued', a: 'npc_05_shiraishi', b: 'hero' }); }
+      return reactionOpen(s, reactionFor(s, A)!)[0].t;
+    };
+    expect(say(false)).toMatch(/とも/);
+    expect(say(true)).not.toMatch(/とも/);
+  });
   it('続けて残れた日は、もう 1 つの言い方になる', () => {
     const s = day2(); const say: string[] = [];
     for (let i = 0; i < 2; i++) { noteMate(s, A, 'thanks', 'x'); recordMainAftermath(s, 'x'); const r = reactionFor(s, A)!; say.push(reactionOpen(s, r)[0].t); applyReaction(s, r, null); s.day += 1; }

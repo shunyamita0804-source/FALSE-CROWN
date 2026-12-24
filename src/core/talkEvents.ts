@@ -946,6 +946,8 @@ export function applyTalk(s: GameState, p: TalkPlan, choice: string): TalkResult
     }
     case 'spec_alone.joke':
       reply('joke', 'smile'); adjustRel(s, n, 'hero', { like: 1 });
+      // まだ宵のうち（22 時より前）は「おやすみ」で締めない
+      if (clockMinutes(s) < 22 * 60) out.lines = out.lines.map((l) => ({ ...l, t: l.t.replace(/\s*(おやすみ(なさい)?|寝るぞ)[〜。]*$/, '') }));
       break;
     // ---- 三角関係（友情の版）----
     case 'spec_triangle.step':
