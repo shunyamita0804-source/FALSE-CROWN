@@ -48,12 +48,14 @@ export async function heroWalk(env: WalkEnv): Promise<HeroVisit> {
   const { clock, scene: S, stage } = env, { se, coinsTo } = S, st = S.S, V0 = env.view(), inside = V0.inside!, gold0 = V0.gold;
   await S.begin('hero', 'mine');
   S.who.textContent = t('cbank.walk.gold', { n: gold0 }); S.potn.textContent = '？'; S.pocn.textContent = '0';
-  const t0 = clock.now(), time = () => (clock.now() - t0) / 1000;
+  // 中にいた時間：A・B の扉の部屋に初めて入った時から、用を済ませて受付室へ出る時まで（受付室にいる間は数えない）
+  let from: number | null = null, till: number | null = null;
+  const time = () => (from === null ? 0 : ((till ?? clock.now()) - from) / 1000);
   let door: CbankDoor | null = null, tiers = 0, got = 0, wrote = false, busy = true, over = false, forced = false;
 
   // ---- 操作：スティック・矢印キー・右下のボタン ----
   const pad = new StickTracker(), knob = h('div', { class: 'k' }), stick = h('div', { class: 'cbk-stick' }, h('div', { class: 'b' }, knob));
-  const go = h('button', { type: 'button', class: 'cbk-act' }), timer = h('div', { class: 'cbk-in' }), hint = h('div', { class: 'cbk-hint' }), marks = h('div', { class: 'cbk-marks' });
+  const go = h('button', { type: 'button', class: 'cbk-act' }), timer = h('div', { class: 'cbk-in', hidden: true }), hint = h('div', { class: 'cbk-hint' }), marks = h('div', { class: 'cbk-marks' });
   const ui = h('div', { class: 'cbk-walkui' }, marks, stick, go, timer, hint);
   stage.append(ui);
   const geo = () => { const r = (stick.firstElementChild as HTMLElement).getBoundingClientRect(); return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, r: r.width / 2, k: 118 / Math.max(1, r.width) }; };
@@ -83,6 +85,7 @@ export async function heroWalk(env: WalkEnv): Promise<HeroVisit> {
     busy = true; near = null; setSpots([]);
     st.safe = room === 'b' ? st.safe : [0, 0, 0];
     await S.room(room, at, { x: at.x, y: at.y - 90, z: ZOOM[room] });
+    if (room === 'doors') from ??= clock.now();
     setSpots(SPOTS[room]()); busy = over;
   }
   function setSpots(list: Spot[]): void { spots = list; marks.replaceChildren(...list.map((s) => h('div', { class: 'cbk-mark' }, h('span', null, s.label())))); }
@@ -182,6 +185,7 @@ export async function heroWalk(env: WalkEnv): Promise<HeroVisit> {
     const sec = time(), left = MAX - sec;
     // 延長料：まだの間は線まであと何秒か、超えたらかかった額を出す（線ちょうどまでは払わない）
     const now = Math.floor(sec), until = OVER - now;
+    timer.hidden = from === null;
     timer.textContent = `${t('cbank.walk.time', { n: now })}　${until < 0 ? t('cbank.walk.overOn', { g: FEE }) : until <= SOON ? t('cbank.walk.overIn', { n: until }) : ''}`.trimEnd();
     timer.classList.toggle('soon', until >= 0 && until <= SOON); timer.classList.toggle('low', until < 0 || left <= WARN);
     if (now !== lastOver && until <= SOON) {
@@ -212,7 +216,7 @@ export async function heroWalk(env: WalkEnv): Promise<HeroVisit> {
       if (!door && a.y <= 176 && Math.abs(a.x - 640) < 78) void enter('doors', { x: 640, y: 660, dir: 'up' });
       else if (door && a.y > STAND.y - 40 && Math.abs(a.x - STAND.x) < 66) { over = true; busy = true; finishWait(); }
     } else if (r === 'doors') {
-      if (a.y >= 684) { if (door && !wrote) { a.y = 676; say(t('cbank.walk.mustWrite')); } else { const back = !!door; void enter('recep', { x: 640, y: 190, dir: 'down' }).then(() => { if (back && !forced) say(t('cbank.walk.stand')); }); } }
+      if (a.y >= 684) { if (door && !wrote) { a.y = 676; say(t('cbank.walk.mustWrite')); } else { const back = !!door; if (back) till = clock.now(); void enter('recep', { x: 640, y: 190, dir: 'down' }).then(() => { if (back && !forced) say(t('cbank.walk.stand')); }); } }
     } else if (a.y >= (r === 'b' ? 942 : 952)) {
       const i = r === 'b' ? 1 : 0; st.door = [0, 0]; st.door[i] = 1;
       void enter('doors', { x: DOOR_X[i], y: 312, dir: 'down' }).then(() => { void S.openDoor(i, 0); S.show(S.pocket, false); S.potn.textContent = '？'; if (door && !wrote && !forced) say(t('cbank.walk.mustWrite')); });
