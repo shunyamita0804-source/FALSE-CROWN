@@ -62,7 +62,7 @@ import { pairLine } from './games/pairdraft';
 import { answerHint, askTip, cancelCooperation, giveTip, newStrategy, talkRule, tipsOf } from '../core/strategy';
 import { engagedElsewhere, inviteToRoom } from './strategy';
 import { aboutTarget, dismissGuest, personalState, isPrivate, observeAttitude } from '../npc/social';
-import { actorsIn, distance, holdForTalk } from '../world/sim';
+import { actorsIn, distance, faceForTalk, holdForTalk } from '../world/sim';
 import { ROOMS } from '../world/maps';
 import { bgClueToTell, syncClues } from '../story/backgames';
 import { bust, day12, fieldArt, icon, setBust, stepButton } from './art';
@@ -175,6 +175,7 @@ export async function talkTo(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
   const ark = (opts.match ?? G.hall?.slot);
   if (ark?.id === 'ark' && isArk2(ark.state) && (ark.state.phase !== 'meeting' || !ark2Player(ark.state, 'hero').alive || !ark2Player(ark.state, npc)?.alive)) { toast('会話は生存者の議論時間だけ行えます', 'info', 1500); return; }
   let spoke = false;
+  if (G.state) faceForTalk(G.state, npc);
   if (!opts.match && !G.hall && !G.strategy && !opts.pair && !opts.hallOpening) {
     const was = G.heroBusy;
     G.heroBusy = true;
@@ -250,6 +251,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       A.busyUntil = s.simTime + 2500;
       A.path = [];
       A.route = [];
+      faceForTalk(s, npc);
     };
     const timer = setInterval(() => {
       if (!closed && (!inMatch || hall)) hold();

@@ -1,6 +1,7 @@
 /**
  * 2026-12-25 オープニングから結末までの通しで見つけた、つながりの不具合の型。
  */
+import { faceForTalk } from '../src/world/sim';
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { NPC_BY_ID, type NpcId } from '../src/data/characters';
@@ -730,6 +731,23 @@ describe('同じ夜の話・場所の食い違い（DAY4 の通し）', () => {
   it('一人でいたい人に続けて話しかけても、同じ一文だけにならない', () => {
     const ui = JSON.parse(readFileSync('src/locales/ja/ui.json', 'utf8')) as Record<string, string>;
     expect(new Set(['talk.alone', 'talk.alone2', 'talk.alone3'].map((k) => ui[k])).size).toBe(3);
+  });
+  it('会場の案内は、出したままの物と同じ文を2段に並べない。格子越しの夜話は、離れた房の人とも起きるので「隣の房」と言わない', () => {
+    expect(readFileSync('src/ui/hall.ts', 'utf8')).toMatch(/if \(l !== urge\) toastQueue\.push\(l\)/);
+    expect((JSON.parse(readFileSync('src/locales/ja/ui.json', 'utf8')) as Record<string, string>)['after.barsNarr']).not.toMatch(/隣の房/);
+  });
+  it('話す2人は向き合う（招かれた部屋で、相手が背中を向けたまま話していた）。離れている人・座っている人は向きを変えない', () => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed: 4 });
+    const npc = Object.keys(s.actors).find((x) => x !== 'hero') as NpcId;
+    const a = s.actors[npc];
+    const h = s.actors.hero;
+    const at = (x: number, y: number) => { h.pos = { room: 'dining', x: 10, y: 10, dir: 'down' }; a.pos = { room: 'dining', x, y, dir: 'up' }; a.seat = undefined; a.step = undefined; h.seat = undefined; h.step = undefined; faceForTalk(s, npc); return [a.pos.dir, h.pos.dir]; };
+    expect(at(9, 10)).toEqual(['right', 'left']);
+    expect(at(11, 11)).toEqual(['left', 'right']);
+    expect(at(10, 9)).toEqual(['down', 'up']);
+    expect(at(10, 15)).toEqual(['up', 'down']);
+    expect(at(15, 10)).toEqual(['up', 'down']);
+    expect(readFileSync('src/app/nightCircle.ts', 'utf8')).toMatch(/faceForTalk\(s, owner\)/);
   });
   it('もう奈落棟にいる人は「次で奈落棟かも」と言わない', () => {
     const s = newGame({ gender: 'm', name: '試験 太郎', seed: 4 });

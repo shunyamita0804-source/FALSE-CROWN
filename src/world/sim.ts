@@ -231,6 +231,22 @@ function nextDoor(a: Actor): DoorDef | undefined {
  */
 const talkHeld = new Set<string>();
 export function holdForTalk(id: string, on: boolean): void { if (on) talkHeld.add(id); else talkHeld.delete(id); }
+/**
+ * 話す2人が向き合う。座っている人・歩いている途中の人・離れている人（3マスより先）は、そのままにする
+ * （夜に招かれた部屋で、相手が背中を向けたまま話していた。クラウン・パークで相手から話しかけてきた時も、2人とも画面の方を向いていた。12-25 通し）
+ */
+export function faceForTalk(s: GameState, id: CharId, other: CharId = 'hero'): void {
+  const a = s.actors[id];
+  const b = s.actors[other];
+  if (!a || !b || a.pos.room !== b.pos.room) return;
+  const dx = b.pos.x - a.pos.x;
+  const dy = b.pos.y - a.pos.y;
+  if ((!dx && !dy) || Math.max(Math.abs(dx), Math.abs(dy)) > 3) return;
+  // 斜めの時は横を向く（背中より、横顔が見えるほうがよい）
+  const side = Math.abs(dx) >= Math.abs(dy);
+  if (!a.seat && !a.step) a.pos.dir = side ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
+  if (!b.seat && !b.step) b.pos.dir = side ? (dx > 0 ? 'left' : 'right') : dy > 0 ? 'up' : 'down';
+}
 export const heldForTalk = (id: string): boolean => talkHeld.has(id) || (castHeld.get(id) ?? 0) > 0;
 /**
  * 出来事に出ている人（world/presence.ts の freezeCast）。会話の足止めとは別に数える（会話が閉じても、出来事の間は留めたまま。2026-12-18）
