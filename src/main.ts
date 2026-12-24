@@ -88,7 +88,8 @@ Sound.init(G.meta.settings.bgm, G.meta.settings.se, G.meta.settings.voice);
 screens.initSettings();
 // 追加ボイス：主人公に裏切られたことに本人が気づいた時だけ、その人の声を鳴らす
 setInterval(() => {
-  for (const b of drainBetrayals()) if (b.traitor === 'hero' && b.aware && G.state?.actors[b.victim]?.alive) playVoice(b.victim, 'betrayal');
+  // 別の人の台詞が出ている間は鳴らさない（その人の声が、別の台詞に重なって聞こえる。2026-12-24）
+  for (const b of drainBetrayals()) if (!document.querySelector('.dlg-screen') && b.traitor === 'hero' && b.aware && G.state?.actors[b.victim]?.alive) playVoice(b.victim, 'betrayal');
 }, 500);
 
 G.ui = {

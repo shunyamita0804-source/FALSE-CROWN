@@ -9,8 +9,7 @@
  */
 import { G } from '../app/game';
 import { Sound, type BgmId } from '../audio/audio';
-import { lineClip, playHitokoto, voiceClip, type ExtraVoice } from '../audio/voice';
-import { hkEmo } from '../npc/hitokotoTier';
+import { lineClip, playFit, voiceClip, type ExtraVoice } from '../audio/voice';
 import { INTRO, departRoom, introLine, introOrder, introParticipants, markIntroduced, ringCamera, ringSeats, type IntroLine, type Seat } from '../core/introduction';
 import { fameTag, introReactionPlan } from '../core/fame';
 import { heroFame, heroFameLevel, heroJobDef, jobIntroReactions, jobText } from '../core/heroJob';
@@ -196,7 +195,7 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
         // 台詞の声をまだ録っていない反応（2026-12-18 本人の通し：モニカの「えへへ、ありがとっ！……」が無音）は、
         // 台詞の場面（playStory）と同じく、表情に合う中身の無い一言（えへへ・あぁ!? など）だけを頭に鳴らす。「…………。」のような声の無い文は鳴らさない
         const tag = !vc && beat.by !== 'hero' && beat.by in NPC_BY_ID && getLang() === 'ja' && /[^…。、！？!?〜ー・\s]/.test(beat.text)
-          && !!playHitokoto(beat.by, hkEmo(beat.expr), s.hero.gender, undefined, { duck: true, tagOnly: true });
+          && !!playFit(beat.by, { text: beat.src ?? beat.text, expr: beat.expr, reply: true, gender: s.hero.gender });
         card.append(tab, h('div', { class: 'intro-body' }, h('p', { class: 'intro-text react' }, beat.text)), h('div', { class: 'intro-next' }, vc || tag ? '♪' : '', ' ▼'));
         alignBust(); requestAnimationFrame(alignBust);
         splitParts();
