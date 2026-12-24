@@ -11,7 +11,7 @@ import { assetUrl, charFolder } from '../../assets/registry';
 import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { PK, PK_CONF, PK_HANDS, PK_ROUND, openAsk, raiseRange, type PkKind, type PkLog, type PkMove, type PkPromise, type PkResult, type PkState, type PkTell, type PkView } from '../../matches/pk';
-import { RANK_TEXT, SUIT_TEXT, catOf, handValue, madeBy, rankOf, suitOf, type PkCard } from '../../matches/pk_cards';
+import { RANK_TEXT, SUIT_TEXT, catOf, handValue, madeBy, rankOf, suitOf, winChance, type PkCard } from '../../matches/pk_cards';
 import { face, portraitUrl } from '../art';
 import { append, clear, clockPaused, closeX, h, type Child } from '../dom';
 import { pkHash, pkLine, pkSaid } from './pklines';
@@ -31,6 +31,8 @@ export interface PkHost {
   /** 演出の間、手番の時計を止めておく */
   resetClock(): void;
   over(): boolean;
+  /** やさしい難しさの時：場の札が開く前に、手札の強さの目安を出す */
+  hint?: boolean;
   gender: 'm' | 'f';
   /** 右上のボタン（本番は「ルール」、練習は「練習を飛ばす」） */
   corner?: { label: string; run(): void };
@@ -353,7 +355,7 @@ export class PkStage {
       this.holeEl.dataset.key = hk; clear(this.holeEl); this.holeEl.classList.toggle('off', !!S.folded[this.me]);
       S.hole.forEach((c, i) => { const e = pkCard(c, HOLE_W); e.style.left = px(HOLE_X + i * 49); e.style.top = px(HOLE_Y); e.style.rotate = `${i ? 3 : -3}deg`; if (S.glow.includes(c) && !S.folded[this.me]) e.classList.add('glow'); this.holeEl.append(e); });
     }
-    clear(this.nowEl); if (S.hole.length && !S.folded[this.me] && !S.cat[this.me]) append(this.nowEl, [t('pk.now'), h('b', null, catText([...S.hole, ...S.board]))]);
+    clear(this.nowEl); if (S.hole.length && !S.folded[this.me] && !S.cat[this.me]) append(this.nowEl, this.host.hint && !S.board.length ? [t('pks.handPower'), h('b', null, t(`pks.handPower.${this.power(S.hole, v.players.filter((p) => !S.out[p]).length - 1)}`))] : [t('pk.now'), h('b', null, catText([...S.hole, ...S.board]))]);
     this.nowEl.style.display = this.nowEl.childNodes.length ? '' : 'none';
     this.listBtn.style.display = v.phase === 'exchange' ? 'none' : '';
     clear(this.topL); clear(this.topR);
@@ -628,11 +630,18 @@ export class PkStage {
     const r = v.results.at(-1)!, ids = PK.ranking(this.host.state()).flat(), win = r.winners;
     const last = v.hand === PK_HANDS - 1 || v.players.filter((p) => !v.out[p]).length < 2, talk = (v.hand + 1) % PK_ROUND === 0;
     const go = h('button', { type: 'button', class: 'pks-go gold', 'data-k': 'next', onclick: () => { if (v.out[this.me]) this.skip(); else this.send({ t: 'ready' }); } }, h('span', null, t(v.out[this.me] ? 'pk.skip' : last ? 'pk.toFinal' : talk ? 'pk.toTalk' : 'pks.nextHand', { n: v.hand + 2 })));
-    await this.curtain('end', [h('div', { class: 't1' }, t('pks.endOf', { n: v.hand + 1 })), h('div', { class: 't2 sm' }, win.length ? t(win.length > 1 ? 'pks.endSplit' : win[0] === this.me ? 'pks.endWinMe' : 'pks.endWin', { name: win.map((p) => this.nm(p)).join('・') }) : t('pks.endEven')),
+    await this.curtain('end', [h('div', { class: 't1 gap' }, t('pks.endOf', { n: v.hand + 1 }), last ? null : h('b', { class: ids.indexOf(this.me) > 1 ? 'chase' : '' }, this.gapText(v, ids))), h('div', { class: 't2 sm' }, win.length ? t(win.length > 1 ? 'pks.endSplit' : win[0] === this.me ? 'pks.endWinMe' : 'pks.endWin', { name: win.map((p) => this.nm(p)).join('・') }) : t('pks.endEven')),
       h('div', { class: 'rows' }, ids.map((p, i) => { const d = r.delta[p] ?? 0; return h('div', { class: `row${p === this.me ? ' me' : ''}${i > 1 ? ' low' : ''}` }, h('i', null, String(i + 1)), face(p), h('span', null, this.nm(p)), h('b', null, v.out[p] ? t('pk.out') : t('pk.chips', { n: v.chips[p] })), h('small', { class: d > 0 ? 'up' : d < 0 ? 'down' : '' }, d > 0 ? `＋${d}` : d < 0 ? `−${-d}` : '±0')); })),
       h('div', { class: 'lines' }, h('span', { class: 'live' }, t('pks.living')), h('span', { class: 'fall' }, t('pks.abyss'))), go], 0, sound ? 'phase' : 'open');
     this.full.querySelectorAll('.row').forEach((e, i) => this.anim(e, [{ transform: 'translateY(26px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 280, 'ease-out', 260 + i * 90));
     await this.sleep(sound ? 700 : 50);
+  }
+
+  /** 生活棟に残る線（2 位と 3 位の間）までの枚数と、残りの回数 */
+  private gapText(v: PkView, ids: CharId[]): string {
+    const at = ids.indexOf(this.me), n = PK_HANDS - 1 - v.hand;
+    if (v.out[this.me]) return t('pks.gap.rest', { n });
+    return at > 1 ? t('pks.gap.chase', { n, k: v.chips[ids[1]] - v.chips[this.me] }) : t('pks.gap.lead', { n, k: v.chips[this.me] - (v.chips[ids[2]] ?? 0) });
   }
 
   // ---------------- 相談 ----------------
@@ -660,6 +669,11 @@ export class PkStage {
     // ほかの 2 人がまとまったのは見える（中身は分からない）
     const pair = (s: PkView) => v.players.filter((p) => p !== this.me && !v.out[p] && this.busy(s, p)).sort().join();
     if (!v.partner && pair(from) !== pair(v) && this.pairs().length) { const [a, b] = this.pairs().at(-1)!; this.sub(t('pks.others', { a: this.nm(a), b: this.nm(b) })); this.se('notice', 0.6); await this.sleep(900); }
+  }
+  /** 手札だけの強さの目安（人数なりの並と比べて 3 段）。同じ手札にはいつも同じ答え */
+  private power(hole: PkCard[], foes: number): 'high' | 'mid' | 'low' {
+    const n = Math.max(1, foes), x = winChance(hole, [], n, hole[0] * 53 + hole[1], 400) * (n + 1);
+    return x >= 1.35 ? 'high' : x >= 0.95 ? 'mid' : 'low';
   }
   private busy(v: PkView, p: CharId): boolean { return !v.askable.includes(p); }
   /** 主人公の入っていない約束の組 */
@@ -778,12 +792,35 @@ export class PkStage {
     }
   }
   private raisePanel(v: PkView, r: { min: number; max: number }, need: number, first: boolean): void {
-    const pot = v.pot + need, fix = (x: number) => Math.max(r.min, Math.min(r.max, Math.round(x)));
-    const to = (this.L.raise = fix(this.L.raise ?? v.toMatch + pot / 2)), set = (x: number) => { this.L.raise = fix(x); Sound.se('chip'); this.controls(); }, step = Math.max(1, v.blinds[1]);
-    const quick = ([['min', r.min], ['half', v.toMatch + pot / 2], ['pot', v.toMatch + pot]] as [string, number][]).map(([k, x]) => h('button', { type: 'button', class: fix(x) === to ? 'on' : '', onclick: () => set(x) }, t(`pk.do.${k}`), h('b', null, t('pk.chips', { n: fix(x) }))));
-    this.panel.append(h('div', { class: 'pks-strip' }, h('div', { class: 'q' }, quick),
-      h('div', { class: 'r' }, h('button', { type: 'button', class: 's', disabled: to <= r.min, onclick: () => set(to - step) }, '−'), h('div', { class: 'v' }, t('pk.chips', { n: to }), h('small', null, t('pks.raiseNote', { n: to - v.toMatch }))), h('button', { type: 'button', class: 's', disabled: to >= r.max, onclick: () => set(to + step) }, '＋'),
-        h('button', { type: 'button', class: 'pks-go gold', 'data-k': 'raiseGo', onclick: () => this.send({ t: 'act', a: 'raise', to }) }, h('span', null, t(to === r.max ? 'pks.allinGo' : first ? 'pks.betGo' : 'pks.raiseGo', { n: to }))))));
+    const pot = v.pot + need, fix = (x: number) => Math.max(r.min, Math.min(r.max, Math.round(x))), step = Math.max(1, v.blinds[0]);
+    let to = fix(this.L.raise ?? v.toMatch + pot / 2);
+    // 同じ枚数になる候補は 1 つにまとめる
+    const picks: { k: string; x: number }[] = [];
+    for (const [k, x] of [['min', r.min], ['half', v.toMatch + pot / 2], ['pot', v.toMatch + pot], ['stack', v.bet[this.me] + v.chips[this.me] / 2]] as [string, number][]) if (!picks.some((q) => q.x === fix(x))) picks.push({ k, x: fix(x) });
+    picks.sort((a, b) => a.x - b.x);
+    const set = (x: number) => { const y = fix(x); if (y === to) return; to = y; Sound.se('chip'); draw(); };
+    const quick = picks.map(({ k, x }) => h('button', { type: 'button', onclick: () => set(x) }, t(`pk.do.${k}`), h('b', null, t('pk.chips', { n: x }))));
+    const num = h('span'), note = h('small'), go = h('span');
+    // ＋−は押し続けると続けて変わる
+    const bump = (label: string, d: number) => {
+      const b = h('button', { type: 'button', class: 's' }, label) as HTMLButtonElement;
+      let hold = 0;
+      const stop = () => { clearInterval(hold); hold = 0; };
+      b.addEventListener('pointerdown', () => { set(to + d); stop(); let k = 0; hold = window.setInterval(() => { if (!b.isConnected || b.disabled) stop(); else if (++k > 3) set(to + d); }, 95); });
+      for (const e of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(e, stop);
+      return b;
+    };
+    const minus = bump('−', -step), plus = bump('＋', step);
+    const draw = () => {
+      this.L.raise = to;
+      num.textContent = t('pk.chips', { n: to }); note.textContent = t('pks.raiseNote', { n: to - v.toMatch });
+      go.textContent = t(to === r.max ? 'pks.allinGo' : first ? 'pks.betGo' : 'pks.raiseGo', { n: to });
+      minus.disabled = to <= r.min; plus.disabled = to >= r.max;
+      quick.forEach((b, i) => b.classList.toggle('on', picks[i].x === to));
+    };
+    draw();
+    this.panel.append(h('div', { class: 'pks-strip' }, h('div', { class: 'q', style: `grid-template-columns:repeat(${quick.length}, 1fr)` }, quick),
+      h('div', { class: 'r' }, minus, h('div', { class: 'v' }, num, note), plus, h('button', { type: 'button', class: 'pks-go gold', 'data-k': 'raiseGo', onclick: () => this.send({ t: 'act', a: 'raise', to }) }, go))));
   }
   private replyPanel(v: PkView): void {
     const from = openAsk(v)!.from;
@@ -832,7 +869,7 @@ export class PkStage {
     void heroName;
     this.sub(t('pks.talkGuide'));
     if (heard.length || tells.length) this.panel.append(h('div', { class: 'pks-talk small' }, heard, tells));
-    append(this.bar, [v.players.filter((p) => p !== me && !v.out[p]).map((p) => h('button', { type: 'button', class: 'pks-btn navy who', 'data-k': `to_${p}`, disabled: !v.askable.includes(p), onclick: () => { L.to = p; Sound.se('select'); this.controls(); } }, face(p), h('span', null, h('b', null, this.nm(p)), h('small', null, t(v.askable.includes(p) ? 'pks.talkTo' : 'pks.talkBusy'))))), start]);
+    append(this.bar, [v.players.filter((p) => p !== me && !v.out[p]).map((p) => h('button', { type: 'button', class: 'pks-btn navy who', 'data-k': `to_${p}`, disabled: !v.askable.includes(p), onclick: () => { L.to = p; Sound.se('select'); this.controls(); } }, face(p), h('span', null, h('b', null, this.nm(p)), h('small', null, t(v.askable.includes(p) ? 'pks.talkTo' : this.pairs().some((x) => x.includes(p)) ? 'pks.talkTaken' : v.offers.some((o) => o.round === v.round && o.from === me && o.to === p && o.reply === 'no') ? 'pks.talkNo1' : 'pks.talkBusy'))))), start]);
   }
 
   // ---------------- 小窓 ----------------

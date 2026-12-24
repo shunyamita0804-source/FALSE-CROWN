@@ -11,5 +11,10 @@
   "abyss.split": "Tied on points: placed by the next criterion",
   "abyss.splitTime": "Tied on points: placed by correct answers, then faster time",
   "abyss.pts": "{n} pts",
-  "abyss.stones": "{n} stones"
+  "abyss.stones": "{n} stones",
+  "abyss.nextLast": "The next one is the last",
+  "abyss.left": "{n} left",
+  "abyss.edgeTie": "Tied with {name}",
+  "abyss.edgeDown": "{n} points behind {name}",
+  "abyss.edgeUp": "{n} points ahead of {name}"
 }

@@ -6,6 +6,7 @@
  * 1 ラウンド 180 秒。出した枚数 × 2 点、24 枚すべて出すと +8。順位は合計点、置き換えの少なさ、かかった時間の順。
  * 並びは、最後まで出し切れる手順があることを確かめてから使う。メダルの補助はない。
  */
+import { diffOf } from './fin_util';
 import type { CharId } from '../data/characters';
 import type { Rng } from '../core/rng';
 import { skill, sortGroups, type AiCtx, type MatchEngine } from './types';
@@ -216,14 +217,18 @@ function lookahead(hand: number[], piles: [number, number], depth: number): numb
  * CPU：手札、場札、予備列の次の 1 枚だけを見て、2〜4 手先まで読む（深さは能力しだい）。
  * 山札の先は読まない。1 手ごとの所要時間は、読みの深さと能力から決めた仮の時間（計算にかかった時間ではない）。
  */
+/** 難易度ごとの、出し間違いと 1 手の秒数の増減（ふつうは 0） */
+const LEVEL = { slip: { easy: 0.1, normal: 0, hard: -0.02 }, sec: { easy: 1.6, normal: 0, hard: -1 } };
+
 function p03Ai(v: P03View, ctx: AiCtx): P03Move {
   if (v.phase !== 'solve') return { t: 'ready' };
   const l = v.layout;
   const strat = skill(ctx.stats.strategy); // 副：2〜4 手先の手順（主は観察）
   const obs = skill(ctx.stats.observation);
+  const lv = diffOf(ctx, 'p03');
   const depth = strat > 0.7 ? 4 : strat > 0.4 ? 3 : 2;
-  const slip = Math.max(0.01, 0.1 - obs * 0.07 + ctx.noise * 0.03);
-  const perAct = 2.6 + (1 - obs) * 1.6 + depth * 0.35;
+  const slip = Math.max(0.01, 0.1 - obs * 0.07 + ctx.noise * 0.03 + LEVEL.slip[lv]);
+  const perAct = 2.6 + (1 - obs) * 1.6 + depth * 0.35 + LEVEL.sec[lv];
   const t = startTable(l);
   const acts: P03Act[] = [];
   let clock = 3000 + (1 - obs) * 2000;

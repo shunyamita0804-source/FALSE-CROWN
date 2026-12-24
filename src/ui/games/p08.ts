@@ -37,7 +37,7 @@ export function renderP08(v: P08View, ui: MatchUi): { main: Child; side: Child }
   const me = v.self as CharId;
   const L = ui.local as Local;
   const watching = v.self === 'spectator';
-  abyssStand(ui, v, v.totals);
+  abyssStand(ui, v, v.totals, { left: v.rounds - v.round });
   const rank = h('div', { class: 'box scroll grow' }, h('h4', null, t('m01.rank')), table(v, ui), h('div', { class: 'small dim', style: 'margin-top:6px' }, t('p01.lastNote')));
   const n = v.results[v.players[0]].length;
   const mine: P08Result | undefined = !watching ? v.results[me]?.[n - 1] : undefined;

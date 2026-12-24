@@ -104,7 +104,7 @@ export function renderM02(v: M02View, ui: MatchUi): { main: Child; side: Child }
   const me = v.self as CharId;
   const L = ui.local as Local;
   const spectator = v.self === 'spectator';
-  abyssStand(ui, v, v.totals);
+  abyssStand(ui, v, v.totals, { left: v.rounds - v.round - 1 });
   const side = [h('div', { class: 'box scroll grow' }, h('h4', null, t('p01.rank')), memTable(v.players, v.totals, v.last?.results ?? null, QUESTIONS, v.self, ui, { setter: v.phase === 'done' ? undefined : v.setter }))];
   if (!spectator && v.phase === 'break' && !v.ready[me] && npcTalk(ui)) queueMicrotask(() => ui.rerender());
   const setterLine = h('div', { class: 'm02-setter' }, face(v.setter), h('span', null, t(v.setter === me ? 'm02.setterMe' : 'm02.setter', { name: ui.name(v.setter) })));
@@ -167,14 +167,15 @@ export function renderM02(v: M02View, ui: MatchUi): { main: Child; side: Child }
   // 休憩と終了：直前のラウンドの振り返り
   const last = v.last;
   const mine = last && !spectator ? last.results[me] : undefined;
-  const main = h('div', { class: 'm02-break' },
+  const main = h('div', { class: `m02-break${v.phase === 'break' && v.nextCands ? ' tight' : ''}` },
     h('div', { class: 'm01-big' }, v.phase === 'done' ? t('p01.finished') : last ? t('m02.roundResult', { n: last.round + 1 }) : ''),
     last ? h('div', { class: 'm02-reveal' }, face(last.setter), h('span', null, t('m02.reveal', { name: ui.name(last.setter), n: last.chosen + 1, mix: t(`m02.mix.${last.cands[last.chosen].mix}`) })),
       last.tip != null ? h('b', { class: last.tip === last.chosen ? 'good' : 'bad' }, t(last.tip === last.chosen ? 'm02.tipTrue' : 'm02.tipFalse', { n: last.tip + 1 })) : null,
       mine ? h('b', { class: 'gold' }, t('m02.myPts', { c: mine.correct, max: QUESTIONS, p: mine.points })) : null) : null,
-    last ? reviewEl(last.set, mine, 84) : null,
+    last ? reviewEl(last.set, mine, v.phase === 'break' && v.nextCands ? 54 : 84) : null,
     v.phase === 'break' && v.nextCands ? h('div', { class: 'm02-next' }, h('div', { class: 'small gold' }, t('m02.nextMine')), h('div', { class: 'm02-cands small' }, v.nextCands.map((c, i) => candCard(c, i)))) : null,
-    v.phase === 'break' && !spectator ? breakTalk(v, ui) : null,
-    v.phase === 'break' && !spectator && !v.ready[me] ? button(t('p01.next', { n: v.round + 2 }), () => ui.submit({ t: 'ready' } satisfies M02Move), { kind: 'primary', autofocus: true }) : null);
+    // 話す札と次へのボタンは 1 段に並べる（次が自分の出題の時、候補の札と縦に並べると画面の下に切れる）
+    v.phase === 'break' && !spectator ? h('div', { class: 'm02-foot' }, breakTalk(v, ui),
+      !v.ready[me] ? button(t('p01.next', { n: v.round + 2 }), () => ui.submit({ t: 'ready' } satisfies M02Move), { kind: 'primary', autofocus: true }) : null) : null);
   return { main, side };
 }

@@ -5,6 +5,8 @@
 .aby-stage { width: 100%; display: flex; justify-content: center; }
 .aby h2 { margin: 0; font-size: 38px; letter-spacing: .1em; text-align: center; color: #f0d9a4; }
 
+.aby-sub { margin: -14px 0 0; font-size: 25px; font-weight: 700; text-align: center; color: #ffd98a; }
+
 /* ラウンドの終わり */
 .aby-round { width: 100%; max-width: 1180px; display: flex; flex-direction: column; gap: 22px; }
 .aby-list { --h: 122px; position: relative; height: calc(var(--n) * var(--h)); }
