@@ -4,7 +4,7 @@
  * 0.38*生存 + 0.22*将来優位 + 0.13*メダル + 0.12*関係 + 0.10*個人目標 + 0.05*探索 - 0.22*危険 - 0.10*時間
  * で評価し、人格ごとの重みを掛ける。プレイヤーも他の NPC と同じ「相手候補」の 1 人として扱う。
  */
-import { passOnOk, rippleMeet } from '../core/ripple';
+import { hardToday, passOnOk, rippleMeet } from '../core/ripple';
 import { asleep } from '../core/morning';
 import { hiddenInCubicle, isCubicleRoom, isWashRoom, showerRoomFor, tickToilets, toiletRoomFor, washFull } from '../world/toilet';
 import { homeOf, isCell, isPrivateRoom, ownerOfRoom } from '../world/rooms';
@@ -675,6 +675,7 @@ function settleSeat(state: GameState, a: Actor): boolean {
  * 緩い約束だけを持ちかける（本人の決定 2026-11-28：支払いや具体的な条件の付いた協力は、競技のルール説明の後）。
  */
 export function chooseProposal(state: GameState, a: NpcId, b: CharId, rng: Rng, mode: 'life' | 'match' = 'life'): Proposal | null {
+  if (mode === 'life' && b === 'hero' && hardToday(state, a)) return null;
   const def = NPC_BY_ID[a];
   const per = def.personality;
   const r = rel(state, a, b);

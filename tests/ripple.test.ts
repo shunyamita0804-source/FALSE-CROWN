@@ -5,7 +5,9 @@
 import { describe, expect, it } from 'vitest';
 import { freshState } from './helpers';
 import { addInfo, adjustRel, learn, markTell, rel } from '../src/core/state';
-import { RIPPLE, blabberKnown, finishRipple, passOnOk, rippleDue, rippleLines, rippleMeet, rippleWantsApproach, switchPledges, switchType, tellOf } from '../src/core/ripple';
+import { RIPPLE, answerRipple, blabberKnown, finishRipple, hardToday, passOnOk, rippleDue, rippleLines, rippleMeet, rippleWantsApproach, switchPledges, switchType, tellOf } from '../src/core/ripple';
+import { chooseProposal } from '../src/npc/brain';
+import { Rng } from '../src/core/rng';
 import { commit, evaluate } from '../src/npc/negotiation';
 import { friendOf } from '../src/core/friendship';
 import { makePledge } from '../src/core/aftermath';
@@ -227,5 +229,23 @@ describe('台詞', () => {
     expect(data.people.npc_13_marta).toBeUndefined();
     expect(data.people.npc_14_nora).toBeUndefined();
     expect(rippleLines('npc_14_nora' as NpcId)).toBe(data.generic);
+  });
+});
+
+describe('言い返した相手', () => {
+  it('その日は、相手から組む話を持ちかけてこない（「何も話さない」の直後に「組もう」と言わない）。次の日は戻る', () => {
+    const offers = (s: GameState) => Array.from({ length: 60 }, (_, i) => chooseProposal(s, EMILY, 'hero', Rng.derive(i + 1, 'offer'))).filter(Boolean).length;
+    const s = game();
+    s.day = 3; s.phase = 'morning';
+    adjustRel(s, EMILY, 'hero', { like: 80, trust: 80 });
+    expect(offers(s)).toBeGreaterThan(0);
+    answerRipple(s, { k: 'owner', npc: EMILY, d: 3 }, 'defy');
+    expect(hardToday(s, EMILY)).toBe(true);
+    expect(offers(s)).toBe(0);
+    s.day = 4;
+    expect(hardToday(s, EMILY)).toBe(false);
+    const t = game(); t.day = 3;
+    answerRipple(t, { k: 'owner', npc: EMILY, d: 3 }, 'sorry');
+    expect(hardToday(t, EMILY)).toBe(false);
   });
 });

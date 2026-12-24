@@ -172,7 +172,7 @@ const recorder = () => {
   /** サバイバルの夜と朝：寝室へ歩いて入る・横になる・次の部屋の扉へ歩く（ここを省くと、2ステージ目からの場面を見ないまま終わる） */
   async function survive() {
     const to = await page.evaluate(() => {
-      const w = window.__fc, s = w.G.state, m = s.match?.state, h = s.actors.hero; if (!m?.p?.hero?.alive) return null; if (w.G.heroBusy) return m.phase === 'forming' ? null : { wait: 1 };
+      const w = window.__fc, s = w.G.state, m = s.match?.state, h = s.actors.hero; sessionStorage.setItem('lsAt', Date.now()); /* press の「60 秒で終える」を止め、10 ステージとも遊ぶ */ if (!m?.p?.hero?.alive) return null; if (w.G.heroBusy) return m.phase === 'forming' ? null : { wait: 1 };
       // チームが決まったら、受付の時間を待って、受付室の奥の扉まで歩く（歩かずに手だけ出すと、会場に入らないまま進んで帯も夜も止まる）
       if (m.rcp && ['main_arena', 'reception'].includes(h.pos.room)) {
         if (!m.rcp.done || h.path?.length || h.route?.length || h.step) return { wait: 1 };

@@ -257,6 +257,9 @@ export function finishRipple(s: GameState, due: RippleDue): boolean {
 /** 本人の怒り方（取引を持ちかける人は、口止めのメダルを求める） */
 export const ownerMood = (npc: CharId): OwnerMood => rippleLines(npc).ownerMood;
 
+/** 話を回したと責められ、言い返した（払わなかった）相手か。その日は、相手から組む話・頼みごと・おしゃべりを持ちかけてこない（「何も話さない」の直後に「組もう」と言っていた。12-25） */
+export const hardToday = (s: GameState, npc: CharId): boolean => !!s.flags[`rpHard:${s.day}:${npc}`];
+
 /** 場面の後の主人公の返し：謝る・言い返す・払う・払わない */
 export function answerRipple(s: GameState, due: RippleDue, pick: 'sorry' | 'defy' | 'pay' | 'refuse'): boolean {
   const n = due.npc;
@@ -268,8 +271,9 @@ export function answerRipple(s: GameState, due: RippleDue, pick: 'sorry' | 'defy
     adjustRel(s, n, 'hero', RIPPLE.owner.pay);
     return true;
   }
-  if (pick === 'refuse') { adjustRel(s, n, 'hero', RIPPLE.owner.refuse); return true; }
   if (pick === 'sorry') { adjustRel(s, n, 'hero', RIPPLE.sorry); return true; }
+  s.flags[`rpHard:${s.day}:${n}`] = true;
+  if (pick === 'refuse') { adjustRel(s, n, 'hero', RIPPLE.owner.refuse); return true; }
   adjustRel(s, n, 'hero', RIPPLE.defy);
   return true;
 }

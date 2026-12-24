@@ -29,6 +29,7 @@ import { playReaction } from '../app/aftermath';
 import { playTalkEvent } from '../app/talkEvents';
 import { playApproachChat, playChatTopic } from '../app/approachChat';
 import { playSpontaneousShare } from '../app/pieceShare';
+import { hardToday } from '../core/ripple';
 import { playRipple } from '../app/ripple';
 import { askLover, playLoverReaction } from '../app/lover';
 import { canAskLover, loverTold } from '../core/lover';
@@ -181,12 +182,14 @@ export async function talkTo(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       const reacted = !first && await playReaction(npc);
       // 情報の波紋が戻ってくる（その話、○○から聞いたよ／私にだけって言ってたよね／自分の話が回っていた／乗り換えの言い訳。app/ripple.ts）
       const rippled = !first && !reacted && await playRipple(npc);
+      const hard = hardToday(G.state!, npc);
+      if (hard) opts = { ...opts, event: undefined };
       // 恋人の噂を聞いた人の冷やかし・嫉妬（app/lover.ts）
       const teased = !first && !reacted && !rippled && await playLoverReaction(npc);
       // 断った困りごとを、後で気にかける（断った日と翌日に 1 回）
       if (!first && await followScene(npc)) return;
       // 会話イベント：頼まれごとの場面か、その日の持ちかけ（app/talkEvents.ts）。流した後はいつもの会話へ
-      const evented = !after && await playTalkEvent(npc);
+      const evented = !after && !hard && await playTalkEvent(npc);
       // 話題を持って話しかけてきた（ちょっといい？）：その話だけして終わる。会話の画面は開かない（core/approachChat.ts）。話題が無ければいつもの会話へ
       // 仲の良い人・同盟の仲間が、手持ちの少ない主人公に自分からメダルを渡しに来た（2026-12-06、app/pieceShare.ts）
       if (opts.event?.chat && !after && !reacted && !rippled && !teased && !evented && await playSpontaneousShare(npc)) return;
