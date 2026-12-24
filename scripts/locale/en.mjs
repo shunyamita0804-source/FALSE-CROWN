@@ -74,7 +74,7 @@ export function load() {
       for (const [key, v] of Object.entries(ja)) {
         // 口調ごとの文（鍵@型）は、英語では元の鍵の文で足りる
         if (typeof v !== 'string' || !JP.test(v) || (key.includes('@') && en[key] === undefined)) continue;
-        out.push({ area: f === 'ui' && OLD_UI.test(key) ? 'retired' : area, file: f, key, ja: v, en: en[key], stale: en[key] !== undefined && src[f]?.[key] !== undefined && src[f][key] !== hash(v) });
+        out.push({ area: (f === 'ui' && OLD_UI.test(key)) || key.startsWith('cin.pm.') ? 'retired' : area, file: f, key, ja: v, en: en[key], stale: en[key] !== undefined && src[f]?.[key] !== undefined && src[f][key] !== hash(v) });
       }
     }
     const files = [...(a.d ?? []).map((f) => join(DATA, `${f}.json`)), ...(a.p ?? []).map((f) => join(JA, `${f}.json`)),
@@ -91,7 +91,7 @@ export function load() {
   return { rows: out, lines, src };
 }
 
-/** ui.json の中の、いまの日程に出ない競技の鍵 */
+/** ui.json の中の、いまの日程に出ない競技の鍵（chat.json の cin.pm. は個別チャット。cin.json の privateChat が false の間は出ない） */
 const OLD_UI = /^(tut\.|hall\.)?(m0\d|m1[01]|mk)\./;
 
 const holes = (s) => [...s.matchAll(/\{([^{}]+)\}/g)].map((m) => m[1]).sort();

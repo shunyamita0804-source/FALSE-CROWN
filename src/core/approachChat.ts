@@ -32,6 +32,7 @@ import { ROOMS } from '../world/maps';
 import { heroAlt } from '../npc/heroAlt';
 import { chanSlot } from '../npc/lineCtx';
 import { getLang } from '../i18n/i18n';
+import { lineText, rankWord } from '../i18n/data';
 import { PAST_NIGHT } from '../npc/lines';
 
 type Hidden = { warmth: number; initiative: number; independence: number };
@@ -378,7 +379,7 @@ export function pickTopic(s: GameState, npc: NpcId, dry = false): ChatPick | nul
     const tp = ofKind('probe').filter((x) => (x.tier ?? 0) <= f).sort((a, b) => (b.tier ?? 0) - (a.tier ?? 0))[0];
     if (tp) {
       if (!dry) s.flags[`probe:${npc}:${sg.info.id}`] = true;
-      return out(tp, 'd:probe', { who: shortName(s, sg.other), where: sg.heroHost ? `${me}の部屋` : `${shortName(s, sg.other)}の部屋`, dir: sg.heroHost ? `${shortName(s, sg.other)}が${me}の部屋に入っていく` : `${me}が${shortName(s, sg.other)}の部屋に入っていく` }, undefined, { other: sg.other, info: sg.info.id, tier: band });
+      return out(tp, 'd:probe', { who: shortName(s, sg.other), where: sg.heroHost ? `${me}の部屋` : `${shortName(s, sg.other)}の部屋`, dir: seenGoing(shortName(s, sg.other), me, sg.heroHost) }, undefined, { other: sg.other, info: sg.info.id, tier: band });
     }
   }
   const lm = lastMain(s);
@@ -454,15 +455,22 @@ export function pickTopic(s: GameState, npc: NpcId, dry = false): ChatPick | nul
   return out(pick, pick.id);
 }
 
+/** 見かけた時の様子（「{dir}のを見た」に入る）。英語は相手に向かって言うので、主人公は you になる */
+const seenGoing = (other: string, me: string, heroHost: boolean): string => {
+  if (getLang() !== 'ja') return lineText(heroHost ? '{who}があなたの部屋に入っていく' : 'あなたが{who}の部屋に入っていく').replace('{who}', other);
+  return heroHost ? `${other}が${me}の部屋に入っていく` : `${me}が${other}の部屋に入っていく`;
+};
+
 /** 返事のラベル（共通の返事は replies の表から） */
 export const replyLabel = (r: Reply): string => r.label ?? D.replies[r.id] ?? r.id;
 
-/** 台詞の差し込み */
+/** 台詞の差し込み。日本語以外では、差し込む言葉（今日・昨日・競技名）も訳し、順位は 1st・2nd の形にする */
 export function fillChat(text: string, vars: Record<string, string>, npc?: NpcId): string {
   // 主人公の性別で言い方を変える台詞（男の主人公へのランスの口説き調など。npc/heroAlt.ts）
   const said = heroAlt(text);
-  return fillNames((npc && getLang() === 'ja' ? chanSlot(npc, said) : said).replace(/\{(\w+)\}/g, (all, k: string) => vars[k] ?? all));
+  return fillNames((npc && getLang() === 'ja' ? chanSlot(npc, said) : said).replace(/\{(\w+)\}/g, (all, k: string) => slotWord(k, vars[k]) ?? all));
 }
+const slotWord = (k: string, v: string | undefined): string | undefined => (v === undefined || getLang() === 'ja' ? v : k === 'rank' ? rankWord(Number(v)) : lineText(v));
 
 /** その人の一人称（台詞の点検用） */
 export const firstPerson = (npc: NpcId): string => (['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance', 'npc_25_rex', 'npc_23_sebastian'].includes(npc) ? '俺' : npc === 'npc_19_celine' ? 'わたし' : npc === 'npc_24_watt' ? '僕' : '私');

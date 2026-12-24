@@ -61,6 +61,9 @@ export function lineText(ja: string): string {
   if (miss && out === undefined) miss.add(`line:${ja}`);
   return out ?? ja;
 }
+/** 順位の言い方（英語の文の中の {rank}）。1st・2nd・3rd・4th・11th */
+export const rankWord = (n: number): string => (getLang() === 'ja' ? String(n) : `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`);
+
 /** 今の言語に、この文の訳があるか */
 export const hasLine = (ja: string): boolean => lineOf(ja) !== undefined;
 

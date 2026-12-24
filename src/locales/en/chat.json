@@ -637,5 +637,11 @@
   "cin.pm.r.adv.npc_23_sebastian.0.me": "I'll help.",
   "cin.pm.r.adv.npc_23_sebastian.1.bold": "Just say it.",
   "cin.pm.r.adv.npc_23_sebastian.1.wait": "Wait and see.",
-  "cin.pm.r.adv.npc_23_sebastian.1.me": "I'll help."
+  "cin.pm.r.adv.npc_23_sebastian.1.me": "I'll help.",
+  "cin.deb.end.sillyEmily": "I'm sorry, I was the one who started it...",
+  "cin.deb.end.sillyLaugh": "...Word chain? And here I was listening seriously. ...Not during the meeting, please.",
+  "cin.deb.end.sillyAngry": "...Huh? There's a billion on the line, and you're playing word chain in the meeting?",
+  "cin.meet.chance.0": "Oh, what a coincidence. ...Shopping too?",
+  "cin.meet.chance.1": "Didn't expect to see you here. ...Want to talk for a bit?",
+  "cin.meet.chance.2": "...Ah. Pretend you didn't see me."
 }

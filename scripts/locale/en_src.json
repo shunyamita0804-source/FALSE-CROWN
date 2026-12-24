@@ -1045,7 +1045,13 @@
   "cin.pm.r.adv.npc_23_sebastian.0.me": "9b8517e2",
   "cin.pm.r.adv.npc_23_sebastian.1.bold": "8ab5c55a",
   "cin.pm.r.adv.npc_23_sebastian.1.wait": "2873b5df",
-  "cin.pm.r.adv.npc_23_sebastian.1.me": "9f4c2bf2"
+  "cin.pm.r.adv.npc_23_sebastian.1.me": "9f4c2bf2",
+  "cin.deb.end.sillyEmily": "98e24410",
+  "cin.deb.end.sillyLaugh": "2566a129",
+  "cin.deb.end.sillyAngry": "1ba040f5",
+  "cin.meet.chance.0": "4327287a",
+  "cin.meet.chance.1": "37768303",
+  "cin.meet.chance.2": "fdc72c21"
  },
  "cheer": {
   "cheer.head": "2834467d",
