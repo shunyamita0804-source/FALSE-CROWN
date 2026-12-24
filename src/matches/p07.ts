@@ -229,7 +229,8 @@ function p07Ai(v: P07View, ctx: AiCtx): P07Move {
   const st = skill(ctx.stats.strategy);
   const lg = skill(ctx.stats.observation); // 副：反転される危険に気づく（観察）
   const order = v.order.map((p) => v.players.indexOf(p));
-  const next = order[(order.indexOf(seat) + 1) % n];
+  // 先手は巡ごとに交代する：巡の最後の人の次は、次の巡の先手
+  const at = order.indexOf(seat), next = at === n - 1 ? (v.round + 1) % n : order[(at + 1) % n];
   const sd = 0.4 + ctx.noise * 1.2 + (1 - st) * 1.5;
   let best = v.legal.cells[0];
   let bestVal = -Infinity;
