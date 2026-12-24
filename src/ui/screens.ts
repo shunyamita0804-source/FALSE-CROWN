@@ -3,6 +3,7 @@
  * ここは表示と入力だけを担当し、勝敗や関係の計算はしない。
  * 手帳には「プレイヤーが知っていること」だけを表示する（NPC の内部値や未発見の情報は出さない）。
  */
+import { setActLabel } from './actlabel';
 import { ESC_ITEM_ORDER, escItemArt, escItemName } from '../story/escape';
 import { assetUrl } from '../assets/registry';
 import { setPowerSaver } from '../display/viewport';
@@ -552,14 +553,7 @@ export function hudUpdate(): void {
   // 異性用の部屋の使用中の個室：「ノック」（core/wcKnock.ts の knockWhoAt。2026-12-06 本人）
   const cubicleKnock = tg?.kind === 'inspect' && /^(toilet|shower)_cubicle_/.test(tg.ins.event ?? '') && !!knockWhoAt(s, s.actors.hero.pos.room, tg.ins.event!.slice(tg.ins.event!.indexOf('_') + 1));
   const actLabel = !tg ? '' : tableAct ? tableAct.act : tg.kind === 'npc' ? t('act.talk') : tg.kind === 'door' ? t(knockable(s, tg.door.to) ? 'act.knock' : 'act.enter') : cubicleKnock ? t('act.knock') : tg.kind === 'inspect' ? t('act.inspect') : t(`act.${tg.kind}`);
-  const al = e.act.firstElementChild as HTMLElement;
-  if (al.textContent !== actLabel) {
-    al.textContent = actLabel;
-    // 丸いボタンから文字がはみ出さないよう、長い言葉は小さく（7字以上は2行）
-    const n = [...actLabel].length;
-    al.classList.toggle('mid', n >= 5 && n <= 6);
-    al.classList.toggle('long', n >= 7);
-  }
+  setActLabel(e.act.firstElementChild as HTMLElement, actLabel);
   e.act.classList.toggle('idle', !tg);
   if (tg) {
     const label = tableAct ? tableAct.prompt : tg.kind === 'npc' ? t('prompt.talk', { name: shortName(s, tg.id) }) : tg.kind === 'door' ? t('prompt.door', { name: isPrivateRoom(tg.door.to) ? roomTitle(s, tg.door.to) : tg.door.label }) : cubicleKnock ? t('prompt.knockCubicle') : tg.kind === 'inspect' ? t('prompt.inspect') : t(`prompt.${tg.kind}`);
