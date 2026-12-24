@@ -3,6 +3,7 @@
  * 輪になっている部屋に主人公が入ると、数秒で声がかかる（大きな出来事と同じ起き方。断れば、その夜はもう出ない）。
  * 消灯前の個室の訪問は、招かれて入った部屋で少しすると出る。その夜は相手から切り出す話（app/game.ts の onBrainEvent）の代わり。
  */
+import { faceForTalk } from '../world/sim';
 import { isLover, loverEventDue } from '../core/lover';
 import { playLoverEvent } from './lover';
 import { G } from './game';
@@ -222,6 +223,7 @@ export async function nightVisitScene(owner: NpcId): Promise<void> {
   busy = true;
   G.heroBusy = true;
   freezeCast([owner], true);
+  faceForTalk(s, owner);
   // 恋人の部屋では、恋人は特別な一着（d）で迎える（2026-12-21 本人）。場面の間だけ。絵の無い人は今夜の服のまま（ui/art.ts）
   const special = isLover(s, owner);
   if (special) setSpecialWear(owner, true);

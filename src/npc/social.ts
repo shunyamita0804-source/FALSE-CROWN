@@ -272,14 +272,16 @@ export function aboutTarget(state: GameState, npc: NpcId, asker: CharId, target:
   if (denied) return { kind: 'tell', infos: [denied], price: 0, fabricated: !denied.truth };
   // 嘘（core/lies.ts）。親しくない相手には、嘘の話にも値段を付ける
   const lie = lieAbout(state, npc, asker, target, mine);
-  if (lie) return { kind: friendly ? 'tell' : 'price', infos: [lie], price: friendly ? 0 : price, fabricated: true };
+  const heard = (i: Info) => !!state.actors[asker].knows[i.id];
+  if (lie) return { kind: friendly || heard(lie) ? 'tell' : 'price', infos: [lie], price: friendly || heard(lie) ? 0 : price, fabricated: true };
   if (!mine.length) {
     // 真同盟：知っているのに言えない時は、知らないふりをしない
     if (sworn) return { kind: known.length ? 'secret' : 'none', infos: [], price: 0 };
     return { kind: 'none', infos: [], price: 0 };
   }
-  const list = mine.sort((x, y) => y.day - x.day || y.value - x.value).slice(0, asker === 'hero' ? shareCount(state, npc) : 2);
-  if (friendly) return { kind: 'tell', infos: list, price: 0 };
+  // 聞く人がもう知っている話は後ろに回し、知っている話だけの時は代金を取らない（同じ話に2回払わせない。12-25 通し）
+  const list = mine.sort((x, y) => Number(heard(x)) - Number(heard(y)) || y.day - x.day || y.value - x.value).slice(0, asker === 'hero' ? shareCount(state, npc) : 2);
+  if (friendly || list.every(heard)) return { kind: 'tell', infos: list, price: 0 };
   return { kind: 'price', infos: list, price };
 }
 

@@ -29,7 +29,7 @@ import { playReaction } from '../app/aftermath';
 import { playTalkEvent } from '../app/talkEvents';
 import { playApproachChat, playChatTopic } from '../app/approachChat';
 import { playSpontaneousShare } from '../app/pieceShare';
-import { aloneToday } from '../core/aftermath';
+import { aloneToday, backGreeted } from '../core/aftermath';
 import { hardToday } from '../core/ripple';
 import { playRipple } from '../app/ripple';
 import { askLover, playLoverReaction } from '../app/lover';
@@ -62,7 +62,7 @@ import { pairLine } from './games/pairdraft';
 import { answerHint, askTip, cancelCooperation, giveTip, newStrategy, talkRule, tipsOf } from '../core/strategy';
 import { engagedElsewhere, inviteToRoom } from './strategy';
 import { aboutTarget, dismissGuest, personalState, isPrivate, observeAttitude } from '../npc/social';
-import { actorsIn, distance, holdForTalk } from '../world/sim';
+import { actorsIn, distance, faceForTalk, holdForTalk } from '../world/sim';
 import { ROOMS } from '../world/maps';
 import { bgClueToTell, syncClues } from '../story/backgames';
 import { bust, day12, fieldArt, icon, setBust, stepButton } from './art';
@@ -164,6 +164,8 @@ const OPENING_KEYS = new Set<string>(['greeting', 'greetAgain', 'greetWary']);
 /** 会話の入口と出口の声は、フルボイスの範囲（audio/voiceScope.ts）に関係なく録音どおり鳴らす */
 const FORCE = { force: true, any: true } as const;
 const ANY = { any: true } as const;
+/** 一人でいたい日の、そっけない様子（話しかけるたびに替える） */
+const ALONE_KEYS = ['talk.alone', 'talk.alone2', 'talk.alone3'] as const;
 
 /**
  * 話しかける。生活の時間（合流の時間を含む）は、いつもの会話の前に、その人の競技の出来事への反応を一度だけ流す
@@ -173,6 +175,7 @@ export async function talkTo(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
   const ark = (opts.match ?? G.hall?.slot);
   if (ark?.id === 'ark' && isArk2(ark.state) && (ark.state.phase !== 'meeting' || !ark2Player(ark.state, 'hero').alive || !ark2Player(ark.state, npc)?.alive)) { toast('会話は生存者の議論時間だけ行えます', 'info', 1500); return; }
   let spoke = false;
+  if (G.state) faceForTalk(G.state, npc);
   if (!opts.match && !G.hall && !G.strategy && !opts.pair && !opts.hallOpening) {
     const was = G.heroBusy;
     G.heroBusy = true;
@@ -248,6 +251,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       A.busyUntil = s.simTime + 2500;
       A.path = [];
       A.route = [];
+      faceForTalk(s, npc);
     };
     const timer = setInterval(() => {
       if (!closed && (!inMatch || hall)) hold();
@@ -662,7 +666,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
           ...q.answers.map((_, i) => ({ label: t(`chatq.${q.id}.a${i}`), value: i as number | null })),
           { label: t('chatq.skip'), value: null },
         ], { cancel: null, pauses: false });
-        if (pick === null) { skipQuestion(s, npc); raw(tn('chatq.skipped', npc), 'normal'); }
+        if (pick === null) { skipQuestion(s, npc, q.id); raw(tn('chatq.skipped', npc), 'normal'); }
         else {
           const r = answerQuestion(s, npc, q.id, pick);
           raw(tn(`chatq.r.${r}`, npc), r === 'good' ? 'smile' : r === 'bad' ? 'wary' : 'normal');
@@ -1207,7 +1211,13 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     const strat = !inMatch ? G.strategy : null;
     /** 親しい人の脱落の翌日で、今日は一人で過ごしている人（core/aftermath.ts）。明るいあいさつも世間話もしない */
     const alone = !inMatch && !strat && aloneToday(s) === npc;
-    const hush = () => void raw(t('talk.alone', { name: shortName(s, npc) }), 'sad');
+    /** 続けて話しかけても同じ一文を出さない（1日に6回同じ文が出た。12-25 通し） */
+    const hush = () => {
+      const k = `hush:${s.day}:${npc}`;
+      const n = Number(s.flags[k] ?? 0);
+      s.flags[k] = n + 1;
+      void raw(t(ALONE_KEYS[n % ALONE_KEYS.length], { name: shortName(s, npc) }), 'sad');
+    };
     const v2 = !!strat || (!!inMatch && !!talkRule(inMatch.id).breakTalk);
     const mslot = inMatch ?? strat?.slot ?? null;
     const stCtx = () => s.strategy ?? newStrategy(s, mslot?.id ?? '');
@@ -1527,6 +1537,9 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     const AGAIN_WITHIN = 120;
     const nowM = clockMinutes(s);
     const recent = (v: unknown) => v === true || (typeof v === 'number' && nowM - v < AGAIN_WITHIN);
+    /** その日もう話した（時間がたっていても、朝の最初のあいさつには戻さない。7:00 に話し込んだ相手が 7:21 に「おはよう」と言った。12-25 通し） */
+    const metToday = !!s.flags[todayKey];
+    if (metToday) s.flags[backGreeted(s, npc)] = true;
     const talkedToday = !!opts.spoke || !!opts.afterEvent || recent(s.flags[todayKey]) || recent(s.flags[`greet:${s.day}:${npc}`]);
     s.flags[todayKey] = nowM;
     learn(s, 'hero', `profile_${npc}`, 'self', 1);
@@ -1573,7 +1586,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         const im = wary || cr || inMatch || strat || opts.event || opts.spoke || opts.afterEvent || wantsCheerTalk(npc) || wantsMournTalk(npc) ? null : takeImpression(s, npc);
         // 仲良し段（友好度 40〜）は、あいさつの言い方が変わる（本人の決定 2026-12-03）。朝のあいさつより先
         const slot: CloseSlot = talkedToday ? 'again' : clockMinutes(s) < 600 ? 'morning' : 'hello';
-        const gm = !opts.event && !inMatch && !wary && !closeLine(s, npc, slot) && greetLineSrc(s, npc);
+        const gm = !metToday && !opts.event && !inMatch && !wary && !closeLine(s, npc, slot) && greetLineSrc(s, npc);
         // 初めて 1 対 1 で話した時：主人公の職業を踏まえた一言（core/heroJob.ts。競技中は短い版）
         // 競技の会場では出さない：話せる時間なのに「今は競技中だ、後で」と全員が言っていた（2026-12-24 通しの点検）。館で初めて話した時に出る
         const jf = opts.afterEvent || inMatch || hardToday(s, npc) ? null : jobFirstLine(s, npc, false);

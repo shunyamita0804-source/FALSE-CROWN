@@ -2190,7 +2190,8 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   };
   /** 返しの選択（相手の台詞を上に出し、返す言葉の下に「乗る・流す・探る」などの小さな札）。選ばないうちに休憩が終わったら null（返事をしないまま別れる。関係は動かない） */
   const restChoose = <T extends string>(npc: NpcId, line: string, opts: { v: T; key: string; kind: string }[]): Promise<T | null> =>
-    choose<T | null>(t('cin.rest.c.title', { name: nm(npc) }), h('div', { class: 'small' }, t('cin.rest.c.quote', { text: line })),
+    // 一言を言う間に休憩が終わっていたら開かない（段の替わり目の後に開いた窓は、次の休憩まで残っていた。12-25 通し）
+    phase() !== 'break' ? Promise.resolve(null) : choose<T | null>(t('cin.rest.c.title', { name: nm(npc) }), h('div', { class: 'small' }, t('cin.rest.c.quote', { text: line })),
       opts.map((o, i) => ({ label: t(o.key), value: o.v, hint: t(`cin.rest.c.kind.${o.kind}`), kind: i === 0 ? ('primary' as const) : undefined })), { pauses: false, expire: null });
   const restEvent = async (npc: NpcId, api: HallTalkApi) => {
     const p = restNow();

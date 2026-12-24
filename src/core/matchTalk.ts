@@ -19,6 +19,7 @@ import { actorsIn } from '../world/sim';
 import { ROOMS } from '../world/maps';
 import { isPrivateRoom } from '../world/rooms';
 import { isWashRoom } from '../world/toilet';
+import { backGreeted, metAfterAbyss } from './aftermath';
 import { broadcastAt } from './broadcast';
 import { CLOCK, clockMinutes } from './clock';
 import { lifeOf } from './life';
@@ -169,8 +170,9 @@ function heroCands(s: GameState, npc: NpcId, w: Window): Cand[] {
     if (w === 'after' && mine && theirs) out.push({ path, bag, key: 'out', w: 3 });
   }
   // 奈落マッチから戻った主人公に、出ていなかった人から（棟が分かれているので、たいてい次の日の合流の時間）
-  const back = w === 'night' || w === 'morning';
-  if (back && lm.prison.includes('hero') && !lm.prison.includes(npc)) out.push({ path, bag, key: 'back', w: 6, ng: w === 'morning' ? [TODAY_ONLY] : [] });
+  // その日の最初の一言だけ。昨夜もう会った人・決勝前夜から先は言わない（core/aftermath.ts metAfterAbyss）
+  const back = w === 'morning' && !s.flags[backGreeted(s, npc)] && !metAfterAbyss(s, npc);
+  if (back && lm.prison.includes('hero') && !lm.prison.includes(npc)) out.push({ path, bag, key: 'back', w: 6, ng: [TODAY_ONLY] });
   return out;
 }
 

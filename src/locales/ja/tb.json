@@ -157,6 +157,7 @@
   "tb.declare.saboteurToo.hero": "「私も妨害者だよ。」",
   "tb.declare.explorer.hero": "「私は探索者だよ。」",
   "tb.call.openMeAt.hero": "「私の{card}番を開けて。」",
+  "tb.call.warnSide.hero": "「{name}は妨害者だよ。残りの人で回そう。」",
   "tb.declare": "名乗る",
   "tb.declare.as": "{role}だと名乗る",
   "tb.declare.note": "名乗りは全員に聞こえます。嘘の名乗りもできます。1試合2回まで。",
