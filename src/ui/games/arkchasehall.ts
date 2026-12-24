@@ -11,6 +11,7 @@
 import { chaseArt } from "./arkchaseart";
 import { installArkFieldArt, type ArkGadgetArt, arkDrawSeenSurfaces, arkFogSurfaceKey } from "./arkfieldart";
 import { arkSightPolygon } from "./arkvisibility";
+import { arkArchitectureEdges, type ArkWallEdge } from "./arkarchitecture";
 import { G } from "../../app/game";
 import type { CharId, NpcId } from "../../data/characters";
 import type { MatchSlot } from "../../core/types";
@@ -73,7 +74,7 @@ import { installArkExploreHud } from "./arkexplorehud";
 import { setArkDoorJambsHidden } from "./arkarchitecture";
 import { arkcRoleCard } from "./arkchase";
 import { installArkcHud } from "./arkchasehud";
-import { arkcKnownDown, installArkcTell } from "./arkchasetell";
+import { arkcKnownDown, arkcMates, installArkcTell } from "./arkchasetell";
 import { installArkcFx } from "./arkchasefx";
 import { arkcBetweenGames, arkcFinale } from "./arkchasereveal";
 import { assetUrl, charFolder } from "../../assets/registry";
@@ -165,7 +166,8 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     for (const id of arkcAlive(s)) {
       const p = arkcP(s, id), a = game.actors[id];
       if (!p.pos || p.transit || transitActors.has(id) || a.pos.room !== ARK2_ROOM) continue;
-      if (Math.hypot(a.pos.x - p.pos.x, a.pos.y - p.pos.y) > 1.5) {
+      // 閉まった部屋から出された人は、すぐ外（1.5 マス以内）でも必ず画面の人も動かす（中に残って見えていた、2026-12-24 本人の実機）
+      if (Math.hypot(a.pos.x - p.pos.x, a.pos.y - p.pos.y) > 1.5 || (arkcBlocked(s, id, a.pos) && !arkcBlocked(s, id, p.pos))) {
         clear(id);
         a.pos = { ...a.pos, x: p.pos.x, y: p.pos.y };
         requestRender();
@@ -502,6 +504,16 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     },
   });
   // 視界の霧（生きている間だけ。幽霊は全部見える）
+  // 封鎖された扉は壁と同じ：向こうの床は見えない（ロックの光の壁は透けたまま。中の人が見えるのが手がかり）
+  let sealedKey = "", sightEdges: readonly ArkWallEdge[] = arkArchitectureEdges();
+  const edgesNow = () => {
+    const key = (s.sealed ?? []).join();
+    if (key !== sealedKey) {
+      sealedKey = key;
+      sightEdges = [...arkArchitectureEdges(), ...ARKC_DOORS.filter((d) => arkcSealed(s, d.room)).map(({ edge: e }) => ({ x: e.x1, y: e.y1, length: Math.max(e.x2 - e.x1, e.y2 - e.y1), vertical: e.x1 === e.x2, stone: false }))];
+    }
+    return sightEdges;
+  };
   setWorldCanvas("arkc_sight", {
     room: ARK2_ROOM,
     rect: { x: 0, y: 0, w: ARK2_SIZE.w * 64, h: ARK2_SIZE.h * 64 },
@@ -514,13 +526,13 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       if (import.meta.env.VITE_CHANNEL !== "product" && (window as unknown as { __arkcNoFog?: boolean }).__arkcNoFog) return null;
       const seen = s.players.filter((id) => s.p[id]?.alive && (id === "hero" || arkcVisible(s, "hero", id)));
       return {
-        key: `${a.pos.x}:${a.pos.y}:${arkcSightOf(s, "hero")}:${seen.map((id) => `${id}:${game.actors[id].pos.x},${game.actors[id].pos.y}`).join("|")}:${arkFogSurfaceKey(artState)}:${hero().transit ? 1 : 0}`,
+        key: `${a.pos.x}:${a.pos.y}:${arkcSightOf(s, "hero")}:${seen.map((id) => `${id}:${game.actors[id].pos.x},${game.actors[id].pos.y}`).join("|")}:${arkFogSurfaceKey(artState)}:${hero().transit ? 1 : 0}:${(s.sealed ?? []).join()}`,
         draw(g, w, hh) {
           g.fillStyle = "#000";
           g.fillRect(0, 0, w, hh);
           g.globalCompositeOperation = "destination-out";
           g.beginPath();
-          const polygon = arkSightPolygon({ x: (a.pos.x + 0.5) * 64, y: (a.pos.y + 0.5) * 64 }, (hero().transit ? 2 : arkcSightOf(s, "hero")) * 64);
+          const polygon = arkSightPolygon({ x: (a.pos.x + 0.5) * 64, y: (a.pos.y + 0.5) * 64 }, (hero().transit ? 2 : arkcSightOf(s, "hero")) * 64, edgesNow());
           polygon.forEach((p, i) => (i ? g.lineTo(p.x / 4, p.y / 4) : g.moveTo(p.x / 4, p.y / 4)));
           g.closePath();
           g.fill();
@@ -597,13 +609,21 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if ((s.cleanUntil ?? 0) > s.t && p.pos && arkcRoomAt(p.pos) === "medical") lines.push(`医務室は消毒済み ${sec(s.cleanUntil! - s.t)}秒`);
     if ((s.mistUntil ?? 0) > s.t && p.pos && arkcRoomAt(p.pos) === "garden") lines.push(`霧 ${sec(s.mistUntil! - s.t)}秒`);
     if ((s.darkUntil ?? 0) > s.t) lines.push(`停電 ${sec(s.darkUntil! - s.t)}秒`);
-    const mates = s.players.filter((x) => x !== "hero" && ((p.role === "killer" && arkcP(s, x).role === "killer") || p.knows.includes(x)));
-    const key = lines.join("/") + "|" + mates.map((m) => m + arkcP(s, m).alive).join(",");
+    const mates = arkcMates(s);
+    // まだ分からない仲間も「？」の行で出す（協力者がいる事・感染者が何人いるかは、役職の人数で皆が知っている）
+    const lack = !arkcBlack(p.role) ? [] : (["killer", "accomplice"] as const).flatMap((role) => {
+      const n = s.players.filter((x) => x !== "hero" && arkcP(s, x).role === role).length - mates.filter((x) => arkcP(s, x).role === role).length;
+      return n > 0 ? [{ role, n }] : [];
+    });
+    const key = lines.join("/") + "|" + mates.map((m) => m + arkcP(s, m).alive).join(",") + p.role;
     if (key === statusKey) return;
     statusKey = key;
     statusEl.replaceChildren(...lines.map((l) => h("span", null, l)));
-    matesEl.replaceChildren(...mates.map((id) => h("span", { class: arkcP(s, id).alive ? "" : "down" }, face(id), ui.name(id))));
-    matesEl.hidden = !mates.length;
+    matesEl.replaceChildren(
+      ...mates.map((id) => { const r = ARKC_ROLE[arkcP(s, id).role]; return h("div", { class: `m${arkcP(s, id).alive ? "" : " down"}`, style: `--role:${r.color}` }, face(id), h("span", null, h("b", null, ui.name(id)), h("small", null, r.name))); }),
+      ...lack.map(({ role, n }) => h("div", { class: "m", style: `--role:${ARKC_ROLE[role].color}` }, h("i", { class: "q" }, "?"), h("span", null, h("b", null, n > 1 ? `不明・${n}人` : "不明"), h("small", null, ARKC_ROLE[role].name)))),
+    );
+    matesEl.hidden = !mates.length && !lack.length;
   };
 
   // ---------------------------------------------------------------- 右下：丸い行動ボタン
@@ -627,6 +647,7 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const others = () => s.players.filter((x) => x !== "hero");
   const infectTarget = () => nearest(others().filter((x) => arkcValid(s, "hero", { t: "infect", target: x })), (x) => arkcP(s, x).pos!);
   const shieldTarget = () => nearest(others().filter((x) => arkcValid(s, "hero", { t: "shield", target: x })), (x) => arkcP(s, x).pos!);
+  const supportTarget = () => nearest(others().filter((x) => arkcValid(s, "hero", { t: "support", target: x })), (x) => arkcP(s, x).pos!);
   const lockDoor = () => nearest(ARKC_DOORS.filter((d) => arkcValid(s, "hero", { t: "lock", door: d.id })), (d) => d.center);
   const acts: Act[] = [
     {
@@ -638,6 +659,11 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       key: "lock", label: "ロック", cls: "purple", ic: "lock",
       can: () => !!lockDoor(),
       run: () => { const d = lockDoor(); return !!d && act({ t: "lock", door: d.id }, true); },
+    },
+    {
+      key: "support", label: "支援", cls: "gad", ic: "",
+      can: () => !!supportTarget(),
+      run: () => { const t = supportTarget(); if (t) act({ t: "support", target: t }); },
     },
     {
       key: "unlock", label: "解除", cls: "blue", ic: "unlock",
@@ -732,10 +758,10 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     },
   ];
   /** 役職の主ボタン（いつも出す）と、その待ち時間 */
-  const MAIN: Partial<Record<string, { key: string; readyAt: () => number; blocked: () => string | null; none: string }>> = {
-    killer: { key: "infect", readyAt: () => hero().readyAt, blocked: () => null, none: "届く所に白がいない" },
-    knight: { key: "shield", readyAt: () => hero().shieldReadyAt, blocked: () => null, none: "届く所に人がいない" },
-    accomplice: { key: "lock", readyAt: () => hero().lockReadyAt, blocked: () => (s.locks.some((l) => l.until > s.t) ? "ほかの部屋がロック中" : null), none: "部屋の入口のランプのそばで押す" },
+  const MAIN: Partial<Record<string, { key: string; readyAt: () => number; blocked: () => string | null; none: () => string }>> = {
+    killer: { key: "infect", readyAt: () => hero().readyAt, blocked: () => null, none: () => { const m = nearest(arkcMates(s).filter((x) => arkcVisible(s, "hero", x) && Math.hypot(arkcP(s, x).pos!.x - hero().pos!.x, arkcP(s, x).pos!.y - hero().pos!.y) <= 2.5), (x) => arkcP(s, x).pos!); return m ? `${ui.name(m)}は仲間（${ARKC_ROLE[arkcP(s, m).role].name}）。感染しない` : "届く所に人がいない"; } },
+    knight: { key: "shield", readyAt: () => hero().shieldReadyAt, blocked: () => null, none: () => "届く所に人がいない" },
+    accomplice: { key: "lock", readyAt: () => hero().lockReadyAt, blocked: () => (s.locks.some((l) => l.until > s.t) ? "ほかの部屋がロック中" : null), none: () => "部屋の入口のランプのそばで押す" },
   };
   const mainOf = () => MAIN[hero().role];
   let pending: { a: Act; until: number } | null = null;
@@ -756,7 +782,7 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     void a.run();
   };
   // 丸いボタンの絵（design_1213 の UI 納品）。主ボタンは cool の上に idle を 12 時から時計回りに --p の分だけ重ねる
-  const ACT_ART: Record<string, string> = { infect: "act_infect", shield: "act_vaccine", lock: "act_lock", unlock: "act_unlock", bell: "act_emp", hide: "act_hide", unhide: "act_unhide", inspect: "act_inspect", passage: "act_passage", cancel: "act_cancel",
+  const ACT_ART: Record<string, string> = { infect: "act_infect", shield: "act_vaccine", lock: "act_lock", unlock: "act_unlock", bell: "act_emp", support: "act_cheer", hide: "act_hide", unhide: "act_unhide", inspect: "act_inspect", passage: "act_passage", cancel: "act_cancel",
     radar: "act_radar", brew: "act_brew", drug: "act_drug", crystal: "act_crystal", disinfect: "act_disinfect", sabotage: "act_sabotage", mist: "act_mist", gather: "act_gather", scream: "act_scream", blackout: "act_blackout" };
   const mkBtn = (a: Act, main: boolean) => {
     const art = ACT_ART[a.key] ?? "act_cancel";
@@ -799,6 +825,10 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     (a.cls === "gad" ? gadWrap : actWrap).append(b.el);
     return b;
   });
+  // 支援は人違いが痛いので、だれに使うかの顔をボタンに付ける
+  const supportWho = h("span", { class: "who" });
+  actBtns.find((b) => b.a.key === "support")!.el.append(supportWho);
+  let supportKey = "";
   const mainSlot = h("div", { class: "arkc-main-slot" });
   let mainBtn: ReturnType<typeof mkBtn> | null = null;
   const actRoot = h("div", { class: "arkc-act-root" }, progressEl, h("div", { class: "arkc-act-row" }, actWrap, gadWrap, mainSlot));
@@ -823,6 +853,8 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       actKey = key;
       for (const b of actBtns) b.el.hidden = !shown.includes(b);
     }
+    const st = on ? supportTarget() ?? "" : "";
+    if (st !== supportKey) { supportKey = st; if (st) supportWho.replaceChildren(face(st)); }
     if (main && mainBtn) {
       const ready = main.readyAt();
       if (ready > s.t && ready !== cdAt) { cdAt = ready; cdMax = ready - s.t; }
@@ -841,7 +873,7 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       if (pending.a.run() === true) pending = null;
       else if (performance.now() > pending.until) {
         Sound.se("error");
-        toast(mainOf()?.none ?? "今はその操作ができません", "info", 1100);
+        toast(mainOf()?.none() ?? "今はその操作ができません", "info", 1100);
         pending = null;
       }
     }
@@ -885,7 +917,8 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const on = ghost() && s.phase !== "done" && s.phase !== "entry";
     ghostRoot.hidden = !on;
     if (!on) return;
-    if (!focus || !arkcP(s, focus).alive) focus = arkcAlive(s).find((x) => !arkcBlack(arkcP(s, x).role)) ?? arkcAlive(s)[0] ?? null;
+    if (!focus || !arkcP(s, focus).alive) focus = arkcAlive(s).find((x) => arkcBlack(arkcP(s, x).role) === arkcBlack(hero().role)) ?? arkcAlive(s)[0] ?? null;
+    const black = arkcBlack(hero().role);
     const key = s.players.map((x) => `${x}${arkcP(s, x).alive ? 1 : 0}`).join(",") + "|" + focus;
     if (key !== ghostKey) {
       ghostKey = key;
@@ -910,7 +943,7 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const restRounds = ARKC_RULES.rounds - s.round + 1;
     const skipTo = arkcGames(s) > 1 ? "このゲームの結果まで" : "結果まで早送り";
     skipBtn.textContent = restRounds > 1 ? `${skipTo}（残り${restRounds}ラウンド）` : skipTo;
-    cheerNote.textContent = me.cheerReadyAt > s.t ? `次の応援まで ${sec(me.cheerReadyAt - s.t)}秒` : focus && arkcBlack(arkcP(s, focus).role) ? "黒は応援できません" : focus && !arkcP(s, focus).alive ? "倒れた人は見るだけ" : !can ? "今は応援できません（同時に2人まで・同じ人は少し間をあける）" : "足が4秒だけ1.2倍になります";
+    cheerNote.textContent = me.cheerReadyAt > s.t ? `次の応援まで ${sec(me.cheerReadyAt - s.t)}秒` : focus && arkcBlack(arkcP(s, focus).role) !== black ? "ちがう陣営の人は応援できません" : focus && !arkcP(s, focus).alive ? "倒れた人は見るだけ" : !can ? "今は応援できません（同時に2人まで・同じ人は少し間をあける）" : "足が4秒だけ1.2倍になります";
   };
   const skipToEnd = async () => {
     if (!ghost() || s.phase === "done") return;
@@ -931,6 +964,30 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (notice) closeLayer(notice);
     notice = undefined;
     if (noticeTimer !== undefined) window.clearTimeout(noticeTimer);
+  };
+  /** 正体が分かった・まちがえた時の大きな札（顔つき。時計も操作も止めない。次が出たら入れ替わる） */
+  let knowLayer: Layer | undefined, knowTimer: number | undefined;
+  const closeKnow = () => {
+    if (knowLayer) closeLayer(knowLayer);
+    knowLayer = undefined;
+    if (knowTimer !== undefined) window.clearTimeout(knowTimer);
+  };
+  const showKnow = (ids: CharId[], color: string, title: (string | HTMLElement)[], sub: string, ms = 5000) => {
+    closeKnow();
+    knowLayer = openLayer(
+      h("div", { class: "arkc-know-layer" },
+        h("div", { class: "arkc-know", role: "status", "aria-live": "polite", style: `--role:${color}`, "data-testid": "arkc-know" },
+          ids.length ? h("div", { class: "fs" }, ids.map((id) => face(id))) : null,
+          h("div", null, h("b", null, title), h("span", null, sub)))),
+      { name: "arkcKnow", modal: false, pausesClock: false },
+    );
+    knowTimer = window.setTimeout(closeKnow, ms);
+  };
+  /** 各ゲームの始まり：黒の人に、仲間がだれで、だれがまだ分からないか */
+  const showTeam = () => {
+    const role = hero().role, mates = arkcMates(s);
+    if (role === "killer") showKnow(mates, ARKC_ROLE.killer.color, mates.length ? ["もう1人の感染者は", h("em", null, mates.map((x) => ui.name(x)).join("・"))] : ["感染者は", h("em", null, "あなただけ")], "協力者も1人いるが、だれかはまだ不明。「支援」してくれた人が協力者。それまでは誤爆に注意。", 6500);
+    else if (role === "accomplice") showKnow([], ARKC_ROLE.accomplice.color, ["感染者がだれかは、", h("em", null, "まだ不明")], "そばでロックの待ち時間が早く回る人が怪しい。近づいて「支援」を押すと、味方だと伝わる。", 6500);
   };
   const seen = new Set(s.events.map((e) => e.id));
   const queue: ArkcEvent[] = [];
@@ -995,6 +1052,8 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const cueSeen = new Set(s.cues.map((c) => c.id));
   const pop = (text: string, color = "#fff", actor: CharId = "hero") => addFieldPop({ actor, text, color, ms: 1300, rise: 20 });
   const cues = () => {
+    const met: { who: CharId; by?: CharId }[] = [];
+    let helped: CharId | null = null;
     for (const c of s.cues) {
       if (cueSeen.has(c.id)) continue;
       cueSeen.add(c.id);
@@ -1011,7 +1070,12 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         case "savedYou": Sound.se("arkcShieldBreak"); toast(`${who}はワクチンに守られていた`, "bad", 2200); break;
         case "infected": Sound.se("arkcInfect"); break;
         case "infectedBy": Sound.se("arkcInfected"); break;
-        case "know": Sound.se("arkcKnow"); toast(`${who}は仲間（${ARKC_ROLE[arkcP(s, c.who!).role].name}）`, "info", 2600); break;
+        case "know": if (c.who) met.push({ who: c.who, by: c.by }); break;
+        case "supported": helped = c.who ?? null; break;
+        case "supportOk": { const t = c.who!; if (!s.cues.some((x) => x.kind === "know" && x.to === "hero" && x.who === t && x.at === c.at)) { Sound.se("arkcCheer"); toast(`${who}の感染の待ち時間を20秒縮めた`, "good", 2400); } break; }
+        case "supportMiss": Sound.se("arkcInfected"); showKnow([c.who!], "#e0525c", [`${who}は感染者ではなかった`], "あなたが協力者だと、この人に知られた。"); break;
+        case "exposed": Sound.se("arkcKnow"); showKnow([c.who!], "#e0525c", [`${who}は`, h("em", null, "協力者"), "（黒）"], "あなたを感染者と間違えて支援してきた。気づいたのは、あなただけ。"); break;
+        case "misfire": Sound.se("arkcInfect"); showKnow([c.who!], "#e0525c", [h("em", null, "誤爆"), `：${who}は協力者だった`], "味方を感染させてしまった（個人点−4）。協力者は「支援」で名乗ってくれる。"); break;
         case "passage": Sound.se("arkcPassage", { volume: 0.7 }); toast(`${who}が秘密通路から出てきた`, "bad", 2200); break;
         case "shieldOn": Sound.se("arkcShield"); pop(hero().role === "knight" ? `${who}にワクチン` : "ワクチンを受けた", "#bfe0ff"); break;
         case "cheerOn": Sound.se("arkcCheer"); pop(`${who}の応援！`, "#d8ffcf"); break;
@@ -1030,6 +1094,13 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         case "aim": break; // 相方からの合図は arkchasetell.ts がアイコンの横に出す
       }
     }
+    // 仲間の正体が分かった：1 回の支援で何人か同時に分かるので、まとめて 1 枚
+    if (met.length) {
+      Sound.se("arkcKnow");
+      const ids = [...new Set(met.map((m) => m.who))], role = arkcP(s, ids[0]).role, via = met.find((m) => m.by)?.by;
+      showKnow(ids, ARKC_ROLE[role].color, [`${ids.map((x) => ui.name(x)).join("と")}は`, h("em", null, ARKC_ROLE[role].name), "（仲間）"],
+        role === "accomplice" ? (helped ? "支援を受けた。感染の待ち時間が20秒縮んだ。もう誤爆しない。" : `${via ? ui.name(via) : "もう1人の感染者"}が支援を受けて分かった。もう誤爆しない。`) : "支援が伝わり、相手の待ち時間が20秒縮んだ。「狙う」で合図もできる。");
+    } else if (helped) { Sound.se("arkcCheer"); toast(`${ui.name(helped)}の支援！ 感染の待ち時間が20秒縮んだ`, "good", 2600); }
   };
 
   // ---------------------------------------------------------------- 倒れた瞬間・休憩・決着
@@ -1069,13 +1140,15 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   };
   const showDown = () => {
     closeOverlay();
-    const by = hero().by;
+    closeKnow();
+    const by = hero().by, misfire = arkcBlack(hero().role);
     overlay = openLayer(
       h("div", { class: "overlay ark2-death-overlay arkc-down", "data-testid": "arkc-down", onclick: () => closeOverlay() },
         h("small", null, "INFECTED"),
         h("h2", null, "あなたは感染した"),
+        misfire ? h("p", { class: "arkc-misfire" }, "誤爆：味方の感染者は、あなたが協力者だと知らなかった") : null,
         by ? h("div", { class: "ark2-deaths" }, h("div", { class: "ark2-dead-person" }, face(by), h("b", null, `${ui.name(by)}に襲われた`))) : null,
-        h("p", null, "ここからは幽霊です。顔を選んで見守り、白の仲間を応援できます（陣営の点はまだ入ります）。", arkcGameNo(s) < arkcGames(s) ? "第2ゲームでは復活します。" : ""),
+        h("p", null, "ここからは幽霊です。顔を選んで見守り、同じ陣営の仲間を応援できます（陣営の点はまだ入ります）。", arkcGameNo(s) < arkcGames(s) ? "第2ゲームでは復活します。" : ""),
         h("small", { class: "dim" }, "タップで閉じる"),
       ),
       { pausesClock: false, name: "arkcDown" },
@@ -1183,6 +1256,8 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     teleports();
     if (s.phase !== previousPhase || s.round !== previousRound || arkcGameNo(s) !== previousGame) {
       changed();
+      if (s.phase === "explore" && s.round === 1 && !ghost()) showTeam();
+      else if (s.phase !== "explore") closeKnow();
       previousPhase = s.phase;
       previousGame = arkcGameNo(s);
       previousRound = s.round;
@@ -1266,6 +1341,7 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     for (const d of ARKC_DOORS) { setWorldCanvas(`arkc_door_${d.id}`, null); setWorldCanvas(`arkc_leaf_${d.id}_top`, null); setWorldCanvas(`arkc_leaf_${d.id}_bottom`, null); }
     setArkDoorJambsHidden(false);
     closeNotice();
+    closeKnow();
     closeOverlay();
     document.documentElement.classList.remove("ark-field-controls", "arkc-field");
     closeTalkLayers();
@@ -1319,7 +1395,7 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       if (s.phase === "break") return ["休憩：次のラウンドの準備中。"];
       if (s.phase === "interval") return ["第1ゲームの結果発表。このあと役職を引き直して、第2ゲームへ。"];
       if (s.phase === "done") return ["結果を確認してください。"];
-      if (ghost()) return ["幽霊：顔を選んで見守る。白の仲間を応援できます。"];
+      if (ghost()) return ["幽霊：顔を選んで見守る。同じ陣営の仲間を応援できます。"];
       const room = p.pos ? arkcRoomAt(p.pos) : null;
       return [`${room ? arkcRoomName(room) : "廊下"}${(p.hiddenUntil ?? 0) > s.t ? " · 隠れ中" : ""} · ${arkcBlack(p.role) ? "白を感染させろ" : "生き延びろ"}`];
     },
