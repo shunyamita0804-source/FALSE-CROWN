@@ -39,7 +39,9 @@ const push = (page) => page.evaluate(() => { const bs = [...document.querySelect
     await page.waitForTimeout(2500);
     const b = await saved(page);
     check(b.phase === 'rules' && b.redo.length === 1, `DAY${day} ルール説明の始めへ戻る`, JSON.stringify({ phase: b.phase, redo: b.redo }));
-    let c = b; for (let i = 0; i < 160 && !c.id; i++) { await push(page); await page.waitForTimeout(500); c = await saved(page); }
+    // アークは、主人公が受付へ歩くまでセーブに試合が入らない。しばらく待っても無ければ、動いている試合を見る
+    const live = () => page.evaluate(() => { const m = window.__fc.G.state?.match; return { id: m?.id, key: m ? JSON.stringify([m.state.topics, m.state.qs, m.state.roles, m.state.seed, m.state.rng]) : '' }; });
+    let c = b; for (let i = 0; i < 160 && !c.id; i++) { await push(page); await page.waitForTimeout(500); c = await saved(page); if (!c.id && i > 40) c = await live(); }
     check(!!c.id && c.key !== a0.key, `DAY${day} 問題・役が替わる`, String(c.id));
     if (errs.length) check(false, 'エラー', errs[0]);
     await ctx.close();
