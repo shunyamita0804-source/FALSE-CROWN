@@ -14,10 +14,12 @@ import { NPC_BY_ID, type NpcId } from '../data/characters';
 import { lineText } from '../i18n/data';
 import { ROOMS } from '../world/maps';
 import { homeOf, isPrivateRoom, roomTitle } from '../world/rooms';
+import { aloneToday } from './aftermath';
 import { noteAfter, type AfterText, type AfterTone } from './afterline';
 import { CLOCK, clockMinutes } from './clock';
 import { addRespect, friendOf } from './friendship';
 import { lifeFriend } from './life';
+import { sleptLiving } from './lastNight';
 import { heroWing, pairTime, PREDICT_KINDS, scenesOf, troubledNpc, wingNpcs, type Wing } from './lifeScenes';
 import { mainOf } from './lineup';
 import { loverOf } from './lover';
@@ -73,9 +75,11 @@ export interface DramaScene {
   rooms: { L?: string[]; P?: string[] };
   time?: 'night' | 'wear';
   when?: {
-    from?: string[]; minDay?: number; w?: number; prio?: number; noFlag?: string[]; needs?: string[]; hero?: 'm' | 'f'; maxv?: boolean;
+    from?: string[]; minDay?: number; /** 主人公を入れて、これだけ残っている間だけ（人数を言う台詞が合わなくなる） */ minAlive?: number; w?: number; prio?: number; noFlag?: string[]; needs?: string[]; hero?: 'm' | 'f'; maxv?: boolean;
     invite?: boolean; soft?: boolean; light?: boolean; notlover?: NpcId; lover?: boolean; predict?: boolean; times?: number; after?: boolean; free?: boolean;
     queue?: boolean; queueflag?: string; fallen?: boolean; wing?: Wing; talked?: string; heroFree?: boolean; rich?: number; fam?: string;
+    /** この役の人たち（hero も書ける）が前の夜、生活棟にいた時だけ（core/lastNight.ts） */
+    slept?: string[];
   };
   with?: Record<string, 'home' | 'here'>;
   crowd?: [string, number];
@@ -87,7 +91,7 @@ export interface DramaScene {
   after?: DramaAfter[];
   exit?: boolean;
 }
-export interface DramaBark { id: string; who: NpcId; to: 'V' | 'woman' | 'any'; a: string; b: Partial<Record<NpcId | '*', string>>; minDay?: number; wing?: Wing }
+export interface DramaBark { id: string; who: NpcId; to: 'V' | 'woman' | 'any'; a: string; b: Partial<Record<NpcId | '*', string>>; minDay?: number; minAlive?: number; wing?: Wing }
 
 const D = raw as unknown as {
   ui: Record<string, string>; wait: AfterText[]; barks: DramaBark[]; scenes: DramaScene[];
@@ -110,6 +114,8 @@ export interface DramaStage {
   since?: number;
   /** 専用の枠を使ったか */
   slot?: boolean;
+  /** その場に立つ人（ほかの出来事と重ねないために見る） */
+  cast?: NpcId[];
   told?: boolean; done?: boolean;
   /** 棟が替わって起こせなくなった時に、予約へ戻す分 */
   q?: DramaQueue;
@@ -141,6 +147,9 @@ export interface DramaState {
   stopped?: boolean;
   /** 自分の部屋から出られない人（競技と食事のほか） */
   confine?: { npc: NpcId; day: number };
+  /** 今日済ませた場面に出た人（同じ2人の出来事を、同じ日にもう一度並べない） */
+  beenDay?: number;
+  been?: NpcId[][];
   /** 最後の場面が終わった時刻 */
   endAt?: number;
   /** 普段の一言：その日に言った数と、もう言った物 */
@@ -276,8 +285,11 @@ export function voices(s: GameState, key: string, n: number, x: DramaCtx, main: 
 const inWing = (s: GameState): Set<NpcId> => new Set(wingNpcs(s));
 
 /** 今ほかの出来事に使われている人（その日の「話し込む 2 人」・困っている人） */
-function taken(s: GameState): Set<NpcId> {
+function taken(s: GameState, fallen = false): Set<NpcId> {
   const out = new Set<NpcId>();
+  // 親しい人が脱落した翌日に一人で過ごす人は、その脱落の話の場面にだけ出る
+  const m = fallen ? null : aloneToday(s);
+  if (m) out.add(m);
   const t = troubledNpc(s);
   if (t) out.add(t);
   const st = scenesOf(s).staged;
@@ -310,8 +322,8 @@ function rexPool(s: GameState, not: readonly NpcId[] = []): NpcId[] {
 export function castScene(s: GameState, sc: DramaScene, given: Vars, rng: Rng): Vars | null {
   const here = inWing(s);
   const wing = heroWing(s);
-  const busy = taken(s);
   const w = sc.when ?? {};
+  const busy = taken(s, !!w.fallen);
   const vars: Vars = { ...given };
   const lv = loverOf(s);
   const used = new Set<NpcId>();
@@ -336,9 +348,13 @@ export function castScene(s: GameState, sc: DramaScene, given: Vars, rng: Rng): 
   if (sc.kind !== 'visit' && !room) return null;
   const on = stageOf(sc, vars);
   if (on.some((n) => !here.has(n) || busy.has(n))) return null;
+  // 今日の「話し込む2人」が済んだ後でも、同じ2人をもう一度並べない（前の場面の続きは別）
+  const st = scenesOf(s).staged;
+  if (!w.queue && st?.day === s.day && on.filter((n) => (st.members ?? [st.a, st.b]).includes(n)).length > 1) return null;
   if (new Set(on).size !== on.length) return null;
   for (const n of w.needs ?? []) { const id = whoIs(n, vars); if (!id || !here.has(id)) return null; }
   for (const [r, how] of Object.entries(sc.with ?? {})) if (how === 'home') { const id = whoIs(r, vars); if (!id || !isPrivateRoom(homeOf(s, id))) return null; }
+  for (const r of w.slept ?? []) { const id = r === 'hero' ? r : whoIs(r, vars); if (!id || !sleptLiving(s, id)) return null; }
   if (w.invite && !isPrivateRoom(homeOf(s, whoIs(w.from![0], vars)!))) return null;
   if (w.maxv && !(vars.V && (rexPool(s).includes(vars.V)))) return null;
   return vars;
@@ -356,12 +372,15 @@ export function stageOf(sc: DramaScene, vars: Vars): NpcId[] {
 
 const mainAhead = (s: GameState): number => (mainDone(s) ? s.day + 1 : s.day);
 
+/** 残っている人数（主人公を入れて） */
+const aliveCount = (s: GameState): number => Object.values(s.actors).filter((a) => a?.alive).length;
+
 /** 日・性別・印などの条件（役は見ない） */
 export function whenOk(s: GameState, sc: DramaScene): boolean {
   const w = sc.when ?? {};
   const d = dramaOf(s);
   const wing = heroWing(s);
-  if ((w.minDay ?? 1) > s.day) return false;
+  if ((w.minDay ?? 1) > s.day || (w.minAlive ?? 0) > aliveCount(s)) return false;
   if (w.hero && w.hero !== s.hero.gender) return false;
   if (w.wing && w.wing !== wing) return false;
   if (w.noFlag?.some((f) => s.flags[f] !== undefined)) return false;
@@ -442,7 +461,7 @@ function fromQueue(s: GameState, q: DramaQueue, rng: Rng): { sc: DramaScene; var
 function stage(s: GameState, sc: DramaScene, vars: Vars, rng: Rng, more: Partial<DramaStage>): DramaStage {
   const wing = heroWing(s);
   const rooms = sc.rooms[wing === 'prison' ? 'P' : 'L'] ?? [];
-  return { day: s.day, id: sc.id, wing, room: rng.pick(rooms), vars, ...more };
+  return { day: s.day, id: sc.id, wing, room: rng.pick(rooms), vars, cast: stageOf(sc, vars), ...more };
 }
 
 /** 揉め事がまだ起こせるか・次は良い出来事の番か */
@@ -761,6 +780,8 @@ export function finishDrama(s: GameState, st: DramaStage): void {
   st.done = true;
   d.count[st.id] = (d.count[st.id] ?? 0) + 1;
   d.endAt = s.simTime;
+  if (d.beenDay !== s.day) { d.beenDay = s.day; d.been = []; }
+  (d.been ??= []).push(st.cast ?? stageOf(sc, st.vars));
   if (sc.when?.fam) s.flags[`dr_fam_${sc.when.fam}`] = s.day;
   if (sc.when?.maxv && st.vars.V) d.victims.push(st.vars.V);
   if (st.slot) d.log.push({ day: s.day, id: st.id, kind: kindOf(sc) });
@@ -777,7 +798,7 @@ export function nextBark(s: GameState, who: NpcId, to: NpcId): { a: string; b?: 
   const B = d.bark;
   if ((B.n[who] ?? 0) >= BARK.perDay) return null;
   const wing = heroWing(s);
-  const fit = D.barks.filter((x) => x.who === who && (x.minDay ?? 1) <= s.day && (!x.wing || x.wing === wing)
+  const fit = D.barks.filter((x) => x.who === who && (x.minDay ?? 1) <= s.day && (x.minAlive ?? 0) <= aliveCount(s) && (!x.wing || x.wing === wing)
     && (x.to === 'any' ? to !== WATT || !!x.b[WATT] : !!x.b[to]));
   if (!fit.length) return null;
   const rng = Rng.derive(s.seed, `bark:${who}:${s.day}:${B.n[who] ?? 0}`);

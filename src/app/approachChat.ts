@@ -44,25 +44,33 @@ function applyReply(s: GameState, pick: ChatPick, r: Reply): void {
   }
 }
 
-/** 話題を 1 つ話す。called＝相手から話しかけてきた（呼びかけから始める）。話せる話題が無ければ false */
-export async function playChatTopic(npc: NpcId, called: boolean, pick?: ChatPick | null): Promise<boolean> {
+/** その人が最後に言った文 */
+const tail = (npc: NpcId, ls: StoryLine[]): string => ls.filter((l) => l.speaker === npc).at(-1)?.text ?? '';
+
+/** 話題を 1 つ話す。called＝相手から話しかけてきた（呼びかけから始める）。その人が最後に言った文を返す。話せる話題が無ければ null */
+export async function playChatTopic(npc: NpcId, called: boolean, pick?: ChatPick | null): Promise<string | null> {
   const s = G.state;
-  if (!s) return false;
+  if (!s) return null;
   const p = pick ?? pickTopic(s, npc);
-  if (!p) return false;
+  if (!p) return null;
   const open = toLines(npc, p.topic.lines, p.vars);
   if (p.extra) open.push(...toLines(npc, [p.extra], p.vars));
+  let last = tail(npc, open);
   await G.ui.playStory([...(called ? [callout(s, npc)] : []), ...open]);
-  if (G.state !== s) return true;
+  if (G.state !== s) return last;
   const rs = p.topic.replies;
   if (rs.length) {
     const r = await choose<Reply>(shortName(s, npc), fixCalls(npc, fillChat(p.topic.lines[p.topic.lines.length - 1][0], p.vars, npc)), rs.map((x, i) => ({ label: fillChat(replyLabel(x), p.vars), value: x, kind: i === 0 ? 'primary' as const : 'secondary' as const })), { cancel: rs[rs.length - 1] });
     applyReply(s, p, r);
     const react = reactOf(s, r);
-    if (react.length) await G.ui.playStory(toLines(npc, react, p.vars));
+    if (react.length) {
+      const said = toLines(npc, react, p.vars);
+      last = tail(npc, said) || last;
+      await G.ui.playStory(said);
+    }
   }
   G.save();
-  return true;
+  return last;
 }
 
 /** 相手から話しかけてきた雑談（会話の画面は開かない）。済んだら少し間をおいて次の人が来る */
@@ -73,7 +81,7 @@ export async function playApproachChat(npc: NpcId): Promise<boolean> {
   const was = G.heroBusy;
   G.heroBusy = true;
   try {
-    const ok = await playChatTopic(npc, true);
+    const ok = (await playChatTopic(npc, true)) !== null;
     if (G.state === s) {
       a.busyUntil = s.simTime + 3000;
       a.talkCd.hero = s.simTime + CONFIG.npc.approachHeroCooldown;

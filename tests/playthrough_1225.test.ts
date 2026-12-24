@@ -1,0 +1,716 @@
+/**
+ * 2026-12-25 オープニングから結末までの通しで見つけた、つながりの不具合の型。
+ */
+import { existsSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { NPC_BY_ID, type NpcId } from '../src/data/characters';
+import { CLOCK } from '../src/core/clock';
+import { useNewDay1 } from '../src/core/day1proto';
+import { afterOf, aloneToday, hapBefore, noteCoop, pastWing, reactionFor, reactionOpen, recordMainAftermath } from '../src/core/aftermath';
+import { factMem } from '../src/core/matchFacts';
+import { IMPRESSIONS, takeImpression } from '../src/core/matchTalk';
+import { askedInKey, sawNightKey, visitGreet } from '../src/core/nightCircle';
+import { doErrand, specialFor, talkOf } from '../src/core/talkEvents';
+import { placeTitle, roomTitle } from '../src/world/rooms';
+import { finishRipple, rippleDue } from '../src/core/ripple';
+import { answerMourn, closeAbove } from '../src/core/prisonOut';
+import { swapFace } from '../src/ui/loading';
+import { canHaveMeal } from '../src/app/meal';
+import { livingNpcs } from '../src/core/lifeScenes';
+import { takeCinRemark } from '../src/core/cin_social';
+import { justTalked, noteTalkedWith } from '../src/core/sceneHold';
+import { sellUnsure } from '../src/core/sellUnsure';
+import { wallPlan } from '../src/core/lsWall';
+import LIFE_JSON from '../src/data/life_scenes.json';
+import { missOf } from '../src/core/lifeLate';
+import { WING_SCENES } from '../src/core/wing';
+import { wingLines } from '../src/core/wingEvents';
+import { pickTopic } from '../src/core/approachChat';
+import { sceneAfterRow } from '../src/core/sceneAfter';
+import { noteSceneEnd, SCENE_BREATH, sceneBreath } from '../src/core/sceneHold';
+import { castScene, dramaOf, DRAMA_SCENES, stageOf, whenOk } from '../src/core/drama';
+import { pendingPairs, scenesOf, todaysPair, todaysTrouble } from '../src/core/lifeScenes';
+import { sleptLiving } from '../src/core/lastNight';
+import { chooseProposal } from '../src/npc/brain';
+import { Rng } from '../src/core/rng';
+import { addInfo, adjustRel, infoLive, learn, newGame } from '../src/core/state';
+import { rumorsFor, tradeBack } from '../src/core/topics';
+import AFTER_JSON from '../src/data/life_after.json';
+import LIFE_1216 from '../src/data/life_scenes_1216.json';
+import { addFriend } from '../src/core/friendship';
+import type { CharId, GameState } from '../src/core/types';
+import { LIVING_TALK, linePool, say, type LineKey } from '../src/npc/lines';
+
+const IDS = Object.keys(NPC_BY_ID) as NpcId[];
+const KEYS: LineKey[] = ['smalltalk', 'greeting', 'greetAgain'];
+
+describe('時計の止まらない「選ぶ窓」は、段が替わったら閉じられる', () => {
+  // インサイトの休憩で、相手の話に返事をしないまま次のお題へ進むと、返事の窓が画面の下に残り、後から出てきた
+  it.each(['cinhall', 'parkhall', 'questhall', 'arkchasehall', 'cqhall'])('%s', (f) => {
+    const src = readFileSync(`src/ui/games/${f}.ts`, 'utf8');
+    const open = [...src.matchAll(/\{ ?pauses: false([^}]*)\}/g)].filter((m) => !/cancel|expire/.test(m[1]));
+    expect(open.map((m) => src.slice(Math.max(0, m.index - 160), m.index))).toEqual([]);
+  });
+});
+
+describe('奈落棟にいる人は、生活棟でしか言えない事を言わない', () => {
+  it('どの人にも、奈落棟で言える文が残っている', () => {
+    const bad = IDS.flatMap((id) => KEYS.filter((k) => { const p = linePool(id, k); return p.length && p.every((x) => LIVING_TALK.test(x)); }).map((k) => `${id} ${k}`));
+    expect(bad).toEqual([]);
+  });
+  it('雑談・あいさつに、窓・リビング・遊戯室などの話が出ない', () => {
+    const bad: string[] = [];
+    for (const id of IDS) for (const k of KEYS) for (let i = 0; i < 12; i++) {
+      const s = { day: 3, phase: 'night', phaseLeft: 1e5, seed: 11 + i, counter: i, lineHist: {}, today: {}, actors: { [id]: { house: 'prison' } } } as unknown as GameState;
+      const x = say(s, id, k);
+      if (LIVING_TALK.test(x)) bad.push(`${id} ${x}`);
+    }
+    expect(bad).toEqual([]);
+  });
+});
+
+describe('いっしょに奈落マッチへ出た主人公に、どんな競技だったかを説明しない', () => {
+  const opening = (heroIn: boolean, match: string) => {
+    const got: string[] = [];
+    for (let seed = 1; seed <= 30; seed++) {
+      const s = useNewDay1(newGame({ gender: 'f', name: '試験 太郎', seed: seed * 97, castMode: 'random' }));
+      const npc = (Object.keys(s.actors) as NpcId[]).filter((x) => (x as string) !== 'hero' && IMPRESSIONS[x]);
+      const [a, b, c] = npc;
+      s.day = 1; s.phase = 'night'; s.phaseLeft = (CLOCK.curfew - CLOCK.merge) * 1000;
+      const out = heroIn ? ['hero', a, b, c] : [a, b, c];
+      s.today.mainRanking = [...npc.filter((x) => !out.includes(x)), ...(heroIn ? [] : ['hero' as const]), ...out] as never;
+      s.today.prisonRanking = out as never;
+      for (const x of out) s.actors[x as NpcId].house = 'prison';
+      s.actors[c].alive = false;
+      factMem(s).prison = { day: 1, match, by: {} } as never;
+      const r = takeImpression(s, a);
+      if (r?.key === `abyss.${match}`) got.push(`${a}|${r.lines.map((x) => x[0]).join('|')}`);
+    }
+    return got;
+  };
+  it('出ていた主人公には感想だけ、出ていない主人公には説明から話す', () => {
+    const same = opening(true, 'q05'), other = opening(false, 'q05');
+    expect(same.length).toBeGreaterThan(0);
+    expect(other.length).toBeGreaterThan(0);
+    expect(same.every((x) => x.split('|').length === 2)).toBe(true);
+    expect(other.every((x) => x.split('|').length === 3)).toBe(true);
+  });
+  it('二人組の競技は、組んだ相手かもしれないので話さない', () => {
+    expect(opening(true, 'q03')).toEqual([]);
+    expect(opening(false, 'q03').length).toBeGreaterThan(0);
+  });
+  it('感想の文は全員「説明 → 感想」の 2 文', () => {
+    for (const [id, p] of Object.entries(IMPRESSIONS)) for (const [k, ls] of Object.entries(p.abyss)) if (/^[pq]\d/.test(k)) for (const [bs] of ls) expect(bs.length, `${id} ${k}`).toBe(2);
+  });
+});
+
+describe('「昨日の夜、部屋に来た」は、前の夜に生活棟にいた人の話だけ', () => {
+  const day = (prison: string[]) => {
+    const s = newGame({ gender: 'f', name: '試験 太郎', seed: 77, castMode: 'random' });
+    s.day = 2;
+    s.history = [{ day: 1, main: 'cin', mainRanking: [], mainScores: {}, prisonGame: 'q05', prisonRanking: prison, prisonScores: {}, eliminated: [], rewards: {} }] as never;
+    return s;
+  };
+  it('前の夜に奈落棟にいた人は false、DAY1 は全員 false', () => {
+    expect(sleptLiving(day(['hero']), 'hero')).toBe(false);
+    expect(sleptLiving(day(['npc_25_rex']), 'hero')).toBe(true);
+    expect(sleptLiving({ ...day([]), day: 1 }, 'hero')).toBe(false);
+  });
+  it('前の夜に部屋へ来た・部屋にいたと言う出来事には、必ず条件が付いている', () => {
+    const said = /(昨日|昨夜|\{ago0\})[^。]{0,8}(部屋に来|部屋に いた|部屋にいた|俺の部屋|わたしの部屋の前|僕の部屋)|昨日の夜さ、.*部屋に来/;
+    const missing: string[] = [];
+    for (const sc of DRAMA_SCENES) if (said.test(JSON.stringify(sc)) && !sc.when?.slept) missing.push(sc.id);
+    for (const p of (LIFE_1216 as unknown as { pairs: { id: string; slept?: string[] }[] }).pairs) if (said.test(JSON.stringify(p)) && !p.slept) missing.push(p.id);
+    expect(missing).toEqual([]);
+  });
+  it('前の夜に奈落棟にいた主人公には、レックスの作り話は起きない', () => {
+    const sc = DRAMA_SCENES.find((x) => x.id === 'S5')!;
+    const run = (prison: string[]) => {
+      let n = 0;
+      const { history } = day(prison);
+      const X = sc.roles!.X.from!;
+      for (let i = 0; i < 20; i++) {
+        const cast = ['npc_25_rex', ...X, 'npc_24_watt'] as NpcId[];
+        const s = newGame({ gender: 'f', name: '試験 太郎', seed: i + 1, cast });
+        s.day = 2; s.phase = 'house'; s.history = history;
+        for (const a of Object.values(s.actors)) if (a) a.house = 'living';
+        if (castScene(s, sc, {}, Rng.derive(i, 'slept'))) n++;
+      }
+      return n;
+    };
+    expect(run([])).toBeGreaterThan(0);
+    expect(run(['hero'])).toBe(0);
+    expect(run(['npc_25_rex'])).toBe(0);
+  });
+});
+
+describe('会話を終えると押した後', () => {
+  it('前の台詞の後始末が、コマンドの並びを戻さない・次の台詞の続きを消さない', () => {
+    const src = readFileSync('src/ui/talk.ts', 'utf8');
+    const pump = src.slice(src.indexOf('const pumpBeats = '), src.indexOf('/** 1 つの文字列の中の改行ごとに'));
+    expect(pump).toMatch(/if \(gen !== beatGen\) return;\s+beatQ\.length = 0;/);
+    expect([...pump.matchAll(/^.*classList\.remove\('beat-wait'\).*$/gm)].every((m) => m[0].includes('if (!leaving)'))).toBe(true);
+  });
+});
+
+describe('「女の子」の話は、同じ棟に別の女性がいる時だけ', () => {
+  it('奈落棟が男だけの日には、アレンとレックスの言い合いは起きない', () => {
+    const has = (inPrison: string[]) => {
+      const s = newGame({ gender: 'm', name: '試験 太郎', seed: 5, cast: ['npc_17_allen', 'npc_25_rex', 'npc_16_yulia', 'npc_03_kurose', 'npc_04_mido', 'npc_05_shiraishi', 'npc_06_kiryu', 'npc_07_tachibana', 'npc_09_asahina', 'npc_24_watt', 'npc_26_monica'] });
+      s.day = 7; s.phase = 'house';
+      for (const a of Object.values(s.actors)) if (a) a.house = inPrison.includes(a.id) ? 'prison' : 'living';
+      return pendingPairs(s).some((x) => x.scene.id === 'pair_allen_rex');
+    };
+    expect(has(['hero', 'npc_17_allen', 'npc_25_rex'])).toBe(false);
+    expect(has(['hero', 'npc_17_allen', 'npc_25_rex', 'npc_16_yulia'])).toBe(true);
+  });
+});
+
+describe('前の日の競技の話を翌日にする時は、「今日」「いま奈落棟にいる」と言わない', () => {
+  // DAY4 の競技の後に「クラウン・ゲート（DAY3）、あなたが上に残れてよかった。私は奈落棟だけど」「今日は残れた」と出ていた
+  const NOW = /奈落棟(だけ|だが|です|だよ|だ。|なの|なん|よ|ってのは|とは)|私は下だが/;
+  const KEYS_WING = ['cs.open', 'cs2.open', 'sw.open.angry'];
+  it('全員の言い方を、奈落棟にいた事を過去の形で言い直せる', () => {
+    const rows = KEYS_WING.flatMap((k) => (AFTER_JSON as unknown as { lines: Record<string, string[]> }).lines[k]);
+    for (const id of IDS) {
+      const f = `src/data/persona/${id}.json`;
+      if (!existsSync(f)) continue;
+      const a = (JSON.parse(readFileSync(f, 'utf8')) as { after?: Record<string, string> }).after ?? {};
+      rows.push(...Object.keys(a).filter((k) => KEYS_WING.includes(k.split('#')[0])).map((k) => a[k]));
+    }
+    expect(rows.length).toBeGreaterThan(60);
+    expect(rows.map(pastWing).filter((x) => NOW.test(x))).toEqual([]);
+  });
+  it('当日はそのまま、翌日は「昨日の」を付けて話す', () => {
+    const s = newGame({ gender: 'f', name: '試験 花子', seed: 3 });
+    const n = Object.keys(s.actors).find((x) => x !== 'hero') as NpcId;
+    s.day = 3; s.phase = 'house';
+    s.actors.hero.house = 'living'; s.actors[n].house = 'prison';
+    noteCoop(s, { key: 'x', match: 'クラウン・ゲート', a: n, b: 'hero', kind: 'kept', paid: 0 });
+    recordMainAftermath(s, 'クラウン・ゲート');
+    const say1 = () => { const r = reactionFor(s, n)!; return [r.role, reactionOpen(s, r)[0].t] as const; };
+    const [role, text] = say1();
+    expect(role).toBe('helpedHero');
+    expect(text).not.toContain('昨日の');
+    s.day = 4;
+    expect(hapBefore(s, afterOf(s).haps[0])).toBe(true);
+    const [, text2] = say1();
+    expect(text2).toContain('昨日のクラウン・ゲート');
+    expect(text2).not.toMatch(NOW);
+  });
+});
+
+describe('朝の番組の後の会話', () => {
+  it('その朝に流れた放送を「昨日の放送」と言わない', () => {
+    const f = readFileSync('src/data/tvshow.json', 'utf8');
+    expect(f.slice(f.indexOf('"fallout"')).match(/昨日の(放送|番組)[^"]*/g)).toBeNull();
+  });
+});
+
+describe('「2人で話す」に応じた人', () => {
+  it('話し込む場面に留められない（応じた直後に「やめになった」と出ない）', () => {
+    const src = readFileSync('src/app/lifeScenes.ts', 'utf8');
+    const hold = src.slice(src.indexOf('function holdIn('), src.indexOf('a.busyUntil = s.simTime + HOLD'));
+    expect(hold).toMatch(/engaged\(npc\)[^\n]*a\.goal\?\.target === 'hero'\) return false/);
+  });
+});
+
+describe('サバイバルのステージの会話', () => {
+  it('返事まで済んだ会話は、開き直しても繰り返さない（信頼も二度上がらない）', () => {
+    const src = readFileSync('src/ui/games/lshall.ts', 'utf8');
+    expect(src).toMatch(/s\.upSaid\?\.\[kind\] !== s\.stage\) await showUp\(/);
+    const show = src.slice(src.indexOf('async function showUp('), src.indexOf('async function upEvent('));
+    expect(show.indexOf('said();')).toBeGreaterThan(0);
+    expect(show.indexOf('said();')).toBeLessThan(show.indexOf('lsTrust('));
+  });
+});
+
+describe('夜に自分から誘った人', () => {
+  it('部屋に来た主人公を「部屋まで、何ですか」と迎えない', () => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed: 4, cast: ['npc_24_watt', ...IDS.filter((x) => x !== 'npc_24_watt' && NPC_BY_ID[x] && !['npc_02_julius', 'npc_21_noir', 'npc_22_niveal', 'npc_23_sebastian'].includes(x)).slice(0, 10)] });
+    s.day = 10; s.phase = 'night';
+    s.flags[sawNightKey(s, 'npc_24_watt')] = 1;
+    expect(visitGreet(s, 'npc_24_watt')[0]).toContain('部屋まで、何ですか');
+    s.flags[askedInKey(s, 'npc_24_watt')] = true;
+    expect(visitGreet(s, 'npc_24_watt')[0]).not.toContain('部屋まで');
+  });
+});
+
+describe('奈落棟から戻った人の話', () => {
+  it('奈落マッチの後の夜にもう話した人は、翌朝に「戻ってきました」と言わない', () => {
+    const run = (met: boolean) => {
+      const s = newGame({ gender: 'm', name: '試験 太郎', seed: 4 });
+      const x = Object.keys(s.actors).find((k) => k !== 'hero') as NpcId;
+      s.day = 11; s.phase = 'morning';
+      s.actors.hero.house = 'living'; s.actors[x].house = 'living';
+      s.friend = { ...s.friend, [x]: 60 };
+      s.history.push({ day: 10, mainRanking: [], prisonRanking: [x, 'npc_25_rex'] } as unknown as GameState['history'][number]);
+      if (met) s.flags[`heroTalk:10:${x}`] = CLOCK.prison + 60;
+      return specialFor(s)?.id;
+    };
+    expect(run(false)).toBe('spec_prisonBack');
+    expect(run(true)).not.toBe('spec_prisonBack');
+  });
+});
+
+describe('奈落棟の昼の出来事', () => {
+  it('昼（14:30〜）の出来事の地の文は「奈落マッチまで、あと少し」と言わない', () => {
+    const src = readFileSync('src/data/wing.json', 'utf8');
+    expect(src).not.toMatch(/奈落マッチまで、あと少し/);
+  });
+});
+
+describe('親しい人が脱落した翌日に一人で過ごす人', () => {
+  const setup = (seed: number) => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed });
+    const [gone, m] = Object.keys(s.actors).filter((k) => k !== 'hero') as NpcId[];
+    s.day = 6; s.phase = 'morning';
+    s.actors[gone].alive = false; s.actors[gone].eliminatedDay = 5;
+    for (const a of Object.values(s.actors)) a.house = 'living';
+    adjustRel(s, m, gone, { like: 95 });
+    return { s, m };
+  };
+  it('昼のあいだ、話し込む・はしゃぐ・困りごとの出来事に出さない（「今日は一人にして」の直後に笑って人を誘っていた）', () => {
+    let seen = 0;
+    for (let seed = 1; seed <= 24; seed++) {
+      const { s, m } = setup(seed);
+      expect(aloneToday(s)).toBe(m);
+      const st = todaysPair(s);
+      if (st) { seen++; expect(st.members ?? [st.a, st.b]).not.toContain(m); }
+      expect(todaysTrouble(s, () => 'dining')?.npc).not.toBe(m);
+      for (const sc of DRAMA_SCENES) {
+        if (sc.when?.fallen) continue;
+        const v = castScene(s, sc, {}, Rng.derive(seed, sc.id));
+        if (v) expect(stageOf(sc, v), sc.id).not.toContain(m);
+      }
+      // 「一人でいたい」と言った直後に「次は一緒にやろう」と持ちかけない
+      adjustRel(s, m, 'hero', { like: 90, trust: 90 });
+      for (let i = 0; i < 8; i++) expect(chooseProposal(s, m, 'hero', Rng.derive(seed, `o${i}`))).toBeNull();
+      s.phase = 'night';
+      expect(aloneToday(s)).toBeNull();
+    }
+    expect(seen).toBeGreaterThan(3);
+  });
+  it('一人で過ごす人は朝に決まり、その日のうちに別の人へ替わらない（笑って話した後の 15:00 に「今日は一人でいたい」と言った）', () => {
+    const { s, m } = setup(3);
+    expect(aloneToday(s)).toBe(m);
+    const gone = Object.values(s.actors).find((x) => !x.alive)!.id as NpcId;
+    const other = Object.keys(s.actors).find((k) => k !== 'hero' && k !== m && k !== gone) as NpcId;
+    s.phase = 'house';
+    adjustRel(s, other, gone, { like: 100 });
+    adjustRel(s, m, gone, { like: -60 });
+    expect(aloneToday(s)).toBe(m);
+    s.actors[m].house = 'prison';
+    expect(aloneToday(s)).toBeNull();
+  });
+  it('その人は、最初に話した時に「一人でいたい」と言う（生き残りの礼や明日の約束の後回しにしない）。あとは明るいあいさつも世間話もしない', () => {
+    const { s, m } = setup(4);
+    afterOf(s).haps.push({ id: 'x1', day: 5, kind: 'survived', a: m, b: Object.values(s.actors).find((x) => !x.alive)!.id } as never);
+    adjustRel(s, m, 'hero', { like: 90, trust: 90 });
+    expect(reactionFor(s, m)?.role).toBe('mourn');
+    const src = readFileSync('src/ui/talk.ts', 'utf8');
+    expect(src).toMatch(/else if \(alone && !opts\.event\) hush\(\);/);
+    expect(src).toMatch(/if \(alone\) \{ hush\(\); return; \}/);
+  });
+  it('今日の揉め事・良い出来事に出る人は、同じ日の「話し込む2人」に選ばない（同じ2人の知らせが2つ並んだ）', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const s = newGame({ gender: 'f', name: '試験 花子', seed });
+      s.day = 4; s.phase = 'morning';
+      const first = todaysPair(s);
+      if (!first) continue;
+      const cast = first.members ?? [first.a, first.b];
+      scenesOf(s).staged = undefined;
+      s.drama = { ...(s.drama ?? { queue: [], count: {}, log: [], victims: [], clues: [], proof: 0 }), today: { day: 4, id: 'x', wing: 'living', room: 'talk_room', vars: {}, cast } };
+      const next = todaysPair(s);
+      for (const n of next?.members ?? (next ? [next.a, next.b] : [])) expect(cast).not.toContain(n);
+    }
+  });
+});
+
+describe('朝の番組と「2人で話す」', () => {
+  it('応じた人と自室へ歩いている間は、番組を始めない（始まると「やめになった」と出て、約束が消える）', () => {
+    const src = readFileSync('src/app/tvshow.ts', 'utf8');
+    const tick = src.slice(src.indexOf('export function showTick('), src.indexOf('void playShow();'));
+    expect(tick).toMatch(/if \(pairing\(\) && m < TV\.showUntil[^)]*\) return;/);
+    expect(tick.indexOf('pairing()')).toBeLessThan(tick.indexOf('ready(s,'));
+  });
+});
+
+describe('人数を言う台詞', () => {
+  it('残りが少ない日に「上から五人」「もう五人に話した」「十人分」と言う出来事を出さない（5 人になった DAY8 に「上から五人は、隣に座らなかった」と出た）', () => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed: 5 });
+    s.day = 8; s.phase = 'morning';
+    const g1 = DRAMA_SCENES.find((x) => x.id === 'G1')!;
+    expect(whenOk(s, g1)).toBe(true);
+    for (const a of Object.values(s.actors).filter((x) => x.id !== 'hero').slice(4)) { a.alive = false; a.eliminatedDay = 3; }
+    expect(whenOk(s, g1)).toBe(false);
+    // 数を言う文がある出来事には、必ず人数の条件を付ける
+    for (const sc of DRAMA_SCENES) if (/上から[五六七八]人|下から[三四五]番目/.test(JSON.stringify(sc))) expect(sc.when?.minAlive, sc.id).toBeGreaterThan(7);
+    const life = JSON.parse(readFileSync('src/data/life_scenes.json', 'utf8')) as { troubles: Record<string, { minAlive?: number }> };
+    for (const [id, x] of Object.entries(life.troubles)) if (/[七八九十]人分/.test(JSON.stringify(x))) expect(x.minAlive, id).toBeGreaterThan(8);
+  });
+});
+
+describe('出来事の後に続く会話', () => {
+  it('話している途中の相手に「さっきぶり！」とあいさつしない（最後に言った文を枠に残す）', () => {
+    const src = readFileSync('src/ui/talk.ts', 'utf8');
+    const i = src.indexOf('if (carried) {');
+    expect(i).toBeGreaterThan(0);
+    expect(i).toBeLessThan(src.lastIndexOf("line(talkedToday ? 'greetAgain' : 'greeting')"));
+    expect(src.slice(i, i + 400)).toMatch(/\} else if \(pairMode\(\)/);
+    expect(readFileSync('src/ui/screens.ts', 'utf8')).toMatch(/storyTail\.set\(/);
+  });
+  it('「最下位、きついよな」は、本当に最下位だった時だけ（最下位の人が脱落した翌朝、下から2番目の主人公に言わない）', () => {
+    for (const last of [true, false]) {
+      const s = newGame({ gender: 'm', name: '試験 太郎', seed: 8 });
+      const ids = Object.keys(s.actors).filter((k) => k !== 'hero') as NpcId[];
+      const gone = ids[0];
+      s.day = 7; s.phase = 'morning';
+      for (const a of Object.values(s.actors)) a.house = 'living';
+      for (const id of ids) addFriend(s, 'hero', id, 60);
+      const order = [...ids.slice(1), ...(last ? [gone, 'hero'] : ['hero', gone])] as CharId[];
+      s.today.mainRanking = [];
+      s.history.push({ day: 6, mainRanking: order, prisonRanking: [] } as never);
+      s.actors[gone].alive = false; s.actors[gone].eliminatedDay = 5;
+      const T = talkOf(s);
+      let hit = false;
+      for (let i = 0; i < 40; i++) {
+        const e = specialFor(s);
+        if (!e) break;
+        if (e.id === 'spec_heroLow') { hit = true; break; }
+        T.done.push(`${e.id}:${e.npc}`);
+      }
+      expect(hit).toBe(last);
+    }
+  });
+});
+
+describe('続けて起きる出来事', () => {
+  it('同じ2人の出来事を、済んだ後でも同じ日にもう一度並べない（レックスとロザリーの同じやり取りが2つ続いた）', () => {
+    let checked = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      const s = newGame({ gender: 'f', name: '試験 花子', seed });
+      s.day = 3; s.phase = 'house';
+      for (const a of Object.values(s.actors)) a.house = 'living';
+      const st = todaysPair(s);
+      if (!st || st.members) continue;
+      const pair = [st.a, st.b];
+      // 先に揉め事の方が済んでいた時
+      const s2 = newGame({ gender: 'f', name: '試験 花子', seed });
+      s2.day = 3; s2.phase = 'house';
+      for (const a of Object.values(s2.actors)) a.house = 'living';
+      dramaOf(s2).beenDay = 3; dramaOf(s2).been = [pair];
+      const other = todaysPair(s2);
+      expect(pair.every((n) => (other?.members ?? [other?.a, other?.b]).includes(n))).toBe(false);
+      // 先に話し込みの方が済んでいた時
+      st.done = true;
+      for (const sc of DRAMA_SCENES) {
+        if (sc.when?.queue) continue;
+        const v = castScene(s, sc, {}, Rng.derive(seed, sc.id));
+        if (v) { checked++; expect(stageOf(sc, v).filter((n) => pair.includes(n)).length, sc.id).toBeLessThan(2); }
+      }
+    }
+    expect(checked).toBeGreaterThan(50);
+  });
+  it('出来事が終わってから、次の出来事が勝手に始まるまで、館の時計で 12 分あける（奈落棟に着いた直後に4つ続いた）', () => {
+    noteSceneEnd({ simTime: 100_000 });
+    expect(sceneBreath({ simTime: 100_000 })).toBe(true);
+    expect(sceneBreath({ simTime: 100_000 + SCENE_BREATH })).toBe(false);
+    // 前のセーブの時計が残っていても、別のセーブを止めない
+    expect(sceneBreath({ simTime: 5_000 })).toBe(false);
+    for (const f of ['lifeScenes', 'drama', 'wingScenes', 'aftermath']) {
+      const src = readFileSync(`src/app/${f}.ts`, 'utf8');
+      expect(src, f).toMatch(/sceneBreath\(s\)/);
+      expect(src, f).toMatch(/noteSceneEnd\((s|G\.state)\)/);
+    }
+  });
+});
+
+describe('地の文の時刻と日数', () => {
+  it('夜（19:00〜）の出来事の地の文は「消灯の少し前」と言わない。「二日前から」は DAY3 から', () => {
+    expect(readFileSync('src/data/wing.json', 'utf8')).not.toMatch(/消灯の少し前|消灯の合図まで/);
+    for (const sc of DRAMA_SCENES) if (/[二2]日前から/.test(JSON.stringify(sc))) expect(sc.when?.minDay ?? 1, sc.id).toBeGreaterThan(2);
+  });
+});
+
+describe('同じ言い方のくり返し', () => {
+  it('同じ人を通して知った「私のことを話したの、あなたですよね」は1回だけ（19:21 と 20:40 に同じ責め方をした）', () => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed: 3 });
+    s.day = 8; s.phase = 'night';
+    const [a, b, c] = Object.keys(s.actors).filter((k) => k !== 'hero') as NpcId[];
+    s.ripple = { tells: [], due: [{ k: 'owner', npc: a, d: 8, info: 'i1', other: b }, { k: 'owner', npc: a, d: 8, info: 'i2', other: b }, { k: 'owner', npc: a, d: 8, info: 'i3', other: c }], done: [] } as never;
+    const first = rippleDue(s, a)!;
+    expect(first.other).toBe(b);
+    finishRipple(s, first);
+    expect(rippleDue(s, a)?.other).toBe(c); // 別の人から知った分は、別に言いに来る
+    finishRipple(s, rippleDue(s, a)!);
+    expect(rippleDue(s, a)).toBeNull();
+  });
+  it('「その話なら、もう聞いた」は、同じ人から1日1回まで（14:41 と 17:35 に同じ台詞を言った）', () => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed: 3 });
+    s.day = 5; s.phase = 'house';
+    const [a, b, c, d] = Object.keys(s.actors).filter((k) => k !== 'hero') as NpcId[];
+    s.ripple = { tells: [], due: [], done: [] } as never;
+    const i = addInfo(s, { kind: 'deal', text: 'x', truth: true, about: [d], source: 'hero', value: 1, tags: [] });
+    finishRipple(s, { k: 'resale', npc: a, d: 5, info: i.id, other: b });
+    s.ripple!.tells.push({ i: 'i9', f: c, to: a, d: 5 } as never);
+    expect(rippleDue(s, a)).toBeNull();
+    expect(readFileSync('src/core/ripple.ts', 'utf8')).toMatch(/done\(s, `resale:day:\$\{s\.day\}:\$\{npc\}`\)\) return null/);
+  });
+  it('出来事の後の一言は、奈落棟で選んだ中身に合わせる（水を飲んだのに「紅茶は、おいしかった？」と言った）', () => {
+    expect(sceneAfterRow('pair_rosalie_rex', true, 2)?.[1]).not.toMatch(/紅茶/);
+    expect(sceneAfterRow('pair_mido_kisaragi', true, 1)?.[1]).not.toMatch(/グラス/);
+    expect(sceneAfterRow('pair_marlene_monica', true, 2)?.[1]).not.toMatch(/からあげ/);
+  });
+});
+
+describe('同じ言葉・同じ事の繰り返し', () => {
+  it('「席が一つ空くと、場の値段が変わる」は、同じ人が翌朝もう一度言わない', () => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed: 5 });
+    for (const x of Object.values(s.actors)) x.house = 'living';
+    const [who, out1, out2] = livingNpcs(s);
+    const like = (a: NpcId, b: NpcId, v: number) => { if (a !== b) s.actors[a].rel[b].like = v; };
+    for (const x of livingNpcs(s)) { like(x, out1, 0); like(x, out2, 0); }
+    like(who, out1, 90); like(who, out2, 90);
+    s.day = 7; s.actors[out1].alive = false; s.actors[out1].eliminatedDay = 6;
+    expect(missOf(s)?.who).toBe(who);
+    s.day = 8; s.actors[out2].alive = false; s.actors[out2].eliminatedDay = 7;
+    expect(missOf(s)?.who).not.toBe(who);
+  });
+  it('「インサイトは散々だったな」は、同じチームの2人が続けて言わない', () => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed: 5 });
+    const [a, b, c] = livingNpcs(s);
+    s.flags[`cinRemark:${a}`] = `${s.day}|mateLose||`;
+    s.flags[`cinRemark:${b}`] = `${s.day}|mateLose||`;
+    s.flags[`cinRemark:${c}`] = `${s.day}|mateStar||`;
+    expect(takeCinRemark(s, a)?.kind).toBe('mateLose');
+    expect(takeCinRemark(s, b)).toBeNull();
+    expect(takeCinRemark(s, c)?.kind).toBe('mateStar');
+  });
+  it('ついさっきまで話していた人の「ずっと座り込んでいるらしい」は、30分たってから届く', () => {
+    noteTalkedWith('npc_09_asahina', 100_000);
+    expect(justTalked('npc_09_asahina', 105_000)).toBe(true);
+    expect(justTalked('npc_09_asahina', 131_000)).toBe(false);
+    expect(justTalked('npc_09_asahina', 5_000)).toBe(false); // 別の大会（時計が戻った）
+    expect(justTalked('npc_16_yulia', 105_000)).toBe(false);
+  });
+  it('不確かな話を売る人が「知らねえ」「噂だけに資産を投入する気はない」と言わない（聞かされた側の文）', () => {
+    for (const npc of IDS) {
+      const usual = (JSON.parse(readFileSync('src/data/dialogue.json', 'utf8')) as { entries: { npcId: string; event: string; text: string }[] }).entries.find((l) => l.npcId === npc && l.event === 'info_uncertain')?.text ?? '';
+      expect(sellUnsure(npc, usual), npc).not.toMatch(/知らねえ。|投入する|聞いとく|聞いておく|信じてないから|分からないんですね|なんだな/);
+    }
+  });
+  it('「2人で話す」で歩いている間は、配給や部屋の出来事を割り込ませない（応じてくれた直後に「やめになった」）', () => {
+    for (const f of ['aftermath', 'wingScenes', 'lifeScenes', 'drama']) {
+      const src = readFileSync(`src/app/${f}.ts`, 'utf8');
+      for (const line of src.split('\n').filter((x) => x.includes('sceneBreath(s)'))) expect(line, f).toContain('pairing()');
+    }
+  });
+  it('奈落棟の配給を食べた午後は、15時を過ぎてももう一度食事をしない', () => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed: 5 });
+    s.actors.hero.house = 'prison'; s.actors.hero.pos.room = 'prison_cells';
+    s.day = 7; s.phase = 'house'; s.phaseLeft = 60_000;
+    expect(canHaveMeal(s)).toBe(true);
+    s.flags['rationAte:7'] = true;
+    expect(canHaveMeal(s)).toBe(false);
+    s.phase = 'night';
+    expect(canHaveMeal(s)).toBe(true);
+  });
+});
+
+describe('話す人の顔の入れ替え', () => {
+  it('別の人の絵が届くまでは前の人の顔を見せない・同じ人の表情だけなら消さない', () => {
+    const on: Record<string, () => void> = {};
+    const im = {
+      dataset: {} as Record<string, string>, style: { visibility: '' }, complete: true, src: '',
+      getAttribute() { return this.src; }, addEventListener(k: string, f: () => void) { on[k] = f; },
+    };
+    const el = im as unknown as HTMLImageElement;
+    swapFace(el, 'richard.webp', 'npc_04_mido');
+    expect(im.style.visibility).toBe('');
+    im.complete = false;
+    swapFace(el, 'yulia.webp', 'npc_16_yulia');
+    expect(im.style.visibility).toBe('hidden');
+    on.load();
+    expect(im.style.visibility).toBe('');
+    swapFace(el, 'yulia_sad.webp', 'npc_16_yulia');
+    expect(im.style.visibility).toBe('');
+  });
+});
+
+describe('脱落した夜に「今は一人にしてくれ」と言った人', () => {
+  it('その夜は、話し込む出来事に出ない・まだ始まっていない顔ぶれからも外れる（直後に「はっはっは、愉快だ」と笑い合った）', () => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed: 3 });
+    s.day = 6; s.phase = 'night';
+    for (const x of Object.values(s.actors)) x.house = 'living';
+    const st = todaysPair(s)!;
+    expect(st).toBeTruthy();
+    expect(answerMourn(s, st.a, 'comfort')).toBe('leaveMe');
+    expect(aloneToday(s)).toBe(st.a);
+    const next = todaysPair(s);
+    expect(next?.members ?? [next?.a, next?.b]).not.toContain(st.a);
+    s.day = 7; s.phase = 'night';
+    expect(aloneToday(s)).toBeNull();
+  });
+});
+
+describe('もう館にいない人の話', () => {
+  it('脱落した2人の約束や噂は、引き換えにも、持ちかける話にも出さない（決勝前夜に、何日も前に脱落した2人の約束を持ちかけた）', () => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed: 5 });
+    s.day = 10; s.phase = 'night';
+    const [a, b, c, d] = Object.keys(s.actors).filter((k) => k !== 'hero') as NpcId[];
+    const put = (x: NpcId, y: NpcId) => addInfo(s, { kind: 'deal', text: `${x}と${y}`, truth: true, about: [x, y], source: x, value: 2, tags: [] });
+    const i = put(b, c);
+    learn(s, a, i.id, 'self', 1);
+    expect(infoLive(s, i)).toBe(true);
+    expect(tradeBack(s, a)?.id).toBe(i.id);
+    learn(s, 'hero', i.id, a, 1);
+    expect(rumorsFor(s, d).map((x) => x.id)).toContain(i.id);
+    s.actors[b].alive = false; s.actors[c].alive = false;
+    delete s.actors.hero.knows[i.id];
+    expect(infoLive(s, i)).toBe(false);
+    expect(tradeBack(s, a)).toBeNull();
+    for (let seed = 1; seed <= 40; seed++) {
+      const p = chooseProposal(s, a, 'hero', new Rng({ s: seed }), 'life');
+      expect(p?.infoId).not.toBe(i.id);
+    }
+    // 話しかけての売り買いも同じ決まり（画面の側）
+    const talk = readFileSync('src/ui/talk.ts', 'utf8');
+    expect(talk.match(/infoLive\(s, i\)/g)?.length).toBe(2);
+  });
+  it('決勝の2人だけになったら、「今日は一人でいたい」人を置かない（言った直後に、2人の夕食が始まった）', () => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed: 6 });
+    const ids = Object.keys(s.actors).filter((k) => k !== 'hero') as NpcId[];
+    s.day = 11; s.phase = 'morning';
+    const [a, b, c, ...rest] = ids;
+    for (const id of rest) { s.actors[id].alive = false; s.actors[id].eliminatedDay = 3; }
+    s.actors[b].alive = false; s.actors[b].eliminatedDay = 10;
+    for (const id of [a, c]) { s.actors[id].house = 'living'; s.actors[id].rel[b]!.like = 90; }
+    expect(aloneToday(s)).not.toBeNull();
+    for (const k of Object.keys(s.flags)) if (k.startsWith('mournWho')) delete s.flags[k];
+    s.actors[c].alive = false; s.actors[c].eliminatedDay = 9;
+    expect(aloneToday(s)).toBeNull();
+  });
+  it('先に夕食を済ませた夜は、2人の食卓の場面で、もう一度食べ始めた事にしない', () => {
+    const src = readFileSync('src/app/lateNights.ts', 'utf8');
+    expect(src).toMatch(/fed \? 'seatsAfter' : 'seatsNarr'/);
+    expect(src).toMatch(/fed \? 'tableAfter' : 'tableNarr'/);
+  });
+});
+
+describe('いる場所と文', () => {
+  it('前室での話の知らせは「シャワー室の前」（男女が一緒にシャワー室にいるように読めた）', () => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed: 3 });
+    expect(placeTitle(s, 'shower_vestibule')).toMatch(/の前$/);
+    expect(placeTitle(s, 'toilet_vestibule')).toMatch(/の前$/);
+    expect(placeTitle(s, 'dining')).toBe(roomTitle(s, 'dining'));
+  });
+  it('言い出した人がその場にいない時は「一緒に声をかけた」と言わない（奈落棟のココと一緒に、生活棟で声をかけた）', () => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed: 3 });
+    const [a, b] = Object.keys(s.actors).filter((k) => k !== 'hero') as NpcId[];
+    const line = () => doErrand(s, { kind: 'helped', from: a, target: b, day: s.day }).lines[0].t;
+    s.actors.hero.pos.room = 'dining'; s.actors[b].pos.room = 'dining';
+    s.actors[a].pos.room = 'prison_cells';
+    expect(line()).not.toMatch(/一緒に/);
+    s.actors[a].pos.room = 'dining';
+    expect(line()).toMatch(/一緒に/);
+  });
+});
+
+describe('クラウン・ゲートの公開', () => {
+  it('4人目が入ったら顔を小さくして、人数の数字に重ならない（定員超過の「4 / 3」が顔に隠れた）', () => {
+    expect(readFileSync('src/ui/games/cgreveal.ts', 'utf8')).toMatch(/toggle\('dense', counts\[g\] > 3/);
+    const css = readFileSync('src/ui/games/cgreveal.css', 'utf8');
+    const px = (sel: string, k: string) => Number(css.match(new RegExp(`${sel.replace(/\./g, '\\.')}[^{]*\\{[^}]*${k}: (\\d+)px`))?.[1]);
+    // ノッチのある iPhone で門の中は縦213（高さ720で組んだ時）。8人で2段
+    expect((px('.cgx-slot.dense .cgx-chip .face', 'width') + 30) * 2 + 8).toBeLessThanOrEqual(213);
+  });
+});
+
+describe('奈落棟の一言と時刻', () => {
+  it('奈落棟の空いた寝台の前で「お部屋、もう電気がつかない」と言わない', () => {
+    for (const id of IDS.filter((x) => newGame({ gender: 'm', name: '試験 太郎', seed: 3 }).actors[x])) {
+      const s = newGame({ gender: 'm', name: '試験 太郎', seed: 3 });
+      const gone = (Object.keys(s.actors) as NpcId[]).find((x) => x !== ('hero' as never) && x !== id)!;
+      s.day = 5; s.phase = 'morning';
+      for (const a of Object.values(s.actors)) if (a.id !== 'hero' && a.id !== id) { a.alive = false; a.eliminatedDay = a.id === gone ? 4 : 1; }
+      s.actors.hero.house = s.actors[id].house = 'prison';
+      s.actors[id].rel[gone]!.like = 90;
+      expect(missOf(s)?.text ?? '').not.toMatch(/部屋|食卓|みんな/);
+    }
+  });
+  it('昼の出来事で「今ごろベッドで寝てんだろうな」と言わない（15:27 に言った）', () => {
+    const menu = WING_SCENES.find((x) => x.id === 'wing_menu')!;
+    for (const a of IDS) {
+      const l = wingLines(menu.pre, { key: 'k', scene: menu, a, b: a, c: a } as never);
+      expect(l.map((x) => x.t).join('')).not.toMatch(/寝てん|お風呂|食後の酒|@/);
+    }
+    const night = WING_SCENES.find((x) => x.when === 'night' && x.pre.some((l) => l.t === '@grumble'))!;
+    expect(wingLines(night.pre, { key: 'k', scene: night, a: 'npc_17_allen', b: 'npc_17_allen', c: 'npc_17_allen' } as never).some((l) => /寝てん/.test(l.t))).toBe(true);
+  });
+});
+
+describe('同じ夜の話・場所の食い違い（DAY4 の通し）', () => {
+  it('寝たふりの夜の2人の話は、同じ一言を次の夜に繰り返さない。ほめた後にとがめる締めにしない', () => {
+    const [a, b] = ['npc_25_rex', 'npc_16_yulia'] as CharId[];
+    const facts = [{ key: 'gave', good: true, about: a }, { key: 'protest', good: false, about: b }];
+    const said: string[] = [];
+    const nights = [1, 2, 3, 4].map(() => {
+      const l = wallPlan(facts, a, b, () => 30, said);
+      said.push(...l.map((x) => `${x.who}:${x.key}`));
+      return l;
+    });
+    expect(nights[0].map((x) => x.key)).toEqual(['f.gave', 'agree.plain', 'close.plain']);
+    expect(new Set(said).size).toBe(said.length);
+    expect(nights[1][0].key).toBe('f.protest');
+    expect(nights[3]).toEqual([]);
+  });
+  it('奈落マッチの差が開いていた夜は「ほんの少しの差だった」と言わない', () => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed: 4 });
+    s.today.prisonRanking = ['hero', 'npc_25_rex', 'npc_05_shiraishi'] as CharId[];
+    const at = (rex: number) => { s.today.prisonScores = { hero: 16, npc_25_rex: rex, npc_05_shiraishi: -1 } as never; return closeAbove(s, 'npc_05_shiraishi' as CharId); };
+    expect(at(11)).toBe(false);
+    expect(at(1)).toBe(true);
+    s.today.prisonScores = undefined;
+    expect(closeAbove(s, 'npc_05_shiraishi' as CharId)).toBe(true);
+  });
+  it('「遊戯室で、…」と始まる出来事は、その部屋でだけ起きる（リビングにいるのに遊戯室の話が始まった）', () => {
+    const PLACE: Record<string, string> = { 遊戯室: 'game_room', 談話室: 'talk_room', 書斎: 'study', 食卓: 'dining', リビング: 'dining' };
+    const bad: string[] = [];
+    const walk = (o: unknown, id = ''): void => {
+      if (Array.isArray(o)) { o.forEach((x) => walk(x, id)); return; }
+      if (!o || typeof o !== 'object') return;
+      const x = o as { id?: string; rooms?: string[]; pre?: { s: string; t: string }[] };
+      const me = x.id ?? id;
+      if (x.rooms && x.pre) for (const l of x.pre) {
+        if (l.s !== 'narrator') continue;
+        const at = Object.keys(PLACE).find((k) => new RegExp(`^(夜の)?${k}(で|に)、`).test(l.t));
+        if (at && x.rooms.some((r) => r !== PLACE[at])) bad.push(`${me}: ${l.t.slice(0, 20)}`);
+      }
+      for (const v of Object.values(x)) walk(v, me);
+    };
+    for (const f of [LIFE_JSON, LIFE_1216]) walk(f);
+    expect(bad).toEqual([]);
+  });
+});
+
+// 顔ぶれを抽選する（全体の一覧が書き換わる）ので、このファイルのいちばん最後に置く
+describe('奈落マッチの読み', () => {
+  it('「今夜は○○が一番危ない」と言いに来るのは、1日に1人だけ', () => {
+    let two = 0, one = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const s = newGame({ gender: 'm', name: '試験 太郎', seed, castMode: 'random' });
+      s.day = 4; s.phase = 'house';
+      const ids = Object.keys(s.actors).filter((k) => k !== 'hero') as NpcId[];
+      for (const id of ids) { s.actors[id].house = 'prison'; addFriend(s, 'hero', id, 30); }
+      s.actors.hero.house = 'prison';
+      s.today.mainRanking = [...ids, 'hero'];
+      s.phaseLeft = 200_000;
+      const n = ids.filter((id) => pickTopic(s, id)?.key === 'd:vote').length;
+      if (n > 1) two++;
+      if (n === 1) one++;
+    }
+    expect(two).toBe(0);
+    expect(one).toBeGreaterThan(0);
+  });
+});

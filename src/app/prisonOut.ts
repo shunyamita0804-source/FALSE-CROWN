@@ -9,7 +9,7 @@ import { broadcastAt } from '../core/broadcast';
 import { clockMinutes } from '../core/clock';
 import { aliveNpcs, shortName } from '../core/state';
 import { spreadCheer } from '../core/cheer';
-import { answerConsole, answerMourn, boobyOf, cellReaction, consoler, heroWasClose, joinMemory, lastReaction, memoryCircle, mournerTonight, outToday } from '../core/prisonOut';
+import { answerConsole, answerMourn, boobyOf, cellReaction, closeAbove, consoler, heroWasClose, joinMemory, lastReaction, memoryCircle, mournerTonight, outToday } from '../core/prisonOut';
 import type { CharId, NpcId } from '../data/characters';
 import { t } from '../i18n/i18n';
 import { tn } from '../npc/speech';
@@ -35,7 +35,8 @@ export async function nightOutScenes(): Promise<void> {
     // 5. 敗退者のすぐ上で助かった人
     const b = boobyOf(s, out);
     if (b && b.npc !== 'hero') {
-      await G.ui.playStory([{ speaker: 'narrator', text: t('bco.narr.booby', { name: shortName(s, b.npc) }) }, say(b.npc, b.pact ? 'bco.boobyPact' : 'bco.booby', out, 'sad')]);
+      // 差が開いていた夜は「ほんの少しの差だった」と言わない（組んでいた時の一言は、差に関わらない）
+      if (b.pact || closeAbove(s, out)) await G.ui.playStory([{ speaker: 'narrator', text: t('bco.narr.booby', { name: shortName(s, b.npc) }) }, say(b.npc, b.pact ? 'bco.boobyPact' : 'bco.booby', out, 'sad')]);
     } else if (b && b.npc === 'hero') {
       // 6. 主人公が敗退者のすぐ上だった
       const c = cellReaction(s);

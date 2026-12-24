@@ -177,6 +177,9 @@ export function fact(state: GameState, type: string, actors: CharId[], text: str
 
 // ---------------- 情報 ----------------
 
+/** 話題の人が全員まだ館にいるか。もういない人の約束や噂は、売り買いにも立ち話にも出さない（2026-12-25 通し：決勝前夜に、何日も前に脱落した2人の約束を持ちかけてきた） */
+export const infoLive = (state: GameState, i: Info): boolean => i.about.every((x) => state.actors[x]?.alive !== false);
+
 export function addInfo(state: GameState, info: Omit<Info, 'id' | 'day'> & { id?: string }): Info {
   const id = info.id ?? uid(state, 'info');
   const full: Info = { ...info, id, day: state.day };

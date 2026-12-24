@@ -155,16 +155,18 @@ async function table(s: GameState, npc: NpcId, kind: 'table' | 'seats'): Promise
   const l = lateLines(npc)!, x = shortName(s, npc);
   const again = ateBefore(s, npc);
   // 2人とも食卓に着く（もう夕食を済ませていたら、立ったまま話さず席だけ取る）
-  if (!s.flags[mealKey(s)] && mealState(s, npc) === 'ok') haveMeal(s, [npc], true);
+  // 先に食事をした夜は、もう一度食べ始めた事にしない（2026-12-25 通し：誘って食べた2分後に「決勝前夜の夕食」がまた始まった）
+  const fed = !!s.flags[mealKey(s)];
+  if (!fed && mealState(s, npc) === 'ok') haveMeal(s, [npc], true);
   sitAcross(s, npc);
-  await G.ui.playStory([nar(kind === 'seats' ? 'seatsNarr' : 'tableNarr', { x })]);
+  await G.ui.playStory([nar(kind === 'seats' ? (fed ? 'seatsAfter' : 'seatsNarr') : fed ? 'tableAfter' : 'tableNarr', { x })]);
   if (kind === 'seats') await playSeats(seatOrder(s).map((o) => ({ ...o, name: o.id === 'hero' ? s.hero.name : shortName(s, o.id as NpcId) })));
   await G.ui.playStory(again ? [nar('tableAgain', { x })] : [say(npc, l.table[lateBand(s, npc)])]);
   const asks = tableAsks(s, npc);
   if (!asks.length) { lateDone(s, kind); return; }
   const a = await choose<TableAsk>(t('lnt.tableTitle'), t('lnt.tableText', { x }), asks.map((v) => ({ label: t(`lnt.table.${v}`), value: v })), { cancel: asks[asks.length - 1] });
   const game = worstGame(s, npc);
-  await G.ui.playStory([say(npc, l.table[a].replace('{game}', game ? engineOf(game).name : ''), a === 'hard' ? 'think' : 'smile'), nar(kind === 'seats' ? 'seatsEnd' : 'tableEnd', { x })]);
+  await G.ui.playStory([say(npc, l.table[a].replace('{game}', game ? engineOf(game).name : ''), a === 'hard' ? 'think' : 'smile'), nar(kind === 'seats' ? 'seatsEnd' : fed ? 'tableStay' : 'tableEnd', { x })]);
   answerTable(s, npc, a, kind);
 }
 

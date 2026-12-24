@@ -324,6 +324,8 @@ export function visitFit(owner: NpcId, topic: VisitTopic): boolean {
   return best === topic || score[topic] >= 14;
 }
 export type VisitGreet = 'low' | 'mid' | 'high' | 'seenLow' | 'seenHigh' | 'deep';
+/** その夜、その人の方から「部屋で話さないか」と誘い、主人公が応じたか（app/game.ts の askHeroIn が付ける） */
+export const askedInKey = (s: GameState, id: CharId): string => `askedIn:${s.day}:${id}`;
 /** その夜、もう部屋着の姿を見たか（同じ部屋に居合わせた・話した。app/nightCircle.ts の tick が付ける） */
 export const sawNightKey = (s: GameState, id: CharId): string => `sawNight:${s.day}:${id}`;
 export function markSawNight(s: GameState): void {
@@ -347,7 +349,8 @@ export function visitGreet(s: GameState, owner: NpcId): string[] {
   if (!P) return [byStyle(s, CIRCLE.visit.greet, owner)];
   const tier = visitTier(s, owner);
   const seen = !!s.flags[sawNightKey(s, owner)];
-  const first = seen ? (tier === 'high' ? P.seenHigh : P.seenLow) : P[tier];
+  // 自分から誘った人は、待っていた言い方で迎える（誘っておいて「部屋まで、何ですか」と言っていた。2026-12-25）
+  const first = s.flags[askedInKey(s, owner)] ? (tier === 'high' ? P.high : P.mid) : seen ? (tier === 'high' ? P.seenHigh : P.seenLow) : P[tier];
   return friendOf(s, owner) >= FRIEND.tier.close && P.deep ? [first, P.deep] : [first];
 }
 /** 打ち解けた段（友好度 50〜）なら、返事と別れの言葉も親しい言い方に */

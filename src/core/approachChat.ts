@@ -11,12 +11,14 @@
  * - 話題は data/approach_talk.json（元は tools/approach_talk/ の台本）。日ごとに変わる話題（直近の競技・明日の予想・去った人・
  *   ほかの人の話・主人公の成績・主人公が当事者の噂）と、仲の段階で開く身の上の話・館の暮らしの話を、天井が来ないよう横に並べる。
  */
+import { aloneToday } from './aftermath';
 import DATA from '../data/approach_talk.json';
 import HIDDEN_JSON from '../data/npc_hidden.json';
 import { NPC_BY_ID, fillNames, twinOf, type CharId, type NpcId } from '../data/characters';
 import { CLOCK, clockMinutes } from './clock';
 import { FRIEND, friendOf, isTrueAlly } from './friendship';
 import { hallWaiting } from './hallwait';
+import { sleptLiving } from './lastNight';
 import { lifeOf } from './life';
 import { lastMain, recapImpression } from './matchTalk';
 import { Rng } from './rng';
@@ -143,7 +145,7 @@ export function chatTime(s: GameState): boolean {
  * 回数・間・同時に 1 人まで・話題があるか まで見る（主人公が歩いているかは、着いた時に見る）
  */
 export function chatWants(s: GameState, npc: NpcId, anyRoom = false): boolean {
-  if (!chatTime(s)) return false;
+  if (!chatTime(s) || aloneToday(s) === npc) return false; // 一人で過ごしている人は、おしゃべりに来ない
   const a = s.actors[npc];
   const hero = s.actors.hero;
   if (!a?.alive || (a.house === 'prison') !== (hero.house === 'prison')) return false;
@@ -234,7 +236,7 @@ export interface Topic {
    * like＝like/wary（話題の相手への気持ち）、late＝true で DAY4 以降・false で DAY3 まで、minDay＝この日から、
    * house＝館の棟をもう見た後、meal＝今の棟でもう食事をした後、pm＝今日の奈落マッチがまだ（書き方は tools/approach_talk/build.py）
    */
-  when?: { time?: string; wing?: string; res?: string; hero?: string; like?: string; late?: boolean; minDay?: number; with?: string; house?: boolean; meal?: boolean; pm?: boolean };
+  when?: { time?: string; wing?: string; res?: string; hero?: string; like?: string; late?: boolean; minDay?: number; with?: string; house?: boolean; meal?: boolean; pm?: boolean; /** 前の夜、話す人も主人公も生活棟にいた時だけ */ slept?: boolean };
   lines: LineT[]; replies: Reply[];
 }
 interface NpcData { topics: Topic[]; flavor?: Record<string, LineT> }
@@ -339,6 +341,7 @@ export function pickTopic(s: GameState, npc: NpcId, dry = false): ChatPick | nul
     if (w.wing && w.wing !== wing) return false;
     if (w.late !== undefined && w.late !== s.day >= 4) return false;
     if (w.minDay && s.day < w.minDay) return false;
+    if (w.slept && !(sleptLiving(s, npc) && sleptLiving(s, 'hero'))) return false;
     if (w.with && !s.actors[w.with as CharId]?.alive) return false;
     // 双子がそばにいる話は、2 人が同じ棟にいる間だけ
     if (w.with && twinOf(npc) === w.with && twinGap(s)) return false;
@@ -348,7 +351,8 @@ export function pickTopic(s: GameState, npc: NpcId, dry = false): ChatPick | nul
 
   // 初対面の「組もう」の声かけ（アレン・ユリア）は 2026-12-17 本人の決定で外した。組むのはインサイトの中で、ほかの人と同じ形だけ
   // 0') 奈落マッチの票読み（マレーネ。2026-12-09 本人 M2）：クラウン・マッチの後〜奈落マッチの前に、今夜いちばん危ない人を読む。外れることもある
-  if (prisonAhead(s) && fresh('d:vote')) {
+  // 1日に1人だけ（奈落棟の3人が順に「今夜は○○が一番危ない。自分も人の事は言えない」と言いに来た。12-25 の通し）
+  if (prisonAhead(s) && fresh('d:vote') && !m.daily.some((k) => k.startsWith('d:vote:') && k.endsWith(`:${s.day}`))) {
     const tp = ofKind('vote')[0];
     const pool = aliveIds(s).filter((x) => x !== 'hero' && x !== npc && s.actors[x].house === 'prison');
     if (tp && pool.length >= 2) {

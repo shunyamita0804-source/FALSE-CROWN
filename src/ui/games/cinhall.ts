@@ -2188,10 +2188,10 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     // 来る人のお礼はこの出来事の中で言う（話しかけた時のひとことと重ねない）
     if (p) thanksDue.delete(p.npc);
   };
-  /** 返しの選択（相手の台詞を上に出し、返す言葉の下に「乗る・流す・探る」などの小さな札） */
-  const restChoose = <T extends string>(npc: NpcId, line: string, opts: { v: T; key: string; kind: string }[]): Promise<T> =>
-    choose<T>(t('cin.rest.c.title', { name: nm(npc) }), h('div', { class: 'small' }, t('cin.rest.c.quote', { text: line })),
-      opts.map((o, i) => ({ label: t(o.key), value: o.v, hint: t(`cin.rest.c.kind.${o.kind}`), kind: i === 0 ? ('primary' as const) : undefined })), { pauses: false });
+  /** 返しの選択（相手の台詞を上に出し、返す言葉の下に「乗る・流す・探る」などの小さな札）。選ばないうちに休憩が終わったら null（返事をしないまま別れる。関係は動かない） */
+  const restChoose = <T extends string>(npc: NpcId, line: string, opts: { v: T; key: string; kind: string }[]): Promise<T | null> =>
+    choose<T | null>(t('cin.rest.c.title', { name: nm(npc) }), h('div', { class: 'small' }, t('cin.rest.c.quote', { text: line })),
+      opts.map((o, i) => ({ label: t(o.key), value: o.v, hint: t(`cin.rest.c.kind.${o.kind}`), kind: i === 0 ? ('primary' as const) : undefined })), { pauses: false, expire: null });
   const restEvent = async (npc: NpcId, api: HallTalkApi) => {
     const p = restNow();
     if (!p || p.npc !== npc) return;
@@ -2206,6 +2206,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         const line = tn('cin.thx.lie', npc, { text, lane: laneName(ex.help.lane) });
         api.say(line, 'wary');
         const r = await restChoose<HeroLieReply>(npc, line, [{ v: 'sorry', key: 'cin.rest.c.hlie.sorry', kind: 'sorry' }, { v: 'deny', key: 'cin.rest.c.hlie.deny', kind: 'deny' }, { v: 'bold', key: 'cin.rest.c.hlie.bold', kind: 'bold' }]);
+        if (r === null) return;
         const o = heroLieOutcome(npc, r);
         applyRest(s, npc, o);
         api.say(tn(REST_KEYS.heroLie(r), npc, { text }), o.good ? 'normal' : 'wary');
@@ -2216,6 +2217,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         const line = tn(REST_KEYS.ex.theyLied, npc, { text });
         api.say(line, 'normal');
         const r = await restChoose<TheyLieReply>(npc, line, [{ v: 'blame', key: 'cin.rest.c.lied.blame', kind: 'blame' }, { v: 'forgive', key: 'cin.rest.c.lied.forgive', kind: 'forgive' }, { v: 'probe', key: 'cin.rest.c.lied.probe', kind: 'probe' }]);
+        if (r === null) return;
         const o = theyLieOutcome(npc, r);
         applyRest(s, npc, o);
         api.say(tn(REST_KEYS.theyLie(r), npc, { text }), o.good ? 'normal' : 'wary');
@@ -2229,6 +2231,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const line = tn(REST_KEYS.open(tp), npc, { text: p.text ?? '', name: p.who ? nm(p.who) : '' });
     api.say(line, tp === 'worry' || tp === 'trust' ? 'think' : 'normal');
     const r = await restChoose<RestReply>(npc, line, (['join', 'pass', 'probe'] as RestReply[]).map((v) => ({ v, key: `cin.rest.c.${tp}.${v}`, kind: v })));
+    if (r === null) return;
     const o = replyOutcome(s, p, r);
     applyRest(s, npc, o);
     rest.used.set(npc, [...(rest.used.get(npc) ?? []), tp]);

@@ -289,6 +289,9 @@ export function applyCinSocial(game: GameState, s: CinState): void {
   for (const [npc, { k, h }] of remarks) game.flags[`cinRemark:${npc}`] = `${game.day}|${k}|${h?.at ?? ''}|${h?.thing ?? ''}`;
 }
 
+/** その日の順位だけを言う一言（中身が誰でも同じになる） */
+const RESULT_TALK: RemarkKind[] = ['mateWin', 'mateLose', 'mateMid', 'rivalWin'];
+
 /** 主人公と話した時の、インサイトの話題（一度だけ。その日のうちだけ）。出したら済みにする */
 export function takeCinRemark(game: GameState, npc: NpcId): { text: string; mood: string; kind: RemarkKind; replies: CinReply[] } | null {
   const v = game.flags[`cinRemark:${npc}`];
@@ -297,6 +300,12 @@ export function takeCinRemark(game: GameState, npc: NpcId): { text: string; mood
   if (Number(day) < game.day - CIN_SOCIAL.window) return null;
   game.flags[`cinRemarkDone:${npc}`] = true;
   const kind = k as RemarkKind;
+  // チームの成績だけの話は、最初に話した1人だけ（アレンとダニーが続けて「インサイトは散々だったな」。12-25 通し）
+  if (RESULT_TALK.includes(kind)) {
+    const said = `cinSaid:${day}:${kind}`;
+    if (game.flags[said]) return null;
+    game.flags[said] = true;
+  }
   // 助け合った話をこの一言でした人は、一緒に残れた分の友好度もここで
   if (OWN_TALK.includes(kind)) payMate(game, npc);
   return { text: tn(`cin.rm.${k}`, npc, { name: shortName(game, 'hero'), ...placeVars(where, thing) }), mood: MOOD[kind] ?? 'normal', kind, replies: REPLIES[kind] ?? [] };

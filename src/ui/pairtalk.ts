@@ -39,6 +39,8 @@ export interface PairCtx {
 
 let pair: PairCtx | null = null;
 export const currentPair = (): PairCtx | null => pair;
+/** 誰かと「2人で話す」の途中か（自室へ歩いている間・話している間） */
+export const pairing = (): boolean => !!pair && pair.state === G.state;
 export const pairWith = (npc: NpcId): boolean => pair?.npc === npc;
 
 /** 奈落棟の「会話用の一角」：房の外の歩ける床で、ほかの人からいちばん離れたマス（主人公から行けるもの） */

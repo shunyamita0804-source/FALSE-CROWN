@@ -4,7 +4,7 @@
  * 0.38*生存 + 0.22*将来優位 + 0.13*メダル + 0.12*関係 + 0.10*個人目標 + 0.05*探索 - 0.22*危険 - 0.10*時間
  * で評価し、人格ごとの重みを掛ける。プレイヤーも他の NPC と同じ「相手候補」の 1 人として扱う。
  */
-import { passOnOk, rippleMeet } from '../core/ripple';
+import { hardToday, passOnOk, rippleMeet } from '../core/ripple';
 import { asleep } from '../core/morning';
 import { hiddenInCubicle, isCubicleRoom, isWashRoom, showerRoomFor, tickToilets, toiletRoomFor, washFull } from '../world/toilet';
 import { homeOf, isCell, isPrivateRoom, ownerOfRoom } from '../world/rooms';
@@ -15,14 +15,14 @@ import { WATCH_SPOTS, watchLine } from '../core/broadcast';
 import { watchCheerLine } from '../core/cheer';
 import { t } from '../i18n/i18n';
 import { Rng } from '../core/rng';
-import { activeDeals, addInfo, adjustRel, aliveIds, aliveNpcs, allied, pledged, fact, learn, nameOf, rel, rngOf, noTeam } from '../core/state';
+import { activeDeals, addInfo, adjustRel, aliveIds, aliveNpcs, allied, pledged, fact, infoLive, learn, nameOf, rel, rngOf, noTeam } from '../core/state';
 import type { Actor, GameState, Info } from '../core/types';
 import { activeClue } from '../story/clues';
 import { canEnter, passFn } from '../world/access';
 import { isRetired } from '../world/maps';
 import { ROOMS, inspectsOf } from '../world/maps';
 import { nearestFree, roomRoute } from '../world/path';
-import { noteApproach, wantsApproach } from '../core/aftermath';
+import { aloneToday, noteApproach, wantsApproach } from '../core/aftermath';
 import { talkWants } from '../core/talkEvents';
 import { HANGOUT_ODDS, LIVING_HANGOUT_ROOMS, PASS_THROUGH_ROOMS, PRISON_SPOTS, hangoutOf, watchHabit } from '../data/hangouts';
 import { remarkPair } from './pairRemarks';
@@ -675,6 +675,8 @@ function settleSeat(state: GameState, a: Actor): boolean {
  * 緩い約束だけを持ちかける（本人の決定 2026-11-28：支払いや具体的な条件の付いた協力は、競技のルール説明の後）。
  */
 export function chooseProposal(state: GameState, a: NpcId, b: CharId, rng: Rng, mode: 'life' | 'match' = 'life'): Proposal | null {
+  // 責めた相手に言い返された日・親しい人の脱落で一人で過ごす日は、主人公に組む話を持ちかけない
+  if (mode === 'life' && b === 'hero' && (hardToday(state, a) || aloneToday(state) === a)) return null;
   const def = NPC_BY_ID[a];
   const per = def.personality;
   const r = rel(state, a, b);
@@ -701,8 +703,8 @@ export function chooseProposal(state: GameState, a: NpcId, b: CharId, rng: Rng, 
   const mine = Object.keys(state.actors[a].knows)
     .map((k) => state.infos[k])
     .filter((i): i is Info => !!i && i.source !== 'public' && !state.actors[b].knows[i.id] && !i.about.includes(b) && passOnOk(state, a, i.id)
-      // もう館にいない人との同盟は、情報にならない（2026-12-24）
-      && (!i.tags?.includes('alliance') || i.about.every((x) => state.actors[x]?.alive)));
+      // もう館にいない人の話は、情報にならない（2026-12-24 は同盟だけ、2026-12-25 に全部の話へ）
+      && infoLive(state, i));
   if (mine.length) {
     const info = mine.sort((x, y) => y.value - x.value)[0];
     const price = Math.max(0, Math.min(PROFILES[a].basePrices.SELL_INFO, info.value) - (r.trust >= 70 ? 1 : 0) - (r.debt >= 40 ? 1 : 0));
@@ -739,7 +741,7 @@ function gossip(state: GameState, a: NpcId, b: CharId, rng: Rng): void {
   const r = rel(state, a, b);
   // 知っている裏切りや噂を共有（好感・信頼がある相手に）
   if (r.like + r.trust > 45) {
-    const known = Object.keys(A.knows).map((k) => state.infos[k]).filter((i): i is Info => !!i && (i.kind === 'betrayal' || i.kind === 'deal' || i.kind === 'rumor') && !state.actors[b].knows[i.id] && !i.about.includes(b) && passOnOk(state, a, i.id));
+    const known = Object.keys(A.knows).map((k) => state.infos[k]).filter((i): i is Info => !!i && (i.kind === 'betrayal' || i.kind === 'deal' || i.kind === 'rumor') && !state.actors[b].knows[i.id] && !i.about.includes(b) && infoLive(state, i) && passOnOk(state, a, i.id));
     if (known.length) {
       const info = known[0];
       const conf = Math.min(0.8, (20 + 0.6 * rel(state, b, a).trust - 0.3 * rel(state, b, a).wary) / 100) * Math.min(1, (A.knows[info.id]?.conf ?? 0.5) * 0.75 + 0.25);

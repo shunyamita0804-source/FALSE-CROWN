@@ -29,18 +29,22 @@ import { playReaction } from '../app/aftermath';
 import { playTalkEvent } from '../app/talkEvents';
 import { playApproachChat, playChatTopic } from '../app/approachChat';
 import { playSpontaneousShare } from '../app/pieceShare';
+import { aloneToday } from '../core/aftermath';
+import { hardToday } from '../core/ripple';
 import { playRipple } from '../app/ripple';
 import { askLover, playLoverReaction } from '../app/lover';
 import { canAskLover, loverTold } from '../core/lover';
 import { lineText } from '../i18n/data';
+import { sellUnsure } from '../core/sellUnsure';
 import { askShare, shareAgainLine, shareLines, sharePesterText } from '../core/pieceShare';
+import { noteTalkedWith } from '../core/sceneHold';
 import { aboutHero, heroSighting, noteTalkClosed, pickTopic } from '../core/approachChat';
 import { jobFirstLine } from '../core/heroJob';
 import { followScene } from '../app/lifeScenes';
 import { conditionOf } from '../core/lifeScenes';
 import { Sound, type BgmId } from '../audio/audio';
 import { buildCtx, engineOf } from '../core/runner';
-import { activeDeals, adjustRel, allied, pledged, aliveIds, learn, log, markTell, nameOf, rel, rngOf, shortName, noTeam, transfer } from '../core/state';
+import { activeDeals, adjustRel, allied, pledged, aliveIds, infoLive, learn, log, markTell, nameOf, rel, rngOf, shortName, noTeam, transfer } from '../core/state';
 import type { Deal, GameState, Info, MatchSlot, PlanTerm } from '../core/types';
 import { NPC_BY_ID, PROFILES, fillNames, twinOf, type CharId, type NpcId } from '../data/characters';
 import { CONFIG, FINAL_DAY } from '../data/config';
@@ -63,7 +67,7 @@ import { ROOMS } from '../world/maps';
 import { bgClueToTell, syncClues } from '../story/backgames';
 import { bust, day12, fieldArt, icon, setBust, stepButton } from './art';
 import { button, choose, clear, closeLayer, closeX, confirmDialog, h, openLayer, panel, talkCmdRow, toast, type Layer } from './dom';
-import { pieces } from './screens';
+import { pieces, storyTail } from './screens';
 import { jobText, storyText } from '../i18n/data';
 import { gateLine, isProto, popularity, testTalk } from '../core/day1proto';
 import { knownAlliances } from '../core/relationview';
@@ -181,12 +185,14 @@ export async function talkTo(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       const reacted = !first && await playReaction(npc);
       // 情報の波紋が戻ってくる（その話、○○から聞いたよ／私にだけって言ってたよね／自分の話が回っていた／乗り換えの言い訳。app/ripple.ts）
       const rippled = !first && !reacted && await playRipple(npc);
+      const hard = hardToday(G.state!, npc);
+      if (hard) opts = { ...opts, event: undefined };
       // 恋人の噂を聞いた人の冷やかし・嫉妬（app/lover.ts）
       const teased = !first && !reacted && !rippled && await playLoverReaction(npc);
       // 断った困りごとを、後で気にかける（断った日と翌日に 1 回）
       if (!first && await followScene(npc)) return;
       // 会話イベント：頼まれごとの場面か、その日の持ちかけ（app/talkEvents.ts）。流した後はいつもの会話へ
-      const evented = !after && await playTalkEvent(npc);
+      const evented = !after && !hard && aloneToday(G.state!) !== npc && await playTalkEvent(npc);
       // 話題を持って話しかけてきた（ちょっといい？）：その話だけして終わる。会話の画面は開かない（core/approachChat.ts）。話題が無ければいつもの会話へ
       // 仲の良い人・同盟の仲間が、手持ちの少ない主人公に自分からメダルを渡しに来た（2026-12-06、app/pieceShare.ts）
       if (opts.event?.chat && !after && !reacted && !rippled && !teased && !evented && await playSpontaneousShare(npc)) return;
@@ -358,6 +364,8 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     const beatQ: Beat[] = [];
     let beatGen = 0;
     let beatRun: Promise<void> | null = null;
+    /** 「会話を終える」を押した後（別れ際の一言〜まとめの間）。コマンドの並びは戻さない */
+    let leaving = false;
     /** 押すまで待つ（▼ の印）。声が続きの文に入った時は押さなくても進む（'voice'）。別の台詞に替わった・会話が閉じた時は false */
     const waitBeatTap = (gen: number) => new Promise<boolean | 'voice'>((res) => {
       const mark = h('span', { class: 'dlg-tapnext', 'aria-hidden': 'true' }, '▼');
@@ -387,11 +395,11 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       if (beatRun) return beatRun;
       if (!beatQ.length) return Promise.resolve();
       menu.classList.add('beat-wait');
+      const gen = beatGen;
       beatRun = (async () => {
         // 会話を開いた時の組み立て（呼びかけの文の差し込みなど）が済むまで待つ
         await Promise.resolve();
-        while (beatQ.length && !closed) {
-          const gen = beatGen;
+        while (beatQ.length && !closed && gen === beatGen) {
           const by = (text.textContent ?? '').trim() ? await waitBeatTap(gen) : 'voice';
           if (!by) break;
           if (closed || gen !== beatGen) break;
@@ -399,9 +407,12 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
           if (by === true) jumpVoiceTo(beatQ[0].text);
           showBeat(beatQ.shift()!);
         }
+        // 別の台詞に替わっていたら、並びと残りの文は新しい台詞のもの。ここで触ると、新しい台詞の 2 文目が消え、
+        // 別れ際の一言の下にコマンドの並びが戻っていた（2026-12-25 通し）
+        if (gen !== beatGen) return;
         beatQ.length = 0;
-        menu.classList.remove('beat-wait');
         beatRun = null;
+        if (!leaving) menu.classList.remove('beat-wait');
       })();
       return beatRun;
     };
@@ -410,6 +421,8 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       if (!beatQ.length && !beatRun) return;
       beatQ.length = 0;
       beatGen++;
+      beatRun = null;
+      if (!leaving) menu.classList.remove('beat-wait');
     };
     /** 1 つの文字列の中の改行ごとに、別の台詞に分ける */
     // 1 行に収まらない台詞は文の区切りで分け、押すたびに次の文へ（2026-12-19 本人「2行出てるの嫌です。全セリフ」）。
@@ -423,10 +436,13 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     /** 最初の一言のあとに続く一言：押してから次の台詞として出す。地の文（括弧）は薄く斜めに出す（2026-12-10 本人「誰が言ってるの？」） */
     const addBeat = (beats: Beat[]): Promise<void> => {
       for (const b of beats) if (b.text.trim()) beatQ.push(b);
-      return pumpBeats();
+      // 会話を終えると押した後は、途中だった話題の続き（相手からの質問など）を始めない
+      return pumpBeats().then(() => (leaving && !closed ? new Promise<void>(() => {}) : undefined));
     };
     /** その人の口から出る文の呼び方（さん・ちゃん・くん）をそろえる。お知らせの文（t の文）には使わない（npc/lineCtx.ts） */
     const own = (str: string): string => (getLang() === 'ja' ? fixCalls(npc, heroHonor(npc, str, sourceOf(str))) : str);
+    /** かぎかっこの中に入れる文：中のかぎかっこは二重にする（「…『星が続く』。」） */
+    const nested = (str: string): string => str.replace(/「/g, '『').replace(/」/g, '』');
     /** 台詞を出す。改行で区切った 2 文目からは、押してから次の台詞として出す */
     const raw = (str: string, expr = 'normal'): Promise<void> => {
       stopVoice();
@@ -480,6 +496,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       A.bubble = undefined;
       // 話し終えたら、次に誰かが話しかけてくるまで一息おく（core/approachChat.ts）
       noteTalkClosed(s);
+      noteTalkedWith(npc, s.simTime);
       announceUnlocks(floats() ? npc : undefined);
       G.save();
       resolve();
@@ -551,7 +568,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       secretBgm();
       const r = rel(s, npc, 'hero');
       if (r.hostility >= 50 || r.trust < 20) return line('trust_low');
-      const list = Object.keys(A.knows).map((k) => s.infos[k]).filter((i): i is Info => !!i && i.source !== 'public' && !hero.knows[i.id] && i.value >= 1 && !i.about.includes(npc) && !i.about.includes('hero'));
+      const list = Object.keys(A.knows).map((k) => s.infos[k]).filter((i): i is Info => !!i && i.source !== 'public' && !hero.knows[i.id] && i.value >= 1 && !i.about.includes(npc) && !i.about.includes('hero') && infoLive(s, i));
       if (!list.length) return line('noInfo');
       const priced = list.slice(0, 5).map((i) => ({ i, price: Math.max(0, Math.min(PROFILES[npc].basePrices.SELL_INFO, i.value) - (r.trust >= 70 ? 1 : 0) - (r.debt >= 40 ? 1 : 0)) }));
       line('info_offer', { x: String(priced[0].price) });
@@ -561,13 +578,13 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       if (!d) return line('reject_price');
       if (pick.price) Sound.se('coins');
       const conf = A.knows[pick.i.id]?.conf ?? 0.5;
-      raw(`${conf < 0.7 ? say(s, npc, 'info_uncertain', { name: me }) + '\n' : ''}「${own(inOwnWords(s, npc, pick.i))}」`, 'think');
+      raw(`${conf < 0.7 ? sellUnsure(npc, say(s, npc, 'info_uncertain', { name: me })) + '\n' : ''}「${nested(own(inOwnWords(s, npc, pick.i)))}」`, 'think');
       refreshInfo();
     };
 
     const sellInfo = async () => {
       secretBgm();
-      const list = Object.keys(hero.knows).map((k) => s.infos[k]).filter((i): i is Info => !!i && i.source !== 'public' && !A.knows[i.id] && i.kind !== 'result' && !i.about.includes(npc) && !aboutHero(i));
+      const list = Object.keys(hero.knows).map((k) => s.infos[k]).filter((i): i is Info => !!i && i.source !== 'public' && !A.knows[i.id] && i.kind !== 'result' && !i.about.includes(npc) && !aboutHero(i) && infoLive(s, i));
       if (!list.length) return raw(t('talk.nothingToSell'));
       const pick = await choose(t('talk.sellTitle'), t('talk.sellText'), [...list.slice(0, 6).map((i) => ({ label: i.text.length > 34 ? i.text.slice(0, 34) + '…' : i.text, value: i })), { label: t('common.cancel'), value: null }], { cancel: null, pauses: false });
       if (!pick) return;
@@ -608,12 +625,15 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       // 話題（core/approachChat.ts）：相手から来る雑談と同じ話題の中から、1 日 1 人 1 つまで、相手が話を広げる（2026-12-05 本人「会話のボリュームを」）
       const tk = `chatTopic:${s.day}:${npc}`;
       const tp = !inMatch && !strat && !s.flags[tk] ? pickTopic(s, npc) : null;
-      line('smalltalk');
+      // 一人で過ごす人は、世間話を広げない（「一人でいたい」の後に、笑って競技の話や質問をしていた。12-25 の通し）
+      if (alone) { hush(); return; }
       if (tp) {
         s.flags[tk] = true;
-        await playChatTopic(npc, false, tp);
+        // 話し終えたら、最後の文を枠に残す（前は関係のない世間話の一言が、話題の前と後に 2 回見えた。12-25 の通し）
+        const last = await playChatTopic(npc, false, tp);
         if (closed) return;
-      }
+        if (last) { dropBeats(); text.textContent = splitLines(last).at(-1) ?? last; }
+      } else line('smalltalk');
       // 雑談の中身は、友好度と尊敬で少し変わる（打ち解けた一言・腕を認める一言。低い時は素っ気ない）。話題を話した時は足さない
       const fv = tp ? 50 : friendOf(s, npc), rv = tp ? 30 : respectOf(s, npc);
       const tone = fv >= 70 ? 'warm' : fv < 25 ? 'cool' : null;
@@ -1185,6 +1205,9 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
 
     // ---- 作戦時間（ルール説明の後）と、M01 の休憩の会話（競技用コマンド。試作） ----
     const strat = !inMatch ? G.strategy : null;
+    /** 親しい人の脱落の翌日で、今日は一人で過ごしている人（core/aftermath.ts）。明るいあいさつも世間話もしない */
+    const alone = !inMatch && !strat && aloneToday(s) === npc;
+    const hush = () => void raw(t('talk.alone', { name: shortName(s, npc) }), 'sad');
     const v2 = !!strat || (!!inMatch && !!talkRule(inMatch.id).breakTalk);
     const mslot = inMatch ?? strat?.slot ?? null;
     const stCtx = () => s.strategy ?? newStrategy(s, mslot?.id ?? '');
@@ -1513,15 +1536,22 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     let crShown: Promise<void> | null = null;
     /** 初めての 1 対 1 で出した職業の一言（相手からの呼びかけの声に字幕をそろえる時、下に残す） */
     let jobShown: { text: string; e: string } | null = null;
-    if (pairMode() && !opts.event?.proposal) {
+    // 出来事・反応の続きで開いた会話：その人が最後に言った文を枠に残す（話している途中の相手に「さっきぶり！」とあいさつしていた。12-25 の通し）
+    const tail = (opts.spoke || opts.afterEvent) && !inMatch && !strat ? storyTail.get(npc) : undefined;
+    const carried = tail && Math.abs(s.simTime - tail.at) < 1500 ? tail : null;
+    if (carried) {
+      text.textContent = splitLines(carried.text).at(-1) ?? carried.text;
+      setBust(portrait, npc, carried.expr ?? 'normal');
+    } else if (pairMode() && !opts.event?.proposal) {
       // 2 人で向かい合った最初の一言。出来事の後なら、それを受けた一言（core/afterline.ts）。「2 人で話した」分の友好度は、話し終えた時に付く
       const af = !opts.spoke && !opts.afterEvent ? takeAfter(s, npc) : null;
       if (af) sayAfter(af);
+      else if (alone) hush();
       else {
         // 最初の一言は順に回す。仲良しは束が 2 文しか無いので、同じ日の 2 回目・4 回目…は再会のあいさつをはさむ（2026-12-24）
         const ok = `ptOpen:${s.day}:${npc}`, n = Number(s.flags[ok] ?? 0);
         s.flags[ok] = n + 1;
-        const wary = r0.wary > 60 || r0.hostility > 40;
+        const wary = r0.wary > 60 || r0.hostility > 40 || hardToday(s, npc);
         if (!(n % 2 === 1 && !wary && closeSay('again'))) {
           const open = tn('pt.open', npc, { _pick: s.day + (isClose(s, npc) ? Math.floor(n / 2) : n) });
           void raw(open, greetFace(npc));
@@ -1534,10 +1564,11 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       // 出来事の後の最初の一言：あいさつの代わりに 1 文だけ。あとは普通に戻る（2026-12-23 本人。core/afterline.ts）
       const af = !hg && !inMatch && !strat && !opts.spoke && !opts.afterEvent && !opts.event?.proposal ? takeAfter(s, npc) : null;
       if (af) sayAfter(af);
+      else if (alone && !opts.event) hush();
       else if (hg) { void raw(own(hg.text), hg.expr ?? 'normal'); openVoice(hg.text, hg.expr, true, false); }
       else {
         // 朝、その日に初めて話しかけた時は朝のあいさつ（core/morning.ts）
-        const wary = r0.wary > 60 || r0.hostility > 40;
+        const wary = r0.wary > 60 || r0.hostility > 40 || hardToday(s, npc);
         // 試合の感想・いま起きている事から始める（2026-12-24 本人。core/matchTalk.ts）。警戒している相手・ほかの話が控えている人は、いつものあいさつ
         const im = wary || cr || inMatch || strat || opts.event || opts.spoke || opts.afterEvent || wantsCheerTalk(npc) || wantsMournTalk(npc) ? null : takeImpression(s, npc);
         // 仲良し段（友好度 40〜）は、あいさつの言い方が変わる（本人の決定 2026-12-03）。朝のあいさつより先
@@ -1545,7 +1576,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         const gm = !opts.event && !inMatch && !wary && !closeLine(s, npc, slot) && greetLineSrc(s, npc);
         // 初めて 1 対 1 で話した時：主人公の職業を踏まえた一言（core/heroJob.ts。競技中は短い版）
         // 競技の会場では出さない：話せる時間なのに「今は競技中だ、後で」と全員が言っていた（2026-12-24 通しの点検）。館で初めて話した時に出る
-        const jf = opts.afterEvent || inMatch ? null : jobFirstLine(s, npc, false);
+        const jf = opts.afterEvent || inMatch || hardToday(s, npc) ? null : jobFirstLine(s, npc, false);
         if (jf) {
           jobShown = jf;
           raw(own(jf.text), jf.e);
@@ -1599,7 +1630,6 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     // 会話を終えるのは、コマンドの並びではなく丸い ×（2026-12-03 本人「閉じるもわざわざコマンドにいれるから文字文字して見える」）。
     // 置き場所はコマンドの並びのすぐ右（同日「コマンドの近くに置かないとわかんないよ」。右上は上の帯と重なっていた）。
     // 読み上げ名は「会話を終える」「2人の会話を終える」のまま
-    let leaving = false;
     const leave = async () => {
       // 別れ際の一言の途中でもう一度押したら、まとめを出さずに閉じる
       if (leaving) { close(); return; }

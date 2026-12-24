@@ -4,6 +4,7 @@
  * - 主人公が生活棟にいる時は、同じ時間帯に裏で起きる（友好度は動かない）。
  * - 翌日の集合で、対抗心の強い奈落棟の人が生活棟の人（主人公）を見かけると、頭の上に一言。
  */
+import { noteSceneEnd, sceneBreath } from '../core/sceneHold';
 import { G } from './game';
 import { assemble, castReady, release } from './stage';
 import type { NpcId } from '../data/characters';
@@ -17,6 +18,7 @@ import { cellAtTile } from '../world/cells';
 import { aliveNpcs } from '../core/state';
 import { rivalBubble, wingOf } from '../core/wing';
 import { resolveWing, wingLines, wingPending } from '../core/wingEvents';
+import { pairing } from '../ui/pairtalk';
 
 /** 共同牢に入ってから出来事が始まるまで（ms、ゲーム内の時間） */
 const DELAY = 2500;
@@ -38,7 +40,7 @@ export function wingTick(): void {
     return;
   }
   // 房（自分の個室・ほかの房）の中では始めない。共同の床（食卓・通路）に出てから（12-06 本人「個室にいるのにこのイベントが」）
-  if (hero.pos.room !== 'prison_cells' || G.heroBusy || cellAtTile(hero.pos.room, hero.pos.x, hero.pos.y)) { armed = null; return; }
+  if (hero.pos.room !== 'prison_cells' || G.heroBusy || sceneBreath(s) || pairing() || cellAtTile(hero.pos.room, hero.pos.x, hero.pos.y)) { armed = null; return; }
   if (!armed || armed.key !== st.key) { armed = { key: st.key, at: s.simTime }; return; }
   if (s.simTime - armed.at < DELAY) return;
   // 出る 3 人が共同牢にいるか、見えない所から呼べるまで待つ（水回りの個室にこもっている人を話させない。2026-12-18）
@@ -82,6 +84,7 @@ async function play(): Promise<void> {
     release(s, cast);
     busy = false;
     G.heroBusy = false;
+    noteSceneEnd(s);
   }
 }
 

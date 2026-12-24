@@ -23,13 +23,13 @@ import { heroHonestNpc, rivalDay } from './rival';
 import { DATING, clashFor, dateAskFor, datingDaily, datingStore, endDating, isDevoted, startDating } from './dating';
 import { addInfo, adjustRel, aliveNpcs, allied, learn, matchAhead, noTeam, pledged, rel, shortName, transfer, markTell } from './state';
 import { LIFE, canGift, giveItem, lifeFriend, lifeOf, tasteOf } from './life';
-import { makePledge } from './aftermath';
+import { aloneToday, makePledge } from './aftermath';
 import { allianceOf, alliances } from './bonds';
 import { heroWing, pairTime, scenesOf, wingNpcs } from './lifeScenes';
 import { birthdayPlanToday, birthdayReplan } from './birthday';
 import type { GameState } from './types';
 import { ARROW } from './arrowNight';
-import { clockMinutes } from './clock';
+import { CLOCK, clockMinutes } from './clock';
 import { callS } from '../npc/lineCtx';
 
 /** 調整値（仮の値） */
@@ -194,9 +194,9 @@ export function fillTalk(s: GameState, text: string, p: Partial<TalkPlan> & { sp
 // ---------------- 順位とメダル ----------------
 
 /** 直近のクラウン・マッチの順位（今日の結果、無ければ前の日）。生きている人だけ */
+const rawRanking = (s: GameState): CharId[] => (s.today.mainRanking?.length ? s.today.mainRanking : [...s.history].reverse().find((h) => h.mainRanking.length)?.mainRanking ?? []);
 export function latestRanking(s: GameState): CharId[] {
-  const r = s.today.mainRanking?.length ? s.today.mainRanking : [...s.history].reverse().find((h) => h.mainRanking.length)?.mainRanking ?? [];
-  return r.filter((id) => s.actors[id]?.alive);
+  return rawRanking(s).filter((id) => s.actors[id]?.alive);
 }
 export const rankOf = (s: GameState, id: CharId): number => { const i = latestRanking(s).indexOf(id); return i < 0 ? 99 : i; };
 
@@ -410,6 +410,7 @@ export function talkWants(s: GameState, npc: NpcId): boolean {
   const n = nightTalk(s);
   if (n && !n.done && n.npc === npc && aloneWith(s, npc)) return true;
   const p = todaysTalk(s);
+  if (aloneToday(s) === npc) return false;
   return !!p && !p.done && p.npc === npc && !!p.id && !tooLateToAsk(s, p) && pairTime(s) && sameWing(s, npc, 'hero');
 }
 
@@ -436,7 +437,9 @@ export function specialFor(s: GameState): TalkPlan | undefined {
     const saved = new Set((h.rescueDay?.uses ?? []).filter((u) => u.holder === 'hero').map((u) => u.target));
     if (h.rescue?.holder === 'hero' && h.rescue.target) saved.add(h.rescue.target);
     const medal = !!h.rescueDay?.order.includes('hero') || h.rescue?.holder === 'hero';
-    const back = here.filter((x) => h.prisonRanking.includes(x) && !saved.has(x) && !done(`spec_prisonBack:${x}:${s.day}`)
+    // 決勝前夜のように、奈落マッチの後の夜にもう話した人は「戻ってきました」と言い直さない（2026-12-25）
+    const metLastNight = (x: NpcId) => { const at = s.flags[`heroTalk:${s.day - 1}:${x}`]; return typeof at === 'number' && at >= CLOCK.prison; };
+    const back = here.filter((x) => h.prisonRanking.includes(x) && !metLastNight(x) && !saved.has(x) && !done(`spec_prisonBack:${x}:${s.day}`)
       && (friendOf(s, x) >= TALK.prisonBackFriend || rel(s, x, 'hero').like >= TALK.prisonBackFriend))
       .sort((a, b) => friendOf(s, b) - friendOf(s, a) || a.localeCompare(b));
     if (back[0]) { T.done.push(`spec_prisonBack:${back[0]}:${s.day}`); return { day: s.day, id: 'spec_prisonBack', npc: back[0], medal }; }
@@ -457,7 +460,8 @@ export function specialFor(s: GameState): TalkPlan | undefined {
   if (n >= 4) {
     const bottom = (x: CharId) => rk.indexOf(x) >= n - 2;
     // 主人公が最下位：手を差し伸べる人（温かい人、または組みやすい相手と見る策士）
-    if (rk[n - 1] === 'hero') {
+    // 「最下位、きついよな」は、本当に最下位だった時だけ（最下位の人が脱落した翌朝、6 人中 5 位の主人公に言っていた。12-25 の通し）
+    if (rawRanking(s).at(-1) === 'hero') {
       const helper = here.filter((x) => !done(`spec_heroLow:${x}`) && !bottom(x) && friendOf(s, x) >= TALK.heroLowFriend && !pledged(s, x, 'hero')
         && ((hid(x)?.warmth ?? 5) >= 6 || (hid(x)?.scheming ?? 5) >= 7))
         .sort((a, b) => friendOf(s, b) - friendOf(s, a) || a.localeCompare(b))[0];
@@ -1174,7 +1178,8 @@ export function doErrand(s: GameState, e: Errand): TalkResult {
       lifeFriend(s, e.target, 3, key);
       break;
     case 'helped':
-      narr('helpedNarr'); tsay('helped', e.target, 'smile');
+      // 言い出した人が、いま別の部屋や奈落棟にいたら、「一緒に」とは言わない（奈落棟のココと一緒に、生活棟で声をかけていた。12-25 通し）
+      narr(s.actors[e.from].pos.room === s.actors.hero.pos.room ? 'helpedNarr' : 'helpedAloneNarr'); tsay('helped', e.target, 'smile');
       lifeFriend(s, e.target, 3, key);
       break;
     case 'repay': {

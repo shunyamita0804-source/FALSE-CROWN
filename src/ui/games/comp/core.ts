@@ -1,5 +1,6 @@
 import { t as tt } from '../../../i18n/i18n';
 import { assetUrl } from '../../../assets/registry';
+import { swapFace } from '../../loading';
 import { splitSentences } from '../../../core/sentences';
 import * as RL from '../../../matches/comp_rule';
 import { readMs } from './facts';
@@ -196,7 +197,7 @@ export function initCore(): void {
     const d = $('#dlg');
     d.className = p ? '' : 'sys';
     if (p) {
-      $('#face').src = U.pic(p, ex);
+      swapFace($('#face'), U.pic(p, ex), p.who);
       $('#nm').textContent = p.name;
     }
     $('#tx').textContent = text;

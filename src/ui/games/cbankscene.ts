@@ -13,6 +13,7 @@ import type { CbankLedger, CbankRec } from '../../matches/cbank';
 import { t } from '../../i18n/i18n';
 import { h } from '../dom';
 import { faceUrl, portraitUrl } from '../art';
+import { swapFace } from '../loading';
 
 export const CBK_W = 844, CBK_H = 390;
 
@@ -275,7 +276,7 @@ export function createCbkScene(env: CbkEnv) {
     await read(900 + text.length * 84); show(mono, false);
   }
   /** アップの絵（部屋をぼかした暗い背景） */
-  const face = (id: CharId, ex: string, left = false) => { cut.className = `cbk-cut${left ? ' l' : ''}`; cutsay.classList.toggle('l', left); cut.style.setProperty('--bg', `url("${assetUrl(ROOM[S.room].bg)}")`); cutImg.src = portraitUrl(id, ex); show(cut, true); cut.style.animation = 'none'; void cut.offsetWidth; cut.style.animation = ''; };
+  const face = (id: CharId, ex: string, left = false) => { cut.className = `cbk-cut${left ? ' l' : ''}`; cutsay.classList.toggle('l', left); cut.style.setProperty('--bg', `url("${assetUrl(ROOM[S.room].bg)}")`); swapFace(cutImg, portraitUrl(id, ex), id); show(cut, true); cut.style.animation = 'none'; void cut.offsetWidth; cut.style.animation = ''; };
   /** アップの台詞。中継では押すまで残す（自分の番は時間を計っているので、長さに合わせて進む） */
   const faceSay = async (text: string) => { say(''); cutsay.textContent = text; show(cutsay, true); await wait(950 + text.length * 84); };
   const faceHold = async (text: string) => { say(''); cutsay.textContent = text; show(cutsay, true); await read(950 + text.length * 84); };

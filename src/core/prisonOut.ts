@@ -15,6 +15,7 @@
  */
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { addFriend, addRespect, friendOf } from './friendship';
+import { noteAloneNight } from './aftermath';
 import { sameAlliance } from './bonds';
 import { heroCheer, npcFavorite, seenCheers, dislikes } from './cheer';
 import { adjustRel, aliveNpcs, allied, rel } from './state';
@@ -34,6 +35,8 @@ export const OUT = {
   consoleMid: 30,
   /** 6. 同じ牢の人の反応（友好度） */
   savedMin: 50,
+  /** 5. 「ほんの少しの差だった」と言える点の差（1位の点の何割までか） */
+  closeRate: 0.2,
   nextMax: 25,
 } as const;
 
@@ -104,10 +107,11 @@ export function mournerTonight(s: GameState, out: CharId, skip: CharId | null): 
 export function answerMourn(s: GameState, npc: NpcId, pick: 'comfort' | 'leave'): 'comforted' | 'leaveMe' | 'alone' {
   // そっとしておく：一人で整理したい人（自立志向が強い）には、それが一番ありがたい
   if (pick === 'leave') {
+    noteAloneNight(s, npc);
     if ((NPC_BY_ID[npc]?.personality.independence ?? 50) >= 65) addFriend(s, 'hero', npc, 2, `talk:mournOut${s.day}`);
     return 'alone';
   }
-  if (friendOf(s, npc) < OUT.comfortMin) { adjustRel(s, npc, 'hero', { wary: 2 }); return 'leaveMe'; }
+  if (friendOf(s, npc) < OUT.comfortMin) { adjustRel(s, npc, 'hero', { wary: 2 }); noteAloneNight(s, npc); return 'leaveMe'; }
   addFriend(s, 'hero', npc, 4, `talk:mournOut${s.day}`);
   adjustRel(s, npc, 'hero', { like: 3, trust: 1 });
   return 'comforted';
@@ -131,6 +135,14 @@ export function joinMemory(s: GameState, circle: NpcId[]): void {
 // ---------------- 5・6. 奈落棟 ----------------
 
 /** 奈落棟の夜：敗退者のすぐ上で助かった人。組んでいたか */
+/** 1つ上との点の差が小さかったか（見ていたのは順位だけで、差が開いた夜にも「ほんの少しの差だった」と言えた。12-25 通し）。点の記録が無い古いセーブは、小さかった事にする */
+export function closeAbove(s: GameState, out: CharId): boolean {
+  const r = s.today.prisonRanking ?? [];
+  const sc = s.today.prisonScores ?? {};
+  const [up, low, top] = [sc[r[r.indexOf(out) - 1]], sc[out], sc[r[0]]];
+  if (up === undefined || low === undefined || top === undefined) return true;
+  return up - low <= Math.max(1, Math.abs(top) * OUT.closeRate);
+}
 export function boobyOf(s: GameState, out: CharId): { npc: CharId; pact: boolean } | null {
   const r = s.today.prisonRanking ?? [];
   if (s.actors.hero.house !== 'prison' || r.length < 2 || r[r.length - 1] !== out) return null;

@@ -696,7 +696,10 @@ const { newPhoneContext, offscreen, untappable } = require('./iphone.cjs');
       s = await snap(); if (s.ls.phase !== 'done' || !s.ls.hero.alive) throw Error('LAST: hero should reach the end alive ' + JSON.stringify(s.ls));
       if (s.top !== 'lsNight' || s.pos.room !== 'ls_bed') throw Error('LAST: the last night was cut ' + JSON.stringify(s));
       const n0 = nightTaps; for (let k = 0; k < 30 && (await snap()).top === 'lsNight'; k++) await scene('lsNight');
-      console.log('last night lines read', nightTaps - n0); if (nightTaps === n0) throw Error('LAST: no line was read on the last night');
+      console.log('last night lines read', nightTaps - n0); // 最後の夜は「明日はもっと寒いのか」の独り言を出さない（この夜を越えれば終わり）。弱っている人・2人で寝る人がいない夜は、言う事が無いので静かなまま進む
+      const quiet = await page.evaluate(() => { const m = window.__fc.G.state.match.state, g = m.teams[m.p.hero.team], mates = g.ids.filter((id) => id !== 'hero' && m.p[id].alive); return mates.every((id) => Math.min(m.p[id].g.w, m.p[id].g.f, m.p[id].g.t, m.p[id].g.r) >= 25) && !(g.lastNight?.beds ?? []).some((x) => x.people.length >= 2); });
+      if (nightTaps === n0 && !quiet) throw Error('LAST: no line was read on the last night');
+      for (let k = 0; k < 6 && (await snap()).top === 'lsWall'; k++) await scene('lsWall');
       await page.waitForFunction(() => window.__scenes.lsGain || window.__scenes.lsFinale, null, { timeout: 15000 });
     }
     for (let k = 0; k < 40; k++) { const top = (await snap()).top; if (!(await scene(top))) { if (k > 2) break; await page.waitForTimeout(400); } }
