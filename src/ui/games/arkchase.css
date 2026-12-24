@@ -114,7 +114,7 @@
 .arkc-truth-col span.down {opacity:.55;}
 .arkc-log {max-height:172px;overflow-y:auto;text-align:left;font-size:18px;line-height:28px;background:rgba(0,0,0,.25);border-radius:10px;padding:6px 12px;margin:6px 0;display:grid;grid-template-columns:1fr 1fr;column-gap:14px;}
 .arkc-log > b {grid-column:1 / 3;}
-.arkc-log-row small {display:inline-block;min-width:26px;color:#aab;}
+.arkc-log-row small {display:inline-block;min-width:26px;text-indent:0;color:#aab;}
 .arkc-log-row.save {color:#a9d8ff;}
 .arkc-role-tag {display:flex;align-items:center;justify-content:space-between;width:132px;box-sizing:border-box;padding:2px 8px;border-radius:6px;background:rgba(0,0,0,.35);font-size:18px;color:#e8edf6;}
 .arkc-role-tag b {color:var(--role);}
@@ -203,7 +203,8 @@ html.arkc-field .arkc-progress {margin-right:150px;}
 .arkc-countdown.tick b {animation:arkc-tick .5s ease-out;}
 @keyframes arkc-tick {from {transform:scale(1.35);} to {transform:scale(1);}}
 /* 結果の「記録」は、画面の縮みでは 7px ほどになり読めなかった（2026-12-21 通しの確認、844×390）。ほかの結果の文に近い大きさに */
-.arkc-final .arkc-log {max-height:172px;overflow-y:auto;text-align:left;font-size:18px;line-height:28px;background:rgba(0,0,0,.25);border-radius:10px;padding:6px 12px;margin:6px 0;display:grid;grid-template-columns:1fr 1fr;column-gap:14px;}
+.arkc-log-row {padding-left:30px;text-indent:-30px;}
+.arkc-final .arkc-log {max-height:152px;overflow-y:auto;text-align:left;font-size:18px;line-height:28px;background:rgba(0,0,0,.25);border-radius:10px;padding:6px 12px;margin:6px 0;display:grid;grid-template-columns:1fr 1fr;column-gap:14px;}
 .arkc-log > b {grid-column:1 / 3;}
 
 /* 説明：7 つの部屋の仕掛け・操作の絵つきの要点。枠に入らないと全体が縮むので、狭い枠（932×430 のノッチあり）の幅 860 で組む */

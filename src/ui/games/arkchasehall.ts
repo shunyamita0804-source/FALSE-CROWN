@@ -573,14 +573,21 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
 
   // ---------------------------------------------------------------- 左上：自分の役職と、間隔の残り
   const statusEl = h("div", { class: "arkc-status" });
-  const matesEl = h("div", { class: "ark-field-mate" });
-  const roleHud = h("aside", { class: "ark-field-role arkc-role" }, arkcRoleCard(hero().role, true), statusEl, matesEl);
+  const matesEl = h("div", { class: "ark-field-mate", hidden: true });
+  let roleShown = hero().role, roleCard = arkcRoleCard(roleShown, true);
+  const roleHud = h("aside", { class: "ark-field-role arkc-role" }, roleCard, statusEl, matesEl);
   const roleLayer = openLayer(roleHud, { name: "arkFieldRole", modal: false, pausesClock: false });
   let statusKey = "";
   const syncStatus = () => {
     const p = hero();
     roleHud.hidden = s.phase !== "explore" || ghost();
     if (roleHud.hidden) return;
+    // 第 2 ゲームで役職を引き直したら、札も替える（2026-12-24：前のゲームの役職の札が残っていた）
+    if (p.role !== roleShown) {
+      const next = arkcRoleCard((roleShown = p.role), true);
+      roleCard.replaceWith(next);
+      roleCard = next;
+    }
     const lines: string[] = [];
     // 感染・ロック・ワクチンの待ち時間は右下の丸いボタンで見せる（本人 12-13）
     if ((p.shieldUntil ?? 0) > s.t) lines.push(`ワクチンが効いている ${sec(p.shieldUntil! - s.t)}秒`);
@@ -596,6 +603,7 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     statusKey = key;
     statusEl.replaceChildren(...lines.map((l) => h("span", null, l)));
     matesEl.replaceChildren(...mates.map((id) => h("span", { class: arkcP(s, id).alive ? "" : "down" }, face(id), ui.name(id))));
+    matesEl.hidden = !mates.length;
   };
 
   // ---------------------------------------------------------------- 右下：丸い行動ボタン

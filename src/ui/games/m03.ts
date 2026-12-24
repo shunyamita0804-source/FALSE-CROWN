@@ -14,6 +14,7 @@ import { button, choose as chooseDialog, confirmDialog, h, type Child } from '..
 import { composeCard } from '../talkcard';
 import { LinkBoard } from '../linkboard';
 import type { MatchUi } from '../matchui';
+import { rankNo } from './memcommon';
 import { draftScreen } from './pairdraft';
 import { abyssStand } from './abyssscene';
 
@@ -97,7 +98,7 @@ function standings(v: M03View, ui: MatchUi, limit = 12): HTMLElement {
   const order = [...v.players].sort((a, b) => v.totals[b] - v.totals[a]);
   const me = v.self as CharId;
   return h('div', { class: 'm01-rank' }, order.slice(0, limit).map((p, i) => h('div', { class: `m01-rankrow${p === me ? ' me' : ''}${p === v.partner ? ' mate' : ''}` },
-    h('span', { class: 'no' }, String(i + 1)), face(p), h('span', { class: 'nm' }, ui.name(p)), h('b', null, String(v.totals[p])))));
+    h('span', { class: 'no' }, rankNo(order, (q) => v.totals[q], i)), face(p), h('span', { class: 'nm' }, ui.name(p)), h('b', null, String(v.totals[p])))));
 }
 
 /** 完成した問題の数を、4 つの印で示す */
@@ -230,14 +231,17 @@ export function renderM03(v: M03View, ui: MatchUi): { main: Child; side: Child }
     if (v.aidUsed || hero.pieces < AID_COST || !transfer(ui.state, 'hero', 'host', AID_COST, 'M03 補助')) return;
     Sound.se('coins');
     ui.submit({ t: 'aid', puzzle: L.cur ?? 0 } satisfies M03Move);
-  }, { small: true, disabled: v.aidUsed || hero.pieces < AID_COST || boards[cur].complete, title: t('m03.aidOnce') });
+  }, { small: true, disabled: v.aidUsed || hero.pieces < AID_COST || boards[cur].complete, title: t('m03.aidOnce'), cls: 'm03-aid' });
   const solved = boards.filter((b) => b.complete).length;
+  // 自分と相手の進み具合は 1 つの箱に並べる（箱を分けると、横画面の高さでは順位が 2 人分しか見えなかった）
   const side = [
-    h('div', { class: 'box' }, h('h4', null, t('m03.partner')), v.partner ? L.mate : h('div', { class: 'dim small' }, t('m03.noPartner')),
-      v.partner ? h('div', { class: 'small dim', style: 'margin-top:4px' }, t('m03.pairNote', { n: PAIR_NEED, b: PAIR_BONUS })) : null,
-      h('div', { class: 'small', style: 'margin-top:4px' }, v.clue ? h('span', { class: 'gold' }, t('m03.clueGot', { q: v.clue.puzzle + 1 })) : v.partner ? h('span', { class: 'dim' }, t('m03.clueNone')) : null)),
-    // 補助の細かい説明は、押した時の確認の窓にある。ここに書くと順位の欄が見出しだけになる
-    h('div', { class: 'box' }, h('h4', null, t('m03.mine')), h('div', { class: 'row', style: 'gap:8px;align-items:center;margin-bottom:8px' }, pips(solved), h('b', null, `${solved * POINTS}`)), v.aidUsed ? h('div', { class: 'small dim' }, t('m01.hintUsed')) : aidBtn),
+    h('div', { class: 'box m03-side' },
+      h('div', { class: 'm03-mate' }, face(me), h('span', { class: 'nm' }, ui.name(me)), pips(solved), h('b', null, String(solved * POINTS))),
+      v.partner ? L.mate : h('div', { class: 'dim small' }, t('m03.noPartner')),
+      v.partner ? h('div', { class: 'small dim' }, t('m03.pairNote', { n: PAIR_NEED, b: PAIR_BONUS })) : null,
+      v.partner ? h('div', { class: `small ${v.clue ? 'gold' : 'dim'}` }, v.clue ? t('m03.clueGot', { q: v.clue.puzzle + 1 }) : t('m03.clueNone')) : null,
+      // 補助の細かい説明は、押した時の確認の窓にある。ここに書くと順位の欄が見出しだけになる
+      v.aidUsed ? h('div', { class: 'small dim' }, t('m01.hintUsed')) : aidBtn),
     h('div', { class: 'box scroll grow' }, h('h4', null, t('m01.rank')), standings(v, ui, 4)),
   ];
   return { main: [h('div', { class: 'm03-play' }, tabs, boards[cur].el)], side };

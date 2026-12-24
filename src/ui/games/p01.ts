@@ -1,11 +1,13 @@
 /** P01 数字の鎖の画面。盤面を中央に大きく置き、合計と目標値を数字で大きく見せる。 */
-import type { CharId, NpcId } from '../../data/characters';
+import { Sound } from '../../audio/audio';
+import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
-import { Q_MS, type P01Answer, type P01Move, type P01View } from '../../matches/p01';
+import { pointsOf, Q_MS, type P01Answer, type P01Move, type P01View } from '../../matches/p01';
 import { face } from '../art';
 import { ChainBoard } from '../chainboard';
 import { button, h, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
+import { atBottom, rankNo, talkRow } from './memcommon';
 import { abyssStand } from './abyssscene';
 
 interface Local { board?: ChainBoard }
@@ -18,8 +20,8 @@ function ans(a: P01Answer | undefined): Child {
 function table(v: P01View, ui: MatchUi): HTMLElement {
   const me = v.self as CharId;
   const order = [...v.players].sort((a, b) => v.totals[b] - v.totals[a]);
-  return h('div', { class: 'p01-table' }, order.map((p, i) => h('div', { class: `p01-row${p === me ? ' me' : ''}${i === order.length - 1 ? ' last' : ''}` },
-    h('span', { class: 'no' }, String(i + 1)), face(p), h('span', { class: 'nm' }, ui.name(p)), v.last ? ans(v.last.answers[p]) : null, h('b', { class: 'tot' }, String(v.totals[p])))));
+  return h('div', { class: 'p01-table' }, order.map((p, i) => h('div', { class: `p01-row${p === me ? ' me' : ''}${atBottom(order, (q) => v.totals[q], i) ? ' last' : ''}` },
+    h('span', { class: 'no' }, rankNo(order, (q) => v.totals[q], i)), face(p), h('span', { class: 'nm' }, ui.name(p)), v.last ? ans(v.last.answers[p]) : null, h('b', { class: 'tot' }, String(v.totals[p])))));
 }
 
 export function renderP01(v: P01View, ui: MatchUi): { main: Child; side: Child } {
@@ -30,15 +32,20 @@ export function renderP01(v: P01View, ui: MatchUi): { main: Child; side: Child }
   if (v.phase !== 'solve' || v.self === 'spectator' || v.submitted) {
     const main = h('div', { class: 'p01-break' },
       h('div', { class: 'm01-big' }, v.phase === 'done' ? t('p01.finished') : t('p01.breakTitle', { n: v.round + 1 })),
-      v.phase === 'break' && v.self !== 'spectator' ? h('div', { class: 'row', style: 'gap:8px;justify-content:center;flex-wrap:wrap' }, v.players.filter((p) => p !== me).map((p) => button([face(p), ui.name(p)], () => ui.talk(p as NpcId), { small: true }))) : null,
+      v.phase === 'break' && v.self !== 'spectator' ? talkRow(v.players, me, ui) : null,
       v.phase === 'break' && v.self !== 'spectator' && !v.ready[me] ? button(t('p01.next', { n: v.round + 2 }), () => ui.submit({ t: 'ready' } satisfies P01Move), { kind: 'primary', autofocus: true }) : null);
     return { main, side };
   }
   if (!L.board) {
     const board = new ChainBoard(v.board, v.target, {
       onSubmit: (path) => {
+        // 得た点を盤の横に一瞬見せてから次の問題へ（同じ盤のまま目標だけ替わるので、合っていたのかが分からなかった）
+        const move = { t: 'chain', path, ms: Math.min(Q_MS, ui.elapsed()) } satisfies P01Move;
         board.lock();
-        ui.submit({ t: 'chain', path, ms: Math.min(Q_MS, ui.elapsed()) } satisfies P01Move);
+        board.showGain(pointsOf(path.length, move.ms));
+        Sound.se('result');
+        ui.timeoutMove = () => move;
+        setTimeout(() => { if (ui.local === L) ui.submit(move); }, 650);
       },
     });
     L.board = board;

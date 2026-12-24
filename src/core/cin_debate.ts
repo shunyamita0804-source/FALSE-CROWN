@@ -98,7 +98,9 @@ export function planDebate(s: GameState, S: CinState, members: CharId[], asker: 
   for (const m of order) {
     const st = stanceOf(s, m, target, c, seed);
     stances[m] = st;
-    if (st === 'angry') { heat += 14; lines.push({ who: m, key: vk('cin.deb.pile', 3, `${seed}:${m}`), vars: v }); }
+    // その人の案にもう賛成している人は、「〇〇の案には乗れない」と言わない（賛成した直後に言っていた）
+    const backs = S.teams.some((x) => x.cands.some((y) => !y.out && y.by === target && y.support[m] !== undefined));
+    if (st === 'angry') { heat += 14; if (!backs) lines.push({ who: m, key: vk('cin.deb.pile', 3, `${seed}:${m}`), vars: v }); }
     else if (st === 'defend') { heat -= 12; lines.push({ who: m, key: vk('cin.deb.defend', 3, `${seed}:${m}`), vars: v }); }
     else if (st === 'rule') { heat -= 4; lines.push({ who: m, key: vk('cin.deb.rule', 2, `${seed}:${m}`), vars: v }); }
   }

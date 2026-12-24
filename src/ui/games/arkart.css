@@ -40,7 +40,7 @@ html.ark-field-controls .hall-quick .ark-infect-primary {right:170px;border-colo
 .ark-infect-primary:before {content:"";width:48px;height:48px;background:url('/assets/ui/ark/ark_ic_contact.png') center/contain no-repeat;}
 
 .ark-field-role {position:absolute;left:20px;top:145px;width:110px;pointer-events:none;}
-.ark-field-role[hidden] {display:none;}
+.ark-field-role[hidden],.ark-field-mate[hidden] {display:none;}
 .ark-field-mate {font-size:14px;background:#351722;border-radius:8px;padding:4px;}
 .ark-field-mate .face {width:28px;height:28px;}
 .ark-field-role.layer {inset:145px auto auto calc(20px + var(--safe-left,0px));}

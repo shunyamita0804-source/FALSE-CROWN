@@ -55,6 +55,11 @@ export class ChainBoard {
     this.draw();
   }
 
+  /** 確定した時に、得た点を確定ボタンの所に出す */
+  showGain(n: number): void {
+    this.ctlEl.replaceChildren(h('b', { class: 'cb-gain' }, `+${n}`));
+  }
+
   lock(): void {
     this.locked = true;
     this.dragging = false;

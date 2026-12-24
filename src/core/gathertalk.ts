@@ -35,7 +35,7 @@ export function lastResult(state: GameState, who: CharId): 'good' | 'bad' | null
 }
 
 /** その人の今の気分（性格と関係と前の結果から。同じ日・同じ集合なら同じ答え） */
-export function gatherMood(state: GameState, g: GatherState, npc: NpcId): GatherMood {
+export function gatherMood(state: GameState, g: Pick<GatherState, 'kind' | 'talked'>, npc: NpcId): GatherMood {
   if (g.talked.includes(npc)) return 'again';
   const r = rel(state, npc, 'hero');
   if (r.hostility >= 40 || r.wary >= 65) return 'wary';
@@ -69,6 +69,18 @@ export function gatherLine(state: GameState, npc: NpcId, mood: GatherMood, heroN
   const lines = atVenue ?? tr?.[npc]?.[mood] ?? tr?.default?.[mood] ?? T[npc]?.[mood] ?? T.default[mood] ?? T.default.again ?? [''];
   const i = hashString(`${state.seed}:${state.day}:${npc}:${mood}:line`) % lines.length;
   return heroAlt(lines[i]).replace(/\{name\}/g, heroName);
+}
+
+/**
+ * 競技の会場で、その日はじめて話しかけた時の一言（ゲートの第 1 ラウンド。2026-12-24）。
+ * ふだんのあいさつ（「どうも。」「お、こんにちは！」）だけだった。遅刻や集合の話（joke）、これから始まる物を待つ話（confident）、
+ * ルールを知る前の約束の話（pledge）は、説明の後には合わないので使わない。警戒している人はふだんの警戒のあいさつのまま（null）
+ */
+export function firstVenueWord(state: GameState, npc: NpcId, heroName: string): { text: string; expr: string } | null {
+  const m = gatherMood(state, { kind: 'main', talked: [] }, npc);
+  if (m === 'wary') return null;
+  const mood: GatherMood = m === 'joke' || m === 'confident' || m === 'pledge' ? 'observe' : m;
+  return { text: gatherLine(state, npc, mood, heroName, true), expr: MOOD_EXPR[mood] };
 }
 
 /** 気分に合う表情（立ち絵の差分名） */

@@ -112,6 +112,18 @@ describe("ARK 新（追いかけっこ）", () => {
     expect(Object.keys(s.marks ?? {}).length).toBe(0);
     expect(s.players.filter((id) => arkcP(s, id).role === "killer").length).toBe(2);
   });
+  it("陣営の勝ちの点は、白が勝てば白に55点・黒が勝てば黒に25点。負けた陣営には入らない", () => {
+    const seen = new Set<string>();
+    for (const seed of [11, 12, 13, 14, 15, 16])
+      for (const g of run(seed).past!) {
+        seen.add(g.winner);
+        for (const [id, r] of Object.entries(g.roles)) {
+          const won = arkcBlack(r!.role) === (g.winner === "black");
+          expect(g.points[id as CharId]!.victory).toBe(won ? (g.winner === "white" ? 55 : 25) : 0);
+        }
+      }
+    expect([...seen].sort()).toEqual(["black", "white"]);
+  });
   it("2ゲームの途中でセーブしても、読み込み直した続きは同じ結果", () => {
     const a = ARKC.init(ids(11), Rng.from(31));
     arkcSimulate(a, true);

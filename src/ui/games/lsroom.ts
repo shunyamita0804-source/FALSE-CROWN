@@ -493,7 +493,8 @@ export function lsRooms(host: LsRoomHost) {
     rack: ['box', 'can', 'cushion', 'paper', 'bag'],
     locker: ['cloth', 'helmet', 'toolbox', 'boots', 'bag'],
     closet: ['futon', 'pillow', 'box', 'cloth', 'paper'],
-    slocker: ['sweater', 'hanger', 'boots', 'helmet', 'bag'],
+    // 上の3つは洋服掛けの棒に下がる物、下の2つは床に置く物（長靴が棒に下がっていた）
+    slocker: ['sweater', 'hanger', 'cloth', 'boots', 'helmet'],
     cloth: ['sheet', 'cloth', 'sweater', 'pillow', 'box'],
     case: ['sweater', 'sheet', 'hanger', 'cloth', 'paper'],
     crate: ['paper', 'box', 'can', 'cushion', 'bag'],

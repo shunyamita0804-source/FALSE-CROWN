@@ -12,6 +12,7 @@ import { rngOf } from '../../core/state';
 import { face } from '../art';
 import { button, choose, h, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
+import { atBottom, rankNo } from './memcommon';
 import { composeCard } from '../talkcard';
 import { abyssStand } from './abyssscene';
 
@@ -120,8 +121,8 @@ function boardAt(v: P05View, n: number) {
 
 function table(v: P05View, ui: MatchUi, scores: Record<string, number>): HTMLElement {
   const order = [...v.players].sort((a, b) => scores[b] - scores[a]);
-  return h('div', { class: 'p01-table' }, order.map((p, i) => h('div', { class: `p01-row${p === v.self ? ' me' : ''}${i === order.length - 1 ? ' last' : ''}` },
-    h('span', { class: 'no' }, String(i + 1)), face(p), h('span', { class: 'nm' }, ui.name(p)),
+  return h('div', { class: 'p01-table' }, order.map((p, i) => h('div', { class: `p01-row${p === v.self ? ' me' : ''}${atBottom(order, (q) => scores[q], i) ? ' last' : ''}` },
+    h('span', { class: 'no' }, rankNo(order, (q) => scores[q], i)), face(p), h('span', { class: 'nm' }, ui.name(p)),
     h('span', { class: 'p01-ans' }, `${v.hits[p]}${t('eng.listSep')}${v.busts[p]}`), h('b', { class: 'tot' }, String(scores[p])))));
 }
 

@@ -42,10 +42,11 @@ export async function openDesk(d: DeskHooks, have: () => number): Promise<void> 
   for (;;) {
     // 1 試合の合計の上限は無い（2026-12-15 18:42 本人）。買えるかは手持ちと品ごとの回数だけ
     const items = d.items();
+    // 代金の要らない用件（くじ）だけの時は、メダルの説明を出さない
+    const free = items.length > 0 && items.every((x) => x.free);
     const head = h('div', { class: 'desk-head' }, managerFace(), d.hello ? h('div', null, h('div', null, d.hello())) : h('div', null,
-      h('div', null, t('desk.hello')),
-      h('div', { class: 'dim small' }, t('desk.have', { n: have() })),
-      h('div', { class: 'dim small' }, t('desk.note'))));
+      h('div', null, t(free ? 'desk.helloFree' : 'desk.hello')),
+      ...(free ? [] : [h('div', { class: 'dim small' }, t('desk.have', { n: have() })), h('div', { class: 'dim small' }, t('desk.note'))])));
     const pick = await choose<string | null>(t('desk.title'), head, [
       ...items.map((it) => ({ label: it.free ? it.label : t('desk.itemLabel', { label: it.label, n: it.cost }), value: it.id as string | null, kind: 'primary' as const, disabled: !!it.disabled, hint: it.disabled ?? it.detail })),
       { label: t('desk.bye'), value: null },

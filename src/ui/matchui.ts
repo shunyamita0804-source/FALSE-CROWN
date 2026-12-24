@@ -18,7 +18,7 @@ import type { MatchEngine } from '../matches/types';
 import { chooseProposal, type BrainEvent } from '../npc/brain';
 import { commit, evaluate, type Proposal } from '../npc/negotiation';
 import { emblem, face, fxPop, icon } from './art';
-import { alertDialog, append, button, clear, clockPaused, closeLayer, confirmDialog, fitMinWidth, fmtTime, h, openLayer, toast, type Child, type Layer } from './dom';
+import { alertDialog, append, button, cancelLayers, clear, clockPaused, closeLayer, confirmDialog, fitMinWidth, fmtTime, h, openLayer, toast, type Child, type Layer } from './dom';
 import { reviewVoiced } from './tutorial';
 import { renderM01 } from './games/m01';
 import { renderM02 } from './games/m02';
@@ -112,6 +112,8 @@ export interface MatchUi {
   inbox: BrainEvent[];
   /** 時間切れの時に提出する手（盤面を操作する競技で、その時点の配置を出すために使う） */
   timeoutMove?: () => unknown;
+  /** 読むだけの画面（組み決めの結果など）を出している間：段の残り時間を進めない。描き直すたびに消える */
+  reading?: boolean;
   /** 会場の時間を使うか（新しいクラウン・マッチ。練習卓では使わない） */
   hallMode: boolean;
   /** 会場の時間：会場を歩き終えた NPC を準備完了にする */
@@ -381,6 +383,7 @@ export function playMatch(slot: MatchSlot): Promise<void> {
       const done = engine.done(slot.state);
       const st = engine.stage(slot.state);
       stageEl.textContent = done ? t('match.done') : stageText(st.label);
+      ui.reading = false;
       const r = RENDERERS[baseOf(slot.id)];
       const out = r(engine.view(slot.state, heroIn ? 'hero' : 'spectator') as never, ui);
       // 描き直しても、スクロールの位置はそのまま（2026-12-04 本人の実機：点の分け方の▲▼を押すたびに一番上へ飛んだ）
@@ -429,6 +432,8 @@ export function playMatch(slot: MatchSlot): Promise<void> {
         if (key !== stageKey) {
           stageKey = key;
           stageTime = st.time ?? 0;
+          // 盤だけの競技：前の段で開いた「話す」などの窓は、段が替わったら閉じる（残ると新しい段の画面を隠し、選んでも「その手は選べません」になる）
+          if (!first && !st.hall && !hallOn) cancelLayers('choose');
           // 制限時間のある解答（1 分以上）が始まる時だけ、開始の帯を短く出す（手番ごとの短い時間では出さない）
           // アセンブルパズルは盤面が出た瞬間から計るので、盤面を隠す帯は出さない（ラウンドは説明の画面で出している）
           // 並びを覚える競技（瞬間記憶・フラッグ・フラッシュ）も、覚える時間が減るので出さない
@@ -458,7 +463,7 @@ export function playMatch(slot: MatchSlot): Promise<void> {
       const st = engine.stage(slot.state);
       // 1 人ずつ見せる競技：待たせていた NPC の番が来たら進める（テリトリーの取る・置く）
       if (engine.pace?.(slot.state)) { sync(); return; }
-      if (!st.time || !heroActive()) return;
+      if (!st.time || !heroActive() || ui.reading) return;
       // 手の中で段が進んだのに描き直しがまだの時（インサイトの全チーム回答で次のラウンドへ等）：古い残り時間のまま締切にしない
       if (`${st.label}|${String((slot.state as { stage?: string }).stage ?? '')}` !== stageKey) { sync(); return; }
       // 会場の時間の競技：考え終えた NPC から準備完了にする（全員が整えば締切を待たずに次へ）
@@ -473,7 +478,7 @@ export function playMatch(slot: MatchSlot): Promise<void> {
         engine.timeUp?.(slot.state);
         // 進行の声：ステージの制限時間（1 分以上）が切れた時だけ。手番ごとの短い時間では鳴らさない
         // クラウン・ゲートの締切は、画面の公開と一緒に「締め切りました。一斉に公開します」（cg_close）を言うので鳴らさない
-        if ((st.time ?? 0) >= 60_000 && baseOf(slot.id) !== 'cg') { voiceChain = announce('time_up'); /* fh は対戦の始まりの全画面、park はオークションや集客の画面がすぐ出るので、帯は重ねない */ if (slot.id !== 'fh' && slot.id !== 'park') fxPop('time_up', t(st.hall ? 'fx.deadline' : 'fx.timeUp'), 1800); }
+        if ((st.time ?? 0) >= 60_000 && baseOf(slot.id) !== 'cg') { voiceChain = announce('time_up'); /* fh は対戦の始まりの全画面、park はオークションや集客の画面、cin はラウンドの案内と開示がすぐ出るので、帯は重ねない */ if (slot.id !== 'fh' && slot.id !== 'park' && slot.id !== 'cin') fxPop('time_up', t(st.hall ? 'fx.deadline' : 'fx.timeUp'), 1800); }
         const own = ui.timeoutMove?.();
         const kept = own && engine.validate(slot.state, 'hero', own);
         if (!st.negotiation && !st.hall && !st.deadline) toast(t(kept && KEEP_ON_TIMEOUT.has(baseOf(slot.id)) ? 'match.timeoutKeep' : 'match.timeout'), 'bad');

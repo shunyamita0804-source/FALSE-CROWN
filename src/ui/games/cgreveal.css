@@ -111,6 +111,7 @@
 .cgr-foot { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; font-size: 0.9em; }
 .cgr-status { color: var(--ivory-dim); }
 .cgv-facts .cgv-act { min-width: 220px; }
+.vt-facts.cgv-facts .tg-fact.cgv-act small { font-size: 20px; line-height: 1.35; }
 .vt-facts.cgv-facts .tg-fact.cgv-act b { font-size: 1.5em; white-space: nowrap; }
 
 /* ---- 会場の右下：縦一列（2026-12-12 本人「縦一列にして統一感。情報は大事、門を選ぶは最終決定なので目立たせたい」） ----

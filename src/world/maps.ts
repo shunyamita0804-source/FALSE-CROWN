@@ -371,7 +371,8 @@ const MEETING_SRC: RoomSrc[] = [
     // 受付台の奥（コの字の内側、縦 4）は受付係の立つ所。家具の当たり判定を絵に合わせた後も、人は入れない（2026-11-30）。
     // 受付台を片付けている競技の間は、そこも歩ける（奥の壁の扉へ。2026-12-03）
     block: [[7, 9, 12, 9]],
-    counterBlock: [[6, 4, 13, 4]],
+    // 手前の縦 5 も、立つと脚が台の絵にめり込むのでふさぐ（受付位置は縦 6。2026-12-24）
+    counterBlock: [[6, 4, 13, 5]],
     doors: [
       D('to_hall', 'down', 9, 8, 2, 'main_arena', 'to_reception', 'double', 'ゲームホール'),
       // 同じ奥扉を競技ごとに接続。ARK 中は arkhall が to_ark を優先し、旧セーブは to_quest を使う。
@@ -982,7 +983,8 @@ const ROOMS_SRC: RoomSrc[] = [
       D('to_prison','down',23,17,3,'prison_cells','to_hall','iron','奈落棟'),
     ],
     inspects: [
-      {id:'arena_screen',x:8,y:5,mark:[512,200],text:'壇の後ろの大型スクリーン。競技中は、相場や盤面がここに映る。',event:'arena_screen',area:[2,1,13,4]},
+      // 調べる印は枠のすぐ下（映っている順位表の名前に重なっていた）
+      {id:'arena_screen',x:8,y:5,mark:[512,318],text:'壇の後ろの大型スクリーン。競技中は、相場や盤面がここに映る。',event:'arena_screen',area:[2,1,13,4]},
       // 審判台は 2026-12-03 本人「オブザーバーはスクリーンに映るだけ（謎の人物なので直接会えない）」で外した
       {id:'hall_gate',x:24,y:13,mark:[1568,990],text:'',event:'hall_gate',area:[22,15,26,17]},
       // クラウン・ハイスト（試作）の模型卓と操作卓（競技の時だけ置く家具。data/match_furniture.json）。模型卓はラウンジの所、操作卓は広場

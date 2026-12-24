@@ -1,7 +1,7 @@
 /**
  * クラウン・パーク（park、docs/park.md）の会場の時間。開園前（prep）と、毎ラウンドの会話の時間（talk）。
  *
- * - 自分の演台を離れて、誰とでも話せる（1ラウンドに1人3回まで）。聞く・教える・前に聞いた話をたしかめる。
+ * - 自分の演台を離れて、誰とでも話せる（1ラウンドに全員合わせて5回まで。会話の時間に時計は無く、「席に戻る」で進む）。聞く・教える・前に聞いた話をたしかめる。
  * - NPC どうしも歩み寄って話す（中身は主人公には聞こえない。誰と誰が話したかだけ見える）。
  * - メダルは受付の窓口で1枚10ゴールドに換える（競技者どうしのやり取りは無い）。
  * - 「席に戻る」は演台まで歩いて戻り、着いたら次のラウンドへ進む。
@@ -15,7 +15,7 @@ import type { MatchSlot } from '../../core/types';
 import type { CharId, NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import {
-  PARK, PARK_CONF, PARK_ITEM, parkFancy, parkKnow, parkMood, parkTellSay, parkUntold,
+  PARK, PARK_CONF, PARK_ITEM, parkFancy, parkKnow, parkMood, parkTalksLeft, parkTellSay, parkUntold,
   type ParkItemId, type ParkMove, type ParkSay, type ParkState, type ParkView, type ParkWant,
 } from '../../matches/park';
 import { Rng } from '../../core/rng';
@@ -161,8 +161,7 @@ export function parkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const back = () => { const sp = stand('hero'); if (!sp) return; if (heroAt()) seat(); else { again = 8; reseat = 400; backToSeat = walk(HALL, sp); } };
 
   // ---------- 会話 ----------
-  const used = (id: CharId) => st().talks[id] ?? 0;
-  const left = (id: CharId) => P.asks - used(id);
+  const left = () => parkTalksLeft(st());
   /** 嘘をつく時の顔。本当の事を話していても、たまに同じ顔をする（顔だけでは決められない） */
   const look = (id: number) => { const r = new Rng({ s: (id * 7919 + st().pub.salt) >>> 0 }), lie = !!st().truth.lies[id] && st().truth.lies[id] !== 'second'; return r.next() < (lie ? 0.42 : 0.2) ? r.pick(lie ? ['smirk', 'think', 'wary'] : ['smirk', 'think']) : 'normal'; };
   const line = (npc: NpcId, a: ParkSay): string => {
@@ -239,7 +238,7 @@ export function parkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (!talking()) return [];
     // 相手から用がある時は、先にそれを聞く
     if (st().want?.who === npc) return opened ? [] : [{ label: t('park.cmd.listen'), icon: 'cmd_chat', run: (api) => opening(npc, api) }];
-    const none = left(npc) <= 0, why = none ? t('park.why3', { name: nm(npc), n: P.asks }) : undefined, seatOf = st().seats[npc]!;
+    const none = left() <= 0, why = none ? t('park.whyN', { n: A.asks }) : undefined, seatOf = st().seats[npc]!;
     const cmd = (label: string, ok: boolean, no: string | undefined, run: (api: HallTalkApi) => void | Promise<void>): HallCommand => ({ label, icon: 'cmd_chat', disabled: none || !ok, hint: why ?? (ok ? undefined : no), run });
     const out = [
       cmd(t('park.cmd.all'), view().seat!.askedAll[npc] !== st().pub.r, t('park.why.all'), (api) => askOne(npc, api, { t: 'ask', to: npc, q: 'all' })),
@@ -296,12 +295,13 @@ export function parkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
 
   return {
     title: () => t(prep ? 'park.hall.prep' : 'park.hall.talk', { n: st().pub.r, max: A.rounds }),
+    ...(prep ? {} : { noClock: true, timeText: () => t('park.hall.left', { n: left() }) }),
     noReady: true,
     screenHidden: () => true,
     sideStack: {
       card: () => {
         const v = view(), me = v.seat!;
-        return { key: `${me.gold}:${me.total}:${v.pub.r}`, build: () => h('div', { class: 'park-side' }, h('b', null, t('park.card.gold', { g: me.gold })), prep ? null : h('div', null, t('park.card.total', { n: me.total })), h('div', { class: 'small dim' }, t(prep ? 'park.card.prep' : 'park.card.talk', { n: P.asks }))) };
+        return { key: `${me.gold}:${me.total}:${v.pub.r}:${left()}`, build: () => h('div', { class: 'park-side' }, h('b', null, t('park.card.gold', { g: me.gold })), prep ? null : h('div', null, t('park.card.total', { n: me.total })), h('div', { class: 'small dim' }, t(prep ? 'park.card.prep' : left() ? 'park.card.talk' : 'park.card.talk0', { n: left() }))) };
       },
       actions: [
         { label: t('park.ex.desk', { n: A.medalGold }), run: () => { walk(RECEPTION, SERVICE_TILE); }, show: () => live() && !st().ready.hero && inHall('hero') && (st().bank.hero ?? 0) >= A.medalCost },
@@ -313,7 +313,7 @@ export function parkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       { label: t('park.ex.lots'), run: async () => parkLots(view()), show: () => P.auctionAt.some((r) => r > st().pub.r) },
     ],
     fieldAct: () => (live() && !st().ready.hero && heroAt() ? { act: t(prep ? 'park.act.start' : 'park.act.seat'), prompt: t(prep ? 'park.act.startPrompt' : 'park.act.seatPrompt'), run: seat } : null),
-    notes: () => [t(prep ? 'park.note.prep' : 'park.note.talk'), ...news].slice(-4),
+    notes: () => [t(prep ? 'park.note.prep' : left() ? 'park.note.talk' : 'park.note.talk0'), ...news].slice(-4),
     move,
     approach: (ex = []) => { const w = st().want; return w && w !== called && talking() && w.who !== 'hero' && !ex.includes(w.who as NpcId) && nearHero(w.who, 3) ? (w.who as NpcId) : null; },
     wants: (npc) => talking() && st().want?.who === npc,
@@ -325,7 +325,6 @@ export function parkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     desk,
     reception: async () => { if (!live()) return; await openDesk(desk, () => st().bank.hero ?? 0); G.ui.hudUpdate(); },
     ready: () => {},
-    idleSkip: () => (talking() && npcs.every((p) => left(p) <= 0) && !st().want ? { key: `park-skip:${st().stage}`, what: t('park.hall.next', { n: st().pub.r + 1 }), go: () => seat() } : null),
     finish: () => { for (const id of npcs) { const a = s.actors[id]; if (a) { a.bubble = undefined; if (a.goal?.note === 'parkDesk') a.goal = undefined; } } },
     dispose: () => setScreenProvider(HALL, null),
   };

@@ -6,7 +6,7 @@ import { buildCtx } from '../src/core/runner';
 import { POOL_IDS, type CharId } from '../src/data/characters';
 import type { GameState } from '../src/core/types';
 import {
-  PARK, PARK_CONF, PARK_ITEM, PARK_ITEMS, PARK_LOTS, parkCrowdAt, parkDist, parkFree, parkJumpPrice, parkAskPrice, parkNear, parkRough, parkSeat, parkTellSay,
+  PARK, PARK_CONF, PARK_ITEM, PARK_ITEMS, PARK_LOTS, parkCrowdAt, parkDist, parkFree, parkJumpPrice, parkAskPrice, parkNear, parkRough, parkSeat, parkTalksLeft, parkTellSay,
   type ParkMove, type ParkState,
 } from '../src/matches/park';
 import { freshState } from './helpers';
@@ -157,12 +157,40 @@ describe('オークションとメダル', () => {
 
 describe('会話（主人公が遊ぶ時）', () => {
   const talkable = (s: ParkState) => FIVE.slice(1).find((p) => PARK.validate(s, 'hero', { t: 'ask', to: p, q: 'item', it: 'wheel' }))!;
-  it('1 ラウンドに 1 人 3 回まで。聞いた話は端末に残る', () => {
-    const s = liveTo('talk', 2), to = talkable(s);
-    for (const it of ['wheel', 'coaster', 'rest'] as const) { PARK.submit(s, 'hero', { t: 'ask', to, q: 'item', it }); expect(s.reply!.says).toHaveLength(1); }
-    expect(PARK.validate(s, 'hero', { t: 'ask', to, q: 'item', it: 'drop' })).toBe(false);
+  it('話せるのは 1 ラウンドに全員合わせて 5 回まで。聞いた話は端末に残る', () => {
+    const s = liveTo('talk', 2), [a, b] = FIVE.slice(1), its = ['wheel', 'coaster', 'rest', 'bear'] as const;
+    s.want = null;
+    // 同じ人に続けて聞いてもよい
+    for (const it of its) { PARK.submit(s, 'hero', { t: 'ask', to: a, q: 'item', it }); expect(s.reply!.says).toHaveLength(1); }
+    expect(parkTalksLeft(s)).toBe(1);
+    PARK.submit(s, 'hero', { t: 'ask', to: b, q: 'item', it: 'drop' });
+    for (const p of FIVE.slice(1)) expect(PARK.validate(s, 'hero', { t: 'ask', to: p, q: 'item', it: 'drop' }), p).toBe(false);
     const real = s.said.filter((x) => x.to === 'hero' && (x.kind === 'num' || x.kind === 'zone'));
     for (const x of real) expect(parkSeat(s, 'hero').heard.some((h) => h.id === x.id || (h.by === x.by && h.it === x.it))).toBe(true);
+    // 5 回使っても、席へ戻って次へ進める。次のラウンドでは回数が戻る
+    for (const p of FIVE) if (PARK.pending(s).includes(p)) PARK.submit(s, p, { t: 'ready' });
+    expect(s.pub.r).toBe(3);
+    expect(parkTalksLeft(liveTo('talk', 3))).toBe(5);
+  });
+  it('相手から聞かれて答える分は回数に数えず、5 回使った後でも答えられる', () => {
+    for (const mv of [{ t: 'refuse', soft: false }, { t: 'tell', it: 'wheel', how: 'cell' }] as const) {
+      const s = liveTo('talk', 2), [a, b] = FIVE.slice(1);
+      s.want = null;
+      for (const it of ['wheel', 'coaster', 'rest', 'bear', 'drop'] as const) PARK.submit(s, 'hero', { t: 'ask', to: a, q: 'item', it });
+      s.want = { who: b, it: 'wheel' };
+      const m = { ...mv, to: b, ...(mv.t === 'tell' ? { c: parkFree(s.pub)[0] } : {}) } as ParkMove;
+      expect(PARK.validate(s, 'hero', { ...m, to: a } as ParkMove)).toBe(false);
+      expect(PARK.validate(s, 'hero', m)).toBe(true);
+      PARK.submit(s, 'hero', m);
+      expect(s.want).toBeNull();
+      expect(parkTalksLeft(s)).toBe(0);
+      expect(PARK.validate(s, 'hero', m)).toBe(false);
+    }
+  });
+  it('会話の時間に時計は無い（待っていても進まない）', () => {
+    const st = PARK.stage(liveTo('talk', 2));
+    expect(st.hall).toBe(true);
+    expect(st.time).toBeUndefined();
   });
   it('「全部聞く」は、相手が本当に置いた数より多くは話さない。同じラウンドに 2 回は聞けない', () => {
     const s = liveTo('talk', 6, 4), to = talkable(s), n = Object.keys(parkSeat(s, to).park).length;

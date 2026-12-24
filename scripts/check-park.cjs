@@ -172,6 +172,20 @@ const STANDS = [{ x: 8, y: 8, dir: 'down' }, { x: 12, y: 9, dir: 'left' }, { x: 
           }
           const x = await snap();
           check('聞いた話が端末に残る', x.park.heard >= 0);
+          check('残りの回数が出る（4回話して、あと1回）', /あと1回/.test(await page.locator('.park-side').innerText()) && /あと1回/.test(await page.locator('.hud-match').innerText()));
+          await page.evaluate(() => { window.__fc.G.state.match.state.want = null; });
+          await talkTo(ids[0]); await tapBtn(/物を選んで聞く$/); await page.waitForTimeout(700); await page.locator('.park-layer .it').nth(2).tap().catch(() => {}); await page.waitForTimeout(900); await leaveTalk();
+          const x5 = await snap();
+          check('同じ人にもう一度聞ける（全員合わせて5回）', Object.values(x5.park.talks).reduce((a, n) => a + n, 0) === 5, JSON.stringify(x5.park.talks));
+          await page.evaluate(() => { window.__fc.G.state.match.state.want = null; });
+          await talkTo(ids[1]); await page.waitForTimeout(400); await shot('talk_used_up');
+          check('5回使うと、聞く札を押せない', await page.getByRole('button', { name: /物を選んで聞く/ }).first().isDisabled().catch(() => false) || /もう5回話しました/.test(await page.locator('body').innerText()));
+          await leaveTalk();
+          // 時計が無い：前の90秒ぶんより長く、館の時計を進めても、会話の時間のまま
+          await page.evaluate(() => { for (let k = 0; k < 1200; k++) { window.__fc.G.state.match.state.want = null; window.__fc.G.tick(100); } });
+          await page.waitForTimeout(12_000); await shot('talk_no_clock');
+          const x6 = await snap();
+          check('使い切っても待っても、勝手に次へ進まない', x6.park.phase === 'talk' && x6.park.r === x5.park.r, JSON.stringify({ p: x6.park.phase, r: x6.park.r }));
         } else if (wk && !seen[wk]) {
           seen[wk] = 1;
           await page.evaluate(() => { window.__fc.G.state.match.stageLeft = 80_000; });
@@ -183,7 +197,7 @@ const STANDS = [{ x: 8, y: 8, dir: 'down' }, { x: 12, y: 9, dir: 'left' }, { x: 
         }
         if ((await snap()).park?.phase !== 'talk') continue;
         if (!seen.seat) { seen.seat = 1; const p = await page.evaluate(() => window.__fc.G.state.match.state.pub.r); await page.evaluate(() => { window.__fc.G.state.match.state.want = null; }); await leaveTalk(); check('「席に戻る」を押せる', await tapBtn(/^席に戻る$/)); await page.evaluate(() => { for (let k = 0; k < 200; k++) window.__fc.G.tick(100); }); for (let i = 0; i < 20; i++) { const q = await snap(); if (q.park.r > p) break; await page.waitForTimeout(300); } const q = await snap(); check('歩いて席に着くと次のラウンドへ', q.park.r === p + 1, JSON.stringify(q.park) + (q.park.r === p + 1 ? '' : await page.evaluate(() => { const G = window.__fc.G, h = G.state.actors.hero; return JSON.stringify([h.pos, h.path.length, h.route.length, G.heroBusy, window.__fc.layer(), G.state.match.state.ready]); }))); }
-        else await page.evaluate(() => { const m = window.__fc.G.state.match; if (m.state.phase === 'talk') m.stageLeft = 100; });
+        else await page.evaluate(() => { if (window.__fc.G.state.match.state.phase === 'talk') window.__fcAuto?.(); }); // 会話の時間に時計は無いので、「準備できた」の手で進める
         await page.waitForTimeout(500);
         continue;
       }

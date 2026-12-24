@@ -13,10 +13,13 @@ import { tn } from '../../npc/speech';
 import { G } from '../../app/game';
 import { Sound } from '../../audio/audio';
 import { gateLine, gateName } from '../../core/day1proto';
+import { firstVenueWord } from '../../core/gathertalk';
 import { buildCtx, stepNpcs } from '../../core/runner';
 import { rel, rngOf, shortName } from '../../core/state';
 import type { MatchSlot } from '../../core/types';
-import { ALL_IDS, type CharId, type NpcId } from '../../data/characters';
+import { ALL_IDS, NPC_BY_ID, type CharId, type NpcId } from '../../data/characters';
+import { cgReactions } from '../../matches/cginfo';
+import { isCold } from '../../matches/talkcore';
 import { t } from '../../i18n/i18n';
 import { boardOf, boardVerdict, canOffer, CAPPED, capOf, factsOf, membersOf, ptsOf, CG, CG_DEAL, CG_DESK, CG_ROUNDS, DEFAULT_GATE, GATES, paidDealOf, shunsOf, whysOf, type CgMove, type CgOffer, type CgState, type CgView, type CgWhy, type Gate } from '../../matches/cg';
 import { willGoDesk, type Claim } from '../../matches/cgmeet';
@@ -253,6 +256,8 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
    * go＝受付へ向かう → at＝受付台の前へ → back＝押してホールへ戻る
    */
   const regTrips = new Map<NpcId, 'go' | 'at' | 'back'>();
+  /** 登録に出る前に立っていた所。戻ったらそこへ帰る（扉の前に全員が固まって残っていた、2026-12-24） */
+  const regFrom = new Map<NpcId, { x: number; y: number }>();
   /**
    * 受付室から出てきた人を、扉のマスから少し離れた所まで下がらせる。下がらせた時は true。
    * 2026-12-21 の通し：受付から戻った NPC が扉の 4 マスにそのまま立ち止まり、主人公が受付室に入れなくなった（門を選べない）
@@ -276,6 +281,7 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     a.path = [];
     if (!setRouteTo(s, a, RECEPTION)) { a.goal = undefined; return; }
     regTrips.set(id, 'go');
+    regFrom.set(id, { x: a.pos.x, y: a.pos.y });
   };
   const regMove = (id: NpcId, dt: number) => {
     const a = s.actors[id];
@@ -294,7 +300,11 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     } else if (ph === 'back') {
       if ((a.busyUntil ?? 0) > s.simTime) return;
       if (a.pos.room === RECEPTION) { if (idle) setRouteTo(s, a, 'main_arena'); }
-      else if (inHall(id) && idle) { if (!clearRecDoor(id)) { regTrips.delete(id); a.goal = undefined; return; } }
+      else if (inHall(id) && idle) {
+        const home = regFrom.get(id);
+        regFrom.delete(id);
+        if (home && setPathTo(s, a, home.x, home.y)) return;
+        if (!clearRecDoor(id)) { regTrips.delete(id); a.goal = undefined; return; } }
     } else if (ph === 'go' && idle && a.pos.room !== RECEPTION && !setRouteTo(s, a, RECEPTION)) { regTrips.delete(id); a.goal = undefined; return; }
     moveActor(s, a, dt, speedOf(id));
   };
@@ -365,7 +375,8 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     for (const id of npcs) {
       if (!wait.has(id) || (s.actors[id].busyUntil ?? 0) > s.simTime) continue;
       // 決める時刻は開始までの長さに合わせて伸ばす（60 秒の時の 10〜22 秒を、180 秒なら 30〜66 秒に）
-      const k = Math.max(1, (CG.stage(st()).time ?? 60_000) / 60_000);
+      // 主人公がもう登録していれば、待たせないよう早めに決める（登録の後に 90 秒ほど待っていた、2026-12-24）
+      const k = Math.max(1, ((CG.stage(st()).time ?? 60_000) / 60_000) * (view().ready.hero ? 0.4 : 1));
       const min = (10_000 + (hashOf(id) % 13) * 1000) * k;
       if (el < min) continue;
       if (el < min + 12_000 * k && (toNpc(id).length || toHero(id).length)) continue;
@@ -1139,6 +1150,22 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   };
 
   const hooks: HallHooks = {
+    greet(npc) {
+      const gs = G.state!, key = `cgHello:${gs.day}:${npc}`, past = st().round - 1;
+      if (past >= 0) {
+        // 前のラウンドで話が食い違った相手は、最初の一言でそれに触れる（公開の画面の 3 人で言わなかった人だけ・1 ラウンド 1 回。2026-12-24）
+        const rk = `cgAfter:${gs.day}:${past}:${npc}`;
+        const r = gs.flags[rk] ? undefined : cgReactions(view(), past, { max: 99, cold: (q) => isCold(NPC_BY_ID[q as NpcId]?.personality ?? { scheming: 0 }) }).slice(3).find((x) => x.who === npc);
+        gs.flags[rk] = true;
+        if (r && ['r_mybreak_cold', 'r_mybreak_sorry', 'r_changed', 'r_lied', 'r_broken', 'r_tricked', 'r_thanks'].includes(r.key)) {
+          gs.flags[key] = true;
+          return { text: gateLine(npc, r.key, { gate: r.gate ? gateName(r.gate) : '' }, past), expr: r.key === 'r_thanks' ? 'smile' : r.key === 'r_mybreak_sorry' ? 'sad' : 'think' };
+        }
+      }
+      if (gs.flags[key]) return null;
+      gs.flags[key] = true;
+      return firstVenueWord(gs, npc, shortName(gs, 'hero'));
+    },
     // 本人の指示（引き継ぎ書 2026-11-30）：「相談時間」ではなく「開始まで○分○秒」
     // ラウンドと、あなたの今の合計点・順位（本人の指示 2026-11-30「合計ポイントも常に見れるように」）
     title: () => `${t('cg.roundN', { n: st().round + 1, max: CG_ROUNDS })}　${myTotalText(view())}`,
@@ -1238,6 +1265,8 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     info: () => openCgInfo(() => view(), (id) => shortName(s, id)),
     talk,
     opening: (npc, api) => answerOffers(npc, api),
+    // 「話したそう」な人に主人公から話しかけた時も、「どうも。」と答えるボタンを挟まず、その話から始める（2026-12-24）
+    hasOpening: (npc) => toHero(npc).length > 0 || view().inbox.some((o) => o.from === npc),
     ready: () => submit({ t: 'ready' }),
     dispose: () => {
       setScreenProvider('main_arena', null);

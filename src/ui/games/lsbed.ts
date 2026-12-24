@@ -95,6 +95,8 @@ export function lsBedroom(host: LsBedHost) {
   let noteKey = '';
   /** 横になる時のつぶやきを済ませた人 */
   const murmured = new Set<CharId>();
+  /** この夜にもう誰かが言った事（2人続けて「喉からから」と言わない） */
+  const nightSaid = new Set<string>();
   /** 外された人が足元へ行って戻るまで（wait→go→there→said→back） */
   const away = new Map<CharId, { st: 'wait' | 'go' | 'there' | 'said' | 'back'; at: number; tone?: number }>();
   let visitAsked = false;
@@ -249,7 +251,13 @@ export function lsBedroom(host: LsBedHost) {
     lying.add(id);
     Sound.se(s.p[id]?.bag.blanket > 0 ? 'lsBlanket' : 'lsFuton');
     requestRender();
-    if (!murmured.has(id)) { murmured.add(id); speak(id, host.tl(`night.${nightKey(id)}`, id)); }
+    if (!murmured.has(id)) {
+      murmured.add(id);
+      const k = nightKey(id);
+      const key = nightSaid.has(k) ? 'calm' : k;
+      nightSaid.add(k);
+      speak(id, host.tl(`night.${key}`, id));
+    }
   }
   /** 寝床の前の立つ所（布団は区画の足元、畳は通路の左右） */
   function spotOf(id: CharId): { x: number; y: number } | null {
@@ -330,6 +338,7 @@ export function lsBedroom(host: LsBedHost) {
     holdUntil = 0;
     notes = [];
     murmured.clear();
+    nightSaid.clear();
     away.clear();
     visitAsked = false;
     placeIn(game, 'hero', LS_BED, { ...EXIT });
@@ -554,6 +563,8 @@ export function lsBedroom(host: LsBedHost) {
   }
   /** 右下の丸い行動ボタン：布団の前で「横になる」「一緒に寝たい」 */
   function fieldAct(): { act: string; prompt: string; run: () => void } | null {
+    // 布団に入った後は、横になったまま誰かと「話す」を出さない
+    if (on && lying.has('hero')) return { act: '', prompt: '', run: () => {} };
     if (!on || feign || s.phase !== 'sleep') return null;
     const p = s.p.hero;
     const g = team();

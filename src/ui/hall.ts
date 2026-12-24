@@ -49,6 +49,8 @@ export interface HallHooks {
   title(): string;
   /** 残り時間の書き方（無ければ 2:59 の形）。クラウン・ゲートは「開始まで 2分59秒」 */
   timeText?(left: number): string;
+  /** 制限時間の無い会場の時間。残り時間の帯と秒読みを出さず、つぶやきも止めない */
+  noClock?: boolean;
   /** スクリーンのボタンの文字（無ければ共通の文字） */
   screenLabel?: string;
   /** スクリーンのボタンを主なボタンとして大きく出す（クラウン・ゲートの「門を選ぶ」） */
@@ -96,6 +98,8 @@ export interface HallHooks {
   greet?(npc: NpcId): { text: string; expr?: string } | null;
   /** NPC から話しかけてきた時、会話を開いた直後に出す話（申し出など） */
   opening?(npc: NpcId, api: HallTalkApi): Promise<void>;
+  /** この人が、いま主人公に持ちかけている話があるか。あれば主人公から話しかけた時も、あいさつの後すぐに opening を始める */
+  hasOpening?(npc: NpcId): boolean;
   /**
    * 会議室（相談室 A/B/C）に入った（扉を通った）・卓の席に座った。これが無い競技では、会議室の扉は通れない。
    * via は入り方（'door'＝扉から入った、'seat'＝席に座った・卓の行動ボタン）。省くと前と同じ（扉でも開く）
@@ -311,15 +315,17 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
     let titleFitted = false;
     const render = () => {
       const nextTitle = hooks.title();
-      if (nextTitle !== titleText || !titleFitted) {
+      // 会議室へ入った直後など、欄の幅が後から変わって「…」になった時も詰め直す
+      if (nextTitle !== titleText || !titleFitted || titleEl.scrollWidth > titleEl.clientWidth) {
         titleText = nextTitle;
         titleFitted = fitHudTitle(titleEl, nextTitle);
       }
       menuBtn.style.display = hooks.reopenRoom && isMeetingRoom(s.actors.hero.pos.room) && topLayer()?.name !== 'hallRoom' ? '' : 'none';
       const left = Math.max(0, opts.left());
       timeEl.textContent = hooks.timeText ? hooks.timeText(left) : fmtTime(left);
-      timeEl.classList.toggle('low', left < 10_000);
-      countdownSe('hall', left);
+      timeEl.classList.toggle('low', !hooks.noClock && left < 10_000);
+      gauge.style.visibility = hooks.noClock ? 'hidden' : '';
+      if (!hooks.noClock) countdownSe('hall', left);
       const total = typeof opts.total === 'function' ? opts.total() : opts.total;
       (gauge.firstChild as HTMLElement).style.width = `${total > 0 ? Math.max(0, Math.min(1, left / total)) * 100 : 0}%`;
       // スクリーンのボタンの文字は段階で変わることがある（インサイト：休憩は順位、問題の間は相談の画面）
@@ -436,7 +442,7 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       murmurIn -= dt;
       if (murmurIn > 0) return;
       murmurIn = 5200 + Math.random() * 3600;
-      if (!free || opts.left() < 20_000 || murmurs.length) return;
+      if (!free || (!hooks.noClock && opts.left() < 20_000) || murmurs.length) return;
       const hero = s.actors.hero.pos;
       const near = (Object.keys(s.actors) as NpcId[])
         .filter((id) => (id as string) !== 'hero' && s.actors[id]?.alive && s.actors[id].pos.room === hero.room && !waiting.includes(id) && !murmured.has(id))
