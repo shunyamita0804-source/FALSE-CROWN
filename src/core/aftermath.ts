@@ -723,7 +723,13 @@ export function mournOf(s: GameState): { npc: NpcId; gone: CharId } | null {
 }
 
 /** 今、一人で過ごしている人（夜になるまで）。話し込む・はしゃぐ・困りごとの出来事には出さない（12-25 の通し：「今日は一人にして」の直後に、笑って人を誘っていた） */
-export const aloneToday = (s: GameState): NpcId | null => (s.phase === 'night' ? null : mournOf(s)?.npc ?? null);
+export const aloneToday = (s: GameState): NpcId | null => (s.phase === 'night' ? aloneNight(s) : mournOf(s)?.npc ?? null);
+/** 脱落した夜に、声をかけたら「今は一人にしてくれ」と答えた人。その夜は、すぐ後の話し込む出来事などに出さない（直後に「はっはっは、愉快だ」と笑い合っていた。12-25 通し） */
+export const noteAloneNight = (s: GameState, npc: NpcId): void => { s.flags[`aloneNight:${s.day}`] = npc; };
+const aloneNight = (s: GameState): NpcId | null => {
+  const n = s.flags[`aloneNight:${s.day}`] as NpcId | undefined;
+  return n && s.actors[n]?.alive && aliveNpcs(s).length > 1 ? n : null;
+};
 
 /** 一人で過ごす場所（いつもの好きな場所でない、静かな部屋） */
 export function mournRoom(npc: NpcId): string {

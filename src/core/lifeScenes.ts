@@ -429,6 +429,9 @@ const dramaCast = (s: GameState): NpcId[] => [s.drama?.today, s.drama?.extra].fl
 export function todaysPair(s: GameState): SceneState['staged'] {
   const c = scenesOf(s);
   const wing = heroWing(s);
+  // まだ始まっていない話し込みの顔ぶれに、その後「一人にしてくれ」と言った人がいたら選び直す
+  const lone = aloneToday(s);
+  if (lone && c.staged?.day === s.day && !c.staged.done && (c.staged.members ?? [c.staged.a, c.staged.b]).includes(lone)) c.staged = undefined;
   // 1 日 1 つ。済んでいればその日はもう起きない。まだで、主人公が別の棟へ移った（クラウン・マッチの後）なら選び直す
   if (c.staged?.day === s.day && (c.staged.done || (c.staged.wing ?? 'living') === wing)) { c.staged.room = liveRoom(c.staged.room); return c.staged; }
   const busy = new Set<CharId | null>([troubledNpc(s), aloneToday(s), ...dramaCast(s)]);

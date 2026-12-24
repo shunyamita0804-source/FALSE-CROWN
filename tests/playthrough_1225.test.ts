@@ -13,6 +13,7 @@ import { askedInKey, sawNightKey, visitGreet } from '../src/core/nightCircle';
 import { doErrand, specialFor, talkOf } from '../src/core/talkEvents';
 import { placeTitle, roomTitle } from '../src/world/rooms';
 import { finishRipple, rippleDue } from '../src/core/ripple';
+import { answerMourn } from '../src/core/prisonOut';
 import { missOf } from '../src/core/lifeLate';
 import { WING_SCENES } from '../src/core/wing';
 import { wingLines } from '../src/core/wingEvents';
@@ -452,6 +453,22 @@ describe('同じ言い方のくり返し', () => {
     expect(sceneAfterRow('pair_rosalie_rex', true, 2)?.[1]).not.toMatch(/紅茶/);
     expect(sceneAfterRow('pair_mido_kisaragi', true, 1)?.[1]).not.toMatch(/グラス/);
     expect(sceneAfterRow('pair_marlene_monica', true, 2)?.[1]).not.toMatch(/からあげ/);
+  });
+});
+
+describe('脱落した夜に「今は一人にしてくれ」と言った人', () => {
+  it('その夜は、話し込む出来事に出ない・まだ始まっていない顔ぶれからも外れる（直後に「はっはっは、愉快だ」と笑い合った）', () => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed: 3 });
+    s.day = 6; s.phase = 'night';
+    for (const x of Object.values(s.actors)) x.house = 'living';
+    const st = todaysPair(s)!;
+    expect(st).toBeTruthy();
+    expect(answerMourn(s, st.a, 'comfort')).toBe('leaveMe');
+    expect(aloneToday(s)).toBe(st.a);
+    const next = todaysPair(s);
+    expect(next?.members ?? [next?.a, next?.b]).not.toContain(st.a);
+    s.day = 7; s.phase = 'night';
+    expect(aloneToday(s)).toBeNull();
   });
 });
 

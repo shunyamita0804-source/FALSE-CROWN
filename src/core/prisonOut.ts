@@ -15,6 +15,7 @@
  */
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { addFriend, addRespect, friendOf } from './friendship';
+import { noteAloneNight } from './aftermath';
 import { sameAlliance } from './bonds';
 import { heroCheer, npcFavorite, seenCheers, dislikes } from './cheer';
 import { adjustRel, aliveNpcs, allied, rel } from './state';
@@ -104,10 +105,11 @@ export function mournerTonight(s: GameState, out: CharId, skip: CharId | null): 
 export function answerMourn(s: GameState, npc: NpcId, pick: 'comfort' | 'leave'): 'comforted' | 'leaveMe' | 'alone' {
   // そっとしておく：一人で整理したい人（自立志向が強い）には、それが一番ありがたい
   if (pick === 'leave') {
+    noteAloneNight(s, npc);
     if ((NPC_BY_ID[npc]?.personality.independence ?? 50) >= 65) addFriend(s, 'hero', npc, 2, `talk:mournOut${s.day}`);
     return 'alone';
   }
-  if (friendOf(s, npc) < OUT.comfortMin) { adjustRel(s, npc, 'hero', { wary: 2 }); return 'leaveMe'; }
+  if (friendOf(s, npc) < OUT.comfortMin) { adjustRel(s, npc, 'hero', { wary: 2 }); noteAloneNight(s, npc); return 'leaveMe'; }
   addFriend(s, 'hero', npc, 4, `talk:mournOut${s.day}`);
   adjustRel(s, npc, 'hero', { like: 3, trust: 1 });
   return 'comforted';
