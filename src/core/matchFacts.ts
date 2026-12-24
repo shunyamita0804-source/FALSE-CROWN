@@ -16,6 +16,7 @@ import { parkDist } from '../matches/park_ai';
 import type { CinState } from '../matches/cin';
 import type { CgState } from '../matches/cg';
 import type { LsState } from '../matches/ls';
+import type { CompState } from '../matches/comp';
 import type { CbankState } from '../matches/cbank';
 import type { TbState } from '../matches/tb';
 import type { ParkState } from '../matches/park';
@@ -97,6 +98,25 @@ const FACTS: Record<string, Read> = {
       if (bed) add(p, 'bed', bed);
       if (me.alive && !fell.length) add(p, 'allLived');
       if (p !== 'hero' && me.alive && s.p.hero?.alive && team.ids.includes('hero')) add(p, 'withHero', 'hero');
+    }
+  }) as Read,
+
+  // DAY5 クラウン・カンパニー：クビ・社長の交代・犬は全員の前で決まる。金庫から抜いた分は、本人が自分の事だけ話す
+  comp: ((s: CompState, players, add) => {
+    const g = s.g; if (!g) return;
+    const at = (who: CharId) => g.people.find((p) => p.who === who), hero = at('hero'), end = g.people.find((p) => p.role === 'pres');
+    for (const who of players) {
+      const p = at(who); if (!p) continue;
+      if (who !== 'hero' && hero) {
+        if (p.pal) add(who, 'pal', 'hero');
+        if (hero === end) add(who, 'heroBoss', 'hero');
+      }
+      if (!p.role) add(who, 'fired');
+      else if (p.hist.length) add(who, 'back');
+      if (p === end) add(who, p.role0 === 'pres' && !g.ch.length ? 'boss' : 'rise');
+      else if (g.ch.some((c) => c.a === p.i)) add(who, 'down');
+      if (p.role && g.dogI === p.i) add(who, 'dog');
+      if ((p.hidn ?? 0) > 19) add(who, 'hid', undefined, Math.round(p.hidn!));
     }
   }) as Read,
 

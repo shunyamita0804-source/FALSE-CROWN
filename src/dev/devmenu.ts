@@ -1048,11 +1048,11 @@ export function devMenu(): Promise<GameState | null> {
               ...(sc.kind === 'visit' || sc.rooms.L ? [go('living')] : []), ...(sc.rooms.P ? [go('prison')] : []), b('▶', () => { dramaPick++; render(); }));
           })(),
           row(tag('仮'), h('small', { class: 'dim' }, '夜'), b('ナイト・ブラフ', () => void nightCase('bluff')), b('直談判（奈落棟）', () => void nightCase('petition')), b('深夜ラジオ', () => void nightCase('radio')), b('ナイト・ブラフ・代わりの人', () => void nightCase('bluff', true)), b('直談判・代わりの人', () => void nightCase('petition', true)), b('深夜ラジオ・代わりの人', () => void nightCase('radio', true)))),
-        // DAY4 ラスト・サバイバル・DAY5 フォールス・ハンドは 2026-12-13 本人の指示で本編入り（docs/ls.md・docs/fh.md）
+        // DAY4 ラスト・サバイバルは 2026-12-13、DAY5 クラウン・カンパニーは 2026-12-24 の本人の指示で本編入り（docs/ls.md・docs/comp.md）
         sec('【DAY4】', '9人・3チーム（DAY1〜3は自動対戦）', row(tag('正式'), b('ラスト・サバイバル', () => void mainAt(4, 'ls')), h('small', { class: 'dim' }, '旧'), b('四択の回廊（仮）', () => void mainAt(4, 'cq'))),
           row(h('small', { class: 'dim' }, '本編の流れ'), b('DAY4 の朝から（生活棟）', () => void startAt(4, 'morning', 'living', undefined, true)), b('DAY4 の朝から（奈落棟）', () => void startAt(4, 'morning', 'prison', undefined, true)), b('DAY4 の夜（生活棟）', () => void startAt(4, 'night', 'living', undefined, true)))),
         sec('【DAY5】', '8 人（DAY1〜4 は自動対戦）',
-          row(tag('正式'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('フォールス・ハンド（受付でカードから）', () => void mainAt(5, 'fh'))),
+          row(tag('正式'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('クラウン・カンパニー（説明 → 受付 → 12か月）', () => void mainAt(5, 'comp'))),
           row(h('small', { class: 'dim' }, '確認用'), b('DAY5 の夜（生活棟）', () => void startAt(5, 'night', 'living', undefined, true)))),
         // DAY6 クラウン・バンク（docs/cbank.md）。2026-12-23 本人の指示でテリトリーと入れ替え（テリトリーは「旧」から遊べる）
         sec('【DAY6】', '7 人（DAY1〜5 は自動対戦）',
@@ -1078,6 +1078,7 @@ export function devMenu(): Promise<GameState | null> {
           row(h('small', { class: 'dim' }, '確認用'), b('DAY11 の朝（決勝の日）', () => void startAt(11, 'morning', undefined, undefined, true)))),
         // 本編から外した競技。コードと素材は残し、ここからだけ遊べる（2026-12-23 本人）
         sec('【古い競技】', '本編から外した競技（今の大会には出ない）',
+          row(h('span', { class: 'pill' }, '旧'), h('small', { class: 'dim' }, 'DAY5・8 人'), b('フォールス・ハンド（8 人・説明から）', () => void mainAt(5, 'fh'))),
           row(h('span', { class: 'pill' }, '旧'), h('small', { class: 'dim' }, 'DAY6・7 人'), b('クラウン・テリトリー（7 人・1 卓）', () => void mainAt(6, 'ct'))),
           row(h('span', { class: 'pill' }, '旧'), h('small', { class: 'dim' }, 'DAY8・5 人'), b('ワード・ファントム（説明 → 演台 → 全10問）', () => void mainAt(8, 'wp')))),
         // 結末（ui/ending.ts、2026-12-23）。職業と性別は【DAY1】の切り替えを使う

@@ -85,6 +85,7 @@ import { fortHall, renderFort } from './games/fort';
 import { releaseFortArt } from './games/fortscene';
 import { finHall, renderFin } from './games/fin';
 import { renderCbank } from './games/cbank';
+import { renderComp } from './games/comp/comp';
 import { cqHall } from './games/cqhall';
 import { renderCq } from './games/cq';
 import { lsHall } from './games/lshall';
@@ -210,6 +211,7 @@ const RENDERERS: Record<string, Renderer> = {
   park: renderPark as Renderer,
   pk: renderPk as Renderer,
   cbank: renderCbank as Renderer,
+  comp: renderComp as Renderer,
   fort: renderFort as Renderer,
   fin: renderFin as Renderer,
   cc: renderCc as Renderer,
