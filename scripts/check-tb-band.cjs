@@ -43,6 +43,9 @@ const folders=fs.readdirSync(dir).filter(f=>/^(hero_|npc_)/.test(f));
  }
  for(const [n,buf] of sheet)fs.writeFileSync(path.join(out,`face_${n}.jpg`),buf);
  await p.evaluate(()=>document.getElementById('band-test').remove());
+ // 名札：数と印に「申告」と添えてあり、いちばん長い名前でも切れない・重ならない
+ const plates=await p.evaluate(()=>[...document.querySelectorAll('.tb-person')].map(x=>{const b=x.querySelector('.tb-person-name b'),c=x.querySelector('.tb-claim-badge'),old=b.textContent;b.textContent='セバスチャン';const i=c.querySelector('i'),r={t:i?.textContent,cut:b.scrollWidth-b.clientWidth,gap:c.getBoundingClientRect().left-b.getBoundingClientRect().right,over:i?i.offsetHeight-c.clientHeight:0};b.textContent=old;return r;}));
+ for(const x of plates)if(!x.t||x.cut>0||x.gap<0||x.over>0)fails.push('名札 '+JSON.stringify(x));
  // 3. 本物の場面：主人公が妨害者だと名乗る → 1人ずつ返事 → 返事の間は残り時間が減らない → 鍵が渡る帯 → 決着の帯
  const flow=await p.evaluate(()=>{const s=window.__fcSlot.state,o=s.players.filter(p=>p!=='hero');s.roles=Object.fromEntries(s.players.map(p=>[p,p==='hero'||p===o[4]?'saboteur':'explorer']));s.holder='hero';s.gems=2;s.live=true;s.release=false;s.timeUp=false;s.stage=String(++s.serial);window.__fcRender();return {left:window.__fcSlot.stageLeft};});
  await p.waitForTimeout(500);await p.getByRole('button',{name:'名乗る',exact:true}).tap();await p.getByRole('button',{name:'妨害者だと名乗る',exact:true}).tap();

@@ -319,3 +319,8 @@
 .tb-said .tb-art{width:16px;height:16px;margin:2px auto 0;display:block}
 .tb-said.bomb{background:#ffd9d2}
 .tb-claims-sub.over{color:#ffb9a8;font-weight:700}
+/* 名札の数は本人の申告（本当の中身ではない）。小さく縦に添える */
+.tb-claim-badge{gap:1px;padding-right:1px}
+.tb-claim-badge>b{margin-right:1px}
+.tb-claim-badge>i{font-style:normal;font-size:8.5px;line-height:9px;letter-spacing:0;text-align:center;color:#c9d6e6;white-space:pre}
+.tb-person b{letter-spacing:-.04em}

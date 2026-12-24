@@ -40,6 +40,7 @@
   "tb.claim.bombNo": "爆弾：なし",
   "tb.claim.submit": "この内容で申告する",
   "tb.claim.short": "宝石{n}／爆弾{b}",
+  "tb.claim.tag": "申\n告",
   "tb.claim.waiting": "まだ申告していない",
   "tb.points": "{n}点",
   "tb.result.winner": "{role}側の勝利",

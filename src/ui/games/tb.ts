@@ -257,7 +257,7 @@ function revealFx(frame:{active:boolean;owner?:CharId;index?:number;kind?:TbKind
 function claimBadge(claim:TbView['claims'][CharId]):HTMLElement {
   if(!claim)return h('span',{class:'tb-claim-badge empty'});
   // 爆弾は印だけ（あり＝赤い輪、なし＝斜線）。名前を削らないように短くする
-  return h('span',{class:'tb-claim-badge'},tbImage('tb_ic_gem','tb-claim-ic'),h('b',null,claim.gems),h('span',{class:`tb-bomb-mark ${claim.bomb?'yes':'no'}`},tbImage('tb_ic_bomb','tb-claim-ic')));
+  return h('span',{class:'tb-claim-badge'},h('i',null,t('tb.claim.tag')),tbImage('tb_ic_gem','tb-claim-ic'),h('b',null,claim.gems),h('span',{class:`tb-bomb-mark ${claim.bomb?'yes':'no'}`},tbImage('tb_ic_bomb','tb-claim-ic')));
 }
 /** 持ち主がその箱について最後に何と答えたか（嘘かもしれない、本人の言葉のまま） */
 function saidMark(v:TbView,p:CharId,index:number):HTMLElement|null {
