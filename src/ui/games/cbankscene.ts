@@ -97,7 +97,7 @@ export interface CbkEnv {
   name: (id: CharId) => string;
   /** 人ごとの台詞（場面の名前で1つ選ぶ） */
   line: (id: CharId, key: string, vars?: Record<string, string | number>) => string;
-  vo: (id: CharId, scene: string) => void;
+  vo: (id: CharId, scene: string, text: string, expr?: string) => void;
 }
 export type CbkScene = ReturnType<typeof createCbkScene>;
 
@@ -269,7 +269,7 @@ export function createCbkScene(env: CbkEnv) {
       if (used.length >= n) break;
       if (!text || used.some((u) => Math.abs(u - at) < 3)) continue;
       used.push(at); d.className = `on${at < 2 ? ' l' : at > all.length - 3 ? ' r' : ''}`; d.append(h('b', null, text));
-      if (used.length === 1) env.vo(id, key);
+      if (used.length === 1) env.vo(id, key, text);
     }
     void tween(2400, () => undefined, 'lin').then(() => { if (me === reactN) for (const d of all) { d.querySelector('b')?.remove(); d.className = ''; } });
   }
@@ -277,10 +277,11 @@ export function createCbkScene(env: CbkEnv) {
   async function watching(ids: CharId[], ms: number, key = ''): Promise<void> {
     const three = [...ids].sort(() => Math.random() - 0.5).slice(0, 3), who = three.findIndex((p) => p !== 'hero');
     if (who < 0) return;
-    eyes.replaceChildren(...three.map((p, i) => h('div', null, h('img', { src: portraitUrl(p, ['wary', 'surprise', 'think'][i]), alt: '' }), i === who && key ? h('b', null, env.line(p, key)) : null)));
+    const word = key ? env.line(three[who], key) : '';
+    eyes.replaceChildren(...three.map((p, i) => h('div', null, h('img', { src: portraitUrl(p, ['wary', 'surprise', 'think'][i]), alt: '' }), i === who && key ? h('b', null, word) : null)));
     // 顔が読み込めてから出す（回線が遅いと、暗い枠だけが先に見えてしまう）
     await Promise.race([Promise.all([...eyes.querySelectorAll('img')].map((g) => g.decode().catch(() => undefined))), new Promise((r) => setTimeout(r, 1200))]);
-    if (key) env.vo(three[who], key); const keep = where.textContent; where.textContent = t('cbank.room.hall');
+    if (key) env.vo(three[who], key, word, ['wary', 'surprise', 'think'][who]); const keep = where.textContent; where.textContent = t('cbank.room.hall');
     show(eyes, true); await wait(ms); show(eyes, false); where.textContent = keep;
   }
   /** 帳簿の大写し：書いていく所を見せる */
@@ -315,7 +316,7 @@ export function createCbkScene(env: CbkEnv) {
     // 扉の前：立ち止まり、まわりを確かめて、独り言
     await room('doors', { x: 640, y: 640, dir: 'up' }, { x: 640, y: 400, z: 0.86 });
     void cam(640, 292, 0.9, 1500); await walk(640, 455, 190); await wait(400); turn('left'); await wait(430); turn('right'); await wait(430); turn('down'); await wait(300);
-    env.vo(id, 'door'); await think(env.line(id, 'door'));
+    const door = env.line(id, 'door'); env.vo(id, 'door', door, 'think'); await think(door);
     void tween(900, (k) => { S.spot = 0.12 + 0.4 * k; });
     if (r.act.feint) { void cam(B ? 540 : 750, 272, 1.15, 900); await walk(ox, 330, 150); turn('up'); se('locked', 0.5); await wait(1100); turn('down'); await wait(600); await walk((ox + dx) / 2, 408, 130); await wait(250); }
     void cam(dx, 262, 1.26, 1200); await walk(dx, 332, 150); turn('up'); beat(); await wait(700); turn(B ? 'left' : 'down'); await wait(500); turn('up'); await wait(700);
@@ -330,7 +331,7 @@ export function createCbkScene(env: CbkEnv) {
     show(ledc, false); faceOff();
     // 受付室へ戻る。何もなかった顔で、床の枠の中に立つ
     await room('recep', { x: 640, y: 160, dir: 'down' }, { x: 640, y: 300, z: 1.02 }); S.spot = 0.12; void cam(640, 380, 1.18, 1700); await walk(640, 300, 190); await walk(STAND.x, STAND.y, 130); turn('down');
-    env.vo(id, 'back'); await think(env.line(id, r.tone, { n: r.wrote }));
+    const back = env.line(id, r.tone, { n: r.wrote }); env.vo(id, 'back', back); await think(back);
     if (replay) { await wait(1300); return end(); }
     await verdict(r);
     return end();
@@ -344,7 +345,7 @@ export function createCbkScene(env: CbkEnv) {
     await room('vault', { x: 773, y: 640, dir: 'up' }, { x: 773, y: 400, z: 0.9 }); void cam(800, 290, 1.1, 1900); await walk(773, 420, 190); await walk(VAULT.x, VAULT.y, 180); turn('up'); void cam(VAULT.x, 230, 1.35, 900); await wait(600);
     se('cgxSafe', 0.7); await wait(500);
     if (r.dep) { se('coins', 0.8); coinsTo({ x: VAULT.x + 14, y: VAULT.y - 60 }, SLOT, Math.max(2, Math.round(r.dep / 5)), 46); void potTo(r.potSee + r.dep); react('seeA', 1); }
-    await wait(1000); turn('down'); env.vo(id, 'a'); await think(env.line(id, 'aIn'));
+    await wait(1000); turn('down'); const aIn = env.line(id, 'aIn'); env.vo(id, 'a', aIn); await think(aIn);
   }
   async function inB(r: CbankRec, id: CharId): Promise<void> {
     S.safe = [0, 0, 0]; S.pile = r.potSee ? [1, 1, 1] : [0, 0, 0];
@@ -358,7 +359,7 @@ export function createCbkScene(env: CbkEnv) {
       for (let i = 0; i < (k ? 2 : 4); i++) { se('latch', 0.7); await wait(300); }
       se('lsHeavyDoor', 0.8); S.safe[k] = 1; await wait(650);
       // にやり
-      turn('down'); face(id, 'smirk'); env.vo(id, k ? 'take' : 'b'); await faceSay(env.line(id, k === 0 ? 'bIn' : k === 2 ? 'bAll' : 'bTake')); show(cutsay, false);
+      turn('down'); face(id, 'smirk'); const bIn = env.line(id, k === 0 ? 'bIn' : k === 2 ? 'bAll' : 'bTake'); env.vo(id, k ? 'take' : 'b', bIn, 'smirk'); await faceSay(bIn); show(cutsay, false);
       se('coins', 0.8); coinsTo({ x: x + 34, y: 278 }, { x: x + 4, y: 350 }, 8, 60); void tween(1100, (q) => { S.pile[k] = r.potSee ? 1 - q : 0; }); void potTo(k === 2 ? 0 : r.potSee - Math.round((r.potSee * (k + 1)) / 3), 1100); react('seeTake', k ? 2 : 1); await wait(1400);
       if (k === n - 1) { if (k < 2) await faceSay(env.line(id, 'bStop')); faceOff(); break; }
       // 帰りかけて、止まる。振り返って、次の段へ戻る
@@ -371,8 +372,8 @@ export function createCbkScene(env: CbkEnv) {
     const a = S.act!;
     Sound.bgm(null, 300); say(''); void cam(640, 396, 1.3, 2600); await wait(700, false); turn('left'); await wait(520, false); turn('down'); await wait(1300, false);
     se('locked'); await wait(900, false);
-    se('cellGate'); a.sink = true; void tween(170, (k) => { S.trap = k; }, 'in'); face(a.id, 'surprise'); env.vo(a.id, 'fall'); await wait(780, false); faceOff();
-    scream.textContent = env.line(a.id, 'scream'); show(scream, true); scream.style.animation = 'none'; void scream.offsetWidth; scream.style.animation = '';
+    se('cellGate'); a.sink = true; void tween(170, (k) => { S.trap = k; }, 'in'); face(a.id, 'surprise'); const cry = env.line(a.id, 'scream'); env.vo(a.id, 'fall', cry, 'surprise'); await wait(780, false); faceOff();
+    scream.textContent = cry; show(scream, true); scream.style.animation = 'none'; void scream.offsetWidth; scream.style.animation = '';
     await tween(520, (k) => { a.oy = 230 * k; a.s = 1 - 0.55 * k; }, 'in'); a.fade = 0; await wait(900, false); se('lsCollapse', 0.4); show(scream, false); react('seeFall', 2);
     void potTo(r.potOut); await wait(2500); se('cellGate', 0.5); await tween(420, (k) => { S.trap = 1 - k; }); await wait(500);
   }

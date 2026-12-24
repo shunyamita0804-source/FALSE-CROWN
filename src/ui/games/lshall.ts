@@ -107,6 +107,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       if (!(p.hid?.goggles ?? 0) && npcWantsDesk(game, id, LS_GOGGLES.cost, 0.2) && deskPay(game, id, LS_GOGGLES.cost, 'ls:goggles')) lsGiveGoggles(s, id);
     }
     s.lightDone = true;
+    save();
   }
   let board: Layer | undefined;
   let boardEl: HTMLElement | undefined;
@@ -1786,7 +1787,14 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         const before = s.seq;
         lsTimeout(s, (id) => id === 'hero');
         if (s.seq !== before) afterMove();
-      } else { lsTimeout(s); afterMove(); }
+      } else {
+        // 申告を直している途中で時間が来たら、画面に出ている数で申告する（黙って本当の数に戻すと、隠すつもりの物まで卓に出てしまう）
+        const decl = s.phase === 'declare' ? (ui.local as { decl?: Bag }).decl : undefined;
+        const onScreen: LsMove | null = decl ? { t: 'declare', n: { ...decl } } : null;
+        if (onScreen && lsValid(s, 'hero', onScreen)) act(onScreen);
+        lsTimeout(s);
+        afterMove();
+      }
     } else if (s.phase === 'rooms' && limit > base && s.t - s.phaseAt >= base) {
       // 変電室の主人公だけ 120 秒。ほかの部屋の人は 90 秒で締める（主人公が小部屋なら、いつもの出方で出る）
       if (rooms.active()) void rooms.leave();
@@ -2207,14 +2215,15 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
    * 結成中に誘われた NPC が組むか。返事はその場で（12-14 本人：アレンが「考えておく」と言って返事が後になった）。
    * 決め方は NPC どうしの誘いの返事と同じ（cc.ts ccAi：信頼＋友好−独立心が低いと 6 割で断る）。一度決めたら、話しかけ直しても変えない
    */
-  const formAnswer = new Map<NpcId, boolean>();
   function willJoin(npc: NpcId): boolean {
-    let yes = formAnswer.get(npc);
+    // 答えはセーブに残す（開き直して頼み直すと、引き直しになっていた）
+    const told = (s.formation.toHero ??= {});
+    let yes = told[npc];
     if (yes === undefined) {
       const c = ctx(npc);
       const cold = c.relation('hero').trust + (c.friendship?.('hero') ?? 40) * 0.3 - c.personality.independence * 0.15 < 35;
       yes = !cold || !c.rng.chance(0.6);
-      formAnswer.set(npc, yes);
+      told[npc] = yes;
     }
     return yes;
   }

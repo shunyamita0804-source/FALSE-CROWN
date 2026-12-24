@@ -28,6 +28,7 @@ import { nextCinPast } from '../matches/cin';
 import { Rng } from './rng';
 import { newSlot } from './runner';
 import { activeDeals, adjustRel, aliveIds, fact, nameOf, publish } from './state';
+import type { MatchEngine } from '../matches/types';
 import type { GameState, MatchSlot } from './types';
 import { noteCoop, noteMate, noteHeroGate } from './aftermath';
 import { matchRel, matchTrust } from './wing';
@@ -118,13 +119,19 @@ export function splitByPriority(s: GameState, matchId: string, kind: MatchSlot['
   return { groups: out, splits };
 }
 
-/** クラウン・ゲートは競技の中で優先順位を使う。結果画面の注記のため、同点で優先順位が決めた所を順位と得点から拾う */
-export function cgPrioritySplits(ranking: CharId[], scores: Partial<Record<CharId, number>>): CharId[][] {
+/**
+ * 競技の中で優先順位を使う競技の、優先順位で決まった所（結果の画面の注記）。
+ * 得点だけでは分からない（サバイバルは同じステージでもゲージの合計や不足で決まる）ので、優先順位を逆にして並びが入れ替わる所を拾う。
+ */
+export function innerSplits(engine: Pick<MatchEngine<any, any, any>, 'ranking'>, state: { priority?: CharId[] }): CharId[][] {
+  if (!state.priority?.length) return [];
+  const order = engine.ranking(state).flat();
+  const back = engine.ranking({ ...state, priority: [...state.priority].reverse() }).flat();
   const out: CharId[][] = [];
-  for (let i = 0; i < ranking.length;) {
+  for (let i = 0; i < order.length;) {
     let j = i + 1;
-    while (j < ranking.length && scores[ranking[j]] === scores[ranking[i]]) j++;
-    if (j - i > 1) out.push(ranking.slice(i, j));
+    while (j < order.length && back.indexOf(order[j]) < back.indexOf(order[j - 1])) j++;
+    if (j - i > 1) out.push(order.slice(i, j));
     i = j;
   }
   return out;
@@ -154,7 +161,7 @@ export function holdOrder(s: GameState): CharId[] {
   return Rng.derive(s.seed, `hold:${s.day}`).shuffle(aliveIds(s)).sort((a, b) => s.actors[b].pieces - s.actors[a].pieces || at(a) - at(b));
 }
 
-/** 優先順位を競技の中で使う競技（同点を競技の順位の中で分ける）。結果の画面の注記は cgPrioritySplits で拾う */
+/** 優先順位を競技の中で使う競技（同点を競技の順位の中で分ける）。結果の画面の注記は innerSplits で拾う */
 export const PRIO_INSIDE = ['cg', 'hs', 'ob', 'ct', 'cin', 'quest', 'ark', 'fh', 'cc', 'cq', 'ls', 'tb', 'cbank', 'comp', 'wp', 'park', 'pk', 'fort'];
 
 /** その日のクラウン・マッチの始めに渡す設定（クラウン・ゲートには同点時の優先順位を渡す） */

@@ -5,6 +5,7 @@
 const { chromium } = require('playwright');
 const { newPhoneContext } = require('./iphone.cjs');
 const D = require('../src/data/match_impressions.json');
+const HK = require('../src/data/hitokoto.json').characters, VL = require('../src/data/voice_lines.json').characters;
 const E = process.env, out = process.argv[2], N = Number(E.PEOPLE ?? 3);
 const CASES = { house: [2, 'house', 'living'], cell: [2, 'house', 'prison'], night: [4, 'night', 'living'], morning: [3, 'morning', 'living'], watch: [2, 'house', 'living'] };
 /** 台本の文を、名前などの差し込みを「何でもよい」にした形へ */
@@ -13,6 +14,12 @@ const walk = (npc, v) => { if (typeof v === 'string') (lines[npc] ??= []).push(v
 for (const [id, v] of Object.entries(D.npcs)) walk(id, v);
 const RE = Object.fromEntries(Object.entries(lines).map(([id, xs]) => [id, xs.filter((x) => x.length > 5).map((x) => new RegExp('^' + x.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\w+\}/g, '.+') + '$'))]));
 const known = (id, t) => RE[id].some((r) => r.test(t));
+/** 鳴った声の文（一言集）。録音の無い人は null */
+const said = (id, url) => {
+  if (!Object.keys(VL[id]?.hitokoto ?? {}).length) return null;
+  const file = /hitokoto\/([^/?]+)\.mp3/.exec(url)?.[1], key = Object.entries(VL[id].hitokoto).find(([, e]) => file && e.file.includes(`/${file}.`))?.[0];
+  return key ? HK[id][key].t : url ? '台詞の声' : '';
+};
 (async () => {
   const browser = await chromium.launch(); const res = []; const errs = [];
   const check = (n, ok, d = '') => { res.push(!!ok); console.log(`${ok ? 'OK  ' : 'FAIL'} ${n} ${d}`); };
@@ -67,7 +74,9 @@ const known = (id, t) => RE[id].some((r) => r.test(t));
     const mates = await page.evaluate((house) => { const s = window.__fc.G.state; return Object.values(s.actors).filter((x) => x.alive && x.id !== 'hero' && x.house === house).map((x) => x.id); }, house);
     let opened = 0;
     for (const id of mates.slice(0, N)) {
-      await page.evaluate((id) => { const { G, sim } = window.__fc, s = G.state, h = s.actors.hero.pos, a = s.actors[id]; s.flags[`jobFirst_${id}`] = true; a.goal = undefined; a.path = []; a.route = []; a.step = undefined; a.seat = undefined; a.busyUntil = 0; a.nextThink = 1e15; sim.placeIn(s, id, h.room, { x: Math.round(h.x) + 1, y: Math.round(h.y) }); void G.ui.talkTo(id); }, id);
+      // 話しかけた時の最初の声も見る（最初の一言は必ず声を出す決まり。声と声の間 0.7 秒をあける）
+      await W(800);
+      await page.evaluate((id) => { const { G, sim, Sound: S } = window.__fc, s = G.state, h = s.actors.hero.pos, a = s.actors[id]; s.flags[`jobFirst_${id}`] = true; a.goal = undefined; a.path = []; a.route = []; a.step = undefined; a.seat = undefined; a.busyUntil = 0; a.nextThink = 1e15; sim.placeIn(s, id, h.room, { x: Math.round(h.x) + 1, y: Math.round(h.y) }); if (!window.__v) { const o = S.voice.bind(S); S.voice = (u, ...a) => { window.__v.push(u); return o(u, ...a); }; } window.__v = []; void G.ui.talkTo(id); }, id);
       const boxes = [];
       for (let i = 0; i < 14; i++) {
         await W(350);
@@ -83,6 +92,8 @@ const known = (id, t) => RE[id].some((r) => r.test(t));
         if (b.menu) break;
         await page.touchscreen.tap(400, 250);
       }
+      const voice = said(id, await page.evaluate(() => window.__v[0] ?? ''));
+      check(`${name}：${id} の最初の声`, voice === null || voice, voice === null ? '録音なし' : `【${voice}】${boxes[0]?.text}`);
       const hits = boxes.filter((b) => known(id, b.text)).length; if (hits) opened++;
       check(`${name}：${id}`, boxes.length && boxes[boxes.length - 1].menu && !boxes.some((b) => b.out || b.rows > 2), `感想${hits}文 ${boxes.map((b) => `${b.text}${b.out ? '【はみ出し】' : ''}`).join(' / ')}`);
       await clear(4);

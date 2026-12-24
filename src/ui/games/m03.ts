@@ -174,7 +174,6 @@ export function renderM03(v: M03View, ui: MatchUi): { main: Child; side: Child }
     const submit = () => {
       if (L.sent) return;
       L.sent = true;
-      ui.timeoutMove = undefined;
       ui.submit({ t: 'solve', sols: L.boards!.map((b) => b.paths.map((p) => [...p])), ms: [...L.ms!] } satisfies M03Move);
     };
     L.boards = v.puzzles.map((pz, i) => new LinkBoard(pz, {
@@ -187,12 +186,14 @@ export function renderM03(v: M03View, ui: MatchUi): { main: Child; side: Child }
         const next = L.boards!.findIndex((x) => !x.complete);
         // 完成の演出を一瞬見せてから、次の問題へ移る（全問完成なら提出する）
         setTimeout(() => {
+          if (ui.local !== L) return;
           if (next < 0) submit();
           else if (L.cur === i) { L.cur = next; ui.rerender(); }
         }, 500);
       },
     }));
-    ui.timeoutMove = () => ({ t: 'solve', sols: L.boards!.map((b) => b.paths.map((p) => [...p])), ms: [...L.ms!] } satisfies M03Move);
+    // 最後の線をつないだまま指を離す前に時間が切れた問題も、完成として数える
+    ui.timeoutMove = () => ({ t: 'solve', sols: L.boards!.map((b) => b.paths.map((p) => [...p])), ms: L.ms!.map((x, i) => (x < 0 && L.boards![i].complete ? ROUND_MS : x)) } satisfies M03Move);
     L.mate = h('div', { class: 'm03-mate' });
     const tick = () => {
       if (!L.mate || !L.mate.isConnected) {
@@ -228,7 +229,7 @@ export function renderM03(v: M03View, ui: MatchUi): { main: Child; side: Child }
   const hero = ui.state.actors.hero;
   const aidBtn = button(t('m03.aid', { n: AID_COST }), async () => {
     if (!(await confirmDialog(t('m01.hintTitle'), t('m03.aidText', { n: AID_COST, have: hero.pieces, q: cur + 1 }), { ok: t('m01.hintOk', { n: AID_COST }), cancel: t('common.cancel'), pauses: false }))) return;
-    if (v.aidUsed || hero.pieces < AID_COST || !transfer(ui.state, 'hero', 'host', AID_COST, 'M03 補助')) return;
+    if (ui.local !== L || v.aidUsed || !ui.engine.validate(ui.slot.state, 'hero', { t: 'aid', puzzle: L.cur ?? 0 }) || hero.pieces < AID_COST || !transfer(ui.state, 'hero', 'host', AID_COST, 'M03 補助')) return;
     Sound.se('coins');
     ui.submit({ t: 'aid', puzzle: L.cur ?? 0 } satisfies M03Move);
   }, { small: true, disabled: v.aidUsed || hero.pieces < AID_COST || boards[cur].complete, title: t('m03.aidOnce'), cls: 'm03-aid' });

@@ -11,7 +11,7 @@ import { strategyEnabled } from '../core/strategy';
 import { introParticipants, markIntroduced } from '../core/introduction';
 import { HERO_JOBS, jobText } from '../core/heroJob';
 import { homeOf, isPrivateRoom } from '../world/rooms';
-import { G } from '../app/game';
+import { freezeSave, G } from '../app/game';
 import { autoAdvance } from '../core/autoplay';
 import { engineOf, newSlot, resolveTies, runToEnd } from '../core/runner';
 import { addInfo, learn, newGame, rel, shortName, transfer } from '../core/state';
@@ -961,6 +961,7 @@ export function devMenu(): Promise<GameState | null> {
           return;
         }
         window.clearTimeout(armed);
+        freezeSave();
         deleteSave();
         try { sessionStorage.setItem('fc_dev_reopen', '1'); } catch { /* 戻れなくてもタイトルから入れる */ }
         location.reload();

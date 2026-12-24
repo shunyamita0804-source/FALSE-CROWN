@@ -55,9 +55,10 @@ export function renderP03(v: P03View, ui: MatchUi): { main: Child; side: Child }
       onEnd: (acts) => {
         if (L.sent) return;
         L.sent = true;
-        ui.timeoutMove = undefined;
-        // 最後の札を見せてから提出する
-        setTimeout(() => ui.submit({ t: 'run', acts, ms: L.last ?? ROUND_MS } satisfies P03Move), 900);
+        // 最後の札を見せてから提出する。見せている間に時間が切れても、同じ手順で採点する
+        const move = { t: 'run', acts, ms: L.last ?? ROUND_MS } satisfies P03Move;
+        ui.timeoutMove = () => move;
+        setTimeout(() => { if (ui.local === L) ui.submit(move); }, 900);
       },
     });
     L.table = tb;

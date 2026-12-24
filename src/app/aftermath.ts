@@ -92,7 +92,7 @@ async function runReaction(s: GameState, r: Reaction, intro: StoryLine[] = []): 
   await G.ui.playStory([...intro, ...toStory(reactionOpen(s, r))]);
   const choices = reactionChoices(s, r, t);
   let pick: string | null = null;
-  if (choices.length) pick = await choose<string>(t('after.title', { name }), t(`after.q.${r.role}`, { name }), choices.map((c, i) => ({ label: c.label, value: c.id, kind: i === 0 ? 'primary' as const : 'secondary' as const })), { cancel: choices[choices.length - 1].id });
+  if (choices.length) pick = await choose<string>(t('after.title', { name }), t(`after.q.${r.role}${r.role === 'survivor' && r.hap?.day === s.day ? 'Today' : ''}`, { name }), choices.map((c, i) => ({ label: c.label, value: c.id, kind: i === 0 ? 'primary' as const : 'secondary' as const })), { cancel: choices[choices.length - 1].id });
   const res = applyReaction(s, r, pick);
   if (res.lines.length) await G.ui.playStory(toStory(res.lines));
   if (res.note) {
@@ -183,6 +183,8 @@ function prisonTick(s: GameState): void {
   if (isWashRoom(s.actors.hero.pos.room)) return;
   const mates = prisonMates(s);
   if (!mates.length) return;
+  // 待ち始めた時刻は、その日の午後の間だけ（前の日の分が残ると、待たずに呼び寄せてしまう）
+  if (s.phase !== 'house' || prisonWaitDay !== s.day) { prisonWaitFrom = undefined; prisonWaitDay = s.day; }
   if (s.phase === 'house') {
     // 奈落棟の顔ぶれが共同牢にいるか、見えない所から呼べる時だけ（水回りの個室にこもっている人と話し始めない。2026-12-18）。
     // 話の間はその場に留める
@@ -227,6 +229,7 @@ function run(f: () => Promise<void>): void {
 
 /** 奈落棟の顔ぶれと話す出来事：来ていない人は暗転の間に共同牢へ、話の間はその場に留める */
 let prisonWaitFrom: number | undefined;
+let prisonWaitDay = 0;
 function runWith(s: GameState, mates: NpcId[], f: () => Promise<void>): void {
   prisonWaitFrom = undefined;
   run(async () => {
@@ -359,7 +362,7 @@ export async function mealAftermath(at: NpcId[]): Promise<void> {
   // その日の出来事の話が無ければ、人ごとの短い出来事を 1 つ（app/mealScene.ts。2026-12-23 本人「食事に誘っても何も起こらない」）
   if (!m) return at.length ? mealScene(at) : lines.length ? undefined : soloMealScene();
   const a = shortName(s, m.a), b = m.b ? shortName(s, m.b) : '';
-  const narrKey = m.kind === 'broke' ? (m.known ? 'after.meal.broke' : 'after.meal.brokeVague') : m.kind === 'survivor' ? 'after.meal.survivor' : 'after.meal.ally';
+  const narrKey = m.kind === 'broke' ? (m.known ? 'after.meal.broke' : 'after.meal.brokeVague') : m.kind === 'survivor' ? (m.hap?.day === s.day ? 'after.meal.survivorToday' : 'after.meal.survivor') : 'after.meal.ally';
   await G.ui.playStory([{ speaker: 'narrator', text: t(narrKey, { a, b }) }]);
   const pick = await choose<'match' | 'change' | 'listen'>(t('after.mealTitle'), t('after.mealQ'), [
     { label: t('after.meal.match'), value: 'match' },

@@ -336,6 +336,8 @@ type Base = Pick<ParkSay, 'r' | 'by' | 'to'>;
 /** 嘘：自分が良いと思う場所から遠い番号か、反対の方角 */
 function fake(m: ParkMind, it: ParkItemId, base: Base, k: Know, rng: Rng): ParkAnswer {
   const ref = k?.t === 'own' ? k.r.c : guessCell(m, it);
+  // 自分がよく伸びた場所を「伸びなかった」と言って遠ざける（「伸びなかった」が必ず本当、と読まれないように）
+  if (k?.t === 'own' && k.r.b / PARK_ITEM[it].m > 0.6 && rng.next() < 0.22) return { say: { ...base, kind: 'zone', it, z: roughZone(ref, rng), src: 'own', good: false }, lie: 'zone' };
   const far = parkFree(m.pub).filter((c) => parkDist(c, ref) >= 3 && !(k?.t === 'hint' && inZone(k.h.z!, c)));
   if (rng.next() < 0.68 && far.length) return { say: { ...base, kind: 'num', it, c: rng.pick(far), src: 'own', ...(k?.t === 'own' ? { gain: k.r.b, pr: k.r.r } : {}) }, lie: 'num' };
   const z = k && k.t !== 'own' && k.t !== 'hear' && OPPOSITE[k.h.z!] ? OPPOSITE[k.h.z!] : rng.pick(['back', 'front', 'left', 'right'].filter((q) => !inZone(q, ref)));

@@ -9,7 +9,7 @@ export const SUIT_TEXT = ['♠', '♥', '♦', '♣'];
 
 /** 役の段階（0 ハイカード〜8 ストレートフラッシュ） */
 export type PkCat = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
-const CAT = 0x100000;
+export const CAT = 0x100000;
 
 /** 連続した 5 枚の一番上の数字。A は 5 の下にも使える。無ければ -1 */
 function straightTop(mask: number): number {

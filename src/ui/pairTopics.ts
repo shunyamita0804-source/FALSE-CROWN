@@ -83,9 +83,17 @@ export function createPairTopics(api: PairApi) {
 
   const show = (v: typeof view) => { view = v; Sound.se('select'); api.rebuild(); };
 
+  /** 前の用事が終わらないうちは、次の用事を始めない（2 つの話が重なって流れていた） */
+  let running = false;
+  const once = async (f: () => void | Promise<void>): Promise<boolean> => {
+    if (running) return false;
+    running = true;
+    try { await f(); } finally { running = false; }
+    return true;
+  };
   const runItem = async (it: PairItem): Promise<void> => {
     const before = snapshot();
-    await it.run();
+    if (!(await once(it.run))) return;
     if (snapshot() !== before) acted = true;
     if (api.closed() || ended) return;
     settle(it.why ?? 'other');
@@ -96,13 +104,14 @@ export function createPairTopics(api: PairApi) {
   const snapshot = (): string => `${api.root().querySelector('.dlg-text')?.textContent}|${friendOf(s, npc)}|${s.actors.hero.pieces}|${s.deals.length}|${Object.keys(s.actors.hero.knows).length}`;
 
   const runWay = async (tp: Topic, way: WayId): Promise<void> => {
+    if (running) return;
     acted = true;
     view = null;
     page = 0;
     const r = playTopic(s, npc, tp, way);
     if (r.sour) sour = true;
     settle(r.friend?.why ?? 'other');
-    await api.play(r.said);
+    await once(() => api.play(r.said));
     if (api.closed() || ended) return;
     if (r.notes.length) popNotes(api.root(), r.notes);
     api.refresh();

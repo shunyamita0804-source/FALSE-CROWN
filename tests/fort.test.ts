@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/core/rng';
 import type { CharId } from '../src/data/characters';
 import { FORT, FORT_MEN, fortWinner, type FortMove, type FortState } from '../src/matches/fort';
-import { credence, winAt } from '../src/matches/fort_ai';
+import { choosePlan, credence, winAt } from '../src/matches/fort_ai';
 import type { AiCtx } from '../src/matches/types';
 
 const A = 'hero' as CharId, B = 'npc_02_kanzaki' as CharId, C = 'npc_11_kisaragi' as CharId, IDS = [A, B, C];
@@ -110,5 +110,22 @@ describe('クラウン・フォートの決まり', () => {
     const s = start(); FORT.submit(s, A, { t: 'send', fort: 3, n: 10 });
     while (FORT.pending(s).length && s.phase === 'place') for (const p of FORT.pending(s)) FORT.submit(s, p, FORT.defaultMove(s, p) as FortMove);
     expect(s.men[A].reduce<number>((a, x) => a + (x ?? 0), 0)).toBe(FORT_MEN);
+  });
+  it('決まった配置を送り続けるだけでは勝てない（ふつう・むずかしい。偶然は 33%）', () => {
+    const pts = [1, 2, 3, 4, 5, 6], rules = ['mid', 'most', 'mid', 'most', 'mid', 'most'] as const;
+    // 前の NPC に 6〜7 割勝てた配置と、思いつきやすい配置
+    const fixed = [[0, 0, 1, 0, 0, 23], [1, 0, 1, 9, 2, 11], [0, 1, 0, 1, 1, 21], [4, 4, 4, 4, 4, 4], [1, 2, 3, 5, 6, 7], [0, 0, 0, 12, 0, 12], [1, 1, 1, 10, 1, 10], [0, 8, 0, 8, 0, 8]];
+    for (const level of ['normal', 'hard'] as const) {
+      const rng = Rng.from(11), c = ctx(B, rng, { level }), draw = () => choosePlan(null as never, c), foes = Array.from({ length: 1500 }, () => [draw(), draw()]);
+      for (const a of fixed) {
+        let win = 0;
+        for (const [y, z] of foes) {
+          const s = [0, 0, 0]; let carry = 0;
+          pts.forEach((p, k) => { const w = winAt(rules[k], a[k], y[k], z[k]); if (w < 0) carry += p; else { s[w] += p + carry; carry = 0; } });
+          const top = Math.max(...s); if (s[0] === top) win += 1 / s.filter((x) => x === top).length;
+        }
+        expect(win / foes.length, `${level} ${a}`).toBeLessThan(0.46);
+      }
+    }
   });
 });

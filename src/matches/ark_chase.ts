@@ -809,7 +809,8 @@ export function arkcValid(s: ArkcState, id: CharId, m: ArkcMove): boolean {
   if (m.t === "unhide") return hidden;
   if ((p.stunUntil ?? 0) > s.t) return false;
   // 知らせる：操作中でも口は動く。聞こえる人が 1 人もいなければ出せない
-  if (m.t === "tell") return !hidden && m.target !== id && !!s.p[m.target]?.alive && (p.tellReadyAt ?? 0) <= s.t && arkcHearers(s, id).some((x) => x !== m.target);
+  // 倒れていてもまだ見つかっていない人の名前は出せる（出せないと、まだ伏せている感染が押す前に分かってしまう）
+  if (m.t === "tell") return !hidden && m.target !== id && !!s.p[m.target] && !s.bodies.some((b) => b.id === m.target && b.found) && (p.tellReadyAt ?? 0) <= s.t && arkcHearers(s, id).some((x) => x !== m.target);
   // 狙う：正体の分かっている黒の仲間が生きている時だけ
   if (m.t === "aim") {
     const q = s.p[m.target];

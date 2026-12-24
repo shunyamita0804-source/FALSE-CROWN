@@ -6,7 +6,7 @@ import { fillLine, toStory } from './life';
 import { Sound } from '../audio/audio';
 import { choose, toast } from '../ui/dom';
 import { arrowScreen } from '../ui/arrownight';
-import { ARROW_DATA, EMILY, arrowRoom, hostLine, arrowSetup, arrowTime, declineArrow, resolveArrow, styleLine, type ArrowSetup } from '../core/arrowNight';
+import { ARROW_DATA, EMILY, arrowRoom, hostLine, arrowSetup, arrowTime, arrowTryKey, declineArrow, resolveArrow, styleLine, type ArrowSetup } from '../core/arrowNight';
 import { NPC_BY_ID, type NpcId } from '../data/characters';
 import { Rng } from '../core/rng';
 import { assemble, castReady, release } from './stage';
@@ -63,6 +63,8 @@ async function play(st: ArrowSetup): Promise<void> {
       G.save();
       return;
     }
+    s.flags[arrowTryKey(st)] = Number(s.flags[arrowTryKey(st)] ?? 0) + 1;
+    G.save();
     s.flags[`big:${s.day}`] = 'arrow';
     // 席に着く：端に立つ人と、ひとことずつ（2 人まで）
     const pre: L[] = [];

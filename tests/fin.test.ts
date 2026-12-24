@@ -57,6 +57,18 @@ describe('ヒット&ブロー', () => {
     expect(hbCandidates([])).toHaveLength(5040);
     expect(hbCandidates([{ g: [1, 2, 3, 4], r: { h: 4, b: 0 } }])).toEqual([[1, 2, 3, 4]]);
   });
+  it('NPC は、無いと分かった数字を使わず、直前の結果を忘れない（やさしいでも）', () => {
+    const rng = Rng.from(3), rows = [{ g: [0, 1, 2, 3], r: { h: 0, b: 0 } }, { g: [4, 5, 6, 7], r: { h: 1, b: 1 } }, { g: [4, 6, 8, 9], r: { h: 1, b: 2 } }];
+    for (let i = 0; i < 200; i++) {
+      const s = FIN_HB.init(Rng.from(i + 1), true) as HbState;
+      FIN_HB.submit(s, 0, { t: 'secret', d: [1, 2, 3, 4] }); FIN_HB.submit(s, 1, { t: 'secret', d: [5, 6, 7, 8] });
+      s.log = rows.map((x) => ({ g: [[0, 1, 2, 3], x.g], r: [{ h: 0, b: 0 }, x.r] }));
+      const m = FIN_HB.ai(FIN_HB.view(s, 1), buildCtx({ ...G, difficulty: 'easy' }, NPC_IDS[i % 11], 'fin', rng));
+      if (m.t !== 'guess') throw new Error(m.t);
+      expect(m.d.some((x) => x < 4)).toBe(false);
+      expect(hbJudge(m.d, rows[2].g)).toEqual(rows[2].r);
+    }
+  });
   it('相手の番号と、まだ公開していない予想は見えない。同じ回に当てたら、回答時間の短い方の1本。時間も同じなら番号を作り直す', () => {
     const s = FIN_HB.init(Rng.from(1), true) as HbState;
     FIN_HB.submit(s, 0, { t: 'secret', d: [1, 2, 3, 4] });
@@ -133,6 +145,24 @@ describe('モンスターの盤上戦', () => {
     mv(s, 1, 6, 1);
     expect([s.win, s.how]).toEqual([0, 'further']);
   });
+  it('NPC は見えている勝ちを逃さず、負けると分かっている戦いや、王冠を取られる手を選ばない（どの難易度でも）', () => {
+    for (const difficulty of ['easy', 'normal', 'hard'] as const) for (let i = 0; i < 6; i++) {
+      const think = (s: MonState) => FIN_MON.ai(FIN_MON.view(s, 1), buildCtx({ ...G, difficulty }, NPC_IDS[i], 'fin', Rng.from(i)));
+      const extra: [Monster, number, number][] = [['witch', 0, 0], ['goblin', 0, 4]];
+      // 王冠があと 1 マスで端
+      expect(think(board([['golem', 3, 4], ...extra], [['wolf', 1, 2], ['ghost', 5, 0]], 1))).toMatchObject({ i: 0, x: 0, y: 2 });
+      // 正体の分かっている弱い王冠持ちがとなり
+      const a = board([['goblin', 3, 2], ['witch', 0, 0]], [['witch', 6, 0], ['dragon', 4, 2], ['ghost', 6, 4]], 1);
+      a.pieces[0][0].rev = a.pieces[0][0].crv = true;
+      expect(think(a)).toMatchObject({ i: 1, x: 3, y: 2 });
+      // 正体の分かっているドラゴンが、自分の王冠のとなりにいる
+      const d = board([['witch', 0, 0], ['dragon', 4, 2]], [['wolf', 5, 2], ['ghost', 6, 4]], 1);
+      d.pieces[0][1].rev = true;
+      const m = think(d) as { i: number; x: number; y: number };
+      expect(m.i).toBe(0);
+      expect(Math.abs(m.x - 4) + Math.abs(m.y - 2)).toBeGreaterThan(1);
+    }
+  });
   it('自動対戦：先手と後手に大きな差がなく、深く読む人が強い', () => {
     const first = [0, 0], N = 60;
     let ply = 0;
@@ -158,6 +188,14 @@ describe('直感の早解き勝負', () => {
         // 噛み合わせの外で歯車が触れていない
         p.gears.forEach((g, x) => p.gears.forEach((h, y) => { if (y <= x || p.links.some((l) => (l.a === x && l.b === y) || (l.a === y && l.b === x))) return; expect(Math.hypot(g.x - h.x, g.y - h.y)).toBeGreaterThan(gearR(g.n) + gearR(h.n) + 10); }));
       }
+    }
+  }, 60_000);
+  it('正解の場所は散らばる：いつも同じ所を選んでも当たらない', () => {
+    for (const kind of ['blocks', 'shard', 'gear'] as const) for (let lv = 0; lv < 4; lv++) {
+      const n = [0, 0, 0, 0];
+      for (let i = 0; i < 300; i++) n[rushSolve(genPuzzle(kind, Rng.from(`p${kind}${lv}${i}`), lv)) as number]++;
+      expect(Math.max(...n) / 300, `${kind} ${lv} ${n}`).toBeLessThan(0.45);
+      expect(Math.min(...n) / 300, `${kind} ${lv} ${n}`).toBeGreaterThan(0.08);
     }
   }, 60_000);
   it('先に正解で自分の側へ、間違いで相手の側へ 1 目盛り。端で勝ち。NPC の時間は王冠の位置で変わらない', () => {

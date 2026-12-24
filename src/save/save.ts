@@ -289,7 +289,7 @@ function clearCheckpoints(): void {
 }
 
 /** 立ち上げの印：同じ場面を続けて何回開いて、操作できる所まで行けていないか */
-export interface BootMark { key: string; n: number }
+export interface BootMark { key: string; n: number; /** その間に一度でも操作できる所まで行けた */ played?: boolean }
 export function readBoot(): BootMark | null {
   try { return JSON.parse(storage.getItem(KEY_BOOT) ?? 'null') as BootMark | null; } catch { return null; }
 }

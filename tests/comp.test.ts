@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { factsOf, noteMatchFacts } from '../src/core/matchFacts';
-import { mainOpts } from '../src/core/day1proto';
+import { innerSplits, mainOpts } from '../src/core/day1proto';
 import { Rng } from '../src/core/rng';
 import { newSlot, runToEnd } from '../src/core/runner';
 import { newGame } from '../src/core/state';
@@ -81,6 +81,9 @@ describe('クラウン・カンパニーの決まり', () => {
     go(s, { t: 'step', at: 72, g, ui: {} });
     const by = (r: (p: RL.CompPerson) => boolean) => s.rk.filter((w) => r(s.g!.people.find((p) => p.who === w)!));
     for (const n of new Set(s.g!.people.map((p) => p.gold))) { const L = by((p) => p.gold === n); expect(L).toEqual(s.priority.filter((w) => L.includes(w))); }
+    // 結果の注記「優先順位でこの順」は、同じ手持ちの所だけに出る
+    const gold = (w: CharId) => s.g!.people.find((p) => p.who === w)!.gold, tied = innerSplits(COMP, s);
+    expect(tied.length).toBeGreaterThan(0); for (const L of tied) expect(new Set(L.map(gold)).size).toBe(1);
   });
 
   it('同じ場面は、開き直しても同じ乱数。ちがう場面はちがう乱数', () => {

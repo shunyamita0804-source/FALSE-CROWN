@@ -82,6 +82,8 @@ export interface CbankState {
   odd?: { cue?: CbankGoCue; saw: CharId[] };
   /** いま入っている人が出てくるまでの秒数（戻るまで秘密）と、相談を締め切る時の秒数。late＝延長料の線を過ぎても戻らない */
   clock?: { time: number; now: number; late: boolean };
+  /** 主人公が今の番で、もう中にいた秒数。落として開き直しても計り直しにならない（画面が書く） */
+  walked?: { stage: string; sec: number };
   /** 戻った時の様子に気づいた人（記録の番号ごと） */
   backSaw: Partial<Record<CharId, number[]>>;
   talk: CbankRemark[]; votes: Partial<Record<CharId, boolean>>; worded: number;

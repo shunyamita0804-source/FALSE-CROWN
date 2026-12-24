@@ -7,7 +7,7 @@
 // - 向こうから誘いに来る夜
 // npm run build の後、sh scripts/with-preview.sh node scripts/check-night-out.cjs [写真の保存先]
 const { chromium } = require('playwright');
-const { newPhoneContext } = require('./iphone.cjs');
+const { newPhoneContext, seeStories } = require('./iphone.cjs');
 (async () => {
   const out = process.argv[2] || null;
   const browser = await chromium.launch();
@@ -24,7 +24,7 @@ const { newPhoneContext } = require('./iphone.cjs');
 
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await W(1500);
   await page.getByText('開発者メニュー').tap(); await W(400);
-  await page.getByRole('button', { name: '生活棟 廊下', exact: true }).tap(); await W(900);
+  await page.getByRole('button', { name: '生活棟 廊下', exact: true }).tap(); await W(900); await seeStories(page);
   for (const n of ['断る', '会話を終える', 'OK']) await tap(n);
   // 消灯後の廊下。全員生活棟、主人公はピース 5
   const reset = (day, friend) => page.evaluate(([day, friend]) => {
@@ -89,8 +89,8 @@ const { newPhoneContext } = require('./iphone.cjs');
   await shot('night_02_hint');
   check('リビングに入ると、その夜の気配（明かり・話し声）の知らせ', /真っ暗/.test(hint), hint.slice(-80));
   await tapStory();
-  // 決めた夜：談話室にエミリー（友好度 60）、遊戯室にフェリックス（30）、玄関ホールにロザリー（80、主人公は男性）、冷蔵庫にリチャード（20）
-  await page.evaluate(() => { const s = window.__fc.G.state; Object.assign(s.friend, { npc_09_asahina: 60, npc_10_kujo: 30, npc_11_kisaragi: 80, npc_04_mido: 20, npc_02_kanzaki: 30, npc_06_kiryu: 85 }); s.hero.gender = 'm'; });
+  // 決めた夜：談話室にエミリー（友好度 40）、遊戯室にフェリックス（30）、玄関ホールにロザリー（80、主人公は男性）、冷蔵庫にリチャード（10）
+  await page.evaluate(() => { const s = window.__fc.G.state; Object.assign(s.friend, { npc_09_asahina: 40, npc_10_kujo: 30, npc_11_kisaragi: 80, npc_04_mido: 10, npc_02_kanzaki: 30, npc_06_kiryu: 85 }); s.hero.gender = 'm'; });
   await setPlan({ rooms: { talk_room: 'npc_09_asahina', entrance_side: 'npc_11_kisaragi' }, fridge: 'npc_04_mido' });
   await stopCams();
   await W(600);
@@ -98,17 +98,17 @@ const { newPhoneContext } = require('./iphone.cjs');
   const marks = await page.evaluate(() => { const f = window.__fc.field(); return f.sneakFx ? [...f.sneakFx.labels.entries()].filter(([, l]) => l.visible).map(([k]) => k) : []; });
   check('入口の上に「明かり」の印（談話室・玄関ホール）と冷蔵庫の印', marks.includes('talk_room') && marks.includes('entrance_side') && marks.includes('fridge'), JSON.stringify(marks));
 
-  // 2. 冷蔵庫：夜食を取ると、先客のリチャード（友好度 20）が口止めに取る
+  // 2. 冷蔵庫：夜食を取ると、先客のリチャード（友好度 10）が口止めに取る
   await putHero(26, 6, 'up');
   await W(900);
   await tapStory(2);
   const t2 = await body();
   await tapStory();
   a = await st();
-  check('冷蔵庫の夜食 → 先客のリチャードが口止めに取る（友好度 40 未満）', a.sneak.found.includes('fridge') && a.bag.length === 0, JSON.stringify(a.bag) + t2.slice(-60));
+  check('冷蔵庫の夜食 → 先客のリチャードが口止めに取る（友好度 20 未満）', a.sneak.found.includes('fridge') && a.bag.length === 0, JSON.stringify(a.bag) + t2.slice(-60));
   await shot('night_04_fridge');
 
-  // 3. 談話室：エミリー（友好度 60）。座っている席の脇に立つと話しかけられる。椅子・机の中には入れない
+  // 3. 談話室：エミリー（友好度 40）。座っている席の脇に立つと話しかけられる。椅子・机の中には入れない
   await goDoor('dining', 'talk_room');
   await W(1300);
   a = await st();
@@ -142,7 +142,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   await W(600);
   let t3 = '';
   for (let i = 0; i < 8; i++) { t3 += await body(); if (i === 1) await shot('night_06_emily'); if (!(await box())) break; await W(300); }
-  check('エミリー（40〜69）：少し話して、好物を教えてくれる', /眠れなくて/.test(t3) && /大好物/.test(t3), t3.slice(-60));
+  check('エミリー（20〜49）：少し話して、好物を教えてくれる', /眠れなくて/.test(t3) && /大好物/.test(t3), t3.slice(-60));
   await tapStory();
   // 2 回目は「もう話した」
   await page.evaluate(() => { const { G } = window.__fc; G.interact({ kind: 'npc', id: 'npc_09_asahina' }); });

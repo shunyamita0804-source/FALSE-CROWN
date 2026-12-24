@@ -52,9 +52,14 @@ export function runMerge(): Promise<void> {
   talked.length = 0;
   return new Promise((resolve) => {
     let done = false;
+    /**
+     * 始まりの場面（奈落組の様子・一言かけに来る人）の途中か。ここで「準備できた」や話しかけができると、
+     * 場面の続きがルール説明の上に重なって出ていた（2026-12-24）
+     */
+    let opening = true;
     let panel: Layer | null = null;
     const finish = async () => {
-      if (done) return;
+      if (done || opening) return;
       done = true;
       finishMerge = null;
       G.cutscene = null;
@@ -98,15 +103,25 @@ export function runMerge(): Promise<void> {
       };
       // 奈落組の様子（朝のそろい札がまだなら、ここで主人公抜きで済ませる）
       ensureSoroe(s);
-      await wingScene(s, walkers);
-      // 奈落組の様子をこっそり知らせに来る人（生活棟の主人公）。いなければ、別の棟の人が一言かけに来る（話した人数には数えない）
-      const warn = wingWarner(s, (n) => friendOf(s, n));
-      if (warn) {
-        const line = soroeLine(warn.npc, warn.target === 'hero' ? 'warnHero' : 'warn', { target: `{short:${warn.target}}` });
-        await G.ui.playStory([{ speaker: warn.npc, text: fillLine(line), expr: 'wary' }]);
-      } else {
-        const g = noteGreeter(s) ?? mergeGreeter(s, (n) => friendOf(s, n), (n) => !!lifeOf(s).requests?.[n]);
-        if (g) await G.ui.playStory([{ speaker: g.npc, text: fillLine(g.text), expr: 'smile' }]);
+      ready.disabled = true;
+      G.heroBusy = true;
+      G.heroHoldUntil = performance.now() + 8000;
+      try {
+        await wingScene(s, walkers);
+        // 奈落組の様子をこっそり知らせに来る人（生活棟の主人公）。いなければ、別の棟の人が一言かけに来る（話した人数には数えない）
+        const warn = wingWarner(s, (n) => friendOf(s, n));
+        if (warn) {
+          const line = soroeLine(warn.npc, warn.target === 'hero' ? 'warnHero' : 'warn', { target: `{short:${warn.target}}` });
+          await G.ui.playStory([{ speaker: warn.npc, text: fillLine(line), expr: 'wary' }]);
+        } else {
+          const g = noteGreeter(s) ?? mergeGreeter(s, (n) => friendOf(s, n), (n) => !!lifeOf(s).requests?.[n]);
+          if (g) await G.ui.playStory([{ speaker: g.npc, text: fillLine(g.text), expr: 'smile' }]);
+        }
+      } finally {
+        opening = false;
+        ready.disabled = false;
+        G.heroBusy = false;
+        G.heroHoldUntil = 0;
       }
     })();
   });

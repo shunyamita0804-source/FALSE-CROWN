@@ -31,3 +31,18 @@ module.exports.offscreen = (page, sel) => page.evaluate((sel) => {
   document.querySelectorAll(sel).forEach((e) => { const r = e.getBoundingClientRect(); if (r.width && (r.left < L - 1 || r.right > R + 1 || r.top < -1 || r.bottom > B + 1)) bad.push(`${e.className} ${Math.round(r.left)},${Math.round(r.top)}-${Math.round(r.right)},${Math.round(r.bottom)}`); });
   return bad;
 }, sel);
+/**
+ * 開発者メニューから館に入った後に呼ぶ：朝の案内などの物語と館内の案内を「見た」事にする。
+ * 日付を直に変える確認で、案内の物語が割り込んで台本が進めなくなるのを防ぐ。
+ * 機械が混んでいると館に入るまで時間がかかるので、歩けるようになるのを待つ
+ */
+const STORY_IDS = () => [require('../src/data/story_events.json')].flat().flatMap((x) => x.events ?? x).map((x) => x.id);
+module.exports.seeStories = async (page) => {
+  await page.waitForFunction(() => !!window.__fc?.G?.state, null, { timeout: 15000 }).catch(() => {});
+  await page.evaluate((ids) => {
+    const s = window.__fc?.G?.state; if (!s) return;
+    s.flags['tour:living'] = s.flags['tour:prison'] = true;
+    for (const id of ids) if (!s.seen.includes(id)) s.seen.push(id);
+  }, STORY_IDS());
+  await page.waitForFunction(() => window.__fc.G.fieldActive && !window.__fc.G.heroBusy, null, { timeout: 8000 }).catch(() => {});
+};

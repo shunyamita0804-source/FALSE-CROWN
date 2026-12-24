@@ -7,7 +7,7 @@
   "esc.item.ESC_SOAP_MOLD": "鍵の型を取った石鹸",
   "esc.item.ESC_CANDLE": "ろうそく",
   "esc.item.ESC_KNIFE": "バターナイフ",
-  "esc.item.ESC_CLOTH": "ついたての布",
+  "esc.item.ESC_CLOTH": "紋の入った布",
   "esc.item.copy": "自作の鍵（{n} 番）",
   "esc.item.real": "房の鍵（{n} 番・本物）",
   "esc.ok": "わかった",
@@ -57,7 +57,10 @@
   "esc.candle.look": "本棚の前の腰かけに、ろうそくが一本立っている。",
   "esc.candle.gone": "腰かけには、ろうの垂れた跡だけが残っている。",
 
-  "esc.cloth.look": "ついたてに、紋の入った紺の布が掛けてある。",
+  "esc.cloth.look.screen": "ついたてに、紋の入った紺の布が掛けてある。",
+  "esc.cloth.look.wall": "石壁に、紋の入った紺の布が掛けてある。",
+  "esc.cloth.have1": "布はもう一枚持っている。",
+  "esc.cloth.have2": "二枚は、服の下に隠しきれない。",
   "esc.cloth.taken": "布をたたんで、服の下に押し込んだ。",
   "esc.cloth.gone": "布を外したついたてだけが立っている。",
 

@@ -90,11 +90,12 @@ function openCompany(s: CompState, mine: { role: RL.CompRole | null; bid: number
   RL.crown(g, null);
   s.g = g; s.phase = 'play'; s.at = 0;
 }
-function close(s: CompState): void {
-  const g = s.g!, at = (p: CharId) => { const i = s.priority.indexOf(p); return i < 0 ? 99 : i; };
-  RL.final(g);
-  s.rk = [...g.people].sort((a, b) => b.gold - a.gold || at(a.who) - at(b.who)).map((x) => x.who); s.phase = 'done';
+/** 手持ちの多い順。同じなら、渡された優先順位（アセンブルパズルの順位） */
+function order(s: Pick<CompState, 'g' | 'priority'>): CharId[] {
+  const at = (p: CharId) => { const i = s.priority.indexOf(p); return i < 0 ? 99 : i; };
+  return [...s.g!.people].sort((a, b) => b.gold - a.gold || at(a.who) - at(b.who)).map((x) => x.who);
 }
+function close(s: CompState): void { RL.final(s.g!); s.rk = order(s); s.phase = 'done'; }
 /** 画面なしで1か月。月の途中で開き直した時は、その月の残りだけ */
 function autoMonth(s: CompState): void {
   const g = s.g!; compSeg(s);
@@ -155,5 +156,5 @@ export const COMP: MatchEngine<CompState, CompMove, CompView> = {
   ai: (v) => (v.phase === 'desk' ? { t: 'role', role: null, bid: 0 } : { t: 'auto' }),
   done: (s) => s.phase === 'done',
   scores: (s) => Object.fromEntries((s.g?.people ?? []).map((x) => [x.who, x.gold])),
-  ranking: (s) => (s.phase === 'done' ? s.rk.map((p) => [p]) : [[...s.players]]),
+  ranking: (s) => (s.phase === 'done' ? order(s).map((p) => [p]) : [[...s.players]]),
 };

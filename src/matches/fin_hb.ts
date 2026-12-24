@@ -141,8 +141,10 @@ function hbGuess(rows: { g: number[]; r: HbHit }[], ctx: AiCtx): number[] {
   const rng: Rng = ctx.rng, d = diffOf(ctx), k = skill(ctx.stats.logic);
   const slip = (N.slip + (1 - k) * N.slipSkill) * N.slipBy[d] + N.slipAdd[d];
   const cand = hbCandidates(rows), tried = new Set(rows.map((x) => x.g.join()));
-  if (rows.length && rng.chance(slip)) {
-    const drop = rng.int(0, rows.length - 1), loose = hbCandidates(rows.filter((_, i) => i !== drop)).filter((c) => !tried.has(c.join()));
+  // 見落とすのは前の方の結果だけ。直前の結果と、「1つも無い」「4つとも合っている」のようにはっきりした結果は忘れない
+  const faint = rows.flatMap((x, i) => (i < rows.length - 1 && x.r.h + x.r.b > 0 && x.r.h + x.r.b < HB_DIGITS ? [i] : []));
+  if (faint.length && rng.chance(slip)) {
+    const drop = rng.pick(faint), loose = hbCandidates(rows.filter((_, i) => i !== drop)).filter((c) => !tried.has(c.join()));
     if (loose.length) return [...rng.pick(loose)];
   }
   if (cand.length <= 2 || rows.length === 0 || ctx.stats.logic < N.sharpFrom - (d === 'hard' ? 4 : 0) || d === 'easy') return [...rng.pick(cand)];

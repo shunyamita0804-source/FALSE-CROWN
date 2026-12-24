@@ -7,12 +7,13 @@ import { buildCtx, newSlot, runToEnd } from '../src/core/runner';
 import { rngOf } from '../src/core/state';
 import { ASM, ASM_ENGINE, ASM_ROUNDS, limitTenths, scoreOf, standings, type AsmState } from '../src/matches/asm';
 import { atMost, CG, CG_ROUNDS, GATES, type CgState, type Gate } from '../src/matches/cg';
+import { LS } from '../src/matches/ls';
 import { freeCount, solve } from '../src/matches/poly';
 import { Rng } from '../src/core/rng';
 import { freshState, simulate } from './helpers';
 import { autoAdvance } from '../src/core/autoplay';
 import { CONFIG, scheduleFor } from '../src/data/config';
-import { applyGateSocial, assemblySlot, cgPrioritySplits, finishAssembly, splitByPriority, testAppeal, usesTiePriority } from '../src/core/day1proto';
+import { applyGateSocial, assemblySlot, finishAssembly, innerSplits, splitByPriority, testAppeal, usesTiePriority } from '../src/core/day1proto';
 import { startMorning } from '../src/core/tournament';
 const startMorningOnly = (s: ReturnType<typeof freshState>) => startMorning(s);
 
@@ -381,9 +382,18 @@ describe('アセンブル・テストの優先順位を使う競技（本人の�
     expect(s.tiePriority).toBeUndefined();
     expect(splitByPriority(s, 'm03', 'main', g)).toEqual({ groups: g, splits: [] });
   });
-  it('クラウン・ゲートの注記：同じ合計点の並びを拾う', () => {
+  it('競技の中で優先順位を使う競技の注記：優先順位で並びが決まった所だけを拾う', () => {
+    const [a, b, c, d] = ALL_IDS;
+    const pts = { [a]: 5, [b]: 5, [c]: 2, [d]: 5 } as Record<string, number>;
+    const eng = { ranking: (s: { priority: CharId[] }) => [a, b, c, d].sort((x, y) => pts[y] - pts[x] || s.priority.indexOf(x) - s.priority.indexOf(y)).map((x) => [x]) };
+    expect(innerSplits(eng, { priority: [d, a, c, b] })).toEqual([[d, a, b]]);
+    expect(innerSplits(eng, {})).toEqual([]);
+  });
+  it('サバイバルの注記：同じステージで倒れても、不足の差で決まった所には「同点」と書かない', () => {
     const [a, b, c] = ALL_IDS;
-    expect(cgPrioritySplits([a, b, c], { [a]: 5, [b]: 5, [c]: 2 })).toEqual([[a, b]]);
+    const man = (deficit: number) => ({ alive: false, died: 3, deficit, g: { w: 0, f: 0, r: 0, t: 0 } });
+    const s = { players: [a, b, c], priority: [c, b, a], p: { [a]: man(2), [b]: man(5), [c]: man(5) } } as never;
+    expect(innerSplits(LS, s)).toEqual([[c, b]]);
   });
   it('DAY1 試作の大会は、DAY2 以降のクラウン・マッチも優先順位で同点を決め、決定戦を使わない', async () => {
     let checked = 0;
