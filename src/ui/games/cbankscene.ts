@@ -275,7 +275,10 @@ export function createCbkScene(env: CbkEnv) {
   async function watching(ids: CharId[], ms: number, key = ''): Promise<void> {
     const three = [...ids].sort(() => Math.random() - 0.5).slice(0, 3), who = three.findIndex((p) => p !== 'hero');
     if (who < 0) return;
-    eyes.replaceChildren(...three.map((p, i) => h('div', null, h('img', { src: portraitUrl(p, ['wary', 'surprise', 'think'][i]), alt: '' }), i === who && key ? h('b', null, env.line(p, key)) : null))); if (key) env.vo(three[who], key); const keep = where.textContent; where.textContent = t('cbank.room.hall');
+    eyes.replaceChildren(...three.map((p, i) => h('div', null, h('img', { src: portraitUrl(p, ['wary', 'surprise', 'think'][i]), alt: '' }), i === who && key ? h('b', null, env.line(p, key)) : null)));
+    // 顔が読み込めてから出す（回線が遅いと、暗い枠だけが先に見えてしまう）
+    await Promise.race([Promise.all([...eyes.querySelectorAll('img')].map((g) => g.decode().catch(() => undefined))), new Promise((r) => setTimeout(r, 1200))]);
+    if (key) env.vo(three[who], key); const keep = where.textContent; where.textContent = t('cbank.room.hall');
     show(eyes, true); await wait(ms); show(eyes, false); where.textContent = keep;
   }
   /** 帳簿の大写し：書いていく所を見せる */
