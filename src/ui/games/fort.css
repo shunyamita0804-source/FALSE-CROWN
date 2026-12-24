@@ -169,7 +169,7 @@
 /* 説明のスライド（ui/fortvoiced.ts） */
 .fsl { font-size: 24px; } .fsl .cer-box, .fsl .cer-big { font-size: 26px; background: rgba(8, 11, 24, .92); } .fsl .cer-box small, .fsl .cer-big small { font-size: 24px; }
 .fsl-ic { width: 76px; height: 76px; object-fit: contain; } .fsl-big { width: 170px; height: 150px; object-fit: contain; } .fsl .fsl-man { height: 150px; }
-.fsl-board { width: 620px; border-radius: 14px; overflow: hidden; border: 3px solid #c9a24c; box-shadow: 0 8px 24px rgba(0, 0, 0, .6); } .fsl-board img { display: block; width: 100%; }
+.fsl-board { position: relative; width: 620px; border-radius: 14px; overflow: hidden; border: 3px solid #c9a24c; box-shadow: 0 8px 24px rgba(0, 0, 0, .6); } .fsl-board img { display: block; width: 100%; } .fsl-board .fsl-console { position: absolute; left: 36.73%; top: 73.08%; width: 33.18%; }
 .fsl-rule { padding: 4px 26px; border-radius: 40px; background: rgba(8, 11, 24, .92); border: 2px solid #c9a24c; } .fsl-rule.most { border-color: #c8485c; } .fsl-rule.mid { border-color: #4f92dc; } .fsl-rule b { font-size: 32px; color: #ffe2a0; } .fsl-rule .fsl-ic { width: 60px; height: 60px; }
 .fsl-rule i { font-style: normal; font-weight: 800; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #a82c40; font-size: 27px; } .fsl-rule.mid i { background: #2f6cb4; }
 .fsl .fsl-lane { width: 300px; } .fsl-men { display: flex; justify-content: center; height: 128px; align-items: flex-end; } .fsl .fsl-men .fsl-man { height: 124px; margin: 0 -20px; } .fsl .fsl-lane > b { font-size: 40px; line-height: 1.1; } .fsl-lane.out { filter: grayscale(.9) brightness(.6); } .fsl .fsl-lane.win small { color: #ffe08a; font-weight: 800; }

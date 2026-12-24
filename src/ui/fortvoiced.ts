@@ -26,7 +26,7 @@ export function fortVoiced(): VoicedGuide {
       build: () => {
         if (id === 'title') return { el: h('div', { class: 'fsl' }, titleCard(t('eng.fort.name'), 'CROWN FORT', undefined, 'fort')) };
         let el: HTMLElement;
-        if (id === 'send') el = row('', big(String(FORT_MEN), t('fort.sl.men'), 'gold', 'men'), arrow(), h('div', { class: 'fsl-board' }, pic('board_closed')), big(String(FORT_N), t('fort.sl.forts')));
+        if (id === 'send') el = row('', big(String(FORT_MEN), t('fort.sl.men'), 'gold', 'men'), arrow(), h('div', { class: 'fsl-board' }, pic('board_closed'), pic('console', 'fsl-console')), big(String(FORT_N), t('fort.sl.forts')));
         else if (id === 'wagon') el = row('', card('gold', 'mine', man('you'), h('b', null, t('fort.sl.mine')), h('small', null, t('fort.sl.known'))), arrow(), card('', 'car', pic('ic_hidden', 'fsl-big'), h('b', null, t('fort.sl.other')), h('small', null, t('fort.sl.unknown'))));
         else if (id === 'mid') el = col('', ruleHead('mid'), lanes([2, 4, 7], 1, [], [t('fort.open.few'), t('fort.sl.win'), t('fort.open.many')]));
         else if (id === 'most') el = col('', ruleHead('most'), lanes([2, 4, 7], 2, [], [t('fort.open.few'), t('fort.open.few'), t('fort.sl.win')]));
