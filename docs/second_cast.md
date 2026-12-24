@@ -10,7 +10,9 @@
 - 前の版ですでに優勝していた人は、タイトルを開いた時に解放する（syncSecondCast）。
 
 ## 双子の始まり（core/twins.ts）
-- 初日から同盟、好意48・信頼44・警戒-20（2人の間だけ）。特別な守りは付けないので、引き抜きや出来事で崩せる。
+- 初日から**真同盟**（2026-12-24 本人。前の「同盟・崩せる」は撤回）。好意48・信頼44・警戒-20（2人の間だけ）。
+- 片方だけの引き抜き・離脱は起きない。片方を同盟に誘うと、2人そろって入る。だまし合わない。
+- 双子どうしの真同盟は、ほかの人への態度を変えない（ほかの人とも同盟を組める）。
 - state.ts から呼ばれるので、bonds.ts を読み込まない（循環する）。
 
 ## 人物
@@ -34,6 +36,5 @@
 1周目18人に人ごとの台詞を書いたら、この4人の分も足す。無い時は共通の台詞が出る。
 
 - 全部必須（足りないとテストが落ちるか、レオンの台詞で代用される）：data/pk_lines.json、locales/ja/cbank_lines.json と data/cbank.json の pace・habit、locales/ja/fin_lines.json、data/ending_mates.json（ally だけ）、data/ending_true.json の gate・rival、tools/drama の最初の一言（after_e.txt）。
-- 結末の相方の場面は、4人の一枚絵がまだ無い。ending_mates.json の `bg` に背景を書き、立ち絵で見せている。絵が届いたら `bg` を `cg` に替えるだけでよい。
+- 結末の相方の場面（ハッピー）は、4人とも一枚絵（backgrounds/end_k19〜k22、12-24 納品）。K19・K20 は頭が絵の上のはしに近いので、.end-img の上そろえを変えない。
 - DAY10 砦（fort_lines.json）・DAY8 パーク（persona の park.*）・立ち話（smalltalk.json）・食事の出来事（tools/meal/scenes_3.txt）・水回りの反応（wash_react.json、中での反応は双子だけ）・部屋の物色（room_look.json）にも4人分がある。新しい場面を足したら、4人分も同時に書く。
-- 結末の相方の一枚絵4枚（K19〜K22）は依頼中。届いたら ending_mates.json の `bg` を `cg` に替える。

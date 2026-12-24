@@ -94,7 +94,13 @@
   "gift.down": "……これを持ってきたのか。顔に出てたか。……悪いな",
   "gift.again": "また{item}か。……ありがてえが、そこまで気を回さなくていい",
   "tr.askHelper": "{owner}が？ ……それなら、心当たりがある",
-  "tr.askThanks": "{helper}に聞いたのか。……後で礼を言っとく"
+  "tr.askThanks": "{helper}に聞いたのか。……後で礼を言っとく",
+  "mt.thanks.0": "{match}では助かった。お前のおかげで、二人とも残れた。礼を言うぜ",
+  "mt.thanks.1": "先に礼を言っとく。……今日のは、でかい借りだな",
+  "mt.call.0": "{match}のあの判断、良かったぜ。あそこで張れる奴は、そういねえ",
+  "mt.call.1": "今日の勝負どころ、お前は外さなかったな。……いい目をしてる",
+  "mt.mate.0": "{match}、二人とも残ったな。……今日のツキは、悪くねえ",
+  "mt.mate.1": "よう、お疲れ。お前と一緒に上で飲めるとはな"
  },
  "talk": {
   "calc_pact.third": "いいぜ。{third}も入れば三人だ。悪くねえ",
@@ -2106,6 +2112,78 @@
   ],
   "park.mur.think": [
    "次は、どの目に張るかな"
+  ],
+  "cin.rp.theyLied.blame.re": [
+   "「……だろうな。言い訳の札は持ってねえよ」"
+  ],
+  "cin.rp.theyLied.forgive.re": [
+   "「……悪いな。この借りは、でかく返す」"
+  ],
+  "cin.rp.heroLied.sorry.re": [
+   "「謝る奴は嫌いじゃねえ。だが、次は席を立つぜ」"
+  ],
+  "cin.rp.heroLied.game.re": [
+   "「ああ、勝負だ。なら、俺も手加減はしねえ」"
+  ],
+  "cin.rp.heroMissed.sorry.re": [
+   "「次は来いよ。一人で札を切るのは退屈だ」"
+  ],
+  "cin.rp.heroMissed.late.re": [
+   "「……そういうことにしといてやるよ」"
+  ],
+  "cin.rp.theyMissed.fine.re": [
+   "「助かるぜ。次は必ず席につく」"
+  ],
+  "cin.rp.theyMissed.next.re": [
+   "「ああ。次は降りねえよ」"
+  ],
+  "cin.rp.theyKept.thanks.re": [
+   "「礼はいい。賭けた分を払っただけだ」"
+  ],
+  "cin.rp.theyKept.again.re": [
+   "「こっちこそ。お前と組むと、ツキがいい」"
+  ],
+  "cin.rp.heroKept.promise.re": [
+   "「そういう奴となら、同じ卓に座れる」"
+  ],
+  "cin.rp.heroKept.yourTurn.re": [
+   "「分かってるさ。次は俺が張る番だ」"
+  ],
+  "cin.rp.theyGifted.thanks.re": [
+   "「ああ、期待してるぜ」"
+  ],
+  "cin.rp.theyHelped.next.re": [
+   "「ああ、期待してるぜ」"
+  ],
+  "cin.rp.theyGifted.cold.re": [
+   "「……そうかい。張る場所を間違えたな」"
+  ],
+  "cin.rp.heroGifted.mutual.re": [
+   "「そう言われると、肩が軽くなるぜ」"
+  ],
+  "cin.rp.heroHelped.mutual.re": [
+   "「そう言われると、肩が軽くなるぜ」"
+  ],
+  "cin.rp.heroGifted.owe.re": [
+   "「分かってる。借りは踏み倒さねえ」"
+  ],
+  "cin.rp.heroHelped.owe.re": [
+   "「分かってる。借りは踏み倒さねえ」"
+  ],
+  "cin.rp.theyHelped.thanks.re": [
+   "「そいつはよかった。次に俺が沈みそうな時は、頼むぜ」"
+  ],
+  "talk.pubRich": [
+   "今いちばん積んでるのは{nameS}だ。{n}枚だな。"
+  ],
+  "talk.pubRichHero": [
+   "今いちばん積んでるのはお前だ。{n}枚。……狙われるぜ。"
+  ],
+  "talk.selfAllySay": [
+   "俺は{others}と組んでる。……手の内を見せるのは、ここまでだ。"
+  ],
+  "talk.pubRichMe": [
+   "今いちばん積んでるのは俺だ。{n}枚。……狙うなら、覚悟しな。"
   ]
  }
 }

@@ -117,7 +117,8 @@ export function personaLine(key: string, npc: string, vars: Vars, me = 'あな�
     const tagged = (ctx?.tags ?? []).flatMap((tg) => p[`${fam}#${tg}`] ?? []);
     const pool = tagged.length && (h % 3 !== 0 || !base.length) ? tagged : base.length ? base : tagged;
     if (!pool.length) return null;
-    s = pool[(h >>> 3) % pool.length];
+    // `_pick`＝何番目を言うか（同じ人との会話で、続けて同じ文にならないよう順に回す時）
+    s = pool[(typeof vars._pick === 'number' ? vars._pick : h >>> 3) % pool.length];
     if (memo.size > 4000) memo.clear();
     memo.set(seed, s);
   }

@@ -11,7 +11,7 @@ import { slotMem } from '../../core/slotMem';
 import { G } from '../../app/game';
 import { Sound } from '../../audio/audio';
 import { adjustRel, rel, shortName } from '../../core/state';
-import { respectReady, respectWeight } from '../../core/friendship';
+import { teamReady, teamWeight } from '../../core/friendship';
 import type { MatchSlot } from '../../core/types';
 import { NPC_BY_ID, type CharId, type NpcId } from '../../data/characters';
 import { getLang, t } from '../../i18n/i18n';
@@ -232,7 +232,7 @@ export function cinPm(d: PmDeps) {
     for (const x of st.deals.filter((y) => (y.a === npc || y.b === npc) && y.a !== 'hero' && y.b !== 'hero')) knows.push({ a: x.a === npc ? x.b : x.a, b: npc, kind: 'deal' });
     // 同じチームの仲間の、ほかのチームとの密約（聞いた・見た物）
     for (const x of st.deals.filter((y) => y.a !== 'hero' && y.b !== 'hero' && y.a !== npc && y.b !== npc && (d.team(y.a) === d.team(npc) || d.team(y.b) === d.team(npc)))) knows.push({ a: x.a, b: x.b, kind: 'deal' });
-    return { r: rel(s, npc, 'hero'), hr: rel(s, 'hero', npc), p: personaOf(npc), bond: bondOf(st, 'hero', npc) + (M.promised.has(npc) ? 10 : 0), rs: respectReady(s, npc) ? 0.4 : Math.min(0, respectWeight(s, npc) * 0.3), knows, clue: clueFor(npc), fake: fakeFor(npc), answer: solvedTeam(npc) ? qq().answer : null, cand: candOf(npc),
+    return { r: rel(s, npc, 'hero'), hr: rel(s, 'hero', npc), p: personaOf(npc), bond: bondOf(st, 'hero', npc) + (M.promised.has(npc) ? 10 : 0), rs: teamReady(s, npc) ? 0.4 : Math.min(0, teamWeight(s, npc) * 0.3), knows, clue: clueFor(npc), fake: fakeFor(npc), answer: solvedTeam(npc) ? qq().answer : null, cand: candOf(npc),
       proved: M.proved.has(npc),
       pair: (x: CharId) => rel(s, x, npc).like,
       asked: new Set(thread(st, 'hero', npc).filter((m) => m.from === npc && m.act).map((m) => m.act!)),

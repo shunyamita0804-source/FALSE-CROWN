@@ -11,7 +11,7 @@ import { shortName } from '../core/state';
 import { ARROW, arrowRoom } from '../core/arrowNight';
 import { clockMinutes } from '../core/clock';
 import {
-  BDAY, birthdayOf, cancelParty, chooseRole, fillBday, inviteTargets, orgLines, partyPossible, partyTonight, reactLines,
+  BDAY, afterLine, birthdayOf, cancelParty, chooseRole, fillBday, inviteTargets, orgLines, partyPossible, partyTonight, reactLines,
   resolveMissed, resolveParty, type Gift, type Role,
 } from '../core/birthday';
 import { todaysTalk, type TalkPlan } from '../core/talkEvents';
@@ -42,7 +42,7 @@ export async function playBirthdayAsk(npc: NpcId, p: TalkPlan): Promise<void> {
     if (ts.length) told = await choose<NpcId>(BDAY.inviteQ, fillLine(fillBday(s, '{b}本人にばれないように、夜のことを伝える。最初に誰へ？', b)), ts.map((x) => ({ label: shortName(s, x), value: x, kind: 'secondary' as const })), { cancel: ts[0] });
   }
   const after = chooseRole(s, role, told);
-  const lines: L[] = [{ s: npc, t: fillBday(s, BDAY.after[role], after), e: 'smile' }];
+  const lines: L[] = [{ s: npc, t: fillBday(s, afterLine(npc, role), after), e: 'smile' }];
   if (told) {
     lines.push({ s: 'narrator', t: fillBday(s, BDAY.inviteTold, after, { t: told }) });
     if (after.leaked) lines.push({ s: 'narrator', t: fillBday(s, BDAY.leakHint, after, { t: told }) });

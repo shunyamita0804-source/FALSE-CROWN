@@ -94,7 +94,13 @@
   "gift.down": "……今日、これを？ ……どうして分かったの。ありがとう",
   "gift.again": "また{item}？ ……ふふ、覚えてくれているのね。でも、無理はしないで",
   "tr.askHelper": "{owner}が？ ……それなら、分かるかもしれないわ",
-  "tr.askThanks": "{helper}に聞いてくれたの？ ……後で、お礼に行くわ"
+  "tr.askThanks": "{helper}に聞いてくれたの？ ……後で、お礼に行くわ",
+  "mt.thanks.0": "{match}では、ありがとう。……あなたのおかげで、二人とも残れたわ",
+  "mt.thanks.1": "お礼が先ね。今日は助けられたわ。……忘れないでおくわね",
+  "mt.call.0": "{match}でのあなたの判断、良かったわ。静かで、無駄がなくて",
+  "mt.call.1": "今日の決め方、好きよ。……あなた、ああいう時に揺れないのね",
+  "mt.mate.0": "{match}、二人とも残れたのね。……今夜は、少し眠れそう",
+  "mt.mate.1": "お帰りなさい。あなたも残れて、よかったわ。……本当よ"
  },
  "talk": {
   "calc_pact.open": [
@@ -2075,6 +2081,78 @@
   ],
   "park.mur.think": [
    "……次の一手は、どこが急所かしら"
+  ],
+  "cin.rp.theyLied.blame.re": [
+   "「……そうね。返す言葉もないわ」"
+  ],
+  "cin.rp.theyLied.forgive.re": [
+   "「……ありがとう。借りは、きちんと返す主義よ」"
+  ],
+  "cin.rp.heroLied.sorry.re": [
+   "「謝罪は聞いたわ。二度目は、姉妹そろって覚えておくから」"
+  ],
+  "cin.rp.heroLied.game.re": [
+   "「そう。なら、私も情けは入れないわ」"
+  ],
+  "cin.rp.heroMissed.sorry.re": [
+   "「次は来なさい。待つのは嫌いなの」"
+  ],
+  "cin.rp.heroMissed.late.re": [
+   "「……下手な嘘ね。いいわ、聞かなかったことにする」"
+  ],
+  "cin.rp.theyMissed.fine.re": [
+   "「助かるわ。次は必ず行く」"
+  ],
+  "cin.rp.theyMissed.next.re": [
+   "「ええ。約束よ」"
+  ],
+  "cin.rp.theyKept.thanks.re": [
+   "「礼はいらないわ。言ったことを守っただけ」"
+  ],
+  "cin.rp.theyKept.again.re": [
+   "「ええ。あなたとなら、悪くないわ」"
+  ],
+  "cin.rp.heroKept.promise.re": [
+   "「約束を守る人は、嫌いじゃないの」"
+  ],
+  "cin.rp.heroKept.yourTurn.re": [
+   "「分かっているわ。次は私の番ね」"
+  ],
+  "cin.rp.theyGifted.thanks.re": [
+   "「期待しておくわ」"
+  ],
+  "cin.rp.theyHelped.next.re": [
+   "「期待しておくわ」"
+  ],
+  "cin.rp.theyGifted.cold.re": [
+   "「……そう。余計なお世話だったわね」"
+  ],
+  "cin.rp.heroGifted.mutual.re": [
+   "「そう。なら、気にしないでおくわ」"
+  ],
+  "cin.rp.heroHelped.mutual.re": [
+   "「そう。なら、気にしないでおくわ」"
+  ],
+  "cin.rp.heroGifted.owe.re": [
+   "「分かっているわ。すぐに返す」"
+  ],
+  "cin.rp.heroHelped.owe.re": [
+   "「分かっているわ。すぐに返す」"
+  ],
+  "cin.rp.theyHelped.thanks.re": [
+   "「それならよかった。次は、私と妹の役に立って」"
+  ],
+  "talk.pubRich": [
+   "一番は{nameS}よ。{n}枚。"
+  ],
+  "talk.pubRichHero": [
+   "一番はあなたよ。{n}枚。……ご自分で数えなかったの？"
+  ],
+  "talk.selfAllySay": [
+   "私は、{others}と組んでいるわ。……盤の上では、よくある形よ。"
+  ],
+  "talk.pubRichMe": [
+   "一番は私。{n}枚よ。……それで、何が聞きたいの？"
   ]
  }
 }

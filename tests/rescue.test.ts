@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyRescue, autoRescue, currentHolder, declineRescue, forgoRescue, holdsRescue, issueMedal, medals, npcAcceptsRescue, npcChooseRescue, promiseRescue, provisional, rescueCandidates, rescueError, resolveNpcRescue, startRescueDay, swapVictim } from '../src/core/rescue';
+import { applyRescue, autoRescue, currentHolder, declineRescue, forgoRescue, holdsRescue, issueMedal, medals, npcAcceptsRescue, npcChooseRescue, promiseRescue, provisional, rescueCandidates, rescueError, resolveNpcRescue, rescueScore, startRescueDay, swapVictim } from '../src/core/rescue';
 import { aliveIds, rel } from '../src/core/state';
 import { applyMainResult, eliminate, endDay } from '../src/core/tournament';
 import type { GameState } from '../src/core/types';
@@ -133,6 +133,17 @@ describe('救いの鍵（v11）', () => {
     expect(npcChooseRescue(s, holder)).toBe(NPC_IDS[9]);
     const d = autoRescue(s)!;
     expect(d.uses[0]).toMatchObject({ target: NPC_IDS[9], swapped: NPC_IDS[7] });
+  });
+
+  it('主人公と仲の良い NPC は、奈落棟へ行く主人公を救い、主人公を身代わりにもしにくい（2026-12-24）', () => {
+    const s = ranked(1, [...NPC_IDS, 'hero']);
+    startRescueDay(s);
+    const holder = NPC_IDS[0];
+    s.friend![holder] = 0;
+    expect(npcChooseRescue(s, holder)).toBeNull();
+    s.friend![holder] = 90;
+    expect(npcChooseRescue(s, holder)).toBe('hero');
+    expect(rescueScore(s, holder, NPC_IDS[9], 'hero')).toBeLessThan((s.friend![holder] = 0, rescueScore(s, holder, NPC_IDS[9], 'hero')));
   });
 
   it('主人公は入れ替えられる側になると拒否できず、救われる側なら辞退できる', async () => {

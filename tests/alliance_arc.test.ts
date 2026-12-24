@@ -9,13 +9,15 @@ import { freshState } from './helpers';
 
 /** 9 日間の同盟の流れ（docs/alliance_arc.md） */
 describe('9 日間の同盟の流れ', () => {
-  it('初日から組める人がいる（友好度 40 で 2 人以上）。組めない人もいる', () => {
+  it('初日から組める人がいる（友好度 15 で 2 人以上）。まだ組めない人もいるが、友好度 40 なら全員組める（2026-12-24）', () => {
     const s = freshState(1);
     s.phase = 'morning';
     let ok = 0;
     for (const n of NPC_IDS) {
-      (s.friend ??= {})[n] = 40;
+      (s.friend ??= {})[n] = 15;
       if (allianceVerdict(s, 'hero', n).accept) ok++;
+      s.friend[n] = 40;
+      expect(allianceVerdict(s, 'hero', n).accept, n).toBe(true);
     }
     expect(ok).toBeGreaterThanOrEqual(2);
     expect(ok).toBeLessThanOrEqual(6);

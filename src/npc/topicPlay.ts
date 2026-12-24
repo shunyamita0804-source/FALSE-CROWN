@@ -17,6 +17,7 @@ import { HIDDEN, type NpcId } from '../data/characters';
 import { t } from '../i18n/i18n';
 import { absorb } from './negotiation';
 import { tn } from './speech';
+import { inOwnWords } from './ownWords';
 
 /** 台詞の 1 つ。text の改行は「押して次の文」 */
 export interface Said { text: string; expr: string }
@@ -160,7 +161,7 @@ export function playTopic(s: GameState, npc: NpcId, tp: Topic, way: WayId): Outc
       // 仲間から聞いていて、主人公に話す気もある時だけ
       const heard = (tr.k === 'pact' || tr.k === 'info') && friendOf(s, npc) >= FRIEND.tier.known && openness(s, npc) >= TOPIC.need.info;
       const i = heard ? learnTruth(s, e, npc) : null;
-      if (i) { say('pt.ally.know', 'think', { name: nm(tie) }); out.said.push({ text: i.text, expr: 'think' }); out.got.push(i.text); out.notes.push(t('tp.r.newInfo')); }
+      if (i) { say('pt.ally.know', 'think', { name: nm(tie) }); out.said.push({ text: inOwnWords(s, npc, i), expr: 'think' }); out.got.push(i.text); out.notes.push(t('tp.r.newInfo')); }
       else say('pt.ally.none', 'think', { name: nm(tie) });
       break;
     }

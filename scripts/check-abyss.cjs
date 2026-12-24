@@ -19,7 +19,7 @@ const IP = !!process.env.IPHONE;
     const ctx = await newPhoneContext(browser, { deviceScaleFactor: 1, serviceWorkers: 'block' });
     const page = await ctx.newPage();
     const errs = []; page.on('pageerror', (e) => errs.push(String(e))); page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
-    await page.goto('http://localhost:4173/FALSE-CROWN/');
+    await page.goto(process.env.URL ?? 'http://localhost:4173/FALSE-CROWN/');
     await page.waitForFunction(() => !!window.__fc, null, { timeout: 30000 });
     await page.evaluate(([i, k]) => { window.__end = null; void window.__fc.audit().then((A) => A.tryMatch(i, k)).then((r) => { window.__end = r; }, (e) => { window.__end = String(e); }); }, [id, Number(n)]);
     await page.waitForSelector('.match', { timeout: 15000 });

@@ -268,6 +268,8 @@ async function rationScene(s: GameState, mates: NpcId[]): Promise<void> {
 
 /** 「今夜どちらが残っても恨みっこなし。二人とも残ったら明日は組もう」。from が null なら相手から持ちかけてくる */
 async function pactScene(s: GameState, withNpc: NpcId | null): Promise<void> {
+  // 奈落棟に相手が 1 人だけ（DAY10）：どちらかが必ず落ちるので「二人とも残ったら」は成り立たない（2026-12-24）
+  if (prisonMates(s).length < 2) return;
   markPrison(s, 'pact');
   if (withNpc) {
     const go = await choose<boolean>(t('after.pactTitle'), t('after.pactQ', { name: shortName(s, withNpc) }), [

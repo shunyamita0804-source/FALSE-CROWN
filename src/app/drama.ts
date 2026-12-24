@@ -25,7 +25,7 @@ import { addInvite, endInvite } from '../npc/social';
 import { choose, fade, toast } from '../ui/dom';
 import { canEnter } from '../world/access';
 import { doorApproach, ROOMS } from '../world/maps';
-import { engaged, freezeCast, inCubicle, onStage, seenRecently, summonable } from '../world/presence';
+import { awaitsHero, engaged, freezeCast, inCubicle, onStage, seenRecently, summonable } from '../world/presence';
 import { homeOf, isPrivateRoom, roomTitle } from '../world/rooms';
 import { distance, dirTo, enterDoor, moveActor, placeIn, setPathTo, setRouteTo, speedOf } from '../world/sim';
 import { arrowHolding } from './arrowNight';
@@ -38,11 +38,15 @@ import { assemble, castReady, release } from './stage';
 import { tvHolding } from './tvshow';
 import { washHolding } from './washEvents';
 import { lateReserved } from '../core/lateNights';
+import { loverCallDue } from '../core/lover';
+import { mayHold, newHoldSpell } from '../core/sceneHold';
 import { zukanSee } from './zukan';
 
 /** 主人公がこれだけ近づくと始まる（マス） */
 const NEAR = 5;
 const HOLD = 3000;
+/** 場面の人たちを留めている長さ（core/sceneHold.ts） */
+const spell = newHoldSpell();
 let busy = false;
 let lastSim = -1;
 
@@ -52,7 +56,7 @@ export const dramaHolding = (): boolean => busy;
 const otherHold = (): boolean => nightEventHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || tvHolding() || washHolding();
 const areaOf = (s: GameState): string | undefined => ROOMS[s.actors.hero.pos.room]?.area;
 const heroAtHome = (s: GameState): boolean => areaOf(s) === (heroWing(s) === 'prison' ? 'prison' : 'living');
-const free = (s: GameState, id: NpcId): boolean => !inCubicle(s, id) && !engaged(id, s) && s.actors[id].goal?.target !== 'hero';
+const free = (s: GameState, id: NpcId): boolean => !inCubicle(s, id) && !engaged(id, s) && s.actors[id].goal?.target !== 'hero' && !awaitsHero(s.actors[id]);
 const names = (s: GameState, ids: readonly NpcId[]): string => ids.map((n) => shortName(s, n)).join(t('eng.listSep'));
 
 // ---------------- 動かす・留める ----------------
@@ -104,7 +108,7 @@ function gather(s: GameState, ids: readonly NpcId[], room: string, dt: number, s
   // 先に全員を確かめる（一人だけ部屋へ移して、もう一人が来ない事にしない）
   for (const id of ids) {
     const a = s.actors[id];
-    if (!a?.alive || inCubicle(s, id) || a.goal?.target === 'hero') return false;
+    if (!a?.alive || inCubicle(s, id) || a.goal?.target === 'hero' || awaitsHero(a)) return false;
     if (a.pos.room === room) { if (engaged(id) || ((a.sceneUntil ?? 0) > s.simTime && !held.has(id))) return false; continue; }
     if (hero.pos.room === room || !summonable(s, id, room)) return false;
   }
@@ -165,6 +169,8 @@ function stageTick(s: GameState, dt: number): void {
   // 残り4人以下で、相手との1対1の場面（app/lateNights.ts）が近い間は、別の部屋で待たせない
   if (!st || !sc || st.done || !hourOk(s, sc) || lateReserved(s, clockMinutes(s))) { if (held.size) letGo(s); return; }
   const ids = stageOf(sc, st.vars);
+  // 主人公が来ないまま長く待たせない。恋人が誘いに来る時間は、恋人をここで待たせない
+  if (!mayHold(spell, `${s.seed}:${s.day}:${st.id}`, s.simTime, s.actors.hero.pos.room === st.room) || ids.includes(loverCallDue(s, clockMinutes(s)) as NpcId)) { if (held.size) letGo(s); return; }
   // 扉ごしに話す人（付きまとわれている人）は、自分の個室にいる
   let spot: { x: number; y: number } | undefined;
   for (const [r, how] of Object.entries(sc.with ?? {})) {

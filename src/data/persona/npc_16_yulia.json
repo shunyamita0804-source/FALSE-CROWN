@@ -94,7 +94,13 @@
   "gift.down": "今日、これ持ってきてくれたんだ。落ち込んでるの、ばれてた？ ありがとう",
   "gift.again": "また{item}？ うれしいけど、そんなに気を使わなくていいよ",
   "tr.askHelper": "{owner}が？ それなら、思い当たることがある",
-  "tr.askThanks": "{helper}に聞いてくれたんだ。今度、ちゃんとお礼言っとく"
+  "tr.askThanks": "{helper}に聞いてくれたんだ。今度、ちゃんとお礼言っとく",
+  "mt.thanks.0": "{match}、ありがとう。おかげで、二人とも残れた",
+  "mt.thanks.1": "先に言っておく。今日は助かった。……ちゃんと、覚えてるから",
+  "mt.call.0": "{match}のあの判断、良かった。迷ってなかったね",
+  "mt.call.1": "今日の、あの決め方。……好きだよ、ああいうの",
+  "mt.mate.0": "{match}、二人とも残れたね。そんな気はしてた",
+  "mt.mate.1": "おつかれさま。一緒に戻れて、よかった"
  },
  "talk": {
   "calc_pact.open": [
@@ -2111,6 +2117,78 @@
   ],
   "park.mur.think": [
    "……まだ、読めない"
+  ],
+  "cin.rp.theyLied.blame.re": [
+   "「……うん。そうだと思う」"
+  ],
+  "cin.rp.theyLied.forgive.re": [
+   "「……ありがとう。返すね、ちゃんと」"
+  ],
+  "cin.rp.heroLied.sorry.re": [
+   "「いいよ。……でも、次は分かっちゃうからね」"
+  ],
+  "cin.rp.heroLied.game.re": [
+   "「そっか。じゃあ、私もそうする」"
+  ],
+  "cin.rp.heroMissed.sorry.re": [
+   "「次は来て。待ってる間に、一人で終わらせちゃった」"
+  ],
+  "cin.rp.heroMissed.late.re": [
+   "「……ふうん。そういうことにしとく」"
+  ],
+  "cin.rp.theyMissed.fine.re": [
+   "「助かる。次は行くよ」"
+  ],
+  "cin.rp.theyMissed.next.re": [
+   "「うん。約束」"
+  ],
+  "cin.rp.theyKept.thanks.re": [
+   "「どういたしまして。守るって言ったから」"
+  ],
+  "cin.rp.theyKept.again.re": [
+   "「うん。また組もう」"
+  ],
+  "cin.rp.heroKept.promise.re": [
+   "「そういう人、少ないよ。……信じる」"
+  ],
+  "cin.rp.heroKept.yourTurn.re": [
+   "「分かってる。次は私ね」"
+  ],
+  "cin.rp.theyGifted.thanks.re": [
+   "「うん。期待してる」"
+  ],
+  "cin.rp.theyHelped.next.re": [
+   "「うん。期待してる」"
+  ],
+  "cin.rp.theyGifted.cold.re": [
+   "「……そっか。ごめん、余計だったね」"
+  ],
+  "cin.rp.heroGifted.mutual.re": [
+   "「うん。そう言ってくれると楽」"
+  ],
+  "cin.rp.heroHelped.mutual.re": [
+   "「うん。そう言ってくれると楽」"
+  ],
+  "cin.rp.heroGifted.owe.re": [
+   "「分かってる。返すよ」"
+  ],
+  "cin.rp.heroHelped.owe.re": [
+   "「分かってる。返すよ」"
+  ],
+  "cin.rp.theyHelped.thanks.re": [
+   "「よかった。私が困ってたら、言わなくても気づいてね」"
+  ],
+  "talk.pubRich": [
+   "いちばんは{nameS}。{n}枚。"
+  ],
+  "talk.pubRichHero": [
+   "いちばんは、あなた。{n}枚。……知ってるよね。"
+  ],
+  "talk.selfAllySay": [
+   "私、{others}と組んでる。……隠すのは、苦手。"
+  ],
+  "talk.pubRichMe": [
+   "いちばんは、私。{n}枚。……内緒にしてもすぐ分かるし。"
   ]
  }
 }
