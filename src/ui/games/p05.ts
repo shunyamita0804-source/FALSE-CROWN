@@ -15,6 +15,7 @@ import type { MatchUi } from '../matchui';
 import { atBottom, rankNo } from './memcommon';
 import { composeCard } from '../talkcard';
 import { abyssStand } from './abyssscene';
+import { p05Last } from './abyssfacts';
 
 /**
  * 休憩の NPC の話を進める（主人公が「次のセットへ」を押すまで NPC の手は止まっているので、画面がここで進める）。
@@ -154,7 +155,7 @@ export function renderP05(v: P05View, ui: MatchUi): { main: Child; side: Child }
     }, St.n === 0 ? 300 : STEP_MS);
   }
   const B = boardAt(v, St.n);
-  abyssStand(ui, v, v.scores, { replaying, title: t('abyss.mid'), left: v.sets - v.set });
+  abyssStand(ui, v, v.scores, { replaying });
   const side = [h('div', { class: 'box scroll grow' }, h('h4', null, t('m01.rank')), table(v, ui, B.scores, v.log.slice(0, St.n)),
     h('div', { class: 'small dim', style: 'margin-top:6px' }, t('p05.tableNote')), h('div', { class: 'small dim', style: 'margin-top:4px' }, t('p01.lastNote')))];
 
@@ -182,7 +183,7 @@ export function renderP05(v: P05View, ui: MatchUi): { main: Child; side: Child }
   // 次に出す人が分からないと「次の人に 21 を作らせない」が考えられないので、この先の順を出す（先手は巡ごとにずれる）
   const done = v.log.slice(0, St.n).filter((l) => l.set === B.set).length;
   const ahead = Array.from({ length: Math.min(4, TURNS * v.players.length - done) }, (_, i) => moverAt(v.players, B.set, done + i));
-  const last = B.last;
+  const last = p05Last(B.last, B.set);
   const banner = last
     ? h('div', { class: `p05-last ${last.kind}` }, face(last.who), h('span', null, t(`p05.log.${last.kind}`, { name: last.who === me ? t('p05.you') : ui.name(last.who), c: last.card, s: last.total })))
     : h('div', { class: 'p05-last' }, v.players.length === 2 && v.set === 0 ? t('p05.startLot', { name: v.players[0] === 'hero' ? t('p05.you') : ui.name(v.players[0]) }) : t('p05.start'));

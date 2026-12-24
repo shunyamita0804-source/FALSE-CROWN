@@ -1,5 +1,3 @@
-/** 同点の次に、正解・完成の数 → かかった時間で決める競技 */
-const BY_TIME = ['p01', 'p02', 'p04', 'p06', 'p08', 'p09', 'q02', 'q03', 'q05'];
 /**
  * 奈落マッチの大事な場面の全画面（2026-12-23 本人：大事な場面・結果開示は 1 つずつ重みを持たせる）。
  * - ラウンドの終わり：前の順位で並べ、増えた点を下の人から 1 人ずつ出し、合計が増えてから行が入れ替わる（短く）。
@@ -14,6 +12,7 @@ import { portraitUrl } from '../art';
 import { h } from '../dom';
 import type { MatchUi } from '../matchui';
 import { playScene, sceneHint, type SceneStep } from './bigscene';
+import { splitKey, standLeft, standTitle } from './abyssfacts';
 import './abyssscene.css';
 
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '+0');
@@ -94,7 +93,7 @@ function finalStep(ui: MatchUi, groups: CharId[][], score: Record<string, number
   // 顔は並び順で決まりが分からないように、参加順で置く
   // 点が同じなのに「1位」と「最下位」に分かれた時は、何で決まったかを書く（同点の次の基準は、競技ごとの ranking）
   const low = lastGroup[0], split = !even && order.some((id) => id !== low && score[id] === score[low]);
-  const why = even ? t('abyss.evenNote') : split ? t(BY_TIME.includes(ui.slot.id) ? 'abyss.splitTime' : 'abyss.split') : ' ';
+  const why = even ? t('abyss.evenNote') : split ? t(splitKey(ui.slot.id)) : ' ';
   const root = h('div', { class: 'aby-final' }, h('h2', null, t('abyss.final')), h('div', { class: 'aby-cards' }, ...ui.slot.players.flatMap((p) => card.filter((c) => c.id === p).map((c) => c.el))),
     h('p', { class: 'aby-note' }, why));
   return {
@@ -122,7 +121,7 @@ const PLAYING = ['solve', 'quiz', 'play'];
  * replaying は、相手の手をまだ順に見せている間（見せ終わるまで結果を出さない）。
  * finalOnly は、点が 1 手ごとに見えている競技（途中経過は出さず、最後だけ流す）。
  */
-export function abyssStand(ui: MatchUi, v: { players: CharId[]; phase: string }, totals: Record<string, number>, o: { replaying?: boolean; finalOnly?: boolean; title?: string; pts?: string; /** この後に残っているラウンドの数 */ left?: number } = {}): void {
+export function abyssStand(ui: MatchUi, v: { players: CharId[]; phase: string }, totals: Record<string, number>, o: { replaying?: boolean; finalOnly?: boolean; pts?: string } = {}): void {
   // 決勝・裏の遊びは同じ画面の部品を使うが、奈落マッチではない
   if (!/^[pq]\d\d$/.test(ui.slot.id)) return;
   const S = SHOWN.get(ui.slot);
@@ -136,7 +135,7 @@ export function abyssStand(ui: MatchUi, v: { players: CharId[]; phase: string },
   S.done = done;
   const stage = h('div', { class: 'aby-stage' });
   const steps: SceneStep[] = [];
-  if (changed && !o.finalOnly) steps.push(roundStep(ui, rows, o.title ?? t('abyss.round'), done ? '' : edgeLine(ui, rows, o.left), stage));
+  if (changed && !o.finalOnly) steps.push(roundStep(ui, rows, t(standTitle(ui.slot.id, done)), done ? '' : edgeLine(ui, rows, standLeft(ui.slot.id, v)), stage));
   if (done) steps.push(finalStep(ui, ui.engine.ranking(ui.slot.state), totals, o.pts ?? 'abyss.pts', stage));
   if (!steps.length) return;
   const root = h('div', { class: 'aby' }, stage, sceneHint(t('scene.tap')));
