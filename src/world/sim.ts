@@ -235,13 +235,13 @@ export function holdForTalk(id: string, on: boolean): void { if (on) talkHeld.ad
  * 話す2人が向き合う。座っている人・歩いている途中の人・離れている人（3マスより先）は、そのままにする
  * （夜に招かれた部屋で、相手が背中を向けたまま話していた。クラウン・パークで相手から話しかけてきた時も、2人とも画面の方を向いていた。12-25 通し）
  */
-export function faceForTalk(s: GameState, id: CharId, other: CharId = 'hero'): void {
+export function faceForTalk(s: GameState, id: CharId, other: CharId = 'hero', near = 3): void {
   const a = s.actors[id];
   const b = s.actors[other];
   if (!a || !b || a.pos.room !== b.pos.room) return;
   const dx = b.pos.x - a.pos.x;
   const dy = b.pos.y - a.pos.y;
-  if ((!dx && !dy) || Math.max(Math.abs(dx), Math.abs(dy)) > 3) return;
+  if ((!dx && !dy) || Math.max(Math.abs(dx), Math.abs(dy)) > near) return;
   // 斜めの時は横を向く（背中より、横顔が見えるほうがよい）
   const side = Math.abs(dx) >= Math.abs(dy);
   if (!a.seat && !a.step) a.pos.dir = side ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';

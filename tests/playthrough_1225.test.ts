@@ -779,6 +779,11 @@ describe('同じ夜の話・場所の食い違い（DAY4 の通し）', () => {
     expect(metAfterAbyss(s, npc)).toBe(true);
     expect(readFileSync('src/core/matchTalk.ts', 'utf8')).toMatch(/w === 'morning' && !s\.flags\[backGreeted\(s, npc\)\] && !metAfterAbyss\(s, npc\)/);
   });
+  it('フォートで砦の結果を見ている間は、相談が始まっていても操作盤を重ねない', () => {
+    const src = readFileSync('src/ui/games/fort.ts', 'utf8');
+    expect(src).toMatch(/if \(this\.playing \|\| this\.reading \|\|/);
+    expect(src).toMatch(/private leaveClose\(\): void \{\n    this\.reading = false;/);
+  });
   it('もう奈落棟にいる人は「次で奈落棟かも」と言わない', () => {
     const s = newGame({ gender: 'm', name: '試験 太郎', seed: 4 });
     s.day = 7;

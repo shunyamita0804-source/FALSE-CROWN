@@ -73,6 +73,8 @@ class FortScreen {
   /** 見せ終わった砦の数 */
   private shown = -1;
   private playing = false;
+  /** 開いた砦の結果を出したまま、次へ進むのを待っている */
+  private reading = false;
   private boost = false;
   private taps = 0;
   /** 吹き出し・知らせを読み終えるまで、NPC の次の手を待たせる時刻 */
@@ -285,7 +287,8 @@ class FortScreen {
     // 確定した後は、次の砦へ移る（札・光・操作盤を同じ砦にそろえるため、描く前に決める）
     if (v.phase === 'place') { const left = this.left(); if (left.length && !left.includes(this.sel)) this.sel = left.find((k) => k > this.sel) ?? left[0]; }
     this.paintGlow(); this.paintLabels(); this.paintRivals();
-    if (this.playing || v.phase === 'open' || v.phase === 'done') { clear(this.panel); this.panel.classList.remove('on'); return; }
+    // 開いた砦の結果を見ている間（「相談へ」を押す前）は、時間で相談が始まっていても操作盤を出さない（人数の札と文が重なった。12-25 通し）
+    if (this.playing || this.reading || v.phase === 'open' || v.phase === 'done') { clear(this.panel); this.panel.classList.remove('on'); return; }
     this.panel.classList.add('on');
     clear(this.panel); this.panel.append(...[v.phase === 'place' ? this.placePanel() : this.talkPanel()].flat().filter((x): x is HTMLElement => !!x));
   }
@@ -602,7 +605,7 @@ class FortScreen {
     this.close.drop(); if (k + 1 < FORT_N) void preloadOpen(k + 1);
     this.showRank(r);
     await this.tween(700);
-    this.boost = false;
+    this.boost = false; this.reading = true;
     clear(this.foot); this.foot.append(this.go(last ? t('fort.toFinal') : k + 1 > FORT_CONF.provisional.moveAfter ? t('fort.toNext', { fort: fortName(k + 1) }) : t('fort.toTalk'), null, () => {
       this.se('select'); this.leaveClose();
       if (this.v.phase === 'open' && this.v.opened === k + 1) this.send({ t: 'ready' }); else this.update(this.v);
@@ -690,6 +693,7 @@ class FortScreen {
     }, 520);
   }
   private leaveClose(): void {
+    this.reading = false;
     this.cb.style.display = 'none'; this.labels.style.opacity = ''; this.riv.style.opacity = '';
     for (const el of [this.plates, this.busts, this.bar, this.rank, this.foot]) el.classList.remove('on');
     clear(this.foot); clear(this.plates); clear(this.busts); this.bubble.classList.remove('on');

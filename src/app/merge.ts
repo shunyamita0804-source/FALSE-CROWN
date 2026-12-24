@@ -17,7 +17,7 @@ import { t } from '../i18n/i18n';
 import { Sound } from '../audio/audio';
 import { button, choose, clockPaused, closeLayer, h, openLayer, toast, type Layer } from '../ui/dom';
 import { endPair } from '../ui/pairtalk';
-import { moveActor, speedOf } from '../world/sim';
+import { faceForTalk, moveActor, speedOf } from '../world/sim';
 import { friendOf } from '../core/friendship';
 import { lifeOf } from '../core/life';
 import { mergeGreeter, mergeOthers } from '../core/lifeScenes';
@@ -112,10 +112,12 @@ export function runMerge(): Promise<void> {
         const warn = wingWarner(s, (n) => friendOf(s, n));
         if (warn) {
           const line = soroeLine(warn.npc, warn.target === 'hero' ? 'warnHero' : 'warn', { target: `{short:${warn.target}}` });
+          faceForTalk(s, warn.npc, 'hero', 9);
           await G.ui.playStory([{ speaker: warn.npc, text: fillLine(line), expr: 'wary' }]);
         } else {
           const g = noteGreeter(s) ?? mergeGreeter(s, (n) => friendOf(s, n), (n) => !!lifeOf(s).requests?.[n]);
-          if (g) await G.ui.playStory([{ speaker: g.npc, text: fillLine(g.text), expr: 'smile' }]);
+          // 声をかける人は、主人公の方を向いて話す（正面の画面を向いたまま話していた。12-25 通し）
+          if (g) { faceForTalk(s, g.npc, 'hero', 9); await G.ui.playStory([{ speaker: g.npc, text: fillLine(g.text), expr: 'smile' }]); }
         }
       } finally {
         opening = false;
