@@ -9,6 +9,7 @@ import { useNewDay1 } from '../src/core/day1proto';
 import { factMem } from '../src/core/matchFacts';
 import { IMPRESSIONS, takeImpression } from '../src/core/matchTalk';
 import { castScene, DRAMA_SCENES } from '../src/core/drama';
+import { pendingPairs } from '../src/core/lifeScenes';
 import { sleptLiving } from '../src/core/lastNight';
 import { Rng } from '../src/core/rng';
 import { newGame } from '../src/core/state';
@@ -102,11 +103,12 @@ describe('「昨日の夜、部屋に来た」は、前の夜に生活棟にい�
     const sc = DRAMA_SCENES.find((x) => x.id === 'S5')!;
     const run = (prison: string[]) => {
       let n = 0;
+      const { history } = day(prison);
       const X = sc.roles!.X.from!;
       for (let i = 0; i < 20; i++) {
-        const cast = [...new Set<NpcId>(['npc_25_rex', ...X, ...IDS])].slice(0, 11);
+        const cast = ['npc_25_rex', ...X, 'npc_24_watt'] as NpcId[];
         const s = newGame({ gender: 'f', name: '試験 太郎', seed: i + 1, cast });
-        s.day = 2; s.phase = 'house'; s.history = day(prison).history;
+        s.day = 2; s.phase = 'house'; s.history = history;
         for (const a of Object.values(s.actors)) if (a) a.house = 'living';
         if (castScene(s, sc, {}, Rng.derive(i, 'slept'))) n++;
       }
@@ -124,5 +126,18 @@ describe('会話を終えると押した後', () => {
     const pump = src.slice(src.indexOf('const pumpBeats = '), src.indexOf('/** 1 つの文字列の中の改行ごとに'));
     expect(pump).toMatch(/if \(gen !== beatGen\) return;\s+beatQ\.length = 0;/);
     expect([...pump.matchAll(/^.*classList\.remove\('beat-wait'\).*$/gm)].every((m) => m[0].includes('if (!leaving)'))).toBe(true);
+  });
+});
+
+describe('「女の子」の話は、同じ棟に別の女性がいる時だけ', () => {
+  it('奈落棟が男だけの日には、アレンとレックスの言い合いは起きない', () => {
+    const has = (inPrison: string[]) => {
+      const s = newGame({ gender: 'm', name: '試験 太郎', seed: 5, cast: ['npc_17_allen', 'npc_25_rex', 'npc_16_yulia', 'npc_03_kurose', 'npc_04_mido', 'npc_05_shiraishi', 'npc_06_kiryu', 'npc_07_tachibana', 'npc_09_asahina', 'npc_24_watt', 'npc_26_monica'] });
+      s.day = 7; s.phase = 'house';
+      for (const a of Object.values(s.actors)) if (a) a.house = inPrison.includes(a.id) ? 'prison' : 'living';
+      return pendingPairs(s).some((x) => x.scene.id === 'pair_allen_rex');
+    };
+    expect(has(['hero', 'npc_17_allen', 'npc_25_rex'])).toBe(false);
+    expect(has(['hero', 'npc_17_allen', 'npc_25_rex', 'npc_16_yulia'])).toBe(true);
   });
 });
