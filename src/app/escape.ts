@@ -14,10 +14,10 @@ import type { CharId, NpcId } from '../data/characters';
 import { releaseSeat } from '../world/seats';
 import { CELLS } from '../world/cells';
 import {
-  ESC, ESC_ITEM, copyKey, escItemName, isEscRoom, copyKeysHeld, craftKeys, craftLacks, cellOccupant, confiscate, digBlock, digOnce, digToday, escItemArt, fishKey, hangCloth,
+  ESC, ESC_ITEM, clothTaken, copyKey, escItemName, isEscRoom, copyKeysHeld, craftKeys, craftLacks, cellOccupant, confiscate, digBlock, digOnce, digToday, escItemArt, fishKey, hangCloth,
   hasItem, heroInCellOne, holeCovered, holeStage, holeWayOpen, lookoutCandidates, lookoutOf, lookoutVerdict, LOOKOUT_SPOT, mateAgrees, mateOf, moldsOf,
   openGuardDoor, pickOnce, picked, realKey, returnReal, rollCall, sealHole, setLookout, setMate, sharedTonight, shareWithMate, steal, stealable, stolenTotal,
-  takeMold, takeReal, underOwner, unlockGate, cellIdOf, escExpr, escLines, type EscLineKey, type EscMorning,
+  takeCloth, takeMold, takeReal, underOwner, unlockGate, cellIdOf, escExpr, escLines, type ClothSpot, type EscLineKey, type EscMorning,
 } from '../story/escape';
 
 const N = (text: string): StoryLine => ({ speaker: 'narrator', text });
@@ -53,8 +53,10 @@ export async function escInspect(event: string): Promise<boolean> {
   switch (event) {
     case 'drain_look': await drain(s); return true;
     case 'esc_guard_door': await guardDoor(s); return true;
-    case 'esc_candle': await simplePick(s, 'candle', 'esc.candle.look', 'esc.candle.gone', null); return true;
-    case 'esc_cloth': await simplePick(s, 'cloth', 'esc.cloth.look', 'esc.cloth.gone', 'esc.cloth.taken'); return true;
+    case 'esc_candle': await candle(s); return true;
+    case 'esc_cloth': await cloth(s, 'screen'); return true;
+    case 'esc_cloth_left': await cloth(s, 'left'); return true;
+    case 'esc_cloth_right': await cloth(s, 'right'); return true;
     case 'esc_wall': await wall(s); return true;
     case 'esc_gap_dead': await say([t('esc.gap.dead')]); return true;
     case 'esc_gap_breaker': await say([t('esc.gap.breaker')]); return true;
@@ -102,14 +104,24 @@ export async function escSoap(room: string): Promise<void> {
   if (take && pickOnce(s, 'soap')) { await say([t('esc.soap.taken')]); await got(ESC_ITEM.soap); }
 }
 
-/** ⑤ ろうそく・⑨ 布：1 回だけ持っていける物 */
-async function simplePick(s: GameState, key: 'candle' | 'cloth', look: string, gone: string, after: string | null): Promise<void> {
-  if (picked(s, key)) { await say([t(gone)]); return; }
-  const take = await choose('', t(look), [{ label: t('esc.take'), value: true }, { label: t('esc.leave'), value: false, kind: 'secondary' }]);
-  if (!take || !pickOnce(s, key)) return;
-  if (after) await say([t(after)]);
-  await got(ESC_ITEM[key]);
+/** ⑤ 本棚の前の腰かけのろうそく：1 回だけ持っていける */
+async function candle(s: GameState): Promise<void> {
+  if (picked(s, 'candle')) { await say([t('esc.candle.gone')]); return; }
+  if (!(await takeAsk('esc.candle.look')) || !pickOnce(s, 'candle')) return;
+  await got(ESC_ITEM.candle);
 }
+
+/** ⑨ 穴を隠す布：ついたてと、両端の壁 */
+async function cloth(s: GameState, at: ClothSpot): Promise<void> {
+  const where = at === 'screen' ? 'screen' : 'wall';
+  if (clothTaken(s, at)) { await say([t('esc.cloth.gone')]); return; }
+  if (hasItem(s, ESC_ITEM.cloth)) { await say([t(`esc.cloth.look.${where}`), t('esc.cloth.have1'), t('esc.cloth.have2')]); return; }
+  if (!(await takeAsk(`esc.cloth.look.${where}`)) || !takeCloth(s, at)) return;
+  Sound.se('page');
+  await say([t('esc.cloth.taken')]);
+  await got(ESC_ITEM.cloth);
+}
+const takeAsk = (look: string) => choose('', t(look), [{ label: t('esc.take'), value: true }, { label: t('esc.leave'), value: false, kind: 'secondary' }]);
 
 /** ⑨ 夕食の大画面：バターナイフをポケットへ（奈落棟の夕食の後。持っていない時だけ） */
 export async function escDinner(): Promise<void> {

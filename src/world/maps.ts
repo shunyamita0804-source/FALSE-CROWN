@@ -1090,6 +1090,9 @@ const ROOMS_SRC: RoomSrc[] = [
       {id:'esc_candle',x:3,y:7,mark:[216,364],text:'',event:'esc_candle',area:[2,6,4,6]},
       // 会話の一角のついたての布。左（横 33）に立って右を向く
       {id:'esc_cloth',x:33,y:12,mark:[2232,740],text:'',event:'esc_cloth',area:[34,11,35,13]},
+      // 両端の壁の布（背景の旗。2026-12-24 本人「両端の壁にかかっている布も取れるようにして」）。左は本棚の右の端（横 5）、右は布の真下に立つ。外した後は何も無い壁なので、印も消す
+      {id:'esc_cloth_left',x:5,y:4,mark:[247,150],text:'',event:'esc_cloth_left',area:[3,3,5,4],hideIf:'escClothL'},
+      {id:'esc_cloth_right',x:39,y:4,mark:[2474,150],text:'',event:'esc_cloth_right',area:[38,3,40,3],hideIf:'escClothR'},
       // 1 番の房の奥の壁（ベッドの右の何もない所。穴を掘る・布で隠す・ランプの火で鍵を作る）。消灯後に穴が開いている間は穴の扉が先
       {id:'esc_wall',x:11,y:3,mark:[720,200],text:'',event:'esc_wall',area:[10,2,11,3],hideIf:'escHoleWay',markIf:'escDraft'},
       // 消灯後に自作の鍵を持っている時だけ：房の格子（内からも外からも、格子のマスを向いて調べる）
