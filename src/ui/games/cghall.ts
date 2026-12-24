@@ -222,7 +222,7 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   /** 締切の前の催促（未選択の時だけ、1 ラウンドに 1 度音と知らせを出す） */
   let urged = false;
   /** 「組む」を断られた人（同じラウンドに何度も頼み直さない） */
-  const refused = new Set<NpcId>();
+  const refused = { has: (id: NpcId) => !!st().heroRefused?.[round]?.includes(id), add: (id: NpcId) => { ((st().heroRefused ??= {})[round] ??= []).push(id); } };
   /** このラウンドに話しかけに来た回数（多すぎると歩けない。2026-11-29 本人の指摘） */
   let came = 0;
   const offersNow = () => st().offers.filter((o) => o.round === round);

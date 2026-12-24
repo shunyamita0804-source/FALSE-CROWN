@@ -119,11 +119,12 @@ function boardAt(v: P05View, n: number) {
   return { set, hands, scores, total, last };
 }
 
-function table(v: P05View, ui: MatchUi, scores: Record<string, number>): HTMLElement {
+function table(v: P05View, ui: MatchUi, scores: Record<string, number>, seen: P05Log[]): HTMLElement {
+  const times = (p: CharId, kind: P05Log['kind']) => seen.filter((l) => l.who === p && l.kind === kind).length;
   const order = [...v.players].sort((a, b) => scores[b] - scores[a]);
   return h('div', { class: 'p01-table' }, order.map((p, i) => h('div', { class: `p01-row${p === v.self ? ' me' : ''}${atBottom(order, (q) => scores[q], i) ? ' last' : ''}` },
     h('span', { class: 'no' }, rankNo(order, (q) => scores[q], i)), face(p), h('span', { class: 'nm' }, ui.name(p)),
-    h('span', { class: 'p01-ans' }, `${v.hits[p]}${t('eng.listSep')}${v.busts[p]}`), h('b', { class: 'tot' }, String(scores[p])))));
+    h('span', { class: 'p01-ans' }, `${times(p, 'hit')}${t('eng.listSep')}${times(p, 'bust')}`), h('b', { class: 'tot' }, String(scores[p])))));
 }
 
 const mini = (hand: number[]) => h('div', { class: 'p05-mini' }, [1, 2, 3, 4, 5, 6, 7, 8, 9].map((c) => h('i', { class: hand.includes(c) ? '' : 'gone' }, String(c))));
@@ -154,7 +155,7 @@ export function renderP05(v: P05View, ui: MatchUi): { main: Child; side: Child }
   }
   const B = boardAt(v, St.n);
   abyssStand(ui, v, v.scores, { replaying, title: t('abyss.mid'), left: v.sets - v.set });
-  const side = [h('div', { class: 'box scroll grow' }, h('h4', null, t('m01.rank')), table(v, ui, B.scores),
+  const side = [h('div', { class: 'box scroll grow' }, h('h4', null, t('m01.rank')), table(v, ui, B.scores, v.log.slice(0, St.n)),
     h('div', { class: 'small dim', style: 'margin-top:6px' }, t('p05.tableNote')), h('div', { class: 'small dim', style: 'margin-top:4px' }, t('p01.lastNote')))];
 
   if (!replaying && (v.phase === 'break' || v.phase === 'done')) {

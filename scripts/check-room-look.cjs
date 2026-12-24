@@ -2,7 +2,7 @@
 // iPhone 横画面相当（Playwright の Chromium、844×390 と 932×430。IPHONE=1 でノッチの余白つき）。実機ではない。
 // npm run build の後、sh scripts/with-preview.sh node scripts/check-room-look.cjs [写真の保存先]
 const { chromium } = require('playwright');
-const { newPhoneContext, offscreen } = require('./iphone.cjs');
+const { newPhoneContext, offscreen, seeStories } = require('./iphone.cjs');
 (async () => {
   const out = process.argv[2] || null;
   const browser = await chromium.launch();
@@ -16,7 +16,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     const shot = async (n) => { if (out) await page.screenshot({ path: `${out}/look_${tag}_${n}.png` }); };
     await page.goto('http://localhost:4173/FALSE-CROWN/'); await W(1500);
     await page.getByText('開発者メニュー').tap(); await W(400);
-    await page.getByRole('button', { name: '生活棟 廊下', exact: true }).tap(); await W(900);
+    await page.getByRole('button', { name: '生活棟 廊下', exact: true }).tap(); await W(900); await seeStories(page);
     for (const n of ['断る', '会話を終える', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await W(400); } }
     const N = await page.evaluate(() => ['npc_03_kurose', 'npc_05_shiraishi', 'npc_09_asahina', 'npc_11_kisaragi'].find((x) => window.__fc.G.state.actors[x]));
     const guide = () => page.evaluate(() => { const e = document.querySelector('.life-guide'); return e && getComputedStyle(e).visibility !== 'hidden' ? e.textContent : ''; });

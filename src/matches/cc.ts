@@ -93,6 +93,8 @@ export interface CcState {
   live: boolean;
   groups: CharId[][];
   invites: { from: CharId; to: CharId; at: number }[];
+  /** 主人公の誘いへの NPC の答え（ラスト・サバイバルの組決め。一度決めたら変えない） */
+  toHero?: Partial<Record<CharId, boolean>>;
   rejected: Record<string, number>;
   p: Record<string, CcPlayer>;
   teams: CcTeam[];

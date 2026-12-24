@@ -7,6 +7,7 @@ import { Sound } from '../audio/audio';
 import { t } from '../i18n/i18n';
 import { adjacent, MAX_LEN, MIN_LEN, SIZE, sumOf } from '../matches/p01';
 import { button, clear, h } from './dom';
+import { OneFinger } from './onefinger';
 
 export interface ChainBoardOpts {
   onSubmit?: (path: number[]) => void;
@@ -19,6 +20,7 @@ export class ChainBoard {
   readonly el: HTMLElement;
   path: number[] = [];
   private locked = false;
+  private readonly finger = new OneFinger();
   private dragging = false;
   private readonly gridEl: HTMLElement;
   private readonly sumEl: HTMLElement;
@@ -35,20 +37,21 @@ export class ChainBoard {
     this.el = h('div', { class: `cb${opts.readonly ? ' readonly' : ''}` }, this.gridEl, h('div', { class: 'cb-right' }, this.sumEl, this.ctlEl));
     if (!opts.readonly) {
       this.gridEl.addEventListener('pointerdown', (e) => {
-        if (this.locked) return;
+        if (this.locked || this.finger.busy(e)) return;
         const i = this.cellAt(e);
         if (i < 0) return;
         this.dragging = true;
+        this.finger.hold(e);
         try { this.gridEl.setPointerCapture(e.pointerId); } catch { /* 無視 */ }
         this.touch(i, true);
         e.preventDefault();
       });
       this.gridEl.addEventListener('pointermove', (e) => {
-        if (!this.dragging || this.locked) return;
+        if (!this.dragging || this.locked || !this.finger.is(e)) return;
         const i = this.cellAt(e, 0.34);
         if (i >= 0) this.touch(i, false);
       });
-      const end = () => { this.dragging = false; };
+      const end = (e: PointerEvent) => { if (!this.finger.is(e)) return; this.finger.free(); this.dragging = false; };
       this.gridEl.addEventListener('pointerup', end);
       this.gridEl.addEventListener('pointercancel', end);
     }

@@ -207,10 +207,11 @@ function finishSneak(s: NonNullable<typeof G.state>, caught = false): void {
 
 /** 部屋へ戻して、抜け出しを終える */
 async function sneakHome(s: NonNullable<typeof G.state>): Promise<void> {
+  await fade(true, 300, '');
+  // 部屋へ戻してから保存する（先に保存すると、暗転の間に閉じた時、抜け出しは終わったのにリビングに立ったまま朝まで過ごすことになる。2026-12-24）
+  placeIn(s, 'hero', homeOf(s, 'hero'));
   finishSneak(s, true);
   G.save();
-  await fade(true, 300, '');
-  placeIn(s, 'hero', homeOf(s, 'hero'));
   await fade(false, 200);
 }
 

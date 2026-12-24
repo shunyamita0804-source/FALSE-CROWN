@@ -274,6 +274,11 @@ function inboxOf(s: P07State, p: CharId): P07View['inbox'] {
   ];
 }
 
+/** 全員が準備完了で、返事待ちの話も無ければ、対戦を再開する */
+function resumeIfReady(s: P07State): void {
+  if (s.phase === 'break' && s.players.every((x) => s.ready[x] && !inboxOf(s, x).length)) { s.phase = 'play'; s.stage = `${s.round}-0`; }
+}
+
 /** 答え合わせ：続きの終わった約束と、聞いた答えを、実際に返した駒と比べる（force は対戦の終わり） */
 function settleTalk(s: P07State, force: boolean): void {
   // 終盤（空きマスが PACT_LATE 以下になってから）に返した駒だけを数える。序盤は、約束があっても普通に打つ
@@ -408,16 +413,17 @@ export const P07: MatchEngine<P07State, P07Move, P07View> = {
         // 乗り換え：前から続いている別の約束は、守らない
         for (const y of s.pacts) if (y !== x && y.reply === 'yes' && !y.kept && (y.from === p || y.to === p)) y.will[p] = false;
       }
+      resumeIfReady(s);
       return;
     }
     if (m.t === 'ask') { s.asks.push({ id: s.nextId++, round: s.round, from: p, to: m.to, answered: false, answer: null }); return; }
-    if (m.t === 'answer') { const x = s.asks.find((y) => y.id === m.id)!; x.answered = true; x.answer = m.target; x.sincere = m.sincere ?? true; return; }
+    if (m.t === 'answer') { const x = s.asks.find((y) => y.id === m.id)!; x.answered = true; x.answer = m.target; x.sincere = m.sincere ?? true; resumeIfReady(s); return; }
     if (m.t === 'ready') {
       s.ready[p] = true;
       s.acted[p] = true;
       // 準備完了の人あての、返事の無い話は流れる（主人公が答えずに再開した時）
       if (p === 'hero') { for (const x of s.pacts) if (x.to === p && x.reply === null) x.reply = 'no'; for (const x of s.asks) if (x.to === p && !x.answered) x.answered = true; }
-      if (s.players.every((x) => s.ready[x]) && s.players.every((x) => !inboxOf(s, x).length)) { s.phase = 'play'; s.stage = `${s.round}-0`; }
+      resumeIfReady(s);
       return;
     }
     if (m.t !== 'put' && m.t !== 'pass') return;

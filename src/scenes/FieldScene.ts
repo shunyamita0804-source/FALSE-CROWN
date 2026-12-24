@@ -28,7 +28,7 @@ import { fixCalls, heroHonor } from '../npc/lineCtx';
 import { sourceOf } from '../audio/voice';
 import { dataText } from '../i18n/data';
 import { Input } from '../input/InputState';
-import { anyModal } from '../ui/dom';
+import { anyModal, fading } from '../ui/dom';
 import { ROOMS, isPendingLock, doorApproach, inspectsOf, inspectMark, doorDir, propVisible, type DoorDef, type InspectDef, type RoomDef } from '../world/maps';
 import { routeFor } from '../core/gather';
 import { PROPS } from '../world/props';
@@ -3021,7 +3021,7 @@ export class FieldScene extends Phaser.Scene {
       if (this.busyMs > 3000) { console.warn('[field] heroBusy が取り残されていたので解いた'); G.heroBusy = false; this.busyMs = 0; }
     } else this.busyMs = 0;
     // トイレの個室の出入り・使用中は操作を受け付けない（数秒で自動で出る。world/toilet.ts）
-    const control = G.fieldActive && !anyModal() && !G.heroBusy && !heroInToilet(G.state);
+    const control = G.fieldActive && !anyModal() && !G.heroBusy && !fading() && !G.timeUp() && !heroInToilet(G.state);
     if (control) {
       // 移動：スティック（スマホ）かキーボードの方向キー。斜めにも 1 マスずつ進む。速さは一定
       const v: Vec | null = Input.stickVector() ?? keysVector(Input.isDown('up'), Input.isDown('down'), Input.isDown('left'), Input.isDown('right'));
@@ -3085,7 +3085,7 @@ export class FieldScene extends Phaser.Scene {
       if (Input.justPressed('start') || Input.justPressed('b')) G.openMenu();
     }
     // トイレ・シャワーの個室の中：行動ボタンは「出る」だけ（押すまで中にいる。world/toilet.ts requestLeave）
-    const canLeave = G.fieldActive && !anyModal() && !G.heroBusy && heroCanLeave(G.state);
+    const canLeave = G.fieldActive && !anyModal() && !G.heroBusy && !fading() && !G.timeUp() && heroCanLeave(G.state);
     // 同じ押下で入った直後に出ないよう、このコマの初めから個室の中だった時だけ（control は個室に入る前の値）
     if (!control && canLeave && Input.justPressed('a')) { requestLeave(s); Sound.se('click'); }
     if (!control) {

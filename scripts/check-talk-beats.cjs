@@ -13,6 +13,8 @@ const { chromium, devices } = require('playwright');
   await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
   await page.getByRole('button', { name: '生活棟 廊下', exact: true }).tap(); await page.waitForTimeout(900);
   for (const n of ['断る', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await page.waitForTimeout(300); } }
+  // 部屋の読み込みが終わるまでは話しかけても何も起きない（G.fieldActive）。待たないと、遅い機械で「会話が開かない」になる
+  await page.waitForFunction(() => window.__fc.G.fieldActive, null, { timeout: 30000 });
   const ids = await page.evaluate(() => Object.keys(window.__fc.G.state.actors).filter((id) => id !== 'hero' && window.__fc.G.state.actors[id].alive));
   const K = ids[0];
   const setup = (o) => page.evaluate(([K, o]) => {

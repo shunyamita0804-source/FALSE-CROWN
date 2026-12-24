@@ -60,7 +60,7 @@ import { ROOMS } from "../../world/maps";
 import { requestRender } from "../../display/renderGate";
 import { Sound, type SeName } from "../../audio/audio";
 import { closeTalkLayers, type HallHooks } from "../hall";
-import { h, closeLayer, openLayer, toast, choose, fade, type Layer } from "../dom";
+import { cancelLayers, h, closeLayer, openLayer, toast, choose, fade, type Layer } from "../dom";
 import { face, portraitUrl } from "../art";
 import { setReceptionCounter } from "../../world/furniture";
 import { canvasImage, releaseCanvasImages, setWorldCanvas, worldCanvasDefs } from "../worldcanvas";
@@ -914,9 +914,11 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   };
   const skipToEnd = async () => {
     if (!ghost() || s.phase === "done") return;
+    const asked = arkcGameNo(s);
     const rest = s.round < ARKC_RULES.rounds ? `ラウンド${s.round}〜${ARKC_RULES.rounds}` : `ラウンド${s.round}`;
     const ok = await choose(arkcGames(s) > 1 ? "このゲームの結果まで" : "結果まで早送り", `残りの追いかけっこ（${rest}）を自動で進めて、${arkcGameNo(s) < arkcGames(s) ? "第1ゲームの結果を出します。第2ゲームは復活して、もう一度遊べます。" : "結果を出します。"}`, [{ label: "早送りする", value: true }], { pauses: false, cancel: false });
-    if (!ok) return;
+    // 選んでいる間に場面が進んでいたら、次のゲームまで飛ばさない
+    if (!ok || disposed || !ghost() || arkcGameNo(s) !== asked || (s.phase !== "explore" && s.phase !== "break")) return;
     positions();
     arkcSkipToEnd(s);
     slot.stageLeft = ARKC_TOTAL - s.t;
@@ -1001,9 +1003,11 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       switch (c.kind) {
         case "scream": Sound.se("arkcScream", { volume: 0.7 }); toast("どこかで悲鳴が聞こえた", "bad", 1600); break;
         case "rustle": Sound.se("arkcRustle"); pop("ガサッ", "#e7d6a8"); break;
-        case "pulled": Sound.se("arkcPull"); pop(arkcP(s, "hero").inspecting || c.who && arkcP(s, c.who).stunUntil ? `${who}を引きずり出した` : `${who}に見つかった`, "#ffb0a0"); break;
+        case "pulled": Sound.se("arkcPull"); // 引きずり出されたのが自分なら、この合図の時刻から自分がひるんでいる（相手の「前にひるんだ」記録で見ると、逆の文が出ることがある）
+          pop(hero().stunUntil === c.at + ARKC_RULES.stun ? `${who}に見つかった` : `${who}を引きずり出した`, "#ffb0a0"); break;
         case "pounce": Sound.se("arkcPull"); break;
-        case "saved": Sound.se("arkcShieldBreak"); toast(c.who && hero().role !== "knight" ? `ワクチンが守った！ 襲ったのは${who}` : `ワクチンが${who}を守った`, "good", 2600); break;
+        case "saved": Sound.se("arkcShieldBreak"); // 場所の付いた合図は「守られた本人」、付いていない合図は「ワクチンを打った医師」へ（医師も自分の試作抗体で守られることがある）
+          toast(c.pos ? `${(hero().immuneUntil ?? 0) > s.t ? "試作抗体" : "ワクチン"}が守った！ 襲ったのは${who}` : `ワクチンが${who}を守った`, "good", 2600); break;
         case "savedYou": Sound.se("arkcShieldBreak"); toast(`${who}はワクチンに守られていた`, "bad", 2200); break;
         case "infected": Sound.se("arkcInfect"); break;
         case "infectedBy": Sound.se("arkcInfected"); break;
@@ -1019,7 +1023,7 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         case "drug": Sound.se("arkgDrug"); toast(hero().role === "killer" ? "薬が効いた。すぐに感染させられる" : "薬が効いた。すぐにロックできる", "good", 2600); break;
         case "read": if (c.who) showRead(c.who); break;
         case "clean": Sound.se("arkgClean"); toast("消毒した。20秒、医務室では感染が起きない", "good", 3000); break;
-        case "rigged": Sound.se("arkgClean", { volume: 0.7 }); toast(who && !arkcP(s, "hero").cleanedWith ? `${who}が消毒に細工した。ランプは緑でも効いていない` : "細工した。ランプは緑でも効いていない", "info", 3400); break;
+        case "rigged": Sound.se("arkgClean", { volume: 0.7 }); toast(who && hero().cleanedWith?.at !== c.at ? `${who}が消毒に細工した。ランプは緑でも効いていない` : "細工した。ランプは緑でも効いていない", "info", 3400); break;
         case "mist": Sound.se("arkgMist"); toast("温室に霧が広がった", "info", 2000); break;
         case "castSet": Sound.se("arkcReady"); toast(`10秒後、${c.room ? arkcRoomName(c.room) : ""}から悲鳴が聞こえる`, "info", 2800); break;
         case "used": Sound.se("error"); toast("先に使われてしまった", "bad", 1800); break;
@@ -1076,7 +1080,9 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       ),
       { pausesClock: false, name: "arkcDown" },
     );
-    window.setTimeout(() => { if (overlay) closeOverlay(); }, 5000);
+    const mine = overlay;
+    // 5 秒の間にラウンドが終わっていたら、休憩の画面の方は閉じない
+    window.setTimeout(() => { if (overlay === mine) closeOverlay(); }, 5000);
   };
 
   // ---------------------------------------------------------------- 毎フレーム
@@ -1131,6 +1137,8 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   };
   const changed = () => {
     closeTalkLayers();
+    // 前の場面で開いたままの選ぶ窓（通路の行き先・にせの悲鳴の部屋・早送りの確認）は閉じる
+    cancelLayers("choose", "confirm");
     if (s.round !== previousRound || arkcGameNo(s) !== previousGame) {
       clearFieldArt();
       clearFieldArt = installArt();
@@ -1289,6 +1297,8 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   if (s.phase === "done" || s.phase === "interval") gather();
   // 開示や役職決めの途中で読み込み直した時は、点のまとめから続ける
   if (s.phase === "interval") void between(true);
+  // 休憩の途中で読み込み直した時も、残りの秒を出す
+  if (s.phase === "break") showBreak();
 
   return {
     title: () => (s.phase === "interval" ? `第${arkcGameNo(s)}ゲーム · ${PHASE.interval}` : `${gameName()}R${s.round}/${ARKC_RULES.rounds}${arkcGames(s) > 1 ? "" : ` · ${PHASE[s.phase]}`}`),

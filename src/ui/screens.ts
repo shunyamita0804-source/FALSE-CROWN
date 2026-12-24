@@ -16,7 +16,7 @@ import { shownLangs, STORE_LINKS } from '../config/storeRelease';
 import { shopScreen } from './register';
 import { zukanScreen } from './zukan';
 import { medalIssued } from '../core/rescue';
-import { ENDINGS, G, phaseName, type RankingView, type StoryLine } from '../app/game';
+import { ENDINGS, freezeSave, G, phaseName, type RankingView, type StoryLine } from '../app/game';
 import { BGM, BGM_CREDITS, Sound } from '../audio/audio';
 import { clockMinutes, fmtClock, nextSchedule, skipTargets } from '../core/clock';
 import { activeDeals, nameOf, shortName } from '../core/state';
@@ -55,9 +55,9 @@ import { hudMatchSub } from './hudsub';
 import './notebook.css';
 import { hasOddNotes, renderOddTab } from './backgames';
 import { isLegacyLayout } from '../story/backgames';
-import { isReply, noteTurn, reactionFits } from '../audio/turn';
-import { lineClip, noteSource, playExprVoice, playHitokoto, playVoice, resetVoiceHistory, setVoiceHero, sourceOf, voiceClip } from '../audio/voice';
-import { hkEmo, hkSlot } from '../npc/hitokotoTier';
+import { answersPerson, noteTurn, opensTalk } from '../audio/turn';
+import { lineClip, noteSource, playFit, playVoice, resetVoiceHistory, setVoiceHero, sourceOf, voiceClip } from '../audio/voice';
+import { hkTier } from '../npc/hitokotoTier';
 import { fixCalls, heroHonor } from '../npc/lineCtx';
 import { twinAlt } from '../npc/heroAlt';
 import { readMs } from './voicetut';
@@ -71,7 +71,7 @@ import { cheerColumn, cheerUpdate } from './cheer';
 const EXTRAS = (openingJson as { extras: Record<string, { name: string; en: string; voiceOnly?: boolean }> }).extras;
 import { loadImage } from './loading';
 import { bgUrl, day12, day12Url, emblem, emblemUrl, face, fieldArt, fxBanner, icon, logoUrl, portraitUrl, rankMark, setBust, setHeroGender } from './art';
-import { alertDialog, append, button, choose, clear, closablePanel, closeLayer, closeX, confirmDialog, h, openLayer, panel, toast, type Child, type Layer, setRichText } from './dom';
+import { alertDialog, anyModal, append, button, choose, clear, closablePanel, closeLayer, closeX, confirmDialog, h, openLayer, panel, toast, type Child, type Layer, setRichText } from './dom';
 import { oneLineParts } from './lineSeq';
 import { isStoryEnding } from '../core/ending';
 import { storyEnding } from './ending';
@@ -290,33 +290,29 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
       closeLayer(layer);
       resolve();
     };
+    /** この場面で直前に話した人（地の文は数えない）。まだ誰も話していなければ null */
+    let prevWho: string | null = null;
     let reply = false;
-    /** この場面で、もう一言目を話した人（一言集の「言い出し」は一人一回） */
-    const heard = new Set<string>();
+    let opening = false;
+    /** ほかの NPC もいる場面か（いれば、主人公に向けた言い方「相棒」「お前にだけ」の声は使わない） */
+    const crowd = new Set(lines.map((l) => l.speaker).filter((x) => x in NPC_BY_ID)).size > 1;
     if (s) setVoiceHero(s.hero.gender);
     /**
      * 声の無い台詞（小さな出来事。フルボイスの範囲外は録音があっても鳴らさない：audio/voiceScope.ts）の頭に、一言集の短い声を鳴らす（2026-12-11 本人）。
-     * その人の最初の台詞で、返事でなければ「言い出し」（あのさ・ねえ など、段ごと）、返事なら表情の「気持ちの声」。鳴らしたら true
+     * 台詞の文に合う声だけ（2026-12-24 本人「ボイスの一言とセリフの感じが合わない箇所を適切なものに」。選び方は audio/hkFit.ts）。
+     * plainHk：競技の卓の会話などは、切り出し（ねえ・ここだけの話）の声を使わない。鳴らしたら true
      */
     const hitokoto = (l0: StoryLine): boolean => {
       if (!s || !(l0.speaker in NPC_BY_ID) || getLang() !== 'ja') return false;
-      const first = !heard.has(l0.speaker);
-      heard.add(l0.speaker);
-      if (/^[（(]/.test((sourceOf(l0.text) ?? l0.text).trim())) return false;
       const who = l0.speaker as NpcId;
-      // 文の頭に重ねるので、中身の無い声（うん・はい・えへへ など）だけ。中身のある一言は字幕と食い違う（12-14 本人）。
-      // plainHk：打ち明け話でない台詞が続く場面（競技の卓の会話など）は、言い出しの「実はさ」も使わず表情の声だけ
-      const keys = reply || (first && opts.plainHk) ? hkEmo(l0.expr) : first ? hkSlot(s, who, 'start') : null;
-      return !!keys && !!playHitokoto(who, keys, s.hero.gender, undefined, { duck: true, tagOnly: reply || !!opts.plainHk });
+      return !!playFit(who, { text: sourceOf(l0.text) ?? l0.text, expr: l0.expr ?? opts.expr, first: opening && !opts.plainHk, reply, toHero: !crowd, tier: hkTier(s, who) });
     };
     const speak = (l0: StoryLine) => {
       // 台詞ごとの声（イベント）。無ければ、表情に合わせた短い声を頭に鳴らすだけ（自動では進めない）
       const own = !l0.voice && l0.speaker in NPC_BY_ID ? lineClip(l0.speaker, sourceOf(l0.text) ?? l0.text) : null;
       const l = own ? { ...l0, voice: own } : l0;
       if (!l.voice) {
-        if (hitokoto(l0)) { voiced = true; return; }
-        // 表情の短い声は相づち・返事なので、返事の時だけ（audio/turn.ts）
-        if (l0.speaker in NPC_BY_ID && reactionFits(sourceOf(l0.text) ?? l0.text, l0.expr, reply) && playExprVoice(l0.speaker, l0.expr)) voiced = true;
+        if (hitokoto(l0)) voiced = true;
         return;
       }
       const mine = i;
@@ -373,9 +369,11 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
         const mine = i;
         requestAnimationFrame(() => { if (!closed && i === mine && pi === 0) parts = oneLineParts(l.text, text, setRichText); });
       }
-      // 返事かどうかは、この台詞を出す前の番で決める（地の文の後の台詞も、その出来事への返事とみなす）
-      reply = isReply(l.speaker);
+      // 返事か・話し始めかは、この台詞を出す前の番で決める。同じ場面の中では時間で数えない（ゆっくり読むと、返事が話し始めに化けていた）
+      reply = prevWho ? prevWho !== l.speaker : answersPerson(l.speaker);
+      opening = !prevWho && opensTalk();
       speak(l);
+      if (l.speaker !== 'narrator') prevWho = l.speaker;
       noteTurn(l.speaker);
     };
     let parts: string[] = [];
@@ -473,7 +471,7 @@ export function hudShow(v: boolean): void {
     // 行き先を大きな区切りから選ぶ（夕食まで・入浴まで・部屋着の時間まで・消灯まで など。core/clock.ts の skipTargets）
     const s = G.state;
     // 出来事が始まりかけ（人を集めている途中など）の間は開かない。開くと、選んでいる間に出来事の場面が上に重なる（2026-12-21 奈落棟の点呼）
-    if (G.heroBusy) return;
+    if (G.eventBusy() || anyModal()) return;
     const list = s ? skipTargets(s) : [];
     if (list.length <= 1) {
       if (await confirmDialog(t('hud.skipTitle'), t('hud.skipText'), { ok: t('hud.skipOk'), cancel: t('common.cancel') })) G.skipFree();
@@ -483,7 +481,7 @@ export function hudShow(v: boolean): void {
       ...list.map((x, i) => ({ label: t('hud.skipUntil', { time: fmtClock(x.at), what: t(`sched.${x.key}`) }), value: x.end ? -1 : x.at, kind: i === 0 ? 'primary' as const : 'secondary' as const })),
       { label: t('common.cancel'), value: null, kind: 'secondary' as const },
     ], { cancel: null, cls: 'skip-dlg' });
-    if (pick === null || G.state !== s || G.heroBusy) return;
+    if (pick === null || G.state !== s || G.eventBusy()) return;
     if (pick === -1) G.skipFree();
     else G.skipTo(pick);
   }, { small: true, kind: 'ghost', cls: 'hud-skip' });
@@ -994,6 +992,8 @@ function creditsBody(): HTMLElement {
 async function askWipe(): Promise<void> {
   if (!(await confirmDialog(t('set.wipe.title'), t('set.wipe.confirm1'), { ok: t('set.wipe.next'), cancel: t('common.cancel'), danger: true }))) return;
   if (!(await confirmDialog(t('set.wipe.title2'), t('set.wipe.confirm2'), { ok: t('set.wipe.ok'), cancel: t('common.cancel'), danger: true }))) return;
+  // 競技の途中で消しても、離れる時の保存で書き戻さない
+  freezeSave();
   wipeAllData();
   try { sessionStorage.setItem(WIPED_KEY, '1'); } catch { /* 出せなくても消えている */ }
   location.reload();
@@ -1105,7 +1105,7 @@ export function rankingScreen(v: RankingView): Promise<void> {
     // クラウン・マッチの結果では、全員の獲得メダル（0 も）と獲得後の残高を出す
     const withPieces = !!v.balances && !v.prison && !v.final;
     const gain = (id: CharId) => v.rewards?.[id] ?? 0;
-    const list = h('div', { class: `rank-list${withPieces ? ' with-pieces' : ''}${n === 5 ? ' tight' : ''}` }, withPieces ? h('div', { class: 'rank-head' }, h('span', null, t('rank.colRank')), h('span'), h('span', null, t('rank.colName')), h('span'), h('span', null, t('rank.colGain')), h('span', null, t('rank.colBalance')), h('span', null, t('rank.colScore'))) : null, v.ranking.map((id, i) => {
+    const list = h('div', { class: `rank-list${withPieces ? ' with-pieces' : ''}${n === 5 ? ' tight' : ''}${withPieces && v.unit ? ' with-unit' : ''}` }, withPieces ? h('div', { class: 'rank-head' }, h('span', null, t('rank.colRank')), h('span'), h('span', null, t('rank.colName')), h('span'), h('span', null, t('rank.colGain')), h('span', null, t('rank.colBalance')), h('span', null, t(v.unit ? 'rank.colRecord' : 'rank.colScore'))) : null, v.ranking.map((id, i) => {
       const cut = i >= n - v.cut;
       return h('div', { class: `rank${cut ? ' prison' : ''}${id === 'hero' ? ' me' : ''}`, 'data-id': id },
         h('span', { class: 'no' }, rankMark(i)), face(id), h('span', { class: 'grow' }, nameOf(s, id)),
@@ -1113,7 +1113,7 @@ export function rankingScreen(v: RankingView): Promise<void> {
         withPieces
           ? [h('span', { class: `gain ${gain(id) > 0 ? 'good' : 'dim'}` }, `+${gain(id)}`), h('span', { class: 'bal' }, pieces(v.balances?.[id] ?? 0))]
           : v.rewards && v.rewards[id] ? h('span', { class: 'good' }, '+', pieces(v.rewards[id] ?? 0)) : h('span'),
-        h('span', { class: 'pts' }, `${v.scores[id] ?? 0}${t(v.final ? 'fin.rankWins' : 'rank.pts')}`));
+        h('span', { class: 'pts' }, `${v.scores[id] ?? 0}${t(v.final ? 'fin.rankWins' : v.unit ?? 'rank.pts')}`));
     }));
     const mine = v.ranking.indexOf('hero');
     // 自分の行の要約：順位、獲得メダル、獲得後の残高（救いの鍵で棟が変わっても、報酬は変わらない）

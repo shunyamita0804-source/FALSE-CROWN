@@ -75,7 +75,7 @@ export function renderP09(v: P09View, ui: MatchUi): { main: Child; side: Child }
   const aid = button(t('p09.aid', { n: AID_COST }), async () => {
     if (!(await confirmDialog(t('p09.aidTitle'), t('p09.aidText', { n: AID_COST, have: hero.pieces }), { ok: t('m01.hintOk', { n: AID_COST }), cancel: t('common.cancel'), pauses: false }))) return;
     const hint = hintFor(v.mirror, board.grid);
-    if (v.aidUsed || L.sent || !hint || hero.pieces < AID_COST || !ui.engine.validate(ui.slot.state, 'hero', { t: 'aid' }) || !transfer(ui.state, 'hero', 'host', AID_COST, 'P09 補助')) return;
+    if (ui.local !== L || v.aidUsed || L.sent || !hint || hero.pieces < AID_COST || !ui.engine.validate(ui.slot.state, 'hero', { t: 'aid' }) || !transfer(ui.state, 'hero', 'host', AID_COST, 'P09 補助')) return;
     Sound.se('coins');
     board.setHint(hint);
     ui.submit({ t: 'aid' } satisfies P09Move);

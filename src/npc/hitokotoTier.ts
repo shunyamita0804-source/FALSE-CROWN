@@ -14,6 +14,8 @@ import type { GameState } from '../core/types';
 export type HkTier = 'l' | 'c' | 'n' | 'w';
 
 export function hkTier(s: GameState, npc: CharId): HkTier {
+  // この大会に出ていない人（番組・回想などで話す人）には関係の値が無い
+  if (!s.actors[npc]) return 'n';
   if (isLover(s, npc) || isDating(s, 'hero', npc)) return 'l';
   if (isClose(s, npc)) return 'c';
   const r = rel(s, npc, 'hero');

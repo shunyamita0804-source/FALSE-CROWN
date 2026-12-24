@@ -22,3 +22,17 @@ export function mayHold(h: HoldSpell, key: string, now: number, here: boolean): 
   h.until = now + SCENE_HOLD.rest;
   return false;
 }
+
+/**
+ * 時刻の決まった出来事（誕生日会・アロー・ナイトなど）が、その人をそろうのを待っている印。
+ * 印のある人は、主人公が近づくまで待つ話し込み・揉め事のために留めない。
+ * 主人公が同じ部屋の離れた所にいる間は留める長さを数えないので、誕生日会の言い出し役がいつまでも離れられず、
+ * 会が一度も始まらないまま 23:00 に「祝った」事になっていた（2026-12-24）
+ */
+const claims = new Map<string, number>();
+const CLAIM = 1500;
+export function claimCast(ids: readonly string[], now: number): void {
+  for (const id of ids) claims.set(id, now + CLAIM);
+}
+export const claimed = (ids: readonly string[], now: number): boolean =>
+  ids.some((id) => { const u = claims.get(id); return u !== undefined && now < u && u - now <= CLAIM; });

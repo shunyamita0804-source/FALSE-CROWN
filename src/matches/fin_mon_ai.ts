@@ -145,6 +145,45 @@ function playout(s: Sim, r: () => number): number {
   }
   return s.win === 0 ? 1 : s.win === 1 ? 0 : 0.5;
 }
+/** 駒 i が、正体の分かっている駒 j に挑んだ時：[i が倒れるか, j が倒れるか] */
+function clash(s: Sim, i: number, j: number): [boolean, boolean] {
+  const a = POW[s.t[i]] + (s.t[i] === WOL ? 1 : 0), b = POW[s.t[j]] + (s.t[j] === GOL ? 1 : 0), melt = s.t[i] === SLI || s.t[j] === SLI;
+  return [melt || a <= b, melt || b <= a];
+}
+/** 見えている事だけで、その手番の側が次の 1 手で勝てる手。seen は正体の分かっている駒、foeCr は相手の王冠（分からなければ -1） */
+function winNow(s: Sim, seen: (i: number) => boolean, ownCr: number, foeCr: number): number {
+  const n = gen(s), home = s.turn ? 0 : COLS - 1;
+  for (let q = 0; q < n; q++) {
+    const m = buf[q], i = (m / 350) | 0, c = ((m % 350) / 10) | 0, j = s.b[c];
+    if (m % 10 === 4 || (!seen(i) && (j >= 0 || m % 10))) continue;
+    let di = false, dj = false;
+    if (j >= 0) { if (!seen(j)) continue; [di, dj] = clash(s, i, j); }
+    if (dj && j === foeCr && !(di && i === ownCr)) return m;
+    if (!di && i === ownCr && ((c / ROWS) | 0) === home) return m;
+  }
+  return -1;
+}
+/**
+ * 見えている事だけで分かる、明らかに損な手を外す（どの難易度でも同じ。差は先の読みで付ける）：
+ * 負けると分かっている戦い・王冠を相討ちに出す手・次の手で王冠を取られる手・王冠が端へ着くのを見過ごす手。全部がそうなら外さない
+ */
+function sound(s0: Sim, n: number, foeCr: number): Set<number> | null {
+  const me = s0.turn, all = [...buf.slice(0, n)], mine = (i: number) => (i >= 5 ? 1 : 0) === me, ok: number[] = [];
+  for (const m of all) {
+    const i = (m / 350) | 0, j = s0.b[((m % 350) / 10) | 0], see = m % 10 === 4;
+    if (!see && j >= 0) {
+      if (!s0.rev[j]) { ok.push(m); continue; }
+      const [di, dj] = clash(s0, i, j);
+      if (di && (!dj || i === s0.cr[me])) continue;
+    }
+    const s = copy(s0);
+    s.cr[1 - me] = foeCr;
+    step(s, m);
+    if (s.win < 0 && winNow(s, (k) => mine(k) || !!s.rev[k], foeCr, s.cr[me]) >= 0) continue;
+    ok.push(m);
+  }
+  return ok.length && ok.length < n ? new Set(ok) : null;
+}
 interface Node { m: number; par: number; vis: number; av: number; who: number; w: number; ch: number[] }
 export function monThink(v: MonView, ctx: AiCtx): MonStep | null {
   const me = v.me!, d = diffOf(ctx), r = () => ctx.rng.next();
@@ -161,6 +200,14 @@ export function monThink(v: MonView, ctx: AiCtx): MonStep | null {
   if (!n0) return null;
   const out = (m: number): MonStep => ({ i: ((m / 350) | 0) % 5, x: ((((m % 350) / 10) | 0) / ROWS) | 0, y: (((m % 350) / 10) | 0) % ROWS, k: KIND[m % 10] });
   if (n0 === 1) return out(buf[0]);
+  // 伏せた駒は、中身を決めるまでは 1 マスだけ動く駒として扱う
+  for (let i = 0; i < 10; i++) if (i >= 5 !== (me === 1) && !s0.rev[i]) s0.t[i] = SLI;
+  const o = (1 - me) * 5, maybe = [0, 1, 2, 3, 4].map((k) => o + k).filter((i) => s0.pos[i] >= 0 && !s0.noc[i]);
+  const foeCr = v.pieces[1 - me].findIndex((q) => q.crown) >= 0 ? s0.cr[1 - me] : maybe.length === 1 ? maybe[0] : -1;
+  const hit = winNow(s0, (i) => (i >= 5) === (me === 1) || !!s0.rev[i], s0.cr[me], foeCr);
+  if (hit >= 0) return out(hit);
+  const fine = sound(s0, gen(s0), foeCr);
+  if (fine?.size === 1) return out([...fine][0]);
   const eye = N.eye[d];
   const iters = v.live ? Math.round((N.iters + skill(ctx.stats.strategy) * N.itersSkill) * N.itersBy[d]) : N.fastIters;
   const tree: Node[] = [{ m: -1, par: -1, vis: 0, av: 0, who: 1 - me, w: 0, ch: [] }], t0 = performance.now();
@@ -174,6 +221,7 @@ export function monThink(v: MonView, ctx: AiCtx): MonStep | null {
       if (!n) { step(s, -1); continue; }
       let best = -1, bv = -1, fresh = -1, nu = 0;
       for (let q = 0; q < n; q++) {
+        if (!c && fine && !fine.has(buf[q])) continue;
         const f = tree[c].ch.find((x) => tree[x].m === buf[q]);
         if (f === undefined) { if (r() * ++nu < 1) fresh = buf[q]; } else { const z = tree[f]; z.av++; const u = z.w / z.vis + 0.7 * Math.sqrt(Math.log(z.av) / z.vis); if (u > bv) { bv = u; best = f; } }
       }

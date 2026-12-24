@@ -73,6 +73,8 @@
     "believeReport": 0.7,
     "shareKeep": 0.75,
     "generosity": 0.5,
+    "lazyShare": 0.35,
+    "lazyGive": 1,
     "dealTrust": 52,
     "dealChance": 0.5,
     "dealPayChance": 0.3,

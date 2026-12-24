@@ -2,10 +2,10 @@
 // - 夜のリビング：ソファの輪に近づくと声がかかり、加わると話題と返事を選べる。聞いた話が手帳の情報に残る
 // - 夜の遊び：遊戯室でハイ＆ロー。1 ピース賭けて 3 回。ピースの合計は変わらない
 // - 消灯前の個室の訪問：部屋着の相手の部屋で軽い話（立ち絵は部屋着）
-// - 監獄棟の夜：共同牢の食卓の輪。話に加わると団結が上がる
+// - 奈落棟の夜：共同牢の食卓の輪。話に加わると団結が上がる
 // npm run build の後、sh scripts/with-preview.sh node scripts/check-night-circle.cjs [写真の保存先]
 const { chromium } = require('playwright');
-const { newPhoneContext } = require('./iphone.cjs');
+const { newPhoneContext, seeStories } = require('./iphone.cjs');
 (async () => {
   const out = process.argv[2] || null;
   const browser = await chromium.launch();
@@ -23,7 +23,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   const boot = async () => {
     await page.goto('http://localhost:4173/FALSE-CROWN/'); await W(1500);
     await page.getByText('開発者メニュー').tap(); await W(400);
-    await page.getByRole('button', { name: '生活棟 廊下', exact: true }).tap(); await W(900);
+    await page.getByRole('button', { name: '生活棟 廊下', exact: true }).tap(); await W(900); await seeStories(page);
     for (const n of ['断る', '会話を終える', 'OK']) await tap(n);
   };
   // 2 日目の 22:00（夜の自由時間）。全員シャワー済み＝部屋着
@@ -68,7 +68,7 @@ const { newPhoneContext } = require('./iphone.cjs');
       if (x) { await page.locator('.choose-dlg .choices button').first().tap(); await W(400); continue; }
       await box(); await W(250);
     }
-    await shot(`fail_${String(want).replace(/\W/g, '')}`);
+    await shot(`fail_${String(want).replace(/[\/]/g, '')}`);
     console.log('  (待ち切れず)', await page.evaluate(() => { const { G } = window.__fc; const s = G.state; return JSON.stringify({ room: s.actors.hero.pos.room, busy: G.heroBusy, left: s.phaseLeft, dlg: (document.querySelector('.dlg-screen')?.textContent || '').slice(0, 60), toast: [...document.querySelectorAll('.toast')].map((x) => x.textContent).join('|') }); }));
     return '';
   };
@@ -102,7 +102,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   const t2 = await waitChoose(20000, /夜の遊び/);
   check('夜の遊び：遊戯室でハイ＆ローに誘われる', /夜の遊び/.test(t2) && /総取り/.test(t2), t2.slice(0, 60));
   await shot('night_cards_invite');
-  await tap('1ピース賭ける');
+  await tap('1メダル賭ける');
   let sawCard = false;
   for (let i = 0; i < 40; i++) {
     const tt = await title();
@@ -135,17 +135,17 @@ const { newPhoneContext } = require('./iphone.cjs');
   check('消灯前の訪問：相手は部屋着の立ち絵', [...vb].some((b) => b.startsWith(`${V}/portrait_night_`)), [...vb].join(','));
   check('消灯前の訪問：その夜は 1 回', await page.evaluate((id) => !!window.__fc.G.state.flags[`circle:visit:${id}:2`], V));
 
-  // 4. 監獄棟の夜
+  // 4. 奈落棟の夜
   await boot(); await reset(true);
   const P = ['npc_04_mido', 'npc_07_tachibana', 'npc_12_kuze'];
   await circle('prison_cells', ['dining_upper_3', 'dining_upper_4', 'dining_lower_3'], P, true);
-  const t4 = await waitChoose(20000, /監獄棟の夜/);
-  check('監獄棟の夜：共同牢の食卓の輪に声がかかる', /監獄棟の夜/.test(t4), t4.slice(0, 60));
+  const t4 = await waitChoose(20000, /奈落棟の夜/);
+  check('奈落棟の夜：共同牢の食卓の輪に声がかかる', /奈落棟の夜/.test(t4), t4.slice(0, 60));
   await shot('night_prison');
   await tap('輪に加わる');
   await drive(['全員で勝とう', 'うまい物', '一勝負する']);
   const un = await page.evaluate(() => window.__fc.G.state.wing?.unity);
-  check('監獄棟の夜：話に加わると団結が上がる', un > 40, String(un));
+  check('奈落棟の夜：話に加わると団結が上がる', un > 40, String(un));
 
   check('ページのエラーなし', !errs.length, errs.slice(0, 3).join(' | '));
   console.log(`\n${res.filter(Boolean).length}/${res.length} OK`);

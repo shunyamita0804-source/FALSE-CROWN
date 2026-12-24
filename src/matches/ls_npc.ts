@@ -13,7 +13,7 @@ import { skill, type AiCtx } from './types';
 import type { CharId } from '../data/characters';
 import conf from '../data/ls.json';
 import { LS_LEVEL } from '../data/difficulty';
-import { bagAll, bagSum, emptyBag, fixBag, itemsOf, LS_CARRY, LS_OPEN, LS_SHARE, LS_STAGES, LS_TODAY, LS_USE, lsDanger, lsFill, lsItemGain, lsNeedEat, lsProjected, lsSleepGain, type Bag, type Gauge, type LsDest, type LsMemberView, type LsMove, type LsReason, type LsRoom, type LsShare, type LsTalkKind, type LsView, type LsCall, type LsItem, type LsAskKind } from './ls';
+import { bagAll, bagSum, emptyBag, fixBag, itemsOf, LS_CARRY, LS_OPEN, LS_SHARE, LS_STAGES, LS_TODAY, LS_USE, lsCookRecord, lsDanger, lsFill, lsItemGain, lsNeedEat, lsProjected, lsSleepGain, type Bag, type Gauge, type LsDest, type LsMemberView, type LsMove, type LsReason, type LsRoom, type LsShare, type LsTalkKind, type LsView, type LsCall, type LsItem, type LsAskKind } from './ls';
 
 const A = conf.approved;
 const P = conf.provisional;
@@ -748,7 +748,7 @@ export { bagSum };
 export function lsToiletEat(v: LsView, ctx: AiCtx): Bag | null {
   const me = meOf(v);
   const bag = v.bag;
-  if (!bag || me.wc >= (P.wcMax ?? 2)) return null;
+  if (!bag || me.wc >= (P.wcMax ?? 2) || (v.locks ?? []).includes('toilet')) return null;
   const stash = emptyBag();
   for (const it of LS_USE) stash[it] = Math.max(0, (bag[it] ?? 0) - (me.known[it] ?? 0));
   if (!bagSum(stash)) return null;
@@ -816,6 +816,12 @@ export function lsAcceptTalk(v: LsView, ctx: AiCtx, from: CharId, kind: LsTalkKi
   return tr - t3 + ctx.rng.gauss(0, ctx.noise * 8) + P2.suspicion / 100 * 15 - P2.loyalty / 100 * 8 > 5;
 }
 
+/** 鍋を任せたくない人か：2回以上失敗していて、作った回の半分より多く失敗している（ふつうの失敗は 15%） */
+export function lsDistrustCook(v: Pick<LsView, 'events'>, id: CharId): boolean {
+  const r = lsCookRecord(v.events, id);
+  return r.fails >= 2 && r.fails * 2 > r.cooks;
+}
+
 /** 調理の担当の札：手が空いている・面倒見がいい人は立候補。腹黒く欲の強い人も（つまみ食いのため）。そうでなければ、信頼する仲間を推すか見送る */
 export function lsCookVote(v: LsView, ctx: AiCtx): 'vol' | 'pass' | CharId {
   const me = meOf(v);
@@ -827,11 +833,15 @@ export function lsCookVote(v: LsView, ctx: AiCtx): 'vol' | 'pass' | CharId {
   // 失敗したら自分のせいになる：仲間を信じていない時ほど引き受けたくない
   const avg = others.length ? others.reduce((n, o) => n + lsTrustOf(v, ctx, o.id), 0) / others.length : 50;
   const fear = (50 - avg) / 100 + P2.pride / 100 * 0.1;
-  if (ctx.rng.chance(c01(kind + sly - fear))) return 'vol';
+  // 2回続けて焦がすような人には、もう鍋を任せない：失敗の多い仲間がいる時は、自分が作ると言い出し、推しもしない
+  // （12-24：立候補して毎回わざと失敗する人に、だれも代わろうとせず、つまみ食いの分だけ得をし続けていた）
+  const burnt = others.filter((o) => lsDistrustCook(v, o.id));
+  const worry = burnt.length ? P.cookWorry * (0.7 + skill(ctx.stats.observation) * 0.6) : 0;
+  if (ctx.rng.chance(c01(kind + sly - fear + worry))) return 'vol';
   if (others.length && ctx.rng.chance(0.45 + P2.initiative / 100 * 0.3)) {
     // 推す相手：いちばん信頼している仲間（料理を任せられる）
-    const to = [...others].sort((a, b) => lsTrustOf(v, ctx, b.id) - lsTrustOf(v, ctx, a.id))[0];
-    return to.id;
+    const to = others.filter((o) => !burnt.includes(o)).sort((a, b) => lsTrustOf(v, ctx, b.id) - lsTrustOf(v, ctx, a.id))[0];
+    if (to) return to.id;
   }
   return 'pass';
 }
