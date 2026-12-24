@@ -458,7 +458,8 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     const refreshInfo = () => {
       clear(info);
       const deals = activeDeals(s, 'hero', npc);
-      info.append(h('span', { class: 'tag where' }, whereLabel()), friendMeter(s, npc, true), h('span', null, t('talk.myPieces')), pieces(hero.pieces), ...deals.map((d) => h('span', { class: 'tag fact' }, dealLabel(d.kind))));
+      const left = hall?.hooks.talkLeft?.();
+      info.append(h('span', { class: 'tag where' }, whereLabel()), ...(left ? [h('span', { class: 'tag fact talk-left' }, left)] : []), friendMeter(s, npc, true), h('span', null, t('talk.myPieces')), pieces(hero.pieces), ...deals.map((d) => h('span', { class: 'tag fact' }, dealLabel(d.kind))));
     };
     const close = () => {
       stopVoice();
@@ -554,7 +555,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       if (!list.length) return line('noInfo');
       const priced = list.slice(0, 5).map((i) => ({ i, price: Math.max(0, Math.min(PROFILES[npc].basePrices.SELL_INFO, i.value) - (r.trust >= 70 ? 1 : 0) - (r.debt >= 40 ? 1 : 0)) }));
       line('info_offer', { x: String(priced[0].price) });
-      const pick = await choose(t('talk.buyTitle'), t('talk.buyText'), [...priced.map((x) => ({ label: `${infoLabel(x.i)}（${x.price}${t('unit.piece')}）`, value: x, disabled: x.price > hero.pieces })), { label: t('common.cancel'), value: null }], { cancel: null, pauses: false });
+      const pick = await choose(t('talk.buyTitle'), t('talk.buyText'), [...priced.map((x) => ({ label: `${infoLabel(x.i)}（${x.price}${t('unit.piece')}）`, value: x, disabled: x.price > hero.pieces, hint: x.price > hero.pieces ? t('talk.notEnough') : undefined })), { label: t('common.cancel'), value: null }], { cancel: null, pauses: false });
       if (!pick) return;
       const d = commit(s, { kind: 'info_sell', from: npc, to: 'hero', payNow: -pick.price, payOnSuccess: 0, infoId: pick.i.id, untilDay: s.day });
       if (!d) return line('reject_price');
@@ -706,7 +707,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         else if (ans.kind === 'secret') raw(tn('pt.about.secret', npc, { x: shortName(s, target) }), 'think');
         else {
           if (ans.kind === 'price') {
-            const ok = await choose(t('talk.about'), t('talk.aboutPrice', { name: def.short, n: ans.price }), [{ label: t('talk.aboutPay', { n: ans.price }), value: true, kind: 'primary', disabled: hero.pieces < ans.price }, { label: t('common.cancel'), value: false }], { cancel: false, pauses: false });
+            const ok = await choose(t('talk.about'), t('talk.aboutPrice', { name: def.short, n: ans.price }), [{ label: t('talk.aboutPay', { n: ans.price }), value: true, kind: 'primary', disabled: hero.pieces < ans.price, hint: hero.pieces < ans.price ? t('talk.notEnough') : undefined }, { label: t('common.cancel'), value: false }], { cancel: false, pauses: false });
             if (!ok || !transfer(s, 'hero', npc, ans.price, '情報の代金')) { asked.delete(target); last = null; line('exit'); continue; }
             Sound.se('coins');
             refreshInfo();
@@ -1361,19 +1362,19 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       if (hall) {
         const cmds = hall.hooks.talk(npc);
         const run = async (c: ReturnType<typeof hall.hooks.talk>[number]) => { await c.run(hallApi); if (!closed) buildMenu(); };
-        for (const c of cmds.filter((x) => !x.head)) menu.append(button([c.icon ? cmdIc(c.icon) : null, c.label], () => run(c), { small: true, disabled: c.disabled }));
+        for (const c of cmds.filter((x) => !x.head)) menu.append(button([c.icon ? cmdIc(c.icon) : null, c.label], () => run(c), { small: true, disabled: c.disabled, why: c.hint }));
         // 全競技共通の 4 つの見出し（聞く／伝える／頼む・組む／約束）。押すと、その見出しの札が並ぶ（設計メモ 2026-12-01）
         for (const head of TALK_HEADS) {
           const list = cmds.filter((x) => x.head === head);
           if (!list.length) continue;
           menu.append(button([cmdIc(HEAD_ICON[head]), t(`tc.head.${head}`)], async () => {
-            if (list.length === 1) return run(list[0]);
+            if (list.length === 1 && !list[0].disabled) return run(list[0]);
             const i = await choose<number>(t(`tc.head.${head}`), t('tc.headNote'), [
               ...list.map((c, k) => ({ label: c.label, value: k, disabled: c.disabled, hint: c.hint })),
               { label: t('common.cancel'), value: -1 },
             ], { pauses: false, cancel: -1 });
             if (i >= 0 && !closed) await run(list[i]);
-          }, { small: true, disabled: list.every((c) => c.disabled) }));
+          }, { small: true, disabled: list.every((c) => c.disabled && !c.hint) }));   // 全部押せなくても、開けば理由が読める
         }
       } else if (gate === 'ownTurn') {
         // 自分の手番の間は話さない（自分の操作を会話で妨げない。本人の補足 2026-11-28）

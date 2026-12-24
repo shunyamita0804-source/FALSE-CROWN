@@ -238,6 +238,7 @@ export function renderM03(v: M03View, ui: MatchUi): { main: Child; side: Child }
   const side = [
     h('div', { class: 'box m03-side' },
       h('div', { class: 'm03-mate' }, face(me), h('span', { class: 'nm' }, ui.name(me)), pips(solved), h('b', null, String(solved * POINTS))),
+      solved ? null : h('div', { class: 'small gold' }, t('m03.how')),
       v.partner ? L.mate : h('div', { class: 'dim small' }, t('m03.noPartner')),
       v.partner ? h('div', { class: 'small dim' }, t('m03.pairNote', { n: PAIR_NEED, b: PAIR_BONUS })) : null,
       v.partner ? h('div', { class: `small ${v.clue ? 'gold' : 'dim'}` }, v.clue ? t('m03.clueGot', { q: v.clue.puzzle + 1 }) : t('m03.clueNone')) : null,

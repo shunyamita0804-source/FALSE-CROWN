@@ -8,7 +8,7 @@ import type { CharId } from '../data/characters';
 import { shortName } from '../core/state';
 import { t } from '../i18n/i18n';
 import { MEAL_MAX, mealList } from '../app/meal';
-import { button, clear, closablePanel, closeLayer, h, openLayer, type Layer } from './dom';
+import { button, clear, closablePanel, closeLayer, h, openLayer, toast, type Layer } from './dom';
 
 /** 選んだ人を返す（空なら一人で食べる。null はやめる） */
 export function mealPicker(s: GameState): Promise<CharId[] | null> {
@@ -28,14 +28,15 @@ export function mealPicker(s: GameState): Promise<CharId[] | null> {
       for (const p of list) {
         const ok = p.state === 'ok';
         const on = picked.has(p.id);
-        const b = h('button', { type: 'button', class: `meal-person${ok ? '' : ' off'}${on ? ' on' : ''}`, disabled: !ok, 'aria-pressed': on ? 'true' : 'false' },
+        const b = h('button', { type: 'button', class: `meal-person${ok ? '' : ' off'}${on ? ' on' : ''}`, 'aria-disabled': ok ? undefined : 'true', 'aria-pressed': on ? 'true' : 'false' },
           h('span', { class: 'meal-name' }, shortName(s, p.id)),
           ok ? h('span', { class: 'meal-sub' }, p.eating ? t('mealp.eating') : t('mealp.here')) : null);
         b.addEventListener('click', (e) => {
           e.stopPropagation();
-          if (!ok) return;
+          if (!ok) { toast(t('why.mealAway', { name: shortName(s, p.id) }), 'bad'); return; }
           if (picked.has(p.id)) picked.delete(p.id);
           else if (picked.size < MEAL_MAX) picked.add(p.id);
+          else { toast(t('why.mealMax', { n: MEAL_MAX }), 'bad'); return; }
           render();
         });
         grid.append(b);

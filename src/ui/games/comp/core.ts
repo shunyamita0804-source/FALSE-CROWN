@@ -204,7 +204,7 @@ export function initCore(): void {
   };
   U.LB = { fr: tt('comp.core.2'), tr: tt('comp.core.3') }; // ゲージの名前。ここを変えると全部の画面で変わる
   U.co = (c: any) => (c ? tt('comp.core.4') : tt('comp.core.5'));
-  // 増えたら青の△、減ったら赤の▼
+  // 増えたら青の＋、減ったら赤の−（帳簿の△はマイナスの意味なので、増えた印には使わない。2026-12-25）
   U.dl = (n: any, z = '±0') =>
     n > 0 ? `<em class="up">${tt('comp.core.6', { n })}</em>` : n < 0 ? `<em class="dn2">${tt('comp.core.7', { v: -n })}</em>` : `<em style="font-style:normal;color:var(--dim)">${z}</em>`;
   /** 会社の中を歩いている時は主人公の所、ほかの画面では真ん中 */

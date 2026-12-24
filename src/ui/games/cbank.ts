@@ -19,7 +19,7 @@ import { save } from '../../app/game';
 import './cbank.css';
 
 const A = CBANK_CONF.approved, P = CBANK_CONF.provisional;
-interface Opt { v: string; label: string; sub?: string; main?: boolean; off?: boolean; face?: CharId }
+interface Opt { v: string; label: string; sub?: string; main?: boolean; /** 押せない。why に、いま押せない理由（札の2行目に出す） */ off?: boolean; why?: string; face?: CharId }
 
 const RUN = new WeakMap<MatchUi, { under: HTMLElement; poke: () => void }>();
 export function renderCbank(_v: CbankView, ui: MatchUi): { main: Child } {
@@ -71,7 +71,7 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
       if (ms) off = clock.onFrame((d) => { left -= d / clock.rate; if (bar) bar.style.width = `${Math.max(0, (left / ms) * 100)}%`; if (left <= 0) end(over); });
     });
   }
-  const btn = (o: Opt) => h('button', { type: 'button', class: `cbk-btn${o.main ? ' main' : ''}${o.face ? ' face' : ''}`, 'data-v': o.v, disabled: !!o.off, ...(o.main ? { 'data-autofocus': '1' } : {}) }, o.face ? h('img', { src: faceUrl(o.face), alt: '' }) : null, o.label, o.sub ? h('small', null, o.sub) : null);
+  const btn = (o: Opt) => h('button', { type: 'button', class: `cbk-btn${o.main ? ' main' : ''}${o.face ? ' face' : ''}`, 'data-v': o.v, disabled: !!o.off, ...(o.main ? { 'data-autofocus': '1' } : {}) }, o.face ? h('img', { src: faceUrl(o.face), alt: '' }) : null, o.label, (o.off && o.why) || o.sub ? h('small', null, (o.off && o.why) || o.sub) : null);
   async function ask(text: string, opts: Opt[], o: { ms?: number; over?: string; grid?: boolean } = {}): Promise<string | null> {
     cmd.replaceChildren(h('p', null, text), ...(o.ms ? [h('div', { class: 'bar' }, h('i'))] : []), h('div', { class: o.grid ? 'grid' : 'list' }, opts.map(btn))); cmd.hidden = false;
     const v = await pick(cmd, o.ms, o.over ?? null); cmd.hidden = true; return v;
@@ -106,7 +106,7 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
       o[p] = { fell: v.fallen.includes(p) && p !== holdFall, away: away === p, now: v.phase !== 'done' && v.phase !== 'open' && v.phase !== 'round' && (v.cur === p || showing === p), order: n >= 0 && v.phase !== 'round' && v.phase !== 'open' && v.phase !== 'done' ? n + 1 : 0, time: l && !(hideTime && showing === p) ? l.time : null, watched: l?.watched };
     }
     hall.tokens(o);
-    rd.textContent = t('cbank.hud.round', { n: v.round, m: Math.max(1, v.lap) });
+    rd.textContent = t('cbank.hud.now', { n: v.round, r: P.mult.length, m: Math.max(1, v.lap) });
     fl.replaceChildren(t('cbank.hud.falls'), h('b', null, `${v.fallen.filter((p) => p !== holdFall).length}`), ` / ${v.falls}`);
     side();
   }
@@ -165,7 +165,7 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
       left -= (clock.now() - t0) / clock.rate;
       if (a !== 'w') { send({ t: 'vote', yes: a === 'y' }); return; }
       const who = w.alive.filter((p) => p !== 'hero' && p !== x && w.log.some((l) => l.who === p && l.round === w.round));
-      const b = await ask(t('cbank.word.q'), [{ v: 'accuse', label: t('cbank.word.accuse', { name: name(x) }), main: true }, { v: 'calm', label: t('cbank.word.calm', { name: name(x) }) }, { v: 'ask', label: t('cbank.word.ask'), off: !who.length }, { v: 'back', label: t('cbank.word.back') }]);
+      const b = await ask(t('cbank.word.q'), [{ v: 'accuse', label: t('cbank.word.accuse', { name: name(x) }), main: true }, { v: 'calm', label: t('cbank.word.calm', { name: name(x) }) }, { v: 'ask', label: t('cbank.word.ask'), off: !who.length, why: t('cbank.word.askNone') }, { v: 'back', label: t('cbank.word.back') }]);
       if (b === null || over()) return;
       if (b === 'back') continue;
       if (b === 'ask') {
@@ -374,7 +374,7 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
     toHall(); showing = null; away = null; hall.showVotes(null); await hall.coming; tokens();
     if (v.round === 1 && v.lap === 1 && !v.log.length) await hall.enter();
     if (v.round === 1 && v.lap === 1) { await say(null, t('cbank.say.start1')); await say(null, t('cbank.say.start2')); await say(null, t('cbank.say.start3')); } else if (v.lap === 1) await say(null, t('cbank.say.second', { m: P.mult[Math.min(v.round, P.mult.length) - 1] }));
-    se('arkcBell', 0.8); await big(1900, t('cbank.hud.round', { n: v.round, m: v.lap }), h('small', null, t('cbank.say.order')), h('small', { class: 'nm' }, v.order.map((p, i) => `${i + 1} ${name(p)}`).join('　')));
+    se('arkcBell', 0.8); await big(1900, t('cbank.stage.round', { n: v.round, m: v.lap }), h('small', null, t('cbank.say.order')), h('small', { class: 'nm' }, v.order.map((p, i) => `${i + 1} ${name(p)}`).join('　')));
   }
   async function run(): Promise<void> {
     for (;;) {

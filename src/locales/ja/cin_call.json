@@ -261,6 +261,8 @@
   "chat.otherStart.cold@lady": "さあ、どうかしら。始まれば分かるわ",
   "chat.otherStart.cold@elder": "どうだろうね。始まれば分かることだ",
   "cin.title.nextShow": "次：答えの開示",
+  "cin.untilShow": "開示まで {t}",
+  "cin.untilNext": "次のお題まで {t}",
   "cin.fl.rethink.0@polite": "待ってください。今のヒントも合わせると、「{text}」の方が合うと思います",
   "cin.fl.rethink.0@stern": "待て。今のヒントも合わせると、「{text}」の方が合う",
   "cin.fl.rethink.0@lady": "待って。今のヒントも合わせると、「{text}」の方が合うと思うわ",

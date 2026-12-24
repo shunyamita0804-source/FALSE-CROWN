@@ -18,7 +18,7 @@ export const tbImage=(name:string,cls='')=>h('img',{src:tbUrl(name),class:`tb-ar
 const kindName=(kind:TbKind|'unknown')=>t(`tb.kind.${kind}`);
 const roleName=(role:string)=>t(`tb.role.${role}`);
 const opened=(v:TbView,p:CharId,i:number)=>(v.opened[p]??[]).includes(i);
-function command(label:string,fn:()=>void,disabled=false){return button(label,fn,{disabled,cls:'tb-command'});}
+function command(label:string,fn:()=>void,disabled=false,why?:string){return button(label,fn,{disabled,why,cls:'tb-command'});}
 
 /** 画像の枠を含む同一画布。選択は同じ原点で重ね、裏面の違いを作らない。 */
 export function tbCard(kind:TbKind|null,selected=false):HTMLElement {
@@ -327,7 +327,7 @@ export function renderTb(v:TbView,ui:MatchUi):{main:Child;side?:Child} {
   else if(selected){
     side.append(h('h3',null,t('tb.selected',{name:ui.name(selected.to),n:selected.index+1})));
     const askedThis=v.turnAsks.some(a=>a.to===selected.to&&a.index===selected.index);
-    const ask=command(t(askedThis?'tb.ask.done':'tb.ask.short'),()=>ui.submit({t:'ask',...selected}),!!v.question&&v.question.answer===undefined||askedThis||v.timeUp);ask.setAttribute('aria-label',t('tb.ask'));controls.append(ask);
+    const ask=command(t(askedThis?'tb.ask.done':'tb.ask.short'),()=>ui.submit({t:'ask',...selected}),!!v.question&&v.question.answer===undefined||askedThis||v.timeUp,v.timeUp?t('tb.why.time'):askedThis?undefined:t('tb.why.ask'));ask.setAttribute('aria-label',t('tb.ask'));controls.append(ask);
     if(canOpen(v,L)&&!frame.busy){const rb=h('button',{class:'tb-open',type:'button','aria-label':t('tb.open')},tbImage('tb_open_idle','idle'),tbImage('tb_open_pressed','pressed'),tbImage('tb_open_disabled','disabled'),h('b',null,t('tb.open')));rb.addEventListener('click',()=>{if(!canOpen(TB.view(ui.slot.state as TbState,me!),L))return;Sound.se('tbxOpen');ui.submit({t:'open',...selected});});controls.append(rb);}
     side.append(talkCmdRow(controls,closeX(t('common.cancel'),()=>{L.selected=undefined;ui.rerender();},'tb-command-x')));
   }else{
@@ -337,8 +337,9 @@ export function renderTb(v:TbView,ui:MatchUi):{main:Child;side?:Child} {
     // 名乗る（12-17）・呼びかけ（番号つきで自分の箱を勧められる）
     if(v.phase==='consult'||v.phase==='cut'){
       const free=!v.timeUp&&!v.react&&(!v.question||v.question.answer!==undefined);
-      side.append(command(t('tb.declare'),()=>{L.menu='declare';ui.rerender();},!free||!TB.validate(ui.slot.state as TbState,'hero',{t:'declare',side:'explorer'})),
-        command(t('tb.callMenu'),()=>{L.menu='call';ui.rerender();},!free));
+      const wait=free?undefined:t(v.timeUp?'tb.why.time':v.react?'tb.why.react':'tb.why.ask');
+      side.append(command(t('tb.declare'),()=>{L.menu='declare';ui.rerender();},!free||!TB.validate(ui.slot.state as TbState,'hero',{t:'declare',side:'explorer'}),wait??t(v.phase==='consult'&&v.ready[me!]?'tb.why.ready':'tb.why.two')),
+        command(t('tb.callMenu'),()=>{L.menu='call';ui.rerender();},!free,wait));
     }
   }
   {const hist=command(t('tb.history.short'),()=>{L.chat=true;ui.rerender();});hist.setAttribute('aria-label',t('tb.history'));side.append(hist);}

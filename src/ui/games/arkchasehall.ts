@@ -1377,7 +1377,7 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   if (s.phase === "break") showBreak();
 
   return {
-    title: () => (s.phase === "interval" ? `第${arkcGameNo(s)}ゲーム · ${PHASE.interval}` : `${gameName()}R${s.round}/${ARKC_RULES.rounds}${arkcGames(s) > 1 ? "" : ` · ${PHASE[s.phase]}`}`),
+    title: () => (s.phase === "interval" ? `第${arkcGameNo(s)}ゲーム · ${PHASE.interval}` : `${gameName()}ラウンド${s.round}/${ARKC_RULES.rounds}${arkcGames(s) > 1 ? "" : ` · ${PHASE[s.phase]}`}`),
     timeText: () => {
       const left = arkcPhaseLeft(s);
       return s.phase === "entry" ? "探索地点へ移動" : s.phase === "interval" ? "" : `${Math.floor(sec(left) / 60)}:${String(sec(left) % 60).padStart(2, "0")}`;

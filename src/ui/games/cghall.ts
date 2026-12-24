@@ -947,7 +947,7 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const warn = clash ? h('div', { class: 'cg-warn' }, t('req.clash', { name: shortName(s, (Object.keys(clash.terms).find((m) => m !== 'hero') ?? npc) as CharId), gate: gateName(clash.terms.hero) })) : null;
     const r = await choose<'yes' | 'change' | 'no'>(t('req.in', { name: shortName(s, npc) }), h('div', null, fig, warn, h('div', { class: 'dim small' }, t(CG_DEAL.maxPieces > 0 ? 'req.note' : 'req.noteFree'))), [
       { label: n ? t('req.accept', { n }) : t('req.acceptFree'), value: 'yes', kind: 'primary', disabled: taken || swClash, hint: taken ? t('req.takenMe') : swClash ? t('ta.lockAccept', { name: shortName(s, sw!.who) }) : undefined },
-      ...(CG_DEAL.maxPieces > 0 ? [{ label: t('req.change'), value: 'change' as const, disabled: n >= CG_DEAL.maxPieces || taken || swClash }] : []),
+      ...(CG_DEAL.maxPieces > 0 ? [{ label: t('req.change'), value: 'change' as const, disabled: n >= CG_DEAL.maxPieces || taken || swClash, hint: taken ? t('req.takenMe') : swClash ? t('ta.lockAccept', { name: shortName(s, sw!.who) }) : n >= CG_DEAL.maxPieces ? t('why.maxPay', { n: CG_DEAL.maxPieces }) : undefined }] : []),
       { label: t('req.decline'), value: 'no' },
     ], { pauses: false, cancel: 'no' });
     if (!live() || !CG.validate(st(), 'hero', { t: 'reply', offer: o.id, yes: r === 'yes' })) return;
@@ -982,8 +982,8 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         const sworn = isTrueAlly(s, npc);
         const mine = view().myPick;
         const ans = await choose<Gate | null | 'secret'>(t('cg.askIn', { name: shortName(s, npc) }), `「${q}」\n${sworn ? `${t('cg.askInNote')}\n${t('ta.noLie')}` : t('cg.askInNote')}`, [
-          ...GATES.map((g) => ({ label: t('cg.sayGate', { gate: gateName(g) }), value: g as Gate | null | 'secret', kind: g === mine ? ('primary' as const) : undefined, disabled: sworn && g !== mine })),
-          { label: t('cg.sayUndecided'), value: null, disabled: sworn && !!mine },
+          ...GATES.map((g) => ({ label: t('cg.sayGate', { gate: gateName(g) }), value: g as Gate | null | 'secret', kind: g === mine ? ('primary' as const) : undefined, disabled: sworn && g !== mine, hint: sworn && g !== mine ? t('why.sworn') : undefined })),
+          { label: t('cg.sayUndecided'), value: null, disabled: sworn && !!mine, hint: sworn && !!mine ? t('why.sworn') : undefined },
           { label: t('cg.saySecret'), value: 'secret' },
         ], { pauses: false, cancel: 'secret' });
         if (!live()) return;
@@ -1006,8 +1006,8 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         const sworn = isTrueAlly(s, npc);
         const known = heardAbout(x)?.gate ?? null;
         const ans = await choose<Gate | null | 'secret'>(t('cg.aboutIn', { name: shortName(s, npc), x: shortName(s, x) }), `「${q}」\n${sworn ? `${t('cg.askInNote')}\n${t('ta.noLie')}` : t('cg.askInNote')}`, [
-          ...GATES.map((g) => ({ label: t('cg.sayGate', { gate: gateName(g) }), value: g as Gate | null | 'secret', kind: g === known ? ('primary' as const) : undefined, disabled: sworn && g !== known })),
-          { label: t('cg.sayHeardNone'), value: null, disabled: sworn && !!known },
+          ...GATES.map((g) => ({ label: t('cg.sayGate', { gate: gateName(g) }), value: g as Gate | null | 'secret', kind: g === known ? ('primary' as const) : undefined, disabled: sworn && g !== known, hint: sworn && g !== known ? t('why.sworn') : undefined })),
+          { label: t('cg.sayHeardNone'), value: null, disabled: sworn && !!known, hint: sworn && !!known ? t('why.sworn') : undefined },
           { label: t('cg.saySecret'), value: 'secret' },
         ], { pauses: false, cancel: 'secret' });
         if (!live()) return;
@@ -1066,7 +1066,7 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (w === 'self') {
       const sworn = isTrueAlly(s, npc);
       const cur = view().myPick ?? boardNow()?.hero;
-      const g = await choose<Gate | null>(t('cgm.why.selfTitle'), t('cg.askInNote'), [...GATES.map((x) => ({ label: t('cg.sayGate', { gate: gateName(x) }), value: x as Gate | null, kind: x === cur ? ('primary' as const) : undefined, disabled: sworn && !!cur && x !== cur })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
+      const g = await choose<Gate | null>(t('cgm.why.selfTitle'), t('cg.askInNote'), [...GATES.map((x) => ({ label: t('cg.sayGate', { gate: gateName(x) }), value: x as Gate | null, kind: x === cur ? ('primary' as const) : undefined, disabled: sworn && !!cur && x !== cur, hint: sworn && !!cur && x !== cur ? t('why.sworn') : undefined })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
       if (!g || !live()) return;
       mine = g;
     }
@@ -1095,13 +1095,13 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     // 組む（2026-12-12 本人の選択）：このラウンドの仲間になるだけ。誰がどの門かは会議室で決める。1 ラウンドに 2 人まで（自分を入れて 3 人）
     const mates = partners();
     // 組んだ相手には「会議室へ行こう」（2026-12-16 本人：会議は常時のボタンではなく、組んだ相手との会話から）
-    if (mates.has(npc) && !isMeetingRoom(s.actors.hero.pos.room)) out.push({ label: t('cg.cmdMeet'), icon: 'cmd_gate_request', disabled: !live(), run: (api) => goMeet(npc, api) });
+    if (mates.has(npc) && !isMeetingRoom(s.actors.hero.pos.room)) out.push({ label: t('cg.cmdMeet'), icon: 'cmd_gate_request', disabled: !live(), hint: live() ? undefined : t('desk.cg.closed'), run: (api) => goMeet(npc, api) });
     if (!mates.has(npc)) {
       const full = mates.size >= TEAM_MAX;
       const no = refused.has(npc);
       out.push({
         label: t('cg.cmdTeam'), icon: 'cmd_gate_coop', disabled: !live() || full || no,
-        hint: full ? t('cg.teamFull', { n: TEAM_MAX }) : no ? t('cg.teamRefused', { name: shortName(s, npc) }) : undefined,
+        hint: !live() ? t('desk.cg.closed') : full ? t('cg.teamFull', { n: TEAM_MAX }) : no ? t('cg.teamRefused', { name: shortName(s, npc) }) : undefined,
         run: (api) => {
           if (!live() || partners().size >= TEAM_MAX) return;
           const rl = rel(s, npc, 'hero');
@@ -1123,7 +1123,7 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const steered = offersNow().find((o) => o.from === 'hero' && o.kind === 'suggest' && o.to[0] === npc);
     out.push({
       label: t('cg.cmdSteer'), icon: 'cmd_gate_request', disabled: !live() || !!steered,
-      hint: steered ? t('cg.steerDone', { name: shortName(s, npc) }) : undefined,
+      hint: !live() ? t('desk.cg.closed') : steered ? t('cg.steerDone', { name: shortName(s, npc) }) : undefined,
       run: async (api) => {
         const g = await choose<Gate | null>(t('cg.steerTitle', { name: shortName(s, npc) }), t('cg.steerNote'), [...GATES.map((x) => ({ label: t('cg.steerTo', { gate: gateName(x) }), value: x as Gate | null })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
         if (!g || !live() || !canOffer(st(), 'hero', { kind: 'suggest', to: npc, gate: g })) return;

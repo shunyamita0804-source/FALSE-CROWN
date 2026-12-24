@@ -69,7 +69,7 @@
 .fort-riv > span { display: flex; align-items: center; gap: 10px; padding: 3px 14px 3px 4px; border-radius: 28px; background: rgba(8, 11, 24, .88); border: 1.5px solid var(--pc); }
 .fort-riv b { font-size: 30px; line-height: 1; min-width: 58px; text-align: right; font-variant-numeric: tabular-nums; }
 .fort-riv b small { font-size: 24px; color: #c8cbd8; margin-left: 2px; }
-.fort-riv i { display: inline-flex; } .fort-riv i .fort-ic { width: 40px; height: 32px; } .fort-riv i.used { opacity: .22; filter: grayscale(1); }
+.fort-riv i { display: inline-flex; } .fort-riv i .fort-ic { width: 40px; height: 32px; } .fort-riv i { align-items: center; gap: 4px; } .fort-riv i small { font-size: 24px; color: #ffe2a0; white-space: nowrap; } .fort-riv i.used { opacity: .5; filter: grayscale(1); }
 .fort-riv .rest { margin-right: auto; font-size: 24px; color: #e6e8f2; white-space: nowrap; }
 .fort-riv .ready { box-shadow: 0 0 0 3px rgba(123, 224, 160, .75); }
 
@@ -129,7 +129,7 @@
 .fort-verb.move { border-color: #e8c25e; background: linear-gradient(180deg, #4a3818, #1a1208); } .fort-verb:disabled { opacity: .38; filter: grayscale(.8); } .fort-verb:active:not(:disabled) { filter: brightness(1.25); }
 .fort-people { flex: none; display: flex; gap: 14px; } .fort-people.wide { flex: 1; justify-content: center; }
 .fort .fort-people button { min-width: 210px; height: 112px; padding: 0 20px; border-radius: 16px; border: 3px solid var(--pc, #c9a24c); background: rgba(20, 28, 58, .95); display: flex; align-items: center; justify-content: center; gap: 12px; white-space: nowrap; }
-.fort-people .face { width: 76px; height: 76px; } .fort-people b { font-size: 28px; } .fort-people .on { background: color-mix(in srgb, var(--pc) 35%, #141c3a); box-shadow: 0 0 0 3px var(--pc); } .fort-people button:disabled { opacity: .35; }
+.fort-people .face { width: 76px; height: 76px; } .fort-people b { font-size: 28px; } .fort-people .on { background: color-mix(in srgb, var(--pc) 35%, #141c3a); box-shadow: 0 0 0 3px var(--pc); } .fort-people button:disabled { opacity: .5; } .fort-people b small { display: block; font-size: 24px; font-weight: 400; color: #ffd0b0; }
 .fort-q { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; } .fort-q b { font-family: var(--serif); font-size: 32px; color: #ffe2a0; text-align: center; } .fort-q small { font-size: 25px; color: #c8cbd8; }
 .fort-asker { flex: none; max-width: 520px; display: flex; align-items: center; gap: 16px; } .fort-asker .face { width: 104px; height: 104px; } .fort-asker b { display: block; font-size: 28px; color: #ffe2a0; } .fort-asker small { font-size: 25px; color: #c8cbd8; }
 .fort-asker:has(+ .fort-pick) { width: 330px; }
@@ -163,6 +163,7 @@
 .fort-busts .left { left: calc(var(--safe-left) + 4px); transform: translateX(-70px); } .fort-busts .right { right: calc(var(--safe-right) + 4px); transform: translateX(70px); } .fort-busts.on .bust { opacity: 1; transform: none; }
 .fort-rank { position: absolute; z-index: 14; right: calc(var(--safe-right) + 16px); top: calc(var(--safe-top) + 10px); width: 330px; box-sizing: border-box; padding: 8px 12px 10px; border-radius: 16px; background: rgba(8, 11, 24, .94); border: 2px solid #c9a24c; opacity: 0; transform: translateX(60px); transition: opacity .3s, transform .3s; pointer-events: none; } .fort-rank.on { opacity: 1; transform: none; }
 .fort-rank > small { display: block; text-align: center; font-size: 24px; color: #ffe2a0; } .fort-rank > div { display: flex; align-items: center; gap: 10px; height: 54px; font-size: 25px; } .fort-rank > div i { width: 26px; text-align: center; font-weight: 800; color: #ffe2a0; } .fort-rank > div span { flex: 1; overflow: hidden; white-space: nowrap; } .fort-rank > div b { font-size: 32px; color: var(--pc); font-variant-numeric: tabular-nums; } .fort-rank .gain b { animation: fort-gain .6s; }
+.fort-rank > em { display: flex; align-items: center; gap: 8px; font-style: normal; font-size: 24px; line-height: 30px; color: #ffb0a0; white-space: nowrap; } .fort-rank > em::before, .fort-rank > em::after { content: ''; flex: 1; border-top: 2px dashed #c0563f; }
 @keyframes fort-gain { 30% { transform: scale(1.7); text-shadow: 0 0 14px #ffd66e; } }
 .fort-foot { position: absolute; z-index: 16; right: calc(var(--safe-right) + 22px); bottom: calc(var(--safe-bottom) + 12px); display: none; } .fort-foot.on { display: block; } .fort-foot .fort-go { height: 100px; }
 

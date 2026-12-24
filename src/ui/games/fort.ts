@@ -352,7 +352,7 @@ class FortScreen {
     for (const p of v.phase === 'place' ? [this.me, ...this.others] : this.line) {
       const n = v.arrived[p].filter(Boolean).length;
       const right = v.phase === 'place' ? h('b', null, n, h('small', null, `／${FORT_N}`)) : h('b', null, score(p), h('small', null, t('fort.ptUnit')));
-      const sub = v.phase === 'talk' ? h('i', { class: v.canMove[p] ? '' : 'used' }, ic('move')) : null;
+      const sub = v.phase === 'talk' ? h('i', { class: v.canMove[p] ? '' : 'used' }, ic('move'), h('small', null, t(v.canMove[p] ? 'fort.canMove' : 'fort.moveDone'))) : null;
       // 相談の手がかり：開いた砦に出た人数を引いた、残りの兵（全部の人に見えている数だけで分かる）
       const rest = v.phase === 'talk' && p !== this.me ? h('small', { class: 'rest' }, t('fort.left', { n: FORT_MEN - v.results.reduce((a, r) => a + r.n[p], 0) })) : null;
       this.riv.append(h('span', { class: `s-${this.seat(p)}${v.phase === 'talk' && v.ready[p] ? ' ready' : ''}` }, face(p), rest, right, sub));
@@ -444,10 +444,16 @@ class FortScreen {
     const p = this.pick;
     if (p?.verb === 'move') return this.movePanel(p, back);
     if (p) return this.sayPanel(p, back);
-    const verbs = (['ask', 'tell', 'plea'] as const).map((verb) => h('button', { type: 'button', class: 'fort-verb', disabled: !this.others.some((q) => this.canTo(verb, q)), onclick: () => { this.pick = { verb }; this.se('select'); this.paint(); } }, ic(verb === 'ask' ? 'hidden' : verb === 'tell' ? 'mid' : 'cancel'), h('b', null, t(`fort.verb.${verb}`)), h('small', null, t(`fort.verb.${verb}Sub`))));
+    const verbs = (['ask', 'tell', 'plea'] as const).map((verb) => h('button', { type: 'button', class: 'fort-verb', disabled: !this.others.some((q) => this.canTo(verb, q)), onclick: () => { this.pick = { verb }; this.se('select'); this.paint(); } }, ic(verb === 'ask' ? 'hidden' : verb === 'tell' ? 'mid' : 'cancel'), h('b', null, t(`fort.verb.${verb}`)), h('small', null, this.others.some((q) => this.canTo(verb, q)) ? t(`fort.verb.${verb}Sub`) : this.whyNot(verb, this.others.find((q) => !this.v.ready[q]) ?? this.others[0]))));
     const move = h('button', { type: 'button', class: 'fort-verb move', disabled: !v.canMove[me], onclick: () => { this.pick = { verb: 'move' }; this.se('select'); this.paint(); } }, ic('move'), h('b', null, t('fort.verb.move')), h('small', null, t(v.canMove[me] ? 'fort.verb.moveSub' : v.moves.some((m) => m.by === me) ? 'fort.verb.moveUsed' : 'fort.verb.moveLate')));
     return [h('div', { class: 'fort-target' }, h('small', null, t('fort.talk.next')), h('b', null, fortName(v.opened)), h('span', { class: FORT_RULES[v.opened] }, ruleIc(FORT_RULES[v.opened]), t('fort.pts', { n: v.pot }))), h('div', { class: 'fort-verbs' }, verbs, move),
       this.sure ? this.go(t('fort.talk.sure'), t('fort.talk.sureSub'), () => { this.sure = false; this.se('confirm'); this.send({ t: 'ready' }); }, 'red') : this.go(t('fort.talk.end'), t('fort.talk.endSub', { fort: fortName(v.opened) }), () => { this.sure = true; this.se('select'); this.paint(); }, 'gold')];
+  }
+  /** その人に、いま話しかけられない理由（札の小さい字） */
+  private whyNot(verb: Verb, q: CharId): string {
+    if (this.v.ready[q]) return t('fort.no.ready');
+    if (verb === 'plea' && !this.v.canMove[q]) return t('fort.no.moved');
+    return t(`fort.no.${verb}`);
   }
   private canTo(verb: Verb, q: CharId): boolean {
     const ks = Array.from({ length: FORT_N - this.v.opened }, (_, i) => this.v.opened + i);
@@ -456,7 +462,7 @@ class FortScreen {
   private asker(p: CharId, title: string, small: string): HTMLElement { return h('div', { class: `fort-asker s-${this.seat(p)}` }, face(p), h('div', null, h('b', null, title), h('small', null, small))); }
   /** 聞く・伝える・頼む：相手 → （頼みの中身）→ 砦 → 出す */
   private sayPanel(p: Pick, back: () => HTMLElement): Child[] {
-    const people = h('div', { class: 'fort-people' }, this.others.map((q) => h('button', { type: 'button', class: `s-${this.seat(q)}${p.to === q ? ' on' : ''}`, disabled: !this.canTo(p.verb, q), onclick: () => { p.to = q; p.fort = undefined; this.se('select'); this.paint(); } }, face(q), h('b', null, this.name(q)))));
+    const people = h('div', { class: 'fort-people' }, this.others.map((q) => h('button', { type: 'button', class: `s-${this.seat(q)}${p.to === q ? ' on' : ''}`, disabled: !this.canTo(p.verb, q), onclick: () => { p.to = q; p.fort = undefined; this.se('select'); this.paint(); } }, face(q), h('b', null, this.name(q), this.canTo(p.verb, q) ? null : h('small', null, this.whyNot(p.verb, q))))));
     if (!p.to) return [back(), h('div', { class: 'fort-q' }, h('b', null, t(`fort.${p.verb}.who`)), h('small', null, t(`fort.${p.verb}.note`))), people];
     if (p.verb === 'plea' && !p.kind) return [back(), people, h('div', { class: 'fort-people wide' }, (['stay', 'leave'] as const).map((kind) => h('button', { type: 'button', onclick: () => { p.kind = kind; this.se('select'); this.paint(); } }, h('b', null, t(`fort.kind.${kind}`)))))];
     if (p.fort === undefined) return [back(), people, h('div', { class: 'fort-q point' }, h('b', null, t(p.verb === 'plea' ? `fort.kind.${p.kind!}Where` : `fort.${p.verb}.where`)), h('small', null, t('fort.tapBoard')))];
@@ -656,7 +662,7 @@ class FortScreen {
     const prio = (p: CharId) => v.priority.indexOf(p), sort = (s: Record<string, number>) => [...v.players].sort((a, b) => s[b] - s[a] || prio(a) - prio(b));
     const a = sort(before), b = sort(after), rows: Record<string, HTMLElement> = {};
     clear(this.rank); this.rank.append(h('small', null, t('fort.rank.title')));
-    for (const p of b) { rows[p] = h('div', { class: `s-${this.seat(p)}` }, h('i', null, String(a.indexOf(p) + 1)), face(p), h('span', null, this.name(p)), h('b', null, String(before[p]))); this.rank.append(rows[p]); rows[p].style.transform = `translateY(${(a.indexOf(p) - b.indexOf(p)) * 100}%)`; }
+    for (const p of b) { rows[p] = h('div', { class: `s-${this.seat(p)}` }, h('i', null, String(a.indexOf(p) + 1)), face(p), h('span', null, this.name(p)), h('b', null, String(before[p]))); this.rank.append(rows[p]); if (p === b[0]) this.rank.append(h('em', null, t('fort.rank.line'))); rows[p].style.transform = `translateY(${(a.indexOf(p) - b.indexOf(p)) * 100}%)`; }
     this.rank.className = 'fort-rank on';
     window.setTimeout(() => {
       if (!this.rank.classList.contains('on')) return;

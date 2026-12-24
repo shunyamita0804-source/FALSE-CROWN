@@ -89,7 +89,7 @@
 @keyframes cbkpop { from { transform: translateX(-50%) scale(.3); } }
 .cbk-top { position: absolute; left: 612px; width: 224px; top: 5px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 12.5px; z-index: 48; }
 .cbk-top span { background: #080d1ee8; border: 1px solid #5a4c2c; border-radius: 5px; line-height: 20px; text-align: center; white-space: nowrap; font-size: 12px; }
-.cbk-top .rd { color: var(--cg2); }
+.cbk-top .rd { color: var(--cg2); letter-spacing: -.7px; }
 .cbk-top .fl b { color: #ff8492; font-size: 13px; }
 .cbk-top button { height: 27px; border-radius: 5px; background: #0b1230f2; border: 1px solid #8a7440; white-space: nowrap; position: relative; }
 .cbk-top button::after { content: ""; position: absolute; inset: -3px -2px -9px; }
