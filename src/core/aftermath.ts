@@ -544,13 +544,6 @@ export function reactionChoices(s: GameState, r: Reaction, tr: (k: string, v?: R
   }
 }
 
-/** 選ぶ窓の案内の文の鍵。出来事の日によって「今日」「昨日」を言い分ける */
-export function reactionAskKey(s: GameState, r: Reaction): string {
-  const base = `after.q.${r.role}`;
-  if (r.role === 'survivor') return r.hap?.day === s.day ? `${base}Today` : base;
-  return (r.role === 'theyBroke' || r.role === 'helpedHero') && hapBefore(s, r.hap) ? `${base}Before` : base;
-}
-
 /** 選んだ結果を関係に残し、相手の返事を返す。反応は済んだ印をつける（同じ出来事に二度反応しない） */
 export function applyReaction(s: GameState, r: Reaction, choice: string | null): { lines: Line[]; note?: { key: string; vars?: Record<string, string | number> } } {
   const A = afterOf(s);

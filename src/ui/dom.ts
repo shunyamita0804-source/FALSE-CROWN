@@ -342,10 +342,13 @@ export function uiKey(key: NavKey): boolean {
 
 // ---------------- 部品 ----------------
 
-export function button(label: Child, onclick: () => void, opts: { kind?: 'primary' | 'secondary' | 'danger' | 'ghost'; disabled?: boolean; small?: boolean; autofocus?: boolean; title?: string; cls?: string } = {}): HTMLButtonElement {
-  const b = h('button', { class: `btn btn-${opts.kind ?? 'secondary'}${opts.small ? ' btn-s' : ''}${opts.cls ? ' ' + opts.cls : ''}`, type: 'button', disabled: opts.disabled, title: opts.title }, h('span', null, label));
+/** why：押せない理由。disabled の時に渡すと、押せない見た目のまま指は受けて、理由を短く出す（黙って何も起きないボタンを作らない。2026-12-25） */
+export function button(label: Child, onclick: () => void, opts: { kind?: 'primary' | 'secondary' | 'danger' | 'ghost'; disabled?: boolean; why?: string; small?: boolean; autofocus?: boolean; title?: string; cls?: string } = {}): HTMLButtonElement {
+  const why = opts.disabled && opts.why ? opts.why : '';
+  const b = h('button', { class: `btn btn-${opts.kind ?? 'secondary'}${opts.small ? ' btn-s' : ''}${why ? ' btn-why' : ''}${opts.cls ? ' ' + opts.cls : ''}`, type: 'button', disabled: opts.disabled && !why, title: opts.title, ...(why ? { 'aria-disabled': 'true' } : {}) }, h('span', null, label));
   b.addEventListener('click', (e) => {
     e.stopPropagation();
+    if (why) { toast(why, 'bad', 2400); return; }
     if (!b.disabled) onclick();
   });
   if (opts.autofocus) b.dataset.autofocus = '';
@@ -364,6 +367,8 @@ export function toast(text: string, kind: 'info' | 'good' | 'bad' = 'info', ms =
   }
   // 同じ文言が出ている間は重ねて出さない
   if ([...box.children].some((c) => c.textContent === text)) return;
+  // 長い文は、読み終わる前に消えないよう、長さに合わせて出しておく（1文字およそ0.095秒。長くても6.5秒）
+  ms = Math.max(ms, Math.min(6500, 1500 + text.length * 95));
   const t = h('div', { class: `toast toast-${kind}` }, text);
   box.appendChild(t);
   while (box.children.length > 3) box.firstChild?.remove();
@@ -481,7 +486,7 @@ export function closablePanel(title: Child | null, body: Child, onclose: () => v
  * 選択肢。cancel と同じ値で「やめる」「閉じる」の選択肢は、並びに入れず右上の丸い × にする（2026-12-03 本人の指示）。
  * 文言が違っても閉じるだけの選択肢（受付の「用はない」など）は closeX: true で × にする。
  */
-export function choose<T>(title: string, text: Child, options: { label: string; value: T; kind?: 'primary' | 'secondary' | 'danger'; hint?: string; disabled?: boolean; icon?: Child }[], opts: { pauses?: boolean; cancel?: T; /** 必ず選ばせる窓でも、競技の段が替わって切り上げになった時の答え */ expire?: T; closeX?: boolean; cls?: string } = {}): Promise<T> {
+export function choose<T>(title: string, text: Child, options: { label: string; value: T; kind?: 'primary' | 'secondary' | 'danger'; hint?: string; /** 押せない理由（無ければ hint を出す） */ why?: string; disabled?: boolean; icon?: Child }[], opts: { pauses?: boolean; cancel?: T; /** 必ず選ばせる窓でも、競技の段が替わって切り上げになった時の答え */ expire?: T; closeX?: boolean; cls?: string } = {}): Promise<T> {
   return new Promise((resolve) => {
     let layer: Layer;
     const ready = tapGuard();
@@ -494,7 +499,7 @@ export function choose<T>(title: string, text: Child, options: { label: string; 
     const tap = (v: T) => { if (ready()) done(v); };
     const xi = opts.cancel === undefined ? -1 : options.findIndex((o) => o.value === opts.cancel && !o.disabled && (opts.closeX || isCloseLabel(o.label)));
     const shown = xi >= 0 ? options.filter((_, i) => i !== xi) : options;
-    const p = panel(title, [h('div', { class: 'text' }, text), shown.length ? h('div', { class: `choices${shown.length >= 4 ? ' many' : ''}` }, shown.map((o, i) => h('div', { class: 'choice-row' }, button(o.icon ? [o.icon, o.label] : o.label, () => tap(o.value), { kind: o.kind ?? 'secondary', autofocus: i === 0, disabled: o.disabled, cls: o.icon ? 'has-ic' : undefined }), o.hint ? h('span', { class: 'hint' }, o.hint) : null))) : null], { cls: `dialog choose-dlg${opts.cls ? ` ${opts.cls}` : ''}` });
+    const p = panel(title, [h('div', { class: 'text' }, text), shown.length ? h('div', { class: `choices${shown.length >= 4 ? ' many' : ''}` }, shown.map((o, i) => h('div', { class: 'choice-row' }, button(o.icon ? [o.icon, o.label] : o.label, () => tap(o.value), { kind: o.kind ?? 'secondary', autofocus: i === 0, disabled: o.disabled, why: o.why ?? o.hint, cls: o.icon ? 'has-ic' : undefined }), o.hint ? h('span', { class: 'hint' }, o.hint) : null))) : null], { cls: `dialog choose-dlg${opts.cls ? ` ${opts.cls}` : ''}` });
     const el = h('div', { class: 'overlay' }, p);
     if (xi >= 0) withCloseX(el, p, options[xi].label, () => tap(opts.cancel as T));
     layer = openLayer(el, { onCancel: opts.cancel !== undefined ? () => done(opts.cancel as T) : undefined, onExpire: opts.expire !== undefined ? () => done(opts.expire as T) : undefined, pausesClock: opts.pauses ?? true, name: 'choose' });

@@ -311,14 +311,19 @@ export function cgReactions(v: CgView, round: number, opts: { max?: number; cold
     for (const q of Object.keys(pr.terms) as CharId[]) {
       if (q === me || !on(pr, q)) continue;
       const qKept = res.picks[q] === pr.terms[q];
-      if (!meKept) add(10, { who: q, key: 'r_broken' });
+      // 二人とも守らなかった時は、相手だけを責めさせない（自分も違う門へ行ったと言う）
+      if (!meKept && qKept) add(10, { who: q, key: 'r_broken' });
       else if (!qKept) add(9, { who: q, key: opts.cold?.(q) ? 'r_mybreak_cold' : 'r_mybreak_sorry', gate: res.picks[q] });
-      else if (res.gain[me] > 0 && res.gain[q] > 0) add(6, { who: q, key: 'r_kept' });
-      else add(7, { who: q, key: 'r_kept_over' });
+      // 同じ門へ行く約束：「来てくれた」「二人ともあふれた」と言えるのはこの時だけ
+      else if (pr.terms[me] === pr.terms[q]) add(res.over[res.picks[q]] ? 7 : 6, { who: q, key: res.over[res.picks[q]] ? 'r_kept_over' : 'r_kept' });
+      // 別々の門へ分かれる約束：相手の門だけがあふれた時は、相手は自分の結果を言う
+      else add(res.over[res.picks[q]] ? 7 : 6, { who: q, key: res.over[res.picks[q]] ? 'r_over' : 'r_kept_split' });
     }
   }
   // 主人公が言った門と、実際の門が違った（嘘がばれた）
-  for (const x of v.told) if (x.round === round && x.gate !== res.picks[me]) add(8, { who: x.to, key: 'r_lied', gate: x.gate });
+  // （伝えた後に約束を決め直し、その約束を守った相手には、嘘をついた事にしない）
+  const kept = (q: CharId) => v.promises.some((pr) => pr.round === round && me in pr.terms && q in pr.terms && on(pr, me) && on(pr, q) && res.picks[me] === pr.terms[me]);
+  for (const x of v.told) if (x.round === round && x.gate !== res.picks[me] && !kept(x.to)) add(8, { who: x.to, key: 'r_lied', gate: x.gate });
   // 2 人で誘導：狙った人がその門へ行ったか
   for (const o of v.plots ?? []) {
     if (o.round !== round || o.kind !== 'steer' || !o.about || !o.gate) continue;
@@ -338,10 +343,10 @@ export function cgReactions(v: CgView, round: number, opts: { max?: number; cold
   for (const o of v.sent) {
     if (o.round !== round || o.kind !== 'suggest' || !o.gate) continue;
     const q = o.to[0];
-    if (o.replies[q] === 'yes' && res.picks[q] !== o.gate) add(5.5, { who: q, key: opts.cold?.(q) ? 'r_mybreak_cold' : 'r_changed', gate: res.picks[q] });
+    if (o.replies[q] === 'yes' && res.picks[q] !== o.gate) add(5.5, { who: q, key: 'r_changed', gate: res.picks[q] });
   }
-  // 相手が主人公に言った門と違った（相手は、気が変わったと言う）
-  for (const hd of v.heard) if (hd.round === round && hd.kind === 'said' && hd.matched === false) add(5, { who: hd.from, key: opts.cold?.(hd.from) ? 'r_mybreak_cold' : 'r_changed', gate: res.picks[hd.from] });
+  // 相手が主人公に言った門と違った（相手は、気が変わったと言う。約束はしていないので、「約束より…」とは言わせない）
+  for (const hd of v.heard) if (hd.round === round && hd.kind === 'said' && hd.matched === false) add(5, { who: hd.from, key: 'r_changed', gate: res.picks[hd.from] });
   // ほかは、話した人の自分の結果
   for (const hd of v.heard) if (hd.round === round) add(1, { who: hd.from, key: res.over[res.picks[hd.from]] ? 'r_over' : res.picks[hd.from] === 'white' ? 'r_white' : 'r_gain' });
   return pickReactions(out, me, { max: opts.max });

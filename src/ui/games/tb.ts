@@ -8,6 +8,7 @@ import { tn, YOU } from '../../npc/speech';
 import { button, closeX, h, talkCmdRow, type Child } from '../dom';
 import { face } from '../art';
 import type { MatchUi } from '../matchui';
+import { tbReactLine } from '../../matches/tb_key';
 import { tbLayout } from './tb_layout';
 import { tbHoldClock, tbPassBeat, tbRevealBeats, tbSceneOn, tbSceneText, tbSceneView, tbStartScene } from './tb_pass';
 import './tb.css';
@@ -18,7 +19,7 @@ export const tbImage=(name:string,cls='')=>h('img',{src:tbUrl(name),class:`tb-ar
 const kindName=(kind:TbKind|'unknown')=>t(`tb.kind.${kind}`);
 const roleName=(role:string)=>t(`tb.role.${role}`);
 const opened=(v:TbView,p:CharId,i:number)=>(v.opened[p]??[]).includes(i);
-function command(label:string,fn:()=>void,disabled=false){return button(label,fn,{disabled,cls:'tb-command'});}
+function command(label:string,fn:()=>void,disabled=false,why?:string){return button(label,fn,{disabled,why,cls:'tb-command'});}
 
 /** 画像の枠を含む同一画布。選択は同じ原点で重ね、裏面の違いを作らない。 */
 export function tbCard(kind:TbKind|null,selected=false):HTMLElement {
@@ -26,6 +27,8 @@ export function tbCard(kind:TbKind|null,selected=false):HTMLElement {
 }
 const lineCache=new WeakMap<object,Map<number,string>>();
 export function tbLineText(ui:MatchUi,l:TbLine):string {
+  // 「私も妨害者」は、妨害者だと名乗った人への返事の時だけ（「探索者だ」への返事で「も」と言わない）
+  l=tbReactLine(l,(ui.slot.state as TbState).lines);
   let cache=lineCache.get(ui.slot);if(!cache)lineCache.set(ui.slot,cache=new Map());
   const old=cache.get(l.id);if(old)return old;
   const vars={name:l.to?(l.to==='hero'?t('cin.me'):ui.name(l.to)):t('cin.me'),n:l.claim?.gems??0,bomb:t(l.claim?.bomb?'tb.have':'tb.none'),card:(l.index??0)+1,kind:kindName(l.kind??'unknown'),_seed:l.id,_st:l.game*4+l.round};
@@ -97,8 +100,8 @@ function canOpen(v:TbView,L:Local):boolean {return v.phase==='cut'&&v.holder===v
 function reactControls(v:TbView,ui:MatchUi):HTMLElement {
   const r=v.react!;const say=(m:TbMove)=>ui.submit(m);
   return h('div',{class:'tb-replies tb-react'},h('p',null,t('tb.react.prompt',{name:ui.name(r.by),role:roleName(r.side)})),
-    command(t('tb.react.too'),()=>say({t:'declare',side:'saboteur'}),!TB.validate(ui.slot.state as TbState,'hero',{t:'declare',side:'saboteur'})),
-    command(t('tb.react.explorer'),()=>say({t:'declare',side:'explorer'}),!TB.validate(ui.slot.state as TbState,'hero',{t:'declare',side:'explorer'})),
+    command(t(r.side==='saboteur'?'tb.react.too':'tb.react.saboteur'),()=>say({t:'declare',side:'saboteur'}),!TB.validate(ui.slot.state as TbState,'hero',{t:'declare',side:'saboteur'})),
+    command(t(r.side==='saboteur'?'tb.react.explorer':'tb.react.explorerToo'),()=>say({t:'declare',side:'explorer'}),!TB.validate(ui.slot.state as TbState,'hero',{t:'declare',side:'explorer'})),
     command(t('tb.react.pass'),()=>say({t:'pass'})));
 }
 /** 名乗る・呼びかけ（番号つき）の小さな一覧。卓の帯いっぱいに出す */
@@ -335,7 +338,7 @@ export function renderTb(v:TbView,ui:MatchUi):{main:Child;side?:Child} {
   else if(selected){
     side.append(h('h3',null,t('tb.selected',{name:ui.name(selected.to),n:selected.index+1})));
     const askedThis=v.turnAsks.some(a=>a.to===selected.to&&a.index===selected.index);
-    const ask=command(t(askedThis?'tb.ask.done':'tb.ask.short'),()=>ui.submit({t:'ask',...selected}),!!v.question&&v.question.answer===undefined||askedThis||v.timeUp);ask.setAttribute('aria-label',t('tb.ask'));controls.append(ask);
+    const ask=command(t(askedThis?'tb.ask.done':'tb.ask.short'),()=>ui.submit({t:'ask',...selected}),!!v.question&&v.question.answer===undefined||askedThis||v.timeUp,v.timeUp?t('tb.why.time'):askedThis?undefined:t('tb.why.ask'));ask.setAttribute('aria-label',t('tb.ask'));controls.append(ask);
     if(canOpen(v,L)&&!frame.busy){const rb=h('button',{class:'tb-open',type:'button','aria-label':t('tb.open')},tbImage('tb_open_idle','idle'),tbImage('tb_open_pressed','pressed'),tbImage('tb_open_disabled','disabled'),h('b',null,t('tb.open')));rb.addEventListener('click',()=>{if(!canOpen(TB.view(ui.slot.state as TbState,me!),L))return;Sound.se('tbxOpen');ui.submit({t:'open',...selected});});controls.append(rb);}
     side.append(talkCmdRow(controls,closeX(t('common.cancel'),()=>{L.selected=undefined;ui.rerender();},'tb-command-x')));
   }else{
@@ -345,8 +348,9 @@ export function renderTb(v:TbView,ui:MatchUi):{main:Child;side?:Child} {
     // 名乗る（12-17）・呼びかけ（番号つきで自分の箱を勧められる）
     if(v.phase==='consult'||v.phase==='cut'){
       const free=!v.timeUp&&!v.react&&(!v.question||v.question.answer!==undefined);
-      side.append(command(t('tb.declare'),()=>{L.menu='declare';ui.rerender();},!free||!TB.validate(ui.slot.state as TbState,'hero',{t:'declare',side:'explorer'})),
-        command(t('tb.callMenu'),()=>{L.menu='call';ui.rerender();},!free));
+      const wait=free?undefined:t(v.timeUp?'tb.why.time':v.react?'tb.why.react':'tb.why.ask');
+      side.append(command(t('tb.declare'),()=>{L.menu='declare';ui.rerender();},!free||!TB.validate(ui.slot.state as TbState,'hero',{t:'declare',side:'explorer'}),wait??t(v.phase==='consult'&&v.ready[me!]?'tb.why.ready':'tb.why.two')),
+        command(t('tb.callMenu'),()=>{L.menu='call';ui.rerender();},!free,wait));
     }
   }
   {const hist=command(t('tb.history.short'),()=>{L.chat=true;ui.rerender();});hist.setAttribute('aria-label',t('tb.history'));side.append(hist);}

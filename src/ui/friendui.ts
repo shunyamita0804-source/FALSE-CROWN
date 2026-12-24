@@ -45,6 +45,9 @@ export function bothMeters(s: GameState, id: CharId, compact = false): HTMLEleme
   return h('span', { class: 'fr-both' }, friendMeter(s, id, compact), respectMeter(s, id, compact));
 }
 
+/** 「3人上がった・2人下がった」（どちらへ動いたのかが分からなかった。2026-12-25） */
+const upDown = (up: number, down: number) => [up ? t('fr.nUp', { n: up }) : '', down ? t('fr.nDown', { n: down }) : ''].filter(Boolean).join('・');
+
 /** 友好度でコマンドが増えた時、短く知らせる（1 回だけ。会話の終わりと HUD の更新で拾う）。skip＝数字を別の形で大きく出している相手 */
 export function announceUnlocks(skip?: NpcId): void {
   const s = G.state;
@@ -54,7 +57,7 @@ export function announceUnlocks(skip?: NpcId): void {
   const sign = (n: number) => (n > 0 ? `+${n}` : `−${-n}`);
   if (gs.length > 2) {
     const up = gs.filter((g) => g.delta > 0).length;
-    toast(t('fr.gainMany', { n: gs.length }), up >= gs.length / 2 ? 'good' : 'bad', 2600);
+    toast(t('fr.gainMany', { d: upDown(up, gs.length - up) }), up >= gs.length / 2 ? 'good' : 'bad', 2600);
   } else for (const g of gs) toast(t('fr.gain', { name: shortName(s, g.npc), d: sign(g.delta) }), g.delta > 0 ? 'good' : 'bad', 2600);
   for (const c of drainFriendUnlocks()) {
     for (const u of c.unlocked) {
@@ -77,7 +80,7 @@ export function announceUnlocks(skip?: NpcId): void {
     const ds = [...by.entries()].filter(([id, d]) => d !== 0 && s.actors[id as CharId]?.alive);
     const same = ds.length > 2 && ds.every(([, d]) => d === ds[0][1]);
     if (same) toast(t('fr.respectAll', { d: sign(ds[0][1]) }), ds[0][1] > 0 ? 'good' : 'bad', 3000);
-    else if (ds.length > 2) toast(t('fr.respectMany', { n: ds.length }), 'good', 3000);
+    else if (ds.length > 2) { const up = ds.filter(([, d]) => d > 0).length; toast(t('fr.respectMany', { d: upDown(up, ds.length - up) }), up >= ds.length / 2 ? 'good' : 'bad', 3000); }
     else for (const [id, d] of ds) toast(t('fr.respectOne', { name: shortName(s, id as CharId), d: sign(d) }), d > 0 ? 'good' : 'bad', 2600);
   }
 }

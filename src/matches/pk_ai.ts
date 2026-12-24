@@ -154,7 +154,8 @@ export function pkAi(v: PkView, ctx: AiCtx): PkMove {
 
   // チップの並びの値打ちで、手を比べる
   const seats = [me, ...v.players.filter((p) => p !== me && !v.out[p])], now = seats.map((p) => v.chips[p]), at = rivals.map((p) => seats.indexOf(p)), left = HANDS - v.hand;
-  const value = (st: number[]) => worth(st, 0, left, S.safe);
+  const sure = clamp((0.35 + 0.65 * skill(ctx.stats.strategy)) * L.last, 0, 1);
+  const value = (st: number[]) => worth(st, 0, left, S.safe, sure);
   const hold = raiser && !v.folded[raiser] ? seats.indexOf(raiser) : at[0];
   const base = [...now]; base[hold] += v.pot;
   const fold = value(base), take = [...now]; take[0] += v.pot;

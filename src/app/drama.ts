@@ -128,7 +128,8 @@ function gather(s: GameState, ids: readonly NpcId[], room: string, dt: number, s
       const b = ids[1] && s.actors[ids[1]];
       if (b && b.pos.room === room) face(a, b.pos.x, b.pos.y);
     }
-    a.bubble = { text: '…', until: s.simTime + HOLD };
+    // 近づくと場面が始まる人だけ「！」（ただの立ち話の「…」と見分けがつかなかった。2026-12-25）
+    a.bubble = { text: i === 0 ? '！' : '…', until: s.simTime + HOLD };
   }
   return ok;
 }
@@ -139,7 +140,7 @@ function letGo(s: GameState): void {
     const a = s.actors[id];
     if (!a) continue;
     a.sceneUntil = undefined;
-    if (a.bubble?.text === '…') a.bubble = undefined;
+    if (a.bubble?.text === '…' || a.bubble?.text === '！') a.bubble = undefined;
     a.busyUntil = s.simTime + 800;
   }
   held.clear();
@@ -291,7 +292,7 @@ async function answer(s: GameState, sc: DramaScene, st: DramaStage, x: DramaCtx,
       const min = o.fx?.find((f) => f[0] === 'min')?.[1] as number | undefined;
       const cost = o.fx?.find((f) => f[0] === 'needpay')?.[1] as number | undefined;
       return {
-        label: say(o.label), value: v, kind: 'secondary' as const, disabled: !ok.ok,
+        label: say(o.label), value: v, kind: 'secondary' as const, disabled: !ok.ok, why: ok.need ? t('talk.notEnough') : undefined,
         hint: [cost ? DRAMA_UI.costHint.replace('{n}', String(cost)) : '', min ? t('life.pairMin', { min }) : ''].filter(Boolean).join('　') || undefined,
       };
     }), {});

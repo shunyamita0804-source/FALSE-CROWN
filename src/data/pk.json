@@ -18,9 +18,9 @@
     "sigma": 0.09, "sigmaSkill": 0.09, "waver": 0.12, "ahead": 0.02, "aheadSize": 4, "commit": 0.6, "sizes": [0.5, 0.9],
     "push": 0.3, "sly": 1.2, "shy": 0.3, "preShy": 0.25, "allinShy": 0.12, "allinPot": 2.5, "allinWild": 0.1, "readBluff": 0.8,
     "level": {
-      "easy": { "blur": 0.2, "waver": 2.2, "loose": 0.2, "safe": 0, "shy": 0, "aggr": 0.5, "leak": 1.5, "read": 0.1 },
-      "normal": { "blur": 0.055, "waver": 1.5, "loose": 0.08, "safe": 0, "shy": 0, "aggr": 1, "leak": 1, "read": 1 },
-      "hard": { "blur": -0.2, "waver": 0.1, "loose": -0.01, "safe": 0.15, "shy": 0.1, "aggr": 1.2, "leak": 0.6, "read": 1.4 }
+      "easy": { "blur": 0.2, "waver": 2.2, "loose": 0.2, "safe": 0, "shy": 0, "aggr": 0.5, "leak": 1.5, "read": 0.1, "last": 0.6 },
+      "normal": { "blur": 0.055, "waver": 1.5, "loose": 0.08, "safe": 0, "shy": 0, "aggr": 1, "leak": 1, "read": 1, "last": 1 },
+      "hard": { "blur": -0.2, "waver": 0.1, "loose": -0.01, "safe": 0.15, "shy": 0.1, "aggr": 1.2, "leak": 0.6, "read": 1.4, "last": 1.2 }
     },
     "read": {
       "cands": 110, "seen": 6, "seenShove": 5,

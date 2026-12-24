@@ -58,12 +58,20 @@ export interface CbankRec {
 export interface CbankOpen { round: number; laps: number; paid: number; live: number; book: number; pot: number; gone: number; mult: number; total: number; share: number; talk: CbankRemark[] }
 /** 会議での発言 */
 export type CbankTopic = 'missing' | 'ok' | 'slow' | 'late' | 'rich' | 'gone' | 'clean' | 'odd' | 'cue' | 'defend' | 'accuse' | 'cost' | 'bcount' | 'early' | 'none' | 'dodge';
-export interface CbankRemark { by: CharId; k: CbankTopic; about: CharId; n?: number; /** 見た様子 */ cue?: CbankCue; /** 足りない話の時：いま入っている人が、その間に入っていたか */ inn?: boolean; /** 主人公に聞かれて答えた */ reply?: boolean }
-export interface CbankNote { round: number; lap: number; by: CharId | 'desk' | 'live'; k: CbankTopic | 'desk' | 'live'; about?: CharId; n?: number; cue?: CbankCue; inn?: boolean; door?: CbankDoor; fell?: boolean }
+export interface CbankRemark { by: CharId; k: CbankTopic; about: CharId; n?: number; /** 見た様子 */ cue?: CbankCue; /** 足りない話の時：いま入っている人が、その間に入っていたか */ inn?: boolean; /** 足りない話の時：帳簿と金庫の差の全部（n はそのうち新しく足りない分。文にはこちらを出す） */ all?: number; /** 「合っていた」の代わり：足りないままだが、前に見た時と同じ */ kept?: boolean; /** 主人公に聞かれて答えた */ reply?: boolean }
+export interface CbankNote { round: number; lap: number; by: CharId | 'desk' | 'live'; k: CbankTopic | 'desk' | 'live'; about?: CharId; n?: number; cue?: CbankCue; inn?: boolean; all?: number; kept?: boolean; door?: CbankDoor; fell?: boolean }
+/** 会議の発言の、台詞の鍵 */
+export function remarkKey(c: CbankRemark): string {
+  if (c.k === 'missing' && c.inn === false) return 'missOut';
+  if (c.k === 'ok' && c.kept) return 'same';
+  return ({ ok: 'okay', odd: 'odd2' } as Record<string, string>)[c.k] ?? c.k;
+}
+/** 台詞に入れる数。足りない話は、画面の「足りない」と同じ全部の差を言う */
+export const remarkN = (c: Pick<CbankRemark, 'n' | 'all'>): number => c.all ?? c.n ?? 0;
 /** 主人公が会議で言ったこと（試合の後、嘘だったと分かる） */
 export interface CbankClaim { round: number; lap: number; by: CharId; k: 'ok' | 'missing' | 'accuse' | 'calm'; about: CharId; false: boolean }
 /** その人が知っていること・思っていること */
-interface Know { miss: number; at: number; pot: number; newsD: number; newsSus: CharId[]; newsAt: number; okAt: number; told: boolean; bc: number; bcTold: boolean }
+interface Know { /** 最後に見た後に分かっている、足りない額 */ miss: number; /** 最後に入る前に知っていた、足りない額 */ was: number; /** 最後に入った時に見た足りない額と、その前に見た時から後に入った人（中継の後も、自分が見た事として話せるように残す） */ saw: number; sawSus: CharId[]; at: number; pot: number; newsD: number; newsSus: CharId[]; newsAt: number; okAt: number; told: boolean; bc: number; bcTold: boolean }
 export interface CbankState {
   players: CharId[]; priority: CharId[]; phase: CbankPhase; stage: string; serial: number; rng: RngState;
   round: number; lap: number;
@@ -122,12 +130,12 @@ export interface CbankView {
   /** 最後に金庫を見た時の残高と、足りない額（自分の番か、中継） */
   seen: { pot: number; miss: number } | null;
   /** 戻った後の話に使う：前に分かっていた時から新しく足りない額、その前に入った人 */
-  after?: { gap: number; prev: CharId };
+  after?: { gap: number; /** 帳簿と金庫の差の全部（gap はそのうち新しい分） */ miss: number; prev: CharId };
   opens: CbankOpen[];
   /** 受付で聞いた B の回数 */
   bcount: number | null;
   /** NPC の考えのもと（自分の分だけ） */
-  mind?: { susp: Partial<Record<CharId, number>>; like: Partial<Record<CharId, number>>; heat: number; est: number; saw: boolean; late: boolean; /** いま入っている人の長居に、みんなが慣れた度合い */ bluffed: number; stole: boolean; justWatched: boolean };
+  mind?: { susp: Partial<Record<CharId, number>>; like: Partial<Record<CharId, number>>; heat: number; est: number; saw: boolean; late: boolean; /** いま入っている人の長居に、みんなが慣れた度合い */ bluffed: number; stole: boolean; justWatched: boolean; /** 同点の時に上になる順（アセンブルパズルの順位。全員が知っている） */ tie: CharId[] };
   /** 試合の後だけ */
   result?: { rows: CbankRow[]; open: CbankOpen; claims: CbankClaim[] };
 }
@@ -196,7 +204,7 @@ function endLap(s: CbankState): void {
   if (s.round >= P.sets) { finish(s); return; }
   openVault(s);
   Object.assign(s, { pot: 0, ledger: [], justWatched: false, pub: { pot: 0, at: s.log.length } });
-  for (const p of cbankAlive(s)) Object.assign(s.know[p]!, { miss: 0, at: s.log.length, pot: 0, newsD: 0, newsSus: [], okAt: 0, told: true });
+  for (const p of cbankAlive(s)) Object.assign(s.know[p]!, { miss: 0, was: 0, saw: 0, sawSus: [], at: s.log.length, pot: 0, newsD: 0, newsSus: [], okAt: 0, told: true });
   if (s.players.includes('hero')) { touch(s, 'open'); return; }
   s.round++; s.lap = 0; startLap(s);
 }
@@ -254,8 +262,8 @@ function discuss(s: CbankState, x: CharId, rng: Rng): void {
   for (const i of cbankAlive(s)) {
     if (i === x || i === 'hero') continue;
     const k = s.know[i]!, T = traits(i), su = suspOf(s, i, x), est = estPot(s, i), add = (w: number, r: Omit<CbankRemark, 'by' | 'about'>) => cand.push({ w, by: i, about: x, ...r });
-    if (k.newsD && k.newsAt >= s.log.length - 3 && !k.told) { const inn = k.newsSus.includes(x); add(60 + k.newsD * 0.5 + (inn ? 25 : 0) + rng.next() * 20, { k: 'missing', n: k.newsD, inn }); }
-    else if (k.okAt >= s.log.length - 2 && k.okAt > 0 && !k.told && tick(s) > 1) add(26 + rng.next() * 20, { k: 'ok' });
+    if (k.newsD && k.newsAt >= s.log.length - 3 && !k.told) { const inn = k.newsSus.includes(x); add(60 + k.newsD * 0.5 + (inn ? 25 : 0) + rng.next() * 20, { k: 'missing', n: k.newsD, all: k.was + k.newsD, inn }); }
+    else if (k.okAt >= s.log.length - 2 && k.okAt > 0 && !k.told && tick(s) > 1) add(26 + rng.next() * 20, { k: 'ok', ...(k.saw ? { kept: true } : {}) });
     if (seen && seen.time >= usualOf(s, x, seen.i) + 14 && !s.bluffed[x]) add(34 + (seen.time - usualOf(s, x, seen.i)) + rng.next() * 24, { k: 'slow', n: seen.time });
     if (s.odd?.saw.includes(i)) add(48 + rng.next() * 34, { k: rng.next() < 0.5 ? 'cue' : 'odd', cue: s.odd.cue });
     if (seen?.cue && s.backSaw[i]?.includes(seen.i)) add(40 + rng.next() * 34, { k: 'cue', cue: seen.cue });
@@ -265,7 +273,8 @@ function discuss(s: CbankState, x: CharId, rng: Rng): void {
     if (su > 42) add(20 + su * 0.7 + rng.next() * 20, { k: 'accuse' });
     if (est > 200 && su < 40 && T.rational > 5) add(20 + rng.next() * 34, { k: 'cost' });
     if (k.bc > 0 && !k.bcTold) add(56 + rng.next() * 20, { k: 'bcount', n: k.bc - 1 });
-    add(rng.next() * 22, { k: est < 60 ? 'early' : 'none' });
+    // 「まだ空っぽ」「始まったばかり」は、ラウンドの最初の1人の時だけ（盗んで空にした本人が、残高を言い当ててしまわないように）
+    add(rng.next() * 22, { k: s.lap === 1 && s.at === 0 ? 'early' : 'none' });
   }
   cand.sort((p, q) => q.w - p.w);
   const max = s.log.length < 4 ? 1 : 2;
@@ -279,7 +288,7 @@ function discuss(s: CbankState, x: CharId, rng: Rng): void {
 const PULL: Partial<Record<CbankTopic, number>> = { odd: 9, cue: 9, late: 9, rich: 3, slow: 9, accuse: 10, bcount: 6, defend: -9, cost: -8, ok: -6 };
 function speak(s: CbankState, c: CbankRemark): void {
   s.talk.push(c);
-  if (c.k !== 'none' && c.k !== 'early' && c.k !== 'rich' && c.k !== 'cost' && c.k !== 'defend') s.notes.push({ round: s.round, lap: s.lap, by: c.by, k: c.k, about: c.about, n: c.n, cue: c.cue, inn: c.inn });
+  if (c.k !== 'none' && c.k !== 'early' && c.k !== 'rich' && c.k !== 'cost' && c.k !== 'defend') s.notes.push({ round: s.round, lap: s.lap, by: c.by, k: c.k, about: c.about, n: c.n, cue: c.cue, inn: c.inn, ...(c.all ? { all: c.all } : {}), ...(c.kept ? { kept: true } : {}) });
   const k = s.know[c.by]!, v = c.k === 'missing' ? (c.inn === false ? 3 : 10 + Math.min(26, (c.n ?? 0) * 0.18)) : PULL[c.k] ?? 0;
   if (c.k === 'missing' || c.k === 'ok') k.told = true;
   if (c.k === 'bcount') k.bcTold = true;
@@ -296,15 +305,17 @@ function claim(s: CbankState, by: CharId, k: 'ok' | 'missing' | 'accuse' | 'calm
 /** 主人公が1人に「帳簿は合っていた？」と聞く。盗んだ人は「合っていた」と言い、腹黒い人は前の人のせいにする。嘘をつかない人は、答えをにごす */
 function answer(s: CbankState, i: CharId, x: CharId): CbankRemark {
   const rng = new Rng(s.rng), k = s.know[i]!, last = s.log.filter((l) => l.who === i).at(-1), base = { by: i, about: x, reply: true };
-  if (!last) return { ...base, k: 'none' };
+  // このラウンドでまだ入っていない人は、いまの金庫を知らない（前のラウンドの話を、いまの事のように言わない）
+  if (!last || last.round !== s.round) return { ...base, k: 'none' };
   const hide = last.act.door === 'B';
-  if (k.newsD && !hide) return { ...base, k: 'missing', n: k.newsD, inn: k.newsSus.includes(x) };
+  if (!hide && k.saw - k.was >= P.noticeGap) return { ...base, k: 'missing', n: k.saw - k.was, all: k.saw, inn: k.sawSus.includes(x) };
   if (hide && s.honest.includes(i)) return { ...base, k: 'dodge' };
   if (hide && last.bookIn - last.potSee > P.noticeGap && traits(i).scheming >= 6 && rng.next() < 0.4) {
     const p = s.log[last.i - 1];
-    if (p && p.who !== i && !s.fallen.includes(p.who)) return { ...base, k: 'missing', about: p.who, n: Math.round((20 + rng.next() * 40) / 10) * 10, inn: true };
+    if (p && p.who !== i && !s.fallen.includes(p.who)) { const n = Math.round((20 + rng.next() * 40) / 10) * 10; return { ...base, k: 'missing', about: p.who, n, all: k.was + n, inn: true }; }
   }
-  return { ...base, k: 'ok' };
+  // 前から足りないと知っていた人は「合っていた」とは言わない。盗んだ人も同じ言い方をする（言い方の違いで、嘘が見抜けないように）
+  return { ...base, k: 'ok', ...((hide ? k.was : k.saw) ? { kept: true } : {}) };
 }
 
 /** 投票がそろった：行動を実際に起こす */
@@ -356,6 +367,7 @@ function resolve(s: CbankState): void {
   if (watched) {
     // 中継は全員が見る：残高も帳簿も全員が知る
     s.pub = { pot: s.pot, at: s.log.length };
+    look(s, x, missIn);
     for (const j of rest) {
       Object.assign(s.know[j]!, { miss: e.missOut, pot: s.pot, at: s.log.length, newsD: 0, newsSus: [] });
       if (j === x) continue;
@@ -374,17 +386,24 @@ function resolve(s: CbankState): void {
 }
 /** その人の長居に、みんなが慣れた度合い：外れの中継をされた回数と、長居したのに何も起きなかった回数 */
 const used = (s: CbankState, i: CharId) => (s.bluffed[i] ?? 0) + s.log.slice(0, -1).filter((l) => l.who === i && !l.watched && l.time > P.overSec).length * 0.7;
+/** 自分の番に金庫の中を見た：足りない額と、前に見た時から後に入った人を覚える */
+function look(s: CbankState, i: CharId, missIn: number): void {
+  const k = s.know[i]!;
+  k.was = k.miss; k.saw = missIn;
+  k.sawSus = [...new Set(s.log.slice(k.at, -1).map((l) => l.who))].filter((j) => j !== i && !s.fallen.includes(j));
+}
 /** 中に入った人が気づくこと（帳簿と残高を見比べる）と、外の人が秒数から思うこと */
 function learn(s: CbankState, i: CharId, e: CbankRec, missIn: number): void {
   const k = s.know[i]!;
+  look(s, i, missIn);
   if (e.act.door === 'A') {
-    const d = missIn - k.miss, sus = [...new Set(s.log.slice(k.at, -1).map((l) => l.who))].filter((j) => j !== i && !s.fallen.includes(j));
+    const d = missIn - k.miss, sus = k.sawSus;
     k.told = false;
     if (d >= P.noticeGap && sus.length) {
       k.newsD = d; k.newsSus = sus; k.newsAt = s.log.length;
       const w = sus.map((j) => { const q = s.log.filter((l) => l.who === j).at(-1)!; return 1 + Math.max(0, q.time - usualOf(s, j, q.i)) / 12; }), tot = w.reduce((a, b) => a + b, 0);
       sus.forEach((j, n) => moveSusp(s, i, j, ((Math.min(N.find, d * 0.5) * w[n]) / tot) * 1.6));
-    } else { k.newsD = 0; k.newsSus = []; k.okAt = s.log.length; sus.forEach((j) => moveSusp(s, i, j, -6)); }
+    } else { k.newsD = 0; k.newsSus = []; k.okAt = d < P.noticeGap ? s.log.length : 0; sus.forEach((j) => moveSusp(s, i, j, -6)); }
   }
   Object.assign(k, { miss: cbankMissing(s), at: s.log.length, pot: s.pot });
   const over = e.time - usualOf(s, i, e.i);
@@ -392,13 +411,26 @@ function learn(s: CbankState, i: CharId, e: CbankRec, missIn: number): void {
 }
 
 // ---------- NPC の考え（自分の view から） ----------
+/**
+ * いまのまま貯めるだけだと、下に入りそうな度合い（−0.5〜1）。自分の手持ち・みんなに見えていること・同点の順だけから見積もる。
+ * 貯めただけの人どうしは手持ちが同じになるので、同点の順（アセンブルパズルの順位）が低い人ほど危なく、高い人は手を出さなくても残れる。
+ */
+export function peril(v: CbankView, ctx: AiCtx): number {
+  const m = v.mind!, me = ctx.self, plain = m.stole ? 0 : v.opens.some((o) => o.gone > 0) ? 1 : 0;
+  const base = P.start + A.allow + v.opens.reduce((n, o) => n + o.share, 0), mine = v.gold - base, need = v.falls - v.fallen.length;
+  // お詫びをもらった人は、貯めただけの人より多い。だれが盗んだかは分からないので、消えた額があれば1人は上にいると見る
+  const paid = new Set(v.log.filter((l) => l.watched && !v.fallen.includes(l.who)).map((l) => l.who));
+  const below = v.alive.filter((p) => p !== me && (mine > 15 ? !paid.has(p) || m.stole : mine < -15 ? false : !paid.has(p) && m.tie.indexOf(p) > m.tie.indexOf(me))).length - plain * 0.6;
+  // 計算の得意な人ほど、この見積もりで動く
+  return plain + (clamp((need - below) * 0.5, -0.5, 1) - plain) * skill(ctx.stats.strategy) * (v.round >= P.sets ? 1 : 0.6);
+}
 function plan(v: CbankView, ctx: AiCtx): CbankMove {
   const T = traits(ctx.self), m = v.mind!, R = () => ctx.rng.next(), sway = 0.6 + ctx.noise * 0.8, lv = CBANK_LEVEL[ctx.level ?? 'normal'];
   // 戦略の高い人ほど、自分がどれだけ疑われているかを考えに入れて、危ない時に手を出さない
   const care = 0.64 + 0.6 * skill(ctx.stats.strategy);
   if (v.bcount === null && v.bank >= A.deskCost + 1 && ctx.pieces >= A.deskCost + 1 && T.suspicion >= 7 && v.log.length >= 7 && R() < N.deskAsk) return { t: 'desk' };
-  // 消えた分を取った人がいるのに、自分は貯めただけ＝いまのままだと下の3人に入りそう
-  const danger = !m.stole && v.opens.some((o) => o.gone > 0) ? 1 : 0, heat = m.heat + (R() - 0.5) * 14 * sway;
+  // いまのまま貯めるだけだと下の3人に入りそうな人ほど、金庫 B に引かれる
+  const danger = peril(v, ctx), heat = m.heat + (R() - 0.5) * 14 * sway;
   let want = Math.min(m.est, 500) * N.potPull + N.nature * ((T.greed - 5) * 3 + (T.scheming - 5) * 3.2 - (T.honesty - 5) * 3.4 + (T.risk - 5) * 2.4)
     + danger * (16 + T.ambition) - Math.max(0, heat - 26) * N.fear * lv.fear * care + lv.want + (R() - 0.5) * 38 + N.byLap[Math.min(v.round, N.byLap.length) - 1][Math.min(v.lap, 3) - 1];
   if (m.stole) want -= 16;            // 一度うまくいったら、少し様子を見る
@@ -428,6 +460,8 @@ function vote(v: CbankView, ctx: AiCtx): CbankMove {
   let n = (m.susp[x] ?? 0) + (m.saw ? N.tell * eye : 0) + (m.late ? (N.late * eye) / (1 + m.bluffed * 1.5) : 0) + (T.suspicion - 5) * 1.6 - lose * 0.07 * (T.rational / 7) - (m.like[x] ?? 0) * 8
     + (ctx.rng.next() - 0.5) * 16 * lv.blur * (0.6 + ctx.noise * 0.8);
   if (m.est < 60) n -= 26;
+  // 自分で「怪しい」と言ったのなら、その気持ちで投票する
+  for (const c of v.talk) if (c.by === ctx.self && c.about === x) n += c.k === 'accuse' ? 12 : c.k === 'defend' ? -8 : 0;
   if (m.justWatched) n -= 9;
   if (ctx.trueAllies?.includes(x)) n -= 40;
   return { t: 'vote', yes: n > N.voteCut };
@@ -476,11 +510,12 @@ function view(s: CbankState, p: CharId | 'spectator'): CbankView {
     seen, bcount: know?.bc ? know.bc - 1 : null, opens: structuredClone(s.opens),
   };
   if (s.phase === 'plan' && me && me === x) v.inside = { pot: s.pot, book: cbankBook(s.ledger), ledger: s.ledger.map((l) => ({ ...l })) };
-  if (s.phase === 'claim' && me === x) { const e = s.log.at(-1)!; v.after = { gap: gapFor(s, e.i), prev: prevOf(s, e)! }; }
+  if (s.phase === 'claim' && me === x) { const e = s.log.at(-1)!; v.after = { gap: gapFor(s, e.i), miss: Math.max(0, e.bookIn - e.potSee), prev: prevOf(s, e)! }; }
   if (me && !done && alive.includes(me)) {
     v.mind = {
       susp: { ...s.susp[me] }, like: { ...s.like[me] }, heat: avg(alive.filter((j) => j !== me).map((j) => suspOf(s, j, me))), est: estPot(s, me),
       saw: !!s.odd?.saw.includes(me), late: !!s.clock?.late, bluffed: x ? used(s, x) : 0, stole: s.log.some((l) => l.who === me && l.act.door === 'B'), justWatched: s.justWatched,
+      tie: [...alive].sort((a, b) => prio(s, a) - prio(s, b)),
     };
   }
   if (done) v.result = { rows: rows(s), open: structuredClone(s.opens.at(-1)!), claims: s.claims.map((c) => ({ ...c })) };
@@ -544,7 +579,7 @@ export const CBANK: MatchEngine<CbankState, CbankMove, CbankView> = {
       susp: pair((a) => 14 + (traits(a).suspicion - 5) * 1.5 + R.next() * 8),
       like: pair((a, b) => clamp((like[a]?.[b] ?? 0) + (R.next() - 0.5) * 0.7, -1, 1)),
       cred: each(() => 1),
-      know: each(() => ({ miss: 0, at: 0, pot: 0, newsD: 0, newsSus: [], newsAt: 0, okAt: 0, told: false, bc: 0, bcTold: false })),
+      know: each(() => ({ miss: 0, was: 0, saw: 0, sawSus: [], at: 0, pot: 0, newsD: 0, newsSus: [], newsAt: 0, okAt: 0, told: false, bc: 0, bcTold: false })),
       pub: null, justWatched: false, bank: { ...((opts.bank as CbankState['bank'] | undefined) ?? {}) }, charges: [], honest: [...((opts.honest as CharId[] | undefined) ?? [])],
     };
     s.rng = { s: (seed ^ 0x9e3779b9) >>> 0 };

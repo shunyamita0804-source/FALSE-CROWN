@@ -58,28 +58,29 @@ def build(out, rows, sub_only, problems, SPEAKER, PLAN, credits):
     secs = plan_rows(rows, PLAN, SPEAKER, credits)
     order = {w: i for i, w in enumerate([HOST] + [w for w in SPEAKER if w != HOST])}
     of = {s['id']: s for s in secs}
-    batches = defaultdict(lambda: defaultdict(list))      # 便 → （人、一言かどうか）
+    kind = lambda r: '_確認待ち' if r['pending'] else '_一言' if r['at'].startswith('hitokoto ') else ''
+    batches = defaultdict(lambda: defaultdict(list))      # 便 → （人、貼り付けの分け方）
     for s in secs:
         for r in s['rows']:
-            batches[s['batch']][(r['who'], r['at'].startswith('hitokoto '))].append(r)
+            batches[s['batch']][(r['who'], kind(r))].append(r)
     big, files = [], []
     for b in sorted(batches):
         folder = f'第{b}便'
         os.makedirs(os.path.join(out, '貼り付け', folder))
         groups = batches[b]
         for who in {w for w, _ in groups}:                # 一言が数本だけの人は、フルボイスの貼り付けにまとめる
-            if 0 < chars(groups.get((who, True), [])) < 60 and (who, False) in groups:
-                groups[(who, False)] = groups.pop((who, True)) + groups[(who, False)]
-        for who, short in sorted((k for k in groups if groups[k]), key=lambda k: (order[k[0]], not k[1])):
-            parts = chunks(groups[(who, short)], PLAN['pasteLimit'])
+            if 0 < chars(groups.get((who, '_一言'), [])) < 60 and (who, '') in groups:
+                groups[(who, '')] = groups.pop((who, '_一言')) + groups[(who, '')]
+        for who, tail in sorted((k for k in groups if groups[k]), key=lambda k: (order[k[0]], ('_一言', '', '_確認待ち').index(k[1]))):
+            parts = chunks(groups[(who, tail)], PLAN['pasteLimit'])
             for i, part in enumerate(parts, 1):
-                name = SPEAKER[who] + ('_一言' if short else '') + (f'_{i}' if len(parts) > 1 else '') + '.txt'
+                name = SPEAKER[who] + tail + (f'_{i}' if len(parts) > 1 else '') + '.txt'
                 files.append((folder, name))
                 with open(os.path.join(out, '貼り付け', folder, name), 'w', encoding='utf-8') as f:
                     f.write('\n\n'.join(r['say'] for r in part) + '\n')
                 for k, r in enumerate(part, 1):
                     sec = of[r['sec']]
-                    big.append([b, name, k, SPEAKER[who], sec['no'], sec['name'], r['id'], r['where'], r['say'], r['text'], ' / '.join([r['file']] + r['also']) if r['file'] else '', r['at'], '。'.join(x for x in (r['note'], 'この字幕にも使う：' + ' / '.join(r['same']) if r['same'] else '') if x)])
+                    big.append([b, name, k, SPEAKER[who], sec['no'], sec['name'], r['id'], r['where'], r['say'], r['text'], ' / '.join([r['file']] + r['also']) if r['file'] else '', r['at'], '。'.join(x for x in ('【確認待ち】' + r['pending'] if r['pending'] else '', r['note'], 'この字幕にも使う：' + ' / '.join(r['same']) if r['same'] else '') if x)])
     table(big, ['便', '貼り付けのファイル', '何番目', '人', '順', '区分', 'ID', '鳴る所', '読み上げ文（貼る文）', '今の字幕', '録り直す音源（audio/voice/ 以下）', '字幕の場所', 'メモ'], os.path.join(out, '01_台本_全部.csv'))
     table([[s['no'], s['batch'], s['name'], s['n'], s['chars'], s['credit'], s['total'], '入る' if s['total'] <= PLAN['budget'] else '足りない', s['why']] for s in secs],
           ['順', '便', '区分', '本数', '字数', 'クレジット', 'ここまでの合計（やり直し2割込み）', f"{PLAN['budget']}に", 'なぜこの順か'], os.path.join(out, '02_合計_優先順.csv'))
@@ -113,7 +114,14 @@ def readme(out, rows, secs, people, files, sub_only, PLAN, credits):
         batch.append([f'第{b}便', k(sum(s['n'] for s in ss)), k(sum(s['chars'] for s in ss)), sum(1 for f, _ in files if f == f'第{b}便'), k(ss[-1]['total'] - before), k(ss[-1]['total'])])
         before = ss[-1]['total']
     total = secs[-1]['total']
+    cut = [s for s in reversed(secs) if s['batch'] > 1][:5]
+    drama = next(s for s in secs if s['id'] == 'drama')
+    wait = [r for r in rows if r['pending']]
+    over = next((s for s in secs if s['total'] > PLAN['budget']), None)
     fill = {
+        'CUT': ' → '.join(str(s['no']) for s in cut), 'FIRST': sum(1 for s in secs if s['batch'] == 1), 'DRAMA': k(round(drama['credit'] * (1 + PLAN['retake']))), 'DRAMA_NO': drama['no'],
+        'LINE': f"枠を超えます。録れるのは {over['no'] - 1} までです。" if over else '全部録っても枠に収まります。やり直しが2割を超えた時は、下から削ります。',
+        'WAIT_N': len(wait), 'WAIT': md(['所', '読み上げ文', '待っている事'], [[r['where'], r['say'], r['pending']] for r in wait]) if wait else 'ありません。',
         'N': k(len(rows)), 'CHARS': k(chars(rows)), 'FILES': len(files), 'TOTAL': k(total), 'BUDGET': k(PLAN['budget']), 'LEFT': k(PLAN['budget'] - total), 'SUBONLY': len(sub_only),
         'BATCHES': md(['便', '本数', '字数', '貼り付けの数', 'クレジット（やり直し2割込み）', 'ここまでの合計'], batch),
         'SECTIONS': md(['順', '便', '区分', '本数', '字数', 'クレジット', 'ここまでの合計（2割込み）', 'なぜこの順か'], [[s['no'], s['batch'], s['name'], k(s['n']), k(s['chars']), k(s['credit']), k(s['total']), s['why']] for s in secs]),

@@ -91,6 +91,7 @@ export function installArkExploreHud(s: Ark2State, submit: (kind: Ark2StampKind)
     img('stamp_btn_pressed', 'p'),
     img('stamp_btn_cool', 'c'),
     coolEl,
+    h('small', null, 'スタンプ'),
   );
   const stampBox = h('div', { class: 'akx-stampbox' }, ring, btn);
   const root = h('div', { class: 'akx-hud', 'data-testid': 'ark-explore-hud' }, plate, stampBox);
