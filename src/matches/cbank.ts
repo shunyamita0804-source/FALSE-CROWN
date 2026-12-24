@@ -127,7 +127,7 @@ export interface CbankView {
   /** 受付で聞いた B の回数 */
   bcount: number | null;
   /** NPC の考えのもと（自分の分だけ） */
-  mind?: { susp: Partial<Record<CharId, number>>; like: Partial<Record<CharId, number>>; heat: number; est: number; saw: boolean; late: boolean; /** いま入っている人の長居に、みんなが慣れた度合い */ bluffed: number; stole: boolean; justWatched: boolean };
+  mind?: { susp: Partial<Record<CharId, number>>; like: Partial<Record<CharId, number>>; heat: number; est: number; saw: boolean; late: boolean; /** いま入っている人の長居に、みんなが慣れた度合い */ bluffed: number; stole: boolean; justWatched: boolean; /** 同点の時に上になる順（アセンブルパズルの順位。全員が知っている） */ tie: CharId[] };
   /** 試合の後だけ */
   result?: { rows: CbankRow[]; open: CbankOpen; claims: CbankClaim[] };
 }
@@ -392,13 +392,26 @@ function learn(s: CbankState, i: CharId, e: CbankRec, missIn: number): void {
 }
 
 // ---------- NPC の考え（自分の view から） ----------
+/**
+ * いまのまま貯めるだけだと、下に入りそうな度合い（−0.5〜1）。自分の手持ち・みんなに見えていること・同点の順だけから見積もる。
+ * 貯めただけの人どうしは手持ちが同じになるので、同点の順（アセンブルパズルの順位）が低い人ほど危なく、高い人は手を出さなくても残れる。
+ */
+export function peril(v: CbankView, ctx: AiCtx): number {
+  const m = v.mind!, me = ctx.self, plain = m.stole ? 0 : v.opens.some((o) => o.gone > 0) ? 1 : 0;
+  const base = P.start + A.allow + v.opens.reduce((n, o) => n + o.share, 0), mine = v.gold - base, need = v.falls - v.fallen.length;
+  // お詫びをもらった人は、貯めただけの人より多い。だれが盗んだかは分からないので、消えた額があれば1人は上にいると見る
+  const paid = new Set(v.log.filter((l) => l.watched && !v.fallen.includes(l.who)).map((l) => l.who));
+  const below = v.alive.filter((p) => p !== me && (mine > 15 ? !paid.has(p) || m.stole : mine < -15 ? false : !paid.has(p) && m.tie.indexOf(p) > m.tie.indexOf(me))).length - plain * 0.6;
+  // 計算の得意な人ほど、この見積もりで動く
+  return plain + (clamp((need - below) * 0.5, -0.5, 1) - plain) * skill(ctx.stats.strategy) * (v.round >= P.sets ? 1 : 0.6);
+}
 function plan(v: CbankView, ctx: AiCtx): CbankMove {
   const T = traits(ctx.self), m = v.mind!, R = () => ctx.rng.next(), sway = 0.6 + ctx.noise * 0.8, lv = CBANK_LEVEL[ctx.level ?? 'normal'];
   // 戦略の高い人ほど、自分がどれだけ疑われているかを考えに入れて、危ない時に手を出さない
   const care = 0.64 + 0.6 * skill(ctx.stats.strategy);
   if (v.bcount === null && v.bank >= A.deskCost + 1 && ctx.pieces >= A.deskCost + 1 && T.suspicion >= 7 && v.log.length >= 7 && R() < N.deskAsk) return { t: 'desk' };
-  // 消えた分を取った人がいるのに、自分は貯めただけ＝いまのままだと下の3人に入りそう
-  const danger = !m.stole && v.opens.some((o) => o.gone > 0) ? 1 : 0, heat = m.heat + (R() - 0.5) * 14 * sway;
+  // いまのまま貯めるだけだと下の3人に入りそうな人ほど、金庫 B に引かれる
+  const danger = peril(v, ctx), heat = m.heat + (R() - 0.5) * 14 * sway;
   let want = Math.min(m.est, 500) * N.potPull + N.nature * ((T.greed - 5) * 3 + (T.scheming - 5) * 3.2 - (T.honesty - 5) * 3.4 + (T.risk - 5) * 2.4)
     + danger * (16 + T.ambition) - Math.max(0, heat - 26) * N.fear * lv.fear * care + lv.want + (R() - 0.5) * 38 + N.byLap[Math.min(v.round, N.byLap.length) - 1][Math.min(v.lap, 3) - 1];
   if (m.stole) want -= 16;            // 一度うまくいったら、少し様子を見る
@@ -428,6 +441,8 @@ function vote(v: CbankView, ctx: AiCtx): CbankMove {
   let n = (m.susp[x] ?? 0) + (m.saw ? N.tell * eye : 0) + (m.late ? (N.late * eye) / (1 + m.bluffed * 1.5) : 0) + (T.suspicion - 5) * 1.6 - lose * 0.07 * (T.rational / 7) - (m.like[x] ?? 0) * 8
     + (ctx.rng.next() - 0.5) * 16 * lv.blur * (0.6 + ctx.noise * 0.8);
   if (m.est < 60) n -= 26;
+  // 自分で「怪しい」と言ったのなら、その気持ちで投票する
+  for (const c of v.talk) if (c.by === ctx.self && c.about === x) n += c.k === 'accuse' ? 12 : c.k === 'defend' ? -8 : 0;
   if (m.justWatched) n -= 9;
   if (ctx.trueAllies?.includes(x)) n -= 40;
   return { t: 'vote', yes: n > N.voteCut };
@@ -481,6 +496,7 @@ function view(s: CbankState, p: CharId | 'spectator'): CbankView {
     v.mind = {
       susp: { ...s.susp[me] }, like: { ...s.like[me] }, heat: avg(alive.filter((j) => j !== me).map((j) => suspOf(s, j, me))), est: estPot(s, me),
       saw: !!s.odd?.saw.includes(me), late: !!s.clock?.late, bluffed: x ? used(s, x) : 0, stole: s.log.some((l) => l.who === me && l.act.door === 'B'), justWatched: s.justWatched,
+      tie: [...alive].sort((a, b) => prio(s, a) - prio(s, b)),
     };
   }
   if (done) v.result = { rows: rows(s), open: structuredClone(s.opens.at(-1)!), claims: s.claims.map((c) => ({ ...c })) };
