@@ -630,6 +630,7 @@
   "ls.plan.note": "決まった部屋には、ほかの人は入れません。「残る」の人は、決まっていない部屋なら入れます。",
   "ls.plan.go": "確認した",
   "ls.alloc.title": "抗議のあとの分け方",
+  "ls.back.wait": "{name}が戻るのを待っている……",
   "ls.back.toTable": "みんな戻ってきた。卓へ歩いて座ろう",
   "ls.report.head": "収穫の報告",
   "ls.report.ask": "取ってきた数を報告する",

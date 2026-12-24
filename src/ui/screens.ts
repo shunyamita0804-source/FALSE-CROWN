@@ -560,7 +560,8 @@ export function hudUpdate(): void {
   cheerUpdate(e.cheer);
   const tg = G.fieldActive ? G.field?.target : null;
   // 行動ボタンの文字は、いまできることを 1 語だけ出す（何もなければ空）
-  const tableAct = tg?.kind === 'table' ? G.hall?.hooks.tableAct : tg?.kind === 'hallAct' ? G.hall?.hooks.fieldAct?.() ?? { act: '', prompt: '', icon: undefined } : undefined;
+  const seatAct = tg?.kind === 'hallAct' && !G.hall?.hooks.fieldAct?.() ? G.hall?.hooks.seatAct?.() ?? null : null;
+  const tableAct = tg?.kind === 'table' ? G.hall?.hooks.tableAct : tg?.kind === 'hallAct' ? G.hall?.hooks.fieldAct?.() ?? seatAct ?? { act: '', prompt: '', icon: undefined } : undefined;
   // 異性用の部屋の使用中の個室：「ノック」（core/wcKnock.ts の knockWhoAt。2026-12-06 本人）
   const cubicleKnock = tg?.kind === 'inspect' && /^(toilet|shower)_cubicle_/.test(tg.ins.event ?? '') && !!knockWhoAt(s, s.actors.hero.pos.room, tg.ins.event!.slice(tg.ins.event!.indexOf('_') + 1));
   const actLabel = !tg ? '' : tableAct ? tableAct.act : tg.kind === 'npc' ? t('act.talk') : tg.kind === 'door' ? t(knockable(s, tg.door.to) ? 'act.knock' : 'act.enter') : cubicleKnock ? t('act.knock') : tg.kind === 'inspect' ? t('act.inspect') : t(`act.${tg.kind}`);
@@ -572,7 +573,7 @@ export function hudUpdate(): void {
       e.prompt.dataset.label = label;
       clear(e.prompt);
       // UI 第5便：行動の札の左の丸に、行動のアイコン（話す・ノック・調べる・座る・立つ・出る）。無い物は前の小さなアイコン
-      const fic = cubicleKnock ? 'cmd_knock' : tableAct && 'icon' in tableAct && tableAct.icon ? tableAct.icon : ({ npc: 'cmd_chat', door: 'cmd_knock', inspect: 'cmd_inspect', sit: 'cmd_sit', bed: 'cmd_sit', stand: 'cmd_stand', table: 'cmd_chat', hallAct: 'cmd_inspect', leave: 'cmd_back' } as Record<string, string>)[tg.kind];
+      const fic = cubicleKnock ? 'cmd_knock' : tableAct && 'icon' in tableAct && tableAct.icon ? tableAct.icon : ({ npc: 'cmd_chat', door: 'cmd_knock', inspect: 'cmd_inspect', sit: 'cmd_sit', bed: 'cmd_sit', stand: 'cmd_stand', table: 'cmd_chat', hallAct: seatAct ? 'cmd_sit' : 'cmd_inspect', leave: 'cmd_back' } as Record<string, string>)[tg.kind];
       const art = fic && document.documentElement.dataset.uiAssets?.includes('v11/field/action_caption') ? fieldArt(fic, 'fld-ic') : null;
       append(e.prompt, [art ?? icon(tg.kind === 'npc' ? 'rumor' : tg.kind === 'door' || tg.kind === 'leave' ? 'unlock' : 'search'), label]);
     }
