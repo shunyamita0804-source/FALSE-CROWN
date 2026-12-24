@@ -37,7 +37,7 @@ export const OPEN_FRAMES = 30;
 const openNames = (k: number): string[] => [`open${k + 1}`, `open${k + 1}_depth`, ...Array.from({ length: OPEN_FRAMES }, (_, i) => `open${k + 1}_${String(i).padStart(2, '0')}`)];
 /** 次に開ける砦の連番を先に受け取っておく（広げるのは開ける時。30 枚を広げたまま 2 砦分持つと iPhone では重い） */
 export const preloadOpen = (k: number): Promise<unknown> => Promise.all(openNames(k).map((n) => { const u = assetUrl(`ui/fort/${n}`); return u ? fetch(u).then((r) => r.blob()).catch(() => null) : null; }));
-export const preloadBoard = (): Promise<unknown> => Promise.all(['board_closed', 'board_park', 'depth_park', 'depth_gate', 'car_you', 'car_leo', 'car_ros', 'man_you', 'man_leo', 'man_ros', ...[1, 2, 3, 4, 5, 6].map((i) => `fort_${i}`)].map(fortImg));
+export const preloadBoard = (): Promise<unknown> => Promise.all(['board_closed', 'board_park', 'depth_park', 'depth_gate', 'car_you', 'car_leo', 'car_ros', 'man_you', 'man_leo', 'man_ros', 'fort_glow', ...[1, 2, 3, 4, 5, 6].map((i) => `fort_${i}`)].map(fortImg));
 
 const canvas = (w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: w < 400 })!]; };
 function depthOf(im: HTMLImageElement | null): Uint8Array | null {
