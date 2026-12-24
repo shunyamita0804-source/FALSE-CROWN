@@ -439,6 +439,8 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     };
     /** その人の口から出る文の呼び方（さん・ちゃん・くん）をそろえる。お知らせの文（t の文）には使わない（npc/lineCtx.ts） */
     const own = (str: string): string => (getLang() === 'ja' ? fixCalls(npc, heroHonor(npc, str, sourceOf(str))) : str);
+    /** かぎかっこの中に入れる文：中のかぎかっこは二重にする（「…『星が続く』。」） */
+    const nested = (str: string): string => str.replace(/「/g, '『').replace(/」/g, '』');
     /** 台詞を出す。改行で区切った 2 文目からは、押してから次の台詞として出す */
     const raw = (str: string, expr = 'normal'): Promise<void> => {
       stopVoice();
@@ -573,7 +575,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       if (!d) return line('reject_price');
       if (pick.price) Sound.se('coins');
       const conf = A.knows[pick.i.id]?.conf ?? 0.5;
-      raw(`${conf < 0.7 ? say(s, npc, 'info_uncertain', { name: me }) + '\n' : ''}「${own(inOwnWords(s, npc, pick.i))}」`, 'think');
+      raw(`${conf < 0.7 ? say(s, npc, 'info_uncertain', { name: me }) + '\n' : ''}「${nested(own(inOwnWords(s, npc, pick.i)))}」`, 'think');
       refreshInfo();
     };
 
