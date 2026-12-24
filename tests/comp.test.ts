@@ -1,0 +1,189 @@
+import { describe, expect, it } from 'vitest';
+import { factsOf, noteMatchFacts } from '../src/core/matchFacts';
+import { mainOpts } from '../src/core/day1proto';
+import { Rng } from '../src/core/rng';
+import { newSlot, runToEnd } from '../src/core/runner';
+import { newGame } from '../src/core/state';
+import { ALL_IDS, NPCS, type CharId } from '../src/data/characters';
+import type { Difficulty } from '../src/data/config';
+import LINES from '../src/locales/ja/comp_lines.json';
+import NEWS from '../src/locales/ja/comp_news_lines.json';
+import { COMP, COMP_CONF, COMP_SEGS, compSeg, type CompMove, type CompState } from '../src/matches/comp';
+import * as RL from '../src/matches/comp_rule';
+
+const NPC8 = Object.values(RL.WHO).map((w) => w.who);
+const eight = (seed: number): CharId[] => ['hero', ...Rng.from(seed * 31 + 7).shuffle([...NPC8]).slice(0, 7)];
+const mk = (seed = 1, players = eight(seed), opts: Record<string, unknown> = {}): CompState =>
+  COMP.init(players, Rng.from(seed), { priority: [...players], bank: Object.fromEntries(players.map((p) => [p, 5])), ...opts });
+const go = (s: CompState, m: CompMove) => { expect(COMP.validate(s, 'hero', m), JSON.stringify(m).slice(0, 80)).toBe(true); COMP.submit(s, 'hero', m); };
+/** 主人公は席を望まず、残りは計算だけで最後まで */
+function play(seed: number, opts: Record<string, unknown> = {}, each?: (s: CompState) => void): CompState {
+  const s = mk(seed, eight(seed), opts); go(s, { t: 'role', role: null, bid: 0 });
+  for (let n = 0; n < 20 && !COMP.done(s); n++) { go(s, { t: 'auto' }); each?.(s); }
+  expect(COMP.done(s)).toBe(true);
+  return s;
+}
+
+describe('クラウン・カンパニーの決まり', () => {
+  it('8つの席に1人ずつ。社長は1人、専務は1人、部は3つに部長と社員', () => {
+    for (let i = 0; i < 30; i++) {
+      const s = mk(i); go(s, { t: 'role', role: null, bid: 0 });
+      expect(s.g!.people.map((p) => p.role).sort()).toEqual([...RL.ROLES].sort());
+      expect(s.g!.people[0].who).toBe('hero');
+    }
+  });
+
+  it('席のくじ：取れた人だけがメダルを払い、外れた人のメダルは戻る', () => {
+    let lost = 0, won = 0;
+    for (let i = 0; i < 80; i++) {
+      const s = mk(i); go(s, { t: 'role', role: 'pres', bid: 3 });
+      const lot = s.lots.find((l) => l.role === 'pres')!, me = s.g!.people[0];
+      expect(lot.bids.find((b) => b.who === 'hero')?.n).toBe(3);
+      if (lot.win === 'hero') { won++; expect(me.role).toBe('pres'); expect(s.bank.hero).toBe(2); } else { lost++; expect(me.role).not.toBe('pres'); expect(s.bank.hero).toBe(5); }
+      expect(s.charges.map((c) => c.who).sort()).toEqual(s.lots.map((l) => l.win).sort());
+      for (const p of s.players) expect(s.bank[p]!).toBeGreaterThanOrEqual(0);
+    }
+    expect(won).toBeGreaterThan(10); expect(lost).toBeGreaterThan(5);
+  });
+
+  it('メダルが無い・多すぎる出し方はできない', () => {
+    const s = mk(1, eight(1), { bank: { hero: 1 } });
+    expect(COMP.validate(s, 'hero', { t: 'role', role: 'pres', bid: 2 })).toBe(false);
+    expect(COMP.validate(s, 'hero', { t: 'role', role: 'pres', bid: 0 })).toBe(false);
+    expect(COMP.validate(s, 'hero', { t: 'role', role: null, bid: 1 })).toBe(false);
+    expect(COMP.validate(s, 'hero', { t: 'role', role: 'pres', bid: 1 })).toBe(true);
+    expect(COMP.validate(s, s.players[1], { t: 'role', role: null, bid: 0 })).toBe(false);
+  });
+
+  it('12か月。クビは3か月ごとに多くて1人、社長はいつも1人。お金と資産は負にも小数にもならない', () => {
+    for (let i = 0; i < 60; i++) {
+      let months = 0, before = 0;
+      const s = play(i, {}, (x) => {
+        months++;
+        const g = x.g!, fired = g.people.reduce((n, p) => n + p.hist.length, 0);
+        expect(g.people.filter((p) => p.role === 'pres').length).toBe(1);
+        expect(new Set(g.people.filter((p) => p.role).map((p) => p.role)).size).toBe(g.people.filter((p) => p.role).length);
+        expect(fired - before).toBeLessThanOrEqual(months % 3 === 0 ? 1 : 0); before = fired;
+        for (const p of g.people) { expect(p.gold).toBeGreaterThanOrEqual(0); expect(Number.isInteger(p.gold)).toBe(true); }
+        expect(g.co.cash).toBeGreaterThanOrEqual(0);
+      });
+      expect(months).toBe(12);
+      const gold = s.rk.map((w) => s.g!.people.find((p) => p.who === w)!.gold);
+      expect(gold).toEqual([...gold].sort((a, b) => b - a));
+      expect(COMP.ranking(s).length).toBe(8);
+    }
+  });
+
+  it('手持ちが同じ時は、渡された順（アセンブルの順位）で決まる', () => {
+    const s = mk(4); s.priority = [...s.players].reverse(); go(s, { t: 'role', role: null, bid: 0 });
+    for (let n = 0; n < 11; n++) go(s, { t: 'auto' });
+    const g = structuredClone(s.g!); g.k = 12; g.co.cash = 0; for (const p of g.people) { p.gold = 100; p.bag = 0; }
+    go(s, { t: 'step', at: 72, g, ui: {} });
+    const by = (r: (p: RL.CompPerson) => boolean) => s.rk.filter((w) => r(s.g!.people.find((p) => p.who === w)!));
+    for (const n of new Set(s.g!.people.map((p) => p.gold))) { const L = by((p) => p.gold === n); expect(L).toEqual(s.priority.filter((w) => L.includes(w))); }
+  });
+
+  it('同じ場面は、開き直しても同じ乱数。ちがう場面はちがう乱数', () => {
+    const s = mk(9); go(s, { t: 'role', role: null, bid: 0 });
+    const take = (at: number) => { compSeg(s, at); return [RL.rand(), RL.rand(), RL.rand()]; };
+    expect(take(7)).toEqual(take(7)); expect(take(7)).not.toEqual(take(8));
+  });
+
+  it('月の途中で開き直しても、途中の状態から最後まで進む。戻る手・作り替えた人は受けつけない', () => {
+    const s = mk(11); go(s, { t: 'role', role: null, bid: 0 });
+    const g = structuredClone(s.g!); RL.begin(g); compSeg(s, 1); RL.allWork(g); RL.work(g, g.people[0], 0.6);
+    go(s, { t: 'step', at: 2, g, ui: { seen: 1 } });
+    const back = JSON.parse(JSON.stringify(s)) as CompState;
+    expect(COMP.view(back, 'hero').ui).toEqual({ seen: 1 });
+    expect(COMP.validate(back, 'hero', { t: 'step', at: 2, g, ui: {} })).toBe(false);
+    const bad = structuredClone(g); bad.people[1].who = 'npc_xx' as CharId;
+    expect(COMP.validate(back, 'hero', { t: 'step', at: 3, g: bad, ui: {} })).toBe(false);
+    const nan = structuredClone(g); nan.people[1].gold = NaN;
+    expect(COMP.validate(back, 'hero', { t: 'step', at: 3, g: nan, ui: {} })).toBe(false);
+    for (let n = 0; n < 20 && !COMP.done(back); n++) go(back, { t: 'auto' });
+    expect(COMP.done(back)).toBe(true); expect(back.g!.k).toBe(12);
+    expect(COMP_SEGS.length * 12).toBe(back.at);
+  });
+
+  it('毎月セーブして開き直しても、開き直さない時とまったく同じ結果になる', () => {
+    for (let i = 0; i < 12; i++) {
+      const a = play(i); let b = mk(i); go(b, { t: 'role', role: null, bid: 0 });
+      while (!COMP.done(b)) { b = JSON.parse(JSON.stringify(b)) as CompState; go(b, { t: 'auto' }); }
+      expect(b.rk).toEqual(a.rk); expect(JSON.stringify(b.g)).toBe(JSON.stringify(a.g));
+    }
+  });
+
+  it('ほかの人には、会社の中の数字を渡さない（主人公・観戦・終わった後だけ）', () => {
+    const s = mk(3); go(s, { t: 'role', role: null, bid: 0 });
+    expect(COMP.view(s, s.players[1]).g).toBeNull();
+    expect(COMP.view(s, 'hero').g).toBeTruthy();
+    expect(COMP.view(s, s.players[1]).ui).toEqual({});
+  });
+
+  it('社長の犬：ユリウス・リチャード・ロザリー・レックスは希望しない。希望者がいない月は犬なし', () => {
+    const proud = ['yurius', 'rich'];
+    for (const k of proud) expect(RL.WHO[k].dog).toBeUndefined();
+    for (let i = 0; i < 40; i++) play(i, {}, (x) => { const d = x.g!.dogI; if (d != null) expect(RL.WHO[x.g!.people[d].id]?.dog !== undefined || x.g!.people[d].me).toBeTruthy(); });
+  });
+});
+
+describe('大会へのつなぎ', () => {
+  it('NPC だけの試合も、セーブに入る形で最後まで進み、メダルを1度だけ払う', () => {
+    for (let i = 1; i <= 6; i++) {
+      const s = newGame({ gender: 'm', name: 'A', seed: i, castMode: 'random' }), players = Object.keys(s.actors).filter((x) => x !== 'hero').slice(0, 8) as CharId[];
+      for (const p of players) s.actors[p].pieces = 4;
+      s.tiePriority = [...players];
+      const slot = newSlot(s, 'comp', players, 'main', mainOpts(s, 'comp')); runToEnd(s, slot);
+      const st = slot.state as CompState;
+      for (const p of players) expect(s.actors[p].pieces).toBe(4 - st.charges.filter((c) => c.who === p).reduce((n, c) => n + c.n, 0));
+      expect(st.charges.every((c) => c.paid)).toBe(true);
+    }
+  });
+
+  it('試合の感想の元になる事実は、本当に起きた事だけ', () => {
+    const seen = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      const s = newGame({ gender: 'm', name: 'A', seed: 900 + i, castMode: 'random' }), players = ['hero', ...Object.keys(s.actors).filter((x) => x !== 'hero').slice(0, 7)] as CharId[];
+      s.tiePriority = [...players];
+      const slot = newSlot(s, 'comp', players, 'main', mainOpts(s, 'comp')); runToEnd(s, slot); noteMatchFacts(s, slot);
+      const g = (slot.state as CompState).g!;
+      for (const w of players) {
+        const p = g.people.find((x) => x.who === w)!, keys = factsOf(s, 'main', s.day, w).map((f) => f.k); keys.forEach((k) => seen.add(k));
+        expect(keys.includes('fired')).toBe(!p.role);
+        expect(keys.includes('boss') || keys.includes('rise')).toBe(p.role === 'pres');
+        if (keys.includes('back')) expect(p.role && p.hist.length).toBeTruthy();
+      }
+    }
+    for (const k of ['fired', 'back', 'boss', 'down', 'rise', 'dog', 'hid']) expect([...seen], k).toContain(k);
+  });
+
+  it('難易度：まじめに働くだけの主人公は、やさしいほど下の3人に入りにくい', () => {
+    const low = (level: Difficulty) => {
+      let n = 0;
+      for (let i = 0; i < 240; i++) {
+        const R = Rng.derive(77, `comp${i}`); RL.useRng(() => R.next());
+        const g = RL.make(eight(i).map((who) => ({ who })), ['sales', ...RL.shuf(RL.ROLES.filter((r) => r !== 'sales'))], level);
+        while (g.k < 12) RL.auto(g, { a: 0.65, f: 7 });
+        if (RL.final(g).rk.findIndex((p) => p.me) >= 8 - COMP_CONF.fall) n++;
+      }
+      return n / 240;
+    };
+    const e = low('easy'), h = low('hard');
+    expect(e).toBeLessThan(h); expect(e).toBeGreaterThan(0.05); expect(h).toBeLessThan(0.5);
+  }, 60_000);
+});
+
+describe('台詞', () => {
+  const L = LINES as unknown as Record<string, Record<string, unknown>>;
+  it('出る人の全員に、型と、同じだけの台詞がある', () => {
+    for (const id of ALL_IDS) if (id !== 'hero') expect(RL.KEY_OF[id], NPCS[id]?.name ?? id).toBeTruthy();
+    const want = Object.keys(L.leon).sort();
+    for (const k of Object.keys(RL.WHO)) expect(Object.keys(L[k]).sort(), k).toEqual(want);
+  });
+  it('台詞に、使わない言葉・英語の切れ端・空の文が無い', () => {
+    const all: string[] = []; const walk = (x: unknown): void => { if (typeof x === 'string') all.push(x); else if (x && typeof x === 'object') Object.entries(x).forEach(([k, v]) => { if (k !== '_note' && !(k === '9dw' && v === '')) walk(v); }); };
+    walk(L); walk(NEWS);
+    expect(all.length).toBeGreaterThan(1500);
+    for (const s of all) { expect(s.trim(), s).not.toBe(''); expect(s, s).not.toMatch(/undefined|NaN|監獄|ピース|値踏み|昨夜/); }
+  });
+});

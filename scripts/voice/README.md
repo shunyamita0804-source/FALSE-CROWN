@@ -23,7 +23,7 @@ python3 scripts/voice/record_script.py check <出力フォルダ>   # 前に作�
 
 - 1/2 の台本は共有フォルダ `voice_0102_record/まとめ/`。**録る直前に check し、ずれがあれば build し直す。**
 - 台詞は直さない（字幕のデータが正）。録り直す音源・読み方・録らない物・優先順は `record_plan.json`、説明書の文は `record_readme.md`。
-- `dump_observer.mjs`：競技の説明（`ui/voiceguides.ts`）の字幕を取り出す。日程（`data/lineup.json`）に新しい競技が入ると、その説明も自動で台本に入る。替わる予定の DAY5（fh）は `skipGuides` で外してある。
+- `dump_observer.mjs`：競技の説明（`ui/voiceguides.ts`）の字幕を取り出す。日程（`data/lineup.json`）に新しい競技が入ると、その説明も自動で台本に入る。本編から外した DAY5 のフォールス・ハンド（fh）は `skipGuides` で外してある。
 - 新しい場面のファイルを足して声を付ける時は、`record_script.py` の集め方にも足す（フルボイスの範囲は `src/audio/voiceScope.ts`）。
 
 ## 声の点検と、文の切れ目の秒

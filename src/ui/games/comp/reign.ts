@@ -5,7 +5,8 @@ import { $, FX, LINES, U, WD, depName } from './ctx';
 /** 社長が代わった時の紹介と、毎月の「この社長らしい出来事」の見せ方。効き目は reign.js で付けてある */
 export function initReign(): void {
   const { se } = U,
-    nm = (p: any) => (p.i ? p.name : tt('comp.reign.1'));
+    nm = (p: any) => (p.i ? p.name : tt('comp.reign.1')),
+    who = (id: string) => nm(U.g.people.find((p: any) => p.id === id));
   const pic = (p: any, ex: any, t: any, ms = 3400) => U.big(`<div class="rep"><img src="${U.pic(p, ex)}" alt=""><div>${t}</div></div>`, ms);
   // 代表取締役の紹介：会社の名前と、大きな笑顔だけ
   const card = (RC: any) =>
@@ -40,12 +41,12 @@ export function initReign(): void {
       await U.say(p, x.i ? tt('comp.reign.25', { v: LINES[x.id]['8bh'] }) : RL.pick(MEM), 'smirk');
       if (x.i) await U.say(x, tt('comp.reign.26'), 'pale');
       await pic(p, 'smirk', `${tt('comp.reign.27')}<small>${tt('comp.reign.28', { name: nm(x) })}</small>`);
-      U.log(tt('comp.reign.29', { name: nm(x) }), tt('comp.reign.logk'));
+      U.log(tt('comp.reign.29', { who: who('watt'), name: nm(x) }), tt('comp.reign.logk'));
     },
     flinch: async (g: any, p: any, v: any) => {
       const x = g.people[v.x];
       await U.say(p, tt('comp.reign.30', { name: x.name }), 'smirk');
-      await U.say(x, x.id === 'rich' ? tt('comp.reign.31') : x.id === 'rosa' ? tt('comp.reign.32') : x.id === 'danny' ? tt('comp.reign.33') : LINES[x.id]['8hi'], 'wary');
+      await U.say(x, x.id === 'rich' ? tt('comp.reign.31') : x.id === 'rosa' ? tt('comp.reign.32') : x.id === 'danny' ? tt('comp.reign.33', { who: who('watt') }) : LINES[x.id]['8hi'], 'wary');
       await U.say(p, tt('comp.reign.34'), 'pale');
       await pic(p, 'pale', `${tt('comp.reign.35')}<small>${tt('comp.reign.36', { name: x.name })}</small>`, 2800);
     },
@@ -72,11 +73,11 @@ export function initReign(): void {
       await U.say(p, tt('comp.reign.45'), 'sad');
       se('coin2');
       await pic(p, 'pale', `${tt('comp.reign.46', { n: v.n })}<small>${tt('comp.reign.47')}</small>`, 3000);
-      U.log(tt('comp.reign.48', { n: v.n }), tt('comp.reign.logk'));
+      U.log(tt('comp.reign.48', { who: who('coco'), n: v.n }), tt('comp.reign.logk'));
     },
     co1: async (g: any, p: any) => {
       WD.show = false;
-      await U.big(`<small>${tt('comp.reign.49')}</small>${tt('comp.reign.50')}`, 3600);
+      await U.big(`<small>${tt('comp.reign.49')}</small>${tt('comp.reign.50', { who: who('coco') })}`, 3600);
       await U.say(p, tt('comp.reign.51'), 'smile');
       await U.say(p, tt('comp.reign.52'), 'smirk');
       await card2(g);
@@ -86,17 +87,17 @@ export function initReign(): void {
       const x = RL.pick(RL.on(g).filter((z: any) => z.i && z !== p));
       await U.say(x, tt('comp.reign.53'), 'smile');
       await U.say(p, tt('comp.reign.54'), 'smirk');
-      await U.say(x, tt('comp.reign.55'), 'pale');
-      await pic(p, 'smirk', `${tt('comp.reign.56')}<small>${tt('comp.reign.57')}</small>`, 3800);
+      await U.say(x, tt('comp.reign.55', { who: who('coco') }), 'pale');
+      await pic(p, 'smirk', `${tt('comp.reign.56')}<small>${tt('comp.reign.57', { who: who('coco') })}</small>`, 3800);
       await card2(g);
-      U.log(tt('comp.reign.58'), tt('comp.reign.logk'));
+      U.log(tt('comp.reign.58', { who: who('coco') }), tt('comp.reign.logk'));
     },
     colevy: async (_g: any, p: any, v: any) => {
       await U.say(p, tt('comp.reign.59'), 'smile');
       await U.say(p, tt('comp.reign.60'), 'smirk');
       se('coin2');
-      await pic(p, 'smirk', `<small>${tt('comp.reign.61', { n: v.n })}</small>${tt('comp.reign.62', { t: v.t })}<small>${tt('comp.reign.63')}</small>`);
-      U.log(tt('comp.reign.64', { n: v.n }), tt('comp.reign.logk'));
+      await pic(p, 'smirk', `<small>${tt('comp.reign.61', { n: v.n })}</small>${tt('comp.reign.62', { who: who('coco'), t: v.t })}<small>${tt('comp.reign.63')}</small>`);
+      U.log(tt('comp.reign.64', { who: who('coco'), n: v.n }), tt('comp.reign.logk'));
     },
     mood: async (g: any, p: any, v: any) => {
       const o = g.people[v.o],
@@ -142,7 +143,7 @@ export function initReign(): void {
       await U.say(p, tt('comp.reign.91'), 'smile');
       se('coin');
       await pic(p, 'smile', `${tt('comp.reign.92', { v: nm(L[0]), v2: nm(L[1]), n: v.n })}<small>${tt('comp.reign.93')}</small>`);
-      U.log(tt('comp.reign.94'), tt('comp.reign.logk'));
+      U.log(tt('comp.reign.94', { who: who('emily') }), tt('comp.reign.logk'));
     },
     taste: async (g: any, p: any, v: any) => {
       const x = g.people[v.x];
@@ -156,7 +157,7 @@ export function initReign(): void {
         x = g.people[v.x];
       await U.say(p, to('study1', a, 'a'), 'smile');
       await U.say(p, to('study2', x), 'normal');
-      await pic(p, 'think', `${tt('comp.reign.study3')}<small>${tt('comp.reign.up2', { a: nm(a), x: nm(x) })}</small>`);
+      await pic(p, 'think', `${tt('comp.reign.study3', { who: who('chloe') })}<small>${tt('comp.reign.up2', { a: nm(a), x: nm(x) })}</small>`);
       U.log(tt('comp.reign.study.log', { a: nm(a), x: nm(x) }), tt('comp.reign.logk'));
     },
     bet: async (_g: any, p: any, v: any) => {

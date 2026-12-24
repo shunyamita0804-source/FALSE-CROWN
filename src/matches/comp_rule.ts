@@ -67,6 +67,7 @@ export interface CompG {
   gr: Record<number, CompGrade> | null; dogI: number | null; plead: Partial<Record<CompDep, number>>; tip: number;
   rp: number | null; rv: CompReign | null; spared: number[]; split?: number; thank?: number; spill?: number; sus?: number; myCut?: number;
   /** 早送りで使う、主人公の代わりの動き方 */ h?: CompAuto;
+  /** クビの後、会社の前で頭を下げた分（呼び戻されやすさ） */ beg?: number;
 }
 /** 自動で進める時の、主人公の代わりの動き方 */
 export interface CompAuto { a?: number; f?: number; take?: number; plot?: number; wise?: number; coup?: boolean; inv?: number; scat?: number; hunt?: number; just?: number; speak?: number; dog?: boolean; bud?: number; court?: number; quit?: number }
@@ -478,7 +479,7 @@ export function autoBoard(g: CompG, h: CompAuto = {}, beg = 0): void {
   if (g.k < 11) rehire(g, beg); keep(g);
 }
 /** 仕事の後から月の終わりまでを、画面なしで済ませる */
-export function autoEnd(g: CompG, h: CompAuto = {}, beg = 0): void { g.h = h; favour(g, h.f ?? 0); audit(g); pay(g); g.h = undefined; if (isQ(g)) { if (canBud(g)) giveBud(g, bestDep(g)); autoBoard(g, h, beg); } }
+export function autoEnd(g: CompG, h: CompAuto = {}, beg = g.beg ?? 0): void { g.h = h; favour(g, h.f ?? 0); audit(g); pay(g); g.h = undefined; if (isQ(g)) { if (canBud(g)) giveBud(g, bestDep(g)); autoBoard(g, h, beg); } }
 /** 1か月を、画面なしで進める。h＝主人公の代わりの動き方 */
 export function auto(g: CompG, h: CompAuto = {}): void {
   const me = hero(g); begin(g); const p = pres(g), s = sen(g);
