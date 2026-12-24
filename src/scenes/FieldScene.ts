@@ -469,6 +469,52 @@ export class FieldScene extends Phaser.Scene {
     this.load.once(Phaser.Loader.Events.COMPLETE, () => st.set(folder, this.textures.exists(`char:${folder}`) || this.textures.exists(`stand:${folder}`) ? 'ready' : 'failed'));
     this.load.start();
   }
+  /**
+   * 参加者の昼の服の絵は、この大会に出ていて生き残っている人の分だけ読む（2026-12-24 本人の依頼「できることを進めて」のメモリの点検）。
+   * 前は起動の時に候補の全員（22 人と主人公の男女）を読んで最後まで持ち、出ない人の分で 90MB ほど GPU のメモリを使っていた。
+   * 大会が始まった時（館内が映る前）に読み始め、出なくなった人の分は手放す
+   */
+  private castSheets = new Map<string, 'loading' | 'ready' | 'failed'>();
+  private castKey = '';
+  private syncCastSheets(): void {
+    const s = G.state!;
+    const base = `hero_${s.hero.gender}`;
+    const job = charFolder('hero', s.hero.gender);
+    // 職業別の主人公の絵が使えるようになるまでは、元の主人公の絵で描く（folderOf）
+    const keepBase = job === base || this.heroSheets.get(job) !== 'ready';
+    const cast = ALL_IDS.filter((id) => id !== 'hero' && s.actors[id]?.alive).map((id) => charFolder(id, s.hero.gender));
+    const key = `${job}:${keepBase}:${cast.join()}`;
+    if (key === this.castKey) return;
+    this.castKey = key;
+    const want = new Set(keepBase ? [...cast, base] : cast);
+    for (const f of want) if (!this.castSheets.has(f)) this.loadCast(f);
+    const used = new Set<string>();
+    for (const v of this.actors.values()) { used.add(v.sprite.texture.key); if (v.over) used.add(v.over.texture.key); }
+    for (const [map, keep] of [[this.castSheets, want], [this.heroSheets, new Set([job])]] as const) {
+      for (const [f, st] of [...map]) {
+        if (keep.has(f)) continue;
+        const keys = Object.values(SHEET_KEY).map((k) => `${k}:${f}`);
+        // 読んでいる途中・まだ絵に使っている物は、次のコマでやり直す
+        if (st === 'loading' || keys.some((k) => used.has(k))) { this.castKey = ''; continue; }
+        for (const k of keys) if (this.textures.exists(k)) this.textures.remove(k);
+        map.delete(f);
+      }
+    }
+  }
+  private loadCast(folder: string): void {
+    // 確認用の素材（dev/review.ts）は起動の時に読み終えている
+    if (this.textures.exists(`char:${folder}`)) this.castSheets.set(folder, 'ready');
+    else this.loadSheets(folder, this.castSheets);
+  }
+  /** その人の絵を読み終えているか（まだなら読み始める）。読む前に描くと、仮の絵がその後も残ってしまう */
+  private sheetsReady(id: CharId): boolean {
+    const g = G.state!.hero.gender;
+    const f = id === 'hero' ? `hero_${g}` : charFolder(id, g);
+    if (id === 'hero' && this.heroSheets.get(charFolder('hero', g)) === 'ready') return true;
+    if (!this.castSheets.has(f)) this.loadCast(f);
+    return this.castSheets.get(f) !== 'loading';
+  }
+
   private folderOf(id: CharId): string {
     const s = G.state!;
     const folder = charFolder(id, s.hero.gender);
@@ -509,7 +555,12 @@ export class FieldScene extends Phaser.Scene {
   private nightPreloaded = '';
   private preloadNightSheets(): void {
     const s = G.state;
-    if (!s || (s.phase !== 'night' && s.phase !== 'curfew')) return;
+    if (!s) return;
+    if (s.phase !== 'night' && s.phase !== 'curfew') {
+      // 部屋着を着るのは夜と消灯後だけ（core/nightCircle.ts）。前は次の夜まで持ち続け、昼の間も 1 晩分（60MB ほど）を使っていた
+      if (this.nightSheets.size && this.time.now - this.nightEvictAt > 1000) { this.nightPreloaded = ''; this.evictNightSheets(new Set()); }
+      return;
+    }
     const key = `${s.day}`;
     if (this.nightPreloaded === key) {
       // 前の夜の絵をまだ着ている人がいて手放せなかった分は、1 秒おきにやり直す
@@ -716,7 +767,9 @@ export class FieldScene extends Phaser.Scene {
    */
   private evictRooms(): void {
     const keep = new Set<string>();
-    for (const r of new Set([this.roomId, ...this.recentRooms, ...this.prefetched])) for (const k of this.roomKeys(r)) keep.add(k);
+    // アークの会場は、大会で一番重い場面（扉・壁・灯りの絵を足して 100MB を超える）。ここにいる間は、すぐ前にいた部屋だけ残す
+    const others = this.roomId === 'ark_exploration' ? this.recentRooms.slice(0, 2) : [...this.recentRooms, ...this.prefetched];
+    for (const r of new Set([this.roomId, ...others])) for (const k of this.roomKeys(r)) keep.add(k);
     for (const k of [...this.roomLoaded]) {
       if (keep.has(k) || this.loading.has(k)) continue;
       if (this.textures.exists(k)) this.textures.remove(k);
@@ -1849,7 +1902,13 @@ export class FieldScene extends Phaser.Scene {
    */
   viewReady(): boolean {
     const room = ROOMS[this.roomId];
-    return !!room && this.roomId === shownRoom() && !this.blank && this.pendingRoom !== room.id && this.heroReady();
+    return !!room && this.roomId === shownRoom() && !this.blank && this.pendingRoom !== room.id && this.heroReady() && this.peopleReady();
+  }
+
+  /** 映している部屋にいる人の絵を読み終えたか */
+  private peopleReady(): boolean {
+    const s = G.state;
+    return !s || actorsIn(s, this.roomId).every((a) => this.sheetsReady(a.id));
   }
 
   /** 主人公の職業別の絵を読み終えたか（読めなかった時も、待つのをやめる） */
@@ -2126,6 +2185,7 @@ export class FieldScene extends Phaser.Scene {
       here.add(a.id);
       let v = this.actors.get(a.id);
       if (!v) {
+        if (!this.sheetsReady(a.id)) continue;
         v = this.makeActor(a);
         this.actors.set(a.id, v);
       }
@@ -2922,6 +2982,8 @@ export class FieldScene extends Phaser.Scene {
   update(_time: number, delta: number): void {
     Input.update();
     const s = G.state;
+    // 物語や説明の画面が出ている間に、これから出る人の絵を読んでおく
+    if (s) this.syncCastSheets();
     if (!s || !G.fieldVisible) {
       if (this.roomId) { this.clearRoom(); this.roomId = ''; }
       this.blank = false;
