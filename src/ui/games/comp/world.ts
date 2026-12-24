@@ -128,6 +128,7 @@ export function initWorld(): void {
       ext: [[560, 190, 720, 300]],
       lab: [[640, 40, tt('comp.world.1')]],
     },
+    out: { n: '', p: [], d: [], ext: [], lab: [] },
     recep: { n: tt('comp.world.11'), p: [], d: [], ext: [[570, 580, 710, 690]], lab: [] },
   });
   const BND: any = { l: 70, r: 1210, t: 218, b: 596 },
@@ -529,6 +530,47 @@ export function initWorld(): void {
   WD.buzz = () => AU.tone(170, 120, 0.22, 0.2, 'square');
 
   // ---- 描く ----
+  /** 札に載せた文字。絵の上へ字だけを置かない。♥ は絵として描く */
+  WD.tag = (t: string, x: number, y: number, s = 22, c = '#ffe9a8', z = 1) => {
+    const f = (n: number) => `700 ${n}px "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP",sans-serif`,
+      hearts = /^♥+$/.test(t);
+    cx.save();
+    cx.translate(x, y);
+    cx.scale(z, z);
+    cx.font = f(s);
+    const w = hearts ? t.length * s * 1.12 + 26 : cx.measureText(t).width + s * 1.5,
+      h = s * 1.75,
+      gd = cx.createLinearGradient(0, -h / 2, 0, h / 2);
+    gd.addColorStop(0, '#1a2446');
+    gd.addColorStop(1, '#0a1026');
+    cx.shadowColor = '#000a';
+    cx.shadowBlur = 8;
+    WD.box(-w / 2, -h / 2, w, h, 7, gd, '#c69c4c', 2.5);
+    cx.shadowBlur = 0;
+    WD.box(-w / 2 + 5, -h / 2 + 5, w - 10, h - 10, 4, null, '#c69c4c66', 1);
+    if (hearts)
+      for (let i = 0; i < t.length; i++) {
+        const q = s * 0.46,
+          hx = (i - (t.length - 1) / 2) * s * 1.12,
+          rg = cx.createRadialGradient(hx - q * 0.4, -q * 0.5, 1, hx, 0, q * 1.5);
+        rg.addColorStop(0, '#ffd0dc');
+        rg.addColorStop(0.35, '#ff6f92');
+        rg.addColorStop(1, '#a81c44');
+        cx.beginPath();
+        cx.moveTo(hx, q);
+        cx.bezierCurveTo(hx - q * 2.1, -q * 0.3, hx - q * 0.9, -q * 1.6, hx, -q * 0.45);
+        cx.bezierCurveTo(hx + q * 0.9, -q * 1.6, hx + q * 2.1, -q * 0.3, hx, q);
+        cx.fillStyle = rg;
+        cx.fill();
+      }
+    else {
+      cx.textAlign = 'center';
+      cx.textBaseline = 'middle';
+      cx.fillStyle = c;
+      cx.fillText(t, 0, 1);
+    }
+    cx.restore();
+  };
   const txt = (WD.txt = (t: any, x: any, y: any, s: any, c = '#fff', o = '#1a0d08', w = 5, al = 'center') => {
     cx.font = `700 ${s}px "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP",sans-serif`;
     cx.textAlign = al;
@@ -636,7 +678,7 @@ export function initWorld(): void {
   };
   /** 台詞の枠が出ている間は、下が隠れる分だけ人を上へ寄せる */
   const cam = (dt: number) => {
-    const h = WD.hero,
+    const h = WD.eye ?? WD.hero,
       hh = V.h - BAR;
     K = Math.max(V.w / 1280, hh / 720);
     const talk = !$('#dlg').hidden || ($('#cmd').className === 'tk9' && !$('#cmd').hidden),
@@ -656,6 +698,7 @@ export function initWorld(): void {
   /** 部屋の中の場所を、台紙の座標（844×390）へ直す */
   WD.at = (x: number, y: number) => ({ x: OX + x * K, y: OY + y * K });
   const coin = img('coin');
+  let dodge = 0;
   function draw() {
     cx.setTransform(dpr, 0, 0, dpr, -V.l * dpr, -V.t * dpr);
     cx.fillStyle = '#0a0d18';
@@ -671,14 +714,22 @@ export function initWorld(): void {
     const r = WD.room,
       rm = RM[r],
       bg = img('m_' + r);
-    if (bg.complete && bg.width) cx.drawImage(bg, 0, 0);
+    if (bg.complete && bg.width) {
+      // 会社の外（r_out）だけ横長の絵なので、部屋の高さに合わせて右を見せる
+      const w = (bg.width / bg.height) * 720;
+      if (r === 'out') cx.drawImage(bg, 1280 - w, 0, w, 720);
+      else cx.drawImage(bg, 0, 0);
+    }
     WD.under && WD.under(cx);
     const top = (V.t + BAR - OY) / K,
       low = (V.t + V.h - OY) / K,
       /** 扉の名札と矢印は、画面の外へ出たら端に寄せる */
       edge = (y: number, a = 30, b = 30) => Math.max(top + a, Math.min(low - b, y));
+    // 上の帯の下に「＋11」が出ている間は、右上の名札を下へよける
+    dodge += (($('#top').classList.contains('fly8') ? 1 : 0) - dodge) * 0.16;
     const plate = ([x, y0, t]: any) => {
-        const y = y0 < 80 || y0 > 600 ? edge(y0) : y0;
+        const y1 = y0 < 80 || y0 > 600 ? edge(y0) : y0,
+          y = dodge > 0.01 && x > 850 && y1 > top - 20 ? Math.max(y1, top + 30 + (42 / K) * dodge) : y1;
         cx.font = '700 23px "Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif';
         const w = cx.measureText(t).width + 24;
         WD.box(x - w / 2, y - 17, w, 34, 7, '#170d0ae0', '#d8b25a', 2);
@@ -741,7 +792,7 @@ export function initWorld(): void {
       const k = 1 - p.a / p.L,
         z = k < 0.12 ? 0.6 + (k / 0.12) * 0.6 : 1.2 - Math.min(0.2, (k - 0.12) * 1.4);
       cx.globalAlpha = Math.min(1, p.a * 3);
-      txt(p.t, p.x, p.y - k * 46, p.s * z, p.c, '#1a0d08', 7);
+      WD.tag(p.t, p.x, p.y - k * 46, p.s * 0.8, p.c, z);
       cx.globalAlpha = 1;
     }
     if (fade > 0) {
@@ -855,6 +906,11 @@ export function initWorld(): void {
     h.path = null;
     h.hold = null;
     h.stun = 0;
+    fade = 1;
+  };
+  /** 主人公を動かさずに、見る部屋だけを替える */
+  WD.cut = (room: any) => {
+    WD.room = room;
     fade = 1;
   };
   WD.clear = () => {

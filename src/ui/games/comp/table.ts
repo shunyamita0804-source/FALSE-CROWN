@@ -117,9 +117,9 @@ export function initTable(): void {
   TB.cut = async (p: any, t: any, ex: any, ms = 1200, c = '', foe: any = null) => {
     $('#cut').innerHTML = `<div class="ct ${c}"><img src="${U.pic(p, ex)}" alt=""><b>${t}</b>${foe ? `<img class="fo9" src="${U.pic(foe, 'wary')}" alt="">` : ''}</div>`;
     await U.sleep(ms);
-    $('#cut').innerHTML = '';
+    if ($('#cut')) $('#cut').innerHTML = '';
   };
-  TB.act = (v: any, ic: any, t: any, s = '', dis = 0) => `<button class="ac" data-v="${v}" ${dis ? 'disabled' : ''}><i>${ic}</i>${t}<small>${s}</small></button>`;
+  TB.act = (v: any, ic: any, t: any, s = '', dis = 0) => `<button class="ac" data-v="${v}" ${dis ? 'disabled' : ''}><i>${U.ic(ic)}</i>${t}<small>${s}</small></button>`;
   TB.ask = (t: any, b: any, p: any) => {
     TB.lit(p || null);
     return choose(TB.mp(`<p class="say q">${t}</p><div class="ch">${b}</div>`), '');

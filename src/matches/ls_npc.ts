@@ -400,6 +400,8 @@ function answerMove(v: LsView, ctx: AiCtx): LsMove {
   if (!from) return { t: 'pulse' };
   const P2 = ctx.personality;
   const hidden = bagSum(stashOf(v, me)) > 0;
+  // もう1人に見せた後は断らない（中身はもう全員が知っている。2026-12-24）
+  if (v.events.some((e) => e.stage === v.stage && e.kind === 'shown' && e.who === me.id)) return { t: 'answer', from, yes: true };
   if (ctx.honestTo?.includes(from) || ctx.trueAllies?.includes(from)) return { t: 'answer', from, yes: true };
   if (hidden) return { t: 'answer', from, yes: ctx.rng.chance(c01(P2.honesty / 100 * 0.5)) };
   return { t: 'answer', from, yes: !ctx.rng.chance(c01((P2.pride - 70) / 100)) };

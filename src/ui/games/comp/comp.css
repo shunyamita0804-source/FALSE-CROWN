@@ -238,7 +238,7 @@
 .comp-root #cp_rnk.bs9{display:flex;padding-right:10px}.comp-root #cp_rnk.bs9 b{font:700 13px/1 sans-serif;color:#9adfae}.comp-root #cp_rnk.bs9[data-z="1"] b{color:#fff}.comp-root #cp_rnk.bs9[data-z="2"] b{color:#ffce7a}.comp-root #cp_rnk.bs9[data-z="3"] b{color:#ff9aa5}
 .comp-root #cp_mb{display:flex;align-items:center;gap:5px;height:26px;padding:0 8px;border-radius:5px;background:#4a1020;border:1px solid #ff9a8a;font-size:12px}.comp-root #cp_mb b{font:700 16px/1 var(--serif);color:#ffe27a}.comp-root #cp_mb small{font-size:11px;color:#ffd0c8}.comp-root #cp_mb.bp9 b{animation:cp_ub .25s}
 .comp-root #cp_top em{position:absolute;right:0;top:calc(100% + 7px);z-index:2;padding:2px 9px;border-radius:7px;background:#080d1ef5;font:800 21px/1.2 var(--serif)!important;animation:cp_em9 2s both}.comp-root #cp_rnk em{right:auto;left:50%}@keyframes cp_em9{0%{transform:translateY(-10px) scale(.6);opacity:0}15%{transform:scale(1.15);opacity:1}25%,85%{transform:none;opacity:1}100%{opacity:0}}
-.comp-root #cp_top.fly8{z-index:16}
+.comp-root #cp_st:not(:has(#cp_big:not([hidden]))) #cp_top.fly8{z-index:16}
 .comp-root .cn9{position:absolute;z-index:17;width:26px;height:26px;margin:-13px 0 0 -13px;background:var(--cp-coin) center/100%;pointer-events:none}
 .comp-root .pm9{position:absolute;z-index:17;font:800 38px/1 var(--serif);white-space:nowrap;pointer-events:none;text-shadow:0 0 5px #000,0 2px 4px #000,0 0 2px #000}.comp-root .pm9 small{display:block;font:700 14px/1.2 sans-serif;color:#fff;text-align:center}.comp-root .up9g{color:#ffe27a}.comp-root .dn9g{color:#ff8a94}
 /* 給料：封筒の中の紙 */

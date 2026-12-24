@@ -8,10 +8,9 @@ import { Sound } from '../../audio/audio';
 import { buildCtx } from '../../core/runner';
 import { Rng } from '../../core/rng';
 import type { CharId } from '../../data/characters';
-import PORTRAITS from '../../data/portraits.json';
 import { t } from '../../i18n/i18n';
 import { TB, tbBeliefs, type TbLine, type TbOpening, type TbResult, type TbRole, type TbState, type TbView } from '../../matches/tb';
-import { tbAfterNote, tbKeyExpr, tbKeyFace, tbKeyLong, tbKeyNote, tbOpenlySuspect } from '../../matches/tb_key';
+import { tbAfterNote, tbHeldNote, tbKeyExpr, tbKeyFace, tbKeyLong, tbKeyNote, tbOpenlySuspect } from '../../matches/tb_key';
 import { face, portraitUrl } from '../art';
 import { h, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
@@ -31,20 +30,10 @@ const NOTE_AFTER = 380;
 const kindImg = (name: string, cls = '') => h('img', { src: `${import.meta.env.BASE_URL}assets/ui/tb/${name}.webp`, class: `tb-art ${cls}`, alt: '', draggable: false });
 const roleName = (r: TbRole) => t(`tb.role.${r}`);
 
-type Box = { x: number; y: number; size: number };
-function faceBox(ui: MatchUi, who: CharId): Box {
-  const id = who === 'hero' ? `hero_${ui.state.hero.gender}` : who;
-  return (PORTRAITS.characters as Record<string, { face?: Box }>)[id]?.face ?? { x: 390, y: 410, size: 500 };
-}
-/** 立ち絵の顔のあたりだけを、枠の高さいっぱいに切り出す（絵の左右の切れ目は枠の側でぼかす） */
+/** 立ち絵を、頭の上から胸元まで枠に入れて出す。大きさと位置は css（.tb-cut）。立ち絵は全員 768×1024 で頭の高さがそろっているので、人ごとの値は要らない */
 function closeUp(ui: MatchUi, who: CharId, expr: string, cls: string): HTMLElement {
-  const b = faceBox(ui, who);
   const el = h('div', { class: `tb-cut ${cls}`, role: 'img', 'aria-label': ui.name(who) });
   el.style.backgroundImage = `url("${portraitUrl(who, expr)}")`;
-  // 顔の箱（size）が枠の高さの 1.12 倍になる大きさ。--ch は枠の高さ（css）
-  el.style.backgroundSize = `calc(var(--ch) * ${((768 / b.size) * 1.12).toFixed(3)}) auto`;
-  const k = 1.12 / b.size;
-  el.style.backgroundPosition = `calc(50% + var(--ch) * ${((384 - b.x) * k).toFixed(3)}) calc(var(--ch) * ${(0.5 - b.y * k).toFixed(3)})`;
   return el;
 }
 const preload = (who: CharId, ...exprs: string[]) => exprs.forEach((e) => { new Image().src = portraitUrl(who, e); });
@@ -113,7 +102,7 @@ export function tbRevealBeats(before: TbView, r: TbResult, ui: MatchUi): Beat[] 
   const s = ui.slot.state as TbState, me = before.me;
   const sabs = before.players.filter((p) => r.roles[p] === 'saboteur');
   const seats = seatViews(ui, new Rng({ s: 1 }));
-  const after = tbAfterNote(seats.map((x) => ({ id: x.id, suspicion: tbBeliefs(x.view, x.ctx) })), sabs);
+  const after = tbHeldNote(s, r) ?? tbAfterNote(seats.map((x) => ({ id: x.id, suspicion: tbBeliefs(x.view, x.ctx) })), sabs);
   const won = me ? r.roles[me] === r.winner : true;
   const beats: Beat[] = [{
     ms: 1700, cls: `tb-rv-win ${r.winner}`, se: [[0, won ? 'fhxWin' : 'fhxLose']],
@@ -139,7 +128,7 @@ export function tbRevealBeats(before: TbView, r: TbResult, ui: MatchUi): Beat[] 
   if (after) {
     const line: TbLine = { id: s.lines.length, game: r.game, round: before.round, who: after.who, type: 'key', to: after.to, note: after.kind };
     s.lines.push(line);
-    const expr = after.kind === 'knew' ? (r.winner === 'explorer' ? 'smirk' : 'wary') : 'surprise';
+    const expr = after.kind === 'held' ? tbKeyExpr(after.who, r.winner === 'saboteur' ? 'smirk' : 'blank') : after.kind === 'knew' ? (r.winner === 'explorer' ? 'smirk' : 'wary') : 'surprise';
     preload(after.who, expr);
     beats.push({
       ms: 2100, cls: 'tb-rv-after', se: [[120, 'tbxSpeak']],

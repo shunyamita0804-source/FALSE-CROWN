@@ -82,4 +82,4 @@
 - `scripts/check-day8.cjs`：DAY8 を朝から消灯まで。
 - 絵の依頼・声の台本・仮の決めの一覧は共有フォルダ night_1223（karigime/E_park.md・E_park_絵の依頼.md、voice_add/E_park.tsv）。
 
-- NPC の決め方の直し（2026-12-25 v0.255.6）：お金の割り振り・翌日の予報・首位への話。前と後の数字は docs/npc_smart_1225.md。
+- NPC の決め方の直し（2026-12-25 v0.255.9）：お金の割り振り・翌日の予報・首位への話。前と後の数字は docs/npc_smart_1225.md。

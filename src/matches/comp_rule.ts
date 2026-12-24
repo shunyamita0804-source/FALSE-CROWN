@@ -246,7 +246,8 @@ export function market(tr: number) {
 /** 1か月に手を出せる大きさ。役職が高いほど大きい */
 export const honey = (g: CompG, x: CompPerson) => ri(P.hon[cls(x)] * sea(g));
 export function take(g: CompG, x: CompPerson, n0: number): number { const n = Math.max(0, ri(n0)); if (!n) return 0; x.bag += n; x.got = (x.got ?? 0) + n; g.leak += n; x.rot = cl(x.rot + 0.05 + n / 600, 0, 1); x.lux += n; if (x.role === 'pres') g.W += (11 * n) / honey(g, x); return n; }
-export function npcTake(g: CompG, x: CompPerson): number { const c = cls(x), push = { staff: -0.3, head: 0.02, sen: 0.1, pres: 0.3 }[c], f = cl((0.62 - x.honest) * 0.7 + x.greed * 0.45 + push + (c === 'pres' ? type(g).take : type(g).loose) + x.rot * 0.35 + gs(0, 0.16), 0, 1); return f < 0.15 ? 0 : take(g, x, honey(g, x) * f); }
+/** ばれた人は、次の役員会議まで手を引く。読みの鋭い人ほど慎重で、欲が強く読みの浅い人は懲りない */
+export function npcTake(g: CompG, x: CompPerson): number { const c = cls(x), push = { staff: -0.3, head: 0.02, sen: 0.1, pres: 0.3 }[c], f = cl((0.62 - x.honest) * 0.7 + x.greed * 0.45 + push + (c === 'pres' ? type(g).take : type(g).loose) + x.rot * 0.35 + gs(0, 0.16), 0, 1) * (x.caught ? 1 - cl(x.read * 1.25 - x.greed * 0.35, 0, 1) : 1); return f < 0.15 ? 0 : take(g, x, honey(g, x) * f); }
 /** 社長のばらまき：会社のお金で、社員の機嫌を取る */
 export function scatter(g: CompG, n0: number): number { const n = Math.max(0, Math.min(ri(n0), ri(g.co.cash * 0.3))); g.leak += n; g.scat += n; faith(g, n * 0.26); return n; }
 export const npcScatter = (g: CompG) => { const p = pres(g); return g.S < 52 + p.sch * 10 && chance(0.8) ? scatter(g, (14 + rnd() * 18 + (55 - g.S) * 0.4) * type(g).scat) : 0; };
