@@ -163,7 +163,7 @@ export function holdOrder(s: GameState): CharId[] {
 }
 
 /** 優先順位を競技の中で使う競技（同点を競技の順位の中で分ける）。結果の画面の注記は innerSplits で拾う */
-export const PRIO_INSIDE = ['cg', 'hs', 'ob', 'ct', 'cin', 'quest', 'ark', 'fh', 'cc', 'cq', 'ls', 'tb', 'cbank', 'wp', 'park', 'pk', 'fort'];
+export const PRIO_INSIDE = ['cg', 'hs', 'ob', 'ct', 'cin', 'quest', 'ark', 'fh', 'cc', 'cq', 'ls', 'tb', 'cbank', 'comp', 'wp', 'park', 'pk', 'fort'];
 
 /** その日のクラウン・マッチの始めに渡す設定（クラウン・ゲートには同点時の優先順位を渡す） */
 /**
@@ -212,6 +212,8 @@ export function mainOpts(s: GameState, matchId: string): Record<string, unknown>
   if (matchId === 'tb' || matchId === 'wp' || matchId === 'pk') return { priority: [...(s.tiePriority ?? [])], bank: Object.fromEntries(aliveIds(s).map(id => [id, s.actors[id].pieces])) };
   if (matchId === 'park') return parkOpts(s);
   if (matchId === 'cbank') return cbankOpts(s);
+  // クラウン・カンパニー：同点の優先順位・受付で払えるメダル・館での仲
+  if (matchId === 'comp') return { ...cbankOpts(s), level: s.difficulty };
   if (matchId === 'ct' || matchId === 'fh' || matchId === 'cc' || matchId === 'cq' || matchId === 'ls' || matchId === 'fort') return { priority: [...(s.tiePriority ?? [])] };
   // 決勝：開発者メニューで 1 競技だけ試す時の印（ふだんは無い）
   if (matchId === 'fin') return s.flags.finOnly ? { only: s.flags.finOnly } : undefined;

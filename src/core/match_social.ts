@@ -302,3 +302,21 @@ export function applyPkSocial(g: GameState, s: import('../matches/pk').PkState):
     }
   }
 }
+
+/**
+ * クラウン・カンパニー（docs/comp.md）：1年の会社で、仲が大きく動いた相手だけ、館の関係にも少し残す。
+ * 会社の中の好意（0〜1）が高い人は感謝、とても低い人は警戒。主人公に向いた気持ちだけを見る
+ */
+export function applyCompSocial(g: GameState, s: import('../matches/comp').CompState): void {
+  const key = `compSocial:${g.day}`;
+  if (s.phase !== 'done' || g.flags[key]) return;
+  g.flags[key] = true;
+  const P = s.g?.people ?? [], me = P.find((p) => p.me);
+  if (!me) return;
+  for (const p of P) {
+    if (p.me || !g.actors[p.who]) continue;
+    const v = p.rel[me.i] ?? 0.5;
+    if (v >= 0.78) { adjustRel(g, p.who, 'hero', { trust: 2 }); mateOf(g, 'hero', p.who, 'thanks', t('eng.comp.name')); }
+    else if (v <= 0.18) adjustRel(g, p.who, 'hero', { trust: -2, wary: 1 });
+  }
+}

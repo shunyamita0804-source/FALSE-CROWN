@@ -1,0 +1,417 @@
+import { t as tt } from '../../../i18n/i18n';
+import * as RL from '../../../matches/comp_rule';
+import { $, art, FR, FX, LINES, U, WD, img, later, listen, unlisten } from './ctx';
+
+/** 会社の中を歩く時の部品：人の飾り・部屋の金色・売店・靴みがき・朝のお辞儀。仕事と会議の間の動きは court8.js */
+export function initFree(): void {
+  const { se } = U,
+    R = Math.random,
+    H = Math.hypot;
+  const F = FR,
+    DK: any = { sales: ['sales', [780, 352], [420, 522]], dev: ['dev', [640, 352], [880, 522]], pr: ['pr', [980, 366], [420, 542]] };
+  F.desk = (p: any) => {
+    const d = RL.dep(p);
+    return d ? [DK[d][0], ...DK[d][RL.head(p) ? 1 : 2]] : p.role === 'sen' ? ['sen', 640, 502] : ['pres', 1010, 542];
+  };
+  F.grabAt = (p: any) => (p.role === 'pres' ? ['pres', 1090, 346] : F.desk(p)); // 甘い蜜のある所
+  const L8 = (p: any, k: any) => (p.i ? LINES[p.id]['8' + k] : '');
+  F.L8 = L8;
+
+  // ---- 人の飾り：金のバッジ・鞄・ふくらんだ袋・冷や汗 ----
+  const sack = (cx: any, x: any, y: any, r: any) => {
+    const s = 13 + r * 20;
+    cx.fillStyle = '#8d6a36';
+    cx.strokeStyle = '#3a2610';
+    cx.lineWidth = 3;
+    cx.beginPath();
+    cx.ellipse(x, y - s, s * 1.05, s, 0, 0, 7);
+    cx.fill();
+    cx.stroke();
+    cx.beginPath();
+    cx.moveTo(x - 7, y - s * 1.9);
+    cx.lineTo(x - 11, y - s * 1.9 - 12);
+    cx.lineTo(x + 11, y - s * 1.9 - 12);
+    cx.lineTo(x + 7, y - s * 1.9);
+    cx.fill();
+    cx.stroke();
+    if (s > 17) WD.txt('G', x, y - s, s * 0.95, '#ffe27a', '#3a2610', 4);
+  };
+  const ratio = (p: any) => p.bag / Math.max(1, RL.honey(U.g, p));
+  F.ratio = ratio;
+  const isDog = (p: any) => U.g && U.g.dogI === p.i && p.role && p.role !== 'pres';
+  const pre = (a: any) => (cx: any, x: any, y: any) => {
+    if (isDog(a.p) && a.dir !== 1) FX.TAIL(cx, x, y, a);
+    if (a.i === 0 && a.p.bag > 0 && a.dir !== 1) sack(cx, x + (a.dir === 3 ? -34 : 34), y - 4, Math.min(1.5, ratio(a.p)));
+  };
+  const deco = (cx: any, x: any, y: any, a: any) => {
+    const p = a.p,
+      g = U.g;
+    if (!p || !g) return;
+    if (a.i === 0 && p.bag > 0 && a.dir === 1) sack(cx, x + 30, y - 4, Math.min(1.5, ratio(p)));
+    if (isDog(p) && a.dir === 1) FX.TAIL(cx, x, y, a);
+    if (isDog(p)) {
+      const s = a.dir === 3 ? 1 : -1;
+      cx.fillStyle = '#6b3c1c';
+      cx.strokeStyle = '#2a1408';
+      cx.lineWidth = 3;
+      cx.beginPath();
+      cx.roundRect(x + s * 30 - 19, y - 40, 38, 28, 5);
+      cx.fill();
+      cx.stroke();
+      cx.beginPath();
+      cx.arc(x + s * 30, y - 41, 8, Math.PI, 0);
+      cx.stroke();
+      cx.fillStyle = '#e9b93a';
+      cx.fillRect(x + s * 30 - 5, y - 32, 10, 6);
+    }
+    if (p.i && p.bag > 0 && ratio(p) > 0.45) {
+      const t = ((WD.t || 0) * 1.3 + p.i * 0.37) % 1;
+      cx.globalAlpha = 1 - t;
+      cx.fillStyle = '#9adcff';
+      cx.strokeStyle = '#245a86';
+      cx.lineWidth = 2;
+      cx.beginPath();
+      cx.ellipse(x + 24, y - 116 + t * 24, 5, 8, 0, 0, 7);
+      cx.fill();
+      cx.stroke();
+      cx.globalAlpha = 1;
+    }
+    if (p.role === 'pres') WD.txt('♛', x, y - (a.nap ? 216 : a.sit ? 162 : 150), 30, '#ffe27a', '#4a2a08', 6);
+  };
+  F.cast = () => {
+    WD.A = [];
+    const add = (p: any) => {
+      const a = WD.add({ w: p.who, i: p.i, p, sp: p.i ? WD.NPC : WD.HERO });
+      a.deco = deco;
+      a.pre = pre(a);
+      a.hat = (c: any, w: any, row: any, fr: any, z: any) => isDog(p) && FX.DOG(c, w, row, fr, z);
+      return a;
+    };
+    WD.hero = add(U.g.people[0]);
+    RL.on(U.g).forEach((p: any) => {
+      if (p.i) add(p);
+    });
+  };
+  const ac = (F.ac = (p: any) => WD.A.find((a: any) => a.p === p));
+
+  // 社長室は、会社のお金でどんどん派手になる
+  const gold: any = {};
+  const gilt = (w: any) => {
+    if (gold[w]) return gold[w];
+    const im = img('w_' + w);
+    if (!im.width || !im.complete) return null;
+    const c = document.createElement('canvas');
+    c.width = 144;
+    c.height = 192;
+    const x = c.getContext('2d')!;
+    x.drawImage(im, 0, 768, 144, 192, 0, 0, 144, 192);
+    x.globalCompositeOperation = 'source-atop';
+    x.fillStyle = '#e8ae2ccc';
+    x.fillRect(0, 0, 144, 192);
+    return (gold[w] = c);
+  };
+  F.lux = () => {
+    const g = U.g,
+      p = RL.pres(g),
+      n = p.lux,
+      L: any = [];
+    const pic = (id: string, x: number, y: number, w: number, zy = y) =>
+      L.push({
+        room: 'pres',
+        y: zy,
+        f: (cx: any) => {
+          const im = img(id);
+          if (im.width) cx.drawImage(im, x - w / 2, y - (w * im.height) / im.width, w, (w * im.height) / im.width);
+        },
+      });
+    /** 自分の金の像 */
+    const statue = (x: any, y: any, s: any) => {
+      pic('x_plinth', x, y + 8, 110 * s);
+      L.push({
+        room: 'pres',
+        y: y + 8.1,
+        f: (cx: any) => {
+          const c = gilt(p.who);
+          if (c) cx.drawImage(c, x - 54 * s, y - 44 * s - 136 * s, 108 * s, 144 * s);
+        },
+      });
+    };
+    statue(446, 312, 0.9);
+    if (n > 40) pic('x_gold', 836, 320, 150);
+    if (n > 80) pic('x_rug', 846, 610, 230, 230);
+    if (n > 130) pic('x_horse', 452, 500, 104);
+    if (n > 190) pic('x_tower', 818, 452, 104);
+    if (n > 280) pic('x_fount', 452, 640, 124);
+    return L;
+  };
+
+  // 扉まで案内して、机でボタンを押す。進めるボタンをいつも優先する
+  F.aim = (room: any, x: any, y: any) => {
+    const h = WD.hero;
+    if (h.room === room) {
+      WD.aim = { room, x, y: y - 10 };
+      return;
+    }
+    const q = WD.hop(h.room, room)[0];
+    WD.aim = q && { room: h.room, x: q[0] < 60 ? 100 : q[2] > 1230 ? 1180 : (q[0] + q[2]) / 2, y: q[1] < 200 ? 250 : q[1] > 600 ? 630 : 380 };
+  };
+  F.go = (room: any, x: any, y: any, label: any, tip: any) =>
+    new Promise((ok: any) => {
+      U.clk(tip);
+      WD.lock = false;
+      WD.tick = () => {
+        const h = WD.hero;
+        if (WD.lock) return WD.btn(null);
+        F.aim(room, x, y);
+        if (h.room === room && H(h.x - x, h.y - y) < 100)
+          WD.btn(label, () => {
+            WD.lock = true;
+            WD.btn(null);
+            WD.tick = WD.aim = null;
+            se('ok', 0.6);
+            ok();
+          });
+        else WD.btn(null);
+      };
+    });
+
+  // ---- 売店：仕事の道具 ----
+  /** 売店の品の絵 */
+  const GOODS: any = { shoes: 'e_shoe', cart: 'e_cart', lens: 'e_loupe', box: 'e_parts', list: 'e_book', mega: 'e_mega', card: 'e_card', tv: 'e_tv' };
+  F.shop = async () => {
+    const p = U.g.people[0];
+    WD.lock = true;
+    WD.btn(null);
+    WD.btn2(null);
+    se('bell', 0.5);
+    const L = RL.shopOf(p);
+    const v = await U.modal(
+      `<button class="x" aria-label="${tt('comp.close')}"></button><h2>${tt('comp.free.61')}<small style="font-size:15px;color:#fff">${tt('comp.free.62', { gold: p.gold })}</small></h2><div class="shp8">${L.map(
+        (x: any) => {
+          const own = RL.has(p, x[0]);
+          return `<button data-v="${x[0]}" ${own || p.gold < x[1] ? 'disabled' : ''}><img src="${art(GOODS[x[0]])}" alt=""><b>${tt(`comp.shop.${x[0]}`)}</b><span>${tt(`comp.shop.${x[0]}.d`)}</span><i>${own ? tt('comp.free.60') : x[1] + ' G'}</i></button>`;
+        },
+      ).join('')}</div><p style="font-size:14px;text-align:center;color:var(--dim)">${tt('comp.free.63')}</p>`,
+    );
+    const it = L.find((x: any) => x[0] === v);
+    if (it) {
+      RL.buy(p, it);
+      se('coin2');
+      U.top();
+      U.toast(tt('comp.free.65', { v: tt(`comp.shop.${it[0]}`) }));
+    }
+    WD.lock = false;
+  };
+
+  F.shoe = (pr: any) =>
+    new Promise((ok: any) => {
+      const e = $('#big');
+      let v = 0,
+        t = 0,
+        on = false,
+        q: any = null,
+        dead = false,
+        sp = 0;
+      e.innerHTML = `<div class="shoe8"><img class="bs" src="${U.pic(pr, 'smirk')}" alt=""><h2>${tt('comp.free.111')}<small>${tt('comp.free.112')}</small></h2><img class="big8" src="${art('p_shoe')}" alt=""><img class="rag8" src="${art('p_rag')}" alt=""><div class="sbr8"><u></u></div></div>`;
+      e.hidden = false;
+      const cl = e.querySelector('.rag8');
+      const draw = () => {
+          e.querySelector('.sbr8 u').style.width = v * 100 + '%';
+          e.querySelector('.big8').style.filter = `brightness(${0.42 + v * 0.75}) saturate(${0.3 + v * 0.8})`;
+        },
+        rub = (d: any) => {
+          if (dead) return;
+          v = Math.min(1, v + d / 5200);
+          sp += d;
+          if (sp > 170) {
+            sp = 0;
+            se('paper', 0.3);
+          }
+          draw();
+          if (v >= 1) fin();
+        };
+      const mv = (x: any) => {
+          const p = U.pt(x);
+          cl.style.left = p.x + 'px';
+          cl.style.top = p.y + 'px';
+          if (q && on) rub(Math.min(60, Math.hypot(p.x - q.x, p.y - q.y)));
+          q = p;
+        },
+        dn = (x: any) => {
+          on = true;
+          q = null;
+          mv(x);
+        },
+        up = () => {
+          on = false;
+          q = null;
+        };
+      e.addEventListener('pointerdown', dn);
+      listen('pointermove', mv);
+      listen('pointerup', up);
+      F.rub = rub;
+      const off = U.loop((d: any) => {
+        t += d;
+        if (t > 7) {
+          fin();
+          return false;
+        }
+        if (dead) return false;
+      });
+      const fin = () => {
+        if (dead) return;
+        dead = true;
+        off();
+        F.rub = null;
+        e.removeEventListener('pointerdown', dn);
+        unlisten('pointermove', mv);
+        unlisten('pointerup', up);
+        se(v > 0.9 ? 'win' : 'ok');
+        later(() => {
+          e.hidden = true;
+          ok(v);
+        }, 700);
+      };
+    });
+
+  // ---- 朝のお辞儀：社長が席に座るまで、頭を下げ続ける ----
+  F.bow = (g: any, first: any) =>
+    new Promise((done: any) => {
+      const me = g.people[0],
+        pr = RL.pres(g),
+        boss = me === pr,
+        P0 = ac(pr),
+        h = WD.hero,
+        L = WD.A.filter((a: any) => a !== P0);
+      WD.clear();
+      WD.start('hub', 640, 560);
+      WD.lock = false;
+      WD.shut = 1;
+      const row = [
+        [350, 330],
+        [350, 410],
+        [350, 490],
+        [350, 570],
+        [930, 330],
+        [930, 410],
+        [930, 490],
+        [930, 570],
+      ];
+      let n = 0;
+      (boss ? L : [h, ...L.filter((a: any) => a !== h)]).forEach((a: any, i: any) => {
+        const q = row[(i * 4 + ((i / 2) | 0)) % 8];
+        a.room = 'hub';
+        a.x = q[0];
+        a.y = q[1];
+        a.dir = q[0] < 640 ? 3 : 2;
+        a.bow = 0;
+        a.path = null;
+        a.up = null;
+        n++;
+      });
+      WD.dyn = [];
+      P0.room = 'hub';
+      P0.x = 640;
+      P0.y = 236;
+      P0.sp = 78 + R() * 60;
+      WD.hero.stun = 0;
+      let t = -1.1,
+        sat: any = null,
+        down: any = null,
+        up: any = null;
+      const quit: any = {};
+      L.forEach((a: any) => {
+        if (a.i) quit[a.p.i] = a.p.i === g.traitor && R() < 0.72 ? -0.9 - R() * 0.8 : R() < 0.1 ? -0.5 : R() * 0.8;
+      });
+      U.clk(boss ? tt('comp.free.113') : tt('comp.free.114'));
+      if (first) U.toast(boss ? tt('comp.free.115') : tt('comp.free.116'), 3600);
+      const route = [
+        [640, 250],
+        [430, 310],
+        [430, 540],
+        [640, 560],
+      ];
+      let ri2 = 0;
+      se('door', 0.6);
+      let end = 0;
+      WD.tick = (dt: any) => {
+        if (!dt) return;
+        t += dt;
+        if (t > 0 && ri2 < route.length) {
+          if (WD.walk(P0, route[ri2][0], route[ri2][1], dt, 6)) ri2++;
+          if (t > 9) ri2 = route.length;
+          if (ri2 >= route.length) {
+            sat = t;
+            P0.dir = 1;
+            se('shut', 0.5);
+            if (!boss) WD.bub(P0, tt('comp.free.117'), 1.4);
+          }
+        }
+        const e: any = sat == null ? null : t - sat,
+          est: any = sat == null ? (ri2 < 3 ? -9 : -(H(P0.x - 640, P0.y - 560) / P0.sp)) : e;
+        L.forEach((a: any) => {
+          if (!a.i) return;
+          const down1 = t > -0.6 + a.p.i * 0.04 && est < quit[a.p.i];
+          a.bow += ((down1 ? 0.75 + 0.04 * Math.sin(WD.t * 9 + a.p.i) : 0) - a.bow) * Math.min(1, dt * 14);
+          if (t > 0 && est >= quit[a.p.i] && !a.up) {
+            a.up = 1;
+            if (est < -0.3 && boss) a.early = 1;
+          }
+        });
+        if (!boss) {
+          WD.btn(tt('comp.free.118'), () => {});
+          h.stun = 0.2;
+          if (WD.held) {
+            if (down == null) down = t;
+            up = null;
+            h.bow += (0.8 - h.bow) * Math.min(1, dt * 16);
+          } else {
+            h.bow += (0 - h.bow) * Math.min(1, dt * 16);
+            if (down != null && up == null) up = e;
+          }
+          if (sat != null && (up != null || e > 2.2)) {
+            end += dt;
+            if (end > 0.7) fin();
+          } else if (sat != null && down == null && e > 1) fin();
+        } else if (e > 1.6) fin();
+      };
+      const fin = () => {
+        WD.tick = null;
+        WD.btn(null);
+        WD.shut = 0;
+        let v = 0,
+          m = '';
+        if (!boss) {
+          const last = Math.max(...(Object.values(quit) as number[]));
+          if (down == null) {
+            v = -2.5;
+            m = tt('comp.free.119');
+          } else if (up == null || up > 1.5) {
+            v = 0.5;
+            m = tt('comp.free.120');
+          } else if (up < 0) {
+            v = -1.5;
+            m = tt('comp.free.121');
+          } else if (up >= last) {
+            v = 3;
+            m = tt('comp.free.122');
+          } else {
+            v = 1;
+            m = tt('comp.free.123');
+          }
+          WD.pop(h.x, h.y - 150, v > 2 ? '♥♥' : v > 0 ? '♥' : '……', v > 0 ? '#ff9ab0' : '#cfd6f3', 40);
+          se(v > 2 ? 'ok' : v > 0 ? 'tick' : 'ng');
+          U.toast(m, 1700);
+        }
+        later(() => {
+          WD.A.forEach((a: any) => {
+            a.bow = 0;
+            a.up = null;
+          });
+          h.stun = 0;
+          WD.lock = true;
+          done(v);
+        }, 1000);
+      };
+    });
+}

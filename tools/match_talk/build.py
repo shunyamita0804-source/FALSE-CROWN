@@ -14,7 +14,7 @@ import json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', '..', 'src', 'data', 'match_impressions.json')
-MAIN = ['cin', 'ark', 'cg', 'ls', 'cbank', 'tb', 'park', 'pk', 'fort']
+MAIN = ['cin', 'ark', 'cg', 'ls', 'comp', 'cbank', 'tb', 'park', 'pk', 'fort']
 IDS = {
     'レオン': 'npc_02_kanzaki', 'ココ': 'npc_03_kurose', 'リチャード': 'npc_04_mido', 'クロエ': 'npc_05_shiraishi', 'マイク': 'npc_06_kiryu',
     'ダニー': 'npc_07_tachibana', 'エミリー': 'npc_09_asahina', 'フェリックス': 'npc_10_kujo', 'ロザリー': 'npc_11_kisaragi', 'ヘレナ': 'npc_15_helena',
@@ -24,9 +24,9 @@ IDS = {
 }
 FACES = {'normal', 'smile', 'anger', 'sad', 'surprise', 'think', 'wary', 'smirk'}
 FACE = {
-    'smile': 't star teamTop lived gems lot bestDay took allinWin gift doc withHero allLived solo bedHero heroWith lead top back',
-    'smirk': 'infHero inf sabWin stole beatHero caught caughtHero',
-    'sad': 'l left fell out none sabLose allinLose edge gone last outL outN',
+    'smile': 't star teamTop lived gems lot bestDay took allinWin gift doc withHero allLived solo bedHero heroWith lead top back boss rise pal',
+    'smirk': 'hid heroBoss infHero inf sabWin stole beatHero caught caughtHero',
+    'sad': 'fired down dog l left fell out none sabLose allinLose edge gone last outL outN',
     'think': 'fooled heroInf crashHero crash crashWith heroLie heroStole lied boom clashHero clash heroSab died lock teamLow noLot preA preL wait few',
 }
 DEFAULT = {k: f for f, ks in FACE.items() for k in ks.split()}

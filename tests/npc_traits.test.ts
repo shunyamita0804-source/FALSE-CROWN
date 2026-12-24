@@ -7,6 +7,7 @@ import { Rng } from '../src/core/rng';
 import { rel } from '../src/core/state';
 import { abilityStep, luckStep, CORE_ABILITIES, coreTotal, MATCH_ABILITIES, NORMAL_LUCK, NORMAL_TOTAL, SHOWN_ABILITIES } from '../src/data/abilities';
 import { NPC_BY_ID, NPCS, PROFILES, type CharId, type NpcId, POOL_NPCS } from '../src/data/characters';
+import { WHO as COMP_WHO } from '../src/matches/comp_rule';
 import { MATCHES } from '../src/matches/registry';
 import { answerRole, followBonus, leadDesire, meetingPlace, reliance, takeCounter } from '../src/npc/group';
 import { evaluate } from '../src/npc/negotiation';
@@ -55,6 +56,10 @@ describe('能力の基準（本人の決定 2026-11-28）', () => {
       const m = MATCH_ABILITIES[id];
       expect(m, id).toBeTruthy();
       if (['h01', 'h03', 'h05', 'h08', 'm11'].includes(id)) continue; // 共通のぶれ、または種目ごとに別の競技の CPU を使う
+      if (id === 'comp') { // 会社の計算は、人ごとの適性の表（交渉・論理・観察）を使う。表が今の能力と同じか
+        for (const w of Object.values(COMP_WHO)) { const st = NPC_BY_ID[w.who].stats; expect(w.ab, w.who).toEqual({ sales: st.negotiation, dev: st.logic, pr: st.observation }); }
+        expect([m.main, m.sub]).toEqual(['negotiation', 'logic']); continue;
+      }
       const src = [files[id] ?? id].flat().map((f) => readFileSync(`src/matches/${f}.ts`, 'utf8')).join('\n');
       // クラウン・クエストの CPU は会場の時間に競技の中で動く（ctx を使わず、その人の能力 st を読む）
       const reads = (k: string) => src.includes(`ctx.stats.${k}`) || (['quest', 'ark'].includes(id) && src.includes(`st.${k}`));

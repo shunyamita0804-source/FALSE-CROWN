@@ -50,7 +50,7 @@ describe('台本', () => {
   it('相手・数の差し込みは、その値が必ずある鍵だけ', () => {
     const X = new Set(['fooled', 'gift', 'died', 'doc', 'crashWith', 'left', 'bed', 'caught', 'boom', 'lied', 'clash', 'gone', 'preL', 'outL', 'outN', 'lead', 'last']);
     expect(bad(([, g, k, b]) => /\{xS?\}/.test(b) && (!X.has(k) || (g === 'ls' && k === 'died')))).toEqual([]);
-    const N = new Set(['inf', 'crash', 'stole', 'took', 'few']);
+    const N = new Set(['inf', 'crash', 'stole', 'took', 'hid', 'few']);
     expect(bad(([, , k, b]) => b.includes('{n}') && !N.has(k))).toEqual([]);
     expect(bad(([, g, k, b]) => b.includes('{match}') && !(g === 'hero' && (k === 'top' || k === 'low')) && k !== 'lead')).toEqual([]);
   });
@@ -86,8 +86,7 @@ describe('出る条件（自動で大会を流して確かめる）', () => {
       const w = windowOf(s)!;
       const fresh = !((s as unknown as { life: { impress?: { open: Record<string, number> } } }).life?.impress?.open[`${s.day}:${w}:${npc}`]);
       const im = takeImpression(s, npc);
-      // DAY5 のフォールス・ハンドは入れ替え予定で感想が無いので、割合には入れない
-      if (fresh && w !== 'morning' && mainOf(s, s.day) !== 'fh') { first++; if (im) spoke++; }
+      if (fresh && w !== 'morning') { first++; if (im) spoke++; }
       if (!im) return;
       const text = im.lines.map((l) => l[0]).join('/');
       const tag = `${s.day} ${w} ${npc} ${im.key} ${text}`;
@@ -184,6 +183,7 @@ describe('出る条件（自動で大会を流して確かめる）', () => {
 
   it('台詞の無い競技（後から足す物）でも止まらない', async () => {
     const s = game(7);
+    s.lineup!.main[4] = 'fh'; // 本編から外したフォールス・ハンド（感想は書いていない）
     await autoAdvance(s, 5, 'house', { keepHero: true });
     at(s, 'house', 15 * 60);
     for (const n of aliveIds(s)) if (n !== 'hero') {
