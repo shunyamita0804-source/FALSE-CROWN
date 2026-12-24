@@ -4,6 +4,9 @@
 //  ・Chromium の描画プロセスと GPU プロセスの使用メモリ（/proc の RSS）
 // を記録し、最後に一番多かった時点と、場面ごとの最大を出す。
 //   sh scripts/with-preview.sh node scripts/audit-mem.cjs scripts/check-newday1.cjs [結果の JSON]
+// SOAK=30 を付けると、30 秒ごとにごみ集めをしてから「手放されずに残っている物」（JS の記憶・画面の外のキャンバス・音・DOM の数）も測り、
+// 日をまたいで増え続けないかを見る。大会を続けて遊ぶのは check-resume.cjs の SPAN：
+//   SOAK=30 DAYS=1 SPAN=11 EVERY=99999 sh scripts/with-preview.sh node scripts/audit-mem.cjs scripts/check-resume.cjs out.json
 const fs = require('fs');
 const path = require('path');
 const pw = require('playwright');
@@ -46,6 +49,29 @@ const probe = () => {
   } catch (e) { r.err = String(e); }
   return r;
 };
+// 作った物のうち、まだ手放されていない物を数える（WeakRef なので、数えることで残ることはない）
+const track = () => {
+  const T = { canvas: [], img: [], audio: [] };
+  const make = Document.prototype.createElement;
+  Document.prototype.createElement = function (n, ...a) { const e = make.call(this, n, ...a); const k = String(n).toLowerCase(); if (k === 'canvas') T.canvas.push(new WeakRef(e)); else if (k === 'img') T.img.push(new WeakRef(e)); return e; };
+  const I = window.Image; window.Image = function (...a) { const e = new I(...a); T.img.push(new WeakRef(e)); return e; }; window.Image.prototype = I.prototype;
+  const dec = BaseAudioContext.prototype.decodeAudioData;
+  BaseAudioContext.prototype.decodeAudioData = function (b, ok, ng) { const p = dec.call(this, b, (x) => { T.audio.push(new WeakRef(x)); ok?.(x); }, ng); p.catch(() => {}); return p; };
+  window.__held = () => {
+    const out = {}; const MB = 1048576;
+    for (const k of ['canvas', 'img', 'audio']) T[k] = T[k].filter((r) => r.deref());
+    const cs = T.canvas.map((r) => r.deref()).filter(Boolean), as = T.audio.map((r) => r.deref()).filter(Boolean), im = T.img.map((r) => r.deref()).filter((e) => e && !e.isConnected && e.naturalWidth);
+    out.canvasN = cs.length; out.canvasMB = cs.reduce((a, c) => a + c.width * c.height * 4, 0) / MB;
+    out.audioN = as.length; out.audioMB = as.reduce((a, b) => a + b.length * b.numberOfChannels * 4, 0) / MB;
+    const by = new Map(); for (const e of im) by.set(e.src, e.naturalWidth * e.naturalHeight * 4 / MB);
+    out.imgN = by.size; out.imgMB = [...by.values()].reduce((a, b) => a + b, 0);
+    const dir = {}; for (const [u, v] of by) { const d = u.replace(/.*\/assets\//, '').split('/').slice(0, 3).join('/'); dir[d] = (dir[d] || 0) + v; }
+    out.imgTop = Object.entries(dir).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([d, v]) => `${d}:${v.toFixed(0)}`);
+    out.canvasTop = cs.sort((a, b) => b.width * b.height - a.width * a.height).slice(0, 5).map((c) => `${c.width}x${c.height}${c.isConnected ? '' : '(外)'}`);
+    return out;
+  };
+};
+const held = [];
 const rss = (pid) => { try { return +(/VmRSS:\s+(\d+)/.exec(fs.readFileSync(`/proc/${pid}/status`, 'utf8'))[1]) / 1024; } catch { return 0; } };
 const procs = () => {
   const out = { renderer: 0, gpu: 0 };
@@ -63,7 +89,8 @@ pw.chromium.launch = async (o = {}) => {
   const b = await origLaunch({ ...o, args: [...(o.args || []), '--enable-precise-memory-info'] });
   const origCtx = b.newContext.bind(b);
   b.newContext = async (co) => {
-    const ctx = await origCtx(co);
+    const ctx = await origCtx(process.env.DPR ? { ...co, deviceScaleFactor: +process.env.DPR } : co);
+    if (process.env.SOAK) await ctx.addInitScript(track);
     const origPage = ctx.newPage.bind(ctx);
     ctx.newPage = async () => {
       const page = await origPage();
@@ -78,6 +105,22 @@ pw.chromium.launch = async (o = {}) => {
         try { const s = await page.evaluate(probe); Object.assign(s, procs()); s.layers = layers.n; s.layerMB = layers.MB; samples.push(s); } catch {}
       }, 2000);
       page.on('close', () => clearInterval(iv));
+      if (process.env.SOAK) {
+        const cdp = await ctx.newCDPSession(page); let busy = false;
+        const at = Date.now();
+        const hv = setInterval(async () => {
+          if (busy) return; busy = true;
+          try {
+            await cdp.send('HeapProfiler.collectGarbage');
+            const heap = await cdp.send('Runtime.getHeapUsage'), dom = await cdp.send('Memory.getDOMCounters');
+            const h = await page.evaluate(() => window.__held()), s = await page.evaluate(probe);
+            const r = { min: +((Date.now() - at) / 60000).toFixed(1), scene: s.scene, tex: s.texMB, texN: s.texN, heap: heap.usedSize / 1048576, nodes: dom.nodes, listeners: dom.jsEventListeners, ...h };
+            held.push(r);
+            console.log(`[soak] ${r.min}分 ${r.scene} 絵${r.tex.toFixed(0)}MB(${r.texN}) 記憶${r.heap.toFixed(1)}MB DOM${r.nodes} 聞き手${r.listeners} キャンバス${r.canvasMB.toFixed(0)}MB(${r.canvasN}) ${r.canvasTop.slice(0, 3)} 控えの絵${r.imgMB.toFixed(0)}MB(${r.imgN}) ${r.imgTop.slice(0, 4)} 音${r.audioMB.toFixed(0)}MB(${r.audioN})`);
+          } catch {} finally { busy = false; }
+        }, +process.env.SOAK * 1000);
+        page.on('close', () => clearInterval(hv));
+      }
       return page;
     };
     return ctx;
@@ -98,7 +141,7 @@ function report() {
   for (const [k, v] of Object.entries(by)) console.log(`[mem] ${k}  tex ${f(v.tex)}  dom ${f(v.dom)}  layers ${f(v.lay)}  gpu ${f(v.gpu)}  renderer ${f(v.rend)}  描いたコマ/秒 ${v.fps.join(',')}`);
   const big = max('texMB'); if (big) console.log('[mem] テクスチャの内訳', JSON.stringify(Object.fromEntries(Object.entries(big.tex).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, +v.toFixed(1)]))));
   const bd = max('domMB'); if (bd) console.log('[mem] 画面の絵の上位', JSON.stringify(bd.domTop));
-  if (outFile) fs.writeFileSync(outFile, JSON.stringify(samples));
+  if (outFile) fs.writeFileSync(outFile, JSON.stringify(held.length ? { samples, held } : samples));
 }
 process.on('exit', report);
 require(path.resolve(target));

@@ -13,7 +13,7 @@ import { closeLayer, closeX, h, openLayer, topLayer, uiScale, type Child, type L
 import type { MatchUi } from '../matchui';
 import { createCbkHall, type SeatState } from './cbankhall';
 import { cbkCall, cbkLine, cbkVoice, cueWord, REMARK_FACE, remarkKey } from './cbanklines';
-import { CBK_H, CBK_W, cbkClock, createCbkScene, STAND } from './cbankscene';
+import { CBK_H, CBK_W, cbkClock, createCbkScene, releaseCbkArt, STAND } from './cbankscene';
 import { heroWalk } from './cbankwalk';
 import './cbank.css';
 
@@ -391,7 +391,7 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
   }
   function close(done: boolean): void {
     if (dead) return;
-    dead = true; clock.stop(); ro.disconnect(); hall.reset(); Sound.stopVoice(); if (layer) closeLayer(layer);
+    dead = true; clock.stop(); ro.disconnect(); hall.reset(); Sound.stopVoice(); if (layer) closeLayer(layer); releaseCbkArt();
     if (done) under.querySelector<HTMLButtonElement>('button')?.click();
   }
   const ro = new ResizeObserver(fit);

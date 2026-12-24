@@ -29,6 +29,8 @@ export function fortImg(name: string): Promise<HTMLImageElement | null> {
   }
   return p;
 }
+/** 競技が終わったら、盤・馬車・兵の絵を全部手放す */
+export const releaseFortArt = (): void => cache.clear();
 /** 寄りの連番は重いので、開け終わった砦の分は手放す */
 function dropOpenFrames(k: number): void { for (const n of [...cache.keys()]) if (n.startsWith(`open${k + 1}_`) || n === `open${k + 1}`) cache.delete(n); }
 export const OPEN_FRAMES = 30;

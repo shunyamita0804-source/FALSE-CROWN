@@ -65,6 +65,8 @@ function load(path: string): Promise<HTMLImageElement | null> {
   IMG.set(path, p);
   return p;
 }
+/** 競技が終わったら絵を手放す（持ったままだと、部屋と人の絵の分のメモリが大会の最後まで残る） */
+export const releaseCbkArt = (): void => IMG.clear();
 const im = (path: string): HTMLImageElement | null => { const i = IMG.get(path); return i instanceof HTMLImageElement ? i : null; };
 
 export type RoomId = 'recep' | 'doors' | 'vault' | 'b';
