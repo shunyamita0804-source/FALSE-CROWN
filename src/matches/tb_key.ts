@@ -9,7 +9,7 @@
 import type { CharId } from '../data/characters';
 import type { Rng } from '../core/rng';
 import type { AiCtx } from './types';
-import { TB_CONF, tbBeliefs, type TbKeyNote, type TbRole, type TbView } from './tb';
+import { TB_CONF, tbBeliefs, type TbKeyNote, type TbResult, type TbRole, type TbView } from './tb';
 
 export type TbKeyFace = 'smirk' | 'relief' | 'blank' | 'sour';
 export const TB_KEY_FACES: readonly TbKeyFace[] = ['smirk', 'relief', 'blank', 'sour'];
@@ -118,4 +118,11 @@ export function tbAfterNote(seat: { id: CharId; suspicion: Partial<Record<CharId
     }
   }
   return best && { who: best.who, to: best.to, kind: best.kind };
+}
+/** 試合の後の種明かし：探索者が偽って名乗った試合で、最後まで名乗らなかった妨害者（NPC）が、黙っていた理由を言う。{to} は偽って名乗った探索者 */
+export function tbHeldNote(s: Pick<TbView, 'lines'>, r: Pick<TbResult, 'game' | 'roles'>): { who: CharId; to: CharId; kind: 'held' } | null {
+  const named = s.lines.filter((l) => l.game === r.game && l.type === 'declare' && l.side === 'saboteur');
+  const fake = named.find((l) => r.roles[l.who] === 'explorer');
+  const who = (Object.keys(r.roles) as CharId[]).find((p) => p !== 'hero' && r.roles[p] === 'saboteur' && !named.some((l) => l.who === p));
+  return fake && who ? { who, to: fake.who, kind: 'held' } : null;
 }
