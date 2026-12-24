@@ -211,6 +211,15 @@ html[data-ui-assets~="button/primary_normal"] .park-st .c.g{background:none;bord
 .park-st .lot span{font-size:11.5px;color:#ffd98a;white-space:nowrap}
 .park-st .auc .nt{font-size:12.5px;color:var(--dim);margin-top:8px!important}
 .park-st .auc .c{margin-top:8px}
+/* 始まりの板：札・説明・ボタンを必ず1画面に収める。ボタンは説明の右に置き、説明が伸びても押し出されないようにする */
+.park-st .auc.in{display:flex;flex-direction:column;max-height:380px}
+.park-st .auc.in .lots{flex:0 1 auto;min-height:0}
+.park-st .auc.in .lot{height:212px}
+.park-st .auc.in .lot p{font-size:13px}
+.park-st .auc.in .lot span{font-size:12.5px}
+.park-st .auc .ft2{flex:none;display:flex;align-items:center;gap:18px;height:76px;margin-top:10px;text-align:left}
+.park-st .auc .ft2 .nt{flex:1;max-height:76px;overflow:hidden;font-size:13.5px;line-height:1.65;margin:0!important}
+.park-st .auc .ft2 .c{flex:none;width:210px;height:52px;margin:0;font-size:16px}
 .park-st .px-ac{position:absolute;inset:0}
 .park-st .hd2{position:absolute;left:24px;right:24px;top:10px;display:flex;justify-content:space-between;font:600 15px/1.6 var(--serif);color:var(--gold2)}
 .park-st .hd2 span{font:13px/1.8 sans-serif;color:#fff}

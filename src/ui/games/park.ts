@@ -370,7 +370,7 @@ function auctionScreen(ui: MatchUi, get: () => ParkView): { root: HTMLElement; u
   const later = (ms: number, f: () => void) => { clearTimeout(timer); timer = window.setTimeout(function go() { if (!alive()) return; if (!root.isConnected || clockPaused() || document.hidden) { timer = window.setTimeout(go, 300); return; } f(); }, ms); };
   const intro = () => {
     const v = get(), i = P.auctionAt.indexOf(r);
-    st.innerHTML = `<div class="ov" style="background:none;box-shadow:none"><div class="pbx auc"><h3>${t('park.auc.title', { n: i + 1 })}<small>${t('park.auc.grant', { n: P.grant[i], g: v.seat!.gold })}</small></h3><div class="lots">${v.pub.lots[r].map(lotCard).join('')}</div><p class="nt">${t('park.auc.how')}<br><b>${restNote(v)}</b>　${t('park.auc.left')}</p><button class="c g">${t('park.auc.start')}</button></div></div>`;
+    st.innerHTML = `<div class="ov" style="background:none;box-shadow:none"><div class="pbx auc in"><h3>${t('park.auc.title', { n: i + 1 })}<small>${t('park.auc.grant', { n: P.grant[i], g: v.seat!.gold })}</small></h3><div class="lots">${v.pub.lots[r].map(lotCard).join('')}</div><div class="ft2"><p class="nt">${t('park.auc.how')}<br><b>${restNote(v)}</b><br>${t('park.auc.left')}</p><button class="c g">${t('park.auc.start')}</button></div></div></div>`;
     Sound.se('gong');
     on($(st, '.pbx .c'), () => { started = true; update(); }, 'confirm');
   };

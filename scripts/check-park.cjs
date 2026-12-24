@@ -4,7 +4,7 @@
 //   IPHONE=1 sh scripts/with-preview.sh node scripts/check-park.cjs [写真の保存先]
 const { chromium } = require('playwright');
 const fs = require('node:fs');
-const { newPhoneContext, offscreen } = require('./iphone.cjs');
+const { newPhoneContext, offscreen, untappable } = require('./iphone.cjs');
 const STANDS = [{ x: 8, y: 8, dir: 'down' }, { x: 12, y: 9, dir: 'left' }, { x: 11, y: 12, dir: 'up' }, { x: 5, y: 12, dir: 'up' }, { x: 4, y: 9, dir: 'right' }];
 (async () => {
   const out = process.argv[2];
@@ -43,6 +43,7 @@ const STANDS = [{ x: 8, y: 8, dir: 'down' }, { x: 12, y: 9, dir: 'left' }, { x: 
     return false;
   };
   const inside = async (name, sel) => { const bad = await offscreen(page, sel); check(`${name}が画面の中`, !bad.length, bad.slice(0, 3).join(' | ')); };
+  const press = async (name, sel) => { const bad = await untappable(page, sel); check(`${name}のボタンが見えて、指で押せる`, !bad.length, bad.slice(0, 3).join(' | ')); };
   /** 文字が枠からはみ出していないか（板の中） */
   const clip = async (name) => { const bad = await page.evaluate(() => [...document.querySelectorAll('.park-st button, .park-st h3, .park-st h4, .park-st .t, .park-st .ln, .park-st .me, .park-st .rk')].filter((e) => e.offsetParent && (e.scrollWidth > e.clientWidth + 2)).map((e) => `${e.className}:${e.textContent.slice(0, 20)}(${e.scrollWidth}>${e.clientWidth})`)); check(`${name}：文字が枠に収まる`, !bad.length, bad.slice(0, 5).join(' | ')); };
   const closeOver = async () => { const x = page.locator('.park-layer .xx, .park-layer .panel-x').last(); if (await x.isVisible().catch(() => false)) { await x.tap(); await page.waitForTimeout(250); return true; } return false; };
@@ -128,7 +129,7 @@ const STANDS = [{ x: 8, y: 8, dir: 'down' }, { x: 12, y: 9, dir: 'left' }, { x: 
         let hit = false;
         for (let i = await b.count() - 1; i >= 0; i--) if (await b.nth(i).isVisible().catch(() => false)) {
           const cls = await b.nth(i).evaluate((e) => (e.closest('.px-bs') ? 'big' : e.closest('.hint') ? 'hint' : 'crowd'));
-          await once(`${cls}${w.r === 11 ? '_hid' : w.r === 5 ? '5' : ''}`, async () => { await page.waitForTimeout(900); await shot(`${cls}_r${w.r}`); await inside(cls, '.park-root .c, .park-root .pbx, .park-root .rk'); await clip(cls); });
+          await once(`${cls}${w.r === 11 ? '_hid' : w.r === 5 ? '5' : ''}`, async () => { await page.waitForTimeout(900); await shot(`${cls}_r${w.r}`); await inside(cls, '.park-root .c, .park-root .pbx, .park-root .rk'); await press(cls, `.park-root ${{ big: '.px-bs .c', hint: '.pbx.hint .c', crowd: '.px-sd.op > .c' }[cls]}`); await clip(cls); });
           await b.nth(i).tap({ timeout: 3000 }).catch(async (e) => { check(`${cls} のボタンを押せる（${w.r}ラウンド目）`, false, String(e.message).split('\n').filter((x) => /intercept|stable|visible|enabled|outside/.test(x)).slice(0, 2).join(' / ')); await shot(`blocked_${cls}`); }); hit = true; break;
         }
         if (!hit) await page.touchscreen.tap(420, 60);
@@ -137,12 +138,15 @@ const STANDS = [{ x: 8, y: 8, dir: 'down' }, { x: 12, y: 9, dir: 'left' }, { x: 
       }
       if (w.phase === 'auction') {
         const st = page.locator('.park-root .pbx.auc .c.g');
-        if (await st.isVisible().catch(() => false)) { await once('lots', async () => { await page.waitForTimeout(500); await shot('auction_lots'); await clip('オークションの品'); }); await st.tap(); await page.waitForTimeout(500); continue; }
+        if (await st.isVisible().catch(() => false)) { await once('lots', async () => { await page.waitForTimeout(500); await shot('auction_lots'); await clip('オークションの品'); await inside('オークションの始まり', '.park-root .pbx.auc, .park-root .lot, .park-root .auc .nt'); await press('オークションの始まり', '.park-root .auc .c.g');
+          check('iPhone が横長の段落の字を勝手に大きくしない設定', await page.evaluate(() => getComputedStyle(document.querySelector('.park-root .auc .nt')).webkitTextSizeAdjust === '100%'));
+          // 説明の字が実機の大きさ（21）まで伸びても、ボタンは押し出されない
+          const st = await page.addStyleTag({ content: '.park-st .auc .nt{font-size:21px!important}' }); await press('説明の字が大きくなった時のオークション', '.park-root .auc .c.g'); await st.evaluate((e) => e.remove()); }); await st.tap(); await page.waitForTimeout(500); continue; }
         const pick = page.locator('.park-layer .pbx.pick .it:not(.no)').first();
         if (await pick.isVisible().catch(() => false)) { await shot('survey'); await pick.tap(); await page.waitForTimeout(500); await shot('survey_done'); await tapBtn(/^分かった$/); continue; }
-        await once('auc', async () => { await page.waitForTimeout(600); await shot('auction'); await inside('オークション', '.park-root .bd, .park-root .ab .c'); });
+        await once('auc', async () => { await page.waitForTimeout(600); await shot('auction'); await inside('オークション', '.park-root .bd, .park-root .ab .c'); await press('競り', '.park-root .ab .c'); });
         const bid = page.locator('.park-root .ab .c.g');
-        if (w.sold) { await once('sold', async () => { await page.waitForTimeout(500); await shot('auction_sold'); }); await tapBtn(/^(次の品へ|オークションを終える)$/); }
+        if (w.sold) { await once('sold', async () => { await page.waitForTimeout(500); await shot('auction_sold'); if (await page.locator('.park-root .ab .c').count()) await press('落札の後', '.park-root .ab .c'); }); await tapBtn(/^(次の品へ|オークションを終える)$/); }
         else if (await bid.isEnabled().catch(() => false) && Math.random() < 0.5 && w.gold > 20) await bid.tap().catch(() => {});
         await page.waitForTimeout(350);
         continue;
@@ -208,7 +212,7 @@ const STANDS = [{ x: 8, y: 8, dir: 'down' }, { x: 12, y: 9, dir: 'left' }, { x: 
         for (const [sel, name] of [['.park-root .px-bs .c', 'final'], ['.park-root .bare .c', 'bare'], ['.park-root .pbx.rec [data-a=go]', 'answers']]) {
           const b = page.locator(sel);
           if (!(await b.isVisible().catch(() => false))) continue;
-          await once(name, async () => { await page.waitForTimeout(400); await shot(name); await inside(name, '.park-root .c, .park-root .pbx'); await clip(name); });
+          await once(name, async () => { await page.waitForTimeout(400); await shot(name); await inside(name, '.park-root .c, .park-root .pbx'); await press(name, sel); await clip(name); });
           if (name === 'answers') for (const k of ['heard', 'told', 'combo', 'auction']) { await page.locator(`.park-root .tb [data-t=${k}]`).tap(); await page.waitForTimeout(200); await shot(`ans_${k}`); await clip(`答え合わせ ${k}`); }
           await b.tap().catch(() => {});
         }
