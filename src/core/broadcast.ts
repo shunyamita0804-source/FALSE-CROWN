@@ -13,6 +13,7 @@ import type { CharId } from '../data/characters';
 import { consumePledges, settlePlans } from '../npc/negotiation';
 import { settleDraftPromises } from '../npc/pairPledge';
 import { CLOCK } from './clock';
+import { noteMatchFacts } from './matchFacts';
 import { engineOf, resolveTies, runToEndWatched } from './runner';
 import { applyPrisonResult } from './tournament';
 import type { GameState, MatchSlot } from './types';
@@ -101,6 +102,7 @@ export function settleBroadcast(state: GameState): Broadcast | null {
   }
   consumePledges(state, b.players);
   applyPrisonResult(state, b.ranking, b.scores);
+  if (slot && slot.kind === 'prison' && slot.day === state.day && slot.id === b.match) noteMatchFacts(state, slot);
   state.match = null;
   state.broadcast = undefined;
   return b;

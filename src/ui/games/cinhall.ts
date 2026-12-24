@@ -40,6 +40,7 @@ import { LINEUP } from '../../world/lineup';
 import { ROOMS } from '../../world/maps';
 import { nearestFree } from '../../world/path';
 import { hallMingle } from '../../npc/hallmingle';
+import { newChatMemo } from '../../npc/chatter';
 import { releaseSeat, seatActor } from '../../world/seats';
 import { choose, clockPaused, closeLayer, fade, h, openLayer, toast, topLayer, typeText } from '../dom';
 import { setScreenProvider } from '../worldscreen';
@@ -204,6 +205,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     // 準備の間はまだくじを引いていない人がいるので、チームでは分けない（引くたびに全員の位置が変わらないように）
     teamOf: (id) => (prep() ? undefined : team(id)),
     start: () => planning(),
+    memo: slotMem(slot, 'cinChat', newChatMemo),
     speed: (id) => npcSpeed(id),
     free: (id) => !inQuestion() && id !== coming && (plan.get(id) ?? (team(id) ? 'done' : 'idle')) !== 'going' && plan.get(id) !== 'drawing' && plan.get(id) !== 'back' && (s.actors[id].busyUntil ?? 0) <= s.simTime,
   });

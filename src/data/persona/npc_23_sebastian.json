@@ -2157,6 +2157,42 @@
   ],
   "talk.pubRichMe": [
    "今の首位は俺だ。{n}枚。追いかけてこい。"
+  ],
+  "chat.brkQuiz.q": [
+   "お題、手応えはあるか？"
+  ],
+  "chat.brkQuiz.warm": [
+   "ああ。久しぶりに頭が熱くなった"
+  ],
+  "chat.brkQuiz.cold": [
+   "どうだかな。人それぞれだ"
+  ],
+  "chat.brkTired.q": [
+   "休めているか？"
+  ],
+  "chat.brkTired.warm": [
+   "少しな。お前も無理はするなよ"
+  ],
+  "chat.brkTired.cold": [
+   "心配いらない"
+  ],
+  "chat.brkRank.q": [
+   "順位は見たか？"
+  ],
+  "chat.brkRank.warm": [
+   "見た。面白くなってきたな"
+  ],
+  "chat.brkRank.cold": [
+   "途中の数字に意味はない"
+  ],
+  "chat.brkNext.q": [
+   "次のお題、何が来ると思う？"
+  ],
+  "chat.brkNext.warm": [
+   "何でも来いだ。まとめて相手してやる"
+  ],
+  "chat.brkNext.cold": [
+   "出てみれば分かるさ"
   ]
  }
 }

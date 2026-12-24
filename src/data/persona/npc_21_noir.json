@@ -2157,6 +2157,42 @@
   ],
   "talk.pubRichMe": [
    "一番は私。{n}枚よ。……それで、何が聞きたいの？"
+  ],
+  "chat.brkQuiz.q": [
+   "お題、どんな気持ちで考えているの？"
+  ],
+  "chat.brkQuiz.warm": [
+   "ええ。言葉の裏を読むのは、好きよ"
+  ],
+  "chat.brkQuiz.cold": [
+   "さあ。人によるのではなくて？"
+  ],
+  "chat.brkTired.q": [
+   "少し、お疲れではない？"
+  ],
+  "chat.brkTired.warm": [
+   "少しね。でも、もう大丈夫よ"
+  ],
+  "chat.brkTired.cold": [
+   "お気づかいなく"
+  ],
+  "chat.brkRank.q": [
+   "順位、ご覧になった？"
+  ],
+  "chat.brkRank.warm": [
+   "見たわ。最後まで分からないものね"
+  ],
+  "chat.brkRank.cold": [
+   "気にしていないわ"
+  ],
+  "chat.brkNext.q": [
+   "次のお題、何かしらね"
+  ],
+  "chat.brkNext.warm": [
+   "花の名前なら、嬉しいわ"
+  ],
+  "chat.brkNext.cold": [
+   "楽しみは、取っておくわ"
   ]
  }
 }
