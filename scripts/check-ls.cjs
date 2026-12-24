@@ -32,6 +32,13 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     await el.click({ timeout: 1500 }).catch(() => {}); await page.waitForTimeout(200); return true;
   };
   const walk = async (key, ms = 700) => { await page.keyboard.down(key); await page.waitForTimeout(ms); await page.keyboard.up(key); await page.waitForTimeout(300); };
+  /** 右下の丸い行動ボタンが want になるのを待って押す（扉の出入り。12-24 本人：移動だけでは部屋を出入りしない） */
+  const pressAct = async (want) => {
+    await page.waitForFunction((w) => document.querySelector('.touch-act .act-label')?.textContent === w, want, { timeout: 5000 }).catch(async () => { throw Error(`act button is not ${want}: ` + await page.evaluate(() => document.querySelector('.touch-act .act-label')?.textContent + ' ' + JSON.stringify(window.__fc.G.state.actors.hero.pos))); });
+    const b = await page.locator('.touch-act button').boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(150); await page.mouse.up();
+  };
+  /** 扉の前まで歩いて（それだけでは入らない事を確かめてから）「入る」 */
+  const enterDoor = async (x, y, key, sel = '.ls-rhud-acts') => { await setPos(x, y); await walk(key, 700); if (await page.locator(sel).count()) throw Error('entered just by walking ' + x); await pressAct('入る'); };
   const setPos = (x, y) => page.evaluate(({ x, y }) => { const a = window.__fc.G.state.actors.hero; a.seat = undefined; a.pos.x = x; a.pos.y = y; a.path = []; a.route = []; a.step = undefined; a.goal = undefined; }, { x, y });
   const auto = () => page.evaluate(() => (window.__fcAuto ? window.__fcAuto() : false));
   const shots = new Set();
@@ -47,7 +54,10 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     if (plan === 'info') return infoVisit(stage);
     await setPos(doorX, 4);
     if (!shots.has('plates')) { shots.add('plates'); await page.waitForTimeout(600); await shot('03-door-plates'); }
-    await walk('ArrowUp', 600);
+    await enterDoor(doorX, 4, 'ArrowUp');
+    // 「入る」を連打しても、下へ少し触れても、入ってすぐには出ない
+    // （連打は給水所だけ。食糧庫・備品室は入口のそばの木箱を「調べる」が開き、後の「全部調べる」の確認が変わる）
+    { const b = await page.locator('.touch-act button').boundingBox(); if (plan === 'water') for (let k = 0; k < 8; k++) { await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2, { delay: 60 }); await page.waitForTimeout(120); } await walk('ArrowDown', 120); if ((await heroP()).out) throw Error('left right after entering'); }
     await page.locator('.ls-rhud-acts').waitFor({ state: 'attached', timeout: 8000 });
     await page.waitForTimeout(700); await fits('room'); await shot(`04-${stage}-${plan}-in`);
     // 12-15 部屋の形 A・B・C（建物 A8）：それぞれの形で入口と通路の奥の物の前
@@ -149,9 +159,13 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     }
     // 12-14 本人：「部屋を出る」のボタンは無い。手前の壁の扉まで歩いて下へ
     if (await page.getByRole('button', { name: '部屋を出る', exact: true }).count()) throw Error('leave button still shown');
-    await setPos(10, 9); await page.waitForTimeout(300); await walk('ArrowDown', 500);
-    if (!shots.has('exitdoor')) { shots.add('exitdoor'); await setPos(10, 10); await page.waitForTimeout(400); await shot(`04-${stage}-exit-door`); }
-    await walk('ArrowDown', 700);
+    // 12-24 本人：移動だけでは出ない。扉の前で右下の「外へ出る」を押した時だけ
+    await setPos(10, 9); await page.waitForTimeout(300); await walk('ArrowDown', 1200);
+    if ((await heroP()).out) throw Error('left the room just by walking');
+    if (!shots.has('exitdoor')) { shots.add('exitdoor'); await shot(`04-${stage}-exit-door`); }
+    // 2ステージ目はボタンを押さずに時間切れで追い出される（今まで通り）
+    if (stage === 2) { for (let k = 0; k < 40 && !(await heroP()).out; k++) await tick(30); console.log('time-out exit', stage); }
+    else await pressAct('外へ出る');
     await page.locator('.ls-rhud-acts').waitFor({ state: 'detached', timeout: 8000 });
     await page.waitForTimeout(600);
     const after = await heroP();
@@ -159,7 +173,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   };
   /** 変電室（12-14 段階②）：端末の各画面・通信を出す・着信に答える・温度を下げる・メモ */
   const infoVisit = async (stage) => {
-    await setPos(17, 4); await walk('ArrowUp', 600);
+    await enterDoor(17, 4, 'ArrowUp');
     await page.locator('.ls-rhud-acts').waitFor({ state: 'attached', timeout: 8000 });
     await page.waitForTimeout(700); await fits('info room'); await shot(`07-${stage}-info-in`);
     const lim = await page.evaluate(() => { const m = window.__fc.G.state.match.state; return m.phase; });
@@ -232,7 +246,9 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     if (!memo) throw Error('memo not saved');
     await page.keyboard.press('Escape'); await page.waitForTimeout(200);
     await page.locator('.ls-tbtn.power').click(); await page.waitForTimeout(400);
-    await setPos(6, 7); await page.waitForTimeout(300); await walk('ArrowDown', 700);
+    await setPos(6, 6); await page.waitForTimeout(300); await walk('ArrowDown', 1000);
+    if ((await heroP()).out) throw Error('left the substation just by walking');
+    await pressAct('外へ出る');
     await page.locator('.ls-rhud-acts').waitFor({ state: 'detached', timeout: 8000 });
     await page.waitForTimeout(600);
     if (!(await heroP()).out) throw Error('did not leave the substation');
@@ -472,7 +488,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
       // 朝（12-14 本人）：寝室から出たら「次の部屋」の扉へ歩いて進む。下の引き戸から全員が入ってくる
       if (s.ls.phase === 'meet' && !s.top && (await page.evaluate(() => window.__lsGather?.())) === 'morning') {
         if (!shots.has('morning')) { shots.add('morning'); await page.waitForTimeout(400); await shot(`06-${s.ls.stage}-morning`); }
-        await setPos(10, 5); await walk('ArrowUp', 900);
+        await setPos(10, 5); await walk('ArrowUp', 900); await pressAct('進む');
         for (let k = 0; k < 40 && (await page.evaluate(() => window.__lsGather?.())) === 'morning'; k++) await page.waitForTimeout(150);
         if (!shots.has('morningwalk')) { shots.add('morningwalk'); await page.waitForTimeout(1200); await shot(`06-${s.ls.stage}-morning-walkin`); }
         continue;
@@ -542,9 +558,9 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
         continue;
       }
       if (s.ls.phase === 'next' && !(await snap()).top && s.ls.stage <= 2 && !shots.has('wc' + s.ls.stage)) {
-        // トイレ：左の壁（キッチンの下）の入口で左へ歩くと入る。入ったのは全員に見える
+        // トイレ：左の壁（キッチンの下）の入口で行動ボタン「入る」。入ったのは全員に見える
         shots.add('wc' + s.ls.stage);
-        await setPos(2, 12); await walk('ArrowLeft', 500);
+        await enterDoor(2, 12, 'ArrowLeft', '.ls-wc-room');
         await page.locator('.ls-wc-room').waitFor({ state: 'visible', timeout: 5000 });
         await page.waitForTimeout(700); await fits('wc'); await shot('05-wc');
         if (await page.locator('.ls-wc-red:enabled').count()) { await page.locator('.ls-wc-red').tap(); await page.waitForTimeout(200); await shot('05-wc-sneak'); }
@@ -597,14 +613,16 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
         const room = await page.evaluate(() => window.__fc.G.state.actors.hero.pos.room);
         if (room !== 'ls_bed') { await tick(10); continue; }
         shots.add('nightout');
-        await setPos(6, 6); await page.waitForTimeout(300); await walk('ArrowDown', 700); await page.waitForTimeout(900);
+        await setPos(6, 5); await page.waitForTimeout(300); await walk('ArrowDown', 1000);
+        if ((await page.evaluate(() => window.__fc.G.state.actors.hero.pos.room)) !== 'ls_bed') throw Error('night: left the bedroom just by walking');
+        await shot('08-1-bed-exit'); await pressAct('外へ出る'); await page.waitForTimeout(900);
         if ((await page.evaluate(() => window.__fc.G.state.actors.hero.pos.room)) !== 'ls_common') throw Error('night: could not leave the bedroom');
         await shot('08-1-night-common');
         await tick(60);
         if ((await snap()).ls.phase !== 'sleep') throw Error('night ended while the hero was out');
         const ate = await page.evaluate(() => { const p = window.__fc.G.state.match.state.p.hero; const it = p.bag.water > 0 ? 'water' : p.bag.bread > 0 ? 'bread' : null; if (!it) return 'none'; const eat = { water: 0, bread: 0, can: 0, kairo: 0, cook: 0, coat1: 0, coat2: 0, blanket: 0, heater: 0, spoiled: 0 }; eat[it] = 1; const b = p.bag[it]; window.__fcSubmit({ t: 'nightSnack', eat }); return window.__fc.G.state.match.state.p.hero.bag[it] < b ? 'ok' : 'fail'; });
         if (ate === 'fail') throw Error('night snack failed');
-        await setPos(16.8, 7); await page.waitForTimeout(300); await walk('ArrowRight', 700); await page.waitForTimeout(900);
+        await setPos(17, 7); await page.waitForTimeout(300); await walk('ArrowRight', 700); await pressAct('入る'); await page.waitForTimeout(900);
         if ((await page.evaluate(() => window.__fc.G.state.actors.hero.pos.room)) !== 'ls_bed') throw Error('night: could not return to the bedroom');
         continue;
       }
@@ -636,7 +654,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
       // 次の部屋へは歩いて（自動の手で「次へ」を出すと、トイレの確認の前に進んでしまう）
       const moved = s.ls.phase === 'next' || (s.ls.phase === 'sleep' && s.ls.stage <= 2) ? false : await page.evaluate(() => (window.__fc.G.state.match?.state?.phase === 'next' || !window.__fcAuto ? false : window.__fcAuto()));
       if (!moved) await tick(30);
-      if (s.ls.phase === 'next' && !(await snap()).top) { await setPos(16.8, 7); await page.waitForTimeout(300); if (!shots.has('beddoor')) { shots.add('beddoor'); await page.waitForTimeout(500); await shot('05-bed-door'); } await walk('ArrowRight', 600); await page.waitForTimeout(800); }
+      if (s.ls.phase === 'next' && !(await snap()).top) { await setPos(17, 7); await page.waitForTimeout(300); await walk('ArrowRight', 600); if ((await snap()).ls.phase !== 'next') throw Error('entered the bedroom just by walking'); if (!shots.has('beddoor')) { shots.add('beddoor'); await page.waitForTimeout(500); await shot('05-bed-door'); } await pressAct('入る'); await page.waitForTimeout(800); }
     }
     s = await snap();
     if (s.ls && s.ls.phase !== 'done') {
