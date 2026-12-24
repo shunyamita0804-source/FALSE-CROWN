@@ -13,7 +13,6 @@ import { G } from '../../app/game';
 import { Sound } from '../../audio/audio';
 import { requestRender } from '../../display/renderGate';
 import { t } from '../../i18n/i18n';
-import { Input } from '../../input/InputState';
 import { bagSum, emptyBag, lsFill, lsValid, LS_CAP, LS_CONF, LS_ITEMS, LS_USE, type Bag, type LsItem, type LsMove, type LsState } from '../../matches/ls';
 import { setFieldRules } from '../../world/fieldrules';
 import { ROOMS } from '../../world/maps';
@@ -21,7 +20,7 @@ import { forgetCollision, placeIn } from '../../world/sim';
 import { button, cancelLayers, closeLayer, fade, h, openLayer, type Layer } from '../dom';
 import { redButton } from '../redbtn';
 import { setWorldCanvas } from '../worldcanvas';
-import { frontDoor, lsArt, put } from './lsart';
+import { frontDoor, lsArt, lsExitAct, put, type LsFieldAct } from './lsart';
 import { bagIcon, hidArt, hidName, itemArtBig, itemIcon, itemName, lsG4, roomName, useText } from './ls';
 import { lsShowGain } from './lsvital';
 
@@ -279,7 +278,7 @@ export function lsRooms(host: LsRoomHost) {
     // 暗転の間に競技が終わった（部屋の形が消えた）時は入らない
     if (!ROOMS[LS_ROOM_ID[room]]) { await fade(false, 200); return; }
     shapeRoom(room);
-    placeIn(game, 'hero', LS_ROOM_ID[room], { x: EXIT.x, y: EXIT.y });
+    placeIn(game, 'hero', LS_ROOM_ID[room], { x: EXIT.x, y: EXIT.y - 1 });
     game.actors.hero.pos.dir = 'up';
     const el = h('div', { class: 'ls-rhud ls-rhud-room' });
     const layer = openLayer(el, { name: 'lsRoomHud', modal: false, pausesClock: false });
@@ -321,10 +320,6 @@ export function lsRooms(host: LsRoomHost) {
     // 持ち時間切れ：取った物だけ持って出る
     if (host.left() <= 0) { void leave(); return; }
     close?.tick();
-    // 扉の前で下へ歩くと出る
-    const a = game.actors.hero.pos;
-    const down = Input.isDown('down') || (Input.stickVector()?.y ?? 0) > 0.3;
-    if (down && !close && a.y >= EXIT.y && Math.abs(a.x - EXIT.x) <= 0.6 && !game.actors.hero.step) { void leave(); return; }
     paint();
   }
 
@@ -660,12 +655,15 @@ export function lsRooms(host: LsRoomHost) {
     }
     return null;
   }
-  /** 右下の丸い行動ボタンに出す行動（調べる） */
-  function fieldAct(): { act: string; prompt: string; run: () => void } | null {
-    if (!inside || !hero().inRoom) return null;
+  /** 右下の丸い行動ボタンに出す行動（調べる・外へ出る）。扉の前で下を向いていれば、出る方が先 */
+  function fieldAct(): LsFieldAct | null {
+    if (!inside || leaving || !hero().inRoom) return null;
+    const a = game.actors.hero.pos;
+    const out = a.y >= EXIT.y && Math.abs(a.x - EXIT.x) <= 1 ? lsExitAct(() => void leave()) : null;
+    if (out && a.dir === 'down') return out;
     const sr = searchable();
     if (sr) return { act: sr.label, prompt: t(inside.room === 'water' ? 'ls.rm.promptTank' : 'ls.rm.promptShelf'), run: sr.run };
-    return null;
+    return out;
   }
   function paint(force = false) {
     if (!inside) return;
@@ -695,7 +693,7 @@ export function lsRooms(host: LsRoomHost) {
     for (const coat of ['coat2', 'coat1'] as const) {
       if (p.bag[coat] > 0 && (p.wear ?? 0) < (coat === 'coat2' ? 2 : 1)) acts.append(button(t('ls.rm.wear', { item: itemName(coat) }), () => { const m: LsMove = { t: 'wear', coat }; if (lsValid(s, 'hero', m)) { host.submit(m); host.after(); Sound.se('lsCoat'); say(t('ls.rm.worn', { item: itemName(coat) })); paint(true); } }));
     }
-    // 「部屋を出る」のボタンは置かない（12-14 本人：出入りは扉を歩いて。手前の壁の扉で下へ）
+    // 「部屋を出る」のボタンは置かない（12-14 本人）。手前の壁の扉まで歩いて、右下の丸い行動ボタン「外へ出る」（12-24 本人）
     inside.el.replaceChildren(info, acts);
   }
   /** その場で口にする数（出る時にまとめて。小部屋の中は誰にも見えない） */

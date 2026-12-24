@@ -16,7 +16,7 @@ import { Sound } from '../../audio/audio';
 import { buildCtx } from '../../core/runner';
 import { friendOf } from '../../core/friendship';
 import { rngOf, shortName } from '../../core/state';
-import type { MatchSlot } from '../../core/types';
+import type { Dir, MatchSlot } from '../../core/types';
 import type { CharId, NpcId } from '../../data/characters';
 import { requestRender } from '../../display/renderGate';
 import { bubbleMs } from '../../core/sentences';
@@ -42,7 +42,7 @@ import type { HallCommand, HallHooks, HallTalkApi } from '../hall';
 import type { MatchUi } from '../matchui';
 import { releaseCanvasImages, setWorldCanvas } from '../worldcanvas';
 import { setScreenProvider } from '../worldscreen';
-import { hslice, lsArt, put, tinted } from './lsart';
+import { hslice, lsArt, lsExitAct, put, tinted, type LsFieldAct } from './lsart';
 import { alarmIcon, hidArt, hidIcon, hidName, slotName, bagIcon, bagOpenIcon, eventText, lsG4, type LsG4, itemArtBig, LS_BAG_COLORS, gaugeBars, itemIcon, itemName, itemsText, lsBoard, lsChatLog, lsMorph, lsOverlaps, roomName, type LsChatLine, type LsChoice } from './ls';
 import { lsShowGain, lsShowVitals, type VitalStep } from './lsvital';
 import { lsDeathScene, lsFinale, lsStageSplash } from './lsscene';
@@ -985,6 +985,8 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (!game.actors.hero.seat && !heroSitIfNear()) toast(t('ls.meal.sit'));
     await until(() => heroSitIfNear(), 120_000);
     await until(() => lsAlive(s, g).every((id) => id === 'hero' || !!game.actors[id]?.seat), 8000);
+    // 抗議のあとの分け方を読み終えるまで、食事の画面を上に重ねない（鍋が空の時、すぐ重なっていた。2026-12-24）
+    await until(() => !allocHold, 60_000);
     if (dead || s.phase !== 'meal') { mealHold = false; return; }
     for (const id of lsAlive(s, g)) { const a = game.actors[id]; if (a) a.bubble = { text: '🍽', until: game.simTime + 3000 }; }
     await mealEat(cook ? e : undefined);
@@ -1811,7 +1813,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     shownCheck();
     if (rooms.active()) rooms.move(dt);
     else if (info.active()) info.move(dt);
-    else if (bed.active()) { bed.tick(); nightControls(); }
+    else if (bed.active()) { bed.tick(); if (s.phase === 'sleep') heroControls(); }
     else heroControls();
     if (s.phase === 'done') { closeBoard(); return; }
     if (board) paintBoard();
@@ -2000,22 +2002,63 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     chatterN++;
     chatterAt = s.t + 16_000 + (hashOf(`chat${k}`, 2) % 6) * 1000;
   }
-  /** 主人公：扉の前で上へ歩くと入る */
+  /** 今その扉から入れない理由（入れる時は null） */
+  const wcWhy = () => ((s.p.hero.wc ?? 0) >= LS_CONF.provisional.wcMax ? t('ls.wc.max') : locked('toilet') ? t('ls.wc.locked') : !lsCanToilet(s, 'hero', emptyBag()) ? t('ls.wc.notNow') : null);
+  const atWc = (a: { x: number; y: number }) => a.x <= WC.x + 0.2 && Math.abs(a.y - WC.y) <= 1.2;
+  const atBedDoor = (a: { x: number; y: number }) => a.x >= BED_DOOR.x - 0.2 && Math.abs(a.y - BED_DOOR.y) <= 1.2;
+  /**
+   * 共用部屋の扉（12-24 本人：移動の操作に触れただけで部屋を出入りしてしまう → どの部屋も、扉の前で右下の丸い行動ボタンを押した時だけ）。
+   * 仲間がすぐそばにいる時は、扉の方を向いている時だけ（「話す」と取り合わない）
+   */
+  function commonDoorAct(): LsFieldAct | null {
+    const a = game.actors.hero.pos;
+    if (a.room !== LS_COMMON || inWc || kitchenOpen || (bed.active() && s.phase !== 'sleep')) return null;
+    const free = (dir: Dir) => a.dir === dir || !mates().some((id) => { const m = game.actors[id]; return m?.pos.room === LS_COMMON && s.p[id]?.alive && walk.get(id)?.state !== 'inside' && walk.get(id)?.state !== 'wc' && Math.abs(m.pos.x - a.x) + Math.abs(m.pos.y - a.y) <= 2; });
+    const go = (room: string, run: () => void): LsFieldAct => ({ act: t('act.enter'), prompt: t('ls.door.in', { room }), icon: 'cmd_knock', run });
+    if (atWc(a)) return free('left') && !wcWhy() ? go(t('ls.wc.name'), () => void heroToilet()) : null;
+    if (atBedDoor(a)) {
+      if (!free('right')) return null;
+      if (s.phase === 'sleep') return bed.active() ? go(t('ls.room.bedroom'), () => void nightBack()) : null;
+      return s.phase === 'next' ? go(t('ls.room.bedroom'), () => void goNext()) : null;
+    }
+    const d = a.y <= 4.6 ? DOOR_ORDER.find((x) => Math.abs(a.x - DOOR_X[x]) <= 1.1) : undefined;
+    if (!d || !free('up') || !heroDoorOk(d)) return null;
+    return d === 'next' ? { act: t('ls.door.go'), prompt: t('ls.door.goNext'), icon: 'cmd_knock', run: () => void goMorning() } : go(roomName(d), () => void heroEnter(d));
+  }
+  /** 寝室の出口（横になる前だけ）。下を向いていれば「横になる」より先、ほかを向いていれば後 */
+  function bedExitAct(): LsFieldAct | null {
+    const a = game.actors.hero.pos;
+    if (s.phase !== 'sleep' || bed.lying('hero') || bed.feigning() || s.p.hero.bed !== undefined) return null;
+    return a.y >= LS_BED_EXIT.y - 0.05 && Math.abs(a.x - LS_BED_EXIT.x) <= 1 ? lsExitAct(() => void nightOut(), t('ls.door.outPrompt')) : null;
+  }
+  let actRoom = '';
+  let actFrom = 0;
+  /** 右下の丸い行動ボタン。部屋が変わった直後は少しの間きかない（「入る」の連打で、そのまま出たり横になったりしない） */
+  function fieldAct(): LsFieldAct | null {
+    const hero = game.actors.hero;
+    if (busy || !hero) return null;
+    if (!arenaOn || !heroAlive()) return null;
+    if (hero.pos.room !== actRoom) { actRoom = hero.pos.room; actFrom = performance.now() + 450; }
+    if (performance.now() < actFrom) return { act: '', prompt: '', run: () => {} };
+    if (bed.active() && hero.pos.room === LS_BED) {
+      const out = bedExitAct();
+      return out && hero.pos.dir === 'down' ? out : bed.fieldAct() ?? out;
+    }
+    if (rooms.active()) return rooms.fieldAct();
+    if (info.active()) return info.fieldAct();
+    return kitchenAct() ?? commonDoorAct();
+  }
+  /** 主人公：入れない扉へ歩いた時に、なぜ入れないかを時々だけ出す（入るのは commonDoorAct のボタン） */
   function heroControls() {
     if (!heroAlive() || topLayer() || busy) return;
     const hero = game.actors.hero;
     if (hero.pos.room !== LS_COMMON) return;
-    // トイレ：左の壁（キッチンの下）の入口で左へ歩くと入る
+    // トイレ：左の壁（キッチンの下）の入口
     const left = Input.isDown('left') || (Input.stickVector()?.x ?? 0) < -0.3;
-    if (left && hero.pos.x <= WC.x + 0.2 && Math.abs(hero.pos.y - WC.y) <= 1.2) { void heroToilet(); hero.pos.x = WC.x + 1; return; }
-    // 寝室：右の壁の扉で右へ歩くと入る（夜だけ）
+    if (left && atWc(hero.pos)) { const why = wcWhy(); if (why) doorToast(why); return; }
+    // 寝室：右の壁の扉（夜だけ）
     const right = Input.isDown('right') || (Input.stickVector()?.x ?? 0) > 0.3;
-    if (right && hero.pos.x >= BED_DOOR.x - 0.2 && Math.abs(hero.pos.y - BED_DOOR.y) <= 1.2) {
-      if (s.phase === 'sleep') { if (bed.active()) void nightBack(); return; }
-      if (s.phase !== 'next') { toast(t('ls.rooms.bedLater')); hero.pos.x = BED_DOOR.x - 1; return; }
-      void goNext();
-      return;
-    }
+    if (right && atBedDoor(hero.pos)) { if (s.phase !== 'sleep' && s.phase !== 'next') doorToast(t('ls.rooms.bedLater')); return; }
     const up = Input.isDown('up') || (Input.stickVector()?.y ?? 0) < -0.3;
     if (!up || hero.pos.y > 5.05) return;
     const d = DOOR_ORDER.find((x) => Math.abs(hero.pos.x - DOOR_X[x]) <= 1.1);
@@ -2031,24 +2074,13 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       else if (s.phase === 'rooms' && !p.room && !p.out && lsReservedBy(s, 'hero', d)) toast(t('ls.rooms.reserved', { name: name(lsReservedBy(s, 'hero', d)!), room: roomName(d) }));
       else if (s.phase === 'rooms' && !p.room && !p.out) toast(tn('ls.say.locked', 'hero'));
       else toast(t(p.out ? 'ls.rooms.done' : 'ls.rooms.notYet'));
-      return;
     }
-    if (hero.pos.y > 4.6) return;
-    if (d === 'next') void goMorning();
-    else void heroEnter(d);
   }
+  const doorToast = (text: string) => { if (performance.now() - doorToastAt < 2600) return; doorToastAt = performance.now(); toast(text); };
   /**
    * 夜中の徘徊（12-14 本人）：横になる前なら寝室の出口から共用部屋へ出られる（トイレ・こっそり口にする）。
-   * 寝ないと朝にならない。戻るのは右の壁の寝室の扉へ歩いて
+   * 寝ないと朝にならない。出るのも戻るのも、扉の前で行動ボタン（bedExitAct・commonDoorAct）
    */
-  function nightControls() {
-    if (!heroAlive() || topLayer() || busy || s.phase !== 'sleep') return;
-    const hero = game.actors.hero;
-    if (hero.pos.room === LS_COMMON) { heroControls(); return; }
-    if (hero.pos.room !== LS_BED || bed.lying('hero') || bed.feigning() || s.p.hero.bed !== undefined) return;
-    const down = Input.isDown('down') || (Input.stickVector()?.y ?? 0) > 0.3;
-    if (down && hero.pos.y >= LS_BED_EXIT.y - 0.05 && Math.abs(hero.pos.x - LS_BED_EXIT.x) <= 0.7) void nightOut();
-  }
   async function nightOut() {
     if (busy) return;
     busy = true;
@@ -2304,9 +2336,8 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   // ---- トイレ（左の壁のキッチンの下。ひとりになれる唯一の場所） ----
   async function heroToilet() {
     if (busy || inWc || !heroAlive()) return;
-    if ((s.p.hero.wc ?? 0) >= LS_CONF.provisional.wcMax) { toast(t('ls.wc.max')); return; }
-    if (locked('toilet')) { toast(t('ls.wc.locked')); return; }
-    if (!lsCanToilet(s, 'hero', emptyBag())) { toast(t('ls.wc.notNow')); return; }
+    const why = wcWhy();
+    if (why) { toast(why); return; }
     busy = true;
     closeBoard();
     Sound.se('doorOpen');
@@ -3362,7 +3393,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     move,
     // 寝室では自分から話しかけてこない（布団を選ぶ・寝たふりの邪魔をしない）
     get autoTalk() { return s.phase !== 'sleep'; },
-    fieldAct: () => (bed.active() && game.actors.hero?.pos.room === LS_BED && !busy ? bed.fieldAct() : rooms.active() && !busy ? rooms.fieldAct() : info.active() && !busy ? info.fieldAct() : !busy ? kitchenAct() : null),
+    fieldAct,
     approach,
     wants: (id) => (s.phase === 'forming' ? s.formation.invites.some((i) => i.from === id && i.to === 'hero') : pendingPact.has(id)),
     talk,

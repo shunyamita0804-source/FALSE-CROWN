@@ -133,7 +133,7 @@ export interface HallHooks {
   /** 会議室の卓の行動ボタンの文字（無ければ「作戦」「卓で作戦を話す」）。インサイトは「相談」「相談の画面を開く」 */
   tableAct?: { act: string; prompt: string };
   /** 歩く場所の今の行動（右下の丸い行動ボタンに出す。ラスト・サバイバルの小部屋の「調べる」「横になる」。2026-12-14 本人） */
-  fieldAct?(): { act: string; prompt: string; run: () => void } | null;
+  fieldAct?(): { act: string; prompt: string; run: () => void; /** 札の左の絵（無ければ「調べる」の絵） */ icon?: string } | null;
   /** 今は「準備完了」を隠す（インサイト：相談の間は画面の中で進むので、帯の準備完了は意味が無い） */
   hideReady?(): boolean;
   /** スクリーンのボタンを隠す時（インサイト：問題の合間は順位をホールの大型スクリーンに映すだけ。2026-12-03 本人） */
