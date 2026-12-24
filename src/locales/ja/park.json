@@ -182,7 +182,7 @@
   "park.act.seatPrompt": "話を終えて、次のラウンドへ進む",
   "park.op.title": "{n}ラウンド目の集客",
   "park.op.today": "きょうの客",
-  "park.op.toBig": "大画面を見る",
+  "park.op.toBig": "全体結果へ",
   "park.op.placed": "{i}（{c}番）",
   "park.op.none": "きょうは何も置いていない",
   "park.op.ticket": "客が1.5倍",
