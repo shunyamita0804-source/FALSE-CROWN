@@ -11,6 +11,9 @@ import { factMem } from '../src/core/matchFacts';
 import { IMPRESSIONS, takeImpression } from '../src/core/matchTalk';
 import { askedInKey, sawNightKey, visitGreet } from '../src/core/nightCircle';
 import { specialFor, talkOf } from '../src/core/talkEvents';
+import { finishRipple, rippleDue } from '../src/core/ripple';
+import { pickTopic } from '../src/core/approachChat';
+import { sceneAfterRow } from '../src/core/sceneAfter';
 import { noteSceneEnd, SCENE_BREATH, sceneBreath } from '../src/core/sceneHold';
 import { castScene, dramaOf, DRAMA_SCENES, stageOf, whenOk } from '../src/core/drama';
 import { pendingPairs, scenesOf, todaysPair, todaysTrouble } from '../src/core/lifeScenes';
@@ -406,5 +409,41 @@ describe('続けて起きる出来事', () => {
       expect(src, f).toMatch(/sceneBreath\(s\)/);
       expect(src, f).toMatch(/noteSceneEnd\((s|G\.state)\)/);
     }
+  });
+});
+
+describe('同じ言い方のくり返し', () => {
+  it('同じ人を通して知った「私のことを話したの、あなたですよね」は1回だけ（19:21 と 20:40 に同じ責め方をした）', () => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed: 3 });
+    s.day = 8; s.phase = 'night';
+    const [a, b, c] = Object.keys(s.actors).filter((k) => k !== 'hero') as NpcId[];
+    s.ripple = { tells: [], due: [{ k: 'owner', npc: a, d: 8, info: 'i1', other: b }, { k: 'owner', npc: a, d: 8, info: 'i2', other: b }, { k: 'owner', npc: a, d: 8, info: 'i3', other: c }], done: [] } as never;
+    const first = rippleDue(s, a)!;
+    expect(first.other).toBe(b);
+    finishRipple(s, first);
+    expect(rippleDue(s, a)?.other).toBe(c); // 別の人から知った分は、別に言いに来る
+    finishRipple(s, rippleDue(s, a)!);
+    expect(rippleDue(s, a)).toBeNull();
+  });
+  it('「今夜は○○が一番危ない」と言いに来るのは、1日に1人だけ', () => {
+    let two = 0, one = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const s = newGame({ gender: 'm', name: '試験 太郎', seed });
+      s.day = 4; s.phase = 'house';
+      const ids = Object.keys(s.actors).filter((k) => k !== 'hero') as NpcId[];
+      for (const id of ids) { s.actors[id].house = 'prison'; addFriend(s, 'hero', id, 30); }
+      s.actors.hero.house = 'prison';
+      s.today.mainRanking = [...ids, 'hero'];
+      const n = ids.filter((id) => pickTopic(s, id)?.key === 'd:vote').length;
+      if (n > 1) two++;
+      if (n === 1) one++;
+    }
+    expect(two).toBe(0);
+    expect(one).toBeGreaterThan(0);
+  });
+  it('出来事の後の一言は、奈落棟で選んだ中身に合わせる（水を飲んだのに「紅茶は、おいしかった？」と言った）', () => {
+    expect(sceneAfterRow('pair_rosalie_rex', true, 2)?.[1]).not.toMatch(/紅茶/);
+    expect(sceneAfterRow('pair_mido_kisaragi', true, 1)?.[1]).not.toMatch(/グラス/);
+    expect(sceneAfterRow('pair_marlene_monica', true, 2)?.[1]).not.toMatch(/からあげ/);
   });
 });

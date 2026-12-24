@@ -23,7 +23,7 @@ import { heroHonestNpc, rivalDay } from './rival';
 import { DATING, clashFor, dateAskFor, datingDaily, datingStore, endDating, isDevoted, startDating } from './dating';
 import { addInfo, adjustRel, aliveNpcs, allied, learn, matchAhead, noTeam, pledged, rel, shortName, transfer, markTell } from './state';
 import { LIFE, canGift, giveItem, lifeFriend, lifeOf, tasteOf } from './life';
-import { makePledge } from './aftermath';
+import { aloneToday, makePledge } from './aftermath';
 import { allianceOf, alliances } from './bonds';
 import { heroWing, pairTime, scenesOf, wingNpcs } from './lifeScenes';
 import { birthdayPlanToday, birthdayReplan } from './birthday';
@@ -410,6 +410,7 @@ export function talkWants(s: GameState, npc: NpcId): boolean {
   const n = nightTalk(s);
   if (n && !n.done && n.npc === npc && aloneWith(s, npc)) return true;
   const p = todaysTalk(s);
+  if (aloneToday(s) === npc) return false;
   return !!p && !p.done && p.npc === npc && !!p.id && !tooLateToAsk(s, p) && pairTime(s) && sameWing(s, npc, 'hero');
 }
 

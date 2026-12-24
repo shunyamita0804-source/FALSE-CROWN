@@ -190,7 +190,7 @@ export async function talkTo(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       // 断った困りごとを、後で気にかける（断った日と翌日に 1 回）
       if (!first && await followScene(npc)) return;
       // 会話イベント：頼まれごとの場面か、その日の持ちかけ（app/talkEvents.ts）。流した後はいつもの会話へ
-      const evented = !after && !hard && await playTalkEvent(npc);
+      const evented = !after && !hard && aloneToday(G.state!) !== npc && await playTalkEvent(npc);
       // 話題を持って話しかけてきた（ちょっといい？）：その話だけして終わる。会話の画面は開かない（core/approachChat.ts）。話題が無ければいつもの会話へ
       // 仲の良い人・同盟の仲間が、手持ちの少ない主人公に自分からメダルを渡しに来た（2026-12-06、app/pieceShare.ts）
       if (opts.event?.chat && !after && !reacted && !rippled && !teased && !evented && await playSpontaneousShare(npc)) return;

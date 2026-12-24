@@ -224,6 +224,8 @@ export function rippleDue(s: GameState, npc: CharId): RippleDue | null {
   const r = s.ripple;
   if (!r) return null;
   r.due = r.due.filter((x) => s.day - x.d <= RIPPLE.keepDays && s.actors[x.npc]?.alive);
+  // 同じ人を通して知った「私のことを話したの、あなたですよね」は1回だけ（別の話が回るたびに、同じ責め方と同じ謝り方をくり返していた。12-25 の通し）
+  r.due = r.due.filter((x) => !(x.k === 'owner' && x.other && done(s, `owner:by:${x.other}:${x.npc}`)));
   const mine = r.due.filter((x) => x.npc === npc && (x.k !== 'switch' || s.day > x.d || !!s.today.mainRanking));
   const order: RippleDue['k'][] = ['owner', 'leak', 'blab', 'switch'];
   mine.sort((x, y) => order.indexOf(x.k) - order.indexOf(y.k));
@@ -243,6 +245,7 @@ export function rippleWantsApproach(s: GameState, npc: CharId): boolean {
 export function finishRipple(s: GameState, due: RippleDue): boolean {
   const r = rippleOf(s);
   r.due = r.due.filter((x) => x !== due && !(x.k === due.k && x.npc === due.npc && x.info === due.info));
+  if (due.k === 'owner' && due.other) mark(s, `owner:by:${due.other}:${due.npc}`);
   if (due.k === 'resale' && due.info && due.other) {
     mark(s, `resale:${due.info}:${due.npc}`);
     mark(s, `resale:by:${due.other}:${due.npc}`);
