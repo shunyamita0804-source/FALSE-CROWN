@@ -326,8 +326,8 @@ describe('距離感の段（2026-12-06）', () => {
 });
 
 describe('組めるか：尊敬度か友好度のどちらか（2026-12-24 本人）', () => {
-  it('全員、要る友好度は 20〜50。情の深い人は低く、疑い深い人は高い', () => {
-    for (const n of POOL_IDS) { expect(friendNeed(n), n).toBeGreaterThanOrEqual(20); expect(friendNeed(n), n).toBeLessThanOrEqual(50); }
+  it('全員、要る友好度は 14〜38。情の深い人は低く、疑い深い人は高い', () => {
+    for (const n of POOL_IDS) { expect(friendNeed(n), n).toBeGreaterThanOrEqual(14); expect(friendNeed(n), n).toBeLessThanOrEqual(38); }
     expect(friendNeed('npc_09_asahina')).toBeLessThan(friendNeed('npc_19_celine'));
   });
   it('腕がまったく無くても、仲が良ければ全員が同盟を受ける。両方とも低ければ断る', () => {

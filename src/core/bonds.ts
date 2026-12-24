@@ -11,7 +11,7 @@
  * 判断は主人公と NPC で同じ関数（主人公への補正なし）。内部の好意・信頼は画面に数値で出さない。
  * 手帳の表示は主人公が知っていることだけ（他人の同盟は、知るまで描かない）。コマンドの実行可否は実際の最新状態で決める。
  */
-import { addFriend, FRIEND, friendWeight, teamAccepts, teamWeight } from './friendship';
+import { addFriend, FRIEND, friendWeight, respectWeight, teamAccepts, teamWeight } from './friendship';
 import { NPC_BY_ID, twinOf, type CharId, type NpcId } from '../data/characters';
 import { perceivedStrength } from '../npc/negotiation';
 import { activeDeals, addInfo, adjustRel, aliveIds, learn, log, rel, shortName, transfer, uid } from './state';
@@ -290,7 +290,7 @@ export function poachVerdict(s: GameState, npc: CharId, pay: number): PoachVerdi
   const escape = escapeBoost(s, npc, (id) => !!allianceOf(s, id));
   // メダルの効きは、終盤ほど大きい（「勝てるのは一人」なので、手持ちを増やす意味が重くなる）
   const perPiece = (principled ? 0.04 : 0.12 + Math.max(0, greed) * 0.35 + pct(per.rational) * 0.08) * (1 + endgameWeight(s));
-  const v = friendWeight(s, npc, 'hero') * (0.5 + pct(per.warmth) * 0.8) + teamWeight(s, npc) * (0.3 + pct(per.pride) * 0.4)
+  const v = friendWeight(s, npc, 'hero') * (0.5 + pct(per.warmth) * 0.8) + respectWeight(s, npc) * (0.3 + pct(per.pride) * 0.4)
     + (perceivedStrength(s, 'hero') - 0.45) * (0.6 + pct(per.rational) * 1.2)
     - bond * (0.5 + pct(per.warmth) * 0.8) * loosen - age - (per.loyalty - 50) / 45 - (per.morality - 50) / 120 + (per.independence - 50) / 120
     + pay * perPiece + escape - BONDS.poachBase - (principled ? 0.6 : 0);
