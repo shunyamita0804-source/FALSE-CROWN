@@ -854,7 +854,21 @@ export class FieldScene extends Phaser.Scene {
     // 到着の間は家具より上に出す（画面の端に寄せた時に家具に隠れないように）
     // 行き先の案内（G.guide）は人の後ろに隠れないよう人より手前に（2026-12-11 ARK の受付室への矢印が NPC に隠れていた）
     this.guide.setDepth(G.arrival || (G.guide && !G.gather?.next) ? 8650 : 50);
-    this.guide.setPosition(gx, gy);
+    this.guide.setPosition(gx, this.clearOfAct(gx, gy));
+  }
+
+  /** 案内の矢印が右下の行動ボタンの下に入る時は、ボタンの上へ逃がす（「座る」と「会場へ」が重なって読めなかった。12-25 通し） */
+  private clearOfAct(gx: number, gy: number): number {
+    const act = document.querySelector<HTMLElement>('.touch-act button')?.getBoundingClientRect();
+    if (!act?.width || !this.guide) return gy;
+    const c = this.game.canvas.getBoundingClientRect();
+    const v = this.cameras.main.worldView;
+    const k = v.width / c.width;
+    const left = v.x + (act.left - c.left) * k;
+    const top = v.y + (act.top - c.top) * k;
+    const [hw, hh] = [this.guide.width / 2, this.guide.height / 2];
+    const hit = gx + hw > left && gx - hw < left + act.width * k && gy + hh > top && gy - hh < top + act.height * k;
+    return hit ? top - hh - 6 * k : gy;
   }
 
   /** 会場の時間の行き先（G.guide）へ向かう時に、次に通る扉。行き先の部屋に着いたら出さない */

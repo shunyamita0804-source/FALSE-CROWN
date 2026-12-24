@@ -14,6 +14,7 @@ import { doErrand, specialFor, talkOf } from '../src/core/talkEvents';
 import { placeTitle, roomTitle } from '../src/world/rooms';
 import { finishRipple, rippleDue } from '../src/core/ripple';
 import { answerMourn } from '../src/core/prisonOut';
+import { swapFace } from '../src/ui/loading';
 import { missOf } from '../src/core/lifeLate';
 import { WING_SCENES } from '../src/core/wing';
 import { wingLines } from '../src/core/wingEvents';
@@ -453,6 +454,26 @@ describe('同じ言い方のくり返し', () => {
     expect(sceneAfterRow('pair_rosalie_rex', true, 2)?.[1]).not.toMatch(/紅茶/);
     expect(sceneAfterRow('pair_mido_kisaragi', true, 1)?.[1]).not.toMatch(/グラス/);
     expect(sceneAfterRow('pair_marlene_monica', true, 2)?.[1]).not.toMatch(/からあげ/);
+  });
+});
+
+describe('話す人の顔の入れ替え', () => {
+  it('別の人の絵が届くまでは前の人の顔を見せない・同じ人の表情だけなら消さない', () => {
+    const on: Record<string, () => void> = {};
+    const im = {
+      dataset: {} as Record<string, string>, style: { visibility: '' }, complete: true, src: '',
+      getAttribute() { return this.src; }, addEventListener(k: string, f: () => void) { on[k] = f; },
+    };
+    const el = im as unknown as HTMLImageElement;
+    swapFace(el, 'richard.webp', 'npc_04_mido');
+    expect(im.style.visibility).toBe('');
+    im.complete = false;
+    swapFace(el, 'yulia.webp', 'npc_16_yulia');
+    expect(im.style.visibility).toBe('hidden');
+    on.load();
+    expect(im.style.visibility).toBe('');
+    swapFace(el, 'yulia_sad.webp', 'npc_16_yulia');
+    expect(im.style.visibility).toBe('');
   });
 });
 

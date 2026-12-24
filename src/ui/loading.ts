@@ -72,6 +72,19 @@ export function loadImage(url: string): Promise<void> {
   return p;
 }
 
+/** 1つの枠で、話す人の顔を入れ替える。別の人の絵がまだ届いていない間は、前の人の顔を残さず空けておく（名前はユリア、顔はリチャードになっていた。12-25 通し）。同じ人の表情だけの時は、前の表情のまま待つ */
+export function swapFace(im: HTMLImageElement, url: string, who: string): void {
+  const other = im.dataset.who !== who;
+  im.dataset.who = who;
+  if (im.getAttribute('src') !== url) im.src = url;
+  if (im.complete) { im.style.visibility = ''; return; }
+  if (!other) return;
+  im.style.visibility = 'hidden';
+  const show = () => { if (im.getAttribute('src') === url) im.style.visibility = ''; };
+  im.addEventListener('load', show, { once: true });
+  im.addEventListener('error', show, { once: true });
+}
+
 /** 何枚かの絵をまとめて読む（LOAD_TIMEOUT で打ち切る） */
 export function loadImages(urls: string[]): Promise<void> {
   const need = [...new Set(urls)].filter((u) => !isLoaded(u));
