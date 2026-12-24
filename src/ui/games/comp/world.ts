@@ -5,11 +5,16 @@ import { $, AU, U, WD, img, listen } from './ctx';
 export function initWorld(): void {
   const cv = $('#cv'),
     cx = cv.getContext('2d'),
-    K = 354 / 720,
-    OX = (844 - 1280 * K) / 2,
-    OY = 36,
     R = Math.random;
-  Object.assign(WD, { room: 'hub', A: [], under: null, over: null, dyn: [], pops: [], parts: [], shakeT: 0, lock: true, HERO: 256, NPC: 218, img, tick: null, K, OX, OY });
+  // カメラ：部屋（1280×720）を、上の帯の下いっぱいまで広げ、主人公を追う。K＝倍率、OX・OY＝部屋の左上（台紙の単位）。V＝台紙の外の余白まで含めた画面
+  const BAR = 36,
+    V = { l: 0, t: 0, w: 844, h: 390 };
+  let K = 354 / 720,
+    OX = 0,
+    OY = BAR,
+    camY: number | null = null,
+    camX = 0;
+  Object.assign(WD, { room: 'hub', A: [], under: null, over: null, dyn: [], pops: [], parts: [], shakeT: 0, lock: true, HERO: 256, NPC: 218, img, tick: null });
   // 家具：[絵, 中心x, 足元y, 幅, 当たりの奥行き(0=通れる)]。扉：[x0,y0,x1,y1, 行き先, 出る所x, y]
   const TOP = (to: any, x: any, y: any) => [540, 180, 740, 214, to, x, y],
     RT = (to: any, x: any, y: any) => [1236, 310, 1280, 476, to, x, y],
@@ -67,7 +72,7 @@ export function initWorld(): void {
       ext: [[20, 330, 80, 460]],
       lab: [
         [70, 296, tt('comp.world.1')],
-        [780, 60, tt('comp.world.10')],
+        [780, 304, tt('comp.world.10'), 331],
       ],
     },
     dev: {
@@ -80,7 +85,7 @@ export function initWorld(): void {
       ext: [[1200, 330, 1260, 460]],
       lab: [
         [1210, 296, tt('comp.world.1')],
-        [640, 60, tt('comp.world.10')],
+        [640, 304, tt('comp.world.10'), 331],
       ],
     },
     pr: {
@@ -94,7 +99,7 @@ export function initWorld(): void {
       ext: [[560, 190, 720, 300]],
       lab: [
         [640, 40, tt('comp.world.1')],
-        [980, 70, tt('comp.world.10')],
+        [980, 324, tt('comp.world.10'), 351],
       ],
     },
     sen: {
@@ -252,16 +257,45 @@ export function initWorld(): void {
     return a;
   };
   WD.hop = hop;
+  /** 社長の椅子に座る。仕事の間も、話している間も、ここにいる */
+  WD.seat = (a: any) => {
+    WD.halt(a);
+    Object.assign(a, { room: 'pres', x: 640, y: 303, sit: 1, nap: 0, zy: 0, dir: 0, mv: 0 });
+  };
   WD.go = (a: any, room: any, x: any, y: any) =>
     new Promise((ok: any) => {
+      a.sit = 0;
+      // 机の向こうにいる人は、まず机の横から前へ出る
+      const k = a.dk && a.room === a.dk.room && Math.abs(a.y - a.dk.back) < 3 ? a.dk : null;
+      a.dk = null;
       if (a.ok) {
         const f = a.ok;
         a.ok = null;
         f(false);
       }
-      a.path = plan(a, room, x, y);
+      a.path = k ? [{ x: k.side, y: k.back }, { x: k.side, y: k.front }, ...plan({ room: a.room, x: k.side, y: k.front }, room, x, y)] : plan(a, room, x, y);
       a.ok = ok;
     });
+  /** 机の向こう側に立って働く。机（[絵, 中心x, 足元y, 幅]）の横を回って入る。now＝もう席にいる形で始める */
+  WD.desk = (a: any, room: any, n: number, now = false) => {
+    const [, x, y, w] = RM[room].p[n],
+      k = { room, side: x + w / 2 + 28, front: y + 14, back: y - (n ? 46 : room === 'sen' ? 84 : 36), x };
+    if (a.dk && a.room === room && a.dk.x === x && a.y === a.dk.back && !a.path) return;
+    if (now) {
+      WD.halt(a);
+      Object.assign(a, { room, x, y: k.back, sit: 0, dir: 0, mv: 0, dk: k });
+      return;
+    }
+    void WD.go(a, room, k.side, k.front).then((ok: any) => {
+      if (!ok || a.path) return;
+      a.path = [{ x: k.side, y: k.back }, { x, y: k.back }];
+      a.ok = (v: any) => {
+        if (!v) return;
+        a.dir = 0;
+        a.dk = k;
+      };
+    });
+  };
   WD.halt = (a: any) => {
     a.path = null;
     if (a.ok) {
@@ -591,18 +625,41 @@ export function initWorld(): void {
     cx.fillText(a.bt, x + w / 2, y + 23);
   };
   let dpr = 1;
-  const size = () => {
-    dpr = Math.min(3, (devicePixelRatio || 1) * Math.max(1, Math.min(innerWidth, innerHeight) / 390));
-    cv.width = 844 * dpr;
-    cv.height = 390 * dpr;
+  /** 台紙の大きさが決まるたびに comp.ts の fit から呼ぶ。k＝台紙の倍率、l〜b＝台紙の外の余白（台紙の単位） */
+  U.fit = (k: number, l: number, r: number, t: number, b: number) => {
+    Object.assign(V, { l: -l, t: -t, w: 844 + l + r, h: 390 + t + b });
+    dpr = Math.min(3, (devicePixelRatio || 1) * k);
+    cv.width = Math.round(V.w * dpr);
+    cv.height = Math.round(V.h * dpr);
+    Object.assign(cv.style, { left: `${V.l}px`, top: `${V.t}px`, width: `${V.w}px`, height: `${V.h}px` });
+    camY = null;
   };
-  size();
-  listen('resize', size);
+  /** 台詞の枠が出ている間は、下が隠れる分だけ人を上へ寄せる */
+  const cam = (dt: number) => {
+    const h = WD.hero,
+      hh = V.h - BAR;
+    K = Math.max(V.w / 1280, hh / 720);
+    const talk = !$('#dlg').hidden || ($('#cmd').className === 'tk9' && !$('#cmd').hidden),
+      vis = (hh - (talk ? 116 : 0)) / K,
+      vw = V.w / K,
+      vh = hh / K,
+      throne = talk && WD.room === 'pres' && h && Math.abs(h.x - 640) < 230 && h.y < 500 && !h.nap,
+      fy = throne ? 330 : (h?.y ?? 400) - 60,
+      y = Math.max(0, Math.min(720 - vh + (talk ? 90 : 0), fy - vis / 2)),
+      x = Math.max(0, Math.min(1280 - vw, (h?.x ?? 640) - vw / 2));
+    const u = camY === null || fade > 0.9 ? 1 : Math.min(1, dt * 5);
+    camY = (camY ?? y) + (y - (camY ?? y)) * u;
+    camX += (x - camX) * u;
+    OX = V.l - camX * K;
+    OY = V.t + BAR - camY * K;
+  };
+  /** 部屋の中の場所を、台紙の座標（844×390）へ直す */
+  WD.at = (x: number, y: number) => ({ x: OX + x * K, y: OY + y * K });
   const coin = img('coin');
   function draw() {
-    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cx.setTransform(dpr, 0, 0, dpr, -V.l * dpr, -V.t * dpr);
     cx.fillStyle = '#0a0d18';
-    cx.fillRect(0, 0, 844, 390);
+    cx.fillRect(V.l, V.t, V.w, V.h);
     if (!WD.show) return;
     const s = WD.shakeT > 0.2 ? WD.shakeT : 0;
     cx.save();
@@ -616,13 +673,20 @@ export function initWorld(): void {
       bg = img('m_' + r);
     if (bg.complete && bg.width) cx.drawImage(bg, 0, 0);
     WD.under && WD.under(cx);
-    if (!WD.nolab)
-      rm.lab.forEach(([x, y, t]: any) => {
+    const top = (V.t + BAR - OY) / K,
+      low = (V.t + V.h - OY) / K,
+      /** 扉の名札と矢印は、画面の外へ出たら端に寄せる */
+      edge = (y: number, a = 30, b = 30) => Math.max(top + a, Math.min(low - b, y));
+    const plate = ([x, y0, t]: any) => {
+        const y = y0 < 80 || y0 > 600 ? edge(y0) : y0;
         cx.font = '700 23px "Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif';
         const w = cx.measureText(t).width + 24;
         WD.box(x - w / 2, y - 17, w, 34, 7, '#170d0ae0', '#d8b25a', 2);
         txt(t, x, y + 1, 23, '#ffe9b8', '', 0);
-      });
+      },
+      // 机の前に掛ける札（4つ目に、描く順の y がある物）は、机の後に描く
+      labs = WD.nolab ? [] : rm.lab;
+    labs.filter((q: any) => !q[3]).forEach(plate);
     const L = (WD.bare ? [] : rm.p).concat((WD.extra && WD.extra[r]) || []).map((p: any) => ({
       y: p[2],
       f: () => {
@@ -633,33 +697,38 @@ export function initWorld(): void {
         }
       },
     }));
-    WD.A.forEach((a: any) => a.room === r && !a.hide && L.push({ y: a.zy || a.y, f: () => man(a) }));
+    labs.forEach((q: any) => q[3] && L.push({ y: q[3], f: () => plate(q) }));
+    WD.A.forEach((a: any) => a.room === r && !a.hide && L.push({ y: a.sit ? Math.max(a.y, 311) : a.zy || a.y, f: () => man(a) }));
     WD.dyn.forEach((d: any) => (!d.room || d.room === r) && L.push({ y: d.y, f: () => d.f(cx) }));
     L.sort((a: any, b: any) => a.y - b.y).forEach((o: any) => o.f());
     WD.over && WD.over(cx);
     BB = [];
     WD.A.forEach((a: any) => a.room === r && bubble(a));
     if (WD.aim && WD.aim.room === r) {
-      const b = Math.sin(performance.now() / 160) * 7;
+      const b = Math.sin(performance.now() / 160) * 7,
+        ay = edge(WD.aim.y, 100, 45);
       cx.fillStyle = '#ffe27a';
       cx.strokeStyle = '#4a2a08';
       cx.lineWidth = 4;
       cx.beginPath();
-      cx.moveTo(WD.aim.x - 20, WD.aim.y - 40 + b);
-      cx.lineTo(WD.aim.x + 20, WD.aim.y - 40 + b);
-      cx.lineTo(WD.aim.x, WD.aim.y - 12 + b);
+      cx.moveTo(WD.aim.x - 20, ay - 40 + b);
+      cx.lineTo(WD.aim.x + 20, ay - 40 + b);
+      cx.lineTo(WD.aim.x, ay - 12 + b);
       cx.closePath();
       cx.stroke();
       cx.fill();
     }
+    // 金貨は、上の帯の「手持ち」へ飛ぶ
+    const gx = (700 - OX) / K,
+      gy = (V.t + 18 - OY) / K;
     for (const p of WD.parts) {
       if (p.coin) {
         if (p.t < 0) continue;
         const t = p.t,
           u = t < 0.35 ? 0 : Math.min(1, (t - 0.35) / 0.4),
           q = Math.min(1, t / 0.35),
-          x = (p.x + (p.sx - p.x) * q) * (1 - u) + 1200 * u,
-          y = (p.y + (p.sy - p.y) * q) * (1 - u) - 30 * u;
+          x = (p.x + (p.sx - p.x) * q) * (1 - u) + gx * u,
+          y = (p.y + (p.sy - p.y) * q) * (1 - u) + gy * u;
         if (coin.width) cx.drawImage(coin, x - 17, y - 17, 34, 34);
       } else {
         cx.globalAlpha = Math.min(1, p.a * 2.5);
@@ -773,6 +842,7 @@ export function initWorld(): void {
       upd(s);
       n -= s;
     }
+    if (WD.show) cam(d);
     draw();
   });
   WD.start = (room: any, x: any, y: any) => {
