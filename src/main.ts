@@ -76,7 +76,7 @@ setTwinGapSource(() => (G.state ? twinGap(G.state) : null));
 // 館内の上の帯・操作ボタン・アイコン・会話の札など、館内に重ねる小さな UI の絵（合わせて 2MB ほど）も、起動した時に読み始め、
 // 読み終わるまで館内を明けない（2026-12-10 本人の指摘：後からポンポン出てくる。通信を遅くした点検 scripts/audit-popin.cjs で、
 // 初めて館内に出た時に上の帯・アイコン・移動の操作・知らせの札が暗転の後に出ていた）。ふつうはタイトルの間に読み終わる
-const FIELD_UI = /^ui\/(v11\/field|v11\/common|control|talk|button)\/|^ui\/panel\/(hud|nameplate|window|dialogue)\.|^ui\/v11\/day12\/notice_hud\.|^ui\/icons\/(timer|map|notebook|piece_gold|piece|medal)\./;
+const FIELD_UI = /^ui\/(v11\/field|v11\/common|control|talk|button)\/|^ui\/panel\/(hud|nameplate|window|dialogue)\.|^ui\/icons\/(nb_bell|timer|map|notebook|piece_gold|piece|medal)\./;
 let fieldUiReady = false;
 const fieldUi = availableAssets().filter((f) => FIELD_UI.test(f)).map((f) => `${import.meta.env.BASE_URL}assets/${f}`);
 pinImages(fieldUi);

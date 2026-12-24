@@ -206,12 +206,12 @@ body.touch .book .nb-sub.nbr-more { min-width: 172px; padding: 0 18px; border-co
 
 /* ---- 上の帯：ベルと手帳の印を大きく、競技の段階の続きを右隣の欄に ---- */
 html[data-ui-assets~="panel/hud"] .hud-band .hud-menu .btn.ntc-btn { min-width: 60px; width: 60px; height: 60px; }
-html[data-ui-assets~="panel/hud"] .hud-band .hud-menu .btn.ntc-btn > img.icon { width: 58px; height: 58px; }
+html[data-ui-assets~="panel/hud"] .hud-band .hud-menu .btn.ntc-btn img.icon { flex: none; width: 58px; height: 58px; margin: 0; }
 html[data-ui-assets~="panel/hud"] .hud-band .hud-menu .btn.hud-book { padding-left: 4px; padding-right: 4px; }
 .hud-menu .hud-book .ic { width: 44px; height: 44px; margin: 0 2px 0 0; object-fit: contain; }
 html[data-ui-assets~="panel/hud"] .hud-band .hud-menu .btn.hud-book { box-sizing: border-box; min-height: 0; height: 60px; }
 /* 未読の数がベルの絵を隠していた。右上のふちに小さく出す */
-.hud-band .ntc-btn > span { position: static; }
+.hud-band .ntc-btn > span { position: static; display: grid; place-items: center; }
 /* 位置の基準はボタンの枠の内側（約 22px 四方）なので、大きめに外へ出す */
 .hud-band .ntc-badge { box-sizing: border-box; top: -20px; right: -24px; min-width: 28px; height: 28px; padding: 0 6px; line-height: 28px; font-size: 0.85em; box-shadow: 0 0 0 2px #0c1228; }
 .hud-cell.has-sub > .ic, .hud-cell.has-sub > .hud-room { display: none; }
