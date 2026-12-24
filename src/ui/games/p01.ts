@@ -27,7 +27,7 @@ function table(v: P01View, ui: MatchUi): HTMLElement {
 export function renderP01(v: P01View, ui: MatchUi): { main: Child; side: Child } {
   const me = v.self as CharId;
   const L = ui.local as Local;
-  abyssStand(ui, v, v.totals, { left: v.rounds - v.round - 1 });
+  abyssStand(ui, v, v.totals);
   const side = [h('div', { class: 'box scroll grow' }, h('h4', null, t('p01.rank')), table(v, ui), h('div', { class: 'small dim', style: 'margin-top:6px' }, t('p01.lastNote')))];
   if (v.phase !== 'solve' || v.self === 'spectator' || v.submitted) {
     const main = h('div', { class: 'p01-break' },
@@ -37,7 +37,7 @@ export function renderP01(v: P01View, ui: MatchUi): { main: Child; side: Child }
     return { main, side };
   }
   if (!L.board) {
-    const board = new ChainBoard(v.board, v.target, {
+    const board = new ChainBoard(v.board, v.target, { cell: 118,
       onSubmit: (path) => {
         // 得た点を盤の横に一瞬見せてから次の問題へ（同じ盤のまま目標だけ替わるので、合っていたのかが分からなかった）
         const move = { t: 'chain', path, ms: Math.min(Q_MS, ui.elapsed()) } satisfies P01Move;

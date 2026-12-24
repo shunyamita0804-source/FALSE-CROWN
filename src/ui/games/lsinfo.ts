@@ -79,7 +79,7 @@ export function lsInfoRoom(host: LsInfoHost) {
 
   // ---- 部屋の形 ----
   ROOMS[LS_INFO_ROOM] = {
-    id: LS_INFO_ROOM, name: roomName('info'), floor: '1F', area: 'ground', theme: 'arena', w: W, h: H, belowHud: true,
+    id: LS_INFO_ROOM, name: roomName('info'), floor: '1F', area: 'ground', theme: 'arena', w: W, h: H, belowHud: true, fillH: true,
     image: 'ui/cc/prototype', ghost: true, walk: [[1, 3, W - 2, H - 2]], block: [[5, 3, 7, 3]], doors: [], props: [], inspects: [], ambient: 1, spots: [{ x: EXIT.x, y: EXIT.y }],
   } as unknown as (typeof ROOMS)[string];
   setWorldCanvas('ls-info', {

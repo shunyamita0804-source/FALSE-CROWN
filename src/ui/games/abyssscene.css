@@ -13,7 +13,7 @@
 .aby-row { position: absolute; left: 0; right: 0; top: calc(var(--at) * var(--h)); height: calc(var(--h) - 12px); box-sizing: border-box; display: grid; grid-template-columns: 58px 88px 210px 1fr 110px 110px 140px; gap: 18px; align-items: center; padding: 0 22px;
   border-radius: 14px; background: rgba(46, 28, 34, 0.94); border: 2px solid rgba(226, 190, 150, 0.28); transition: top .5s cubic-bezier(.5, 0, .2, 1), border-color .3s, background-color .3s; }
 .aby-row.me { background: rgba(92, 70, 30, 0.95); border-color: #e3c27a; z-index: 2; }
-.aby-row img { width: 88px; height: 88px; border-radius: 50%; object-fit: cover; object-position: 50% 8%; display: block; background: #0d0709; }
+.aby-row img { width: 88px; height: 88px; border-radius: 50%; object-fit: cover; object-position: 50% 0; display: block; background: #0d0709; }
 .aby-no { font-size: 46px; text-align: center; font-variant-numeric: tabular-nums; }
 .aby-name { font-size: 29px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .aby-bar { height: 18px; border-radius: 9px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
@@ -21,9 +21,10 @@
 .aby-gain { font-size: 38px; text-align: right; color: #ffe08a; opacity: 0; font-variant-numeric: tabular-nums; }
 .aby-gain.none { color: #a99a94; } .aby-gain.down { color: #ff8f82; }
 .gained .aby-gain { opacity: 1; animation: aby-slam .3s cubic-bezier(.3, 1.4, .5, 1); }
-.aby-sum { font-size: 46px; text-align: right; font-variant-numeric: tabular-nums; }
+/* 点と札は隣どうしなので、弾む動きは互いに離れる側へふくらませる（真ん中からだと重なる） */
+.aby-sum { font-size: 46px; text-align: right; transform-origin: 100% 50%; font-variant-numeric: tabular-nums; }
 .aby-sum.hit { animation: aby-hit .4s cubic-bezier(.3, 1.6, .5, 1); }
-.aby-tag { display: flex; align-items: center; justify-content: center; min-height: 46px; border-radius: 10px; font-size: 21px; font-weight: 800; white-space: nowrap; background: #a8261f; color: #fff; opacity: 0; }
+.aby-tag { display: flex; transform-origin: 0 50%; align-items: center; justify-content: center; min-height: 46px; border-radius: 10px; font-size: 21px; font-weight: 800; white-space: nowrap; background: #a8261f; color: #fff; opacity: 0; }
 .tags .aby-tag { opacity: 1; animation: aby-slam .3s cubic-bezier(.3, 1.4, .5, 1); }
 .aby-row.low { border-color: #d5443a; }
 
@@ -32,7 +33,7 @@
 .aby-cards { display: flex; justify-content: center; gap: 34px; }
 .aby-card { width: 270px; display: flex; flex-direction: column; align-items: center; gap: 10px; transition: opacity .4s, transform .5s; }
 .aby-face { position: relative; width: 270px; height: 330px; border-radius: 18px; overflow: hidden; background: #120a0d; border: 3px solid rgba(226, 190, 150, 0.35); box-sizing: border-box; transition: border-color .4s, box-shadow .4s; }
-.aby-face img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 8%; display: block; filter: brightness(.42); transition: filter .5s; }
+.aby-face img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; display: block; filter: brightness(.42); transition: filter .5s; }
 .aby-card.me .aby-face { border-color: #e3c27a; }
 .aby-mark { position: absolute; left: 0; right: 0; bottom: 0; height: 74px; display: flex; align-items: center; justify-content: center; font-size: 38px; letter-spacing: .06em; opacity: 0; background: linear-gradient(180deg, rgba(20, 14, 8, 0), rgba(20, 14, 8, 0.92) 40%); }
 .aby-card .aby-name { font-size: 30px; max-width: 100%; }

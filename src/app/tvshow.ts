@@ -637,7 +637,7 @@ async function playConfession(): Promise<void> {
     const answers: ConfAnswer[] = [];
     for (const k of confQuestions(s)) {
       if (k === 'win') {
-        const v = await cf.pick(C.q.win, C.staff, (['strong', 'humble', 'silent'] as const).map((x) => ({ value: x, label: C.win[x] })), 3) as 'strong' | 'humble' | 'silent';
+        const v = await cf.pick(C.q.win, C.staff, (['strong', 'humble', 'silent'] as const).map((x) => ({ value: x, label: C.win[x] })), 1) as 'strong' | 'humble' | 'silent';
         answers.push({ kind: 'win', stance: v });
         await cf.say(s.hero.name, C.win[v], HERO_EXPR[v]);
         continue;
@@ -652,7 +652,7 @@ async function playConfession(): Promise<void> {
       }
       if (k === 'day') {
         const days = dayCandidates(s);
-        const v = Number(await cf.pick(C.q.day, C.staff, days.map((d) => ({ value: String(d.day), label: fillT(s, C.dayLabel, { day: d.day, game: gameName(d.game) }) })), 4));
+        const v = Number(await cf.pick(C.q.day, C.staff, days.map((d) => ({ value: String(d.day), label: fillT(s, C.dayLabel, { day: d.day, game: gameName(d.game) }) })), 3));
         answers.push({ kind: 'day', day: v });
         await cf.say(s.hero.name, fillT(s, C.say.day, { day: v, game: gameName(days.find((d) => d.day === v)?.game) }), 'think');
         continue;
@@ -661,7 +661,7 @@ async function playConfession(): Promise<void> {
       const trusted = answers.find((a) => a.kind === 'trust')?.who;
       const cands: CharId[] = k === 'miss' ? missCandidates(s) : k === 'love' ? romanceCandidates(s) : confCandidates(s).filter((x) => !(k === 'wary' && x === trusted));
       if (!cands.length) continue;
-      const v = await cf.pick(C.q[k], C.staff, cands.map((id) => ({ value: id, label: nameOf(s, id), face: id })), 6);
+      const v = await cf.pick(C.q[k], C.staff, cands.map((id) => ({ value: id, label: nameOf(s, id), face: id })), 3);
       answers.push({ kind: k, who: v as CharId });
       await cf.say(s.hero.name, fillT(s, C.say[k as 'trust' | 'wary' | 'love' | 'rival' | 'miss'], { a: v as CharId }), HERO_EXPR[k]);
     }

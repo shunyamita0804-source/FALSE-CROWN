@@ -1325,8 +1325,7 @@ async function runAssembly(): Promise<void> {
   // パズルの後は、クラウン・マッチまでゲームホールで待機（本人の決定 2026-12-03、core/hallwait.ts）。発表の途中で閉じても待機から続ける
   if (s.day === 1) s.flags.hallWait = s.day;
   save();
-  // 最終順位を全員の一覧で発表してから、待機へ（本人の指示 2026-11-29・12-03）
-  await G.ui.rankingScreen({ announce: 'asm_final', title: t('asm.rankTitle'), ranking: order, scores: engineOf('asm').scores(slot.state), cut: 0, cutLabel: '', notes: [t('asm.prioNote')] });
+  // 最終順位は、パズルの画面の中で全員の一覧として発表する（ui/games/asm.ts の asmFinale と、その後の表）。同じ順位の一覧が 3 枚続いていたので、ここの 1 枚は外した（2026-12-25）
   Sound.se('gong');
   // アセンブルパズルで 1 位：初回ロックの参加者の解放（core/castUnlock.ts、2026-12-16）
   if (order[0] === 'hero') unlockCastBy('puzzle1');
@@ -1498,7 +1497,7 @@ async function step(s: GameState): Promise<boolean> {
       // 開会式（v11）：中央ホールに 12 人が集まり、進行役が大会の仕組みを段階的に説明する。時計は式が終わってから動き出す
       // 開会式の曲（説明の声の間は自動で音量が下がる。式の終わりにフェードアウトする）
       Sound.bgm('opening', 1200);
-      const ceremony = G.ui.ceremony({ skippable: G.meta.ceremonySeen === true });
+      const ceremony = G.ui.ceremony({ skippable: true });
       if (arrived) void fade(false, 500);
       await ceremony;
       if (!G.meta.ceremonySeen) { G.meta.ceremonySeen = true; saveMeta(G.meta); }
@@ -1560,6 +1559,17 @@ async function step(s: GameState): Promise<boolean> {
       const pid = prisonMatchId(s, s.day);
       const ids = prison ? aliveIds(s).filter((p) => s.actors[p].house === 'prison') : aliveIds(s);
       if (prison && (!pid || ids.length < 2)) { enter('prison'); return true; }
+      // DAY1 は待機から続けて来るので、もう全員がゲームホールにいる。集合の案内と移動の時間（最大 1 分半、着いたまま待つだけだった）は出さず、並び直して競技の紹介へ（2026-12-25 通しの確認）
+      if (!prison && s.day === 1 && !s.gather && ids.every((p) => s.actors[p].pos.room === 'main_arena')) {
+        switchPledges(s);
+        await fade(true, 300);
+        clearSocial(s);
+        for (const p of ids) s.actors[p].bubble = undefined;
+        gatherAt(s, 'main_arena');
+        s.flags[`gathered:${s.day}:main`] = true;
+        enter('rules');
+        return true;
+      }
       if (!s.gather || s.gather.day !== s.day || s.gather.kind !== (prison ? 'prison' : 'main') || s.gather.done) {
         s.gather = newGather(s, prison ? 'prison' : 'main', prison ? 'prison_arena' : 'main_arena', ids, lastCompanions);
         lastCompanions = [];

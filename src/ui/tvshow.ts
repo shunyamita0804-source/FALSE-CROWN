@@ -75,6 +75,11 @@ function fitStage(ov: HTMLElement, stage: HTMLElement): void {
   const hgt = ov.clientHeight || STAGE_H;
   const k = Math.min(1, w / STAGE_W, (hgt - px('--safe-top') - px('--safe-bottom')) / STAGE_H);
   stage.style.transform = `translate(-50%, -50%) scale(${k})`;
+  // 舞台の外（ノッチの横など）の余り。背景は画面いっぱいに敷くので、スタジオのモニターの文字もその倍率に合わせる
+  const fw = uiWidth() / k, fh = hgt / k;
+  stage.style.setProperty('--tv-ks', String(Math.max(fw / STAGE_W, fh / (STAGE_W * 9 / 16))));
+  stage.style.setProperty('--tv-ox', `${Math.max(0, (fw - STAGE_W) / 2)}px`);
+  stage.style.setProperty('--tv-oy', `${Math.max(0, (fh - STAGE_H) / 2)}px`);
 }
 
 /** 押すと進む待ち。飛ばした後は待たない */
@@ -135,7 +140,8 @@ export async function openStudio(opts: { onair: string; skip: string; fromScreen
     ...STUDIO_CAST.flatMap((id) => ['normal', 'smile', 'laugh', 'surprise', 'swoon', 'cringe', 'think'].map((e) => portraitUrl(id, e))),
     ...Object.values(PARTS).map(part),
   ]);
-  const bg = h('div', { class: 'tv-bg' });
+  // 館のスクリーンから広がる間も、スタジオが映っているようにする（前は広がり切るまで真っ暗）
+  const bg = h('div', { class: 'tv-bg', style: bgUrl('studio_wide') ? `background-image:url("${bgUrl('studio_wide')}")` : '' });
   const stage = h('div', { class: 'tv-stage' });
   const telName = h('div', { class: 'tv-tel-name' });
   const telText = h('div', { class: 'tv-tel-text' });
@@ -233,7 +239,6 @@ export async function openStudio(opts: { onair: string; skip: string; fromScreen
     const u = bgUrl(bgName);
     const css = u ? `url("${u}")` : 'none';
     bg.style.backgroundImage = css;
-    stage.style.backgroundImage = css;
   };
   const setTelop = (l: Line) => {
     telName.textContent = l.name;
@@ -527,18 +532,18 @@ export async function openConfession(heroId: string, expr = 'normal', abyss = fa
   const batt = h('div', { class: 'cf-batt' }, h('i'), h('span', null, 'STBY ▸ REC'));
   const picks = h('div', { class: 'cf-picks' });
   stage.append(person, h('div', { class: 'cf-frame' }), rec, batt, picks, tel);
+  let wide: HTMLElement | null = null;
   if (wideUrl) {
     // 入口からの全景：1.2 秒見せて、0.45 秒で消える（全景の間に触っても、後ろの最初の台詞は進めない）
-    const wide = h('div', { class: 'cf-wide', style: `background-image:url("${wideUrl}")` });
+    wide = h('div', { class: 'cf-wide', style: `background-image:url("${wideUrl}")` });
     wide.addEventListener('click', (e) => e.stopPropagation());
-    stage.append(wide);
-    window.setTimeout(() => wide.classList.add('out'), 1200);
-    window.setTimeout(() => wide.remove(), 1700);
+    window.setTimeout(() => wide?.classList.add('out'), 1200);
+    window.setTimeout(() => wide?.remove(), 1700);
   }
-  const root = h('div', { class: `overlay solid tv-ov cf-ov${abyss ? ' abyss' : ''}` }, bg, stage);
+  const root = h('div', { class: `overlay solid tv-ov cf-ov${abyss ? ' abyss' : ''}` }, bg, stage, wide);
   applyParts(root);
   const u = bgUrl(bgName);
-  if (u) { bg.style.backgroundImage = `url("${u}")`; stage.style.backgroundImage = `url("${u}")`; }
+  if (u) { bg.style.backgroundImage = `url("${u}")`; }
   person.style.backgroundImage = `url("${portraitUrl(heroId, expr)}")`;
   const W = waiter(root);
   const layer = openLayer(root, { pausesClock: true, name: 'confession', onKey: (k) => (k === 'a' ? (root.click(), true) : false) });
@@ -558,7 +563,7 @@ export async function openConfession(heroId: string, expr = 'normal', abyss = fa
       picks.replaceChildren();
       await W.tap();
     },
-    pick(q, staff, opts, cols = 6) {
+    pick(q, staff, opts, cols = 3) {
       setTel(staff, q);
       tel.classList.add('ask');
       return new Promise<string>((res) => {

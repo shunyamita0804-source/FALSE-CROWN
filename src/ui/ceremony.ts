@@ -1,7 +1,7 @@
 /**
  * 開会式（ゲーム開始時の導入）。中央ホールに 12 人が集まり、進行役が大会の仕組みを 7 段階で説明する。
  * 1 段階に 1 つのことだけを、図と短い言葉で示す。参加者の反応や質問を挟む。開いている間、大会の時計は止まる。
- * 手帳の「ルール」からいつでも見返せる（見返しでは参加者の反応を省く）。2 周目以降は飛ばせる。
+ * 手帳の「ルール」からいつでも見返せる（見返しでは参加者の反応を省く）。初めての時から飛ばせる（飛ばした時は、見返せる場所を一言知らせる。2026-12-25）。
  */
 import { assetUrl } from '../assets/registry';
 import { Sound } from '../audio/audio';
@@ -18,7 +18,7 @@ import { bgUrl, bust, emblemUrl, icon } from './art';
 
 /** 開会式の背景：一枚絵（2026-11-28 受領）、無ければ従来の背景 */
 const bg2 = () => bgUrl('opening_ceremony') ?? bgUrl('opening');
-import { button, clear, closeLayer, h, openLayer, type Child, type Layer } from './dom';
+import { button, clear, closeLayer, h, openLayer, toast, type Child, type Layer } from './dom';
 import { oneLineParts } from './lineSeq';
 import { partsVoice, type PartsVoice } from './voiceParts';
 
@@ -208,7 +208,7 @@ export function ceremonyScreen(opts: { review?: boolean; skippable?: boolean } =
       clear(foot);
       const last = si === all.length - 1 && li === all[si].lines.length - 1;
       foot.append(
-        opts.skippable || opts.review ? button(t(opts.review ? 'common.close' : 'cer.skip'), done, { kind: 'ghost', small: true }) : h('span', null),
+        opts.skippable || opts.review ? button(t(opts.review ? 'common.close' : 'cer.skip'), () => { done(); if (!opts.review) toast(t('cer.skipped')); }, { kind: 'ghost', small: true }) : h('span', null),
         h('span', { class: 'spacer' }),
         si > 0 ? button(t('common.back'), back, { small: true }) : h('span', null),
         button(t(last ? (opts.review ? 'common.close' : 'cer.end') : 'common.next'), next, { kind: 'primary', autofocus: true }));

@@ -56,7 +56,7 @@ const { newPhoneContext } = require('./iphone.cjs');
     await W(900); await shot(`tour_living_${String(i + 1).padStart(2, '0')}_${x.view}`);
     await tap(); await W(700);
   }
-  check('リビング→遊戯室→談話室→玄関ホール→個室→シャワー室→リビングの順に映した', seen.join('>') === 'dining>game_room>talk_room>entrance_side>bedroom_hero>shower_vestibule>dining', seen.join('>'));
+  check('リビング→遊戯室→談話室→個室→シャワー室→リビングの順に映した', seen.join('>') === 'dining>game_room>talk_room>bedroom_hero>shower_vestibule>dining', seen.join('>'));
   await W(800);
   const card = await page.evaluate(() => { const c = document.querySelector('.tour-card'); return c ? { rows: c.querySelectorAll('.tour-row').length, icons: c.querySelectorAll('img.tour-ic').length, text: c.closest('.layer').textContent } : null; });
   check('最後に過ごし方のまとめ（5 行・アイコン付き）', card && card.rows === 5 && card.icons === 5 && /生活棟の過ごし方/.test(card.text), JSON.stringify(card && { rows: card.rows, icons: card.icons }));
@@ -97,7 +97,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   await enter('main_arena', 'prison_cells');
   await W(2600);
   const p0 = await st();
-  check('共同牢に入ると看守の案内が始まる', p0.flags.prison && p0.view === 'prison_cells' && /看守/.test(p0.who) && /監獄棟は初めて/.test(p0.text), JSON.stringify(p0));
+  check('共同牢に入ると看守の案内が始まる', p0.flags.prison && p0.view === 'prison_cells' && /看守/.test(p0.who) && /奈落棟は初めて/.test(p0.text), JSON.stringify(p0));
   await shot('tour_prison_00_guard');
   const pseen = []; let pv = ''; let cellLine = '';
   for (let i = 0; i < 30; i++) {
@@ -108,11 +108,11 @@ const { newPhoneContext } = require('./iphone.cjs');
     await W(900); await shot(`tour_prison_${String(i + 1).padStart(2, '0')}_${x.view}`);
     await tap(); await W(700);
   }
-  check('房の番号が入る', /お前の房は B\d+。/.test(cellLine), cellLine);
+  check('房の番号が入る', /お前の房は \S+ 番だ/.test(cellLine), cellLine);
   check('共同牢→監獄マッチ会場→共同牢の順に映した', pseen.join('>') === 'prison_cells>prison_arena>prison_cells', pseen.join('>'));
   await W(800);
   const pcard = await page.evaluate(() => document.querySelector('.tour-card')?.closest('.layer')?.textContent ?? '');
-  check('監獄棟の過ごし方のまとめ', /監獄棟の過ごし方/.test(pcard));
+  check('監獄棟の過ごし方のまとめ', /奈落棟の過ごし方/.test(pcard));
   await shot('tour_prison_09_card');
   await page.getByRole('button', { name: 'わかった', exact: true }).tap(); await W(2500);
   const after = await page.evaluate(() => document.body.textContent);

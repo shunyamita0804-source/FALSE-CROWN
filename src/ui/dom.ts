@@ -193,6 +193,8 @@ const storyGoesOn = (layer: Layer): boolean => layer.name === 'story' && !!close
 
 /** 上に重ねた画面（sticky）の下に入れる、後ろの画面の名前 */
 const BACK_SCREENS = new Set(['match', 'hallScreen']);
+/** 館内・会場の上に出す帯と板（全画面の発表の上には出さない） */
+const FIELD_LAYERS = new Set(['hud', 'hallPanel', 'gatherPanel', 'hallWaitPanel', 'strategyPanel']);
 
 export function openLayer(el: HTMLElement, opts: Partial<Omit<Layer, 'el'>> = {}): Layer {
   const layer: Layer = { el, pausesClock: opts.pausesClock ?? false, modal: opts.modal ?? true, onCancel: opts.onCancel, onKey: opts.onKey, name: opts.name ?? 'layer', sticky: opts.sticky };
@@ -209,8 +211,9 @@ export function openLayer(el: HTMLElement, opts: Partial<Omit<Layer, 'el'>> = {}
   // 後ろの画面（競技の画面・会場の相談の画面）は、上に重ねている画面（sticky）の下に入れる。問いかけなどの窓は今まで通り一番上
   // 競技の始まりにルールを開くと、後から出る HUD や丸いボタンがルールの上に重なって先へ進めなくなる（アーク、2026-12-24 通し点検）。
   // 競技の画面と、操作を求めない表示（modal: false）は、開いているルールの下に入れる
+  // 上の帯や板（FIELD_LAYERS）も、全画面の発表（sticky）の下に入れる。インサイトの「正解の発表」の間に段が替わると帯が作り直されて、発表の題を隠していた
   const back = BACK_SCREENS.has(layer.name);
-  const keep = back || !layer.modal ? layers.findIndex((l) => (back && l.sticky) || l.name === 'tutorial') : -1;
+  const keep = back || !layer.modal ? layers.findIndex((l) => ((back || FIELD_LAYERS.has(layer.name)) && l.sticky) || l.name === 'tutorial') : -1;
   if (keep >= 0) {
     stage.insertBefore(el, layers[keep].el);
     layers.splice(keep, 0, layer);

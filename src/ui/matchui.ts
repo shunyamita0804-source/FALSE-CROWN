@@ -416,7 +416,8 @@ export function playMatch(slot: MatchSlot): Promise<void> {
       }
       // 結果へ進むボタン：画面が置き場所（data-done-slot）を用意していればそこへ。無ければ下に（アセンブルパズルの最終順位で、表の最後の行に重なっていた。2026-12-21 通しの確認）
       if (done) {
-        const go = button(t('match.toResult'), finish, { kind: 'primary', autofocus: true });
+        // アセンブルパズルはこの画面が最後の発表なので「次へ」（このあとは待機）
+        const go = button(t(slot.id === 'asm' ? 'common.next' : 'match.toResult'), finish, { kind: 'primary', autofocus: true });
         const slotEl = main.querySelector<HTMLElement>('[data-done-slot]');
         if (slotEl) slotEl.append(go);
         else main.append(h('div', { class: 'row', style: 'justify-content:center;padding:8px' }, go));

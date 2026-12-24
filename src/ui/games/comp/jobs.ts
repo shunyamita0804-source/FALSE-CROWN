@@ -30,11 +30,12 @@ export function initJobs(): void {
   J.mult = 1;
   J.L = 0;
   const side = (role: any, _lv: any, max: any, unit: any) =>
-    `<div class="jsd"><h3>${tt('comp.jobs.28', { role: depName(role) })}<small style="color:#fff;margin-left:6px">Lv${J.L + 1}</small>${tt('comp.jobs.29', { v: J.info[role][0] })}</h3><div class="jst"><small>${tt('comp.jobs.30')}</small><b id="cp_jn">${max}</b><small>${unit}</small></div><div class="jrate"><i id="cp_jb"></i><span id="cp_jr">0%</span></div><p id="cp_je">${tt('comp.jobs.31')}</p><div id="cp_jt"></div>`;
+    `<div class="jsd"><h3>${tt('comp.jobs.28', { role: depName(role) })}<small style="color:#fff;margin-left:6px">Lv${J.L + 1}</small>${tt('comp.jobs.29', { v: J.info[role][0] })}</h3><div class="jst"><small>${tt('comp.jobs.30')}</small><b id="cp_jn">${max}</b><small>${unit}</small></div><div class="jrate"><i id="cp_jb"></i>${J.vow ? `<u class="vl9" style="left:${J.vow.n}%"></u>` : ''}<span id="cp_jr">0%</span></div>${J.vow ? `<p class="vt9">${tt('comp.vow.job', { n: J.vow.n })}</p>` : ''}<p id="cp_je">${tt('comp.jobs.31')}</p><div id="cp_jt"></div>`;
   const rate = (got: any, all: any, q: any) => {
     const a = got / all;
     $('#jr').textContent = tt('comp.jobs.32', { v: ri(a * 100) });
     $('#jb').style.width = a * 100 + '%';
+    $('#jb').parentNode.classList.toggle('vk9', !!J.vow && ri(a * 100) >= J.vow.n);
     $('#je').innerHTML = `${tt('comp.jobs.33')} <b>${ri(a * RL.P.base * RL.P.sea[q] * J.mult)}</b> G`;
   };
   const bump = () => {
@@ -589,9 +590,15 @@ export function initJobs(): void {
       c0 = U.g.co;
     J.L = c0.lv[role] - 1;
     J.mult = RL.jobM(U.g, p0, role);
+    J.vow = p0.vow && p0.vow.k === U.g.k - 1 && !p0.vow.b ? p0.vow : null;
     const T = RL.tools(p0),
-      hd = false,
-      m = GN.tool(k, GN.get(k, q, J.L), T);
+      hd = false;
+    let m = GN.tool(k, GN.get(k, q, J.L), T);
+    // 約束の数字に、どうやっても届かない問題は出さない
+    for (let i = 0; i < 5 && J.vow && m.top * 100 < J.vow.n + 4; i++) {
+      const z = GN.tool(k, GN.get(k, q, J.L), T);
+      if (z.top > m.top) m = z;
+    }
     if (hd) GN.hard(k, m);
     J.m = m;
     U.clk(tt('comp.jobs.93', { v: hd ? tt('comp.jobs.91') : '', v2: tt(`comp.ab.${role}`), v3: p0.ab[role] > 7 ? '◎' : p0.ab[role] > 5 ? '○' : '△', v4: T.length ? `${tt('comp.jobs.92')} ` + T.length : '' }));
@@ -607,7 +614,7 @@ export function initJobs(): void {
     if (!g) AU.tone(300, 90, 0.7, 0.2, 'sawtooth');
     const hp = U.g.people[0];
     await U.big(
-      `<div class="rep"><img src="${U.pic(hp, g === 2 ? 'smirk' : g ? 'smile' : 'pale')}" alt=""><div><small>${tt('comp.jobs.99')}</small>${tt('comp.jobs.100')} <b>${ri(a * 100)}%</b><small>${tt('comp.jobs.101', { v: g === 2 ? tt('comp.jobs.94') : g ? tt('comp.jobs.95') : tt('comp.jobs.96'), n, v2: a < m.top - 0.004 ? tt('comp.jobs.97', { v: ri(m.top * 100) }) : tt('comp.jobs.98') })}</small></div></div>`,
+      `<div class="rep"><img src="${U.pic(hp, g === 2 ? 'smirk' : g ? 'smile' : 'pale')}" alt=""><div><small>${tt('comp.jobs.99')}</small>${tt('comp.jobs.100')} <b>${ri(a * 100)}%</b><small>${tt('comp.jobs.101', { v: g === 2 ? tt('comp.jobs.94') : g ? tt('comp.jobs.95') : tt('comp.jobs.96'), n, v2: a < m.top - 0.004 ? tt('comp.jobs.97', { v: ri(m.top * 100) }) : tt('comp.jobs.98') })}</small>${J.vow ? `<small class="${ri(a * 100) >= J.vow.n ? 'vy9' : 'vn9'}">${tt(ri(a * 100) >= J.vow.n ? 'comp.vow.jok' : 'comp.vow.jng', { n: J.vow.n })}</small>` : ''}</div></div>`,
       3600,
     );
     WD.show = true;

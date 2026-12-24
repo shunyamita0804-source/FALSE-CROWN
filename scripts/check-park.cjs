@@ -5,7 +5,7 @@
 const { chromium } = require('playwright');
 const fs = require('node:fs');
 const { newPhoneContext, offscreen, untappable } = require('./iphone.cjs');
-const STANDS = [{ x: 8, y: 8, dir: 'down' }, { x: 12, y: 9, dir: 'left' }, { x: 11, y: 12, dir: 'up' }, { x: 5, y: 12, dir: 'up' }, { x: 4, y: 9, dir: 'right' }];
+const STANDS = [{ x: 8, y: 8, dir: 'down' }, { x: 12, y: 9, dir: 'left' }, { x: 10, y: 11, dir: 'up' }, { x: 6, y: 11, dir: 'up' }, { x: 4, y: 9, dir: 'right' }];
 (async () => {
   const out = process.argv[2];
   if (out) fs.mkdirSync(out, { recursive: true });

@@ -131,6 +131,7 @@ export function renderAsm(v: AsmView, ui: MatchUi): { main: Child; side: Child }
     if (v.phase === 'result') revealRows(table, L, true);
     else if (!L.finale) {
       L.finale = true;
+      void announce('asm_final');
       setTimeout(() => void playRanking(t('asm.final'), v.rows.map((r) => ({ id: r.id, name: ui.name(r.id), sub: t('abyss.pts', { n: num(r.total) }) })), 'asmFinale'), 0);
     }
     return {

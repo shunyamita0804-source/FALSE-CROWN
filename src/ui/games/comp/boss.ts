@@ -190,6 +190,11 @@ export function initBoss(): void {
     });
 
   // ===== PC の投資：額を決める =====
+  /** 主人公が社長として約束した、今月の利益 */
+  const vowOf = () => {
+    const p = U.g.people[0];
+    return p.vow && p.vow.b && p.vow.k === U.g.k - 1 && p.role === 'pres' ? (p.vow as RL.CompVow) : null;
+  };
   BO.pc = async (w: any, F: any, cash: any = F) => {
     const v = await put(w, F);
     return run(w, F, cash, v);
@@ -209,7 +214,7 @@ export function initBoss(): void {
       WD.show = false;
       const left = () => F - v.reduce((a: any, b: any) => a + b, 0);
       e.className = 'put';
-      e.innerHTML = `<div class="pbar"><small>${tt('comp.boss.406')}</small><b>${F}</b><small>${tt('comp.boss.407')}</small><b id="cp_pl"></b><i><u></u></i><small id="cp_ph"></small></div><div class="pcs">${w.S.map((s: any, i: any) => `<button data-s="${i}" style="--c:${COL[i]}"><span>${s}</span><b></b><i></i><em></em></button>`).join('')}</div><div class="stp"><div class="sn"><small>${tt('comp.boss.408', { one })}</small><span id="cp_ps"></span></div><button data-h="-1">${tt('comp.boss.409')}</button><b id="cp_pv"></b><button data-h="1">▲</button><div class="sq"><button class="c" data-q="all">${tt('comp.boss.410')}</button><button class="c" data-q="zero">${tt('comp.boss.411')}</button></div></div><div id="cp_pms"></div>`;
+      e.innerHTML = `<div class="pbar"><small>${tt('comp.boss.406')}</small><b>${F}</b><small>${tt('comp.boss.407')}</small><b id="cp_pl"></b><i><u></u></i><small id="cp_ph"></small>${vowOf() ? `<small class="vt9">${tt('comp.vow.inv', { n: vowOf()!.n, g: Math.ceil((F * vowOf()!.n) / 100) })}</small>` : ''}</div><div class="pcs">${w.S.map((s: any, i: any) => `<button data-s="${i}" style="--c:${COL[i]}"><span>${s}</span><b></b><i></i><em></em></button>`).join('')}</div><div class="stp"><div class="sn"><small>${tt('comp.boss.408', { one })}</small><span id="cp_ps"></span></div><button data-h="-1">${tt('comp.boss.409')}</button><b id="cp_pv"></b><button data-h="1">▲</button><div class="sq"><button class="c" data-q="all">${tt('comp.boss.410')}</button><button class="c" data-q="zero">${tt('comp.boss.411')}</button></div></div><div id="cp_pms"></div>`;
       const side = () => {
         $('#pms').innerHTML = memos(0, pm == null ? tt('comp.boss.412') : tt('comp.boss.413'), `<button class="c g" data-ok="1">${tt('comp.boss.414')}</button>`, w.S);
         if (pm != null) $('#pms').querySelector(`[data-mm="${pm}"]`).classList.add('on');

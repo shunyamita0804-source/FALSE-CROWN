@@ -14,7 +14,7 @@ export function renderP02(v: P02View, ui: MatchUi): { main: Child; side: Child }
   const me = v.self as CharId;
   const L = ui.local as Local;
   const spectator = v.self === 'spectator';
-  abyssStand(ui, v, v.totals, { left: v.rounds - v.round - (v.phase === 'break' ? 1 : 0) });
+  abyssStand(ui, v, v.totals);
   const side = [h('div', { class: 'box scroll grow' }, h('h4', null, t('p01.rank')), memTable(v.players, v.totals, v.last?.results ?? null, QUESTIONS, v.self, ui, { markLast: true }), h('div', { class: 'small dim', style: 'margin-top:6px' }, t('p01.lastNote')))];
 
   if (v.phase === 'quiz' && !spectator && !v.submitted && v.set) {
@@ -30,7 +30,7 @@ export function renderP02(v: P02View, ui: MatchUi): { main: Child; side: Child }
   const mine = last && !spectator ? last.results[me] : undefined;
   const prep = v.phase === 'prep' && !spectator && !v.ready[me];
   const main = h('div', { class: 'm02-break' },
-    h('div', { class: 'm01-big' }, v.phase === 'done' ? t('p01.finished') : prep ? t('m02.roundTitle', { n: v.round + 1, max: v.rounds }) : t('p01.breakTitle', { n: v.round + 1 })),
+    h('div', { class: 'm01-big' }, v.phase === 'done' ? t('p01.finished') : v.phase === 'prep' ? t('m02.roundTitle', { n: v.round + 1, max: v.rounds }) : t('p01.breakTitle', { n: v.round + 1 })),
     prep ? h('div', { class: 'p02-spec' }, t('p02.spec', { size: v.spec.size, n: v.spec.n, s: v.spec.showMs / 1000, q: QUESTIONS })) : null,
     last ? h('div', { class: 'm02-reveal' }, h('span', null, t('p02.lastTitle', { n: last.round + 1 })), mine ? h('b', { class: 'gold' }, t('m02.myPts', { c: mine.correct, max: QUESTIONS, p: mine.points })) : null) : null,
     last ? reviewEl(last.set, mine, last.set.board.w >= 5 ? 52 : 60) : null,
