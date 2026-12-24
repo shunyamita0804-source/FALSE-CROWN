@@ -192,6 +192,19 @@ describe('台詞', () => {
     const want = Object.keys(L.leon).sort();
     for (const k of Object.keys(RL.WHO)) expect(Object.keys(L[k]).sort(), k).toEqual(want);
   });
+  it('好みの飲み物は服ではなく、頼む時の台詞から分かる。服の好みは飲み物ではない', () => {
+    for (const k of Object.keys(RL.WHO)) { expect(String(L[k].cup), k).not.toMatch(/着/); expect(String(L[k].wear), k).toMatch(/着/); }
+    expect(new Set(Object.keys(RL.WHO).map((k) => L[k].cup)).size).toBe(Object.keys(RL.WHO).length);
+  });
+  it('人柄の一覧（docs/persona_cards.md）の一人称・語尾・呼び方から外れた文が無い', () => {
+    const NG: Record<string, RegExp> = {
+      leon: /僕|俺/, coco: /僕|俺/, rich: /俺|おまえ|お前/, mike: /おまえ/, danny: /おまえ|お前|母さん|弁当/, emily: /薬代|施設/, helena: /です。|ません。(?!.)/, celine: /(?<!わ)私|〜|わよ。|かしら/,
+      marlene: /孫/, watt: /ふひ|俺/, rex: /てめえ|おまえ/, monica: /(?<!モニカ)私|あなた/, yurius: /あなた|僕|かい。|だね。/, noir: /駒|盤|一手|チェス/, sebas: /正解|不正解|出題|ヒント|おまえ/,
+    };
+    for (const [k, ng] of Object.entries(NG)) for (const [key, t] of Object.entries(L[k])) expect(String(t), `${k}.${key}`).not.toMatch(ng);
+    // {x} には呼び方（さん・くん など）が付いて入る
+    for (const k of Object.keys(RL.WHO)) for (const [key, t] of Object.entries(L[k])) expect(String(t), `${k}.${key}`).not.toMatch(/\{x\}(さん|くん|ちゃん)/);
+  });
   it('台詞に、使わない言葉・英語の切れ端・空の文が無い', () => {
     const all: string[] = []; const walk = (x: unknown): void => { if (typeof x === 'string') all.push(x); else if (x && typeof x === 'object') Object.entries(x).forEach(([k, v]) => { if (k !== '_note' && !(k === '9dw' && v === '')) walk(v); }); };
     walk(L); walk(NEWS);
