@@ -5,7 +5,7 @@ const { chromium, devices } = require('playwright');
   const out = process.argv[2] || null;
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const res = []; const check = (n, ok, d = '') => { res.push(ok); console.log(`${ok ? 'OK  ' : 'FAIL'} ${n} ${d}`); };
-  const all = [['ナイト・ブラフ', 'bluff'], ['直談判（監獄棟）', 'petition'], ['深夜ラジオ', 'radio'], ['ナイト・ブラフ・代わりの人', 'bluff'], ['直談判・代わりの人', 'petition'], ['深夜ラジオ・代わりの人', 'radio']];
+  const all = [['ナイト・ブラフ', 'bluff'], ['直談判（奈落棟）', 'petition'], ['深夜ラジオ', 'radio'], ['ナイト・ブラフ・代わりの人', 'bluff'], ['直談判・代わりの人', 'petition'], ['深夜ラジオ・代わりの人', 'radio']];
   // ONLY=深夜ラジオ のように、1 つだけ確かめることもできる
   const cases = process.env.ONLY ? all.filter(([l]) => l === process.env.ONLY) : all;
   for (const [label, kind] of cases) {

@@ -752,7 +752,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         if (pledged(s, 'hero', npc)) return raw(t('talk.already'));
         // DAY1 の交流時間：声のかかっている人ほど慎重（旧「パズルの話」の誘いをここへ移した）
         if (puzzleTime() && popularity(s, npc) >= 3 && rel(s, npc, 'hero').trust < 60) return raw(gateLine(npc, 'test_busy'), 'think');
-        if (await negotiate({ kind: 'pledge', from: 'hero', to: npc, payNow: 0, payOnSuccess: 0, untilDay: s.day + 2 })) line('pledge_ok');
+        if (await negotiate({ kind: 'pledge', from: 'hero', to: npc, payNow: 0, payOnSuccess: 0, untilDay: Math.min(s.day + 2, FINAL_DAY) })) line('pledge_ok');
       }
     };
 
@@ -1341,10 +1341,14 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       consult: () => (sameAlliance(s, 'hero', npc) ? consultMenu : null),
     }));
 
+    let cmdRunning = false;
     const buildMenu = () => {
       clear(menu);
       const add = (label: string, fn: () => void | Promise<void>, ic?: string) => menu.append(button([ic ? cmdIc(ic) : null, label], async () => {
-        await fn();
+        // 前の用事（食事の誘い・雑談など）がまだ終わっていないうちは、次の用事を始めない（2 つの話が重なって流れていた）
+        if (cmdRunning) return;
+        cmdRunning = true;
+        try { await fn(); } finally { cmdRunning = false; }
         // 友好度が動いたら、上の帯の数字を新しくし「友好度 +N」を短く出す
         if (!closed) { refreshInfo(); floatGain(); announceUnlocks(floats() ? npc : undefined); buildMenu(); }
       }, { small: true }));

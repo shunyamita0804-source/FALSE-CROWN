@@ -62,7 +62,7 @@ const CASES = [
       if (!st.t) await page.touchscreen.tap(dev.viewport.width * 0.5, dev.viewport.height * 0.5);
     }
     check(tag, !!title && !issues.size && !errs.length, `${title}｜文 ${lines}｜${[...kinds].join('・')} ${[...issues].join(' / ')} ${errs.slice(0, 2).join(' / ')}`);
-    if (title) { await page.locator('.end-title-btn').tap(); await page.waitForTimeout(1200); check(`${ci} 題字の後に閉じる`, await page.evaluate(() => !document.querySelector('.end-stage'))); }
+    if (title) { await page.locator('.end-title-btn').tap(); await page.waitForTimeout(1200); await page.waitForFunction(() => !!window.__fc && !document.querySelector('.end-stage'), null, { timeout: 20000 }).catch(() => {}); await page.waitForTimeout(400); check(`${ci} 題字の後に閉じる`, await page.evaluate(() => !document.querySelector('.end-stage'))); }
     await ctx.close();
   };
   // 本編の流れ：決勝の順位発表／奈落マッチの脱落 → 結末 → アプリを落として「つづきから」で開き直す

@@ -61,6 +61,15 @@ describe('ゲーム内時計（v10）', () => {
     expect(all).toEqual(['breakfast', 'free', 'prep', 'main-30', 'main-10', 'main']);
   });
 
+  it('食事などで時計がまとめて進み、30 分前と 10 分前を一度にまたいだ時は、近い方を実際の残りの分で 1 度だけ', () => {
+    const at = (before: number, after: number) => crossed(1, before, after, {}).map((e) => [e.item.key, e.notice]);
+    expect(at(CLOCK.main - 35, CLOCK.main - 4)).toEqual([['main', 4]]);
+    expect(at(CLOCK.main - 35, CLOCK.main - 12)).toEqual([['main', 12]]);
+    expect(at(CLOCK.main - 35, CLOCK.main - 29.5)).toEqual([['main', 30]]);
+    // 予定の時刻まで越えたら、事前の知らせは出さない
+    expect(at(CLOCK.main - 35, CLOCK.main)).toEqual([['main', undefined]]);
+  });
+
   it('次の予定と残り時間。DAY 11 は決勝まで', () => {
     expect(nextSchedule({ day: 1, phase: 'morning', phaseLeft: 300_000 })).toMatchObject({ item: { key: 'breakfast' }, inMin: 60 });
     expect(nextSchedule({ day: 1, phase: 'morning', phaseLeft: 45_000 })).toMatchObject({ item: { key: 'main', hard: true }, inMin: 45 });

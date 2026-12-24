@@ -5,7 +5,7 @@
 // - ロザリーが一緒なら 1 回だけ足止め。廊下へ戻ると終わり
 // npm run build の後、sh scripts/with-preview.sh node scripts/check-sneak.cjs [写真の保存先]
 const { chromium } = require('playwright');
-const { newPhoneContext } = require('./iphone.cjs');
+const { newPhoneContext, seeStories } = require('./iphone.cjs');
 (async () => {
   const out = process.argv[2] || null;
   const browser = await chromium.launch();
@@ -21,7 +21,7 @@ const { newPhoneContext } = require('./iphone.cjs');
 
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await W(1500);
   await page.getByText('開発者メニュー').tap(); await W(400);
-  await page.getByRole('button', { name: '生活棟 廊下', exact: true }).tap(); await W(900);
+  await page.getByRole('button', { name: '生活棟 廊下', exact: true }).tap(); await W(900); await seeStories(page);
   for (const n of ['断る', '会話を終える', 'OK']) await tap(n);
   const reset = (day) => page.evaluate((day) => {
     const { G, sim } = window.__fc; const s = G.state;

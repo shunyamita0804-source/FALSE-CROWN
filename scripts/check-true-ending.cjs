@@ -109,7 +109,8 @@ const CASES = [
     r = await until('title');
     v = await st();
     check(`${name}：引き受ける → アナザーエンド`, !r.wrong && r.text.includes('アナザーエンド') && v.all.includes('E_ANOTHER') && v.c === 1, `${r.text} ${JSON.stringify(v)}`);
-    await page.locator('.end-title-btn').tap(); await page.waitForTimeout(1500);
+    // 大会が終わると読み込み直してタイトルへ戻る（main.ts）
+    await page.locator('.end-title-btn').tap(); await page.waitForTimeout(1500); await page.waitForFunction(() => !!window.__fc && !document.querySelector('.end-stage'), null, { timeout: 20000 }).catch(() => {}); await page.waitForTimeout(400);
     check(`${name}：題名画面へ戻る`, await page.evaluate(() => !document.querySelector('.end-stage') && !window.__fc.G.state));
     check(`${name}：文と画面`, !issues.size && !errs.length, `文 ${texts.length} ${[...issues].join(' / ')} ${errs.slice(0, 2).join(' / ')}`);
     await ctx.close();

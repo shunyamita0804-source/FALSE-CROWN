@@ -101,6 +101,8 @@ export function moveToHouses(state: GameState, walk = false): CharId[] {
     a.goal = undefined;
     a.path = [];
     a.route = [];
+    // 競技の間の吹き出しを、館まで持ち越さない
+    a.bubble = undefined;
     // クラウン・バンクで床が開いて落ちた人は、もう下にいる。ゲームホールへ戻って歩き出す事は無い（救いの鍵で助かった人は別）
     if (walk && a.house === 'prison' && fellToday(state, id)) { placeHome(state, id); continue; }
     if (walk) {

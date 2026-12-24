@@ -71,7 +71,7 @@ import { cheerColumn, cheerUpdate } from './cheer';
 const EXTRAS = (openingJson as { extras: Record<string, { name: string; en: string; voiceOnly?: boolean }> }).extras;
 import { loadImage } from './loading';
 import { bgUrl, day12, day12Url, emblem, emblemUrl, face, fieldArt, fxBanner, icon, logoUrl, portraitUrl, rankMark, setBust, setHeroGender } from './art';
-import { alertDialog, append, button, choose, clear, closablePanel, closeLayer, closeX, confirmDialog, h, openLayer, panel, toast, type Child, type Layer, setRichText } from './dom';
+import { alertDialog, anyModal, append, button, choose, clear, closablePanel, closeLayer, closeX, confirmDialog, h, openLayer, panel, toast, type Child, type Layer, setRichText } from './dom';
 import { oneLineParts } from './lineSeq';
 import { isStoryEnding } from '../core/ending';
 import { storyEnding } from './ending';
@@ -463,7 +463,7 @@ export function hudShow(v: boolean): void {
     // 行き先を大きな区切りから選ぶ（夕食まで・入浴まで・部屋着の時間まで・消灯まで など。core/clock.ts の skipTargets）
     const s = G.state;
     // 出来事が始まりかけ（人を集めている途中など）の間は開かない。開くと、選んでいる間に出来事の場面が上に重なる（2026-12-21 奈落棟の点呼）
-    if (G.heroBusy) return;
+    if (G.eventBusy() || anyModal()) return;
     const list = s ? skipTargets(s) : [];
     if (list.length <= 1) {
       if (await confirmDialog(t('hud.skipTitle'), t('hud.skipText'), { ok: t('hud.skipOk'), cancel: t('common.cancel') })) G.skipFree();
@@ -473,7 +473,7 @@ export function hudShow(v: boolean): void {
       ...list.map((x, i) => ({ label: t('hud.skipUntil', { time: fmtClock(x.at), what: t(`sched.${x.key}`) }), value: x.end ? -1 : x.at, kind: i === 0 ? 'primary' as const : 'secondary' as const })),
       { label: t('common.cancel'), value: null, kind: 'secondary' as const },
     ], { cancel: null, cls: 'skip-dlg' });
-    if (pick === null || G.state !== s || G.heroBusy) return;
+    if (pick === null || G.state !== s || G.eventBusy()) return;
     if (pick === -1) G.skipFree();
     else G.skipTo(pick);
   }, { small: true, kind: 'ghost', cls: 'hud-skip' });
