@@ -935,6 +935,10 @@
     }
    },
    "when": {
+    "near": [
+     "npc_24_watt",
+     "V"
+    ],
     "from": [
      "npc_24_watt"
     ],
@@ -3329,6 +3333,11 @@
     }
    },
    "when": {
+    "near": [
+     "hero",
+     "X",
+     "V"
+    ],
     "from": [
      "npc_24_watt"
     ],
@@ -9629,6 +9638,10 @@
     }
    },
    "when": {
+    "near": [
+     "hero",
+     "npc_26_monica"
+    ],
     "from": [
      "npc_26_monica"
     ],
@@ -13521,6 +13534,10 @@
     }
    ],
    "when": {
+    "near": [
+     "npc_09_asahina",
+     "npc_03_kurose"
+    ],
     "from": [
      "npc_09_asahina",
      "npc_03_kurose"

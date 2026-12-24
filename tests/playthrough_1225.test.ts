@@ -38,7 +38,7 @@ import { sceneAfterRow } from '../src/core/sceneAfter';
 import { noteSceneEnd, SCENE_BREATH, sceneBreath } from '../src/core/sceneHold';
 import { castScene, dramaOf, DRAMA_SCENES, stageOf, whenOk } from '../src/core/drama';
 import { pendingPairs, scenesOf, todaysPair, todaysTrouble } from '../src/core/lifeScenes';
-import { sleptLiving } from '../src/core/lastNight';
+import { sameWingLastNight, sleptLiving } from '../src/core/lastNight';
 import { chooseProposal } from '../src/npc/brain';
 import { Rng } from '../src/core/rng';
 import { addInfo, adjustRel, infoLive, learn, newGame } from '../src/core/state';
@@ -133,6 +133,33 @@ describe('「昨日の夜、部屋に来た」は、前の夜に生活棟にい�
     for (const sc of DRAMA_SCENES) if (said.test(JSON.stringify(sc)) && !sc.when?.slept) missing.push(sc.id);
     for (const p of (LIFE_1216 as unknown as { pairs: { id: string; slept?: string[] }[] }).pairs) if (said.test(JSON.stringify(p)) && !p.slept) missing.push(p.id);
     expect(missing).toEqual([]);
+  });
+  it('「昨日」見聞きした・頼まれた出来事には、前の夜に同じ棟にいた条件が付いている', () => {
+    // 前の日ずっと別の棟にいたのに「昨日、リチャードがモニカにきつい言い方をしていたのを思い出した」と出ていた
+    const missing = DRAMA_SCENES.filter((sc) => JSON.stringify(sc).includes('{ago0}') && !sc.when?.near && !sc.when?.slept).map((sc) => sc.id);
+    expect(missing).toEqual([]);
+    expect(sameWingLastNight(day(['npc_10_kujo']), ['hero', 'npc_10_kujo'])).toBe(false);
+    expect(sameWingLastNight(day(['npc_10_kujo', 'hero']), ['hero', 'npc_10_kujo'])).toBe(true);
+    expect(sameWingLastNight(day([]), ['hero', 'npc_10_kujo'])).toBe(true);
+  });
+  it('頼んでいない仕返しは、主人公と相手が前の夜に別の棟なら起きない', () => {
+    const sc = DRAMA_SCENES.find((x) => x.id === 'W5')!;
+    const run = (prison: string[]) => {
+      let n = 0;
+      const { history } = day(prison);
+      for (let i = 0; i < 20; i++) {
+        const s = newGame({ gender: 'm', name: '試験 太郎', seed: i + 1, cast: ['npc_24_watt', 'npc_26_monica', ...sc.roles!.X.from!.filter((x) => x !== 'npc_26_monica')] as NpcId[] });
+        s.day = 2; s.phase = 'house'; s.history = history;
+        for (const a of Object.values(s.actors)) if (a) a.house = 'living';
+        if (castScene(s, sc, {}, Rng.derive(i, 'near'))) n++;
+      }
+      return n;
+    };
+    expect(run([])).toBeGreaterThan(0);
+    expect(run(['hero'])).toBe(0);
+  });
+  it('脱落の挨拶で、奈落棟に行かずに済んだ順位を「あと一つ」と決めつけない（7人中6位は、一つ上でも奈落棟だった）', () => {
+    expect(readFileSync('src/data/elim_interview.json', 'utf8')).not.toMatch(/一つ上[^"]{0,6}奈落棟/);
   });
   it('前の夜に奈落棟にいた主人公には、レックスの作り話は起きない', () => {
     const sc = DRAMA_SCENES.find((x) => x.id === 'S5')!;
