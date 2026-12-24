@@ -22,7 +22,7 @@ import { canEnter, passFn } from '../world/access';
 import { isRetired } from '../world/maps';
 import { ROOMS, inspectsOf } from '../world/maps';
 import { nearestFree, roomRoute } from '../world/path';
-import { noteApproach, wantsApproach } from '../core/aftermath';
+import { aloneToday, noteApproach, wantsApproach } from '../core/aftermath';
 import { talkWants } from '../core/talkEvents';
 import { HANGOUT_ODDS, LIVING_HANGOUT_ROOMS, PASS_THROUGH_ROOMS, PRISON_SPOTS, hangoutOf, watchHabit } from '../data/hangouts';
 import { remarkPair } from './pairRemarks';
@@ -675,7 +675,8 @@ function settleSeat(state: GameState, a: Actor): boolean {
  * 緩い約束だけを持ちかける（本人の決定 2026-11-28：支払いや具体的な条件の付いた協力は、競技のルール説明の後）。
  */
 export function chooseProposal(state: GameState, a: NpcId, b: CharId, rng: Rng, mode: 'life' | 'match' = 'life'): Proposal | null {
-  if (mode === 'life' && b === 'hero' && hardToday(state, a)) return null;
+  // 責めた相手に言い返された日・親しい人の脱落で一人で過ごす日は、主人公に組む話を持ちかけない
+  if (mode === 'life' && b === 'hero' && (hardToday(state, a) || aloneToday(state) === a)) return null;
   const def = NPC_BY_ID[a];
   const per = def.personality;
   const r = rel(state, a, b);

@@ -11,6 +11,7 @@ import { fillLine, toStory } from './life';
 import { Sound } from '../audio/audio';
 import { choose, fade, h, toast } from '../ui/dom';
 import { bgUrl } from '../ui/art';
+import { pairing } from '../ui/pairtalk';
 import { setScreenOverride } from '../ui/worldscreen';
 import { loadImages } from '../ui/loading';
 import {
@@ -209,6 +210,8 @@ export function showTick(): void {
   const dev = !!s.flags.devShow;
   if (m < TV.showAt && !dev) return;
   if (m >= TV.showUntil && !dev) { airOffscreen(s); toast(fillLine(D.show.missed), 'info', 3600); return; }
+  // 「2人で話す」に応じた人と自室へ歩いている間は始めない（応じた直後に相手がスクリーンの前へ移され「やめになった」と出ていた。12-25）。話し終えてから、番組の時間のうちに始まる
+  if (pairing() && m < TV.showUntil - 5 && !dev) return;
   if (!ready(s, `show:${s.day}`, () => { Sound.se('notice', { volume: 0.5 }); toast(s.actors.hero.house === 'prison' ? D.show.callPrison : D.show.call, 'info', 2600); })) return;
   delete s.flags.devShow;
   void playShow();

@@ -14,6 +14,7 @@ import { specialFor } from '../src/core/talkEvents';
 import { castScene, DRAMA_SCENES, stageOf } from '../src/core/drama';
 import { pendingPairs, scenesOf, todaysPair, todaysTrouble } from '../src/core/lifeScenes';
 import { sleptLiving } from '../src/core/lastNight';
+import { chooseProposal } from '../src/npc/brain';
 import { Rng } from '../src/core/rng';
 import { adjustRel, newGame } from '../src/core/state';
 import AFTER_JSON from '../src/data/life_after.json';
@@ -263,6 +264,9 @@ describe('親しい人が脱落した翌日に一人で過ごす人', () => {
         const v = castScene(s, sc, {}, Rng.derive(seed, sc.id));
         if (v) expect(stageOf(sc, v), sc.id).not.toContain(m);
       }
+      // 「一人でいたい」と言った直後に「次は一緒にやろう」と持ちかけない
+      adjustRel(s, m, 'hero', { like: 90, trust: 90 });
+      for (let i = 0; i < 8; i++) expect(chooseProposal(s, m, 'hero', Rng.derive(seed, `o${i}`))).toBeNull();
       s.phase = 'night';
       expect(aloneToday(s)).toBeNull();
     }
@@ -280,5 +284,14 @@ describe('親しい人が脱落した翌日に一人で過ごす人', () => {
       const next = todaysPair(s);
       for (const n of next?.members ?? (next ? [next.a, next.b] : [])) expect(cast).not.toContain(n);
     }
+  });
+});
+
+describe('朝の番組と「2人で話す」', () => {
+  it('応じた人と自室へ歩いている間は、番組を始めない（始まると「やめになった」と出て、約束が消える）', () => {
+    const src = readFileSync('src/app/tvshow.ts', 'utf8');
+    const tick = src.slice(src.indexOf('export function showTick('), src.indexOf('void playShow();'));
+    expect(tick).toMatch(/if \(pairing\(\) && m < TV\.showUntil[^)]*\) return;/);
+    expect(tick.indexOf('pairing()')).toBeLessThan(tick.indexOf('ready(s,'));
   });
 });
