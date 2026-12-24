@@ -894,6 +894,9 @@ describe('画面の端・下の窓に隠れる', () => {
     expect(Number(src.match(/const BUBBLE_LEFT = (\d+)/)?.[1])).toBeGreaterThanOrEqual(80);
     expect(src).toContain('Math.max(BUBBLE_LEFT');
   });
+  it('会話の上の帯に、同じ約束の札を2つ並べない', () => {
+    expect(readFileSync('src/ui/talk.ts', 'utf8')).toContain('new Set(deals.map((d) => dealLabel(d.kind)))');
+  });
   it('会話の窓が開いている間と、スクリーンが横に外れている所では、カメラを上へ寄せない', () => {
     const src = readFileSync('src/scenes/FieldScene.ts', 'utf8');
     expect(src).toMatch(/if \(sb && !talking && inView && /);

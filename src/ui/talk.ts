@@ -479,7 +479,8 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       clear(info);
       const deals = activeDeals(s, 'hero', npc);
       const left = hall?.hooks.talkLeft?.();
-      info.append(h('span', { class: 'tag where' }, whereLabel()), ...(left ? [h('span', { class: 'tag fact talk-left' }, left)] : []), friendMeter(s, npc, true), h('span', null, t('talk.myPieces')), pieces(hero.pieces), ...deals.map((d) => h('span', { class: 'tag fact' }, dealLabel(d.kind))));
+      // 同じ種類の約束がいくつあっても、札は1つ（「協力の約束」が2つ並んでいた。12-25 通し）
+      info.append(h('span', { class: 'tag where' }, whereLabel()), ...(left ? [h('span', { class: 'tag fact talk-left' }, left)] : []), friendMeter(s, npc, true), h('span', null, t('talk.myPieces')), pieces(hero.pieces), ...[...new Set(deals.map((d) => dealLabel(d.kind)))].map((x) => h('span', { class: 'tag fact' }, x)));
     };
     const close = () => {
       stopVoice();
