@@ -11,7 +11,6 @@ import { G } from '../../app/game';
 import { Sound } from '../../audio/audio';
 import { requestRender } from '../../display/renderGate';
 import { t } from '../../i18n/i18n';
-import { Input } from '../../input/InputState';
 import type { CharId } from '../../data/characters';
 import { bagSum, emptyBag, lsAlive, lsDanger, lsValid, LS_CONF, LS_ITEMS, LS_STAGES, LS_LOCKABLE, LS_TERM_FNS, type LsLockable, type LsTermFn, type LsChillWhere, type Bag, type LsCall, type LsCallKind, type LsAskKind, type LsItem, type LsMemo, type LsMove, type LsScout, type LsState } from '../../matches/ls';
 import { setFieldRules } from '../../world/fieldrules';
@@ -23,7 +22,7 @@ import { redButton } from '../redbtn';
 import { setWorldCanvas } from '../worldcanvas';
 import { alarmIcon, hidArt, itemIcon, itemName, itemsText, roomName } from './ls';
 import { canvasImage } from '../worldcanvas';
-import { frontDoor, put } from './lsart';
+import { frontDoor, lsExitAct, put, type LsFieldAct } from './lsart';
 import { lsKey } from './lssay';
 
 export const LS_INFO_ROOM = 'ls_info';
@@ -109,7 +108,7 @@ export function lsInfoRoom(host: LsInfoHost) {
   async function enter() {
     await fade(true, 260);
     if (!ROOMS[LS_INFO_ROOM]) { await fade(false, 200); return; }
-    placeIn(game, 'hero', LS_INFO_ROOM, { x: EXIT.x, y: EXIT.y });
+    placeIn(game, 'hero', LS_INFO_ROOM, { x: EXIT.x, y: EXIT.y - 1 });
     game.actors.hero.pos.dir = 'up';
     const el = h('div', { class: 'ls-rhud ls-rhud-room' });
     const layer = openLayer(el, { name: 'lsRoomHud', modal: false, pausesClock: false });
@@ -162,15 +161,15 @@ export function lsInfoRoom(host: LsInfoHost) {
     // 着信の音（端末の前にいなくても鳴る。2.4 秒ごと）
     const inc = incoming();
     if (inc && performance.now() - ringAt > 2400) { ringAt = performance.now(); Sound.se('lsRing'); requestRender(); }
-    const a = game.actors.hero.pos;
-    const down = Input.isDown('down') || (Input.stickVector()?.y ?? 0) > 0.3;
-    if (down && !term && a.y >= EXIT.y && Math.abs(a.x - EXIT.x) <= 0.6 && !game.actors.hero.step) { void leave(); return; }
     paint();
     if (term) paintTerm();
   }
   const nearDesk = () => { const a = game.actors.hero.pos; return Math.abs(a.x - DESK.x) <= 1.1 && a.y <= DESK.y + 0.6; };
-  function fieldAct(): { act: string; prompt: string; run: () => void } | null {
-    if (!inside || term || !hero().inRoom || !nearDesk()) return null;
+  function fieldAct(): LsFieldAct | null {
+    if (!inside || leaving || term || !hero().inRoom) return null;
+    const a = game.actors.hero.pos;
+    if (a.y >= EXIT.y && Math.abs(a.x - EXIT.x) <= 1) return lsExitAct(() => void leave());
+    if (!nearDesk()) return null;
     return { act: t('ls.term.use'), prompt: t('ls.term.prompt'), run: () => openTerm() };
   }
   function paint(force = false) {
@@ -183,7 +182,7 @@ export function lsInfoRoom(host: LsInfoHost) {
     // 12-14 本人の試遊：説明と残り秒（上の帯にある）は出さない。着信だけ知らせる
     const info = inc ? h('div', { class: 'ls-rhud-info ls-rhud-min' }, h('div', { class: 'ls-rhud-status' }, t('ls.term.ringing', { name: host.name(inc.from) }))) : h('span');
     const acts = h('div', { class: 'ls-rhud-acts' });
-    // 「部屋を出る」のボタンは置かない（12-14 本人：出入りは扉を歩いて）
+    // 「部屋を出る」のボタンは置かない（12-14 本人）。扉まで歩いて、右下の丸い行動ボタン「外へ出る」（12-24 本人）
     inside.el.replaceChildren(info, acts);
   }
 

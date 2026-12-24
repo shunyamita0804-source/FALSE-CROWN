@@ -2,9 +2,15 @@
  * ラスト・サバイバルの部屋の正式な絵（依頼ZIP「共用部屋」「小部屋3つの中」v1、public/assets/ui/ls/field/）。
  * 納品は 2 倍の PNG → webp。キャンバスにはゲーム内の大きさ（論理 px）で描く。
  */
+import { t } from '../../i18n/i18n';
 import { canvasImage } from '../worldcanvas';
 
 export type LsFieldRoom = 'common' | 'water' | 'food' | 'bedroom' | 'supply';
+
+/** 右下の丸い行動ボタンに出す行動 */
+export interface LsFieldAct { act: string; prompt: string; icon?: string; run: () => void }
+/** 小部屋・変電室・寝室の出口の行動（12-24 本人：移動の操作だけでは外へ出ない）。行き先の札が扉に付いている部屋は、下の説明の札を出さない（主人公の足に重なる） */
+export const lsExitAct = (run: () => void, prompt = ''): LsFieldAct => ({ act: t('ls.door.out'), prompt, icon: 'cmd_back', run });
 
 /** 部屋の部品の絵（読み終わるまでは null。読み終わると worldcanvas が描き直す） */
 export function lsArt(room: LsFieldRoom, name: string): HTMLImageElement | null {
