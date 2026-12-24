@@ -199,6 +199,14 @@ describe('目撃と密談（v10）', () => {
     const i2 = addInfo(s2, { kind: 'rumor', text: 'x', truth: true, about: [M, S], source: 'world', value: 1, tags: ['sighting'] });
     learn(s2, K, i2.id, 'self', 1);
     expect(aboutTarget(s2, K, 'hero', M, Rng.from(1)).kind).toBe('price');
+    // もう知っている話だけの時は、代金を取らない（同じ話に2回払わせない）。知らない話があれば、そちらを先に売る
+    learn(s2, 'hero', i2.id, K, 0.6);
+    const again = aboutTarget(s2, K, 'hero', M, Rng.from(1));
+    expect([again.kind, again.price]).toEqual(['tell', 0]);
+    const i3 = addInfo(s2, { kind: 'rumor', text: 'y', truth: true, about: [M, S], source: 'world', value: 1, tags: ['sighting'] });
+    learn(s2, K, i3.id, 'self', 1);
+    const fresh = aboutTarget(s2, K, 'hero', M, Rng.from(1));
+    expect([fresh.kind, fresh.infos[0].id]).toEqual(['price', i3.id]);
     adjustRel(s2, K, 'hero', { hostility: 60 });
     expect(aboutTarget(s2, K, 'hero', M, Rng.from(1)).kind).toBe('refuse');
   });
