@@ -201,7 +201,7 @@ async function boot(): Promise<void> {
     // 「この場面の始めから」などで読み込み直した直後は、タイトルを挟まずに続きから開く（app/recover.ts）
     const resume = takeResume();
     if (!resume) await makerSplash();
-    // 優勝の記録があるのにまだ解放していない 2 周目の人（前の版で優勝していた・結末の画面で閉じた）
+    // 優勝した難易度の 2 周目の人を解放して知らせる（大会が終わると読み込み直してここへ来る。前の版で優勝していた・結末の画面で閉じた時も）
     syncSecondCast();
     const choice = resume ? 'continue' : await screens.titleScreen();
     let state: GameState | null = null;

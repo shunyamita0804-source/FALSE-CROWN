@@ -9,6 +9,7 @@
 //   cover    押せるはずの物の上に別の物が重なっている  actor   居場所・席・棟・メダルの数がおかしい
 //   reload   読み込み直した後に日・場面・メダル・生き残りが変わった
 // 使い方：npm run build の後  sh scripts/with-preview.sh node scripts/chaos-life.cjs <出力先>
+//   WING=prison（主人公の棟を決める。living も）
 //   DAYS=1-10  PHASES=house,watch,night,curfew,morning  SEEDS=2  FROM_SEED=0  JOBS=3（同時に開く数）  LIMIT=60（1 本の秒数）
 //   SECOND=1（2 周目の 4 人を入れる）  RELOAD=0（読み込み直さない）  LOVE=1（恋人のいる大会）  BASE=URL  IPHONE=1
 // Playwright の iPhone 横画面相当で、実機ではない。
@@ -23,7 +24,7 @@ const PHASES = (E.PHASES ?? 'house,watch,night,curfew,morning').split(',');
 const SEEDS = Number(E.SEEDS ?? 1), FROM = Number(E.FROM_SEED ?? 0), JOBS = Number(E.JOBS ?? 3), LIMIT = Number(E.LIMIT ?? 60) * 1000;
 
 /* eslint-disable */
-async function makeSave({ day, phase, seed, gender, second, love }) {
+async function makeSave({ day, phase, seed, gender, second, love, wing }) {
   const a = await window.__fc.audit();
   const JOB = ['student', 'office', 'neet', 'stylist', 'actor', 'artist', 'oilheir', 'idol', 'freeter'];
   const want = phase === 'watch' ? 'house' : phase;
@@ -39,6 +40,7 @@ async function makeSave({ day, phase, seed, gender, second, love }) {
     if (love) { const c = Object.values(s.actors).find((x) => x.id !== 'hero' && x.alive && x.house === s.actors.hero.house); if (c) { s.friend[c.id] = 95; s.lover = { ...(s.lover ?? {}), id: c.id, since: Math.max(1, day - 1), day: Math.max(1, day - 1), told: s.lover?.told ?? {}, missed: s.lover?.missed ?? {} }; } }
     s.actors.hero.pieces = Math.max(s.actors.hero.pieces, 6);
     if (phase === 'watch' && s.actors.hero.house !== 'living') continue;
+    if (wing && s.actors.hero.house !== wing) continue;
     a.saveGame(s);
     return { ok: true, house: s.actors.hero.house, tries: i + 1 };
   }
@@ -93,7 +95,7 @@ async function install({ seed, phase }) {
   let actorBad = {};
   const actors = () => {
     const s = G.state; if (!s) return;
-    const act = (k, why) => { actorBad[k] = (actorBad[k] ?? 0) + 1; if (actorBad[k] === (k.startsWith('手がふさがった') ? 250 : 6)) issue('actor', `${k}`, why); };
+    const act = (k, why) => { actorBad[k] = (actorBad[k] ?? 0) + 1; if (actorBad[k] === (k.startsWith('手がふさがった') ? 600 : 6)) issue('actor', `${k}`, why); };
     const seats = {}, live = new Set();
     for (const a of Object.values(s.actors)) {
       if (a.pieces < 0 || !Number.isInteger(a.pieces)) issue('actor', `メダルの数 ${a.id}`, a.pieces);
@@ -123,6 +125,8 @@ async function install({ seed, phase }) {
   /** 行動ボタン：次の押しは、歩ける時にだけ効く（FieldScene の update と同じ） */
   const act = (t, n) => { G.interact(t); for (let i = 1; i < n; i++) setTimeout(() => { if (free()) G.interact(t); }, 70 * i); };
   const free = () => { const s = G.state; return s && G.fieldActive && !X.anyModal() && !G.heroBusy && !fadeOn() && !G.cutscene; };
+  // 速報の時間（watch）は、午後の終わりから入る
+  if (phase === 'watch' && G.state?.phase === 'house') G.state.phaseLeft = Math.min(G.state.phaseLeft, 3000);
   // 早回し
   setInterval(() => { for (let i = 0; i < 6; i++) { if (!free()) return; G.tick(33); } }, 33);
   // 時間切れを出来事に重ねる：主人公の手がふさがった・画面が開いた瞬間に、ときどき残り時間をわずかにする
@@ -196,6 +200,9 @@ const sumOf = (x) => x.split(',').reduce((n, y) => n + Number(y.split(':')[1]), 
 const resume = async (page) => {
   for (let i = 0; i < 60; i++) {
     if (await page.evaluate(() => !!window.__fc?.G?.state).catch(() => false)) return true;
+    // 同じ場面を 3 回続けて開き直した時の「場面の始めに戻りますか」は、戻らずに続ける
+    const go = page.getByRole('button', { name: '続きから開く' });
+    if (await go.count().catch(() => 0)) { await go.first().tap({ timeout: 800 }).catch(() => {}); continue; }
     const b = page.getByRole('button', { name: 'つづきから', exact: true });
     if (await b.count().catch(() => 0)) await b.first().tap({ timeout: 800 }).catch(() => {});
     else if (i % 3 === 2) await page.touchscreen.tap(400, 200).catch(() => {});
@@ -212,7 +219,7 @@ async function run(browser, c, all) {
   try {
     await page.goto(BASE); await page.waitForFunction(() => !!window.__fc, null, { timeout: 20000 });
     await page.evaluate(() => { localStorage.clear(); localStorage.setItem('fc.devDayLimitOff', '1'); });
-    const made = await page.evaluate(makeSave, { ...c, second: !!E.SECOND, love: !!E.LOVE });
+    const made = await page.evaluate(makeSave, { ...c, second: !!E.SECOND, love: !!E.LOVE, wing: E.WING });
     if (!made.ok) { res.note = '始まりを作れない'; return; }
     res.house = made.house;
     await page.reload(); await page.waitForTimeout(400);

@@ -87,7 +87,7 @@ import { expireRequests } from '../core/life';
 import { wingTick } from './wingScenes';
 import { soroeTick } from './wingMorning';
 import { tourHolding, tourTick } from './wingTour';
-import { syncSecondCast, unlockCastBy } from './castUnlock';
+import { unlockCastBy } from './castUnlock';
 import { arrowHolding, arrowTick } from './arrowNight';
 import { birthdayHolding, birthdayTick } from './birthday';
 import { nightEventHolding, nightEventTick } from './nightEvents';
@@ -274,16 +274,19 @@ function joinMeal(s: GameState): void {
 }
 
 /** 食事をとる（配膳台・話しかけて誘う、の共通）。誘った人が受けるかは相手しだい。受けた人と同じ卓の席に着く */
+let eating = false;
 export async function eatMeal(invited: CharId[], agreed = false): Promise<void> {
   const s = G.state;
-  if (!s || !canHaveMeal(s)) return;
+  // 暗転の間にもう一度頼まれても、2 回は食べない
+  if (!s || eating || !canHaveMeal(s)) return;
+  eating = true;
   G.heroBusy = true;
   let r: ReturnType<typeof haveMeal>;
   try {
     await fade(true, 250);
     r = haveMeal(s, invited, agreed);
     await fade(false, 250);
-  } finally { G.heroBusy = false; }
+  } finally { eating = false; G.heroBusy = false; }
   Sound.se('confirm');
   const lines = [r.with.length ? t('mealev.with', { names: mealNames(s, r.with) }) : t('meal.alone')];
   if (r.declined.length) lines.unshift(t('mealp.declined', { names: mealNames(s, r.declined) }));
@@ -1380,8 +1383,8 @@ async function finish(endingId: string): Promise<void> {
   showField(false);
   // 優勝・負けの結末の曲は場面ごとに ui/ending.ts が替える。裏ルートの結末は 1 枚の画面なので 1 曲だけ
   if (!plan) Sound.bgm('end_future');
+  // 優勝した難易度の 2 周目の人の解放は、読み込み直してタイトルが出る時に知らせる（main.ts の boot）
   await G.ui.endingScreen(endingId);
-  syncSecondCast(); // 優勝した難易度の 2 周目の人を解放（結末の画面を閉じてから知らせる）
 }
 
 /** 1 日の流れを、現在のフェーズから終局まで進める */
@@ -1421,7 +1424,6 @@ export async function runGame(): Promise<void> {
         // 記録を書く前に閉じていた時・優勝の回数を数える前の版で終えた大会は、ここで数える
         if (recordEnding(G.meta, s, s.ending ?? 'E_BAD')) { save(); saveMeta(G.meta); }
         if (await G.ui.endingScreen(s.ending ?? 'E_BAD') === 'again') await backToChoice(s);
-        syncSecondCast();
         break;
       }
       if (s.flags.endingChoice) {

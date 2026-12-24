@@ -388,6 +388,8 @@ export async function openStudio(opts: { onair: string; skip: string; fromScreen
       root.classList.add('tv-grow');
       root.style.clipPath = `inset(${(r.top / vh) * 100}% ${(1 - (r.left + r.width) / vw) * 100}% ${(1 - (r.top + r.height) / vh) * 100}% ${(r.left / vw) * 100}%)`;
       await sleep(680);
+      // 縮んでいる間に「番組を飛ばす」を押した：CM（最大 8 秒）を待たせない
+      if (W.skipped) { root.style.clipPath = 'inset(0% 0% 0% 0%)'; return; }
       // 縮みきったら隠す（スクリーンの板に CM が映っている）。その間だけ時計と NPC を動かす（頭の上の吹き出しが出る）
       root.style.visibility = 'hidden';
       layer.pausesClock = false;

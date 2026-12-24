@@ -1318,10 +1318,14 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       consult: () => (sameAlliance(s, 'hero', npc) ? consultMenu : null),
     }));
 
+    let cmdRunning = false;
     const buildMenu = () => {
       clear(menu);
       const add = (label: string, fn: () => void | Promise<void>, ic?: string) => menu.append(button([ic ? cmdIc(ic) : null, label], async () => {
-        await fn();
+        // 前の用事（食事の誘い・雑談など）がまだ終わっていないうちは、次の用事を始めない（2 つの話が重なって流れていた）
+        if (cmdRunning) return;
+        cmdRunning = true;
+        try { await fn(); } finally { cmdRunning = false; }
         // 友好度が動いたら、上の帯の数字を新しくし「友好度 +N」を短く出す
         if (!closed) { refreshInfo(); floatGain(); announceUnlocks(floats() ? npc : undefined); buildMenu(); }
       }, { small: true }));
