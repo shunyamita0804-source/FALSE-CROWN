@@ -57,7 +57,7 @@ const SCENES = {
         } else if (was) { since = now; kind = black ? 'black' : 'behind'; }
         was = covered;
         // 台詞の枠：続きの台詞の間の出し直し
-        const boxes = [...ui.querySelectorAll(':scope > .dlg-screen > .dlg-box')];
+        const boxes = [...ui.querySelectorAll(':scope > .dlg-screen.tap-next > .dlg-box')];
         for (const b of boxes) if (!ids.has(b)) { ids.add(b); w.stories++; }
         const on = black ? undefined : boxes.filter((b) => op(b.parentElement) > 0.9).pop();
         // 背景の変わらない続きの台詞だけ数える（場所や見せ方が変わる時の、ふわっとした切り替えは数えない）
