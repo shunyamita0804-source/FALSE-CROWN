@@ -5,11 +5,13 @@ const { chromium, devices } = require('playwright');
 const HK = require('../src/data/hitokoto.json').characters, VL = require('../src/data/voice_lines.json').characters;
 const COCO = 'npc_03_kurose', LINE = '……え、両思い……？ ど、どうしよう、顔あつい……！';
 const said = (url) => {
-  const f = /hitokoto\/([^/?]+)\.mp3/.exec(url)?.[1];
-  if (f) for (const id of Object.keys(HK)) for (const [k, e] of Object.entries(VL[id]?.hitokoto ?? {})) if (e.file.includes(`/${f}.`)) return { id, k, t: HK[id][k]?.t ?? k };
+  // 鍵の名前は全員で同じなので、必ず話した人の文を引く
+  const [, id, f] = /\/(npc_[^/]+)\/hitokoto\/([^/?]+)\.mp3/.exec(url) ?? [];
+  for (const [k, e] of Object.entries(VL[id]?.hitokoto ?? {})) if (e.file.includes(`/${f}.`)) return { id, k, t: HK[id][k]?.t ?? k };
   return null;
 };
-const isOpener = (v) => /^(start|call|tag|cue_call)/.test(v.k);
+// 台詞そのものが同じ言葉で始まる時（「ねえ。」と「ねえ、このワイン」）は、切り出しではない
+const isOpener = (v, line) => /^(start|call|tag|cue_call)/.test(v.k) && !line.replace(/^\S+ …*/, '').startsWith(v.t.replace(/^…+|[。、！？!?…〜♡]+$/g, '').replace(/^(ねえ|ねぇ)\1$/, '$1'));
 (async () => {
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const page = await (await browser.newContext({ ...devices['iPhone 13 landscape'] })).newPage();
@@ -19,7 +21,8 @@ const isOpener = (v) => /^(start|call|tag|cue_call)/.test(v.k);
   await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
   await page.getByRole('button', { name: '合コンの夜（夕食）' }).tap();
   await page.waitForFunction(() => window.__fc?.Sound && window.__fc.G.state, null, { timeout: 30000 });
-  await page.evaluate(() => { const S = window.__fc.Sound, o = S.voice.bind(S); window.__v = []; S.voice = (u, ...a) => { const b = [...document.querySelectorAll('.dlg-screen, .gk-ov')].pop(); window.__v.push([u, b ? b.innerText.replace(/\s+/g, ' ') : '']); return o(u, ...a); }; });
+  await page.evaluate(() => { const S = window.__fc.Sound, o = S.voice.bind(S); window.__v = []; // 場面の最初の台詞は、声を鳴らした後に画面へ出る：一拍おいてから読む
+    S.voice = (u, ...a) => { const row = [u, '']; window.__v.push(row); setTimeout(() => { const b = [...document.querySelectorAll('.dlg-screen, .gk-ov')].pop(); row[1] = b ? b.innerText.replace(/\s+/g, ' ') : ''; }, 60); return o(u, ...a); }; });
   const slept = new Set(); let done = false;
   for (let i = 0; i < 900 && !done; i++) {
     await page.waitForTimeout(180);
@@ -46,8 +49,8 @@ const isOpener = (v) => /^(start|call|tag|cue_call)/.test(v.k);
   await page.waitForTimeout(1500);
   const shown = await page.evaluate(() => document.body.innerText.includes('両思い'));
   const rows = [...night, ...(await page.evaluate(() => window.__v))].map(([u, line]) => ({ v: said(u), line })).filter((r) => r.v);
-  for (const r of rows) console.log(`${isOpener(r.v) ? 'NG  ' : 'OK  '}【${r.v.t}】${r.line.slice(0, 60)}`);
-  const ng = rows.filter((r) => isOpener(r.v)).length;
+  for (const r of rows) console.log(`${isOpener(r.v, r.line) ? 'NG  ' : 'OK  '}【${r.v.t}】${r.v.id.slice(7)} ${r.line.slice(0, 60)}`);
+  const ng = rows.filter((r) => isOpener(r.v, r.line)).length;
   console.log(`合コンを最後まで通った ${done}・長く待った画面 ${slept.size}・一言が鳴った ${rows.length}・切り出しの声 ${ng}・ココの台詞が出た ${shown}・ページのエラー ${errs.length}`, errs.slice(0, 3).join(' / '));
   await browser.close();
   process.exit(done && slept.size === 2 && rows.length && !ng && shown && !errs.length ? 0 : 1);
