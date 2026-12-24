@@ -326,8 +326,13 @@ function hear(s: ParkState, x: ParkAnswer, lie?: ParkLie | 'second'): ParkSay {
     if (!me.combos.some((k) => pairIs(k.pair, say.pair![0], say.pair![1]))) me.combos.push({ pair: say.pair!, src: say.by, r: say.r });
     return say;
   }
-  me.heard = me.heard.filter((a) => !(a.by === say.by && a.it === say.it && !!a.g === !!say.g));
-  me.heard.push({ ...say });
+  // 前に番号まで聞いた話と食い違わない、もっと大まかな話で、覚えている番号を消さない
+  const old = me.heard.find((a) => a.by === say.by && a.it === say.it && !a.g);
+  const rough = !say.g && old?.kind === 'num' && (say.kind === 'zone' ? inZone(say.z!, old.c!) : say.c === old.c && say.gain === undefined && old.gain !== undefined);
+  if (!rough) {
+    me.heard = me.heard.filter((a) => !(a.by === say.by && a.it === say.it && !!a.g === !!say.g));
+    me.heard.push({ ...say });
+  }
   if (say.to === 'hero' && s.live) return say;
   const t0 = parkTraits(say.to), drop = (v: number) => { me.trust[say.by] = Math.max(0.03, me.trust[say.by]! - v); };
   // もう自分で置いてみた場所の話が、数字と合わない
@@ -351,7 +356,12 @@ function ask(s: ParkState, by: CharId, to: CharId, q: 'item' | 'all' | 'hint', i
     me.trust[by] = Math.max(t0 - 0.35, me.trust[by]!);
     return { who: by, q, mode: o.mode, says };
   }
-  const x = q === 'hint' ? parkAnswerHint(m, to, rng) : parkAnswer(m, to, it!, rng);
+  let x = q === 'hint' ? parkAnswerHint(m, to, rng) : parkAnswer(m, to, it!, rng);
+  // もう番号を話した物を聞かれて「言えない」とは言わない。前の話を繰り返す
+  if (q === 'item' && (x.say.kind === 'no' || x.say.kind === 'unk')) {
+    const b = [...s.said].reverse().find((a) => a.by === by && a.to === to && a.it === it && a.kind === 'num' && a.src === 'own');
+    if (b) { const { id, all: _all, ...say } = b, lie = s.truth.lies[id]; x = { say: { ...say, r: s.pub.r }, ...(lie && lie !== 'second' ? { lie } : {}) }; }
+  }
   return { who: by, q, says: [hear(s, x, x.say.src === 'hear' ? second(s, m.me, x.say.it!, x.say.c) : undefined).id] };
 }
 /** NPC どうしの会話（主人公が画面で遊ばない時は、主人公の席も同じように話す） */
@@ -381,7 +391,7 @@ function startTalk(s: ParkState): void {
   const rng = new Rng(s.rng), npc = s.players.filter((p) => p !== 'hero');
   for (const p of npc) { const a = parkSeat(s, p).heard.find((x) => x.by === 'hero' && x.felt === 'bad' && !x.conf); if (a) { a.conf = true; s.want = { who: p, gripe: a.id }; return; } }
   if (!rng.chance(0.7)) return;
-  const who = rng.pick(npc.filter((p) => !s.pairs[0] || (s.pairs[0].a !== p && s.pairs[0].b !== p))), w = who ? parkWants(mind(s, who)) : [];
+  const who = rng.pick(npc.filter((p) => !s.pairs[0] || (s.pairs[0].a !== p && s.pairs[0].b !== p))), w = who ? parkWants(mind(s, who)).filter((it) => !parkSeat(s, who).heard.some((a) => a.by === 'hero' && a.it === it && !a.g)) : [];
   if (w.length) s.want = { who, it: rng.pick(w.slice(0, 2)) };
 }
 function talkMove(s: ParkState, m: Extract<ParkMove, { to: CharId } | { t: 'gripe' }>): void {
@@ -421,7 +431,7 @@ function talkMove(s: ParkState, m: Extract<ParkMove, { to: CharId } | { t: 'grip
 }
 /** 主人公が伝える中身。言えない組み合わせは null */
 export function parkTellSay(hero: ParkSeat, m: Extract<ParkMove, { t: 'tell' }>, r: number): ParkAnswer | null {
-  const base = { r, by: 'hero' as CharId, to: m.to, it: m.it }, o = hero.results[m.it], k = parkKnow(hero, m.it), item = PARK_ITEM[m.it];
+  const base = { r, by: 'hero' as CharId, to: m.to, it: m.it }, o = hero.results[m.it], k = parkKnow(hero, m.it, m.to), item = PARK_ITEM[m.it];
   if (m.how === 'cell') {
     // 知らない場所でも言える。本当に置いた番号や、届いたヒントに合う番号なら嘘ではない
     const right = o ? o.c === m.c : k?.t === 'hint' ? inZone(k.h.z!, m.c) : false;
@@ -429,7 +439,7 @@ export function parkTellSay(hero: ParkSeat, m: Extract<ParkMove, { t: 'tell' }>,
   }
   if (m.how === 'low') return o && o.b / item.m > 0.5 ? { say: { ...base, kind: 'num', c: o.c, gain: Math.round(item.m * 0.27), pr: o.r, src: 'own' }, lie: 'num' } : null;
   if (m.how === 'zone') return o ? { say: { ...base, kind: 'zone', z: inZone('back', o.c) ? 'back' : 'front', src: 'own', good: o.b / item.m > 0.5 } } : null;
-  if (m.how === 'heard') { const a = [...hero.heard].reverse().find((x) => x.it === m.it && x.kind === 'num'); return a ? { say: { ...base, kind: 'num', c: a.c, src: 'hear' } } : null; }
+  if (m.how === 'heard') { const a = [...hero.heard].reverse().find((x) => x.it === m.it && x.kind === 'num' && x.by !== m.to); return a ? { say: { ...base, kind: 'num', c: a.c, src: 'hear' } } : null; }
   if (o) return { say: { ...base, kind: 'num', c: o.c, gain: o.b, pr: o.r, src: 'own' } };
   if (k?.t === 'hint') return { say: { ...base, kind: 'zone', z: k.h.z, src: 'hint', good: true } };
   const g = hero.hints.find((x) => x.k === 'group' && x.g === item.g);
