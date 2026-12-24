@@ -21,7 +21,7 @@ import { chanSlot, fixCalls, heroHonor } from '../npc/lineCtx';
 import { medalIssued, promiseRescue, promised } from '../core/rescue';
 import { G, eatMeal } from '../app/game';
 import { acceptsMeal, canHaveMeal, mealState } from '../app/meal';
-import { afterDue, takeAfter } from '../core/afterline';
+import { afterDue, sameDayWords, takeAfter } from '../core/afterline';
 import { canGift, itemName, lifeOf, mishapPending, sorryMishap } from '../core/life';
 import { itemIcon } from './fridge';
 import { fillLine, giftLabel, giftMenu } from '../app/life';
@@ -1525,8 +1525,9 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     // 続きの文が残っていれば、それを出し切ってから押すのを待つ
     const hallApi = { say: (str: string, expr = 'normal') => { refreshInfo(); void raw(str, expr); }, close: () => close(), next: async () => { await pumpBeats(); await tapNext(); } };
     /** 出来事の後の最初の一言。台詞の録音は無いので、気持ちの声（一言集）だけ鳴らす。字幕は変えない */
-    const sayAfter = (af: { text: string; expr: string }) => {
-      void raw(own(fillLine(af.text)), af.expr);
+    const sayAfter = (af: { text: string; expr: string; sameDay?: number }) => {
+      const words = fillLine(af.text);
+      void raw(own(af.sameDay !== undefined && getLang() === 'ja' ? sameDayWords(words, af.sameDay) : words), af.expr);
       if (getLang() === 'ja' && !playLineVoice(npc, af.text, undefined, FORCE)) openVoice(af.text, af.expr, talkedToday);
     };
     G.heroBusy = true;

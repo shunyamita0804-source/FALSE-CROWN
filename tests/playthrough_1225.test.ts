@@ -26,7 +26,11 @@ import { nightPlan } from '../src/core/nightEvents';
 import { answerQuestion, CHAT_QUESTIONS, nextQuestion } from '../src/core/chatq';
 import { wallPlan } from '../src/core/lsWall';
 import LIFE_JSON from '../src/data/life_scenes.json';
-import { missOf } from '../src/core/lifeLate';
+import { leaveFarewell, missOf } from '../src/core/lifeLate';
+import { noteAfter, sameDayWords, takeAfter } from '../src/core/afterline';
+import AFTER_LINES from '../src/data/after_lines.json';
+import { joinAlliance } from '../src/core/bonds';
+import { eliminate } from '../src/core/tournament';
 import { WING_SCENES } from '../src/core/wing';
 import { wingLines } from '../src/core/wingEvents';
 import { pickTopic } from '../src/core/approachChat';
@@ -921,5 +925,51 @@ describe('奈落マッチの読み', () => {
     }
     expect(two).toBe(0);
     expect(one).toBeGreaterThan(0);
+  });
+});
+
+describe('決勝前夜までの通し（6回目）', () => {
+  // 気持ちを伝えた14分後に「先日の件なら、忘れてはおらんよ」、組む約束の20分後に「この前の話、本気だからな」と言っていた
+  it('出来事の一言は、その日のうちなら「この前」「先日」と言わない', () => {
+    const s = newGame({ castMode: 'classic' } as never);
+    s.day = 5;
+    const n = Object.keys(s.actors).find((x) => x !== 'hero') as NpcId;
+    noteAfter(s, n, { id: 'x', tone: 'light', lines: [['この前の話、本気だからな。']] });
+    expect(takeAfter(s, n)?.sameDay).toBe(0);
+    noteAfter(s, n, { id: 'y', tone: 'light', lines: [['この前の話、本気だからな。']] });
+    s.day += 1;
+    expect(takeAfter(s, n)?.sameDay).toBeUndefined();
+    const all = Object.values(AFTER_LINES as unknown as Record<string, unknown>).flatMap((o) => (o && typeof o === 'object' && !Array.isArray(o) ? Object.values(o) : []))
+      .map((v) => (Array.isArray(v) ? String(v[0]) : '')).filter((x) => /この前|先日/.test(x));
+    expect(all.length).toBeGreaterThan(40);
+    for (const x of all) for (const m of [10, 400]) expect(sameDayWords(x, m)).not.toMatch(/この前|先日/);
+    expect(sameDayWords('先日の件なら、忘れてはおらんよ。', 14)).toBe('先ほどの件なら、忘れてはおらんよ。');
+  });
+  // 決勝前夜にもらった手紙に、先に脱落した2人の「同盟を組んでいる」が書いてあった
+  it('置き土産の手紙に、もう館にいない人の同盟を書かない', () => {
+    const make = (gone: boolean) => {
+      const s = newGame({ castMode: 'classic' } as never);
+      const [out, a, b] = Object.keys(s.actors).filter((x) => x !== 'hero') as NpcId[];
+      (s.friend ??= {})[out] = 80;
+      const al = joinAlliance(s, a, b);
+      s.actors[out].knows[al.infoId!] = { conf: 1, from: 'self', day: 1 } as never;
+      if (gone) eliminate(s, a);
+      eliminate(s, out);
+      return leaveFarewell(s, out);
+    };
+    expect(make(false)?.allianceInfo).toBeTruthy();
+    expect(make(true)?.allianceInfo).toBeNull();
+  });
+  // 奈落棟には自分の部屋も扉も無いのに「部屋に戻ると、扉の下に手紙が挟まっていた」
+  it('奈落棟で受け取る手紙は、寝台の枕元に置いてある', () => {
+    const ja = JSON.parse(readFileSync('src/locales/ja/ui.json', 'utf8')) as Record<string, string>;
+    expect(ja['late.letterFoundPrison']).not.toMatch(/部屋|扉/);
+    expect(readFileSync('src/app/lifeLate.ts', 'utf8')).toMatch(/house === 'prison' \? 'late\.letterFoundPrison'/);
+  });
+  // 共用部屋へ出た時の案内が、戻った寝室の一言の上に重なって読めなかった（844×390）
+  it('サバイバルの寝室へ戻った時・一言を読む時は、出ている案内を片づける', () => {
+    const src = readFileSync('src/ui/games/lsbed.ts', 'utf8');
+    expect(src.match(/async function back\(\) \{[\s\S]*?\n  \}/)?.[0]).toContain('clearToasts()');
+    expect(src.match(/async function night\(\) \{[\s\S]*?\n  \}/)?.[0]).toContain('clearToasts()');
   });
 });

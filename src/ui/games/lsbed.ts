@@ -22,7 +22,7 @@ import { setFieldRules } from '../../world/fieldrules';
 import { ROOMS } from '../../world/maps';
 import { placeIn, setPathTo } from '../../world/sim';
 import { faceSource, sleepFaceUrl } from '../art';
-import { button, choose, closeLayer, fade, h, openLayer, type Layer } from '../dom';
+import { button, choose, clearToasts, closeLayer, fade, h, openLayer, type Layer } from '../dom';
 import { canvasImage, setWorldCanvas } from '../worldcanvas';
 import { lsArt, put } from './lsart';
 import { lsKey } from './lssay';
@@ -399,6 +399,7 @@ export function lsBedroom(host: LsBedHost) {
     placeIn(game, 'hero', LS_BED, { x: EXIT.x, y: EXIT.y - 1 });
     game.actors.hero.pos.dir = 'up';
     rules();
+    clearToasts(); // 共用部屋へ出た時の案内（「みんな寝静まっている」）が、寝室の一言の上に残っていた（12-25 通し）
     Sound.se('doorOpen');
     paint(true);
     requestRender();
@@ -425,6 +426,7 @@ export function lsBedroom(host: LsBedHost) {
     const now0 = game.simTime;
     notes = notes.filter((n) => n.until > now0);
     hold = true;
+    clearToasts();
     heldAt = performance.now();
     let read = 0;
     const tip = h('div', { class: 'ls-night-tip' }, t('ls.sleep.tapNext'));

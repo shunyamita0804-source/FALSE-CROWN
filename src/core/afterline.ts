@@ -8,6 +8,7 @@
  * - heavy（重い）：1 日 1 回、3 日間。lines を順に出し、尽きたら終わり（同じ文をくり返さない）。
  * 新しい出来事が起きたら新しい方を優先する。重い出来事の途中に軽い出来事が来た時だけ、軽い方を出した後に重い方へ戻る。
  */
+import { clockMinutes } from './clock';
 import type { GameState } from './types';
 import type { CharId, NpcId } from '../data/characters';
 
@@ -23,6 +24,8 @@ export interface AfterLine {
   /** 出した回数と、最後に出した日 */
   used: number;
   shownDay?: number;
+  /** 起きた時刻（分）。その日のうちに出す時の言い方に使う（古いセーブには無い） */
+  at?: number;
   /** この後に戻る、続きの重い出来事 */
   under?: AfterLine;
 }
@@ -35,7 +38,7 @@ export function noteAfter(s: GameState, npc: CharId, a: { id: string; tone: Afte
   if (npc === 'hero' || !s.actors[npc] || !lines.length) return;
   const box = (s.afterLines ??= {});
   const prev = openLine(s, npc);
-  const next: AfterLine = { id: a.id, tone: a.tone, day: s.day, lines, used: 0 };
+  const next: AfterLine = { id: a.id, tone: a.tone, day: s.day, lines, used: 0, at: clockMinutes(s) };
   if (a.tone === 'light' && prev?.tone === 'heavy') next.under = prev;
   else if (a.tone === 'light' && prev?.under) next.under = prev.under;
   box[npc as NpcId] = next;
@@ -53,6 +56,16 @@ function openLine(s: GameState, npc: CharId): AfterLine | undefined {
   return x;
 }
 
+/**
+ * 「この前」「先日」で始まる一言を、その日のうちに出す時の言い方（気持ちを伝えた 14 分後に「先日の件なら、忘れてはおらんよ」、
+ * 組む約束の 20 分後に「この前の話、本気だからな」と言っていた。2026-12-25 通し）。2 時間までは「さっき」、その後は「今日」
+ */
+const SOON = 120;
+export function sameDayWords(text: string, minutes: number): string {
+  const soon = minutes <= SOON;
+  return text.replace(/先日/g, soon ? '先ほど' : '今日').replace(/この前/g, soon ? 'さっき' : '今日');
+}
+
 /** 今日この人に話しかけた時に出す一言があるか（重い出来事は 1 日 1 回） */
 export function afterDue(s: GameState, npc: CharId): AfterLine | undefined {
   const x = openLine(s, npc);
@@ -60,12 +73,12 @@ export function afterDue(s: GameState, npc: CharId): AfterLine | undefined {
 }
 
 /** 一言を取り出す（出したことにする） */
-export function takeAfter(s: GameState, npc: CharId): { text: string; expr: string; tone: AfterTone; id: string } | null {
+export function takeAfter(s: GameState, npc: CharId): { text: string; expr: string; tone: AfterTone; id: string; sameDay?: number } | null {
   const x = afterDue(s, npc);
   if (!x) return null;
   const [text, expr = 'normal'] = x.lines[Math.min(x.used, x.lines.length - 1)];
   x.used++;
   x.shownDay = s.day;
   openLine(s, npc);
-  return { text, expr, tone: x.tone, id: x.id };
+  return { text, expr, tone: x.tone, id: x.id, ...(x.day === s.day ? { sameDay: Math.max(0, clockMinutes(s) - (x.at ?? 0)) } : {}) };
 }
