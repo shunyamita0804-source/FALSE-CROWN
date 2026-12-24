@@ -26,6 +26,7 @@
   "fort.saidN": "\"{n}\"",
   "fort.noWinner": "No winner",
   "fort.noWinnerShort": "None",
+  "fort.sentYou": "You sent {n} to {fort}",
   "fort.sentBy": "{name} sent a wagon to {fort}",
   "fort.movedBy": "{name} moved soldiers from {a} to {b}",
   "fort.start": "Send your soldiers",

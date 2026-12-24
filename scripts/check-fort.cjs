@@ -66,14 +66,19 @@ const pre = () => {
   for (let k = 0; k < 6; k++) {
     const before = (await st()).sent;
     if (k < 5) { check(`第${k + 1}の砦を選べる`, await tap(`.fort-lab[data-fort="${k}"]`)); await slide(plan[k], 24); }
+    { const g = await page.evaluate(() => [...document.querySelectorAll('.fort-glow i')].map((e) => e.dataset.glow).join()); const lab = await page.evaluate(() => [...document.querySelectorAll('.fort-lab.on')].map((e) => e.dataset.fort).join()); check(`第${k + 1}の砦だけが光る`, g === String(k) && lab === String(k), `${g}/${lab}`); await page.waitForTimeout(250); await shot(`配置_光${k + 1}`); }
+    if (k === 4) { const low = await page.evaluate(async () => { let min = 1; for (const t0 = performance.now(); performance.now() - t0 < 5000;) { await new Promise(requestAnimationFrame); const e = document.querySelector('.fort-glow i'), d = document.querySelector('.fort-glow .dim'); if (!e || !d) return 0; min = Math.min(min, +getComputedStyle(e).opacity, +getComputedStyle(d).opacity); } return min; }); check('ほかの人が送っても、光がちらつかない', low > 0.55, low.toFixed(2)); }
     if (k === 1) { await shot('配置_仮置き'); check('仮に置いただけでは送られない', (await st()).sent === before); }
     await tap('.fort-go.gold');
     if (k === 1) { await shot('配置_確定しますか'); await tap('.fort-go.navy'); check('「直す」で戻れる', (await st()).sent === before && await on('.fort-pick')); await tap('.fort-go.gold'); }
     await tap('.fort-go.gold');
     check(`第${k + 1}の砦へ送った`, (await st()).sent === before + 1);
+    if (k === 1) { await page.waitForTimeout(500); check('送った砦は顔とチェックの札、ほかの人は顔だけ（人数なし）', await page.evaluate(() => { const l = document.querySelector('.fort-lab[data-fort="1"]'); return !!l.querySelector('em.s-you.ok .face') && !l.querySelector('em.tent') && [...document.querySelectorAll('.fort-tags em.car')].every((e) => e.querySelector('.face') && !e.textContent.trim()); })); await shot('配置_確定した後'); }
     if (k === 2) { await page.waitForTimeout(900); await shot('配置_馬車'); }
   }
   await shot('配置_終わり');
+  await wait(async () => await page.evaluate(() => document.querySelectorAll('.p-place .fort-tags em.car').length >= 9), 60_000, 60); await shot('配置_3人の顔');
+  check('顔の札が操作盤に隠れない', await page.evaluate(() => { const top = document.querySelector('.fort-panel').getBoundingClientRect().top; return [...document.querySelectorAll('.p-place .fort-tags em')].every((e) => e.getBoundingClientRect().bottom <= top + 1); }));
   const got = await page.evaluate(() => window.__fcSlot.state.place?.hero ?? window.__fcSlot.state.men?.hero);
   check('選んだ人数どおり', JSON.stringify(got) === JSON.stringify(plan), JSON.stringify(got));
   if (until !== 'place') {

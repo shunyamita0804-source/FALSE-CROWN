@@ -26,6 +26,7 @@
   "fort.saidN": "「{n}人」",
   "fort.noWinner": "勝者なし",
   "fort.noWinnerShort": "なし",
+  "fort.sentYou": "{fort}へ{n}人を送りました",
   "fort.sentBy": "{name}が{fort}へ馬車を出しました",
   "fort.movedBy": "{name}が{a}から{b}へ兵を移しました",
   "fort.start": "兵を砦へ送ってください",
