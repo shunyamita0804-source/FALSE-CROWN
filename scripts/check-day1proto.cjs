@@ -138,12 +138,12 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   }
   await layout('asm_final');
   check('最終順位の画面に「同点時の優先順位になる」旨が出る', (await page.locator('body').innerText()).includes('同点になった時の優先順位'));
+  // 最終順位は、パズルの画面の中の一覧で発表する（別の一覧の画面は 2026-12-25 に外した）
+  const rk = await page.evaluate(() => { const r = [...document.querySelectorAll('.asm-table .asm-row:not(.head)')]; return { n: r.length, me: r.some((x) => x.classList.contains('me')) }; });
+  await layout('asm_ranking');
+  check('待機の前に、最終順位を全員の一覧で発表する（自分の行を強調）', rk.n === 12 && rk.me, JSON.stringify(rk));
   for (let i = 0; i < 12; i++) { const g = await gs(); if (g.prio) break; await tapIf(/^(結果へ進む|結果へ|閉じる|次へ|OK|自由時間へ)$/); await page.waitForTimeout(500); }
   await page.waitForTimeout(800);
-  for (let i = 0; i < 10 && !(await page.locator('.rank-list').count()); i++) await page.waitForTimeout(300);
-  const rk = await page.evaluate(() => { const l = document.querySelector('.rank-list'); return l ? { n: l.querySelectorAll('.rank').length, me: !!l.querySelector('.rank.me'), title: document.querySelector('.layer .panel')?.innerText.split('\n')[0] } : null; });
-  await layout('asm_ranking');
-  check('自由時間の前に、最終順位を全員の一覧で発表する（自分の行を強調）', rk && rk.n === 12 && rk.me, JSON.stringify(rk));
   await tapIf(/^次へ$/); await page.waitForTimeout(500);
   let g = await gs();
   check('テストの最終順位が同点時の優先順位として保存される（12 人）', g.prio && g.prio.length === 12 && g.asm?.done, JSON.stringify(g.prio));

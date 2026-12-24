@@ -94,13 +94,15 @@ export function planDebate(s: GameState, S: CinState, members: CharId[], asker: 
   const v = { name: target, n: c.deviceSeen };
   // 聞いた人がもう一押し（10 億かかっている）
   lines.push({ who: asker, key: vk(c.broke ? 'cin.deb.broke' : c.deviceSeen >= 2 ? 'cin.deb.many' : 'cin.deb.stakes', 3, `${seed}:${asker}`), vars: v });
+  // 1 問目の第 1 ラウンドには「前の段階」が無いので、前の事に触れる言い方（.0）を使わない
+  const first = S.qi === 0 && S.stage === 1;
   const order = [...others].sort((a, b) => droll(`${seed}:o:${a}`) - droll(`${seed}:o:${b}`));
   for (const m of order) {
     const st = stanceOf(s, m, target, c, seed);
     stances[m] = st;
     // その人の案にもう賛成している人は、「〇〇の案には乗れない」と言わない（賛成した直後に言っていた）
     const backs = S.teams.some((x) => x.cands.some((y) => !y.out && y.by === target && y.support[m] !== undefined));
-    if (st === 'angry') { heat += 14; if (!backs) lines.push({ who: m, key: vk('cin.deb.pile', 3, `${seed}:${m}`), vars: v }); }
+    if (st === 'angry') { heat += 14; if (!backs) lines.push({ who: m, key: first ? 'cin.deb.pile.1' : vk('cin.deb.pile', 3, `${seed}:${m}`), vars: v }); }
     else if (st === 'defend') { heat -= 12; lines.push({ who: m, key: vk('cin.deb.defend', 3, `${seed}:${m}`), vars: v }); }
     else if (st === 'rule') { heat -= 4; lines.push({ who: m, key: vk('cin.deb.rule', 2, `${seed}:${m}`), vars: v }); }
   }
