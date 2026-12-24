@@ -3,7 +3,7 @@
  *
  * - 各自が端末で自分のパークを作る。12ラウンド、1ラウンドに1つだけ物を置き、その日に置いた物の客だけを合計に足す。
  * - 物ごとに一番よい場所（全員同じ・毎回変わる）があり、近いほど客が多い。隣どうしで増える組と減る組がある。雨の日は屋外が減り、屋内が増える。
- * - 端末に届くヒントは2ラウンドに1回だけ。あとは席を離れて、人から聞き出す（1ラウンドに1人3回まで。嘘もある）。
+ * - 端末に届くヒントは2ラウンドに1回だけ。あとは席を離れて、人から聞き出す（1ラウンドに全員合わせて5回まで、時計は無い。嘘もある）。
  * - 5・9ラウンド目の前に、手持ちのゴールドで競るオークション。メダルは受付で10ゴールドに換えられる（上限なし）。
  * - 大画面の順位は10人単位で、最後の2ラウンドは伏せる。最後に一番客を集めた人の勝ち。
  * - 本当の場所と「話が嘘だったか」は truth に分け、NPC の考え（park_ai.ts）と画面には渡さない。
@@ -407,7 +407,8 @@ function talkMove(s: ParkState, m: Extract<ParkMove, { to: CharId } | { t: 'grip
     return;
   }
   const npc = parkSeat(s, m.to), hero = parkSeat(s, 'hero');
-  s.talks[m.to] = (s.talks[m.to] ?? 0) + 1;
+  // 相手から聞かれて答える分は、こちらから話せる回数に数えない
+  if (!answering(s, m)) s.talks[m.to] = (s.talks[m.to] ?? 0) + 1;
   if (s.want?.who === m.to) s.want = null;
   if (m.t === 'ask') { s.reply = ask(s, m.to, 'hero', m.q, 'it' in m ? m.it : undefined); return; }
   if (m.t === 'refuse') { if (!m.soft) npc.rel.hero = clamp(npc.rel.hero! - 3, 0, 100); s.reply = { who: m.to, q: 'tell', how: 'refuse' }; return; }
@@ -447,7 +448,11 @@ export function parkTellSay(hero: ParkSeat, m: Extract<ParkMove, { t: 'tell' }>,
 }
 
 // ---------- 手 ----------
-const canTalk = (s: ParkState, to: CharId) => s.phase === 'talk' && s.live && to !== 'hero' && s.players.includes(to) && s.players.includes('hero') && !s.ready.hero && (s.talks[to] ?? 0) < P.asks;
+/** このラウンドに、主人公からあと何回話せるか（全員合わせて） */
+export const parkTalksLeft = (s: Pick<ParkState, 'talks'>): number => Math.max(0, A.asks - Object.values(s.talks).reduce((a, n) => a + (n ?? 0), 0));
+/** 相手から場所を聞かれて、それに答える手か */
+const answering = (s: ParkState, m: ParkMove): boolean => (m.t === 'refuse' || (m.t === 'tell' && m.it === s.want?.it)) && !!s.want?.it && s.want.who === m.to;
+const canTalk = (s: ParkState, to: CharId, free = false) => s.phase === 'talk' && s.live && to !== 'hero' && s.players.includes(to) && s.players.includes('hero') && !s.ready.hero && (free || parkTalksLeft(s) > 0);
 function validate(s: ParkState, p: CharId, m: ParkMove): boolean {
   if (!s.players.includes(p) || !m || typeof m !== 'object') return false;
   const me = parkSeat(s, p), a = s.auction, isItem = (it: unknown): it is ParkItemId => typeof it === 'string' && PARK_ITEMS.some((i) => i.id === it);
@@ -463,8 +468,8 @@ function validate(s: ParkState, p: CharId, m: ParkMove): boolean {
     case 'survey': return s.phase === 'auction' && !!a && a.survey && a.lead === p && parkLeft(me).some((i) => i.id === m.it && !i.flat);
     case 'auto': return s.phase === 'auction';
     case 'ask': return p === 'hero' && canTalk(s, m.to) && (m.q === 'item' ? isItem(m.it) : m.q === 'all' ? me.askedAll[m.to] !== s.pub.r : m.q === 'hint' && !!parkUntold(parkSeat(s, m.to), 'hero'));
-    case 'tell': return p === 'hero' && canTalk(s, m.to) && isItem(m.it) && (m.how !== 'cell' || parkFree(s.pub).includes(m.c)) && !!parkTellSay(me, m, s.pub.r);
-    case 'refuse': return p === 'hero' && canTalk(s, m.to) && s.want?.who === m.to && !!s.want.it;
+    case 'tell': return p === 'hero' && canTalk(s, m.to, answering(s, m)) && isItem(m.it) && (m.how !== 'cell' || parkFree(s.pub).includes(m.c)) && !!parkTellSay(me, m, s.pub.r);
+    case 'refuse': return p === 'hero' && answering(s, m) && canTalk(s, m.to, true);
     case 'conf': return p === 'hero' && canTalk(s, m.to) && me.heard.some((x) => x.id === m.id && x.by === m.to && !x.conf && !x.g);
     case 'gripe': return p === 'hero' && s.phase === 'talk' && !!s.want?.gripe && [1, 2, 3].includes(m.k);
   }
@@ -523,7 +528,7 @@ export const PARK: MatchEngine<ParkState, ParkMove, ParkView> = {
       case 'auction': return { label: t('park.stage.auction') };
       case 'place': return { label: t('park.stage.place', { n }), time: (n === 1 ? P.placeFirstSec : P.placeSec) * 1000 };
       case 'open': return { label: t('park.stage.open', { n }), time: P.openSec * 1000 };
-      case 'talk': return { label: t('park.stage.talk', { n }), time: P.talkSec * 1000, hall: true };
+      case 'talk': return { label: t('park.stage.talk', { n }), hall: true };
       default: return { label: t('park.stage.result') };
     }
   },
