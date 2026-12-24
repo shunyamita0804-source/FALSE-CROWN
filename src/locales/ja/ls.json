@@ -467,7 +467,7 @@
   "ls.rm.tagDry": "止まった",
   "ls.rm.tagDone": "調べた",
   "ls.rm.rack": "空の1Lペットボトル（タップで蛇口の下へ）",
-  "ls.rm.slot": "ここにボトルを置く",
+  "ls.rm.slot": "ここに\nボトルを\n置く",
   "ls.rm.waterHint": "タンクは3基。量も出の速さも基ごとに違い、空のこともある。前で「調べる」。",
   "ls.rm.done": "終わる",
   "ls.rm.spot.shelf": "古い棚",

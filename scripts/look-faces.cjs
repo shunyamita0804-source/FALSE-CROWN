@@ -13,7 +13,7 @@ const HEADS=require('./look-faces.heads.json');
 if(require.main===module){
   const seen=new Map();
   for(const d of process.argv.slice(2)) for(const l of fs.readFileSync(path.join(d,'faces.jsonl'),'utf8').split('\n').filter(Boolean)){
-    const j=JSON.parse(l), a=j.g[3]-j.g[1]; if(/^(guard|mask|host_|op_|reception|studio)/.test(j.who))continue;
+    const j=JSON.parse(l); if(!j.g)continue; const a=j.g[3]-j.g[1]; if(/^(guard|mask|host_|op_|reception|studio)/.test(j.who))continue;
     // 動きの途中を除くため、いちばん広く見えた形を採る
     if(!seen.has(j.path)||a>seen.get(j.path).a) seen.set(j.path,{...j,a});
   }

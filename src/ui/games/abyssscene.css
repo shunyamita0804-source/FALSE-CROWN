@@ -32,7 +32,7 @@
 .aby-cards { display: flex; justify-content: center; gap: 34px; }
 .aby-card { width: 270px; display: flex; flex-direction: column; align-items: center; gap: 10px; transition: opacity .4s, transform .5s; }
 .aby-face { position: relative; width: 270px; height: 330px; border-radius: 18px; overflow: hidden; background: #120a0d; border: 3px solid rgba(226, 190, 150, 0.35); box-sizing: border-box; transition: border-color .4s, box-shadow .4s; }
-.aby-face img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 8%; display: block; filter: brightness(.42); transition: filter .5s; }
+.aby-face img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; display: block; filter: brightness(.42); transition: filter .5s; }
 .aby-card.me .aby-face { border-color: #e3c27a; }
 .aby-mark { position: absolute; left: 0; right: 0; bottom: 0; height: 74px; display: flex; align-items: center; justify-content: center; font-size: 38px; letter-spacing: .06em; opacity: 0; background: linear-gradient(180deg, rgba(20, 14, 8, 0), rgba(20, 14, 8, 0.92) 40%); }
 .aby-card .aby-name { font-size: 30px; max-width: 100%; }

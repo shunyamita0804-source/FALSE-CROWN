@@ -22,7 +22,7 @@
 .lss-team { display: flex; gap: 14px; }
 .lss-team span { width: 76px; height: 76px; border-radius: 50%; overflow: hidden; border: 2px solid rgba(200, 222, 240, 0.5); background: #0b1320; }
 .lss-team span.me { border-color: #e2c57a; }
-.lss-team img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 10%; display: block; }
+.lss-team img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; display: block; }
 /* 倒れた人（共通の .ls-dead の枠は使わない） */
 .lss.lss-dead { width: auto; max-width: none; max-height: none; border: 0; border-radius: 0; border-image: none; flex-direction: row; gap: 54px;
   padding: calc(18px + var(--safe-top)) calc(60px + var(--safe-right)) calc(18px + var(--safe-bottom)) calc(60px + var(--safe-left)); background: radial-gradient(ellipse at 34% 46%, #2a1a1e 0%, #0b0608 58%, #030203 100%); }

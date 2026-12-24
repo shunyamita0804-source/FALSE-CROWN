@@ -5,6 +5,7 @@
  */
 import './redbtn.css';
 import { h } from './dom';
+import { setActLabel } from './actlabel';
 
 const ART = (name: string) => `${import.meta.env.BASE_URL}assets/ui/button/redbtn/ui_redbtn_${name}.webp`;
 
@@ -18,13 +19,16 @@ export interface RedButton {
 /** icon は 'water' など（ui_redbtn_ic_<icon>）。size は表示の直径（論理 px、既定 176） */
 export function redButton(label: string, opts: { icon?: string; size?: number; cls?: string } = {}): RedButton {
   const size = opts.size ?? 176;
+  // 5文字以上は2行（1行だと丸からはみ出して、文字だけ浮いて見えた。12-25）
+  const lab = h('b', { class: 'fc-redbtn-label' });
+  setActLabel(lab, label);
   const el = h('button', { class: `fc-redbtn${opts.cls ? ` ${opts.cls}` : ''}`, type: 'button', style: `--rb:${size}px` },
     h('img', { class: 'fc-redbtn-glow', src: ART('glow'), alt: '' }),
     h('img', { class: 'fc-redbtn-base idle', src: ART('idle'), alt: '' }),
     h('img', { class: 'fc-redbtn-base pressed', src: ART('pressed'), alt: '' }),
     h('img', { class: 'fc-redbtn-base disabled', src: ART('disabled'), alt: '' }),
     opts.icon ? h('img', { class: 'fc-redbtn-ic', src: ART(`ic_${opts.icon}`), alt: '' }) : null,
-    h('b', { class: 'fc-redbtn-label' }, label),
+    lab,
   ) as HTMLButtonElement;
   return {
     el,

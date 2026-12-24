@@ -396,7 +396,7 @@ export function gameArt(a: GameArt, w: number, cls = ''): HTMLElement | null {
   return h('span', { class: `gart ${cls}`, style: `width:${r(w)}px;height:${r((y1 - y0) * k)}px;background-image:url("${url}");background-size:${r(a.size * k)}px ${r(a.size * k)}px;background-position:${r(-x0 * k)}px ${r(-y0 * k)}px` });
 }
 
-/** 演出用の帯に、プログラム側の文字を載せる。帯の無い素材は画像の下に文字を出す */
+/** 演出用の帯に、プログラム側の文字を載せる（真ん中に絵がある帯は「手掛かり|発見」のように分けて左右へ）。帯の無い素材は画像の下に文字を出す */
 export function fxBanner(name: FxName, text: string, cls = ''): HTMLElement {
   const def = FX_ASSETS[name];
   const url = assetUrl(def.path);
@@ -404,7 +404,7 @@ export function fxBanner(name: FxName, text: string, cls = ''): HTMLElement {
   const band = def.band;
   return h('div', { class: `fx fx-${name}${band ? ' fx-inband' : ''} ${cls}` },
     h('div', { class: 'fx-art' }, h('img', { src: url, alt: '', draggable: false }),
-      band ? h('div', { class: 'fx-text', style: `top:${(band.y - band.h / 2) * 100}%;height:${band.h * 100}%` }, h('span', null, text)) : null),
+      band ? h('div', { class: 'fx-text', style: `top:${(band.y - band.h / 2) * 100}%;height:${band.h * 100}%` }, ...text.split('|').map((x) => h('span', null, x))) : null),
     band ? null : h('div', { class: 'fx-text below' }, h('span', null, text)));
 }
 

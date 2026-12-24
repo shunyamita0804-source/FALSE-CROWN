@@ -464,7 +464,9 @@ html[data-ui-assets~="background/prison_result"] .match.prison { background: #05
 .fx-pop { position: absolute; left: 50%; top: 16%; transform: translateX(-50%); z-index: 30; opacity: 0; pointer-events: none; transition: opacity 260ms ease; }
 .fx-pop.show { opacity: 1; }
 /* 結果などの全画面の場面が開いたら、前の段の帯は重ねない（最終結果の顔の上に「ラウンド3／3」が残っていた） */
-#ui:has(.aby-round, .aby-final, .rks-in) > .fx-pop { visibility: hidden; }
+#ui:has(.aby-round, .aby-final, .rks-in, .gm) > .fx-pop { visibility: hidden; }
+/* 選ぶ窓・確かめる窓が開いたら、題やボタンに重ねない（「手掛かりを発見」が「やめる」に重なっていた、12-25） */
+#ui:has(.layer.open > .panel.dialog, .layer.open .book) > .fx-pop { visibility: hidden; }
 .fx-pop .fx-text.below { font-size: 22px; letter-spacing: 0.12em; background: rgba(6,8,18,0.82); padding: 2px 18px; border-radius: 16px; }
 
 /* ゲージ */
@@ -2023,6 +2025,8 @@ html[data-ui-assets~="v11/bg/match_sub"] .match.venue-sub { background: linear-g
 /* 演出の帯の文字を iPhone 横でも読める大きさに（帯 520px・文字 34px ≒ 実機で約 18pt。結果画面の帯は 360px・25px） */
 .fx-pop.fx.sm .fx-art { width: 520px; } .fx-pop.fx.sm .fx-inband .fx-text { font-size: 34px; letter-spacing: 0.18em; }
 .fx.sm .fx-art { width: 360px; } .fx.sm .fx-inband .fx-text, .fx.sm .fx-text { font-size: 25px; }
+.fx-pop.fx.sm.fx-discovery .fx-text { left: 5%; right: 5%; display: flex; justify-content: space-between; align-items: center; font-size: 27px; letter-spacing: 0.08em; }
+.fx-discovery .fx-text > span { width: 31%; text-align: center; white-space: nowrap; }
 .fx-inband .fx-text { font-weight: 700; color: #f6dc9a; text-shadow: 0 0 2px #000, 0 2px 8px rgba(0,0,0,0.95); }
 /* M02・M03 の音声付き説明（v0.26.4） */
 .vt-big .face { width: 84px; height: 84px; }
@@ -3389,7 +3393,7 @@ body:has(.dlg-screen) .hud { visibility: hidden; }
 .desk-head { display: flex; gap: 14px; align-items: flex-start; text-align: left; }
 /* 値段は次の行に（「1メダ／ル」と言葉の途中で折れていた） */
 .modal:has(.desk-head) .btn { white-space: pre-line; }
-.desk-face { flex: none; object-fit: cover; object-position: 50% 12%; border-radius: 12px; border: 1.5px solid var(--gold2); background: #1a1d2c; }
+.desk-face { flex: none; object-fit: cover; object-position: 50% 0; border-radius: 12px; border: 1.5px solid var(--gold2); background: #1a1d2c; }
 .desk-result { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .desk-intel { display: flex; flex-direction: column; gap: 8px; }
 .desk-lv-row { display: flex; gap: 10px; flex-wrap: wrap; }

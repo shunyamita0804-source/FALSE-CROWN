@@ -16,3 +16,11 @@
 .fc-redbtn:disabled .fc-redbtn-ic { filter: grayscale(1) brightness(0.6); }
 .fc-redbtn-label { position: absolute; left: 0; right: 0; top: 62%; text-align: center; color: #fff; font-size: calc(var(--rb) * 0.17); font-weight: 800; letter-spacing: 0.08em; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85); pointer-events: none; }
 .fc-redbtn:disabled .fc-redbtn-label { color: #b9b9b9; }
+/* 2行の文字（5文字以上）。記号の無いボタンは丸の真ん中、記号のあるボタンは記号の下 */
+.fc-redbtn { flex: none; }
+.fc-redbtn .fc-redbtn-label:has(br) { top: 50%; transform: translateY(-50%); line-height: 1.12; letter-spacing: 0.02em; }
+.fc-redbtn:has(.fc-redbtn-label br) .fc-redbtn-ic { top: 12%; width: 30%; height: 30%; }
+.fc-redbtn:has(.fc-redbtn-ic) .fc-redbtn-label:has(br) { top: 44%; transform: none; font-size: calc(var(--rb) * 0.17); }
+.fc-redbtn:has(.fc-redbtn-ic) .fc-redbtn-label.long:has(br) { font-size: calc(var(--rb) * 0.145); }
+/* 記号の無い短い文字（着る・飲む・使う）も丸の真ん中へ */
+.fc-redbtn:not(:has(.fc-redbtn-ic)) .fc-redbtn-label { top: 50%; transform: translateY(-50%); }

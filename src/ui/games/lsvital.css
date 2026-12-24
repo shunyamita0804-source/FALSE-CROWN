@@ -23,7 +23,7 @@
   display: grid; grid-template-columns: 116px 1fr; grid-template-rows: auto auto; column-gap: 14px; row-gap: 12px; align-items: center; }
 .lsv-card.me { border-color: #e2c57a; }
 .lsv-face { position: relative; width: 116px; height: 116px; border-radius: 14px; overflow: hidden; background: rgba(0, 0, 0, 0.35); }
-.lsv-face img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; display: block; transition: filter .6s; }
+.lsv-face img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; display: block; transition: filter .6s; }
 .lsv-out { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; font-size: 27px; font-weight: 800; color: #ff6a5c; text-shadow: 0 2px 8px #000, 0 0 3px #000; transform: rotate(-9deg); }
 .lsv-who { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .lsv-who b { font-size: 27px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
