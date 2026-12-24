@@ -610,12 +610,12 @@ describe('いる場所と文', () => {
 
 describe('クラウン・ゲートの公開', () => {
   it('4人目が入ったら顔を小さくして、人数の数字に重ならない（定員超過の「4 / 3」が顔に隠れた）', () => {
-    expect(readFileSync('src/ui/games/cgreveal.ts', 'utf8')).toMatch(/toggle\('mid', counts\[g\] > 3/);
+    expect(readFileSync('src/ui/games/cgreveal.ts', 'utf8')).toMatch(/toggle\('dense', counts\[g\] > 3/);
     const css = readFileSync('src/ui/games/cgreveal.css', 'utf8');
     const px = (sel: string, k: string) => Number(css.match(new RegExp(`${sel.replace(/\./g, '\\.')}[^{]*\\{[^}]*${k}: (\\d+)px`))?.[1]);
     // ノッチのある iPhone で門の中は横363・縦213（高さ720で組んだ時）。1列4人・8人で2段
-    expect((px('.cgx-slot.mid .cgx-chip', 'width') + 6) * 4 + 8 * 3).toBeLessThanOrEqual(363);
-    expect((px('.cgx-slot.mid .cgx-chip .face', 'width') + 30) * 2 + 8).toBeLessThanOrEqual(213);
+    expect((px('.cgx-slot.dense .cgx-chip', 'width') + 6) * 4 + 8 * 3).toBeLessThanOrEqual(363);
+    expect((px('.cgx-slot.dense .cgx-chip .face', 'width') + 30) * 2 + 8).toBeLessThanOrEqual(213);
   });
 });
 

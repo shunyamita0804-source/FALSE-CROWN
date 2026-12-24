@@ -171,3 +171,19 @@
 /* 点の表のスライド：左の札は折り返して細く、点の表を大きく（844 幅で字が小さかった。2026-12-24） */
 .sl-card[data-f="same"] { max-width: 15em; }
 .sl-ptable { font-size: 1.18em; }
+
+/* 12-25 見た目の点検：説明の図は枠に合わせて縮むので、長い1行や小さい注が実機で6〜8pxになり読めなかった。
+   長い札は折り返して横幅を抑え（縮みを減らす）、注の字を大きくする */
+.vt-fit .cer-row:has(> [data-f="deal"], > [data-f="letter"]) { align-items: stretch; }
+.vt-fit :is([data-f="deal"], [data-f="letter"]) { width: 460px; box-sizing: border-box; text-align: center; }
+.vt-fit :is([data-f="deal"], [data-f="letter"]) :is(b, small) { white-space: normal; text-wrap: balance; }
+.vt-fit .cgv-nums { gap: 12px; }
+.vt-fit .cgv-nums em { white-space: nowrap; }
+.vt-fit .cgv-nums small { font-size: 23px; letter-spacing: -0.05em; white-space: nowrap; }
+.vt-fit .cgv-step small { font-size: 26px; }
+.vt-fit .cgv-talkfig { max-width: 1060px; }
+.vt-fit .cgv-time { flex-direction: column; align-items: center; gap: 2px; }
+.vt-fit .cgv-time small { font-size: 23px; }
+.vt-fit .cgv-facts .tg-fact.cgv-act small { font-size: 23px; text-wrap: balance; }
+.vt-fit .sl-ladder .cer-big small { font-size: 1em; }
+.vt-title { text-wrap: balance; }

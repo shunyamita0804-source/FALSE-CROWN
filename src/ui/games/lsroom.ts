@@ -153,7 +153,7 @@ export function lsRooms(host: LsRoomHost) {
     const id = LS_ROOM_ID[room];
     const shape = shapeOf(room);
     ROOMS[id] = {
-      id, name: roomName(room), floor: '1F', area: 'ground', theme: 'arena', w: W, h: H, belowHud: true,
+      id, name: roomName(room), floor: '1F', area: 'ground', theme: 'arena', w: W, h: H, belowHud: true, fillH: true,
       image: 'ui/cc/prototype', ghost: true, walk: shape.walk.map((q) => [...q]), block: blockOf(shape, room), doors: [], props: [], inspects: [], ambient: 1, spots: [{ x: EXIT.x, y: EXIT.y }],
     } as unknown as (typeof ROOMS)[string];
     forgetCollision(id);

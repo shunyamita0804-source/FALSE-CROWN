@@ -96,3 +96,5 @@
 @keyframes arkc-aim {from {opacity:.65;} to {opacity:1;}}
 .arkc-ear-ring {box-sizing:border-box;border-radius:50%;background:rgba(255,217,138,.13);border:3px dashed rgba(230,170,70,.95);}
 @media (prefers-reduced-motion:reduce) {.arkc-fcell.aim .fc::after,.arkc-aimring {animation:none;}}
+/* 顔の列を開いている間に部屋がロックされると、警報の帯の説明が隠れていた → 帯が出ている間は、帯の下へ（12-25） */
+#ui:has(.arkc-alarm) .arkc-faces { top: calc(160px + var(--safe-top, 0px)); }

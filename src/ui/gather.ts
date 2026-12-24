@@ -106,7 +106,8 @@ export function gatherTalk(npc: NpcId): Promise<void> {
     };
     G.heroBusy = true;
     const textEl = h('div', { class: 'dlg-text' }, text);
-    const box = h('div', { class: 'dlg-box' }, h('div', { class: 'dlg-name' }, h('b', null, def.name), h('span', null, `${t('intro.age', { n: def.age })}　${jobText(def.id, def.job)}`)), textEl);
+    // ほかの会話と同じく、台詞の箱を押しても閉じる（押しても何も起きず、集合の時間が過ぎていた。2026-12-25）
+    const box = h('div', { class: 'dlg-box', onclick: () => close() }, h('div', { class: 'dlg-name' }, h('b', null, def.name), h('span', null, `${t('intro.age', { n: def.age })}　${jobText(def.id, def.job)}`)), textEl);
     const portrait = bust(npc, MOOD_EXPR[mood], 'dlg-portrait left');
     // 差し入れ：生活棟と奈落棟が合流するクラウン・マッチの集合で、冷蔵庫の品を渡せる（本人の案 2026-11-30。奈落棟の人には効きが大きい）
     const giftBtn = canGift(s, npc) ? button(giftLabel(), async () => {
@@ -116,7 +117,7 @@ export function gatherTalk(npc: NpcId): Promise<void> {
       textEl.textContent = r.text;
       setBust(portrait, npc, r.expr);
     }) : null;
-    const menu = h('div', { class: 'talk-menu gather-talk-menu' }, ...(giftBtn ? [giftBtn] : []), button(t('gather.talkEnd'), close, { kind: 'primary', autofocus: true }));
+    const menu = h('div', { class: 'talk-menu gather-talk-menu' }, ...(giftBtn ? [giftBtn] : []), button(t(s.actors.hero.pos.room === g.venue ? 'common.close' : 'gather.talkEnd'), close, { kind: 'primary', autofocus: true }));
     const el = h('div', { class: 'overlay clear dlg-screen gather-talk' }, portrait, h('div', { class: 'talk-info hud-box' }, h('span', { class: 'tag where' }, t('gather.talkWhere'))), menu, box);
     document.body.classList.add('talking');
     Sound.se('notice');

@@ -6,7 +6,7 @@ module.exports.compBot = (rate) => {
   window.__compBot = true; window.__cbkRate = rate;
   const { U, WD, FR, JOB, BO, E8, RL, alive } = window.__comp;
   const vis = (s) => { const e = document.querySelector(s); return e && !e.hidden && getComputedStyle(e).display !== 'none' ? e : null; };
-  const pick = (a) => a[Math.floor(Math.random() * a.length)], choices = (e) => [...e.querySelectorAll('[data-v]')].filter((b) => !b.disabled);
+  const pick = (a) => a[Math.floor(Math.random() * a.length)], choices = (e) => [...e.querySelectorAll('[data-v]')].filter((b) => !b.disabled && !b.dataset.why);
   // 出来事の遊び：台紙の座標（844×390）で指を置く・離す
   const touch = (type, x, y, el) => { const r = document.querySelector('#cp_st').getBoundingClientRect(), k = r.width / 844; (el ?? document.querySelector('#cp_big')).dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: r.left + x * k, clientY: r.top + y * k, pointerId: 9 })); };
   const tap = () => { touch('pointerdown', 400, 200); touch('pointerup', 400, 200, window); };

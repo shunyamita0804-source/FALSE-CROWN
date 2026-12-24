@@ -8,7 +8,7 @@ import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { buildCtx } from '../../core/runner';
 import { rngOf } from '../../core/state';
-import { CAP_PTS, CENTER_PTS, TELL_SPAN, TRUCE_SPANS, activeTruce, applyStep, stepsOf, type P10Claim, type P10Log, type P10Move, type P10View, type Piece } from '../../matches/p10';
+import { CAP_PTS, CENTER_PTS, TELL_SPAN, TRUCE_SPANS, applyStep, stepsOf, type P10Claim, type P10Log, type P10Move, type P10View, type Piece } from '../../matches/p10';
 import { face } from '../art';
 import { button, choose, h, type Child } from '../dom';
 import { HEX_COLORS } from '../hexboard';
@@ -16,6 +16,7 @@ import type { MatchUi } from '../matchui';
 import { duelKind, pieceBoard } from '../pieceboard';
 import { composeCard } from '../talkcard';
 import { abyssStand } from './abyssscene';
+import { p10GamePts, p10Truce } from './abyssfacts';
 
 /**
  * 休憩の NPC の話を進める（主人公が「再開する」を押すまで NPC の手は止まっているので、画面がここで進める）。
@@ -95,10 +96,10 @@ function breakTalk(v: P10View, ui: MatchUi): Child[] {
 /** 対戦中に効いている話（約束の残りの巡、言った・聞いた中央の話） */
 function talkNow(v: P10View, ui: MatchUi): Child {
   if (v.self === 'spectator' || v.phase !== 'play') return null;
-  const tr = activeTruce(v);
+  const tr = p10Truce(v);
   const tell = v.words.find((x) => x.kind === 'tell' && x.reply !== null && x.game === v.game && v.round >= x.start && v.round < x.start + TELL_SPAN && (x.from === v.self || x.reply === 'yes'));
   const out: Child[] = [];
-  if (tr) out.push(h('div', { class: 'small gold' }, t('p10.truceNow', { n: tr.start + (tr.n ?? 0) - v.round })));
+  if (tr) out.push(h('div', { class: 'small gold' }, tr.broken === null ? t('p10.truceNow', { n: tr.left }) : t('p10.truceBroken', { name: v.players[tr.broken] === v.self ? t('p05.you') : ui.name(v.players[tr.broken]) })));
   if (tell) out.push(h('div', { class: 'small dim' }, tell.from === v.self ? t('p10.saidNow', { s: t(tell.claim === 'hold' ? 'p10.s.hold' : 'p10.s.center') }) : t('p10.heardNow', { name: ui.name(tell.from), s: t(tell.claim === 'hold' ? 'p10.s.hold' : 'p10.s.center') })));
   return out.length ? h('div', { class: 'p10-talknow' }, out) : null;
 }
@@ -123,7 +124,7 @@ export function renderP10(v: P10View, ui: MatchUi): { main: Child; side: Child }
   if (St.n > v.log.length) St.n = v.log.length;
   const replaying = St.n < v.log.length;
   // 休憩は 1 ゲームに何度もあるので、途中経過はゲームが終わった時だけ
-  abyssStand(ui, v, Object.fromEntries(v.players.map((p, i) => [p, v.points[i]])), { replaying: replaying || (v.phase === 'break' && v.round > 0), title: t('abyss.mid') });
+  abyssStand(ui, v, Object.fromEntries(v.players.map((p, i) => [p, v.points[i]])), { replaying: replaying || (v.phase === 'break' && v.round > 0) });
   if (replaying && !St.timer) {
     const nxt = v.log[St.n];
     St.timer = setTimeout(() => {
@@ -157,12 +158,12 @@ export function renderP10(v: P10View, ui: MatchUi): { main: Child; side: Child }
   const side = [
     h('div', { class: 'box scroll grow' }, h('h4', null, t('m01.rank')), table, h('div', { class: 'small dim', style: 'margin-top:6px' }, t(K('p10.tableNote'), { c: CAP_PTS, m: CENTER_PTS }))),
     v.games === 1 ? h('div', { class: 'box' }, h('div', { class: 'small' }, t('h06.sideNote'))) : h('div', { class: 'box' }, h('h4', null, t('p10.gameTitle', { n: shownGame + 1 })), h('div', { class: 'small' }, t('p10.firstNote', { name: ui.name(v.players[(shownGame) % 2]) })),
-      [0, 1].filter((g) => g <= v.game).map((g) => h('div', { class: 'small dim' }, t('p10.gameRow', { n: g + 1, na: ui.name(v.players[0]), a: v.gamePts[g][0], b: v.gamePts[g][1], nb: ui.name(v.players[1]) })))),
+      p10GamePts(v.gamePts, points, shownGame).map(([a, b], g) => h('div', { class: 'small dim' }, t('p10.gameRow', { n: g + 1, na: ui.name(v.players[0]), a, b, nb: ui.name(v.players[1]) })))),
   ];
 
   const marks: Record<number, string> = {};
   const add = (c: number, cls: string) => { marks[c] = `${marks[c] ?? ''} ${cls}`; };
-  for (const c of v.centers) add(c, last?.kind === 'score' && pieces.some((p) => p.pos === c) ? 'center award' : 'center');
+  for (const c of v.centers) add(c, last?.kind === 'score' && last.game === shownGame && pieces.some((p) => p.pos === c) ? 'center award' : 'center');
   if (last?.kind === 'move' && last.game === shownGame) { add(last.from!, 'from'); add(last.to!, 'to'); if (last.cap !== undefined) add(last.cap, 'to hit'); }
   const steps = myTurn ? stepsOf(pieces, seat) : [];
   const mine = pieces.filter((p) => p.seat === seat);
@@ -216,8 +217,10 @@ export function renderP10(v: P10View, ui: MatchUi): { main: Child; side: Child }
       !watching && !v.ready[me] ? button(t('m07.resume'), () => ui.submit({ t: 'ready' } satisfies P10Move), { kind: 'primary', autofocus: true }) : null,
     ];
   } else {
-    const nm = last && last.seat >= 0 ? ui.name(v.players[last.seat]) : '';
-    const lastText = !last ? '' : last.kind === 'score' ? t(K('p10.last.score'), { a: last.gain![0], b: last.gain![1], na: ui.name(v.players[0]), nb: ui.name(v.players[1]) }) : last.kind === 'pass' ? t('m08.last.pass', { name: nm }) : last.cap !== undefined ? t('p10.last.cap', { name: nm, n: CAP_PTS }) : t('m08.last.move', { name: nm });
+    // 前のゲームの最後の手は、新しいゲームの「直前」には出さない
+    const here = last && last.game === shownGame ? last : undefined;
+    const nm = here && here.seat >= 0 ? ui.name(v.players[here.seat]) : '';
+    const lastText = !here ? '' : here.kind === 'score' ? t(K('p10.last.score'), { a: here.gain![0], b: here.gain![1], na: ui.name(v.players[0]), nb: ui.name(v.players[1]) }) : here.kind === 'pass' ? t('m08.last.pass', { name: nm }) : here.cap !== undefined ? t('p10.last.cap', { name: nm, n: CAP_PTS }) : t('m08.last.move', { name: nm });
     head = h('div', { class: 'hx7-head' },
       h('b', { class: myTurn ? 'gold' : '' }, myTurn ? t('m07.yourTurn') : turnOf ? t('p05.waitTurn', { name: turnOf === me ? t('p05.you') : ui.name(turnOf) }) : t('m09.roundEnd')),
       !watching ? h('span', { class: 'small dim row', style: 'gap:8px;align-items:center' }, t('p07.yourColor'), h('i', { class: 'hx-sw', style: `background:${P10_COLORS[seat]}` })) : null,

@@ -1,5 +1,5 @@
 /* 全画面の見せ場（bigscene.ts）で共通に使う物だけ */
-.scene-hint { position: absolute; right: calc(26px + var(--safe-right)); bottom: calc(14px + var(--safe-bottom)); font-size: 15px; color: rgba(255, 255, 255, 0.55); opacity: 0; transition: opacity .3s; pointer-events: none; }
+.scene-hint { position: absolute; right: calc(26px + var(--safe-right)); bottom: calc(14px + var(--safe-bottom)); font-size: 19px; color: rgba(255, 255, 255, 0.75); opacity: 0; transition: opacity .3s; pointer-events: none; }
 .settled .scene-hint { opacity: 1; }
 /* タップで早送りした時：動きの途中を見せず、出そろった形にする */
 .quick, .quick * { transition-duration: 1ms !important; animation-duration: 1ms !important; animation-delay: 0ms !important; }

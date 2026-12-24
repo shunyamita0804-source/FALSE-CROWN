@@ -215,7 +215,8 @@ export const FX_ASSETS = {
   victory: { path: 'ui/effects/victory', band: { y: 0.633, h: 0.2 } },
   defeat: { path: 'ui/effects/defeat', band: { y: 0.596, h: 0.34 } },
   elimination: { path: 'ui/effects/elimination', band: null },
-  discovery: { path: 'ui/effects/discovery', band: null },
+  // 真ん中に封筒があり、左右の暗い面が空く。文を「|」で分けて左右に載せる（下に出すと、帯が空のまま文字だけ浮いて見えた、12-25）
+  discovery: { path: 'ui/effects/discovery', band: { y: 0.609, h: 0.3 } },
   final: { path: 'ui/effects/final', band: null },
   // v11 追加の帯（2026-11-28 受領）。band は暗い面の中心と高さを画像から測り、上下に余白を取った値
   time_up: { path: 'ui/v11/fx/time_up', band: { y: 0.624, h: 0.2 } },

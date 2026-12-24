@@ -1,16 +1,20 @@
 /* クラウン・バンク（docs/cbank.md）。844×390 の台紙の px で書く（全体を cbank.ts が拡大する） */
 .cbk-under { min-height: 40px; }
 .cbk-root { --cg: #d8b25a; --cg2: #f3d994; --ci: #f6f1e4; --cd: #bdb5a2; --cs: "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif; position: absolute; inset: 0; background: #04050a; overflow: hidden; color: var(--ci); padding: 0 var(--safe-right) 0 var(--safe-left); }
-.cbk-stage { position: absolute; left: 0; top: 0; width: 844px; height: 390px; transform-origin: 0 0; overflow: hidden; font-size: 14px; line-height: 1.45; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.cbk-stage { position: absolute; left: 0; top: 0; width: 844px; height: 390px; transform-origin: 0 0; font-size: 14px; line-height: 1.45; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
 .cbk-stage [hidden] { display: none !important; }
 .cbk-stage *, .cbk-stage *::before, .cbk-stage *::after { box-sizing: border-box; }
 .cbk-stage img { pointer-events: none; -webkit-user-drag: none; }
 .cbk-stage button { font: inherit; color: inherit; border: 0; background: none; padding: 0; margin: 0; cursor: pointer; }
 .cbk-stage p { margin: 0; }
-.cbk-hall, .cbk-live, .cbk-modal, .cbk-vault { position: absolute; inset: 0; }
+/* 舞台（844×390）の外の余白も絵で埋める。--bl・--br・--by は cbank.ts の fit が入れる */
+.cbk-hall, .cbk-live { position: absolute; inset: 0; }
+.cbk-modal, .cbk-vault, .cbk-eyes, .cbk-shade { position: absolute; inset: calc(var(--by, 0px) * -1) calc(var(--br, 0px) * -1) calc(var(--by, 0px) * -1) calc(var(--bl, 0px) * -1); }
 
 /* ---- ホール ---- */
-.cbk-hall { background-size: 844px 390px; transform-origin: 300px 92px; }
+.cbk-hall { transform-origin: 300px 92px; }
+/* 絵は舞台より左右60・上下30 広い。それより広い画面では、端を暗く落とす */
+.cbk-bg { position: absolute; left: -60px; top: -30px; width: 964px; height: 450px; -webkit-mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
 .cbk-hall::before { content: ""; position: absolute; left: 120px; right: 120px; bottom: -30px; height: 200px; background: radial-gradient(closest-side, #ffd9912e, #0000); }
 .cbk-hall.zoom { transition: transform .6s cubic-bezier(.5,0,.8,.6), filter .6s; transform: translate(120px,102px) scale(2.1); filter: brightness(.35); }
 .cbk-rdoor { position: absolute; left: 658px; top: 56px; width: 128px; }
@@ -22,7 +26,8 @@
 .cbk-chat > :last-child { opacity: 1 !important; animation: cbkmsg .2s; }
 @keyframes cbkmsg { from { transform: translateY(12px); opacity: 0; } }
 .cbk-chat .msg i { position: relative; flex: none; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: #25304f; border: 1.5px solid #cfc6ae; }
-.cbk-chat .msg i img { position: absolute; width: 78px; height: 78px; left: -20px; top: -9px; object-fit: cover; object-position: 50% 0; }
+/* 頭のてっぺんからあごまで入る大きさ（アップ絵は 3:4、あごは上から約6割） */
+.cbk-chat .msg i img { position: absolute; width: 46px; height: 61px; left: -4.5px; top: -1px; }
 .cbk-chat .msg i img.fc { width: 100%; height: 100%; left: 0; top: 0; }
 .cbk-chat .msg b { display: block; font: 600 11.5px/1.2 sans-serif; color: var(--cg2); }
 .cbk-chat .msg p { margin-top: 2px; padding: 3px 12px 4px; border-radius: 3px 12px 12px; background: #2b3657; font-size: 15.5px; line-height: 1.35; width: fit-content; }
@@ -135,8 +140,8 @@
 .cbk-stage .cbk-dial .cbk-btn.main { min-height: 52px; }
 
 /* ---- 中継・部屋の中 ---- */
-.cbk-cv { position: absolute; inset: 0; width: 844px; height: 390px; }
-.cbk-shade { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 80px #0009; }
+.cbk-cv { position: absolute; left: calc(var(--bl, 0px) * -1); top: calc(var(--by, 0px) * -1); width: calc(844px + var(--bl, 0px) + var(--br, 0px)); height: calc(390px + var(--by, 0px) * 2); }
+.cbk-shade { pointer-events: none; box-shadow: inset 0 0 80px #0009; }
 .cbk-live.mine .cbk-lt b, .cbk-live.mine .cbk-ff, .cbk-live.mine .cbk-obs { display: none; }
 .cbk-lt, .cbk-lr { position: absolute; top: 7px; display: flex; align-items: center; background: #0e1428e6; border: 1px solid #8a7040; border-radius: 6px; padding: 0 4px; font-size: 12.5px; line-height: 24px; z-index: 6; }
 .cbk-lt { left: 22px; } .cbk-lr { right: 22px; }
@@ -148,14 +153,14 @@
 .cbk-lr img { width: 18px; height: 18px; vertical-align: -4px; margin-right: 4px; }
 .cbk-lr b { font: 700 17px/24px var(--cs); color: var(--cg2); margin-left: 6px; }
 .cbk-lr .cbk-pocket { background: #7a1624; border-radius: 4px; }
-.cbk-cut { position: absolute; top: 0; bottom: 0; width: 372px; right: -6px; overflow: hidden; clip-path: polygon(16% 0,100% 0,100% 100%,0 100%); background: linear-gradient(180deg,#f0d28a,#a97b32 60%,#5b3d14); animation: cbkcutr .32s ease-out; z-index: 3; }
-.cbk-cut.l { right: auto; left: -6px; clip-path: polygon(0 0,84% 0,100% 100%,0 100%); animation-name: cbkcutl; }
+.cbk-cut { position: absolute; top: calc(var(--by, 0px) * -1); bottom: calc(var(--by, 0px) * -1); width: calc(372px + var(--br, 0px)); right: calc(-6px - var(--br, 0px)); overflow: hidden; clip-path: polygon(16% 0,100% 0,100% 100%,0 100%); background: linear-gradient(180deg,#f0d28a,#a97b32 60%,#5b3d14); animation: cbkcutr .32s ease-out; z-index: 3; }
+.cbk-cut.l { right: auto; width: calc(372px + var(--bl, 0px)); left: calc(-6px - var(--bl, 0px)); clip-path: polygon(0 0,84% 0,100% 100%,0 100%); animation-name: cbkcutl; }
 @keyframes cbkcutr { from { transform: translateX(100%); } } @keyframes cbkcutl { from { transform: translateX(-100%); } }
 .cbk-cut div { position: absolute; inset: 0; overflow: hidden; background: #120b10; clip-path: polygon(calc(16% + 3px) 0,100% 0,100% 100%,3px 100%); }
 .cbk-cut.l div { clip-path: polygon(0 0,calc(84% - 3px) 0,calc(100% - 3px) 100%,0 100%); }
 .cbk-cut div::before { content: ""; position: absolute; inset: -24px; background: var(--bg) 50% 30%/cover; filter: blur(7px) brightness(.62) saturate(.8); }
 .cbk-cut div::after { content: ""; position: absolute; inset: 0; background: radial-gradient(70% 62% at 50% 36%,#ffdba038,#0000 70%),linear-gradient(180deg,#2a0a14a0,#0c050ae0); }
-.cbk-cut img { position: absolute; z-index: 1; left: 50%; top: -4px; width: 412px; height: 410px; object-fit: cover; object-position: 50% 0; transform: translateX(-50%); animation: cbkzoom 6s linear forwards; }
+.cbk-cut img { position: absolute; z-index: 1; left: 50%; top: -4px; width: 412px; height: calc(100% + 20px); object-fit: cover; object-position: 50% 0; transform: translateX(-50%); animation: cbkzoom 6s linear forwards; }
 @keyframes cbkzoom { to { transform: translateX(-50%) scale(1.12); } }
 .cbk-box { position: absolute; background: linear-gradient(180deg,#18203cf5,#0e1428f5); color: #f2ecdc; border: 1px solid var(--cg); border-radius: 8px; box-shadow: 0 4px 14px #0009; animation: cbkfade .2s; z-index: 7; }
 @keyframes cbkfade { from { opacity: 0; } }
@@ -165,7 +170,8 @@
 .cbk-telop { left: 50%; transform: translateX(-50%); bottom: 64px; padding: 8px 26px; font: 500 18px/1.4 var(--cs); color: #f0d890; white-space: nowrap; }
 .cbk-scream { position: absolute; left: 0; right: 0; text-align: center; top: 92px; font: 800 36px/1.2 var(--cs); color: #fff; text-shadow: 0 0 2px #000, 0 2px 10px #7e1022, 0 0 18px #7e1022; animation: cbkscream 2s ease-in forwards; z-index: 7; white-space: nowrap; pointer-events: none; }
 @keyframes cbkscream { 0% { transform: scale(1.25); } 10% { transform: none; } 100% { transform: translateY(170px) scale(.3); opacity: 0; } }
-.cbk-obs { position: absolute; left: 20px; right: 118px; bottom: 0; height: 52px; display: flex; gap: 6px; align-items: flex-end; padding: 0 4px 4px; background: linear-gradient(#0000,#000b); z-index: 5; }
+.cbk-obs { position: absolute; left: 20px; right: 118px; bottom: 0; height: 52px; display: flex; gap: 6px; align-items: flex-end; padding: 0 4px 4px; z-index: 5; }
+.cbk-obs::before { content: ""; position: absolute; left: calc(-20px - var(--bl, 0px)); right: calc(-118px - var(--br, 0px)); top: 0; bottom: calc(var(--by, 0px) * -1); background: linear-gradient(#0000,#000b); }
 .cbk-obs div { position: relative; flex: 1; }
 .cbk-obs img { display: block; width: 42px; height: 42px; margin: 0 auto; border-radius: 50%; border: 2px solid #8a7a55; background: #10162c; }
 .cbk-obs .on img { border-color: var(--cg2); animation: cbkhop .28s 2; }
@@ -181,9 +187,9 @@
 .cbk-ledc p { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px dotted #a88a52; white-space: nowrap; }
 .cbk-ledc em { font-style: normal; text-align: right; }
 .cbk-ledc .me { font-size: 19px; } .cbk-ledc .me em { min-width: 1.4em; font-size: 40px; line-height: 1.1; color: #1c3a8a; }
-.cbk-eyes { position: absolute; inset: 0; display: flex; gap: 3px; background: #07080f; z-index: 5; }
+.cbk-eyes { display: flex; gap: 3px; background: #07080f; z-index: 5; }
 .cbk-eyes div { position: relative; flex: 1; overflow: hidden; background: linear-gradient(#141c34,#070a14); }
-.cbk-eyes img { position: absolute; left: 50%; top: 4px; width: 430px; height: 430px; margin-left: -215px; object-fit: cover; object-position: 50% 0; animation: cbkpush 3s linear forwards; }
+.cbk-eyes img { position: absolute; left: 50%; top: 4px; width: 430px; height: calc(100% + 12px); margin-left: -215px; object-fit: cover; object-position: 50% 0; animation: cbkpush 3s linear forwards; }
 @keyframes cbkpush { to { transform: scale(1.05); } }
 .cbk-eyes b { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); max-width: 268px; width: max-content; padding: 6px 14px; background: #0e1428f2; border: 1px solid var(--cg); border-radius: 8px; font-size: 16px; font-weight: 500; line-height: 1.35; }
 
@@ -205,7 +211,7 @@
 .cbk-mark.near span { border-color: var(--cg2); color: var(--cg2); }
 
 /* ---- 金庫を開ける ---- */
-.cbk-vault { z-index: 30; background: #07080f; overflow: hidden; text-align: center; animation: cbkfade .3s; }
+.cbk-vault { box-sizing: border-box; padding: var(--by, 0px) var(--br, 0px) var(--by, 0px) var(--bl, 0px); z-index: 30; background: #07080f; overflow: hidden; text-align: center; animation: cbkfade .3s; }
 .cbk-vault::before { content: ""; position: absolute; inset: 0; background: linear-gradient(#070a16b3,#070a16f2), var(--bg) 50% 6%/1200px auto; }
 .cbk-vault > * { position: relative; }
 .cbk-vault h2 { margin: 8px 0 0; font: 600 18px/1.3 var(--cs); color: var(--cg2); }

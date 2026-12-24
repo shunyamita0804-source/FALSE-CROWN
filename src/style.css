@@ -68,7 +68,8 @@ html, body {
 /* 中の絵がそろうのを待っている全画面の画面（ui/dom.ts の revealWhenLoaded）：見えないまま、押せない */
 .layer.layer-wait { opacity: 0 !important; pointer-events: none !important; }
 /* 閉じた全画面の画面の残像（ui/dom.ts の retire）：次の全画面の画面が出きるまで後ろに残す */
-.layer-ghost { position: absolute; inset: 0; pointer-events: none !important; }
+/* isolation：残像の中の z-index の付いた文字（脱落の画面の名前など）が、次の画面の上に浮いて見えないようにする */
+.layer-ghost { position: absolute; inset: 0; isolation: isolate; pointer-events: none !important; }
 /* 同じ背景のまま続く台詞の場面は、枠をふわっと出し直さない */
 .layer.layer-cut { transition: none; }
 .layer-passive { pointer-events: none !important; }
@@ -322,6 +323,8 @@ html .rank-list.mini { gap: 3px; } html .rank-list.mini .rank { padding: 1px 12p
 .elim-name { font-family: var(--serif); font-size: 54px; letter-spacing: 0.2em; }
 
 /* ---- トースト ---- */
+/* 確認の窓が開いている間は、お知らせが窓の文やボタンに重ならないように窓の後ろへ下げる */
+#ui:has(.layer.open > .panel.dialog) #toasts { z-index: -1; }
 #toasts { position: absolute; right: calc(16px + var(--safe-right)); top: calc(64px + var(--safe-top)); display: flex; flex-direction: column; gap: 6px; align-items: flex-end; pointer-events: none; z-index: 40; }
 .toast { background: rgba(10,14,30,0.94); border: 1px solid var(--gold-dim); border-left: 4px solid var(--gold); border-radius: 6px; padding: 7px 16px; max-width: 480px; font-size: 0.92em; opacity: 0; transform: translateX(20px); transition: all 250ms ease; }
 .toast.show { opacity: 1; transform: none; }
@@ -429,6 +432,9 @@ html[data-ui-assets~="panel/hud"] #toasts { top: calc(86px + var(--safe-top)); }
 body.talking #toasts, html[data-ui-assets~="panel/hud"] body.talking #toasts { top: calc(96px + var(--safe-top)); }
 /* 集合・合流の板（右端に「会場へ移動」「準備できた」）にお知らせが重なって、押す所が見えなくなっていた（12-24 通し） */
 body:not(.talking):has(.gather-panel) #toasts { margin-top: 172px; }
+/* 話題の札が出ている間は、お知らせは新しい2つまで（3つ目が札の顔と題を隠していた） */
+body.talking:has(.pt-cards > *) #toasts .toast:nth-last-child(n+3) { display: none; }
+html body.talking.talking:has(.pt-cards > *) #toasts { top: calc(84px + var(--safe-top)); }
 
 /* ピース */
 html[data-ui-assets~="icons/piece_gold"] .piece::before { width: 1.5em; height: 1.5em; clip-path: none; background: var(--asset-icons-piece-gold) center / contain no-repeat; }
@@ -459,6 +465,10 @@ html[data-ui-assets~="background/prison_result"] .match.prison { background: #05
 .fx.sm .fx-art { width: 300px; } .fx.sm .fx-inband .fx-text, .fx.sm .fx-text { font-size: 20px; }
 .fx-pop { position: absolute; left: 50%; top: 16%; transform: translateX(-50%); z-index: 30; opacity: 0; pointer-events: none; transition: opacity 260ms ease; }
 .fx-pop.show { opacity: 1; }
+/* 結果などの全画面の場面が開いたら、前の段の帯は重ねない（最終結果の顔の上に「ラウンド3／3」が残っていた） */
+#ui:has(.aby-round, .aby-final, .rks-in, .gm, .px-bs) > .fx-pop { visibility: hidden; }
+/* 選ぶ窓・確かめる窓が開いたら、題やボタンに重ねない（「手掛かりを発見」が「やめる」に重なっていた、12-25） */
+#ui:has(.layer.open > .panel.dialog, .layer.open .book) > .fx-pop { visibility: hidden; }
 .fx-pop .fx-text.below { font-size: 22px; letter-spacing: 0.12em; background: rgba(6,8,18,0.82); padding: 2px 18px; border-radius: 16px; }
 
 /* ゲージ */
@@ -1203,6 +1213,11 @@ button.m05-mate { cursor: pointer; border-color: var(--gold-dim); }
 .p05-go { align-self: center; margin-left: 12px; min-width: 150px; min-height: 52px; }
 .p05-hand.tg { min-height: 0; } .p05-hand.tg .p05-card { width: 60px; height: 84px; cursor: default; } .p05-hand.tg .p05-card.sel { transform: none; }
 .p05.prac { gap: 18px; }
+/* 競技の画面では、盤のまわりが広く空いて札と字が小さかったので大きくする（相手が3人の時は、相手の札だけ元の大きさ） */
+.match-main .p05:not(.prac) { font-size: 1.14em; }
+.match-main .p05:not(.prac) .p05-card { width: 98px; height: 140px; } .match-main .p05:not(.prac) .p05-hand { min-height: 160px; }
+.match-main .p05-opps:not(:has(> :nth-child(3))) .p05-opp .face { width: 62px; height: 62px; } .match-main .p05-opps:not(:has(> :nth-child(3))) .p05-mini i { width: 36px; height: 45px; }
+.match-main .p05-opps:has(> :nth-child(3)) { font-size: .88em; }
 .p05-sum { display: flex; flex-direction: column; gap: 6px; min-width: 430px; }
 .p05-sumrow { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 2px 12px; border-radius: 10px; background: rgba(8,12,26,0.8); border: 1.5px solid #3a4468; }
 .p05-sumrow.me { border-color: var(--gold-dim); }
@@ -2014,6 +2029,8 @@ html[data-ui-assets~="v11/bg/match_sub"] .match.venue-sub { background: linear-g
 /* 演出の帯の文字を iPhone 横でも読める大きさに（帯 520px・文字 34px ≒ 実機で約 18pt。結果画面の帯は 360px・25px） */
 .fx-pop.fx.sm .fx-art { width: 520px; } .fx-pop.fx.sm .fx-inband .fx-text { font-size: 34px; letter-spacing: 0.18em; }
 .fx.sm .fx-art { width: 360px; } .fx.sm .fx-inband .fx-text, .fx.sm .fx-text { font-size: 25px; }
+.fx-pop.fx.sm.fx-discovery .fx-text { left: 5%; right: 5%; display: flex; justify-content: space-between; align-items: center; font-size: 27px; letter-spacing: 0.08em; }
+.fx-discovery .fx-text > span { width: 31%; text-align: center; white-space: nowrap; }
 .fx-inband .fx-text { font-weight: 700; color: #f6dc9a; text-shadow: 0 0 2px #000, 0 2px 8px rgba(0,0,0,0.95); }
 /* M02・M03 の音声付き説明（v0.26.4） */
 .vt-big .face { width: 84px; height: 84px; }
@@ -2770,6 +2787,9 @@ img.pc-ring { position: absolute; inset: 0; width: 104px; height: 104px; pointer
 img.pc-st-ic { width: 30px; height: 30px; }
 img.pc-link { width: 110px; height: 20px; object-fit: fill; margin-bottom: 58px; }
 .pc-link-css { display: block; width: 90px; height: 4px; background: var(--gold2); margin-bottom: 58px; }
+/* 4人以上（相手にもう仲間がいる時）：つなぎの線を縮めて、両端の人が窓の外へ切れないようにする */
+.pc-row:has(> .pc-slot ~ .pc-slot ~ .pc-slot ~ .pc-slot) .pc-slot { min-width: 112px; }
+.pc-row:has(> .pc-slot ~ .pc-slot ~ .pc-slot ~ .pc-slot) .pc-link, .pc-row:has(> .pc-slot ~ .pc-slot ~ .pc-slot ~ .pc-slot) .pc-link-css { width: 44px; flex: 0 1 44px; min-width: 12px; }
 .pc-go { display: flex; flex-direction: column; align-items: center; margin: 0 10px 40px; color: var(--gold2); }
 img.pc-comp { width: 48px; height: 48px; }
 .pc-arrow { font-style: normal; font-size: 2em; line-height: 1; }
@@ -3377,7 +3397,7 @@ body:has(.dlg-screen) .hud { visibility: hidden; }
 .desk-head { display: flex; gap: 14px; align-items: flex-start; text-align: left; }
 /* 値段は次の行に（「1メダ／ル」と言葉の途中で折れていた） */
 .modal:has(.desk-head) .btn { white-space: pre-line; }
-.desk-face { flex: none; object-fit: cover; object-position: 50% 12%; border-radius: 12px; border: 1.5px solid var(--gold2); background: #1a1d2c; }
+.desk-face { flex: none; object-fit: cover; object-position: 50% 0; border-radius: 12px; border: 1.5px solid var(--gold2); background: #1a1d2c; }
 .desk-result { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .desk-intel { display: flex; flex-direction: column; gap: 8px; }
 .desk-lv-row { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -4771,7 +4791,7 @@ body.touring .bust.dlg-portrait { right: auto; left: calc(52px + var(--safe-left
 @keyframes tp-blink { 50% { box-shadow: 0 0 0 2px rgba(10,0,0,0.7), 0 0 28px rgba(255,40,40,1); border-color: #ff5a4a; } }
 .tour-card { display: flex; flex-direction: column; gap: 12px; min-width: min(760px, 78vw); }
 .tour-rows { display: grid; gap: 8px; }
-.tour-row { display: grid; grid-template-columns: 40px 8.2em 1fr; align-items: center; gap: 12px; padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,0.04); text-align: left; }
+.tour-row { display: grid; grid-template-columns: 40px 9.4em 1fr; align-items: center; gap: 12px; padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,0.04); text-align: left; }
 .tour-row > b { color: #f1d88a; font-weight: 600; white-space: nowrap; }
 .tour-row > span:last-child { font-size: 0.92em; line-height: 1.45; }
 .tour-ic { width: 38px; height: 38px; object-fit: contain; display: block; }
@@ -5982,6 +6002,10 @@ body.fc-hint-act-on .touch-act button { animation: arrivalPulse 1s ease-in-out i
   mask-image: linear-gradient(to right, transparent 0, #000 13%, #000 87%, transparent 100%), linear-gradient(#000 74%, transparent 97%);
   mask-composite: intersect; }
 .cer-bust.bust-art { width: auto; height: 220px; }
+
+/* アップ絵（768×1024）を、大きさだけ決めた四角や丸の枠に入れた時に、横へ伸びないようにする共通の決まり。
+   枠の側で object-fit を決めている所はそちらが勝つ（:where は一番弱い）。頭のてっぺんから胸までが入る */
+:where(img[src*="/portrait_"]) { object-fit: cover; object-position: 50% 0; }
 
 /* 点を分ける欄（2026-12-19 本人の実機「2 段に折り返して下にスクロールできず、点をいじれない」）。
    4 人は横 1 列。返事の印と ▲▼ まで 844×390 の一画面に収めるため、分ける間だけ縦を詰める：

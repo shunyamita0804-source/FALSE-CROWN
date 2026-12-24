@@ -379,17 +379,17 @@
 .ls-tm-who > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .ls-tm-who b { font-size: 26px; }
 .ls-tm-who small { font-size: 16px; color: #c9d6e6; }
-.ls-tm-face { width: 104px; height: 104px; flex: none; border-radius: 50%; object-fit: cover; object-position: 50% 12%; border: 2px solid rgba(201, 168, 106, 0.6); background: #10151d; }
+.ls-tm-face { width: 104px; height: 104px; flex: none; border-radius: 50%; object-fit: cover; object-position: 50% 0; border: 2px solid rgba(201, 168, 106, 0.6); background: #10151d; }
 .ls-tm-row .ls-gauges { max-width: none; gap: 8px; }
 .ls-tm-row .ls-g-bar { height: 16px; }
 .ls-tm-gone { color: #9aa4b2; font-size: 17px; }
 .ls-tm-bag { display: flex; align-items: center; gap: 14px; }
 .ls-tm-bag .ls-bag { width: 88px; height: 88px; flex: none; }
-.ls-tm-bag small { font-size: 14px; color: #8d9bb0; }
+.ls-tm-bag small { font-size: 16px; color: #8d9bb0; }
 .ls-tm-known { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; font-size: 17px; }
 .ls-tm-rel { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .ls-tm-trust { display: flex; flex-direction: column; padding: 6px 14px; border-radius: 10px; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 255, 255, 0.12); }
-.ls-tm-trust small { font-size: 13px; color: #8d9bb0; }
+.ls-tm-trust small { font-size: 15.5px; color: #8d9bb0; }
 .ls-tm-trust b { font-size: 19px; }
 .ls-tm-trust.high b { color: #8fe3a6; }
 .ls-tm-trust.mid b { color: #e8edf2; }
@@ -829,7 +829,7 @@
 .ls-sec-bag .ls-bagv-detail-l { z-index: 4; }
 .ls-sec-hit { position: absolute; z-index: 5; left: 34.7%; top: 62.7%; width: 30.6%; height: 26.5%; border: 0; background: transparent; cursor: pointer; }
 .ls-sec-side { gap: 8px; }
-.ls-sec-list { display: flex; flex-direction: column; gap: 6px; max-height: 200px; overflow-y: auto; width: 100%; }
+.ls-sec-list { display: flex; flex-direction: column; gap: 6px; max-height: 236px; overflow-y: auto; width: 100%; }
 .ls-sec-cand { display: flex; align-items: center; gap: 10px; padding: 4px 10px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(10, 14, 20, 0.6); color: #e6ecf0; font-size: 16px; text-align: left; }
 .ls-sec-cand .ls-hid, .ls-sec-cand .ls-hid img, .ls-sec-cand > img { width: 34px !important; height: 34px !important; max-width: none; }
 .ls-sec-cand.on { border-color: #f2d36b; background: rgba(201, 168, 106, 0.2); }
@@ -845,7 +845,7 @@
 .ls-alarm-ic img { width: 100%; height: 100%; }
 .ls-alarm-ic i { font-style: normal; font-size: 28px; }
 /* 4 秒後は小さく残す（そのステージの間） */
-.ls-alarm.mini { left: auto; right: auto; transform: none; left: calc(50% - 300px); width: auto; min-width: 0; transition: all 0.3s; }
+.ls-alarm.mini { left: auto; right: auto; transform: none; left: max(50% - 300px, var(--sa-left) + 138px); width: auto; min-width: 0; transition: all 0.3s; } /* 見取り図（右端 sa-left+130px）に重ねない */
 /* 「◯◯が話したそう」の札がある間は、札の下・見取り図の右へ */
 .ls-alarm.mini.low { left: calc(50% - 212px); top: calc(var(--sa-top) + 92px); }
 .ls-alarm.mini .ls-alarm-row { height: 34px; padding: 0 30px 0 30px; border-width: 0 30px; border-image-width: 0 30px; }
@@ -958,3 +958,38 @@ body:has(.dlg-screen, .ls-pane, .ls-board, .ls-dead) .ls-minimap { display: none
 .ls-practice h3 { margin: 0 0 4px; font-size: 27px; }
 .ls-practice .btn { min-height: 62px; font-size: 25px; }
 .ls-practice p { margin: 4px 0 0; min-height: 62px; font-size: 22px; line-height: 1.4; color: #ffe9b0; }
+
+/* 12-25 見た目の点検：数字のある自分の段だけ背が高く、名前の高さが仲間とずれていた → 段の高さをそろえる。
+   右の案内は、最後の行が1〜2字だけにならないようにする */
+.ls-c-mem-g .ls-g { height: 15px; line-height: 1; }
+.ls-c-ask, .ls-c-note, .ls-c-wait { text-wrap: balance; }
+/* 申告の練習：下の長い説明が1行に伸び、枠に合わせて全体が約3分の1に縮んでいた（字が8pxほど） */
+.ls-practice { width: 760px; max-width: 100%; }
+.ls-dest small { text-wrap: balance; }
+/* 警報の帯：高さを詰め、説明は1行に。2本出ると卓の人の顔と見取り図が隠れていた */
+.ls-alarm:not(.mini) .ls-alarm-row { height: 46px; gap: 10px; padding: 0 8px 0 44px; border-width: 0 46px; border-image-width: 0 46px; }
+.ls-alarm:not(.mini) .ls-alarm-ic { width: 36px; height: 36px; margin-left: -38px; }
+.ls-alarm:not(.mini) .ls-alarm-row b { font-size: 21px; }
+.ls-alarm:not(.mini) .ls-alarm-row small { font-size: 17px; }
+/* バッグの魔法瓶：飲むボタンがつぶれ、「◯◯に分ける」に重なっていた → 絵を小さくし、分ける2つを横に並べる */
+.ls-bagv-detail:has(.ls-hid-give) .ls-bagv-big { width: 96px; height: 96px; }
+.ls-bagv-detail:has(.ls-hid-give) { gap: 6px; padding: 10px 12px; }
+.ls-bagv-detail:has(.ls-hid-give) > b { font-size: 23px; }
+.ls-hid-give { flex-direction: row !important; gap: 8px; width: 100%; }
+.ls-hid-give .btn { flex: 1; min-width: 0; padding-left: 4px; padding-right: 4px; white-space: normal; line-height: 1.15; }
+/* 食事・夜の冷え込み・倒れた人の画面：お知らせが人の顔と題に重なっていた → 出ている間は後ろへ */
+#ui:has(.layer.open.lsv, .layer.open.ls-dead) #toasts { z-index: -1; }
+.ls-board .ls-st-dests .ls-dest small { word-break: keep-all; text-wrap: wrap; } /* 品名の途中で折らず「・」の後で折る（ls.ts が切れ目を入れる） */
+.ls-cw-empty { word-break: keep-all; white-space: pre-line; }
+.ls-sec-side small { text-wrap: balance; font-size: 17px; }
+.ls-hid-give .btn { text-wrap: balance; }
+/* 霜の縁に重ねない */
+.ls-dead > .scene-hint { right: calc(64px + var(--safe-right)); bottom: calc(44px + var(--safe-bottom)); }
+/* 結果の表：下の段が枠で切れていた。名前は折らない（12-25） */
+.ls-board.ls-result { flex: none; overflow: visible; padding: 18px 32px 26px; }
+.ls-rank li > b { flex: none; white-space: nowrap; }
+.ls-rank li > span:last-child { font-size: 18px; line-height: 1.2; text-wrap: balance; }
+.ls-rank li { min-height: 58px; box-sizing: border-box; }
+/* 説明が長い物は、絵を縮めて赤いボタンを枠の中に収める（上着の「着る」が下の説明に重なっていた、12-25） */
+.ls-bagv-detail > .ls-bagv-big { flex: 0 1 auto; min-height: 64px; }
+.ls-bagv-detail > :not(.ls-bagv-big) { flex-shrink: 0; }

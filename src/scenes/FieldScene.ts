@@ -1995,7 +1995,8 @@ export class FieldScene extends Phaser.Scene {
     const k0 = band > 0 && band < 0.4 ? 1 - band : 1;
     // fitH：部屋の高さ＋帯が画面に収まるところまで引く（引きすぎないよう 0.8 倍まで）
     const kFit = room.fitH && k0 < 1 && H > vh * (1 - band) / k0 ? Math.max(k0 * 0.8, (vh * (1 - band)) / H * 0.999) : k0;
-    const k = room.zoomIn ? kFit * room.zoomIn : kFit;
+    const kFill = room.fillH && band > 0 ? Math.max(kFit, Math.min(1.6, ((vh * (1 - band)) / H) * 0.999)) : kFit;
+    const k = room.zoomIn ? kFill * room.zoomIn : kFill;
     if (cam.zoom !== this.view.zoom * k) cam.setZoom(this.view.zoom * k);
     if (room.zoomIn) {
       // 寄せて追う部屋：上の帯の分だけ上に余白（奥の壁の扉と名札が帯に隠れない）。横は部屋の幅の中で追う
@@ -2012,7 +2013,7 @@ export class FieldScene extends Phaser.Scene {
     const right = W - bw + Math.min(m, Math.max(0, bw - W - m));
     // 画面より縦に長い部屋：帯の分だけ上に余白を足す（奥の壁の扉の名札が帯に隠れない。ラスト・サバイバルの共用部屋、12-14 本人の試遊）
     // 縦に収まる部屋でも、帯の下から部屋の上の端が始まるように（12-14 本人の実機：名札がまだ帯に隠れる。実機は縦に収まり、下の端そろえで上が帯の下に入っていた）
-    const top = room.belowHud && k < 1 ? band * (vh / k) : 0;
+    const top = room.belowHud && (k < 1 || room.fillH) ? band * (vh / k) : 0;
     const fitTall = top && H + top <= vh / k;
     cam.setBounds(room.viewAlign === 'right' ? right : (W - bw) / 2, top ? -top : k < 1 ? H - bh : (H - bh) / 2, bw, fitTall ? bh : top ? Math.max(bh, H + top) : bh);
   }
