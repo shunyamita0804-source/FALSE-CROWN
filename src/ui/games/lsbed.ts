@@ -110,7 +110,7 @@ export function lsBedroom(host: LsBedHost) {
   const mates = () => alive().filter((id) => id !== 'hero');
 
   ROOMS[LS_BED] = {
-    id: LS_BED, name: t('ls.room.bedroom'), floor: '1F', area: 'ground', theme: 'arena', w: W, h: H, belowHud: true,
+    id: LS_BED, name: t('ls.room.bedroom'), floor: '1F', area: 'ground', theme: 'arena', w: W, h: H, belowHud: true, fillH: true,
     image: 'ui/cc/prototype', ghost: true, walk: [[1, 5, W - 2, H - 2]], block: [], doors: [], props: [], inspects: [], ambient: 1, spots: [{ x: EXIT.x, y: EXIT.y }],
   } as unknown as (typeof ROOMS)[string];
   setWorldCanvas('ls-bed', {

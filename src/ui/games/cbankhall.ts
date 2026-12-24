@@ -45,11 +45,11 @@ export function createCbkHall(env: { clock: CbkClock; gender: 'm' | 'f'; players
       me ? null : h('img', { class: 'ch', src: url('cbank/ch_l'), alt: '' }), h('img', { class: 'ps', src: url(`cbank/seat/${charFolder(p, env.gender)}`) || url('cbank/seat/hero_m'), alt: '' }), me ? h('img', { class: 'cb', src: url('cbank/ch_b'), alt: '' }) : null);
     const plate = h('div', { class: `cbk-plate${me ? ' me' : ''}`, style: `left:${s.px}px;top:${s.py}px` });
     // 票の札：頭の上だと奥の席（レオン・マレーネの場所）で大画面の文を隠していたので、名札の横の卓の上に出す
-    const v = h('u', { class: 'cbk-vote', style: me ? `left:${s.x + s.w / 2}px;top:${s.y - 4}px` : `left:${s.r ? 500 : 354}px;top:${s.py - 11}px` }); v.hidden = true;
+    const v = h('u', { class: 'cbk-vote', style: me ? `left:${s.x + s.w / 2}px;top:${s.y - 4}px` : `left:${s.px}px;top:${s.py - 11}px` }); v.hidden = true;
     seats.set(p, el); plates.set(p, plate); votes.set(p, v); nodes.push(el, plate, v);
   }
   const pic = h('div'), fx = h('b'), walker = h('div', { class: 'cbk-walker' }, h('span'), pic, fx); walker.hidden = true;
-  const el = h('div', { class: 'cbk-hall', style: `background-image:url("${url('cbank/hall')}")` }, rdoor, screen, h('img', { class: 'cbk-table', src: url('cbank/tbl'), alt: '' }), nodes, walker);
+  const el = h('div', { class: 'cbk-hall' }, h('img', { class: 'cbk-bg', src: url('cbank/hall'), alt: '' }), rdoor, screen, h('img', { class: 'cbk-table', src: url('cbank/tbl'), alt: '' }), nodes, walker);
 
   /** 席の札（順番・中にいた秒数）と、空席・落ちた人 */
   function tokens(st: Partial<Record<CharId, SeatState>>): void {
@@ -61,7 +61,7 @@ export function createCbkHall(env: { clock: CbkClock; gender: 'm' | 'f'; players
     }
   }
   function showVotes(v: Partial<Record<CharId, boolean>> | null): void {
-    for (const [p, e] of votes) { const y = v?.[p]; e.hidden = y === undefined; if (y !== undefined && !e.hidden) { e.textContent = t(y ? 'cbank.vote.yes' : 'cbank.vote.no'); e.className = `cbk-vote${y ? ' y' : ''}`; } }
+    for (const [p, e] of votes) { const y = v?.[p]; e.hidden = y === undefined; if (y !== undefined && !e.hidden) { e.textContent = t(y ? 'cbank.vote.yes' : 'cbank.vote.no'); e.className = `cbk-vote${y ? ' y' : ''}`; if (p !== 'hero') { const s = seatOf.get(p)!, gap = (plates.get(p)!.offsetWidth + e.offsetWidth) / 2 + 5; e.style.left = `${s.px + (s.r ? -gap : gap)}px`; } } }
   }
   /** 大画面のチャットに1つ足す。who が null の時は進行の文 */
   function post(who: CharId | null, text: string, ex = 'normal'): void {

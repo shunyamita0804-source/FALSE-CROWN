@@ -315,7 +315,7 @@ function statusScreen(v: LsView, o: LsBoardOpts): HTMLElement {
       // 段階③：ロックされている部屋は選べない
       const lock = (v.locks ?? []).includes(d as never);
       const rg = lock ? t('ls.rooms.tagClosed') : d === 'stay' ? t('ls.room.stayLong') : t(`ls.room.${d}Sub`);
-      row.append(button(h('span', { class: 'ls-dest' }, h('b', null, roomName(d)), h('small', null, rg)), () => o.act({ t: 'plan', dest: d }), { disabled: !!me.ready || lock, kind: me.plan === d ? 'primary' : undefined, cls: `ls-dest-btn ${d}${me.plan === d ? ' on' : ''}${dups.some((x) => x.room === d) ? ' dup' : ''}${lock ? ' lock' : ''}` }));
+      row.append(button(h('span', { class: 'ls-dest' }, h('b', null, roomName(d)), h('small', null, rg.replace(/・/g, '・\u200b'))), () => o.act({ t: 'plan', dest: d }), { disabled: !!me.ready || lock, kind: me.plan === d ? 'primary' : undefined, cls: `ls-dest-btn ${d}${me.plan === d ? ' on' : ''}${dups.some((x) => x.room === d) ? ' dup' : ''}${lock ? ' lock' : ''}` }));
     }
     row.append(h('span', { class: 'ls-sp' }));
     if (me.ready) row.append(h('span', { class: 'ls-note' }, t('ls.meet.waitOthers')));

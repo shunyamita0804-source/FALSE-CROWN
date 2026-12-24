@@ -90,7 +90,8 @@ export async function arrowScreen(s: GameState, st: ArrowSetup): Promise<ArrowRo
     for (const [k, n] of Object.entries(vars)) { const u = A(n); if (u) root.style.setProperty(k, `url("${u}")`); }
   }
   // 生活棟のリビングの夜の背景（建物②_1204_1）。真ん中に卓が重なるので、少し暗くして卓と席を浮かせる
-  const livingBg = st.wing !== 'prison' ? bgUrl('arrow_bg_living') : null;
+  // 奈落棟は夜の独房の廊下（12-25。前は開会式の舞台が出ていた）
+  const livingBg = bgUrl(st.wing !== 'prison' ? 'arrow_bg_living' : 'prison_night');
   if (livingBg) root.style.background = `linear-gradient(rgba(4,5,11,0.28), rgba(4,5,11,0.5)), url("${livingBg}") center / cover no-repeat #0b0806`;
   root.style.setProperty('--an-cols', String(nCols));
   const layer: Layer = openLayer(root, { pausesClock: true, name: 'arrow' });

@@ -37,7 +37,7 @@ export function renderP01(v: P01View, ui: MatchUi): { main: Child; side: Child }
     return { main, side };
   }
   if (!L.board) {
-    const board = new ChainBoard(v.board, v.target, {
+    const board = new ChainBoard(v.board, v.target, { cell: 118,
       onSubmit: (path) => {
         // 得た点を盤の横に一瞬見せてから次の問題へ（同じ盤のまま目標だけ替わるので、合っていたのかが分からなかった）
         const move = { t: 'chain', path, ms: Math.min(Q_MS, ui.elapsed()) } satisfies P01Move;

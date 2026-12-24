@@ -57,8 +57,12 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
     if (!W || !H) return;
     // 左右の端 20 は、欠けても困らない所だけを置いてある
     const k = Math.min(H / CBK_H, (W - l - r) / (CBK_W - (l + r > 0 ? 24 : 0)));
-    stage.style.transform = `translate(${l + (W - l - r - CBK_W * k) / 2}px,${(H - CBK_H * k) / 2}px) scale(${k})`;
-    scene.size(Math.min(2.5, Math.max(1, k * uiScale() * (window.devicePixelRatio || 1))));
+    const x = l + (W - l - r - CBK_W * k) / 2, y = (H - CBK_H * k) / 2;
+    stage.style.transform = `translate(${x}px,${y}px) scale(${k})`;
+    // 舞台の外へはみ出して描く幅（舞台の目盛り）。文字とボタンは舞台の中、部屋の絵は画面の端まで広げる
+    const bleed = { l: x / k, r: (W - x) / k - CBK_W, y: y / k };
+    for (const [n, v] of [['--bl', bleed.l], ['--br', bleed.r], ['--by', bleed.y]] as const) stage.style.setProperty(n, `${v}px`);
+    scene.size(Math.min(2.5, Math.max(1, k * uiScale() * (window.devicePixelRatio || 1))), bleed);
   }
 
   // ---------- 台詞・選択 ----------

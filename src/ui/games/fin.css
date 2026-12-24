@@ -95,7 +95,7 @@
 .hb-foelog { position: absolute; left: 24px; top: 516px; width: 400px; height: 196px; background: rgba(6, 9, 22, 0.84); border: 2px solid rgba(201, 162, 74, 0.55); border-radius: 12px; padding: 6px 12px; box-sizing: border-box; }
 .hb-foelog.empty, .hb-log.empty { display: none; }
 .hb h4 { margin: 0; font-family: var(--serif); font-weight: 600; font-size: 21px; line-height: 28px; color: #e8c777; white-space: nowrap; }
-.hb-npc { right: 40px; bottom: 0; width: 290px; height: 206px; } .hb-npc img { height: 330px; object-position: 50% 0; margin-top: -14px; }
+.hb-npc { right: 40px; bottom: 0; width: 290px; height: 206px; } .hb-npc img { height: 252px; object-position: 50% 0; margin-top: -4px; }
 .hb-mood { position: absolute; right: 24px; top: 672px; width: 322px; text-align: center; font-size: 23px; line-height: 40px; background: rgba(6, 9, 22, 0.88); border: 2px solid rgba(201, 162, 74, 0.55); border-radius: 22px; white-space: nowrap; } .hb-mood:empty { display: none; } .hb-mood.done { color: #1f1405; background: linear-gradient(#ffe2a0, #d9a43e); }
 .hb-desk { position: absolute; left: 440px; top: 72px; width: 600px; height: 640px; transition: opacity 200ms; }
 .hb-log { position: absolute; left: 0; top: 0; width: 600px; height: 292px; background: rgba(6, 9, 22, 0.86); border: 2px solid rgba(201, 162, 74, 0.7); border-radius: 14px; padding: 6px 12px; box-sizing: border-box; }
@@ -219,6 +219,9 @@
 .fin[data-game='rush'][data-phase='play'] .fn-clock { left: 280px; top: 230px; }
 
 /* 人物の絵の切れ目（左右と下）をなじませる */
-.fn-duel, .fn-champ { -webkit-mask-image: linear-gradient(#000 72%, transparent 99%); mask-image: linear-gradient(#000 72%, transparent 99%); }
+/* アップ絵は左右と下が切れて描かれているので、縁をぼかして切り口の線を消す（.bust-art と同じ考え） */
+.fn-duel img, .fn-champ img, .hb-npc img { width: auto; aspect-ratio: 3 / 4; display: block; margin-left: auto; margin-right: auto;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14%, #000 86%, transparent 100%), linear-gradient(#000 72%, transparent 97%); -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent 0, #000 14%, #000 86%, transparent 100%), linear-gradient(#000 72%, transparent 97%); mask-composite: intersect; }
 .told .ru-again { visibility: hidden; }
 .hb-word.big { text-shadow: 0 0 6px #2a1200, 0 0 14px #2a1200, 0 4px 0 #4a2400; -webkit-text-stroke: 2px #3a1c00; paint-order: stroke fill; }

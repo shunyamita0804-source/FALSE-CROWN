@@ -11,7 +11,7 @@
 .rks-card.dim { background: rgba(48, 30, 34, 0.76); }
 .rks-card.dim img { filter: grayscale(.8) brightness(.7); }
 .rks-n { flex: none; width: 46px; font-size: 42px; text-align: center; font-variant-numeric: tabular-nums; }
-.rks-card img { flex: none; width: 84px; height: 84px; object-fit: cover; object-position: 50% 10%; display: block; border-radius: 12px; background: rgba(0, 0, 0, 0.3); }
+.rks-card img { flex: none; width: 84px; height: 84px; object-fit: cover; object-position: 50% 0; display: block; border-radius: 12px; background: rgba(0, 0, 0, 0.3); }
 .rks-w { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .rks-w b { font-size: 25px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rks-w small { font-size: 17px; opacity: .82; }
