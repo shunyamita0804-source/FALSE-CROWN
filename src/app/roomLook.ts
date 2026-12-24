@@ -83,7 +83,7 @@ async function lookAt(npc: NpcId, item: LookItem): Promise<'talk' | null> {
   const r = lookReply(s, npc, item);
   await G.ui.playStory([r.text === null
     ? { speaker: 'narrator', text: t('look.used', { name: shortName(s, npc) }) }
-    : { speaker: npc, text: fillLine(r.text), expr: wearFace(s, npc, r.expr) }]);
+    : { speaker: npc, text: fillLine(r.text), expr: wearFace(s, npc, r.expr) }], { plainHk: true });
   G.save();
   return r.step === 'end' ? 'talk' : null;
 }

@@ -580,7 +580,7 @@ async function reactions(s: GameState, rows: ReturnType<typeof rankingFor>): Pro
   out.push({ s: 'narrator', t: n === 2 ? D.react.heroFinal[heroBand(rows) === 'top' ? 'top' : 'low'] : D.react.hero[heroBand(rows)][s.day % 3] });
   busy = true;
   G.heroBusy = true;
-  try { await G.ui.playStory(toStory(out)); } finally { busy = false; G.heroBusy = false; }
+  try { await G.ui.playStory(toStory(out), { plainHk: true }); } finally { busy = false; G.heroBusy = false; }
 }
 
 // ======================================================================
@@ -736,18 +736,18 @@ async function playGoukon(): Promise<void> {
     if (seats.includes('npc_18_lance')) open.push(...K.openLance);
     if (seats.includes('npc_19_celine')) open.push(...K.openCeline);
     const married = s.actors.hero.house === 'living' ? aliveIds(s).find((id) => MARRIED.has(id) && s.actors[id].house === 'living') : undefined;
-    await G.ui.playStory(story(s, open), { bg });
-    if (married) await G.ui.playStory(story(s, K.openMarried, { m: married }), { bg });
+    await G.ui.playStory(story(s, open), { bg, plainHk: true });
+    if (married) await G.ui.playStory(story(s, K.openMarried, { m: married }), { bg, plainHk: true });
     // 一杯目
     const drink = await pickDrink(fillLine(K.drinkQ), DRINKS.map((d) => ({ value: d, label: K.drinks[d], icon: `item_${d}` }))) as Drink;
     const same = seats.find((x) => x !== 'hero' && drinkOf(x) === drink);
-    if (same) { adjustRel(s, same, 'hero', { like: 2 }); await G.ui.playStory(story(s, K.drinkSame, { a: same }), { bg }); }
+    if (same) { adjustRel(s, same, 'hero', { like: 2 }); await G.ui.playStory(story(s, K.drinkSame, { a: same }), { bg, plainHk: true }); }
     toastSpark();
     const banter = K.banter.filter((l) => l.s === 'narrator' || seats.includes(l.s as CharId)).slice(0, 4);
-    await G.ui.playStory(story(s, [...K.toast, ...banter.slice(0, 3)]), { bg });
+    await G.ui.playStory(story(s, [...K.toast, ...banter.slice(0, 3)]), { bg, plainHk: true });
     // 2 周目のユリウスは、そもそも合コンに出ない（12-10 本人）
     const decl = livingMembers(s).find((x) => GOUKON_DECLINE.has(x));
-    if (decl) await G.ui.playStory(story(s, [GK_DATA.flow.juliusOut as TvLine]), { bg });
+    if (decl) await G.ui.playStory(story(s, [GK_DATA.flow.juliusOut as TvLine]), { bg, plainHk: true });
     // お題カード 3 枚と王様ゲーム（12-10 本人）
     const moments: GoukonMoment[] = [];
     await playCards(s, seats, bg, moments);
@@ -756,7 +756,7 @@ async function playGoukon(): Promise<void> {
     const near = await pickSeat(fillLine(K.seatQ), seats.map((id) => ({ id, name: nameOf(s, id), me: id === 'hero' })), K.seatHint) as CharId;
     goukonSeatTalk(s, near);
     const g = near === 'hero' ? 'm' : NPC_BY_ID[near as NpcId].gender;
-    await G.ui.playStory(story(s, K.seatTalk[near] ?? K.seatTalk[`_default_${g}`], { a: near }), { bg });
+    await G.ui.playStory(story(s, K.seatTalk[near] ?? K.seatTalk[`_default_${g}`], { a: near }), { bg, plainHk: true });
     // 二人きりで話したい人
     const targets = goukonTargets(s, seats, 'hero');
     const pick = await pickPartner(fillLine(K.pickQ), targets.map((id) => ({ value: id, label: nameOf(s, id), face: id, disabled: MARRIED.has(id) })), { value: 'none', label: K.pickNone });
@@ -781,16 +781,16 @@ async function playGoukon(): Promise<void> {
     }
     const chosenBy = seats.find((id) => id !== heroPick && res.picks[id] === 'hero');
     if (chosenBy && !mine) out.push({ s: 'narrator', t: fillTv(s, K.heroChosenBy, { a: chosenBy }) });
-    if (out.length) await G.ui.playStory(story(s, out, v), { bg });
+    if (out.length) await G.ui.playStory(story(s, out, v), { bg, plainHk: true });
     // 付き合っている相手が別の人を選んだ（NPC どうし）
     for (const id of seats) {
       if (id === 'hero') continue;
       const to = res.picks[id];
       const partner = (s.dating?.pairs ?? []).find((p) => !p.ended && (p.a === id || p.b === id));
       const p = partner ? (partner.a === id ? partner.b : partner.a) : undefined;
-      if (to && p && p !== 'hero' && p !== to && seats.includes(p)) { await G.ui.playStory(story(s, K.jealous, { a: p, b: to }), { bg }); break; }
+      if (to && p && p !== 'hero' && p !== to && seats.includes(p)) { await G.ui.playStory(story(s, K.jealous, { a: p, b: to }), { bg, plainHk: true }); break; }
     }
-    await G.ui.playStory(story(s, K.close), { bg });
+    await G.ui.playStory(story(s, K.close), { bg, plainHk: true });
     s.flags[`ate:${s.day}:dinner:hero`] = true;
     toast(K.toastDone, 'info', 3000);
     G.save();
@@ -816,7 +816,7 @@ const nm = (s: GameState, id?: CharId): string => (!id ? '' : id === 'hero' ? s.
 const fillAB = (s: GameState, t: string, v: { a?: CharId; b?: CharId; c?: CharId; x?: number; y?: number; n?: number | string; i?: number }): string =>
   t.replace(/\{a\}/g, nm(s, v.a)).replace(/\{b\}/g, nm(s, v.b)).replace(/\{c\}/g, nm(s, v.c))
     .replace(/\{x\}/g, String(v.x ?? '')).replace(/\{y\}/g, String(v.y ?? '')).replace(/\{n\}/g, String(v.n ?? '')).replace(/\{i\}/g, String(v.i ?? ''));
-const playL = (_s: GameState, ls: SL[], bg: string) => (ls.length ? G.ui.playStory(toStory(ls), { bg }) : Promise.resolve());
+const playL = (_s: GameState, ls: SL[], bg: string) => (ls.length ? G.ui.playStory(toStory(ls), { bg, plainHk: true }) : Promise.resolve());
 const keyOf = (seats: CharId[]): string => (seats.includes('npc_18_lance') ? 'npc_18_lance' : seats.includes('npc_19_celine') ? 'npc_19_celine' : '_');
 
 /**

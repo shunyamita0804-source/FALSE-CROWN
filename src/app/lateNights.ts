@@ -238,7 +238,7 @@ export async function finalEveOpen(): Promise<void> {
     await faceOff(s, npc, 'dining');
     if (up !== 'hero') Sound.se('doorOpen', { volume: 0.5 });
     const line = arriveLine(s, npc, up);
-    await G.ui.playStory([nar(up === 'hero' ? 'upHero' : 'upRival', { x }), ...(line ? [say(npc, line)] : [])]);
+    await G.ui.playStory([nar(up === 'hero' ? 'upHero' : 'upRival', { x }), ...(line ? [say(npc, line)] : [])], { plainHk: true });
     s.flags['late:open'] = true;
     G.save();
   } finally {

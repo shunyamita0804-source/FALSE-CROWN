@@ -4,7 +4,7 @@
  *
  * 論理画面は高さ 720 を基準とし、横幅は端末の縦横比に合わせて伸縮する（1280×720 が基準）。
  */
-import { noteTurn } from '../audio/turn';
+import { notePick } from '../audio/turn';
 import { fitPageToScreen, onTypingEnd, portraitHold, typingNow } from '../display/viewport';
 import { t } from '../i18n/i18n';
 import { LOADING_DELAY, fieldReady, hideLoading, holdBlack, isLoaded, isOpaqueScreen, loadImages, loadingIndicator, nextFrame, pendingScreens, showLoading, urlsIn } from './loading';
@@ -436,7 +436,7 @@ export function choose<T>(title: string, text: Child, options: { label: string; 
     const ready = tapGuard();
     const done = (v: T) => {
       // 選んだのは主人公の番（このあとの NPC の台詞は返事。audio/turn.ts）
-      noteTurn('hero');
+      notePick();
       closeLayer(layer);
       resolve(v);
     };
@@ -488,7 +488,7 @@ export function typeText(opts: { title: string; note?: Child; placeholder?: stri
       input.blur();
       wrap.remove();
       closeLayer(layer);
-      noteTurn('hero');
+      notePick();
       resolve(v);
     };
     const submit = () => { const v = input.value.trim(); if (v) finish(v); else input.focus(); };

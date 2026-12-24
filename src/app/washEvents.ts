@@ -26,7 +26,7 @@ type L = { s: string; t: string; e?: string };
 const DELAY = 1400;
 let busy = false;
 let armed: { key: string; at: number } | null = null;
-const story = (lines: L[]) => G.ui.playStory(toStory(lines));
+const story = (lines: L[]) => G.ui.playStory(toStory(lines), { plainHk: true });
 export const washHolding = (): boolean => busy || armed !== null;
 
 const GROUP_OF = (v: string) => Object.keys(WASH_ROOMS).filter((r) => vestibuleOf(r) === v);
