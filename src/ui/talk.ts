@@ -29,7 +29,7 @@ import { playReaction } from '../app/aftermath';
 import { playTalkEvent } from '../app/talkEvents';
 import { playApproachChat, playChatTopic } from '../app/approachChat';
 import { playSpontaneousShare } from '../app/pieceShare';
-import { aloneToday } from '../core/aftermath';
+import { aloneToday, backGreeted } from '../core/aftermath';
 import { hardToday } from '../core/ripple';
 import { playRipple } from '../app/ripple';
 import { askLover, playLoverReaction } from '../app/lover';
@@ -1539,6 +1539,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     const recent = (v: unknown) => v === true || (typeof v === 'number' && nowM - v < AGAIN_WITHIN);
     /** その日もう話した（時間がたっていても、朝の最初のあいさつには戻さない。7:00 に話し込んだ相手が 7:21 に「おはよう」と言った。12-25 通し） */
     const metToday = !!s.flags[todayKey];
+    if (metToday) s.flags[backGreeted(s, npc)] = true;
     const talkedToday = !!opts.spoke || !!opts.afterEvent || recent(s.flags[todayKey]) || recent(s.flags[`greet:${s.day}:${npc}`]);
     s.flags[todayKey] = nowM;
     learn(s, 'hero', `profile_${npc}`, 'self', 1);

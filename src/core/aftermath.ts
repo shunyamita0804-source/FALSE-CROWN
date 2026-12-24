@@ -267,11 +267,24 @@ export function recordPrisonAftermath(s: GameState, out: CharId): Hap[] {
   return res;
 }
 
+/** 今日の「おかえり」が済んだ印（もう話した人・この出来事で迎えた人） */
+export const backGreeted = (s: GameState, npc: CharId): string => `backGreeted:${s.day}:${npc}`;
+/**
+ * 昨日の奈落マッチの後、昨夜のうちにもう話したか。決勝前夜は同じ棟で過ごすので、いつも会っている
+ * （「おかえり」と迎えて夕食も食べた人が、決勝の朝にもう一度「戻ってきたんだ。よかった」と言った。12-25 通し）
+ */
+export function metAfterAbyss(s: GameState, npc: CharId): boolean {
+  const at = s.flags[`heroTalk:${s.day - 1}:${npc}`];
+  return s.day >= FINAL_DAY || (typeof at === 'number' && at >= CLOCK.prison);
+}
 /**
  * 奈落マッチの後、もう顔を合わせたか。「戻ってこれた」「戻ってきたのか」は、別の棟で待っていた相手との最初の一言だけ
  * （同じ奈落マッチに出ていた 2 人や、朝にさんざん話した後にも出ていた。2026-12-24）
  */
 function metSinceMatch(s: GameState, h: Hap, npc: CharId): boolean {
+  if (h.day < s.day && metAfterAbyss(s, npc)) return true;
+  // 決勝前夜は、奈落棟から上がる場面（app/lateNights.ts）でもう迎えている
+  if (h.day === s.day && s.day === FINAL_DAY - 1) return true;
   const rk = h.day === s.day ? s.today.prisonRanking : s.history.find((x) => x.day === h.day)?.prisonRanking;
   if (rk?.includes('hero') && rk.includes(npc)) return true;
   const at = s.flags[`heroTalk:${s.day}:${npc}`];
@@ -698,7 +711,7 @@ export function applyReaction(s: GameState, r: Reaction, choice: string | null):
       doneMateRemark(s, n);
       return { lines: [] };
     }
-    case 'heroBack': lifeFriend(s, n, 1, `after:${k}`); return { lines: [] };
+    case 'heroBack': s.flags[backGreeted(s, n)] = true; lifeFriend(s, n, 1, `after:${k}`); return { lines: [] };
     default: return { lines: [] };
   }
 }

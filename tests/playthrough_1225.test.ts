@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { NPC_BY_ID, type NpcId } from '../src/data/characters';
 import { CLOCK } from '../src/core/clock';
 import { useNewDay1 } from '../src/core/day1proto';
-import { afterOf, aloneToday, applyReaction, hapBefore, noteCoop, pastWing, reactionFor, reactionOpen, recordMainAftermath } from '../src/core/aftermath';
+import { afterOf, aloneToday, applyReaction, hapBefore, metAfterAbyss, noteCoop, pastWing, reactionFor, reactionOpen, recordMainAftermath } from '../src/core/aftermath';
 import { factMem } from '../src/core/matchFacts';
 import { IMPRESSIONS, takeImpression } from '../src/core/matchTalk';
 import { askedInKey, sawNightKey, visitGreet } from '../src/core/nightCircle';
@@ -765,6 +765,19 @@ describe('同じ夜の話・場所の食い違い（DAY4 の通し）', () => {
   });
   it('これから奈落マッチで当たる相手に「負けた日は寝るのが一番」と慰めない', () => {
     expect(readFileSync('src/core/approachChat.ts', 'utf8')).toMatch(/!\(samePit && \/寝\/\.test\(topicText\(x\)\)\)/);
+  });
+  it('奈落マッチから戻った主人公への「おかえり」は1回だけ。前の夜に話した人・決勝の朝は言わない', () => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed: 4 });
+    const npc = Object.keys(s.actors).find((x) => x !== 'hero') as NpcId;
+    s.day = 6;
+    expect(metAfterAbyss(s, npc)).toBe(false);
+    s.flags[`heroTalk:5:${npc}`] = 15 * 60;
+    expect(metAfterAbyss(s, npc)).toBe(false);
+    s.flags[`heroTalk:5:${npc}`] = 19 * 60 + 20;
+    expect(metAfterAbyss(s, npc)).toBe(true);
+    s.day = 11;
+    expect(metAfterAbyss(s, npc)).toBe(true);
+    expect(readFileSync('src/core/matchTalk.ts', 'utf8')).toMatch(/w === 'morning' && !s\.flags\[backGreeted\(s, npc\)\] && !metAfterAbyss\(s, npc\)/);
   });
   it('もう奈落棟にいる人は「次で奈落棟かも」と言わない', () => {
     const s = newGame({ gender: 'm', name: '試験 太郎', seed: 4 });
