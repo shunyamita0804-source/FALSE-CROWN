@@ -18,7 +18,7 @@ import { CLOCK, clockMinutes } from './clock';
 import { FRIEND, friendOf, isTrueAlly } from './friendship';
 import { hallWaiting } from './hallwait';
 import { lifeOf } from './life';
-import { mainOf } from './lineup';
+import { lastMain, recapImpression } from './matchTalk';
 import { Rng } from './rng';
 import { aliveIds, allied, rel, shortName } from './state';
 import { twinGap } from './twins';
@@ -272,14 +272,6 @@ const topicText = (tp: Topic): string => [...tp.lines.map((l) => l[0]), ...tp.re
 export const firstDayFits = (tp: Topic): boolean => !FIRST_DAY_NG.test(topicText(tp));
 const tierOk = (s: GameState, npc: NpcId, t?: number) => !t || friendOf(s, npc) >= t;
 
-/** その人の直近のクラウン・マッチの結果（今日の結果、無ければ前の日） */
-function latestMain(s: GameState): { day: number; id: string; ranking: CharId[]; today: boolean; prison: CharId[] } | null {
-  if (s.today.mainRanking?.length) return { day: s.day, id: mainOf(s, s.day), ranking: s.today.mainRanking, today: true, prison: [] };
-  const h = [...s.history].reverse().find((x) => x.mainRanking.length);
-  if (!h || h.day < s.day - 1) return null;
-  return { day: h.day, id: h.main, ranking: h.mainRanking, today: false, prison: h.prisonRanking };
-}
-
 function resultOf(rk: CharId[], id: CharId, prisonN: number): 'good' | 'mid' | 'bad' {
   const i = rk.indexOf(id);
   if (i < 0) return 'mid';
@@ -374,7 +366,7 @@ export function pickTopic(s: GameState, npc: NpcId, dry = false): ChatPick | nul
       return out(tp, 'd:probe', { who: shortName(s, sg.other), where: sg.heroHost ? `${me}の部屋` : `${shortName(s, sg.other)}の部屋`, dir: sg.heroHost ? `${shortName(s, sg.other)}が${me}の部屋に入っていく` : `${me}が${shortName(s, sg.other)}の部屋に入っていく` }, undefined, { other: sg.other, info: sg.info.id, tier: band });
     }
   }
-  const lm = latestMain(s);
+  const lm = lastMain(s);
   const day1Morning = s.day === 1;
   // 奈落棟へ行く人数：今日の結果なら今の棟分けから（日によって人数が違う。前は 3 と決め打ちしていた）
   const nPrison = !lm ? 3 : lm.today ? Math.max(1, lm.ranking.filter((x) => s.actors[x]?.house === 'prison').length) : lm.prison.length || 3;
@@ -398,7 +390,10 @@ export function pickTopic(s: GameState, npc: NpcId, dry = false): ChatPick | nul
     const tp = ofKind('recap').find((x) => x.when?.res === res) ?? ofKind('recap').find((x) => x.when?.res === 'mid');
     if (tp && lm.ranking.includes(npc)) {
       if (!dry) m.used.push(`${npc}:recap${lm.day}`);
-      return out(tp, `d:recap${lm.day}`, { match: MATCH_NAME(lm.id), when: lm.today ? '今日' : '昨日', rank: String(lm.ranking.indexOf(npc) + 1) }, nd.flavor?.[lm.id]);
+      // 順位の話（最初の 1 文）の続きは、その試合で本当に起きた事の感想（core/matchTalk.ts）。感想の無い競技は今までの文
+      const im = recapImpression(s, npc, res, dry);
+      const said: Topic = im ? { ...tp, lines: [tp.lines[0], ...im] } : tp;
+      return out(said, `d:recap${lm.day}`, { match: MATCH_NAME(lm.id), when: lm.today ? '今日' : '昨日', rank: String(lm.ranking.indexOf(npc) + 1) }, im ? undefined : nd.flavor?.[lm.id]);
     }
   }
   // 4) 去った人（昨日の脱落者。好きだった人なら別の言い方）
