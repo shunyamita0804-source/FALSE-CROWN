@@ -197,6 +197,7 @@ installRenderGate(game, {
 });
 
 async function boot(): Promise<void> {
+  await screens.langReady;
   for (;;) {
     // タイトルへ戻るたびに新しい版を確認し、あれば入れ替える（プレイ中には読み込み直さない）
     if (!isNative && (await applyUpdateIfAny())) return;

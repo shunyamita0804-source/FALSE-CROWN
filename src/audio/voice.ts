@@ -13,7 +13,7 @@ import { fitHitokoto, type HkAsk, type HkClip } from './hkFit';
 
 export { isTagHk };
 import { saysCurrentName } from '../data/characters';
-import { hasHeroAlt, heroAlt } from '../npc/heroAlt';
+import { hasHeroAlt, jaAlt } from '../npc/heroAlt';
 import { Sound } from './audio';
 import type { ExtraVoice, VoiceCategory } from './voicemap';
 
@@ -120,7 +120,7 @@ export function lineClip(charId: string, src: string | undefined, any = false): 
   // いまの主人公には別の言い方に差し替えた文：元の文の声は鳴らさず、差し替えた文の声を録ってあればそれを鳴らす（npc/heroAlt.ts）。
   // 範囲は元の文で決める（差し替えた文は voiceScope の表に載らないため。12-17 個室の夜のランス・セリーヌ）
   if (hasHeroAlt(src)) {
-    const alt = c.lines[heroAlt(src)];
+    const alt = c.lines[jaAlt(src)];
     return alt && (any || isFullVoice(src)) ? clipUrl(c, alt) : null;
   }
   const hit = c.lines[src];

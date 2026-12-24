@@ -200,17 +200,17 @@ describe('主人公の着替え', () => {
     expect(heroWearingNight(s)).toBe(false);
   });
 
-  it('くわしい案内は初めての夜だけ。文は日英ともある', () => {
+  it('くわしい案内は初めての夜だけ。文は日英ともある', async () => {
     const s = freshState();
     expect(bathGuideLong(s)).toBe(true);
     s.day += 1;
     expect(bathGuideLong(s)).toBe(false);
     for (const l of ['ja', 'en'] as const) {
-      setLang(l);
+      await setLang(l);
       for (const k of ['room', 'closet', 'shower', 'changeRoom', 'changeCloset']) for (const p of ['', 'short.']) expect(t(`look.guide.${p}${k}`)).not.toBe(`look.guide.${p}${k}`);
       for (const k of ['day', 'take', 'change', 'have', 'worn']) expect(t(`look.closet.${k}`)).not.toBe(`look.closet.${k}`);
     }
-    setLang('ja');
+    await setLang('ja');
     expect(DESK_ITEMS.length).toBe(3);
   });
 });

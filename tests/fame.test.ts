@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FAME, fameOf, fameTag, introReactionPlan, introReactions } from '../src/core/fame';
 import { NPC_IDS, type CharId, POOL_IDS } from '../src/data/characters';
-import en from '../src/locales/en/data/fame.json';
+import { LINES } from '../src/i18n/en';
 
 describe('知名度と自己紹介の反応', () => {
   const all = ['hero', ...NPC_IDS] as CharId[];
@@ -116,14 +116,13 @@ describe('知名度と自己紹介の反応', () => {
   });
 
   it('英語の訳がそろっている', () => {
-    const L = en.lines as Record<string, string>;
-    for (const [id, p] of Object.entries(FAME.people)) if (p.tag) expect(L[`tag.${id}`], id).toBeTruthy();
-    for (const [id, list] of Object.entries(FAME.reactions)) list.forEach((r, i) => {
-      expect(L[`react.${id}.${i}`], `${id}.${i}`).toBeTruthy();
-      if (r.reply) expect(L[`reply.${id}.${i}`], `reply ${id}.${i}`).toBeTruthy();
-    });
-    for (const k of ['famous', 'known'] as const) for (const id of Object.keys(FAME.generic[k])) expect(L[`generic.${k}.${id}`]).toBeTruthy();
-    for (const [id, sc] of Object.entries(FAME.scenes ?? {})) for (const st of sc.steps) for (const sp of Object.keys(st.lines)) expect(L[`scene.${id}.${st.id}.${sp}`], `scene ${id}.${st.id}.${sp}`).toBeTruthy();
+    const need = [
+      ...Object.values(FAME.people).map((p) => p.tag),
+      ...Object.values(FAME.reactions).flat().flatMap((r) => [r.text, r.reply]),
+      ...(['famous', 'known'] as const).flatMap((k) => Object.values(FAME.generic[k])),
+      ...Object.values(FAME.scenes ?? {}).flatMap((sc) => sc.steps.flatMap((st) => Object.values(st.lines).map((l) => l.text))),
+    ];
+    expect(need.filter((x) => typeof x === 'string' && !LINES[x])).toEqual([]);
   });
 
   it('反応の台詞は表情の名前が正しい', () => {

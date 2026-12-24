@@ -169,8 +169,7 @@ export function titleScreen(): Promise<TitleChoice> {
           }),
           button(`${t('title.language')}：${LANGS.find((l) => l.id === getLang())?.name}`, () => {
             const i = LANGS.findIndex((l) => l.id === getLang());
-            applyLang(LANGS[(i + 1) % LANGS.length].id);
-            render();
+            void applyLang(LANGS[(i + 1) % LANGS.length].id).then(render);
           }),
           devButton ? button(t('title.dev'), () => done('dev'), { kind: 'ghost' }) : null,
         ]),
@@ -188,8 +187,8 @@ export function titleScreen(): Promise<TitleChoice> {
   });
 }
 
-function applyLang(l: Lang): void {
-  setLang(l);
+async function applyLang(l: Lang): Promise<void> {
+  await setLang(l);
   G.meta.settings.lang = l;
   saveMeta(G.meta);
 }
@@ -891,7 +890,7 @@ function langRow(rerender: () => void): HTMLElement[] {
   const langs = shownLangs();
   if (langs.length < 2) return [];
   return [h('label', null, t('title.language')),
-    h('div', { class: 'row', style: 'gap:6px' }, langs.map((l) => button(l.name, () => { applyLang(l.id); rerender(); }, { small: true, cls: getLang() === l.id ? 'selected' : '' })))];
+    h('div', { class: 'row', style: 'gap:6px' }, langs.map((l) => button(l.name, () => void applyLang(l.id).then(rerender), { small: true, cls: getLang() === l.id ? 'selected' : '' })))];
 }
 
 /** プライバシーポリシーとサポートの入口（config/storeRelease.ts。URL が空の間は出さない）。外のブラウザで開く */
@@ -1210,9 +1209,11 @@ export function boardScreen(): Promise<void> {
   ]), t('common.close'), false);
 }
 
+/** 言語の文章を読み込み終わるまで待ってから、最初の画面を出す（main.ts の boot） */
+export let langReady: Promise<void> = Promise.resolve();
 export function initSettings(): void {
   const st = G.meta.settings;
-  if (st.lang) setLang(st.lang);
+  if (st.lang) langReady = setLang(st.lang).catch((e) => console.error('[lang] 読み込めない', e));
   setPowerSaver(st.quality === 'saver');
   document.documentElement.style.setProperty('--text-scale', String(st.textScale));
   if (G.state) setHeroGender(G.state.hero.gender);

@@ -2,6 +2,8 @@
  * 説明の字幕を 1 つの枠に 1 文ずつ出すための分け方（2026-12-22 本人「その方が見やすいので全部変えて」）。
  * 画面に触らない部品なので、テストからも読める（ui/voicetut.ts が使う）
  */
+import { isLatin, readLen } from '../core/sentences';
+
 const plain = (text: string): string => text.replace(/\[\[|\]\]/g, '');
 
 /**
@@ -10,6 +12,7 @@ const plain = (text: string): string => text.replace(/\[\[|\]\]/g, '');
  */
 export function subSentences(text: string): string[] {
   const out: string[] = [];
+  const latin = isLatin(text);
   let cur = '';
   let depth = 0;
   let quote = 0;
@@ -21,8 +24,10 @@ export function subSentences(text: string): string[] {
     // かぎかっこの中の「。」では切らない（「行こう。」と言った。→ 1 文）
     if (/[「『（(【]/.test(c)) quote++;
     else if (/[」』）)】]/.test(c)) quote = Math.max(0, quote - 1);
-    if (depth === 0 && quote === 0 && /[。！？!?]/.test(c)) {
-      while (i + 1 < text.length && /[」』）)】]/.test(text[i + 1])) cur += text[++i];
+    // 英語は、終わりの印の後に空白がある所だけで切る（3.5 や ... の途中では切らない）
+    const stop = latin ? /[.!?]/.test(c) && /^[)"'”\]]*\s+[("'“[]*[A-Z0-9{]/.test(text.slice(i + 1)) : /[。！？!?]/.test(c);
+    if (depth === 0 && quote === 0 && stop) {
+      while (i + 1 < text.length && /[」』）)】"'”]/.test(text[i + 1])) cur += text[++i];
       while (text.startsWith(']]', i + 1)) { cur += ']]'; i += 2; }
       if (cur.trim()) out.push(cur.trim());
       cur = '';
@@ -32,7 +37,7 @@ export function subSentences(text: string): string[] {
   return out.length ? out : [text];
 }
 /** 声の無い文を読む時間の目安（ミリ秒）。短い文がすぐ消えないように、1 文ごとに読み始めの間を足す */
-export const readSentenceMs = (one: string): number => 800 + plain(one).length * 130;
+export const readSentenceMs = (one: string): number => 800 + readLen(plain(one)) * 130;
 /** 声が無い時の、文ごとの始まり（0〜1）。読む時間の割合で分ける */
 export function readStarts(text: string): number[] {
   const ms = subSentences(text).map(readSentenceMs);

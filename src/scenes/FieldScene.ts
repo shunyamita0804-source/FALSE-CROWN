@@ -13,6 +13,7 @@ import Phaser from 'phaser';
 import { G } from '../app/game';
 import { arrivalName } from '../app/arrival';
 import { splitSentences, unquote } from '../ui/lineSeq';
+import { readLen } from '../core/sentences';
 import { ellipseHoles, screenClip, type Hole } from './screenHoles';
 import { placeBubble, wrapBubble, type Avoid } from './bubbleFit';
 import { isMeetingRoom } from '../world/meeting';
@@ -182,7 +183,7 @@ function bubbleSentence(b: { text: string; from?: number; until: number }, now: 
   const chars = parts.reduce((n, x) => n + x.length, 0);
   let t = now - start;
   for (let i = 0; i < parts.length - 1; i++) {
-    const ms = total > 60_000 ? Math.max(2200, parts[i].length * 140) : (total * parts[i].length) / chars;
+    const ms = total > 60_000 ? Math.max(2200, readLen(parts[i]) * 140) : (total * parts[i].length) / chars;
     if (t < ms) return parts[i];
     t -= ms;
   }

@@ -32,7 +32,8 @@ import finPools from '../locales/ja/fin_lines.json';
 import arkcPools from '../locales/ja/arkc_lines.json';
 // 個室で 2 人で話す時の台詞（pt.*、2026-12-23）
 import pairPools from '../locales/ja/pair_lines.json';
-import { heroAlt } from './heroAlt';
+import { lineIf } from '../i18n/data';
+import { getLang } from '../i18n/i18n';
 import { displayName, heroGenderNow, heroNamesNow, twinOf } from '../data/characters';
 // 1 人 1 ファイルの人ごとの台詞（data/persona/<id>.json の lines。2026-12-18）
 import { isPersonaClose, PERSONA } from './persona';
@@ -154,6 +155,7 @@ let castNames: { id: string; re: RegExp; bare: RegExp }[] | null = null;
  * 名前を差し込む前（{short:…}・{player}）でも、差し込んだ後でも効く
  */
 export function fixCalls(npc: string, text: string): string {
+  if (getLang() !== 'ja') return text;
   let s = twinCall(npc, text);
   const always = ALWAYS_HONOR.has(npc);
   if (!HONOR[npc] || (!always && !/(さん|さーん|ちゃ|く)/.test(s))) return s;
@@ -176,7 +178,7 @@ export function fixCalls(npc: string, text: string): string {
 }
 /** {nameS} の中身：話す人と相手の名前から（相手が主人公の「あなた」の時は何も付けない） */
 export const callS = (npc: string, name: string, me = 'あなた'): string => {
-  if (name === me || BARE_CALLERS.has(npc)) return name;
+  if (getLang() !== 'ja' || name === me || BARE_CALLERS.has(npc)) return name;
   const id = heroNamesNow().includes(name) ? 'hero' : CAST_IDS.find((x) => displayName(x, 'ja').short === name);
   return id && honorOf(npc, id) === '' ? name : fixCalls(npc, `${name}さん`);
 };
@@ -186,7 +188,7 @@ export const callS = (npc: string, name: string, me = 'あなた'): string => {
  * （主人公の名前は短い漢字のこともあり、差し込んだ後では普通の言葉と見分けられないので、ここで付ける）
  */
 export function fillPerson(npc: string, text: string, key: string, value: string): string {
-  if (!ALWAYS_HONOR.has(npc) || !heroNamesNow().includes(value)) return text.split(`{${key}}`).join(value);
+  if (getLang() !== 'ja' || !ALWAYS_HONOR.has(npc) || !heroNamesNow().includes(value)) return text.split(`{${key}}`).join(value);
   return text.replace(new RegExp(`\\{${reEsc(key)}\\}(?!さん|ちゃん|くん|\\{chan\\})`, 'g'), () => callS(npc, value)).split(`{${key}}`).join(value);
 }
 
@@ -241,13 +243,15 @@ export function personaLine(key: string, npc: string, vars: Vars, me = 'あな�
     if (memo.size > 4000) memo.clear();
     memo.set(seed, s);
   }
-  // 主人公の性別で言い方を変える台詞（npc/heroAlt.ts）
-  s = heroAlt(s);
+  // 主人公の性別で言い方を変える台詞（npc/heroAlt.ts）と、今の言語の訳。訳がまだ無ければ null（共通の文へ）
+  const shown = lineIf(s);
+  if (shown === undefined) return null;
+  s = shown;
   const name = vars.name;
   const all: Vars = { ...vars, nameS: name === undefined ? '' : callS(npc, String(name), me) };
   for (const [k, v] of Object.entries(all)) if (!k.startsWith('_')) s = fillPerson(npc, s, k, String(v));
   // {with}・{x} などに主人公の「あなた」が入った時は、「さん」を付けない
-  return fixCalls(npc, s.split(`${me}さん`).join(me));
+  return getLang() === 'ja' ? fixCalls(npc, s.split(`${me}さん`).join(me)) : s;
 }
 
 /** 点検用：人ごとの束の一覧 */

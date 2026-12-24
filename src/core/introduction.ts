@@ -129,7 +129,8 @@ export function introLine(s: GameState, id: CharId, voiceOf: (id: string) => { u
   // 声が無い時（改名して古い声を止めた時も）は表の文に、いまの表示名を差し込む
   // 英語などでは、声（日本語）の字幕を訳文にする
   const ja = v?.text ?? fillNames(t.entries[id]?.text ?? `{name:${id}}です。よろしくお願いします。`);
-  const text = getLang() === 'ja' ? arabicAges(ja) : fillNames(dataText('intro', id, ja));
+  // 日本語以外：声の字幕（voice.json）は名前を直に書いてあるので、名前を差し込む形の元の文（introductions.json）から訳を引く
+  const text = getLang() === 'ja' ? arabicAges(ja) : fillNames(dataText('intro', id, t.entries[id]?.text ?? ja));
   return { id, name: def.name, kana: def.kana, age: def.age, job: dataText('intro', `job.${id}`, def.job), text, voice: v ? { url: v.url, gain: v.gain } : null };
 }
 
