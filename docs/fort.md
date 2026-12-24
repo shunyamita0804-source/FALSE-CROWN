@@ -68,7 +68,7 @@ Blender のスクリプトと書き出しの手順は、共有フォルダ `day1
 - `npx vitest run tests/fort.test.ts`
 - `npm run build` の後 `IPHONE=1 sh scripts/with-preview.sh node scripts/check-fort.cjs <写真の保存先>`（指の操作だけで最終結果まで。`IPHONE=1` を外すと 844×390）
 
-- NPC の決め方の直し（2026-12-25 v0.255.9）：素直な人は引き受けた頼みを守る。前と後の数字は docs/npc_smart_1225.md。
+- NPC の決め方の直し（2026-12-25 v0.256.0）：素直な人は引き受けた頼みを守る。前と後の数字は docs/npc_smart_1225.md。
 
 ## 初めての人向けの見せ方（2026-12-25）
 - 押せない「聞く・頼む」や人の札は、押すと理由が出る（`whyNot`）。移せる馬車には「移せる」の印
