@@ -5,6 +5,7 @@
  *   近くに相手がいなければ、手の空いている人が歩いて行って「隣、いい？」から話しかける。
  * - 交渉も情報も動かない、ただの世間話（取引や噂の会話は brain.ts の interact）。1 日 1 回だけ、2 人の好意が少し上がる。
  * - 大きな出来事・会話の間、水回り・個室・受付・ゲームホール、奈落マッチの速報を見ている間は出さない。
+ * - 試合の感想・勝った人への一言・速報を見ながらの話など、本当に起きた事の話題は core/matchTalk.ts（2026-12-24 本人）。ふだんの話題より先に出やすい。
  * - 台詞は data/smalltalk.json（人ごと）。台詞の無い人はしない。本編の乱数は使わない（Rng.derive）。
  */
 import DATA from '../data/smalltalk.json';
@@ -13,6 +14,7 @@ import { lineText } from '../i18n/data';
 import { CLOCK, clockMinutes } from '../core/clock';
 import { lifeOf } from '../core/life';
 import { prisonAhead } from '../core/approachChat';
+import { pairImpressions, pairLine, watchPairOpen } from '../core/matchTalk';
 import { Rng } from '../core/rng';
 import { adjustRel, rel } from '../core/state';
 import type { Actor, GameState } from '../core/types';
@@ -90,11 +92,22 @@ const sour = (s: GameState, a: CharId, b: CharId): boolean => rel(s, a, b).hosti
 /** 打ち解けた返事をするか */
 export const smallWarm = (s: GameState, b: CharId, a: CharId): boolean => { const r = rel(s, b, a); return r.like + r.trust - r.wary / 2 >= 40; };
 
+/** 話題の印。「ここを出たら」「休みの日は」と、試合の話の聞く側の文は、大会で 1 人 1 回 */
+const usedKey = (tp: string, who: CharId): string => `${tp === 'out' || tp === 'holiday' ? 'once:' : ''}${tp}:${who}`;
+/** 試合・いまの話題を、ふだんの話題より選ぶ割合（仮の決め） */
+const MATCH_FIRST = 0.7;
+
+/** 試合の感想・いま起きている事の話題。聞く人は同じ文を大会で 1 回、答える人は同じ話題に 1 日 1 回 */
+export function matchTopics(s: GameState, a: Actor, b: Actor): { key: string; x?: CharId }[] {
+  const used = memOf(s).used;
+  return pairImpressions(s, a.id, b.id).filter((c) => !used.includes(`once:im:${c.key}:${a.id}`) && !used.includes(`im:${c.key}:${b.id}`));
+}
+
 /** いま 2 人が話せる話題（walked＝歩いて来て話しかけた時は、まず「隣、いい？」） */
 export function smallTopics(s: GameState, a: Actor, b: Actor, walked = false): SmallTopic[] {
   const used = memOf(s).used;
   const m = clockMinutes(s);
-  const fresh = (tp: SmallTopic) => !used.includes(tp === 'out' || tp === 'holiday' ? `once:${tp}:${b.id}` : `${tp}:${b.id}`);
+  const fresh = (tp: SmallTopic) => !used.includes(usedKey(tp, b.id));
   if (walked && fresh('seat')) return ['seat'];
   const out: SmallTopic[] = [];
   if (eatingNow(s, b)) out.push('meal');
@@ -112,18 +125,32 @@ export function smallTopics(s: GameState, a: Actor, b: Actor, walked = false): S
 export function smallTalk(s: GameState, a: Actor, b: Actor, walked = false): boolean {
   if (!LINES[a.id] || !LINES[b.id]) return false;
   const topics = smallTopics(s, a, b, walked);
-  if (!topics.length) return false;
-  const tp = topics.length > 1 ? Rng.derive(s.seed, `small:tp:${s.simTime}:${a.id}:${b.id}`).pick(topics) : topics[0];
+  // 歩いて来た時の「隣、いい？」の後の話は、次の立ち話で
+  const played = topics[0] === 'seat' ? [] : matchTopics(s, a, b);
+  if (!topics.length && !played.length) return false;
   const mem = memOf(s);
-  mem.used.push(tp === 'out' || tp === 'holiday' ? `once:${tp}:${b.id}` : `${tp}:${b.id}`);
+  const rng = Rng.derive(s.seed, `small:tp:${s.simTime}:${a.id}:${b.id}`);
+  const warm = smallWarm(s, b.id, a.id) ? 1 : 2;
+  let ask: string, reply: string;
+  if (played.length && (!topics.length || rng.chance(MATCH_FIRST))) {
+    const c = rng.pick(played);
+    mem.used.push(`once:im:${c.key}:${a.id}`, `im:${c.key}:${b.id}`);
+    ask = pairLine(s, a.id, c.key, 0, c.x);
+    reply = pairLine(s, b.id, c.key, warm, c.x);
+  } else {
+    const tp = topics.length > 1 ? rng.pick(topics) : topics[0];
+    mem.used.push(usedKey(tp, b.id));
+    ask = fillNames(lineText(LINES[a.id][tp][0]));
+    reply = fillNames(lineText(LINES[b.id][tp][warm]));
+  }
   const end = s.simTime + REPLY_AFTER + SAY_MS;
   for (const x of [a, b]) {
     // 食べている印は、話し終えたら戻す
     if (eatingNow(s, x)) mem.plate[x.id] = x.bubble!.until;
     else { x.busyUntil = Math.max(x.busyUntil ?? 0, end); x.path = []; x.route = []; }
   }
-  a.bubble = { text: fillNames(lineText(LINES[a.id][tp][0])), until: s.simTime + REPLY_AFTER };
-  b.bubble = { text: fillNames(lineText(LINES[b.id][tp][smallWarm(s, b.id, a.id) ? 1 : 2])), from: s.simTime + REPLY_AFTER, until: end };
+  a.bubble = { text: ask, until: s.simTime + REPLY_AFTER };
+  b.bubble = { text: reply, from: s.simTime + REPLY_AFTER, until: end };
   face(a, b);
   face(b, a);
   const key = `small_${s.day}_${[a.id, b.id].sort().join('_')}`;
@@ -132,6 +159,19 @@ export function smallTalk(s: GameState, a: Actor, b: Actor, walked = false): boo
     adjustRel(s, a.id, b.id, { like: 1 });
     adjustRel(s, b.id, a.id, { like: 1 });
   }
+  return true;
+}
+
+/** 速報を並んで見ている隣の人と、一言ずつ（席も向きも変えない）。話したら true */
+export function watchTogether(s: GameState, a: Actor): boolean {
+  const used = memOf(s).used;
+  if (used.includes(`once:im:watch:${a.id}`)) return false;
+  const quiet = (x: Actor) => !(x.bubble && x.bubble.until > s.simTime) && !engaged(x.id, s);
+  const b = actorsIn(s, a.pos.room).find((x) => x.id !== 'hero' && x.id !== a.id && x.goal?.note === 'watching' && !x.path.length && !x.step && distance(a, x) <= SMALL.near && quiet(x) && !sour(s, a.id, x.id) && !used.includes(`im:watch:${x.id}`) && watchPairOpen(s, a.id, x.id));
+  if (!b) return false;
+  used.push(`once:im:watch:${a.id}`, `im:watch:${b.id}`);
+  a.bubble = { text: pairLine(s, a.id, 'watch', 0), until: s.simTime + REPLY_AFTER };
+  b.bubble = { text: pairLine(s, b.id, 'watch', smallWarm(s, b.id, a.id) ? 1 : 2), from: s.simTime + REPLY_AFTER, until: s.simTime + REPLY_AFTER + SAY_MS };
   return true;
 }
 
@@ -165,7 +205,7 @@ export function tickSmalltalk(s: GameState, heroBusy: boolean): void {
   for (const b of here) for (const a of room) {
     if (a.id === b.id || a.id === 'hero' || sour(s, a.id, b.id)) continue;
     const d = distance(a, b);
-    if (d <= SMALL.near && idle(s, a)) { if (smallTopics(s, a, b).length) near.push([a, b]); }
+    if (d <= SMALL.near && idle(s, a)) { if (smallTopics(s, a, b).length || matchTopics(s, a, b).length) near.push([a, b]); }
     else if (d <= SMALL.walk && canWalk(s, a) && smallTopics(s, a, b, true).length) far.push([a, b]);
   }
   // 近くどうしの話を多めに、ときどき歩いて行く

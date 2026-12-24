@@ -15,7 +15,7 @@ import type { GameState } from '../core/types';
 import { goHallSpot, HALL_ROOM, hallKind, hallSpots, type HallSpot } from '../world/hallspots';
 import { releaseSeat } from '../world/seats';
 import { collisionOf, dirTo, moveActor, occupiedSet, setPathTo } from '../world/sim';
-import { chatLines, fakeWhisper, REPLY_AFTER, SAY_MS, sayLines, whisper } from './chatter';
+import { chatLines, type ChatMemo, fakeWhisper, newChatMemo, REPLY_AFTER, SAY_MS, sayLines, whisper } from './chatter';
 
 interface Visit { from: NpcId; to: NpcId; kind: 'say' | 'whisper'; stage: 'walk' | 'talk' | 'back'; until: number; since: number }
 
@@ -53,7 +53,10 @@ export function hallMingle(s: GameState, opt: {
   speed: (id: NpcId) => number;
   /** 話しかけ・話しかけられてよいか（主人公と話している・競技の用事がある人は false） */
   free: (id: NpcId) => boolean;
+  /** もう出た話の覚え（会場が作り直されても続けて使う物を渡す。無ければこの場だけ） */
+  memo?: ChatMemo;
 }): Mingle {
+  const memo = opt.memo ?? newChatMemo();
   let spots = new Map<CharId, HallSpot>();
   let spotKey = '';
   const visits: Visit[] = [];
@@ -171,7 +174,8 @@ export function hallMingle(s: GameState, opt: {
           if (v.kind === 'whisper') whisper(s, v.from, v.to, TALK_MS);
           else {
             const r = rng();
-            sayLines(s, v.from, v.to, chatLines(s, v.from, v.to, r, opt.teamOf ? { a: opt.teamOf(v.from), b: opt.teamOf(v.to), start: opt.start?.() } : undefined));
+            const ms = sayLines(s, v.from, v.to, chatLines(s, v.from, v.to, r, opt.teamOf ? { a: opt.teamOf(v.from), b: opt.teamOf(v.to), start: opt.start?.() } : undefined, memo));
+            v.until = Math.max(v.until, s.simTime + ms + 400);
           }
           return;
         }

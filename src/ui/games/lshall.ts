@@ -19,6 +19,7 @@ import { rngOf, shortName } from '../../core/state';
 import type { MatchSlot } from '../../core/types';
 import type { CharId, NpcId } from '../../data/characters';
 import { requestRender } from '../../display/renderGate';
+import { bubbleMs } from '../../core/sentences';
 import { t } from '../../i18n/i18n';
 import { Input } from '../../input/InputState';
 import { ccGroup } from '../../matches/cc';
@@ -484,13 +485,14 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const inSide = () => rooms.active() || info.active();
 
   // ---- 台詞 ----
-  const say = (id: CharId, text: string, ms = 3200): void => {
+  const say = (id: CharId, text: string, least = 3200): void => {
     if (id === 'hero' || !text) return;
+    const ms = bubbleMs(text, least);
     // 寝室で最後のつぶやきを聞いている間に始まった次のステージの一言は、共用部屋に戻ってから
     if (nightWait) { void nightWait.then(() => window.setTimeout(() => !dead && say(id, text, ms), 900)); return; }
     if (bed.active() && s.phase !== 'sleep') { window.setTimeout(() => !dead && say(id, text, ms), 300); return; } // 朝へ切り替わった直後（まだ間に入る前）
     // 寝室の中は寝室の絵の吹き出しに（横になっている人は顔の上）
-    if (bed.active()) { bed.speak(id, text, ms); return; }
+    if (bed.active()) { bed.speak(id, text, least); return; } // 寝室は全文を一度に出すので延ばさない
     // 同じ文を2人が同時に言わない（口調の型が同じ人どうし）。後の人は黙る
     for (const [o, l] of lines) if (o !== id && l.text === text && l.until > game.simTime) return;
     lines.set(id, { text, until: game.simTime + ms });
@@ -740,10 +742,10 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (opened?.n) return tl('last.self', id);
     if (gave) return tl('last.thanks', id, { name: gave.from === 'hero' ? t('cin.me') === '私' ? 'あなた' : name(gave.from) : name(gave.from) });
     if (withheld) return tl('last.grudge', id, { name: withheld.from === 'hero' ? 'あなた' : name(withheld.from) });
-    // 原案500（失格本人の反応）：まだ仲間が残っていれば託す一言、ほかは悔しさか、何がいけなかったのか
+    // 原案500（失格本人の反応）：仲間が 2 人とも残っていれば託す一言（「残った 2 人」と言うので 1 人の時は出さない）、ほかは悔しさか、何がいけなかったのか
     const team = s.teams[s.p[id].team];
     const left = team ? lsAlive(s, team).filter((x) => x !== id) : [];
-    return tl(lsKey('last.plain', left.length > 0 && hashOf(id, 14) % 2 === 0 && 'team', hashOf(id, 15) % 2 === 0 ? 'why' : 'regret'), id);
+    return tl(lsKey('last.plain', left.length > 1 && hashOf(id, 14) % 2 === 0 && 'team', hashOf(id, 15) % 2 === 0 ? 'why' : 'regret'), id);
   }
 
   // ---- 卓の窓 ----
