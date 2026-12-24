@@ -9,7 +9,8 @@ import { Rng } from '../core/rng';
 import { clockMinutes } from '../core/clock';
 import type { GameState } from '../core/types';
 import { dataText } from '../i18n/data';
-import { t } from '../i18n/i18n';
+import { getLang, t } from '../i18n/i18n';
+import { fixCalls } from './lineCtx';
 
 export type DialogueEvent =
   | 'greeting' | 'alliance_offer' | 'accept' | 'reject_price' | 'reject_principle' | 'counter' | 'info_offer' | 'trust_high' | 'trust_low'
@@ -529,7 +530,8 @@ export function say(state: GameState | null, id: NpcId, key: LineKey, vars: { na
     while (hist.length > Math.min(3, pool.length - 1)) hist.shift();
   }
   const text = dataText('dialogue', pick.tk ?? pick.id, pick.text);
-  return text.replace('{name}', esc(vars.name ?? t('name.you'))).replace('{x}', esc(vars.x ?? ''));
+  const out = text.replace('{name}', esc(vars.name ?? t('name.you'))).replace('{x}', esc(vars.x ?? ''));
+  return getLang() === 'ja' ? fixCalls(id, out) : out;
 }
 
 /** DAY1 のクラウン・マッチ前に言える台詞か。参加者はまだ生活棟・遊戯室・談話室・書斎を見ておらず、館で一晩も過ごしていない */

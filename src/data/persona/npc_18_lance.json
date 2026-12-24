@@ -187,7 +187,7 @@
   "errand.mediate": "……そっか。しつこかったかな。気をつけるわ",
   "errand.meet": "{speaker}がそんなこと言ってたの？ へへ、ちょっと照れる。……よろしくね",
   "errand.helped": "……サンキュ。正直、ちょっと参ってたんだ。明日、よろしくね",
-  "errand.defendHeard": "{player}、俺のことかばってくれたんだって？ ……サンキュ",
+  "errand.defendHeard": "{player}{chan}、俺のことかばってくれたんだって？ ……サンキュ",
   "errand.repayOk": "昨日のメダル、返すね。マジで助かった",
   "errand.repayNo": "ごめん、昨日のメダル……もうちょい待って",
   "errand.loveYes": "{speaker}？ ……まあ、悪くないなって思ってるよ。……今の、本人には内緒ね",

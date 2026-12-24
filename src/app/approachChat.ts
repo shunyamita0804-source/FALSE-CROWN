@@ -10,6 +10,7 @@ import { CHAT_DATA, fillChat, noteTalkClosed, pickTopic, reactOf, replyLabel, ty
 import { addFriend } from '../core/friendship';
 import { adjustRel, shortName, allied } from '../core/state';
 import { observeAttitude } from '../npc/social';
+import { fixCalls } from '../npc/lineCtx';
 import { closeLine } from '../npc/closegreet';
 import { say } from '../npc/lines';
 import { voiceClip } from '../audio/voice';
@@ -55,7 +56,7 @@ export async function playChatTopic(npc: NpcId, called: boolean, pick?: ChatPick
   if (G.state !== s) return true;
   const rs = p.topic.replies;
   if (rs.length) {
-    const r = await choose<Reply>(shortName(s, npc), fillChat(p.topic.lines[p.topic.lines.length - 1][0], p.vars), rs.map((x, i) => ({ label: fillChat(replyLabel(x), p.vars), value: x, kind: i === 0 ? 'primary' as const : 'secondary' as const })), { cancel: rs[rs.length - 1] });
+    const r = await choose<Reply>(shortName(s, npc), fixCalls(npc, fillChat(p.topic.lines[p.topic.lines.length - 1][0], p.vars)), rs.map((x, i) => ({ label: fillChat(replyLabel(x), p.vars), value: x, kind: i === 0 ? 'primary' as const : 'secondary' as const })), { cancel: rs[rs.length - 1] });
     applyReply(s, p, r);
     const react = reactOf(s, r);
     if (react.length) await G.ui.playStory(toLines(npc, react, p.vars));

@@ -18,6 +18,7 @@ import { partnersOf } from './dating';
 import { MARRIED, loverOf } from './lover';
 import { romanceOf } from './romance';
 import { hashString } from './rng';
+import { honorOf } from '../npc/lineCtx';
 import { attitudeOf, addHeat } from './tvshow';
 export type { GoukonMoment } from './tvshow';
 import type { GameState } from './types';
@@ -87,12 +88,10 @@ export function callName(s: GameState, speaker: CharId, target: CharId): string 
   const base = target === 'hero' ? shortName(s, 'hero') : `{short:${target}}`;
   const g = genderOf(s, target);
   switch (speaker) {
-    // ランスは競技中の短い一言だけ呼び捨て。生活の場面と合コンは、もとからちゃん・くん
-    case 'npc_18_lance': return base + (g === 'f' ? 'ちゃん' : 'くん');
-    case 'npc_19_celine': return base + (g === 'm' ? 'くん' : '');
-    case 'npc_26_monica': return base + (g === 'm' ? 'くん' : 'ちゃん');
-    case 'npc_20_marlene': return base + (ageOf(s, target) < 36 ? (g === 'f' ? 'ちゃん' : 'くん') : 'さん');
-    case 'npc_03_kurose': case 'npc_05_shiraishi': case 'npc_09_asahina': case 'npc_02_kanzaki': case 'npc_24_watt': case 'npc_02_julius': return base + 'さん';
+    // 相手で「ちゃん」「くん」「さん」を使い分ける人の表は npc/lineCtx.ts に 1 つだけ置く
+    case 'npc_07_tachibana': case 'npc_17_allen': case 'npc_18_lance': case 'npc_19_celine': case 'npc_20_marlene': case 'npc_26_monica':
+    case 'npc_03_kurose': case 'npc_09_asahina': case 'npc_24_watt': return base + honorOf(speaker, target, g)!;
+    case 'npc_05_shiraishi': case 'npc_02_kanzaki': case 'npc_02_julius': return base + 'さん';
     // 双子どうしは「お姉様」と呼び捨て、ほかの人には「さん」
     case 'npc_21_noir': return target === 'npc_22_niveal' ? base : base + 'さん';
     case 'npc_22_niveal': return target === 'npc_21_noir' ? 'お姉様' : base + 'さん';

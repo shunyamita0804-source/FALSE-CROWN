@@ -93,8 +93,8 @@
   "me.emptyLine": "……そこ、{gone}さんが座ってた所。……カップ、一つ多いわね",
   "gift.down": "……もう。今日そういうことされたら、泣いちゃうじゃない",
   "gift.again": "また{item}？ 嬉しい！ ……でも、たまには違うのもいいわよ？",
-  "tr.askHelper": "{owner}が？ ふふっ、私知ってるかも",
-  "tr.askThanks": "{helper}が教えてくれたの？ じゃあ、後でお礼言わなきゃ",
+  "tr.askHelper": "{owner}さんが？ ふふっ、私知ってるかも",
+  "tr.askThanks": "{helper}さんが教えてくれたの？ じゃあ、後でお礼言わなきゃ",
   "mt.thanks.0": "{match}、ありがとう！ あなたのおかげで、二人とも残れたのよ",
   "mt.thanks.1": "お礼を言いに来たの。今日はね、とっても助かっちゃった",
   "mt.call.0": "{match}のあの判断、すてきだったわ！ 私、見ててわくわくしちゃった",
@@ -108,7 +108,7 @@
    "組みましょ？ 一人で落ちるの、やだもの。"
   ],
   "calc_pact.yes": "やった！ 明日、よろしくね？",
-  "calc_pact.third": "{third}も？ いいわね、にぎやかになるわ。",
+  "calc_pact.third": "{third}さんも？ いいわね、にぎやかになるわ。",
   "calc_pact.wait": "えー……。じゃあ明日の朝ね？ 忘れないでよ？",
   "calc_join.open": [
    "一位なの？ すごーい！",
@@ -125,13 +125,13 @@
   "calc_warn.gather": "うん、人を集めましょ。私も{you}の味方。",
   "calc_warn.ignore": "ええっ、平気なの？ ……私なら泣いちゃう。",
   "rumor_reached.open": [
-   "ねえ。{teller}から聞いちゃった。",
+   "ねえ。{teller}さんから聞いちゃった。",
    "{you}、私の悪口言ってたんですって？"
   ],
   "rumor_reached.sorry": "……ちゃんと謝れるなら、いいわ。はい、おしまい。",
-  "rumor_reached.denyOk": "なーんだ。よかったぁ。{teller}の早とちりね。",
+  "rumor_reached.denyOk": "なーんだ。よかったぁ。{teller}さんの早とちりね。",
   "rumor_reached.denyNo": "嘘。……だって、今、早口になったもの。",
-  "rumor_reached.blame": "{teller}が悪いの？ ……ふうん。そうなんだ。",
+  "rumor_reached.blame": "{teller}さんが悪いの？ ……ふうん。そうなんだ。",
   "rumor_reached.defiant": "……ひどい。せめて、謝ってよ。",
   "spec_lowest.open": [
    "……ねえ、私、びりなの。",
@@ -282,10 +282,10 @@
    "よそのチームの{lane}のヒント、「{text}」なんだって"
   ],
   "cin.deb.out.shareClue": [
-   "分かったわよぅ。チーム{team}の{from}がね、ヒントは「{text}」だって"
+   "分かったわよぅ。チーム{team}の{from}さんがね、ヒントは「{text}」だって"
   ],
   "cin.deb.out.shareTip": [
-   "チーム{team}の{from}が、答えは「{text}」だって。……嘘かもしれないけど"
+   "チーム{team}の{from}さんが、答えは「{text}」だって。……嘘かもしれないけど"
   ],
   "cin.deb.out.rule": [
    "はーい。今度から全部言うわ"
@@ -649,7 +649,7 @@
    "きゃー、仲良しじゃない。"
   ],
   "ls.say.visit.doubt": [
-   "……{b}、その人、明日は違う人の隣かもよ？"
+   "……{b}さん、その人、明日は違う人の隣かもよ？"
   ],
   "ls.say.call.ask.ally": [
    "ねえ、こっそり組まない？"
@@ -667,13 +667,13 @@
    "{item}{n}つと{want}{wn}つ、取り替えっこしよ？"
   ],
   "ls.say.call.ask.ask.help": [
-   "お願い、{about}を助けてあげて？"
+   "お願い、{about}さんを助けてあげて？"
   ],
   "ls.say.call.ask.ask.hinder": [
-   "{about}には、何もあげないでね？"
+   "{about}さんには、何もあげないでね？"
   ],
   "ls.say.call.ask.ask.drop": [
-   "……ねえ、{about}を落としちゃわない？"
+   "……ねえ、{about}さんを落としちゃわない？"
   ],
   "ls.say.call.yes.ally": [
    "うん、組む！"
@@ -844,7 +844,7 @@
    "{nameS}、やだ、しっかりして……！"
   ],
   "ls.say.sickSeen.askCook": [
-   "……ねえ{cook}、作ってる時、何か入れた？"
+   "……ねえ{cook}さん、作ってる時、何か入れた？"
   ],
   "ls.say.sickSeen.calm": [
    "食べた後よね？ ……ちょっと寝かせてあげよ？"
@@ -1195,7 +1195,7 @@
    "「{gate}はね、もう約束しちゃったの。だから変えられないの」"
   ],
   "cg.board.alt.distrust": [
-   "「{about}はやだ。外してくれたら、いいわよ」"
+   "「{about}さんはやだ。外してくれたら、いいわよ」"
   ],
   "cg.board.alt.crowd": [
    "「{gate}、ぎゅうぎゅうじゃない。ここ変えたいな」"
