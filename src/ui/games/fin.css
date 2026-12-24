@@ -106,6 +106,12 @@
 .hb-marks { display: inline-flex; align-items: center; gap: 3px; } .hb-marks img { width: 28px; height: 28px; margin-left: 5px; } .hb-marks b { font-size: 25px; width: 17px; text-align: center; font-family: var(--serif); }
 /* 7 回までは 1 列で大きく */
 .hb-log .few { grid-auto-columns: 100%; } .hb-log .few .hb-row { gap: 20px; padding-left: 26px; } .hb-log .few .hb-ds { gap: 6px; } .hb-log .few .hb-ds b { width: 46px; height: 32px; line-height: 32px; font-size: 27px; } .hb-log .few .hb-marks img { width: 32px; height: 32px; margin-left: 10px; } .hb-log .few .hb-marks b { font-size: 28px; } .hb-log .few .hb-marks small { display: inline; }
+.hb-legend { display: flex; align-items: center; gap: 6px; font-size: 20px; line-height: 26px; height: 26px; white-space: nowrap; } .hb-legend img { width: 24px; height: 24px; } .hb-legend .h { color: #ffd36a; margin-right: 14px; } .hb-legend .b { color: #9fd0ff; }
+.hb-legend.in + .hb-rows { grid-template-rows: repeat(7, 32px); } .hb-legend.in + .hb-rows .hb-row { height: 31px; } .hb-legend.in + .hb-rows .hb-ds b { height: 29px; line-height: 29px; } .hb-legend.in + .hb-rows .hb-marks img { width: 28px; height: 28px; }
+.hb-word { text-align: center; } .hb-legend.big { justify-content: center; font-family: var(--sans, sans-serif); font-size: 26px; line-height: 38px; height: 38px; } .hb-legend.big img { width: 32px; height: 32px; }
+.hb-foelog .hb-ds b.h, .hb-d.is-h { background: linear-gradient(#ffe08a, #e2a532); color: #2a1800; } .hb-foelog .hb-ds b.b, .hb-d.is-b { background: linear-gradient(#a9d4ff, #5b93d6); color: #06152e; } .hb-foelog .hb-ds b.o { background: #6d6858; color: #d9d2bd; }
+.hb-d.is-h, .hb-d.is-b { padding: 4px 14px; border-radius: 8px; text-shadow: none; } .hb-tag { position: absolute; top: 96%; transform: translate(-50%, 0); padding: 0 8px; border-radius: 6px; font-style: normal; font-size: 22px; line-height: 30px; white-space: nowrap; } .hb-tag.h { background: #e2a532; color: #2a1800; } .hb-tag.b { background: #5b93d6; color: #06152e; }
+.hb-sets small { align-self: center; margin-left: 4px; font-size: 21px; line-height: 24px; color: #d9ccaa; white-space: nowrap; }
 .hb-marks small { display: none; font-size: 22px; color: #d9ccaa; margin-right: 8px; }
 .hb-log h4 small { margin-left: 14px; font-weight: 400; font-size: 21px; color: #b9ac8c; }
 .hb-row.copy { cursor: pointer; } .hb-row.copy:active { background: rgba(255, 233, 180, .18); }

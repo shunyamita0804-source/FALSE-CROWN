@@ -25,7 +25,11 @@ const slots = (w: number, x: number, y: number) => {
   return { el: h('div', { class: 'hb-board', style: `${at(x, y, w)}--fs:${w * 0.105}px` }, img('hb_board'), ...e), e };
 };
 const marks = (r: { h: number; b: number }) => h('span', { class: 'hb-marks' }, img(r.h ? 'hb_hit' : 'hb_hit_off'), h('b', null, String(r.h)), h('small', null, t('fin.hb.hit')), img(r.b ? 'hb_blow' : 'hb_blow_off'), h('b', null, String(r.b)), h('small', null, t('fin.hb.blow')));
-const row = (n: number, d: number[], r: { h: number; b: number }) => h('div', { class: `hb-row${r.h === HB_DIGITS ? ' full' : ''}` }, h('i', null, String(n)), h('span', { class: 'hb-ds' }, d.map((x) => h('b', null, String(x)))), marks(r));
+/** 数字ごとの当たり方：h＝数字も場所も合う、b＝数字は入っているが場所が違う。答えの手がかりになるので、自分の番号（自分には答えが見えている）への予想だけに使う */
+const kindOf = (d: number[], secret: number[] | null | undefined, i: number) => (!secret ? '' : secret[i] === d[i] ? 'h' : secret.includes(d[i]) ? 'b' : 'o');
+const row = (n: number, d: number[], r: { h: number; b: number }, secret?: number[] | null) => h('div', { class: `hb-row${r.h === HB_DIGITS ? ' full' : ''}` }, h('i', null, String(n)), h('span', { class: 'hb-ds' }, d.map((x, i) => h('b', { class: kindOf(d, secret, i) }, String(x)))), marks(r));
+/** 印の意味。金のかんぬき＝ヒット、青い歯車＝ブロー */
+const legend = (cls: string) => h('div', { class: `hb-legend ${cls}` }, img('hb_hit'), h('span', { class: 'h' }, t('fin.hb.isHit')), img('hb_blow'), h('span', { class: 'b' }, t('fin.hb.isBlow')));
 
 export function hbPart(host: Host): Part<HbView> {
   const G = GATE.map(([x, y]) => gate(x, y, SIZE)) as [Gate, Gate];
@@ -93,15 +97,15 @@ export function hbPart(host: Host): Part<HbView> {
   }
   function logs(rows: HbRow[]): void {
     clear(log); clear(foeLog);
-    log.append(h('h4', null, t('fin.hb.mylog', { name: host.name(1) }), h('small', null, t('fin.hb.copy'))), h('div', { class: `hb-rows${rows.length < 8 ? ' few' : ''}` }, rows.map((x, i) => { const e = row(i + 1, x.g[0], x.r[0]); e.classList.add('copy'); e.addEventListener('click', () => copy(x.g[0])); return e; }).slice(-14)));
-    foeLog.append(h('h4', null, t('fin.hb.foelog', { name: host.name(1) })), h('div', { class: 'hb-rows' }, rows.map((x, i) => row(i + 1, x.g[1], x.r[1])).slice(-5)));
+    log.append(h('h4', null, t('fin.hb.mylog', { name: host.name(1) }), h('small', null, t('fin.hb.copy'))), legend('in'), h('div', { class: `hb-rows${rows.length < 8 ? ' few' : ''}` }, rows.map((x, i) => { const e = row(i + 1, x.g[0], x.r[0]); e.classList.add('copy'); e.addEventListener('click', () => copy(x.g[0])); return e; }).slice(-14)));
+    foeLog.append(h('h4', null, t('fin.hb.foelog', { name: host.name(1) })), h('div', { class: 'hb-rows' }, rows.map((x, i) => row(i + 1, x.g[1], x.r[1], v.secret ?? v.open?.[0])).slice(-5)));
     log.classList.toggle('empty', !rows.length); foeLog.classList.toggle('empty', !rows.length);
   }
   function static_(): void {
     const own = v.secret ?? v.open?.[0];
     mine.e.forEach((e, i) => { e.textContent = own?.[i] === undefined ? '' : String(own[i]); });
     if (v.phase !== 'setend' && v.phase !== 'over') theirs.e.forEach((e) => { e.textContent = v.phase === 'set' && !v.sent[1] ? '' : '？'; });
-    setMarks.forEach((m, p) => { clear(m); m.append(...Array.from({ length: HB_SETS }, (_, k) => h('i', { class: k < v.sets[p as Side] ? 'on' : '' }))); });
+    setMarks.forEach((m, p) => { clear(m); m.append(...Array.from({ length: HB_SETS }, (_, k) => h('i', { class: k < v.sets[p as Side] ? 'on' : '' })), h('small', null, t('fin.hb.need', { n: HB_SETS }))); });
     const who = host.name(1);
     mood.textContent = v.phase === 'set' ? t(v.sent[1] ? 'fin.hb.foeSet' : 'fin.hb.foeSetting', { name: who }) : v.phase === 'guess' ? t(v.sent[1] ? 'fin.hb.foeSent' : 'fin.hb.foeThink', { name: who }) : '';
     mood.classList.toggle('done', v.sent[1] && (v.phase === 'set' || v.phase === 'guess'));
@@ -150,9 +154,13 @@ export function hbPart(host: Host): Part<HbView> {
       for (const x of gears) { q.se('finGear'); await q.play(x, [{ opacity: 0, transform: 'scale(.4) rotate(-160deg)' }, { opacity: 1, transform: 'scale(1) rotate(0deg)' }], 260 * z); }
       if (!res.h && !res.b) q.se('locked');
       word.textContent = res.h || res.b ? t('fin.hb.result', { h: res.h, b: res.b }) : t('fin.hb.none');
+      // 1回目だけ、ヒットとブローの意味をその場で添える。自分の番号への予想は、どの数字がどちらかも枠の色で見せる
+      if (i === 0 && (res.h || res.b)) word.append(legend('big'));
+      const own = v.secret ?? v.open?.[0];
+      if (p === 1) b.e.forEach((x, k) => { const c = kindOf(r.g[1], own, k); if (c !== 'h' && c !== 'b') return; x.classList.add(`is-${c}`); b.el.append(h('em', { class: `hb-tag ${c}`, style: `left:${x.style.left}` }, t(c === 'h' ? 'fin.hb.hit' : 'fin.hb.blow'))); });
       await q.play(word, [{ opacity: 0, transform: 'translate(-50%,-50%) scale(1.6)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }], 240);
       if (p === 0 && res.h === 3) { setPic(npc, host.who(1), 'wary'); host.say(1, 'hb.close'); } else if (p === 1 && res.h === 3) { setPic(npc, host.who(1), 'smirk'); host.say(1, 'hb.almost'); }
-      await q.wait(z < 1 ? 750 : 1050);
+      await q.wait(z < 1 ? 750 : i === 0 && (res.h || res.b) ? 2400 : 1050);
     }
   }
   async function reveal(q: Seq): Promise<void> {
