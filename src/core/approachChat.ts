@@ -17,6 +17,7 @@ import { NPC_BY_ID, fillNames, twinOf, type CharId, type NpcId } from '../data/c
 import { CLOCK, clockMinutes } from './clock';
 import { FRIEND, friendOf, isTrueAlly } from './friendship';
 import { hallWaiting } from './hallwait';
+import { sleptLiving } from './lastNight';
 import { lifeOf } from './life';
 import { lastMain, recapImpression } from './matchTalk';
 import { Rng } from './rng';
@@ -234,7 +235,7 @@ export interface Topic {
    * like＝like/wary（話題の相手への気持ち）、late＝true で DAY4 以降・false で DAY3 まで、minDay＝この日から、
    * house＝館の棟をもう見た後、meal＝今の棟でもう食事をした後、pm＝今日の奈落マッチがまだ（書き方は tools/approach_talk/build.py）
    */
-  when?: { time?: string; wing?: string; res?: string; hero?: string; like?: string; late?: boolean; minDay?: number; with?: string; house?: boolean; meal?: boolean; pm?: boolean };
+  when?: { time?: string; wing?: string; res?: string; hero?: string; like?: string; late?: boolean; minDay?: number; with?: string; house?: boolean; meal?: boolean; pm?: boolean; /** 前の夜、話す人も主人公も生活棟にいた時だけ */ slept?: boolean };
   lines: LineT[]; replies: Reply[];
 }
 interface NpcData { topics: Topic[]; flavor?: Record<string, LineT> }
@@ -339,6 +340,7 @@ export function pickTopic(s: GameState, npc: NpcId, dry = false): ChatPick | nul
     if (w.wing && w.wing !== wing) return false;
     if (w.late !== undefined && w.late !== s.day >= 4) return false;
     if (w.minDay && s.day < w.minDay) return false;
+    if (w.slept && !(sleptLiving(s, npc) && sleptLiving(s, 'hero'))) return false;
     if (w.with && !s.actors[w.with as CharId]?.alive) return false;
     // 双子がそばにいる話は、2 人が同じ棟にいる間だけ
     if (w.with && twinOf(npc) === w.with && twinGap(s)) return false;

@@ -9974,6 +9974,10 @@
     "from": [
      "L"
     ],
+    "slept": [
+     "hero",
+     "npc_26_monica"
+    ],
     "minDay": 2,
     "w": 3.0,
     "lover": true,
@@ -11228,6 +11232,11 @@
      "npc_25_rex"
     ],
     "hero": "f",
+    "slept": [
+     "hero",
+     "npc_25_rex",
+     "X"
+    ],
     "minDay": 2,
     "w": 2.0,
     "noFlag": [

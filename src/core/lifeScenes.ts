@@ -24,6 +24,7 @@ import { aliveNpcs } from './state';
 import { learnTaste, lifeFriend, lifeOf, tasteOf, type ItemId, type Taste } from './life';
 import type { GameState } from './types';
 import { RETIRED_ROOMS } from '../world/maps';
+import { sleptLiving } from './lastNight';
 import { formLoverAccepted, loverOf, npcPartnerOf, setNpcLovers, splitNpcLovers } from './lover';
 import { canDate, endDating, startDating } from './dating';
 
@@ -133,6 +134,8 @@ export interface PairScene {
   noFlag?: string[];
   /** 主人公に恋人がいない時だけ */
   heroFree?: boolean;
+  /** この人たちが前の夜、生活棟にいた時だけ（「昨日の夜、部屋に来た」など。core/lastNight.ts） */
+  slept?: CharId[];
   /** 言い出し役（a）の主人公への友好度がこれ以上の時だけ */
   minFriend?: number;
   /** a と b が付き合いの相手になれる時だけ（core/dating.ts の canDate：異性・色恋あり・既婚でない・ほかの人と付き合っていない） */
@@ -408,6 +411,7 @@ function flagsReady(s: GameState, sc: PairScene): boolean {
   }
   if (sc.noFlag?.some((f) => s.flags[f] !== undefined)) return false;
   if (sc.heroFree && loverOf(s)) return false;
+  if (sc.slept?.some((id) => !sleptLiving(s, id))) return false;
   if (sc.canDate && !canDate(s, sc.a!, sc.b!)) return false;
   return true;
 }

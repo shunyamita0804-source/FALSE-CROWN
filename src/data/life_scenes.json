@@ -10933,6 +10933,7 @@
   },
   {
    "id": "pair_dojima_helena",
+   "slept": ["npc_08_dojima", "npc_15_helena"],
    "a": "npc_08_dojima",
    "b": "npc_15_helena",
    "rooms": [

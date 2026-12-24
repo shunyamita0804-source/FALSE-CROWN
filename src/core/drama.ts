@@ -18,6 +18,7 @@ import { noteAfter, type AfterText, type AfterTone } from './afterline';
 import { CLOCK, clockMinutes } from './clock';
 import { addRespect, friendOf } from './friendship';
 import { lifeFriend } from './life';
+import { sleptLiving } from './lastNight';
 import { heroWing, pairTime, PREDICT_KINDS, scenesOf, troubledNpc, wingNpcs, type Wing } from './lifeScenes';
 import { mainOf } from './lineup';
 import { loverOf } from './lover';
@@ -76,6 +77,8 @@ export interface DramaScene {
     from?: string[]; minDay?: number; w?: number; prio?: number; noFlag?: string[]; needs?: string[]; hero?: 'm' | 'f'; maxv?: boolean;
     invite?: boolean; soft?: boolean; light?: boolean; notlover?: NpcId; lover?: boolean; predict?: boolean; times?: number; after?: boolean; free?: boolean;
     queue?: boolean; queueflag?: string; fallen?: boolean; wing?: Wing; talked?: string; heroFree?: boolean; rich?: number; fam?: string;
+    /** この役の人たち（hero も書ける）が前の夜、生活棟にいた時だけ（core/lastNight.ts） */
+    slept?: string[];
   };
   with?: Record<string, 'home' | 'here'>;
   crowd?: [string, number];
@@ -339,6 +342,7 @@ export function castScene(s: GameState, sc: DramaScene, given: Vars, rng: Rng): 
   if (new Set(on).size !== on.length) return null;
   for (const n of w.needs ?? []) { const id = whoIs(n, vars); if (!id || !here.has(id)) return null; }
   for (const [r, how] of Object.entries(sc.with ?? {})) if (how === 'home') { const id = whoIs(r, vars); if (!id || !isPrivateRoom(homeOf(s, id))) return null; }
+  for (const r of w.slept ?? []) { const id = r === 'hero' ? r : whoIs(r, vars); if (!id || !sleptLiving(s, id)) return null; }
   if (w.invite && !isPrivateRoom(homeOf(s, whoIs(w.from![0], vars)!))) return null;
   if (w.maxv && !(vars.V && (rexPool(s).includes(vars.V)))) return null;
   return vars;

@@ -358,6 +358,8 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     const beatQ: Beat[] = [];
     let beatGen = 0;
     let beatRun: Promise<void> | null = null;
+    /** 「会話を終える」を押した後（別れ際の一言〜まとめの間）。コマンドの並びは戻さない */
+    let leaving = false;
     /** 押すまで待つ（▼ の印）。声が続きの文に入った時は押さなくても進む（'voice'）。別の台詞に替わった・会話が閉じた時は false */
     const waitBeatTap = (gen: number) => new Promise<boolean | 'voice'>((res) => {
       const mark = h('span', { class: 'dlg-tapnext', 'aria-hidden': 'true' }, '▼');
@@ -387,11 +389,11 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       if (beatRun) return beatRun;
       if (!beatQ.length) return Promise.resolve();
       menu.classList.add('beat-wait');
+      const gen = beatGen;
       beatRun = (async () => {
         // 会話を開いた時の組み立て（呼びかけの文の差し込みなど）が済むまで待つ
         await Promise.resolve();
-        while (beatQ.length && !closed) {
-          const gen = beatGen;
+        while (beatQ.length && !closed && gen === beatGen) {
           const by = (text.textContent ?? '').trim() ? await waitBeatTap(gen) : 'voice';
           if (!by) break;
           if (closed || gen !== beatGen) break;
@@ -399,9 +401,12 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
           if (by === true) jumpVoiceTo(beatQ[0].text);
           showBeat(beatQ.shift()!);
         }
+        // 別の台詞に替わっていたら、並びと残りの文は新しい台詞のもの。ここで触ると、新しい台詞の 2 文目が消え、
+        // 別れ際の一言の下にコマンドの並びが戻っていた（2026-12-25 通し）
+        if (gen !== beatGen) return;
         beatQ.length = 0;
-        menu.classList.remove('beat-wait');
         beatRun = null;
+        if (!leaving) menu.classList.remove('beat-wait');
       })();
       return beatRun;
     };
@@ -410,6 +415,8 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       if (!beatQ.length && !beatRun) return;
       beatQ.length = 0;
       beatGen++;
+      beatRun = null;
+      if (!leaving) menu.classList.remove('beat-wait');
     };
     /** 1 つの文字列の中の改行ごとに、別の台詞に分ける */
     // 1 行に収まらない台詞は文の区切りで分け、押すたびに次の文へ（2026-12-19 本人「2行出てるの嫌です。全セリフ」）。
@@ -423,7 +430,8 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     /** 最初の一言のあとに続く一言：押してから次の台詞として出す。地の文（括弧）は薄く斜めに出す（2026-12-10 本人「誰が言ってるの？」） */
     const addBeat = (beats: Beat[]): Promise<void> => {
       for (const b of beats) if (b.text.trim()) beatQ.push(b);
-      return pumpBeats();
+      // 会話を終えると押した後は、途中だった話題の続き（相手からの質問など）を始めない
+      return pumpBeats().then(() => (leaving && !closed ? new Promise<void>(() => {}) : undefined));
     };
     /** その人の口から出る文の呼び方（さん・ちゃん・くん）をそろえる。お知らせの文（t の文）には使わない（npc/lineCtx.ts） */
     const own = (str: string): string => (getLang() === 'ja' ? fixCalls(npc, heroHonor(npc, str, sourceOf(str))) : str);
@@ -1598,7 +1606,6 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     // 会話を終えるのは、コマンドの並びではなく丸い ×（2026-12-03 本人「閉じるもわざわざコマンドにいれるから文字文字して見える」）。
     // 置き場所はコマンドの並びのすぐ右（同日「コマンドの近くに置かないとわかんないよ」。右上は上の帯と重なっていた）。
     // 読み上げ名は「会話を終える」「2人の会話を終える」のまま
-    let leaving = false;
     const leave = async () => {
       // 別れ際の一言の途中でもう一度押したら、まとめを出さずに閉じる
       if (leaving) { close(); return; }
