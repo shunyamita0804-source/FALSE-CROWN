@@ -789,6 +789,10 @@ describe('同じ夜の話・場所の食い違い（DAY4 の通し）', () => {
     expect(src).toMatch(/if \(cinChatEnd > s\.simTime[^\n]*return;\n  const c = dueCinChat/);
     expect(src).toMatch(/cinChatEnd = s\.simTime \+ 7600/);
   });
+  it('約束の乗り換えが見えるのは、会場に着いてから', () => {
+    const src = readFileSync('src/app/game.ts', 'utf8');
+    expect(src).toMatch(/await runGather\(g\);\n\s*if \(!prison\) switchPledges\(s\);/);
+  });
   it('もう奈落棟にいる人は「次で奈落棟かも」と言わない', () => {
     const s = newGame({ gender: 'm', name: '試験 太郎', seed: 4 });
     s.day = 7;
