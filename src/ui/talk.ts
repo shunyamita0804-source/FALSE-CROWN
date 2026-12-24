@@ -29,6 +29,7 @@ import { playReaction } from '../app/aftermath';
 import { playTalkEvent } from '../app/talkEvents';
 import { playApproachChat, playChatTopic } from '../app/approachChat';
 import { playSpontaneousShare } from '../app/pieceShare';
+import { aloneToday } from '../core/aftermath';
 import { hardToday } from '../core/ripple';
 import { playRipple } from '../app/ripple';
 import { askLover, playLoverReaction } from '../app/lover';
@@ -619,12 +620,15 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       // 話題（core/approachChat.ts）：相手から来る雑談と同じ話題の中から、1 日 1 人 1 つまで、相手が話を広げる（2026-12-05 本人「会話のボリュームを」）
       const tk = `chatTopic:${s.day}:${npc}`;
       const tp = !inMatch && !strat && !s.flags[tk] ? pickTopic(s, npc) : null;
-      line('smalltalk');
+      // 一人で過ごす人は、世間話を広げない（「一人でいたい」の後に、笑って競技の話や質問をしていた。12-25 の通し）
+      if (alone) { hush(); return; }
       if (tp) {
         s.flags[tk] = true;
-        await playChatTopic(npc, false, tp);
+        // 話し終えたら、最後の文を枠に残す（前は関係のない世間話の一言が、話題の前と後に 2 回見えた。12-25 の通し）
+        const last = await playChatTopic(npc, false, tp);
         if (closed) return;
-      }
+        if (last) { dropBeats(); text.textContent = splitLines(last).at(-1) ?? last; }
+      } else line('smalltalk');
       // 雑談の中身は、友好度と尊敬で少し変わる（打ち解けた一言・腕を認める一言。低い時は素っ気ない）。話題を話した時は足さない
       const fv = tp ? 50 : friendOf(s, npc), rv = tp ? 30 : respectOf(s, npc);
       const tone = fv >= 70 ? 'warm' : fv < 25 ? 'cool' : null;
@@ -1196,6 +1200,9 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
 
     // ---- 作戦時間（ルール説明の後）と、M01 の休憩の会話（競技用コマンド。試作） ----
     const strat = !inMatch ? G.strategy : null;
+    /** 親しい人の脱落の翌日で、今日は一人で過ごしている人（core/aftermath.ts）。明るいあいさつも世間話もしない */
+    const alone = !inMatch && !strat && aloneToday(s) === npc;
+    const hush = () => void raw(t('talk.alone', { name: shortName(s, npc) }), 'sad');
     const v2 = !!strat || (!!inMatch && !!talkRule(inMatch.id).breakTalk);
     const mslot = inMatch ?? strat?.slot ?? null;
     const stCtx = () => s.strategy ?? newStrategy(s, mslot?.id ?? '');
@@ -1528,6 +1535,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       // 2 人で向かい合った最初の一言。出来事の後なら、それを受けた一言（core/afterline.ts）。「2 人で話した」分の友好度は、話し終えた時に付く
       const af = !opts.spoke && !opts.afterEvent ? takeAfter(s, npc) : null;
       if (af) sayAfter(af);
+      else if (alone) hush();
       else {
         // 最初の一言は順に回す。仲良しは束が 2 文しか無いので、同じ日の 2 回目・4 回目…は再会のあいさつをはさむ（2026-12-24）
         const ok = `ptOpen:${s.day}:${npc}`, n = Number(s.flags[ok] ?? 0);
@@ -1545,6 +1553,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       // 出来事の後の最初の一言：あいさつの代わりに 1 文だけ。あとは普通に戻る（2026-12-23 本人。core/afterline.ts）
       const af = !hg && !inMatch && !strat && !opts.spoke && !opts.afterEvent && !opts.event?.proposal ? takeAfter(s, npc) : null;
       if (af) sayAfter(af);
+      else if (alone && !opts.event) hush();
       else if (hg) { void raw(own(hg.text), hg.expr ?? 'normal'); openVoice(hg.text, hg.expr, true, false); }
       else {
         // 朝、その日に初めて話しかけた時は朝のあいさつ（core/morning.ts）

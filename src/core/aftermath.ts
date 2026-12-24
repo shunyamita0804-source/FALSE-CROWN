@@ -409,7 +409,7 @@ export function reactionFor(s: GameState, npc: NpcId): Reaction | null {
   }
   // 脱落した翌日、その人と親しかった人は一人で過ごす（話しかけると一言）
   const m = mournOf(s);
-  if (m?.npc === npc) add({ role: 'mourn', key: `mourn:${s.day}:${npc}`, gone: m.gone, prio: 3 });
+  if (m?.npc === npc) add({ role: 'mourn', key: `mourn:${s.day}:${npc}`, gone: m.gone, prio: 8 });
   // 脱落者を振り返る（1〜3 日後。1 日に 1 回だけ、誰か 1 人）
   if (!s.flags[`recall:${s.day}`]) {
     for (const a of Object.values(s.actors)) {
@@ -704,6 +704,10 @@ export function applyReaction(s: GameState, r: Reaction, choice: string | null):
 export function mournOf(s: GameState): { npc: NpcId; gone: CharId } | null {
   const gone = Object.values(s.actors).find((a) => !a.alive && a.id !== 'hero' && a.eliminatedDay === s.day - 1);
   if (!gone) return null;
+  // その日のうちに別の人へ替わらない（競技の後に棟や気持ちが変わると、朝は笑っていた人が 15:00 に「今日は一人でいたい」と言った。12-25 の通し）
+  const key = `mournWho:${s.day}`;
+  const kept = s.flags[key] as NpcId | '' | undefined;
+  if (kept !== undefined) return kept && s.actors[kept].alive && s.actors[kept].house !== 'prison' ? { npc: kept, gone: gone.id } : null;
   let best: NpcId | null = null;
   let v: number = AFTER.mournLike;
   for (const id of aliveNpcs(s)) {
@@ -711,6 +715,8 @@ export function mournOf(s: GameState): { npc: NpcId; gone: CharId } | null {
     const like = rel(s, id, gone.id).like;
     if (like >= v) { best = id; v = like; }
   }
+  // 決めるのは生活の朝。それより前（脱落した夜など）に聞かれても残さない
+  if (s.phase === 'morning') s.flags[key] = best ?? '';
   return best ? { npc: best, gone: gone.id } : null;
 }
 

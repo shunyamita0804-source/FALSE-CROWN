@@ -272,6 +272,27 @@ describe('親しい人が脱落した翌日に一人で過ごす人', () => {
     }
     expect(seen).toBeGreaterThan(3);
   });
+  it('一人で過ごす人は朝に決まり、その日のうちに別の人へ替わらない（笑って話した後の 15:00 に「今日は一人でいたい」と言った）', () => {
+    const { s, m } = setup(3);
+    expect(aloneToday(s)).toBe(m);
+    const gone = Object.values(s.actors).find((x) => !x.alive)!.id as NpcId;
+    const other = Object.keys(s.actors).find((k) => k !== 'hero' && k !== m && k !== gone) as NpcId;
+    s.phase = 'house';
+    adjustRel(s, other, gone, { like: 100 });
+    adjustRel(s, m, gone, { like: -60 });
+    expect(aloneToday(s)).toBe(m);
+    s.actors[m].house = 'prison';
+    expect(aloneToday(s)).toBeNull();
+  });
+  it('その人は、最初に話した時に「一人でいたい」と言う（生き残りの礼や明日の約束の後回しにしない）。あとは明るいあいさつも世間話もしない', () => {
+    const { s, m } = setup(4);
+    afterOf(s).haps.push({ id: 'x1', day: 5, kind: 'survived', a: m, b: Object.values(s.actors).find((x) => !x.alive)!.id } as never);
+    adjustRel(s, m, 'hero', { like: 90, trust: 90 });
+    expect(reactionFor(s, m)?.role).toBe('mourn');
+    const src = readFileSync('src/ui/talk.ts', 'utf8');
+    expect(src).toMatch(/else if \(alone && !opts\.event\) hush\(\);/);
+    expect(src).toMatch(/if \(alone\) \{ hush\(\); return; \}/);
+  });
   it('今日の揉め事・良い出来事に出る人は、同じ日の「話し込む2人」に選ばない（同じ2人の知らせが2つ並んだ）', () => {
     for (let seed = 1; seed <= 12; seed++) {
       const s = newGame({ gender: 'f', name: '試験 花子', seed });
