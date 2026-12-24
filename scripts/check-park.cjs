@@ -84,9 +84,9 @@ const STANDS = [{ x: 8, y: 8, dir: 'down' }, { x: 12, y: 9, dir: 'left' }, { x: 
     const before = await page.evaluate(() => { const G = window.__fc.G, h = G.state.actors.hero, w = G.state.match.state; if (h.pieces < 2) { h.pieces = 2; w.bank.hero = 2; } return { p: h.pieces, g: w.seats.hero.gold }; });
     await page.evaluate(() => { const { G, rooms } = window.__fc, ins = rooms.reception.inspects.find((i) => i.event === 'reception_desk'); G.state.actors.hero.pos = { room: 'reception', x: ins.x, y: ins.y, dir: 'up' }; G.interact({ kind: 'inspect', ins }); });
     await page.waitForTimeout(700); await shot('desk');
-    await tapBtn(/軍資金 10ゴールド/); await page.waitForTimeout(700);
+    await tapBtn(/軍資金 5ゴールド/); await page.waitForTimeout(700);
     const after = await page.evaluate(() => { const G = window.__fc.G; return { p: G.state.actors.hero.pieces, g: G.state.match.state.seats.hero.gold }; });
-    check('受付でメダル1枚が10ゴールドになる', after.p === before.p - 1 && after.g === before.g + 10, JSON.stringify({ before, after }));
+    check('受付でメダル1枚が5ゴールドになる', after.p === before.p - 1 && after.g === before.g + 5, JSON.stringify({ before, after }));
     for (let i = 0; i < 5; i++) { if (!(await tapBtn(/^(閉じる|OK|用はない|立ち去る|用事はない)$/))) { const x = page.locator('.panel-x').last(); if (await x.isVisible().catch(() => false)) await x.tap().catch(() => {}); else break; } await page.waitForTimeout(300); }
     await toStand();
     check('演台で「開園」', await act('開園'));
@@ -104,7 +104,10 @@ const STANDS = [{ x: 8, y: 8, dir: 'down' }, { x: 12, y: 9, dir: 'left' }, { x: 
       if (stuck > 150) { check(`止まらない（${key}）`, false); await shot('stuck'); break; }
       if (w.phase === 'place') {
         if (!(await page.locator('.park-root .px-ty').isVisible().catch(() => false))) { await page.waitForTimeout(200); continue; }
-        await once('place', async () => { await page.waitForTimeout(400); await shot('place'); await inside('置く画面', '.park-st .it, .park-st .px-top .t, .park-st .px-act .c'); await clip('置く画面'); });
+        await once('place', async () => { await page.waitForTimeout(400); await shot('place'); await inside('置く画面', '.park-st .it, .park-st .px-top .t, .park-st .px-act .c'); await clip('置く画面');
+          const gp = await page.evaluate(() => [...document.querySelectorAll('.park-root .px-ty .gp')].map((e) => { const a = e.getBoundingClientRect(), g = e.querySelector('h5 .gk').getBoundingClientRect(); return { n: e.querySelectorAll('.it').length, ok: !!e.querySelector('h5 svg') && !!e.querySelector('h5').textContent && g.left >= a.left - 0.5 && g.right <= a.right + 0.5 }; }));
+          check('物が種類ごとの4列（3つずつ）に分かれ、見出しに印と名前がある', gp.length === 4 && gp.every((g) => g.n === 3 && g.ok), JSON.stringify(gp));
+          check('種類のヒントの文に、見出しと同じ印が付く', (await page.locator('.park-root .px-mm .me .gk svg').count()) === 1); });
         for (const name of order) { const b = page.locator(`.park-root .it[aria-label="${name}"]:not(.pl):not(.no)`); if (await b.count()) { await b.first().tap(); break; } }
         await page.waitForTimeout(150);
         const cells = await page.evaluate(() => { const w = window.__fc.G.state.match.state, me = w.seats.hero; return Array.from({ length: 20 }, (_, i) => i + 1).filter((c) => !w.pub.ponds.includes(c) && !me.park[c]); });

@@ -41,7 +41,7 @@ export async function knockSleeper(owner: NpcId): Promise<boolean> {
     return true;
   }
   const p = morningOf(owner);
-  if (p) await G.ui.playStory([{ speaker: owner, text: fillLine(p.sleepy[0]), expr: p.sleepy[1] }]);
+  if (p) await G.ui.playStory([{ speaker: owner, text: fillLine(p.sleepy[0]), expr: p.sleepy[1] }], { plainHk: true });
   // 起きて、少ししてから部屋を出てくる
   s.actors[owner].busyUntil = s.simTime + 6000;
   G.save();

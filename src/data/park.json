@@ -1,8 +1,8 @@
 {
   "_note": "クラウン・パーク（DAY8・5人、docs/park.md）。approved＝本人の決定（2026-12-23）。provisional＝Claude の仮の決め（見本の自動対戦で合わせた数、本人未確認）。npc＝CPU の係数",
   "approved": {
-    "_note": "rounds：ラウンド数。cols・rows：マス（手前が入口）。base：最初の軍資金。medalGold：メダル1枚で増えるゴールド（上限なし）。hideFrom：この回から大画面の順位を伏せる。asks：会話の時間に、主人公から話せる回数（1ラウンドに全員合わせて。会話の時間に時計は無い。2026-12-24 本人）。rough：大画面の人数の刻み",
-    "rounds": 12, "cols": 5, "rows": 4, "base": 100, "medalGold": 10, "medalCost": 1, "hideFrom": 11, "rough": 10, "asks": 5
+    "_note": "rounds：ラウンド数。cols・rows：マス（手前が入口）。base：最初の軍資金。medalGold：メダル1枚で増えるゴールド（上限なし。2026-12-24 本人「10 は強すぎ」で 10 から下げた。5 という数は自動対戦で選んだ仮の決め）。hideFrom：この回から大画面の順位を伏せる。asks：会話の時間に、主人公から話せる回数（1ラウンドに全員合わせて。会話の時間に時計は無い。2026-12-24 本人）。rough：大画面の人数の刻み",
+    "rounds": 12, "cols": 5, "rows": 4, "base": 100, "medalGold": 5, "medalCost": 1, "hideFrom": 11, "rough": 10, "asks": 5
   },
   "provisional": {
     "_note": "prepSec〜resultSec：各段の時間。hintGap：ヒントが届く間隔（ラウンド）。field：1人に届く「物の場所のヒント」の種類。fineFrom：この回数目のヒントから行・列まで絞れる。sense：常識（奥は絶叫系など）が当たる割合。inGroup：物が仲間の傾向どおりの場所になる割合。peak・wobble：最大の人数と離れた時のぶれ。near：一番よい場所からの離れ具合ごとの集まり方。rainIn・rainOut：雨の日の屋内・屋外。auctionAt・grant：オークションの前のラウンドと、その時に全員へ配るゴールド。parade：パレードの隣1つの増え方。ticketRate：前売り券の倍率",

@@ -142,13 +142,14 @@ describe('オークションとメダル', () => {
     PARK.submit(s, 'hero', { t: 'next' });
     expect(s.auction!.out).toBe(true);
   });
-  it('メダルは 1 枚 10 ゴールド。上限は無く、代金は手持ちから引かれる', () => {
+  it('メダルは 1 枚 5 ゴールド。上限は無く、代金は手持ちから引かれる。ルールの文も同じ額', () => {
     const g = freshState(1);
     g.actors.hero.pieces = 4;
     const s = init(FIVE, 1, { bank: { hero: 4 } });
     for (let i = 0; i < 4; i++) PARK.submit(s, 'hero', { t: 'desk' });
     expect(PARK.validate(s, 'hero', { t: 'desk' })).toBe(false);
-    expect(parkSeat(s, 'hero').gold).toBe(A.base + 4 * A.medalGold);
+    expect(parkSeat(s, 'hero').gold).toBe(A.base + 20);
+    expect(PARK.rules[6]).toContain('メダル1枚を5ゴールド');
     PARK.settle!(g, s);
     PARK.settle!(g, s);
     expect(g.actors.hero.pieces).toBe(0);

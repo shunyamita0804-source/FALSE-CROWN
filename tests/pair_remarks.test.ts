@@ -25,11 +25,11 @@ describe('連れ込みを見た人の一言', () => {
   it('1 回目は「〇〇と〇〇か」、3 回目からは男女なら「好きなのか？」の段、同性なら「コンビ」の段', () => {
     const s = freshState(1);
     const r = Rng.derive(3, "t");
-    const D = DATA as unknown as Record<string, Record<string, string[]>>;
+    const D = DATA as unknown as { by: Record<string, Record<string, string[]>> };
     const fill = (x: string, a: CharId, b: CharId) => x.replace('{a}', shortName(s, a)).replace('{b}', shortName(s, b));
-    expect(D.rough['1'].map((x) => fill(x, COCO, DANNY))).toContain(pairRemark(s, MIKE, COCO, DANNY, 1, r));
-    expect(D.rough.mix.map((x) => fill(x, COCO, DANNY))).toContain(pairRemark(s, MIKE, COCO, DANNY, 3, r));
-    expect(D.rough.same.map((x) => fill(x, COCO, EMILY))).toContain(pairRemark(s, MIKE, COCO, EMILY, 4, r));
+    expect(D.by[MIKE]['1'].map((x) => fill(x, COCO, DANNY))).toContain(pairRemark(s, MIKE, COCO, DANNY, 1, r));
+    expect(D.by[MIKE].mix.map((x) => fill(x, COCO, DANNY))).toContain(pairRemark(s, MIKE, COCO, DANNY, 3, r));
+    expect(D.by[MIKE].same.map((x) => fill(x, COCO, EMILY))).toContain(pairRemark(s, MIKE, COCO, EMILY, 4, r));
     // 主人公も対象（名前が入る）
     expect(pairRemark(s, MIKE, COCO, 'hero', 1, r)).toContain(shortName(s, 'hero'));
   });

@@ -17,6 +17,7 @@ import { categoryForLine, hitokotoCandidates, lineClip, playFit, playHitokoto, p
 import { hkEmo, hkGreet, hkSlot, hkTier } from '../npc/hitokotoTier';
 import { hkTimely } from '../npc/hkTimely';
 import { openingFallback } from '../audio/hkFit';
+import { chanSlot, fixCalls, heroHonor } from '../npc/lineCtx';
 import { medalIssued, promiseRescue, promised } from '../core/rescue';
 import { G, eatMeal } from '../app/game';
 import { acceptsMeal, canHaveMeal, mealState } from '../app/meal';
@@ -423,6 +424,8 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       for (const b of beats) if (b.text.trim()) beatQ.push(b);
       return pumpBeats();
     };
+    /** その人の口から出る文の呼び方（さん・ちゃん・くん）をそろえる。お知らせの文（t の文）には使わない（npc/lineCtx.ts） */
+    const own = (str: string): string => (getLang() === 'ja' ? fixCalls(npc, heroHonor(npc, str, sourceOf(str))) : str);
     /** 台詞を出す。改行で区切った 2 文目からは、押してから次の台詞として出す */
     const raw = (str: string, expr = 'normal'): Promise<void> => {
       stopVoice();
@@ -436,7 +439,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     const play = (said: Said[]): Promise<void> => {
       stopVoice();
       dropBeats();
-      const bs = said.flatMap((x) => splitLines(x.text).map((y) => ({ text: y, stage: false, expr: x.expr })));
+      const bs = said.flatMap((x) => splitLines(own(x.text)).map((y) => ({ text: y, stage: false, expr: x.expr })));
       if (!bs.length) return Promise.resolve();
       showBeat(bs[0]);
       return bs.length > 1 ? addBeat(bs.slice(1)) : Promise.resolve();
@@ -556,7 +559,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       if (!d) return line('reject_price');
       if (pick.price) Sound.se('coins');
       const conf = A.knows[pick.i.id]?.conf ?? 0.5;
-      raw(`${conf < 0.7 ? say(s, npc, 'info_uncertain', { name: me }) + '\n' : ''}「${inOwnWords(s, npc, pick.i)}」`, 'think');
+      raw(`${conf < 0.7 ? say(s, npc, 'info_uncertain', { name: me }) + '\n' : ''}「${own(inOwnWords(s, npc, pick.i))}」`, 'think');
       refreshInfo();
     };
 
@@ -713,7 +716,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
           }
           // 「一緒にいた」ことを隠す嘘（core/lies.ts の denyAbout）は、手帳の文でなく、その人の口調で言う
           const said = ans.infos.map((i) => (i.tags.includes('denial') ? tn('lie.denySay', npc, { name: shortName(s, target) }) : `「${inOwnWords(s, npc, i)}」`)).join('\n');
-          void raw(said, 'think');
+          void raw(own(said), 'think');
           // 答えは人を選ぶ画面の上にまとめて出す（箱の台詞は 1 文ずつ）
           last = { who: target, text: said };
           continue;
@@ -876,7 +879,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       const r = await giftMenu(npc);
       if (!r) return;
       loosen(s, npc);
-      void raw(r.text, r.expr);
+      void raw(own(r.text), r.expr);
     };
     const mealFlow = async () => {
       if (!acceptsMeal(s, npc)) { observeAttitude(s, npc, -1); return raw(tn('mealp.talkNo', npc), 'normal'); }
@@ -1044,7 +1047,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         // 場面の前の一言が残っていると、告白が無かったように見える。場面の最後の一言に替える
         const last = await askLover(npc);
         if (closed) return;
-        if (last) raw(last.text, last.e);
+        if (last) raw(own(last.text), last.e);
         refreshInfo();
       } finally { el.style.visibility = ''; }
     };
@@ -1447,7 +1450,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
           Sound.se(p.payNow ? 'coins' : 'confirm');
           // 自分のいる同盟を教える時は、自分のことを名前で呼ばない（2026-12-21 通しの確認：ココが「ココ・ダニーは同盟を組んでいる。」と言っていた）
           const sold = p.kind === 'info_sell' && p.infoId ? s.infos[p.infoId] : null;
-          if (sold) raw(`「${inOwnWords(s, npc, sold)}」`, 'think');
+          if (sold) raw(own(`「${inOwnWords(s, npc, sold)}」`), 'think');
           else if (p.kind === 'pledge' && activeDeals(s, 'hero', npc).some((d) => d.kind === 'pledge' && d.note === PAIR_PLEDGE)) raw(pairLine(s, s.day, npc, 'yes'), 'normal');
           else line(p.kind === 'loan' ? 'loan_thanks' : p.kind === 'pledge' ? 'pledge_ok' : 'offer_taken');
           refreshInfo();
@@ -1487,7 +1490,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     const hallApi = { say: (str: string, expr = 'normal') => { refreshInfo(); void raw(str, expr); }, close: () => close(), next: async () => { await pumpBeats(); await tapNext(); } };
     /** 出来事の後の最初の一言。台詞の録音は無いので、気持ちの声（一言集）だけ鳴らす。字幕は変えない */
     const sayAfter = (af: { text: string; expr: string }) => {
-      void raw(fillLine(af.text), af.expr);
+      void raw(own(fillLine(af.text)), af.expr);
       if (getLang() === 'ja' && !playLineVoice(npc, af.text, undefined, FORCE)) openVoice(af.text, af.expr, talkedToday);
     };
     G.heroBusy = true;
@@ -1529,7 +1532,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       // 出来事の後の最初の一言：あいさつの代わりに 1 文だけ。あとは普通に戻る（2026-12-23 本人。core/afterline.ts）
       const af = !hg && !inMatch && !strat && !opts.spoke && !opts.afterEvent && !opts.event?.proposal ? takeAfter(s, npc) : null;
       if (af) sayAfter(af);
-      else if (hg) { void raw(hg.text, hg.expr ?? 'normal'); openVoice(hg.text, hg.expr, true); }
+      else if (hg) { void raw(own(hg.text), hg.expr ?? 'normal'); openVoice(hg.text, hg.expr, true); }
       else {
         // 朝、その日に初めて話しかけた時は朝のあいさつ（core/morning.ts）
         const wary = r0.wary > 60 || r0.hostility > 40;
@@ -1543,7 +1546,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         const jf = opts.afterEvent || inMatch ? null : jobFirstLine(s, npc, false);
         if (jf) {
           jobShown = jf;
-          raw(jf.text, jf.e);
+          raw(own(jf.text), jf.e);
           // 職業を踏まえた一言は録音が無い：あいさつの一言（時間帯と段に合う声）を鳴らすが、字幕は職業の一言の1行だけ（2026-12-17 本人
           //「どうもとかはなくして、下の一文だけ。どうもって言うんだけど、下の1行が出てる方が良い」。12-12 の #409 から上にあいさつの行が出ていた）
           // その一言に合う声があれば、そちらを先に（2026-12-24）
@@ -1560,7 +1563,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         }
         else if (!inMatch && !wary && closeSay(slot)) { if (!talkedToday) s.flags[`greet:${s.day}:${npc}`] = nowM; }
         else if (gm) {
-          raw(fillNames(gm.text).replace(/\{player\}/g, me), greetFace(npc));
+          raw(own(fillNames(getLang() === 'ja' ? chanSlot(npc, gm.text) : gm.text).replace(/\{player\}/g, me)), greetFace(npc));
           // 朝のあいさつは録音済み（台本確定版）。鳴らしていなかった（2026-12-03）
           // 主人公の性別で言い方を変えた朝のあいさつ（npc/heroAlt.ts）は録音が無いので、一言集の朝のあいさつ（性別で出し分け済み）を鳴らす
           // 録っていない朝のあいさつ（録り直し中のユリアなど）も同じく一言集の朝のあいさつに（2026-12-12）
