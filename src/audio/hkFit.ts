@@ -174,8 +174,8 @@ export function talkOf(text: string): Talk | null {
   if (/！/.test(firstSentence(s)) || bare(s).length < 9) return null;
   // 「〇〇さん、ちょっといい？」と、台詞の中で先に呼んでいる
   if (/(ちょっと|少し)、?いい(です)?か?[？?]/.test(firstSentence(s))) return 'plain';
-  if (/ここだけ|内緒(だ|に|ね|の話|で)|ないしょ|秘密(なんだけど|の話)|誰にも(言わ|言っちゃ|話)|言わないで|口外|打ち明け|黙ってて|^実は|言ってなかった/.test(s) && !/言ってない(から|よ|です)|二人だけの/.test(s)) return 'secret';
-  if (/見(た|ちゃった|ちゃいました|ました|かけ)|聞(いた|いちゃ|きました)|噂|うわさ|(らしい|そう)(ぜ|よ|わ|です|ね|[。…])/.test(firstSentence(s))) return 'saw';
+  if (/ここだけ(?!は)|内緒(だ|に|ね|の話|で)|ないしょ|秘密(なんだけど|の話)|誰にも(言わ|言っちゃ|話)|言わないで|口外|打ち明け|黙ってて|^実は|言ってなかった/.test(s) && !/言ってない(から|よ|です)|二人だけの/.test(s)) return 'secret';
+  if (/見(た(?=の?[。…よぜわんけ])|ちゃった|ちゃいました|ました|かけ)|聞(いた(?=の?[。…よぜわんけ])|いちゃ|きました)|噂|うわさ|(らしい|そう)(ぜ|よ|わ|です|ね|[。…])/.test(firstSentence(s))) return 'saw';
   if (/(くれ(ない|る|ませんか)[^。]*？|もらえ(る|ます|ない)|してほしい|頼みが|頼みたい|お願いが|手伝|相談|聞きたい|(ない|ません)か？|しない？|どう？)/.test(s)) return 'ask';
   if (/(んです(よ|けど)?|んだ(よ|けど|よな|よね)?|のよ(ね)?|んだけどさ|てさ)[。…]/.test(s) && bare(s).length >= 16) return 'tell';
   return 'plain';
@@ -189,6 +189,18 @@ const START: Record<Talk, RegExp> = {
 };
 /** 話の中身に関係なく、ただ声を掛けるだけの物（ねえ・なあ・あのさ・おい） */
 const ATTEND = /^(…*(ねえ|ねぇ|なあ|あの|あのさ|あのね|あのですね|おい|えっとね|ちょっと|ねえねえ|ねぇねぇ|なあなあ、ちょっと|ねえ、ちょっと))[…。！〜♡\s]*$/;
+
+/** 話し始めの呼びかけが、台詞の中身と食い違わないか */
+function opens(clip: string, text: string, gay: boolean): boolean {
+  // 「ちょっと聞いてもいい？」の後は、何かを尋ねる台詞だけ
+  if (/聞いても(いい|よ)/.test(clip) && !/[？?]|聞き(たい|ま)/.test(text)) return false;
+  // 「聞いて聞いて！」「一つ、気になることが」は、明るい話・気がかりな話だけ
+  if (/聞いて聞いて/.test(clip) && !gay) return false;
+  return !(/気になる/.test(clip) && gay);
+}
+/** 相手の話を受ける言い方（「そっか。」「そりゃ残念だなあ。」）。自分の負けを自分から話し始める台詞には付けない */
+const HEARD = /そっか|そうか|そう、?ですか|そりゃ|残念(です)?(ね|だな|だね|だった)/;
+const ABOUT_YOU = /残念|惜し|ね[ぇえ]?[。…]|(の|ん)(か|だな|だね)[。…]/;
 
 /** 気持ちの声を重ねてはいけない文（笑い・ため息など。1 文ずつの食い違いを防ぐ） */
 const NO_LAUGH = /ごめん|すみません|すまな|申し訳|悪かった|つら|辛い|悲し|泣|怖|死|痛|負け(た|ちゃ|ました)|脱落|さみし|寂し|心配|無理し|無理は|元気出|落ち込|残念|許さ|怒|裏切|最後に|お別れ|会えない|できません|ほっとけ/;
@@ -281,7 +293,7 @@ export function fitHitokoto(ask: HkAsk, clips0: HkClip[]): HkFit | null {
   if (act) {
     // 「乗った」「任せて」は、誘い・頼みごとへの返事だけ（「いいよ、別に」「いいよ、入れよ」には重ねない）
     const deal = /乗|組|賭|勝負|その話|決まり|同盟|成立|やろう|任せ|引き受/.test(text);
-    const xs = clips.filter((c) => c.code.startsWith(`ans_${act}`) && (act !== 'accept' || deal || !/乗|任せ|まかせ/.test(c.text)) && !SPECIFIC.test(c.text) && !hush(c) && !clash(feel, act === 'refuse' ? 'normal' : clipFeel(c.code, c.text)));
+    const xs = clips.filter((c) => c.code.startsWith(`ans_${act}`) && (act !== 'accept' || deal || !/乗|任せ|まかせ/.test(c.text)) && !SPECIFIC.test(c.text) && !(ask.first && !ask.reply && act === 'down' && HEARD.test(c.text) && !ABOUT_YOU.test(text)) && !hush(c) && !clash(feel, act === 'refuse' ? 'normal' : clipFeel(c.code, c.text)));
     if (xs.length) return pick('act', xs);
   }
 
@@ -295,16 +307,48 @@ export function fitHitokoto(ask: HkAsk, clips0: HkClip[]): HkFit | null {
     const talk = talkOf(text);
     if (talk) {
       const open = clips.filter((c) => /^(start|call|tag|cue_call)/.test(c.code));
-      const xs = open.filter((c) => START[talk].test(c.text) && !twice(c.text, text) && !hush(c) && !clash(feel, clipFeel(c.code, c.text)));
-      const own = xs.filter((c) => c.code.includes(`_${ask.tier ?? 'n'}`));
-      if (xs.length) return pick('start', own.length ? own : xs);
       // 「ねぇねぇ！」「ねえねえ〜♡」のはしゃいだ呼びかけは、明るい台詞だけ
       const gay = /^(smile|laugh|smirk)$/.test(feel) || (feel !== 'sad' && feel !== 'wary' && /[！♡〜♪]/.test(text));
-      const at = open.filter((c) => (c.code.startsWith('cue_call') || ATTEND.test(c.text)) && (gay || !/[！♡〜]/.test(c.text)) && !twice(c.text, text) && !hush(c) && !clash(feel, clipFeel(c.code, c.text)));
+      const xs = open.filter((c) => START[talk].test(c.text) && opens(c.text, text, gay) && !twice(c.text, text) && !hush(c) && !clash(feel, clipFeel(c.code, c.text)));
+      const own = xs.filter((c) => c.code.includes(`_${ask.tier ?? 'n'}`));
+      if (xs.length) return pick('start', own.length ? own : xs);
+      const at = open.filter((c) => opens(c.text, text, gay) && (c.code.startsWith('cue_call') || ATTEND.test(c.text)) && (gay || !/[！♡〜]/.test(c.text)) && !twice(c.text, text) && !hush(c) && !clash(feel, clipFeel(c.code, c.text)));
       if (at.length) return pick('start', at);
     }
   }
 
   // 4. 気持ち
   return mood;
+}
+
+// ---------------- 合う声が無い時の、会話の最初の一言 ----------------
+
+/**
+ * 中身の無い、ただのあいさつか（「こんばんは。」「お、どうも。」）。字幕が別の台詞の時に、声だけ先に鳴らしてよいのはこれだけ。
+ * 「夜ごはん食べた？」「君か。」のような中身のある言い方は、字幕と食い違って聞こえる
+ */
+export function plainGreet(clip: string): boolean {
+  const t = clip.replace(/[。、！!〜ー…♡っッ\s]/g, '');
+  return /^(ああ|あら|やあ|よう?|おう|おす|へへ|ふふ|お|こ|あ)?(おはよう?(ございます)?|こんにちは|こんばんは|や?ほ|どう?も(です|どうも)?|ごきげんよう|お(つか|疲)れ(さまです|さま|さん)?|おす|う?す|やあ|よう?|おう|あら)$/.test(t);
+}
+
+/** 相手の話を受ける・考えを言う声。自分から話し始める台詞の頭には付けない（「そうか。」「へえ。」「ちょっと待って。」） */
+const RESPONDS = /^…*(そう|そっか|へえ|ふうん|ふーん|なるほど|どう|ちょ|少し|今、|待|本当|ほんと|それ|マジ|嘘|うそ|分か|いい)/;
+
+/**
+ * 話しかけた時の最初の台詞に合う一言が無い時、代わりに頭に鳴らしてよい声の鍵（最初の一言は必ず声を出す決まり）。
+ * greets＝いまの関係と時間に合うあいさつ、tags＝表情に合う短い声（「ん。」「……はあ。」など）、spare＝沈んだ台詞でどちらも無い時の考えこむ声。
+ * 今日もう話した相手にはあいさつを繰り返さない。沈んだ・怒った台詞に、はしゃいだあいさつを重ねない
+ */
+export function openingFallback(text: string, expr: string | undefined, greeted: boolean, greets: HkClip[], tags: HkClip[], spare: HkClip[] = []): string[] {
+  const calm = !/^(normal|smile|laugh|smirk|surprise)$/.test(expr ?? 'normal') || /^[「\s]*…/.test(text);
+  const hello = greeted ? [] : greets.filter((c) => plainGreet(c.text) && !(calm && /[！!♡〜]|やっほ|^(へへ|ふふ)/.test(c.text)) && agrees(c.text, text));
+  const sound = tags.filter((c) => !RESPONDS.test(c.text) && agrees(c.text, text) && !(NO_SIGH.test(text) && /^…*(はあ|はぁ|ふう|うう|うぅ|あちゃ)/.test(c.text)));
+  const [a, b] = feelOf(expr) === 'sad' ? [sound, hello] : [hello, sound];
+  if (a.length || b.length) return (a.length ? a : b).map((c) => c.code);
+  // 台詞が感嘆や言いよどみで始まる時（「わあ、今日みんなここにいる。」）も、あいさつが先に付くのは自然。台詞の方があいさつなら重ねない
+  const plain = greeted || /おかえり|お帰り|おはよ|こんにち|こんばん|お疲れ|おつかれ|ようこそ/.test(text) ? [] : greets.filter((c) => plainGreet(c.text) && !(calm && /[♡〜]|やっほ|^(へへ|ふふ)/.test(c.text)));
+  // 沈んだ台詞は、明るいあいさつより考えこむ声（「んー……。」）を先に
+  const muse = spare.filter((c) => !RESPONDS.test(c.text));
+  return (calm && muse.length && !/！/.test(text) ? muse : plain).map((c) => c.code);
 }

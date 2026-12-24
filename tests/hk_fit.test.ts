@@ -7,10 +7,12 @@ vi.mock('../src/assets/registry', async (orig) => {
   const list = (readdirSync('public/assets', { recursive: true }) as string[]).map((p) => p.replace(/\\/g, '/'));
   return { ...(await (orig as () => Promise<object>)().catch(() => ({}))), availableAssets: () => list };
 });
+import IMPRESS from '../src/data/match_impressions.json';
+import { isTagHk } from '../src/audio/hkTag';
 import CBK_LINES from '../src/locales/ja/cbank_lines.json';
 import hk from '../src/data/hitokoto.json';
 import voiceLines from '../src/data/voice_lines.json';
-import { agrees, fitHitokoto, type HkAsk } from '../src/audio/hkFit';
+import { agrees, fitHitokoto, openingFallback, plainGreet, type HkAsk } from '../src/audio/hkFit';
 import { fitClips, playFit, resetVoiceHistory } from '../src/audio/voice';
 import { cbkVoiceKeys } from '../src/ui/games/cbanklines';
 import { hkTimelyText, type HkNow } from '../src/npc/hkTimely';
@@ -124,5 +126,46 @@ describe('あいさつの声が、今の出来事に合う', () => {
   });
   it('大会に出ていない人が話しても止まらない（関係の値が無い）', () => {
     expect(hkTier({ actors: {}, flags: {}, friend: {} } as unknown as GameState, 'npc_19_celine')).toBe('n');
+  });
+});
+
+describe('会話の最初の一言（試合の感想から始まる時）', () => {
+  // 台詞に合う一言が無ければ、ただのあいさつか、表情に合う短い声。画面（ui/talk.ts の openVoice）と同じ選び方
+  const open = (id: string, text: string, expr: string, slot = 'day', greeted = false): string[] => {
+    const fit = heard(id, { text, expr, first: true, toHero: true });
+    if (fit.length) return fit;
+    const cs = Object.entries(H[id]).filter(([k, e]) => !e.off && VL[id]?.hitokoto?.[k]).map(([code, e]) => ({ code, text: e.t }));
+    const emo = (e: string) => cs.filter((c) => c.code.replace(/\d+$/, '') === `emo_${e}` && isTagHk(c.text));
+    const keys = openingFallback(text, expr, greeted, cs.filter((c) => c.code.startsWith(`greet_${slot}_n`)), emo(expr), emo('think'));
+    return keys.map((k) => H[id][k].t);
+  };
+  const lines = Object.entries((IMPRESS as unknown as { npcs: Record<string, Record<string, unknown>> }).npcs).filter(([id]) => H[id] && VL[id]?.hitokoto).flatMap(([id, p]) => {
+    const out: [string, string, string][] = [];
+    const walk = (v: unknown): void => {
+      if (Array.isArray(v)) { if (Array.isArray(v[0]) && typeof v[0][0] === 'string' && typeof v[1] === 'string') out.push([id, v[0][0].replace(/\{\w+\}/g, 'ミドウ'), v[1]]); else v.forEach(walk); }
+      else if (v && typeof v === 'object') Object.values(v).forEach(walk);
+    };
+    walk([p.main, p.abyss, p.hero, p.now]);
+    return out;
+  });
+  it('その日初めて話す時は、どの感想でも必ず声が出る（台詞の方があいさつの時を除く）', () => {
+    expect(lines.length).toBeGreaterThan(2000);
+    const miss = lines.flatMap(([id, x, e]) => (['morning', 'day', 'night'] as const).filter((slot) => !open(id, x, e, slot).length).map((slot) => `${id} ${slot} ${e} ${x}`));
+    expect(miss.filter((m) => !/おかえり|お帰り/.test(m))).toEqual([]);
+  });
+  it('負けた話・沈んだ話に、はしゃいだ声や、人の話を受ける声（「そっか。」「そりゃ残念だなあ。」）を付けない', () => {
+    const bad = lines.filter(([, , e]) => e === 'sad').flatMap(([id, x, e]) => ['day', 'night'].flatMap((slot) => [false, true].flatMap((g) => open(id, x, e, slot, g)))
+      .filter((c) => /♡|〜$|やっほ|えへ|へへ|ふふ/.test(c) || (/^…*(そっか|そうか|そりゃ|へえ)/.test(c) && !/ね[ぇえ]?[。…]|(の|ん)(か|だな|だね)[。…]/.test(x))).map((c) => `${id} 【${c}】${x}`));
+    expect([...new Set(bad)]).toEqual([]);
+  });
+  it('声だけ先に鳴らすあいさつは、中身の無い物だけ', () => {
+    for (const x of ['こんばんは。', 'お、どうも。', 'おう、お疲れ。', 'おはようございます！', 'やっほー。']) expect(plainGreet(x), x).toBe(true);
+    for (const x of ['ちゃんと夜ごはん食べた？', '君か。', 'やっと会えた。', 'お疲れ、相棒！', '……何か用？', 'まだ起きてたの？']) expect(plainGreet(x), x).toBe(false);
+  });
+  it('「見た」「聞いた」「ここだけ」を含むだけの普通の文に、目撃や内緒の話の切り出しを付けない', () => {
+    expect(heard('npc_24_watt', { text: '上から見た時の形にこだわったら、お客さんも来てくれたんです。', expr: 'smile', first: true, toHero: true }).join()).not.toMatch(/見ちゃった/);
+    expect(heard('npc_24_watt', { text: '暗い所は好きなのに、ここだけは、だめです。', expr: 'normal', first: true, toHero: true }).join()).not.toMatch(/ここだけの話/);
+    expect(heard('npc_25_rex', { text: 'ミドウに聞いた場所、嘘じゃねえか。', expr: 'think', first: true, toHero: true }).join()).not.toMatch(/さっき見た/);
+    expect(heard(EMILY, { text: 'ミドウが帰ってきたら、いっぱいお話しするんだ。', expr: 'think', first: true, toHero: true }).join()).not.toMatch(/聞いてもいい/);
   });
 });

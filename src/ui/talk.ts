@@ -14,8 +14,9 @@ import { answerQuestion, nextQuestion, skipQuestion } from '../core/chatq';
 import { clockMinutes } from '../core/clock';
 import { jumpVoiceTo, voiceReached } from './voiceParts';
 import { categoryForLine, hitokotoCandidates, lineClip, playFit, playHitokoto, playLineVoice, playVoice, setVoiceHero, setVoiceTimely, sourceOf, stopVoice, voiceClip, type PlayOpts } from '../audio/voice';
-import { hkGreet, hkSlot, hkTier } from '../npc/hitokotoTier';
+import { hkEmo, hkGreet, hkSlot, hkTier } from '../npc/hitokotoTier';
 import { hkTimely } from '../npc/hkTimely';
+import { openingFallback } from '../audio/hkFit';
 import { medalIssued, promiseRescue, promised } from '../core/rescue';
 import { G, eatMeal } from '../app/game';
 import { acceptsMeal, canHaveMeal, mealState } from '../app/meal';
@@ -69,6 +70,7 @@ import { BONDS, allianceOf, allianceVerdict, otherAlliance, twinPair, poachToHer
 import { allianceFx, pieceDialog, pieceFly } from './pieceflow';
 import { ARC, invitePieceValue } from '../core/allianceArc';
 import { greetLineSrc } from '../core/morning';
+import { takeImpression } from '../core/matchTalk';
 import { closeLine, varyGreet, type CloseSlot } from '../npc/closegreet';
 import { greetFace } from '../npc/speech';
 import { beginPair, endPair, pairWith } from './pairtalk';
@@ -252,6 +254,16 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
      */
     const sayFit = (str: string, expr: string | undefined, opening: boolean): boolean =>
       getLang() === 'ja' && !!playFit(npc, { text: sourceOf(str) ?? str, expr, first: opening, reply: !opening, toHero: true, tier: hkTier(s, npc), gender: s.hero.gender }, FORCE);
+    /**
+     * 会話を開いて最初に出す台詞の声（最初の一言は必ず声を出す）。台詞に合う一言 → その日初めてなら、ただのあいさつ（「こんばんは。」）
+     * → 表情に合う中身の無い声。沈んだ・怒った台詞には、はしゃいだあいさつを重ねない。字幕は変えない（2026-12-24）
+     */
+    const openVoice = (str: string, expr: string | undefined, greeted: boolean): void => {
+      if (getLang() !== 'ja' || sayFit(str, expr, true)) return;
+      const of = (pres: string[], tagOnly: boolean) => pres.flatMap((k) => hitokotoCandidates(npc, k, s.hero.gender, true, tagOnly));
+      const keys = openingFallback(str, expr, greeted, of(hkGreet(s, npc), false), of(hkEmo(expr), true), of(['emo_think'], true));
+      if (keys.length) playHitokoto(npc, [keys[Math.floor(Math.random() * keys.length)]], s.hero.gender, undefined, FORCE);
+    };
     /** 相手から近づいて話しかけてきた（生活中）：最初に「ねぇねぇ」などの呼びかけ。声が届くまでは文字だけ（2026-11-30 本人の依頼） */
     const approached = opts.event?.type === 'approach' && !opts.pair && !opts.spoke;
     let calling = false;
@@ -1472,7 +1484,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     /** 出来事の後の最初の一言。台詞の録音は無いので、気持ちの声（一言集）だけ鳴らす。字幕は変えない */
     const sayAfter = (af: { text: string; expr: string }) => {
       void raw(fillLine(af.text), af.expr);
-      if (getLang() === 'ja' && !playLineVoice(npc, af.text, undefined, FORCE)) sayFit(af.text, af.expr, true);
+      if (getLang() === 'ja' && !playLineVoice(npc, af.text, undefined, FORCE)) openVoice(af.text, af.expr, talkedToday);
     };
     G.heroBusy = true;
     hold();
@@ -1487,6 +1499,9 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     s.flags[todayKey] = nowM;
     learn(s, 'hero', `profile_${npc}`, 'self', 1);
     const r0 = rel(s, npc, 'hero');
+    // インサイトの出来事（密約・同じチームだったこと）：次に話した時に一度だけ（core/cin_social.ts）
+    const cr = !inMatch && !opts.event ? takeCinRemark(s, npc) : null;
+    let crShown: Promise<void> | null = null;
     /** 初めての 1 対 1 で出した職業の一言（相手からの呼びかけの声に字幕をそろえる時、下に残す） */
     let jobShown: { text: string; e: string } | null = null;
     if (pairMode() && !opts.event?.proposal) {
@@ -1501,7 +1516,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         if (!(n % 2 === 1 && !wary && closeSay('again'))) {
           const open = tn('pt.open', npc, { _pick: s.day + (isClose(s, npc) ? Math.floor(n / 2) : n) });
           void raw(open, greetFace(npc));
-          sayFit(open, greetFace(npc), true);
+          openVoice(open, greetFace(npc), talkedToday);
         }
       }
     } else {
@@ -1510,10 +1525,12 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       // 出来事の後の最初の一言：あいさつの代わりに 1 文だけ。あとは普通に戻る（2026-12-23 本人。core/afterline.ts）
       const af = !hg && !inMatch && !strat && !opts.spoke && !opts.afterEvent && !opts.event?.proposal ? takeAfter(s, npc) : null;
       if (af) sayAfter(af);
-      else if (hg) { void raw(hg.text, hg.expr ?? 'normal'); sayFit(hg.text, hg.expr, true); }
+      else if (hg) { void raw(hg.text, hg.expr ?? 'normal'); openVoice(hg.text, hg.expr, true); }
       else {
         // 朝、その日に初めて話しかけた時は朝のあいさつ（core/morning.ts）
         const wary = r0.wary > 60 || r0.hostility > 40;
+        // 試合の感想・いま起きている事から始める（2026-12-24 本人。core/matchTalk.ts）。警戒している相手・ほかの話が控えている人は、いつものあいさつ
+        const im = wary || cr || inMatch || strat || opts.event || opts.spoke || opts.afterEvent || wantsCheerTalk(npc) || wantsMournTalk(npc) ? null : takeImpression(s, npc);
         // 仲良し段（友好度 40〜）は、あいさつの言い方が変わる（本人の決定 2026-12-03）。朝のあいさつより先
         const slot: CloseSlot = talkedToday ? 'again' : clockMinutes(s) < 600 ? 'morning' : 'hello';
         const gm = !opts.event && !inMatch && !wary && !closeLine(s, npc, slot) && greetLineSrc(s, npc);
@@ -1526,7 +1543,16 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
           // 職業を踏まえた一言は録音が無い：あいさつの一言（時間帯と段に合う声）を鳴らすが、字幕は職業の一言の1行だけ（2026-12-17 本人
           //「どうもとかはなくして、下の一文だけ。どうもって言うんだけど、下の1行が出てる方が良い」。12-12 の #409 から上にあいさつの行が出ていた）
           // その一言に合う声があれば、そちらを先に（2026-12-24）
-          if (getLang() === 'ja' && !opts.event && !sayFit(jf.text, jf.e, true)) playHitokoto(npc, wary ? ['greet_wary'] : hkGreet(s, npc), s.hero.gender, undefined, FORCE);
+          if (getLang() === 'ja' && !opts.event) { if (wary) playHitokoto(npc, ['greet_wary'], s.hero.gender, undefined, FORCE); else openVoice(jf.text, jf.e, false); }
+          for (const [x, e] of im?.lines ?? []) follow(x, e);
+        }
+        // インサイトで主人公との間に起きた事は、あいさつを挟まずにその話から
+        else if (cr && !wary) { sayAfter({ text: cr.text, expr: cr.mood }); crShown = Promise.resolve(); }
+        else if (im) {
+          const [[x, e], ...rest] = im.lines;
+          sayAfter({ text: x, expr: e });
+          for (const [y, e2] of rest) follow(y, e2);
+          if (!talkedToday) s.flags[`greet:${s.day}:${npc}`] = nowM;
         }
         else if (!inMatch && !wary && closeSay(slot)) { if (!talkedToday) s.flags[`greet:${s.day}:${npc}`] = nowM; }
         else if (gm) {
@@ -1553,9 +1579,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       s.flags[`heistRemark:${npc}`] = true;
       follow(tn(`heist.remark.${hp}`, npc, { name: shortName(s, 'hero') }), hp === 'kept' ? 'smile' : hp === 'broke' || hp === 'paidBroke' ? 'wary' : 'think');
     }
-    // インサイトの出来事（密約・同じチームだったこと）：次に話した時に一度だけ（core/cin_social.ts）
-    const cr = !inMatch && !opts.event ? takeCinRemark(s, npc) : null;
-    const crShown = cr ? follow(cr.text, cr.mood) : null;
+    if (cr && !crShown) crShown = follow(cr.text, cr.mood);
     // 奈落マッチの速報を見ている人：一度だけ「誰を応援してる？」（ui/cheer.ts、2026-12-05 本人）
     const bcc = !cr && !inMatch && !strat && !opts.event?.proposal && wantsCheerTalk(npc);
     // 奈落マッチの敗退者と仲の良かった人が、その夜一人で落ち込んでいる（app/prisonOut.ts）
