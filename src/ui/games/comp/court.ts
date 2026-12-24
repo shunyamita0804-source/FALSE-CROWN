@@ -1,6 +1,6 @@
 import { t as tt } from '../../../i18n/i18n';
 import * as RL from '../../../matches/comp_rule';
-import { $, img, FR, FX, LINES, OF, U, WD, line, short } from './ctx';
+import { $, img, FR, FX, LINES, OF, U, WD, called, line, short } from './ctx';
 
 /** 自由時間：社内を歩き、人と話し、社長室に入ると出来事が起きる。会議室の机で、定例会を始める */
 export function initCourt(): void {
@@ -277,7 +277,7 @@ export function initCourt(): void {
           WD.lock = false;
         };
       const tell = async (x: any, r: any, _w?: any) => {
-        const t = r.t.replace('{x}', nm(r.w));
+        const t = r.t.replace('{x}', called(x, r.w));
         await U.say(x, t, 'smirk');
         U.log(tt('comp.court.82', { name: x.name, t }), tt('comp.court.83'));
         if (r.ev && !(await got(r.w.i, r.ev, WHY[r.ev](r.w))) && !g.ev.some((e: any) => e.who === r.w.i && e.t === r.ev)) U.toast(tt('comp.court.84'), 2000);
@@ -459,7 +459,7 @@ export function initCourt(): void {
           c = RL.giftCost(g);
         const v = await panel(
           pr,
-          tt('comp.court.126'),
+          line(pr, '0me'),
           M[0],
           A.map((k: any) => [k, pick(SAY[k] as string[]).replace('{x}', tx.name), k === 'gift' ? tt('comp.court.127', { c }) : k === 'tell' && nO >= 0 ? tt('comp.court.128') : '']),
         );
@@ -560,7 +560,7 @@ export function initCourt(): void {
           const A = RL.ans3(t),
             c = ri(8 * sea(g)),
             ln = t === 'praise' ? L8(x, 'fl') : L9(x, t, who);
-          if (x.prm != null && t !== 'pay') await U.say(x, tt('comp.court.151'), 'wary');
+          if (x.prm != null && t !== 'pay') await U.say(x, L9(x, 'pm'), 'wary');
           se('chip', 0.4);
           a.bow = 0.5;
           const v = await panel(
@@ -599,7 +599,7 @@ export function initCourt(): void {
             U.toast(tt('comp.court.165', { gain: r.gain }), 2200);
           }
           if (r.env != null) {
-            await U.say(g.people[r.env], v === 'coin' ? tt('comp.court.166') : tt('comp.court.167'), 'wary');
+            await U.say(g.people[r.env], L9(g.people[r.env], v === 'coin' ? 'nc' : 'nt'), 'wary');
             U.toast(tt('comp.court.168'), 1900);
           }
           if (x.i === g.traitor && r.r === 2 && R() < 0.35) U.toast(tt('comp.court.169', { name: x.name }), 2600);
@@ -651,7 +651,7 @@ export function initCourt(): void {
         WD.face(a, h);
         const x = a.p,
           bad = x.i === g.traitor || x.rel[0] < 0.4;
-        await U.say(x, bad ? L8(x, 'bh') : tt('comp.court.172'), bad ? 'smirk' : 'smile');
+        await U.say(x, bad ? L8(x, 'bh') : L9(x, 'zz'), bad ? 'smirk' : 'smile');
         if (x.i === g.traitor && R() < 0.6) {
           await got(x.i, 'bribe', WHY.bribe(x));
           x.known8 = g.k;

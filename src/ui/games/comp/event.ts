@@ -389,7 +389,7 @@ export function initEvent(): void {
       4200,
     );
     if (x !== me) {
-      await U.say(x, x.warm > 0.6 || x.id === 'coco' ? tt('comp.event.128') : tt('comp.event.129'), 'pale');
+      await U.say(x, LINES[x.id]['9jr'], 'pale');
       const v = await M8.ask(
         tt('comp.event.130', { name: x.name }),
         `<div class="rep"><img src="${U.pic(x, 'sad')}" alt=""><div><p>${tt('comp.event.135')}</p></div></div><div class="ch">${U.btn('l', tt('comp.event.131'), tt('comp.event.132'))}${U.btn('s', tt('comp.event.133'), tt('comp.event.134', { name: x.name }), 1)}</div>`,
@@ -442,7 +442,7 @@ export function initEvent(): void {
     U.top();
     se(sc > 1 ? 'win' : 'over');
     await shot(pr, sc > 1 ? 'smile' : 'wary', pr.i ? LINES[pr.id][sc > 1 ? 'gr0' : 'gr1'] : '', tt('comp.event.139', { tip }));
-    if (x !== me) await U.say(x, x.id === 'coco' ? tt('comp.event.140') : tt('comp.event.141'), 'sad');
+    if (x !== me) await U.say(x, LINES[x.id]['9jt'], 'sad');
     U.log(x === me ? tt('comp.event.142', { n }) : tt('comp.event.143', { name: x.name, n }), tt('comp.event.144'));
     return x === me ? [-1, 1, 3, 5][Math.min(3, sc)] : 0;
   };
@@ -554,7 +554,7 @@ export function initEvent(): void {
     for (const x of L) {
       const z = FR.ac(x);
       z.y -= 26;
-      await U.say(x, L8(x, x === L[0] ? 'fl' : x === L[1] ? 'hi' : 'fl'), x === who ? bad : ex);
+      await U.say(x, L8(x, 'fl'), x === who ? bad : ex);
       z.y += 26;
     }
     const v = await FX.TK(me, tt('comp.event.232'), 'normal', [...L.map((x: any) => [x.i, tt('comp.event.233', { name: x.name })]), ['n', tt('comp.event.234')]]);

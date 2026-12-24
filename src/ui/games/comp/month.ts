@@ -131,7 +131,7 @@ export function initMonth(): void {
     else {
       se('over', 0.6);
       T.shake(p);
-      await T.cut(p, tt('comp.month.44'), 'pale', 1100, 'bl');
+      await T.cut(p, LINES[p.id].bl, 'pale', 1100, 'bl');
       await say(p, ln(p, k + 'B'), 'pale');
     }
   }
@@ -396,7 +396,7 @@ export function initMonth(): void {
           await say(t, ln(t, 'df', a), 'anger');
         }
         await reply(g, a, t, 2, (RL.perf(g, a) - RL.perf(g, t)) * 1.8);
-        await say(a, ln(a, 'gA') && g.gr[a.i] === 'A' ? ln(a, 'gA') : LINES[a.id]['9th'], 'smile');
+        await say(a, ln(a, 'gA') && g.gr[a.i] === 'A' ? ln(a, 'gA') : LINES[a.id]['9tk'], 'smile');
       }
     }
   }
@@ -610,7 +610,7 @@ export function initMonth(): void {
     se('win', 0.6);
     await U.big(`<small>${tt('comp.month.176', { c })}</small>${tt('comp.month.177', { d: depName(d), n })}<small>${tt('comp.month.178', { d: depName(d) })}</small>`, 3000);
     U.top();
-    if (h && h.i) await say(h, LINES[h.id]['9th'], 'smile');
+    if (h && h.i) await say(h, LINES[h.id]['9tk'], 'smile');
     U.log(tt('comp.month.179', { d: depName(d), n }), tt('comp.month.7'));
   }
 

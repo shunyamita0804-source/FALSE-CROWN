@@ -68,9 +68,9 @@ export function initOffice(): void {
           const ok = pr.warm > 0.55 || me.t > 62;
           c.fav(ok ? 1 : -2.5);
           await U.say(me, tt('comp.office.33'), 'normal');
-          await U.say(pr, ok ? L9(pr, 'm0') : L9(pr, 'b1'), ok ? 'normal' : 'wary');
+          await U.say(pr, ok ? L9(pr, 'm0') : L0(pr, 's2', x), ok ? 'normal' : 'wary');
           mark(c.h, ok ? 1 : 0);
-          await U.say(x, L9(x, 'th'), 'smile');
+          await U.say(x, L9(x, 'tk'), 'smile');
         } else if (v === 'j') {
           rel(x, me, -0.16);
           c.fav(2.5);
@@ -91,7 +91,7 @@ export function initOffice(): void {
       run: async (_g: any, c: any) => {
         const pr = c.pr,
           n = (pr.cup8 = (pr.cup8 || 0) + 1);
-        await U.say(pr, n > 1 ? tt('comp.office.36') : L0(pr, 'c'), 'normal');
+        await U.say(pr, L0(pr, n > 1 ? 'c0' : 'c'), 'normal');
         const O = RL.shuf([cup(pr.id), ...RL.shuf(CUP.slice()).slice(0, 2)]),
           v = await FX.TK(
             pr,
@@ -102,7 +102,7 @@ export function initOffice(): void {
         se('ok', 0.4);
         const ok = v === cup(pr.id);
         c.fav(ok ? 2.5 : -2);
-        await U.say(pr, L9(pr, ok ? 'g0' : 'b0'), ok ? 'smile' : 'wary');
+        await U.say(pr, L0(pr, ok ? 'c1' : 'c2'), ok ? 'smile' : 'wary');
         mark(c.h, ok ? 2 : 0);
       },
     },
@@ -196,7 +196,7 @@ export function initOffice(): void {
           ok = O[v] === up;
         g.tip = ok ? 0.16 : -0.14;
         c.fav(ok ? 2.5 : -1);
-        await U.say(pr, L9(pr, ok ? 'm0' : 'ag') && ok ? L9(pr, 'm0') : tt('comp.office.49'), 'normal');
+        await U.say(pr, ok ? L9(pr, 'm0') : L0(pr, 'n1'), 'normal');
         se(ok ? 'ok' : 'tick', 0.5);
         await U.say(null, tt('comp.office.50', { v: w.S[O[v]] }));
         U.log(tt('comp.office.51', { v: w.S[O[v]] }), tt('comp.office.52'));
@@ -307,7 +307,7 @@ export function initOffice(): void {
         a.bow = 0.6;
         await U.say(x, L8(x, 'fl'), 'smirk');
         await U.say(null, tt('comp.office.76', { name: x.name }));
-        const v = await FX.TK(x, tt('comp.office.77'), 'smile', [
+        const v = await FX.TK(x, L9(x, 'gv'), 'smile', [
           ['y', tt('comp.office.78'), tt('comp.office.79', { n })],
           ['r', tt('comp.office.80'), tt('comp.office.81')],
           ['s', tt('comp.office.82'), tt('comp.office.83')],
@@ -319,7 +319,7 @@ export function initOffice(): void {
           g.S -= 3;
           g.W += 3;
           se('coin2');
-          await U.say(x, tt('comp.office.84'), 'smirk');
+          await U.say(x, L9(x, 'gk'), 'smirk');
           x.next8 = 1;
         } else if (v === 'r') {
           tr(g, x, -4);
@@ -330,7 +330,7 @@ export function initOffice(): void {
           g.co.cash += n;
           tr(g, x, -1);
           g.S += 2;
-          await U.say(x, L9(x, 'fo'), 'normal');
+          await U.say(x, L9(x, 'wb'), 'normal');
         }
         a.bow = 0;
       },
@@ -349,7 +349,7 @@ export function initOffice(): void {
         a.bow = 0.85;
         await U.say(x, L9(x, 'pay'), 'sad');
         await U.say(null, tt('comp.office.85', { name: x.name, gold: x.gold }));
-        const v = await FX.TK(x, tt('comp.office.86'), 'sad', [
+        const v = await FX.TK(x, L9(x, 'pl'), 'sad', [
           ['g', tt('comp.office.87'), `${n} G`, me.gold < n],
           ['c', tt('comp.office.88'), `${n} G`],
           ['n', tt('comp.office.89')],

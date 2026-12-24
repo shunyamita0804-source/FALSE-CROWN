@@ -93,6 +93,14 @@ function fitContent(box: HTMLElement, base: { w: number; h: number }): void {
   el.style.transform = `scale(${Math.max(0.5, k * 0.98)})`;
 }
 
+let shownClip = '';
+/** 板のうち見せる所（画面の CSS px の path。'' は全部）。スクリーンの前に立つ人や吹き出しの形だけ抜く（scenes/screenHoles.ts） */
+export function clipWorldScreen(d: string): void {
+  if (!root || d === shownClip) return;
+  shownClip = d;
+  root.style.clipPath = d ? `path("${d}")` : '';
+}
+
 /**
  * フィールドから毎コマ呼ぶ。roomId の板を、画面上の rect（CSS px）に、base（ワールドの px）の大きさで重ねる。
  * rect が null（スクリーンの無い部屋、フィールドが出ていない）なら隠す。

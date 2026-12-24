@@ -19,7 +19,7 @@ import { bust, emblem, face, setBust } from '../art';
 import { clear, clockPaused, h, type Child } from '../dom';
 import type { HallHooks } from '../hall';
 import type { MatchUi } from '../matchui';
-import { FortBoard, FortClose, FORT_MAP, preloadOpen, type Lane, type Seat } from './fortscene';
+import { FortBoard, FortClose, FORT_MAP, FH, FW, preloadOpen, type Lamp, type Lane, type Seat } from './fortscene';
 import './fort.css';
 
 /** 会場は歩かない。登録は、NPC の馬車と相談を 1 つずつ見せる進み方（live）を使うため */
@@ -47,6 +47,7 @@ class FortScreen {
   private readonly board = new FortBoard();
   private readonly close = new FortClose();
   private readonly fb = h('div', { class: 'fort-board' });
+  private readonly glow = h('div', { class: 'fort-glow' });
   private readonly labels = h('div', { class: 'fort-labels' });
   private readonly cb = h('div', { class: 'fort-close', style: 'display:none' });
   private readonly plates = h('div', { class: 'fort-plates' });
@@ -89,7 +90,7 @@ class FortScreen {
   private readonly saidTimes: Record<string, number> = {};
 
   constructor(private readonly ui: MatchUi) {
-    this.fb.append(this.board.el, this.labels);
+    this.fb.append(this.board.el, this.glow, this.labels);
     this.cb.append(this.close.el, h('div', { class: 'fort-vig' }));
     this.root = h('div', { class: 'fort' }, h('div', { class: 'fort-back' }), this.fb, this.cb, this.busts, this.bar, this.plates, this.rank, this.riv, this.bubble, this.note, this.panel, this.foot, this.banner, this.final, this.probe);
     // 指が触れている間は NPC の手を待たせる（押している途中でボタンが作り直されて、押したのに反応しない、を防ぐ）
@@ -184,7 +185,7 @@ class FortScreen {
   private newCars(): void {
     const v = this.v;
     v.sent.slice(this.seenSent).forEach((s, i) => {
-      if (s.by !== this.me) this.toast(t('fort.sentBy', { name: this.name(s.by), fort: fortName(s.fort) }), 2200);
+      this.toast(s.by === this.me ? t('fort.sentYou', { fort: fortName(s.fort), n: v.men[s.fort] ?? 0 }) : t('fort.sentBy', { name: this.name(s.by), fort: fortName(s.fort) }), 2200);
       this.se('tbxDeclare', s.by === this.me ? 1 : 0.5);
       void this.board.drive(this.seat(s.by), 'camp', s.fort, i * 420).then(() => { this.se('lsCrate', s.by === this.me ? 0.8 : 0.4); this.paint(); });
     });
@@ -263,7 +264,9 @@ class FortScreen {
   private paint(): void {
     const v = this.v;
     this.root.className = `fort p-${v.phase}${this.playing ? ' playing' : ''}`;
-    this.paintLabels(); this.paintRivals();
+    // 確定した後は、次の砦へ移る（札・光・操作盤を同じ砦にそろえるため、描く前に決める）
+    if (v.phase === 'place') { const left = this.left(); if (left.length && !left.includes(this.sel)) this.sel = left.find((k) => k > this.sel) ?? left[0]; }
+    this.paintGlow(); this.paintLabels(); this.paintRivals();
     if (this.playing || v.phase === 'open' || v.phase === 'done') { clear(this.panel); this.panel.classList.remove('on'); return; }
     this.panel.classList.add('on');
     clear(this.panel); this.panel.append(...[v.phase === 'place' ? this.placePanel() : this.talkPanel()].flat().filter((x): x is HTMLElement => !!x));
@@ -289,9 +292,34 @@ class FortScreen {
     }
     this.paint();
   }
+  /** 操作盤の灯り：開いた砦は勝った人の色、now の砦は白く光る */
+  private lamps(now = -1): Lamp[] {
+    return FORT_RULES.map((_, k) => { const w = k < this.shown ? this.v.results[k] : undefined; return k === now ? 'now' : !w ? 'off' : w.winner ? this.seat(w.winner) : 'none'; });
+  }
+  /** いま考えている砦：その砦の形に沿って縁を光らせ、まわりを少し暗くする（兵を移す時は、元と先の 2 つが光る） */
+  private paintGlow(): void {
+    const v = this.v, p = this.pick;
+    const ks = this.playing ? [] : v.phase === 'place' ? (v.men[this.sel] === null ? [this.sel] : []) : v.phase === 'talk' && p ? [p.from, p.fort].filter((k): k is number => k !== undefined) : [];
+    const key = `${v.phase}|${ks.join()}`;
+    if (this.glow.dataset.on === key) return;
+    this.glow.dataset.on = key; clear(this.glow);
+    if (!ks.length) return;
+    const at = FORT_MAP.forts[ks[0]];
+    // 動きは CSS に書かない（競技の画面は手が出るたびに付け直され、CSS の動きは最初からやり直しになって光がちらつく）
+    if (ks.length === 1) {
+      const dim = h('div', { class: 'dim', style: `--x:${(at.cx * 100).toFixed(1)}%;--y:${((at.cy - 0.04) * 100).toFixed(1)}%` });
+      this.glow.append(dim); dim.animate?.([{ opacity: 0 }, { opacity: 1 }], 220);
+    }
+    for (const k of ks) {
+      const [x, y, w, hh] = FORT_MAP.glow[k], pc = (a: number, b: number) => `${((a / b) * 100).toFixed(3)}%`;
+      const rim = h('i', { 'data-glow': k, style: `left:${pc(x, FW)};top:${pc(y, FH)};width:${pc(w, FW)};height:${pc(hh, FH)};background-position:${k * 20}% ${v.phase === 'place' ? 0 : 100}%` });
+      this.glow.append(rim); rim.animate?.([{ opacity: 1 }, { opacity: 0.62 }], { duration: 1100, direction: 'alternate', iterations: Infinity, easing: 'ease-in-out' });
+    }
+  }
   private paintLabels(): void {
     const v = this.v, p = this.pick, open = Math.max(0, this.shown);
     clear(this.labels);
+    this.board.setLamps(this.lamps());
     // 公開された移し替え：どの砦から減り、どの砦で増えたか（人数は分からない）
     const moved = (k: number): [CharId, string][] => (k < open ? [] : v.moves.filter((m) => m.by !== v.me && (m.from === k || m.to === k)).map((m) => [m.by, m.to === k ? '▲' : '▼']));
     FORT_RULES.forEach((rule, k) => {
@@ -300,18 +328,19 @@ class FortScreen {
       const next = v.phase === 'talk' && k === v.opened;
       const pts = next ? v.pot : FORT_POINTS[k];
       const said = v.claims.filter((c) => c.to === v.me && c.fort === k && k >= open), last = this.others.flatMap((q) => said.filter((c) => c.by === q).slice(-1));
+      // 送った人は顔で出す（人数は見せない）。自分は、仮＝点線の「仮 n人」・確定＝顔とチェックの付いた金の札
       const went = v.phase === 'place' ? this.others.filter((q) => v.arrived[q][k]) : [];
       this.labels.append(h('button', {
-        type: 'button', class: `fort-lab ${rule}${on ? ' on' : ''}${can ? ' can' : ''}${res ? ' done' : ''}${next ? ' next' : ''}`, 'data-fort': k, disabled: !can,
+        type: 'button', class: `fort-lab ${rule}${on ? ' on' : ''}${can ? ' can' : ''}${res ? ' done' : ''}${v.phase === 'place' && mine !== null ? ' sent' : ''}${next ? ' next' : ''}`, 'data-fort': k, disabled: !can,
         style: `left:${at.gate ? (at.x * 100).toFixed(2) : 0}%;top:${(at.gate * 100 + 0.8).toFixed(2)}%`, onclick: () => this.tap(k),
       },
       h('span', { class: 'fort-plate' }, h('i', null, k + 1),
         res ? h('span', { class: 'fort-res' }, res.winner ? [face(res.winner), h('b', null, `+${res.points}`)] : h('b', { class: 'none' }, t('fort.noWinnerShort')))
           : h('span', { class: 'fort-res' }, ruleIc(rule), h('b', null, t('fort.pts', { n: pts })))),
       h('span', { class: 'fort-tags' },
-        res ? this.line.map((q) => h('em', { class: `s-${this.seat(q)}${res.winner === q ? ' win' : ''}` }, String(res.n[q])))
-          : [mine !== null ? h('em', { class: 's-you' }, t('fort.men', { n: mine })) : tent !== null ? h('em', { class: 'tent' }, t('fort.tent', { n: tent })) : null,
-            went.map((q) => h('em', { class: `car s-${this.seat(q)}` }, ic('carry'))),
+        res ? this.line.map((q) => h('em', { class: `s-${this.seat(q)}${res.winner === q ? ' win' : ''}` }, face(q), String(res.n[q])))
+          : [mine !== null ? h('em', { class: `s-you${v.phase === 'place' ? ' ok' : ''}` }, face(this.me), t('fort.men', { n: mine })) : tent !== null ? h('em', { class: 'tent' }, t('fort.tent', { n: tent })) : null,
+            went.map((q) => h('em', { class: `car s-${this.seat(q)}` }, face(q))),
             moved(k).map(([q, d]) => h('em', { class: `mv s-${this.seat(q)}` }, face(q), d)),
             last.map((c) => h('em', { class: `said s-${this.seat(c.by)}` }, face(c.by), t('fort.saidN', { n: c.n })))])));
     });
@@ -320,7 +349,7 @@ class FortScreen {
     const v = this.v;
     clear(this.riv);
     const score = (p: CharId) => v.results.slice(0, Math.max(0, this.shown)).reduce((a, r) => a + (r.winner === p ? r.points : 0), 0);
-    for (const p of v.phase === 'place' ? this.others : this.line) {
+    for (const p of v.phase === 'place' ? [this.me, ...this.others] : this.line) {
       const n = v.arrived[p].filter(Boolean).length;
       const right = v.phase === 'place' ? h('b', null, n, h('small', null, `／${FORT_N}`)) : h('b', null, score(p), h('small', null, t('fort.ptUnit')));
       const sub = v.phase === 'talk' ? h('i', { class: v.canMove[p] ? '' : 'used' }, ic('move')) : null;
@@ -370,7 +399,6 @@ class FortScreen {
       const wait = this.others.filter((p) => v.arrived[p].includes(false));
       return [h('div', { class: 'fort-wait' }, h('b', null, t('fort.place.done')), h('span', null, t('fort.place.wait', { name: wait.map((p) => this.name(p)).join(t('fort.and')) })))];
     }
-    if (!left.includes(this.sel)) this.sel = left.find((k) => k > this.sel) ?? left[0];
     const k = this.sel, last = left.length === 1, held = left.filter((j) => j !== k).reduce((a, j) => a + (this.tent[j] ?? 0), 0);
     const max = last ? rest : Math.max(0, rest - held), n = last ? rest : Math.min(this.tent[k] ?? 0, max);
     if (last) this.tent[k] = rest;
@@ -508,7 +536,9 @@ class FortScreen {
     // 題：どの砦を、どの決まりで、何点で
     this.se(last ? 'akcBell' : 'phase');
     this.big([ruleIc(r.rule), t('fort.open.title', { fort: fortName(k) })], [ruleText(r.rule), '　', t('fort.pts', { n: r.points }), r.carried ? h('i', null, t('fort.open.carried', { n: r.carried })) : null, last ? h('em', { class: 'duel' }, this.duel(k, r.points)) : null], `${r.rule}${last ? ' last' : ''}`);
-    await this.tween(last ? 3600 : 2100);
+    // 操作盤の、これから開ける砦の灯りがゆっくり明滅する
+    const lamps = this.lamps(k), ms = last ? 3600 : 2100;
+    await this.tween(ms, (x) => this.board.setLamps(lamps, x >= 1 ? 1 : 0.6 - 0.4 * Math.cos((x * ms * Math.PI) / 350)));
     this.big(null);
     // 砦へ寄る
     this.se('fhxOpen');

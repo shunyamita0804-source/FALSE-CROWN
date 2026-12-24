@@ -1,6 +1,6 @@
 import { fieldActorVisible } from '../world/fieldrules';
 import { foeMark } from '../core/talkEvents';
-import { hideWorldScreen, screenShowing, syncWorldPanels, syncWorldScreen } from '../ui/worldscreen';
+import { hideWorldScreen, screenShowing, syncWorldPanels, clipWorldScreen, syncWorldScreen } from '../ui/worldscreen';
 import { canvasImage, canvasImageVer, worldCanvasDefs } from '../ui/worldcanvas';
 import { fieldPops } from '../ui/fieldpop';
 import { darkness } from '../ui/darkfx';
@@ -13,6 +13,7 @@ import Phaser from 'phaser';
 import { G } from '../app/game';
 import { arrivalName } from '../app/arrival';
 import { splitSentences, unquote } from '../ui/lineSeq';
+import { ellipseHoles, screenClip, type Hole } from './screenHoles';
 import { placeBubble, wrapBubble, type Avoid } from './bubbleFit';
 import { isMeetingRoom } from '../world/meeting';
 import { assetFile, availableAssets, bodyScale, CHAR_FOOT, CHAR_H, CHAR_SCALE, CHAR_W, charFolder, isHeroJobFolder, TILE } from '../assets/registry';
@@ -2177,7 +2178,7 @@ export class FieldScene extends Phaser.Scene {
     const plated = this.textures.exists('fld:person_name_normal');
     const label = this.add.text(0, 0, name, plated ? { ...style, strokeThickness: 2, padding: { x: 12, y: 3 } } : style).setOrigin(0.5, 1);
     // 頭の上の吹き出し（「…」など）。困りごと・話し込みに気づきやすいよう、明るい地の吹き出しにする（2026-11-30 本人の案）
-    const bubble = this.add.text(0, 0, '', { ...style, fontSize: '24px', fontStyle: 'bold', color: '#3a2a10', strokeThickness: 0, backgroundColor: '#fff6df', align: 'center', padding: { left: 10, right: 10, top: 0, bottom: 4 } }).setOrigin(0.5, 1).setVisible(false);
+    const bubble = this.add.text(0, 0, '', { ...style, fontSize: '24px', fontStyle: 'bold', color: '#3a2a10', strokeThickness: 0, backgroundColor: '#fff6df', align: 'center', padding: { left: 10, right: 10, top: 4, bottom: 4 } }).setOrigin(0.5, 1).setVisible(false);
     const v: ActorView = { id: a.id, shadow, sprite, label, bubble, dist: 0, idle: 1e9, lastX: NaN, lastY: NaN };
     void s;
     this.setTextRes(v);
@@ -2868,11 +2869,41 @@ export class FieldScene extends Phaser.Scene {
     const ky = cr.height / (wv.height || 1);
     syncWorldScreen(this.roomId, { left: cr.left + (b.x - wv.x) * kx, top: cr.top + (b.y - wv.y) * ky, width: b.w * kx, height: b.h * ky }, { w: b.w, h: b.h });
     const showing = screenShowing(this.roomId);
+    if (showing) clipWorldScreen(screenClip(
+      { left: cr.left + (b.x - wv.x) * kx, right: cr.left + (b.x + b.w - wv.x) * kx, top: cr.top + (b.y - wv.y) * ky, bottom: cr.top + (b.y + b.h - wv.y) * ky },
+      this.screenFronts(b).map((q) => ({ left: cr.left + (q.left - wv.x) * kx, right: cr.left + (q.right - wv.x) * kx, top: cr.top + (q.top - wv.y) * ky, bottom: cr.top + (q.bottom - wv.y) * ky }))));
     if (this.projGlow?.active) this.projGlow.setVisible(showing);
     // 何も映していない間はロゴ。速報の「中継中」の文字を出す間と、ロゴの絵が無い時だけ文字
     this.monitorText?.setVisible(!showing && (this.monitorLive || !this.screenIdle));
     this.screenIdle?.setVisible(!showing && !this.monitorLive);
     this.screenGlow?.setAlpha(screenShowing(this.roomId) ? 1 : 0);
+  }
+
+  /** スクリーン b の前にある物（人の頭と体・名札・吹き出し）の形（ワールドの px）。板はこの形だけ抜いて、手前の物を隠さない */
+  private screenFronts(b: { x: number; y: number; w: number; h: number }): Hole[] {
+    const out: Hole[] = [];
+    const add = (o: { visible: boolean; getBounds: () => Phaser.Geom.Rectangle } | undefined, pad = 0) => {
+      if (!o?.visible) return;
+      const r = o.getBounds();
+      out.push({ left: r.left - pad, right: r.right + pad, top: r.top - pad, bottom: r.bottom + pad });
+    };
+    for (const v of this.actors.values()) {
+      // スクリーンから遠い人は見ない（毎コマの計算を増やさない）
+      if (v.sprite.y - 260 > b.y + b.h || Math.abs(v.sprite.x - (b.x + b.w / 2)) > b.w / 2 + 260) continue;
+      if (v.bubble.visible && v.bubble.text) {
+        add(v.bubble);
+        // しっぽ（吹き出しの下の辺から頭の方へ）
+        if (v.tail?.visible) out.push({ left: v.sprite.x - 10, right: v.sprite.x + 10, top: v.bubble.y - 2, bottom: v.bubble.y + 26 });
+      }
+      add(v.bubbleImg);
+      if (v.label.visible && v.label.text) add(v.plate?.visible ? v.plate : v.label);
+      if (v.comp?.visible) add(v.comp);
+      if (v.allyImg?.visible) add(v.allyImg);
+      if (!v.sprite.visible) continue;
+      const h = v.sprite.displayHeight, x = v.sprite.x, top = v.sprite.y - v.sprite.originY * h;
+      out.push(...ellipseHoles(x, top + h * 0.27, h * 0.2, h * 0.21), { left: x - h * 0.15, right: x + h * 0.15, top: top + h * 0.42, bottom: v.sprite.y });
+    }
+    return out;
   }
 
   /** 画面上端の帯（HUD）の下端の位置（ワールド座標）。帯が出ていなければ画面の上端 */
