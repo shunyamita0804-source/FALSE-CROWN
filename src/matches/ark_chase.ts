@@ -12,6 +12,8 @@ import { NPC_BY_ID } from "../data/characters";
 import { Rng, type RngState } from "../core/rng";
 import { deskPay } from "../core/desk";
 import type { MatchEngine } from "./types";
+import type { Difficulty } from "../data/config";
+import { ARK_LEVEL } from "../data/difficulty";
 import {
   ARK2_AREAS,
   ARK2_HIDES,
@@ -267,6 +269,8 @@ export type ArkcGameResult = {
 };
 export interface ArkcState {
   protocol: 3;
+  /** 難易度の段（NPC のうまさだけ）。古いセーブには無い＝ふつう */
+  level?: Difficulty;
   arkc: true;
   players: CharId[];
   priority: CharId[];
@@ -359,6 +363,10 @@ export const arkcWhitesAlive = (s: ArkcState) => arkcWhites(s).filter((id) => ar
 const person = (id: CharId) =>
   NPC_BY_ID[id as NpcId]?.personality ?? ({ scheming: 50, loyalty: 50, suspicion: 50, risk: 50, warmth: 50, dominance: 50 } as Partial<Record<string, number>> as never);
 const stat = (id: CharId, k: "observation" | "logic" | "strategy") => NPC_BY_ID[id as NpcId]?.stats[k] ?? 6;
+/** 難易度の段の数字（NPC のうまさだけ。主人公の代わりの CPU はいつもふつう） */
+const lvOf = (s: ArkcState, id: CharId) => ARK_LEVEL[id === "hero" ? "normal" : s.level ?? "normal"];
+/** 人の話や様子を読む力（難易度の分を足す） */
+const sense = (s: ArkcState, id: CharId, k: "observation" | "logic") => Math.max(1, Math.min(10, stat(id, k) + lvOf(s, id).sense));
 const dist = (a: Ark2Point, b: Ark2Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 // ---------------------------------------------------------------- 地図（部屋・入口・隠れ場所・電磁波）
@@ -1183,7 +1191,7 @@ function exploreStep(s: ArkcState, step: number): void {
     // 発表を聞いた白は、倒れる少し前にそばにいた人を思い出す（自分が見ていた時だけ）
     for (const w of arkcAlive(s)) {
       const n = arkcP(s, w).near?.[b.id];
-      if (n && n.who !== w && b.at - n.at < 25000 && n.at <= b.at + 1000) suspect(s, w, n.who, 30 + stat(w, "logic") * 3);
+      if (n && n.who !== w && b.at - n.at < 25000 && n.at <= b.at + 1000) suspect(s, w, n.who, 30 + sense(s, w, "logic") * 3);
       // 消毒した直後の医務室で倒れた：一緒に操作した相手の細工を疑う
       const c = arkcP(s, w).cleanedWith;
       if (c && b.area === "medical" && b.at >= c.at && b.at - c.at < ARKC_RULES.clean) suspect(s, w, c.who, 70);
@@ -1209,7 +1217,7 @@ function exploreStep(s: ArkcState, step: number): void {
     if (id === "hero" && s.live) continue;
     const p = arkcP(s, id);
     if (p.nextThink > s.t) continue;
-    p.nextThink = s.t + 450 + Math.floor(rng(s).next() * 450);
+    p.nextThink = s.t + Math.floor((450 + Math.floor(rng(s).next() * 450)) * lvOf(s, id).think);
     if (p.alive) think(s, id);
     else ghostThink(s, id);
   }
@@ -1374,7 +1382,7 @@ function tell(s: ArkcState, id: CharId, target: CharId): void {
     if (x === "hero" && s.live) { hear.push({ id: x, ok: false }); continue; } // 主人公は自分で決める
     const ok = believes(s, x, id, target);
     hear.push({ id: x, ok });
-    if (ok) suspect(s, x, target, Math.max(0, Math.round(66 + (stat(x, "observation") - 6) * 2 - Math.max(0, q.susp[target] ?? 0))));
+    if (ok) suspect(s, x, target, Math.max(0, Math.round(66 + (sense(s, x, "observation") - 6) * 2 - Math.max(0, q.susp[target] ?? 0))));
     else suspect(s, x, id, (q.susp[target] ?? 0) <= -50 ? 14 : 5);
     // 黒の NPC は、自分か仲間の名前を耳にした時だけ「疑われている」と気づく
     if (arkcBlack(q.role) && q.knows.includes(target)) { q.heatAt = s.t; q.accuser = id; }
@@ -1457,7 +1465,7 @@ function threatOf(s: ArkcState, id: CharId): { pos: Ark2Point; who?: CharId; lev
   const friendsNear = arkcAlive(s).filter((o) => o !== id && (p.susp[o] ?? 0) <= -50 && arkcP(s, o).pos && dist(arkcP(s, o).pos!, me) <= 5).length;
   // 人の輪の中（見えている 2 人以上が 5 マス以内）なら、近づく人を怖がりにくい
   const crowd = arkcAlive(s).filter((o) => o !== id && arkcVisible(s, id, o) && (p.susp[o] ?? 0) < 25 && dist(arkcP(s, o).pos!, me) <= 5).length;
-  const wary = alertOf(s, id);
+  const wary = alertOf(s, id) * lvOf(s, id).wary;
   p.lastSeen ??= {};
   for (const o of arkcAlive(s)) {
     if (o === id || !arkcVisible(s, id, o)) continue;
@@ -1474,7 +1482,7 @@ function threatOf(s: ArkcState, id: CharId): { pos: Ark2Point; who?: CharId; lev
     const fr = (p.friend?.[o] ?? 50) - 50;
     if (sus >= 60 && d <= 10) consider(q.pos!, 3 + sus / 50, o);
     else if (sus >= 25 && d <= 5 && approaching) consider(q.pos!, 2, o);
-    else if (approaching && wary && d <= 4 + stat(id, "observation") * 0.3 && crowd < 1 && !friendsNear && fr < 40) {
+    else if (approaching && wary && d <= 4 + sense(s, id, "observation") * 0.3 && crowd < 1 && !friendsNear && fr < 40) {
       suspect(s, id, o, 3);
       consider(q.pos!, 1.5 + timid * wary, o);
     } else if (approaching && d <= 4 && !friendsNear && timid > 0.45 && fr < 25) {
@@ -1786,7 +1794,7 @@ function thinkKiller(s: ArkcState, id: CharId): void {
     const prey = arkcAlive(s)
       .filter((o) => o !== id && !arkcBlack(arkcP(s, o).role) && !p.knows.includes(o) && arkcVisible(s, id, o) && (p.giveUp![o] ?? 0) <= s.t && !arkcBlocked(s, o, me))
       .map((o) => ({ o, d: dist(arkcP(s, o).pos!, me), w: watchers(s, o, [id]).filter((w) => w !== o).length, plus: (aim?.target === o ? 5 : 0) + (p.reads?.[o]?.role === "knight" ? 4 : 0) }))
-      .filter((x) => x.w <= (bold ? 1 : 0) && x.d <= 14)
+      .filter((x) => x.w <= (bold ? 1 : 0) && x.d <= lvOf(s, id).sight)
       .sort((a, b) => a.d - a.plus - (b.d - b.plus))[0];
     if (prey) {
       if (p.target !== prey.o) { p.target = prey.o; p.huntSince = s.t; }
@@ -1795,7 +1803,7 @@ function thinkKiller(s: ArkcState, id: CharId): void {
       const q = arkcP(s, prey.o).pos!;
       p.goal = prey.d > 5 ? { ...(nearFloor({ x: q.x + rng(s).int(-2, 2), y: q.y + rng(s).int(-2, 2) }) ?? q) } : { ...q };
       if (prey.d > 6) aimIf(s, id, prey.o, 0.08);
-      if (s.t - (p.huntSince ?? s.t) > 9000) { p.giveUp[prey.o] = s.t + 12000; p.target = undefined; p.mode = undefined; }
+      if (s.t - (p.huntSince ?? s.t) > lvOf(s, id).hunt) { p.giveUp[prey.o] = s.t + 12000; p.target = undefined; p.mode = undefined; }
       return;
     }
     // 仲間が「狙う」を出した相手の所へ追い込みに行く
@@ -2104,6 +2112,7 @@ export const ARKC: MatchEngine<ArkcState, ArkcMove, ArkcView> = {
       games: ARKC_RULES.games,
       game: 1,
       heroName: typeof opts?.heroName === "string" ? opts.heroName : undefined,
+      level: opts?.level === "easy" || opts?.level === "hard" ? opts.level : undefined,
       heroGender: opts?.heroGender === "f" ? "f" : opts?.heroGender === "m" ? "m" : undefined,
     };
     for (const id of players) s.p[id] = blankPlayer("citizen", friend[id] ? { ...friend[id] } : undefined);
