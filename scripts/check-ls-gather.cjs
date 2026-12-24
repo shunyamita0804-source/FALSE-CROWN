@@ -23,6 +23,8 @@ const { newPhoneContext } = require('./iphone.cjs');
   const setPos = (x, y, dir) => page.evaluate(({ x, y, dir }) => { const a = window.__fc.G.state.actors.hero; a.seat = undefined; a.pos.x = x; a.pos.y = y; if (dir) a.pos.dir = dir; a.path = []; a.route = []; a.step = undefined; a.goal = undefined; }, { x, y, dir });
   const walk = async (key, ms = 700) => { await page.keyboard.down(key); await page.waitForTimeout(ms); await page.keyboard.up(key); await page.waitForTimeout(200); };
   const pressAct = async () => { const b = await page.locator('.touch-act button').boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(80); await page.mouse.up(); };
+  /** 扉：歩いて通る版でも、行動ボタンで通る版（部屋の出入りは行動ボタン。2026-12-24 本人）でも進む */
+  const door = async (want) => { if ((await page.evaluate(() => document.querySelector('.touch-act .act-label')?.textContent)) === want) await pressAct(); };
   const click = (sel) => page.evaluate((sel) => { const e = [...document.querySelectorAll(sel)].filter((x) => x.offsetParent && !x.disabled).pop(); if (e) e.click(); return !!e; }, sel);
   const say = (re) => page.evaluate((src) => { const b = [...document.querySelectorAll('button')].filter((e) => e.offsetParent && !e.disabled && new RegExp(src).test(e.textContent.trim())).pop(); if (b) b.click(); return !!b; }, re.source);
   /** 会話・場面の窓を送る */
@@ -41,13 +43,13 @@ const { newPhoneContext } = require('./iphone.cjs');
       if (!s.alive) throw Error('hero died');
       if (s.stage === stage && s.phase === 'rooms') return s;
       await page.evaluate(() => { const m = window.__fc.G.state.match.state; for (const id of m.teams[m.p.hero.team].ids) for (const q of ['w', 'f', 't', 'r']) m.p[id].g[q] = Math.max(m.p[id].g[q], 70); });
-      if (s.phase === 'meet' && s.gather === 'morning' && !(await top())) { await setPos(10, 5); await walk('ArrowUp', 900); await page.waitForTimeout(1500); continue; }
+      if (s.phase === 'meet' && s.gather === 'morning' && !(await top())) { await setPos(10, 5); await walk('ArrowUp', 900); await door('進む'); await page.waitForTimeout(1500); continue; }
       if (s.phase === 'meet' && s.gather === 'walk' && !(await top())) { await setPos(10, 10); await walk('ArrowUp', 300); continue; }
       if (s.phase === 'meet' && (s.gather === 'table' || s.gather === 'talk')) {
         await page.evaluate(() => { window.__fcSubmit({ t: 'plan', dest: 'food' }); window.__fcSubmit({ t: 'ready' }); }); await tick(5); await pass(); await page.waitForTimeout(60); continue;
       }
       if (await pass()) { await page.waitForTimeout(120); continue; }
-      if (s.phase === 'next' && !(await top())) { await setPos(17, 7); await walk('ArrowRight', 600); await page.waitForTimeout(400); continue; }
+      if (s.phase === 'next' && !(await top())) { await setPos(17, 7); await walk('ArrowRight', 600); await door('入る'); await page.waitForTimeout(400); continue; }
       if (s.phase === 'sleep') { await page.evaluate(() => window.__fcAuto?.()); await tick(10); continue; }
       if (s.phase === 'meal') { await setPos(10, 9); await tick(5); await click('.ls-meal-go'); await page.waitForTimeout(100); continue; }
       if (!['rooms', 'meet'].includes(s.phase)) await page.evaluate(() => window.__fcAuto?.());
@@ -77,7 +79,7 @@ const { newPhoneContext } = require('./iphone.cjs');
       // 停電にして、食糧庫へ入って、しばらくして出る
       await page.evaluate(() => { const m = window.__fc.G.state.match.state; m.teams[m.p.hero.team].dark = true; });
       const room = (await page.evaluate(() => window.__fc.G.state.match.state.p.hero.plan));
-      await setPos({ water: 3, food: 7, supply: 13 }[room] ?? 7, 4); await walk('ArrowUp', 600); await page.waitForTimeout(900);
+      await setPos({ water: 3, food: 7, supply: 13 }[room] ?? 7, 4); await walk('ArrowUp', 600); await door('入る'); await page.waitForTimeout(900);
       const a = await st(); console.log(`stage ${stage} in`, a.room, 'left', Math.round(a.left / 1000));
       await tick(200);
       // 仲間は、主人公が出てすぐ戻ってくる（部屋で探す残り時間だけ切り上げる）

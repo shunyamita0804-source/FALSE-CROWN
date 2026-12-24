@@ -417,8 +417,10 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
       const pk = page.locator('.ls-bagv-hand .ls-bagv-today');
       console.log('pocket', await pk.count());
       if ((await pk.count()) < 5) throw Error('pocket items missing');
-      await pk.nth(3).click(); await page.waitForTimeout(300); await fits('pocket'); await shot('04-bag-pocket-thermos');
-      await pk.nth(4).click(); await page.waitForTimeout(300); await shot('04-bag-pocket-secret');
+      // 「今夜だけ」に物があると並びが1つずれるので、番号でなく物で選ぶ
+      const pkt = (x) => page.locator('.ls-bagv-today').filter({ has: page.locator('.ls-hid-' + x) }).first();
+      await pkt('thermos').click(); await page.waitForTimeout(300); await fits('pocket'); await shot('04-bag-pocket-thermos');
+      await pkt('secret').click(); await page.waitForTimeout(300); await shot('04-bag-pocket-secret');
       await page.locator('.ls-bagv-red').last().click(); await page.locator('.ls-sec').waitFor({ state: 'visible', timeout: 3000 });
       await page.waitForTimeout(300); await shot('04-secret-closed');
       await page.locator('.ls-sec-hit').click(); await page.waitForTimeout(400); await shot('04-secret-open');
@@ -634,7 +636,8 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
         await tick(20); continue;
       }
       // 次の部屋へは歩いて（自動の手で「次へ」を出すと、トイレの確認の前に進んでしまう）
-      const moved = s.ls.phase === 'next' || (s.ls.phase === 'sleep' && s.ls.stage <= 2) ? false : await page.evaluate(() => (window.__fc.G.state.match?.state?.phase === 'next' || !window.__fcAuto ? false : window.__fcAuto()));
+      // 食事も自動の手では食べない：見てから押すまでの間に食事の画面が開くと、裏で食べ終えて画面だけが残り、そこで止まっていた（上の食事の所で押す）
+      const moved = s.ls.phase === 'next' || (s.ls.phase === 'sleep' && s.ls.stage <= 2) ? false : await page.evaluate(() => (['meal', 'next'].includes(window.__fc.G.state.match?.state?.phase) || !window.__fcAuto ? false : window.__fcAuto()));
       if (!moved) await tick(30);
       if (s.ls.phase === 'next' && !(await snap()).top) { await setPos(16.8, 7); await page.waitForTimeout(300); if (!shots.has('beddoor')) { shots.add('beddoor'); await page.waitForTimeout(500); await shot('05-bed-door'); } await walk('ArrowRight', 600); await page.waitForTimeout(800); }
     }
