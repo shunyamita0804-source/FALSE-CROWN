@@ -9,6 +9,9 @@ import type { CinState } from '../src/matches/cin';
 import type { CompState } from '../src/matches/comp';
 import type { FortState } from '../src/matches/fort';
 import { ALL_IDS, type CharId } from '../src/data/characters';
+import { aLine, afterPerson } from '../src/core/aftermath';
+import { NPC_IDS } from '../src/data/characters';
+import uiJa from '../src/locales/ja/ui.json';
 import { freshState } from './helpers';
 
 const GAMES = Number(process.env.TRUTH ?? 12);
@@ -65,5 +68,18 @@ describe('館の会話：競技の感想と実際のつじつま', () => {
 
   it('速報を待つ一言は「もう始まった」と言わない（始まる前だけに出る）', () => {
     for (const [id, p] of Object.entries(IMPRESSIONS)) for (const [b] of p.abyss.wait) expect(b.join(''), id).not.toMatch(/始まって|始まった/);
+  });
+
+  it('昨日の出来事の話に「今日」「いま奈落棟」と言わない（出来事の話は翌日まで続く）', () => {
+    // 話す相手と棟が分かれた日は、顔を合わせるのが翌朝になる。どちらの日に出しても正しい言い方だけにする
+    for (const n of NPC_IDS) {
+      for (const k of ['cs.open', 'cs2.open', 'sw.open.angry', 'sw.open.cold', 'hw.open', 'hs.open', 'rs.open.warm', 'rs.open.proud'])
+        expect(aLine(k, n, { match: 'M', target: 'T' }), `${n} ${k}`).not.toMatch(/今日|今夜|明日|奈落棟(な[のんら]|です|だけど|だが|だよ|だ。|よ。|って)|下だ[がけ]/);
+      expect(aLine('me.ally', n), n).not.toMatch(/明日|今日/); // 朝の食卓でも出る
+      expect(afterPerson(n)!.walk.again, n).not.toMatch(/[二三]度目|2回目/); // 3 回目からも出る
+    }
+    const ui = uiJa as Record<string, string>;
+    for (const k of ['after.q.theyBroke', 'after.q.helpedHero', 'after.meal.broke', 'after.meal.match', 'after.meal.changed', 'after.night.askWhy', 'after.pairQ'])
+      expect(ui[k], k).not.toMatch(/今日|明日/);
   });
 });
