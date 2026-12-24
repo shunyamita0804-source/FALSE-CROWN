@@ -2156,6 +2156,42 @@
   ],
   "talk.pubRichMe": [
    "最も持っているのは私だ。{n}枚。……狙われるのも、時間の問題だな。"
+  ],
+  "chat.brkQuiz.q": [
+   "お題は、面白いか"
+  ],
+  "chat.brkQuiz.warm": [
+   "ああ。悪くない時間だ"
+  ],
+  "chat.brkQuiz.cold": [
+   "……どうだろうな"
+  ],
+  "chat.brkTired.q": [
+   "疲れて、いないか"
+  ],
+  "chat.brkTired.warm": [
+   "少しだけな。……ありがとう"
+  ],
+  "chat.brkTired.cold": [
+   "問題ない"
+  ],
+  "chat.brkRank.q": [
+   "順位は、気になるか"
+  ],
+  "chat.brkRank.warm": [
+   "見た。……まだ、分からないな"
+  ],
+  "chat.brkRank.cold": [
+   "見ても、変わらない"
+  ],
+  "chat.brkNext.q": [
+   "次のお題は、何だろうな"
+  ],
+  "chat.brkNext.warm": [
+   "静かな言葉が、いいな"
+  ],
+  "chat.brkNext.cold": [
+   "……分からない"
   ]
  }
 }
