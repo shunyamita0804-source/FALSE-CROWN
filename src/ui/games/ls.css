@@ -821,7 +821,7 @@
 .ls-sec-bag .ls-bagv-detail-l { z-index: 4; }
 .ls-sec-hit { position: absolute; z-index: 5; left: 34.7%; top: 62.7%; width: 30.6%; height: 26.5%; border: 0; background: transparent; cursor: pointer; }
 .ls-sec-side { gap: 8px; }
-.ls-sec-list { display: flex; flex-direction: column; gap: 6px; max-height: 200px; overflow-y: auto; width: 100%; }
+.ls-sec-list { display: flex; flex-direction: column; gap: 6px; max-height: 236px; overflow-y: auto; width: 100%; }
 .ls-sec-cand { display: flex; align-items: center; gap: 10px; padding: 4px 10px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(10, 14, 20, 0.6); color: #e6ecf0; font-size: 16px; text-align: left; }
 .ls-sec-cand .ls-hid, .ls-sec-cand .ls-hid img, .ls-sec-cand > img { width: 34px !important; height: 34px !important; max-width: none; }
 .ls-sec-cand.on { border-color: #f2d36b; background: rgba(201, 168, 106, 0.2); }
