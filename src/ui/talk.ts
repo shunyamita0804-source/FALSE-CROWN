@@ -8,7 +8,7 @@ import { hallWaiting } from '../core/hallwait';
 import { answerCinRemark, takeCinRemark } from '../core/cin_social';
 import { HEAD_ICON, TALK_HEADS } from './talkcard';
 import { noteNegotiation } from '../core/selfrecord';
-import { addFriend, canTrueAlly, daily, formTrueAlliance, FRIEND, friendOf, isTrueAlly, respectOf, shareCount } from '../core/friendship';
+import { isClose, addFriend, canTrueAlly, daily, formTrueAlliance, FRIEND, friendOf, isTrueAlly, respectOf, shareCount } from '../core/friendship';
 import { announceUnlocks, friendMeter } from './friendui';
 import { answerQuestion, nextQuestion, skipQuestion } from '../core/chatq';
 import { clockMinutes } from '../core/clock';
@@ -1482,7 +1482,13 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       // 2 人で向かい合った最初の一言。出来事の後なら、それを受けた一言（core/afterline.ts）。「2 人で話した」分の友好度は、話し終えた時に付く
       const af = !opts.spoke && !opts.afterEvent ? takeAfter(s, npc) : null;
       if (af) sayAfter(af);
-      else raw(tn('pt.open', npc, { _seed: `${s.day}:${s.phase}` }), greetFace(npc));
+      else {
+        // 最初の一言は順に回す。仲良しは束が 2 文しか無いので、同じ日の 2 回目・4 回目…は再会のあいさつをはさむ（2026-12-24）
+        const ok = `ptOpen:${s.day}:${npc}`, n = Number(s.flags[ok] ?? 0);
+        s.flags[ok] = n + 1;
+        const wary = r0.wary > 60 || r0.hostility > 40;
+        if (!(n % 2 === 1 && !wary && closeSay('again'))) raw(tn('pt.open', npc, { _pick: s.day + (isClose(s, npc) ? Math.floor(n / 2) : n) }), greetFace(npc));
+      }
     } else {
       // 競技の会場は、競技に合ったあいさつを先に（ラスト・サバイバルで生活棟の「さっきぶり」が出ていた、2026-12-14 本人の指摘）
       const hg = hall?.hooks.greet?.(npc) ?? null;

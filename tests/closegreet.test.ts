@@ -4,6 +4,8 @@ import { CLOSE_TIER, addFriend, friendOf, initFriendship, isClose } from '../src
 import { closeIds, closeLine, varyGreet } from '../src/npc/closegreet';
 import data from '../src/data/greet_close.json';
 import { freshState } from './helpers';
+import { PERSONA_POOLS } from '../src/npc/lineCtx';
+import { tn } from '../src/npc/speech';
 
 describe('仲良し段のあいさつ', () => {
   it('50（打ち解けた段）で入り、45 を下回るまで戻らない（2026-12-06 の距離感。前は 40/30）', () => {
@@ -49,4 +51,12 @@ describe('仲良し段のあいさつ', () => {
     expect(varyGreet(s, npc, 'again', 0)).toBe(true);
     expect(varyGreet(s, npc, 'exit')).toBe(false);
   });
+});
+
+it('2 人で話す時の最初の一言は、何番目かを決めて順に回せる（同じ文が続かない）', () => {
+  for (const [npc, f] of Object.entries(PERSONA_POOLS)) {
+    if (!f['pt.open']) continue;
+    const got = [0, 1, 2].map((_pick) => tn('pt.open', npc, { _pick }));
+    expect(new Set(got).size, npc).toBe(3);
+  }
 });
