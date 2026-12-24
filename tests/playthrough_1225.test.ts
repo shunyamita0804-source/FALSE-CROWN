@@ -10,7 +10,8 @@ import { afterOf, aloneToday, hapBefore, noteCoop, pastWing, reactionFor, reacti
 import { factMem } from '../src/core/matchFacts';
 import { IMPRESSIONS, takeImpression } from '../src/core/matchTalk';
 import { askedInKey, sawNightKey, visitGreet } from '../src/core/nightCircle';
-import { specialFor, talkOf } from '../src/core/talkEvents';
+import { doErrand, specialFor, talkOf } from '../src/core/talkEvents';
+import { placeTitle, roomTitle } from '../src/world/rooms';
 import { finishRipple, rippleDue } from '../src/core/ripple';
 import { pickTopic } from '../src/core/approachChat';
 import { sceneAfterRow } from '../src/core/sceneAfter';
@@ -481,6 +482,25 @@ describe('もう館にいない人の話', () => {
     const src = readFileSync('src/app/lateNights.ts', 'utf8');
     expect(src).toMatch(/fed \? 'seatsAfter' : 'seatsNarr'/);
     expect(src).toMatch(/fed \? 'tableAfter' : 'tableNarr'/);
+  });
+});
+
+describe('いる場所と文', () => {
+  it('前室での話の知らせは「シャワー室の前」（男女が一緒にシャワー室にいるように読めた）', () => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed: 3 });
+    expect(placeTitle(s, 'shower_vestibule')).toMatch(/の前$/);
+    expect(placeTitle(s, 'toilet_vestibule')).toMatch(/の前$/);
+    expect(placeTitle(s, 'dining')).toBe(roomTitle(s, 'dining'));
+  });
+  it('言い出した人がその場にいない時は「一緒に声をかけた」と言わない（奈落棟のココと一緒に、生活棟で声をかけた）', () => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed: 3 });
+    const [a, b] = Object.keys(s.actors).filter((k) => k !== 'hero') as NpcId[];
+    const line = () => doErrand(s, { kind: 'helped', from: a, target: b, day: s.day }).lines[0].t;
+    s.actors.hero.pos.room = 'dining'; s.actors[b].pos.room = 'dining';
+    s.actors[a].pos.room = 'prison_cells';
+    expect(line()).not.toMatch(/一緒に/);
+    s.actors[a].pos.room = 'dining';
+    expect(line()).toMatch(/一緒に/);
   });
 });
 

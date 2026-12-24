@@ -112,6 +112,10 @@ export function plateOf(state: GameState, roomId: string): RoomPlate | null {
 }
 
 /** 画面に出す部屋の名前。個室は部屋番号と持ち主の名前（空室、閉鎖中も分かるようにする） */
+/** 知らせに書く場所の名前。前室での話は「シャワー室の前」（男女が一緒にシャワー室で話し込んでいるように読めた。2026-12-25 通し） */
+export const placeTitle = (state: GameState, roomId: string): string =>
+  /_vestibule$/.test(roomId) ? t('roomT.front', { name: roomTitle(state, roomId) }) : roomTitle(state, roomId);
+
 export function roomTitle(state: GameState, roomId: string): string {
   const p = plateOf(state, roomId);
   if (!p) return ROOMS[roomId]?.name ?? '';

@@ -26,7 +26,7 @@ import { choose, fade, toast } from '../ui/dom';
 import { canEnter } from '../world/access';
 import { doorApproach, ROOMS } from '../world/maps';
 import { awaitsHero, engaged, freezeCast, inCubicle, onStage, seenRecently, summonable } from '../world/presence';
-import { homeOf, isPrivateRoom, roomTitle } from '../world/rooms';
+import { homeOf, isPrivateRoom, placeTitle } from '../world/rooms';
 import { distance, dirTo, enterDoor, moveActor, placeIn, setPathTo, setRouteTo, speedOf } from '../world/sim';
 import { arrowHolding } from './arrowNight';
 import { birthdayHolding } from './birthday';
@@ -189,9 +189,9 @@ function stageTick(s: GameState, dt: number): void {
     st.told = true;
     const x = ctxOf(st, []);
     const txt = sc.rumor ? fillLine(dramaText(s, sc.rumor, x))
-      : ids.length === 2 ? t('life.pairRumor', { a: shortName(s, ids[0]), b: shortName(s, ids[1]), room: roomTitle(s, st.room) })
-        : ids.length > 2 ? t('life.groupRumor', { names: names(s, ids), room: roomTitle(s, st.room) })
-          : fillLine(DRAMA_UI.oneRumor).replace('{a}', shortName(s, ids[0])).replace('{room}', roomTitle(s, st.room));
+      : ids.length === 2 ? t('life.pairRumor', { a: shortName(s, ids[0]), b: shortName(s, ids[1]), room: placeTitle(s, st.room) })
+        : ids.length > 2 ? t('life.groupRumor', { names: names(s, ids), room: placeTitle(s, st.room) })
+          : fillLine(DRAMA_UI.oneRumor).replace('{a}', shortName(s, ids[0])).replace('{room}', placeTitle(s, st.room));
     toast(txt, 'info', 4200);
   }
   if (G.heroBusy || sceneBreath(s) || otherHold() || hero.pos.room !== st.room) return;

@@ -1178,7 +1178,8 @@ export function doErrand(s: GameState, e: Errand): TalkResult {
       lifeFriend(s, e.target, 3, key);
       break;
     case 'helped':
-      narr('helpedNarr'); tsay('helped', e.target, 'smile');
+      // 言い出した人が、いま別の部屋や奈落棟にいたら、「一緒に」とは言わない（奈落棟のココと一緒に、生活棟で声をかけていた。12-25 通し）
+      narr(s.actors[e.from].pos.room === s.actors.hero.pos.room ? 'helpedNarr' : 'helpedAloneNarr'); tsay('helped', e.target, 'smile');
       lifeFriend(s, e.target, 3, key);
       break;
     case 'repay': {

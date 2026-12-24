@@ -23,7 +23,7 @@ import { seatActor, seatTaker, standUp } from '../world/seats';
 import { seatsOf } from '../world/furniture';
 import { awaitsHero, engaged, freezeCast, inCubicle, onStage, summonable } from '../world/presence';
 import { ROOMS } from '../world/maps';
-import { homeOf, roomTitle } from '../world/rooms';
+import { homeOf, placeTitle } from '../world/rooms';
 import {
   applyPairExtras, askCandidates, castLines, dueEcho, ECHO_NEAR, finishPair, followable, laterFor, followTrouble, heroWing, pairTime, SCENES, sceneById, sceneIn, sceneTime, scenesOf, solveTrouble, todaysPair, todaysTrouble, troubleHelpers, troubleOf, troubledNpc, visibleOptions,
   troubleHint,
@@ -139,8 +139,8 @@ export function lifeSceneTick(): void {
     if (held && !st.told && inOwnWing(s) && s.actors.hero.pos.room !== st.room) {
       st.told = true;
       toast(ids.length === 2
-        ? t('life.pairRumor', { a: shortName(s, st.a), b: shortName(s, st.b), room: roomTitle(s, st.room) })
-        : t('life.groupRumor', { names: namesOf(s, ids), room: roomTitle(s, st.room) }), 'info', 4200);
+        ? t('life.pairRumor', { a: shortName(s, st.a), b: shortName(s, st.b), room: placeTitle(s, st.room) })
+        : t('life.groupRumor', { names: namesOf(s, ids), room: placeTitle(s, st.room) }), 'info', 4200);
     }
     const hero = s.actors.hero;
     // 話し込む全員が、その部屋で立ち止まっている時だけ（歩きかけ・扉を通った直後は待つ）
