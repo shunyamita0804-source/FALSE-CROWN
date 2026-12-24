@@ -148,11 +148,16 @@ export function staysWith(r: PkRival, street: number, size: number): number {
  * チップの並びの値打ち（0〜1 くらい）。上の 2 人に残る見込みと、チップの割合を混ぜる。
  * 勝負が残り少ないほど、いまの順位がそのまま結果になる
  */
-export function worth(stacks: number[], me: number, left: number, safe: number): number {
+export function worth(stacks: number[], me: number, left: number, safe: number, sure = 0): number {
   const total = stacks.reduce((a, b) => a + b, 0);
   if (stacks[me] <= 0) return 0;
   const power = 1 + R.late * Math.max(0, 1 - left / R.lateFrom), w = stacks.map((x) => (x > 0 ? Math.pow(x / total, power) : 0)), sum = w.reduce((a, b) => a + b, 0);
   let top = w[me] / sum;
   for (let j = 0; j < w.length; j++) if (j !== me && w[j] > 0) top += (w[j] / sum) * (w[me] / Math.max(1e-9, sum - w[j]));
+  // 最後の勝負（left は今の勝負も数える）では、終わった時に上の 2 人にいるかどうかが全部。sure＝それをどれだけはっきり考えるか（0〜1）
+  if (left <= 1 && sure) {
+    const over = stacks.filter((x, i) => i !== me && x > stacks[me]).length, even = stacks.filter((x, i) => i !== me && x === stacks[me]).length;
+    top = top * (1 - sure) + sure * clamp((2 - over) / (even + 1), 0, 1);
+  }
   return top * safe + (stacks[me] / total) * 2 * (1 - safe);
 }
