@@ -1,5 +1,5 @@
 {
- "_note": "トラップ・ボックス（12-23）：鍵が渡った時の周りの一言（key.doubt 疑う・known 名乗った人に渡った・missed 自分の箱が選ばれなかった・trust 信じて渡した）、名乗った妨害者への注意（call.warnSide）、試合の後に妨害者が分かった時（after.fooled 騙された・after.knew 疑っていた）。{nameS} は相手",
+ "_note": "トラップ・ボックス（12-23）：鍵が渡った時の周りの一言（key.doubt 疑う・known 名乗った人に渡った・missed 自分の箱が選ばれなかった・trust 信じて渡した）、名乗った妨害者への注意（call.warnSide）、試合の後に妨害者が分かった時（after.fooled 騙された・after.knew 疑っていた）。{nameS} は相手。12-25 追加：偽物らしい人が先に名乗った時の対抗（declare.saboteurCounter、{nameS} は先に名乗り返した人）・前は黙っていた人の名乗り（declare.saboteurLate）・名乗らずに終わった妨害者の種明かし（after.held、{nameS} は偽って名乗った探索者）。対抗と後からの名乗りは、偽って名乗る探索者も同じ文を使う（言葉で役が分からないように）",
  "npc_02_kanzaki": {
   "tb.key.doubt": [
    "「{nameS}に渡すのは、確率から見て危険です。」",
@@ -28,6 +28,18 @@
   "tb.after.knew": [
    "「やはり{nameS}でしたね。」",
    "「{nameS}の数字は、最初から合いませんでした。」"
+  ],
+  "tb.declare.saboteurCounter": [
+   "「{nameS}の名乗りは矛盾しています。妨害者は{I}です。」",
+   "「{nameS}ではありません。もう1人は{I}です。」"
+  ],
+  "tb.declare.saboteurLate": [
+   "「先ほどは様子を見ていました。{I}も妨害者です。」",
+   "「黙っていましたが、{I}も妨害者です。見極める時間が必要でした。」"
+  ],
+  "tb.after.held": [
+   "「{nameS}の名乗りが怪しかったので、黙っていました。」",
+   "「あそこで名乗れば、{nameS}の思うつぼでしたから。」"
   ]
  },
  "npc_03_kurose": {
@@ -58,6 +70,18 @@
   "tb.after.knew": [
    "「やっぱり、{nameS}だったんですね。」",
    "「{nameS}かなって、ずっと思ってました。」"
+  ],
+  "tb.declare.saboteurCounter": [
+   "「あの、{nameS}は違います！ 本物は{I}です！」",
+   "「えっ、待ってください。妨害者は{I}ですよ？」"
+  ],
+  "tb.declare.saboteurLate": [
+   "「ごめんなさい、さっきは様子を見てました。{I}も妨害者です。」",
+   "「えへへ、言いそびれてました。{I}も妨害者なんです。」"
+  ],
+  "tb.after.held": [
+   "「{nameS}が名乗った時、怪しいなって思って黙ってました。」",
+   "「えへへ、{nameS}に合わせなくてよかったです。」"
   ]
  },
  "npc_04_mido": {
@@ -88,6 +112,18 @@
   "tb.after.knew": [
    "「{nameS}だと思っていた。」",
    "「{nameS}の言い分は、最初から通らん。」"
+  ],
+  "tb.declare.saboteurCounter": [
+   "「{nameS}は偽物だ。もう1人は{I}だ。」",
+   "「待ちたまえ。妨害者は{nameS}ではない、{I}だ。」"
+  ],
+  "tb.declare.saboteurLate": [
+   "「先ほどは様子を見ていた。{I}も妨害者だ。」",
+   "「黙っていたのは見極めるためだ。{I}も妨害者だよ。」"
+  ],
+  "tb.after.held": [
+   "「{nameS}の名乗りは信用できん。だから黙っていた。」",
+   "「{nameS}には、泳いでもらった。」"
   ]
  },
  "npc_05_shiraishi": {
@@ -118,6 +154,18 @@
   "tb.after.knew": [
    "「やっぱり{nameS}でしたね。間の取り方が違いました。」",
    "「{nameS}の答え方で、そんな気はしていました。」"
+  ],
+  "tb.declare.saboteurCounter": [
+   "「{nameS}ではないですよ。本物は{I}です。」",
+   "「面白い嘘ですね、{nameS}。妨害者は{I}の方です。」"
+  ],
+  "tb.declare.saboteurLate": [
+   "「さっきは皆さんの顔を見ていました。{I}も妨害者です。」",
+   "「少し黙って見ていたんです。{I}も妨害者ですよ。」"
+  ],
+  "tb.after.held": [
+   "「{nameS}の嘘がどこまで続くか、黙って見ていました。」",
+   "「{nameS}が名乗った時、{I}は言わないことにしたんです。」"
   ]
  },
  "npc_06_kiryu": {
@@ -148,6 +196,18 @@
   "tb.after.knew": [
    "「ほらな、{nameS}だったろ。」",
    "「{nameS}の動き、ずっと変だったもんな。」"
+  ],
+  "tb.declare.saboteurCounter": [
+   "「待てって！ {nameS}は偽物、本物は{I}だ！」",
+   "「おい{nameS}、嘘つくなよ。妨害者は{I}だろ！」"
+  ],
+  "tb.declare.saboteurLate": [
+   "「さっきは様子見してた。{I}も妨害者だぜ。」",
+   "「悪い、黙ってた。{I}も妨害者だ。」"
+  ],
+  "tb.after.held": [
+   "「{nameS}が怪しかったからさ、黙って見てたんだよ。」",
+   "「{nameS}に釣られて名乗らなくて正解だったろ。」"
   ]
  },
  "npc_07_tachibana": {
@@ -178,6 +238,18 @@
   "tb.after.knew": [
    "「だよね。{nameS}だと思ってたよ。」",
    "「{nameS}、芝居は{I}の方がうまかったね。」"
+  ],
+  "tb.declare.saboteurCounter": [
+   "「ちょっとちょっと、{nameS}は違うよ。本物は{I}！」",
+   "「{nameS}、人の役を取らないでよ。妨害者は{I}だって。」"
+  ],
+  "tb.declare.saboteurLate": [
+   "「さっきは言い出せなくてさ。{I}も妨害者だよ。」",
+   "「ごめん、様子見てた。{I}も妨害者なんだ。」"
+  ],
+  "tb.after.held": [
+   "「{nameS}が名乗るから、{I}は黙って見てたんだよ。」",
+   "「言いたかったよ？ でも{nameS}が怪しくてさ。」"
   ]
  },
  "npc_09_asahina": {
@@ -208,6 +280,18 @@
   "tb.after.knew": [
    "「やっぱり{nameS}だ。言ってたこと、違ったもんね。」",
    "「{nameS}かなって、覚えておいたんだ。」"
+  ],
+  "tb.declare.saboteurCounter": [
+   "「違うよ、{nameS}じゃない！ 妨害者は{I}だよ！」",
+   "「{nameS}、それ嘘だよね？ 本物は{I}だもん。」"
+  ],
+  "tb.declare.saboteurLate": [
+   "「さっきは様子を見てたの。{I}も妨害者だよ。」",
+   "「黙っててごめんね。{I}も妨害者なんだ。」"
+  ],
+  "tb.after.held": [
+   "「{nameS}が変だなって思ったから、黙ってたの。」",
+   "「言おうか迷ったんだ。でも{nameS}が怪しかったもん。」"
   ]
  },
  "npc_10_kujo": {
@@ -238,6 +322,18 @@
   "tb.after.knew": [
    "「{nameS}だと読んでいた。」",
    "「{nameS}、手つきで分かったぞ。」"
+  ],
+  "tb.declare.saboteurCounter": [
+   "「{nameS}のはブラフだ。本物は{I}だよ。」",
+   "「おっと、{nameS}じゃない。妨害者は{I}だ。」"
+  ],
+  "tb.declare.saboteurLate": [
+   "「さっきは様子を見ていた。{I}も妨害者だ。」",
+   "「出し惜しみは終わりだ。{I}も妨害者だよ。」"
+  ],
+  "tb.after.held": [
+   "「{nameS}の名乗りが臭ったんでな。黙っていた。」",
+   "「{nameS}が踊るのを、眺めていただけさ。」"
   ]
  },
  "npc_11_kisaragi": {
@@ -268,6 +364,18 @@
   "tb.after.knew": [
    "「{nameS}でしょう？ 顔に書いてあったわ。」",
    "「{nameS}、芝居はもう少し練習なさい。」"
+  ],
+  "tb.declare.saboteurCounter": [
+   "「お黙りなさい、{nameS}。妨害者は{I}よ。」",
+   "「{nameS}は偽物。本物はここにいるわ。」"
+  ],
+  "tb.declare.saboteurLate": [
+   "「さっきは眺めていたの。{I}も妨害者よ。」",
+   "「頃合いね。{I}も妨害者よ。」"
+  ],
+  "tb.after.held": [
+   "「{nameS}が嘘をつくのを、楽しく眺めていたわ。」",
+   "「{I}が黙っていた理由？ {nameS}が怪しかったからよ。」"
   ]
  },
  "npc_15_helena": {
@@ -298,6 +406,18 @@
   "tb.after.knew": [
    "「{nameS}ね。予想どおりの結果だわ。」",
    "「{nameS}の答えには、最初から無理があったわ。」"
+  ],
+  "tb.declare.saboteurCounter": [
+   "「{nameS}の言うことは嘘よ。妨害者は{I}。」",
+   "「訂正するわ。もう1人は{nameS}ではなく、{I}よ。」"
+  ],
+  "tb.declare.saboteurLate": [
+   "「さっきは判断を保留したの。{I}も妨害者よ。」",
+   "「様子を見ていたわ。{I}も妨害者よ。」"
+  ],
+  "tb.after.held": [
+   "「{nameS}の名乗りは不自然だったわ。だから黙っていたの。」",
+   "「{nameS}を確かめるまで、名乗る気はなかったわ。」"
   ]
  },
  "npc_16_yulia": {
@@ -328,6 +448,18 @@
   "tb.after.knew": [
    "「やっぱり{nameS}。」",
    "「{nameS}だと思ってた。」"
+  ],
+  "tb.declare.saboteurCounter": [
+   "「{nameS}は嘘。妨害者は{I}。」",
+   "「違う。{nameS}じゃなくて、{I}。」"
+  ],
+  "tb.declare.saboteurLate": [
+   "「さっきは見てた。{I}も妨害者。」",
+   "「黙ってた。{I}も妨害者だよ。」"
+  ],
+  "tb.after.held": [
+   "「{nameS}は嘘だと思った。だから黙ってた。」",
+   "「{nameS}がいたから、言わなかった。」"
   ]
  },
  "npc_17_allen": {
@@ -358,6 +490,18 @@
   "tb.after.knew": [
    "「やっぱり{nameS}か。そんな気がしてたぜ。」",
    "「{nameS}だろ？ 当たってたな。」"
+  ],
+  "tb.declare.saboteurCounter": [
+   "「待てよ、{nameS}は違うぞ！ 妨害者は{I}だ！」",
+   "「{nameS}、そりゃ嘘だろ。本物は{I}だぜ。」"
+  ],
+  "tb.declare.saboteurLate": [
+   "「さっきは様子を見てたんだ。{I}も妨害者だぜ。」",
+   "「黙ってて悪かったな。{I}も妨害者だ。」"
+  ],
+  "tb.after.held": [
+   "「{nameS}がなんか怪しくてさ、黙ってたんだ。」",
+   "「{nameS}に乗せられるとこだったぜ。黙ってて正解だな。」"
   ]
  },
  "npc_18_lance": {
@@ -388,6 +532,18 @@
   "tb.after.knew": [
    "「やっぱ{nameS}じゃん。」",
    "「{nameS}でしょ。分かりやすかったよ。」"
+  ],
+  "tb.declare.saboteurCounter": [
+   "「いやいや、{nameS}は違うっしょ。本物は{I}。」",
+   "「{nameS}、それ嘘じゃん。妨害者は{I}だよ。」"
+  ],
+  "tb.declare.saboteurLate": [
+   "「さっきは様子見てた。{I}も妨害者なんだよね。」",
+   "「実はさ、{I}も妨害者。黙っててごめんね。」"
+  ],
+  "tb.after.held": [
+   "「{nameS}が怪しかったから、黙って見てたんだよね。」",
+   "「{nameS}の嘘、気づいてたよ。言わなかっただけ。」"
   ]
  },
  "npc_19_celine": {
@@ -418,6 +574,18 @@
   "tb.after.knew": [
    "「ほら、{nameS}だった。」",
    "「{nameS}の嘘、分かってたよ。」"
+  ],
+  "tb.declare.saboteurCounter": [
+   "「待って、{nameS}は違うよ。本物は{I}。」",
+   "「{nameS}、嘘はだめだよ。妨害者は{I}だもん。」"
+  ],
+  "tb.declare.saboteurLate": [
+   "「さっきは様子を見てたの。{I}も妨害者だよ。」",
+   "「内緒にしてたんだけど、{I}も妨害者なの。」"
+  ],
+  "tb.after.held": [
+   "「{nameS}が怪しかったから、黙ってたんだよ。」",
+   "「{nameS}の嘘に、付き合ってあげてたの。」"
   ]
  },
  "npc_20_marlene": {
@@ -448,6 +616,18 @@
   "tb.after.knew": [
    "「やっぱり{nameS}だったのね。」",
    "「{nameS}の話、数が合わなかったもの。」"
+  ],
+  "tb.declare.saboteurCounter": [
+   "「あら、{nameS}は違うわ。妨害者は{I}なのよ。」",
+   "「{nameS}、嘘はいけないわ。本物は{I}よ。」"
+  ],
+  "tb.declare.saboteurLate": [
+   "「さっきは様子を見ていたの。{I}も妨害者なのよ。」",
+   "「言いそびれていたけれど、{I}も妨害者なの。」"
+  ],
+  "tb.after.held": [
+   "「{nameS}の様子がおかしかったから、黙っていたのよ。」",
+   "「{nameS}の名乗りを聞いて、口を閉じておいたの。」"
   ]
  },
  "npc_24_watt": {
@@ -478,6 +658,18 @@
   "tb.after.knew": [
    "「やっぱり{nameS}でしたか。へへ。」",
    "「{nameS}かなって、思ってたんです。」"
+  ],
+  "tb.declare.saboteurCounter": [
+   "「ち、違います。{nameS}じゃなくて、{I}が妨害者です。」",
+   "「あの、{nameS}のは嘘です。本物は{I}なんです。」"
+  ],
+  "tb.declare.saboteurLate": [
+   "「さっきは言えなくて……。{I}も妨害者です。」",
+   "「すみません、様子を見てました。{I}も妨害者です。」"
+  ],
+  "tb.after.held": [
+   "「{nameS}が怪しくて、言い出せなかったんです。」",
+   "「{nameS}に合わせたら危ないと思って、黙ってました。」"
   ]
  },
  "npc_25_rex": {
@@ -508,6 +700,18 @@
   "tb.after.knew": [
    "「ほらみろ、{nameS}じゃねえか。」",
    "「{nameS}だって最初から分かってた。」"
+  ],
+  "tb.declare.saboteurCounter": [
+   "「ふざけんな、{nameS}は偽物だ。妨害者は{I}だ。」",
+   "「おい{nameS}、嘘つくんじゃねえ。本物は{I}だ。」"
+  ],
+  "tb.declare.saboteurLate": [
+   "「さっきは黙って見てた。{I}も妨害者だ。」",
+   "「もういいだろ。{I}も妨害者だ。」"
+  ],
+  "tb.after.held": [
+   "「{nameS}がうさんくせえから、黙ってたんだよ。」",
+   "「{nameS}の嘘に乗るかよ。だから黙ってた。」"
   ]
  },
  "npc_26_monica": {
@@ -538,6 +742,18 @@
   "tb.after.knew": [
    "「やっぱり{nameS}だったじゃん。」",
    "「{nameS}って、分かりやすいよね。」"
+  ],
+  "tb.declare.saboteurCounter": [
+   "「待って、{nameS}は違うよ！ 本物はモニカ！」",
+   "「えー、{nameS}うそついてる。妨害者はモニカだよ？」"
+  ],
+  "tb.declare.saboteurLate": [
+   "「さっきは様子を見てたの。モニカも妨害者だよ。」",
+   "「実はね、モニカも妨害者。ちょっと黙ってたんだ。」"
+  ],
+  "tb.after.held": [
+   "「{nameS}が怪しいから、モニカ、黙って見てたの。」",
+   "「モニカが黙ってたの、{nameS}のせいだからね？」"
   ]
  },
  "npc_02_julius": {
@@ -568,6 +784,18 @@
   "tb.after.knew": [
    "「{nameS}だと、声で分かっていた。」",
    "「やはり{nameS}か。……静かすぎた。」"
+  ],
+  "tb.declare.saboteurCounter": [
+   "「{nameS}の声は嘘だ。妨害者は{I}だ。」",
+   "「違う。{nameS}ではなく、{I}だ。」"
+  ],
+  "tb.declare.saboteurLate": [
+   "「……さっきは、聞いていただけだ。{I}も妨害者だ。」",
+   "「黙っていて済まない。{I}も妨害者だ。」"
+  ],
+  "tb.after.held": [
+   "「{nameS}の声が濁っていた。だから黙っていた。」",
+   "「……{nameS}が名乗った時、言うのをやめた。」"
   ]
  },
  "npc_21_noir": {
@@ -598,6 +826,18 @@
   "tb.after.knew": [
    "「{nameS}だと、三手前から見えていたわ。」",
    "「やっぱり{nameS}。隠し方がきれいすぎたの。」"
+  ],
+  "tb.declare.saboteurCounter": [
+   "「{nameS}は違うわ。妨害者は{I}よ。」",
+   "「嘘ね、{nameS}。本物は{I}。」"
+  ],
+  "tb.declare.saboteurLate": [
+   "「さっきは見ていただけよ。{I}も妨害者。」",
+   "「もう隠す意味はないわ。{I}も妨害者よ。」"
+  ],
+  "tb.after.held": [
+   "「{nameS}の嘘は見えていたの。だから黙っていたわ。」",
+   "「名乗らなかったのは、{nameS}がいたからよ。」"
   ]
  },
  "npc_22_niveal": {
@@ -628,6 +868,18 @@
   "tb.after.knew": [
    "「ほらね、{nameS}だって言ったでしょ？」",
    "「{nameS}、隠すの下手なんだもの。」"
+  ],
+  "tb.declare.saboteurCounter": [
+   "「ざんねん、{nameS}は偽物よ。本物は{I}。」",
+   "「{nameS}ったら、嘘つきね。妨害者は{I}よ？」"
+  ],
+  "tb.declare.saboteurLate": [
+   "「さっきはね、わざと黙ってたの。{I}も妨害者よ。」",
+   "「ふふ、様子を見てたの。{I}も妨害者。」"
+  ],
+  "tb.after.held": [
+   "「{nameS}が嘘つくから、黙って見ててあげたの。」",
+   "「{nameS}の名乗り、見ていて楽しかったわ。」"
   ]
  },
  "npc_23_sebastian": {
@@ -658,6 +910,18 @@
   "tb.after.knew": [
    "「やっぱり{nameS}だったな。」",
    "「{nameS}だろ？ 最初の一言で分かったよ。」"
+  ],
+  "tb.declare.saboteurCounter": [
+   "「おっと待った。{nameS}は違うぞ、妨害者は{I}だ！」",
+   "「{nameS}、そいつは嘘だな。本物は{I}だ。」"
+  ],
+  "tb.declare.saboteurLate": [
+   "「さっきは様子を見てたんだ。{I}も妨害者だ。」",
+   "「黙っていて悪かった。{I}も妨害者だよ。」"
+  ],
+  "tb.after.held": [
+   "「{nameS}が怪しかったからな、黙って見てたんだ。」",
+   "「{nameS}が名乗った時、あえて口を閉じたのさ。」"
   ]
  }
 }

@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/core/rng';
 import { buildCtx } from '../src/core/runner';
 import { ALL_IDS, POOL_IDS, type CharId } from '../src/data/characters';
-import { TB, tbBeliefs, type TbState } from '../src/matches/tb';
-import { TB_KEY_FACES, tbAfterNote, tbKeyFace, tbKeyLong, tbKeyNote, tbKeyWeights } from '../src/matches/tb_key';
+import { TB, tbBeliefs, tbFakedBefore, type TbState } from '../src/matches/tb';
+import { TB_KEY_FACES, tbAfterNote, tbHeldNote, tbKeyFace, tbKeyLong, tbKeyNote, tbKeyWeights } from '../src/matches/tb_key';
 import { freshState } from './helpers';
 
 const NPCS = (POOL_IDS as CharId[]).filter((p) => p !== 'hero');
@@ -94,5 +94,62 @@ describe('12-22 本人：名乗った後の NPC の動き', () => {
     const g = freshState(3), { s, sabs, exps } = named(33), b = tbBeliefs(TB.view(s, exps[0]), ctxOf(g, exps[0]));
     for (const q of sabs) expect(b[q]!).toBeGreaterThan(0.7);
     for (const q of exps.slice(1)) expect(b[q]!).toBeLessThan(0.3);
+  });
+});
+
+describe('12-25 名乗り：本物が言い返せる・黙った理由が分かる', () => {
+  const setup = (seed: number) => { const s = start(seed); s.holder = s.players[0]; return s; };
+  it('先に黙った人にも、後から別の人が妨害者だと名乗ったら1度だけ聞き直す（主人公には聞き直さない）', () => {
+    const s = setup(11), [a, b, c, d, e, f] = s.players;
+    TB.submit(s, a, { t: 'declare', side: 'saboteur' });
+    expect(s.react!.left).toEqual([b, c, d, e, f]);
+    TB.submit(s, b, { t: 'pass' }); TB.submit(s, c, { t: 'pass' });
+    TB.submit(s, d, { t: 'declare', side: 'saboteur' });
+    expect(s.react!.left).toEqual([e, f, ...[b, c].filter((p) => p !== 'hero')]);
+    TB.submit(s, e, { t: 'declare', side: 'saboteur' });
+    TB.submit(s, f, { t: 'pass' });
+    for (let i = 0; i < 9 && s.react?.left.length; i++) TB.submit(s, s.react.left[0], { t: 'pass' });
+    expect(s.react).toBeNull();
+    const lines = s.lines.filter((l) => l.type === 'declare');
+    expect(lines.map((l) => l.who)).toEqual([a, d, e]);
+    expect(lines[2]).toMatchObject({ note: 'counter', to: d });
+  });
+  it('前の名乗りで黙っていた人が後で名乗ると、言い方が変わる。本当の役では変わらない', () => {
+    for (const role of ['saboteur', 'explorer'] as const) {
+      const s = setup(12), [a, b] = s.players; s.roles[b] = role;
+      TB.submit(s, a, { t: 'declare', side: 'saboteur' });
+      while (s.react?.left.length) TB.submit(s, s.react.left[0], { t: 'pass' });
+      TB.submit(s, b, { t: 'declare', side: 'saboteur' });
+      expect(s.lines.at(-1)).toMatchObject({ who: b, note: 'late' });
+    }
+  });
+  it('持ち時間が切れていても、名乗りへの返事は黙った事にしない', () => {
+    const g = freshState(3); let said = 0;
+    for (let i = 0; i < 40; i++) {
+      const s = setup(20 + i), [a, b] = s.players;
+      for (const p of s.players) s.roles[p] = p === a || p === b ? 'saboteur' : 'explorer';
+      TB.submit(s, a, { t: 'declare', side: 'saboteur' }); s.timeUp = true;
+      if (TB.ai(TB.view(s, b), ctxOf(g, b, i)).t === 'declare') said++;
+    }
+    expect(said).toBeGreaterThan(20);
+  });
+  it('偽物が先に名乗り返しても、爆弾を持つ本物はたいてい名乗り出る', () => {
+    const g = freshState(3); let said = 0;
+    for (let i = 0; i < 60; i++) {
+      const s = setup(100 + i), [a, b, c] = s.players;
+      for (const p of s.players) { s.roles[p] = p === a || p === c ? 'saboteur' : 'explorer'; for (const x of s.hands[p]!) if (x.kind === 'bomb') x.kind = 'empty'; }
+      s.hands[c]![0].kind = 'bomb';
+      TB.submit(s, a, { t: 'declare', side: 'saboteur' }); TB.submit(s, b, { t: 'declare', side: 'saboteur' });
+      if (TB.ai(TB.view(s, c), ctxOf(g, c, i)).t === 'declare') said++;
+    }
+    expect(said).toBeGreaterThanOrEqual(42);
+  });
+  it('試合の後の種明かしは、偽の名乗りがあり、本物が最後まで黙っていた時だけ', () => {
+    const roles = { a: 'saboteur', npc_18_lance: 'explorer', npc_26_monica: 'saboteur' } as never;
+    const line = (who: string) => ({ id: 0, game: 0, round: 0, who, type: 'declare', side: 'saboteur' }) as never;
+    expect(tbHeldNote({ lines: [line('a'), line('npc_18_lance')] }, { game: 0, roles })).toEqual({ who: 'npc_26_monica', to: 'npc_18_lance', kind: 'held' });
+    expect(tbHeldNote({ lines: [line('a')] }, { game: 0, roles })).toBeNull();
+    expect(tbHeldNote({ lines: [line('a'), line('npc_18_lance'), line('npc_26_monica')] }, { game: 0, roles })).toBeNull();
+    expect(tbFakedBefore({ lines: [line('npc_18_lance')], results: [{ game: 0, roles } as never] }, 'npc_18_lance')).toBe(1);
   });
 });

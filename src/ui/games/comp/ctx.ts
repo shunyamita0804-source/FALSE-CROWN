@@ -21,18 +21,18 @@ export const U: Bag = {}, WD: Bag = {}, GN: Bag = {}, JOB: Bag = {}, BO: Bag = {
 const ALL = [U, WD, GN, JOB, BO, FR, OF, TB, M8, E8, FX];
 
 /** いま開いている画面。閉じると signal が切れ、待っている処理は先へ進まない */
-export const LIVE = { root: null as HTMLElement | null, off: null as AbortController | null, gender: 'm' as 'm' | 'f', stopped: () => false };
+export const LIVE = { root: null as HTMLElement | null, off: null as AbortController | null, gender: 'm' as 'm' | 'f', stopped: () => false, fast: 1 };
 export function openCtx(root: HTMLElement, gender: 'm' | 'f', stopped: () => boolean): void {
   for (const o of ALL) for (const k of Object.keys(o)) delete o[k];
-  LIVE.off?.abort(); LIVE.root = root; LIVE.gender = gender; LIVE.off = new AbortController(); LIVE.stopped = stopped;
+  LIVE.off?.abort(); LIVE.root = root; LIVE.gender = gender; LIVE.fast = 1; LIVE.off = new AbortController(); LIVE.stopped = stopped;
 }
 export function closeCtx(): void {
   LIVE.off?.abort(); LIVE.off = null; LIVE.root = null; ART.clear();
   for (const o of ALL) for (const k of Object.keys(o)) delete o[k];
 }
 export const alive = () => !!LIVE.off && !LIVE.off.signal.aborted;
-/** 開発・確認用の早回し */
-export const rate = () => (window as unknown as { __cbkRate?: number }).__cbkRate ?? 1;
+/** 時計の速さ：開発・確認用の早回し（__cbkRate）と、2回目からの早送り（stage.ts の U.skip） */
+export const rate = () => ((window as unknown as { __cbkRate?: number }).__cbkRate ?? 1) * LIVE.fast;
 /** 画面の外（window）の出来事を聞く。閉じる時に外れる */
 export const listen = (type: string, f: (e: any) => void, o: AddEventListenerOptions = {}): void => addEventListener(type, f, { ...o, signal: LIVE.off!.signal });
 export const unlisten = (type: string, f: (e: any) => void): void => removeEventListener(type, f);
@@ -72,7 +72,7 @@ export const line = (p: CompPerson, k: string, x?: CompPerson | null, n?: number
 
 // ---------- 絵 ----------
 /** 競技の絵（public/assets/comp）の場所 */
-export const art = (n: string): string => assetUrl(n === 'r_rules' ? 'backgrounds/tut_bg_comp' : n === 'm_recep' ? 'cbank/r_recep' : `comp/${n}`) ?? '';
+export const art = (n: string): string => assetUrl(n === 'r_rules' ? 'backgrounds/tut_bg_comp' : n === 'm_recep' ? 'cbank/r_recep' : n === 'm_out' ? 'comp/r_out' : `comp/${n}`) ?? '';
 export const face = (who: CharId): string => assetUrl(`characters/${charFolder(who, LIVE.gender)}/face_icon`) ?? faceUrl(who);
 export const portrait = (who: CharId, ex = 'normal'): string => portraitUrl(who, ex);
 const ART = new Map<string, any>();

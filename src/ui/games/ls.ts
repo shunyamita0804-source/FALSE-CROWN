@@ -9,7 +9,7 @@ import type { CharId } from '../../data/characters';
 import { G } from '../../app/game';
 import { t } from '../../i18n/i18n';
 import { Sound } from '../../audio/audio';
-import { bagAll, emptyBag, fixBag, itemsOf, LS_CONF, LS_ITEMS, LS_NAME, LS_OPEN, LS_SHARE, LS_STAGES, LS_TODAY, LS_USE, lsItemGain, type Bag, type LsAlarm, type LsDest, type LsEvent, type LsHidden, type LsItem, type LsMove, type LsReason, type LsShare, type LsSlot, type LsView } from '../../matches/ls';
+import { bagAll, emptyBag, fixBag, itemsOf, LS_CONF, LS_ITEMS, LS_NAME, LS_OPEN, LS_SHARE, LS_STAGES, LS_TODAY, LS_USE, lsHave, lsItemGain, type Bag, type LsAlarm, type LsDest, type LsEvent, type LsHidden, type LsItem, type LsMove, type LsReason, type LsShare, type LsSlot, type LsView } from '../../matches/ls';
 import { assetUrl } from '../../assets/registry';
 import { button, h } from '../dom';
 import { face } from '../art';
@@ -149,7 +149,7 @@ export function eventText(e: LsEvent, name: (id: CharId) => string): string | nu
     case 'stash': return t('ls.ev.stash', { name: nm, items: itemsText(e.bag) });
     case 'clean': return t('ls.ev.clean', { name: nm });
     case 'stashAct': return t(`ls.ev.stashAct${e.n ?? 1}`, { name: nm, to, items: itemsText(e.bag) });
-    case 'refused': return t('ls.ev.refused', { name: nm });
+    case 'refused': return t('ls.ev.refused', { name: nm, to });
     case 'appeal': return t('ls.ev.appeal', { name: nm, to, item: itemName(e.item ?? 'water'), reason: t(`ls.appeal.r.${e.reason ?? 'team'}`) });
     case 'gave': return t('ls.ev.gave', { name: nm, to, items: itemsText(e.bag) });
     case 'withheld': return t('ls.ev.withheld', { name: nm, to });
@@ -460,7 +460,7 @@ function buildAct(v: LsView, o: LsBoardOpts, el: HTMLElement) {
       const all = itemsOf(me.room);
       if (!all.length) { wait('ls.declare.nothing'); return; }
       const got = fixBag(v.got);
-      const n = (L.decl as Bag | undefined) ?? { ...got };
+      const n = (L.decl as Bag | undefined) ?? lsHave(v.got, v.bag, me.hand);
       L.decl = n;
       ask('ls.report.ask');
       // 毛布・暖房は隠せない（持ち帰った数がそのまま見える）。ほかは数を言う（手に入れた数は右に小さく）

@@ -20,22 +20,16 @@ export function initFree(): void {
   F.L8 = L8;
 
   // ---- 人の飾り：金のバッジ・鞄・ふくらんだ袋・冷や汗 ----
+  /** 抜いたお金の封筒を、脇に抱える。多いほど大きい */
   const sack = (cx: any, x: any, y: any, r: any) => {
-    const s = 11 + r * 6;
-    cx.fillStyle = '#8d6a36';
-    cx.strokeStyle = '#3a2610';
-    cx.lineWidth = 3;
-    cx.beginPath();
-    cx.ellipse(x, y - s, s * 1.05, s, 0, 0, 7);
-    cx.fill();
-    cx.stroke();
-    cx.beginPath();
-    cx.moveTo(x - 7, y - s * 1.9);
-    cx.lineTo(x - 11, y - s * 1.9 - 12);
-    cx.lineTo(x + 11, y - s * 1.9 - 12);
-    cx.lineTo(x + 7, y - s * 1.9);
-    cx.fill();
-    cx.stroke();
+    const im = img('p_env'),
+      w = 30 + r * 16;
+    if (!im.width) return;
+    cx.save();
+    cx.translate(x, y - 34);
+    cx.rotate(-0.18);
+    cx.drawImage(im, -w / 2, -w * 0.34, w, w * 0.68);
+    cx.restore();
   };
   const ratio = (p: any) => p.bag / Math.max(1, RL.honey(U.g, p));
   F.ratio = ratio;
@@ -51,19 +45,9 @@ export function initFree(): void {
     if (a.i === 0 && p.bag > 0 && a.dir === 1) sack(cx, x + 30, y - 4, Math.min(1.5, ratio(p)));
     if (isDog(p) && a.dir === 1) FX.TAIL(cx, x, y, a);
     if (isDog(p)) {
-      const s = a.dir === 3 ? 1 : -1;
-      cx.fillStyle = '#6b3c1c';
-      cx.strokeStyle = '#2a1408';
-      cx.lineWidth = 3;
-      cx.beginPath();
-      cx.roundRect(x + s * 30 - 19, y - 40, 38, 28, 5);
-      cx.fill();
-      cx.stroke();
-      cx.beginPath();
-      cx.arc(x + s * 30, y - 41, 8, Math.PI, 0);
-      cx.stroke();
-      cx.fillStyle = '#e9b93a';
-      cx.fillRect(x + s * 30 - 5, y - 32, 10, 6);
+      const s = a.dir === 3 ? 1 : -1,
+        im = img('p_bag');
+      if (im.width) cx.drawImage(im, x + s * 30 - 22, y - 48, 44, 40);
     }
     if (p.i && p.bag > 0 && ratio(p) > 0.45) {
       const t = ((WD.t || 0) * 1.3 + p.i * 0.37) % 1;
@@ -77,7 +61,10 @@ export function initFree(): void {
       cx.stroke();
       cx.globalAlpha = 1;
     }
-    if (p.role === 'pres') WD.txt('♛', x, y - (a.nap ? 216 : a.sit ? 162 : 150), 30, '#ffe27a', '#4a2a08', 6);
+    if (a.crown ?? p.role === 'pres') {
+      const im = img('e_ceo');
+      if (im.width) cx.drawImage(im, x - 28, y - (a.nap ? 238 : a.sit ? 184 : 172), 56, 42);
+    }
   };
   F.cast = () => {
     WD.A = [];
@@ -106,9 +93,16 @@ export function initFree(): void {
     c.height = 192;
     const x = c.getContext('2d')!;
     x.drawImage(im, 0, 768, 144, 192, 0, 0, 144, 192);
-    x.globalCompositeOperation = 'source-atop';
-    x.fillStyle = '#e8ae2ccc';
-    x.fillRect(0, 0, 144, 192);
+    // 明るさを残したまま、影は焦げ茶・光は淡い金に置きかえる（平らに塗ると、顔も服も消える）
+    const d = x.getImageData(0, 0, 144, 192),
+      q = d.data,
+      mix = (u: number, v: number, t: number) => u + (v - u) * t;
+    for (let i = 0; i < q.length; i += 4) {
+      const l = Math.min(1, ((q[i]! * 0.3 + q[i + 1]! * 0.59 + q[i + 2]! * 0.11) / 255) * 0.9 + 0.1),
+        [m, n, t] = l < 0.5 ? [[66, 34, 6], [206, 140, 34], l * 2] : [[206, 140, 34], [255, 240, 176], l * 2 - 1];
+      for (let k = 0; k < 3; k++) q[i + k] = mix((m as number[])[k]!, (n as number[])[k]!, t as number);
+    }
+    x.putImageData(d, 0, 0);
     return (gold[w] = c);
   };
   F.lux = () => {

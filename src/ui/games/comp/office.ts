@@ -20,7 +20,7 @@ export function initOffice(): void {
       if (x.i) x.rel[y.i] = cl((x.rel[y.i] || 0) + d, 0, 1);
     };
   const mark = (a: any, r: any) => {
-    if (a) WD.pop(a.x, a.y - 150, ['✕', '♥', '♥♥'][r], r ? '#ff9ab0' : '#cfd6f3', 42);
+    if (a) WD.pop(a.x, a.y - 150, [tt('comp.stage.no9'), '♥', '♥♥'][r], r ? '#ff9ab0' : '#cfd6f3', 42);
     se(['ng', 'tick', 'ok'][r], 0.6);
   };
   // 場面の人を、扉から歩いて入れる
