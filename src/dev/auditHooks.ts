@@ -5,7 +5,7 @@
 export { newGame } from '../core/state';
 export { useNewDay1 } from '../core/day1proto';
 export { autoAdvance } from '../core/autoplay';
-export { saveGame } from '../save/save';
+export { saveCheckpoint, saveGame } from '../save/save';
 export { introParticipants, markIntroduced } from '../core/introduction';
 export { castLockedNow } from '../app/castUnlock';
 export { cubicleOf } from '../world/toilet';

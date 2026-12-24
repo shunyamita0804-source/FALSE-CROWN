@@ -227,6 +227,8 @@ export interface CinState {
   buys: { who: CharId; q: number; stage: number; paid?: boolean; void?: boolean; src?: TeamId }[];
   reports: CinReport[];
   tips: CinTip[];
+  /** 主人公が「教えてもらう」で聞いた（お題:ラウンド:人）。開き直してもう一度は聞けない */
+  askedInfo?: string[];
   /** 受付室に行った（目撃される。チームを超えて話せるのは受付室にいた人だけ） */
   visits: { q: number; stage: number; who: CharId }[];
   deals: CinDeal[];
@@ -1893,6 +1895,18 @@ function bestCand(v: CinView, ctx: AiCtx, b: Map<string, number>): CinCand | nul
   return best;
 }
 
+/** この問題での相談への働き（チーム全員に見えている記録から）：答えを出す・ヒントの報告は 2、賛成・反対・買い出しは 1 */
+const WORK: Partial<Record<CinLogKind, number>> = { propose: 2, report: 2, support: 1, object: 1, buy: 1 };
+export function splitWork(v: Pick<CinView, 'log'>, who: CharId): number {
+  return v.log.reduce((n, x) => n + (x.who === who ? WORK[x.kind] ?? 0 : 0), 0);
+}
+/** 相談にほとんど加わっていない人か（ほかの人の平均の N.lazyShare 未満） */
+export function splitLazy(v: Pick<CinView, 'log'>, members: CharId[], who: CharId): boolean {
+  const o = members.filter((m) => m !== who);
+  const avg = o.reduce((n, m) => n + splitWork(v, m), 0) / Math.max(1, o.length);
+  return avg > 0 && splitWork(v, who) < avg * N.lazyShare;
+}
+
 /** 分配の CPU：時間切れの配分を基準に、譲る気（人柄・恩・関係）と取りに行く気（欲・順位）で決める */
 function npcSplit(v: CinView, ctx: AiCtx): CinMove {
   const sp = v.split!;
@@ -1919,7 +1933,11 @@ function npcSplit(v: CinView, ctx: AiCtx): CinMove {
   const mine = sp.offer.alloc[me] ?? 0;
   const base = fb[me] ?? 0;
   const tol = Math.round(give * 2 + (ctx.relation(sp.offer.by).trust - 50) / 40);
-  if (mine >= base - Math.max(0, tol)) return { t: 'agree' };
+  // 相談に加わらなかった人が、自分の分だけ多く取る案：譲れる分を超えていれば、自分の取り分が足りていても賛成しない
+  const by = sp.offer.by;
+  const grab = (sp.offer.alloc[by] ?? 0) - (fb[by] ?? 0);
+  const cheeky = by !== me && grab > Math.max(0, Math.round(give * N.lazyGive)) && splitLazy(v, members, by);
+  if (!cheeky && mine >= base - Math.max(0, tol)) return { t: 'agree' };
   // 反対して対案（自分は時間切れの配分。出せる回数があれば）
   if ((sp.offers[me] ?? 0) < P.maxOffersPerSplit && ctx.rng.chance(0.6)) return { t: 'reject', counter: { ...fb } };
   return { t: 'reject' };

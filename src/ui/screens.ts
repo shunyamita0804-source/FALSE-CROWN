@@ -16,7 +16,7 @@ import { shownLangs, STORE_LINKS } from '../config/storeRelease';
 import { shopScreen } from './register';
 import { zukanScreen } from './zukan';
 import { medalIssued } from '../core/rescue';
-import { ENDINGS, G, phaseName, type RankingView, type StoryLine } from '../app/game';
+import { ENDINGS, freezeSave, G, phaseName, type RankingView, type StoryLine } from '../app/game';
 import { BGM, BGM_CREDITS, Sound } from '../audio/audio';
 import { clockMinutes, fmtClock, nextSchedule, skipTargets } from '../core/clock';
 import { activeDeals, nameOf, shortName } from '../core/state';
@@ -984,6 +984,8 @@ function creditsBody(): HTMLElement {
 async function askWipe(): Promise<void> {
   if (!(await confirmDialog(t('set.wipe.title'), t('set.wipe.confirm1'), { ok: t('set.wipe.next'), cancel: t('common.cancel'), danger: true }))) return;
   if (!(await confirmDialog(t('set.wipe.title2'), t('set.wipe.confirm2'), { ok: t('set.wipe.ok'), cancel: t('common.cancel'), danger: true }))) return;
+  // 競技の途中で消しても、離れる時の保存で書き戻さない
+  freezeSave();
   wipeAllData();
   try { sessionStorage.setItem(WIPED_KEY, '1'); } catch { /* 出せなくても消えている */ }
   location.reload();

@@ -748,9 +748,13 @@ function forwardTo(s: GameState, at: number): void {
   }
 }
 
+/** 控えへ戻して読み込み直す直前から、もう書かない（画面を離れる時の保存が、戻した控えを上書きするため） */
+let frozen = false;
+export const freezeSave = (): void => { frozen = true; };
+
 export function save(): void {
   // 練習卓（ui/practice.ts）は大会の写しで遊ぶので、保存しない
-  if (G.state && !G.state.flags.practiceSandbox && !saveGame(G.state)) saveFailed();
+  if (G.state && !frozen && !G.state.flags.practiceSandbox && !saveGame(G.state)) saveFailed();
 }
 
 export function phaseName(p: Phase): string {

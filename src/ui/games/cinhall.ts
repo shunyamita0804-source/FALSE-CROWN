@@ -23,14 +23,14 @@ import { npcOut, planDebate, resolveOut, sparks, type Debate, type DebateLine, t
 import { buildCtx } from '../../core/runner';
 import { brainstorm, nestQ } from '../../core/cin_brain';
 import { murmur } from '../../core/cin_murmur';
-import { errandOutcome } from '../../core/cin_errand';
+import { errandKey, errandOutcome, type Errand } from '../../core/cin_errand';
 import { principled } from '../../core/allianceArc';
 import { askOdds, knockNo, knockNoKey, knockOdds } from '../../core/cin_call';
 import { applyCinHelp, topHelp, type CinHelp } from '../../core/cin_help';
 import { applyRest, heroLieOutcome, REST_KEYS, restPick, restPlan, replyOutcome, theyLieOutcome, type HeroLieReply, type RestPlan, type RestReply, type RestTopic, type TheyLieReply } from '../../core/cin_rest';
 import { matchSkill } from '../../data/abilities';
 import { levelStats } from '../../data/difficulty';
-import { errandLines, HALL_SCREEN, hash, laneBoard, laneName, picEl, popOut, questionCard, reactToQuestion, recapLines, say, hallTopicCard, standingsCard, teamsCard, wait, type Errand } from './cinshow';
+import { errandLines, HALL_SCREEN, hash, laneBoard, laneName, picEl, popOut, questionCard, reactToQuestion, recapLines, say, hallTopicCard, standingsCard, teamsCard, wait } from './cinshow';
 import { tn } from '../../npc/speech';
 import { isTrueAlly, teamAccepts, teamWeight } from '../../core/friendship';
 import { HALL, hallDoorOf, isMeetingRoom, MEETING_MAPS, releaseStanding, walkOutOfMeeting, walkToMeeting } from '../../world/meeting';
@@ -460,7 +460,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const out: HallCommand[] = [];
     if (holding(npc)) out.push({ label: t('cin.call.cmd'), head: 'ask', run: async (api) => { await hearCaller(npc, api); } });
     const r = errands.get(npc);
-    if (r) out.push({ label: t('cin.where.cmd'), head: 'ask', run: (api) => api.say(tn(r.lie ? `cin.where.lie.${hash(npc) % 3}` : `cin.where.${r.kind}`, npc)) });
+    if (r) out.push({ label: t('cin.where.cmd'), head: 'ask', run: (api) => api.say(tn(errandKey(npc, r.kind, r.lie, `${st().qi}:${st().stage}`), npc)) });
     else out.push({ label: t('cin.cmd.chat'), head: 'ask', run: (api) => api.say(qChatLine(npc)) });
     // 教えてもらう（2026-12-19 本人「呼び出した相手にヒントを聞けるように」）：答え・1 文字・ヒント・考えている案のどれを、本当か嘘か、教えるかは相手しだい
     if (askable(npc)) out.push({ label: t('cin.askInfo.cmd'), head: 'ask', hint: askedInfo.has(`${st().qi}:${st().stage}:${npc}`) ? t('cin.askInfo.asked') : t('cin.askInfo.cmdHint'), disabled: askedInfo.has(`${st().qi}:${st().stage}:${npc}`), run: (api) => askInfo(npc, api) });
@@ -487,7 +487,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   /** 教えてもらえる相手か（お題の最中・別のチーム・主人公のチームにまだ解いている答えがある） */
   const askable = (npc: NpcId) => phase() === 'answer' && !!team('hero') && !!team(npc) && team(npc) !== team('hero') && (cinTeamOf(st(), 'hero')?.lanes ?? []).some((l) => l.status === 'solving');
   /** 聞いた（お題:ラウンド:人。同じラウンドに同じ人へは 1 回） */
-  const askedInfo = new Set<string>();
+  const askedInfo = { has: (k: string) => !!st().askedInfo?.includes(k), add: (k: string) => { (st().askedInfo ??= []).push(k); } };
   /**
    * 教えてもらう（仮の決め、2026-12-19）。教えるかは友好度・信用・道徳心・欲・組んでいるか・このお題で主人公から何かもらったかで決まる。
    * 何を教えるか：相手のチームが当てた答えなら答え（渡したくない人は 1 文字だけ）、まだなら自分のチームのヒント、無ければ考えている案。
@@ -1088,7 +1088,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     errands.set(id, { kind, room, spot, arrived: 0, lie, ...(to ? { to } : {}), call: to === 'hero' && (kind === 'gift' || kind === 'tip') });
     // 同じ部屋の仲間が「どこ行くの？」（主人公が同じ部屋にいる時だけ吹き出しが見える）
     const asker = (cinTeamOf(st(), id)?.members ?? []).find((m): m is NpcId => m !== id && m !== 'hero' && s.actors[m]?.pos.room === a.pos.room) ?? null;
-    if (a.pos.room === s.actors.hero.pos.room) errandLines(s, id, asker, kind, lie);
+    if (a.pos.room === s.actors.hero.pos.room) errandLines(s, id, asker, kind, lie, `${st().qi}:${st().stage}`);
   };
   const watchErrands = () => {
     const log = st().log;

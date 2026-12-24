@@ -223,10 +223,14 @@ export function arrowSides(s: GameState, st: ArrowSetup): { men: CharId[]; women
 export const arrowTurn = (q: number): 'm' | 'f' => (q % 2 === 0 ? 'm' : 'f');
 export const arrowChoosers = (s: GameState, st: ArrowSetup, q: number): CharId[] => (arrowTurn(q) === 'm' ? arrowSides(s, st).men : arrowSides(s, st).women);
 
+/** 席に着いた回数。途中で閉じて開き直すと最初からなので、2 回目からは NPC の選び方を引き直す（見てから合わせて両思いにできないように） */
+export const arrowTryKey = (st: ArrowSetup): string => `arrowTry:${st.key}`;
+
 /** 1 問の NPC の選択（選ぶ側だけ。主人公の選択には左右されない。主人公の分は null のまま） */
 export function npcPicks(s: GameState, st: ArrowSetup, q: number): Partial<Record<CharId, CharId | null>> {
   const p = st.prompts[q];
-  const rng = Rng.derive(s.seed, `arrow:${st.key}:r${q}`);
+  const again = Number(s.flags[arrowTryKey(st)] ?? 0);
+  const rng = Rng.derive(s.seed, `arrow:${st.key}:r${q}${again > 1 ? `:t${again}` : ''}`);
   const picks: Partial<Record<CharId, CharId | null>> = {};
   for (const id of arrowChoosers(s, st, q)) {
     const across = st.top.includes(id) ? st.bottom : st.top;

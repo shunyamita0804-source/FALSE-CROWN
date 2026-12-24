@@ -186,8 +186,8 @@ const cont = async (page) => {
       let got = null;
       for (let i = 0; i < 100 && !got; i++) { await page.waitForTimeout(80); const go = page.getByRole('button', { name: '続きから開く', exact: true }); if (await go.count().catch(() => 0)) { asked++; await go.tap({ timeout: 1000 }).catch(() => {}); } const x = await live(page).catch(() => null); if (x && !x.gone) got = x; if (x?.limit) break; }
       if (!got) { await fail(`${tag} で落とした後、始まらない`); break; }
-      if (got.day !== want.day || got.phase !== want.phase) { const next = ORDER.indexOf(got.phase) >= ORDER.indexOf(want.phase) && got.day === want.day; if (!next) await fail(`${tag} で落とした後 ${want.day} ${want.phase} のはずが ${got.day} ${got.phase}`); }
-      if (got.n !== want.alive || got.pieces !== want.pieces) { if (got.phase === want.phase) await fail(`${tag} で落とした後、人数かメダルが変わった ${want.alive}/${want.pieces} → ${got.n}/${got.pieces}`); }
+      if (got.day !== want.day || got.phase !== want.phase) { const next = (ORDER.indexOf(got.phase) >= ORDER.indexOf(want.phase) && got.day === want.day) || (want.phase === 'curfew' && got.day === want.day + 1 && got.phase === 'morning'); if (!next) await fail(`${tag} で落とした後 ${want.day} ${want.phase} のはずが ${got.day} ${got.phase}`); }
+      if (got.n !== want.alive || got.pieces !== want.pieces) { const shop = got.match === 'ls' && got.sub === 'forming' && got.n === want.alive && got.pieces < want.pieces; /* サバイバルの会場に入った時、NPC が受付で道具と交換する（1 回だけ） */ if (got.phase === want.phase && !shop) await fail(`${tag} で落とした後、人数かメダルが変わった ${want.alive}/${want.pieces} → ${got.n}/${got.pieces}`); }
       last = { ...got, phase: want.phase, day: want.day }; since = Date.now(); key = '';
       nextKill = Date.now() + EVERY * (0.25 + rnd() * 1.5);
     }

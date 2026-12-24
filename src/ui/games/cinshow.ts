@@ -10,6 +10,7 @@
  * 世界の中のスクリーンにも同じ物を映したままにする（あとで見返せる）。
  */
 import { Sound } from '../../audio/audio';
+import { errandKey, type Errand } from '../../core/cin_errand';
 import { shortName } from '../../core/state';
 import type { GameState } from '../../core/types';
 import type { CharId, NpcId } from '../../data/characters';
@@ -332,14 +333,13 @@ export function recapLines(s: GameState, st: CinState, myTeam: TeamId, mates: Np
   return out;
 }
 
-/** 部屋を出る NPC と、仲間の「どこ行くの？」 */
-export type Errand = 'buy' | 'gift' | 'tip' | 'step';
+/** 部屋を出る NPC と、仲間の「どこ行くの？」（答えの選び方は core/cin_errand.ts） */
 let lastWhereAsk = 0;
-export function errandLines(s: GameState, who: NpcId, asker: NpcId | null, kind: Errand, lie: boolean): void {
+export function errandLines(s: GameState, who: NpcId, asker: NpcId | null, kind: Errand, lie: boolean, salt: string): void {
   // 続けて 2 人が席を立った時に、同じ「どこ行くの？」を並べない
   if (asker && Math.abs(Date.now() - lastWhereAsk) < 9000) asker = null;
   if (asker) { lastWhereAsk = Date.now(); say(s, asker, tn('cin.where.ask', asker), 2600); }
-  window.setTimeout(() => say(s, who, tn(lie ? `cin.where.lie.${hash(who) % 3}` : `cin.where.${kind}`, who), 3000), asker ? 1300 : 0);
+  window.setTimeout(() => say(s, who, tn(errandKey(who, kind, lie, salt), who), 3000), asker ? 1300 : 0);
 }
 
 export function hash(x: string): number { let v = 7; for (const c of x) v = (v * 31 + c.charCodeAt(0)) >>> 0; return v; }
