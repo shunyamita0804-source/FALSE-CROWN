@@ -10,7 +10,7 @@ import { fmtClock } from '../core/clock';
 import { shortName } from '../core/state';
 import { t } from '../i18n/i18n';
 import { day12, face, icon } from './art';
-import { nbIcon } from './nbicons';
+import { nbIcon, type NbIcon } from './nbicons';
 import { button, clear, closablePanel, closeLayer, h, openLayer, panel, toast, type Layer } from './dom';
 
 let badge: HTMLElement | null = null;
@@ -53,11 +53,10 @@ export function resetNoticeCount(): void {
   seenCount = -1;
 }
 
-/** お知らせの種類の印（新しい情報・報告・同盟・借り）。受け取りはメダルの粒 */
-const KIND_ART: Record<Notice['kind'], string> = { info: 'notice_info', report: 'notice_report', alliance: 'notice_alliance', loan: 'notice_loan', gift: 'piece_particle', seen: 'notice_info' };
+/** お知らせの種類の印（情報・報告・同盟・貸し借り。情報と同盟は手帳の欄と同じ絵）。受け取りはメダルの粒 */
+const KIND_ART: Record<Exclude<Notice['kind'], 'gift'>, NbIcon> = { info: 'info', report: 'notice_report', alliance: 'allies', loan: 'notice_loan', seen: 'info' };
 const kindMark = (n: Notice): HTMLElement | null => {
-  // 報告・借りは正式の絵（UI2）が届いたら ui/icons/nb_notice_* に替わる
-  const el = n.kind === 'report' || n.kind === 'loan' ? nbIcon(`notice_${n.kind}`, 'ntc-kind') : day12(KIND_ART[n.kind] ?? 'notice_info', 'ntc-kind');
+  const el = n.kind === 'gift' ? day12('piece_particle', 'ntc-kind') : nbIcon(KIND_ART[n.kind] ?? 'info', 'ntc-kind');
   if (el) el.dataset.kind = n.kind;
   return el;
 };

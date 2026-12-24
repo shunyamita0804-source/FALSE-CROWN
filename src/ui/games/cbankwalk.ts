@@ -2,24 +2,26 @@
  * クラウン・バンク：主人公が受付室の奥を自分で歩く場面（2026-12-23 本人「自分で歩いて A・B の扉を開けて金庫に行くんじゃないの？」）。
  * 受付室 → 扉の部屋 → A か B の扉を自分で開ける → 貯める／金庫を開ける → 帳簿に書く → 受付室の床の枠へ戻る。
  * 中にいた秒数は、実際にかかった時間。わざと立ち止まって疑わせることも、急いで戻ることもできる（上限で係が呼びに来る）。
+ * 決まった秒数を超えると延長料がかかる（2026-12-24 本人）。少し前から上の札で知らせて、戻るか、払ってでも残るかを選べるようにする。
  */
 import type { CbankDoor, CbankView } from '../../matches/cbank';
 import { CBANK_CONF } from '../../matches/cbank';
 import { StickTracker, face4, type Vec } from '../../input/stick';
 import { t } from '../../i18n/i18n';
 import { h } from '../dom';
-import { DOOR_X, SAFE_X, STAND, type CbkClock, type CbkScene, type Dir, type RoomId } from './cbankscene';
+import { DOOR_X, SAFE_X, SLOT, STAND, VAULT, type CbkClock, type CbkScene, type Dir, type RoomId } from './cbankscene';
 
 export interface HeroVisit { door: CbankDoor; tiers: number; time: number }
-interface Spot { x: number; y: number; r: number; label: () => string; /** 物そのものに印がある（A・B の札）ので、上の名札は出さない */ plain?: boolean; act: () => void | Promise<void>; on?: () => boolean }
+interface Spot { x: number; y: number; r: number; label: () => string; /** 物そのものに印がある（A・B の札、金庫の段の字）ので、上の名札は出さない */ plain?: boolean; act: () => void | Promise<void>; on?: () => boolean }
 type Rect = [number, number, number, number];
 const SPEED = 320, MAX = CBANK_CONF.provisional.timeMax, WARN = 15;
+const OVER = CBANK_CONF.provisional.overSec, FEE = CBANK_CONF.approved.over, SOON = 10;
 
 /** 部屋ごとの歩ける所：奥と手前の y、その高さでの左右の端、通れない物 */
 const FLOOR: Record<RoomId, { y0: number; y1: number; l: [number, number]; r: [number, number]; block: Rect[] }> = {
   recep: { y0: 168, y1: 600, l: [84, 60], r: [1196, 1220], block: [[474, 566, 806, 720]] },
   doors: { y0: 296, y1: 690, l: [150, 50], r: [1140, 1240], block: [[556, 326, 724, 384]] },
-  vault: { y0: 234, y1: 960, l: [110, 80], r: [1300, 1330], block: [[210, 276, 420, 705], [598, 276, 812, 705], [986, 276, 1196, 705], [156, 776, 486, 930], [922, 776, 1254, 930], [0, 880, 640, 1024], [776, 880, 1408, 1024]] },
+  vault: { y0: 306, y1: 960, l: [96, 40], r: [1440, 1496], block: [] },
   b: { y0: 356, y1: 950, l: [60, 40], r: [1476, 1496], block: [] },
 };
 /** 引き気味に見せて、行き先（扉・金庫・帳簿）が画面に入るようにする */
@@ -92,8 +94,8 @@ export async function heroWalk(env: WalkEnv): Promise<HeroVisit> {
       ...([0, 1] as const).map((i): Spot => ({ x: DOOR_X[i], y: 306, r: 78, plain: true, label: () => t(i ? 'cbank.walk.openB' : 'cbank.walk.openA'), on: () => !door, act: () => through(i) })),
       { x: 640, y: 404, r: 74, label: () => t(door && !wrote ? 'cbank.walk.write' : 'cbank.walk.read'), act: () => (door && !wrote ? write() : read()) },
     ],
-    vault: () => [{ x: 704, y: 246, r: 80, label: () => t('cbank.walk.deposit'), on: () => !door, act: deposit }],
-    b: () => SAFE_X.map((x, i): Spot => ({ x: x + 6, y: 412, r: 84, label: () => t('cbank.walk.safe', { n: i + 1 }), on: () => i === tiers, act: () => crack(i) })),
+    vault: () => [{ x: VAULT.x, y: VAULT.y, r: 110, label: () => t('cbank.walk.deposit'), on: () => !door, act: deposit }],
+    b: () => SAFE_X.map((x, i): Spot => ({ x: x + 6, y: 412, r: 84, plain: true, label: () => t('cbank.walk.safe', { n: i + 1 }), on: () => i === tiers, act: () => crack(i) })),
   };
 
   async function terminal(): Promise<void> {
@@ -109,7 +111,7 @@ export async function heroWalk(env: WalkEnv): Promise<HeroVisit> {
     await S.openDoor(i, 1, 460); await S.walk(DOOR_X[i], 262, 230);
     if (i) { st.safe = [0, 0, 0]; st.pile = inside.pot ? [1, 1, 1] : [0, 0, 0]; }
     S.potn.textContent = String(inside.pot);
-    await enter(i ? 'b' : 'vault', { x: i ? 768 : 704, y: i ? 900 : 940, dir: 'up' });
+    await enter(i ? 'b' : 'vault', { x: i ? 768 : 773, y: 900, dir: 'up' });
     if (i) S.show(S.pocket, true);
     if (!forced) say(t(i ? 'cbank.walk.inB' : 'cbank.walk.inA'));
   }
@@ -120,7 +122,7 @@ export async function heroWalk(env: WalkEnv): Promise<HeroVisit> {
     const a = await env.panel(t('cbank.room.vault'), [kv, h('p', null, miss ? t('cbank.walk.missing', { n: miss }) : t('cbank.walk.fits'))], [{ v: 'y', label: t('cbank.walk.put', { n }), main: true }, { v: 'n', label: t('cbank.walk.stop') }]);
     if (a !== 'y' || over) return;
     door = 'A';
-    se('cgxSafe'); await clock.wait(360, false); se('coins'); coinsTo({ x: 704, y: 190 }, { x: 704, y: 118 }, 10, 46); void S.potTo(inside.pot + n); S.who.textContent = t('cbank.walk.gold', { n: gold0 - n }); await clock.wait(900, false);
+    se('cgxSafe'); await clock.wait(360, false); se('coins'); coinsTo({ x: st.act!.x + 14, y: st.act!.y - 60 }, SLOT, 10, 46); void S.potTo(inside.pot + n); S.who.textContent = t('cbank.walk.gold', { n: gold0 - n }); await clock.wait(900, false);
     say(t('cbank.walk.afterA')); relabel();
   }
   async function crack(i: number): Promise<void> {
@@ -173,12 +175,21 @@ export async function heroWalk(env: WalkEnv): Promise<HeroVisit> {
   }
 
   // ---- 毎コマ：歩く・近い物・時計 ----
-  let foot = 0, lastTick = -1;
+  let foot = 0, lastTick = -1, lastOver = -1;
   const off = clock.onFrame((ms) => {
     const a = st.act;
     if (!a || env.dead()) return;
     const sec = time(), left = MAX - sec;
-    timer.textContent = t('cbank.walk.time', { n: Math.floor(sec) }); timer.classList.toggle('low', left <= WARN);
+    // 延長料：まだの間は線まであと何秒か、超えたらかかった額を出す（線ちょうどまでは払わない）
+    const now = Math.floor(sec), until = OVER - now;
+    timer.textContent = `${t('cbank.walk.time', { n: now })}　${until < 0 ? t('cbank.walk.overOn', { g: FEE }) : until <= SOON ? t('cbank.walk.overIn', { n: until }) : ''}`.trimEnd();
+    timer.classList.toggle('soon', until >= 0 && until <= SOON); timer.classList.toggle('low', until < 0 || left <= WARN);
+    if (now !== lastOver && until <= SOON) {
+      if (until === SOON) say(t('cbank.walk.overWarn', { n: SOON, g: FEE }), 4000);
+      else if (until >= 0 && until <= 5) se('tick', 0.7);
+      else if (until === -1) { se('arkcWarn', 0.6); say(t('cbank.walk.overPaid', { g: FEE, m: MAX }), 4000); }
+      lastOver = now;
+    }
     if (left <= WARN && Math.ceil(left) !== lastTick && left > 0) { lastTick = Math.ceil(left); se('tick', 0.7); if (lastTick === WARN) say(t('cbank.walk.warn', { n: WARN }), 4000); }
     if (left <= 0 && !over) { over = true; forced = true; busy = true; env.closePanel(); finishWait(); return; }
     // 印：物の上に出す
@@ -213,7 +224,7 @@ export async function heroWalk(env: WalkEnv): Promise<HeroVisit> {
   await S.fade(0, 300); setSpots(SPOTS.recep()); busy = false; say(t('cbank.walk.start'), 3600);
   await ended;
   near = null; go.hidden = true; ui.classList.add('busy'); marks.replaceChildren(); hint.hidden = true; off(); ac.abort();
-  const sec = Math.min(MAX, Math.max(1, time()));
+  const sec = Math.min(MAX, Math.max(1, Math.floor(time())));
   // 時間切れ：係が呼びに来る。まだ何もしていなければ、貯めたことになる
   if (forced && !env.dead()) {
     if (!door) door = 'A';
