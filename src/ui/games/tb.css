@@ -42,8 +42,9 @@
 .tb-key>.tb-art{position:absolute;inset:0}
 .tb-key>.tb-key-glow{left:0;top:-5px;width:58px;height:34px;opacity:.9}
 /* 進捗は左・中央の鍵の間。人物と手札には重ねない。 */
-.tb-center{position:absolute;left:calc(50% - 210px);top:18px;width:174px;display:flex;align-items:center;justify-content:center;gap:4px;pointer-events:none}
-.tb-progress{display:flex;gap:1px}.tb-progress>.tb-art{width:10px;height:14px}
+/* 奥の1人目と2人目に掛かる鍵の、ちょうど間に置く（前は1人目の鍵と重なっていた。2026-12-25）。横の位置は tb.ts の fit */
+.tb-center{position:absolute;left:30%;top:16px;transform:translateX(-50%);display:flex;align-items:center;gap:3px;pointer-events:none}
+.tb-progress{display:flex;gap:1px}.tb-progress>.tb-art{width:9px;height:14px}
 .tb-center b{font-size:11px;color:#b9fff0;white-space:nowrap}.tb-center p{margin:0;font-size:9px;color:#d1e4ed;white-space:nowrap}
 .tb-side{position:absolute;display:flex;align-items:center;justify-content:flex-end;gap:4px;padding:0;background:transparent;z-index:6}
 .tb-side>h3,.tb-side>p{display:none}
@@ -244,14 +245,16 @@
 .tb-pass-band{position:absolute;left:0;right:0;top:50%;height:var(--ch,200px);margin-top:calc(var(--ch,200px)/-2);display:flex;overflow:hidden;background:linear-gradient(90deg,#1b2640,#0a1428 55%,#0d1a33);border-top:2px solid #d9bd78;border-bottom:2px solid #d9bd78;box-shadow:0 0 30px #000d}
 .tb-pass-key .tb-pass-band{animation:tb-pass-open .24s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(var(--e) + 220ms)}
 @keyframes tb-pass-open{from{clip-path:inset(50% 0)}to{clip-path:inset(0)}}
-.tb-pass-face{position:relative;flex:0 0 45%;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}
-.tb-cut{position:absolute;inset:0;background-repeat:no-repeat}
+.tb-pass-face{position:relative;flex:0 0 42%;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}
+/* 頭の上に余白を取り、胸元までを枠に入れる（前は顔だけの大写しで、髪の上が切れていた。2026-12-25 本人「顔がでかすぎる」）。
+   立ち絵は 768×1024。上に枠の 6% をあけ、枠の高さに絵の上から 725px 分が入る。絵の左右の切れ目はぼかす */
+.tb-cut{position:absolute;top:0;bottom:0;left:50%;width:var(--ch,200px);margin-left:calc(var(--ch,200px)/-2);background-repeat:no-repeat;background-size:100% auto;background-position:0 calc(var(--ch,200px)*.06);-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
 .tb-pass-face{background:radial-gradient(ellipse at 50% 45%,#3b4c74,#17213a 75%)}
 /* 溜めの間はふだんの顔が少しずつ寄る → 顔が出る所で入れ替わる */
 .tb-cut.calm{animation:tb-cut-out 1ms linear both;animation-delay:calc(var(--e) + var(--mark))}
 .tb-cut.got{animation:tb-cut-in .22s cubic-bezier(.2,1.5,.4,1) both;animation-delay:calc(var(--e) + var(--mark))}
 @keyframes tb-cut-out{from{opacity:1}to{opacity:0}}
-@keyframes tb-cut-in{0%{opacity:0;transform:scale(1)}1%{opacity:1}55%{transform:scale(1.09)}100%{opacity:1;transform:scale(1.05)}}
+@keyframes tb-cut-in{0%{opacity:0;transform:scale(1)}1%{opacity:1}55%{transform:scale(1.05)}100%{opacity:1;transform:scale(1.02)}}
 /* 結果の幕：顔が出るまでは影だけ */
 .tb-pass-face.veiled .calm{filter:brightness(0) opacity(.75)}
 .tb-pass-text{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:5px;padding:8px 16px 8px 88px}
@@ -296,7 +299,7 @@
 .tb-rv-open{animation:tb-bubble-in .2s ease-out both;animation-delay:calc(var(--e) + var(--mark))}
 .tb-rv-facts p{margin:5px 0 0;font-size:14px;line-height:19px;color:#e6dcc8}
 .tb-rv-facts p.lie{color:#ffd37a}
-.tb-rv-say{margin:0;font-size:19px;line-height:27px;font-weight:600;color:#fff4d6}
+.tb-rv-say{margin:0;text-wrap:balance;font-size:19px;line-height:27px;font-weight:600;color:#fff4d6}
 /* 最終順位：下の順位から1人ずつ */
 .tb-final .tb-modal{max-width:560px}
 .tb-final h2{margin:0 0 6px;text-align:center}
