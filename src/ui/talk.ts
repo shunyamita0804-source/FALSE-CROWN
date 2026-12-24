@@ -1523,7 +1523,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       iv = window.setInterval(() => { if (closed) done(); }, 250);
     });
     // 続きの文が残っていれば、それを出し切ってから押すのを待つ
-    const hallApi = { say: (str: string, expr = 'normal') => { refreshInfo(); void raw(str, expr); }, close: () => close(), next: async () => { await pumpBeats(); await tapNext(); } };
+    const hallApi = { say: (str: string, expr = 'normal') => { refreshInfo(); void raw(str, expr); }, close: () => close(), next: async () => { await pumpBeats(); await tapNext(); }, closed: () => closed };
     /** 出来事の後の最初の一言。台詞の録音は無いので、気持ちの声（一言集）だけ鳴らす。字幕は変えない */
     const sayAfter = (af: { text: string; expr: string; sameDay?: number }) => {
       const words = fillLine(af.text);

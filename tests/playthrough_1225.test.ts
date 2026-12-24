@@ -1008,3 +1008,14 @@ describe('窓の決まりごとが、開く時に落ちない', () => {
     for (const f of fields) expect(made, f).toContain(`${f}: opts.${f}`);
   });
 });
+
+describe('インサイト：段が替わって閉じた会話の続きで、次の窓を開かない', () => {
+  it('台詞を読むのを待った後の選ぶ窓は、会話が閉じていたら出さない（「返す」が閉じた直後に「組む」が開いた）', () => {
+    const src = readFileSync('src/ui/games/cinhall.ts', 'utf8');
+    // 押すのを待った直後に選ぶ窓を開く所は、必ず間に gone を見る
+    expect(src).not.toMatch(/await beat\(api\);\n\s*(const|let) \w+ = await choose/);
+    expect(src).toMatch(/const offerDeal = async \([^\n]*\n\s*if \(gone\(api\)\) return;/);
+    expect(src).toMatch(/if \(gone\(api\) \|\| !wantsDeal\(npc\)\) return;\n\s*const kind = pitchesNow/);
+    expect(readFileSync('src/ui/talk.ts', 'utf8')).toMatch(/const hallApi = \{[^\n]*closed: \(\) => closed/);
+  });
+});

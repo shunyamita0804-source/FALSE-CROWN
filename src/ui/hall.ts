@@ -36,6 +36,8 @@ export interface HallTalkApi {
    * 会話が閉じられた時もそこで終わる。無い所（古い呼び出し元）は少し待つだけ
    */
   next?(): Promise<void>;
+  /** 会話がもう閉じている（読むのを待つ間に段が替わった）。続きの窓を開く前に見る */
+  closed?(): boolean;
 }
 
 /**
