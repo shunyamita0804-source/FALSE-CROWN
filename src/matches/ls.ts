@@ -366,6 +366,8 @@ export interface LsEvent {
 export interface LsState {
   /** ステージの始め・終わりの会話を、どのステージまで済ませたか（会場だけが書く。開き直した時に繰り返さない。2026-12-25） */
   upSaid?: { start?: number; end?: number };
+  /** 寝たふりの夜に、もう聞いた一言（人:鍵。同じ話を次の夜に繰り返さない。12-25 通し） */
+  wallSaid?: string[];
   /** NPC の懐中電灯の貸し出しを済ませた（試合の始めに 1 回。2026-12-15） */
   lightDone?: boolean;
   /** 受付の時間（12-15 本人：チーム決定 → 受付で交換 → 締め切り → 受付台が片付いて奥の扉へ）。until は s.t */
