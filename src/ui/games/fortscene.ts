@@ -37,7 +37,7 @@ export const OPEN_FRAMES = 30;
 const openNames = (k: number): string[] => [`open${k + 1}`, `open${k + 1}_depth`, ...Array.from({ length: OPEN_FRAMES }, (_, i) => `open${k + 1}_${String(i).padStart(2, '0')}`)];
 /** 次に開ける砦の連番を先に受け取っておく（広げるのは開ける時。30 枚を広げたまま 2 砦分持つと iPhone では重い） */
 export const preloadOpen = (k: number): Promise<unknown> => Promise.all(openNames(k).map((n) => { const u = assetUrl(`ui/fort/${n}`); return u ? fetch(u).then((r) => r.blob()).catch(() => null) : null; }));
-export const preloadBoard = (): Promise<unknown> => Promise.all(['board_closed', 'board_park', 'depth_park', 'depth_gate', 'car_you', 'car_leo', 'car_ros', 'man_you', 'man_leo', 'man_ros', ...[1, 2, 3, 4, 5, 6].map((i) => `fort_${i}`)].map(fortImg));
+export const preloadBoard = (): Promise<unknown> => Promise.all(['board_closed', 'board_park', 'console', 'console_lamps', 'depth_park', 'depth_gate', 'car_you', 'car_leo', 'car_ros', 'man_you', 'man_leo', 'man_ros', ...[1, 2, 3, 4, 5, 6].map((i) => `fort_${i}`)].map(fortImg));
 
 const canvas = (w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: w < 400 })!]; };
 function depthOf(im: HTMLImageElement | null): Uint8Array | null {
@@ -70,6 +70,13 @@ interface Car { seat: Seat; route: Route; rev: boolean; to: number; q: number; d
 export type FortLook = 'park' | 'closed' | 'opened' | 'gate';
 const SPEED = 2.5;
 
+/** 操作盤の灯り：off＝まだ開けていない、now＝いま開ける砦、none＝勝者なし、ほか＝勝った人の色 */
+export type Lamp = Seat | 'off' | 'now' | 'none';
+/** 灯りの絵（console_lamps）の段の順 */
+const LAMP_ROWS: Lamp[] = ['you', 'leo', 'ros', 'now', 'none'];
+/** 操作盤の絵の置き場所と、灯り 1 つの枠（盤の上の座標。灯りの中心は 755.8 から 58.1 おき） */
+const CON = { x: 620, y: 570, lx: 726.7, ly: 639, lw: 58.1, lh: 64 };
+
 /** 俯瞰の盤 */
 export class FortBoard {
   readonly el: HTMLCanvasElement;
@@ -83,6 +90,11 @@ export class FortBoard {
   private carArt: Partial<Record<Seat, HTMLImageElement | null>> = {};
   private depth: { park: Uint8Array | null; gate: Uint8Array | null } = { park: null, gate: null };
   private shut = -1;
+  private con: { off: HTMLImageElement | null; lit: HTMLImageElement | null } = { off: null, lit: null };
+  /** 操作盤の 6 つの灯り（砦の順） */
+  private lamps: Lamp[] = Array<Lamp>(6).fill('off');
+  /** 「いま開ける砦」の灯りの明るさ（0〜1） */
+  private glow = 1;
   private raf = 0;
   private last = 0;
   ready: Promise<void>;
@@ -96,6 +108,7 @@ export class FortBoard {
     this.base = { park: await fortImg('board_park'), closed: await fortImg('board_closed') };
     this.sheets = await Promise.all([1, 2, 3, 4, 5, 6].map((i) => fortImg(`fort_${i}`)));
     for (const s of SEATS) this.carArt[s] = await fortImg(`car_${s}`);
+    this.con = { off: await fortImg('console'), lit: await fortImg('console_lamps') };
     this.depth = { park: depthOf(await fortImg('depth_park')), gate: depthOf(await fortImg('depth_gate')) };
     this.draw();
   }
@@ -114,6 +127,12 @@ export class FortBoard {
   finishCars(): void { for (const c of this.cars) { c.delay = 0; c.q = c.route.L; } this.wake(); }
   /** 蓋が閉まる絵のコマ（0〜10。-1 でふつうの絵） */
   setShut(k: number): void { this.shut = k; this.draw(); }
+  /** 操作盤の灯りを替える（同じなら描き直さない） */
+  setLamps(lamps: Lamp[], glow = 1): void {
+    if (glow === this.glow && lamps.every((l, k) => l === this.lamps[k])) return;
+    this.lamps = lamps; this.glow = glow;
+    if (!this.raf) this.draw();
+  }
   wake(): void { if (!this.raf) { this.last = performance.now(); this.raf = requestAnimationFrame(this.step); } }
   private readonly step = (now: number): void => {
     this.raf = 0;
@@ -146,6 +165,7 @@ export class FortBoard {
     const c = this.c, closed = this.look.some((l) => l !== 'park') && this.shut < 0;
     const b = closed ? this.base.closed : this.base.park;
     if (b) c.drawImage(b, 0, 0, FW, FH); else { c.fillStyle = '#1b2436'; c.fillRect(0, 0, FW, FH); }
+    this.drawConsole();
     // 奥の砦から順に
     for (const k of [5, 4, 1, 2, 3, 0]) {
       const i = this.cell(k), s = this.sheets[k];
@@ -162,6 +182,20 @@ export class FortBoard {
       const bob = Math.floor(k.q * 6.4) % 2 ? 1 : 0;
       drawBehind(c, art, (dir % 12) * 192, (st * 2 + Math.floor(dir / 12)) * 192, 192, 192, p.x - size / 2, p.y - size / 2 - bob, size, size, D, Math.round(((p.d - 0.34 - 14) / 14) * 255));
     }
+  }
+  /** 盤の手前の操作盤（盤の絵の上に重ねる） */
+  private drawConsole(): void {
+    const c = this.c, { off, lit } = this.con;
+    if (!off) return;
+    c.drawImage(off, CON.x, CON.y);
+    if (!lit) return;
+    this.lamps.forEach((l, k) => {
+      const row = LAMP_ROWS.indexOf(l), x = CON.lx + k * CON.lw;
+      if (row < 0) return;
+      if (l === 'now') c.globalAlpha = this.glow;
+      c.drawImage(lit, x - 726, row * CON.lh, CON.lw, CON.lh, x, CON.ly, CON.lw, CON.lh);
+      c.globalAlpha = 1;
+    });
   }
   private pose(c: Car): { x: number; y: number; d: number; r: number; s: number } {
     const P = c.route.p, n = P.length / 4, q = c.rev ? c.route.L - c.q : c.q, f = (q / c.route.L) * (n - 1), i = Math.max(0, Math.min(n - 2, Math.floor(f))), t = f - i;

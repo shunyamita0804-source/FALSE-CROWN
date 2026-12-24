@@ -19,7 +19,7 @@ import { bust, emblem, face, setBust } from '../art';
 import { clear, clockPaused, h, type Child } from '../dom';
 import type { HallHooks } from '../hall';
 import type { MatchUi } from '../matchui';
-import { FortBoard, FortClose, FORT_MAP, preloadOpen, type Lane, type Seat } from './fortscene';
+import { FortBoard, FortClose, FORT_MAP, preloadOpen, type Lamp, type Lane, type Seat } from './fortscene';
 import './fort.css';
 
 /** 会場は歩かない。登録は、NPC の馬車と相談を 1 つずつ見せる進み方（live）を使うため */
@@ -289,9 +289,14 @@ class FortScreen {
     }
     this.paint();
   }
+  /** 操作盤の灯り：開いた砦は勝った人の色、now の砦は白く光る */
+  private lamps(now = -1): Lamp[] {
+    return FORT_RULES.map((_, k) => { const w = k < this.shown ? this.v.results[k] : undefined; return k === now ? 'now' : !w ? 'off' : w.winner ? this.seat(w.winner) : 'none'; });
+  }
   private paintLabels(): void {
     const v = this.v, p = this.pick, open = Math.max(0, this.shown);
     clear(this.labels);
+    this.board.setLamps(this.lamps());
     // 公開された移し替え：どの砦から減り、どの砦で増えたか（人数は分からない）
     const moved = (k: number): [CharId, string][] => (k < open ? [] : v.moves.filter((m) => m.by !== v.me && (m.from === k || m.to === k)).map((m) => [m.by, m.to === k ? '▲' : '▼']));
     FORT_RULES.forEach((rule, k) => {
@@ -508,7 +513,9 @@ class FortScreen {
     // 題：どの砦を、どの決まりで、何点で
     this.se(last ? 'akcBell' : 'phase');
     this.big([ruleIc(r.rule), t('fort.open.title', { fort: fortName(k) })], [ruleText(r.rule), '　', t('fort.pts', { n: r.points }), r.carried ? h('i', null, t('fort.open.carried', { n: r.carried })) : null, last ? h('em', { class: 'duel' }, this.duel(k, r.points)) : null], `${r.rule}${last ? ' last' : ''}`);
-    await this.tween(last ? 3600 : 2100);
+    // 操作盤の、これから開ける砦の灯りがゆっくり明滅する
+    const lamps = this.lamps(k), ms = last ? 3600 : 2100;
+    await this.tween(ms, (x) => this.board.setLamps(lamps, x >= 1 ? 1 : 0.6 - 0.4 * Math.cos((x * ms * Math.PI) / 350)));
     this.big(null);
     // 砦へ寄る
     this.se('fhxOpen');
