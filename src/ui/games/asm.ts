@@ -158,16 +158,19 @@ export function renderAsm(v: AsmView, ui: MatchUi): { main: Child; side: Child }
         L.sent = true;
         board.lock();
         stop();
-        ui.timeoutMove = undefined;
         // 完成した瞬間の時間で採点する（演出の間は数えない）
         const tenths = Math.min(v.limitTenths, Math.floor((L.acc ?? 0) / 100));
         Sound.se('confirm');
-        setTimeout(() => ui.submit({ t: 'solve', placed, tenths } satisfies AsmMove), 450);
+        // 完成を見せている間に制限時間が切れても、完成した答えで採点する
+        const move = { t: 'solve', placed, tenths } satisfies AsmMove;
+        ui.timeoutMove = () => move;
+        setTimeout(() => { if (ui.local === L) ui.submit(move); }, 450);
       },
     });
     L.board = board;
-    L.acc = 0;
-    L.clock = h('b', { class: 'asm-clock' }, '0.0');
+    // 途中でアプリを閉じて開き直した時は、残り時間に合わせて、使った時間の続きから計る
+    L.acc = ui.elapsed();
+    L.clock = h('b', { class: 'asm-clock' }, sec(Math.min(v.limitTenths, Math.floor(L.acc / 100))));
     const stop = () => { if (L.iv) clearInterval(L.iv); L.iv = undefined; };
     ui.timeoutMove = () => ({ t: 'solve', placed: board.placed, tenths: v.limitTenths } satisfies AsmMove);
     // 盤面が画面に出てから計り始める（読み込み・説明の間は数えない）。止まっている間（ほかの画面・裏に回った）も数えない

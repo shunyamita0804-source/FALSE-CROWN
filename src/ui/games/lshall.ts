@@ -1787,7 +1787,14 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         const before = s.seq;
         lsTimeout(s, (id) => id === 'hero');
         if (s.seq !== before) afterMove();
-      } else { lsTimeout(s); afterMove(); }
+      } else {
+        // 申告を直している途中で時間が来たら、画面に出ている数で申告する（黙って本当の数に戻すと、隠すつもりの物まで卓に出てしまう）
+        const decl = s.phase === 'declare' ? (ui.local as { decl?: Bag }).decl : undefined;
+        const onScreen: LsMove | null = decl ? { t: 'declare', n: { ...decl } } : null;
+        if (onScreen && lsValid(s, 'hero', onScreen)) act(onScreen);
+        lsTimeout(s);
+        afterMove();
+      }
     } else if (s.phase === 'rooms' && limit > base && s.t - s.phaseAt >= base) {
       // 変電室の主人公だけ 120 秒。ほかの部屋の人は 90 秒で締める（主人公が小部屋なら、いつもの出方で出る）
       if (rooms.active()) void rooms.leave();

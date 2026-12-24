@@ -6,7 +6,7 @@ import { Rng } from '../src/core/rng';
 import { buildCtx, newSlot, runToEndWatched } from '../src/core/runner';
 import { aliveIds, newGame } from '../src/core/state';
 import { ALL_IDS, type CharId } from '../src/data/characters';
-import { bagSum, emptyBag, LS, LS_CONF, lsAlive, lsCanToilet, lsDepth, lsTalk, lsTick, lsTimeout, lsPhaseMs, lsInfoStay, lsWeakSpeech, LS_CAP, LS_STAGES, type LsMove, type LsState } from '../src/matches/ls';
+import { bagSum, emptyBag, LS, LS_CONF, LS_SHARE, lsAlive, lsCanToilet, lsDepth, lsTalk, lsTick, lsTimeout, lsPhaseMs, lsInfoStay, lsWeakSpeech, LS_CAP, LS_STAGES, type LsMove, type LsState, type LsView } from '../src/matches/ls';
 import { freshState } from './helpers';
 
 const P9 = ALL_IDS.slice(0, 9) as CharId[];
@@ -701,6 +701,15 @@ describe('ラスト・サバイバル：12-14 の作り直し（抗議の決着�
     expect(LS.validate(t, C, { t: 'appeal', to: A, item: 'water', reason: 'gauge' })).toBe(true);
     expect(LS.validate(t, C, { t: 'appeal', to: A, item: 'bread', reason: 'gauge' })).toBe(false);
     expect(LS.validate(t, C, { t: 'appeal', to: B, item: 'water', reason: 'gauge' })).toBe(false);
+  });
+  it('水と乾パンのほか、上着やカイロなど分けた物の全部に抗議できる', () => {
+    for (const item of LS_SHARE) {
+      const t = greedy(31);
+      t.p[A].bag[item] = 1;
+      t.teams[t.p[A].team].gives!.find((x) => x.from === A)!.alloc[A][item] = 1;
+      expect((LS.view(t, C) as LsView).canProtest.some((x) => x.to === A && x.item === item)).toBe(true);
+      expect(LS.validate(t, C, { t: 'appeal', to: A, item, reason: 'team' }), item).toBe(true);
+    }
   });
   it('3人目が抗議した側につく（2対1）と、持ち主は1つ渡す', () => {
     const t = greedy(32);

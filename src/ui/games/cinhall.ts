@@ -1343,8 +1343,9 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       ...fakes.map((x) => ({ label: x, value: x as string | null })),
       { label: t('common.cancel'), value: null },
     ], { pauses: false, cancel: null });
-    if (!text || !eng.validate(slot.state, 'hero', { t: 'xhint', to: npc, text, face: true })) return false;
-    ui.submit({ t: 'xhint', to: npc, text, face: true, lane: heroLane(), at: atNow(npc) });
+    const mv = { t: 'xhint', to: npc, text: text ?? '', face: true, lane: heroLane(), at: atNow(npc) } satisfies CinMove;
+    if (!text || !eng.validate(slot.state, 'hero', mv)) return false;
+    ui.submit(mv);
     Sound.se('confirm');
     if (!quiet) api.say(tn('cin.tellHint.thanks', npc));
     return true;

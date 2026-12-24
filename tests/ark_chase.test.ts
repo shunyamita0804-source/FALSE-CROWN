@@ -199,6 +199,17 @@ describe("ARK 新（追いかけっこ）", () => {
     expect(s.says!.at(-1)!.hear.map((x) => x.id)).toContain(ear);
     expect(arkcValid(s, "hero", { t: "tell", target })).toBe(false);
   });
+  it("知らせる：感染して倒れたのに、まだだれも見つけていない人の名前も出せる（出せないと、伏せている感染が分かってしまう）", () => {
+    const s = field("citizen"), P = ids(11), target = P[5], ear = P[6];
+    move(s, "hero", { x: 70, y: 96 });
+    move(s, ear, { x: 72, y: 96 });
+    const p = arkcP(s, target);
+    p.alive = false;
+    s.bodies.push({ id: target, by: P[1], pos: { ...p.pos! }, area: null, at: s.t, round: s.round });
+    expect(arkcValid(s, "hero", { t: "tell", target })).toBe(true);
+    s.bodies.at(-1)!.found = { by: ear, at: s.t };
+    expect(arkcValid(s, "hero", { t: "tell", target })).toBe(false);
+  });
   it("隠れている人は、同じ部屋のだれからも見えない", () => {
     const s = field("citizen"), h = ARKC_HIDES[0].pos, w = ids(11)[6];
     move(s, "hero", h);

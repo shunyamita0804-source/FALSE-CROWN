@@ -528,7 +528,7 @@ export function lsBedroom(host: LsBedHost) {
       { label: t('ls.sleep.visitTease'), value: 1, hint: t('ls.sleep.visitTeaseSub') },
       { label: t('ls.sleep.visitDoubt'), value: 2, hint: t('ls.sleep.visitDoubtSub') },
       { label: t('ls.sleep.visitSkip'), value: -1, kind: 'primary', hint: t('ls.sleep.visitSkipSub') },
-    ], { pauses: false });
+    ], { pauses: false, cancel: -1 });
     if (!on || !lsCanVisit(s, 'hero')) return;
     if (tone < 0) { host.submit({ t: 'visit', tone: -1 }); return; }
     // 起きて足元へ

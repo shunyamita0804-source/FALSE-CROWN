@@ -193,9 +193,9 @@ export function topLayer(): Layer | undefined {
   return undefined;
 }
 
-/** 上に重なっている名前 name の窓を、「やめる」と同じ扱いで上から順に閉じる */
-export function cancelLayers(name: string): void {
-  for (let l = layers[layers.length - 1]; l?.name === name && l.onCancel; l = layers[layers.length - 1]) {
+/** 上に重なっている names の名前の窓を、「やめる」と同じ扱いで上から順に閉じる */
+export function cancelLayers(...names: string[]): void {
+  for (let l = layers[layers.length - 1]; l && names.includes(l.name) && l.onCancel; l = layers[layers.length - 1]) {
     const n = layers.length;
     l.onCancel();
     if (layers.length >= n) return;

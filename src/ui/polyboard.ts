@@ -9,6 +9,7 @@ import { t } from '../i18n/i18n';
 import { canPlace, isComplete, rotated, type Cell, type Placement, type Puzzle } from '../matches/poly';
 import { button, clear, h } from './dom';
 import { day12 } from './art';
+import { OneFinger } from './onefinger';
 
 const LETTERS = 'ABCDEFGH';
 
@@ -42,6 +43,7 @@ export class PolyBoard {
   private readonly trayEl: HTMLElement;
   private readonly ctlEl: HTMLElement;
   private readonly S: number;
+  private readonly finger = new OneFinger();
   private drag: { piece: number; sx: number; sy: number; moved: boolean; from: 'tray' | 'board'; ghost?: HTMLElement; gx?: number; gy?: number; grab: Cell } | null = null;
 
   constructor(private readonly puzzle: Puzzle, private readonly opts: PolyBoardOpts = {}) {
@@ -56,9 +58,9 @@ export class PolyBoard {
     this.el = h('div', { class: `pb${opts.readonly ? ' readonly' : ''}` }, this.boardEl, h('div', { class: 'pb-right' }, this.trayEl, this.ctlEl));
     if (!opts.readonly) {
       this.el.addEventListener('pointerdown', (e) => this.down(e));
-      this.el.addEventListener('pointermove', (e) => this.move(e));
-      this.el.addEventListener('pointerup', (e) => this.up(e));
-      this.el.addEventListener('pointercancel', () => this.cancel());
+      this.el.addEventListener('pointermove', (e) => { if (this.finger.is(e)) this.move(e); });
+      this.el.addEventListener('pointerup', (e) => { if (this.finger.is(e)) this.up(e); });
+      this.el.addEventListener('pointercancel', (e) => { if (this.finger.is(e)) this.cancel(); });
     }
     this.draw();
   }
@@ -205,7 +207,8 @@ export class PolyBoard {
   }
 
   private down(e: PointerEvent): void {
-    if (this.locked || this.drag) return;
+    if (this.locked || this.finger.busy(e)) return;
+    if (this.drag) this.cancel();
     const target = e.target as HTMLElement;
     if (target.closest('button')) return;
     const holder = target.closest<HTMLElement>('[data-piece]');
@@ -238,6 +241,7 @@ export class PolyBoard {
       if (!cells.some((c) => c[0] === grab[0] && c[1] === grab[1])) grab = cells[0];
     }
     this.drag = { piece: i, sx: e.clientX, sy: e.clientY, moved: false, from: onBoard ? 'board' : 'tray', grab };
+    this.finger.hold(e);
     try { this.el.setPointerCapture(e.pointerId); } catch { /* 取れなくても続ける */ }
     e.preventDefault();
   }
@@ -276,6 +280,7 @@ export class PolyBoard {
 
   private up(e: PointerEvent): void {
     const d = this.drag;
+    this.finger.free();
     if (!d) return;
     this.drag = null;
     try { this.el.releasePointerCapture(e.pointerId); } catch { /* 無視 */ }
@@ -298,6 +303,7 @@ export class PolyBoard {
   }
 
   private cancel(): void {
+    this.finger.free();
     if (!this.drag) return;
     this.drag.ghost?.remove();
     this.drag = null;
