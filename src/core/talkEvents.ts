@@ -185,6 +185,8 @@ export function dayWord(s: GameState, text: string): string {
 /** {target} などを名前に置き換える */
 export function fillTalk(s: GameState, text: string, p: Partial<TalkPlan> & { speaker?: CharId; a?: CharId; b?: CharId; foes?: string }): string {
   const nm = (id?: CharId) => (id ? (id === 'hero' ? s.hero.name : shortName(s, id)) : '');
+  // もう奈落棟にいる人は「次で奈落棟かも」と言わない（12-25 通し）
+  if (p.id === 'spec_lowest' && p.npc && s.actors[p.npc]?.house === 'prison') text = text.replace(/奈落棟/g, '脱落');
   return heroAlt(dayWord(s, text))
     .replace(/\{target\}/g, nm(p.target)).replace(/\{target2\}/g, nm(p.target2)).replace(/\{third\}/g, nm(p.third))
     .replace(/\{teller\}/g, nm(p.teller)).replace(/\{speaker\}/g, nm(p.speaker ?? p.npc)).replace(/\{a\}/g, nm(p.a)).replace(/\{b\}/g, nm(p.b))

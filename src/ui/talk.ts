@@ -1527,6 +1527,8 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     const AGAIN_WITHIN = 120;
     const nowM = clockMinutes(s);
     const recent = (v: unknown) => v === true || (typeof v === 'number' && nowM - v < AGAIN_WITHIN);
+    /** その日もう話した（時間がたっていても、朝の最初のあいさつには戻さない。7:00 に話し込んだ相手が 7:21 に「おはよう」と言った。12-25 通し） */
+    const metToday = !!s.flags[todayKey];
     const talkedToday = !!opts.spoke || !!opts.afterEvent || recent(s.flags[todayKey]) || recent(s.flags[`greet:${s.day}:${npc}`]);
     s.flags[todayKey] = nowM;
     learn(s, 'hero', `profile_${npc}`, 'self', 1);
@@ -1573,7 +1575,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         const im = wary || cr || inMatch || strat || opts.event || opts.spoke || opts.afterEvent || wantsCheerTalk(npc) || wantsMournTalk(npc) ? null : takeImpression(s, npc);
         // 仲良し段（友好度 40〜）は、あいさつの言い方が変わる（本人の決定 2026-12-03）。朝のあいさつより先
         const slot: CloseSlot = talkedToday ? 'again' : clockMinutes(s) < 600 ? 'morning' : 'hello';
-        const gm = !opts.event && !inMatch && !wary && !closeLine(s, npc, slot) && greetLineSrc(s, npc);
+        const gm = !metToday && !opts.event && !inMatch && !wary && !closeLine(s, npc, slot) && greetLineSrc(s, npc);
         // 初めて 1 対 1 で話した時：主人公の職業を踏まえた一言（core/heroJob.ts。競技中は短い版）
         // 競技の会場では出さない：話せる時間なのに「今は競技中だ、後で」と全員が言っていた（2026-12-24 通しの点検）。館で初めて話した時に出る
         const jf = opts.afterEvent || inMatch || hardToday(s, npc) ? null : jobFirstLine(s, npc, false);

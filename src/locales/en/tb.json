@@ -157,6 +157,7 @@
   "tb.declare.saboteurToo.hero": "\"I'm a saboteur too.\"",
   "tb.declare.explorer.hero": "\"I'm an explorer.\"",
   "tb.call.openMeAt.hero": "\"Open my box {card}.\"",
+  "tb.call.warnSide.hero": "\"{name} is a saboteur. Keep the key among the rest of us.\"",
   "tb.declare": "Declare",
   "tb.declare.as": "Declare: {role}",
   "tb.declare.note": "Everyone hears it. You may bluff. Twice per game.",

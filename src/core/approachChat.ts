@@ -259,6 +259,14 @@ const timeOk = (s: GameState, time: string): boolean => {
   if (time === 'wear') return m >= CLOCK.nightwear + 30;
   return true;
 };
+/**
+ * 朝の話のうち、「おはよう」で始まる物は 9:00 までの、その日はじめて話す時だけ。奈落棟では、朝ごはん・廊下・書斎の話をしない
+ * （奈落棟で5回話した後の 10:12 に「おはよう。早いね」、朝ごはんを「一緒に行く？」と言った。12-25 通し）
+ */
+export function morningFits(s: GameState, npc: NpcId, text: string): boolean {
+  if (/おはよ/.test(text) && (clockMinutes(s) >= 9 * 60 || s.flags[`heroTalk:${s.day}:${npc}`] || s.flags[`greet:${s.day}:${npc}`])) return false;
+  return s.actors.hero.house !== 'prison' || !/朝ごはん|朝食|朝飯|廊下|書斎|館は/.test(text);
+}
 const timeOf = (s: GameState): string => { const m = clockMinutes(s); return m < CLOCK.prep ? 'morning' : m < CLOCK.dinner ? 'day' : 'night'; };
 /** 館の棟（リビング・遊戯室・冷蔵庫・奈落棟など）をもう見たか：DAY1 はクラウン・マッチの棟分けの後から */
 export const seenHouse = (s: GameState): boolean => s.day >= 2 || !!s.today.mainRanking?.length;
@@ -331,6 +339,7 @@ export function pickTopic(s: GameState, npc: NpcId, dry = false): ChatPick | nul
   const fits = (tp: Topic) => {
     const w = tp.when ?? {};
     if (w.time && !timeOk(s, w.time)) return false;
+    if (w.time === 'morning' && !morningFits(s, npc, topicText(tp))) return false;
     // 館の暮らしの話は、館の棟を見てから。DAY1 のクラウン・マッチ前は、館の話・前日の話の入らない身の上の話だけ
     if ((w.house || tp.kind === 'house') && !seenHouse(s)) return false;
     if (!seenHouse(s) && !firstDayFits(tp)) return false;

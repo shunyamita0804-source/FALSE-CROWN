@@ -10,7 +10,7 @@ import { afterOf, aloneToday, applyReaction, hapBefore, noteCoop, pastWing, reac
 import { factMem } from '../src/core/matchFacts';
 import { IMPRESSIONS, takeImpression } from '../src/core/matchTalk';
 import { askedInKey, sawNightKey, visitGreet } from '../src/core/nightCircle';
-import { doErrand, specialFor, talkOf } from '../src/core/talkEvents';
+import { doErrand, evLines, fillTalk, specialFor, talkOf } from '../src/core/talkEvents';
 import { placeTitle, roomTitle } from '../src/world/rooms';
 import { finishRipple, rippleDue } from '../src/core/ripple';
 import { answerMourn, closeAbove } from '../src/core/prisonOut';
@@ -36,6 +36,7 @@ import { sleptLiving } from '../src/core/lastNight';
 import { chooseProposal } from '../src/npc/brain';
 import { Rng } from '../src/core/rng';
 import { addInfo, adjustRel, infoLive, learn, newGame } from '../src/core/state';
+import { morningFits } from '../src/core/approachChat';
 import { rumorsFor, tradeBack } from '../src/core/topics';
 import AFTER_JSON from '../src/data/life_after.json';
 import LIFE_1216 from '../src/data/life_scenes_1216.json';
@@ -711,6 +712,35 @@ describe('同じ夜の話・場所の食い違い（DAY4 の通し）', () => {
     };
     expect(at(false)).toBe('recall');
     expect(at(true)).toBeUndefined();
+  });
+  it('トラップ・ボックスの呼びかけには、主人公の言い方も全部ある（時間切れで代わりに言った時、鍵の名前がそのまま出た）', () => {
+    for (const lang of ['ja', 'en']) {
+      const d = JSON.parse(readFileSync(`src/locales/${lang}/tb.json`, 'utf8')) as Record<string, string>;
+      const keys = Object.keys(d).filter((k) => /^tb\.(call|answer|say)\.\w+$/.test(k) && k !== 'tb.call.pick');
+      expect(keys.filter((k) => !d[`${k}.hero`])).toEqual([]);
+    }
+  });
+  it('もう奈落棟にいる人は「次で奈落棟かも」と言わない', () => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed: 4 });
+    s.day = 7;
+    for (const npc of IDS.filter((x) => s.actors[x])) {
+      const all = () => evLines('spec_lowest', npc, 'open').map((x) => fillTalk(s, x, { id: 'spec_lowest', npc })).join('');
+      s.actors[npc].house = 'prison';
+      expect(all()).not.toMatch(/奈落棟/);
+      s.actors[npc].house = 'living';
+      expect(all()).toMatch(/奈落棟/);
+    }
+  });
+  it('「おはよう」の話は、9:00 までの、その日はじめて話す時だけ。奈落棟で朝ごはんに誘わない', () => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed: 4 });
+    const npc = Object.keys(s.actors).find((x) => x !== 'hero') as NpcId;
+    s.day = 7; s.phase = 'morning'; s.phaseLeft = 1e9; // 6:00
+    const early = morningFits(s, npc, 'おはよう。早いね。');
+    s.flags[`heroTalk:7:${npc}`] = 420;
+    expect([early, morningFits(s, npc, 'おはよう。早いね。')]).toEqual([true, false]);
+    s.actors.hero.house = 'prison';
+    expect(morningFits(s, npc, '朝ごはん食べた？')).toBe(false);
+    expect(readFileSync('src/ui/talk.ts', 'utf8')).toMatch(/const gm = !metToday && /);
   });
   it('奈落マッチの差が開いていた夜は「ほんの少しの差だった」と言わない', () => {
     const s = newGame({ gender: 'm', name: '試験 太郎', seed: 4 });
