@@ -34,7 +34,7 @@ const H = 8;
 const T = 64;
 /** 出入口（下の壁の真ん中） */
 const EXIT = { x: 6, y: 6 };
-/** 寝室の出口（下へ歩くと共用部屋へ。夜中の徘徊、12-14 本人） */
+/** 寝室の出口（前で「外へ出る」を押すと共用部屋へ。夜中の徘徊、12-14 本人） */
 export const LS_BED_EXIT = EXIT;
 /** 布団の区画（2×3 マス）の左上 x。y は 2〜4。立つ所は y=5（布団の足元） */
 const SLOT_X = [1, 5, 9];
@@ -341,7 +341,7 @@ export function lsBedroom(host: LsBedHost) {
     nightSaid.clear();
     away.clear();
     visitAsked = false;
-    placeIn(game, 'hero', LS_BED, { ...EXIT });
+    placeIn(game, 'hero', LS_BED, { x: EXIT.x, y: EXIT.y - 1 });
     game.actors.hero.pos.dir = 'up';
     mates().forEach((id, k) => {
       placeIn(game, id, LS_BED, { x: EXIT.x + (k === 0 ? -1 : 1), y: EXIT.y });
@@ -377,7 +377,7 @@ export function lsBedroom(host: LsBedHost) {
     if (!on || disposed) return;
     await fade(true, 260);
     if (!on || disposed || s.phase !== 'sleep') { await fade(false, 200); return; }
-    placeIn(game, 'hero', LS_BED, { ...EXIT });
+    placeIn(game, 'hero', LS_BED, { x: EXIT.x, y: EXIT.y - 1 });
     game.actors.hero.pos.dir = 'up';
     rules();
     Sound.se('doorOpen');

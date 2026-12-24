@@ -7,7 +7,7 @@ const path = require('node:path');
 const { newPhoneContext } = require('./iphone.cjs');
 const STANDS = [{ x: 8, y: 8, dir: 'down' }, { x: 12, y: 9, dir: 'left' }, { x: 11, y: 12, dir: 'up' }, { x: 5, y: 12, dir: 'up' }, { x: 4, y: 9, dir: 'right' }];
 // 行動ボタンに出る言葉の鍵（hud の act.* と、会場ごとの fieldAct・tableAct）。新しい言葉を足したらここへ
-const KEYS = ['cin.tableAct', 'ct2.tableAct', 'fort.arr.stand', 'ls.cook.act', 'ls.rm.search', 'ls.sleep.lie', 'ls.sleep.withBtn', 'ls.term.use', 'park.act.seat', 'park.act.start', 'park.arr.stand', 'pks.arr.act', 'tb.arr.sit', 'wp.act.answer', 'wp.act.present', 'wp.arr.stand'];
+const KEYS = ['cin.tableAct', 'ct2.tableAct', 'fort.arr.stand', 'ls.cook.act', 'ls.door.go', 'ls.door.out', 'ls.rm.search', 'ls.sleep.lie', 'ls.sleep.withBtn', 'ls.term.use', 'park.act.seat', 'park.act.start', 'park.arr.stand', 'pks.arr.act', 'tb.arr.sit', 'wp.act.answer', 'wp.act.present', 'wp.arr.stand'];
 const labels = (lang) => {
   const dir = path.join(__dirname, '../src/locales', lang), all = Object.assign({}, ...fs.readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'))));
   return [...Object.keys(all).filter((k) => /^act\.[a-z]+$/.test(k)), ...KEYS].map((k) => { if (!all[k]) throw new Error(`${lang} に ${k} が無い`); return all[k]; });

@@ -8,7 +8,7 @@ import { ALL_IDS, NPC_IDS, type CharId, type NpcId } from '../src/data/character
 import { buildCtx, newSlot, runToEnd } from '../src/core/runner';
 import { rngOf } from '../src/core/state';
 import { betrayChance, CG, CG_DEAL, CG_DESK, dealOn, type CgMove, type CgState, type CgView } from '../src/matches/cg';
-import { cgInfoCards } from '../src/matches/cginfo';
+import { cgInfoCards, cgInfoPeople } from '../src/matches/cginfo';
 import { applyGateSocial } from '../src/core/day1proto';
 import { addFriend, formTrueAlliance, friendOf } from '../src/core/friendship';
 import type { GameState } from '../src/core/types';
@@ -339,5 +339,35 @@ describe('情報・約束の一覧', () => {
     const ab = after.find((x) => x.who === b)!;
     expect(ab.parts!.map((p) => p.status)).toEqual(['mismatched', 'broken']);
     expect(after.find((x) => x.kind === 'rumor')!.status).toBe('mismatched');
+  });
+
+  it('画面は 1 人 1 枚（2026-12-24）：同じ伝聞は話した人をまとめ、本人の話と違えば食い違い。言い直しは新しい話が先で、知らない話は出ない', () => {
+    const { s } = setup(15);
+    const [b, c, d, e, f, g] = NPC;
+    const ask = (to: CharId, answer: 'red' | 'blue' | 'white') => { CG.submit(s, 'hero', { t: 'offer', kind: 'ask', to }); CG.submit(s, to, { t: 'reply', offer: s.offers[s.offers.length - 1].id, yes: true, answer }); };
+    let id = 9000;
+    const told = (from: CharId, about: CharId, answer: 'red' | 'blue' | 'white') => s.offers.push({ id: id++, round: 0, from: 'hero', kind: 'askAbout', to: [from], about, replies: { [from]: 'yes' }, tone: {}, delivered: true, answer });
+    ask(d, 'white');
+    ask(c, 'blue');
+    told(b, c, 'blue'); told(d, c, 'blue'); told(b, c, 'blue'); // 2 人から同じ話（1 人は 2 回）
+    told(b, d, 'red'); // 本人は白
+    told(b, e, 'red'); told(b, e, 'white'); // 話した人が言い直した
+    told(b, f, 'red'); told(c, f, 'blue'); // 伝聞どうしが違う
+    CG.submit(s, g, { t: 'pick', gate: 'red' }); // 主人公が聞いていない人
+    const people = cgInfoPeople(CG.view(s, 'hero') as CgView, 0);
+    const of = (q: CharId) => people.find((p) => p.who === q)!;
+    expect(new Set(people.map((p) => p.who)).size).toBe(people.length);
+    expect(people.map((p) => p.who).sort()).toEqual([c, d, e, f].sort());
+    expect(of(c)).toMatchObject({ said: 'blue', conflict: null });
+    expect(of(c).rumors).toHaveLength(1);
+    expect([...of(c).rumors[0].tellers].sort()).toEqual([b, d].sort());
+    expect(of(d)).toMatchObject({ said: 'white', conflict: 'self' });
+    expect(of(e)).toMatchObject({ own: null, said: null, conflict: null });
+    expect(of(e).rumors.map((r) => [r.gate, r.old])).toEqual([['white', false], ['red', true]]);
+    expect(of(f).conflict).toBe('rumors');
+    expect(people.slice(0, 2).map((p) => p.who).sort()).toEqual([d, f].sort());
+    // 公開の後は結果が出るので、食い違いの印は付けない
+    finishRound(s, {});
+    expect(cgInfoPeople(CG.view(s, 'hero') as CgView, 0).every((p) => p.conflict === null)).toBe(true);
   });
 });
