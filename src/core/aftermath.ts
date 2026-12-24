@@ -416,7 +416,7 @@ export function reactionFor(s: GameState, npc: NpcId): Reaction | null {
       if (a.alive || a.id === 'hero' || a.eliminatedDay === undefined) continue;
       const ago = s.day - a.eliminatedDay;
       if (ago < 1 || ago > 3 || !afterPerson(a.id as NpcId)) continue;
-      if (s.flags[`recalled:${a.id}`]) continue; // 同じ人の同じ言葉は、大会を通して1回（モニカの翌日にリチャードも同じ言葉を引いた。12-25 通し）
+      if (s.flags[`recalled:${a.id}`]) continue; // 同じ人の同じ言葉は、大会を通して1回（次の日に別の人も同じ言葉を引いた。12-25 通し）
       if (rel(s, npc, a.id).like < AFTER.recallLike) continue;
       add({ role: 'recall', key: `recall:${a.id}:${npc}`, gone: a.id, prio: 2 });
     }

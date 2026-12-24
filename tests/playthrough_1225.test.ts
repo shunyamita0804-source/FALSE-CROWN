@@ -19,6 +19,7 @@ import { canHaveMeal } from '../src/app/meal';
 import { livingNpcs } from '../src/core/lifeScenes';
 import { takeCinRemark } from '../src/core/cin_social';
 import { justTalked, noteTalkedWith } from '../src/core/sceneHold';
+import { sellUnsure } from '../src/core/sellUnsure';
 import { missOf } from '../src/core/lifeLate';
 import { WING_SCENES } from '../src/core/wing';
 import { wingLines } from '../src/core/wingEvents';
@@ -490,6 +491,12 @@ describe('同じ言葉・同じ事の繰り返し', () => {
     expect(justTalked('npc_09_asahina', 131_000)).toBe(false);
     expect(justTalked('npc_09_asahina', 5_000)).toBe(false); // 別の大会（時計が戻った）
     expect(justTalked('npc_16_yulia', 105_000)).toBe(false);
+  });
+  it('不確かな話を売る人が「知らねえ」「噂だけに資産を投入する気はない」と言わない（聞かされた側の文）', () => {
+    for (const npc of IDS) {
+      const usual = (JSON.parse(readFileSync('src/data/dialogue.json', 'utf8')) as { entries: { npcId: string; event: string; text: string }[] }).entries.find((l) => l.npcId === npc && l.event === 'info_uncertain')?.text ?? '';
+      expect(sellUnsure(npc, usual), npc).not.toMatch(/知らねえ。|投入する|聞いとく|聞いておく|信じてないから|分からないんですね|なんだな/);
+    }
   });
   it('「2人で話す」で歩いている間は、配給や部屋の出来事を割り込ませない（応じてくれた直後に「やめになった」）', () => {
     for (const f of ['aftermath', 'wingScenes', 'lifeScenes', 'drama']) {

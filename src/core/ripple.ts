@@ -214,6 +214,8 @@ function resaleFor(s: GameState, npc: CharId): { info: string; by: CharId } | nu
     const up = tellOf(s, x.i, x.f, 'hero');
     // 同じ人から同じ人の話は1回だけ（別の話が回るたびに「もう知ってました？」をくり返さない）
     if (!up || up.d > x.d || done(s, `resale:${x.i}:${npc}`) || done(s, `resale:by:${x.f}:${npc}`)) continue;
+    // その人が話を回すことを、主人公がもう知っていれば出さない（何人もが続けて同じ人の名前を挙げた。12-25 通し）
+    if (s.actors.hero.knows[`rp_resale_${x.f}`]) continue;
     return { info: x.i, by: x.f };
   }
   return null;
@@ -232,6 +234,8 @@ export function rippleDue(s: GameState, npc: CharId): RippleDue | null {
   if (mine[0]) return mine[0];
   // 「その話なら、もう聞いた」は、同じ人から1日1回まで（14:41 と 17:35 に、違う人の名前で同じ台詞を言った。12-25 通し）
   if (done(s, `resale:day:${s.day}:${npc}`)) return null;
+  // 館の全員を合わせて1日2回まで（DAY3 の午後に5人が続けて言った。12-25 通し）
+  if (done(s, `resale:day:${s.day}:#2`)) return null;
   const rs = resaleFor(s, npc);
   return rs ? { k: 'resale', npc, d: s.day, info: rs.info, other: rs.by } : null;
 }
@@ -251,6 +255,7 @@ export function finishRipple(s: GameState, due: RippleDue): boolean {
   if (due.k === 'resale' && due.info && due.other) {
     mark(s, `resale:${due.info}:${due.npc}`);
     mark(s, `resale:day:${s.day}:${due.npc}`);
+    mark(s, `resale:day:${s.day}:${done(s, `resale:day:${s.day}:#1`) ? '#2' : '#1'}`);
     mark(s, `resale:by:${due.other}:${due.npc}`);
     const id = `rp_resale_${due.other}`;
     const first = !s.actors.hero.knows[id];

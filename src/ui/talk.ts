@@ -35,6 +35,7 @@ import { playRipple } from '../app/ripple';
 import { askLover, playLoverReaction } from '../app/lover';
 import { canAskLover, loverTold } from '../core/lover';
 import { lineText } from '../i18n/data';
+import { sellUnsure } from '../core/sellUnsure';
 import { askShare, shareAgainLine, shareLines, sharePesterText } from '../core/pieceShare';
 import { noteTalkedWith } from '../core/sceneHold';
 import { aboutHero, heroSighting, noteTalkClosed, pickTopic } from '../core/approachChat';
@@ -577,7 +578,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       if (!d) return line('reject_price');
       if (pick.price) Sound.se('coins');
       const conf = A.knows[pick.i.id]?.conf ?? 0.5;
-      raw(`${conf < 0.7 ? say(s, npc, 'info_uncertain', { name: me }) + '\n' : ''}「${nested(own(inOwnWords(s, npc, pick.i)))}」`, 'think');
+      raw(`${conf < 0.7 ? sellUnsure(npc, say(s, npc, 'info_uncertain', { name: me })) + '\n' : ''}「${nested(own(inOwnWords(s, npc, pick.i)))}」`, 'think');
       refreshInfo();
     };
 
