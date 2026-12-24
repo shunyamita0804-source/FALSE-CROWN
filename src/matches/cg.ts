@@ -323,6 +323,17 @@ export interface BoardVerdict {
 }
 
 /**
+ * 相手の案への乗りやすさのうち、腕を認めている分（尊敬 40 で 0）。
+ * 主人公と十分に仲が良ければ（core/friendship.ts friendReady）、腕を認めていなくても割り引かず、腕を認めた相手の案と同じくらい乗る（2026-12-24 本人）
+ */
+const KIND_PULL = 0.3;
+function esteem(ctx: AiCtx, from: CharId, per: number, rational: number): number {
+  const P = ctx.personality;
+  const v = ((ctx.respect?.(from) ?? 40) - 40) / per * (0.5 + pct(P.rational) * rational + pct(P.pride) * 0.3);
+  return ctx.friendReady?.(from) ? Math.max(v, KIND_PULL) : v;
+}
+
+/**
  * 会議室の作戦ボード（試作）：卓の案（terms）に、v の人がどう答えるか。乱数は使わない（同じ案には同じ答え）。
  * - 卓の人それぞれの「言った通りに来る」見込みを、その人への信用で重み付けして、自分のあての門の得を読む（judge）。
  * - 割に合わなければ、1 か所だけ変えた案を探す。探す広さは戦略の能力で変わる（低い人は自分の門だけ、高い人はほかの人の門も）。
@@ -345,7 +356,7 @@ export function boardVerdict(v: CgView, ctx: AiCtx, from: CharId, terms: Record<
     return judge(v, ctx, extra, false).ev;
   };
   const lossOf = (t: Record<string, Gate>) => { const ev = evOf(t); return Math.max(...GATES.map((g) => ev[g])) - ev[t[me]]; };
-  const tol = 0.25 + Math.max(0, ((ctx.friendship?.(from) ?? 40) - 40) / 100) * pct(P.warmth) * 2 + ((ctx.respect?.(from) ?? 40) - 40) / 150 * (0.5 + pct(P.rational) * 0.7 + pct(P.pride) * 0.3)
+  const tol = 0.25 + Math.max(0, ((ctx.friendship?.(from) ?? 40) - 40) / 100) * pct(P.warmth) * 2 + esteem(ctx, from, 150, 0.7)
     + Math.max(0, r.like) / 120 + (r.trust - 40) / 160 * (1.3 - pct(P.suspicion) * 0.6) + P.loyalty / 300 + (ctx.allies.includes(from) ? 0.5 : 0) + (ctx.pledged?.includes(from) ? 0.3 : 0) + (P.followership - 50) / 150;
   const st = skill(ctx.stats.strategy);
   const c = v.conf[Math.min(v.round, v.conf.length - 1)];
@@ -923,7 +934,7 @@ function answerPropose(v: CgView, ctx: AiCtx, o: CgOffer): { yes: boolean; tone:
   const loss = Math.max(...GATES.map((g) => withIt.ev[g])) - withIt.ev[mine];
   // 腕を認めている相手の案は、少し割に合わなくても乗りやすい（尊敬）
   // 友好度の効きは情の深さで、尊敬の効きは合理性・尊敬されたい気持ちで変わる。疑い深い人は信頼の効きが小さい
-  const tol = 0.25 + Math.max(0, ((ctx.friendship?.(o.from) ?? 40) - 40) / 100) * pct(P.warmth) * 2 + ((ctx.respect?.(o.from) ?? 40) - 40) / 150 * (0.5 + pct(P.rational) * 0.7 + pct(P.pride) * 0.3)
+  const tol = 0.25 + Math.max(0, ((ctx.friendship?.(o.from) ?? 40) - 40) / 100) * pct(P.warmth) * 2 + esteem(ctx, o.from, 150, 0.7)
     + Math.max(0, r.like) / 120 + (r.trust - 40) / 160 * (1.3 - pct(P.suspicion) * 0.6) + P.loyalty / 300 + (ctx.allies.includes(o.from) ? 0.5 : 0) + (ctx.pledged?.includes(o.from) ? 0.3 : 0) + (P.followership - 50) / 150 + mdOf(v, ctx, o);
   // 押し返された：従う傾向・情の深い人ほど飲み、プライドの高い人ほど突っぱねる（別案はもう出さない）
   if (o.push) {
@@ -996,7 +1007,7 @@ function answerRequest(v: CgView, ctx: AiCtx, o: CgOffer): { yes: boolean; tone:
   // 先に承諾した約束と食い違う門なら、その分だけ重い
   if (v.promises.some((pr) => pr.round === v.round && me in pr.terms && (pr.from === me || pr.replies[me] === 'yes') && pr.terms[me] !== o.gate)) loss += 0.8;
   const P = ctx.personality;
-  const tol = CG_DEAL.freeTol + Math.max(0, ((ctx.friendship?.(other) ?? 40) - 40) / 100) * pct(P.warmth) * 2 + ((ctx.respect?.(other) ?? 40) - 40) / 200 * (0.5 + pct(P.rational) + pct(P.pride) * 0.3) + Math.max(0, r.like) / 150 + (r.trust - 40) / 200 + (ctx.allies.includes(other) ? 0.4 : 0) + (sworn ? 2 : 0) + mdOf(v, ctx, o);
+  const tol = CG_DEAL.freeTol + Math.max(0, ((ctx.friendship?.(other) ?? 40) - 40) / 100) * pct(P.warmth) * 2 + esteem(ctx, other, 200, 1) + Math.max(0, r.like) / 150 + (r.trust - 40) / 200 + (ctx.allies.includes(other) ? 0.4 : 0) + (sworn ? 2 : 0) + mdOf(v, ctx, o);
   const need = loss - tol;
   const w = worthOf(ctx);
   const n = o.pieces ?? 0;

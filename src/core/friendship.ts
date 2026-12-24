@@ -7,17 +7,18 @@
  * - 2026-12-23 本人（12-06 の「会話・イベントでは上がらない」を撤回）：2 人で話すと +2（1 人 1 日 1 回）、出来事は答えで −2〜+2（event）。
  *   出来事で上がるのは 1 人 1 日 event.dayMax まで。超えた分は「見えない好感」（好意）に回し、相手の様子の一言で出す（drainFriendMoods）。
  *   情報の売買・同盟を組む・競技の約束そのものでは今まで通り上がらない（gain が 0）。
+ * - 2026-12-24 本人：普通の会話でも +1（1 人 1 日 1 回）、組んだ相手と 2 人とも生活棟に残れたら +2、組めるかは尊敬度か友好度のどちらか（KIND）。
  * - 友好度が上がると、会話のコマンドが増える（UNLOCK）。100 で「真同盟を結ぶ」（異性は恋人も。別の PR）を選べる。
  * - 調整値は FRIEND・RESPECT にまとめる（仮の値）。
  */
-import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
+import { NPC_BY_ID, twinOf, type CharId, type NpcId } from '../data/characters';
 import type { GameState, Relation } from './types';
 import { Rng } from './rng';
 import HERO_HONEST from '../data/hero_honest.json';
 
 export const FRIEND = {
   max: 100,
-  /** コマンドが増える境目（2026-12-06：メダルの受け渡しと同盟の誘いは最初から。同盟の誘いは尊敬度で決まる。計略の相談 70 → 50） */
+  /** コマンドが増える境目（2026-12-06：メダルの受け渡しと同盟の誘いは最初から。同盟の誘いは尊敬度か友好度で決まる（KIND、2026-12-24）。計略の相談 70 → 50） */
   unlock: { pieces: 0, consult: 50, trueAlly: 100 },
   /** 個室の BGM を温かい曲にする友好度 */
   warmBgm: 20,
@@ -25,10 +26,11 @@ export const FRIEND = {
   tier: { known: 20, open: 50, close: 80 },
   /**
    * 友好度を大きく上げてよい出来事の鍵の頭（2026-12-06 本人）。これ以外の出来事で上がる分は event の幅に収める（2026-12-23 本人）。
+   * mate＝競技で組んだ・助け合った相手と、2 人とも生活棟に残った（2026-12-24 本人）。
    * rescue＝救いの鍵、lifeGift/giftDown/lifeRequest＝メダルで買った品を渡す、pieceGift＝メダルを渡す、trust＝競技の信用度。
    * mishapSorry はハプニングで下がった分を謝って半分戻すだけ（新しく上がるのではない）
    */
-  gainHeads: ['rescue', 'rescueSwapped', 'lifeGift', 'giftDown', 'lifeRequest', 'shopGift', 'pieceGift', 'begGift', 'trust', 'mishapSorry'],
+  gainHeads: ['rescue', 'rescueSwapped', 'lifeGift', 'giftDown', 'lifeRequest', 'shopGift', 'pieceGift', 'begGift', 'trust', 'mate', 'mishapSorry'],
   /**
    * 会話や出来事（gainHeads 以外）で動く幅（2026-12-23 本人「イベントは 1〜2 増減」）。
    * max＝1 回に上がる上限、dayMax＝1 人 1 日に出来事で上がる上限（仮の値）、min＝答え方で下がる下限（downHeads の出来事だけ。裏切り・覗きなどは今まで通り）
@@ -40,7 +42,11 @@ export const FRIEND = {
   gain: {
     /** 2 人で話した（1 人 1 日 1 回。気まずく別れた時は付かない。2026-12-23 本人） */
     pair: 2,
-    talk: 0, cheer: 0, sorry: 0, personal: 0, pledge: 0, infoFree: 0, infoSold: 0, repay: 0, repayLate: 0, repaidByThem: 0, alliance: 0, request: 0,
+    /** 話しかけて「話をする」（1 人 1 日 1 回。2026-12-24 本人の質問から。event.dayMax の中で数える） */
+    talk: 1,
+    /** 競技で組んだ・助け合った相手と 2 人とも生活棟に残り、帰ってその話をした（1 試合 1 人 1 回。2026-12-24 本人、数は仮。core/aftermath.ts） */
+    mate: 2,
+    cheer: 0, sorry: 0, personal: 0, pledge: 0, infoFree: 0, infoSold: 0, repay: 0, repayLate: 0, repaidByThem: 0, alliance: 0, request: 0,
     /** 競技の約束を守った：信用度に入る（試合の後に、信用度が高ければ trust で上がる） */
     kept: 0,
     overdue: -10, // 返す期限を過ぎた（once）
@@ -278,8 +284,9 @@ export function trueAllies(s: GameState): NpcId[] {
   return s.trueAllies ?? [];
 }
 
-/** 主人公とその人が真同盟か（a・b の片方が主人公の時だけ。NPC どうしの真同盟は未決のため無い） */
+/** 2 人が真同盟か。主人公とは結んだ相手だけ。NPC どうしは、最初から真同盟の双子だけ（2026-12-24 本人） */
 export function isTrueAlly(s: GameState, a: CharId, b: CharId = 'hero'): boolean {
+  if (a !== 'hero' && b !== 'hero') return twinOf(a) === b && !!s.actors[a] && !!s.actors[b];
   const npc = a === 'hero' ? b : b === 'hero' ? a : null;
   return !!npc && npc !== 'hero' && (s.trueAllies ?? []).includes(npc as NpcId);
 }
@@ -325,10 +332,12 @@ export const RESPECT = {
   main: [25, 18, 14, 11, 9, 7, 5, 3],
   /** 奈落マッチを勝ち抜いた */
   prisonWin: 5,
-  /** 組んだ相手に嘘がばれた（その人だけ） */
+  /** 主人公の嘘がばれた（だまされた人だけ。1 人 1 日 1 回。heroLieFound） */
   lieFound: -10,
   /** 組む・同盟に要る尊敬（DAY1・2・3・4 以降） */
   need: [12, 30, 50, 65],
+  /** 要る尊敬の上限（男性の主人公のヘレナは倍なので、上限が無いと 100 を超えて腕では一生組めなくなる） */
+  needMax: 90,
   /** 受けやすさ：要る尊敬を超えていれば、この確率で受ける（すでに組んでいる・嘘をつかれた等は別） */
   readyAccept: 0.88,
   /** 男性の主人公に、ヘレナは倍の尊敬を求める */
@@ -373,6 +382,12 @@ export function addRespect(s: GameState, npc: CharId, delta: number, key?: strin
   if (to !== from) respectGains.push({ npc: npc as NpcId, delta: to - from });
 }
 
+/**
+ * 主人公の嘘が、だまされた本人にばれた（2026-12-24。設計の RESPECT.lieFound を実際に使う）。
+ * 役の都合で嘘をつく競技（トラップ・ボックスの妨害者、ワード・ファントムの出題者）では呼ばない
+ */
+export const heroLieFound = (s: GameState, npc: CharId): void => addRespect(s, npc, RESPECT.lieFound, `lie:d${s.day}`);
+
 /** 尊敬が動いた分（競技の後に「尊敬度 +25（全員）」と短く出す） */
 const respectGains: { npc: NpcId; delta: number }[] = [];
 export const drainRespectGains = (): { npc: NpcId; delta: number }[] => respectGains.splice(0, respectGains.length);
@@ -397,7 +412,7 @@ export function rankToRespect(s: GameState, order: CharId[], what: 'asm' | 'main
 export function respectNeed(s: GameState, npc?: CharId): number {
   const base = RESPECT.need[Math.max(0, Math.min(RESPECT.need.length - 1, s.day - 1))];
   const k = npc && s.hero?.gender === 'm' ? RESPECT.stricter[npc] ?? 1 : 1;
-  return base * k;
+  return Math.min(RESPECT.needMax, base * k);
 }
 
 /** 要る尊敬を超えているか（組む・協力・同盟の誘いを基本は受ける） */
@@ -420,3 +435,30 @@ export function respectWeight(s: GameState, npc: CharId): number {
   const need = respectNeed(s, npc);
   return Math.max(-1, Math.min(1, (respectOf(s, npc) - need) / Math.max(20, need)));
 }
+
+// ---------------- 組めるか（腕か、仲の良さか） ----------------
+/**
+ * 組む・同盟は、尊敬度か友好度のどちらかが足りれば受ける（2026-12-24 本人「ゲームが得意でなくても親切に接していれば強力な味方をつけて勝ちあがっていくルート」
+ * 「性格にもよる。ただ絶対に組めない人は作りたくない」）。
+ * 要る友好度は性格で決まる：情の深い人は低く（14）、疑い深い人・情の薄い人は高い（38）。全員 38 以下なので、誰とでも道がある（仮の値。自動対戦で決めた。docs/friendship.md）
+ */
+export const KIND = { base: 24, warmth: 0.25, suspicion: 0.15, rational: 0.08, pride: 0.05, min: 14, max: 38 } as const;
+
+/** その人と組むのに要る友好度（日では変わらない） */
+export function friendNeed(npc: CharId): number {
+  const p = NPC_BY_ID[npc as NpcId]?.personality;
+  if (!p) return KIND.max;
+  const v = KIND.base - (p.warmth - 50) * KIND.warmth + (p.suspicion - 50) * KIND.suspicion + (p.rational - 50) * KIND.rational + (p.pride - 50) * KIND.pride;
+  return Math.max(KIND.min, Math.min(KIND.max, Math.round(v)));
+}
+/** 仲の良さだけで組んでくれるところまで来たか */
+export const friendReady = (s: GameState, npc: CharId): boolean => npc !== 'hero' && friendOf(s, npc) >= friendNeed(npc);
+/** 腕か仲の良さの、どちらかが足りているか */
+export const teamReady = (s: GameState, npc: CharId): boolean => friendReady(s, npc) || respectReady(s, npc);
+/** 主人公の「組もう」を受けるか。仲の良さで足りていれば必ず、腕だけなら RESPECT.readyAccept の割合（嫌われている・警戒されている時は呼び出し側で先に断る） */
+export const teamAccepts = (s: GameState, npc: CharId, what: string): boolean => friendReady(s, npc) || respectAccepts(s, npc, what);
+/** 判断の材料にする重み（-1〜+1）。腕と仲の良さの、よい方で見る */
+export const teamWeight = (s: GameState, npc: CharId): number => {
+  const need = friendNeed(npc);
+  return Math.max(respectWeight(s, npc), Math.max(-1, Math.min(1, (friendOf(s, npc) - need) / need)));
+};

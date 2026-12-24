@@ -7,14 +7,14 @@
  * 主人公が逆転の鍵（core/reversal.ts）を使うと決めている時に主人公へ使うと、救いの鍵は消えるだけで入れ替えは起きない。
  * 主人公も NPC も同じ関数で判定する（主人公だけが救われやすい、救われにくい、という分岐は置かない）。
  */
-import { addFriend, FRIEND } from './friendship';
+import { addFriend, FRIEND, friendOf } from './friendship';
 import { t } from '../i18n/i18n';
 import { homeOf } from '../world/rooms';
 import { PROFILES, type CharId, type NpcId } from '../data/characters';
 import { scheduleFor } from '../data/config';
 import { recordBetrayal } from '../npc/negotiation';
 import { closeReversal, reversalArmed, type ReversalDay } from './reversal';
-import { adjustRel, aliveIds, allied, fact, log, nameOf, publish, rel, shortName } from './state';
+import { adjustRel, aliveIds, allied, fact, lifeAllies, log, nameOf, publish, rel, shortName } from './state';
 import type { GameState } from './types';
 
 /** 救いの鍵が発行される最後の日、使える最後の日（DAY 10 は生活棟が 1 人、DAY 11 は決勝のため発行も使用もしない） */
@@ -196,10 +196,17 @@ export function promiseRescue(state: GameState, from: CharId, to: CharId): void 
 
 const personality = (id: CharId) => (id === 'hero' ? null : PROFILES[id]?.personality ?? null);
 
-/** holder から見た相手の大切さ（関係の内部値だけで決まる） */
+/**
+ * 救いの鍵を持つ NPC が主人公を見る時の、友好度の重み（2026-12-24。友好度 70 くらいで同盟の仲間と同じ重さ）。
+ * 主人公を救う時も、主人公を身代わりにする時も同じだけ効く。友好度 0 なら何も足さない
+ */
+const RESCUE_FRIEND = 0.35;
+
+/** holder から見た相手の大切さ */
 function bond(state: GameState, holder: CharId, other: CharId): number {
   const r = rel(state, holder, other);
-  return r.like * 0.5 + r.trust * 0.25 + r.debt * 0.5 - r.hostility * 0.6 - r.wary * 0.15 + (allied(state, holder, other, ['alliance']) ? 25 : 0);
+  return r.like * 0.5 + r.trust * 0.25 + r.debt * 0.5 - r.hostility * 0.6 - r.wary * 0.15 + (allied(state, holder, other, ['alliance']) || lifeAllies(state, holder).includes(other) ? 25 : 0)
+    + (other === 'hero' && holder !== 'hero' ? friendOf(state, holder) * RESCUE_FRIEND : 0);
 }
 
 /** holder が target を救い、swapped を奈落棟へ送ることの望ましさ */

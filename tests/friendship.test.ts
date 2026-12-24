@@ -2,14 +2,14 @@
  * 友好度・真同盟（本人承認の仕様 2026-11-30）の受入確認のうち、自動で確かめられるもの。
  */
 import { describe, expect, it } from 'vitest';
-import { addFriend, friendRate, bandOf, canTrueAlly, daily, drainFriendMoods, drainFriendUnlocks, formTrueAlliance, FRIEND, friendOf, initFriendship, isTrueAlly, keptTrust, pieceGiftGain, rankToRespect, RESPECT, respectAccepts, respectNeed, respectOf, respectReady, trustGain } from '../src/core/friendship';
-import { addInfo, adjustRel, learn, rngOf } from '../src/core/state';
+import { addFriend, friendRate, bandOf, canTrueAlly, daily, drainFriendMoods, drainFriendUnlocks, formTrueAlliance, FRIEND, friendNeed, friendOf, initFriendship, isTrueAlly, keptTrust, pieceGiftGain, rankToRespect, RESPECT, respectAccepts, respectNeed, respectOf, respectReady, trustGain } from '../src/core/friendship';
+import { addInfo, adjustRel, learn, newGame, rel, rngOf } from '../src/core/state';
 import { buildCtx, newSlot } from '../src/core/runner';
-import { ALL_IDS, NPC_IDS } from '../src/data/characters';
+import { ALL_IDS, NPC_IDS, POOL_IDS, twinOf } from '../src/data/characters';
 import { CG, type CgState } from '../src/matches/cg';
 import { commit, evaluate, recordBetrayal, willPay } from '../src/npc/negotiation';
 import { aboutTarget } from '../src/npc/social';
-import { joinAlliance } from '../src/core/bonds';
+import { allianceVerdict, joinAlliance } from '../src/core/bonds';
 import { loadGame, saveGame, setStorage, validate } from '../src/save/save';
 import { freshState } from './helpers';
 
@@ -322,5 +322,44 @@ describe('距離感の段（2026-12-06）', () => {
     addFriend(s, 'hero', K, 6, 'talk:x');
     expect(s.actors[K].rel.hero.like).toBe(like0 + 3);
     expect(friendOf(s, K)).toBe(f0);
+  });
+});
+
+describe('組めるか：尊敬度か友好度のどちらか（2026-12-24 本人）', () => {
+  it('全員、要る友好度は 20〜50。情の深い人は低く、疑い深い人は高い', () => {
+    for (const n of POOL_IDS) { expect(friendNeed(n), n).toBeGreaterThanOrEqual(20); expect(friendNeed(n), n).toBeLessThanOrEqual(50); }
+    expect(friendNeed('npc_09_asahina')).toBeLessThan(friendNeed('npc_19_celine'));
+  });
+  it('腕がまったく無くても、仲が良ければ全員が同盟を受ける。両方とも低ければ断る', () => {
+    for (const n of POOL_IDS) {
+      const s = newGame({ gender: 'm', name: 'アレックス', seed: 3, cast: [n, ...(twinOf(n) ? [twinOf(n)!] : []), ...NPC_IDS.filter((x) => x !== n)].slice(0, 11) });
+      s.day = 5;
+      Object.assign(rel(s, n, 'hero'), { trust: 35, like: 0, wary: 30, hostility: 0 });
+      s.friend![n] = 0;
+      expect(allianceVerdict(s, 'hero', n).accept, `${n} 低い`).toBe(false);
+      s.friend![n] = friendNeed(n);
+      expect(respectOf(s, n)).toBe(0);
+      expect(allianceVerdict(s, 'hero', n).accept, `${n} 仲が良い`).toBe(true);
+      rel(s, n, 'hero').hostility = 50;
+      expect(allianceVerdict(s, 'hero', n).accept, `${n} 嫌われている`).toBe(false);
+    }
+  });
+  it('男性の主人公でも、ヘレナが要る尊敬は 100 を超えない', () => {
+    const s = freshState(1); s.hero.gender = 'm'; s.day = 6;
+    expect(respectNeed(s, 'npc_15_helena')).toBeLessThanOrEqual(90);
+  });
+  it('普通の会話は 1 人 1 日 1 回 +1。出来事の 1 日 +4 の中で数える', () => {
+    const s = freshState(1); const n = 'npc_03_kurose' as const; s.friend![n] = 0;
+    for (let i = 0; i < 5; i++) addFriend(s, 'hero', n, FRIEND.gain.talk, daily(s, 'talk'));
+    expect(friendOf(s, n)).toBe(1);
+    for (let i = 0; i < 5; i++) addFriend(s, 'hero', n, 2, `ev${i}`);
+    expect(friendOf(s, n)).toBe(4);
+  });
+  it('主人公の嘘がばれると、だまされた人の尊敬だけが 10 下がる（1 日 1 回）', () => {
+    const s = freshState(1); const [a, b] = ['npc_03_kurose', 'npc_06_kiryu'] as const;
+    s.respect = { [a]: 40, [b]: 40 };
+    recordBetrayal(s, 'hero', a, [a], 'x', 1, 'lie'); recordBetrayal(s, 'hero', a, [a], 'y', 1, 'lie');
+    recordBetrayal(s, a, 'hero', ['hero'], 'z', 1, 'lie');
+    expect([respectOf(s, a), respectOf(s, b)]).toEqual([30, 40]);
   });
 });

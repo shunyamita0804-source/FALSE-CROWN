@@ -295,6 +295,10 @@ export function allied(state: GameState, a: CharId, b: CharId, kinds: Deal['kind
   );
 }
 
+/** 生活の中で組んだ同盟（core/bonds.ts）の仲間。脱落した人は入らない。bonds.ts を読むと循環する所（競技・救いの鍵）から使う */
+export const lifeAllies = (state: GameState, id: CharId): CharId[] =>
+  (state.alliances?.find((a) => a.endedDay === undefined && a.members.includes(id))?.members ?? []).filter((m) => m !== id && state.actors[m]?.alive);
+
 /** その日のクラウン・マッチがまだこれから（朝の自由時間） */
 export const matchAhead = (state: GameState): boolean => state.phase === 'morning' && !state.today.mainRanking?.length;
 

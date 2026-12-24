@@ -63,7 +63,7 @@ import { pieces } from './screens';
 import { jobText, storyText } from '../i18n/data';
 import { gateLine, isProto, popularity, testTalk } from '../core/day1proto';
 import { knownAlliances } from '../core/relationview';
-import { BONDS, allianceOf, allianceVerdict, poachToHero, poachVerdict, dueText, hasOverdueWith, heroLoans, joinAlliance, leaveAlliance, makeRequest, notices, repayLoan, requestLabel, requestPrice, requestVerdict, requests, sameAlliance, type RequestKind } from '../core/bonds';
+import { BONDS, allianceOf, allianceVerdict, otherAlliance, twinPair, poachToHero, poachVerdict, dueText, hasOverdueWith, heroLoans, joinAlliance, leaveAlliance, makeRequest, notices, repayLoan, requestLabel, requestPrice, requestVerdict, requests, sameAlliance, type RequestKind } from '../core/bonds';
 import { allianceFx, pieceDialog, pieceFly } from './pieceflow';
 import { ARC, invitePieceValue } from '../core/allianceArc';
 import { greetLineSrc } from '../core/morning';
@@ -1020,7 +1020,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         raw(tn(`ally.no.${v.reason}`, npc), v.reason === 'hostile' ? 'wary' : 'think');
         // 断られた時だけ、メダルを添えてもう一度頼める（1 人 1 日 1 回。受けてもらえた時だけ渡す。core/allianceArc.ts）
         const key = `sweeten:${s.day}:${npc}`;
-        if (v.reason === 'hostile' || allianceOf(s, npc) || s.flags[key] || hero.pieces <= 0) return;
+        if (v.reason === 'hostile' || otherAlliance(s, npc) || s.flags[key] || hero.pieces <= 0) return;
         const again = await choose(t('arc.sweetenTitle'), t('arc.sweetenText', { name: def.short, have: hero.pieces }), [
           { label: t('arc.sweeten'), value: true, kind: 'primary' }, { label: t('common.cancel'), value: false },
         ], { cancel: false, pauses: false });
@@ -1046,7 +1046,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     };
 
     /** 主人公が知っている、相手の今の同盟（手帳の同盟の図と同じ。知らない同盟は出さない） */
-    const knownOtherAlliance = () => knownAlliances(s).find((g) => g.sure && !g.mine && g.members.includes(npc));
+    const knownOtherAlliance = () => knownAlliances(s).find((g) => g.sure && !g.mine && g.members.includes(npc) && !twinPair(g.members));
     /** 引き抜きを持ちかける：相手が別の同盟にいると知っている時だけ。メダルを上乗せできる（本人の要望 2026-11-30） */
     const poachOffer = async () => {
       const g = knownOtherAlliance();

@@ -11,7 +11,7 @@
  * - NPC は自分が当事者か、公開の結果（救いの鍵・奈落マッチ・脱落）だけで反応する。
  * 主人公への補正は無い。乱数は日と人で決まる派生乱数だけ（読み込み直しても同じ）。
  */
-import { cinWantsApproach } from './cin_social';
+import { cinOwnTalk, cinWantsApproach, doneMateRemark } from './cin_social';
 import { rippleWantsApproach } from './ripple';
 import afterJson from '../data/life_after.json';
 import { lineText } from '../i18n/data';
@@ -20,7 +20,7 @@ import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { SPEECH_STYLE, YOU } from '../npc/speech';
 import { personaOne } from '../npc/persona';
 import { Rng } from './rng';
-import { addFriend, addRespect, friendOf, isTrueAlly } from './friendship';
+import { addFriend, addRespect, FRIEND, friendOf, isTrueAlly } from './friendship';
 import { addInfo, adjustRel, aliveIds, aliveNpcs, learn, rel, shortName, transfer, uid } from './state';
 import { allianceOf, allianceVerdict, sameAlliance } from './bonds';
 import { lifeFriend, lifeOf, tasteOf, type ItemId } from './life';
@@ -32,6 +32,8 @@ type Line = { s: string; t: string; e?: string };
 export const AFTER = {
   /** 出来事に反応するのは、その日と翌日まで */
   window: 1,
+  /** 一緒に残れた相手のお礼・労いは、その日のうちだけ（夜を越したら出さない） */
+  mateWindow: 0,
   /** 自分から近づいてくる回数（1 日）と、次に近づくまでの間（simTime の ms） */
   autoPerDay: 3,
   autoGap: 90_000,
@@ -85,21 +87,33 @@ export const afterPerson = (npc: NpcId) => DATA.people[npc];
 /** 競技の中の協力（約束）の記録。kept：2 人とも守った、broke：breaker が破った */
 export interface CoopRec { key: string; day: number; match: string; a: CharId; b: CharId; kind: 'kept' | 'broke'; breaker?: CharId; paid: number }
 
-export type HapKind = 'broke' | 'coopSplit' | 'rescued' | 'swapped' | 'survived';
+/**
+ * 主人公と NPC が、競技で実際に助け合った・同じ側だった記録（2026-12-24 本人）。
+ * - thanks：主人公がその人を助けた（守った・分けた・教えた・約束を守った）
+ * - call：主人公の判断（出した答え・持ちかけた作戦・決め手の一手）が 2 人の役に立った
+ * - mate：同じ側で最後まで一緒だった、その人が主人公を助けた
+ */
+export type MateHow = 'thanks' | 'call' | 'mate';
+export interface MateRec { day: number; npc: NpcId; how: MateHow; match: string }
+
+export type HapKind = 'mates' | 'broke' | 'coopSplit' | 'rescued' | 'swapped' | 'survived';
 /**
  * 出来事。
  * - broke：a が b との約束を破った（paid は b が前払いしたメダル）
  * - coopSplit：a と b が協力の約束を守り合ったのに、a は生活棟、b は奈落棟になった（a が助けられた側）
  * - rescued：a（救いの鍵の持ち主）が b を救った。swapped：a の救いの鍵で b が代わりに奈落棟へ（c が救われた人）
+ * - mates：競技で組んだ・助け合った主人公（b）と a が、2 人とも生活棟に残った（how はその中身）
  * - survived：a が奈落マッチを生き残った（b はその日の脱落者）
  */
-export interface Hap { id: string; day: number; kind: HapKind; a: CharId; b: CharId; c?: CharId; paid?: number; match?: string }
+export interface Hap { id: string; day: number; kind: HapKind; a: CharId; b: CharId; c?: CharId; paid?: number; match?: string; how?: MateHow }
 
 export type TroubleHow = 'together' | 'asked' | 'declined' | 'followed';
 
 export interface AfterState {
   coop: CoopRec[];
   haps: Hap[];
+  /** 主人公と助け合った・同じ側だった人（競技ごとの処理が書く） */
+  mates?: MateRec[];
   /** 済んだ反応（`出来事:反応した人` など） */
   done: string[];
   /** 出来事への応じ方（主人公の選択、NPC 同士の応じ方） */
@@ -135,6 +149,54 @@ export function noteCoop(s: GameState, rec: Omit<CoopRec, 'day'>): void {
   const a = afterOf(s);
   if (a.coop.some((c) => c.key === rec.key)) return;
   a.coop.push({ ...rec, day: s.day });
+}
+
+const MATE_WEIGHT: Record<MateHow, number> = { mate: 0, thanks: 1, call: 2 };
+
+/** 主人公と NPC が助け合った・同じ側だった事を記録する（1 人 1 日 1 つ。中身のはっきりした方を残す） */
+export function noteMate(s: GameState, npc: CharId, how: MateHow, match = ''): void {
+  if (npc === 'hero' || !s.actors[npc]) return;
+  const list = (afterOf(s).mates ??= []);
+  const cur = list.find((m) => m.day === s.day && m.npc === npc);
+  if (!cur) list.push({ day: s.day, npc: npc as NpcId, how, match });
+  else if (MATE_WEIGHT[how] > MATE_WEIGHT[cur.how]) { cur.how = how; cur.match = match || cur.match; }
+}
+
+/**
+ * 組んだ・助け合った相手と主人公が、2 人とも生活棟に残った：帰って最初の一言（role mates）と友好度のもとになる出来事を作る。
+ * 競技の中でどちらかが相手との約束を破った組と、今日その人を救いの鍵で救った・救われた組（もっと大きな話がある）は作らない
+ */
+function pushMates(s: GameState, matchName: string): Hap[] {
+  const A = afterOf(s);
+  const today = A.haps.filter((h) => h.day === s.day);
+  const withHero = (x: { a: CharId; b: CharId }, n: CharId) => (x.a === n && x.b === 'hero') || (x.a === 'hero' && x.b === n);
+  if (s.actors.hero?.house !== 'living') return [];
+  const out: Hap[] = [];
+  for (const n of aliveNpcs(s)) {
+    if (s.actors[n].house !== 'living' || today.some((h) => (h.kind === 'broke' || h.kind === 'rescued') && withHero(h, n))) continue;
+    const rec = (A.mates ?? []).find((m) => m.day === s.day && m.npc === n);
+    const coop = A.coop.find((c) => c.day === s.day && c.kind === 'kept' && withHero(c, n));
+    if (!rec && !coop) continue;
+    // 競技ごとの記録が無くても、守り合った約束があれば「約束を守ってくれた」お礼
+    const h = pushHap(s, { kind: 'mates', a: n, b: 'hero', how: rec?.how ?? 'thanks', match: rec?.match || coop?.match || matchName });
+    if (h) out.push(h);
+  }
+  return out;
+}
+
+const mateKey = (h: Hap) => `${h.id}:${h.a}`;
+/** まだ話していない「一緒に残れた」出来事（その日のうちだけ） */
+const mateHap = (s: GameState, npc: NpcId): Hap | undefined => {
+  const A = afterOf(s);
+  return A.haps.find((h) => h.kind === 'mates' && h.a === npc && h.day >= s.day - AFTER.mateWindow && !A.done.includes(mateKey(h)));
+};
+
+/** 「一緒に残れた」話をした：友好度が少し上がる（1 試合 1 人 1 回）。インサイトの一言（core/cin_social.ts）で話した時もここを通る */
+export function payMate(s: GameState, npc: NpcId): void {
+  const h = mateHap(s, npc);
+  if (!h) return;
+  afterOf(s).done.push(mateKey(h));
+  addFriend(s, 'hero', npc, FRIEND.gain.mate, `mate:d${h.day}`);
 }
 
 /** 主人公が選んだ門を数える（練習の「癖」） */
@@ -187,6 +249,7 @@ export function recordMainAftermath(s: GameState, matchName = ''): Hap[] {
     const w = pushHap(s, { kind: 'swapped', a: u.holder, b: u.swapped, c: u.target });
     if (w) out.push(w);
   }
+  out.push(...pushMates(s, matchName));
   npcResolve(s);
   return out;
 }
@@ -280,7 +343,7 @@ export function npcResolve(s: GameState): void {
 
 export type Role =
   | 'theyBroke' | 'heroBroke' | 'helpedBy' | 'helpedHero' | 'savedByHero' | 'swappedByHero' | 'heroSaved' | 'heroSwapped'
-  | 'survivor' | 'heroBack' | 'pact' | 'recall' | 'mourn';
+  | 'mates' | 'survivor' | 'heroBack' | 'pact' | 'recall' | 'mourn';
 
 export interface Reaction { role: Role; npc: NpcId; key: string; hap?: Hap; gone?: CharId; target?: CharId; deal?: Deal; prio: number }
 
@@ -296,6 +359,9 @@ export function reactionFor(s: GameState, npc: NpcId): Reaction | null {
   if (!me?.alive) return null;
   const out: Reaction[] = [];
   const add = (r: Omit<Reaction, 'npc'>) => { if (!A.done.includes(r.key)) out.push({ ...r, npc }); };
+  // 競技で組んだ・助け合った人と一緒に残れた。インサイトの出来事に触れる一言が控えている人は、そちらに任せる（同じお礼を二度言わない）
+  const mh = cinOwnTalk(s, npc) ? undefined : mateHap(s, npc);
+  if (mh) add({ role: 'mates', key: mateKey(mh), hap: mh, prio: 6 });
   for (const h of A.haps) {
     if (!recent(s, h)) continue;
     const k = `${h.id}:${npc}`;
@@ -352,7 +418,9 @@ export function wantsApproach(s: GameState, npc: NpcId): boolean {
   const r = reactionFor(s, npc);
   // インサイトの密約の結果・1 文字のおすそ分けも、自分から話しに来る（core/cin_social.ts）
   // 情報の波紋（責めに来る・言い訳をしに来る。core/ripple.ts）も
-  if ((!r || !STRONG.includes(r.role)) && !cinWantsApproach(s, npc) && !rippleWantsApproach(s, npc)) return false;
+  // 一緒に残れたお礼（同じ側だっただけの人は、話しかけた時に言う）は、その日まだ誰も来ていない時に 1 人だけ
+  const mate = r?.role === 'mates' && r.hap?.how !== 'mate' && !(A.auto?.day === s.day && A.auto.n > 0);
+  if ((!r || !(STRONG.includes(r.role) || mate)) && !cinWantsApproach(s, npc) && !rippleWantsApproach(s, npc)) return false;
   if (distanced(s, npc)) return false;
   const au = A.auto;
   if (au && au.day === s.day && (au.n >= AFTER.autoPerDay || s.simTime - au.last < AFTER.autoGap)) return false;
@@ -387,6 +455,12 @@ export function reactionOpen(s: GameState, r: Reaction): Line[] {
     case 'heroBroke': {
       const st = (p?.pride ?? 0) >= 60 || rel(s, n, 'hero').hostility >= 25 ? 'angry' : (p?.warmth ?? 0) >= 60 ? 'hurt' : 'cold';
       return [say(`hb.open.${st}${(r.hap!.paid ?? 0) > 0 ? '' : '0'}`, st === 'angry' ? 'anger' : st === 'hurt' ? 'sad' : 'wary')];
+    }
+    case 'mates': {
+      // 同じ中身が続いた時は、もう 1 つの言い方に替える
+      const how = r.hap?.how ?? 'mate';
+      const before = afterOf(s).haps.filter((h) => h.kind === 'mates' && h.a === n && h.how === how && h.day < r.hap!.day).length;
+      return [say(`mt.${how}.${before % 2}`, 'smile')];
     }
     case 'helpedBy': return [say('cs.open', 'smile')];
     case 'helpedHero': return [say('cs2.open', 'normal')];
@@ -579,6 +653,14 @@ export function applyReaction(s: GameState, r: Reaction, choice: string | null):
       const alone = (p?.independence ?? 50) >= 60 || (p?.suspicion ?? 50) >= 60;
       lifeFriend(s, n, alone ? 3 : 1, `after:${k}`);
       return { lines: [say('sv.r.quiet', 'normal')] };
+    }
+    case 'mates': {
+      // done の印は上で付けたので、友好度だけ（payMate と同じ鍵）
+      addFriend(s, 'hero', n, FRIEND.gain.mate, `mate:d${r.hap!.day}`);
+      // ゲートの「約束どおりにしてくれた」・インサイトの「同じチームだった」を、続けてもう一度言わない
+      if (s.flags[`gatePromise:${n}`] === 'kept') s.flags[`gateRemark:${n}`] = true;
+      doneMateRemark(s, n);
+      return { lines: [] };
     }
     case 'heroBack': lifeFriend(s, n, 1, `after:${k}`); return { lines: [] };
     default: return { lines: [] };
