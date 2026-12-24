@@ -36,6 +36,7 @@ import { askLover, playLoverReaction } from '../app/lover';
 import { canAskLover, loverTold } from '../core/lover';
 import { lineText } from '../i18n/data';
 import { askShare, shareAgainLine, shareLines, sharePesterText } from '../core/pieceShare';
+import { noteTalkedWith } from '../core/sceneHold';
 import { aboutHero, heroSighting, noteTalkClosed, pickTopic } from '../core/approachChat';
 import { jobFirstLine } from '../core/heroJob';
 import { followScene } from '../app/lifeScenes';
@@ -494,6 +495,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       A.bubble = undefined;
       // 話し終えたら、次に誰かが話しかけてくるまで一息おく（core/approachChat.ts）
       noteTalkClosed(s);
+      noteTalkedWith(npc, s.simTime);
       announceUnlocks(floats() ? npc : undefined);
       G.save();
       resolve();

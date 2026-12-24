@@ -31,7 +31,7 @@ import {
 import { itemName } from '../core/life';
 import { noteGossip } from '../core/gossip';
 import { afterOf, afterPairLines, aLine, finishAfterPair, mournOf, mournRoom } from '../core/aftermath';
-import { claimed, mayHold, newHoldSpell, noteSceneEnd, sceneBreath } from '../core/sceneHold';
+import { claimed, justTalked, mayHold, newHoldSpell, noteSceneEnd, sceneBreath } from '../core/sceneHold';
 import { loverCallDue } from '../core/lover';
 import { clockMinutes } from '../core/clock';
 import type { GameState } from '../core/types';
@@ -121,7 +121,7 @@ export function lifeSceneTick(): void {
     const tr = todaysTrouble(s, (n) => homeOf(s, n));
     if (tr && !tr.done && troubledNpc(s) === tr.npc && !claimed([tr.npc], s.simTime)) {
       const held = holdIn(s, tr.npc, tr.room);
-      if (held && !tr.told && inLiving(s) && s.actors.hero.pos.room !== tr.room) {
+      if (held && !tr.told && !justTalked(tr.npc, s.simTime) && inLiving(s) && s.actors.hero.pos.room !== tr.room) {
         tr.told = true;
         toast(fillLine(troubleOf(tr.npc)!.rumor), 'info', 4200);
       }

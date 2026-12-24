@@ -18,6 +18,7 @@ import { swapFace } from '../src/ui/loading';
 import { canHaveMeal } from '../src/app/meal';
 import { livingNpcs } from '../src/core/lifeScenes';
 import { takeCinRemark } from '../src/core/cin_social';
+import { justTalked, noteTalkedWith } from '../src/core/sceneHold';
 import { missOf } from '../src/core/lifeLate';
 import { WING_SCENES } from '../src/core/wing';
 import { wingLines } from '../src/core/wingEvents';
@@ -482,6 +483,13 @@ describe('同じ言葉・同じ事の繰り返し', () => {
     expect(takeCinRemark(s, a)?.kind).toBe('mateLose');
     expect(takeCinRemark(s, b)).toBeNull();
     expect(takeCinRemark(s, c)?.kind).toBe('mateStar');
+  });
+  it('ついさっきまで話していた人の「ずっと座り込んでいるらしい」は、30分たってから届く', () => {
+    noteTalkedWith('npc_09_asahina', 100_000);
+    expect(justTalked('npc_09_asahina', 105_000)).toBe(true);
+    expect(justTalked('npc_09_asahina', 131_000)).toBe(false);
+    expect(justTalked('npc_09_asahina', 5_000)).toBe(false); // 別の大会（時計が戻った）
+    expect(justTalked('npc_16_yulia', 105_000)).toBe(false);
   });
   it('「2人で話す」で歩いている間は、配給や部屋の出来事を割り込ませない（応じてくれた直後に「やめになった」）', () => {
     for (const f of ['aftermath', 'wingScenes', 'lifeScenes', 'drama']) {
