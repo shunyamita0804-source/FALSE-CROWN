@@ -124,7 +124,7 @@ const candRow = (v: M05View, sel: number | null, onPick?: (i: number) => void) =
 }));
 
 export function renderM05(v: M05View, ui: MatchUi): { main: Child; side: Child } {
-  abyssStand(ui, v, v.totals, { left: v.rounds - v.round });
+  abyssStand(ui, v, v.totals);
   const dr = draftScreen(v as never, ui);
   if (dr) return dr;
   const me = v.self as CharId;

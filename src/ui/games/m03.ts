@@ -17,6 +17,7 @@ import type { MatchUi } from '../matchui';
 import { rankNo } from './memcommon';
 import { draftScreen } from './pairdraft';
 import { abyssStand } from './abyssscene';
+import { m03BonusKey } from './abyssfacts';
 
 interface Local {
   boards?: LinkBoard[];
@@ -112,7 +113,7 @@ function resultBox(v: M03View, ui: MatchUi, r: M03Result, roundNo: number): Chil
     h('div', { class: 'm01-score' },
       h('div', { class: `m01-chip${r.done ? ' on' : ''}` }, h('small', null, t('m03.solved', { n: r.done })), h('b', null, String(r.points))),
       h('span', { class: 'plus' }, '+'),
-      h('div', { class: `m01-chip${r.bonus ? ' on' : ''}` }, h('small', null, t('m03.pairBonus')), h('b', null, String(r.bonus))),
+      h('div', { class: `m01-chip${r.bonus ? ' on' : ''}` }, h('small', null, t(m03BonusKey(r.partner))), h('b', null, String(r.bonus))),
       h('span', { class: 'plus' }, '='),
       h('div', { class: 'm01-chip total' }, h('small', null, t('m03.roundPts')), h('b', null, String(r.points + r.bonus)))),
     h('div', { class: 'm03-pair' },
