@@ -47,7 +47,8 @@ export function gateCard(c: RoundConf, g: Gate, opts: { big?: boolean; picked?: 
 
 /** 全 5 ラウンドの条件の帯（今のラウンドを強調） */
 function roundStrip(v: CgView): HTMLElement {
-  return h('div', { class: 'cg-strip' }, v.conf.map((c, i) => h('div', { class: `cg-strip-r${i === v.round ? ' now' : i < v.round ? ' past' : ''}` },
+  // 「3/4」だけでは何の数か分からないので、先頭に読み方を付ける（2026-12-24）
+  return h('div', { class: 'cg-strip' }, h('small', { class: 'cg-strip-key' }, t('cg.schedKey')), v.conf.map((c, i) => h('div', { class: `cg-strip-r${i === v.round ? ' now' : i < v.round ? ' past' : ''}` },
     h('small', null, t('cg.roundShort', { n: i + 1 })),
     h('span', { class: 'g-red' }, `${c.red.cap}/${c.red.pts}`), h('span', { class: 'g-blue' }, `${c.blue.cap}/${c.blue.pts}`), h('span', { class: 'g-white' }, `∞/${c.white}`))));
 }

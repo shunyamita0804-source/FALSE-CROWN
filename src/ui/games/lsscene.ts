@@ -54,5 +54,5 @@ export function lsDeathScene(d: LsDeathInfo): Promise<void> {
 }
 
 /** 結果発表。order は 1 位から。fell は倒れたステージ（0＝最後まで生き残った） */
-export const lsFinale = (order: CharId[], fell: Record<string, number>, name: (id: CharId) => string): Promise<void> =>
-  playRanking(t('ls.result.head'), order.map((id) => ({ id, name: name(id), sub: fell[id] ? t('ls.result.died', { n: fell[id] }) : t('ls.result.survived'), dim: !!fell[id] })), 'lsFinale');
+export const lsFinale = (order: CharId[], fell: Record<string, number>, name: (id: CharId) => string, left: Record<string, number> = {}): Promise<void> =>
+  playRanking(t('ls.result.head'), order.map((id) => ({ id, name: name(id), sub: fell[id] ? t('ls.result.died', { n: fell[id] }) : left[id] !== undefined ? t('ls.result.survivedLeft', { n: left[id] }) : t('ls.result.survived'), dim: !!fell[id] })), 'lsFinale');

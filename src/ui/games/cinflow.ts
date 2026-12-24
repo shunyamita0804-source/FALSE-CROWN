@@ -187,7 +187,9 @@ export async function revealShow(c: FlowCtx, o: { stage: number; only?: boolean;
     // もう探す答えが無いのに「残りも」、次のお題が無いのに「次は」「この調子で」と言わない
     const over = o.stage >= STAGES || S.teams.find((x) => x.id === mine)?.status !== 'solving';
     const lineOf = (i: number) => over && S.qi + 1 >= topicCount(S) && ((kind === 'good' && i === 0) || (kind !== 'good' && kind !== 'miss' && i === 1)) ? `cin.rv.fin.${kind}` : over && kind === 'mid' && i === 1 ? 'cin.rv.midOver' : `cin.rv.${kind}.${i}`;
-    for (const [i, who] of mates.slice(0, 2).entries()) { notes.append(sayEl(c, who, tn(lineOf(i), who))); await beat.wait(900); }
+    // 3 つとも当てたチームは「ほかのもあと少しだった」と言わない（1 人だけ話す）
+    const swept = !!S.teams.find((x) => x.id === mine)?.lanes.every((l) => l.status === 'solved');
+    for (const [i, who] of mates.slice(0, swept && kind === 'mid' ? 1 : 2).entries()) { notes.append(sayEl(c, who, tn(lineOf(i), who))); await beat.wait(900); }
   }
   const go = nextButton(o.toSplit ? 'cin.flow.toSplit' : 'cin.flow.next', o.toSplit ? 'cin.flow.toSplitIn' : 'cin.flow.nextIn', AUTO_REVEAL);
   foot.replaceChildren(go.el);
@@ -344,6 +346,9 @@ export async function splitShow(c: FlowCtx): Promise<void> {
   /** 時間切れ：まだの人は、NPC はその場の考えで、主人公は決まりの返事（反対・案が無ければ決まりの分け方の案） */
   const timeUp = () => {
     Sound.se('gong');
+    // ラウンドの途中（answer）は、主人公を「手番待ち」に数えない（matches/cin.ts の pendingOf）ので、先に主人公の分を決める。
+    // 前はここで何も出さずに終わり、決まらないまま画面が閉じていた（2026-12-24 通しの点検）
+    if (!sp().final && !sp().resp.hero) c.ui.submit(E.defaultMove(slot.state, 'hero'));
     for (let i = 0; i < 40 && !sp().final; i++) {
       const p = pend()[0];
       if (!p) break;

@@ -96,6 +96,8 @@ export interface HallHooks {
   greet?(npc: NpcId): { text: string; expr?: string } | null;
   /** NPC から話しかけてきた時、会話を開いた直後に出す話（申し出など） */
   opening?(npc: NpcId, api: HallTalkApi): Promise<void>;
+  /** この人が、いま主人公に持ちかけている話があるか。あれば主人公から話しかけた時も、あいさつの後すぐに opening を始める */
+  hasOpening?(npc: NpcId): boolean;
   /**
    * 会議室（相談室 A/B/C）に入った（扉を通った）・卓の席に座った。これが無い競技では、会議室の扉は通れない。
    * via は入り方（'door'＝扉から入った、'seat'＝席に座った・卓の行動ボタン）。省くと前と同じ（扉でも開く）
@@ -311,7 +313,8 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
     let titleFitted = false;
     const render = () => {
       const nextTitle = hooks.title();
-      if (nextTitle !== titleText || !titleFitted) {
+      // 会議室へ入った直後など、欄の幅が後から変わって「…」になった時も詰め直す
+      if (nextTitle !== titleText || !titleFitted || titleEl.scrollWidth > titleEl.clientWidth) {
         titleText = nextTitle;
         titleFitted = fitHudTitle(titleEl, nextTitle);
       }

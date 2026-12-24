@@ -73,12 +73,17 @@ export function arkcFacts(r: ArkcGameResult, id: CharId, name: (id: CharId) => s
   }
   return out.slice(0, 3);
 }
+const reacted = new WeakMap<ArkcState, { game: number; who: Set<CharId> }>();
 /** 周りの反応：その人を信じていた人の驚き、疑っていた人の納得（本体の疑いの値から選ぶ。生き死には問わない） */
 function reaction(s: ArkcState, id: CharId): { who: CharId; text: string } | null {
-  const list = s.players.filter((x) => x !== id && x !== "hero" && !arkcBlack(arkcP(s, x).role)).map((x) => ({ x, v: arkcP(s, x).susp[id] ?? 0 }));
+  // 同じ人が 2 回続けて話さないよう、1 ゲームの開示で話すのは 1 人 1 回（2026-12-24）
+  let r = reacted.get(s);
+  if (!r || r.game !== (s.game ?? 1)) reacted.set(s, (r = { game: s.game ?? 1, who: new Set() }));
+  const list = s.players.filter((x) => x !== id && x !== "hero" && !r.who.has(x) && !arkcBlack(arkcP(s, x).role)).map((x) => ({ x, v: arkcP(s, x).susp[id] ?? 0 }));
   const trust = list.filter((q) => q.v <= -30).sort((a, b) => a.v - b.v)[0], doubt = list.filter((q) => q.v >= 60).sort((a, b) => b.v - a.v)[0];
   const pick = trust ?? doubt;
   if (!pick) return null;
+  r.who.add(pick.x);
   const key = trust ? "arkc.shock" : "arkc.knew";
   return { who: pick.x, text: personaLine(key, pick.x, { _seed: `${s.game ?? 1}:${id}` }) ?? base[key] };
 }

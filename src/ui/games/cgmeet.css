@@ -80,6 +80,9 @@ body:has(.gm) #toasts { visibility: hidden; }
 /* 選ぶ物 */
 .gm-cmd { position: absolute; right: 54px; top: 43px; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
 .gm-st button.gm-c { height: 38px; min-width: 206px; padding: 0 16px; background: var(--asset-button-secondary-normal) center / 100% 100%; font-size: 13.5px; line-height: 1.25; white-space: nowrap; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+/* 4つ以上並ぶ時は背を低くして、下の「白」の門の札（top 157〜181）に重ねない（2026-12-24、956×440・874×402 で札が読めなかった） */
+.gm-st .gm-cmd:has(> :nth-child(4)) button.gm-c { height: 32px; }
+.gm-cmd:has(> :nth-child(5)) { gap: 2px; top: 41px; } .gm-st .gm-cmd:has(> :nth-child(5)) button.gm-c { height: 26px; }
 .gm-st button.gm-c.g { background-image: var(--asset-button-primary-normal); color: var(--gmg2); font-weight: 700; }
 .gm-c small { font-size: 11px; line-height: 1.15; color: #cdbf9f; font-weight: 400; }
 .gm-c:active, .gm-nt:active { filter: brightness(1.35); } .gm-c:disabled { filter: grayscale(1) brightness(.5); }

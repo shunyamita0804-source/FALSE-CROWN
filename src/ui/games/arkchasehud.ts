@@ -285,6 +285,9 @@ export function installArkcHud(ctx: ArkcHudCtx): ArkcHud {
       }
       // 右上の地図とスタンプのボタンには重ねない
       if (x > W - 240 && y < 360) { if (x > R - 1) y = Math.max(y, 380); else x = Math.min(x, W - 250); }
+      // 左上の役職の札と、左下の移動のスティックにも重ねない（指で隠れて向きが見えなかった、2026-12-24）
+      if (x < 160 && y < 380) x = 160;
+      else if (x < 310 && y > 410) { if (x < L + 1) y = 395; else x = 310; }
       // 2 人が同じ所に重なる時はずらす
       for (let n = 0; n < 4 && placed.some(([px, py]) => Math.hypot(px - x, py - y) < 52); n++) y += y > H / 2 ? -54 : 54;
       placed.push([x, y]);

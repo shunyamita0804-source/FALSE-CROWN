@@ -150,7 +150,7 @@ export function cinVoiced(ctx: TutCtx = {}): VoicedGuide {
             TEAMS.map((k, i) => h('div', { class: `sl-vd ${teamCls(k)}` }, teamTag(k), h('i', { class: i === 1 ? 'ng' : 'ok' }, i === 1 ? '×' : '○')))));
           const table = h('div', { class: 'sl-ptable', 'data-f': 'table' },
             h('div', { class: 'sl-pt-row head' }, h('span', null, ''), ...LP[0].map((_, j) => h('span', null, t('sl.cin.stage', { n: j + 1 })))),
-            ...LP.map((r, l) => h('div', { class: `sl-pt-row l${l}` }, laneHead(l, ex.lanes[l] ?? 0), ...r.map((v, j) => h('b', { class: `p${j}` }, String(v))))));
+            ...LP.map((r, l) => h('div', { class: `sl-pt-row l${l}` }, h('span', { class: 'sl-pt-l' }, laneHead(l, ex.lanes[l] ?? 0), ex.lanes[l] ? h('small', null, t('sl.cin.len', { n: ex.lanes[l] })) : null), ...r.map((v, j) => h('b', { class: `p${j}` }, String(v))))));
           const el = col('', row('', verdict, arrow(), card('', undefined, slIcon('points_down', 'rank'), table), big('0', [t('sl.cin.points.miss'), h('br'), t('sl.cin.points.noMinus')], 'out', 'miss')));
           return { el, cues: [{ at: 0.04, run: () => hl(el, '.sl-pt-row.l2') }, { at: 0.36, run: () => hl(el, '.sl-pt-row .p0') }, { at: 0.7, run: () => hl(el, '[data-f="miss"]') }] };
         },

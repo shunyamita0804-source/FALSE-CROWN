@@ -8,6 +8,8 @@ import type { MatchSlot } from "../core/types";
 import type { CharId, NpcId } from "../data/characters";
 import { Sound } from "../audio/audio";
 import { t } from "../i18n/i18n";
+import { gatherLine, gatherMood, MOOD_EXPR } from "../core/gathertalk";
+import { shortName } from "../core/state";
 import type { ArkState } from "../matches/ark";
 import { arkField } from "../matches/ark_field";
 import {
@@ -353,7 +355,14 @@ export async function arkReception(slot: MatchSlot): Promise<void> {
       revealBusy = false;
     }
   };
+  // 全員が受け取るまでの待ち時間に話しかけた時の一言（2026-12-24：ふだんのあいさつの「どうも。」だけで終わっていた）。会場にいる時の言い方を使う
+  const waiting = { kind: "main" as const, talked: [] as CharId[] };
   const hooks: HallHooks = {
+    greet(npc) {
+      const mood = gatherMood(game, waiting, npc);
+      waiting.talked.push(npc);
+      return { text: gatherLine(game, npc, mood, shortName(game, "hero"), true), expr: MOOD_EXPR[mood] };
+    },
     title: () => "タブレット配布",
     timeText: () =>
       `${slot.players.filter(received).length}/${slot.players.length}`,

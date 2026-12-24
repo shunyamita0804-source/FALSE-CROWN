@@ -2263,7 +2263,8 @@ button.cg-gate { cursor: pointer; min-height: 220px; }
 .cg-keys { display: flex; gap: 12px; }
 .cg-key { padding: 4px 12px; border-radius: 999px; border: 1.5px solid #3a4468; background: rgba(10,14,28,0.7); font-size: 0.95em; }
 .cg-key.ok { border-color: #5ac08a; } .cg-key.ng { border-color: var(--crimson2); }
-.cg-strip { display: flex; gap: 6px; }
+.cg-strip { display: flex; gap: 6px; align-items: center; }
+.cg-strip-key { color: var(--ivory-dim); white-space: nowrap; }
 .cg-strip-r { display: grid; grid-template-columns: auto auto auto auto; gap: 6px; align-items: center; padding: 4px 10px; border-radius: 8px; border: 1px solid #2a3458; opacity: 0.75; font-variant-numeric: tabular-nums; font-size: 0.9em; }
 .cg-strip-r.now { opacity: 1; border-color: var(--gold); background: rgba(216,178,90,0.14); }
 .cg-strip-r.past { opacity: 0.45; }
@@ -2275,7 +2276,7 @@ button.cg-gate { cursor: pointer; min-height: 220px; }
 .cg-rankrow .nm { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cg-rankrow b { min-width: 2em; text-align: right; font-size: 1.1em; }
 .cg-rankrow.me { background: rgba(216,178,90,0.2); box-shadow: inset 4px 0 0 var(--gold2); }
-.cg-prio { font-size: 0.72em; padding: 0 5px; border-radius: 6px; border: 1px solid var(--gold-dim); color: var(--gold2); }
+.cg-prio { flex: none; white-space: nowrap; font-size: 0.72em; padding: 0 5px; border-radius: 6px; border: 1px solid var(--gold-dim); color: var(--gold2); }
 .cg-gain { min-width: 2.2em; text-align: right; color: #7ed48a; }
 .cg-gain.zero { color: var(--crimson2); }
 .cg-talk { flex: 1; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: safe center; min-height: 0; overflow-y: auto; }
@@ -3202,6 +3203,10 @@ html[lang="en"] .intro-text.react::after { content: '\201D'; }
 .cg-rank { min-width: 300px; }
 .cg-rankrow .nm { min-width: 6.4em; overflow: visible; text-overflow: clip; }
 .cg-after .cg-rank { grid-template-columns: repeat(2, minmax(290px, 1fr)); }
+/* 条件の画面の右の細い順位：「優先」の札が付くと 0 点の数字が枠の外へ出ていた（2026-12-24） */
+.match-side .cg-rankrow { gap: 4px; }
+.match-side .cg-rankrow .nm { min-width: 0; }
+.match-side .cg-rankrow b { min-width: 1.4em; }
 /* 最終順位：12 人を 1 列に並べると横画面の高さに収まらず、見出しと 12 位が切れる。公開の画面と同じ 2 列にする */
 .cg-final .cg-rank { display: grid; grid-template-columns: repeat(2, minmax(290px, 1fr)); column-gap: 10px; }
 /* 2 列の順位は縦順（左の列が 1〜5 位、右の列が 6〜10 位。2026-12-21） */
@@ -3317,6 +3322,8 @@ body:has(.dlg-screen) .hud { visibility: hidden; }
 
 /* 管理人の窓口（ui/desk.ts、2026-12-01） */
 .desk-head { display: flex; gap: 14px; align-items: flex-start; text-align: left; }
+/* 値段は次の行に（「1メダ／ル」と言葉の途中で折れていた） */
+.modal:has(.desk-head) .btn { white-space: pre-line; }
 .desk-face { flex: none; object-fit: cover; object-position: 50% 12%; border-radius: 12px; border: 1.5px solid var(--gold2); background: #1a1d2c; }
 .desk-result { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .desk-intel { display: flex; flex-direction: column; gap: 8px; }
@@ -5500,6 +5507,9 @@ html[data-ui-assets~="icons/piece_gold"] .hud-pieces .piece::before { width: 1.4
 .pm-lane-btn:is(.lc0, .lc1, .lc2) { border-color: var(--lt); color: var(--lt); }
 .pm-lane-btn.on:is(.lc0, .lc1, .lc2) { background: var(--lc); border-color: var(--lc); color: #fff; }
 .cin-q:is(.lc0, .lc1, .lc2) .cin-hint b { background: var(--lc); color: #fff; }
+.cin-q .cin-hint.told { border: 1px dashed #7f93c8; border-image: none; border-radius: 10px; padding: 3px 10px; background: linear-gradient(180deg, #26324f, #1b2440); color: #dfe6ff; font-size: 0.82em; }
+.cin-q .cin-hint.told b { background: #7f93c8; color: #10182c; width: 20px; height: 20px; }
+.cin-hint.told small { margin-left: 4px; color: #aab6dc; font-size: 0.86em; }
 .cin-q:is(.lc0, .lc1, .lc2) > .cin-qcol > .cin-cap { color: var(--lt); }
 .cin-res-row > b:is(.lc0, .lc1, .lc2) { color: var(--lt); }
 /* 相談のチャット：発言の吹き出しも答えの色（2026-12-06 本人） */
@@ -5924,6 +5934,7 @@ body.fc-hint-act-on .touch-act button { animation: arrivalPulse 1s ease-in-out i
 .rs.ho .rs-title { text-shadow: 0 2px 10px rgba(0,0,0,0.9); }
 
 /* 答えの欄の状態は、区切り（空白・「・」）ごとに折り返す。区切りの中では折らない（2026-12-21 通しの確認） */
+.cin-ltab .cin-ltab-st.long { font-size: 0.62em; letter-spacing: -0.02em; }
 .cin-ltab .cin-ltab-st > span { display: inline-block; white-space: nowrap; }
 /* 点の分け方のボタンは 1 行に 1 つ（2 列だと「もっと欲しい（+1）」「自分の案を出す」が 2 行に折れていた。2026-12-21 通しの確認） */
 .cin-side .cin-ctl > .btn.cin-split-btn { grid-column: 1 / -1; min-height: 42px; white-space: nowrap; }
@@ -5936,3 +5947,5 @@ body.fc-hint-act-on .touch-act button { animation: arrivalPulse 1s ease-in-out i
 
 /* 時間を進める：行き先（「12:00　クラウン・マッチまで」）を途中で折り返さない。844×390 で「で」だけ次の行に落ちていた（2026-12-21） */
 .skip-dlg .choices .btn { white-space: nowrap; }
+.sl-pt-l { display: inline-flex; align-items: baseline; gap: 6px; }
+.sl-pt-l small { color: var(--ivory-dim); font-size: 0.78em; font-weight: 400; }

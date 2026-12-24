@@ -17,6 +17,7 @@ import { applyCinSocial } from '../core/cin_social';
 import type { CharId } from '../data/characters';
 import { Rng } from '../core/rng';
 import CONF from '../data/cin.json';
+import OFF_THEME from '../data/cin_offtheme.json';
 import BANK from '../data/cin_questions.json';
 import { getLang, t } from '../i18n/i18n';
 import { matchSkill } from '../data/abilities';
@@ -1488,16 +1489,20 @@ function viewOf(s: CinState, p: CharId | 'spectator', laneIn?: number): CinView 
 /** 見え方（答えを選んで。画面の答えの切り替え用） */
 export const cinView = (s: CinState, p: CharId | 'spectator', lane?: number): CinView => viewOf(s, p, lane);
 
+/** お題（場面の言葉）に合わない候補か。文字数とヒントには合うので母数にはあるが、NPC は考えに入れない（cin_offtheme.json） */
+const offTheme = (qq: CinQuestion, w: string) => !!(OFF_THEME.ja as Record<string, string[]>)[qq.id]?.includes(w);
+
 /** チームごとのヒントの問題：そのチームに見えているヒントだけから、段階ごとの当てはまり（文字数・ヒントに合うか・ありそうさ）を出す */
 function teamFit(qq: CinQuestion, hs: string[]): CinCandData[] {
   const n = [...qq.answer].length;
+  const cands = qq.cands.filter((c) => !offTheme(qq, c.t));
   const fit = (k: number) => {
-    const ws = qq.cands.map((c) => (c.w ?? 0.8) * ([...c.t].length === n ? 1 : 0.05) * hs.slice(0, k + 1).reduce((a, x) => a * (clueFits(c.t, c.tags, x) ? 1 : 0.06), 1));
+    const ws = cands.map((c) => (c.w ?? 0.8) * ([...c.t].length === n ? 1 : 0.05) * hs.slice(0, k + 1).reduce((a, x) => a * (clueFits(c.t, c.tags, x) ? 1 : 0.06), 1));
     const tot = ws.reduce((a, x) => a + x, 0) || 1;
     return ws.map((x) => Math.round((x / tot) * 1000) / 1000);
   };
   const f = [0, 1, 2].map(fit);
-  return qq.cands.map((c, j) => ({ t: c.t, fit: f.map((x) => x[j]), tags: c.tags }));
+  return cands.map((c, j) => ({ t: c.t, fit: f.map((x) => x[j]), tags: c.tags }));
 }
 
 function buyBlock(s: CinState, p: CharId): string | null {
@@ -1565,7 +1570,9 @@ function cpuBelief(v: CinView, ctx: AiCtx, recall = true): Map<string, number> {
   const fitsAll = (k: string) => extra.length > 0 && extra.every((x) => clueFits(k, tagsOf.get(k) ?? [], x));
   if (recall) for (const k of [...b.keys()]) if (!rg.chance(fitsAll(k) ? Math.min(0.98, r + extra.length * N.recallPerHint) : r) && !v.cands.some((c) => norm(c.text) === norm(k)) && k !== v.bought) b.delete(k);
   // 他チームから届いた答え（約束の相手からは信じやすい）
-  for (const tp of v.tipsIn.filter((x) => x.stage <= v.stage)) {
+  // 自分のチームが出して×だった言葉は、教わった物でももう勧めない
+  const missNow = v.lanes[v.lane]?.miss ?? [];
+  for (const tp of v.tipsIn.filter((x) => x.stage <= v.stage && !missNow.some((m) => norm(m) === norm(x.text)))) {
     const w = (v.deals.includes(tp.from) ? 2.5 : 1.3) * (0.6 + (v.bonds[tp.from] ?? 45) / 100);
     b.set(tp.text, (b.get(tp.text) ?? 0.05) * w + 0.15);
   }
@@ -1577,9 +1584,12 @@ export function cinOpinion(v: CinView, ctx: AiCtx): { text: string; conf: number
   const b = cpuBelief(v, ctx);
   const ranked = [...b.entries()].sort((x, y) => y[1] - x[1]);
   if (!ranked.length) return null;
-  const tot = ranked.reduce((a, [, w]) => a + w, 0);
-  const [text, w] = sabotaging(v, ctx) && ranked[1] ? ranked[1] : ranked[0];
-  return { text, conf: confOf(w / tot) };
+  const [text] = sabotaging(v, ctx) && ranked[1] ? ranked[1] : ranked[0];
+  // 確信度は、チームのヒントに合う言葉ぜんぶの中で見る。思いつけた言葉だけで割ると、1 つしか思いつかなかった人が
+  // ヒント 1 つで「間違いない」と言い切っていた（2026-12-24 通しの点検）
+  const full = cpuBelief(v, ctx, false);
+  const tot = [...full.values()].reduce((a, w) => a + w, 0) || 1;
+  return { text, conf: confOf((full.get(text) ?? 0) / tot) };
 }
 
 /**
@@ -1625,7 +1635,10 @@ function wantsFinal(v: CinView, ctx: AiCtx): boolean {
   const others = v.finalBy.length;
   // 最終ラウンドの終わり近く（会場の時間では残り 45 秒、自動対戦では後半の巡）。それまでは、合わない暫定を見直してから押す
   const late = v.stage >= STAGES && (v.live ? v.endsSoon : v.round >= TALK_ROUNDS - 2);
-  const p = sure ? (others ? 0.85 : 0.4 + ctx.personality.initiative / 250) : late ? (others ? 0.6 : 0.25) : others ? 0.08 : 0.02;
+  // 誰かが回答を押していて、残りの答えの暫定にチームの全員が賛成しているなら、もう話す事が無い。黙って締切を待たずに乗る
+  // （2026-12-24 通しの点検：全員賛成の後、誰も押さずに 70 秒、何も起きなかった）
+  const allIn = others > 0 && open.every((l) => (l.pick?.n ?? 0) > v.mates.length);
+  const p = sure || allIn ? (others ? 0.85 : 0.4 + ctx.personality.initiative / 250) : late ? (others ? 0.6 : 0.25) : others ? 0.08 : 0.02;
   return Rng.from(`cin:final|${ctx.self}|${v.qid}|${v.stage}|${v.round}|${others}`).chance(p);
 }
 

@@ -378,8 +378,8 @@ function askMove(v: LsView, ctx: AiCtx): LsMove {
   for (const o of mates(v)) {
     if (o.id === me.id) continue;
     let sc = 0;
-    // 部屋に入ったのに何も無いと言った（本当に空のこともある）
-    if (o.decl && o.room && o.room !== 'stay' && bagAll(fixBag(o.decl)) === 0) sc += 0.15;
+    // 物資のある部屋に入ったのに何も無いと言った（本当に空のこともある。変電室には物資が無いので疑わない）
+    if (o.decl && o.room && o.room !== 'stay' && itemsOf(o.room).length && bagAll(fixBag(o.decl)) === 0) sc += 0.15;
     const gap = o.fill - lsFill(o.known);
     if (gap > 0 && ctx.rng.chance(notice)) sc += 0.35 * gap;
     if (v.box === 'empty') sc += 0.12;

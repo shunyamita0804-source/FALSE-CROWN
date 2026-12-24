@@ -21,7 +21,7 @@ export function titleSplits(title: string): [string, string][] {
 
 /** 題を欄に収める。入りきらない時は後ろの分を右隣の欄へ移し、それでも長い時だけ文字を小さくする。まだ画面に無くて測れない時は false */
 export function fitHudTitle(el: HTMLElement, title: string): boolean {
-  const fits = () => el.scrollWidth <= el.clientWidth + 1;
+  const fits = () => el.scrollWidth <= el.clientWidth;
   el.style.fontSize = '';
   el.textContent = title;
   if (!el.isConnected || !el.clientWidth) return false;

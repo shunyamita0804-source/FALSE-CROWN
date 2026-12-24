@@ -648,6 +648,7 @@ function resultLine(v: LsView, id: CharId): string {
   const team = v.members.find((m) => m.id === id);
   const fell = v.fell?.[id] ?? (team ? (team.alive ? 0 : team.died) : null);
   if (fell === null) return '';
+  if (fell === 0 && v.left?.[id] !== undefined) return t('ls.result.survivedLeft', { n: v.left[id] });
   return fell === 0 ? t('ls.result.survived') : t('ls.result.died', { n: fell });
 }
 
