@@ -4,6 +4,7 @@
  * 正解 2 点、全問正解 +2。2 ラウンドごとに 15 秒の休憩。メダル 1 枚で、1 ラウンドだけ表示を 2 秒延ばせる（この競技で 1 回）。
  * 図柄は形（5 種）と色（4 種）の組み合わせ。色には模様も付けて、色だけに頼らず見分けられるようにする。
  */
+import { diffOf } from './fin_util';
 import type { CharId } from '../data/characters';
 import type { Rng } from '../core/rng';
 import { cpuAnswer, emptyAnswer, grade, sample, validAnswer, type MemAnswer, type MemQ, type MemSet } from './memory';
@@ -116,6 +117,9 @@ function resolve(s: P02State): void {
 }
 
 /** CPU：表示を見た時の記憶を、記憶力から確率で作る。位置を忘れたマスも、形か色だけ覚えていることがある */
+/** 難易度ごとの、覚えていられる数の増減（人の強さだけを変える。ふつうは 0） */
+const LEVEL_CAP = { easy: -0.45, normal: 0, hard: 0.35 };
+
 function p02Ai(v: P02View, ctx: AiCtx): P02Move {
   if (v.phase === 'prep') {
     // 終盤の大きい盤面で、手持ちに余裕がある時だけ延長を買う
@@ -127,7 +131,7 @@ function p02Ai(v: P02View, ctx: AiCtx): P02Move {
   const obs = skill(ctx.stats.observation); // 副：図柄の細部に気づく
   const n = v.set.board.cells.filter((c) => c != null).length;
   const sec = v.set.showMs / 1000;
-  const cap = 1.45 + mem * 1.4 + obs * 0.4 + sec * 0.36 + ctx.rng.gauss(0, 1.3) - ctx.noise * 0.3;
+  const cap = 1.45 + mem * 1.4 + obs * 0.4 + sec * 0.36 + ctx.rng.gauss(0, 1.3) - ctx.noise * 0.3 + LEVEL_CAP[diffOf(ctx, 'p02')];
   const pLoc = Math.max(0.15, Math.min(0.95, cap / n));
   return { t: 'answers', a: cpuAnswer(v.set, { pSeen: 1, pLoc, pPart: 0.3 + mem * 0.2, attrs: symbolAttrs }, ctx.rng) };
 }

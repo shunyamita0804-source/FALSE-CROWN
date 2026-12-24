@@ -19,7 +19,7 @@ import './abyssscene.css';
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '+0');
 const nameOf = (ui: MatchUi, id: CharId) => (id === 'hero' ? t('p05.you') : ui.name(id));
 
-function roundStep(ui: MatchUi, rows: ReturnType<typeof standRows>, title: string, stage: HTMLElement): SceneStep {
+function roundStep(ui: MatchUi, rows: ReturnType<typeof standRows>, title: string, sub: string, stage: HTMLElement): SceneStep {
   const max = Math.max(1, ...rows.map((r) => Math.max(r.before, r.after)));
   const wide = (n: number) => `width:${Math.max(0, (n / max) * 100)}%`;
   const low = Math.min(...rows.map((r) => r.after));
@@ -33,7 +33,7 @@ function roundStep(ui: MatchUi, rows: ReturnType<typeof standRows>, title: strin
       h('b', { class: 'aby-name' }, nameOf(ui, r.id)), h('span', { class: 'aby-bar' }, bar), h('b', { class: `aby-gain${r.after === r.before ? ' none' : r.after < r.before ? ' down' : ''}` }, signed(r.after - r.before)), sum, tag);
     return { r, el, no, bar, sum };
   });
-  const root = h('div', { class: 'aby-round' }, h('h2', null, title), h('div', { class: 'aby-list', style: `--n:${rows.length}` }, ...line.map((l) => l.el)));
+  const root = h('div', { class: 'aby-round' }, h('h2', null, title), sub ? h('p', { class: 'aby-sub' }, sub) : null, h('div', { class: 'aby-list', style: `--n:${rows.length}` }, ...line.map((l) => l.el)));
   const moved = rows.some((r) => r.next !== r.at);
   return {
     enter: () => { stage.replaceChildren(root); Sound.se('notice'); },
@@ -56,6 +56,19 @@ function roundStep(ui: MatchUi, rows: ReturnType<typeof standRows>, title: strin
     ],
     hold: 1300,
   };
+}
+
+/** 残りのラウンドと、主人公の瀬戸際の点差（最下位なら 1 つ上まで、そうでなければ最下位との差。2026-12-24） */
+function edgeLine(ui: MatchUi, rows: ReturnType<typeof standRows>, left?: number): string {
+  const out = left ? [left === 1 ? t('abyss.nextLast') : t('abyss.left', { n: left })] : [];
+  const me = rows.find((r) => r.id === 'hero');
+  if (me) {
+    const rest = rows.filter((r) => r !== me).sort((a, b) => a.after - b.after);
+    const low = rest[0];
+    if (me.after === low.after) out.push(t('abyss.edgeTie', { name: ui.name(low.id) }));
+    else out.push(t(me.after < low.after ? 'abyss.edgeDown' : 'abyss.edgeUp', { name: ui.name(low.id), n: Math.abs(me.after - low.after) }));
+  }
+  return out.join('　');
 }
 
 function finalStep(ui: MatchUi, groups: CharId[][], score: Record<string, number>, pts: string, stage: HTMLElement): SceneStep {
@@ -109,7 +122,7 @@ const PLAYING = ['solve', 'quiz', 'play'];
  * replaying は、相手の手をまだ順に見せている間（見せ終わるまで結果を出さない）。
  * finalOnly は、点が 1 手ごとに見えている競技（途中経過は出さず、最後だけ流す）。
  */
-export function abyssStand(ui: MatchUi, v: { players: CharId[]; phase: string }, totals: Record<string, number>, o: { replaying?: boolean; finalOnly?: boolean; title?: string; pts?: string } = {}): void {
+export function abyssStand(ui: MatchUi, v: { players: CharId[]; phase: string }, totals: Record<string, number>, o: { replaying?: boolean; finalOnly?: boolean; title?: string; pts?: string; /** この後に残っているラウンドの数 */ left?: number } = {}): void {
   // 決勝・裏の遊びは同じ画面の部品を使うが、奈落マッチではない
   if (!/^[pq]\d\d$/.test(ui.slot.id)) return;
   const S = SHOWN.get(ui.slot);
@@ -123,7 +136,7 @@ export function abyssStand(ui: MatchUi, v: { players: CharId[]; phase: string },
   S.done = done;
   const stage = h('div', { class: 'aby-stage' });
   const steps: SceneStep[] = [];
-  if (changed && !o.finalOnly) steps.push(roundStep(ui, rows, o.title ?? t('abyss.round'), stage));
+  if (changed && !o.finalOnly) steps.push(roundStep(ui, rows, o.title ?? t('abyss.round'), done ? '' : edgeLine(ui, rows, o.left), stage));
   if (done) steps.push(finalStep(ui, ui.engine.ranking(ui.slot.state), totals, o.pts ?? 'abyss.pts', stage));
   if (!steps.length) return;
   const root = h('div', { class: 'aby' }, stage, sceneHint(t('scene.tap')));

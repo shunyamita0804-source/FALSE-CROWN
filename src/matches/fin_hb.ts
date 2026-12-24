@@ -126,13 +126,13 @@ export const FIN_HB: FinSub<HbState, HbMove, HbView> = {
 /** 論理力が低いほど、前の結果を 1 つ見落とした予想を出す。高い人は、残りを一番よく分ける予想を選ぶ */
 function hbGuess(rows: { g: number[]; r: HbHit }[], ctx: AiCtx): number[] {
   const rng: Rng = ctx.rng, d = diffOf(ctx), k = skill(ctx.stats.logic);
-  const slip = (N.slip + (1 - k) * N.slipSkill) * { easy: 1.5, normal: 1, hard: 0.5 }[d];
+  const slip = (N.slip + (1 - k) * N.slipSkill) * N.slipBy[d] + N.slipAdd[d];
   const cand = hbCandidates(rows), tried = new Set(rows.map((x) => x.g.join()));
   if (rows.length && rng.chance(slip)) {
     const drop = rng.int(0, rows.length - 1), loose = hbCandidates(rows.filter((_, i) => i !== drop)).filter((c) => !tried.has(c.join()));
     if (loose.length) return [...rng.pick(loose)];
   }
-  if (cand.length <= 2 || rows.length === 0 || ctx.stats.logic < N.sharpFrom || d === 'easy') return [...rng.pick(cand)];
+  if (cand.length <= 2 || rows.length === 0 || ctx.stats.logic < N.sharpFrom - (d === 'hard' ? 4 : 0) || d === 'easy') return [...rng.pick(cand)];
   const pool = cand.length > N.sample ? Array.from({ length: N.sample }, () => rng.pick(cand)) : cand;
   let best = pool[0], bv = Infinity;
   for (const g of pool.slice(0, 24)) {

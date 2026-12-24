@@ -14,6 +14,7 @@
  *    狙う人の得点を重く見て、相手の得点は軽く見る。終わりに答え合わせ（自分の直後に狙う人が 21 を作ったら破った）。
  *  - 口調（丁寧・対等・強く押す）と嘘の見抜きは全競技共通（core/talkjudge.ts）。
  */
+import { diffOf } from './fin_util';
 import type { CharId } from '../data/characters';
 import { skill, sortGroups, type AiCtx, type MatchEngine } from './types';
 import { catchLie, mannerDelta, noteManner, noteTj, settleTalkJudge, type Manner, type TjHolder } from '../core/talkjudge';
@@ -267,6 +268,9 @@ function maybeStart(s: P05State): void {
  * CPU：出されたカード（全員に公開）から全員の残りの手札を数え、数手先まで読む。読む深さは能力で変わる。
  * 読みの外では、次の人にちょうど 21 を作らせない合計を好む。
  */
+/** 難易度ごとの、読む手数の増減と、選び方のぶれの倍率（ふつうは変えない） */
+const LEVEL = { depth: { easy: -1, normal: 0, hard: 1 }, blur: { easy: 1.1, normal: 1, hard: 0.5 } };
+
 function p05Ai(v: P05View, ctx: AiCtx): P05Move {
   if (v.phase === 'break') return breakAi(v, ctx);
   if (v.phase !== 'play') return { t: 'ready' };
@@ -277,7 +281,8 @@ function p05Ai(v: P05View, ctx: AiCtx): P05Move {
   if (hand.length === 1) return { t: 'play', card: hand[0] };
   const st = skill(ctx.stats.strategy);
   const lg = skill(ctx.stats.memory); // 副：使われた札の記憶
-  const depth = Math.max(1, Math.min(5, Math.round(1 + st * 2.6 + lg * 1.2 + ctx.rng.gauss(0, 0.5))));
+  const lv = diffOf(ctx, 'p05');
+  const depth = Math.max(1, Math.min(5, Math.round(1 + st * 2.6 + lg * 1.2 + LEVEL.depth[lv] + ctx.rng.gauss(0, 0.5))));
   const n = v.turn * k + v.order.indexOf(me);
   const hands = v.players.map((p) => [...v.hands[p]]);
   const seat = seatOf(me);
@@ -301,7 +306,7 @@ function p05Ai(v: P05View, ctx: AiCtx): P05Move {
     res[seat] += o.delta;
     const others = res.reduce((a, b, i) => a + b * w[i], 0);
     // 小さいカードは終盤の超過を避けるのに使えるので、同じ評価なら大きいカードから出す
-    const val = res[seat] - others + card * 0.02 + (said === card ? wordWeight(WORD, ctx.personality) : 0) + ctx.rng.gauss(0, 0.35 + ctx.noise * 0.9 + (1 - st) * 0.8);
+    const val = res[seat] - others + card * 0.02 + (said === card ? wordWeight(WORD, ctx.personality) : 0) + ctx.rng.gauss(0, (0.35 + ctx.noise * 0.9 + (1 - st) * 0.8) * LEVEL.blur[lv]);
     if (val > bestVal) { bestVal = val; best = card; }
   }
   return { t: 'play', card: best };

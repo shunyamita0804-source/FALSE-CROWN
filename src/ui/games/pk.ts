@@ -32,7 +32,7 @@ function stageOf(ui: MatchUi): PkStage {
     submit: (m) => ui.submit(m), npc: (p, m) => { ui.npc?.(p, m); },
     think: (p) => PK.ai(PK.view(state(), p), buildCtx(ui.state, p, 'pk', rngOf(ui.state))) as PkMove,
     resetClock: () => { ui.slot.stageLeft = PK.stage(state()).time ?? 0; },
-    over: () => ui.finished, gender: ui.state.hero.gender,
+    over: () => ui.finished, hint: ui.state.difficulty === 'easy', gender: ui.state.hero.gender,
     corner: { label: t('pks.rules'), run: () => document.querySelector<HTMLButtonElement>('.match .mu-rules')?.click() },
   });
   s.left = () => ui.slot.stageLeft;
