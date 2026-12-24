@@ -152,7 +152,7 @@ export function renderP05(v: P05View, ui: MatchUi): { main: Child; side: Child }
     }, St.n === 0 ? 300 : STEP_MS);
   }
   const B = boardAt(v, St.n);
-  abyssStand(ui, v, v.scores, { replaying, title: t('abyss.mid') });
+  abyssStand(ui, v, v.scores, { replaying, title: t('abyss.mid'), left: v.sets - v.set });
   const side = [h('div', { class: 'box scroll grow' }, h('h4', null, t('m01.rank')), table(v, ui, B.scores),
     h('div', { class: 'small dim', style: 'margin-top:6px' }, t('p05.tableNote')), h('div', { class: 'small dim', style: 'margin-top:4px' }, t('p01.lastNote')))];
 

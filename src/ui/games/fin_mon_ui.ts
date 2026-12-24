@@ -129,7 +129,10 @@ export function monPart(host: Host): Part<MonView> {
     }
     if (!busy) for (const [k, e] of nodes) if (!keep.has(k)) { e.remove(); nodes.delete(k); }
     turnBar.className = `mo-turn ${v.phase === 'turn' || v.phase === 'show' ? 'on' : ''} ${v.turn ? 'r' : 'l'}`;
-    turnBar.textContent = v.phase === 'turn' ? (v.turn === 0 ? t('fin.mon.myTurn') : t('fin.mon.foeTurn', { name: host.name(1) })) : '';
+    // 王冠かもしれない相手の駒が、あと 1 歩で端に着く時は、番の札で知らせる（盤に見えている事だけ）
+    const near = v.phase === 'turn' && v.turn === 0 && v.pieces[1].some((a) => a.alive && !a.noc && a.x === 1);
+    turnBar.classList.toggle('warn', near);
+    turnBar.textContent = v.phase === 'turn' ? (v.turn === 0 ? t(near ? 'fin.mon.myTurnWarn' : 'fin.mon.myTurn') : t('fin.mon.foeTurn', { name: host.name(1) })) : '';
   }
   const leftMoves = (p: Side) => MON_MOVES - Math.floor((v.ply + (v.first === p ? 1 : 0)) / 2);
   function card(p: Side, a: MonSeen): HTMLElement {
@@ -463,7 +466,7 @@ export function monPart(host: Host): Part<MonView> {
           if (!nodes.size) { busy = false; paint(); }
           busy = true; turnBar.className = 'mo-turn'; turnBar.textContent = ''; svg.replaceChildren(); host.run((q) => play(q, prev)); return;
         }
-        if (v.phase === 'turn' && v.turn === 0) se('select');
+        if (v.phase === 'turn' && v.turn === 0) se(v.pieces[1].some((a) => a.alive && !a.noc && a.x === 1) ? 'notice' : 'select');
       } else if (busy) return;
       paint();
       host.ui.timeoutMove = () => (v.phase === 'pick' && seats.length === MON_PICK ? { t: 'place', seats: seats.map((q, i) => ({ ...q, crown: seats.some((s) => s.crown) ? !!q.crown : i === 0 })) } : undefined);

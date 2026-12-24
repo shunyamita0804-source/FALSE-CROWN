@@ -3,21 +3,24 @@ import DATA from '../data/pk.json';
 import type { CharId } from '../data/characters';
 import type { PkAsk, PkKind, PkMove, PkPromise, PkTell, PkView } from './pk';
 import { catOf, handValue, winChance } from './pk_cards';
+import { diffOf } from './fin_util';
 import { skill, type AiCtx } from './types';
 
 const N = DATA.npc;
 const HANDS = DATA.provisional.hands, ROUND = DATA.approved.promiseHands;
+/** 難易度で変わるのは NPC の腕だけ：見積もりのぶれ・弱い札で付き合う甘さ・強い札での押し・癖の出やすさ・相手の様子の読み */
+const level = (ctx: AiCtx) => N.level[diffOf(ctx, 'pk')];
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 
 /** 賭け方の癖（性格と、直前の負けから） */
 export function pkStyle(v: PkView, ctx: AiCtx) {
-  const P = ctx.personality, last = v.results.at(-1);
+  const P = ctx.personality, last = v.results.at(-1), L = level(ctx);
   const before = v.phase === 'bet' ? v.before[ctx.self] : v.chips[ctx.self];
   const lost = -(last?.delta[ctx.self] ?? 0);
   const tilt = P.rational < N.tiltBelow && lost > 0 && lost >= (before + lost) * N.tiltLoss;
   return {
-    tight: N.tight + (P.risk - 50) * N.tightRisk + (P.greed - 50) * N.tightGreed + (tilt ? N.tiltTight : 0),
-    aggr: clamp(N.aggr + (P.dominance - 50) * N.aggrDominance + (P.risk - 50) * N.aggrRisk, 0.1, 1),
+    tight: N.tight - L.loose + (P.risk - 50) * N.tightRisk + (P.greed - 50) * N.tightGreed + (tilt ? N.tiltTight : 0),
+    aggr: clamp((N.aggr + (P.dominance - 50) * N.aggrDominance + (P.risk - 50) * N.aggrRisk) * L.aggr, 0.1, 1),
     bluff: clamp(N.bluff + (P.scheming - 50) * N.bluffScheming + (P.risk - 50) * N.bluffRisk + (tilt ? N.tiltBluff : 0), 0.01, N.bluffMax),
     slow: P.scheming >= N.slowScheming ? N.slowChance : 0,
     timid: P.risk < N.timidRisk ? N.timid : 0,
@@ -39,7 +42,7 @@ export function pkTell(power: number, ctx: AiCtx, street = 1, made = false): PkT
   if (honest === 'calm') return 'calm';
   if (ctx.personality.scheming >= N.fakeScheming && ctx.stats.acting >= N.fakeActing && ctx.rng.chance(N.fake)) return honest === 'confident' ? 'uneasy' : 'confident';
   // 手札だけの時は、まだ気持ちが動かない。後の段ほど賭けが大きく、隠しにくい
-  return ctx.rng.chance((N.leak + N.leakActing * (1 - skill(ctx.stats.acting))) * (street ? 1 : N.leakEarly) + street * N.leakStreet) ? honest : 'calm';
+  return ctx.rng.chance(((N.leak + N.leakActing * (1 - skill(ctx.stats.acting))) * (street ? 1 : N.leakEarly) + street * N.leakStreet) * level(ctx).leak) ? honest : 'calm';
 }
 
 /** q が約束を守ると見込む度合い（0〜1）。自分が知っている約束の結果と、ふだんの信頼から */
@@ -117,10 +120,14 @@ export function pkAi(v: PkView, ctx: AiCtx): PkMove {
   const S = pkStyle(v, ctx), need = v.toMatch - v.bet[me], big = v.blinds[1];
   const rivals = v.order.filter((p) => p !== me && !v.folded[p]);
   const chance = (n: number) => winChance(v.hole, v.board, Math.max(1, n), ctx.rng.int(0, 0x7fffffff), N.samples);
-  const blur = N.sigma + N.sigmaSkill * (1 - (skill(ctx.stats.logic) + skill(ctx.stats.strategy)) / 2);
-  const real = chance(rivals.length);
+  const blur = Math.max(0, N.sigma + level(ctx).blur + N.sigmaSkill * (1 - (skill(ctx.stats.logic) + skill(ctx.stats.strategy)) / 2));
+  // 大きく賭けられている時に当たるのは、もうチップを入れた人だけ。まだ決めていない人は、たいてい降りるので少なめに数える
+  const heat = need > 0 ? clamp((need / Math.max(big, v.chips[me]) - 0.12) / 0.38, 0, 1) : 0;
+  const inn = rivals.filter((p) => v.bet[p] >= v.toMatch || v.chips[p] === 0).length;
+  const foes = rivals.length - heat * (1 - N.later) * (rivals.length - Math.max(1, inn)), low = Math.floor(foes), part = foes - low;
+  const real = part > 0.05 ? chance(low) * (1 - part) + chance(low + 1) * part : chance(low);
   let eq = real + ctx.rng.gauss(0, blur * ctx.noise);
-  const par = 1 / (1 + Math.max(1, rivals.length));
+  const par = 1 / (1 + Math.max(1, foes));
   const tell = pkTell(real - par, ctx, v.street, v.board.length > 0 && catOf(handValue([...v.hole, ...v.board])) > catOf(handValue(v.board)));
   // 声をかけられた：答えに本心が出るかどうか
   const asked = v.asks?.at(-1);
@@ -137,14 +144,14 @@ export function pkAi(v: PkView, ctx: AiCtx): PkMove {
   if (need > 0 && raiser && !v.folded[raiser]) {
     const r = v.record[raiser], rate = (r.raised + 1) / (r.hands + 3), weak = (r.weak + 0.5) / (r.shown + 2);
     const size = Math.min(1.5, need / Math.max(big * 2, v.pot - need));
-    let fear = (0.03 + 0.14 * size) * clamp(1.5 - rate - weak * 0.6, 0.4, 1.4) + S.timid * size;
+    let fear = (0.03 + 0.14 * size) * clamp(1.6 - rate * 1.5 - weak * 0.6, 0.1, 1.4) + S.timid * size;
     if (v.hand % ROUND === 0 && toMe.some((q) => q.kind === 'bluff' && q.by === raiser)) fear -= 0.16 * reliability(v, ctx, raiser);
     eq -= fear;
   }
   // 様子を読む：観察力のある人ほど、目が泳いだ人には強く、自信ありげな人には弱く出る
   for (const p of rivals) {
     // 主人公は、声をかけられて答えた時だけ様子が残る。その言葉は、これまでの当たり外れで重さを変える
-    const look = v.tells[p], see = skill(ctx.stats.observation) * N.readTell * (p === raiser ? 1 : 0.5) * ((v.asks ?? []).some((a) => a.to === p && a.hand === v.hand && a.reply) ? credit(v, p) : 1);
+    const look = v.tells[p], see = skill(ctx.stats.observation) * N.readTell * level(ctx).read * (p === raiser ? 1 : 0.5) * ((v.asks ?? []).some((a) => a.to === p && a.hand === v.hand && a.reply) ? credit(v, p) : 1);
     eq += look === 'uneasy' ? see : look === 'confident' ? -see : 0;
   }
   // 終盤：上の 2 人にいて余裕があれば守り、下の 2 人なら勝負に出る
@@ -171,7 +178,7 @@ export function pkAi(v: PkView, ctx: AiCtx): PkMove {
 
   // 「降りる」と約束した人が残っている時は、その分だけ相手が少ないつもりで賭ける
   const easy = rivals.filter((p) => toMe.some((q) => q.kind === 'fold' && q.by === p)).reduce((a, p) => a + reliability(v, ctx, p), 0);
-  const field = 1 / (1 + Math.max(0.4, rivals.length)) + S.tight - push - easy * 0.09;
+  const field = 1 / (1 + Math.max(0.4, foes)) + S.tight - push - easy * 0.09;
   const strong = eq > field + 0.18;
   if (need === 0) {
     if (canRaise && strong && !(eq > field + 0.32 && v.street < 3 && ctx.rng.chance(S.slow))) return raiseTo(0.45 + 0.3 * S.aggr);
