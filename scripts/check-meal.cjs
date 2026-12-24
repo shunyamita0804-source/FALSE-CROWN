@@ -48,7 +48,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   // 配膳台を調べる
   await page.evaluate(() => { const { G, rooms } = window.__fc; const ins = rooms.dining.inspects.find((i) => i.id === 'dining_buffet'); G.interact({ kind: 'inspect', ins }); });
   await W(700);
-  const list = await page.evaluate(() => [...document.querySelectorAll('.meal-person')].map((b) => ({ name: b.querySelector('.meal-name').textContent, off: b.disabled })));
+  const list = await page.evaluate(() => [...document.querySelectorAll('.meal-person')].map((b) => ({ name: b.querySelector('.meal-name').textContent, off: b.getAttribute('aria-disabled') === 'true' })));
   check('一覧に 11 人', list.length === 11, String(list.length));
   check('リビングにいる 3 人だけ押せる（明るい）', list.filter((x) => !x.off).length === 3, JSON.stringify(list.filter((x) => !x.off).map((x) => x.name)));
   check('誘える人が先に並ぶ', list.slice(0, 3).every((x) => !x.off));

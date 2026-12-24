@@ -24,6 +24,7 @@
 .akx-btn.pressed .p {opacity:1;}
 .akx-btn.cool .c {opacity:1;}
 .akx-btn.cool .n {opacity:0;}
+.akx-btn small {position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);white-space:nowrap;font-size:14px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000;}
 .akx-cool {position:absolute;inset:8px;border-radius:50%;background:conic-gradient(rgba(10,14,22,.62) calc(var(--p,0) * 360deg),transparent 0);pointer-events:none;}
 .akx-ring {position:absolute;left:36px;top:36px;width:0;height:0;}
 .akx-stamp {position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;padding:0;border:0;background:none;pointer-events:none;opacity:0;transform:translate(0,0) scale(.4);transition:transform .18s ease-out,opacity .18s;}

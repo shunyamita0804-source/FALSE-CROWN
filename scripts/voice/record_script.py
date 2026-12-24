@@ -122,9 +122,11 @@ def reading(who, t):
 TSU = ['', 'ひとつ', 'ふたつ', 'みっつ', 'よっつ', 'いつつ', 'むっつ', 'ななつ', 'やっつ', 'ここのつ']
 DAY = {1: 'いちにち', 2: 'ふつか', 3: 'みっか', 4: 'よっか', 5: 'いつか', 6: 'むいか', 7: 'なのか', 8: 'ようか', 9: 'ここのか', 10: 'とおか'}
 KANJI = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九']
+KANA = ['', 'いち', 'に', 'さん', 'よん', 'ご', 'ろく', 'なな', 'はち', 'きゅう']
 SMALL = {1: 'いっ', 6: 'ろっ', 8: 'はっ', 0: 'じゅっ'}
-# つまる数え方（いっ点・はっ手）。並びは、つまる数の一の位
-COUNTER = {'点': (1, 8, 0), '回': (1, 6, 8, 0), '個': (1, 6, 8, 0), '周': (1, 8, 0), '手': (1, 8, 0), '歳': (1, 8, 0), 'セット': (1, 8, 0)}
+# つまる数え方（いってん・はって）。つまる数の一の位と、数え方の読み。漢字とかなが混ざると（「いっ回」）読みが揺れるので、全部かなにする
+COUNTER = {'点': ((1, 8, 0), 'てん'), '回': ((1, 6, 8, 0), 'かい'), '個': ((1, 6, 8, 0), 'こ'), '周': ((1, 8, 0), 'しゅう'), '手': ((1, 8, 0), 'て'), '歳': ((1, 8, 0), 'さい'),
+           'セット': ((1, 8, 0), 'セット'), 'か月': ((1, 6, 8, 0), 'かげつ')}
 VOICED = {'本': ('ほん', 'ぽん', 'ぼん'), '票': ('ひょう', 'ぴょう', 'びょう'), '分': ('ふん', 'ぷん', 'ぷん'), '階': ('かい', 'かい', 'がい')}
 
 
@@ -142,7 +144,8 @@ def num(n):
 
 def counted(m):
     n, c = int(m.group(1)), m.group(2) or ''
-    last, tens = n % 10, num(n - n % 10) if n >= 10 else ''
+    last, ten = n % 10, n // 10 % 10
+    tens = (num(n // 100 * 100) if n >= 100 else '') + ((KANA[ten] if ten > 1 else '') + 'じゅう' if ten else '')
     if c == '人':
         return {1: 'ひとり', 2: 'ふたり'}.get(n, tens + 'よにん' if last == 4 else num(n) + '人')
     if c == 'つ' and 0 < n < 10:
@@ -153,9 +156,9 @@ def counted(m):
         return tens + {4: 'よじ', 7: 'しちじ', 9: 'くじ'}[last]
     if c == '歳' and n == 20:
         return 'はたち'
-    head = num(n // 10) if n >= 20 else ''      # 20 → 「に」＋「じゅっ」
-    if c in COUNTER and n and last in COUNTER[c]:
-        return ((head if n >= 20 else '') if last == 0 else tens) + SMALL[last] + c
+    head = (num(n // 100 * 100) if n >= 100 else '') + (KANA[ten] if ten > 1 else '')      # 20 → 「に」＋「じゅっ」
+    if c in COUNTER and n and last in COUNTER[c][0] and (last or ten):
+        return (tens if last else head) + SMALL[last] + COUNTER[c][1]
     if c in VOICED and n:
         a, b, d = VOICED[c]
         if last in SMALL:
@@ -175,7 +178,7 @@ def numbers(t):
     t = re.sub(r'[−－-](?=\d)', 'マイナス', t)
     t = re.sub(r'(\d+)\.(\d+)', lambda m: num(int(m.group(1))) + 'てん' + ''.join(KANJI[int(x)] or 'ゼロ' for x in m.group(2)), t)
     t = t.replace('3メダル', 'サンメダル')
-    return re.sub(r'(\d+)(日目|セット|[人つ日時歳点回個周手本票分階])?', counted, t)
+    return re.sub(r'(\d+)(日目|セット|か月|[人つ日時歳点回個周手本票分階])?', counted, t)
 
 
 def speakable(t):
@@ -206,7 +209,7 @@ def add(sec, who, where, text, at, key='', file='', force=False, read=None, note
     if not speakable(say):
         return
     seen.add((who, text))
-    twin = next((r for r in rows if r['who'] == who and r['say'] == say), None)
+    twin = next((r for r in rows if r['who'] == who and r['say'].rstrip('。') == say.rstrip('。')), None)
     if twin:                              # 字幕は違うが読む文は同じ（「〇〇くん」と「〇〇ちゃん」など）。1 回だけ録り、両方の字幕に付ける
         twin['same'].append(text)
         if file and file != twin['file']:
@@ -294,6 +297,8 @@ def rerecord():
         note = r['why'] + (f"。組み込む時に字幕も「{r['newText']}」に直す" if r.get('newText') else '')
         text = hit[0]
         say = reading(who, r['newText']) if r.get('newText') else None
+        if r.get('tone'):                 # 読み方の指定（[soft] など）。録り直しの向きがはっきりしている時だけ
+            say = f"{r['tone']} {say or reading(who, text)}"
         add(r.get('sec', 'fix'), who, r['where'], text, hit[1], file=f, force=True, read=say, note=note)
 
 
@@ -405,7 +410,7 @@ def full_scope():
     N = J('night_events')
     for ev, where in (('bluff', '夜のはったり勝負'), ('petition', '奈落棟の嘆願'), ('radio', '夜のラジオごっこ')):
         for g, o in N[ev].items():
-            if isinstance(o, dict):
+            if isinstance(o, dict) and g != 'tell':      # tell は「嘘をつく時、〜する」という癖の説明（地の文）。台詞ではない
                 own({w: v for w, v in o.items() if w in SPEAKER}, f'night_events {ev}.{g}', lst := [], ())
                 for p, t in lst:
                     w = p.split('/')[1]
@@ -484,7 +489,7 @@ def hitokoto():
             r = PLAN['hitokotoLabel'].get(re.sub(r'(_[ncl])?\d*$', '', k), k)
             # 涙声・照れ声は、読み方の指定を付けて録る（文だけだと平らに読まれる）
             tone = {'cue_cry': '[crying] ', 'cue_shy': '[shy] '}.get(k[:7], '')
-            add('cue' if k.startswith('cue_') else 'hk2' if who in SECOND else 'fixHk', who, f'一言集 {r}{who_g}', e['t'], f'hitokoto {k}', key=k, file=f'{who}/hitokoto/{k}.mp3', force=True, read=tone + e['t'] if tone else None)
+            add('cue' if k.startswith('cue_') else 'comp' if k.startswith('comp_') else 'hk2' if who in SECOND else 'fixHk', who, f'一言集 {r}{who_g}', e['t'], f'hitokoto {k}', key=k, file=f'{who}/hitokoto/{k}.mp3', force=True, read=tone + e['t'] if tone else None)
 
 
 # ---- これから声を付ける大きな場面（voiceScope にはまだ無い。組み込む時に足す） ----
@@ -539,7 +544,7 @@ def new_scenes():
 def recast():
     for who in PLAN['recast']:
         for k, e in HITOKOTO[who].items():
-            if k.startswith('cue_'):          # 頭に重ねる短い声は hitokoto() が「cue」の区分で全員ぶん足す
+            if k.startswith(('cue_', 'comp_')):          # 頭に重ねる短い声とカンパニーの声は hitokoto() が全員ぶん足す
                 continue
             r = PLAN['hitokotoLabel'].get(re.sub(r'(_[ncl])?\d*$', '', k), k)
             add('recast', who, f'一言集 {r}', e['t'], f'hitokoto {k}', key=k, file=f'{who}/hitokoto/{k}.mp3', force=True)
@@ -579,11 +584,14 @@ def collect():
     new_scenes()
     for r in rows:
         r['id'] = rid(r)
+        r['pending'] = PLAN['pending'].get(r['at'], '') if r['who'] == HOST else ''
         for bad, why in PLAN['oldWords'].items():
             if re.search(bad, r['say']):
                 PROBLEMS.append(f"古い言い方「{re.search(bad, r['say']).group(0)}」（{why}）：{SPEAKER[r['who']]}「{r['say']}」 {r['at']}")
         if re.search(r'[{}|［_]', r['say']) or re.search(r'、[。！？]|[、。]{2}|^[、。！？]', r['say']):
             PROBLEMS.append(f"読み上げ文の形がおかしい：{SPEAKER[r['who']]}「{r['say']}」 {r['at']}")
+    for k in set(PLAN['pending']) - {'note'} - {r['at'] for r in rows}:
+        PROBLEMS.append(f'record_plan.json の pending の段が台本に無い：{k}')
     return rows, sub_only, PROBLEMS
 
 

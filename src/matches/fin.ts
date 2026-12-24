@@ -97,3 +97,6 @@ export const FIN: MatchEngine<FinState, FinMove, FinView> = {
 };
 /** その競技の NPC の手（画面が、その人の番に 1 手ずつ出す） */
 export const finSub = (g: FinGame) => SUBS[g];
+
+/** 1つの競技を取った人の一言：優勝が決まった・1勝1敗に追いついた・先に取った、を言い分ける */
+export const finWinKey = (wins: [number, number], need: number): 'winAll' | 'even' | 'win' => (Math.max(...wins) >= need ? 'winAll' : wins[0] === wins[1] ? 'even' : 'win');

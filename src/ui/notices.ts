@@ -26,6 +26,9 @@ export function noticeButton(): HTMLElement {
   return b;
 }
 
+/** 題だけ（「頼まれごと」）では何の事か分からないので、短い中身は知らせにそのまま出す。長い時はベルで読めることを添える */
+const brief = (n: Notice): string => (n.text && n.text.length <= 44 ? t('ntc.brief', { title: n.title, text: n.text }) : t('ntc.seeBell', { title: n.title }));
+
 /** 未読の数を HUD に出す。新しいお知らせが届いた時は、短く知らせる。
  * 見かけたことのまとめ（kind 'seen'）は数にも知らせにも入れない（2026-11-30 本人「通知が多くて追いつけない」）。
  * 同時に何件も届いた時は、1 回だけ「お知らせ 3 件」と出す */
@@ -41,7 +44,7 @@ export function updateNoticeBadge(): void {
   if (seenCount >= 0 && list.length > seenCount && G.fieldVisible) {
     const fresh = list.slice(seenCount);
     const n = fresh[fresh.length - 1];
-    const text = fresh.length > 1 ? t('ntc.newMany', { n: fresh.length, title: n.title }) : `${t('ntc.new')}：${n.title}`;
+    const text = fresh.length > 1 ? t('ntc.newMany', { n: fresh.length, title: n.title }) : brief(n);
     toast(text, fresh.some((x) => x.kind === 'loan') ? 'bad' : 'good', 2800);
     Sound.se('select');
   }

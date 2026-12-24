@@ -14,7 +14,7 @@ import { PK, PK_CONF, PK_HANDS, PK_ROUND, openAsk, raiseRange, type PkKind, type
 import { RANK_TEXT, SUIT_TEXT, catOf, handValue, madeBy, rankOf, suitOf, winChance, type PkCard } from '../../matches/pk_cards';
 import { face, portraitUrl } from '../art';
 import { append, clear, clockPaused, closeX, h, type Child } from '../dom';
-import { pkHash, pkLine, pkSaid } from './pklines';
+import { pkDoubt, pkHash, pkLine, pkSaid } from './pklines';
 import './pk.css';
 
 /** 練習の案内：文と、押せるボタン */
@@ -90,7 +90,7 @@ const stackLevel = (n: number) => (n <= 0 ? 0 : n <= 45 ? 1 : n <= 110 ? 2 : n <
 const betLevel = (n: number) => (n <= 0 ? 0 : n <= 6 ? 1 : n <= 30 ? 2 : 3);
 const potLevel = (n: number) => (n <= 0 ? 0 : n <= 12 ? 1 : n <= 45 ? 2 : n <= 110 ? 3 : 4);
 /** 台詞に合う顔。弱い札の癖と強気は同じ顔で言う（顔ではなく、言葉を聞いて見抜く） */
-const FACE: Record<string, string> = { open: 'smile', habit: 'smirk', boast: 'smirk', bet: 'normal', call: 'normal', fold: 'think', check: 'normal', allin: 'wary', doubt: 'wary', ask: 'think', cool: 'smirk', win: 'smile', steal: 'smirk', lose: 'sad', caught: 'surprise', see: 'surprise', bust: 'sad', offer: 'smile', yes: 'smile', no: 'think', betray: 'think', betrayed: 'anger', last: 'wary' };
+const FACE: Record<string, string> = { open: 'smile', habit: 'smirk', boast: 'smirk', bet: 'normal', call: 'normal', fold: 'think', check: 'normal', allin: 'wary', doubt: 'wary', ask: 'think', cool: 'smirk', win: 'smile', steal: 'smirk', lose: 'sad', caught: 'surprise', see: 'surprise', bust: 'sad', offer: 'smile', yes: 'smile', no: 'think', betray: 'think', betrayBluff: 'think', betrayed: 'anger', last: 'wary' };
 const px = (n: number) => `${n}px`;
 const url = (n: string) => assetUrl(`ui/pk/${n}`) ?? '';
 const pic = (n: string, cls = ''): HTMLImageElement => h('img', { src: url(n), alt: '', draggable: false, class: cls });
@@ -215,7 +215,9 @@ export class PkStage {
   }
 
   // ---------------- 時間 ----------------
+  private taps = 0;
   private hurry(): void {
+    this.taps++;
     if (!this.running && !this.next) { this.rush = true; return; }
     this.rush = true;
     for (const a of this.root.getAnimations?.({ subtree: true }) ?? []) if (a.effect && (a.effect.getTiming().iterations ?? 1) === 1) a.playbackRate = 5;
@@ -232,6 +234,18 @@ export class PkStage {
       };
       setTimeout(tick, Math.min(50, ms));
     });
+  }
+  /** 見せ場の台詞・知らせ：押すまで待つ（▼ を出す）。早送りを選んだ後と、確認の台本が __fcReadAuto を付けた時だけ、ms 後に自動で進む */
+  private async read(ms: number, on: Element): Promise<void> {
+    const auto = this.host.state().fast || !!(window as unknown as { __fcReadAuto?: boolean }).__fcReadAuto;
+    if (auto) return this.sleep(ms);
+    this.rush = false;
+    const nx = h('i', { class: 'pks-nx' }, '▼'); on.append(nx);
+    // 出た直後の押しは、前の場面への押しなので数えない
+    await this.sleep(250); this.rush = false;
+    const n = this.taps;
+    while (!this.dead && this.taps === n) await this.sleep(40);
+    nx.remove(); this.rush = false;
   }
   private anim(el: Element, frames: Keyframe[], ms: number, easing = 'ease-out', delay = 0): Animation {
     const a = el.animate(frames, { duration: ms, easing, delay, fill: 'backwards' });
@@ -334,7 +348,7 @@ export class PkStage {
       this.paintBet(k, S.bet[p] ?? 0);
       const pl = this.plateEl[k], deal = v.promises.some((q) => q.round === v.round && q.status === 'open' && (q.by === p && q.to === this.me || q.to === p && q.by === this.me));
       pl.className = `pks-plate ${k}${S.turn === p ? ' turn' : ''}${off ? ' off' : ''}`; pl.dataset.seat = p;
-      clear(pl); append(pl, [h('div', { class: 'n' }, h('span', null, this.nm(p)), S.button === p ? h('i', null, t('pk.dealer')) : null, deal ? h('em', null, t('pks.promised')) : null), h('div', { class: 'c' }, out ? t('pk.out') : t('pk.chips', { n: S.chips[p] }))]);
+      clear(pl); append(pl, [h('div', { class: 'n' }, h('span', null, this.nm(p)), S.button === p ? h('i', null, t('pk.dealer')) : null, deal ? h('em', null, t('pks.promised')) : null), h('div', { class: 'c' }, out ? t('pk.out') : t('pk.chips', { n: S.chips[p] }), p === this.me ? null : h('u', null, t('pks.recTag')))]);
       const tg = S.tag[p], te = this.tagEl[k];
       te.className = `pks-tag ${tg ? tg[0] : 'none'}`; clear(te); if (tg) append(te, [tg[1], tg[2] ? h('small', null, tg[2]) : null]);
       const op = this.openEl[k], cs = S.open[p], cat = S.cat[p];
@@ -421,7 +435,7 @@ export class PkStage {
   }
 
   /** 全画面の幕。hold が 0 の時は開いたままにする（endCard） */
-  private async curtain(cls: string, body: Child, hold: number, se: SeName): Promise<void> {
+  private async curtain(cls: string, body: Child, hold: number, se: SeName, press = false): Promise<void> {
     const f = this.full, was = f.classList.contains('on');
     clear(f); append(f, [h('div', { class: 'ln a' }), h('div', { class: 'ln b' }), h('div', { class: 'in' }, body)]);
     f.className = `pks-full on ${cls}`;
@@ -430,7 +444,7 @@ export class PkStage {
     f.querySelectorAll('.ln').forEach((e, i) => this.anim(e, [{ transform: `translateX(${i ? 60 : -60}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], 700));
     this.anim(f.querySelector('.in')!, [{ transform: 'scale(1.22)', opacity: 0 }, { transform: 'none', opacity: 1 }], 420, 'cubic-bezier(.2,.9,.3,1)', was ? 0 : 160);
     if (!hold) return;
-    await this.sleep(hold);
+    if (press) await this.read(hold, f.querySelector('.in')!); else await this.sleep(hold);
     await this.lift();
   }
   private async lift(): Promise<void> {
@@ -449,7 +463,7 @@ export class PkStage {
       void this.sleep(420).then(reset);
       await this.curtain('round', [h('div', { class: 't1' }, t('eng.pk.name')), h('div', { class: 't2' }, t('pks.no', { n: v.hand + 1 }), h('small', null, `／ ${PK_HANDS}`)),
         h('div', { class: 't3' }, h('span', { class: up ? 'up' : '' }, t(up ? 'pks.blindsUp' : 'pks.blinds'), h('b', null, `${a}`), '・', h('b', null, `${b}`)), h('span', null, t('pks.dealerIs', { name: this.nm(v.button) })), v.hand === PK_HANDS - 1 ? h('span', { class: 'up' }, t('pks.lastHand')) : left ? h('span', null, t('pks.toTalk', { n: left })) : null)], v.hand === PK_HANDS - 1 ? 1900 : 1450, 'pkxRound');
-      if (v.hand === PK_HANDS - 1) for (const p of v.players.filter((x) => x !== this.me && !v.out[x]).slice(0, 2)) await this.speak(p, 'last', `last${v.hand}`);
+      if (v.hand === PK_HANDS - 1) for (const p of v.players.filter((x) => x !== this.me && !v.out[x]).slice(0, 2)) await this.speak(p, 'last', `last${v.hand}`, true);
     } else reset();
     // 配る：親の次の人から 1 枚ずつ、2 周
     S.cards = true; this.paint(v);
@@ -496,7 +510,7 @@ export class PkStage {
       await this.sleep(220);
       await this.speakText(l.who, said.key, said.text);
       // 賭けた人へ、次の人が疑いの一言（ときどき）
-      if (l.act === 'raise' && v.turn && v.turn !== this.me && !this.rush && pkHash(`${l.hand}|${l.street}|${v.turn}|doubt`) % 100 < 30) await this.speak(v.turn, 'doubt', `${l.hand}|${l.street}`);
+      if (l.act === 'raise' && v.turn && v.turn !== this.me && !this.rush && pkHash(`${l.hand}|${l.street}|${v.turn}|doubt`) % 100 < 30) await this.speakText(v.turn, 'doubt', pkDoubt(v.turn, l, v.log));
     } else await this.sleep(mine ? 380 : 560);
   }
   /** 出したチップを真ん中へ集める */
@@ -534,7 +548,7 @@ export class PkStage {
   }
   private async playReply(p: CharId, tell: PkTell, v: PkView): Promise<void> {
     if (p === this.me) await this.speakText(p, 'cool', t(`pks.reply.${tell}.say`));
-    else { await this.sleep(420); await this.speak(p, tell === 'uneasy' ? 'habit' : tell === 'confident' ? 'boast' : 'cool', `${v.hand}|reply`); }
+    else { await this.sleep(420); await this.speak(p, tell === 'uneasy' ? 'habit' : tell === 'confident' ? 'boast' : 'cool', `${v.hand}|reply`, true); }
   }
 
   private async showdown(v: PkView, r: PkResult): Promise<void> {
@@ -546,7 +560,7 @@ export class PkStage {
       const p = r.winners[0] ?? (Object.keys(r.gains)[0] as CharId);
       this.sub(t(p === this.me ? 'pks.stealMe' : 'pks.steal', { name: this.nm(p) }));
       await this.sleep(420); await this.payOut(v, r);
-      if (p !== this.me && pkHash(`${v.hand}|steal`) % 100 < 70) await this.speak(p, 'steal', `${v.hand}`); else await this.sleep(700);
+      if (p !== this.me && pkHash(`${v.hand}|steal`) % 100 < 70) await this.speak(p, 'steal', `${v.hand}`, true); else await this.sleep(700);
       this.sub(''); return;
     }
     if (S.board.length === 5 || !r.board.length) { await this.sleep(250); await this.collect(v); }
@@ -588,12 +602,12 @@ export class PkStage {
     const liar = line.filter((p) => p !== this.me && weakShown(r.shown[p]!, r.board)).map((p) => ({ p, l: [...v.log].reverse().find((l) => l.hand === v.hand && l.who === p && l.act === 'raise' && pkSaid(l)) })).find((x) => x.l);
     if (liar) {
       this.sub(t('pks.liar', { name: this.nm(liar.p), said: pkSaid(liar.l!)!.text, cat: catText([...r.shown[liar.p]!, ...r.board]) }), 'hot'); this.se('tbxBusted', 0.8);
-      await this.sleep(700); await this.speak(liar.p, tops.includes(liar.p) ? 'win' : 'caught', `${v.hand}`);
-      const w = v.players.find((p) => p !== this.me && p !== liar.p && !v.out[p] && !tops.includes(p)); if (w) await this.speak(w, 'see', `${v.hand}`);
+      await this.sleep(700); await this.speak(liar.p, tops.includes(liar.p) ? 'win' : 'caught', `${v.hand}`, true);
+      const w = v.players.find((p) => p !== this.me && p !== liar.p && !v.out[p] && !tops.includes(p)); if (w) await this.speak(w, 'see', `${v.hand}`, true);
     } else {
       const w = tops.find((p) => p !== this.me), x = line.find((p) => p !== this.me && !tops.includes(p));
-      if (w) await this.speak(w, 'win', `${v.hand}`);
-      if (x && !r.bust.includes(x)) await this.speak(x, 'lose', `${v.hand}`);
+      if (w) await this.speak(w, 'win', `${v.hand}`, true);
+      if (x && !r.bust.includes(x)) await this.speak(x, 'lose', `${v.hand}`, true);
     }
     this.sub(''); this.dim.classList.remove('on');
   }
@@ -617,13 +631,13 @@ export class PkStage {
   }
   private async betrayal(q: PkPromise, v: PkView): Promise<void> {
     this.sub('');
-    await this.curtain('breach', [h('div', { class: 't1' }, t('pks.betray')), h('div', { class: 'pair' }, face(q.by), h('i', null, '→'), face(q.to)), h('div', { class: 't2 sm' }, t(q.by === this.me ? 'pks.betrayMe' : 'pks.betrayBy', { by: this.nm(q.by), to: this.nm(q.to) })), h('div', { class: 't3' }, h('span', null, `「${kindText(q.kind, this.nm(q.by), this.nm(q.to))}」`))], 2100, 'akcBetray');
-    if (q.by === this.me) await this.speak(q.to, 'betrayed', `${v.hand}`); else await this.speak(q.by, 'betray', `${v.hand}`);
+    await this.curtain('breach', [h('div', { class: 't1' }, t('pks.betray')), h('div', { class: 'pair' }, face(q.by), h('i', null, '→'), face(q.to)), h('div', { class: 't2 sm' }, t(q.by === this.me ? 'pks.betrayMe' : 'pks.betrayBy', { by: this.nm(q.by), to: this.nm(q.to) })), h('div', { class: 't3' }, h('span', null, `「${kindText(q.kind, this.nm(q.by), this.nm(q.to))}」`))], 2100, 'akcBetray', true);
+    if (q.by === this.me) await this.speak(q.to, 'betrayed', `${v.hand}`, true); else await this.speak(q.by, q.kind === 'bluff' ? 'betrayBluff' : 'betray', `${v.hand}`, true);
   }
   private async bust(p: CharId, v: PkView): Promise<void> {
     this.S.out[p] = true; this.paint(v);
-    if (p !== this.me) await this.speak(p, 'bust', `${v.hand}`);
-    await this.curtain('broke', [h('div', { class: 't1' }, t('pks.no', { n: v.hand + 1 })), h('div', { class: 'pair' }, face(p)), h('div', { class: 't2 sm' }, t('pk.show.bust', { name: this.nm(p) })), h('div', { class: 't3' }, h('span', null, t('pks.bustNote', { n: v.players.filter((x) => !v.out[x]).length + 1 })))], 2200, 'fhxLose');
+    if (p !== this.me) await this.speak(p, 'bust', `${v.hand}`, true);
+    await this.curtain('broke', [h('div', { class: 't1' }, t('pks.no', { n: v.hand + 1 })), h('div', { class: 'pair' }, face(p)), h('div', { class: 't2 sm' }, t('pk.show.bust', { name: this.nm(p) })), h('div', { class: 't3' }, h('span', null, t('pks.bustNote', { n: v.players.filter((x) => !v.out[x]).length + 1 })))], 2200, 'fhxLose', true);
   }
   /** 「第 n 回 終了」：4 人の順位と増減。次へを押すまで開いておく */
   private async endCard(v: PkView, sound: boolean): Promise<void> {
@@ -641,6 +655,7 @@ export class PkStage {
   private gapText(v: PkView, ids: CharId[]): string {
     const at = ids.indexOf(this.me), n = PK_HANDS - 1 - v.hand;
     if (v.out[this.me]) return t('pks.gap.rest', { n });
+    if (at > 1 && v.chips[ids[1]] === v.chips[this.me]) return t('pks.gap.even', { n });
     return at > 1 ? t('pks.gap.chase', { n, k: v.chips[ids[1]] - v.chips[this.me] }) : t('pks.gap.lead', { n, k: v.chips[this.me] - (v.chips[ids[2]] ?? 0) });
   }
 
@@ -650,7 +665,7 @@ export class PkStage {
       this.idle(''); this.sub('');
       void this.sleep(430).then(() => { this.dim.classList.remove('on'); this.exact(v); });
       await this.curtain('talk', [h('div', { class: 't1' }, t('pks.talkNo', { n: v.round + 1 })), h('div', { class: 't2' }, t('pks.talkTitle')), h('div', { class: 't3' }, h('span', null, t('pks.talkNote', { n: PK_ROUND })))], 1900, 'pkxRound');
-      if (v.hand === 0) for (const p of v.players.filter((x) => x !== this.me)) await this.speak(p, 'open', 'open');
+      if (v.hand === 0) for (const p of v.players.filter((x) => x !== this.me)) await this.speak(p, 'open', 'open', true);
       return;
     }
     // 返事・新しい話
@@ -658,17 +673,17 @@ export class PkStage {
       const was = from.offers.find((x) => x.id === o.id);
       if (!was) {
         if (o.from === this.me) { await this.speakText(this.me, 'offer', o.give && o.want ? t('pks.heroOffer.both') : t(o.give ? 'pks.heroOffer.give' : 'pks.heroOffer.want')); }
-        else await this.speak(o.from, 'offer', `${v.hand}`);
-      } else if (was.reply === 'pending' && o.reply !== 'pending') {
+        else await this.speak(o.from, 'offer', `${v.hand}`, true);
+      } else if (was.reply === 'pending' && (o.reply === 'yes' || o.reply === 'no')) {
         const yes = o.reply === 'yes', who = o.to;
-        if (who !== this.me) await this.speak(who, yes ? 'yes' : 'no', `${v.hand}|${o.id}`);
+        if (who !== this.me) await this.speak(who, yes ? 'yes' : 'no', `${v.hand}|${o.id}`, true);
         if (yes) { this.se('pkxWin', 0.7); this.sub(t('pk.talk.deal', { name: this.nm(o.from === this.me ? o.to : o.from) }), 'good'); await this.sleep(1000); }
         else if (who !== this.me) { this.sub(t('pk.talk.no', { name: this.nm(who) })); await this.sleep(700); }
       }
     }
     // ほかの 2 人がまとまったのは見える（中身は分からない）
     const pair = (s: PkView) => v.players.filter((p) => p !== this.me && !v.out[p] && this.busy(s, p)).sort().join();
-    if (!v.partner && pair(from) !== pair(v) && this.pairs().length) { const [a, b] = this.pairs().at(-1)!; this.sub(t('pks.others', { a: this.nm(a), b: this.nm(b) })); this.se('notice', 0.6); await this.sleep(900); }
+    if (!v.partner && pair(from) !== pair(v) && this.pairs().length) { const [a, b] = this.pairs().at(-1)!; this.sub(t('pks.others', { a: this.nm(a), b: this.nm(b) })); this.se('notice', 0.6); await this.sleep(1900); }
   }
   /** 手札だけの強さの目安（人数なりの並と比べて 3 段）。同じ手札にはいつも同じ答え */
   private power(hole: PkCard[], foes: number): 'high' | 'mid' | 'low' {
@@ -684,13 +699,15 @@ export class PkStage {
   }
 
   // ---------------- 話す ----------------
-  private speak(p: CharId, key: string, seed: string): Promise<void> { return this.speakText(p, key, pkLine(p, key, seed)); }
-  private async speakText(p: CharId, key: string, text: string): Promise<void> {
+  private speak(p: CharId, key: string, seed: string, press = false): Promise<void> { return this.speakText(p, key, pkLine(p, key, seed), press); }
+  /** press：見せ場の台詞。読み終えて押すまで残す */
+  private async speakText(p: CharId, key: string, text: string, press = false): Promise<void> {
     const k = this.seat(p), el = h('div', { class: `pks-say ${k}` }, h('div', { class: 'ci' }, h('img', { src: portraitUrl(p, FACE[key] ?? 'normal'), alt: '' })), h('div', { class: 'nm' }, this.nm(p)), h('div', { class: 'bx' }, pkFold(text).map((x) => h('span', null, x))));
     clear(this.say); this.say.append(el); this.rush = false;
     this.se('pkxPop', 0.7);
     this.anim(el, [{ transform: 'translateY(-10px) scale(.94)', opacity: 0 }, { transform: 'none', opacity: 1 }], 200);
-    await this.sleep(Math.max(1250, 620 + text.length * 82));
+    const ms = Math.max(1500, 800 + text.length * 95);
+    if (press) await this.read(ms, el.querySelector('.bx')!); else await this.sleep(ms);
     if (el.isConnected) { const a = this.anim(el, [{ opacity: 1 }, { opacity: 0 }], 160); a.onfinish = () => el.remove(); setTimeout(() => el.remove(), 260); }
     await this.sleep(120);
     this.rush = false;
@@ -882,14 +899,17 @@ export class PkStage {
   }
   /** 賭け方の記録：言った言葉と、見えた札 */
   private record(v: PkView, p: CharId): Child {
-    const r = v.record[p];
+    // 今の勝負で賭けた分も数える（賭けた直後に開くと「まだ一度も賭けていません」と出ていた）
+    const r = v.record[p], raised = r.raised + (v.phase === 'bet' && v.raisers.includes(p) ? 1 : 0);
     const rows = v.results.flatMap((res) => {
       const ls = v.log.filter((l) => l.hand === res.hand && l.who === p && (l.act === 'raise' || l.act === 'call') && pkSaid(l)), l = [...ls].reverse().find((x) => x.tell !== 'calm') ?? ls.at(-1);
       if (!l) return [];
       const sh = res.shown[p];
       return [h('div', null, h('i', null, t('pks.no', { n: res.hand + 1 })), h('span', null, `「${pkSaid(l)!.text}」`), h('b', { class: sh ? (weakShown(sh, res.board) ? 'weak' : 'strong') : '' }, sh ? t(weakShown(sh, res.board) ? 'pk.rec.weakOne' : 'pk.rec.strong') : t('pk.rec.unknown')))];
     });
-    return [h('p', null, t('pk.rec.raised', { n: r.raised, max: r.hands }), ...(r.shown ? ['　', t('pk.rec.weak', { n: r.weak, max: r.shown })] : [])), h('div', { class: 'recrows' }, rows.length ? rows.reverse() : h('div', null, t('pk.rec.none')))];
+    // いま効いている約束の中身も、名札から見直せるように
+    const deals = v.promises.filter((q) => q.round === v.round && q.status === 'open' && (q.by === p && q.to === this.me || q.to === p && q.by === this.me));
+    return [deals.length ? h('div', { class: 'recdeal' }, deals.map((q) => h('p', null, h('small', null, t('pks.promiseOf', { name: this.nm(q.by) })), kindText(q.kind, this.nm(q.by), this.nm(q.to))))) : null, h('p', null, t('pk.rec.raised', { n: raised, max: r.hands }), ...(r.shown ? ['　', t('pk.rec.weak', { n: r.weak, max: r.shown })] : [])), h('div', { class: 'recrows' }, rows.length ? rows.reverse() : raised ? null : h('div', null, t('pk.rec.none')))];
   }
 }
 

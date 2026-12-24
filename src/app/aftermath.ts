@@ -92,7 +92,7 @@ async function runReaction(s: GameState, r: Reaction, intro: StoryLine[] = []): 
   await G.ui.playStory([...intro, ...toStory(reactionOpen(s, r))]);
   const choices = reactionChoices(s, r, t);
   let pick: string | null = null;
-  if (choices.length) pick = await choose<string>(t('after.title', { name }), t(`after.q.${r.role}${r.role === 'survivor' && r.hap?.day === s.day ? 'Today' : ''}`, { name }), choices.map((c, i) => ({ label: c.label, value: c.id, kind: i === 0 ? 'primary' as const : 'secondary' as const })), { cancel: choices[choices.length - 1].id });
+  if (choices.length) pick = await choose<string>(t('after.title', { name }), t(`after.q.${r.role}${r.role === 'survivor' && r.hap?.day === s.day ? 'Today' : ''}`, { name, match: r.hap?.match ?? '' }), choices.map((c, i) => ({ label: c.label, value: c.id, kind: i === 0 ? 'primary' as const : 'secondary' as const })), { cancel: choices[choices.length - 1].id });
   const res = applyReaction(s, r, pick);
   if (res.lines.length) await G.ui.playStory(toStory(res.lines));
   if (res.note) {
@@ -363,7 +363,7 @@ export async function mealAftermath(at: NpcId[]): Promise<void> {
   if (!m) return at.length ? mealScene(at) : lines.length ? undefined : soloMealScene();
   const a = shortName(s, m.a), b = m.b ? shortName(s, m.b) : '';
   const narrKey = m.kind === 'broke' ? (m.known ? 'after.meal.broke' : 'after.meal.brokeVague') : m.kind === 'survivor' ? (m.hap?.day === s.day ? 'after.meal.survivorToday' : 'after.meal.survivor') : 'after.meal.ally';
-  await G.ui.playStory([{ speaker: 'narrator', text: t(narrKey, { a, b }) }]);
+  await G.ui.playStory([{ speaker: 'narrator', text: t(narrKey, { a, b, match: m.hap?.match ?? '' }) }]);
   const pick = await choose<'match' | 'change' | 'listen'>(t('after.mealTitle'), t('after.mealQ'), [
     { label: t('after.meal.match'), value: 'match' },
     { label: t('after.meal.change'), value: 'change' },

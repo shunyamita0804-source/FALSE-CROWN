@@ -47,8 +47,8 @@ export interface ParkWant { who: CharId; it?: ParkItemId; /** 聞いた話が外
 export interface ParkReply {
   who: CharId; q: 'item' | 'all' | 'hint' | 'tell' | 'conf' | 'gripe';
   says?: number[]; mode?: ParkAllMode;
-  /** 教えた・確かめた時の受け止め方。ok 信じた／doubt 疑った／refuse 断られた／wrong 主人公の見立て違い（自分の数字は確か）／heard 聞いたまま話しただけ／admit 嘘を認めて言い直す／slip 言い逃れ／sorry1〜3 文句への返事 */
-  how?: 'ok' | 'doubt' | 'refuse' | 'wrong' | 'heard' | 'admit' | 'slip' | 'sorry1' | 'sorry2' | 'sorry3';
+  /** 教えた・確かめた時の受け止め方。ok 信じた／doubt 疑った／refuse 断られた／wrong 主人公の見立て違い（自分の数字は確か）／few 同じく自分の数字は確かで、少なかったという話／heard 聞いたまま話しただけ／admit 嘘を認めて言い直す／slip 言い逃れ／sorry1〜3 文句への返事 */
+  how?: 'ok' | 'doubt' | 'refuse' | 'wrong' | 'few' | 'heard' | 'admit' | 'slip' | 'sorry1' | 'sorry2' | 'sorry3';
 }
 export interface ParkTruth {
   tend: Record<ParkGroup, ParkZone>;
@@ -316,7 +316,7 @@ function settleRound(s: ParkState): void {
 
 // ---------- 話す ----------
 function hear(s: ParkState, x: ParkAnswer, lie?: ParkLie | 'second'): ParkSay {
-  const say: ParkSay = { id: ++s.sayNo, ...x.say }, me = parkSeat(s, say.to), rng = new Rng(s.rng);
+  const say: ParkSay = { id: ++s.sayNo, ...x.say, ...(x.say.gain !== undefined && x.say.pr && s.pub.board[x.say.pr - 1]?.rain ? { wet: true } : {}) }, me = parkSeat(s, say.to), rng = new Rng(s.rng);
   const mark = x.lie ?? lie;
   if (mark) s.truth.lies[say.id] = mark;
   s.said.push(say);
@@ -415,7 +415,7 @@ function talkMove(s: ParkState, m: Extract<ParkMove, { to: CharId } | { t: 'grip
   if (m.t === 'conf') {
     const a = hero.heard.find((x) => x.id === m.id)!, k = parkKnow(npc, a.it!);
     a.conf = true;
-    if (!s.truth.lies[a.id]) { npc.rel.hero = clamp(npc.rel.hero! - 4, 0, 100); s.reply = { who: m.to, q: 'conf', how: a.src === 'own' && a.kind === 'num' ? 'wrong' : 'heard' }; return; }
+    if (!s.truth.lies[a.id]) { npc.rel.hero = clamp(npc.rel.hero! - 4, 0, 100); s.reply = { who: m.to, q: 'conf', how: a.src !== 'own' || a.kind !== 'num' ? 'heard' : k?.t === 'own' && k.r.b / PARK_ITEM[a.it!].m < 0.45 ? 'few' : 'wrong' }; return; }
     npc.caught.hero = r;
     if (s.truth.lies[a.id] !== 'second' && (k?.t === 'own' || k?.t === 'hint') && rng.next() < (npc.rel.hero! + 20) / 110) {
       const base = { r, by: m.to, to: 'hero' as CharId, it: a.it };
@@ -436,12 +436,12 @@ export function parkTellSay(hero: ParkSeat, m: Extract<ParkMove, { t: 'tell' }>,
   if (m.how === 'cell') {
     // 知らない場所でも言える。本当に置いた番号や、届いたヒントに合う番号なら嘘ではない
     const right = o ? o.c === m.c : k?.t === 'hint' ? inZone(k.h.z!, m.c) : false;
-    return { say: { ...base, kind: 'num', c: m.c, src: 'own', ...(o ? { gain: o.b, pr: o.r } : {}) }, ...(right ? {} : { lie: 'num' as const }) };
+    return { say: { ...base, kind: 'num', c: m.c, src: 'own', ...(o ? { gain: o.b, pr: o.r, ...(o.rain ? { wet: true } : {}) } : {}) }, ...(right ? {} : { lie: 'num' as const }) };
   }
-  if (m.how === 'low') return o && o.b / item.m > 0.5 ? { say: { ...base, kind: 'num', c: o.c, gain: Math.round(item.m * 0.27), pr: o.r, src: 'own' }, lie: 'num' } : null;
+  if (m.how === 'low') return o && o.b / item.m > 0.5 ? { say: { ...base, kind: 'num', c: o.c, gain: Math.round(item.m * 0.27), pr: o.r, src: 'own', ...(o.rain ? { wet: true } : {}) }, lie: 'num' } : null;
   if (m.how === 'zone') return o ? { say: { ...base, kind: 'zone', z: inZone('back', o.c) ? 'back' : 'front', src: 'own', good: o.b / item.m > 0.5 } } : null;
   if (m.how === 'heard') { const a = [...hero.heard].reverse().find((x) => x.it === m.it && x.kind === 'num' && x.by !== m.to); return a ? { say: { ...base, kind: 'num', c: a.c, src: 'hear' } } : null; }
-  if (o) return { say: { ...base, kind: 'num', c: o.c, gain: o.b, pr: o.r, src: 'own' } };
+  if (o) return { say: { ...base, kind: 'num', c: o.c, gain: o.b, pr: o.r, src: 'own', ...(o.rain ? { wet: true } : {}) } };
   if (k?.t === 'hint') return { say: { ...base, kind: 'zone', z: k.h.z, src: 'hint', good: true } };
   const g = hero.hints.find((x) => x.k === 'group' && x.g === item.g);
   return g ? { say: { ...base, kind: 'zone', g: item.g, z: g.z, src: 'grp', good: true } } : null;

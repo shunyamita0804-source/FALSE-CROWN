@@ -7,6 +7,7 @@ import { clipText, playFit, playHitokoto } from '../../audio/voice';
 import { getLang } from '../../i18n/i18n';
 import { NPC_BY_ID, type CharId, type NpcId } from '../../data/characters';
 import type { CbankCue, CbankRemark } from '../../matches/cbank';
+export { remarkKey, remarkN } from '../../matches/cbank';
 import { heroAlt } from '../../npc/heroAlt';
 import { BARE_CALLERS, callS } from '../../npc/lineCtx';
 
@@ -30,14 +31,10 @@ export const cbkCall = (by: CharId, name: string, me: string): string => (by ===
 export const cbkBare = (by: CharId): boolean => BARE_CALLERS.has(by);
 export const cueWord = (c?: CbankCue): string => (c ? CUE[c] : '');
 
-/** 会議の発言の、台詞の鍵と顔 */
-export function remarkKey(c: CbankRemark): string {
-  if (c.k === 'missing' && c.inn === false) return 'missOut';
-  return ({ ok: 'okay', odd: 'odd2' } as Record<string, string>)[c.k] ?? c.k;
-}
+/** 会議の発言の顔 */
 export const REMARK_FACE: Record<CbankRemark['k'], string> = { missing: 'surprise', ok: 'normal', slow: 'think', late: 'wary', rich: 'think', gone: 'surprise', clean: 'smile', odd: 'wary', cue: 'wary', defend: 'smile', accuse: 'wary', cost: 'think', bcount: 'wary', early: 'normal', none: 'normal', dodge: 'think' };
 /** 声の割り当てが無い場面は、気持ちの近い場面の一言を使う */
-const NEAR: Record<string, string> = { late: 'slow', rich: 'cost', cue: 'odd2', gone: 'missing', clean: 'a', okay: 'back', missOut: 'missing', seeB: 'missing', seeTake: 'missing', scream: 'fall' };
+const NEAR: Record<string, string> = { late: 'slow', rich: 'cost', cue: 'odd2', gone: 'missing', clean: 'a', okay: 'back', same: 'back', missOut: 'missing', seeB: 'missing', seeTake: 'missing', scream: 'fall' };
 /** 台詞の頭の一言。まず台詞と出だしが同じ声・同じ返事の声、無ければ場面ごとに選んだ声のうち、中身の無い短い声（うん・ふふ・えっ）で、台詞の出だしとぶつからない物だけ（2026-12-24） */
 export function cbkVoice(id: CharId, scene: string, text: string, expr?: string): void {
   if (id === 'hero' || getLang() !== 'ja') return;

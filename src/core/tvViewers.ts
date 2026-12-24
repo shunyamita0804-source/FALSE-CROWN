@@ -73,6 +73,8 @@ function relationTopic(s: GameState): { topic: string; a: CharId; b?: CharId } |
   let tense: { a: CharId; b: CharId; v: number } | null = null;
   for (let i = 0; i < npcs.length; i++) for (let j = i + 1; j < npcs.length; j++) {
     const x = npcs[i], y = npcs[j];
+    // 棟が分かれている二人は、食堂で並ぶ姿が映らない（2026-12-25）
+    if ((s.actors[x].house === 'prison') !== (s.actors[y].house === 'prison')) continue;
     const like = (rel(s, x, y).like + rel(s, y, x).like) / 2;
     const bad = (rel(s, x, y).hostility + rel(s, y, x).hostility) / 2 - like / 4;
     if (like >= 20 && (!close || like > close.v)) close = { a: x, b: y, v: like };

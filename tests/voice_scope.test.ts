@@ -78,7 +78,7 @@ describe('フルボイスと一言の鳴らし分け', () => {
 });
 
 describe('一言集のデータ', () => {
-  const KEY = /^(greet_(morning|day|night|sleep)_[ncl]\d+|greet_wary\d+|open_[wncl]\d+|call_[ncl]\d+|start_[ncl]\d+|emo_(normal|smile|anger|sad|surprise|think|wary|smirk)\d+|ans_(accept|refuse|thanks|learn|glad|down)\d+|bye_[ncl]\d+|cue_(call|shy|cry|w)\d+|love_(amae|jealous|shy)\d+|crowd_(surprise|cheer|laugh|tease|sigh))$/;
+  const KEY = /^(greet_(morning|day|night|sleep)_[ncl]\d+|greet_wary\d+|open_[wncl]\d+|call_[ncl]\d+|start_[ncl]\d+|emo_(normal|smile|anger|sad|surprise|think|wary|smirk)\d+|ans_(accept|refuse|thanks|learn|glad|down)\d+|bye_[ncl]\d+|cue_(call|shy|cry|w)\d+|comp_(yes|no|boss|open|beg|ceo|out)|love_(amae|jealous|shy)\d+|crowd_(surprise|cheer|laugh|tease|sigh))$/;
 
   it('抽選の候補 15 人全員に一言集がある', () => {
     for (const id of POOL_IDS) expect(Object.keys(H[id] ?? {}).length, id).toBeGreaterThanOrEqual(80);

@@ -103,8 +103,8 @@ function lobby(v: V, d: DraftView, ui: MatchUi, me: CharId) {
       h('div', { class: 'pd-meta small dim' }, rank(p), pledged(p) ? h('span', { class: 'pd-pledge' }, '組む約束') : null),
       h('div', { class: 'pd-said small' }, said ? `「${said.text}」` : ''),
       h('div', { class: 'pd-btns' },
-        button('組もうと頼む', () => ask(p), { small: true, disabled: left <= 0 || askedTo.has(p) }),
-        button('誰と組みたい？', () => hear(p), { small: true, disabled: left <= 0 || L.draftHeard!.includes(p) }),
+        button('組もうと頼む', () => ask(p), { small: true, disabled: left <= 0 || askedTo.has(p), why: askedTo.has(p) ? 'この人には、もう頼みました' : '話せる回数を使い切りました' }),
+        button('誰と組みたい？', () => hear(p), { small: true, disabled: left <= 0 || L.draftHeard!.includes(p), why: L.draftHeard!.includes(p) ? 'この人には、もう聞きました' : '話せる回数を使い切りました' }),
         button('指名する', () => pick(p), { small: true, kind: 'primary' })));
   };
   const main = h('div', { class: 'pd-wrap' },

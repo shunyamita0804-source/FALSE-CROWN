@@ -45,6 +45,7 @@ import {
   arkcGadgetUsed,
   arkcGameNo,
   arkcGames,
+  arkcKnowsRig,
   ARKC_GADGETS,
   type ArkcGadget,
   type ArkcState,
@@ -606,7 +607,7 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if ((p.boostUntil ?? 0) > s.t) lines.push("応援で足が速い");
     if ((p.hiddenUntil ?? 0) > s.t) lines.push(`隠れ中 ${sec(p.hiddenUntil! - s.t)}秒`);
     if ((p.immuneUntil ?? 0) > s.t) lines.push(`試作抗体が効いている ${sec(p.immuneUntil! - s.t)}秒`);
-    if ((s.cleanUntil ?? 0) > s.t && p.pos && arkcRoomAt(p.pos) === "medical") lines.push(`医務室は消毒済み ${sec(s.cleanUntil! - s.t)}秒`);
+    if ((s.cleanUntil ?? 0) > s.t && p.pos && arkcRoomAt(p.pos) === "medical") lines.push(`${arkcKnowsRig(s, "hero") ? "医務室は細工済み（感染は起きる）" : "医務室は消毒済み"} ${sec(s.cleanUntil! - s.t)}秒`);
     if ((s.mistUntil ?? 0) > s.t && p.pos && arkcRoomAt(p.pos) === "garden") lines.push(`霧 ${sec(s.mistUntil! - s.t)}秒`);
     if ((s.darkUntil ?? 0) > s.t) lines.push(`停電 ${sec(s.darkUntil! - s.t)}秒`);
     const mates = arkcMates(s);
@@ -1002,7 +1003,7 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       case "bell": return { title: `${e.by?.[0] ? ui.name(e.by[0]) : "誰か"}が動力室で電磁波を使った`, sub: "感染者の抗体が反応して光る。5秒だけ、居場所が白全員に見える", se: "arkgEmp", tone: "gold" };
       case "blackout": return { title: "館が停電した", sub: "15秒、白の見える範囲がせまくなる", se: "arkgBlackout", tone: "red", alarm: true };
       case "gather": return { title: "館内放送「ラウンジに集まって！」", sub: "白のだれかの呼びかけ。放送した人の名前は出ません", se: "arkgGather", tone: "blue" };
-      case "seal": return { title: `${room}が時間で封鎖された`, sub: "このラウンドは誰も入れない（解除不可）", se: "lsAlarm", tone: "", alarm: true };
+      case "seal": return { title: `${room}が時間で封鎖された`, sub: "このゲームが終わるまで誰も入れない（解除不可）", se: "lsAlarm", tone: "", alarm: true };
       case "sealNext": return null;
       default: return null;
     }
@@ -1051,9 +1052,11 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   };
   const cueSeen = new Set(s.cues.map((c) => c.id));
   const pop = (text: string, color = "#fff", actor: CharId = "hero") => addFieldPop({ actor, text, color, ms: 1300, rise: 20 });
+  /** 支援で縮んだ秒数。残りが20秒より短ければその分だけ、待ち時間でなければ次の分が縮む */
+  const cutText = (cut: number = ARKC_RULES.supportCut) => (cut > 0 ? `感染の待ち時間が${sec(cut)}秒縮んだ` : `次の感染の待ち時間が${sec(ARKC_RULES.supportCut)}秒縮む`);
   const cues = () => {
     const met: { who: CharId; by?: CharId }[] = [];
-    let helped: CharId | null = null;
+    let helped: CharId | null = null, cut: number | undefined;
     for (const c of s.cues) {
       if (cueSeen.has(c.id)) continue;
       cueSeen.add(c.id);
@@ -1067,16 +1070,16 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         case "pounce": Sound.se("arkcPull"); break;
         case "saved": Sound.se("arkcShieldBreak"); // 場所の付いた合図は「守られた本人」、付いていない合図は「ワクチンを打った医師」へ（医師も自分の試作抗体で守られることがある）
           toast(c.pos ? `${(hero().immuneUntil ?? 0) > s.t ? "試作抗体" : "ワクチン"}が守った！ 襲ったのは${who}` : `ワクチンが${who}を守った`, "good", 2600); break;
-        case "savedYou": Sound.se("arkcShieldBreak"); toast(`${who}はワクチンに守られていた`, "bad", 2200); break;
+        case "savedYou": Sound.se("arkcShieldBreak"); toast(`${who}は守られていて、感染しなかった`, "bad", 2200); break;
         case "infected": Sound.se("arkcInfect"); break;
         case "infectedBy": Sound.se("arkcInfected"); break;
         case "know": if (c.who) met.push({ who: c.who, by: c.by }); break;
-        case "supported": helped = c.who ?? null; break;
-        case "supportOk": { const t = c.who!; if (!s.cues.some((x) => x.kind === "know" && x.to === "hero" && x.who === t && x.at === c.at)) { Sound.se("arkcCheer"); toast(`${who}の感染の待ち時間を20秒縮めた`, "good", 2400); } break; }
+        case "supported": helped = c.who ?? null; cut = c.cut; break;
+        case "supportOk": { const t = c.who!; cut = c.cut; if (!s.cues.some((x) => x.kind === "know" && x.to === "hero" && x.who === t && x.at === c.at)) { Sound.se("arkcCheer"); toast(`${who}の${cutText(c.cut)}`, "good", 2400); } break; }
         case "supportMiss": Sound.se("arkcInfected"); showKnow([c.who!], "#e0525c", [`${who}は感染者ではなかった`], "あなたが協力者だと、この人に知られた。"); break;
         case "exposed": Sound.se("arkcKnow"); showKnow([c.who!], "#e0525c", [`${who}は`, h("em", null, "協力者"), "（黒）"], "あなたを感染者と間違えて支援してきた。気づいたのは、あなただけ。"); break;
         case "misfire": Sound.se("arkcInfect"); showKnow([c.who!], "#e0525c", [h("em", null, "誤爆"), `：${who}は協力者だった`], "味方を感染させてしまった（個人点−4）。協力者は「支援」で名乗ってくれる。"); break;
-        case "passage": Sound.se("arkcPassage", { volume: 0.7 }); toast(`${who}が秘密通路から出てきた`, "bad", 2200); break;
+        case "passage": Sound.se("arkcPassage", { volume: 0.7 }); toast(c.enter ? `${who}が秘密通路に入っていった` : `${who}が秘密通路から出てきた`, "bad", 2200); break;
         case "shieldOn": Sound.se("arkcShield"); pop(hero().role === "knight" ? `${who}にワクチン` : "ワクチンを受けた", "#bfe0ff"); break;
         case "cheerOn": Sound.se("arkcCheer"); pop(`${who}の応援！`, "#d8ffcf"); break;
         case "lockStart": Sound.se("arkcLockStart"); break;
@@ -1084,10 +1087,10 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         case "ready": Sound.se("arkcReady"); break;
         case "radar": Sound.se("arkgRadar"); break;
         case "immune": Sound.se("arkgImmune"); toast("試作抗体が効いた。20秒、感染しない", "good", 2600); break;
-        case "drug": Sound.se("arkgDrug"); toast(hero().role === "killer" ? "薬が効いた。すぐに感染させられる" : "薬が効いた。すぐにロックできる", "good", 2600); break;
+        case "drug": Sound.se("arkgDrug"); toast(hero().role === "killer" ? "薬が効いた。感染の待ち時間が終わった" : "薬が効いた。ロックの待ち時間が終わった", "good", 2600); break;
         case "read": if (c.who) showRead(c.who); break;
         case "clean": Sound.se("arkgClean"); toast("消毒した。20秒、医務室では感染が起きない", "good", 3000); break;
-        case "rigged": Sound.se("arkgClean", { volume: 0.7 }); toast(who && hero().cleanedWith?.at !== c.at ? `${who}が消毒に細工した。ランプは緑でも効いていない` : "細工した。ランプは緑でも効いていない", "info", 3400); break;
+        case "rigged": Sound.se("arkgClean", { volume: 0.7 }); toast(c.who && c.who !== "hero" ? `${who}が消毒に細工した。ランプは緑でも効いていない` : "細工した。ランプは緑でも効いていない", "info", 3400); break;
         case "mist": Sound.se("arkgMist"); toast("温室に霧が広がった", "info", 2000); break;
         case "castSet": Sound.se("arkcReady"); toast(`10秒後、${c.room ? arkcRoomName(c.room) : ""}から悲鳴が聞こえる`, "info", 2800); break;
         case "used": Sound.se("error"); toast("先に使われてしまった", "bad", 1800); break;
@@ -1099,8 +1102,8 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       Sound.se("arkcKnow");
       const ids = [...new Set(met.map((m) => m.who))], role = arkcP(s, ids[0]).role, via = met.find((m) => m.by)?.by;
       showKnow(ids, ARKC_ROLE[role].color, [`${ids.map((x) => ui.name(x)).join("と")}は`, h("em", null, ARKC_ROLE[role].name), "（仲間）"],
-        role === "accomplice" ? (helped ? "支援を受けた。感染の待ち時間が20秒縮んだ。もう誤爆しない。" : `${via ? ui.name(via) : "もう1人の感染者"}が支援を受けて分かった。もう誤爆しない。`) : "支援が伝わり、相手の待ち時間が20秒縮んだ。「狙う」で合図もできる。");
-    } else if (helped) { Sound.se("arkcCheer"); toast(`${ui.name(helped)}の支援！ 感染の待ち時間が20秒縮んだ`, "good", 2600); }
+        role === "accomplice" ? (helped ? `支援を受けた。${cutText(cut)}。もう誤爆しない。` : `${via ? ui.name(via) : "もう1人の感染者"}が支援を受けて分かった。もう誤爆しない。`) : `支援が伝わり、相手の${cutText(cut)}。「狙う」で合図もできる。`);
+    } else if (helped) { Sound.se("arkcCheer"); toast(`${ui.name(helped)}の支援！ ${cutText(cut)}`, "good", 2600); }
   };
 
   // ---------------------------------------------------------------- 倒れた瞬間・休憩・決着
@@ -1377,7 +1380,7 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   if (s.phase === "break") showBreak();
 
   return {
-    title: () => (s.phase === "interval" ? `第${arkcGameNo(s)}ゲーム · ${PHASE.interval}` : `${gameName()}R${s.round}/${ARKC_RULES.rounds}${arkcGames(s) > 1 ? "" : ` · ${PHASE[s.phase]}`}`),
+    title: () => (s.phase === "interval" ? `第${arkcGameNo(s)}ゲーム · ${PHASE.interval}` : `${gameName()}ラウンド${s.round}/${ARKC_RULES.rounds}${arkcGames(s) > 1 ? "" : ` · ${PHASE[s.phase]}`}`),
     timeText: () => {
       const left = arkcPhaseLeft(s);
       return s.phase === "entry" ? "探索地点へ移動" : s.phase === "interval" ? "" : `${Math.floor(sec(left) / 60)}:${String(sec(left) % 60).padStart(2, "0")}`;

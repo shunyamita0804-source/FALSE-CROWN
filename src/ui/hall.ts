@@ -48,6 +48,8 @@ export interface HallHooks {
   /** 上の帯の題（例：第 2 期　相談） */
   title(): string;
   /** 残り時間の書き方（無ければ 2:59 の形）。クラウン・ゲートは「開始まで 2分59秒」 */
+  /** 会話の回数に上限がある会場：会話の間も帯に出す「会話 あと3回」（会場の上の帯は会話の間は隠れる） */
+  talkLeft?(): string;
   timeText?(left: number): string;
   /** 制限時間の無い会場の時間。残り時間の帯と秒読みを出さず、つぶやきも止めない */
   noClock?: boolean;

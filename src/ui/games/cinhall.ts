@@ -42,7 +42,7 @@ import { nearestFree } from '../../world/path';
 import { hallMingle } from '../../npc/hallmingle';
 import { newChatMemo } from '../../npc/chatter';
 import { releaseSeat, seatActor } from '../../world/seats';
-import { choose, clockPaused, closeLayer, fade, h, openLayer, toast, topLayer, typeText } from '../dom';
+import { choose, clockPaused, closeLayer, fade, fmtTime, h, openLayer, toast, topLayer, typeText } from '../dom';
 import { setScreenProvider } from '../worldscreen';
 import type { DeskHooks } from '../desk';
 import { closeTalkLayers, nearHero, type HallCommand, type HallHooks, type HallTalkApi } from '../hall';
@@ -2692,6 +2692,11 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       // 自分がくじを引いた後も「受付でくじを引く」のままだと、まだ引いていないように見える
       if (prep() && team('hero')) return t('cin.title.drawn');
       return eng.stage(slot.state).label;
+    },
+    // 残り時間が何までの時間かを添える（ゲートの「開始まで」と同じ形）
+    timeText: (left) => {
+      const x = fmtTime(left);
+      return !st().show && phase() === 'answer' ? t('cin.untilShow', { t: x }) : phase() === 'break' ? t('cin.untilNext', { t: x }) : x;
     },
     idleSkip: () => answerIdle() ? { key: `ans:${st().qi}`, what: t('cin.skip.reveal'), how: t('cin.skip.revealHow'), go: skipAnswer }
       : breakIdle() ? { key: `brk:${st().qi}`, what: t('cin.skip.next'), go: skipBreak } : null,
