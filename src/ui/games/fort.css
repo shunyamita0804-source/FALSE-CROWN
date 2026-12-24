@@ -10,7 +10,8 @@
 .match:has(.fort) > .match-head .spacer { flex: 0 0 100%; height: 0; }
 .match:has(.fort) > .match-head > .row, .match:has(.fort) > .match-head .match-gauge { display: none; }
 .match:has(.fort) > .match-head .match-timer:empty, .match:has(.fort) > .match-head :has(+ .match-gauge) { display: none; }
-.match:has(.fort) > .match-head .match-timer { font-size: 27px; min-width: 0; }
+.match:has(.fort) > .match-head .match-timer { font-size: 27px; min-width: 0; padding: 4px 16px; border-radius: 12px; background: rgba(8, 12, 28, .78); }
+.match:has(.fort) > .match-head .match-timer:empty { padding: 0; }
 
 .fort { position: relative; width: 100%; height: 100%; overflow: hidden; color: #f4ecd9; font-size: 24px; line-height: 1.25; --leo: #46cf94; --you: #f0c24e; --ros: #c27bf0; user-select: none; -webkit-user-select: none; }
 .fort small, .fort b, .fort i, .fort em, .fort u, .fort q { font-style: normal; text-decoration: none; }
