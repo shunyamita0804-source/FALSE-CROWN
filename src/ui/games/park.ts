@@ -18,8 +18,9 @@ import {
 import { tn } from '../../npc/speech';
 import { face, portraitUrl } from '../art';
 import { alertDialog, clockPaused, closeLayer, closeX, fmtTime, h, openLayer, type Child, type Layer } from '../dom';
+import { loadImages } from '../loading';
 import type { MatchUi } from '../matchui';
-import { PARK_MARK, parkIcon } from './parkart';
+import { PARK_MARK, parkBoard, parkIcon, parkPictures, parkPond, parkVisitor } from './parkart';
 import './park.css';
 
 const A = PARK_CONF.approved, P = PARK_CONF.provisional;
@@ -54,8 +55,10 @@ export function sayText(a: ParkSay): string {
 const nameTag = (id: ParkItemId) => { const n = itemShort(id); return `<em${n.length > 7 ? ' class="lo"' : ''}>${esc(n)}</em>`; };
 const signed = (n: number) => (n < 0 ? '−' : '+') + Math.abs(n);
 const people = (n: number | string) => t('park.people', { n });
+let warmed = false;
 /** 板を開く時の共通の台：画面の大きさに合わせた 844×390 */
 export function parkStage(cls = 'park-root'): { root: HTMLElement; st: HTMLElement } {
+  if (!warmed) { warmed = true; void loadImages(parkPictures()); }
   const st = h('div', { class: 'park-st' }), root = h('div', { class: cls }, st);
   const fit = () => {
     const cs = getComputedStyle(root), pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0;
@@ -96,21 +99,19 @@ const X = (v: number, u: number) => { const m = 64 * (1 - v) + 6 * v; return m +
 const at = (c: number, u = 0.5, v = 0.5): [number, number] => { const y = (parkRow(c) + v) / A.rows; return [X(y, (parkCol(c) + u) / A.cols), Y(y)]; };
 const wide = (c: number) => { const v = (parkRow(c) + 0.5) / A.rows; return (X(v, 1) - X(v, 0)) / A.cols; };
 const poly = (c: number) => { const i = 0.035; return ([[i, i], [1 - i, i], [1 - i, 1 - i], [i, 1 - i]] as const).map(([u, v]) => at(c, u, v).map((x) => x.toFixed(1)).join()).join(' '); };
-const tree = (x: number, y: number, s: number) => `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="1" rx="13" ry="4" fill="#0004"/><path d="M-2 0h4v-9h-4z" fill="#6d4a2d"/><circle cx="0" cy="-19" r="13" fill="#4f8a4b"/><path d="M0-32a13 13 0 0 1 0 26z" fill="#3c6f41"/></g>`;
 function piece(it: ParkItemId, c: number, cls = ''): string {
   const [x, y] = at(c, 0.5, 0.86), w = wide(c) * 0.8;
   return `<div class="pc ${cls}" data-it="${it}" style="left:${x - w / 2}px;top:${y - w * 0.94}px;width:${w}px;height:${w}px;z-index:${parkRow(c) + 1}">${parkIcon(it)}</div>`;
 }
+/** 盤の絵（1536×1024）は 528×352 の点。マスの線は X()・Y() と合わせて描いてある */
+const HALO = 'stroke="#f7fbe6" stroke-width="2.6" paint-order="stroke"';
 function ground(ponds: number[], mark: Record<number, string> = {}): string {
-  const p = (v: number, u: number) => `${X(v, u)},${Y(v)}`;
-  return `<svg class="gd" viewBox="0 0 528 346"><path d="M${X(0, 0) - 20} ${Y(0) - 12}H${X(0, 1) + 20}L${X(1, 1) + 4} ${Y(1) + 26}H${X(1, 0) - 4}z" fill="#6fa05a" stroke="#d8b25a" stroke-width="2.5" stroke-linejoin="round"/>
-  ${Array.from({ length: 9 }, (_, i) => tree(X(0, i / 8), Y(0) - 6, 0.62)).join('')}<polygon points="${p(0, 0)} ${p(0, 1)} ${p(1, 1)} ${p(1, 0)}" fill="#ecd9ae"/>
-  ${PARK_CELLS.map((c) => {
-    const pond = ponds.includes(c), [nx, ny] = at(c, 0.09, 0.93), [ex, ey] = at(c);
-    return `<polygon class="cel" data-c="${c}" points="${poly(c)}" fill="${pond ? '#ecd9ae' : mark[c] ?? ((parkRow(c) + parkCol(c)) % 2 ? '#a9cc82' : '#b7d690')}"/>${pond ? `<ellipse cx="${ex}" cy="${ey}" rx="${wide(c) * 0.42}" ry="${(Y((parkRow(c) + 1) / A.rows) - Y(parkRow(c) / A.rows)) * 0.4}" fill="#3f86c4" stroke="#fff3d9" stroke-width="3" pointer-events="none"/><path d="M${ex - 14} ${ey - 3}q5-4 10 0t10 0M${ex - 4} ${ey + 7}q5-4 10 0t10 0" stroke="#bfe2ff" stroke-width="1.6" fill="none" pointer-events="none"/>` : `<text class="num" x="${nx}" y="${ny}">${c}</text>`}`;
+  return `<img class="bd_" src="${parkBoard()}" alt="" draggable="false"><svg class="gd" viewBox="0 0 528 346">${PARK_CELLS.map((c) => {
+    const pond = ponds.includes(c), [nx, ny] = at(c, 0.09, 0.93), [ex, ey] = at(c), w = wide(c) * 0.9;
+    return `<polygon class="cel" data-c="${c}" points="${poly(c)}" ${pond || !mark[c] ? 'fill="#0000"' : `fill="${mark[c]}" fill-opacity=".72" stroke="#fff8d0" stroke-width="1.5"`}/>${pond ? `<image href="${parkPond()}" x="${ex - w / 2}" y="${ey - w * 0.293}" width="${w}" height="${w * 0.586}" pointer-events="none"/>` : `<text class="num" x="${nx}" y="${ny}" ${HALO}>${c}</text>`}`;
   }).join('')}
-  <g transform="translate(264 ${Y(1) + 27})"><path d="M-62 0v-17h11v17zM51 0v-17h11v17z" fill="#a32638"/><path d="M-66-15h132l-7-12h-118z" fill="#d8434e"/><text x="0" y="-17.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fff" pointer-events="none">${t('park.map.gate')}</text></g>
-  <text x="264" y="${Y(0) - 3}" text-anchor="middle" font-size="11" font-weight="700" fill="#2c4a22" stroke="#e9f3d2" stroke-width="3" paint-order="stroke" pointer-events="none">${t('park.map.back')}</text></svg>`;
+  <text x="264" y="${Y(1) + 15}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff" pointer-events="none">${t('park.map.gate')}</text>
+  <text x="${X(0, 9 / 16)}" y="${Y(0) - 9}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" stroke="#2a1a10" stroke-width="3" paint-order="stroke" pointer-events="none">${t('park.map.back')}</text></svg>`;
 }
 const myPieces = (park: Record<number, ParkItemId>, skip?: ParkItemId) => Object.entries(park).map(([c, it]) => (it === skip ? '' : piece(it, Number(c)))).join('');
 const popAt = (c: number, text: string, cls = '', v = 0.3) => { const [x, y] = at(c, 0.5, v), big = cls === 'big'; return `<div class="pop ${cls}" style="left:${Math.max(big ? 70 : 0, Math.min(big ? 458 : 528, x))}px;top:${Math.max(20, y)}px">${text}</div>`; };
@@ -157,7 +158,8 @@ function placeScreen(ui: MatchUi, get: () => ParkView): HTMLElement {
     const s = me.results[it.id];
     if (s) o.push({ kind: 'own', icon: PARK_MARK.sun, text: t(s.rain ? 'park.memo.ownDry' : 'park.memo.own', { c: s.c, n: s.b }), r: s.r, z: [s.c] });
     for (const x of me.hints) if ((x.k === 'item' && x.it === it.id) || (x.k === 'group' && x.g === it.g)) o.push({ kind: x.k, icon: PARK_MARK.hint, text: x.k === 'group' ? t('park.memo.group', { g: groupName(x.g!), z: zoneText(x.z!, true) }) : zoneText(x.z!, true), r: x.r, z: zoneCells(x.z!) });
-    for (const a of me.heard) if (a.g ? a.g === it.g : a.it === it.id) o.push({ kind: 'heard', f: a.by, text: sayText(a), r: a.r, z: a.kind === 'num' ? [a.c!] : zoneCells(a.z!) });
+    // 仲間の話は、同じ人から物を変えて何度も聞ける。同じ文は1つだけ
+    for (const a of me.heard) if ((a.g ? a.g === it.g : a.it === it.id) && !o.some((x) => x.f === a.by && x.text === sayText(a))) o.push({ kind: 'heard', f: a.by, text: sayText(a), r: a.r, z: a.kind === 'num' ? [a.c!] : zoneCells(a.z!) });
     for (const c of me.combos) if (c.pair[0] === it.id || c.pair[1] === it.id) o.push({ kind: 'combo', ...(c.src === 'hint' || c.src === 'own' ? { icon: c.src === 'own' ? PARK_MARK.sun : PARK_MARK.hint } : { f: c.src }), text: comboText(c.pair), r: c.r });
     return o;
   };
@@ -238,7 +240,16 @@ function openScreen(ui: MatchUi, get: () => ParkView): HTMLElement {
       list.insertAdjacentHTML('beforeend', `<div class="ln ${cls}"><i class="a">${icon}</i><span>${text}${note ? `<small>${note}</small>` : ''}</span>${n === null ? '' : `<b class="${n < 0 ? 'dn' : ''}">${signed(n)}</b>`}</div>`);
       if (n !== null) show(sum + n);
     };
-    const walkers = (n: number) => { if (fast) return; for (let i = 0; i < Math.min(12, Math.ceil(n / 5)); i++) { const [x, y] = at(put!.c, 0.12 + Math.random() * 0.76, 0.8 + Math.random() * 0.2); const d = add(pk, `<i class="dot" style="left:${250 + Math.random() * 28}px;top:326px;background:${['#d9434f', '#2a3763', '#efbd4f', '#8a63cf', '#fff', '#2f9ea0'][i % 6]}"></i>`); setTimeout(() => { d.style.left = `${x}px`; d.style.top = `${y}px`; }, 30 + i * 45); } };
+    // 客は入口からうしろ姿で歩いて入り、着いたら正面を向く
+    const walkers = (n: number) => {
+      if (fast) return;
+      for (let i = 0; i < Math.min(12, Math.ceil(n / 5)); i++) {
+        const [x, y] = at(put!.c, 0.14 + Math.random() * 0.72, 0.84 + Math.random() * 0.16), k = Math.floor(Math.random() * 6);
+        const d = add(pk, `<i class="vis go" style="left:${244 + Math.random() * 40}px;top:330px;animation-delay:-${Math.random() * 0.3}s"><img src="${parkVisitor(k, 'back')}" alt=""></i>`);
+        setTimeout(() => { d.style.left = `${x}px`; d.style.top = `${y}px`; }, 40 + i * 70);
+        setTimeout(() => { d.classList.remove('go'); d.style.zIndex = String(parkRow(put!.c) + 1); $<HTMLImageElement>(d, 'img').src = parkVisitor(k, 'front'); }, 1160 + i * 70);
+      }
+    };
     Sound.se('phase');
     await pause(500);
     if (put) {
@@ -326,6 +337,12 @@ function openScreen(ui: MatchUi, get: () => ParkView): HTMLElement {
 // ---------- オークション ----------
 const lotNote = (id: ParkItemId) => (PARK_ITEM[id].tool ? t('park.lot.tool') : t('park.lot.max', { n: PARK_ITEM[id].m }));
 const lotCard = (id: ParkItemId) => `<div class="lot"><i>${parkIcon(id)}</i><b>${esc(itemName(id))}</b><p>${t(`park.lotd.${id}`)}</p><span>${lotNote(id)}　${t('park.lot.from', { n: PARK_ITEM[id].p })}</span></div>`;
+/** 競りに回せる額の目安：残りのラウンドで、まだ置いていない物を高い順に置いた時の代金を引く */
+const restNote = (v: ParkView) => {
+  const k = A.rounds - v.pub.r + 1, me = v.seat!;
+  const n = PARK_ITEMS.filter((i) => !parkCellOf(me, i.id)).map((i) => parkPrice(me, i.id)).sort((a, b) => b - a).slice(0, k).reduce((a, b) => a + b, 0);
+  return t('park.auc.rest', { k, n, g: Math.max(0, me.gold - n) });
+};
 export function parkLots(v: ParkView): void {
   const r = nextAuction(v);
   if (!r) return;
@@ -339,13 +356,13 @@ function auctionScreen(ui: MatchUi, get: () => ParkView): { root: HTMLElement; u
   const later = (ms: number, f: () => void) => { clearTimeout(timer); timer = window.setTimeout(function go() { if (!alive()) return; if (!root.isConnected || clockPaused() || document.hidden) { timer = window.setTimeout(go, 300); return; } f(); }, ms); };
   const intro = () => {
     const v = get(), i = P.auctionAt.indexOf(r);
-    st.innerHTML = `<div class="ov" style="background:none;box-shadow:none"><div class="pbx auc"><h3>${t('park.auc.title', { n: i + 1 })}<small>${t('park.auc.grant', { n: P.grant[i], g: v.seat!.gold })}</small></h3><div class="lots">${v.pub.lots[r].map(lotCard).join('')}</div><p class="nt">${t('park.auc.how')}</p><button class="c g">${t('park.auc.start')}</button></div></div>`;
+    st.innerHTML = `<div class="ov" style="background:none;box-shadow:none"><div class="pbx auc"><h3>${t('park.auc.title', { n: i + 1 })}<small>${t('park.auc.grant', { n: P.grant[i], g: v.seat!.gold })}</small></h3><div class="lots">${v.pub.lots[r].map(lotCard).join('')}</div><p class="nt">${t('park.auc.how')}<br><b>${restNote(v)}</b>　${t('park.auc.left')}</p><button class="c g">${t('park.auc.start')}</button></div></div>`;
     Sound.se('gong');
     on($(st, '.pbx .c'), () => { started = true; update(); }, 'confirm');
   };
   const frame = () => {
     const v = get(), a = v.auction!, x = PARK_ITEM[a.lot], won = Object.fromEntries(v.pub.sold.filter((q) => q.r === r && q.who && q.lot !== a.lot).map((q) => [q.who!, q.lot]));
-    st.innerHTML = `<div class="px-ac"><div class="hd2">${t('park.auc.item', { n: a.k + 1, m: v.pub.lots[r].length })}<span>${t('park.auc.mine', { g: v.seat!.gold })}</span></div><div class="big">${parkIcon(a.lot)}</div><div class="ds"><h3>${esc(itemName(a.lot))}</h3><p>${t(`park.lotd.${a.lot}`)}</p><p class="mt">${x.tool ? t('park.lot.toolLong') : `${lotNote(a.lot)}・${t(x.ind ? 'park.in' : 'park.out')}・${groupName(x.g)}`}</p></div><div class="pr"><small class="px-who">${t('park.lot.from', { n: x.p })}</small><b class="px-pv">${x.p}<i>G</i></b><div class="px-bt"><i></i><i></i><i></i></div></div>
+    st.innerHTML = `<div class="px-ac"><div class="hd2">${t('park.auc.item', { n: a.k + 1, m: v.pub.lots[r].length })}<span>${t('park.auc.mine', { g: v.seat!.gold })}　<small>${restNote(v)}</small></span></div><div class="big">${parkIcon(a.lot)}</div><div class="ds"><h3>${esc(itemName(a.lot))}</h3><p>${t(`park.lotd.${a.lot}`)}</p><p class="mt">${x.tool ? t('park.lot.toolLong') : `${lotNote(a.lot)}・${t(x.ind ? 'park.in' : 'park.out')}・${groupName(x.g)}`}</p></div><div class="pr"><small class="px-who">${t('park.lot.from', { n: x.p })}</small><b class="px-pv">${x.p}<i>G</i></b><div class="px-bt"><i></i><i></i><i></i></div></div>
     <div class="fc" style="grid-template-columns:repeat(${v.players.length},1fr)">${v.players.map((p) => `<div class="bd" data-p="${p}">${faceHtml(p)}<span>${esc(nm(p))}</span>${won[p] ? `<em>${esc(itemShort(won[p]))}</em>` : ''}<u></u></div>`).join('')}</div><div class="ab"></div></div>`;
   };
   const bubble = (p: CharId, text: string) => { st.querySelector('.sy')?.remove(); const e = add($(st, `.bd[data-p="${p}"]`), `<div class="sy">${esc(text)}</div>`); setTimeout(() => e.remove(), 1700); };
