@@ -4,13 +4,14 @@
 // ③ ホールで話している途中に時間が来ても、全員が会議室に集まってから 3 チームの開示 ④ 分け合いは全画面、開いてから 35 秒 ⑤ 次の案内 ⑥ 正解の発表→休憩
 // npm run build の後に：sh scripts/with-preview.sh node scripts/check-cin-flow-1223.cjs [保存先]（IPHONE=1 で 932×430、NOTCH=1 で左右 59px・下 21px の余白）
 const { chromium } = require('playwright');
+const { newPhoneContext } = require('./iphone.cjs');
 const BANK = require('../src/data/cin_questions.json');
 setTimeout(() => { console.log('FAIL 時間切れ'); process.exit(1); }, 240_000);
 (async () => {
   const out = process.argv[2] || null;
   const big = !!process.env.IPHONE;
   const b = await chromium.launch();
-  const ctx = await b.newContext({ viewport: big ? { width: 932, height: 430 } : { width: 844, height: 390 }, deviceScaleFactor: Number(process.env.DPR || 1), hasTouch: true, isMobile: true });
+  const ctx = process.env.STORE ? await newPhoneContext(b) : await b.newContext({ viewport: big ? { width: 932, height: 430 } : { width: 844, height: 390 }, deviceScaleFactor: Number(process.env.DPR || 1), hasTouch: true, isMobile: true });
   const page = await ctx.newPage();
   const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
   const res = []; const check = (n, ok, d = '') => { res.push(!!ok); console.log(`${ok ? 'OK  ' : 'FAIL'} ${n} ${d}`); };

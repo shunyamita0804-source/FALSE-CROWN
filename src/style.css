@@ -4955,6 +4955,7 @@ html[data-ui-assets~="v11/cin/cn_team_a"] .cin-bond-tm { padding-left: 24px; } h
 /* 職業のカードは左の欄と同じ高さまで伸ばす（下に空きを残さない）。
    2026-12-08 本人：上の区画に 1 周目・2 周目を 3 列 × 2 段、下の区画に課金 4 つを横 1 列で金の枠に入れる（列数が違うのは特別枠の目印） */
 .rg-grids { flex: 1 1 auto; min-height: 0; display: grid; grid-template-rows: minmax(0, 2fr) minmax(0, 1.1fr); gap: 8px; }
+.rg-grids.no-special { grid-template-rows: minmax(0, 1fr); }
 .rg-grids .rg-grid { min-height: 0; grid-auto-rows: 1fr; }
 .rg-grid.rg-main { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .rg-grid.rg-special { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 5px; border: 1.5px solid rgba(216,178,90,0.8); border-radius: 10px;
