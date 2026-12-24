@@ -267,11 +267,24 @@ export function recordPrisonAftermath(s: GameState, out: CharId): Hap[] {
   return res;
 }
 
+/** 今日の「おかえり」が済んだ印（もう話した人・この出来事で迎えた人） */
+export const backGreeted = (s: GameState, npc: CharId): string => `backGreeted:${s.day}:${npc}`;
+/**
+ * 昨日の奈落マッチの後、昨夜のうちにもう話したか。決勝前夜は同じ棟で過ごすので、いつも会っている
+ * （「おかえり」と迎えて夕食も食べた人が、決勝の朝にもう一度「戻ってきたんだ。よかった」と言った。12-25 通し）
+ */
+export function metAfterAbyss(s: GameState, npc: CharId): boolean {
+  const at = s.flags[`heroTalk:${s.day - 1}:${npc}`];
+  return s.day >= FINAL_DAY || (typeof at === 'number' && at >= CLOCK.prison);
+}
 /**
  * 奈落マッチの後、もう顔を合わせたか。「戻ってこれた」「戻ってきたのか」は、別の棟で待っていた相手との最初の一言だけ
  * （同じ奈落マッチに出ていた 2 人や、朝にさんざん話した後にも出ていた。2026-12-24）
  */
 function metSinceMatch(s: GameState, h: Hap, npc: CharId): boolean {
+  if (h.day < s.day && metAfterAbyss(s, npc)) return true;
+  // 決勝前夜は、奈落棟から上がる場面（app/lateNights.ts）でもう迎えている
+  if (h.day === s.day && s.day === FINAL_DAY - 1) return true;
   const rk = h.day === s.day ? s.today.prisonRanking : s.history.find((x) => x.day === h.day)?.prisonRanking;
   if (rk?.includes('hero') && rk.includes(npc)) return true;
   const at = s.flags[`heroTalk:${s.day}:${npc}`];
@@ -411,7 +424,9 @@ export function reactionFor(s: GameState, npc: NpcId): Reaction | null {
   const m = mournOf(s);
   if (m?.npc === npc) add({ role: 'mourn', key: `mourn:${s.day}:${npc}`, gone: m.gone, prio: 8 });
   // 脱落者を振り返る（1〜3 日後。1 日に 1 回だけ、誰か 1 人）
-  if (!s.flags[`recall:${s.day}`]) {
+  // 今日脱落した人が出た夜は、前の日までの人を先に思い出さない（いなくなったばかりの人の話の前に、昨日の人の最初の日の言葉を引いた。12-25 通し）
+  const justLeft = s.phase === 'night' && Object.values(s.actors).some((a) => !a.alive && a.eliminatedDay === s.day);
+  if (!s.flags[`recall:${s.day}`] && !justLeft) {
     for (const a of Object.values(s.actors)) {
       if (a.alive || a.id === 'hero' || a.eliminatedDay === undefined) continue;
       const ago = s.day - a.eliminatedDay;
@@ -436,7 +451,7 @@ export function wantsApproach(s: GameState, npc: NpcId): boolean {
   // 一緒に残れたお礼（同じ側だっただけの人は、話しかけた時に言う）は、その日まだ誰も来ていない時に 1 人だけ
   const mate = r?.role === 'mates' && r.hap?.how !== 'mate' && !(A.auto?.day === s.day && A.auto.n > 0);
   if ((!r || !(STRONG.includes(r.role) || mate)) && !cinWantsApproach(s, npc) && !rippleWantsApproach(s, npc)) return false;
-  if (distanced(s, npc)) return false;
+  if (distanced(s, npc) || aloneToday(s) === npc) return false;
   const au = A.auto;
   if (au && au.day === s.day && (au.n >= AFTER.autoPerDay || s.simTime - au.last < AFTER.autoGap)) return false;
   return true;
@@ -556,6 +571,8 @@ export function applyReaction(s: GameState, r: Reaction, choice: string | null):
   if (r.hap && choice) A.picks[`${r.hap.id}:hero`] = choice;
   const say = (key: string, e = 'normal', v: Record<string, string | number> = {}): Line => ({ s: n, t: aLine(key, n, v), e });
   const paid = r.hap?.paid ?? 0;
+  // 競技の後に「今日は、一人でいたい」と言った人は、その夜も一人で過ごす（18:20 に言って、20:12 に取引を持ちかけ、22:08 に遊びの卓へ着いた。12-25 通し）
+  if (r.role === 'mourn' && (s.phase === 'house' || s.phase === 'watch')) noteAloneNight(s, n);
   switch (r.role) {
     case 'theyBroke': {
       // ゲートの一言（gate.remark）と重ならないように、済んだ印をつける
@@ -694,7 +711,7 @@ export function applyReaction(s: GameState, r: Reaction, choice: string | null):
       doneMateRemark(s, n);
       return { lines: [] };
     }
-    case 'heroBack': lifeFriend(s, n, 1, `after:${k}`); return { lines: [] };
+    case 'heroBack': s.flags[backGreeted(s, n)] = true; lifeFriend(s, n, 1, `after:${k}`); return { lines: [] };
     default: return { lines: [] };
   }
 }

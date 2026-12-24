@@ -8,6 +8,7 @@
  * 競技の勝ち負けや NPC の作戦には効かない。台詞は data/night_events.json（声なし）、流れは app/nightEvents.ts。
  */
 import { noteOutcome } from './afterEvents';
+import { aloneToday } from './aftermath';
 import data from '../data/night_events.json';
 import { HIDDEN, NPC_IDS, twinOf, type CharId, type NpcId } from '../data/characters';
 import { SPEECH_STYLE, YOU } from '../npc/speech';
@@ -88,7 +89,9 @@ export function nightPlan(s: GameState, kind: NightKind, opts: { ignoreDone?: bo
   if (!opts.ignoreDone && (s.flags[`night:${kind}`] || s.flags[`nightNo:${kind}:${s.day}`] || bigTaken(s))) return null;
   const wing = heroWing(s);
   if (kind === 'petition' && wing !== 'prison') return null;
-  const here = wingNpcs(s);
+  // 「今日は一人でいたい」と言った人は、遊びの卓や深夜ラジオの輪に入れない
+  const lone = aloneToday(s);
+  const here = wingNpcs(s).filter((n) => n !== lone);
   if (here.length < NIGHT[kind].minNpcs) return null;
   let x: NpcId | undefined;
   if (kind === 'radio') {

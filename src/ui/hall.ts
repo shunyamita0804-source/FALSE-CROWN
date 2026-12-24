@@ -368,7 +368,8 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       clear(note);
       if (urge) note.append(h('div', { class: 'hall-urge' }, urge));
       if (isReady) { const n = hooks.waitingFor?.() ?? 0; note.append(h('div', { class: 'hall-wait' }, hooks.waitingText ? hooks.waitingText(n) : n > 0 ? t('hall.waiting', { n }) : t('hall.allSet'))); }
-      for (const l of hooks.notes(waiting)) if (!shown.has(l)) { shown.add(l); toastQueue.push(l); }
+      // 出したままの案内と同じ文は、下にもう1つ出さない（トラップ・ボックスの始まる前に、同じ文が2段に並んだ。12-25 通し）
+      for (const l of hooks.notes(waiting)) if (!shown.has(l)) { shown.add(l); if (l !== urge) toastQueue.push(l); }
       const now = performance.now();
       if (now >= toastUntil) {
         const next = toastQueue.shift();

@@ -66,7 +66,8 @@ export async function playRipple(npc: NpcId): Promise<boolean> {
       break;
     }
     case 'switch':
-      await G.ui.playStory(say(due.drift ? L.drift : L.switch));
+      // 日が替わってから言う時は「昨日」の話になる
+      await G.ui.playStory(say(due.drift ? L.drift : L.switch).map((x) => (due.d < s.day ? { ...x, text: x.text.replace(/今日/g, '昨日') } : x)));
       break;
   }
   G.save();

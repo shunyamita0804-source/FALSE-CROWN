@@ -178,7 +178,8 @@ function rankReaction(s: GameState, id: NpcId, rows: ReturnType<typeof rankingFo
   const hero = rows.find((r) => r.id === 'hero');
   const fond = rel(s, id, 'hero').like >= 15;
   const k = rankEdge(n);
-  if (hero && fond && (hero.rank <= k || hero.rank > n - k) && hashString(`${s.seed}:${s.day}:rh:${id}`) % 2 === 0) return { fam: hero.rank <= k ? 'tv.heroTop' : 'tv.heroLow', x: s.hero.name };
+  // 残り2人では、主人公の順位に「狙われる」などと言う相手が自分しかいないので、自分の順位だけに反応する
+  if (hero && fond && aliveIds(s).length > 2 && (hero.rank <= k || hero.rank > n - k) && hashString(`${s.seed}:${s.day}:rh:${id}`) % 2 === 0) return { fam: hero.rank <= k ? 'tv.heroTop' : 'tv.heroLow', x: s.hero.name };
   if (!me) return { fam: 'tv.cm' };
   return { fam: me.rank === 1 ? 'tv.rankFirst' : me.rank <= k ? 'tv.rankTop' : me.rank > n - k ? 'tv.rankLow' : 'tv.rankMid' };
 }
