@@ -82,6 +82,7 @@ import { parkHall } from './games/parkhall';
 import { renderPark } from './games/park';
 import { pkHall, renderPk } from './games/pk';
 import { fortHall, renderFort } from './games/fort';
+import { releaseFortArt } from './games/fortscene';
 import { finHall, renderFin } from './games/fin';
 import { renderCbank } from './games/cbank';
 import { cqHall } from './games/cqhall';
@@ -271,6 +272,7 @@ export function playMatch(slot: MatchSlot): Promise<void> {
       closed = true;
       clearInterval(iv);
       closeLayer(layer);
+      if (slot.id === 'fort') releaseFortArt();
       resolve();
     };
 
