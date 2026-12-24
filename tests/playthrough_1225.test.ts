@@ -26,7 +26,11 @@ import { nightPlan } from '../src/core/nightEvents';
 import { answerQuestion, CHAT_QUESTIONS, nextQuestion } from '../src/core/chatq';
 import { wallPlan } from '../src/core/lsWall';
 import LIFE_JSON from '../src/data/life_scenes.json';
-import { missOf } from '../src/core/lifeLate';
+import { leaveFarewell, missOf } from '../src/core/lifeLate';
+import { noteAfter, sameDayWords, takeAfter } from '../src/core/afterline';
+import AFTER_LINES from '../src/data/after_lines.json';
+import { joinAlliance } from '../src/core/bonds';
+import { eliminate } from '../src/core/tournament';
 import { WING_SCENES } from '../src/core/wing';
 import { wingLines } from '../src/core/wingEvents';
 import { pickTopic } from '../src/core/approachChat';
@@ -38,6 +42,8 @@ import { sleptLiving } from '../src/core/lastNight';
 import { chooseProposal } from '../src/npc/brain';
 import { Rng } from '../src/core/rng';
 import { addInfo, adjustRel, infoLive, learn, newGame } from '../src/core/state';
+import { accuse } from '../src/npc/negotiation';
+import { mergeGreeter, mergeSaidKey } from '../src/core/lifeScenes';
 import { morningFits } from '../src/core/approachChat';
 import { rumorsFor, tradeBack } from '../src/core/topics';
 import AFTER_JSON from '../src/data/life_after.json';
@@ -784,6 +790,15 @@ describe('同じ夜の話・場所の食い違い（DAY4 の通し）', () => {
     expect(src).toMatch(/if \(this\.playing \|\| this\.reading \|\|/);
     expect(src).toMatch(/private leaveClose\(\): void \{\n    this\.reading = false;/);
   });
+  it('試合の後、元チームの2人のやり取りは1組ずつ（何組もの吹き出しが同時に出て重ならない）', () => {
+    const src = readFileSync('src/app/lifeScenes.ts', 'utf8');
+    expect(src).toMatch(/if \(cinChatEnd > s\.simTime[^\n]*return;\n  const c = dueCinChat/);
+    expect(src).toMatch(/cinChatEnd = s\.simTime \+ 7600/);
+  });
+  it('約束の乗り換えが見えるのは、会場に着いてから', () => {
+    const src = readFileSync('src/app/game.ts', 'utf8');
+    expect(src).toMatch(/await runGather\(g\);\n\s*if \(!prison\) switchPledges\(s\);/);
+  });
   it('もう奈落棟にいる人は「次で奈落棟かも」と言わない', () => {
     const s = newGame({ gender: 'm', name: '試験 太郎', seed: 4 });
     s.day = 7;
@@ -835,6 +850,69 @@ describe('同じ夜の話・場所の食い違い（DAY4 の通し）', () => {
   });
 });
 
+describe('同じ話・同じ一言・同じ約束のくり返し', () => {
+  it('もう知っている話を告げても、同じ文の「新しい情報」が主人公に届かない', () => {
+    const s = newGame({ gender: 'f', name: '試験', seed: 5 });
+    const info = addInfo(s, { kind: 'betrayal', text: '試しの話', truth: true, about: ['npc_24_watt'], source: 'world', value: 1, tags: [] });
+    learn(s, 'hero', info.id, 'self', 1);
+    const count = () => (s.notices ?? []).length;
+    const n0 = count(), i0 = Object.keys(s.infos).length;
+    accuse(s, 'hero', 'npc_05_shiraishi', 'npc_24_watt', info.text, false, true);
+    expect(count()).toBe(n0);
+    expect(Object.keys(s.infos).length).toBe(i0);
+    expect(s.actors.npc_05_shiraishi.knows[info.id]?.from).toBe('hero');
+    // 主人公が自分で言い出した話も、本人には届かない（相手には伝わる）
+    accuse(s, 'hero', 'npc_05_shiraishi', 'npc_24_watt', '作り話', true, true);
+    expect(count()).toBe(n0);
+    expect(Object.keys(s.infos).length).toBe(i0 + 1);
+  });
+  it('合流の時間に声をかける人は、前に言った一言をくり返さない', () => {
+    const s = newGame({ gender: 'f', name: '試験', seed: 5 });
+    const [a, b] = livingNpcs(s);
+    s.actors[a].house = 'prison'; s.actors[b].house = 'prison';
+    const f = (n: string) => (n === a ? 60 : n === b ? 40 : 0);
+    const g = mergeGreeter(s, f, () => false)!;
+    expect(g.npc).toBe(a);
+    s.flags[mergeSaidKey(g.npc, g.text)] = true;
+    const g2 = mergeGreeter(s, f, () => false)!;
+    expect(g2.npc).toBe(b);
+    s.flags[mergeSaidKey(g2.npc, g2.text)] = true;
+    expect(mergeGreeter(s, f, () => false)).toBeNull();
+  });
+  it('もう明日の約束がある相手とは、奈落棟で同じ約束をもう一度交わさない', () => {
+    const src = readFileSync('src/app/aftermath.ts', 'utf8');
+    const body = src.slice(src.indexOf('async function pactScene'), src.indexOf('function pactMade'));
+    expect(body.match(/pledged\(s, (withNpc|n), 'hero'\)/g)?.length).toBe(2);
+  });
+});
+
+describe('画面の端・下の窓に隠れる', () => {
+  // 奈落棟の門の前など部屋の下の端で話すと、カメラが端で止まって2人とも会話の窓の後ろに隠れていた
+  it('部屋の下の端で話す時も、会話の間だけカメラを上げて人を窓の上に出す', () => {
+    const src = readFileSync('src/scenes/FieldScene.ts', 'utf8');
+    expect(src).toMatch(/this\.liftBounds\(talking && /);
+    expect(src).toMatch(/cam\.setBounds\(b\.x, b\.y, b\.width, b\.height \+ this\.talkLift\)/);
+  });
+  it('結果の表で、単位のある数（10ステージなど）は1行で入る幅があり、左の残高とくっつかない', () => {
+    const css = readFileSync('src/style.css', 'utf8');
+    const m = css.match(/\.rank-list\.with-unit \.rank[^{]*\{ grid-template-columns: ([^;]+);/);
+    const last = Number(m?.[1].trim().split(/\s+/).at(-1)?.replace('px', ''));
+    expect(last).toBeGreaterThanOrEqual(120);
+  });
+  it('寝室の一言は、左に重なる自分のゲージの板をよけて出る', () => {
+    const src = readFileSync('src/ui/games/lsbed.ts', 'utf8');
+    expect(Number(src.match(/const BUBBLE_LEFT = (\d+)/)?.[1])).toBeGreaterThanOrEqual(80);
+    expect(src).toContain('Math.max(BUBBLE_LEFT');
+  });
+  it('会話の上の帯に、同じ約束の札を2つ並べない', () => {
+    expect(readFileSync('src/ui/talk.ts', 'utf8')).toContain('new Set(deals.map((d) => dealLabel(d.kind)))');
+  });
+  it('会話の窓が開いている間と、スクリーンが横に外れている所では、カメラを上へ寄せない', () => {
+    const src = readFileSync('src/scenes/FieldScene.ts', 'utf8');
+    expect(src).toMatch(/if \(sb && !talking && inView && /);
+  });
+});
+
 // 顔ぶれを抽選する（全体の一覧が書き換わる）ので、このファイルのいちばん最後に置く
 describe('奈落マッチの読み', () => {
   it('「今夜は○○が一番危ない」と言いに来るのは、1日に1人だけ', () => {
@@ -853,5 +931,91 @@ describe('奈落マッチの読み', () => {
     }
     expect(two).toBe(0);
     expect(one).toBeGreaterThan(0);
+  });
+});
+
+describe('決勝前夜までの通し（6回目）', () => {
+  // 気持ちを伝えた14分後に「先日の件なら、忘れてはおらんよ」、組む約束の20分後に「この前の話、本気だからな」と言っていた
+  it('出来事の一言は、その日のうちなら「この前」「先日」と言わない', () => {
+    const s = newGame({ castMode: 'classic' } as never);
+    s.day = 5;
+    const n = Object.keys(s.actors).find((x) => x !== 'hero') as NpcId;
+    noteAfter(s, n, { id: 'x', tone: 'light', lines: [['この前の話、本気だからな。']] });
+    expect(takeAfter(s, n)?.sameDay).toBe(0);
+    noteAfter(s, n, { id: 'y', tone: 'light', lines: [['この前の話、本気だからな。']] });
+    s.day += 1;
+    expect(takeAfter(s, n)?.sameDay).toBeUndefined();
+    const all = Object.values(AFTER_LINES as unknown as Record<string, unknown>).flatMap((o) => (o && typeof o === 'object' && !Array.isArray(o) ? Object.values(o) : []))
+      .map((v) => (Array.isArray(v) ? String(v[0]) : '')).filter((x) => /この前|先日/.test(x));
+    expect(all.length).toBeGreaterThan(40);
+    for (const x of all) for (const m of [10, 400]) expect(sameDayWords(x, m)).not.toMatch(/この前|先日/);
+    expect(sameDayWords('先日の件なら、忘れてはおらんよ。', 14)).toBe('先ほどの件なら、忘れてはおらんよ。');
+  });
+  // 決勝前夜にもらった手紙に、先に脱落した2人の「同盟を組んでいる」が書いてあった
+  it('置き土産の手紙に、もう館にいない人の同盟を書かない', () => {
+    const make = (gone: boolean) => {
+      const s = newGame({ castMode: 'classic' } as never);
+      const [out, a, b] = Object.keys(s.actors).filter((x) => x !== 'hero') as NpcId[];
+      (s.friend ??= {})[out] = 80;
+      const al = joinAlliance(s, a, b);
+      s.actors[out].knows[al.infoId!] = { conf: 1, from: 'self', day: 1 } as never;
+      if (gone) eliminate(s, a);
+      eliminate(s, out);
+      return leaveFarewell(s, out);
+    };
+    expect(make(false)?.allianceInfo).toBeTruthy();
+    expect(make(true)?.allianceInfo).toBeNull();
+  });
+  // 奈落棟には自分の部屋も扉も無いのに「部屋に戻ると、扉の下に手紙が挟まっていた」
+  it('奈落棟で受け取る手紙は、寝台の枕元に置いてある', () => {
+    const ja = JSON.parse(readFileSync('src/locales/ja/ui.json', 'utf8')) as Record<string, string>;
+    expect(ja['late.letterFoundPrison']).not.toMatch(/部屋|扉/);
+    expect(readFileSync('src/app/lifeLate.ts', 'utf8')).toMatch(/house === 'prison' \? 'late\.letterFoundPrison'/);
+  });
+  // 共用部屋へ出た時の案内が、戻った寝室の一言の上に重なって読めなかった（844×390）
+  it('サバイバルの寝室へ戻った時・一言を読む時は、出ている案内を片づける', () => {
+    const src = readFileSync('src/ui/games/lsbed.ts', 'utf8');
+    expect(src.match(/async function back\(\) \{[\s\S]*?\n  \}/)?.[0]).toContain('clearToasts()');
+    expect(src.match(/async function night\(\) \{[\s\S]*?\n  \}/)?.[0]).toContain('clearToasts()');
+  });
+  // 決勝の題の出そろう前に進むと、相手の一言が消えないまま、駒を選ぶ窓の題と札にかぶさっていた
+  it('決勝：消えない一言は、もう次の場面へ進んでいたら出さない', () => {
+    const src = readFileSync('src/ui/games/fin.ts', 'utf8');
+    const stay = [...src.matchAll(/\n( *this\.say\([^\n]*, true\);[^\n]*)/g)].filter((m) => !m[1].includes('key, true'));
+    expect(stay.length).toBeGreaterThanOrEqual(4);
+    for (const m of stay) expect(src.slice(Math.max(0, m.index - 80), m.index), m[1]).toMatch(/if \(q\.dead\) return;$/);
+    for (const g of src.matchAll(/this\.next\(\); \}, \{ cls: 'fn-go'([^}]*)\}/g)) expect(g[1]).toContain('pointer-events:none');
+  });
+  // 着いた初日の昼に「エミリー、昨日だいぶへこんでたろ」と言っていた
+  it('最下位だった人を心配する話は、その日の競技の後なら「昨日」と言わない', () => {
+    const s = newGame({ castMode: 'classic' } as never);
+    const [npc, target] = Object.keys(s.actors).filter((x) => x !== 'hero') as NpcId[];
+    const src = '{target}、昨日だいぶへこんでたろ。';
+    s.today.mainRanking = Object.keys(s.actors) as CharId[];
+    expect(fillTalk(s, src, { id: 'calc_low', npc, target })).toContain('さっきだいぶ');
+    s.today.mainRanking = [];
+    expect(fillTalk(s, src, { id: 'calc_low', npc, target })).toContain('昨日だいぶ');
+  });
+});
+
+describe('窓の決まりごとが、開く時に落ちない', () => {
+  it('openLayer は Layer の項目を全部写す（onExpire を写し忘れ、段が替わっても「返す」の窓が残っていた）', () => {
+    const src = readFileSync('src/ui/dom.ts', 'utf8');
+    const body = /export interface Layer \{([\s\S]*?)\n\}/.exec(src)![1];
+    const fields = [...body.matchAll(/^ {2}(\w+)\??:/gm)].map((m) => m[1]).filter((f) => f !== 'el');
+    expect(fields).toContain('onExpire');
+    const made = /const layer: Layer = \{([^\n]*)\};/.exec(src)![1];
+    for (const f of fields) expect(made, f).toContain(`${f}: opts.${f}`);
+  });
+});
+
+describe('インサイト：段が替わって閉じた会話の続きで、次の窓を開かない', () => {
+  it('台詞を読むのを待った後の選ぶ窓は、会話が閉じていたら出さない（「返す」が閉じた直後に「組む」が開いた）', () => {
+    const src = readFileSync('src/ui/games/cinhall.ts', 'utf8');
+    // 押すのを待った直後に選ぶ窓を開く所は、必ず間に gone を見る
+    expect(src).not.toMatch(/await beat\(api\);\n\s*(const|let) \w+ = await choose/);
+    expect(src).toMatch(/const offerDeal = async \([^\n]*\n\s*if \(gone\(api\)\) return;/);
+    expect(src).toMatch(/if \(gone\(api\) \|\| !wantsDeal\(npc\)\) return;\n\s*const kind = pitchesNow/);
+    expect(readFileSync('src/ui/talk.ts', 'utf8')).toMatch(/const hallApi = \{[^\n]*closed: \(\) => closed/);
   });
 });

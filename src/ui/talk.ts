@@ -21,7 +21,7 @@ import { chanSlot, fixCalls, heroHonor } from '../npc/lineCtx';
 import { medalIssued, promiseRescue, promised } from '../core/rescue';
 import { G, eatMeal } from '../app/game';
 import { acceptsMeal, canHaveMeal, mealState } from '../app/meal';
-import { afterDue, takeAfter } from '../core/afterline';
+import { afterDue, sameDayWords, takeAfter } from '../core/afterline';
 import { canGift, itemName, lifeOf, mishapPending, sorryMishap } from '../core/life';
 import { itemIcon } from './fridge';
 import { fillLine, giftLabel, giftMenu } from '../app/life';
@@ -479,7 +479,8 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       clear(info);
       const deals = activeDeals(s, 'hero', npc);
       const left = hall?.hooks.talkLeft?.();
-      info.append(h('span', { class: 'tag where' }, whereLabel()), ...(left ? [h('span', { class: 'tag fact talk-left' }, left)] : []), friendMeter(s, npc, true), h('span', null, t('talk.myPieces')), pieces(hero.pieces), ...deals.map((d) => h('span', { class: 'tag fact' }, dealLabel(d.kind))));
+      // 同じ種類の約束がいくつあっても、札は1つ（「協力の約束」が2つ並んでいた。12-25 通し）
+      info.append(h('span', { class: 'tag where' }, whereLabel()), ...(left ? [h('span', { class: 'tag fact talk-left' }, left)] : []), friendMeter(s, npc, true), h('span', null, t('talk.myPieces')), pieces(hero.pieces), ...[...new Set(deals.map((d) => dealLabel(d.kind)))].map((x) => h('span', { class: 'tag fact' }, x)));
     };
     const close = () => {
       stopVoice();
@@ -1522,10 +1523,11 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       iv = window.setInterval(() => { if (closed) done(); }, 250);
     });
     // 続きの文が残っていれば、それを出し切ってから押すのを待つ
-    const hallApi = { say: (str: string, expr = 'normal') => { refreshInfo(); void raw(str, expr); }, close: () => close(), next: async () => { await pumpBeats(); await tapNext(); } };
+    const hallApi = { say: (str: string, expr = 'normal') => { refreshInfo(); void raw(str, expr); }, close: () => close(), next: async () => { await pumpBeats(); await tapNext(); }, closed: () => closed };
     /** 出来事の後の最初の一言。台詞の録音は無いので、気持ちの声（一言集）だけ鳴らす。字幕は変えない */
-    const sayAfter = (af: { text: string; expr: string }) => {
-      void raw(own(fillLine(af.text)), af.expr);
+    const sayAfter = (af: { text: string; expr: string; sameDay?: number }) => {
+      const words = fillLine(af.text);
+      void raw(own(af.sameDay !== undefined && getLang() === 'ja' ? sameDayWords(words, af.sameDay) : words), af.expr);
       if (getLang() === 'ja' && !playLineVoice(npc, af.text, undefined, FORCE)) openVoice(af.text, af.expr, talkedToday);
     };
     G.heroBusy = true;

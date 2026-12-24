@@ -252,6 +252,12 @@ describe('特殊条件（友情の版）', () => {
       s.actors[other].pos.room = s.actors.hero.pos.room;
       expect(currentTalk(s, p.npc)).not.toBe(p);
       s.actors[other].pos.room = 'elsewhere';
+      // 冗談でかわした時の「おやすみ」は、22 時より前には言わない
+      const late = structuredClone(s), early = structuredClone(s);
+      early.phaseLeft = 1e9;
+      expect(applyTalk(early, structuredClone(p), 'joke').lines.map((l) => l.t).join('')).not.toMatch(/おやすみ|寝るぞ/);
+      late.phaseLeft = 1000;
+      expect(applyTalk(late, structuredClone(p), 'joke').lines.length).toBeGreaterThan(0);
       const known = Object.keys(s.actors.hero.knows).length;
       const r = applyTalk(s, p, 'honest');
       expect(r.lines.length).toBeGreaterThanOrEqual(2);

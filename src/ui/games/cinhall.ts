@@ -134,6 +134,8 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   /** 相談の画面のチャットに一言を差し込む（いまの問題の、いまの記録の位置に） */
   /** 会って話す場面：今の台詞を読んで、押したら次へ（2026-12-16 本人「タップしてセリフが次に行くように」） */
   const beat = (api: HallTalkApi) => (api.next ? api.next() : wait(900));
+  /** 読むのを待つ間に会話が閉じていた（段が替わった）。続きの選ぶ窓は開かない（次のお題の間、画面を塞ぐ。2026-12-25 通し） */
+  const gone = (api: HallTalkApi) => !!api.closed?.();
   const chatSay = (who: CharId, text: string, lane?: number) => {
     const v = eng.view(slot.state, 'hero') as CinView;
     // 頭の上の吹き出しの「」を外す（両端がそろっている時だけ。「「かさ」って線も……」の頭の「だけを外して崩していた）
@@ -432,6 +434,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   };
   /** 組む：別チームの人と約束（見返りは競技の後） */
   const offerDeal = async (npc: NpcId, api: HallTalkApi, fromNpc: boolean) => {
+    if (gone(api)) return;
     if (!team('hero') || !team(npc)) { api.say(tn('cin.deal.afterDraw', npc)); return; }
     if (team('hero') === team(npc)) { api.say(tn('cin.deal.sameTeam', npc)); return; }
     const pay = await choose<string | null>(t('cin.deal.title', { name: nm(npc) }), h('div', null, h('div', null, t('cin.deal.what')), h('div', { class: 'dim small' }, t('cin.deal.note'))), [
@@ -596,7 +599,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     // 休憩の小さな出来事（2026-12-18 本人）：呼び出しのやり取りの話 → 人となりの話
     if (restPending(npc)) {
       await restEvent(npc, api);
-      if (!wantsDeal(npc)) return;
+      if (gone(api) || !wantsDeal(npc)) return;
       await beat(api);
     } else if (!inQuestion() && thanksDue.has(npc)) {
       // 休憩：さっき助けてもらった（嘘をつかれた）人から、ひとこと
@@ -615,7 +618,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       return;
     }
     if (inQuestion() && knockWith === npc) { api.say(tn(knockFrom === 'hero' ? 'cin.knock.come' : 'cin.knock.call', npc)); await oweAsk(npc, api); return; }
-    if (!wantsDeal(npc)) return;
+    if (gone(api) || !wantsDeal(npc)) return;
     const kind = pitchesNow().get(npc) ?? 'deal';
     pitched.add(`${st().qi}:${npc}`);
     api.say(tn(`cin.pitch.${kind}`, npc));
@@ -1357,7 +1360,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
    * 相手が見せるのは本物とは限らない（道徳心・欲・主人公への信頼しだい。嘘は正解に当てはまらない言葉）
    */
   const faceTrade = async (npc: NpcId, api: HallTalkApi) => {
-    if (phase() !== 'answer' || !team(npc) || !team('hero') || team(npc) === team('hero')) return;
+    if (gone(api) || phase() !== 'answer' || !team(npc) || !team('hero') || team(npc) === team('hero')) return;
     const nv = eng.view(slot.state, npc) as CinView;
     const real = nv.clueMode ? nv.hints[nv.stage - 1] ?? null : nv.bought;
     if (!real || !eng.validate(slot.state, npc, { t: 'xhint', to: 'hero', text: real, face: true })) return;
@@ -1409,6 +1412,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       Sound.se('latch');
       api.say(tn('cin.pm.face.step', npc, { name: nm(m) }));
       await beat(api);
+      if (gone(api)) return false;
       const pick = await choose<'casual' | 'keep' | 'split'>(t('cin.pm.face.risk.title', { name: nm(m) }), h('div', { class: 'small dim' }, t('cin.pm.face.risk.note')), [
         { label: t('cin.pm.face.casual'), value: 'casual', kind: 'primary', hint: t('cin.pm.face.casualHint') },
         { label: t('cin.pm.face.keep'), value: 'keep', hint: t('cin.pm.face.keepHint') },
@@ -1430,6 +1434,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if ((ps?.risk ?? 50) < 45) {
       api.say(tn('cin.pm.face.nervous', npc));
       await beat(api);
+      if (gone(api)) return false;
       const pick = await choose<'calm' | 'release'>(t('cin.pm.face.nervous.title', { name: nm(npc) }), h('div', { class: 'small dim' }, t('cin.pm.face.risk.note')), [
         { label: t('cin.pm.face.calm'), value: 'calm', kind: 'primary' },
         { label: t('cin.pm.face.release'), value: 'release', hint: t('cin.pm.face.releaseHint') },

@@ -40,7 +40,7 @@ export async function farewellScene(out: CharId): Promise<void> {
   if (!f) return;
   const name = shortName(s, f.npc);
   const lines: StoryLine[] = [
-    { speaker: 'narrator', text: t('late.letterFound', { name }) },
+    { speaker: 'narrator', text: t(s.actors.hero.house === 'prison' ? 'late.letterFoundPrison' : 'late.letterFound', { name }) },
     { speaker: 'narrator', text: fillLine(f.text) },
   ];
   if (f.item) lines.push({ speaker: 'narrator', text: t('late.letterItem', { name, item: itemName(f.item) }) });
