@@ -22,6 +22,9 @@ import { wordWeight } from './talkcore';
 import type { GameState } from '../core/types';
 
 export const SETS = 3;
+/** 2 人の時は、先手の回数が同じになるように偶数にする（2026-12-24 本人。3 セットだと先の席が約 7 割勝っていた） */
+export const SETS_DUEL = 4;
+export const setsFor = (players: number): number => (players === 2 ? SETS_DUEL : SETS);
 export const TURNS = 9;
 export const GOAL = 21;
 export const HIT = 4;
@@ -63,6 +66,7 @@ export interface P05Log { set: number; turn: number; who: CharId; card: number; 
 
 export interface P05State extends TjHolder {
   players: CharId[];
+  /** 全部のセットの数（無い時は、前の版で始めた試合なので 3） */ sets?: number;
   /** 休憩の話 */ words?: P05Word[];
   /** この休憩で、自分から話を出し終えた NPC */ acted?: Record<string, boolean>;
   nextId?: number;
@@ -323,17 +327,19 @@ export const P05: MatchEngine<P05State, P05Move, P05View> = {
     '各自、1〜9 のカードを 1 枚ずつ持ちます。場の合計は 0 から始まります。',
     '手番に 1 枚を出し、合計に足します。出したカードは全員に見えます。パスはできません。',
     `合計がちょうど ${GOAL} になると +${HIT} 点。${GOAL} を超えると ${BUST} 点。どちらの場合も、合計は 0 に戻ります。`,
-    '全 3 セット。1 セットは 9 巡で、全員が 9 枚を出し切ります。セットの最後に残った合計は捨てます。次のセットは、また 1〜9 の 9 枚から始めます。',
-    '先手は、巡ごと、セットごとに交代します。',
+    `全 ${SETS} セット（2 人の時は ${SETS_DUEL} セット）。1 セットは 9 巡で、全員が 9 枚を出し切ります。セットの最後に残った合計は捨てます。次のセットは、また 1〜9 の 9 枚から始めます。`,
+    '先手は、巡ごと、セットごとに交代します。2 人の時は、始めの先手をくじで決めます。',
     '全員の残りの手札は、いつでも見られます。次の人にちょうど 21 を作られない合計を残すのが要点です。',
     'セットの間に 20 秒の休憩があり、会話の札で話せます。「次のセット、最初に何を出す？」と聞く、「私は最初に［数］を出す」と伝える（本当でも嘘でも）、3 人の時は「2人で［誰］に21を作らせないようにしよう」と組むことができます。メダルで買える補助はありません。',
     '合計点の最下位が脱落します。同点は、21 を作った回数、超過の少なさの順で決めます。それでも同じなら共通決定戦です。',
     '時間切れの場合：手札の一番小さいカードが自動で出ます。',
   ],
-  init(players) {
+  init(ids, rng) {
+    // 2 人の時は、始めの先手をくじで決める
+    const players = ids.length === 2 && rng.chance(0.5) ? [ids[1], ids[0]] : ids;
     const zero = () => Object.fromEntries(players.map((p) => [p, 0]));
     return {
-      players: [...players], set: 0, n: 0, phase: 'play', words: [], acted: {}, nextId: 1,
+      players: [...players], sets: setsFor(players.length), set: 0, n: 0, phase: 'play', words: [], acted: {}, nextId: 1,
       hands: Object.fromEntries(players.map((p) => [p, full()])),
       total: 0, scores: zero(), hits: zero(), busts: zero(),
       ready: Object.fromEntries(players.map((p) => [p, false])),
@@ -352,7 +358,7 @@ export const P05: MatchEngine<P05State, P05Move, P05View> = {
   stage(s) {
     if (s.phase === 'done') return { label: '終了' };
     if (s.phase === 'break') return { label: `休憩（次はセット ${s.set + 1}）`, time: BREAK_MS, negotiation: true };
-    return { label: `セット ${s.set + 1} / ${SETS}　${Math.floor(s.n / s.players.length) + 1} 巡目`, time: MOVE_MS };
+    return { label: `セット ${s.set + 1} / ${s.sets ?? SETS}　${Math.floor(s.n / s.players.length) + 1} 巡目`, time: MOVE_MS };
   },
   validate(s, p, m) {
     if (!m || s.phase === 'done' || !s.players.includes(p)) return false;
@@ -421,7 +427,7 @@ export const P05: MatchEngine<P05State, P05Move, P05View> = {
     s.stage = `${s.set}-${s.n}`;
     if (s.n < TURNS * s.players.length) return;
     settleTalk(s, s.set);
-    if (s.set >= SETS - 1) {
+    if (s.set >= (s.sets ?? SETS) - 1) {
       s.phase = 'done';
       return;
     }
@@ -438,7 +444,7 @@ export const P05: MatchEngine<P05State, P05Move, P05View> = {
     const k = s.players.length;
     const turn = Math.floor(s.n / k);
     return {
-      self: p, players: s.players, set: s.set, sets: SETS, turn, turns: TURNS, phase: s.phase,
+      self: p, players: s.players, set: s.set, sets: s.sets ?? SETS, turn, turns: TURNS, phase: s.phase,
       toMove: s.phase === 'play' ? moverAt(s.players, s.set, s.n) : null,
       order: Array.from({ length: k }, (_, i) => s.players[(s.set + turn + i) % k]),
       hands: Object.fromEntries(s.players.map((x) => [x, [...s.hands[x]]])),

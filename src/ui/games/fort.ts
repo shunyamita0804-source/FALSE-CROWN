@@ -549,7 +549,7 @@ class FortScreen {
     this.showRank(r);
     await this.tween(700);
     this.boost = false;
-    clear(this.foot); this.foot.append(this.go(t(last ? 'fort.toFinal' : 'fort.toTalk'), null, () => {
+    clear(this.foot); this.foot.append(this.go(last ? t('fort.toFinal') : k + 1 > FORT_CONF.provisional.moveAfter ? t('fort.toNext', { fort: fortName(k + 1) }) : t('fort.toTalk'), null, () => {
       this.se('select'); this.leaveClose();
       if (this.v.phase === 'open' && this.v.opened === k + 1) this.send({ t: 'ready' }); else this.update(this.v);
     }, 'gold')); this.foot.classList.add('on');
