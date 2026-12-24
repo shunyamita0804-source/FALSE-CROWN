@@ -482,7 +482,9 @@ def hitokoto():
                 continue
             who_g = {'m': '（男の主人公の時）', 'f': '（女の主人公の時）'}.get(e.get('g'), '')
             r = PLAN['hitokotoLabel'].get(re.sub(r'(_[ncl])?\d*$', '', k), k)
-            add('hk2' if who in SECOND else 'fixHk', who, f'一言集 {r}{who_g}', e['t'], f'hitokoto {k}', key=k, file=f'{who}/hitokoto/{k}.mp3', force=True)
+            # 涙声・照れ声は、読み方の指定を付けて録る（文だけだと平らに読まれる）
+            tone = {'cue_cry': '[crying] ', 'cue_shy': '[shy] '}.get(k[:7], '')
+            add('cue' if k.startswith('cue_') else 'hk2' if who in SECOND else 'fixHk', who, f'一言集 {r}{who_g}', e['t'], f'hitokoto {k}', key=k, file=f'{who}/hitokoto/{k}.mp3', force=True, read=tone + e['t'] if tone else None)
 
 
 # ---- これから声を付ける大きな場面（voiceScope にはまだ無い。組み込む時に足す） ----
@@ -537,6 +539,8 @@ def new_scenes():
 def recast():
     for who in PLAN['recast']:
         for k, e in HITOKOTO[who].items():
+            if k.startswith('cue_'):          # 頭に重ねる短い声は hitokoto() が「cue」の区分で全員ぶん足す
+                continue
             r = PLAN['hitokotoLabel'].get(re.sub(r'(_[ncl])?\d*$', '', k), k)
             add('recast', who, f'一言集 {r}', e['t'], f'hitokoto {k}', key=k, file=f'{who}/hitokoto/{k}.mp3', force=True)
         b = BASIC[who]

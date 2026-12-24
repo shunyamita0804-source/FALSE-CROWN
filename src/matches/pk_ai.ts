@@ -3,6 +3,7 @@ import DATA from '../data/pk.json';
 import type { CharId } from '../data/characters';
 import type { PkAsk, PkKind, PkMove, PkPromise, PkTell, PkView } from './pk';
 import { catOf, handValue, winChance } from './pk_cards';
+import { readRival, staysWith, trials, worth } from './pk_read';
 import { diffOf } from './fin_util';
 import { skill, type AiCtx } from './types';
 
@@ -19,7 +20,10 @@ export function pkStyle(v: PkView, ctx: AiCtx) {
   const lost = -(last?.delta[ctx.self] ?? 0);
   const tilt = P.rational < N.tiltBelow && lost > 0 && lost >= (before + lost) * N.tiltLoss;
   return {
-    tight: N.tight - L.loose + (P.risk - 50) * N.tightRisk + (P.greed - 50) * N.tightGreed + (tilt ? N.tiltTight : 0),
+    // 小さく賭けられた時に、つい付き合う甘さ
+    loose: N.loose + L.loose + (P.risk - 50) * N.looseRisk + (P.greed - 50) * N.looseGreed + (tilt ? N.tiltLoose : 0),
+    // 残る順位を守る気持ち（0＝チップの数だけで決める、1＝上の 2 人に残る見込みだけで決める）
+    safe: clamp(N.safe + L.safe - (P.risk - 50) * N.safeRisk - (tilt ? N.tiltSafe : 0), 0, N.safeMax),
     aggr: clamp((N.aggr + (P.dominance - 50) * N.aggrDominance + (P.risk - 50) * N.aggrRisk) * L.aggr, 0.1, 1),
     bluff: clamp(N.bluff + (P.scheming - 50) * N.bluffScheming + (P.risk - 50) * N.bluffRisk + (tilt ? N.tiltBluff : 0), 0.01, N.bluffMax),
     slow: P.scheming >= N.slowScheming ? N.slowChance : 0,
@@ -117,18 +121,11 @@ export function pkAi(v: PkView, ctx: AiCtx): PkMove {
   if (v.phase === 'show') return { t: 'ready' };
   if (v.phase === 'talk') return talk(v, ctx);
 
-  const S = pkStyle(v, ctx), need = v.toMatch - v.bet[me], big = v.blinds[1];
+  const S = pkStyle(v, ctx), L = level(ctx), need = v.toMatch - v.bet[me], big = v.blinds[1], stack = v.chips[me];
   const rivals = v.order.filter((p) => p !== me && !v.folded[p]);
-  const chance = (n: number) => winChance(v.hole, v.board, Math.max(1, n), ctx.rng.int(0, 0x7fffffff), N.samples);
-  const blur = Math.max(0, N.sigma + level(ctx).blur + N.sigmaSkill * (1 - (skill(ctx.stats.logic) + skill(ctx.stats.strategy)) / 2));
-  // 大きく賭けられている時に当たるのは、もうチップを入れた人だけ。まだ決めていない人は、たいてい降りるので少なめに数える
-  const heat = need > 0 ? clamp((need / Math.max(big, v.chips[me]) - 0.12) / 0.38, 0, 1) : 0;
-  const inn = rivals.filter((p) => v.bet[p] >= v.toMatch || v.chips[p] === 0).length;
-  const foes = rivals.length - heat * (1 - N.later) * (rivals.length - Math.max(1, inn)), low = Math.floor(foes), part = foes - low;
-  const real = part > 0.05 ? chance(low) * (1 - part) + chance(low + 1) * part : chance(low);
-  let eq = real + ctx.rng.gauss(0, blur * ctx.noise);
-  const par = 1 / (1 + Math.max(1, foes));
-  const tell = pkTell(real - par, ctx, v.street, v.board.length > 0 && catOf(handValue([...v.hole, ...v.board])) > catOf(handValue(v.board)));
+  // 自分の札の手応え（相手の読みは入れない。様子に出る本心は、これで決まる）
+  const par = 1 / (1 + rivals.length), feel = winChance(v.hole, v.board, Math.max(1, rivals.length), ctx.rng.int(0, 0x7fffffff), N.samples) - par;
+  const tell = pkTell(feel, ctx, v.street, v.board.length > 0 && catOf(handValue([...v.hole, ...v.board])) > catOf(handValue(v.board)));
   // 声をかけられた：答えに本心が出るかどうか
   const asked = v.asks?.at(-1);
   if (asked && asked.reply === undefined) return { t: 'reply', tell };
@@ -136,59 +133,95 @@ export function pkAi(v: PkView, ctx: AiCtx): PkMove {
   const toMe = v.promises.filter((q) => q.to === me && q.round === v.round && q.status === 'open');
   const raiser = [...v.log].reverse().find((l) => l.hand === v.hand && l.act === 'raise' && l.who !== me)?.who;
 
+  // 相手ごとに、ここまでの打ち方・様子・約束から、持っていそうな札を見積もる
+  const pay = Math.min(need, stack), size = need > 0 ? Math.min(1, pay / Math.max(big, stack)) : 0;
+  const seen = rivals.map((p) => {
+    // 主人公は、声をかけられて答えた時だけ様子が残る。その言葉は、これまでの当たり外れで重さを変える
+    const look = v.tells[p], see = skill(ctx.stats.observation) * N.readTell * L.read * ((v.asks ?? []).some((a) => a.to === p && a.hand === v.hand && a.reply) ? credit(v, p) : 1);
+    let lean = look === 'uneasy' ? see : look === 'confident' ? -see : 0;
+    if (p === raiser) {
+      lean -= S.timid * size;
+      if (v.hand % ROUND === 0 && toMe.some((q) => q.kind === 'bluff' && q.by === p)) lean += N.readBluff * reliability(v, ctx, p);
+    }
+    return readRival(v, p, ctx.rng, lean, size);
+  });
+  const runs = trials(v, seen, ctx.rng, N.trials);
+  // 見積もりのぶれ（腕と難易度）。1 回の判断のあいだは、同じ向きにずれる
+  const blur = Math.max(0, N.sigma + L.blur + N.sigmaSkill * (1 - (skill(ctx.stats.logic) + skill(ctx.stats.strategy)) / 2));
+  // 勝ちか負けがほとんど決まっている札は、見誤らない（五分に近いほど、ぶれが大きい）
+  const clear = runs.reduce((a, r) => { const top = Math.max(...r.vals); return a + (r.mine > top ? 1 : r.mine === top ? 0.5 : 0); }, 0) / Math.max(1, runs.length);
+  const off = ctx.rng.gauss(0, blur * ctx.noise) * 4 * clear * (1 - clear);
+
+  // チップの並びの値打ちで、手を比べる
+  const seats = [me, ...v.players.filter((p) => p !== me && !v.out[p])], now = seats.map((p) => v.chips[p]), at = rivals.map((p) => seats.indexOf(p)), left = HANDS - v.hand;
+  const value = (st: number[]) => worth(st, 0, left, S.safe);
+  const hold = raiser && !v.folded[raiser] ? seats.indexOf(raiser) : at[0];
+  const base = [...now]; base[hold] += v.pot;
+  const fold = value(base), take = [...now]; take[0] += v.pot;
+  // いまの場のチップの値打ち（性格の好みや迷いは、これを物差しにする）
+  const unit = Math.max(1e-4, value(take) - fold);
+  /** 自分が add 枚足して、stays の相手だけが残った時の、見込みの値打ち */
+  const outcome = (add: number, reach: number, stay: (i: number, q: number) => boolean, slip: number) => {
+    let sum = 0;
+    for (const r of runs) {
+      let best = 0, same = 0, who = -1, most = 0; const st = [...now];
+      let gain = v.pot;
+      for (let i = 0; i < rivals.length; i++) {
+        if (!stay(i, r.q[i])) continue;
+        const c = clamp(reach - v.bet[rivals[i]], 0, v.chips[rivals[i]]);
+        st[at[i]] -= c; gain += c; most = Math.max(most, v.bet[rivals[i]] + c);
+        if (r.vals[i] > best) { best = r.vals[i]; same = 1; who = i; } else if (r.vals[i] === best) same++;
+      }
+      if (who < 0) { sum += value(take); continue; }
+      const real = Math.min(add, Math.max(0, most - v.bet[me]));
+      st[0] -= real; gain += real;
+      const win = [...st], lose = [...st]; win[0] += gain; lose[at[who]] += gain;
+      const share = r.mine > best ? 1 : r.mine === best ? 1 / (1 + same) : 0, a = value(win), b = value(lose);
+      sum += b + (a - b) * (share + slip);
+    }
+    return sum / runs.length;
+  };
+  const taste = (x: number) => x * unit;
+  const jitter = (part = 1) => ctx.rng.gauss(0, N.waver * L.waver * ctx.noise) * unit * part;
+  // 場に比べてわずかな枚数なら、迷わない
+  const cheap = clamp((3 * pay) / Math.max(1, v.pot), 0, 1);
+
   // 約束：相手が賭けたら降りる
   const foldTo = mine.find((q) => q.kind === 'fold' && v.raisers.includes(q.to));
-  if (foldTo && need > 0 && keeps(v, ctx, foldTo, eq - 0.5)) return { t: 'act', a: 'fold' };
+  // 受ける：まだ段が残っている間は、この先も賭けられるので少し低く見る
+  const deep = stack > pay && v.street < 3 && rivals.some((p) => v.chips[p] > 0) ? N.ahead * (3 - v.street) * (1 + size * N.aheadSize) * cheap : 0;
+  const stayEv = need > 0 ? outcome(pay, v.toMatch, (i) => v.bet[rivals[i]] >= v.toMatch || v.chips[rivals[i]] === 0 || rivals.length === 1, off - deep + S.loose * (1 - size) - (size > 0.5 ? S.timid : 0)) + jitter(cheap) : outcome(0, v.toMatch, () => true, off);
+  if (foldTo && need > 0 && keeps(v, ctx, foldTo, (stayEv - fold) / unit * 0.3)) return { t: 'act', a: 'fold' };
 
-  // 相手の賭けの読み：ふだんよく賭ける人・弱い札で賭けていた人ほど、強い札とは見ない
-  if (need > 0 && raiser && !v.folded[raiser]) {
-    const r = v.record[raiser], rate = (r.raised + 1) / (r.hands + 3), weak = (r.weak + 0.5) / (r.shown + 2);
-    const size = Math.min(1.5, need / Math.max(big * 2, v.pot - need));
-    let fear = (0.03 + 0.14 * size) * clamp(1.6 - rate * 1.5 - weak * 0.6, 0.1, 1.4) + S.timid * size;
-    if (v.hand % ROUND === 0 && toMe.some((q) => q.kind === 'bluff' && q.by === raiser)) fear -= 0.16 * reliability(v, ctx, raiser);
-    eq -= fear;
-  }
-  // 様子を読む：観察力のある人ほど、目が泳いだ人には強く、自信ありげな人には弱く出る
-  for (const p of rivals) {
-    // 主人公は、声をかけられて答えた時だけ様子が残る。その言葉は、これまでの当たり外れで重さを変える
-    const look = v.tells[p], see = skill(ctx.stats.observation) * N.readTell * level(ctx).read * (p === raiser ? 1 : 0.5) * ((v.asks ?? []).some((a) => a.to === p && a.hand === v.hand && a.reply) ? credit(v, p) : 1);
-    eq += look === 'uneasy' ? see : look === 'confident' ? -see : 0;
-  }
-  // 終盤：上の 2 人にいて余裕があれば守り、下の 2 人なら勝負に出る
-  const left = HANDS - v.hand;
-  let push = 0;
-  if (left <= ROUND) {
-    const total = (p: CharId) => v.chips[p] + v.put[p];
-    const line = v.players.filter((p) => !v.out[p]).sort((a, b) => total(b) - total(a)), at = line.indexOf(me);
-    if (at <= 1 && line.length > 2 && total(me) - total(line[2]) > 2 * big * left) push = -0.08;
-    else if (at >= 2) push = left <= 1 ? 0.14 : 0.06;
-  }
-  const max = v.bet[me] + v.chips[me], min = Math.min(max, v.toMatch + v.minRaise);
+  const max = v.bet[me] + stack, min = Math.min(max, v.toMatch + v.minRaise);
   const canRaise = max > v.toMatch && rivals.some((p) => v.chips[p] > 0);
-  const raiseTo = (part: number): PkMove => {
-    let to = Math.max(min, Math.round(v.toMatch + Math.max(big, (v.pot + need) * part)));
-    if (to - v.bet[me] >= v.chips[me] * 0.6) to = max;
-    return { t: 'act', a: 'raise', to: Math.min(max, to), tell };
-  };
   const stay: PkMove = need > 0 ? { t: 'act', a: 'call', tell } : { t: 'act', a: 'check' };
+  const reach = (part: number) => { const to = Math.max(min, Math.round(v.toMatch + Math.max(big, (v.pot + need) * part))); return to - v.bet[me] >= stack * N.commit ? max : Math.min(max, to); };
 
   // 約束：この周の 1 回目は、札に関係なく賭ける（最初の番で決める）
   const bluff = mine.find((q) => q.kind === 'bluff');
-  if (bluff && canRaise && v.hand % ROUND === 0 && !v.raisers.includes(me) && !v.log.some((l) => l.hand === v.hand && l.who === me && l.act !== 'small' && l.act !== 'big') && need <= big * 3 && keeps(v, ctx, bluff, 0)) return raiseTo(0.6);
+  if (bluff && canRaise && v.hand % ROUND === 0 && !v.raisers.includes(me) && !v.log.some((l) => l.hand === v.hand && l.who === me && l.act !== 'small' && l.act !== 'big') && need <= big * 3 && keeps(v, ctx, bluff, 0)) return { t: 'act', a: 'raise', to: reach(0.6), tell };
 
-  // 「降りる」と約束した人が残っている時は、その分だけ相手が少ないつもりで賭ける
-  const easy = rivals.filter((p) => toMe.some((q) => q.kind === 'fold' && q.by === p)).reduce((a, p) => a + reliability(v, ctx, p), 0);
-  const field = 1 / (1 + Math.max(0.4, foes)) + S.tight - push - easy * 0.09;
-  const strong = eq > field + 0.18;
-  if (need === 0) {
-    if (canRaise && strong && !(eq > field + 0.32 && v.street < 3 && ctx.rng.chance(S.slow))) return raiseTo(0.45 + 0.3 * S.aggr);
-    if (canRaise && ctx.rng.chance((S.bluff + easy * 0.08) * (rivals.length === 1 ? 1.5 : 0.7) * (v.raisers.includes(me) ? N.barrel : 1))) return raiseTo(0.45 + 0.3 * S.aggr);
-    return stay;
+  // 賭ける額を 3 とおり比べる。降りてくれる見込み（相手の癖・約束）と、受けられた時の勝ち目の両方で決まる
+  let best: { to: number; v: number } | null = null;
+  if (canRaise) {
+    // 場に対して持ちチップが多すぎる間は、全部は賭けない（度胸のある人は、たまにやる）
+    const all = stack <= (v.pot + need) * N.allinPot || ctx.rng.chance(Math.max(0, S.aggr - 0.5) * N.allinWild);
+    for (const to of new Set([reach(N.sizes[0]), reach(N.sizes[1]), ...(all ? [max] : [])])) {
+      const part = seen.map((r) => {
+        const c = Math.min(to - v.bet[r.id], v.chips[r.id]), give = toMe.some((q) => q.kind === 'fold' && q.by === r.id) ? reliability(v, ctx, r.id) : 0;
+        return c <= 0 ? 1 : staysWith(r, v.street, c / Math.max(1, v.pot + to - v.bet[me])) * (1 - give * 0.7);
+      });
+      const weak = feel < 0;
+      const ev = outcome(to - v.bet[me], to, (i, q) => q < part[i], off - (to < max ? deep * 0.5 : 0)) + taste((S.aggr - 0.5) * N.push + (weak ? (S.bluff - N.bluff) * N.sly - (v.street ? 0 : N.shy) : 0) - (v.street ? 0 : N.preShy + L.shy) - (to === max ? N.allinShy * clamp((to - v.bet[me]) / Math.max(big, v.pot) - 1, 0, 2) : 0)) + jitter();
+      if (!best || ev > best.v) best = { to, v: ev };
+    }
   }
-  if (canRaise && eq > field + 0.3 && ctx.rng.chance(0.45 + 0.5 * S.aggr) && !(v.street < 3 && ctx.rng.chance(S.slow))) return raiseTo(0.55 + 0.3 * S.aggr);
+  const other = need > 0 ? Math.max(stayEv, fold) : stayEv;
+  const sneak = !!best && feel > 0.3 && v.street < 3 && ctx.rng.chance(S.slow);
+  if (best && !sneak && best.v > other) return { t: 'act', a: 'raise', to: best.to, tell };
+  if (need === 0) return stay;
   // 迷う時は、賭けた人に声をかけてから決める
-  if (raiser && !v.folded[raiser] && need >= big && Math.abs(eq - need / (v.pot + need)) < 0.12 && !(v.asks ?? []).some((a) => a.hand === v.hand && a.from === me) && ctx.rng.chance(N.ask + ctx.personality.initiative * 0.003)) return { t: 'ask', to: raiser };
-  if (eq > need / (v.pot + need) + 0.03 + S.tight - push * 0.5) return stay;
-  if (canRaise && need < v.chips[me] * 0.3 && ctx.rng.chance(S.bluff * (rivals.length === 1 ? 0.35 : 0.12))) return raiseTo(0.7);
-  return { t: 'act', a: 'fold' };
+  if (raiser && !v.folded[raiser] && need >= big && Math.abs(stayEv - fold) < unit * 0.25 && !(v.asks ?? []).some((a) => a.hand === v.hand && a.from === me) && ctx.rng.chance(N.ask + ctx.personality.initiative * 0.003)) return { t: 'ask', to: raiser };
+  return stayEv > fold ? stay : { t: 'act', a: 'fold' };
 }

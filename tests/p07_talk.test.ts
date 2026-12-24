@@ -38,6 +38,22 @@ describe('P07 ブラック＆ホワイトの相談（共通の札）', () => {
     expect(JSON.stringify(P07.view(s, 'hero').asks)).not.toContain('sincere');
   });
 
+  it('全員が準備完了の後に最後の返事をしても、対戦が再開する（止まらない）', () => {
+    for (const kind of ['pact', 'ask'] as const) {
+      const s = P07.init(['hero', ALL_IDS[1], ALL_IDS[2]] as CharId[], Rng.from(4), {}) as P07State;
+      const [a, b] = s.players.filter((p) => p !== 'hero');
+      toBreak(s);
+      P07.submit(s, a, { t: 'ready' });
+      P07.submit(s, 'hero', kind === 'pact' ? { t: 'pact', to: a, target: b } : { t: 'ask', to: a });
+      P07.submit(s, b, { t: 'ready' });
+      P07.submit(s, 'hero', { t: 'ready' });
+      expect(s.phase).toBe('break');
+      P07.submit(s, a, kind === 'pact' ? { t: 'reply', id: 1, yes: true, will: true } : { t: 'answer', id: 1, target: b, sincere: true });
+      expect(s.phase).toBe('play');
+      expect(P07.pending(s).length).toBe(1);
+    }
+  });
+
   it('約束は対戦の終わりに答え合わせ：終盤に、相手の駒を狙う人の駒より多く返したら破った。結果の一言が返る', () => {
     const s = P07.init(['hero', ALL_IDS[1], ALL_IDS[2]] as CharId[], Rng.from(2), {}) as P07State;
     const [a, b] = s.players.filter((p) => p !== 'hero');

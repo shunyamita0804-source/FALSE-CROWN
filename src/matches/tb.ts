@@ -122,6 +122,30 @@ export function tbView(s:TbState,p:CharId|'spectator'):TbView {
   const me=p==='spectator'?null:p;
   return {players:[...s.players],me,phase:s.phase,stage:s.stage,game:s.game,round:s.round,holder:s.holder,turn:s.turn,gems:s.gems,cutsInRound:s.cutsInRound,saboteurs:tbSaboteurs(s.players.length),score:{...s.score},role:me?s.roles[me]??null:null,hand:me?(s.hands[me]??[]).map(c=>({...c})):[],remaining:Object.fromEntries(s.players.map(q=>[q,tbAvailable(s,q).length])),opened:structuredClone(s.opened),claims:structuredClone(s.claims),ready:{...s.ready},question:s.question?{...s.question}:null,lines:s.lines.map(x=>({...x})),openings:s.openings.map(x=>({...x})),results:structuredClone(s.results),preference:me?s.preference[me]:undefined,wonPreference:me?s.wonPreference[me]:undefined,bank:me?s.bank[me]??0:0,live:s.live,evidence:s.evidence.map(e=>({...e})),turnAsks:(s.turnAsks??[]).map(a=>({...a})),timeUp:!!s.timeUp,declared:{...(s.declared??{})},react:s.react?{...s.react,left:[...s.react.left]}:null};
 }
+/** この回に、その人の札から出た宝石の数 */
+const gemsOut=(v:TbView,o:CharId,game=v.game,round=v.round)=>v.openings.filter(t=>t.game===game&&t.round===round&&t.owner===o&&t.kind==='gem').length;
+/** 言った宝石の数が、もう残りの札では足りない（多めに言ったのがばれた） */
+export function tbOverclaimed(v:TbView,o:CharId,game=v.game,round=v.round):boolean {
+  const claim=game===v.game&&round===v.round?v.claims[o]:v.lines.find(l=>l.game===game&&l.round===round&&l.who===o&&l.type==='claim')?.claim;
+  if(!claim)return false;
+  const out=v.openings.filter(t=>t.game===game&&t.round===round&&t.owner===o).length;
+  return claim.gems>gemsOut(v,o,game,round)+A.cards-round-out;
+}
+/**
+ * 申告の数をどれだけ当てにするか（0〜1）。残りの宝石から見て、めったに無い多さは話半分に聞く。もうばれた申告は当てにしない。
+ * 前の試合で、探索者なのに多めに言っていた人は、次からも割り引く（2026-12-24：「全部宝石」と言い続けるだけで鍵が回ってきた）
+ */
+export function tbClaimCredit(v:TbView,o:CharId):number {
+  const claim=v.claims[o];
+  if(!claim||claim.gems<=1)return 1;
+  if(tbOverclaimed(v,o))return 0;
+  const size=A.cards-v.round,pool=(v.players.length-1)*size,before=v.gems-v.openings.filter(t=>t.game===v.game&&t.round===v.round&&t.kind==='gem').length;
+  const gems=Math.max(0,v.players.length-before-v.hand.filter(c=>c.kind==='gem').length);
+  const pick=(n:number,k:number)=>{let x=1;for(let i=0;i<k;i++)x*=(n-i)/(i+1);return k<0||k>n?0:x;};
+  let tail=0;for(let k=claim.gems;k<=size;k++)tail+=pick(gems,k)*pick(pool-gems,size-k)/pick(pool,size);
+  const habit=v.results.filter(r=>r.roles[o]==='explorer'&&Array.from({length:A.rounds},(_,i)=>i).some(i=>tbOverclaimed(v,o,r.game,i))).length;
+  return Math.min(1,tail/N.claimRare)/(1+habit);
+}
 /** 難易度の段の数字（うまさだけ。見える情報は同じ） */
 const lvOf=(ctx:AiCtx)=>TB_LEVEL[ctx.level??'normal'];
 const honestTo=(ctx:AiCtx,to:CharId)=>!!ctx.trueAllies?.includes(to)||!!ctx.honestTo?.includes(to);
@@ -150,7 +174,9 @@ export function tbBeliefs(v:TbView,ctx:AiCtx):Partial<Record<CharId,number>> {
     if(v.declared[q]!=='saboteur')x-=Math.min(.75,truths*.3);
     const d=v.declared[q];if(d==='saboteur')x+=named===n&&n>0?(v.role==='saboteur'?2:2.4):1.2;else if(d==='explorer')x-=.35;
     const gemsOpened=v.openings.filter(o=>o.game===v.game&&o.opener===q&&o.kind==='gem').length;x-=gemsOpened*.15;
-    const claim=v.claims[q];if(claim){const seen=v.openings.filter(o=>o.game===v.game&&o.round===v.round&&o.owner===q&&o.kind==='gem').length;if(seen>claim.gems)x+=.7;}
+    const claim=v.claims[q];if(claim){if(gemsOut(v,q)>claim.gems)x+=.7;}
+    // 多めに言ったのがばれた回（この試合の前の回も）。探索者は宝石の数を盛らない
+    for(let i=0;i<=v.round;i++)if(tbOverclaimed(v,q,v.game,i))x+=N.overclaim;
     x-=((ctx.relation(q).trust??50)-50)/250;
     score[q]=x*lvOf(ctx).read;
   }
@@ -213,6 +239,8 @@ function tbReact(v:TbView,ctx:AiCtx,b:Partial<Record<CharId,number>>):TbMove {
 function wantDeclare(v:TbView,ctx:AiCtx):TbRole|null {
   const mine=tbDeclares(v,ctx.self),holding=v.holder===ctx.self,p=ctx.personality;
   if(v.role==='explorer')return mine===1&&holding&&v.declared[ctx.self]==='saboteur'&&ctx.rng.chance(.6)?'explorer':null;
+  // 相方が見つからなかった妨害者も「実は探索者」と取り消すことがある（取り消した人が必ず探索者、と読まれないように）
+  if(mine===1&&v.declared[ctx.self]==='saboteur'&&!v.players.some(q=>q!==ctx.self&&v.declared[q]==='saboteur'))return ctx.rng.chance(N.takeBack*lieScale(ctx))?'explorer':null;
   if(mine>=1||v.declared[ctx.self])return null;
   const hasBomb=v.hand.some((c,i)=>c.kind==='bomb'&&!(v.opened[ctx.self]??[]).includes(i));
   const late=v.round>=1||v.cutsInRound>=3;
@@ -241,10 +269,12 @@ export function tbAi(v:TbView,ctx:AiCtx):TbMove {
     // もう2人が注意した相手には、重ねて言わない（同じ注意が3人以上続くと間延びする）
     const warned=(q:CharId)=>thisGame(v).filter(l=>l.round===v.round&&l.type==='call'&&l.call==='warn'&&l.to===q).length>=2;
     const liar=v.players.find(q=>q!==ctx.self&&!warned(q)&&v.evidence.some(e=>e.game===v.game&&e.from===q)&&(b[q]??0)>.5);
-    if(v.role==='explorer'&&liar&&ctx.rng.chance(.6))return {t:'call',to:liar,call:'warn'};
+    // 名乗っていない妨害者も、探索者らしく見せるために同じ注意をする（注意した人が必ず探索者、と読まれないように）
+    const pose=v.role==='saboteur'&&!v.declared[ctx.self]?N.poseWarn*(.4+lieScale(ctx)):0;
+    if(liar&&ctx.rng.chance(v.role==='explorer'?.6:pose))return {t:'call',to:liar,call:'warn'};
     // 妨害者だと名乗った人には鍵を渡さないよう、残りの人へ呼びかける
     const named=v.players.filter(q=>q!==ctx.self&&!warned(q)&&v.declared[q]==='saboteur'&&(b[q]??0)>=KNOWN);
-    if(v.role==='explorer'&&named.length&&ctx.rng.chance(.4))return {t:'call',to:ctx.rng.pick(named),call:'warn'};
+    if(named.length&&ctx.rng.chance(v.role==='explorer'?.4:pose))return {t:'call',to:ctx.rng.pick(named),call:'warn'};
     const useful=v.hand.some(c=>c.kind===(v.role==='saboteur'?'bomb':'gem'));
     if(useful&&ctx.rng.chance(v.role==='saboteur'?.5+lieScale(ctx)*.3:.45))return {t:'call',to:ctx.self,call:'openMe'};
     return {t:'ready'};
@@ -283,7 +313,8 @@ export function tbAi(v:TbView,ctx:AiCtx):TbMove {
       const hint=[...v.lines].reverse().find(l=>l.game===v.game&&l.round===v.round&&l.who===o&&l.type==='call'&&l.call==='openMe'&&l.index===x.index);
       const claim=v.claims[o],n=Math.max(1,v.remaining[o]??v.hand.length);
       const claimGems=Math.max(0,(claim?.gems??1)-v.openings.filter(t=>t.game===v.game&&t.round===v.round&&t.owner===o&&t.kind==='gem').length);
-      let pg=pg0*(1-rel)+rel*Math.min(.95,claimGems/n),pb=pb0*(claim?.bomb?1+rel*2:1);
+      const trust=rel*tbClaimCredit(v,o);
+      let pg=pg0*(1-trust)+trust*Math.min(.95,claimGems/n),pb=pb0*(claim?.bomb?1+rel*2:1);
       if(answer?.kind==='gem'){pg=rel+(1-rel)*.15;pb=(1-rel)*.45;}
       else if(answer?.kind==='bomb'){pb=rel;pg=(1-rel)*.4;}
       else if(answer?.kind==='empty'){pg=(1-rel)*.35;pb=(1-rel)*.3;}

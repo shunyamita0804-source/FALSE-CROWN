@@ -30,13 +30,10 @@ export const TELL_SPAN = 5;
 /** 取り合わない約束の巡の数の候補 */
 export const TRUCE_SPANS = [2, 3, 5];
 /** 信じた話で、CPU の中央への寄り方を何倍にするか（行くと聞いた・行かないと聞いた） */
-export const YIELD_W = 0.3;
-export const PRESS_W = 1.6;
+export const TALK_W = { yield: 0.75, press: 1.15, /** 「行かない」と本心で言った人 */ hold: 0.6, /** 相手も取らないと信じる信頼 */ truce: 60 };
 /** 答え合わせ：中央にいた駒の 1 巡あたりの平均が、CENTER_SAID 未満なら「行く」は外れ、HOLD_SAID 以上（居座った）なら「行かない」は外れ */
 export const CENTER_SAID = 0.6;
 export const HOLD_SAID = 1.0;
-/** 「行かない」と本心で言った人の、中央への寄り方 */
-const HOLD_SELF_W = 0.1;
 
 const at = (x: number, y: number) => y * N + x;
 const xy = (c: number): [number, number] => [c % N, Math.floor(c / N)];
@@ -175,6 +172,10 @@ const live = (x: P10Word, game: number, round: number) => x.reply === 'yes' && x
 export function activeTruce(v: Pick<P10View, 'words' | 'game' | 'round'>): P10Word | undefined {
   return v.words.find((x) => x.kind === 'pact' && live(x, v.game, v.round));
 }
+/** 席 seat の人が、この約束の間に駒を取ったか（皆に見える記録で分かる） */
+export function truceBrokenBy(v: Pick<P10View, 'log'>, x: P10Word, seat: number): boolean {
+  return v.log.some((l) => l.game === x.game && l.seat === seat && l.cap !== undefined && l.round >= x.start && l.round < x.start + spanOf(x));
+}
 /** 相手の言ったことで、今効いている物（信じた物だけ） */
 export function heardClaim(v: Pick<P10View, 'words' | 'game' | 'round' | 'self'>): P10Claim | undefined {
   return v.words.find((x) => x.kind === 'tell' && x.to === v.self && live(x, v.game, v.round))?.claim;
@@ -228,7 +229,7 @@ function breakAi(v: P10View, ctx: AiCtx): P10Move {
     if (ctx.rng.next() < 0.3 + (P.initiative ?? 50) / 300) {
       // 今中央にいる駒が多いほど「行く」
       const mine = v.pieces.filter((p) => p.seat === v.me && v.centers.includes(p.pos)).length;
-      const plan: P10Claim = ctx.rng.next() < 0.45 + mine * 0.2 ? 'center' : 'hold';
+      const plan: P10Claim = ctx.rng.next() < 0.7 + mine * 0.15 ? 'center' : 'hold';
       const bluff = (P.scheming ?? 40) >= 55 && !ctx.trueAllies?.includes(opp) && ctx.rng.next() < 0.3 + ((P.scheming ?? 40) - 55) / 100;
       return { t: 'tell', to: opp, claim: bluff ? (plan === 'center' ? 'hold' : 'center') : plan, sincere: !bluff };
     }
@@ -329,15 +330,16 @@ export function makeP10(cfg: P10Cfg): MatchEngine<P10State, P10Move, P10View> {
     const opp = v.players[1 - seat];
     const m: Mod = { noCap: [0, 0], cw: [1, 1] };
     const tr = activeTruce(v);
-    if (tr) {
+    // 約束の途中で相手が先に取ったら、その約束はもう守らない
+    if (tr && !truceBrokenBy(v, tr, 1 - seat)) {
       const end = tr.start + (tr.n ?? 0);
       if (tr.will?.[me] !== false) m.noCap[seat] = end;
-      if (ctx.trueAllies?.includes(opp) || ctx.relation(opp).trust >= 45) m.noCap[1 - seat] = end;
+      if (ctx.trueAllies?.includes(opp) || ctx.relation(opp).trust >= TALK_W.truce) m.noCap[1 - seat] = end;
     }
     const heard = heardClaim(v);
-    if (heard) m.cw[seat] *= heard === 'center' ? YIELD_W : PRESS_W;
+    if (heard) m.cw[seat] *= heard === 'center' ? TALK_W.yield : TALK_W.press;
     const plan = myPlan(v);
-    if (plan) m.cw[seat] *= plan === 'center' ? PRESS_W : HOLD_SELF_W;
+    if (plan) m.cw[seat] *= plan === 'center' ? TALK_W.press : TALK_W.hold;
     if (m.noCap[seat] > v.round) { const quiet = steps.filter((x) => x.cap === undefined); if (quiet.length) steps = quiet; }
     mod = m;
     try { return pickStep(v, ctx, steps, seat); } finally { mod = NO_MOD; }

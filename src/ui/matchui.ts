@@ -150,6 +150,11 @@ const HALLS: Record<string, (slot: MatchSlot, ui: MatchUi) => HallHooks> = {
 
 export type Renderer = (view: never, ui: MatchUi) => { main: Child; side?: Child };
 
+/** 制限時間のある段で、手を出さなくても保存する間隔（ミリ秒） */
+const KEEP_MS = 5000;
+/** 段が替わってから、指の操作を受けるまでの時間 */
+const TAP_GUARD_MS = 300;
+
 /** 途中まで組んだ答えが、時間切れでそのまま採点される競技（お知らせの文を変える） */
 const KEEP_ON_TIMEOUT = new Set(['p02', 'p03', 'p04', 'p06', 'p08', 'p09', 'm01', 'm02', 'm03', 'asm']);
 const RENDERERS: Record<string, Renderer> = {
@@ -269,12 +274,17 @@ export function playMatch(slot: MatchSlot): Promise<void> {
     const gaugeEl = h('div', { class: 'gauge match-gauge' }, gaugeClip);
     const main = h('div', { class: 'match-main' });
     const side = h('div', { class: 'match-side' });
+    // 段が替わった直後の指は、前の段のボタンへの 2 度押しや、時間切れと重なったタップ。同じ場所に出た次の段のボタン（決定戦の次の問題の答えなど）を押さない
+    let tapFrom = 0;
+    main.addEventListener('click', (e) => { if (e.isTrusted && performance.now() < tapFrom) { e.stopPropagation(); e.preventDefault(); } }, true);
     const inboxEl = h('div', { class: 'row', style: 'gap:6px' });
 
     const finish = () => {
       if (closed) return;
       closed = true;
       clearInterval(iv);
+      document.removeEventListener('visibilitychange', keepOnHide);
+      window.removeEventListener('pagehide', keepOnHide);
       closeLayer(layer);
       if (slot.id === 'fort') releaseFortArt();
       resolve();
@@ -430,10 +440,12 @@ export function playMatch(slot: MatchSlot): Promise<void> {
         const st = engine.stage(slot.state);
         const key = `${st.label}|${String((slot.state as { stage?: string }).stage ?? '')}`;
         if (key !== stageKey) {
+          if (stageKey) tapFrom = performance.now() + TAP_GUARD_MS;
           stageKey = key;
           stageTime = st.time ?? 0;
           // 盤だけの競技：前の段で開いた「話す」などの窓は、段が替わったら閉じる（残ると新しい段の画面を隠し、選んでも「その手は選べません」になる）
-          if (!first && !st.hall && !hallOn) cancelLayers('choose');
+          // 補助を買う確認の窓も同じ（残った窓で決めると、次の問題の分のメダルを払ってしまう）
+          if (!first && !st.hall && !hallOn) cancelLayers('choose', 'confirm');
           // 制限時間のある解答（1 分以上）が始まる時だけ、開始の帯を短く出す（手番ごとの短い時間では出さない）
           // アセンブルパズルは盤面が出た瞬間から計るので、盤面を隠す帯は出さない（ラウンドは説明の画面で出している）
           // 並びを覚える競技（瞬間記憶・フラッグ・フラッシュ）も、覚える時間が減るので出さない
@@ -458,6 +470,15 @@ export function playMatch(slot: MatchSlot): Promise<void> {
       if (!hallOn && ui.hallMode) setTimeout(maybeHall, 0);
     };
 
+    // 制限時間の途中でも保存する。手を出した時だけ保存していた頃は、落として開き直すと時計と会場が最後の手まで戻り、
+    // 考える時間を何度でも取り戻せた（アークは感染した後でも、ラウンドの始めへ戻れた。2026-12-24）
+    let keptAt = performance.now();
+    const keep = () => { keptAt = performance.now(); G.save(); };
+    const timed = () => !closed && !engine.done(slot.state) && heroActive() && !!engine.stage(slot.state).time;
+    const keepOnHide = (e: Event) => { if ((e.type === 'pagehide' || document.hidden) && G.state === s && timed()) keep(); };
+    document.addEventListener('visibilitychange', keepOnHide);
+    window.addEventListener('pagehide', keepOnHide);
+
     const iv = setInterval(() => {
       if (closed || document.hidden || clockPaused() || engine.done(slot.state)) return;
       const st = engine.stage(slot.state);
@@ -481,12 +502,17 @@ export function playMatch(slot: MatchSlot): Promise<void> {
         if ((st.time ?? 0) >= 60_000 && baseOf(slot.id) !== 'cg') { voiceChain = announce('time_up'); /* fh は対戦の始まりの全画面、park はオークションや集客の画面、cin はラウンドの案内と開示がすぐ出るので、帯は重ねない */ if (slot.id !== 'fh' && slot.id !== 'park' && slot.id !== 'cin') fxPop('time_up', t(st.hall ? 'fx.deadline' : 'fx.timeUp'), 1800); }
         const own = ui.timeoutMove?.();
         const kept = own && engine.validate(slot.state, 'hero', own);
-        if (!st.negotiation && !st.hall && !st.deadline) toast(t(kept && KEEP_ON_TIMEOUT.has(baseOf(slot.id)) ? 'match.timeoutKeep' : 'match.timeout'), 'bad');
+        // ナンバー・リレーは、目標に合った式ができていた時だけ、その式で採点する
+        const scored = kept && (KEEP_ON_TIMEOUT.has(baseOf(slot.id)) || !!(own as { toks?: unknown[] }).toks?.length);
+        if (!st.negotiation && !st.hall && !st.deadline) toast(t(scored ? 'match.timeoutKeep' : 'match.timeout'), 'bad');
         if (engine.pending(slot.state).includes('hero')) engine.submit(slot.state, 'hero', kept ? own : engine.defaultMove(slot.state, 'hero'));
         // 締切：まだ準備完了でない人（会場を歩いている NPC）もここで締める
         releaseNpcs(true);
         sync();
-      } else updateTimer();
+      } else {
+        updateTimer();
+        if (performance.now() - keptAt > KEEP_MS) keep();
+      }
     }, 200);
 
     // 途中でやめる（2026-12-06 本人の実機「辞めたい時のボタンとかの救済措置がない」）。

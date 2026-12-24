@@ -7,6 +7,7 @@ import { assetUrl } from '../assets/registry';
 import { Sound } from '../audio/audio';
 import { linkComplete, linked, neighbours, type LinkPuzzle } from '../matches/link';
 import { h } from './dom';
+import { OneFinger } from './onefinger';
 
 export const LINK_COLORS = ['#e6b84f', '#5fb8e6', '#e67a6a', '#7ed48a', '#c59be8', '#f0a05a', '#6fd6c8', '#e88ab8'];
 const LETTERS = 'ABCDEFGH';
@@ -31,6 +32,7 @@ export class LinkBoard {
   private readonly S: number;
   private readonly svg: HTMLElement;
   private readonly endOf = new Map<number, number>();
+  private readonly finger = new OneFinger();
   private active = -1;
   private locked = false;
   /** 教わった手掛かり（その記号の経路が通るマス） */
@@ -48,9 +50,9 @@ export class LinkBoard {
     this.el = h('div', { class: `lb${opts.readonly ? ' readonly' : ''}` }, this.svg);
     if (!opts.readonly) {
       this.el.addEventListener('pointerdown', (e) => this.down(e));
-      this.el.addEventListener('pointermove', (e) => this.move(e));
-      this.el.addEventListener('pointerup', () => this.up());
-      this.el.addEventListener('pointercancel', () => this.up());
+      this.el.addEventListener('pointermove', (e) => { if (this.finger.is(e)) this.move(e); });
+      this.el.addEventListener('pointerup', (e) => { if (this.finger.is(e)) this.up(); });
+      this.el.addEventListener('pointercancel', (e) => { if (this.finger.is(e)) this.up(); });
     }
     this.draw();
   }
@@ -99,7 +101,7 @@ export class LinkBoard {
   }
 
   private down(e: PointerEvent): void {
-    if (this.locked) return;
+    if (this.locked || this.finger.busy(e)) return;
     const c = this.cellAt(e);
     if (c < 0) return;
     const owner = this.endOf.get(c);
@@ -114,6 +116,7 @@ export class LinkBoard {
       this.paths[i].length = this.paths[i].indexOf(c) + 1;
       this.active = i;
     }
+    this.finger.hold(e);
     e.preventDefault();
     try { this.el.setPointerCapture(e.pointerId); } catch { /* 合成イベントでは捕捉できないことがある */ }
     this.draw();
@@ -173,6 +176,7 @@ export class LinkBoard {
   }
 
   private up(): void {
+    this.finger.free();
     if (this.active < 0) return;
     this.active = -1;
     this.draw();

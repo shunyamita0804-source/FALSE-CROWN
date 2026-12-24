@@ -177,7 +177,8 @@ export async function resolveTies(
         out.push(...order);
         continue;
       }
-      const slot = newSlot(state, 'tiebreak', grp, 'tiebreak');
+      // 途中の決定戦もセーブに残す。残していなかった時は、負けそうになったら落として開き直し、新しい問題で何度でもやり直せた（2026-12-24）
+      const slot = ((state.today.ties ??= {})[`${state.match?.id ?? ''}:${grp.join()}:${sets}`] ??= newSlot(state, 'tiebreak', grp, 'tiebreak'));
       if (grp.includes('hero')) await playTiebreak(slot);
       else runToEnd(state, slot);
       const sub = TIEBREAK.ranking(slot.state as never);
@@ -186,5 +187,6 @@ export async function resolveTies(
       pending = [...sub.map((x) => ({ grp: x, sets: sets + 1 })), ...pending];
     }
   }
+  delete state.today.ties;
   return out;
 }

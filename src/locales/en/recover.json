@@ -1,8 +1,8 @@
 {
   "rec.redo": "Restart this scene",
   "rec.redoTitle": "Restart this scene?",
-  "rec.redoText": "You will return to the start of {at}. Progress since then will be lost. You can do this once per scene.",
-  "rec.redoTextFree": "You will return to the start of {at}. Progress since then will be lost.",
+  "rec.redoText": "You will return to the start of {at}. Progress since then will be lost, and matches played from there will have new questions and roles. You can do this once per scene.",
+  "rec.redoTextFree": "You will return to the start of {at}. Progress since then will be lost, and matches played from there will have new questions and roles.",
   "rec.redoNote": "For when you can't continue. Usable once per scene.",
   "rec.at": "DAY {day} – {phase}",
   "rec.done": "Returned to the start of {at}.",

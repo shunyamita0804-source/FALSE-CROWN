@@ -460,6 +460,7 @@
   },
   "provisional": {
     "cookFailRate": 0.15,
+    "cookWorry": 0.45,
     "trust": {
       "gave": 6,
       "withheld": -6,

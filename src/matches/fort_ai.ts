@@ -7,7 +7,7 @@ import { skill, type AiCtx } from './types';
 
 const N = DATA.npc, P = DATA.provisional, K = DATA.approved.forts;
 const POOL: number[][] = DATA.pool.split(' ').map((x) => [...x].map((c) => c.charCodeAt(0) - 97));
-/** 難易度で変わるのは NPC の腕だけ：くらべる案の数・点に合わせただけの配置が混ざる割合・見積もりのぶれ・移し替えの決断・嘘のつじつま */
+/** 難易度で変わるのは NPC の腕だけ：点に合わせただけの配置や置きまちがいが混ざる割合・相手の兵の思い描き方・見積もりのぶれ・移し替えの決断・嘘のつじつま */
 const level = (ctx: AiCtx) => N.level[diffOf(ctx, 'fort')];
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 const RULES = P.rules as FortRule[];
@@ -84,18 +84,21 @@ function guess(v: FortView, ctx: AiCtx, q: CharId): number[] {
 }
 const chanceOf = (g: Known, mine: number[], seen: [number[], number[]][]) => seen.reduce((a, [y, z]) => a + wins(g, mine, y, z), 0) / seen.length;
 
-/** 配置の案：学習した配置と素直な配置から、勝てそうな物を選ぶ。戦略の低い人ほど見積もりがぶれ、素直な配置が混ざる */
-export function choosePlan(v: FortView, ctx: AiCtx): number[] {
-  const me = ctx.self, g = known(v, me), L = level(ctx), able = clamp(skill(ctx.stats.strategy) + L.able, 0, 1);
-  const seen = Array.from({ length: Math.round(N.samples * L.look) }, () => [0, 1].map(() => (ctx.rng.chance(N.natural) ? naturalPlan(ctx) : ctx.rng.pick(POOL)))) as [number[], number[]][];
-  const cands = Array.from({ length: Math.round(2 + N.candidates * able * L.look) }, () => (ctx.rng.chance(clamp(N.naturalSkill * (2 - 2.2 * able), 0.05, 0.95)) ? naturalPlan(ctx) : [...ctx.rng.pick(POOL)]));
-  const bold = (ctx.personality.risk - 50) * 0.0025;
-  let best = cands[0], bv = -1e9;
-  for (const c of cands) {
-    const x = chanceOf(g, c, seen) + bold * (Math.max(...c) / P.soldiers - 0.45) + ctx.rng.gauss(0, N.blur * ctx.noise * L.blur * (1.2 - able));
-    if (x > bv) { bv = x; best = c; }
+/**
+ * 配置の案：計算で求めた配置の束からくじで選ぶ。いちばん強そうな 1 つを選ぶと、かえって読まれて、決まった配置に負け続ける（2026-12-24 に直した）。
+ * 腕の低い人・やさしい難易度ほど、点に合わせて素直に分けた配置と、数人の置きまちがいが混ざる。度胸のある人は、1 つの砦に集めた配置をやや好む
+ */
+export function choosePlan(_v: FortView, ctx: AiCtx): number[] {
+  const L = level(ctx), weak = 1 - skill(ctx.stats.strategy);
+  if (ctx.rng.chance(clamp(L.plain * (0.6 + weak), 0, 1))) return naturalPlan(ctx);
+  let plan = [...ctx.rng.pick(POOL)];
+  const like = (ctx.personality.risk - 50) / 50, other = ctx.rng.pick(POOL);
+  if (ctx.rng.chance(Math.abs(like) * N.taste) && Math.sign(Math.max(...other) - Math.max(...plan)) === Math.sign(like)) plan = [...other];
+  if (ctx.rng.chance(L.slip)) for (let i = ctx.rng.int(1, 3); i > 0; i--) {
+    const from = ctx.rng.int(0, K - 1), to = ctx.rng.int(0, K - 1), n = Math.min(plan[from], ctx.rng.int(1, 3));
+    plan[from] -= n; plan[to] += n;
   }
-  return best;
+  return plan;
 }
 
 /** 移し替えの一番良い手と、勝つ割合の上がり幅 */

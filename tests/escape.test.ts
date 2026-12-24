@@ -8,9 +8,11 @@ import { canEnter } from '../src/world/access';
 import { collisionOf, enterDoor, moveActor, placeIn, setPathTo, setRouteTo } from '../src/world/sim';
 import { LIVING_ROOMS, homeOf } from '../src/world/rooms';
 import { Rng } from '../src/core/rng';
+import { findPath } from '../src/world/path';
+import { furnitureOf } from '../src/world/furniture';
 import {
-  ESC, ESC_ITEM, copyKey, craftKeys, craftLacks, digBlock, digOnce, escapeAllowed, escapeMorning, fishKey, hangCloth, holeStage, lookoutVerdict,
-  openGuardDoor, pickOnce, realKey, rollCall, setLookout, setMate, shareWithMate, steal, stealable, stolenTotal, takeMold, takeReal, theftVictim, underOwner, unlockGate,
+  CLOTH_FLAG, ESC, ESC_ITEM, clothTaken, copyKey, craftKeys, craftLacks, digBlock, digOnce, escapeAllowed, escapeMorning, fishKey, hangCloth, holeStage, lookoutVerdict,
+  openGuardDoor, pickOnce, realKey, rollCall, setLookout, setMate, sealHole, shareWithMate, steal, stealable, stolenTotal, takeCloth, takeMold, takeReal, theftVictim, underOwner, unlockGate,
   escLines, type EscLineKey,
 } from '../src/story/escape';
 import { hasItem } from '../src/story/hiddenroute';
@@ -123,7 +125,7 @@ describe('奈落棟の脱獄', () => {
     // 布あり
     const t = prisonNight();
     pickOnce(t, 'knife');
-    pickOnce(t, 'cloth');
+    expect(takeCloth(t, 'screen')).toBe(true);
     setLookout(t, npcs[0]);
     for (let i = 0; i < ESC.digTaps; i++) digOnce(t);
     expect(hangCloth(t)).toBe(true);
@@ -132,6 +134,48 @@ describe('奈落棟の脱獄', () => {
     expect(escapeMorning(t, Rng.from(1), ['hero']).sealed).toBeUndefined();
     expect(holeStage(t)).toBe(1);
     expect(t.actors.hero.pieces).toBe(5);
+  });
+
+  it('布はついたてと両端の壁の 3 か所。持てるのは 1 枚ずつで、外した布は戻らない（大会で 3 回まで）', () => {
+    const s = prisonNight();
+    expect(takeCloth(s, 'left')).toBe(true);
+    expect(takeCloth(s, 'left')).toBe(false);
+    expect(takeCloth(s, 'right')).toBe(false); // もう持っている
+    expect(clothTaken(s, 'right')).toBe(false);
+    // 同じ晩に取り上げられても、残りの布で隠せる
+    sealHole(s);
+    expect(hasItem(s, ESC_ITEM.cloth)).toBe(false);
+    expect(takeCloth(s, 'right')).toBe(true);
+    pickOnce(s, 'knife');
+    setLookout(s, npcs[0]);
+    for (let i = 0; i < ESC.digTaps; i++) digOnce(s);
+    expect(hangCloth(s)).toBe(true);
+    // 翌朝：外した所はそのまま。残りはついたての 1 枚だけ
+    s.day += 1;
+    escapeMorning(s, Rng.from(1), ['hero']);
+    expect(s.flags.escHoleCovered).toBe(true);
+    expect(takeCloth(s, 'left') || takeCloth(s, 'right')).toBe(false);
+    expect(takeCloth(s, 'screen')).toBe(true);
+    sealHole(s);
+    for (const k of Object.keys(CLOTH_FLAG) as (keyof typeof CLOTH_FLAG)[]) expect(takeCloth(s, k), k).toBe(false);
+  });
+
+  it('前の版でついたての布を取った大会でも、両端の壁の布は取れる', () => {
+    const s = prisonNight();
+    s.claimed.push('esc:cloth');
+    s.flags.escCloth = true;
+    expect(takeCloth(s, 'screen')).toBe(false);
+    expect(takeCloth(s, 'left')).toBe(true);
+  });
+
+  it('両端の壁の布は、立つ所まで歩いて行けて、絵の旗が張り替わる', () => {
+    const s = prisonNight();
+    const g = collisionOf(s, 'prison_cells');
+    for (const side of ['left', 'right'] as const) {
+      const i = ROOMS.prison_cells.inspects.find((x) => x.event === `esc_cloth_${side}`)!;
+      expect(findPath(g, { x: 20, y: 9 }, i, undefined, 20000), side).not.toBeNull();
+      expect(furnitureOf('prison_cells')!.props.find((p) => p.id === `esc_banner_${side}`)?.door?.flag).toBe(CLOTH_FLAG[side]);
+    }
   });
 
   it('奈落棟を離れている晩が続くほど、布で隠した穴でも見つかりやすい（上限 60%）', () => {
@@ -272,6 +316,6 @@ describe('脱獄の隠し場所の印（12-21 本人：きっかけの後に出�
     const ins = (id: string) => ROOMS.prison_cells.inspects.find((i) => i.id === id)!;
     expect(ins('esc_guard_door').markIf).toBe('drainKeyTaken');
     expect(ins('esc_wall').markIf).toBe('escDraft');
-    for (const id of ['cells_drain', 'esc_candle', 'esc_cloth']) expect(ins(id).markIf, id).toBeUndefined();
+    for (const id of ['cells_drain', 'esc_candle', 'esc_cloth', 'esc_cloth_left', 'esc_cloth_right']) expect(ins(id).markIf, id).toBeUndefined();
   });
 });

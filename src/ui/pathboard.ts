@@ -8,6 +8,7 @@ import { Sound } from '../audio/audio';
 import { neighbours } from '../matches/link';
 import { openNeighbours, trace, type Maze } from '../matches/p06';
 import { h } from './dom';
+import { OneFinger } from './onefinger';
 
 export interface PathBoardOpts {
   cell?: number;
@@ -23,6 +24,7 @@ export class PathBoard {
   private readonly S: number;
   private readonly box: HTMLElement;
   private readonly walls: Set<number>;
+  private readonly finger = new OneFinger();
   private drawing = false;
   private locked = false;
   /** 補助の表示：次に進むマス、または戻す位置（線の長さ） */
@@ -38,9 +40,9 @@ export class PathBoard {
     this.el = h('div', { class: `lb pb2${opts.readonly ? ' readonly' : ''}` }, this.box);
     if (!opts.readonly) {
       this.el.addEventListener('pointerdown', (e) => this.down(e));
-      this.el.addEventListener('pointermove', (e) => this.move(e));
-      this.el.addEventListener('pointerup', () => this.up());
-      this.el.addEventListener('pointercancel', () => this.up());
+      this.el.addEventListener('pointermove', (e) => { if (this.finger.is(e)) this.move(e); });
+      this.el.addEventListener('pointerup', (e) => { if (this.finger.is(e)) this.up(); });
+      this.el.addEventListener('pointercancel', (e) => { if (this.finger.is(e)) this.up(); });
     }
     this.draw();
   }
@@ -90,7 +92,7 @@ export class PathBoard {
   }
 
   private down(e: PointerEvent): void {
-    if (this.locked) return;
+    if (this.locked || this.finger.busy(e)) return;
     const c = this.cellAt(e);
     if (c < 0) return;
     const at = this.path.indexOf(c);
@@ -100,6 +102,7 @@ export class PathBoard {
       this.drawing = true;
     } else if (this.step(c)) this.drawing = true;
     else return;
+    this.finger.hold(e);
     e.preventDefault();
     try { this.el.setPointerCapture(e.pointerId); } catch { /* 合成イベントでは捕捉できないことがある */ }
     this.draw();
@@ -160,6 +163,7 @@ export class PathBoard {
   }
 
   private up(): void {
+    this.finger.free();
     if (!this.drawing) return;
     this.drawing = false;
     this.draw();

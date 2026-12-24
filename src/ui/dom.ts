@@ -193,9 +193,9 @@ export function topLayer(): Layer | undefined {
   return undefined;
 }
 
-/** 上に重なっている名前 name の窓を、「やめる」と同じ扱いで上から順に閉じる */
-export function cancelLayers(name: string): void {
-  for (let l = layers[layers.length - 1]; l?.name === name && l.onCancel; l = layers[layers.length - 1]) {
+/** 上に重なっている names の名前の窓を、「やめる」と同じ扱いで上から順に閉じる */
+export function cancelLayers(...names: string[]): void {
+  for (let l = layers[layers.length - 1]; l && names.includes(l.name) && l.onCancel; l = layers[layers.length - 1]) {
     const n = layers.length;
     l.onCancel();
     if (layers.length >= n) return;
@@ -328,17 +328,29 @@ export function clearToasts(): void {
   document.getElementById('toasts')?.replaceChildren();
 }
 
+/**
+ * 選択肢・確認の窓は、開いてからこの間（ミリ秒）の押しを受け付けない（時間切れなどで閉じるのは別）。窓を開いたボタンの続けての押し（素早い 2 回押し）が、
+ * 同じ所に出た選択肢に当たっていた（「話をする」の 2 回押しで、読む前に「食事に誘う」が選ばれて時間が進む。2026-12-24）
+ */
+const TAP_GUARD_MS = 250;
+function tapGuard(): () => boolean {
+  const at = performance.now();
+  return () => performance.now() - at >= TAP_GUARD_MS;
+}
+
 /** 確認ダイアログ */
 export function confirmDialog(title: string, text: Child, opts: { ok?: string; cancel?: string; danger?: boolean; pauses?: boolean } = {}): Promise<boolean> {
   return new Promise((resolve) => {
     let layer: Layer;
+    const ready = tapGuard();
     const done = (v: boolean) => {
       closeLayer(layer);
       resolve(v);
     };
+    const tap = (v: boolean) => { if (ready()) done(v); };
     const el = h('div', { class: 'overlay' }, panel(title, h('div', { class: 'text' }, text), {
       cls: 'dialog',
-      footer: [button(opts.cancel ?? 'やめる', () => done(false)), button(opts.ok ?? '決定', () => done(true), { kind: opts.danger ? 'danger' : 'primary', autofocus: true })],
+      footer: [button(opts.cancel ?? 'やめる', () => tap(false)), button(opts.ok ?? '決定', () => tap(true), { kind: opts.danger ? 'danger' : 'primary', autofocus: true })],
     }));
     layer = openLayer(el, { onCancel: () => done(false), pausesClock: opts.pauses ?? true, name: 'confirm' });
   });
@@ -421,17 +433,19 @@ export function closablePanel(title: Child | null, body: Child, onclose: () => v
 export function choose<T>(title: string, text: Child, options: { label: string; value: T; kind?: 'primary' | 'secondary' | 'danger'; hint?: string; disabled?: boolean; icon?: Child }[], opts: { pauses?: boolean; cancel?: T; closeX?: boolean; cls?: string } = {}): Promise<T> {
   return new Promise((resolve) => {
     let layer: Layer;
+    const ready = tapGuard();
     const done = (v: T) => {
       // 選んだのは主人公の番（このあとの NPC の台詞は返事。audio/turn.ts）
       noteTurn('hero');
       closeLayer(layer);
       resolve(v);
     };
+    const tap = (v: T) => { if (ready()) done(v); };
     const xi = opts.cancel === undefined ? -1 : options.findIndex((o) => o.value === opts.cancel && !o.disabled && (opts.closeX || isCloseLabel(o.label)));
     const shown = xi >= 0 ? options.filter((_, i) => i !== xi) : options;
-    const p = panel(title, [h('div', { class: 'text' }, text), shown.length ? h('div', { class: `choices${shown.length >= 4 ? ' many' : ''}` }, shown.map((o, i) => h('div', { class: 'choice-row' }, button(o.icon ? [o.icon, o.label] : o.label, () => done(o.value), { kind: o.kind ?? 'secondary', autofocus: i === 0, disabled: o.disabled, cls: o.icon ? 'has-ic' : undefined }), o.hint ? h('span', { class: 'hint' }, o.hint) : null))) : null], { cls: `dialog choose-dlg${opts.cls ? ` ${opts.cls}` : ''}` });
+    const p = panel(title, [h('div', { class: 'text' }, text), shown.length ? h('div', { class: `choices${shown.length >= 4 ? ' many' : ''}` }, shown.map((o, i) => h('div', { class: 'choice-row' }, button(o.icon ? [o.icon, o.label] : o.label, () => tap(o.value), { kind: o.kind ?? 'secondary', autofocus: i === 0, disabled: o.disabled, cls: o.icon ? 'has-ic' : undefined }), o.hint ? h('span', { class: 'hint' }, o.hint) : null))) : null], { cls: `dialog choose-dlg${opts.cls ? ` ${opts.cls}` : ''}` });
     const el = h('div', { class: 'overlay' }, p);
-    if (xi >= 0) withCloseX(el, p, options[xi].label, () => done(opts.cancel as T));
+    if (xi >= 0) withCloseX(el, p, options[xi].label, () => tap(opts.cancel as T));
     layer = openLayer(el, { onCancel: opts.cancel !== undefined ? () => done(opts.cancel as T) : undefined, pausesClock: opts.pauses ?? true, name: 'choose' });
   });
 }
@@ -535,6 +549,19 @@ function coverNow(el: HTMLElement): void {
  * 暗転していない時に、館内の部屋の絵がまだそろっていなければ、すぐに暗転してから待つ
  */
 export async function fade(toBlack: boolean, ms = 350, label?: string): Promise<void> {
+  fadeRunning++;
+  try { await runFade(toBlack, ms, label); } finally { fadeRunning--; }
+}
+
+/** いま動いている暗転・明けの数 */
+let fadeRunning = 0;
+/**
+ * 幕が下りている・下りる途中・明ける途中か。この間は館内を歩かせず、出来事も始めない
+ * （連打すると、暗転の間に主人公が動いて別の人や物に触れ、続きの場面と重なっていた。2026-12-24）
+ */
+export const fading = (): boolean => fadeRunning > 0 || !!document.getElementById('fade')?.classList.contains('on');
+
+async function runFade(toBlack: boolean, ms: number, label?: string): Promise<void> {
   const el = fadeEl();
   if (toBlack) {
     fadeSeq++;
