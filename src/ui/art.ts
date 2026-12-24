@@ -426,6 +426,8 @@ export function fxOnce(key: string, name: FxName, text: string, ms = 2200): void
 export function fxPop(name: FxName, text: string, ms = 2600): void {
   const stage = typeof document === 'undefined' ? null : document.getElementById('ui');
   if (!stage) return;
+  // 帯は同じ場所に出るので、前の帯が残っていたら消す（文字が重なって読めなくなる）
+  stage.querySelectorAll('.fx-pop').forEach((e) => e.remove());
   const el = fxBanner(name, text, 'sm fx-pop');
   stage.appendChild(el);
   requestAnimationFrame(() => el.classList.add('show'));

@@ -25,6 +25,8 @@
 .fort-board, .fort-close { position: absolute; }
 .fort-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .fort-close { overflow: hidden; }
+/* 盤の絵が画面より小さい時に、四角い切れ目が見えないよう左右と下の端をぼかす */
+.fort-board > .fort-canvas { -webkit-mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent), linear-gradient(#000 93%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent), linear-gradient(#000 93%, transparent); mask-composite: intersect; }
 .fort-vig { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, transparent 42%, rgba(3, 5, 12, .72) 100%); }
 
 /* いま考えている砦の光（形は fort_glow.webp。上の段＝蓋が上がった形、下の段＝閉じた形） */
@@ -164,7 +166,8 @@
 .fort-rank { position: absolute; z-index: 14; right: calc(var(--safe-right) + 16px); top: calc(var(--safe-top) + 10px); width: 330px; box-sizing: border-box; padding: 8px 12px 10px; border-radius: 16px; background: rgba(8, 11, 24, .94); border: 2px solid #c9a24c; opacity: 0; transform: translateX(60px); transition: opacity .3s, transform .3s; pointer-events: none; } .fort-rank.on { opacity: 1; transform: none; }
 .fort-rank > small { display: block; text-align: center; font-size: 24px; color: #ffe2a0; } .fort-rank > div { display: flex; align-items: center; gap: 10px; height: 54px; font-size: 25px; } .fort-rank > div i { width: 26px; text-align: center; font-weight: 800; color: #ffe2a0; } .fort-rank > div span { flex: 1; overflow: hidden; white-space: nowrap; } .fort-rank > div b { font-size: 32px; color: var(--pc); font-variant-numeric: tabular-nums; } .fort-rank .gain b { animation: fort-gain .6s; }
 @keyframes fort-gain { 30% { transform: scale(1.7); text-shadow: 0 0 14px #ffd66e; } }
-.fort-foot { position: absolute; z-index: 16; right: calc(var(--safe-right) + 22px); bottom: calc(var(--safe-bottom) + 12px); display: none; } .fort-foot.on { display: block; } .fort-foot .fort-go { height: 100px; }
+/* 進むボタンは順位の板のすぐ下。右下に置くと、右の人の口からあごに重なる */
+.fort-foot { position: absolute; z-index: 16; right: calc(var(--safe-right) + 22px); top: calc(var(--safe-top) + 240px); display: none; } .fort-foot.on { display: block; } .fort-foot .fort-go { height: 100px; }
 
 /* 最終結果 */
 .fort-final { position: absolute; z-index: 40; inset: 0; background: rgba(4, 6, 13, .8); display: flex; align-items: center; justify-content: center; }

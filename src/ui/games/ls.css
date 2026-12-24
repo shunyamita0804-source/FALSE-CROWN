@@ -950,3 +950,16 @@ body:has(.dlg-screen, .ls-pane, .ls-board, .ls-dead) .ls-minimap { display: none
 .ls-practice h3 { margin: 0 0 4px; font-size: 27px; }
 .ls-practice .btn { min-height: 62px; font-size: 25px; }
 .ls-practice p { margin: 4px 0 0; min-height: 62px; font-size: 22px; line-height: 1.4; color: #ffe9b0; }
+
+/* 12-25 見た目の点検：数字のある自分の段だけ背が高く、名前の高さが仲間とずれていた → 段の高さをそろえる。
+   右の案内は、最後の行が1〜2字だけにならないようにする */
+.ls-c-mem-g .ls-g { height: 15px; line-height: 1; }
+.ls-c-ask, .ls-c-note, .ls-c-wait { text-wrap: balance; }
+/* 申告の練習：下の長い説明が1行に伸び、枠に合わせて全体が約3分の1に縮んでいた（字が8pxほど） */
+.ls-practice { width: 760px; max-width: 100%; }
+.ls-dest small { text-wrap: balance; }
+/* 警報の帯：高さを詰め、説明は1行に。2本出ると卓の人の顔と見取り図が隠れていた */
+.ls-alarm:not(.mini) .ls-alarm-row { height: 46px; gap: 10px; padding: 0 8px 0 44px; border-width: 0 46px; border-image-width: 0 46px; }
+.ls-alarm:not(.mini) .ls-alarm-ic { width: 36px; height: 36px; margin-left: -38px; }
+.ls-alarm:not(.mini) .ls-alarm-row b { font-size: 21px; }
+.ls-alarm:not(.mini) .ls-alarm-row small { font-size: 17px; }

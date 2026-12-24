@@ -103,7 +103,11 @@ class FortScreen {
       if (!W || !H) return;
       // 盤は全部見える大きさ。縦に余る画面では上に寄せ、下の操作盤と重ならないようにする
       const w = Math.min(W, H * (1688 / 780)), hh = w / (1688 / 780), top = Math.max(0, (H - hh) * 0.3);
-      for (const el of [this.fb, this.cb]) { el.style.width = `${w}px`; el.style.height = `${hh}px`; el.style.left = `${(W - w) / 2}px`; el.style.top = `${top}px`; }
+      const put = (el: HTMLElement, ew: number, eh: number, y: number) => { el.style.width = `${ew}px`; el.style.height = `${eh}px`; el.style.left = `${(W - ew) / 2}px`; el.style.top = `${y}px`; };
+      put(this.fb, w, hh, top);
+      // 寄りの絵の上には札が無いので、画面の端まで広げる（端に四角い切れ目と黒い余白を残さない）
+      const FH = this.root.clientHeight, cw = Math.max(W, FH * (1688 / 780));
+      put(this.cb, cw, cw / (1688 / 780), 0);
       this.root.style.setProperty('--fk', String(w / 1558));
     };
     new ResizeObserver(fit).observe(this.root);

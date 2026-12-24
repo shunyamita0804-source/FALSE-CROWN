@@ -99,9 +99,9 @@ const kindText = (k: PkKind | null, by: string, to: string) => t(`pks.kind.${k}`
 export const weakShown = (hole: PkCard[], board: PkCard[]) => catOf(handValue([...hole, ...board])) === catOf(handValue(board));
 export const catText = (cards: PkCard[]) => t(`pk.cat.${catOf(handValue(cards))}`);
 
-/** 台詞を 2 行に分ける：短ければ 1 行。長ければ、真ん中に近い読点・句切りの後で折る（言葉の途中で折れない） */
-export function pkFold(text: string): string[] {
-  if (text.length <= 14) return [text];
+/** 台詞を 2 行に分ける：one 文字までは 1 行（左右の席は、長い1行だと正面の人の顔に重なるので短めに折る）。長ければ、真ん中に近い読点・句切りの後で折る（言葉の途中で折れない） */
+export function pkFold(text: string, one = 14): string[] {
+  if (text.length <= one) return [text];
   if (!/[぀-ヿ]/.test(text)) return [text];
   let cut = 0;
   for (let i = 3; i < text.length - 2; i++) if (/[、。…！？　]/.test(text[i - 1]) && !/[、。…！？　]/.test(text[i]) && Math.abs(i - text.length / 2) < Math.abs(cut - text.length / 2)) cut = i;
@@ -686,7 +686,7 @@ export class PkStage {
   // ---------------- 話す ----------------
   private speak(p: CharId, key: string, seed: string): Promise<void> { return this.speakText(p, key, pkLine(p, key, seed)); }
   private async speakText(p: CharId, key: string, text: string): Promise<void> {
-    const k = this.seat(p), el = h('div', { class: `pks-say ${k}` }, h('div', { class: 'ci' }, h('img', { src: portraitUrl(p, FACE[key] ?? 'normal'), alt: '' })), h('div', { class: 'nm' }, this.nm(p)), h('div', { class: 'bx' }, pkFold(text).map((x) => h('span', null, x))));
+    const k = this.seat(p), el = h('div', { class: `pks-say ${k}` }, h('div', { class: 'ci' }, h('img', { src: portraitUrl(p, FACE[key] ?? 'normal'), alt: '' })), h('div', { class: 'nm' }, this.nm(p)), h('div', { class: 'bx' }, pkFold(text, k === 'back' ? 14 : 10).map((x) => h('span', null, x))));
     clear(this.say); this.say.append(el); this.rush = false;
     this.se('pkxPop', 0.7);
     this.anim(el, [{ transform: 'translateY(-10px) scale(.94)', opacity: 0 }, { transform: 'none', opacity: 1 }], 200);

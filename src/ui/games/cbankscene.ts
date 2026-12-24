@@ -117,6 +117,8 @@ export function createCbkScene(env: CbkEnv) {
   const el = h('div', { class: 'cbk-live', onpointerdown: (e: Event) => { if (!(e.target as HTMLElement).closest('button')) clock.hurry(); } }, cv, h('div', { class: 'cbk-shade' }), eyes, cut, lt, lr, cutsay, ledc, obs, mono, telop, scream, ff);
   const show = (e: HTMLElement, on: boolean) => { e.hidden = !on; };
 
+  /** 舞台の外へはみ出して描く幅（左・右・上下） */
+  const out = { l: 0, r: 0, y: 0 };
   const S = { room: 'recep' as RoomId, cam: { x: 640, y: 360, z: 0.8 }, act: null as Actor | null, door: [0, 0], safe: [0, 0, 0], pile: [1, 1, 1], trap: 0, dark: 0, spot: 0, coins: [] as Coin[], view: { x: 0, y: 0, z: 1 }, shake: 0 };
   const sheet = (id: CharId, k: 'stand' | 'walk') => `characters/${charFolder(id, env.gender)}/${k}@2x`;
 
@@ -182,14 +184,16 @@ export function createCbkScene(env: CbkEnv) {
     cx.stroke(); cx.restore();
   }
   function draw(): void {
-    const W = cv.width, H = cv.height, R = ROOM[S.room], g = im(R.bg), k = W / CBK_W, c = S.cam, a = S.act;
+    const W = cv.width, H = cv.height, R = ROOM[S.room], g = im(R.bg), k = W / (CBK_W + out.l + out.r), c = S.cam, a = S.act;
     cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = '#05060c'; cx.fillRect(0, 0, W, H);
     const vw = CBK_W / c.z, vh = CBK_H / c.z;
     let x = c.x - vw / 2, y = c.y - vh / 2;
-    x = vw > R.w ? (R.w - vw) / 2 : Math.max(0, Math.min(R.w - vw, x)); y = vh > R.h ? (R.h - vh) / 2 : Math.max(0, Math.min(R.h - vh, y));
+    // 部屋の外の黒が見えないように止める（はみ出して描く分も数える）
+    const keep = (v: number, size: number, room: number, a0: number, a1: number) => (size + (a0 + a1) / c.z > room ? (room - size + (a0 - a1) / c.z) / 2 : Math.max(a0 / c.z, Math.min(room - size - a1 / c.z, v)));
+    x = keep(x, vw, R.w, out.l, out.r); y = keep(y, vh, R.h, out.y, out.y);
     if (S.shake > 0) { x += (Math.random() - 0.5) * S.shake; y += (Math.random() - 0.5) * S.shake; }
     const z = c.z * k;
-    cx.setTransform(z, 0, 0, z, -x * z, -y * z); S.view = { x, y, z: c.z };
+    cx.setTransform(z, 0, 0, z, out.l * k - x * z, out.y * k - y * z); S.view = { x, y, z: c.z };
     if (g) cx.drawImage(g, 0, 0, R.w, R.h);
     if (S.room === 'recep') {
       hole(S.trap);
@@ -204,9 +208,10 @@ export function createCbkScene(env: CbkEnv) {
     } else { if (S.room === 'b') safes(); if (a) person(a); }
     const coin = im(PROPS.coin);
     if (coin) for (const q of S.coins) if (q.t > 0) { const f = Math.abs(Math.cos(q.t * 9 + q.x0)); cx.drawImage(coin, q.x - 10 * f, q.y - 10, 20 * f, 20); }
-    cx.setTransform(k, 0, 0, k, 0, 0);
-    if (S.spot > 0 && a) { const px = (a.x - x) * c.z, py = (a.y - 60 - y) * c.z, q = cx.createRadialGradient(px, py, 60, px, py, 330); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, `rgba(0,0,6,${S.spot})`); cx.fillStyle = q; cx.fillRect(0, 0, CBK_W, CBK_H); }
-    if (S.dark > 0) { cx.fillStyle = `rgba(0,0,0,${S.dark})`; cx.fillRect(0, 0, CBK_W, CBK_H); }
+    cx.setTransform(k, 0, 0, k, out.l * k, out.y * k);
+    const all = () => cx.fillRect(-out.l, -out.y, CBK_W + out.l + out.r, CBK_H + out.y * 2);
+    if (S.spot > 0 && a) { const px = (a.x - x) * c.z, py = (a.y - 60 - y) * c.z, q = cx.createRadialGradient(px, py, 60, px, py, 330); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, `rgba(0,0,6,${S.spot})`); cx.fillStyle = q; all(); }
+    if (S.dark > 0) { cx.fillStyle = `rgba(0,0,0,${S.dark})`; all(); }
   }
   clock.onFrame((ms) => {
     if (el.hidden) return;
@@ -382,6 +387,6 @@ export function createCbkScene(env: CbkEnv) {
   return {
     el, S, cam, walk, turn, room, openDoor, coinsTo, potTo, count, face, faceSay, faceOff, think, begin, end, fade, live, verdict, setObs, react, watching, clear, write, ledc, show, where, beat, se, say, potn, pocn, who, rec, pocket,
     /** 描く大きさ（端末の画素に合わせる） */
-    size(k: number) { cv.width = Math.round(CBK_W * k); cv.height = Math.round(CBK_H * k); if (!el.hidden) draw(); },
+    size(k: number, o = { l: 0, r: 0, y: 0 }) { Object.assign(out, o); cv.width = Math.round((CBK_W + o.l + o.r) * k); cv.height = Math.round((CBK_H + o.y * 2) * k); if (!el.hidden) draw(); },
   };
 }

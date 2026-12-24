@@ -6,12 +6,12 @@ import type { CharId } from '../data/characters';
 import type { Dir } from '../core/types';
 
 export interface WpStand { x: number; y: number; dir: Dir }
-/** 演台の後ろの立つマス（上・右上・右下・左下・左上の順＝時計回り） */
+/** 演台の後ろの立つマス（上・右上・右下・左下・左上の順＝時計回り）。下の2人は、スクリーンを見る時の画面に足まで入る 11 段目（12 段目だと頭しか映らない） */
 export const WP_STANDS: readonly WpStand[] = [
   { x: 8, y: 8, dir: 'down' },
   { x: 12, y: 9, dir: 'left' },
-  { x: 11, y: 12, dir: 'up' },
-  { x: 5, y: 12, dir: 'up' },
+  { x: 10, y: 11, dir: 'up' },
+  { x: 6, y: 11, dir: 'up' },
   { x: 4, y: 9, dir: 'right' },
 ];
 /** その人の演台（出題の順の何番目か）。6 人目以降は台が無い（5 人の競技） */

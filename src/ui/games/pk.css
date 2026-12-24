@@ -65,6 +65,8 @@
 .pks-tag.blind { background: rgba(8,11,28,.85); color: #f3ead2; font-weight: 500; font-size: 12px; }
 .pks-ring { position: absolute; width: 66px; height: 34px; border-radius: 50%; border: 3px solid #ffe28a; pointer-events: none; }
 .pks-open { position: absolute; transform: translate(-50%,0); display: flex; flex-direction: column; align-items: center; gap: 5px; pointer-events: none; }
+/* 「役の強さの表」などと同じだけ、iPhone の下の線をよけて上がる（上がらないと役の名前が重なる） */
+.pks-open.front { translate: 0 calc(var(--sb) * -1); }
 .pks-open .cs { display: flex; gap: 5px; }
 .pks-open .cs .pks-card { position: relative; }
 .pks-open .cat { padding: 1px 11px 2px; border-radius: 10px; font-size: 13px; font-weight: 700; background: rgba(8,11,28,.92); border: 1px solid rgba(216,178,90,.6); color: #ccd2e4; white-space: nowrap; }
@@ -211,7 +213,7 @@
 .pks-full .t2 { font: 700 4.4em/1.15 var(--serif); letter-spacing: .06em; color: #ffe9b5; text-shadow: 0 0 .4em rgba(255,205,100,.55), 0 .045em 0 #6b4513; white-space: nowrap; }
 .pks-full .t2.sm { font-size: 2.2em; }
 .pks-full .t2 small { font-size: .36em; color: #d9c08a; margin-left: .4em; }
-.pks-full .t3 { display: flex; gap: 1.8em; justify-content: center; white-space: nowrap; }
+.pks-full .t3 { display: flex; align-items: baseline; gap: 1.8em; justify-content: center; white-space: nowrap; }
 .pks-full .t3 b { color: #ffd873; font-size: 1.25em; margin: 0 .15em; }
 .pks-full .t3 .up { color: #ffb59a; font-weight: 700; }
 .pks-full .pair { display: flex; align-items: center; gap: 1em; }

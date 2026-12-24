@@ -101,7 +101,9 @@ export function playGateReveal(v: CgView, round: number, name: (id: CharId) => s
         el.style.transform = '';
       }
       counts[g]++;
-      slot[g].classList.toggle('dense', counts[g] > 8);
+      // 2 段になる人数から顔を小さくする（前は 9 人からで、4〜8 人の時に人数の数字に重なり、枠の下へはみ出した）
+      slot[g].classList.toggle('dense', counts[g] > 3);
+      slot[g].classList.toggle('dense2', counts[g] > 8);
       counter[g].textContent = capText(g);
       const cap = capOf(c, g);
       col[g].classList.toggle('full', counts[g] === cap);
