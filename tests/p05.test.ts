@@ -5,7 +5,7 @@ import { writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/core/rng';
 import { ALL_IDS } from '../src/data/characters';
-import { P05, SETS, TURNS, moverAt, outcome, type P05State } from '../src/matches/p05';
+import { P05, SETS, SETS_DUEL, TURNS, moverAt, outcome, type P05State } from '../src/matches/p05';
 import { simulate } from './helpers';
 
 const THREE = ALL_IDS.slice(0, 3);
@@ -26,6 +26,20 @@ describe('P05 21の攻防', () => {
     expect(moverAt(THREE, 0, 0)).toBe(THREE[0]);
     expect(moverAt(THREE, 0, 3)).toBe(THREE[1]);
     expect(moverAt(THREE, 1, 0)).toBe(THREE[1]);
+  });
+
+  it('2 人の時は、始めの先手がくじで決まり、偶数セットで先手の回数が同じになる', () => {
+    const [a, b] = THREE;
+    let head = 0;
+    for (let i = 1; i <= 200; i++) if ((P05.init([a, b], Rng.from(i)) as P05State).players[0] === a) head++;
+    expect(head).toBeGreaterThan(70); expect(head).toBeLessThan(130);
+    const s = P05.init([a, b], Rng.from(1)) as P05State, lead: Record<string, number> = {};
+    while (!P05.done(s)) { if (s.phase === 'play' && s.n === 0 && !s.log.some((l) => l.set === s.set)) lead[P05.pending(s)[0]] = (lead[P05.pending(s)[0]] ?? 0) + 1; const p = P05.pending(s)[0]; P05.submit(s, p, P05.defaultMove(s, p)); }
+    expect(lead).toEqual({ [a]: SETS_DUEL / 2, [b]: SETS_DUEL / 2 });
+    // 前の版で始めた試合（セットの数を持たない）は、3 セットのまま終わる
+    const old = P05.init([a, b], Rng.from(1)) as P05State; delete old.sets;
+    while (!P05.done(old)) { const p = P05.pending(old)[0]; P05.submit(old, p, P05.defaultMove(old, p)); }
+    expect(old.log.length).toBe(SETS * TURNS * 2);
   });
 
   it('手番の人だけが、持っているカードを出せる。出したカードは手札から消え、全員に見える', () => {

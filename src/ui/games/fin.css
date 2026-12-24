@@ -124,7 +124,9 @@
 .hb-gear { position: absolute; }
 .hb-word { position: absolute; left: 50%; top: 286px; transform: translate(-50%, -50%); font-family: var(--serif); font-size: 64px; line-height: 1.2; white-space: nowrap; color: #fff3cf; padding: 8px 90px 14px; background: linear-gradient(90deg, transparent, rgba(3, 4, 12, 0.92) 18%, rgba(3, 4, 12, 0.92) 82%, transparent); z-index: 5; } .hb-word.big { font-size: 130px; color: #fff; background: none; text-shadow: 0 0 40px #ffb52e, 0 6px 20px #6a3c00, 0 0 90px #ffb52e; }
 .hb-opname { position: absolute; text-align: center; font-family: var(--serif); font-size: 30px; line-height: 40px; }
-.hb-setwin { position: absolute; left: 50%; top: 500px; transform: translateX(-50%); font-family: var(--serif); font-size: 54px; white-space: nowrap; color: #fff0c8; text-shadow: 0 0 30px rgba(255, 180, 50, 0.7); }
+.hb-setwin small { display: block; margin-bottom: 4px; font-size: 30px; line-height: 40px; text-align: center; color: #ffd98a; }
+.hb-time { position: absolute; text-align: center; font-size: 30px; line-height: 44px; color: #cfd3e6; } .hb-time.win { color: #ffe08a; font-weight: 700; }
+.hb-setwin { position: absolute; text-align: center; left: 50%; top: 500px; transform: translateX(-50%); font-family: var(--serif); font-size: 54px; white-space: nowrap; color: #fff0c8; text-shadow: 0 0 30px rgba(255, 180, 50, 0.7); }
 
 /* ---- モンスターの盤上戦 ---- */
 .mo-cells { position: absolute; inset: 0; width: 1480px; height: 720px; pointer-events: none; }

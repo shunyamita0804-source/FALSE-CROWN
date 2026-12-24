@@ -69,8 +69,12 @@ describe('クラウン・フォートの決まり', () => {
     expect(s.men[A]).toEqual([1, 7, 2, 6, 3, 5]);
     expect(FORT.validate(s, A, { t: 'move', from: 5, to: 1, n: 1 })).toBe(false);
     expect(FORT.view(s, B).moves).toEqual([{ by: A, at: 1, from: 5, to: 1 }]);
-    for (let k = 0; k < 4; k++) { ready(s); ready(s); }
-    expect(s.results.length).toBe(5); expect(s.phase).toBe('talk');
+    for (let k = 0; k < 3; k++) { ready(s); ready(s); }
+    expect(s.results.length).toBe(4); expect(s.phase).toBe('talk');
+    expect(FORT.view(s, B).canMove[B]).toBe(true);
+    // 第5の砦の後は相談をせず、すぐ第6の砦を開く
+    ready(s); expect([s.results.length, s.phase]).toEqual([5, 'open']);
+    ready(s); expect([s.results.length, s.phase]).toEqual([6, 'open']);
     expect(FORT.validate(s, B, { t: 'move', from: 5, to: 5, n: 1 })).toBe(false);
     expect(FORT.view(s, B).canMove[B]).toBe(false);
   });

@@ -183,7 +183,7 @@ export function renderP05(v: P05View, ui: MatchUi): { main: Child; side: Child }
   const last = B.last;
   const banner = last
     ? h('div', { class: `p05-last ${last.kind}` }, face(last.who), h('span', null, t(`p05.log.${last.kind}`, { name: last.who === me ? t('p05.you') : ui.name(last.who), c: last.card, s: last.total })))
-    : h('div', { class: 'p05-last' }, t('p05.start'));
+    : h('div', { class: 'p05-last' }, v.players.length === 2 && v.set === 0 ? t('p05.startLot', { name: v.players[0] === 'hero' ? t('p05.you') : ui.name(v.players[0]) }) : t('p05.start'));
   const main = h('div', { class: 'p05' },
     h('div', { class: 'p05-ahead' }, h('small', null, t('p05.ahead')), ahead.map((p, i) => [i ? h('i', { class: 'ar', 'aria-hidden': 'true' }, '▶') : null, h('span', { class: `fb-ord${i ? '' : ' now'}` }, face(p), h('b', null, p === me ? t('p05.you') : ui.name(p)))])),
     h('div', { class: 'p05-opps' }, others.map((p) => h('div', { class: `p05-opp${turnOf === p ? ' turn' : ''}` }, face(p), h('div', { class: 'col' }, h('div', { class: 'row', style: 'gap:8px;align-items:baseline' }, h('b', null, ui.name(p)), h('span', { class: 'gold' }, t('p05.pts', { n: B.scores[p] })), turnOf === p ? h('i', { class: 'tag' }, t('p05.turnTag')) : null), mini(B.hands[p])))) ),

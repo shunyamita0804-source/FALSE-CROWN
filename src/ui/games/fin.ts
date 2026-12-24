@@ -161,6 +161,9 @@ class Shell implements Host {
       else if (v.phase === 'won') this.won(v);
       else this.done(v);
     }
+    // 残り時間は 0.2 秒ごとに書きかえるので、自分の番が終わった時はここですぐ消す（次の場面の見出しに重なる）
+    const st = this.state();
+    if (!FIN.stage(st).time || !FIN.pending(st).includes('hero')) this.clock.textContent = '';
     if (v.phase === 'play' && v.sub) this.part?.update(v.sub, v);
   }
   /** 競技ごとの曲。くじと競技の合間はいつもの曲、優勝の場面は一度静かにする（曲がまだ登録されていない間は、いつもの曲のまま） */

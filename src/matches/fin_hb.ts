@@ -1,7 +1,7 @@
 /**
  * 決勝の競技「ヒット&ブロー」（docs/fin.md）。
  * 0〜9 から違う 4 つの数字で秘密の番号を作り、毎回 2 人同時に相手の番号を予想する。返すのはヒット（数字も場所も合う）とブロー（数字だけ合う）の個数だけ。
- * 先に 4 ヒットで 1 本。同じ回に 2 人とも当てたら番号を作り直す。先に 2 本で勝ち。
+ * 先に 4 ヒットで 1 本。同じ回に 2 人とも当てたら、その回の回答時間が短い方の 1 本（2026-12-24 本人。時間まで同じ時だけ番号を作り直す）。先に 2 本で勝ち。
  * NPC は、自分の予想と返ってきた個数だけで考える（相手の番号は view に無い）。
  */
 import DATA from '../data/fin.json';
@@ -16,9 +16,9 @@ export const HB_SETS = P.sets;
 
 export interface HbHit { h: number; b: number }
 /** 1 回ぶん。g[p] は p の予想、r[p] はその結果（相手の番号に対して） */
-export interface HbRow { g: [number[], number[]]; r: [HbHit, HbHit] }
+export interface HbRow { g: [number[], number[]]; r: [HbHit, HbHit]; /** 2 人の回答時間（ミリ秒） */ ms?: [number, number] }
 export interface HbPast { secret: [number[], number[]]; winner: Side | null; rounds: number }
-export type HbMove = { t: 'secret'; d: number[] } | { t: 'guess'; d: number[] } | { t: 'next' };
+export type HbMove = { t: 'secret'; d: number[] } | { t: 'guess'; d: number[]; /** 予想を始めてから出すまで（ミリ秒）。無ければ時間いっぱい */ ms?: number } | { t: 'next' };
 
 export interface HbState {
   phase: 'set' | 'guess' | 'reveal' | 'setend' | 'over';
@@ -26,9 +26,10 @@ export interface HbState {
   sets: [number, number]; no: number;
   secret: [number[] | null, number[] | null];
   guess: [number[] | null, number[] | null];
+  /** この回にもう出した人の回答時間 */ ms?: [number, number];
   log: HbRow[]; past: HbPast[]; win: Side | null;
 }
-export interface HbView extends Omit<HbState, 'secret' | 'guess' | 'rng'> {
+export interface HbView extends Omit<HbState, 'secret' | 'guess' | 'rng' | 'ms'> {
   me: Side | null;
   secret: number[] | null; guess: number[] | null;
   /** もう出したか（中身は見えない） */
@@ -54,13 +55,17 @@ export function hbCandidates(rows: { g: number[]; r: HbHit }[]): number[][] {
   return ALL.filter((c) => rows.every((x) => same(hbJudge(c, x.g), x.r)));
 }
 
+const FULL = P.guessSec * 1000;
+/** 2 人とも当てた回：回答時間の短い方。同じなら決まらない */
+export const hbFaster = (r: HbRow): Side | null => (!r.ms || r.ms[0] === r.ms[1] ? null : r.ms[0] < r.ms[1] ? 0 : 1);
+
 function startSet(s: HbState): void { s.phase = 'set'; s.no = s.sets[0] + s.sets[1] + 1; s.secret = [null, null]; s.guess = [null, null]; s.log = []; s.serial++; }
 function next(s: HbState): void {
   s.serial++;
   if (s.phase === 'reveal') {
     const last = s.log[s.log.length - 1], hit: [boolean, boolean] = [last.r[0].h === HB_DIGITS, last.r[1].h === HB_DIGITS];
     if (!hit[0] && !hit[1]) { s.phase = 'guess'; s.guess = [null, null]; return; }
-    const w: Side | null = hit[0] && hit[1] ? null : hit[0] ? 0 : 1;
+    const w = hit[0] && hit[1] ? hbFaster(last) : hit[0] ? 0 : 1;
     if (w !== null) s.sets[w]++;
     s.past.push({ secret: [s.secret[0]!, s.secret[1]!], winner: w, rounds: s.log.length });
     s.phase = 'setend';
@@ -89,7 +94,7 @@ export const FIN_HB: FinSub<HbState, HbMove, HbView> = {
   validate(s, p, m) {
     if (!FIN_HB.pending(s).includes(p)) return false;
     if (m?.t === 'next') return s.phase === 'reveal' || s.phase === 'setend';
-    return m?.t === (s.phase === 'set' ? 'secret' : 'guess') && (s.phase === 'set' || s.phase === 'guess') && hbValid(m.d);
+    return m?.t === (s.phase === 'set' ? 'secret' : 'guess') && (s.phase === 'set' || s.phase === 'guess') && hbValid(m.d) && (m.t !== 'guess' || m.ms === undefined || (Number.isFinite(m.ms) && m.ms >= 0));
   },
   fallback(s, p) {
     if (s.phase === 'reveal' || s.phase === 'setend') return { t: 'next' };
@@ -105,23 +110,31 @@ export const FIN_HB: FinSub<HbState, HbMove, HbView> = {
       return;
     }
     s.guess[p] = [...m.d];
+    (s.ms ??= [FULL, FULL])[p] = Math.min(FULL, Math.round(m.ms ?? FULL));
     if (!s.guess[0] || !s.guess[1]) return;
-    s.log.push({ g: [s.guess[0], s.guess[1]], r: [hbJudge(s.secret[1]!, s.guess[0]), hbJudge(s.secret[0]!, s.guess[1])] });
+    s.log.push({ g: [s.guess[0], s.guess[1]], r: [hbJudge(s.secret[1]!, s.guess[0]), hbJudge(s.secret[0]!, s.guess[1])], ms: [...s.ms] });
+    s.ms = undefined;
     s.phase = 'reveal'; s.serial++;
     if (!s.live) next(s);
   },
   view(s, p) {
-    const { secret, guess, rng: _r, ...pub } = s;
+    const { secret, guess, rng: _r, ms: _ms, ...pub } = s;
     const a = s.phase === 'set' ? secret : guess;
     return structuredClone({ ...pub, me: p, secret: p === null ? null : secret[p], guess: p === null ? null : guess[p], sent: [!!a[0], !!a[1]] as [boolean, boolean], open: s.phase === 'setend' || s.phase === 'over' ? s.past[s.past.length - 1].secret : null });
   },
   ai(v, ctx) {
     if (v.phase === 'reveal' || v.phase === 'setend') return { t: 'next' };
     if (v.phase === 'set') return { t: 'secret', d: [...ctx.rng.pick(ALL)] };
-    return { t: 'guess', d: hbGuess(v.log.map((x) => ({ g: x.g[v.me!], r: x.r[v.me!] })), ctx) };
+    return { t: 'guess', d: hbGuess(v.log.map((x) => ({ g: x.g[v.me!], r: x.r[v.me!] })), ctx), ms: hbTime(v.log.length, ctx) };
   },
   winner: (s) => s.win,
 };
+
+/** 予想を出すまでの時間：難易度と論理力で決まる。相手の様子は見ない（主人公が先に出しても、この時間は変えない） */
+function hbTime(done: number, ctx: AiCtx): number {
+  const T = N.time, sec = T.base[diffOf(ctx)] * (T.slow - skill(ctx.stats.logic) * T.skill) * (done ? 1 : T.first) * Math.max(0.4, 1 + ctx.rng.gauss(0, T.spread));
+  return Math.round(Math.max(T.min, Math.min(P.guessSec - 2, sec)) * 1000);
+}
 
 /** 論理力が低いほど、前の結果を 1 つ見落とした予想を出す。高い人は、残りを一番よく分ける予想を選ぶ */
 function hbGuess(rows: { g: number[]; r: HbHit }[], ctx: AiCtx): number[] {
