@@ -120,6 +120,8 @@ export function initTable(): void {
     if ($('#cut')) $('#cut').innerHTML = '';
   };
   TB.act = (v: any, ic: any, t: any, s = '', dis = 0) => `<button class="ac" data-v="${v}" ${dis ? 'disabled' : ''}><i>${U.ic(ic)}</i>${t}<small>${s}</small></button>`;
+  /** いまは選べない札。薄暗くしておき、押すと理由を出す */
+  TB.lock = (v: any, ic: any, t: any, s: string, why: string) => `<button class="ac lk9" data-v="${v}" data-why="${why}" aria-disabled="true"><i>${U.ic(ic)}</i>${t}<small>${s}</small></button>`;
   TB.ask = (t: any, b: any, p: any) => {
     TB.lit(p || null);
     return choose(TB.mp(`<p class="say q">${t}</p><div class="ch">${b}</div>`), '');

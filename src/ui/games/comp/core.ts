@@ -96,6 +96,11 @@ export function initCore(): void {
         on = (e: any) => {
           const b = e.target.closest('[data-v]');
           if (!b || b.disabled) return;
+          // 薄暗い札：選べない理由を出すだけ
+          if (b.dataset.why) {
+            U.se('ng', 0.5);
+            return void U.toast(b.dataset.why, 2600);
+          }
           U.se('sel');
           end(b.dataset.v);
         };

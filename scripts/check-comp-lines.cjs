@@ -56,7 +56,7 @@ const SEED = Number(process.env.SEED ?? 3), SEC = Number(process.env.SEC ?? 90);
   check('さん付けの人の呼び捨てが無い', !bare.length, bare.map((x) => x.join('：')).join(' / '));
 
   // 2. 全部の台詞を、3 つの箱に入れて測る（{x} はいちばん長い名前、{n} はいちばん長い命令）
-  const all = []; for (const [p, o] of Object.entries(LINES)) if (p !== '_note') for (const [k, t] of Object.entries(o)) if (t) all.push([p, k, t.replaceAll('{x}', 'フェリックスさん').replaceAll('{n}', '生まれたての子鹿')]);
+  const all = []; for (const [p, o] of Object.entries(LINES)) if (p !== '_note') for (const [k, t] of Object.entries(o)) if (t) all.push([p, k, t.replaceAll('{x}', 'フェリックスさん').replaceAll('{n}%', '75%').replaceAll('{n}', '生まれたての子鹿')]);
   const over = await page.evaluate((all) => {
     const root = document.querySelector('.comp-root') ?? document.querySelector('#cp_dlg').parentElement, o = [], rg = document.createRange();
     const fit = (el, box) => { rg.selectNodeContents(el); const q = rg.getBoundingClientRect(), b = box.getBoundingClientRect(); return q.left >= b.left - 1 && q.right <= b.right + 1 && q.top >= b.top - 1 && q.bottom <= b.bottom + 1; };

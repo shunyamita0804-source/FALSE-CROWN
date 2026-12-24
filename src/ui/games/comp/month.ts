@@ -31,7 +31,7 @@ export function initMonth(): void {
       if (u < 1) raf(f);
     })(t0);
   };
-  const STEPS = (g: any) => [tt('comp.month.2'), tt('comp.month.3'), tt('comp.month.4'), tt('comp.month.5'), ...(dogDay(g) ? [tt('comp.month.6')] : []), ...(RL.isQ(g) ? [tt('comp.month.7')] : [])],
+  const STEPS = (g: any) => [tt('comp.month.2'), tt('comp.month.3'), tt('comp.month.4'), tt('comp.month.5'), ...(g.k < 11 ? [tt('comp.vow.step')] : []), ...(dogDay(g) ? [tt('comp.month.6')] : []), ...(RL.isQ(g) ? [tt('comp.month.7')] : [])],
     dogDay = (g: any) => g.k % 3 === 0;
 
   // ---- 1 大画面の数字 ----
@@ -136,11 +136,84 @@ export function initMonth(): void {
       await say(p, ln(p, k + 'B'), 'pale');
     }
   }
+  // ---- 先月の約束を、全員が覚えている ----
+  const heat = (x: any) => (x.vr.ok ? x.vr.v : 1 + (x.vr.n - x.vr.a) / 12),
+    vmark = (x: any) => (x.vr ? `<i class="vm9 ${x.vr.ok ? 'vy9' : 'vn9'}">${tt('comp.vow.mark', { n: x.vr.n })}</i>` : '');
+  async function recall(g: any, x: any) {
+    const v = x.vr,
+      me = g.people[0],
+      pr = RL.pres(g);
+    if (!v) return;
+    const ot = T.list().filter((z: any) => z.i && z !== x && z !== pr),
+      // 外した時に口を出すのは、その人と仲がよくない人から
+      jab = ot.sort((p: any, z: any) => (p.rel[x.i] || 0) - p.bold * 0.3 - ((z.rel[x.i] || 0) - z.bold * 0.3))[0],
+      by = x !== pr && pr.i ? pr : jab;
+    if (x === me || v.v === 2) {
+      se(v.ok ? 'win' : 'over', 0.6);
+      await T.cut(x, `<small>${tt(v.b ? 'comp.vow.cutb' : 'comp.vow.cut', { n: v.n })}</small>${tt(v.ok ? 'comp.vow.ok' : 'comp.vow.ng')}`, v.ok ? 'smirk' : 'pale', 1300, v.ok ? 'gr gd9' : 'bl gd9');
+    } else se(v.ok ? 'ok' : 'ng', 0.6);
+    if (x.i) await say(x, line(x, v.ok ? 'vk' : 'vb', null, v.n), v.ok ? 'smile' : 'pale');
+    if (by && by.i) await say(by, line(by, v.ok ? 'vP' : by === pr ? 'vM' : 'vj', x, v.n), v.ok ? 'smile' : 'wary');
+    if (x !== me) return;
+    // 社長だけでなく、同僚も覚えている
+    if (!v.ok && by === pr && jab && v.v) await say(jab, line(jab, 'vj', x, v.n), jab.sch > 0.55 ? 'smirk' : 'wary');
+    if (me === pr) await say(null, tt(v.ok ? 'comp.vow.up' : 'comp.vow.dn'));
+    else await T.react({ t: me.t - v.d, L: [] });
+  }
+
+  // ---- 来月の約束：◯%以上 ----
+  async function vows(g: any) {
+    T.step(tt('comp.vow.step'));
+    const me = g.people[0],
+      pr = RL.pres(g),
+      L = T.list().filter((x: any) => x.i);
+    T.list().forEach((x: any) => T.note(x, ''));
+    T.wait(tt(g.vowed9 ? 'comp.vow.wait' : 'comp.vow.wait1'));
+    if (!g.vowed9) await T.tap(6000);
+    RL.npcVows(g);
+    for (const x of L) {
+      if (x.role === 'sen') continue;
+      se('chip', 0.5);
+      T.note(x, x.vow ? `<b>${tt('comp.vow.over', { n: x.vow.n })}</b>` : tt('comp.vow.none'));
+      await U.sleep(170);
+    }
+    const hi = L.filter((x: any) => x.vow).sort((p: any, z: any) => z.vow.v + R() * 0.9 - p.vow.v - R() * 0.9)[0];
+    if (hi) await say(hi, line(hi, hi === pr ? 'vI' : 'vw', null, hi.vow.n), 'smirk');
+    if (!me.role) return;
+    const lv = RL.vowLv(me),
+      boss = me === pr,
+      W = RL.VOW,
+      f = Math.max(1, RL.fund(g)),
+      now = boss ? ri((g.inv / f) * 100) : me.a[g.k] == null ? null : ri(me.a[g.k] * 100),
+      v = await T.ask(
+        `${tt(boss ? 'comp.vow.askb' : 'comp.vow.ask')}<em class="nw9">${now == null ? '' : tt(boss ? 'comp.vow.nowb' : 'comp.vow.now', { n: now })}</em>`,
+        lv
+          .map((n: number, i: number) => {
+            const gd = ri(W.gold[i] * RL.P.sea[Math.min(3, Math.floor((g.k + 1) / 3))]);
+            return act(String(i), ['safe', 'balance', 'final'][i], tt('comp.vow.over', { n }), `${tt(boss ? 'comp.vow.gainb' : 'comp.vow.gain', { t: W.up[i] })}${gd ? tt('comp.vow.gold', { n: gd }) : ''}<br>${tt('comp.vow.miss', { t: -W.dn[i] })}`);
+          })
+          .join('') + act('no', 'hold', tt('comp.vow.no'), tt('comp.vow.no2')),
+        me,
+      );
+    g.vowed9 = 1;
+    if (v === 'no' || !lv[+v]) return void (await say(me, tt('comp.vow.sayno'), 'normal'));
+    RL.vow(g, me, +v);
+    const n = lv[+v];
+    se('vote', 0.7);
+    T.note(me, `<b>${tt('comp.vow.over', { n })}</b>`);
+    await say(me, tt(boss ? 'comp.vow.sayb' : 'comp.vow.say', { n }), +v ? 'resolve' : 'smile');
+    U.log(tt(boss ? 'comp.vow.logb' : 'comp.vow.log', { n }), tt('comp.vow.step'));
+  }
   async function report(g: any, b: any, au: any, bag0: any) {
     T.step(tt('comp.month.2'));
     const me = g.people[0],
       pr = RL.pres(g),
-      sn = RL.sen(g);
+      sn = RL.sen(g),
+      // 同僚の約束は、大きく外した人か、高い約束を守った人の1人だけを取り上げる（主人公が社長の時は2人）
+      feat = T.list()
+        .filter((x: any) => x.i && x !== pr && x.vr && (!x.vr.ok || x.vr.v))
+        .sort((p: any, z: any) => heat(z) - heat(p))
+        .slice(0, me === pr ? 2 : 1);
     for (const d of RL.DEP) {
       const z = b.rk.find((q: any) => q.d === d);
       if (!z) continue;
@@ -148,12 +221,15 @@ export function initMonth(): void {
         p = L.includes(me) ? me : L.find(RL.head) || L[0],
         a = L.reduce((s: any, x: any) => s + x.a[g.k], 0) / L.length,
         r = lvl(p === me ? me.a[g.k] : a);
-      L.forEach((x: any) => T.note(x, pct(x)));
+      L.forEach((x: any) => T.note(x, pct(x) + vmark(x)));
       T.lit(p, 'normal');
       T.mp(`<p class="say big3">${tt('comp.month.46', { d: depName(d) })}</p>`);
       se('paper');
       await U.sleep(750);
       p === me ? await heroReport(g, r) : await npcReport(p, 'r', r);
+      if (L.includes(me)) await recall(g, me);
+      const f8 = L.find((x: any) => feat.includes(x));
+      if (f8) await recall(g, f8);
       // 部長が、部下の手柄を自分の物にする
       if (p !== me && L[1] && RL.head(p) && p.sch > 0.55 && L[1].a[g.k] - p.a[g.k] > 0.12 && R() < 0.6) {
         await say(null, tt('comp.month.47', { name: nm(p), v: nm(L[1]) }));
@@ -161,16 +237,18 @@ export function initMonth(): void {
         rel(L[1], p, -0.06);
       }
     }
-    if (sn && sn.a[g.k] != null) T.note(sn, pct(sn));
+    if (sn && sn.a[g.k] != null) T.note(sn, pct(sn) + vmark(sn));
+    if (sn === me) await recall(g, me);
     const f = Math.max(1, RL.fund(g)),
       q = b.inv / f,
       r = q > 0.2 ? 2 : q < -0.08 ? 0 : 1;
-    T.note(pr, `${tt('comp.month.48')} ${U.dl(b.inv)}`);
+    T.note(pr, `${pr.vr ? '' : `${tt('comp.month.48')} `}${U.dl(b.inv)}${vmark(pr)}`);
     T.lit(pr, 'normal');
     T.mp(`<p class="say big3">${tt('comp.month.49')}</p>`);
     se('paper');
     await U.sleep(750);
     pr === me ? await heroReport(g, r) : await npcReport(pr, 'i', r);
+    await recall(g, pr);
     if (pr.i && b.leak > 8) {
       const th = T.list().filter((p: any) => p.i && bag0[p.i] > 0 && p !== pr),
         ok = T.list().filter((p: any) => p.i && !bag0[p.i] && p !== pr);
@@ -303,6 +381,39 @@ export function initMonth(): void {
     await T.react(s0);
     return false;
   }
+  /** 弱みを会議で出す札。持っていない相手の時は薄暗く、押すと理由が出る */
+  const weak = (g: any, x: any) => {
+    const n = RL.evOf(g, x),
+      name = nm(x);
+    return n < 0
+      ? T.lock('w', 'hint', tt('comp.weak.act'), tt('comp.weak.none'), tt('comp.weak.why', { name }))
+      : act('w', 'hint', tt('comp.weak.act'), tt(`comp.weak.${g.ev[n].t}`), 0).replace('class="ac"', 'class="ac rd"');
+  };
+  /** 会議で x の弱みを出す。win が、x と評価を入れ替わる */
+  async function bring(g: any, x: any, win: any, s0: any) {
+    const me = g.people[0],
+      pr = RL.pres(g);
+    await say(me, tt('comp.weak.say', { name: nm(x) }), 'smirk');
+    const r = RL.bring(g, x, me);
+    se('warn');
+    T.dark(true);
+    T.spot(x);
+    T.shake(x);
+    T.mood(x, 'pale');
+    await T.cut(x, `<small>${tt('comp.weak.cut', { name: nm(x) })}</small>${tt(`comp.weak.${r.t}`)}`, 'pale', 1500, 'bl gd9 lg9');
+    if (r.b > 0) {
+      await M8.spill(x, tt('comp.weak.bag', { name: nm(x), n: r.b }));
+      U.top();
+    }
+    T.dark(false);
+    T.list().forEach((p: any) => p.i && p !== x && T.mood(p, p.sch > 0.6 ? 'smirk' : 'surprise'));
+    await say(x, LINES[x.id]['8ac'], 'pale');
+    if (pr.i) await say(pr, ln(pr, 'pV'), 'wary');
+    if (win !== x && 'ABC'.indexOf(g.gr[win.i]) > 'ABC'.indexOf(g.gr[x.i])) swap(g, win, x);
+    await T.react(s0);
+    await say(null, tt('comp.weak.end', { name: nm(win), v: g.gr[win.i], name2: nm(x), v2: g.gr[x.i] }));
+    U.log(tt('comp.weak.log', { name: nm(x) }), tt('comp.month.4'));
+  }
   async function talk(g: any) {
     T.step(tt('comp.month.4'));
     const me = g.people[0],
@@ -328,9 +439,14 @@ export function initMonth(): void {
           tt('comp.month.59', { name: a.name, v: g.gr[0] }),
           act('n', 'points_down', tt('comp.month.61'), RL.perf(g, me) >= RL.perf(g, a) ? tt('comp.month.62') : tt('comp.month.63')) +
             act('y', 'one_letter', tt('comp.month.65'), tt('comp.month.66', { name: a.name })) +
+            weak(g, a) +
             act('k', 'hold', tt('comp.month.68'), ''),
           a,
         );
+        if (v === 'w') {
+          await bring(g, a, me, s0);
+          n = 0;
+        }
         if (v === 'y') {
           swap(g, a, me);
           rel(a, me, 0.22);
@@ -349,9 +465,15 @@ export function initMonth(): void {
           tt('comp.month.71', { name: a.name, name2: nm(up), v: g.gr[up!.i] }),
           act('y', 'teams', tt('comp.month.73', { name: a.name }), tt('comp.month.74', { name: nm(up) })) +
             act('d', 'safe', tt('comp.month.76', { name: nm(up) }), tt('comp.month.77')) +
+            (me.role ? weak(g, up) : '') +
             act('k', 'hold', tt('comp.month.78'), ''),
           a,
         );
+        if (v === 'w') {
+          rel(a, me, 0.2);
+          await bring(g, up, a, s0);
+          return void (await opinion(g));
+        }
         if (v === 'y') {
           n++;
           rel(a, me, 0.12);
@@ -374,6 +496,14 @@ export function initMonth(): void {
       }
       if (n) await reply(g, a, up, n, w);
     } else await say(null, tt('comp.month.81'));
+    await opinion(g);
+  }
+  // 主人公が、1回だけ意見を言う
+  async function opinion(g: any) {
+    const me = g.people[0],
+      pr = RL.pres(g),
+      st = RL.staff(g),
+      ot = st.filter((x: any) => x !== me && x.i);
     const up = st.filter((x: any) => g.gr[x.i] < g.gr[0]).sort((a: any, b: any) => RL.perf(g, a) - RL.perf(g, b)),
       lo = ot.filter((x: any) => g.gr[x.i] !== 'A');
     if (!me.role) return;
@@ -396,17 +526,22 @@ export function initMonth(): void {
       await say(pr, LINES[pr.id]['9g0'], 'smile');
     }
     if (v === 'me') {
-      const t = up[0],
-        pv = me.a[g.k - 1],
+      // 上の人が何人かいる時は、だれと入れ替わるかを選ぶ。弱みを持っている相手には印が付く
+      up.forEach((x: any) => RL.evOf(g, x) >= 0 && T.pic(x).insertAdjacentHTML('beforeend', `<span class="wt9 wk8">${tt('comp.weak.tag')}</span>`));
+      const t = up.length > 1 ? await T.pick(up, tt('comp.weak.pick')) : up[0];
+      document.querySelectorAll('#cp_cast .wk8').forEach((x) => x.remove());
+      const pv = me.a[g.k - 1],
         gw = pv == null || me.a[g.k] == null ? null : ri((me.a[g.k] - pv) * 100),
         d = RL.perf(g, me) - RL.perf(g, t),
         h = await T.ask(
           tt('comp.month.94', { name: nm(t) }),
           act('n', 'points_down', tt('comp.month.95'), d >= 0 ? tt('comp.month.96', { v: ri(d * 100) }) : tt('comp.month.97', { v: ri(-d * 100) })) +
             act('g', 'credit', tt('comp.month.99'), gw == null ? tt('comp.month.100') : gw >= 0 ? tt('comp.month.101', { gw }) : tt('comp.month.102', { v: -gw }), gw == null) +
-            act('a', 'give_up', tt('comp.month.104'), tt('comp.month.105')),
+            act('a', 'give_up', tt('comp.month.104'), tt('comp.month.105')) +
+            weak(g, t),
           me,
         );
+      if (h === 'w') return void (await bring(g, t, me, s0));
       se('warn', 0.5);
       await T.cut(me, tt('comp.month.106', { name: nm(t) }), 'resolve', 1100, 'vs9', t);
       await say(me, h === 'n' ? tt('comp.month.107') : h === 'g' ? tt('comp.month.108') : tt('comp.month.109'), h === 'a' ? 'surprise' : 'smirk');
@@ -531,8 +666,8 @@ export function initMonth(): void {
         e.onclick = f;
       });
       // 封筒が真ん中で開き、額の紙が出る。押すまで残し、押すとお金が右上の手持ちへ飛ぶ
-      const sum = me.sal + (me.com || 0);
-      $('#cut').innerHTML = `<div class="slip9"><small>${me === pr ? '' : tt('comp.month.143', { v: g.gr[0] })}</small><p>${tt('comp.month.5')}<b>${tt('comp.month.pay', { n: sum })}</b></p>${me.com ? `<small>${tt('comp.month.payof', { sal: me.sal, com: me.com })}</small>` : ''}<i>${tt('comp.month.paytap')}</i></div>`;
+      const sum = me.sal + (me.com || 0) + (me.vg || 0);
+      $('#cut').innerHTML = `<div class="slip9"><small>${me === pr ? '' : tt('comp.month.143', { v: g.gr[0] })}</small><p>${tt('comp.month.5')}<b>${tt('comp.month.pay', { n: sum })}</b></p>${me.com ? `<small>${tt('comp.month.payof', { sal: me.sal, com: me.com })}</small>` : ''}${me.vg ? `<small class="vy9">${tt('comp.vow.pay', { n: me.vg })}</small>` : ''}<i>${tt('comp.month.paytap')}</i></div>`;
       se('flip');
       se('win', 0.5);
       T.mood(me, g.gr[0] === 'A' || me === pr ? 'smirk' : g.gr[0] === 'C' ? 'surprise' : 'smile');
@@ -675,6 +810,7 @@ export function initMonth(): void {
     const bag0 = g.people.map((p: any) => p.bag);
     RL.favour(g, hf);
     U.pend = () => 0; // この月に集めた信頼は、いま計算に入った
+    RL.vowed(g);
     const au = RL.audit(g),
       b = RL.books(g);
     WD.lock = true;
@@ -713,6 +849,7 @@ export function initMonth(): void {
     await talk(g);
     await pay(g);
     T.calm();
+    if (g.k < 11) await vows(g);
     await dog(g);
     if (RL.isQ(g)) await budget(g);
     if (!RL.isQ(g)) T.close();
