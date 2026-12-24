@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  AFTER, aLine, afterOf, afterPerson, applyReaction, finishBars, giftContext, heroHabit, makePledge, mournOf, nightMood, noteCoop, noteHeroGate,
+  AFTER, aLine, afterOf, afterPerson, applyReaction, finishBars, giftContext, heroHabit, makePledge, mournOf, nightMood, noteCoop, noteHeroGate, noteMate, reactionOpen,
   practice, reactionChoices, reactionFor, recordMainAftermath, recordPrisonAftermath, visitCandidate, walkLine,
 } from '../src/core/aftermath';
 import {
@@ -9,7 +9,10 @@ import {
 import { consumePledges } from '../src/npc/negotiation';
 import { canEnter, wingBlocked } from '../src/world/access';
 import { eliminate } from '../src/core/tournament';
-import { friendOf } from '../src/core/friendship';
+import { FRIEND, friendOf } from '../src/core/friendship';
+import { takeCinRemark } from '../src/core/cin_social';
+import { applyLsSocial } from '../src/core/match_social';
+import type { LsState } from '../src/matches/ls';
 import { rel } from '../src/core/state';
 import { NPC_IDS, type NpcId } from '../src/data/characters';
 import afterJson from '../src/data/life_after.json';
@@ -254,5 +257,54 @@ describe('困りごとの助け方', () => {
 
   it('調整値は仮の値として一か所にある', () => {
     expect(AFTER.giftRepeat[0]).toBe(1);
+  });
+});
+
+describe('組んだ相手と 2 人とも生活棟に残った（2026-12-24 本人）', () => {
+  it('帰って最初の一言がお礼になり、友好度 +2。同じ試合では 1 回だけ', () => {
+    const s = day2(); s.friend![A] = 0;
+    noteCoop(s, { key: 'm1', match: 'ゲート', a: A, b: 'hero', kind: 'kept', paid: 0 });
+    noteMate(s, A, 'call'); noteMate(s, A, 'mate');
+    s.flags[`gatePromise:${A}`] = 'kept';
+    recordMainAftermath(s, 'クラウン・ゲート');
+    const r = reactionFor(s, A)!;
+    expect(r.role).toBe('mates');
+    expect(reactionOpen(s, r)[0].t).toContain('判断');
+    expect(reactionOpen(s, r)[0].t).toContain('ゲート');
+    expect(reactionChoices(s, r, tr)).toEqual([]);
+    applyReaction(s, r, null);
+    expect(friendOf(s, A)).toBe(FRIEND.gain.mate);
+    expect(s.flags[`gateRemark:${A}`]).toBe(true); // 同じお礼を続けて言わない
+    expect(reactionFor(s, A)).toBeNull();
+  });
+  it('どちらかが奈落棟・約束を破った・救いの鍵の話がある時は出さない。夜を越したら出さない', () => {
+    const mk = (f: (s: GameState) => void) => { const s = day2(); noteMate(s, A, 'thanks', 'x'); f(s); recordMainAftermath(s, 'x'); return s; };
+    const roles = (s: GameState) => afterOf(s).haps.map((h) => h.kind);
+    expect(roles(mk(() => {}))).toEqual(['mates']);
+    expect(roles(mk((s) => { s.actors[A].house = 'prison'; }))).toEqual([]);
+    expect(roles(mk((s) => { s.actors.hero.house = 'prison'; }))).toEqual([]);
+    expect(roles(mk((s) => noteCoop(s, { key: 'k', match: 'x', a: A, b: 'hero', kind: 'broke', breaker: 'hero', paid: 0 })))).toEqual(['broke']);
+    const s = mk(() => {}); s.day += 1;
+    expect(reactionFor(s, A)?.role).not.toBe('mates');
+  });
+  it('続けて残れた日は、もう 1 つの言い方になる', () => {
+    const s = day2(); const say: string[] = [];
+    for (let i = 0; i < 2; i++) { noteMate(s, A, 'thanks', 'x'); recordMainAftermath(s, 'x'); const r = reactionFor(s, A)!; say.push(reactionOpen(s, r)[0].t); applyReaction(s, r, null); s.day += 1; }
+    expect(say[0]).not.toBe(say[1]);
+  });
+  it('サバイバル：主人公が分けた相手はお礼、同じチームなだけの相手は労い、破った相手は無し', () => {
+    const s = day2();
+    const ls = { phase: 'done', teams: [{ ids: ['hero', A, B, C] }], p: Object.fromEntries(['hero', A, B, C].map((x) => [x, { alive: true }])),
+      debts: [{ stage: 0, from: 'hero', to: A, kind: 'gave', n: 1 }, { stage: 0, from: 'hero', to: C, kind: 'pactBroken' }] } as unknown as LsState;
+    applyLsSocial(s, ls);
+    expect(afterOf(s).mates!.map((m) => [m.npc, m.how])).toEqual([[A, 'thanks'], [B, 'mate']]);
+  });
+  it('インサイト：教え合った一言が控えている人は、その一言で友好度が入る', () => {
+    const s = day2(); s.friend![A] = 0;
+    noteMate(s, A, 'thanks', 'x'); s.flags[`cinRemark:${A}`] = `${s.day}|heroHelped|any|answer`;
+    recordMainAftermath(s, 'x');
+    expect(reactionFor(s, A)).toBeNull();
+    takeCinRemark(s, A);
+    expect(friendOf(s, A)).toBe(FRIEND.gain.mate);
   });
 });

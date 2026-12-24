@@ -133,7 +133,19 @@
   "bars.share#close": "……そっか。話してくれてありがと。私も、似たようなものだよ",
   "me.ally#close": "明日も、この感じでいこうね",
   "gift.down#close": "……今日、これ持ってきてくれたの？ 落ち込んでるの、ばれてた？ えへへ、ありがと",
-  "gift.again#close": "また{item}？ ……うれしいけど、そんなに気を使わなくていいよ"
+  "gift.again#close": "また{item}？ ……うれしいけど、そんなに気を使わなくていいよ",
+  "mt.thanks.0": "{match}、ありがとうございました！ おかげで、二人とも残れましたね",
+  "mt.thanks.1": "あの、まずお礼を言わせてください。今日、すっごく助かりました！",
+  "mt.call.0": "{match}のあの判断、すっごく良かったです！ 横で見てて、鳥肌立っちゃいました",
+  "mt.call.1": "今日の、あそこで決めたの……かっこよかったです。ほんとに",
+  "mt.mate.0": "{match}、二人とも残れましたね！ やったぁ……もう、足の力抜けちゃいました",
+  "mt.mate.1": "おかえりなさい！ 一緒に戻ってこられて、ほんとによかったです",
+  "mt.thanks.0#close": "{match}、ありがと！ おかげで、二人とも残れたね",
+  "mt.thanks.1#close": "まずお礼言わせて？ 今日ね、すっごく助かったの！",
+  "mt.call.0#close": "{match}のあの判断、すっごく良かった！ 横で見てて、鳥肌立っちゃったもん",
+  "mt.call.1#close": "今日の、あそこで決めたの……かっこよかったよ。ほんとに",
+  "mt.mate.0#close": "{match}、二人とも残れたね！ やったぁ……もう、足の力抜けちゃった",
+  "mt.mate.1#close": "おかえり！ 一緒に戻ってこられて、ほんとによかったぁ"
  },
  "talk": {
   "calc_pact.open": [
@@ -2888,6 +2900,78 @@
   ],
   "park.mur.think": [
    "うーん、どこがいいかな……"
+  ],
+  "cin.rp.theyLied.blame.re": [
+   "「……そうですよね。ごめんなさい」"
+  ],
+  "cin.rp.theyLied.forgive.re": [
+   "「……ありがとうございます。今度は、ちゃんと守ります」"
+  ],
+  "cin.rp.heroLied.sorry.re": [
+   "「謝ってくれたから、今回だけですよ？」"
+  ],
+  "cin.rp.heroLied.game.re": [
+   "「そっか……勝負、ですもんね。私も、気をつけます」"
+  ],
+  "cin.rp.heroMissed.sorry.re": [
+   "「次は、ちゃんと来てくださいね。待つの、さびしいので」"
+  ],
+  "cin.rp.heroMissed.late.re": [
+   "「……うん。そういうことに、しておきますね」"
+  ],
+  "cin.rp.theyMissed.fine.re": [
+   "「えへへ、助かります。次は絶対行きますね」"
+  ],
+  "cin.rp.theyMissed.next.re": [
+   "「はい！ 約束します」"
+  ],
+  "cin.rp.theyKept.thanks.re": [
+   "「よかったあ。ちゃんと守れました」"
+  ],
+  "cin.rp.theyKept.again.re": [
+   "「はい！ また一緒に組みましょうね」"
+  ],
+  "cin.rp.heroKept.promise.re": [
+   "「そういう人、私、信じちゃいます」"
+  ],
+  "cin.rp.heroKept.yourTurn.re": [
+   "「分かってます。次は、私の番ですね」"
+  ],
+  "cin.rp.theyGifted.thanks.re": [
+   "「えへへ、楽しみにしてますね」"
+  ],
+  "cin.rp.theyHelped.next.re": [
+   "「えへへ、楽しみにしてますね」"
+  ],
+  "cin.rp.theyGifted.cold.re": [
+   "「え……ごめんなさい。おせっかいでしたね」"
+  ],
+  "cin.rp.heroGifted.mutual.re": [
+   "「よかった。ちょっと気にしてたんです」"
+  ],
+  "cin.rp.heroHelped.mutual.re": [
+   "「よかった。ちょっと気にしてたんです」"
+  ],
+  "cin.rp.heroGifted.owe.re": [
+   "「はい、忘れてません。ちゃんとお返しします」"
+  ],
+  "cin.rp.heroHelped.owe.re": [
+   "「はい、忘れてません。ちゃんとお返しします」"
+  ],
+  "cin.rp.theyHelped.thanks.re": [
+   "「お役に立ててよかったです。次は、私のことも助けてくださいね」"
+  ],
+  "talk.pubRich": [
+   "えっと、メダルをいちばん持ってるのは{nameS}ですね。{n}枚です。"
+  ],
+  "talk.pubRichHero": [
+   "えっと、いちばん持ってるのは、あなたですよ。{n}枚です。"
+  ],
+  "talk.selfAllySay": [
+   "実は私、{others}と組んでるんです。……言っちゃいました。"
+  ],
+  "talk.pubRichMe": [
+   "実は……今いちばん持ってるの、私なんです。{n}枚。えへへ。"
   ]
  }
 }

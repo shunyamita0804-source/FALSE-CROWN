@@ -27,6 +27,8 @@ export interface AiCtx {
   honestTo?: CharId[];
   /** その人との友好度（主人公との間だけ。NPC どうしは 40 の中立）。古い呼び出しでは無い */
   friendship?: (other: CharId) => number;
+  /** 主人公との仲だけで、組む・話に乗るところまで来たか（core/friendship.ts friendNeed）。古い呼び出しでは無い */
+  friendReady?: (other: CharId) => boolean;
   /** その人への尊敬（主人公への尊敬だけ。ほかは 40 の中立） */
   respect?: (other: CharId) => number;
   /** その人の嘘が、この大会で見抜かれた回数（core/talkjudge.ts）。古い呼び出しでは無い */

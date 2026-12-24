@@ -94,7 +94,13 @@
   "gift.down": "……今日、これを持ってきてくれたんですね。落ち込んでいるの、隠せていなかったみたいです。ありがとうございます",
   "gift.again": "また{item}ですか。……ありがたいですけど、そんなに気を使わなくて大丈夫ですよ",
   "tr.askHelper": "{owner}さんが、ですか。……それなら、思い当たることがあります",
-  "tr.askThanks": "{helper}さんに聞いてくれたんですね。……今度、ちゃんとお礼を言っておきます"
+  "tr.askThanks": "{helper}さんに聞いてくれたんですね。……今度、ちゃんとお礼を言っておきます",
+  "mt.thanks.0": "{match}では、ありがとうございました。おかげで、二人とも上に残れましたね",
+  "mt.thanks.1": "先に、お礼を言わせてください。今日は本当に助けられました",
+  "mt.call.0": "{match}でのあの判断、とても良かったです。落ち着いて見えましたよ",
+  "mt.call.1": "今日の決め方、私は好きでした。……ちゃんと、周りを見ていましたね",
+  "mt.mate.0": "{match}、二人とも無事に残れましたね。……よかった。少し座りましょうか",
+  "mt.mate.1": "お疲れさまでした。あなたも一緒に戻れて、安心しました"
  },
  "talk": {
   "calc_pact.open": [
@@ -2112,6 +2118,78 @@
   ],
   "park.mur.think": [
    "あの人の顔、何か見つけたな"
+  ],
+  "cin.rp.theyLied.blame.re": [
+   "「……はい。その顔をさせたのは、私です」"
+  ],
+  "cin.rp.theyLied.forgive.re": [
+   "「……ありがとうございます。今の言葉、忘れません」"
+  ],
+  "cin.rp.heroLied.sorry.re": [
+   "「謝る時、目をそらしませんでしたね。……今回は、信じます」"
+  ],
+  "cin.rp.heroLied.game.re": [
+   "「なるほど。そういう考え方も、記録しておきます」"
+  ],
+  "cin.rp.heroMissed.sorry.re": [
+   "「次は、来てくださいね。待っている間、嫌な想像ばかりしたので」"
+  ],
+  "cin.rp.heroMissed.late.re": [
+   "「……今の間は、少し長かったですね」"
+  ],
+  "cin.rp.theyMissed.fine.re": [
+   "「助かります。次は、必ず」"
+  ],
+  "cin.rp.theyMissed.next.re": [
+   "「はい。約束します。……本当に」"
+  ],
+  "cin.rp.theyKept.thanks.re": [
+   "「どういたしまして。守れて、私もほっとしました」"
+  ],
+  "cin.rp.theyKept.again.re": [
+   "「こちらこそ。また組みましょう」"
+  ],
+  "cin.rp.heroKept.promise.re": [
+   "「そういう人は、観察していて安心します」"
+  ],
+  "cin.rp.heroKept.yourTurn.re": [
+   "「分かっています。次は、私の番ですね」"
+  ],
+  "cin.rp.theyGifted.thanks.re": [
+   "「ふふ、期待しています」"
+  ],
+  "cin.rp.theyHelped.next.re": [
+   "「ふふ、期待しています」"
+  ],
+  "cin.rp.theyGifted.cold.re": [
+   "「……すみません。余計なことをしましたね」"
+  ],
+  "cin.rp.heroGifted.mutual.re": [
+   "「そう言ってもらえると、気が楽です」"
+  ],
+  "cin.rp.heroHelped.mutual.re": [
+   "「そう言ってもらえると、気が楽です」"
+  ],
+  "cin.rp.heroGifted.owe.re": [
+   "「はい。ちゃんとお返しします」"
+  ],
+  "cin.rp.heroHelped.owe.re": [
+   "「はい。ちゃんとお返しします」"
+  ],
+  "cin.rp.theyHelped.thanks.re": [
+   "「よかったです。私が困った時は、気づいてくださいね」"
+  ],
+  "talk.pubRich": [
+   "メダルを一番持っているのは、{nameS}です。{n}枚ありました。"
+  ],
+  "talk.pubRichHero": [
+   "メダルを一番持っているのは、あなたです。{n}枚。皆さん、見ていますよ。"
+  ],
+  "talk.selfAllySay": [
+   "私は、{others}と組んでいます。……見ていれば、分かりますよね。"
+  ],
+  "talk.pubRichMe": [
+   "一番持っているのは、私みたいです。{n}枚。……あまり、広めないでくださいね。"
   ]
  }
 }

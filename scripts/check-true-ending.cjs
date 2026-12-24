@@ -22,7 +22,7 @@ const CASES = [
     const shot = async (tag) => { if (out) await page.screenshot({ path: `${out}/t${ci}_${String(shots++).padStart(2, '0')}_${tag}.jpg`, type: 'jpeg', quality: 82 }); };
     const openDev = async () => { await page.waitForTimeout(1500); if (!await page.getByRole('button', { name: 'つづきから' }).count()) await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(500); };
     const resume = async () => { await page.reload(); await openDev(); await page.getByRole('button', { name: 'つづきから' }).first().tap(); };
-    await page.goto('http://localhost:4173/FALSE-CROWN/');
+    await page.goto(process.env.URL ?? 'http://localhost:4173/FALSE-CROWN/');
     await page.evaluate((gg) => localStorage.setItem('fc.devGender', gg), g);
     await page.reload(); await page.waitForTimeout(1500);
     await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);

@@ -4,8 +4,8 @@
  */
 import { liesCaughtOf } from './talkjudge';
 import { honestToHero } from './rival';
-import { friendOf, isTrueAlly, respectOf, trueAllies } from './friendship';
-import { NPC_BY_ID, NEUTRAL_PERSONALITY, type CharId, type NpcId } from '../data/characters';
+import { friendOf, friendReady, isTrueAlly, respectOf, trueAllies } from './friendship';
+import { NPC_BY_ID, NEUTRAL_PERSONALITY, twinOf, type CharId, type NpcId } from '../data/characters';
 import { CONFIG, type Difficulty } from '../data/config';
 import { levelStats } from '../data/difficulty';
 import { ABILITY_IMPACT, noiseFactor } from '../data/abilities';
@@ -13,7 +13,7 @@ import { MATCHES } from '../matches/registry';
 import { TIEBREAK } from '../matches/tiebreak';
 import { skill, type AiCtx, type MatchEngine } from '../matches/types';
 import { Rng } from './rng';
-import { activeDeals, nameOf, rngOf, transfer } from './state';
+import { activeDeals, lifeAllies, nameOf, rngOf, transfer } from './state';
 import { matchRel } from './wing';
 import type { GameState, MatchSlot } from './types';
 
@@ -46,10 +46,12 @@ export function buildCtx(state: GameState, id: CharId, matchId: string, rng: Rng
     memoryLoss: diff.memoryLoss * (1.5 - skill(stats.memory)),
     // 参加者ではない相手（仮面のディーラーなど）には、関係の記録が無い
     relation: (o) => (state.actors[id] ? matchRel(state, id, o) : { like: 0, trust: 50, wary: 0, debt: 0, hostility: 0, threat: 0 }),
-    allies: deals.filter((d) => d.kind === 'alliance').map(partner),
-    trueAllies: id === 'hero' ? [...trueAllies(state)] : isTrueAlly(state, id) ? ['hero'] : [],
+    // 競技の中の同盟と、生活の中で組んだ同盟（2026-12-24：館で組んだ同盟が競技に効いていなかった。主人公も NPC も同じ）
+    allies: [...new Set([...deals.filter((d) => d.kind === 'alliance').map(partner), ...lifeAllies(state, id)])],
+    trueAllies: id === 'hero' ? [...trueAllies(state)] : [...(isTrueAlly(state, id) ? ['hero' as CharId] : []), ...(twinOf(id) && isTrueAlly(state, id, twinOf(id)!) ? [twinOf(id)!] : [])],
     honestTo: honestToHero(state, id) ? ['hero'] : [],
     liesCaught: (o) => liesCaughtOf(state, o),
+    friendReady: (o) => o === 'hero' && id !== 'hero' && friendReady(state, id),
     respect: (o) => (o === 'hero' && id !== 'hero' ? respectOf(state, id) : 40),
     friendship: (o) => (o === 'hero' ? friendOf(state, id) : id === 'hero' ? friendOf(state, o) : 40),
     nonAggression: deals.filter((d) => d.kind === 'nonaggression').map(partner),
@@ -77,7 +79,7 @@ export function buildCtx(state: GameState, id: CharId, matchId: string, rng: Rng
 
 /** プレイヤーの代わりに CPU が動かすとき（自動対戦、開発用の検証）の能力値。NPC 11 人の平均に合わせる（旧値は全て 6 で、平均より低く、自動対戦では主人公だけ早く脱落していた） */
 /** 自動進行で主人公を動かす時の能力（通常の NPC の平均：5 能力の合計 35、運 5） */
-const HERO_STANDIN = { logic: 7, strategy: 7, memory: 7, negotiation: 7, acting: 6, observation: 7, luck: 5 };
+export const HERO_STANDIN = { logic: 7, strategy: 7, memory: 7, negotiation: 7, acting: 6, observation: 7, luck: 5 };
 
 /** 手番待ちの NPC 全員に手を出させる。プレイヤーの手番は触らない。戻り値は進行があったか */
 export function stepNpcs(state: GameState, slot: MatchSlot, opts: { includeHero?: boolean; holdNegotiation?: boolean } = {}): boolean {

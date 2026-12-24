@@ -36,7 +36,7 @@ import {
 } from '../core/tvshow';
 import { collisionOf, moveActor, occupiedSet, placeIn, setPathTo, speedOf } from '../world/sim';
 import { standUp } from '../world/seats';
-import { inCubicle, onStage } from '../world/presence';
+import { awaitsHero, inCubicle, onStage } from '../world/presence';
 import { npcConfessLines } from '../core/tvConfess';
 import { VIEWERS, flowFor, lettersFor } from '../core/tvViewers';
 import { popBubble, reactLine } from '../npc/reactBubble';
@@ -571,7 +571,7 @@ async function reactions(s: GameState, rows: ReturnType<typeof rankingFor>): Pro
   // 決勝の朝（2 人）は「上の方」「下の方」が合わない。相手とは番組のあとに話す（app/lateNights.ts の dawn）
   if (topId && n > 2) { const a = attitudeOf(topId); out.push({ s: topId, t: pickOf(s, D.react.byNpc?.[topId as NpcId]?.top ?? D.react.top[a], `rt:${s.day}:${topId}`), e: TOP[a] }); }
   if (lowId && n > 2) { const a = attitudeOf(lowId); out.push({ s: lowId, t: pickOf(s, D.react.byNpc?.[lowId as NpcId]?.low ?? D.react.low[a], `rl:${s.day}:${lowId}`), e: LOW[a] }); }
-  out.push({ s: 'narrator', t: n === 2 ? D.react.heroFinal[heroBand(rows) === 'top' ? 'top' : 'low'] : D.react.hero[heroBand(rows)] });
+  out.push({ s: 'narrator', t: n === 2 ? D.react.heroFinal[heroBand(rows) === 'top' ? 'top' : 'low'] : D.react.hero[heroBand(rows)][s.day % 3] });
   busy = true;
   G.heroBusy = true;
   try { await G.ui.playStory(toStory(out)); } finally { busy = false; G.heroBusy = false; }
@@ -593,6 +593,8 @@ export function confessionTick(hold: boolean): void {
   const dev = !!s.flags.devConf;
   if (!dev && (m < confCallAt(s) || m >= TV.confTo)) return;
   if (hold) return;
+  // だれかが自分の部屋で主人公を待っている間は呼ばない（誘いを受けた直後に告白部屋へ呼ばれ、戻った時には相手がいなかった。2026-12-24）
+  if (!dev && Object.values(s.actors).some((a) => a.alive && awaitsHero(a))) return;
   if (!ready(s, `conf:${s.day}`)) return;
   delete s.flags.devConf;
   void playConfession();

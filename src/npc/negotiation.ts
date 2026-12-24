@@ -2,8 +2,9 @@
  * 交渉・約束・裏切りの評価。NPC 同士もプレイヤー相手も同じ関数を使う（プレイヤー専用の補正なし）。
  * 評価は「メダル換算の効用」で行い、受諾/拒否/対案と、その理由（台詞キー）を返す。
  */
+import { FINAL_DAY } from '../data/config';
 import { noteHeroBetrayal } from '../core/rival';
-import { addFriend, daily, FRIEND, friendOf, friendWeight, isTrueAlly, pieceGiftGain, respectWeight } from '../core/friendship';
+import { addFriend, daily, FRIEND, friendOf, friendWeight, heroLieFound, isTrueAlly, pieceGiftGain, teamWeight } from '../core/friendship';
 import { t } from '../i18n/i18n';
 import { testAppeal } from '../core/day1proto';
 import { NPC_BY_ID, PROFILES, type CharId, type NpcId } from '../data/characters';
@@ -143,7 +144,7 @@ export function evaluate(state: GameState, p: Proposal): Verdict {
       // 中身を決めない約束なので、額では動かない。関係、相手の強さの印象、味方の少なさ、律儀さで決める
       const mine = activeDeals(state, me).filter((d) => d.kind === 'pledge').length;
       // DAY1 試作：テストの成績も少しだけ材料にする（パズルの実績。core/day1proto.ts）
-      const v = aff * 0.8 + (strength - 0.4) * 1.5 + (mine === 0 ? 0.4 : -mine * 0.3) + (per.loyalty - 50) / 100 + (def.rules.requireRational ? (strength - 0.5) * 2 : 0) + testAppeal(state, me, p.from) + (p.from === 'hero' ? respectWeight(state, me) * 0.5 : 0);
+      const v = aff * 0.8 + (strength - 0.4) * 1.5 + (mine === 0 ? 0.4 : -mine * 0.3) + (per.loyalty - 50) / 100 + (def.rules.requireRational ? (strength - 0.5) * 2 : 0) + testAppeal(state, me, p.from) + (p.from === 'hero' ? teamWeight(state, me) * 0.5 : 0);
       return v >= -0.2 ? { accept: true, reason: 'accept', score: v } : { accept: false, reason: r.trust < 35 ? 'trust_low' : 'refuse', score: v };
     }
     case 'gift':
@@ -281,7 +282,8 @@ export function commit(state: GameState, p: Proposal, witnesses: CharId[] = []):
     infoId: p.infoId,
     infoBackId: p.infoBackId,
     target: p.target,
-    untilDay: p.untilDay,
+    // 大会は決勝の日まで。「DAY12 まで」のような無い日を期限にしない（2026-12-24）
+    untilDay: Math.min(p.untilDay, FINAL_DAY),
     status: 'active',
     witnesses,
     createdAt: state.simTime,
@@ -418,6 +420,7 @@ export function recordBetrayal(state: GameState, traitor: CharId, victim: CharId
   if (traitor === 'hero' && tag === 'betrayal') noteHeroBetrayal(state, victim);
   // 主人公と相手の間の裏切り・踏み倒しは、友好度を下げる（どちらが破っても。同じ件は 1 回）
   addFriend(state, traitor, victim, FRIEND.gain.betrayal, `betray:${info.id}`);
+  if (traitor === 'hero' && tag === 'lie' && observers.includes(victim)) heroLieFound(state, victim);
   if (tag === 'betrayal') betrayalLog.push({ traitor, victim, aware: observers.includes(victim) });
   if (betrayalLog.length > 20) betrayalLog.shift();
   return info;

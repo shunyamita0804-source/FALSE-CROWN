@@ -726,7 +726,7 @@ function formingMove(v: LsView, ctx: AiCtx): LsMove {
   const npcFrom = ((conf.provisional.ms as Record<string, number>).formNpc ?? 45000);
   // 主人公を誘う
   if (f.players.includes('hero') && f.social >= 8000 && f.rejected[`${me}:hero`] === undefined && ccValid(state, me, { t: 'invite', to: 'hero' })) {
-    const score = (o: CharId) => ((ctx.friendship?.(o) ?? 40) * ctx.personality.warmth) / 100 + ((ctx.respect?.(o) ?? 40) * ctx.personality.rational) / 100 + ctx.relation(o).trust * 0.3;
+    const score = (o: CharId) => ((ctx.friendship?.(o) ?? 40) * ctx.personality.warmth) / 100 + ((ctx.respect?.(o) ?? 40) * ctx.personality.rational) / 100 + ctx.relation(o).trust * 0.3 + (ctx.friendReady?.(o) ? 15 : 0);
     const mine = score('hero');
     const rank = f.players.filter((o) => o !== me && o !== 'hero' && score(o) > mine).length;
     // 主人公への気持ちが上位 4 人に入る人から。12 秒を過ぎたら、主人公を嫌っていない人なら誰でも（毎回は来ない）

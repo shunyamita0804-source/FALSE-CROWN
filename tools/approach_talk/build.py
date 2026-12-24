@@ -118,6 +118,17 @@ def main():
         short = e['ja']['short']
         if short:
             text = text.replace(short, '{short:%s}' % cid)
+    # 12-23 以降、json を直接直した台詞（ロザリーの人柄・リチャードの「君」・競技の一言など）が台本に戻っていない。
+    # そのまま書き出すと古い文に戻るので、消える文があれば止める（2026-12-24）
+    if OUT.exists() and '--force' not in sys.argv:
+        def texts(x):
+            if isinstance(x, dict): return set().union(*map(texts, x.values())) if x else set()
+            if isinstance(x, list): return set().union(*map(texts, x)) if x else set()
+            return {x} if isinstance(x, str) else set()
+        lost = sorted(texts(json.loads(OUT.read_text(encoding='utf-8'))) - texts(data))
+        if lost:
+            print('\n'.join(lost[:20]))
+            sys.exit(f'今の json にあって台本に無い文が {len(lost)} 件。台本へ写してから流すか、json を直接直す（承知の上なら --force）')
     OUT.write_text(text + '\n', encoding='utf-8')
     print(f'{OUT}: {sum(len(d["topics"]) for d in npcs.values())} topics, {len(npcs)} npcs')
 

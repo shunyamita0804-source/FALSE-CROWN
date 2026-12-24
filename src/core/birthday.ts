@@ -50,7 +50,8 @@ export const BDAY = data as unknown as {
   organizers: Record<string, Lines>;
   style: Record<string, Lines>;
   choices: { id: Role; label: string }[];
-  after: Record<Role, string>;
+  /** 引き受けた・断った後の言い出し役の一言。人の id か口調の型ごと */
+  after: Record<string, Record<Role, string>>;
   inviteQ: string; inviteTold: string; leakHint: string;
   room: Record<'living' | 'prison', string>;
   partyOpen: string[];
@@ -137,6 +138,7 @@ export function partyTonight(s: GameState): Birthday | null {
 }
 
 /** 言い出し役の台詞（決まった人の台詞が無ければ話し方の型） */
+export const afterLine = (org: NpcId, role: Role): string => (BDAY.after[org] ?? BDAY.after[styleOf(org)] ?? BDAY.after.casual)[role];
 export function orgLines(org: NpcId): Lines {
   return BDAY.organizers[org] ?? BDAY.style[styleOf(org)] ?? BDAY.style.casual;
 }

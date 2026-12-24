@@ -244,7 +244,7 @@ export function ciAi(v: CiView, ctx: AiCtx): CiMove {
     // 約束の相手には守りやすい（真同盟は必ず）。守るかどうかは本人しだい
     const keep = target && v.pacts.includes(target) ? (ctx.trueAllies?.includes(target) ? 1 : 0.55 + ctx.personality.loyalty / 250) : N.tipShare * (0.5 + ctx.personality.loyalty / 200);
     if (target && !v.toldNow && ctx.rng.chance(keep)) { tellTo = target; tellText = known; }
-    else if (!ctx.trueAllies?.length && ctx.personality.morality < 45 && ctx.rng.chance(N.lie)) {
+    else if (!ctx.trueAllies?.includes('hero') && ctx.personality.morality < 45 && ctx.rng.chance(N.lie)) {
       const foe = ctx.rng.pick(others);
       if (!ctx.allies.includes(foe) && !ctx.honestTo?.includes(foe)) { tellTo = foe; tellText = ctx.rng.pick(q.decoys); }
     }

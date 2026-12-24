@@ -38,7 +38,7 @@ export async function playRipple(npc: NpcId): Promise<boolean> {
   switch (due.k) {
     case 'resale':
       await G.ui.playStory([...say(L.resale), { speaker: 'narrator', text: t('rp.resaleThink', { name: other }) }]);
-      toast(t('rp.resaleToast', { name: other }), 'info', 2800);
+      if (due.other && s.actors[due.other]?.alive) toast(t('rp.resaleToast', { name: other }), 'info', 2800);
       break;
     case 'blab':
       await G.ui.playStory(say(due.only ? L.blabOnly : L.blab));

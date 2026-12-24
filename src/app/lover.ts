@@ -12,9 +12,9 @@ import { t } from '../i18n/i18n';
 import { log, shortName } from '../core/state';
 import { CLOCK } from '../core/clock';
 import {
-  LOVER, answerOrder, answerWorry, canAskLover, formLover, loverPerson, loverReaction, markLoverEvent, markLoverReaction, worryReady, worrySolved,
+  LOVER, answerOrder, answerWorry, canAskLover, formLover, loverPerson, loverReaction, markLoverEvent, markLoverReaction, worryHeard, worryReady, worrySolved,
   type LoverLine, type LoverPlace,
-  loverRefusal, notePromise,
+  loverOpen, loverRefusal, loverTold, notePromise, tellLove,
 } from '../core/lover';
 import { choose } from '../ui/dom';
 import { peopleFx } from '../ui/peoplecard';
@@ -30,28 +30,47 @@ function lines(npc: NpcId, ls: LoverLine[]): StoryLine[] {
 }
 const play = (npc: NpcId, ls: (LoverLine | undefined)[]) => G.ui.playStory(lines(npc, ls.filter(Boolean) as LoverLine[]));
 
-/** 恋人になってほしいと切り出す。恋人になったら true */
-export async function askLover(npc: NpcId): Promise<boolean> {
+/** 気持ちを伝える・返事を聞く。戻った会話の画面に残す最後の一言を返す（無ければ null）。解放のお知らせは、場面の邪魔をしないように終わってから出す */
+export async function askLover(npc: NpcId): Promise<{ text: string; e: string } | null> {
+  if (!G.state || !canAskLover(G.state, npc)) return null;
+  // 誰かに告白した（返事や結果は問わない）：初回ロックの参加者の解放（core/castUnlock.ts、2026-12-16）
+  try {
+    const l = await askLoverScene(npc);
+    return l && G.state ? { text: fill(npc, l.t), e: l.e ?? 'normal' } : null;
+  } finally { unlockCastBy('confess'); }
+}
+
+async function askLoverScene(npc: NpcId): Promise<LoverLine | null> {
   const s = G.state;
   const P = loverPerson(npc);
-  if (!s || !P || !canAskLover(s, npc)) return false;
-  // 誰かに告白した（恋人になってほしいと切り出した。返事や結果は問わない）：初回ロックの参加者の解放（core/castUnlock.ts、2026-12-16）
-  unlockCastBy('confess');
+  if (!s || !P) return null;
   const name = shortName(s, npc);
+  // 初めて切り出す時は、主人公から気持ちを伝える
+  if (!loverTold(s, npc)) await G.ui.playStory([{ speaker: 'hero', text: t(s.hero.gender === 'f' ? 'lv.say.f' : 'lv.say.m') }]);
+  if (!loverOpen(s, npc)) {
+    // 友好度 80 までは「まだ待って」（2026-12-24 本人）。その日はもう聞けない
+    const ls = tellLove(s, npc) ? P.wait : [P.wait2];
+    await play(npc, ls);
+    await G.ui.playStory([{ speaker: 'narrator', text: t('lv.waitNarr', { name }) }]);
+    G.save();
+    return ls[ls.length - 1];
+  }
   if (!worrySolved(s, npc)) {
     if (!worryReady(s, npc)) {
       await G.ui.playStory([{ speaker: 'narrator', text: t('lv.later', { name }) }]);
-      return false;
+      return null;
     }
-    await play(npc, P.worry);
+    // 二度目からは、同じ打ち明け話を繰り返さない
+    await play(npc, P.again && worryHeard(s, npc) ? [P.again] : P.worry);
     const order = answerOrder(s, npc);
     const idx = await choose<number>(name, t('lv.q', { name }), order.map((i) => ({ label: fill(npc, P.answers[i]), value: i })), { cancel: order.find((i) => i !== 0) ?? 1, pauses: false });
-    if (G.state !== s) return false;
+    if (G.state !== s) return null;
     await G.ui.playStory([{ speaker: 'hero', text: fill(npc, P.answers[idx]) }]);
     if (!answerWorry(s, npc, idx)) {
-      await play(npc, [P.wrong]);
+      const w = idx === 2 ? P.wrong2 ?? P.wrong : P.wrong;
+      await play(npc, [w]);
       G.save();
-      return false;
+      return w;
     }
     await play(npc, [P.right]);
     // 外の恋人と先に別れていれば（例：レックスと付き合う時に電話で別れたココ、印 exPartner_<id>）、電話の場面はない
@@ -63,7 +82,7 @@ export async function askLover(npc: NpcId): Promise<boolean> {
         { label: t('lv.wait'), value: false, kind: 'primary' },
         { label: t('lv.peekBtn'), value: true },
       ], { cancel: false, pauses: false });
-      if (G.state !== s) return false;
+      if (G.state !== s) return null;
       if (peek) await G.ui.playStory([{ speaker: 'narrator', text: t('lv.peek') }, ...lines(npc, P.call)]);
       await G.ui.playStory([{ speaker: 'narrator', text: t('lv.waitDone') }]);
       s.phaseLeft = Math.max(5000, s.phaseLeft - LOVER.phoneMin * 1000 / CLOCK.minutesPerSecond);
@@ -76,11 +95,11 @@ export async function askLover(npc: NpcId): Promise<boolean> {
     { label: t('lv.yesBtn'), value: true, kind: 'primary' },
     { label: t('lv.notYet'), value: false },
   ], { cancel: false, pauses: false });
-  if (G.state !== s) return false;
+  if (G.state !== s) return null;
   if (!yes || !formLover(s, npc)) {
     await G.ui.playStory([{ speaker: 'narrator', text: t('lv.notYetNarr', { name }) }]);
     G.save();
-    return false;
+    return null;
   }
   Sound.se('confirm');
   zukanSee(`lover:${npc}`);
@@ -88,7 +107,7 @@ export async function askLover(npc: NpcId): Promise<boolean> {
   peopleFx(t('lv.formed'), [{ id: 'hero', state: 'self' }, { id: npc, state: 'success' }], 'companion');
   log(s, t('lv.log', { name: shortName(s, npc) }), 'deal');
   G.save();
-  return true;
+  return P.yes;
 }
 
 /** 恋人の場面（トイレ・シャワー・個室。各 1 パターン） */
