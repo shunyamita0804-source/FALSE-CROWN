@@ -12,7 +12,7 @@
  */
 import { G } from '../app/game';
 import { isCastLocked } from '../app/castUnlock';
-import { CHANNEL, PRODUCTS, Purchase, SPECIAL_JOBS, castCustomOpen, devLocks, jobOpen, owns, type ProductId } from '../app/entitlement';
+import { CHANNEL, PRODUCTS, Purchase, SPECIAL_JOBS, castCustomOpen, devLocks, jobOpen, owns, shopOpen, type ProductId } from '../app/entitlement';
 import { Sound } from '../audio/audio';
 import { assetUrl } from '../assets/registry';
 import { FAME_START, HERO_JOBS, PICKABLE_JOBS, jobText, type JobDef } from '../core/heroJob';
@@ -178,9 +178,9 @@ export function newGameScreen(opts: { hideCast?: boolean } = {}): Promise<{ gend
           x.tier > 1 ? h('span', { class: `rg-mini t${x.tier}` }, t(x.tier === 2 ? 'new.tier2' : 'new.tier3')) : null,
           ok || secret ? null : chainOverlay());
       };
-      const grid = h('div', { class: 'rg-grids' },
+      const grid = h('div', { class: `rg-grids${shopOpen() ? '' : ' no-special'}` },
         h('div', { class: 'rg-grid rg-main' }, PICKABLE_JOBS.filter((x) => x.tier === 1).concat(PICKABLE_JOBS.filter((x) => x.tier === 2)).map(card)),
-        h('div', { class: 'rg-grid rg-special' }, PICKABLE_JOBS.filter((x) => x.tier === 3).map(card)));
+        shopOpen() ? h('div', { class: 'rg-grid rg-special' }, PICKABLE_JOBS.filter((x) => x.tier === 3).map(card)) : null);
       return h('div', { class: 'rg-look' }, preview, h('div', { class: 'rg-side' }, gtab, grid));
     };
     const nameStep = (): HTMLElement => h('div', { class: 'rg-namestep' },
@@ -189,7 +189,7 @@ export function newGameScreen(opts: { hideCast?: boolean } = {}): Promise<{ gend
         h('label', null, t('new.difficulty')),
         h('div', { class: 'rg-diff' }, (Object.keys(CONFIG.difficulty) as Difficulty[]).map((d) => button(t(`diff.${d}`), () => { difficulty = d; render(); }, { small: true, cls: difficulty === d ? 'selected' : '' })))),
       h('div', { class: 'note-box' }, t(`diff.${difficulty}.desc`)),
-      opts.hideCast ? null : castRow(),
+      opts.hideCast || !(shopOpen() || castCustomOpen()) ? null : castRow(),
       h('div', { class: 'note-box' }, t('new.notice')));
     /** 参加者の選び方の行。持っていない時の「自分で選ぶ」は鎖の錠を付け、押すとショップ（参加者のカスタマイズ） */
     const castRow = (): HTMLElement => {

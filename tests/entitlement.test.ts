@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { PRODUCTS, adFree, castCustomOpen, jobOpen, owns, setDevLocks, setPurchaseProvider, type ProductId } from '../src/app/entitlement';
+import { PRODUCTS, adFree, castCustomOpen, jobOpen, owns, setDevLocks, setPurchaseProvider, shopOpen, type ProductId } from '../src/app/entitlement';
+import { EN_READY, shownLangs } from '../src/config/storeRelease';
 import { afterMatchAd, setAdProvider } from '../src/app/ads';
 
 const store = new Map<string, string>();
@@ -55,5 +56,16 @@ describe('収益化（無料＋広告、12-04）', () => {
     expect(castCustomOpen()).toBe(true);
     bought(['complete']);
     expect(castCustomOpen()).toBe(true);
+  });
+  it('製品版は、決済がつながるまでショップと売り物の入口を出さない（審査で未完成と見られないように）', () => {
+    setPurchaseProvider({ available: () => false, owned: () => false, purchase: async () => false, restore: async () => false });
+    expect(shopOpen('product')).toBe(false);
+    expect(shopOpen('dev')).toBe(true);
+    bought([]);
+    expect(shopOpen('product')).toBe(true);
+  });
+  it('製品版は、英語がそろうまで日本語だけ', () => {
+    expect(shownLangs('dev').length).toBe(2);
+    expect(shownLangs('product').map((l) => l.id)).toEqual(EN_READY ? ['ja', 'en'] : ['ja']);
   });
 });

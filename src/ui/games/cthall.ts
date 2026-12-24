@@ -709,7 +709,7 @@ export function ctHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     });
     const pt = partner();
     if (pt === npc) {
-      out.push({ head: 'deal', label: t('ct2.cmdMeet'), hint: t('ct2.hint.meet'), icon: 'contract', disabled: !live(), run: () => { void meetNow(); } });
+      out.push({ head: 'deal', label: t('ct2.cmdMeet'), hint: t('ct2.hint.meet'), icon: 'meeting', disabled: !live(), run: () => { void meetNow(); } });
     } else if (step === 0 && !pt) {
       const theirs = st().teams?.[round]?.[npc];
       out.push({
@@ -848,7 +848,7 @@ export function ctHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       const n = view().intent; return { label: t('ct.intentChip', { n: n ?? t('ct.none') }), cls: n ? 'g-white' : 'none' };
     },
     // 会議を開く（v2）：組んだ相手がいる時だけ、右端の札（2026-12-15 本人「組んだら会議室へ」）
-    extras: step === null ? undefined : [{ label: t('ct2.meetBtn'), icon: 'contract', cls: 'ct-meet-btn', show: () => live() && !!partner() && !isMeetingRoom(s.actors.hero.pos.room), run: meetNow }],
+    extras: step === null ? undefined : [{ label: t('ct2.meetBtn'), icon: 'meeting', cls: 'ct-meet-btn', show: () => live() && !!partner() && !isMeetingRoom(s.actors.hero.pos.room), run: meetNow }],
     get tableAct() { return step === null ? undefined : { act: t('ct2.tableAct'), prompt: t('ct2.tablePrompt') }; },
     greet: (npc) => {
       if (step === null) return null;

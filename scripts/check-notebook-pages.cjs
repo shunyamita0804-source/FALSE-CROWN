@@ -17,8 +17,11 @@ const PAGES = process.env.PAGES ? process.env.PAGES.split(',') : ALL;
   await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
   // 前の日は自動対戦で済ませた夜から（DAY=4 など）。成績・記録・関係は本物の中身になる
   const day = Number(process.env.DAY || 4);
-  await page.getByRole('button', { name: day === 11 ? 'DAY11 の朝（決勝の日）' : `DAY${day} の夜（生活棟）`, exact: true }).tap();
-  await page.waitForFunction((d) => window.__fc.G.state?.day === d && window.__fc.G.fieldVisible, day, { timeout: 45000 }); await page.waitForTimeout(1500);
+  const start = () => page.getByRole('button', { name: day === 11 ? 'DAY11 の朝（決勝の日）' : `DAY${day} の夜（生活棟）`, exact: true }).tap();
+  await start();
+  // ほかの点検と並べて走らせると、開発者メニューの押しが届かないことがまれにある。大会が作られていなければ 1 回だけ押し直す
+  await page.waitForFunction(() => window.__fc.G.state, null, { timeout: 15000 }).catch(() => start());
+  await page.waitForFunction((d) => window.__fc.G.state?.day === d && window.__fc.G.fieldVisible, day, { timeout: 45000 }).catch(async (e) => { console.log('  止まった所', await page.evaluate(() => { const g = window.__fc?.G, s = g?.state; return JSON.stringify({ day: s?.day, phase: s?.phase, field: g?.fieldVisible, alive: s?.actors.hero.alive, body: document.body.innerText.slice(0, 200) }); })); if (out) await page.screenshot({ path: `${out}/stuck.png` }); throw e; }); await page.waitForTimeout(1500);
   // 持ち物・約束・情報を足す
   await page.evaluate(() => {
     const { G, core, bonds, learn } = window.__fc; const s = G.state; s.phaseLeft = 400000;
