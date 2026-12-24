@@ -563,7 +563,7 @@ export async function openConfession(heroId: string, expr = 'normal', abyss = fa
       picks.replaceChildren();
       await W.tap();
     },
-    pick(q, staff, opts, cols = 6) {
+    pick(q, staff, opts, cols = 3) {
       setTel(staff, q);
       tel.classList.add('ask');
       return new Promise<string>((res) => {

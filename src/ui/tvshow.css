@@ -201,11 +201,17 @@
 .cf-telop .tv-tel-text { left: 44px; right: 60px; top: 30px; font-size: 32px; }
 .cf-telop.narr .tv-tel-text { top: 0; color: #e9e2d0; }
 .cf-ov.tv-wait .cf-telop .tv-tel-next { animation: tvNext 1s ease-in-out infinite; }
-.cf-picks { position: absolute; left: 60px; right: 60px; bottom: 176px; display: grid; grid-template-columns: repeat(var(--cols, 6), 1fr); gap: 12px; z-index: 3; }
+/* 選ぶ間は人を右へ寄せ、札は左の空いた所に並べる（札が主人公の顔を隠していた、12-25） */
+.cf-ov .cf-person { transition: left 0.35s ease; }
+.cf-ov:has(.cf-pick) .cf-person { left: 920px; }
+/* 椅子も一緒に動かす（空の椅子の横に立って見えないように） */
+.cf-ov .tv-bg { transition: transform 0.35s ease; }
+.cf-ov:has(.cf-pick) .tv-bg { transform: translateX(27.5%) scale(1.56); }
+.cf-picks { position: absolute; left: 60px; width: 830px; bottom: 176px; display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: 12px; z-index: 3; }
 .cf-pick { display: flex; align-items: center; gap: 10px; min-height: 92px; padding: 8px 10px; font: inherit; font-size: 22px; white-space: nowrap; overflow: hidden; color: #fff; text-align: left;
   background: rgba(10,12,20,0.84); border: 1px solid rgba(255,255,255,0.4); border-radius: 12px; touch-action: manipulation; }
 .cf-pick:active { background: rgba(80,20,20,0.9); border-color: #ff6b6b; }
-.cf-pick.plain { justify-content: center; text-align: center; color: #e8e8e8; }
+.cf-pick.plain { justify-content: center; text-align: center; color: #e8e8e8; white-space: normal; line-height: 1.25; text-wrap: balance; }
 .cf-pick > span { overflow: hidden; text-overflow: ellipsis; }
 .cf-pick .cf-face { width: 58px; height: 58px; border-radius: 50%; flex: none; border: 1px solid rgba(255,255,255,0.5); }
 
