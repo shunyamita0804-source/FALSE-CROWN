@@ -138,10 +138,16 @@ export class ChainBoard {
       h('div', { class: `cb-now${ok ? ' ok' : sum > this.target ? ' over' : ''}` }, h('small', null, t('cb.sum')), h('b', null, String(sum)), h('span', { class: 'cb-eq' }, p.length ? p.map((c) => this.board[c]).join(' + ') : '')),
       h('div', { class: 'cb-len' }, Array.from({ length: MAX_LEN }, (_, k) => h('span', { class: `cb-pip${k < p.length ? ' on' : ''}${k < MIN_LEN ? ' need' : ''}` })), h('small', null, t('cb.len', { n: p.length }))),
     );
+    // 何をすればよいか、確定できない時はあと何が要るかを、いつも1行で出す
+    const note = !p.length ? t('cb.how', { a: MIN_LEN, b: MAX_LEN }) : ok ? t('cb.ok')
+      : sum > this.target ? t('cb.over', { n: sum - this.target })
+        : p.length >= MAX_LEN ? t('cb.full', { n: MAX_LEN })
+          : sum === this.target ? t('cb.more', { n: MIN_LEN - p.length }) : t('cb.less', { n: this.target - sum });
+    if (!this.opts.readonly) this.sumEl.append(h('div', { class: `cb-note${ok ? ' ok' : ''}` }, note));
     clear(this.ctlEl);
     if (!this.opts.readonly) {
       this.ctlEl.append(
-        button(t('cb.submit'), () => { if (!this.locked && ok) this.opts.onSubmit?.([...this.path]); }, { kind: 'primary', disabled: !ok || this.locked }),
+        button(t('cb.submit'), () => { if (!this.locked && ok) this.opts.onSubmit?.([...this.path]); }, { kind: 'primary', disabled: !ok || this.locked, why: this.locked ? undefined : note }),
         button(t('cb.clear'), () => { if (this.locked) return; this.path = []; Sound.se('back'); this.draw(); }, { small: true, kind: 'ghost', disabled: !p.length || this.locked }),
       );
     }

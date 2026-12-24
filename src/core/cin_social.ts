@@ -65,7 +65,8 @@ const MOOD: Record<RemarkKind, string> = {
 
 type ChatKind = 'thanks' | 'falseRep' | 'greedy' | 'win' | 'lose' | 'dealLied' | 'gift';
 /** 元チームなどの 2 人の短いやり取り（a が先に話す） */
-export interface CinChat { day: number; a: NpcId; b: NpcId; kind: ChatKind; about: CharId; said?: boolean; where?: Where; thing?: Thing }
+/** own：点を多めに取った人が、その答えを自分で出したか（「答えを出したのは私」と言えるのはその時だけ） */
+export interface CinChat { day: number; a: NpcId; b: NpcId; kind: ChatKind; about: CharId; said?: boolean; where?: Where; thing?: Thing; own?: boolean }
 
 /** 渡した場所と物（「受付で教えてくれた答え」「呼び出しの時に教えてくれたヒント」の言い分け。2026-12-22 本人：受付に行っていないのに「受付で」と言われた） */
 type Where = 'desk' | 'call' | 'hall' | 'any';
@@ -95,9 +96,9 @@ export function applyCinSocial(game: GameState, s: CinState): void {
     const cur = remarks.get(npc);
     if (!cur || PRIO[k] > PRIO[cur.k]) remarks.set(npc, { k, h });
   };
-  const chat = (a: CharId, b: CharId, kind: ChatKind, about: CharId, h?: CinHelp) => {
+  const chat = (a: CharId, b: CharId, kind: ChatKind, about: CharId, h?: CinHelp, own?: boolean) => {
     if (!isNpc(game, a) || !isNpc(game, b)) return;
-    chats(game).push({ day: game.day, a, b, kind, about, ...(h ? { where: h.at ?? 'any', thing: h.thing } : {}) });
+    chats(game).push({ day: game.day, a, b, kind, about, ...(h ? { where: h.at ?? 'any', thing: h.thing } : {}), ...(own !== undefined ? { own } : {}) });
   };
 
   // ---- 密約 ----
@@ -237,7 +238,11 @@ export function applyCinSocial(game: GameState, s: CinState): void {
       if (mine >= fair * 1.5 && mine - fair >= 2) {
         for (const m of mates) if (m !== by) adjustRel(game, m, by, CIN_SOCIAL.greedy);
         if (by === 'hero') for (const m of mates) remark(m, 'mateGreedy');
-        else { const w = mates.find((m) => m !== by && m !== 'hero'); if (w) chat(w, by, 'greedy', by); }
+        // 「一番多く取った」と言えるのは、本当にその人が一番多い時だけ
+        else if (Object.entries(sp.alloc).every(([m, n]) => m === by || n < mine)) {
+          const w = mates.find((m) => m !== by && m !== 'hero');
+          if (w) chat(w, by, 'greedy', by, undefined, s.creditLog.some((e) => e.q === sp.q && e.who === by && e.kind === 'acceptedCorrect'));
+        }
       } else if (mine < fair) {
         for (const m of mates) if (m !== by) adjustRel(game, m, by, CIN_SOCIAL.fair);
         if (by === 'hero') for (const m of mates) remark(m, 'mateFair');
@@ -253,18 +258,19 @@ export function applyCinSocial(game: GameState, s: CinState): void {
     }
     // チームの成績
     const sum = sumOf(tm.id);
-    const res: RemarkKind = sum === best && best > worst ? 'mateWin' : sum === worst && best > worst ? 'mateLose' : 'mateMid';
+    // 「一番だった」は単独の首位だけ（同点の首位がいれば、同じチームだった事だけを話す）
+    const res: RemarkKind = sum === best && best > worst && totals.filter((x) => x.sum === best).length === 1 ? 'mateWin' : sum === worst && best > worst ? 'mateLose' : 'mateMid';
     if (mates.includes('hero')) for (const m of mates) remark(m, res);
     else if (res !== 'mateMid') {
       const two = mates.filter((m) => m !== 'hero');
       if (two.length >= 2) chat(two[0], two[1], res === 'mateWin' ? 'win' : 'lose', two[0]);
     }
   }
-  // 別のチームの人：主人公のチームに勝った
+  // 別のチームの人：「私たちの勝ち」と言えるのは、単独で一番だったチームだけ（主人公のチームより上でも、3 つの中の 2 番手は言わない）
   const heroTeam = s.team.hero;
   if (heroTeam) {
     for (const tm of s.teams) {
-      if (tm.id === heroTeam || sumOf(tm.id) <= sumOf(heroTeam)) continue;
+      if (tm.id === heroTeam || totals.some((x) => x.id !== tm.id && x.sum >= sumOf(tm.id))) continue;
       for (const m of tm.members) remark(m, 'rivalWin');
     }
   }
@@ -335,7 +341,7 @@ export function dueCinChat(game: GameState, near: (npc: NpcId) => boolean): { a:
     c.said = true;
     const name = shortName(game, c.about);
     const other = shortName(game, c.a === c.about ? c.b : c.a);
-    return { a: c.a, b: c.b, lineA: tn(`cin.ch.${c.kind}.a`, c.a, { name, other, ...placeVars(c.where, c.thing) }), lineB: tn(`cin.ch.${c.kind}.b`, c.b, { name: shortName(game, c.a), other }) };
+    return { a: c.a, b: c.b, lineA: tn(`cin.ch.${c.kind}.a`, c.a, { name, other, ...placeVars(c.where, c.thing) }), lineB: tn(c.kind === 'greedy' && c.own === false ? 'cin.ch.greedy.b2' : `cin.ch.${c.kind}.b`, c.b, { name: shortName(game, c.a), other }) };
   }
   return null;
 }

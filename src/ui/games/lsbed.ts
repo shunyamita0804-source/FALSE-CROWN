@@ -17,7 +17,7 @@ import { Sound } from '../../audio/audio';
 import type { CharId } from '../../data/characters';
 import { requestRender } from '../../display/renderGate';
 import { t } from '../../i18n/i18n';
-import { lsCanBed, lsCanVisit, lsSleepGain, lsTeamOf, lsValid, type LsEvent, type LsMove, type LsState } from '../../matches/ls';
+import { LS_STAGES, lsCanBed, lsCanVisit, lsSleepGain, lsTeamOf, lsValid, type LsEvent, type LsMove, type LsState } from '../../matches/ls';
 import { setFieldRules } from '../../world/fieldrules';
 import { ROOMS } from '../../world/maps';
 import { placeIn, setPathTo } from '../../world/sim';
@@ -270,7 +270,8 @@ export function lsBedroom(host: LsBedHost) {
       const k = nightKey(id);
       const key = nightSaid.has(k) ? 'calm' : k;
       nightSaid.add(k);
-      speak(id, host.tl(`night.${key}`, id));
+      // 最後の夜に「明日はもっと寒いのか」とは言わない（この夜を越えれば終わり）
+      if (key !== 'calm' || s.stage < LS_STAGES) speak(id, host.tl(`night.${key}`, id));
     }
   }
   /** 寝床の前の立つ所（布団は区画の足元、畳は通路の左右） */
@@ -378,7 +379,7 @@ export function lsBedroom(host: LsBedHost) {
     if (look) {
       const beds = bedsNow();
       const k = !beds.length ? 'none' : beds.length < alive().length ? 'few' : beds.some((b) => b.good) ? 'good' : 'enough';
-      window.setTimeout(() => !disposed && on && speak(look, host.tl(`bedroom.${k}`, look)), 1600);
+      window.setTimeout(() => !disposed && on && speak(look, host.tl(`bedroom.${k}`, look, { n: alive().length - beds.length })), 1600);
     }
     paint(true);
     requestRender();

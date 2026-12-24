@@ -21,7 +21,7 @@ import type { CbankState } from '../matches/cbank';
 import type { TbState } from '../matches/tb';
 import type { ParkState } from '../matches/park';
 import type { PkState } from '../matches/pk';
-import type { FortState } from '../matches/fort';
+import { fortCaught, type FortState } from '../matches/fort';
 
 /** k＝何があったか（台詞の鍵）、x＝相手、n＝数 */
 export interface Fact { k: string; x?: CharId; n?: number }
@@ -44,7 +44,7 @@ const FACTS: Record<string, Read> = {
       if (gift) add(p, 'gift', gift.from);
       if (s.creditLog.filter((e) => e.kind === 'acceptedCorrect' && e.who === p).length >= 2) add(p, 'star');
       const ti = s.teams.findIndex((tm) => tm.id === s.team[p]);
-      if (ti >= 0 && best > worst) { if (sum[ti] === best) add(p, 'teamTop'); else if (sum[ti] === worst) add(p, 'teamLow'); }
+      if (ti >= 0 && best > worst) { if (sum[ti] === best) { if (sum.filter((n) => n === best).length === 1) add(p, 'teamTop'); } else if (sum[ti] === worst) add(p, 'teamLow'); }
     }
   }) as Read,
 
@@ -109,7 +109,8 @@ const FACTS: Record<string, Read> = {
       const p = at(who); if (!p) continue;
       if (who !== 'hero' && hero) {
         if (p.pal) add(who, 'pal', 'hero');
-        if (hero === end) add(who, 'heroBoss', 'hero');
+        // n＝1 は 1 年ずっと社長（途中からなら「一年」とは言わない。core/matchTalk.ts WHOLE_YEAR）
+        if (hero === end) add(who, 'heroBoss', 'hero', hero.role0 === 'pres' && !g.ch.length ? 1 : 0);
       }
       if (!p.role) add(who, 'fired');
       else if (p.hist.length) add(who, 'back');
@@ -193,13 +194,15 @@ const FACTS: Record<string, Read> = {
 
   // DAY10 クラウン・フォート：開けた砦の人数は全員に見える
   fort: ((s: FortState, players, add) => {
+    // 開くまでに本当の数へ言い直していれば、嘘とは言わない（画面の一言と同じ。matches/fort.ts fortCaught）
+    const lied = (by: CharId, to: CharId) => s.results.some((r) => fortCaught(s.claims, by, r.fort, [to]).length > 0);
     for (const p of players) {
-      if (p !== 'hero' && s.claims.some((c) => c.by === 'hero' && c.to === p && c.verdict === 'lie')) add(p, 'heroLie', 'hero');
+      if (p !== 'hero' && lied('hero', p)) add(p, 'heroLie', 'hero');
       if (p !== 'hero' && s.results.some((r) => r.cancel.includes(p) && r.cancel.includes('hero'))) add(p, 'clashHero', 'hero');
       const c = s.results.find((r) => r.cancel.includes(p) && r.cancel.some((x) => x !== p && x !== 'hero'));
       if (c) add(p, 'clash', c.cancel.find((x) => x !== p && x !== 'hero'));
-      const lie = s.claims.find((x) => x.to === p && x.by !== 'hero' && x.verdict === 'lie');
-      if (lie) add(p, 'lied', lie.by);
+      const by = players.find((x) => x !== p && x !== 'hero' && lied(x, p));
+      if (by) add(p, 'lied', by);
       const n = s.results.filter((r) => r.winner === p).length;
       if (n >= 2) add(p, 'took', undefined, n);
       else if (!n) add(p, 'none');

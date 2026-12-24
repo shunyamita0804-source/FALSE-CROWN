@@ -43,8 +43,8 @@ const pairSpell = newHoldSpell();
 const NEAR = 5;
 let busy = false;
 
-/** その人を部屋に留める（「…」の吹き出しつき）。まだ部屋にいなければ、主人公から見えない時だけ移す */
-function holdIn(s: GameState, npc: NpcId, room: string, dry = false): boolean {
+/** その人を部屋に留める（「！」の吹き出しつき。2人目からは「…」）。まだ部屋にいなければ、主人公から見えない時だけ移す */
+function holdIn(s: GameState, npc: NpcId, room: string, dry = false, mark = '！'): boolean {
   const a = s.actors[npc];
   const hero = s.actors.hero;
   if (!a?.alive) return false;
@@ -64,7 +64,8 @@ function holdIn(s: GameState, npc: NpcId, room: string, dry = false): boolean {
   a.goal = undefined;
   a.path = [];
   a.route = [];
-  a.bubble = { text: '…', until: s.simTime + HOLD };
+  // 話しかける・近づくと場面が始まる人は「！」（ただの立ち話の「…」と見分けがつかなかった。2026-12-25）
+  a.bubble = { text: mark, until: s.simTime + HOLD };
   return true;
 }
 
@@ -131,7 +132,7 @@ export function lifeSceneTick(): void {
     // 全員を留める（一人でも留められなければ、その時は始めない。先に全員を確かめ、一人だけ部屋へ移すことはしない）
     // 恋人が誘いに来る時間は、恋人をここで待たせない
     const may = mayHold(pairSpell, `${s.seed}:${s.day}:${st.id}`, s.simTime, s.actors.hero.pos.room === st.room) && !claimed(ids, s.simTime) && !ids.includes(loverCallDue(s, clockMinutes(s)) as NpcId);
-    const held = may && ids.every((n) => holdIn(s, n, st.room, true)) && ids.map((n) => holdIn(s, n, st.room)).every(Boolean);
+    const held = may && ids.every((n) => holdIn(s, n, st.room, true)) && ids.map((n, i) => holdIn(s, n, st.room, false, i ? '…' : '！')).every(Boolean);
     if (held) seatCast(s, st, ids);
     if (held && !st.told && inOwnWing(s) && s.actors.hero.pos.room !== st.room) {
       st.told = true;

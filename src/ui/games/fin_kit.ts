@@ -46,6 +46,21 @@ export class Seq {
       this.wakes.add(done);
     });
   }
+  /** 見せ場の台詞を読む間：押すまで待つ（確認の台本が __fcReadAuto を付けた時だけ、ms 後に自動で進む） */
+  read(ms: number): Promise<void> {
+    if (this.dead) return Promise.resolve();
+    this.fast = false;
+    if ((window as unknown as { __fcReadAuto?: boolean }).__fcReadAuto) return this.wait(ms);
+    const t0 = performance.now();
+    return new Promise((r) => {
+      const f = () => {
+        // 出た直後の押しは、前の動きへの早送りなので数えない
+        if (!this.dead && performance.now() - t0 < 300) { this.fast = false; return; }
+        this.wakes.delete(f); this.fast = this.dead; r();
+      };
+      this.wakes.add(f);
+    });
+  }
   /** 終わりの形を要素の style に残す */
   play(el: Element, frames: Keyframe[], o: KeyframeAnimationOptions | number): Promise<void> {
     const opt: KeyframeAnimationOptions = typeof o === 'number' ? { duration: o } : o;
@@ -111,7 +126,10 @@ export interface Host {
   /** 時計が止まっている間は待つ */
   ready(): Promise<void>;
   next(): void;
-  say(p: Side, key: string, vars?: Record<string, string | number>): void;
+  /** stay：ページが替わるまで消さない（「次へ」を押して進む場面） */
+  say(p: Side, key: string, stay?: boolean): void;
+  /** 見せ場の一言：▼ を出して、押すまで待つ */
+  tell(q: Seq, p: Side, key: string): Promise<void>;
   /** その人の NPC の手を、計算して返す */
   think(p: Side): unknown;
   npc(p: Side, move: unknown): void;

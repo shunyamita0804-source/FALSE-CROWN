@@ -27,7 +27,7 @@
   ],
   "tb.after.knew": [
    "「やはり{nameS}でしたね。」",
-   "「{nameS}の数字は、最初から合いませんでした。」"
+   "「{nameS}が妨害者だと、見ていました。」"
   ],
   "tb.declare.saboteurCounter": [
    "「{nameS}の名乗りは矛盾しています。妨害者は{I}です。」",
@@ -153,7 +153,7 @@
   ],
   "tb.after.knew": [
    "「やっぱり{nameS}でしたね。間の取り方が違いました。」",
-   "「{nameS}の答え方で、そんな気はしていました。」"
+   "「{nameS}の様子で、そんな気はしていました。」"
   ],
   "tb.declare.saboteurCounter": [
    "「{nameS}ではないですよ。本物は{I}です。」",
@@ -278,7 +278,7 @@
    "「{nameS}のこと、信じてたのになあ。」"
   ],
   "tb.after.knew": [
-   "「やっぱり{nameS}だ。言ってたこと、違ったもんね。」",
+   "「やっぱり{nameS}だ。そんな気がしてたんだ。」",
    "「{nameS}かなって、覚えておいたんだ。」"
   ],
   "tb.declare.saboteurCounter": [
@@ -405,7 +405,7 @@
   ],
   "tb.after.knew": [
    "「{nameS}ね。予想どおりの結果だわ。」",
-   "「{nameS}の答えには、最初から無理があったわ。」"
+   "「{nameS}を疑ったのは、間違いではなかったわね。」"
   ],
   "tb.declare.saboteurCounter": [
    "「{nameS}の言うことは嘘よ。妨害者は{I}。」",
@@ -615,7 +615,7 @@
   ],
   "tb.after.knew": [
    "「やっぱり{nameS}だったのね。」",
-   "「{nameS}の話、数が合わなかったもの。」"
+   "「{nameS}じゃないかしらって、思っていたのよ。」"
   ],
   "tb.declare.saboteurCounter": [
    "「あら、{nameS}は違うわ。妨害者は{I}なのよ。」",
@@ -866,7 +866,7 @@
    "「{nameS}ってば、涼しい顔してたのに！」"
   ],
   "tb.after.knew": [
-   "「ほらね、{nameS}だって言ったでしょ？」",
+   "「ほらね、{nameS}だと思ってたの。」",
    "「{nameS}、隠すの下手なんだもの。」"
   ],
   "tb.declare.saboteurCounter": [

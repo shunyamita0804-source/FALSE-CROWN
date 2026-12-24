@@ -85,6 +85,8 @@ export function placeOf(ranking: CharId[], id: CharId): 't' | 'm' | 'l' | null {
 export const TODAY_ONLY = /今日|今夜|今晩|さっき|明日|今ごろ|今は|まだ|本日|夕食|もうすぐ|そろそろ/;
 /** 奈落マッチの後には言えない言葉（これから奈落マッチがあるように聞こえる） */
 export const BEFORE_ABYSS = /今夜|今晩|これから/;
+/** 途中から社長になった人には言えない言葉 */
+export const WHOLE_YEAR = /一年|十二か月/;
 /** 奈落棟には無い物・できない事 */
 export const LIVING_ONLY = /部屋|談話室|管理人|リビング|食堂|ソファ|グラス|乾杯|酒|お茶|紅茶|コーヒー|スープ|料理|炊|一杯/;
 
@@ -149,7 +151,7 @@ function mainCands(s: GameState, npc: NpcId, w: Window, place?: 't' | 'm' | 'l')
   return [
     { path, bag, key: place ?? at, w: 3, ng },
     // 先に並んでいる事実ほど話したい事（core/matchFacts.ts）
-    ...factsOf(s, 'main', lm.day, npc).filter((f) => canName(s, f)).map((f, i): Cand => ({ path, bag, key: f.k, w: Math.max(1, 4 - i), x: f.x, n: f.n, ng })),
+    ...factsOf(s, 'main', lm.day, npc).filter((f) => canName(s, f)).map((f, i): Cand => ({ path, bag, key: f.k, w: Math.max(1, 4 - i), x: f.x, n: f.n, ng: f.k === 'heroBoss' && !f.n ? [...ng, WHOLE_YEAR] : ng })),
   ];
 }
 
@@ -187,7 +189,8 @@ function abyssCands(s: GameState, npc: NpcId, w: Window): Cand[] {
     // 点が並んでいるうちは、先頭・最下位と言わない
     if (st && st.length > 1 && st[0].v > st[1].v && st[0].id !== npc) out.push({ path, bag, key: 'lead', w: 5, x: st[0].id });
     if (st && st.length > 1 && st[st.length - 1].v < st[st.length - 2].v) out.push({ path, bag, key: 'last', w: 5, x: st[st.length - 1].id });
-    if (m >= CLOCK.prison - 20 && m < CLOCK.prison + 5) out.push({ path, bag, key: 'wait', w: 5 });
+    // 「もうすぐ速報」は、始まる前だけ
+    if (m >= CLOCK.prison - 20 && m < CLOCK.prison) out.push({ path, bag, key: 'wait', w: 5 });
     const go = aliveIds(s).filter((x) => x !== 'hero' && x !== npc && x !== twinOf(npc) && s.actors[x].house === 'prison');
     if (go.length) {
       const near = go.filter((x) => liked(s, npc, x));

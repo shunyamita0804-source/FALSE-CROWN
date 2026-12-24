@@ -101,18 +101,20 @@ export function choosePlan(_v: FortView, ctx: AiCtx): number[] {
   return plan;
 }
 
+/** 引き受けた頼みは守る人（素直で、腹黒くない） */
+const keepsWord = (ctx: AiCtx) => ctx.personality.honesty >= 60 && ctx.personality.scheming < 60;
 /** 移し替えの一番良い手と、勝つ割合の上がり幅 */
 function bestMove(v: FortView, ctx: AiCtx): { m: Extract<FortMove, { t: 'move' }>; gain: number } | null {
   const g = known(v, ctx.self), mine = v.men.map((x) => x ?? 0), at = v.opened;
   const L = level(ctx), seen = Array.from({ length: Math.round(N.samples * L.look) }, () => [guess(v, ctx, g.y), guess(v, ctx, g.z)] as [number[], number[]]);
-  const base = chanceOf(g, mine, seen);
+  const base = chanceOf(g, mine, seen), word = keepsWord(ctx);
   let out: { m: Extract<FortMove, { t: 'move' }>; gain: number } | null = null;
   for (let from = at; from < K; from++) for (let to = at; to < K; to++) if (from !== to) for (let n = 1; n <= mine[from]; n += mine[from] > 6 ? 2 : 1) {
     const a = [...mine]; a[from] -= n; a[to] += n;
     // 引き受けた頼みを破る手は、素直な人ほど避ける
     const broke = v.pleas.some((q) => q.to === ctx.self && q.reply === 'yes' && q.status === 'open' && (q.kind === 'stay' ? to === q.fort : from !== q.fort));
     const friend = v.pleas.some((q) => q.to === ctx.self && q.reply === 'yes' && q.status === 'open' && (ctx.trueAllies?.includes(q.from) || ctx.honestTo?.includes(q.from)));
-    if (broke && friend) continue;
+    if (broke && (friend || word)) continue;
     const gain = chanceOf(g, a, seen) - base - (broke ? 0.03 + ctx.personality.honesty * 0.0015 : 0) + ctx.rng.gauss(0, N.moveBlur * ctx.noise * L.blur * (1.2 - skill(ctx.stats.strategy)));
     if (!out || gain > out.gain) out = { m: { t: 'move', from, to, n }, gain };
   }
@@ -145,7 +147,9 @@ function talk(v: FortView, ctx: AiCtx): FortMove {
   const ask = v.asks.find((a) => a.to === me && a.reply === 'pending');
   if (ask) {
     const before = saidBefore(v, me, ask.from, ask.fort);
-    if (before !== undefined) return { t: 'answer', id: ask.id, n: before };
+    // 本当の数を言った後に、自分の馬車でその砦の人数が変わったら、前の数を繰り返さない（言い直すか、嘘にするかは人柄しだい）
+    const stale = v.moves.some((m) => m.by === me && (m.from === ask.fort || m.to === ask.fort)) && v.claims.some((c) => c.by === me && c.to === ask.from && c.fort === ask.fort && c.n === before && c.real === before) && v.men[ask.fort] !== before;
+    if (before !== undefined && !stale) return { t: 'answer', id: ask.id, n: before };
     const hide = clamp(N.hide + (P.points[ask.fort] - 3) * 0.05 - (ctx.relation(ask.from).like - 50) * 0.003 - (Q.scheming - 50) * 0.002, 0.03, 0.6);
     return { t: 'answer', id: ask.id, n: ctx.rng.chance(hide) ? null : word(v, ctx, ask.fort, ask.from) };
   }
@@ -154,7 +158,7 @@ function talk(v: FortView, ctx: AiCtx): FortMove {
     // 得にならない頼みは断る。腹黒い人は、守る気が無くても引き受ける
     const g = known(v, me), mine = v.men.map((x) => x ?? 0), seen = Array.from({ length: 30 }, () => [guess(v, ctx, g.y), guess(v, ctx, g.z)] as [number[], number[]]);
     const need = plea.kind === 'leave' && mine[plea.fort] > 0 ? chanceOf(g, mine, seen) - 0.25 : 0;
-    return { t: 'reply', id: plea.id, yes: ctx.rng.chance(clamp(0.45 + (ctx.relation(plea.from).like - 50) * 0.004 + (Q.scheming - 50) * 0.004 - need, 0.05, 0.95)) };
+    return { t: 'reply', id: plea.id, yes: ctx.rng.chance(clamp(0.45 + (ctx.relation(plea.from).like - 50) * 0.004 + (Q.scheming - 50) * 0.004 - need, 0.05, 0.95)) && !(plea.kind === 'leave' && !mine[plea.fort]) };
   }
   const others = v.players.filter((p) => p !== me && !v.ready[p]), busy = (q: CharId) => [...v.asks, ...v.pleas].some((a) => a.reply === 'pending' && (a.to === q || a.from === q));
   const free = others.filter((q) => !busy(q));
@@ -174,7 +178,9 @@ function talk(v: FortView, ctx: AiCtx): FortMove {
   }
   if (v.canMove[me]) {
     const b = bestMove(v, ctx);
-    if (b && b.gain > N.moveEdge[at - 1] * level(ctx).edge) return b.m;
+    // 「兵を引く」と約束した人は、大きく損をしない限り約束どおりに引く。損が大きい頼みは、始めから引き受けない
+    const vow = keepsWord(ctx) && v.pleas.some((q) => q.to === me && q.reply === 'yes' && q.status === 'open' && q.kind === 'leave' && q.fort === b?.m.from);
+    if (b && b.gain > (vow ? -0.12 : N.moveEdge[at - 1] * level(ctx).edge)) return b.m;
   }
   return { t: 'ready' };
 }

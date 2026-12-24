@@ -217,7 +217,7 @@ export function installArkcTell(ctx: ArkcTellCtx): ArkcTell {
   const people = () => (s.players.length + 1 <= 12 ? s.players : s.players.filter((x) => x !== "hero"));
   const drawIcon = () => {
     const left = s.players.filter((id) => !down(id)).length, key = `${left}/${s.players.length}`;
-    if (key !== iconKey) { iconKey = key; iconN.textContent = key; }
+    if (key !== iconKey) { iconKey = key; iconN.textContent = `残り${left}`; }
   };
   const drawList = () => {
     if (!open) return;

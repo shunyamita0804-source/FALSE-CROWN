@@ -95,7 +95,7 @@ export async function openFridge(): Promise<void> {
       pick = await choose<ItemId | null>(t('life.fridgeTitle'), head, [
         ...list.map((i) => {
           const lovers = knownLovers(s, i.id).map((n) => shortName(s, n));
-          return { label: `${i.name}　×${f.stock[i.id]}`, value: i.id as ItemId | null, disabled: left <= 0, hint: lovers.length ? t('life.loversHint', { names: lovers.join(t('eng.listSep')) }) : undefined };
+          return { label: `${i.name}　×${f.stock[i.id]}`, value: i.id as ItemId | null, disabled: left <= 0, why: t('why.dayMax', { n: LIFE.fridgePerDay }), hint: lovers.length ? t('life.loversHint', { names: lovers.join(t('eng.listSep')) }) : undefined };
         }),
         { label: t('common.cancel'), value: null },
       ], { cancel: null });
@@ -154,7 +154,7 @@ export async function openShop(kind: ShopKind): Promise<void> {
     pick = await choose<ItemId | null>(title, [head, bag].filter(Boolean).join('\n'), [
       ...list.map((i) => {
         const lovers = knownLovers(s, i.id).map((n) => shortName(s, n));
-        return { label: `${itemName(i.id)}　${price(i.id)}`, value: i.id as ItemId | null, disabled: left <= 0, hint: lovers.length ? t('life.loversHint', { names: lovers.join(t('eng.listSep')) }) : undefined };
+        return { label: `${itemName(i.id)}　${price(i.id)}`, value: i.id as ItemId | null, disabled: left <= 0, why: t('why.dayMax', { n: LIFE.canteenPerDay }), hint: lovers.length ? t('life.loversHint', { names: lovers.join(t('eng.listSep')) }) : undefined };
       }),
       { label: t('common.cancel'), value: null },
     ], { cancel: null });

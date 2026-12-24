@@ -1,7 +1,7 @@
 // 生活パートの第2弾（2026-11-30）の画面確認。iPhone 横画面相当（Playwright の Chromium）。実機 iPhone ではない。
-// - 困りごと：困っている人が見ていない間に決まった部屋へ移り、頭の上に「…」、噂の知らせ → 話しかけると場面 → 助け方を選ぶ（一緒に・人に聞く・今は断る、2026-12-01）→ 後で気にかける
+// - 困りごと：困っている人が見ていない間に決まった部屋へ移り、頭の上に「！」、噂の知らせ → 話しかけると場面 → 助け方を選ぶ（一緒に・人に聞く・今は断る、2026-12-01）→ 後で気にかける
 // - 個室の困りごと：扉をノックすると、扉ごしに困りごとの場面
-// - NPC どうしの出来事：話し込む 2 人に「…」、近づくと場面 → 口を挟む → 友好度
+// - NPC どうしの出来事：話し込む 2 人に「！」、近づくと場面 → 口を挟む → 友好度
 // npm run build の後、sh scripts/with-preview.sh node scripts/check-life-scenes.cjs [写真の保存先]
 const { chromium } = require('playwright');
 const { newPhoneContext, seeStories } = require('./iphone.cjs');
@@ -38,9 +38,9 @@ const { newPhoneContext, seeStories } = require('./iphone.cjs');
   const st0 = await page.evaluate(({ DA, MI, FE }) => { const s = window.__fc.G.state; return { da: s.actors[DA].pos.room, bub: s.actors[DA].bubble?.text, mi: s.actors[MI].pos.room, fe: s.actors[FE].pos.room, fb: s.actors[MI].bubble?.text }; }, { DA, MI, FE });
   const t0 = await body();
   await shot('scenes_00_rumor');
-  check('困っている人は見ていない間にリビングへ移り、頭の上に「…」', st0.da === 'dining' && st0.bub === '…', JSON.stringify(st0));
+  check('困っている人は見ていない間にリビングへ移り、頭の上に「！」', st0.da === 'dining' && st0.bub === '！', JSON.stringify(st0));
   check('噂の知らせ（困りごと・話し込み）', /床を這い回っている/.test(t0) || /話し込んでいる/.test(t0), t0.slice(0, 160));
-  check('話し込む 2 人は遊戯室へ、頭の上に「…」', st0.mi === 'game_room' && st0.fe === 'game_room' && st0.fb === '…');
+  check('話し込む 2 人は遊戯室へ、頭の上に「！」', st0.mi === 'game_room' && st0.fe === 'game_room' && /^[…！]$/.test(st0.fb));
 
   // 困りごと：リビングで話しかける
   await page.evaluate((DA) => { const { G, sim } = window.__fc; const s = G.state; sim.placeIn(s, 'hero', 'dining', { x: s.actors[DA].pos.x + 1, y: s.actors[DA].pos.y }); }, DA);
@@ -65,7 +65,7 @@ const { newPhoneContext, seeStories } = require('./iphone.cjs');
   check('一緒に探すと見つかる', /すり切れたネタ帳/.test(t2) || /命の恩人/.test(t2) || /いっしょ|一緒/.test(t2));
   await tapStory();
   const f1 = await page.evaluate((DA) => { const s = window.__fc.G.state; return { f: s.friend[DA], bub: s.actors[DA].bubble?.text ?? null, done: s.life.scenes.trouble.done }; }, DA);
-  check('解決すると友好度が上がり、「…」が消える', f1.f > 30 && f1.done && !f1.bub, JSON.stringify(f1));
+  check('解決すると友好度が上がり、「！」が消える', f1.f > 30 && f1.done && !f1.bub, JSON.stringify(f1));
 
   // 話し込み：遊戯室で近づく
   await page.evaluate((MI) => { const { G, sim } = window.__fc; const s = G.state; sim.placeIn(s, 'hero', 'game_room', { x: s.actors[MI].pos.x + 1, y: s.actors[MI].pos.y }); }, MI);
