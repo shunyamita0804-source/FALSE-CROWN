@@ -206,7 +206,8 @@ export function rippleMeet(s: GameState, a: CharId, b: CharId): void {
 /** 主人公が話した相手（holder）が、それを別の人（npc）に回していたか。npc と話した時に「その話、○○から聞いたよ」 */
 function resaleFor(s: GameState, npc: CharId): { info: string; by: CharId } | null {
   const r = s.ripple;
-  if (!r) return null;
+  // 言い返されて「覚えておきます」と言った日は、にこやかに「もう知ってました？」と話しかけない
+  if (!r || hardToday(s, npc)) return null;
   for (let k = r.tells.length - 1; k >= 0; k--) {
     const x = r.tells[k];
     if (x.to !== npc || x.f === 'hero' || s.day - x.d > RIPPLE.keepDays) continue;

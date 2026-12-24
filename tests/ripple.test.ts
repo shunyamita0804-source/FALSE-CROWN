@@ -248,4 +248,13 @@ describe('言い返した相手', () => {
     answerRipple(t, { k: 'owner', npc: EMILY, d: 3 }, 'sorry');
     expect(hardToday(t, EMILY)).toBe(false);
   });
+  it('その日は、にこやかに「その話、○○から聞いたよ」と言わない', () => {
+    const s = game();
+    const i = info(s);
+    learn(s, 'hero', i.id, 'self', 1); learn(s, RICH, i.id, 'hero', 1); learn(s, EMILY, i.id, RICH, 0.7);
+    answerRipple(s, { k: 'owner', npc: EMILY, d: s.day }, 'defy');
+    expect(rippleDue(s, EMILY)).toBeNull();
+    s.day += 1;
+    expect(rippleDue(s, EMILY)?.k).toBe('resale');
+  });
 });

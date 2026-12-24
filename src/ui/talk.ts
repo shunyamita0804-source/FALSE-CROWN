@@ -1532,7 +1532,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         // 最初の一言は順に回す。仲良しは束が 2 文しか無いので、同じ日の 2 回目・4 回目…は再会のあいさつをはさむ（2026-12-24）
         const ok = `ptOpen:${s.day}:${npc}`, n = Number(s.flags[ok] ?? 0);
         s.flags[ok] = n + 1;
-        const wary = r0.wary > 60 || r0.hostility > 40;
+        const wary = r0.wary > 60 || r0.hostility > 40 || hardToday(s, npc);
         if (!(n % 2 === 1 && !wary && closeSay('again'))) {
           const open = tn('pt.open', npc, { _pick: s.day + (isClose(s, npc) ? Math.floor(n / 2) : n) });
           void raw(open, greetFace(npc));
@@ -1548,7 +1548,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       else if (hg) { void raw(own(hg.text), hg.expr ?? 'normal'); openVoice(hg.text, hg.expr, true, false); }
       else {
         // 朝、その日に初めて話しかけた時は朝のあいさつ（core/morning.ts）
-        const wary = r0.wary > 60 || r0.hostility > 40;
+        const wary = r0.wary > 60 || r0.hostility > 40 || hardToday(s, npc);
         // 試合の感想・いま起きている事から始める（2026-12-24 本人。core/matchTalk.ts）。警戒している相手・ほかの話が控えている人は、いつものあいさつ
         const im = wary || cr || inMatch || strat || opts.event || opts.spoke || opts.afterEvent || wantsCheerTalk(npc) || wantsMournTalk(npc) ? null : takeImpression(s, npc);
         // 仲良し段（友好度 40〜）は、あいさつの言い方が変わる（本人の決定 2026-12-03）。朝のあいさつより先
@@ -1556,7 +1556,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         const gm = !opts.event && !inMatch && !wary && !closeLine(s, npc, slot) && greetLineSrc(s, npc);
         // 初めて 1 対 1 で話した時：主人公の職業を踏まえた一言（core/heroJob.ts。競技中は短い版）
         // 競技の会場では出さない：話せる時間なのに「今は競技中だ、後で」と全員が言っていた（2026-12-24 通しの点検）。館で初めて話した時に出る
-        const jf = opts.afterEvent || inMatch ? null : jobFirstLine(s, npc, false);
+        const jf = opts.afterEvent || inMatch || hardToday(s, npc) ? null : jobFirstLine(s, npc, false);
         if (jf) {
           jobShown = jf;
           raw(own(jf.text), jf.e);
