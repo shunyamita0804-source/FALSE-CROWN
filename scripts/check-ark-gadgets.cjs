@@ -204,6 +204,8 @@ const fs = require("node:fs");
         check(`${role}: the start card names the team`, /不明/.test(await knowText()), await knowText());
         check(`${role}: unknown mates have a row`, (await page.locator(".arkc-role .m .q").count()) === 1);
       }
+      // ホールで話した時の、時間の切れた吹き出しの記録が残っていても、札は出る
+      await S(() => { const g = window.__fc.G.state; for (const a of Object.values(g.actors)) a.bubble = { text: "…", until: g.simTime - 1 }; });
       const near = [{ i: 0, x: 62, y: 96 }, { i: 1, x: 61, y: 96 }, { i: 5, x: 58, y: 98 }];
       let ids = await scene({ role: "accomplice", at: { x: 60, y: 96 }, near }); await ms(500);
       // 0・1 は感染者。支援すると 3 人が互いに分かる
