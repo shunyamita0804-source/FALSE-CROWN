@@ -92,3 +92,4 @@
 - `tests/comp.test.ts`：席・メダル・12 か月・クビ・同点・保存・難易度・事実・台詞のそろい
 - `DAYS=5 sh scripts/with-preview.sh node scripts/check-resume.cjs`（`MID=1` も）：突然落として開き直す
 - メモリ（ブラウザ、844×390、DAY5 を通し）：館内の絵 99MB（始まる前と同じ）、画面に出ている絵 最大 55MB（クラウン・バンクは 87MB）。描画プロセスは最大 1.1GB（クラウン・バンクの間は 0.9GB）。実機は未測定。
+- 画面の端（v0.255.1）：台紙 844×390 は、ノッチと下の線の内側に収める（`.comp-root` の余白 `--safe-*` を `comp.ts` の fit が引く）。`IPHONE=1 sh scripts/with-preview.sh node scripts/check-comp-tap.cjs` が、1試合を勝手に遊びながら、押す物が全部その内側にあって指が届くかを見る（`IPHONE=852` と、付けない 844×390 でも流す）

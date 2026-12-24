@@ -1,5 +1,7 @@
 /* クラウン・カンパニー（docs/comp.md）。すべて .comp-root の中だけに効く。絵の場所（--cp-…）は comp.ts が入れる */
 .comp-root{color-scheme:dark;--gold:#d8b25a;--gold2:#f3d994;--ink:#f6f1e4;--dim:#c3bba8;--navy:#0b1126;--red:#d23a4c;--blue:#2f8fa6;--serif:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif}
+/* ノッチのある iPhone：左右の余白をここで空ける。comp.ts の fit がこの余白の内側へ 844×390 の台紙を収める（下の線もよける）。消すと、社長の名札と右下のボタンがノッチと下の線にかかる */
+.comp-root{box-sizing:border-box;padding:0 var(--safe-right) 0 var(--safe-left);background:radial-gradient(ellipse at 50% 50%,#141b38,#070a16 75%)}
 .comp-root *{box-sizing:border-box;min-width:0}
 .comp-root [hidden]{display:none!important}.comp-root p,.comp-root h2,.comp-root h3{margin:0}
 .comp-root button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation}.comp-root button:focus-visible{outline:2px solid #fff;outline-offset:2px}
@@ -10,7 +12,7 @@
 .comp-root #cp_mon{font:600 18px/1 var(--serif);color:var(--gold2);width:44px}
 .comp-root #cp_clk{position:relative;flex:1;height:16px;border-radius:8px;background:#000a;overflow:hidden}.comp-root #cp_clk i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#a97b32,var(--gold2))}.comp-root #cp_clk span{position:absolute;inset:0;text-align:center;font:700 12px/16px sans-serif;text-shadow:0 0 3px #000,0 0 3px #000}.comp-root #cp_clk.low i{background:var(--red)}
 .comp-root #cp_rol{padding:1px 10px;border-radius:4px;background:var(--red);font-weight:700}.comp-root #cp_rol.b{background:var(--blue)}.comp-root #cp_gold b{font:700 17px/1 var(--serif);color:var(--gold2);margin-left:4px}
-.comp-root #cp_top button{height:27px;padding:0 10px;border-radius:5px;background:#0b1230;border:1px solid #7a6638;font-size:12.5px}
+.comp-root #cp_top button{height:27px;padding:0 10px;border-radius:5px;background:#0b1230;border:1px solid #7a6638;font-size:12.5px;position:relative}.comp-root #cp_top button::after{content:"";position:absolute;inset:-6px -8px -9px}
 .comp-root .c{display:block;min-height:42px;width:100%;padding:3px 14px;background:var(--cp-btn) center/100% 100%;font-size:14.5px;line-height:1.25;text-align:center}.comp-root .c small{display:block;font-size:12px;color:#ddd2b4}.comp-root .c.g{background-image:var(--cp-btn1);color:var(--gold2);font-weight:700}.comp-root .c:active{filter:brightness(1.4)}.comp-root .c[disabled]{opacity:.4}
 .comp-root .crd8{background:#080d1ef0;border:1.5px solid var(--gold);border-radius:9px;box-shadow:0 8px 26px #000a}
 .comp-root #cp_cmd{position:absolute;right:18px;top:50px;width:318px;padding:11px 12px;display:flex;flex-direction:column;gap:6px;z-index:8;max-height:328px;overflow:auto}.comp-root #cp_cmd h3,.comp-root .h3{font:600 16px/1.35 var(--serif);color:var(--gold2)}.comp-root #cp_cmd p{font-size:13px}
