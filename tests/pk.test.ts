@@ -186,6 +186,29 @@ describe('見える情報と通し', () => {
       expect(pkAlive(s).length).toBeGreaterThan(0);
     }
   }, 60_000);
+  it('ここぞの時だけのオールインに、NPC が降り続けない（全員が降りるのは 8 回に 5〜6 回まで）', () => {
+    let shove = 0, won = 0;
+    for (let k = 0; k < 40; k++) {
+      const g = freshState(300 + k), ids = ['hero', ...Rng.from(k).shuffle(aliveIds(g).filter((x) => x !== 'hero')).slice(0, 3)] as CharId[];
+      const slot = newSlot(g, 'pk', ids, 'free', {}), s = slot.state as PkState;
+      let mine = -1;
+      for (let i = 0; i < 5000 && !PK.done(s) && !s.out.hero; i++) {
+        const p = PK.pending(s)[0], ctx = buildCtx(g, p, 'pk', Rng.from(k * 9999 + i)), hand = s.results.length;
+        let m = PK.ai(PK.view(s, p), ctx) as PkMove;
+        // 主人公は、4 回に 1 回だけ手札を見ずにオールインし、ほかは降りる
+        if (p === 'hero' && s.phase === 'bet') {
+          const r = raiseRange(s, 'hero');
+          if (hand % 4 === 1 && mine !== hand && r) { m = { t: 'act', a: 'raise', to: r.max }; mine = hand; shove++; } else if (mine !== hand) m = PK.validate(s, p, { t: 'act', a: 'check' }) ? { t: 'act', a: 'check' } : { t: 'act', a: 'fold' };
+        }
+        PK.submit(s, p, m);
+        if (s.results.length > hand && mine === hand && !Object.keys(s.results[hand].shown).length && s.results[hand].winners.includes('hero')) won++;
+      }
+    }
+    console.log(`pk: オールイン ${shove} 回、全員が降りた ${won} 回`);
+    expect(shove).toBeGreaterThan(80);
+    expect(won / shove).toBeLessThan(0.72);
+    expect(won / shove).toBeGreaterThan(0.25);
+  }, 60_000);
   it('画面で遊ぶ時は NPC を 1 手ずつ待たせ、早送りで主人公の番か次の勝負まで進む', () => {
     const g = freshState(8), slot = newSlot(g, 'pk', P4, 'free', {}), s = slot.state as PkState;
     PK.live!(s); PK.submit(s, 'hero', { t: 'exchange', n: 0 }); stepNpcs(g, slot);

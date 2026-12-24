@@ -41,9 +41,11 @@ function genBlocks(rng: Rng, lv: number): Blocks {
     if (!seen.every(([a, b]) => (lv < 2 ? a && b : a || b))) continue;
     const miss = vol - h.flat().reduce((a, b) => a + b, 0);
     if (miss < range[0] || miss > range[1] || new Set(h.flat()).size < 3) continue;
-    const near = rng.shuffle([-3, -2, -1, 1, 2, 3].filter((d) => miss + d > 0)).filter((d, _i, a) => Math.abs(d) < 3 || a.length < 6), set = new Set([miss, miss + (rng.chance(0.5) ? 1 : -1)]);
-    for (const d of near) if (set.size < 4) set.add(miss + d);
-    return { kind: 'blocks', box, h, choices: [...set].sort((a, b) => a - b) };
+    // 正解が何番目に来るかは 4 か所で同じ割合にする（真ん中に寄ると、数えずに当てられる）。答えの前後は 1 個か 2 個違い
+    const at = rng.int(0, 3), set = [miss];
+    for (let i = 0; i < 3; i++) if (i < at) set.unshift(set[0] - (i ? rng.int(1, 2) : 1)); else set.push(set[set.length - 1] + (i === at ? 1 : rng.int(1, 2)));
+    if (set[0] <= 0) continue;
+    return { kind: 'blocks', box, h, choices: set };
   }
 }
 
@@ -140,7 +142,7 @@ export function gearSpin(p: Gears, from: number): number[] {
   return spin;
 }
 function genGears(rng: Rng, lv: number): Gears {
-  const long = [[1, 2], [2, 3], [2, 3], [2, 4]][lv], belts = [0, 0, 1, 2][lv], sizes = lv < 2 ? [9, 11, 14, 16] : [8, 9, 11, 13];
+  const long = [[1, 3], [1, 3], [1, 4], [2, 4]][lv], belts = [0, 0, 1, 2][lv], sizes = lv < 2 ? [9, 11, 14, 16] : [8, 9, 11, 13];
   for (;;) {
     const p: Gears = { kind: 'gear', gears: [{ x: GEAR_W / 2, y: GEAR_H / 2, n: 18 }], links: [], handles: [] };
     // ちょうど 1 つのハンドルだけ、右に回すと王冠が上がる（噛み合わせが偶数）
