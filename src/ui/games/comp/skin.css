@@ -76,3 +76,9 @@
 /* 無茶ぶりの舞台：合わせる棒と残り時間は、題のすぐ下。下に並ぶ見物の顔に重ねない */
 .comp-root .gst8 .tx8{top:40px}.comp-root #cp_st .gst8 .bar9{bottom:auto;top:88px}.comp-root .gst8 .tb8{bottom:auto;top:124px;left:250px;right:250px}.comp-root .gst8 .gg9{bottom:34px;height:206px;margin-left:-77px}.comp-root .gst8 .say9{top:172px;right:24px}
 .comp-root #cp_st .say9:not(:empty){max-width:330px;word-break:keep-all;overflow-wrap:anywhere;line-height:1.35;text-align:center}
+/* 来月の約束：仕事の棒の目印と、名札の下の印 */
+.comp-root .vl9{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:#ff6a7a;box-shadow:0 0 4px #ff2a45}.comp-root .vk9 .vl9{background:#8dffb0;box-shadow:0 0 6px #2ee06a}
+.comp-root .jsd .vt9{margin:4px 0 0;font-size:14px;font-weight:700;color:#ffb3bb;text-align:center}.comp-root .jsd .vk9+.vt9{color:#a9ffc4}.comp-root .pbar .vt9{color:#ffd27a;font-weight:700}
+.comp-root .vm9{margin-left:4px;font-style:normal;font-size:12px}.comp-root .vy9{color:#9dffbd!important}.comp-root .vn9{color:#ff9aa5!important}
+.comp-root #cp_st .ac.lk9{--bc:#1e1e1e;border-image-source:var(--sk-off);opacity:.62}.comp-root #cp_cast.t9 .wt9.wk8{left:16px;right:16px;top:-4px;z-index:4;font-size:12px;line-height:20px;background:#8d1f33;box-shadow:0 0 0 1.5px #d8b25a}
+.comp-root .slip9 .vy9{color:#1d7a3e!important;font-weight:700}.comp-root .say .nw9{margin-left:12px;font-style:normal;font-size:14px;color:#ffd27a}.comp-root #cp_cast.t9 .ct.lg9 b{font-size:46px;white-space:nowrap}

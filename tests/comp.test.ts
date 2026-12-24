@@ -185,6 +185,37 @@ describe('大会へのつなぎ', () => {
   }, 60_000);
 });
 
+describe('来月の約束と、会議で出す弱み', () => {
+  const start = (seed: number, role: RL.CompRole = 'sales') => {
+    const s = mk(seed); go(s, { t: 'role', role: null, bid: 0 }); const g = s.g!, me = g.people[0], x = RL.by(g, role)!;
+    if (x !== me) { x.role = me.role; me.role = role; }
+    const r = Rng.from(seed); RL.useRng(() => r.next()); RL.begin(g); RL.allWork(g); return { g, me };
+  };
+  it('次の月に確かめる。届けば信頼とごほうび、届かなければ信頼が下がる。約束は1回で消える', () => {
+    for (const [a, ok] of [[0.65, true], [0.64, false]] as const) {
+      const { g, me } = start(3); RL.vow(g, me, 1); expect(me.vow).toMatchObject({ n: 65, b: false });
+      RL.vowed(g); expect(me.vr).toBeNull();
+      RL.vow(g, me, 1); g.k++; RL.work(g, me, a); const t = me.t; RL.vowed(g);
+      expect(me.vr).toMatchObject({ ok, n: 65 }); expect(Math.sign(me.t - t)).toBe(ok ? 1 : -1); expect(me.vow).toBeNull();
+      RL.pay(g); expect((me.vg ?? 0) > 0).toBe(ok);
+    }
+  });
+  it('社長は投資の利益で約束する。社長と部下が入れ替わったら、前の約束は数えない', () => {
+    const { g, me } = start(5, 'pres'); RL.vow(g, me, 0); expect(me.vow).toMatchObject({ n: 5, b: true }); g.k++; RL.invest(g, 0.2); const S = g.S; RL.vowed(g);
+    expect(me.vr?.ok).toBe(true); expect(g.S).toBeGreaterThan(S);
+    RL.vow(g, me, 0); g.k++; const z = RL.by(g, 'dev')!; z.role = 'pres'; me.role = 'dev'; RL.work(g, me, 0.9); RL.vowed(g); expect(me.vr).toBeNull();
+  });
+  it('NPC も毎月約束し、守る人も外す人もいる', () => {
+    let ok = 0, ng = 0;
+    for (let i = 0; i < 20; i++) play(i, {}, (s) => s.g!.people.forEach((x) => { if (x.vr) { if (x.vr.ok) ok++; else ng++; } }));
+    expect(ok / (ok + ng)).toBeGreaterThan(0.5); expect(ng / (ok + ng)).toBeGreaterThan(0.15);
+  });
+  it('会議で弱みを出すと、弱みは無くなり、隠し金は会社に戻り、相手に恨まれる', () => {
+    const { g, me } = start(7), x = RL.staff(g).find((p) => !p.me)!; expect(RL.evOf(g, x)).toBe(-1); RL.addEv(g, x.i, 'steal'); x.bag = 20; x.rel[0] = 0.6; const c = g.co.cash;
+    expect(RL.bring(g, x, me)).toEqual({ t: 'steal', b: 20 }); expect(RL.evOf(g, x)).toBe(-1); expect(g.co.cash).toBe(c + 20); expect(x.bag).toBe(0); expect(x.rel[0]).toBeCloseTo(0.25);
+  });
+});
+
 describe('台詞', () => {
   const L = LINES as unknown as Record<string, Record<string, unknown>>;
   it('出る人の全員に、型と、同じだけの台詞がある', () => {
