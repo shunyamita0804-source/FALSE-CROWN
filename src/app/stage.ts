@@ -10,8 +10,10 @@ import { fade } from '../ui/dom';
 import type { CharId, NpcId } from '../data/characters';
 import type { GameState } from '../core/types';
 import { enterDoor, placeHome, placeIn } from '../world/sim';
-import { ROOMS, doorApproach } from '../world/maps';
+import { ROOMS, doorApproach, type DoorDef } from '../world/maps';
+import { canEnter } from '../world/access';
 import { standUp } from '../world/seats';
+import { claimCast } from '../core/sceneHold';
 import { engaged, freezeCast, inCubicle, onStage, summonable } from '../world/presence';
 
 const npcs = (ids: readonly (CharId | null | undefined)[]): NpcId[] => [...new Set(ids.filter((x): x is NpcId => !!x && x !== 'hero'))];
@@ -21,6 +23,14 @@ const npcs = (ids: readonly (CharId | null | undefined)[]): NpcId[] => [...new S
  * 来ていない人は、主人公から見えない所から呼べること。waited（待った長さ、ms）が長くなったら、さっき見た人も呼ぶ
  */
 export function castReady(s: GameState, ids: readonly (CharId | null | undefined)[], room: string, waited = 0): boolean {
+  if (castCallable(s, ids, room, waited)) return true;
+  // 待っている間は、主人公が近づくのを待つだけの話し込みに、その人を留めさせない（core/sceneHold.ts）
+  claimCast(npcs(ids), s.simTime);
+  return false;
+}
+
+/** 今そろえられるかを見るだけ（待たない時。だれを呼べるかの候補選びなど） */
+export function castCallable(s: GameState, ids: readonly (CharId | null | undefined)[], room: string, waited = 0): boolean {
   for (const id of npcs(ids)) {
     const a = s.actors[id];
     if (!a?.alive) return false;
@@ -72,16 +82,22 @@ export function release(s: GameState, cast: readonly NpcId[]): void {
  * 呼ぶ人は見えない所にいること（summonable）。主人公の部屋へ訪ねてくる時・会の主役が入ってくる時
  */
 export function comeIn(s: GameState, who: NpcId, room: string): boolean {
+  const back = stepOut(s, who, room);
+  return !!back && enterDoor(s, s.actors[who], back);
+}
+
+/** その部屋の扉の向こうへ出す（目の前で消えないよう、部屋にいる人には暗転の間に使う）。戻り値：部屋へ戻る扉 */
+export function stepOut(s: GameState, who: NpcId, room: string): DoorDef | null {
   const r = ROOMS[room];
   for (const d of r?.doors ?? []) {
     const side = ROOMS[d.to];
     const back = side?.doors.find((x) => x.to === room);
-    if (!side || !back || d.to === s.actors.hero.pos.room) continue;
+    if (!side || !back || d.to === s.actors.hero.pos.room || !canEnter(s, who, room, back.lock)) continue;
     standUp(s, who);
     placeIn(s, who, d.to, doorApproach(side, back)[0]);
-    if (enterDoor(s, s.actors[who], back)) return true;
+    return back;
   }
-  return false;
+  return null;
 }
 
 /** 訪ねてきた人が帰る（主人公の見ていない所で、寝起きする場所へ） */

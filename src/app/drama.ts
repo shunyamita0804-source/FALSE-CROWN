@@ -34,12 +34,12 @@ import { G, type StoryLine } from './game';
 import { fillLine } from './life';
 import { nightCircleHolding } from './nightCircle';
 import { nightEventHolding } from './nightEvents';
-import { assemble, castReady, release } from './stage';
+import { assemble, castCallable, release } from './stage';
 import { tvHolding } from './tvshow';
 import { washHolding } from './washEvents';
 import { lateReserved } from '../core/lateNights';
 import { loverCallDue } from '../core/lover';
-import { mayHold, newHoldSpell } from '../core/sceneHold';
+import { claimed, mayHold, newHoldSpell } from '../core/sceneHold';
 import { zukanSee } from './zukan';
 
 /** 主人公がこれだけ近づくと始まる（マス） */
@@ -170,7 +170,7 @@ function stageTick(s: GameState, dt: number): void {
   if (!st || !sc || st.done || !hourOk(s, sc) || lateReserved(s, clockMinutes(s))) { if (held.size) letGo(s); return; }
   const ids = stageOf(sc, st.vars);
   // 主人公が来ないまま長く待たせない。恋人が誘いに来る時間は、恋人をここで待たせない
-  if (!mayHold(spell, `${s.seed}:${s.day}:${st.id}`, s.simTime, s.actors.hero.pos.room === st.room) || ids.includes(loverCallDue(s, clockMinutes(s)) as NpcId)) { if (held.size) letGo(s); return; }
+  if (!mayHold(spell, `${s.seed}:${s.day}:${st.id}`, s.simTime, s.actors.hero.pos.room === st.room) || claimed(ids, s.simTime) || ids.includes(loverCallDue(s, clockMinutes(s)) as NpcId)) { if (held.size) letGo(s); return; }
   // 扉ごしに話す人（付きまとわれている人）は、自分の個室にいる
   let spot: { x: number; y: number } | undefined;
   for (const [r, how] of Object.entries(sc.with ?? {})) {
@@ -219,7 +219,7 @@ async function runLines(s: GameState, lines: readonly DramaLine[], x: DramaCtx, 
 
 /** その場に集まる人：表に台詞がある、同じ棟の、呼べる人から */
 function pickCrowd(s: GameState, key: string, n: number, x: DramaCtx, main: readonly NpcId[], room: string): NpcId[] {
-  const pool = wingNpcs(s).filter((id) => inTable(key, id) && !main.includes(id) && !x.here.includes(id) && castReady(s, [id], room, 30_000));
+  const pool = wingNpcs(s).filter((id) => inTable(key, id) && !main.includes(id) && !x.here.includes(id) && castCallable(s, [id], room, 30_000));
   // 近くにいた人から（同じ部屋の人が先）
   return pool.sort((a, b) => Number(s.actors[b].pos.room === room) - Number(s.actors[a].pos.room === room) || ((s.seed ^ a.charCodeAt(5)) & 7) - ((s.seed ^ b.charCodeAt(5)) & 7) || a.localeCompare(b)).slice(0, n);
 }
@@ -319,7 +319,7 @@ async function answer(s: GameState, sc: DramaScene, st: DramaStage, x: DramaCtx,
 async function callScene(s: GameState, f: [string, string, string, number], x: DramaCtx, main: readonly NpcId[], came: Set<NpcId>): Promise<void> {
   const [, role, key, n] = f;
   const room = s.actors.hero.pos.room;
-  const list = callables(s, key, x, main).filter((id) => castReady(s, [id], room, 30_000))
+  const list = callables(s, key, x, main).filter((id) => castCallable(s, [id], room, 30_000))
     .sort((a, b) => Number(s.actors[b].pos.room === room) - Number(s.actors[a].pos.room === room) || a.localeCompare(b)).slice(0, n);
   if (!list.length) {
     await G.ui.playStory([DRAMA_UI.callNone, DRAMA_UI.callNone2].map((txt) => ({ speaker: 'narrator', text: fillLine(txt.replace('{R}', `{short:${REX}}`)) })));

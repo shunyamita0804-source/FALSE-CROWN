@@ -197,6 +197,9 @@ const snapSave = (page) => page.evaluate(() => { try { const s = JSON.parse(JSON
 const liveOf = (page) => page.evaluate(() => { const s = window.__fc?.G?.state; return s ? { day: s.day, phase: s.phase, alive: Object.values(s.actors).filter((a) => a.alive).map((a) => a.id).join(','), pieces: Object.values(s.actors).map((a) => `${a.id}:${a.pieces}`).join(','), lover: s.lover?.id ?? '' } : null; });
 /** メダルの合計（参加者どうしのやり取りは、前の保存との間に起きてよい） */
 const sumOf = (x) => x.split(',').reduce((n, y) => n + Number(y.split(':')[1]), 0);
+/** 参加者は冷蔵庫の品を 1 メダルで買う（core/life.ts の npcTakes）ので、主人公が同じで合計の減りが 2 までなら正しい */
+const heroOf = (x) => x.split(',').find((y) => y.startsWith('hero:'));
+const okPieces = (a, b) => { const d = sumOf(a) - sumOf(b); return d === 0 || (heroOf(a) === heroOf(b) && d > 0 && d <= 2); };
 const resume = async (page) => {
   for (let i = 0; i < 60; i++) {
     if (await page.evaluate(() => !!window.__fc?.G?.state).catch(() => false)) return true;
@@ -239,7 +242,7 @@ async function run(browser, c, all) {
         await page.reload(); await page.waitForTimeout(300);
         if (!(await resume(page))) { res.issues.push({ kind: 'reload', key: '続きから開けない', at: JSON.stringify(before), detail: what }); break; }
         const after = await liveOf(page);
-        for (const k of ['day', 'alive', 'pieces', 'lover']) if (before && after && before[k] !== after[k] && !(k === 'pieces' && sumOf(before[k]) === sumOf(after[k]))) res.issues.push({ kind: 'reload', key: `${k} が変わった`, at: `${before.day}:${before.phase}`, detail: { before: before[k], after: after[k], what } });
+        for (const k of ['day', 'alive', 'pieces', 'lover']) if (before && after && before[k] !== after[k] && !(k === 'pieces' && okPieces(before[k], after[k]))) res.issues.push({ kind: 'reload', key: `${k} が変わった`, at: `${before.day}:${before.phase}`, detail: { before: before[k], after: after[k], what } });
         await page.evaluate(install, { seed: c.seed * 100 + c.day * 10 + res.reloads * 977, phase: c.phase });
       }
     }
