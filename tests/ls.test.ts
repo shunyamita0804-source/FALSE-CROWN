@@ -6,7 +6,7 @@ import { Rng } from '../src/core/rng';
 import { buildCtx, newSlot, runToEndWatched } from '../src/core/runner';
 import { aliveIds, newGame } from '../src/core/state';
 import { ALL_IDS, type CharId } from '../src/data/characters';
-import { bagSum, emptyBag, LS, LS_CONF, LS_SHARE, lsAlive, lsCanToilet, lsDepth, lsTalk, lsTick, lsTimeout, lsPhaseMs, lsInfoStay, lsWeakSpeech, LS_CAP, LS_STAGES, type LsMove, type LsState, type LsView } from '../src/matches/ls';
+import { bagSum, emptyBag, LS, LS_CONF, LS_ITEMS, lsHave, LS_SHARE, lsAlive, lsCanToilet, lsDepth, lsTalk, lsTick, lsTimeout, lsPhaseMs, lsInfoStay, lsWeakSpeech, LS_CAP, LS_STAGES, type LsMove, type LsState, type LsView } from '../src/matches/ls';
 import { freshState } from './helpers';
 
 const P9 = ALL_IDS.slice(0, 9) as CharId[];
@@ -143,6 +143,57 @@ describe('ラスト・サバイバル：決まり', () => {
     expect(s.teams[0].table.find((x) => x.from === A)?.bag.water).toBe(4);
     expect(LS.validate(s, B, { t: 'stash', target: A, act: 'blame' })).toBe(false); // 1回だけ
   });
+  /** A が水を4本取り、3本と報告して1本を隠した所まで。asks は「見せて」を頼む人 */
+  function hidOne(asks: CharId[]) {
+    const s = formed(5);
+    s.teams[0].stock.water = { ...emptyBag(), water: 4 };
+    meet(s);
+    enterAll(s);
+    for (const id of s.players) if (!s.p[id].decl) LS.submit(s, id, { t: 'declare', n: id === A ? { ...emptyBag(), water: 3 } : { ...s.p[id].got } });
+    for (const id of asks) LS.submit(s, id, { t: 'ask', to: A });
+    for (const id of s.players) if (s.p[id].ask === undefined) LS.submit(s, id, { t: 'ask', to: null });
+    return s;
+  }
+  const over = (e: { bag?: Partial<Record<string, number>>; bag2?: Partial<Record<string, number>> }) => LS_ITEMS.reduce((t, it) => t + Math.max(0, (e.bag?.[it] ?? 0) - (e.bag2?.[it] ?? 0)), 0);
+  it('12-24 本人：見せてで画面に出る隠し持ちと、記録（見つかった・見つからなかった）は必ず同じになる', () => {
+    // まだリュックにある → 1本見えて、隠し持ちとして記録
+    const s1 = hidOne([B]);
+    LS.submit(s1, A, { t: 'answer', from: B, yes: true });
+    expect(over(s1.events[0].find((e) => e.kind === 'shown')!)).toBe(1);
+    expect(s1.events[0].some((e) => e.kind === 'stash')).toBe(true);
+    expect(s1.events[0].some((e) => e.kind === 'clean')).toBe(false);
+    // もう口にしていてリュックに無い → 画面にも出ない（取った数をそのまま見せて「隠している」と出ていた）
+    const s2 = hidOne([B]);
+    s2.p[A].bag.water = 0;
+    LS.submit(s2, A, { t: 'answer', from: B, yes: true });
+    expect(over(s2.events[0].find((e) => e.kind === 'shown')!)).toBe(0);
+    expect(s2.events[0].some((e) => e.kind === 'clean')).toBe(true);
+  });
+  it('12-24：同じステージで2人に見せた時、2人目にも残っている分は見え、「何も無かった」とは言わない', () => {
+    const s = hidOne([B, C]);
+    LS.submit(s, A, { t: 'answer', from: B, yes: true });
+    const td = s.td[`${A}>${C}`] ?? 0;
+    LS.submit(s, A, { t: 'answer', from: C, yes: true });
+    const shown = s.events[0].filter((e) => e.kind === 'shown');
+    expect(shown.map(over)).toEqual([1, 1]);
+    expect(s.events[0].filter((e) => e.kind === 'stash')).toHaveLength(1);
+    expect(s.events[0].some((e) => e.kind === 'clean')).toBe(false);
+    expect(s.td[`${A}>${C}`] ?? 0).toBe(td); // 隠していた人が、疑った人を嫌いにならない
+  });
+  it('12-24：1人に見せた NPC は、同じステージの2人目を断らない', () => {
+    const g = freshState(5);
+    for (let k = 1; k <= 40; k++) {
+      const s = hidOne([B, C]);
+      LS.submit(s, A, { t: 'answer', from: B, yes: true });
+      expect(LS.ai(LS.view(s, A), buildCtx(g, A, 'ls', Rng.from(k)))).toMatchObject({ t: 'answer', from: C, yes: true });
+    }
+  });
+  it('12-24：全自動の試合でも、見せた画面と記録は食い違わない', () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const { s } = play(seed);
+      for (const evs of s.events) evs.forEach((e, i) => { if (e.kind === 'shown') { const n = over(e); if (evs[i + 1]?.kind === 'clean') expect(n).toBe(0); if (evs[i + 1]?.kind === 'stash') expect(n).toBeGreaterThan(0); } });
+    }
+  });
   it('12-16 本人：小部屋の中で口にすると、出る前にその場でゲージが上がる', () => {
     const s = formed(7);
     s.teams[0].stock.water = { ...emptyBag(), water: 3 };
@@ -156,6 +207,10 @@ describe('ラスト・サバイバル：決まり', () => {
     expect(s.p[A].bag.water + s.p[A].hand.water).toBe(n0 - 1);
     expect(s.p[A].out).toBe(false);
     expect(LS.validate(s, B, { t: 'roomEat', eat: { ...emptyBag(), water: 1 } })).toBe(false); // 部屋の外
+  });
+  it('12-24：報告の初めの数は、いま持っている数（部屋で口にした分は入らない）', () => {
+    expect(lsHave({ ...emptyBag(), water: 3 }, { ...emptyBag(), water: 1 }, null).water).toBe(1);
+    expect(lsHave({ ...emptyBag(), water: 3 }, { ...emptyBag(), water: 6 }, { ...emptyBag(), water: 1 }).water).toBe(3); // 前から持っている分は足さない
   });
   it('見せてを断ると2人から疑われ、何もなかったら疑った人が嫌われる', () => {
     const s = formed(6);

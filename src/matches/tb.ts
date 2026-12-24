@@ -15,11 +15,11 @@ export type TbPhase = 'preference' | 'role' | 'layout' | 'claim' | 'consult' | '
 export interface TbCard { id: string; kind: TbKind }
 export interface TbClaim { gems: number; bomb: boolean }
 export interface TbQuestion { from: CharId; to: CharId; index: number; answer?: TbKind | 'unknown' }
-export interface TbLine { id: number; game: number; round: number; who: CharId; type: 'claim' | 'ask' | 'answer' | 'call' | 'open' | 'declare' | 'key'; to?: CharId; index?: number; kind?: TbKind | 'unknown'; claim?: TbClaim; call?: 'openMe' | 'warn'; side?: TbRole; react?: number; why?: 'lie' | 'side'; note?: TbKeyNote | 'fooled' | 'knew' }
+export interface TbLine { id: number; game: number; round: number; who: CharId; type: 'claim' | 'ask' | 'answer' | 'call' | 'open' | 'declare' | 'key'; to?: CharId; index?: number; kind?: TbKind | 'unknown'; claim?: TbClaim; call?: 'openMe' | 'warn'; side?: TbRole; react?: number; why?: 'lie' | 'side'; note?: TbKeyNote | 'fooled' | 'knew' | 'held' | 'counter' | 'late' }
 /** 鍵が渡った時の周りの一言（12-23）：疑う・名乗った人に渡った・自分の箱が選ばれなかった・開けた人が信じて渡した */
 export type TbKeyNote = 'doubt' | 'known' | 'missed' | 'trust';
 /** 名乗りへの返事を順に聞く窓（12-17）。名乗った人の次の席から1人ずつ、名乗り返すか黙るか */
-export interface TbReact { id: number; by: CharId; side: TbRole; left: CharId[] }
+export interface TbReact { id: number; by: CharId; side: TbRole; left: CharId[]; /** 黙った人 */ passed?: CharId[]; /** 後から別の人が名乗ったので、もう1度聞く（聞いた）人 */ again?: CharId[] }
 export interface TbOpening { game: number; round: number; opener: CharId; owner: CharId; index: number; kind: TbKind; points: number }
 export interface TbResult { game: number; winner: TbRole; why: 'bomb' | 'gems' | 'time'; roles: Partial<Record<CharId,TbRole>>; delta: Partial<Record<CharId,number>>; score: Partial<Record<CharId,number>>; cuts: number }
 export interface TbEvidence { game: number; round: number; from: CharId; to: CharId; index: number; said: TbKind; actual: TbKind }
@@ -120,7 +120,7 @@ function openCard(s:TbState,p:CharId,to:CharId,index:number):void {
 }
 export function tbView(s:TbState,p:CharId|'spectator'):TbView {
   const me=p==='spectator'?null:p;
-  return {players:[...s.players],me,phase:s.phase,stage:s.stage,game:s.game,round:s.round,holder:s.holder,turn:s.turn,gems:s.gems,cutsInRound:s.cutsInRound,saboteurs:tbSaboteurs(s.players.length),score:{...s.score},role:me?s.roles[me]??null:null,hand:me?(s.hands[me]??[]).map(c=>({...c})):[],remaining:Object.fromEntries(s.players.map(q=>[q,tbAvailable(s,q).length])),opened:structuredClone(s.opened),claims:structuredClone(s.claims),ready:{...s.ready},question:s.question?{...s.question}:null,lines:s.lines.map(x=>({...x})),openings:s.openings.map(x=>({...x})),results:structuredClone(s.results),preference:me?s.preference[me]:undefined,wonPreference:me?s.wonPreference[me]:undefined,bank:me?s.bank[me]??0:0,live:s.live,evidence:s.evidence.map(e=>({...e})),turnAsks:(s.turnAsks??[]).map(a=>({...a})),timeUp:!!s.timeUp,declared:{...(s.declared??{})},react:s.react?{...s.react,left:[...s.react.left]}:null};
+  return {players:[...s.players],me,phase:s.phase,stage:s.stage,game:s.game,round:s.round,holder:s.holder,turn:s.turn,gems:s.gems,cutsInRound:s.cutsInRound,saboteurs:tbSaboteurs(s.players.length),score:{...s.score},role:me?s.roles[me]??null:null,hand:me?(s.hands[me]??[]).map(c=>({...c})):[],remaining:Object.fromEntries(s.players.map(q=>[q,tbAvailable(s,q).length])),opened:structuredClone(s.opened),claims:structuredClone(s.claims),ready:{...s.ready},question:s.question?{...s.question}:null,lines:s.lines.map(x=>({...x})),openings:s.openings.map(x=>({...x})),results:structuredClone(s.results),preference:me?s.preference[me]:undefined,wonPreference:me?s.wonPreference[me]:undefined,bank:me?s.bank[me]??0:0,live:s.live,evidence:s.evidence.map(e=>({...e})),turnAsks:(s.turnAsks??[]).map(a=>({...a})),timeUp:!!s.timeUp,declared:{...(s.declared??{})},react:s.react?{...s.react,left:[...s.react.left],again:[...(s.react.again??[])],passed:[...(s.react.passed??[])]}:null};
 }
 /** この回に、その人の札から出た宝石の数 */
 const gemsOut=(v:TbView,o:CharId,game=v.game,round=v.round)=>v.openings.filter(t=>t.game===game&&t.round===round&&t.owner===o&&t.kind==='gem').length;
@@ -164,6 +164,8 @@ export function tbBeliefs(v:TbView,ctx:AiCtx):Partial<Record<CharId,number>> {
   const score:Partial<Record<CharId,number>>={};
   // 妨害者だと名乗った人数が、残りの妨害者の人数とちょうど同じなら、ほぼその人たち（12-22 本人：2人とも名乗ったら残りの4人で回すはず）。
   // 多い時は誰かが偽って名乗っているので、1人ずつは信じきらない
+  // 多い時は、返事で乗ってきた人より、自分から言い出した人の方が本物らしい（探索者が自分から言い出しても、鍵も番号も手に入らない）
+  const rootSab=(q:CharId)=>v.lines.some(l=>l.game===v.game&&l.type==='declare'&&l.side==='saboteur'&&l.who===q&&l.react===undefined);
   const named=others.filter(q=>v.declared[q]==='saboteur').length;
   for(const q of others){
     let x=0;
@@ -172,11 +174,15 @@ export function tbBeliefs(v:TbView,ctx:AiCtx):Partial<Record<CharId,number>> {
     let truths=0;for(const l of told){const o=v.openings.find(o=>o.game===v.game&&o.round===l.round&&o.owner===q&&o.index===l.index);if(o&&o.kind===l.kind)truths++;}
     // 本当を言った分だけ信用が増える（上限あり）。自分から妨害者だと名乗った人は、前に本当を言っていても割り引かない
     if(v.declared[q]!=='saboteur')x-=Math.min(.75,truths*.3);
-    const d=v.declared[q];if(d==='saboteur')x+=named===n&&n>0?(v.role==='saboteur'?2:2.4):1.2;else if(d==='explorer')x-=.35;
+    const d=v.declared[q];if(d==='saboteur')x+=named===n&&n>0?(v.role==='saboteur'?2:2.4):1.2+(rootSab(q)?N.rootReal/(1+tbFakedBefore(v,q)):0);else if(d==='explorer')x-=.35;
     const gemsOpened=v.openings.filter(o=>o.game===v.game&&o.opener===q&&o.kind==='gem').length;x-=gemsOpened*.15;
     const claim=v.claims[q];if(claim){if(gemsOut(v,q)>claim.gems)x+=.7;}
     // 多めに言ったのがばれた回（この試合の前の回も）。探索者は宝石の数を盛らない
     for(let i=0;i<=v.round;i++)if(tbOverclaimed(v,q,v.game,i))x+=N.overclaim;
+    // 妨害者だと名乗った自分に、名乗った後で鍵を渡してきた人は相方らしい（探索者なら、名乗った人の箱は避ける）
+    if(v.role==='saboteur'&&v.declared[self]==='saboteur'){const at=v.lines.find(l=>l.game===v.game&&l.who===self&&l.type==='declare'&&l.side==='saboteur')?.id??Infinity;if(v.lines.some(l=>l.id>at&&l.type==='open'&&l.who===q&&l.to===self))x+=N.passBack;}
+    // 探索者から見て：妨害者だと名乗っている人の箱をわざわざ開けて鍵を渡した人は、その相方かもしれない（宝石が足りない最後のラウンドは仕方がないので数えない）
+    if(v.role==='explorer')for(const o of v.lines)if(o.game===v.game&&o.type==='open'&&o.who===q&&o.round<A.rounds-1&&o.to!==self&&v.lines.filter(l=>l.game===v.game&&l.id<o.id&&l.who===o.to&&l.type==='declare').at(-1)?.side==='saboteur')x+=N.fedSaboteur;
     x-=((ctx.relation(q).trust??50)-50)/250;
     score[q]=x*lvOf(ctx).read;
   }
@@ -187,6 +193,8 @@ export function tbBeliefs(v:TbView,ctx:AiCtx):Partial<Record<CharId,number>> {
   const out:Partial<Record<CharId,number>>={};others.forEach((q,i)=>{out[q]=Math.max(.02,Math.min(.97,n>0?w[i]*combos(w.filter((_,j)=>j!==i),n-1)/whole:0));});
   return out;
 }
+/** 前の試合までに、探索者なのに妨害者だと名乗った回数（役は試合の後に公開される） */
+export const tbFakedBefore=(v:Pick<TbView,'results'|'lines'>,q:CharId):number=>v.results.filter(r=>r.roles[q]==='explorer'&&v.lines.some(l=>l.game===r.game&&l.who===q&&l.type==='declare'&&l.side==='saboteur')).length;
 /** 嘘をつく強さ（0.15〜0.95）。腹黒いほど上手に、素直な人ほど顔に出る（嘘が減る） */
 function lieScale(ctx:AiCtx):number {const p=ctx.personality;return Math.max(.15,Math.min(.95,(.35+(p.scheming??50)/100*.6-((p.honesty??50)-50)/100*.4)*lvOf(ctx).lie));}
 const thisGame=(v:TbView)=>v.lines.filter(l=>l.game===v.game);
@@ -219,17 +227,30 @@ function tbAnswer(v:TbView,ctx:AiCtx,b:Partial<Record<CharId,number>>):TbKind|'u
   const hasBomb=v.hand.some((c,i)=>c.kind==='bomb'&&!(v.opened[ctx.self]??[]).includes(i));
   return ctx.rng.chance((hasBomb?.35:.15)+lie*.4)?'gem':'empty';
 }
-/** 名乗りへの返事：妨害者は相方として名乗り出る。探索者は「組まれるとまずい」と偽って名乗ることがある（裏の裏） */
+/** この名乗りに、先に「自分も妨害者だ」と返した人（いちばん新しい人） */
+export const tbRival=(v:Pick<TbView,'lines'|'game'|'react'>,self:CharId):CharId|undefined=>v.react?[...v.lines].reverse().find(l=>l.game===v.game&&l.type==='declare'&&l.react===v.react!.id&&l.side==='saboteur'&&l.who!==self)?.who:undefined;
+/** 場を読む力（0〜1）：観察と戦略が高いほど、名乗る・黙るの損得を間違えない */
+const readOf=(ctx:AiCtx)=>Math.max(0,Math.min(1,(ctx.stats.observation+ctx.stats.strategy-6)/12*lvOf(ctx).read));
+/**
+ * 名乗りへの返事。基本は自分の陣営が得をする方を選ぶ（2026-12-25 本人「本物は名乗り出た方が強い。それぞれの陣営が有利になる動きを基本はする」）。
+ * - 妨害者：名乗り出て相方と鍵をつなぐ。偽物が先に名乗った時こそ、黙ると鍵が偽物へ流れるので対抗する。黙って泳がせるのは、
+ *   第1ラウンドで自分が爆弾を持っていない時（急いで名乗っても2人とも締め出されるだけで、後から名乗る方が得。自動対戦で確かめた）が中心
+ * - 探索者：妨害者が鍵を持っている時、偽って名乗って鍵を取り上げることがある（裏の裏）
+ * 前の試合で偽って名乗った人の名乗りには、読める人ほど乗らない（毎試合同じ手で釣られないように）。
+ * 読みの弱い人ほど損得を取り違え、度胸のある人ほど名乗る（全員が同じ手だと、黙った人・名乗った人から役が読めてしまう）
+ */
 function tbReact(v:TbView,ctx:AiCtx,b:Partial<Record<CharId,number>>):TbMove {
-  const r=v.react!,p=ctx.personality,lie=lieScale(ctx);
-  if(v.timeUp)return {t:'pass'};
-  if(r.side!=='saboteur'||tbDeclares(v,ctx.self)>=2||v.declared[ctx.self])return {t:'pass'};
-  const answered=thisGame(v).some(l=>l.type==='declare'&&l.react===r.id&&l.side==='saboteur');
-  if(v.role==='saboteur'){// 名乗った人が鍵を持っている時は、名乗り返せばすぐ鍵が回ってくる。持っていない時は2人とも締め出されるので慎重に
-    const believe=.45+(b[r.by]??.5)*.4+((p.risk??50)-50)/250-(answered?.25:0)+(v.holder===r.by?.12:-.2);return ctx.rng.chance(believe)?{t:'declare',side:'saboteur'}:{t:'pass'};}
-  // 探索者の偽の名乗り（裏の裏）は、妨害者から鍵を取り上げ、爆弾の番号を言わせるため。鍵を持っていない人の名乗りに乗っても得がない
-  const fake=(N.fakeReactBase+lie*N.fakeReactLie+(ctx.stats.acting-5)*.02)*(v.holder===r.by?1:.3)*(answered?.6:1);
-  return ctx.rng.chance(Math.max(0,fake))?{t:'declare',side:'saboteur'}:{t:'pass'};
+  const r=v.react!,p=ctx.personality,lie=lieScale(ctx),self=ctx.self;
+  if(r.side!=='saboteur'||tbDeclares(v,self)>=2||v.declared[self])return {t:'pass'};
+  const rival=tbRival(v,self),again=!!r.again?.includes(self),key=v.holder===r.by;
+  const too=(x:number):TbMove=>ctx.rng.chance(Math.max(0,Math.min(1,x)))?{t:'declare',side:'saboteur'}:{t:'pass'};
+  if(v.role==='saboteur'){
+    const bomb=v.hand.some((c,i)=>c.kind==='bomb'&&!(v.opened[self]??[]).includes(i));
+    const best=rival?(!bomb&&v.round===0?N.rivalEarly:N.rivalReply):key?N.replyKey:N.replyOff;
+    return too(best+(.5-best)*(1-readOf(ctx))*N.misread+((p.risk??50)-50)/400+((b[r.by]??.4)-.4)*.3-Math.min(2,tbFakedBefore(v,r.by))*N.onceBitten*readOf(ctx));
+  }
+  // 探索者の偽の名乗りは、妨害者から鍵を取り上げ、爆弾の番号を言わせるため。鍵を持っていない人の名乗りに乗っても得がない
+  return too((N.fakeReactBase+lie*N.fakeReactLie+(ctx.stats.acting-5)*.02)*(key?1:.3)*(rival?.6:1)*(again?N.fakeAgain:1));
 }
 /**
  * 自分から名乗るか：妨害者は鍵を持っている時に名乗って相方を探す（相方が名乗り返せば、鍵と爆弾の番号を渡せる）。
@@ -275,8 +296,9 @@ export function tbAi(v:TbView,ctx:AiCtx):TbMove {
     // 妨害者だと名乗った人には鍵を渡さないよう、残りの人へ呼びかける
     const named=v.players.filter(q=>q!==ctx.self&&!warned(q)&&v.declared[q]==='saboteur'&&(b[q]??0)>=KNOWN);
     if(named.length&&ctx.rng.chance(v.role==='explorer'?.4:pose))return {t:'call',to:ctx.rng.pick(named),call:'warn'};
-    const useful=v.hand.some(c=>c.kind===(v.role==='saboteur'?'bomb':'gem'));
-    if(useful&&ctx.rng.chance(v.role==='saboteur'?.5+lieScale(ctx)*.3:.45))return {t:'call',to:ctx.self,call:'openMe'};
+    // 妨害者は、爆弾が無くても鍵が来れば得をする。探索者は、自分の箱に爆弾がある時は勧めない（仲間が開けて負ける。2026-12-25）
+    const useful=v.role==='saboteur'?!v.declared[ctx.self]||myBomb>=0:myBomb<0&&v.hand.some(c=>c.kind==='gem');
+    if(useful&&ctx.rng.chance(v.role==='saboteur'?.25+lieScale(ctx)*.2:.45))return {t:'call',to:ctx.self,call:'openMe'};
     return {t:'ready'};
   }
   if(v.phase==='role'||v.phase==='result')return {t:'ready'};
@@ -392,11 +414,19 @@ export const TB:MatchEngine<TbState,TbMove,TbView>={
       const why=m.call!=='warn'?undefined:s.evidence.some(e=>e.game===s.game&&e.from===m.to)?'lie' as const:s.declared?.[m.to]==='saboteur'?'side' as const:undefined;
       line(s,{who:p,type:'call',to:m.to,call:m.call,...(m.index!==undefined?{index:m.index}:{}),...(why?{why}:{})});return;
     }
-    if(m.t==='pass'){s.react!.left.shift();if(!s.react!.left.length)s.react=null;return;}
+    if(m.t==='pass'){const r=s.react!;r.left.shift();(r.passed??=[]).push(p);if(!r.left.length)s.react=null;return;}
     if(m.t==='declare'){
       const reacting=s.react?.left[0]===p;
-      line(s,{who:p,type:'declare',side:m.side,...(reacting?{react:s.react!.id}:{})});(s.declared??={})[p]=m.side;
-      if(reacting){s.react!.left.shift();if(!s.react!.left.length)s.react=null;return;}
+      // 言い方は、全員に見えている流れだけで決める（先に名乗り返した人がいる＝対抗、前の名乗りの時は黙っていた＝後から）。本当の役は見ない
+      const rival=reacting&&m.side==='saboteur'?tbRival({lines:s.lines,game:s.game,react:s.react!},p):undefined;
+      const late=m.side==='saboteur'&&!tbDeclares(s,p)&&s.lines.some(l=>l.game===s.game&&l.type==='declare'&&l.side==='saboteur'&&l.who!==p&&l.react===undefined&&s.declared?.[l.who]==='saboteur'&&(!reacting||l.id<s.react!.id));
+      line(s,{who:p,type:'declare',side:m.side,...(reacting?{react:s.react!.id}:{}),...(rival?{to:rival,note:'counter' as const}:late?{note:'late' as const}:{})});(s.declared??={})[p]=m.side;
+      if(reacting){
+        const r=s.react!;r.left.shift();
+        // 後から別の人が妨害者だと名乗ったら、先に黙った人にも1度だけ聞き直す（席順だけで、本物が言い返せなくなっていた。2026-12-25）。主人公は「名乗る」からいつでも言えるので聞き直さない
+        if(r.side==='saboteur'&&m.side==='saboteur'){const back=(r.passed??[]).filter(q=>q!=='hero'&&!r.again?.includes(q)&&!s.declared![q]&&tbDeclares(s,q)<2);r.left.push(...back);(r.again??=[]).push(...back);}
+        if(!r.left.length)s.react=null;return;
+      }
       const at=s.players.indexOf(p),order=[...s.players.slice(at+1),...s.players.slice(0,at)];
       s.react={id:s.lines.length-1,by:p,side:m.side,left:order};return;
     }

@@ -316,7 +316,7 @@ export function playMatch(slot: MatchSlot): Promise<void> {
         left: () => slot.stageLeft,
         // 段階が続けて会場の時間の時（インサイトの回答→判定→分配）は、その段階の時間で測る
         total: () => stageTime,
-        over: () => closed || engine.done(slot.state) || !engine.stage(slot.state).hall || !heroActive(),
+        over: () => closed || (engine.done(slot.state) ? !hooks.holding?.() : !engine.stage(slot.state).hall || !heroActive()),
         screen: openScreen,
       }).then(() => {
         hallOn = false;
