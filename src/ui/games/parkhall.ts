@@ -171,7 +171,7 @@ export function parkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (a.kind === 'no' || a.kind === 'unk') return tn(`park.say.${a.kind}`, npc, { i });
     if (a.kind === 'zone') return tn(a.good === false ? 'park.say.zoneb' : 'park.say.zone', npc, { i, z: zoneText(a.z!) });
     if (a.src === 'hear') return tn('park.say.hear', npc, { i, c: a.c! });
-    return a.gain === undefined ? tn('park.say.num', npc, { i, c: a.c! }) : tn(a.gain / PARK_ITEM[a.it!].m < 0.45 ? 'park.say.numbad' : 'park.say.numg', npc, { i, c: a.c!, g: a.gain });
+    return a.gain === undefined ? tn('park.say.num', npc, { i, c: a.c! }) : tn(a.wet ? 'park.say.numr' : a.gain / PARK_ITEM[a.it!].m < 0.45 ? 'park.say.numbad' : 'park.say.numg', npc, { i, c: a.c!, g: a.gain });
   };
   const saidOf = (id: number) => st().said.find((x) => x.id === id)!;
   const answer = async (npc: NpcId, a: ParkSay, api: HallTalkApi) => {
@@ -231,7 +231,7 @@ export function parkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (!id || !send({ t: 'conf', to: npc, id })) return;
     const r = st().reply!;
     if (r.how === 'admit') { api.say(tn('park.say.cv', npc), 'surprise'); await api.next?.(); if (live()) await answer(npc, saidOf(r.says![0]), api); return; }
-    api.say(tn(r.how === 'wrong' ? 'park.say.ct' : r.how === 'heard' ? 'park.say.cz' : 'park.say.cl', npc, { i: itemShort(list.find((a) => a.id === id)!.it!) }), r.how === 'slip' ? look(id) : 'wary');
+    api.say(tn(r.how === 'wrong' ? 'park.say.ct' : r.how === 'few' ? 'park.say.ctl' : r.how === 'heard' ? 'park.say.cz' : 'park.say.cl', npc, { i: itemShort(list.find((a) => a.id === id)!.it!) }), r.how === 'slip' ? look(id) : 'wary');
   };
 
   const talk = (npc: NpcId): HallCommand[] => {
@@ -266,7 +266,7 @@ export function parkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       api.say(tn('park.say.gripe', npc, { i: itemShort(a.it!) }), 'wary');
       await api.next?.();
       if (!talking()) return;
-      const k = await choose<1 | 2 | 3>(t('park.gripe.title', { name: nm(npc) }), '', [1, 2, 3].map((n) => ({ label: t(`park.gripe.${n}`), value: n as 1 | 2 | 3 })), { pauses: false });
+      const k = await choose<1 | 2 | 3>(t('park.gripe.title', { name: nm(npc) }), '', [1, 2, 3].map((n) => ({ label: t(n === 2 && !view().seat!.results[a.it!] ? 'park.gripe.2n' : `park.gripe.${n}`), value: n as 1 | 2 | 3 })), { pauses: false });
       if (send({ t: 'gripe', k })) api.say(tn(`park.say.g${k}`, npc), k === 3 ? 'smirk' : 'think');
       return;
     }

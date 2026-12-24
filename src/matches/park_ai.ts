@@ -63,6 +63,8 @@ export interface ParkSay {
   gain?: number;
   /** その物を置いたと言ったラウンド */
   pr?: number;
+  /** その日は雨だった（言う人数は晴れの日の数なので、「晴れなら」と付ける。大画面で全員に見えている事だけで決まる） */
+  wet?: boolean;
   /** 何をもとに話したか（own＝自分が置いた、hint＝届いたヒント、hear＝人から聞いた、grp＝仲間のヒント） */
   src?: 'own' | 'hint' | 'hear' | 'grp';
   good?: boolean;
