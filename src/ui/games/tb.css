@@ -40,7 +40,7 @@
 .tb-seat.holder .tb-tray{border-color:#ffd84ab3}
 .tb-key{position:absolute;z-index:5;width:58px;height:24px;filter:drop-shadow(0 1px 2px #000c);pointer-events:none}
 .tb-key>.tb-art{position:absolute;inset:0}
-.tb-key>.tb-key-glow{inset:-6px -8px;width:calc(100% + 16px);height:calc(100% + 12px);opacity:.9}
+.tb-key>.tb-key-glow{left:0;top:-5px;width:58px;height:34px;opacity:.9}
 /* 進捗は左・中央の鍵の間。人物と手札には重ねない。 */
 .tb-center{position:absolute;left:calc(50% - 210px);top:18px;width:174px;display:flex;align-items:center;justify-content:center;gap:4px;pointer-events:none}
 .tb-progress{display:flex;gap:1px}.tb-progress>.tb-art{width:10px;height:14px}
@@ -269,9 +269,10 @@
 .tb-pass-note>.face{width:36px;height:36px;flex:none}
 .tb-pass-note b{display:block;font-size:11px;line-height:13px;color:#8a6a2c}
 .tb-pass-note p{margin:0;font-size:14px;line-height:18px;font-weight:600}
-.tb-pass-carry{position:absolute;left:46%;top:50%;width:92px;height:38px;margin:-19px 0 0 -46px;pointer-events:none;filter:drop-shadow(0 3px 5px #000c);animation:tb-carry-in .3s cubic-bezier(.2,.8,.3,1) both,tb-carry-go .3s ease-in both;animation-delay:var(--e),calc(var(--e) + var(--mark) + 60ms);animation-composition:replace}
-.tb-pass-carry>.tb-art{position:absolute;inset:0}
-.tb-pass-carry>.glow{inset:-14px -20px;width:calc(100% + 40px);height:calc(100% + 28px)}
+.tb-pass-carry{position:absolute;left:46%;top:50%;width:92px;height:46px;margin:-23px 0 0 -46px;pointer-events:none;filter:drop-shadow(0 3px 5px #000c);animation:tb-carry-in .3s cubic-bezier(.2,.8,.3,1) both,tb-carry-go .3s ease-in both;animation-delay:var(--e),calc(var(--e) + var(--mark) + 60ms);animation-composition:replace}
+.tb-pass-carry>.tb-art{position:absolute;left:0;top:0;width:92px;height:46px;max-width:none;object-fit:fill}
+/* 光は鍵の絵（384×192）と同じ形を、まわりに40pxずつ広げた絵。鍵の輪郭にぴったり重なる位置と大きさ（2026-12-24 本人：鍵と後ろの枠がずれている） */
+.tb-pass-carry>.glow{left:-9.6px;top:-9.6px;width:111.2px;height:65.2px}
 @keyframes tb-carry-in{from{transform:translate(var(--fx,0),var(--fy,0)) scale(.55)}to{transform:none}}
 @keyframes tb-carry-go{0%{transform:none;opacity:1}70%{opacity:1}100%{transform:translate(-190px,60px) scale(.6);opacity:0}}
 .tb-pass-key.long .tb-pass-carry>.tb-art{animation:tb-carry-beat .8s ease-in-out infinite;animation-delay:calc(var(--e) + 250ms)}
