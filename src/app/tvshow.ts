@@ -976,10 +976,14 @@ async function kingAct(s: GameState, seats: CharId[], cmd: KingCmd, x: CharId, y
   // 体の触れる命令（手・見つめ合う・耳打ち）：2 人とも引き受けた時だけ成り立つ
   const ansOf = async (who: CharId, other: CharId): Promise<{ ok: 'do' | 'swap' | 'refuse'; line?: SL }> => {
     if (who === 'hero') {
+      // 選ぶ間も食卓の絵を後ろに出しておく（明るい館内を見せない。2026-12-24）
+      const u = bgUrl(bg);
+      const off = u ? G.ui.showCg(u) : () => {};
       const v = await choose<boolean>(fl('kingTitle'), fillLine(fillAB(s, fl('heroDoAsk'), { b: other }).replace('{cmd}', F.cmdShort[cmd])), [
         { label: fl('heroDo'), value: true, kind: 'primary', hint: fl('heroDoHint') },
         { label: fl('heroRefuse'), value: false, kind: 'secondary', hint: fl('heroRefuseHint') },
       ], { cancel: false });
+      off();
       return { ok: v ? 'do' : 'refuse' };
     }
     const a = kingAnswer(s, who as NpcId, other, cmd, n);
