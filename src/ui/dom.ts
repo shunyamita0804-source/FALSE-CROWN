@@ -199,7 +199,11 @@ export function openLayer(el: HTMLElement, opts: Partial<Omit<Layer, 'el'>> = {}
   el.classList.add('layer');
   if (!layer.modal) el.classList.add('layer-passive');
   if (ghosts.length && isOpaqueScreen(el)) ghostHeir = el;
-  if (storyGoesOn(layer)) el.classList.add('layer-cut');
+  if (storyGoesOn(layer)) {
+    el.classList.add('layer-cut');
+    // 館内の上の台詞は残像が無いので、次のコマを待たずに出す（待つと、枠が 1 コマだけ消えることがある）
+    if (!isOpaqueScreen(el)) el.classList.add('open');
+  }
   // 暗転したまま画面を開くと、真っ暗で何も押せなくなる。操作を求める画面を開く時は、必ず暗転を解く
   if (layer.modal && document.getElementById('fade')?.classList.contains('on')) void fade(false, 200);
   // 後ろの画面（競技の画面・会場の相談の画面）は、上に重ねている画面（sticky）の下に入れる。問いかけなどの窓は今まで通り一番上

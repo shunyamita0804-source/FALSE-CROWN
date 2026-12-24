@@ -27,6 +27,8 @@ const SCENES = {
     await ctx.addInitScript(() => {
       localStorage.setItem('fc_dev_cast', 'npc_02_kanzaki,npc_03_kurose,npc_04_mido,npc_05_shiraishi,npc_06_kiryu,npc_09_asahina,npc_11_kisaragi,npc_16_yulia,npc_17_allen,npc_18_lance,npc_19_celine');
       const w = (window.__gap = { on: false, gaps: [], blinks: [], solids: 0, stories: 0, frames: 0 });
+      let lastText = '';
+      const textNow = () => { const e = [...document.querySelectorAll('#ui > .solid')].pop(); return `${(e?.style.backgroundImage.match(/([\w-]+)\.\w+["')?]*[^/]*$/) ?? [])[1] ?? ''}「${(e?.textContent ?? '').slice(0, 40)}」`; };
       let since = 0, was = false, last = '', kind = '';
       let boxGone = 0, boxWas = false, boxSig = '', boxText = '';
       let ids = new WeakSet();
@@ -51,8 +53,9 @@ const SCENES = {
         }
         const covered = !black && through < 0.05;
         if (covered) {
-          if (!was && since && now - since < 900) w.gaps.push({ ms: Math.round(now - since), kind, from: last, to: [...ui.children].filter((e) => e.classList.contains('solid')).pop()?.className });
+          if (!was && since && now - since < 900) w.gaps.push({ ms: Math.round(now - since), kind, a: lastText, b: textNow(), from: last, to: [...ui.children].filter((e) => e.classList.contains('solid')).pop()?.className });
           since = 0;
+          lastText = textNow();
           last = [...ui.children].filter((e) => e.classList.contains('solid')).pop()?.className ?? 'match';
         } else if (was) { since = now; kind = black ? 'black' : 'behind'; }
         was = covered;
@@ -62,7 +65,7 @@ const SCENES = {
         const on = black ? undefined : boxes.filter((b) => op(b.parentElement) > 0.9).pop();
         // 背景の変わらない続きの台詞だけ数える（場所や見せ方が変わる時の、ふわっとした切り替えは数えない）
         const sig = on && `${on.parentElement.classList.contains('solid')}${on.parentElement.classList.contains('on-cg')}${on.parentElement.style.backgroundImage}`;
-        if (on) { if (!boxWas && boxGone && sig === boxSig && now - boxGone < 260) w.blinks.push(`${Math.round(now - boxGone)}「${boxText}→${on.textContent.slice(0, 14)}」`); boxGone = 0; boxSig = sig; boxText = on.textContent.slice(0, 14); } else if (boxWas) boxGone = now;
+        if (on) { if (!boxWas && boxGone && sig === boxSig && now - boxGone < 260) w.blinks.push(`${Math.round(now - boxGone)}「${boxText}→${on.textContent.slice(0, 14)}」${w.snap}`); boxGone = 0; boxSig = sig; boxText = on.textContent.slice(0, 14); } else if (boxWas) { boxGone = now; w.snap = [...ui.children].map((e) => `${e.className}:${op(e)}`).join(' / '); }
         // 間に台詞の枠の無い画面（札など）が出ていたら、出し直しではない
         else if (covered) boxGone = 0;
         boxWas = !!on;
@@ -106,6 +109,8 @@ const SCENES = {
         const tops = [...document.querySelectorAll('#ui > .layer:not(.layer-passive)')];
         const top = tops[tops.length - 1];
         if (top && !top.classList.contains('layer-wait')) {
+          // 選ぶ窓が、背景の絵の上に出ている回数（合コンの王様ゲームで主人公が当たった時など。くじ次第で出ない回もある）
+          if (top.querySelector('.choose-dlg') && document.querySelector('#ui > .cg-back') && window.__gap.dlg !== top) { window.__gap.dlg = top; window.__gap.held = (window.__gap.held || 0) + 1; }
           const btns = [...top.querySelectorAll('button:not([disabled])')].filter(vis).filter((b) => !/スキップ|もどる|戻る/.test(b.textContent));
           const box = top.querySelector('.dlg-box');
           if (box) box.click();
@@ -114,14 +119,14 @@ const SCENES = {
         }
       });
     }
-    const r = await page.evaluate(() => window.__gap);
+    const r = await page.evaluate(() => ({ ...window.__gap, dlg: null }));
     // 残像の消し忘れ（止めて少し待てば 1 枚も残らない）
     await page.waitForTimeout(1500);
     const left = await page.evaluate(() => document.querySelectorAll('.layer-ghost').length);
     const ok = !r.gaps.length && !r.blinks.length && !left && !errs.length;
     if (!ok) bad++;
-    console.log(`${ok ? 'OK  ' : 'FAIL'} ${name}：全画面 ${r.solids}・台詞の場面 ${r.stories}・${r.frames} コマ。一瞬の抜け ${r.gaps.length}（${r.gaps.map((g) => `${g.kind}${g.ms}`).join(' ')}）・枠の出し直し ${r.blinks.length}（${r.blinks.join(' ')}）・残像の残り ${left}${errs.length ? ` エラー ${errs.slice(0, 2).join(' | ')}` : ''}`);
-    if (process.env.V) for (const g of r.gaps) console.log(`   ${g.kind} ${g.ms}ms  ${g.from} → ${g.to}`);
+    console.log(`${ok ? 'OK  ' : 'FAIL'} ${name}：全画面 ${r.solids}・台詞の場面 ${r.stories}・${r.frames} コマ。一瞬の抜け ${r.gaps.length}（${r.gaps.map((g) => `${g.kind}${g.ms}`).join(' ')}）・枠の出し直し ${r.blinks.length}（${r.blinks.join(' ')}）・残像の残り ${left}・背景の上の選ぶ窓 ${r.held ?? 0}${errs.length ? ` エラー ${errs.slice(0, 2).join(' | ')}` : ''}`);
+    if (process.env.V) for (const g of r.gaps) console.log(`   ${g.kind} ${g.ms}ms  ${g.from} ${g.a} → ${g.to} ${g.b}`);
     await ctx.close();
   };
   // 2 つずつ並べて進める
