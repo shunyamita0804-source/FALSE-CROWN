@@ -1,11 +1,12 @@
 /**
  * 2026-12-25 オープニングから結末までの通しで見つけた、つながりの不具合の型。
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { NPC_BY_ID, type NpcId } from '../src/data/characters';
 import { CLOCK } from '../src/core/clock';
 import { useNewDay1 } from '../src/core/day1proto';
+import { afterOf, hapBefore, noteCoop, pastWing, reactionAskKey, reactionFor, reactionOpen, recordMainAftermath } from '../src/core/aftermath';
 import { factMem } from '../src/core/matchFacts';
 import { IMPRESSIONS, takeImpression } from '../src/core/matchTalk';
 import { castScene, DRAMA_SCENES } from '../src/core/drama';
@@ -13,6 +14,7 @@ import { pendingPairs } from '../src/core/lifeScenes';
 import { sleptLiving } from '../src/core/lastNight';
 import { Rng } from '../src/core/rng';
 import { newGame } from '../src/core/state';
+import AFTER_JSON from '../src/data/life_after.json';
 import LIFE_1216 from '../src/data/life_scenes_1216.json';
 import type { GameState } from '../src/core/types';
 import { LIVING_TALK, linePool, say, type LineKey } from '../src/npc/lines';
@@ -139,5 +141,66 @@ describe('「女の子」の話は、同じ棟に別の女性がいる時だけ'
     };
     expect(has(['hero', 'npc_17_allen', 'npc_25_rex'])).toBe(false);
     expect(has(['hero', 'npc_17_allen', 'npc_25_rex', 'npc_16_yulia'])).toBe(true);
+  });
+});
+
+describe('前の日の競技の話を翌日にする時は、「今日」「いま奈落棟にいる」と言わない', () => {
+  // DAY4 の競技の後に「クラウン・ゲート（DAY3）、あなたが上に残れてよかった。私は奈落棟だけど」「今日は残れた」と出ていた
+  const NOW = /奈落棟(だけ|だが|です|だよ|だ。|なの|なん|よ|ってのは|とは)|私は下だが/;
+  const KEYS_WING = ['cs.open', 'cs2.open', 'sw.open.angry'];
+  it('全員の言い方を、奈落棟にいた事を過去の形で言い直せる', () => {
+    const rows = KEYS_WING.flatMap((k) => (AFTER_JSON as unknown as { lines: Record<string, string[]> }).lines[k]);
+    for (const id of IDS) {
+      const f = `src/data/persona/${id}.json`;
+      if (!existsSync(f)) continue;
+      const a = (JSON.parse(readFileSync(f, 'utf8')) as { after?: Record<string, string> }).after ?? {};
+      rows.push(...Object.keys(a).filter((k) => KEYS_WING.includes(k.split('#')[0])).map((k) => a[k]));
+    }
+    expect(rows.length).toBeGreaterThan(60);
+    expect(rows.map(pastWing).filter((x) => NOW.test(x))).toEqual([]);
+  });
+  it('当日はそのまま、翌日は「昨日の」を付けて話す', () => {
+    const s = newGame({ gender: 'f', name: '試験 花子', seed: 3 });
+    const n = Object.keys(s.actors).find((x) => x !== 'hero') as NpcId;
+    s.day = 3; s.phase = 'house';
+    s.actors.hero.house = 'living'; s.actors[n].house = 'prison';
+    noteCoop(s, { key: 'x', match: 'クラウン・ゲート', a: n, b: 'hero', kind: 'kept', paid: 0 });
+    recordMainAftermath(s, 'クラウン・ゲート');
+    const say1 = () => { const r = reactionFor(s, n)!; return [r.role, reactionAskKey(s, r), reactionOpen(s, r)[0].t] as const; };
+    const [role, ask, text] = say1();
+    expect(role).toBe('helpedHero');
+    expect(ask).toBe('after.q.helpedHero');
+    expect(text).not.toContain('昨日の');
+    s.day = 4;
+    expect(hapBefore(s, afterOf(s).haps[0])).toBe(true);
+    const [, ask2, text2] = say1();
+    expect(ask2).toBe('after.q.helpedHeroBefore');
+    expect(text2).toContain('昨日のクラウン・ゲート');
+    expect(text2).not.toMatch(NOW);
+  });
+});
+
+describe('朝の番組の後の会話', () => {
+  it('その朝に流れた放送を「昨日の放送」と言わない', () => {
+    const f = readFileSync('src/data/tvshow.json', 'utf8');
+    expect(f.slice(f.indexOf('"fallout"')).match(/昨日の(放送|番組)[^"]*/g)).toBeNull();
+  });
+});
+
+describe('「2人で話す」に応じた人', () => {
+  it('話し込む場面に留められない（応じた直後に「やめになった」と出ない）', () => {
+    const src = readFileSync('src/app/lifeScenes.ts', 'utf8');
+    const hold = src.slice(src.indexOf('function holdIn('), src.indexOf('a.busyUntil = s.simTime + HOLD'));
+    expect(hold).toMatch(/engaged\(npc\)[^\n]*a\.goal\?\.target === 'hero'\) return false/);
+  });
+});
+
+describe('サバイバルのステージの会話', () => {
+  it('返事まで済んだ会話は、開き直しても繰り返さない（信頼も二度上がらない）', () => {
+    const src = readFileSync('src/ui/games/lshall.ts', 'utf8');
+    expect(src).toMatch(/s\.upSaid\?\.\[kind\] !== s\.stage\) await showUp\(/);
+    const show = src.slice(src.indexOf('async function showUp('), src.indexOf('async function upEvent('));
+    expect(show.indexOf('said();')).toBeGreaterThan(0);
+    expect(show.indexOf('said();')).toBeLessThan(show.indexOf('lsTrust('));
   });
 });

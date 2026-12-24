@@ -21,10 +21,14 @@ const pressSrc = cut('check-resume.cjs', 'const press = (page) => page.evaluate(
   .replace('if (sl.stageLeft > 300) sl.stageLeft = 300;', '').replace('> 60000)', '> 600000)')
   // 画面が切り替わる一瞬（前の画面が閉じて次の場面が開くまで）に手を出さない。人には押す物が無い時で、出すと場面が残ったまま競技が終わる
   .replace("const on = sl && sl === m && sl.state?.phase !== 'done';", "const sg = `${m?.id}|${m?.state?.phase ?? m?.state?.stage ?? m?.state?.step}|${window.__fc.layer().top}`; if (window.__sg !== sg) { window.__sg = sg; window.__sgAt = performance.now(); } const calm = performance.now() - window.__sgAt > 2500; const on = sl && sl === m && sl.state?.phase !== 'done' && !(m.id === 'cin' && m.state.phase === 'reveal');")
-  .replace("if (on && (!topName ||", "if (on && calm && (!topName ||");
+  .replace("if (on && (!topName ||", "if (on && calm && (!topName ||")
+  // 隠してある並び（続きの文を読んでいる間のコマンド）は押さない
+  .replace('vis = (b) => !!b.offsetParent;', "vis = (b) => !!b.offsetParent && getComputedStyle(b).visibility !== 'hidden';");
+if (!/visibility !== 'hidden'/.test(pressSrc)) throw Error('check-resume.cjs の形が変わった');
 if (!/__sgAt/.test(pressSrc) || !/on && calm/.test(pressSrc)) throw Error('check-resume.cjs の形が変わった');
 if (/stageLeft = 300/.test(pressSrc) || !/__fcAuto\?\.\(\);/.test(pressSrc)) throw Error('check-resume.cjs の形が変わった');
-const lifeSrc = cut('play-life.cjs', 'const install = ', ';\n(async () => {');
+const lifeSrc = cut('play-life.cjs', 'const install = ', ';\n(async () => {').replace('const vis = (e) => e.getClientRects().length > 0;', "const vis = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';");
+if (!/visibility !== 'hidden'/.test(lifeSrc)) throw Error('play-life.cjs の形が変わった');
 const cfg = { gender: E.GENDER ?? 'm', seed: Number(E.SEED ?? 1), gift: E.LOVE ? 1 : 0, love: !!E.LOVE, ally: false, win: true, target: null, speed: Number(E.SPEED ?? 30), prefer: '', answer: '', social: E.SOCIAL !== '0' };
 cfg.loves = Object.fromEntries(Object.entries(require('../src/data/life.json').people).map(([k, v]) => [k, v.love ?? []]));
 const LIFE = ['morning', 'house', 'watch', 'night', 'curfew', 'elimination', 'reward', 'ending', 'prologue'];
@@ -135,6 +139,7 @@ const recorder = () => {
     // 手を進める
     try {
       if (st.arrival) await arrive(st);
+      else if (st.match === 'ls' && st.hall && !st.top && (await survive())) { /* 寝室・次の部屋へ歩いた */ }
       else {
         const lifeNow = LIFE.includes(st.phase) && !(st.phase === 'morning' && st.day === 1 && !st.asm);
         if (lifeNow) await page.evaluate((c) => { if (!c.social) for (let i = 0; i < 40; i++) window.__life.L.acts[`${window.__fc.G.state.day}:${window.__fc.G.state.phase}:${i}`] = 1; window.__life.step(); for (const x of window.__life.L.buf.splice(0)) if (/→|====|（誘われた/.test(x)) window.__rec.put(x); }, cfg);
@@ -163,6 +168,25 @@ const recorder = () => {
       const got = await page.evaluate(() => window.__rec.snap()).catch(() => null); if (got) { put(`---- 開き直した ${JSON.stringify({ day: got.day, phase: got.phase, alive: got.alive, pieces: got.pieces })}`); if (want && (got.alive !== want.alive || got.pieces !== want.pieces || got.day !== want.day)) put(`!!開き直して変わった ${JSON.stringify(want)} → ${JSON.stringify({ day: got.day, phase: got.phase, alive: got.alive, pieces: got.pieces })}`); await shot(`reopen_${got.day}_${got.phase}`); }
       since = Date.now(); key = ''; nextKill = Date.now() + Number(E.KILL) * 1000 * (0.4 + Math.random() * 1.2);
     }
+  }
+  /** サバイバルの夜と朝：寝室へ歩いて入る・横になる・次の部屋の扉へ歩く（ここを省くと、2ステージ目からの場面を見ないまま終わる） */
+  async function survive() {
+    const to = await page.evaluate(() => {
+      const w = window.__fc, s = w.G.state, m = s.match?.state, h = s.actors.hero; if (!m?.p?.hero?.alive || w.G.heroBusy) return null;
+      if (m.phase === 'sleep' && h.pos.room === 'ls_bed') { if (m.p.hero.bed === undefined) { const g = m.teams[m.p.hero.team], i = g.beds.findIndex((b) => !b.people.length); window.__lsBed?.(i); } return { wait: 1 }; }
+      const at = m.phase === 'next' && h.pos.room === 'ls_common' ? [18, 7, 'right'] : m.phase === 'meet' && window.__lsGather?.() === 'morning' ? [10, 4, 'up'] : null;
+      if (!at) return null;
+      if (h.pos.x === at[0] && h.pos.y === at[1]) { h.pos.dir = at[2]; return { act: 1 }; }
+      if (!h.path?.length && !h.step) { h.seat = undefined; w.sim.setPathTo(s, h, at[0], at[1]); }
+      return { wait: 1 };
+    });
+    if (!to) return false;
+    if (to.act) {
+      await page.waitForTimeout(120);
+      if (/^(入る|進む)$/.test(await page.evaluate(() => document.querySelector('.touch-act .act-label')?.textContent ?? ''))) { const b = await page.locator('.touch-act button').boundingBox(); if (b) { await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(120); await page.mouse.up(); } }
+    }
+    await page.waitForTimeout(120);
+    return true;
   }
   /** 玄関からホールまで：台へ置いて調べ、扉へ歩く */
   async function arrive(st) {

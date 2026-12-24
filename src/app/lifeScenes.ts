@@ -30,7 +30,7 @@ import {
 } from '../core/lifeScenes';
 import { itemName } from '../core/life';
 import { noteGossip } from '../core/gossip';
-import { afterOf, afterPairLines, aLine, finishAfterPair, mournOf, mournRoom } from '../core/aftermath';
+import { afterOf, afterPairLines, aLine, finishAfterPair, mournOf, mournRoom, hapBefore } from '../core/aftermath';
 import { claimed, mayHold, newHoldSpell } from '../core/sceneHold';
 import { loverCallDue } from '../core/lover';
 import { clockMinutes } from '../core/clock';
@@ -55,7 +55,9 @@ function holdIn(s: GameState, npc: NpcId, room: string, dry = false): boolean {
     if (!summonable(s, npc, room)) return false;
     if (dry) return true;
     placeIn(s, npc, room);
-  } else if (inCubicle(s, npc) || engaged(npc) || awaitsHero(a)) return false;
+  // 「2人で話す」に応じて主人公の後ろを歩き出した人・話しに来る途中の人は留めない（応じてくれた直後に「やめになった」と出て、
+  // 話し込む場面が始まっていた。2026-12-25）
+  } else if (inCubicle(s, npc) || engaged(npc) || awaitsHero(a) || a.goal?.target === 'hero') return false;
   if (dry) return true;
   a.busyUntil = s.simTime + HOLD;
   // この部屋の出来事に出ている間は、ほかの出来事（トイレの「出られない」など）に呼ばない（2026-12-19 本人の指摘：
@@ -255,7 +257,7 @@ async function afterPairScene(st: NonNullable<ReturnType<typeof todaysPair>>): P
   if (!h) { st.done = true; return; }
   Sound.se('notice', { volume: 0.5 });
   await G.ui.playStory(toStory(afterPairLines(s, h)));
-  const pick = await choose(t('life.pairTitle', { a: shortName(s, st.a), b: shortName(s, st.b) }), t('after.pairQ'), [
+  const pick = await choose(t('life.pairTitle', { a: shortName(s, st.a), b: shortName(s, st.b) }), t(hapBefore(s, h) ? 'after.pairQBefore' : 'after.pairQ'), [
     { label: t('after.pairWatch'), value: 'watch' as const, kind: 'secondary' as const },
     { label: t('after.pairStep'), value: 'step' as const, kind: 'secondary' as const },
   ], {});
