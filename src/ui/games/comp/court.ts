@@ -796,7 +796,8 @@ export function initCourt(): void {
       if (rest.length === 0 && boss) S.easy = 1;
       WD.over = (cx: any) => {
         if (h.room === G[0] && more() > 0) {
-          const y = G[2] - (boss ? 110 : 84) + Math.sin(WD.t * 4) * 5;
+          // 部長の机は名札が前に掛かっているので、封筒を高めに置く
+          const y = G[2] - (boss || RL.head(me) ? 114 : 84) + Math.sin(WD.t * 4) * 5;
           WD.tag(near(G[0], G[1], G[2], 150) ? tt('comp.court.take') : boss ? tt('comp.court.180') : tt('comp.court.env'), G[1], y - 44, 20);
           if (!boss) {
             const im = WD.img('p_env');

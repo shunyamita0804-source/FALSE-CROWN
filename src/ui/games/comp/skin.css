@@ -73,3 +73,6 @@
 .comp-root #cp_st #cp_dlg.sys #cp_box{display:flex;align-items:center;justify-content:center}
 .comp-root #cp_st .jpop:not(.w,.s,.b){font-size:19px;padding:4px 18px 5px;border-image-width:9px 14px}
 .comp-root #cp_st .say9:not(:empty){--bc:#02123a;background:linear-gradient(var(--bc),var(--bc)) 50%/calc(100% - 12px) calc(100% - 12px) no-repeat;width:auto;max-width:300px;border:0 solid transparent;border-image:var(--sk-name) 50 70 fill/12px 22px;padding:8px 28px 9px;font-size:22px!important}
+/* 無茶ぶりの舞台：合わせる棒と残り時間は、題のすぐ下。下に並ぶ見物の顔に重ねない */
+.comp-root .gst8 .tx8{top:40px}.comp-root #cp_st .gst8 .bar9{bottom:auto;top:88px}.comp-root .gst8 .tb8{bottom:auto;top:124px;left:250px;right:250px}.comp-root .gst8 .gg9{bottom:34px;height:206px;margin-left:-77px}.comp-root .gst8 .say9{top:172px;right:24px}
+.comp-root #cp_st .say9:not(:empty){max-width:330px;word-break:keep-all;overflow-wrap:anywhere;line-height:1.35;text-align:center}

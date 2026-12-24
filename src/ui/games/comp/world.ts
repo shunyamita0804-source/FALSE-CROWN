@@ -698,6 +698,7 @@ export function initWorld(): void {
   /** 部屋の中の場所を、台紙の座標（844×390）へ直す */
   WD.at = (x: number, y: number) => ({ x: OX + x * K, y: OY + y * K });
   const coin = img('coin');
+  let dodge = 0;
   function draw() {
     cx.setTransform(dpr, 0, 0, dpr, -V.l * dpr, -V.t * dpr);
     cx.fillStyle = '#0a0d18';
@@ -724,8 +725,11 @@ export function initWorld(): void {
       low = (V.t + V.h - OY) / K,
       /** 扉の名札と矢印は、画面の外へ出たら端に寄せる */
       edge = (y: number, a = 30, b = 30) => Math.max(top + a, Math.min(low - b, y));
+    // 上の帯の下に「＋11」が出ている間は、右上の名札を下へよける
+    dodge += (($('#top').classList.contains('fly8') ? 1 : 0) - dodge) * 0.16;
     const plate = ([x, y0, t]: any) => {
-        const y = y0 < 80 || y0 > 600 ? edge(y0) : y0;
+        const y1 = y0 < 80 || y0 > 600 ? edge(y0) : y0,
+          y = dodge > 0.01 && x > 850 && y1 > top - 20 ? Math.max(y1, top + 30 + (42 / K) * dodge) : y1;
         cx.font = '700 23px "Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif';
         const w = cx.measureText(t).width + 24;
         WD.box(x - w / 2, y - 17, w, 34, 7, '#170d0ae0', '#d8b25a', 2);

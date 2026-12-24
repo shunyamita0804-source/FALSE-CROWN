@@ -274,8 +274,11 @@ export function initCore(): void {
     const s = document.createElement('b');
     s.className = `pm9 ${up ? 'up9g' : 'dn9g'}`;
     s.innerHTML = `<small>${tt(id === '#mc' ? 'comp.top.cash' : 'comp.top.gold')}</small>${up ? tt('comp.core.10', { n: d }) : tt('comp.core.11', { n: -d })}`;
-    const q = up ? a : { x: to.x - 40, y: to.y + 66 };
-    put(s, q.x, q.y - (up ? 34 : 0), [
+    // 減った時も、部屋の中では主人公の所に出す（部屋の名札に重ねない）
+    const here = WD.show && $('#big').hidden && $('#cast').hidden,
+      q = up ? a : here ? spot() : { x: to.x - 40, y: to.y + 66 };
+    // 2つ続けて動く時は、後の札を上に重ねず、1段上に出す
+    put(s, q.x, q.y - (up || here ? 34 : 0) - (wait ? 50 : 0), [
       { transform: 'translate(-50%,0) scale(.5)', opacity: 0 },
       { transform: 'translate(-50%,-14px) scale(1.15)', opacity: 1, offset: 0.18 },
       { transform: 'translate(-50%,-16px) scale(1)', opacity: 1, offset: 0.75 },
