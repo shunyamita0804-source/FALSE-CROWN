@@ -156,6 +156,7 @@
   "pks.liar": "「{said}」と言った{name}は、{cat}だった",
   "pks.endOf": "第{n}回 終了",
   "pks.gap.chase": "残り{n}回・2位まで あと{k}枚",
+  "pks.gap.even": "残り{n}回・2位と同じ枚数",
   "pks.gap.lead": "残り{n}回・3位との差 {k}枚",
   "pks.gap.rest": "残り{n}回",
   "pks.endWin": "{name}の勝ち",

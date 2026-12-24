@@ -156,6 +156,7 @@
   "pks.liar": "{name} said \"{said}\" and had {cat}",
   "pks.endOf": "End of hand {n}",
   "pks.gap.chase": "{n} left · {k} behind 2nd",
+  "pks.gap.even": "{n} left · level with 2nd",
   "pks.gap.lead": "{n} left · {k} ahead of 3rd",
   "pks.gap.rest": "{n} left",
   "pks.endWin": "{name} wins",
