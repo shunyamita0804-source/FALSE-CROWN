@@ -1,4 +1,5 @@
 import { t as tt } from '../../../i18n/i18n';
+import { assetUrl } from '../../../assets/registry';
 import { splitSentences } from '../../../core/sentences';
 import * as RL from '../../../matches/comp_rule';
 import { $, LIVE, alive, AU, FX, TB, U, WD, art, face, later, line, portrait, raf, rate, short } from './ctx';
@@ -123,9 +124,15 @@ export function initCore(): void {
     await U.sleep(ms);
     if (U.tk === k) e.classList.remove('on');
   };
-  U.big = async (html: any, ms = 1500) => {
+  /** 選ぶ札や知らせの帯に付ける絵。名前は ui/icons の sl_…、crown は社長の冠 */
+  U.icon = (n: string) => (n === 'crown' ? art('e_ceo') : n === 'back9' ? (assetUrl('ui/pk/back') ?? '') : (assetUrl(`ui/icons/sl_${n}`) ?? assetUrl(`ui/icons/${n}`) ?? art(n)));
+  U.ic = (n: string) => (n.startsWith('<') ? n : `<img src="${U.icon(n)}" alt="">`);
+  U.big = async (html: any, ms = 1500, o: { ic?: string; bad?: number } = {}) => {
     const e = $('#big');
-    e.innerHTML = `<div>${html}</div>`;
+    // 文字だけの知らせは、部屋の絵の上の金の帯に載せる
+    const plain = !/^\s*<div/.test(html);
+    e.style.setProperty('--bn', `url("${art(WD.show && WD.room !== 'recep' ? `m_${WD.room}` : 'r_meet')}")`);
+    e.innerHTML = plain ? `<div class="bn9 ${o.bad ? 'bad9' : ''}" ${o.ic ? `style="--ic:url('${U.icon(o.ic)}')"` : ''}><u></u>${html}</div>` : `<div>${html}</div>`;
     e.hidden = false;
     await new Promise((r: any) => {
       const t = later(end, ms);

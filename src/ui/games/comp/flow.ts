@@ -1,7 +1,7 @@
 import { t as tt } from '../../../i18n/i18n';
 import { COMP_CONF, compMonth, compSeg, compSegOf, type CompRow, type CompState } from '../../../matches/comp';
 import * as RL from '../../../matches/comp_rule';
-import { $, AU, BO, E8, FR, FX, JOB, M8, U, WD, alive, art, img, depName, roleName } from './ctx';
+import { $, AU, BO, E8, FR, FX, JOB, M8, TB, U, WD, alive, art, img, depName, line, roleName } from './ctx';
 
 /** 受付で役職（メダルかランダム）→ 代表取締役の紹介 → 12か月（仕事 → 自由時間 → 出来事 → 定例会、四半期は役員会議）→ 決算。場面が終わるたびに、会社の状態を手として出す */
 export function initFlow(): void {
@@ -259,9 +259,13 @@ export function initFlow(): void {
       g.S -= 12;
       g.W += 12;
     } else z.t = Math.max(3, z.t - 18);
+    se('warn');
+    await M8.spill(z, `<small>${tt('comp.stage.exposed')}</small>${tt('comp.flow.99', { name: z.name, n })}`);
+    if (z.i) await U.say(z, line(z, '8ac'), 'pale');
     se('win');
+    U.from(422, 200);
     U.top();
-    await U.big(`<small>${tt('comp.flow.99', { name: z.name, n })}</small>${tt('comp.flow.100', { v: ri(n * 0.7) })}`, 3000);
+    await U.big(`<small>${nm(z)}</small>${tt('comp.flow.100', { v: ri(n * 0.7) })}`, 2400, { ic: 'p_env' });
     U.log(tt('comp.flow.101', { name: z.name, v: ri(n * 0.7) }), tt('comp.flow.102'));
   };  // ---- 1か月を、場面ごとに進める ----
   /** 会社の中を歩ける形にする（開き直した時と、紹介や出来事の後） */
@@ -461,22 +465,56 @@ export function initFlow(): void {
       `<small>${tt('comp.flow.113', { v: ri(g.co.cash) })}</small>${tt('comp.flow.114', { length: RL.on(g).length })}<small>${p.role ? tt('comp.flow.111', { bn: p.bn }) : tt('comp.flow.112')}</small>`,
       3600,
     );
-    for (const r of rows.slice(down).reverse()) {
-      const x = P(r.who);
-      se('over', 0.6);
-      await U.big(`<div class="rep"><img src="${U.pic(x, 'pale')}" alt=""><div><small>${tt('comp.flow.115', { rank: rank(x), gold: x.gold })}</small>${tt('comp.flow.116', { name: nm(x) })}</div></div>`, 2000);
-    }
     const me = rank(p),
       bad = me > down;
+    // 1位から順に、助かった人が決まる。最後の1席は、残った人の間を灯りが迷う
+    const L = RL.ROLES.map((r) => rows.find((x) => x.to === r))
+      .concat(rows.filter((x) => !(RL.ROLES as readonly unknown[]).includes(x.to)))
+      .filter((x, k, a) => x && a.indexOf(x) === k)
+      .map((x) => P(x!.who));
+    TB.open(L, { bg: 'r_rules' });
+    const safe = async (r: CompRow, ms: number) => {
+      const x = P(r.who);
+      TB.lit(x, x.i ? 'smile' : 'laugh');
+      TB.badge(x, [tt('comp.flow.121', { rank: rank(x) }), 'vn']);
+      TB.note(x, `<b>${r.gold} G</b>`);
+      se(x.i ? 'vote' : 'jingle', 0.7);
+      TB.mp(`<p class="say big3">${tt('comp.stage.safe', { rank: rank(x), name: nm(x) })}</p>`);
+      await U.sleep(ms);
+    };
+    TB.wait(tt('comp.stage.rank'));
+    await U.sleep(1300);
+    for (const r of rows.slice(0, down - 1)) await safe(r, r.who === p.who ? 1900 : 1050);
+    const C = rows.slice(down - 1).map((r) => P(r.who)),
+      edge = rows[down - 1]!;
+    TB.dark(true);
+    C.forEach((x: any) => TB.mood(x, 'pale'));
+    TB.wait(tt('comp.stage.last', { n: C.length }));
+    se('warn', 0.6);
+    await U.sleep(1500);
+    await TB.roam(C, P(edge.who));
+    await U.sleep(400);
+    TB.dark(false);
+    await safe(edge, 1900);
+    for (const r of rows.slice(down)) {
+      const x = P(r.who);
+      TB.badge(x, [tt('comp.flow.121', { rank: rank(x) }), 'vy']);
+      TB.note(x, `<b>${r.gold} G</b>`);
+      TB.shake(x);
+      se('over', 0.6);
+      await TB.cut(x, `<small>${tt('comp.flow.115', { rank: rank(x), gold: r.gold })}</small>${tt('comp.flow.116', { name: nm(x) })}`, 'pale', 1900, 'nm9');
+    }
+    TB.close();
     AU.bgm(bad ? 'lose' : 'win', 0.5);
     await U.big(
-      `<div class="rep"><img src="${U.pic(p, bad ? 'pale' : me < 3 ? 'smirk' : 'smile')}" alt=""><div><small>${tt('comp.flow.120')}</small><b>${tt('comp.flow.121', { rank: me })}</b><small>${bad ? tt('comp.flow.117') : me === 1 ? tt('comp.flow.118') : tt('comp.flow.119')}</small></div></div>`,
+      `<div class="rep"><img src="${U.pic(p, bad ? 'pale' : me < 3 ? 'laugh' : 'smile')}" alt=""><div><small>${tt('comp.flow.120')}</small><b>${tt('comp.flow.121', { rank: me })}</b><small>${bad ? tt('comp.flow.117') : me === 1 ? tt('comp.flow.118') : tt('comp.flow.119')}</small></div></div>`,
       3800,
     );
     await U.modal(
       `<h2>${tt('comp.flow.124')}</h2><table><tr><th>${tt('comp.flow.125')}</th><th style="text-align:left">${tt('comp.flow.126')}</th><th>${tt('comp.flow.127')}</th><th>${tt('comp.flow.128')}</th><th>${tt('comp.flow.129')}</th><th>${tt('comp.flow.130')}</th><th>${tt('comp.flow.131')}</th></tr>${rows.map((r, i) => `<tr class="${i >= down ? 'out' : ''} ${r.who === p.who ? 'me' : ''}"><td>${i + 1}</td><td>${U.face(P(r.who))}${nm(P(r.who))}</td><td>${roleName(r.from)}</td><td>${roleName(r.to)}</td><td><b>${r.gold}</b></td><td>${r.hid || tt('comp.flow.25')}</td><td>${r.bonus ? tt('comp.flow.50') + r.bonus : tt('comp.flow.25')}</td></tr>`).join('')}</table><div class="acts" style="margin-top:8px">${btn('ok', tt('comp.close'), '', 1)}</div>`,
     );
   }
+  U.result = result;
   $('#blog').onclick = () => {
     se('paper');
     const g = U.g,

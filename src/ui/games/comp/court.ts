@@ -463,7 +463,7 @@ export function initCourt(): void {
           await U.say(null, tt('comp.court.125', { name: x.name, v: DID[ap] }));
           await U.say(pr, L9(pr, w.dup === 1 && w.r < 2 ? 'ag' : ['b', 'm', 'g'][w.r] + (w.r === 1 ? 0 : i % 2)), ['wary', 'normal', 'smile'][w.r]);
           x.t = Math.max(3, Math.min(97, x.t + [-2, 0.5, 2.5][w.r]));
-          WD.pop(a.x, a.y - 150, w.r === 2 ? '♥' : w.r ? '……' : '✕', w.r === 2 ? '#ff9ab0' : '#cfd6f3', 42);
+          WD.pop(a.x, a.y - 150, w.r === 2 ? '♥' : w.r ? '……' : tt('comp.stage.no9'), w.r === 2 ? '#ff9ab0' : '#cfd6f3', 42);
           if (w.r === 2) se('ok', 0.5);
           else if (!w.r) se('ng', 0.5);
           prev = ap;
@@ -505,7 +505,7 @@ export function initCourt(): void {
         U.trust();
         S.woo = w.r;
         se(['ng', 'tick', 'ok'][w.r], 0.7);
-        WD.pop(h.x, h.y - 150, ['✕', '♥', '♥♥'][w.r], w.r ? '#ff9ab0' : '#cfd6f3', 46);
+        WD.pop(h.x, h.y - 150, [tt('comp.stage.no9'), '♥', '♥♥'][w.r], w.r ? '#ff9ab0' : '#cfd6f3', 46);
         U.toast([tt('comp.court.129'), tt('comp.court.130'), tt('comp.court.131')][w.r], 1900);
         U.log(tt('comp.court.135', { v: DID[v], v2: [tt('comp.court.132'), tt('comp.court.133'), tt('comp.court.134')][w.r] }), tt('comp.court.136'));
         if (v === 'ask' && w.r === 2) {
@@ -797,14 +797,10 @@ export function initCourt(): void {
       WD.over = (cx: any) => {
         if (h.room === G[0] && more() > 0) {
           const y = G[2] - (boss ? 110 : 84) + Math.sin(WD.t * 4) * 5;
-          WD.txt(near(G[0], G[1], G[2], 150) ? tt('comp.court.take') : boss ? tt('comp.court.180') : tt('comp.court.env'), G[1], y - 34, 22, '#ffe9a8');
+          WD.tag(near(G[0], G[1], G[2], 150) ? tt('comp.court.take') : boss ? tt('comp.court.180') : tt('comp.court.env'), G[1], y - 44, 20);
           if (!boss) {
-            WD.box(G[1] - 28, y - 17, 56, 34, 4, '#f3e2b4', '#7a4a18', 3);
-            cx.beginPath();
-            cx.moveTo(G[1] - 28, y - 17);
-            cx.lineTo(G[1], y + 3);
-            cx.lineTo(G[1] + 28, y - 17);
-            cx.stroke();
+            const im = WD.img('p_env');
+            if (im.width) cx.drawImage(im, G[1] - 34, y - 20, 68, 46);
           }
         }
         if (S.n > 0 && !WD.lock)
