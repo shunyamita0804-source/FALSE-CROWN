@@ -5,7 +5,7 @@ import type { VoicedGuide } from "./voicetut";
 import { h, button } from "./dom";
 import { ark2RoleCard } from "./games/arkdeduction";
 import { ARK2_ROLE, ARK2_ROLES } from "../matches/ark_deduction";
-import { ARKC_ROLE, ARKC_ROLES, arkcGames, isArkChase } from "../matches/ark_chase";
+import { ARKC_POINTS, ARKC_ROLE, ARKC_ROLES, arkcGames, isArkChase } from "../matches/ark_chase";
 import { chaseArt } from "./games/arkchaseart";
 import { arkcRoleCard } from "./games/arkchase";
 
@@ -32,7 +32,7 @@ function arkChaseGuide(): VoicedGuide {
         title: two ? "3分 × 3ラウンドを、2ゲーム" : "3分 × 3ラウンド · 生き延びるか、感染させるか",
         text: "白は時間いっぱい生き延びれば勝ち。黒は白を全員感染させるか、時間切れで白の生存を1人以下にすれば勝ち。",
         build: () => points(
-          [["infect", "vaccine"], "黒と白", "会議も投票もありません。役職は動きから見抜きます。"],
+          [["infect", "vaccine"], "黒と白", `会議も投票もなし。役職は動きから見抜きます。勝つと白は${ARKC_POINTS.white}点、黒は${ARKC_POINTS.black}点。`],
           [["inspect"], "倒れた人", "白が近づくと「誰が誰を見つけたか」を全員に発表し、札が立ちます。見つけた人は白と確定。"],
           ...(two ? [[["cheer"], "第2ゲーム", "倒れた人も全員復活し、役職を引き直します。点は2ゲームの合計。"] as [string[], string, string]] : []),
         ),
