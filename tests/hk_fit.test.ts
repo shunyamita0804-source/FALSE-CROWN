@@ -181,4 +181,20 @@ describe('会話の最初の一言（試合の感想から始まる時）', () =
       expect(heard(id, { text, expr, first: true, toHero: true }).filter((c) => start(id).has(c)), text).toEqual([]);
     }
   });
+  // 12-24 台詞の総点検（PR #619）の後の見直し
+  it('自分から話す台詞・悲鳴・意気込みに「は？」「はあ？」を付けない。言い返しには付けてよい', () => {
+    const huh = (id: string, text: string, reply: boolean, expr = 'anger') => heard(id, { text, expr, first: !reply, reply, toHero: true }).some((c) => /^…*は[あぁ]?？/.test(c));
+    expect(huh('npc_15_helena', '評価のAとCを、成果と照らし合わせたの。……半分も合っていなかったわ。', false)).toBe(false);
+    expect(huh('npc_26_monica', '――きゃああああっ！ やめてっ、来ないで！！', true, 'sp_rage')).toBe(false);
+    expect(huh('npc_06_kiryu', 'もう一回！ 今のはたまたまだ！', true)).toBe(false);
+    expect(huh('npc_15_helena', '……うるさいわね。', true)).toBe(true);
+  });
+  it('問い詰める・謝る・見たままを言う台詞に、内緒話や噂話の切り出しを付けない', () => {
+    const first = (id: string, text: string) => heard(id, { text, expr: 'normal', first: true, toHero: true }).join();
+    expect(first('npc_19_celine', '{nameS}、{with}と組んでるよね。わたしに内緒で')).not.toMatch(/ここだけ|あなたにだけ/);
+    expect(first('npc_26_monica', 'ねえ{nameS}、{with}さんと組んでるって聞いたんだけど。ほんと？')).not.toMatch(/見ちゃった|聞いた？/);
+    expect(first('npc_24_watt', 'そ、それ、暖かそうですね。似合ってます、たぶん')).not.toMatch(/見ちゃった/);
+    expect(first('npc_17_allen', '悪かった。もっと早く、お前の味方って言えばよかった。')).toBe('');
+    expect(first('npc_26_monica', '……ねえ。{target}さんと付き合ってるって、ほんと？')).not.toMatch(/ねえねえ/);
+  });
 });
