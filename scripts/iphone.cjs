@@ -32,6 +32,18 @@ module.exports.offscreen = (page, sel) => page.evaluate((sel) => {
   return bad;
 }, sel);
 /**
+ * そのボタンが画面の中に全部見えていて、真ん中を指で押せるか。押せない物の説明を返す（1つも無ければそれも不合格）。
+ * Playwright の tap() は、隠れたボタンを自動で画面の中へずらしてから押すので、「画面の外で押せない」を見逃す（2026-12-24 パークのオークション）
+ */
+module.exports.untappable = async (page, sel) => {
+  const off = await module.exports.offscreen(page, sel);
+  return off.concat(await page.evaluate((sel) => {
+    const es = [...document.querySelectorAll(sel)].filter((e) => e.offsetParent);
+    if (!es.length) return [`${sel} が無い`];
+    return es.filter((e) => { const r = e.getBoundingClientRect(), q = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !(q && (e === q || e.contains(q))); }).map((e) => `${e.className}「${e.textContent.trim().slice(0, 12)}」に指が届かない`);
+  }, sel));
+};
+/**
  * 開発者メニューから館に入った後に呼ぶ：朝の案内などの物語と館内の案内を「見た」事にする。
  * 日付を直に変える確認で、案内の物語が割り込んで台本が進めなくなるのを防ぐ。
  * 機械が混んでいると館に入るまで時間がかかるので、歩けるようになるのを待つ
