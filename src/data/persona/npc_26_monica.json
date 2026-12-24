@@ -2112,6 +2112,78 @@
   ],
   "park.mur.think": [
    "モニカ、どこに置こっかな"
+  ],
+  "cin.rp.theyLied.blame.re": [
+   "「……うん。モニカが悪いよね」"
+  ],
+  "cin.rp.theyLied.forgive.re": [
+   "「……いいの？ ありがとう。ちゃんと返すね」"
+  ],
+  "cin.rp.heroLied.sorry.re": [
+   "「……うん、許す。でも、次やったら泣くからね？」"
+  ],
+  "cin.rp.heroLied.game.re": [
+   "「ひどーい。……モニカ、ちゃんと覚えとくからね」"
+  ],
+  "cin.rp.heroMissed.sorry.re": [
+   "「次は来てね？ モニカ、忘れられたかと思った」"
+  ],
+  "cin.rp.heroMissed.late.re": [
+   "「……ほんとかなあ。まあ、いいけど」"
+  ],
+  "cin.rp.theyMissed.fine.re": [
+   "「よかったあ。次はぜったい行くね」"
+  ],
+  "cin.rp.theyMissed.next.re": [
+   "「うん！ 指切りね」"
+  ],
+  "cin.rp.theyKept.thanks.re": [
+   "「えへへ、モニカえらいでしょ？」"
+  ],
+  "cin.rp.theyKept.again.re": [
+   "「うん！ また一緒ね」"
+  ],
+  "cin.rp.heroKept.promise.re": [
+   "「そういうこと言う人、信じちゃうよ？」"
+  ],
+  "cin.rp.heroKept.yourTurn.re": [
+   "「分かってるもん。次はモニカの番ね」"
+  ],
+  "cin.rp.theyGifted.thanks.re": [
+   "「うん、期待してるね！」"
+  ],
+  "cin.rp.theyHelped.next.re": [
+   "「うん、期待してるね！」"
+  ],
+  "cin.rp.theyGifted.cold.re": [
+   "「えっ……ひどい。親切だったのに」"
+  ],
+  "cin.rp.heroGifted.mutual.re": [
+   "「ほんと？ よかった、気にしてたんだ」"
+  ],
+  "cin.rp.heroHelped.mutual.re": [
+   "「ほんと？ よかった、気にしてたんだ」"
+  ],
+  "cin.rp.heroGifted.owe.re": [
+   "「はーい。ちゃんと返すもん」"
+  ],
+  "cin.rp.heroHelped.owe.re": [
+   "「はーい。ちゃんと返すもん」"
+  ],
+  "cin.rp.theyHelped.thanks.re": [
+   "「よかった！ モニカが困ったら、すぐ来てね？」"
+  ],
+  "talk.pubRich": [
+   "いちばんは{nameS}だよ。{n}枚！"
+  ],
+  "talk.pubRichHero": [
+   "いちばんはキミだよ。{n}枚！ いいな〜。"
+  ],
+  "talk.selfAllySay": [
+   "モニカね、{others}と組んでるんだ。ひみつだよ？"
+  ],
+  "talk.pubRichMe": [
+   "いちばん、モニカなの！ {n}枚！ すごい？"
   ]
  }
 }

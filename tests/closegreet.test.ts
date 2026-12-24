@@ -1,9 +1,11 @@
 /** 仲良し段のあいさつ（2026-12-03 本人の決定：友好度 40 で入り、30 を下回ったら戻る） */
 import { describe, expect, it } from 'vitest';
 import { CLOSE_TIER, addFriend, friendOf, initFriendship, isClose } from '../src/core/friendship';
-import { closeIds, closeLine } from '../src/npc/closegreet';
+import { closeIds, closeLine, varyGreet } from '../src/npc/closegreet';
 import data from '../src/data/greet_close.json';
 import { freshState } from './helpers';
+import { PERSONA_POOLS } from '../src/npc/lineCtx';
+import { tn } from '../src/npc/speech';
 
 describe('仲良し段のあいさつ', () => {
   it('50（打ち解けた段）で入り、45 を下回るまで戻らない（2026-12-06 の距離感。前は 40/30）', () => {
@@ -32,4 +34,29 @@ describe('仲良し段のあいさつ', () => {
       }
     }
   });
+
+  it('同じ一言が続かない：仲良しは 1 回おき・1 日おき、恋人はいつも一言集から（2026-12-24）', () => {
+    const s = freshState(1);
+    initFriendship(s);
+    const npc = 'npc_05_shiraishi';
+    s.friend![npc] = 60;
+    expect(isClose(s, npc)).toBe(true);
+    expect([0, 1, 2, 3].map((n) => varyGreet(s, npc, 'again', n))).toEqual([false, true, false, true]);
+    s.day = 3;
+    expect(varyGreet(s, npc, 'morning')).toBe(false);
+    s.day = 4;
+    expect(varyGreet(s, npc, 'morning')).toBe(true);
+    s.lover = { id: npc, missed: {}, solved: [], seen: [] };
+    s.day = 3;
+    expect(varyGreet(s, npc, 'again', 0)).toBe(true);
+    expect(varyGreet(s, npc, 'exit')).toBe(false);
+  });
+});
+
+it('2 人で話す時の最初の一言は、何番目かを決めて順に回せる（同じ文が続かない）', () => {
+  for (const [npc, f] of Object.entries(PERSONA_POOLS)) {
+    if (!f['pt.open']) continue;
+    const got = [0, 1, 2].map((_pick) => tn('pt.open', npc, { _pick }));
+    expect(new Set(got).size, npc).toBe(3);
+  }
 });

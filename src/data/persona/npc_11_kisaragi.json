@@ -2099,6 +2099,78 @@
   ],
   "park.mur.think": [
    "私のパークですもの、美しく並べたいわ"
+  ],
+  "cin.rp.theyLied.blame.re": [
+   "「……そう。言い訳をするのは、私らしくないわね」"
+  ],
+  "cin.rp.theyLied.forgive.re": [
+   "「……あら、寛大なのね。この借りは、私らしく返してあげる」"
+  ],
+  "cin.rp.heroLied.sorry.re": [
+   "「謝る姿は悪くなかったわ。……でも、二度目の幕はないわよ」"
+  ],
+  "cin.rp.heroLied.game.re": [
+   "「そうね、勝負ですもの。なら、私も遠慮なくやらせてもらうわ」"
+  ],
+  "cin.rp.heroMissed.sorry.re": [
+   "「私を待たせるなんて、あなたくらいよ。……次は来なさい」"
+  ],
+  "cin.rp.heroMissed.late.re": [
+   "「……下手な台詞ね。まあ、いいわ」"
+  ],
+  "cin.rp.theyMissed.fine.re": [
+   "「助かるわ。次は、ちゃんと行ってあげる」"
+  ],
+  "cin.rp.theyMissed.next.re": [
+   "「いいわ。私が約束してあげる」"
+  ],
+  "cin.rp.theyKept.thanks.re": [
+   "「どういたしまして。もっと感謝してもいいのよ？」"
+  ],
+  "cin.rp.theyKept.again.re": [
+   "「ええ。私の隣、少しは板についてきたじゃない」"
+  ],
+  "cin.rp.heroKept.promise.re": [
+   "「当たり前のことを言う人、嫌いじゃないわ」"
+  ],
+  "cin.rp.heroKept.yourTurn.re": [
+   "「分かっているわ。私、借りは作らない主義なの」"
+  ],
+  "cin.rp.theyGifted.thanks.re": [
+   "「ふふっ、期待しているわ。がっかりさせないで」"
+  ],
+  "cin.rp.theyHelped.next.re": [
+   "「ふふっ、期待しているわ。がっかりさせないで」"
+  ],
+  "cin.rp.theyGifted.cold.re": [
+   "「……あら。私の親切を断るなんて、もったいない人ね」"
+  ],
+  "cin.rp.heroGifted.mutual.re": [
+   "「そう？ なら、気にしないことにするわ」"
+  ],
+  "cin.rp.heroHelped.mutual.re": [
+   "「そう？ なら、気にしないことにするわ」"
+  ],
+  "cin.rp.heroGifted.owe.re": [
+   "「分かっているわよ。取り立ては優雅にお願いね」"
+  ],
+  "cin.rp.heroHelped.owe.re": [
+   "「分かっているわよ。取り立ては優雅にお願いね」"
+  ],
+  "cin.rp.theyHelped.thanks.re": [
+   "「当然よ、私が手を貸したんだもの。次は、あなたが私に尽くす番ね」"
+  ],
+  "talk.pubRich": [
+   "一番持っているのは{nameS}ね。{n}枚。……今だけよ。"
+  ],
+  "talk.pubRichHero": [
+   "一番持っているのは、あなたよ。{n}枚。……そう言わせたかったの？"
+  ],
+  "talk.selfAllySay": [
+   "私は、{others}と組んでいるの。……教えてあげたのよ、感謝なさい。"
+  ],
+  "talk.pubRichMe": [
+   "一番は、この私。{n}枚よ。……意外でもないでしょう？"
   ]
  }
 }

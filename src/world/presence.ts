@@ -7,7 +7,7 @@
  * 部屋に入った時刻・主人公が最後に見た時刻は保存しない（読み込み直後は「ずっと前」の扱い）。
  */
 import type { CharId } from '../data/characters';
-import type { GameState } from '../core/types';
+import type { Actor, GameState } from '../core/types';
 import { cubicleOf } from './toilet';
 import { enteredTime, heldForTalk, holdForCast } from './sim';
 
@@ -47,6 +47,12 @@ export function onStage(s: GameState, id: CharId, room = s.actors.hero.pos.room)
 }
 
 /**
+ * 主人公を部屋に招いて待っている人・主人公を誘いに来る途中の人。ほかの出来事に出さない
+ * （「後を追おう」と出たのに、部屋へ行くと相手がリビングへ連れて行かれていた。2026-12-24）
+ */
+export const awaitsHero = (a: Pick<Actor, 'goal'> | undefined): boolean => a?.goal?.note === 'host:hero' || a?.goal?.note === 'loverCall';
+
+/**
  * 主人公から見えない所から、出来事の場所へ呼び寄せてよいか（暗転・「集まってきた」の間に移す人）。
  * 主人公と同じ部屋にいる人・ついさっきまで主人公が見ていた人（目の前から消える／別の所にいたのに先回りして見える）・
  * 個室の中の人・主人公と話している人・主人公の所へ向かっている人・違う棟の人は呼ばない
@@ -56,7 +62,7 @@ export function summonable(s: GameState, id: CharId, to?: string): boolean {
   const h = s.actors.hero;
   if (!a?.alive || id === 'hero') return false;
   if (a.house && h.house && a.house !== h.house) return false;
-  if (cubicleOf(s, id) || engaged(id, s) || a.goal?.target === 'hero') return false;
+  if (cubicleOf(s, id) || engaged(id, s) || a.goal?.target === 'hero' || awaitsHero(a)) return false;
   // もうその場所にいる人（主人公からは見えている。動かさずに使う）
   if (to && a.pos.room === to) return true;
   if (a.pos.room === h.pos.room || seenRecently(s, id)) return false;

@@ -2112,6 +2112,78 @@
   ],
   "park.mur.think": [
    "こ、ここが20%で、あそこが……"
+  ],
+  "cin.rp.theyLied.blame.re": [
+   "「……そ、そうですよね。すみません」"
+  ],
+  "cin.rp.theyLied.forgive.re": [
+   "「……え、いいんですか。ありがとうございます、絶対返します」"
+  ],
+  "cin.rp.heroLied.sorry.re": [
+   "「い、いえ、もう大丈夫です。……次は、ちょっと悲しいですけど」"
+  ],
+  "cin.rp.heroLied.game.re": [
+   "「そ、そうですよね、勝負ですもんね。……覚えておきます」"
+  ],
+  "cin.rp.heroMissed.sorry.re": [
+   "「次は、来てくださいね。場所、間違えたのかと思って三周しました」"
+  ],
+  "cin.rp.heroMissed.late.re": [
+   "「……はい。そういうことに、しておきます」"
+  ],
+  "cin.rp.theyMissed.fine.re": [
+   "「す、すみません。次は一時間前に行きます」"
+  ],
+  "cin.rp.theyMissed.next.re": [
+   "「は、はい！ 約束します」"
+  ],
+  "cin.rp.theyKept.thanks.re": [
+   "「いえ、守るのだけは得意なんです。へへ」"
+  ],
+  "cin.rp.theyKept.again.re": [
+   "「ぼ、僕でよければ、ぜひ」"
+  ],
+  "cin.rp.heroKept.promise.re": [
+   "「……かっこいいです、そういうの」"
+  ],
+  "cin.rp.heroKept.yourTurn.re": [
+   "「分かってます。次は、僕の番ですよね」"
+  ],
+  "cin.rp.theyGifted.thanks.re": [
+   "「は、はい。期待してます。へへ」"
+  ],
+  "cin.rp.theyHelped.next.re": [
+   "「は、はい。期待してます。へへ」"
+  ],
+  "cin.rp.theyGifted.cold.re": [
+   "「す、すみません……余計でしたよね」"
+  ],
+  "cin.rp.heroGifted.mutual.re": [
+   "「よ、よかった。ずっと気にしてたので」"
+  ],
+  "cin.rp.heroHelped.mutual.re": [
+   "「よ、よかった。ずっと気にしてたので」"
+  ],
+  "cin.rp.heroGifted.owe.re": [
+   "「はい、忘れません。メモしてあります」"
+  ],
+  "cin.rp.heroHelped.owe.re": [
+   "「はい、忘れません。メモしてあります」"
+  ],
+  "cin.rp.theyHelped.thanks.re": [
+   "「よかったです。……僕が困ってたら、その、助けてくれますか」"
+  ],
+  "talk.pubRich": [
+   "えっと、一番は{nameS}です。{n}枚、だったと思います。"
+  ],
+  "talk.pubRichHero": [
+   "えっと、一番は、あなたです。{n}枚……ですよね？"
+  ],
+  "talk.selfAllySay": [
+   "ぼ、僕、{others}と組んでるんです。……言わない方が、よかったですかね。"
+  ],
+  "talk.pubRichMe": [
+   "あの……一番、僕なんです。{n}枚。……怖いので、内緒で。"
   ]
  }
 }

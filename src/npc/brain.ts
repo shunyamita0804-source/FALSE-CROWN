@@ -9,7 +9,7 @@ import { asleep } from '../core/morning';
 import { hiddenInCubicle, isCubicleRoom, isWashRoom, showerRoomFor, tickToilets, toiletRoomFor, washFull } from '../world/toilet';
 import { homeOf, isCell, isPrivateRoom, ownerOfRoom } from '../world/rooms';
 import { NPC_BY_ID, PROFILES, type CharId, type NpcId } from '../data/characters';
-import { CONFIG } from '../data/config';
+import { CONFIG, FINAL_DAY } from '../data/config';
 import { CLOCK, clockMinutes, lifeSlot } from '../core/clock';
 import { WATCH_SPOTS, watchLine } from '../core/broadcast';
 import { watchCheerLine } from '../core/cheer';
@@ -684,7 +684,7 @@ export function chooseProposal(state: GameState, a: NpcId, b: CharId, rng: Rng, 
       const strength = perceivedStrength(state, b);
       let u = need * 50 + r.like * 0.5 + (r.trust - 40) * 0.6 + strength * 15 - r.wary * 0.3 + testAppeal(state, a, b) * 20;
       if (def.rules.requireRational) u += (strength - 0.5) * 40 - 8;
-      opts.push({ u, p: { ...base, kind: 'pledge', untilDay: state.day + 2 } });
+      opts.push({ u, p: { ...base, kind: 'pledge', untilDay: Math.min(state.day + 2, FINAL_DAY) } });
     }
   } else if (!allied(state, a, b) && r.hostility < 40) {
     const strength = perceivedStrength(state, b);

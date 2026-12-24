@@ -2082,6 +2082,78 @@
   ],
   "park.mur.think": [
    "どこに置いても、裏目に出そうだなあ"
+  ],
+  "cin.rp.theyLied.blame.re": [
+   "「……そりゃそうだ。笑えないよな、ごめん」"
+  ],
+  "cin.rp.theyLied.forgive.re": [
+   "「……優しいなあ。この借り、ネタじゃなくちゃんと返すよ」"
+  ],
+  "cin.rp.heroLied.sorry.re": [
+   "「いいよ。……でも二回目は、ウケないからね？」"
+  ],
+  "cin.rp.heroLied.game.re": [
+   "「うわ、正論。……オッケー、俺も覚えとくわ」"
+  ],
+  "cin.rp.heroMissed.sorry.re": [
+   "「次は来てよ？ 客が一人もいない舞台、きついんだから」"
+  ],
+  "cin.rp.heroMissed.late.re": [
+   "「……はいはい。そういうオチね」"
+  ],
+  "cin.rp.theyMissed.fine.re": [
+   "「助かる！ 次は一番乗りで行くわ」"
+  ],
+  "cin.rp.theyMissed.next.re": [
+   "「おう、任せて。約束する」"
+  ],
+  "cin.rp.theyKept.thanks.re": [
+   "「いやいや、守っただけだって。照れるな」"
+  ],
+  "cin.rp.theyKept.again.re": [
+   "「こっちこそ！ いいコンビじゃん、俺ら」"
+  ],
+  "cin.rp.heroKept.promise.re": [
+   "「そういう人、信用できるなあ」"
+  ],
+  "cin.rp.heroKept.yourTurn.re": [
+   "「分かってるって。次は俺の出番ね」"
+  ],
+  "cin.rp.theyGifted.thanks.re": [
+   "「おっ、楽しみにしてるよ」"
+  ],
+  "cin.rp.theyHelped.next.re": [
+   "「おっ、楽しみにしてるよ」"
+  ],
+  "cin.rp.theyGifted.cold.re": [
+   "「……すべったか。ごめんごめん」"
+  ],
+  "cin.rp.heroGifted.mutual.re": [
+   "「そう言ってもらえると、救われるわ」"
+  ],
+  "cin.rp.heroHelped.mutual.re": [
+   "「そう言ってもらえると、救われるわ」"
+  ],
+  "cin.rp.heroGifted.owe.re": [
+   "「分かってる分かってる。ちゃんと返すって」"
+  ],
+  "cin.rp.heroHelped.owe.re": [
+   "「分かってる分かってる。ちゃんと返すって」"
+  ],
+  "cin.rp.theyHelped.thanks.re": [
+   "「よかった！ 俺が困ったら、今度はツッコミ頼むね」"
+  ],
+  "talk.pubRich": [
+   "今のメダル長者は{nameS}だね。{n}枚だって。"
+  ],
+  "talk.pubRichHero": [
+   "今のメダル長者？ あんたでしょ。{n}枚も持ってさ。"
+  ],
+  "talk.selfAllySay": [
+   "俺さ、{others}と組んでるんだよね。ここだけの話。"
+  ],
+  "talk.pubRichMe": [
+   "今の一番は、なんと俺。{n}枚！ ……おごらないよ？"
   ]
  }
 }
