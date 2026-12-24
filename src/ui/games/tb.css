@@ -89,18 +89,13 @@
 .tb-role-options{display:flex;gap:10px;width:100%;justify-content:center}
 .tb-role-options>.tb-command{max-width:270px}
 .tb-role-card{height:auto;min-height:60px;max-height:140px;width:100px;flex:1;object-fit:contain}.tb-phase-role h3{margin:0;font-size:18px}
-.tb-dealt,.tb-places,.tb-private-inline,.tb-footer{display:flex;align-items:center;justify-content:center;gap:10px;flex:none}
-.tb-layout{display:grid;grid-template-rows:24px minmax(0,1fr) minmax(0,1fr) 44px;gap:4px}
+.tb-places,.tb-private-inline,.tb-footer{display:flex;align-items:center;justify-content:center;gap:10px;flex:none}
+.tb-layout{display:grid;grid-template-rows:24px minmax(0,1fr) 44px;gap:8px}
 .tb-layout>p{font-size:13px;line-height:18px;white-space:nowrap;margin:0}
-.tb-dealt,.tb-places{height:100%;gap:8px}
-.tb-dealt-card{height:100%;width:auto;max-width:76px;aspect-ratio:512/800;border:0;background:none;padding:0;flex:none}
-.tb-dealt-card:disabled{opacity:1;filter:none}.tb-dealt-card.on{outline:2px solid #d8bd79;border-radius:4px}
-.tb-dealt-card:disabled .tb-card{outline:1px solid #d2b572;border-radius:4px}
-.tb-place{height:100%;width:auto;max-width:76px;aspect-ratio:512/900;min-height:0;background:#071326;border:1px dashed #997f4e;border-radius:4px;color:#dfc58a;display:flex;flex-direction:column;align-items:center;font-size:12px;padding:0;flex:none}
+.tb-places{height:100%;gap:12px}
+.tb-place{height:min(100%,190px);width:auto;max-width:100px;aspect-ratio:512/900;min-height:0;background:#071326;border:1px solid #997f4e;border-radius:4px;color:#dfc58a;display:flex;flex-direction:column;align-items:center;font-size:12px;padding:0;flex:none}
 .tb-place>span{height:16px;flex:none}.tb-place .tb-card{flex:1;min-height:0;width:calc(100% - 2px);height:auto}
-.tb-place:not(.placed){justify-content:center;gap:8px}
-/* 「ここに置く」が狭い枠で「ここに置/く」と折れていた（2026-12-21 844×390）：1 行に収める */
-.tb-place:not(.placed)>b{font-size:10px;letter-spacing:-0.5px;white-space:nowrap}
+.tb-place.on{outline:2px solid #ffd866;outline-offset:1px;transform:translateY(-4px)}
 .tb-footer{position:relative;width:100%;height:44px;justify-content:space-between;font-size:13px;background:#102038}
 .tb-footer .tb-command{width:170px}
 .tb-private-inline>div{width:auto;max-width:100px;height:100%;display:flex;flex-direction:column;align-items:center;aspect-ratio:512/900;text-align:center;font-size:13px}
@@ -314,3 +309,9 @@
 @keyframes tb-final-in{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
 @keyframes tb-pass-fade{from{opacity:0;visibility:hidden}to{opacity:1;visibility:visible}}
 @media(prefers-reduced-motion:reduce){.tb-pass,.tb-pass *,.tb-final-row{animation-duration:1ms!important;animation-iteration-count:1!important}}
+/* 閉じた箱の下の印：持ち主がその箱について答えた事。白い小札にして、開けて分かった中身と見分ける */
+.tb-said{position:absolute;left:50%;bottom:3px;z-index:2;width:24px;height:20px;margin-left:-12px;border-radius:8px;background:#fff6e0;box-shadow:0 1px 3px #000a;color:#2b2415;font-size:12px;font-weight:700;line-height:20px;text-align:center;pointer-events:none}
+.tb-stage .tb-box>.tb-said{display:block;width:24px;height:20px}
+.tb-said .tb-art{width:16px;height:16px;margin:2px auto 0;display:block}
+.tb-said.bomb{background:#ffd9d2}
+.tb-claims-sub.over{color:#ffb9a8;font-weight:700}
