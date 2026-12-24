@@ -21,9 +21,10 @@
 .aby-gain { font-size: 38px; text-align: right; color: #ffe08a; opacity: 0; font-variant-numeric: tabular-nums; }
 .aby-gain.none { color: #a99a94; } .aby-gain.down { color: #ff8f82; }
 .gained .aby-gain { opacity: 1; animation: aby-slam .3s cubic-bezier(.3, 1.4, .5, 1); }
-.aby-sum { font-size: 46px; text-align: right; font-variant-numeric: tabular-nums; }
+/* 点と札は隣どうしなので、弾む動きは互いに離れる側へふくらませる（真ん中からだと重なる） */
+.aby-sum { font-size: 46px; text-align: right; transform-origin: 100% 50%; font-variant-numeric: tabular-nums; }
 .aby-sum.hit { animation: aby-hit .4s cubic-bezier(.3, 1.6, .5, 1); }
-.aby-tag { display: flex; align-items: center; justify-content: center; min-height: 46px; border-radius: 10px; font-size: 21px; font-weight: 800; white-space: nowrap; background: #a8261f; color: #fff; opacity: 0; }
+.aby-tag { display: flex; transform-origin: 0 50%; align-items: center; justify-content: center; min-height: 46px; border-radius: 10px; font-size: 21px; font-weight: 800; white-space: nowrap; background: #a8261f; color: #fff; opacity: 0; }
 .tags .aby-tag { opacity: 1; animation: aby-slam .3s cubic-bezier(.3, 1.4, .5, 1); }
 .aby-row.low { border-color: #d5443a; }
 
