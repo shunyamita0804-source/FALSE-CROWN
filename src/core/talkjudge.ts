@@ -5,6 +5,7 @@
  * 見抜かれた嘘・口調の後始末は `TjEvent` に積み、競技の settle で `settleTalkJudge` が関係へ反映する。
  */
 import type { CharId } from '../data/characters';
+import { LEVEL_LIE } from '../data/difficulty';
 import J from '../data/talk_judge.json';
 import { skill, type AiCtx } from '../matches/types';
 import { adjustRel } from './state';
@@ -30,8 +31,8 @@ export function lieCatchP(ctx: AiCtx, teller: CharId): number {
   const r = ctx.relation(teller);
   const caught = Math.min(L.caughtMax, ctx.liesCaught?.(teller) ?? 0);
   const fr = ctx.friendship?.(teller) ?? 40;
-  const p = L.base + pct(ctx.personality.suspicion) * L.suspicion + skill(ctx.stats.negotiation) * L.sharp + caught * L.perCaught
-    + Math.max(0, r.wary - 30) / 70 * L.wary - Math.max(0, r.trust - 50) / 50 * L.trustCut - (fr >= 70 ? L.friendCut : 0);
+  const p = (L.base + pct(ctx.personality.suspicion) * L.suspicion + skill(ctx.stats.negotiation) * L.sharp + caught * L.perCaught
+    + Math.max(0, r.wary - 30) / 70 * L.wary - Math.max(0, r.trust - 50) / 50 * L.trustCut - (fr >= 70 ? L.friendCut : 0)) * LEVEL_LIE[ctx.level ?? 'normal'];
   return clamp(p, L.floor, L.cap);
 }
 

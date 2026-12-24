@@ -15,7 +15,7 @@
     "mon": { "iters": 60, "itersSkill": 520, "fastIters": 40, "msCap": 260, "itersBy": { "easy": 0.35, "normal": 1.2, "hard": 4 }, "eye": { "easy": 0.12, "normal": 0.5, "hard": 0.7 } },
     "rush": {
       "base": { "blocks": 11, "stroke": 13, "shard": 8, "gear": 10 },
-      "speed": { "easy": 1.35, "normal": 1.05, "hard": 0.85 }, "miss": { "easy": 0.14, "normal": 0.09, "hard": 0.05 },
+      "speed": { "easy": 1.35, "normal": 1.05, "hard": 1.0 }, "miss": { "easy": 0.14, "normal": 0.09, "hard": 0.07 },
       "skill": 0.05, "missSkill": 0.012, "grow": 0.02, "spread": 0.35
     }
   }

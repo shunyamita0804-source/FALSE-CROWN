@@ -6,7 +6,8 @@ import { liesCaughtOf } from './talkjudge';
 import { honestToHero } from './rival';
 import { friendOf, friendReady, isTrueAlly, respectOf, trueAllies } from './friendship';
 import { NPC_BY_ID, NEUTRAL_PERSONALITY, twinOf, type CharId, type NpcId } from '../data/characters';
-import { CONFIG } from '../data/config';
+import { CONFIG, type Difficulty } from '../data/config';
+import { levelStats } from '../data/difficulty';
 import { ABILITY_IMPACT, noiseFactor } from '../data/abilities';
 import { MATCHES } from '../matches/registry';
 import { TIEBREAK } from '../matches/tiebreak';
@@ -25,13 +26,16 @@ export function engineOf(id: string): MatchEngine {
 
 export function buildCtx(state: GameState, id: CharId, matchId: string, rng: Rng): AiCtx {
   const def = NPC_BY_ID[id as NpcId];
-  const diff = CONFIG.difficulty[state.difficulty];
-  const stats = def?.stats ?? HERO_STANDIN;
+  // 主人公の代わりに動かす時は、どの難易度でもふつうの強さ
+  const level: Difficulty = id === 'hero' ? 'normal' : state.difficulty;
+  const diff = CONFIG.difficulty[level];
+  const stats = def ? levelStats(def.stats, matchId, level) : HERO_STANDIN;
   const personality = def?.personality ?? NEUTRAL_PERSONALITY;
   const deals = activeDeals(state, id);
   const partner = (d: { from: CharId; to: CharId }) => (d.from === id ? d.to : d.from);
   return {
     self: id,
+    level,
     stats,
     personality,
     rng,
