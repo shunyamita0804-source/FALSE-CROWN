@@ -12,6 +12,7 @@ export function initFlow(): void {
   /** もう説明した事 */
   let taught: any = {};
   const nm = (p: any) => (p.i ? p.name : tt('comp.flow.1'));
+  F.taught = () => taught;
   U.log = (t: any, k: any) => U.notes.push({ t, k, m: RL.MON[Math.min(11, U.g.k)] });
   const hide = () =>
     ['#cmd', '#dlg', '#cast', '#modal', '#big', '#bg', '#shade', '#job', '#nws', '#pc', '#evb', '#act2'].forEach((s: any) => {
@@ -29,8 +30,9 @@ export function initFlow(): void {
     F.cast();
     WD.A.forEach((a: any, i: any) => {
       if (!a.i || !a.p.role) return;
-      const d = F.desk(a.p);
-      [a.room, a.x, a.y] = i % 3 ? d : ['hub', 330 + i * 90, i % 2 ? 560 : 400];
+      if (a.p.role === 'pres') return WD.seat(a);
+      if (i % 3) return F.toDesk(a, true);
+      [a.room, a.x, a.y] = ['hub', 330 + i * 90, i % 2 ? 560 : 400];
       if (!WD.free(a.room, a.x, a.y)) [a.room, a.x, a.y] = ['hub', 330, 560];
     });
     WD.dyn = F.lux();
@@ -219,6 +221,11 @@ export function initFlow(): void {
       taught['f' + k] = 1;
       await how(k);
     }
+    if (!taught.mk) {
+      taught.mk = 1;
+      U.toast(tt('comp.mark.how'), 4200);
+      F.tip = 4400;
+    }
     const r = await F.run(g);
     U.hush();
     if (r.S.got) U.log(tt('comp.flow.82', { v: ri(r.S.got) }), tt('comp.flow.79'));
@@ -297,13 +304,15 @@ export function initFlow(): void {
         return;
       }
       WD.A.forEach((a: any) => {
-        if (a.i && a.p.role) WD.go(a, ...(a.p.role === 'pres' ? ['pres', 640, 330] : F.desk(a.p)));
+        if (a.i && a.p.role === 'pres') WD.seat(a);
+        else if (a.i && a.p.role) F.toDesk(a);
       });
       WD.dyn = F.lux();
       await work(g);
     },
     free: async (g) => {
       if (g.people[0].role) hf += await free(g);
+      U.trust();
     },
     event: async (g) => {
       if (!g.people[0].role) return;
@@ -314,11 +323,13 @@ export function initFlow(): void {
       if (g.k % 3 === 1) {
         g.evs = g.evs?.length ? g.evs : E8.plan();
         hf += await E8.run(g, g.evs.shift());
+        U.trust();
       }
     },
     meet: async (g) => {
       WD.lock = true;
       await M8.month(g, hf);
+      hf = 0;
     },
     board: async (g) => {
       if (RL.isQ(g)) await M8.board(g);
@@ -395,6 +406,8 @@ export function initFlow(): void {
         g = U.g;
       io.send({ t: 'open', at });
       compSeg(io.state(), at);
+      // この月に集めた社長の信頼。定例会で計算に入るまでは、ゲージに足して見せる
+      U.pend = () => hf + (F.S?.on ? F.hfOf(F.S.fav) : 0);
       if (seg !== 'open') {
         U.top();
         if (!up && g.people[0].role && (seg === 'work' || seg === 'free')) floor(g);

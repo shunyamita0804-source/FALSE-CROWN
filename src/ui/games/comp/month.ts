@@ -200,7 +200,6 @@ export function initMonth(): void {
       g.gr = RL.grade(g);
       T.wait(tt('comp.month.53'));
       for (const x of RL.shuf(st.slice()).sort((a: any, b: any) => (g.gr[a.i] < g.gr[b.i] ? 1 : -1))) {
-        AU.beat();
         await U.sleep(480);
         T.badge(x, g.gr[x.i], 1);
         T.mood(x, x.i ? MO[g.gr[x.i]] : g.gr[0] === 'C' ? 'surprise' : MO[g.gr[0]]);
@@ -482,7 +481,7 @@ export function initMonth(): void {
       await U.sleep(200);
     }
     if (!r.minus) {
-      $('#cut').innerHTML = `<div class="env" id="cp_env"><b>${me.sal + (me.com || 0)}</b><span>${tt('comp.month.141', { v: g.gr[0] ? tt('comp.month.140') + g.gr[0] : '' })}</span></div>`;
+      $('#cut').innerHTML = `<div class="env" id="cp_env"><span>${tt('comp.month.141', { v: g.gr[0] ? tt('comp.month.140') + g.gr[0] : '' })}</span></div>`;
       T.mp(`<p class="say">${tt('comp.month.142')}</p>`);
       await new Promise((ok: any) => {
         const e = $('#env'),
@@ -493,14 +492,23 @@ export function initMonth(): void {
           t = later(f, 6000);
         e.onclick = f;
       });
-      $('#env').classList.add('op');
-      se('coin2');
+      // 封筒が真ん中で開き、額の紙が出る。押すまで残し、押すとお金が右上の手持ちへ飛ぶ
+      const sum = me.sal + (me.com || 0);
+      $('#cut').innerHTML = `<div class="slip9"><small>${me === pr ? '' : tt('comp.month.143', { v: g.gr[0] })}</small><p>${tt('comp.month.5')}<b>${tt('comp.month.pay', { n: sum })}</b></p>${me.com ? `<small>${tt('comp.month.payof', { sal: me.sal, com: me.com })}</small>` : ''}<i>${tt('comp.month.paytap')}</i></div>`;
       se('flip');
+      se('win', 0.5);
       T.mood(me, g.gr[0] === 'A' || me === pr ? 'smirk' : g.gr[0] === 'C' ? 'surprise' : 'smile');
-      U.top();
-      await U.sleep(1300);
+      T.mp('');
+      await U.sleep(350);
+      await T.tap(60000);
       $('#cut').innerHTML = '';
-    } else U.top();
+      U.from(422, 170);
+      U.top();
+      await U.sleep(1500);
+    } else {
+      U.top();
+      await U.sleep(900);
+    }
     await say(
       null,
       tt('comp.month.147', {
@@ -617,6 +625,7 @@ export function initMonth(): void {
   M8.month = async (g: any, hf: any) => {
     const bag0 = g.people.map((p: any) => p.bag);
     RL.favour(g, hf);
+    U.pend = () => 0; // この月に集めた信頼は、いま計算に入った
     const au = RL.audit(g),
       b = RL.books(g);
     WD.lock = true;
@@ -624,7 +633,10 @@ export function initMonth(): void {
     WD.btn2(null);
     U.clk(tt('comp.month.151'));
     T.open(seats(g), { steps: STEPS(g) });
+    U.trust();
     await board(g, b);
+    U.top();
+    await U.sleep(1100);
     AU.bgm('vote', 0.36);
     await report(g, b, au, bag0);
     for (const n of g.note)
