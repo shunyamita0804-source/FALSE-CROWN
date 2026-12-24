@@ -5,6 +5,9 @@
  */
 import { Sound } from '../audio/audio';
 import { h } from './dom';
+import { splitSentences } from '../core/sentences';
+
+export { splitSentences };
 
 /** 押すまで待つ（▼ の印）。cancelled が true になった・箱が画面から外れた時は false */
 export function waitLineTap(text: HTMLElement, cancelled: () => boolean): Promise<boolean> {
@@ -48,19 +51,6 @@ export function lineSeq(text: HTMLElement, menu?: HTMLElement): (lines: string[]
       if (gen === my) menu?.classList.remove('beat-wait');
     })();
   };
-}
-
-/** 文の区切り（。！？ と、その後に続く閉じかっこ）で分ける。区切りの無い文はそのまま。色付けの印 [[ ]] の中で切れた時は、印を閉じて次の文で開き直す */
-export function splitSentences(text: string): string[] {
-  const raw = (text.match(/[^。！？!?]+(?:[。！？!?]+[」』）)\]]*|$)/g) ?? [text]).map((x) => x.trim()).filter(Boolean);
-  let open = false;
-  return raw.map((x) => {
-    let y = open ? `[[${x}` : x;
-    const n = (y.match(/\[\[/g)?.length ?? 0) - (y.match(/\]\]/g)?.length ?? 0);
-    open = n > 0;
-    if (open) y += ']]';
-    return y;
-  });
 }
 
 /** 要素の中の文が何行に折り返して見えているか（行の頭の高さの数） */

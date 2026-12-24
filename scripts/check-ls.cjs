@@ -24,7 +24,10 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     const el = page.locator(sel).first();
     if (n <= (top === 'lsGain' ? 6 : 2)) {
       await page.waitForFunction((q) => !document.querySelector(q) || document.querySelector(q).classList.contains('settled'), sel, { timeout: 15000 });
-      if (await el.count()) { await page.waitForTimeout(150); const bad = await offscreen(page, `${sel} :is(h2,b,small,img,.lsv-card,.lsv-bar,.rks-card)`); if (bad.length) throw Error(top + ' outside safe area ' + bad); await shot(`s-${top}-${n}`); }
+      if (await el.count()) {
+        // 札が拡大して出る動きの途中を測ると、余白からはみ出して見える。終わりのある動きが全部止まるまで待つ（最長3秒）
+        await page.waitForFunction((q) => !(document.querySelector(q)?.getAnimations({ subtree: true }) ?? []).some((x) => x.playState === 'running' && Number.isFinite(x.effect?.getComputedTiming().endTime)), sel, { timeout: 3000 }).catch(() => {});
+        await page.waitForTimeout(150); const bad = await offscreen(page, `${sel} :is(h2,b,small,img,.lsv-card,.lsv-bar,.rks-card)`); if (bad.length) throw Error(top + ' outside safe area ' + bad); await shot(`s-${top}-${n}`); }
     }
     await el.click({ timeout: 1500 }).catch(() => {}); await page.waitForTimeout(200); return true;
   };
