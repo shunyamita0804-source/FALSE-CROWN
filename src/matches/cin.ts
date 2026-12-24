@@ -1829,7 +1829,7 @@ function npcTalk(v: CinView, ctx: AiCtx): CinMove {
   if (lead && v.round >= 2 && !v.log.some((x) => x.who === me && x.kind === 'object' && x.stage === v.stage && (x.lane ?? 0) === v.lane)) {
     const mine = b.get(lead.text) ?? b.get([...b.keys()].find((k) => norm(k) === norm(lead.text)) ?? '') ?? 0.05;
     const top = Math.max(...b.values());
-    if (mine < top * 0.3 && ctx.rng.chance(0.35 + ctx.personality.independence / 300)) {
+    if (mine < top * 0.3 && ctx.rng.chance(0.35 + ctx.personality.independence / 300) && lead.by !== me) {
       const reason = lead.text.length !== v.mask.length ? 'length' : (v.credit[lead.by] ?? 50) < 40 ? 'distrust' : 'other';
       return { t: 'object', cid: lead.id, reason };
     }

@@ -1574,7 +1574,7 @@ export function lsValid(s: LsState, id: CharId, m0: LsMove): boolean {
     case 'appeal':
       if (s.phase !== 'appeal' || p.appeal !== undefined) return false;
       if (m.to === null) return true;
-      return (m.item === 'water' || m.item === 'bread') && (m.reason === 'gauge' || m.reason === 'debt' || m.reason === 'team') && lsCanProtest(s, id, m.to, m.item);
+      return !!m.item && LS_SHARE.includes(m.item) && (m.reason === 'gauge' || m.reason === 'debt' || m.reason === 'team') && lsCanProtest(s, id, m.to, m.item);
     case 'side':
       return s.phase === 'side' && (m.pick === 'from' || m.pick === 'to') && (g.protests ?? []).some((x) => x.judge === id && x.from === m.from && !x.side);
     case 'yield':
@@ -2461,7 +2461,7 @@ export function lsView(s: LsState, who: CharId | 'spectator'): LsView {
   };
 }
 
-/** 順位：ステージ7を抜けた人（ゲージの合計順）→ 倒れたステージが深い順 → 不足が小さい順 → アセンブルパズルの優先順位 */
+/** 順位：最後のステージを抜けた人（ゲージの合計順）→ 倒れたステージが深い順 → 不足が小さい順 → アセンブルパズルの優先順位 */
 export function lsRanking(s: LsState): CharId[][] {
   const key = (id: CharId) => {
     const p = s.p[id];
@@ -2477,7 +2477,7 @@ export function lsRanking(s: LsState): CharId[][] {
     })
     .map((x) => [x]);
 }
-/** 生き延びたステージ数（0〜7） */
+/** 生き延びたステージ数（0〜LS_STAGES） */
 export const lsDepth = (s: LsState, id: CharId) => (s.p[id].alive && s.phase === 'done' ? LS_STAGES : s.p[id].alive ? s.stage - 1 : s.p[id].died - 1);
 
 /** 前の版（3ゲージ・仮眠室）の保存を、極寒の形に直す（12-14） */
@@ -2575,7 +2575,7 @@ export const LS: MatchEngine<LsState, LsMove, LsView> = {
   maxPlayers: 9,
   summary: '3人で物資を分け合い、仮想空間の奥へ進む。何ステージ目まで生き残ったかで順位が決まる。',
   rules: [
-    '9人が3人×3チームに分かれ、とても寒い仮想空間の部屋を奥へ進みます（全7ステージ）。水分・満腹・体温・休養のどれかが0になると倒れます。順位は何ステージ目まで生き残ったか。同じステージで倒れた人は、不足が大きい人ほど先に倒れた扱いです。',
+    `9人が3人×3チームに分かれ、とても寒い仮想空間の部屋を奥へ進みます（全${LS_STAGES}ステージ）。水分・満腹・体温・休養のどれかが0になると倒れます。順位は何ステージ目まで生き残ったか。同じステージで倒れた人は、不足が大きい人ほど先に倒れた扱いです。`,
     '毎ステージ、卓で行き先を決めてから小部屋へ（持ち時間90秒、変電室だけ120秒）。給水所＝水、食糧庫＝乾パン・缶詰・調理する物、備品室＝カイロ・毛布・防寒着・暖房器具、変電室＝偵察・他チームとの通信・部屋の温度の操作、残る＝体力を温存（休養の減りが半分）。小部屋は1人1ステージ1回、1つの部屋も1ステージ1人まで。会議の決定に背いて別の部屋へ行くこともできます。',
     '部屋の物は自分のリュックへ（6個まで、入らない分は手に持って全員に見えます）。卓に戻ったら、手に入れた物と数を3人一斉に申告します。少なく言うこともできますが、申告した数は必ず卓に出します。毛布と暖房器具は大きくて隠せません。部屋の中では誰にも見られずに口にできます。',
     '疑った相手には「見せて」を1ステージ1回。見せた中身は必ず本当、相手は断れます。卓に出た物は出した人が分け、2対1なら抗議で1つ回させられます。',

@@ -748,7 +748,7 @@ export { bagSum };
 export function lsToiletEat(v: LsView, ctx: AiCtx): Bag | null {
   const me = meOf(v);
   const bag = v.bag;
-  if (!bag || me.wc >= (P.wcMax ?? 2)) return null;
+  if (!bag || me.wc >= (P.wcMax ?? 2) || v.locks.includes('toilet')) return null;
   const stash = emptyBag();
   for (const it of LS_USE) stash[it] = Math.max(0, (bag[it] ?? 0) - (me.known[it] ?? 0));
   if (!bagSum(stash)) return null;

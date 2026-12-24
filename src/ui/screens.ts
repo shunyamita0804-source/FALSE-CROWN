@@ -1097,7 +1097,7 @@ export function rankingScreen(v: RankingView): Promise<void> {
     // クラウン・マッチの結果では、全員の獲得メダル（0 も）と獲得後の残高を出す
     const withPieces = !!v.balances && !v.prison && !v.final;
     const gain = (id: CharId) => v.rewards?.[id] ?? 0;
-    const list = h('div', { class: `rank-list${withPieces ? ' with-pieces' : ''}${n === 5 ? ' tight' : ''}` }, withPieces ? h('div', { class: 'rank-head' }, h('span', null, t('rank.colRank')), h('span'), h('span', null, t('rank.colName')), h('span'), h('span', null, t('rank.colGain')), h('span', null, t('rank.colBalance')), h('span', null, t('rank.colScore'))) : null, v.ranking.map((id, i) => {
+    const list = h('div', { class: `rank-list${withPieces ? ' with-pieces' : ''}${n === 5 ? ' tight' : ''}${withPieces && v.unit ? ' with-unit' : ''}` }, withPieces ? h('div', { class: 'rank-head' }, h('span', null, t('rank.colRank')), h('span'), h('span', null, t('rank.colName')), h('span'), h('span', null, t('rank.colGain')), h('span', null, t('rank.colBalance')), h('span', null, t(v.unit ? 'rank.colRecord' : 'rank.colScore'))) : null, v.ranking.map((id, i) => {
       const cut = i >= n - v.cut;
       return h('div', { class: `rank${cut ? ' prison' : ''}${id === 'hero' ? ' me' : ''}`, 'data-id': id },
         h('span', { class: 'no' }, rankMark(i)), face(id), h('span', { class: 'grow' }, nameOf(s, id)),
@@ -1105,7 +1105,7 @@ export function rankingScreen(v: RankingView): Promise<void> {
         withPieces
           ? [h('span', { class: `gain ${gain(id) > 0 ? 'good' : 'dim'}` }, `+${gain(id)}`), h('span', { class: 'bal' }, pieces(v.balances?.[id] ?? 0))]
           : v.rewards && v.rewards[id] ? h('span', { class: 'good' }, '+', pieces(v.rewards[id] ?? 0)) : h('span'),
-        h('span', { class: 'pts' }, `${v.scores[id] ?? 0}${t(v.final ? 'fin.rankWins' : 'rank.pts')}`));
+        h('span', { class: 'pts' }, `${v.scores[id] ?? 0}${t(v.final ? 'fin.rankWins' : v.unit ?? 'rank.pts')}`));
     }));
     const mine = v.ranking.indexOf('hero');
     // 自分の行の要約：順位、獲得メダル、獲得後の残高（救いの鍵で棟が変わっても、報酬は変わらない）

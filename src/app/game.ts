@@ -45,7 +45,7 @@ import { escBed, escTick, escCurfew, escDinner, escEntered, escInspect, escMorni
 import { escapeMorning, type EscMorning } from '../story/escape';
 import { INTRO } from '../core/introduction';
 import { asmBriefing, asmBriefingEnd, asmScreenOff, releaseZoom } from '../ui/asmbrief';
-import { assemblySlot, cgPrioritySplits, finishAssembly, isProto, mainOpts, PRIO_INSIDE, rememberCinTopics, splitByPriority, usesTiePriority } from '../core/day1proto';
+import { assemblySlot, finishAssembly, innerSplits, isProto, mainOpts, PRIO_INSIDE, rememberCinTopics, splitByPriority, usesTiePriority } from '../core/day1proto';
 import type { GameState, MatchSlot, Phase } from '../core/types';
 import { arrangeGroups, newStrategy, strategyEnabled, type StrategyState } from '../core/strategy';
 import type { CharId, NpcId } from '../data/characters';
@@ -212,6 +212,8 @@ export interface RankingView {
   cut: number;
   cutLabel: string;
   notes: string[];
+  /** 得点の単位（ui.json のキー）。無ければ「点」 */
+  unit?: string;
   prison?: boolean;
   /** 決勝の順位（優勝の祝いは戴冠の時に言う） */
   final?: boolean;
@@ -1298,6 +1300,9 @@ async function runAssembly(): Promise<void> {
   setFieldBgm();
 }
 
+/** 点ではない数で競うメイン：サバイバルは生き延びたステージ、パークは客の人数 */
+const scoreUnit = (id: string): string | undefined => (id === 'ls' ? 'rank.stages' : id === 'park' ? 'rank.people' : undefined);
+
 async function playAndRank(slot: MatchSlot): Promise<{ ranking: CharId[]; scores: Partial<Record<CharId, number>>; notes: string[] }> {
   const s = G.state!;
   const engine = engineOf(slot.id);
@@ -1307,7 +1312,7 @@ async function playAndRank(slot: MatchSlot): Promise<{ ranking: CharId[]; scores
   // 同点：競技の主得点 → 既存の副得点（ここまでが engine.ranking）→ アセンブルパズルの優先順位（使える競技だけ）→ 今までの決定戦
   const prio = splitByPriority(s, slot.id, slot.kind, engine.ranking(slot.state));
   const scores = engine.scores(slot.state);
-  const prioSplits = PRIO_INSIDE.includes(slot.id) && usesTiePriority(s, slot.id, slot.kind) ? cgPrioritySplits(engine.ranking(slot.state).flat(), scores) : prio.splits;
+  const prioSplits = PRIO_INSIDE.includes(slot.id) && usesTiePriority(s, slot.id, slot.kind) ? innerSplits(engine, slot.state as { priority?: CharId[] }) : prio.splits;
   for (const g of prioSplits) notes.push(t('tie.priority', { order: g.map((p) => shortName(s, p)).join(' ＞ ') }));
   const ranking = await resolveTies(s, prio.groups, (tb) => G.ui.playMatch(tb), (e) => {
     const names = e.players.map((p) => shortName(s, p)).join(t('eng.listSep'));
@@ -1723,6 +1728,7 @@ async function step(s: GameState): Promise<boolean> {
         title: t('rank.mainTitle', { day: s.day }),
         ranking,
         scores: s.today.mainScores ?? {},
+        unit: scoreUnit(mainMatchId(s, s.day)),
         rewards: JSON.parse(String(s.flags.lastRewards ?? '{}')),
         balances: JSON.parse(String(s.flags.lastBalances ?? '{}')),
         cut: nPrison,
