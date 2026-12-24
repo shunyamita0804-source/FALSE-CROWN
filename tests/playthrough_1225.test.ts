@@ -694,6 +694,24 @@ describe('同じ夜の話・場所の食い違い（DAY4 の通し）', () => {
     // 全部聞かれた後でも、質問は止まらない
     expect(nextQuestion(s, ids[CHAT_QUESTIONS.length])).toBeTruthy();
   });
+  it('休憩の返事の窓は、休憩が終わった後には開かない（次の休憩まで残っていた）', () => {
+    const src = readFileSync('src/ui/games/cinhall.ts', 'utf8');
+    expect(src.slice(src.indexOf('const restChoose ='), src.indexOf("t('cin.rest.c.title'"))).toMatch(/phase\(\) !== 'break' \? Promise\.resolve\(null\)/);
+  });
+  it('脱落した人が出た夜は、前の日にいなくなった人の「最初の日の言葉」を先に思い出さない', () => {
+    const at = (today: boolean) => {
+      const s = newGame({ gender: 'm', name: '試験 太郎', seed: 4 });
+      const ids = Object.keys(s.actors).filter((x) => x !== 'hero') as NpcId[];
+      s.day = 5; s.phase = 'night';
+      const [who, a, b] = ids;
+      s.actors[a].alive = false; s.actors[a].eliminatedDay = 3;
+      if (today) { s.actors[b].alive = false; s.actors[b].eliminatedDay = 5; }
+      s.actors[who].rel[a]!.like = 90;
+      return reactionFor(s, who)?.role;
+    };
+    expect(at(false)).toBe('recall');
+    expect(at(true)).toBeUndefined();
+  });
   it('奈落マッチの差が開いていた夜は「ほんの少しの差だった」と言わない', () => {
     const s = newGame({ gender: 'm', name: '試験 太郎', seed: 4 });
     s.today.prisonRanking = ['hero', 'npc_25_rex', 'npc_05_shiraishi'] as CharId[];
