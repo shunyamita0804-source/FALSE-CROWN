@@ -185,7 +185,7 @@ describe('見える物', () => {
     expect(after.log.at(-1)!.time).toBeGreaterThan(0);
     expect(after.inside).toBeUndefined();
   });
-  it('延長料：55秒までは払わず、超えたら A でも B でも20。本人だけが知り、金庫にも消えた額にも入らない', () => {
+  it('延長料：60秒までは払わず、超えたら A でも B でも20。本人だけが知り、金庫にも消えた額にも入らない', () => {
     for (const [door, time, fee] of [['A', P.overSec, 0], ['A', P.overSec + 1, 20], ['B', P.overSec + 1, 20], ['A', P.timeMax, 20]] as const) {
       const s = mk(16);
       until(s, (x) => x.lap === 2 && x.phase === 'plan' && turnOf(x) === 'hero');
