@@ -10,6 +10,7 @@ import { AID_COST, CITY_NAMES, EDGES, INCOME, planFor, routeFor, type M04Move, t
 import { face } from '../art';
 import { button, confirmDialog, h, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
+import { rankNo } from './memcommon';
 import { RailMap, SEAT_COLORS } from '../railmap';
 
 interface Local { map?: RailMap; sel?: number; ms?: number; cand?: number }
@@ -35,7 +36,7 @@ function standings(v: M04View, ui: MatchUi, limit: number): HTMLElement {
   const me = v.self as CharId;
   const order = [...v.players].sort((a, b) => v.totals[b] - v.totals[a]);
   return h('div', { class: 'm01-rank' }, order.slice(0, limit).map((p, i) => h('div', { class: `m01-rankrow${p === me ? ' me' : ''}${v.table.players.includes(p) && p !== me ? ' mate' : ''}` },
-    h('span', { class: 'no' }, String(i + 1)), face(p), h('span', { class: 'nm' }, ui.name(p)), h('b', null, String(v.totals[p])))));
+    h('span', { class: 'no' }, rankNo(order, (q) => v.totals[q], i)), face(p), h('span', { class: 'nm' }, ui.name(p)), h('b', null, String(v.totals[p])))));
 }
 
 export function renderM04(v: M04View, ui: MatchUi): { main: Child; side: Child } {

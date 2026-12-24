@@ -585,6 +585,8 @@ export interface LsView {
   ranking: CharId[] | null;
   /** 終わった後だけ：全員の倒れたステージ（0＝最後まで残った） */
   fell: Record<string, number> | null;
+  /** 生き残った人の4つのゲージの合計（終わった後だけ） */
+  left: Record<string, number> | null;
 }
 
 const A = conf.approved;
@@ -2454,6 +2456,8 @@ export function lsView(s: LsState, who: CharId | 'spectator'): LsView {
     others: s.teams.map((x, i) => ({ team: i, alive: lsAlive(s, x).length, ids: [...x.ids] })).filter((x) => x.team !== ti),
     ranking: s.phase === 'done' ? lsRanking(s).flat() : null,
     fell: s.phase === 'done' ? Object.fromEntries(s.players.map((id) => [id, s.p[id].alive ? 0 : s.p[id].died])) : null,
+    // 生き残った人どうしの順位を決めた数（4つのゲージの合計。lsRanking と同じ）
+    left: s.phase === 'done' ? Object.fromEntries(s.players.filter((id) => s.p[id].alive).map((id) => { const q = s.p[id].g; return [id, Math.round(q.w + q.f + q.r + q.t)]; })) : null,
   };
 }
 

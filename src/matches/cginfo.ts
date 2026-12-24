@@ -278,6 +278,12 @@ export function cgReactions(v: CgView, round: number, opts: { max?: number; cold
     if (res.picks[q] !== o.gate) continue;
     add(res.gain[q] > 0 ? 4 : 6.5, { who: q, key: res.gain[q] > 0 ? 'r_thanks' : 'r_tricked', gate: o.gate });
   }
+  // 主人公の勧めに「そうする」と答えたのに、別の門へ行った人（2026-12-24：青にすると言って赤へ行っても、だれも何も言わなかった）
+  for (const o of v.sent) {
+    if (o.round !== round || o.kind !== 'suggest' || !o.gate) continue;
+    const q = o.to[0];
+    if (o.replies[q] === 'yes' && res.picks[q] !== o.gate) add(5.5, { who: q, key: opts.cold?.(q) ? 'r_mybreak_cold' : 'r_changed', gate: res.picks[q] });
+  }
   // 相手が主人公に言った門と違った（相手は、気が変わったと言う）
   for (const hd of v.heard) if (hd.round === round && hd.kind === 'said' && hd.matched === false) add(5, { who: hd.from, key: opts.cold?.(hd.from) ? 'r_mybreak_cold' : 'r_changed', gate: res.picks[hd.from] });
   // ほかは、話した人の自分の結果

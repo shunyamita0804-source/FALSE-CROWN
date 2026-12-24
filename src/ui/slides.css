@@ -159,7 +159,7 @@
 .sl-pip { border-radius: 50%; opacity: 0.4; }
 .sl-pip.on { opacity: 1; box-shadow: 0 0 0 2px var(--gold, #e8c66a); }
 .sl-ptable { display: grid; gap: 4px; }
-.sl-pt-row { display: grid; grid-template-columns: 6em repeat(3, 4.2em); align-items: center; text-align: center; gap: 4px; }
+.sl-pt-row { display: grid; grid-template-columns: 8em repeat(3, 4.8em); align-items: center; text-align: center; gap: 4px; }
 .sl-pt-row .sl-lane-n { margin: 0; text-align: left; }
 .sl-pt-row.head span { font-size: 0.8em; opacity: 0.85; }
 .sl-pt-row b { font-size: 1.35em; padding: 2px 0; border-radius: 8px; background: rgba(10, 14, 28, 0.7); }
@@ -168,3 +168,6 @@
 .sl-pm { display: flex; align-items: center; gap: 10px; }
 .sl-pm > div { display: flex; flex-direction: column; gap: 2px; }
 .sl-pm small { font-size: 0.75em; opacity: 0.85; }
+/* 点の表のスライド：左の札は折り返して細く、点の表を大きく（844 幅で字が小さかった。2026-12-24） */
+.sl-card[data-f="same"] { max-width: 15em; }
+.sl-ptable { font-size: 1.18em; }

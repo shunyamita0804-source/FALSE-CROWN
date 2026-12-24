@@ -47,7 +47,8 @@ export function gateCard(c: RoundConf, g: Gate, opts: { big?: boolean; picked?: 
 
 /** 全 5 ラウンドの条件の帯（今のラウンドを強調） */
 function roundStrip(v: CgView): HTMLElement {
-  return h('div', { class: 'cg-strip' }, v.conf.map((c, i) => h('div', { class: `cg-strip-r${i === v.round ? ' now' : i < v.round ? ' past' : ''}` },
+  // 「3/4」だけでは何の数か分からないので、先頭に読み方を付ける（2026-12-24）
+  return h('div', { class: 'cg-strip' }, h('small', { class: 'cg-strip-key' }, t('cg.schedKey')), v.conf.map((c, i) => h('div', { class: `cg-strip-r${i === v.round ? ' now' : i < v.round ? ' past' : ''}` },
     h('small', null, t('cg.roundShort', { n: i + 1 })),
     h('span', { class: 'g-red' }, `${c.red.cap}/${c.red.pts}`), h('span', { class: 'g-blue' }, `${c.blue.cap}/${c.blue.pts}`), h('span', { class: 'g-white' }, `∞/${c.white}`))));
 }
@@ -59,7 +60,7 @@ function standings(v: CgView, ui: MatchUi, gains?: Record<string, number>): HTML
   const started = v.rows.some((r) => r.total > 0);
   // 2 列で出す時は縦順（左の列が上位の半分、右の列が残り。2026-12-18 本人「順位は縦順に」をゲートの順位にも合わせた）
   return h('div', { class: 'cg-rank', style: `--cg-rows:${Math.ceil(v.rows.length / 2)}` }, v.rows.map((r) => h('div', { class: `cg-rankrow${r.id === me ? ' me' : ''}` },
-    h('span', { class: 'no' }, String(r.rank)), face(r.id), h('span', { class: 'nm' }, ui.name(r.id)),
+    h('span', { class: 'no' }, started ? String(r.rank) : '−'), face(r.id), h('span', { class: 'nm' }, ui.name(r.id)),
     r.byPriority && started ? h('span', { class: 'cg-prio', title: t('cg.prioTip') }, t('cg.prio')) : null,
     gains ? h('span', { class: `cg-gain${gains[r.id] ? '' : ' zero'}` }, `+${gains[r.id] ?? 0}`) : null,
     h('b', null, String(r.total)))));

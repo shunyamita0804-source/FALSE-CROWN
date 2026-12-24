@@ -1503,7 +1503,8 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         const slot: CloseSlot = talkedToday ? 'again' : clockMinutes(s) < 600 ? 'morning' : 'hello';
         const gm = !opts.event && !inMatch && !wary && !closeLine(s, npc, slot) && greetLineSrc(s, npc);
         // 初めて 1 対 1 で話した時：主人公の職業を踏まえた一言（core/heroJob.ts。競技中は短い版）
-        const jf = opts.afterEvent ? null : jobFirstLine(s, npc, !!inMatch);
+        // 競技の会場では出さない：話せる時間なのに「今は競技中だ、後で」と全員が言っていた（2026-12-24 通しの点検）。館で初めて話した時に出る
+        const jf = opts.afterEvent || inMatch ? null : jobFirstLine(s, npc, false);
         if (jf) {
           jobShown = jf;
           raw(jf.text, jf.e);
@@ -1623,7 +1624,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       calling = false;
     }
     if (opts.event?.proposal) void incoming(opts.event.proposal).then(() => !closed && buildMenu());
-    else if (hall && opts.hallOpening && hall.hooks.opening) { buildMenu(); void hall.hooks.opening(npc, hallApi).then(() => !closed && buildMenu()); }
+    else if (hall && hall.hooks.opening && (opts.hallOpening || hall.hooks.hasOpening?.(npc))) { buildMenu(); void hall.hooks.opening(npc, hallApi).then(() => !closed && buildMenu()); }
     else buildMenu();
     // 密約・1 文字の話題は、返事を選ぶ小さな出来事（core/cin_social.ts の answerCinRemark）
     // 速報の応援・落ち込んでいる人の話は、あいさつに続けて始まる。最初の一言であいさつの声を止めない（2026-12-12）。

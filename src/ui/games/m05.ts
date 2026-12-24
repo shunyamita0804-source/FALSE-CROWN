@@ -14,6 +14,7 @@ import { button, choose, confirmDialog, h, type Child } from '../dom';
 import { composeCard } from '../talkcard';
 import { ExprPad, exprEl } from '../exprpad';
 import type { MatchUi } from '../matchui';
+import { rankNo } from './memcommon';
 import { draftScreen } from './pairdraft';
 import { abyssStand } from './abyssscene';
 
@@ -86,7 +87,7 @@ function standings(v: M05View, ui: MatchUi, limit = 8): HTMLElement {
   const order = [...v.players].sort((a, b) => v.totals[b] - v.totals[a]);
   const mates = v.teams[v.team] ?? [];
   return h('div', { class: 'm01-rank' }, order.slice(0, limit).map((p, i) => h('div', { class: `m01-rankrow${p === v.self ? ' me' : ''}${p !== v.self && mates.includes(p) ? ' mate' : ''}` },
-    h('span', { class: 'no' }, String(i + 1)), face(p), h('span', { class: 'nm' }, ui.name(p)), h('b', null, String(v.totals[p])))));
+    h('span', { class: 'no' }, rankNo(order, (q) => v.totals[q], i)), face(p), h('span', { class: 'nm' }, ui.name(p)), h('b', null, String(v.totals[p])))));
 }
 
 const numCards = (cards: number[], extra: number | null) => h('div', { class: 'm05-nums' }, cards.map((c, i) => h('b', { class: `xp-card mini${extra !== null && i === cards.length - 1 ? ' extra' : ''}` }, String(c))));

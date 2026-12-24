@@ -280,5 +280,6 @@ function nearSeat(seats: Seat[], tile: Tile, dir: Dir): Seat | null {
     const d = Math.abs(ox) + Math.abs(oy);
     if (d < bestD) { best = s; bestD = d; }
   }
-  return best;
+  // 椅子の前や脇にいて、椅子と同じ向き。そのまま腰を下ろせる（会議室で、いちばん座れそうな所なのに「座る」が出なかった。2026-12-24）
+  return best ?? seats.find((s) => { const h = seatHipTile(s); return Math.max(Math.abs(h.x - tile.x), Math.abs(h.y - tile.y)) === 1 && seatDir(s.facing) === dir; }) ?? null;
 }

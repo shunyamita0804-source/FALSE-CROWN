@@ -34,7 +34,7 @@ export const pairLine = (state: GameState, day: number, who: CharId, key: keyof 
 };
 const line = (ui: MatchUi, who: CharId, key: keyof Lines, w?: CharId): string => pairLine(ui.state, ui.slot.day, who, key, w);
 
-type V = { phase: string; players: CharId[]; self: CharId | 'spectator'; draft?: DraftView };
+type V = { phase: string; players: CharId[]; self: CharId | 'spectator'; draft?: DraftView; totals?: Record<string, number> };
 
 /** 組み決めの段階・発表なら、その画面（それ以外は null） */
 export function draftScreen(v: V, ui: MatchUi): { main: Child; side: Child } | null {
@@ -61,7 +61,8 @@ function lobby(v: V, d: DraftView, ui: MatchUi, me: CharId) {
   const used = L.draftSaid.length;
   const left = Math.max(0, DRAFT.acts - used);
   const others = v.players.filter((p) => p !== me);
-  const rank = (p: CharId) => { const r = ui.state.today.mainRanking ?? []; const i = r.indexOf(p); return i >= 0 ? `今日 ${i + 1}位` : ''; };
+  // 組替えの時は、この試合でいま何点かを出す（誰と組むかの材料。朝からの順位はもう古い）
+  const rank = (p: CharId) => { if (d.n && v.totals) return `いま ${v.totals[p] ?? 0}点`; const r = ui.state.today.mainRanking ?? []; const i = r.indexOf(p); return i >= 0 ? `今日 ${i + 1}位` : ''; };
   const pledged = (p: CharId) => activeDeals(ui.state, me, p).some((x) => x.kind === 'pledge');
   const ctxOf = (p: CharId) => buildCtx(ui.state, p, ui.slot.id, rngOf(ui.state));
   const full = { hint: d.hint, asked: d.asked, ban: d.ban };
@@ -115,6 +116,7 @@ function lobby(v: V, d: DraftView, ui: MatchUi, me: CharId) {
 }
 
 function reveal(v: V, d: DraftView, ui: MatchUi, me: CharId, n: number, done: Set<number>) {
+  ui.reading = true; // 結果を読んでいる間に、次の出題の時間を減らさない
   const last = d.last!;
   const mutual = (a: CharId, b: CharId | null) => !!b && last.mutual.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
   // 「組む」と答えたのに別の人を指名した人（主人公に関わる分だけ。発表で分かる）
@@ -129,7 +131,7 @@ function reveal(v: V, d: DraftView, ui: MatchUi, me: CharId, n: number, done: Se
   const row = (p: CharId) => {
     const to = last.picks[p];
     return h('div', { class: `pd-row${mutual(p, to) ? ' mutual' : ''}${p === me ? ' mine' : ''}` },
-      face(p, 'pd-face sm'), h('span', null, ui.name(p)), h('span', { class: 'pd-arrow' }, mutual(p, to) ? '⇄' : '→'), to ? face(to, 'pd-face sm') : null, h('span', null, to ? ui.name(to) : ''));
+      face(p, 'pd-face sm'), h('span', null, ui.name(p)), h('span', { class: 'pd-arrow' }, mutual(p, to) ? '↔' : '→'), to ? face(to, 'pd-face sm') : null, h('span', null, to ? ui.name(to) : ''));
   };
   const pairs = last.pairs.map(([a, b]) => h('div', { class: `pd-pair${a === me || b === me ? ' mine' : ''}` }, face(a, 'pd-face sm'), face(b, 'pd-face sm'), h('span', null, `${ui.name(a)}・${ui.name(b)}`)));
   const main = h('div', { class: 'pd-wrap' },

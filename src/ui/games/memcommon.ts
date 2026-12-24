@@ -12,11 +12,19 @@ import { boardFigure, itemEl } from '../memquiz';
 
 export interface RoundResult { correct: number; points: number; ok: boolean[]; picks: number[] }
 
+/** 高い順に並べた表の順位。同じ点の人は同じ順位（始まる前の全員 0 点は、全員 1 位） */
+export const rankNo = (order: readonly CharId[], score: (p: CharId) => number, i: number): string => String(1 + order.filter((q) => score(q) > score(order[i])).length);
+/** 赤い枠を付ける最下位か。全員が同じ点の間は、誰にも付けない */
+export const atBottom = (order: readonly CharId[], score: (p: CharId) => number, i: number): boolean => {
+  const low = score(order[order.length - 1]);
+  return score(order[0]) > low && score(order[i]) === low;
+};
+
 /** 順位表（合計点の高い順）。直前のラウンドの正解数も添える */
 export function memTable(players: CharId[], totals: Record<string, number>, last: Record<string, RoundResult> | null, questions: number, me: CharId | 'spectator', ui: MatchUi, opts: { markLast?: boolean; setter?: CharId } = {}): HTMLElement {
   const order = [...players].sort((a, b) => totals[b] - totals[a]);
-  return h('div', { class: 'p01-table' }, order.map((p, i) => h('div', { class: `p01-row${p === me ? ' me' : ''}${opts.markLast && i === order.length - 1 ? ' last' : ''}` },
-    h('span', { class: 'no' }, String(i + 1)), face(p), h('span', { class: 'nm' }, ui.name(p), opts.setter === p ? h('small', { class: 'gold' }, ` ${t('mq.setterMark')}`) : null),
+  return h('div', { class: 'p01-table' }, order.map((p, i) => h('div', { class: `p01-row${p === me ? ' me' : ''}${opts.markLast && atBottom(order, (q) => totals[q], i) ? ' last' : ''}` },
+    h('span', { class: 'no' }, rankNo(order, (q) => totals[q], i)), face(p), h('span', { class: 'nm' }, ui.name(p), opts.setter === p ? h('small', { class: 'gold' }, ` ${t('mq.setterMark')}`) : null),
     last?.[p] ? h('span', { class: `p01-ans ${last[p].correct === questions ? 'ok' : ''}` }, `${last[p].correct}/${questions}`) : null, h('b', { class: 'tot' }, String(totals[p])))));
 }
 
