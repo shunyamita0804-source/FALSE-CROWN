@@ -248,7 +248,7 @@
   "sl.cbank.watch.t": "Watch, or let it go",
   "sl.cbank.watch.v": "While one player is inside, the others talk. If the majority agrees, that player is shown live on the big screen. The time spent inside is announced every turn.",
   "sl.cbank.over.t": "Overtime costs gold",
-  "sl.cbank.over.v": "Stay inside past the time limit and you pay an overtime fee. It is the same behind either door. You are warned shortly before, so you can go back or choose to pay and stay.",
+  "sl.cbank.over.v": "Stay more than one minute after entering the room with the doors and you pay an overtime fee. It is the same behind either door. You are warned shortly before, so you can go back or choose to pay and stay.",
   "sl.cbank.cost.t": "Watching costs half the vault",
   "sl.cbank.cost.v": "If the player was behind door B, the floor opens on the way back and they are sent to the Abyss Wing. The cost and their gold return to the vault. If it was door A, half of the cost goes to that player as an apology and the rest returns to the vault.",
   "sl.cbank.open.t": "Open, grow, share",
