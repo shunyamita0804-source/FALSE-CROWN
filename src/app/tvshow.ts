@@ -44,6 +44,8 @@ import { popBubble, reactLine } from '../npc/reactBubble';
 import { homeOf } from '../world/rooms';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { fixCalls } from '../npc/lineCtx';
+import { getLang } from '../i18n/i18n';
+import { lineText } from '../i18n/data';
 import type { GameState } from '../core/types';
 
 const D = TV_DATA;
@@ -331,7 +333,7 @@ function clipOf(s: GameState, hl: Highlight): { view: ClipView; v: V } {
 /** 告白部屋のコーナーの頭：昨夜カメラの前に座った人の名前（来なかった主人公だけの時は名前なし） */
 function confIntroLines(s: GameState, hls: Highlight[]): Line[] {
   const ids = [...new Set(hls.filter((x) => isConfClip(x) && x.kind !== 'confSkip').map((x): CharId => (x.kind.startsWith('npcConf') ? x.a! : 'hero')))];
-  return ids.length ? lines(s, D.show.confIntro, { text: ids.map((id) => `${nameOf(s, id)}さん`).join('、') }) : lines(s, D.show.confIntroNone);
+  return ids.length ? lines(s, D.show.confIntro, { text: ids.map((id) => (getLang() === 'ja' ? `${nameOf(s, id)}さん` : nameOf(s, id))).join(getLang() === 'ja' ? '、' : ', ') }) : lines(s, D.show.confIntroNone);
 }
 
 async function playShow(): Promise<void> {
@@ -516,8 +518,8 @@ async function falloutTalk(s: GameState, f: Fallout, approach: boolean): Promise
   if (approach) await walkUpToHero(s, f.who);
   await G.ui.playStory(toStory([...(approach ? [{ s: 'narrator', t: fillTv(s, FO.approach, { a: f.who }) }] : []), { s: f.who, t: fillB2(L.ask[0]), e: L.ask[1] }]));
   const H = FO.hero[f.kind];
-  const a = await choose<FalloutAns>(FO.title, fixCalls(f.who, fillLine(fillB2(L.ask[0]))), (['true', 'lie', 'forced'] as const).map((k) => ({
-    label: FO.kinds[k], value: k, kind: 'secondary' as const, hint: fillLine(H[k]),
+  const a = await choose<FalloutAns>(lineText(FO.title), fixCalls(f.who, fillLine(fillB2(L.ask[0]))), (['true', 'lie', 'forced'] as const).map((k) => ({
+    label: lineText(FO.kinds[k]), value: k, kind: 'secondary' as const, hint: fillLine(H[k]),
   })), { cancel: undefined });
   applyFallout(s, f, a);
   await G.ui.playStory(toStory([{ s: 'hero', t: H[a] }, { s: f.who, t: fillB2(L[a][0]), e: L[a][1] }]));
@@ -810,7 +812,7 @@ async function playGoukon(): Promise<void> {
 // ======================================================================
 
 const F = GK_DATA.flow;
-const fl = (k: string): string => F[k] as string;
+const fl = (k: string): string => lineText(F[k] as string);
 type SL = { s: string; t: string; e?: string };
 /** 話す人の口調で {b} を埋めた 1 行 */
 const sayL = (s: GameState, who: CharId, [t, e]: L2, b?: CharId): SL => ({ s: who, t: fillB(s, who, t, b), e });
@@ -818,7 +820,7 @@ const narr = (t: string): SL => ({ s: 'narrator', t });
 /** 名前（地の文。{short:} のまま渡して表示で埋める） */
 const nm = (s: GameState, id?: CharId): string => (!id ? '' : id === 'hero' ? s.hero.name : `{short:${id}}`);
 const fillAB = (s: GameState, t: string, v: { a?: CharId; b?: CharId; c?: CharId; x?: number; y?: number; n?: number | string; i?: number }): string =>
-  t.replace(/\{a\}/g, nm(s, v.a)).replace(/\{b\}/g, nm(s, v.b)).replace(/\{c\}/g, nm(s, v.c))
+  lineText(t).replace(/\{a\}/g, nm(s, v.a)).replace(/\{b\}/g, nm(s, v.b)).replace(/\{c\}/g, nm(s, v.c))
     .replace(/\{x\}/g, String(v.x ?? '')).replace(/\{y\}/g, String(v.y ?? '')).replace(/\{n\}/g, String(v.n ?? '')).replace(/\{i\}/g, String(v.i ?? ''));
 const playL = (_s: GameState, ls: SL[], bg: string) => (ls.length ? G.ui.playStory(toStory(ls), { bg, plainHk: true }) : Promise.resolve());
 const keyOf = (seats: CharId[]): string => (seats.includes('npc_18_lance') ? 'npc_18_lance' : seats.includes('npc_19_celine') ? 'npc_19_celine' : '_');
@@ -839,7 +841,7 @@ async function playCards(s: GameState, seats: CharId[], bg: string, moments: Gou
   for (let i = 0; i < cards.length; i++) {
     const id = cards[i];
     const c = cardOf(id);
-    const view: TopicCardView = { ofText: fillAB(s, fl('cardOf'), { i: i + 1 }), title: c.title, q: c.q, hint: c.kind === 'hint', hintLabel: fl('hintMark') };
+    const view: TopicCardView = { ofText: fillAB(s, fl('cardOf'), { i: i + 1 }), title: lineText(c.title), q: lineText(c.q), hint: c.kind === 'hint', hintLabel: fl('hintMark') };
     await showTopicCard(view);
     // NPC 2 人の答え（ぶっちゃけ話の名指し・気になる人を見る）
     for (const by of answerers(s, seats, id, used)) {
@@ -867,7 +869,7 @@ async function heroAnswer(s: GameState, seats: CharId[], id: CardId, view: Topic
   const H = GK_DATA.hero[id];
   const kinds = F.heroKinds;
   const ans = await pickHeroAnswer(view, fl('heroAsk'), (['honest', 'dodge', 'joke'] as const).map((k) => ({
-    value: k, tag: kinds[k], text: k === 'honest' && H.pick ? H.honest.replace(/\{b\}/g, '……').replace(/……{2,}/g, '……') : H[k],
+    value: k, tag: lineText(kinds[k]), text: k === 'honest' && H.pick ? lineText(H.honest).replace(/\{b\}/g, getLang() === 'ja' ? '……' : '...').replace(/……{2,}/g, '……') : lineText(H[k]),
   }))) as HeroAns;
   const out: SL[] = [];
   let reactor: CharId | undefined;
@@ -914,7 +916,7 @@ async function playKing(s: GameState, seats: CharId[], bg: string, moments: Gouk
     const heroNum = r.nums.hero ? fillAB(s, fl('heroNum'), { n: r.nums.hero }) : undefined;
     let cmd: KingCmd;
     if (r.king === 'hero') {
-      cmd = await pickKingCmd(fillLine(fl('heroKingAsk')), round, KING_CMDS.map((c) => ({ value: c, label: F.cmdShort[c] }))) as KingCmd;
+      cmd = await pickKingCmd(fillLine(fl('heroKingAsk')), round, KING_CMDS.map((c) => ({ value: c, label: lineText(F.cmdShort[c]) }))) as KingCmd;
     } else {
       await showKingDraw({ round, kingId: r.king, kingLabel, heroNum, title: fl('kingTitle') });
       cmd = npcKingCmd(s, r.king as NpcId, n);
@@ -964,7 +966,7 @@ async function kingAct(s: GameState, seats: CharId[], cmd: KingCmd, x: CharId, y
   if (cmd === 'praise') {
     if (x === 'hero') {
       const k = await pickKingCmd(fillLine(fillAB(s, fl('heroPraiseAsk'), { b: y })), fillAB(s, fl('kingRound'), { n }),
-        (['warm', 'safe', 'tease'] as const).map((v) => ({ value: v, label: F.heroPraiseKinds[v] }))) as 'warm' | 'safe' | 'tease';
+        (['warm', 'safe', 'tease'] as const).map((v) => ({ value: v, label: lineText(F.heroPraiseKinds[v]) }))) as 'warm' | 'safe' | 'tease';
       out.push({ s: 'hero', t: fillAB(s, F.heroPraise[k], { b: y }) });
       const enjoy = ['enjoy', 'fan'].includes(attitudeOf(y));
       applyPraise(s, 'hero', y, k === 'warm' ? 5 : k === 'safe' ? 1 : enjoy ? 3 : -2);
@@ -983,7 +985,7 @@ async function kingAct(s: GameState, seats: CharId[], cmd: KingCmd, x: CharId, y
       // 選ぶ間も食卓の絵を後ろに出しておく（明るい館内を見せない。2026-12-24）
       const u = bgUrl(bg);
       const off = u ? G.ui.showCg(u) : () => {};
-      const v = await choose<boolean>(fl('kingTitle'), fillLine(fillAB(s, fl('heroDoAsk'), { b: other }).replace('{cmd}', F.cmdShort[cmd])), [
+      const v = await choose<boolean>(fl('kingTitle'), fillLine(fillAB(s, fl('heroDoAsk'), { b: other }).replace('{cmd}', lineText(F.cmdShort[cmd]))), [
         { label: fl('heroDo'), value: true, kind: 'primary', hint: fl('heroDoHint') },
         { label: fl('heroRefuse'), value: false, kind: 'secondary', hint: fl('heroRefuseHint') },
       ], { cancel: false });
