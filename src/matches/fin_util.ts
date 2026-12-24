@@ -26,6 +26,7 @@ export interface FinSub<S, M, V> {
 
 /** 難易度は、文脈の「判断のぶれ」から戻す（NPC は難易度そのものを受け取らない） */
 export function diffOf(ctx: AiCtx, matchId = 'fin'): Difficulty {
+  if (ctx.level) return ctx.level;
   const n = ctx.noise / noiseFactor(matchId, ctx.stats);
   return (Object.keys(CONFIG.difficulty) as Difficulty[]).reduce((a, b) => (Math.abs(CONFIG.difficulty[b].noise - n) < Math.abs(CONFIG.difficulty[a].noise - n) ? b : a));
 }

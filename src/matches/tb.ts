@@ -6,6 +6,7 @@ import { deskPay } from '../core/desk';
 import { t } from '../i18n/i18n';
 import type { AiCtx, MatchEngine, StageInfo } from './types';
 import DATA from '../data/tb.json';
+import { TB_LEVEL } from '../data/difficulty';
 
 export const TB_CONF = DATA;
 export type TbKind = 'gem' | 'bomb' | 'empty';
@@ -121,6 +122,8 @@ export function tbView(s:TbState,p:CharId|'spectator'):TbView {
   const me=p==='spectator'?null:p;
   return {players:[...s.players],me,phase:s.phase,stage:s.stage,game:s.game,round:s.round,holder:s.holder,turn:s.turn,gems:s.gems,cutsInRound:s.cutsInRound,saboteurs:tbSaboteurs(s.players.length),score:{...s.score},role:me?s.roles[me]??null:null,hand:me?(s.hands[me]??[]).map(c=>({...c})):[],remaining:Object.fromEntries(s.players.map(q=>[q,tbAvailable(s,q).length])),opened:structuredClone(s.opened),claims:structuredClone(s.claims),ready:{...s.ready},question:s.question?{...s.question}:null,lines:s.lines.map(x=>({...x})),openings:s.openings.map(x=>({...x})),results:structuredClone(s.results),preference:me?s.preference[me]:undefined,wonPreference:me?s.wonPreference[me]:undefined,bank:me?s.bank[me]??0:0,live:s.live,evidence:s.evidence.map(e=>({...e})),turnAsks:(s.turnAsks??[]).map(a=>({...a})),timeUp:!!s.timeUp,declared:{...(s.declared??{})},react:s.react?{...s.react,left:[...s.react.left]}:null};
 }
+/** 難易度の段の数字（うまさだけ。見える情報は同じ） */
+const lvOf=(ctx:AiCtx)=>TB_LEVEL[ctx.level??'normal'];
 const honestTo=(ctx:AiCtx,to:CharId)=>!!ctx.trueAllies?.includes(to)||!!ctx.honestTo?.includes(to);
 export function tbHonesty(ctx:AiCtx,to:CharId):number {
   if(honestTo(ctx,to))return 1;
@@ -149,7 +152,7 @@ export function tbBeliefs(v:TbView,ctx:AiCtx):Partial<Record<CharId,number>> {
     const gemsOpened=v.openings.filter(o=>o.game===v.game&&o.opener===q&&o.kind==='gem').length;x-=gemsOpened*.15;
     const claim=v.claims[q];if(claim){const seen=v.openings.filter(o=>o.game===v.game&&o.round===v.round&&o.owner===q&&o.kind==='gem').length;if(seen>claim.gems)x+=.7;}
     x-=((ctx.relation(q).trust??50)-50)/250;
-    score[q]=x;
+    score[q]=x*lvOf(ctx).read;
   }
   // 残りの妨害者 n 人の組み合わせ全部を重みで数え、その人が入っている割合を出す（1人が確実に怪しくても、もう1人の見込みは消えない）
   const w=others.map(q=>Math.exp(score[q]!));
@@ -159,7 +162,7 @@ export function tbBeliefs(v:TbView,ctx:AiCtx):Partial<Record<CharId,number>> {
   return out;
 }
 /** 嘘をつく強さ（0.15〜0.95）。腹黒いほど上手に、素直な人ほど顔に出る（嘘が減る） */
-function lieScale(ctx:AiCtx):number {const p=ctx.personality;return Math.max(.15,Math.min(.95,.35+(p.scheming??50)/100*.6-((p.honesty??50)-50)/100*.4));}
+function lieScale(ctx:AiCtx):number {const p=ctx.personality;return Math.max(.15,Math.min(.95,(.35+(p.scheming??50)/100*.6-((p.honesty??50)-50)/100*.4)*lvOf(ctx).lie));}
 const thisGame=(v:TbView)=>v.lines.filter(l=>l.game===v.game);
 /** 名乗った回数（1試合2回まで） */
 export const tbDeclares=(v:Pick<TbView,'lines'|'game'>,p:CharId)=>v.lines.filter(l=>l.game===v.game&&l.who===p&&l.type==='declare').length;
@@ -221,7 +224,7 @@ function wantDeclare(v:TbView,ctx:AiCtx):TbRole|null {
 /** 1回の手番で聞く回数の上限（1〜3）。観察・戦略が高い人、慎重な人ほど確かめる */
 export function tbAskBudget(ctx:AiCtx):number {
   const st=ctx.stats,p=ctx.personality;
-  return Math.max(1,Math.min(3,1+(st.observation+st.strategy>=13?1:0)+((p.risk??50)<45||(p.suspicion??50)>=60?1:0)));
+  return Math.max(1,Math.min(3,1+(st.observation+st.strategy>=13?1:0)+((p.risk??50)<45||(p.suspicion??50)>=60?1:0)+lvOf(ctx).ask));
 }
 export function tbAi(v:TbView,ctx:AiCtx):TbMove {
   const b=['cut','consult'].includes(v.phase)?tbBeliefs(v,ctx):{};
@@ -293,7 +296,7 @@ export function tbAi(v:TbView,ctx:AiCtx):TbMove {
       const key=v.role==='saboteur'?(partner===o?1:sab*.6-.3):(1-sab)-sab;
       // 相方が分かったら妨害者どうしで鍵を回す（爆弾を持っている時は必ず相方へ）。探索者は、妨害者と分かった人には渡さず残りの人で回す
       const objective=v.role==='saboteur'?pb*5-pg*1.2+key*(partner===o?(myBomb>=0?6:2.4):.8):pg*2-pb*6+key*1.0-(sab>=KNOWN&&!forced?5*sab:0);
-      return {r:objective+ctx.rng.gauss(0,ctx.noise*(.05+(10-ctx.stats.observation)*.005+(10-ctx.stats.strategy)*.003)),pg,pb};
+      return {r:objective+ctx.rng.gauss(0,lvOf(ctx).blur*ctx.noise*(.05+(10-ctx.stats.observation)*.005+(10-ctx.stats.strategy)*.003)),pg,pb};
     };
     const sorted=candidates.map(x=>({x,...rating(x)})).sort((a,c)=>c.r-a.r);const top=sorted[0],best=top.x;
     if(q&&q.answer===undefined)return {t:'open',...best};

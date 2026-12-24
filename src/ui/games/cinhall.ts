@@ -29,6 +29,7 @@ import { askOdds, knockNo, knockNoKey, knockOdds } from '../../core/cin_call';
 import { applyCinHelp, topHelp, type CinHelp } from '../../core/cin_help';
 import { applyRest, heroLieOutcome, REST_KEYS, restPick, restPlan, replyOutcome, theyLieOutcome, type HeroLieReply, type RestPlan, type RestReply, type RestTopic, type TheyLieReply } from '../../core/cin_rest';
 import { matchSkill } from '../../data/abilities';
+import { levelStats } from '../../data/difficulty';
 import { errandLines, HALL_SCREEN, hash, laneBoard, laneName, picEl, popOut, questionCard, reactToQuestion, recapLines, say, hallTopicCard, standingsCard, teamsCard, wait, type Errand } from './cinshow';
 import { tn } from '../../npc/speech';
 import { isTrueAlly, teamAccepts, teamWeight } from '../../core/friendship';
@@ -1934,7 +1935,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   /** 相談中のちょっとした出来事を出した段（お題:段:チーム） */
   const evDone = new Set<string>();
   /** 推理の強さ（インサイトの能力。同じ人でも段ごとに少し揺れる：ふつうの人がたまに的外れ、たまに冴える） */
-  const sharpOf = (m: NpcId, salt: string) => Math.max(0, Math.min(1, matchSkill('cin', NPC_BY_ID[m]?.stats ?? NPC_BY_ID.npc_02_kanzaki.stats) + ((hash(`${m}:${salt}:sh`) % 31) - 15) / 100));
+  const sharpOf = (m: NpcId, salt: string) => Math.max(0, Math.min(1, matchSkill('cin', levelStats(NPC_BY_ID[m]?.stats ?? NPC_BY_ID.npc_02_kanzaki.stats, 'cin', s.difficulty)) + ((hash(`${m}:${salt}:sh`) % 31) - 15) / 100));
   /**
    * 答えに取りかかった時・新しいヒントが出た時：いきなり候補ではなく、ヒントから考えられることを話し始める。
    * 主人公のチームは台詞を相談のチャットに流し、その間は NPC の手（提案・賛成）を止める。ほかのチームも同じだけ間を取る（不公平にしない）

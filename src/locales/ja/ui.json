@@ -16,9 +16,9 @@
   "new.title": "参加者登録", "new.male": "男性", "new.female": "女性", "new.name": "名前", "new.difficulty": "難易度", "new.start": "大会に参加する",
   "new.notice": "この大会に、あなたへの手加減はありません。奈落マッチで最下位になれば、初日でも例外なく脱落（ゲームオーバー）です。探索や物語は任意で、何もしなくても大会は進みます。",
   "diff.easy": "やさしい", "diff.normal": "ふつう", "diff.hard": "むずかしい",
-  "diff.easy.desc": "NPC の読みが浅く、判断の誤差が大きくなります。ルールと脱落条件は他の難易度と同じです。",
+  "diff.easy.desc": "NPC が嘘を見落としやすく、判断も甘くなります。はじめての方におすすめです。ルールと脱落の条件は、どの難易度でも同じです。",
   "diff.normal.desc": "標準の強さです。NPC は自分に見える情報だけで判断します。",
-  "diff.hard.desc": "NPC が数手先まで読み、判断の誤差が小さくなります。隠された情報を覗くことはありません。",
+  "diff.hard.desc": "NPC が嘘を見抜きやすく、状況を正確に読んで手堅く動きます。隠された情報を覗くことはありません。",
  
 
   "phase.prologue": "序章", "phase.morning": "朝の自由行動", "phase.rules": "競技説明", "phase.strategy": "作戦時間", "phase.main": "クラウン・マッチ", "phase.reward": "結果発表",

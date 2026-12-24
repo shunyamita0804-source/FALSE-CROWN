@@ -12,6 +12,7 @@ import { CC, ccAi, ccValid, type CcState } from './cc';
 import { skill, type AiCtx } from './types';
 import type { CharId } from '../data/characters';
 import conf from '../data/ls.json';
+import { LS_LEVEL } from '../data/difficulty';
 import { bagAll, bagSum, emptyBag, fixBag, itemsOf, LS_CARRY, LS_OPEN, LS_SHARE, LS_STAGES, LS_TODAY, LS_USE, lsDanger, lsFill, lsItemGain, lsNeedEat, lsProjected, lsSleepGain, type Bag, type Gauge, type LsDest, type LsMemberView, type LsMove, type LsReason, type LsRoom, type LsShare, type LsTalkKind, type LsView, type LsCall, type LsItem, type LsAskKind } from './ls';
 
 const A = conf.approved;
@@ -389,7 +390,7 @@ function askMove(v: LsView, ctx: AiCtx): LsMove {
     if (!best || sc > best.sc) best = { id: o.id, sc };
   }
   if (!best || best.sc <= 0.25) return { t: 'ask', to: null };
-  const p = c01(best.sc * (0.25 + P2.suspicion / 100 * 0.6) - P2.warmth / 100 * 0.1);
+  const p = c01((best.sc * (0.25 + P2.suspicion / 100 * 0.6) - P2.warmth / 100 * 0.1) * LS_LEVEL[ctx.level ?? 'normal'].doubt);
   return ctx.rng.chance(p) ? { t: 'ask', to: best.id } : { t: 'ask', to: null };
 }
 
