@@ -11,7 +11,7 @@ import { prisonDone } from './aftermath';
 import { lifeFriend } from './life';
 import { voiceOf } from './lifeScenes';
 import { NPC_BY_ID } from '../data/characters';
-import { baseRivalry, DATA, prisonNpcs, rivalryOf, WING_SCENES, wingSlot, type Line, type WingOption, type WingScene } from './wing';
+import { baseRivalry, DATA, nightGrumble, prisonNpcs, rivalryOf, WING_SCENES, wingSlot, type Line, type WingOption, type WingScene } from './wing';
 import type { GameState } from './types';
 
 const clamp = (v: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
@@ -85,6 +85,8 @@ export function wingLines(lines: Line[], st: WingStaged): Line[] {
     const m = /^@(rally|grumble|thanks|agree|laugh)$/.exec(t);
     if (m) {
       const k = m[1];
+      // 15:27 に「今ごろベッドで寝てんだろうな」と言った（12-25 通し）。昼の出来事では、黙っている地の文に替える
+      if (k === 'grumble' && st.scene.when === 'house' && nightGrumble(s as NpcId)) return { ...l, s: 'narrator', t: lineText(DATA.quiet).replace(/\{short:a\}/g, `{short:${s}}`) };
       t = k === 'rally' || k === 'grumble' ? DATA.voice[s as NpcId]?.[k] ?? '……。' : voiceOf(s as NpcId, k as 'thanks' | 'agree' | 'laugh') ?? '……。';
     }
     t = lineText(t).replace(/\{short:a\}/g, `{short:${st.a}}`).replace(/\{short:b\}/g, `{short:${st.b}}`).replace(/\{short:c\}/g, `{short:${st.c}}`);

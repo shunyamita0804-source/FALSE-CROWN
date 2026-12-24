@@ -13,6 +13,9 @@ import { askedInKey, sawNightKey, visitGreet } from '../src/core/nightCircle';
 import { doErrand, specialFor, talkOf } from '../src/core/talkEvents';
 import { placeTitle, roomTitle } from '../src/world/rooms';
 import { finishRipple, rippleDue } from '../src/core/ripple';
+import { missOf } from '../src/core/lifeLate';
+import { WING_SCENES } from '../src/core/wing';
+import { wingLines } from '../src/core/wingEvents';
 import { pickTopic } from '../src/core/approachChat';
 import { sceneAfterRow } from '../src/core/sceneAfter';
 import { noteSceneEnd, SCENE_BREATH, sceneBreath } from '../src/core/sceneHold';
@@ -512,6 +515,29 @@ describe('クラウン・ゲートの公開', () => {
     // ノッチのある iPhone で門の中は横363・縦213（高さ720で組んだ時）。1列4人・8人で2段
     expect((px('.cgx-slot.mid .cgx-chip', 'width') + 6) * 4 + 8 * 3).toBeLessThanOrEqual(363);
     expect((px('.cgx-slot.mid .cgx-chip .face', 'width') + 30) * 2 + 8).toBeLessThanOrEqual(213);
+  });
+});
+
+describe('奈落棟の一言と時刻', () => {
+  it('奈落棟の空いた寝台の前で「お部屋、もう電気がつかない」と言わない', () => {
+    for (const id of IDS.filter((x) => newGame({ gender: 'm', name: '試験 太郎', seed: 3 }).actors[x])) {
+      const s = newGame({ gender: 'm', name: '試験 太郎', seed: 3 });
+      const gone = (Object.keys(s.actors) as NpcId[]).find((x) => x !== ('hero' as never) && x !== id)!;
+      s.day = 5; s.phase = 'morning';
+      for (const a of Object.values(s.actors)) if (a.id !== 'hero' && a.id !== id) { a.alive = false; a.eliminatedDay = a.id === gone ? 4 : 1; }
+      s.actors.hero.house = s.actors[id].house = 'prison';
+      s.actors[id].rel[gone]!.like = 90;
+      expect(missOf(s)?.text ?? '').not.toMatch(/部屋|食卓|みんな/);
+    }
+  });
+  it('昼の出来事で「今ごろベッドで寝てんだろうな」と言わない（15:27 に言った）', () => {
+    const menu = WING_SCENES.find((x) => x.id === 'wing_menu')!;
+    for (const a of IDS) {
+      const l = wingLines(menu.pre, { key: 'k', scene: menu, a, b: a, c: a } as never);
+      expect(l.map((x) => x.t).join('')).not.toMatch(/寝てん|お風呂|食後の酒|@/);
+    }
+    const night = WING_SCENES.find((x) => x.when === 'night' && x.pre.some((l) => l.t === '@grumble'))!;
+    expect(wingLines(night.pre, { key: 'k', scene: night, a: 'npc_17_allen', b: 'npc_17_allen', c: 'npc_17_allen' } as never).some((l) => /寝てん/.test(l.t))).toBe(true);
   });
 });
 

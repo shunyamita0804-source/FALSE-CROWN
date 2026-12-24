@@ -109,6 +109,8 @@ export function missOf(s: GameState): { who: NpcId; gone: NpcId; text: string } 
   if (!p) return null;
   // 主人公と2人だけの朝に「みんな」とは言わない（12-25 通し）
   if (/みんな/.test(p.miss) && aliveIds(s).length <= 2) return null;
+  // 奈落棟の寝台の前で「お部屋、もう電気がつかない」「食卓のお皿」とは言わない（12-25 通し）
+  if (/部屋|食卓/.test(p.miss) && s.actors.hero.house === 'prison') return null;
   s.flags[key] = true;
   return { who: best, gone, text: p.miss };
 }
