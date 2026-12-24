@@ -29,7 +29,7 @@ import { heroWing, pairTime, scenesOf, wingNpcs } from './lifeScenes';
 import { birthdayPlanToday, birthdayReplan } from './birthday';
 import type { GameState } from './types';
 import { ARROW } from './arrowNight';
-import { clockMinutes } from './clock';
+import { CLOCK, clockMinutes } from './clock';
 import { callS } from '../npc/lineCtx';
 
 /** 調整値（仮の値） */
@@ -436,7 +436,9 @@ export function specialFor(s: GameState): TalkPlan | undefined {
     const saved = new Set((h.rescueDay?.uses ?? []).filter((u) => u.holder === 'hero').map((u) => u.target));
     if (h.rescue?.holder === 'hero' && h.rescue.target) saved.add(h.rescue.target);
     const medal = !!h.rescueDay?.order.includes('hero') || h.rescue?.holder === 'hero';
-    const back = here.filter((x) => h.prisonRanking.includes(x) && !saved.has(x) && !done(`spec_prisonBack:${x}:${s.day}`)
+    // 決勝前夜のように、奈落マッチの後の夜にもう話した人は「戻ってきました」と言い直さない（2026-12-25）
+    const metLastNight = (x: NpcId) => { const at = s.flags[`heroTalk:${s.day - 1}:${x}`]; return typeof at === 'number' && at >= CLOCK.prison; };
+    const back = here.filter((x) => h.prisonRanking.includes(x) && !metLastNight(x) && !saved.has(x) && !done(`spec_prisonBack:${x}:${s.day}`)
       && (friendOf(s, x) >= TALK.prisonBackFriend || rel(s, x, 'hero').like >= TALK.prisonBackFriend))
       .sort((a, b) => friendOf(s, b) - friendOf(s, a) || a.localeCompare(b));
     if (back[0]) { T.done.push(`spec_prisonBack:${back[0]}:${s.day}`); return { day: s.day, id: 'spec_prisonBack', npc: back[0], medal }; }

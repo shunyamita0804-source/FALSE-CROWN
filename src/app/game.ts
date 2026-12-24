@@ -92,7 +92,7 @@ import { unlockCastBy } from './castUnlock';
 import { arrowHolding, arrowTick } from './arrowNight';
 import { birthdayHolding, birthdayTick } from './birthday';
 import { nightEventHolding, nightEventTick } from './nightEvents';
-import { circleDone, visitDue, wearingNight } from '../core/nightCircle';
+import { askedInKey, circleDone, visitDue, wearingNight } from '../core/nightCircle';
 import { nightCircleHolding, nightCircleTick } from './nightCircle';
 import { isLover, loverCallDue, loverCallKey, loverPerson } from '../core/lover';
 import { washHolding, washTick } from './washEvents';
@@ -862,6 +862,7 @@ function askHeroIn(npc: NpcId, own?: string): void {
     const a = s.actors[npc];
     if (!ok || !a.alive || !addInvite(s, npc, 'hero')) return;
     observeAttitude(s, npc, 4);
+    s.flags[askedInKey(s, npc)] = true;
     // 同じ部屋で見ていた人の頭の上に一言（「〇〇と〇〇か」。npc/pairRemarks.ts）
     remarkPair(s, npc, 'hero', actorsIn(s, a.pos.room).map((x) => x.id), rngOf(s));
     a.goal = { kind: 'goto', room: homeOf(s, npc), note: 'host:hero', until: s.simTime + INVITE_TIME };

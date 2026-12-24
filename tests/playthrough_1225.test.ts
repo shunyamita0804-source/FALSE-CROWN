@@ -9,6 +9,8 @@ import { useNewDay1 } from '../src/core/day1proto';
 import { afterOf, hapBefore, noteCoop, pastWing, reactionAskKey, reactionFor, reactionOpen, recordMainAftermath } from '../src/core/aftermath';
 import { factMem } from '../src/core/matchFacts';
 import { IMPRESSIONS, takeImpression } from '../src/core/matchTalk';
+import { askedInKey, sawNightKey, visitGreet } from '../src/core/nightCircle';
+import { specialFor } from '../src/core/talkEvents';
 import { castScene, DRAMA_SCENES } from '../src/core/drama';
 import { pendingPairs } from '../src/core/lifeScenes';
 import { sleptLiving } from '../src/core/lastNight';
@@ -202,5 +204,33 @@ describe('サバイバルのステージの会話', () => {
     const show = src.slice(src.indexOf('async function showUp('), src.indexOf('async function upEvent('));
     expect(show.indexOf('said();')).toBeGreaterThan(0);
     expect(show.indexOf('said();')).toBeLessThan(show.indexOf('lsTrust('));
+  });
+});
+
+describe('夜に自分から誘った人', () => {
+  it('部屋に来た主人公を「部屋まで、何ですか」と迎えない', () => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed: 4, cast: ['npc_24_watt', ...IDS.filter((x) => x !== 'npc_24_watt' && NPC_BY_ID[x] && !['npc_02_julius', 'npc_21_noir', 'npc_22_niveal', 'npc_23_sebastian'].includes(x)).slice(0, 10)] });
+    s.day = 10; s.phase = 'night';
+    s.flags[sawNightKey(s, 'npc_24_watt')] = 1;
+    expect(visitGreet(s, 'npc_24_watt')[0]).toContain('部屋まで、何ですか');
+    s.flags[askedInKey(s, 'npc_24_watt')] = true;
+    expect(visitGreet(s, 'npc_24_watt')[0]).not.toContain('部屋まで');
+  });
+});
+
+describe('奈落棟から戻った人の話', () => {
+  it('奈落マッチの後の夜にもう話した人は、翌朝に「戻ってきました」と言わない', () => {
+    const run = (met: boolean) => {
+      const s = newGame({ gender: 'm', name: '試験 太郎', seed: 4 });
+      const x = Object.keys(s.actors).find((k) => k !== 'hero') as NpcId;
+      s.day = 11; s.phase = 'morning';
+      s.actors.hero.house = 'living'; s.actors[x].house = 'living';
+      s.friend = { ...s.friend, [x]: 60 };
+      s.history.push({ day: 10, mainRanking: [], prisonRanking: [x, 'npc_25_rex'] } as unknown as GameState['history'][number]);
+      if (met) s.flags[`heroTalk:10:${x}`] = CLOCK.prison + 60;
+      return specialFor(s)?.id;
+    };
+    expect(run(false)).toBe('spec_prisonBack');
+    expect(run(true)).not.toBe('spec_prisonBack');
   });
 });
