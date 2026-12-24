@@ -16,7 +16,7 @@ import { Sound } from "../../audio/audio";
 import { button, closeLayer, h, openLayer, type Layer } from "../dom";
 import { face, portraitUrl } from "../art";
 import { ark2Asset } from "./arkdeduction";
-import { arkcRoleCard } from "./arkchase";
+import { arkcRoleCard, arkcRoleTips } from "./arkchase";
 import { ARKC_MARK_NAME, arkcMarkIcon } from "./arkchasetell";
 import "./arkchasereveal.css";
 
@@ -62,9 +62,14 @@ export function arkcFacts(r: ArkcGameResult, id: CharId, name: (id: CharId) => s
     if (helped) out.push({ text: `${name(helped.by === id ? helped.target! : helped.by)}とロックの解除を手伝っていた`, tag: "味方のふり", tone: "lie" });
     if (by.some((e) => e.gadget === "cast" && e.trick)) out.push({ text: "あの悲鳴は、放送で流したにせ物だった", tag: "にせ物", tone: "lie" });
     if (by.some((e) => e.gadget === "blackout")) out.push({ text: "館を停電させた" });
-    const hit = uniq(by.filter((e) => e.kind === "infect").map((e) => e.target));
+    const infected = uniq(by.filter((e) => e.kind === "infect").map((e) => e.target)), hit = infected.filter((x) => !arkcBlack(r.roles[x]!.role)), miss = infected.filter((x) => arkcBlack(r.roles[x]!.role));
+    if (miss.length) out.unshift({ text: `味方の協力者${name(miss[0])}を感染させてしまった`, tag: "誤爆", tone: "lie" });
     if (role === "killer") out.unshift({ text: hit.length ? `${names(hit)}を感染させた` : "誰も感染させられなかった" });
     const locks = by.filter((e) => e.kind === "lock");
+    const helpedBy = r.log.find((e) => e.kind === "infect" && e.target === id), sup = by.filter((e) => e.kind === "support"), good = sup.filter((e) => r.roles[e.target!]!.role === "killer"), bad = sup.find((e) => r.roles[e.target!]!.role !== "killer");
+    if (bad) out.unshift({ text: `白の${name(bad.target!)}を支援して、正体を知られた`, tag: "人違い" });
+    if (good.length) out.unshift({ text: `${names(uniq(good.map((e) => e.target)))}を支援した（${good.length}回）`, tag: "黒の連携", tone: "good" });
+    if (role === "accomplice" && helpedBy) out.unshift({ text: `味方の${name(helpedBy.by)}に感染させられた`, tag: "誤爆", tone: "lie" });
     if (role === "accomplice") out.unshift({ text: locks.length ? `${[...new Set(locks.map((e) => arkcRoomName(e.area!)))].slice(0, 3).join("・")}をロックした（${locks.length}回）` : "一度もロックできなかった" });
   } else {
     const saved = uniq(by.filter((e) => e.kind === "save" && e.target !== id).map((e) => e.target));
@@ -211,7 +216,7 @@ export async function arkcBetweenGames(s: ArkcState, name: (id: CharId) => strin
             h("small", null, "第2ゲーム · あなただけの役職"),
             h("h1", null, ARKC_ROLE[role].name),
             h("p", null, ARKC_ROLE[role].goal),
-            h("p", null, ARKC_ROLE[role].ability),
+            arkcRoleTips(role, arkcP(s, "hero").knows.map(name)) ?? h("p", null, ARKC_ROLE[role].ability),
             button("第2ゲームを始める", () => done(), { kind: "primary" }),
           ),
         ),

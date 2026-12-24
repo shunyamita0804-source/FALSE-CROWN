@@ -1,6 +1,6 @@
 // パンデミック・アーク（2 ゲーム制・7 部屋の仕掛け・知らせる・推理の印・隠れる、2026-12-23）の実画面の確認。
 // 開発メニューから入って探索まで進め、主人公の役職と位置を動かして 1 つずつ見る（手で通しで遊んだ確認ではない）。
-// 使い方：npm run build && IPHONE=1 sh scripts/with-preview.sh node scripts/check-ark-gadgets.cjs <写真の保存先> [見る組：props,ui,use,hide,body,black,end,resume]
+// 使い方：npm run build && IPHONE=1 sh scripts/with-preview.sh node scripts/check-ark-gadgets.cjs <写真の保存先> [見る組：props,ui,use,hide,body,black,team,end,resume]
 const { chromium } = require("playwright");
 const { newPhoneContext, offscreen } = require("./iphone.cjs");
 const fs = require("node:fs");
@@ -192,6 +192,63 @@ const fs = require("node:fs");
           await page.waitForFunction(() => !window.__fc.G.state.match.state.p.hero.transit, null, { timeout: 20000 }); await ms(500);
           const q = await S(() => window.__fc.G.state.match.state.p.hero.pos); check(`${role} came out somewhere else`, q.x !== exit.x || q.y !== exit.y, JSON.stringify(q)); }
       }
+    }
+    if (want("team")) {
+      // 黒の仲間の見分け・支援・誤爆・「狙う」ボタン・封鎖の扉（2026-12-24 本人の実機の報告）
+      const { untappable } = require("./iphone.cjs");
+      const st = (f, a) => S(new Function("a", `const s = window.__fc.G.state.match.state; return (${f})(s, a);`), a);
+      const knowText = async () => (await page.locator('[data-testid="arkc-know"]').textContent({ timeout: 3000 }).catch(() => "")) || "";
+      const restart = async (role) => { await scene({ role, at: { x: 60, y: 96 } }); await S(() => { const s = window.__fc.G.state.match.state; s.round = 1; s.phase = "entry"; }); await page.waitForFunction(() => window.__fc.G.state.match.state.phase === "explore", null, { timeout: 15000 }); await ms(900); };
+      for (const role of ["killer", "accomplice"]) {
+        await restart(role); await shot(`t1-start-${role}`);
+        check(`${role}: the start card names the team`, /不明/.test(await knowText()), await knowText());
+        check(`${role}: unknown mates have a row`, (await page.locator(".arkc-role .m .q").count()) === 1);
+      }
+      const near = [{ i: 0, x: 62, y: 96 }, { i: 1, x: 61, y: 96 }, { i: 5, x: 58, y: 98 }];
+      let ids = await scene({ role: "accomplice", at: { x: 60, y: 96 }, near }); await ms(500);
+      // 0・1 は感染者。支援すると 3 人が互いに分かる
+      await S((ids) => { const s = window.__fc.G.state.match.state; s.p[ids[1]].readyAt = s.t + 35000; }, ids); await ms(200); await shot("t2-support-button");
+      check("the support button is there", await btn("support").isVisible());
+      let bad = await untappable(page, '.arkc-act[data-act="support"]'); check("support can be pressed", !bad.length, JSON.stringify(bad));
+      await press(btn("support")); await ms(500); await shot("t3-known");
+      check("both infected are named at once", /感染者/.test(await knowText()), await knowText());
+      const left = await st("(s, id) => s.p[id].readyAt - s.t", ids[1]); check("the wait is cut by 20 s", left < 15500 && left > 3000, String(left));
+      check("the mates box lists face, name and role", (await page.locator(".arkc-role .m .face").count()) === 2 && (await page.locator(".arkc-role .m .q").count()) === 0);
+      await ms(5200); await shot("t4-tags");
+      check("known mates carry a tag in the hall", (await page.locator(".arkc-matetag:not([hidden])").count()) === 2);
+      bad = await untappable(page, '[data-testid="arkc-aim"]'); check("aim can be pressed", !bad.length, JSON.stringify(bad));
+      await press(page.locator('[data-testid="arkc-aim"]')); await ms(300); await shot("t5-aim-pick");
+      await press(page.locator(`.arkc-faces [data-face="${ids[5]}"]`)); await ms(1000); await shot("t6-aim-reply");
+      check("aim is set from the button", (await st("(s) => s.aims.length")) === 1);
+      check("the mates answer", await page.locator('[data-testid="arkc-pop"]').isVisible());
+      // 白をまちがえて支援
+      ids = await scene({ role: "accomplice", at: { x: 60, y: 96 }, near: [{ i: 5, x: 61, y: 96 }] }); await S(() => { window.__fc.G.state.match.state.p.hero.supportReadyAt = 0; }); await ms(400);
+      await press(btn("support")); await ms(500); await shot("t7-wrong"); check("supporting a white tells you so", /感染者ではなかった/.test(await knowText()), await knowText());
+      // 感染者：支援される → 仲間の協力者には感染できない理由 → 誤爆
+      ids = await scene({ role: "killer", at: { x: 60, y: 96 }, near: [{ i: 1, x: 61, y: 96 }] }); await S(() => { const s = window.__fc.G.state.match.state; s.p.hero.readyAt = s.t + 30000; for (const id of s.players) s.p[id].supportReadyAt = 0; }); await ms(300);
+      await S((id) => { const s = window.__fc.G.state.match.state; window.__arkc.arkcAct(s, id, { t: "support", target: "hero" }); }, ids[1]); await ms(500); await shot("t8-helped");
+      check("the infected learns who the accomplice is", /協力者/.test(await knowText()), await knowText());
+      await ms(5200); await S(() => { const s = window.__fc.G.state.match.state; s.p.hero.readyAt = 0; }); await ms(300);
+      await press(page.locator(".arkc-main-slot .arkc-act")); await ms(300); await shot("t9-mate-reason"); check("pressing infect on a mate gives the reason", await page.getByText(/は仲間（協力者）。感染しない/).isVisible());
+      check("the mate is not infected", await st("(s, id) => s.p[id].alive", ids[1]));
+      ids = await scene({ role: "killer", at: { x: 60, y: 96 }, near: [{ i: 1, x: 61, y: 96 }] }); await ms(400);
+      await press(page.locator(".arkc-main-slot .arkc-act")); await ms(700); await shot("t10-misfire"); check("an unknown accomplice can be infected by mistake", /誤爆/.test(await knowText()), await knowText());
+      // 主人公が白で、協力者に支援される
+      ids = await scene({ role: "citizen", at: { x: 60, y: 96 }, near: [{ i: 2, x: 61, y: 96 }] }); await S((id) => { const s = window.__fc.G.state.match.state; s.p[id].supportReadyAt = 0; window.__arkc.arkcAct(s, id, { t: "support", target: "hero" }); }, ids[2]); await ms(500); await shot("t11-exposed");
+      check("a white who is supported learns the accomplice", /協力者/.test(await knowText()), await knowText());
+      // 封鎖の扉の向こうは見えない（前後を写真で見る）
+      const door = await S(() => { const d = window.__arkc.ARKC_DOORS?.find((d) => d.room === "lab"); return d && { x: d.outside.x, y: d.outside.y }; });
+      if (door) { await scene({ role: "citizen", at: door }); await ms(5000); await shot("t15-door-open"); await S(() => { window.__fc.G.state.match.state.sealed = ["lab"]; }); await ms(900); await shot("t16-door-sealed"); }
+      check("the lab door was found", !!door);
+      // 主人公が協力者で誤爆された
+      ids = await scene({ role: "accomplice", at: { x: 60, y: 96 }, near: [{ i: 0, x: 61, y: 96 }] }); await S((id) => { const s = window.__fc.G.state.match.state; s.p[id].readyAt = 0; window.__arkc.arkcAct(s, id, { t: "infect", target: "hero" }); }, ids[0]); await ms(1500); await shot("t12-hit-by-mate");
+      check("the accomplice is told it was a mistake", await page.getByText(/^誤爆：味方の感染者は/).isVisible());
+      await S(() => document.querySelector(".ark2-down button, .ark2-dlg button")?.click()); await ms(900); await shot("t13-ghost");
+      // 警報の帯と仲間の印が重ならない：仲間を真上に置いて封鎖
+      ids = await scene({ role: "killer", at: { x: 60, y: 96 }, near: [{ i: 0, x: 60, y: 74 }] }); await ms(300);
+      await S(() => { const s = window.__fc.G.state.match.state; s.sealed = ["lab"]; s.events.push({ id: 99999, at: s.t, kind: "seal", room: "lab" }); }); await ms(700); await shot("t14-alarm-mate");
+      const box = async (q) => page.locator(q).first().boundingBox({ timeout: 2000 }).catch(() => null), a = await box(".arkc-alarm"), m = await box(".arkc-mate:not([hidden])");
+      check("the mate mark stays below the alarm", !!a && !!m && m.y >= a.y + a.height - 1, JSON.stringify([a, m]));
     }
     if (want("end")) {
       await scene({ role: "citizen", at: { x: 60, y: 96 } });
