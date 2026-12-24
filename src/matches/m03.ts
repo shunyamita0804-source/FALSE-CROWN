@@ -263,10 +263,12 @@ function prepAi(v: M03View, ctx: AiCtx): M03Move {
   }
   // 2 人の約束がもう決まっていれば、札は出さない
   const settled = v.words.some((x) => x.round === v.round && x.kind === 'pact' && x.reply === 'yes');
+  // 約束の札は組で 1 つだけ（断られた後は、頼む方だけ）
+  const pacted = v.words.some((x) => x.round === v.round && x.kind === 'pact');
   if (!v.acted && !settled) {
     const r = ctx.relation(partner);
     if (ctx.rng.chance(0.15 + (P.initiative ?? 50) / 300 + (r.trust - 50) / 200)) {
-      return ctx.rng.chance(0.55) ? { t: 'pact', to: partner, will: willKeep(ctx, partner) } : { t: 'ask', to: partner };
+      return ctx.rng.chance(0.55) && !pacted ? { t: 'pact', to: partner, will: willKeep(ctx, partner) } : { t: 'ask', to: partner };
     }
   }
   // 約束があれば本心どおり。相手が教えると約束してくれていれば、こちらも教えたくなる

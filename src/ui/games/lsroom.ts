@@ -18,7 +18,7 @@ import { bagSum, emptyBag, lsFill, lsValid, LS_CAP, LS_CONF, LS_ITEMS, LS_USE, t
 import { setFieldRules } from '../../world/fieldrules';
 import { ROOMS } from '../../world/maps';
 import { forgetCollision, placeIn } from '../../world/sim';
-import { button, closeLayer, fade, h, openLayer, type Layer } from '../dom';
+import { button, cancelLayers, closeLayer, fade, h, openLayer, type Layer } from '../dom';
 import { redButton } from '../redbtn';
 import { setWorldCanvas } from '../worldcanvas';
 import { frontDoor, lsArt, put } from './lsart';
@@ -294,6 +294,8 @@ export function lsRooms(host: LsRoomHost) {
     leaving = true;
     // 大きい画面を開いたまま時間切れ：そこまでに取った物は持って出る
     if (close) close.finish();
+    // 「口にする」の窓を開いたまま時間切れ：共用部屋に戻っても窓だけ残っていた
+    cancelLayers('lsEat');
     const room = inside.room;
     const eat = { ...inside.eat };
     const m: LsMove = { t: 'leave', eat };
@@ -415,7 +417,8 @@ export function lsRooms(host: LsRoomHost) {
     };
     const start = () => {
       const r = hero().inRoom;
-      if (!r || !ins.holding || filling) return;
+      // 満タンになった1本をリュックへ入れている間（約0.4秒）は出さない（押し直すと、もう1本その場で増えた）
+      if (!r || !ins.holding || filling || ins.fill >= 1) return;
       // 蛇口が止まっているか（ひねった時に分かる）：ゴボッと途切れて止まる
       if (tankLeft() <= 0) {
         if (!tankDry()) { host.submit(fillMove()); host.after(); }

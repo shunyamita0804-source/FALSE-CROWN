@@ -5,7 +5,7 @@
 // - 異性用のトイレ：「それでも入る」→ 中の人の反応 → 前室へ出される。次に話すと「謝る」
 // npm run build の後、sh scripts/with-preview.sh node scripts/check-life.cjs [写真の保存先]
 const { chromium } = require('playwright');
-const { newPhoneContext } = require('./iphone.cjs');
+const { newPhoneContext, seeStories } = require('./iphone.cjs');
 (async () => {
   const out = process.argv[2] || null;
   const browser = await chromium.launch();
@@ -22,7 +22,7 @@ const { newPhoneContext } = require('./iphone.cjs');
 
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await W(1500);
   await page.getByText('開発者メニュー').tap(); await W(400);
-  await page.getByRole('button', { name: '生活棟 廊下', exact: true }).tap(); await W(900);
+  await page.getByRole('button', { name: '生活棟 廊下', exact: true }).tap(); await W(900); await seeStories(page);
   for (const n of ['断る', '会話を終える', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await W(300); } }
   await page.evaluate((V) => {
     const { G, sim } = window.__fc; const s = G.state; s.phaseLeft = 1e9;

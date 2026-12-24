@@ -349,7 +349,10 @@ export function renderTb(v:TbView,ui:MatchUi):{main:Child;side?:Child} {
   const fx=revealFx(frame,seating);if(fx)stage.append(fx);
   if(speech){const i=seating.indexOf(speech.who);if(i>=0)stage.append(h('div',{class:'tb-bubble','data-speaker':i,'data-line':speech.id,role:'status'},h('b',null,ui.name(speech.who)),h('p',null,tbLineText(ui,speech)),h('i',{class:'tb-bubble-tail'})));}
   // 時間切れの時、選んでいた札があればそれを開ける（選んでいなければ今までどおり抽選）
-  ui.timeoutMove=selected&&v.phase==='cut'&&v.holder===me?()=>({t:'open',...selected} satisfies TbMove):undefined;
+  // 並べ替えと申告も、画面で選んである通りに出す（既定の手は本当の中身なので、直しかけの申告が消えて爆弾を明かしてしまう）
+  ui.timeoutMove=selected&&v.phase==='cut'&&v.holder===me?()=>({t:'open',...selected} satisfies TbMove)
+    :v.phase==='layout'&&L.order?()=>({t:'arrange',ids:[...L.order!]} satisfies TbMove)
+    :v.phase==='claim'?()=>({t:'claim',gems:L.claimGems??v.hand.filter(c=>c.kind==='gem').length,bomb:L.claimBomb??v.hand.some(c=>c.kind==='bomb')} satisfies TbMove):undefined;
 
   if(!frame.active&&!L.modalClosed&&['preference','role','layout','claim','result'].includes(v.phase)&&me&&TB.pending(ui.slot.state as TbState).includes(me))stage.append(modal(t(`tb.stage.${v.phase}`,{g:v.game+1,r:v.round+1}),phaseBody(v,ui,L),()=>{L.modalClosed=true;ui.rerender();}));
   // 全員の申告：相談の初めに大画面でドンと出す。押すか×で閉じる。内容は人物札の顔の右に残る

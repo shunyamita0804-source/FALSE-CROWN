@@ -11,7 +11,7 @@ import { atBottom, rankNo } from './memcommon';
 import { PathBoard } from '../pathboard';
 import { abyssStand } from './abyssscene';
 
-interface Local { board?: PathBoard; sent?: boolean }
+interface Local { board?: PathBoard }
 
 function table(v: P06View, ui: MatchUi): HTMLElement {
   const order = [...v.players].sort((a, b) => v.totals[b] - v.totals[a]);
@@ -45,20 +45,16 @@ export function renderP06(v: P06View, ui: MatchUi): { main: Child; side: Child }
   }
 
   if (!L.board) {
-    const send = (path: number[], ms: number) => {
-      if (L.sent) return;
-      L.sent = true;
-      ui.timeoutMove = undefined;
-      ui.submit({ t: 'solve', path, ms } satisfies P06Move);
-    };
     const board = new PathBoard(v.maze, {
       cell: Math.floor(Math.min(92, 486 / v.maze.size)),
       onChange: () => ui.rerender(),
       onComplete: (path) => {
         const ms = Math.min(STAGE_MS, Math.max(1, ui.elapsed()));
         Sound.se('result');
-        // 完成の表示を一瞬見せてから提出する
-        setTimeout(() => send(path, ms), 550);
+        // 完成の表示を一瞬見せてから提出する。見せている間に時間が切れても、完成した時間で採点する
+        const move = { t: 'solve', path, ms } satisfies P06Move;
+        ui.timeoutMove = () => move;
+        setTimeout(() => { if (ui.local === L) ui.submit(move); }, 550);
       },
     });
     L.board = board;
@@ -70,7 +66,7 @@ export function renderP06(v: P06View, ui: MatchUi): { main: Child; side: Child }
   const total = v.maze.checks.length;
   const aid = button(t('p06.aid', { n: AID_COST }), async () => {
     if (!(await confirmDialog(t('p06.aidTitle'), t('p06.aidText', { n: AID_COST, have: hero.pieces }), { ok: t('m01.hintOk', { n: AID_COST }), cancel: t('common.cancel'), pauses: false }))) return;
-    if (v.aidUsed || board.complete || hero.pieces < AID_COST || !ui.engine.validate(ui.slot.state, 'hero', { t: 'aid' }) || !transfer(ui.state, 'hero', 'host', AID_COST, 'P06 補助')) return;
+    if (ui.local !== L || v.aidUsed || board.complete || hero.pieces < AID_COST || !ui.engine.validate(ui.slot.state, 'hero', { t: 'aid' }) || !transfer(ui.state, 'hero', 'host', AID_COST, 'P06 補助')) return;
     Sound.se('coins');
     board.setHint(hintFor(v.maze, board.path));
     ui.submit({ t: 'aid' } satisfies P06Move);

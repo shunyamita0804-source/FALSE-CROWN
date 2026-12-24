@@ -16,6 +16,8 @@ interface Spot { x: number; y: number; r: number; label: () => string; /** 物�
 type Rect = [number, number, number, number];
 const SPEED = 320, MAX = CBANK_CONF.provisional.timeMax, WARN = 15;
 const OVER = CBANK_CONF.provisional.overSec, FEE = CBANK_CONF.approved.over, SOON = 10;
+/** 中にいた秒数を控える間隔（秒） */
+const KEEP = 3;
 
 /** 部屋ごとの歩ける所：奥と手前の y、その高さでの左右の端、通れない物 */
 const FLOOR: Record<RoomId, { y0: number; y1: number; l: [number, number]; r: [number, number]; block: Rect[] }> = {
@@ -41,6 +43,8 @@ export interface WalkEnv {
   closePanel: () => void;
   line: (key: string, vars?: Record<string, string | number>) => string;
   ledger: () => HTMLElement;
+  /** 開き直す前に、もう中にいた秒数と、今の秒数の控え */
+  spent: number; keep: (sec: number) => void;
   dead: () => boolean;
 }
 
@@ -85,7 +89,7 @@ export async function heroWalk(env: WalkEnv): Promise<HeroVisit> {
     busy = true; near = null; setSpots([]);
     st.safe = room === 'b' ? st.safe : [0, 0, 0];
     await S.room(room, at, { x: at.x, y: at.y - 90, z: ZOOM[room] });
-    if (room === 'doors') from ??= clock.now();
+    if (room === 'doors') from ??= clock.now() - env.spent * 1000;
     setSpots(SPOTS[room]()); busy = over;
   }
   function setSpots(list: Spot[]): void { spots = list; marks.replaceChildren(...list.map((s) => h('div', { class: 'cbk-mark' }, h('span', null, s.label())))); }
@@ -178,7 +182,7 @@ export async function heroWalk(env: WalkEnv): Promise<HeroVisit> {
   }
 
   // ---- 毎コマ：歩く・近い物・時計 ----
-  let foot = 0, lastTick = -1, lastOver = -1;
+  let foot = 0, lastTick = -1, lastOver = -1, kept = 0;
   const off = clock.onFrame((ms) => {
     const a = st.act;
     if (!a || env.dead()) return;
@@ -186,6 +190,7 @@ export async function heroWalk(env: WalkEnv): Promise<HeroVisit> {
     // 延長料：まだの間は線まであと何秒か、超えたらかかった額を出す（線ちょうどまでは払わない）
     const now = Math.floor(sec), until = OVER - now;
     timer.hidden = from === null;
+    if (from !== null && till === null && now >= kept + KEEP) env.keep(kept = now);
     timer.textContent = `${t('cbank.walk.time', { n: now })}　${until < 0 ? t('cbank.walk.overOn', { g: FEE }) : until <= SOON ? t('cbank.walk.overIn', { n: until }) : ''}`.trimEnd();
     timer.classList.toggle('soon', until >= 0 && until <= SOON); timer.classList.toggle('low', until < 0 || left <= WARN);
     if (now !== lastOver && until <= SOON) {

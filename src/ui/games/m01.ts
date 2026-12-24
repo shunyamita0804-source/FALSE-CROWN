@@ -72,10 +72,11 @@ export function renderM01(v: M01View, ui: MatchUi): { main: Child; side: Child }
       onChange: () => { if (L.fill) L.fill.textContent = ''; },
       onComplete: (placed) => {
         board.lock();
-        ui.timeoutMove = undefined;
         // 完成の演出を一瞬見せてから提出する（時間は完成した瞬間のもの）
         const ms = Math.min(STAGE_MS, ui.elapsed());
-        setTimeout(() => ui.submit({ t: 'solve', placed, ms } satisfies M01Move), 450);
+        const move = { t: 'solve', placed, ms } satisfies M01Move;
+        ui.timeoutMove = () => move;
+        setTimeout(() => { if (ui.local === L) ui.submit(move); }, 450);
       },
     });
     L.board = board;

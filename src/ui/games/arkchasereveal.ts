@@ -24,14 +24,16 @@ const GAME_NAME = (n: number) => `第${n}ゲーム`;
 /** 全画面の舞台。中身を差し替えながら使い、押すと今の場面を早送りする */
 function openStage(cls: string) {
   const box = h("div", { class: "arkc-rv-box" });
-  let skip: (() => void) | null = null, dead = false;
+  let skip: (() => void) | null = null, dead = false, shownAt = 0;
   const layer: Layer = openLayer(
     h("div", { class: `arkc-rv ${cls}`, "data-testid": "arkc-reveal", onpointerdown: (e: PointerEvent) => { if ((e.target as HTMLElement).closest("button")) return; skip?.(); } }, box),
     { name: "arkcReveal", pausesClock: true, sticky: true },
   );
+  // 続けて 2 回押した時、2 回目が次の画面のボタン（役職の希望＝メダル 1 枚など）に当たらないようにする
+  (layer.el as HTMLElement).addEventListener("click", (e) => { if (performance.now() - shownAt < 300) { e.stopPropagation(); e.preventDefault(); } }, true);
   return {
     el: layer.el as HTMLElement,
-    show(...els: (HTMLElement | null)[]) { box.replaceChildren(...els.filter((x): x is HTMLElement => !!x)); },
+    show(...els: (HTMLElement | null)[]) { shownAt = performance.now(); box.replaceChildren(...els.filter((x): x is HTMLElement => !!x)); },
     wait: (ms: number) => new Promise<void>((r) => {
       if (dead) return r();
       const t = window.setTimeout(end, ms);

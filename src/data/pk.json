@@ -7,20 +7,30 @@
     "npcActMs": 850, "npcTalkMs": 2400, "npcFirstOfferMs": 6000, "npcShowMs": 1800
   },
   "npc": {
-    "samples": 70,
-    "tight": 0.02, "tightRisk": -0.0011, "tightGreed": -0.0004,
+    "samples": 70, "trials": 150,
+    "loose": 0.0, "looseRisk": 0.0011, "looseGreed": 0.0004,
+    "safe": 0.8, "safeMax": 0.88, "safeRisk": 0.006,
     "aggr": 0.5, "aggrDominance": 0.005, "aggrRisk": 0.004,
     "bluff": 0.13, "bluffScheming": 0.0014, "bluffRisk": 0.0014, "bluffMax": 0.34,
-    "tiltBelow": 50, "tiltTight": -0.07, "tiltBluff": 0.09, "tiltLoss": 0.2,
+    "tiltBelow": 50, "tiltLoose": 0.06, "tiltSafe": 0.25, "tiltBluff": 0.09, "tiltLoss": 0.2,
     "slowScheming": 60, "slowChance": 0.35,
     "timidRisk": 40, "timid": 0.06,
-    "sigma": 0.03, "sigmaSkill": 0.09, "later": 0.3,
+    "sigma": 0.09, "sigmaSkill": 0.09, "waver": 0.12, "ahead": 0.02, "aheadSize": 4, "commit": 0.6, "sizes": [0.5, 0.9],
+    "push": 0.3, "sly": 1.2, "shy": 0.3, "preShy": 0.25, "allinShy": 0.12, "allinPot": 2.5, "allinWild": 0.1, "readBluff": 0.8,
     "level": {
-      "easy": { "blur": 0.12, "loose": 0.14, "aggr": 0.5, "leak": 1.5, "read": 0.4 },
-      "normal": { "blur": 0, "loose": 0, "aggr": 1, "leak": 1, "read": 1 },
-      "hard": { "blur": -0.03, "loose": -0.01, "aggr": 1.35, "leak": 0.6, "read": 1.4 }
+      "easy": { "blur": 0.2, "waver": 2.2, "loose": 0.2, "safe": 0, "shy": 0, "aggr": 0.5, "leak": 1.5, "read": 0.1 },
+      "normal": { "blur": 0.055, "waver": 1.5, "loose": 0.08, "safe": 0, "shy": 0, "aggr": 1, "leak": 1, "read": 1 },
+      "hard": { "blur": -0.2, "waver": 0.1, "loose": -0.01, "safe": 0.15, "shy": 0.1, "aggr": 1.2, "leak": 0.6, "read": 1.4 }
     },
-    "leak": 0.4, "leakActing": 0.4, "leakStreet": 0.06, "leakEarly": 0.4, "barrel": 2, "tellWeak0": -0.06, "tellStrong": 0.2, "tellWeak": 0.04, "fakeScheming": 65, "fakeActing": 7, "fake": 0.3, "readTell": 0.14,
+    "read": {
+      "cands": 110, "seen": 6, "seenShove": 5,
+      "raise": 0.22, "open": 1.2, "shoveDeep": 0.2, "shoveShort": 0.45, "deepAt": 40, "shortAt": 8, "bet": 0.38, "fold": 0.5, "weak": 0.3,
+      "bluff": 0.25, "bluffBet": 0.35, "bluffPost": 0.5, "over": 0.6, "overBluff": 0.4, "shovePost": 1.8, "bluffSeen": 0.6,
+      "callSmall": 0.5, "callBig": 0.25, "callRest": 0.15, "drawFlush": 1.6, "drawRun": 1.4,
+      "stayPre0": 0.14, "stayPre": 0.45, "stayPost": 0.75, "stayPostSize": 0.9,
+      "late": 2.5, "lateFrom": 6
+    },
+    "leak": 0.4, "leakActing": 0.4, "leakStreet": 0.06, "leakEarly": 0.4, "tellWeak0": -0.06, "tellStrong": 0.2, "tellWeak": 0.04, "fakeScheming": 65, "fakeActing": 7, "fake": 0.3, "readTell": 0.6,
     "misfire": 0.03, "ask": 0.1, "credit": 0.6,
     "keep": 0.62, "keepHonesty": 0.004, "keepLoyalty": 0.003, "keepScheming": -0.005, "keepTrust": 0.004, "keepTempt": 1.4, "keepLast": -0.15,
     "wantFold": 0.5, "wantBluff": 0.26, "giveFold": 0.18, "giveBluff": 0.08, "accept": 0.06

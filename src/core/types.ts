@@ -263,7 +263,7 @@ export interface GameState {
   /** 救いの鍵（全員分の記録。古いセーブには無く、core/rescue.ts medals() が作り直す） */
   medals?: import('./rescue').Medal[];
   /** 当日のメイン結果（棟分けまで） */
-  today: { mainRanking?: CharId[]; mainScores?: Partial<Record<CharId, number>>; prisonRanking?: CharId[]; prisonScores?: Partial<Record<CharId, number>>; teams?: Record<string, CharId[]>; rescue?: import('./rescue').RescueState; rescueDay?: import('./rescue').RescueDay; rescuePromises?: import('./rescue').RescuePromise[] };
+  today: { mainRanking?: CharId[]; mainScores?: Partial<Record<CharId, number>>; prisonRanking?: CharId[]; prisonScores?: Partial<Record<CharId, number>>; teams?: Record<string, CharId[]>; rescue?: import('./rescue').RescueState; rescueDay?: import('./rescue').RescueDay; rescuePromises?: import('./rescue').RescuePromise[]; /** 途中の決定戦（core/runner.ts の resolveTies。順位が決まったら消す） */ ties?: Record<string, MatchSlot> };
   counter: number;
   /** 台詞の使用履歴（直近を避ける） */
   lineHist: Record<string, string[]>;

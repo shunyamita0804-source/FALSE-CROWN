@@ -52,6 +52,7 @@ const GO = /説明を飛ばす|本番|次へ|始める|はじめる|開始|OK|�
     for (let i = 0; i < 40 && !(await visible('.pd-reveal')); i++) await page.waitForTimeout(250);
     check(`${id} 発表が出る`, await visible('.pd-reveal'));
     await shot(`${id}_3_reveal`);
+    await page.waitForTimeout(350); // 段が替わって 0.3 秒は指を受けない（matchui.ts の TAP_GUARD_MS）
     await page.getByRole('button', { name: '試合へ' }).tap(); await page.waitForTimeout(800);
     check(`${id} 試合の画面へ`, !(await visible('.pd-wrap')));
     await shot(`${id}_4_match`);

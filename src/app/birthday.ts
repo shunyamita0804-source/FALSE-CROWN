@@ -5,7 +5,7 @@
  */
 import { G } from './game';
 import { fillLine, toStory } from './life';
-import { choose, toast } from '../ui/dom';
+import { choose, fade, toast } from '../ui/dom';
 import { notify } from '../core/bonds';
 import { shortName } from '../core/state';
 import { ARROW, arrowRoom } from '../core/arrowNight';
@@ -16,7 +16,7 @@ import {
 } from '../core/birthday';
 import { todaysTalk, type TalkPlan } from '../core/talkEvents';
 import type { NpcId } from '../data/characters';
-import { assemble, castReady, comeIn, release } from './stage';
+import { assemble, castReady, comeIn, release, stepOut } from './stage';
 
 type L = { s: string; t: string; e?: string };
 let busy = false;
@@ -104,7 +104,17 @@ async function party(): Promise<void> {
     const R = reactLines(who);
     const room = arrowRoom(b.wing ?? 'living');
     // 言い出し役は先に部屋で待っている。主役は「入ってきた」の所で、入口から入ってくる（前は別の部屋にいるまま祝われていた。2026-12-18）
-    cast = await assemble(s, [org], room);
+    // 主役がもう部屋にいる時は、短い暗転の間に廊下へ出てもらう（目の前にいる人が「入ってきた」にならないように。2026-12-24）
+    if (s.actors[who].pos.room === room) {
+      await fade(true, 220);
+      stepOut(s, who, room);
+      s.actors[who].goal = undefined;
+      s.actors[who].path = [];
+      s.actors[who].route = [];
+      s.actors[who].busyUntil = Math.max(s.actors[who].busyUntil ?? 0, s.simTime + 20_000);
+      cast = await assemble(s, [org], room);
+      await fade(false, 220);
+    } else cast = await assemble(s, [org], room);
     const [open0, ...openRest] = BDAY.partyOpen.map((t: string) => ({ s: 'narrator', t: fillBday(s, t, b) }));
     if (open0) await G.ui.playStory(toStory([open0]));
     if (s.actors[who].pos.room !== room) comeIn(s, who, room);

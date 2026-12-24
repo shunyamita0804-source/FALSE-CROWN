@@ -8,6 +8,7 @@ import { Sound } from '../audio/audio';
 import { t } from '../i18n/i18n';
 import { PAN_MAX, judge, type Judge, type Scale } from '../matches/p08';
 import { clear, h } from './dom';
+import { OneFinger } from './onefinger';
 
 const ART = assetUrl('ui/v11/prison/balance_scale');
 
@@ -22,6 +23,7 @@ export class ScaleBoard {
   readonly el: HTMLElement;
   place: number[];
   private selected = -1;
+  private readonly finger = new OneFinger();
   private drag: { i: number; sx: number; sy: number; moved: boolean; el: HTMLElement } | null = null;
 
   constructor(private readonly sc: Scale, private readonly o: ScaleBoardOpts = {}) {
@@ -29,9 +31,9 @@ export class ScaleBoard {
     this.el = h('div', { class: `sb${o.readonly ? ' ro' : ''}`, style: o.scale ? `zoom:${o.scale}` : '' });
     if (!o.readonly) {
       this.el.addEventListener('pointerdown', (e) => this.down(e));
-      this.el.addEventListener('pointermove', (e) => this.move(e));
-      this.el.addEventListener('pointerup', (e) => this.up(e));
-      this.el.addEventListener('pointercancel', () => { this.drag = null; this.draw(); });
+      this.el.addEventListener('pointermove', (e) => { if (this.finger.is(e)) this.move(e); });
+      this.el.addEventListener('pointerup', (e) => { if (this.finger.is(e)) this.up(e); });
+      this.el.addEventListener('pointercancel', (e) => { if (!this.finger.is(e)) return; this.finger.free(); this.drag = null; this.draw(); });
     }
     this.draw();
   }
@@ -88,10 +90,12 @@ export class ScaleBoard {
   }
 
   private down(e: PointerEvent): void {
+    if (this.finger.busy(e)) return;
     const target = e.target as HTMLElement;
     const tl = target.closest<HTMLElement>('[data-tile]');
     if (tl) {
       this.drag = { i: Number(tl.dataset.tile), sx: e.clientX, sy: e.clientY, moved: false, el: tl };
+      this.finger.hold(e);
       try { this.el.setPointerCapture(e.pointerId); } catch { /* 取れなくても続ける */ }
       return;
     }
@@ -115,6 +119,7 @@ export class ScaleBoard {
 
   private up(e: PointerEvent): void {
     const d = this.drag;
+    this.finger.free();
     this.drag = null;
     if (!d) return;
     if (d.moved) {

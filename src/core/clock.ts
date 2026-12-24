@@ -161,11 +161,9 @@ export function crossed(day: number, before: number, after: number, fired: Recor
     const k = `clk:${day}:${item.key}`;
     if (before < item.at && after >= item.at && !fired[k]) out.push({ key: k, item });
     if (item.hard) {
-      for (const n of NOTICE_BEFORE) {
-        const kk = `${k}:-${n}`;
-        const at = item.at - n;
-        if (before < at && after >= at && after < item.at && !fired[kk]) out.push({ key: kk, item, notice: n });
-      }
+      // 食事などで時計がまとめて進み、30 分前と 10 分前を一度にまたいだ時は、近い方だけを実際の残りの分で知らせる
+      const n = [...NOTICE_BEFORE].reverse().find((x) => before < item.at - x && after >= item.at - x && after < item.at && !fired[`${k}:-${x}`]);
+      if (n) out.push({ key: `${k}:-${n}`, item, notice: Math.min(n, Math.max(1, Math.ceil(item.at - after))) });
     }
   }
   return out;

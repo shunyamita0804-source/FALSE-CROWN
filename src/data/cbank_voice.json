@@ -2,7 +2,7 @@
   "_note": "クラウン・バンクで、場面ごとに鳴らす一言集の鍵（data/hitokoto.json）。録ってある文と、画面に出る台詞の気持ちが合う物だけを選んだ。base＝全員の既定、who＝人ごとの差し替え、空の配列＝鳴らさない。ok/odd＝出がけ、yes＝見ると決まった時、missing〜cost＝会議の発言、door＝扉の前、a＝貯めた、b＝B の最初の段、take＝2段目から、back＝戻った時、fall＝床が開く",
   "base": {
     "ok": ["bye_n2"], "odd": ["emo_normal1"], "yes": ["ans_accept1"], "missing": ["emo_surprise1"], "slow": ["emo_think1"], "danger": ["emo_wary1"], "jump": ["emo_surprise2"], "odd2": ["emo_wary3"],
-    "defend": ["emo_normal1"], "accuse": ["emo_wary1"], "cost": ["emo_think2"], "door": ["emo_think1", "emo_think2"], "a": ["ans_glad2"], "b": ["emo_smirk1"], "take": ["emo_smirk2"], "back": ["emo_smile1"], "fall": ["emo_surprise1", "emo_surprise3"]
+    "defend": ["emo_normal1"], "accuse": ["emo_think1"], "cost": ["emo_think2"], "door": ["emo_think1", "emo_think2"], "a": ["ans_glad2"], "b": ["emo_smirk1"], "take": ["emo_smirk2"], "back": ["emo_smile1"], "fall": ["emo_surprise1", "emo_surprise3"]
   },
   "who": {
     "npc_11_kisaragi": { "take": ["emo_smile2", "emo_smirk2"], "fall": ["emo_surprise2", "crowd_surprise"] },
@@ -10,18 +10,18 @@
     "npc_02_kanzaki": { "odd2": ["emo_wary1"], "a": ["emo_smile3"], "take": ["emo_smirk2", "emo_smirk3"], "fall": ["emo_surprise2"] },
     "npc_03_kurose": { "a": ["ans_glad1"], "yes": ["ans_accept2"], "b": ["emo_surprise2"], "take": ["emo_smile1", "emo_smirk2"], "fall": ["emo_surprise3"] },
     "npc_04_mido": { "take": ["emo_smile3", "emo_smirk3"], "fall": ["emo_surprise1"] },
-    "npc_19_celine": { "a": ["emo_smile2"], "odd": ["emo_smile1"], "yes": ["ans_accept2"], "odd2": ["emo_wary1"], "take": ["emo_smirk2", "emo_smirk3"], "fall": ["emo_surprise1", "emo_surprise2"] },
+    "npc_19_celine": { "a": ["emo_smile2"], "odd": ["emo_smile1"], "yes": ["emo_normal1"], "odd2": ["emo_wary1"], "take": ["emo_smirk2", "emo_smirk3"], "fall": ["emo_surprise1", "emo_surprise2"] },
     "npc_26_monica": { "odd2": ["emo_wary1"], "take": ["emo_smile2", "emo_smile3"], "cost": ["emo_think1"], "door": ["emo_think1"], "fall": ["emo_surprise3", "crowd_surprise"] },
     "npc_18_lance": { "take": ["emo_smirk1", "emo_smile1"], "b": ["emo_smile3"] },
     "npc_06_kiryu": { "take": ["emo_smile2", "emo_smirk2"], "fall": ["emo_surprise2", "emo_surprise3"] },
     "npc_09_asahina": { "odd2": ["emo_wary2"], "b": ["emo_think2"], "take": ["emo_surprise2", "emo_surprise3"] },
-    "npc_05_shiraishi": { "danger": ["emo_wary3"], "jump": ["emo_wary2"], "accuse": ["emo_wary3"], "cost": ["emo_think1"], "door": ["emo_think2"], "a": ["ans_glad1"], "b": ["emo_surprise1"], "take": ["emo_smile1"], "fall": ["emo_surprise1", "crowd_surprise"] },
+    "npc_05_shiraishi": { "danger": ["emo_wary3"], "jump": ["emo_wary2"], "cost": ["emo_think1"], "door": ["emo_think2"], "a": ["ans_glad1"], "b": ["emo_surprise1"], "take": ["emo_smile1"], "fall": ["emo_surprise1", "crowd_surprise"] },
     "npc_10_kujo": { "ok": ["bye_n1"], "missing": ["emo_surprise2"], "jump": ["emo_surprise3"], "a": ["emo_smile1"], "b": ["emo_smirk2"], "take": ["ans_glad2"], "fall": ["emo_surprise1", "crowd_surprise"] },
     "npc_15_helena": { "odd": ["emo_normal2"], "slow": ["emo_think2"], "jump": ["emo_surprise3"], "odd2": ["emo_wary1"], "accuse": ["emo_wary3"], "door": ["emo_think2"], "a": ["emo_smile2"], "b": ["emo_surprise1"], "take": ["emo_smile1"], "back": ["emo_normal1"], "fall": ["emo_surprise1", "crowd_surprise"] },
-    "npc_16_yulia": { "ok": ["bye_n1"], "missing": ["emo_surprise2"], "slow": ["emo_think2"], "jump": ["emo_surprise1"], "odd2": ["emo_wary1"], "accuse": ["emo_wary3"], "door": ["emo_think2"], "a": ["emo_smile3"], "b": ["emo_sad2"], "take": ["emo_smirk1"], "back": ["emo_normal1"], "fall": ["emo_surprise1", "emo_surprise2"] },
+    "npc_16_yulia": { "ok": ["bye_n1"], "missing": ["emo_surprise2"], "slow": ["emo_think2"], "jump": ["emo_surprise1"], "odd2": ["emo_wary1"], "accuse": ["emo_think2"], "door": ["emo_think2"], "a": ["emo_smile3"], "b": ["emo_sad2"], "take": ["emo_smirk1"], "back": ["emo_normal1"], "fall": ["emo_surprise1", "emo_surprise2"] },
     "npc_17_allen": { "ok": ["bye_n1"], "odd": ["emo_normal2"], "jump": ["emo_surprise3"], "accuse": ["emo_wary3"], "cost": ["emo_think1"], "door": ["emo_think3"], "a": ["ans_glad1"], "b": ["emo_surprise3"], "take": ["emo_sad2"], "fall": ["emo_surprise2", "emo_surprise1"] },
-    "npc_20_marlene": { "ok": ["bye_n1"], "missing": ["emo_surprise3"], "accuse": ["emo_wary2"], "cost": ["emo_think1"], "door": ["emo_think2"], "a": ["emo_smile1"], "b": ["emo_surprise3"], "take": ["emo_smirk1"], "fall": ["emo_surprise1", "crowd_surprise"] },
-    "npc_24_watt": { "ok": ["bye_n1"], "yes": ["ans_accept2"], "missing": ["emo_surprise2"], "jump": ["emo_wary2"], "accuse": ["emo_smirk1"], "door": ["emo_think2", "emo_think1"], "take": ["emo_smile1"], "fall": ["emo_surprise1", "emo_surprise3", "crowd_surprise"] },
+    "npc_20_marlene": { "ok": ["bye_n1"], "missing": ["emo_surprise3"], "cost": ["emo_think1"], "door": ["emo_think2"], "a": ["emo_smile1"], "b": ["emo_surprise3"], "take": ["emo_smirk1"], "fall": ["emo_surprise1", "crowd_surprise"] },
+    "npc_24_watt": { "ok": ["bye_n1"], "yes": ["ans_accept2"], "missing": ["emo_surprise2"], "jump": ["emo_wary2"], "door": ["emo_think2", "emo_think1"], "take": ["emo_smile1"], "fall": ["emo_surprise1", "emo_surprise3", "crowd_surprise"] },
     "npc_25_rex": { "ok": ["bye_n1"], "yes": ["ans_accept2"], "missing": ["emo_surprise2"], "jump": ["emo_surprise2"], "odd2": ["emo_smirk1"], "cost": ["emo_think1"], "door": ["emo_think1"], "a": ["emo_smile1"], "b": ["emo_smile1"], "take": ["emo_smile2"], "back": ["emo_normal1"], "fall": ["emo_surprise1", "emo_surprise3"] }
   }
 }
