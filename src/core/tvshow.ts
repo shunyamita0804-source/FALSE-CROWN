@@ -545,14 +545,17 @@ export function confCallAt(s: GameState): number {
 export function confQuestions(s: GameState): ConfKind[] {
   const n = confCandidates(s).length;
   if (n >= 3) return ['trust', 'wary', romanceCandidates(s).length > 1 ? 'love' : 'rival'];
-  if (n === 2) return ['trust', 'rival', 'win'];
+  // 「優勝できると思いますか」は、前の夜に聞かれたばかりなら聞かない（2晩続けて同じ問いだった。12-25 通し）
+  const winBefore = (tvOf(s).conf[s.day - 1] ?? []).some((c) => c.kind === 'win');
+  if (n === 2) return winBefore ? ['trust', 'rival'] : ['trust', 'rival', 'win'];
   const past = Object.values(tvOf(s).conf).flat();
   const asked = (k: ConfKind) => past.filter((c) => c.kind === k).length;
   const own: ConfKind[] = [];
   if (missCandidates(s).length > 1) own.push('miss');
   if (dayCandidates(s).length > 1) own.push('day');
   own.sort((a, b) => asked(a) - asked(b));
-  return [...own.slice(0, 1), s.day === FINAL_DAY - 1 && aliveIds(s).length === 2 ? 'eve' : 'win'];
+  const last: ConfKind = s.day === FINAL_DAY - 1 && aliveIds(s).length === 2 ? 'eve' : 'win';
+  return last === 'win' && winBefore && own.length ? own.slice(0, 1) : [...own.slice(0, 1), last];
 }
 /** 館を去った人（去った順） */
 export const missCandidates = (s: GameState): NpcId[] => (Object.keys(s.actors) as CharId[])

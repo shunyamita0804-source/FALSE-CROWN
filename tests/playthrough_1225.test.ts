@@ -1,6 +1,7 @@
 /**
  * 2026-12-25 オープニングから結末までの通しで見つけた、つながりの不具合の型。
  */
+import { confQuestions, tvOf } from '../src/core/tvshow';
 import { faceForTalk } from '../src/world/sim';
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -748,6 +749,22 @@ describe('同じ夜の話・場所の食い違い（DAY4 の通し）', () => {
     expect(at(10, 15)).toEqual(['up', 'down']);
     expect(at(15, 10)).toEqual(['up', 'down']);
     expect(readFileSync('src/app/nightCircle.ts', 'utf8')).toMatch(/faceForTalk\(s, owner\)/);
+  });
+  it('告白部屋は「優勝できると思いますか」を2晩続けて聞かない', () => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed: 4 });
+    s.day = 9;
+    const out = Object.keys(s.actors).filter((x) => x !== 'hero') as NpcId[];
+    out.slice(0, -1).forEach((id, i) => { s.actors[id].alive = false; s.actors[id].eliminatedDay = i + 1; });
+    s.actors.hero.house = 'prison'; s.actors[out.at(-1)!].house = 'living';
+    s.history = [1, 2].map((day) => ({ day, main: 'cin', mainRanking: ['hero'], prisonRanking: [] })) as never;
+    expect(confQuestions(s)).toContain('win');
+    tvOf(s).conf[8] = [{ kind: 'win', stance: 'humble' }];
+    const q = confQuestions(s);
+    expect(q.length).toBeGreaterThan(0);
+    expect(q).not.toContain('win');
+  });
+  it('これから奈落マッチで当たる相手に「負けた日は寝るのが一番」と慰めない', () => {
+    expect(readFileSync('src/core/approachChat.ts', 'utf8')).toMatch(/!\(samePit && \/寝\/\.test\(topicText\(x\)\)\)/);
   });
   it('もう奈落棟にいる人は「次で奈落棟かも」と言わない', () => {
     const s = newGame({ gender: 'm', name: '試験 太郎', seed: 4 });

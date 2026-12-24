@@ -389,8 +389,10 @@ export function pickTopic(s: GameState, npc: NpcId, dry = false): ChatPick | nul
   // 同じ競技の話は 1 回だけ（その日の夕方に言われた言葉を、翌朝もう一度そのまま言われていた。2026-12-24）
   if (lm && fresh('d:hero') && !m.used.includes(`${npc}:hero${lm.day}`)) {
     const hr = resultOf(lm.ranking, 'hero', nPrison);
+    // これから同じ奈落マッチに出る2人の間では「負けた日は寝るのが一番」と慰めない（12-25 通し）
+    const samePit = hr === 'bad' && prisonAhead(s) && s.actors.hero.house === 'prison' && s.actors[npc].house === 'prison';
     if (hr !== 'mid') {
-      const tp = ofKind('hero').find((x) => x.when?.hero === hr);
+      const tp = ofKind('hero').find((x) => x.when?.hero === hr && !(samePit && /寝/.test(topicText(x))));
       if (tp && !dry) m.used.push(`${npc}:hero${lm.day}`);
       if (tp) return out(tp, 'd:hero', { match: MATCH_NAME(lm.id), when: lm.today ? '今日' : '昨日' });
     }
