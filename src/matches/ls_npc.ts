@@ -12,6 +12,7 @@ import { CC, ccAi, ccValid, type CcState } from './cc';
 import { skill, type AiCtx } from './types';
 import type { CharId } from '../data/characters';
 import conf from '../data/ls.json';
+import { LS_LEVEL } from '../data/difficulty';
 import { bagAll, bagSum, emptyBag, fixBag, itemsOf, LS_CARRY, LS_OPEN, LS_SHARE, LS_STAGES, LS_TODAY, LS_USE, lsDanger, lsFill, lsItemGain, lsNeedEat, lsProjected, lsSleepGain, type Bag, type Gauge, type LsDest, type LsMemberView, type LsMove, type LsReason, type LsRoom, type LsShare, type LsTalkKind, type LsView, type LsCall, type LsItem, type LsAskKind } from './ls';
 
 const A = conf.approved;
@@ -389,7 +390,7 @@ function askMove(v: LsView, ctx: AiCtx): LsMove {
     if (!best || sc > best.sc) best = { id: o.id, sc };
   }
   if (!best || best.sc <= 0.25) return { t: 'ask', to: null };
-  const p = c01(best.sc * (0.25 + P2.suspicion / 100 * 0.6) - P2.warmth / 100 * 0.1);
+  const p = c01((best.sc * (0.25 + P2.suspicion / 100 * 0.6) - P2.warmth / 100 * 0.1) * LS_LEVEL[ctx.level ?? 'normal'].doubt);
   return ctx.rng.chance(p) ? { t: 'ask', to: best.id } : { t: 'ask', to: null };
 }
 
@@ -502,7 +503,7 @@ export function lsGiveAlloc(v: LsView, ctx: AiCtx): Record<string, Bag> {
         let u = 60 - proj[o.id][key];
         if (proj[o.id][key] > 70) u -= 40;
         if (coat) u += wears[o.id] ? -60 : 20;
-        if (o.id === me.id) u += P2.greed / 100 * 18 + (myDanger === 'danger' ? 25 : myDanger === 'uneasy' ? 8 : 0) - P2.warmth / 100 * 10;
+        if (o.id === me.id) u += LS_LEVEL[ctx.level ?? 'normal'].self + P2.greed / 100 * 18 + (myDanger === 'danger' ? 25 : myDanger === 'uneasy' ? 8 : 0) - P2.warmth / 100 * 10;
         else u += (lsTrustOf(v, ctx, o.id) - 50) * 0.3 + appealOf(o, it) + lsBackedBy(v, me.id, o.id) * 4 + (v.pacts.includes(o.id) ? 14 + P2.loyalty / 100 * 10 : 0) + (o.id === wedge ? 18 : 0);
         u += ctx.rng.gauss(0, ctx.noise * 4);
         if (u > bv) {

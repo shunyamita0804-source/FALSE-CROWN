@@ -21,6 +21,7 @@ import { skill, sortGroups, type AiCtx, type MatchEngine } from './types';
 import { catchLie, mannerDelta, noteManner, noteTj, pickManner, settleTalkJudge, type Manner, type TjHolder } from '../core/talkjudge';
 import { t } from '../i18n/i18n';
 import { matchSkill } from '../data/abilities';
+import { CG_LEVEL } from '../data/difficulty';
 import { transfer } from '../core/state';
 import type { GameState } from '../core/types';
 import { CROWD_FIT, deskPay, type CrowdLevel, crowdLevel } from '../core/desk';
@@ -697,8 +698,13 @@ function credence(v: CgView, ctx: AiCtx, q: CharId, depth = 0): number {
     const proof = rec && rec.said && rec.matched < rec.said ? 1.5 : 1;
     for (const h of warns.slice(0, 2)) w *= 1 - Math.min(0.85, (0.5 + credence(v, ctx, h.from, 1)) * CG_TALK.warnCut * proof);
   }
-  return Math.max(0, Math.min(0.9, w));
+  return Math.max(0, Math.min(0.9, w * lvOf(ctx).cred));
 }
+
+/** 難易度の段の数字（うまさだけ。見える情報は同じ） */
+const lvOf = (ctx: AiCtx) => CG_LEVEL[ctx.level ?? 'normal'];
+/** ゲートの読みの上手さ（0〜1。難易度の分を足す） */
+const readSkill = (ctx: AiCtx) => Math.max(0, Math.min(1, matchSkill('cg', ctx.stats) + lvOf(ctx).read));
 
 interface Belief { others: CharId[]; p: Record<string, Record<Gate, number>> }
 
@@ -708,9 +714,9 @@ function believe(v: CgView, ctx: AiCtx, extra?: { who: CharId; gate: Gate; w: nu
   const c = v.conf[v.round];
   const n = v.players.length;
   const base = baseline(c, n);
-  const obs = skill(ctx.stats.observation);
+  const obs = Math.max(0, Math.min(1, skill(ctx.stats.observation) + lvOf(ctx).read));
   const others = v.players.filter((x) => x !== me);
-  const use = 0.3 + matchSkill('cg', ctx.stats) * 0.7;
+  const use = 0.3 + readSkill(ctx) * 0.7;
   const p: Record<string, Record<Gate, number>> = {};
   const rank = new Map(v.rows.map((r) => [r.id, r.rank]));
   // 過去の公開結果から、その人の癖（危ない門に行きがちか）を読む。全員の平均からの差だけを使う
@@ -783,11 +789,11 @@ function judge(v: CgView, ctx: AiCtx, extra?: { who: CharId; gate: Gate; w: numb
   // 下位（棟分けで奈落棟に近い）ほど大きく狙い、上位ほど守る。残りのラウンドが少ないほど強く
   const left = (v.rounds - v.round) / v.rounds;
   const pressure = (myRank - n * 0.6) / n * (1.2 - left * 0.6);
-  const lam = (P.risk - RISK_MID) / 90 + pressure;
+  const lam = ((P.risk - RISK_MID) / 90) * lvOf(ctx).lean + pressure;
   const u = {} as Record<Gate, number>;
   const ev = {} as Record<Gate, number>;
   // 読みの浅い人（戦略・観察が低い）は、混み具合を読み切れず、点の大きい門を実際より良く見る（大きい門に人が集まってあふれやすい）
-  const naive = (1 - matchSkill('cg', ctx.stats)) * 0.25;
+  const naive = (1 - readSkill(ctx)) * 0.25;
   // 管理人から買った混み具合の目安（このラウンド）：買った時点の様子なので、今の見込みと混ぜて使う
   const intel = v.intel?.find((x) => x.round === v.round && x.paid && x.levels);
   for (const g of GATES) {
@@ -799,7 +805,8 @@ function judge(v: CgView, ctx: AiCtx, extra?: { who: CharId; gate: Gate; w: numb
     }
     ev[g] = e.ev;
     const seen = g === 'white' ? e.ev : e.ev * (1 - naive) + ptsOf(c, g) * 0.75 * naive;
-    u[g] = seen + lam * e.sd;
+    // やさしいの人は、読み切れない時に無難な白へ逃げやすい
+    u[g] = seen + lam * e.sd + (g === 'white' ? lvOf(ctx).white : 0);
   }
   // 約束を守る気持ち（忠誠・道徳と、約束の相手への信頼で強さが変わる。強制ではない）
   for (const pr of v.promises) {
@@ -841,7 +848,7 @@ function judge(v: CgView, ctx: AiCtx, extra?: { who: CharId; gate: Gate; w: numb
   let bv = -Infinity;
   for (const g of GATES) {
     // 迷いの揺れ：合理的な人ほど小さい
-    const x = u[g] + (noisy ? ctx.rng.gauss(0, SWAY * (Math.max(ctx.noise, 0.8) * 0.9 + 0.15) * (1.2 - pct(P.rational) * 0.5)) : 0);
+    const x = u[g] + (noisy ? ctx.rng.gauss(0, SWAY * lvOf(ctx).sway * (Math.max(ctx.noise, 0.8) * 0.9 + 0.15) * (1.2 - pct(P.rational) * 0.5)) : 0);
     if (x > bv) { bv = x; best = g; }
   }
   return { best, u, ev };
@@ -1161,7 +1168,7 @@ function answerTell(v: CgView, ctx: AiCtx, o: CgOffer): { yes: boolean; tone: st
   const c = credence(v, ctx, o.from);
   if (!(c >= T_BELIEVE || ctx.allies.includes(o.from))) return { yes: false, tone: 'tell_doubt' };
   // 信じた話で自分の行き先が変わるなら、そう口にする（どの門へ変えるかは言わない）。話した人に、札が効いたことが分かる
-  const use = 0.3 + matchSkill('cg', ctx.stats) * 0.7;
+  const use = 0.3 + readSkill(ctx) * 0.7;
   const before = judge(v, ctx, undefined, false).best;
   const after = judge(v, ctx, [{ who: x, gate: o.gate!, w: x === o.from ? c * 0.7 * use : c * 0.25 }], false).best;
   if (before !== after) return { yes: true, tone: 'tell_shift' };
@@ -1375,7 +1382,7 @@ function wantDesk(v: CgView, ctx: AiCtx): boolean {
   const close = Math.max(0, 1 - (sorted[0] - sorted[1]) / 2);
   const capped = j.best !== 'white' || CAPPED.some((g) => j.ev[g] >= j.ev.white);
   if (!capped) return false;
-  const chance = CG_DESK.npcBase * close * (0.4 + skill(ctx.stats.observation) * 0.4 + pct(P.rational) * 0.4);
+  const chance = CG_DESK.npcBase * lvOf(ctx).desk * close * (0.4 + skill(ctx.stats.observation) * 0.4 + pct(P.rational) * 0.4);
   return ctx.rng.chance(Math.min(0.8, chance));
 }
 

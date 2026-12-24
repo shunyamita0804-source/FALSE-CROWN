@@ -1,4 +1,5 @@
 import type { CharId, Personality, Stats } from '../data/characters';
+import type { Difficulty } from '../data/config';
 import type { Rng } from '../core/rng';
 import type { GameState, PlanTerm, Relation } from '../core/types';
 
@@ -14,6 +15,8 @@ export interface AiCtx {
   noise: number;
   /** 先読みの深さ（難易度と能力で変わる） */
   depth: number;
+  /** 難易度の段（NPC のうまさだけに使う。主人公の代わりの CPU はいつもふつう。src/data/difficulty.json）。古い呼び出しでは無い */
+  level?: Difficulty;
   /** 記憶の欠落率 */
   memoryLoss: number;
   relation: (other: CharId) => Relation;
