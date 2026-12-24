@@ -401,8 +401,9 @@ function plan(v: CbankView, ctx: AiCtx): CbankMove {
   if (m.stole) want -= 16;            // 一度うまくいったら、少し様子を見る
   if (m.est < 80) want -= 40;
   // 同盟の相手がいる間は盗みにくい。真同盟の相手がいる間は盗まない
-  if (ctx.trueAllies?.some((p) => v.alive.includes(p))) want -= 90;
-  else if (ctx.allies.some((p) => v.alive.includes(p))) want -= N.friendWant;
+  // （双子どうしは、2 人とも盗まないと分かりきってしまうので、同盟の相手と同じ重さ）
+  if (ctx.trueAllies?.some((p) => (p === 'hero' || ctx.self === 'hero') && v.alive.includes(p))) want -= 90;
+  else if ([...ctx.allies, ...(ctx.trueAllies ?? [])].some((p) => v.alive.includes(p))) want -= N.friendWant;
   const feint = R() < 0.5;
   const style = (k: CbankStyle) => (DATA.style[k] as string[]).includes(ctx.self);
   // わざと長くいる：延長料を払っても、外れの中継のお詫び（金庫がたまっているほど大きい）で取り返せそうな時だけ。長居に慣れられた人は、もう映してもらえない

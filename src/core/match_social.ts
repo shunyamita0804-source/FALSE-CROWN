@@ -8,8 +8,8 @@
  */
 import type { CharId } from '../data/characters';
 import { t } from '../i18n/i18n';
-import { noteCoop } from './aftermath';
-import { addFriend, FRIEND, keptTrust } from './friendship';
+import { noteCoop, noteMate, type MateHow } from './aftermath';
+import { addFriend, FRIEND, heroLieFound, keptTrust } from './friendship';
 import { adjustRel } from './state';
 import { wpSameAnswer } from '../matches/wp';
 import { parkDist } from '../matches/park_ai';
@@ -29,6 +29,12 @@ export const MATCH_SOCIAL = {
   /** 手分けの約束で、相手だけが答えを伝えてこなかった */
   oneSided: { trust: -3 },
 };
+
+/** a が b にした事が主人公と NPC の間の事なら、帰ってからの一言のもとに残す（主人公がした→how、相手がした→mate） */
+function mateOf(g: GameState, a: CharId, b: CharId, how: Exclude<MateHow, 'mate'>, match: string): void {
+  if (a === 'hero') noteMate(g, b, how, match);
+  else if (b === 'hero') noteMate(g, a, 'mate', match);
+}
 
 const alive = (g: GameState, id: CharId) => !!g.actors[id]?.alive;
 
@@ -71,6 +77,7 @@ export function applyQuestSocial(g: GameState, s: QuestState & { socialDone?: bo
     if (seen.has(k) || !alive(g, c.to) || !alive(g, c.from)) continue;
     seen.add(k);
     adjustRel(g, c.to, c.from, MATCH_SOCIAL.caught);
+    if (c.from === 'hero') heroLieFound(g, c.to);
   }
 }
 
@@ -87,6 +94,7 @@ export function applyCtSocial(g: GameState, s: CtState & { socialDone?: boolean 
     for (const a of members) for (const b of members) {
       if (a >= b || out[a] === undefined || out[b] === undefined) continue;
       pact(g, `ct:${g.day}:${o.id}:${a}:${b}`, match, a, b, out[a], out[b]);
+      if (o.from === 'hero' && out[a] && out[b] && (a === 'hero' || b === 'hero')) noteMate(g, a === 'hero' ? b : a, 'call', match);
     }
   }
   // 交代の約束（v2）：譲った側は約束したラウンドで果たし済み。次のラウンドで役を替わったかどうかで守った・破ったを残す
@@ -108,6 +116,9 @@ export function applyArkSocial(g: GameState, s: ArkState | Ark2State | ArkcState
     for (const e of arkcLogs(s)) {
       if ((e.kind !== 'unlock' && e.kind !== 'save') || !e.target || e.by === e.target) continue;
       const key = `arkc:${g.day}:${[e.by, e.target].sort().join(':')}`;
+      // ワクチンで守った方が助けた側。ロックは 2 人で解いた
+      if (e.kind === 'save') mateOf(g, e.by, e.target, 'thanks', 'パンデミック・アーク');
+      else if (e.by === 'hero' || e.target === 'hero') noteMate(g, e.by === 'hero' ? e.target : e.by, 'mate', 'パンデミック・アーク');
       if (seen.has(key)) continue;
       seen.add(key);
       pact(g, key, 'パンデミック・アーク', e.by, e.target, true, true);
@@ -154,6 +165,45 @@ export function applyTbSocial(g: GameState, s: import('../matches/tb').TbState):
   if (s.phase !== 'done' || g.flags[key]) return;
   g.flags[key] = true;
   for (const e of s.evidence) if (g.actors[e.from] && g.actors[e.to]) adjustRel(g, e.to, e.from, { trust: -2, wary: 1 });
+  // 最後のゲームを主人公と同じ側で勝った人。決め手の札を主人公が開けたなら、その判断の話になる
+  const last = s.results.at(-1);
+  if (!last || last.roles.hero !== last.winner) return;
+  const cut = s.openings.filter((o) => o.game === last.game).at(-1);
+  const decided = cut?.opener === 'hero' && (last.why === 'gems' ? cut.kind === 'gem' : last.why === 'bomb' && cut.kind === 'bomb');
+  for (const p of s.players) if (p !== 'hero' && last.roles[p] === last.winner) noteMate(g, p, decided ? 'call' : 'mate', t('eng.tb.name'));
+}
+
+/**
+ * ラスト・サバイバル（docs/ls.md）：最後まで主人公と同じチームで残った人。水や食料を分けた・見逃した・耳打ちの約束を守った相手とは、その話になる。
+ * 主人公が破った・嘘をついた相手とは作らない（競技の中の気持ちの動きは競技の側にある）
+ */
+export function applyLsSocial(g: GameState, s: import('../matches/ls').LsState): void {
+  const key = `lsSocial:${g.day}`;
+  if (s.phase !== 'done' || g.flags[key]) return;
+  g.flags[key] = true;
+  const match = t('eng.ls.name');
+  const team = s.teams.find((x) => x.ids.includes('hero'));
+  if (!team || !s.p.hero?.alive) return;
+  for (const p of team.ids) {
+    if (p === 'hero' || !s.p[p]?.alive) continue;
+    const by = (from: CharId, kinds: string[]) => s.debts.some((d) => d.from === from && d.to === (from === 'hero' ? p : 'hero') && kinds.includes(d.kind));
+    if (by('hero', ['pactBroken', 'lie', 'withheld']) || by(p, ['pactBroken', 'lie'])) continue;
+    noteMate(g, p, by('hero', ['gave', 'cover', 'pactKept']) ? 'thanks' : 'mate', match);
+  }
+}
+
+/** フォールス・ハンド（docs/fh.md）：「お互い○を出そう」を、主人公と相手の 2 人とも守った対戦がある（別の対戦で破っていない）時だけ */
+export function applyFhSocial(g: GameState, s: import('../matches/fh').FhState): void {
+  const key = `fhSocial:${g.day}`;
+  if (s.phase !== 'done' || g.flags[key]) return;
+  g.flags[key] = true;
+  const kept = new Map<CharId, boolean>();
+  for (const r of s.log) for (const b of r.bouts) {
+    if (!b.deal || (b.a !== 'hero' && b.b !== 'hero')) continue;
+    const npc = b.a === 'hero' ? b.b : b.a;
+    kept.set(npc, (kept.get(npc) ?? true) && b.ca === b.deal && b.cb === b.deal);
+  }
+  for (const [npc, ok] of kept) if (ok) noteMate(g, npc, 'thanks', t('eng.fh.name'));
 }
 
 /**
@@ -170,8 +220,13 @@ export function applyWpSocial(g: GameState, s: import('../matches/wp').WpState):
     const own = r?.answers[tl.from]?.texts ?? [];
     if (!own.length) continue;
     const same = own.some((x) => wpSameAnswer(x, tl.word));
-    if (!same) adjustRel(g, tl.to, tl.from, { trust: -2, wary: 1 });
-    else if (r?.correct?.includes(tl.to)) adjustRel(g, tl.to, tl.from, { like: 1, trust: 1 });
+    if (!same) {
+      adjustRel(g, tl.to, tl.from, { trust: -2, wary: 1 });
+      if (tl.from === 'hero') heroLieFound(g, tl.to);
+    } else if (r?.correct?.includes(tl.to)) {
+      adjustRel(g, tl.to, tl.from, { like: 1, trust: 1 });
+      mateOf(g, tl.from, tl.to, 'thanks', t('eng.wp.name'));
+    }
   }
 }
 
@@ -196,6 +251,10 @@ export function applyParkSocial(g: GameState, s: import('../matches/park').ParkS
     const [to, by] = k.split('>') as [CharId, CharId];
     if (v.hurt || v.lies > 1) adjustRel(g, to, by, { trust: -Math.min(5, v.hurt * 3 + (v.lies > 1 ? 1 : 0)), wary: 1 });
     if (v.help) adjustRel(g, to, by, { like: Math.min(3, v.help), trust: Math.min(3, v.help) });
+    if (v.hurt && by === 'hero') heroLieFound(g, to);
+    // 役に立つ話だけをした相手（嘘が 1 つでも混ざれば、お礼にはならない）
+    const back = sum.get(`${by}>${to}`);
+    if (v.help && !v.hurt && !v.lies && !back?.hurt && !back?.lies) mateOf(g, by, to, 'thanks', t('eng.park.name'));
   }
 }
 
@@ -213,6 +272,12 @@ export function applyCbankSocial(g: GameState, s: import('../matches/cbank').Cba
     if (!c.false || (c.k !== 'accuse' && c.k !== 'missing') || seen.has(pair) || !g.actors[c.by] || !g.actors[c.about]) continue;
     seen.add(pair);
     adjustRel(g, c.about, c.by, { trust: -2, wary: 1 });
+    if (c.by === 'hero') heroLieFound(g, c.about);
+  }
+  // 疑われている時に「大丈夫」とかばった人（その人を疑う話もした相手とは作らない）
+  for (const c of s.claims) {
+    const hurt = (a: CharId, b: CharId) => s.claims.some((x) => x.by === a && x.about === b && (x.k === 'accuse' || x.k === 'missing'));
+    if (c.k === 'calm' && g.actors[c.about] && !hurt(c.by, c.about) && !hurt(c.about, c.by)) mateOf(g, c.by, c.about, 'thanks', t('eng.cbank.name'));
   }
 }
 
@@ -226,7 +291,11 @@ export function applyPkSocial(g: GameState, s: import('../matches/pk').PkState):
   g.flags[key] = true;
   for (const q of s.promises) {
     if (!g.actors[q.by] || !g.actors[q.to]) continue;
-    if (q.status === 'kept') adjustRel(g, q.to, q.by, MATCH_SOCIAL.kept);
+    if (q.status === 'kept') {
+      adjustRel(g, q.to, q.by, MATCH_SOCIAL.kept);
+      // 同じ 2 人の間で、破った約束が 1 つも無い時だけ
+      if (!s.promises.some((x) => x.status === 'broken' && ((x.by === q.by && x.to === q.to) || (x.by === q.to && x.to === q.by)))) mateOf(g, q.by, q.to, 'thanks', t('eng.pk.name'));
+    }
     else if (q.status === 'broken') {
       adjustRel(g, q.to, q.by, MATCH_SOCIAL.broke);
       for (const p of q.heard) if (g.actors[p]) adjustRel(g, p, q.by, { trust: -2, wary: 1 });

@@ -14,9 +14,9 @@ import { tn } from '../npc/speech';
 import { recordBetrayal } from '../npc/negotiation';
 import { topicCount, type CinState } from '../matches/cin';
 import { applyCinHelp, cinHelpsOf, type CinHelp } from './cin_help';
-import { noteCoop } from './aftermath';
+import { noteCoop, noteMate, payMate } from './aftermath';
 import { notify } from './bonds';
-import { FRIEND, addFriend, keptTrust, trustGain } from './friendship';
+import { FRIEND, addFriend, heroLieFound, keptTrust, trustGain } from './friendship';
 import { lifeOf } from './life';
 import { promiseRescue } from './rescue';
 import { adjustRel, shortName, uid } from './state';
@@ -54,6 +54,10 @@ const PRIO: Record<RemarkKind, number> = {
 };
 /** 試合の後、自分から主人公の所へ来て話す出来事（小さなイベント。2026-12-03 本人「密約は成功しても失敗しても小さいイベントに」） */
 const STRONG_CIN: RemarkKind[] = ['theyLied', 'heroLied', 'theyKept', 'heroKept', 'theyGifted', 'heroGifted', 'heroMissed', 'theyMissed', 'heroHelped', 'theyHelped'];
+/** 助け合った出来事に触れる一言（それ自体がお礼・労いになっている） */
+const OWN_TALK: RemarkKind[] = ['heroHelped', 'heroKept', 'heroGifted', 'theyHelped', 'theyKept', 'theyGifted'];
+/** 嘘・遅れ・欲張り：一緒に残っても、お礼にはならない */
+const MATE_BAD: RemarkKind[] = ['theyLied', 'heroLied', 'heroMissed', 'theyMissed', 'mateFalse', 'mateGreedy'];
 const MOOD: Record<RemarkKind, string> = {
   theyLied: 'think', heroLied: 'wary', heroMissed: 'wary', theyMissed: 'think', heroKept: 'smile', theyKept: 'smile',
   mateFalse: 'wary', mateGreedy: 'wary', mateFair: 'smile', mateStar: 'smile', mateWin: 'smile', mateLose: 'think', mateMid: 'normal', rivalWin: 'smile', theyGifted: 'smile', heroGifted: 'smile', heroHelped: 'smile', theyHelped: 'smile',
@@ -220,6 +224,7 @@ export function applyCinSocial(game: GameState, s: CinState): void {
     const liars = [...new Set(s.reports.filter((r) => r.team === tm.id && r.truth === false && !r.duped).map((r) => r.who))].filter(alive);
     for (const l of liars) {
       for (const m of mates) if (m !== l) adjustRel(game, m, l, CIN_SOCIAL.falseReport);
+      if (l === 'hero') for (const m of mates) heroLieFound(game, m);
       if (l === 'hero') for (const m of mates) remark(m, 'mateFalse');
       else { const w = mates.find((m) => m !== l && m !== 'hero'); if (w) chat(w, l, 'falseRep', l); }
     }
@@ -264,6 +269,17 @@ export function applyCinSocial(game: GameState, s: CinState): void {
     }
   }
 
+  // 主人公と同じチームだった人・教え合った人：2 人とも生活棟に残れたら、帰ってその話になる（core/aftermath.ts）。
+  // 嘘・遅れ・欲張りの話が残った人とは作らない
+  const heroStar = s.creditLog.some((e) => e.kind === 'acceptedCorrect' && e.who === 'hero');
+  for (const [npc, { k }] of remarks) {
+    if (MATE_BAD.includes(k)) continue;
+    const helped = k === 'heroHelped' || k === 'heroKept' || k === 'heroGifted';
+    const mate = !!heroTeam && s.team[npc] === heroTeam;
+    if (!mate && !helped && k !== 'theyHelped' && k !== 'theyKept' && k !== 'theyGifted') continue;
+    noteMate(game, npc, mate && heroStar ? 'call' : helped ? 'thanks' : 'mate', t('eng.cin.name'));
+  }
+
   for (const [npc, { k, h }] of remarks) game.flags[`cinRemark:${npc}`] = `${game.day}|${k}|${h?.at ?? ''}|${h?.thing ?? ''}`;
 }
 
@@ -275,6 +291,8 @@ export function takeCinRemark(game: GameState, npc: NpcId): { text: string; mood
   if (Number(day) < game.day - CIN_SOCIAL.window) return null;
   game.flags[`cinRemarkDone:${npc}`] = true;
   const kind = k as RemarkKind;
+  // 助け合った話をこの一言でした人は、一緒に残れた分の友好度もここで
+  if (OWN_TALK.includes(kind)) payMate(game, npc);
   return { text: tn(`cin.rm.${k}`, npc, { name: shortName(game, 'hero'), ...placeVars(where, thing) }), mood: MOOD[kind] ?? 'normal', kind, replies: REPLIES[kind] ?? [] };
 }
 
@@ -320,6 +338,20 @@ export function dueCinChat(game: GameState, near: (npc: NpcId) => boolean): { a:
     return { a: c.a, b: c.b, lineA: tn(`cin.ch.${c.kind}.a`, c.a, { name, other, ...placeVars(c.where, c.thing) }), lineB: tn(`cin.ch.${c.kind}.b`, c.b, { name: shortName(game, c.a), other }) };
   }
   return null;
+}
+
+const pendingRemark = (game: GameState, npc: NpcId): RemarkKind | null => {
+  const v = game.flags[`cinRemark:${npc}`];
+  if (typeof v !== 'string' || game.flags[`cinRemarkDone:${npc}`]) return null;
+  const [day, k] = v.split('|');
+  return Number(day) >= game.day - CIN_SOCIAL.window ? (k as RemarkKind) : null;
+};
+/** 助け合った出来事に触れる一言（返事つき）がまだ控えているか */
+export const cinOwnTalk = (game: GameState, npc: NpcId): boolean => { const k = pendingRemark(game, npc); return !!k && OWN_TALK.includes(k); };
+/** 「一緒に残れた」話をした後は、同じチームだった事だけの一言を重ねない */
+export function doneMateRemark(game: GameState, npc: NpcId): void {
+  const k = pendingRemark(game, npc);
+  if (k && (k === 'mateStar' || k === 'mateFair' || k === 'mateWin' || k === 'mateLose' || k === 'mateMid')) game.flags[`cinRemarkDone:${npc}`] = true;
 }
 
 /** 試合の後、その人が自分から主人公の所へ来て話したい出来事があるか（密約の結果・1 文字のおすそ分け） */

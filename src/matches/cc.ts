@@ -884,6 +884,7 @@ export function ccAi(
         from: incoming.from,
         yes:
           !cold ||
+          !!ctx.friendReady?.(incoming.from) ||
           s.rejected[`${incoming.from}:${id}`] !== undefined ||
           !ctx.rng.chance(0.6),
       };
@@ -894,7 +895,7 @@ export function ccAi(
         ((ctx.friendship?.(other) ?? 40) * ctx.personality.warmth) / 100 +
           ((ctx.respect?.(other) ?? 40) * ctx.personality.rational) / 100 +
           ctx.relation(other).trust * 0.3 +
-          (ctx.allies.includes(other) ? 15 : 0) +
+          (ctx.allies.includes(other) || ctx.friendReady?.(other) ? 15 : 0) +
           ctx.rng.gauss(0, ctx.noise),
       ]),
     );

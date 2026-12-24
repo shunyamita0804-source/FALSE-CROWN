@@ -16,8 +16,9 @@
  * 4. 終盤の揺さぶり（endgame）：残りが少なくなると「勝てるのは一人」の重みで、合理的な人・欲の強い人は同盟を抜けることがある。
  *    同盟の固さも、残りが少ないほど崩れやすくなる（10 メダルでの挽回が現実的になる）。情の深い人・原則の人は最後まで残る。
  */
-import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
+import { NPC_BY_ID, twinOf, type CharId, type NpcId } from '../data/characters';
 import { Rng } from './rng';
+import { friendOf } from './friendship';
 import { aliveIds, rel } from './state';
 import type { GameState } from './types';
 
@@ -153,7 +154,9 @@ export function defectScore(s: GameState, id: CharId, mates: CharId[]): number {
   const w = endgameWeight(s);
   if (!w) return -9;
   const bond = mates.reduce((sum, m) => { const x = rel(s, id, m); return sum + (x.trust + x.like - x.wary) / 100; }, 0) / Math.max(1, mates.length);
-  return w * (pct(p.rational) + pct(p.greed) + pct(p.ambition)) / 1.5 + pct(p.independence) * 0.3 - pct(p.warmth) * 0.6 - pct(p.loyalty) * 0.5 - bond * 0.6;
+  return w * (pct(p.rational) + pct(p.greed) + pct(p.ambition)) / 1.5 + pct(p.independence) * 0.3 - pct(p.warmth) * 0.6 - pct(p.loyalty) * 0.5 - bond * 0.6
+    // 主人公と仲が良い人ほど、終盤でも主人公の同盟を抜けにくい（2026-12-24、数は仮）
+    - (mates.includes('hero') ? friendOf(s, id) / 100 : 0) * 0.6;
 }
 
 /** 同盟の固さを、終盤ほどゆるめる倍率（1 = そのまま。残りが少ないほど小さい） */
@@ -166,7 +169,8 @@ export function pickDefector(s: GameState, alliancesNow: { members: CharId[] }[]
   const cands: { id: CharId; v: number }[] = [];
   for (const a of alliancesNow) {
     for (const m of a.members) {
-      if (m === 'hero') continue;
+      // 双子は、もう 1 人がいる同盟を抜けない（最初から真同盟）
+      if (m === 'hero' || a.members.includes(twinOf(m) as CharId)) continue;
       const v = defectScore(s, m, a.members.filter((x) => x !== m));
       if (v >= ARC.defectThreshold) cands.push({ id: m, v });
     }
