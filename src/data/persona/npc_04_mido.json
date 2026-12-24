@@ -891,7 +891,7 @@
    "{item}を1つ、回してくれ。もう余裕がない"
   ],
   "ls.say.appeal.debt": [
-   "{item}を1つ頼む。前回、私から回したはずだ"
+   "{item}を1つ頼む。前に、私から回したはずだ"
   ],
   "ls.say.appeal.team": [
    "{item}を1つ。全員で越えるための、必要な投資だと思ってくれ"
@@ -1477,7 +1477,7 @@
    "……布団が無い。床で寝ろと言うのか、この私に"
   ],
   "ls.say.bedroom.few": [
-   "……1枚足りん。誰が我慢するか、先に決めるぞ"
+   "……{n}枚足りん。誰が我慢するか、先に決めるぞ"
   ],
   "ls.say.bedroom.good": [
    "あの布団だけ、質が違うな。……目をつけておこう"
@@ -1649,6 +1649,60 @@
   ],
   "ls.say.stash.blame": [
    "責めて物が増えるのか。違うなら、その話は終わりだ"
+  ],
+  "ls.say.cookVol": [
+   "私が作る。独り身が長いのでね"
+  ],
+  "ls.say.cookNo": [
+   "断る。鍋より人を動かす方が向いている"
+  ],
+  "ls.say.cookYes": [
+   "……いいだろう。文句は受け付けん"
+  ],
+  "ls.say.mealFew": [
+   "……これで一人前のつもりか"
+  ],
+  "ls.say.wcLong": [
+   "手洗いに何度立つ気だ。落ち着かん"
+  ],
+  "ls.say.wcShrink": [
+   "……その荷物、さっきは膨らんでいたはずだが"
+  ],
+  "ls.say.share": [
+   "私の手持ちは{items}だ。君にだけ言っておく"
+  ],
+  "ls.say.share.none": [
+   "手持ちはもう無い。見栄を張っても仕方がない"
+  ],
+  "ls.say.shareAsk": [
+   "……互いに本当の数を言おう。駆け引きは抜きだ"
+  ],
+  "ls.say.suspectAsk": [
+   "……{nameS}をどう見る。率直に聞きたい"
+  ],
+  "ls.say.suspectYes": [
+   "同感だ。私も目を付けていた"
+  ],
+  "ls.say.talkNo": [
+   "その手の話には乗らん"
+  ],
+  "ls.say.stash.table.close": [
+   "……君に見つかるとはな。弁解はせん、全部出す"
+  ],
+  "ls.say.stash.table.distrust": [
+   "出そう。だが、君も潔白とは限るまい"
+  ],
+  "ls.say.stash.blame.close": [
+   "……君に人前で言われるのは、さすがにこたえる"
+  ],
+  "ls.say.stash.blame.distrust": [
+   "初めから私を疑っていたわけか。結構だ"
+  ],
+  "ls.say.stash.pass.close": [
+   "……恩に着る。次は君に先に話そう"
+  ],
+  "ls.say.stash.pass.distrust": [
+   "……見逃す代わりに、何が望みだ"
   ],
   "ls.say.stash.pass": [
    "……礼を言う。借りが1つだな",

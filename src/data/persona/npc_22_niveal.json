@@ -1009,7 +1009,7 @@
    "うそ、お布団ないの……？"
   ],
   "ls.say.bedroom.few": [
-   "一枚足りないじゃない。……誰かと一緒？"
+   "{n}枚足りないじゃない。……誰かと一緒？"
   ],
   "ls.say.bedroom.good": [
    "あのお布団、ふかふかじゃない？"
@@ -1181,6 +1181,60 @@
   ],
   "ls.say.stash.blame": [
    "……そんな大きな声で言わないでよ……。"
+  ],
+  "ls.say.cookVol": [
+   "私が作ってあげる。甘くなっても知らないわよ？"
+  ],
+  "ls.say.cookNo": [
+   "私はだめ。お砂糖とお塩、また間違えちゃうもの"
+  ],
+  "ls.say.cookYes": [
+   "私？ ふふっ、後悔しないでね？"
+  ],
+  "ls.say.mealFew": [
+   "やだ、これだけ？ 一口で終わっちゃうじゃない"
+  ],
+  "ls.say.wcLong": [
+   "またお手洗い？ 中で何か食べてたりして"
+  ],
+  "ls.say.wcShrink": [
+   "あら？ そのリュック、ダイエットしたの？"
+  ],
+  "ls.say.share": [
+   "私が持ってるの、{items}よ。からかってないわ、本当"
+  ],
+  "ls.say.share.none": [
+   "私ね、もう何も持ってないの。つまんないでしょ？"
+  ],
+  "ls.say.shareAsk": [
+   "……ねえ、本当の数、せーので言いましょ？"
+  ],
+  "ls.say.suspectAsk": [
+   "……ねえ、{nameS}ってどう思う？ 正直に言って？"
+  ],
+  "ls.say.suspectYes": [
+   "ふふっ、同じこと思ってたのね"
+  ],
+  "ls.say.talkNo": [
+   "だーめ。その手には乗らないわよ"
+  ],
+  "ls.say.stash.table.close": [
+   "……見つかっちゃった。怒らないで？ 全部出すから"
+  ],
+  "ls.say.stash.table.distrust": [
+   "出すわよ。……そんなに見張ってたの？ やらしい"
+  ],
+  "ls.say.stash.blame.close": [
+   "……みんなの前で言うなんて、意地悪ね"
+  ],
+  "ls.say.stash.blame.distrust": [
+   "なあんだ、ずっと疑ってたのね"
+  ],
+  "ls.say.stash.pass.close": [
+   "……ありがと。今の、うれしかったわ"
+  ],
+  "ls.say.stash.pass.distrust": [
+   "……黙っててくれるの？ 何をお願いされるのかしら"
   ],
   "ls.say.stash.pass": [
    "……内緒にしてくれるの？ ……大好き。"

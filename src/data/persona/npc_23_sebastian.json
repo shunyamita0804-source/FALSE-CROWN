@@ -1009,7 +1009,7 @@
    "……布団がないぞ。床で寝ろってことか。"
   ],
   "ls.say.bedroom.few": [
-   "一枚足りんな。さて、どうする。"
+   "{n}枚足りんな。さて、どうする。"
   ],
   "ls.say.bedroom.good": [
    "あの布団は当たりだな。"
@@ -1181,6 +1181,60 @@
   ],
   "ls.say.stash.blame": [
    "……みんなの前で言うことはないだろう。……いや、俺が悪いか。"
+  ],
+  "ls.say.cookVol": [
+   "俺が作ろう！ ただし、卵料理だけは期待するな"
+  ],
+  "ls.say.cookNo": [
+   "俺はやめておく。卵もゆでられん男だぞ"
+  ],
+  "ls.say.cookYes": [
+   "俺か！ よし、腹をくくろう"
+  ],
+  "ls.say.mealFew": [
+   "……おいおい、これで全部か。腹の虫が黙らんぞ"
+  ],
+  "ls.say.wcLong": [
+   "また便所か。腹を冷やしたな？"
+  ],
+  "ls.say.wcShrink": [
+   "おや、その荷物、さっきより細くないか"
+  ],
+  "ls.say.share": [
+   "俺の手持ちは{items}だ。隠し玉は無い"
+  ],
+  "ls.say.share.none": [
+   "俺は空っぽだ！ ……笑ってくれていいぞ"
+  ],
+  "ls.say.shareAsk": [
+   "……なあ、腹を割って、本当の数を言い合わないか"
+  ],
+  "ls.say.suspectAsk": [
+   "……{nameS}のこと、お前はどう見てる"
+  ],
+  "ls.say.suspectYes": [
+   "はは、お前もか。俺も引っかかってたんだ"
+  ],
+  "ls.say.talkNo": [
+   "悪いな。内緒話は、声がでかくて向かんのだ"
+  ],
+  "ls.say.stash.table.close": [
+   "……すまん！ お前には言うべきだった。全部出す"
+  ],
+  "ls.say.stash.table.distrust": [
+   "出すとも。……そこまで信用が無かったか、俺は"
+  ],
+  "ls.say.stash.blame.close": [
+   "……皆の前か。さすがの俺も、言葉に詰まるな"
+  ],
+  "ls.say.stash.blame.distrust": [
+   "なんだ、初めから疑っていたのか。参ったな"
+  ],
+  "ls.say.stash.pass.close": [
+   "……恩に着る。この借りは、でかいぞ"
+  ],
+  "ls.say.stash.pass.distrust": [
+   "……黙っていてくれるのか。裏がありそうで怖いな"
   ],
   "ls.say.stash.pass": [
    "……見なかったことにするのか。……借りができたな。"

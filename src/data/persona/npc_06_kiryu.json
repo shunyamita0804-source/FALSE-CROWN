@@ -1472,7 +1472,7 @@
    "……布団ゼロ。宿屋で「床で寝ろ」って言われるやつじゃん"
   ],
   "ls.say.bedroom.few": [
-   "……1枚足んねえ。椅子取りゲームかよ"
+   "……{n}枚足んねえ。椅子取りゲームかよ"
   ],
   "ls.say.bedroom.good": [
    "あの布団、一個だけレア度高くね？"
@@ -1644,6 +1644,60 @@
   ],
   "ls.say.stash.blame": [
    "みんなの前で言うかよ。隠してるの、俺だけじゃねえだろ"
+  ],
+  "ls.say.cookVol": [
+   "俺が作るわ。カップ麺以外も、いけるって"
+  ],
+  "ls.say.cookNo": [
+   "俺はパス。前に鍋、焦がしたことあんだよ"
+  ],
+  "ls.say.cookYes": [
+   "マジで俺？ ……しゃーねえ、やるわ"
+  ],
+  "ls.say.mealFew": [
+   "は？ これだけ？ 腹の足しにもなんねえよ"
+  ],
+  "ls.say.wcLong": [
+   "お前、トイレ何回目だよ"
+  ],
+  "ls.say.wcShrink": [
+   "……おい、リュックしぼんでね？"
+  ],
+  "ls.say.share": [
+   "今あんのは、{items}。お前だから言うんだぞ"
+  ],
+  "ls.say.share.none": [
+   "俺、もう何も持ってねえんだ。マジで"
+  ],
+  "ls.say.shareAsk": [
+   "……なあ、お互い持ってる数、ぶっちゃけねえ？"
+  ],
+  "ls.say.suspectAsk": [
+   "……{nameS}、なんか怪しくねえ？"
+  ],
+  "ls.say.suspectYes": [
+   "だよな。俺も変だと思ってた"
+  ],
+  "ls.say.talkNo": [
+   "わりい、コソコソすんのは性に合わねえ"
+  ],
+  "ls.say.stash.table.close": [
+   "……わりい。お前には言っとくべきだった。全部出すわ"
+  ],
+  "ls.say.stash.table.distrust": [
+   "出しゃいいんだろ。お前だって、どうだか"
+  ],
+  "ls.say.stash.blame.close": [
+   "……みんなの前で言うかよ。けっこう刺さるわ"
+  ],
+  "ls.say.stash.blame.distrust": [
+   "なんだよ、最初っから俺のこと疑ってたのかよ"
+  ],
+  "ls.say.stash.pass.close": [
+   "……サンキュ。次はちゃんと言う。絶対だ"
+  ],
+  "ls.say.stash.pass.distrust": [
+   "……なんで黙ってんだよ。逆に怖えわ"
   ],
   "ls.say.stash.pass": [
    "……サンキュ。借り、1つな",

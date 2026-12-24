@@ -1488,7 +1488,7 @@
    "……布団がねえ。床で寝りゃいいんだろ、床で"
   ],
   "ls.say.bedroom.few": [
-   "……1枚足りねえ。取り合いは面倒だ、さっさと決めようぜ"
+   "……{n}枚足りねえ。取り合いは面倒だ、さっさと決めようぜ"
   ],
   "ls.say.bedroom.good": [
    "あの布団、よさそうだな。……早い者勝ちか？"
@@ -1660,6 +1660,60 @@
   ],
   "ls.say.stash.blame": [
    "うるせえな。悪かったよ、もういいだろ"
+  ],
+  "ls.say.cookVol": [
+   "俺が作る。腹に入りゃ同じだろ"
+  ],
+  "ls.say.cookNo": [
+   "俺はやらねえ。鍋なんか触ったこともねえよ"
+  ],
+  "ls.say.cookYes": [
+   "あ？ 俺かよ。……まずくても食えよ"
+  ],
+  "ls.say.mealFew": [
+   "あ？ これっぽっちか。なめてんのか"
+  ],
+  "ls.say.wcLong": [
+   "何回トイレ行ってんだ、お前"
+  ],
+  "ls.say.wcShrink": [
+   "おい。そのリュック、さっきよりしぼんでんぞ"
+  ],
+  "ls.say.share": [
+   "俺が持ってんのは{items}だ。よそで言うなよ"
+  ],
+  "ls.say.share.none": [
+   "俺はもう何も持ってねえ。二度は言わねえぞ"
+  ],
+  "ls.say.shareAsk": [
+   "……おい。本当の数、お互い言おうぜ"
+  ],
+  "ls.say.suspectAsk": [
+   "……{nameS}のこと、どう思う"
+  ],
+  "ls.say.suspectYes": [
+   "だろ。俺も気に食わなかったんだ"
+  ],
+  "ls.say.talkNo": [
+   "やらねえ。こそこそすんのは嫌いだ"
+  ],
+  "ls.say.stash.table.close": [
+   "……ちっ、お前かよ。分かった、全部出す"
+  ],
+  "ls.say.stash.table.distrust": [
+   "出しゃいいんだろ、出しゃ。にらむんじゃねえ"
+  ],
+  "ls.say.stash.blame.close": [
+   "……お前が言うのかよ。くそ"
+  ],
+  "ls.say.stash.blame.distrust": [
+   "はなから俺を疑ってやがったな"
+  ],
+  "ls.say.stash.pass.close": [
+   "……悪い。借りだ、覚えとく"
+  ],
+  "ls.say.stash.pass.distrust": [
+   "……何で黙ってやがる。何が欲しいんだ"
   ],
   "ls.say.stash.pass": [
    "……借りにしとく。1つな",

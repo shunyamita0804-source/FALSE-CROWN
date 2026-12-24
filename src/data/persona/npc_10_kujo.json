@@ -1481,7 +1481,7 @@
    "……布団無しか。今夜は、分の悪い夜になるぞ"
   ],
   "ls.say.bedroom.few": [
-   "……1枚足りねえか。誰かが貧乏くじだな"
+   "……{n}枚足りねえか。誰かが貧乏くじだな"
   ],
   "ls.say.bedroom.good": [
    "あの布団は当たりだな。今夜の本命だ"
@@ -1653,6 +1653,60 @@
   ],
   "ls.say.stash.blame": [
    "俺の負けだ。だがな、手札を全部見せてる奴が、ここに何人いる"
+  ],
+  "ls.say.cookVol": [
+   "俺が作ろう。味は保証しねえがな"
+  ],
+  "ls.say.cookNo": [
+   "俺はやめとく。鍋の前じゃ、勘が働かねえ"
+  ],
+  "ls.say.cookYes": [
+   "……俺か。まあ、いいだろう"
+  ],
+  "ls.say.mealFew": [
+   "……ずいぶん寂しい皿だな"
+  ],
+  "ls.say.wcLong": [
+   "何度も席を立つじゃねえか。腹でも壊したか"
+  ],
+  "ls.say.wcShrink": [
+   "……そのリュック、さっきより薄いな"
+  ],
+  "ls.say.share": [
+   "俺の手持ちは{items}だ。隠しはしねえ"
+  ],
+  "ls.say.share.none": [
+   "俺はもう空っぽだ。慣れたもんさ"
+  ],
+  "ls.say.shareAsk": [
+   "……お互い、本当の数を見せ合わねえか"
+  ],
+  "ls.say.suspectAsk": [
+   "……{nameS}をどう読む"
+  ],
+  "ls.say.suspectYes": [
+   "だろうな。俺も気になってた"
+  ],
+  "ls.say.talkNo": [
+   "悪いが、その話は聞かなかったことにする"
+  ],
+  "ls.say.stash.table.close": [
+   "……お前に見つかったんなら、仕方ねえ。全部出す"
+  ],
+  "ls.say.stash.table.distrust": [
+   "出すさ。お前の荷物も、いつか見せてもらうがな"
+  ],
+  "ls.say.stash.blame.close": [
+   "……お前に言われると、効くな"
+  ],
+  "ls.say.stash.blame.distrust": [
+   "ずっと俺を疑ってたってわけだ。いい目をしてる"
+  ],
+  "ls.say.stash.pass.close": [
+   "……借りができたな。必ず返す"
+  ],
+  "ls.say.stash.pass.distrust": [
+   "……黙ってる値段は、いくらだ"
   ],
   "ls.say.stash.pass": [
    "……見逃すか。でかい借りができたな"

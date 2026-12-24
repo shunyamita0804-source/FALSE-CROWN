@@ -1009,7 +1009,7 @@
    "……布団が、一枚もない。"
   ],
   "ls.say.bedroom.few": [
-   "……一枚、足りないな。"
+   "……{n}枚、足りないな。"
   ],
   "ls.say.bedroom.good": [
    "……あれは、暖かそうだ。"
@@ -1181,6 +1181,60 @@
   ],
   "ls.say.stash.blame": [
    "……聞こえている。皆の前で、言わなくていい。"
+  ],
+  "ls.say.cookVol": [
+   "私が作ろう。静かな作業は好きだ"
+  ],
+  "ls.say.cookNo": [
+   "私は降りる。湯を沸かすのが、精一杯だ"
+  ],
+  "ls.say.cookYes": [
+   "……私か。分かった、やろう"
+  ],
+  "ls.say.mealFew": [
+   "……足りないな。皿の音が軽い"
+  ],
+  "ls.say.wcLong": [
+   "何度も席を立つな。……具合が悪いのか"
+  ],
+  "ls.say.wcShrink": [
+   "……荷物の音が、さっきより軽い"
+  ],
+  "ls.say.share": [
+   "私の手元は、{items}だ。声で分かるだろう、嘘ではない"
+  ],
+  "ls.say.share.none": [
+   "私には、もう何も無い"
+  ],
+  "ls.say.shareAsk": [
+   "……本当の数を、交換しないか"
+  ],
+  "ls.say.suspectAsk": [
+   "……{nameS}を、どう見る"
+  ],
+  "ls.say.suspectYes": [
+   "……そうか。私も、気にかかっていた"
+  ],
+  "ls.say.talkNo": [
+   "すまない。その話は、聞かないでおく"
+  ],
+  "ls.say.stash.table.close": [
+   "……君か。すまない、全部出す"
+  ],
+  "ls.say.stash.table.distrust": [
+   "出そう。……君の声は、初めから硬かったな"
+  ],
+  "ls.say.stash.blame.close": [
+   "……人前で聞くと、重いな"
+  ],
+  "ls.say.stash.blame.distrust": [
+   "最初から、私を疑っていたのか"
+  ],
+  "ls.say.stash.pass.close": [
+   "……ありがとう。次は、君に先に話す"
+  ],
+  "ls.say.stash.pass.distrust": [
+   "……なぜ、黙っている。……いや、感謝する"
   ],
   "ls.say.stash.pass": [
    "……言わないのか。……ありがとう。"
