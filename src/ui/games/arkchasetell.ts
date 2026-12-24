@@ -276,6 +276,11 @@ export function installArkcTell(ctx: ArkcTellCtx): ArkcTell {
   // ---------------------------------------------------------------- 頭の上：一言・信じた「！」・疑う「？」・自分の印・狙う輪
   type Head = { id: CharId; el: HTMLElement; from: number; until: number; kind: "say" | "react"; se?: () => void };
   let heads: Head[] = [];
+  /** 頭の上に、いま何か出ているか。吹き出しは時間が切れても記録が残る（ホールの一言など）ので、時刻まで見る。残った記録で札や印が消えたままになった */
+  const talking = (id: CharId, now: number) => {
+    const b = G.state!.actors[id].bubble, t = G.state!.simTime;
+    return heads.some((x) => x.id === id && now >= x.from) || (!!b && b.until > t && (b.from ?? 0) <= t);
+  };
   const badges = new Map<CharId, { el: HTMLElement; key: string }>();
   const aims = new Map<CharId, HTMLElement>(), mateTags = new Map<CharId, HTMLElement>();
   const addHead = (id: CharId, kind: Head["kind"], el: HTMLElement, delay: number, ms: number, se?: () => void) => {
@@ -364,7 +369,7 @@ export function installArkcTell(ctx: ArkcTellCtx): ArkcTell {
       const q = seen(id) ? spot(id) : null, c = q && at(q.x, q.y - 152);
       let el = mateTags.get(id);
       if (!el) { const r = ARKC_ROLE[arkcP(s, id).role]; el = h("i", { class: "arkc-matetag", style: `--role:${r.color}` }, r.name); mateTags.set(id, el); world.prepend(el); }
-      el.hidden = !c || heads.some((x) => x.id === id && now >= x.from) || !!G.state!.actors[id].bubble;
+      el.hidden = !c || talking(id, now);
       if (c) el.style.transform = `translate(${Math.round(c[0])}px,${Math.round(c[1] - 38)}px) translate(-50%,-50%)`;
     }
     // 自分の付けた印：名札のすぐ上
@@ -373,7 +378,7 @@ export function installArkcTell(ctx: ArkcTellCtx): ArkcTell {
       let b = badges.get(id);
       if (!c) { if (b) b.el.hidden = true; continue; }
       if (!b || b.key !== m) { b?.el.remove(); b = { el: h("i", { class: "arkc-tagmark" }, arkcMarkIcon(m!)), key: m! }; badges.set(id, b); world.prepend(b.el); }
-      const busy = heads.some((x) => x.id === id && now >= x.from) || !!G.state!.actors[id].bubble;
+      const busy = talking(id, now);
       b.el.hidden = busy;
       b.el.style.transform = `translate(${c[0]}px,${c[1] - 36}px) translate(-50%,-50%)`;
     }
