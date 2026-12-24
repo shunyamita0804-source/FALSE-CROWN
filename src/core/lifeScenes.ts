@@ -629,11 +629,18 @@ export function mergeOthers(s: GameState): NpcId[] {
 
 /** 合流の時間に話しかけに来る人と、その一言（頼みごとのある人、なければ仲のいい人。友好度 30 未満は来ない） */
 export function mergeGreeter(s: GameState, friendOf: (n: NpcId) => number, requested: (n: NpcId) => boolean): { npc: NpcId; text: string } | null {
-  const others = mergeOthers(s).filter((n) => DATA.merge[n] && friendOf(n) >= 30);
-  if (!others.length) return null;
-  const npc = [...others].sort((a, b) => Number(requested(b)) - Number(requested(a)) || friendOf(b) - friendOf(a) || a.localeCompare(b))[0];
-  const m = DATA.merge[npc]!;
   const heroPrison = s.actors.hero.house === 'prison';
   const late = aliveNpcs(s).length + 1 <= MERGE_LATE;
-  return { npc, text: late ? m.late : heroPrison ? m.visit : m.merge };
+  const textOf = (n: NpcId) => { const m = DATA.merge[n]!; return late ? m.late : heroPrison ? m.visit : m.merge; };
+  // 前の日と同じ一言は言わない（「ここまで残ったか」を2日続けて言っていた。12-25 通し）
+  const others = mergeOthers(s).filter((n) => DATA.merge[n] && friendOf(n) >= 30 && !s.flags[mergeSaidKey(n, textOf(n))]);
+  if (!others.length) return null;
+  const npc = [...others].sort((a, b) => Number(requested(b)) - Number(requested(a)) || friendOf(b) - friendOf(a) || a.localeCompare(b))[0];
+  return { npc, text: textOf(npc) };
+}
+
+/** 合流の時間の一言を言った印 */
+export function mergeSaidKey(npc: NpcId, text: string): string {
+  const m = DATA.merge[npc];
+  return `mergeSaid:${npc}:${text === m?.late ? 'late' : text === m?.visit ? 'visit' : 'merge'}`;
 }

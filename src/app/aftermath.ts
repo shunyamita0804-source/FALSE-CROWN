@@ -18,7 +18,7 @@ import { mealScene, soloMealScene } from './mealScene';
 import { mealKey, seatAtMeal } from './meal';
 import { Sound } from '../audio/audio';
 import { choose, fade, toast } from '../ui/dom';
-import { shortName } from '../core/state';
+import { pledged, shortName } from '../core/state';
 import { notify, joinAlliance } from '../core/bonds';
 import { lifeFriend, lifeOf } from '../core/life';
 import { addRespect } from '../core/friendship';
@@ -276,6 +276,8 @@ async function rationScene(s: GameState, mates: NpcId[]): Promise<void> {
 async function pactScene(s: GameState, withNpc: NpcId | null): Promise<void> {
   // 奈落棟に相手が 1 人だけ（DAY10）：どちらかが必ず落ちるので「二人とも残ったら」は成り立たない（2026-12-24）
   if (prisonMates(s).length < 2) return;
+  // もう明日の約束がある相手とは、同じ約束をもう一度交わさない（昼に「明日は組もう」と決めた人が、夕方にまた持ちかけてきた。12-25 通し）
+  if (withNpc && pledged(s, withNpc, 'hero')) return;
   markPrison(s, 'pact');
   if (withNpc) {
     const go = await choose<boolean>(t('after.pactTitle'), t('after.pactQ', { name: shortName(s, withNpc) }), [
@@ -289,7 +291,7 @@ async function pactScene(s: GameState, withNpc: NpcId | null): Promise<void> {
     return;
   }
   // 相手から：今夜の相手のうち、主人公と組んでもいいと思っている人
-  const from = prisonMates(s).filter((n) => pactAccepts(s, n)).sort()[0];
+  const from = prisonMates(s).filter((n) => pactAccepts(s, n) && !pledged(s, n, 'hero')).sort()[0];
   if (!from) return;
   Sound.se('notice', { volume: 0.5 });
   await G.ui.playStory([{ speaker: from, text: aLine('ra.pactAsk', from), expr: 'think' }]);

@@ -187,6 +187,8 @@ export function fillTalk(s: GameState, text: string, p: Partial<TalkPlan> & { sp
   const nm = (id?: CharId) => (id ? (id === 'hero' ? s.hero.name : shortName(s, id)) : '');
   // もう奈落棟にいる人は「次で奈落棟かも」と言わない（12-25 通し）
   if (p.id === 'spec_lowest' && p.npc && s.actors[p.npc]?.house === 'prison') text = text.replace(/奈落棟/g, '脱落');
+  // 「昨日だいぶへこんでたろ」は、朝に話す時の文。今日の競技の後なら「さっき」（DAY1 の昼に「昨日」と言っていた。12-25 通し）
+  if (p.id === 'calc_low' && s.today.mainRanking?.length) text = text.replace(/昨日/g, 'さっき');
   return heroAlt(dayWord(s, text))
     .replace(/\{target\}/g, nm(p.target)).replace(/\{target2\}/g, nm(p.target2)).replace(/\{third\}/g, nm(p.third))
     .replace(/\{teller\}/g, nm(p.teller)).replace(/\{speaker\}/g, nm(p.speaker ?? p.npc)).replace(/\{a\}/g, nm(p.a)).replace(/\{b\}/g, nm(p.b))
@@ -946,6 +948,8 @@ export function applyTalk(s: GameState, p: TalkPlan, choice: string): TalkResult
     }
     case 'spec_alone.joke':
       reply('joke', 'smile'); adjustRel(s, n, 'hero', { like: 1 });
+      // まだ宵のうち（22 時より前）は「おやすみ」で締めない
+      if (clockMinutes(s) < 22 * 60) out.lines = out.lines.map((l) => ({ ...l, t: l.t.replace(/\s*(おやすみ(なさい)?|寝るぞ)[〜。]*$/, '') }));
       break;
     // ---- 三角関係（友情の版）----
     case 'spec_triangle.step':

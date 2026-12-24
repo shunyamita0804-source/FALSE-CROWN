@@ -507,7 +507,9 @@ export function reactionOpen(s: GameState, r: Reaction): Line[] {
       // 同じ中身が続いた時は、もう 1 つの言い方に替える
       const how = r.hap?.how ?? 'mate';
       const before = afterOf(s).haps.filter((h) => h.kind === 'mates' && h.a === n && h.how === how && h.day < r.hap!.day).length;
-      return [say(`mt.${how}.${before % 2}`, 'smile')];
+      // どちらかが救いの鍵で残った日は、「おかげで二人とも残れた」と言わない方の言い方にする（12-25 通し）
+      const saved = afterOf(s).haps.some((h) => h.kind === 'rescued' && h.day === r.hap!.day && (h.b === 'hero' || h.b === n));
+      return [say(`mt.${how}.${saved ? 1 : before % 2}`, 'smile')];
     }
     case 'helpedBy': return [say('cs.open', 'smile')];
     case 'helpedHero': return [say('cs2.open', 'normal')];

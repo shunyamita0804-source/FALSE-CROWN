@@ -204,6 +204,7 @@ class Shell implements Host {
       q.se('finDrop');
       await q.play(title, [{ transform: 'translateX(-50%) scale(2.2)', opacity: 0 }, { transform: 'translateX(-50%) scale(1)', opacity: 1 }], 420);
       flash(q, this.box, '#ffe2a0', 420, 0.55); shake(q, this.stage, 8);
+      if (q.dead) return;
       this.say(1, 'open', true);
       await q.wait(1700);
       line.textContent = t('fin.draw.line');
@@ -244,11 +245,10 @@ class Shell implements Host {
     this.background(BG[g]);
     const em = img(`em_final_${g}`, 'fn-in-em'), name = h('div', { class: 'fn-in-name' }, h('small', null, v.only ? 'FINAL' : t('fin.nth', { n: v.idx + 1 }), decide ? h('i', { class: 'decide' }, decide) : null), h('b', null, t(`fin.${g}.name`)), h('em', null, t(`fin.${g}.goal`)));
     const pts = [0, 1, 2].map((i) => h('div', { class: 'fn-in-pt' }, h('i', null, img(INTRO_ICON[g][i])), h('p', null, t(`fin.${g}.pt.${i}`))));
-    const go = btn(t('fin.start'), () => { Sound.se('finDrop'); this.next(); }, { cls: 'fn-go' });
+    const go = btn(t('fin.start'), () => { Sound.se('finDrop'); this.next(); }, { cls: 'fn-go', style: 'opacity:0;pointer-events:none' }); // 出そろう前の、見えないボタンは押せない
     const veil = h('div', { class: 'fn-veil' });
     this.stage.append(veil, em, name, ...pts, go);
     pts.forEach((e, i) => { e.style.left = `${100 + i * 435}px`; e.style.opacity = '0'; });
-    go.style.opacity = '0';
     this.run(async (q) => {
       q.se('fhxOpen');
       await q.play(em, [{ transform: 'translate(-50%,0) scale(2.6) rotate(-20deg)', opacity: 0 }, { transform: 'translate(-50%,0) scale(1) rotate(0deg)', opacity: 1 }], 460);
@@ -257,6 +257,9 @@ class Shell implements Host {
       await q.wait(350);
       for (const e of pts) { q.se('cardSlide'); await q.play(e, [{ opacity: 0, transform: 'translateY(40px)' }, { opacity: 1, transform: 'none' }], 300); await q.wait(120); }
       await q.play(go, [{ opacity: 0 }, { opacity: 1 }], 220);
+      go.style.pointerEvents = '';
+      // 次の場面へ進んだ後に出すと、消えないまま駒を選ぶ窓にかぶさる（12-25 通し）
+      if (q.dead) return;
       this.say(1, `intro.${g}`, true);
     });
   }
@@ -298,6 +301,7 @@ class Shell implements Host {
       c.remove(); q.se('chip'); this.wins(v.wins);
       big.textContent = String(v.wins[w]);
       await q.play(big, [{ transform: 'scale(1.9)' }, { transform: 'scale(1)' }], 320);
+      if (q.dead) return;
       this.say(w, finWinKey(v.wins, need), true); if (this.who(w) === 'hero') this.say(foe(w), over ? 'loseAll' : 'lose', true);
       if (line.textContent) await q.play(line, [{ opacity: 0 }, { opacity: 1 }], 260);
       await q.play(go, [{ opacity: 0 }, { opacity: 1 }], 250);
@@ -334,6 +338,7 @@ class Shell implements Host {
       for (const [x, y] of [[740, 200], [420, 260], [1060, 260]]) burst(q, this.stage, x, y, { n: 26, r: 380, ms: 1300, size: 12 });
       await q.play(res, [{ opacity: 0, transform: 'translateX(-50%) scale(2)' }, { opacity: 1, transform: 'translateX(-50%) scale(1)' }], 460);
       await q.wait(700);
+      if (q.dead) return;
       this.say(w, 'champion', true);
       for (let i = 0; i < 3 && !q.fast; i++) { burst(q, this.stage, 300 + i * 440, 180, { n: 20, r: 300, ms: 1400, size: 11 }); await q.wait(420); }
       await q.play(go, [{ opacity: 0 }, { opacity: 1 }], 300);

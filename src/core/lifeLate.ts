@@ -76,7 +76,9 @@ export function leaveFarewell(s: GameState, out: CharId): Farewell | null {
   let allianceInfo: string | null = null;
   const known = Object.entries(s.actors[npc].knows)
     .map(([id, k]) => ({ id, k, info: s.infos[id] }))
-    .filter((x) => x.info && x.info.tags.includes('alliance') && !s.actors.hero.knows[x.id] && x.info.text && !x.info.about.includes('hero') && !x.info.about.includes(npc))
+    .filter((x) => x.info && x.info.tags.includes('alliance') && !s.actors.hero.knows[x.id] && x.info.text && !x.info.about.includes('hero') && !x.info.about.includes(npc)
+      // もう館にいない人どうしの同盟は書かない（決勝前夜の手紙に、先に脱落した2人の同盟が書いてあった。12-25 通し）
+      && x.info.about.every((id) => s.actors[id]?.alive))
     .sort((a, b) => b.k.day - a.k.day)[0];
   if (known) {
     const sure = known.k.conf >= 0.8 && known.k.from === 'self';

@@ -1578,13 +1578,15 @@ async function step(s: GameState): Promise<boolean> {
       const g = s.gather;
       // クラウン・マッチの集合の時：「次は協力しよう」の約束をした人が、もっと強い相手に乗り換えることがある（core/ripple.ts）。
       // 主人公が乗り換えられた時は、集合の時に見えるので手帳に残る（言い訳は結果発表の後）
-      if (!prison) switchPledges(s);
+      // 見えるのは会場に着いてから（出発の時に出すと、目の前にいる人が別の棟の人と話していた事になる。12-25 通し）
+      if (!prison && !heroGoes(g)) switchPledges(s);
       if (heroGoes(g)) {
         showField(true);
         setFieldBgm();
         await fade(false);
         if (!prison && isFinalDay(s.day)) void announce('final');
         await runGather(g);
+        if (!prison) switchPledges(s);
         // 合流の時間：生活棟と奈落棟の人が顔を合わせて話せる（app/merge.ts。本人の案 2026-11-30）
         // 集合期限・移動の省略で会場へ移った時は暗転したまま来る：明けてから合流の時間を始める（明けずに真っ暗のまま話す画面になっていた。2026-12-21）
         if (!prison && mergeWanted(isFinalDay(s.day))) { await fade(false); await runMerge(); }
