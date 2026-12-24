@@ -12,6 +12,20 @@ python3 scripts/voice/write_scripts.py /tmp/rows.json <出力フォルダ>
 - すでに src/data/voice.json に入っている声と同じ文は省く。マルタ・ノーラは除く。
 - 確定版を出したら src/data/voice_lock.json を作り直す（tests/voice_lock.test.ts が、確定した台詞が変わると止まる）。
 
+## まとめて録る台本（2026-12-24、1/2 の録音用）
+
+まだ声の無い行と録り直す行を、今の字幕から全部集める。優先順・人ごとの貼り付け文・クレジットの見積りも出す。
+
+```
+python3 scripts/voice/record_script.py build <出力フォルダ>   # 作る・作り直す
+python3 scripts/voice/record_script.py check <出力フォルダ>   # 前に作った台本を、今の字幕と 1 文ずつ照らし合わせる（ずれがあれば終了コード 1）
+```
+
+- 1/2 の台本は共有フォルダ `voice_0102_record/まとめ/`。**録る直前に check し、ずれがあれば build し直す。**
+- 台詞は直さない（字幕のデータが正）。録り直す音源・読み方・録らない物・優先順は `record_plan.json`、説明書の文は `record_readme.md`。
+- `dump_observer.mjs`：競技の説明（`ui/voiceguides.ts`）の字幕を取り出す。日程（`data/lineup.json`）に新しい競技が入ると、その説明も自動で台本に入る。替わる予定の DAY5（fh）は `skipGuides` で外してある。
+- 新しい場面のファイルを足して声を付ける時は、`record_script.py` の集め方にも足す（フルボイスの範囲は `src/audio/voiceScope.ts`）。
+
 ## 声の点検と、文の切れ目の秒
 
 - `asr_all.py`：本編の声を全部、手元の書き起こし（sherpa-onnx と ReazonSpeech の型。外へは送らない）にかけて JSON に書く。

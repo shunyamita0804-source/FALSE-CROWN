@@ -88,6 +88,14 @@ export function owns(id: ProductId): boolean {
   return provider.owned(id) || (id !== 'complete' && provider.owned('complete'));
 }
 
+/**
+ * ショップと売り物の入口を出すか。製品版は、決済がつながるまで（provider.available() が false の間）全部隠す。
+ * 買えない物が並ぶ画面は、審査で未完成と見られるため（審査の指針 2.1）。StoreKit をつなげば自動で出る。開発版はいつも出す
+ */
+export function shopOpen(channel: Channel = CHANNEL): boolean {
+  return channel === 'dev' || provider.available();
+}
+
 /** 広告を出さないか（完成パックか広告なし。開発版は広告を出さない） */
 export function adFree(): boolean {
   return CHANNEL === 'dev' || provider.owned('complete') || provider.owned('noads');
