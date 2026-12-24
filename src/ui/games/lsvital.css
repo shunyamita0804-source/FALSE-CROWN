@@ -11,7 +11,7 @@
 .lsv.out { opacity: 0; }
 .lsv.shake .lsv-in { animation: lsv-shake .5s; }
 .lsv-in { position: relative; z-index: 1; width: 100%; max-width: 1500px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
-.lsv > .lsv-in > .scene-hint { right: 0; bottom: -24px; }
+.lsv > .lsv-in > .scene-hint { right: 0; bottom: -30px; }
 .lsv-top { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .lsv-head { margin: 0; font-size: 40px; line-height: 1.15; letter-spacing: .08em; text-shadow: 0 3px 14px #000; }
 .lsv.up .lsv-head { color: #ffe0a6; animation: lsv-head .45s cubic-bezier(.2, 1.4, .4, 1); }
