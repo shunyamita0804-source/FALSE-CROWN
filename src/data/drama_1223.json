@@ -11425,7 +11425,7 @@
      "npc_24_watt"
     ],
     "hero": "f",
-    "minDay": 2,
+    "minDay": 3,
     "w": 2.0,
     "noFlag": [
      "dr_w7"

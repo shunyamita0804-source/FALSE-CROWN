@@ -412,6 +412,13 @@ describe('続けて起きる出来事', () => {
   });
 });
 
+describe('地の文の時刻と日数', () => {
+  it('夜（19:00〜）の出来事の地の文は「消灯の少し前」と言わない。「二日前から」は DAY3 から', () => {
+    expect(readFileSync('src/data/wing.json', 'utf8')).not.toMatch(/消灯の少し前|消灯の合図まで/);
+    for (const sc of DRAMA_SCENES) if (/[二2]日前から/.test(JSON.stringify(sc))) expect(sc.when?.minDay ?? 1, sc.id).toBeGreaterThan(2);
+  });
+});
+
 describe('同じ言い方のくり返し', () => {
   it('同じ人を通して知った「私のことを話したの、あなたですよね」は1回だけ（19:21 と 20:40 に同じ責め方をした）', () => {
     const s = newGame({ gender: 'm', name: '試験 太郎', seed: 3 });
@@ -425,25 +432,30 @@ describe('同じ言い方のくり返し', () => {
     finishRipple(s, rippleDue(s, a)!);
     expect(rippleDue(s, a)).toBeNull();
   });
+  it('出来事の後の一言は、奈落棟で選んだ中身に合わせる（水を飲んだのに「紅茶は、おいしかった？」と言った）', () => {
+    expect(sceneAfterRow('pair_rosalie_rex', true, 2)?.[1]).not.toMatch(/紅茶/);
+    expect(sceneAfterRow('pair_mido_kisaragi', true, 1)?.[1]).not.toMatch(/グラス/);
+    expect(sceneAfterRow('pair_marlene_monica', true, 2)?.[1]).not.toMatch(/からあげ/);
+  });
+});
+
+// 顔ぶれを抽選する（全体の一覧が書き換わる）ので、このファイルのいちばん最後に置く
+describe('奈落マッチの読み', () => {
   it('「今夜は○○が一番危ない」と言いに来るのは、1日に1人だけ', () => {
     let two = 0, one = 0;
     for (let seed = 1; seed <= 20; seed++) {
-      const s = newGame({ gender: 'm', name: '試験 太郎', seed });
+      const s = newGame({ gender: 'm', name: '試験 太郎', seed, castMode: 'random' });
       s.day = 4; s.phase = 'house';
       const ids = Object.keys(s.actors).filter((k) => k !== 'hero') as NpcId[];
       for (const id of ids) { s.actors[id].house = 'prison'; addFriend(s, 'hero', id, 30); }
       s.actors.hero.house = 'prison';
       s.today.mainRanking = [...ids, 'hero'];
+      s.phaseLeft = 200_000;
       const n = ids.filter((id) => pickTopic(s, id)?.key === 'd:vote').length;
       if (n > 1) two++;
       if (n === 1) one++;
     }
     expect(two).toBe(0);
     expect(one).toBeGreaterThan(0);
-  });
-  it('出来事の後の一言は、奈落棟で選んだ中身に合わせる（水を飲んだのに「紅茶は、おいしかった？」と言った）', () => {
-    expect(sceneAfterRow('pair_rosalie_rex', true, 2)?.[1]).not.toMatch(/紅茶/);
-    expect(sceneAfterRow('pair_mido_kisaragi', true, 1)?.[1]).not.toMatch(/グラス/);
-    expect(sceneAfterRow('pair_marlene_monica', true, 2)?.[1]).not.toMatch(/からあげ/);
   });
 });
