@@ -56,8 +56,8 @@ const bones = (): HTMLElement => el('st', false, 'div',
   el('cv', false, 'canvas'), el('bg', true), el('shade', true), el('cast', true), el('work', true),
   el('dlg', true, 'div', el('face', false, 'img'), el('box', false, 'div', el('nm', false, 'b'), el('tx', false, 'p'), el('nx', false, 'i', '▼'))),
   el('cmd', true),
-  el('top', true, 'div', el('mon', false, 'b'), el('rol', false, 'span'), el('rnk', true, 'span'), el('clk', false, 'div', h('i', null), h('span', null)),
-    Object.assign(el('mc', false, 'div', t('comp.top.cash'), h('b', null)), { className: 'mny' }), Object.assign(el('mg', false, 'div', t('comp.top.gold'), h('b', null)), { className: 'mny' }), el('blog', false, 'button', t('comp.flow.210'))),
+  el('top', true, 'div', el('mon', false, 'b'), el('rol', false, 'span'), el('rnk', true), el('clk', false, 'div', h('i', null), h('span', null)),
+    Object.assign(el('mc', false, 'div', t('comp.top.cash'), h('b', null)), { className: 'mny' }), Object.assign(el('mg', false, 'div', t('comp.top.gold'), h('b', null)), { className: 'mny' }), el('mb', true), el('blog', false, 'button', t('comp.flow.210'))),
   el('earn', true, 'div', t('comp.top.earn'), h('b', null, '0')), el('slipw', true), el('newsw', true), el('map', true), el('act', true, 'button'), el('act2', true, 'button'), el('evb', true), el('toast'), el('big', true), el('modal', true));
 
 function director(ui: MatchUi): { under: HTMLElement } {
@@ -69,8 +69,11 @@ function director(ui: MatchUi): { under: HTMLElement } {
     const cs = getComputedStyle(root), l = parseFloat(cs.paddingLeft) || 0, r = parseFloat(cs.paddingRight) || 0, w = root.clientWidth, hh = root.clientHeight;
     if (!w || !hh) return;
     const k = Math.min(hh / H, (w - l - r) / W);
-    stage.style.transform = `translate(${l + (w - l - r - W * k) / 2}px,${(hh - H * k) / 2}px) scale(${k})`;
-    U.fit?.(k);
+    const x = l + (w - l - r - W * k) / 2, y = (hh - H * k) / 2, out = { bl: x / k, br: (w - x) / k - W, bt: y / k, bb: (hh - y) / k - H };
+    stage.style.transform = `translate(${x}px,${y}px) scale(${k})`;
+    // 台紙の外に残った幅。背景と歩く画面は、ここまで広げて端まで見せる（押す物は台紙の中のまま）
+    for (const [n, v] of Object.entries(out)) stage.style.setProperty(`--${n}`, `${Math.max(0, v)}px`);
+    U.fit?.(k, out.bl, out.br, out.bt, out.bb);
   }
   const ro = new ResizeObserver(fit);
   const io = {

@@ -13,13 +13,15 @@ export function initFree(): void {
     const d = RL.dep(p);
     return d ? [DK[d][0], ...DK[d][RL.head(p) ? 1 : 2]] : p.role === 'sen' ? ['sen', 640, 502] : ['pres', 1010, 542];
   };
+  /** 自分の席で働く（部長は大きい机、社員は小さい机、専務は専務室の机） */
+  F.toDesk = (a: any, now = false) => (a.p.role === 'sen' ? WD.desk(a, 'sen', 0, now) : WD.desk(a, DK[RL.dep(a.p)!][0], RL.head(a.p) ? 0 : 1, now));
   F.grabAt = (p: any) => (p.role === 'pres' ? ['pres', 1090, 346] : F.desk(p)); // 甘い蜜のある所
   const L8 = (p: any, k: any) => (p.i ? LINES[p.id]['8' + k] : '');
   F.L8 = L8;
 
   // ---- 人の飾り：金のバッジ・鞄・ふくらんだ袋・冷や汗 ----
   const sack = (cx: any, x: any, y: any, r: any) => {
-    const s = 13 + r * 20;
+    const s = 11 + r * 6;
     cx.fillStyle = '#8d6a36';
     cx.strokeStyle = '#3a2610';
     cx.lineWidth = 3;
@@ -34,7 +36,6 @@ export function initFree(): void {
     cx.lineTo(x + 7, y - s * 1.9);
     cx.fill();
     cx.stroke();
-    if (s > 17) WD.txt('G', x, y - s, s * 0.95, '#ffe27a', '#3a2610', 4);
   };
   const ratio = (p: any) => p.bag / Math.max(1, RL.honey(U.g, p));
   F.ratio = ratio;

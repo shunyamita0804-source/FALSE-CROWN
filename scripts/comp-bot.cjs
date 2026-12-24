@@ -40,11 +40,11 @@ module.exports.compBot = (rate) => {
     if (b && c?.id === 'grab') { if (Math.random() < 0.3) { if (!WD.held) WD.press(); return; } }
     else {
       WD.held = false;
-      if (b && c && (c.id === 'end' ? (S.sc && S.qd) || S.bt > 300 : Math.random() < 0.5)) { WD.press(); return; }
+      if (b && c && (c.id === 'end' ? S.qd || S.bt > 300 : c.id === 'safe' ? S.qd && Math.random() < 0.05 : Math.random() < 0.5)) { WD.press(); return; }
     }
     if (!S.pl || Math.random() < 0.02) S.pl = pick(['rest', 'desk', 'hub']);
-    const want = !S.sc ? 'pres' : !S.qd ? 'queue' : S.n <= 0 || S.bt > 200 ? 'end' : S.pl, me = U.g.people[0].role === 'pres';
-    const to = { pres: ['pres', 640, 560], queue: me ? ['pres', 640, 352] : ['pres', 640, 560], rest: ['rest', 640, 480], hub: ['hub', 860, 590], end: ['hub', 640, 560] }[want] ?? FR.desk(pick(RL.on(U.g)));
+    const want = S.zz ? 'bed' : !S.qd ? 'queue' : S.n <= 0 || S.bt > 200 ? 'end' : S.pl, me = U.g.people[0].role === 'pres';
+    const to = { bed: ['pres', 420, 500], queue: me ? ['pres', 640, 352] : ['pres', 640, 560], rest: ['rest', 640, 480], hub: ['hub', 860, 590], end: ['hub', 640, 560] }[want] ?? FR.desk(pick(RL.on(U.g)));
     if (!(h.path || h.nap || h.sit) && (h.room !== to[0] || Math.hypot(h.x - to[1], h.y - to[2]) > 40)) WD.go(h, ...to);
   }
   async function act() {
