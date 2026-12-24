@@ -49,6 +49,8 @@ export interface HallHooks {
   title(): string;
   /** 残り時間の書き方（無ければ 2:59 の形）。クラウン・ゲートは「開始まで 2分59秒」 */
   timeText?(left: number): string;
+  /** 制限時間の無い会場の時間。残り時間の帯と秒読みを出さず、つぶやきも止めない */
+  noClock?: boolean;
   /** スクリーンのボタンの文字（無ければ共通の文字） */
   screenLabel?: string;
   /** スクリーンのボタンを主なボタンとして大きく出す（クラウン・ゲートの「門を選ぶ」） */
@@ -321,8 +323,9 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       menuBtn.style.display = hooks.reopenRoom && isMeetingRoom(s.actors.hero.pos.room) && topLayer()?.name !== 'hallRoom' ? '' : 'none';
       const left = Math.max(0, opts.left());
       timeEl.textContent = hooks.timeText ? hooks.timeText(left) : fmtTime(left);
-      timeEl.classList.toggle('low', left < 10_000);
-      countdownSe('hall', left);
+      timeEl.classList.toggle('low', !hooks.noClock && left < 10_000);
+      gauge.style.visibility = hooks.noClock ? 'hidden' : '';
+      if (!hooks.noClock) countdownSe('hall', left);
       const total = typeof opts.total === 'function' ? opts.total() : opts.total;
       (gauge.firstChild as HTMLElement).style.width = `${total > 0 ? Math.max(0, Math.min(1, left / total)) * 100 : 0}%`;
       // スクリーンのボタンの文字は段階で変わることがある（インサイト：休憩は順位、問題の間は相談の画面）
@@ -439,7 +442,7 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       murmurIn -= dt;
       if (murmurIn > 0) return;
       murmurIn = 5200 + Math.random() * 3600;
-      if (!free || opts.left() < 20_000 || murmurs.length) return;
+      if (!free || (!hooks.noClock && opts.left() < 20_000) || murmurs.length) return;
       const hero = s.actors.hero.pos;
       const near = (Object.keys(s.actors) as NpcId[])
         .filter((id) => (id as string) !== 'hero' && s.actors[id]?.alive && s.actors[id].pos.room === hero.room && !waiting.includes(id) && !murmured.has(id))
