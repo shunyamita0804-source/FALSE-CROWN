@@ -27,6 +27,9 @@ html, body {
   touch-action: none; -webkit-user-select: none; user-select: none;
   -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none;
   font-family: var(--sans);
+  /* iPhone は横向きの時、横に長い段落の字を勝手に大きくする。パークのオークションで説明の字が約 1.7 倍になり、
+     ボタンが画面の下へ押し出されて進めなくなった（2026-12-24 本人の実機）。確認に使うブラウザでは起きないので、消さないこと */
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
   /* 行の高さを決めていない所は字の種類で変わる（iPhone のヒラギノは 1.5 倍、確認に使うブラウザの字は約 1.2 倍）。
      実機だけ縦に長くなり、ホールのスクリーンの一番上の行が切れていた（2026-12-22 本人の実機）ので、ここで決めておく */
   line-height: 1.25;
