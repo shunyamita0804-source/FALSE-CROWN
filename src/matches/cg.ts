@@ -157,6 +157,8 @@ export interface CgState extends TjHolder {
   players: CharId[];
   /** 主人公がそのラウンドに「組む」で仲間にした人（ラウンド → 顔ぶれ。2026-12-12：組む＝仲間になるだけ、門は会議で決める） */
   heroTeam?: Record<number, CharId[]>;
+  /** 主人公の「組もう」を断った人（ラウンドごと）。開き直してもう一度は頼めない */
+  heroRefused?: Record<number, CharId[]>;
   /**
    * 会場の時間で全員が決定した（2026-12-12 本人「確定したらカウントダウン10秒から」）。会場では全員の決定ですぐ公開せず、
    * 画面側が残り時間を 10 秒に縮め、締切（unhold）で公開する。ラウンドごとに消す

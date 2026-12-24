@@ -20,7 +20,8 @@ describe('この場面の始めから（core/redo.ts）', () => {
   it('今の場面の始めへ戻り、結果が決まった所より前へは戻れない', () => {
     const s = freshState(3);
     walk(s, 'morning', 'gather', 'rules', 'main');
-    expect(target(s)).toBe('main');
+    // 競技の途中からは、試合を作る前のルール説明へ（同じ問題・同じ役でやり直させない）
+    expect(target(s)).toBe('rules');
     s.phase = 'reward';
     expect(target(s)).toBeNull();
     walk(s, 'reward', 'house');

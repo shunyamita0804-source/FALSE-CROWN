@@ -8,14 +8,14 @@
  */
 import './../ui/recover.css';
 import { t } from '../i18n/i18n';
-import { matchDecided, redoCount, redoKey, redoTarget } from '../core/redo';
+import { matchDecided, redoCount, redoKey, redoTarget, reroll } from '../core/redo';
 import { returnToMainVenue, outsideMainVenue } from '../core/tournament';
 import { stopsAfter } from '../config/playLimit';
 import { checkpoints, loadGame, readBoot, restoreCheckpoint, writeBoot, type Checkpoint } from '../save/save';
 import type { GameState } from '../core/types';
 import { anyModal, choose, confirmDialog, fade, toast, topLayer } from '../ui/dom';
 import { portraitHold } from '../display/viewport';
-import { G, phaseName, save } from './game';
+import { freezeSave, G, phaseName, save } from './game';
 
 const RESUME_KEY = 'fc_resume';
 const atText = (c: Checkpoint): string => t('rec.at', { day: c.day, phase: phaseName(c.phase) });
@@ -31,6 +31,7 @@ export function redoOf(s: GameState, trouble = false): Checkpoint | null {
 /** 読み込み直して、タイトルを挟まずに続きから開く */
 export function reloadAndResume(note = ''): void {
   leaving = true;
+  freezeSave();
   try { sessionStorage.setItem(RESUME_KEY, note || '1'); } catch { /* 覚えられない時はタイトルから */ }
   location.reload();
 }
@@ -40,7 +41,7 @@ function goBack(s: GameState, c: Checkpoint, trouble: boolean): boolean {
   const n = redoCount(s, c) + 1;
   // これまでに戻した印は、控えの方には無いので写す（同じ場面で何度も使えないように）
   const past = Object.entries(s.flags).filter(([k]) => k.startsWith('redo:'));
-  if (!restoreCheckpoint(c, (x) => { Object.assign(x.flags, Object.fromEntries(past)); x.flags[redoKey(c)] = n; })) { toast(t('rec.none'), 'bad'); return false; }
+  if (!restoreCheckpoint(c, (x) => { Object.assign(x.flags, Object.fromEntries(past)); x.flags[redoKey(c)] = n; reroll(x, Object.entries(x.flags).reduce((a, [k, v]) => a + (k.startsWith('redo:') ? Number(v) : 0), 0)); })) { toast(t('rec.none'), 'bad'); return false; }
   if (!trouble) writeBoot(null);
   reloadAndResume(t('rec.done', { at: atText(c) }));
   return true;
@@ -101,7 +102,7 @@ export async function crashed(s: GameState, err: unknown): Promise<void> {
   ]);
   if (r === 'reload') reloadAndResume();
   else if (r === 'redo' && c && goBack(s, c, true)) { /* 読み込み直しを待つ */ }
-  else { leaving = true; location.reload(); }
+  else { leaving = true; freezeSave(); location.reload(); }
   // 読み込み直しが始まるまでの間に、この画面がタイトルへ進まないように待つ
   await new Promise<never>(() => {});
 }

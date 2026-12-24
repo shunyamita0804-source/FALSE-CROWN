@@ -15,6 +15,7 @@ import { createCbkHall, type SeatState } from './cbankhall';
 import { cbkCall, cbkLine, cbkVoice, cueWord, REMARK_FACE, remarkKey } from './cbanklines';
 import { CBK_H, CBK_W, cbkClock, createCbkScene, releaseCbkArt, STAND } from './cbankscene';
 import { heroWalk } from './cbankwalk';
+import { save } from '../../app/game';
 import './cbank.css';
 
 const A = CBANK_CONF.approved, P = CBANK_CONF.provisional;
@@ -244,6 +245,7 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
     const r = await heroWalk({
       clock, scene, stage, view: V, name: name('hero'), panel, closePanel: () => pendingPick?.(null), line: (k, vars) => cbkLine('hero', k, vars), dead: () => dead,
       ledger: () => ledgerEl(V().inside?.ledger ?? v.inside!.ledger),
+      spent: st().walked?.stage === stageId ? st().walked!.sec : 0, keep: (sec) => { st().walked = { stage: stageId, sec }; save(); },
       desk: () => { if (!CBANK.validate(st(), 'hero', { t: 'desk' })) return null; send({ t: 'desk' }); return V().bcount; },
     });
     clock.rate = keep; if (dead) return;

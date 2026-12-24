@@ -1103,6 +1103,11 @@ function toKitchen(s: LsState) {
   setPhase(s, 'kitchen');
   if (!pendingOf(s).length) toMeal(s);
 }
+/** その人が鍋を任された回数と、失敗した回数（全員に見えた事だけ。わざとかどうかは出ない） */
+export function lsCookRecord(events: Pick<LsEvent, 'kind' | 'who' | 'reason'>[], id: CharId): { cooks: number; fails: number } {
+  const xs = events.filter((e) => e.kind === 'meal' && e.who === id);
+  return { cooks: xs.length, fails: xs.filter((e) => e.reason === 'gauge').length };
+}
 /** 担当がキッチンで作った。失敗かどうかだけが全員に見える（わざとかは担当本人しか知らない） */
 function cookDone(s: LsState, id: CharId, sabotage: boolean, spoil: CharId | null = null) {
   const g = lsTeamOf(s, id)!;
@@ -1149,7 +1154,9 @@ function cookDone(s: LsState, id: CharId, sabotage: boolean, spoil: CharId | nul
     }
   }
   // 失敗はわざとでも自然でも同じに見える。担当は少し責められ、うまくいけば少し感謝される
-  for (const o of alive) if (o !== id) lsTrust(s, o, id, fail ? P.trust.cookFail : P.trust.cookOk);
+  // 同じ人が何度も失敗すると「わざとでは」と疑われ、責め方が重くなる
+  const again = fail ? Math.min(3, Math.max(1, lsCookRecord(s.events[ti] ?? [], id).fails)) : 1;
+  for (const o of alive) if (o !== id) lsTrust(s, o, id, fail ? P.trust.cookFail * again : P.trust.cookOk);
   g.pot = 0;
 }
 function toMeal(s: LsState) {
@@ -1574,7 +1581,7 @@ export function lsValid(s: LsState, id: CharId, m0: LsMove): boolean {
     case 'appeal':
       if (s.phase !== 'appeal' || p.appeal !== undefined) return false;
       if (m.to === null) return true;
-      return (m.item === 'water' || m.item === 'bread') && (m.reason === 'gauge' || m.reason === 'debt' || m.reason === 'team') && lsCanProtest(s, id, m.to, m.item);
+      return !!m.item && LS_SHARE.includes(m.item) && (m.reason === 'gauge' || m.reason === 'debt' || m.reason === 'team') && lsCanProtest(s, id, m.to, m.item);
     case 'side':
       return s.phase === 'side' && (m.pick === 'from' || m.pick === 'to') && (g.protests ?? []).some((x) => x.judge === id && x.from === m.from && !x.side);
     case 'yield':

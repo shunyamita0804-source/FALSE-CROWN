@@ -106,6 +106,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       if (!(p.hid?.goggles ?? 0) && npcWantsDesk(game, id, LS_GOGGLES.cost, 0.2) && deskPay(game, id, LS_GOGGLES.cost, 'ls:goggles')) lsGiveGoggles(s, id);
     }
     s.lightDone = true;
+    save();
   }
   let board: Layer | undefined;
   let boardEl: HTMLElement | undefined;
@@ -2205,14 +2206,15 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
    * 結成中に誘われた NPC が組むか。返事はその場で（12-14 本人：アレンが「考えておく」と言って返事が後になった）。
    * 決め方は NPC どうしの誘いの返事と同じ（cc.ts ccAi：信頼＋友好−独立心が低いと 6 割で断る）。一度決めたら、話しかけ直しても変えない
    */
-  const formAnswer = new Map<NpcId, boolean>();
   function willJoin(npc: NpcId): boolean {
-    let yes = formAnswer.get(npc);
+    // 答えはセーブに残す（開き直して頼み直すと、引き直しになっていた）
+    const told = (s.formation.toHero ??= {});
+    let yes = told[npc];
     if (yes === undefined) {
       const c = ctx(npc);
       const cold = c.relation('hero').trust + (c.friendship?.('hero') ?? 40) * 0.3 - c.personality.independence * 0.15 < 35;
       yes = !cold || !c.rng.chance(0.6);
-      formAnswer.set(npc, yes);
+      told[npc] = yes;
     }
     return yes;
   }

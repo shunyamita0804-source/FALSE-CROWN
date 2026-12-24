@@ -71,3 +71,18 @@ export function errandOutcome(game: GameState, S: CinState, who: CharId, asker: 
   if (sly && r < (acc += c.duped)) return { kind: 'duped', with: sly };
   return { kind: 'share' };
 }
+
+/** 部屋を出る用事 */
+export type Errand = 'buy' | 'gift' | 'tip' | 'step';
+/**
+ * 「どこ行くの？」への答え。嘘の時だけの言葉を作らない（決まった言葉で必ず見抜けてしまう）：
+ * 隠し事のある人は受付や様子見だと言うこともあり、ただ席を外す人・買いに行く人も、はっきり言わないことがある。
+ * salt（お題と段）が同じ間は、同じ人は同じ答えを言う
+ */
+export function errandKey(who: CharId, kind: Errand, lie: boolean, salt: string): string {
+  const h = hashN(`${who}:${salt}:where`);
+  const vague = `cin.where.lie.${(h >>> 3) % 3}`;
+  if (lie) return [vague, vague, 'cin.where.buy', 'cin.where.step'][h % 4];
+  if (kind === 'step') return h % 2 ? vague : 'cin.where.step';
+  return kind === 'buy' && h % 4 === 0 ? 'cin.where.lie.2' : `cin.where.${kind}`;
+}
