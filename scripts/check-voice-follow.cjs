@@ -109,6 +109,8 @@ const key = (u) => u.replace(/^.*assets\//, '');
       const page = await open('生活棟 廊下', '.dlg-screen .dlg-text');
       await page.waitForTimeout(1500);
       for (const n of ['断る', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await page.waitForTimeout(300); } }
+      // 部屋の読み込みが終わる前は、話しかけても何も起きない
+      await page.waitForFunction(() => window.__fc.G.fieldActive, null, { timeout: 30000 });
       await page.evaluate((K) => {
         const { G, sim } = window.__fc; const s = G.state; s.phase = 'morning'; s.day = 2; s.phaseLeft = 1e12;
         for (const [id, a] of Object.entries(s.actors)) { if (id === 'hero') continue; a.goal = undefined; a.path = []; a.route = []; a.step = undefined; a.nextThink = 1e15; a.busyUntil = 1e15; if (id !== K) sim.placeIn(s, id, 'dining'); }
