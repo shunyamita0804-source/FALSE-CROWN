@@ -188,10 +188,16 @@ export type ArkcHide = { pos: Ark2Point; label: string };
 export type ArkcEventKind = "lock" | "unlock" | "lockEnd" | "body" | "bell" | "seal" | "sealNext" | "reveal" | "shieldBreak" | "blackout" | "gather";
 export type ArkcEvent = { id: number; round: number; at: number; kind: ArkcEventKind; room?: Ark2Area; by?: CharId[]; victim?: CharId; area?: Ark2Area; pos?: Ark2Point };
 /** 真相の発表に使う記録（試合中は誰にも見せない） */
-export type ArkcLog = { at: number; round: number; kind: "infect" | "save" | "lock" | "unlock" | "bell" | "cheer" | "know" | "gadget" | "tell" | "support"; by: CharId; target?: CharId; area?: Ark2Area; pos?: Ark2Point; gadget?: ArkcGadget; trick?: boolean };
+export type ArkcLog = { at: number; round: number; kind: "infect" | "save" | "lock" | "unlock" | "bell" | "cheer" | "know" | "gadget" | "tell" | "support"; by: CharId; target?: CharId; area?: Ark2Area; pos?: Ark2Point; gadget?: ArkcGadget; trick?: boolean;
+  /** にせの悲鳴：実際に鳴ったか（鳴る前にラウンドが終わると鳴らない） */
+  played?: boolean };
 export type ArkcBody = { id: CharId; by: CharId; pos: Ark2Point; area: Ark2Area; at: number; round: number; found?: { by: CharId | null; at: number } };
 /** 自分だけに届く出来事（音や演出のきっかけ）。主人公の画面が拾う */
-export type ArkcCue = { id: number; at: number; to: CharId; kind: "scream" | "rustle" | "pulled" | "saved" | "savedYou" | "infected" | "infectedBy" | "know" | "pounce" | "passage" | "shieldOn" | "cheerOn" | "lockStart" | "unlockStart" | "ready" | "radar" | "immune" | "drug" | "read" | "clean" | "rigged" | "mist" | "castSet" | "used" | "aim" | "supported" | "supportOk" | "supportMiss" | "exposed" | "misfire"; who?: CharId; by?: CharId; pos?: Ark2Point; room?: Ark2Area };
+export type ArkcCue = { id: number; at: number; to: CharId; kind: "scream" | "rustle" | "pulled" | "saved" | "savedYou" | "infected" | "infectedBy" | "know" | "pounce" | "passage" | "shieldOn" | "cheerOn" | "lockStart" | "unlockStart" | "ready" | "radar" | "immune" | "drug" | "read" | "clean" | "rigged" | "mist" | "castSet" | "used" | "aim" | "supported" | "supportOk" | "supportMiss" | "exposed" | "misfire"; who?: CharId; by?: CharId; pos?: Ark2Point; room?: Ark2Area;
+  /** passage：入る所を見た（無ければ出てきた所） */
+  enter?: boolean;
+  /** supported・supportOk：いま縮んだ待ち時間（0＝待ち時間ではなかったので、次の待ち時間が縮む） */
+  cut?: number };
 
 export type ArkcPlayer = {
   role: ArkcRole;
@@ -992,7 +998,7 @@ export function arkcAct(s: ArkcState, id: CharId, m: ArkcMove): void {
     const r = ARK2_PASSAGES[m.route];
     const from = r.exits.findIndex((e) => near(p, e, 1.5));
     const path = ark2PassagePath(m.route, from, m.to);
-    for (const w of watchers(s, id)) { suspect(s, w, id, 100, true); cue(s, w, "passage", { who: id }); }
+    for (const w of watchers(s, id)) { suspect(s, w, id, 100, true); cue(s, w, "passage", { who: id, enter: true }); }
     noticeAlly(s, id);
     p.transit = { route: m.route, from, to: m.to, started: s.t, until: s.t + path.length * 180 };
     p.passageReadyAt = s.t + ARKC_RULES.passageCd + path.length * 180;
@@ -1029,12 +1035,13 @@ function support(s: ArkcState, id: CharId, target: CharId): void {
     cue(s, id, "supportMiss", { who: target });
     return;
   }
-  if (q.readyAt > s.t) q.readyAt = Math.max(s.t, q.readyAt - ARKC_RULES.supportCut);
+  const cut = Math.min(ARKC_RULES.supportCut, Math.max(0, q.readyAt - s.t));
+  if (cut > 0) q.readyAt -= cut;
   else q.nextCut = ARKC_RULES.supportCut;
   p.stats.supports = (p.stats.supports ?? 0) + 1;
   arkcMeet(s, id, target);
-  cue(s, target, "supported", { who: id });
-  cue(s, id, "supportOk", { who: target });
+  cue(s, target, "supported", { who: id, cut });
+  cue(s, id, "supportOk", { who: target, cut });
 }
 function infect(s: ArkcState, id: CharId, target: CharId): void {
   const p = arkcP(s, id), q = arkcP(s, target);
@@ -1294,6 +1301,9 @@ function exploreStep(s: ArkcState, step: number): void {
     else ghostThink(s, id);
   }
 }
+/** 消毒が細工だと知っているか（細工した本人と、その人の正体を知っている黒の仲間だけ） */
+export const arkcKnowsRig = (s: ArkcState, id: CharId): boolean =>
+  !!s.cleanFake && arkcBlack(arkcP(s, id).role) && s.log.some((e) => e.gadget === "disinfect" && e.trick && e.at === (s.cleanUntil ?? 0) - ARKC_RULES.clean && (e.by === id || arkcP(s, id).knows.includes(e.by)));
 /** 協力者のそば（見える 9 マス）に感染者がいるか＝ロックの待ち時間が早く回っているか */
 export const arkcKillerNear = (s: ArkcState, id: CharId): boolean => {
   const me = arkcP(s, id).pos;
@@ -1375,7 +1385,9 @@ function gadgetStep(s: ArkcState): void {
         const mate = pair[1 - i];
         arkcP(s, x).cleanedWith = { who: mate, at: s.t };
         suspect(s, x, mate, -40);
-        cue(s, x, rig.includes(x) ? "rigged" : "clean", { who: mate });
+        // 相手が細工した時、正体の分かっている黒の仲間どうしなら伝わる（白には「消毒した」と見える）
+        if (rig.includes(x)) cue(s, x, "rigged", { who: x });
+        else cue(s, x, rig.includes(mate) && arkcBlack(arkcP(s, x).role) && arkcP(s, x).knows.includes(mate) ? "rigged" : "clean", { who: mate });
         s.log.push({ at: s.t, round: s.round, kind: "gadget", gadget: "disinfect", by: x, target: mate, trick: rig.includes(x) || undefined });
       }
       // 細工した事は、正体の分かっている黒の仲間にだけ伝わる
@@ -1387,6 +1399,8 @@ function gadgetStep(s: ArkcState): void {
     const area = ARK2_AREAS.find((a) => a.id === plan.room)!;
     const pos = nearFloor({ x: (area.rect[0] + area.rect[2]) / 2, y: (area.rect[1] + area.rect[3]) / 2 }) ?? area.terminal;
     s.screams.push({ at: s.t, pos: { ...pos }, round: s.round });
+    const lg = [...s.log].reverse().find((e) => e.gadget === "cast" && e.trick && e.by === plan.by);
+    if (lg) lg.played = true;
     for (const x of s.players) if (arkcP(s, x).pos && dist(arkcP(s, x).pos!, pos) <= ARKC_RULES.scream) cue(s, x, "scream", { pos: { ...pos } });
   }
   s.screamPlan = (s.screamPlan ?? []).filter((x) => x.at > s.t);
@@ -1400,7 +1414,7 @@ function gadgetStep(s: ArkcState): void {
 function gadgetDone(s: ArkcState, id: CharId, u: NonNullable<ArkcPlayer["using"]>): void {
   const p = arkcP(s, id), black = arkcBlack(p.role), g = arkcGadget(u.kind);
   (s.used ??= {})[u.kind] = s.round;
-  s.log.push({ at: s.t, round: s.round, kind: "gadget", gadget: u.kind, by: id, target: u.target, area: u.room, trick: (black && (u.kind === "cast" || u.kind === "lab")) || undefined });
+  s.log.push({ at: s.t, round: s.round, kind: "gadget", gadget: u.kind, by: id, target: u.target, area: u.room, trick: (black && (u.kind === "cast" || u.kind === "lab")) || undefined, ...(black && u.kind === "cast" ? { played: false } : {}) });
   switch (u.kind) {
     case "radar":
       p.radarUntil = s.t + ARKC_RULES.radar;
