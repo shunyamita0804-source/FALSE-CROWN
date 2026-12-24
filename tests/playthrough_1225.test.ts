@@ -997,3 +997,14 @@ describe('決勝前夜までの通し（6回目）', () => {
     expect(fillTalk(s, src, { id: 'calc_low', npc, target })).toContain('昨日だいぶ');
   });
 });
+
+describe('窓の決まりごとが、開く時に落ちない', () => {
+  it('openLayer は Layer の項目を全部写す（onExpire を写し忘れ、段が替わっても「返す」の窓が残っていた）', () => {
+    const src = readFileSync('src/ui/dom.ts', 'utf8');
+    const body = /export interface Layer \{([\s\S]*?)\n\}/.exec(src)![1];
+    const fields = [...body.matchAll(/^ {2}(\w+)\??:/gm)].map((m) => m[1]).filter((f) => f !== 'el');
+    expect(fields).toContain('onExpire');
+    const made = /const layer: Layer = \{([^\n]*)\};/.exec(src)![1];
+    for (const f of fields) expect(made, f).toContain(`${f}: opts.${f}`);
+  });
+});

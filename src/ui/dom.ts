@@ -199,7 +199,7 @@ const BACK_SCREENS = new Set(['match', 'hallScreen']);
 const FIELD_LAYERS = new Set(['hud', 'hallPanel', 'gatherPanel', 'hallWaitPanel', 'strategyPanel']);
 
 export function openLayer(el: HTMLElement, opts: Partial<Omit<Layer, 'el'>> = {}): Layer {
-  const layer: Layer = { el, pausesClock: opts.pausesClock ?? false, modal: opts.modal ?? true, onCancel: opts.onCancel, onKey: opts.onKey, name: opts.name ?? 'layer', sticky: opts.sticky };
+  const layer: Layer = { el, pausesClock: opts.pausesClock ?? false, modal: opts.modal ?? true, onCancel: opts.onCancel, onExpire: opts.onExpire, onKey: opts.onKey, name: opts.name ?? 'layer', sticky: opts.sticky };
   el.classList.add('layer');
   if (!layer.modal) el.classList.add('layer-passive');
   if (ghosts.length && isOpaqueScreen(el)) ghostHeir = el;
