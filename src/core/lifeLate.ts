@@ -101,13 +101,20 @@ export function missOf(s: GameState): { who: NpcId; gone: NpcId; text: string } 
   for (const id of aliveIds(s)) {
     // 同じ棟の人だけ（違う棟の人のつぶやきは、主人公には聞こえない。2026-12-18）
     if (id === 'hero' || s.actors[id].house !== s.actors.hero.house) continue;
+    // この一言は1人1つなので、大会を通して1回まで（リチャードが2日続けて「席が一つ空くと、場の値段が変わる」。12-25 通し）
+    if (s.flags[`missBy:${id}`]) continue;
     const v = s.actors[id].rel[gone]?.like ?? 0;
     if (v >= bestV) { best = id as NpcId; bestV = v; }
   }
   if (!best) return null;
   const p = latePerson(best);
   if (!p) return null;
+  // 主人公と2人だけの朝に「みんな」とは言わない（12-25 通し）
+  if (/みんな/.test(p.miss) && aliveIds(s).length <= 2) return null;
+  // 奈落棟の寝台の前で「お部屋、もう電気がつかない」「食卓のお皿」とは言わない（12-25 通し）
+  if (/部屋|食卓/.test(p.miss) && s.actors.hero.house === 'prison') return null;
   s.flags[key] = true;
+  s.flags[`missBy:${best}`] = true;
   return { who: best, gone, text: p.miss };
 }
 

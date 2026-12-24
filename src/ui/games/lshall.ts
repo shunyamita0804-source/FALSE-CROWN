@@ -3010,7 +3010,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
    * 話し手の一言 → 主人公の返事3つ（やさしい返事は信頼が少し上がる）→ 話し手の返し → もう一人の一言。
    * 前は専用の窓で、もう一人の一言の後に話し手の一言をもう一度出してから選ばせていた（12-14 本人：同じ「給水所に行きたい」が2回出る）
    */
-  async function showUp(sc: UpScript): Promise<void> {
+  async function showUp(sc: UpScript, said: () => void): Promise<void> {
     const line = (l: { who: CharId; text: string; expr: string }) => ({ speaker: l.who, text: l.text, expr: l.expr });
     // 話し手が続けて2行言う時（打ち明け話）は、2行とも聞いてから返事を選ぶ
     const lead = sc.lines.filter((l, i) => i === 0 || (i === 1 && l.who === sc.speaker));
@@ -3022,6 +3022,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const pick = await choose<UpPick>(name(sc.speaker), first.text, sc.picks.map((p, k) => ({ label: p.label, value: p, kind: k === 0 ? 'primary' as const : 'secondary' as const })), { cancel: sc.picks[sc.picks.length - 1] });
     if (dead) return;
     Sound.se('select');
+    said();
     if (pick.kind === 'warm') lsTrust(s, sc.speaker, 'hero', 2);
     await G.ui.playStory([
       { speaker: 'hero', text: pick.label },
@@ -3048,7 +3049,8 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     for (const id of al) { const a = game.actors[id]; if (a && !a.seat && !a.step && !a.path.length && a.pos.room === talkTo0.room) a.pos.dir = dirTo(a.pos.x, a.pos.y, talkTo0.x, talkTo0.y); }
     const near0 = al.map((id) => game.actors[id]?.pos).filter((q) => q?.room === talkTo0.room)[0];
     if (near0 && !game.actors.hero.seat) talkTo0.dir = dirTo(talkTo0.x, talkTo0.y, near0.x, near0.y);
-    await showUp(kind === 'start' ? startScript(al) : endScript(al));
+    // 返事まで済んだ会話は、閉じて開き直しても繰り返さない（同じお礼を何度も言われ、そのたびに信頼が上がっていた。2026-12-25）
+    if (s.upSaid?.[kind] !== s.stage) await showUp(kind === 'start' ? startScript(al) : endScript(al), () => { s.upSaid = { ...s.upSaid, [kind]: s.stage }; });
     busy = false;
     if (dead) return;
     if (kind === 'start' && s.phase === 'meet') {

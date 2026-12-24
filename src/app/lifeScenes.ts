@@ -23,7 +23,7 @@ import { seatActor, seatTaker, standUp } from '../world/seats';
 import { seatsOf } from '../world/furniture';
 import { awaitsHero, engaged, freezeCast, inCubicle, onStage, summonable } from '../world/presence';
 import { ROOMS } from '../world/maps';
-import { homeOf, roomTitle } from '../world/rooms';
+import { homeOf, placeTitle } from '../world/rooms';
 import {
   applyPairExtras, askCandidates, castLines, dueEcho, ECHO_NEAR, finishPair, followable, laterFor, followTrouble, heroWing, pairTime, SCENES, sceneById, sceneIn, sceneTime, scenesOf, solveTrouble, todaysPair, todaysTrouble, troubleHelpers, troubleOf, troubledNpc, visibleOptions,
   troubleHint,
@@ -31,10 +31,11 @@ import {
 import { itemName } from '../core/life';
 import { noteGossip } from '../core/gossip';
 import { afterOf, afterPairLines, aLine, finishAfterPair, mournOf, mournRoom } from '../core/aftermath';
-import { claimed, mayHold, newHoldSpell } from '../core/sceneHold';
+import { claimed, justTalked, mayHold, newHoldSpell, noteSceneEnd, sceneBreath } from '../core/sceneHold';
 import { loverCallDue } from '../core/lover';
 import { clockMinutes } from '../core/clock';
 import type { GameState } from '../core/types';
+import { pairing } from '../ui/pairtalk';
 
 const HOLD = 3000;
 /** 話し込む人たちを留めている長さ（core/sceneHold.ts） */
@@ -55,7 +56,9 @@ function holdIn(s: GameState, npc: NpcId, room: string, dry = false, mark = '！
     if (!summonable(s, npc, room)) return false;
     if (dry) return true;
     placeIn(s, npc, room);
-  } else if (inCubicle(s, npc) || engaged(npc) || awaitsHero(a)) return false;
+  // 「2人で話す」に応じて主人公の後ろを歩き出した人・話しに来る途中の人は留めない（応じてくれた直後に「やめになった」と出て、
+  // 話し込む場面が始まっていた。2026-12-25）
+  } else if (inCubicle(s, npc) || engaged(npc) || awaitsHero(a) || a.goal?.target === 'hero') return false;
   if (dry) return true;
   a.busyUntil = s.simTime + HOLD;
   // この部屋の出来事に出ている間は、ほかの出来事（トイレの「出られない」など）に呼ばない（2026-12-19 本人の指摘：
@@ -118,7 +121,7 @@ export function lifeSceneTick(): void {
     const tr = todaysTrouble(s, (n) => homeOf(s, n));
     if (tr && !tr.done && troubledNpc(s) === tr.npc && !claimed([tr.npc], s.simTime)) {
       const held = holdIn(s, tr.npc, tr.room);
-      if (held && !tr.told && inLiving(s) && s.actors.hero.pos.room !== tr.room) {
+      if (held && !tr.told && !justTalked(tr.npc, s.simTime) && inLiving(s) && s.actors.hero.pos.room !== tr.room) {
         tr.told = true;
         toast(fillLine(troubleOf(tr.npc)!.rumor), 'info', 4200);
       }
@@ -137,14 +140,14 @@ export function lifeSceneTick(): void {
     if (held && !st.told && inOwnWing(s) && s.actors.hero.pos.room !== st.room) {
       st.told = true;
       toast(ids.length === 2
-        ? t('life.pairRumor', { a: shortName(s, st.a), b: shortName(s, st.b), room: roomTitle(s, st.room) })
-        : t('life.groupRumor', { names: namesOf(s, ids), room: roomTitle(s, st.room) }), 'info', 4200);
+        ? t('life.pairRumor', { a: shortName(s, st.a), b: shortName(s, st.b), room: placeTitle(s, st.room) })
+        : t('life.groupRumor', { names: namesOf(s, ids), room: placeTitle(s, st.room) }), 'info', 4200);
     }
     const hero = s.actors.hero;
     // 話し込む全員が、その部屋で立ち止まっている時だけ（歩きかけ・扉を通った直後は待つ）
     // 陰口は、言われている本人がその部屋にいる間は始めない
     const about = sceneById(st.id)?.gossip?.about;
-    if (held && hero.pos.room === st.room && !G.heroBusy && !tvHolding() && !(about && s.actors[about]?.pos.room === st.room) && ids.every((n) => onStage(s, n, st.room)) && ids.some((n) => distance(hero, s.actors[n]) <= NEAR)) void pairScene();
+    if (held && hero.pos.room === st.room && !G.heroBusy && !sceneBreath(s) && !pairing() && !tvHolding() && !(about && s.actors[about]?.pos.room === st.room) && ids.every((n) => onStage(s, n, st.room)) && ids.some((n) => distance(hero, s.actors[n]) <= NEAR)) void pairScene();
   }
 }
 
@@ -230,6 +233,7 @@ export async function troubleScene(npc: NpcId): Promise<void> {
   } finally {
     busy = false;
     G.heroBusy = false;
+    noteSceneEnd(s);
   }
 }
 
@@ -279,6 +283,7 @@ async function pairScene(): Promise<void> {
     } finally {
       busy = false;
       G.heroBusy = false;
+      noteSceneEnd(s);
     }
     return;
   }
@@ -322,6 +327,7 @@ async function pairScene(): Promise<void> {
     freezeCast(cast, false);
     busy = false;
     G.heroBusy = false;
+    noteSceneEnd(s);
   }
 }
 
@@ -345,5 +351,6 @@ export async function laterTalk(npc: NpcId): Promise<void> {
   } finally {
     busy = false;
     G.heroBusy = false;
+    noteSceneEnd(s);
   }
 }

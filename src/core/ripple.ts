@@ -206,12 +206,14 @@ export function rippleMeet(s: GameState, a: CharId, b: CharId): void {
 /** 主人公が話した相手（holder）が、それを別の人（npc）に回していたか。npc と話した時に「その話、○○から聞いたよ」 */
 function resaleFor(s: GameState, npc: CharId): { info: string; by: CharId } | null {
   const r = s.ripple;
-  if (!r) return null;
+  // 言い返されて「覚えておきます」と言った日は、にこやかに「もう知ってました？」と話しかけない
+  if (!r || hardToday(s, npc)) return null;
   for (let k = r.tells.length - 1; k >= 0; k--) {
     const x = r.tells[k];
     if (x.to !== npc || x.f === 'hero' || s.day - x.d > RIPPLE.keepDays) continue;
     const up = tellOf(s, x.i, x.f, 'hero');
-    if (!up || up.d > x.d || done(s, `resale:${x.i}:${npc}`)) continue;
+    // 同じ人から同じ人の話は1回だけ（別の話が回るたびに「もう知ってました？」をくり返さない）
+    if (!up || up.d > x.d || done(s, `resale:${x.i}:${npc}`) || done(s, `resale:by:${x.f}:${npc}`)) continue;
     return { info: x.i, by: x.f };
   }
   return null;
@@ -222,10 +224,14 @@ export function rippleDue(s: GameState, npc: CharId): RippleDue | null {
   const r = s.ripple;
   if (!r) return null;
   r.due = r.due.filter((x) => s.day - x.d <= RIPPLE.keepDays && s.actors[x.npc]?.alive);
+  // 同じ人を通して知った「私のことを話したの、あなたですよね」は1回だけ（別の話が回るたびに、同じ責め方と同じ謝り方をくり返していた。12-25 の通し）
+  r.due = r.due.filter((x) => !(x.k === 'owner' && x.other && done(s, `owner:by:${x.other}:${x.npc}`)));
   const mine = r.due.filter((x) => x.npc === npc && (x.k !== 'switch' || s.day > x.d || !!s.today.mainRanking));
   const order: RippleDue['k'][] = ['owner', 'leak', 'blab', 'switch'];
   mine.sort((x, y) => order.indexOf(x.k) - order.indexOf(y.k));
   if (mine[0]) return mine[0];
+  // 「その話なら、もう聞いた」は、同じ人から1日1回まで（14:41 と 17:35 に、違う人の名前で同じ台詞を言った。12-25 通し）
+  if (done(s, `resale:day:${s.day}:${npc}`)) return null;
   const rs = resaleFor(s, npc);
   return rs ? { k: 'resale', npc, d: s.day, info: rs.info, other: rs.by } : null;
 }
@@ -236,20 +242,30 @@ export function rippleWantsApproach(s: GameState, npc: CharId): boolean {
   return !!d && d.k !== 'resale';
 }
 
-/** 場面を流し終えた（同じ場面は 2 度流さない）。売り回しは、主人公の手帳に「○○は話を回していた」を残す */
-export function finishRipple(s: GameState, due: RippleDue): void {
+/** 場面を流し終えた（同じ場面は 2 度流さない）。売り回しは、主人公の手帳に「○○は話を回していた」を残す。
+ *  返すのは、主人公がその人の売り回しに今はじめて気づいたか（2人目からは、気づきの一言と知らせを出さない） */
+export function finishRipple(s: GameState, due: RippleDue): boolean {
   const r = rippleOf(s);
   r.due = r.due.filter((x) => x !== due && !(x.k === due.k && x.npc === due.npc && x.info === due.info));
+  if (due.k === 'owner' && due.other) mark(s, `owner:by:${due.other}:${due.npc}`);
   if (due.k === 'resale' && due.info && due.other) {
     mark(s, `resale:${due.info}:${due.npc}`);
+    mark(s, `resale:day:${s.day}:${due.npc}`);
+    mark(s, `resale:by:${due.other}:${due.npc}`);
     const id = `rp_resale_${due.other}`;
+    const first = !s.actors.hero.knows[id];
     if (!s.infos[id]) addInfo(s, { id, kind: 'fact', text: t('rp.resaleNote', { a: shortName(s, due.other), b: shortName(s, due.npc) }), truth: true, about: [due.other], source: due.npc, value: 1, tags: ['ripple', 'resale'] });
     learn(s, 'hero', id, due.npc, 1);
+    return first;
   }
+  return false;
 }
 
 /** 本人の怒り方（取引を持ちかける人は、口止めのメダルを求める） */
 export const ownerMood = (npc: CharId): OwnerMood => rippleLines(npc).ownerMood;
+
+/** 話を回したと責められ、言い返した（払わなかった）相手か。その日は、相手から組む話・頼みごと・おしゃべりを持ちかけてこない（「何も話さない」の直後に「組もう」と言っていた。12-25） */
+export const hardToday = (s: GameState, npc: CharId): boolean => !!s.flags[`rpHard:${s.day}:${npc}`];
 
 /** 場面の後の主人公の返し：謝る・言い返す・払う・払わない */
 export function answerRipple(s: GameState, due: RippleDue, pick: 'sorry' | 'defy' | 'pay' | 'refuse'): boolean {
@@ -262,8 +278,9 @@ export function answerRipple(s: GameState, due: RippleDue, pick: 'sorry' | 'defy
     adjustRel(s, n, 'hero', RIPPLE.owner.pay);
     return true;
   }
-  if (pick === 'refuse') { adjustRel(s, n, 'hero', RIPPLE.owner.refuse); return true; }
   if (pick === 'sorry') { adjustRel(s, n, 'hero', RIPPLE.sorry); return true; }
+  s.flags[`rpHard:${s.day}:${n}`] = true;
+  if (pick === 'refuse') { adjustRel(s, n, 'hero', RIPPLE.owner.refuse); return true; }
   adjustRel(s, n, 'hero', RIPPLE.defy);
   return true;
 }

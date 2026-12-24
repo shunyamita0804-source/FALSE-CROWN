@@ -1717,6 +1717,7 @@
   },
   {
    "id": "brag_lance_mi",
+   "slept": ["npc_18_lance", "npc_19_celine"],
    "rooms": [
     "talk_room"
    ],
@@ -1827,6 +1828,7 @@
   },
   {
    "id": "brag_lance_al",
+   "slept": ["npc_18_lance", "npc_19_celine"],
    "rooms": [
     "talk_room",
     "game_room"
@@ -1938,6 +1940,7 @@
   },
   {
    "id": "brag_celine_em",
+   "slept": ["npc_18_lance", "npc_19_celine"],
    "rooms": [
     "talk_room"
    ],
@@ -2049,6 +2052,7 @@
   },
   {
    "id": "brag_celine_co",
+   "slept": ["npc_18_lance", "npc_19_celine"],
    "rooms": [
     "talk_room"
    ],

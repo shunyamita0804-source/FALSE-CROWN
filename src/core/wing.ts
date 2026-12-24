@@ -40,7 +40,7 @@ function sameAlliance(s: GameState, a: CharId, b: CharId): boolean {
   return (s.alliances ?? []).some((x) => x.endedDay === undefined && x.members.includes(a) && x.members.includes(b));
 }
 
-export const DATA = data as unknown as { ties: OldTie[]; voice: Partial<Record<NpcId, { rally: string; grumble: string }>>; scenes: WingScene[] };
+export const DATA = data as unknown as { ties: OldTie[]; voice: Partial<Record<NpcId, { rally: string; grumble: string }>>; scenes: WingScene[]; quiet: string };
 export const WING_SCENES: readonly WingScene[] = DATA.scenes;
 /** 効いている大会前からの知り合い */
 export const OLD_TIES: readonly OldTie[] = DATA.ties.filter((x) => x.on);
@@ -294,9 +294,14 @@ export function rivalBubble(s: GameState, npc: NpcId, seen: CharId): string | nu
   if (s.flags[key]) return null;
   const r = rivalryOf(s, npc) * rivalryKeep(s, npc, seen);
   if (r < 45) return null;
+  // 会場で本人を前にして「今ごろベッドで寝てんだろうな」「こんな冷たい床で寝るとか」とは言わない（12-25 通し）
+  const line = DATA.voice[npc]?.grumble;
+  if (!line || /今ごろ|こんな冷たい|このベッド|寝台で/.test(line)) return null;
   s.flags[key] = true;
-  return DATA.voice[npc]?.grumble ?? null;
+  return line;
 }
+/** 夜にだけ合う「生活棟への一言」か（寝ている・風呂・食後の酒）。昼の出来事では使わない */
+export const nightGrumble = (npc: NpcId): boolean => /ベッドで寝て|寝台で、|お風呂|食後/.test(DATA.voice[npc]?.grumble ?? '');
 
 /** 人ごとの一言（台本づくり用） */
 export const wingVoice = (npc: NpcId) => DATA.voice[npc];

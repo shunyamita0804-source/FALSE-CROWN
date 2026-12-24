@@ -5,7 +5,9 @@
 import { describe, expect, it } from 'vitest';
 import { freshState } from './helpers';
 import { addInfo, adjustRel, learn, markTell, rel } from '../src/core/state';
-import { RIPPLE, blabberKnown, finishRipple, passOnOk, rippleDue, rippleLines, rippleMeet, rippleWantsApproach, switchPledges, switchType, tellOf } from '../src/core/ripple';
+import { RIPPLE, answerRipple, blabberKnown, finishRipple, hardToday, passOnOk, rippleDue, rippleLines, rippleMeet, rippleWantsApproach, switchPledges, switchType, tellOf } from '../src/core/ripple';
+import { chooseProposal } from '../src/npc/brain';
+import { Rng } from '../src/core/rng';
 import { commit, evaluate } from '../src/npc/negotiation';
 import { friendOf } from '../src/core/friendship';
 import { makePledge } from '../src/core/aftermath';
@@ -86,6 +88,18 @@ describe('え、あの人が？（売り回し）', () => {
     finishRipple(s, due!);
     expect(s.actors.hero.knows[`rp_resale_${RICH}`]).toBeTruthy();
     expect(rippleDue(s, EMILY)).toBeNull();
+  });
+
+  it('同じ人からは1回だけ。2人目から聞いた時は、もう知っているので気づきの知らせを出さない（12-25 の通し：1日に3回出た）', () => {
+    const s = game();
+    const [i, j] = [info(s), info(s, [], '別の話')];
+    for (const x of [i, j]) { learn(s, 'hero', x.id, 'self', 1); learn(s, RICH, x.id, 'hero', 1); learn(s, EMILY, x.id, RICH, 0.7); }
+    learn(s, DANNY, i.id, RICH, 0.7);
+    expect(finishRipple(s, rippleDue(s, EMILY)!)).toBe(true);
+    expect(rippleDue(s, EMILY)).toBeNull();
+    const second = rippleDue(s, DANNY);
+    expect(second?.k).toBe('resale');
+    expect(finishRipple(s, second!)).toBe(false);
   });
 });
 
@@ -215,5 +229,32 @@ describe('台詞', () => {
     expect(data.people.npc_13_marta).toBeUndefined();
     expect(data.people.npc_14_nora).toBeUndefined();
     expect(rippleLines('npc_14_nora' as NpcId)).toBe(data.generic);
+  });
+});
+
+describe('言い返した相手', () => {
+  it('その日は、相手から組む話を持ちかけてこない（「何も話さない」の直後に「組もう」と言わない）。次の日は戻る', () => {
+    const offers = (s: GameState) => Array.from({ length: 60 }, (_, i) => chooseProposal(s, EMILY, 'hero', Rng.derive(i + 1, 'offer'))).filter(Boolean).length;
+    const s = game();
+    s.day = 3; s.phase = 'morning';
+    adjustRel(s, EMILY, 'hero', { like: 80, trust: 80 });
+    expect(offers(s)).toBeGreaterThan(0);
+    answerRipple(s, { k: 'owner', npc: EMILY, d: 3 }, 'defy');
+    expect(hardToday(s, EMILY)).toBe(true);
+    expect(offers(s)).toBe(0);
+    s.day = 4;
+    expect(hardToday(s, EMILY)).toBe(false);
+    const t = game(); t.day = 3;
+    answerRipple(t, { k: 'owner', npc: EMILY, d: 3 }, 'sorry');
+    expect(hardToday(t, EMILY)).toBe(false);
+  });
+  it('その日は、にこやかに「その話、○○から聞いたよ」と言わない', () => {
+    const s = game();
+    const i = info(s);
+    learn(s, 'hero', i.id, 'self', 1); learn(s, RICH, i.id, 'hero', 1); learn(s, EMILY, i.id, RICH, 0.7);
+    answerRipple(s, { k: 'owner', npc: EMILY, d: s.day }, 'defy');
+    expect(rippleDue(s, EMILY)).toBeNull();
+    s.day += 1;
+    expect(rippleDue(s, EMILY)?.k).toBe('resale');
   });
 });

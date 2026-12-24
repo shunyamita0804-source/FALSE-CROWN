@@ -18,12 +18,13 @@ import { Rng } from './rng';
 import { addRespect, friendOf } from './friendship';
 import { adjustRel } from './state';
 import { twinGap } from './twins';
-import { afterOf, afterPairCandidate, styledText } from './aftermath';
+import { afterOf, afterPairCandidate, aloneToday, styledText } from './aftermath';
 import { personaOne } from '../npc/persona';
 import { aliveNpcs } from './state';
 import { learnTaste, lifeFriend, lifeOf, tasteOf, type ItemId, type Taste } from './life';
 import type { GameState } from './types';
 import { RETIRED_ROOMS } from '../world/maps';
+import { sleptLiving } from './lastNight';
 import { formLoverAccepted, loverOf, npcPartnerOf, setNpcLovers, splitNpcLovers } from './lover';
 import { canDate, endDating, startDating } from './dating';
 
@@ -49,6 +50,8 @@ type Line = { s: string; t: string; e?: string };
 type Ability = 'logic' | 'memory' | 'observation' | 'strategy' | 'negotiation' | 'acting';
 export interface Trouble {
   place: string; rumor: string; pre: Line[];
+  /** 主人公を入れて、これだけ残っている間だけ（「十人分には足りない」が、6 人になった日に出る） */
+  minAlive?: number;
   /** 解決した時の地の文と、本人のお礼 */
   found: Line[]; ok: Line[];
   /** 人に相談した時、相談された人が言う手がかり */
@@ -133,6 +136,10 @@ export interface PairScene {
   noFlag?: string[];
   /** 主人公に恋人がいない時だけ */
   heroFree?: boolean;
+  /** この人たちが前の夜、生活棟にいた時だけ（「昨日の夜、部屋に来た」など。core/lastNight.ts） */
+  slept?: CharId[];
+  /** 話の中に「女の子」が出る。同じ棟に、話す人とは別の NPC の女性がいる時だけ（奈落棟が男だけの日にも起きていた。2026-12-25 通し） */
+  womanBy?: boolean;
   /** 言い出し役（a）の主人公への友好度がこれ以上の時だけ */
   minFriend?: number;
   /** a と b が付き合いの相手になれる時だけ（core/dating.ts の canDate：異性・色恋あり・既婚でない・ほかの人と付き合っていない） */
@@ -241,7 +248,8 @@ export function todaysTrouble(s: GameState, homeOf: (npc: NpcId) => string): Sce
   if (c.trouble?.day === s.day) { c.trouble.room = liveRoom(c.trouble.room); return c.trouble; }
   if (loneLiving(s)) return undefined;
   // ニヴェールの困りごと（姉のコーヒー）は、姉が同じ棟にいる間だけ
-  const cand = livingNpcs(s).filter((n) => DATA.troubles[n] && !c.troubleDone.includes(n) && !(n === TWINS[1] && twinGap(s)));
+  const left = Object.values(s.actors).filter((a) => a?.alive).length;
+  const cand = livingNpcs(s).filter((n) => DATA.troubles[n] && (DATA.troubles[n]!.minAlive ?? 0) <= left && !c.troubleDone.includes(n) && !(n === TWINS[1] && twinGap(s)) && n !== aloneToday(s));
   if (!cand.length) { c.trouble = undefined; return undefined; }
   const rng = Rng.derive(s.seed, `trouble:${s.day}`);
   const npc = rng.pick(cand.sort());
@@ -408,25 +416,35 @@ function flagsReady(s: GameState, sc: PairScene): boolean {
   }
   if (sc.noFlag?.some((f) => s.flags[f] !== undefined)) return false;
   if (sc.heroFree && loverOf(s)) return false;
+  if (sc.womanBy && !wingNpcs(s).some((id) => id !== sc.a && id !== sc.b && NPC_BY_ID[id].gender === 'f')) return false;
+  if (sc.slept?.some((id) => !sleptLiving(s, id))) return false;
   if (sc.canDate && !canDate(s, sc.a!, sc.b!)) return false;
   return true;
 }
+
+/** 今日の揉め事・良い出来事（core/drama.ts）で、これから出番のある人。同じ2人が同じ部屋で「教えている」と「話し込んでいる」の2つを同時に抱えない */
+const dramaCast = (s: GameState): NpcId[] => [s.drama?.today, s.drama?.extra].flatMap((x) => (x && x.day === s.day && !x.done ? x.cast ?? [] : []));
 
 /** その日に集まって話し込む 2 人（困っている人は選ばない） */
 export function todaysPair(s: GameState): SceneState['staged'] {
   const c = scenesOf(s);
   const wing = heroWing(s);
+  // まだ始まっていない話し込みの顔ぶれに、その後「一人にしてくれ」と言った人がいたら選び直す
+  const lone = aloneToday(s);
+  if (lone && c.staged?.day === s.day && !c.staged.done && (c.staged.members ?? [c.staged.a, c.staged.b]).includes(lone)) c.staged = undefined;
   // 1 日 1 つ。済んでいればその日はもう起きない。まだで、主人公が別の棟へ移った（クラウン・マッチの後）なら選び直す
   if (c.staged?.day === s.day && (c.staged.done || (c.staged.wing ?? 'living') === wing)) { c.staged.room = liveRoom(c.staged.room); return c.staged; }
-  const busy = troubledNpc(s);
+  const busy = new Set<CharId | null>([troubledNpc(s), aloneToday(s), ...dramaCast(s)]);
   // 競技の出来事（NPC 同士の約束破り・救いの鍵・協力）があれば、その 2 人が話し込む（core/aftermath.ts）。台本は実際の応じ方から作る
   const h = wing === 'living' ? afterPairCandidate(s) : null;
-  if (h && h.a !== busy && h.b !== busy) {
+  if (h && !busy.has(h.a) && !busy.has(h.b)) {
     const rng = Rng.derive(s.seed, `stageAfter:${s.day}`);
     c.staged = { day: s.day, key: `after:${h.id}`, id: `after:${h.id}`, a: h.a as NpcId, b: h.b as NpcId, wing, room: rng.pick(['dining', 'talk_room', 'game_room']) };
     return c.staged;
   }
-  const list = pendingPairs(s).filter((p) => !p.members.includes(busy as NpcId));
+  // 今日の揉め事・良い出来事が済んだ後でも、同じ2人をもう一度並べない（レックスがロザリーに詰め寄る場面の直後に、同じ2人の同じやり取りが始まった。12-25 の通し）
+  const been = s.drama?.beenDay === s.day ? s.drama.been ?? [] : [];
+  const list = pendingPairs(s).filter((p) => !p.members.some((n) => busy.has(n)) && !been.some((c) => p.members.filter((n) => c.includes(n)).length > 1));
   if (!list.length) { c.staged = undefined; return undefined; }
   const rng = Rng.derive(s.seed, `stage:${s.day}:${wing}`);
   // 夜だけの出来事は、夜になってから選ぶ（昼に選ばれて夜まで待たせない）。夜にまだ選んでいなければ夜の出来事を先に

@@ -24,6 +24,8 @@ export const mealKey = (s: GameState): string => `meal:${s.day}:${clockMinutes(s
 
 /** いま配膳台で食事ができるか */
 export function canHaveMeal(s: GameState): boolean {
+  // 奈落棟の午後の配給を食べた後は、15時を過ぎても同じ午後にもう一度は食べない（14:46 に配給、15:18 にまた食事になった。12-25 通し）
+  if (s.phase === 'house' && s.flags[`rationAte:${s.day}`]) return false;
   return s.actors.hero.pos.room === mealRoomOf(s, 'hero') && s.phase !== 'curfew' && !s.flags[mealKey(s)];
 }
 

@@ -26,7 +26,7 @@ import { choose, fade, toast } from '../ui/dom';
 import { canEnter } from '../world/access';
 import { doorApproach, ROOMS } from '../world/maps';
 import { awaitsHero, engaged, freezeCast, inCubicle, onStage, seenRecently, summonable } from '../world/presence';
-import { homeOf, isPrivateRoom, roomTitle } from '../world/rooms';
+import { homeOf, isPrivateRoom, placeTitle } from '../world/rooms';
 import { distance, dirTo, enterDoor, moveActor, placeIn, setPathTo, setRouteTo, speedOf } from '../world/sim';
 import { arrowHolding } from './arrowNight';
 import { birthdayHolding } from './birthday';
@@ -39,8 +39,9 @@ import { tvHolding } from './tvshow';
 import { washHolding } from './washEvents';
 import { lateReserved } from '../core/lateNights';
 import { loverCallDue } from '../core/lover';
-import { claimed, mayHold, newHoldSpell } from '../core/sceneHold';
+import { claimed, mayHold, newHoldSpell, noteSceneEnd, sceneBreath } from '../core/sceneHold';
 import { zukanSee } from './zukan';
+import { pairing } from '../ui/pairtalk';
 
 /** 主人公がこれだけ近づくと始まる（マス） */
 const NEAR = 5;
@@ -189,12 +190,12 @@ function stageTick(s: GameState, dt: number): void {
     st.told = true;
     const x = ctxOf(st, []);
     const txt = sc.rumor ? fillLine(dramaText(s, sc.rumor, x))
-      : ids.length === 2 ? t('life.pairRumor', { a: shortName(s, ids[0]), b: shortName(s, ids[1]), room: roomTitle(s, st.room) })
-        : ids.length > 2 ? t('life.groupRumor', { names: names(s, ids), room: roomTitle(s, st.room) })
-          : fillLine(DRAMA_UI.oneRumor).replace('{a}', shortName(s, ids[0])).replace('{room}', roomTitle(s, st.room));
+      : ids.length === 2 ? t('life.pairRumor', { a: shortName(s, ids[0]), b: shortName(s, ids[1]), room: placeTitle(s, st.room) })
+        : ids.length > 2 ? t('life.groupRumor', { names: names(s, ids), room: placeTitle(s, st.room) })
+          : fillLine(DRAMA_UI.oneRumor).replace('{a}', shortName(s, ids[0])).replace('{room}', placeTitle(s, st.room));
     toast(txt, 'info', 4200);
   }
-  if (G.heroBusy || otherHold() || hero.pos.room !== st.room) return;
+  if (G.heroBusy || sceneBreath(s) || pairing() || otherHold() || hero.pos.room !== st.room) return;
   if (ids.every((n) => onStage(s, n, st.room)) && ids.some((n) => distance(hero, s.actors[n]) <= NEAR)) void playDrama(st);
 }
 
@@ -276,6 +277,7 @@ export async function playDrama(st: DramaStage): Promise<void> {
     letGo(s);
     busy = false;
     G.heroBusy = false;
+    noteSceneEnd(s);
   }
   if (G.state !== s) return;
   if (visit) startVisit(s, visit, main[0], st);

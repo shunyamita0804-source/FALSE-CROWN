@@ -262,6 +262,7 @@
   },
   {
    "id": "m2",
+   "minAlive": 8,
    "who": "npc_26_monica",
    "to": "any",
    "a": "ここだけの話だよ？ ……もう五人に話したけど。",
@@ -9974,6 +9975,10 @@
     "from": [
      "L"
     ],
+    "slept": [
+     "hero",
+     "npc_26_monica"
+    ],
     "minDay": 2,
     "w": 3.0,
     "lover": true,
@@ -11228,6 +11233,11 @@
      "npc_25_rex"
     ],
     "hero": "f",
+    "slept": [
+     "hero",
+     "npc_25_rex",
+     "X"
+    ],
     "minDay": 2,
     "w": 2.0,
     "noFlag": [
@@ -11415,7 +11425,7 @@
      "npc_24_watt"
     ],
     "hero": "f",
-    "minDay": 2,
+    "minDay": 3,
     "w": 2.0,
     "noFlag": [
      "dr_w7"
@@ -11649,7 +11659,8 @@
     "from": [
      "npc_05_shiraishi"
     ],
-    "minDay": 2
+    "minAlive": 8,
+     "minDay": 2
    },
    "rumor": "{short:npc_05_shiraishi}が、{room}で探し物をしている。",
    "q": "自分の名前は、まだ目に入っていない。"

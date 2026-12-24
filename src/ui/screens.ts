@@ -231,6 +231,9 @@ export function showCg(url: string): () => void {
 /** オブザーバーが話している間、姿を映す館内のスクリーン（ゲームホールの壇の後ろ、生活棟リビングの壁） */
 const OBSERVER_SCREENS = ['main_arena', 'dining'];
 
+/** 台詞の場面で、その人が最後に言った文（続けて会話の画面を開く時、枠に残す。ui/talk.ts） */
+export const storyTail = new Map<string, { text: string; expr?: string; at: number }>();
+
 export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string; cg?: boolean; noBust?: boolean; keepBust?: boolean | string; onSkip?: () => void; plainHk?: boolean; over?: boolean } = {}): Promise<void> {
   if (!lines.length) return Promise.resolve();
   // 文に入った「〇〇さん」を、話す人の呼び方（双子どうしの「お姉様」・マレーネとモニカの「ちゃん」「くん」）に直して出す
@@ -285,6 +288,7 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
       // 最後の台詞を読み終えた時を、その人の番の終わりにする（続けて別の会話の返事が来る時のため）
       const lastLine = lines[Math.min(i, lines.length - 1)];
       if (lastLine) noteTurn(lastLine.speaker);
+      if (s) for (const l of lines) if (l.speaker in NPC_BY_ID) storyTail.set(l.speaker, { text: l.text, expr: l.expr, at: s.simTime });
       onAir(false);
       hush();
       for (const p of under) p.classList.remove('under-story');
@@ -1105,7 +1109,7 @@ export function rankingScreen(v: RankingView): Promise<void> {
     // クラウン・マッチの結果では、全員の獲得メダル（0 も）と獲得後の残高を出す
     const withPieces = !!v.balances && !v.prison && !v.final;
     const gain = (id: CharId) => v.rewards?.[id] ?? 0;
-    const list = h('div', { class: `rank-list${withPieces ? ' with-pieces' : ''}${n === 5 ? ' tight' : ''}${withPieces && v.unit ? ' with-unit' : ''}` }, withPieces ? h('div', { class: 'rank-head' }, h('span', null, t('rank.colRank')), h('span'), h('span', null, t('rank.colName')), h('span'), h('span', null, t('rank.colGain')), h('span', null, t('rank.colBalance')), h('span', null, t(v.unit ? 'rank.colRecord' : 'rank.colScore'))) : null, v.ranking.map((id, i) => {
+    const list = h('div', { class: `rank-list${withPieces ? ' with-pieces' : ''}${n >= 8 ? ' tight mini' : n >= 5 ? ' tight' : ''}${withPieces && v.unit ? ' with-unit' : ''}` }, withPieces ? h('div', { class: 'rank-head' }, h('span', null, t('rank.colRank')), h('span'), h('span', null, t('rank.colName')), h('span'), h('span', null, t('rank.colGain')), h('span', null, t('rank.colBalance')), h('span', null, t(v.unit ? 'rank.colRecord' : 'rank.colScore'))) : null, v.ranking.map((id, i) => {
       const cut = i >= n - v.cut;
       return h('div', { class: `rank${cut ? ' prison' : ''}${id === 'hero' ? ' me' : ''}`, 'data-id': id },
         h('span', { class: 'no' }, rankMark(i)), face(id), h('span', { class: 'grow' }, nameOf(s, id)),
@@ -1115,6 +1119,8 @@ export function rankingScreen(v: RankingView): Promise<void> {
           : v.rewards && v.rewards[id] ? h('span', { class: 'good' }, '+', pieces(v.rewards[id] ?? 0)) : h('span'),
         h('span', { class: 'pts' }, `${v.scores[id] ?? 0}${t(v.final ? 'fin.rankWins' : v.unit ?? 'rank.pts')}`));
     }));
+    // 表に入りきらない人がいる時は、下に続きがあると分かるようにする（8人の日に、最下位の人だけ見えていなかった。12-25 通し）
+    const more = h('span', { class: 'rank-more', 'aria-live': 'polite' });
     const mine = v.ranking.indexOf('hero');
     // 自分の行の要約：順位、獲得メダル、獲得後の残高（救いの鍵で棟が変わっても、報酬は変わらない）
     const mineBox = withPieces && mine >= 0
@@ -1130,11 +1136,19 @@ export function rankingScreen(v: RankingView): Promise<void> {
     let shown = true;
     const said = announce(v.announce ?? (mine === 0 && !v.final ? 'victory' : 'results'));
     void said.then(() => { if (shown && !playVoice(v.ranking[0], 'victory') && !v.prison && n > 1) playVoice(v.ranking[n - 1], 'defeat'); });
-    layer = openLayer(h('div', { class: `overlay solid ${v.prison ? 'prison-bg' : 'result-bg'}` }, panel(v.title, body, { wide: true, footer: button(t('common.next'), done, { kind: 'primary', autofocus: true }) })), { pausesClock: true, name: 'ranking' });
+    layer = openLayer(h('div', { class: `overlay solid ${v.prison ? 'prison-bg' : 'result-bg'}` }, panel(v.title, body, { wide: true, footer: [more, button(t('common.next'), done, { kind: 'primary', autofocus: true })] })), { pausesClock: true, name: 'ranking' });
+    const box = list.closest<HTMLElement>('.panel-body');
+    const below = () => {
+      if (!box) return;
+      const end = box.getBoundingClientRect().bottom;
+      const left = [...list.querySelectorAll('.rank')].filter((e) => e.getBoundingClientRect().bottom > end + 4).length;
+      more.textContent = left ? t('rank.more', { n: left }) : '';
+    };
+    box?.addEventListener('scroll', below, { passive: true });
     // 競技の終わりの帯が、結果の上に残らないようにする
     for (const e of document.querySelectorAll('#ui > .fx-pop')) e.remove();
     // 人数が多い日は表がはみ出す。自分の行が切れて見えない時だけ、見える所まで送る
-    requestAnimationFrame(() => list.querySelector('.rank.me')?.scrollIntoView({ block: 'nearest' }));
+    requestAnimationFrame(() => { list.querySelector('.rank.me')?.scrollIntoView({ block: 'nearest' }); below(); });
   });
 }
 

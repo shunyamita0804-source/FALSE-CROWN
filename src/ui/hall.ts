@@ -184,14 +184,16 @@ const TALK_LAYERS = ['talk', 'strategyRoom', 'hallRoom', 'choose', 'confirm', 'h
 export function closeTalkLayers(): void {
   for (let i = 0; i < 6; i++) {
     const top = topLayer();
-    if (!top || !TALK_LAYERS.includes(top.name) || !top.onCancel) break;
-    top.onCancel();
+    const shut = top?.onCancel ?? top?.onExpire;
+    if (!top || !TALK_LAYERS.includes(top.name) || !shut) break;
+    shut();
   }
   // 次の段階の画面（対戦の画面など）が先に上へ開いていると、会話と選ぶ窓がその下に残り、次のラウンドで前の相手の窓が出ていた（12-24 通し、DAY5）
   for (let i = 0; i < 6; i++) {
     const l = buriedStack(['talk', 'strategyRoom', 'hallRoom'], TALK_LAYERS)[0];
-    if (!l?.onCancel) break;
-    l.onCancel();
+    const shut = l?.onCancel ?? l?.onExpire;
+    if (!shut) break;
+    shut();
   }
 }
 

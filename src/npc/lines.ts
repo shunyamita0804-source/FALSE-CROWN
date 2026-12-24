@@ -518,6 +518,11 @@ export function say(state: GameState | null, id: NpcId, key: LineKey, vars: { na
     const fit = pool.filter((e) => stayFits(e.text, state));
     if (fit.length) pool = fit;
   }
+  // 奈落棟にいる人は、生活棟の部屋・食事・窓の話をしない（2026-12-25 通し：共同牢のユリアが「月、きれいだったよ。夜、窓から見た」）
+  if (state?.actors?.[id]?.house === 'prison') {
+    const fit = pool.filter((e) => !LIVING_TALK.test(e.text));
+    if (fit.length) pool = fit;
+  }
   let pick = pool[0];
   if (state) {
     const hk = `${id}:${key}`;
@@ -541,6 +546,9 @@ export function firstMorningFits(text: string): boolean {
 
 /** 前の日・前の夜の話の言葉（DAY1 には言わない。会話の話題 core/approachChat.ts も使う） */
 export const PAST_NIGHT = /昨日|昨夜|昨晩|ゆうべ|毎晩|窓から見た|月、きれい/;
+
+/** 生活棟でしか言えない言葉（奈落棟には窓も、廊下も、まともな食事も無い） */
+export const LIVING_TALK = /窓から見た|リビング|遊戯室|談話室|書斎|食堂|廊下|夕食の貼り紙|ここの食事は悪くない|ここの飯、うまい|ここの飯はうまい|お茶でも|朝ごはん/;
 
 /** 館で過ごした長さに合うか：館の食事の話は DAY1 の夕食の後から、「昨日と比べて」「毎日ずれていく」は DAY2 から */
 export function stayFits(text: string, s: Pick<GameState, 'day' | 'phase' | 'phaseLeft'>): boolean {

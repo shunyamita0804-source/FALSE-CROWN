@@ -409,13 +409,14 @@ export function reactionFor(s: GameState, npc: NpcId): Reaction | null {
   }
   // 脱落した翌日、その人と親しかった人は一人で過ごす（話しかけると一言）
   const m = mournOf(s);
-  if (m?.npc === npc) add({ role: 'mourn', key: `mourn:${s.day}:${npc}`, gone: m.gone, prio: 3 });
+  if (m?.npc === npc) add({ role: 'mourn', key: `mourn:${s.day}:${npc}`, gone: m.gone, prio: 8 });
   // 脱落者を振り返る（1〜3 日後。1 日に 1 回だけ、誰か 1 人）
   if (!s.flags[`recall:${s.day}`]) {
     for (const a of Object.values(s.actors)) {
       if (a.alive || a.id === 'hero' || a.eliminatedDay === undefined) continue;
       const ago = s.day - a.eliminatedDay;
       if (ago < 1 || ago > 3 || !afterPerson(a.id as NpcId)) continue;
+      if (s.flags[`recalled:${a.id}`]) continue; // 同じ人の同じ言葉は、大会を通して1回（モニカの翌日にリチャードも同じ言葉を引いた。12-25 通し）
       if (rel(s, npc, a.id).like < AFTER.recallLike) continue;
       add({ role: 'recall', key: `recall:${a.id}:${npc}`, gone: a.id, prio: 2 });
     }
@@ -453,12 +454,29 @@ export const distanced = (s: GameState, npc: NpcId): boolean => Number(s.flags[`
 
 export interface Choice { id: string; label: string }
 
+/** 前の日の出来事か（反応は翌日まで残る。その時は「今日」「いま奈落棟にいる」と言わない） */
+export const hapBefore = (s: GameState, h?: Hap): boolean => !!h && h.day < s.day;
+/** 出来事の競技名。翌日に話す時は「昨日の」を付ける（次の競技の後に、前の日の競技名だけで話して食い違って見えた。2026-12-25） */
+const hapMatch = (s: GameState, h?: Hap): string => (h?.match && hapBefore(s, h) && getLang() === 'ja' ? `昨日の${h.match}` : h?.match ?? '');
+
+/** 「いま奈落棟にいる」言い方を、翌日に話す時の言い方（奈落棟だった）へ直す。長い形から順に見る */
+const WING_PAST: [string, string][] = [
+  ['奈落棟なんですけど', '奈落棟だったんですけど'], ['奈落棟なんですよ', '奈落棟だったんですよ'], ['奈落棟なんだけど', '奈落棟だったんだけど'], ['奈落棟なんて', '奈落棟だったなんて'],
+  ['奈落棟ってのは', '奈落棟だったってのは'], ['奈落棟とは', '奈落棟だったとは'], ['奈落棟なの', '奈落棟だったの'],
+  ['奈落棟ですけど', '奈落棟でしたけど'], ['奈落棟ですが', '奈落棟でしたが'], ['奈落棟です', '奈落棟でした'],
+  ['奈落棟だけ', '奈落棟だったけ'], ['奈落棟だが', '奈落棟だったが'], ['奈落棟だよ', '奈落棟だったよ'], ['奈落棟だ。', '奈落棟だった。'], ['奈落棟よ', '奈落棟だったのよ'], ['私は下だが', '私は下だったが'],
+];
+export function pastWing(text: string): string {
+  const hit = WING_PAST.find(([a]) => text.includes(a));
+  return hit ? text.replace(hit[0], hit[1]) : text;
+}
+
 /** 反応の始めの台詞（相手の一言）。gone・target は名前に置き換える */
 export function reactionOpen(s: GameState, r: Reaction): Line[] {
   const n = r.npc;
   const p = per(n);
-  const v: Record<string, string | number> = { match: r.hap?.match ?? '', target: r.target ? shortName(s, r.target) : '', gone: r.gone ? shortName(s, r.gone) : '', n: r.hap?.paid ?? 0 };
-  const say = (key: string, e = 'normal'): Line => ({ s: n, t: aLine(key, n, v), e });
+  const v: Record<string, string | number> = { match: hapMatch(s, r.hap), target: r.target ? shortName(s, r.target) : '', gone: r.gone ? shortName(s, r.gone) : '', n: r.hap?.paid ?? 0 };
+  const say = (key: string, e = 'normal'): Line => ({ s: n, t: hapBefore(s, r.hap) ? pastWing(aLine(key, n, v)) : aLine(key, n, v), e });
   switch (r.role) {
     case 'theyBroke': {
       const paid = r.hap!.paid ?? 0;
@@ -531,7 +549,7 @@ export function reactionChoices(s: GameState, r: Reaction, tr: (k: string, v?: R
 export function applyReaction(s: GameState, r: Reaction, choice: string | null): { lines: Line[]; note?: { key: string; vars?: Record<string, string | number> } } {
   const A = afterOf(s);
   if (!A.done.includes(r.key)) A.done.push(r.key);
-  if (r.role === 'recall') s.flags[`recall:${s.day}`] = true;
+  if (r.role === 'recall') { s.flags[`recall:${s.day}`] = true; s.flags[`recalled:${r.gone}`] = true; }
   const n = r.npc;
   const p = per(n);
   const k = r.key;
@@ -687,6 +705,12 @@ export function applyReaction(s: GameState, r: Reaction, choice: string | null):
 export function mournOf(s: GameState): { npc: NpcId; gone: CharId } | null {
   const gone = Object.values(s.actors).find((a) => !a.alive && a.id !== 'hero' && a.eliminatedDay === s.day - 1);
   if (!gone) return null;
+  // 決勝の2人だけになったら、一人で過ごす役は置かない（「今日は一人でいたい」と言った直後に、2人の夕食や決勝前夜の話が始まる。12-25 通し）
+  if (aliveNpcs(s).length < 2) return null;
+  // その日のうちに別の人へ替わらない（競技の後に棟や気持ちが変わると、朝は笑っていた人が 15:00 に「今日は一人でいたい」と言った。12-25 の通し）
+  const key = `mournWho:${s.day}`;
+  const kept = s.flags[key] as NpcId | '' | undefined;
+  if (kept !== undefined) return kept && s.actors[kept].alive && s.actors[kept].house !== 'prison' ? { npc: kept, gone: gone.id } : null;
   let best: NpcId | null = null;
   let v: number = AFTER.mournLike;
   for (const id of aliveNpcs(s)) {
@@ -694,8 +718,19 @@ export function mournOf(s: GameState): { npc: NpcId; gone: CharId } | null {
     const like = rel(s, id, gone.id).like;
     if (like >= v) { best = id; v = like; }
   }
+  // 決めるのは生活の朝。それより前（脱落した夜など）に聞かれても残さない
+  if (s.phase === 'morning') s.flags[key] = best ?? '';
   return best ? { npc: best, gone: gone.id } : null;
 }
+
+/** 今、一人で過ごしている人（夜になるまで）。話し込む・はしゃぐ・困りごとの出来事には出さない（12-25 の通し：「今日は一人にして」の直後に、笑って人を誘っていた） */
+export const aloneToday = (s: GameState): NpcId | null => (s.phase === 'night' ? aloneNight(s) : mournOf(s)?.npc ?? null);
+/** 脱落した夜に、声をかけたら「今は一人にしてくれ」と答えた人。その夜は、すぐ後の話し込む出来事などに出さない（直後に「はっはっは、愉快だ」と笑い合っていた。12-25 通し） */
+export const noteAloneNight = (s: GameState, npc: NpcId): void => { s.flags[`aloneNight:${s.day}`] = npc; };
+const aloneNight = (s: GameState): NpcId | null => {
+  const n = s.flags[`aloneNight:${s.day}`] as NpcId | undefined;
+  return n && s.actors[n]?.alive && aliveNpcs(s).length > 1 ? n : null;
+};
 
 /** 一人で過ごす場所（いつもの好きな場所でない、静かな部屋） */
 export function mournRoom(npc: NpcId): string {
@@ -822,7 +857,7 @@ export function afterPairCandidate(s: GameState): Hap | null {
 export function afterPairLines(s: GameState, h: Hap): Line[] {
   const A = afterOf(s);
   const [style, resp] = (A.picks[h.id] ?? 'excuse/compensate').split('/');
-  const v = { match: h.match ?? '', target: h.c ? shortName(s, h.c) : '', n: h.paid ?? 0 };
+  const v = { match: hapMatch(s, h), target: h.c ? shortName(s, h.c) : '', n: h.paid ?? 0 };
   if (h.kind === 'broke') {
     // メダルの無い約束は、競技名で話す版（0）と、補償の代わりに埋め合わせ（makeup）
     const z = (h.paid ?? 0) > 0 ? '' : '0';
@@ -834,7 +869,7 @@ export function afterPairLines(s: GameState, h: Hap): Line[] {
     return out;
   }
   if (h.kind === 'rescued') return [{ s: h.b, t: aLine((per(h.b)?.pride ?? 0) >= 65 ? 'rs.open.proud' : 'rs.open.warm', h.b, v), e: 'smile' }, { s: h.a, t: aLine('hs.r.thanks', h.a, v), e: 'smile' }];
-  return [{ s: h.a, t: aLine('cs.open', h.a, v), e: 'smile' }, { s: h.b, t: aLine(A.picks[h.id] === 'trust' ? 'cs.r.trust' : 'cs.r.condNo', h.b, v), e: 'normal' }];
+  return [{ s: h.a, t: hapBefore(s, h) ? pastWing(aLine('cs.open', h.a, v)) : aLine('cs.open', h.a, v), e: 'smile' }, { s: h.b, t: aLine(A.picks[h.id] === 'trust' ? 'cs.r.trust' : 'cs.r.condNo', h.b, v), e: 'normal' }];
 }
 
 /** 居合わせた主人公の選択：見守る／間に入る（間に入ると、2 人の言い合いが少しほどける） */
