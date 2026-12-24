@@ -6,7 +6,18 @@ const iosFonts = (ctx) => (process.env.IOS_FONTS === '0' ? null : ctx.addInitScr
 module.exports.iosFonts = iosFonts;
 // 確認用：IPHONE=1 の時、ノッチのある iPhone の横画面（932×430、左右 59・下 21 の余白）を再現する画面を開く。
 // IPHONE=852 は小さい方の実機（852×393、余白は同じ）。余白を引くと横734しか無く、932×430 では見つからない横の重なりが出る（12-23 DAY7 の5枚の札）
+// STORE=max|pro は App Store のスクリーンショット用（scripts/store-shots.cjs。2868×1320／2622×1206 になる画面、余白は左右 62・下 21）
+const STORE = { max: { width: 956, height: 440 }, pro: { width: 874, height: 402 } };
+module.exports.STORE = STORE;
 module.exports.newPhoneContext = async (browser, opts = {}) => {
+  const store = STORE[process.env.STORE];
+  if (store) {
+    const ctx = await browser.newContext({ hasTouch: true, isMobile: true, ...opts, viewport: store, deviceScaleFactor: 3 });
+    // Mac で動かす時は、入っているヒラギノをそのまま使う
+    if (process.platform !== 'darwin') await iosFonts(ctx);
+    await ctx.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '#safe-probe{padding:0 62px 21px 62px !important}'; document.head.append(st); setTimeout(() => window.dispatchEvent(new Event('resize')), 50); }); });
+    return ctx;
+  }
   const notch = !!process.env.IPHONE;
   const ctx = await browser.newContext({ viewport: notch ? (process.env.IPHONE === '852' ? { width: 852, height: 393 } : { width: 932, height: 430 }) : { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, ...opts });
   await iosFonts(ctx);
