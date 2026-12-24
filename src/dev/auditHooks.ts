@@ -21,7 +21,7 @@ import { addInfo, learn, rel, shortName, transfer } from '../core/state';
 import { joinAlliance, leaveAlliance, makeRequest, sameAlliance } from '../core/bonds';
 import { NPC_IDS as CAST } from '../data/characters';
 import type { GameState } from '../core/types';
-import { engineOf, newSlot, runToEnd, stepNpcs } from '../core/runner';
+import { engineOf, newSlot, runToEnd, runToEndWatched, stepNpcs } from '../core/runner';
 import { mainOpts } from '../core/day1proto';
 import { draftOpts } from '../matches/pairdraft';
 import { mainMatchId, prisonMatchId, gatherAt as gather } from '../core/tournament';
@@ -58,7 +58,13 @@ export function midMatch(s: GameState, frac: number): boolean {
   const probe = JSON.parse(JSON.stringify(s)) as GameState;
   let total = 0;
   while (total < 100_000 && !engineOf(id).done(probe.match!.state) && stepNpcs(probe, probe.match!, { includeHero: true })) total++;
-  for (let i = 0; i < Math.floor(total * frac); i++) stepNpcs(s, s.match, { includeHero: true });
+  // 全員の手が途切れずに続く競技（カンパニーの1か月ずつなど）は、上の数え方だと1回で終わる。1手ずつ数えて、途中の手で止める
+  if (total < 2) {
+    const once = JSON.parse(JSON.stringify(s)) as GameState; let n = 0, k = 0;
+    runToEndWatched(once, once.match!, () => { n++; });
+    const stop = Math.floor(n * frac), halt = Error('midMatch');
+    if (stop > 0) try { runToEndWatched(s, s.match, () => { if (++k >= stop) throw halt; }); } catch (e) { if (e !== halt) throw e; }
+  } else for (let i = 0; i < Math.floor(total * frac); i++) stepNpcs(s, s.match, { includeHero: true });
   return !engineOf(id).done(s.match.state);
 }
 export { tryMatch } from './tryMatch';

@@ -393,7 +393,8 @@ export function initFlow(): void {
       const at = s.at,
         seg = compSegOf(at),
         g = U.g;
-      compSeg(s, at);
+      io.send({ t: 'open', at });
+      compSeg(io.state(), at);
       if (seg !== 'open') {
         U.top();
         if (!up && g.people[0].role && (seg === 'work' || seg === 'free')) floor(g);

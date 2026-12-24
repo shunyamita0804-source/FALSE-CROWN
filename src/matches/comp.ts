@@ -4,7 +4,7 @@
  * - 8人で1つの会社。受付で役職を決め（メダルの抽選か、ランダム）、4月から3月まで12か月働く。毎月 仕事 → 自由時間 → 定例会、四半期ごとに役員会議で1人がクビ。
  * - 会社の決まりと NPC の考えは matches/comp_rule.ts。ここは、大会へのつなぎ（始まり・保存・メダルの払い・順位）だけを持つ。
  * - 主人公のいる試合は、画面が1か月をいくつかの場面に分けて進め、場面が終わるたびに会社の状態を手として出す（step）。
- *   乱数は場面ごとに種から作り直すので、開き直しても、同じ場面なら同じ流れになる。
+ *   乱数は場面ごとに種から作り直す。同じ場面を開き直すと、相場や相手の答えは前と替わる（見てからやり直せないように）。
  * - 主人公のいない試合と、主人公を CPU が動かす時は、auto で1か月ずつ画面なしで進む。
  */
 import { NEUTRAL_PERSONALITY, NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
@@ -33,6 +33,7 @@ export interface CompLot { role: RL.CompRole; bids: { who: CharId; n: number }[]
 export interface CompState {
   players: CharId[]; priority: CharId[]; phase: CompPhase; seed: number; level: Difficulty;
   /** 済んだ場面の数（月×6＋場面） */ at: number;
+  /** 画面がいま開いている場面と、それを開き直した回数 */ open?: { at: number; n: number };
   bank: Partial<Record<CharId, number>>; like: Partial<Record<CharId, Partial<Record<CharId, number>>>>;
   lots: CompLot[]; charges: { who: CharId; n: number; paid: boolean }[];
   g: RL.CompG | null; ui: CompUi;
@@ -40,6 +41,7 @@ export interface CompState {
 }
 export type CompMove =
   | { t: 'role'; role: RL.CompRole | null; bid: number }
+  | { t: 'open'; at: number }
   | { t: 'step'; at: number; g: RL.CompG; ui: CompUi }
   | { t: 'auto' };
 export interface CompRow { who: CharId; gold: number; own: number; bonus: number; hid: number; from: RL.CompRole; to: RL.CompRole | null }
@@ -50,8 +52,8 @@ export interface CompView {
 }
 
 const segRng = (s: Pick<CompState, 'seed'>, key: string) => Rng.derive(s.seed, `comp:${key}`);
-/** この場面で使う乱数を用意する（画面も、場面の始めに呼ぶ） */
-export function compSeg(s: CompState, at = s.at): Rng { const r = segRng(s, `at${at}`); RL.useRng(() => r.next()); return r; }
+/** この場面で使う乱数を用意する（画面は、場面の始めに open を出してから呼ぶ） */
+export function compSeg(s: CompState, at = s.at): Rng { const n = s.open?.at === at ? s.open.n : 0, r = segRng(s, `at${at}${n ? `:${n}` : ''}`); RL.useRng(() => r.next()); return r; }
 export const compMonth = (at: number) => Math.floor(at / COMP_SEGS.length);
 export const compSegOf = (at: number): CompSeg => COMP_SEGS[at % COMP_SEGS.length];
 /** クラウン・カンパニーの目盛り（1〜10）に直した、裏の性格 */
@@ -104,6 +106,7 @@ function validate(s: CompState, p: CharId, m: CompMove): boolean {
   if (!m || typeof m !== 'object' || s.phase === 'done' || p !== (heroIn(s) ? 'hero' : s.players[0])) return false;
   if (m.t === 'role') return s.phase === 'desk' && p === 'hero' && (m.role === null ? m.bid === 0 : RL.ROLES.includes(m.role) && Number.isInteger(m.bid) && m.bid >= 1 && m.bid <= DESK.max && m.bid <= (s.bank.hero ?? 0));
   if (m.t === 'auto') return s.phase === 'play';
+  if (m.t === 'open') return s.phase === 'play' && p === 'hero' && m.at === s.at;
   return m.t === 'step' && s.phase === 'play' && p === 'hero' && Number.isInteger(m.at) && m.at > s.at && m.at <= 12 * COMP_SEGS.length && isG(s, m.g) && m.g.k === compMonth(m.at);
 }
 const rows = (s: CompState): CompRow[] => s.rk.map((who) => { const x = s.g!.people.find((q) => q.who === who)!; return { who, gold: x.gold, own: x.own ?? x.gold, bonus: x.bn ?? 0, hid: x.hidn ?? 0, from: x.role0, to: x.role }; });
@@ -140,6 +143,7 @@ export const COMP: MatchEngine<CompState, CompMove, CompView> = {
     if (!validate(s, p, m)) throw Error(`comp: illegal move ${p} ${m?.t} in ${s.phase} ${s.at}`);
     if (m.t === 'role') openCompany(s, m);
     else if (m.t === 'auto') autoMonth(s);
+    else if (m.t === 'open') s.open = { at: m.at, n: s.open?.at === m.at ? s.open.n + 1 : 0 };
     // 画面と会社の状態を分けるため、写しを持つ
     else { s.g = structuredClone(m.g); s.ui = structuredClone(m.ui); s.at = m.at; if (s.at >= 12 * COMP_SEGS.length) close(s); }
   },

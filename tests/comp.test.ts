@@ -89,6 +89,15 @@ describe('クラウン・カンパニーの決まり', () => {
     expect(take(7)).toEqual(take(7)); expect(take(7)).not.toEqual(take(8));
   });
 
+  it('同じ場面を開き直すと、相場や答えが前と替わる（見てからやり直せない）', () => {
+    const s = mk(9); go(s, { t: 'role', role: null, bid: 0 });
+    const draw = () => { compSeg(s); return [RL.rand(), RL.rand(), RL.rand()]; };
+    go(s, { t: 'open', at: 0 }); const first = draw(); expect(draw()).toEqual(first);
+    go(s, { t: 'open', at: 0 }); expect(draw()).not.toEqual(first);
+    expect(COMP.validate(s, 'hero', { t: 'open', at: 1 })).toBe(false);
+    go(s, { t: 'step', at: 1, g: structuredClone(s.g!), ui: {} }); go(s, { t: 'open', at: 1 }); expect(s.open).toEqual({ at: 1, n: 0 });
+  });
+
   it('月の途中で開き直しても、途中の状態から最後まで進む。戻る手・作り替えた人は受けつけない', () => {
     const s = mk(11); go(s, { t: 'role', role: null, bid: 0 });
     const g = structuredClone(s.g!); RL.begin(g); compSeg(s, 1); RL.allWork(g); RL.work(g, g.people[0], 0.6);
