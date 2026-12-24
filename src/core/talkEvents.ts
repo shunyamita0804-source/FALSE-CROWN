@@ -194,9 +194,9 @@ export function fillTalk(s: GameState, text: string, p: Partial<TalkPlan> & { sp
 // ---------------- 順位とメダル ----------------
 
 /** 直近のクラウン・マッチの順位（今日の結果、無ければ前の日）。生きている人だけ */
+const rawRanking = (s: GameState): CharId[] => (s.today.mainRanking?.length ? s.today.mainRanking : [...s.history].reverse().find((h) => h.mainRanking.length)?.mainRanking ?? []);
 export function latestRanking(s: GameState): CharId[] {
-  const r = s.today.mainRanking?.length ? s.today.mainRanking : [...s.history].reverse().find((h) => h.mainRanking.length)?.mainRanking ?? [];
-  return r.filter((id) => s.actors[id]?.alive);
+  return rawRanking(s).filter((id) => s.actors[id]?.alive);
 }
 export const rankOf = (s: GameState, id: CharId): number => { const i = latestRanking(s).indexOf(id); return i < 0 ? 99 : i; };
 
@@ -459,7 +459,8 @@ export function specialFor(s: GameState): TalkPlan | undefined {
   if (n >= 4) {
     const bottom = (x: CharId) => rk.indexOf(x) >= n - 2;
     // 主人公が最下位：手を差し伸べる人（温かい人、または組みやすい相手と見る策士）
-    if (rk[n - 1] === 'hero') {
+    // 「最下位、きついよな」は、本当に最下位だった時だけ（最下位の人が脱落した翌朝、6 人中 5 位の主人公に言っていた。12-25 の通し）
+    if (rawRanking(s).at(-1) === 'hero') {
       const helper = here.filter((x) => !done(`spec_heroLow:${x}`) && !bottom(x) && friendOf(s, x) >= TALK.heroLowFriend && !pledged(s, x, 'hero')
         && ((hid(x)?.warmth ?? 5) >= 6 || (hid(x)?.scheming ?? 5) >= 7))
         .sort((a, b) => friendOf(s, b) - friendOf(s, a) || a.localeCompare(b))[0];

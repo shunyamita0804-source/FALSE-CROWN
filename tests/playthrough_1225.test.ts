@@ -10,7 +10,7 @@ import { afterOf, aloneToday, hapBefore, noteCoop, pastWing, reactionFor, reacti
 import { factMem } from '../src/core/matchFacts';
 import { IMPRESSIONS, takeImpression } from '../src/core/matchTalk';
 import { askedInKey, sawNightKey, visitGreet } from '../src/core/nightCircle';
-import { specialFor } from '../src/core/talkEvents';
+import { specialFor, talkOf } from '../src/core/talkEvents';
 import { castScene, DRAMA_SCENES, stageOf, whenOk } from '../src/core/drama';
 import { pendingPairs, scenesOf, todaysPair, todaysTrouble } from '../src/core/lifeScenes';
 import { sleptLiving } from '../src/core/lastNight';
@@ -19,7 +19,8 @@ import { Rng } from '../src/core/rng';
 import { adjustRel, newGame } from '../src/core/state';
 import AFTER_JSON from '../src/data/life_after.json';
 import LIFE_1216 from '../src/data/life_scenes_1216.json';
-import type { GameState } from '../src/core/types';
+import { addFriend } from '../src/core/friendship';
+import type { CharId, GameState } from '../src/core/types';
 import { LIVING_TALK, linePool, say, type LineKey } from '../src/npc/lines';
 
 const IDS = Object.keys(NPC_BY_ID) as NpcId[];
@@ -329,5 +330,39 @@ describe('人数を言う台詞', () => {
     for (const sc of DRAMA_SCENES) if (/上から[五六七八]人|下から[三四五]番目/.test(JSON.stringify(sc))) expect(sc.when?.minAlive, sc.id).toBeGreaterThan(7);
     const life = JSON.parse(readFileSync('src/data/life_scenes.json', 'utf8')) as { troubles: Record<string, { minAlive?: number }> };
     for (const [id, x] of Object.entries(life.troubles)) if (/[七八九十]人分/.test(JSON.stringify(x))) expect(x.minAlive, id).toBeGreaterThan(8);
+  });
+});
+
+describe('出来事の後に続く会話', () => {
+  it('話している途中の相手に「さっきぶり！」とあいさつしない（最後に言った文を枠に残す）', () => {
+    const src = readFileSync('src/ui/talk.ts', 'utf8');
+    const i = src.indexOf('if (carried) {');
+    expect(i).toBeGreaterThan(0);
+    expect(i).toBeLessThan(src.lastIndexOf("line(talkedToday ? 'greetAgain' : 'greeting')"));
+    expect(src.slice(i, i + 400)).toMatch(/\} else if \(pairMode\(\)/);
+    expect(readFileSync('src/ui/screens.ts', 'utf8')).toMatch(/storyTail\.set\(/);
+  });
+  it('「最下位、きついよな」は、本当に最下位だった時だけ（最下位の人が脱落した翌朝、下から2番目の主人公に言わない）', () => {
+    for (const last of [true, false]) {
+      const s = newGame({ gender: 'm', name: '試験 太郎', seed: 8 });
+      const ids = Object.keys(s.actors).filter((k) => k !== 'hero') as NpcId[];
+      const gone = ids[0];
+      s.day = 7; s.phase = 'morning';
+      for (const a of Object.values(s.actors)) a.house = 'living';
+      for (const id of ids) addFriend(s, 'hero', id, 60);
+      const order = [...ids.slice(1), ...(last ? [gone, 'hero'] : ['hero', gone])] as CharId[];
+      s.today.mainRanking = [];
+      s.history.push({ day: 6, mainRanking: order, prisonRanking: [] } as never);
+      s.actors[gone].alive = false; s.actors[gone].eliminatedDay = 5;
+      const T = talkOf(s);
+      let hit = false;
+      for (let i = 0; i < 40; i++) {
+        const e = specialFor(s);
+        if (!e) break;
+        if (e.id === 'spec_heroLow') { hit = true; break; }
+        T.done.push(`${e.id}:${e.npc}`);
+      }
+      expect(hit).toBe(last);
+    }
   });
 });

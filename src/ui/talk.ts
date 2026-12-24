@@ -65,7 +65,7 @@ import { ROOMS } from '../world/maps';
 import { bgClueToTell, syncClues } from '../story/backgames';
 import { bust, day12, fieldArt, icon, setBust, stepButton } from './art';
 import { button, choose, clear, closeLayer, closeX, confirmDialog, h, openLayer, panel, talkCmdRow, toast, type Layer } from './dom';
-import { pieces } from './screens';
+import { pieces, storyTail } from './screens';
 import { jobText, storyText } from '../i18n/data';
 import { gateLine, isProto, popularity, testTalk } from '../core/day1proto';
 import { knownAlliances } from '../core/relationview';
@@ -1531,7 +1531,13 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     let crShown: Promise<void> | null = null;
     /** 初めての 1 対 1 で出した職業の一言（相手からの呼びかけの声に字幕をそろえる時、下に残す） */
     let jobShown: { text: string; e: string } | null = null;
-    if (pairMode() && !opts.event?.proposal) {
+    // 出来事・反応の続きで開いた会話：その人が最後に言った文を枠に残す（話している途中の相手に「さっきぶり！」とあいさつしていた。12-25 の通し）
+    const tail = (opts.spoke || opts.afterEvent) && !inMatch && !strat ? storyTail.get(npc) : undefined;
+    const carried = tail && Math.abs(s.simTime - tail.at) < 1500 ? tail : null;
+    if (carried) {
+      text.textContent = splitLines(carried.text).at(-1) ?? carried.text;
+      setBust(portrait, npc, carried.expr ?? 'normal');
+    } else if (pairMode() && !opts.event?.proposal) {
       // 2 人で向かい合った最初の一言。出来事の後なら、それを受けた一言（core/afterline.ts）。「2 人で話した」分の友好度は、話し終えた時に付く
       const af = !opts.spoke && !opts.afterEvent ? takeAfter(s, npc) : null;
       if (af) sayAfter(af);

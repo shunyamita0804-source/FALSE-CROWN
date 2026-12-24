@@ -231,6 +231,9 @@ export function showCg(url: string): () => void {
 /** オブザーバーが話している間、姿を映す館内のスクリーン（ゲームホールの壇の後ろ、生活棟リビングの壁） */
 const OBSERVER_SCREENS = ['main_arena', 'dining'];
 
+/** 台詞の場面で、その人が最後に言った文（続けて会話の画面を開く時、枠に残す。ui/talk.ts） */
+export const storyTail = new Map<string, { text: string; expr?: string; at: number }>();
+
 export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string; cg?: boolean; noBust?: boolean; keepBust?: boolean | string; onSkip?: () => void; plainHk?: boolean; over?: boolean } = {}): Promise<void> {
   if (!lines.length) return Promise.resolve();
   // 文に入った「〇〇さん」を、話す人の呼び方（双子どうしの「お姉様」・マレーネとモニカの「ちゃん」「くん」）に直して出す
@@ -285,6 +288,7 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
       // 最後の台詞を読み終えた時を、その人の番の終わりにする（続けて別の会話の返事が来る時のため）
       const lastLine = lines[Math.min(i, lines.length - 1)];
       if (lastLine) noteTurn(lastLine.speaker);
+      if (s) for (const l of lines) if (l.speaker in NPC_BY_ID) storyTail.set(l.speaker, { text: l.text, expr: l.expr, at: s.simTime });
       onAir(false);
       hush();
       for (const p of under) p.classList.remove('under-story');
