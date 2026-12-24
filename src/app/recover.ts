@@ -8,7 +8,7 @@
  */
 import './../ui/recover.css';
 import { t } from '../i18n/i18n';
-import { matchDecided, redoCount, redoKey, redoTarget, reroll } from '../core/redo';
+import { matchDecided, redoCount, redoKey, redoTarget, reroll, sameSpan } from '../core/redo';
 import { returnToMainVenue, outsideMainVenue } from '../core/tournament';
 import { stopsAfter } from '../config/playLimit';
 import { checkpoints, loadGame, readBoot, restoreCheckpoint, writeBoot, type Checkpoint } from '../save/save';
@@ -78,9 +78,11 @@ export async function bootCheck(s: GameState): Promise<boolean> {
   const key = `${s.flags.runId ?? s.seed}:${s.day}:${s.phase}`;
   const last = readBoot();
   const n = last?.key === key ? last.n + 1 : 1;
-  writeBoot({ key, n });
+  const played = last?.key === key && !!last.played;
+  writeBoot({ key, n, played });
   const c = n >= BOOT_ASK ? redoOf(s, true) : null;
-  if (!c) return true;
+  // 開けてはいたのに何度も閉じただけなら、結果の決まった試合より前へは戻さない（負けた試合を何度でもやり直せてしまう）
+  if (!c || (played && !sameSpan(s, c))) return true;
   const back = await choose(t('rec.bootTitle'), t('rec.bootText', { at: atText(c) }), [
     { label: t('rec.redo'), value: true, kind: 'primary' },
     { label: t('rec.bootGo'), value: false },
@@ -192,6 +194,7 @@ function watch(): void {
   else if (now - darkSince > 2000) { darkSince = 0; G.fieldVisible = true; }
   // 止まっていないか
   const ok = operable();
+  if (ok) { const b = readBoot(); if (b && !b.played) writeBoot({ ...b, played: true }); }
   const still = now - changedAt;
   if ((!ok && still > STUCK_MS) || (!ok && taps >= STUCK_TAPS && still > STUCK_TAP_MS)) showPill();
   else if (pill && still < 1500) hidePill();

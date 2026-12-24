@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { newSlot, runToEnd } from '../src/core/runner';
-import { redoCount, redoKey, redoTarget } from '../src/core/redo';
+import { redoCount, redoKey, redoTarget, sameSpan } from '../src/core/redo';
 import { aliveIds } from '../src/core/state';
 import type { GameState, Phase } from '../src/core/types';
 import { checkpoints, loadGame, restoreCheckpoint, saveCheckpoint, saveGame, setStorage } from '../src/save/save';
@@ -57,6 +57,13 @@ describe('この場面の始めから（core/redo.ts）', () => {
     expect(back.state.rng).toEqual(s.rng);
     expect(target(back.state)).toBeNull();
     expect(target(back.state, true)).toBe('reward');
+  });
+
+  it('結果の出た所をまたぐかどうか（開けていたのに何度も閉じただけの時は、またがせない。app/recover.ts）', () => {
+    const s = freshState(3); s.phase = 'house';
+    expect(sameSpan(s, { day: s.day, phase: 'reward' })).toBe(true);
+    expect(sameSpan(s, { day: s.day, phase: 'rules' })).toBe(false);
+    expect(sameSpan(s, { day: s.day - 1, phase: 'house' })).toBe(false);
   });
 
   it('文は日本語と英語がそろっている', () => expect(Object.keys(enRecover)).toEqual(Object.keys(jaRecover)));

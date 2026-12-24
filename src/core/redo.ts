@@ -19,6 +19,9 @@ const SPANS: readonly (readonly Phase[])[] = [
 ];
 const spanOf = (p: Phase): number => SPANS.findIndex((x) => x.includes(p));
 
+/** 戻り先が、結果の出た所をまたがないか */
+export const sameSpan = (s: GameState, c: { day: number; phase: Phase }): boolean => s.day === c.day && spanOf(s.phase) === spanOf(c.phase);
+
 /** 戻した回数の印（控えた場面ごと） */
 export const redoKey = (c: { day: number; phase: Phase }): string => `redo:${c.day}:${c.phase}`;
 export const redoCount = (s: GameState, c: { day: number; phase: Phase }): number => Number(s.flags[redoKey(c)] ?? 0);
@@ -50,6 +53,6 @@ export function redoTarget(s: GameState, list: readonly Checkpoint[], trouble = 
   const newest = usable(list).reverse();
   if (trouble) return newest.find((c) => redoCount(s, c) === 0) ?? newest[newest.length - 1] ?? null;
   if (matchDecided(s)) return null;
-  const c = newest.find((x) => x.day === s.day && spanOf(x.phase) === spanOf(s.phase));
+  const c = newest.find((x) => sameSpan(s, x));
   return c && redoCount(s, c) === 0 ? c : null;
 }
