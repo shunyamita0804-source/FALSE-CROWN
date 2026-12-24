@@ -439,7 +439,9 @@ export function todaysPair(s: GameState): SceneState['staged'] {
     c.staged = { day: s.day, key: `after:${h.id}`, id: `after:${h.id}`, a: h.a as NpcId, b: h.b as NpcId, wing, room: rng.pick(['dining', 'talk_room', 'game_room']) };
     return c.staged;
   }
-  const list = pendingPairs(s).filter((p) => !p.members.some((n) => busy.has(n)));
+  // 今日の揉め事・良い出来事が済んだ後でも、同じ2人をもう一度並べない（レックスがロザリーに詰め寄る場面の直後に、同じ2人の同じやり取りが始まった。12-25 の通し）
+  const been = s.drama?.beenDay === s.day ? s.drama.been ?? [] : [];
+  const list = pendingPairs(s).filter((p) => !p.members.some((n) => busy.has(n)) && !been.some((c) => p.members.filter((n) => c.includes(n)).length > 1));
   if (!list.length) { c.staged = undefined; return undefined; }
   const rng = Rng.derive(s.seed, `stage:${s.day}:${wing}`);
   // 夜だけの出来事は、夜になってから選ぶ（昼に選ばれて夜まで待たせない）。夜にまだ選んでいなければ夜の出来事を先に

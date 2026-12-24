@@ -11,7 +11,8 @@ import { factMem } from '../src/core/matchFacts';
 import { IMPRESSIONS, takeImpression } from '../src/core/matchTalk';
 import { askedInKey, sawNightKey, visitGreet } from '../src/core/nightCircle';
 import { specialFor, talkOf } from '../src/core/talkEvents';
-import { castScene, DRAMA_SCENES, stageOf, whenOk } from '../src/core/drama';
+import { noteSceneEnd, SCENE_BREATH, sceneBreath } from '../src/core/sceneHold';
+import { castScene, dramaOf, DRAMA_SCENES, stageOf, whenOk } from '../src/core/drama';
 import { pendingPairs, scenesOf, todaysPair, todaysTrouble } from '../src/core/lifeScenes';
 import { sleptLiving } from '../src/core/lastNight';
 import { chooseProposal } from '../src/npc/brain';
@@ -363,6 +364,47 @@ describe('出来事の後に続く会話', () => {
         T.done.push(`${e.id}:${e.npc}`);
       }
       expect(hit).toBe(last);
+    }
+  });
+});
+
+describe('続けて起きる出来事', () => {
+  it('同じ2人の出来事を、済んだ後でも同じ日にもう一度並べない（レックスとロザリーの同じやり取りが2つ続いた）', () => {
+    let checked = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      const s = newGame({ gender: 'f', name: '試験 花子', seed });
+      s.day = 3; s.phase = 'house';
+      for (const a of Object.values(s.actors)) a.house = 'living';
+      const st = todaysPair(s);
+      if (!st || st.members) continue;
+      const pair = [st.a, st.b];
+      // 先に揉め事の方が済んでいた時
+      const s2 = newGame({ gender: 'f', name: '試験 花子', seed });
+      s2.day = 3; s2.phase = 'house';
+      for (const a of Object.values(s2.actors)) a.house = 'living';
+      dramaOf(s2).beenDay = 3; dramaOf(s2).been = [pair];
+      const other = todaysPair(s2);
+      expect(pair.every((n) => (other?.members ?? [other?.a, other?.b]).includes(n))).toBe(false);
+      // 先に話し込みの方が済んでいた時
+      st.done = true;
+      for (const sc of DRAMA_SCENES) {
+        if (sc.when?.queue) continue;
+        const v = castScene(s, sc, {}, Rng.derive(seed, sc.id));
+        if (v) { checked++; expect(stageOf(sc, v).filter((n) => pair.includes(n)).length, sc.id).toBeLessThan(2); }
+      }
+    }
+    expect(checked).toBeGreaterThan(50);
+  });
+  it('出来事が終わってから、次の出来事が勝手に始まるまで、館の時計で 12 分あける（奈落棟に着いた直後に4つ続いた）', () => {
+    noteSceneEnd({ simTime: 100_000 });
+    expect(sceneBreath({ simTime: 100_000 })).toBe(true);
+    expect(sceneBreath({ simTime: 100_000 + SCENE_BREATH })).toBe(false);
+    // 前のセーブの時計が残っていても、別のセーブを止めない
+    expect(sceneBreath({ simTime: 5_000 })).toBe(false);
+    for (const f of ['lifeScenes', 'drama', 'wingScenes', 'aftermath']) {
+      const src = readFileSync(`src/app/${f}.ts`, 'utf8');
+      expect(src, f).toMatch(/sceneBreath\(s\)/);
+      expect(src, f).toMatch(/noteSceneEnd\((s|G\.state)\)/);
     }
   });
 });

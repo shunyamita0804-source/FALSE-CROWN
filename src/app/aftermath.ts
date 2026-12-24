@@ -8,6 +8,7 @@
  * - 食事の卓の話題（mealAftermath。app/game.ts の eatMeal から）
  * 場面の間は画面の層が時計を止める（playStory・choose）。所要時間のある選択（困りごとの「一緒に探す」など）は、時計を明示して進める。
  */
+import { noteSceneEnd, sceneBreath } from '../core/sceneHold';
 import { recordCam } from '../core/tvshow';
 import { noteTalkClosed } from '../core/approachChat';
 import { G, type StoryLine } from './game';
@@ -176,7 +177,7 @@ function npcVisitTick(s: GameState): void {
 
 /** 奈落棟の午後（14:30〜18:00）と消灯後の出来事。主人公が奈落棟にいる時だけ */
 function prisonTick(s: GameState): void {
-  if (busy || G.heroBusy || s.actors.hero.house !== 'prison') return;
+  if (busy || G.heroBusy || sceneBreath(s) || s.actors.hero.house !== 'prison') return;
   const room = ROOMS[s.actors.hero.pos.room];
   if (room?.area !== 'prison') return;
   // 水回り（前室・男女の中）では、練習の誘いや共同作戦の話を持ちかけない（2026-12-06 本人の実機。出てから）
@@ -224,7 +225,7 @@ function run(f: () => Promise<void>): void {
   busy = true;
   G.heroBusy = true;
   // 場面の後すぐに、別の人が「ちょっといい？」と声をかけてこない（会話を閉じた時と同じ間を置く。2026-12-21 DAY6 奈落棟）
-  void f().finally(() => { busy = false; G.heroBusy = false; if (G.state) noteTalkClosed(G.state); G.save(); });
+  void f().finally(() => { busy = false; G.heroBusy = false; if (G.state) { noteTalkClosed(G.state); noteSceneEnd(G.state); } G.save(); });
 }
 
 /** 奈落棟の顔ぶれと話す出来事：来ていない人は暗転の間に共同牢へ、話の間はその場に留める */

@@ -31,7 +31,7 @@ import {
 import { itemName } from '../core/life';
 import { noteGossip } from '../core/gossip';
 import { afterOf, afterPairLines, aLine, finishAfterPair, mournOf, mournRoom } from '../core/aftermath';
-import { claimed, mayHold, newHoldSpell } from '../core/sceneHold';
+import { claimed, mayHold, newHoldSpell, noteSceneEnd, sceneBreath } from '../core/sceneHold';
 import { loverCallDue } from '../core/lover';
 import { clockMinutes } from '../core/clock';
 import type { GameState } from '../core/types';
@@ -146,7 +146,7 @@ export function lifeSceneTick(): void {
     // 話し込む全員が、その部屋で立ち止まっている時だけ（歩きかけ・扉を通った直後は待つ）
     // 陰口は、言われている本人がその部屋にいる間は始めない
     const about = sceneById(st.id)?.gossip?.about;
-    if (held && hero.pos.room === st.room && !G.heroBusy && !tvHolding() && !(about && s.actors[about]?.pos.room === st.room) && ids.every((n) => onStage(s, n, st.room)) && ids.some((n) => distance(hero, s.actors[n]) <= NEAR)) void pairScene();
+    if (held && hero.pos.room === st.room && !G.heroBusy && !sceneBreath(s) && !tvHolding() && !(about && s.actors[about]?.pos.room === st.room) && ids.every((n) => onStage(s, n, st.room)) && ids.some((n) => distance(hero, s.actors[n]) <= NEAR)) void pairScene();
   }
 }
 
@@ -232,6 +232,7 @@ export async function troubleScene(npc: NpcId): Promise<void> {
   } finally {
     busy = false;
     G.heroBusy = false;
+    noteSceneEnd(s);
   }
 }
 
@@ -281,6 +282,7 @@ async function pairScene(): Promise<void> {
     } finally {
       busy = false;
       G.heroBusy = false;
+      noteSceneEnd(s);
     }
     return;
   }
@@ -324,6 +326,7 @@ async function pairScene(): Promise<void> {
     freezeCast(cast, false);
     busy = false;
     G.heroBusy = false;
+    noteSceneEnd(s);
   }
 }
 
@@ -347,5 +350,6 @@ export async function laterTalk(npc: NpcId): Promise<void> {
   } finally {
     busy = false;
     G.heroBusy = false;
+    noteSceneEnd(s);
   }
 }

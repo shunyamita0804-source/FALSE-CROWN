@@ -147,6 +147,9 @@ export interface DramaState {
   stopped?: boolean;
   /** 自分の部屋から出られない人（競技と食事のほか） */
   confine?: { npc: NpcId; day: number };
+  /** 今日済ませた場面に出た人（同じ2人の出来事を、同じ日にもう一度並べない） */
+  beenDay?: number;
+  been?: NpcId[][];
   /** 最後の場面が終わった時刻 */
   endAt?: number;
   /** 普段の一言：その日に言った数と、もう言った物 */
@@ -345,6 +348,9 @@ export function castScene(s: GameState, sc: DramaScene, given: Vars, rng: Rng): 
   if (sc.kind !== 'visit' && !room) return null;
   const on = stageOf(sc, vars);
   if (on.some((n) => !here.has(n) || busy.has(n))) return null;
+  // 今日の「話し込む2人」が済んだ後でも、同じ2人をもう一度並べない（前の場面の続きは別）
+  const st = scenesOf(s).staged;
+  if (!w.queue && st?.day === s.day && on.filter((n) => (st.members ?? [st.a, st.b]).includes(n)).length > 1) return null;
   if (new Set(on).size !== on.length) return null;
   for (const n of w.needs ?? []) { const id = whoIs(n, vars); if (!id || !here.has(id)) return null; }
   for (const [r, how] of Object.entries(sc.with ?? {})) if (how === 'home') { const id = whoIs(r, vars); if (!id || !isPrivateRoom(homeOf(s, id))) return null; }
@@ -774,6 +780,8 @@ export function finishDrama(s: GameState, st: DramaStage): void {
   st.done = true;
   d.count[st.id] = (d.count[st.id] ?? 0) + 1;
   d.endAt = s.simTime;
+  if (d.beenDay !== s.day) { d.beenDay = s.day; d.been = []; }
+  (d.been ??= []).push(st.cast ?? stageOf(sc, st.vars));
   if (sc.when?.fam) s.flags[`dr_fam_${sc.when.fam}`] = s.day;
   if (sc.when?.maxv && st.vars.V) d.victims.push(st.vars.V);
   if (st.slot) d.log.push({ day: s.day, id: st.id, kind: kindOf(sc) });

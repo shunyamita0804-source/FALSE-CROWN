@@ -36,3 +36,12 @@ export function claimCast(ids: readonly string[], now: number): void {
 }
 export const claimed = (ids: readonly string[], now: number): boolean =>
   ids.some((id) => { const u = claims.get(id); return u !== undefined && now < u && u - now <= CLAIM; });
+
+/**
+ * 出来事が終わってから、次の出来事が勝手に始まるまでの間（館の時計で 12 分）。
+ * 奈落棟に着いた直後、揉め事 → 話し込み → 配給 → 地の文の場面が 14:40〜14:42 に 4 つ続き、その間いちども動けなかった（12-25 の通し）
+ */
+export const SCENE_BREATH = 12_000;
+let endedAt = -1e12;
+export const noteSceneEnd = (s: { simTime: number }): void => { endedAt = s.simTime; };
+export const sceneBreath = (s: { simTime: number }): boolean => s.simTime >= endedAt && s.simTime - endedAt < SCENE_BREATH;
