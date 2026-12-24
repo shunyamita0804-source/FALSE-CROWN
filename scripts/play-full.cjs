@@ -41,7 +41,8 @@ if (EN) {
   for (const f of fs.readdirSync(dir('ja')).filter((x) => x.endsWith('.json') && fs.existsSync(`${dir('en')}/${x}`))) { const a = read(`${dir('ja')}/${f}`), b = read(`${dir('en')}/${f}`); for (const k of Object.keys(a)) add(a[k], b[k]); }
   for (const f of fs.readdirSync(`${dir('en')}/lines`)) for (const [ja, en] of Object.entries(read(`${dir('en')}/lines/${f}`))) add(ja, en);
 }
-const inEn = (src) => (EN ? src.replaceAll('b.textContent.trim()', '__ja(b.textContent)').replace("const lab = (b) => b.textContent.replace(/\\s+/g, ' ').trim();", 'const lab = (b) => __ja(b.textContent);') : src);
+// 「Skip」だけは外す（インサイトの「Skip to Blue」＝後回しを押し続けて、先へ進まなくなる）
+const inEn = (src) => (EN ? src.replace('|Skip|', '|').replaceAll('b.textContent.trim()', '__ja(b.textContent)').replace("const lab = (b) => b.textContent.replace(/\\s+/g, ' ').trim();", 'const lab = (b) => __ja(b.textContent);') : src);
 const LIFE = ['morning', 'house', 'watch', 'night', 'curfew', 'elimination', 'reward', 'ending', 'prologue'];
 
 /** 時計を丸ごと X 倍にする（時計・待ち・演出・声）。残り時間を削らないので、競技の中身は等倍で遊んだ時と同じになる */

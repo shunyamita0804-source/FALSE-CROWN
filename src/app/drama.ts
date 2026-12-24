@@ -21,6 +21,7 @@ import { tvOf } from '../core/tvshow';
 import type { Actor, GameState } from '../core/types';
 import { NPC_BY_ID, type NpcId } from '../data/characters';
 import { t } from '../i18n/i18n';
+import { lineText } from '../i18n/data';
 import { addInvite, endInvite } from '../npc/social';
 import { choose, fade, toast } from '../ui/dom';
 import { canEnter } from '../world/access';
@@ -295,7 +296,7 @@ async function answer(s: GameState, sc: DramaScene, st: DramaStage, x: DramaCtx,
       const cost = o.fx?.find((f) => f[0] === 'needpay')?.[1] as number | undefined;
       return {
         label: say(o.label), value: v, kind: 'secondary' as const, disabled: !ok.ok, why: ok.need ? t('talk.notEnough') : undefined,
-        hint: [cost ? DRAMA_UI.costHint.replace('{n}', String(cost)) : '', min ? t('life.pairMin', { min }) : ''].filter(Boolean).join('　') || undefined,
+        hint: [cost ? lineText(DRAMA_UI.costHint).replace('{n}', String(cost)) : '', min ? t('life.pairMin', { min }) : ''].filter(Boolean).join('　') || undefined,
       };
     }), {});
     if (G.state !== s) return undefined;
@@ -328,7 +329,7 @@ async function callScene(s: GameState, f: [string, string, string, number], x: D
     await G.ui.playStory([DRAMA_UI.callNone, DRAMA_UI.callNone2].map((txt) => ({ speaker: 'narrator', text: fillLine(txt.replace('{R}', `{short:${REX}}`)) })));
     return;
   }
-  const who = await choose<NpcId>(names(s, main), DRAMA_UI.callQ, list.map((id) => ({ label: DRAMA_UI.callLabel.replace('{H}', shortName(s, id)), value: id, kind: 'secondary' as const })), {});
+  const who = await choose<NpcId>(names(s, main), lineText(DRAMA_UI.callQ), list.map((id) => ({ label: lineText(DRAMA_UI.callLabel).replace('{H}', shortName(s, id)), value: id, kind: 'secondary' as const })), {});
   if (G.state !== s) return;
   x.vars[role] = who;
   if (s.actors[who].pos.room !== room || distance(s.actors.hero, s.actors[who]) > NEAR) await assemble(s, [who], room);
@@ -364,7 +365,7 @@ function startVisit(s: GameState, id: string, npc: NpcId, st: DramaStage): void 
   a.goal = undefined;
   a.path = [];
   setRouteTo(s, a, homeOf(s, npc));
-  toast(DRAMA_UI.visitGo.replace('{a}', shortName(s, npc)), 'info', 4200);
+  toast(lineText(DRAMA_UI.visitGo).replace('{a}', shortName(s, npc)), 'info', 4200);
 }
 
 let inside = 0;
@@ -380,7 +381,7 @@ function visitTick(s: GameState, dt: number): void {
     endInvite(s, v.npc, 'hero');
     if (!a?.alive || a.house !== hero.house) return;
     pin(s, v.npc, 300);
-    toast(DRAMA_UI.visitGone.replace('{a}', shortName(s, v.npc)), 'info', 3200);
+    toast(lineText(DRAMA_UI.visitGone).replace('{a}', shortName(s, v.npc)), 'info', 3200);
     const row = DRAMA_DATA.after.stood[v.npc];
     if (row) noteAfter(s, v.npc, { id: 'drama:stood', tone: row.tone ?? 'light', lines: row.lines });
     return;
