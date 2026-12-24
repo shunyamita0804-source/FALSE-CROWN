@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { assetFile, availableAssets, CHAR_H, CHAR_W, isHeroJobFolder } from '../assets/registry';
+import { assetFile, availableAssets, CHAR_H, CHAR_W } from '../assets/registry';
 import { REVIEW_SETS, reviewSet, showReviewBadge } from '../dev/review';
 
 /**
@@ -22,6 +22,11 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload(): void {
+    // Phaser はキャンバスから作った絵ごとに、全部の画素の写し（色を 1 点ずつ読む時の物）を持つ。このゲームでは使わないので、作った直後に手放す
+    // （アークの扉・壁・灯りだけで、描いた絵と同じ量の 120MB ほどを余計に使っていた）
+    this.textures.on(Phaser.Textures.Events.ADD, (_key: string, tex: Phaser.Textures.Texture) => {
+      if (tex instanceof Phaser.Textures.CanvasTexture) Object.assign(tex, { imageData: null, data: null, pixels: null, buffer: null });
+    });
     this.load.setBaseURL(import.meta.env.BASE_URL);
     // 2 倍の解像度の絵（<名前>@2x.png、1 コマ 192×256）があれば、そちらを優先して読む。
     // 表示の大きさと基準点（足元・腰）は比率で決めているので、コマの画素数が違っても同じ位置・同じ大きさに出る
@@ -57,8 +62,8 @@ export class BootScene extends Phaser.Scene {
       const path = file.replace(/\.(png|webp|jpg)$/i, '');
       const m = /^characters\/([^/]+)\/(walk|stand|sit|sit_diag|walk_diag|stand_diag)(@2x)?$/.exec(path);
       if (!m) continue;
-      // 職業別の主人公（22 人分）は、選んだ職業の分だけ FieldScene が後から読む（起動を重くしない）
-      if (isHeroJobFolder(m[1])) continue;
+      // 参加者と主人公は、大会に出る人の分だけ FieldScene が後から読む（起動を重くせず、出ない人の分のメモリも使わない）
+      if (/^(npc|hero)_/.test(m[1])) continue;
       if (swapped.has(`${m[1]}/${m[2]}`)) continue;
       const k = m[3] ? 2 : 1;
       if (k === 1 && has2x.has(`${path}@2x`)) continue;

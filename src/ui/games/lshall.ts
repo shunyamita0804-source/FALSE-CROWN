@@ -39,7 +39,7 @@ import { face, faceUrl, portraitUrl } from '../art';
 import { redButton } from '../redbtn';
 import type { HallCommand, HallHooks, HallTalkApi } from '../hall';
 import type { MatchUi } from '../matchui';
-import { setWorldCanvas } from '../worldcanvas';
+import { releaseCanvasImages, setWorldCanvas } from '../worldcanvas';
 import { setScreenProvider } from '../worldscreen';
 import { hslice, lsArt, put, tinted } from './lsart';
 import { alarmIcon, hidArt, hidIcon, hidName, slotName, bagIcon, bagOpenIcon, eventText, lsG4, type LsG4, itemArtBig, LS_BAG_COLORS, gaugeBars, itemIcon, itemName, itemsText, lsBoard, lsChatLog, lsMorph, lsOverlaps, roomName, type LsChatLine, type LsChoice } from './ls';
@@ -3228,6 +3228,8 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     setDarkness(null);
     alarmClear();
     setWorldCanvas('ls-dish', null);
+    // 共用部屋・寝室・施設の絵は会場を出たら使わないので手放す
+    releaseCanvasImages((u) => u.includes('/assets/ui/ls/'));
     for (const [i, id] of s.players.entries()) if (game.actors[id]?.pos.room === LS_COMMON || game.actors[id]?.pos.room === LS_BED) placeIn(game, id, 'main_arena', { x: 8 + (i % 5) * 2, y: 8 + Math.floor(i / 5) * 2 });
     delete ROOMS[LS_COMMON];
     delete FURNITURE[LS_COMMON];
