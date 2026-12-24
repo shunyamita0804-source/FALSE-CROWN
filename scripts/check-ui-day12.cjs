@@ -98,7 +98,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     check(`[${lang}] 断られた時：板の上に顔と「断った」の印`, await page.locator('.pc-fx .st-failed img.pc-st-ic').count() === 1);
     await shot('01d_ally_refused'); await page.waitForTimeout(1600);
     // 帯のお知らせボタン（ベル）
-    check(`[${lang}] 帯のお知らせボタンにベルのアイコン`, await page.locator('.ntc-btn img[src*="notice_hud"]').count() === 1);
+    check(`[${lang}] 帯のお知らせボタンにベルのアイコン`, await page.locator('.ntc-btn img[src*="nb_bell"]').count() === 1);
     // お知らせ
     await page.evaluate(() => window.__fc.ui.openNotices()); await page.waitForTimeout(500);
     const kinds = await page.evaluate(() => [...document.querySelectorAll('.ntc-row .ntc-kind')].map((e) => e.dataset.kind));

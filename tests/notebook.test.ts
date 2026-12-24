@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { existsSync } from 'node:fs';
 import { useNewDay1 } from '../src/core/day1proto';
 import { bagView, ledgerReason, loversOf } from '../src/core/itemview';
 import { isRankingLine, logByDay, logRows, logText } from '../src/core/logview';
@@ -7,6 +8,7 @@ import { mainOf } from '../src/core/lineup';
 import { aliveNpcs } from '../src/core/state';
 import { MATCHES } from '../src/matches/registry';
 import { titleSplits } from '../src/ui/hudsub';
+import { NB_ICONS, nbIconPath } from '../src/ui/nbiconlist';
 import ja from '../src/locales/ja/notebook.json';
 import en from '../src/locales/en/notebook.json';
 import lifeJson from '../src/data/life.json';
@@ -78,5 +80,11 @@ describe('手帳のルールの頁', () => {
       expect(m?.name, `DAY${d}`).toBeTruthy();
       expect(m.rules.length, `DAY${d} ${m.id}`).toBeGreaterThan(1);
     }
+  });
+});
+
+describe('手帳とお知らせの印', () => {
+  it('どの欄にも正式の絵がある', () => {
+    for (const n of NB_ICONS) expect(existsSync(`public/assets/${nbIconPath(n)}.webp`), n).toBe(true);
   });
 });
