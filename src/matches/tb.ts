@@ -250,7 +250,8 @@ export function tbAi(v:TbView,ctx:AiCtx):TbMove {
   if(v.phase==='layout')return {t:'arrange',ids:ctx.rng.shuffle(v.hand.map(c=>c.id))};
   if(v.phase==='claim'){
     const real={gems:v.hand.filter(c=>c.kind==='gem').length,bomb:v.hand.some(c=>c.kind==='bomb')};
-    if(v.players.some(p=>p!==ctx.self&&honestTo(ctx,p)))return {t:'claim',...real};
+    // 全員に聞こえる名乗り：主人公に嘘をつかない人は、本当の事を言う（双子どうしの真同盟は、相方が事情を知っているだけなので変えない）
+    if(v.players.includes('hero')&&ctx.self!=='hero'&&honestTo(ctx,'hero')||ctx.self==='hero'&&v.players.some(p=>p!==ctx.self&&honestTo(ctx,p)))return {t:'claim',...real};
     const lie=lieScale(ctx);
     // 探索者：宝石の数は本当。爆弾は妨害者に場所の見当をつけさせないよう、隠すことが多い
     if(v.role==='explorer')return {t:'claim',gems:real.gems,bomb:real.bomb&&ctx.rng.chance(.2)};

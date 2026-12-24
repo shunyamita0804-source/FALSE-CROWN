@@ -379,10 +379,12 @@ export function pickTopic(s: GameState, npc: NpcId, dry = false): ChatPick | nul
   // 奈落棟へ行く人数：今日の結果なら今の棟分けから（日によって人数が違う。前は 3 と決め打ちしていた）
   const nPrison = !lm ? 3 : lm.today ? Math.max(1, lm.ranking.filter((x) => s.actors[x]?.house === 'prison').length) : lm.prison.length || 3;
   // 2) 主人公の成績（直近の競技で上位・下位）
-  if (lm && fresh('d:hero')) {
+  // 同じ競技の話は 1 回だけ（その日の夕方に言われた言葉を、翌朝もう一度そのまま言われていた。2026-12-24）
+  if (lm && fresh('d:hero') && !m.used.includes(`${npc}:hero${lm.day}`)) {
     const hr = resultOf(lm.ranking, 'hero', nPrison);
     if (hr !== 'mid') {
       const tp = ofKind('hero').find((x) => x.when?.hero === hr);
+      if (tp && !dry) m.used.push(`${npc}:hero${lm.day}`);
       if (tp) return out(tp, 'd:hero', { match: MATCH_NAME(lm.id), when: lm.today ? '今日' : '昨日' });
     }
   }
@@ -402,10 +404,11 @@ export function pickTopic(s: GameState, npc: NpcId, dry = false): ChatPick | nul
   // 4) 去った人（昨日の脱落者。好きだった人なら別の言い方）
   const gone = s.history.find((h) => h.day === s.day - 1)?.eliminated.find((g) => g !== 'hero' && g !== npc);
   if (gone && !day1Morning && fresh('d:gone') && !m.used.includes(`${npc}:gone:${gone}`)) {
-    const liked = rel(s, npc, gone).like >= 35;
+    const liked = rel(s, npc, gone).like >= 35, said = `${npc}:goneSay:${liked}`;
     const tp = ofKind('gone').find((x) => x.when?.like === (liked ? 'like' : 'wary')) ?? ofKind('gone')[0];
-    if (tp) {
-      if (!dry) m.used.push(`${npc}:gone:${gone}`);
+    // 言い方は人ごとに 1 つずつなので、同じ大会で同じ文をくり返さない（2026-12-24 ロザリーが二日続けて同じ感想を言っていた）
+    if (tp && !m.used.includes(said)) {
+      if (!dry) m.used.push(`${npc}:gone:${gone}`, said);
       return out(tp, 'd:gone', { gone: shortName(s, gone) });
     }
   }

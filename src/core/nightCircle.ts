@@ -18,6 +18,7 @@ import { FRIEND, addFriend, addRespect, friendOf } from './friendship';
 import { addInfo, adjustRel, aliveNpcs, learn, rel, shortName, transfer } from './state';
 import { heroWing, wingNpcs } from './lifeScenes';
 import { CLOCK, clockMinutes } from './clock';
+import { isLover, loverCallKey } from './lover';
 import { Rng } from './rng';
 import type { GameState } from './types';
 import { genderOf } from '../world/access';
@@ -307,7 +308,9 @@ export function resolveHiLo(s: GameState, kind: 'cards' | 'prison', players: Npc
 /** 招かれて入った相手の部屋で、軽い話の場面を出すか（部屋着の時間・相手は部屋着・その夜まだ） */
 export function visitDue(s: GameState, owner: NpcId): boolean {
   if (s.phase !== 'night' || clockMinutes(s) < VISIT_FROM) return false;
-  if (!wearingNight(s, owner) || circleDone(s, `visit:${owner}`)) return false;
+  // 恋人の方から誘った夜は、シャワーがまだでも部屋の場面にする（ふつうの会話だけで終わっていた。2026-12-24）
+  const called = isLover(s, owner) && !!s.flags[loverCallKey(s)];
+  if ((!called && !wearingNight(s, owner)) || circleDone(s, `visit:${owner}`)) return false;
   return s.actors[owner].pos.room === s.actors.hero.pos.room;
 }
 /** 話題が相手に合うか（勝負の話＝負けず嫌い・野心、明日の話＝計算高い・慎重、他愛ない話＝温かい人） */

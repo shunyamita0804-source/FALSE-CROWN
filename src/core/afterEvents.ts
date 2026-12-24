@@ -8,7 +8,7 @@ import { noteAfter, type AfterTone } from './afterline';
 import type { GameState } from './types';
 import type { CharId, NpcId } from '../data/characters';
 
-export type AfterClass = 'yes' | 'no' | 'kind' | 'cold' | 'night' | 'nightNo' | 'mishap' | 'mishapOk' | 'lover' | 'loverMiss' | 'bday' | 'sneak' | 'rumorSorry' | 'rumorBad';
+export type AfterClass = 'yes' | 'no' | 'kind' | 'cold' | 'night' | 'nightNo' | 'mishap' | 'mishapOk' | 'lover' | 'loverMiss' | 'loverWait' | 'bday' | 'sneak' | 'rumorSorry' | 'rumorBad';
 const LINES = data as unknown as Record<string, Partial<Record<AfterClass, [string, string]>>>;
 const TONE: Partial<Record<AfterClass, AfterTone>> = { cold: 'awkward', mishap: 'awkward', loverMiss: 'awkward', rumorBad: 'awkward' };
 

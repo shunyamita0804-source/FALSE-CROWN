@@ -169,7 +169,7 @@ export function npcInterview(s: GameState, who: CharId, names: { main?: string; 
   for (const c of f.cheers) say(c.kind, { w: call(c.to) }, c.to);
   if (f.jab) say('jab', { w: call(f.jab) }, f.jab);
   say('close');
-  out.push({ speaker: 'narrator', text: fill(D.staff.outro, { name: me }) });
+  out.push({ speaker: 'narrator', text: fill((D.staff as unknown as { outroBy: Record<string, string> }).outroBy[who] ?? D.staff.outro, { name: me }) });
   return out;
 }
 

@@ -11,8 +11,8 @@
  * 判断は主人公と NPC で同じ関数（主人公への補正なし）。内部の好意・信頼は画面に数値で出さない。
  * 手帳の表示は主人公が知っていることだけ（他人の同盟は、知るまで描かない）。コマンドの実行可否は実際の最新状態で決める。
  */
-import { addFriend, FRIEND, friendWeight, respectAccepts, respectWeight } from './friendship';
-import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
+import { addFriend, FRIEND, friendWeight, respectWeight, teamAccepts, teamWeight } from './friendship';
+import { NPC_BY_ID, twinOf, type CharId, type NpcId } from '../data/characters';
 import { perceivedStrength } from '../npc/negotiation';
 import { activeDeals, addInfo, adjustRel, aliveIds, learn, log, rel, shortName, transfer, uid } from './state';
 import type { Deal, GameState } from './types';
@@ -148,6 +148,16 @@ export function allyIds(s: GameState, id: CharId): CharId[] {
   return (allianceOf(s, id)?.members ?? []).filter((m) => m !== id);
 }
 
+/**
+ * 双子だけの組か（最初から真同盟。2026-12-24 本人）。よその同盟に入っているのとは違い、誘えば 2 人そろって加わる。
+ */
+export const twinPair = (members: CharId[]): boolean => members.length === 2 && twinOf(members[0]) === members[1];
+/** よその同盟（双子だけの組は数えない） */
+export function otherAlliance(s: GameState, id: CharId): LifeAlliance | undefined {
+  const a = allianceOf(s, id);
+  return a && !twinPair(a.members) ? a : undefined;
+}
+
 export interface AllianceVerdict { accept: boolean; reason: 'ok' | 'trust' | 'busy' | 'already' | 'hostile' }
 
 /**
@@ -161,16 +171,16 @@ export function allianceVerdict(s: GameState, from: CharId, to: CharId, boost = 
   const def = NPC_BY_ID[to as NpcId];
   const r = rel(s, to, from);
   if (r.hostility >= 40 || r.wary >= 70) return { accept: false, reason: 'hostile' };
-  if (allianceOf(s, to)) return { accept: false, reason: 'busy' };
+  if (otherAlliance(s, to)) return { accept: false, reason: 'busy' };
   const per = def.personality;
   const strength = perceivedStrength(s, from);
   const size = allianceOf(s, from)?.members.length ?? 1;
   // 逃げ道（恩・窮地・孤立。core/allianceArc.ts）と、終盤の「勝てるのは一人」の重み（合理的・欲の強い人ほど新しく組まない）
   const escape = escapeBoost(s, to, (id) => !!allianceOf(s, id)) + openingBoost(s, to);
   const late = endgameWeight(s) * ((per.rational + per.greed) / 200);
-  // 主人公の誘い：その日に要る尊敬を超えていれば、基本は受ける（2026-12-06 本人「尊敬度があるとチームを組みやすい」）
-  if (from === 'hero' && respectAccepts(s, to, 'ally')) return { accept: true, reason: 'ok' };
-  const v = (r.trust - 45) / 18 + (r.like - 25) / 30 - (r.wary - 30) / 40 + (strength - 0.45) * 1.6 + (per.loyalty - 50) / 80 + (per.followership - 50) / 90 - (per.independence - 50) / 70 - (size >= 4 ? 0.6 : 0) + boost + escape - late + (from === 'hero' ? friendWeight(s, to, from) * 0.6 + respectWeight(s, to) * 0.9 : 0);
+  // 主人公の誘い：その日に要る尊敬か、その人に要る友好度を超えていれば、基本は受ける（2026-12-06 本人「尊敬度があるとチームを組みやすい」、2026-12-24 本人「友好度があれば可能に」）
+  if (from === 'hero' && teamAccepts(s, to, 'ally')) return { accept: true, reason: 'ok' };
+  const v = (r.trust - 45) / 18 + (r.like - 25) / 30 - (r.wary - 30) / 40 + (strength - 0.45) * 1.6 + (per.loyalty - 50) / 80 + (per.followership - 50) / 90 - (per.independence - 50) / 70 - (size >= 4 ? 0.6 : 0) + boost + escape - late + (from === 'hero' ? friendWeight(s, to, from) * 0.6 + teamWeight(s, to) * 0.9 : 0);
   if (v >= 0.25) return { accept: true, reason: 'ok' };
   return { accept: false, reason: r.trust < 45 ? 'trust' : 'busy' };
 }
@@ -184,6 +194,14 @@ export function joinAlliance(s: GameState, from: CharId, to: CharId): LifeAllian
     alliances(s).push(a);
   }
   if (!a.members.includes(to)) a.members.push(to);
+  // 双子は、片方が入ればもう片方も一緒に入る（2 人だけの組は、ここでほどいて 1 つにまとめる）
+  for (const m of [from, to]) {
+    const tw = twinOf(m);
+    if (!tw || !s.actors[tw]?.alive || a.members.includes(tw) || otherAlliance(s, tw)) continue;
+    const old = alliances(s).find((x) => x !== a && x.endedDay === undefined && x.members.includes(tw));
+    if (old) old.endedDay = s.day;
+    a.members.push(tw);
+  }
   refreshAllianceInfo(s, a);
   for (const m of a.members) {
     for (const o of a.members) if (m !== o) adjustRel(s, m, o, { trust: 4, like: 3 });
@@ -192,7 +210,7 @@ export function joinAlliance(s: GameState, from: CharId, to: CharId): LifeAllian
   // 記録（手帳）に残すのは主人公の同盟だけ（ほかの人どうしの同盟は、見聞きしない限り知らない）
   if (a.members.includes('hero')) log(s, t('bonds.logAlly', { names: names(s, a.members) }), 'deal');
   // 主人公のいる同盟に入った・主人公が入った：仲間との友好度が上がる（同じ同盟の同じ人は 1 回）
-  if (a.members.includes('hero')) for (const m of a.members) if (m !== 'hero' && (m === to || to === 'hero' || from === 'hero')) addFriend(s, 'hero', m, FRIEND.gain.alliance, `ally:${a.id}:${m}`);
+  if (a.members.includes('hero')) for (const m of a.members) if (m !== 'hero' && (m === to || twinOf(to) === m || to === 'hero' || from === 'hero')) addFriend(s, 'hero', m, FRIEND.gain.alliance, `ally:${a.id}:${m}`);
   if (a.members.includes('hero')) {
     notify(s, { kind: 'alliance', title: t('ally.formed'), text: t('bonds.allyOf', { names: names(s, a.members) }), people: [...a.members], from: 'self' });
   }
@@ -258,7 +276,8 @@ export function poachVerdict(s: GameState, npc: CharId, pay: number): PoachVerdi
   if (!def || !cur || cur.members.includes('hero')) return { accept: false, reason: 'loyal' };
   const r = rel(s, npc, 'hero');
   if (r.hostility >= 40 || r.wary >= 70) return { accept: false, reason: 'hostile' };
-  const mates = cur.members.filter((m) => m !== npc);
+  // 双子の相方は一緒に移るので、引き止める仲間には数えない
+  const mates = cur.members.filter((m) => m !== npc && twinOf(npc) !== m);
   const bond = mates.reduce((sum, m) => { const x = rel(s, npc, m); return sum + (x.trust + x.like - x.wary) / 100; }, 0) / Math.max(1, mates.length);
   const per = def.personality;
   const pct = (x: number) => x / 100;
@@ -282,9 +301,11 @@ export function poachVerdict(s: GameState, npc: CharId, pay: number): PoachVerdi
 /** 引き抜きが決まった：今の同盟を抜けて、主人公の同盟に入る。元の仲間は主人公を少し警戒する */
 export function poachToHero(s: GameState, npc: CharId, pay: number): LifeAlliance {
   const old = allianceOf(s, npc);
-  const mates = (old?.members ?? []).filter((m) => m !== npc);
+  const tw = twinOf(npc);
+  const mates = (old?.members ?? []).filter((m) => m !== npc && m !== tw);
   if (pay > 0) transfer(s, 'hero', npc, pay, '引き抜きの礼');
   leaveAlliance(s, npc, 'leave');
+  if (tw && old?.members.includes(tw) && old.endedDay === undefined) leaveAlliance(s, tw, 'leave');
   for (const m of mates) adjustRel(s, m, 'hero', { trust: -5, wary: 6 });
   return joinAlliance(s, 'hero', npc);
 }
