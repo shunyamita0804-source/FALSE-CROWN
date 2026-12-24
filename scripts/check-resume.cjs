@@ -80,7 +80,7 @@ const drive = (page) => page.evaluate(async () => {
     if (G.guide.to === 'reception' && h.pos.room === 'reception') { const ins = rooms.reception.inspects.find((i) => i.event === 'reception_desk'); h.pos = { room: 'reception', x: ins.x, y: ins.y, dir: 'up' }; h.path = []; h.step = undefined; G.interact({ kind: 'inspect', ins }); return; }
     if (G.guide.to === 'main_arena' && h.pos.room === 'reception') { sim.placeIn(s, 'hero', 'main_arena'); return; }
   }
-  const tab = [...document.querySelectorAll('button')].find((b) => /^タブレットを起動$/.test(b.textContent.trim()) && vis(b)); if (tab) { tab.click(); return; }
+  const tab = [...document.querySelectorAll('button')].find((b) => /^タブレットを\s*起動$/.test(b.textContent.trim()) && vis(b)); if (tab) { tab.click(); return; }
   const rdy = on && [...document.querySelectorAll('button')].find((b) => /^準備完了$/.test(b.textContent.trim()) && vis(b)); if (rdy && Math.random() < 0.05) { rdy.click(); return; }
   if (G.hall && s.phase === 'rules' && !G.guide && G.hall.hooks.fieldAct && !G.heroBusy) {
     const h = s.actors.hero, r = window.__fc.rooms[h.pos.room], old = { ...h.pos };
