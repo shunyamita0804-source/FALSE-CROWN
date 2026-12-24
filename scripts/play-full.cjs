@@ -170,20 +170,33 @@ const recorder = () => {
     }
   }
   /** サバイバルの夜と朝：寝室へ歩いて入る・横になる・次の部屋の扉へ歩く（ここを省くと、2ステージ目からの場面を見ないまま終わる） */
+  let held = 0;
   async function survive() {
     const to = await page.evaluate(() => {
-      const w = window.__fc, s = w.G.state, m = s.match?.state, h = s.actors.hero; if (!m?.p?.hero?.alive || w.G.heroBusy) return null;
+      const w = window.__fc, s = w.G.state, m = s.match?.state, h = s.actors.hero; if (!m?.p?.hero?.alive) return null; if (w.G.heroBusy) return m.phase === 'forming' ? null : { wait: 1 };
+      // チームが決まったら、受付の時間を待って、受付室の奥の扉まで歩く（歩かずに手だけ出すと、会場に入らないまま進んで帯も夜も止まる）
+      if (m.rcp && ['main_arena', 'reception'].includes(h.pos.room)) {
+        if (!m.rcp.done || h.path?.length || h.route?.length || h.step) return { wait: 1 };
+        if (h.pos.room === 'main_arena') w.sim.setRouteTo(s, h, 'reception'); else w.sim.setPathTo(s, h, 10, 3);
+        return { wait: 1 };
+      }
       if (m.phase === 'sleep' && h.pos.room === 'ls_bed') { if (m.p.hero.bed === undefined) { const g = m.teams[m.p.hero.team], i = g.beds.findIndex((b) => !b.people.length); window.__lsBed?.(i); } return { wait: 1 }; }
-      const at = m.phase === 'next' && h.pos.room === 'ls_common' ? [18, 7, 'right'] : m.phase === 'meet' && window.__lsGather?.() === 'morning' ? [10, 4, 'up'] : null;
+      // 場面（入口の案内・話・扉を抜ける間）の途中で手だけ出すと、場面を飛ばして先へ進んでしまうので待つ。歩く所は、案内のとおり歩く
+      const g = window.__lsGather?.(), common = h.pos.room === 'ls_common', act = document.querySelector('.touch-act .act-label')?.textContent ?? '';
+      if (common && m.phase === 'meet' && g === 'event') return { wait: 1 };
+      if (common && act === '座る') return { act: 1 };
+      const at = !common ? null : m.phase === 'next' ? [18, 7, 'right'] : m.phase === 'meet' && g === 'morning' ? [10, 4, 'up'] : (m.phase === 'meet' && g === 'walk') || (['rooms', 'declare', 'meal'].includes(m.phase) && !h.seat && (m.phase !== 'rooms' || m.p.hero.out)) ? [10, 10, 'up'] : null;
       if (!at) return null;
       if (h.pos.x === at[0] && h.pos.y === at[1]) { h.pos.dir = at[2]; return { act: 1 }; }
       if (!h.path?.length && !h.step) { h.seat = undefined; w.sim.setPathTo(s, h, at[0], at[1]); }
       return { wait: 1 };
     });
-    if (!to) return false;
+    if (!to) { held = 0; return false; }
+    held ||= Date.now(); if (Date.now() - held > 25000) { put('!!サバイバルで 25 秒待っても進まない'); await shot('ls_wait'); held = 0; return false; }
+    if (to.act) held = 0;
     if (to.act) {
       await page.waitForTimeout(120);
-      if (/^(入る|進む)$/.test(await page.evaluate(() => document.querySelector('.touch-act .act-label')?.textContent ?? ''))) { const b = await page.locator('.touch-act button').boundingBox(); if (b) { await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(120); await page.mouse.up(); } }
+      if (/^(入る|進む|座る)$/.test(await page.evaluate(() => document.querySelector('.touch-act .act-label')?.textContent ?? ''))) { const b = await page.locator('.touch-act button').boundingBox(); if (b) { await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(120); await page.mouse.up(); } }
     }
     await page.waitForTimeout(120);
     return true;

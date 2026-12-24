@@ -211,7 +211,8 @@ function resaleFor(s: GameState, npc: CharId): { info: string; by: CharId } | nu
     const x = r.tells[k];
     if (x.to !== npc || x.f === 'hero' || s.day - x.d > RIPPLE.keepDays) continue;
     const up = tellOf(s, x.i, x.f, 'hero');
-    if (!up || up.d > x.d || done(s, `resale:${x.i}:${npc}`)) continue;
+    // 同じ人から同じ人の話は1回だけ（別の話が回るたびに「もう知ってました？」をくり返さない）
+    if (!up || up.d > x.d || done(s, `resale:${x.i}:${npc}`) || done(s, `resale:by:${x.f}:${npc}`)) continue;
     return { info: x.i, by: x.f };
   }
   return null;
@@ -236,16 +237,21 @@ export function rippleWantsApproach(s: GameState, npc: CharId): boolean {
   return !!d && d.k !== 'resale';
 }
 
-/** 場面を流し終えた（同じ場面は 2 度流さない）。売り回しは、主人公の手帳に「○○は話を回していた」を残す */
-export function finishRipple(s: GameState, due: RippleDue): void {
+/** 場面を流し終えた（同じ場面は 2 度流さない）。売り回しは、主人公の手帳に「○○は話を回していた」を残す。
+ *  返すのは、主人公がその人の売り回しに今はじめて気づいたか（2人目からは、気づきの一言と知らせを出さない） */
+export function finishRipple(s: GameState, due: RippleDue): boolean {
   const r = rippleOf(s);
   r.due = r.due.filter((x) => x !== due && !(x.k === due.k && x.npc === due.npc && x.info === due.info));
   if (due.k === 'resale' && due.info && due.other) {
     mark(s, `resale:${due.info}:${due.npc}`);
+    mark(s, `resale:by:${due.other}:${due.npc}`);
     const id = `rp_resale_${due.other}`;
+    const first = !s.actors.hero.knows[id];
     if (!s.infos[id]) addInfo(s, { id, kind: 'fact', text: t('rp.resaleNote', { a: shortName(s, due.other), b: shortName(s, due.npc) }), truth: true, about: [due.other], source: due.npc, value: 1, tags: ['ripple', 'resale'] });
     learn(s, 'hero', id, due.npc, 1);
+    return first;
   }
+  return false;
 }
 
 /** 本人の怒り方（取引を持ちかける人は、口止めのメダルを求める） */

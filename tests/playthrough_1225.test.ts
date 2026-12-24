@@ -234,3 +234,10 @@ describe('奈落棟から戻った人の話', () => {
     expect(run(true)).not.toBe('spec_prisonBack');
   });
 });
+
+describe('奈落棟の昼の出来事', () => {
+  it('昼（14:30〜）の出来事の地の文は「奈落マッチまで、あと少し」と言わない', () => {
+    const src = readFileSync('src/data/wing.json', 'utf8');
+    expect(src).not.toMatch(/奈落マッチまで、あと少し/);
+  });
+});

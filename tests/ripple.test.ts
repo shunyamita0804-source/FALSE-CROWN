@@ -87,6 +87,18 @@ describe('え、あの人が？（売り回し）', () => {
     expect(s.actors.hero.knows[`rp_resale_${RICH}`]).toBeTruthy();
     expect(rippleDue(s, EMILY)).toBeNull();
   });
+
+  it('同じ人からは1回だけ。2人目から聞いた時は、もう知っているので気づきの知らせを出さない（12-25 の通し：1日に3回出た）', () => {
+    const s = game();
+    const [i, j] = [info(s), info(s, [], '別の話')];
+    for (const x of [i, j]) { learn(s, 'hero', x.id, 'self', 1); learn(s, RICH, x.id, 'hero', 1); learn(s, EMILY, x.id, RICH, 0.7); }
+    learn(s, DANNY, i.id, RICH, 0.7);
+    expect(finishRipple(s, rippleDue(s, EMILY)!)).toBe(true);
+    expect(rippleDue(s, EMILY)).toBeNull();
+    const second = rippleDue(s, DANNY);
+    expect(second?.k).toBe('resale');
+    expect(finishRipple(s, second!)).toBe(false);
+  });
 });
 
 describe('誰にでも言うんだ', () => {

@@ -25,7 +25,7 @@ export async function playRipple(npc: NpcId): Promise<boolean> {
   const say = (l: [string, string] | undefined): StoryLine[] => (l ? [{ speaker: npc, text: fill(l[0]), expr: l[1] }] : []);
   const name = shortName(s, npc);
   // 流し始めたら、途中で閉じても同じ場面は 2 度流さない
-  finishRipple(s, due);
+  const first = finishRipple(s, due);
   const back = async (d: RippleDue) => {
     const pick = await choose<'sorry' | 'defy'>(name, t(`rp.q.${d.k}`, { name, other }), [
       { label: t('rp.sorry'), value: 'sorry', kind: 'primary' },
@@ -37,8 +37,8 @@ export async function playRipple(npc: NpcId): Promise<boolean> {
   };
   switch (due.k) {
     case 'resale':
-      await G.ui.playStory([...say(L.resale), { speaker: 'narrator', text: t('rp.resaleThink', { name: other }) }]);
-      if (due.other && s.actors[due.other]?.alive) toast(t('rp.resaleToast', { name: other }), 'info', 2800);
+      await G.ui.playStory([...say(L.resale), ...(first ? [{ speaker: 'narrator', text: t('rp.resaleThink', { name: other }) } as StoryLine] : [])]);
+      if (first && due.other && s.actors[due.other]?.alive) toast(t('rp.resaleToast', { name: other }), 'info', 2800);
       break;
     case 'blab':
       await G.ui.playStory(say(due.only ? L.blabOnly : L.blab));
