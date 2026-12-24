@@ -6,7 +6,7 @@
     "moves": 1
   },
   "provisional": {
-    "_note": "rules：mid＝真ん中の人・most＝一番多い人の勝ち。moveAfter：この数の砦を開けた後まで移し替えができる。askMax：1回の相談で、1人に聞けるのは2つまで",
+    "_note": "rules：mid＝真ん中の人・most＝一番多い人の勝ち。moveAfter：この数の砦を開けた後まで、相談と移し替えができる。askMax：1回の相談で、1人に聞けるのは2つまで",
     "soldiers": 24,
     "points": [
       1,

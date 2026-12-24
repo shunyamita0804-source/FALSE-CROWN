@@ -91,6 +91,8 @@ const pre = () => {
       await page.waitForTimeout(900); await shot(`開示${k + 1}_終わり`); await inside(`開示${k + 1}`);
       await tap('.fort-foot button');
       if (k === 5) break;
+      // 第5の砦の後は相談が無く、すぐ第6の砦が開く
+      if (k === 4) { check('第5の砦の後は相談をしない', await wait(async () => (await st()).opened === 6, 8000)); continue; }
       check('相談へ進む', await wait(async () => (await st()).phase === 'talk' && await on('.fort-panel.on'), 8000));
       await page.waitForTimeout(700); if (k < 2) { await shot(`相談${k + 1}_始め`); await inside('相談'); }
       let asked = 0; const t1 = Date.now();
