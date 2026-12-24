@@ -154,6 +154,8 @@
   "tb.react.prompt": "{name} declared: {role}.",
   "tb.react.too": "I'm a saboteur too",
   "tb.react.explorer": "I'm an explorer",
+  "tb.react.saboteur": "Say I'm a saboteur",
+  "tb.react.explorerToo": "Say I'm an explorer too",
   "tb.react.pass": "Stay quiet",
   "tb.call.pick": "Recommend my box (number)",
   "tb.mark.saboteur": "S",
