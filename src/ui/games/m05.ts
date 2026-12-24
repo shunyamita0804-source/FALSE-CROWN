@@ -140,17 +140,19 @@ export function renderM05(v: M05View, ui: MatchUi): { main: Child; side: Child }
     if (!v.isSetter) return { main: [h('div', { class: 'm01-break' }, h('div', { class: 'm01-big' }, t('m05.pickWait', { name: ui.name(v.setter!) })), candRow(v, null))], side: [rank] };
     const pick = L.pick ?? 0;
     const tell = L.tell ?? true;
+    // 2 人の対戦では組が自分 1 人になる。教える相手がいないので、教えるかどうかは聞かない
+    const solo = v.teams[v.team].length < 2;
     const main = h('div', { class: 'm05-pick' },
       h('div', { class: 'm01-big' }, t('m05.pickTitle', { n: v.round + 1 })),
       h('div', { class: 'small' }, t('m05.pickText')),
       numCards(v.cards ?? [], null),
       candRow(v, pick, (i) => { L.pick = i; Sound.se('select'); ui.rerender(); }),
-      h('div', { class: 'm05-tell' }, h('span', { class: 'small' }, t('m05.tellAsk')),
+      solo ? null : h('div', { class: 'm05-tell' }, h('span', { class: 'small' }, t('m05.tellAsk')),
         h('div', { class: 'seg' }, button(t('m05.tellYes'), () => { L.tell = true; ui.rerender(); }, { small: true, kind: tell ? 'primary' : undefined }), button(t('m05.tellNo'), () => { L.tell = false; ui.rerender(); }, { small: true, kind: tell ? undefined : 'primary' }))),
-      h('div', { class: 'small dim' }, t('m05.tellNote', { b: TEAM_BONUS })),
+      solo ? null : h('div', { class: 'small dim' }, t('m05.tellNote', { b: TEAM_BONUS })),
       button(t('m05.pickOk', { n: v.cands[pick] }), () => ui.submit({ t: 'set', pick, tell } satisfies M05Move), { kind: 'primary', autofocus: true }));
     ui.timeoutMove = () => ({ t: 'set', pick: L.pick ?? 0, tell: L.tell ?? true } satisfies M05Move);
-    return { main, side: [h('div', { class: 'box fin-hide' }, h('h4', null, t('m05.team')), teamRow(v, ui)), rank] };
+    return { main, side: [solo ? null : h('div', { class: 'box fin-hide' }, h('h4', null, t('m05.team')), teamRow(v, ui)), rank] };
   }
 
   if (v.phase === 'prep') {
@@ -174,7 +176,7 @@ export function renderM05(v: M05View, ui: MatchUi): { main: Child; side: Child }
       h('div', { class: 'm03-next' },
         h('div', { class: 'm01-big' }, t('m03.roundTitle', { n: v.round + 1, max: v.rounds })),
         v.nextRegroup ? h('div', { class: 'small gold' }, t('m05.regroup')) : null,
-        teamRow(v, ui),
+        v.teams[v.team].length < 2 ? null : teamRow(v, ui),
         info,
         prepTalk(v, ui),
         h('div', { class: 'row', style: 'gap:12px;align-items:center;justify-content:center' }, extraBtn,
@@ -206,7 +208,7 @@ export function renderM05(v: M05View, ui: MatchUi): { main: Child; side: Child }
     }, 500);
   }
   const side = [
-    h('div', { class: 'box fin-hide' }, h('h4', null, t('m05.team')), teamRow(v, ui), h('div', { class: 'small dim', style: 'margin-top:4px' }, t('m05.teamNote', { b: TEAM_BONUS }))),
+    h('div', { class: 'box fin-hide' }, v.teams[v.team].length < 2 ? null : [h('h4', null, t('m05.team')), teamRow(v, ui)], h('div', { class: 'small dim', style: 'margin-top:4px' }, t(v.teams[v.team].length < 2 ? 'm05.soloNote' : 'm05.teamNote', { b: TEAM_BONUS }))),
     h('div', { class: 'box scroll grow' }, h('h4', null, t('m01.rank')), standings(v, ui, 8)),
   ];
   return { main: [h('div', { class: 'm05-play' }, L.pad.el)], side };

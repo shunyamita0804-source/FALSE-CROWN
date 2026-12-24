@@ -147,6 +147,8 @@ const HALLS: Record<string, (slot: MatchSlot, ui: MatchUi) => HallHooks> = {
 
 export type Renderer = (view: never, ui: MatchUi) => { main: Child; side?: Child };
 
+/** 途中まで組んだ答えが、時間切れでそのまま採点される競技（お知らせの文を変える） */
+const KEEP_ON_TIMEOUT = new Set(['p02', 'p03', 'p04', 'p06', 'p08', 'p09', 'm01', 'm02', 'm03', 'asm']);
 const RENDERERS: Record<string, Renderer> = {
   h01: renderH01 as Renderer,
   h02: renderDuel as Renderer,
@@ -465,14 +467,15 @@ export function playMatch(slot: MatchSlot): Promise<void> {
       if (slot.stageLeft <= 0) {
         // 時間切れ：事前に明示した既定の合法手になる
         // 会場の時間（相談）の終わりは「締切」。選んだ手はそのまま使うので「既定の手」とは言わない
-        if (!st.negotiation && !st.hall && !st.deadline) toast(t('match.timeout'), 'bad');
         engine.unhold?.(slot.state);
         engine.timeUp?.(slot.state);
         // 進行の声：ステージの制限時間（1 分以上）が切れた時だけ。手番ごとの短い時間では鳴らさない
         // クラウン・ゲートの締切は、画面の公開と一緒に「締め切りました。一斉に公開します」（cg_close）を言うので鳴らさない
         if ((st.time ?? 0) >= 60_000 && baseOf(slot.id) !== 'cg') { voiceChain = announce('time_up'); /* fh は対戦の始まりの全画面、park はオークションや集客の画面がすぐ出るので、帯は重ねない */ if (slot.id !== 'fh' && slot.id !== 'park') fxPop('time_up', t(st.hall ? 'fx.deadline' : 'fx.timeUp'), 1800); }
         const own = ui.timeoutMove?.();
-        if (engine.pending(slot.state).includes('hero')) engine.submit(slot.state, 'hero', own && engine.validate(slot.state, 'hero', own) ? own : engine.defaultMove(slot.state, 'hero'));
+        const kept = own && engine.validate(slot.state, 'hero', own);
+        if (!st.negotiation && !st.hall && !st.deadline) toast(t(kept && KEEP_ON_TIMEOUT.has(baseOf(slot.id)) ? 'match.timeoutKeep' : 'match.timeout'), 'bad');
+        if (engine.pending(slot.state).includes('hero')) engine.submit(slot.state, 'hero', kept ? own : engine.defaultMove(slot.state, 'hero'));
         // 締切：まだ準備完了でない人（会場を歩いている NPC）もここで締める
         releaseNpcs(true);
         sync();

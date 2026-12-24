@@ -556,7 +556,7 @@ html[data-ui-assets~="panel/hud"] .hud-band .hud-timer { font-size: 1.2em; }
 /* 競技中の「話したそうにしている人」（押すとその人と話す。操作を奪わない） */
 .hall-waits { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 3px; }
 .hall-wait-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 2px; min-height: 30px; border-radius: 999px; border: 1px solid rgba(240,216,144,0.55); background: rgba(14,20,40,0.82); color: var(--ivory); font: inherit; font-size: 0.82em; cursor: pointer; }
-.hall-wait-chip .face { width: 24px; height: 24px; }
+.hall-wait-chip .face { width: 24px; height: 24px; filter: drop-shadow(0 0 1.5px rgba(255,246,220,0.95)); }
 .hall-wait-chip.urgent { border-color: var(--crimson2); }
 .hall-log-list { display: flex; flex-direction: column; gap: 6px; }
 .hall-log-list .entry { display: flex; gap: 8px; align-items: center; }
@@ -1147,6 +1147,11 @@ button.m05-mate { cursor: pointer; border-color: var(--gold-dim); }
 
 /* ---- P05 21の攻防 ---- */
 .p05 { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+.p05-ahead { display: flex; align-items: center; gap: 8px; padding: 4px 14px; border-radius: 10px; background: rgba(8,12,26,0.78); }
+.p05-ahead small { color: var(--ivory-dim); margin-right: 4px; }
+.p05-ahead .ar { font-style: normal; font-size: 0.6em; color: var(--gold-dim); }
+.p05-ahead .fb-ord { opacity: 0.8; } .p05-ahead .fb-ord .face { width: 28px; height: 28px; } .p05-ahead .fb-ord b { font-weight: 500; font-size: 0.86em; }
+.p05-ahead .fb-ord.now { opacity: 1; } .p05-ahead .fb-ord.now b { color: var(--gold2); font-weight: 700; }
 .p05-opps { display: flex; gap: 18px; }
 .p05-opp { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 12px; border: 1.5px solid #3a4468; background: rgba(8,12,26,0.82); }
 .p05-opp.turn { border-color: var(--gold2); box-shadow: 0 0 12px rgba(216,178,90,0.4); }
@@ -1319,6 +1324,7 @@ button.xc-card { cursor: pointer; }
 @keyframes fbFlip { 0% { transform: scaleX(0.05); } 100% { transform: scaleX(1); } }
 .fb-chip { width: 20px; height: 20px; border-radius: 50%; border: 2.5px solid; flex: none; display: inline-block; }
 .fb-rank .p01-row.now { box-shadow: inset 3px 0 0 var(--gold2); }
+.fb-rank .p01-row { gap: 5px; } .fb-rank .p01-row > small { margin-right: 6px; } .fb-rank .p01-row .tot { min-width: 1.2em; }
 .fb-order { display: flex; gap: 12px; }
 .fb-ord { display: flex; align-items: center; gap: 4px; opacity: 0.55; }
 .fb-ord .face { width: 34px; height: 34px; }
@@ -1423,6 +1429,9 @@ button.xc-card { cursor: pointer; }
 .pz-rank .m01-rankrow.now { box-shadow: inset 3px 0 0 var(--gold2); }
 .pz-rank .m01-rankrow.out { opacity: 0.55; }
 .pz-note { display: flex; flex-direction: column; gap: 4px; }
+/* 盤の横の説明は、背景の柱や旗に重なっても読めるよう、暗い下地に明るい文字で出す */
+:is(.p06-tools, .mb-left, .mb-right, .sb-panel, .hx7-panel) > .small.dim, .p05-mid .small.dim { padding: 4px 9px; border-radius: 8px; background: rgba(8,12,26,0.78); color: #d9d3c0; line-height: 1.45; }
+:is(.p06-tools, .mb-left, .mb-right, .sb-panel, .hx7-panel) > .small.dim:empty, .p05-mid .small.dim:empty { display: none; }
 .pz-warn { color: #ff8f84; font-weight: 700; }
 .pz-legend { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
@@ -1963,7 +1972,7 @@ html[data-ui-assets~="v11/m06/card_face"] .xc-card { height: 139px; }
 html[data-ui-assets~="v11/m06/card_face"] .xc-card.small { height: 88px; }
 html[data-ui-assets~="v11/m06/card_face"] .xc-card.tiny { height: 48px; }
 .hx-beacon-art { pointer-events: none; }
-.fb-chip.art { border: 0; border-radius: 0; background: center / 110% no-repeat; width: 24px; height: 24px; }
+.fb-chip.art { border: 0; border-radius: 0; background: center / 110% no-repeat; width: 24px; height: 24px; filter: drop-shadow(0 0 1.5px rgba(255,246,220,0.95)); }
 html[data-ui-assets~="v11/m09/center_mark"] .pzb-cell.center { background: var(--asset-v11-m09-center-mark) center / 88% no-repeat, radial-gradient(circle, rgba(216,178,90,0.45), rgba(216,178,90,0.12)), #2a2f48; }
 /* P08：固定の重り（v11 追加）と数字タイル（旧 H05 のタイルを再利用）。数字はプログラム */
 html[data-ui-assets~="v11/p08/weight"] .sb-fix { width: 112px; height: 112px; border: 0; border-radius: 0; box-shadow: none; background: var(--asset-v11-p08-weight) center / contain no-repeat; color: var(--ivory); padding-top: 34px; box-sizing: border-box; text-shadow: 0 1px 2px #000; }

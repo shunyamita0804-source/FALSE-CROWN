@@ -6,7 +6,7 @@
 import { Sound } from '../../audio/audio';
 import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
-import { BUST, GOAL, HIT, outcome, type P05Log, type P05Move, type P05View, type P05Word } from '../../matches/p05';
+import { BUST, GOAL, HIT, TURNS, moverAt, outcome, type P05Log, type P05Move, type P05View, type P05Word } from '../../matches/p05';
 import { buildCtx } from '../../core/runner';
 import { rngOf } from '../../core/state';
 import { face } from '../art';
@@ -177,11 +177,15 @@ export function renderP05(v: P05View, ui: MatchUi): { main: Child; side: Child }
   };
   const turnOf = replaying ? v.log[St.n].who : v.toMove;
   const others = v.players.filter((p) => p !== me);
+  // 次に出す人が分からないと「次の人に 21 を作らせない」が考えられないので、この先の順を出す（先手は巡ごとにずれる）
+  const done = v.log.slice(0, St.n).filter((l) => l.set === B.set).length;
+  const ahead = Array.from({ length: Math.min(4, TURNS * v.players.length - done) }, (_, i) => moverAt(v.players, B.set, done + i));
   const last = B.last;
   const banner = last
     ? h('div', { class: `p05-last ${last.kind}` }, face(last.who), h('span', null, t(`p05.log.${last.kind}`, { name: last.who === me ? t('p05.you') : ui.name(last.who), c: last.card, s: last.total })))
     : h('div', { class: 'p05-last' }, t('p05.start'));
   const main = h('div', { class: 'p05' },
+    h('div', { class: 'p05-ahead' }, h('small', null, t('p05.ahead')), ahead.map((p, i) => [i ? h('i', { class: 'ar', 'aria-hidden': 'true' }, '▶') : null, h('span', { class: `fb-ord${i ? '' : ' now'}` }, face(p), h('b', null, p === me ? t('p05.you') : ui.name(p)))])),
     h('div', { class: 'p05-opps' }, others.map((p) => h('div', { class: `p05-opp${turnOf === p ? ' turn' : ''}` }, face(p), h('div', { class: 'col' }, h('div', { class: 'row', style: 'gap:8px;align-items:baseline' }, h('b', null, ui.name(p)), h('span', { class: 'gold' }, t('p05.pts', { n: B.scores[p] })), turnOf === p ? h('i', { class: 'tag' }, t('p05.turnTag')) : null), mini(B.hands[p])))) ),
     h('div', { class: 'p05-mid' },
       h('div', { class: `p05-total${B.total >= 12 ? ' hot' : ''}` }, h('small', null, t('p05.total')), h('b', null, String(B.total)), h('span', null, `/ ${GOAL}`)),
