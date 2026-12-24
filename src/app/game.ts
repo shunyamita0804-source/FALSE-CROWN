@@ -75,7 +75,7 @@ import { questSig } from '../matches/quest_gen';
 import { PLAZA_START, Q_PLAZA } from '../matches/quest_places';
 import type { Target } from '../scenes/FieldScene';
 import { activeClue } from '../story/clues';
-import { alertDialog, anyModal, choose, clockPaused, confirmDialog, fade, h, toast, topLayer } from '../ui/dom';
+import { alertDialog, anyModal, choose, clockPaused, confirmDialog, fade, fading, h, toast, topLayer } from '../ui/dom';
 import { peopleRow } from '../ui/peoplecard';
 import { bindWearSeen, fxPop, setConditionFaceResolver, setInOwnRoomResolver, setNightWearResolver } from '../ui/art';
 import { zukanSeeWear } from './zukan';
@@ -237,6 +237,14 @@ let freeEnd: (() => void) | null = null;
 let lastCompanions: CharId[] = [];
 let lastStepKey = '';
 let running = false;
+/** 前のコマの終わりの館の時刻（同じ大会・同じ日・同じ時間帯の間だけ使う） */
+let lastClock: { span: string; min: number } | null = null;
+/** 時間切れになってから、画面も出来事も無いまま過ぎた時間（ms） */
+let settledMs = 0;
+const SETTLE_MS = 200;
+/** 時間切れの後、出来事が終わるのを待つ長さの上限（ms）。何かの取り残しで進めなくなるのを防ぐ */
+let overMs = 0;
+const OVER_MAX = 12_000;
 
 /**
  * 主人公がリビングの食卓に座った時：食事の時間帯なら一緒に食べる（参加は任意。NPC と同じ決まりで、同じ食卓の相手と少し打ち解ける）。
@@ -269,9 +277,13 @@ function joinMeal(s: GameState): void {
 export async function eatMeal(invited: CharId[], agreed = false): Promise<void> {
   const s = G.state;
   if (!s || !canHaveMeal(s)) return;
-  await fade(true, 250);
-  const r = haveMeal(s, invited, agreed);
-  await fade(false, 250);
+  G.heroBusy = true;
+  let r: ReturnType<typeof haveMeal>;
+  try {
+    await fade(true, 250);
+    r = haveMeal(s, invited, agreed);
+    await fade(false, 250);
+  } finally { G.heroBusy = false; }
   Sound.se('confirm');
   const lines = [r.with.length ? t('mealev.with', { names: mealNames(s, r.with) }) : t('meal.alone')];
   if (r.declined.length) lines.unshift(t('mealp.declined', { names: mealNames(s, r.declined) }));
@@ -341,10 +353,14 @@ export const G = {
     if (!s || !freeEnd || clockPaused() || document.hidden) return;
     s.simTime += dt;
     const curfew = s.phase === 'curfew';
-    const before = clockMinutes(s);
+    // 前のコマの終わりの時刻から比べる。食事・遊戯室・出来事が時計をまとめて進めた分も「またいだ予定」に入れる
+    // （夕食の前から食事に誘うと、入浴や奈落マッチの知らせが一度も出ず、9:00・21:00 の曲も替わらなかった。2026-12-24）
+    const span = `${s.seed}:${s.day}:${s.phase}`;
+    const before = lastClock?.span === span ? Math.min(lastClock.min, clockMinutes(s)) : clockMinutes(s);
     // 開発版のみ：自由時間の残りを早く減らせる（NPC の行動速度や競技には影響しない）。消灯後は時計を進めない
     if (!curfew) s.phaseLeft = Math.max(0, s.phaseLeft - dt * CLOCK.realRate * (CHANNEL === 'dev' ? G.meta.settings.timeScale || 1 : 1));
     if (!curfew) clockEvents(s, before, clockMinutes(s));
+    lastClock = { span, min: clockMinutes(s) };
     const hero = s.actors.hero;
     moveActor(s, hero, dt, speedOf('hero'));
     // 扉を通らずに部屋が変わった（集合・競技の後に移された等）時も、その部屋の曲にする（無音のままにしない）
@@ -365,7 +381,8 @@ export const G = {
     // トイレ・シャワーの個室の中では、NPC から話しかけられない（主人公は手がふさがっている扱い）
     // 困りごと・NPC どうしの話し込み（app/lifeScenes.ts）：その日の人を部屋に留め、近づくと場面
     // 初めて自分の棟に入った時の館内の案内（app/wingTour.ts）が始まったコマは、ほかの出来事を始めない（配給の場面などは案内の後）
-    if (!anyModal() && !tourTick()) { lifeSceneTick(); morningTick(); aftermathTick(); wingTick(); soroeTick(); birthdayTick(); arrowTick(); nightEventTick(); nightCircleTick(); loverCallTick(); washTick(nightEventHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || tvHolding() || lateHolding());
+    // 暗転の間は、どの出来事も始めない（続きの場面と重なる）
+    if (!anyModal() && !fading() && !G.timeUp() && !tourTick()) { lifeSceneTick(); morningTick(); aftermathTick(); wingTick(); soroeTick(); birthdayTick(); arrowTick(); nightEventTick(); nightCircleTick(); loverCallTick(); washTick(nightEventHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || tvHolding() || lateHolding());
       // リアリティ番組（app/tvshow.ts）：朝の番組・夕食の合コン・夜の告白部屋。ほかの夜の出来事の最中や水回りの中では始めない
       const otherHold = nightEventHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || washHolding() || heroInToilet(s) || heroInWash(s);
       showTick(); goukonTick(otherHold || lateHolding()); confessionTick(otherHold || lateHolding());
@@ -375,12 +392,12 @@ export const G = {
     // 奈落棟の脱獄の抜け道：相方が追いついたら縦穴を登れる（app/escape.ts）
     escTick(s);
     // 水回り（前室・男女の中）にいる間は、NPC から話しかけない（2026-12-06 本人の実機）
-    const events = tickNpcs(s, dt, G.heroBusy || anyModal() || nightVisiting() || heroInToilet(s) || heroInWash(s) || tourHolding());
+    const events = tickNpcs(s, dt, G.heroBusy || anyModal() || fading() || G.timeUp() || nightVisiting() || heroInToilet(s) || heroInWash(s) || tourHolding());
     tickToilets(s, dt);
     // 異性用の部屋に入った許可は、その部屋を出たら消す。中で誰かと居合わせたら反応のイベント（app/life.ts）
     // （扉の暗転の間に消さないよう、選んでから 3 秒は残す）
     if (s.flags.trespass && s.flags.trespass !== hero.pos.room && s.simTime - Number(s.flags.trespassAt ?? 0) > 3000) { delete s.flags.trespass; delete s.flags.trespassAt; }
-    if (!anyModal() && !G.heroBusy) checkMishap();
+    if (!anyModal() && !G.heroBusy && !fading() && !G.timeUp()) checkMishap();
     for (const e of events) onBrainEvent(e);
     pairTick();
     roomLookTick();
@@ -393,8 +410,13 @@ export const G = {
         top.onCancel();
         toast(t('clock.cutTalk'), 'info', 2600);
       }
-      if (!anyModal()) freeEnd();
-    }
+      // 出来事の途中（扉の暗転・ノックの返事待ち・人を集めている間・台詞と台詞の間）では打ち切らず、終わるのを待つ。
+      // 会話を切り上げた直後も、その会話の続き（食事の卓の話など）が開くことがあるので、少しの間なにも無いのを確かめてから進む（2026-12-24）
+      const open = anyModal();
+      settledMs = open || G.heroBusy || fading() ? 0 : settledMs + dt;
+      overMs = open || performance.now() < G.heroHoldUntil ? 0 : overMs + dt;
+      if (settledMs >= SETTLE_MS || overMs >= OVER_MAX) { settledMs = overMs = 0; freeEnd(); }
+    } else settledMs = overMs = 0;
   },
 
   interact(target: Target, quiet = false): void {
@@ -612,7 +634,7 @@ export const G = {
 
   openMenu(): void {
     // オープニングの到着の間は大会が始まっていないので、手帳は開かない
-    if (!G.state || anyModal() || G.arrival) return;
+    if (!G.state || anyModal() || G.arrival || G.eventBusy()) return;
     G.ui.openMenu();
   },
 
@@ -647,6 +669,10 @@ export const G = {
   },
 
   inFreePhase: () => !!freeEnd,
+  /** 自由時間の残りが無くなり、次の場面へ移るのを待っている間か（歩けない・新しい出来事を始めない） */
+  timeUp: (): boolean => !!freeEnd && !!G.state && G.state.phase !== 'curfew' && G.state.phaseLeft <= 0,
+  /** 自由時間に、出来事が画面を開く直前・暗転の途中か（手帳やお知らせを開くと、場面の上に重なる。2026-12-24） */
+  eventBusy: (): boolean => !!freeEnd && (G.heroBusy || fading() || G.timeUp()),
   save,
 
   /** 物語イベントを 1 度だけ再生する（裏ルートの画面から使う） */

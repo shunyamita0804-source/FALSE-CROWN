@@ -710,8 +710,8 @@ export function chooseProposal(state: GameState, a: NpcId, b: CharId, rng: Rng, 
     // 競技中は情報を売らない（メダルのやり取り無し）。分ける気がある時だけ無料で渡す
     if (mode === 'life' || free) opts.push({ u: 14 + info.value * 5 + per.greed * 0.12, p: { ...base, kind: 'info_sell', payNow: free ? 0 : -price, infoId: info.id } });
   }
-  // 借金の申し込み（メダルが尽きた時だけ。競技中はしない）
-  if (mode === 'life' && state.actors[a].pieces === 0 && r.trust >= 55 && state.actors[b].pieces >= 3) opts.push({ u: 18, p: { ...base, kind: 'loan', payNow: -1, payOnSuccess: 1, untilDay: state.day + 2 } });
+  // 借金の申し込み（メダルが尽きた時だけ。競技中はしない。返す日が決勝より後にならないようにする）
+  if (mode === 'life' && state.day < FINAL_DAY && state.actors[a].pieces === 0 && r.trust >= 55 && state.actors[b].pieces >= 3) opts.push({ u: 18, p: { ...base, kind: 'loan', payNow: -1, payOnSuccess: 1, untilDay: Math.min(state.day + 2, FINAL_DAY) } });
   if (!opts.length) return null;
   let best = opts[0];
   let bv = -Infinity;

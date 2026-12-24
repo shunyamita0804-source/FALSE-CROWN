@@ -238,6 +238,11 @@ async function boot(): Promise<void> {
     setHeroGender(state.hero.gender);
     G.state = state;
     await runGame();
+    // 大会が終わってタイトルへ戻る時も、手帳の「タイトルへ戻る」と同じく読み込み直す。
+    // 続けて次の大会を始めると、前の大会の時計で覚えた物（さっき見た人・次に独り言を言う時刻・付きまとう時刻など）が残り、
+    // 2 周目の館で立ち話や出来事がほとんど起きなくなっていた（2026-12-24）
+    location.reload();
+    return;
   }
 }
 // オフライン用 Service Worker（Capacitor アプリ内では不要なので登録しない）

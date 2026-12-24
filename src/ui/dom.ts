@@ -535,6 +535,19 @@ function coverNow(el: HTMLElement): void {
  * 暗転していない時に、館内の部屋の絵がまだそろっていなければ、すぐに暗転してから待つ
  */
 export async function fade(toBlack: boolean, ms = 350, label?: string): Promise<void> {
+  fadeRunning++;
+  try { await runFade(toBlack, ms, label); } finally { fadeRunning--; }
+}
+
+/** いま動いている暗転・明けの数 */
+let fadeRunning = 0;
+/**
+ * 幕が下りている・下りる途中・明ける途中か。この間は館内を歩かせず、出来事も始めない
+ * （連打すると、暗転の間に主人公が動いて別の人や物に触れ、続きの場面と重なっていた。2026-12-24）
+ */
+export const fading = (): boolean => fadeRunning > 0 || !!document.getElementById('fade')?.classList.contains('on');
+
+async function runFade(toBlack: boolean, ms: number, label?: string): Promise<void> {
   const el = fadeEl();
   if (toBlack) {
     fadeSeq++;

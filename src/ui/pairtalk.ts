@@ -113,7 +113,9 @@ export function endPair(why: 'done' | 'cancel' | 'interrupt' | 'match' | 'lost' 
   if (A && A.goal?.kind === 'follow' && A.goal.target === 'hero') dismissGuest(s, p.npc);
   const hero = s.actors.hero;
   if (p.mode === 'walk' && !p.manual) { hero.path = []; hero.route = []; }
-  G.heroBusy = false;
+  // 歩いている間は操作を止めていないので、ここで解くのは 2 人の会話が残した分だけ
+  // （ほかの出来事の最中に同行が時間切れになると、その出来事の「手がふさがっている」印まで消していた）
+  if (p.mode === 'talk' && !anyModal()) G.heroBusy = false;
   if (why === 'interrupt' || why === 'lost') toast(t('pair.stopped', { name: shortName(s, p.npc) }), 'info', 2600);
   else if (why === 'match') toast(t('pair.cut'), 'info', 2600);
 }
@@ -130,8 +132,8 @@ export function pairTick(): void {
   const p = pair;
   const s = G.state;
   if (!p || !s) return;
-  // 開発メニューなどで別の大会を始めた：前の同行は捨てる（操作制限も残さない）
-  if (p.state !== s) { pair = null; G.heroBusy = false; return; }
+  // 開発メニューなどで別の大会を始めた：前の同行は捨てる
+  if (p.state !== s) { pair = null; return; }
   const hero = s.actors.hero;
   const A = s.actors[p.npc];
   // 競技・集合・作戦時間・消灯・自由時間の終わり：同行を切る
