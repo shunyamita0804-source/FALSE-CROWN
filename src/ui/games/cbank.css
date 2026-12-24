@@ -105,8 +105,8 @@
 .cbk-stage .cbk-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-height: 38px; padding: 2px 12px; background: linear-gradient(180deg,#26304f,#141b33); border: 1px solid #7a6638; border-radius: 6px; font-size: 14.5px; line-height: 1.2; text-align: center; }
 .cbk-stage .cbk-btn small { display: block; font-size: 11.5px; color: #d5c9a8; }
 .cbk-stage .cbk-btn.main { background: linear-gradient(180deg,#6a4f1c,#3d2c0e); border-color: var(--cg2); color: #ffeec0; font-weight: 700; }
-.cbk-stage .cbk-btn.face { font-size: 12px; padding: 4px 2px; }
-.cbk-stage .cbk-btn.face img { width: 38px; height: 38px; border-radius: 50%; }
+.cbk-stage .cbk-btn.face { min-height: 62px; font-size: 12px; padding: 4px 2px; gap: 2px; }
+.cbk-stage .cbk-btn.face img { flex: none; width: 38px; height: 38px; border-radius: 50%; }
 .cbk-stage .cbk-btn:active { filter: brightness(1.35); }
 .cbk-stage .cbk-btn[disabled] { opacity: .4; cursor: default; }
 .cbk-pan { position: absolute; right: 18px; top: 46px; width: 336px; max-height: 336px; padding: 11px 15px 13px; background: #080d1ef7; border: 1.5px solid var(--cg); border-radius: 8px; box-shadow: 0 10px 30px #000a; z-index: 60; }
@@ -173,11 +173,13 @@
 .cbk-obs .l b { left: 0; transform: none; } .cbk-obs .r b { left: auto; right: 0; transform: none; }
 .cbk-stage .cbk-ff { position: absolute; right: 22px; bottom: 9px; width: 82px; height: 38px; border-radius: 8px; background: #0e1428e6; border: 1px solid #8a7040; font-size: 13px; z-index: 8; }
 .cbk-stage .cbk-ff.on { background: var(--cg); color: #17120a; }
-.cbk-ledc { position: absolute; left: 50%; top: 52px; width: 300px; margin-left: -70px; padding: 12px 24px 14px; background: linear-gradient(100deg,#e9dbb4,#f6ecd0 30%,#efe1ba); color: #2a1c0c; border-radius: 3px; box-shadow: 0 12px 30px #000c, inset 0 0 40px #b8985a66; font: 600 20px/1.35 var(--cs); animation: cbkfade .3s; z-index: 6; }
-.cbk-ledc h4 { margin: 0 0 4px; font-size: 15px; text-align: center; border-bottom: 1.5px solid #8a6a34; }
-.cbk-ledc p { display: flex; justify-content: space-between; border-bottom: 1px dotted #a88a52; }
-.cbk-ledc em { font-style: normal; min-width: 3em; text-align: right; }
-.cbk-ledc .me { font-size: 27px; } .cbk-ledc .me em { color: #1c3a8a; }
+.cbk-ledc { position: absolute; left: 372px; top: 50px; width: 448px; height: 211px; background: var(--led) 0 0/100% 100% no-repeat; filter: drop-shadow(0 12px 18px #000b); color: #2a1c0c; font: 600 17px/1.35 var(--cs); animation: cbkfade .3s; z-index: 6; }
+.cbk-ledc > div { position: absolute; top: 24px; bottom: 30px; width: 164px; display: flex; flex-direction: column; justify-content: center; gap: 5px; }
+.cbk-ledc .pl { left: 42px; } .cbk-ledc .pr { right: 42px; }
+.cbk-ledc h4 { margin: 0 0 3px; font-size: 16px; text-align: center; border-bottom: 1.5px solid #8a6a34; }
+.cbk-ledc p { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px dotted #a88a52; white-space: nowrap; }
+.cbk-ledc em { font-style: normal; text-align: right; }
+.cbk-ledc .me { font-size: 19px; } .cbk-ledc .me em { min-width: 1.4em; font-size: 40px; line-height: 1.1; color: #1c3a8a; }
 .cbk-eyes { position: absolute; inset: 0; display: flex; gap: 3px; background: #07080f; z-index: 5; }
 .cbk-eyes div { position: relative; flex: 1; overflow: hidden; background: linear-gradient(#141c34,#070a14); }
 .cbk-eyes img { position: absolute; left: 50%; top: 4px; width: 430px; height: 430px; margin-left: -215px; object-fit: cover; object-position: 50% 0; animation: cbkpush 3s linear forwards; }
@@ -191,6 +193,9 @@
 .cbk-stick .k { position: absolute; left: 34px; top: 34px; width: 48px; height: 48px; border-radius: 50%; border: 1.5px solid var(--cg); background: radial-gradient(circle at 38% 34%,#ffecaa80,#78602c99 48%,#1e1a1ed9); }
 .cbk-stage .cbk-act { position: absolute; right: 26px; bottom: 26px; min-width: 132px; min-height: 62px; max-width: 200px; padding: 6px 18px; border-radius: 31px; border: 2px solid var(--cg2); background: linear-gradient(180deg,#6a4f1cf2,#3d2c0ef2); color: #ffeec0; font-size: 16px; font-weight: 700; line-height: 1.25; box-shadow: 0 4px 14px #000a; pointer-events: auto; }
 .cbk-in { position: absolute; left: 50%; top: 7px; transform: translateX(-50%); background: #0e1428e6; border: 1px solid #8a7040; border-radius: 6px; padding: 0 14px; font: 600 14px/24px var(--cs); color: var(--cg2); white-space: nowrap; }
+/* 顔のアップが出ている間は、台詞に重なる操作の丸を隠す */
+.cbk-stage:has(.cbk-cut:not([hidden])) .cbk-stick { opacity: 0; }
+.cbk-in.soon { color: #ffd98a; border-color: #d9a441; }
 .cbk-in.low { color: #ff9a8f; border-color: #c4524f; }
 .cbk-hint { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); background: #0e1428e6; border: 1px solid #5a4c2c; border-radius: 6px; padding: 4px 18px; font-size: 14.5px; white-space: nowrap; animation: cbkfade .2s; }
 .cbk-mark { position: absolute; left: 0; top: 0; width: 0; height: 0; }
@@ -207,9 +212,9 @@
 .cbk-vault .cell { width: 190px; }
 .cbk-vault .cell small { display: block; font-size: 15px; color: var(--cd); }
 .cbk-vault .cell b { font: 700 52px/1.1 var(--cs); color: var(--ci); }
-.cbk-vault .box { position: relative; width: 216px; height: 151px; }
-.cbk-vault .safe { width: 216px; height: 151px; }
-.cbk-vault .pile { position: absolute; left: 112px; bottom: 34px; width: 80px; height: 60px; transform: scale(.66); transform-origin: 0 100%; }
+.cbk-vault .box { position: relative; width: 216px; height: 155px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.cbk-vault .safe { width: 216px; height: 155px; }
+.cbk-vault .pile { position: absolute; left: 94px; bottom: 30px; width: 80px; height: 60px; transform: scale(.66); transform-origin: 0 100%; }
 .cbk-vault .pile img { position: absolute; width: 17px; height: 17px; }
 .cbk-vault .live { font-size: 12.5px; color: var(--cd); min-height: 19px; }
 .cbk-vault .msg { height: 62px; display: flex; align-items: center; justify-content: center; font: 600 24px/1.2 var(--cs); }
@@ -239,6 +244,7 @@
 .cbk-sheet td:first-child { text-align: left; white-space: nowrap; }
 .cbk-sheet td img { width: 26px; height: 26px; border-radius: 50%; vertical-align: -8px; margin-right: 6px; }
 .cbk-sheet td small { display: block; color: #e8dcc0; font-size: 11px; line-height: 1.15; }
+.cbk-sheet td small u { display: block; color: #ffb0a0; text-decoration: none; white-space: nowrap; }
 .cbk-sheet .b { background: #7c1a2a; } .cbk-sheet .w { outline: 2px solid #fff; outline-offset: -3px; }
 .cbk-sheet td button { display: block; width: 100%; min-height: 30px; line-height: 1.15; text-decoration: underline; text-underline-offset: 3px; }
 .cbk-sheet ul { margin: 8px 0 0; padding: 0; list-style: none; font-size: 13px; }
