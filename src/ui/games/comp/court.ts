@@ -1,5 +1,6 @@
 import { t as tt } from '../../../i18n/i18n';
 import * as RL from '../../../matches/comp_rule';
+import * as FACT from './facts';
 import { $, img, FR, FX, LINES, OF, U, WD, called, depName, line, short } from './ctx';
 
 /** 自由時間：社内を歩き、人と話し、社長室に入ると出来事が起きる。会議室の机で、定例会を始める */
@@ -49,6 +50,8 @@ export function initCourt(): void {
     care: [tt('comp.court.20'), tt('comp.court.21'), tt('comp.court.22')],
     ask: [tt('comp.court.23'), tt('comp.court.24'), tt('comp.court.25')],
   };
+  /** 自分の部署の話。部署を持たない専務は言わない */
+  const DEPS = tt('comp.court.9');
   const DID: any = {
     look: tt('comp.court.26'),
     deed: tt('comp.court.27'),
@@ -118,8 +121,7 @@ export function initCourt(): void {
         sn = RL.sen(g),
         boss = me === pr,
         P0 = F.ac(pr),
-        h = WD.hero,
-        tr = g.traitor != null ? g.people[g.traitor] : null;
+        h = WD.hero;
       const S: any = (F.S = { n: 3, fav: 0, got: 0, boss, acts: {}, on: 1 });
       let busy = false;
       RL.on(g).forEach((x: any) => {
@@ -272,25 +274,10 @@ export function initCourt(): void {
       };
 
       // ---- 話しかける ----
-      const O = () => RL.on(g).filter((z: any) => z !== me);
-      // うわさ：本当の時は、弱みになる。仲がいいほど本当の事を話す。嘘の事もある
-      const rumour = (x: any, sure?: any) => {
-        const q: any = [],
-          rich = O().filter((z: any) => z !== x && z.bag > 0 && F.ratio(z) > 0.3);
-        if (rich.length) {
-          q.push([0, pick(rich), 'steal']);
-          if (rich.includes(pr) && x.t < 52) q.push([0, pr, 'steal']);
-        }
-        if (tr && tr !== x && tr.role && tr.act === 'plot') q.push([1, tr, 'bribe']);
-        if (g.ally && x !== pr && x !== sn && !boss) q.push([2, pr, 'pact']);
-        if (g.W > 45 && !g.ally && x !== sn && sn) q.push([3, sn, null]);
-        const ok = sure || R() < 0.25 + x.rel[0] * 0.75 + x.honest * 0.15;
-        let r: any = q.length && ok ? pick(q) : null;
-        if (!r) {
-          const C = O().filter((z: any) => z !== x && z !== pr);
-          return { t: LINES[x.id][`ru${pick([0, 1])}`], w: pick(C.length ? C : O()), ev: null };
-        }
-        return { t: LINES[x.id][`ru${r[0]}`], w: r[1], ev: r[2] };
+      // うわさ：何を話すかは facts.ts で決める
+      const rumour = (x: any, sure = false) => {
+        const r = FACT.rumour(g, x, sure);
+        return { t: LINES[x.id][r.k], w: r.w as any, ev: r.ev };
       };
       const hold = (a: any) => {
           busy = true;
@@ -326,8 +313,9 @@ export function initCourt(): void {
           x.rel[0] = Math.max(0, x.rel[0] - 0.04);
         }
         if (rp === 'th') {
-          await U.say(x, L9(x, 'th'), 'smile');
           const r = rumour(x, true);
+          // 教える話がある時だけ「1つ教えます」と言う。無い時は、お金を渡す時の言葉
+          await U.say(x, L9(x, r.ev ? 'th' : 'gv'), 'smile');
           if (r.ev) {
             await tell(x, r);
           } else {
@@ -343,7 +331,7 @@ export function initCourt(): void {
           nX = g.ev.findIndex((e: any) => e.who === x.i),
           c = ri(8 * sea(g)),
           op: any = [];
-        if (boss && nX >= 0) op.push(['q', tt('comp.court.86'), tt('comp.court.87')]);
+        if (boss && nX >= 0) op.push(['q', tt('comp.court.86'), tt(g.ev[nX].t === 'steal' ? 'comp.court.87' : 'comp.court.plot.s')]);
         if (!boss && nP >= 0 && x === sn) op.push(['s', tt('comp.court.88'), tt('comp.court.89')]);
         if (!boss && nP >= 0 && RL.head(x) && !g.turned[x.i]) op.push(['j', tt('comp.court.90'), tt('comp.court.91')]);
         op.push(['c', tt('comp.court.92'), tt('comp.court.95', { v: boss ? tt('comp.court.93') : tt('comp.court.94'), c }), !boss && me.gold < c]);
@@ -407,12 +395,14 @@ export function initCourt(): void {
           } else await U.say(x, L9(x, 'wb'), 'pale');
         }
         if (v === 'q') {
-          await U.say(x, L8(x, 'ac'), 'pale');
+          const t = g.ev[nX].t;
+          await U.say(x, line(x, FACT.caughtKey(t, x.bag)), 'pale');
           const r = RL.tell(g, nX, me);
           g.W -= 6;
           F.evs();
           U.top();
-          await U.big(`<small>${tt('comp.court.108', { name: x.name })}</small>${r.b ? r.b + ` ${tt('comp.court.106')}` : tt('comp.court.107')}`, 2200);
+          if (t !== 'steal' && !r.b) await U.big(`<small>${tt('comp.court.plot.t', { name: x.name })}</small>${tt('comp.court.plot.r')}`, 2200);
+          else await U.big(`<small>${tt('comp.court.108', { name: x.name })}</small>${r.b ? r.b + ` ${tt('comp.court.106')}` : tt('comp.court.107')}`, 2200);
         }
         if (v === 's') {
           const k = RL.toSen(g, nP, me);
@@ -461,7 +451,7 @@ export function initCourt(): void {
           a.bow = 0.8;
           se('chip', 0.4);
           await U.say(null, tt('comp.court.125', { name: x.name, v: DID[ap] }));
-          await U.say(pr, L9(pr, w.dup === 1 && w.r < 2 ? 'ag' : ['b', 'm', 'g'][w.r] + (w.r === 1 ? 0 : i % 2)), ['wary', 'normal', 'smile'][w.r]);
+          await U.say(pr, line(pr, FACT.wooKey(w, i % 2)), ['wary', 'normal', 'smile'][w.r]);
           x.t = Math.max(3, Math.min(97, x.t + [-2, 0.5, 2.5][w.r]));
           WD.pop(a.x, a.y - 150, w.r === 2 ? '♥' : w.r ? '……' : '✕', w.r === 2 ? '#ff9ab0' : '#cfd6f3', 42);
           if (w.r === 2) se('ok', 0.5);
@@ -490,7 +480,7 @@ export function initCourt(): void {
           pr,
           line(pr, '0me'),
           M[0],
-          A.map((k: any) => [k, pick(SAY[k] as string[]).replace('{x}', tx.name), k === 'gift' ? tt('comp.court.127', { c }) : k === 'tell' && nO >= 0 ? tt('comp.court.128') : '']),
+          A.map((k: any) => [k, pick((SAY[k] as string[]).filter((z) => z !== DEPS || !!RL.dep(me))).replace('{x}', tx.name), k === 'gift' ? tt('comp.court.127', { c }) : k === 'tell' && nO >= 0 ? tt('comp.court.128') : '']),
         );
         const w = RL.woo(g, me, v, prev);
         RL.useAp(me, v);
@@ -500,13 +490,13 @@ export function initCourt(): void {
           U.top();
         }
         h.bow = 0.8;
-        await U.say(pr, L9(pr, w.dup && w.r < 2 ? 'ag' : w.r === 1 ? 'm0' : (w.r ? 'g' : 'b') + (R() < 0.5 ? 0 : 1)), ['wary', 'normal', 'smile'][w.r]);
+        await U.say(pr, line(pr, FACT.wooKey(w, R() < 0.5 ? 0 : 1)), ['wary', 'normal', 'smile'][w.r]);
         S.fav += RL.HF[w.r];
         U.trust();
         S.woo = w.r;
         se(['ng', 'tick', 'ok'][w.r], 0.7);
         WD.pop(h.x, h.y - 150, ['✕', '♥', '♥♥'][w.r], w.r ? '#ff9ab0' : '#cfd6f3', 46);
-        U.toast([tt('comp.court.129'), tt('comp.court.130'), tt('comp.court.131')][w.r], 1900);
+        U.toast([tt('comp.court.129'), tt('comp.court.130'), tt('comp.court.131')][w.r] + (w.dup === 2 && w.r < 2 ? tt('comp.court.stale') : ''), 1900);
         U.log(tt('comp.court.135', { v: DID[v], v2: [tt('comp.court.132'), tt('comp.court.133'), tt('comp.court.134')][w.r] }), tt('comp.court.136'));
         if (v === 'ask' && w.r === 2) {
           const n = ri(13 * sea(g));
@@ -522,7 +512,9 @@ export function initCourt(): void {
               r = RL.tell(g, nO, me);
             F.evs();
             se('warn');
-            await U.say(tx, L8(tx, 'ac'), 'pale');
+            // もう列にいない人は、呼ばれて来てから答える
+            if (F.ac(tx)?.room !== 'pres') await U.say(null, tt('comp.court.called', { name: tx.name }));
+            await U.say(tx, line(tx, FACT.caughtKey(e.t, r.b)), 'pale');
             if (e.t === 'bribe') g.W -= 14;
             await U.big(`<small>${tt('comp.court.139')}</small>${tt('comp.court.140', { name: tx.name })}<small>${r.b ? tt('comp.court.138', { b: r.b }) : ''}</small>`, 2600);
             U.log(tt('comp.court.141', { name: tx.name }), tt('comp.court.139'));
@@ -685,7 +677,7 @@ export function initCourt(): void {
         const x = a.p,
           bad = x.i === g.traitor || x.rel[0] < 0.4;
         await U.say(x, bad ? L8(x, 'bh') : L9(x, 'zz'), bad ? 'smirk' : 'smile');
-        if (x.i === g.traitor && R() < 0.6) {
+        if (x.i === g.traitor && x !== sn && R() < 0.6) {
           await got(x.i, 'bribe', WHY.bribe(x));
           x.known8 = g.k;
         }

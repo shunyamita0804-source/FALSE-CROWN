@@ -149,7 +149,7 @@ export function initMeet(): void {
         else {
           RL.coupFail(g);
           if (me === pr) {
-            await say(sn, 'gu', 'pale');
+            await say(sn, 'pl', 'pale');
             U.toast(tt('comp.meet.43'));
           } else if (pr.i) await U.big(`<div class="rep"><img src="${U.pic(pr, 'smirk')}" alt=""><div>${tt('comp.meet.44')}<small>${tt('comp.meet.45', { name: pr.name })}</small></div></div>`, 3000);
           if (mine && pr.i) {

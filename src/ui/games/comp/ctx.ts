@@ -50,6 +50,13 @@ export function later(f: () => void, ms: number): () => void {
   requestAnimationFrame(go);
   return () => { on = false; };
 }
+/** 台詞を、押すまで残す。早回しの間だけは、10秒ぶんで自分から進む */
+export function hold(f: () => void): () => void {
+  let off = () => {};
+  const arm = () => { off = later(() => (rate() > 1 ? f() : arm()), 10000); };
+  arm();
+  return () => off();
+}
 /** 画面の中の部品を探す。#名前 は、本編のほかの部品とぶつからないよう cp_ を付けて探す */
 const q = (s: string) => s.replace(/#(\w)/g, '#cp_$1');
 export const $ = (s: string): any => LIVE.root?.querySelector(q(s)) ?? null;
