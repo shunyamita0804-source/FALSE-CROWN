@@ -986,4 +986,14 @@ describe('決勝前夜までの通し（6回目）', () => {
     for (const m of stay) expect(src.slice(Math.max(0, m.index - 80), m.index), m[1]).toMatch(/if \(q\.dead\) return;$/);
     for (const g of src.matchAll(/this\.next\(\); \}, \{ cls: 'fn-go'([^}]*)\}/g)) expect(g[1]).toContain('pointer-events:none');
   });
+  // 着いた初日の昼に「エミリー、昨日だいぶへこんでたろ」と言っていた
+  it('最下位だった人を心配する話は、その日の競技の後なら「昨日」と言わない', () => {
+    const s = newGame({ castMode: 'classic' } as never);
+    const [npc, target] = Object.keys(s.actors).filter((x) => x !== 'hero') as NpcId[];
+    const src = '{target}、昨日だいぶへこんでたろ。';
+    s.today.mainRanking = Object.keys(s.actors) as CharId[];
+    expect(fillTalk(s, src, { id: 'calc_low', npc, target })).toContain('さっきだいぶ');
+    s.today.mainRanking = [];
+    expect(fillTalk(s, src, { id: 'calc_low', npc, target })).toContain('昨日だいぶ');
+  });
 });
