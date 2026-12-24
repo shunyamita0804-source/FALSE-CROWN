@@ -16,7 +16,7 @@ const SEED = Number(process.env.SEED ?? 5), EVERY = Number(process.env.EVERY ?? 
 const URL_ = 'http://localhost:4173/FALSE-CROWN/';
 const ORDER = ['prologue', 'morning', 'gather', 'rules', 'strategy', 'main', 'reward', 'house', 'gatherPrison', 'prison', 'watch', 'elimination', 'night', 'curfew', 'ending'];
 let rs = SEED * 7919 + 1; const rnd = () => { rs = (rs * 48271) % 2147483647; return rs / 2147483647; };
-const saved = (page) => page.evaluate(() => { try { const s = JSON.parse(JSON.parse(localStorage.getItem('fc.save.main')).data); return { day: s.day, phase: s.phase, alive: Object.values(s.actors).filter((a) => a.alive).length, pieces: Object.values(s.actors).reduce((n, a) => n + a.pieces, 0) }; } catch { return null; } });
+const saved = (page) => page.evaluate(() => { try { const s = JSON.parse(JSON.parse(localStorage.getItem('fc.save.main')).data); /* 受付で出すと決まって、まだ引いていないメダル（開き直すとすぐ引かれる） */ const owe = s.match?.id === 'comp' ? (s.match.state.charges ?? []).reduce((n, c) => n + (c.paid ? 0 : c.n), 0) : 0; return { day: s.day, phase: s.phase, alive: Object.values(s.actors).filter((a) => a.alive).length, pieces: Object.values(s.actors).reduce((n, a) => n + a.pieces, 0) - owe }; } catch { return null; } });
 const live = (page) => page.evaluate(() => {
   const w = window.__fc, s = w?.G?.state;
   if (document.querySelector('.limitcard.on')) return { limit: true };
