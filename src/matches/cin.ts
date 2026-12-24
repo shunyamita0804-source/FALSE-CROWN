@@ -1614,7 +1614,8 @@ function sabotaging(v: CinView, ctx: AiCtx): boolean {
   if (!v.deals.length || ctx.trueAllies?.some((p) => p === 'hero' || v.deals.includes(p))) return false;
   if (v.qIndex < 2) return false;
   const ps = ctx.personality;
-  return ps.morality < 40 && ps.loyalty < 50 && ctx.rng.chance(0.35);
+  // 決めるのは 1 問に一度だけ。手番ごとに決め直すと、誤答へ誘った次の手で本当の答えを推していた（2026-12-25 点検）
+  return ps.morality < 40 && ps.loyalty < 50 && Rng.from(`cin:sabotage|${ctx.self}|${v.qid}|${v.qIndex}`).chance(0.35);
 }
 
 /** 票の約束をした相手の候補（無ければ null） */
