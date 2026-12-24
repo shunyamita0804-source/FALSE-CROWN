@@ -167,6 +167,64 @@ export function cgInfoCards(v: CgView, round: number): InfoCard[] {
   return mergeByPerson(out).sort((a, b) => RANK[a.kind] - RANK[b.kind] || a.details[0].order - b.details[0].order);
 }
 
+/** その人が自分の行き先として言った話か（承諾した約束・依頼、自分から言い出した話、聞いて答えた予定）。「未定」「言えない」は含まない */
+const stated = (c: InfoCard): boolean => !c.meDoer && !!c.gate && c.gate !== 'secret' && (c.kind === 'plan' || c.source === c.who || !['waiting', 'proposed', 'declined', 'void'].includes(c.status));
+
+/** 同じ中身の伝聞を 1 つにまとめた物（tellers は話してくれた人）。old は、同じ人が後で違う門を言い直した、前の話 */
+export interface InfoRumor { gate: Gate | null | 'secret'; tellers: CharId[]; status: InfoStatus; order: number; old: boolean }
+
+/** 「情報・約束」の画面の 1 枚（1 人 1 枚）。中身は cgInfoCards を人ごとに集めただけで、新しい情報は足さない */
+export interface InfoPerson {
+  who: CharId;
+  /** 本人の話（約束・門の依頼・本人の予定）。聞いていなければ null */
+  own: InfoCard | null;
+  /** 本人が最後に言った門（言っていなければ null） */
+  said: Gate | null;
+  /** 新しい話が先（言い直す前の話は後ろ） */
+  rumors: InfoRumor[];
+  /** ほか：その人からの勧め・その人を動かす相談・その人は当てにならないという話 */
+  advice: InfoCard[];
+  plots: InfoCard[];
+  warns: InfoCard[];
+  /** self＝本人の話と伝聞の門が違う、rumors＝本人からは聞いていなくて、伝聞どうしが違う。公開の後は結果が出るので付けない */
+  conflict: 'self' | 'rumors' | null;
+}
+
+/** そのラウンドの一覧を 1 人 1 枚に（食い違いのある人 → 約束・依頼・相談のある人 → ほか。同じなら話の順） */
+export function cgInfoPeople(v: CgView, round: number): InfoPerson[] {
+  const by = new Map<CharId, InfoPerson>();
+  const heardOf = new Map<CharId, InfoCard[]>();
+  const shown = round < v.history.length;
+  for (const c of cgInfoCards(v, round)) {
+    let p = by.get(c.who);
+    if (!p) by.set(c.who, p = { who: c.who, own: null, said: null, rumors: [], advice: [], plots: [], warns: [], conflict: null });
+    if (c.kind === 'rumor') heardOf.set(c.who, [...(heardOf.get(c.who) ?? []), c]);
+    else if (c.kind === 'advice') p.advice.push(c);
+    else if (c.kind === 'plot') p.plots.push(c);
+    else if (c.kind === 'warn') p.warns.push(c);
+    else {
+      p.own = c;
+      p.said = ((c.parts ?? [c]).filter(stated).pop()?.gate as Gate | undefined) ?? null;
+    }
+  }
+  const out = [...by.values()];
+  for (const p of out) {
+    for (const c of [...(heardOf.get(p.who) ?? [])].sort((a, b) => b.details[0].order - a.details[0].order)) {
+      if (p.rumors.some((r) => r.gate === c.gate && r.tellers.includes(c.source))) continue;
+      const old = p.rumors.some((r) => r.tellers.includes(c.source));
+      const same = p.rumors.find((r) => r.gate === c.gate && r.old === old);
+      if (same) same.tellers.push(c.source);
+      else p.rumors.push({ gate: c.gate, tellers: [c.source], status: c.status, order: c.details[0].order, old });
+    }
+    p.rumors.sort((a, b) => Number(a.old) - Number(b.old) || b.order - a.order);
+    const told = [...new Set(p.rumors.filter((r) => !r.old).map((r) => r.gate).filter((g) => g && g !== 'secret'))];
+    if (!shown) p.conflict = p.said ? (told.some((g) => g !== p.said) ? 'self' : null) : told.length > 1 ? 'rumors' : null;
+  }
+  const rank = (p: InfoPerson) => (p.conflict ? 0 : p.plots.length || (p.own?.parts ?? [p.own]).some((c) => c && c.kind !== 'plan') ? 1 : p.own ? 2 : 3);
+  // cgInfoCards の順（大事な順・話の順）のまま、段だけで並べ替える（sort は同じ段の順を保つ）
+  return out.sort((a, b) => rank(a) - rank(b));
+}
+
 /**
  * 同じ人の「自分の行き先」の話（約束・相手が入る門の依頼・本人の予定）を 1 枚にまとめる（本人の指摘 2026-11-30：同じ人が 2 枚あって分かりにくい）。
  * - 門は言った順に並べ、最後に言った門を大きく出す（白 → 赤）。それぞれの話がどこから来たか（約束・本人の予定）は小さく添える。
@@ -175,8 +233,6 @@ export function cgInfoCards(v: CgView, round: number): InfoCard[] {
 function mergeByPerson(cards: InfoCard[]): InfoCard[] {
   // 同じ人の話はすべて 1 枚に（伝聞・勧めは「ほかの人についての話」なので別）。あなたが入る依頼も相手の 1 枚に入れる（門の移り変わりには数えない）
   const own = (c: InfoCard) => c.kind === 'plan' || c.kind === 'promise' || c.kind === 'request';
-  // その人が自分の行き先として言った話か（承諾した約束・依頼、自分から言い出した話、聞いて答えた予定）
-  const stated = (c: InfoCard) => !c.meDoer && c.gate && c.gate !== 'secret' && (c.kind === 'plan' || c.source === c.who || !['waiting', 'proposed', 'declined', 'void'].includes(c.status));
   const groups = new Map<CharId, InfoCard[]>();
   for (const c of cards) if (own(c)) { const g = groups.get(c.who) ?? []; g.push(c); groups.set(c.who, g); }
   const out: InfoCard[] = cards.filter((c) => !own(c));

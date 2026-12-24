@@ -2942,7 +2942,6 @@ body .hall-panel .hall-bar .btn.hall-ready, body .hall-panel .hall-bar .btn.stra
 .ci-tab.on { background: var(--gold2); border-color: var(--gold2); color: #10121e; font-weight: 700; }
 .ci-tab.now::after { content: '●'; font-size: 0.6em; margin-left: 3px; vertical-align: super; }
 .ci-body { overflow-y: auto; min-height: 120px; flex: 1 1 auto; }
-.ci-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
 .ci-empty { padding: 24px; text-align: center; }
 .ci-foot { display: flex; align-items: center; gap: 10px; justify-content: flex-end; }
 .ci-foot .btn { white-space: nowrap; flex: 0 0 auto; }
@@ -3014,7 +3013,6 @@ body .hall-panel .hall-bar .btn.hall-ready, body .hall-panel .hall-bar .btn.stra
 .tc-heads { display: flex; flex-wrap: wrap; gap: 6px; }
 @media (max-height: 500px) {
   .ci-panel { max-height: calc(96vh / var(--ui-scale, 1)); padding: 8px 12px; gap: 5px; }
-  .ci-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
   .ci-card { min-height: 56px; padding: 5px 7px; }
   .ci-tab { min-height: 36px; }
   .req-panel { padding: 8px 12px; } .req-edit { gap: 5px; }
@@ -3297,8 +3295,33 @@ html[lang="en"] .intro-text.react::after { content: '\201D'; }
 .ci-step.old .ci-gate { margin: 0 -4px; padding-right: 6px; }
 .ci-trail .ci-gate { padding-right: 7px; }
 .ci-trail { gap: 2px; }
-/* 門が変わった人のカードは 2 列ぶん使う（英語でも白 → 赤 が切れないように） */
-.ci-grid > .ci-card:has(.ci-step.old) { grid-column: span 2; }
+/* 一覧は 1 人 1 枚（2026-12-24）。9 人が 3 列 × 3 段で、縦に動かさず入る大きさにする（1 枚の中の行が多い時だけ縦に動く） */
+.ci-panel { width: min(calc(94vw / var(--ui-scale, 1)), 1290px); max-width: 100%; }
+.ci-people { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ci-card.ci-person { position: relative; gap: 10px; min-height: 112px; }
+.ci-person .ci-face { width: auto; min-width: 84px; }
+.ci-person .ci-face .face { width: 54px; height: 54px; }
+.ci-person .ci-nm { max-width: none; overflow: visible; font-size: 0.82em; }
+.ci-person .ci-mid { gap: 5px; }
+.ci-person .ci-kind, .ci-person .ci-st, .ci-person .ci-pc { font-size: 0.8em; }
+.ci-from { display: inline-flex; align-items: center; gap: 4px; font-size: 0.88em; color: #d8dcf0; }
+.ci-from .face { width: 26px; height: 26px; flex: 0 0 auto; }
+/* 何人もから聞いた時は顔を少し重ね、名前だけを折り返す（門の札と同じ行に置く） */
+.ci-from .face + .face { margin-left: -12px; }
+.ci-name { display: inline-block; white-space: nowrap; }
+.ci-rumor { flex-wrap: nowrap; }
+.ci-rumor .ci-from { min-width: 0; }
+.ci-rumor .ci-gate { flex: 0 0 auto; }
+.ci-stt { display: inline-flex; align-items: center; gap: 3px; margin-left: 4px; }
+.ci-sub .ci-gate, .ci-old .ci-gate { font-size: 0.92em; padding-top: 0; padding-bottom: 0; }
+.ci-own.unsaid .ci-gate, .ci-old { opacity: 0.6; }
+.ci-old > small { font-size: 0.82em; }
+.ci-old .ci-gate b { text-decoration: line-through; text-decoration-thickness: 2px; }
+.ci-dhead .ci-conf { align-self: center; }
+.ci-noself { font-size: 0.88em; color: #9aa4c4; }
+.ci-conf { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; font-size: 0.8em; font-weight: 700; padding: 1px 9px; border-radius: 7px; color: #ffd9a0; background: rgba(214,72,60,0.42); border: 1px solid #ff9a6a; }
+.ci-card.conf { box-shadow: inset 0 0 0 2px rgba(255,154,106,0.6); }
+.ci-others > .ci-row { flex-wrap: nowrap; align-items: flex-start; }
 /* 救いのメダル：持ち越しと同じ日の複数使用（2026-11-30） */
 .rs-own { font-family: var(--sans, inherit); font-size: 0.62em; color: var(--ivory-dim); padding: 2px 12px; border: 1px solid var(--gold-dim); border-radius: 999px; }
 .rs-uses { display: flex; flex-direction: column; gap: 4px; padding: 8px 20px; border-radius: 12px; border: 1.5px solid var(--gold-dim); background: rgba(10,14,28,0.82); text-align: left; }
