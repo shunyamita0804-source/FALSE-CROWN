@@ -565,8 +565,9 @@ export function hudUpdate(): void {
   const cubicleKnock = tg?.kind === 'inspect' && /^(toilet|shower)_cubicle_/.test(tg.ins.event ?? '') && !!knockWhoAt(s, s.actors.hero.pos.room, tg.ins.event!.slice(tg.ins.event!.indexOf('_') + 1));
   const actLabel = !tg ? '' : tableAct ? tableAct.act : tg.kind === 'npc' ? t('act.talk') : tg.kind === 'door' ? t(knockable(s, tg.door.to) ? 'act.knock' : 'act.enter') : cubicleKnock ? t('act.knock') : tg.kind === 'inspect' ? t('act.inspect') : t(`act.${tg.kind}`);
   setActLabel(e.act.firstElementChild as HTMLElement, actLabel);
-  e.act.classList.toggle('idle', !tg);
-  if (tg) {
+  e.act.classList.toggle('idle', !tg || (!!tableAct && !tableAct.act));
+  // 文の無い時は帯ごと出さない（布団に横になった後、虫眼鏡だけの空の帯が残っていた。2026-12-24 本人）
+  if (tg && !(tableAct && !tableAct.prompt)) {
     const label = tableAct ? tableAct.prompt : tg.kind === 'npc' ? t('prompt.talk', { name: shortName(s, tg.id) }) : tg.kind === 'door' ? t('prompt.door', { name: isPrivateRoom(tg.door.to) ? roomTitle(s, tg.door.to) : tg.door.label }) : cubicleKnock ? t('prompt.knockCubicle') : tg.kind === 'inspect' ? t('prompt.inspect') : t(`prompt.${tg.kind}`);
     if (e.prompt.dataset.label !== label) {
       e.prompt.dataset.label = label;

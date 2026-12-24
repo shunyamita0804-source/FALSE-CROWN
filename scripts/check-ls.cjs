@@ -1,7 +1,7 @@
 // ラスト・サバイバル（docs/ls.md）のブラウザ確認。iPhone 横画面相当（IPHONE=1 で 932×430）。実機ではない。
 // npm run build → IPHONE=1 sh scripts/with-preview.sh node scripts/check-ls.cjs /tmp/ls-check
 const { chromium } = require('playwright'), fs = require('node:fs');
-const { newPhoneContext, offscreen } = require('./iphone.cjs');
+const { newPhoneContext, offscreen, untappable } = require('./iphone.cjs');
 (async () => {
   const out = process.argv[2] || '/tmp/ls-check'; fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch();
@@ -18,7 +18,14 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   // 1 秒ほどで閉じる場面（ステージの始まり）は、重い機械では見に行く前に閉じるので、出た事を画面の側で覚える
   // 途中の再読み込み（セーブの確認）の後も数え続けるよう、読み込みのたびに仕掛ける
   await page.addInitScript((sel) => { window.__scenes = {}; new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.matches) for (const [k, q] of Object.entries(sel)) if (n.matches(q) || n.querySelector(q)) window.__scenes[k] = true; }).observe(document, { childList: true, subtree: true }); }, SCENES);
+  let nightN = 0, nightTaps = 0;
   const scene = async (top) => {
+    // 12-24 本人：寝室の返事・つぶやきは押すまで消えない。1つずつ押して朝へ（寝たふりの話は「目を閉じる」まで閉じない）
+    if (top === 'lsNight') {
+      if (await page.locator('.ls-night-tip.on').count()) { if (nightN++ < 8) await shot(`08-night-line-${nightN}`); nightTaps++; }
+      await page.waitForTimeout(380); await page.locator('.ls-night-veil').click({ timeout: 1500 }).catch(() => {}); await page.waitForTimeout(150); return true;
+    }
+    if (top === 'lsWall') { await page.waitForTimeout(500); if (!shots.has('wall')) { shots.add('wall'); await shot('08-wall'); } await tap(/^目を閉じる$/, false); await page.waitForTimeout(300); return true; }
     const sel = SCENES[top]; if (!sel) return false;
     const n = seen[top] = (seen[top] ?? 0) + 1;
     const el = page.locator(sel).first();
@@ -430,8 +437,10 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     }
     // 申告まで進める（ほかの人は早送り）
     let lastKey = ''; let storyN = 0;
-    for (let k = 0; k < 700; k++) {
+    for (let k = 0; k < 1200; k++) {
       s = await snap(); if (!s.ls || s.ls.phase === 'done' || !s.ls.hero.alive) break;
+      // LAST=1：ステージ5の夜を最後のステージの夜にして、寝室の一言を読み終わってから結果へ進むか確かめる
+      if (process.env.LAST && s.ls.stage === 5 && s.ls.phase === 'next') { await page.evaluate(() => { const st = window.__fc.G.state.match.state; st.stage = 10; for (const id of st.players) if (st.p[id].alive) for (const k of ['w', 'f', 't', 'r']) st.p[id].g[k] = Math.max(st.p[id].g[k], 70); }); continue; }
       const key = `${s.ls.stage}-${s.ls.phase}`;
       if (key !== lastKey) { lastKey = key; console.log('trace', k, key, s.top, s.pos.room); }
       if (s.ls.stage === 1 && !shots.has(key) && s.top) { shots.add(key); await page.waitForTimeout(500); await fits(key); await shot('05-' + key); }
@@ -478,11 +487,25 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
         continue;
       }
       // 12-14 本人：「疑わない」「◯◯を疑う」→ 小さい窓で「リュックの中身を見せてもらう」→ 見せたら今回の収穫を大きい画面で
-      if (s.ls.phase === 'talk' && s.top === 'lsBoard' && !shots.has('doubt') && (await page.getByRole('button', { name: /を疑う$/ }).count())) {
-        shots.add('doubt'); await page.getByRole('button', { name: /を疑う$/ }).first().tap(); await page.waitForTimeout(300); await fits('doubt'); await shot('05-doubt-pop');
-        await tap(/^リュックの中身を見せてもらう/);
+      if (s.ls.phase === 'talk' && s.top === 'lsBoard' && !shots.has('shown') && !shots.has('doubt' + s.ls.stage) && (await page.getByRole('button', { name: /を疑う$/ }).count())) {
+        // 12-24 本人：画面で見えた隠し持ちと、記録が食い違わない。仲間に報告していない食料を2つ持たせてから見せてもらう
+        await page.evaluate(() => { const m = window.__fc.G.state.match.state; for (const id of m.teams[m.p.hero.team].ids) if (id !== 'hero' && m.p[id].alive) { const p = m.p[id]; p.put = { ...(p.put ?? p.decl) }; p.got.bread += 2; p.bag.bread += 2; p.hid = { ...(p.hid ?? {}), thermos: 1 }; p.hidGot = ['thermos']; } });
+        // 相手が断る事もあるので、隠し持ちが見つかった画面の形は、記録をそろえて先に1度開いて見る（ボタン3つに指が届くか）→ 記録は戻す
+        if (!shots.has('shownfit')) {
+          shots.add('shownfit');
+          await page.evaluate(() => { const m = window.__fc.G.state.match.state; const g = m.teams[m.p.hero.team]; const who = g.ids.find((x) => x !== 'hero' && m.p[x].alive); const b = (o) => ({ water: 0, bread: 0, cook: 0, can: 0, kairo: 0, coat1: 0, coat2: 0, blanket: 0, heater: 0, spoiled: 0, ...o }); const ev = m.events[m.p.hero.team]; window.__evN = ev.length; const seq = ev.at(-1)?.seq ?? 0;
+            const shown = { kind: 'shown', who, to: 'hero', bag: b({ water: 3, bread: 2, cook: 2 }), bag2: b({ water: 3, cook: 2 }), hids: ['thermos'] }; ev.push({ stage: m.stage, seq, ...shown }, { stage: m.stage, seq, kind: 'stash', who, bag: b({ bread: 2 }) }); const ph = m.phase; m.phase = 'answer'; window.__lsShown(who, shown.bag, shown.bag2, shown.hids); m.phase = ph; ev.length = window.__evN; delete window.__evN; });
+          await page.locator('.ls-shown').waitFor({ state: 'visible', timeout: 5000 }); await page.waitForTimeout(500); await shot('05-shown-fit');
+          const bad = await untappable(page, '.ls-shown-acts .btn'); if (bad.length || (await page.locator('.ls-shown-acts .btn').count()) !== 3) throw Error('shown buttons ' + bad); console.log('shown fitok');
+          await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+        }
+        shots.add('doubt' + s.ls.stage); await page.getByRole('button', { name: /を疑う$/ }).first().tap(); await page.waitForTimeout(300); await fits('doubt'); await shot('05-doubt-pop');
+        await tap(/^(リュックの中身|今回の収穫)を見せてもらう/);
         for (let k = 0; k < 80 && !(await page.locator('.ls-shown').count()); k++) { await tick(5); if (!['talk', 'answer'].includes((await snap()).ls.phase)) { await page.waitForTimeout(1500); if (!(await page.locator('.ls-shown').count())) break; } }
-        if (await page.locator('.ls-shown').count()) { shots.add('shown'); await page.waitForTimeout(600); await shot('05-shown'); await tap(/^閉じる$/); }
+        if (await page.locator('.ls-shown').count()) { shots.add('shown'); await page.waitForTimeout(600); await shot('05-shown');
+          const agree = await page.evaluate(() => { const m = window.__fc.G.state.match.state; const ev = m.events[m.p.hero.team].filter((e) => e.stage === m.stage); const who = ev.filter((e) => e.kind === 'shown' && e.to === 'hero').at(-1)?.who; return { red: !!document.querySelector('.ls-shown-verdict.bad'), items: document.querySelectorAll('.ls-bagv-slot.over').length, stash: ev.some((e) => e.kind === 'stash' && e.who === who), clean: ev.some((e) => e.kind === 'clean' && e.who === who) }; });
+          console.log('shown', JSON.stringify(agree)); await fits('shown');
+          if (!agree.stash || !agree.red || agree.items < 2 || agree.clean) throw Error('backpack picture and log disagree ' + JSON.stringify(agree)); if (!(await tap(/^閉じる$/, false))) await page.locator('.ls-shown-acts .btn').last().tap(); }
         continue;
       }
       if (s.top === 'lsBoard' && !shots.has('chatfull') && (await page.locator('.ls-chatv .ls-c-log').count())) {
@@ -640,13 +663,20 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     }
     s = await snap();
     if (s.ls && s.ls.phase !== 'done') {
-      for (let k = 0; k < 400 && (await snap()).ls?.phase !== 'done'; k++) {
+      for (let k = 0; k < 900 && (await snap()).ls?.phase !== 'done'; k++) {
         const top = (await snap()).top;
         if (await scene(top)) continue;
         if (top === 'lsBoard') await page.keyboard.press('Escape');
         await page.evaluate(() => window.__lsSkip?.());
         if (!(await auto())) await tick(30);
       }
+    }
+    if (process.env.LAST) {
+      s = await snap(); if (s.ls.phase !== 'done' || !s.ls.hero.alive) throw Error('LAST: hero should reach the end alive ' + JSON.stringify(s.ls));
+      if (s.top !== 'lsNight' || s.pos.room !== 'ls_bed') throw Error('LAST: the last night was cut ' + JSON.stringify(s));
+      const n0 = nightTaps; for (let k = 0; k < 30 && (await snap()).top === 'lsNight'; k++) await scene('lsNight');
+      console.log('last night lines read', nightTaps - n0); if (nightTaps === n0) throw Error('LAST: no line was read on the last night');
+      await page.waitForFunction(() => window.__scenes.lsGain || window.__scenes.lsFinale, null, { timeout: 15000 });
     }
     for (let k = 0; k < 40; k++) { const top = (await snap()).top; if (!(await scene(top))) { if (k > 2) break; await page.waitForTimeout(400); } }
     const shown = await page.evaluate(() => window.__scenes); for (const need of ['lsGain', 'lsStage', 'lsFinale']) if (!seen[need] && !shown[need]) throw Error('scene never shown: ' + need);
@@ -656,7 +686,8 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     if (s.ls && s.ls.phase !== 'done') throw Error('match did not finish ' + JSON.stringify(s.ls));
     if (errors.length) throw Error(errors.join('\n'));
     for (const need of ['wc1', 'bedroom1', 'bedroom2']) if (!shots.has(need)) throw Error('stage-2 check skipped: ' + need);
-    console.log(JSON.stringify({ viewport: page.viewportSize(), stage: s.ls?.stage, heroAlive: s.ls?.hero?.alive, shots: [...shots], errors: errors.length }));
+    if (!nightTaps) throw Error('no bedroom line waited for a tap');
+    console.log(JSON.stringify({ nightTaps, viewport: page.viewportSize(), stage: s.ls?.stage, heroAlive: s.ls?.hero?.alive, shots: [...shots], errors: errors.length }));
   } catch (e) {
     await shot('ERROR'); console.error(JSON.stringify(await snap().catch(() => null))); throw e;
   } finally { await browser.close(); }
