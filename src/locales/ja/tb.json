@@ -158,6 +158,8 @@
   "tb.react.prompt": "{name}が{role}だと名乗った。",
   "tb.react.too": "私も妨害者だと名乗る",
   "tb.react.explorer": "私は探索者だと言う",
+  "tb.react.saboteur": "私は妨害者だと名乗る",
+  "tb.react.explorerToo": "私も探索者だと言う",
   "tb.react.pass": "黙っている",
   "tb.call.pick": "自分の箱を勧める（番号）",
   "tb.mark.saboteur": "妨",

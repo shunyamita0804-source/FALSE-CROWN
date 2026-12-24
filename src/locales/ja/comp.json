@@ -875,7 +875,7 @@
   "comp.month.124": "{name}は怒る",
   "comp.month.126": "押し通す",
   "comp.month.127": "不満は残る",
-  "comp.month.128": "来月の成果しだいで、必ず A を付けます。",
+  "comp.month.128": "来月は、必ず A を付けます。",
   "comp.month.129": "{name}に、来月は A と約束した",
   "comp.month.130": "約束",
   "comp.month.131": "成果の順に付けました、数字を見てください。",
@@ -1306,5 +1306,10 @@
   "comp.stage.snitch": "名指しされたのは",
   "comp.stage.exposed": "あなたの密告で、会社に広まった",
   "comp.stage.no9": "はずれ",
-  "comp.stage.cvme": "あなたを、社長から下ろすか"
+  "comp.stage.cvme": "あなたを、社長から下ろすか",
+  "comp.court.plot.s": "密談の事を問いただす",
+  "comp.court.plot.t": "{name}に、専務との密談の事を突きつけた",
+  "comp.court.plot.r": "何も言い返せなかった",
+  "comp.court.stale": "。前にも使った話で、飽きられている",
+  "comp.court.called": "{name}が、社長室に呼ばれた。"
 }

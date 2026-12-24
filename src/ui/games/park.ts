@@ -48,7 +48,7 @@ export function hintText(x: ParkHint): string {
 export function sayText(a: ParkSay): string {
   if (a.kind === 'combo') return t(a.pair![2] > 0 ? 'park.s.up' : 'park.s.down', { a: itemShort(a.pair![0]), b: itemShort(a.pair![1]) });
   const i = a.g ? groupName(a.g) : itemShort(a.it!);
-  if (a.kind === 'num') return t(a.gain !== undefined ? 'park.s.gain' : a.src === 'hear' ? 'park.s.second' : 'park.s.num', { i, c: a.c!, n: a.gain ?? 0 });
+  if (a.kind === 'num') return t(a.gain !== undefined ? (a.wet ? 'park.s.gainWet' : 'park.s.gain') : a.src === 'hear' ? 'park.s.second' : 'park.s.num', { i, c: a.c!, n: a.gain ?? 0 });
   return t(a.src === 'own' && a.good === false ? 'park.s.zoneBad' : 'park.s.zone', { i, z: zoneText(a.z!, true) });
 }
 /** 種類の印と名前。置く画面の列の見出し・ヒント・聞いた話で同じ形にする */

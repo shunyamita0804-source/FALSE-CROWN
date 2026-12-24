@@ -8,6 +8,7 @@ import { tn, YOU } from '../../npc/speech';
 import { button, closeX, h, talkCmdRow, type Child } from '../dom';
 import { face } from '../art';
 import type { MatchUi } from '../matchui';
+import { tbReactLine } from '../../matches/tb_key';
 import { tbLayout } from './tb_layout';
 import { tbHoldClock, tbPassBeat, tbRevealBeats, tbSceneOn, tbSceneText, tbSceneView, tbStartScene } from './tb_pass';
 import './tb.css';
@@ -26,6 +27,8 @@ export function tbCard(kind:TbKind|null,selected=false):HTMLElement {
 }
 const lineCache=new WeakMap<object,Map<number,string>>();
 export function tbLineText(ui:MatchUi,l:TbLine):string {
+  // 「私も妨害者」は、妨害者だと名乗った人への返事の時だけ（「探索者だ」への返事で「も」と言わない）
+  l=tbReactLine(l,(ui.slot.state as TbState).lines);
   let cache=lineCache.get(ui.slot);if(!cache)lineCache.set(ui.slot,cache=new Map());
   const old=cache.get(l.id);if(old)return old;
   const vars={name:l.to?(l.to==='hero'?t('cin.me'):ui.name(l.to)):t('cin.me'),n:l.claim?.gems??0,bomb:t(l.claim?.bomb?'tb.have':'tb.none'),card:(l.index??0)+1,kind:kindName(l.kind??'unknown'),_seed:l.id,_st:l.game*4+l.round};
@@ -97,8 +100,8 @@ function canOpen(v:TbView,L:Local):boolean {return v.phase==='cut'&&v.holder===v
 function reactControls(v:TbView,ui:MatchUi):HTMLElement {
   const r=v.react!;const say=(m:TbMove)=>ui.submit(m);
   return h('div',{class:'tb-replies tb-react'},h('p',null,t('tb.react.prompt',{name:ui.name(r.by),role:roleName(r.side)})),
-    command(t('tb.react.too'),()=>say({t:'declare',side:'saboteur'}),!TB.validate(ui.slot.state as TbState,'hero',{t:'declare',side:'saboteur'})),
-    command(t('tb.react.explorer'),()=>say({t:'declare',side:'explorer'}),!TB.validate(ui.slot.state as TbState,'hero',{t:'declare',side:'explorer'})),
+    command(t(r.side==='saboteur'?'tb.react.too':'tb.react.saboteur'),()=>say({t:'declare',side:'saboteur'}),!TB.validate(ui.slot.state as TbState,'hero',{t:'declare',side:'saboteur'})),
+    command(t(r.side==='saboteur'?'tb.react.explorer':'tb.react.explorerToo'),()=>say({t:'declare',side:'explorer'}),!TB.validate(ui.slot.state as TbState,'hero',{t:'declare',side:'explorer'})),
     command(t('tb.react.pass'),()=>say({t:'pass'})));
 }
 /** 名乗る・呼びかけ（番号つき）の小さな一覧。卓の帯いっぱいに出す */

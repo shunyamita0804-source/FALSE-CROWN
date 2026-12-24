@@ -116,7 +116,7 @@ describe('口約束', () => {
     const s = begin();
     PK.submit(s, x, { t: 'offer', to: me, give: 'fold', want: null });
     deal(s, 'fold', 'bluff');
-    expect(s.offers[0].reply).toBe('no');
+    expect(s.offers[0].reply).toBe('gone');
     expect(partnerOf(s, me)).toBe(q);
     expect(PK.validate(s, me, { t: 'offer', to: y, give: 'fold', want: null })).toBe(false);
     expect(PK.view(s, me).promises.length).toBe(2);

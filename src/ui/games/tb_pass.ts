@@ -14,6 +14,7 @@ import { tbAfterNote, tbHeldNote, tbKeyExpr, tbKeyFace, tbKeyLong, tbKeyNote, tb
 import { face, portraitUrl } from '../art';
 import { h, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
+import { tbNoteTo } from '../../matches/tb_key';
 
 type SeName = Parameters<typeof Sound.se>[0];
 /** 幕の1区切り。mark は「ここまで早送り」の位置（溜めの間に押した時は、顔が出る所へ飛ぶ） */
@@ -77,7 +78,7 @@ export function tbPassBeat(v: TbView, before: TbView, o: TbOpening, ui: MatchUi,
   let said: TbLine | null = null;
   if (note) {
     lastNoteBy.set(ui.slot, note.who);
-    said = { id: s.lines.length, game: o.game, round: o.round, who: note.who, type: 'key', to, note: note.note };
+    said = { id: s.lines.length, game: o.game, round: o.round, who: note.who, type: 'key', to: tbNoteTo(note.note, o.opener, to), note: note.note };
     s.lines.push(said);
     v.lines.push({ ...said });
   }
@@ -143,13 +144,15 @@ let revealText: (ui: MatchUi, l: TbLine) => string = () => '';
 /** 発言の文の作り方（画面の側の tbLineText）を渡す。互いに読み込み合わないため */
 export function tbSceneText(fn: typeof revealText): void { revealText = fn; }
 
+const HOLD = new Set(['tb-rv-sab', 'tb-rv-after']);
 let tokens = 0;
 function runBeat(ui: MatchUi, sc: Scene, from: number): void {
   const token = (sc.token = ++tokens), beat = sc.beats[sc.at];
   const alive = () => scenes.get(ui.slot) === sc && sc.token === token;
   const wait = Math.max(0, sc.start - performance.now());
   for (const [at, name] of beat.se) if (at >= from) setTimeout(() => { if (alive()) Sound.se(name); }, wait + at - from);
-  setTimeout(() => { if (alive()) next(ui, sc); }, wait + beat.ms - from);
+  // 妨害者の種明かしと周りの一言は、読み終えて押すまで残す（時間で次へ進めない。2026-12-25）
+  if (!HOLD.has(beat.cls)) setTimeout(() => { if (alive()) next(ui, sc); }, wait + beat.ms - from);
   if (wait) setTimeout(() => { if (alive()) ui.rerender(); }, wait + 10);
 }
 function next(ui: MatchUi, sc: Scene): void {

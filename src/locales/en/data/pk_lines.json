@@ -43,6 +43,10 @@
    "You looked away just now.",
    "I don't buy it."
   ],
+  "doubtAgain": [
+   "You bet like that before, too.",
+   "Betting again?"
+  ],
   "ask": [
    "Is that a bluff?",
    "Tell me honestly. Is it strong?"
@@ -90,6 +94,10 @@
   "betray": [
    "Sorry. I couldn't fold.",
    "I'm breaking our promise."
+  ],
+  "betrayBluff": [
+   "Sorry. I couldn't bring myself to bet.",
+   "I know I promised to bet. I changed my mind."
   ],
   "betrayed": [
    "...We had a promise.",

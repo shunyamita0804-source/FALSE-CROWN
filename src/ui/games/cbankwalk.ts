@@ -111,8 +111,8 @@ export async function heroWalk(env: WalkEnv): Promise<HeroVisit> {
   };
 
   async function terminal(): Promise<void> {
-    const v = env.view(), cost = CBANK_CONF.approved.deskCost;
-    const a = await env.panel(t('cbank.walk.terminal'), [h('p', null, v.bcount === null ? t('cbank.walk.termNote', { c: cost, n: v.bank }) : t('cbank.walk.termSaid', { n: v.bcount }))], v.bcount === null ? [{ v: 'ask', label: t('cbank.walk.termAsk', { c: cost }), main: true, off: v.bank < cost }, { v: 'no', label: t('cbank.walk.stop') }] : [{ v: 'no', label: t('cbank.walk.close'), main: true }]);
+    const v = env.view(), cost = CBANK_CONF.approved.deskCost, heard = v.notes.filter((n) => n.k === 'desk').at(-1);
+    const a = await env.panel(t('cbank.walk.terminal'), [h('p', null, v.bcount === null ? t('cbank.walk.termNote', { c: cost, n: v.bank }) : t('cbank.walk.termWas', { r: heard?.round ?? v.round, m: heard?.lap ?? v.lap, n: v.bcount }))], v.bcount === null ? [{ v: 'ask', label: t('cbank.walk.termAsk', { c: cost }), main: true, off: v.bank < cost }, { v: 'no', label: t('cbank.walk.stop') }] : [{ v: 'no', label: t('cbank.walk.close'), main: true }]);
     if (a !== 'ask' || over) return;
     const n = env.desk();
     if (n !== null) { se('deskBell'); await env.panel(t('cbank.walk.terminal'), [h('p', { class: 'l' }, t('cbank.walk.termSaid', { n }))], [{ v: 'no', label: t('cbank.walk.close'), main: true }]); }

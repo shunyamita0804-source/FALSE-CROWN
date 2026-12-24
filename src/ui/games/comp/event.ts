@@ -1,5 +1,7 @@
 import { t as tt } from '../../../i18n/i18n';
 import * as RL from '../../../matches/comp_rule';
+import { COMP_CONF } from '../../../matches/comp';
+import { sinking } from './facts';
 import { $, AU, E8, FR, FX, LINES, art, M8, U, WD, later, line, listen, unlisten } from './ctx';
 
 /** 会社の出来事：四半期の会議が無い月に1つずつ起きる、短い遊び。社長で始まった時は、笑顔の中から裏切り者を見つける遊びになる */
@@ -355,7 +357,8 @@ export function initEvent(): void {
       await shot(sn, 'smirk', tt('comp.event.66'), tt('comp.event.67'));
       U.log(tt('comp.event.68'), tt('comp.event.69'));
     } else {
-      const got = RL.addEv(g, pr.i, 'steal');
+      // 社長がまだ金庫に手を付けていなければ、渡せる紙も無い
+      const got = !!pr.got && RL.addEv(g, pr.i, 'steal');
       await shot(C[0], 'smirk', g.W > 50 ? tt('comp.event.71') : tt('comp.event.72'), got ? tt('comp.event.73') : tt('comp.event.74'));
       C.forEach((x: any) => {
         x.rel[0] = Math.min(1, x.rel[0] + 0.08);
@@ -448,13 +451,12 @@ export function initEvent(): void {
   };
   // 打ち明け話：手持ちが少なく、仲のいい人が「社長の犬になろうと思う」と言う
   E8.pleaWho = (g: any) => {
-    const me = g.people[0],
-      rk = g.people.slice().sort((a: any, b: any) => a.gold - b.gold);
+    const me = g.people[0];
     return (
       me.role &&
       me.role !== 'pres' &&
       RL.on(g)
-        .filter((x: any) => x.i && x.role !== 'pres' && x.i !== g.dogI && !x.told && rk.indexOf(x) < 4 && x.rel[0] > 0.44)
+        .filter((x: any) => x.i && x.role !== 'pres' && x.i !== g.dogI && !x.told && sinking(g, x, COMP_CONF.fall) && x.rel[0] > 0.44)
         .sort((a: any, b: any) => b.rel[0] - a.rel[0])[0]
     );
   };
@@ -572,7 +574,7 @@ export function initEvent(): void {
       g.W -= 12;
       se('win');
       await U.say(me, tt('comp.event.235', { name: x.name }), 'smirk');
-      await U.say(x, L8(x, 'gu'), 'pale');
+      await U.say(x, LINES[x.id]['9gd'], 'pale');
       await U.say(null, tt('comp.event.236', { name: x.name }));
       U.log(tt('comp.event.237', { name: x.name }), tt('comp.event.238'));
     } else if (x === who) {

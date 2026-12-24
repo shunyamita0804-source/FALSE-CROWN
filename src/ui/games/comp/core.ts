@@ -2,7 +2,8 @@ import { t as tt } from '../../../i18n/i18n';
 import { assetUrl } from '../../../assets/registry';
 import { splitSentences } from '../../../core/sentences';
 import * as RL from '../../../matches/comp_rule';
-import { $, LIVE, alive, AU, FX, TB, U, WD, art, face, later, line, portrait, raf, rate, short } from './ctx';
+import { readMs } from './facts';
+import { $, LIVE, alive, AU, FX, TB, U, WD, art, face, hold, later, line, portrait, raf, rate, short } from './ctx';
 
 /** 共通の部品：画面の合わせ方・時計・台詞・選択 */
 export function initCore(): void {
@@ -121,7 +122,7 @@ export function initCore(): void {
     e.textContent = t;
     e.classList.add('on');
     const k = (U.tk = {});
-    await U.sleep(ms);
+    await U.sleep(readMs(String(t), ms));
     if (U.tk === k) e.classList.remove('on');
   };
   /** 選ぶ札や知らせの帯に付ける絵。名前は ui/icons の sl_…、crown は社長の冠 */
@@ -135,7 +136,7 @@ export function initCore(): void {
     e.innerHTML = plain ? `<div class="bn9 ${o.bad ? 'bad9' : ''}" ${o.ic ? `style="--ic:url('${U.icon(o.ic)}')"` : ''}><u></u>${html}</div>` : `<div>${html}</div>`;
     e.hidden = false;
     await new Promise((r: any) => {
-      const t = later(end, ms);
+      const t = later(end, readMs(String(html), ms));
       function end() {
         t();
         e.removeEventListener('click', end);
@@ -201,7 +202,7 @@ export function initCore(): void {
           t();
           r();
         },
-        t = later(end, 10000);
+        t = hold(end);
       nextFn = () => {
         U.se('tick', 0.3);
         end();

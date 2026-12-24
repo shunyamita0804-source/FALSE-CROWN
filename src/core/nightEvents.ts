@@ -9,7 +9,7 @@
  */
 import { noteOutcome } from './afterEvents';
 import data from '../data/night_events.json';
-import { HIDDEN, NPC_IDS, type CharId, type NpcId } from '../data/characters';
+import { HIDDEN, NPC_IDS, twinOf, type CharId, type NpcId } from '../data/characters';
 import { SPEECH_STYLE, YOU } from '../npc/speech';
 import { addFriend, addRespect } from './friendship';
 import { addInfo, adjustRel, learn, rel, shortName } from './state';
@@ -95,7 +95,9 @@ export function nightPlan(s: GameState, kind: NightKind, opts: { ignoreDone?: bo
     x = leftToday(s)[0];
     if (!x) return null;
   }
-  const host = hostFor(kind, here);
+  // 双子の片方がいなくなった夜は、もう片方に「今日の一言を」と言わせない
+  const grieving = x ? twinOf(x) : null;
+  const host = hostFor(kind, grieving && here.length > 1 ? here.filter((n) => n !== grieving) : here);
   if (!host) return null;
   const rng = Rng.derive(s.seed, `night:${kind}:${s.day}`);
   const others = rng.shuffle(here.filter((n) => n !== host));
@@ -221,7 +223,10 @@ export function radioSpeakers(_s: GameState, p: NightPlan): NpcId[] {
 }
 export function radioWord(s: GameState, p: NightPlan, n: NpcId, i: number): string {
   const list = NIGHT_DATA.radio.word[n] ?? NIGHT_DATA.radio.word[styleOf(n)] ?? NIGHT_DATA.radio.word.casual;
-  return fillNight(s, list[i % list.length], p);
+  // 姉妹を見送った夜に、よその人の話し方をしない（名前の出ない方の一言にする）
+  const own = p.x && twinOf(n) === p.x ? list.filter((x) => !x.includes('{x}')) : list;
+  const use = own.length ? own : list;
+  return fillNight(s, use[i % use.length], p);
 }
 export function resolveRadio(s: GameState, p: NightPlan, word: RadioWord): void {
   const x = p.x!;

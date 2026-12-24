@@ -104,6 +104,17 @@ export function fortWinner(rule: FortRule, n: Record<string, number>, players: C
   return { winner: w && n[w] > 0 ? w : null, cancel };
 }
 
+/** 砦を取れなかった人の一言：多すぎた・0人だった・最後の砦だった時は、「足りなかった」「次は」と言わせない */
+export function fortLoseKey(r: Pick<FortResult, 'fort' | 'n' | 'winner'>, p: CharId): 'lose' | 'over' | 'none' | 'last' {
+  if (r.n[p] === 0) return 'none';
+  if (r.fort === FORT_N - 1) return 'last';
+  return r.winner && r.n[p] > r.n[r.winner] ? 'over' : 'lose';
+}
+/** 自分の言った数が嘘だったと、いま分かった相手（言い直した時は、最後に言った数で決める） */
+export function fortCaught(claims: Pick<FortClaim, 'by' | 'to' | 'fort' | 'verdict'>[], me: CharId, fort: number, players: CharId[]): CharId[] {
+  return players.filter((p) => claims.filter((c) => c.by === me && c.to === p && c.fort === fort).at(-1)?.verdict === 'lie');
+}
+
 const movable = (s: FortState, p: CharId) => s.results.length >= 1 && s.results.length <= DATA.provisional.moveAfter && !s.moves.some((m) => m.by === p);
 const isInt = (n: unknown, a: number, b: number): n is number => typeof n === 'number' && Number.isInteger(n) && n >= a && n <= b;
 

@@ -25,6 +25,11 @@ export function pkLine(who: CharId, key: string, seed: string): string {
   const list = tr?.[who]?.[key] ?? tr?.generic?.[key] ?? TABLE[who]?.[key] ?? TABLE.generic[key] ?? [''];
   return heroAlt(list[pkHash(`${who}|${key}|${seed}`) % list.length] ?? '');
 }
+/** 賭けた人への疑いの一言。「前の回も…」の台詞（doubtAgain）は、その人が前の回にも賭けていた時だけ */
+export function pkDoubt(who: CharId, l: PkLog, log: PkLog[]): string {
+  const again = log.some((x) => x.hand < l.hand && x.who === l.who && x.act === 'raise'), seed = `${l.hand}|${l.street}`;
+  return pkLine(who, again && pkHash(`${seed}|${who}|again`) % 2 ? 'doubtAgain' : 'doubt', seed);
+}
 /** 賭けた・そろえた・降りた時に言う台詞。言わない時は null。弱い札の癖（habit）と強気（boast）は必ず口に出す */
 export function pkSaid(l: PkLog): { key: string; text: string } | null {
   if (l.who === 'hero' || l.act === 'small' || l.act === 'big') return null;
