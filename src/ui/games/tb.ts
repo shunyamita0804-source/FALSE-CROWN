@@ -131,16 +131,21 @@ function finalBoard(v:TbView,ui:MatchUi):HTMLElement {
 function modal(title:string,body:Child,close:()=>void,cls=''):HTMLElement {
   return h('div',{class:`tb-overlay ${cls}`},h('section',{class:'tb-modal'},h('h2',null,title),closeX(t('common.close'),close,'tb-modal-x'),body));
 }
+/** 自分の箱の並び。初めから配られた順に置いてあり、変えたい時だけ2つ押して入れ替える */
 function layout(v:TbView,ui:MatchUi,L:Local):Child {
   const hand=v.hand;
-  if(!L.order)L.order=Array(hand.length).fill('');
+  if(!L.order)L.order=hand.map(c=>c.id);
   const order=L.order;
-  const place=(i:number)=>{const old=order[i];if(L.pick){order[i]=L.pick;L.pick=old||undefined;Sound.se('card');}else if(old){order[i]='';L.pick=old;Sound.se('cardSlide');}ui.rerender();};
-  const usable=order.filter(Boolean);
-  return h('div',{class:'tb-layout'},h('p',null,t('tb.layout.how')),
-    h('div',{class:'tb-dealt'},hand.map(c=>h('button',{class:`tb-dealt-card ${L.pick===c.id?'on':''}`,disabled:usable.includes(c.id),onclick:()=>{L.pick=c.id;Sound.se('cardSlide');ui.rerender();},'aria-label':t('tb.layout.pick',{kind:kindName(c.kind)})},tbCard(c.kind)))),
-    h('div',{class:'tb-places'},order.map((id,i)=>h('button',{class:`tb-place ${id?'placed':''}`,onclick:()=>place(i),'aria-label':t('tb.layout.slot',{n:i+1})},h('span',null,t('tb.number',{n:i+1})),id?tbCard(hand.find(c=>c.id===id)!.kind):h('b',null,t('tb.layout.here'))))),
-    h('div',{class:'tb-footer'},command(t('tb.layout.clear'),()=>{L.order=Array(hand.length).fill('');L.pick=undefined;ui.rerender();}),h('span',null,t('tb.layout.count',{n:usable.length,max:hand.length})),command(t('tb.layout.finish'),()=>ui.submit({t:'arrange',ids:[...order]} satisfies TbMove),usable.length!==hand.length)));
+  const tap=(i:number)=>{
+    const j=L.pick?order.indexOf(L.pick):-1;
+    if(j<0){L.pick=order[i];Sound.se('cardSlide');}
+    else{if(i!==j){[order[i],order[j]]=[order[j],order[i]];Sound.se('card');}else Sound.se('cardSlide');L.pick=undefined;}
+    ui.rerender();
+  };
+  const shuffle=()=>{for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}L.pick=undefined;Sound.se('card');ui.rerender();};
+  return h('div',{class:'tb-layout'},h('p',null,t(L.pick?'tb.layout.swap':'tb.layout.how')),
+    h('div',{class:'tb-places'},order.map((id,i)=>{const c=hand.find(c=>c.id===id)!;return h('button',{class:`tb-place placed ${L.pick===id?'on':''}`,onclick:()=>tap(i),'aria-label':t('tb.layout.slot',{n:i+1,kind:kindName(c.kind)})},h('span',null,t('tb.number',{n:i+1})),tbCard(c.kind));})),
+    h('div',{class:'tb-footer'},command(t('tb.layout.shuffle'),shuffle,hand.length<2),h('span',null,t('tb.layout.secret')),command(t('tb.layout.finish'),()=>ui.submit({t:'arrange',ids:[...order]} satisfies TbMove))));
 }
 function phaseBody(v:TbView,ui:MatchUi,L:Local):Child {
   const send=(m:TbMove)=>ui.submit(m);
@@ -246,10 +251,18 @@ function claimBadge(claim:TbView['claims'][CharId]):HTMLElement {
   // 爆弾は印だけ（あり＝赤い輪、なし＝斜線）。名前を削らないように短くする
   return h('span',{class:'tb-claim-badge'},tbImage('tb_ic_gem','tb-claim-ic'),h('b',null,claim.gems),h('span',{class:`tb-bomb-mark ${claim.bomb?'yes':'no'}`},tbImage('tb_ic_bomb','tb-claim-ic')));
 }
+/** 持ち主がその箱について最後に何と答えたか（嘘かもしれない、本人の言葉のまま） */
+function saidMark(v:TbView,p:CharId,index:number):HTMLElement|null {
+  const l=[...v.lines].reverse().find(l=>l.game===v.game&&l.round===v.round&&l.type==='answer'&&l.who===p&&l.index===index);
+  if(!l?.kind||l.kind==='unknown')return null;
+  return h('span',{class:`tb-said ${l.kind}`,'aria-label':t('tb.said',{kind:kindName(l.kind)})},l.kind==='empty'?t('tb.said.empty'):tbImage(l.kind==='gem'?'tb_ic_gem':'tb_ic_bomb'));
+}
 /** 全員の申告の大画面。席と同じ並び（奥3人・手前3人） */
 function claimsPop(v:TbView,ui:MatchUi,seating:CharId[],close:()=>void):HTMLElement {
+  // 合計が残りの数と合わなければ、だれかの申告が違う
+  const told=v.players.reduce((n,p)=>n+(v.claims[p]?.gems??0),0),left=v.players.length-v.gems;
   const pop=h('div',{class:'tb-claims-pop',role:'dialog','aria-label':t('tb.claims.title')},h('section',null,
-    h('h2',null,t('tb.claims.title')),h('p',{class:'tb-claims-sub'},t('tb.claims.sub',{r:v.round+1})),
+    h('h2',null,t('tb.claims.title')),h('p',{class:`tb-claims-sub${told>left?' over':''}`},t('tb.claims.sum',{r:v.round+1,n:told,m:left})),
     h('div',{class:'tb-claims-grid'},seating.map(p=>{const c=v.claims[p];return h('div',{class:`tb-claims-cell${p===v.me?' me':''}`},face(p),h('b',null,ui.name(p)),
       c?h('div',{class:'tb-claims-val'},h('span',null,tbImage('tb_ic_gem'),h('b',null,`×${c.gems}`)),h('span',{class:c.bomb?'bomb':'nobomb'},tbImage('tb_ic_bomb'),h('b',null,t(c.bomb?'tb.have':'tb.none')))):null);})),
     h('p',{class:'tb-claims-note'},t('tb.claims.note')),
@@ -298,7 +311,7 @@ export function renderTb(v:TbView,ui:MatchUi):{main:Child;side?:Child} {
     if(p===me){person.setAttribute('aria-label',t('tb.private.see'));person.classList.add('tb-me-person');const note=person.querySelector('small');if(note)note.textContent=v.role?roleName(v.role):t('tb.see.short');}
     const cards=h('div',{class:'tb-hand'},Array.from({length:v.hand.length||TB_CONF.approved.cards},(_,j)=>{
       const o=v.openings.find(o=>o.game===v.game&&o.round===v.round&&o.owner===p&&o.index===j);
-      return button([h('div',{class:'tb-card-stack'},tbCard(o?.kind??null,focus?.to===p&&focus.index===j),frame.active&&frame.owner===p&&frame.index===j?tbImage('tb_card_back','tb-flip-back'):null),h('span',{class:'tb-box-number'},j+1)],()=>select(p,j),{disabled:frame.busy||!!o||!['consult','cut'].includes(v.phase)||v.phase==='cut'&&v.holder!==me||p===me,cls:`tb-box${o?' open':''}${focus?.to===p&&focus.index===j?' targeted':''}${frame.active&&frame.owner===p&&frame.index===j?' tb-flip':''}`,title:t('tb.box.label',{name:ui.name(p),n:j+1})});
+      return button([h('div',{class:'tb-card-stack'},tbCard(o?.kind??null,focus?.to===p&&focus.index===j),frame.active&&frame.owner===p&&frame.index===j?tbImage('tb_card_back','tb-flip-back'):null),h('span',{class:'tb-box-number'},j+1),o?null:saidMark(v,p,j)],()=>select(p,j),{disabled:frame.busy||!!o||!['consult','cut'].includes(v.phase)||v.phase==='cut'&&v.holder!==me||p===me,cls:`tb-box${o?' open':''}${focus?.to===p&&focus.index===j?' targeted':''}${frame.active&&frame.owner===p&&frame.index===j?' tb-flip':''}`,title:t('tb.box.label',{name:ui.name(p),n:j+1})});
     }));
     // トレイ＝名札と札をひとまとめにする台（誰の札か分かるように）。鍵の持ち主は名札と顔を黄色で光らせ、選んだ札の赤とは分ける
     const holder=v.holder===p;

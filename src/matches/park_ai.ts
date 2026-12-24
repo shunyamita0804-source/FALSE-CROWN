@@ -311,12 +311,13 @@ function lieRate(m: ParkMind, to: CharId): number {
   return Math.min(0.9, v);
 }
 type Know = { t: 'own'; r: ParkResult } | { t: 'hint'; h: ParkHint } | { t: 'hear'; a: ParkSay } | { t: 'grp'; h: ParkHint } | null;
-export function parkKnow(s: ParkSeat, it: ParkItemId): Know {
+/** その物について知っている事。to がいる時は、その人から聞いた話を本人へ返さない */
+export function parkKnow(s: ParkSeat, it: ParkItemId, to?: CharId): Know {
   const r = s.results[it];
   if (r) return { t: 'own', r };
   const h = s.hints.filter((x) => x.k === 'item' && x.it === it).sort((a, b) => (b.fine ?? 0) - (a.fine ?? 0))[0];
   if (h) return { t: 'hint', h };
-  const a = [...s.heard].reverse().find((x) => x.it === it && x.kind === 'num' && (s.trust[x.by] ?? 0) > 0.45);
+  const a = [...s.heard].reverse().find((x) => x.it === it && x.kind === 'num' && x.by !== to && (s.trust[x.by] ?? 0) > 0.45);
   if (a) return { t: 'hear', a };
   const g = s.hints.find((x) => x.k === 'group' && x.g === PARK_ITEM[it].g);
   return g ? { t: 'grp', h: g } : null;
@@ -344,7 +345,7 @@ const untold = (s: ParkSeat, to: CharId) => [...s.hints].reverse().find((h) => !
 export const parkUntold = untold;
 /** 「○○はどこがいい？」 */
 export function parkAnswer(m: ParkMind, to: CharId, it: ParkItemId, rng: Rng): ParkAnswer {
-  const s = m.me, base: Base = { r: m.pub.r, by: s.id, to }, k = parkKnow(s, it), lie = lieRate(m, to), c = parkClose(m, to) + parkTraits(s.id).open;
+  const s = m.me, base: Base = { r: m.pub.r, by: s.id, to }, k = parkKnow(s, it, to), lie = lieRate(m, to), c = parkClose(m, to) + parkTraits(s.id).open;
   const no: ParkAnswer = { say: { ...base, kind: 'no', it } };
   if (!k || (k.t === 'grp' && s.hints.length > 2)) {
     if (rng.next() < lie * 0.35) return fake(m, it, base, null, rng);

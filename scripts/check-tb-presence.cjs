@@ -80,7 +80,7 @@ async function main(){
  // 各準備パネルは5→2枚すべて、両画面幅でスクロールなし。
  async function panelFits(label){
   await p.waitForFunction(()=>!!document.querySelector('.tb-hand')?.style.transform);
-  const bad=await p.evaluate(()=>{const modal=document.querySelector('.tb-modal'),r=modal.getBoundingClientRect(),bad=[];for(const e of [modal,...modal.querySelectorAll('.tb-layout,.tb-phase,.tb-places,.tb-dealt')])if(e.scrollHeight>e.clientHeight+2||e.scrollWidth>e.clientWidth+2)bad.push(e.className+' scroll '+e.scrollHeight+'/'+e.clientHeight+' '+e.scrollWidth+'/'+e.clientWidth);for(const e of modal.querySelectorAll('.tb-card,.tb-command,.tb-place')){const b=e.getBoundingClientRect();if(b.top<r.top-1||b.bottom>r.bottom+1||b.left<r.left-1||b.right>r.right+1)bad.push(e.className+' clipped');}return bad;});if(bad.length)throw Error(label+': '+bad.join(';'));
+  const bad=await p.evaluate(()=>{const modal=document.querySelector('.tb-modal'),r=modal.getBoundingClientRect(),bad=[];for(const e of [modal,...modal.querySelectorAll('.tb-layout,.tb-phase,.tb-places')])if(e.scrollHeight>e.clientHeight+2||e.scrollWidth>e.clientWidth+2)bad.push(e.className+' scroll '+e.scrollHeight+'/'+e.clientHeight+' '+e.scrollWidth+'/'+e.clientWidth);for(const e of modal.querySelectorAll('.tb-card,.tb-command,.tb-place')){const b=e.getBoundingClientRect();if(b.top<r.top-1||b.bottom>r.bottom+1||b.left<r.left-1||b.right>r.right+1)bad.push(e.className+' clipped');}return bad;});if(bad.length)throw Error(label+': '+bad.join(';'));
  }
  async function fixture(phase,n){await p.evaluate(({seed,phase,n})=>{const slot=window.__fcSlot,s=slot.state,serial=s.serial;Object.assign(s,structuredClone(seed));for(const id of s.players)s.hands[id]=s.hands[id].slice(0,n);s.phase=phase;s.question=null;s.openings=[];s.opened={};s.ready={};s.arranged={};s.claims={};s.preference={};s.live=true;s.serial=serial+1;s.stage=String(s.serial);if(phase==='result')s.results=[{winner:'explorer',why:'gems',roles:s.roles,delta:Object.fromEntries(s.players.map(id=>[id,10]))}];window.__fcRender();},{seed:fullHandFixture,phase,n});await p.waitForTimeout(350);if(phase==='cut')await p.locator('.tb-modal').waitFor({state:'hidden'});else await p.locator('.tb-modal').waitFor();}
  for(const [width,height] of [[844,390],[932,430],[852,393]]){
@@ -90,7 +90,9 @@ async function main(){
   await shot(`board-${width}.png`);
   for(const n of [5,4,3,2]){await fixture('layout',n);await p.waitForFunction(n=>document.querySelectorAll('.tb-place').length===n,n);await panelFits(`${width} layout ${n}`);if(n===5)await shot(`layout-${width}.png`);
    // 本人が実際に並べて決定する。既定の順をsubmitするだけで済ませない。
-   for(let i=0;i<n;i++){await p.locator('.tb-dealt-card:not([disabled])').first().click();await p.locator('.tb-place').nth(i).click();}
+   const names=()=>p.locator('.tb-place').evaluateAll(es=>es.map(e=>e.getAttribute('aria-label').split('、')[1]));
+   const was=await names();await p.locator('.tb-place').first().click();await p.locator('.tb-place').nth(n-1).click();const now=await names();
+   if(now[0]!==was[n-1]||now[n-1]!==was[0])throw Error(`swap ${was} -> ${now}`);
    await panelFits(`${width} placed ${n}`);await p.getByRole('button',{name:'この並びで伏せる',exact:true}).click();
    await fixture('claim',n);await panelFits(`${width} claim ${n}`);if(n===5)await shot(`claim-${width}.png`);
   }
