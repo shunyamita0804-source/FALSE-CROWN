@@ -17,6 +17,7 @@ import { answerMourn } from '../src/core/prisonOut';
 import { swapFace } from '../src/ui/loading';
 import { canHaveMeal } from '../src/app/meal';
 import { livingNpcs } from '../src/core/lifeScenes';
+import { takeCinRemark } from '../src/core/cin_social';
 import { missOf } from '../src/core/lifeLate';
 import { WING_SCENES } from '../src/core/wing';
 import { wingLines } from '../src/core/wingEvents';
@@ -471,6 +472,16 @@ describe('同じ言葉・同じ事の繰り返し', () => {
     expect(missOf(s)?.who).toBe(who);
     s.day = 8; s.actors[out2].alive = false; s.actors[out2].eliminatedDay = 7;
     expect(missOf(s)?.who).not.toBe(who);
+  });
+  it('「インサイトは散々だったな」は、同じチームの2人が続けて言わない', () => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed: 5 });
+    const [a, b, c] = livingNpcs(s);
+    s.flags[`cinRemark:${a}`] = `${s.day}|mateLose||`;
+    s.flags[`cinRemark:${b}`] = `${s.day}|mateLose||`;
+    s.flags[`cinRemark:${c}`] = `${s.day}|mateStar||`;
+    expect(takeCinRemark(s, a)?.kind).toBe('mateLose');
+    expect(takeCinRemark(s, b)).toBeNull();
+    expect(takeCinRemark(s, c)?.kind).toBe('mateStar');
   });
   it('「2人で話す」で歩いている間は、配給や部屋の出来事を割り込ませない（応じてくれた直後に「やめになった」）', () => {
     for (const f of ['aftermath', 'wingScenes', 'lifeScenes', 'drama']) {
