@@ -58,7 +58,7 @@
   "board.title": "大会掲示板", "board.today": "DAY {day}　クラウン・マッチ「{name}」　下位 {n} 人が奈落棟へ", "board.alive": "生存者",
 
   "set.bgm": "BGM 音量", "set.se": "効果音 音量", "set.text": "文字の大きさ", "set.quality": "画質", "set.quality.high": "高精細", "set.quality.saver": "省電力", "set.quality.note": "省電力にすると、館内の絵の細かさを少し落として、電池の減りと本体の熱さを抑えます。", "set.text.0.9": "小", "set.text.1": "標準", "set.text.1.15": "大", "set.text.1.3": "特大",
- "set.wipe.head": "データ", "set.wipe": "すべてのデータを削除", "set.wipe.note": "セーブ・図鑑・解放した参加者・遊んだ記録をすべて消して、初めて遊ぶ状態に戻します。今の大会だけやめたい時は、ゲーム中の設定の「この大会をあきらめる」を使ってください。", "set.wipe.title": "すべてのデータを削除", "set.wipe.confirm1": "次の物をすべて消して、初めて遊ぶ状態に戻します。\n・つづきからのセーブ\n・図鑑（見た出来事・部屋着）\n・解放した参加者（もう一度ロックされます）\n・遊んだ記録（結末・クリア回数など）\n設定（音量・文字の大きさ・画質・言語）と購入した物は残ります。", "set.wipe.next": "次へ", "set.wipe.title2": "本当にすべて削除しますか？", "set.wipe.confirm2": "消したデータは元に戻せません。", "set.wipe.ok": "削除する", "set.wipe.done": "すべてのデータを削除しました。",
+ "set.links": "サポート", "set.links.privacy": "プライバシーポリシー", "set.links.support": "お問い合わせ", "set.wipe.head": "データ", "set.wipe": "すべてのデータを削除", "set.wipe.note": "セーブ・図鑑・解放した参加者・遊んだ記録をすべて消して、初めて遊ぶ状態に戻します。今の大会だけやめたい時は、ゲーム中の設定の「この大会をあきらめる」を使ってください。", "set.wipe.title": "すべてのデータを削除", "set.wipe.confirm1": "次の物をすべて消して、初めて遊ぶ状態に戻します。\n・つづきからのセーブ\n・図鑑（見た出来事・部屋着）\n・解放した参加者（もう一度ロックされます）\n・遊んだ記録（結末・クリア回数など）\n設定（音量・文字の大きさ・画質・言語）と購入した物は残ります。", "set.wipe.next": "次へ", "set.wipe.title2": "本当にすべて削除しますか？", "set.wipe.confirm2": "消したデータは元に戻せません。", "set.wipe.ok": "削除する", "set.wipe.done": "すべてのデータを削除しました。",
   "set.data": "セーブデータ", "set.export": "書き出す", "set.import": "読み込む", "set.exported": "セーブデータをクリップボードにコピーしました。", "set.noSave": "セーブデータがありません。", "set.importHint": "書き出したセーブデータを貼り付けてください", "set.imported": "セーブデータを読み込みました。", "set.importFail": "読み込めませんでした。",
 
   "howto.move.h": "移動", "howto.move": "十字キー（WASD・矢印キー）または画面の方向キーで移動します。押している間だけ歩きます。扉に向かって進むと隣の部屋へ移ります。",
@@ -69,7 +69,7 @@
   "howto.time.h": "時間", "howto.time": "自由時間は実時間で進み、その間 NPC も自分の判断で動きます。アプリを閉じたり別の画面に切り替えている間は止まります。",
 
   "credits.composer": "作曲・制作", "credits.bgm": "音楽", "credits.bgmLicense": "CC BY 4.0（https://creativecommons.org/licenses/by/4.0/）。音源は未加工です。", "credits.se": "効果音", "credits.seLicense": "CC0 1.0（https://creativecommons.org/publicdomain/zero/1.0/）",
-  "credits.engine": "ソフトウェア", "credits.note": "音声・画像などの素材は、プログラムのライセンスの対象外です。詳しくはリポジトリの CREDITS.md を参照してください。",
+  "credits.engine": "ソフトウェア", "credits.note": "音声・画像などの素材は、プログラムのライセンスの対象外です。",
 
   "purchase.title": "完全版について", "purchase.lead": "FALSE CROWN は、初日（DAY 1）を最後まで無料で遊べます。2 日目以降は完全版（買い切り）で解放されます。",
   "purchase.afterDay": "初日を生き残りました。ここから先、2 日目以降の大会は完全版（買い切り）で解放されます。",
@@ -158,7 +158,7 @@
   "cer.giveTitle": "支給品の受け取り", "cer.give1s": "クラウン・マッチや取引に使う", "cer.got": "受け取りました", "cer.give1": "クラウンメダル", "cer.give2t": "個室の鍵", "cer.give2": "3F 生活棟", "cer.free": "正午まで自由時間", "cer.freeText": "館内を歩いて、ほかの参加者と話してみましょう。12:00 に 1F の大会競技場へ集合です。", "cer.go": "スタート",
   "rules.ceremony": "大会のルールを図で見返す",
   "set.voice": "ボイスの音量",
-  "credits.voice": "ボイス", "credits.voiceBy": "ElevenLabs で生成した音声（制作者提供、音源は未加工）", "credits.voiceNote": "届いた参加者から順に、汎用ボイスを収録しています。",
+  "credits.voice": "ボイス", "credits.voiceBy": "ElevenLabs で生成した音声（制作者提供、音源は未加工）", "credits.voiceNote": "一部の台詞だけに声が付いています。",
   "cb.target": "目標", "cb.sum": "合計", "cb.len": "長さ {n}", "cb.submit": "確定", "cb.clear": "やり直す",
   "p01.okLen": "長さ {n}", "p01.miss": "不正解", "p01.rank": "順位と直前の問題", "p01.lastNote": "最下位の 1 人が脱落します", "p01.finished": "終了", "p01.breakTitle": "ラウンド {n} まで終了", "p01.next": "ラウンド {n} へ",
   "tut.practice": "練習", "tut.practiceDone": "できました。本番も同じ操作です。", "tut.skip": "説明を飛ばす", "tut.toPractice": "練習へ", "tut.start": "本番へ", "tut.startSkip": "練習せず本番へ",
