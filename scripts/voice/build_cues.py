@@ -54,6 +54,12 @@ def clips():
         for t, x in (c.get('lines') or {}).items(): yield f"{c['dir']}/{x['file']}", t, split_line
 
 
+# 書き起こしが文の終わりを聞き落とし、計算では合わない声。波形で見た秒を使う（切り直したら見直す）
+FIXED = {
+    # 「よ、よろしくお願いします！ へへ、へへ……。」：「します」が書き起こしに出ない。笑いは 2.02 秒から
+    'audio/voice/npc_24_watt/lines/046.mp3': [1.97],
+}
+
 names = {k: v['ja'] for k, v in load('npc_names.json')['characters'].items()}
 
 
@@ -129,7 +135,7 @@ if __name__ == '__main__':
         parts = split(text)
         if len(parts) < 2: continue
         a = asr.get(path)
-        c = cues(parts, a) if a else None
+        c = FIXED.get(path) or (cues(parts, a) if a else None)
         if c is None: miss.append(path); continue
         out[path] = c
     body = ',\n'.join(f'  {json.dumps(k)}: {json.dumps(v)}' for k, v in sorted(out.items()))
