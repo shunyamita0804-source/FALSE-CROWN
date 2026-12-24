@@ -52,6 +52,7 @@
   "ls.ph.next": "夜", "ls.ph.morning": "朝",
   "ls.ph.done": "終了",
   "ls.title": "ステージ {n}/{max} · {ph}",
+  "ls.titleGo": "受付室の奥から仮想空間へ",
   "ls.titleForming": "チーム結成",
   "ls.meet.head": "どの部屋へ行く？",
   "ls.meet.note": "1つの部屋に入れるのは1人まで。札が重なったら、その部屋のゲージが低い人が入ります。",

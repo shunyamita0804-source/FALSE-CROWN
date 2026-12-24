@@ -11,6 +11,7 @@ import { freeCount } from '../../matches/poly';
 import { face } from '../art';
 import { autoFit, button, confirmDialog, h, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
+import { rankNo } from './memcommon';
 import { PolyBoard } from '../polyboard';
 
 interface Local { board?: PolyBoard; mates?: HTMLElement; timer?: ReturnType<typeof setInterval>; fill?: HTMLElement }
@@ -22,7 +23,7 @@ function standings(v: M01View, ui: MatchUi, limit = 12, big = false): HTMLElemen
   const order = [...v.players].sort((a, b) => v.totals[b] - v.totals[a]);
   const me = v.self as CharId;
   return h('div', { class: `m01-rank${big ? ' big' : ''}` }, order.slice(0, limit).map((p, i) => h('div', { class: `m01-rankrow${p === me ? ' me' : ''}${v.myGroup.includes(p) ? ' mate' : ''}` },
-    h('span', { class: 'no' }, String(i + 1)), face(p), h('span', { class: 'nm' }, ui.name(p)), h('b', null, String(v.totals[p])))));
+    h('span', { class: 'no' }, rankNo(order, (q) => v.totals[q], i)), face(p), h('span', { class: 'nm' }, ui.name(p)), h('b', null, String(v.totals[p])))));
 }
 
 function resultLine(r: M01Result | undefined): Child {

@@ -12,6 +12,7 @@ import { face } from '../art';
 import { cardBack, cardEl, SUIT_COLOR } from '../cards';
 import { button, confirmDialog, h, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
+import { rankNo } from './memcommon';
 
 interface Seen { n: number; timer?: ReturnType<typeof setTimeout>; hand?: number; field?: number; picks: number[]; key?: string }
 const SEEN = new WeakMap<object, Seen>();
@@ -23,7 +24,7 @@ const targetChip = (tg: Target, cls = '') => h('span', { class: `xc-target ${cls
 function table(v: M06View, ui: MatchUi): HTMLElement {
   const order = [...v.players].sort((a, b) => v.scores[b] - v.scores[a]);
   return h('div', { class: 'm01-rank' }, order.map((p, i) => h('div', { class: `m01-rankrow${p === v.self ? ' me' : ''}` },
-    h('span', { class: 'no' }, String(i + 1)), face(p), h('span', { class: 'nm' }, ui.name(p)), h('b', null, String(v.scores[p])))));
+    h('span', { class: 'no' }, rankNo(order, (q) => v.scores[q], i)), face(p), h('span', { class: 'nm' }, ui.name(p)), h('b', null, String(v.scores[p])))));
 }
 
 /** 見えたカードの一覧（公開情報だけ）：捨て札は薄く、場のカードは枠付きで示す */

@@ -766,7 +766,7 @@ export class FieldScene extends Phaser.Scene {
     const cx = ((Math.min(...xs) + Math.max(...xs)) / 2 + 0.5) * TILE;
     const cy = ((Math.min(...ys) + Math.max(...ys)) / 2 + 0.5) * TILE;
     // 扉の手前（部屋の内側）に、扉の方を指して出す
-    const off = { up: [0, 1.5], down: [0, -1.4], left: [1.6, -0.6], right: [-1.6, -0.6] }[d.dir];
+    const off = { up: [0, 1.05], down: [0, -1.4], left: [1.6, -0.6], right: [-1.6, -0.6] }[d.dir];
     const bob = Math.sin(performance.now() / 260) * 6;
     const vx = d.dir === 'left' ? -bob : d.dir === 'right' ? bob : 0;
     const vy = d.dir === 'up' ? -bob : d.dir === 'down' ? bob : 0;

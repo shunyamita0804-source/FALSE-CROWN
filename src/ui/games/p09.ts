@@ -7,6 +7,7 @@ import { AID_COST, OK_PTS, PART_PTS, ROUND_MS, TIME_PTS, hintFor, type P09Move, 
 import { face, fxOnce } from '../art';
 import { button, confirmDialog, h, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
+import { atBottom, rankNo } from './memcommon';
 import { MirrorBoard, tileEl, type MirrorTool } from '../mirrorboard';
 import { abyssStand } from './abyssscene';
 
@@ -17,8 +18,8 @@ function table(v: P09View, ui: MatchUi): HTMLElement {
   const n = v.results[v.players[0]].length;
   return h('div', { class: 'p01-table' }, order.map((p, i) => {
     const last: P09Result | undefined = v.results[p][n - 1];
-    return h('div', { class: `p01-row${p === v.self ? ' me' : ''}${i === order.length - 1 ? ' last' : ''}` },
-      h('span', { class: 'no' }, String(i + 1)), face(p), h('span', { class: 'nm' }, ui.name(p)),
+    return h('div', { class: `p01-row${p === v.self ? ' me' : ''}${atBottom(order, (q) => v.totals[q], i) ? ' last' : ''}` },
+      h('span', { class: 'no' }, rankNo(order, (q) => v.totals[q], i)), face(p), h('span', { class: 'nm' }, ui.name(p)),
       last ? h('span', { class: `p01-ans ${last.perfect ? 'ok' : ''}` }, last.perfect ? t('p06.doneSec', { s: Math.round(last.ms / 1000) }) : t('p09.partN', { n: last.correct, m: last.total })) : null, h('b', { class: 'tot' }, String(v.totals[p])));
   }));
 }

@@ -6,6 +6,7 @@ import { OK_PTS, ROUND_MS, TIME_PTS, type Judge, type P08Move, type P08Result, t
 import { face } from '../art';
 import { button, h, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
+import { atBottom, rankNo } from './memcommon';
 import { ScaleBoard } from '../scaleboard';
 import { abyssStand } from './abyssscene';
 
@@ -16,8 +17,8 @@ function table(v: P08View, ui: MatchUi): HTMLElement {
   const n = v.results[v.players[0]].length;
   return h('div', { class: 'p01-table' }, order.map((p, i) => {
     const last: P08Result | undefined = v.results[p][n - 1];
-    return h('div', { class: `p01-row${p === v.self ? ' me' : ''}${i === order.length - 1 ? ' last' : ''}` },
-      h('span', { class: 'no' }, String(i + 1)), face(p), h('span', { class: 'nm' }, ui.name(p)),
+    return h('div', { class: `p01-row${p === v.self ? ' me' : ''}${atBottom(order, (q) => v.totals[q], i) ? ' last' : ''}` },
+      h('span', { class: 'no' }, rankNo(order, (q) => v.totals[q], i)), face(p), h('span', { class: 'nm' }, ui.name(p)),
       last ? h('span', { class: `p01-ans ${last.ok ? 'ok' : ''}` }, last.ok ? t('p06.doneSec', { s: Math.round(last.ms / 1000) }) : t('p01.miss')) : null, h('b', { class: 'tot' }, String(v.totals[p])));
   }));
 }

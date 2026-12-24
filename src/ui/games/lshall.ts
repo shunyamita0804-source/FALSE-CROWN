@@ -3319,14 +3319,15 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const heroWaiting = () => arena() && (!heroAlive() || (!lsPending(s).includes('hero') && s.phase !== 'next' && !(s.phase === 'rooms' && !s.p.hero.out)));
 
   return {
-    title: () => (rcpOn() ? t('ls.rcp.title', { name: LS_NAME }) : s.phase === 'forming' ? t('ls.titleForming', { name: LS_NAME })
+    title: () => (rcpOn() ? t('ls.rcp.title', { name: LS_NAME }) : s.phase !== 'forming' && !arenaOn && !dead && heroAlive() ? t('ls.titleGo') : s.phase === 'forming' ? t('ls.titleForming', { name: LS_NAME })
       // 夜の場面と朝の移動の間は、もう次のステージに進んでいても「行き先の会議 1:00」と出さない
       : t('ls.title', { name: LS_NAME, n: betweenDays() ? Math.max(1, s.stage - 1) : s.stage, max: LS_STAGES, ph: t(`ls.ph.${gather === 'morning' ? 'morning' : betweenDays() ? 'sleep' : s.phase}`) })),
     timeText: () => {
       if (rcpOn()) return fmtTime(Math.max(0, s.rcp!.until - s.t));
       if (s.phase === 'forming') return fmtTime(Math.max(0, lsFormingMs() - s.t));
       if (s.phase === 'meet' && gather === 'walk') return fmtTime(Math.max(0, (LS_CONF.provisional.ms as Record<string, number>).gather - (s.t - gatherAt)));
-      if (s.phase === 'sleep' || betweenDays()) return '';
+      // 仮想空間へ歩いている間と、入ってから卓に着くまでの場面では、会議の残り時間（0:00）を出さない
+      if (s.phase === 'sleep' || betweenDays() || !arenaOn || (s.phase === 'meet' && gather === 'event')) return '';
       const lim = lsPhaseMs(s, 'hero');
       return lim ? fmtTime(Math.max(0, lim - (s.t - s.phaseAt))) : '';
     },

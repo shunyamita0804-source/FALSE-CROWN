@@ -333,6 +333,9 @@ async function playShow(): Promise<void> {
   const s = G.state!;
   busy = true;
   G.heroBusy = true;
+  // スタジオが開くまで（集まる・絵を読む・始まる前のひと言）は画面が無い。絵の読み込みが遅いと 3 秒を超え、FieldScene の見張りが
+  // heroBusy を解いて、2 人の出来事の選択の窓が番組に重なった（2026-12-24 動画の録画中に見つかった）
+  G.heroHoldUntil = performance.now() + 30_000;
   const tv = tvOf(s);
   const room = screenRoom(s);
   let rows: ReturnType<typeof rankingFor> = [];
@@ -413,6 +416,7 @@ async function playShow(): Promise<void> {
       await st.talk(lines(s, VIEWERS.corner.outro));
       setScreenOverride(room, () => ({ key: 'tvcm', build: () => h('div', { class: `ws-tvcm${room === 'prison_cells' ? ' ws-projected' : ''}` }, h('b', null, 'FALSE CROWN'), h('span', null, VIEWERS.cm.next)) }));
       if (room === 'prison_cells') G.camFocus = { ...PRISON_WATCH_FOCUS };
+      G.heroHoldUntil = performance.now() + 15_000;
       await sleep(320);
       const until = Math.min(8000, Math.max(4200, bubbles(s, (id) => clipReaction(s, id, hls), 'cm', 800, 2300) + 300));
       await st.cm(until);
@@ -453,6 +457,7 @@ async function playShow(): Promise<void> {
     await st.close();
     ok = true;
   } finally {
+    G.heroHoldUntil = 0;
     if (!ok) release(s);
     G.camFocus = null;
     setScreenOverride('dining', null);

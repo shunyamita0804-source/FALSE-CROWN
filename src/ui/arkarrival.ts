@@ -410,7 +410,7 @@ export async function arkReception(slot: MatchSlot): Promise<void> {
       (from === "reception" && to === "main_arena"),
     extras: [
       {
-        label: "タブレットを起動",
+        label: "タブレットを\n起動",
         show: () => received("hero") && !game.flags[`arkRole:${game.day}`],
         run: reveal,
       },

@@ -7,6 +7,7 @@
  * 場面の間は画面の層が時計を止める。
  */
 import { zukanSee } from './zukan';
+import { tvHolding } from './tvshow';
 import { dramaHolding, dramaTick } from './drama';
 import { noteSceneAfter } from '../core/sceneAfter';
 import { dueCinChat } from '../core/cin_social';
@@ -135,7 +136,7 @@ export function lifeSceneTick(): void {
     // 話し込む全員が、その部屋で立ち止まっている時だけ（歩きかけ・扉を通った直後は待つ）
     // 陰口は、言われている本人がその部屋にいる間は始めない
     const about = sceneById(st.id)?.gossip?.about;
-    if (held && hero.pos.room === st.room && !G.heroBusy && !(about && s.actors[about]?.pos.room === st.room) && ids.every((n) => onStage(s, n, st.room)) && ids.some((n) => distance(hero, s.actors[n]) <= NEAR)) void pairScene();
+    if (held && hero.pos.room === st.room && !G.heroBusy && !tvHolding() && !(about && s.actors[about]?.pos.room === st.room) && ids.every((n) => onStage(s, n, st.room)) && ids.some((n) => distance(hero, s.actors[n]) <= NEAR)) void pairScene();
   }
 }
 

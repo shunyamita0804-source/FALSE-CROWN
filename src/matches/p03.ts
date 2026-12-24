@@ -134,6 +134,8 @@ export function generateLayout(rng: Rng): P03Layout {
     if (piles[0] === piles[1]) continue;
     const reserve = Array.from({ length: MAX_REFRESH }, () => rng.int(1, 12));
     const l: P03Layout = { deck, piles, reserve };
+    // 始まった瞬間に出せるカードが 1 枚も無い並びは使わない（最初の手が必ず置き換えになり、選ぶ所が無い）
+    if (!canPlayAny(startTable(l))) continue;
     if (!solveLayout(l, 60_000)) continue;
     fallback ??= l;
     const g = greedyPlayed(l);

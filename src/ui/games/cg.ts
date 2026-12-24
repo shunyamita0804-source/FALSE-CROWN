@@ -60,7 +60,7 @@ function standings(v: CgView, ui: MatchUi, gains?: Record<string, number>): HTML
   const started = v.rows.some((r) => r.total > 0);
   // 2 列で出す時は縦順（左の列が上位の半分、右の列が残り。2026-12-18 本人「順位は縦順に」をゲートの順位にも合わせた）
   return h('div', { class: 'cg-rank', style: `--cg-rows:${Math.ceil(v.rows.length / 2)}` }, v.rows.map((r) => h('div', { class: `cg-rankrow${r.id === me ? ' me' : ''}` },
-    h('span', { class: 'no' }, String(r.rank)), face(r.id), h('span', { class: 'nm' }, ui.name(r.id)),
+    h('span', { class: 'no' }, started ? String(r.rank) : '−'), face(r.id), h('span', { class: 'nm' }, ui.name(r.id)),
     r.byPriority && started ? h('span', { class: 'cg-prio', title: t('cg.prioTip') }, t('cg.prio')) : null,
     gains ? h('span', { class: `cg-gain${gains[r.id] ? '' : ' zero'}` }, `+${gains[r.id] ?? 0}`) : null,
     h('b', null, String(r.total)))));
