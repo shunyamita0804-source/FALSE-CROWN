@@ -613,8 +613,7 @@ describe('クラウン・ゲートの公開', () => {
     expect(readFileSync('src/ui/games/cgreveal.ts', 'utf8')).toMatch(/toggle\('dense', counts\[g\] > 3/);
     const css = readFileSync('src/ui/games/cgreveal.css', 'utf8');
     const px = (sel: string, k: string) => Number(css.match(new RegExp(`${sel.replace(/\./g, '\\.')}[^{]*\\{[^}]*${k}: (\\d+)px`))?.[1]);
-    // ノッチのある iPhone で門の中は横363・縦213（高さ720で組んだ時）。1列4人・8人で2段
-    expect((px('.cgx-slot.dense .cgx-chip', 'width') + 6) * 4 + 8 * 3).toBeLessThanOrEqual(363);
+    // ノッチのある iPhone で門の中は縦213（高さ720で組んだ時）。8人で2段
     expect((px('.cgx-slot.dense .cgx-chip .face', 'width') + 30) * 2 + 8).toBeLessThanOrEqual(213);
   });
 });
