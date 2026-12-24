@@ -30,7 +30,7 @@
     },
     {
      "s": "npc_18_lance",
-     "t": "でしょ!? ああいう冷たい子がさ、二人きりの時だけ甘えてくるとか……そのギャップ、一回でいいから見てみてえ〜。",
+     "t": "でしょ!? ああいう冷たい子がさ、二人きりの時だけ甘えてくるとか……そのギャップ、一回でいいから見てみたいって〜。",
      "e": "sp_smitten"
     },
     {
@@ -55,7 +55,7 @@
     },
     {
      "s": "npc_18_lance",
-     "t": "で、{player}くん。お前もそう思うだろ？",
+     "t": "で、{player}{chan}。キミもそう思うでしょ？",
      "e": "smirk"
     }
    ],
@@ -71,7 +71,7 @@
      "lines": [
       {
        "s": "npc_18_lance",
-       "t": "だよな〜！ やっぱ分かる男だわ、{player}くん！",
+       "t": "だよな〜！ やっぱ分かる男だわ、{player}{chan}！",
        "e": "smile"
       },
       {
@@ -241,7 +241,7 @@
     },
     {
      "s": "npc_18_lance",
-     "t": "言わないって〜。……ね、{player}くんもそう思うだろ？",
+     "t": "言わないって〜。……ね、{player}{chan}もそう思うでしょ？",
      "e": "smirk"
     }
    ],
@@ -412,7 +412,7 @@
     },
     {
      "s": "npc_18_lance",
-     "t": "映ってても大丈夫っしょ。な、{player}くん。お前もそう思うだろ？",
+     "t": "映ってても大丈夫っしょ。ね、{player}{chan}。キミもそう思うでしょ？",
      "e": "smile"
     }
    ],
@@ -765,7 +765,7 @@
     },
     {
      "s": "npc_09_asahina",
-     "t": "あ、あと腕！ {short:npc_17_allen}くん、腕すごいよね。この前、段ボール三つ一気に運んでたもん。",
+     "t": "あ、あと腕！ {short:npc_17_allen}さん、腕すごいよね。この前、段ボール三つ一気に運んでたもん。",
      "e": "smile"
     },
     {
@@ -775,7 +775,7 @@
     },
     {
      "s": "npc_19_celine",
-     "t": "で、{player}ちゃんは？ そう思うでしょ？",
+     "t": "で、{player}{chan}は？ そう思うでしょ？",
      "e": "smirk"
     }
    ],
@@ -796,7 +796,7 @@
       },
       {
        "s": "npc_09_asahina",
-       "t": "{player}ちゃんも！ みんな{short:npc_17_allen}くんのこと好きなんだね！",
+       "t": "{player}さんも！ みんな{short:npc_17_allen}さんのこと好きなんだね！",
        "e": "smile"
       },
       {
@@ -943,7 +943,7 @@
     },
     {
      "s": "npc_09_asahina",
-     "t": "弱音？ {short:npc_17_allen}くんって、弱音はくのかな。……ねえ、{player}ちゃんもかっこいいと思う？",
+     "t": "弱音？ {short:npc_17_allen}さんって、弱音はくのかな。……ねえ、{player}さんもかっこいいと思う？",
      "e": "think"
     }
    ],
@@ -1100,12 +1100,12 @@
     },
     {
      "s": "npc_03_kurose",
-     "t": "{short:npc_19_celine}ちゃん、言い方が……。",
+     "t": "{short:npc_19_celine}さん、言い方が……。",
      "e": "sad"
     },
     {
      "s": "npc_19_celine",
-     "t": "で、{player}ちゃんは？ そう思うでしょ？",
+     "t": "で、{player}{chan}は？ そう思うでしょ？",
      "e": "smirk"
     }
    ],
@@ -1272,7 +1272,7 @@
     },
     {
      "s": "npc_09_asahina",
-     "t": "ねえねえ、{short:npc_18_lance}くんって、{short:npc_03_kurose}ちゃんのこと好きなの？",
+     "t": "ねえねえ、{short:npc_18_lance}さんって、{short:npc_03_kurose}ちゃんのこと好きなの？",
      "e": "think"
     },
     {
@@ -1727,7 +1727,7 @@
     },
     {
      "s": "npc_18_lance",
-     "t": "{player}くん、聞いてよ。昨日の夜さ、{short:npc_19_celine}ちゃんの方から部屋に来たんだよね〜。",
+     "t": "{player}{chan}、聞いてよ。昨日の夜さ、{short:npc_19_celine}ちゃんの方から部屋に来たんだよね〜。",
      "e": "sp_smitten"
     },
     {
@@ -1747,7 +1747,7 @@
     },
     {
      "s": "npc_18_lance",
-     "t": "嫉妬？ ねえ嫉妬？ {player}くんも、正直うらやましいっしょ？",
+     "t": "嫉妬？ ねえ嫉妬？ {player}{chan}も、正直うらやましいっしょ？",
      "e": "smile"
     }
    ],
@@ -1804,7 +1804,7 @@
      "lines": [
       {
        "s": "npc_18_lance",
-       "t": "盛ってねえし！ ……ちょっとしか。",
+       "t": "盛ってないし！ ……ちょっとしか。",
        "e": "anger"
       },
       {
@@ -1838,7 +1838,7 @@
     },
     {
      "s": "npc_18_lance",
-     "t": "{player}くん、聞いてよ。昨日の夜さ、{short:npc_19_celine}ちゃんの方から部屋に来たんだよね〜。",
+     "t": "{player}{chan}、聞いてよ。昨日の夜さ、{short:npc_19_celine}ちゃんの方から部屋に来たんだよね〜。",
      "e": "sp_smitten"
     },
     {
@@ -1858,7 +1858,7 @@
     },
     {
      "s": "npc_18_lance",
-     "t": "{player}くんは分かるっしょ？ うらやましいっしょ？",
+     "t": "{player}{chan}は分かるっしょ？ うらやましいっしょ？",
      "e": "smile"
     }
    ],
@@ -1915,7 +1915,7 @@
      "lines": [
       {
        "s": "npc_18_lance",
-       "t": "盛ってねえし！ ……ちょっとしか。",
+       "t": "盛ってないし！ ……ちょっとしか。",
        "e": "anger"
       },
       {
@@ -1963,7 +1963,7 @@
     },
     {
      "s": "npc_09_asahina",
-     "t": "そっか！ じゃあ、{short:npc_19_celine}ちゃんと{short:npc_18_lance}くんは、お付き合いしてるの？",
+     "t": "そっか！ じゃあ、{short:npc_19_celine}さんと{short:npc_18_lance}さんは、お付き合いしてるの？",
      "e": "smile"
     },
     {
@@ -1973,7 +1973,7 @@
     },
     {
      "s": "npc_19_celine",
-     "t": "で、{player}ちゃんは？ うらやましくない？",
+     "t": "で、{player}{chan}は？ うらやましくない？",
      "e": "smirk"
     }
    ],
@@ -1993,7 +1993,7 @@
       },
       {
        "s": "npc_09_asahina",
-       "t": "{player}ちゃんも、待っててほしい人いるの？",
+       "t": "{player}さんも、待っててほしい人いるの？",
        "e": "smile"
       }
      ]
@@ -2012,7 +2012,7 @@
       },
       {
        "s": "npc_09_asahina",
-       "t": "{short:npc_19_celine}ちゃん、顔こわい……。",
+       "t": "{short:npc_19_celine}さん、顔こわい……。",
        "e": "surprise"
       }
      ]
@@ -2069,7 +2069,7 @@
     },
     {
      "s": "npc_19_celine",
-     "t": "そこ？ ……まあいいけど。で、{player}ちゃんは？ うらやましくない？",
+     "t": "そこ？ ……まあいいけど。で、{player}{chan}は？ うらやましくない？",
      "e": "smirk"
     }
    ],
@@ -2089,7 +2089,7 @@
       },
       {
        "s": "npc_03_kurose",
-       "t": "……わたしは、廊下で待たれるのは、ちょっと怖いかもです。",
+       "t": "……私は、廊下で待たれるのは、ちょっと怖いかもです。",
        "e": "sad"
       }
      ]
@@ -2108,7 +2108,7 @@
       },
       {
        "s": "npc_03_kurose",
-       "t": "……実は、昨日の昼、わたしの前でも……。あっ。",
+       "t": "……実は、昨日の昼、私の前でも……。あっ。",
        "e": "surprise"
       }
      ]
@@ -2815,7 +2815,7 @@
      "lines": [
       {
        "s": "npc_07_tachibana",
-       "t": "だろ〜？ お前とは、明日、騙し合いたくないなあ。",
+       "t": "だろ〜？ あんたとは、明日、騙し合いたくないなあ。",
        "e": "smirk"
       },
       {
@@ -2990,7 +2990,7 @@
     },
     {
      "s": "npc_03_kurose",
-     "t": "えっ、やめてください……。わたし、今日の夜、トイレ行けなくなります……。",
+     "t": "えっ、やめてください……。私、今日の夜、トイレ行けなくなります……。",
      "e": "sad"
     },
     {
@@ -3153,7 +3153,7 @@
       },
       {
        "s": "npc_09_asahina",
-       "t": "……{short:npc_07_tachibana}さん、ずっとわたしの袖つかんでたね。",
+       "t": "……{short:npc_07_tachibana}さん、ずっと私の袖つかんでたね。",
        "e": "smile"
       }
      ],
@@ -3444,7 +3444,7 @@
     },
     {
      "s": "npc_09_asahina",
-     "t": "えっ……じゃあ、これが{short:npc_17_allen}くんの初めての枕投げ？",
+     "t": "えっ……じゃあ、これが{short:npc_17_allen}さんの初めての枕投げ？",
      "e": "surprise"
     },
     {
@@ -4375,7 +4375,7 @@
       },
       {
        "s": "npc_09_asahina",
-       "t": "わたしも行く〜！",
+       "t": "私も行く〜！",
        "e": "smile"
       }
      ]
@@ -4538,7 +4538,7 @@
       },
       {
        "s": "npc_03_kurose",
-       "t": "やった！ わたしの勝ちです！",
+       "t": "やった！ 私の勝ちです！",
        "e": "smile"
       }
      ]
@@ -4560,7 +4560,7 @@
       },
       {
        "s": "npc_03_kurose",
-       "t": "……今の、映ってましたよね。わたし、さっき鼻かんでました……。",
+       "t": "……今の、映ってましたよね。私、さっき鼻かんでました……。",
        "e": "sad"
       }
      ]
@@ -4801,7 +4801,7 @@
     },
     {
      "s": "npc_17_allen",
-     "t": "俺さ、この番組、局に二十回は電話したんだよ。出してくださいって。",
+     "t": "俺さ、この番組、局に五十回近く電話したんだよ。出してくださいって。",
      "e": "smile"
     },
     {
@@ -5120,7 +5120,7 @@
     },
     {
      "s": "npc_09_asahina",
-     "t": "わたしもなの。昨日、歯ブラシ替えたでしょって言われた。……なんで知ってるの？って。",
+     "t": "私もなの。昨日、歯ブラシ替えたでしょって言われた。……なんで知ってるの？って。",
      "e": "wary"
     },
     {
@@ -5672,7 +5672,7 @@
    "pre": [
     {
      "s": "npc_18_lance",
-     "t": "なあ{short:npc_24_watt}くん、{short:npc_03_kurose}ちゃんって、何が好きなの？ お前、詳しいんだろ。",
+     "t": "なあ{short:npc_24_watt}くん、{short:npc_03_kurose}ちゃんって、何が好きなの？ キミ、詳しいんでしょ。",
      "e": "smile"
     },
     {
@@ -5774,7 +5774,7 @@
     },
     {
      "s": "npc_09_asahina",
-     "t": "……ねえ、{player}ちゃん。今日、ずっと同じ人いない？",
+     "t": "……ねえ、{player}さん。今日、ずっと同じ人いない？",
      "e": "wary"
     }
    ],
@@ -5823,7 +5823,7 @@
       },
       {
        "s": "npc_09_asahina",
-       "t": "……{player}ちゃん、それ、どうするの……。",
+       "t": "……{player}さん、それ、どうするの……。",
        "e": "surprise"
       },
       {
@@ -5860,13 +5860,13 @@
   },
   {"id": "rex_push_1_allen", "a": "npc_25_rex", "b": "npc_17_allen", "hero": "f", "heroFree": true, "noFlag": ["npcLover_npc_25_rex"], "fam": "rex_push_1", "rooms": ["dining"], "w": 1.4, "minDay": 1, "title": "俺の隣な", "pre": [{"s": "narrator", "t": "{short:npc_25_rex}が、こちらの隣の椅子を足で引き寄せて、どかっと座った。"}, {"s": "npc_25_rex", "t": "お前、気に入った。今日の晩飯から、俺の隣な。", "e": "smirk"}, {"s": "npc_25_rex", "t": "ついでに言っとく。この大会の間、俺の女になれ。決まりだ。", "e": "smirk"}, {"s": "npc_17_allen", "t": "……おい、{short:npc_25_rex}。嫌がってんだろ。", "e": "wary"}], "q": "{short:npc_25_rex}は、返事を待つ気もなさそうに、こちらの皿から唐揚げを一つ取った。", "options": [{"label": "「ごめん。付き合う気はないよ」", "friend": {"npc_25_rex": 0, "npc_17_allen": 1}, "respect": 1, "lines": [{"s": "npc_25_rex", "t": "……は？", "e": "surprise"}, {"s": "npc_25_rex", "t": "……へえ。俺に断るやつ、地元じゃいなかったんだけどな。……まあいい。何回でも言うからよ。", "e": "smirk"}], "flag": "rex_pushed"}, {"label": "「{short:npc_17_allen}、行こう」とその場を離れる", "friend": {"npc_17_allen": 2}, "lines": [{"s": "npc_17_allen", "t": "……悪い、口出しして。でも、見てらんなくてさ。", "e": "normal"}, {"s": "npc_25_rex", "t": "……ちっ。逃げんのかよ。……次は逃がさねえぞ。", "e": "anger"}], "flag": "rex_pushed"}, {"label": "「……分かった。付き合う」", "lover": true, "friend": {"npc_17_allen": -1}, "lines": [{"s": "npc_25_rex", "t": "……だろ？ 最初からそう言っときゃいいんだよ。", "e": "smirk"}, {"s": "narrator", "t": "{short:npc_17_allen}が、何か言いたげにこちらを見ていた。"}, {"s": "npc_25_rex", "t": "今日から俺の女な。……何かあったら、俺に言え。", "e": "smile"}], "flag": "rex_pushed"}]},
   {"id": "rex_push_1_marlene", "a": "npc_25_rex", "b": "npc_20_marlene", "hero": "f", "heroFree": true, "noFlag": ["npcLover_npc_25_rex"], "fam": "rex_push_1", "rooms": ["dining"], "w": 1.4, "minDay": 1, "title": "俺の隣な", "pre": [{"s": "narrator", "t": "{short:npc_25_rex}が、こちらの隣の椅子を足で引き寄せて、どかっと座った。"}, {"s": "npc_25_rex", "t": "お前、気に入った。今日の晩飯から、俺の隣な。", "e": "smirk"}, {"s": "npc_25_rex", "t": "ついでに言っとく。この大会の間、俺の女になれ。決まりだ。", "e": "smirk"}, {"s": "npc_20_marlene", "t": "あらあら。ごはんの席でそういう話は、よしましょうね。", "e": "wary"}], "q": "{short:npc_25_rex}は、返事を待つ気もなさそうに、こちらの皿から唐揚げを一つ取った。", "options": [{"label": "「ごめん。付き合う気はないよ」", "friend": {"npc_25_rex": 0, "npc_20_marlene": 1}, "respect": 1, "lines": [{"s": "npc_25_rex", "t": "……は？", "e": "surprise"}, {"s": "npc_25_rex", "t": "……へえ。俺に断るやつ、地元じゃいなかったんだけどな。……まあいい。何回でも言うからよ。", "e": "smirk"}], "flag": "rex_pushed"}, {"label": "「{short:npc_20_marlene}、行こう」とその場を離れる", "friend": {"npc_20_marlene": 2}, "lines": [{"s": "npc_20_marlene", "t": "ああいう人はね、相手にしないのが一番よ。……でも、嫌なら嫌って言っていいのよ。", "e": "normal"}, {"s": "npc_25_rex", "t": "……ちっ。逃げんのかよ。……次は逃がさねえぞ。", "e": "anger"}], "flag": "rex_pushed"}, {"label": "「……分かった。付き合う」", "lover": true, "friend": {"npc_20_marlene": -1}, "lines": [{"s": "npc_25_rex", "t": "……だろ？ 最初からそう言っときゃいいんだよ。", "e": "smirk"}, {"s": "narrator", "t": "{short:npc_20_marlene}が、何か言いたげにこちらを見ていた。"}, {"s": "npc_25_rex", "t": "今日から俺の女な。……何かあったら、俺に言え。", "e": "smile"}], "flag": "rex_pushed"}]},
-  {"id": "rex_push_2_kiryu", "a": "npc_25_rex", "b": "npc_06_kiryu", "hero": "f", "heroFree": true, "noFlag": ["npcLover_npc_25_rex"], "fam": "rex_push_2", "rooms": ["talk_room", "game_room"], "w": 1.4, "minDay": 2, "title": "まだ返事聞いてねえ", "pre": [{"s": "narrator", "t": "{short:npc_25_rex}が、壁に手をついて行く手をふさいでいた。"}, {"s": "npc_25_rex", "t": "まだ返事聞いてねえぞ。", "e": "smirk"}, {"s": "npc_25_rex", "t": "いやって言うのは、最初だけだろ。分かってんだよ、そういうの。", "e": "smirk"}, {"s": "npc_06_kiryu", "t": "おーい、{player}ちゃん！ ……って、何してんだ{short:npc_25_rex}。どけよ、通れねえだろ。", "e": "wary"}], "q": "{short:npc_25_rex}は、腕をどけようとしない。……体には、触れてこない。ただ、道をふさいでいるだけだ。", "options": [{"label": "「ごめん。付き合う気はないよ」", "friend": {"npc_25_rex": 0, "npc_06_kiryu": 1}, "respect": 1, "lines": [{"s": "npc_25_rex", "t": "……二回目だぞ。", "e": "anger"}, {"s": "npc_25_rex", "t": "……いい度胸じゃねえか。俺に二回も断ったの、お前が初めてだ。", "e": "smirk"}], "flag": "rex_pushed"}, {"label": "「{short:npc_06_kiryu}、行こう」とその場を離れる", "friend": {"npc_06_kiryu": 2}, "lines": [{"s": "npc_06_kiryu", "t": "ああいうの、真面目に相手しなくていいからな。何かあったら呼べよ。", "e": "normal"}, {"s": "npc_25_rex", "t": "……邪魔ばっか入りやがる。", "e": "anger"}], "flag": "rex_pushed"}, {"label": "「……分かった。付き合う」", "lover": true, "friend": {"npc_06_kiryu": -1}, "lines": [{"s": "npc_25_rex", "t": "……おう。", "e": "surprise"}, {"s": "npc_25_rex", "t": "……へっ。やっとかよ。待たせやがって。今日から俺の女だ。", "e": "smile"}], "flag": "rex_pushed"}]},
+  {"id": "rex_push_2_kiryu", "a": "npc_25_rex", "b": "npc_06_kiryu", "hero": "f", "heroFree": true, "noFlag": ["npcLover_npc_25_rex"], "fam": "rex_push_2", "rooms": ["talk_room", "game_room"], "w": 1.4, "minDay": 2, "title": "まだ返事聞いてねえ", "pre": [{"s": "narrator", "t": "{short:npc_25_rex}が、壁に手をついて行く手をふさいでいた。"}, {"s": "npc_25_rex", "t": "まだ返事聞いてねえぞ。", "e": "smirk"}, {"s": "npc_25_rex", "t": "いやって言うのは、最初だけだろ。分かってんだよ、そういうの。", "e": "smirk"}, {"s": "npc_06_kiryu", "t": "おーい、{player}！ ……って、何してんだ{short:npc_25_rex}。どけよ、通れねえだろ。", "e": "wary"}], "q": "{short:npc_25_rex}は、腕をどけようとしない。……体には、触れてこない。ただ、道をふさいでいるだけだ。", "options": [{"label": "「ごめん。付き合う気はないよ」", "friend": {"npc_25_rex": 0, "npc_06_kiryu": 1}, "respect": 1, "lines": [{"s": "npc_25_rex", "t": "……二回目だぞ。", "e": "anger"}, {"s": "npc_25_rex", "t": "……いい度胸じゃねえか。俺に二回も断ったの、お前が初めてだ。", "e": "smirk"}], "flag": "rex_pushed"}, {"label": "「{short:npc_06_kiryu}、行こう」とその場を離れる", "friend": {"npc_06_kiryu": 2}, "lines": [{"s": "npc_06_kiryu", "t": "ああいうの、真面目に相手しなくていいからな。何かあったら呼べよ。", "e": "normal"}, {"s": "npc_25_rex", "t": "……邪魔ばっか入りやがる。", "e": "anger"}], "flag": "rex_pushed"}, {"label": "「……分かった。付き合う」", "lover": true, "friend": {"npc_06_kiryu": -1}, "lines": [{"s": "npc_25_rex", "t": "……おう。", "e": "surprise"}, {"s": "npc_25_rex", "t": "……へっ。やっとかよ。待たせやがって。今日から俺の女だ。", "e": "smile"}], "flag": "rex_pushed"}]},
   {"id": "rex_push_2_allen", "a": "npc_25_rex", "b": "npc_17_allen", "hero": "f", "heroFree": true, "noFlag": ["npcLover_npc_25_rex"], "fam": "rex_push_2", "rooms": ["talk_room", "game_room"], "w": 1.4, "minDay": 2, "title": "まだ返事聞いてねえ", "pre": [{"s": "narrator", "t": "{short:npc_25_rex}が、壁に手をついて行く手をふさいでいた。"}, {"s": "npc_25_rex", "t": "まだ返事聞いてねえぞ。", "e": "smirk"}, {"s": "npc_25_rex", "t": "いやって言うのは、最初だけだろ。分かってんだよ、そういうの。", "e": "smirk"}, {"s": "npc_17_allen", "t": "{player}、探してたんだ。……{short:npc_25_rex}、そこ通してくれ。", "e": "wary"}], "q": "{short:npc_25_rex}は、腕をどけようとしない。……体には、触れてこない。ただ、道をふさいでいるだけだ。", "options": [{"label": "「ごめん。付き合う気はないよ」", "friend": {"npc_25_rex": 0, "npc_17_allen": 1}, "respect": 1, "lines": [{"s": "npc_25_rex", "t": "……二回目だぞ。", "e": "anger"}, {"s": "npc_25_rex", "t": "……いい度胸じゃねえか。俺に二回も断ったの、お前が初めてだ。", "e": "smirk"}], "flag": "rex_pushed"}, {"label": "「{short:npc_17_allen}、行こう」とその場を離れる", "friend": {"npc_17_allen": 2}, "lines": [{"s": "npc_17_allen", "t": "大丈夫か？ ……一人で歩かない方がいいかもな。俺、近くにいるよ。", "e": "normal"}, {"s": "npc_25_rex", "t": "……邪魔ばっか入りやがる。", "e": "anger"}], "flag": "rex_pushed"}, {"label": "「……分かった。付き合う」", "lover": true, "friend": {"npc_17_allen": -1}, "lines": [{"s": "npc_25_rex", "t": "……おう。", "e": "surprise"}, {"s": "npc_25_rex", "t": "……へっ。やっとかよ。待たせやがって。今日から俺の女だ。", "e": "smile"}], "flag": "rex_pushed"}]},
-  {"id": "rex_push_3_yulia", "a": "npc_25_rex", "b": "npc_16_yulia", "hero": "f", "heroFree": true, "noFlag": ["npcLover_npc_25_rex"], "fam": "rex_push_3", "rooms": ["dining"], "w": 1.4, "minDay": 3, "title": "みんなの前で", "pre": [{"s": "narrator", "t": "夕食の席。{short:npc_25_rex}が立ち上がって、食堂の全員に聞こえる声で言った。"}, {"s": "npc_25_rex", "t": "おい、聞けよ。こいつは俺の女だ。手ぇ出したやつは、俺が相手だ。", "e": "smirk"}, {"s": "narrator", "t": "食堂が静まり返った。……そんな話は、一度もしていない。"}, {"s": "npc_16_yulia", "t": "……やめなよ。みんな見てる。", "e": "wary"}], "q": "食堂の全員が、こちらの返事を待っている。", "options": [{"label": "「ごめん。付き合う気はないよ」", "friend": {"npc_25_rex": 0, "npc_16_yulia": 1}, "respect": 1, "lines": [{"s": "npc_25_rex", "t": "……あ？", "e": "anger"}, {"s": "narrator", "t": "その時、天井のスピーカーが鳴った。"}, {"s": "narrator", "t": "『{short:npc_25_rex}さん。参加者への同じ申し出は、三回までにしてください。これは警告です』"}, {"s": "npc_25_rex", "t": "……ちっ。……分かったよ。もう言わねえ。……もう言わねえよ。", "e": "sad"}], "flag": "rex_pushed"}, {"label": "「{short:npc_16_yulia}、行こう」とその場を離れる", "friend": {"npc_16_yulia": 2}, "lines": [{"s": "npc_16_yulia", "t": "……あんたのせいじゃないから。あいつが悪い。", "e": "normal"}, {"s": "narrator", "t": "背中で、{short:npc_25_rex}が椅子を蹴る音がした。"}, {"s": "narrator", "t": "『{short:npc_25_rex}さん。備品は大事に扱ってください』"}], "flag": "rex_pushed"}, {"label": "「……分かった。付き合う」", "lover": true, "friend": {"npc_16_yulia": -1}, "lines": [{"s": "narrator", "t": "食堂が、ざわついた。"}, {"s": "npc_25_rex", "t": "……っしゃ。聞いたか、お前ら。", "e": "smile"}, {"s": "npc_16_yulia", "t": "……本気？ ……あんたが決めたなら、何も言わないけど。", "e": "wary"}], "flag": "rex_pushed"}]},
-  {"id": "rex_push_3_marlene", "a": "npc_25_rex", "b": "npc_20_marlene", "hero": "f", "heroFree": true, "noFlag": ["npcLover_npc_25_rex"], "fam": "rex_push_3", "rooms": ["dining"], "w": 1.4, "minDay": 3, "title": "みんなの前で", "pre": [{"s": "narrator", "t": "夕食の席。{short:npc_25_rex}が立ち上がって、食堂の全員に聞こえる声で言った。"}, {"s": "npc_25_rex", "t": "おい、聞けよ。こいつは俺の女だ。手ぇ出したやつは、俺が相手だ。", "e": "smirk"}, {"s": "narrator", "t": "食堂が静まり返った。……そんな話は、一度もしていない。"}, {"s": "npc_20_marlene", "t": "{short:npc_25_rex}くん。それ以上は、おばさん、管理人さんを呼びますよ。", "e": "wary"}], "q": "食堂の全員が、こちらの返事を待っている。", "options": [{"label": "「ごめん。付き合う気はないよ」", "friend": {"npc_25_rex": 0, "npc_20_marlene": 1}, "respect": 1, "lines": [{"s": "npc_25_rex", "t": "……あ？", "e": "anger"}, {"s": "narrator", "t": "その時、天井のスピーカーが鳴った。"}, {"s": "narrator", "t": "『{short:npc_25_rex}さん。参加者への同じ申し出は、三回までにしてください。これは警告です』"}, {"s": "npc_25_rex", "t": "……ちっ。……分かったよ。もう言わねえ。……もう言わねえよ。", "e": "sad"}], "flag": "rex_pushed"}, {"label": "「{short:npc_20_marlene}、行こう」とその場を離れる", "friend": {"npc_20_marlene": 2}, "lines": [{"s": "npc_20_marlene", "t": "よく言えたわね。……怖かったでしょう。今日はみんなで一緒にいましょうね。", "e": "normal"}, {"s": "narrator", "t": "背中で、{short:npc_25_rex}が椅子を蹴る音がした。"}, {"s": "narrator", "t": "『{short:npc_25_rex}さん。備品は大事に扱ってください』"}], "flag": "rex_pushed"}, {"label": "「……分かった。付き合う」", "lover": true, "friend": {"npc_20_marlene": -1}, "lines": [{"s": "narrator", "t": "食堂が、ざわついた。"}, {"s": "npc_25_rex", "t": "……っしゃ。聞いたか、お前ら。", "e": "smile"}, {"s": "npc_20_marlene", "t": "……本気？ ……あんたが決めたなら、何も言わないけど。", "e": "wary"}], "flag": "rex_pushed"}]},
-  {"id": "rex_with_kurose", "a": "npc_03_kurose", "b": "npc_25_rex", "needFlag": "rex_ignored_npc_03_kurose", "noFlag": ["npcLover_npc_25_rex", "npcLover_npc_03_kurose"], "rooms": ["dining", "talk_room"], "w": 3, "minDay": 2, "title": "{short:npc_25_rex}の隣", "pre": [{"s": "narrator", "t": "{short:npc_03_kurose}が、{short:npc_25_rex}の隣でスープを飲んでいた。……{short:npc_25_rex}の腕が、椅子の背もたれに回っている。"}, {"s": "npc_03_kurose", "t": "あ、{player}さん……。あの、わたし、{short:npc_25_rex}さんと、お付き合いすることになって。", "e": "sad"}, {"s": "npc_03_kurose", "t": "……彼には、電話で終わりにしようって言いました。配信なんて若いうちだけって、ずっと言われてたので。", "e": "sad"}, {"s": "npc_03_kurose", "t": "配信のこと、すごいって言ってくれたんです。毎日。……誰かに、ずっとそう言ってほしかったので。", "e": "sad"}, {"s": "npc_25_rex", "t": "そういうことだ。な？", "e": "smirk"}, {"s": "npc_03_kurose", "t": "……はい。……たぶん。", "e": "sad"}], "q": "……{short:npc_03_kurose}の笑顔は、カメラの前の笑顔と同じだった。", "options": [{"label": "「本当に、それでいいの？」", "friend": {"npc_03_kurose": 1}, "npcLovers": true, "lines": [{"s": "npc_03_kurose", "t": "……分かりません。でも、もう決めたので。", "e": "sad"}], "flag": "exPartner_npc_03_kurose"}, {"label": "「別れたくなったら言って。付き添うから」", "friend": {"npc_03_kurose": 3, "npc_25_rex": -2}, "respect": 1, "npcSplit": true, "lines": [{"s": "npc_03_kurose", "t": "……今、言ってもいいですか。……本当は、こわかったんです。", "e": "sad"}, {"s": "npc_25_rex", "t": "……あ？ 何の話だ。", "e": "anger"}, {"s": "narrator", "t": "二人で並んで、はっきり伝えた。{short:npc_25_rex}は何か言いかけて、黙った。"}, {"s": "narrator", "t": "『{short:npc_25_rex}さん。参加者への同じ申し出は、控えてください』……天井のスピーカーが、短く鳴った。"}, {"s": "npc_25_rex", "t": "……勝手にしろ。", "e": "anger"}], "flag": "exPartner_npc_03_kurose"}, {"label": "「……俺じゃ、だめかな」", "hero": "m", "friend": {"npc_03_kurose": 3, "npc_25_rex": -3}, "npcSplit": true, "lines": [{"s": "npc_03_kurose", "t": "……え。……え？ ……そんなの、ずるいです。今さら。", "e": "surprise"}, {"s": "npc_03_kurose", "t": "……でも、うれしいです。……{short:npc_25_rex}さんには、わたしから言います。", "e": "smile"}, {"s": "npc_25_rex", "t": "……あ？ ……ちっ。どいつもこいつも。", "e": "anger"}], "flag": "exPartner_npc_03_kurose"}, {"label": "「おめでとう」とだけ言う", "friend": {"npc_03_kurose": -1, "npc_25_rex": 1}, "npcLovers": true, "lines": [{"s": "npc_25_rex", "t": "おう。分かってんじゃねえか。", "e": "smirk"}, {"s": "npc_03_kurose", "t": "……うん。", "e": "sad"}], "flag": "exPartner_npc_03_kurose"}], "canDate": true},
+  {"id": "rex_push_3_yulia", "a": "npc_25_rex", "b": "npc_16_yulia", "hero": "f", "heroFree": true, "noFlag": ["npcLover_npc_25_rex"], "fam": "rex_push_3", "rooms": ["dining"], "w": 1.4, "minDay": 3, "title": "みんなの前で", "pre": [{"s": "narrator", "t": "夕食の席。{short:npc_25_rex}が立ち上がって、食堂の全員に聞こえる声で言った。"}, {"s": "npc_25_rex", "t": "おい、聞けよ。こいつは俺の女だ。手ぇ出したやつは、俺が相手だ。", "e": "smirk"}, {"s": "narrator", "t": "食堂が静まり返った。……そんな話は、一度もしていない。"}, {"s": "npc_16_yulia", "t": "……やめなよ。みんな見てる。", "e": "wary"}], "q": "食堂の全員が、こちらの返事を待っている。", "options": [{"label": "「ごめん。付き合う気はないよ」", "friend": {"npc_25_rex": 0, "npc_16_yulia": 1}, "respect": 1, "lines": [{"s": "npc_25_rex", "t": "……あ？", "e": "anger"}, {"s": "narrator", "t": "その時、天井のスピーカーが鳴った。"}, {"s": "narrator", "t": "『{short:npc_25_rex}さん。参加者への同じ申し出は、三回までにしてください。これは警告です』"}, {"s": "npc_25_rex", "t": "……ちっ。……分かったよ。もう言わねえ。……もう言わねえよ。", "e": "sad"}], "flag": "rex_pushed"}, {"label": "「{short:npc_16_yulia}、行こう」とその場を離れる", "friend": {"npc_16_yulia": 2}, "lines": [{"s": "npc_16_yulia", "t": "……あなたのせいじゃないから。あいつが悪い。", "e": "normal"}, {"s": "narrator", "t": "背中で、{short:npc_25_rex}が椅子を蹴る音がした。"}, {"s": "narrator", "t": "『{short:npc_25_rex}さん。備品は大事に扱ってください』"}], "flag": "rex_pushed"}, {"label": "「……分かった。付き合う」", "lover": true, "friend": {"npc_16_yulia": -1}, "lines": [{"s": "narrator", "t": "食堂が、ざわついた。"}, {"s": "npc_25_rex", "t": "……っしゃ。聞いたか、お前ら。", "e": "smile"}, {"s": "npc_16_yulia", "t": "……本気？ ……あなたが決めたなら、何も言わないけど。", "e": "wary"}], "flag": "rex_pushed"}]},
+  {"id": "rex_push_3_marlene", "a": "npc_25_rex", "b": "npc_20_marlene", "hero": "f", "heroFree": true, "noFlag": ["npcLover_npc_25_rex"], "fam": "rex_push_3", "rooms": ["dining"], "w": 1.4, "minDay": 3, "title": "みんなの前で", "pre": [{"s": "narrator", "t": "夕食の席。{short:npc_25_rex}が立ち上がって、食堂の全員に聞こえる声で言った。"}, {"s": "npc_25_rex", "t": "おい、聞けよ。こいつは俺の女だ。手ぇ出したやつは、俺が相手だ。", "e": "smirk"}, {"s": "narrator", "t": "食堂が静まり返った。……そんな話は、一度もしていない。"}, {"s": "npc_20_marlene", "t": "{short:npc_25_rex}くん。それ以上は、おばさん、管理人さんを呼びますよ。", "e": "wary"}], "q": "食堂の全員が、こちらの返事を待っている。", "options": [{"label": "「ごめん。付き合う気はないよ」", "friend": {"npc_25_rex": 0, "npc_20_marlene": 1}, "respect": 1, "lines": [{"s": "npc_25_rex", "t": "……あ？", "e": "anger"}, {"s": "narrator", "t": "その時、天井のスピーカーが鳴った。"}, {"s": "narrator", "t": "『{short:npc_25_rex}さん。参加者への同じ申し出は、三回までにしてください。これは警告です』"}, {"s": "npc_25_rex", "t": "……ちっ。……分かったよ。もう言わねえ。……もう言わねえよ。", "e": "sad"}], "flag": "rex_pushed"}, {"label": "「{short:npc_20_marlene}、行こう」とその場を離れる", "friend": {"npc_20_marlene": 2}, "lines": [{"s": "npc_20_marlene", "t": "よく言えたわね。……怖かったでしょう。今日はみんなで一緒にいましょうね。", "e": "normal"}, {"s": "narrator", "t": "背中で、{short:npc_25_rex}が椅子を蹴る音がした。"}, {"s": "narrator", "t": "『{short:npc_25_rex}さん。備品は大事に扱ってください』"}], "flag": "rex_pushed"}, {"label": "「……分かった。付き合う」", "lover": true, "friend": {"npc_20_marlene": -1}, "lines": [{"s": "narrator", "t": "食堂が、ざわついた。"}, {"s": "npc_25_rex", "t": "……っしゃ。聞いたか、お前ら。", "e": "smile"}, {"s": "npc_20_marlene", "t": "……本気？ ……あなたが決めたなら、何も言わないけど。", "e": "wary"}], "flag": "rex_pushed"}]},
+  {"id": "rex_with_kurose", "a": "npc_03_kurose", "b": "npc_25_rex", "needFlag": "rex_ignored_npc_03_kurose", "noFlag": ["npcLover_npc_25_rex", "npcLover_npc_03_kurose"], "rooms": ["dining", "talk_room"], "w": 3, "minDay": 2, "title": "{short:npc_25_rex}の隣", "pre": [{"s": "narrator", "t": "{short:npc_03_kurose}が、{short:npc_25_rex}の隣でスープを飲んでいた。……{short:npc_25_rex}の腕が、椅子の背もたれに回っている。"}, {"s": "npc_03_kurose", "t": "あ、{player}さん……。あの、私、{short:npc_25_rex}さんと、お付き合いすることになって。", "e": "sad"}, {"s": "npc_03_kurose", "t": "……彼には、電話で終わりにしようって言いました。配信なんて若いうちだけって、ずっと言われてたので。", "e": "sad"}, {"s": "npc_03_kurose", "t": "配信のこと、すごいって言ってくれたんです。毎日。……誰かに、ずっとそう言ってほしかったので。", "e": "sad"}, {"s": "npc_25_rex", "t": "そういうことだ。な？", "e": "smirk"}, {"s": "npc_03_kurose", "t": "……はい。……たぶん。", "e": "sad"}], "q": "……{short:npc_03_kurose}の笑顔は、カメラの前の笑顔と同じだった。", "options": [{"label": "「本当に、それでいいの？」", "friend": {"npc_03_kurose": 1}, "npcLovers": true, "lines": [{"s": "npc_03_kurose", "t": "……分かりません。でも、もう決めたので。", "e": "sad"}], "flag": "exPartner_npc_03_kurose"}, {"label": "「別れたくなったら言って。付き添うから」", "friend": {"npc_03_kurose": 3, "npc_25_rex": -2}, "respect": 1, "npcSplit": true, "lines": [{"s": "npc_03_kurose", "t": "……今、言ってもいいですか。……本当は、こわかったんです。", "e": "sad"}, {"s": "npc_25_rex", "t": "……あ？ 何の話だ。", "e": "anger"}, {"s": "narrator", "t": "二人で並んで、はっきり伝えた。{short:npc_25_rex}は何か言いかけて、黙った。"}, {"s": "narrator", "t": "『{short:npc_25_rex}さん。参加者への同じ申し出は、控えてください』……天井のスピーカーが、短く鳴った。"}, {"s": "npc_25_rex", "t": "……勝手にしろ。", "e": "anger"}], "flag": "exPartner_npc_03_kurose"}, {"label": "「……俺じゃ、だめかな」", "hero": "m", "friend": {"npc_03_kurose": 3, "npc_25_rex": -3}, "npcSplit": true, "lines": [{"s": "npc_03_kurose", "t": "……え。……え？ ……そんなの、ずるいです。今さら。", "e": "surprise"}, {"s": "npc_03_kurose", "t": "……でも、うれしいです。……{short:npc_25_rex}さんには、私から言います。", "e": "smile"}, {"s": "npc_25_rex", "t": "……あ？ ……ちっ。どいつもこいつも。", "e": "anger"}], "flag": "exPartner_npc_03_kurose"}, {"label": "「おめでとう」とだけ言う", "friend": {"npc_03_kurose": -1, "npc_25_rex": 1}, "npcLovers": true, "lines": [{"s": "npc_25_rex", "t": "おう。分かってんじゃねえか。", "e": "smirk"}, {"s": "npc_03_kurose", "t": "……うん。", "e": "sad"}], "flag": "exPartner_npc_03_kurose"}], "canDate": true},
   {"id": "rex_shut_asahina", "a": "npc_09_asahina", "b": "npc_25_rex", "needFlag": "rex_ignored_npc_09_asahina", "rooms": ["talk_room", "dining"], "w": 3, "minDay": 2, "title": "閉じた扉", "pre": [{"s": "narrator", "t": "談話室の隅で、{short:npc_09_asahina}が膝を抱えていた。{short:npc_25_rex}が入ってくると、肩がびくっと跳ねた。"}, {"s": "npc_25_rex", "t": "おう。昨日の話、まだ済んでねえぞ。", "e": "smirk"}, {"s": "npc_09_asahina", "t": "……っ。", "e": "surprise"}, {"s": "narrator", "t": "{short:npc_09_asahina}は何も言わずに立ち上がり、{short:npc_25_rex}の横をすり抜けて出ていった。……昨日から、ほとんど部屋を出ていないらしい。"}, {"s": "npc_25_rex", "t": "……何だよ。俺、何もしてねえだろ。", "e": "wary"}], "q": "{short:npc_09_asahina}の部屋の扉が、遠くで閉まる音がした。", "options": [{"label": "{short:npc_09_asahina}の部屋に行って、声をかける", "friend": {"npc_09_asahina": 3, "npc_25_rex": -1}, "respect": 1, "lines": [{"s": "narrator", "t": "扉の向こうで、しばらく何の音もしなかった。"}, {"s": "npc_09_asahina", "t": "……昨日、見てたよね。……ううん、いいの。来てくれたから。", "e": "sad"}, {"s": "npc_09_asahina", "t": "……一人だと、部屋から出られなかったの。", "e": "sad"}]}, {"label": "「何もしてないなら、追いかけないで」と{short:npc_25_rex}に言う", "friend": {"npc_09_asahina": 2, "npc_25_rex": -2}, "respect": 1, "lines": [{"s": "npc_25_rex", "t": "……あ？ ……ちっ、分かったよ。", "e": "anger"}, {"s": "narrator", "t": "『{short:npc_25_rex}さん。参加者への同じ申し出は、控えてください』……天井のスピーカーが、短く鳴った。"}]}, {"label": "そっとしておく", "friend": {"npc_09_asahina": -2}, "lines": [{"s": "narrator", "t": "その日、{short:npc_09_asahina}は夕食の席に来なかった。"}]}]},
-  {"id": "rex_with_celine", "a": "npc_19_celine", "b": "npc_25_rex", "needFlag": "rex_ignored_npc_19_celine", "noFlag": ["npcLover_npc_25_rex", "npcLover_npc_19_celine"], "rooms": ["dining", "talk_room"], "w": 3, "minDay": 2, "title": "{short:npc_25_rex}の隣", "pre": [{"s": "narrator", "t": "{short:npc_19_celine}が、{short:npc_25_rex}の膝の上のメダルを数えていた。"}, {"s": "npc_19_celine", "t": "あ、{player}。聞いた？ わたし、{short:npc_25_rex}と付き合ってあげることにしたの♡", "e": "sp_devil"}, {"s": "npc_19_celine", "t": "メダルはくれるし、退屈しないし。……飽きたら捨てるけどね。わたしが手玉に取ってるんだから。", "e": "smirk"}, {"s": "npc_25_rex", "t": "あ？ 誰が手玉だ。お前は俺の女だろ。", "e": "anger"}, {"s": "npc_19_celine", "t": "……ね、ねえ、冗談でしょ？", "e": "surprise"}], "q": "{short:npc_19_celine}の笑顔が、少しだけ引きつっている。……手玉に取れていないのは、本人も分かっているらしい。", "options": [{"label": "「本当に、それでいいの？」", "friend": {"npc_19_celine": 1}, "npcLovers": true, "lines": [{"s": "npc_19_celine", "t": "……いいわよ。わたしが決めたんだもん。", "e": "sad"}]}, {"label": "「別れたくなったら言って。付き添うから」", "friend": {"npc_19_celine": 3, "npc_25_rex": -2}, "respect": 1, "npcSplit": true, "lines": [{"s": "npc_19_celine", "t": "……今。今がいい。メダル、返すから。", "e": "sad"}, {"s": "npc_25_rex", "t": "……あ？ 何の話だ。", "e": "anger"}, {"s": "narrator", "t": "二人で並んで、はっきり伝えた。{short:npc_25_rex}は何か言いかけて、黙った。"}, {"s": "narrator", "t": "『{short:npc_25_rex}さん。参加者への同じ申し出は、控えてください』……天井のスピーカーが、短く鳴った。"}, {"s": "npc_25_rex", "t": "……勝手にしろ。", "e": "anger"}]}, {"label": "「……俺じゃ、だめかな」", "hero": "m", "friend": {"npc_19_celine": 3, "npc_25_rex": -3}, "npcSplit": true, "lines": [{"s": "npc_19_celine", "t": "……は？ ……今さら、何よ。……ばか。", "e": "surprise"}, {"s": "npc_19_celine", "t": "……ほんとに、ばか。……メダル、返してくる。", "e": "smile"}, {"s": "npc_25_rex", "t": "……あ？ ……ちっ。どいつもこいつも。", "e": "anger"}]}, {"label": "「おめでとう」とだけ言う", "friend": {"npc_19_celine": -1, "npc_25_rex": 1}, "npcLovers": true, "lines": [{"s": "npc_25_rex", "t": "おう。分かってんじゃねえか。", "e": "smirk"}, {"s": "npc_19_celine", "t": "……うん。", "e": "sad"}]}], "canDate": true},
+  {"id": "rex_with_celine", "a": "npc_19_celine", "b": "npc_25_rex", "needFlag": "rex_ignored_npc_19_celine", "noFlag": ["npcLover_npc_25_rex", "npcLover_npc_19_celine"], "rooms": ["dining", "talk_room"], "w": 3, "minDay": 2, "title": "{short:npc_25_rex}の隣", "pre": [{"s": "narrator", "t": "{short:npc_19_celine}が、{short:npc_25_rex}の膝の上のメダルを数えていた。"}, {"s": "npc_19_celine", "t": "あ、{player}{chan}。聞いた？ わたし、{short:npc_25_rex}と付き合ってあげることにしたの♡", "e": "sp_devil"}, {"s": "npc_19_celine", "t": "メダルはくれるし、退屈しないし。……飽きたら捨てるけどね。わたしが手玉に取ってるんだから。", "e": "smirk"}, {"s": "npc_25_rex", "t": "あ？ 誰が手玉だ。お前は俺の女だろ。", "e": "anger"}, {"s": "npc_19_celine", "t": "……ね、ねえ、冗談でしょ？", "e": "surprise"}], "q": "{short:npc_19_celine}の笑顔が、少しだけ引きつっている。……手玉に取れていないのは、本人も分かっているらしい。", "options": [{"label": "「本当に、それでいいの？」", "friend": {"npc_19_celine": 1}, "npcLovers": true, "lines": [{"s": "npc_19_celine", "t": "……いいの。わたしが決めたんだもん。", "e": "sad"}]}, {"label": "「別れたくなったら言って。付き添うから」", "friend": {"npc_19_celine": 3, "npc_25_rex": -2}, "respect": 1, "npcSplit": true, "lines": [{"s": "npc_19_celine", "t": "……今。今がいい。メダル、返すから。", "e": "sad"}, {"s": "npc_25_rex", "t": "……あ？ 何の話だ。", "e": "anger"}, {"s": "narrator", "t": "二人で並んで、はっきり伝えた。{short:npc_25_rex}は何か言いかけて、黙った。"}, {"s": "narrator", "t": "『{short:npc_25_rex}さん。参加者への同じ申し出は、控えてください』……天井のスピーカーが、短く鳴った。"}, {"s": "npc_25_rex", "t": "……勝手にしろ。", "e": "anger"}]}, {"label": "「……俺じゃ、だめかな」", "hero": "m", "friend": {"npc_19_celine": 3, "npc_25_rex": -3}, "npcSplit": true, "lines": [{"s": "npc_19_celine", "t": "……は？ ……今さら、なに。……ばか。", "e": "surprise"}, {"s": "npc_19_celine", "t": "……ほんとに、ばか。……メダル、返してくる。", "e": "smile"}, {"s": "npc_25_rex", "t": "……あ？ ……ちっ。どいつもこいつも。", "e": "anger"}]}, {"label": "「おめでとう」とだけ言う", "friend": {"npc_19_celine": -1, "npc_25_rex": 1}, "npcLovers": true, "lines": [{"s": "npc_25_rex", "t": "おう。分かってんじゃねえか。", "e": "smirk"}, {"s": "npc_19_celine", "t": "……うん。", "e": "sad"}]}], "canDate": true},
   {"id": "rex_with_monica", "a": "npc_26_monica", "b": "npc_25_rex", "needFlag": "rex_ignored_npc_26_monica", "noFlag": ["npcLover_npc_25_rex", "npcLover_npc_26_monica"], "rooms": ["dining", "talk_room"], "w": 3, "minDay": 2, "title": "{short:npc_25_rex}の隣", "pre": [{"s": "narrator", "t": "{short:npc_26_monica}が、{short:npc_25_rex}の腕に自分の腕をからめていた。こちらに気づくと、わざと大きな声を出した。"}, {"s": "npc_26_monica", "t": "あ、{player}くん！ 聞いて聞いて、モニカ、{short:npc_25_rex}くんと付き合うことになったの！", "e": "smile"}, {"s": "npc_26_monica", "t": "だって、モニカのこと、毎日見てくれるんだもん。……キミと違って。", "e": "sp_dark"}, {"s": "npc_25_rex", "t": "うるせえな、くっつくな。……まあ、俺の女だけどな。", "e": "smirk"}], "q": "{short:npc_26_monica}は笑っている。……目だけが、ずっとこちらを見ている。", "options": [{"label": "「本当に、それでいいの？」", "friend": {"npc_26_monica": 1}, "npcLovers": true, "lines": [{"s": "npc_26_monica", "t": "……いいに決まってるでしょ。モニカが選んだんだもん。", "e": "sad"}]}, {"label": "「別れたくなったら言って。付き添うから」", "friend": {"npc_26_monica": 3, "npc_25_rex": -2}, "respect": 1, "npcSplit": true, "lines": [{"s": "npc_26_monica", "t": "……ずるい。……今言ったら、モニカの負けみたいじゃん。……でも、今。", "e": "sad"}, {"s": "npc_25_rex", "t": "……あ？ 何の話だ。", "e": "anger"}, {"s": "narrator", "t": "二人で並んで、はっきり伝えた。{short:npc_25_rex}は何か言いかけて、黙った。"}, {"s": "narrator", "t": "『{short:npc_25_rex}さん。参加者への同じ申し出は、控えてください』……天井のスピーカーが、短く鳴った。"}, {"s": "npc_25_rex", "t": "……勝手にしろ。", "e": "anger"}]}, {"label": "「……俺じゃ、だめかな」", "hero": "m", "friend": {"npc_26_monica": 3, "npc_25_rex": -3}, "npcSplit": true, "lines": [{"s": "npc_26_monica", "t": "……今さら？ ……モニカ、ずっと待ってたのに。", "e": "surprise"}, {"s": "npc_26_monica", "t": "……いいよ。許してあげる。……{short:npc_25_rex}くんには、モニカから言うね。", "e": "smile"}, {"s": "npc_25_rex", "t": "……あ？ ……ちっ。どいつもこいつも。", "e": "anger"}]}, {"label": "「おめでとう」とだけ言う", "friend": {"npc_26_monica": -1, "npc_25_rex": 1}, "npcLovers": true, "lines": [{"s": "npc_25_rex", "t": "おう。分かってんじゃねえか。", "e": "smirk"}, {"s": "npc_26_monica", "t": "……うん。", "e": "sad"}]}], "canDate": true},
   {"id": "rex_with_kisaragi", "a": "npc_11_kisaragi", "b": "npc_25_rex", "needFlag": "rex_ignored_npc_11_kisaragi", "noFlag": ["npcLover_npc_25_rex", "npcLover_npc_11_kisaragi"], "canDate": true, "rooms": ["talk_room", "dining"], "w": 3, "minDay": 2, "title": "退屈しのぎ", "pre": [{"s": "narrator", "t": "談話室のソファで、{short:npc_11_kisaragi}が{short:npc_25_rex}の肩にもたれて、紅茶を飲んでいた。"}, {"s": "npc_11_kisaragi", "t": "あら、{player}。そんな顔しないで。……付き合うことにしたの、この人と。", "e": "smirk"}, {"s": "npc_11_kisaragi", "t": "台本のない男が、どこまで台本のないことをするのか、見てみたくなったのよ。退屈しのぎには、ちょうどいいわ。", "e": "smile"}, {"s": "npc_25_rex", "t": "退屈しのぎだと？ ……まあいい。俺の女になったんなら、それでいい。", "e": "smirk"}, {"s": "npc_11_kisaragi", "t": "ええ。……飽きるまではね。", "e": "smirk"}], "q": "{short:npc_25_rex}は、最後のひと言を聞いていなかった。", "options": [{"label": "「本当に、それでいいの？」", "friend": {"npc_11_kisaragi": 1}, "npcLovers": true, "lines": [{"s": "npc_11_kisaragi", "t": "心配してくれるのね。……大丈夫よ。幕を下ろすのは、いつだって私だから。", "e": "smile"}]}, {"label": "「{short:npc_25_rex}は、たぶん本気だよ」", "friend": {"npc_25_rex": 1}, "respect": 1, "npcLovers": true, "lines": [{"s": "npc_11_kisaragi", "t": "……そう。本気の人って、扱いが難しいのよね。", "e": "think"}, {"s": "npc_25_rex", "t": "あ？ 何の話だ。", "e": "wary"}]}, {"label": "「……俺じゃ、だめかな」", "hero": "m", "friend": {"npc_11_kisaragi": 3, "npc_25_rex": -3}, "npcSplit": true, "lines": [{"s": "npc_11_kisaragi", "t": "あら。あなたにそんな度胸があったの。……いいわ、そっちのほうが面白そう。", "e": "smirk"}, {"s": "npc_11_kisaragi", "t": "ごめんなさいね。今日で終わりよ。", "e": "normal"}, {"s": "npc_25_rex", "t": "……あ？ ……ちっ。どいつもこいつも。", "e": "anger"}]}, {"label": "「おめでとう」とだけ言う", "friend": {"npc_11_kisaragi": -1, "npc_25_rex": 1}, "npcLovers": true, "lines": [{"s": "npc_25_rex", "t": "おう。分かってんじゃねえか。", "e": "smirk"}, {"s": "npc_11_kisaragi", "t": "……ふふ。ありがとう。", "e": "smirk"}]}]},
   {"id": "rex_after_kurose", "a": "npc_03_kurose", "b": "npc_25_rex", "needFlag": "npcLoverDay_npc_03_kurose", "rooms": ["talk_room", "game_room"], "w": 2, "minDay": 3, "title": "言えないこと", "pre": [{"s": "narrator", "t": "{short:npc_03_kurose}が、一人で窓の外を見ていた。少し離れた所で、{short:npc_25_rex}が誰かと笑っている。"}, {"s": "npc_03_kurose", "t": "配信の話、最初の日だけでした。……今は、{short:npc_25_rex}さんの話を聞いてるだけです。", "e": "sad"}], "q": "{short:npc_03_kurose}は、こちらを見ないまま、返事を待っている。", "options": [{"label": "「一緒に言いに行こう」", "friend": {"npc_03_kurose": 3, "npc_25_rex": -2}, "respect": 1, "npcSplit": true, "lines": [{"s": "npc_03_kurose", "t": "……うん。", "e": "sad"}, {"s": "narrator", "t": "二人で{short:npc_25_rex}の前に立った。{short:npc_03_kurose}の声は震えていたが、最後まで言い切った。"}, {"s": "npc_25_rex", "t": "……あ？ ……好きにしろ。俺は、捨てられたんじゃねえ。俺が捨てたんだ。", "e": "anger"}, {"s": "narrator", "t": "……その言い方を、{short:npc_25_rex}は前にも一度、誰かに言っていた気がした。"}]}, {"label": "「話なら、いつでも聞くよ」", "friend": {"npc_03_kurose": 2}, "lines": [{"s": "npc_03_kurose", "t": "……ありがと。今は、それだけで。", "e": "sad"}]}, {"label": "そっとしておく", "friend": {"npc_03_kurose": -1}, "lines": [{"s": "narrator", "t": "背中で、{short:npc_25_rex}が{short:npc_03_kurose}の名前を呼ぶ声がした。"}]}]},

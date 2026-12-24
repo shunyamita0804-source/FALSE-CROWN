@@ -7,6 +7,7 @@ vi.mock('../src/assets/registry', async (orig) => {
   const list = (readdirSync('public/assets', { recursive: true }) as string[]).map((p) => p.replace(/\\/g, '/'));
   return { ...(await (orig as () => Promise<object>)().catch(() => ({}))), availableAssets: () => list };
 });
+import TV from '../src/data/tvshow.json';
 import IMPRESS from '../src/data/match_impressions.json';
 import { isTagHk } from '../src/audio/hkTag';
 import CBK_LINES from '../src/locales/ja/cbank_lines.json';
@@ -167,5 +168,17 @@ describe('会話の最初の一言（試合の感想から始まる時）', () =
     expect(heard('npc_24_watt', { text: '暗い所は好きなのに、ここだけは、だめです。', expr: 'normal', first: true, toHero: true }).join()).not.toMatch(/ここだけの話/);
     expect(heard('npc_25_rex', { text: 'ミドウに聞いた場所、嘘じゃねえか。', expr: 'think', first: true, toHero: true }).join()).not.toMatch(/さっき見た/);
     expect(heard(EMILY, { text: 'ミドウが帰ってきたら、いっぱいお話しするんだ。', expr: 'think', first: true, toHero: true }).join()).not.toMatch(/聞いてもいい/);
+  });
+  // 12-24 本人（合コンの夜のココ「……え、両思い……？」で「聞いてほしいことがあって」が鳴った）
+  it('いま起きた事への一言には、話の切り出し（ねえ・聞いてほしいことが・おい）を付けない', () => {
+    const start = (id: string) => new Set(Object.entries(H[id]).filter(([k]) => /^(start|call|tag|cue_call)/.test(k)).map(([, e]) => e.t));
+    const G = (TV as unknown as { goukon: { matchHeroLines: Record<string, { s: string; t: string; e?: string }[]>; seatTalk: Record<string, { s: string; t: string; e?: string }[]> } }).goukon;
+    const lines = [...Object.values(G.matchHeroLines), ...Object.values(G.seatTalk)].map((ls) => ls.find((l) => H[l.s] && VL[l.s]?.hitokoto)).filter((l) => !!l);
+    expect(lines.length).toBeGreaterThan(15);
+    const bad = lines.flatMap((l) => heard(l.s, { text: l.t, expr: l.e, first: false, toHero: true }).filter((c) => start(l.s).has(c)).map((c) => `${l.s}【${c}】${l.t}`));
+    expect(bad).toEqual([]);
+    for (const [id, text, expr] of [[COCO, '……え、両思い……？ ど、どうしよう、顔あつい……！', 'sp_shy'], ['npc_05_shiraishi', '隣、来てくれたんだ。……今、私、どんな顔してる？', 'sp_shy'], ['npc_25_rex', 'また来たのかよ。……まあ、座れ。', 'normal'], ['npc_18_lance', '朝の番組見たよ〜。俺のこと信用してるって？', 'smirk']] as const) {
+      expect(heard(id, { text, expr, first: true, toHero: true }).filter((c) => start(id).has(c)), text).toEqual([]);
+    }
   });
 });

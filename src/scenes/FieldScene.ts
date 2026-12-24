@@ -24,6 +24,8 @@ import type { Actor, Dir } from '../core/types';
 import { ALL_IDS, HERO_PALETTES, NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { fitCameraToReference, type LogicalView } from '../display/viewport';
 import { getLang, t } from '../i18n/i18n';
+import { fixCalls, heroHonor } from '../npc/lineCtx';
+import { sourceOf } from '../audio/voice';
 import { dataText } from '../i18n/data';
 import { Input } from '../input/InputState';
 import { anyModal, fading } from '../ui/dom';
@@ -155,6 +157,12 @@ interface SneakArt {
  * 出ている時間を文の長さで分け、順に切り替える。長く出し続ける吹き出しは 1 文あたり 2.2 秒以上で進めて最後の文で止める
  */
 const bubbleSeen = new WeakMap<object, number>();
+/** 吹き出しの「〇〇さん」を、話す人の呼び方にそろえる（1つの吹き出しにつき1回だけ。npc/lineCtx.ts） */
+const calledOnce = new WeakSet<object>();
+const calledRight = <B extends { text: string }>(id: string, b: B): B => {
+  if (!calledOnce.has(b)) { calledOnce.add(b); if (getLang() === 'ja') b.text = fixCalls(id, heroHonor(id, b.text, sourceOf(b.text))); }
+  return b;
+};
 const bubbleNow = (b: { text: string; from?: number; until: number }, now: number): string => wrapBubble(bubbleSentence(b, now));
 function bubbleSentence(b: { text: string; from?: number; until: number }, now: number): string {
   if (b.text.startsWith('§')) return b.text;
@@ -2238,7 +2246,7 @@ export class FieldScene extends Phaser.Scene {
         } else v.over?.setVisible(false);
         v.shadow.setVisible(false);
         v.label.setPosition(seat.hip[0], seat.hip[1] - (SEAT_HIP_Y - 8) * CHAR_SCALE * bk).setDepth(8700);
-        if (a.bubble && a.bubble.until > s.simTime && (a.bubble.from ?? 0) <= s.simTime) v.bubble.setText(bubbleNow(a.bubble, s.simTime)).setPosition(seat.hip[0], seat.hip[1] - (SEAT_HIP_Y + 4) * CHAR_SCALE * bk - 10).setDepth(8701).setVisible(true);
+        if (a.bubble && a.bubble.until > s.simTime && (a.bubble.from ?? 0) <= s.simTime) v.bubble.setText(bubbleNow(calledRight(a.id, a.bubble), s.simTime)).setPosition(seat.hip[0], seat.hip[1] - (SEAT_HIP_Y + 4) * CHAR_SCALE * bk - 10).setDepth(8701).setVisible(true);
         else v.bubble.setVisible(false);
         v.lastX = NaN;
         continue;
@@ -2327,7 +2335,7 @@ export class FieldScene extends Phaser.Scene {
       const want = a.id === 'hero' ? '' : arrivalName(a.id) ?? NPC_BY_ID[a.id as NpcId].short;
       if (v.label.text !== want) v.label.setText(want);
       v.label.setPosition(px, py - CHAR_H * CHAR_SCALE * bk + 14).setDepth(8700).setVisible(!pose?.inside);
-      if (a.bubble && a.bubble.until > s.simTime && (a.bubble.from ?? 0) <= s.simTime && (!pose?.inside || a.bubble.door)) v.bubble.setText(bubbleNow(a.bubble, s.simTime)).setPosition(px, py - CHAR_H * CHAR_SCALE * bk - 10).setDepth(8701).setVisible(true);
+      if (a.bubble && a.bubble.until > s.simTime && (a.bubble.from ?? 0) <= s.simTime && (!pose?.inside || a.bubble.door)) v.bubble.setText(bubbleNow(calledRight(a.id, a.bubble), s.simTime)).setPosition(px, py - CHAR_H * CHAR_SCALE * bk - 10).setDepth(8701).setVisible(true);
       else v.bubble.setVisible(false);
     }
     for (const [id, v] of this.actors) {

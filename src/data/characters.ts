@@ -348,6 +348,10 @@ let heroGenderOf: () => 'm' | 'f' | undefined = () => undefined;
 export function setHeroGenderSource(fn: () => 'm' | 'f' | undefined): void { heroGenderOf = fn; }
 /** いまの主人公の性別（分からない間は undefined）。台詞の出し分け（npc/heroAlt.ts）に使う */
 export const heroGenderNow = (): 'm' | 'f' | undefined => heroGenderOf();
+let heroNamesOf: () => string[] = () => [];
+/** 主人公の名前（フルネームと呼び名）の出どころ。呼び方（さん・ちゃん・くん）をそろえるのに使う。app から一度だけ登録 */
+export function setHeroNameSource(fn: () => string[]): void { heroNamesOf = fn; }
+export const heroNamesNow = (): string[] => heroNamesOf();
 
 export function fillNames(text: string, lang: string = getLang()): string {
   // {chan}：主人公を「〇〇ちゃん／〇〇くん」と呼ぶ人（ランス）の敬称。英語では付けない

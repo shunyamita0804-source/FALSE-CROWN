@@ -20,3 +20,4 @@ export const ARK_LEVEL = DATA.ark as Pick<typeof DATA.ark, Difficulty>;
 export const CBANK_LEVEL = DATA.cbank as Pick<typeof DATA.cbank, Difficulty>;
 export const LS_LEVEL = DATA.ls as Pick<typeof DATA.ls, Difficulty>;
 export const ASM_LEVEL = DATA.asm as Pick<typeof DATA.asm, Difficulty>;
+export const COMP_LEVEL = DATA.comp as Pick<typeof DATA.comp, Difficulty>;

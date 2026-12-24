@@ -65,11 +65,11 @@ describe('お題カード', () => {
     const withYulia = [...seats.slice(0, -1), 'npc_16_yulia' as CharId];
     if (withYulia.includes('npc_17_allen')) expect(npcAnswer(s, withYulia, 'frank', 'npc_17_allen').text).toContain('{short:npc_16_yulia}');
   });
-  it('呼び方：ランスは女性に「ちゃん」男性に「くん」、セリーヌは男性に「くん」女性は呼び捨て。二重に付かない', () => {
+  it('呼び方：ランスは女性に「ちゃん」男性に「くん」、セリーヌは年の近い人に「くん」「ちゃん」、ほかは「さん」。二重に付かない', () => {
     const s = night(1);
     expect(callName(s, 'npc_18_lance', 'npc_19_celine')).toBe('{short:npc_19_celine}ちゃん');
     expect(callName(s, 'npc_19_celine', 'npc_18_lance')).toBe('{short:npc_18_lance}くん');
-    expect(callName(s, 'npc_19_celine', 'npc_11_kisaragi')).toBe('{short:npc_11_kisaragi}');
+    expect(callName(s, 'npc_19_celine', 'npc_11_kisaragi')).toBe('{short:npc_11_kisaragi}さん');
     expect(fillB(s, 'npc_18_lance', '{b}ちゃんかな', 'npc_19_celine')).toBe('{short:npc_19_celine}ちゃんかな');
     expect(fillB(s, 'npc_19_celine', '{b}くん。', 'npc_18_lance')).toBe('{short:npc_18_lance}くん。');
   });

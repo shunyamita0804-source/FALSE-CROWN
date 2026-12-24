@@ -13,7 +13,7 @@ import DATA from '../data/match_impressions.json';
 import { fillNames, twinOf, type CharId, type NpcId } from '../data/characters';
 import { lineText } from '../i18n/data';
 import { heroAlt } from '../npc/heroAlt';
-import { callS, twinCall } from '../npc/lineCtx';
+import { callS, fillPerson, fixCalls } from '../npc/lineCtx';
 import { MATCHES } from '../matches/registry';
 import { actorsIn } from '../world/sim';
 import { ROOMS } from '../world/maps';
@@ -90,7 +90,7 @@ export const LIVING_ONLY = /部屋|談話室|管理人|リビング|食堂|ソ�
 
 /** 会話の中での競技の呼び名と、文の中にもう競技の話だと分かる言葉があるか。無い競技は正式な名前で呼ぶ */
 const CALLED: Record<string, [name: string, known: RegExp]> = {
-  cin: ['インサイト', /インサイト/], ark: ['アーク', /アーク|感染|ワクチン/], cg: ['ゲート', /ゲート|門/], ls: ['サバイバル', /サバイバル|布団|倒れ/], cbank: ['バンク', /バンク|盗/],
+  cin: ['インサイト', /インサイト/], ark: ['アーク', /アーク|感染|ワクチン/], cg: ['ゲート', /ゲート|門/], ls: ['サバイバル', /サバイバル|布団|倒れ/], comp: ['カンパニー', /カンパニー|会社|社長|クビ/], cbank: ['バンク', /バンク|盗/],
   tb: ['トラップ・ボックス', /ボックス|箱|爆弾|宝石|妨害者/], park: ['パーク', /パーク|遊園地|競り|オークション/], pk: ['ポーカー', /ポーカー|ホールデム/], fort: ['フォート', /フォート|砦/],
 };
 /** 順位だけを言う最初の一文（順位をもう話した後の感想では省く） */
@@ -130,7 +130,7 @@ function fill(s: GameState, npc: CharId, text: string, v: { x?: CharId; n?: numb
   const me = shortName(s, 'hero');
   const x = v.x ? shortName(s, v.x) : '';
   const vars: Record<string, string> = { you: me, youS: callS(npc, me), x, xS: x && callS(npc, x), n: String(v.n ?? ''), match: v.match ?? '' };
-  return fillNames(twinCall(npc, heroAlt(lineText(text)).replace(/\{(\w+)\}/g, (all, k: string) => vars[k] ?? all)));
+  return fillNames(fixCalls(npc, Object.entries(vars).reduce((t, [k, val]) => fillPerson(npc, t, k, val), heroAlt(lineText(text)))));
 }
 
 const liked = (s: GameState, a: CharId, b: CharId): boolean => rel(s, a, b).like >= IMPRESS.like || !!allied(s, a, b);

@@ -14,7 +14,7 @@ describe('日程の見直し 2026-12-03', () => {
   it('新しい大会の日ごとのメイン：DAY1 はインサイト、DAY2 はPANDEMIC ARK、DAY3 はゲート、DAY5 はフォールス・ハンド、DAY6 はテリトリー。アウトブレイク・コントラバンドは出ない', () => {
     for (let seed = 1; seed <= 20; seed++) {
       const s = useNewDay1(freshState(seed));
-      expect([1, 2, 3, 5, 6].map((d) => mainOf(s, d))).toEqual(['cin', 'ark', 'cg', 'fh', 'cbank']);
+      expect([1, 2, 3, 5, 6].map((d) => mainOf(s, d))).toEqual(['cin', 'ark', 'cg', 'comp', 'cbank']);
       expect(s.lineup!.main).not.toContain('ob');
       expect(s.lineup!.main).not.toContain('crown_contraband');
     }
@@ -42,7 +42,7 @@ describe('日程の見直し 2026-12-03', () => {
       expect(s.history.find((r) => r.day === 6)?.main).toBe('cbank');
       // DAY5 のフォールス・ハンドは 8 人（12 人から毎日 1 人）
       const d5 = s.history.find((r) => r.day === 5);
-      expect(d5?.main).toBe('fh');
+      expect(d5?.main).toBe('comp');
       expect(d5?.mainRanking.length).toBe(8);
       reached++;
     }

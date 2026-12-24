@@ -57,7 +57,7 @@ rooms: L=dining,game_room
 time: wear
 when: from=ランス hero=f minDay=2 w=3 notlover=ランス invite soft fam=S234
 rumor: {ランス}が、{room}でこちらに手を振っている。
-ランス:smile {player}ちゃん、俺の部屋、来る？
+ランス:smile {player}{chan}、俺の部屋、来る？
 ランス:smirk ……何もしないって。
 地 何も、聞いていないのに。
 ? {ランス}は、いつもの笑顔だ。
@@ -202,7 +202,7 @@ X@s5x
 セリーヌ:smirk へえ〜。……で、何時に帰ったの？ 朝って、何時？
 ココ:surprise え……っ。……{player}さん、が？
 クロエ:think ……廊下の足音は、数えていました。……合いませんね。
-エミリー:think 昨日の夜？ ……{player}ちゃん、自分の部屋に入ったの、見たよ？
+エミリー:think 昨日の夜？ ……{player}さん、自分の部屋に入ったの、見たよ？
 アレン:wary ……おい。人の名前出して言うことか、それ。
 マイク:wary え。……まじ？ ……いや、ないだろ。
 

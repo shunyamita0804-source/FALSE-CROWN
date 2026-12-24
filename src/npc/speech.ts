@@ -8,7 +8,7 @@
  * - elder：落ち着いた年長者の話し方（アルバート）
  */
 import { getLang, hasKey, t, tStyled } from '../i18n/i18n';
-import { callS, personaLine } from './lineCtx';
+import { callS, fixCalls, personaLine } from './lineCtx';
 
 export type SpeechStyle = 'polite' | 'casual' | 'stern' | 'lady' | 'elder';
 
@@ -70,20 +70,23 @@ export const YOU: Record<string, string> = {
 /** 一人称（口調の型の行の {I}。12-14 本人：アレン＝俺、ココ＝私。「こっちは」は違和感。セリーヌは 12-09 の決めと録音済みの声に合わせて「わたし」（2026-12-18）） */
 const ORE = new Set<string>(['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance', 'npc_25_rex', 'npc_23_sebastian']);
 // ワット（2026-12-17）＝僕
-export const ME = (npc: string): string => (ORE.has(npc) ? '俺' : npc === 'npc_19_celine' ? 'わたし' : npc === 'npc_24_watt' ? '僕' : '私');
+export const ME = (npc: string): string => (ORE.has(npc) ? '俺' : npc === 'npc_19_celine' ? 'わたし' : npc === 'npc_24_watt' ? '僕' : npc === 'npc_26_monica' ? 'モニカ' : '私');
 
 /** 話し手 npc の口調で文言を引く */
 export function tn(key: string, npc: string, vars?: Record<string, string | number>): string {
   const all: Record<string, string | number> = { you: YOU[npc] ?? 'あなた', I: ME(npc), ...vars };
+  // 相手が主人公の時の「あなた」は、その人の呼び方（お前・キミ など）にする
+  const me = getLang() === 'ja' ? String(YOU[npc] ?? t('cin.me')) : t('cin.me');
+  for (const k of ['name', 'with', 'x']) if (all[k] === t('cin.me')) all[k] = me;
   // 人ごとの言い回し（npc_lines.json、lineCtx.ts）があればそれを。無ければ口調の型か元の文
-  if (getLang() === 'ja') { const p = personaLine(key, npc, all, t('cin.me')); if (p !== null) return p; }
+  if (getLang() === 'ja') { const p = personaLine(key, npc, all, me); if (p !== null) return p; }
   // 相手の性別などで分けた鍵（`tb.key.doubt#subjM`）に専用の文が無い時は、分ける前の鍵へ戻す。戻さないと鍵の文字がそのまま画面に出る
   const cut = key.indexOf('#');
   if (cut > 0 && !hasKey(key)) return tn(key.slice(0, cut), npc, vars);
   // 口調の型の文でも {nameS}（相手の名前＋さん。主人公なら「あなた」のまま）を使えるように
   const name = all.name === undefined ? undefined : String(all.name);
-  const me = t('cin.me');
-  return tStyled(key, SPEECH_STYLE[npc], { ...all, nameS: name === undefined ? '' : getLang() !== 'ja' ? name : callS(npc, name, me) });
+  const line = tStyled(key, SPEECH_STYLE[npc], { ...all, nameS: name === undefined ? '' : getLang() !== 'ja' ? name : callS(npc, name, me) });
+  return getLang() === 'ja' ? fixCalls(npc, line) : line;
 }
 
 /**

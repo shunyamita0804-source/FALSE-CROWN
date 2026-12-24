@@ -272,7 +272,7 @@ describe('2026-12-16 色恋と共同生活の出来事（life_scenes_1216.json�
     // オタク入り待ちの台本は本編では起きない（2026-12-17 ワットが入って pairs へ移したので、今は空）
     for (const sc of EXTRA_SCENES.waiting) expect(sceneById(sc.id)).toBeUndefined();
     // 競技の id は今の日程（lineup.json の daily）にそろう
-    for (const id of ['cin', 'ark', 'cg', 'ls', 'fh', 'cbank', 'tb']) expect(PREDICT_KINDS[id], id).toBeTruthy();
+    for (const id of ['cin', 'ark', 'cg', 'ls', 'comp', 'fh', 'cbank', 'tb']) expect(PREDICT_KINDS[id], id).toBeTruthy();
   });
 
   it('「ユリアって美人だよな」：男性主人公だけ。ランスがいればランスの版、いなければマイクの版。ユリアがいない棟では起きない', () => {
@@ -319,7 +319,7 @@ describe('2026-12-16 色恋と共同生活の出来事（life_scenes_1216.json�
   it('次のクラウン・マッチの予想：試合の後に、当たり外れの一言が出る（試合の前は出ない）', () => {
     const [AL, MI] = ['npc_17_allen', 'npc_06_kiryu'];
     const s = only(44, 'm', [AL, MI]);
-    s.lineup = { main: ['cin', 'ark', 'cg', 'ls', 'fh', 'cbank', 'tb'], prison: [] };
+    s.lineup = { main: ['cin', 'ark', 'cg', 'ls', 'comp', 'cbank', 'tb'], prison: [] };
     s.today.mainRanking = ['hero'];
     const sc = sceneById('predict_am')!;
     const st = { day: 3, key: 'k', id: sc.id, a: AL as NpcId, b: MI as NpcId, wing: 'living' as const, room: 'game_room' };

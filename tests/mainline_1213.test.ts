@@ -32,7 +32,7 @@ describe('DAY4・DAY5 の本編入り（2026-12-13）', () => {
     for (let seed = 1; seed <= 10; seed++) {
       const s = useNewDay1(freshState(seed));
       expect(mainOf(s, 4)).toBe('ls');
-      expect(mainOf(s, 5)).toBe('fh');
+      expect(mainOf(s, 5)).toBe('comp');
     }
   });
   it('競技名は「ラスト・サバイバル ～極寒の生存～」（2026-12-14 本人）', () => {
@@ -95,7 +95,7 @@ describe('DAY4・DAY5 の本編入り（2026-12-13）', () => {
       const d4 = s.history.find((r) => r.day === 4)!;
       const d5 = s.history.find((r) => r.day === 5)!;
       expect(d4.main).toBe('ls');
-      expect(d5.main).toBe('fh');
+      expect(d5.main).toBe('comp');
       expect(d4.mainRanking.length).toBe(scheduleFor(4).players);
       expect(d5.mainRanking.length).toBe(scheduleFor(5).players);
       // 下位（奈落棟の人数分）が奈落マッチに出て、1 人が脱落する。救いのメダル（core/rescue.ts）で1人入れ替わることがある
