@@ -145,7 +145,8 @@ export function initMonth(): void {
       me = g.people[0],
       pr = RL.pres(g);
     if (!v) return;
-    const ot = T.list().filter((z: any) => z.i && z !== x && z !== pr),
+    // 先月の会議にいなかった人（呼び戻された人）は、約束を聞いていない
+    const ot = T.list().filter((z: any) => z.i && z !== x && z !== pr && (!g.heard9 || g.heard9.includes(z.i))),
       // 外した時に口を出すのは、その人と仲がよくない人から
       jab = ot.sort((p: any, z: any) => (p.rel[x.i] || 0) - p.bold * 0.3 - ((z.rel[x.i] || 0) - z.bold * 0.3))[0],
       by = x !== pr && pr.i ? pr : jab;
@@ -171,6 +172,7 @@ export function initMonth(): void {
     T.list().forEach((x: any) => T.note(x, ''));
     T.wait(tt(g.vowed9 ? 'comp.vow.wait' : 'comp.vow.wait1'));
     if (!g.vowed9) await T.tap(6000);
+    g.heard9 = L.map((x: any) => x.i);
     RL.npcVows(g);
     for (const x of L) {
       if (x.role === 'sen') continue;
@@ -408,7 +410,7 @@ export function initMonth(): void {
     }
     T.dark(false);
     T.list().forEach((p: any) => p.i && p !== x && T.mood(p, p.sch > 0.6 ? 'smirk' : 'surprise'));
-    await say(x, LINES[x.id]['8ac'], 'pale');
+    await say(x, line(x, FACT.caughtKey(r.t, r.b)), 'pale');
     if (pr.i) await say(pr, ln(pr, 'pV'), 'wary');
     if (win !== x && 'ABC'.indexOf(g.gr[win.i]) > 'ABC'.indexOf(g.gr[x.i])) swap(g, win, x);
     await T.react(s0);
