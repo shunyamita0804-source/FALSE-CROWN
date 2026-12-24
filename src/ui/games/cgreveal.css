@@ -60,9 +60,14 @@
 .cgx-hint { position: absolute; right: 18px; bottom: 10px; font-size: 0.8em; color: var(--ivory-dim); letter-spacing: 0.08em; }
 .cgx-hint.next { color: var(--gold2); animation: cgx-blink 1.2s ease-in-out infinite; }
 @keyframes cgx-blink { 50% { opacity: 0.45; } }
-.cgx-slot.dense { gap: 6px; }
-.cgx-slot.dense .cgx-chip { width: 82px; }
-.cgx-slot.dense .cgx-chip .face { width: 58px; height: 58px; }
+/* 4人目から小さくして1列4人・2段に収める（4人目で2段になり、定員超過の「4 / 3」が顔に隠れ、下の人が枠からはみ出した。2026-12-25 通し） */
+.cgx-slot.mid { gap: 8px; }
+.cgx-slot.mid .cgx-chip, .cgx-slot.dense .cgx-chip { width: 78px; }
+.cgx-slot.mid .cgx-chip .face { width: 56px; height: 56px; }
+.cgx-slot.mid .cgx-chip .nm, .cgx-slot.dense .cgx-chip .nm { font-size: 0.7em; max-width: 78px; letter-spacing: -0.05em; }
+.cgx-slot.dense { gap: 5px 8px; }
+.cgx-slot.dense .cgx-chip .face { width: 38px; height: 38px; }
+.cgx-slot.dense .cgx-chip { padding: 2px 2px 1px; }
 
 /* 説明（cgvoiced.ts）の話し合いの段階：3 つの行動（2026-12-11） */
 .cgv-talkfig { align-items: center; gap: 14px; }

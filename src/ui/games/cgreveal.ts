@@ -101,6 +101,7 @@ export function playGateReveal(v: CgView, round: number, name: (id: CharId) => s
         el.style.transform = '';
       }
       counts[g]++;
+      slot[g].classList.toggle('mid', counts[g] > 3 && counts[g] <= 8);
       slot[g].classList.toggle('dense', counts[g] > 8);
       counter[g].textContent = capText(g);
       const cap = capOf(c, g);
