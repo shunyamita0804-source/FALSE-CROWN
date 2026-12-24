@@ -33,7 +33,7 @@ try {
   const { VOICED } = await server.ssrLoadModule('/src/ui/voiceguides.ts');
   // アークの本編は会議のない追いかけっこ版（ui/arkguide.ts）。試合の途中の形を入れておかないと、古い会議版の文が返る
   const { G } = await server.ssrLoadModule('/src/app/game.ts');
-  G.state = { match: { id: 'ark', state: { protocol: 3, arkc: true } } };
+  G.state = { match: { id: 'ark', state: { protocol: 3, arkc: true, games: 2 } } };
   const guides = {};
   const failed = {};
   for (const [id, make] of Object.entries(VOICED)) {
