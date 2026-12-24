@@ -73,8 +73,16 @@ html[data-ui-assets~="button/primary_normal"] .park-st .c.g{background:none;bord
 
 /* 右の置く物 */
 .park-st .px-sd{position:absolute;right:8px;top:44px;width:296px;height:340px;display:flex;flex-direction:column;gap:6px}
-.park-st .px-ty{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
-.park-st .it{position:relative;height:57px;border-radius:7px;background:#18213f;border:1.5px solid #3a4676;overflow:hidden}
+.park-st .px-ty{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;align-items:start}
+/* 種類ごとの組：見出し（印と名前）の下に、その種類の物を並べる */
+.park-st .gp{display:grid;gap:3px;align-content:start}
+.park-st .gp h5{margin:0;height:17px;border-radius:5px;background:#0b1026d0;text-align:center;font:600 10.5px/17px sans-serif;letter-spacing:-.2px;color:var(--gold2);white-space:nowrap}
+.park-st .gk{white-space:nowrap}
+.park-st .gk svg{display:inline-block;width:1.25em;height:1.25em;margin-right:.2em;vertical-align:-.25em;color:var(--gold)}
+.park-st .gi{color:var(--gold2);padding:5px}
+.park-st .it .gc{position:absolute;left:3px;top:3px;width:12px;height:12px;color:var(--gold2)}
+.park-st .it .hd+u+s+.gc{left:15px}
+.park-st .it{position:relative;height:55px;border-radius:7px;background:#18213f;border:1.5px solid #3a4676;overflow:hidden}
 .park-st .it i{position:absolute;left:2px;top:5px;width:35px;height:35px}
 .park-st .it u{position:absolute;right:4px;top:8px;text-decoration:none;font:700 13px/1 sans-serif;color:#ffd866}
 .park-st .it u.z{color:#9fe0b0;font-size:11px}
@@ -91,6 +99,7 @@ html[data-ui-assets~="button/primary_normal"] .park-st .c.g{background:none;bord
 .park-st .done{position:absolute;left:0;right:0;top:7px;text-align:center;font:700 11px/1.35 sans-serif;color:#cfd6ea;text-shadow:0 0 3px #000,0 0 3px #000}
 .park-st .done b{display:block;font-size:15px;line-height:1.2;color:#fff}
 .park-st .px-ty.five{grid-template-columns:repeat(5,1fr)}
+.park-st .five .gp h5{font-size:8.5px;letter-spacing:-.6px}
 .park-st .five .it i{left:1px;width:28px;height:28px;top:12px}
 .park-st .five .it u{font-size:11.5px;right:3px;top:3px}
 .park-st .five .it s{font-size:9px;right:3px;top:22px;letter-spacing:-.3px}
@@ -102,6 +111,7 @@ html[data-ui-assets~="button/primary_normal"] .park-st .c.g{background:none;bord
 .park-st .px-mm h4{margin:0 0 3px;font:700 13px/1.3 sans-serif;color:var(--gold2)}
 .park-st .me{display:flex;gap:6px;align-items:center;padding:2px 3px;border-radius:5px;width:100%;text-align:left!important;min-height:25px}
 .park-st .me img,.park-st .me i{flex:none;width:21px;height:21px}
+.park-st .me .fc_{width:25px;height:25px}
 .park-st .me.on{background:#4a4321}
 .park-st .me small{margin-left:auto;color:#98a0bd;font-size:10.5px;white-space:nowrap}
 .park-st .px-act{display:flex;gap:6px}
@@ -140,7 +150,9 @@ html[data-ui-assets~="button/primary_normal"] .park-st .c.g{background:none;bord
 .park-st .btm{position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:10px;z-index:5}
 .park-st .px-tst{position:absolute;left:44%;top:46px;transform:translateX(-50%);background:#0b1026f2;border:1px solid var(--gold);padding:5px 16px;border-radius:16px;font-size:13px;white-space:nowrap;z-index:20;animation:park-fd .2s}
 .park-st .pick{width:560px;padding:12px 18px}
-.park-st .pick .g{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.park-st .pick .g{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}
+.park-st .pick .gp{grid-template-columns:repeat(3,1fr);gap:4px 5px}
+.park-st .pick .gp h5{grid-column:1/-1;height:20px;font-size:12.5px;line-height:20px}
 .park-st .pick h3{font-size:17px;margin-bottom:8px}
 .park-st .pick .it i{left:50%;margin-left:-22px}
 
@@ -191,7 +203,8 @@ html[data-ui-assets~="button/primary_normal"] .park-st .c.g{background:none;bord
 .park-st .px-top .ga{border-color:#ffd866;color:#ffd866}
 .park-st .auc{width:800px;max-width:none;padding:14px 20px}
 .park-st .lots{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:6px}
-.park-st .lot{background:linear-gradient(#24306a,#141c42);border:1.5px solid #8a7040;border-radius:10px;padding:8px 9px;display:flex;flex-direction:column;align-items:center;height:222px}
+.park-st .lot{position:relative;background:linear-gradient(#24306a,#141c42);border:1.5px solid #8a7040;border-radius:10px;padding:8px 9px;display:flex;flex-direction:column;align-items:center;height:222px}
+.park-st .lot>.gk{position:absolute;left:8px;top:6px;color:var(--gold2)}
 .park-st .lot i{width:92px;height:92px;flex:none}
 .park-st .lot b{font:600 15px/1.4 var(--serif);color:var(--gold2)}
 .park-st .lot p{font-size:12px;line-height:1.4;flex:1}
