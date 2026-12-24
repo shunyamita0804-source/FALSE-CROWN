@@ -88,6 +88,14 @@ export const BEFORE_ABYSS = /今夜|今晩|これから/;
 /** 奈落棟には無い物・できない事 */
 export const LIVING_ONLY = /部屋|談話室|管理人|リビング|食堂|ソファ|グラス|乾杯|酒|お茶|紅茶|コーヒー|スープ|料理|炊|一杯/;
 
+/** 会話の中での競技の呼び名と、文の中にもう競技の話だと分かる言葉があるか。無い競技は正式な名前で呼ぶ */
+const CALLED: Record<string, [name: string, known: RegExp]> = {
+  cin: ['インサイト', /インサイト/], ark: ['アーク', /アーク|感染|ワクチン/], cg: ['ゲート', /ゲート|門/], ls: ['サバイバル', /サバイバル|布団|倒れ/], cbank: ['バンク', /バンク|盗/],
+  tb: ['トラップ・ボックス', /ボックス|箱|爆弾|宝石|妨害者/], park: ['パーク', /パーク|遊園地|競り|オークション/], pk: ['ポーカー', /ポーカー|ホールデム/], fort: ['フォート', /フォート|砦/],
+};
+/** 順位だけを言う最初の一文（順位をもう話した後の感想では省く） */
+const RANK_ONLY = /上位|上の方|上だ|上で終え|真ん中|まんなか|中くらい|中ほど|中位|だめだ|だめで|だめ。|負けた|負けちゃ|下の方|最下位|一番(上|下|だ|よ|！)|いちばん(上|下|！)/;
+
 interface Cand { path: string; bag: Bag | undefined; key: string; w: number; x?: CharId; n?: number; match?: string; ng?: RegExp[] }
 
 const fits = (boxes: string[], ng: RegExp[]): boolean => !boxes.some((b) => ng.some((r) => r.test(b)));
@@ -98,7 +106,7 @@ function open(s: GameState, npc: NpcId, cands: Cand[]): { c: Cand; i: number; id
   const living = s.actors[npc].house !== 'prison';
   return cands.flatMap((c) => (c.bag?.[c.key] ?? []).flatMap(([boxes], i) => {
     const id = `${npc}:${c.path}.${c.key}.${i}`;
-    const ng = [...(c.ng ?? []), ...(living || c.path === 'abyss' || c.path === 'now' ? [] : [LIVING_ONLY])];
+    const ng = [...(c.ng ?? []), ...(living || c.path === 'abyss' || c.key === 'dinA' ? [] : [LIVING_ONLY])];
     return used.has(id) || !fits(boxes, ng) ? [] : [{ c, i, id }];
   }));
 }
@@ -237,7 +245,18 @@ export function takeImpression(s: GameState, npc: NpcId, dry = false): Impressio
   const now = nowCands(s, npc, w);
   // 最初は試合の話を中心に、2 回目からは「いまの事」を多めに
   const got = take(s, npc, [...talk, ...now.map((c) => ({ ...c, w: c.w * (nth ? 3 : 0.5) }))], 'open', dry);
-  return got && { ...got, window: w };
+  if (!got) return null;
+  // 次の日に、何の話か分からない文から始めない
+  const [kind, id] = got.key.split('.');
+  if (w === 'morning' && (kind === 'main' || (kind === 'abyss' && /^([pq]\d|win|edge|ok)/.test(id)))) {
+    const [name, known] = kind === 'main' ? CALLED[id] ?? [MATCHES[id]?.name ?? '', /$^/] : ['奈落マッチ', /奈落/];
+    const told = `${npc}:lead.${s.day}`;
+    if (!mem.used.includes(told) && !got.lines.some((l) => known.test(l[0]))) {
+      if (!dry) mem.used.push(told);
+      got.lines.unshift([fill(s, npc, NPCS[npc].now.lead[0][0][0], { match: name }), 'normal']);
+    }
+  }
+  return { ...got, window: w };
 }
 
 /** 相手から来る雑談の「試合の話」に続ける感想（順位の話のすぐ後。core/approachChat.ts） */
@@ -247,7 +266,9 @@ export function recapImpression(s: GameState, npc: NpcId, res: string, dry = fal
   const cands = res === 'prison'
     ? abyssCands(s, npc, w).filter((c) => !['heroWith', 'gone', 'outL', 'outN'].includes(c.key))
     : mainCands(s, npc, w, res === 'good' ? 't' : res === 'bad' ? 'l' : 'm');
-  return take(s, npc, cands, 'recap', dry)?.lines ?? null;
+  const got = take(s, npc, cands, 'recap', dry);
+  if (!got) return null;
+  return got.lines.length > 1 && /\.[tml]$/.test(got.key) && RANK_ONLY.test(got.lines[0][0]) ? got.lines.slice(1) : got.lines;
 }
 
 // ---------------- NPC どうしの立ち話 ----------------
