@@ -927,10 +927,12 @@ export function lsCookVote(v: LsView, ctx: AiCtx): 'vol' | 'pass' | CharId {
   // （12-24：立候補して毎回わざと失敗する人に、だれも代わろうとせず、つまみ食いの分だけ得をし続けていた）
   const burnt = others.filter((o) => lsDistrustCook(v, o.id));
   const worry = burnt.length ? P.cookWorry * (0.7 + skill(ctx.stats.observation) * 0.6) : 0;
-  if (ctx.rng.chance(c01(kind + sly - fear + worry))) return 'vol';
+  // 断られた後の相談：まだ断っていない人は、だれかがやらないと食べられないので引き受けやすい。断った人は考えを変えにくい（12-25）
+  const again = v.cookRound > 1 ? (me.cookNo ? -0.3 : 0.25) : 0;
+  if (ctx.rng.chance(c01(kind + sly - fear + worry + again))) return 'vol';
   if (others.length && ctx.rng.chance(0.45 + P2.initiative / 100 * 0.3)) {
     // 推す相手：いちばん信頼している仲間（料理を任せられる）
-    const to = others.filter((o) => !burnt.includes(o)).sort((a, b) => lsTrustOf(v, ctx, b.id) - lsTrustOf(v, ctx, a.id))[0];
+    const to = others.filter((o) => !burnt.includes(o) && !o.cookNo).sort((a, b) => lsTrustOf(v, ctx, b.id) - lsTrustOf(v, ctx, a.id))[0];
     if (to) return to.id;
   }
   return 'pass';
