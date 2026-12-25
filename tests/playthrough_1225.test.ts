@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { NPC_BY_ID, type NpcId } from '../src/data/characters';
 import { clockMinutes, CLOCK } from '../src/core/clock';
 import { useNewDay1 } from '../src/core/day1proto';
-import { afterOf, aloneToday, applyReaction, hapBefore, metAfterAbyss, noteCoop, pastWing, reactionFor, reactionOpen, recordMainAftermath, walkLine, practice, practiceInviter, barsPartner, finishBars } from '../src/core/aftermath';
+import { afterOf, aloneToday, applyReaction, hapBefore, metAfterAbyss, noteCoop, pastWing, reactionFor, reactionOpen, recordMainAftermath, walkLine, practice, heroHabit, practiceInviter, barsPartner, finishBars } from '../src/core/aftermath';
 import { factMem } from '../src/core/matchFacts';
 import { IMPRESSIONS, takeImpression } from '../src/core/matchTalk';
 import { askedInKey, sawNightKey, visitGreet, visitReply } from '../src/core/nightCircle';
@@ -22,7 +22,7 @@ import { livingNpcs } from '../src/core/lifeScenes';
 import { takeCinRemark } from '../src/core/cin_social';
 import { justTalked, noteTalkedWith } from '../src/core/sceneHold';
 import { sellUnsure } from '../src/core/sellUnsure';
-import { nightPlan } from '../src/core/nightEvents';
+import { NIGHT_DATA, nightPlan } from '../src/core/nightEvents';
 import { answerQuestion, CHAT_QUESTIONS, nextQuestion } from '../src/core/chatq';
 import { wallPlan } from '../src/core/lsWall';
 import LIFE_JSON from '../src/data/life_scenes.json';
@@ -54,6 +54,7 @@ import { rel } from '../src/core/state';
 import { addFriend } from '../src/core/friendship';
 import type { CharId, GameState } from '../src/core/types';
 import { LIVING_TALK, linePool, say, type LineKey } from '../src/npc/lines';
+import { tn } from '../src/npc/speech';
 
 const IDS = Object.keys(NPC_BY_ID) as NpcId[];
 const KEYS: LineKey[] = ['smalltalk', 'greeting', 'greetAgain'];
@@ -282,11 +283,11 @@ describe('奈落棟から戻った人の話', () => {
     const run = (met: boolean) => {
       const s = newGame({ gender: 'm', name: '試験 太郎', seed: 4 });
       const x = Object.keys(s.actors).find((k) => k !== 'hero') as NpcId;
-      s.day = 11; s.phase = 'morning';
+      s.day = 9; s.phase = 'morning';
       s.actors.hero.house = 'living'; s.actors[x].house = 'living';
       s.friend = { ...s.friend, [x]: 60 };
-      s.history.push({ day: 10, mainRanking: [], prisonRanking: [x, 'npc_25_rex'] } as unknown as GameState['history'][number]);
-      if (met) s.flags[`heroTalk:10:${x}`] = CLOCK.prison + 60;
+      s.history.push({ day: 8, mainRanking: [], prisonRanking: [x, 'npc_25_rex'] } as unknown as GameState['history'][number]);
+      if (met) s.flags[`heroTalk:8:${x}`] = CLOCK.prison + 60;
       return specialFor(s)?.id;
     };
     expect(run(false)).toBe('spec_prisonBack');
@@ -1380,5 +1381,77 @@ describe('奈落棟で続けて過ごす日', () => {
       s.actors[id].house = 'prison';
       for (let i = 0; i < 3; i++) expect(JSON.stringify(mealBeat(s, [id])?.scene ?? ''), id).not.toMatch(/苺|サラダ|おかわり/);
     }
+  });
+});
+
+describe('決勝の日と、その前の夜（通しの残り、2026-12-25）', () => {
+  /** 残り 2 人。相手は前の夜に奈落マッチを越えて、生活棟へ上がってきた */
+  const last = (id: NpcId): GameState => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed: 4, castMode: 'random' });
+    s.actors[id] ??= structuredClone(s.actors[Object.keys(s.actors).find((x) => x !== 'hero') as NpcId]);
+    for (const x of Object.keys(s.actors) as CharId[]) s.actors[x].alive = x === 'hero' || x === id;
+    s.day = 11;
+    s.phase = 'morning';
+    s.phaseLeft = 200_000;
+    s.actors.hero.house = 'living';
+    s.actors[id].house = 'living';
+    (s.friend ??= {})[id] = 60;
+    s.history.push({ day: 10, main: 'fort', mainRanking: ['hero', id, 'npc_17_allen'], prisonRanking: [id, 'npc_17_allen'], eliminated: [] } as unknown as GameState['history'][number]);
+    return s;
+  };
+  it('前の夜に相手から話しかけてきた事も、時刻で残る（決勝の朝に「戻ってきたよ」と言い直さない）', () => {
+    // true で上書きすると、夜に会った事が分からなくなる
+    for (const f of ['src/app/approachChat.ts', 'src/ui/talk.ts']) expect(readFileSync(f, 'utf8'), f).not.toMatch(/heroTalk:[^\]]*\] = true/);
+    const s = last('npc_16_yulia');
+    s.flags['heroTalk:10:npc_16_yulia'] = true;
+    expect(specialFor(s)?.id).not.toBe('spec_prisonBack');
+  });
+  it.each(IDS)('%s：次の奈落マッチや、もう来ない夜の話をしない', (id) => {
+    const s = last(id);
+    let n = 0;
+    for (let i = 0; i < 40; i++) {
+      const p = pickTopic(s, id);
+      if (!p) break;
+      n++;
+      const all = [...p.topic.lines.map((l) => l[0]), ...p.topic.replies.flatMap((r) => r.react.map((l) => l[0]))].join('\n');
+      if (p.topic.kind === 'house' || p.topic.kind === 'self') expect(all).not.toMatch(/来てもいい|今夜|今度|明日/);
+      if (p.topic.when?.res === 'prison') expect(p.topic.replies.map((r) => r.id)).not.toContain('rc_next');
+    }
+    expect(n).toBeGreaterThan(0);
+  });
+});
+
+describe('話の時機と相手（通しの残り、2026-12-25）', () => {
+  it('前の夜に去った人の話は、その日のクラウン・マッチの前まで', () => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed: 4, castMode: 'random' });
+    const [id, gone] = (Object.keys(s.actors) as CharId[]).filter((x) => x !== 'hero') as NpcId[];
+    s.day = 7;
+    s.phase = 'morning';
+    s.phaseLeft = 200_000;
+    s.actors[gone].alive = false;
+    s.history.push({ day: 6, main: 'cbank', mainRanking: [], prisonRanking: [], eliminated: [gone] } as unknown as GameState['history'][number]);
+    const kinds = (st: GameState): string[] => { const r: string[] = []; for (let i = 0; i < 30; i++) { const p = pickTopic(st, id); if (!p) break; r.push(p.topic.kind); } return r; };
+    const eve = structuredClone(s);
+    expect(kinds(s)).toContain('gone');
+    eve.phase = 'house';
+    eve.today.mainRanking = (Object.keys(eve.actors) as CharId[]).filter((x) => x !== gone);
+    expect(kinds(eve)).not.toContain('gone');
+  });
+  it('練習で見られた癖は、選んだ門の色で変わり、同じ癖なら「また」と分かる', () => {
+    const s = newGame({ gender: 'm', name: '試験 太郎', seed: 4, castMode: 'random' });
+    const [a, b] = (Object.keys(s.actors) as CharId[]).filter((x) => x !== 'hero') as NpcId[];
+    const key = (k: string) => k;
+    afterOf(s).heroGate = { red: 3, white: 1 };
+    expect(heroHabit(s, key)).toBe('after.habit.red');
+    expect(practice(s, a, heroHabit(s, key)).again).toBe(false);
+    expect(practice(s, b, heroHabit(s, key)).again).toBe(true);
+    afterOf(s).heroGate = { blue: 5, red: 3 };
+    expect(practice(s, b, heroHabit(s, key)).again).toBe(false);
+  });
+  it('食事の誘いを断る言葉は、本人の台詞だけ（「と断られた」を本人の名札で出さない）', () => {
+    for (const id of IDS) expect(tn('mealp.talkNo', id), id).not.toMatch(/断られた|[「」]/);
+  });
+  it('ナイト・ブラフの申告は、だれの口調にも合う言い切りだけ', () => {
+    for (const t of Object.values(NIGHT_DATA.bluff.claim)) expect(t).not.toMatch(/だ。$/);
   });
 });

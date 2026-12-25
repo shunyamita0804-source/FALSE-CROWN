@@ -22,6 +22,12 @@ describe('吹き出しの置き場所', () => {
     const a = placeBubble(600, 400, 160, 50, [face], VIEW);
     expect(placeBubble(601, 400, 160, 50, [face], VIEW, a)).toBe(a);
   });
+  it('近い所がほかの吹き出しでふさがっていたら、もう少し遠くへ逃がして重ねない', () => {
+    // 横に並んだ人の 2 行の吹き出しが積み重なって、頭の上から左右の近い所までふさいでいる
+    const wall = [box(600, 405, 420, 60), box(600, 342, 420, 60)].map((b) => ({ ...b, w: 6 }));
+    const o = placeBubble(600, 400, 200, 56, wall, VIEW);
+    for (const w of wall) expect(hit(box(600 + o.dx, 400 + o.dy, 200, 56), w)).toBe(false);
+  });
   it('画面の外へは出さない', () => {
     const o = placeBubble(110, 110, 200, 60, [{ ...box(110, 100, 60, 60), w: 1.5 }], VIEW);
     expect(110 + o.dy - 60).toBeGreaterThanOrEqual(VIEW.top);

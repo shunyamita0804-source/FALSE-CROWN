@@ -54,7 +54,10 @@ describe('脱落者インタビュー', () => {
     const above = s.today.prisonRanking![2];
     s.today.prisonScores![out] = s.today.prisonScores![above];
     // 決定戦をせずに、細かい成績やパズルの順位で決まった同点は「決定戦」と言わない
-    expect(interviewFacts(s, out).prison).toMatchObject({ tie: false });
+    expect(interviewFacts(s, out).prison).toMatchObject({ tie: false, even: true });
+    const said = npcInterview(s, out, { main: 'クラウン・インサイト', prison: 'ナンバー・リレー' }).map((l) => l.text).join('\n');
+    expect(said).toContain('同点');
+    expect(said).not.toMatch(/決定戦|強すぎ|完敗/);
     s.today.broke = [[above, out]];
     expect(interviewFacts(s, out).prison).toMatchObject({ tie: true });
     s.today.prisonScores![out] = s.today.prisonScores![above]! - 2;
@@ -98,5 +101,13 @@ describe('脱落者インタビュー', () => {
     for (const w of HERO_WORDS) expect(heroLastWord(w).every((l) => l.text.length > 0)).toBe(true);
     const none = heroSendOff(s);
     expect(none.length).toBe(1);
+  });
+
+  it('奈落マッチの感想で褒めた相手には、続けて毒を吐かない', () => {
+    const { s, out } = afterPrison(5);
+    const winner = s.today.prisonRanking![0];
+    for (const x of aliveIds(s)) if (x !== 'hero' && x !== out) { rel(s, out, x).like = 30; rel(s, out, x).hostility = 0; }
+    if (winner !== 'hero') { rel(s, out, winner).like = -60; rel(s, out, winner).hostility = 60; }
+    expect(interviewFacts(s, out).jab).toBeUndefined();
   });
 });

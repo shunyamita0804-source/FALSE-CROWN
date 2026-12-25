@@ -67,6 +67,7 @@ import { actorsIn, distance, faceForTalk, holdForTalk } from '../world/sim';
 import { ROOMS } from '../world/maps';
 import { bgClueToTell, syncClues } from '../story/backgames';
 import { bust, day12, fieldArt, icon, setBust, stepButton } from './art';
+import { assetUrl } from '../assets/registry';
 import { button, choose, clear, closeLayer, closeX, confirmDialog, h, openLayer, panel, talkCmdRow, toast, type Layer } from './dom';
 import { pieces, storyTail } from './screens';
 import { jobText, storyText } from '../i18n/data';
@@ -96,6 +97,8 @@ const topicIc = (name: string): HTMLElement | undefined => {
 const cmdIc = (name: string): HTMLElement | null => (name.startsWith('cmd_') ? day12(name, 'ic') ?? fieldArt(name, 'ic') : icon(name));
 /** 選択肢の窓のアイコン（UI 第5便 v2 の会話コマンド 22 点。choose の icon に渡す） */
 const fIc = (name: string): HTMLElement | undefined => fieldArt(name, 'ch-ic') ?? undefined;
+/** 「食事に誘う」：生活の絵（第8便）の皿とフォーク。ほかの話題と同じ大きさの丸い枠つき */
+const mealIc = (): HTMLElement | undefined => { const u = assetUrl('ui/v11/life/life_meal'); return u ? h('img', { class: 'ch-ic', src: u, alt: '' }) : undefined; };
 const reqIc = (k: string): HTMLElement | undefined => day12(k === 'intro' ? 'request_introduction' : 'request_invitation', 'ch-ic') ?? undefined;
 
 const EXPR: Partial<Record<LineKey, string>> = {
@@ -166,6 +169,12 @@ const OPENING_KEYS = new Set<string>(['greeting', 'greetAgain', 'greetWary']);
 const FORCE = { force: true, any: true } as const;
 const ANY = { any: true } as const;
 /** 一人でいたい日の、そっけない様子（話しかけるたびに替える） */
+/**
+ * 同じ日に何度も話しかけた時、3 回目からのあいさつの代わり（再会のあいさつは 2 文しか無く、少人数の日は 20 分おきに
+ * 「また会ったな」「さっきぶり！」が交互に出ていた。2026-12-25 通し）
+ */
+const AGAIN_KEYS = ['talk.again1', 'talk.again2', 'talk.again3'] as const;
+const WARY_KEYS = ['talk.wary1', 'talk.wary2'] as const;
 const ALONE_KEYS = ['talk.alone', 'talk.alone2', 'talk.alone3'] as const;
 
 /**
@@ -887,7 +896,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         ...(noTeam(s, 'hero', npc) ? [] : [{ label: t('topic.coop'), value: 'coop', icon: topicIc('topic_cooperation') }]),
         { label: t('topic.rumor'), value: 'rumor', icon: topicIc('topic_rumor') },
         // リビングで、まだ食事をしていない時：この人を食事に誘う（配膳台から誘うのと同じ。2026-11-30）
-        ...(!inMatch && !G.strategy && mealOpen() ? [{ label: t('mealp.talk'), value: 'meal' }] : []),
+        ...(!inMatch && !G.strategy && mealOpen() ? [{ label: t('mealp.talk'), value: 'meal', icon: mealIc() }] : []),
         // 奈落マッチの速報中のリビング：誰を応援しているかの話（ui/cheer.ts）
         ...(!inMatch && !G.strategy && cheerTopicOpen(npc) ? [{ label: t('bcc.topic'), value: 'bcc', icon: topicIc('topic_smalltalk') }] : []),
         // 冷蔵庫から持ってきた品を渡す（1 人に 1 日 1 回。core/life.ts）
@@ -1221,6 +1230,16 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       const n = Number(s.flags[k] ?? 0);
       s.flags[k] = n + 1;
       void raw(t(ALONE_KEYS[n % ALONE_KEYS.length], { name: shortName(s, npc) }), 'sad');
+    };
+    /** 今日もう 2 回あいさつし直した相手（警戒している相手は 1 回）：あいさつの代わりに、そぶりだけ。まだなら false */
+    const quiet = (wary: boolean): boolean => {
+      const k = `quiet:${s.day}:${npc}`;
+      const n = Number(s.flags[k] ?? 0);
+      s.flags[k] = n + 1;
+      const free = wary ? 1 : 2, keys = wary ? WARY_KEYS : AGAIN_KEYS;
+      if (n < free) return false;
+      void raw(t(keys[(n - free) % keys.length], { name: shortName(s, npc) }), wary ? 'wary' : greetFace(npc));
+      return true;
     };
     const v2 = !!strat || (!!inMatch && !!talkRule(inMatch.id).breakTalk);
     const mslot = inMatch ?? strat?.slot ?? null;
@@ -1612,6 +1631,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
           for (const [y, e2] of rest) follow(y, e2);
           if (!talkedToday) s.flags[`greet:${s.day}:${npc}`] = nowM;
         }
+        else if (!inMatch && !strat && !opts.event && !calling && talkedToday && !gm && quiet(wary)) { /* そぶりだけ */ }
         else if (!inMatch && !wary && closeSay(slot)) { if (!talkedToday) s.flags[`greet:${s.day}:${npc}`] = nowM; }
         else if (gm) {
           raw(own(fillNames(getLang() === 'ja' ? chanSlot(npc, gm.text) : gm.text).replace(/\{player\}/g, me)), greetFace(npc));
