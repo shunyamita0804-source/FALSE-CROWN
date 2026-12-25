@@ -946,9 +946,6 @@
   "ls.say.mur.hungry": [
    "……腹が減った"
   ],
-  "ls.say.mur.tired": [
-   "……眠い"
-  ],
   "ls.say.pactAsk": [
    "次の分配で、互いに回す。君にも損の無い話だ"
   ],
@@ -1044,9 +1041,6 @@
   "ls.say.wall.f.defied": [
    "{nameS}は決めた部屋に行かなかった。勝手を許せば、示しがつかん"
   ],
-  "ls.say.wall.f.wc": [
-   "{nameS}は席を立ちすぎる。何をしに行っているのやら"
-  ],
   "ls.say.wall.f.none": [
    "{nameS}はよく眠っている。図太い奴ほど、最後まで残るものだ"
   ],
@@ -1100,9 +1094,6 @@
   ],
   "ls.say.night.hungry": [
    "……腹が減ったな。口にすると、余計にこたえる"
-  ],
-  "ls.say.night.tired": [
-   "……さすがに、眠い……"
   ],
   "ls.say.night.two": [
    "……悪くない。だが、寝返りは控えろよ"
@@ -1432,9 +1423,6 @@
   "ls.say.mur.cold.danger": [
    "……震えが、止まらん……"
   ],
-  "ls.say.mur.tired.danger": [
-   "……立っているのも、つらい……"
-  ],
   "ls.say.last.plain.team": [
    "……私はここまでだ。残った2人、負けることは許さんぞ"
   ],
@@ -1446,9 +1434,6 @@
   ],
   "ls.say.tobed": [
    "寝室へ行くぞ。明日も朝から動く"
-  ],
-  "ls.say.tobed.tired": [
-   "……横になる。これ以上は、判断を誤る"
   ],
   "ls.say.tobed.cold": [
    "寝室まで冷えていては、休む意味が無いぞ"
@@ -1536,9 +1521,6 @@
   ],
   "ls.say.ev.start.lock.kitchen": [
    "……キッチンが焦げている。誰がやったかは問わん、片づくまで待て"
-  ],
-  "ls.say.ev.start.lock.toilet": [
-   "……トイレまで閉めるとは、どういう了見だ"
   ],
   "ls.say.ev.start.lock.many": [
    "……閉まっている所だらけだな。役目は私が割り振る、従え"
@@ -1668,12 +1650,6 @@
   ],
   "ls.say.mealFew": [
    "……これで一人前のつもりか"
-  ],
-  "ls.say.wcLong": [
-   "手洗いに何度立つ気だ。落ち着かん"
-  ],
-  "ls.say.wcShrink": [
-   "……その荷物、さっきは膨らんでいたはずだが"
   ],
   "ls.say.share": [
    "私の手持ちは{items}だ。君にだけ言っておく"
