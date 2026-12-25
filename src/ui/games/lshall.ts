@@ -24,7 +24,7 @@ import { bubbleMs } from '../../core/sentences';
 import { getLang, t } from '../../i18n/i18n';
 import { Input } from '../../input/InputState';
 import { ccGroup } from '../../matches/cc';
-import { bagAll, bagSum, emptyBag, fixBag, LS, LS_ITEMS, LS_OPEN, lsFormFill, LS_CARRY, LS_TODAY, LS_USE, lsItemGain, LS_CONF, lsTrust, lsFill, lsWeakSpeech, LS_NAME, LS_STAGES, lsAlive, lsCanSnack, lsCanTalk, lsDanger, lsDecay, lsPending, lsFormingMs, lsPhaseMs, lsSubmit, lsTalk, lsTeamOf, lsThird, lsTick, lsTimeout, lsInfoStay, lsValid, lsView, LS_LIGHT, lsGiveLight, LS_GOGGLES, lsGiveGoggles, lsKeyReady, lsReservedBy, lsStashOpen, lsSeized, LS_CELLS, LS_THINGS, lsPack, lsSize, lsUsed, type LsCell, type LsThing, type LsHidden, type Bag, type LsDest, type LsItem, type LsLockable, type LsEvent, type LsMove, type LsTell, type LsPhase, type LsRoom, type LsState, type LsTalkKind } from '../../matches/ls';
+import { bagAll, bagSum, emptyBag, fixBag, LS, LS_ITEMS, LS_OPEN, lsMigrate, lsFormFill, LS_CARRY, LS_TODAY, LS_USE, lsItemGain, LS_CONF, lsTrust, lsFill, lsWeakSpeech, LS_NAME, LS_STAGES, lsAlive, lsCanSnack, lsCanTalk, lsDanger, lsDecay, lsPending, lsFormingMs, lsPhaseMs, lsSubmit, lsTalk, lsTeamOf, lsThird, lsTick, lsTimeout, lsInfoStay, lsValid, lsView, LS_LIGHT, lsGiveLight, LS_GOGGLES, lsGiveGoggles, lsKeyReady, lsReservedBy, lsStashOpen, lsSeized, LS_CELLS, LS_THINGS, lsPack, lsSize, lsUsed, type LsCell, type LsThing, type LsHidden, type Bag, type LsDest, type LsItem, type LsLockable, type LsEvent, type LsMove, type LsTell, type LsPhase, type LsRoom, type LsState, type LsTalkKind } from '../../matches/ls';
 import { lsAcceptTalk, lsTrustOf, lsWillYield, lsYieldDest } from '../../matches/ls_npc';
 import { tn } from '../../npc/speech';
 import { setFieldRules } from '../../world/fieldrules';
@@ -86,6 +86,8 @@ const COMMON_H = 1024;
 export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const game = G.state!;
   const s = slot.state as LsState;
+  // 前の版の途中の保存は、画面を作る前に今の形へ直す（時計が動く前に出来事の画面が開くと、直す前の中身のまま選べてしまう）
+  if (s.version !== 4) lsMigrate(s);
   const npcs = s.players.filter((x): x is NpcId => x !== 'hero');
   const name = (id: CharId) => shortName(game, id);
   const ctx = (id: CharId) => buildCtx(game, id, 'ls', rngOf(game));
