@@ -28,13 +28,13 @@ const hash = (s) => createHash('sha1').update(s).digest('hex').slice(0, 8);
 /** 所：遊ぶ順。k＝鍵のファイル（ja/ の名前）、d＝データのファイル（src/data）、p＝人ごとの台詞（ja/ のデータ） */
 export const AREAS = {
   ui: { k: ['ui', 'slides', 'keys', 'notebook'] },
-  opening: { d: ['achievements', 'puzzle_data', 'opening', 'announcer', 'introductions', 'match_intro', 'lineup', 'difficulty', 'hero_honest', 'life_morning'] },
+  opening: { d: ['opening', 'announcer', 'introductions', 'match_intro', 'lineup', 'difficulty', 'hero_honest', 'life_morning'] },
   insight: { k: ['cin_call', 'lies'], d: ['cin', 'pm_tree', 'day1_proto'] },
   wing: { k: ['npc_life', 'room_look', 'recover'], d: ['wing_tour', 'wing', 'smalltalk', 'greet_close', 'wing_morning', 'match_talk', 'piece_share', 'pair_remarks', 'room_look', 'zukan', 'job_affinity', 'job_reactions'] },
   talk: { k: ['chat'], d: ['approach_talk', 'talk_judge', 'sell_unsure', 'life', 'gather_talk', 'market_lines'] },
-  night: { k: ['late_nights'], d: ['late_nights', 'night_circle', 'night_events', 'wash_events', 'wash_react', 'wc_knock', 'story_events', 'safe_puzzles', 'tvshow', 'tv_confess', 'tv_viewers'] },
+  night: { k: ['late_nights'], d: ['late_nights', 'night_circle', 'night_events', 'wash_events', 'wash_react', 'wc_knock', 'story_events', 'safe_puzzles', 'tvshow', 'tv_confess', 'tv_viewers'], p: ['react_lines'] },
   abyss: { k: ['abyss', 'escape'], d: ['escape_lines', 'elim_interview', 'reversal_lines'] },
-  day2: { k: ['ark'], d: [] },
+  day2: { k: ['arkc'], p: ['arkc_lines'] },
   day3: { k: ['gate', 'pair'], d: ['gate_lines', 'pair_draft'] },
   day4: { k: ['ls'], d: ['ls'] },
   life: { k: [], d: ['meal_scenes', 'scene_after', 'drama_1223', 'talk_events', 'birthday', 'gossip_scenes', 'ripple', 'after_lines', 'life_after', 'life_scenes_1216', 'life_scenes', 'night_out', 'match_impressions', 'fame', 'dialogue'] },
@@ -49,9 +49,9 @@ export const AREAS = {
   // プログラムの中に書かれた文（code.mjs が集める）
   code: {},
   company: { k: ['comp'], d: ['comp'], p: ['comp_lines', 'comp_news_lines'] },
-  persona: { p: ['npc_lines', 'cbank_lines', 'cheer_lines', 'fin_lines', 'ls_lines', 'pair_lines', 'pm_lines', 'react_lines', 'tb_lines'], persona: true },
+  persona: { p: ['npc_lines', 'cbank_lines', 'cheer_lines', 'fin_lines', 'ls_lines', 'pair_lines', 'pm_lines', 'tb_lines'], persona: true },
   // いまの日程に出ない競技（データは残してある）。最後でよい
-  retired: { k: ['cc', 'cq', 'ct', 'fh', 'quest', 'wp', 'arkc'], d: ['match_guide', 'ct_lines', 'quest', 'fh', 'wp', 'ct', 'cq'], p: ['ark_council', 'arkc_lines'] },
+  retired: { k: ['cc', 'cq', 'ct', 'fh', 'quest', 'wp', 'ark'], d: ['achievements', 'puzzle_data', 'match_guide', 'ct_lines', 'quest', 'fh', 'wp', 'ct', 'cq'], p: ['ark_council'] },
 };
 /** データの中で画面に出ない所（メモ・道具の印・声だけの表） */
 const HIDDEN = /(^|\/)(_[^/]*|[a-zA-Z]*[nN]otes?|memo|why|comment|src|voice|style|tags?|sprite|file|art)(\/|$)|npc_08_dojima|npc_12_kuze/;

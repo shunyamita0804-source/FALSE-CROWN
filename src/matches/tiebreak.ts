@@ -5,7 +5,7 @@
  */
 import type { CharId } from '../data/characters';
 import { Rng } from '../core/rng';
-import { localizeProps } from '../i18n/data';
+import { lineText, localizeProps } from '../i18n/data';
 import { skill, sortGroups, type AiCtx, type MatchEngine } from './types';
 
 export interface Puzzle {
@@ -74,7 +74,7 @@ export function genOrder(rng: Rng): Puzzle {
   const answerName = names[ask - 1];
   const order = rng.shuffle([...names]);
   return {
-    text: `4人の得点はすべて異なります。\n${stmts.join('\n')}\n得点が${ask}番目に高いのは誰？`,
+    text: `4人の得点はすべて異なります。\n${stmts.map(lineText).join('\n')}\n得点が${ask}番目に高いのは誰？`,
     choices: order,
     answer: order.indexOf(answerName),
     why: `順位は ${names.join(' > ')}`,

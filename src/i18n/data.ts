@@ -63,7 +63,19 @@ function fits(shape: Shape, m: RegExpExecArray): boolean {
   if (lit < 8 && vals.some((v) => /[。！？…、]/.test(v))) return false;
   return lit >= 4 || vals.every((v) => !JP.test(v) || lineOf(v) !== undefined);
 }
-const filledValue = (x: string): string => (JP.test(x) ? lineIf(x) ?? x : x);
+const filledValue = (x: string): string => (JP.test(x) ? lineIf(x) ?? listed(x) ?? x : x);
+/** 「A・B」「AとB」「A、B」と、名前や言葉をつないだだけの文。ひとつずつ引いて、英語のつなぎ方にする（どれかに訳が無ければ undefined） */
+function listed(x: string): string | undefined {
+  if (!/[・、と→]/.test(x) || /[。！？]/.test(x)) return undefined;
+  const one = (v: string): string | undefined => (JP.test(v) ? lineIf(v) : v);
+  const list = (v: string, cut: RegExp, join: string): string | undefined => {
+    const parts = v.split(cut).map((p) => p.trim());
+    if (parts.length < 2 || parts.some((p) => !p)) return undefined;
+    const done = parts.map((p) => one(p) ?? (cut.source === 'と' ? undefined : listed(p)));
+    return done.some((p) => p === undefined) ? undefined : done.join(join);
+  };
+  return list(x, /[・、]/, ', ') ?? list(x, /→/, ' → ') ?? list(x, /と/, ' and ');
+}
 export function lineText(ja: string): string {
   const out = lineIf(ja);
   const miss = (globalThis as { __fcMiss?: Set<string> }).__fcMiss;
@@ -75,9 +87,9 @@ export function lineText(ja: string): string {
  * まだ訳していない日本語が残る文は触らない
  */
 export function plainMarks(text: string): string {
-  if (getLang() === 'ja' || !/[「」『』（）、。：！？　]/.test(text) || JP.test(text)) return text;
+  if (getLang() === 'ja' || !/[「」『』（）、。：！？　…]/.test(text) || JP.test(text)) return text;
   return text.replace(/[「」]/g, '"').replace(/[『』]/g, "'").replace(/ ?（/g, ' (').replace(/）/g, ')').replace(/、 ?/g, ', ').replace(/。 ?/g, '. ')
-    .replace(/： ?/g, ': ').replace(/！/g, '!').replace(/？(?=.)/g, '?').replace(/　/g, ' ');
+    .replace(/…+/g, '...').replace(/： ?/g, ': ').replace(/！/g, '!').replace(/？(?=.)/g, '?').replace(/　/g, ' ');
 }
 /**
  * 画面へ出す直前の文を今の言語にする網（dom.ts・FieldScene と、下の watchText が通す）。
@@ -86,10 +98,13 @@ export function plainMarks(text: string): string {
  */
 const JOINT = /(\s*[·／|]\s*|　+|\s\/\s|\n+)/;
 export function shownText(text: string): string {
-  if (getLang() === 'ja' || !JP.test(text)) return plainMarks(text);
+  if (getLang() === 'ja') return text;
+  // 英語の文に「A・B」「AとB」の並びだけが入った物
+  if (!JP.test(text.replace(/[・と]/g, ''))) return plainMarks(text.replace(/\s*[・、]\s*/g, ', ').replace(/と/g, ' and '));
   const lead = /^\s*/.exec(text)![0], tail = /\s*$/.exec(text.slice(lead.length))![0], body = text.slice(lead.length, text.length - tail.length);
   let out = lineIf(body);
-  if (out === undefined && JOINT.test(body)) out = body.split(JOINT).map((x, i) => (i % 2 ? x : lineIf(x) ?? x)).join('');
+  if (out === undefined && JOINT.test(body)) out = body.split(JOINT).map((x, i) => (i % 2 ? x : lineIf(x) ?? (JP.test(x) ? listed(x) : undefined) ?? x)).join('');
+  out ??= listed(body);
   if (out === undefined) (globalThis as { __fcMiss?: Set<string> }).__fcMiss?.add(`line:${body}`);
   return plainMarks(`${lead}${out ?? body}${tail}`);
 }

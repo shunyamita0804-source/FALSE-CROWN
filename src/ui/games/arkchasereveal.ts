@@ -4,6 +4,7 @@
  * → 第 1 ゲームの後は、点のまとめ・次の役職の希望（メダル 1 枚）・新しい役職の札。
  * どの場面もタップで早送りできる。点の最終の順位は、このあとの共通の順位発表が受け持つ。
  */
+import { t } from "../../i18n/i18n";
 import { arkcFacts } from "./arkchasefacts";
 import { G } from "../../app/game";
 import type { CharId } from "../../data/characters";
@@ -12,7 +13,6 @@ import {
   type ArkcGameResult, type ArkcRole, type ArkcState,
 } from "../../matches/ark_chase";
 import { personaLine } from "../../npc/lineCtx";
-import base from "../../locales/ja/arkc.json";
 import { Sound } from "../../audio/audio";
 import { button, closeLayer, h, openLayer, type Layer } from "../dom";
 import { face, portraitUrl } from "../art";
@@ -64,7 +64,7 @@ function reaction(s: ArkcState, id: CharId): { who: CharId; text: string } | nul
   if (!pick) return null;
   r.who.add(pick.x);
   const key = trust ? "arkc.shock" : "arkc.knew";
-  return { who: pick.x, text: personaLine(key, pick.x, { _seed: `${s.game ?? 1}:${id}` }) ?? base[key] };
+  return { who: pick.x, text: personaLine(key, pick.x, { _seed: `${s.game ?? 1}:${id}` }) ?? t(key) };
 }
 
 const pic = (id: CharId, cls = "") => h("i", { class: `arkc-rv-pic ${cls}`, style: `background-image:url("${portraitUrl(id)}")` });

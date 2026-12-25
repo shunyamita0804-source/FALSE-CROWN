@@ -6,6 +6,7 @@
  * - 頭の上の吹き出しは 1 行。短く（全角 16 字まで。tests/react_lines.test.ts）。声は無し。
  */
 import pools from '../locales/ja/react_lines.json';
+import { lineText } from '../i18n/data';
 import type { GameState } from '../core/types';
 import type { CharId } from '../data/characters';
 
@@ -25,7 +26,7 @@ export function reactLine(family: string, npc: string, vars: Record<string, stri
   const pool = (typeof own === 'object' ? own[family] : undefined) ?? common?.[family] ?? [];
   if (!pool.length) return '';
   const key = Object.keys(vars).sort().map((k) => `${k}=${vars[k]}`).join(',');
-  let s = pool[(hash(`${family}|${npc}|${key}|${salt}`) >>> 3) % pool.length];
+  let s = lineText(pool[(hash(`${family}|${npc}|${key}|${salt}`) >>> 3) % pool.length]);
   for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(v);
   return s;
 }

@@ -5,6 +5,7 @@
  * - 一言は白も黒も「〇〇、怪しいかも」で同じ。変わるのは口調だけ（locales/ja/arkc_lines.json）
  * 本体の決まり（聞こえる範囲・待ち時間・信じるか）は matches/ark_chase.ts。
  */
+import { t } from "../../i18n/i18n";
 import { G } from "../../app/game";
 import { NPC_BY_ID, type CharId, type NpcId } from "../../data/characters";
 import {
@@ -13,7 +14,6 @@ import {
 } from "../../matches/ark_chase";
 import { ARK2_ROOM } from "../../matches/ark_deduction_layout";
 import { personaLine } from "../../npc/lineCtx";
-import base from "../../locales/ja/arkc.json";
 import { Sound } from "../../audio/audio";
 import { h, openLayer, closeLayer, uiScale } from "../dom";
 import { face, portraitUrl } from "../art";
@@ -292,7 +292,7 @@ export function installArkcTell(ctx: ArkcTellCtx): ArkcTell {
   };
   const line = (key: "arkc.tell" | "arkc.back", from: CharId, target: CharId, n: number) => {
     const name = target === "hero" ? s.heroName ?? G.state!.hero.name : NPC_BY_ID[target as NpcId]?.short ?? ctx.name(target);
-    return (from !== "hero" ? personaLine(key, from, { name, _seed: n }, "\u0000") : null) ?? base[key].replace("{name}", name);
+    return (from !== "hero" ? personaLine(key, from, { name, _seed: n }, "\u0000") : null) ?? t(key, { name });
   };
   const sayAloud = (x: ArkcSay) => {
     const seen = x.from === "hero" || arkcVisible(s, "hero", x.from);
