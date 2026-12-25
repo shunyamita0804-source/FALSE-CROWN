@@ -44,6 +44,34 @@ export async function setLang(l: Lang): Promise<void> {
 export const lineKeys = (): string[] => Object.keys(PACKS[lang]?.lines ?? {});
 export const lineOf = (ja: string): string | undefined => PACKS[lang]?.lines[ja];
 
+/**
+ * 出した訳 → 日本語の原文（最近の分だけ）。声は日本語のままなので、英語の台詞に合う声を原文で選ぶ（audio/voice.ts の voiceSource）。
+ * 名前や数は訳した後で埋まるので、差し込み口のある訳は型で照らす
+ */
+const shownFrom = new Map<string, { ja: string; re?: RegExp }>();
+const SAID = /[。！？…]/, FILL = /\{[^{}]+\}/;
+export function noteShown(shown: string, ja: string): void {
+  if (lang === 'ja' || shown === ja || shown.length > 240 || !SAID.test(ja)) return;
+  shownFrom.delete(shown);
+  if (shownFrom.size > 1200) for (const k of [...shownFrom.keys()].slice(0, 600)) shownFrom.delete(k);
+  shownFrom.set(shown, { ja });
+}
+export function jaOf(shown: string): string | undefined {
+  const hit = shownFrom.get(shown);
+  if (hit) return hit.ja;
+  for (const [en, e] of [...shownFrom].reverse()) {
+    if (FILL.test(en)) {
+      e.re ??= new RegExp(`^${en.split(/\{[^{}]+\}/).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.{0,40}?')}$`, 's');
+      if (en.replace(/\{[^{}]+\}/g, '').length >= 6 && e.re.test(shown)) return e.ja;
+    // 台詞は一文ずつ出る。文の数が同じなら、同じ順番の文を原文とする
+    } else if (shown.length > 8 && en.length > shown.length && en.includes(shown)) {
+      const [a, b] = [en.match(/.*?[.!?]+(?=\s|$)\s*/gs), e.ja.match(/[^。！？]*[。！？]+/g)], i = a?.findIndex((x) => x.trim() === shown.trim()) ?? -1;
+      if (i === 0 || (i > 0 && a!.length === b?.length)) return b?.[i] ?? e.ja;
+    }
+  }
+  return undefined;
+}
+
 export function onLangChange(fn: () => void): void {
   listeners.add(fn);
 }
@@ -55,6 +83,7 @@ export function t(key: string, vars?: Record<string, string | number>): string {
   if (miss && PACKS.en && !(key in PACKS.en.dict) && key in JA) miss.add(`ui:${key}`);
   let s = PACKS[lang]?.dict[key] ?? JA[key] ?? key;
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(String(v));
+  if (lang !== 'ja' && JA[key]) noteShown(s, JA[key]);
   // 点検用：置き換え漏れ（{peer} などが残った文）の鍵を集める。ふだんは何もしない（2026-12-04 本人の実機で {peer} が出た）
   const holes = (globalThis as { __fcHoles?: Set<string> }).__fcHoles;
   if (holes && /\{[a-zA-Z]\w*\}/.test(s)) holes.add(`${key} → ${s.slice(0, 60)}`);

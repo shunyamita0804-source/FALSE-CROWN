@@ -57,7 +57,7 @@ import './notebook.css';
 import { hasOddNotes, renderOddTab } from './backgames';
 import { isLegacyLayout } from '../story/backgames';
 import { answersPerson, answersPick, noteTurn, opensTalk } from '../audio/turn';
-import { lineClip, noteSource, playFit, playVoice, resetVoiceHistory, setVoiceHero, sourceOf, voiceClip } from '../audio/voice';
+import { lineClip, noteSource, playFit, playVoice, resetVoiceHistory, setVoiceHero, sourceOf, voiceSource, voiceClip } from '../audio/voice';
 import { hkTier } from '../npc/hitokotoTier';
 import { fixCalls, heroHonor } from '../npc/lineCtx';
 import { twinAlt } from '../npc/heroAlt';
@@ -310,13 +310,13 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
      * 切り出し（ねえ・ここだけの話・聞いてほしいことが）の声を使わない。鳴らしたら true
      */
     const hitokoto = (l0: StoryLine): boolean => {
-      if (!s || !(l0.speaker in NPC_BY_ID) || getLang() !== 'ja') return false;
+      if (!s || !(l0.speaker in NPC_BY_ID)) return false;
       const who = l0.speaker as NpcId;
-      return !!playFit(who, { text: sourceOf(l0.text) ?? l0.text, expr: l0.expr ?? opts.expr, first: opening && !opts.plainHk, reply, toHero: !crowd, tier: hkTier(s, who) });
+      return !!playFit(who, { text: l0.text, expr: l0.expr ?? opts.expr, first: opening && !opts.plainHk, reply, toHero: !crowd, tier: hkTier(s, who) });
     };
     const speak = (l0: StoryLine) => {
       // 台詞ごとの声（イベント）。無ければ、表情に合わせた短い声を頭に鳴らすだけ（自動では進めない）
-      const own = !l0.voice && l0.speaker in NPC_BY_ID ? lineClip(l0.speaker, sourceOf(l0.text) ?? l0.text) : null;
+      const own = !l0.voice && l0.speaker in NPC_BY_ID ? lineClip(l0.speaker, voiceSource(l0.text) ?? l0.text) : null;
       const l = own ? { ...l0, voice: own } : l0;
       if (!l.voice) {
         if (hitokoto(l0)) voiced = true;

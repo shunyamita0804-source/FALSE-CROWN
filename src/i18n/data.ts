@@ -4,7 +4,7 @@
  * {player} や {short:…} を埋める前の文で引く。訳の無い文は日本語の原文をそのまま返す。
  * 原文を直すと鍵が合わなくなるので、訳し直しが要る文は scripts/locale/en.mjs の数に出る。
  */
-import { getLang, lineKeys, lineOf } from './i18n';
+import { getLang, lineKeys, lineOf, noteShown } from './i18n';
 import { jaAlt } from '../npc/heroAlt';
 
 const JP = /[\u3040-\u30ff\u4e00-\u9fff]/;
@@ -13,7 +13,9 @@ export function lineIf(ja: string): string | undefined {
   // 主人公の性別で言い方を変える台詞（男の主人公にランスの「かわいいじゃん」など。npc/heroAlt.ts）
   const alt = jaAlt(ja);
   if (getLang() === 'ja' || !JP.test(alt)) return alt;
-  return lineOf(alt) ?? lineOf(ja) ?? filledLine(ja) ?? otherDay(ja);
+  const out = lineOf(alt) ?? lineOf(ja) ?? filledLine(ja) ?? otherDay(ja);
+  if (out !== undefined) noteShown(out, alt);
+  return out;
 }
 
 /**

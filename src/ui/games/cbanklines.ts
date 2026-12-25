@@ -3,8 +3,7 @@ import LINES from '../../locales/ja/cbank_lines.json';
 import VOICE from '../../data/cbank_voice.json';
 import { agrees } from '../../audio/hkFit';
 import { isTagHk } from '../../audio/hkTag';
-import { clipText, playFit, playHitokoto } from '../../audio/voice';
-import { getLang } from '../../i18n/i18n';
+import { clipText, playFit, playHitokoto, voiceSource } from '../../audio/voice';
 import { lineText } from '../../i18n/data';
 import { NPC_BY_ID, type CharId, type NpcId } from '../../data/characters';
 import type { CbankCue, CbankRemark } from '../../matches/cbank';
@@ -38,9 +37,10 @@ export const REMARK_FACE: Record<CbankRemark['k'], string> = { missing: 'surpris
 const NEAR: Record<string, string> = { late: 'slow', rich: 'cost', cue: 'odd2', gone: 'missing', clean: 'a', okay: 'back', same: 'back', missOut: 'missing', seeB: 'missing', seeTake: 'missing', scream: 'fall' };
 /** 台詞の頭の一言。まず台詞と出だしが同じ声・同じ返事の声、無ければ場面ごとに選んだ声のうち、中身の無い短い声（うん・ふふ・えっ）で、台詞の出だしとぶつからない物だけ（2026-12-24） */
 export function cbkVoice(id: CharId, scene: string, text: string, expr?: string): void {
-  if (id === 'hero' || getLang() !== 'ja') return;
+  const src = id === 'hero' ? null : voiceSource(text);
+  if (src === null) return;
   if (playFit(id, { text, expr, reply: true, strict: true }, FORCE)) return;
-  const list = cbkVoiceKeys(id, scene).filter((k) => isTagHk(clipText(id, k)) && agrees(clipText(id, k), text));
+  const list = cbkVoiceKeys(id, scene).filter((k) => isTagHk(clipText(id, k)) && agrees(clipText(id, k), src));
   if (list.length) playHitokoto(id, list, undefined, performance.now(), FORCE);
 }
 /** 場面ごとに選んである声の鍵（人ごと → 全員の既定） */
