@@ -1119,4 +1119,20 @@ describe('言葉と起きた事が合う（v0.258.1 の通し）', () => {
     expect(wingLines(line, st('one'), s)[0].s).toBe('npc_04_mido');
     expect(wingLines(line, st('two'), s)[0].s).toBe('narrator');
   });
+  it('今夜また一人去った後は、前の日に去った人の話を持ち出さない', () => {
+    let before = 0;
+    for (const npc of IDS) for (let seed = 1; seed <= 4; seed++) {
+      const s = newGame({ gender: 'f', name: '試験 太郎', seed, castMode: 'random' });
+      const ids = Object.keys(s.actors).filter((x) => x !== 'hero' && x !== npc) as CharId[];
+      if (!s.actors[npc]) continue;
+      s.day = 2;
+      s.phase = 'night';
+      s.history = [{ day: 1, eliminated: [ids[0]], prisonRanking: [ids[0]], mainRanking: [] }] as never;
+      s.actors[ids[0]].alive = false;
+      if (pickTopic(s, npc, true)?.key === 'd:gone') before++;
+      s.today.prisonRanking = [ids[1], ids[2], ids[3]];
+      expect(pickTopic(s, npc, true)?.key, npc).not.toBe('d:gone');
+    }
+    expect(before).toBeGreaterThan(5);
+  });
 });

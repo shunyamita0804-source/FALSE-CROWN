@@ -417,7 +417,8 @@ export function pickTopic(s: GameState, npc: NpcId, dry = false): ChatPick | nul
     }
   }
   // 4) 去った人（昨日の脱落者。好きだった人なら別の言い方）
-  const gone = s.history.find((h) => h.day === s.day - 1)?.eliminated.find((g) => g !== 'hero' && g !== npc);
+  // 今夜また一人去った後は、前の日の人の話をしない（エミリーが去った夜に「ロザリーさん、いなくなりましたね」と言っていた。2026-12-25 通し）
+  const gone = s.today.prisonRanking?.length ? undefined : s.history.find((h) => h.day === s.day - 1)?.eliminated.find((g) => g !== 'hero' && g !== npc);
   if (gone && !day1Morning && fresh('d:gone') && !m.used.includes(`${npc}:gone:${gone}`)) {
     const liked = rel(s, npc, gone).like >= 35, said = `${npc}:goneSay:${liked}`;
     const tp = ofKind('gone').find((x) => x.when?.like === (liked ? 'like' : 'wary')) ?? ofKind('gone')[0];
