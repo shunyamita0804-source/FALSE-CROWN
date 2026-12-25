@@ -16,6 +16,7 @@ import { art, closeCtx, openCtx, raf, roleName, U, WD, FR, JOB, BO, M8, E8, FX, 
 import { initBoss } from './boss';
 import { initCore } from './core';
 import { initCoup } from './coup';
+import { initBox } from './box';
 import { initCourt } from './court';
 import { initDog } from './dog';
 import { initEvent } from './event';
@@ -34,7 +35,7 @@ import './comp.css';
 import './skin.css';
 
 const W = 844, H = 390;
-const INIT = [initCore, initWorld, initGen, initJobs, initBoss, initDog, initFree, initCourt, initOffice, initTable, initMeet, initCoup, initMonth, initEvent, initReign, initStage, initFlow];
+const INIT = [initCore, initWorld, initGen, initJobs, initBoss, initDog, initFree, initBox, initCourt, initOffice, initTable, initMeet, initCoup, initMonth, initEvent, initReign, initStage, initFlow];
 const RUN = new WeakMap<MatchUi, { under: HTMLElement }>();
 
 export function renderComp(v: CompView, ui: MatchUi): { main: Child } {
@@ -57,7 +58,7 @@ const SKIN: Record<string, string> = {
   navy: 'ui/pk/btn_navy', navy2: 'ui/pk/btn_navy_on', gold: 'ui/pk/btn_gold', gold2: 'ui/pk/btn_gold_on', red: 'ui/pk/btn_red', red2: 'ui/pk/btn_red_on', off: 'ui/pk/btn_off',
   rbtn: 'ui/button/redbtn/ui_redbtn_idle', rbtn2: 'ui/button/redbtn/ui_redbtn_pressed', rbtn0: 'ui/button/redbtn/ui_redbtn_disabled',
   win: 'ui/panel/window', plate: 'ui/panel/nameplate', talk: 'ui/talk/window', name: 'ui/talk/name_plate', chip: 'ui/v11/match/cg_round_chip', chip2: 'ui/v11/match/cg_round_chip_now',
-  r1: 'ui/v11/common/rank_1', r2: 'ui/v11/common/rank_2', r3: 'ui/v11/common/rank_3', env: 'comp/p_env', crown: 'ui/icons/rank', tag: 'ui/v11/match/tag_gold', tag2: 'ui/v11/match/tag_red',
+  r1: 'ui/v11/common/rank_1', r2: 'ui/v11/common/rank_2', r3: 'ui/v11/common/rank_3', env: 'comp/p_env', ledger: 'cbank/ledger', crown: 'ui/icons/rank', tag: 'ui/v11/match/tag_gold', tag2: 'ui/v11/match/tag_red',
 };
 const el = (id: string, hidden = false, tag: 'div' | 'canvas' | 'button' | 'span' | 'b' | 'p' | 'i' | 'img' = 'div', ...kids: Child[]): HTMLElement => {
   const e = h(tag, { id: `cp_${id}`, ...(tag === 'button' ? { type: 'button' } : tag === 'img' ? { alt: '' } : {}) }, ...kids) as HTMLElement; e.hidden = hidden; return e;

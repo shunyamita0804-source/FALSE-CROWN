@@ -46,7 +46,7 @@ export interface CompRumour { k: string; w: CompPerson; ev: CompEvKind | null }
 export function rumour(g: CompG, x: CompPerson, sure = false): CompRumour {
   const me = g.people[0]!, pr = RL.pres(g), sn = RL.sen(g), O = RL.on(g).filter((z) => z !== me), boss = me === pr;
   const tr = g.traitor != null ? g.people[g.traitor] : null, q: CompRumour[] = [];
-  const rich = O.filter((z) => z !== x && z.bag > 0 && z.bag / Math.max(1, RL.honey(g, z)) > 0.3);
+  const rich = O.filter((z) => z !== x && z.bag > 0 && z.bag / Math.max(1, RL.honey(g, z)) > 0.3 && (RL.seenOf(g).some((s) => s.by === x.i && s.who === z.i) || RL.rand() < 0.35));
   if (rich.length) {
     q.push({ k: 'ru0', w: RL.pick(rich), ev: 'steal' });
     if (rich.includes(pr) && x.t < 52) q.push({ k: 'ru0', w: pr, ev: 'steal' });
