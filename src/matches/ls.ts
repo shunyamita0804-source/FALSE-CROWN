@@ -1077,9 +1077,9 @@ function unseize(s: LsState, target: CharId, un: Bag) {
 export function lsSilenced(s: LsState, from: CharId, target: CharId): boolean {
   return (s.events[s.p[target]?.team ?? -1] ?? []).some((e) => e.stage === s.stage && e.kind === 'clean' && e.who === target && e.to === from);
 }
-/** 報告できる物：入った部屋の物。変電室では、通信でほかのチームからもらった物（12-25 本人） */
+/** 報告できる物：入った部屋の物と、通信でほかのチームからもらった物（12-25 本人）。NPC は変電室にいなくても着信を受けてもらえるので、どの部屋でも入れる */
 export const lsDeclItems = (room: LsDest | null, got: Partial<Bag> | null | undefined): LsItem[] =>
-  (room === 'info' ? LS_ITEMS.filter((it) => it !== 'spoiled' && (got?.[it] ?? 0) > 0) : itemsOf(room));
+  LS_ITEMS.filter((it) => (room !== 'info' && itemsOf(room).includes(it)) || (it !== 'spoiled' && (got?.[it] ?? 0) > 0));
 /** 今回手に入れて、まだ報告していない物（見せるとばれる分。二重底の1つは入らない） */
 export function lsUntold(v: LsView): Bag {
   const known = fixBag(v.members.find((m) => m.id === v.me)?.known);
