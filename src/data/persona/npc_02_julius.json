@@ -237,8 +237,12 @@
   "npc_23_sebastian": "温度ではなく、時間だ。沸いてから入れて、七分。……泡の音で、分かる"
  },
  "lines": {
-  "cin.deal.afterDraw": ["……くじが先だ。話は、そのあとで聞く。"],
-  "cin.deal.sameTeam": ["同じチームだ。……約束がなくても、考えることは同じだろう。"],
+  "cin.deal.afterDraw": [
+   "……くじが先だ。話は、そのあとで聞く。"
+  ],
+  "cin.deal.sameTeam": [
+   "同じチームだ。……約束がなくても、考えることは同じだろう。"
+  ],
   "cin.grill.ask.deskNone.soft": [
    "{nameS}。受付で、何をしていた"
   ],
@@ -2258,6 +2262,69 @@
   ],
   "chat.brkNext.cold": [
    "……分からない"
+  ],
+  "ls.say.pillow.first.q": [
+   "……{x}さんの息づかいが消えた。2人分だけだと、耳が余る"
+  ],
+  "ls.say.pillow.first.a": [
+   "……同感だ。{x}さんが残した時間を、無駄にはしない"
+  ],
+  "ls.say.pillow.first.b": [
+   "……賢明だ。今は、君と私の呼吸だけ聞いていればいい"
+  ],
+  "ls.say.pillow.weakMe.q": [
+   "……君には言っておく。今夜の私は、あまり当てにならない"
+  ],
+  "ls.say.pillow.weakMe.a": [
+   "……頼む。君の声なら、眠る邪魔にはならない"
+  ],
+  "ls.say.pillow.weakMe.b": [
+   "……では、預ける。明日は君の判断に従おう"
+  ],
+  "ls.say.pillow.weakYou.q": [
+   "……息が浅いな。いつからだ？"
+  ],
+  "ls.say.pillow.weakYou.a": [
+   "……声は平気と言っていない。だが、今夜は聞かなかったことにする"
+  ],
+  "ls.say.pillow.weakYou.b": [
+   "……よく話してくれた。明日は、私が先に動く"
+  ],
+  "ls.say.pillow.team.q": [
+   "……率直に聞く。私は、組みにくい相手だったか？"
+  ],
+  "ls.say.pillow.team.a": [
+   "……そうか。……礼を言う。そう言われたのは、久しぶりだ"
+  ],
+  "ls.say.pillow.team.b": [
+   "……それが自然だ。私も、話していないことがいくつかある"
+  ],
+  "ls.say.pillow.self.q": [
+   "……友人から届いた手紙が1通ある。もう何年も、封を切っていない"
+  ],
+  "ls.say.pillow.self.a": [
+   "……中身を知れば、終わってしまう気がするだけだ。我ながら、臆病だな"
+  ],
+  "ls.say.pillow.self.b": [
+   "……気遣いには感謝する。だが、君になら構わない"
+  ],
+  "ls.say.pillow.after.q": [
+   "……ここを出たら、まず何をする？"
+  ],
+  "ls.say.pillow.after.a": [
+   "……いいな。私は熱い紅茶に、角砂糖を3つだ。笑うな"
+  ],
+  "ls.say.pillow.after.b": [
+   "……悪くない。物音のしない部屋を探すところから始めよう"
+  ],
+  "ls.say.pillow.last.q": [
+   "……最後の夜だな。君の足音も、すっかり覚えてしまった"
+  ],
+  "ls.say.pillow.last.a": [
+   "……私もそう思う。1人では、朝までが長すぎた"
+  ],
+  "ls.say.pillow.last.b": [
+   "……ああ。静かになった時ほど、よく耳を澄ませておくことだな"
   ]
  }
 }

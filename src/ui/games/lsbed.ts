@@ -8,7 +8,9 @@
  * - 2人が1枚に寝ると、外された1人がいったん横になってから起き、2人の足元まで来て頭の上で一言（気づかう・皮肉・疑いをまく）。
  *   主人公が外された時は3択と「行かない」。言われた2人の気持ちが動く（ls.ts の visit）。
  * - 暖房は部屋の左下・右下の置き場に置く。温かさは部屋の全員に同じ（12-14 本人）。
- * - 全員が横になったら、最後のつぶやきを聞いてから暗転（night）。
+ * - 主人公が横になった後の一言は、1つずつ・押すまで消えない（openRead）。外された人は、一言が読み終わってから起きて来て、着いたらすぐ話す（2026-12-25 本人）。
+ * - 残り2人で1枚に寝た夜は、2人で話す（pillow。2026-12-25 本人）。
+ * - 全員が横になって、最後の一言を読み終わったら暗転（night）。
  * 背景は依頼ZIP「建物 A3」の bedroom v4（12×8、布団ごとの低い囲いと背の高い仕切り2本・区画の中は藁むしろ・暖房の鉄板・板の床。
  * 入口の扉は描かない＝本人と担当で確認済み）。布団の区画は左・真ん中・右の x=1/5/9（12-14 本人のスケッチ）。
  */
@@ -22,10 +24,11 @@ import { setFieldRules } from '../../world/fieldrules';
 import { ROOMS } from '../../world/maps';
 import { placeIn, setPathTo } from '../../world/sim';
 import { faceSource, sleepFaceUrl } from '../art';
+import { splitSentences } from '../../core/sentences';
 import { button, choose, clearToasts, closeLayer, fade, h, openLayer, type Layer } from '../dom';
 import { canvasImage, setWorldCanvas } from '../worldcanvas';
 import { lsArt, put } from './lsart';
-import { lsKey } from './lssay';
+import { lsKey, lsPillowTopic } from './lssay';
 import { gaugeBars } from './ls';
 
 export const LS_BED = 'ls_bed';
@@ -49,6 +52,8 @@ const FLOOR_W = 144;
 const FLOOR_H = 87;
 /** 暖房の置き場（左下・右下。12-14 本人のスケッチの丸）。絵の左上（論理 px） */
 const HEATER_AT = [{ x: 28, y: 370 }, { x: 700, y: 370 }];
+/** 寝室に入って明るくなってから、行動ボタンがきくまで（ミリ秒） */
+const ENTER_GUARD = 500;
 /** 足元での一言の言い方 */
 const VISIT_KEYS = ['worry', 'tease', 'doubt'] as const;
 /** 掛け布団は顔の下から（絵の上端の盛り上がりを少し下げて縮める） */
@@ -74,6 +79,8 @@ export interface LsBedHost {
   left: () => number;
   /** 話し手から相手への間柄の札（lssay.ts） */
   rel: (id: CharId, o: CharId) => string[];
+  /** セーブ（2人の話で使った話題を残す） */
+  save: () => void;
 }
 
 export function lsBedroom(host: LsBedHost) {
@@ -93,22 +100,32 @@ export function lsBedroom(host: LsBedHost) {
   let feign: { layer: Layer } | null = null;
   const prompted = new Set<string>();
   /** 寝室の中の一言（頭の上の吹き出し。横になっている人は顔の上、ほかは指定の所） */
-  let notes: { id?: CharId; at?: { x: number; y: number }; text: string; from: number; until: number; keep?: boolean }[] = [];
+  type Note = { id?: CharId; at?: { x: number; y: number }; text: string; from: number; until: number; keep?: boolean };
+  let notes: Note[] = [];
   let noteKey = '';
-  /** 夜の最後（全員の寝床が決まって朝へ切り替わった後）：一言は1つずつ、押すまで消えない（2026-12-24 本人：読む前に朝へ進んでいた） */
+  /** 読む時間（主人公が横になってから朝まで）：一言は1つずつ、押すまで消えない（2026-12-24 本人：読む前に朝へ進んでいた） */
   let hold = false;
+  let veil: { layer: Layer; tip: HTMLElement } | null = null;
+  let readN = 0;
+  /** 読む物も動く人も無く、仲間の番だけが残っている時間の始まり（stuck） */
+  let idleAt = 0;
+  /** この夜に寝室へ入った人（朝へ切り替わると、夜に倒れた人は alive から外れる） */
+  let crew: CharId[] = [];
+  /** 入ってすぐは行動ボタンをきかせない（「入る」の連打で、寝る所を選ぶ前に横になったり外へ出たりしない） */
+  let actFrom = 0;
   let heldAt = 0;
   /** 横になる時のつぶやきを済ませた人 */
   const murmured = new Set<CharId>();
   /** この夜にもう誰かが言った事（2人続けて「喉からから」と言わない） */
   const nightSaid = new Set<string>();
   /** 外された人が足元へ行って戻るまで（wait→go→there→said→back） */
-  const away = new Map<CharId, { st: 'wait' | 'go' | 'there' | 'said' | 'back'; at: number; tone?: number }>();
+  const away = new Map<CharId, { st: 'wait' | 'go' | 'there' | 'said' | 'back'; at: number; tone?: number; note?: Note }>();
   let visitAsked = false;
   /** 横になっている人の顔の中心（draw で更新） */
   const heads = new Map<CharId, { x: number; y: number }>();
   const team = () => lsTeamOf(s, 'hero');
-  const alive = () => (team()?.ids ?? []).filter((id) => s.p[id].alive);
+  /** 寝室にいる仲間。朝へ切り替わった後（読み終わるまで）は、その夜に入った人のまま */
+  const alive = () => (on && s.phase !== 'sleep' && crew.length ? crew : (team()?.ids ?? []).filter((id) => s.p[id].alive));
   const mates = () => alive().filter((id) => id !== 'hero');
 
   ROOMS[LS_BED] = {
@@ -127,6 +144,12 @@ export function lsBedroom(host: LsBedHost) {
   /** 朝へ切り替わった後（最後のつぶやきを聞く間）は、前の夜の布団と暖房のまま見せる（ls.ts の lastNight） */
   const night0 = () => (s.phase !== 'sleep' ? team()?.lastNight : undefined);
   const bedsNow = () => night0()?.beds ?? team()?.beds ?? [];
+  /** 寝ている所（布団の番号、-1＝板の床、undefined＝まだ）。次のステージに切り替わると p.bed は消えるので、前の夜の布団から出す */
+  function bedOf(id: CharId): number | undefined {
+    const ln = night0();
+    if (!ln) return s.p[id].bed;
+    return ln.beds.findIndex((b) => b.people.includes(id));
+  }
   const heatNow = () => night0()?.heat ?? alive().filter((id) => s.p[id].bag.heater > 0).length;
   function drawKey(): string {
     if (!on) return 'off';
@@ -164,7 +187,7 @@ export function lsBedroom(host: LsBedHost) {
       tag(c, t(b.good ? 'ls.sleep.tagGood' : 'ls.sleep.tagPoor'), x + 64, y + 180);
     }
     // 畳で寝ている人（薄い布1枚）：左右の空いた所。3人目は左の布に2人で
-    const floor = alive().filter((id) => lying.has(id) && s.p[id].bed === -1);
+    const floor = alive().filter((id) => lying.has(id) && bedOf(id) === -1);
     const sides: CharId[][] = [[], []];
     floor.forEach((id, k) => sides[k === 1 ? 1 : 0].push(id));
     sides.forEach((ids, k) => {
@@ -228,12 +251,7 @@ export function lsBedroom(host: LsBedHost) {
     const w = away.get(id);
     if (!at && w && w.st !== 'wait' && w.st !== 'back') return;
     const now = game.simTime;
-    if (hold) {
-      if (!notes.length) heldAt = performance.now();
-      notes.push({ id, at, text, from: now, until: Infinity });
-      refreshNotes(true);
-      return;
-    }
+    if (hold) { pushHeld({ id, at, text, from: now, until: Infinity }); return; }
     // 同じ人の前の一言は新しい一言に替える。ただし返事など読んでほしい一言（keep）は残して、消えてから次を出す
     notes = notes.filter((n) => n.until > now && (n.keep || !(n.id === id && !at)));
     // 吹き出しは1つずつ（布団で並んだ2人の一言が重なって読めなかった）。前の一言が消えてから出す
@@ -241,6 +259,40 @@ export function lsBedroom(host: LsBedHost) {
     if (from - now > 6000 && !keep) return; // 待ちが長い時は流す（古い一言を後から出さない）
     notes.push({ id, at, text, from, until: from + ms, keep });
     refreshNotes(true);
+  }
+  function pushHeld(n: Note) {
+    if (!notes.length) heldAt = performance.now();
+    notes.push(n);
+    refreshNotes(true);
+  }
+  /** 読む時間に入る：いま出ている一言と待っている一言は、ここから押して1つずつ読む */
+  function openRead() {
+    if (veil || !on) return;
+    const now = game.simTime;
+    notes = notes.filter((n) => n.until > now).sort((a, b) => a.from - b.from);
+    hold = true;
+    clearToasts();
+    heldAt = performance.now();
+    readN = 0;
+    const tip = h('div', { class: 'ls-night-tip' }, t('ls.sleep.tapNext'));
+    // この間は話しかけ・調べるを止める（透明な幕）。押すと次の一言へ
+    veil = { tip, layer: openLayer(h('div', { class: 'ls-night-veil', onclick: nextNote }, tip), { name: 'lsNight', pausesClock: false, onCancel: nextNote, onKey: (k) => (k === 'a' ? (nextNote(), true) : false) }) };
+    refreshNotes(true);
+  }
+  function nextNote() {
+    // 出たばかりの一言を、前の一言への連打で飛ばさない
+    if (!notes.length || performance.now() - heldAt < 350) return;
+    notes.shift();
+    readN++;
+    heldAt = performance.now();
+    Sound.se('select');
+    refreshNotes(true);
+  }
+  function closeRead() {
+    hold = false;
+    notes = [];
+    if (veil) closeLayer(veil.layer);
+    veil = null;
   }
   /** いま出ている一言（押して読む間は、いちばん古い1つだけ） */
   function notesNow() {
@@ -250,6 +302,7 @@ export function lsBedroom(host: LsBedHost) {
   }
   function refreshNotes(force = false) {
     const k = notesNow().map((n) => `${n.id}:${n.text}`).join('|');
+    veil?.tip.classList.toggle('on', notes.length > 0);
     if (force || k !== noteKey) { noteKey = k; requestRender(); }
   }
   /** 横になる時のつぶやき：いちばん弱っているゲージ（30未満）→ 寝た所 → 明日のこと */
@@ -257,7 +310,7 @@ export function lsBedroom(host: LsBedHost) {
     const g = s.p[id].g;
     const low = Math.min(g.t, g.w, g.f, g.r);
     if (low < 30) return g.t === low ? 'cold' : g.w === low ? 'thirsty' : g.f === low ? 'hungry' : 'tired';
-    const b = s.p[id].bed;
+    const b = bedOf(id);
     if (b === -1) return 'tatami';
     if (b !== undefined && (bedsNow()[b]?.people.length ?? 0) >= 2) return 'two';
     // 原案500（暖房器具・毛布）：暖房が点いている・毛布をかけた夜は、それに触れる
@@ -300,9 +353,12 @@ export function lsBedroom(host: LsBedHost) {
     const text = host.line(`visit.${VISIT_KEYS[e.n] ?? 'tease'}`, e.who, { a: host.name(e.to), b: host.name(e.about) });
     speak(e.who, text, 3800, i >= 0 ? { x: SLOT_X[i] * T + 64, y: SLOT_Y * T + 26 } : undefined);
     const w = away.get(e.who);
-    if (w) { w.st = 'said'; w.at = s.t + 3000; }
+    // 読む時間の間は、押して読み終わるまで足元にいる
+    if (w) { w.st = 'said'; w.at = s.t + 3000; w.note = hold ? notes[notes.length - 1] : undefined; }
     Sound.se('chip');
   }
+  /** 足元で言った一言がもう読まれたか（読む時間でなければ、決まった長さで） */
+  const visitRead = (w: { at: number; note?: Note }) => (w.note ? !notes.includes(w.note) : s.t >= w.at);
   /** 暖房（建物② B2 の古い丸い石油ストーブ・にじみは加算）。x,y は左上、大きさは 40×60 に縮めて置き場へ */
   function drawHeater(c: CanvasRenderingContext2D, x: number, y: number) {
     const glow = art('heater_glow');
@@ -349,7 +405,10 @@ export function lsBedroom(host: LsBedHost) {
     await fade(true, 300);
     // 暗転の間に競技が終わった・寝る場面が終わった時は入らない
     if (disposed || s.phase !== 'sleep') { await fade(false, 200); return; }
+    crew = alive();
     on = true;
+    idleAt = s.t;
+    actFrom = performance.now() + 60_000; // 明るくなってから（下の fade の後）
     lying.clear();
     lastSpot.clear();
     prompted.clear();
@@ -388,6 +447,7 @@ export function lsBedroom(host: LsBedHost) {
     paint(true);
     requestRender();
     await fade(false, 300);
+    actFrom = performance.now() + ENTER_GUARD;
   }
   function rules() {
     setFieldRules({ room: LS_BED, canStep: (id) => !(id === 'hero' && (lying.has('hero') || !!feign)), visible: (id) => alive().includes(id) && !lying.has(id) });
@@ -400,11 +460,13 @@ export function lsBedroom(host: LsBedHost) {
     placeIn(game, 'hero', LS_BED, { x: EXIT.x, y: EXIT.y - 1 });
     game.actors.hero.pos.dir = 'up';
     rules();
+    actFrom = performance.now() + 60_000;
     clearToasts(); // 共用部屋へ出た時の案内（「みんな寝静まっている」）が、寝室の一言の上に残っていた（12-25 通し）
     Sound.se('doorOpen');
     paint(true);
     requestRender();
     await fade(false, 260);
+    actFrom = performance.now() + ENTER_GUARD;
   }
   /** 主人公が寝室の中にいる（夜中に抜け出していない） */
   const heroHere = () => game.actors.hero?.pos.room === LS_BED;
@@ -412,6 +474,7 @@ export function lsBedroom(host: LsBedHost) {
     if (!on) return;
     on = false;
     endFeign();
+    closeRead();
     if (hud) closeLayer(hud.layer);
     hud = null;
     lying.clear();
@@ -420,75 +483,97 @@ export function lsBedroom(host: LsBedHost) {
     away.clear();
     notes = [];
   }
-  /** 朝へ：最後のつぶやきを聞かせてから（最大 2.8 秒） */
+  /** 夜に倒れた主人公に、まだ読んでいない一言が残っているか */
+  const unread = () => on && notes.some((n) => n.until > game.simTime);
+  /** 朝へ：残っている一言を読み終わってから（押すまで進まない） */
   async function night() {
     if (!on) return;
-    // 台詞は押すまで消えない（1つずつ）。まだ出ていない返事・つぶやきもここから順に読む
-    const now0 = game.simTime;
-    notes = notes.filter((n) => n.until > now0);
-    hold = true;
-    clearToasts();
-    heldAt = performance.now();
-    let read = 0;
-    const tip = h('div', { class: 'ls-night-tip' }, t('ls.sleep.tapNext'));
-    // この間は話しかけ・調べるを止める（透明な幕）。押すと次の一言へ
-    const nextNote = () => {
-      // 出たばかりの一言を、前の一言への連打で飛ばさない
-      if (!notes.length || performance.now() - heldAt < 350) return;
-      notes.shift();
-      read++;
-      heldAt = performance.now();
-      Sound.se('select');
-      refreshNotes(true);
-      tip.classList.toggle('on', notes.length > 0);
-    };
-    const veil = openLayer(h('div', { class: 'ls-night-veil', onclick: nextNote }, tip), { name: 'lsNight', pausesClock: false, onCancel: nextNote, onKey: (k) => (k === 'a' ? (nextNote(), true) : false) });
-    refreshNotes(true);
-    // 12-15 本人：主人公が寝ても、まだ立っている人がいるのに朝にしない。全員が寝床まで歩いて横になるのを見せてから（長くても5秒。12-16 本人：倒れる前に長く止まっていた）
-    const t0 = performance.now();
+    openRead();
+    // 主人公が最後に決めた夜は、決めた瞬間に朝へ切り替わる：ここで横にする（立ったままになり、つぶやきも出なかった。2026-12-25）
+    if (s.p.hero.alive && heroHere() && !lying.has('hero')) lieDown('hero');
+    // 12-15 本人：主人公が寝ても、まだ立っている人がいるのに朝にしない。全員が寝床まで歩いて横になるのを見せてから（読み終わってから長くても5秒。12-16 本人：倒れる前に長く止まっていた）
+    let t0 = performance.now();
     // 最後に決めた人は、決めた瞬間に朝になっていることがある：前の夜の寝床（lastNight）から立つ所を出す
     const ln = team()?.lastNight;
+    const floor = alive().filter((id) => bedOf(id) === -1);
     for (const id of alive()) {
       if (id === 'hero' || lastSpot.has(id) || lying.has(id) || !ln) continue;
-      const bi = ln.beds.findIndex((b) => b.people.includes(id));
-      const floor = alive().filter((x) => !ln.beds.some((b) => b.people.includes(x)));
+      const bi = bedOf(id)!;
       lastSpot.set(id, bi >= 0 ? { x: SLOT_X[bi] + Math.max(0, ln.beds[bi].people.indexOf(id)), y: 5 } : TATAMI[Math.max(0, floor.indexOf(id)) % TATAMI.length]);
     }
     for (;;) {
       const rest = alive().filter((id) => id !== 'hero' && game.actors[id]?.pos.room === LS_BED && !lying.has(id) && lastSpot.has(id));
-      tip.classList.toggle('on', notes.length > 0);
-      if (!on || (!rest.length && !notes.length)) break;
+      if (!on || disposed || (!notes.length && (!rest.length || !s.p.hero.alive))) break;
+      if (notes.length) t0 = performance.now();
       if (performance.now() - t0 > 5000) for (const id of rest) lieDown(id);
       for (const id of rest) {
         const a = game.actors[id];
+        const w = away.get(id);
+        // 足元の一言を読んでいる間は、2人の方を向いたまま待つ
+        if (w?.st === 'said' && !visitRead(w)) { if (!a.step) a.pos.dir = 'up'; continue; }
         const to = lastSpot.get(id)!;
         if (a.pos.x === to.x && a.pos.y === to.y && !a.step) lieDown(id);
         else if (!a.path.length && !a.step) setPathTo(game, a, to.x, to.y);
       }
-      await new Promise<void>((r) => window.setTimeout(r, 120));
+      await wait(120);
     }
+    // 12-16 本人：主人公が夜に倒れた時は待たせない（出ていた一言だけ読んだら、すぐ「倒れた」へ）
+    if (!s.p.hero.alive) { closeRead(); return; }
     // 12-16 本人：全員が横になった後、おのおの一人で寝た夜だけ、まだ起きている2人のひそひそ話が聞こえる（寝たふり）
     const m = alive().filter((id) => id !== 'hero');
     const paired = (ln?.beds ?? []).some((b) => b.people.length >= 2);
-    if (!whispered && on && s.p.hero.alive && heroHere() && m.length === 2 && !paired) {
+    if (!whispered && on && heroHere() && m.length === 2 && !paired && m.every((id) => s.p[id].alive)) {
       whispered = true;
       await new Promise<void>((res) => { if (!startFeign(m[0], m[1], res)) res(); });
     }
-    await new Promise<void>((r) => window.setTimeout(r, read ? 250 : 700));
-    hold = false;
-    notes = [];
-    closeLayer(veil);
+    // 12-25 本人：残り2人で1枚に寝た夜は、2人で話す（ほかの人が見に来る場面が無い代わり）
+    if (on && heroHere() && m.length === 1 && paired) await pillow(m[0]);
+    await wait(readN ? 250 : 700);
+    closeRead();
+  }
+  const wait = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
+  /** 押して読み終わるまで待つ */
+  async function readOut() { while (on && !disposed && notes.length) await wait(60); }
+  /** 残り2人の夜の話：相手が話し出す → 主人公が2つから返す → 相手の返事。話題は同じ試合で繰り返さない（lssay.ts の lsPillowTopic） */
+  async function pillow(id: CharId) {
+    const g = team();
+    if (!g) return;
+    const last = (s.phase === 'done' ? s.stage : s.stage - 1) >= LS_STAGES;
+    const gone = g.ids.filter((x) => x !== 'hero' && x !== id).map((x) => host.name(x))[0] ?? '';
+    const said = (s.pillow ??= []);
+    const weak = (x: CharId) => Math.min(s.p[x].g.t, s.p[x].g.w, s.p[x].g.f, s.p[x].g.r) < 30;
+    const topic = lsPillowTopic({ last, mateWeak: weak(id), heroWeak: weak('hero'), said, seed: `${id}:${s.stage}` });
+    if (!topic) return;
+    said.push(topic);
+    host.save();
+    const lines = (part: 'q' | 'a' | 'b') => splitSentences(host.line(`pillow.${topic}.${part}`, id, { name: host.name('hero'), x: gone }));
+    const tell = async (part: 'q' | 'a' | 'b') => {
+      for (const text of lines(part)) pushHeld({ id, text, from: 0, until: Infinity });
+      await readOut();
+    };
+    await wait(500);
+    await tell('q');
+    if (!on || disposed) return;
+    const pick = await choose<'a' | 'b'>(t('ls.sleep.pillowHead', { name: host.name(id) }), h('p', null, `「${lines('q').join('')}」`), [
+      { label: t(`ls.pillow.${topic}.a`, { x: gone }), value: 'a' },
+      { label: t(`ls.pillow.${topic}.b`, { x: gone }), value: 'b' },
+    ], { pauses: false, expire: 'a' });
+    if (!on || disposed) return;
+    await tell(pick === 'b' ? 'b' : 'a');
   }
 
   // ---- 毎フレーム ----
   /** NPC が寝る所を決めてよいか（stepNpcs から） */
   const npcReady = (id: CharId) => on && s.t >= (readyAt.get(id) ?? 0) && s.t >= holdUntil && (!lsCanVisit(s, id) || away.get(id)?.st === 'there');
+  /** 主人公が横になって読み終わっているのに、仲間の番が20秒動かない（止まったままにしない。lshall の時間切れ） */
+  const stuck = () => on && s.t - idleAt > 20_000;
   function tick() {
     if (!on) return;
+    if (!lying.has('hero') || notes.length || feign || document.querySelector('.choose-dlg')) idleAt = s.t;
     // 朝へ切り替わった後（最後のつぶやきを聞く間）は、頼み・寝たふりを始めない
     if (s.phase !== 'sleep') { refreshNotes(); return; }
     const p = s.p.hero;
-    if (p.alive && p.bed !== undefined && !lying.has('hero') && !away.has('hero')) lieDown('hero');
+    if (p.alive && p.bed !== undefined && !lying.has('hero') && !away.has('hero')) { lieDown('hero'); openRead(); }
     heroVisit();
     refreshNotes();
     // 12-16 本人：ひそひそ話は全員が横になってから（night()）。2人で寝た夜は聞こえない
@@ -510,10 +595,11 @@ export function lsBedroom(host: LsBedHost) {
     if (a.pos.room !== LS_BED) return;
     const p = s.p[id];
     // 外された夜：横になってひと息おいてから起き、2人の足元へ（言うのはゲームの手 visit、lshall → onVisit）
-    if (lsCanVisit(s, id) && lying.has(id) && !away.has(id)) away.set(id, { st: 'wait', at: s.t + 2600 });
+    // 出ている一言を読み終わってから起きる。先に来て黙って立ったままにしない（2026-12-25 本人「見に来てからかなり長い間があった」）
+    if (lsCanVisit(s, id) && lying.has(id) && !away.has(id)) away.set(id, { st: 'wait', at: s.t + 900 });
     const w = away.get(id);
     if (w && w.st !== 'back') {
-      if (w.st === 'wait' && s.t >= w.at) { lying.delete(id); w.st = 'go'; requestRender(); }
+      if (w.st === 'wait' && s.t >= w.at && !notes.length) { lying.delete(id); w.st = 'go'; requestRender(); }
       if (w.st === 'go') {
         const f = footOf(id);
         if (!f) w.st = 'back';
@@ -521,7 +607,7 @@ export function lsBedroom(host: LsBedHost) {
         else if (!a.path.length && !a.step) setPathTo(game, a, f.x, f.y);
       }
       if (w.st === 'there' && !lsCanVisit(s, id)) w.st = 'back'; // 言わずに終わった（時間切れ）
-      if (w.st === 'said' && s.t >= w.at) w.st = 'back';
+      if (w.st === 'said' && visitRead(w)) w.st = 'back';
       if (w.st !== 'back') return;
     }
     if (lying.has(id)) return;
@@ -536,9 +622,9 @@ export function lsBedroom(host: LsBedHost) {
   /** 主人公が外された：少ししてから「足元まで行く？」（3択と行かない）。行くと歩いて行って一言、戻って寝る */
   function heroVisit() {
     const a = game.actors.hero;
-    if (lsCanVisit(s, 'hero') && lying.has('hero') && !away.has('hero') && !visitAsked && !feign) {
+    if (lsCanVisit(s, 'hero') && lying.has('hero') && !away.has('hero') && !visitAsked && !feign && !notes.length) {
       visitAsked = true;
-      window.setTimeout(() => void askVisit(), 1600);
+      window.setTimeout(() => void askVisit(), 500);
     }
     const w = away.get('hero');
     if (!w) return;
@@ -551,7 +637,7 @@ export function lsBedroom(host: LsBedHost) {
         if (!host.submit({ t: 'visit', tone: w.tone ?? 1 })) w.st = 'back';
       } else if (!a.path.length && !a.step) setPathTo(game, a, f.x, f.y);
     }
-    if (w.st === 'said' && s.t >= w.at) w.st = 'back';
+    if (w.st === 'said' && visitRead(w)) w.st = 'back';
     if (w.st === 'there' && !lsCanVisit(s, 'hero') && s.p.hero.visited === undefined) w.st = 'back';
     if (w.st === 'back') {
       const to = spotOf('hero');
@@ -606,6 +692,7 @@ export function lsBedroom(host: LsBedHost) {
   }
   /** 右下の丸い行動ボタン：布団の前で「横になる」「一緒に寝たい」 */
   function fieldAct(): { act: string; prompt: string; run: () => void } | null {
+    if (on && performance.now() < actFrom) return { act: '', prompt: '', run: () => {} };
     // 布団に入った後は、横になったまま誰かと「話す」を出さない
     if (on && lying.has('hero')) return { act: '', prompt: '', run: () => {} };
     if (!on || feign || s.phase !== 'sleep') return null;
@@ -685,5 +772,9 @@ export function lsBedroom(host: LsBedHost) {
     if (bed >= 0) { a.pos.x = SLOT_X[bed]; a.pos.y = 5; a.path = []; a.step = undefined; }
     pick(bed);
   }
-  return { enter, back, heroHere, feigning: () => !!feign, leave, night, tick, npcMove, npcReady, fieldAct, canTatami, tatami: () => pick(-1), dispose, devPick, onVisit, speak, active: () => on, lying: (id: CharId) => lying.has(id) };
+  /** 足元に着いて、これから一言言う人（考える間をあけずに話す） */
+  const arrived = (id: CharId) => away.get(id)?.st === 'there';
+  return { enter, back, unread, arrived, stuck, settling: () => on && performance.now() < actFrom, heroHere, feigning: () => !!feign, leave, night, tick, npcMove, npcReady, fieldAct, canTatami, tatami: () => pick(-1), dispose, devPick, onVisit, speak, active: () => on, lying: (id: CharId) => lying.has(id),
+    /** 開発版の自動確認用：いま出ている一言と、待っている数 */
+    devNotes: () => { const n = notesNow()[0]; return { now: n?.text ?? '', who: n?.id ?? '', wait: notes.length }; } };
 }
