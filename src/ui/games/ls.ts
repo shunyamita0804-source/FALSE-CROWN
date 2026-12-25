@@ -165,6 +165,7 @@ export function eventText(e: LsEvent, name: (id: CharId) => string): string | nu
     case 'cookBy': return t('ls.ev.cookBy', { name: nm });
     case 'cookRec': return t('ls.ev.cookRec', { name: nm, n: e.n ?? 1 });
     case 'cookRefused': return t('ls.ev.cookRefused', { name: nm });
+    case 'cookForce': return t('ls.ev.cookForce', { name: nm });
     case 'noCook': return t('ls.ev.noCook', { n: e.n ?? 0 });
     case 'sneak': return t('ls.ev.sneak');
     case 'meal': return e.who ? t(e.reason === 'gauge' ? 'ls.ev.mealFail' : 'ls.ev.mealOk', { name: nm }) : null;
@@ -635,10 +636,13 @@ function buildAct(v: LsView, o: LsBoardOpts, el: HTMLElement) {
         note('ls.fuel.note', { ok: Math.round((v.pot * V.cook) / alive) });
         return;
       }
-      ask('ls.cook.head', { n: v.pot });
+      // 断られたら、決まるまで相談を続ける（2026-12-25 本人）
+      const no = mates.filter((m) => m.cookNo).map((m) => o.name(m.id)).join('・');
+      if (v.cookRound > 1) ask(no ? 'ls.cook.again' : 'ls.cook.againMe', { n: v.pot, name: no });
+      else ask('ls.cook.head', { n: v.pot });
       pick(t('ls.cook.vol'), () => o.act({ t: 'cookVote', vote: 'vol' }), { primary: true });
-      for (const m of mates) pick(t('ls.cook.rec', { name: o.name(m.id) }), () => o.act({ t: 'cookVote', vote: m.id }));
-      pick(t('ls.cook.pass'), () => o.act({ t: 'cookVote', vote: 'pass' }));
+      for (const m of mates) pick(t('ls.cook.rec', { name: o.name(m.id) }), () => o.act({ t: 'cookVote', vote: m.id }), m.cookNo ? { disabled: true, sub: t('ls.cook.refused') } : {});
+      if (mates.length) pick(t('ls.cook.pass'), () => o.act({ t: 'cookVote', vote: 'pass' }), { sub: t('ls.cook.passSub') });
       note('ls.cook.note', { ok: Math.round((v.pot * V.cook) / alive), fail: Math.round((v.pot * V.cookFail) / alive) });
       return;
     }

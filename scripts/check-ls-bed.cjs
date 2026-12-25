@@ -7,7 +7,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   const out = process.argv[2] || '/tmp/ls-gather'; fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch();
   const page = await (await newPhoneContext(browser, { deviceScaleFactor: 1 })).newPage(), errors = [], bad = [];
-  page.on('pageerror', (e) => { errors.push(e.message); console.log('PAGEERROR', e.message); });
+  page.setDefaultTimeout(8000); page.on('pageerror', (e) => { errors.push(e.message); console.log('PAGEERROR', e.message); });
   const ok = (c, m) => { console.log(c ? 'ok  ' : 'NG  ', m); if (!c) bad.push(m); };
   const shot = (n) => page.screenshot({ path: `${out}/${n}.png` });
   const tick = async (n = 20) => { await page.evaluate((n) => { for (let k = 0; k < n; k++) window.__fc.G.tick(100); }, n); await page.waitForTimeout(40); };
@@ -144,6 +144,80 @@ const { newPhoneContext } = require('./iphone.cjs');
     if (want('alone')) {
       console.log('— 残り2人で別々に寝る夜');
       await toBed({ beds: [true, true], two: true }); await page.waitForTimeout(500); await page.evaluate(() => window.__lsBed(0)); await read('alone', 0);
+    }
+    // 2026-12-25 本人「1人で寝ていたココが、立ち上がって様子を見に来なかった」：布団が余っていても、先に寝ていても後から寝ても来る
+    for (const beds of [1, 2, 3]) for (const first of [true, false]) {
+      if (!want('come')) continue;
+      const tag = `come${beds}${first ? 'a' : 'b'}`;
+      console.log(`— 布団${beds}枚、1人の人が${first ? '先に' : '後から'}寝る夜`);
+      await toBed({ beds: Array(beds).fill(true) });
+      const [a, x] = await page.evaluate(() => { const m = window.__fc.G.state.match.state, g = m.teams[m.p.hero.team]; return g.ids.filter((q) => q !== 'hero'); });
+      const npc = (id, mv) => page.evaluate(([id, mv]) => window.__lsNpcDo(id, mv), [id, mv]);
+      const alone = { t: 'bed', bed: beds > 1 ? 1 : -1 };
+      if (first) ok(await npc(x, alone), `${tag}：1人で寝る`);
+      await setPos(1, 5, 'up'); await page.waitForTimeout(200); await page.evaluate(() => window.__lsBed(0));
+      ok(await npc(a, { t: 'bed', bed: 0 }), `${tag}：主人公の布団に頼む`);
+      for (let k = 0; k < 40 && (await top()) !== 'choose'; k++) { await page.locator('.ls-night-veil').click({ timeout: 300 }).catch(() => {}); await page.waitForTimeout(150); }
+      await page.waitForTimeout(500); await page.locator('.choose-dlg .btn').first().click(); await page.waitForTimeout(200);
+      if (!first) ok(await npc(x, alone), `${tag}：後から1人で寝る`);
+      const seen = { lay: 0, up: 0, foot: 0, said: '', read: 0, back: 0 }; const t0 = Date.now();
+      while (Date.now() - t0 < 50000) {
+        const n = await page.evaluate((x) => { const G = window.__fc.G, p = G.state.actors[x].pos; return { lying: window.__lsBedLying(x), x: p.x, y: p.y, step: !!G.state.actors[x].step, notes: window.__lsBedNotes(), room: G.state.actors.hero.pos.room, mine: p.room }; }, x);
+        if (n.room !== 'ls_bed') break;
+        const at = Date.now() - t0;
+        if (n.lying && !seen.lay) seen.lay = at;
+        if (seen.lay && !n.lying && !seen.up) { seen.up = at; await shot(`${tag}-up`); }
+        if (seen.up && !seen.foot && n.x === 1 && n.y === 5 && !n.step) seen.foot = at;
+        if (seen.foot && !seen.said && n.notes.who === x && !n.lying) { seen.said = n.notes.now; await page.waitForTimeout(300); await shot(`${tag}-said`); }
+        if (seen.said && !seen.read && n.notes.now !== seen.said) seen.read = at;
+        if (seen.said && n.lying && !seen.back) { seen.back = at; await shot(`${tag}-back`); }
+        if (n.notes.now) { await page.waitForTimeout(400); await page.locator('.ls-night-veil').click({ timeout: 500 }).catch(() => {}); }
+        await page.waitForTimeout(60);
+      }
+      console.log('   ', JSON.stringify(seen));
+      ok(seen.back - seen.read < 4000, `${tag}：読んだ後、止まらずに戻る（${seen.back - seen.read}ms）`);
+      ok(seen.lay && seen.up && seen.foot && seen.said && seen.back, `${tag}：横になる → 起きる → 足元 → 一言 → 戻って寝る`);
+    }
+    if (want('cook')) {
+      // 2026-12-25 本人「断られて × を押したら誰も作れなかった」：決まるまで相談が続き、× で閉じても戻れる
+      const toCook = async () => {
+        for (let k = 0; k < 200; k++) { const s = await st(); if (s.phase === 'meet' && !s.top && ['walk', 'table', 'talk', 'morning'].includes(s.gather)) break; if (s.top === 'lsNight') await page.locator('.ls-night-veil').click().catch(() => {}); else if (!(await pass())) await page.keyboard.press('Escape'); await tick(3); await page.waitForTimeout(120); }
+        await page.evaluate(() => { const m = window.__fc.G.state.match.state; m.phase = 'rooms'; m.phaseAt = m.t; });
+        await page.waitForFunction(() => window.__lsGather() === 'done', null, { timeout: 5000 });
+        return page.evaluate(() => {
+          const m = window.__fc.G.state.match.state, g = m.teams[m.p.hero.team];
+          for (const id of m.players) Object.assign(m.p[id], { cv: null, cookNo: false, cookAnswered: false });
+          for (const q of m.teams) Object.assign(q, { pot: 0, cook: null, cookAsk: null, meal: null, cookRound: 1 });
+          g.pot = 3; for (const id of g.ids) { m.p[id].cv = undefined; for (const q of ['w', 'f', 't']) m.p[id].g[q] = 60; }
+          m.phase = 'next'; m.phaseAt = m.t;
+          return g.ids.filter((q) => q !== 'hero');
+        });
+      };
+      const cookNow = () => page.evaluate(() => { const m = window.__fc.G.state.match.state, g = m.teams[m.p.hero.team]; return { phase: m.phase, round: g.cookRound, ask: g.cookAsk, cook: g.cook, meal: g.meal, pot: g.pot, left: 20000 - (m.t - m.phaseAt), board: !!document.querySelector('.ls-chatv'), goon: [...document.querySelectorAll('.ls-goon')].some((e) => e.offsetParent), btns: [...document.querySelectorAll('.ls-chatv button')].filter((e) => e.offsetParent).map((e) => e.textContent.trim()), dis: [...document.querySelectorAll('.ls-chatv button:disabled')].map((e) => e.textContent.trim()) }; });
+      const refuse = async (to) => {
+        const label = await page.evaluate((to) => { const b = [...document.querySelectorAll('.ls-chatv button')].filter((e) => /を推す/.test(e.textContent) && !e.disabled); const g = window.__fc.G.state.match.state; const i = g.teams[g.p.hero.team].ids.filter((q) => q !== 'hero' && !g.p[q].cookNo).indexOf(to); b[i]?.click(); return b[i]?.textContent; }, to);
+        for (let k = 0; k < 100; k++) { await page.evaluate(() => { const m = window.__fc.G.state.match.state; if (m.phase === 'cook') for (const id of m.teams[m.p.hero.team].ids) if (id !== 'hero' && m.p[id].alive && m.p[id].cv === undefined) window.__lsNpcDo(id, { t: 'cookVote', vote: 'pass' }); }); const c = await cookNow(); if (c.phase === 'cookAsk') break; await page.waitForTimeout(40); }
+        ok((await cookNow()).ask === to, `頼む：${label}`);
+      };
+      console.log('— 料理を2人に頼んで、2人とも断る（× で閉じる）');
+      const two = await toCook(); await page.waitForTimeout(500);
+      for (let k = 0; k < 40 && (await top()); k++) { if (!(await pass())) await page.keyboard.press('Escape'); await page.waitForTimeout(150); }
+      await page.evaluate(() => { const m = window.__fc.G.state.match.state; m.phase = 'cook'; m.phaseAt = m.t; }); await page.waitForTimeout(700); await shot('cook-1');
+      await refuse(two[0]);
+      await page.locator('.ls-chatv .ls-x').first().click(); await page.waitForTimeout(150); ok(!(await cookNow()).board, '返事を待つ間に × で閉じる');
+      await page.evaluate((x) => window.__lsNpcDo(x, { t: 'cookReply', yes: false }), two[0]); await page.waitForTimeout(700);
+      let c = await cookNow(); ok(c.phase === 'cook' && c.round === 2 && c.board, `断られると、卓がまた開いて相談が続く（${JSON.stringify(c)}）`); ok(c.dis.length === 1, '断った人は選べない'); await shot('cook-2');
+      await page.locator('.ls-chatv .ls-x').first().click(); await page.waitForTimeout(400); c = await cookNow(); ok(!c.board && c.goon, '× で閉じると「相談に戻る」が出る'); await shot('cook-closed');
+      await page.locator('.ls-goon').click(); await page.waitForTimeout(300); ok((await cookNow()).board, '「相談に戻る」で卓に戻る');
+      await page.locator('.ls-chatv .ls-x').first().click();
+      for (let k = 0; k < 200 && !(await cookNow()).board; k++) { await tick(2); await page.evaluate(() => { const m = window.__fc.G.state.match.state; if (m.phase === 'cook') for (const id of m.teams[m.p.hero.team].ids) if (id !== 'hero' && m.p[id].cv === undefined) window.__lsNpcDo(id, { t: 'cookVote', vote: 'pass' }); }); }
+      c = await cookNow(); ok(c.phase === 'cook' && c.board && c.left > 3000, `閉じたままでも、締め切りの前に卓がまた開く（残り ${c.left}ms）`); await shot('cook-recall');
+      await refuse(two[1]); await page.evaluate((x) => window.__lsNpcDo(x, { t: 'cookReply', yes: false }), two[1]); await page.waitForTimeout(700); c = await cookNow(); ok(c.phase === 'cook' && c.round === 3 && c.dis.length === 2, '2人に断られても、まだ相談が続く'); await shot('cook-3');
+      await page.locator('.ls-chatv button', { hasText: '見送る' }).click();
+      for (let k = 0; k < 60 && (await cookNow()).phase === 'cook'; k++) { await page.evaluate(() => { const m = window.__fc.G.state.match.state; for (const id of m.teams[m.p.hero.team].ids) if (id !== 'hero' && m.p[id].cv === undefined) window.__lsNpcDo(id, { t: 'cookVote', vote: 'pass' }); }); await page.waitForTimeout(60); }
+      await page.waitForTimeout(500); c = await cookNow(); ok(c.phase === 'kitchen' && two.includes(c.cook), `見送っても、仲間が渋々作る（${c.cook}）`); await shot('cook-forced'); await setPos(10, 8, 'up');
+      for (let k = 0; k < 400 && (await top()) !== 'lsMeal'; k++) { await tick(2); await page.waitForTimeout(40); }
+      c = await cookNow(); ok(['ok', 'fail'].includes(c.meal) && c.pot === 0 && (await top()) === 'lsMeal', `料理ができて、食事の画面が開く（${c.meal}）`); await shot('cook-meal');
     }
     if (want('hero')) {
       console.log('— 仲間2人が1枚に寝て、主人公が見に行く夜');
