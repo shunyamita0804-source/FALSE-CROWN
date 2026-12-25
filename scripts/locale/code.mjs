@@ -10,7 +10,7 @@ const JP = /[\u3040-\u30ff\u4e00-\u9fff]/;
 /** 日本語の時だけ・開発の時だけ・いまの日程に出ない競技のファイル */
 const SKIP = new RegExp(`^src/(${[
   'dev/', 'i18n/', 'audio/', 'npc/(speech|lineCtx|heroAlt|lines)\\.ts',
-  'matches/(ark_council\\w*|ark_deduction\\w*|ark_meeting|ark_communication|ark_current|cc|cc_map|cq\\w*|ct|fh\\w*|wp\\w*|quest\\w*|mk|ob|hs|contraband|signal|insight|m0[1-9]|m10|m11)\\.ts',
+  'matches/(ark_council\\w*|ark_deduction(?!_layout)\\w*|ark_meeting|ark_communication|ark_current|cc|cc_map|cq\\w*|ct|fh\\w*|wp\\w*|quest\\w*|mk|ob|hs|contraband|signal|insight|m0[1-9]|m10|m11)\\.ts',
   'ui/games/(arkcouncil\\w*|arkdeduction\\w*|arkhall|arklines|ark|cc|cchall|cq\\w*|ct\\w*|fh\\w*|wp\\w*|quest\\w*|mk\\w*|ob\\w*|hs\\w*|contraband|signal|insight|m\\d\\d)\\.ts',
   'ui/(arkdialogue|arkcomms|arklegacyguide|cqarrival|ccarrival|fharrival|wparrival|\\w*voiced)\\.ts',
 ].join('|')})`);

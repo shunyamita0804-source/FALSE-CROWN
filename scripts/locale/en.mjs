@@ -102,7 +102,7 @@ const OLD_UI = /^(tut\.|hall\.)?(m0\d|m1[01]|mk)\./;
 
 const holes = (s) => [...s.matchAll(/\{([^{}]+)\}/g)].map((m) => m[1]).sort();
 /** 英語では文の形しだいで書かなくてよい差し込み口（呼び方・一人称は you・I と直に書く） */
-const FREE = new Set(['you', 'I', 'chan', 'nameS', 'san', 'kun']);
+const FREE = new Set(['you', 'youS', 'I', 'chan', 'nameS', 'san', 'kun']);
 /** 訳の 1 文の点検。困る所を言葉で返す（無ければ null） */
 export function problem(ja, en) {
   // 数え方（枚・個など）は、英語では無くてよい

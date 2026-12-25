@@ -63,7 +63,11 @@ function fits(shape: Shape, m: RegExpExecArray): boolean {
   if (lit < 8 && vals.some((v) => /[。！？…、]/.test(v))) return false;
   return lit >= 4 || vals.every((v) => !JP.test(v) || lineOf(v) !== undefined);
 }
-const filledValue = (x: string): string => (JP.test(x) ? lineIf(x) ?? listed(x) ?? x : x);
+const filledValue = (x: string): string => {
+  if (!JP.test(x)) return x;
+  const body = x.trim(), en = lineIf(body) ?? listed(body);
+  return en === undefined ? x : x.replace(body, () => en);
+};
 /** 「A・B」「AとB」「A、B」と、名前や言葉をつないだだけの文。ひとつずつ引いて、英語のつなぎ方にする（どれかに訳が無ければ undefined） */
 function listed(x: string): string | undefined {
   if (!/[・、と→]/.test(x) || /[。！？]/.test(x)) return undefined;
@@ -96,14 +100,16 @@ export function plainMarks(text: string): string {
  * プログラムの中に書いた日本語（lineText を通していない物）は、ここで訳を引く。訳が無ければそのまま出る。
  * 「 · 」や全角の空白でつないだ文は、つなぎ目で分けて引く
  */
-const JOINT = /(\s*[·／|]\s*|　+|\s\/\s|\n+)/;
+const JOINT = /(\s*[·／|]\s*|\s*[▲▼◀▶]\s*|　+|\s\/\s|\n+|\u2028)/;
 export function shownText(text: string): string {
   if (getLang() === 'ja') return text;
   // 英語の文に「A・B」「AとB」の並びだけが入った物
   if (!JP.test(text.replace(/[・と]/g, ''))) return plainMarks(text.replace(/\s*[・、]\s*/g, ', ').replace(/と/g, ' and '));
   const lead = /^\s*/.exec(text)![0], tail = /\s*$/.exec(text.slice(lead.length))![0], body = text.slice(lead.length, text.length - tail.length);
   let out = lineIf(body);
-  if (out === undefined && JOINT.test(body)) out = body.split(JOINT).map((x, i) => (i % 2 ? x : lineIf(x) ?? (JP.test(x) ? listed(x) : undefined) ?? x)).join('');
+  // 「。」の後でも分ける（字幕は一文ずつ出る）
+  const cut = body.replace(/。(?=[^」』）\s])/g, '。\u2028');
+  if (out === undefined && JOINT.test(cut)) out = cut.split(JOINT).map((x, i) => (i % 2 ? (x === '\u2028' ? ' ' : x) : lineIf(x) ?? (JP.test(x) ? listed(x) : undefined) ?? x)).join('');
   out ??= listed(body);
   if (out === undefined) (globalThis as { __fcMiss?: Set<string> }).__fcMiss?.add(`line:${body}`);
   return plainMarks(`${lead}${out ?? body}${tail}`);

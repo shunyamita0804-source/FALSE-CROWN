@@ -21,7 +21,7 @@ import type { Dir, MatchSlot } from '../../core/types';
 import type { CharId, NpcId } from '../../data/characters';
 import { requestRender } from '../../display/renderGate';
 import { bubbleMs } from '../../core/sentences';
-import { t } from '../../i18n/i18n';
+import { getLang, t } from '../../i18n/i18n';
 import { Input } from '../../input/InputState';
 import { ccGroup } from '../../matches/cc';
 import { bagSum, emptyBag, fixBag, LS, LS_ITEMS, lsFormFill, LS_CAP, LS_CARRY, LS_TODAY, LS_USE, lsItemGain, LS_CONF, lsTrust, lsFill, lsWeakSpeech, LS_NAME, LS_STAGES, lsAlive, lsCanSnack, lsCanTalk, lsCanToilet, lsDanger, lsPending, lsFormingMs, lsPhaseMs, lsSubmit, lsTalk, lsTeamOf, lsThird, lsTick, lsTimeout, lsInfoStay, lsValid, lsView, LS_LIGHT, lsGiveLight, LS_GOGGLES, lsGiveGoggles, lsCanUnlock, lsSlotOf, lsReservedBy, lsStashOpen, LS_HIDDEN, type LsHidden, type LsSlot, type Bag, type LsDest, type LsItem, type LsLockable, type LsEvent, type LsMove, type LsPhase, type LsRoom, type LsState, type LsTalkKind } from '../../matches/ls';
@@ -809,7 +809,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       // 幅は撤去（12-14 極寒）。少ない・多いの感じ方だけ（水は2本以下、食料は0で「少ない」）。
       // 食糧庫は乾パン・缶詰・調理する物をまとめて「食料」（12-14 本人：「乾パン0？」より「食料0？」）
       const n = water ? p.decl.water : p.decl.bread + p.decl.can + p.decl.cook;
-      say(sp, tl(n <= (water ? 2 : 0) ? 'react.low' : 'react.good', sp, { n: `${name(id)}の${t(water ? 'ls.item.water' : 'ls.word.food')}${n}` }));
+      say(sp, tl(n <= (water ? 2 : 0) ? 'react.low' : 'react.good', sp, { n: getLang() === 'ja' ? `${name(id)}の${t(water ? 'ls.item.water' : 'ls.word.food')}${n}` : `${name(id)}'s ${t(water ? 'ls.item.water' : 'ls.word.food')} ${n}` }));
     }
   }
   /** 原案500（寝室への移動）：夕食の後、仲間の1人が寝室の話をする（眠い・寒い・言い合いの後） */

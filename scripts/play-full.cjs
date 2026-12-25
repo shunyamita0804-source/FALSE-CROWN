@@ -36,7 +36,7 @@ cfg.loves = Object.fromEntries(Object.entries(require('../src/data/life.json').p
 const EN = E.GAME_LANG === 'en', JA_OF = {};
 if (EN) {
   const dir = (l) => path.join(__dirname, `../src/locales/${l}`), read = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
-  const want = new Set((pressSrc + lifeSrc).match(/[ぁ-んァ-ヶ一-龠ー（）]{2,}/g));
+  const want = new Set(['入る', '進む', '座る', ...(pressSrc + lifeSrc).match(/[ぁ-んァ-ヶ一-龠ー（）]{2,}/g)]);
   const add = (ja, en) => { if (typeof ja !== 'string' || typeof en !== 'string' || en.length > 48 || en.includes('{')) return; if (!JA_OF[en] || (!want.has(JA_OF[en]) && want.has(ja))) JA_OF[en] = ja; };
   for (const f of fs.readdirSync(dir('ja')).filter((x) => x.endsWith('.json') && fs.existsSync(`${dir('en')}/${x}`))) { const a = read(`${dir('ja')}/${f}`), b = read(`${dir('en')}/${f}`); for (const k of Object.keys(a)) add(a[k], b[k]); }
   for (const f of fs.readdirSync(`${dir('en')}/lines`)) for (const [ja, en] of Object.entries(read(`${dir('en')}/lines/${f}`))) add(ja, en);
