@@ -2779,6 +2779,7 @@ export class FieldScene extends Phaser.Scene {
   private spreadLabels(): void {
     // 手前の人（足元が下の人）から先に置く。手前の人の札は必ず本人の頭の上に残る
     const vs = [...this.actors.values()].filter((v) => v.label.text && v.label.visible).sort((a, b) => b.sprite.y - a.sprite.y || a.label.x - b.label.x);
+    if (!vs.length) return;
     // 上の帯（HUD・自己紹介の見出し・会場の 1 行バー）に隠れる札は、その帯のすぐ下まで下げる（本人の指摘 2026-11-28・12-04）。
     // 帯は横の範囲ごとに見る（画面の左上の見出しの下にいない人の札まで下げない）
     const covers = this.topCovers();
@@ -2886,15 +2887,17 @@ export class FieldScene extends Phaser.Scene {
   /** 館内スクリーンの DOM の板を、背景の画面の位置に合わせる（カメラの後で呼ぶ。映す物が無ければ Phaser の文字を出す） */
   private syncScreen(): void {
     this.syncWorldCanvases();
+    // フィールドが出ていない（競技・説明の画面など）：板を隠すだけ。画面の大きさは測らない（測ると、そのたびに画面の並べ直しが走る）
+    if (!G.fieldVisible || !this.roomId || this.blank) { syncWorldPanels(this.roomId, null); syncWorldScreen(this.roomId, null, { w: 1, h: 1 }); return; }
     // 机の上の板（模型卓など。ui/worldscreen.ts の setWorldPanel）
     {
       const wv = this.cameras.main.worldView;
       const cr = this.game.canvas.getBoundingClientRect();
       const kx = cr.width / (wv.width || 1);
       const ky = cr.height / (wv.height || 1);
-      syncWorldPanels(this.roomId, G.fieldVisible && this.roomId && !this.blank ? (x, y) => [cr.left + (x - wv.x) * kx, cr.top + (y - wv.y) * ky] : null);
+      syncWorldPanels(this.roomId, (x, y) => [cr.left + (x - wv.x) * kx, cr.top + (y - wv.y) * ky]);
     }
-    const b = G.fieldVisible && this.roomId && !this.blank ? this.screenBoard : null;
+    const b = this.screenBoard;
     if (!b) { syncWorldScreen(this.roomId, null, { w: 1, h: 1 }); return; }
     const wv = this.cameras.main.worldView;
     const cr = this.game.canvas.getBoundingClientRect();

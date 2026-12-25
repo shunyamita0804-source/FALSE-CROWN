@@ -57,14 +57,17 @@ html, body {
 .ld-spin { flex: none; width: 0.98em; height: 0.98em; border-radius: 50%;
   background: conic-gradient(from 0deg, rgba(233, 207, 138, 0) 0deg, rgba(233, 207, 138, 0.08) 60deg, rgba(244, 220, 160, 0.6) 220deg, #fbeabb 345deg, rgba(247, 228, 174, 0) 360deg);
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.4px), #000 calc(100% - 1.8px)); mask: radial-gradient(farthest-side, transparent calc(100% - 2.4px), #000 calc(100% - 1.8px));
-  animation: ld-spin 1.05s linear infinite; filter: drop-shadow(0 0 3px rgba(233, 196, 110, 0.35)); }
+  filter: drop-shadow(0 0 3px rgba(233, 196, 110, 0.35)); }
 .ld-text { font-family: "FC Loading", "Cormorant Garamond", "Didot", "Bodoni 72", "Baskerville", Georgia, serif; font-style: italic; font-weight: 500; white-space: nowrap;
   filter: drop-shadow(0 0 7px rgba(224, 184, 96, 0.35)); }
 /* 金の文字：字ごとに上から下へ明るい金 → 深い金のグラデーション */
 .ld-gold { display: inline-block; padding: 0.08em 0.06em 0.14em 0; background: linear-gradient(180deg, #fff8e0 0%, #f6de9c 38%, #dcb35e 76%, #f0d48a 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.ld-dots i { font-style: inherit; opacity: 0; animation: ld-dot 1.5s ease-in-out infinite; }
-.ld-dots i:nth-child(2) { animation-delay: 0.22s; }
-.ld-dots i:nth-child(3) { animation-delay: 0.44s; }
+.ld-dots i { font-style: inherit; opacity: 0; }
+/* 動かすのは「Loading…」が見えている間だけ（ui/loading.ts の ld-live）。見えないまま回し続けると、画面が毎コマ作り直されて電池が減り、本体が熱くなる（2026-12-25 本人） */
+.ld-live .ld-spin { animation: ld-spin 1.05s linear infinite; }
+.ld-live .ld-dots i { animation: ld-dot 1.5s ease-in-out infinite; }
+.ld-live .ld-dots i:nth-child(2) { animation-delay: 0.22s; }
+.ld-live .ld-dots i:nth-child(3) { animation-delay: 0.44s; }
 @keyframes ld-spin { to { transform: rotate(360deg); } }
 @keyframes ld-dot { 0%, 12% { opacity: 0; } 32%, 72% { opacity: 1; } 100% { opacity: 0; } }
 
@@ -2111,7 +2114,8 @@ html[data-ui-assets~="talk/window"] .dlg-box { min-height: 96px; }
 .hall-panel .strat-slot { margin-right: auto; }
 .strat-time { font-variant-numeric: tabular-nums; font-size: 1.3em; margin-left: auto; white-space: nowrap; }
 .strat-gauge { height: 6px; background: rgba(255,255,255,0.12); border-radius: 3px; overflow: hidden; }
-.strat-gauge > i { display: block; height: 100%; background: var(--gold2); transition: width 200ms linear; }
+/* 棒は幅でなく拡大縮小で縮める（幅を動かすと、競技の間ずっと毎コマ画面の並べ直しが走る） */
+.strat-gauge > i { display: block; height: 100%; background: var(--gold2); transform-origin: 0 50%; transition: transform 200ms linear; }
 .strat-note { font-size: 0.92em; display: flex; flex-direction: column; gap: 2px; color: var(--ivory-dim); }
 .strat-note:empty { display: none; }
 .strat-groups { white-space: pre-line; color: var(--gold2); }

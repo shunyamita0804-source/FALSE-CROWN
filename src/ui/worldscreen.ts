@@ -52,10 +52,12 @@ function ensure(): void {
   root = h('div', { id: 'world-screen', 'aria-hidden': 'true' }, inner);
   document.body.appendChild(root);
   // フィールドが止まって位置合わせが来なくなったら隠す（説明や試合の画面に切り替わった時など）
-  window.setInterval(() => { if (root && performance.now() - lastSync > 300) root.classList.remove('on'); }, 250);
+  window.setInterval(() => { if (root?.classList.contains('on') && performance.now() - lastSync > 300) root.classList.remove('on'); }, 250);
 }
 
 export function hideWorldScreen(): void {
+  // フィールドが出ていない間は毎コマ呼ばれるので、もう隠れて空なら何もしない
+  if (!shownKey && !room && !root?.classList.contains('on') && !inner?.firstChild) return;
   if (root) root.classList.remove('on');
   // 中身も片付ける（実演の繰り返しを止め、試合の盤面と取り違えないように）
   inner?.replaceChildren();
@@ -124,10 +126,10 @@ export function syncWorldScreen(roomId: string, r: { left: number; top: number; 
     }
   }
   rect = r;
-  if (!shownKey) { root!.classList.remove('on'); return; }
+  if (!shownKey) { if (root!.classList.contains('on')) root!.classList.remove('on'); return; }
   const k = r.width / base.w;
   inner!.style.transform = `translate(${r.left}px, ${r.top}px) scale(${k})`;
-  root!.classList.add('on');
+  if (!root!.classList.contains('on')) root!.classList.add('on');
   // 板が画面に出てから測る（隠れている間は大きさが 0）
   if (needFit) { needFit = false; fitContent(inner!, base); }
 }

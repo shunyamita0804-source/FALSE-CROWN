@@ -16,7 +16,7 @@ import type { CharId, NpcId } from '../data/characters';
 import { t } from '../i18n/i18n';
 import { moveActor, speedOf } from '../world/sim';
 import { clearMeetingRooms, isMeetingRoom } from '../world/meeting';
-import { buriedStack, button, choose, clear, clockPaused, closeLayer, confirmDialog, fmtTime, h, openLayer, topLayer, type Layer } from './dom';
+import { buriedStack, button, choose, clear, clockPaused, closeLayer, confirmDialog, fmtTime, h, openLayer, setText, topLayer, type Layer } from './dom';
 import { face, icon } from './art';
 import { screenRect } from './worldscreen';
 import { shortName } from '../core/state';
@@ -325,6 +325,7 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
     /** 上の帯の競技の段階（「第1ラウンド／3　取る前の相談　あなた 0 点・4 位／7 人」など）が欄に入りきらない時は、後ろの分を右隣の欄に出して「…」で切らない（2026-12-23。ui/hudsub.ts） */
     let titleText = '';
     let titleFitted = false;
+    let noteKey = '';
     const render = () => {
       const nextTitle = hooks.title();
       // 会議室へ入った直後など、欄の幅が後から変わって「…」になった時も詰め直す
@@ -334,12 +335,12 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       }
       menuBtn.style.display = hooks.reopenRoom && isMeetingRoom(s.actors.hero.pos.room) && topLayer()?.name !== 'hallRoom' ? '' : 'none';
       const left = Math.max(0, opts.left());
-      timeEl.textContent = hooks.timeText ? hooks.timeText(left) : fmtTime(left);
+      setText(timeEl, hooks.timeText ? hooks.timeText(left) : fmtTime(left));
       timeEl.classList.toggle('low', !hooks.noClock && left < 10_000);
       gauge.style.visibility = hooks.noClock ? 'hidden' : '';
       if (!hooks.noClock) countdownSe('hall', left);
       const total = typeof opts.total === 'function' ? opts.total() : opts.total;
-      (gauge.firstChild as HTMLElement).style.width = `${total > 0 ? Math.max(0, Math.min(1, left / total)) * 100 : 0}%`;
+      (gauge.firstChild as HTMLElement).style.transform = `scaleX(${total > 0 ? Math.max(0, Math.min(1, left / total)) : 0})`;
       // スクリーンのボタンの文字は段階で変わることがある（インサイト：休憩は順位、問題の間は相談の画面）
       if (!hooks.screenAtTable) screenBtn.style.display = hooks.screenHidden?.() ? 'none' : '';
       const lbl = stack?.screenLabelNow?.();
@@ -355,21 +356,29 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       }
       const isReady = !!hooks.isReady?.();
       if (!hooks.noReady) ready.style.display = hooks.hideReady?.() ? 'none' : '';
-      (ready.firstChild as HTMLElement).textContent = t(isReady ? 'hall.unreadyBar' : 'hall.ready');
+      setText(ready.firstChild as HTMLElement, t(isReady ? 'hall.unreadyBar' : 'hall.ready'));
       if (!hooks.screenPrimary) {
         ready.classList.toggle('btn-primary', !isReady);
         ready.classList.toggle('btn-secondary', isReady);
       }
       if (pickEl) {
         const p = hooks.pick!();
-        pickEl.textContent = p?.label ?? '';
-        pickEl.className = `hall-pick ${p?.cls ?? ''}`;
+        setText(pickEl, p?.label ?? '');
+        const cls = `hall-pick ${p?.cls ?? ''}`;
+        if (pickEl.className !== cls) pickEl.className = cls;
       }
       const urge = hooks.urge?.(left) ?? null;
       screenBtn.classList.toggle('urge', !!urge);
-      clear(note);
-      if (urge) note.append(h('div', { class: 'hall-urge' }, urge));
-      if (isReady) { const n = hooks.waitingFor?.() ?? 0; note.append(h('div', { class: 'hall-wait' }, hooks.waitingText ? hooks.waitingText(n) : n > 0 ? t('hall.waiting', { n }) : t('hall.allSet'))); }
+      const n = isReady ? hooks.waitingFor?.() ?? 0 : 0;
+      const wait = isReady ? (hooks.waitingText ? hooks.waitingText(n) : n > 0 ? t('hall.waiting', { n }) : t('hall.allSet')) : '';
+      // 文が変わった時だけ作り直す（作り直すたびに、画面の並べ直しが走る）
+      const noteNow = JSON.stringify([urge, wait]);
+      if (noteNow !== noteKey) {
+        noteKey = noteNow;
+        clear(note);
+        if (urge) note.append(h('div', { class: 'hall-urge' }, urge));
+        if (isReady) note.append(h('div', { class: 'hall-wait' }, wait));
+      }
       // 出したままの案内と同じ文は、下にもう1つ出さない（トラップ・ボックスの始まる前に、同じ文が2段に並んだ。12-25 通し）
       for (const l of hooks.notes(waiting)) if (!shown.has(l)) { shown.add(l); if (l !== urge) toastQueue.push(l); }
       const now = performance.now();

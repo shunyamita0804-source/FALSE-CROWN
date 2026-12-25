@@ -172,7 +172,7 @@ let shownAt = 0;
 /** 暗転の上に「Loading…」を出す */
 export function showLoading(fadeEl: HTMLElement): void {
   if (fadeEl.classList.contains('loading')) return;
-  fadeEl.classList.add('loading');
+  fadeEl.classList.add('loading', 'ld-live');
   shownAt = performance.now();
 }
 /** 「Loading…」を消す（出してから LOADING_MIN たっていなければ、たつまで待つ） */
@@ -181,6 +181,8 @@ export async function hideLoading(fadeEl: HTMLElement): Promise<void> {
   const left = LOADING_MIN - (performance.now() - shownAt);
   if (left > 0) await sleep(left);
   fadeEl.classList.remove('loading');
+  // 消えていく間（style.css の .ld の 320ms）は回し続け、見えなくなってから止める
+  setTimeout(() => { if (!fadeEl.classList.contains('loading')) fadeEl.classList.remove('ld-live'); }, 400);
 }
 
 /**

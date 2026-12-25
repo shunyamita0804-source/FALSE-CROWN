@@ -43,6 +43,12 @@ export function requestRender(frames = 1): void {
   forced = Math.max(forced, frames);
 }
 
+let smooth = false;
+/** このコマの変化は、飾りだけでも間を空けずに描かせる（なめらかに動く演出の間、毎コマ呼ぶ）。見た目が前と同じコマは描かない */
+export function requestSmooth(): void {
+  smooth = true;
+}
+
 const NUM_PROPS = ['x', 'y', 'scaleX', 'scaleY', 'rotation', 'alpha', 'depth', 'originX', 'originY', 'width', 'height', 'tintTopLeft', 'tintBottomRight', 'fillColor', 'fillAlpha', 'strokeColor', 'strokeAlpha', 'lineWidth', 'scrollFactorX', 'scrollFactorY', 'tint', 'tintMode', 'radius'] as const;
 
 // 文字列の簡単な散らし（FNV-1a の一部）
@@ -140,10 +146,12 @@ export function installRenderGate(game: Phaser.Game, hooks: RenderGateHooks): vo
     // 不透明な画面が閉じた（フィールドがまた見える）コマは、すぐ今の姿を描く
     if (cover !== lastCover && lastCover === 'opaque') forced = Math.max(forced, 1);
     lastCover = cover;
+    const flowing = smooth;
+    smooth = false;
     if (forced > 0) { forced--; W.forced++; return true; }
     if (cover === 'opaque') return since >= 1000 && !!++W.floor;
     if (!changed) return since >= 1000 && !!++W.floor;
-    if (moved) return !!++W.motion;
+    if (moved || flowing) return !!++W.motion;
     if (dirtyTextures) return !!++W.texture;
     // 飾りの変化だけ：間を空けて描く。ちょうど 60 コマの端末で 2 コマに 1 回になるよう、少し手前で許す
     return since >= (cover === 'dim' ? 1000 / 15 : 1000 / 30) - 4 && !!++W.ambient;

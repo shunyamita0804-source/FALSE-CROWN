@@ -12,7 +12,7 @@ import { clipLine, lineText } from '../i18n/data';
 import { t } from '../i18n/i18n';
 import { day12, face, icon } from './art';
 import { nbIcon, type NbIcon } from './nbicons';
-import { button, clear, closablePanel, closeLayer, h, openLayer, panel, toast, type Layer } from './dom';
+import { button, clear, closablePanel, closeLayer, h, openLayer, panel, setText, toast, type Layer } from './dom';
 
 let badge: HTMLElement | null = null;
 let seenCount = -1;
@@ -40,7 +40,7 @@ export function updateNoticeBadge(): void {
   if (seenState !== s) { seenState = s; seenCount = -1; }
   const list = notices(s).filter(noticeCounts);
   const unread = list.filter((n) => !n.read).length;
-  badge.textContent = String(unread);
+  setText(badge, String(unread));
   badge.style.display = unread ? '' : 'none';
   if (seenCount >= 0 && list.length > seenCount && G.fieldVisible) {
     const fresh = list.slice(seenCount);

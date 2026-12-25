@@ -1,5 +1,6 @@
 import { monthWord, t as tt } from '../../../i18n/i18n';
 import { assetUrl } from '../../../assets/registry';
+import { setText } from '../../dom';
 import { swapFace } from '../../loading';
 import { splitSentences } from '../../../core/sentences';
 import * as RL from '../../../matches/comp_rule';
@@ -59,7 +60,7 @@ export function initCore(): void {
     const c = $('#clk');
     c.classList.remove('low');
     c.firstElementChild.style.width = 0;
-    c.lastElementChild.textContent = t;
+    setText(c.lastElementChild, t);
   };
   U.hush = () => {
     U.tk = null;
