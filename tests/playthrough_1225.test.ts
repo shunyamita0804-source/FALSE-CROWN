@@ -1312,3 +1312,15 @@ describe('奈落棟の午後の話', () => {
     expect(says((s) => { s.phase = 'morning'; s.today.mainRanking = []; })).toBe(0);
   });
 });
+
+describe('夜のあいさつ', () => {
+  it('どの人も、昼や夜に「おはよ」と言わない', () => {
+    const s = newGame({ gender: 'f', name: '試験 太郎', seed: 1, castMode: 'random' });
+    s.day = 5;
+    for (const phase of ['house', 'night'] as const) {
+      s.phase = phase;
+      s.phaseLeft = 60_000;
+      for (const id of IDS) for (let i = 0; i < 12; i++) expect(say(s, id, 'greeting'), `${phase} ${id}`).not.toMatch(/おっ?はよ|早いのね/);
+    }
+  });
+});

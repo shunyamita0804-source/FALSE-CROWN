@@ -567,7 +567,7 @@ export function stayFits(text: string, s: Pick<GameState, 'day' | 'phase' | 'pha
 
 /** 台詞の中の時刻の言葉が、いまの時刻（時）に合うか */
 export function timeFits(text: string, hour: number): boolean {
-  if (/おはよう/.test(text)) return hour < 11;
+  if (/おっ?はよ|早いのね/.test(text)) return hour < 11;
   if (/朝の書斎|朝は走らん/.test(text)) return hour >= 5 && hour < 12;
   if (/早く寝なさい|もう寝/.test(text)) return hour >= 19 || hour < 4;
   if (/こんにちは/.test(text)) return hour >= 10 && hour < 18;
