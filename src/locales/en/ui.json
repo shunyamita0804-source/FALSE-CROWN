@@ -31,7 +31,7 @@
   "title.credits": "Credits",
   "title.purchase": "Full Version",
   "title.restore": "Restore Purchase",
-  "title.language": "Language",
+  "title.langFail": "Couldn't load the text. Check your connection and try again.", "title.language": "Language",
   "title.dev": "Developer Menu",
   "title.devBuild": "Development build (all days unlocked)",
   "title.productBuild": "Release",
