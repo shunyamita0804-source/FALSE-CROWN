@@ -13,7 +13,7 @@ const watch = () => {
   setInterval(() => {
     const now = new Set();
     document.querySelectorAll('.comp-root button, .comp-root [data-v]:not(u), .comp-root .x, .comp-root .t, .comp-root .pk').forEach((e) => {
-      if (!e.offsetParent || e.disabled || getComputedStyle(e).visibility === 'hidden') return;
+      if (!e.offsetParent || e.disabled || getComputedStyle(e).visibility === 'hidden' || e.matches('.out9')) return; // out9：下ろされた社長の札が、下へ落ちていく動き
       const r = e.getBoundingClientRect(); if (r.width < 4) return;
       const box = e.closest('[id]:not(button)')?.id ?? ''; res.seen[box] = (res.seen[box] ?? 0) + 1;
       const q = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2), top = q?.closest('#cp_modal, #cp_big'); let why = '';

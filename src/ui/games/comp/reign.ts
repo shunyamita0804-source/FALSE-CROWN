@@ -1,6 +1,6 @@
 import { t as tt } from '../../../i18n/i18n';
 import * as RL from '../../../matches/comp_rule';
-import { $, FX, LINES, U, WD, called, depName } from './ctx';
+import { $, FX, LINES, U, WD, called, depName, line } from './ctx';
 
 /** 社長が代わった時の紹介と、毎月の「この社長らしい出来事」の見せ方。効き目は reign.js で付けてある */
 export function initReign(): void {
@@ -41,7 +41,7 @@ export function initReign(): void {
       se('warn', 0.6);
       await U.say(p, x.i ? tt('comp.reign.23', { name: called(p, x) }) : tt('comp.reign.24'), 'smirk');
       await U.say(p, x.i ? tt('comp.reign.25', { v: LINES[x.id]['8bh'] }) : RL.pick(MEM), 'smirk');
-      if (x.i) await U.say(x, LINES[x.id]['9gd'], 'pale');
+      if (x.i) await U.say(x, line(x, '9gd'), 'pale');
       await pic(p, 'smirk', `${tt('comp.reign.27')}<small>${tt('comp.reign.28', { name: nm(x) })}</small>`);
       U.log(tt('comp.reign.29', { who: who('watt'), name: nm(x) }), tt('comp.reign.logk'));
     },
@@ -61,7 +61,7 @@ export function initReign(): void {
         3600,
       );
       await U.say(p, x.i ? tt('comp.reign.40', { name: called(p, x) }) : tt('comp.reign.41'), 'normal');
-      if (x.i) await U.say(x, LINES[x.id]['8pl'], 'pale');
+      if (x.i) await U.say(x, line(x, '8pl'), 'pale');
       U.log(tt('comp.reign.42', { name: nm(x), n: v.n }), tt('comp.reign.logk'));
     },
     raise: async (g: any, p: any, v: any) => {
@@ -87,9 +87,9 @@ export function initReign(): void {
     co2: async (g: any, p: any) => {
       se('warn', 0.5);
       const x = RL.pick(RL.on(g).filter((z: any) => z.i && z !== p));
-      await U.say(x, LINES[x.id]['9pay'], 'smile');
+      await U.say(x, line(x, '9pay'), 'smile');
       await U.say(p, tt('comp.reign.54'), 'smirk');
-      await U.say(x, LINES[x.id]['9jr'], 'pale');
+      await U.say(x, line(x, '9jr'), 'pale');
       await pic(p, 'smirk', `${tt('comp.reign.56')}<small>${tt('comp.reign.57', { who: who('coco') })}</small>`, 3800);
       await card2(g);
       U.log(tt('comp.reign.58', { who: who('coco') }), tt('comp.reign.logk'));
@@ -130,7 +130,7 @@ export function initReign(): void {
     lazy: async (g: any, _p: any) => {
       const s = RL.sen(g);
       await U.big(`<small>${tt('comp.reign.81')}</small>${tt('comp.reign.82')}<small>${tt('comp.reign.83')}</small>`, 3000);
-      if (s && s.i) await U.say(s, LINES[s.id]['9sb'], 'smirk');
+      if (s && s.i) await U.say(s, line(s, '9sb'), 'smirk');
       U.log(tt('comp.reign.85'), tt('comp.reign.logk'));
     },
     quest: async (g: any, p: any, v: any) => {
@@ -206,7 +206,7 @@ export function initReign(): void {
       const x = g.people[v.x];
       se('warn', 0.6);
       await U.say(p, to(p, 'search1', x), 'anger');
-      if (x.i) await U.say(x, LINES[x.id][v.n ? '8ac' : '8bl'], v.n ? 'pale' : 'wary');
+      if (x.i) await U.say(x, line(x, v.n ? '8ac' : '8bl'), v.n ? 'pale' : 'wary');
       se(v.n ? 'coin2' : 'latch');
       await pic(v.n ? x : p, v.n ? 'pale' : 'wary', v.n ? `${tt('comp.reign.search.ok', { n: v.n })}<small>${tt('comp.reign.search.ok.s')}</small>` : `${tt('comp.reign.search.ng')}<small>${tt('comp.reign.search.ng.s', { x: nm(x) })}</small>`);
       U.log(tt('comp.reign.search.log', { x: nm(x) }), tt('comp.reign.logk'));
@@ -222,7 +222,7 @@ export function initReign(): void {
     want: async (g: any, p: any, v: any) => {
       const x = g.people[v.x];
       await U.say(p, to(p, 'want1', x), 'smile');
-      if (x.i) await U.say(x, LINES[x.id]['9wb'], 'wary');
+      if (x.i) await U.say(x, line(x, '9wb'), 'wary');
       se('coin2');
       await pic(p, 'smile', `${tt('comp.reign.want2', { x: nm(x), n: v.n })}<small>${tt('comp.reign.want.s')}</small>`);
       U.log(tt('comp.reign.want.log', { x: nm(x), n: v.n }), tt('comp.reign.logk'));

@@ -12,7 +12,7 @@ import * as RL from '../../../matches/comp_rule';
 import { faceUrl } from '../../art';
 import { closeLayer, h, openLayer, topLayer, type Child, type Layer } from '../../dom';
 import type { MatchUi } from '../../matchui';
-import { art, closeCtx, openCtx, raf, roleName, U, WD, FR, JOB, BO, M8, E8, FX, TB, alive, $ } from './ctx';
+import { art, closeCtx, line, openCtx, raf, roleName, U, WD, FR, JOB, BO, M8, E8, FX, TB, alive, $ } from './ctx';
 import { initBoss } from './boss';
 import { initCore } from './core';
 import { initCoup } from './coup';
@@ -112,7 +112,7 @@ function director(ui: MatchUi): { under: HTMLElement } {
     // 競技の画面が閉じられたら（途中でやめる等）、一緒に閉じる
     const watchOff = () => { if (!under.isConnected) close(false); else raf(watchOff); };
     raf(watchOff);
-    if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __comp?: unknown }).__comp = { U, WD, FR, JOB, BO, M8, E8, FX, TB, RL, io, $, alive, compSeg };
+    if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __comp?: unknown }).__comp = { line, U, WD, FR, JOB, BO, M8, E8, FX, TB, RL, io, $, alive, compSeg };
     void (U.play(io) as Promise<void>).then(() => { if (alive()) close(true); });
   });
   return { under };

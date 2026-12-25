@@ -685,7 +685,7 @@ export function initMonth(): void {
       await T.react(s0);
       const c = ot.find((x: any) => g.gr[x.i] === 'C');
       if (c) T.mood(c, 'wary');
-      await say(pr, LINES[pr.id]['9g0'], 'smile');
+      await say(pr, line(pr, '9g0'), 'smile');
     }
     if (v === 'me') {
       // 上の人が何人かいる時は、だれと入れ替わるかを選ぶ。弱みを持っている相手には印が付く
@@ -803,7 +803,7 @@ export function initMonth(): void {
         await say(null, tt('comp.month.136', { name: nm(b) }));
         T.shake(b);
         L.forEach((x: any) => T.mood(x, x === b ? 'pale' : 'wary'));
-        if (b.i) await say(b, LINES[b.id]['8bl'], 'anger');
+        if (b.i) await say(b, line(b, '8bl'), 'anger');
         else {
           WD.jolt(8);
           await say(null, tt('comp.month.137'));
@@ -897,8 +897,8 @@ export function initMonth(): void {
       await U.sleep(260);
     }
     // 手を挙げた人のうち1人が、わけを話す
-    const why = C.find((x: any) => x.i && LINES[x.id]['9dw']);
-    if (why) await say(why, LINES[why.id]['9dw'], 'resolve');
+    const why = C.find((x: any) => x.i && line(x, '9dw'));
+    if (why) await say(why, line(why, '9dw'), 'resolve');
     let d: any = null;
     if (!C.length) {
       se('ng', 0.5);
@@ -918,7 +918,7 @@ export function initMonth(): void {
     if (old && old !== d) {
       se('latch');
       await U.big(`<div class="dgr off"><img src="${U.pic(old, old.i ? 'sad' : 'pale')}" alt="">${FX.EARS}</div><small>${nm(old)}</small>${tt('comp.month.163')}`, 2800);
-      if (old.i) await say(old, LINES[old.id]['8ls'], 'sad');
+      if (old.i) await say(old, line(old, '8ls'), 'sad');
     }
     RL.setDog(g, d);
     T.ears();
@@ -929,7 +929,7 @@ export function initMonth(): void {
         `<div class="dgr"><img src="${U.pic(d, 'smirk')}" alt="">${FX.EARS}</div><small>${tt('comp.month.164')}</small>${tt('comp.month.165', { name: nm(d) })}`,
         3000,
       );
-      if (d.i) await say(d, LINES[d.id]['8dg'], 'smirk');
+      if (d.i) await say(d, line(d, '8dg'), 'smirk');
       U.log(tt('comp.month.165', { name: nm(d) }), tt('comp.month.6'));
     } else if (d) await say(null, tt('comp.month.166', { name: nm(d) }));
     U.top();
@@ -966,7 +966,7 @@ export function initMonth(): void {
     se('win', 0.6);
     await U.big(`<small>${tt('comp.month.176', { c })}</small>${tt('comp.month.177', { d: depName(d), n })}<small>${tt('comp.month.178', { d: depName(d) })}</small>`, 3000);
     U.top();
-    if (h && h.i) await say(h, LINES[h.id]['9tk'], 'smile');
+    if (h && h.i) await say(h, line(h, '9tk'), 'smile');
     U.log(tt('comp.month.179', { d: depName(d), n }), tt('comp.month.7'));
   }
 
@@ -1004,7 +1004,7 @@ export function initMonth(): void {
         await T.cut(z, `<small>${tt('comp.stage.snitch')}</small>${nm(z)}`, 'pale', 1400, 'name');
         T.dark(false);
         await say(null, tt('comp.month.181', { name: nm(z), n: n.n }));
-        if (z.i) await say(z, LINES[z.id]['8ac'], 'pale');
+        if (z.i) await say(z, line(z, '8ac'), 'pale');
         U.log(tt('comp.month.182', { name: x.name, name2: nm(z) }), tt('comp.month.183'));
       }
     T.calm();

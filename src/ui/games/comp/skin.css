@@ -38,7 +38,6 @@
 /* 上の帯 */
 .comp-root #cp_st #cp_top{background:linear-gradient(#141a2e,#090d1c);border-bottom:1px solid #c69c4c;box-shadow:0 3px 12px #000a}
 .comp-root #cp_st #cp_rol{background:linear-gradient(#d9485a,#8f1c2c);border:1px solid #ffd9a088}
-.comp-root #cp_st #cp_mb::before{content:"";width:24px;height:16px;background:var(--sk-env) 50%/100% 100%}
 /* 大きな文字だけの知らせ：平らな黒い幕でなく、部屋の絵の上に金の帯 */
 .comp-root #cp_st #cp_big:has(>.bn9),.comp-root #cp_st #cp_big:has(>div>.rep){background:linear-gradient(#05070fb8,#05070f90 50%,#05070fd0),var(--bn,var(--cp-r_meet)) 50%/cover}
 .comp-root #cp_big .bn9,.comp-root #cp_big>div>.rep{position:relative;width:calc(844px + var(--bl) + var(--br));margin:0 calc(0px - var(--br)) 0 calc(0px - var(--bl));padding:32px calc(56px + var(--br)) 28px calc(56px + var(--bl));background:linear-gradient(90deg,#0a102400,#0c1430f5 16% 84%,#0a102400);text-shadow:0 3px 8px #000;animation:cp_bn .28s cubic-bezier(.2,.9,.3,1)}

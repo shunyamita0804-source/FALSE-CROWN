@@ -12,7 +12,7 @@ export function initOffice(): void {
     sea = (g: any) => RL.P.sea[RL.q(g)];
   const L0 = (p: any, k: any, x?: any) => line(p, '0' + k, x),
     L9 = (p: any, k: any, x?: any) => line(p, '9' + k, x),
-    L8 = (p: any, k: any) => LINES[p.id]['8' + k];
+    L8 = (p: any, k: any) => line(p, '8' + k);
   const tr = (_g: any, x: any, d: any) => {
       x.t = cl(x.t + d, 3, 97);
     },

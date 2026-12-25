@@ -1,7 +1,7 @@
 import { t as tt } from '../../../i18n/i18n';
 import * as RL from '../../../matches/comp_rule';
 import * as FACT from './facts';
-import { $, img, FR, FX, LINES, OF, U, WD, called, depName, line, short } from './ctx';
+import { $, img, FR, FX, OF, U, WD, called, depName, line, raw, short } from './ctx';
 
 /** 自由時間：社内を歩き、人と話し、社長室に入ると出来事が起きる。会議室の机で、定例会を始める */
 export function initCourt(): void {
@@ -333,7 +333,7 @@ export function initCourt(): void {
       // うわさ：何を話すかは facts.ts で決める
       const rumour = (x: any, sure = false) => {
         const r = FACT.rumour(g, x, sure);
-        return { t: LINES[x.id][r.k], w: r.w as any, ev: r.ev };
+        return { t: raw(x, r.k), w: r.w as any, ev: r.ev };
       };
       const hold = (a: any) => {
           busy = true;
