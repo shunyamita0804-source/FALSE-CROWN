@@ -234,3 +234,10 @@ export function localizeProps<T extends object>(obj: T, keys: (keyof T)[]): T {
   }
   return obj;
 }
+
+/** 一覧の 1 行に、日本語で n 文字まで。訳してから切る（切った文では訳が引けない）。英語は語の切れ目で、字の幅の分だけ長く */
+export function clipLine(ja: string, n: number): string {
+  const x = lineText(ja), max = getLang() === 'ja' ? n : Math.round(n * 1.8);
+  if (x.length <= max) return x;
+  return `${getLang() === 'ja' ? x.slice(0, max) : x.slice(0, max).replace(/\s+\S*$/, '')}${getLang() === 'ja' ? '…' : '...'}`;
+}

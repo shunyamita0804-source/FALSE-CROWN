@@ -7,6 +7,7 @@
 //   WIN=1（脱落・準優勝になったら、その日の朝のセーブへ戻してやり直す）  KILL=40（だいたい何秒ごとに突然落として開き直すか）
 //   START=…/morning_5.json（前の通しが残した、その日の朝の端末の中身から続ける）
 //   GAME_LANG=en（英語で遊ぶ。押すボタンは日本語の表と英語の表の対で見分け、画面に残った日本語を japanese.txt へ集める）
+//   FILM=ls（その競技の画面を 2 秒ごとに残す）  DPR=2（2 倍の大きさで撮る）
 //   VOICE=1（鳴った声の中身と、その時の画面の文字を並べて書く）
 //   SOCIAL=0（自分からはだれにも話しかけない）  LOVE=1（恋愛を進める。差し入れを買った事にする）  MAX=5400（秒）  UNTIL=3（その日の朝で止める）
 const { chromium } = require('playwright');
@@ -109,7 +110,7 @@ const leftJa = () => {
 };
 (async () => {
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--enable-precise-memory-info'] });
-  const ctx = await newPhoneContext(browser, { deviceScaleFactor: 1 });
+  const ctx = await newPhoneContext(browser, { deviceScaleFactor: Number(E.DPR ?? 1) });
   const page = await ctx.newPage(); const log = fs.createWriteStream(`${out}/log.txt`), t0 = Date.now();
   const put = (x) => log.write(`${String(Math.round((Date.now() - t0) / 1000)).padStart(5)} ${x}\n`);
   let errs = 0; page.on('pageerror', (e) => { errs++; put(`!!ERR ${String(e.stack ?? e).slice(0, 900)}`); });
@@ -131,6 +132,9 @@ const leftJa = () => {
   }
   await page.addInitScript(`(${inEn(lifeSrc)})(${JSON.stringify(cfg)});window.__press=${inEn(pressSrc)};(${recorder.toString()})();`);
   if (E.KILL) await ctx.addInitScript(() => { window.addEventListener('pagehide', (e) => e.stopImmediatePropagation(), true); document.addEventListener('visibilitychange', (e) => e.stopImmediatePropagation(), true); });
+  // FILM=ls：その競技の間、2 秒ごとに画面を残す（説明の写真を選ぶ時など。DPR=2 で 2 倍の大きさ）
+  if (E.FILM) { fs.mkdirSync(`${out}/film`, { recursive: true }); let k = 0, on = false;
+    setInterval(async () => { if (on) return; on = true; const at = await page.evaluate(() => window.__fcSlot?.id ?? window.__fcSlot?.engine?.id ?? '').catch(() => ''); if (at === E.FILM) await page.screenshot({ path: `${out}/film/${String(++k).padStart(4, '0')}.jpg`, type: 'jpeg', quality: 92 }).catch(() => {}); on = false; }, 2000).unref(); }
   let n = 0; const shot = async (name) => { n++; await page.screenshot({ path: `${out}/shots/${String(n).padStart(4, '0')}_${name.replace(/[^\w:.-]/g, '_').replace(/:/g, '-').slice(0, 60)}.jpg`, type: 'jpeg', quality: 80 }).catch(() => {}); };
   const leftSeen = new Set(); if (EN) fs.writeFileSync(`${out}/japanese.txt`, '');
   const drain = async () => { for (const x of await page.evaluate(() => window.__rec?.buf.splice(0) ?? []).catch(() => [])) put(x); if (EN) for (const x of await page.evaluate(() => window.__jp?.splice(0) ?? []).catch(() => [])) if (!leftSeen.has(x)) { leftSeen.add(x); fs.appendFileSync(`${out}/japanese.txt`, `${x}\n`); } };

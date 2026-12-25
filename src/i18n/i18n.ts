@@ -15,7 +15,7 @@ const merge = (files: Record<string, Record<string, string>>): Record<string, st
 
 const JA: Record<string, string> = merge(import.meta.glob<Record<string, string>>(['../locales/ja/*.json', '!../locales/ja/*_lines.json', '!../locales/ja/ark_council.json'], { eager: true, import: 'default' }));
 /** 読み込んだ言語の文章。日本語は初めから、ほかの言語は選んだ時に読み込む（loadLang） */
-interface Pack { dict: Record<string, string>; lines: Record<string, string> }
+interface Pack { dict: Record<string, string>; lines: Record<string, string>; data?: Record<string, unknown> }
 const PACKS: Partial<Record<Lang, Pack>> = { ja: { dict: JA, lines: {} } };
 
 let lang: Lang = 'ja';
@@ -28,8 +28,11 @@ export function getLang(): Lang {
 /** 言語の文章を読み込む。もう読み込んであれば何もしない */
 export async function loadLang(l: Lang): Promise<void> {
   if (PACKS[l]) return;
-  if (l === 'en') { const m = await import('./en'); PACKS.en = { dict: m.DICT, lines: m.LINES }; }
+  if (l === 'en') { const m = await import('./en'); PACKS.en = { dict: m.DICT, lines: m.LINES, data: m.DATA }; }
 }
+
+/** その言語のために作り直したデータ（訳ではない物）。その言語を読み込んでいなければ undefined */
+export const dataOf = <T>(l: Lang, id: string): T | undefined => PACKS[l]?.data?.[id] as T | undefined;
 
 /** 言語を切り替える。文章の読み込みが要る時は、読み終わってから切り替わる（読めなければ今の言語のまま） */
 export async function setLang(l: Lang): Promise<void> {

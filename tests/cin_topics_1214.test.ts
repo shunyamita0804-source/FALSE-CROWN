@@ -2,9 +2,11 @@
  * クラウン・インサイトのお題を増やした件（2026-12-14 本人「友達から同じ問題が結構出ると言われた。文字のお題とカテゴリを増やして」）。
  * お題の数・形と、前の遊びで出たお題を後回しにする選び方（matches/cin.ts の pickTopics・nextCinPast）。
  */
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import '../src/core/runner';
 import BANK from '../src/data/cin_questions.json';
+import BANK_EN from '../src/data/cin_questions_en.json';
+import { loadLang } from '../src/i18n/i18n';
 import { cinQuestion, clueFits, nextCinPast, pickTopics, type CinTopic } from '../src/matches/cin';
 import { Rng } from '../src/core/rng';
 
@@ -73,7 +75,8 @@ describe('インサイトのお題（12-14 追加）', () => {
 
 /** 英語の問題（2026-12-25。訳ではなく英単語から作り直した。scripts/cin_topics_en.txt・gen-cin-en.py） */
 describe('インサイトの英語のお題', () => {
-  const en = (BANK as unknown as { topics: { en: CinTopic[] } }).topics.en;
+  const en = BANK_EN.topics as CinTopic[];
+  beforeAll(async () => { await loadLang('en'); });
   it('お題は 40 以上、4・6・8 文字の答え 3 つで、同じ答えは無い', () => {
     expect(en.length).toBeGreaterThanOrEqual(40);
     for (const tp of en) expect(tp.qs.map((id) => cinQuestion('en', id).answer.length), tp.name).toEqual([4, 6, 8]);

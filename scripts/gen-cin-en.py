@@ -1,5 +1,5 @@
 # 新クラウン・インサイトの英語の問題（2026-12-25、英語版）。
-# 使い方: python3 scripts/gen-cin-en.py src/data/cin_questions.json
+# 使い方: python3 scripts/gen-cin-en.py src/data/cin_questions_en.json
 # 言葉は scripts/cin_topics_en.txt。ヒントの割り当て（チームごとに違うヒント・残る候補の数）は日本語と同じ gen-cin-clues.py の assign を使う。
 import json, os, re, sys
 from concurrent.futures import ProcessPoolExecutor
@@ -8,6 +8,8 @@ KIND = {'k': 'kind', 'p': 'place', 't': 'trait', 'l': 'look', 'a': 'action', 'u'
 
 # 答えのありそうさ。日本語は全部 0.5。英語は候補が多めなので、自動対戦の当たる早さが日本語に近くなる値にした（docs/cin.md）
 W_ANS = {4: 0.6, 6: 0.8, 8: 0.8}
+
+NOTE = '新クラウン・インサイトの英語の問題。scripts/gen-cin-en.py で作る（日本語の訳ではなく、4・6・8 文字の英単語から作り直した物。作りは日本語と同じ）。英語にした時だけ i18n/en.ts が読み込む。'
 
 G = {'__name__': 'gen_cin_clues', '__file__': os.path.join(HERE, 'gen-cin-clues.py')}
 exec(open(G['__file__'], encoding='utf-8').read(), G)
@@ -87,13 +89,9 @@ if __name__ == '__main__':
   check(topics, words)
   with ProcessPoolExecutor() as ex: done = list(ex.map(build, words))
   print('\n'.join(x[1] for x in done), file=sys.stderr)
-  d = json.load(open(p, encoding='utf-8'))
-  d['en'] = [x[0] for x in done]
-  d['topics']['en'] = [{'id': tid, 'name': name, 'qs': ids} for tid, name, ids in topics]
   dd = {}
   for w in words:
     for h, cat in w[3].values():
       if h not in dd.setdefault(cat, []): dd[cat].append(h)
-  d['dict']['en'] = dd
-  d['_note'] = re.sub(r'英語は旧 12 問のまま（.*?）。', '英語は scripts/gen-cin-en.py で作る（日本語の訳ではなく、4・6・8 文字の英単語から作り直した物。作りは同じ）。', d['_note'])
+  d = {'_note': NOTE, 'qs': [x[0] for x in done], 'topics': [{'id': tid, 'name': name, 'qs': ids} for tid, name, ids in topics], 'dict': dd}
   open(p, 'w', encoding='utf-8').write(json.dumps(d, ensure_ascii=False, indent=1) + '\n')

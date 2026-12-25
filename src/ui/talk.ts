@@ -34,7 +34,7 @@ import { hardToday } from '../core/ripple';
 import { playRipple } from '../app/ripple';
 import { askLover, playLoverReaction } from '../app/lover';
 import { canAskLover, loverTold } from '../core/lover';
-import { lineText } from '../i18n/data';
+import { clipLine, lineText } from '../i18n/data';
 import { sellUnsure } from '../core/sellUnsure';
 import { askShare, shareAgainLine, shareLines, sharePesterText } from '../core/pieceShare';
 import { noteTalkedWith } from '../core/sceneHold';
@@ -596,7 +596,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       secretBgm();
       const list = Object.keys(hero.knows).map((k) => s.infos[k]).filter((i): i is Info => !!i && i.source !== 'public' && !A.knows[i.id] && i.kind !== 'result' && !i.about.includes(npc) && !aboutHero(i) && infoLive(s, i));
       if (!list.length) return raw(t('talk.nothingToSell'));
-      const pick = await choose(t('talk.sellTitle'), t('talk.sellText'), [...list.slice(0, 6).map((i) => ({ label: i.text.length > 34 ? i.text.slice(0, 34) + '…' : i.text, value: i })), { label: t('common.cancel'), value: null }], { cancel: null, pauses: false });
+      const pick = await choose(t('talk.sellTitle'), t('talk.sellText'), [...list.slice(0, 6).map((i) => ({ label: clipLine(i.text, 34), value: i })), { label: t('common.cancel'), value: null }], { cancel: null, pauses: false });
       if (!pick) return;
       const price = await askNumber(t('talk.sellTitle'), t('talk.priceAsk'), 0, 5, 1);
       if (price === null) return;

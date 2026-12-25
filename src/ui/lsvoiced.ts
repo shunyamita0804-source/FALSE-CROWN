@@ -4,13 +4,14 @@
  * scripts/check-ls.cjs を 2 倍で撮って切り抜いた物）と物の正式の絵を入れた。文は短く、見て分かる形に。
  */
 import { t } from '../i18n/i18n';
+import { assetUrl } from '../assets/registry';
 import { button, h } from './dom';
 import { titleCard } from './slidekit';
 import { itemArtBig } from './games/ls';
 import type { LsItem } from '../matches/ls';
 import type { VoicedGuide } from './voicetut';
 
-const shot = (name: string) => h('img', { class: 'ls-tut-shot', src: `${import.meta.env.BASE_URL}assets/ui/ls/tut/${name}.webp`, alt: '' });
+const shot = (name: string) => h('img', { class: 'ls-tut-shot', src: assetUrl(`ui/ls/tut/${name}`) ?? '', alt: '' });
 const items = (list: LsItem[]) => h('div', { class: 'ls-tut-items' }, ...list.map((it) => h('img', { src: itemArtBig(it), alt: '' })));
 /** 小部屋 1 つ分の札（部屋の名前と、出る物の絵） */
 const roomCard = (room: string, list: LsItem[]) => h('div', { class: 'ls-tut-room' }, h('b', null, t(`ls.slide.rooms.${room}`)), items(list));

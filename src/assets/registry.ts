@@ -7,6 +7,7 @@
  * 寸法は 03_ENGINE_ASSETS_QA.md の補正値（キャラ 96×128、タイル 64、立ち絵 768×1024、顔 256）。
  */
 import available from 'virtual:asset-list';
+import { getLang } from '../i18n/i18n';
 
 export const TILE = 64;
 export const CHAR_W = 96;
@@ -41,6 +42,8 @@ const set = new Set<string>(available as string[]);
 
 /** 正式素材が存在するか（拡張子 .png / .webp / .jpg） */
 export function assetFile(path: string): string | null {
+  // 日本語が描かれた絵の英語版（public/assets/en/ の下に同じ道のり。scripts/gen-en-art.py）
+  if (getLang() === 'en' && !path.startsWith('en/')) { const en = assetFile(`en/${path}`); if (en) return en; }
   for (const ext of ['png', 'webp', 'jpg']) if (set.has(`${path}.${ext}`)) return `${path}.${ext}`;
   return null;
 }

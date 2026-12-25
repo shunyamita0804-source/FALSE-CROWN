@@ -62,6 +62,7 @@ import { makerSplash } from './ui/splash';
 import { bootCheck, installWatch, takeResume } from './app/recover';
 import { loadImages, pinImages, setFieldGate } from './ui/loading';
 import { castLockedNow, syncSecondCast, takeCastDue, unlockCastBy } from './app/castUnlock';
+import { loadLang } from './i18n/i18n';
 
 if (window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) document.body.classList.add('touch');
 document.body.dataset.channel = CHANNEL;
@@ -218,6 +219,8 @@ async function boot(): Promise<void> {
       }
       if (loaded.fromBackup) await alertDialog(t('title.backupTitle'), t('title.backup'));
       state = loaded.state;
+      // 英語で始めたインサイトの途中で日本語に替えて閉じていた時：問題の一式が英語なので、先に読み込む
+      if ((state.match?.state as { lang?: string } | undefined)?.lang === 'en') await loadLang('en').catch((e) => console.error('[lang] 読み込めない', e));
       // 朝の番組などの「見終わるまで留める」長い保留（ゲーム内で何十時間も先）は、場面の途中で閉じると解けないまま残る。
       // 読み込んだ時は解く（2026-12-21 通しの確認：番組の後の反応の間に閉じて続きから始めると、スクリーンの前の 4 人が昼まで立ったままだった）
       for (const a of Object.values(state.actors)) if (a.id !== 'hero' && (a.busyUntil ?? 0) > state.simTime + 600_000) a.busyUntil = state.simTime;

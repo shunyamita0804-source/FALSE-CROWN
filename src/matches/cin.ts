@@ -19,7 +19,7 @@ import { Rng } from '../core/rng';
 import CONF from '../data/cin.json';
 import OFF_THEME from '../data/cin_offtheme.json';
 import BANK from '../data/cin_questions.json';
-import { getLang, t } from '../i18n/i18n';
+import { dataOf, getLang, t } from '../i18n/i18n';
 import { matchSkill } from '../data/abilities';
 import { deskPay } from '../core/desk';
 import type { GameState } from '../core/types';
@@ -50,7 +50,11 @@ export interface CinPic { src: string; crops: { x: number; y: number; z: number 
 export interface CinQuestion { id: string; genre: string; level?: number; answer: string; aliases: string[]; stages: { mask: string; hint: string; cat: string }[]; cands: CinCandData[]; pic?: CinPic; clues?: CinClue[][]; crops?: { x: number; y: number; z: number }[][] }
 /** 画面に出すシルエット（今の段階の見せ方） */
 export interface CinPicView { src: string; x: number; y: number; z: number }
-const bank = (lang: Lang): CinQuestion[] => (BANK as unknown as Record<Lang, CinQuestion[]>)[lang] ?? (BANK as unknown as Record<Lang, CinQuestion[]>).ja;
+/** 問題・お題・ヒントの言葉の一式。英語の分（data/cin_questions_en.json）は英語の文章と一緒に読み込む（日本語で遊ぶ人には読ませない） */
+interface CinBank { qs: CinQuestion[]; topics: CinTopic[]; dict: Record<string, string[]> }
+const BANK_JA = { qs: BANK.ja, topics: BANK.topics.ja, dict: BANK.dict.ja } as unknown as CinBank;
+const bankOf = (lang: Lang): CinBank => (lang === 'en' ? dataOf<CinBank>('en', 'cin') : undefined) ?? BANK_JA;
+const bank = (lang: Lang): CinQuestion[] => bankOf(lang).qs;
 export const cinQuestion = (lang: Lang, id: string): CinQuestion => bank(lang).find((q) => q.id === id) ?? bank(lang)[0];
 /**
  * お題（2026-12-04 本人「お題 3 回、1 回に答え 3 つ同時。文字数は 4・6・8」）。qs は答え（lane）ごとの問題 id（4・6・8 文字の順）。
@@ -59,14 +63,7 @@ export const cinQuestion = (lang: Lang, id: string): CinQuestion => bank(lang).f
 export interface CinTopic { id: string; name: string; qs: string[] }
 /** 答えの数（1 つのお題で同時に当てる数） */
 export const LANES: number = (CONF.approved as { lanes?: number }).lanes ?? 3;
-const topicBank = (lang: Lang): CinTopic[] => {
-  const tp = (BANK as unknown as { topics?: Record<Lang, CinTopic[]> }).topics;
-  const own = tp?.[lang];
-  if (own?.length) return own;
-  // お題の無い言語（英語は旧 12 問）：問題を 3 つずつ組にしたお題（名前は共通の文言）
-  const qs = bank(lang);
-  return Array.from({ length: Math.floor(qs.length / LANES) }, (_, i) => ({ id: `set${i}`, name: '', qs: qs.slice(i * LANES, i * LANES + LANES).map((x) => x.id) }));
-};
+const topicBank = (lang: Lang): CinTopic[] => bankOf(lang).topics;
 export const cinTopic = (lang: Lang, id: string): CinTopic | undefined => topicBank(lang).find((x) => x.id === id);
 /**
  * 試合のお題を選ぶ（2026-12-14 本人「友達から同じ問題が結構出ると言われた」）。
@@ -85,7 +82,7 @@ export function nextCinPast(past: readonly string[], used: readonly string[], la
 }
 /** その答えを、その段階で確定した時の点 */
 export const lanePoints = (lane: number, stage: number): number => ((CONF.approved as { lanePoints?: number[][] }).lanePoints?.[lane]?.[stage - 1] ?? 0);
-const dict = (lang: Lang): Record<string, string[]> => ((BANK as unknown as { dict: Record<Lang, Record<string, string[]>> }).dict[lang] ?? {});
+const dict = (lang: Lang): Record<string, string[]> => bankOf(lang).dict;
 
 /** 回答の照合：全角半角・大文字小文字・空白と記号・カタカナとひらがなの違いを問わない */
 export function norm(x: string): string {

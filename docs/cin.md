@@ -262,7 +262,7 @@
 ## 英語の問題（2026-12-25、英語版）
 
 - 日本語の訳ではなく、英語のつづりで 4・6・8 文字になる言葉から作り直した。42 のお題・126 問（前は旧 12 問で、全チーム同じヒントだった）。日本語と同じく、チームごとに違うヒント・お題の名前つき。シルエットは無い。
-- 言葉は `scripts/cin_topics_en.txt`、作るのは `python3 scripts/gen-cin-en.py src/data/cin_questions.json`（日本語を作り直した後にも必ず回す）。
+- 言葉は `scripts/cin_topics_en.txt`、作るのは `python3 scripts/gen-cin-en.py src/data/cin_questions_en.json`。英語にした時だけ読み込む。
 - 字のヒントは「Letter 2 is N」「Starts with P」「Ends with N」（`matches/cin.ts` の clueFits と reportChoices が読む）。
 - 自動対戦 100 試合（`CIN_SIM=100 CIN_LANG=en`、当たったラウンド 1／2／3・外れ）：日本語 14・59・25％・2％／10・59・29％・2％／5・57・35％・3％、英語 11・55・33％・1％／6・57・35％・3％／2・55・39％・3％（4・6・8 文字の順）。候補が日本語より多いので、答えのありそうさ（w）を 0.5 ではなく 0.6・0.8・0.8 にした（仮の決め）。
 - 英語の得意な人の確認はまだ。

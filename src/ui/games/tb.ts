@@ -7,6 +7,7 @@ import { TB, TB_CONF, type TbKind, type TbLine, type TbMove, type TbState, type 
 import { tn, YOU } from '../../npc/speech';
 import { button, closeX, h, talkCmdRow, type Child } from '../dom';
 import { face } from '../art';
+import { assetUrl } from '../../assets/registry';
 import type { MatchUi } from '../matchui';
 import { tbReactLine } from '../../matches/tb_key';
 import { tbLayout } from './tb_layout';
@@ -14,7 +15,7 @@ import { tbHoldClock, tbPassBeat, tbRevealBeats, tbSceneOn, tbSceneText, tbScene
 import './tb.css';
 
 type Local={ selected?:{to:CharId;index:number}; chat?:boolean; private?:boolean; modalClosed?:boolean; order?:string[]; pick?:string; claimGems?:number; claimBomb?:boolean; scheduled?:string; answerMenu?:boolean; historyScroll?:number; claimsSeen?:boolean; claimsAt?:number; menu?:'declare'|'call' };
-export const tbUrl=(name:string)=>`${import.meta.env.BASE_URL}assets/ui/tb/${name}.webp`;
+export const tbUrl=(name:string)=>assetUrl(`ui/tb/${name}`)??'';
 export const tbImage=(name:string,cls='')=>h('img',{src:tbUrl(name),class:`tb-art ${cls}`,alt:'',draggable:false});
 const kindName=(kind:TbKind|'unknown')=>t(`tb.kind.${kind}`);
 const roleName=(role:string)=>t(`tb.role.${role}`);
