@@ -506,7 +506,7 @@ export function initFlow(): void {
       TB.note(x, `<b>${r.gold} G</b>`);
       TB.shake(x);
       se('over', 0.6);
-      await TB.cut(x, `<small>${tt('comp.flow.115', { rank: rank(x), gold: r.gold })}</small>${tt('comp.flow.116', { name: nm(x) })}`, 'pale', 1900, 'nm9');
+      await TB.cut(x, `<small>${tt('comp.flow.115', { rank: rank(x), gold: r.gold })}</small>${tt('comp.flow.116', { name: nm(x) })}`, 'pale', 1900, 'name');
     }
     TB.close();
     AU.bgm(bad ? 'lose' : 'win', 0.5);

@@ -36,7 +36,7 @@ export function initCoup(): void {
     T.rise(sn, true);
     se('shut', 0.6);
     await say(sn, '8cp', tt('comp.meet.33'), 'anger');
-    await T.cut(sn, `<small>${tt('comp.coup.vs')}</small>${tt('comp.coup.ask')}`, 'anger', 1700, 'vs9 cp9', pr);
+    await T.cut(sn, `<small>${tt('comp.coup.vs')}</small>${tt('comp.coup.ask')}`, 'anger', 1700, 'vs', pr);
     T.step(tt('comp.coup.s1'));
     T.spot(pr);
     T.lit(pr, 'normal');
@@ -64,7 +64,7 @@ export function initCoup(): void {
       pr = RL.pres(g);
     T.spot(me);
     se(yes ? 'over' : 'bell', 0.6);
-    await T.cut(me, `<small>${tt('comp.coup.side')}</small>${tt(yes ? 'comp.coup.yes' : 'comp.coup.no')}`, yes ? 'resolve' : 'normal', 1400, yes ? 'rd9 gd9 cp9' : 'bl gd9 cp9');
+    await T.cut(me, `<small>${tt('comp.coup.side')}</small>${tt(yes ? 'comp.coup.yes' : 'comp.coup.no')}`, yes ? 'resolve' : 'normal', 1400, yes ? 'red' : 'navy');
     T.mood(pr, yes ? 'surprise' : 'normal');
   };
 
@@ -95,12 +95,12 @@ export function initCoup(): void {
       T.list().forEach((x: any) => x !== pr && T.mood(x, x.sch > 0.55 || x === sn ? 'smirk' : 'surprise'));
       se('shut');
       se('over', 0.8);
-      await T.cut(pr, `<small>${tt('comp.coup.r1')}</small>${tt('comp.stage.cok')}`, 'pale', 2400, 'rd9 gd9 cp9');
+      await T.cut(pr, `<small>${tt('comp.coup.r1')}</small>${tt('comp.stage.cok')}`, 'pale', 2400, 'red');
     } else {
       T.rise(sn, false);
       T.mood(sn, 'pale');
       se('jingle', 0.8);
-      await T.cut(pr, `<small>${tt('comp.coup.r1')}</small>${tt('comp.coup.keep')}`, pr.i ? 'smirk' : 'laugh', 2200, 'gr gd9 cp9');
+      await T.cut(pr, `<small>${tt('comp.coup.r1')}</small>${tt('comp.coup.keep')}`, pr.i ? 'smirk' : 'laugh', 2200, 'gold');
       T.spot(sn);
       T.shake(sn);
       await U.sleep(700);
