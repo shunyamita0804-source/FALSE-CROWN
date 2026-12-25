@@ -15,7 +15,7 @@ import {
 import { ARK2_ROOM } from "../../matches/ark_deduction_layout";
 import { personaLine } from "../../npc/lineCtx";
 import { Sound } from "../../audio/audio";
-import { h, openLayer, closeLayer, uiScale } from "../dom";
+import { h, openLayer, closeLayer, setHidden, uiScale } from "../dom";
 import { face, portraitUrl } from "../art";
 import { worldToClient } from "../worldscreen";
 import "./arkchasetell.css";
@@ -92,8 +92,8 @@ export function installArkcTell(ctx: ArkcTellCtx): ArkcTell {
   let popUntil = 0, popOf: CharId | null = null;
   let listKey = "", cardKey = "", iconKey = "";
   const view = () => {
-    listEl.hidden = !open;
-    cardEl.hidden = !sel;
+    setHidden(listEl, !open);
+    setHidden(cardEl, !sel);
     icon.classList.toggle("open", open || !!sel);
     if (open || sel) { popEl.hidden = true; popUntil = 0; }
     openAt = performance.now();
@@ -145,14 +145,14 @@ export function installArkcTell(ctx: ArkcTellCtx): ArkcTell {
   });
   let aimKey = "";
   const drawAim = () => {
-    aimBtn.hidden = !matesUp().length || ctx.fanOpen() || open || !!sel;
+    setHidden(aimBtn, !matesUp().length || ctx.fanOpen() || open || !!sel);
     const now = myAim(), left = now ? 0 : aimLeft(), key = `${now ?? ""}|${left}`;
     if (key === aimKey) return;
     aimKey = key;
     aimBtn.classList.toggle("on", !!now);
     aimBtn.classList.toggle("cool", left > 0);
     aimTx.textContent = now ? "合図中" : left ? `${left}秒` : "狙う";
-    aimWho.hidden = !now;
+    setHidden(aimWho, !now);
     if (now) aimWho.replaceChildren(face(now));
   };
   press(popEl, () => { if (popOf) openCard(popOf); });
@@ -269,7 +269,7 @@ export function installArkcTell(ctx: ArkcTellCtx): ArkcTell {
     popEl.replaceChildren(cell(id, "span"), h("span", { class: "tx" }, text));
     popEl.hidden = true;
     void popEl.offsetWidth;
-    popEl.hidden = open || !!sel;
+    setHidden(popEl, open || !!sel);
     popUntil = performance.now() + 3000;
   };
 
@@ -332,7 +332,7 @@ export function installArkcTell(ctx: ArkcTellCtx): ArkcTell {
   const place = () => {
     const stage = worldLayer.el.parentElement, sc = uiScale() || 1, rect = stage?.getBoundingClientRect();
     const show = !!rect && s.phase === "explore";
-    world.hidden = !show;
+    setHidden(world, !show);
     if (!show) return;
     const W = rect!.width / sc, now = performance.now();
     /** ワールドの点 → 画面の部品の座標 */
@@ -352,7 +352,7 @@ export function installArkcTell(ctx: ArkcTellCtx): ArkcTell {
     for (const x of [...heads].reverse()) {
       const q = now >= x.from && seen(x.id) ? spot(x.id) : null, c = q && at(q.x, q.y - 152);
       if (now >= x.from && x.se) { if (c) x.se(); x.se = undefined; }
-      x.el.hidden = !c;
+      setHidden(x.el, !c);
       if (!c) continue;
       const saying = x.kind === "react" && heads.some((y) => y !== x && y.id === x.id && y.kind === "say" && now >= y.from);
       const w = x.el.offsetWidth / 2, hgt = x.el.offsetHeight, cx = Math.min(Math.max(c[0], w + 150), W - w - 12);
@@ -369,7 +369,7 @@ export function installArkcTell(ctx: ArkcTellCtx): ArkcTell {
       const q = seen(id) ? spot(id) : null, c = q && at(q.x, q.y - 152);
       let el = mateTags.get(id);
       if (!el) { const r = ARKC_ROLE[arkcP(s, id).role]; el = h("i", { class: "arkc-matetag", style: `--role:${r.color}` }, r.name); mateTags.set(id, el); world.prepend(el); }
-      el.hidden = !c || talking(id, now);
+      setHidden(el, !c || talking(id, now));
       if (c) el.style.transform = `translate(${Math.round(c[0])}px,${Math.round(c[1] - 38)}px) translate(-50%,-50%)`;
     }
     // 自分の付けた印：名札のすぐ上
@@ -379,7 +379,7 @@ export function installArkcTell(ctx: ArkcTellCtx): ArkcTell {
       if (!c) { if (b) b.el.hidden = true; continue; }
       if (!b || b.key !== m) { b?.el.remove(); b = { el: h("i", { class: "arkc-tagmark" }, arkcMarkIcon(m!)), key: m! }; badges.set(id, b); world.prepend(b.el); }
       const busy = talking(id, now);
-      b.el.hidden = busy;
+      setHidden(b.el, busy);
       b.el.style.transform = `translate(${c[0]}px,${c[1] - 36}px) translate(-50%,-50%)`;
     }
     // 狙う相手（黒の仲間にだけ見える紫の点線の輪）。見えない時は、最後に仲間が見た位置
@@ -389,12 +389,12 @@ export function installArkcTell(ctx: ArkcTellCtx): ArkcTell {
       const a = s.aims!.find((x) => x.target === id)!, q = seen(id) ? spot(id) : { x: (a.pos.x + 0.5) * 64, y: (a.pos.y + 1) * 64 - 10 }, c = q && at(q.x, q.y);
       let el = aims.get(id);
       if (!el) { el = h("i", { class: "arkc-aimring" }); aims.set(id, el); world.prepend(el); }
-      el.hidden = !c;
+      setHidden(el, !c);
       if (c) el.style.transform = `translate(${c[0]}px,${c[1]}px) translate(-50%,-50%)`;
     }
     // 札を開いている間、聞こえる範囲の輪を床に出す
     const me = sel && !down(sel) ? spot("hero") : null, c0 = me && at(me.x, me.y), c1 = me && at(me.x + ARKC_RULES.tellRange * 64, me.y);
-    ring.hidden = !c0 || !c1;
+    setHidden(ring, !c0 || !c1);
     if (c0 && c1) {
       const d = (c1[0] - c0[0]) * 2;
       ring.style.width = ring.style.height = `${d}px`;
@@ -405,8 +405,8 @@ export function installArkcTell(ctx: ArkcTellCtx): ArkcTell {
   const update = () => {
     const on = live(), now = performance.now();
     if (!on && (open || sel)) close();
-    root.hidden = !on;
-    icon.hidden = ctx.fanOpen();
+    setHidden(root, !on);
+    setHidden(icon, ctx.fanOpen());
     if ((open || sel) && now > idleAt) close();
     if (popUntil && now > popUntil) { popUntil = 0; popEl.hidden = true; }
     news();

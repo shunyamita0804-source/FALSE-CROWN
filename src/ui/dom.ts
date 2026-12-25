@@ -49,6 +49,20 @@ export function clear(el: Element): void {
 }
 
 /**
+ * 文字を入れる。もう同じ文字なら何もしない。
+ * textContent へ入れると、同じ文字でも中身が作り直され、画面の並べ直しと塗り直しが走る。毎コマ呼ぶ所（上の帯など）は必ずこれを使う
+ * （館内で立っているだけでも毎秒 60 回並べ直していて、電池の減りと発熱のもとになっていた。2026-12-25 本人）
+ */
+export function setText(el: Element, text: string): void {
+  if (el.textContent !== text) el.textContent = text;
+}
+
+/** 出す・隠す。毎コマ呼ぶ所で使う（もうその通りなら何もしない。setText と同じわけ） */
+export function setHidden(el: HTMLElement, hidden: boolean): void {
+  if (el.hidden !== hidden) el.hidden = hidden;
+}
+
+/**
  * 台詞・字幕の大事な所の色付け（本人の指示 2026-11-29）。文中の [[…]] をオレンジ色の強調にして入れる。
  * 印の無い文はそのまま文字として入れる（HTML としては解釈しない）。
  */

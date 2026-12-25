@@ -72,7 +72,7 @@ import { cheerColumn, cheerUpdate } from './cheer';
 const EXTRAS = (openingJson as { extras: Record<string, { name: string; en: string; voiceOnly?: boolean }> }).extras;
 import { loadImage } from './loading';
 import { bgUrl, day12, day12Url, emblem, emblemUrl, face, fieldArt, fxBanner, icon, logoUrl, portraitUrl, rankMark, setBust, setHeroGender } from './art';
-import { alertDialog, anyModal, append, button, choose, clear, closablePanel, closeLayer, closeX, confirmDialog, h, openLayer, panel, toast, type Child, type Layer, setRichText } from './dom';
+import { alertDialog, anyModal, append, button, choose, clear, closablePanel, closeLayer, closeX, confirmDialog, h, openLayer, panel, toast, type Child, type Layer, setRichText, setText } from './dom';
 import { oneLineParts } from './lineSeq';
 import { isStoryEnding } from '../core/ending';
 import { storyEnding } from './ending';
@@ -521,7 +521,8 @@ export function hudShow(v: boolean): void {
 let lastPieces: number | null = null;
 function hudPieces(el: HTMLElement, n: number): void {
   const box = el.parentElement;
-  if (box) box.setAttribute('aria-label', t('status.pieces') + ' ' + n);
+  const label = t('status.pieces') + ' ' + n;
+  if (box && box.getAttribute('aria-label') !== label) box.setAttribute('aria-label', label);
   if (lastPieces === n && el.textContent === String(n)) return;
   const prev = lastPieces;
   lastPieces = n;
@@ -543,22 +544,21 @@ export function hudUpdate(): void {
   const e = hudEls;
   updateNoticeBadge();
   announceUnlocks();
-  e.day.textContent = `DAY ${s.day}`;
+  setText(e.day, `DAY ${s.day}`);
   const free = G.inFreePhase();
   const curfew = s.phase === 'curfew';
   // ゲーム内時刻と、次の予定までの時間（v10）
-  e.timer.textContent = fmtClock(clockMinutes(s));
+  setText(e.timer, fmtClock(clockMinutes(s)));
   const next = curfew ? null : nextSchedule(s);
-  e.phase.textContent = curfew ? t('sched.sleepHint') : next ? t('hud.next', { what: t(`sched.${next.item.key}`), at: fmtClock(next.item.at), n: next.inMin }) : '';
   // 集合移動中：時計は止まっている。次の予定の代わりに集合中と出す
-  if (G.gather) e.phase.textContent = t('gather.hud');
+  setText(e.phase, G.gather ? t('gather.hud') : curfew ? t('sched.sleepHint') : next ? t('hud.next', { what: t(`sched.${next.item.key}`), at: fmtClock(next.item.at), n: next.inMin }) : '');
   const low = free && !curfew && !!next?.item.hard && next.inMin <= 10;
   e.timer.classList.toggle('low', low);
   e.phase.classList.toggle('low', low);
   const sec = next?.inMin ?? -1;
   if (low && sec !== lastTick && sec <= 5 && sec > 0) Sound.se('tick');
   lastTick = sec;
-  e.room.textContent = `${ROOMS[s.actors.hero.pos.room].floor}　${roomTitle(s, s.actors.hero.pos.room)}`;
+  setText(e.room, `${ROOMS[s.actors.hero.pos.room].floor}　${roomTitle(s, s.actors.hero.pos.room)}`);
   hudPieces(e.pieces, s.actors.hero.pieces);
   e.skip.style.display = free && !curfew ? '' : 'none';
   cheerUpdate(e.cheer);

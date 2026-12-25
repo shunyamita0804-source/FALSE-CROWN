@@ -61,10 +61,10 @@ import { ARK2_ROOM, ARK2_SIZE, ARK2_PASSAGES, ark2PassagePath, ark2Sight, ark2Fl
 import { moveActor, collisionOf, placeIn } from "../../world/sim";
 import { setFieldRules } from "../../world/fieldrules";
 import { ROOMS } from "../../world/maps";
-import { requestRender } from "../../display/renderGate";
+import { requestRender, requestSmooth } from "../../display/renderGate";
 import { Sound, type SeName } from "../../audio/audio";
 import { closeTalkLayers, type HallHooks } from "../hall";
-import { cancelLayers, h, closeLayer, openLayer, toast, choose, fade, type Layer } from "../dom";
+import { cancelLayers, h, closeLayer, openLayer, toast, choose, fade, setHidden, type Layer } from "../dom";
 import { face, portraitUrl } from "../art";
 import { setReceptionCounter } from "../../world/furniture";
 import { canvasImage, releaseCanvasImages, setWorldCanvas, worldCanvasDefs } from "../worldcanvas";
@@ -595,7 +595,7 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   let statusKey = "";
   const syncStatus = () => {
     const p = hero();
-    roleHud.hidden = s.phase !== "explore" || ghost();
+    setHidden(roleHud, s.phase !== "explore" || ghost());
     if (roleHud.hidden) return;
     // 第 2 ゲームで役職を引き直したら、札も替える（2026-12-24：前のゲームの役職の札が残っていた）
     if (p.role !== roleShown) {
@@ -626,7 +626,7 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       ...mates.map((id) => { const r = ARKC_ROLE[arkcP(s, id).role]; return h("div", { class: `m${arkcP(s, id).alive ? "" : " down"}`, style: `--role:${r.color}` }, face(id), h("span", null, h("b", null, ui.name(id)), h("small", null, r.name))); }),
       ...lack.map(({ role, n }) => h("div", { class: "m", style: `--role:${ARKC_ROLE[role].color}` }, h("i", { class: "q" }, "?"), h("span", null, h("b", null, n > 1 ? `不明・${n}人` : "不明"), h("small", null, ARKC_ROLE[role].name)))),
     );
-    matesEl.hidden = !mates.length && !lack.length;
+    setHidden(matesEl, !mates.length && !lack.length);
   };
 
   // ---------------------------------------------------------------- 右下：丸い行動ボタン
@@ -841,7 +841,7 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   let actKey = "-", cdMax = 0, cdAt = 0, wasReady = true;
   const syncActs = () => {
     const on = s.phase === "explore" && !ghost();
-    actRoot.hidden = !on;
+    setHidden(actRoot, !on);
     const main = on ? mainOf() : undefined;
     if ((main?.key ?? "") !== (mainBtn?.a.key ?? "")) {
       mainBtn?.el.remove();
@@ -854,7 +854,7 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const key = shown.map((b) => b.a.key).join(",");
     if (key !== actKey) {
       actKey = key;
-      for (const b of actBtns) b.el.hidden = !shown.includes(b);
+      for (const b of actBtns) setHidden(b.el, !shown.includes(b));
     }
     const st = on ? supportTarget() ?? "" : "";
     if (st !== supportKey) { supportKey = st; if (st) supportWho.replaceChildren(face(st)); }
@@ -882,13 +882,13 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     }
     const p = hero();
     const work = p.locking ? { what: "ロック中", at: p.locking.started, len: ARKC_RULES.lockHold } : p.unlocking ? { what: s.players.filter((x) => arkcP(s, x).unlocking?.door === p.unlocking!.door).length >= 2 ? "解除中" : "解除：もう1人を待っています", at: p.unlocking.started, len: ARKC_RULES.unlockHold } : p.ringing ? { what: "電磁波をためている", at: p.ringing.started, len: ARKC_RULES.bellHold } : p.using ? usingWork(p.using) : p.inspecting ? { what: "調べている（無防備）", at: p.inspecting.started, len: ARKC_RULES.inspect } : null;
-    transitEl.hidden = !p.transit || s.phase !== "explore";
+    setHidden(transitEl, !p.transit || s.phase !== "explore");
     if (p.transit) {
       const to = arkcRoomName(arkcRoomAt(ARK2_PASSAGES[p.transit.route].exits[p.transit.to]) ?? "lounge");
       (transitEl.children[1] as HTMLElement).textContent = `行き先：${to}`;
       (transitEl.children[2] as HTMLElement).style.backgroundSize = `${Math.min(100, Math.round(((s.t - p.transit.started) / (p.transit.until - p.transit.started)) * 100))}% 100%, auto`;
     }
-    progressEl.hidden = !on || !work;
+    setHidden(progressEl, !on || !work);
     if (work) {
       const r = Math.min(1, (s.t - work.at) / work.len);
       (progressEl.firstChild as HTMLElement).style.width = `${Math.round(r * 100)}%`;
@@ -918,7 +918,7 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   let ghostKey = "";
   const syncGhost = () => {
     const on = ghost() && s.phase !== "done" && s.phase !== "entry";
-    ghostRoot.hidden = !on;
+    setHidden(ghostRoot, !on);
     if (!on) return;
     if (!focus || !arkcP(s, focus).alive) focus = arkcAlive(s).find((x) => arkcBlack(arkcP(s, x).role) === arkcBlack(hero().role)) ?? arkcAlive(s)[0] ?? null;
     const black = arkcBlack(hero().role);
@@ -1330,7 +1330,7 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     stampHud.update();
     tell.update();
     hud.update();
-    if (s.phase === "explore") requestRender();
+    if (s.phase === "explore") requestSmooth();
   };
 
   const cleanup = () => {

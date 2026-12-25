@@ -34,7 +34,7 @@ import { FURNITURE, setReceptionCounter, type RoomFurniture, type Seat } from '.
 import { releaseReception, setDeskSession } from '../../world/reception';
 import type { DeskHooks } from '../desk';
 import { releaseSeat, reserveSeat, sitDown } from '../../world/seats';
-import { button, choose, clearToasts, closeLayer, fade, fmtTime, h, openLayer, toast, topLayer, type Layer } from '../dom';
+import { button, choose, clearToasts, closeLayer, fade, fmtTime, h, openLayer, setText, toast, topLayer, type Layer } from '../dom';
 import { deskBlock, deskPay, npcWantsDesk } from '../../core/desk';
 import { assetUrl } from '../../assets/registry';
 import { face, faceUrl, portraitUrl } from '../art';
@@ -1379,7 +1379,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (!s.rcp || s.rcp.done) return;
     const ms = Math.max(0, s.rcp.until - s.t);
     const el = rcpEl?.querySelector('.ls-rcp-left');
-    if (el) el.textContent = t('ls.rcp.left', { t: fmtTime(ms) });
+    if (el) setText(el, t('ls.rcp.left', { t: fmtTime(ms) }));
     // 時間切れ：窓口の画面などを閉じてから締め切る
     if (ms <= 0 && !topLayer()) void rcpClose();
   }

@@ -5,7 +5,7 @@
  *   出すと自分の頭の上に吹き出し（見えている人にだけ見える）。会議の公開記録には載らない
  * - 拾う：頭の上に光と「+1」、SE。納品：光と SE。満杯：SE（iPhone の小さいスピーカーでも聞こえる音、tools/se/ark_explore_se.py）
  */
-import { h, openLayer, closeLayer } from '../dom';
+import { h, openLayer, closeLayer, setHidden } from '../dom';
 import { G } from '../../app/game';
 import { Sound } from '../../audio/audio';
 import { addFieldPop, stampBubbleText } from '../fieldpop';
@@ -106,9 +106,9 @@ export function installArkExploreHud(s: Ark2State, submit: (kind: Ark2StampKind)
   const sync = () => {
     const p = hero();
     const explore = s.phase === 'explore' && p.alive;
-    root.hidden = s.phase !== 'explore';
-    stampBox.hidden = !explore;
-    plate.hidden = opts.plate === false;
+    setHidden(root, s.phase !== 'explore');
+    setHidden(stampBox, !explore);
+    setHidden(plate, opts.plate === false);
     if (opts.plate === false) { stampBox.classList.toggle('open', open && explore && !cooling()); btn.classList.toggle('cool', cooling()); coolEl.style.setProperty('--p', String(cooling() ? Math.max(0, ((p.nextStamp ?? 0) - s.t) / ARK2_STAMP_COOL) : 0)); return; }
     slots.forEach((el, i) => el.classList.toggle('on', i < p.bag));
     count.textContent = `物資 ${s.collected}/${s.target}`;

@@ -30,7 +30,7 @@ import { moveActor, setPathTo, speedOf, dirTo, enterDoor } from '../world/sim';
 import { clearMeetingRooms, distToMeeting, HALL, isMeetingRoom, MEETING_CAPACITY, MEETING_MAPS, meetingLetter, walkOutOfMeeting, walkToMeeting } from '../world/meeting';
 import { ROOMS } from '../world/maps';
 import { bust } from './art';
-import { alertDialog, button, choose, clear, clockPaused, closeLayer, closeX, confirmDialog, fmtTime, h, openLayer, talkCmdRow, toast, topLayer, type Layer } from './dom';
+import { alertDialog, button, choose, clear, clockPaused, closeLayer, closeX, confirmDialog, fmtTime, h, openLayer, setText, talkCmdRow, toast, topLayer, type Layer } from './dom';
 
 export interface StrategyCtx {
   slot: MatchSlot;
@@ -125,10 +125,10 @@ export function runStrategy(slot: MatchSlot, st: StrategyState): Promise<void> {
     let lastSlot = -1;
 
     const render = () => {
-      timeEl.textContent = fmtTime(strategyLeft(st));
+      setText(timeEl, fmtTime(strategyLeft(st)));
       countdownSe('strategy', strategyLeft(st));
-      slotEl.textContent = t('strat.slot', { n: Math.min(st.slots, st.slot + 1), m: st.slots });
-      (gauge.firstChild as HTMLElement).style.width = `${Math.max(0, Math.min(1, st.slotLeft / st.slotMs)) * 100}%`;
+      setText(slotEl, t('strat.slot', { n: Math.min(st.slots, st.slot + 1), m: st.slots }));
+      (gauge.firstChild as HTMLElement).style.transform = `scaleX(${Math.max(0, Math.min(1, st.slotLeft / st.slotMs))})`;
       clear(note);
       const mine = roomOfGroup(slot, 'hero');
       const lines: string[] = [];

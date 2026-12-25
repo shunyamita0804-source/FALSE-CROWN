@@ -1,11 +1,15 @@
 import { t as tt } from '../../../i18n/i18n';
+import { gateCanvas } from '../../../display/canvasGate';
 import { labelN } from '../../actlabel';
+import { setText } from '../../dom';
 import { $, AU, FR, U, WD, img, listen } from './ctx';
 
 /** 歩く土台：部屋・人・扉・指の操作・手ごたえ（数字が飛ぶ・画面がゆれる） */
 export function initWorld(): void {
   const cv = $('#cv'),
-    cx = cv.getContext('2d'),
+    // 前のコマと同じ絵になる時は描かない（話している間など。display/canvasGate.ts）。人の絵のキャンバスは、出来上がった後は変わらない
+    gate = gateCanvas(cv.getContext('2d'), { still: (c: any) => c.complete ?? true }),
+    cx = gate.ctx as any,
     R = Math.random;
   // カメラ：部屋（1280×720）を、上の帯の下いっぱいまで広げ、主人公を追う。K＝倍率、OX・OY＝部屋の左上（台紙の単位）。V＝台紙の外の余白まで含めた画面
   const BAR = 36,
@@ -499,7 +503,7 @@ export function initWorld(): void {
   });
   WD.btn2 = (t: any, f: any) => {
     if (!t) {
-      b2.hidden = true;
+      if (!b2.hidden) b2.hidden = true;
       fn2 = null;
       return;
     }
@@ -943,7 +947,9 @@ export function initWorld(): void {
       n -= s;
     }
     if (WD.show) cam(d);
+    gate.begin();
     draw();
+    gate.end();
   });
   WD.start = (room: any, x: any, y: any) => {
     WD.show = true;
@@ -977,7 +983,7 @@ export function initWorld(): void {
   WD.clk = (left: any, all: any, t: any, low = 10) => {
     const c = $('#clk');
     c.firstElementChild.style.width = Math.max(0, left / all) * 100 + '%';
-    c.lastElementChild.textContent = tt('comp.world.12', { t, v: Math.ceil(left) });
+    setText(c.lastElementChild, tt('comp.world.12', { t, v: Math.ceil(left) }));
     c.classList.toggle('low', left < low);
   };
 }

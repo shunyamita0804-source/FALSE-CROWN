@@ -9,7 +9,7 @@
 import type { CharId } from "../../data/characters";
 import { ARKC_DOORS, ARKC_RULES, arkcP, arkcBlack, arkcLocked, arkcSealed, arkcRoomAt, arkcRoomName, arkcVisible, type ArkcState } from "../../matches/ark_chase";
 import { ARK2_ROOM, ARK2_SIZE, ark2Ground, type Ark2Point } from "../../matches/ark_deduction_layout";
-import { h, openLayer, closeLayer, closeX, uiScale, type Layer } from "../dom";
+import { h, openLayer, closeLayer, closeX, setHidden, uiScale, type Layer } from "../dom";
 import { face } from "../art";
 import { arkcMates } from "./arkchasetell";
 import { worldToClient } from "../worldscreen";
@@ -112,7 +112,7 @@ export function installArkcHud(ctx: ArkcHudCtx): ArkcHud {
   const radarLayer = openLayer(h("div", { class: "arkc-radar-root" }, radarEl), { name: "arkcRadar", modal: false, pausesClock: false });
   const syncRadar = () => {
     const on = s.phase === "explore" && hero().alive && (hero().radarUntil ?? 0) > s.t;
-    radarEl.hidden = !on;
+    setHidden(radarEl, !on);
     if (!on) return;
     const sc = uiScale() * (window.devicePixelRatio || 1), k = (372 / (ARK2_SIZE.h * T)) * sc;
     const w = Math.round(ARK2_SIZE.w * T * k), hh = Math.round(ARK2_SIZE.h * T * k);
@@ -158,7 +158,7 @@ export function installArkcHud(ctx: ArkcHudCtx): ArkcHud {
   const VIEW = 26; // 地図に入るマスの幅
   const syncMini = () => {
     const on = s.phase === "explore";
-    (miniLayer.el as HTMLElement).hidden = !on;
+    setHidden(miniLayer.el as HTMLElement, !on);
     if (!on) return;
     const me = ctx.focusPos();
     if (!me) return;
@@ -270,7 +270,7 @@ export function installArkcHud(ctx: ArkcHudCtx): ArkcHud {
         mateRoot.append(m.el);
       }
       const show = !!c && !!heroC && !!rect && !arkcVisible(s, "hero", id);
-      m.el.hidden = !show;
+      setHidden(m.el, !show);
       if (!show) continue;
       const hx = (heroC![0] - rect!.left) / sc, hy = (heroC![1] - rect!.top) / sc;
       let x = (c![0] - rect!.left) / sc, y = (c![1] - rect!.top) / sc;
