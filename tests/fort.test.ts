@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/core/rng';
 import type { CharId } from '../src/data/characters';
-import { FORT, FORT_MEN, fortWinner, type FortMove, type FortState } from '../src/matches/fort';
+import { applyFortSocial } from '../src/core/late_social';
+import { FORT, FORT_BOUTS, FORT_MEN, fortBouts, fortWinner, type FortMove, type FortState } from '../src/matches/fort';
 import { choosePlan, credence, winAt } from '../src/matches/fort_ai';
 import type { AiCtx } from '../src/matches/types';
+import { freshState } from './helpers';
 
 const A = 'hero' as CharId, B = 'npc_02_kanzaki' as CharId, C = 'npc_11_kisaragi' as CharId, IDS = [A, B, C];
 const ctx = (self: CharId, rng: Rng, over: Partial<AiCtx> = {}, strat = 6): AiCtx => ({
@@ -53,9 +55,11 @@ describe('クラウン・フォートの決まり', () => {
     expect(s.results[0]).toMatchObject({ winner: null, points: 1, lost: false });
     ready(s); ready(s);
     expect(s.results[1]).toMatchObject({ winner: C, points: 3, carried: 1, cancel: [A, B] });
-    for (let i = 0; i < 9 && !FORT.done(s); i++) ready(s);
+    for (let i = 0; i < 9 && s.results.length < 6; i++) ready(s);
     expect(s.results[5]).toMatchObject({ winner: null, lost: true });
     expect(s.score).toEqual({ [A]: 0, [B]: 0, [C]: 3 + 12 });
+    // 消えた点は第2戦へ持ち越さない
+    ready(s); expect([s.bout, s.phase, s.carry]).toEqual([1, 'place', 0]);
     // 同点はアセンブルパズルの順位
     expect(FORT.ranking(s)).toEqual([[C], [A], [B]]);
   });
@@ -98,10 +102,49 @@ describe('クラウン・フォートの決まり', () => {
     FORT.submit(s, B, { t: 'move', from: 3, to: 5, n: 1 }); FORT.submit(s, C, { t: 'move', from: 5, to: 3, n: 1 });
     expect(s.pleas.map((q) => q.status)).toEqual(['broken', 'kept']);
   });
+  it('2戦して合計点で決まる。第2戦は兵も移し替えも元に戻り、第1戦の記録が残る', () => {
+    const s = start(), open = () => { for (let i = 0; i < 12 && s.results.length < 6; i++) ready(s); };
+    place(s, A, [0, 0, 0, 0, 0, 24]); place(s, B, [4, 4, 4, 4, 4, 4]); place(s, C, [1, 1, 1, 1, 1, 19]);
+    ready(s); FORT.submit(s, B, { t: 'tell', to: A, fort: 1, n: 9 }); FORT.submit(s, B, { t: 'move', from: 5, to: 1, n: 2 });
+    open(); const first = { ...s.score }; expect(FORT.done(s)).toBe(false);
+    ready(s);
+    expect([s.bout, s.phase, s.results.length, s.score]).toEqual([1, 'place', 0, first]);
+    expect(s.men[A]).toEqual([null, null, null, null, null, null]);
+    const v = FORT.view(s, A), w = FORT.view(s, C);
+    expect(v.past[0].results.map((r) => r.n[B])).toEqual([4, 6, 4, 4, 4, 2]);
+    // 話は関わった人にだけ、本当の人数と移した人数は誰にも見せない
+    expect(v.past[0].claims).toMatchObject([{ by: B, n: 9, verdict: 'lie' }]); expect(v.past[0].claims[0].real).toBeUndefined();
+    expect(w.past[0].claims).toEqual([]); expect(v.past[0].moves).toEqual([{ by: B, at: 1, from: 5, to: 1 }]);
+    for (const p of IDS) place(s, p, p === A ? [0, 0, 0, 0, 0, 24] : p === B ? [4, 4, 4, 4, 4, 4] : [1, 1, 1, 1, 1, 19]);
+    ready(s); expect(FORT.view(s, B).canMove[B]).toBe(true);
+    open(); ready(s);
+    expect(FORT.done(s)).toBe(true); expect(Object.values(s.score).reduce((a, b) => a + b, 0)).toBe(42);
+  });
+  it('試合の後の関係には、第1戦の嘘も入る', () => {
+    const g = freshState(5), p = Object.keys(g.actors).filter((x) => x !== 'hero').slice(0, 2) as CharId[], all = ['hero' as CharId, ...p];
+    const s = FORT.init(all, Rng.from(1), { priority: all }) as FortState;
+    for (let b = 0; b < 2; b++) {
+      for (const q of all) place(s, q, [1, 3, 2, 6, 3, 9]);
+      ready(s); if (!b) FORT.submit(s, p[0], { t: 'tell', to: p[1], fort: 1, n: 9 });
+      for (let i = 0; i < 12 && s.results.length < 6; i++) ready(s);
+      if (!b) { applyFortSocial(g, s); expect(g.flags[`fortSocial:${g.day}`]).toBeUndefined(); }
+      ready(s);
+    }
+    const before = JSON.stringify(g.actors[p[1]]);
+    applyFortSocial(g, s); expect(g.flags[`fortSocial:${g.day}`]).toBe(true); expect(JSON.stringify(g.actors[p[1]])).not.toBe(before);
+  });
+  it('2戦にする前の途中のセーブも、そのまま続けて2戦目へ進む', () => {
+    const s = start(); for (const p of IDS) place(s, p, [1, 3, 2, 6, 3, 9]);
+    delete s.bout; delete s.past;
+    expect(FORT.view(s, A)).toMatchObject({ bout: 0, past: [] });
+    for (let i = 0; i < 12 && !s.bout; i++) ready(s);
+    expect([s.bout, s.phase, s.past!.length]).toEqual([1, 'place', 1]);
+  });
   it('NPC だけで必ず最後まで進み、点の合計が合う', () => {
     for (let i = 0; i < 40; i++) {
       const s = start(); run(s, i);
-      expect(Object.values(s.score).reduce((a, b) => a + b, 0) + (s.results[5].lost ? s.results[5].points : 0)).toBe(21);
+      expect(fortBouts(s).length).toBe(FORT_BOUTS);
+      expect(Object.values(s.score).reduce((a, b) => a + b, 0) + fortBouts(s).reduce((a, b) => a + (b.results[5].lost ? b.results[5].points : 0), 0)).toBe(42);
       for (const p of IDS) expect(s.men[p].reduce<number>((a, x) => a + (x ?? 0), 0)).toBe(FORT_MEN);
       expect(FORT.ranking(s).flat().sort()).toEqual([...IDS].sort());
     }
@@ -116,7 +159,7 @@ describe('クラウン・フォートの決まり', () => {
     // 前の NPC に 6〜7 割勝てた配置と、思いつきやすい配置
     const fixed = [[0, 0, 1, 0, 0, 23], [1, 0, 1, 9, 2, 11], [0, 1, 0, 1, 1, 21], [4, 4, 4, 4, 4, 4], [1, 2, 3, 5, 6, 7], [0, 0, 0, 12, 0, 12], [1, 1, 1, 10, 1, 10], [0, 8, 0, 8, 0, 8]];
     for (const level of ['normal', 'hard'] as const) {
-      const rng = Rng.from(11), c = ctx(B, rng, { level }), draw = () => choosePlan(null as never, c), foes = Array.from({ length: 1500 }, () => [draw(), draw()]);
+      const rng = Rng.from(11), c = ctx(B, rng, { level }), draw = () => choosePlan(null, c), foes = Array.from({ length: 1500 }, () => [draw(), draw()]);
       for (const a of fixed) {
         let win = 0;
         for (const [y, z] of foes) {

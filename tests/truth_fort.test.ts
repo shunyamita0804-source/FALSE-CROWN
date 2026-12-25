@@ -20,10 +20,10 @@ function run(seed: number, found: string[], used: Record<string, number>): void 
   const players: CharId[] = ['hero', ...Rng.from(seed * 31 + 7).shuffle([...POOL]).slice(0, 2)], rng = Rng.from(seed * 13 + 1);
   const s = FORT.init(players, Rng.from(seed), { priority: players }) as FortState;
   for (let n = 0; n < 3000 && !FORT.done(s); n++) {
-    const p = rng.pick(FORT.pending(s)), before = s.results.length, movesAt = s.moves.length;
+    const p = rng.pick(FORT.pending(s)), before = s.results.length, bout = s.bout, movesAt = s.moves.length;
     FORT.submit(s, p, FORT.ai(FORT.view(s, p), buildCtx(g, p, 'fort', rng)) as FortMove);
     if (s.moves.length > movesAt && s.moves.at(-1)!.from < s.results.length) found.push(`${seed}：もう開いた砦から移した`);
-    if (s.results.length === before) continue;
+    if (s.bout !== bout || s.results.length === before) continue;
     const r = s.results.at(-1)!, prev = s.results.at(-2);
     // 点の行き先：「次の砦に足されます」「前の砦の n 点を含む」
     if (r.carried !== (prev && !prev.winner ? prev.points : 0)) found.push(`${seed}：足された点 ${r.carried}`);

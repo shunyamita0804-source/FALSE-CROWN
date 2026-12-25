@@ -7,7 +7,7 @@ import { factsOf, noteMatchFacts } from '../src/core/matchFacts';
 import { IMPRESSIONS, WHOLE_YEAR } from '../src/core/matchTalk';
 import type { CinState } from '../src/matches/cin';
 import type { CompState } from '../src/matches/comp';
-import type { FortState } from '../src/matches/fort';
+import { fortBouts, type FortState } from '../src/matches/fort';
 import { ALL_IDS, type CharId } from '../src/data/characters';
 import { aLine, afterPerson } from '../src/core/aftermath';
 import { NPC_IDS } from '../src/data/characters';
@@ -56,7 +56,7 @@ describe('館の会話：競技の感想と実際のつじつま', () => {
     for (let i = 1; i <= GAMES * 4; i++) {
       const players = [...ALL_IDS].slice(0, 3) as CharId[];
       const { s, has } = play('fort', i, players), S = s as FortState;
-      const last = (by: CharId, to: CharId) => S.results.some((r) => S.claims.filter((c) => c.by === by && c.to === to && c.fort === r.fort).at(-1)?.verdict === 'lie');
+      const last = (by: CharId, to: CharId) => fortBouts(S).some((b) => b.results.some((r) => b.claims.filter((c) => c.by === by && c.to === to && c.fort === r.fort).at(-1)?.verdict === 'lie'));
       for (const p of players) {
         const f = has(p, 'lied'), h = has(p, 'heroLie');
         if (f) { lied++; expect(last(f.x!, p)).toBe(true); }
