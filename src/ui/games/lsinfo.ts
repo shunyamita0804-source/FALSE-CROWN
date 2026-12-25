@@ -603,12 +603,17 @@ export function lsInfoRoom(host: LsInfoHost) {
   // ---- 右の欄：この訪問の記録・前のステージの温度の記録 ----
   function rightBody(): HTMLElement[] {
     const log = hero().inRoom?.log ?? s.memo?.[s.stage]?.log ?? [];
+    const own = hero().inRoom?.own ?? [];
     return [h('h3', null, t('ls.term.logTitle')),
       ...(visitLog.length ? visitLog.slice(-6).map((x) => h('div', { class: 'ls-term-logline' }, x)) : [h('div', { class: 'ls-term-none' }, t('ls.term.logNone'))]),
       h('h3', null, t('ls.term.prevTitle')),
       ...(s.stage <= 1 ? [h('div', { class: 'ls-term-none' }, t('ls.term.prevFirst'))]
         : log.length ? log.map((x) => h('div', { class: 'ls-term-logline' }, t('ls.term.prevLine', { team: teamLabel(x.team), where: t(`ls.term.where.${x.where}`) })))
           : [h('div', { class: 'ls-term-none' }, t('ls.term.prevNone'))]),
+      // 12-25：自分のチームの端末の記録（仲間の報告が本当だったかが分かる）
+      h('h3', null, t('ls.term.ownTitle')),
+      ...(own.length ? own.slice(-4).map((x) => h('div', { class: 'ls-term-logline' }, t('ls.term.ownLine', { n: x.stage, name: host.name(x.who), team: teamLabel(x.team), where: t(`ls.term.where.${x.where}`) })))
+        : [h('div', { class: 'ls-term-none' }, t('ls.term.ownNone'))]),
       h('div', { class: 'ls-term-none' }, t('ls.term.memoNote'))];
   }
 

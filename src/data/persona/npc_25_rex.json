@@ -1655,6 +1655,9 @@
   "ls.say.call.ask.swap.rival": [
    "{item}{n}つと{want}{wn}つ、交換だ。それ以上の話はねえ"
   ],
+  "ls.say.infoLie": [
+   "おい{name}、変電室にてめえの操作が残ってたぞ。なめてんのか"
+  ],
   "ls.say.stash.table": [
    "……ほらよ。これで全部だ"
   ],

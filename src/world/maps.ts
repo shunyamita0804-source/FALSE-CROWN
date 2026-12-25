@@ -618,8 +618,8 @@ const ROOMS_SRC: RoomSrc[] = [
     decals: [
       { image: 'props/living/front_wall_foreground', x: 0, y: 943, w: 3584, h: 209, depth: 1149.5 },
       {image: 'props/living/screen_frame', x: 2001, y: 62, w: 956, h: 274, depth: 1},
-      // ワゴン（仮の絵 2026-12-06。床に置く物なので、足元の高さで人と前後する）。足元のマス（横 24・縦 7）は block
-      {image: 'props/lifeprops/wagon_goods_tmp', x: 1508, y: 352, w: 120, h: 152, depth: 504},
+      // ワゴン（2026-12-25 描き直し。床に置く物なので、足元の高さで人と前後する）。足元のマス（横 24・縦 7）は block
+      {image: 'props/lifeprops/wagon_goods', x: 1508, y: 337, w: 120, h: 167, depth: 504},
       // 表示板（wall_display）と中の静物画は、縮めた時にその壁の区画ごと抜いた（scripts/shrink-living.py）
       {image: 'props/living/clock', x: 1110, y: 74, w: 126, h: 110, depth: 1},
       {image: 'props/living/painting_east', x: 1334, y: 72, w: 187, h: 126, depth: 1},
@@ -680,7 +680,7 @@ const ROOMS_SRC: RoomSrc[] = [
       // 冷蔵庫（返却台の右、柱の間のくぼみの造り付け。建物② 1202_1 の絵、2026-12-02）。品は無料で 1 日 2 つまで（本人の決定 2026-11-30、core/life.ts）
       {id:'living_fridge',x:27,y:6,mark:[1763,170],text:'',event:'fridge',area:[26,4,29,5]},
       // ワゴン（返却台の右端の前、冷蔵庫の左下。2026-12-06 本人「メダルで交換できる物を他にも」）：2〜3 メダルの特別な品。絵は仮（タオルのワゴンに品を載せた）。正式な絵は依頼 ZIP
-      {id:'living_wagon',x:24,y:8,mark:[1568,372],text:'',event:'wagon',area:[24,7,24,7]},
+      {id:'living_wagon',x:24,y:8,mark:[1568,338],text:'',event:'wagon',area:[24,7,24,7]},
       // 生活棟の裏ゲームの錠は、談話室・書斎の完成素材（2026-11-29）で書斎の左の壁の隠し本棚へ移した。ここはふつうの本棚
       {id:'living_bookcase',x:47,y:6,mark:[3194,140],text:'壁際の本棚。小説や画集が並んでいる。',area:[46,1,53,5]},
       {id:'living_score',x:48,y:9,text:'読書席の丸机に、短い楽譜が一枚置いてある。',event:'bg_live_b',area:[48,6,49,8],layout:'two_wing'},
