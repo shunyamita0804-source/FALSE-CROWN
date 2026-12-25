@@ -1271,3 +1271,44 @@ describe('負けた日の慰め', () => {
     expect(bad).toBeGreaterThan(0);
   });
 });
+
+describe('奈落棟の午後の話', () => {
+  const pit = (id: NpcId, seed: number): GameState | null => {
+    const s = newGame({ gender: 'f', name: '試験 太郎', seed, castMode: 'random' });
+    if (!s.actors[id]) return null;
+    s.day = 9;
+    s.phase = 'house';
+    s.phaseLeft = 100_000;
+    const others = (Object.keys(s.actors) as CharId[]).filter((x) => x !== 'hero' && x !== id) as NpcId[];
+    for (const x of others.slice(2)) s.actors[x].alive = false;
+    s.today.mainRanking = [others[0], 'hero', others[1], id];
+    for (const x of ['hero', id] as CharId[]) s.actors[x].house = 'prison';
+    (s.friend ??= {})[id] = 60;
+    return s;
+  };
+  it('今夜1対1で戦う相手と「明日、組もう」の話にならない', () => {
+    let n = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const s = pit('npc_17_allen', seed);
+      if (!s) continue;
+      n++;
+      expect(['spec_lowest', 'spec_heroLow']).not.toContain(specialFor(s)?.id);
+    }
+    expect(n).toBeGreaterThan(0);
+  });
+  it('一晩過ごした翌日や2回目に「番組で見たまんまだ」と驚かない', () => {
+    const says = (prep: (s: GameState) => void) => {
+      let hit = 0;
+      for (let seed = 1; seed <= 12; seed++) {
+        const s = pit('npc_17_allen', seed);
+        if (!s) continue;
+        prep(s);
+        for (let i = 0; i < 40; i++) { const p = pickTopic(s, 'npc_17_allen'); if (!p) break; if (/番組で見たまんま/.test(JSON.stringify(p.topic.lines))) hit++; }
+      }
+      return hit;
+    };
+    expect(says(() => {})).toBeGreaterThan(0);
+    expect(says((s) => { s.history = [{ day: 8, eliminated: [], prisonRanking: ['npc_17_allen'], mainRanking: [] }] as never; })).toBe(0);
+    expect(says((s) => { s.phase = 'morning'; s.today.mainRanking = []; })).toBe(0);
+  });
+});

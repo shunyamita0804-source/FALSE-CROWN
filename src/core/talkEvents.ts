@@ -467,7 +467,9 @@ export function specialFor(s: GameState): TalkPlan | undefined {
   if (beg) return beg;
   const rk = latestRanking(s);
   const n = rk.length;
-  if (n >= 4) {
+  // 奈落マッチを控えた奈落棟では「明日、組もう」の話にしない（DAY9 の昼、今夜1対1で戦う相手に「明日、組もう」と言えた。2026-12-25 通し）
+  const pitWait = s.actors.hero.house === 'prison' && (s.phase === 'house' || s.phase === 'gatherPrison');
+  if (n >= 4 && !pitWait) {
     const bottom = (x: CharId) => rk.indexOf(x) >= n - 2;
     // 主人公が最下位：手を差し伸べる人（温かい人、または組みやすい相手と見る策士）
     // 「最下位、きついよな」は、本当に最下位だった時だけ（最下位の人が脱落した翌朝、6 人中 5 位の主人公に言っていた。12-25 の通し）
