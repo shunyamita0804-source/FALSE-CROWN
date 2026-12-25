@@ -1,4 +1,5 @@
 import { t as tt } from '../../../i18n/i18n';
+import { compSegOf } from '../../../matches/comp';
 import * as RL from '../../../matches/comp_rule';
 import { $, art, AU, GN, JOB, U, WD, depName, later, listen, unlisten } from './ctx';
 
@@ -38,6 +39,7 @@ export function initJobs(): void {
     $('#jb').parentNode.classList.toggle('vk9', !!J.vow && ri(a * 100) >= J.vow.n);
     $('#je').innerHTML = `${tt('comp.jobs.33')} <b>${ri(a * RL.P.base * RL.P.sea[q] * J.mult)}</b> G`;
   };
+  const once = (role: any) => `<p class="once9">${tt(`comp.jobs.once.${role}`)}</p>`;
   const bump = () => {
     const e = $('#je');
     e.classList.remove('up');
@@ -85,12 +87,12 @@ export function initJobs(): void {
   const CX = (x: any) => 38 + x * 58,
     CY = (y: any) => 57 + y * 62,
     xy = (p: any) => [CX(p % 10), CY((p / 10) | 0)];
-  J.sales = (m: any, lv: any, q: any) =>
+  // l＝済んだ手（開き直した時の続き）、keep＝1手ごとに控える。どの仕事も、決めた手は戻せない
+  J.sales = (m: any, lv: any, q: any, l: any, keep: any) =>
     new Promise((ok: any) => {
       const S = GN.sales,
         e = pan();
-      let s = S.s0(m),
-        H: any = [],
+      let s = l.reduce((x: any, [i]: any) => S.step(m, x, i) ?? x, S.s0(m)),
         sel: any = null,
         busy = false;
       const pic = (n: string, x: number, y: number, w: number, h: number, o = '') => `<image href="${art(n)}" x="${x}" y="${y}" width="${w}" height="${h}" ${o}/>`;
@@ -136,7 +138,7 @@ export function initJobs(): void {
       });
       sv += `<g id="cp_tr" transform="translate(${hx} ${hy})"><g class="tk">${pic('t_carl', -20, -19, 40, 30)}</g></g></svg>`;
       e.className = 'sales';
-      e.innerHTML = `<div class="jbd">${sv}</div>${side('sales', lv, m.steps, tt('comp.jobs.42'))}<div class="load" id="cp_jl"></div><div class="jbt"><button class="c" data-u="1">${tt('comp.jobs.43')}</button><button class="c" data-z="1">${tt('comp.jobs.44')}</button></div><button class="c g fin8" data-f="1">${tt('comp.jobs.45')}</button></div>`;
+      e.innerHTML = `<div class="jbd">${sv}</div>${side('sales', lv, m.steps, tt('comp.jobs.42'))}<div class="load" id="cp_jl"></div>${once('sales')}<button class="c g fin8" data-f="1">${tt('comp.jobs.45')}</button></div>`;
       e.hidden = false;
       const tr = e.querySelector('#cp_tr'),
         jp = e.querySelector('#cp_jp'),
@@ -191,7 +193,7 @@ export function initJobs(): void {
         }
         busy = true;
         const P = line(i);
-        H.push(s);
+        keep([i]);
         let n = 0;
         for (let k = 1; k < P.length; k++) {
           const a = P[k - 1],
@@ -209,7 +211,7 @@ export function initJobs(): void {
           pop(x - 20, y - 30, tt('comp.jobs.59'), 'w');
         } else {
           se('coin2');
-          WD.chime(Math.min(8, H.length));
+          WD.chime(Math.min(8, s.seq.length));
           pop(x - 18, y - 34, '+' + g);
           bump();
         }
@@ -218,7 +220,7 @@ export function initJobs(): void {
       draw();
       e.onclick = async (v: any) => {
         if (busy) return;
-        const b = v.target.closest('[data-h],[data-g],[data-u],[data-z],[data-f]');
+        const b = v.target.closest('[data-h],[data-g],[data-f]');
         if (!b) return;
         const d = b.dataset;
         if (d.h != null) {
@@ -230,22 +232,7 @@ export function initJobs(): void {
           se('tick', 0.6);
           draw();
         } else if (d.g) go(sel);
-        else if (d.u) {
-          if (H.length) {
-            s = H.pop();
-            sel = null;
-            se('flip', 0.6);
-            draw();
-          }
-        } else if (d.z) {
-          if (H.length) {
-            s = S.s0(m);
-            H = [];
-            sel = null;
-            se('flip');
-            draw();
-          }
-        } else if (d.f) {
+        else if (d.f) {
           e.onclick = null;
           ok(s.got / m.all);
         }
@@ -268,7 +255,7 @@ export function initJobs(): void {
     BY = 16,
     /** 組にする石（丸・三角・四角） */
     CORE = ['', 'o', 't', 's'].map((k) => (k ? `<img src="${art(`b_core_${k}`)}" alt="">` : ''));
-  J.dev = (m: any, lv: any, q: any) =>
+  J.dev = (m: any, lv: any, q: any, l: any, keep: any) =>
     new Promise((ok: any) => {
       const W = m.W,
         D = GN.dev,
@@ -276,11 +263,16 @@ export function initJobs(): void {
         n = m.parts.length;
       CS = Math.floor(329 / W);
       let pos = m.parts.map(() => null),
-        rot = m.parts.map(() => 0),
+        rot = m.parts.map(() => 0);
+      l.forEach(([i, r, x, y]: any) => {
+        pos[i] = { r, x, y };
+        rot[i] = r;
+      });
+      let
         dr: any = null,
         sc: any = { s: 0, pr: new Set(), hot: new Set() };
       e.className = 'dev';
-      e.innerHTML = `<div class="jbd"><div class="brd" style="--hole:url(${art('b_hole')});--lid:url(${art('b_lid')});--cs:${CS}px;left:${BX}px;top:${BY}px;width:${CS * W}px;height:${CS * 5}px">${Array.from({ length: W * 5 }, (_: any, i: any) => `<i class="${m.bad.has(i) ? 'bad8' : ''}" style="left:${(i % W) * CS}px;top:${((i / W) | 0) * CS}px"></i>`).join('')}<div class="gh"></div></div><p class="tray">${tt('comp.jobs.62')}</p>${m.parts.map((p: any, i: any) => `<div class="pt${p.hot ? ' hot' : ''}" data-p="${i}" style="--cs:${CS}px;--im:url(${art(`b_${i % 8}`)})"></div>`).join('')}</div>${side('dev', lv, n, tt('comp.jobs.61'))}<div class="jbt"><button class="c" data-z="1">${tt('comp.jobs.63')}</button></div><button class="c g fin8" data-f="1">${tt('comp.jobs.64')}</button></div>`;
+      e.innerHTML = `<div class="jbd"><div class="brd" style="--hole:url(${art('b_hole')});--lid:url(${art('b_lid')});--cs:${CS}px;left:${BX}px;top:${BY}px;width:${CS * W}px;height:${CS * 5}px">${Array.from({ length: W * 5 }, (_: any, i: any) => `<i class="${m.bad.has(i) ? 'bad8' : ''}" style="left:${(i % W) * CS}px;top:${((i / W) | 0) * CS}px"></i>`).join('')}<div class="gh"></div></div><p class="tray">${tt('comp.jobs.62')}</p>${m.parts.map((p: any, i: any) => `<div class="pt${p.hot ? ' hot' : ''}" data-p="${i}" style="--cs:${CS}px;--im:url(${art(`b_${i % 8}`)})"></div>`).join('')}</div>${side('dev', lv, n, tt('comp.jobs.61'))}${once('dev')}<button class="c g fin8" data-f="1">${tt('comp.jobs.64')}</button></div>`;
       e.hidden = false;
       // 部品箱：基板の右と下に、半分の大きさで並べる
       const slot = (() => {
@@ -374,13 +366,10 @@ export function initJobs(): void {
         };
       e.onpointerdown = (v: any) => {
         const b = v.target.closest('[data-p]');
-        if (!b) return;
-        const i = +b.dataset.p,
-          [px, py] = loc(v);
-        const inb = !!pos[i],
-          w = parseInt(b.style.width),
-          h = parseInt(b.style.height);
-        dr = { i, was: pos[i], sx: px, sy: py, mv: false, ox: inb ? px - (BX + pos[i].x * CS) : w / 2, oy: inb ? py - (BY + pos[i].y * CS) : h / 2 + 22, id: v.pointerId };
+        // 置いた部品は、もう動かせない。2本目の指も受けない
+        if (!b || dr || pos[+b.dataset.p]) return;
+        const [px, py] = loc(v);
+        dr = { i: +b.dataset.p, sx: px, sy: py, mv: false, ox: parseInt(b.style.width) / 2, oy: parseInt(b.style.height) / 2 + 22, id: v.pointerId };
       };
       const mv = (v: any) => {
         if (!dr || v.pointerId !== dr.id) return;
@@ -389,12 +378,16 @@ export function initJobs(): void {
         const x = el(dr.i);
         if (!dr.mv) {
           dr.mv = true;
-          pos[dr.i] = null;
           x.classList.add('dg');
           se('tick', 0.5);
         }
         x.style.transform = `translate(${px - dr.ox}px,${py - dr.oy}px)`;
-        const t = at(px, py);
+        const t = at(px, py),
+          z = t && D.score(m, pos.map((p: any, i: any) => (i === dr.i ? t : p)));
+        // 置けない所では、部品を薄くする（離すと部品箱へ戻る）
+        x.classList.toggle('no9', !t);
+        // 離す前に、相性が付く所は金、熱い物どうしになる所は赤い影で知らせる
+        gh.className = `gh${z && z.hot.size > sc.hot.size ? ' h9' : z && z.pr.size > sc.pr.size ? ' p9' : ''}`;
         gh.innerHTML = t
           ? D.cells(m.parts[dr.i], t.r, t.x, t.y)
               .map(([a, b]: any) => `<i style="left:${a * CS}px;top:${b * CS}px"></i>`)
@@ -403,35 +396,23 @@ export function initJobs(): void {
       };
       const up = (v: any) => {
         if (!dr || v.pointerId !== dr.id) return;
-        const { i, mv: moved, was } = dr,
+        const { i, mv: moved } = dr,
           x = el(i),
           [px, py] = loc(v);
         gh.innerHTML = '';
-        x.classList.remove('dg');
+        x.classList.remove('dg', 'no9');
         if (moved) {
-          const t = at(px, py);
+          // 指が外れた（電話・通知など）時は、置かずに部品箱へ戻す
+          const t = v.type === 'pointercancel' ? null : at(px, py);
           pos[i] = t;
-          if (t) se('latch', 0.8);
-          else se('flip', 0.4);
-        } else {
-          const r = rot[i];
-          rot[i] = (r + 1) % 4;
+          if (t) {
+            se('latch', 0.8);
+            x.classList.add('set9');
+            keep([i, t.r, t.x, t.y]);
+          } else se('flip', 0.4);
+        } else if (v.type !== 'pointercancel') {
+          rot[i] = (rot[i] + 1) % 4;
           shape(i);
-          if (was) {
-            const g = grid(i);
-            let t: any = null;
-            for (const [a, b] of [
-              [0, 0],
-              [1, 0],
-              [0, 1],
-              [-1, 0],
-              [0, -1],
-              [1, 1],
-              [-1, -1],
-            ])
-              if (!t && D.fit(m, g, m.parts[i], rot[i], was.x + a, was.y + b)) t = { r: rot[i], x: was.x + a, y: was.y + b };
-            pos[i] = t;
-          }
           se('click', 0.7);
         }
         dr = null;
@@ -442,20 +423,12 @@ export function initJobs(): void {
       listen('pointerup', up);
       listen('pointercancel', up);
       e.onclick = (v: any) => {
-        const b = v.target.closest('[data-z],[data-f]');
-        if (!b) return;
-        if (b.dataset.z) {
-          pos = pos.map(() => null);
-          se('flip');
-          m.parts.forEach((_p: any, i: any) => place(i));
-          draw();
-        } else {
-          e.onclick = e.onpointerdown = null;
-          unlisten('pointermove', mv);
-          unlisten('pointerup', up);
-          unlisten('pointercancel', up);
-          ok(sc.s / m.all);
-        }
+        if (dr || !v.target.closest('[data-f]')) return;
+        e.onclick = e.onpointerdown = null;
+        unlisten('pointermove', mv);
+        unlisten('pointerup', up);
+        unlisten('pointercancel', up);
+        ok(sc.s / m.all);
       };
       J.bot = {
         m,
@@ -472,13 +445,14 @@ export function initJobs(): void {
     });
 
   // ===== 広報 =====
-  J.pr = (m: any, lv: any, q: any) =>
+  J.pr = (m: any, lv: any, q: any, l: any, keep: any) =>
     new Promise((ok: any) => {
       const C = GN.pr,
         e = pan(),
         on = new Set();
+      l.forEach(([i]: any) => C.spread(m, on, i));
       let sel: any = null,
-        left = m.k,
+        left = m.k - l.length,
         busy = false;
       const rad = (p: any) => (p.star ? 23 : 15 + p.v * 1.1);
       let sv = `<svg viewBox="8 0 640 373" width="600" height="350"><defs><radialGradient id="cp_pg"><stop offset="0" stop-color="#2b3b6e"/><stop offset="1" stop-color="#121a3a"/></radialGradient><clipPath id="cp_cl"><circle r="20"/></clipPath></defs><rect x="8" width="640" height="373" rx="10" fill="url(#cp_pg)"/><g transform="translate(0 32)">${m.E.map(([a, b]: any) => `<path class="ln" data-a="${a}" data-b="${b}" d="M${m.P[a].x} ${m.P[a].y}L${m.P[b].x} ${m.P[b].y}"/>`).join('')}`;
@@ -488,7 +462,7 @@ export function initJobs(): void {
       });
       sv += '</g></svg>';
       e.className = 'pr2';
-      e.innerHTML = `<div class="jbd">${sv}</div>${side('pr', lv, m.k, tt('comp.jobs.71'))}<div class="load" style="font-size:12.5px;color:var(--dim);display:block">${tt('comp.jobs.72')}<br>${tt('comp.jobs.73')}</div><button class="c g fin8" data-f="1">${tt('comp.jobs.74')}</button></div>`;
+      e.innerHTML = `<div class="jbd">${sv}</div>${side('pr', lv, m.k, tt('comp.jobs.71'))}<div class="load" style="font-size:12.5px;color:var(--dim);display:block">${tt('comp.jobs.72')}<br>${tt('comp.jobs.73')}</div>${once('pr')}<button class="c g fin8" data-f="1">${tt(left ? 'comp.jobs.74' : 'comp.jobs.88')}</button></div>`;
       e.hidden = false;
       const nd = (i: any) => e.querySelector(`[data-n="${i}"]`),
         draw = () => {
@@ -522,6 +496,7 @@ export function initJobs(): void {
           return;
         }
         busy = true;
+        keep([i]);
         left--;
         sel = null;
         const W = C.spread(m, on, i);
@@ -593,18 +568,35 @@ export function initJobs(): void {
     J.vow = p0.vow && p0.vow.k === U.g.k - 1 && !p0.vow.b ? p0.vow : null;
     const T = RL.tools(p0),
       hd = false;
-    let m = GN.tool(k, GN.get(k, q, J.L), T);
+    // 途中で閉じた仕事は、同じ盤の続きから。終えた後なら、その達成率のまま
+    const io = U.io,
+      at = io.state().at,
+      jb: any = io.state().job ? structuredClone(io.state().job) : { d: role, l: [] },
+      old = !!jb.m,
+      send = () => compSegOf(io.state().at) === 'work' && io.send({ t: 'job', at, job: jb });
+    let m = old ? GN.unpack(k, jb.m) : GN.get(k, q, J.L, T);
     // 約束の数字に、どうやっても届かない問題は出さない
-    for (let i = 0; i < 5 && J.vow && m.top * 100 < J.vow.n + 4; i++) {
-      const z = GN.tool(k, GN.get(k, q, J.L), T);
+    for (let i = 0; !old && i < 5 && J.vow && m.top * 100 < J.vow.n + 4; i++) {
+      const z = GN.get(k, q, J.L, T);
       if (z.top > m.top) m = z;
     }
     if (hd) GN.hard(k, m);
     J.m = m;
+    if (!old) {
+      jb.m = GN.pack(m);
+      send();
+    }
     U.clk(tt('comp.jobs.93', { v: hd ? tt('comp.jobs.91') : '', v2: tt(`comp.ab.${role}`), v3: p0.ab[role] > 7 ? '◎' : p0.ab[role] > 5 ? '○' : '△', v4: T.length ? `${tt('comp.jobs.92')} ` + T.length : '' }));
-    const p = J[k](m, q, q);
-    if (teach) await J.how(role, teach === 'new' ? -q : q);
+    const p = jb.a ?? J[k](m, q, q, jb.l, (x: any) => {
+      jb.l.push(x);
+      send();
+    });
+    if (teach && jb.a == null) await J.how(role, teach === 'new' ? -q : q);
     const a = await p;
+    if (jb.a == null) {
+      jb.a = a;
+      send();
+    }
     J.bot = null;
     e.hidden = true;
     WD.show = false;
