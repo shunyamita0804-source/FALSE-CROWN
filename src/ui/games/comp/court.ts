@@ -268,6 +268,13 @@ export function initCourt(): void {
             WD.face(a, h);
             WD.bub(a, tt('comp.court.78'), 1.6);
             me.sn = Math.min(3, (me.sn || 0) + 1);
+            // 見た同僚は、定例会であなたを暴くかもしれない。口止めは自由時間のうちに
+            if (RL.witness(g, a.p)) {
+              // 話し終えた後でも、口止めの1回だけは話せる
+              a.tk = 0;
+              S.n = Math.max(1, S.n);
+              U.toast(tt('comp.saw.t', { name: a.p.name }), 3600);
+            }
           }
         }
         h.bow = 0.35 + 0.2 * Math.sin(WD.t * 26);
@@ -331,6 +338,9 @@ export function initCourt(): void {
           nX = g.ev.findIndex((e: any) => e.who === x.i),
           c = ri(8 * sea(g)),
           op: any = [];
+        const wit = RL.seer(g) === x,
+          hc = RL.hushCost(g);
+        if (wit) op.push(['z', tt('comp.saw.hush'), tt('comp.court.95', { v: tt('comp.court.94'), c: hc }), me.gold < hc]);
         if (boss && nX >= 0) op.push(['q', tt('comp.court.86'), tt(g.ev[nX].t === 'steal' ? 'comp.court.87' : 'comp.court.plot.s')]);
         if (!boss && nP >= 0 && x === sn) op.push(['s', tt('comp.court.88'), tt('comp.court.89')]);
         if (!boss && nP >= 0 && RL.head(x) && !g.turned[x.i]) op.push(['j', tt('comp.court.90'), tt('comp.court.91')]);
@@ -352,6 +362,14 @@ export function initCourt(): void {
           U.top();
           await U.say(x, L9(x, 'gs'), 'smile');
           U.log(tt('comp.court.101', { name: x.name, c }), tt('comp.court.102'));
+        }
+        if (v === 'z') {
+          RL.hush(g, x, me);
+          se('coin2');
+          U.top();
+          await U.say(x, L9(x, 'gs'), 'smirk');
+          U.toast(tt('comp.saw.ok', { name: x.name }), 2600);
+          U.log(tt('comp.saw.log', { name: x.name, n: hc }), tt('comp.court.102'));
         }
         if (v === 'r') {
           x.rel[0] = Math.min(1, x.rel[0] + 0.02);
@@ -776,7 +794,9 @@ export function initCourt(): void {
       F.evs();
       /** 頭の上の印：今月まだ話せる人。見て分かる事だけを出す（社長には、不満は見せない） */
       const mark = (x: any): string[] =>
-        x.kind && x.kindK < g.k
+        RL.seer(g) === x
+          ? [tt('comp.saw.mark'), '#ffe0e0', '#a01020']
+          : x.kind && x.kindK < g.k
           ? [tt('comp.mark.th'), '#fff0f3', '#b3204a']
           : x.bag > 0 && F.ratio(x) > 0.45
             ? [tt('comp.mark.hid'), '#e6f3ff', '#1f4f86']

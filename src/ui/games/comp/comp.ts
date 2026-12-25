@@ -15,6 +15,7 @@ import type { MatchUi } from '../../matchui';
 import { art, closeCtx, openCtx, raf, roleName, U, WD, FR, JOB, BO, M8, E8, FX, TB, alive, $ } from './ctx';
 import { initBoss } from './boss';
 import { initCore } from './core';
+import { initCoup } from './coup';
 import { initCourt } from './court';
 import { initDog } from './dog';
 import { initEvent } from './event';
@@ -33,7 +34,7 @@ import './comp.css';
 import './skin.css';
 
 const W = 844, H = 390;
-const INIT = [initCore, initWorld, initGen, initJobs, initBoss, initDog, initFree, initCourt, initOffice, initTable, initMeet, initMonth, initEvent, initReign, initStage, initFlow];
+const INIT = [initCore, initWorld, initGen, initJobs, initBoss, initDog, initFree, initCourt, initOffice, initTable, initMeet, initCoup, initMonth, initEvent, initReign, initStage, initFlow];
 const RUN = new WeakMap<MatchUi, { under: HTMLElement }>();
 
 export function renderComp(v: CompView, ui: MatchUi): { main: Child } {

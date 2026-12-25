@@ -15,9 +15,9 @@ describe('主人公の職業', () => {
     expect(jobsFor({ second: true, special: true }).length).toBe(10);
     // オタク（参加者の NPC になる、12-17）・美容師・ニート・人気美容師・脱獄犯は選べないだけで、古いセーブのためにデータは残す
     for (const id of ['otaku', 'stylist', 'neet', 'stylist2', 'neet2']) expect(HERO_JOBS.find((x) => x.id === id)?.hidden, id).toBe(true);
-    // 絵がまだ無いオタク・廃人は、ニート・脱獄犯の絵を借りる
+    // 絵がまだ無いオタク・廃人は、ニートの絵を借りる（廃人は 12-25 本人が脱獄犯の絵から替えた）
     expect(jobArtId('otaku')).toBe('neet');
-    expect(jobArtId('haijin')).toBe('neet2');
+    expect(jobArtId('haijin')).toBe('neet');
     expect(jobArtId('sales')).toBe('sales');
     for (const j of HERO_JOBS.filter((x) => x.tier === 2)) expect(HERO_JOBS.some((b) => b.id === j.base && b.tier === 1), j.id).toBe(true);
   });

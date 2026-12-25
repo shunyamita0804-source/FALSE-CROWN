@@ -256,3 +256,6 @@
 .comp-root .lf9 .ok{color:var(--gold2)}.comp-root .lf9 .ok::before{background:linear-gradient(90deg,#8f6a1c,#e8c66a)}.comp-root .lf9 .nw{color:#fff}.comp-root .lf9 .nw::before{background:#fff;box-shadow:0 0 12px #fff9}
 .comp-root #cp_cut .vs9 .fo9{left:auto;right:calc(74px + var(--br))}.comp-root #cp_cut .vs9 b{left:calc(250px + var(--bl));right:calc(250px + var(--br));justify-content:center;white-space:nowrap}.comp-root #cp_cut .vs9{background:linear-gradient(100deg,#8a1626 0 49%,#1f3f7c 51%)}
 .comp-root #cp_cut .gr b{font-size:60px;letter-spacing:.06em}
+/* 業種の絵（12-25）：入れる額を決めるボタンは右、値動きの枠は線の後ろにうすく */
+.comp-root .pcs button{background:var(--ic,none) right 12px center/62px 62px no-repeat #152046}.comp-root .pcs button.on{background:var(--ic,none) right 12px center/62px 62px no-repeat color-mix(in srgb,var(--c) 48%,#101836)}.comp-root .pcs button em{top:auto;right:78px;bottom:14px}
+.comp-root .rg::before{content:'';position:absolute;inset:26px 0 8px;background:var(--ic,none) center/contain no-repeat;opacity:.34}.comp-root .rg.no::before{opacity:.18}
