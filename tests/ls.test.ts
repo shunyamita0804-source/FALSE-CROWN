@@ -295,6 +295,20 @@ describe('ラスト・サバイバル：決まり', () => {
       expect(s.p[X].decl!.kairo).toBe(1);
     }
   });
+  it('12-25：行き先を譲る時も、ロックされた部屋は選べない。決まった部屋に入れない人は、時間切れで「残る」になる', () => {
+    const s = formed(5);
+    s.teams[0].locks = ['water'];
+    LS.submit(s, A, { t: 'plan', dest: 'food' });
+    LS.submit(s, B, { t: 'plan', dest: 'food' });
+    expect(LS.validate(s, A, { t: 'yield', dest: 'water' })).toBe(false);
+    expect(LS.validate(s, A, { t: 'yield', dest: 'supply' })).toBe(true);
+    LS.submit(s, A, { t: 'yield', dest: 'supply' });
+    LS.submit(s, C, { t: 'plan', dest: 'stay' });
+    for (const id of s.players) { if (!s.p[id].plan) LS.submit(s, id, { t: 'plan', dest: 'stay' }); LS.submit(s, id, { t: 'ready' }); }
+    expect(s.phase).toBe('rooms');
+    s.teams[0].locks = ['water', 'supply'];
+    expect(LS.defaultMove(s, A)).toEqual({ t: 'enter', room: 'stay' });
+  });
   it('12-25：仕掛けの嘘は、次に変電室へ行った仲間に記録でばれる。正直に話していれば何も起きない', () => {
     const run = (trick: 'tell' | 'quiet' | 'lie') => {
       const s = atInfo();

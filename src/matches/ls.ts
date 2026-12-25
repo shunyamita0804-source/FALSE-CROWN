@@ -1774,7 +1774,7 @@ export function lsValid(s: LsState, id: CharId, m0: LsMove): boolean {
     case 'side':
       return s.phase === 'side' && (m.pick === 'from' || m.pick === 'to') && (g.protests ?? []).some((x) => x.judge === id && x.from === m.from && !x.side);
     case 'yield':
-      return s.phase === 'meet' && !p.ready && !!p.plan && p.plan !== 'stay' && m.dest !== p.plan && (LS_OPEN as LsDest[]).concat('stay').includes(m.dest) && mates.some((o) => o !== id && s.p[o].plan === p.plan);
+      return s.phase === 'meet' && !p.ready && !!p.plan && p.plan !== 'stay' && m.dest !== p.plan && (LS_OPEN as LsDest[]).concat('stay').includes(m.dest) && !(g.locks ?? []).includes(m.dest as LsLockable) && mates.some((o) => o !== id && s.p[o].plan === p.plan);
     case 'give': {
       if (s.phase !== 'give' || p.gave || !m.alloc || typeof m.alloc !== 'object') return false;
       const mine = g.table.find((x) => x.from === id);
@@ -2454,7 +2454,8 @@ export function lsDefault(s: LsState, id: CharId): LsMove {
     case 'rooms': {
       const call = (s.calls ?? []).find((c) => c.to === id && c.stage === s.stage && !c.res);
       if (call) return { t: 'callReply', id: call.id, yes: false };
-      if (!p.room) return { t: 'enter', room: p.plan && p.plan !== 'stay' && !g.used[p.plan as LsRoom] && LS_OPEN.includes(p.plan as LsRoom) ? p.plan : 'stay' };
+      // 決まった部屋に入れない時（使用済み・ロック・仲間が先に決めた部屋）は「残る」。出せない手を返すと、時間切れで締め切れず試合が止まる
+      if (!p.room) return { t: 'enter', room: p.plan && lsValid(s, id, { t: 'enter', room: p.plan }) ? p.plan : 'stay' };
       if (!p.out) return { t: 'leave', eat: emptyBag() };
       const offer = (s.offers ?? []).find((o) => o.to === id);
       if (offer) return { t: 'chatReply', from: offer.from, yes: false };
