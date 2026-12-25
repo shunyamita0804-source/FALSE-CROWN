@@ -37,17 +37,19 @@ export function initMonth(): void {
 
   // ---- 1 大画面の数字 ----
   async function board(g: any, b: any) {
-    const miss = RL.lost(g, g.k),
-      rest = b.leak - miss;
+    const miss = RL.gone(g, g.k),
+      rest = Math.max(0, b.leak - miss),
+      // 部署の稼ぎは、帳簿と同じく端数を切り捨てて出す
+      E = b.wr.reduce((s: number, z: any) => s + z.e, 0);
     const h = g.rec.at(-1),
-      mx = Math.max(1, ...b.rk.map((z: any) => z.e)),
+      mx = Math.max(1, ...b.wr.map((z: any) => z.e)),
       last = (d: any) => {
-        const q = h && h.rk.find((z: any) => z.d === d);
-        return q ? q.e : null;
+        const q = h && g.led?.find((z: any) => z.d === d);
+        return q ? RL.cut(q.sum) : null;
       },
       e = $('#big');
     AU.bgm('watch', 0.4);
-    e.innerHTML = `<div class="bd"><h2>${tt('comp.month.12', { m: monthWord(b.m) })}<small>${b.slump ? tt('comp.month.8') : ''}</small></h2><div class="bl"><small>${tt('comp.month.13')}</small><b id="cp_b1">0</b>${U.dl(b.cash - b.from)}<ul><li><span>${tt('comp.month.14')}</span>${U.dl(b.inv)}</li><li><span>${tt('comp.month.15')}</span>${U.dl(-b.fix)}</li>${rest > 8 ? `<li><span>${tt('comp.month.9')}</span>${U.dl(-rest)}</li>` : ''}${miss > 0 ? `<li class="hot"><span>${tt('comp.month.10')}</span>${U.dl(-miss)}</li>` : ''}</ul></div><div class="br"><small>${tt('comp.month.16')}</small><b id="cp_b2">0</b>${h ? U.dl(b.E - h.E) : ''}<div class="bars">${b.rk
+    e.innerHTML = `<div class="bd"><h2>${tt('comp.month.12', { m: monthWord(b.m) })}<small>${b.slump ? tt('comp.month.8') : ''}</small></h2><div class="bl"><small>${tt('comp.month.13')}</small><b id="cp_b1">0</b>${U.dl(b.cash - b.from)}<ul><li><span>${tt('comp.month.14')}</span>${U.dl(b.inv)}</li><li><span>${tt('comp.month.15')}</span>${U.dl(-b.fix)}</li>${rest > 8 ? `<li><span>${tt('comp.month.9')}</span>${U.dl(-rest)}</li>` : ''}${miss > 0 ? `<li class="hot"><span>${tt('comp.month.10')}</span>${U.dl(-miss)}</li>` : ''}</ul></div><div class="br"><small>${tt('comp.month.16')}</small><b id="cp_b2">0</b>${h && g.led ? U.dl(E - g.led.reduce((s: number, z: any) => s + RL.cut(z.sum), 0)) : ''}<div class="bars">${b.wr
       .map((z: any) => {
         const o = last(z.d);
         return `<div><span>${tt('comp.month.11', { d: depName(z.d) })}<small class="lvv">Lv${g.co.lv[z.d]}</small></span><i><u style="width:0" data-w="${(z.e / mx) * 100}"></u></i><b>${z.e}</b>${o == null ? '<em></em>' : U.dl(z.e - o)}</div>`;
@@ -59,7 +61,7 @@ export function initMonth(): void {
     roll($('#b1'), b.cash);
     se('coin2', 0.6);
     await U.sleep(700);
-    roll($('#b2'), b.E);
+    roll($('#b2'), E);
     e.querySelectorAll('.bars u').forEach((u: any, i: any) =>
       later(
         () => {
@@ -252,7 +254,7 @@ export function initMonth(): void {
     pr === me ? await heroReport(g, r) : await npcReport(pr, 'i', r);
     await recall(g, pr);
     await word(g);
-    const miss = RL.lost(g, g.k);
+    const miss = RL.gone(g, g.k);
     if (miss > 0) {
       se('warn', 0.6);
       await say(null, tt('comp.month.50', { leak: miss }));
@@ -304,7 +306,7 @@ export function initMonth(): void {
     let w: any = null;
     if (sn) {
       se('paper');
-      await say(null, tt('comp.word.open', { n: RL.lost(g, g.k - 1) }));
+      await say(null, tt('comp.word.open', { n: RL.gone(g, g.k - 1) }));
     }
     if (sn && sn !== me) {
       w = RL.npcWord(g);
