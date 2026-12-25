@@ -43,6 +43,8 @@ const { newPhoneContext } = require('./iphone.cjs');
     await page.evaluate(({ beds, two, low, cast, stage }) => {
       const G = window.__fc.G, m = G.state.match.state, g = m.teams[m.p.hero.team];
       if (stage) m.stage = stage;
+      // 前の夜（残り2人）で倒れた仲間が残っていると、見に来る人がいない
+      for (const id of g.ids) { m.p[id].alive = true; m.p[id].died = 0; }
       if (two) { const x = g.ids.filter((id) => id !== 'hero')[1]; m.p[x].alive = false; m.p[x].died = Math.max(1, m.stage - 1); }
       for (const id of g.ids) { for (const q of ['w', 'f', 't']) m.p[id].g[q] = 90; m.p[id].next = false; }
       if (low) for (const q of ['w', 'f', 't']) m.p[low === 'mate' ? g.ids.find((x) => x !== 'hero' && m.p[x].alive) : 'hero'].g[q] = 24;
