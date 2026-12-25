@@ -258,8 +258,19 @@ describe('上納箱と帳簿', () => {
   });
   it('帳簿は、足りない部屋だけ、稼ぎの合計より箱のお金が少ない', () => {
     const { g } = start(2), a = by(g, 'sales'); RL.allWork(g); RL.take(g, a, 12, 'dev'); g.led = RL.ledger(g); g.k = 1;
-    for (const l of g.led) { expect(l.sum).toBe(l.L.reduce((n, x) => n + x.e, 0)); expect(l.sum - RL.boxed(g, l)).toBe(l.d === 'dev' ? 12 : 0); }
+    for (const l of g.led) { expect(l.sum).toBe(l.L.reduce((n, x) => n + x.e, 0)); const n = RL.cut(l.sum) - RL.boxed(g, l); expect(n).toBe(RL.gone(g, 0, l.d)); l.d === 'dev' ? expect([10, 20]).toContain(n) : expect(n).toBe(0); }
   });
+  it('帳簿の数は端数を切り捨てる：少しだけ盗むと出ない事があり、10 G 以上は必ず出る。1人ずつの稼ぎを足すと、書いてある合計になる', () => {
+    let hid = 0, out = 0;
+    for (let i = 0; i < 60; i++) {
+      const { g } = start(i), a = by(g, 'sales'), n = i % 3 ? 4 : 12; RL.allWork(g); RL.take(g, a, n, 'dev'); const now = RL.gone(g, 0); g.led = RL.ledger(g); g.k = 1;
+      expect(RL.gone(g, 0)).toBe(now); expect(RL.due(g)).toBe(now > 0); expect(now % 10).toBe(0);
+      if (n > 9) expect(now).toBeGreaterThan(0); else now ? out++ : hid++;
+      for (const l of g.led) { const W = RL.wrote(l); expect(W.reduce((s, x) => s + x.e, 0)).toBe(RL.cut(l.sum)); for (const x of W) expect(x.e % 10).toBe(0); }
+    }
+    expect(hid).toBeGreaterThan(5); expect(out).toBeGreaterThan(5);
+  });
+  it('つかみ取る場面：全部つかんでも、盗める上限を超えない。どれも1 G 以上', () => { for (let c = 11; c < 90; c++) { const v = RL.grabs(c), t = v.coin * 4 + v.bill * 3 + v.bar * 2; expect(t).toBeLessThanOrEqual(c); expect(t).toBeGreaterThan(c - 3); expect(v.coin).toBeGreaterThan(0); expect(v.bar).toBeGreaterThanOrEqual(v.bill); } });
   it('名指しされて信じられた人は、犯人でも無実でもお金を払う。無実の人が認める事はない。真犯人の隠し金はそのまま残る', () => {
     for (let i = 0; i < 40; i++) {
       const { g, me } = start(i), a = by(g, 'sales'), b = by(g, 'dev'); RL.take(g, a, 20, 'sales'); g.k = 1; b.gold = 100; const c = g.co.cash, r = RL.judge(g, me, b, true);
@@ -296,6 +307,8 @@ describe('上納箱と帳簿', () => {
     }
   });
 });
+
+it('手帳のルールに、鍵のままの文が無い', () => { for (const r of COMP.rules) expect(r).not.toMatch(/^comp\./); expect(COMP.rules.length).toBe(9); });
 
 describe('台詞', () => {
   const L = LINES as unknown as Record<string, Record<string, unknown>>, B = BOSS as unknown as Record<string, Record<string, string>>;

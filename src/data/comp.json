@@ -3,7 +3,7 @@
   "fall": 3,
   "memo": 26,
   "money": {
-    "_note": "base 仕事の稼ぎ、start 会社の資産の始まり、sea 四半期ごとの大きさ、lim・cap 投資に使える額、fix 毎月の費用、slump 景気の悪い月、pool・inte 給料に回す利益と資産の割合、wP・wS 社長と専務の取り分、abc 3部署の分け方、head 部長の取り分、grade 評価の倍率、dog 犬の上乗せ、com 歩合、sen 専務の達成率：無くなったお金の割合の何倍を引くか、comS 専務の歩合、hon 1か月に盗める大きさ、two 盗む NPC が2人になる割合、big その1回の大きさ、eye 盗む所を部署の人に見られる割合、need 社長が下ろされる線、bonus 最後のボーナス、bud・lev 部署の予算とレベル",
+    "_note": "base 仕事の稼ぎ、start 会社の資産の始まり、sea 四半期ごとの大きさ、lim・cap 投資に使える額、fix 毎月の費用、slump 景気の悪い月、pool・inte 給料に回す利益と資産の割合、wP・wS 社長と専務の取り分、abc 3部署の分け方、head 部長の取り分、grade 評価の倍率、dog 犬の上乗せ、com 歩合、sen 専務の達成率：無くなったお金の割合の何倍を引くか、comS 専務の歩合、hon 1か月に盗める大きさ、two 盗む NPC が2人になる割合、big その1回の大きさ、unit 帳簿と会議の数字を切り捨てる単位、eye 盗む所を部署の人に見られる割合、need 社長が下ろされる線、bonus 最後のボーナス、bud・lev 部署の予算とレベル",
     "base": 100,
     "start": 300,
     "gold": 80,
@@ -30,6 +30,7 @@
     "two": 0.5,
     "big": 1.7,
     "bust": 14,
+    "unit": 10,
     "eye": 0.35,
     "sag": 7.5,
     "need": 70,

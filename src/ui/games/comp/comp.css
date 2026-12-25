@@ -263,6 +263,7 @@ html[lang="en"] .comp-root #cp_st .sid .memo u{writing-mode:vertical-rl;flex-dir
 .comp-root .sn8 .bg8{position:absolute;left:calc(0px - var(--bl));top:calc(0px - var(--bt));width:calc(844px + var(--bl) + var(--br));height:calc(390px + var(--bt) + var(--bb));object-fit:cover;pointer-events:none}
 .comp-root .sn8 .it8{position:absolute;width:112px;height:92px;margin:-46px 0 0 -56px;padding:0;border:0;background:none;transform:rotate(var(--r));transition:transform .3s,opacity .3s,top .3s}
 .comp-root .sn8 .it8 img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 6px #000b);pointer-events:none}
+.comp-root .sn8 .it8 small{position:absolute;left:50%;bottom:-3px;transform:translateX(-50%) rotate(calc(var(--r)*-1));padding:0 7px;border-radius:9px;background:#0a0d18d9;color:#ffe9a8;font-size:12px;font-weight:700;line-height:17px;white-space:nowrap;pointer-events:none}
 .comp-root .sn8 .it8.go8{top:400px!important;opacity:0;transform:scale(.6);pointer-events:none}
 .comp-root .sn8 .hd8{position:absolute;width:150px;height:150px;margin:-46px 0 0 -72px;pointer-events:none;z-index:3;filter:drop-shadow(0 8px 8px #000a)}
 .comp-root .sn8 .nm8,.comp-root .sn8 .ey8{position:absolute;top:22px;box-sizing:border-box;width:196px;height:70px;padding:8px 14px;border-radius:9px;text-align:left}
