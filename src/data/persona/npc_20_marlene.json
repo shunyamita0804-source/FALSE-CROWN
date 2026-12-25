@@ -1638,6 +1638,9 @@
   "ls.say.call.ask.swap.rival": [
    "{item}{n}つと{want}{wn}つ、交換しないかしら。けんかとは別の話よ"
   ],
+  "ls.say.infoLie": [
+   "{nameS}、変電室の記録を見てきたのよ。おばさんには正直に言いなさいな"
+  ],
   "ls.say.stash.table": [
    "……出すわ。いざという時、みんなに配るつもりだったの。本当よ"
   ],

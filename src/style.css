@@ -3913,10 +3913,11 @@ html[data-ui-assets~="v11/life/fridge_panel"] .fridge-dlg { background: none; bo
 .fr-loves { display: flex; align-items: center; gap: 4px; font-size: 0.74em; color: var(--gold2); margin-top: 2px; }
 .fr-love-ic { width: 18px; height: 18px; }
 .fr-shelves { display: flex; flex-direction: column; margin-top: 6px; overflow-y: auto; min-height: 0; }
-.fr-row { display: flex; gap: 18px; justify-content: center; padding: 6px 6px 0; }
+.fr-row { display: flex; gap: 14px; justify-content: center; padding: 6px 6px 0; }
 .fr-shelf { height: 18px; margin: 0 0 2px; }
 html[data-ui-assets~="v11/life/fridge_shelf"] .fr-shelf { border: 0 solid transparent; border-width: 0 12px; border-image: var(--asset-v11-life-fridge-shelf) 0 24 fill / 0 12px stretch; }
-.fr-slot { position: relative; width: 112px; height: 132px; flex: 0 0 auto; padding: 0; box-sizing: border-box; display: block;
+/* 品名が1行に収まる幅（9文字まで）。長い名前や英語は2行でも切れない高さ */
+.fr-slot { position: relative; width: 148px; height: 142px; flex: 0 0 auto; padding: 0; box-sizing: border-box; display: block;
   background: #18203c; border: 1px solid var(--gold); border-radius: 8px; color: var(--ivory); cursor: pointer; font: inherit; }
 html[data-ui-assets~="v11/life/item_slot_normal"] .fr-slot { background: var(--asset-v11-life-item-slot-normal) center / 100% 100% no-repeat; border: 0; border-radius: 0; }
 html[data-ui-assets~="v11/life/item_slot_selected"] .fr-slot:not([disabled], [aria-disabled]):active, html[data-ui-assets~="v11/life/item_slot_selected"] .fr-slot:focus-visible { background-image: var(--asset-v11-life-item-slot-selected); }
@@ -3924,16 +3925,16 @@ html[data-ui-assets~="v11/life/item_slot_disabled"] .fr-slot:is([disabled], [ari
 @media (hover: hover) { html[data-ui-assets~="v11/life/item_slot_selected"] .fr-slot:not([disabled], [aria-disabled]):hover { background-image: var(--asset-v11-life-item-slot-selected); } }
 .fr-slot:is([disabled], [aria-disabled]) { cursor: default; }
 .fr-slot:is([disabled], [aria-disabled]) .fr-item { filter: grayscale(0.7) brightness(0.7); }
-.fr-item { position: absolute; left: 50%; top: 10px; width: 74px; height: 74px; transform: translateX(-50%); pointer-events: none; }
-.fr-name { position: absolute; left: 8px; right: 8px; top: 96px; bottom: 6px; display: flex; align-items: center; justify-content: center;
-  font-size: 0.7em; line-height: 1.05; text-align: center; text-wrap: balance; overflow: hidden; }
+.fr-item { position: absolute; left: 50%; top: 12px; width: 78px; height: 78px; transform: translateX(-50%); pointer-events: none; }
+.fr-name { position: absolute; left: 6px; right: 6px; top: 102px; bottom: 7px; display: flex; align-items: center; justify-content: center;
+  font-size: 0.7em; line-height: 1.15; text-align: center; text-wrap: balance; overflow: hidden; }
 .fr-count { position: absolute; top: -6px; right: -6px; width: 30px; height: 30px; display: grid; place-items: center; font-size: 0.76em; font-weight: 700; color: #fff;
   background: #b8293d; border: 1px solid var(--gold); border-radius: 50%; box-sizing: border-box; }
 html[data-ui-assets~="v11/life/count_badge"] .fr-count { background: var(--asset-v11-life-count-badge) center / 100% 100% no-repeat; border: 0; }
 .fr-taste { position: absolute; top: 5px; left: 5px; width: 24px; height: 24px; }
 /* 残りの数（値段の札がある時は、品の絵の右に「×2」。絵は少し左へ寄せる。2026-12-18） */
-.fr-slot.has-stock .fr-item { left: calc(50% - 9px); }
-.fr-stock { position: absolute; right: 5px; top: 40px; font-size: 0.8em; font-weight: 700; line-height: 1; color: var(--ivory); text-shadow: 0 1px 2px #000, 0 0 3px #000; pointer-events: none; }
+.fr-slot.has-stock .fr-item { left: 50%; }
+.fr-stock { position: absolute; right: 9px; top: 44px; font-size: 0.8em; font-weight: 700; line-height: 1; color: var(--ivory); text-shadow: 0 1px 2px #000, 0 0 3px #000; pointer-events: none; }
 /* 冷蔵庫・ワゴン・売店の値段（数のバッジの代わり。2026-12-06） */
 .fr-price { position: absolute; top: -6px; right: -6px; padding: 3px 8px; font-size: 0.68em; font-weight: 700; color: #1a1206; background: var(--gold); border-radius: 999px; white-space: nowrap; }
 .btn.has-ic .item-ic { width: 40px; height: 40px; margin: -6px 0; }

@@ -14,7 +14,7 @@ import { Rng } from '../core/rng';
 import type { CharId } from '../data/characters';
 import conf from '../data/ls.json';
 import { LS_LEVEL } from '../data/difficulty';
-import { bagAll, bagSum, emptyBag, fixBag, itemsOf, LS_CARRY, LS_OPEN, LS_SHARE, LS_STAGES, LS_TODAY, LS_USE, lsCookRecord, lsDanger, lsFill, lsItemGain, lsNeedEat, lsProjected, lsSleepGain, type Bag, type Gauge, type LsDest, type LsMemberView, type LsMove, type LsReason, type LsRoom, type LsShare, type LsTalkKind, type LsView, type LsCall, type LsItem, type LsAskKind } from './ls';
+import { bagAll, bagSum, emptyBag, fixBag, itemsOf, LS_CARRY, LS_OPEN, LS_SHARE, LS_STAGES, LS_TODAY, LS_USE, lsCookRecord, lsDanger, lsDeclItems, lsFill, lsItemGain, lsNeedEat, lsOwnMax, lsProjected, lsSleepGain, lsUntold, type Bag, type Gauge, type LsDest, type LsMemberView, type LsMove, type LsReason, type LsRoom, type LsShare, type LsTalkKind, type LsView, type LsCall, type LsItem, type LsAskKind, type LsTell } from './ls';
 
 const A = conf.approved;
 const P = conf.provisional;
@@ -344,13 +344,32 @@ function leaveMove(v: LsView): LsMove {
   return { t: 'leave', eat };
 }
 
+/**
+ * 変電室の報告の話し方（2026-12-25）：仲間を信じていない・腹黒い人ほど黙るか嘘をつく。自分のチームに仕掛けた人は、まず正直に言わない。
+ * 原則の人（素直さ 9 以上・約束 8 以上）と、嘘をつかない相手がいる人は、そのまま話す
+ */
+function tellOf(v: LsView, ctx: AiCtx): { scout: LsTell; trick: LsTell } {
+  const P2 = ctx.personality;
+  const others = mates(v).filter((m) => m.id !== v.me);
+  if (!others.length || (P2.honesty >= 90 && P2.loyalty >= 80) || others.some((o) => ctx.trueAllies?.includes(o.id) || ctx.honestTo?.includes(o.id))) return { scout: 'tell', trick: 'tell' };
+  const doubt = 50 - others.reduce((n, o) => n + lsTrustOf(v, ctx, o.id), 0) / others.length;
+  const lie = P2.scheming / 100 * 0.35 - P2.honesty / 100 * 0.3 + doubt / 100 * 0.6 + (lsOutsider(v, ctx) ? 0.12 : 0);
+  const quiet = 0.1 + doubt / 100 * 0.5 - P2.warmth / 100 * 0.1;
+  const pick = (more: number, canLie: boolean): LsTell => (canLie && ctx.rng.chance(c01(lie + more)) ? 'lie' : ctx.rng.chance(c01(quiet + more)) ? 'quiet' : 'tell');
+  const inside = v.tricks.some((x) => x.team === v.team || x.fn);
+  return { scout: pick(-0.05, true), trick: pick(inside ? 0.6 : 0, v.tricks.length > 0) };
+}
 function declareMove(v: LsView, ctx: AiCtx): LsMove {
+  const m = declareItems(v, ctx);
+  return m.t === 'declare' && meOf(v).room === 'info' ? { ...m, info: tellOf(v, ctx) } : m;
+}
+function declareItems(v: LsView, ctx: AiCtx): LsMove {
   const me = meOf(v);
   const got = fixBag(v.got);
   // 傷んだ食材は申告しない（申告できるのはその部屋の物だけ）
   const n: Bag = { ...got, spoiled: 0 };
-  const items = itemsOf(me.room).filter((it) => !LS_TODAY.includes(it));
-  if (!itemsOf(me.room).length) return { t: 'declare', n: emptyBag() };
+  const items = lsDeclItems(me.room, got).filter((it) => !LS_TODAY.includes(it));
+  if (!lsDeclItems(me.room, got).length) return { t: 'declare', n: emptyBag() };
   const P2 = ctx.personality;
   const others = mates(v).filter((m) => m.id !== me.id);
   // 嘘をつかない相手（真同盟・アレン/ユリアの主人公）がチームにいる時は隠さない
@@ -390,7 +409,7 @@ function askMove(v: LsView, ctx: AiCtx): LsMove {
     if (gap > 0 && ctx.rng.chance(notice)) sc += 0.35 * gap;
     if (v.box === 'empty') sc += 0.12;
     for (const e of v.events) if (e.stage === v.stage && e.kind === 'toilet' && e.who === o.id) sc += (e.n ?? 0) > 0 && ctx.rng.chance(notice) ? 0.3 : 0.1;
-    sc += v.events.filter((e) => e.who === o.id && ['stash', 'short', 'ateStash', 'refused', 'underHand'].includes(e.kind)).length * 0.25;
+    sc += v.events.filter((e) => e.who === o.id && ['stash', 'short', 'ateStash', 'refused', 'underHand', 'infoLie', 'scoutLie'].includes(e.kind)).length * 0.25;
     sc += (50 - lsTrustOf(v, ctx, o.id)) / 120;
     if (!best || sc > best.sc) best = { id: o.id, sc };
   }
@@ -404,7 +423,7 @@ function answerMove(v: LsView, ctx: AiCtx): LsMove {
   const from = v.asksToMe[0];
   if (!from) return { t: 'pulse' };
   const P2 = ctx.personality;
-  const hidden = bagSum(stashOf(v, me)) > 0;
+  const hidden = bagSum(lsUntold(v)) > 0;
   // もう1人に見せた後は断らない（中身はもう全員が知っている。2026-12-24）
   if (v.events.some((e) => e.stage === v.stage && e.kind === 'shown' && e.who === me.id)) return { t: 'answer', from, yes: true };
   if (ctx.honestTo?.includes(from) || ctx.trueAllies?.includes(from)) return { t: 'answer', from, yes: true };
@@ -443,7 +462,7 @@ function appealMove(v: LsView, ctx: AiCtx): LsMove {
   const out = lsOutsider(v, ctx);
   for (const o of opts) {
     if (o.need <= 0 && !greedyAsk) continue;
-    const holders = v.gives.filter((x) => x.from !== me.id && (x.alloc[x.from]?.[o.item] ?? 0) > 0);
+    const holders = v.gives.filter((x) => x.from !== me.id && (x.alloc[x.from]?.[o.item] ?? 0) > 0 && v.canProtest.some((y) => y.to === x.from && y.item === o.item));
     if (!holders.length) continue;
     const h = holders.sort((a, b) => (b.alloc[b.from][o.item] ?? 0) - (a.alloc[a.from][o.item] ?? 0))[0].from;
     const tr = lsTrustOf(v, ctx, h);
@@ -483,8 +502,12 @@ export function lsSideMove(v: LsView, ctx: AiCtx): LsMove {
 /** 分配：1つずつ「いちばん要る人」へ。自分への偏りは欲と危なさ、仲間へは信頼度・訴え・組んでいる相手 */
 export function lsGiveAlloc(v: LsView, ctx: AiCtx): Record<string, Bag> {
   const me = meOf(v);
-  const mine = fixBag(v.table.find((x) => x.from === me.id)?.bag);
+  const row = v.table.find((x) => x.from === me.id);
+  const mine = fixBag(row?.bag);
   const al = mates(v);
+  // 疑いが外れた人には、分け前を減らす（言い返せない。面倒見のいい人ほど減らさない。2026-12-25）
+  const wrong = new Set(v.events.filter((e) => e.stage === v.stage && e.kind === 'clean' && e.who === me.id).map((e) => e.to));
+  const sore = P.sore * (0.5 + ctx.personality.pride / 100 - ctx.personality.warmth / 100 * 0.6);
   const P2 = ctx.personality;
   const out: Record<string, Bag> = Object.fromEntries(al.map((m) => [m.id, emptyBag()]));
   const bag = fixBag(v.bag);
@@ -507,11 +530,12 @@ export function lsGiveAlloc(v: LsView, ctx: AiCtx): Record<string, Bag> {
       let best = me.id;
       let bv = -Infinity;
       for (const o of al) {
+        if (o.id === me.id && out[me.id][it] >= lsOwnMax(row!, it, al.length)) continue; // 見破られた未報告の分は受け取れない
         let u = 60 - proj[o.id][key];
         if (proj[o.id][key] > 70) u -= 40;
         if (coat) u += wears[o.id] ? -60 : 20;
         if (o.id === me.id) u += P2.greed / 100 * 18 + (myDanger === 'danger' ? 25 : myDanger === 'uneasy' ? 8 : 0) - P2.warmth / 100 * 10;
-        else u += (lsTrustOf(v, ctx, o.id) - 50) * 0.3 + appealOf(o, it) + lsBackedBy(v, me.id, o.id) * 4 + (v.pacts.includes(o.id) ? 14 + P2.loyalty / 100 * 10 : 0) + (o.id === wedge ? 18 : 0);
+        else u += (lsTrustOf(v, ctx, o.id) - 50) * 0.3 + appealOf(o, it) + lsBackedBy(v, me.id, o.id) * 4 + (v.pacts.includes(o.id) ? 14 + P2.loyalty / 100 * 10 : 0) + (o.id === wedge ? 18 : 0) - (wrong.has(o.id) ? sore : 0);
         u += ctx.rng.gauss(0, ctx.noise * 4);
         if (u > bv) {
           bv = u;

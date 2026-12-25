@@ -1652,6 +1652,9 @@
   "ls.say.call.ask.swap.rival": [
    "{item}{n}つと{want}{wn}つ、こ、交換しませんか。嫌なら、切ってください"
   ],
+  "ls.say.infoLie": [
+   "へ、変電室の記録、見ました。{nameS}の話と、違いますよね……"
+  ],
   "ls.say.stash.table": [
    "……す、すみません、出します。全部です、もう無いです"
   ],

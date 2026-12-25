@@ -1628,6 +1628,9 @@
   "ls.say.call.ask.swap.rival": [
    "{item}{n}つと{want}{wn}つ、交換しない？ 数はちゃんと、間違えずに送るから"
   ],
+  "ls.say.infoLie": [
+   "{nameS}、変電室で言ってた事と違うよ。ちゃんと記録に残ってたもん"
+  ],
   "ls.say.stash.table": [
    "……出すね。忘れてたことには、できないもん。ごめん"
   ],
