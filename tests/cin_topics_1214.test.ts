@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import '../src/core/runner';
 import BANK from '../src/data/cin_questions.json';
-import { cinQuestion, nextCinPast, pickTopics, type CinTopic } from '../src/matches/cin';
+import { cinQuestion, clueFits, nextCinPast, pickTopics, type CinTopic } from '../src/matches/cin';
 import { Rng } from '../src/core/rng';
 
 const topics = (BANK as unknown as { topics: { ja: CinTopic[] } }).topics.ja;
@@ -68,5 +68,25 @@ describe('インサイトのお題（12-14 追加）', () => {
     let past: string[] = [];
     for (let g = 0; g < 60; g++) past = nextCinPast(past, pickTopics('ja', Rng.from(g), 3, past).map((x) => x.id));
     expect(past.length).toBeLessThanOrEqual(topics.length);
+  });
+});
+
+/** 英語の問題（2026-12-25。訳ではなく英単語から作り直した。scripts/cin_topics_en.txt・gen-cin-en.py） */
+describe('インサイトの英語のお題', () => {
+  const en = (BANK as unknown as { topics: { en: CinTopic[] } }).topics.en;
+  it('お題は 40 以上、4・6・8 文字の答え 3 つで、同じ答えは無い', () => {
+    expect(en.length).toBeGreaterThanOrEqual(40);
+    for (const tp of en) expect(tp.qs.map((id) => cinQuestion('en', id).answer.length), tp.name).toEqual([4, 6, 8]);
+    const ans = en.flatMap((tp) => tp.qs.map((id) => cinQuestion('en', id).answer));
+    expect(new Set(ans).size).toBe(ans.length);
+  });
+  it('ヒントは 3 ラウンド × 3 チームで全部ちがい、どれも答えに当てはまる。日本語は残っていない', () => {
+    for (const tp of en) for (const id of tp.qs) {
+      const q = cinQuestion('en', id), a = q.cands.find((c) => c.t === q.answer)!;
+      const hs = (q.clues ?? []).flat().map((c) => c.h);
+      expect(new Set(hs).size, id).toBe(9);
+      for (const h of hs) expect(clueFits(a.t, a.tags, h), `${id} ${h}`).toBe(true);
+      expect(JSON.stringify([q.answer, q.aliases, hs, q.cands]), id).not.toMatch(/[ぁ-んァ-ヶ一-龠]/);
+    }
   });
 });

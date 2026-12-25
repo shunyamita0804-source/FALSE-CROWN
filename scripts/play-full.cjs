@@ -7,6 +7,7 @@
 //   WIN=1（脱落・準優勝になったら、その日の朝のセーブへ戻してやり直す）  KILL=40（だいたい何秒ごとに突然落として開き直すか）
 //   START=…/morning_5.json（前の通しが残した、その日の朝の端末の中身から続ける）
 //   GAME_LANG=en（英語で遊ぶ。押すボタンは日本語の表と英語の表の対で見分け、画面に残った日本語を japanese.txt へ集める）
+//   VOICE=1（鳴った声の中身と、その時の画面の文字を並べて書く）
 //   SOCIAL=0（自分からはだれにも話しかけない）  LOVE=1（恋愛を進める。差し入れを買った事にする）  MAX=5400（秒）  UNTIL=3（その日の朝で止める）
 const { chromium } = require('playwright');
 const fs = require('node:fs');
@@ -114,6 +115,14 @@ const leftJa = () => {
   let errs = 0; page.on('pageerror', (e) => { errs++; put(`!!ERR ${String(e.stack ?? e).slice(0, 900)}`); });
   page.on('console', (m) => { if (m.type() === 'error') { errs++; put(`!!console ${m.text().slice(0, 500)}`); } });
   page.on('response', (r) => { if (r.status() >= 400) put(`!!HTTP ${r.status()} ${r.url()}`); });
+  // VOICE=1：鳴った声と、その時の画面の文字を並べて書く（英語の時に、字幕と声の中身がずれていないかを見る。同じ声の2回目は出ない）
+  if (E.VOICE) {
+    const text = {}, VD = path.join(__dirname, '../src/data');
+    for (const [who, c] of Object.entries(JSON.parse(fs.readFileSync(path.join(VD, 'voice_lines.json'), 'utf8')).characters)) { for (const [ja, v] of Object.entries(c.lines ?? {})) text[`${who}/lines/${v.file}`] = ja; for (const v of Object.values(c.hitokoto ?? {})) text[`${who}/${v.file}`] = v.t; }
+    for (const [who, c] of Object.entries(JSON.parse(fs.readFileSync(path.join(VD, 'voice.json'), 'utf8')).characters)) for (const g of Object.values(c)) if (g && typeof g === 'object') for (const v of Object.values(g)) if (v?.file) text[`${who}/${v.file}`] = v.text;
+    page.on('request', (r) => { const m = /audio\/voice\/(.*)$/.exec(r.url()); if (!m) return; const k = decodeURIComponent(m[1]);
+      setTimeout(async () => { const shown = await page.evaluate(() => [...document.querySelectorAll('.dlg-text,.bubble,[class*="say"],[class*="subtitle"]')].filter((e) => e.offsetParent).map((e) => e.innerText).join(' / ').slice(0, 160)).catch(() => ''); put(`♪ ${k} ${text[k] ?? '?'} ｜${shown}`); }, 60); });
+  }
   const X = Number(E.TIME ?? 8); if (X !== 1) await page.addInitScript(`(${warp.toString()})(${X})`);
   if (EN) {
     await page.addInitScript(`(() => { const M = ${JSON.stringify(JA_OF)}; window.__ja = (x) => { x = String(x).replace(/\\s+/g, ' ').trim(); return M[x] ?? x; };

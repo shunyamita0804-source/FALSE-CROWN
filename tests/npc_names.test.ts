@@ -91,6 +91,8 @@ describe('名前の直書き', () => {
     const hits: string[] = [];
     for (const file of walk('src')) {
       const rel = file.replace(/\\/g, '/');
+      // 英語の台詞の表は、日本語の原文そのものが鍵（元の文が変わると訳も古くなった印が付く）。元の文の方をここで見ている
+      if (rel.startsWith('src/locales/en/lines/')) continue;
       if (ALLOWED.has(rel) || rel === 'src/data/characters.ts') continue;
       readFileSync(file, 'utf8')
         .split('\n')

@@ -428,7 +428,7 @@ function bump(s: CinState, by: CharId, other: CharId, why: CinBondWhy, stage = s
 // ---------------- チームごとのヒント（2026-12-04 本人） ----------------
 /**
  * 各段階で 3 チームに別々のヒントが出る（全チーム共通は伏せ字の文字数だけ）。他チームのヒントは、受付で買う・個別チャットで教わる・報告で聞くしかない。
- * clues の無い問題（英語の旧問題）は、全チーム同じ公開ヒントで、買うと次の段階のヒント（前の作り）
+ * clues の無い問題（前の作り。今は無い）は、全チーム同じ公開ヒントで、買うと次の段階のヒント（前の作り）
  */
 export const clueModeOf = (qq: CinQuestion): boolean => !!qq.clues?.length;
 const clueMode = (s: CinState, lane = 0) => clueModeOf(q(s, lane));
@@ -458,8 +458,13 @@ export function clueFits(t: string, tags: string[], clue: string): boolean {
   if (m) return ch[0] === m[1];
   m = /^「(.)」で終わる$/.exec(clue);
   if (m) return ch[ch.length - 1] === m[1];
-  m = /^Letter (\d+) is "(.)"$/.exec(clue);
-  if (m) return (ch[Number(m[1]) - 1] ?? '').toLowerCase() === m[2].toLowerCase();
+  // 英語の字のヒント（scripts/gen-cin-en.py）。大文字で書く
+  m = /^Letter (\d+) is (.)$/.exec(clue);
+  if (m) return ch[Number(m[1]) - 1]?.toUpperCase() === m[2];
+  m = /^Starts with (.)$/.exec(clue);
+  if (m) return ch[0]?.toUpperCase() === m[1];
+  m = /^Ends with (.)$/.exec(clue);
+  if (m) return ch[ch.length - 1]?.toUpperCase() === m[1];
   return tags.includes(clue);
 }
 /** 報告・やり取りしたヒントの本物（src のチームの、その段階の物。前の作りは次の段階の公開ヒント） */
@@ -1256,11 +1261,12 @@ function reportChoices(s: CinState, p: CharId | null, lane = 0): string[] {
     const qq = q(s, lane);
     const src = s.buys.find((x) => x.who === p && x.q === s.qi && x.stage === s.stage && !x.void)?.src;
     const cat = qq.clues![s.stage - 1]?.[src ? slotOf(s, src, qnOf(s, lane)) : 0]?.cat ?? '';
-    const lm = /^(\d+)文字目は「(.)」$/.exec(own);
+    const en = s.lang === 'en';
+    const lm = (en ? /^Letter (\d+) is (.)$/ : /^(\d+)文字目は「(.)」$/).exec(own);
     if (lm) {
       const i = Number(lm[1]) - 1;
-      const chs = [...new Set(qq.cands.map((c) => [...c.t][i]).filter((c): c is string => !!c))];
-      return [own, ...Rng.from(`cin:rc|${s.seed}|${s.qi}|${lane}|${s.stage}`).shuffle(chs.filter((c) => c !== lm[2])).slice(0, 5).map((c) => `${i + 1}文字目は「${c}」`)];
+      const chs = [...new Set(qq.cands.map((c) => (en ? [...c.t.toUpperCase()] : [...c.t])[i]).filter((c): c is string => !!c))];
+      return [own, ...Rng.from(`cin:rc|${s.seed}|${s.qi}|${lane}|${s.stage}`).shuffle(chs.filter((c) => c !== lm[2])).slice(0, 5).map((c) => (en ? `Letter ${i + 1} is ${c}` : `${i + 1}文字目は「${c}」`))];
     }
     return [...new Set([own, ...Rng.from(`cin:rc|${s.seed}|${s.qi}|${lane}|${s.stage}|${cat}`).shuffle([...(d[cat] ?? [])]).slice(0, 7)])];
   }
