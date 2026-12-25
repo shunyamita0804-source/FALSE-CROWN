@@ -427,6 +427,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     whisper: (a, b) => wallScript(a, b),
     left: () => { const lim = lsPhaseMs(s, 'hero'); return lim ? lim - (s.t - s.phaseAt) : 1; },
     rel: (id, o) => rel(id, o),
+    save: () => save(),
   });
 
   // ---- 小部屋（歩いて探す。lsroom.ts） ----
@@ -931,7 +932,8 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       };
       // 12-16 本人：主人公が夜に倒れた時は待たせない（すぐ「倒れた」→結果へ）
       // 最後のステージの夜も、返事やつぶやきを読んでから結果へ（主人公が残っている時）
-      if (!heroAlive()) out();
+      // 出ている途中の一言だけは、倒れた時も読んでから（2026-12-25）
+      if (!heroAlive() && !bed.unread()) out();
       else nightWait = bed.night().then(() => { if (!dead) out(); });
     }
     if (s.phase === 'meet' && prev && !prev.startsWith(`${s.stage}:`)) void newStage();
@@ -1792,6 +1794,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (!arenaOn) { lobbyCheck(); return; }
     if (alarmEl && (alarmStage !== s.stage || s.phase === 'done')) alarmClear();
     onScene();
+    if (busy) return; // 夜の一言を読んでいる間に、同じ回の続きで次のステージの集合を始めない
     // ステージの始め：アップ絵の会話の後は歩ける。卓に近づくか30秒で会議。それまで会議の持ち時間は進めない
     if (s.phase === 'meet' && heroAlive() && (gather === 'event' || gather === 'walk' || gather === 'morning')) {
       s.phaseAt = s.t;
@@ -1828,7 +1831,9 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       else if ((s.phase === 'sleep' || (s.phase === 'give' && !s.p.hero.gave)) && heroAlive()) {
         // 寝室：主人公が寝る（行動する）まで夜は終わらない。ほかの人だけ締める（12-14 本人：残り秒はいらない）
         const before = s.seq;
-        lsTimeout(s, (id) => id === 'hero');
+        // 同じチームの仲間も、寝室では急がせない（外にいる間に時間が過ぎると、戻って寝た瞬間に全員が決まり、見に来る場面も飛んで朝になっていた。2026-12-25 本人）
+        const ours = s.phase === 'sleep' && !bed.stuck() ? heroTeam()?.ids ?? [] : [];
+        lsTimeout(s, (id) => id === 'hero' || ours.includes(id));
         if (s.seq !== before) afterMove();
       } else {
         // 申告を直している途中で時間が来たら、画面に出ている数で申告する（黙って本当の数に戻すと、隠すつもりの物まで卓に出てしまう）
@@ -1881,7 +1886,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       // 他チームの人の変電室：入ってすぐ全部済ませず、中にいる間に少しずつ（主人公が変電室にいれば着信が届くように）。主人公が卓で待てば早めに
       // （着信には待たずに出る。主人公からの呼び出しが「呼び出し中」のまま止まらないように）
       if (!ringing && s.phase === 'rooms' && !heroIds.includes(id) && s.p[id].room === 'info' && !s.p[id].out && heroAlive() && !s.p.hero.out && s.t < s.phaseAt + 12_000 + (hashOf(id, 11) % 7) * 9_000) continue;
-      if ((nextAt.get(id) ?? 0) > s.t) continue;
+      if ((nextAt.get(id) ?? 0) > s.t && !(s.phase === 'sleep' && bed.arrived(id))) continue;
       const v = lsView(s, id);
       let m = LS.ai(v, ctx(id)) as LsMove;
       if (!lsValid(s, id, m)) m = LS.defaultMove(s, id);
@@ -2071,6 +2076,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (hero.pos.room !== actRoom) { actRoom = hero.pos.room; actFrom = performance.now() + 450; }
     if (performance.now() < actFrom) return { act: '', prompt: '', run: () => {} };
     if (bed.active() && hero.pos.room === LS_BED) {
+      if (bed.settling()) return { act: '', prompt: '', run: () => {} };
       const out = bedExitAct();
       return out && hero.pos.dir === 'down' ? out : bed.fieldAct() ?? out;
     }
@@ -3291,6 +3297,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __lsRoom?: (k: string, spot?: number) => void }).__lsRoom = (k, spot) => rooms.devAct(k, spot);
   if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __lsInfo?: (sc: Parameters<typeof info.devAct>[0]) => void }).__lsInfo = (sc) => info.devAct(sc);
   if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __lsBed?: (bed: number) => void }).__lsBed = (b) => bed.devPick(b);
+  if (import.meta.env.VITE_CHANNEL !== 'product') Object.assign(window, { __lsBedNotes: () => bed.devNotes(), __lsBedLying: (id: CharId) => bed.lying(id) });
   if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __lsGather?: () => string }).__lsGather = () => gather;
   if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __lsShown?: typeof showBagOf }).__lsShown = showBagOf;
   if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __lsShare?: typeof showShare }).__lsShare = showShare;
@@ -3397,7 +3404,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     // 倍率ではなく速さ（タイル/秒）を返す。弱っている時だけ遅く（2026-12-13 倍率をそのまま返していて 1 タイル/秒になっていた）
     heroSpeed: () => speedOf('hero') * (s.phase === 'forming' ? 1 : lsDanger(s.p.hero.g) === 'danger' ? 0.65 : lsDanger(s.p.hero.g) === 'uneasy' ? 0.85 : 1),
     // 最後のステージの夜：寝室の返事・つぶやきを読み終わるまで会場を片付けない
-    holding: () => !dead && s.phase === 'done' && heroAlive() && bed.active(),
+    holding: () => !dead && s.phase === 'done' && bed.active(),
     dispose: clean,
     finish: clean,
   };

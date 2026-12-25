@@ -250,8 +250,12 @@
   "npc_23_sebastian": "温度より時間だよ。沸いてから入れて、七分。うちはそれでやってる"
  },
  "lines": {
-  "cin.deal.afterDraw": ["くじが先。話はそのあと。"],
-  "cin.deal.sameTeam": ["同じチーム。約束はいらない。"],
+  "cin.deal.afterDraw": [
+   "くじが先。話はそのあと。"
+  ],
+  "cin.deal.sameTeam": [
+   "同じチーム。約束はいらない。"
+  ],
   "topic.again": [
    "「それ、さっきも聞いた。気持ちは受け取ったよ」"
   ],
@@ -2321,6 +2325,69 @@
   ],
   "chat.brkNext.cold": [
    "分からない"
+  ],
+  "ls.say.pillow.first.q": [
+   "……{x}がいない。寝息が1つ足りないと、落ち着かない"
+  ],
+  "ls.say.pillow.first.a": [
+   "……うん。ここで私たちが倒れたら、{x}が一番怒る"
+  ],
+  "ls.say.pillow.first.b": [
+   "……そうする。考えるのは、朝でいい"
+  ],
+  "ls.say.pillow.weakMe.q": [
+   "……言っておく。私、今夜はあぶない"
+  ],
+  "ls.say.pillow.weakMe.a": [
+   "……うん。返事が短くても、聞いてる"
+  ],
+  "ls.say.pillow.weakMe.b": [
+   "……頼む。明日だけ、休む"
+  ],
+  "ls.say.pillow.weakYou.q": [
+   "……手、冷たすぎる。いつから我慢してた？"
+  ],
+  "ls.say.pillow.weakYou.a": [
+   "……うそ。でも、今日はそれでいい"
+  ],
+  "ls.say.pillow.weakYou.b": [
+   "……分かった。明日は、私が多く動く"
+  ],
+  "ls.say.pillow.team.q": [
+   "……私と組んで、後悔してない？"
+  ],
+  "ls.say.pillow.team.a": [
+   "……そう。……よかった"
+  ],
+  "ls.say.pillow.team.b": [
+   "……それでいい。私も、全部は話してない"
+  ],
+  "ls.say.pillow.self.q": [
+   "……弟と妹がいる。寒い日は、3人で1枚の布団だった"
+  ],
+  "ls.say.pillow.self.a": [
+   "……真ん中は、いつも一番小さい子。端は、私。慣れてる"
+  ],
+  "ls.say.pillow.self.b": [
+   "……無理じゃない。聞いてほしかった"
+  ],
+  "ls.say.pillow.after.q": [
+   "……ここを出たら、何がしたい？"
+  ],
+  "ls.say.pillow.after.a": [
+   "……鍋がいい。大勢で食べるやつ"
+  ],
+  "ls.say.pillow.after.b": [
+   "……分かる。次の日の仕事がない夜がいい"
+  ],
+  "ls.say.pillow.last.q": [
+   "……最後の夜。……終わるの、早かった"
+  ],
+  "ls.say.pillow.last.a": [
+   "……うん。1人なら、途中でやめてた"
+  ],
+  "ls.say.pillow.last.b": [
+   "……うん。朝まで、ちゃんと起きて確かめる"
   ]
  }
 }
