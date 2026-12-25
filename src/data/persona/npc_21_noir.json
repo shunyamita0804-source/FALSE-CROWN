@@ -573,9 +573,6 @@
   "ls.say.wall.f.defied": [
    "{nameS}、決めたのと違う部屋に行ったわ"
   ],
-  "ls.say.wall.f.wc": [
-   "{nameS}、お手洗いが多くないかしら"
-  ],
   "ls.say.wall.f.none": [
    "{nameS}、よく眠れてうらやましいわ"
   ],
@@ -1065,9 +1062,6 @@
   "ls.say.ev.start.lock.kitchen": [
    "キッチンが焦げているわ。今日は、火が使えないわね"
   ],
-  "ls.say.ev.start.lock.toilet": [
-   "……お手洗いまで使えないの？ 困ったわ"
-  ],
   "ls.say.ev.start.lock.many": [
    "……使える所が少ないわ。どこを優先するか、決めましょう"
   ],
@@ -1196,12 +1190,6 @@
   ],
   "ls.say.mealFew": [
    "……少ないのね。これでは夜がつらいわ"
-  ],
-  "ls.say.wcLong": [
-   "お手洗い、続くのね。平気？"
-  ],
-  "ls.say.wcShrink": [
-   "……荷物が減ったように見えるけれど"
   ],
   "ls.say.share": [
    "私にあるのは、{items}よ。それで全部"

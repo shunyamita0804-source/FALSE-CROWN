@@ -573,9 +573,6 @@
   "ls.say.wall.f.defied": [
    "{nameS}、違うお部屋に行ってたわよね"
   ],
-  "ls.say.wall.f.wc": [
-   "{nameS}、トイレ行きすぎじゃない？"
-  ],
   "ls.say.wall.f.none": [
    "{nameS}の寝顔、かわいいわね"
   ],
@@ -1065,9 +1062,6 @@
   "ls.say.ev.start.lock.kitchen": [
    "キッチン、焦げてる！ 私じゃないわよ？"
   ],
-  "ls.say.ev.start.lock.toilet": [
-   "うそ、トイレ使えないの!? 一番困るじゃない"
-  ],
   "ls.say.ev.start.lock.many": [
    "……ほとんど閉まってるじゃない。どうするの？"
   ],
@@ -1196,12 +1190,6 @@
   ],
   "ls.say.mealFew": [
    "やだ、これだけ？ 一口で終わっちゃうじゃない"
-  ],
-  "ls.say.wcLong": [
-   "またお手洗い？ 中で何か食べてたりして"
-  ],
-  "ls.say.wcShrink": [
-   "あら？ そのリュック、ダイエットしたの？"
   ],
   "ls.say.share": [
    "私が持ってるの、{items}よ。からかってないわ、本当"

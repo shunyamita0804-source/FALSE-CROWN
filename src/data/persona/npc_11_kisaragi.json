@@ -1035,9 +1035,6 @@
   "ls.say.wall.f.defied": [
    "{nameS}、決めた部屋に行かなかったわね。身勝手な人は苦手だわ"
   ],
-  "ls.say.wall.f.wc": [
-   "{nameS}、お手洗いが多いわね。何をしているのかしら"
-  ],
   "ls.say.wall.f.none": [
    "{nameS}、よく眠っているわ。無防備な顔ね"
   ],
@@ -1530,9 +1527,6 @@
   "ls.say.ev.start.lock.kitchen": [
    "……キッチンが真っ黒じゃない。美しくないわね"
   ],
-  "ls.say.ev.start.lock.toilet": [
-   "……トイレも使えないですって？ 私に向かって、いい度胸ね"
-  ],
   "ls.say.ev.start.lock.many": [
    "……開いている所の方が少ないわね。私の行く所から決めなさい"
   ],
@@ -1664,12 +1658,6 @@
   ],
   "ls.say.mealFew": [
    "……これが夕食？ 冗談でしょう"
-  ],
-  "ls.say.wcLong": [
-   "お手洗いばかりね。私から逃げているの？"
-  ],
-  "ls.say.wcShrink": [
-   "あら。その荷物、急に小さくなったわね"
   ],
   "ls.say.share": [
    "私の手元には{items}があるわ。特別に教えてあげる"

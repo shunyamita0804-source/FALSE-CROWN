@@ -1048,9 +1048,6 @@
   "ls.say.wall.f.defied": [
    "{nameS}、違う部屋に入った。……わざと"
   ],
-  "ls.say.wall.f.wc": [
-   "{nameS}、トイレ多い。……食べてる、かも"
-  ],
   "ls.say.wall.f.none": [
    "{nameS}、よく寝てる。……今夜は、大丈夫そう"
   ],
@@ -1541,9 +1538,6 @@
   "ls.say.ev.start.lock.kitchen": [
    "……キッチン、焦げてる。……今日は、作れない"
   ],
-  "ls.say.ev.start.lock.toilet": [
-   "……トイレも、だめ。……困る"
-  ],
   "ls.say.ev.start.lock.many": [
    "……ほとんど、閉まってる。……どこから、行く？"
   ],
@@ -1672,12 +1666,6 @@
   ],
   "ls.say.mealFew": [
    "……足りない。全然"
-  ],
-  "ls.say.wcLong": [
-   "トイレ、多い。……大丈夫？"
-  ],
-  "ls.say.wcShrink": [
-   "……リュック、軽くなってる"
   ],
   "ls.say.share": [
    "今あるのは、{items}。それだけ"

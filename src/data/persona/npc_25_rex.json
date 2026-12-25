@@ -1051,9 +1051,6 @@
   "ls.say.wall.f.defied": [
    "{nameS}、違う部屋に行きやがったな。なめてんのか"
   ],
-  "ls.say.wall.f.wc": [
-   "{name}、便所多くねえか"
-  ],
   "ls.say.wall.f.none": [
    "{nameS}はよく寝てんな。大したもんだ"
   ],
@@ -1544,9 +1541,6 @@
   "ls.say.ev.start.lock.kitchen": [
    "……キッチン、駄目だな。あったけえ飯は無しだ"
   ],
-  "ls.say.ev.start.lock.toilet": [
-   "……トイレもかよ。ふざけやがって"
-  ],
   "ls.say.ev.start.lock.many": [
    "……閉まりすぎだろ。考えてる暇はねえ、行くとこ決めるぞ"
   ],
@@ -1675,12 +1669,6 @@
   ],
   "ls.say.mealFew": [
    "あ？ これっぽっちか。なめてんのか"
-  ],
-  "ls.say.wcLong": [
-   "何回トイレ行ってんだ、お前"
-  ],
-  "ls.say.wcShrink": [
-   "おい。そのリュック、さっきよりしぼんでんぞ"
   ],
   "ls.say.share": [
    "俺が持ってんのは{items}だ。よそで言うなよ"
