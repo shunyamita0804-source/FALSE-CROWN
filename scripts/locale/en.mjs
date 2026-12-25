@@ -79,7 +79,7 @@ export function load() {
       const ja = read(join(JA, `${f}.json`)), en = enKeys(f);
       for (const [key, v] of Object.entries(ja)) {
         // 口調ごとの文（鍵@型）は、英語では元の鍵の文で足りる
-        if (typeof v !== 'string' || !JP.test(v) || (key.includes('@') && en[key] === undefined)) continue;
+        if (typeof v !== 'string' || !JP.test(v) || key.startsWith('_') || (key.includes('@') && en[key] === undefined)) continue;
         out.push({ area: (f === 'ui' && OLD_UI.test(key)) || key.startsWith('cin.pm.') ? 'retired' : area, file: f, key, ja: v, en: en[key], stale: en[key] !== undefined && src[f]?.[key] !== undefined && src[f][key] !== hash(v) });
       }
     }

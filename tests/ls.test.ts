@@ -139,7 +139,7 @@ describe('ラスト・サバイバル：決まり', () => {
     expect(LS.validate(s, B, { t: 'stash', target: A, act: 'table' })).toBe(true);
     const before = s.p[A].bag.water;
     LS.submit(s, B, { t: 'stash', target: A, act: 'table' });
-    expect(s.p[A].bag.water).toBe(before - 1);
+    expect(before).toBe(0); // 見つかった時にもう卓へ出ている（12-25）
     expect(s.teams[0].table.find((x) => x.from === A)?.bag.water).toBe(4);
     expect(LS.validate(s, B, { t: 'stash', target: A, act: 'blame' })).toBe(false); // 1回だけ
   });
@@ -154,7 +154,8 @@ describe('ラスト・サバイバル：決まり', () => {
     for (const id of s.players) if (s.p[id].ask === undefined) LS.submit(s, id, { t: 'ask', to: null });
     return s;
   }
-  const over = (e: { bag?: Partial<Record<string, number>>; bag2?: Partial<Record<string, number>> }) => LS_ITEMS.reduce((t, it) => t + Math.max(0, (e.bag?.[it] ?? 0) - (e.bag2?.[it] ?? 0)), 0);
+  /** 見せた画面に「未報告」の札で出る数 */
+  const over = (e: { bag2?: Partial<Record<string, number>> }) => LS_ITEMS.reduce((t, it) => t + (e.bag2?.[it] ?? 0), 0);
   it('12-24 本人：見せてで画面に出る隠し持ちと、記録（見つかった・見つからなかった）は必ず同じになる', () => {
     // まだリュックにある → 1本見えて、隠し持ちとして記録
     const s1 = hidOne([B]);
@@ -179,6 +180,128 @@ describe('ラスト・サバイバル：決まり', () => {
     expect(s.events[0].filter((e) => e.kind === 'stash')).toHaveLength(1);
     expect(s.events[0].some((e) => e.kind === 'clean')).toBe(false);
     expect(s.td[`${A}>${C}`] ?? 0).toBe(td); // 隠していた人が、疑った人を嫌いにならない
+  });
+  it('12-25 本人：見せると、前からの持ち物も全部見える。前のステージで隠した物は、ばれずに持ち越せたら「前から」', () => {
+    const s = hidOne([B]);
+    s.p[A].bag.bread = 2; // 前のステージから、仲間に言わずに持っている
+    s.p[A].bag.can = 1;
+    s.p[A].known.can = 1; // 仲間も知っている
+    LS.submit(s, A, { t: 'answer', from: B, yes: true });
+    const e = s.events[0].find((x) => x.kind === 'shown')!;
+    expect([e.bag!.water, e.bag2!.water, e.open!.bread, e.open!.can]).toEqual([3, 1, 2, 1]);
+    expect(over(e)).toBe(1);
+    expect(s.p[A].known.bread).toBe(2); // もう知られた
+    expect(s.p[A].bag.bread).toBe(2); // 前からの物は取られない
+  });
+  it('12-25 本人：未報告を見破られた分は、本人は受け取れず、ほかの仲間へ回る。見逃すと本人に戻る', () => {
+    const s = hidOne([B]);
+    LS.submit(s, A, { t: 'answer', from: B, yes: true });
+    expect(s.phase).toBe('give');
+    const give = (a: number, b: number) => ({ t: 'give' as const, alloc: { [A]: { ...emptyBag(), water: a }, [B]: { ...emptyBag(), water: b }, [C]: emptyBag() } });
+    expect(LS.validate(s, A, give(4, 0))).toBe(false);
+    expect(LS.validate(s, A, give(3, 1))).toBe(true);
+    expect((LS.defaultMove(s, A) as { alloc: Record<string, { water: number }> }).alloc[A].water).toBeLessThanOrEqual(3);
+    const g = freshState(5);
+    for (let k = 1; k <= 30; k++) expect(LS.validate(s, A, LS.ai(LS.view(s, A), buildCtx(g, A, 'ls', Rng.from(k))) as LsMove)).toBe(true);
+    LS.submit(s, B, { t: 'stash', target: A, act: 'pass' });
+    expect(s.p[A].bag.water).toBe(1);
+    expect(s.p[A].known.water).toBe(1);
+    expect(LS.validate(s, A, give(3, 0))).toBe(true);
+  });
+  it('12-25 本人：疑って報告どおりだったら、そのステージはその人の分け方に抗議できず、0でも不満がたまらない', () => {
+    const run = (ask: boolean) => {
+      const s = formed(5);
+      s.teams[0].stock.water = { ...emptyBag(), water: 4 };
+      meet(s);
+      enterAll(s);
+      for (const id of s.players) if (!s.p[id].decl) LS.submit(s, id, { t: 'declare', n: { ...s.p[id].got } });
+      if (ask) LS.submit(s, B, { t: 'ask', to: A });
+      for (const id of s.players) if (s.p[id].ask === undefined) LS.submit(s, id, { t: 'ask', to: null });
+      if (ask) LS.submit(s, A, { t: 'answer', from: B, yes: true });
+      s.p[B].g.w = 5; // 弱っているのに0だった、を見る
+      s.p[C].g.w = 5;
+      const td = s.td[`${B}>${A}`] ?? 0;
+      LS.submit(s, A, { t: 'give', alloc: { [A]: { ...emptyBag(), water: 4 }, [B]: emptyBag(), [C]: emptyBag() } });
+      for (const id of s.players) if (s.phase === 'give' && !s.p[id].gave) LS.submit(s, id, LS.defaultMove(s, id));
+      return { s, d: (s.td[`${B}>${A}`] ?? 0) - td };
+    };
+    const no = run(false), yes = run(true);
+    expect(LS.view(no.s, B).canProtest.some((x) => x.to === A)).toBe(true);
+    expect(no.d).toBeLessThan(0);
+    expect(LS.view(yes.s, B).canProtest.some((x) => x.to === A)).toBe(false);
+    expect(yes.d).toBe(0);
+    expect(LS.view(yes.s, C).canProtest.some((x) => x.to === A)).toBe(true); // 疑っていない人は抗議できる
+  });
+  it('12-25：小部屋で口にした分は「未報告」に数えない（前からの持ち物があっても）', () => {
+    const s = formed(5);
+    s.teams[0].stock.water = { ...emptyBag(), water: 3 };
+    s.p[A].bag.water = 1; // 前から
+    meet(s);
+    LS.submit(s, A, { t: 'enter', room: 'water' });
+    collect(s, A);
+    LS.submit(s, A, { t: 'roomEat', eat: { ...emptyBag(), water: 1 } });
+    enterAll(s);
+    for (const id of s.players) if (!s.p[id].decl) LS.submit(s, id, { t: 'declare', n: id === A ? { ...emptyBag(), water: 2 } : { ...s.p[id].got } });
+    LS.submit(s, B, { t: 'ask', to: A });
+    for (const id of s.players) if (s.p[id].ask === undefined) LS.submit(s, id, { t: 'ask', to: null });
+    LS.submit(s, A, { t: 'answer', from: B, yes: true });
+    expect(s.events[0].some((e) => e.kind === 'clean' && e.who === A)).toBe(true);
+  });
+  /** A が変電室へ行き、チーム2の寝室を冷やして戻った所（報告の前）まで。gift＝チーム2の人から水を1つもらう */
+  function atInfo(gift = false) {
+    const s = formed(5);
+    s.p[P9[3]].bag.water = 2;
+    for (const id of s.players) { LS.submit(s, id, { t: 'plan', dest: id === A || id === P9[3] ? 'info' : id === B ? 'food' : id === C ? 'supply' : id === P9[4] ? 'food' : 'stay' }); LS.submit(s, id, { t: 'ready' }); }
+    LS.submit(s, A, { t: 'enter', room: 'info' });
+    LS.submit(s, P9[3], { t: 'enter', room: 'info' });
+    LS.submit(s, A, { t: 'chill', team: 1, where: 'bed' });
+    if (gift) {
+      LS.submit(s, P9[3], { t: 'call', to: A, kind: 'gift', item: 'water', n: 1 });
+      LS.submit(s, A, { t: 'callReply', id: s.calls![0].id, yes: true });
+    }
+    enterAll(s);
+    expect(s.phase).toBe('declare');
+    return s;
+  }
+  const report = (s: LsState, m: LsMove) => { LS.submit(s, A, m); for (const id of s.players) if (s.p[id].alive && !s.p[id].decl) LS.submit(s, id, LS.defaultMove(s, id)); };
+  it('12-25 本人：変電室から戻った人も報告する。もらった物を黙っていると、見せてで「未報告」になる', () => {
+    const s = atInfo(true);
+    expect(s.p[A].got.water).toBe(1);
+    report(s, { t: 'declare', n: emptyBag(), info: { scout: 'quiet', trick: 'tell' } });
+    expect(LS.view(s, B).members.find((m) => m.id === A)!.rep).toEqual({ scout: 'quiet', trick: [{ team: 1, where: 'bed' }] });
+    LS.submit(s, B, { t: 'ask', to: A });
+    for (const id of s.players) if (s.p[id].ask === undefined) LS.submit(s, id, { t: 'ask', to: null });
+    LS.submit(s, A, { t: 'answer', from: B, yes: true });
+    expect(s.events[0].find((e) => e.kind === 'shown')!.bag2!.water).toBe(1);
+  });
+  it('12-25：仕掛けの嘘は、次に変電室へ行った仲間に記録でばれる。正直に話していれば何も起きない', () => {
+    const run = (trick: 'tell' | 'quiet' | 'lie') => {
+      const s = atInfo();
+      report(s, { t: 'declare', n: emptyBag(), info: { trick } });
+      while (s.stage === 1) { const p = LS.pending(s)[0]; LS.submit(s, p, LS.defaultMove(s, p)); }
+      for (const id of s.players) { LS.submit(s, id, { t: 'plan', dest: id === B ? 'info' : 'stay' }); LS.submit(s, id, { t: 'ready' }); }
+      LS.submit(s, B, { t: 'enter', room: 'info' });
+      expect(LS.view(s, B).inRoom!.own).toEqual([{ stage: 1, who: A, team: 1, where: 'bed' }]);
+      enterAll(s);
+      for (const id of s.players) if (s.phase === 'declare' && !s.p[id].decl) LS.submit(s, id, LS.defaultMove(s, id));
+      return s.events[0].filter((e) => e.kind === 'infoLie').map((e) => [e.who, e.to, e.n]);
+    };
+    expect(run('lie')).toEqual([[A, B, 0]]);
+    expect(run('quiet')).toEqual([[A, B, 1]]);
+    expect(run('tell')).toEqual([]);
+  });
+  it('12-25：仕掛けていない人は「嘘をつく」を選べない。様子の嘘は、危ないチームを「元気」と言う', () => {
+    const s = atInfo();
+    expect(LS.validate(s, P9[3], { t: 'declare', n: emptyBag(), info: { trick: 'lie' } })).toBe(false);
+    s.p[A].seen = [{ team: 1, d: 'danger' }, { team: 2, d: 'safe' }];
+    report(s, { t: 'declare', n: emptyBag(), info: { scout: 'lie' } });
+    expect(s.p[A].rep!.scout).toEqual([{ team: 1, d: 'safe' }, { team: 2, d: 'danger' }]);
+    // 仲間に渡る view に、本当か嘘かは入らない
+    expect(JSON.stringify(LS.view(s, B))).not.toContain('infoReps');
+    for (const id of P9.slice(3, 6)) { s.p[id].g.w = 1; s.p[id].bag = emptyBag(); }
+    for (let k = 0; k < 200 && s.stage === 1; k++) { const p = LS.pending(s)[0]; LS.submit(s, p, LS.defaultMove(s, p)); }
+    expect(s.events[0].filter((e) => e.kind === 'scoutLie').length).toBeLessThanOrEqual(1);
+    if (P9.slice(3, 6).some((id) => !s.p[id].alive)) expect(s.events[0].some((e) => e.kind === 'scoutLie' && e.who === A)).toBe(true);
   });
   it('12-24：1人に見せた NPC は、同じステージの2人目を断らない', () => {
     const g = freshState(5);
@@ -893,6 +1016,14 @@ describe('ラスト・サバイバル：変電室（12-14 段階②）', () => {
     expect(ev1).toMatchObject({ where: 'bed', stage: 1 });
     expect(ev1?.who).toBeUndefined();
     expect(s.events[0].some((e) => e.kind === 'chilled')).toBe(false);
+  });
+  it('12-25：主人公が変電室から戻った時だけ、報告の持ち時間が長い。報告したら元に戻る', () => {
+    const ms = LS_CONF.provisional.ms;
+    const st = (room: string, decl: unknown) => ({ phase: 'declare', players: ['hero'], p: { hero: { alive: true, room, decl } } }) as unknown as LsState;
+    expect(lsPhaseMs(st('info', null))).toBe(ms.declareInfo);
+    expect(ms.declareInfo).toBeGreaterThan(ms.declare);
+    expect(lsPhaseMs(st('water', null))).toBe(ms.declare);
+    expect(lsPhaseMs(st('info', emptyBag()))).toBe(ms.declare);
   });
   it('持ち時間：変電室の中の人は120秒、ほかの部屋は90秒。90秒の締切は変電室の人を残してほかを締める', () => {
     const s = intoInfo(34);

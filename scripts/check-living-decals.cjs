@@ -31,7 +31,7 @@ const { chromium } = require('playwright');
       await new Promise((r) => setTimeout(r, 300));
       const keys = () => f.children.list.filter((o) => o.type === 'Image' && o.texture).map((o) => o.texture.key);
       const a = keys();
-      return { lamps: a.filter((x) => x.endsWith('wall_lamp_top_on')).length, wagon: a.includes('asset:props/lifeprops/wagon_goods_tmp'), clock: a.includes(k) };
+      return { lamps: a.filter((x) => x.endsWith('wall_lamp_top_on')).length, wagon: a.includes('asset:props/lifeprops/wagon_goods'), clock: a.includes(k) };
     });
     console.log('after fail', JSON.stringify(r));
     await W(12000);

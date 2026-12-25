@@ -1176,6 +1176,9 @@
   "ls.say.call.ask.swap.rival": [
    "悪い話じゃないぞ。{item}{n}つと{want}{wn}つで交換だ。"
   ],
+  "ls.say.infoLie": [
+   "{name}、変電室の記録にお前の操作があったぞ！　話が違うじゃないか。"
+  ],
   "ls.say.stash.table": [
    "……分かった、出すよ。みっともない所を見せたな。"
   ],
