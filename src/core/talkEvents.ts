@@ -269,7 +269,8 @@ export function candidateFor(s: GameState, id: string, npc: NpcId): TalkCand | n
     }
     case 'calc_pact': {
       if (n < 4) return null;
-      const low = (x: CharId) => rk.indexOf(x) >= Math.floor(n * TALK.lowHalf);
+      // ちょうど真ん中の人は入れない（2026-12-25 通し：7人中4位の人が「俺ら、下の方に並んでた」の後で「真ん中」と言った）
+      const low = (x: CharId) => rk.indexOf(x) >= Math.ceil(n * TALK.lowHalf);
       if (!low('hero') || !low(npc) || Math.abs(rk.indexOf('hero') - rk.indexOf(npc)) > 2) return null;
       if (pledged(s, npc, 'hero') || allied(s, npc, 'hero')) return null;
       const third = others.find((x) => low(x) && rel(s, npc, x).like >= 0 && !allied(s, 'hero', x));

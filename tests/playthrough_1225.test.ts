@@ -1207,3 +1207,17 @@ describe('棟へ歩く時のつぶやき', () => {
     }
   });
 });
+
+describe('下位どうしの誘い', () => {
+  it('ちょうど真ん中の順位の人は「俺ら、仲良く下の方に並んでた」と言わない', () => {
+    const s = newGame({ gender: 'f', name: '試験 太郎', seed: 4, castMode: 'random' });
+    s.day = 7;
+    s.phase = 'morning';
+    const seven = (Object.keys(s.actors).filter((x) => x !== 'hero') as NpcId[]).slice(0, 6);
+    for (const x of Object.keys(s.actors) as NpcId[]) if (x !== ('hero' as never) && !seven.includes(x)) s.actors[x].alive = false;
+    const [a, b, c, mid, d, e] = seven;
+    s.history = [{ day: 6, eliminated: [], prisonRanking: [], mainRanking: [a, b, c, mid, 'hero', d, e] }] as never;
+    expect(candidateFor(s, 'calc_pact', mid)).toBeNull();
+    expect(candidateFor(s, 'calc_pact', d)).not.toBeNull();
+  });
+});
