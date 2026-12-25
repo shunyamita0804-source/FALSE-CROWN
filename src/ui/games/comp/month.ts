@@ -1,7 +1,7 @@
 import { monthWord, t as tt } from '../../../i18n/i18n';
 import * as RL from '../../../matches/comp_rule';
 import * as FACT from './facts';
-import { $, AU, FX, LINES, M8, TB, U, WD, art, depName, later, line, raf, rate } from './ctx';
+import { $, AU, FX, M8, TB, U, WD, art, depName, later, line, plain, raf, rate } from './ctx';
 
 /** 毎月の定例会：全員で卓を囲む。大きな数字 → 1人ずつ報告 → 社長の評価（A・B・C）→ 話し合い → 給料 → 社長の犬・部署の予算 */
 export function initMonth(): void {
@@ -134,7 +134,7 @@ export function initMonth(): void {
     else {
       se('over', 0.6);
       T.shake(p);
-      await T.cut(p, LINES[p.id].bl, 'pale', 1100, 'navy');
+      await T.cut(p, plain(p.id, 'bl'), 'pale', 1100, 'navy');
       await say(p, ln(p, k + 'B'), 'pale');
     }
   }
@@ -241,8 +241,6 @@ export function initMonth(): void {
         rel(L[1], p, -0.06);
       }
     }
-    if (sn && sn.a[g.k] != null) T.note(sn, pct(sn) + vmark(sn));
-    if (sn === me) await recall(g, me);
     const f = Math.max(1, RL.fund(g)),
       q = b.inv / f,
       r = q > 0.2 ? 2 : q < -0.08 ? 0 : 1;
@@ -272,6 +270,26 @@ export function initMonth(): void {
       }
       if (me.role && me.bag > 0) await say(me, tt('comp.month.51'), 'pale');
     }
+    await safe(g, sn);
+  }
+  /** 専務の番：会社のお金を、どれだけ守れたか。全員に見えている額だけで決まるので、だれが盗んだかは分からない */
+  async function safe(g: any, sn: any) {
+    const a = RL.guard(g);
+    if (!sn || a == null) return;
+    const v = ri(a * 100),
+      back = g.rcv || 0,
+      help = sn.hd ? sn.e[g.k] || 0 : 0;
+    T.note(sn, pct(sn) + vmark(sn));
+    T.lit(sn, 'normal');
+    if (v > 99) {
+      se('jingle', 0.6);
+      await T.cut(sn, `<small>${tt('comp.sen.k')}</small>${v}%`, 'smile', 1300, 'gold');
+    } else se(v < 50 ? 'ng' : 'ok', 0.6);
+    T.mood(sn, v < 50 ? 'pale' : v > 71 ? 'smile' : 'normal');
+    await say(null, tt('comp.sen.rate', { v }) + (back ? tt('comp.sen.back', { n: back }) : '') + (help ? tt('comp.sen.help', { n: help }) : ''));
+    if (sn !== g.people[0]) return;
+    await recall(g, sn);
+    U.trust();
   }
   // ---- 先月、足りなかったお金の発表：専務が、部屋と怪しい人を言う（嘘もつける） ----
   /** 文ごとに、箱を分けて言う */

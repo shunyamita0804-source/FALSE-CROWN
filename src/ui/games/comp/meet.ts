@@ -82,6 +82,51 @@ export function initMeet(): void {
     const v = await T.ask(t, T.act('n', 'safe', n[0], n[1] || '') + T.act('y', 'vote_box', y[0], y[1] || ''), p);
     return v === 'y';
   };
+  /** 社長が、専務を替える（クビの指名の前）。票は要らず、降ろされた人は社員として会社に残る */
+  const swapSen = async (g: any) => {
+    const me = g.people[0],
+      pr = RL.pres(g),
+      s: any = RL.sen(g);
+    let x: any = null;
+    if (pr !== me) x = RL.demoteWant(g);
+    else if (RL.canDemote(g)) {
+      const a = ri(RL.guarded(g, s) * 100);
+      T.clear();
+      T.lit(s, 'normal');
+      if (!(await yn(s, tt('comp.dem.q', { name: nm(s), a }), [tt('comp.dem.n'), ''], [tt('comp.dem.y'), tt('comp.dem.y2')]))) return;
+      const L = RL.heirs(g),
+        v = await ask(
+          tt('comp.dem.who'),
+          `<div class="pk8" style="grid-template-columns:repeat(${Math.max(6, L.length)},1fr)">${L.map((z: any) => `<button data-v="${z.i}">${U.face(z)}<strong>${nm(z)}</strong><small>${short(z)}</small></button>`).join('')}</div><div class="ch">${U.btn('no', tt('comp.dem.back'))}</div>`,
+        );
+      x = v === 'no' ? null : g.people[+(v as string)];
+    }
+    if (!x) return;
+    sit(g, [pr, s, x]);
+    T.dark(true);
+    if (pr.i) {
+      T.spot(pr);
+      await U.say(pr, line(pr, 'dS', x), 'resolve');
+    }
+    T.spot(s);
+    T.shake(s);
+    T.mood(s, 'pale');
+    se('over', 0.7);
+    await T.cut(s, `<small>${tt('comp.dem.cut')}</small>${nm(s)}`, 'pale', 1800, 'navy');
+    if (s.i) await U.say(s, line(s, 'dD'), 'pale');
+    else await U.say(null, tt('comp.dem.me'));
+    T.spot(x);
+    se('jingle', 0.6);
+    await T.cut(x, `<small>${tt('comp.dem.new')}</small>${nm(x)}`, 'smile', 1600, 'gold');
+    T.dark(false);
+    const up = RL.demote(g, x);
+    U.log(tt('comp.dem.log', { name: nm(s), name2: nm(x) }), roleName('sen'));
+    T.close();
+    await M8.change(g, up);
+    U.top();
+    if (RL.off(g).includes(me)) sit(g);
+    else room('r_rules');
+  };
   M8.board = async (g: any) => {
     const me = g.people[0],
       isOff = () => RL.off(g).includes(me);
@@ -172,6 +217,7 @@ export function initMeet(): void {
       else room('r_rules');
     }
     pr = RL.pres(g);
+    await swapSen(g);
     // 指名 → 弁明 → 多数決
     let c: any,
       boss = me === pr;

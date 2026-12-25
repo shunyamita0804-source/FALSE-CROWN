@@ -1491,6 +1491,9 @@
   "ls.say.bed.ask.reason": [
    "{nameS}、一緒に寝ようぜ。人の体温って、すげえあったけえんだよ"
   ],
+  "ls.say.bed.ask.again": [
+   "{nameS}、今夜も隣いいか？ この前は、朝までぐっすりだったぜ"
+  ],
   "ls.say.ev.start.loss.close": [
    "……{nameS}、いねえのか。……三人で笑って出る気でいたんだけどな"
   ],

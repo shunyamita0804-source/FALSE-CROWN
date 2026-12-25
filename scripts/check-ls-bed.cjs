@@ -38,9 +38,9 @@ const { newPhoneContext } = require('./iphone.cjs');
   };
   const bedNow = () => page.evaluate(() => { const G = window.__fc.G, m = G.state.match.state, g = m.teams[m.p.hero.team]; return { phase: m.phase, stage: m.stage, room: G.state.actors.hero.pos.room, x: G.state.actors.hero.pos.x, y: G.state.actors.hero.pos.y, act: document.querySelector('.touch-act .act-label')?.textContent?.trim() ?? '', top: window.__fc.layer().top, bed: m.p.hero.bed, notes: window.__lsBedNotes?.() ?? null, mates: g.ids.filter((x) => x !== 'hero').map((x) => ({ id: x, alive: m.p[x].alive, bed: m.p[x].bed, room: G.state.actors[x].pos.room })) }; });
   /** 食事の後の夜にして、寝室の扉から入る。beds＝布団の数、two＝残り2人 */
-  const toBed = async ({ beds, two = false, hold = null, low = null, cast = null, stage = null }) => {
+  const toBed = async ({ beds, two = false, hold = null, low = null, cast = null, stage = null, gave = false }) => {
     for (let k = 0; k < 200; k++) { const s = await st(); if (s.phase === 'meet' && !s.top && ['walk', 'table', 'talk', 'morning'].includes(s.gather)) break; if (s.top === 'lsNight') await page.locator('.ls-night-veil').click().catch(() => {}); else if (!(await pass())) await page.keyboard.press('Escape'); await tick(3); await page.waitForTimeout(120); }
-    await page.evaluate(({ beds, two, low, cast, stage }) => {
+    await page.evaluate(({ beds, two, low, cast, stage, gave }) => {
       const G = window.__fc.G, m = G.state.match.state, g = m.teams[m.p.hero.team];
       if (stage) m.stage = stage;
       // 前の夜（残り2人）で倒れた仲間が残っていると、見に来る人がいない
@@ -50,7 +50,9 @@ const { newPhoneContext } = require('./iphone.cjs');
       if (low) for (const q of ['w', 'f', 't']) m.p[low === 'mate' ? g.ids.find((x) => x !== 'hero' && m.p[x].alive) : 'hero'].g[q] = 24;
       g.beds = beds.map((good) => ({ good, people: [] }));
       m.phase = 'rooms'; m.phaseAt = m.t; // 集合の印を、いつもの夜と同じ「済み」に
-    }, { beds, two, low, cast, stage });
+      // 主人公が水を分けた日（食事の後の一言がお礼になる）
+      if (gave) (m.events[m.p.hero.team] ??= []).push({ kind: 'gave', stage: m.stage, at: m.t, who: 'hero', to: g.ids.find((x) => x !== 'hero'), bag: { water: 1, bread: 0, can: 0 } });
+    }, { beds, two, low, cast, stage, gave });
     await page.waitForFunction(() => window.__lsGather() === 'done', null, { timeout: 5000 }); await page.evaluate(() => { const m = window.__fc.G.state.match.state; m.phase = 'next'; m.phaseAt = m.t; });
     await tick(5); await page.waitForTimeout(300);
     for (let k = 0; k < 40 && (await top()); k++) { if (!(await pass())) await page.keyboard.press('Escape'); await page.waitForTimeout(150); }
@@ -220,6 +222,26 @@ const { newPhoneContext } = require('./iphone.cjs');
       await page.waitForTimeout(500); c = await cookNow(); ok(c.phase === 'kitchen' && two.includes(c.cook), `見送っても、仲間が渋々作る（${c.cook}）`); await shot('cook-forced'); await setPos(10, 8, 'up');
       for (let k = 0; k < 400 && (await top()) !== 'lsMeal'; k++) { await tick(2); await page.waitForTimeout(40); }
       c = await cookNow(); ok(['ok', 'fail'].includes(c.meal) && c.pot === 0 && (await top()) === 'lsMeal', `料理ができて、食事の画面が開く（${c.meal}）`); await shot('cook-meal');
+    }
+    if (want('repeat')) {
+      console.log('— 同じ仲間が3日続けてお礼を言い、寝る誘いをする（同じ文を続けない）');
+      const asks = []; const thanks = []; const heard = [];
+      for (const stage of [2, 3, 4]) {
+        await toBed({ beds: [true, true, true], stage, gave: true });
+        const from = await page.evaluate(() => { const m = window.__fc.G.state.match.state, g = m.teams[m.p.hero.team]; const a = g.ids.find((x) => x !== 'hero'); g.beds[0].people = ['hero']; m.p.hero.bed = 0; g.bedAsks = [{ from: a, to: 'hero', bed: 0 }]; return a; });
+        await page.waitForFunction(() => window.__fc.layer().top === 'choose', null, { timeout: 8000 });
+        asks.push((await page.locator('.choose-dlg p').first().innerText()).trim()); await shot(`repeat-${stage}`);
+        await page.locator('.choose-dlg .btn', { hasText: 'いいよ' }).first().click({ timeout: 3000 });
+        const told = await page.evaluate(() => window.__fc.G.state.match.state.told ?? {});
+        thanks.push(...Object.entries(told).filter(([k, n]) => n === stage && k.startsWith(`${from}|ev.end.thanks`)).map(([k]) => `${stage}:${k}`));
+        const said = (await read(`誘い${stage}`, 0)).filter((x) => !x.startsWith('?'));
+        const again = said.filter((x) => heard.includes(x));
+        ok(!again.length, `${stage}日目の寝室のつぶやきは、前の夜と同じ文が無い${again.length ? '：' + again.join(' ') : ''}`);
+        heard.push(...said);
+      }
+      console.log('   ', asks.join('\n    '), '\n   ', thanks.join(' '));
+      ok(new Set(asks).size === 3, '寝る誘いは3晩とも違う文');
+      ok(thanks.length >= 1 && new Set(thanks.map((x) => x.slice(2))).size === thanks.length, `お礼は同じ文を続けない（${thanks.length}回）`);
     }
     if (want('hero')) {
       console.log('— 仲間2人が1枚に寝て、主人公が見に行く夜');

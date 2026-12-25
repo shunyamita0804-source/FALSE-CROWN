@@ -1476,6 +1476,9 @@
   "ls.say.bed.ask.reason": [
    "{nameS}、一緒に寝ない？ 俺、体はでかいから、風よけにはなるよ"
   ],
+  "ls.say.bed.ask.again": [
+   "{nameS}、今夜も隣で寝てもいい？ この前のいびきは、忘れてくれると助かるな"
+  ],
   "ls.say.ev.start.loss.close": [
    "……{nameS}がいないと、冗談を言う相手が足りないよ。……寂しいなあ"
   ],

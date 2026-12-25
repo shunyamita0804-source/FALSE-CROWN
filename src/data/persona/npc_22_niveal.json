@@ -1030,6 +1030,9 @@
   "ls.say.bed.ask.reason": [
    "{nameS}、くっついた方があったかいわよ？"
   ],
+  "ls.say.bed.ask.again": [
+   "{nameS}、今夜も一緒に寝よ？ この前、すっごくあったかかったもん。"
+  ],
   "ls.say.ev.start.loss.close": [
    "……{nameS}、もういないの？ 昨日、一緒に笑ったのに"
   ],

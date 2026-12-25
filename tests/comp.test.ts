@@ -276,6 +276,25 @@ describe('上納箱と帳簿', () => {
     for (let i = 0; i < 30; i++) play(i, {}, (s) => { const g = s.g!, L = RL.lootOf(g).filter((l) => l.who && l.k === g.k - 1); expect(L.length).toBeLessThanOrEqual(2); if (g.k === 12) expect(L.length).toBe(0); else if (L.length === 2) two++; else if (L.length) one++; });
     expect(two).toBeGreaterThan(60); expect(one).toBeGreaterThan(60);
   });
+
+  it('専務の達成率：1つも無くならなければ100%。盗まれても、自分で抜いても下がり、発表で取り戻すと上がる。無実の人から取り戻しても同じ', () => {
+    const { g } = start(3), s = by(g, 'sen'), a = by(g, 'sales'), b = by(g, 'dev'); RL.allWork(g);
+    expect(RL.safeOf(g).a).toBe(1);
+    RL.take(g, a, 20, 'dev'); const one = RL.safeOf(g).a; expect(one).toBeLessThan(1);
+    RL.take(g, s, 20, 'pr'); const two = RL.safeOf(g).a; expect(two).toBeLessThan(one);
+    RL.judge(g, s, b, true); expect(g.rcv).toBeGreaterThan(0); expect(RL.safeOf(g).a).toBeGreaterThan(two);
+    const v = RL.guard(g)!; expect(s.a[g.k]).toBe(v); expect(RL.perf(g, s)).toBe(v);
+  });
+
+  it('専務の降格：票は要らず、会社に8人のまま。降ろされた人は社員になり、席についたばかりの専務は降ろせない。クビの決まりは別', () => {
+    for (let i = 0; i < 40; i++) {
+      const { g } = start(i), s = RL.sen(g)!, L = RL.heirs(g), x = L[i % L.length]; g.k = 2; expect(RL.canDemote(g)).toBe(true); expect(L).not.toContain(s);
+      const up = RL.demote(g, x);
+      expect(RL.sen(g)).toBe(x); expect(RL.isStaff(s)).toBe(true); expect(g.people.map((p) => p.role).sort()).toEqual([...RL.ROLES].sort());
+      for (const u of up) expect(g.people[u.i].role).toBe(u.to);
+      expect(RL.canDemote(g)).toBe(false); expect(RL.cands(g)).not.toContain(s); expect(s.t).toBeLessThanOrEqual(34);
+    }
+  });
 });
 
 describe('台詞', () => {

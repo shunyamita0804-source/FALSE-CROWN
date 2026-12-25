@@ -1482,6 +1482,9 @@
   "ls.say.bed.ask.reason": [
    "{nameS}、一緒に寝よ？ 2人で寝た方が、朝あったかいんだって"
   ],
+  "ls.say.bed.ask.again": [
+   "{nameS}、今夜も一緒に寝よ？ この前、あったかくて夢も見なかったの"
+  ],
   "ls.say.ev.start.loss.close": [
    "……{nameS}の声、まだ耳に残ってる。……でも、いないんだね"
   ],

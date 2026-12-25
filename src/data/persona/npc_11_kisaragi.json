@@ -1495,6 +1495,9 @@
   "ls.say.bed.ask.reason": [
    "{nameS}、一緒に寝るわよ。私が冷えるのは、許されないことだもの"
   ],
+  "ls.say.bed.ask.again": [
+   "{nameS}、今夜も半分空けなさい。……この前は、悪くなかったわ"
+  ],
   "ls.say.ev.start.loss.close": [
    "……{nameS}がいないわ。……誰が、私の話し相手をするのよ"
   ],

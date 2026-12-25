@@ -201,7 +201,6 @@ export function initFlow(): void {
         await U.modal(`<h2>${tt('comp.led.k')}</h2><div class="how w1"><ol><li>${tt('comp.led.1', { n: RL.lost(g, g.k - 1) })}</li><li>${tt('comp.led.2')}</li><li>${tt('comp.led.3')}</li></ol></div><div class="acts">${btn('ok', tt('comp.flow.78'), '', 1)}</div>`);
       }
       const n = await F.audit(g);
-      RL.audited(g, me, n);
       WD.lock = true;
       WD.btn(null);
       await U.big(`<small>${tt('comp.led.k')}</small>${tt('comp.led.end', { n })}`, 2400);
@@ -229,7 +228,7 @@ export function initFlow(): void {
   };
   const HOW: any = {
     pres: [tt('comp.flow.62'), [tt('comp.flow.63'), tt('comp.flow.64'), tt('comp.flow.65'), tt('comp.flow.66')], tt('comp.flow.67')],
-    sen: [tt('comp.flow.68'), [tt('comp.flow.69'), tt('comp.flow.70'), tt('comp.flow.71'), tt('comp.flow.72')], tt('comp.flow.73')],
+    sen: [tt('comp.flow.68'), [tt('comp.sen.how'), tt('comp.flow.69'), tt('comp.flow.71'), tt('comp.flow.72')], tt('comp.flow.73')],
     dep: [tt('comp.flow.74'), [tt('comp.flow.69'), tt('comp.flow.70'), tt('comp.flow.75'), tt('comp.flow.76')], tt('comp.flow.77')],
   };
   const how = async (k: any) => {
