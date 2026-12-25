@@ -1,7 +1,7 @@
 # 英語版の決まり（訳を足す・日本語を直す前に読む）
 
 本人の決定（2026-12-25）：先に訳していき、そろうまで製品版では隠す（`src/config/storeRelease.ts` の `EN_READY = false`）。
-声は日本語のままで、字幕だけ英語にする。日本語がまだ変わる所（クラウン・カンパニーの定例会など）は後に回す。
+声は日本語のままで、字幕だけ英語にする。日本語がまだ変わる所は後に回す（今残っている所は「まだ訳していない所」）。
 
 `EN_READY` を true にする条件：
 1. 日本語がどこにも残っていない（`en.mjs status` の必須の残りが 0、英語の通しで `japanese.txt` が空）
@@ -94,6 +94,28 @@ node scripts/locale/en.mjs check           差し込み口・日本語の残り�
 | 封鎖／追いかけっこ | sealed off / the chase |
 | 部屋 | Storage / Library / Infirmary / Lab / Greenhouse / Lounge / Power room |
 
+クラウン・カンパニーの言葉：
+
+| 日本語 | 英語 |
+|---|---|
+| 専務／部長／社員／元社員 | Vice President（短い所は VP）/ Head of Sales・Dev・PR / staff / Ex-employee |
+| 営業／開発／広報 | Sales / Development / PR |
+| 会社の資産／手持ち／隠し金 | Company funds / Cash / Hidden cash |
+| 達成率／稼ぎ／歩合 | Score / Earned / Work bonus |
+| 信頼／社員からの信用 | Trust / staff trust |
+| 弱み／告げ口／無茶ぶり | dirt / tell the boss / Crazy order |
+| 上納箱／帳簿／目撃の記録 | cash box（場所が分かる所は box）/ ledger / On record |
+| 納める／抜く／回収 | pay in / steal / collect |
+| 定例会／役員会議／信任決議 | Monthly meeting / Board meeting / Vote of confidence |
+| 約束 | Promise（札は Vow 50%） |
+| 売店／金庫 | Store（Company Store）/ Company Safe |
+| 社長室／専務室／休憩室 | Boss's Office / VP's Office / Break Room |
+| 利益確定／損切り | Cash out / Cut loss |
+
+売店は、館の中では canteen、カンパニーの中では Store と書き分ける。
+月は `monthWord()`（src/i18n/i18n.ts）を通す。日本語では数、英語では Jan〜Dec になる。
+新聞のメモに写せる長さは、英語の時だけ3倍にしてある（boss.ts）。新聞の手がかりの文は 78 字、見出しは 38 字までにする。
+
 番組の人：Howard（ハワード）、Mia（ミア）、Vivian（ヴィヴィアン）、Noah（ノア）。番組名は FALSE CROWN。
 
 ## 人柄ごとの話し方
@@ -127,6 +149,18 @@ node scripts/locale/en.mjs check           差し込み口・日本語の残り�
 
 笑い声：ふふ＝Heh（Niveal・Celine・Monica は Hehe）、えへへ＝Hehe、はははっ＝Ha ha ha。
 水回りと扉ごしの場面は、軽い冗談と照れまでにする。体の描写は足さない。
+
+## まだ訳していない所（12-25）
+
+どれも英語の画面では日本語のまま出る。製品版では英語を隠してあるので、製品版の画面には出ない。
+
+- カンパニーの1人ずつの会話（`src/locales/ja/comp_lines.json`）約 2,700 文。社長への口調の直しが終わってから訳す。
+- 社長へのおだてと、社長の返事（`comp.court.2`〜`comp.court.69` のうち 57 文）。上と同じ理由。
+- 人ごとの言い回し（所 `persona`）約 3.1 万文。訳が無くても、全員共通の英語が出る。
+- 英語の得意な人の読み合わせと、実機の確認。この2つが終わるまで `EN_READY` を true にしない。
+
+カンパニーだけを英語で流す時は、`GAME_LANG=en ROLE=dev SHOTS=80 sh scripts/with-preview.sh node scripts/check-comp-tap.cjs <出力先>`。
+残った日本語と、枠からはみ出した文を最後に書き出す。
 
 ## まだ決まっていない事
 

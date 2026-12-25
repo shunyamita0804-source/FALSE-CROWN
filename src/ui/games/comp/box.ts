@@ -1,5 +1,5 @@
 import { assetUrl } from '../../../assets/registry';
-import { t as tt } from '../../../i18n/i18n';
+import { monthWord, t as tt } from '../../../i18n/i18n';
 import type { CompDep, CompG, CompLedger, CompPerson } from '../../../matches/comp_rule';
 import * as RL from '../../../matches/comp_rule';
 import { $, art, AU, FR, U, WD, depName, listen, unlisten } from './ctx';
@@ -138,10 +138,10 @@ export function initBox(): void {
         };
       });
       const v = await U.modal(
-        `<div class="ld8"><h2>${tt('comp.led.t', { d: depName(l.d), m: RL.MON[g.k - 1]! })}</h2><div><ul>${l.L.map((x) => `<li><span>${nm(x.i)}</span><b>${x.e} G</b></li>`).join('')}</ul><p><span>${tt('comp.led.box')}</span><b>${RL.boxed(g, l)} G</b></p></div><h3>${tt('comp.led.q')}</h3></div><div class="acts">${U.btn('y', tt('comp.led.y'))}${U.btn('n', tt('comp.led.n'))}</div>`,
+        `<div class="ld8"><h2>${tt('comp.led.t', { d: depName(l.d), m: monthWord(RL.MON[g.k - 1]!) })}</h2><div><ul>${l.L.map((x) => `<li><span>${nm(x.i)}</span><b>${x.e} G</b></li>`).join('')}</ul><p><span>${tt('comp.led.box')}</span><b>${RL.boxed(g, l)} G</b></p></div><h3>${tt('comp.led.q')}</h3></div><div class="acts">${U.btn('y', tt('comp.led.y'))}${U.btn('n', tt('comp.led.n'))}</div>`,
       );
       look[l.d] = v === 'n';
-      U.log(tt(v === 'n' ? 'comp.led.log.n' : 'comp.led.log.y', { d: depName(l.d), m: RL.MON[g.k - 1]! }), tt('comp.led.k'));
+      U.log(tt(v === 'n' ? 'comp.led.log.n' : 'comp.led.log.y', { d: depName(l.d), m: monthWord(RL.MON[g.k - 1]!) }), tt('comp.led.k'));
     }
     g.look = look;
     return led.filter((l) => look[l.d] === RL.lost(g, g.k - 1, l.d) > 0).length;
