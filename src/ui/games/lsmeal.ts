@@ -62,6 +62,8 @@ export function lsMealScene(o: LsMealOpts): Promise<void> {
           cell.row.classList.toggle('low', to < VITAL_LOW);
           if (x.id === 'hero') cell.num.textContent = String(to);
           if (to === from) continue;
+          // 100 で止まった分は増えない。なぜ増え方が小さいかが分かるように
+          if (to >= 100) cell.fill.parentElement!.append(h('span', { class: 'lsm-full' }, t('ls.meal.full')));
           cell.row.classList.add('hit', to > from ? 'up' : 'down');
           cell.delta.textContent = to > from ? `+${to - from}` : x.id === 'hero' ? `−${from - to}` : '▼';
         }
@@ -101,6 +103,7 @@ export function lsMealScene(o: LsMealOpts): Promise<void> {
       head.textContent = t(`ls.meal.s.${st.k}`);
       sub.textContent = text(st);
       next.textContent = t(at === o.steps.length - 1 ? 'ls.meal.end' : 'ls.meal.next');
+      for (const el of root.querySelectorAll('.lsm-full')) el.remove();
       for (const c of cards.values()) for (const k of VITAL_KEYS) { c.cells[k].delta.textContent = ''; c.cells[k].row.classList.remove('hit', 'up', 'down'); }
       for (const [id, el] of uses) { el.replaceChildren(...use(st, id)); el.classList.toggle('bad', st.k === 'cook' && o.sick === id); }
       root.classList.remove('up', 'pop');

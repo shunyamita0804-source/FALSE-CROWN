@@ -1413,6 +1413,7 @@
   "ls.meal.keepNone": "Nothing to pack",
   "ls.meal.dish": "Meal",
   "ls.meal.sick": "Bad stomach",
+  "ls.meal.full": "Full",
   "ls.meal.next": "Next",
   "ls.meal.end": "Finish the meal",
   "ls.vital.why.usual": "Usual drop: Water −{w}, Food −{f}",

@@ -348,8 +348,10 @@ export function lsRooms(host: LsRoomHost) {
   /** extra：棚の中で取ったが、まだリュックへ入れていない物（閉じた時に入る）。数に足して見せる（取ったのに 0/6 のままだった。2026-12-21） */
   const bagLine = (extra?: Bag) => {
     const p = hero();
-    const n = lsUsed(lsLayOf(p)) + (extra ? LS_CARRY.reduce((x, it) => x + extra[it] * lsSize(it as LsThing), 0) : 0);
-    return h('div', { class: `ls-close-bag${n > LS_CELLS ? ' over' : ''}` }, bagIcon('hero', lsFill(p.bag)), h('span', null, `${t('ls.bag')} ${n}/${LS_CELLS}${t('ls.gb.unit')}`),
+    // 取ったばかりの物は、閉じた時に入る。9マスを超えた分は足元に残る
+    const all = lsUsed(lsLayOf(p)) + (extra ? LS_CARRY.reduce((x, it) => x + extra[it] * lsSize(it as LsThing), 0) : 0);
+    const n = Math.min(all, LS_CELLS);
+    return h('div', { class: `ls-close-bag${all > LS_CELLS ? ' over' : ''}` }, bagIcon('hero', lsFill(p.bag)), h('span', null, `${t('ls.bag')} ${n}/${LS_CELLS}${t('ls.gb.unit')}`),
       ...LS_ITEMS.filter((it) => p.got[it] > 0).map((it) => h('span', { class: 'ls-rhud-got' }, itemIcon(it, p.got[it]))));
   };
 
