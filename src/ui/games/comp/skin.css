@@ -122,3 +122,10 @@
 .comp-root .pk8.one{display:flex;justify-content:center;margin-top:10px}.comp-root .pk8.one>div{text-align:center;color:#fff;font:600 16px/1.35 sans-serif}.comp-root #cp_big .pk8.one img{width:96px;height:96px;box-shadow:0 0 0 3px #ffe27a,0 0 20px #ffc83c}
 /* 灯りの当たった人：光が絵の四角い枠で切れて見えないようにする */
 .comp-root #cp_st #cp_cast.t9.drk .p.sp9{clip-path:inset(-22px -110px 0 -110px)}.comp-root #cp_st #cp_cast.drk .p.sp9 img{filter:none}
+/* お金をつかみ取る大画面と、入口の帳簿 */
+.comp-root #cp_st .sn8 :is(.nm8,.ey8){border:2px solid #c69c4c;background:linear-gradient(#1a2446f2,#0a1026f2);box-shadow:0 5px 14px #000a;color:#fff3d2}
+.comp-root #cp_st .sn8 small{color:#e8d6a6}.comp-root #cp_st .sn8 .nm8 b{color:#ffe27a}
+.comp-root #cp_st .sn8 .ey8 i{border:1px solid #c69c4c;background:#04060f}.comp-root #cp_st .sn8 .ey8 u{background:linear-gradient(90deg,#e6b23c,#d8452e)}
+.comp-root #cp_st .sn8 .se8{background:radial-gradient(circle at 50% 45%,#0000 30%,#1a0206d9)}.comp-root #cp_st .sn8 .se8 b{border:2px solid #e2664e;background:linear-gradient(#5a1018,#2c0509);color:#ffe9dc}
+.comp-root #cp_st .ld8>div{background:var(--sk-ledger) center/100% 100% no-repeat;color:#3a2410}
+.comp-root #cp_st .ld8 :is(li,p,b){color:#3a2410}

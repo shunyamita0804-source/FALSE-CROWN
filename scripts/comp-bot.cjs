@@ -37,8 +37,13 @@ module.exports.compBot = (rate) => {
   function free(h, S, b) {
     const c = FR.cur; S.bt = (S.bt ?? 0) + 1;
     // 金庫は少しつかんだら離れる（ずっと押していると、そこから動かない）
-    if (b && c?.id === 'grab') { if (Math.random() < 0.3) { if (!WD.held) WD.press(); return; } }
-    else {
+    // 上納箱：まず自分の部署の箱へ納める。専務は3つ集めて、会議室の箱へ入れる
+    const box = !S.paid ? RL.dep(U.g.people[0]) : !S.put && S.qd ? ['sales', 'dev', 'pr'].find((d) => !S.col[d]) ?? 'hub' : null;
+    if (box) {
+      if (b && ['pay', 'col', 'put'].includes(c?.id)) { if (c.id === 'col' && vis('#cp_act2') && Math.random() < 0.05) WD.press2(); else WD.press(); return; }
+      const [r, x, y] = FR.BX[box]; if (!h.path) WD.go(h, r, x, y); return;
+    }
+    {
       WD.held = false;
       if (b && c && (c.id === 'end' ? S.qd || S.bt > 300 : c.id === 'safe' ? S.qd && Math.random() < 0.05 : Math.random() < 0.5)) { WD.press(); return; }
     }
@@ -54,6 +59,7 @@ module.exports.compBot = (rate) => {
     let e = vis('#cp_modal'); if (e) { (choices(e).at(-1) ?? e.querySelector('.x'))?.click(); return; }
     e = vis('#cp_big'); if (e) {
       if (FR.rub) { FR.rub(140); return; }
+      if (e.querySelector('.sn8')) { pick([...e.querySelectorAll('.it8:not(.go8)')].concat(Math.random() < 0.2 ? [e.querySelector('.cl8')] : []))?.click(); return; }
       if (E8.S) { eventPlay(e, E8.S); return; }
       const c = choices(e); if (c.length && e.querySelector('.gz')) { if (+(e.querySelector('u').dataset.v || 0) > 0.85) c[0].click(); } else (c.length ? pick(c) : e).click();
       return;

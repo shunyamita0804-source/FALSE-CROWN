@@ -261,3 +261,23 @@
 .comp-root .rg::before{content:'';position:absolute;inset:26px 0 8px;background:var(--ic,none) center/contain no-repeat;opacity:.34}.comp-root .rg.no::before{opacity:.18}
 /* 英語は、メモの分野の札を縦に寝かせる（1文字ずつ積むと入らない） */
 html[lang="en"] .comp-root #cp_st .sid .memo u{writing-mode:vertical-rl;flex-direction:row;font-size:8px;letter-spacing:0;white-space:nowrap;transform:rotate(180deg)}
+/* お金をつかみ取る大画面（box.ts）と、入口の帳簿 */
+.comp-root .sn8{position:relative;width:844px;height:390px;overflow:visible;touch-action:none}
+.comp-root .sn8 .bg8{position:absolute;left:calc(0px - var(--bl));top:calc(0px - var(--bt));width:calc(844px + var(--bl) + var(--br));height:calc(390px + var(--bt) + var(--bb));object-fit:cover;pointer-events:none}
+.comp-root .sn8 .it8{position:absolute;width:112px;height:92px;margin:-46px 0 0 -56px;padding:0;border:0;background:none;transform:rotate(var(--r));transition:transform .3s,opacity .3s,top .3s}
+.comp-root .sn8 .it8 img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 6px #000b);pointer-events:none}
+.comp-root .sn8 .it8.go8{top:400px!important;opacity:0;transform:scale(.6);pointer-events:none}
+.comp-root .sn8 .hd8{position:absolute;width:150px;height:150px;margin:-46px 0 0 -72px;pointer-events:none;z-index:3;filter:drop-shadow(0 8px 8px #000a)}
+.comp-root .sn8 .nm8,.comp-root .sn8 .ey8{position:absolute;top:22px;box-sizing:border-box;width:196px;height:70px;padding:8px 14px;border-radius:9px;text-align:left}
+.comp-root .sn8 .nm8{left:22px}.comp-root .sn8 .ey8{right:22px}
+.comp-root .sn8 .nm8 small,.comp-root .sn8 .ey8 small{display:block;margin:0;font-size:14px;line-height:1.3}
+.comp-root #cp_big .sn8 .nm8 b{display:block;margin:0;font:700 25px/1.1 var(--serif)}
+.comp-root .sn8 .ey8 i{display:block;height:14px;margin-top:6px;border-radius:7px;overflow:hidden}.comp-root .sn8 .ey8 u{display:block;height:100%;width:0}
+.comp-root #cp_big .sn8 .cl8{position:absolute;left:auto;right:22px;bottom:18px;width:190px;margin:0;z-index:4}
+.comp-root .sn8 .se8{position:absolute;inset:0;z-index:5}.comp-root .sn8 .se8 img{position:absolute;left:50%;bottom:-20px;height:380px;transform:translateX(-50%)}
+.comp-root #cp_big .sn8 .se8 b{position:absolute;left:50%;bottom:36px;transform:translateX(-50%);padding:8px 26px;border-radius:9px;white-space:nowrap;font:700 26px/1.4 var(--serif)}
+.comp-root .sn8.ct8 :is(.it8,.hd8,.cl8){opacity:0}
+.comp-root .ld8 h2{margin:0 0 8px}.comp-root .ld8 h3{margin:10px 0 0;font:700 18px/1.4 var(--serif)}
+.comp-root .ld8>div{display:grid;grid-template-columns:1fr 1fr;box-sizing:border-box;width:466px;height:220px;margin:0 auto;padding:30px 42px 26px 40px;gap:52px}
+.comp-root .ld8 ul{margin:0;padding:0;list-style:none}.comp-root .ld8 li{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:17px;line-height:2.1}
+.comp-root .ld8 p{margin:0;text-align:center;font-size:15px}.comp-root .ld8 p b{display:block;margin-top:22px;font:700 34px/1.2 var(--serif)}

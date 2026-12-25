@@ -14,7 +14,7 @@ export function initWorld(): void {
     OY = BAR,
     camY: number | null = null,
     camX = 0;
-  Object.assign(WD, { room: 'hub', A: [], under: null, over: null, dyn: [], pops: [], parts: [], shakeT: 0, lock: true, HERO: 256, NPC: 218, img, tick: null });
+  Object.assign(WD, { room: 'hub', A: [], under: null, over: null, dyn: [], pops: [], parts: [], shakeT: 0, lock: true, lid: {}, HERO: 256, NPC: 218, img, tick: null });
   // 家具：[絵, 中心x, 足元y, 幅, 当たりの奥行き(0=通れる)]。扉：[x0,y0,x1,y1, 行き先, 出る所x, y]
   const TOP = (to: any, x: any, y: any) => [540, 180, 740, 214, to, x, y],
     RT = (to: any, x: any, y: any) => [1236, 310, 1280, 476, to, x, y],
@@ -25,6 +25,7 @@ export function initWorld(): void {
       p: [
         ['o_mtable', 640, 500, 330, 110],
         ['', 1002, 222, 160, 20],
+        ['o_box', 860, 294, 92, 40],
       ],
       d: [TOP('pres', 640, 610), RT('sales', 90, 400), LF('dev', 1190, 400), [380, 662, 540, 720, 'pr', 640, 250], [780, 662, 940, 720, 'sen', 640, 250], [580, 662, 740, 720, 'rest', 640, 250]],
       ext: [
@@ -66,6 +67,8 @@ export function initWorld(): void {
       n: tt('comp.world.3'),
       p: [
         ['o_desk', 780, 330, 210, 60],
+        ['o_box', 1120, 330, 92, 44],
+        ['o_ledger', 200, 306, 70, 24],
         ['o_small', 420, 480, 150, 40],
       ],
       d: [LF('hub', 1190, 400)],
@@ -79,6 +82,8 @@ export function initWorld(): void {
       n: tt('comp.world.4'),
       p: [
         ['o_desk', 640, 330, 210, 60],
+        ['o_box', 160, 330, 92, 44],
+        ['o_ledger', 1080, 306, 70, 24],
         ['o_small', 880, 480, 150, 40],
       ],
       d: [RT('hub', 90, 400)],
@@ -93,6 +98,8 @@ export function initWorld(): void {
       n: tt('comp.world.5'),
       p: [
         ['o_desk', 980, 350, 210, 60],
+        ['o_box', 1080, 524, 92, 44],
+        ['o_ledger', 800, 282, 70, 24],
         ['o_small', 420, 500, 150, 40],
       ],
       d: [TOP('hub', 460, 600)],
@@ -759,7 +766,7 @@ export function initWorld(): void {
     const L = (WD.bare ? [] : rm.p).concat((WD.extra && WD.extra[r]) || []).map((p: any) => ({
       y: p[2],
       f: () => {
-        const i = p[0] && img(p[0] === 'o_safe_open' && U.g && U.g.co.cash < 150 ? 'o_safe_low' : p[0]);
+        const i = p[0] && img(p[0] === 'o_safe_open' && U.g && U.g.co.cash < 150 ? 'o_safe_low' : p[0] === 'o_box' && WD.lid[r] > 0 ? 'o_box_open' : p[0]);
         if (i && i.width) {
           const h = (p[3] * i.height) / i.width;
           cx.drawImage(i, p[1] - p[3] / 2, p[2] - h, p[3], h);

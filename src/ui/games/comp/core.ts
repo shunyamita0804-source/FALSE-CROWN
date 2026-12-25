@@ -387,7 +387,7 @@ export function initCore(): void {
       e.classList.remove(c);
     }, 2000);
   };
-  // ---- 隠し金：会社から抜いたお金。役員会議を越えるまでは、手持ちではない ----
+  // ---- 隠し金：会社から抜いたお金。次の月の定例会を越えるまでは、手持ちではない ----
   U.bag = () => {
     const g = U.g,
       p = g?.people[0],
@@ -395,8 +395,9 @@ export function initCore(): void {
       n = Math.round(p?.role ? p.bag : 0);
     e.hidden = !n;
     if (!n) return;
-    const left = 2 - (g.k % 3);
-    e.innerHTML = `<span>${tt('comp.core.17')}</span><b>${n}</b><small>${left ? tt('comp.core.18', { n: left }) : tt('comp.core.19')}</small>`;
+    // 先月までに盗んだ分は、今月の定例会を越えれば自分の物になる
+    const left = !RL.lootOf(g).some((l) => l.who === 0 && l.k < g.k && l.left > 0);
+    e.innerHTML = `<span>${tt('comp.core.17')}</span><b>${n}</b><small>${tt(left ? 'comp.core.18' : 'comp.core.19')}</small>`;
   };
   U.top = () => {
     const g = U.g,

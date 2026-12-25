@@ -122,11 +122,9 @@ export function initCourt(): void {
         boss = me === pr,
         P0 = F.ac(pr),
         h = WD.hero;
-      const S: any = (F.S = { n: 3, fav: 0, got: 0, boss, acts: {}, on: 1 });
+      const S: any = (F.S = { n: 3, fav: 0, got: 0, boss, acts: {}, on: 1, t: 0, paid: !RL.dep(me), col: {}, put: me !== sn });
       let busy = false;
-      RL.on(g).forEach((x: any) => {
-        if (x.i) RL.npcTake(g, x);
-      });
+      const plan = RL.thieves(g);
       if (pr.i) RL.npcScatter(g);
       const stool: any = {
           room: 'pres',
@@ -173,9 +171,6 @@ export function initCourt(): void {
         if (OF.S[SK].pre) OF.S[SK].pre({ P0 });
         S.zz = P0.nap;
       }
-      // 見回りの気配：専務が帳簿を調べる月は、帳簿を持って机を回っている（調べない月も、たまに回っている）
-      S.pat = sn && sn.i && (RL.patrol(g) || R() < 0.2);
-      if (S.pat) void U.sleep(F.tip || 600).then(() => S.on && !WD.lock && U.toast(tt('comp.court.pat', { name: sn!.name }), 3600));
       WD.gate = (to: any) => !(to === 'recep');
 
       // ほかの人は、自分の机か、休憩室か、会議室にいる
@@ -202,13 +197,6 @@ export function initCourt(): void {
         if (a.path) return;
         a.w8 -= dt;
         if (a.w8 > 0) return;
-        if (a.p === sn && S.pat) {
-          const z = F.desk(pick(RL.on(g).filter((q: any) => RL.dep(q))));
-          WD.go(a, z[0], z[1] + 70, z[2]);
-          WD.bub(a, tt('comp.court.patsay'), 3);
-          a.w8 = 4 + R() * 3;
-          return;
-        }
         if ((a.p.act === 'work' && R() < 0.6) || (a.p === sn && R() < 0.5)) F.toDesk(a);
         else {
           const q = R() < 0.5 ? 'rest' : 'hub',
@@ -218,66 +206,127 @@ export function initCourt(): void {
         a.w8 = 6 + R() * 7;
       };
 
-      // ---- 机の封筒・金庫：押している間つかむ。取るほど手が早くなり、離しても止まりにくい ----
-      const G = F.grabAt(me),
-        // 1か月に取れる上限。端数があると、もう増えないのにボタンだけが残る
+      // ---- 上納箱：仕事の後に納め、専務が集めて会議室の箱へ入れる。1か月に1回だけ、だれでも盗める ----
+      const DEPS3 = RL.DEP,
+        own = RL.dep(me),
+        // 1か月に取れる上限
         cap = Math.max(1, Math.floor(RL.honey(g, me) * 1.15)),
-        /** 今月、あといくら取れるか */
-        more = () => cap - S.got;
-      let hid: any = null,
-        stick = 0,
-        gT = 0,
-        ct = 0,
-        stk = 0;
-      const grab = (dt: any) => {
-        const v = (RL.honey(g, me) / 2.6) * (1 + me.rot * 1.6) * dt;
-        gT = Math.min(gT + v, more());
-        ct -= dt;
-        if (ct <= 0) {
-          ct = Math.max(0.05, 0.13 - me.rot * 0.08);
-          se('chip', 0.45);
-          WD.parts.push({ x: G[1], y: G[2] - 60, vx: (R() - 0.5) * 200, vy: -200 - R() * 120, a: 0.5, c: '#ffd76a', s: 7 });
-          S.acts.grab = 1;
-        }
-        if (gT >= 1) {
-          const n = Math.floor(gT);
-          gT -= n;
-          RL.take(g, me, n);
-          S.got += n;
-          U.bag();
-          const mb = $('#mb');
-          mb.classList.remove('bp9');
-          void mb.offsetWidth;
-          mb.classList.add('bp9');
-          if (more() <= 0) {
-            // 上限まで取った。ボタンを消して、理由を出す
-            stick = 0;
-            WD.held = false;
-            se('ok', 0.6);
-            WD.pop(G[1], G[2] - 120, tt('comp.court.full'), '#ffe27a', 30, 2.2);
-            U.toast(tt('comp.court.full2', { n: S.got }), 3200);
+        /** 箱に触っている所を見た。自分の部署の人の納金は、だまって記録に残す */
+        spy = (x: any, d: any) => {
+          if (h.room !== F.BX[d][0] || !RL.see(g, me, x, d)) return;
+          const v = { d: depName(d), name: x.name };
+          U.log(tt(x === sn ? 'comp.seen.sen' : 'comp.seen.log', v), tt('comp.seen.k'));
+          if (RL.dep(x) !== d) U.toast(tt('comp.seen.t', { t: tt(x === sn ? 'comp.seen.sen' : 'comp.seen.log', v) }), 2600);
+        },
+        /** NPC が箱の前へ行って、少しの間さわる */
+        touch = async (a: any, d: any, ms: number, f: () => void) => {
+          a.busy = 1;
+          const [r, x, y] = F.BX[d],
+            side = (a.p.i % 2 ? 1 : -1) * 34;
+          await Promise.race([WD.go(a, r, x + side, y), U.sleep(9000)]);
+          if (!S.on) return;
+          a.dir = 1;
+          a.bow = 0.32;
+          // 納める人も盗む人も、ふたは同じように開く（ふたでは見分けられない）
+          WD.lid[r] = (WD.lid[r] ?? 0) + 1;
+          for (let i = 0; i < 3 && S.on; i++) {
+            if (h.room === r) se('chip', 0.35);
+            await U.sleep(ms / 3);
           }
-          lux();
-        }
-        WD.shakeT = Math.max(WD.shakeT, me.rot * 3);
-        if (me.rot > 0.3) stick = me.rot * 1.1;
-        if (R() < dt * 0.6) {
-          const a = WD.A.find((z: any) => z.i && z.room === h.room && H(z.x - h.x, z.y - h.y) < 230 && !(z.sawT > WD.t));
-          if (a) {
-            a.sawT = WD.t + 6;
-            WD.face(a, h);
-            WD.bub(a, tt('comp.court.78'), 1.6);
-            me.sn = Math.min(3, (me.sn || 0) + 1);
-            // 見た同僚は、定例会であなたを暴くかもしれない。口止めは自由時間のうちに
-            if (RL.witness(g, a.p)) {
-              // 話し終えた後でも、口止めの1回だけは話せる
-              a.tk = 0;
-              S.n = Math.max(1, S.n);
-              U.toast(tt('comp.saw.t', { name: a.p.name }), 3600);
+          WD.lid[r]--;
+          if (!S.on) return;
+          f();
+          a.bow = 0;
+          a.busy = 0;
+          a.w8 = 0.4;
+        },
+        /** 計画どおりに盗む。先に専務が集めてしまった箱からは盗めない */
+        rob0 = (z: any, L?: any[]) => {
+          if (z.done) return;
+          z.done = 1;
+          if (z.d !== 'safe' && S.col[z.d]) return;
+          RL.steal(g, z, L);
+        },
+        inRoom = (r: string, x: any) => WD.A.filter((a: any) => a.i && a.p !== x && a.room === r).map((a: any) => a.p),
+        jobs: { t: number; a: any; f: () => void }[] = [];
+      WD.A.forEach((a: any) => {
+        const d = a.i && RL.dep(a.p);
+        if (d && !LN.includes(a)) jobs.push({ t: 0.6 + R() * 5, a, f: () => touch(a, d, 1100, () => spy(a.p, d)) });
+      });
+      plan.forEach((z: any) => {
+        const a = F.ac(z.x);
+        // 社長は自分の金庫、専務は集める時に盗む
+        if (!a || z.d === 'safe' || z.x === sn) return;
+        jobs.push({
+          t: 7 + R() * 9,
+          a,
+          f: () =>
+            touch(a, z.d, 2600, () => {
+              spy(z.x, z.d);
+              rob0(z, inRoom(F.BX[z.d][0], z.x).filter(() => R() < 0.6));
+            }),
+        });
+      });
+      const gather = async (a: any) => {
+        for (const d of RL.shuf([...DEPS3])) {
+          if (!S.on) return;
+          const z: any = plan.find((q: any) => q.x === sn && q.d === d);
+          await touch(a, d, z ? 2400 : 900, () => {
+            if (z) {
+              spy(sn, d);
+              rob0(z, inRoom(F.BX[d][0], sn).filter(() => R() < 0.6));
             }
-          }
+            S.col[d] = 1;
+          });
         }
-        h.bow = 0.35 + 0.2 * Math.sin(WD.t * 26);
+        if (S.on) await touch(a, 'hub', 900, () => {});
+      };
+      const pay = async () => {
+        busy = WD.lock = true;
+        WD.btn(null);
+        h.dir = 1;
+        const n = ri((me.e[g.k] ?? 0) * (g.slump ? RL.P.slumpX : 1));
+        WD.coins(F.BX[own!][1], F.BX[own!][2] - 40, 8);
+        se('coin2');
+        U.toast(tt('comp.box.paid', { n, d: depName(own!) }), 2000);
+        S.paid = true;
+        await U.sleep(500);
+        busy = WD.lock = false;
+      };
+      const rob = async (d: any) => {
+        busy = WD.lock = true;
+        WD.btn(null);
+        WD.btn2(null);
+        const r = await F.snatch(d === 'safe', d === 'safe' ? cap : Math.max(1, Math.min(cap, RL.boxOf(g, d))), inRoom(h.room, me).filter((x: any) => d !== 'safe' || x !== pr));
+        if (r.n) {
+          S.got += RL.take(g, me, r.n, d);
+          S.acts.grab = 1;
+          U.bag();
+          lux();
+          if (r.by) {
+            RL.see(g, r.by, me, d);
+            const a = F.ac(r.by);
+            if (a) a.tk = 0;
+            S.n = Math.max(1, S.n);
+            U.toast(tt('comp.saw.t', { name: r.by.name }), 3600);
+          } else U.toast(tt('comp.box.took', { n: r.n }), 2400);
+        }
+        busy = WD.lock = false;
+      };
+      const collect = async (d: any) => {
+        busy = WD.lock = true;
+        WD.btn(null);
+        WD.btn2(null);
+        h.dir = 1;
+        const at = F.BX[d];
+        WD.coins(at[1], at[2] - 40, 10);
+        se('coin2');
+        if (d === 'hub') {
+          S.put = true;
+          U.toast(tt('comp.box.done'), 2200);
+        } else S.col[d] = 1;
+        await U.sleep(500);
+        busy = WD.lock = false;
       };
 
       // ---- 話しかける ----
@@ -402,11 +451,9 @@ export function initCourt(): void {
           g.S -= 4;
           x.rel[0] = Math.max(0, x.rel[0] - 0.1);
           g.W += 3;
-          const b = x.bag;
+          const b = RL.drain(g, x);
           if (b) {
-            x.bag = 0;
             g.co.cash += b;
-            g.leak = Math.max(0, g.leak);
             U.top();
             await U.say(x, L8(x, 'ac'), 'pale');
             await U.big(`<small>${tt('comp.court.104', { name: x.name })}</small>${tt('comp.court.105', { b })}`, 2400);
@@ -415,12 +462,15 @@ export function initCourt(): void {
         if (v === 'q') {
           const t = g.ev[nX].t;
           await U.say(x, line(x, FACT.caughtKey(t, x.bag)), 'pale');
-          const r = RL.tell(g, nX, me);
+          RL.tell(g, nX, me);
+          const b = t === 'steal' ? RL.drain(g, x) : 0;
+          g.co.cash += b;
+          if (b) x.caught = 1;
           g.W -= 6;
           F.evs();
           U.top();
-          if (t !== 'steal' && !r.b) await U.big(`<small>${tt('comp.court.plot.t', { name: x.name })}</small>${tt('comp.court.plot.r')}`, 2200);
-          else await U.big(`<small>${tt('comp.court.108', { name: x.name })}</small>${r.b ? r.b + ` ${tt('comp.court.106')}` : tt('comp.court.107')}`, 2200);
+          if (t !== 'steal') await U.big(`<small>${tt('comp.court.plot.t', { name: x.name })}</small>${tt('comp.court.plot.r')}`, 2200);
+          else await U.big(`<small>${tt('comp.court.108', { name: x.name })}</small>${b ? b + ` ${tt('comp.court.106')}` : tt('comp.court.107')}`, 2200);
         }
         if (v === 's') {
           const k = RL.toSen(g, nP, me);
@@ -490,19 +540,20 @@ export function initCourt(): void {
         h.dir = 1;
         h.bow = 0.3;
         const nO = g.ev.findIndex((e: any) => e.who !== pr.i),
+          tip = nO < 0 ? RL.tips(g)[0] : undefined,
           A = RL.woo3(g, me, prev);
-        if (nO >= 0 && !A.includes('tell') && R() < 0.75) A[2] = 'tell';
-        const tx = nO >= 0 ? g.people[g.ev[nO].who] : pick(RL.on(g).filter((x: any) => x.i && x !== pr)),
+        if ((nO >= 0 || tip) && !A.includes('tell') && (tip || R() < 0.75)) A[2] = 'tell';
+        const tx = nO >= 0 ? g.people[g.ev[nO].who] : tip ? g.people[tip.who] : pick(RL.on(g).filter((x: any) => x.i && x !== pr)),
           c = RL.giftCost(g);
         const v = await panel(
           pr,
           line(pr, '0me'),
           M[0],
-          A.map((k: any) => [k, pick((SAY[k] as string[]).filter((z) => z !== DEPS || !!RL.dep(me))).replace('{x}', tx.name), k === 'gift' ? tt('comp.court.127', { c }) : k === 'tell' && nO >= 0 ? tt('comp.court.128') : '']),
+          A.map((k: any) => [k, (k === 'tell' && tip ? tt('comp.court.tipsay', { d: depName(tip.d) }) : pick((SAY[k] as string[]).filter((z) => z !== DEPS || !!RL.dep(me)))).replace('{x}', tx.name), k === 'gift' ? tt('comp.court.127', { c }) : k === 'tell' && (nO >= 0 || tip) ? tt(tip ? 'comp.court.tip' : 'comp.court.128') : '']),
         );
         const w = RL.woo(g, me, v, prev);
         RL.useAp(me, v);
-        if (v === 'tell' && nO >= 0) w.r = Math.max(1, w.r);
+        if (v === 'tell' && (nO >= 0 || tip)) w.r = Math.max(1, w.r);
         if (v === 'gift') {
           me.gold -= c;
           U.top();
@@ -526,17 +577,22 @@ export function initCourt(): void {
         }
         if (v === 'tell') {
           if (nO >= 0) {
-            const e = g.ev[nO],
-              r = RL.tell(g, nO, me);
+            const e = g.ev[nO];
+            RL.tell(g, nO, me);
             F.evs();
             se('warn');
             // もう列にいない人は、呼ばれて来てから答える
             if (F.ac(tx)?.room !== 'pres') await U.say(null, tt('comp.court.called', { name: tx.name }));
-            await U.say(tx, line(tx, FACT.caughtKey(e.t, r.b)), 'pale');
+            // お金の話は、社長が覚えていて、次の発表で決まる
+            await U.say(tx, line(tx, '9gd'), 'pale');
             if (e.t === 'bribe') g.W -= 14;
-            await U.big(`<small>${tt('comp.court.139')}</small>${tt('comp.court.140', { name: tx.name })}<small>${r.b ? tt('comp.court.138', { b: r.b }) : ''}</small>`, 2600);
+            await U.big(`<small>${tt('comp.court.139')}</small>${tt('comp.court.140', { name: tx.name })}<small>${e.t === 'steal' ? tt('comp.court.138') : ''}</small>`, 2600);
             U.log(tt('comp.court.141', { name: tx.name }), tt('comp.court.139'));
             U.top();
+          } else if (tip) {
+            RL.tip(g, tip);
+            U.toast(tt('comp.court.tipok', { name: tx.name }), 2800);
+            U.log(tt('comp.court.tiplog', { name: tx.name, d: depName(tip.d) }), tt('comp.court.139'));
           } else {
             if (w.r) tx.t = Math.max(3, tx.t - 6);
             if (R() < 0.4) {
@@ -597,7 +653,7 @@ export function initCourt(): void {
           await wait(() => !a.path, 3);
           a.dir = 1;
           const t = RL.topic(g, x, used),
-            who = pick(RL.on(g).filter((z: any) => z.i && z !== x && z.bag > 0)) || pick(RL.on(g).filter((z: any) => z.i && z !== x));
+            who = pick(RL.on(g).filter((z: any) => z.i && z !== x && RL.seenOf(g).some((q) => q.by === x.i && q.who === z.i))) || pick(RL.on(g).filter((z: any) => z.i && z !== x));
           used.push(t);
           const A = RL.ans3(t),
             c = ri(8 * sea(g)),
@@ -747,44 +803,35 @@ export function initCourt(): void {
         busy = false;
         WD.lock = false;
       };
-      /** 初めて会社のお金に手を出す前に、1回だけ確かめる */
-      const dare = async () => {
-        WD.held = false;
-        busy = true;
-        WD.lock = true;
-        WD.btn(null);
-        const k = boss ? 'pres' : me === sn ? 'sen' : 'dep',
-          v = await U.modal(
-            `<h2>${tt('comp.grab.t')}</h2><div class="how w1"><ol><li>${tt('comp.grab.1')}</li><li>${tt('comp.grab.2')}</li><li>${tt(`comp.grab.3.${k}`)}</li></ol></div><div class="acts">${U.btn('n', tt('comp.grab.no'))}${U.btn('y', tt('comp.grab.yes'), '', 1)}</div>`,
-          );
-        if (v === 'y') {
-          F.taught().grab = 1;
-          U.toast(tt('comp.grab.go'), 2600);
-        }
-        busy = false;
-        WD.lock = false;
-      };
       const safe = async () => {
         hold(P0);
         await U.say(null, tt('comp.grab.safe1'));
-        await U.say(null, me === sn ? tt('comp.grab.safe2.sen') : tt('comp.grab.safe2', { d: depName(RL.dep(me)!) }));
         busy = false;
         WD.lock = false;
       };
       const near = (r: any, x: any, y: any, d = 86) => h.room === r && H(h.x - x, h.y - y) < d;
+      /** いま盗める箱の前か */
+      const box = () => (boss ? (near('pres', 1090, 346) ? 'safe' : null) : DEPS3.find((d) => near(...(F.BX[d] as [string, number, number])))) ?? null,
+        can = (d: any) => !!d && !S.got && !RL.stole(g, me) && (d === 'safe' || (!S.col[d] && !RL.sealed(g)));
       const what = () => {
+        const d = box();
+        if (!S.paid) return d === own ? { id: 'pay', t: tt('comp.box.pay'), press: pay } : undefined;
+        if (!S.put) {
+          if (d && !S.col[d]) return { id: 'col', t: tt('comp.box.col'), press: () => collect(d) };
+          if (near(...(F.BX.hub as [string, number, number])) && DEPS3.every((z) => S.col[z])) return { id: 'put', t: tt('comp.box.put'), press: () => collect('hub') };
+        }
         if (S.zz && near('pres', 420, 500, 130)) return { id: 'wake', t: tt('comp.court.wake'), press: wake };
         if (!S.qd && !S.zz && (boss ? near('pres', 640, 350, 84) || near('pres', 640, 396, 60) : h.room === 'pres' && Math.abs(h.x - 640) < 110 && h.y > 380))
           return { id: 'q', t: boss ? tt('comp.court.173') : tt('comp.court.174'), press: boss ? court : audience };
-        if (h.room === 'hub' && Math.abs(h.x - 640) < 235 && Math.abs(h.y - 450) < 118) return { id: 'end', t: tt('comp.court.175'), press: finish };
-        if (near(G[0], G[1], G[2]) && more() > 0) 
-          return F.taught().grab ? { id: 'grab', t: me.rot > 0.55 ? tt('comp.court.176') : tt('comp.court.177'), hold: grab } : { id: 'dare', t: tt('comp.court.177'), press: dare };
+        if (h.room === 'hub' && Math.abs(h.x - 640) < 235 && Math.abs(h.y - 450) < 118 && S.put) return { id: 'end', t: tt('comp.court.175'), press: finish };
+        if (can(d)) return { id: 'rob', t: tt('comp.court.177'), press: () => rob(d) };
         if (!boss && near('pres', 1090, 346)) return { id: 'safe', t: tt('comp.court.safe'), press: safe };
         if (boss && !S.nap && S.n > 0 && near('pres', 420, 480, 84)) return { id: 'nap', t: tt('comp.court.178'), press: fake };
         if (near('hub', 1002, 300, 80)) return { id: 'shop', t: tt('comp.court.179'), press: () => F.shop() };
       };
       const who = () =>
         S.n > 0 &&
+        S.paid &&
         WD.A.filter((a: any) => a.i && a !== P0 && !a.busy && !a.tk && a.room === h.room && H(a.x - h.x, a.y - h.y) < 120).sort(
           (a: any, b: any) => H(a.x - h.x, a.y - h.y) - H(b.x - h.x, b.y - h.y),
         )[0];
@@ -798,7 +845,7 @@ export function initCourt(): void {
           ? [tt('comp.saw.mark'), '#ffe0e0', '#a01020']
           : x.kind && x.kindK < g.k
           ? [tt('comp.mark.th'), '#fff0f3', '#b3204a']
-          : x.bag > 0 && F.ratio(x) > 0.45
+          : RL.shaky(g, x)
             ? [tt('comp.mark.hid'), '#e6f3ff', '#1f4f86']
             : !boss && x.t < 45 && x.sch <= 0.55
               ? [tt('comp.mark.mad'), '#ffe9dc', '#9a3412']
@@ -807,17 +854,9 @@ export function initCourt(): void {
       let cur: any = null;
       if (rest.length === 0 && boss) S.easy = 1;
       WD.over = (cx: any) => {
-        if (h.room === G[0] && more() > 0) {
-          // 部長の机は名札が前に掛かっているので、封筒を高めに置く
-          const y = G[2] - (boss || RL.head(me) ? 114 : 84) + Math.sin(WD.t * 4) * 5;
-          const gx = RL.head(me) ? G[1] + 62 : G[1];
-          WD.tag(near(G[0], G[1], G[2], 150) ? tt('comp.court.take') : boss ? tt('comp.court.180') : tt('comp.court.env'), gx, y - 44, 20);
-          if (!boss) {
-            const im = WD.img('p_env');
-            if (im.width) cx.drawImage(im, gx - 34, y - 20, 68, 46);
-          }
-        }
-        if (S.n > 0 && !WD.lock)
+        const bx = !boss && DEPS3.find((d) => h.room === d);
+        if (bx && S.col[bx]) WD.tag(tt('comp.box.empty'), F.BX[bx][1], F.BX[bx][2] - 136, 18);
+        if (S.n > 0 && S.paid && !WD.lock)
           WD.A.forEach((a: any) => {
             if (a.i && a !== P0 && !a.busy && !a.tk && a.room === WD.room && !(a.bs > 0)) {
               const y = a.y - 172 + Math.sin(WD.t * 4 + a.p.i) * 4,
@@ -849,41 +888,42 @@ export function initCourt(): void {
           WD.btn2(null);
           return;
         }
-        U.clk(S.zz && h.room === 'pres' ? tt('comp.court.zz') : tt('comp.court.184', { v: S.n > 0 ? tt('comp.court.182', { n: S.n }) : tt('comp.court.183') }));
-        h.slow = 1;
+        S.t += dt;
+        for (const j of jobs)
+          if (S.t >= j.t && !j.a.busy && S.paid) {
+            j.t = 1e9;
+            j.f();
+          }
+        // NPC の専務は、自由時間の後のほうに集めて回る
+        if (sn?.i && !S.gat && S.paid && (S.t > 24 || S.n < 2) && !F.ac(sn)?.busy) {
+          S.gat = 1;
+          void gather(F.ac(sn));
+        }
+        U.clk(!S.paid ? tt('comp.box.clk', { d: depName(own!) }) : !S.put && (S.qd || Object.keys(S.col).length) ? tt('comp.box.clk2', { n: Object.keys(S.col).length }) : S.zz && h.room === 'pres' ? tt('comp.court.zz') : tt('comp.court.184', { v: S.n > 0 ? tt('comp.court.182', { n: S.n }) : tt('comp.court.183') }));
+        h.slow = !S.put && Object.keys(S.col).length ? 1.35 : 1; // お金を運ぶ専務は、少し急ぎ足
         h.bow = 0;
         cur = what() || null;
         // 社員の行き先は、列のうしろの床（社長の頭の上は、扉のそばから見えない）
-        if (S.qd) F.aim('hub', 640, 560, 'o_mtable', cur?.id === 'end');
+        if (!S.paid) F.aim(...(F.BX[own!] as [string, number, number]), 'o_box', cur?.id === 'pay');
+        else if (!S.put && (S.qd || Object.keys(S.col).length)) {
+          const L = DEPS3.filter((d) => !S.col[d]).sort((p, z) => WD.hop(h.room, p).length - WD.hop(h.room, z).length);
+          F.aim(...(F.BX[L[0] ?? 'hub'] as [string, number, number]), 'o_box', cur?.id === 'col' || cur?.id === 'put');
+        } else if (S.qd) F.aim('hub', 640, 560, 'o_mtable', cur?.id === 'end');
         else if (S.zz) F.aim('pres', 420, 500, 'o_kingbed', cur?.id === 'wake');
         else if (boss) F.aim('pres', 640, 380, 'o_throne', cur?.id === 'q');
         else F.aim('pres', 640, 540, undefined, cur?.id === 'q');
         F.cur = cur;
         const t = who();
-        if (stick > 0 && (!WD.held || hid !== 'grab')) {
-          stick -= dt;
-          if (cur && cur.id === 'grab') {
-            const s0 = stick;
-            grab(dt);
-            stick = s0;
-            if (!stk) {
-              stk = 1;
-              WD.pop(h.x, h.y - 160, tt('comp.court.185'), '#ff9a7a', 32, 1.5);
-            }
-          }
-        }
         if (!cur && t) cur = F.cur = { id: 'talk', t: tt('comp.court.186'), press: () => talk(t) };
-        if (cur) {
-          WD.btn(cur.t, () => {
-            hid = cur.id;
-            if (cur.press) cur.press();
+        if (cur) WD.btn(cur.t, () => cur.press());
+        else F.closed(S.paid ? F.why(S) : t || h.room !== own ? { id: 'pay', t: tt('comp.box.pay'), why: tt('comp.why.pay') } : null);
+        const d2 = box();
+        if (cur?.id === 'col' && can(d2))
+          WD.btn2(tt('comp.court.177'), () => {
+            se('ok', 0.4);
+            void rob(d2);
           });
-          if (WD.held && cur.hold && hid === cur.id) cur.hold(dt);
-        } else F.closed(F.why({ capped: more() <= 0 }));
-        // 押している間、ボタンのふちが、今月取れる分まで満ちていく
-        $('#act').style.setProperty('--gp', cur?.id === 'grab' ? String((S.got + gT) / cap) : '0');
-        if (!WD.held) hid = null;
-        if (t && cur.id !== 'talk')
+        else         if (t && cur.id !== 'talk')
           WD.btn2(tt('comp.court.186'), () => {
             se('ok', 0.4);
             talk(t);
@@ -915,6 +955,8 @@ export function initCourt(): void {
         WD.dyn = [];
         $('#evb').hidden = true;
         S.on = 0;
+        // 画面の外で済んだ分
+        plan.forEach((z) => rob0(z));
         se('bell', 0.7);
         done({ hf: F.hfOf(S.fav), S });
       };

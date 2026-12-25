@@ -41,29 +41,6 @@ export function initMeet(): void {
       ms,
     );
   };
-  // 監査：帳簿が開き、灯りが卓を動いて、盗んだ1人で止まる
-  async function bust(_g: any, x: any, b: any, by: any) {
-    se('warn');
-    TB.wait(by ? tt('comp.stage.auditby', { name: nm(by) }) : tt('comp.stage.audit'));
-    TB.dark(true);
-    await U.sleep(900);
-    await TB.roam(
-      TB.list().filter((p: any) => p !== by),
-      x,
-    );
-    TB.shake(x);
-    TB.mood(x, 'pale');
-    await U.sleep(600);
-    await M8.spill(x, `<small>${by ? nm(by) + tt('comp.meet.3') : ''}</small>${tt('comp.meet.4', { name: nm(x), b })}`);
-    TB.dark(false);
-    TB.list().forEach((p: any) => p !== x && TB.mood(p, p.sch > 0.6 ? 'smirk' : 'wary'));
-    if (x.i) await TB.say(x, L8(x, 'ac'), 'pale');
-    else await TB.say(null, tt('comp.meet.5'));
-    U.log(tt('comp.meet.6', { name: nm(x), b }), tt('comp.meet.7'));
-  }
-
-  M8.bust = bust;
-
   // ---- 役員会議：役員だけが卓を囲む。社員は扉の外 ----
   const T = TB,
     sit = (g: any, more: any = []) => {
@@ -306,20 +283,8 @@ export function initMeet(): void {
         if (b.i) await say(b, 're', 'smirk');
       }
     }
-    const mb = $('#mb').getBoundingClientRect(),
-      n = me.role ? RL.keep(g) : (RL.keep(g), 0);
-    if (n > 0) {
-      se('win');
-      await U.big(`<small>${tt('comp.meet.74')}</small>${tt('comp.meet.75', { n })}<small>${tt('comp.meet.76')}</small>`, 3600);
-      U.log(tt('comp.meet.77', { n }), tt('comp.meet.7'));
-    }
-    if (n > 0 && mb.width) {
-      // 隠し金の札から、手持ちへ移る
-      const q = U.pt({ clientX: mb.left + mb.width / 2, clientY: mb.bottom });
-      U.from(q.x, q.y + 30);
-    }
+    RL.keep(g);
     U.top();
-    if (n > 0) await U.sleep(1300);
     U.skip(false);
   };
   // 社長が落ちる：全員が手のひらを返す

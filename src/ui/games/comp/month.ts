@@ -37,8 +37,9 @@ export function initMonth(): void {
 
   // ---- 1 大画面の数字 ----
   async function board(g: any, b: any) {
+    const miss = RL.lost(g, g.k),
+      rest = b.leak - miss;
     const h = g.rec.at(-1),
-      boss = !RL.pres(g).i,
       mx = Math.max(1, ...b.rk.map((z: any) => z.e)),
       last = (d: any) => {
         const q = h && h.rk.find((z: any) => z.d === d);
@@ -46,7 +47,7 @@ export function initMonth(): void {
       },
       e = $('#big');
     AU.bgm('watch', 0.4);
-    e.innerHTML = `<div class="bd"><h2>${tt('comp.month.12', { m: monthWord(b.m) })}<small>${b.slump ? tt('comp.month.8') : ''}</small></h2><div class="bl"><small>${tt('comp.month.13')}</small><b id="cp_b1">0</b>${U.dl(b.cash - b.from)}<ul><li><span>${tt('comp.month.14')}</span>${U.dl(b.inv)}</li><li><span>${tt('comp.month.15')}</span>${U.dl(-b.fix)}</li>${b.leak > 8 ? `<li class="hot"><span>${boss ? tt('comp.month.9') : tt('comp.month.10')}</span>${U.dl(-b.leak)}</li>` : ''}</ul></div><div class="br"><small>${tt('comp.month.16')}</small><b id="cp_b2">0</b>${h ? U.dl(b.E - h.E) : ''}<div class="bars">${b.rk
+    e.innerHTML = `<div class="bd"><h2>${tt('comp.month.12', { m: monthWord(b.m) })}<small>${b.slump ? tt('comp.month.8') : ''}</small></h2><div class="bl"><small>${tt('comp.month.13')}</small><b id="cp_b1">0</b>${U.dl(b.cash - b.from)}<ul><li><span>${tt('comp.month.14')}</span>${U.dl(b.inv)}</li><li><span>${tt('comp.month.15')}</span>${U.dl(-b.fix)}</li>${rest > 8 ? `<li><span>${tt('comp.month.9')}</span>${U.dl(-rest)}</li>` : ''}${miss > 0 ? `<li class="hot"><span>${tt('comp.month.10')}</span>${U.dl(-miss)}</li>` : ''}</ul></div><div class="br"><small>${tt('comp.month.16')}</small><b id="cp_b2">0</b>${h ? U.dl(b.E - h.E) : ''}<div class="bars">${b.rk
       .map((z: any) => {
         const o = last(z.d);
         return `<div><span>${tt('comp.month.11', { d: depName(z.d) })}<small class="lvv">Lv${g.co.lv[z.d]}</small></span><i><u style="width:0" data-w="${(z.e / mx) * 100}"></u></i><b>${z.e}</b>${o == null ? '<em></em>' : U.dl(z.e - o)}</div>`;
@@ -207,7 +208,7 @@ export function initMonth(): void {
     await say(me, tt(boss ? 'comp.vow.sayb' : 'comp.vow.say', { n }), +v ? 'resolve' : 'smile');
     U.log(tt(boss ? 'comp.vow.logb' : 'comp.vow.log', { n }), tt('comp.vow.step'));
   }
-  async function report(g: any, b: any, au: any, bag0: any) {
+  async function report(g: any, b: any) {
     T.step(tt('comp.month.2'));
     const me = g.people[0],
       pr = RL.pres(g),
@@ -252,23 +253,127 @@ export function initMonth(): void {
     await U.sleep(750);
     pr === me ? await heroReport(g, r) : await npcReport(pr, 'i', r);
     await recall(g, pr);
-    if (pr.i && b.leak > 8) {
-      const th = T.list().filter((p: any) => p.i && bag0[p.i] > 0 && p !== pr),
-        ok = T.list().filter((p: any) => p.i && !bag0[p.i] && p !== pr);
+    await word(g);
+    const miss = RL.lost(g, g.k);
+    if (miss > 0) {
       se('warn', 0.6);
-      await say(null, tt('comp.month.50', { leak: b.leak }));
+      await say(null, tt('comp.month.50', { leak: miss }));
+      // 落ち着かない人は、盗んだ人とは限らない
+      const O = T.list().filter((p: any) => p.i && p !== pr),
+        th = O.filter((p: any) => RL.shaky(g, p)),
+        ok = O.filter((p: any) => !RL.shaky(g, p));
       if (ok.length) {
         const x: any = RL.pick(ok);
-        await say(x, LINES[x.id]['8in'], 'wary');
+        await say(x, line(x, '8in'), 'wary');
       }
       if (th.length) {
         const x: any = RL.pick(th);
-        await say(x, LINES[x.id]['8gu'], 'pale');
+        await say(x, line(x, '8gu'), 'pale');
       }
-      if (bag0[0] > 0 && !me.caught) await say(me, tt('comp.month.51'), 'pale');
+      if (me.role && me.bag > 0) await say(me, tt('comp.month.51'), 'pale');
     }
-    if (au && au.how === 'bust') await M8.bust(g, g.people[au.x], au.n, sn);
-    else if (au && au.how === 'keep' && me !== pr) await say(null, tt('comp.month.52'));
+  }
+  // ---- 先月、足りなかったお金の発表：専務が、部屋と怪しい人を言う（嘘もつける） ----
+  /** 文ごとに、箱を分けて言う */
+  const wl = async (p: any, k: string, ex: string, x?: any, d?: any) => {
+    for (const t of line(p, k, x).replaceAll('{d}', d ? depName(d) : '').split(/(?<=。)/)) await say(p, t, ex);
+  };
+  async function word(g: any) {
+    if (!RL.due(g)) return;
+    const me = g.people[0],
+      pr = RL.pres(g),
+      sn: any = RL.sen(g);
+    let w: any = null;
+    if (sn) {
+      se('paper');
+      await say(null, tt('comp.word.open', { n: RL.lost(g, g.k - 1) }));
+    }
+    if (sn && sn !== me) {
+      w = RL.npcWord(g);
+      if (!w.d && RL.hinted(g) && g.ally) await say(null, tt('comp.month.52'));
+      else {
+        const x = w.x == null ? null : g.people[w.x];
+        await wl(sn, !w.d ? 'aO' : x ? 'aR' : 'aU', !w.d ? 'think' : x ? 'resolve' : 'wary', x, w.d);
+        if (!w.d) {
+          if (pr === me) await say(null, tt('comp.word.safeme'));
+          else T.list().forEach((p: any) => p.i && p !== pr && T.mood(p, 'wary'));
+        }
+        if (x) await charge(g, sn, x, false);
+      }
+    } else if (sn) w = await mine(g);
+    const z = RL.speaker(g, w);
+    if (z && (w?.x == null || z.x === sn)) await charge(g, z.by, z.x, true);
+  }
+  /** 主人公の専務の発表 */
+  async function mine(g: any) {
+    const me = g.people[0],
+      m = g.k - 1,
+      S = RL.seenOf(g).filter((z: any) => !z.by && z.k === m && z.d !== 'safe'),
+      note = S.length ? `<small>${S.map((z: any) => tt('comp.word.saw', { name: nm(g.people[z.who]), d: depName(z.d) })).join('　')}</small>` : `<small>${tt('comp.word.saw0')}</small>`,
+      v = await T.ask(
+        `${tt('comp.word.q')}${note}`,
+        RL.DEP.map((d) => act(d, `<img src="${art(`e_${d}`)}" alt="">`, tt('comp.month.169', { x: depName(d) }), g.look?.[d] == null ? '' : tt(g.look[d] ? 'comp.word.ng' : 'comp.word.ok'))).join('') + act('ok', 'balance', tt('comp.word.all'), tt('comp.word.all2')),
+        me,
+      ),
+      d = v === 'ok' ? null : v,
+      C = RL.on(g).filter((x: any) => x !== me && x !== RL.pres(g)),
+      x: any = d ? await T.pick(C, `${tt('comp.word.who', { d: depName(d) })}${note}`, tt('comp.word.unk'), (p: any) => tt('comp.word.sure', { name: p.name })) : null;
+    for (const t of (!d ? tt('comp.word.sayo') : x ? tt('comp.word.say', { d: depName(d), name: x.name }) : tt('comp.word.sayu', { d: depName(d) })).split(/(?<=。)/)) await say(me, t, x ? 'resolve' : 'normal');
+    const s0 = T.snap();
+    if (RL.fib(g, me, d)) {
+      await say(null, tt(d ? 'comp.word.fib' : 'comp.word.fib0', { d: d ? depName(d) : '' }));
+      await T.react(s0);
+    } else if (!d && RL.hinted(g)) {
+      T.mood(RL.pres(g), 'pale');
+      await say(null, tt('comp.word.safe'));
+      if (RL.addEv(g, RL.pres(g).i, 'steal')) U.log(tt('comp.word.safe'), tt('comp.court.74'));
+    }
+    if (x) await charge(g, me, x, false);
+    return { d, x: x ? x.i : null };
+  }
+  /** by が x を名指しする。saw＝見た人が立ち上がった時 */
+  async function charge(g: any, by: any, x: any, saw: boolean) {
+    const me = g.people[0],
+      pr = RL.pres(g);
+    if (x === me) return accused(g, by, saw);
+    const s0 = T.snap();
+    se('warn');
+    T.dark(true);
+    if (saw) {
+      T.spot(by);
+      await say(by, line(by, 'xA', x), 'smirk');
+    }
+    T.spot(x);
+    T.shake(x);
+    T.mood(x, 'pale');
+    await T.cut(x, `<small>${tt('comp.word.cut', { name: nm(by) })}</small>${nm(x)}`, 'pale', 1400, 'nm9');
+    T.dark(false);
+    await wl(x, 'aD', 'wary', by);
+    let ok: boolean;
+    if (pr === me)
+      ok = (await T.ask(tt('comp.word.judge', { name: nm(by), name2: nm(x) }), act('y', 'one_letter', tt('comp.word.y'), tt('comp.word.y2', { name: nm(x) })) + act('n', 'hold', tt('comp.word.n'), tt('comp.word.n2', { name: nm(by) })), me)) === 'y';
+    else {
+      ok = RL.chance(RL.believe(g, by, x));
+      await think(pr);
+    }
+    const r = RL.judge(g, by, x, ok);
+    if (ok) {
+      await M8.spill(x, tt('comp.word.paid', { name: nm(x), n: r.n }));
+      U.top();
+      await say(x, line(x, r.own ? '8ac' : '9wb'), 'pale');
+      U.log(tt('comp.word.log', { name: nm(x), n: r.n }), tt('comp.meet.7'));
+    } else await say(null, tt(pr === me ? 'comp.word.nome' : 'comp.word.no', { name: nm(pr) }));
+    await T.react(s0);
+  }
+  /** 社長が決めるまでの間 */
+  async function think(pr: any) {
+    T.lit(pr, 'think');
+    T.mp(`<p class="say big3">${tt('comp.stage.judge', { name: pr.name })}</p>`);
+    for (const k of [0.3, 0.45, 0.6]) {
+      se('tick', k);
+      AU.beat();
+      await U.sleep(520);
+    }
   }
 
   // ---- 3 評価 ----
@@ -417,40 +522,32 @@ export function initMonth(): void {
     await say(null, tt('comp.weak.end', { name: nm(win), v: g.gr[win.i], name2: nm(x), v2: g.gr[x.i] }));
     U.log(tt('comp.weak.log', { name: nm(x) }), tt('comp.month.4'));
   }
-  /** 弱みの撃ち返し：お金を抜く所を見た同僚が、会議で主人公を暴く。撃ち返す・しらを切る・認めて返す */
-  async function accused(g: any, x: any) {
+  /** 弱みの撃ち返し：定例会で名指しされた主人公の答え。撃ち返す・しらを切る・（盗んだ時は）認めて返す */
+  async function accused(g: any, x: any, saw: boolean) {
     const me = g.people[0],
       pr = RL.pres(g),
-      n = me.bag,
+      did = RL.guilty(g, me),
       s0 = T.snap();
     se('warn');
     T.dark(true);
     T.spot(x);
-    await say(x, ln(x, 'xA', me), 'smirk');
+    if (saw) await say(x, ln(x, 'xA', me), 'smirk');
     T.spot(me);
     T.shake(me);
     T.mood(me, 'pale');
-    await T.cut(x, `<small>${tt('comp.saw.vs', { name: x.name })}</small>${tt('comp.saw.cut', { n })}`, 'smirk', 1700, 'vs9 cp9', me);
+    await T.cut(x, `<small>${tt('comp.saw.vs', { name: x.name })}</small>${tt('comp.saw.cut')}`, 'smirk', 1700, 'vs9 cp9', me);
     T.dark(false);
     T.list().forEach((p: any) => p.i && p !== x && T.mood(p, p === pr ? 'wary' : p.sch > 0.6 ? 'smirk' : 'surprise'));
     T.mood(me, 'wary');
     const v = await T.ask(
       tt('comp.saw.q'),
       weak(g, x).replace(tt('comp.weak.act'), tt('comp.saw.hit')) +
-        act('n', 'truth_lie', tt('comp.saw.deny'), tt(FACT.denyKey(RL.denyP(g)))) +
-        act('y', 'give_up', tt('comp.saw.own'), tt('comp.saw.own.s', { n })),
+        act('n', 'truth_lie', tt(did ? 'comp.saw.deny' : 'comp.saw.not'), tt(FACT.denyKey(RL.denyP(g, x)))) +
+        (did ? act('y', 'give_up', tt('comp.saw.own'), tt('comp.saw.own.s', { n: me.bag })) : ''),
       pr,
     );
     await say(me, tt(v === 'w' ? 'comp.saw.hit.say' : v === 'n' ? 'comp.saw.deny.say' : 'comp.saw.own.say', { name: x.name }), v === 'w' ? 'smirk' : v === 'n' ? 'normal' : 'sad');
-    if (v === 'n') {
-      T.lit(pr, 'think');
-      T.mp(`<p class="say big3">${tt('comp.stage.judge', { name: pr.name })}</p>`);
-      for (const k of [0.3, 0.45, 0.6]) {
-        se('tick', k);
-        AU.beat();
-        await U.sleep(520);
-      }
-    }
+    if (v === 'n') await think(pr);
     const kind = v === 'w' ? g.ev[RL.evOf(g, x)].t : null,
       r = RL.answer(g, x, v === 'w' ? 'hit' : v === 'n' ? 'deny' : 'own');
     if (r.hit) {
@@ -463,16 +560,16 @@ export function initMonth(): void {
       await say(null, tt('comp.saw.hit.end', { name: x.name }));
     } else if (r.ok) {
       se('jingle', 0.6);
-      await T.cut(me, `<small>${tt('comp.saw.deny')}</small>${tt('comp.saw.deny.ok')}`, 'smile', 1300, 'gr gd9');
-      await say(x, ln(x, 'xL', me), 'wary');
+      await T.cut(me, `<small>${tt(did ? 'comp.saw.deny' : 'comp.saw.not')}</small>${tt('comp.saw.deny.ok')}`, 'smile', 1300, 'gr gd9');
+      if (saw) await say(x, ln(x, 'xL', me), 'wary');
       await T.react(s0);
-      await say(null, tt('comp.saw.deny.end'));
+      await say(null, tt(did ? 'comp.saw.deny.end' : 'comp.saw.not.end'));
     } else {
       if (v === 'n') {
         se('over', 0.7);
-        await T.cut(me, `<small>${tt('comp.saw.deny')}</small>${tt('comp.saw.deny.ng')}`, 'pale', 1500, 'rd9 gd9 cp9');
+        await T.cut(me, `<small>${tt(did ? 'comp.saw.deny' : 'comp.saw.not')}</small>${tt(did ? 'comp.saw.deny.ng' : 'comp.saw.not.ng')}`, 'pale', 1500, 'rd9 gd9 cp9');
       }
-      await M8.spill(me, tt('comp.saw.back', { n: r.b }));
+      await M8.spill(me, tt(did ? 'comp.saw.back' : 'comp.saw.pay', { n: r.b }));
       T.mood(me, 'sad');
       await T.react(s0);
     }
@@ -491,11 +588,6 @@ export function initMonth(): void {
           .filter((q: any) => q.up)
           .sort((a: any, b: any) => b.n - a.n);
     if (pr === me) return talkBoss(g, ot, top);
-    const ac = RL.accuser(g);
-    if (ac) {
-      await accused(g, ac);
-      return void (await opinion(g));
-    }
     const q = top()[0];
     if (q && q.n > 0.3) {
       const a = q.x,
@@ -878,13 +970,12 @@ export function initMonth(): void {
     U.log(tt('comp.month.179', { d: depName(d), n }), tt('comp.month.7'));
   }
 
+  M8.word = word;
   M8.month = async (g: any, hf: any) => {
-    const bag0 = g.people.map((p: any) => p.bag);
     RL.favour(g, hf);
     U.pend = () => 0; // この月に集めた信頼は、いま計算に入った
     RL.vowed(g);
-    const au = RL.audit(g),
-      b = RL.books(g);
+    const b = RL.books(g);
     WD.lock = true;
     WD.btn(null);
     WD.btn2(null);
@@ -895,7 +986,7 @@ export function initMonth(): void {
     U.top();
     await U.sleep(1100);
     AU.bgm('vote', 0.36);
-    await report(g, b, au, bag0);
+    await report(g, b);
     for (const n of g.note)
       if (n.t === 'expose') {
         const x = g.people[n.x],
@@ -920,6 +1011,13 @@ export function initMonth(): void {
     await grade(g);
     await talk(g);
     await pay(g);
+    const kept = RL.settle(g);
+    if (kept > 0) {
+      se('win');
+      await U.big(`<small>${tt('comp.meet.74')}</small>${tt('comp.meet.75', { n: kept })}<small>${tt('comp.meet.76')}</small>`, 3200);
+      U.log(tt('comp.meet.77', { n: kept }), tt('comp.meet.7'));
+      U.top();
+    }
     T.calm();
     if (g.k < 11) await vows(g);
     await dog(g);
