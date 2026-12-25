@@ -90,6 +90,8 @@ const filledValue = (x: string): string => {
   const body = x.trim(), en = lineIf(body) ?? listed(body);
   return en === undefined ? x : x.replace(body, () => en);
 };
+/** 人の名前だけの並びは「A and B」「A, B and C」、ほかは join のまま */
+const series = (xs: string[], join: string): string => (xs.every((x) => /^[A-Z][a-z]+$/.test(x)) ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs.join(join));
 /** 「A・B」「AとB」「A、B」と、名前や言葉をつないだだけの文。ひとつずつ引いて、英語のつなぎ方にする（どれかに訳が無ければ undefined） */
 function listed(x: string): string | undefined {
   if (!/[・、と→]/.test(x) || /[。！？]/.test(x)) return undefined;
@@ -98,7 +100,7 @@ function listed(x: string): string | undefined {
     const parts = v.split(cut).map((p) => p.trim());
     if (parts.length < 2 || parts.some((p) => !p)) return undefined;
     const done = parts.map((p) => one(p) ?? (cut.source === 'と' ? undefined : listed(p)));
-    return done.some((p) => p === undefined) ? undefined : done.join(join);
+    return done.some((p) => p === undefined) ? undefined : cut.source === '→' ? done.join(join) : series(done as string[], join);
   };
   return list(x, /[・、]/, ', ') ?? list(x, /→/, ' → ') ?? list(x, /と/, ' and ');
 }
@@ -108,11 +110,15 @@ export function lineText(ja: string): string {
   if (miss && out === undefined) miss.add(`line:${ja}`);
   return out ?? ja;
 }
+/** 数を入れた文の「1 medals」を「1 medal」にする。「Round 1 points」のように、1 が番号の時はそのまま */
+const ONE = /(^|[^\d.,/])1 (medals|points|seconds|players|people|votes|hands|days|cells|squares|minutes)\b/g, NAMED = /(Game|Round|DAY|Day|No\.|Hand|Set|Turn|Lap|lap|round|game|Group|Safe) $/;
 /**
  * プログラムの中で `「${名前}」` のように足している全角の印を、英語の時だけ半角へ直す（画面へ文字を入れる dom.ts が通す）。
  * まだ訳していない日本語が残る文は触らない
  */
-export function plainMarks(text: string): string {
+export function plainMarks(raw: string): string {
+  const text = getLang() === 'ja' ? raw : raw.replace(ONE, (m, before: string, unit: string, at: number) =>
+    (NAMED.test(raw.slice(0, at + before.length)) ? m : `${before}1 ${unit === 'people' ? 'person' : unit.slice(0, -1)}`));
   if (getLang() === 'ja' || !/[「」『』（）、。：！？　…]/.test(text) || JP.test(text)) return text;
   return text.replace(/[「」]/g, '"').replace(/[『』]/g, "'").replace(/ ?（/g, ' (').replace(/）/g, ')').replace(/、 ?/g, ', ').replace(/。 ?/g, '. ')
     .replace(/…+/g, '...').replace(/： ?/g, ': ').replace(/！/g, '!').replace(/？(?=.)/g, '?').replace(/　/g, ' ');
@@ -126,7 +132,7 @@ const JOINT = /(\s*[·／|]\s*|\s*[▲▼◀▶]\s*|　+|\s\/\s|:\s|\n+|\u2028)/
 export function shownText(text: string): string {
   if (getLang() === 'ja') return text;
   // 英語の文に「A・B」「AとB」の並びだけが入った物
-  if (!JP.test(text.replace(/[・と]/g, ''))) return plainMarks(text.replace(/\s*[・、]\s*/g, ', ').replace(/と/g, ' and '));
+  if (!JP.test(text.replace(/[・と]/g, ''))) return plainMarks(text.replace(/[A-Z][a-z]+(?:[・と][A-Z][a-z]+)+/g, (m) => series(m.split(/[・と]/), ', ')).replace(/\s*[・、]\s*/g, ', ').replace(/と/g, ' and '));
   const lead = /^\s*/.exec(text)![0], tail = /\s*$/.exec(text.slice(lead.length))![0], body = text.slice(lead.length, text.length - tail.length);
   // 「約束: …」のように、見出しと文を「: 」でつないだお知らせ
   const label = /^([^:]{1,12}): (?=.)/s.exec(body), named = label && lineOf(label[1]);

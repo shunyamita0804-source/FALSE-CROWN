@@ -50,7 +50,7 @@
   "bgv.clue.living.B": "Sheet music in the living room: marks in place of notes. In the margin: \"When the {x} rings, the {y} follows at once.\"",
   "bgv.clue.living.C": "Tiles in the shower anteroom: when they fog with steam, mirrored letters appear. Read the right way round: \"The {x} appears last of all.\"",
   "bgv.clue.prison.A": "The stone wall of the shared cell: Roman numerals beside four shapes. \"{list}\".",
-  "bgv.clue.prison.B": "The railing in the abyss match hall: small notches on a post. \"Start with {x}, end with {y}.\"",
+  "bgv.clue.prison.B": "The railing in the Abyss Match hall: small notches on a post. \"Start with {x}, end with {y}.\"",
   "bgv.clue.prison.C": "The washstand shelf in the shared cell: scratch-like marks on the mirror's edge. \"{x} before {y}.\"",
   "safe.once": "Use each of 1 to 6 once.",
   "safe.sum": "Digits {a} and {b} (by position) add up to {n}.",
