@@ -53,7 +53,7 @@ import { lsRooms, LS_ROOM_ID, type LsSmallRoom } from './lsroom';
 import { lsInfoRoom, LS_INFO_ROOM } from './lsinfo';
 import { setDarkness } from '../darkfx';
 import { LS_BED, LS_BED_EXIT, lsBedroom } from './lsbed';
-import { lsKey, lsRelTags } from './lssay';
+import { lsFresh, lsKey, lsKeys, lsRelTags, lsStale, lsTold } from './lssay';
 
 export const LS_COMMON = 'ls_common';
 /** キッチンの大画面の絵（12-14 納品 FALSE_CROWN_UI_ls_kitchen_wc_v2、論理 1136×470） */
@@ -770,7 +770,11 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
           // 外された人：2人のどちらかと親しければ焼きもち、信用していなければ疑い、ほかは寒さか割り切り
           const pair = lsAlive(s, g).filter((x) => x !== e.who);
           const r = pair.flatMap((x) => rel(e.who!, x));
-          bedSay(e.who, tl(lsKey('bed.left', (r.includes('close') || r.includes('lover')) && 'jealous', r.includes('distrust') && 'doubt', hashOf(e.who, 12) % 2 === 0 ? 'cold' : 'calm'), e.who));
+          const cold = hashOf(e.who, 12) % 2 === 0;
+          const keys = lsKeys('bed.left', (r.includes('close') || r.includes('lover')) && 'jealous', r.includes('distrust') && 'doubt', cold ? 'cold' : 'calm', cold ? 'calm' : 'cold');
+          const key = lsFresh(s, e.who, keys) ?? lsStale(s, e.who, keys);
+          lsTold(s, e.who, key);
+          bedSay(e.who, tl(key, e.who));
           break;
         }
         case 'heater': if (e.who) { const sp = lsAlive(s, g).find((x) => x !== 'hero' && x !== e.who); if (sp) window.setTimeout(() => !dead && say(sp, tl('heater.thanks', sp, { name: name(e.who!) })), 1800); } break;
@@ -2803,6 +2807,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const leftMate = heroPair ? al.find((x) => !heroPair.people.includes(x)) : undefined;
     const chilled = (s.events[s.p.hero.team] ?? []).some((e) => e.kind === 'chilled' && e.where === 'bed' && e.stage === s.stage - 1);
     let sub: (string | false)[] = [];
+    const sayStart = (tp: string, id: CharId) => lsFresh(s, id, lsKeys(`ev.start.${tp}`, ...rel(id, 'hero')));
     if (s.stage === 1) topic = 'first';
     else if (fallen.length) { topic = 'loss'; vars.name = name(fallen[0]); sub = rel(speaker, fallen[0]); }
     // 12-16 本人：「給水所に行かせて」ばかりだった→危ない時はいつも、弱っている時は3回に1回だけ。ほかはふだんの話
@@ -2817,14 +2822,16 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     } else if (s.stage >= LS_STAGES) topic = 'final';
     else if (s.stage === Math.ceil(LS_STAGES / 2) && !usedDaily.has('half')) return dailyScript(al, 'start', 'half')!;
     else if (s.stage === LS_STAGES - 2 && !usedDaily.has('deep')) return dailyScript(al, 'start', 'deep')!;
-    else if (pairMate && hashOf(pairMate, 16) % 2 === 0) { topic = 'slept'; speaker = pairMate; vars.name = name('hero'); sub = rel(speaker, 'hero'); }
-    else if (leftMate && hashOf(leftMate, 17) % 2 === 0) { topic = 'left'; speaker = leftMate; vars.name = name(pairMate ?? 'hero'); sub = rel(speaker, 'hero'); }
+    else if (pairMate && hashOf(pairMate, 16) % 2 === 0 && sayStart('slept', pairMate)) { topic = 'slept'; speaker = pairMate; vars.name = name('hero'); sub = rel(speaker, 'hero'); }
+    else if (leftMate && hashOf(leftMate, 17) % 2 === 0 && sayStart('left', leftMate)) { topic = 'left'; speaker = leftMate; vars.name = name(pairMate ?? 'hero'); sub = rel(speaker, 'hero'); }
     else if (chilled) topic = 'chilled';
     else if (g.box === 'empty' && hashOf('box', s.stage) % 2 === 0) topic = 'boxEmpty';
     else if (g.box === 'full' && hashOf('box', s.stage) % 3 === 0) topic = 'box';
     else if (lsAlive(s, g).length === 2 && hashOf('two', s.stage) % 2 === 0) topic = 'two';
     if (topic === 'fine') { const d = dailyScript(al, 'start'); if (d) return d; }
-    const lines = [{ who: speaker, text: tl(lsKey(`ev.start.${topic}`, ...sub), speaker, vars), expr: topic === 'loss' ? 'sad' : topic === 'slept' ? 'smile' : topic === 'left' || topic === 'chilled' ? 'wary' : exprFor(speaker) }];
+    const key = ((topic === 'slept' || topic === 'left') && sayStart(topic, speaker)) || lsKey(`ev.start.${topic}`, ...sub);
+    lsTold(s, speaker, key);
+    const lines = [{ who: speaker, text: tl(key, speaker, vars), expr: topic === 'loss' ? 'sad' : topic === 'slept' ? 'smile' : topic === 'left' || topic === 'chilled' ? 'wary' : exprFor(speaker) }];
     const other = al.find((x) => x !== speaker);
     if (other) lines.push({ who: other, text: tl(['need', 'loss', 'boxEmpty', 'lock', 'chilled', 'left'].includes(topic) ? 'ev.chime.grim' : topic === 'final' ? 'ev.chime.final' : 'ev.chime.up', other), expr: exprFor(other) });
     return { tag: t('ls.up.start', { n: s.stage }), speaker, lines, picks: upPicks(topic, vars), vars };
@@ -2849,24 +2856,30 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const defied = find((e) => e.kind === 'defied' && e.who === 'hero');
     const cleared = find((e) => e.kind === 'clean' && e.who === 'hero' && mate(e.to));
     const cooked = find((e) => e.kind === 'meal' && e.who === 'hero' && e.reason !== 'gauge');
+    // 同じ人が同じお礼や感想を何日も続けて言わない（その日に言う事が無ければ、ほかの話をする）
+    const sayEnd = (tp: string, id: CharId) => lsFresh(s, id, lsKeys(`ev.end.${tp}`, ...(tp === 'thanks' ? rel(id, 'hero') : [])));
+    const freshFrom = (tp: string, ids: CharId[]) => ids.find((x) => sayEnd(tp, x));
+    const cook = cooked ? freshFrom('cooked', [speaker, ...al]) : undefined;
+    const failBy = meal && mate(meal.who) && meal.who !== 'hero' ? freshFrom('mealFail', al.filter((x) => x !== meal.who)) : undefined;
     if (sick) { topic = 'sick'; speaker = sick.who !== 'hero' ? sick.who! : speaker; vars.name = name(sick.who!); }
     else if (took) { topic = 'grudge'; speaker = took.to!; vars.what = t('ls.what.protest', { item: itemName(took.item ?? 'water').toLowerCase() }); }
     else if (held) { topic = 'grudge'; speaker = held.to!; vars.what = t(held.kind === 'withheld' ? 'ls.what.withheld' : 'ls.what.pact'); }
     else if (lost) { topic = 'took'; speaker = lost.who!; vars.item = itemName(lost.item ?? 'water'); }
     else if (defied && hashOf('defied', 3) % 2 === 0) { topic = 'defied'; vars.room = roomName(s.p.hero.plan ?? 'stay'); speaker = al.find((x) => rel(x, 'hero').includes('distrust')) ?? speaker; }
-    else if (cleared) { topic = 'clean'; speaker = cleared.to!; }
-    else if (backed) { topic = 'thanks'; speaker = backed.to!; vars.what = t('ls.what.side'); }
-    else if (gave) { topic = 'thanks'; speaker = gave.to!; vars.what = t('ls.what.gave', { item: itemName(gave.bag!.water ? 'water' : 'bread').toLowerCase() }); }
-    else if (yielded) { topic = 'thanks'; speaker = yielded.to!; vars.what = t('ls.what.yield', { room: roomName(yielded.room ?? 'water').toLowerCase() }); }
-    else if (cooked) topic = 'cooked';
-    else if (meal && mate(meal.who) && meal.who !== 'hero') { topic = 'mealFail'; speaker = al.find((x) => x !== meal.who) ?? speaker; vars.name = name(meal.who!); }
+    else if (cleared && sayEnd('clean', cleared.to!)) { topic = 'clean'; speaker = cleared.to!; }
+    else if (backed && sayEnd('thanks', backed.to!)) { topic = 'thanks'; speaker = backed.to!; vars.what = t('ls.what.side'); }
+    else if (gave && sayEnd('thanks', gave.to!)) { topic = 'thanks'; speaker = gave.to!; vars.what = t('ls.what.gave', { item: itemName(gave.bag!.water ? 'water' : 'bread').toLowerCase() }); }
+    else if (yielded && sayEnd('thanks', yielded.to!)) { topic = 'thanks'; speaker = yielded.to!; vars.what = t('ls.what.yield', { room: roomName(yielded.room ?? 'water').toLowerCase() }); }
+    else if (cook) { topic = 'cooked'; speaker = cook; }
+    else if (meal && failBy) { topic = 'mealFail'; speaker = failBy; vars.name = name(meal.who!); }
     else if (s.stage < LS_STAGES && needSaid.get(low) !== s.stage && (minNeed(low) < 12 || (needDanger(low) === 'danger' && needOk(low)) || (needDanger(low) !== 'safe' && needOk(low) && hashOf('low', s.stage) % 2 === 0))) { topic = 'low'; speaker = low; vars.room = roomName(needRoom(low)); plea.set(low, { stage: s.stage + 1, room: needRoom(low) }); needSaid.set(low, s.stage); }
     if (topic === 'fine') { const d = dailyScript(al, 'end'); if (d) return d; }
     // 最後のステージの夕食の後に「この調子なら次も」とは言わない
     if (topic === 'fine' && s.stage >= LS_STAGES) return { tag: t('ls.up.end', { n: s.stage }), speaker, lines: [{ who: speaker, text: tl('ev.start.final', speaker, vars), expr: exprFor(speaker) }], picks: upPicks('final', vars), vars };
     const expr = topic === 'grudge' || topic === 'defied' ? 'wary' : topic === 'thanks' || topic === 'cooked' ? 'smile' : topic === 'clean' ? 'sad' : topic === 'sick' ? (sick?.who === speaker ? 'pale' : 'sad') : exprFor(speaker);
     // 体調を崩した本人が主人公なら、仲間が気づかう形（self）。仲間なら本人のつぶやき
-    const key = topic === 'sick' ? lsKey('ev.end.sick', sick?.who === 'hero' && 'hero') : lsKey(`ev.end.${topic}`, ...(topic === 'thanks' || topic === 'grudge' || topic === 'defied' ? rel(speaker, 'hero') : []));
+    const key = topic === 'sick' ? lsKey('ev.end.sick', sick?.who === 'hero' && 'hero') : (['thanks', 'cooked', 'clean', 'mealFail'].includes(topic) && sayEnd(topic, speaker)) || lsKey(`ev.end.${topic}`, ...(topic === 'thanks' || topic === 'grudge' || topic === 'defied' ? rel(speaker, 'hero') : []));
+    lsTold(s, speaker, key);
     return { tag: t('ls.up.end', { n: s.stage }), speaker, lines: [{ who: speaker, text: tl(key, speaker, vars), expr }], picks: upPicks(topic === 'sick' && sick?.who === 'hero' ? 'end.sickHero' : `end.${topic}`, vars), vars };
   }
   /**

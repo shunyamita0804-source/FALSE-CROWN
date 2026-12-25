@@ -1507,6 +1507,9 @@
   "ls.say.bed.ask.reason": [
    "{nameS}、一緒に寝ない？ あったかいし、寂しくないよ"
   ],
+  "ls.say.bed.ask.again": [
+   "{nameS}、今夜も一緒に寝よ？ この前、すぐ寝ちゃったの。キミのせいだからね"
+  ],
   "ls.say.ev.start.loss.close": [
    "……{nameS}、いないんだ。……隣、空けて待ってたのに"
   ],

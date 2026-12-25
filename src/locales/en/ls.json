@@ -1032,6 +1032,7 @@
   "ls.say.night.heater": "...The heater helps. The air feels different.",
   "ls.say.night.blanket": "...Glad I have a blanket.",
   "ls.say.bed.ask.lover": "{name}, I'd like to sleep next to you tonight.",
+  "ls.say.bed.ask.again": "{name}, can I sleep next to you again tonight? I slept well last time.",
   "ls.say.bed.ask.close": "{name}, if there's room, can I sleep next to you?",
   "ls.say.bed.ask.grown": "{name}, it might be awkward, but sharing keeps us warmer.",
   "ls.say.bed.ask.freeze": "{name}, please... I'm freezing. Let me in.",

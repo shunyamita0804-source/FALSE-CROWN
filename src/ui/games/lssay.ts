@@ -49,6 +49,26 @@ export function lsRelTags(s: LsState, game: GameState, ctx: (id: CharId) => AiCt
   return out;
 }
 
+/** 同じ人が同じ文を言わないでおくステージの数（仮の決め） */
+export const LS_REPEAT_GAP = 4;
+/** 前から順に、id がこの4ステージで言っていない台詞の鍵。全部言っていれば null */
+export function lsFresh(s: Pick<LsState, 'told' | 'stage'>, id: CharId, keys: readonly string[]): string | null {
+  return keys.find((k) => s.stage - (s.told?.[`${id}|${k}`] ?? -99) >= LS_REPEAT_GAP) ?? null;
+}
+/** 全部言っていたら、いちばん前に言った物（必ず何か言う場面で使う） */
+export function lsStale(s: Pick<LsState, 'told'>, id: CharId, keys: readonly string[]): string {
+  const at = (k: string) => s.told?.[`${id}|${k}`] ?? -99;
+  return [...keys].sort((a, b) => at(a) - at(b))[0];
+}
+/** 言った事を残す（セーブにも入る） */
+export function lsTold(s: Pick<LsState, 'told' | 'stage'>, id: CharId, key: string): void {
+  s.told = { ...s.told, [`${id}|${key}`]: s.stage };
+}
+/** その場で本当に言える言い方を、強い札から順に全部（最後は札なし） */
+export function lsKeys(base: string, ...tags: (string | false | null | undefined)[]): string[] {
+  return [...new Set(tags.filter((x): x is string => !!x && hasKey(`ls.say.${base}.${x}`)).map((x) => `${base}.${x}`)), base];
+}
+
 /** 残り2人で1枚に寝た夜の話題。first＝2人になった最初の夜、last＝最後の夜 */
 export const LS_PILLOW = ['first', 'weakMe', 'weakYou', 'team', 'self', 'after', 'last'] as const;
 export type LsPillow = (typeof LS_PILLOW)[number];

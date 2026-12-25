@@ -1492,6 +1492,9 @@
   "ls.say.bed.ask.reason": [
    "{nameS}、一緒に寝よ。寒いし、2人の方がぬくいっしょ"
   ],
+  "ls.say.bed.ask.again": [
+   "{nameS}、今夜も隣いい？ 一回あったかいの知っちゃうと、もう一人は無理っしょ"
+  ],
   "ls.say.ev.start.loss.close": [
    "……{nameS}、マジでいないんだな。……朝から、これはきついって"
   ],

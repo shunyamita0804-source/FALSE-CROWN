@@ -1497,6 +1497,9 @@
   "ls.say.bed.ask.reason": [
    "{nameS}、一緒に寝ましょう。体温を保つには、それがいちばん確実よ"
   ],
+  "ls.say.bed.ask.again": [
+   "{nameS}、今夜も隣いいかしら。この前は、手足の冷えがまるで違ったわ"
+  ],
   "ls.say.ev.start.loss.close": [
    "……{nameS}がいない。分かっているのに、三人分で数えてしまったわ"
   ],

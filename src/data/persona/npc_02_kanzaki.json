@@ -2025,6 +2025,9 @@
   "ls.say.bed.ask.reason": [
    "{nameS}、一緒に寝ませんか。1人で寝るより、体温の減りが小さくなります"
   ],
+  "ls.say.bed.ask.again": [
+   "{nameS}、今夜も隣をお願いできますか。この前は、朝まで一度も目が覚めませんでした"
+  ],
   "ls.say.ev.start.loss.close": [
    "……{nameS}の席が、空いています。……数え直しても、2人です"
   ],
