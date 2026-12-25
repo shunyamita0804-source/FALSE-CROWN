@@ -2260,7 +2260,7 @@ export function arkcView(s: ArkcState, who: CharId | "spectator"): ArkcView {
 export const ARKC: MatchEngine<ArkcState, ArkcMove, ArkcView> = {
   id: "ark",
   kind: "main",
-  name: "パンデミック・アーク",
+  name: "ロックダウン・アーク",
   minPlayers: 4,
   maxPlayers: 12,
   summary: "会議なしの追いかけっこ。感染から逃げ切るか、全員を感染させるか。",
@@ -2362,7 +2362,7 @@ export const ARKC: MatchEngine<ArkcState, ArkcMove, ArkcView> = {
     s.live = true;
     if (!s.assigned) arkcAssign(s);
   },
-  stage: (s) => ({ label: "パンデミック・アーク", time: ARKC_TOTAL, hall: s.live }),
+  stage: (s) => ({ label: "ロックダウン・アーク", time: ARKC_TOTAL, hall: s.live }),
   pending: (s) => (s.phase === "done" ? [] : [s.live && s.players.includes("hero") ? "hero" : s.players[0]]),
   waiting: () => [],
   open: (s) => s.phase !== "done",

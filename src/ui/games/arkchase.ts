@@ -53,7 +53,7 @@ const mmss = (ms: number) => {
 /** 結果：ゲームごとの勝った陣営・役職（真相）・誰が誰を感染させたか、2 ゲームの合計点 */
 export function renderArkc(v: ArkcView, ui: MatchUi): { main: HTMLElement } {
   if (v.phase !== "done") {
-    return { main: h("div", { class: "arkc-wait" }, h("h2", null, "パンデミック・アーク"), h("p", null, "会場で追いかけっこが続いています。")) };
+    return { main: h("div", { class: "arkc-wait" }, h("h2", null, "ロックダウン・アーク"), h("p", null, "会場で追いかけっこが続いています。")) };
   }
   Sound.bgm("ark_vote", 1200);
   const name = (id: CharId) => ui.name(id);
@@ -104,7 +104,7 @@ export function renderArkc(v: ArkcView, ui: MatchUi): { main: HTMLElement } {
     : null;
   return {
     main: h("div", { class: "ark2-final arkc-final", "data-testid": "arkc-result" },
-      h("div", { class: "arkc-final-left" }, h("small", { class: "arkc-final-kicker" }, "パンデミック・アーク · 真相"),
+      h("div", { class: "arkc-final-left" }, h("small", { class: "arkc-final-kicker" }, "ロックダウン・アーク · 真相"),
         // 自分の点の内訳は記録より上に（下に置くと 844×390 で画面の外へ切れていた、2026-12-24）
         me ? h("p", { class: "arkc-mine" }, `あなた ${me.points}点（陣営 ${me.victory}・生存 ${me.survival}・役割 ${me.personal}）`) : null,
         tabs, holder),

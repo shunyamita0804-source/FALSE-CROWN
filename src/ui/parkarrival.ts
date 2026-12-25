@@ -26,7 +26,7 @@ export async function parkBriefing(slot: MatchSlot): Promise<void> {
   if (g.flags[key]) { setMatchFurniture('park'); return; }
   const order = (slot.state as ParkState).players;
   G.fieldVisible = true; G.camFocus = { x: 8, y: 4 }; setMatchFurniture(null); standAll(g, 'main_arena');
-  const labels = mainZoomLabels(g.day), name = t('eng.park.name');
+  const labels = mainZoomLabels(g.day, 'park'), name = t('eng.park.name');
   setScreenProvider('main_arena', () => ({ key: 'park-brief', build: () => mainScreenPreview(name, labels, t('park.arr.tag')) }));
   try { await wait(700); await screenZoom(name, 'in', labels); releaseZoom(); await G.ui.rulesScreen('park', { prison: false }); await screenZoom(name, 'out', labels); }
   finally { G.camFocus = null; setScreenProvider('main_arena', null); }

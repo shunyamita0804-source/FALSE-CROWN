@@ -165,7 +165,7 @@ export function arkRoleReveal(slot: MatchSlot): Promise<void> {
       if (!powered)
         body.append(
           h("small", null, "PERSONAL TABLET"),
-          h("h2", null, "パンデミック・アーク"),
+          h("h2", null, "ロックダウン・アーク"),
           h("p", null, "この画面は、あなたにだけ表示されます。"),
           button(
             "電源を入れる",
@@ -191,7 +191,7 @@ export function arkRoleReveal(slot: MatchSlot): Promise<void> {
                 h(
                   "div",
                   { class: "ark2-boot-sequence" },
-                  h("b", null, "パンデミック・アーク"),
+                  h("b", null, "ロックダウン・アーク"),
                   h("img", {
                     class: "ark2-card-back",
                     src: ark2Asset("ark_role_back"),
@@ -517,7 +517,7 @@ export async function arkBriefing(slot: MatchSlot): Promise<void> {
   await arkReception(slot);
   G.fieldVisible = true;
   G.camFocus = { x: 8, y: 4 };
-  const labels = mainZoomLabels(G.state!.day);
+  const labels = mainZoomLabels(G.state!.day, 'ark');
   const name = t("eng.ark.name");
   setScreenProvider("main_arena", () => ({
     key: "ark-brief",

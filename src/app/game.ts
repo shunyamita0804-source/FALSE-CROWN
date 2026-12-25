@@ -10,6 +10,7 @@ import { fhBriefing } from '../ui/fharrival';
 import { tbBriefing } from '../ui/tbarrival';
 import { wpBriefing } from '../ui/wparrival';
 import { parkBriefing } from '../ui/parkarrival';
+import { cinBriefing } from '../ui/cinarrival';
 import { LATE_BRIEFING } from '../ui/latearrival';
 import { cqBriefing } from '../ui/cqarrival';
 import { lsBriefing } from '../ui/lsarrival';
@@ -1666,7 +1667,8 @@ async function step(s: GameState): Promise<boolean> {
         const id = mainMatchId(s, s.day);
         if (!s.match || s.match.id !== id || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, id, aliveIds(s), 'main', mainOpts(s, id)); }
         await LATE_BRIEFING[id](s.match);
-      } else await G.ui.rulesScreen(mainMatchId(s, s.day), { prison: false });
+      } else if (mainMatchId(s, s.day) === 'cin') await cinBriefing(); // クラウン・インサイト（DAY1）：ほかの競技と同じ題名の演出から
+      else await G.ui.rulesScreen(mainMatchId(s, s.day), { prison: false });
       // ルール説明の後の作戦時間（試作、まず M01。本人の決定 2026-11-28）
       enter(strategyEnabled(mainMatchId(s, s.day)) && !isFinalDay(s.day) ? 'strategy' : 'main');
       return true;

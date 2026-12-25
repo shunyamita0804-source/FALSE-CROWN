@@ -1,6 +1,6 @@
 {
   "_note": "English for the slide tutorials of Insight, Quest and Territory (ui/cinvoiced.ts, questvoiced.ts, ctvoiced.ts). *.v are the Observer's lines.",
-  "sl.mainMatch": "DAY {day}  MAIN MATCH",
+  "sl.mainMatch": "DAY {day}  CROWN MATCH", "sl.finalMatch": "DAY {day}  FINAL MATCH",
   "sl.pts": "{n} pts",
   "sl.sec": "{n} s",
   "sl.cin.title.t": "Crown Insight",

@@ -48,7 +48,7 @@ export function obVoiced(ctx: TutCtx = {}): VoicedGuide {
     steps: [
       {
         id: 'title', title: t('vt.ob.title'),
-        build: () => ({ el: h('div', { class: 'vt-titlecard' }, h('small', null, `DAY ${G.state?.lineup?.main?.[(G.state?.day ?? 2) - 1] === 'ob' ? G.state!.day : 2}  MAIN MATCH`), h('b', null, t('eng.ob.name')), getLang() === 'ja' ? h('span', null, 'CROWN OUTBREAK') : null) }),
+        build: () => ({ el: h('div', { class: 'vt-titlecard' }, h('small', null, `DAY ${G.state?.lineup?.main?.[(G.state?.day ?? 2) - 1] === 'ob' ? G.state!.day : 2}  CROWN MATCH`), h('b', null, t('eng.ob.name')), getLang() === 'ja' ? h('span', null, 'CROWN OUTBREAK') : null) }),
       },
       {
         // 町：4 施設・安全な倉庫・診療所

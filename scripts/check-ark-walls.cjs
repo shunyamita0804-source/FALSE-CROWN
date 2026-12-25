@@ -30,8 +30,8 @@ const fs = require("node:fs");
   try {
     await page.goto(process.env.ARK_PREVIEW_URL || "http://localhost:4173/FALSE-CROWN/");
     await page.getByText("開発者メニュー", { exact: true }).tap();
-    const oldBtn = page.getByRole("button", { name: /^PANDEMIC ARK 旧/ });
-    const newBtn = page.getByRole("button", { name: /^パンデミック・アーク新/ });
+    const oldBtn = page.getByRole("button", { name: /^ロックダウン・アーク 旧/ });
+    const newBtn = page.getByRole("button", { name: /^ロックダウン・アーク新/ });
     await newBtn.waitFor({ state: "attached", timeout: 10000 });
     check("dev menu has the new ARK next to the current ARK", (await oldBtn.count()) === 1 && (await newBtn.count()) === 1, `${await oldBtn.count()} ${await newBtn.count()}`);
     await newBtn.tap();

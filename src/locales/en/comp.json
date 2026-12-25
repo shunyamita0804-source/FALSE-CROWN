@@ -2,7 +2,7 @@
   "comp.ab.dev": "Logic",
   "comp.ab.pr": "Observation",
   "comp.ab.sales": "Negotiation",
-  "comp.arr.tag": "Win the boss over",
+  "comp.arr.tag": "Win the boss over.",
   "comp.boss.363": "But some say the craze will cool by {u}.",
   "comp.boss.364": "Some expect things to settle by {u}.",
   "comp.boss.365": "The boom should last until {u}.",
@@ -1404,5 +1404,6 @@
   "comp.court.tip": "Tell the boss what you saw",
   "comp.court.tipsay": "{x} was touching the {d} box.",
   "comp.court.tipok": "The boss now suspects {name}",
-  "comp.court.tiplog": "You told the boss that {name} was touching the {d} box"
+  "comp.court.tiplog": "You told the boss that {name} was touching the {d} box",
+  "eng.comp.sub": "~ The Boss's Pet ~"
 }

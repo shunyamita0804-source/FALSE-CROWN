@@ -1,6 +1,6 @@
 {
   "_note": "インサイト・クエスト・テリトリーのスライド式の説明（ui/cinvoiced.ts・questvoiced.ts・ctvoiced.ts）。*.v はオブザーバーの台詞（声が届くまで字幕だけ）。台本と読みは docs/voice/slides_1203.md",
-  "sl.mainMatch": "DAY {day}  MAIN MATCH",
+  "sl.mainMatch": "DAY {day}  CROWN MATCH", "sl.finalMatch": "DAY {day}  FINAL MATCH",
   "sl.pts": "{n} 点",
   "sl.sec": "{n} 秒",
   "sl.cin.title.t": "クラウン・インサイト",

@@ -1,5 +1,5 @@
 {
-  "eng.fort.name": "Crown Fort",
+  "eng.fort.name": "Crown Fort", "eng.fort.sub": "~ Battle for the Forts ~",
   "eng.fort.summary": "Fight over six forts with soldiers sent in secret.",
   "fort.rules.0": "All three players split 24 soldiers among six forts at the same time.",
   "fort.rules.1": "Soldiers travel in covered wagons, so nobody sees how many you sent.",
@@ -166,7 +166,7 @@
   "fort.stage.open": "Opening Fort {n}",
   "fort.stage.talk": "Talk",
   "fort.arr.ready": "Step up when you are ready",
-  "fort.arr.tag": "Three-way siege",
+  "fort.arr.tag": "Read the numbers they are hiding.",
   "fort.arr.host": "Please step up to your console.",
   "fort.arr.title": "Crown Fort",
   "fort.arr.prompt": "Go to the console in front",

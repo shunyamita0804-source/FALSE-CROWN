@@ -15,7 +15,7 @@ export async function cbankBriefing(_slot: MatchSlot): Promise<void> {
   const g = G.state!, key = `cbankRules:${g.day}`;
   if (g.flags[key]) return;
   G.fieldVisible = true; G.camFocus = { x: 8, y: 4 }; setMatchFurniture(null); standAll(g, 'main_arena');
-  const labels = mainZoomLabels(g.day), name = t('eng.cbank.name');
+  const labels = mainZoomLabels(g.day, 'cbank'), name = t('eng.cbank.name');
   setScreenProvider('main_arena', () => ({ key: 'cbank-brief', build: () => mainScreenPreview(name, labels, t('cbank.arr.tag')) }));
   try {
     await new Promise<void>((r) => setTimeout(r, 700));

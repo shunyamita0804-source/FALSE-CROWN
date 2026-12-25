@@ -17,9 +17,9 @@ export async function cgBriefing(_slot: MatchSlot): Promise<void> {
   if (G.state!.flags[`cgTut:${day}`]) return;
   G.fieldVisible = true;
   G.camFocus = { x: 8, y: 4 };
-  const labels = mainZoomLabels(day);
+  const labels = mainZoomLabels(day, 'cg');
   const name = t('eng.cg.name');
-  setScreenProvider('main_arena', () => ({ key: 'cg-brief', build: () => mainScreenPreview(name, labels) }));
+  setScreenProvider('main_arena', () => ({ key: 'cg-brief', build: () => mainScreenPreview(name, labels, t('cg.zoom.tag')) }));
   await new Promise((r) => setTimeout(r, 700));
   await screenZoom(name, 'in', labels);
   releaseZoom();

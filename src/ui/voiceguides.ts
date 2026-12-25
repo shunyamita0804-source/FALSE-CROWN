@@ -79,7 +79,7 @@ function m01Voiced(ctx: TutCtx = {}): VoicedGuide {
         id: 'title', title: t('vt.m01.title'),
         facts: ctx.order === 'final' ? { order: 0 } : ctx.order ? { order: ctx.order } : undefined,
         alt: () => ({ text: `${orderLabel(ctx.order)}、${name}。`, parts: [{ slot: 'order', key: orderKey(ctx.order) }, { slot: 'name', key: 'm01' }] }),
-        build: () => ({ el: h('div', { class: 'vt-titlecard' }, h('small', null, 'MAIN MATCH 01'), h('b', null, 'ピース・アセンブル'), h('span', null, 'PIECE ASSEMBLE')) }),
+        build: () => ({ el: h('div', { class: 'vt-titlecard' }, h('small', null, 'CROWN MATCH 01'), h('b', null, 'ピース・アセンブル'), h('span', null, 'PIECE ASSEMBLE')) }),
       },
       {
         id: 'basic_rules', title: t('vt.m01.rules'),
@@ -186,7 +186,7 @@ function m01Voiced(ctx: TutCtx = {}): VoicedGuide {
 
 // ---- 共通の小さな図 ----
 
-const titleCard = (no: string, name: string, en: string) => h('div', { class: 'vt-titlecard' }, h('small', null, `MAIN MATCH ${no}`), h('b', null, name), h('span', null, en));
+const titleCard = (no: string, name: string, en: string) => h('div', { class: 'vt-titlecard' }, h('small', null, `CROWN MATCH ${no}`), h('b', null, name), h('span', null, en));
 const fact = (k: string, big: string, small: string) => h('div', { class: 'tg-fact', 'data-f': k }, h('b', null, big), h('small', null, small));
 const factRow = (...items: HTMLElement[]) => h('div', { class: 'tg-facts vt-facts' }, items);
 const chip = (k: string, label: string, v: string) => h('div', { class: 'm01-chip on', 'data-k': k }, h('small', null, label), h('b', null, v));

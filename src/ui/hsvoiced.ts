@@ -115,7 +115,7 @@ export function hsVoiced(ctx: TutCtx = {}): VoicedGuide {
     steps: [
       {
         id: 'title', title: t('vt.hs.title'),
-        build: () => ({ el: h('div', { class: 'vt-titlecard' }, h('small', null, `DAY ${G.state?.day ?? 1}  MAIN MATCH`), h('b', null, t('eng.hs.name')), getLang() === 'ja' ? h('span', null, 'CROWN HEIST') : null) }),
+        build: () => ({ el: h('div', { class: 'vt-titlecard' }, h('small', null, `DAY ${G.state?.day ?? 1}  CROWN MATCH`), h('b', null, t('eng.hs.name')), getLang() === 'ja' ? h('span', null, 'CROWN HEIST') : null) }),
       },
       {
         // 陣営：警備と侵入（所属は公開、抽選）

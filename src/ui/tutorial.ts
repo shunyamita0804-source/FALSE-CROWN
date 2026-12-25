@@ -1024,12 +1024,12 @@ export function p10Guide(h06 = false): Guide {
   };
 }
 
-// ---- M11 最後の王座 ----
+// ---- M11 ファイナル・クラウン ----
 
 function m11Guide(): Guide {
   const list = (from: number, to: number) => h('div', { class: 'm11-events tg' }, M11_EVENTS.slice(from, to).map((e, i) => h('div', { class: 'm11-ev' }, h('span', { class: 'no' }, String(from + i + 1)), h('span', { class: 'nm' }, e.name), h('span', { class: 'wn small dim' }, t(`tut.m11.ev${from + i + 1}`)))));
   return {
-    name: '最後の王座',
+    name: 'ファイナル・クラウン',
     pages: [
       { title: t('tut.m11.t1'), text: t('tut.m11.p1'), figure: () => facts([['5', t('tut.m11.f1')], ['3', t('tut.m11.f2')]]) },
       { title: t('tut.m11.t2'), text: t('tut.m11.p2'), figure: () => list(0, 3) },
@@ -1133,19 +1133,19 @@ function qGuide(base: () => Guide, name: string, last: { title: string; text: st
 }
 /** 2 人 1 組の奈落マッチの始めの組み決め（matches/pairdraft.ts、2026-12-11）。声は未収録（字幕だけ） */
 const draftPage = (text: string) => ({ title: t('tut.draft.title'), text, figure: () => facts([['90', t('tut.draft.f1')], ['2', t('tut.draft.f2')], ['4', t('tut.draft.f3')]]) });
-const q02Guide = qGuide(m02Guide, 'フラッグ・フラッシュ（奈落版）', {
+const q02Guide = qGuide(m02Guide, 'フラッグ・フラッシュ', {
   title: t('tut.m02.t4'), text: t('tut.q02.p4'),
   figure: () => h('div', { class: 'col', style: 'gap:14px;align-items:center' },
     chips([{ label: t('tut.m02.c1'), value: '10' }, { label: t('tut.m02.c2'), value: '5' }, { label: t('tut.m02.c3'), value: '10' }], ['×', '+']),
     facts([[t('tut.q02.rounds'), t('tut.m02.f1q')], ['5', t('tut.m02.f2')], ['8', t('tut.m02.f3')]])),
 }, { 2: t('tut.q02.p3') });
-const q03Guide = qGuide(m03Guide, 'ツイン・リンク（奈落版）', {
+const q03Guide = qGuide(m03Guide, 'ツイン・リンク', {
   title: t('tut.m03.t4'), text: t('tut.q03.p4'),
   figure: () => h('div', { class: 'col', style: 'gap:14px;align-items:center' },
     chips([{ label: t('tut.m03.c1'), value: '20' }, { label: t('tut.m03.c2'), value: '0〜4' }, { label: t('tut.m03.c3'), value: '15' }], ['×', '+']),
     facts([['3', t('tut.m03.f1')], ['4', t('tut.m03.f2')], ['150', t('tut.m03.f3')]])),
 }, {}, [draftPage(t('tut.q03.draft'))]);
-const q05Guide = qGuide(m05Guide, 'ナンバー・リレー（奈落版）', { title: t('tut.m05.t4'), text: t('tut.q05.p4'), figure: () => facts([['8', t('tut.m05.f3')], ['90', t('tut.m05.f1')], ['3', t('tut.q05.cands')]]) }, {}, [draftPage(t('tut.q05.draft'))]);
+const q05Guide = qGuide(m05Guide, 'ナンバー・リレー', { title: t('tut.m05.t4'), text: t('tut.q05.p4'), figure: () => facts([['8', t('tut.m05.f3')], ['90', t('tut.m05.f1')], ['3', t('tut.q05.cands')]]) }, {}, [draftPage(t('tut.q05.draft'))]);
 
 const GUIDES: Record<string, () => Guide> = { m04: m04Guide, m01: m01Guide, p01: p01Guide, m02: m02Guide, p02: p02Guide, m03: m03Guide, p03: p03Guide, p04: p04Guide, m05: m05Guide, p05: p05Guide, m06: m06Guide, p06: p06Guide, m07: m07Guide, p07: p07Guide, m08: m08Guide, p08: p08Guide, m09: m09Guide, p09: p09Guide, m10: m10Guide, p10: p10Guide, m11: m11Guide, q02: q02Guide, q03: q03Guide, q05: q05Guide, mk: mkGuide, h06: () => p10Guide(true), ...SUB_GUIDES, ...HIDDEN_GUIDES, ...DAY3_GUIDES };
 

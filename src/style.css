@@ -1564,7 +1564,7 @@ button.xc-card { cursor: pointer; }
 .tb7 .hx7-panel { max-width: 470px; }
 .tb7.prac .hx7-panel { max-width: 380px; }
 
-/* ---- M11 最後の王座、カード対決 ---- */
+/* ---- M11 ファイナル・クラウン、カード対決 ---- */
 .m11-sub { display: contents; }
 .m11-sub .fin-hide, .m11-sub .mq-talk { display: none !important; }
 .m11-box { flex: none; }
