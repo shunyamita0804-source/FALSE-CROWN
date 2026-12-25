@@ -105,6 +105,9 @@ export interface LsRoomHost {
   backToCommon: (room: LsSmallRoom) => void;
   /** 持ち時間の残り（ミリ秒） */
   left: () => number;
+  /** バッグの画面（12-25 本人：小部屋でも開ける。時計は止めない） */
+  bag: () => void;
+  closeBag: () => void;
 }
 
 interface Inside {
@@ -295,6 +298,7 @@ export function lsRooms(host: LsRoomHost) {
     if (close) close.finish();
     // 「口にする」の窓を開いたまま時間切れ：共用部屋に戻っても窓だけ残っていた
     cancelLayers('lsEat');
+    host.closeBag();
     const room = inside.room;
     const eat = { ...inside.eat };
     const m: LsMove = { t: 'leave', eat };
@@ -590,7 +594,7 @@ export function lsRooms(host: LsRoomHost) {
       if (hidTaken || !sp.hid) return;
       hidTaken = true;
       Sound.se('deskEffect');
-      say(t('ls.rm.hidFound', { item: hidName(sp.hid) }));
+      say(t(sp.hid === 'secret' ? 'ls.rm.secretFound' : sp.hid === 'key' ? 'ls.rm.keyFound' : sp.hid === 'fuel' ? 'ls.rm.fuelFound' : 'ls.rm.hidFound', { item: hidName(sp.hid) }));
       render();
     };
     const pick = (i: number, k: number) => {
@@ -682,6 +686,7 @@ export function lsRooms(host: LsRoomHost) {
         ...LS_ITEMS.filter((it) => p.got[it] > 0).map((it) => h('span', { class: 'ls-rhud-got' }, itemIcon(it, p.got[it])))),
       eatTxt ? h('div', { class: 'ls-rhud-eat' }, t('ls.rm.eatPlan', { items: eatTxt })) : null);
     const acts = h('div', { class: 'ls-rhud-acts' });
+    acts.append(button(t('ls.cmd.bag'), () => host.bag()));
     // 「調べる」は右下の丸い行動ボタン（fieldAct。2026-12-14 本人）。ここは口にする・着る・出るだけ
     if (LS_USE.some((it) => p.bag[it] + p.hand[it] > 0)) acts.append(button(t('ls.rm.eat'), () => void eatPanel()));
     // 探知ゴーグル（受付でメダル 2 枚。12-15 本人）：物の入っている所が光る（部屋に入るたびに 1 回）

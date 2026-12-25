@@ -1002,7 +1002,17 @@ body:has(.dlg-screen, .ls-pane, .ls-board, .ls-dead) .ls-minimap { display: none
 .ls-bagv-detail > :not(.ls-bagv-big) { flex-shrink: 0; }
 
 /* 変電室の報告（12-25 本人：分かりやすく操作しやすく）：話題ごとに 話す・黙る・嘘をつく。下に仲間へ伝わる文 */
-.ls-c-info { display: flex; flex-direction: column; gap: 4px; }
+.ls-board.ls-chatv.ls-inforep .ls-c-body { grid-template-columns: minmax(0, 1fr) 480px; }
+.ls-inforep .ls-c-side { gap: 6px; }
+.ls-inforep .ls-c-side .ls-c-note { padding: 4px 12px; }
+.ls-c-info-items { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+.ls-c-info-items .ls-c-step { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; grid-template-rows: auto auto; align-items: center; gap: 0 6px; font-size: 17px; }
+.ls-c-info-items .ls-c-step > .ls-item { grid-row: 1 / 3; }
+.ls-c-info-items .ls-c-step > .ls-step { grid-column: 3; grid-row: 1 / 3; gap: 3px; }
+.ls-c-info-items .ls-c-step > small { grid-column: 2; grid-row: 2; font-size: 14px; }
+.ls-c-info-items .ls-step b { min-width: 24px; font-size: 22px; }
+.ls-c-info { display: grid; grid-template-columns: 130px minmax(0, 1fr); align-items: center; gap: 4px 8px; }
+.ls-c-info > .ls-c-info-say { grid-column: 1 / 3; }
 /* もらった物が多くて欄が長くなっても、報告のボタンはいつも見えている */
 .ls-board .ls-c-info ~ .ls-c-btn { position: sticky; bottom: 0; z-index: 1; }
 .ls-c-info-h { font-size: 17px; font-weight: bold; color: #f3d98a; }
@@ -1013,3 +1023,24 @@ body:has(.dlg-screen, .ls-pane, .ls-board, .ls-dead) .ls-minimap { display: none
 .ls-c-info-say.lie { background: rgba(200, 40, 40, 0.28); }
 .ls-c-rep > span { flex: none; }
 .ls-c-rep > .ls-c-rep-lines { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 0.86em; line-height: 1.35; }
+
+/* 12-25 バッグを見せ合う（密談）：2人のバッグを並べる */
+.ls-share-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.ls-share-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; justify-content: center; }
+.ls-share-who { display: flex; align-items: center; gap: 10px; font-size: 19px; }
+.ls-share-hids { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; min-height: 38px; }
+.ls-share-hids .ls-hid { width: 32px; height: 32px; }
+.ls-share-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 17px; }
+.ls-shown-tag.new { background: #a8691a; }
+.ls-c-short { padding: 6px 10px; border-radius: 8px; background: rgba(200, 40, 40, 0.35); font-size: 16px; line-height: 1.4; }
+.ls-c-short b { margin-right: 8px; }
+
+/* 12-25 二重底のバッグ：底の帯（中の物と、入れ替えの入口） */
+.ls-bagv .ls-bagv-left > .ls-bagv-bottom { flex: 0 0 72%; min-height: 58px; margin: -14px auto 0; display: flex; align-items: center; gap: 12px; padding: 4px 16px; border-radius: 8px 8px 20px 20px; border: 2px dashed #d9b36a; outline: 4px solid #4a2f1e; background: linear-gradient(#6b452d, #4d301f); color: #f6e7c8; font-size: 18px; cursor: pointer; z-index: 5; }
+.ls-bagv .ls-bagv-left:has(.ls-bagv-bottom) > .ls-bagv-bag { flex: 0 0 86%; margin: 0 auto; }
+.ls-bagv .ls-bagv-left:has(.ls-bagv-bottom) { row-gap: 6px; }
+.ls-sec .ls-sec-list { max-height: 330px; }
+.ls-bagv-bottom > i { flex: none; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 8px; background: rgba(0, 0, 0, 0.45); }
+.ls-bagv-bottom > i .ls-hid { width: 34px; height: 34px; }
+.ls-bagv-bottom > span { flex: 1; text-align: left; }
+.ls-bagv-bottom > b { padding: 4px 14px; border-radius: 8px; background: #d9b36a; color: #2c1a0e; }

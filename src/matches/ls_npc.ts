@@ -14,7 +14,7 @@ import { Rng } from '../core/rng';
 import type { CharId } from '../data/characters';
 import conf from '../data/ls.json';
 import { LS_LEVEL } from '../data/difficulty';
-import { bagAll, bagSum, emptyBag, fixBag, itemsOf, LS_CARRY, LS_OPEN, LS_SHARE, LS_STAGES, LS_TODAY, LS_USE, lsCookRecord, lsDanger, lsDeclItems, lsFill, lsItemGain, lsNeedEat, lsOwnMax, lsProjected, lsSleepGain, lsUntold, type Bag, type Gauge, type LsDest, type LsMemberView, type LsMove, type LsReason, type LsRoom, type LsShare, type LsTalkKind, type LsView, type LsCall, type LsItem, type LsAskKind, type LsTell } from './ls';
+import { bagAll, bagSum, emptyBag, fixBag, itemsOf, LS_CARRY, LS_OPEN, LS_SHARE, LS_STAGES, LS_TODAY, LS_USE, lsCookRecord, lsDanger, lsDeclItems, lsFill, lsItemGain, lsNeedEat, lsOwnMax, lsProjected, lsSeenFresh, lsSeenShort, lsSleepGain, lsUntold, type Bag, type Gauge, type LsDest, type LsMemberView, type LsMove, type LsReason, type LsRoom, type LsShare, type LsTalkKind, type LsView, type LsCall, type LsItem, type LsAskKind, type LsTell } from './ls';
 
 const A = conf.approved;
 const P = conf.provisional;
@@ -45,6 +45,15 @@ const stashOf = (v: LsView, me: LsMemberView): Bag => {
   const out = emptyBag();
   for (const it of LS_CARRY) out[it] = Math.max(0, bag[it] - (me.known[it] ?? 0));
   return out;
+};
+/**
+ * バッグを見せたくない分：隠し持ちのうち、報告の前なら今回の収穫を除く。
+ * 報告の前は収穫がまだ誰にも知られていないので、除かないと「取ってきたばかりの人」がみんな隠している扱いになり、見せ合いを断っていた（2026-12-25）
+ */
+const shyOf = (v: LsView, me: LsMemberView): number => {
+  const st = stashOf(v, me);
+  const got = fixBag(v.got);
+  return LS_CARRY.reduce((n, it) => n + Math.max(0, st[it] - (me.decl ? 0 : got[it])), 0);
 };
 
 /**
@@ -378,7 +387,9 @@ function declareItems(v: LsView, ctx: AiCtx): LsMove {
   if (others.some((o) => ctx.trueAllies?.includes(o.id) || ctx.honestTo?.includes(o.id))) return { t: 'declare', n };
   const avgTrust = others.length ? others.reduce((s, o) => s + lsTrustOf(v, ctx, o.id), 0) / others.length : 50;
   const danger = dangerOf(v, me);
-  const t = c01(P2.scheming / 100 * 0.45 + P2.greed / 100 * 0.25 + (danger === 'danger' ? 0.35 : danger === 'uneasy' ? 0.12 : -0.05) - P2.honesty / 100 * 0.35 - (avgTrust - 50) / 100 * 0.5 - P2.morality / 100 * 0.15 + (v.box === 'empty' ? 0.08 : 0) + (lsOutsider(v, ctx) ? 0.15 : 0));
+  let t = c01(P2.scheming / 100 * 0.45 + P2.greed / 100 * 0.25 + (danger === 'danger' ? 0.35 : danger === 'uneasy' ? 0.12 : -0.05) - P2.honesty / 100 * 0.35 - (avgTrust - 50) / 100 * 0.5 - P2.morality / 100 * 0.15 + (v.box === 'empty' ? 0.08 : 0) + (lsOutsider(v, ctx) ? 0.15 : 0));
+  // バッグを見せ合った仲間がいると、隠した分はその人にばれる
+  if (others.some((o) => lsSeenFresh(v, o.id))) t = c01(t - P.share.known);
   for (const it of items) {
     const hideable = Math.max(0, Math.min(2, got[it] - me.hand[it]));
     for (let k = 0; k < hideable; k++) if (ctx.rng.chance(t)) n[it]--;
@@ -403,6 +414,10 @@ function askMove(v: LsView, ctx: AiCtx): LsMove {
   for (const o of mates(v)) {
     if (o.id === me.id) continue;
     let sc = 0;
+    // 12-25：このステージにバッグを見せ合った相手は、本当の数を知っている。報告どおりなら疑う理由が無く、少なければ嘘だと分かる
+    const short = lsSeenShort(v, o.id);
+    if (short && bagSum(short) === 0) continue;
+    if (short) sc += P.share.caught;
     // 物資のある部屋に入ったのに何も無いと言った（本当に空のこともある。変電室には物資が無いので疑わない）
     if (o.decl && o.room && o.room !== 'stay' && itemsOf(o.room).length && bagAll(fixBag(o.decl)) === 0) sc += 0.15;
     const gap = o.fill - lsFill(o.known);
@@ -823,7 +838,7 @@ export function lsTalkTarget(v: LsView, ctx: AiCtx): { to: CharId; kind: LsTalkK
     const why = (50 - t3) / 40 + bad * 0.35 + (v.box === 'empty' ? 0.15 : 0);
     if (why > 0.3 && ctx.rng.chance(c01(why * (0.35 + P2.suspicion / 100 * 0.5 + P2.scheming / 100 * 0.2)))) return { to: c.m.id, kind: 'suspect' };
   }
-  const hiding = bagSum(stashOf(v, me)) > 0;
+  const hiding = shyOf(v, me) > 0;
   if (!hiding && c.tr >= 62 && ctx.rng.chance(0.12 + P2.warmth / 100 * 0.2 + P2.honesty / 100 * 0.1)) return { to: c.m.id, kind: 'share' };
   const want = (dangerOf(v, me) === 'safe' ? 0.15 : 0.4) + P2.scheming / 100 * 0.2 + P2.initiative / 100 * 0.15;
   return c.tr >= 50 && ctx.rng.chance(want) ? { to: c.m.id, kind: 'pact' } : null;
@@ -837,10 +852,10 @@ export function lsAcceptTalk(v: LsView, ctx: AiCtx, from: CharId, kind: LsTalkKi
   const tr = lsTrustOf(v, ctx, from);
   if (ctx.trueAllies?.includes(from) && kind === 'share') return true;
   if (kind === 'share') {
-    const hiding = bagSum(stashOf(v, me)) > 0;
+    const hiding = shyOf(v, me) > 0;
     const honestTo = ctx.honestTo?.includes(from);
     if (hiding && !honestTo) return ctx.rng.chance(c01(P2.honesty / 100 * 0.35 + (tr - 60) / 100));
-    return tr + ctx.rng.gauss(0, ctx.noise * 6) >= 50 - P2.warmth / 100 * 10;
+    return tr + ctx.rng.gauss(0, ctx.noise * 6) >= 50 - P2.warmth / 100 * 10 + P2.scheming / 100 * 10;
   }
   // 疑う：相手より、疑われている人を信じていれば断る（その人が真同盟・正直に話す相手なら乗らない）
   if (!about || ctx.trueAllies?.includes(about) || ctx.honestTo?.includes(about)) return false;
@@ -862,6 +877,11 @@ export function lsCookVote(v: LsView, ctx: AiCtx): 'vol' | 'pass' | CharId {
   const hungry = lsDanger({ ...me.g, w: 100, r: 100, t: 100 }, me.room, v.stage) !== 'safe';
   const kind = P2.warmth / 100 * 0.35 + P2.initiative / 100 * 0.25 + P2.loyalty / 100 * 0.1;
   const sly = (P2.greed / 100) * (P2.scheming / 100) * (hungry ? 0.9 : 0.45);
+  // 黒焦げのキッチン（12-25）：固形燃料を出すか、黙っておくか。だれかが空腹なら出しやすい
+  if ((v.locks ?? []).includes('kitchen')) {
+    const starving = mates(v).some((m) => projOf(v, m).f < 25);
+    return ctx.rng.chance(c01(0.35 + kind * 0.6 + (starving ? 0.35 : 0) + (hungry ? 0.15 : 0) - P2.scheming / 100 * 0.15)) ? 'vol' : 'pass';
+  }
   // 失敗したら自分のせいになる：仲間を信じていない時ほど引き受けたくない
   const avg = others.length ? others.reduce((n, o) => n + lsTrustOf(v, ctx, o.id), 0) / others.length : 50;
   const fear = (50 - avg) / 100 + P2.pride / 100 * 0.1;
