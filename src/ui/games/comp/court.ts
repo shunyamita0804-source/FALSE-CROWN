@@ -296,7 +296,7 @@ export function initCourt(): void {
           WD.face(h, a);
         },
         free = (a: any) => {
-          a.w8 = 2;
+          a.w8 = 4 + R() * 3; // 話し終えて、すぐには歩き出さない
           busy = false;
           WD.lock = false;
         };
@@ -810,10 +810,11 @@ export function initCourt(): void {
         if (h.room === G[0] && more() > 0) {
           // 部長の机は名札が前に掛かっているので、封筒を高めに置く
           const y = G[2] - (boss || RL.head(me) ? 114 : 84) + Math.sin(WD.t * 4) * 5;
-          WD.tag(near(G[0], G[1], G[2], 150) ? tt('comp.court.take') : boss ? tt('comp.court.180') : tt('comp.court.env'), G[1], y - 44, 20);
+          const gx = RL.head(me) ? G[1] + 62 : G[1];
+          WD.tag(near(G[0], G[1], G[2], 150) ? tt('comp.court.take') : boss ? tt('comp.court.180') : tt('comp.court.env'), gx, y - 44, 20);
           if (!boss) {
             const im = WD.img('p_env');
-            if (im.width) cx.drawImage(im, G[1] - 34, y - 20, 68, 46);
+            if (im.width) cx.drawImage(im, gx - 34, y - 20, 68, 46);
           }
         }
         if (S.n > 0 && !WD.lock)
@@ -836,7 +837,11 @@ export function initCourt(): void {
       WD.tick = (dt: any) => {
         if (!dt) return;
         WD.A.forEach((a: any) => {
-          if (a.i && a !== P0 && !a.busy) others(a, dt);
+          // 会話や出来事の間は、だれも新しく歩き出さない（話の途中で相手が部屋を出ていくのを防ぐ）
+          if (a.i && a !== P0 && !a.busy) {
+            if (busy || WD.lock) a.w8 = Math.max(a.w8, 3);
+            else others(a, dt);
+          }
           a.wag = isFinite(a.x) && a.room === 'pres';
         });
         if (busy || WD.lock) {
@@ -845,12 +850,14 @@ export function initCourt(): void {
           return;
         }
         U.clk(S.zz && h.room === 'pres' ? tt('comp.court.zz') : tt('comp.court.184', { v: S.n > 0 ? tt('comp.court.182', { n: S.n }) : tt('comp.court.183') }));
-        if (S.qd) F.aim('hub', 640, 560);
-        else if (S.zz) F.aim('pres', 420, 500);
-        else F.aim('pres', 640, boss ? 380 : 560);
         h.slow = 1;
         h.bow = 0;
         cur = what() || null;
+        // 社員の行き先は、列のうしろの床（社長の頭の上は、扉のそばから見えない）
+        if (S.qd) F.aim('hub', 640, 560, 'o_mtable', cur?.id === 'end');
+        else if (S.zz) F.aim('pres', 420, 500, 'o_kingbed', cur?.id === 'wake');
+        else if (boss) F.aim('pres', 640, 380, 'o_throne', cur?.id === 'q');
+        else F.aim('pres', 640, 540, undefined, cur?.id === 'q');
         F.cur = cur;
         const t = who();
         if (stick > 0 && (!WD.held || hid !== 'grab')) {
@@ -872,7 +879,7 @@ export function initCourt(): void {
             if (cur.press) cur.press();
           });
           if (WD.held && cur.hold && hid === cur.id) cur.hold(dt);
-        } else WD.btn(null);
+        } else F.closed(F.why({ capped: more() <= 0 }));
         // 押している間、ボタンのふちが、今月取れる分まで満ちていく
         $('#act').style.setProperty('--gp', cur?.id === 'grab' ? String((S.got + gT) / cap) : '0');
         if (!WD.held) hid = null;
