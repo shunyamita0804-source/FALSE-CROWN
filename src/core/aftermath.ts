@@ -422,7 +422,8 @@ export function reactionFor(s: GameState, npc: NpcId): Reaction | null {
   }
   // 脱落した翌日、その人と親しかった人は一人で過ごす（話しかけると一言）
   const m = mournOf(s);
-  if (m?.npc === npc) add({ role: 'mourn', key: `mourn:${s.day}:${npc}`, gone: m.gone, prio: 8 });
+  // 一人で過ごすのは夜になるまで。夜に初めて話した時に「今日は一人でいたくて」と言って、すぐ笑って雑談していた（2026-12-25 通し）
+  if (m?.npc === npc && s.phase !== 'night') add({ role: 'mourn', key: `mourn:${s.day}:${npc}`, gone: m.gone, prio: 8 });
   // 脱落者を振り返る（1〜3 日後。1 日に 1 回だけ、誰か 1 人）
   // 今日脱落した人が出た夜は、前の日までの人を先に思い出さない（いなくなったばかりの人の話の前に、昨日の人の最初の日の言葉を引いた。12-25 通し）
   const justLeft = s.phase === 'night' && Object.values(s.actors).some((a) => !a.alive && a.eliminatedDay === s.day);

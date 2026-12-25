@@ -347,6 +347,8 @@ describe('親しい人が脱落した翌日に一人で過ごす人', () => {
     afterOf(s).haps.push({ id: 'x1', day: 5, kind: 'survived', a: m, b: Object.values(s.actors).find((x) => !x.alive)!.id } as never);
     adjustRel(s, m, 'hero', { like: 90, trust: 90 });
     expect(reactionFor(s, m)?.role).toBe('mourn');
+    s.phase = 'night';
+    expect(reactionFor(s, m)?.role).not.toBe('mourn'); // 夜に初めて話した時は、いつもの話から
     const src = readFileSync('src/ui/talk.ts', 'utf8');
     expect(src).toMatch(/else if \(alone && !opts\.event\) hush\(\);/);
     expect(src).toMatch(/if \(alone\) \{ hush\(\); return; \}/);
