@@ -249,7 +249,7 @@ function airOffscreen(s: GameState): void {
 /** 競技の名前（名場面のテロップ用。無い時は空） */
 const gameName = (id?: string): string => {
   const e = id ? (MATCHES as Record<string, { name?: string } | undefined>)[id] : undefined;
-  return e?.name ?? '';
+  return lineText(e?.name ?? '');
 };
 /** 館のカメラの映像の背景：その部屋の絵の一部（画面いっぱいに切り出す） */
 const CAM_ROOM_BG: Record<string, { img: string; pos: string }> = {

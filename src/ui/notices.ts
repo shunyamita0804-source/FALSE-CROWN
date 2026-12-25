@@ -8,6 +8,7 @@ import { Sound } from '../audio/audio';
 import { noticeCounts, noticeMine, notices, type Notice } from '../core/bonds';
 import { fmtClock } from '../core/clock';
 import { shortName } from '../core/state';
+import { lineText } from '../i18n/data';
 import { t } from '../i18n/i18n';
 import { day12, face, icon } from './art';
 import { nbIcon, type NbIcon } from './nbicons';
@@ -44,7 +45,7 @@ export function updateNoticeBadge(): void {
   if (seenCount >= 0 && list.length > seenCount && G.fieldVisible) {
     const fresh = list.slice(seenCount);
     const n = fresh[fresh.length - 1];
-    const text = fresh.length > 1 ? t('ntc.newMany', { n: fresh.length, title: n.title }) : brief(n);
+    const text = fresh.length > 1 ? t('ntc.newMany', { n: fresh.length, title: lineText(n.title) }) : brief(n);
     toast(text, fresh.some((x) => x.kind === 'loan') ? 'bad' : 'good', 2800);
     Sound.se('select');
   }

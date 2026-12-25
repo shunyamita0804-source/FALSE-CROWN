@@ -100,7 +100,7 @@ describe('名前の直書き', () => {
           const tl = line.trim();
           if (tl.startsWith('//') || tl.startsWith('*') || tl.startsWith('/*')) return;
           // カタカナの語の一部（エントランス・フランス・バランス・T レックス など）は名前ではない
-          const w = words.find((x) => new RegExp(`(?<![ァ-ヴーA-Za-z])${x}(?![ァ-ヴー])`).test(line));
+          const w = words.find((x) => line.includes(x) && new RegExp(`(?<![ァ-ヴーA-Za-z])${x}(?![ァ-ヴー])`).test(line));
           if (w) hits.push(`${rel}:${i + 1} ${w}`);
         });
     }
