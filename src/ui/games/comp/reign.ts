@@ -1,6 +1,6 @@
 import { t as tt } from '../../../i18n/i18n';
 import * as RL from '../../../matches/comp_rule';
-import { $, FX, LINES, U, WD, called, depName, line } from './ctx';
+import { $, FX, U, WD, called, depName, line, plain } from './ctx';
 
 /** 社長が代わった時の紹介と、毎月の「この社長らしい出来事」の見せ方。効き目は reign.js で付けてある */
 export function initReign(): void {
@@ -21,7 +21,7 @@ export function initReign(): void {
     $('#bg').hidden = false;
     se('jingle', 0.7);
     await card({ p, ex: st ? 'smirk' : 'smile' });
-    if (p.i) await U.say(p, LINES[p.id].ceo, p.id === 'coco' ? 'surprise' : 'smile');
+    if (p.i) await U.say(p, plain(p.id, 'ceo'), p.id === 'coco' ? 'surprise' : 'smile');
   };
   // 相手があなたの時は、呼び名を入れない言い方にする
   const to = (p: any, k: string, x: any, n = 'x') => (x.i ? tt(`comp.reign.${k}`, { [n]: called(p, x) }) : tt(`comp.reign.${k}.me`));
@@ -40,7 +40,7 @@ export function initReign(): void {
       const x = g.people[v.x];
       se('warn', 0.6);
       await U.say(p, x.i ? tt('comp.reign.23', { name: called(p, x) }) : tt('comp.reign.24'), 'smirk');
-      await U.say(p, x.i ? tt('comp.reign.25', { v: LINES[x.id]['8bh'] }) : RL.pick(MEM), 'smirk');
+      await U.say(p, x.i ? tt('comp.reign.25', { v: plain(x.id, '8bh') }) : RL.pick(MEM), 'smirk');
       if (x.i) await U.say(x, line(x, '9gd'), 'pale');
       await pic(p, 'smirk', `${tt('comp.reign.27')}<small>${tt('comp.reign.28', { name: nm(x) })}</small>`);
       U.log(tt('comp.reign.29', { who: who('watt'), name: nm(x) }), tt('comp.reign.logk'));
@@ -48,7 +48,7 @@ export function initReign(): void {
     flinch: async (g: any, p: any, v: any) => {
       const x = g.people[v.x];
       await U.say(p, tt('comp.reign.30', { name: called(p, x) }), 'smirk');
-      await U.say(x, x.id === 'rich' ? tt('comp.reign.31') : x.id === 'rosa' ? tt('comp.reign.32') : x.id === 'danny' ? tt('comp.reign.33', { who: called(x, p) }) : LINES[x.id]['8hi'], 'wary');
+      await U.say(x, x.id === 'rich' ? tt('comp.reign.31') : x.id === 'rosa' ? tt('comp.reign.32') : x.id === 'danny' ? tt('comp.reign.33', { who: called(x, p) }) : plain(x.id, '8hi'), 'wary');
       await U.say(p, tt('comp.reign.34'), 'pale');
       await pic(p, 'pale', `${tt('comp.reign.35')}<small>${tt('comp.reign.36', { name: x.name })}</small>`, 2800);
     },

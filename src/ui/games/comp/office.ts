@@ -1,6 +1,6 @@
 import { t as tt } from '../../../i18n/i18n';
 import * as RL from '../../../matches/comp_rule';
-import { $, BO, FX, LINES, OF, U, WD, depName, line } from './ctx';
+import { $, BO, FX, LINES, OF, U, WD, depName, line, plain } from './ctx';
 
 /** 社長室の列で、自分の番の続きに起きる場面。全員が部屋に立ったまま、アップ絵と台詞で進む。毎月1つ、同じ物は続けて出ない */
 export function initOffice(): void {
@@ -115,7 +115,7 @@ export function initOffice(): void {
         await U.say(pr, L0(pr, 'w0'), 'think');
         const o = pick(Object.keys(RL.WHO).filter((i: any) => i !== pr.id && LINES[i]?.wear)),
           O = RL.shuf([pr.id, o]),
-          v = await FX.TK(pr, tt('comp.office.38'), 'normal', [...O.map((i: any) => [i, LINES[i].wear]), ['n', tt('comp.office.39'), tt('comp.office.40')]]),
+          v = await FX.TK(pr, tt('comp.office.38'), 'normal', [...O.map((i: any) => [i, plain(i, 'wear')]), ['n', tt('comp.office.39'), tt('comp.office.40')]]),
           r = v === pr.id ? 2 : v === 'n' ? (pr.read > 0.6 ? 0 : 1) : 0;
         c.fav([-2, 1, 3][r]);
         await U.say(pr, r === 2 ? L0(pr, 'w1') : r ? L9(pr, 'm0') : L0(pr, 'w2'), ['wary', 'normal', 'smile'][r]);
