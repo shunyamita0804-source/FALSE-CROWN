@@ -1644,6 +1644,9 @@
   "ls.say.call.ask.swap.rival": [
    "{item}{n}つと{want}{wn}つだ。仲良くする気は無いが、取引ならしてやる"
   ],
+  "ls.say.infoLie": [
+   "{name}、変電室に君の操作が残っていた。聞いていない話だ"
+  ],
   "ls.say.stash.table": [
    "……出せばいいんだろう。これで全部だ"
   ],

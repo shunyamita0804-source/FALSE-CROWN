@@ -1176,6 +1176,9 @@
   "ls.say.call.ask.swap.rival": [
    "お互いに得な話よ。{item}{n}つと{want}{wn}つ、どうかしら。"
   ],
+  "ls.say.infoLie": [
+   "変電室に、{nameS}の操作が残っていたわ。前の話は、嘘だったのね。"
+  ],
   "ls.say.stash.table": [
    "……出すわ。隠していたのは、怖かったからよ。"
   ],

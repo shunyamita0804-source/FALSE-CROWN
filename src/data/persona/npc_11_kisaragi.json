@@ -1644,6 +1644,9 @@
   "ls.say.call.ask.swap.rival": [
    "{item}{n}つと{want}{wn}つ、交換してあげる。感謝なさい"
   ],
+  "ls.say.infoLie": [
+   "{name}、変電室の記録を見たわ。私に嘘をつくなんて、いい度胸ね"
+  ],
   "ls.say.stash.table": [
    "……出すわよ。そんな目で、私を見ないで"
   ],

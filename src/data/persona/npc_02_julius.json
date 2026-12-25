@@ -1176,6 +1176,9 @@
   "ls.say.call.ask.swap.rival": [
    "……どちらも得をする。{item}{n}つと、{want}{wn}つだ。"
   ],
+  "ls.say.infoLie": [
+   "変電室の記録を見た。{name}さんの話と、違っている。"
+  ],
   "ls.say.stash.table": [
    "……出す。隠していて、すまない。"
   ],

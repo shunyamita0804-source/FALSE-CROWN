@@ -1639,6 +1639,9 @@
   "ls.say.call.ask.swap.rival": [
    "{item}{n}つと{want}{wn}つ、交換しねえ？ 好き嫌いは別だろ"
   ],
+  "ls.say.infoLie": [
+   "おい{name}、変電室にお前の操作残ってたぞ！　言ってた事と違うじゃねえか"
+  ],
   "ls.say.stash.table": [
    "……はいはい、出すよ。隠しアイテム、没収な"
   ],
