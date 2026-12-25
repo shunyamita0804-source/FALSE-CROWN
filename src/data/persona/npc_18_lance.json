@@ -940,9 +940,6 @@
   "ls.say.mur.hungry": [
    "腹へった……"
   ],
-  "ls.say.mur.tired": [
-   "ねむ……"
-  ],
   "ls.say.pactAsk": [
    "次の分配、お互い回し合わない？ ここだけの話でさ"
   ],
@@ -1038,9 +1035,6 @@
   "ls.say.wall.f.defied": [
    "{nameS}、違う部屋行ったよね。自由すぎない？"
   ],
-  "ls.say.wall.f.wc": [
-   "{nameS}、トイレ行きすぎじゃない？ 鏡なんか無いのにね"
-  ],
   "ls.say.wall.f.none": [
    "{nameS}、よく寝てるね。寝癖すごそう"
   ],
@@ -1094,9 +1088,6 @@
   ],
   "ls.say.night.hungry": [
    "……腹減ったー。やせちゃうって"
-  ],
-  "ls.say.night.tired": [
-   "……ねむ。もう何も考えらんない……"
   ],
   "ls.say.night.two": [
    "……あったか。今日だけは、いい夜だわ"
@@ -1426,9 +1417,6 @@
   "ls.say.mur.cold.danger": [
    "……震え、止まんない……"
   ],
-  "ls.say.mur.tired.danger": [
-   "……立ってるのも、つらい……"
-  ],
   "ls.say.last.plain.team": [
    "……俺、ここまでっぽい。2人とも、マジで残ってよ"
   ],
@@ -1440,9 +1428,6 @@
   ],
   "ls.say.tobed": [
    "寝室行こ。もう足ぱんぱんだわ"
-  ],
-  "ls.say.tobed.tired": [
-   "……もう限界。早く横になりたい"
   ],
   "ls.say.tobed.cold": [
    "寝る所、あったかいといいな。じゃないと、肌がさ"
@@ -1530,9 +1515,6 @@
   ],
   "ls.say.ev.start.lock.kitchen": [
    "……キッチン黒焦げじゃん。今日、料理なしかー"
-  ],
-  "ls.say.ev.start.lock.toilet": [
-   "……え、トイレも！？ いや、それはマジで無理だって"
   ],
   "ls.say.ev.start.lock.many": [
    "……ほぼ閉まってんじゃん。行くとこ、かぶんないようにしよ"
@@ -1662,12 +1644,6 @@
   ],
   "ls.say.mealFew": [
    "え、これだけ？ 育ち盛りなんだけど"
-  ],
-  "ls.say.wcLong": [
-   "トイレ近くない？ 顔色も悪いじゃん"
-  ],
-  "ls.say.wcShrink": [
-   "あれ、リュックやせてない？"
   ],
   "ls.say.share": [
    "俺の手持ち、{items}。キミには言っとくね"

@@ -2,7 +2,7 @@
  * ラスト・サバイバルの変電室（12-14 段階②。旧・情報室、本人が改名）。
  * - 部屋は 13×9（建物 A の info の背景）。奥の壁ぎわに端末の机（建物② B の pc）。机の前で右下の丸い行動ボタン「端末を使う」。
  * - 持ち時間は 120 秒（本人：公式に 120 秒。ほかの部屋は 90 秒のまま）。
- * - 端末（UI 5 の term_*）：偵察（入った時の他チームの4ゲージ、数字なし）・物資の見込み（自分のチームの部屋に入っていた量の幅）・
+ * - 端末（UI 5 の term_*）：偵察（入った時の他チームの3ゲージ、数字なし）・物資の見込み（自分のチームの部屋に入っていた量の幅）・
  *   通信（他チームの人と1対1。協力・情報交換・あげる・ちょうだい・交換・依頼＝助けて/分けないで/落として。1ステージ4回まで、1度に1本）・
  *   温度（どこかのチームの寝室か共用部屋を冷やす。1ステージ1回・自分のチームも選べる・誰がやったかは誰にも出ない）・個人メモ（ステージごと）。
  * - 着信：変電室にいる間だけ、他チームの人から通信が来る（term_call）。
@@ -12,7 +12,7 @@ import { Sound } from '../../audio/audio';
 import { requestRender } from '../../display/renderGate';
 import { t } from '../../i18n/i18n';
 import type { CharId } from '../../data/characters';
-import { bagSum, emptyBag, lsAlive, lsDanger, lsValid, LS_CONF, LS_ITEMS, LS_STAGES, LS_LOCKABLE, LS_TERM_FNS, type LsLockable, type LsTermFn, type LsChillWhere, type Bag, type LsCall, type LsCallKind, type LsAskKind, type LsItem, type LsMemo, type LsMove, type LsScout, type LsState } from '../../matches/ls';
+import { bagSum, emptyBag, lsAlive, lsDanger, lsValid, LS_CELLS, LS_CONF, LS_ITEMS, LS_STAGES, lsUsed, LS_LOCKABLE, LS_TERM_FNS, type LsLockable, type LsTermFn, type LsChillWhere, type Bag, type LsCall, type LsCallKind, type LsAskKind, type LsItem, type LsMemo, type LsMove, type LsScout, type LsState } from '../../matches/ls';
 import { setFieldRules } from '../../world/fieldrules';
 import { ROOMS } from '../../world/maps';
 import { placeIn } from '../../world/sim';
@@ -135,7 +135,7 @@ export function lsInfoRoom(host: LsInfoHost) {
       if (!lsValid(s, 'hero', m)) break;
       host.submit(m);
     }
-    const m: LsMove = sabo ? { t: 'sabo', fn: sabo } : { t: 'leave', eat: emptyBag() };
+    const m: LsMove = sabo ? { t: 'sabo', fn: sabo } : { t: 'leave' };
     if (lsValid(s, 'hero', m)) { host.submit(m); host.after(); }
     if (sabo) { Sound.se('lsBreaker'); window.setTimeout(() => Sound.se('lsPowerOff'), 350); await new Promise((r) => window.setTimeout(r, 900)); }
     Sound.se('latch');
@@ -270,7 +270,7 @@ export function lsInfoRoom(host: LsInfoHost) {
     const p = hero();
     const bagTxt = LS_ITEMS.filter((it) => p.bag[it] > 0).map((it) => `${itemName(it)}×${p.bag[it]}`).join('　') || t('ls.term.bagEmpty');
     const foot = h('div', { class: 'ls-term-foot' },
-      h('span', null, `${t('ls.bag')} ${bagSum(p.bag)}/${LS_CONF.approved.bagCap}　${bagTxt}`), h('span', { class: 'sp' }),
+      h('span', null, `${t('ls.bag')} ${lsUsed(p.lay ?? [])}/${LS_CELLS}${t('ls.gb.unit')}　${bagTxt}`), h('span', { class: 'sp' }),
       h('span', null, t('ls.term.callsLeft', { n: callsLeft(), max: I.maxCalls })),
       tbtn(t('ls.term.power'), () => closeTerm(), { icon: 'term_ic_power', cls: 'power' }));
     const box = h('div', { class: 'ls-term' }, bar, head, main, foot);
@@ -314,16 +314,16 @@ export function lsInfoRoom(host: LsInfoHost) {
     b.addEventListener('click', (e) => { e.stopPropagation(); if (!broken) run(); else Sound.se('error'); });
     return b;
   }
-  /** 偵察：入った時の他チームの4ゲージ（数字なし）・防寒着 */
+  /** 偵察：入った時の他チームの3ゲージ（数字なし）・防寒着 */
   function scoutBody(snap: LsScout[]): HTMLElement[] {
-    const rows: HTMLElement[] = [h('div', { class: 'ls-term-th' }, h('span', null, t('ls.term.who')), ...(['w', 'f', 't', 'r'] as const).map((k) => h('span', null, t(`ls.g.${k}`))))];
+    const rows: HTMLElement[] = [h('div', { class: 'ls-term-th' }, h('span', null, t('ls.term.who')), ...(['w', 'f', 't'] as const).map((k) => h('span', null, t(`ls.g.${k}`))))];
     const teams = [...new Set(snap.map((x) => x.team))].sort();
     for (const ti of teams) {
       rows.push(h('div', { class: 'ls-term-team' }, teamLabel(ti)));
       for (const x of snap.filter((y) => y.team === ti)) {
         rows.push(h('div', { class: `ls-term-row${x.alive ? '' : ' dead'}` },
           h('span', { class: 'nm' }, face(x.id, 'ls-face-xs'), host.name(x.id), isAlly(x.id) ? h('i', { class: 'ally' }, t('ls.term.allyTag')) : null),
-          ...(x.alive ? (['w', 'f', 't', 'r'] as const).map((k) => h('span', { class: `bar g-${k}` }, h('i', { style: `width:${Math.max(0, Math.min(100, x.g[k]))}%` })))
+          ...(x.alive ? (['w', 'f', 't'] as const).map((k) => h('span', { class: `bar g-${k}` }, h('i', { style: `width:${Math.max(0, Math.min(100, x.g[k]))}%` })))
             : [h('span', { class: 'gone' }, t('ls.term.down'))]),
           x.alive && x.wear ? h('small', { class: 'coat' }, itemName(x.wear === 2 ? 'coat2' : 'coat1')) : null));
       }

@@ -390,7 +390,7 @@
    "少し、横になるわ。"
   ],
   "ls.say.plan.stay": [
-   "今回は残って、体を休めるわ。"
+   "今回は残って、体を温めておくわ。"
   ],
   "ls.say.locked": [
    "開かないわ。先客ね。"
@@ -478,9 +478,6 @@
   ],
   "ls.say.mur.hungry": [
    "……何か、食べたいわ"
-  ],
-  "ls.say.mur.tired": [
-   "……少し、目を閉じたいわ"
   ],
   "ls.say.pactAsk": [
    "次の分配、お互いに回し合いましょう？"
@@ -577,9 +574,6 @@
   "ls.say.wall.f.defied": [
    "{nameS}、決めたのと違う部屋に行ったわ"
   ],
-  "ls.say.wall.f.wc": [
-   "{nameS}、お手洗いが多くないかしら"
-  ],
   "ls.say.wall.f.none": [
    "{nameS}、よく眠れてうらやましいわ"
   ],
@@ -633,9 +627,6 @@
   ],
   "ls.say.night.hungry": [
    "……お腹が空くと、余計に眠れないのね。"
-  ],
-  "ls.say.night.tired": [
-   "……今日は、さすがに眠れそうだわ。"
   ],
   "ls.say.night.two": [
    "……隣に人がいるのね。……温かいわ。"
@@ -964,9 +955,6 @@
   "ls.say.mur.cold.danger": [
    "……震えが、止まらない……"
   ],
-  "ls.say.mur.tired.danger": [
-   "……倒れてしまいそう……"
-  ],
   "ls.say.last.plain.team": [
    "……私はここまでね。あとは、お願い。"
   ],
@@ -978,9 +966,6 @@
   ],
   "ls.say.tobed": [
    "そろそろ、寝室へ行きましょう。"
-  ],
-  "ls.say.tobed.tired": [
-   "……早く横になりたいわ。"
   ],
   "ls.say.tobed.cold": [
    "寝室が、少しでも暖かければいいのだけれど……"
@@ -1068,9 +1053,6 @@
   ],
   "ls.say.ev.start.lock.kitchen": [
    "キッチンが焦げているわ。今日は、火が使えないわね"
-  ],
-  "ls.say.ev.start.lock.toilet": [
-   "……お手洗いまで使えないの？ 困ったわ"
   ],
   "ls.say.ev.start.lock.many": [
    "……使える所が少ないわ。どこを優先するか、決めましょう"
@@ -1200,12 +1182,6 @@
   ],
   "ls.say.mealFew": [
    "……少ないのね。これでは夜がつらいわ"
-  ],
-  "ls.say.wcLong": [
-   "お手洗い、続くのね。平気？"
-  ],
-  "ls.say.wcShrink": [
-   "……荷物が減ったように見えるけれど"
   ],
   "ls.say.share": [
    "私にあるのは、{items}よ。それで全部"

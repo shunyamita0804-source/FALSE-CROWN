@@ -948,9 +948,6 @@
   "ls.say.mur.hungry": [
    "……腹が減った"
   ],
-  "ls.say.mur.tired": [
-   "……眠い"
-  ],
   "ls.say.pactAsk": [
    "次の分配、互いに回さねえか。俺はお前に張る"
   ],
@@ -1048,9 +1045,6 @@
   "ls.say.wall.f.defied": [
    "{nameS}は会議と違う部屋に張った。何か見えてるのかもな"
   ],
-  "ls.say.wall.f.wc": [
-   "{nameS}、便所が多いな。一人になりたい理由でもあるのか"
-  ],
   "ls.say.wall.f.none": [
    "{nameS}はよく寝てやがる。肝が据わってるな"
   ],
@@ -1104,9 +1098,6 @@
   ],
   "ls.say.night.hungry": [
    "……腹が減って、寝つけねえな"
-  ],
-  "ls.say.night.tired": [
-   "……今日は店じまいだ……"
   ],
   "ls.say.night.two": [
    "……温かいな。借りが、また一つ増えた"
@@ -1436,9 +1427,6 @@
   "ls.say.mur.cold.danger": [
    "……震えが、止まらねえ……"
   ],
-  "ls.say.mur.tired.danger": [
-   "……立ってるのも、つれえ……"
-  ],
   "ls.say.last.plain.team": [
    "……俺はここで降りる。残りの札は、お前らに預けた"
   ],
@@ -1450,9 +1438,6 @@
   ],
   "ls.say.tobed": [
    "寝室へ行くか。引き際も大事だ"
-  ],
-  "ls.say.tobed.tired": [
-   "……早く横になりてえ。さすがに、集中が切れた"
   ],
   "ls.say.tobed.cold": [
    "寝床が冷えてねえことを祈るぜ"
@@ -1540,9 +1525,6 @@
   ],
   "ls.say.ev.start.lock.kitchen": [
    "……キッチンが使えねえか。温かい飯は、お預けだな"
-  ],
-  "ls.say.ev.start.lock.toilet": [
-   "……トイレまで封じるか。えげつねえ手を打ってきやがる"
   ],
   "ls.say.ev.start.lock.many": [
    "……打つ手が、ずいぶん減らされたな。どこに張るか、選びどころだ"
@@ -1672,12 +1654,6 @@
   ],
   "ls.say.mealFew": [
    "……ずいぶん寂しい皿だな"
-  ],
-  "ls.say.wcLong": [
-   "何度も席を立つじゃねえか。腹でも壊したか"
-  ],
-  "ls.say.wcShrink": [
-   "……そのリュック、さっきより薄いな"
   ],
   "ls.say.share": [
    "俺の手持ちは{items}だ。隠しはしねえ"
