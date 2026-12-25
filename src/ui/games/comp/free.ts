@@ -1,6 +1,6 @@
 import { t as tt } from '../../../i18n/i18n';
 import * as RL from '../../../matches/comp_rule';
-import { $, art, AU, FR, FX, LINES, U, WD, img, later, listen, unlisten } from './ctx';
+import { $, art, AU, FR, FX, U, WD, img, later, line, listen, unlisten } from './ctx';
 
 /** 会社の中を歩く時の部品：人の飾り・部屋の金色・売店・靴みがき・朝のお辞儀。仕事と会議の間の動きは court8.js */
 export function initFree(): void {
@@ -17,7 +17,7 @@ export function initFree(): void {
   F.deskPic = (p: any) => (p.role === 'pres' ? 'o_pdesk' : p.role === 'sen' ? 'o_sdesk' : RL.head(p) ? 'o_desk' : 'o_small');
   /** 自分の席で働く（部長は大きい机、社員は小さい机、専務は専務室の机） */
   F.toDesk = (a: any, now = false) => (a.p.role === 'sen' ? WD.desk(a, 'sen', 0, now) : WD.desk(a, DK[RL.dep(a.p)!][0], RL.head(a.p) ? 0 : 1, now));
-  const L8 = (p: any, k: any) => (p.i ? LINES[p.id]['8' + k] : '');
+  const L8 = (p: any, k: any) => (p.i ? line(p, '8' + k) : '');
   F.L8 = L8;
 
   // ---- 人の飾り：金のバッジ・鞄・ふくらんだ袋・冷や汗 ----

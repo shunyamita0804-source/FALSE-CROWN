@@ -11,7 +11,7 @@ export function initEvent(): void {
     ri = Math.round,
     nm = (p: any) => (p.i ? p.name : tt('comp.event.1')),
     cl = (v: any, a: any, b: any) => Math.max(a, Math.min(b, v));
-  const L8 = (p: any, k: any) => (p.i ? LINES[p.id]['8' + k] : '');
+  const L8 = (p: any, k: any) => (p.i ? line(p, '8' + k) : '');
   // 1画面の遊びの台。step が true を返したら終わり
   const play = (html: any, sec: any, step: any, o: any = {}) =>
     new Promise((ok: any) => {
@@ -392,7 +392,7 @@ export function initEvent(): void {
       4200,
     );
     if (x !== me) {
-      await U.say(x, LINES[x.id]['9jr'], 'pale');
+      await U.say(x, line(x, '9jr'), 'pale');
       const v = await M8.ask(
         tt('comp.event.130', { name: x.name }),
         `<div class="rep"><img src="${U.pic(x, 'sad')}" alt=""><div><p>${tt('comp.event.135')}</p></div></div><div class="ch">${U.btn('l', tt('comp.event.131'), tt('comp.event.132'))}${U.btn('s', tt('comp.event.133'), tt('comp.event.134', { name: x.name }), 1)}</div>`,
@@ -444,8 +444,8 @@ export function initEvent(): void {
     me.gold += tip;
     U.top();
     se(sc > 1 ? 'win' : 'over');
-    await shot(pr, sc > 1 ? 'smile' : 'wary', pr.i ? LINES[pr.id][sc > 1 ? 'gr0' : 'gr1'] : '', tt('comp.event.139', { tip }));
-    if (x !== me) await U.say(x, LINES[x.id]['9jt'], 'sad');
+    await shot(pr, sc > 1 ? 'smile' : 'wary', pr.i ? line(pr, sc > 1 ? 'gr0' : 'gr1') : '', tt('comp.event.139', { tip }));
+    if (x !== me) await U.say(x, line(x, '9jt'), 'sad');
     U.log(x === me ? tt('comp.event.142', { n }) : tt('comp.event.143', { name: x.name, n }), tt('comp.event.144'));
     return x === me ? [-1, 1, 3, 5][Math.min(3, sc)] : 0;
   };
@@ -574,19 +574,19 @@ export function initEvent(): void {
       g.W -= 12;
       se('win');
       await U.say(me, tt('comp.event.235', { name: x.name }), 'smirk');
-      await U.say(x, LINES[x.id]['9gd'], 'pale');
+      await U.say(x, line(x, '9gd'), 'pale');
       await U.say(null, tt('comp.event.236', { name: x.name }));
       U.log(tt('comp.event.237', { name: x.name }), tt('comp.event.238'));
     } else if (x === who) {
       se('ok');
-      await U.say(x, LINES[x.id]['9tired'], 'sad');
+      await U.say(x, line(x, '9tired'), 'sad');
       await U.say(null, tt('comp.event.239'));
       x.t = Math.min(97, x.t + 3);
     } else {
       x.t = Math.max(3, x.t - 6);
       g.S -= 3;
       se('ng');
-      await U.say(x, LINES[x.id]['9wb'], 'sad');
+      await U.say(x, line(x, '9wb'), 'sad');
       await U.say(null, tt('comp.event.240', { name: x.name }));
     }
     return 0;

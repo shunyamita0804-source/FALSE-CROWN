@@ -289,6 +289,12 @@ export function see(g: CompG, by: CompPerson, x: CompPerson, d: CompBox): boolea
 /** 見られた事の重さ。自分の部署の箱なら納金かもしれないので軽い。専務は見られた時だけ記録が残るので、よその人と同じ */
 export const weigh = (g: CompG, z: CompSeen) => (z.d === 'safe' ? 1 : dep(g.people[z.who]) === z.d ? 0.15 : 0.5);
 const hint = (g: CompG, x: CompPerson, k = g.k - 1) => seenOf(g).reduce((s, z) => s + (z.who === x.i && z.k === k ? weigh(g, z) : 0), 0);
+/** 主人公が社長の時、x の敬語がどれだけ崩れているか（0＝へりくだったまま、1＝ふだんの話し方）。たくらみの上手な人は、不満があっても崩れにくい。専務は、社長を下ろす決心がつくほど崩れる */
+export function slip(g: CompG, x: CompPerson): number {
+  const p = pres(g); if (!p.me || x === p) return 0;
+  const near = x.role === 'sen' && !g.ally ? cl((g.W + (52 - g.S) * 0.7) / P.need - 0.6, 0, 0.4) : 0;
+  return cl((58 - g.S) / 34 + (0.45 - x.rel[p.i]) * 0.5 + (g.turned[x.i] === 1 ? 0.25 : 0) + near - (x.sch > 0.55 ? 0.15 : 0), 0, 1);
+}
 /** 顔や手元に出る落ち着かなさ。隠し金のある人に出やすいが、何もしていない人にも出る */
 export const shaky = (g: CompG, x: CompPerson) => ((x.i * 37 + g.k * 53 + x.i * g.k * 11 + ri(x.greed * 100)) % 100) / 100 < (x.bag > 0 ? 0.6 : 0.16);
 export interface CompPlan { x: CompPerson; d: CompBox; n: number }

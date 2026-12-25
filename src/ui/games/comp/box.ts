@@ -11,7 +11,7 @@ export function initBox(): void {
     R = Math.random,
     H = Math.hypot;
   /** 箱の前に立つ所。hub は会議室の箱、safe は社長室の金庫 */
-  F.BX = { sales: ['sales', 1120, 372], dev: ['dev', 160, 372], pr: ['pr', 1080, 566], hub: ['hub', 860, 336], safe: ['pres', 1090, 346] };
+  F.BX = { sales: ['sales', 1120, 372], dev: ['dev', 160, 372], pr: ['pr', 1080, 566], hub: ['hub', 806, 336], safe: ['pres', 1090, 346] };
   /** 部屋の入口の帳簿の前 */
   const LED: Record<CompDep, [string, number, number]> = { sales: ['sales', 200, 346], dev: ['dev', 1080, 346], pr: ['pr', 800, 320] };
 

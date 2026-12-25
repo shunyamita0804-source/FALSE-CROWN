@@ -6,6 +6,7 @@ import { newSlot, runToEnd } from '../src/core/runner';
 import { newGame } from '../src/core/state';
 import { ALL_IDS, NPCS, type CharId } from '../src/data/characters';
 import type { Difficulty } from '../src/data/config';
+import BOSS from '../src/locales/ja/comp_boss_lines.json';
 import LINES from '../src/locales/ja/comp_lines.json';
 import JA from '../src/locales/ja/comp.json';
 import NEWS from '../src/locales/ja/comp_news_lines.json';
@@ -278,7 +279,7 @@ describe('上納箱と帳簿', () => {
 });
 
 describe('台詞', () => {
-  const L = LINES as unknown as Record<string, Record<string, unknown>>;
+  const L = LINES as unknown as Record<string, Record<string, unknown>>, B = BOSS as unknown as Record<string, Record<string, string>>;
   it('出る人の全員に、型と、同じだけの台詞がある', () => {
     for (const id of ALL_IDS) if (id !== 'hero') expect(RL.KEY_OF[id], NPCS[id]?.name ?? id).toBeTruthy();
     const want = Object.keys(L.leon).sort();
@@ -294,8 +295,35 @@ describe('台詞', () => {
       marlene: /孫/, watt: /ふひ|俺/, rex: /てめえ|おまえ/, monica: /(?<!モニカ)私|あなた/, yurius: /あなた|僕|かい。|だね。/, noir: /駒|盤|一手|チェス/, sebas: /正解|不正解|出題|ヒント|おまえ/,
     };
     for (const [k, ng] of Object.entries(NG)) for (const [key, t] of Object.entries(L[k])) expect(String(t), `${k}.${key}`).not.toMatch(ng);
+    // 社長（主人公）への文。ヘレナだけは、社長にだけ です・ます で話す
+    for (const [k, ng] of Object.entries(NG)) if (k !== 'helena') for (const [key, t] of Object.entries(B[k])) expect(t, `社長へ ${k}.${key}`).not.toMatch(ng);
     // {x} には呼び方（さん・くん など）が付いて入る
     for (const k of Object.keys(RL.WHO)) for (const [key, t] of Object.entries(L[k])) expect(String(t), `${k}.${key}`).not.toMatch(/\{x\}(さん|くん|ちゃん)/);
+  });
+  it('主人公が社長の時の文：全員にそろい、もとの台詞と同じ差し込みを持ち、へりくだっている', () => {
+    const base = (k: string) => k.replace(/[~!]$/, ''), slots = (t: string) => [...new Set(t.match(/\{\w\}/g) ?? [])].sort().join();
+    const want = Object.keys(B.mike).filter((k) => !/[~!]$/.test(k)), own = ['leon', 'coco', 'chloe', 'watt'];
+    for (const id of Object.keys(RL.WHO)) {
+      for (const [k, t] of Object.entries(B[id])) { expect(L[id][base(k)], `${id}.${k} のもとの台詞`).toBeTruthy(); expect(slots(t), `${id}.${k} ${t}`).toBe(slots(String(L[id][base(k)]))); }
+      // 元から丁寧な4人は、もとの台詞をそのまま使い、崩れた時の冷たい文を持つ
+      if (own.includes(id)) expect(Object.keys(B[id]).filter((k) => k.endsWith('!')).length, id).toBeGreaterThan(9);
+      else expect(want.filter((k) => !B[id][k] && L[id][k]), id).toEqual([]);
+      expect(B[id]['8hi~'] && B[id]['8fl~'], id).toBeTruthy();
+      // 主人公を「お前」「キミ」「あんた」と呼ばない
+      for (const [k, t] of Object.entries(B[id])) if (k !== 'aR') expect(t, `${id}.${k} ${t}`).not.toMatch(/お前|キミ|あんた|あなた|君に|君の/);
+      for (const [k, t] of Object.entries(B[id])) if (!/[!]$/.test(k)) expect(t, `${id}.${k} ${t}`).not.toMatch(/(だよ|だぜ|だぞ|だね|じゃん|だわ|なのよ|かしらね|くれよ|しろ|よこせ)[。！？]$/);
+    }
+  });
+  it('社長への敬語は、始まりは全員くずれない。不満がたまるほどくずれ、下ろす側に回った人はもっとくずれる。社長でない時は関係ない', () => {
+    for (let i = 0; i < 20; i++) {
+      const s = mk(i); go(s, { t: 'role', role: null, bid: 0 }); const g = s.g!, me = g.people[0], p = g.people.find((x) => x.role === 'pres')!;
+      if (p !== me) { const r = me.role; me.role = 'pres'; p.role = r; }
+      const L8 = g.people.filter((x) => !x.me), sum = () => L8.reduce((n, x) => n + RL.slip(g, x), 0);
+      g.S = 58; for (const x of L8) expect(RL.slip(g, x)).toBeLessThan(0.2);
+      const a = sum(); g.S = 40; const b = sum(); g.S = 20; const c = sum(); expect(b).toBeGreaterThan(a); expect(c).toBeGreaterThan(b);
+      g.S = 45; const v = RL.slip(g, L8[0]); g.turned[L8[0].i] = 1; expect(RL.slip(g, L8[0])).toBeGreaterThan(v);
+      me.role = 'dev'; L8[0].role = 'pres'; for (const x of L8) expect(RL.slip(g, x)).toBe(0);
+    }
   });
   it('新聞の手がかりの文は、どれもメモ1つに収まる。記事の全文は、ほとんど収まらない', () => {
     const N = NEWS as unknown as { when: string[][]; n: Record<string, Record<string, string[][]>>; talk: string[][] };
