@@ -109,7 +109,7 @@ const { newPhoneContext } = require('./iphone.cjs');
       let there = 0, said = 0; const t0 = Date.now(); const all = [];
       while (Date.now() - t0 < 45000) {
         const n = await page.evaluate(() => { const G = window.__fc.G, m = G.state.match.state, x = window.__left; const p = G.state.actors[x].pos; return { lying: window.__lsBedLying?.(x), y: p.y, x: p.x, step: !!G.state.actors[x].step, notes: window.__lsBedNotes?.(), phase: m.phase, room: G.state.actors.hero.pos.room, who: x }; });
-        if (n.notes?.now && all[all.length - 1] !== n.notes.now) { all.push(n.notes.now); if (there && !said && n.notes.who === n.who) { said = Date.now() - t0; await shot('visit-said'); break; } await page.waitForTimeout(500); await page.locator('.ls-night-veil').click({ timeout: 800 }).catch(() => {}); }
+        if (n.notes?.now && all[all.length - 1] !== n.notes.now) { all.push(n.notes.now); if (!said && n.notes.who === n.who && !n.lying && n.x === 1 && n.y === 5) { there ||= Date.now() - t0; said = Date.now() - t0; await shot('visit-said'); break; } await page.waitForTimeout(500); await page.locator('.ls-night-veil').click({ timeout: 800 }).catch(() => {}); }
         if (n.room !== 'ls_bed') break;
         if (!there && n.x === 1 && n.y === 5 && !n.step && Date.now() - t0 > 1500) { there = Date.now() - t0; }
         await page.waitForTimeout(40);
