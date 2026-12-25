@@ -1,8 +1,9 @@
 {
-  "_note": "クラウン・フォート（DAY10・3人、docs/fort.md）。approved＝本人の決定（2026-12-22）。provisional＝Claude の仮の決め（本人未確認）。npc＝CPU の係数。pool＝計算で求めた配置2000通り（1文字＝1つの砦の人数、a=0人・y=24人）。この中からくじで選ぶ限り、どんな決まった配置を送っても、始めの配置の勝ち目は36%ほどまで（偶然は33%）。人数や点を変えたら作り直す：scripts/sim/fort_pool.cpp",
+  "_note": "クラウン・フォート（DAY10・3人、docs/fort.md）。approved＝本人の決定（2026-12-22、bouts は 2026-12-25）。provisional＝Claude の仮の決め（本人未確認）。npc＝CPU の係数。pool＝計算で求めた配置2000通り（1文字＝1つの砦の人数、a=0人・y=24人）。この中からくじで選ぶ限り、どんな決まった配置を送っても、始めの配置の勝ち目は36%ほどまで（偶然は33%）。人数や点を変えたら作り直す：scripts/sim/fort_pool.cpp",
   "approved": {
     "forts": 6,
     "players": 3,
+    "bouts": 2,
     "moves": 1
   },
   "provisional": {
@@ -31,11 +32,11 @@
     "openSec": 60
   },
   "npc": {
-    "_note": "placeMs/talkMs：画面で NPC が次の手を出すまでの間（最短・ゆらぎ）。natural：学習した配置ではなく、点に合わせて素直に分ける見込み。lie/hide：聞かれた時に嘘をつく・答えない見込み。credence：相手の言った数を信じる度合い。moveEdge：移し替えで勝つ割合がこれだけ上がるなら動く（開けた数ごと）",
+    "_note": "placeMs/talkMs：画面で NPC が次の手を出すまでの間（最短・ゆらぎ）。natural：学習した配置ではなく、点に合わせて素直に分ける見込み。lie/hide：聞かれた時に嘘をつく・答えない見込み。credence：相手の言った数を信じる度合い。moveEdge：移し替えで勝つ割合がこれだけ上がるなら動く（開けた数ごと）。firstEdge：第1戦では、合計で勝つ見込みの動きが小さいので、その分だけ低くする。habit：第2戦で、前と似た配置をもう一度送る見込み（1戦目を見ていれば読める）。again：相手が前と似た配置を送ると見込む割合。plans：第2戦で見比べる配置の数・相手の見本の数・選び方のゆるさ",
     "level": {
-      "easy": { "able": -1, "look": 0.4, "blur": 4, "edge": 1.6, "neat": -0.4, "plain": 0.5, "slip": 0.8 },
-      "normal": { "able": -0.25, "look": 0.8, "blur": 1.6, "edge": 1, "neat": 0, "plain": 0.15, "slip": 0.35 },
-      "hard": { "able": 0.6, "look": 2, "blur": 0.3, "edge": 1.2, "neat": 0.4, "plain": 0, "slip": 0 }
+      "easy": { "able": -1, "look": 0.4, "blur": 4, "edge": 1.6, "neat": -0.4, "plain": 0.5, "slip": 0.8, "habit": 0.5 },
+      "normal": { "able": -0.25, "look": 0.8, "blur": 1.6, "edge": 1, "neat": 0, "plain": 0.15, "slip": 0.35, "habit": 0.35 },
+      "hard": { "able": 0.6, "look": 2, "blur": 0.3, "edge": 1.2, "neat": 0.4, "plain": 0, "slip": 0, "habit": 0.2 }
     },
     "placeMs": [
       4200,
@@ -46,6 +47,13 @@
       2200
     ],
     "answerMs": 1700,
+    "firstEdge": 0.6,
+    "again": 0.3,
+    "plans": {
+      "draw": 24,
+      "foes": 60,
+      "heat": 0.06
+    },
     "moveBlur": 0.03,
     "samples": 70,
     "natural": 0.35,

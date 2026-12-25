@@ -39,15 +39,35 @@ export function naturalPlan(ctx: AiCtx): number[] {
   return rescale(w.map((x) => Math.round((x / total) * P.soldiers * 100)), 0, P.soldiers, ctx);
 }
 
-interface Known { me: number; y: CharId; z: CharId; score: number[]; carry: number; from: number; prio: number[] }
+/**
+ * 第1戦の間は、その場の1位ではなく「2 戦の合計で1位になる見込み」で考える。
+ * odds[自分−y の差][自分−z の差]＝その差で第2戦を迎えた時に、合計で1位になる割合（配置の束どうしの第2戦 4000 通りから。同点は半分）
+ */
+let oddsMade: number[][] | null = null;
+function odds(): number[][] {
+  if (oddsMade) return oddsMade;
+  const pts = P.points, M = pts.reduce((a, b) => a + b, 0), seen = new Map<number, number>(), L = POOL.length, T = 4000;
+  for (let i = 0; i < T; i++) {
+    const a = POOL[i % L], b = POOL[(i * 7 + 13) % L], c = POOL[(i * 31 + 977) % L], s = [0, 0, 0]; let carry = 0;
+    for (let k = 0; k < K; k++) { const w = winAt(RULES[k], a[k], b[k], c[k]); if (w < 0) carry += pts[k]; else { s[w] += pts[k] + carry; carry = 0; } }
+    const key = (s[0] - s[1] + M) * 1000 + s[0] - s[2] + M; seen.set(key, (seen.get(key) ?? 0) + 1);
+  }
+  const up = (d: number) => (d > 0 ? 1 : d === 0 ? 0.5 : 0);
+  return oddsMade = Array.from({ length: M * 2 + 1 }, (_, i) => Array.from({ length: M * 2 + 1 }, (_, j) => {
+    let win = 0; for (const [key, n] of seen) win += n * up(i - M + Math.floor(key / 1000) - M) * up(j - M + (key % 1000) - M);
+    return win / T;
+  }));
+}
+interface Known { me: number; y: CharId; z: CharId; score: number[]; carry: number; from: number; prio: number[]; final: boolean }
 function known(v: FortView, me: CharId): Known {
   const [y, z] = v.players.filter((p) => p !== me), pr = (p: CharId) => { const i = v.priority.indexOf(p); return i < 0 ? 99 : i; };
-  return { me: 0, y, z, score: [me, y, z].map((p) => v.score[p]), carry: v.carry, from: v.opened, prio: [me, y, z].map(pr) };
+  return { me: 0, y, z, score: [me, y, z].map((p) => v.score[p]), carry: v.carry, from: v.opened, prio: [me, y, z].map(pr), final: isLast(v) };
 }
-/** 自分が首位で終わるか（同点はアセンブルパズルの順位） */
+/** 自分が首位で終わる見込み（最後の戦いなら 0 か 1。同点はアセンブルパズルの順位） */
 function wins(g: Known, a: number[], b: number[], c: number[]): number {
   const s = [...g.score]; let carry = g.carry;
   for (let k = g.from; k < K; k++) { const w = winAt(RULES[k], a[k], b[k], c[k]), pt = P.points[k] + carry; if (w >= 0) { s[w] += pt; carry = 0; } else carry = pt; }
+  if (!g.final) { const o = odds(), mid = (o.length - 1) / 2; return o[s[0] - s[1] + mid][s[0] - s[2] + mid]; }
   const beats = (i: number) => s[0] > s[i] || (s[0] === s[i] && g.prio[0] < g.prio[i]);
   return beats(1) && beats(2) ? 1 : 0;
 }
@@ -55,17 +75,29 @@ function wins(g: Known, a: number[], b: number[], c: number[]): number {
 /** q の言う数を信じる度合い（0〜1）。開いた砦で分かった嘘と本当・ふだんの信頼から */
 export function credence(v: FortView, ctx: AiCtx, q: CharId): number {
   if (ctx.trueAllies?.includes(q)) return 0.95;
-  const said = v.claims.filter((c) => c.by === q && c.to === ctx.self);
+  // 前の戦いでばれた嘘も覚えている
+  const said = [...v.past.flatMap((b) => b.claims), ...v.claims].filter((c) => c.by === q && c.to === ctx.self);
   const lies = said.filter((c) => c.verdict === 'lie').length, truths = said.filter((c) => c.verdict === 'true').length;
   return clamp(N.credence + (ctx.relation(q).trust - 50) * N.credenceTrust + truths * N.credenceTrue - lies * N.credenceLie - (ctx.liesCaught?.(q) ?? 0) * 0.03, 0.05, 0.93);
 }
+
+/** 数人だけ動かす */
+function nudge(a: number[], times: number, ctx: AiCtx): number[] {
+  const o = [...a];
+  for (let i = times; i > 0; i--) { const from = ctx.rng.int(0, K - 1), to = ctx.rng.int(0, K - 1), n = Math.min(o[from], ctx.rng.int(1, 3)); o[from] -= n; o[to] += n; }
+  return o;
+}
+/** 前の戦いで、q が各砦に置いていた人数（開いているので全員に見える） */
+const lastTime = (v: FortView, q: CharId): number[] | null => v.past.at(-1)?.results.map((r) => r.n[q]) ?? null;
 
 /** 相手 q の残りの兵を、見えた数・馬車の行き先・聞いた話から思い描く */
 function guess(v: FortView, ctx: AiCtx, q: CharId): number[] {
   const seen = v.results.map((r) => r.n[q]), at = v.opened, rest = P.soldiers - seen.reduce((a, b) => a + b, 0);
   let best: number[] | null = null, gap = 1e9;
+  const before = lastTime(v, q);
   for (let i = 0; i < 10; i++) {
-    const c = ctx.rng.chance(N.natural) ? naturalPlan(ctx) : ctx.rng.pick(POOL);
+    // 第2戦：前の戦いと似た配置かもしれない、とも考える（開いた砦と合わなければ、下の比べ方で外れる）
+    const c = before && i < 2 ? nudge(before, 2, ctx) : ctx.rng.chance(N.natural) ? naturalPlan(ctx) : ctx.rng.pick(POOL);
     const d = seen.reduce((a, n, k) => a + Math.abs(n - c[k]), 0);
     if (d < gap) { gap = d; best = c; }
   }
@@ -88,21 +120,38 @@ const chanceOf = (g: Known, mine: number[], seen: [number[], number[]][]) => see
  * 配置の案：計算で求めた配置の束からくじで選ぶ。いちばん強そうな 1 つを選ぶと、かえって読まれて、決まった配置に負け続ける（2026-12-24 に直した）。
  * 腕の低い人・やさしい難易度ほど、点に合わせて素直に分けた配置と、数人の置きまちがいが混ざる。度胸のある人は、1 つの砦に集めた配置をやや好む
  */
-export function choosePlan(_v: FortView, ctx: AiCtx): number[] {
+export function choosePlan(v: FortView | null, ctx: AiCtx): number[] {
+  if (v?.bout) return nextPlan(v, ctx);
+  return drawPlan(ctx);
+}
+function drawPlan(ctx: AiCtx): number[] {
   const L = level(ctx), weak = 1 - skill(ctx.stats.strategy);
   if (ctx.rng.chance(clamp(L.plain * (0.6 + weak), 0, 1))) return naturalPlan(ctx);
   let plan = [...ctx.rng.pick(POOL)];
   const like = (ctx.personality.risk - 50) / 50, other = ctx.rng.pick(POOL);
   if (ctx.rng.chance(Math.abs(like) * N.taste) && Math.sign(Math.max(...other) - Math.max(...plan)) === Math.sign(like)) plan = [...other];
-  if (ctx.rng.chance(L.slip)) for (let i = ctx.rng.int(1, 3); i > 0; i--) {
-    const from = ctx.rng.int(0, K - 1), to = ctx.rng.int(0, K - 1), n = Math.min(plan[from], ctx.rng.int(1, 3));
-    plan[from] -= n; plan[to] += n;
-  }
+  if (ctx.rng.chance(L.slip)) plan = nudge(plan, ctx.rng.int(1, 3), ctx);
   return plan;
+}
+/**
+ * 第2戦の配置。癖の出る人は、前の戦いに近い配置をもう一度送る（1 戦目を見ていれば読める）。
+ * そうでない時は、束から引いたいくつかの配置を、いまの点差と「相手も前と似た配置かもしれない」で見比べ、良い物ほど選びやすいくじで決める
+ * （いちばん良い 1 つに決めると、かえって読まれる）
+ */
+function nextPlan(v: FortView, ctx: AiCtx): number[] {
+  const mine = lastTime(v, ctx.self), L = level(ctx);
+  if (mine && ctx.rng.chance(clamp(L.habit * (1.5 - skill(ctx.stats.strategy)), 0, 0.8))) return nudge(mine, ctx.rng.int(1, 3), ctx);
+  const g = known(v, ctx.self), foe = (q: CharId) => { const b = lastTime(v, q); return b && ctx.rng.chance(N.again) ? nudge(b, 2, ctx) : ctx.rng.pick(POOL); };
+  const foes = Array.from({ length: N.plans.foes }, () => [foe(g.y), foe(g.z)] as [number[], number[]]), plans = Array.from({ length: N.plans.draw }, () => drawPlan(ctx));
+  const worth = plans.map((a) => Math.exp((chanceOf(g, a, foes) * L.look) / N.plans.heat));
+  let x = ctx.rng.next() * worth.reduce((a, b) => a + b, 0);
+  return plans.find((_, i) => (x -= worth[i]) <= 0) ?? plans[0];
 }
 
 /** 引き受けた頼みは守る人（素直で、腹黒くない） */
 const keepsWord = (ctx: AiCtx) => ctx.personality.honesty >= 60 && ctx.personality.scheming < 60;
+/** 最後の戦いか */
+const isLast = (v: FortView) => v.bout + 1 >= DATA.approved.bouts;
 /** 移し替えの一番良い手と、勝つ割合の上がり幅 */
 function bestMove(v: FortView, ctx: AiCtx): { m: Extract<FortMove, { t: 'move' }>; gain: number } | null {
   const g = known(v, ctx.self), mine = v.men.map((x) => x ?? 0), at = v.opened;
@@ -180,7 +229,7 @@ function talk(v: FortView, ctx: AiCtx): FortMove {
     const b = bestMove(v, ctx);
     // 「兵を引く」と約束した人は、大きく損をしない限り約束どおりに引く。損が大きい頼みは、始めから引き受けない
     const vow = keepsWord(ctx) && v.pleas.some((q) => q.to === me && q.reply === 'yes' && q.status === 'open' && q.kind === 'leave' && q.fort === b?.m.from);
-    if (b && b.gain > (vow ? -0.12 : N.moveEdge[at - 1] * level(ctx).edge)) return b.m;
+    if (b && b.gain > (vow ? -0.12 : N.moveEdge[at - 1] * level(ctx).edge * (isLast(v) ? 1 : N.firstEdge))) return b.m;
   }
   return { t: 'ready' };
 }

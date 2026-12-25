@@ -5,7 +5,7 @@ import { Rng } from '../src/core/rng';
 import type { CharId } from '../src/data/characters';
 import { CBANK, peril, type CbankView } from '../src/matches/cbank';
 import { cinOpinion, type CinView } from '../src/matches/cin';
-import { FORT, type FortState } from '../src/matches/fort';
+import { FORT, fortBouts, type FortState } from '../src/matches/fort';
 import { PARK, PARK_ITEM, type ParkState } from '../src/matches/park';
 import { parkClose, parkPrice, spread, type ParkMind } from '../src/matches/park_ai';
 import { worth } from '../src/matches/pk_read';
@@ -43,7 +43,7 @@ describe('クラウン・フォート：引き受けた頼み', () => {
     for (let seed = 1; seed <= 40; seed++) {
       const rng = Rng.from(seed), s = FORT.init(P, Rng.from(seed), { priority: P }) as FortState;
       for (let n = 0; n < 900 && !FORT.done(s); n++) { const p = rng.pick(FORT.pending(s)); FORT.submit(s, p, FORT.ai(FORT.view(s, p), ctx(p, rng, { honesty: 80, scheming: 30 }))); }
-      for (const q of s.pleas) if (q.reply === 'yes' && q.kind === 'stay') { expect(q.status).not.toBe('broken'); kept++; }
+      for (const q of fortBouts(s).flatMap((b) => b.pleas)) if (q.reply === 'yes' && q.kind === 'stay') { expect(q.status).not.toBe('broken'); kept++; }
     }
     expect(kept).toBeGreaterThan(5);
   });

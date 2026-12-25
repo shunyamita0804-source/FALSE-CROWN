@@ -14,7 +14,7 @@ import type { MatchSlot } from '../../core/types';
 import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { lineIf } from '../../i18n/data';
-import { FORT, FORT_CONF, FORT_MEN, FORT_N, FORT_POINTS, FORT_RULES, fortCaught, fortLoseKey, type FortMove, type FortPleaKind, type FortResult, type FortRule, type FortState, type FortView } from '../../matches/fort';
+import { FORT, FORT_BOUTS, FORT_CONF, FORT_MEN, FORT_N, FORT_POINTS, FORT_RULES, fortCaught, fortLoseKey, type FortMove, type FortPleaKind, type FortResult, type FortRule, type FortState, type FortView } from '../../matches/fort';
 import { tn } from '../../npc/speech';
 import { bust, emblem, face, setBust } from '../art';
 import { clear, clockPaused, h, type Child } from '../dom';
@@ -41,6 +41,7 @@ export function fortSay(key: SayKey, npc: CharId, vars: { k?: number; n?: number
 }
 
 type Verb = 'ask' | 'tell' | 'plea' | 'move';
+type FortRecord = FortView['past'][number];
 interface Pick { verb: Verb; to?: CharId; fort?: number; from?: number; n?: number; kind?: FortPleaKind; sure?: boolean }
 
 class FortScreen {
@@ -63,7 +64,11 @@ class FortScreen {
   private readonly banner = h('div', { class: 'fort-banner' });
   private readonly probe = h('div', { class: 'fort-probe' });
   private readonly final = h('div', { class: 'fort-final', style: 'display:none' });
+  private readonly record = h('div', { class: 'fort-final fort-record', style: 'display:none' });
+  private readonly recordBtn = h('button', { type: 'button', class: 'fort-recbtn', onclick: () => { this.se('select'); this.showRecord(this.pastBout(), 'look'); } });
   private v!: FortView;
+  /** いま画面に出している戦い（0＝第1戦） */
+  private bout = 0;
   /** 仮に置いた数（確定前。null はまだ置いていない） */
   private tent: (number | null)[] = Array<number | null>(FORT_N).fill(null);
   private sel = 0;
@@ -98,7 +103,7 @@ class FortScreen {
   constructor(private readonly ui: MatchUi) {
     this.fb.append(this.board.el, this.glow, this.labels);
     this.cb.append(this.close.el, h('div', { class: 'fort-vig' }));
-    this.root = h('div', { class: 'fort' }, h('div', { class: 'fort-back' }), this.fb, this.cb, this.busts, this.bar, this.plates, this.rank, this.riv, this.bubble, this.note, this.panel, this.foot, this.banner, this.final, this.probe);
+    this.root = h('div', { class: 'fort' }, h('div', { class: 'fort-back' }), this.fb, this.cb, this.busts, this.bar, this.plates, this.rank, this.riv, this.bubble, this.note, this.panel, this.foot, this.banner, this.recordBtn, this.record, this.final, this.probe);
     // 指が触れている間は NPC の手を待たせる（押している途中でボタンが作り直されて、押したのに反応しない、を防ぐ）
     this.root.addEventListener('pointerdown', () => { this.press = performance.now(); });
     for (const ev of ['pointerup', 'pointercancel'] as const) this.root.addEventListener(ev, () => { this.press = -Math.abs(performance.now()); });
@@ -170,11 +175,47 @@ class FortScreen {
   private again(p: CharId, key: 'win' | 'lose' | 'cancel'): string { const n = this.saidTimes[`${p}${key}`] ?? 0; this.saidTimes[`${p}${key}`] = n + 1; return fortSay(n % 2 ? `${key}2` : key, p); }
   private shake(px: number, ms: number): void { this.root.animate?.([0, 1, 2, 3, 4, 5, 6].map((i) => ({ transform: `translate(${i % 2 ? px : -px}px, ${i % 3 ? -px * 0.5 : px * 0.6}px)` })).concat({ transform: 'none' }), { duration: ms }); }
 
+  // ---- 2 戦 ----
+  private boutName(b: number): string { return t('fort.bout', { n: b + 1 }); }
+  /** 前の戦いまでの点 */
+  private base(p: CharId): number { return this.v.past.reduce((a, b) => a + this.sumOf(b.results, p), 0); }
+  private sumOf(rs: FortResult[], p: CharId): number { return rs.reduce((a, r) => a + (r.winner === p ? r.points : 0), 0); }
+  private pastBout(): FortRecord { return this.v.past.at(-1) ?? this.v; }
+  /** 次の戦いへ：盤を配置の前に戻す */
+  private newBout(): void {
+    this.bout = this.v.bout; this.leaveClose(); this.hideRecord();
+    this.tent = Array<number | null>(FORT_N).fill(null); this.sel = 0; this.seenSent = 0; this.seenMoves = 0; this.shown = 0; this.pick = null; this.sure = false;
+    this.board.look.fill('park'); this.board.parked.fill(0); this.board.setLamps(this.lamps()); this.board.draw();
+    void preloadOpen(0);
+    // 場面の切り替わりの札（第2戦　兵の配置）が消えてから、大きな帯を出す
+    window.setTimeout(() => { if (this.alive() && this.bout === this.v.bout && this.v.phase === 'place') this.start(); }, 1900);
+  }
+  /** 1 戦の記録：だれがどの砦に何人置いたか・嘘・移し替え。戦いの間（end）と、第2戦の配置と相談の時（look）に出す */
+  private showRecord(b: FortRecord, mode: 'end' | 'look'): void {
+    const v = this.v, sums = Object.fromEntries(v.players.map((p) => [p, this.sumOf(b.results, p)])), prio = (p: CharId) => v.priority.indexOf(p);
+    const ids = [...v.players].sort((x, y) => sums[y] - sums[x] || prio(x) - prio(y)), n = mode === 'end' ? v.bout : v.bout - 1;
+    // 砦ごとに最後に言った数だけを数える（途中で本当の数へ言い直した分は、嘘に数えない）
+    const lies = (p: CharId) => b.results.filter((r) => fortCaught(b.claims, p, r.fort, [this.me]).length).length;
+    clear(this.record);
+    this.record.append(h('div', { class: 'fort-fbox' }, h('h2', null, emblem('fort'), t(mode === 'end' ? 'fort.rec.end' : 'fort.rec.title', { b: this.boutName(n) })),
+      h('div', { class: 'fort-rec' },
+        h('div', { class: 'fort-rech' }, h('span'), FORT_RULES.map((r, k) => h('i', { class: r }, ruleIc(r), String(k + 1))), h('b', null, t('fort.rec.sum')), h('em', null, t('fort.rec.note'))),
+        ids.map((p) => h('div', { class: `s-${this.seat(p)}` }, h('span', null, face(p), h('u', null, this.name(p))), b.results.map((r) => h('i', { class: r.winner === p ? 'win' : r.cancel.includes(p) ? 'cut' : '' }, String(r.n[p]))), h('b', null, t('fort.pts', { n: sums[p] })),
+          h('em', null, b.moves.some((m) => m.by === p) ? h('small', null, t('fort.rec.moved')) : null, p !== this.me && lies(p) ? h('small', { class: 'lie' }, t('fort.rec.lied', { n: lies(p) })) : null)))),
+      h('p', null, t(mode === 'end' ? 'fort.rec.next' : 'fort.rec.legend')),
+      h('div', { class: 'fort-recgo' }, mode === 'end'
+        ? this.go(t('fort.toBout', { b: this.boutName(v.bout + 1) }), null, () => { this.se('confirm'); this.hideRecord(); if (this.v.phase === 'open' && this.v.bout === n) this.send({ t: 'ready' }); else this.update(this.v); }, 'gold')
+        : this.go(t('fort.rec.close'), null, () => { this.se('back'); this.hideRecord(); }, 'navy'))));
+    this.record.style.display = '';
+  }
+  private hideRecord(): void { this.record.style.display = 'none'; clear(this.record); }
+
   // ---- 状態が変わるたびに呼ばれる ----
   update(v: FortView): void {
     const first = !this.v;
     this.v = v;
     if (first) this.resume();
+    else if (v.bout !== this.bout) this.newBout();
     if (this.stage !== v.stage) { this.stage = v.stage; this.pick = null; this.sure = false; this.heardAt = performance.now(); }
     this.newCars();
     this.newTalk();
@@ -186,6 +227,7 @@ class FortScreen {
   /** 途中のセーブから開いた時：もう着いている馬車・開いた砦をそのまま置く */
   private resume(): void {
     const v = this.v;
+    this.bout = v.bout;
     this.shown = v.phase === 'open' ? v.opened - 1 : v.opened;
     this.seenSent = v.sent.length; this.seenMoves = v.moves.length;
     for (const s of v.sent) this.board.parked[s.fort] |= 1 << ['leo', 'you', 'ros'].indexOf(this.seat(s.by));
@@ -198,7 +240,7 @@ class FortScreen {
   }
   /** 始まり：何をするかを 1 度だけ大きく見せる */
   private start(): void {
-    this.se('gong'); this.big(t('fort.start'), t('fort.start.sub', { n: FORT_MEN }));
+    this.se('gong'); this.big(`${this.boutName(this.v.bout)}　${t('fort.start')}`, t(this.v.bout ? 'fort.start.again' : 'fort.start.sub', { n: FORT_MEN }));
     window.setTimeout(() => { if (this.v.phase === 'place') this.big(null); }, 2600);
   }
   private closedLook(): void { for (let k = 0; k < FORT_N; k++) this.board.look[k] = k < Math.max(0, this.shown) ? 'opened' : 'closed'; this.board.draw(); }
@@ -288,6 +330,9 @@ class FortScreen {
     // 確定した後は、次の砦へ移る（札・光・操作盤を同じ砦にそろえるため、描く前に決める）
     if (v.phase === 'place') { const left = this.left(); if (left.length && !left.includes(this.sel)) this.sel = left.find((k) => k > this.sel) ?? left[0]; }
     this.paintGlow(); this.paintLabels(); this.paintRivals();
+    // 第2戦：第1戦の配置を見返せる
+    this.recordBtn.textContent = t('fort.rec.title', { b: this.boutName(v.bout - 1) });
+    this.recordBtn.classList.toggle('on', v.bout > 0 && !this.playing && !this.reading && (v.phase === 'place' || v.phase === 'talk'));
     // 開いた砦の結果を見ている間（「相談へ」を押す前）は、時間で相談が始まっていても操作盤を出さない（人数の札と文が重なった。12-25 通し）
     if (this.playing || this.reading || v.phase === 'open' || v.phase === 'done') { clear(this.panel); this.panel.classList.remove('on'); return; }
     this.panel.classList.add('on');
@@ -370,13 +415,13 @@ class FortScreen {
   private paintRivals(): void {
     const v = this.v;
     clear(this.riv);
-    const score = (p: CharId) => v.results.slice(0, Math.max(0, this.shown)).reduce((a, r) => a + (r.winner === p ? r.points : 0), 0);
+    const score = (p: CharId) => this.base(p) + this.sumOf(v.results.slice(0, Math.max(0, this.shown)), p);
     for (const p of v.phase === 'place' ? [this.me, ...this.others] : this.line) {
       const n = v.arrived[p].filter(Boolean).length;
       const right = v.phase === 'place' ? h('b', null, n, h('small', null, `／${FORT_N}`)) : h('b', null, score(p), h('small', null, t('fort.ptUnit')));
       const sub = v.phase === 'talk' ? h('i', { class: v.canMove[p] ? '' : 'used' }, ic('move'), h('small', null, t(v.canMove[p] ? 'fort.canMove' : 'fort.moveDone'))) : null;
       // 相談の手がかり：開いた砦に出た人数を引いた、残りの兵（全部の人に見えている数だけで分かる）
-      const rest = v.phase === 'talk' && p !== this.me ? h('small', { class: 'rest' }, t('fort.left', { n: FORT_MEN - v.results.reduce((a, r) => a + r.n[p], 0) })) : null;
+      const rest = v.phase === 'talk' && p !== this.me ? h('small', { class: 'rest' }, t('fort.left', { n: FORT_MEN - v.results.reduce((a, r) => a + r.n[p], 0) })) : v.phase === 'place' && v.bout ? h('small', { class: 'rest' }, t('fort.pts', { n: this.base(p) })) : null;
       this.riv.append(h('span', { class: `s-${this.seat(p)}${v.phase === 'talk' && v.ready[p] ? ' ready' : ''}` }, face(p), rest, right, sub));
     }
   }
@@ -554,16 +599,16 @@ class FortScreen {
   }
   /** 最後の砦の前：ここを取れば首位で終わる人の名前（誰が取っても変わらなければ、決まっている人） */
   private duel(k: number, points: number): string {
-    const v = this.v, base = Object.fromEntries(v.players.map((p) => [p, v.results.slice(0, k).reduce((a, x) => a + (x.winner === p ? x.points : 0), 0)]));
+    const v = this.v, base = Object.fromEntries(v.players.map((p) => [p, this.base(p) + this.sumOf(v.results.slice(0, k), p)]));
     const top = (w: CharId | null) => [...v.players].sort((a, b) => base[b] + (b === w ? points : 0) - base[a] - (a === w ? points : 0) || v.priority.indexOf(a) - v.priority.indexOf(b))[0];
     const lead = top(null), can = v.players.filter((p) => top(p) === p);
     return can.length === 1 ? t('fort.open.sure', { name: this.name(lead) }) : can.length === v.players.length ? t('fort.open.duelAll') : t('fort.open.duel', { names: can.map((p) => this.name(p)).join(t('fort.and')) });
   }
   private async openFort(k: number, r: FortResult): Promise<void> {
-    const loading = this.close.load(k), last = k === FORT_N - 1, at = FORT_MAP.forts[k];
+    const loading = this.close.load(k), last = k === FORT_N - 1, end = last && this.v.bout + 1 >= FORT_BOUTS, at = FORT_MAP.forts[k];
     // 題：どの砦を、どの決まりで、何点で
     this.se(last ? 'akcBell' : 'phase');
-    this.big([ruleIc(r.rule), t('fort.open.title', { fort: fortName(k) })], [ruleText(r.rule), '　', t('fort.pts', { n: r.points }), r.carried ? h('i', null, t('fort.open.carried', { n: r.carried })) : null, last ? h('em', { class: 'duel' }, this.duel(k, r.points)) : null], `${r.rule}${last ? ' last' : ''}`);
+    this.big([ruleIc(r.rule), t('fort.open.title', { fort: fortName(k) })], [ruleText(r.rule), '　', t('fort.pts', { n: r.points }), r.carried ? h('i', null, t('fort.open.carried', { n: r.carried })) : null, end ? h('em', { class: 'duel' }, this.duel(k, r.points)) : null], `${r.rule}${last ? ' last' : ''}`);
     // 操作盤の、これから開ける砦の灯りがゆっくり明滅する
     const lamps = this.lamps(k), ms = last ? 3600 : 2100;
     await this.tween(ms, (x) => this.board.setLamps(lamps, x >= 1 ? 1 : 0.6 - 0.4 * Math.cos((x * ms * Math.PI) / 350)));
@@ -576,7 +621,7 @@ class FortScreen {
     const seats: Seat[] = ['leo', 'you', 'ros'], lanes: Lane[] = this.line.map((p, i) => ({ seat: seats[i], n: r.n[p], up: 0, gray: 0, glow: 0 }));
     this.close.lanes = lanes; this.close.lid(0);
     this.cb.style.display = ''; this.cb.style.opacity = '0';
-    clear(this.bar); this.bar.className = `fort-bar on ${r.rule}`; this.bar.append(h('small', null, `${fortName(k)}・${t('fort.pts', { n: r.points })}`), ruleIc(r.rule), h('b', null, ruleText(r.rule)));
+    clear(this.bar); this.bar.className = `fort-bar on ${r.rule}`; this.bar.append(h('small', null, `${this.boutName(this.v.bout)} `, `${fortName(k)}・${t('fort.pts', { n: r.points })}`), ruleIc(r.rule), h('b', null, ruleText(r.rule)));
     const plates = Object.fromEntries(this.line.map((p) => [p, this.plate(p, k)]));
     clear(this.plates); this.plates.className = 'fort-plates'; this.plates.append(...this.line.map((p) => plates[p].el));
     const faces: Record<string, HTMLElement> = {};
@@ -607,8 +652,9 @@ class FortScreen {
     this.showRank(r);
     await this.tween(700);
     this.boost = false; this.reading = true;
-    clear(this.foot); this.foot.append(this.go(last ? t('fort.toFinal') : k + 1 > FORT_CONF.provisional.moveAfter ? t('fort.toNext', { fort: fortName(k + 1) }) : t('fort.toTalk'), null, () => {
+    clear(this.foot); this.foot.append(this.go(end ? t('fort.toFinal') : last ? t('fort.toBoutEnd', { b: this.boutName(this.v.bout) }) : k + 1 > FORT_CONF.provisional.moveAfter ? t('fort.toNext', { fort: fortName(k + 1) }) : t('fort.toTalk'), null, () => {
       this.se('select'); this.leaveClose();
+      if (last && !end) { this.paint(); this.showRecord(this.v, 'end'); return; }
       if (this.v.phase === 'open' && this.v.opened === k + 1) this.send({ t: 'ready' }); else this.update(this.v);
     }, 'gold')); this.foot.classList.add('on');
   }
@@ -680,7 +726,7 @@ class FortScreen {
   }
   /** 途中の順位：点が入って、順位が入れ替わる */
   private showRank(r: FortResult): void {
-    const v = this.v, after = Object.fromEntries(v.players.map((p) => [p, v.results.slice(0, r.fort + 1).reduce((a, x) => a + (x.winner === p ? x.points : 0), 0)])), before = { ...after };
+    const v = this.v, after = Object.fromEntries(v.players.map((p) => [p, this.base(p) + this.sumOf(v.results.slice(0, r.fort + 1), p)])), before = { ...after };
     if (r.winner) before[r.winner] -= r.points;
     const prio = (p: CharId) => v.priority.indexOf(p), sort = (s: Record<string, number>) => [...v.players].sort((a, b) => s[b] - s[a] || prio(a) - prio(b));
     const a = sort(before), b = sort(after), rows: Record<string, HTMLElement> = {};
@@ -707,7 +753,8 @@ class FortScreen {
     const v = this.v, ids = FORT.ranking(this.ui.slot.state as FortState).flat(), done = h('div', { 'data-done-slot': '1', class: 'fort-doneslot' });
     const tie = ids.some((p, i) => i > 0 && v.score[p] === v.score[ids[i - 1]]);
     clear(this.final); this.final.style.display = '';
-    const rows = ids.map((p, i) => h('div', { class: `fort-frow s-${this.seat(p)}${i ? '' : ' top'}` }, h('i', null, String(i + 1)), face(p), h('span', null, this.name(p)), h('b', null, t('fort.pts', { n: v.score[p] })), h('em', null, t(i ? 'fort.final.abyss' : 'fort.final.go'))));
+    const parts = (p: CharId) => [...v.past, v].map((b, i) => `${this.boutName(i)} ${t('fort.pts', { n: this.sumOf(b.results, p) })}`).join('　');
+    const rows = ids.map((p, i) => h('div', { class: `fort-frow s-${this.seat(p)}${i ? '' : ' top'}` }, h('i', null, String(i + 1)), face(p), h('span', null, this.name(p), v.past.length ? h('small', null, parts(p)) : null), h('b', null, t('fort.pts', { n: v.score[p] })), h('em', null, t(i ? 'fort.final.abyss' : 'fort.final.go'))));
     this.final.append(h('div', { class: 'fort-fbox' }, h('h2', null, emblem('fort'), t('fort.final')), rows, h('p', null, tie ? t('fort.final.tie') : ' '), done));
     void (async () => {
       this.boost = false;

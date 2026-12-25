@@ -171,7 +171,7 @@
 .fort-rank > em { display: flex; align-items: center; gap: 8px; font-style: normal; font-size: 24px; line-height: 30px; color: #ffb0a0; white-space: nowrap; } .fort-rank > em::before, .fort-rank > em::after { content: ''; flex: 1; border-top: 2px dashed #c0563f; }
 @keyframes fort-gain { 30% { transform: scale(1.7); text-shadow: 0 0 14px #ffd66e; } }
 /* 進むボタンは順位の板のすぐ下。右下に置くと、右の人の口からあごに重なる */
-.fort-foot { position: absolute; z-index: 16; right: calc(var(--safe-right) + 22px); top: calc(var(--safe-top) + 240px); display: none; } .fort-foot.on { display: block; } .fort-foot .fort-go { height: 100px; }
+.fort-foot { position: absolute; z-index: 16; right: calc(var(--safe-right) + 22px); top: calc(var(--safe-top) + 256px); display: none; } .fort-foot.on { display: block; } .fort-foot .fort-go { height: 100px; }
 
 /* 最終結果 */
 .fort-final { position: absolute; z-index: 40; inset: 0; background: rgba(4, 6, 13, .8); display: flex; align-items: center; justify-content: center; }
@@ -179,8 +179,19 @@
 .fort-fbox h2 img { width: 60px; height: 60px; }
 .fort-fbox h2 { margin: 0 0 10px; display: flex; align-items: center; justify-content: center; gap: 14px; font-family: var(--serif); font-size: 42px; color: #ffe2a0; } .fort-fbox p { margin: 6px 0 8px; text-align: center; font-size: 24px; color: #c8cbd8; min-height: 30px; }
 .fort-frow { display: flex; align-items: center; gap: 20px; height: 92px; margin: 8px 0; padding: 0 28px; border-radius: 16px; border: 2px solid var(--pc); background: rgba(20, 28, 58, .9); opacity: 0; transform: translateX(-80px); transition: .45s; } .fort-frow.on { opacity: 1; transform: none; }
-.fort-frow i { font-size: 44px; font-weight: 800; width: 40px; text-align: center; } .fort-frow .face { width: 76px; height: 76px; } .fort-frow span { flex: 1; font-size: 32px; font-weight: 700; } .fort-frow b { font-size: 42px; color: var(--pc); } .fort-frow em { width: 190px; text-align: center; font-size: 30px; font-weight: 800; color: #9aa0b8; }
+.fort-frow i { font-size: 44px; font-weight: 800; width: 40px; text-align: center; } .fort-frow .face { width: 76px; height: 76px; } .fort-frow span { flex: 1; font-size: 32px; font-weight: 700; } .fort-frow b { flex: none; font-size: 42px; color: var(--pc); white-space: nowrap; } .fort-frow em { flex: none; width: 160px; text-align: center; font-size: 30px; font-weight: 800; color: #9aa0b8; }
 .fort-frow.top { background: linear-gradient(90deg, #6a4c12, #2c1f08); border: 3px solid #ffe08a; } .fort-frow.top.on { box-shadow: 0 0 40px rgba(255, 208, 96, .6); } .fort-frow.top em { color: #ffe08a; }
+.fort-frow span small { display: block; font-size: 24px; font-weight: 400; color: #c8cbd8; white-space: nowrap; }
+/* 1 戦の記録（戦いの間と、第2戦の配置・相談で見返す時） */
+.fort .fort-recbtn { position: absolute; z-index: 13; left: calc(var(--safe-left) + 300px); top: calc(var(--safe-top) + 132px); display: none; height: 68px; padding: 0 22px; border-radius: 34px; border: 2px solid #c9a24c; background: rgba(8, 11, 24, .92); color: #ffe2a0; font-size: 26px; font-weight: 700; white-space: nowrap; } .fort .fort-recbtn.on { display: block; } .fort .fort-recbtn:active { filter: brightness(1.3); }
+.fort-record .fort-fbox { width: 1180px; }
+.fort-rec > div { display: flex; align-items: center; height: 74px; margin: 6px 0; padding: 0 14px; border-radius: 14px; border: 2px solid var(--pc, transparent); background: rgba(20, 28, 58, .9); }
+.fort-rec > .fort-rech { height: 48px; background: none; border-color: transparent; color: #c8cbd8; }
+.fort-rec span { flex: none; width: 270px; display: flex; align-items: center; gap: 12px; } .fort-rec .face { width: 56px; height: 56px; } .fort-rec u { text-decoration: none; font-size: 27px; font-weight: 700; overflow: hidden; white-space: nowrap; }
+.fort-rec i { flex: none; width: 76px; height: 54px; box-sizing: border-box; margin: 0 3px; display: flex; align-items: center; justify-content: center; border-radius: 10px; font-style: normal; font-size: 32px; font-weight: 800; font-variant-numeric: tabular-nums; } .fort-rech i { font-size: 28px; gap: 2px; } .fort-rech i.mid { color: #a9d2ff; } .fort-rech i.most { color: #ffb3bf; } .fort-rech .fort-ic { width: 38px; height: 38px; }
+.fort-rec i.win { background: #e8c25e; color: #221806; } .fort-rec i.cut { color: #9aa0b8; text-decoration: line-through; }
+.fort-rec b { flex: none; width: 110px; text-align: right; font-size: 32px; color: var(--pc, #c8cbd8); } .fort-rech b { font-size: 24px; } .fort-rec em { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; font-style: normal; font-size: 24px; } .fort-rec em small { font-size: 24px; line-height: 1.2; color: #c8cbd8; white-space: nowrap; } .fort-rec em .lie { color: #ff9aa8; }
+.fort-recgo { display: flex; justify-content: center; } .fort-recgo .fort-go { height: 92px; width: 300px; }
 .fort-doneslot { display: flex; justify-content: center; min-height: 72px; opacity: 0; pointer-events: none; transition: opacity .3s; } .fort-doneslot.on { opacity: 1; pointer-events: auto; } .fort-doneslot .btn { font-size: 28px; min-height: 72px; min-width: 300px; color: #fff2d2; }
 
 /* 説明のスライド（ui/fortvoiced.ts） */
