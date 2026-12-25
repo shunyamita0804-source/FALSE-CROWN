@@ -265,6 +265,9 @@ export function clockPaused(): boolean {
   return layers.some((l) => l.pausesClock);
 }
 
+/** 開いている画面の名前（下から順に、時計を止めている物には「*」）。画面の自動確認が、時計の止まる訳を書き残すために使う */
+export const layerHolds = (): string[] => layers.map((l) => `${l.name}${l.pausesClock ? '*' : ''}`);
+
 /** 会話（bases のどれか）と、その上に続けて重なった窓（names）。上に別の画面が開いていても、下に残っている物を手前から順に返す */
 export function buriedStack(bases: readonly string[], names: readonly string[]): Layer[] {
   const i = layers.findIndex((l) => bases.includes(l.name));

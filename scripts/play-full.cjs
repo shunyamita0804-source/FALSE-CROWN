@@ -184,7 +184,7 @@ const leftJa = () => {
     const k = [st.day, st.phase, st.match, st.sig, st.seen, st.hall, st.top, LIFE.includes(st.phase) ? st.left : '', st.text, st.x, st.y].join('|');
     if (k !== key) { key = k; since = Date.now(); told = 0; }
     else if (Date.now() - since > 6000 && Date.now() > poke) {
-      poke = Date.now() + 1500; put(`..6 秒進まない ${JSON.stringify(st)} ${await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => b.offsetParent).map((b) => b.textContent.trim().slice(0, 14)).join('/').slice(0, 200)).catch(() => '')}`); if (Date.now() - since < 9000) await shot(`slow_${st.day}_${st.phase}`);
+      poke = Date.now() + 1500; put(`..6 秒進まない ${JSON.stringify(st)} ${await page.evaluate(() => { const m = window.__fcSlot; return JSON.stringify([window.__fc.layer().all, m && [m.id, m === window.__fc.G.state.match, m.stageLeft, m.state?.phase, m.state?.qi, m.state?.stage, m.state?.show]]); }).catch(() => '')} ${await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => b.offsetParent).map((b) => b.textContent.trim().slice(0, 14)).join('/').slice(0, 200)).catch(() => '')}`); if (Date.now() - since < 9000) await shot(`slow_${st.day}_${st.phase}`);
       await page.evaluate(() => { const ls = [...document.querySelectorAll('.layer:not(.layer-passive), .overlay')].filter((l) => l.offsetParent !== null || getComputedStyle(l).position === 'fixed'); const bs = [...(ls.at(-1) ?? document).querySelectorAll('button:not([disabled])')].filter((b) => b.offsetParent); (bs.at(-1) ?? ls.at(-1))?.click(); }).catch(() => {});
       if (Date.now() - since > 120000) { put(`!!120 秒進まない`); await shot('stuck'); end = '止まった'; break; }
     }
