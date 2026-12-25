@@ -94,7 +94,7 @@ export function interviewFacts(s: GameState, who: CharId): InterviewFacts {
     const mine = sc[who] ?? 0;
     const theirs = sc[above] ?? mine;
     const diff = Math.max(0, Math.round(theirs - mine));
-    f.prison = { id: '', winner: pr[0], above, diff, // 同点でも、細かい成績やパズルの順位で決まった日は「決定戦」と言わない（2026-12-25 通し：決定戦をしていないのに「最後にワットが勝った」）
+    f.prison = { id: '', winner: pr[0], above, diff, // 同点でも、細かい成績やパズルの順位で決まった日は「決定戦」と言わない（2026-12-25 通し）
       tie: diff === 0 && !!s.today.broke?.some((g) => g.includes(who) && g.includes(above)), close: diff > 0 && diff <= Math.max(INTERVIEW.closeMin, Math.abs(theirs) * INTERVIEW.closeRate) };
   }
   // 応援：恋人 → 主人公 → いちばん仲のいい NPC（2 人まで）
