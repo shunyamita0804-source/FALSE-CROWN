@@ -194,6 +194,18 @@ export function initFlow(): void {
       RL.work(g, me, a);
       U.log(tt('comp.flow.55', { d: depName(d), v: ri(a * 100) }), tt('comp.flow.56'));
       back(r, x, y);
+    } else if (RL.due(g)) {
+      // 先月のお金が足りない月は、3つの部屋の帳簿を調べる
+      if (!taught.led) {
+        taught.led = 1;
+        await U.modal(`<h2>${tt('comp.led.k')}</h2><div class="how w1"><ol><li>${tt('comp.led.1', { n: RL.lost(g, g.k - 1) })}</li><li>${tt('comp.led.2')}</li><li>${tt('comp.led.3')}</li></ol></div><div class="acts">${btn('ok', tt('comp.flow.78'), '', 1)}</div>`);
+      }
+      const n = await F.audit(g);
+      RL.audited(g, me, n);
+      WD.lock = true;
+      WD.btn(null);
+      await U.big(`<small>${tt('comp.led.k')}</small>${tt('comp.led.end', { n })}`, 2400);
+      back(WD.room, WD.hero.x, WD.hero.y);
     } else {
       await F.go(r, x, y, tt('comp.flow.53'), tt('comp.flow.57'), F.deskPic(me));
       // 途中で閉じた仕事があれば、その部署の続きから
@@ -241,19 +253,18 @@ export function initFlow(): void {
     }
     const r = await F.run(g);
     U.hush();
-    if (r.S.got) U.log(tt('comp.flow.82', { v: ri(r.S.got) }), tt('comp.flow.79'));
+    if (r.S.got) U.log(tt('comp.flow.82', { v: ri(r.S.got) }), tt('comp.meet.7'));
     return r.hf;
   }
   const expose = async (g: any) => {
     const z = g.people[g.exp8],
-      n = z.bag;
+      n = RL.drain(g, z);
     g.exp8 = null;
     g.ev = g.ev.filter((e: any) => e.who !== z.i);
     if (!n || !z.role) {
       await U.big(`<small>${tt('comp.flow.97', { name: z.name })}</small>${tt('comp.flow.98')}`, 2400);
       return;
     }
-    z.bag = 0;
     z.caught = 1;
     const me = g.people[0];
     me.gold += ri(n * 0.7);
@@ -316,8 +327,8 @@ export function initFlow(): void {
       if (!me.role) {
         RL.on(g).forEach((x) => {
           if (RL.dep(x)) RL.npcWork(g, x);
-          RL.npcTake(g, x);
         });
+        RL.npcSteal(g);
         RL.invest(g, RL.npcRet(g, RL.pres(g)));
         RL.npcScatter(g);
         return;

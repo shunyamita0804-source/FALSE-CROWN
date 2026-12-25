@@ -651,7 +651,7 @@ export function lsBedroom(host: LsBedHost) {
     const b = bedsNow()[pairBed('hero')];
     if (!b) return;
     const [a0, b0] = b.people;
-    const tone = await choose<number>(t('ls.sleep.visitHead'), h('div', { class: 'dim small' }, t('ls.sleep.visitNote', { a: host.name(a0), b: host.name(b0) })), [
+    const tone = await choose<number>(t('ls.sleep.visitHead'), h('div', { class: 'dim small' }, t(s.p.hero.leftOut ? 'ls.sleep.visitNote' : 'ls.sleep.visitNote1', { a: host.name(a0), b: host.name(b0) })), [
       { label: t('ls.sleep.visitWorry'), value: 0, hint: t('ls.sleep.visitWorrySub') },
       { label: t('ls.sleep.visitTease'), value: 1, hint: t('ls.sleep.visitTeaseSub') },
       { label: t('ls.sleep.visitDoubt'), value: 2, hint: t('ls.sleep.visitDoubtSub') },

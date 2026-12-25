@@ -396,6 +396,7 @@
 .ls-board .ls-c-btn.btn.btn-primary { color: #f0d890; }
 .ls-board.ls-chatv .ls-c-btn.btn:active:not([disabled]), .ls-board.ls-chatv .ls-c-btn.btn.pressed { border-image-source: url('/assets/ui/ls/talk/ls_cbtn_press.webp'); filter: none; }
 .ls-board .ls-c-btn.btn[disabled] { border-image-source: url('/assets/ui/ls/talk/ls_cbtn_off.webp'); opacity: 1; filter: none; color: #7d8794; }
+.ls-board .ls-c-btn.btn[disabled] .ls-choice small { color: #a9b3c0; opacity: 1; }
 /* 増減ボタン（会話の画面・トイレ・小部屋） */
 .ls-step-btn.btn.minus, .ls-step-btn.btn.plus { width: 48px; min-width: 48px; height: 48px; min-height: 48px; padding: 0; border: 0; border-image-source: none; box-shadow: none; background: url('/assets/ui/ls/talk/ls_step_minus_idle.webp') center / 100% 100% no-repeat; font-size: 0; color: transparent; }
 .ls-step-btn.btn.plus { background-image: url('/assets/ui/ls/talk/ls_step_plus_idle.webp'); }
@@ -1002,3 +1003,7 @@ body:has(.dlg-screen, .ls-pane, .ls-board, .ls-dead) .ls-minimap { display: none
 .ls-inforep .ls-rep-sum { gap: 6px; }
 .ls-inforep .ls-rep-sum > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; padding: 6px 14px; }
 .ls-close-bag.over { color: #ffb08a; }
+/* 閉じた相談に戻るボタン：まだ答えが要るので、ほかの札より目立たせる（2026-12-25 本人） */
+.hall-extra-btn.ls-goon { border-color: #ffd36a; background: rgba(120, 78, 18, 0.94); color: #fff3cf; animation: ls-goon 1.2s ease-in-out infinite alternate; }
+@keyframes ls-goon { from { box-shadow: 0 0 0 rgba(255, 211, 106, 0); } to { box-shadow: 0 0 18px rgba(255, 211, 106, 0.85); } }
+@media (prefers-reduced-motion: reduce) { .hall-extra-btn.ls-goon { animation: none; box-shadow: 0 0 12px rgba(255, 211, 106, 0.7); } }
