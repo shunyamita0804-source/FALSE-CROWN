@@ -227,13 +227,13 @@
   background: radial-gradient(ellipse at 50% 35%, rgba(120,40,40,0.5), rgba(30,12,10,0.9)); border: 1px solid rgba(214,170,96,0.6); border-radius: 16px; touch-action: manipulation; }
 .gk-drink:active { border-color: #ffd76a; box-shadow: 0 0 16px rgba(255,214,120,0.5); }
 .gk-item { width: 112px; height: 112px; }
-.gk-board { position: relative; width: 1215px; height: 432px; background: var(--tv-gk-board) center / 100% 100% no-repeat, linear-gradient(#4a2c18, #2b170c); }
-/* 盤の絵に描かれた椅子（奥 4・手前 4、900×320 の絵で x=150/305/460/615・幅 130、y=9 と 260・高さ 49）を 1.35 倍にした位置に札を重ねる */
+.gk-board { position: relative; width: 1080px; height: 462px; background: var(--tv-gk-board) center / 1030px 340px no-repeat; }
+/* 食卓の絵（gk_table、1454×480 を 1030×340 で置く）の皿の前に、奥 4・手前 4 の札を並べる */
 .gk-side { position: absolute; left: 0; right: 0; height: 66px; }
-.gk-side.back { top: 12px; } .gk-side.front { top: 351px; }
-.gk-slot { position: absolute; top: 0; width: 176px; height: 66px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 0; font: inherit; font-size: 19px; color: #fff; text-align: left;
+.gk-side.back { top: 0; } .gk-side.front { bottom: 0; }
+.gk-slot { position: absolute; top: 0; width: 204px; height: 66px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 0; font: inherit; font-size: 19px; color: #fff; text-align: left;
   background: none; border-style: solid; border-color: transparent; border-width: 0 20px; border-image: var(--tv-gk-slot) 0 40 fill stretch; box-sizing: border-box; touch-action: manipulation; }
-.gk-slot:nth-child(1) { left: 202px; } .gk-slot:nth-child(2) { left: 412px; } .gk-slot:nth-child(3) { left: 621px; } .gk-slot:nth-child(4) { left: 830px; }
+.gk-slot:nth-child(1) { left: 58px; } .gk-slot:nth-child(2) { left: 300px; } .gk-slot:nth-child(3) { left: 541px; } .gk-slot:nth-child(4) { left: 784px; }
 .gk-slot > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .gk-slot.me { border-image-source: var(--tv-gk-slot-me); }
 .gk-slot:not(.me):active { border-image-source: var(--tv-gk-slot-sel); }

@@ -19,7 +19,7 @@ export function pkVoiced(): VoicedGuide {
   const A = PK_CONF.approved, B = PK_CONF.provisional.blinds;
   const ids = ['title', 'goal', 'hand', 'cats', 'acts', 'flow', 'bluff', 'talk', 'chips'];
   return {
-    name: t('eng.pk.name'), plainHead: true,
+    name: t('eng.pk.name'), plainHead: true, bg: 'pk',
     steps: ids.map((id) => ({
       id, title: t(`sl.pk.${id}.t`), text: t(`sl.pk.${id}.v`),
       build: () => {
