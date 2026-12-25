@@ -34,7 +34,7 @@ import { FURNITURE, setReceptionCounter, type RoomFurniture, type Seat } from '.
 import { releaseReception, setDeskSession } from '../../world/reception';
 import type { DeskHooks } from '../desk';
 import { releaseSeat, reserveSeat, sitDown } from '../../world/seats';
-import { button, choose, closeLayer, fade, fmtTime, h, openLayer, toast, topLayer, type Layer } from '../dom';
+import { button, choose, clearToasts, closeLayer, fade, fmtTime, h, openLayer, toast, topLayer, type Layer } from '../dom';
 import { deskBlock, deskPay, npcWantsDesk } from '../../core/desk';
 import { assetUrl } from '../../assets/registry';
 import { face, faceUrl, portraitUrl } from '../art';
@@ -74,7 +74,7 @@ const TABLE_PHASES = ['meet', 'declare', 'talk', 'answer', 'give', 'appeal', 'si
 /** 卓の真ん中（主人公がここに近づくと会議が始まる） */
 const TABLE_C = { x: 10, y: 7.5 };
 /** 会話の画面に帯として出す出来事 */
-const CHAT_SYS = new Set(['infoLie', 'scoutLie', 'stashAct', 'alarm', 'power', 'noPower', 'thermos', 'fuel', 'box', 'boxEmpty', 'defied', 'lockedOut', 'short', 'wear', 'showAsk', 'shown', 'stash', 'clean', 'refused', 'appeal', 'withheld', 'sided', 'protestWon', 'protestLost', 'yielded', 'cookBy', 'cookRec', 'cookRefused', 'noCook', 'meal', 'died', 'bagOpened', 'pactBroken', 'pactKept', 'ate', 'ateStash']);
+const CHAT_SYS = new Set(['infoLie', 'scoutLie', 'stashAct', 'alarm', 'power', 'noPower', 'thermos', 'fuel', 'box', 'boxEmpty', 'defied', 'lockedOut', 'short', 'wear', 'showAsk', 'shown', 'stash', 'clean', 'refused', 'appeal', 'withheld', 'sided', 'protestWon', 'protestLost', 'yielded', 'cookBy', 'cookRec', 'cookRefused', 'cookForce', 'noCook', 'meal', 'died', 'bagOpened', 'pactBroken', 'pactKept', 'ate', 'ateStash']);
 /** キッチン（左の壁）の前（マス）。キッチンの台（絵の x 0〜112・y 280〜552）は横 1・縦 4〜8 をふさぐ（12-14 本人：当たり判定が緩く貫通していた） */
 const KITCHEN = { x: 2, y: 6 };
 /** 寝室の扉は右の壁（12-14 本人。左の壁にあったトイレは 12-25 本人の決定で無くした） */
@@ -750,6 +750,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         }
         case 'pactBroken': if (e.to) say(e.to, tl('pactBroken', e.to)); break;
         case 'cookBy': if (e.who && e.who !== 'hero') say(e.who, tl(s.p[e.who].cv === 'vol' ? 'cookVol' : 'cookYes', e.who)); break;
+        case 'cookForce': if (e.who && e.who !== 'hero') say(e.who, tl('cookForce', e.who)); break;
         case 'cookRefused': if (e.who) say(e.who, tl('cookNo', e.who)); break;
         case 'share':
           if (e.who && e.who !== 'hero' && e.to === 'hero') say(e.who, shareLine(e.who));
@@ -830,11 +831,32 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     boardEl = undefined;
     boardKey = '';
   }
+  /** 卓の相談で、主人公の答えがまだ要る */
+  const heroOwes = () => arena() && heroAlive() && TABLE_PHASES.includes(s.phase) && s.phase !== 'kitchen' && s.phase !== 'meal' && lsPending(s).includes('hero')
+    && !(s.phase === 'meet' && gather !== 'table' && gather !== 'talk') && !(s.phase === 'declare' && backWalk);
+  /** 主人公が × で閉じた：相談は終わらない。戻り方を出す（2026-12-25 本人「×ボタンを押してもその会議が続いているように」） */
+  function leaveBoard() {
+    closeBoard();
+    if (heroOwes()) toast(t('ls.board.still', { ph: t(`ls.ph.${s.phase}`) }), 'info', 4200);
+  }
+  /** 閉じたまま締め切りが近づいたら、卓をもう一度開く（見ていない間に、時間切れの答えで決まらないように）。1つの場面に1回だけ */
+  let recalled = '';
+  function recallBoard() {
+    if (board || recalled === sceneKey || !heroOwes() || topLayer()) return;
+    const lim = lsPhaseMs(s, 'hero');
+    if (!lim || lim - (s.t - s.phaseAt) > 9000) return;
+    openBoard();
+    if (!board) return;
+    recalled = sceneKey;
+    clearToasts();
+    Sound.se('notice');
+    toast(t('ls.board.back', { ph: t(`ls.ph.${s.phase}`) }), 'info', 3000);
+  }
   function openBoard() {
     if (dead || board || inSide() || busy) return;
     for (const c of [...peekPanes]) c();
     boardEl = h('div', { class: 'ls-overlay' });
-    board = openLayer(boardEl, { name: 'lsBoard', pausesClock: false, onCancel: () => closeBoard() });
+    board = openLayer(boardEl, { name: 'lsBoard', pausesClock: false, onCancel: leaveBoard });
     paintBoard(true);
   }
   function paintBoard(force = false) {
@@ -857,7 +879,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (log && (atEnd || log !== log0)) requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
   }
   function boardOpts(time: string) {
-    return { act, name, local: ui.local, rerender: () => paintBoard(true), line: lineOf, inHall: true, close: closeBoard, kitchen: () => void heroKitchen(), chat: chatStage === s.stage ? chat : [], time, choices, decide, team: () => openTeam(), bag: () => openBag(), fullChat: () => openChatFull() };
+    return { act, name, local: ui.local, rerender: () => paintBoard(true), line: lineOf, inHall: true, close: leaveBoard, kitchen: () => void heroKitchen(), chat: chatStage === s.stage ? chat : [], time, choices, decide, team: () => openTeam(), bag: () => openBag(), fullChat: () => openChatFull() };
   }
   /** チャットの全画面（そのステージの発言を全部） */
   function openChatFull() {
@@ -955,7 +977,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       // 何を使って何が増えたかは、食事の画面（lsmeal.ts）で見終わっている
       void upEvent('end').then(() => toBedLine());
     }
-    else if (s.phase === 'kitchen') { cookAt = s.t + 5200; closeBoard(); if (heroTeam()?.cook === 'hero') toast(t('ls.cook.goKitchen')); else if (heroTeam()?.cook) toast(t('ls.cook.watch', { name: name(heroTeam()!.cook!) })); }
+    else if (s.phase === 'kitchen') { cookAt = s.t + 5200; closeBoard(); if (heroTeam()?.cook === 'hero') toast(t('ls.cook.goKitchen')); else if (heroTeam()?.cook) { const forced = (s.events[s.p.hero.team] ?? []).find((e) => e.stage === s.stage && e.kind === 'cookForce'); if (forced) clearToasts(); toast(forced ? eventText(forced, name) ?? '' : t('ls.cook.watch', { name: name(heroTeam()!.cook!) }), 'info', forced ? 4200 : undefined); } }
     else if (s.phase === 'meal') { closeBoard(); void mealScene(); }
     else if (s.phase === 'declare' && prev.endsWith(':rooms') && heroAlive()) {
       closeBoard();
@@ -1787,7 +1809,11 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     coldEdge();
     miniMap(performance.now());
     sceneAudio();
-    if (busy) return;
+    if (busy) {
+      // 朝へ切り替わった後も、寝室では最後まで歩かせる（足元から戻る人・後から寝る人が5秒立ち尽くして、急に布団へ移っていた。2026-12-25 本人「立って動きませんでした」）
+      if (bed.active()) for (const id of heroTeam()?.ids ?? []) if (id !== 'hero' && game.actors[id]) moveActor(game, game.actors[id], dt, speedOf(id));
+      return;
+    }
     const wasForming = s.phase === 'forming';
     lsTick(s, dt);
     if (wasForming && s.phase !== 'forming') { afterMove(); return; } // 結成の時間切れで自動のチーム
@@ -1866,6 +1892,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     else if (bed.active()) { bed.tick(); if (s.phase === 'sleep') heroControls(); }
     else heroControls();
     if (s.phase === 'done') { closeBoard(); return; }
+    recallBoard();
     if (board) paintBoard();
     if (s.t - lastSave > 5000) { lastSave = s.t; save(); }
   }
@@ -3311,6 +3338,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __lsShown?: typeof showBagOf }).__lsShown = showBagOf;
   if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __lsShare?: typeof showShare }).__lsShare = showShare;
   if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __lsAlarm?: () => Promise<void> }).__lsAlarm = () => alarmBand();
+  if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __lsNpcDo?: typeof npcAct }).__lsNpcDo = npcAct;
   if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __lsNpc?: (id: CharId) => unknown }).__lsNpc = (id: CharId) => {
     const m = LS.ai(lsView(s, id), ctx(id)) as LsMove;
     return { pend: lsPending(s).includes(id), next: nextAt.get(id), t: s.t, scene: sceneKey, now: `${s.stage}:${s.phase}`, move: m, valid: lsValid(s, id, m), busy, team: s.p[id].team, hero: s.p.hero.team, walk: walk.get(id) };
@@ -3396,7 +3424,8 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     extras: [
       { label: t('ls.cmd.team'), show: () => (arena() ? heroAlive() && !inSide() : s.phase !== 'done' && heroFormed() && !arenaOn), run: async () => (arena() && arenaOn ? openTeam() : showFormed()) },
       { label: t('ls.cmd.bag'), show: () => arena() && heroAlive() && !inSide(), run: async () => openBag() },
-      { label: t('ls.btn.table'), show: () => arena() && heroAlive() && TABLE_PHASES.includes(s.phase) && !(s.phase === 'meet' && gather !== 'table' && gather !== 'talk') && !(s.phase === 'declare' && backWalk) && !bed.active() && !board, run: async () => openBoard() },
+      { label: t('ls.btn.goOn'), cls: 'ls-goon', show: () => heroOwes() && !bed.active() && !board, run: async () => { clearToasts(); openBoard(); } },
+      { label: t('ls.btn.table'), show: () => !heroOwes() && arena() && heroAlive() && TABLE_PHASES.includes(s.phase) && !(s.phase === 'meet' && gather !== 'table' && gather !== 'talk') && !(s.phase === 'declare' && backWalk) && !bed.active() && !board, run: async () => openBoard() },
       { label: t('ls.rooms.stay'), show: () => arena() && heroAlive() && s.phase === 'rooms' && !s.p.hero.room, run: async () => { await heroEnter('stay'); } },
       { label: t('ls.sleep.tatami'), show: () => bed.canTatami(), run: async () => bed.tatami() },
     ],
