@@ -564,7 +564,7 @@ export function lsBedroom(host: LsBedHost) {
 
   // ---- 毎フレーム ----
   /** NPC が寝る所を決めてよいか（stepNpcs から） */
-  const npcReady = (id: CharId) => on && s.t >= (readyAt.get(id) ?? 0) && s.t >= holdUntil && (!lsCanVisit(s, id) || away.get(id)?.st === 'there');
+  const npcReady = (id: CharId) => on && s.t >= holdUntil && (lsCanVisit(s, id) ? away.get(id)?.st === 'there' : s.t >= (readyAt.get(id) ?? 0));
   /** 主人公が横になって読み終わっているのに、仲間の番が20秒動かない（止まったままにしない。lshall の時間切れ） */
   const stuck = () => on && s.t - idleAt > 20_000;
   function tick() {
