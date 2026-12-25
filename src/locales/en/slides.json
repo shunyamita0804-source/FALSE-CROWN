@@ -11,7 +11,7 @@
   "sl.cin.teams.size": "per team",
   "sl.cin.teams.keep": "Same team to the end",
   "sl.cin.puzzle.t": "One topic, three answers",
-  "sl.cin.puzzle.v": "For each topic, you must find three answers: a short one, a medium one and a long one. More letters and hints are revealed at each stage. Each team gets different hints.",
+  "sl.cin.puzzle.v": "For each topic, you must find three answers: a short one, a medium one and a long one. Each team gets different hints.",
   "sl.cin.stage": "Round {n}",
   "sl.cin.len": "{n} letters",
   "sl.cin.puzzle.topic": "Topic: {name}",
