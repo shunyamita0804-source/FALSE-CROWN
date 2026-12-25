@@ -197,6 +197,8 @@ export interface LsPerson {
   cv?: LsCookVote | undefined;
   /** 推薦されて、受けるか断るかを答えた */
   cookAnswered?: boolean;
+  /** このステージ、調理を頼まれて断った（もう一度は頼めない。自分から引き受けるのはできる） */
+  cookNo?: boolean;
   /** 着ている上着（0 なし・1 薄手・2 厚手。全員に見える。リュックの数に入らない） */
   wear?: 0 | 1 | 2;
   /** 寝室で選んだ所（undefined＝まだ、-1＝畳、0〜＝布団の番号） */
@@ -314,6 +316,8 @@ export interface LsTeam {
   cook?: CharId | null;
   /** 推薦されて答えを待っている人 */
   cookAsk?: CharId | null;
+  /** 調理の相談の何回目か（断られたら、決まるまで続ける。2026-12-25 本人） */
+  cookRound?: number;
   /** 担当がわざと失敗したか（担当本人にしか分からない） */
   sneak?: boolean;
   /** このステージの分け方（卓で全員に見える） */
@@ -349,7 +353,7 @@ export interface LsEvent {
     | 'box' | 'boxEmpty' | 'defied' | 'lockedOut' | 'outOfRange' | 'short' | 'showAsk' | 'shown' | 'refused' | 'stash'
     | 'clean' | 'whisper' | 'pactKept' | 'pactBroken' | 'appeal' | 'gave' | 'withheld' | 'meal' | 'ate' | 'ateStash' | 'died' | 'bagOpened' | 'missed'
     // 段階②
-    | 'cookBy' | 'cookRec' | 'cookRefused' | 'noCook' | 'sneak' | 'talk' | 'talkNo' | 'share' | 'suspect' | 'hush'
+    | 'cookBy' | 'cookRec' | 'cookRefused' | 'cookForce' | 'noCook' | 'sneak' | 'talk' | 'talkNo' | 'share' | 'suspect' | 'hush'
     // 12-14：行き先を譲った・抗議の決着（won＝1つ渡された、lost＝分け方のまま）・3人目がどちらについたか
     | 'yielded' | 'protestWon' | 'protestLost' | 'sided'
     // 12-14 極寒：上着を着た・カイロを使った・布団（取った・頼んだ・断られた・一緒に寝た・畳）・起きた時の回復・暖房
@@ -566,6 +570,8 @@ export interface LsMemberView {
   next: boolean;
   /** 調理の担当の札（公開は cook の場面が終わってから） */
   cv: LsCookVote | undefined;
+  /** このステージ、調理を頼まれて断った（全員に見える） */
+  cookNo: boolean;
   /** 着ている上着（全員に見える） */
   wear: 0 | 1 | 2;
   /** 寝室で選んだ所（-1＝畳） */
@@ -639,6 +645,8 @@ export interface LsView {
   /** 調理の担当（決まった人）・推薦されて答えを待つ人 */
   cook: CharId | null;
   cookAsk: CharId | null;
+  /** 調理の相談の何回目か（1から） */
+  cookRound: number;
   /** 自分が担当で、わざと失敗した（本人だけ） */
   sneak: boolean;
   /** このステージの分け方と抗議（卓で全員に見える） */
@@ -957,7 +965,7 @@ function beginStage(s: LsState) {
     }
     g.honest = true;
     for (const id of alive) {
-      Object.assign(s.p[id], { plan: null, ready: false, room: null, out: false, got: emptyBag(), inRoom: null, share: emptyBag(), lay0: undefined, g0: undefined, night: undefined, lockedOut: null, decl: null, ask: undefined, asked: false, appeal: undefined, gave: false, ate: null, next: false, chat: false, cv: undefined, cookAnswered: false, bed: undefined, bedTries: 0, bedTo: {}, leftOut: undefined, visited: undefined, ic: undefined, hidGot: [], put: undefined, keyRoom: undefined, seen: undefined, sabo: undefined, tell: undefined, rep: undefined, eaten: undefined });
+      Object.assign(s.p[id], { plan: null, ready: false, room: null, out: false, got: emptyBag(), inRoom: null, share: emptyBag(), lay0: undefined, g0: undefined, night: undefined, lockedOut: null, decl: null, ask: undefined, asked: false, appeal: undefined, gave: false, ate: null, next: false, chat: false, cv: undefined, cookAnswered: false, cookNo: false, bed: undefined, bedTries: 0, bedTo: {}, leftOut: undefined, visited: undefined, ic: undefined, hidGot: [], put: undefined, keyRoom: undefined, seen: undefined, sabo: undefined, tell: undefined, rep: undefined, eaten: undefined });
     }
     // 組は毎ステージ少し薄れる（12-14：2対1が固まりきらない・組み替わりの余地）
     const fade = P.trust.fade ?? 1;
@@ -1357,20 +1365,22 @@ function toCook(s: LsState) {
     // 12-25 本人「いつ使うか」：燃料は勝手に使わない。持っている人だけに聞く（黙っていれば、持っている事は知られない）
     const burnt = (g.locks ?? []).includes('kitchen');
     for (const id of alive) s.p[id].cv = g.pot > 0 && (!burnt || hidN(s.p[id], 'fuel') > 0) ? undefined : null;
+    for (const id of alive) { s.p[id].cookNo = false; s.p[id].cookAnswered = false; }
     g.cook = null;
     g.cookAsk = null;
+    g.cookRound = 1;
     g.sneak = false;
   }
   setPhase(s, 'cook');
   if (!pendingOf(s).length) resolveCook(s);
 }
-/** 札の締め：立候補がいればその人（2人以上なら満腹の低い人）。いなければいちばん推薦の多い人に頼む（断れる） */
+/** 札の締め：立候補がいればその人（2人以上なら満腹の低い人）。いなければいちばん推薦の多い人に頼む（断れる）。だれの名前も出なければ、だれかが渋々作る */
 function resolveCook(s: LsState) {
   const r = rng(s);
   let ask = false;
   for (const [ti, g] of s.teams.entries()) {
     const alive = lsAlive(s, g);
-    if (!alive.length || g.pot <= 0) continue;
+    if (!alive.length || g.pot <= 0 || g.cook || g.meal) continue;
     if ((g.locks ?? []).includes('kitchen') && !alive.some((id) => s.p[id].cv === 'vol')) { noCook(s, ti, g); continue; }
     const vols = alive.filter((id) => s.p[id].cv === 'vol');
     if (vols.length) {
@@ -1384,26 +1394,58 @@ function resolveCook(s: LsState) {
     const votes = new Map<CharId, number>();
     for (const id of alive) {
       const v = s.p[id].cv;
-      if (v && v !== 'vol' && v !== 'pass' && alive.includes(v)) votes.set(v, (votes.get(v) ?? 0) + 1);
+      if (v && v !== 'vol' && v !== 'pass' && alive.includes(v) && !s.p[v].cookNo) votes.set(v, (votes.get(v) ?? 0) + 1);
     }
     const top = [...votes.entries()].sort((a, b) => b[1] - a[1] || s.priority.indexOf(a[0]) - s.priority.indexOf(b[0]))[0];
     if (top) {
       g.cookAsk = top[0];
       ask = true;
+      s.p[top[0]].cookAnswered = false;
       ev(s, ti, { kind: 'cookRec', who: top[0], n: top[1] });
-    } else noCook(s, ti, g);
+    } else forceCook(s, ti, g);
   }
   if (ask) setPhase(s, 'cookAsk');
   else toKitchen(s);
 }
-/** 誰も作らない：鍋の物は次のステージへ持ち越し */
+/**
+ * だれも引き受けない：いちばん引き受けそうな仲間が渋々作る（2026-12-25 本人「決着をつけないと、何も食べられなくて終わる」。決め方は仮）。
+ * まだ断っていない人 → 仲間への気持ちが良い人 → お腹の空いている人の順。主人公に無理やりは回さない（1人きりの時だけ自分で作る）。
+ * 押しつけられた人は、ほかの2人を少し恨む
+ */
+function forceCook(s: LsState, ti: number, g: LsTeam) {
+  const alive = lsAlive(s, g);
+  const npc = alive.filter((id) => id !== 'hero');
+  const from = npc.length ? npc : alive;
+  const warm = (id: CharId) => alive.reduce((n, o) => n + (o === id ? 0 : s.td[`${id}>${o}`] ?? 0), 0);
+  const who = [...from].sort((a, b) => Number(!!s.p[a].cookNo) - Number(!!s.p[b].cookNo) || warm(b) - warm(a) || s.p[a].g.f - s.p[b].g.f || s.priority.indexOf(a) - s.priority.indexOf(b))[0];
+  g.cook = who;
+  g.cookAsk = null;
+  if (alive.length < 2) { ev(s, ti, { kind: 'cookBy', who, n: g.pot }); return; }
+  ev(s, ti, { kind: 'cookForce', who, n: g.pot });
+  for (const o of alive) if (o !== who) lsTrust(s, who, o, P.trust.cookForce);
+}
+/** 推した人に断られた後：主人公のいるチームは、もう一度相談する（断った人には頼めない）。ほかのチームは見えない所で待たせないので、その場で決める */
+function cookAgain(s: LsState) {
+  let again = false;
+  for (const [ti, g] of s.teams.entries()) {
+    const alive = lsAlive(s, g);
+    if (!alive.length || g.pot <= 0 || g.cook || g.meal) continue;
+    if (!alive.includes('hero')) { forceCook(s, ti, g); continue; }
+    g.cookRound = (g.cookRound ?? 1) + 1;
+    for (const id of alive) s.p[id].cv = undefined;
+    again = true;
+  }
+  if (again) setPhase(s, 'cook');
+  else toKitchen(s);
+}
+/** 作れない（キッチンが使えず、燃料も出ない）：鍋の物は次のステージへ持ち越し */
 function noCook(s: LsState, ti: number, g: LsTeam) {
   g.cook = null;
   g.meal = 'none';
   ev(s, ti, { kind: 'noCook', n: g.pot });
 }
 function toKitchen(s: LsState) {
-  for (const [ti, g] of s.teams.entries()) if (g.pot > 0 && !g.cook && g.meal !== 'none' && lsAlive(s, g).length) noCook(s, ti, g);
+  for (const [ti, g] of s.teams.entries()) if (g.pot > 0 && !g.cook && g.meal !== 'none' && lsAlive(s, g).length) forceCook(s, ti, g);
   setPhase(s, 'kitchen');
   if (!pendingOf(s).length) toMeal(s);
 }
@@ -1542,11 +1584,14 @@ export function lsCanBed(s: LsState, id: CharId, bed: number): boolean {
   // 寝ている人が返事待ちの頼みを受けている時は、重ねて頼めない
   return (p.bedTo?.[b.people[0]] ?? 0) < 2 && !(g.bedAsks ?? []).some((x) => x.bed === bed);
 }
-/** 外された人が、もう寝床を決めていて、まだ足元へ行くか決めていない（2人の布団がある時だけ） */
+/**
+ * 1人で寝た人が、もう寝床を決めていて、まだ2人の足元へ行くか決めていない（2人の布団がある時だけ）。
+ * 布団が余っていて自分から1人で寝た夜も来る（2026-12-25 本人。前は布団が全部ふさがった時＝外された時だけで、2人で寝た夜の4回に1回は来なかった）
+ */
 export function lsCanVisit(s: LsState, id: CharId): boolean {
   const p = s.p[id];
   const g = lsTeamOf(s, id);
-  return s.phase === 'sleep' && !!p?.alive && !!p.leftOut && p.bed !== undefined && p.visited === undefined && !!g && (g.beds ?? []).some((b) => b.people.length >= 2 && !b.people.includes(id));
+  return s.phase === 'sleep' && !!p?.alive && p.bed !== undefined && p.visited === undefined && !!g && (g.beds ?? []).some((b) => b.people.length >= 2 && !b.people.includes(id));
 }
 /** 朝：寝た所の回復・毛布・暖房 → 減り。その夜だけの物は消える */
 function resolveSleep(s: LsState) {
@@ -1961,7 +2006,7 @@ export function lsValid(s: LsState, id: CharId, m0: LsMove): boolean {
     case 'chatReply':
       return s.phase === 'rooms' && typeof m.yes === 'boolean' && (s.offers ?? []).some((o) => o.from === m.from && o.to === id);
     case 'cookVote':
-      return s.phase === 'cook' && p.cv === undefined && (m.vote === 'vol' || m.vote === 'pass' || (!(g.locks ?? []).includes('kitchen') && m.vote !== id && mates.includes(m.vote as CharId)));
+      return s.phase === 'cook' && p.cv === undefined && (m.vote === 'vol' || m.vote === 'pass' || (!(g.locks ?? []).includes('kitchen') && m.vote !== id && mates.includes(m.vote as CharId) && !s.p[m.vote as CharId].cookNo));
     case 'cookReply':
       return s.phase === 'cookAsk' && g.cookAsk === id && !p.cookAnswered && typeof m.yes === 'boolean';
     case 'cookDo':
@@ -2457,13 +2502,13 @@ function play(s: LsState, id: CharId, p: LsPerson, g: LsTeam, ti: number, m: Exc
         g.cook = id;
         ev(s, ti, { kind: 'cookBy', who: id, n: g.pot });
       } else {
+        p.cookNo = true;
         ev(s, ti, { kind: 'cookRefused', who: id });
         // 推した人は少しがっかりする（「失敗したら俺のせいになる」は分かるので小さく）
         for (const o of lsAlive(s, g)) if (o !== id && s.p[o].cv === id) lsTrust(s, o, id, P.trust.cookRefuse);
-        noCook(s, ti, g);
       }
       g.cookAsk = null;
-      if (!pendingOf(s).length) toKitchen(s);
+      if (!pendingOf(s).length) cookAgain(s);
       break;
     }
     case 'cookDo':
@@ -2769,6 +2814,7 @@ export function lsView(s: LsState, who: CharId | 'spectator'): LsView {
       next: q.next,
       // 調理の札は締めの後に公開（自分の札は見える）
       cv: self || s.phase !== 'cook' ? q.cv : q.cv === undefined ? undefined : 'pass',
+      cookNo: !!q.cookNo,
       wear: q.wear ?? 0,
       bed: q.bed,
     };
@@ -2823,6 +2869,7 @@ export function lsView(s: LsState, who: CharId | 'spectator'): LsView {
     offersToMe: me && s.phase === 'rooms' ? (s.offers ?? []).filter((o) => o.to === me).map((o) => ({ from: o.from, kind: o.kind, ...(o.kind === 'suspect' ? { about: lsThird(s, o.from, me) ?? undefined } : {}) })) : [],
     cook: g?.cook ?? null,
     cookAsk: g?.cookAsk ?? null,
+    cookRound: g?.cookRound ?? 1,
     sneak: !!(g && me && g.cook === me && g.sneak),
     gives: g?.gives ? structuredClone(g.gives) : [],
     protests: g?.protests ? structuredClone(g.protests) : [],
@@ -2981,9 +3028,9 @@ export const LS: MatchEngine<LsState, LsMove, LsView> = {
     'バッグは9マスです。水・魔法瓶・薄手の上着は2マス、厚手の上着は4マス、ほかは1マス。見つけた物は空いた所へ適当に入るので、片づければもっと入ります。入らない物は部屋に置いて帰ります。小部屋の中では、食べたり使ったりできません（上着は着られます）。',
     '卓に戻ったら、手に入れた物を1つずつ「報告する」か「黙っておく」に決めて、3人一斉に公開します。報告した物は必ず卓に出します。毛布と暖房器具は大きくて隠せません。前のステージで隠した食材は、次の報告で鍋に出せます。',
     '疑った相手には「見せて」を1ステージ1回。バッグの中身が全部見えます。相手は断れます。卓に出た物は出した人が分け、2対1なら抗議で1つ回させられます。',
-    '調理する物は鍋へ入り、担当がキッチンで作って全員で等分します。わざと失敗すると、担当だけがこっそり1人分つまみ食いできます（失敗はわざとでも同じに見えます）。',
+    '調理する物は鍋へ入り、担当がキッチンで作って全員で等分します。担当は立候補か推薦で決めます。推された人は断れますが、決まるまで相談が続き、誰も引き受けなければ仲間の誰かが渋々作ります。わざと失敗すると、担当だけがこっそり1人分つまみ食いできます（失敗はわざとでも同じに見えます）。',
     '食事の順番は、水、乾パン・缶詰、料理、最後に残る物をバッグへ。分けてもらった水と食べ物は、その場で全部使います。誰が何を使って、どのゲージが増えたかは全員に見えます。カイロと上着は使うまでバッグに残ります。',
-    '夜は寝室へ。布団は1〜3枚（良い布団・粗末な布団）。足りなければ2人で1枚（頼んで断られることも）か床。2人で1枚になると、外された1人は足元まで行って一言かけられます。2人で寝ると体温がよく戻ります。起きると体温が戻り、そのあと次のステージの寒さで減ります。毛布は寝た布団の人を、暖房器具は寝室の全員を温めます（どちらもその夜だけ）。',
+    '夜は寝室へ。布団は1〜3枚（良い布団・粗末な布団）。足りなければ2人で1枚（頼んで断られることも）か床。2人が1枚に寝た夜は、1人で寝た人が足元まで行って一言かけられます。2人で寝ると体温がよく戻ります。起きると体温が戻り、そのあと次のステージの寒さで減ります。毛布は寝た布団の人を、暖房器具は寝室の全員を温めます（どちらもその夜だけ）。',
     '防寒着は1人1着。厚手ほど体温の減りが小さくなります。カイロは共用部屋か寝室で、いつでも使えて体温が戻ります。',
     '隠した物は、共用部屋で口にすると全員に見えます。寝室なら、隣で寝ている人にだけ見えます。朝には全員のゲージの減りが出るので、1人だけ減り方が小さいと気づかれます。',
     '変電室では、他チームの人と1対1で通信できます（協力・情報交換・物のやり取り・依頼。1ステージ4回まで）。どこかのチームの寝室か共用部屋の温度を1回だけ下げられ、誰がやったかは誰にも分かりません。',
