@@ -2,7 +2,7 @@
  * ラスト・サバイバルの変電室（12-14 段階②。旧・情報室、本人が改名）。
  * - 部屋は 13×9（建物 A の info の背景）。奥の壁ぎわに端末の机（建物② B の pc）。机の前で右下の丸い行動ボタン「端末を使う」。
  * - 持ち時間は 120 秒（本人：公式に 120 秒。ほかの部屋は 90 秒のまま）。
- * - 端末（UI 5 の term_*）：偵察（入った時の他チームの4ゲージ、数字なし）・物資の見込み（自分のチームの部屋に入っていた量の幅）・
+ * - 端末（UI 5 の term_*）：偵察（入った時の他チームの3ゲージ、数字なし）・物資の見込み（自分のチームの部屋に入っていた量の幅）・
  *   通信（他チームの人と1対1。協力・情報交換・あげる・ちょうだい・交換・依頼＝助けて/分けないで/落として。1ステージ4回まで、1度に1本）・
  *   温度（どこかのチームの寝室か共用部屋を冷やす。1ステージ1回・自分のチームも選べる・誰がやったかは誰にも出ない）・個人メモ（ステージごと）。
  * - 着信：変電室にいる間だけ、他チームの人から通信が来る（term_call）。
@@ -314,7 +314,7 @@ export function lsInfoRoom(host: LsInfoHost) {
     b.addEventListener('click', (e) => { e.stopPropagation(); if (!broken) run(); else Sound.se('error'); });
     return b;
   }
-  /** 偵察：入った時の他チームの4ゲージ（数字なし）・防寒着 */
+  /** 偵察：入った時の他チームの3ゲージ（数字なし）・防寒着 */
   function scoutBody(snap: LsScout[]): HTMLElement[] {
     const rows: HTMLElement[] = [h('div', { class: 'ls-term-th' }, h('span', null, t('ls.term.who')), ...(['w', 'f', 't'] as const).map((k) => h('span', null, t(`ls.g.${k}`))))];
     const teams = [...new Set(snap.map((x) => x.team))].sort();

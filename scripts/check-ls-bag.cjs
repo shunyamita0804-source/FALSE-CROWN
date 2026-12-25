@@ -41,7 +41,7 @@ const { newPhoneContext, untappable } = require('./iphone.cjs');
       const s = await st();
       if (!s.alive) throw Error('hero died');
       if (s.stage === stage && s.phase === 'rooms') return s;
-      await page.evaluate(() => { const m = window.__fc.G.state.match.state; for (const id of m.teams[m.p.hero.team].ids) for (const q of ['w', 'f', 't', 'r']) m.p[id].g[q] = Math.max(m.p[id].g[q], 70); });
+      await page.evaluate(() => { const m = window.__fc.G.state.match.state; for (const id of m.teams[m.p.hero.team].ids) for (const q of ['w', 'f', 't']) m.p[id].g[q] = Math.max(m.p[id].g[q], 70); });
       if (s.phase === 'meet' && s.gather === 'morning' && !(await top())) { await setPos(10, 5); await walk('ArrowUp', 900); await door('進む'); await page.waitForTimeout(1500); continue; }
       if (s.phase === 'meet' && s.gather === 'walk' && !(await top())) { await setPos(10, 10); await walk('ArrowUp', 300); continue; }
       if (s.phase === 'meet' && (s.gather === 'table' || s.gather === 'talk')) {
@@ -134,7 +134,7 @@ const { newPhoneContext, untappable } = require('./iphone.cjs');
     ok(k >= 3, `食事の画面を ${k} 段見た`); ok((await st()).phase === 'next', `食事を終えると寝室へ向かう（${(await st()).phase}）`);
     // 共用部屋で口にする：全員に見える
     for (let q = 0; q < 10 && (await top()); q++) { await pass(); await page.waitForTimeout(200); }
-    await page.evaluate(() => { const h = window.__fc.G.state.match.state.p.hero; h.g.w = h.g.f = h.g.t = 50; });
+    await page.evaluate(() => { const h = window.__fc.G.state.match.state.p.hero; Object.assign(h.g, { w: 50, f: 50, t: 50 }); });
     await say(/^バッグ$/); await page.waitForTimeout(500); h = await hero(); await shot('n0-bag'); { const a = await item('water'); await page.mouse.click(a.x, a.y); } await page.waitForTimeout(300); await shot('n1-common'); await page.locator('.ls-gb-acts .btn').first().tap(); await page.waitForTimeout(900); await shot('n2-gain'); for (let q = 0; q < 12 && (await top()); q++) { if (!(await click('.lsv'))) await page.keyboard.press('Escape'); await page.waitForTimeout(300); }
     ok((await hero()).bag.water === h.bag.water - 1, '共用部屋で水を口にできる');
     // 寝室：横になる前にバッグから使う
@@ -146,7 +146,7 @@ const { newPhoneContext, untappable } = require('./iphone.cjs');
     ok(g > 0, `朝のゲージを ${g} 回見た`);
     // 見せて・見せ合う・変電室の報告の見た目
     await page.evaluate(() => { const G = window.__fc.G, m = G.state.match.state, a = m.teams[m.p.hero.team].ids.find((q) => q !== 'hero'); const z = { water: 0, bread: 0, can: 0, cook: 0, spoiled: 0, coat1: 0, coat2: 0, kairo: 0, blanket: 0, heater: 0 };
-      window.__lsShown(a, { bag: { ...z, bread: 2 }, bag2: { ...z, water: 1, can: 1 }, open: { ...z, kairo: 1 }, hids: { key: 1 }, lay: [{ k: 'water', x: 0, y: 0 }, { k: 'can', x: 2, y: 2 }, { k: 'kairo', x: 1, y: 0 }, { k: 'key', x: 2, y: 0 }] }); });
+      window.__lsShown(a, { bag: { ...z, bread: 2 }, bag2: { ...z, water: 1, can: 1 }, open: { ...z, kairo: 1 }, hids: ['key'], lay: [{ k: 'water', x: 0, y: 0 }, { k: 'can', x: 2, y: 2 }, { k: 'kairo', x: 1, y: 0 }, { k: 'key', x: 2, y: 0 }] }); });
     await page.waitForTimeout(700); await shot('s1-shown'); await page.keyboard.press('Escape'); await page.waitForTimeout(400);
     await page.evaluate(() => { const m = window.__fc.G.state.match.state, a = m.teams[m.p.hero.team].ids.find((q) => q !== 'hero'); const z = { water: 0, bread: 0, can: 0, cook: 0, spoiled: 0, coat1: 0, coat2: 0, kairo: 0, blanket: 0, heater: 0 };
       window.__lsShare({ stage: m.stage, kind: 'share', who: a, to: 'hero', bag: { ...z, water: 1, bread: 2 }, bag2: { ...z, water: 1, coat2: 1 }, fresh: { ...z, bread: 2 }, fresh2: { ...z, water: 1 }, lay: [{ k: 'water', x: 0, y: 0 }, { k: 'bread', x: 1, y: 0 }, { k: 'bread', x: 2, y: 1 }], lay2: [{ k: 'water', x: 0, y: 0 }, { k: 'coat2', x: 1, y: 1 }] }); });

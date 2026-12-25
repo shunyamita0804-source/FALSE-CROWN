@@ -654,7 +654,7 @@
   "ls.sleep.free": "Free",
   "ls.sleep.tagGood": "Thick futon",
   "ls.sleep.tagPoor": "Thin futon",
-  "ls.sleep.floorGain": "Floor: Warmth +{t}",
+  "ls.sleep.floorGain": "Floor: no warmth back",
   "ls.sleep.tatami": "Sleep on the floor",
   "ls.sleep.tatamiSay": "...The floor will do.",
   "ls.sleep.lie": "Lie down",

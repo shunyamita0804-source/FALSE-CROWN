@@ -451,7 +451,7 @@ export function lsBedroom(host: LsBedHost) {
   function rules() {
     setFieldRules({ room: LS_BED, canStep: (id) => !(id === 'hero' && (lying.has('hero') || !!feign)), visible: (id) => alive().includes(id) && !lying.has(id) });
   }
-  /** 夜中に共用部屋から戻る（12-14 本人：寝ないと朝にならない。抜け出してトイレ・つまみ食い） */
+  /** 夜中に共用部屋から戻る（12-14 本人：寝ないと朝にならない。抜け出してつまみ食い） */
   async function back() {
     if (!on || disposed) return;
     await fade(true, 260);
@@ -755,7 +755,7 @@ export function lsBedroom(host: LsBedHost) {
     if (!force && key === hud.key) return;
     hud.key = key;
     // 12-14 本人の試遊：左上の説明の札は頭の上の吹き出しを隠すので出さない。黒い余白に自分のゲージだけ（残り秒も出さない）
-    hud.el.replaceChildren(p.alive ? h('div', { class: 'ls-bed-me' }, gaugeBars(p.g, true), p.bed === undefined && !asking ? h('small', null, t('ls.sleep.floorGain', { t: lsSleepGain(null, false) })) : null, asking ? h('small', null, t('ls.sleep.asking', { name: host.name(asking.to) })) : null) : h('span'));
+    hud.el.replaceChildren(p.alive ? h('div', { class: 'ls-bed-me' }, gaugeBars(p.g, true), p.bed === undefined && !asking ? h('small', null, t('ls.sleep.floorGain')) : null, asking ? h('small', null, t('ls.sleep.asking', { name: host.name(asking.to) })) : null) : h('span'));
   }
 
   function dispose() {

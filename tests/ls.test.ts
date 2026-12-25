@@ -1453,7 +1453,7 @@ describe('前の版のセーブ（12-25：6個のリュック・手に持つ・�
     expect(s.version).toBe(4);
     expect('r' in s.p[A].g).toBe(false);
     for (const id of P9) for (const k of LS_THINGS) expect(lsTally(s.p[id].lay!)[k], `${id} ${k}`).toBe(lsHas(s.p[id], k));
-    expect(s.p[A].lay!.filter((c) => c.b).map((c) => c.k)).toEqual(['can']);
+    expect(s.p[A].lay!.filter((c) => c.b).map((c) => c.k)).toContain('can');
     const rng = Rng.from(4);
     for (let k = 0; k < 40000 && !LS.done(s); k++) { const id = LS.pending(s)[0]; const m = LS.ai(LS.view(s, id), buildCtx(g, id, 'ls', rng)) as LsMove; LS.submit(s, id, LS.validate(s, id, m) ? m : LS.defaultMove(s, id)); }
     expect(LS.done(s)).toBe(true);

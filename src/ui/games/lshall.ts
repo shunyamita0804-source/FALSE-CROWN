@@ -2714,7 +2714,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   // ---- アップ絵の会話（ステージの始めと終わり。2026-12-14 本人：一通り終わったら寂しいのでまたアップ絵の会話→次へ） ----
   type UpPick = { kind: 'warm' | 'self' | 'plain'; label: string };
   interface UpScript { tag: string; speaker: CharId; lines: { who: CharId; text: string; expr: string }[]; picks: UpPick[]; vars: Record<string, string>; re?: string }
-  /** いちばん欲しい部屋（休養は眠りでしか戻らないので、水分・満腹・体温から） */
+  /** いちばん欲しい部屋（水分・満腹・体温から） */
   const needRoom = (id: CharId): LsDest => { const g = s.p[id].g; return g.w <= g.f && g.w <= g.t ? 'water' : g.f <= g.t ? 'food' : 'supply'; };
   const exprFor = (id: CharId) => { const d = lsDanger(s.p[id].g); return d === 'danger' ? 'pale' : d === 'uneasy' ? 'tired' : 'normal'; };
   function upPicks(topic: string, vars: Record<string, string>): UpPick[] {
@@ -2946,7 +2946,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     return paint;
   }
   /**
-   * チーム：3人の水分・満腹・休養（自分は数字、仲間は棒）、リュックの膨らみと、みんなが知っている中身、今どこにいるか、
+   * チーム：3人の水分・満腹・体温（自分は数字、仲間は棒）、リュックの膨らみと、みんなが知っている中身、今どこにいるか、
    * あなたへの信頼（3段。数字は出さない）、手を組んでいる・借り（12-14 本人：画面を大きく・情報を足す）
    */
   function openTeam() {
@@ -3110,6 +3110,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const m: LsMove = to ? { t: 'use', item: 'thermos', to } : { t: 'use', item: 'thermos' };
     if (dead || !lsValid(s, 'hero', m)) { Sound.se('error'); return; }
     const who = to ?? 'hero';
+    for (const c of [...openPanes]) c();
     const before = lsGauges(s.p[who].g);
     ui.submit(m);
     Sound.se('lsDrink');
@@ -3221,6 +3222,8 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   }
   /** 主人公が口にした時のゲージの上がり方（12-15 本人：大画面で） */
   function gainAfter(head: string, run: () => void) {
+    // 開いたままのバッグは全画面の場面より手前に出るので、閉じてから見せる
+    for (const c of [...openPanes]) c();
     const before = lsGauges(s.p.hero.g);
     run();
     void lsShowGain(head, [{ id: 'hero', before, after: lsGauges(s.p.hero.g) }]);
