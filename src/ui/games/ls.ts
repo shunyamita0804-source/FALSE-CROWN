@@ -9,7 +9,7 @@ import type { CharId } from '../../data/characters';
 import { G } from '../../app/game';
 import { t } from '../../i18n/i18n';
 import { Sound } from '../../audio/audio';
-import { bagAll, emptyBag, fixBag, itemsOf, LS_CONF, LS_ITEMS, LS_NAME, LS_OPEN, LS_SHARE, LS_STAGES, LS_TODAY, LS_USE, lsHave, lsItemGain, type Bag, type LsAlarm, type LsDest, type LsEvent, type LsHidden, type LsItem, type LsMove, type LsReason, type LsShare, type LsSlot, type LsView } from '../../matches/ls';
+import { bagAll, emptyBag, fixBag, LS_CONF, LS_ITEMS, LS_NAME, LS_OPEN, LS_SHARE, LS_STAGES, LS_TODAY, LS_USE, lsHave, lsItemGain, lsDeclItems, lsInfoRep, lsOwnMax, lsSeized, lsUntold, type Bag, type LsAlarm, type LsDest, type LsEvent, type LsHidden, type LsInfoRep, type LsItem, type LsMove, type LsTell, type LsReason, type LsShare, type LsSlot, type LsView } from '../../matches/ls';
 import { assetUrl } from '../../assets/registry';
 import { button, h } from '../dom';
 import { face } from '../art';
@@ -146,9 +146,11 @@ export function eventText(e: LsEvent, name: (id: CharId) => string): string | nu
     case 'underHand': return t('ls.ev.underHand', { name: nm, item: itemName(e.item ?? 'water') });
     case 'showAsk': return t('ls.ev.showAsk', { name: nm, to });
     case 'shown': return `${t('ls.ev.shown', { name: nm })}${e.hids?.length ? `　${t('ls.ev.shownHid', { items: e.hids.map((x) => hidName(x)).join('・') })}` : ''}`;
-    case 'stash': return t('ls.ev.stash', { name: nm, items: itemsText(e.bag) });
+    case 'stash': { const out = lsSeized(fixBag(e.bag)); return `${t('ls.ev.stash', { name: nm, items: itemsText(e.bag) })}${bagAll(out) ? t('ls.ev.stashOut', { items: itemsText(out) }) : ''}`; }
     case 'clean': return t('ls.ev.clean', { name: nm });
     case 'stashAct': return t(`ls.ev.stashAct${e.n ?? 1}`, { name: nm, to, items: itemsText(e.bag) });
+    case 'infoLie': return t(`ls.ev.infoLie${e.n ?? 0}`, { name: nm });
+    case 'scoutLie': return t('ls.ev.scoutLie', { name: nm, about: e.about ? name(e.about) : '' });
     case 'refused': return t('ls.ev.refused', { name: nm, to });
     case 'appeal': return t('ls.ev.appeal', { name: nm, to, item: itemName(e.item ?? 'water'), reason: t(`ls.appeal.r.${e.reason ?? 'team'}`) });
     case 'gave': return t('ls.ev.gave', { name: nm, to, items: itemsText(e.bag) });
@@ -360,6 +362,12 @@ function chatScreen(v: LsView, o: LsBoardOpts): HTMLElement {
   const el = h('div', { class: `ls-board ls-chatv ph-${v.phase}` }, top, h('div', { class: 'ls-c-body' }, log, side));
   return el;
 }
+/** 変電室の報告の文（他チームの様子・仕掛けた事）。画面で選ぶ時の下見と、仲間に出る報告で同じ文を使う */
+const teamWord = (v: LsView, n: number | undefined) => t(n === v.team ? 'ls.term.teamMine' : 'ls.term.team', { n: 'ABC'[n ?? 0] ?? '' });
+export const lsScoutText = (v: LsView, r: LsInfoRep): string | null => (r.scout === null ? null : r.scout === 'quiet' ? t('ls.info.scoutQuiet')
+  : r.scout.map((x) => t('ls.info.scoutLine', { team: teamWord(v, x.team), d: t(`ls.info.d.${x.d}`) })).join('・'));
+export const lsTrickText = (v: LsView, r: LsInfoRep): string => (r.trick === 'quiet' ? t('ls.info.trickQuiet') : !r.trick.length ? t('ls.info.trickNone')
+  : r.trick.map((x) => (x.fn ? t('ls.info.fn') : t(`ls.info.where.${x.where}`, { team: teamWord(v, x.team) }))).join('・'));
 function cmdBtns(o: LsBoardOpts): HTMLElement[] {
   return [o.team ? button(t('ls.cmd.team'), () => o.team!(), { small: true, cls: 'ls-cmd' }) : null, o.bag ? button(t('ls.cmd.bag'), () => o.bag!(), { small: true, cls: 'ls-cmd' }) : null].filter((x): x is HTMLButtonElement => !!x);
 }
@@ -371,7 +379,7 @@ function chatLine(v: LsView, l: LsChatLine, o: LsBoardOpts): HTMLElement {
   if (l.kind === 'decl') {
     // 報告の札：全員の申告（幅の外は赤）
     return h('div', { class: 'ls-c-card' }, h('b', null, t('ls.report.head')), h('div', { class: 'ls-c-card-row' }, ...v.members.filter((m) => m.alive || m.decl).map((m) => {
-      const its = m.room ? itemsOf(m.room).filter((it) => (m.decl?.[it] ?? 0) > 0) : [];
+      const its = m.room ? lsDeclItems(m.room, m.decl).filter((it) => (m.decl?.[it] ?? 0) > 0) : [];
       return h('span', { class: 'ls-c-card-to' }, face(m.id, 'ls-face-xs'), h('span', null, m.room ? roomName(m.room) : '—'),
         ...(m.decl && its.length ? its.map((it) => h('span', { class: 'ls-c-rep-it' }, itemIcon(it, m.decl![it]), h('small', null, itemName(it)))) : [h('small', null, t('ls.none'))]));
     })));
@@ -380,11 +388,12 @@ function chatLine(v: LsView, l: LsChatLine, o: LsBoardOpts): HTMLElement {
     // 収穫の報告（12-14 本人：部屋ごとに色。給水所＝水色）
     const m = v.members.find((x) => x.id === l.from);
     if (!m) return h('div', { class: 'ls-c-sys' }, l.text);
-    const its = m.room ? itemsOf(m.room).filter((it) => (m.decl?.[it] ?? 0) > 0 || it === 'water' || it === 'bread' || it === 'kairo') : [];
+    const its = m.room ? lsDeclItems(m.room, m.decl).filter((it) => (m.decl?.[it] ?? 0) > 0 || it === 'water' || it === 'bread' || it === 'kairo') : [];
     const mine = m.id === v.me;
     return h('div', { class: `ls-c-line${mine ? ' me' : ''}` }, face(m.id, 'ls-face-s'), h('div', null, h('small', null, `${o.name(m.id)}・${m.room ? roomName(m.room) : '—'}`),
       h('div', { class: `ls-c-bub ls-c-rep ${m.room ?? 'stay'}` }, h('b', null, t('ls.report.tag')),
-        ...(m.decl && its.length ? its.map((it) => h('span', { class: 'ls-c-rep-it' }, itemIcon(it, m.decl![it]), h('small', null, itemName(it)))) : [h('span', null, t('ls.report.none'))]))));
+        ...(m.decl && its.length ? its.map((it) => h('span', { class: 'ls-c-rep-it' }, itemIcon(it, m.decl![it]), h('small', null, itemName(it)))) : [h('span', null, t(m.room === 'info' ? 'ls.info.gotNone' : 'ls.report.none'))]),
+        ...(m.rep ? [h('span', { class: 'ls-c-rep-lines' }, ...[lsScoutText(v, m.rep), lsTrickText(v, m.rep)].filter((x) => !!x).map((x) => h('span', null, x)))] : []))));
   }
   if (l.kind === 'give' && l.from) {
     const g = v.gives.find((x) => x.from === l.from);
@@ -457,18 +466,32 @@ function buildAct(v: LsView, o: LsBoardOpts, el: HTMLElement) {
     }
     case 'declare': {
       if (me.declared) { wait(); return; }
-      const all = itemsOf(me.room);
-      if (!all.length) { wait('ls.declare.nothing'); return; }
+      const all = lsDeclItems(me.room, v.got);
+      const info = me.room === 'info';
+      if (!all.length && !info) { wait('ls.declare.nothing'); return; }
       const got = fixBag(v.got);
       const n = (L.decl as Bag | undefined) ?? lsHave(v.got, v.bag, me.hand);
       L.decl = n;
-      ask('ls.report.ask');
+      ask(info ? 'ls.report.askInfo' : 'ls.report.ask');
+      if (info && all.length) el.append(h('div', { class: 'ls-c-info-h' }, t('ls.info.got')));
       // 毛布・暖房は隠せない（持ち帰った数がそのまま見える）。ほかは数を言う（手に入れた数は右に小さく）
       const its = all.filter((it) => !LS_TODAY.includes(it) && (it === 'water' || it === 'bread' || it === 'kairo' || got[it] > 0 || n[it] > 0));
       for (const it of its) el.append(h('div', { class: 'ls-c-step' }, itemIcon(it), h('span', null, itemName(it)), stepper(n[it], 0, 9, (x) => { n[it] = x; o.rerender(); }, n[it] > got[it] ? 'out' : ''), h('small', null, t('ls.declare.got', { n: got[it] }))));
       for (const it of all.filter((x) => LS_TODAY.includes(x) && got[x] > 0)) el.append(h('div', { class: 'ls-c-step' }, itemIcon(it, got[it]), h('span', null, itemName(it)), h('small', null, t('ls.declare.visibleOne'))));
-      pick(t('ls.report.ok'), () => { L.decl = undefined; o.act({ t: 'declare', n: { ...n } }); }, { primary: true });
-      note('ls.report.note');
+      // 12-25 本人：変電室の報告。話題ごとに1行、話す・黙る・嘘をつくを押すだけ。仲間に伝わる文を下に出す
+      const tell = info ? ((L.tell ??= { scout: 'tell', trick: 'tell' }) as Record<'scout' | 'trick', LsTell>) : undefined;
+      if (tell) {
+        const rep = lsInfoRep(v.seen ?? undefined, v.tricks, tell);
+        const row = (k: 'scout' | 'trick', text: string, canLie: boolean) => el.append(h('div', { class: 'ls-c-info' },
+          h('div', { class: 'ls-c-info-h' }, t(`ls.info.${k}`)),
+          h('div', { class: 'ls-c-info-btns' }, ...(['tell', 'quiet', ...(canLie ? ['lie'] : [])] as LsTell[]).map((x) => button(t(`ls.info.${x}`), () => { tell[k] = x; o.rerender(); }, { small: true, kind: tell[k] === x ? 'primary' : undefined, cls: tell[k] === x ? 'on' : '' }))),
+          h('div', { class: `ls-c-info-say ${tell[k]}` }, `「${text}」`)));
+        const st = lsScoutText(v, rep);
+        if (st !== null && v.seen?.length) row('scout', st, true);
+        row('trick', lsTrickText(v, rep), v.tricks.length > 0);
+      }
+      pick(t('ls.report.ok'), () => { L.decl = undefined; L.tell = undefined; o.act({ t: 'declare', n: { ...n }, ...(tell ? { info: { ...tell } } : {}) }); }, { primary: true });
+      note(info ? 'ls.info.note' : 'ls.report.note');
       return;
     }
     case 'talk': {
@@ -492,13 +515,15 @@ function buildAct(v: LsView, o: LsBoardOpts, el: HTMLElement) {
       pick(t('ls.answer.yes'), () => o.act({ t: 'answer', from, yes: true }), { primary: true });
       pick(t('ls.answer.no'), () => o.act({ t: 'answer', from, yes: false }));
       note('ls.answer.note');
+      const mine = lsUntold(v);
+      if (bagAll(mine)) note('ls.answer.mine', { items: itemsText(mine) });
       return;
     }
     case 'give': {
       const mine = v.table.find((x) => x.from === v.me);
       if (!mine || me.gave) { wait('ls.give.wait'); return; }
       const all = v.members.filter((m) => m.alive);
-      const alloc = (L.alloc as Record<string, Bag> | undefined) ?? fairAlloc(v, mine.bag);
+      const alloc = (L.alloc as Record<string, Bag> | undefined) ?? fairAlloc(v, mine);
       L.alloc = alloc;
       ask('ls.give.ask');
       const mb = fixBag(mine.bag);
@@ -508,19 +533,24 @@ function buildAct(v: LsView, o: LsBoardOpts, el: HTMLElement) {
       el.append(h('div', { class: `ls-c-sheet n${all.length}` },
         h('div', { class: 'ls-c-sheet-row head' }, h('span', null), ...all.map((m) => h('span', { class: 'ls-c-sheet-who' }, face(m.id, 'ls-face-xs'), h('em', null, o.name(m.id))))),
         ...its.map((it) => h('div', { class: 'ls-c-sheet-row' }, h('span', { class: 'ls-c-sheet-it' }, itemIcon(it, mine.bag[it] - used(it))),
-          ...all.map((m) => stepper(alloc[m.id][it], 0, alloc[m.id][it] + mine.bag[it] - used(it), (x) => { alloc[m.id][it] = x; o.rerender(); }))))));
+          ...all.map((m) => stepper(alloc[m.id][it], 0, Math.min(alloc[m.id][it] + mine.bag[it] - used(it), m.id === v.me ? lsOwnMax(mine, it, all.length) : 99), (x) => { alloc[m.id][it] = x; o.rerender(); }))))));
+      // 見破られた未報告の分は自分の分にできない／疑いが外れた人は何も言えない（12-25 本人）
+      if (mine.out && all.length > 1) note('ls.give.out', { items: itemsText(mine.out) });
+      for (const e of v.events) if (e.stage === v.stage && e.kind === 'clean' && e.who === v.me && e.to) note('ls.give.wrong', { name: o.name(e.to) });
       const ok = its.every((it) => used(it) === mine.bag[it]);
-      el.append(h('div', { class: 'ls-c-pair' }, button(t('ls.give.fair'), () => { L.alloc = fairAlloc(v, mine.bag); o.rerender(); }, { small: true }), button(t('ls.give.ok'), () => { L.alloc = undefined; o.act({ t: 'give', alloc }); }, { kind: 'primary', disabled: !ok, cls: 'ls-c-btn' })));
+      el.append(h('div', { class: 'ls-c-pair' }, button(t('ls.give.fair'), () => { L.alloc = fairAlloc(v, mine); o.rerender(); }, { small: true }), button(t('ls.give.ok'), () => { L.alloc = undefined; o.act({ t: 'give', alloc }); }, { kind: 'primary', disabled: !ok, cls: 'ls-c-btn' })));
       return;
     }
     case 'appeal': {
-      if (me.appeal !== undefined) { wait('ls.appeal.wait'); return; }
+      const wrong = v.events.filter((e) => e.stage === v.stage && e.kind === 'clean' && e.to === v.me && e.who && v.gives.some((g) => g.from === e.who)).map((e) => o.name(e.who!));
+      if (me.appeal !== undefined) { wait('ls.appeal.wait'); if (wrong.length) note('ls.appeal.wrong', { name: wrong.join('・') }); return; }
       const P = L.protest as { to: CharId; item: LsShare } | undefined;
       if (!P) {
         ask('ls.appeal.ask');
         pick(t('ls.appeal.accept'), () => o.act({ t: 'appeal', to: null }), { primary: true });
         pick(t('ls.appeal.protest'), () => { L.protest = v.canProtest[0]; o.rerender(); }, { sub: t('ls.appeal.protestSub'), disabled: !v.canProtest.length });
         note('ls.appeal.rule');
+        if (wrong.length) note('ls.appeal.wrong', { name: wrong.join('・') });
         return;
       }
       ask('ls.appeal.what');
@@ -625,14 +655,14 @@ function buildAct(v: LsView, o: LsBoardOpts, el: HTMLElement) {
 }
 
 /** 公平な分け方の初期値（1つずつ、そのゲージがいちばん低い人へ） */
-function fairAlloc(v: LsView, bag: Bag): Record<string, Bag> {
+function fairAlloc(v: LsView, row: LsView['table'][number]): Record<string, Bag> {
   const all = v.members.filter((m) => m.alive);
   const out: Record<string, Bag> = Object.fromEntries(all.map((m) => [m.id, emptyBag()]));
   const g = Object.fromEntries(all.map((m) => [m.id, { ...m.g, t: (m.g.t ?? 100) + (m.wear ? 40 : 0) }]));
-  const b0 = fixBag(bag);
+  const b0 = fixBag(row.bag);
   for (const it of LS_SHARE) for (let k = 0; k < b0[it]; k++) {
     const { key, v: u } = lsItemGain(it, v.stage);
-    const to = [...all].sort((a, b) => g[a.id][key] - g[b.id][key])[0];
+    const to = all.filter((m) => m.id !== v.me || out[m.id][it] < lsOwnMax(row, it, all.length)).sort((a, b) => g[a.id][key] - g[b.id][key])[0];
     out[to.id][it]++;
     g[to.id][key] += it === 'coat1' || it === 'coat2' ? 40 : u;
   }

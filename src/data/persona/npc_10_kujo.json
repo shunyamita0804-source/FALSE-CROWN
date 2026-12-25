@@ -1648,6 +1648,9 @@
   "ls.say.call.ask.swap.rival": [
    "{item}{n}つと{want}{wn}つ、交換だ。気は合わねえが、勝負は公平にやる"
   ],
+  "ls.say.infoLie": [
+   "{name}、変電室にお前の跡が残ってたぜ。うまく隠したつもりだったか"
+  ],
   "ls.say.stash.table": [
    "……見抜かれたか。負けだ、全部開ける"
   ],

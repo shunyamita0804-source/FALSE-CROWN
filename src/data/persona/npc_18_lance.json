@@ -1638,6 +1638,9 @@
   "ls.say.call.ask.swap.rival": [
    "{item}{n}つと{want}{wn}つ、交換しない？ お互い、無駄に張り合うのやめよ"
   ],
+  "ls.say.infoLie": [
+   "{nameS}さ、変電室の記録に残ってたよ。あれ、嘘だったんじゃん"
+  ],
   "ls.say.stash.table": [
    "……うわ、ばれた。ごめん、出すって"
   ],

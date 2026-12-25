@@ -504,6 +504,18 @@ const { newPhoneContext, offscreen, untappable } = require('./iphone.cjs');
         if (!shots.has('morningwalk')) { shots.add('morningwalk'); await page.waitForTimeout(1200); await shot(`06-${s.ls.stage}-morning-walkin`); }
         continue;
       }
+      // 変電室から戻った時は、卓に座って報告の画面が開くまで自動の手を出さない（先に報告されて、見る所が無くなる）
+      if (s.ls.phase === 'declare' && !s.top && !shots.has('inforep') && s.ls.hero.alive && (await page.evaluate(() => { const m = window.__fc.G.state.match.state; const b = m.p.hero; if (b.room !== 'info' || b.decl) return false; for (const it of ['water', 'bread']) if (!b.got[it]) { b.got[it] = 1; b.bag[it]++; } return true; }))) { await page.waitForTimeout(400); continue; }
+      // 12-25 本人：変電室から戻った人の報告。話題ごとに 話す・黙る・嘘をつく を押すだけ（全部に指が届くか・下の文が変わるか）
+      if (s.ls.phase === 'declare' && s.top === 'lsBoard' && !shots.has('inforep') && (await page.locator('.ls-c-info').count())) {
+        shots.add('inforep'); await page.waitForTimeout(300); await shot('05-info-report');
+        const says = () => page.locator('.ls-c-info-say').allTextContents(); const before = await says();
+        const bad = [...await untappable(page, '.ls-c-info ~ .ls-c-btn'), ...await untappable(page, '.ls-c-info-btns .btn')]; if (bad.length) throw Error('info report buttons ' + bad);
+        await page.locator('.ls-c-info').first().getByRole('button', { name: '嘘をつく' }).tap(); await page.locator('.ls-c-info').last().getByRole('button', { name: '黙る' }).tap(); await page.waitForTimeout(250);
+        const after = await says(); console.log('info report', JSON.stringify(before), JSON.stringify(after)); if (after[0] === before[0] || after.at(-1) === before.at(-1)) throw Error('info report line did not change');
+        await fits('info report'); await shot('05-info-report-lie'); await page.getByRole('button', { name: 'これで報告する' }).tap();
+        for (let k = 0; k < 40 && (await snap()).ls.phase === 'declare'; k++) await tick(5); await page.waitForTimeout(500); await shot('05-info-report-out'); continue;
+      }
       // 12-14 本人：「疑わない」「◯◯を疑う」→ 小さい窓で「リュックの中身を見せてもらう」→ 見せたら今回の収穫を大きい画面で
       if (s.ls.phase === 'talk' && s.top === 'lsBoard' && !shots.has('shown') && !shots.has('doubt' + s.ls.stage) && (await page.getByRole('button', { name: /を疑う$/ }).count())) {
         // 12-24 本人：画面で見えた隠し持ちと、記録が食い違わない。仲間に報告していない食料を2つ持たせてから見せてもらう
@@ -512,18 +524,23 @@ const { newPhoneContext, offscreen, untappable } = require('./iphone.cjs');
         if (!shots.has('shownfit')) {
           shots.add('shownfit');
           await page.evaluate(() => { const m = window.__fc.G.state.match.state; const g = m.teams[m.p.hero.team]; const who = g.ids.find((x) => x !== 'hero' && m.p[x].alive); const b = (o) => ({ water: 0, bread: 0, cook: 0, can: 0, kairo: 0, coat1: 0, coat2: 0, blanket: 0, heater: 0, spoiled: 0, ...o }); const ev = m.events[m.p.hero.team]; window.__evN = ev.length; const seq = ev.at(-1)?.seq ?? 0;
-            const shown = { kind: 'shown', who, to: 'hero', bag: b({ water: 3, bread: 2, cook: 2 }), bag2: b({ water: 3, cook: 2 }), hids: ['thermos'] }; ev.push({ stage: m.stage, seq, ...shown }, { stage: m.stage, seq, kind: 'stash', who, bag: b({ bread: 2 }) }); const ph = m.phase; m.phase = 'answer'; window.__lsShown(who, shown.bag, shown.bag2, shown.hids); m.phase = ph; ev.length = window.__evN; delete window.__evN; });
+            // 札3種（未報告・前から・報告ずみ）と隠しアイテムが全部ある、いちばん行の多い形
+            const shown = { kind: 'shown', who, to: 'hero', bag: b({ water: 3, cook: 2 }), bag2: b({ bread: 2 }), open: b({ can: 2, kairo: 1, coat1: 1 }), hids: ['thermos', 'medicine'] }; ev.push({ stage: m.stage, seq, ...shown }, { stage: m.stage, seq, kind: 'stash', who, bag: b({ bread: 2 }) }); const ph = m.phase; m.phase = 'answer'; window.__lsShown(who, shown); m.phase = ph; ev.length = window.__evN; delete window.__evN; });
           await page.locator('.ls-shown').waitFor({ state: 'visible', timeout: 5000 }); await page.waitForTimeout(500); await shot('05-shown-fit');
           const bad = await untappable(page, '.ls-shown-acts .btn'); if (bad.length || (await page.locator('.ls-shown-acts .btn').count()) !== 3) throw Error('shown buttons ' + bad); console.log('shown fitok');
+          await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+          // 疑いが外れた形：未報告の札が無く、閉じるだけ
+          await page.evaluate(() => { const m = window.__fc.G.state.match.state; const who = m.teams[m.p.hero.team].ids.find((x) => x !== 'hero' && m.p[x].alive); window.__lsShown(who, { bag: { water: 2 }, bag2: {}, open: { bread: 1, can: 1 } }); });
+          await page.waitForTimeout(500); await shot('05-shown-clean'); if (await page.locator('.ls-shown-tag.un').count()) throw Error('clean bag shows an unreported tag');
           await page.keyboard.press('Escape'); await page.waitForTimeout(300);
         }
         shots.add('doubt' + s.ls.stage); await page.getByRole('button', { name: /を疑う$/ }).first().tap(); await page.waitForTimeout(300); await fits('doubt'); await shot('05-doubt-pop');
         await tap(/^(リュックの中身|今回の収穫)を見せてもらう/);
         for (let k = 0; k < 80 && !(await page.locator('.ls-shown').count()); k++) { await tick(5); if (!['talk', 'answer'].includes((await snap()).ls.phase)) { await page.waitForTimeout(1500); if (!(await page.locator('.ls-shown').count())) break; } }
         if (await page.locator('.ls-shown').count()) { shots.add('shown'); await page.waitForTimeout(600); await shot('05-shown');
-          const agree = await page.evaluate(() => { const m = window.__fc.G.state.match.state; const ev = m.events[m.p.hero.team].filter((e) => e.stage === m.stage); const who = ev.filter((e) => e.kind === 'shown' && e.to === 'hero').at(-1)?.who; return { red: !!document.querySelector('.ls-shown-verdict.bad'), items: document.querySelectorAll('.ls-bagv-slot.over').length, stash: ev.some((e) => e.kind === 'stash' && e.who === who), clean: ev.some((e) => e.kind === 'clean' && e.who === who) }; });
+          const agree = await page.evaluate(() => { const m = window.__fc.G.state.match.state; const ev = m.events[m.p.hero.team].filter((e) => e.stage === m.stage); const who = ev.filter((e) => e.kind === 'shown' && e.to === 'hero').at(-1)?.who; return { red: !!document.querySelector('.ls-shown-verdict.bad'), items: document.querySelectorAll('.ls-bagv-slot.over').length, tags: document.querySelectorAll('.ls-bagv-slot .ls-shown-tag.un').length, stash: ev.some((e) => e.kind === 'stash' && e.who === who), clean: ev.some((e) => e.kind === 'clean' && e.who === who) }; });
           console.log('shown', JSON.stringify(agree)); await fits('shown');
-          if (!agree.stash || !agree.red || agree.items < 2 || agree.clean) throw Error('backpack picture and log disagree ' + JSON.stringify(agree)); if (!(await tap(/^閉じる$/, false))) await page.locator('.ls-shown-acts .btn').last().tap(); }
+          if (!agree.stash || !agree.red || agree.items < 2 || agree.items !== agree.tags || agree.clean) throw Error('backpack picture and log disagree ' + JSON.stringify(agree)); if (!(await tap(/^閉じる$/, false))) await page.locator('.ls-shown-acts .btn').last().tap(); }
         continue;
       }
       if (s.top === 'lsBoard' && !shots.has('chatfull') && (await page.locator('.ls-chatv .ls-c-log').count())) {
@@ -534,9 +551,9 @@ const { newPhoneContext, offscreen, untappable } = require('./iphone.cjs');
         shots.add('protest'); await tap(/^抗議する/); await page.waitForTimeout(300); await fits('protest'); await shot('05-protest-pick'); await tap(/^「もう体がもたない」/); await tick(5); continue;
       }
       if (s.ls.phase === 'side' && s.top === 'lsBoard' && !shots.has('side') && (await page.locator('.ls-c-btn').count())) { shots.add('side'); await page.waitForTimeout(300); await shot('05-side'); }
-      // INFO1=1：変電室だけを早く確かめる（ステージ1で入って、出たら終わり）
+      // INFO1=1：変電室だけを早く確かめる（ステージ2で入って、戻って報告したら終わり）
       const want = (process.env.INFO1 ? { 2: 'info' } : { 2: 'supply', 3: 'info', 4: 'food', 5: 'water' })[s.ls.stage];
-      if (process.env.INFO1 && visited.has(2)) break;
+      if (process.env.INFO1 && visited.has(2) && shots.has('inforep')) break;
       // 確認を最後まで（ステージ5の備品室まで）回すため、会議の間に主人公のゲージを戻しておく
       if (s.ls.phase === 'meet' && s.ls.hero?.alive && s.ls.stage <= 5) await page.evaluate(() => { const g = window.__fc.G.state.match.state.p.hero.g; for (const k of ['w', 'f', 't', 'r']) g[k] = Math.max(g[k], 70); });
       // 段階③：ステージ4は食糧庫・キッチン・トイレをロックして、扉の札・黒焦げのキッチン・使用不可の札を撮る
