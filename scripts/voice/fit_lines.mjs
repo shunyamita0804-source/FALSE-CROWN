@@ -8,7 +8,7 @@ import path from 'node:path';
 const J = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
 const JP = /[぀-ヿ一-鿿]/;
 // 台詞ではないデータ
-const SKIP = /^(npc_names|npc_hidden|npc_profiles|voice|portraits|stand_align|furniture|bgm|hitokoto|cin_questions|insight_q|tutorial|zukan|belong|fort_map|announcer|wp_q|safe_p|shiri|puzzle|cbank_voice|npc_ab|match_ab|match_guide|slides)/;
+const SKIP = /^(npc_names|npc_hidden|npc_profiles|voice|portraits|stand_align|furniture|bgm|hitokoto|hk_picks|cin_questions|insight_q|tutorial|zukan|belong|fort_map|announcer|wp_q|safe_p|shiri|puzzle|cbank_voice|npc_ab|match_ab|match_guide|slides)/;
 const NOTE = /^(note|_note|label|place|id|img|file|dir|source|rumor|hint|q|quote|habit|name|job|kana|short|telop|comments|when|if|memo|tag|en|spokenName|title|topic|icon|scene|act)$/;
 
 /** openOnly：試合の感想（match_impressions）だけ */

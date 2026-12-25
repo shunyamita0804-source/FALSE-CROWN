@@ -10,7 +10,7 @@
  * 地の文やメモも少し混じる（データの形が場面ごとに違うため）。人が話さない物は画面では鳴らない。
  */
 import fs from 'node:fs';
-import { fitHitokoto, openingFallback } from '../../src/audio/hkFit.ts';
+import { applyPicks, fitHitokoto, openingFallback } from '../../src/audio/hkFit.ts';
 import { isTagHk } from '../../src/audio/hkTag.ts';
 import { collectLines } from './fit_lines.mjs';
 
@@ -20,6 +20,7 @@ const all = flags.includes('--all'), openOnly = flags.includes('--open'), greete
 const J = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
 const HK = J('src/data/hitokoto.json').characters, VL = J('src/data/voice_lines.json').characters;
 
+const PICKS = J('src/data/hk_picks.json').picks;
 const lines = collectLines(openOnly);
 
 const clips = Object.fromEntries(Object.entries(HK).map(([id, h]) => [id, Object.entries(h)
@@ -28,7 +29,9 @@ const rows = [], sum = {};
 for (const { who, text, expr, src } of lines.values()) {
   if (!clips[who]?.length) continue;
   for (const mode of ['first', 'reply']) {
-    const fit = fitHitokoto({ text, expr, first: mode === 'first', reply: mode === 'reply', toHero: true }, clips[who]);
+    const ask = { text, expr, first: mode === 'first', reply: mode === 'reply', toHero: true };
+    const fit0 = fitHitokoto(ask, clips[who]);
+    const fit = fit0 && applyPicks(who, ask, fit0, clips[who], PICKS);
     const emo = (e) => clips[who].filter((c) => c.code.replace(/\d+$/, '') === `emo_${e}` && isTagHk(c.text));
     const greet = !fit && openOnly && mode === 'first'
       ? openingFallback(text, expr, greeted, clips[who].filter((c) => /^greet_(day|night)_n\d*$/.test(c.code)), emo(expr ?? 'normal'), emo('think')) : [];
