@@ -4,7 +4,7 @@ import type { CharId } from '../src/data/characters';
 import LINES_JA from '../src/locales/ja/comp_lines.json';
 import { COMP, COMP_CONF, type CompState } from '../src/matches/comp';
 import * as RL from '../src/matches/comp_rule';
-import { agreeKey, caughtKey, payGripe, readMs, rumour, sinking, upKey, wooKey } from '../src/ui/games/comp/facts';
+import { agreeKey, caughtKey, charges, denyKey, payGripe, readMs, rumour, sinking, upKey, wooKey } from '../src/ui/games/comp/facts';
 
 /** クラウン・カンパニー：台詞とうわさが、その時の会社の中身と合っているか */
 const LINES = Object.fromEntries(Object.entries(LINES_JA).filter(([k]) => k !== '_note')) as unknown as Record<string, Record<string, string>>;
@@ -88,5 +88,25 @@ describe('カンパニー：知らせを読む時間', () => {
     expect(readMs('あ'.repeat(40), 2200)).toBe(900 + 40 * 85);
     expect(readMs('あ'.repeat(40), 700)).toBe(700);
     expect(readMs(`<div class="${'x'.repeat(200)}">短い</div>`, 1500)).toBe(1500);
+  });
+});
+
+describe('カンパニー：信任決議と、弱みの撃ち返しの文', () => {
+  it('社長に突きつける証拠は、本当に起きている事だけ。3つまで', () => {
+    let some = 0;
+    games(30, (g) => {
+      const C = charges(g), pr = RL.pres(g); expect(C.length).toBeLessThanOrEqual(3); some += C.length;
+      for (const c of C) {
+        if (c.k === 'weak') expect(c.v.n).toBe(g.weak);
+        if (c.k === 'minus') expect(g.rec.at(-1)!.minus).toBe(true);
+        if (c.k === 'inv') expect(c.v.n).toBeGreaterThan(0);
+        if (c.k === 'vow') expect(pr.vr!.ok).toBe(false);
+        if (c.k === 'faith') expect(g.S).toBeLessThan(50);
+      }
+    });
+    expect(some).toBeGreaterThan(0);
+  });
+  it('「信じてもらえそう」は半分より高い時だけ、「疑っている」は半分より低い時だけ', () => {
+    expect([0.85, 0.6, 0.5, 0.38, 0.3].map(denyKey)).toEqual(['comp.saw.p2', 'comp.saw.p2', 'comp.saw.p1', 'comp.saw.p1', 'comp.saw.p0']);
   });
 });

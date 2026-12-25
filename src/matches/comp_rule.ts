@@ -72,6 +72,7 @@ export interface CompG {
   gr: Record<number, CompGrade> | null; dogI: number | null; plead: Partial<Record<CompDep, number>>; tip: number;
   rp: number | null; rv: CompReign | null; spared: number[]; split?: number; thank?: number; spill?: number; sus?: number; myCut?: number;
   /** 今月、専務が帳簿を調べるか（patrol） */ patrol?: boolean | null;
+  /** 主人公がお金を抜く所を見た同僚（会議で暴かれるかもしれない） */ saw?: number | null;
   /** 早送りで使う、主人公の代わりの動き方 */ h?: CompAuto;
   /** クビの後、会社の前で頭を下げた分（呼び戻されやすさ） */ beg?: number;
 }
@@ -351,6 +352,24 @@ export function bring(g: CompG, x: CompPerson, me: CompPerson): { t: CompEvKind;
   for (const z of on(g)) if (!z.me && z !== x) like(z, me, z.sch > 0.55 ? -0.06 : z.honest > 0.6 ? 0.04 : -0.01);
   return { t: e.t, b };
 }
+/** 主人公がお金を抜く所を、同僚の x が見た。覚えるのは1人だけ（社長と専務は、別の形で気づく） */
+export function witness(g: CompG, x: CompPerson): boolean { const m = hero(g); if (!m?.role || m.role === 'pres' || x.me || !x.role || x.role === 'pres' || x.role === 'sen' || seer(g)) return false; g.saw = x.i; return true; }
+/** いま、主人公の隠し金を知っている同僚。隠し金が無くなれば、言う事も無くなる */
+export const seer = (g: CompG): CompPerson | null => { const m = hero(g), x = g.saw == null ? null : g.people[g.saw]; return m?.role && m.role !== 'pres' && m.bag > 0 && x?.role && x.role !== 'pres' && x.role !== 'sen' ? x : null; };
+/** 口止め料。隠し金が多いほど高い */
+export const hushCost = (g: CompG) => ri(8 * sea(g) + (hero(g)?.bag ?? 0) * 0.25);
+export function hush(g: CompG, x: CompPerson, me: CompPerson): number { const n = hushCost(g); me.gold -= n; x.gold += n; like(x, me, 0.05); g.saw = null; return n; }
+/** 会議で、見た人が主人公を暴くか。仲がよいと黙っている事が多く、たくらむ人・出世したい人・まじめな人ほど言う */
+export function accuser(g: CompG): CompPerson | null { const x = seer(g), m = hero(g)!; return x && chance(cl(0.6 + x.sch * 0.2 + x.amb * 0.15 + x.honest * 0.15 - (x.rel[m.i] ?? 0) * 0.6, 0.15, 0.95)) ? x : null; }
+/** しらを切って通る見込み：社長に信頼されているほど通り、社長の読みが鋭い・隠し金が多いほど通らない */
+export const denyP = (g: CompG): number => { const m = hero(g)!, p = pres(g); return cl(0.62 + (m.t - 50) / 80 - p.read * 0.3 - Math.min(1.2, m.bag / honey(g, m)) * 0.2, 0.08, 0.85); };
+/** 暴かれた主人公の答え。hit 相手の弱みで撃ち返す／deny しらを切る／own 認めて返す。b＝会社に戻った主人公の隠し金 */
+export function answer(g: CompG, x: CompPerson, a: 'hit' | 'deny' | 'own'): { ok: boolean; b: number; hit?: { t: CompEvKind; b: number } } {
+  const m = hero(g)!; g.saw = null;
+  if (a === 'hit') { const hit = bring(g, x, m); trust(m, -5); return { ok: true, b: 0, hit }; }
+  if (a === 'deny' && chance(denyP(g))) { trust(x, -5); like(x, m, -0.15); return { ok: true, b: 0 }; }
+  const b = m.bag; m.bag = 0; g.co.cash += b; if (a === 'own') trust(m, -6); else { trust(m, -P.bust - 4); m.caught = 1; } trust(x, 3); return { ok: false, b };
+}
 /** 部長に、社長の弱みを見せる。通れば、下ろす時に味方になる */
 export function show(g: CompG, x: CompPerson, me: CompPerson): boolean { const ok = chance(cl(0.35 + x.rel[me.i] * 0.5 + (55 - x.t) / 60 - (x.rel[pres(g).i] - 0.45) * 0.5, 0.1, 0.95)); g.turned[x.i] = ok ? 1 : -1; if (!ok) trust(me, -6); return ok; }
 /** 今月、専務が帳簿を調べるか。自由時間の前に決めておき、気配として見せる（画面なしの時は、調べる時に決まる） */
@@ -505,7 +524,7 @@ export function fire(g: CompG, x: CompPerson): { b: number; up: CompMove[] } { c
 /** 呼び戻し。beg＝主人公が会社の前で頭を下げた分 */
 export function rehire(g: CompG, beg = 0): CompPerson | null { for (const f of order(g.people.filter((x) => !x.role && x.hist.length && x.hist.at(-1) !== g.k), (x) => x.t)) if (chance(0.3 + f.t / 500 + (f.me ? beg : 0))) { const d = DEP.find((z) => !by(g, z)); if (!d) return null; f.role = d; f.t = Math.max(42, f.t); f.back = 1; return f; } return null; }
 /** 会議を越えた隠し金は、自分の物になる */
-export function keep(g: CompG): number { const n = hero(g)?.bag ?? 0; for (const x of g.people) { if (x.role) { x.gold += x.bag; x.hidn = (x.hidn ?? 0) + x.bag; x.bag = 0; } x.caught = 0; } g.spared = []; g.sus = 0; return n; }
+export function keep(g: CompG): number { const n = hero(g)?.bag ?? 0; for (const x of g.people) { if (x.role) { x.gold += x.bag; x.hidn = (x.hidn ?? 0) + x.bag; x.bag = 0; } x.caught = 0; } g.spared = []; g.sus = 0; g.saw = null; return n; }
 /** 1年の終わり：会社の資産の8割を、残った人で分ける（社長は1.5倍） */
 export function final(g: CompG): { rk: CompPerson[]; tot: number } { const L = on(g), tot = Math.max(0, g.co.cash) * P.bonus, w = (x: CompPerson) => (x.role === 'pres' ? 1.5 : 1), s = L.reduce((n, x) => n + w(x), 0) || 1; for (const x of g.people) { x.own = x.gold; x.bn = x.role ? ri((tot * w(x)) / s) : 0; x.gold += x.bn; } return { rk: order(g.people, (x) => x.gold), tot: ri(tot) }; }
 
@@ -518,13 +537,13 @@ export function autoBoard(g: CompG, h: CompAuto = {}, beg = 0): void {
   if (g.k < 11) rehire(g, beg); keep(g);
 }
 /** 仕事の後から月の終わりまでを、画面なしで済ませる */
-export function autoEnd(g: CompG, h: CompAuto = {}, beg = g.beg ?? 0): void { g.h = h; favour(g, h.f ?? 0); vowed(g); audit(g); pay(g); g.h = undefined; if (g.k < 11) { npcVows(g); const me = hero(g); if (me?.role && h.vow != null) vow(g, me, h.vow); } if (isQ(g)) { if (canBud(g)) giveBud(g, bestDep(g)); autoBoard(g, h, beg); } }
+export function autoEnd(g: CompG, h: CompAuto = {}, beg = g.beg ?? 0): void { g.h = h; favour(g, h.f ?? 0); vowed(g); audit(g); const z = accuser(g); if (z) answer(g, z, evOf(g, z) >= 0 ? 'hit' : denyP(g) > 0.5 ? 'deny' : 'own'); pay(g); g.h = undefined; if (g.k < 11) { npcVows(g); const me = hero(g); if (me?.role && h.vow != null) vow(g, me, h.vow); } if (isQ(g)) { if (canBud(g)) giveBud(g, bestDep(g)); autoBoard(g, h, beg); } }
 /** 1か月を、画面なしで進める。h＝主人公の代わりの動き方 */
 export function auto(g: CompG, h: CompAuto = {}): void {
   const me = hero(g); begin(g); const p = pres(g), s = sen(g);
   for (const x of on(g)) if (dep(x)) { if (x.me) work(g, x, cl(gs(h.a ?? 0.64, 0.08), 0.1, 0.95)); else npcWork(g, x); }
   invest(g, p.me ? gs(h.inv ?? 0.1, 0.25) : npcRet(g, p));
-  for (const x of on(g)) { if (!x.me) npcTake(g, x); else if (h.take) take(g, x, honey(g, x) * h.take * (0.7 + rnd() * 0.6)); }
+  for (const x of on(g)) { if (!x.me) npcTake(g, x); else if (h.take) { take(g, x, honey(g, x) * h.take * (0.7 + rnd() * 0.6)); if (chance(P.eye * (x.role === 'sen' ? 0.3 : 1))) witness(g, pick(on(g))); } }
   if (p.me) { scatter(g, (h.scat ?? 0) * (0.7 + rnd() * 0.6)); if (h.hunt && s) g.W -= h.hunt; } else npcScatter(g);
   if (me?.role && me !== p && h.plot && g.k % 3 < 2 && chance(h.plot)) { const t = chance(0.3) ? 'pact' : 'steal'; if (addEv(g, p.i, t) && !(h.wise && g.ally && t !== 'pact') && s && !s.me) toSen(g, g.ev.length - 1, me); }
   for (let i = 0; i < 2; i++) { const x = pick(on(g)), n = ri((6 + rnd() * 7) * sea(g)); if (x !== p) { x.gold += n; g.leak += n; } }
