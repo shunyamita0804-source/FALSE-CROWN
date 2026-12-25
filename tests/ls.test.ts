@@ -6,7 +6,8 @@ import { Rng } from '../src/core/rng';
 import { buildCtx, newSlot, runToEndWatched } from '../src/core/runner';
 import { aliveIds, newGame } from '../src/core/state';
 import { ALL_IDS, type CharId } from '../src/data/characters';
-import { bagSum, emptyBag, LS, LS_CONF, LS_ITEMS, lsHave, LS_SHARE, lsAlive, lsCanToilet, lsDepth, lsTalk, lsTick, lsTimeout, lsPhaseMs, lsInfoStay, lsWeakSpeech, LS_CAP, LS_STAGES, type LsMove, type LsState, type LsView } from '../src/matches/ls';
+import { bagSum, emptyBag, LS, LS_CONF, LS_ITEMS, lsHave, LS_SHARE, lsAlive, lsCanToilet, lsDepth, lsTalk, lsTick, lsTimeout, lsPhaseMs, lsSeenShort, lsKeyReady, lsInfoStay, lsWeakSpeech, LS_CAP, LS_STAGES, type LsMove, type LsState, type LsView } from '../src/matches/ls';
+import { lsAcceptTalk } from '../src/matches/ls_npc';
 import { freshState } from './helpers';
 
 const P9 = ALL_IDS.slice(0, 9) as CharId[];
@@ -813,6 +814,7 @@ describe('ラスト・サバイバル：段階②（調理・密談・トイレ�
     expect(lsTalk(s, A, C, 'share')).toBe(true);
     const sh = LS.view(s, A).events.find((e) => e.kind === 'share')!;
     expect(sh.bag).toEqual(s.p[A].bag);
+    expect(sh.fresh).toEqual(s.p[A].got);
     expect(sh.bag2).toEqual(s.p[C].bag);
     expect(LS.view(s, B).events.some((e) => e.kind === 'share')).toBe(false);
     expect(LS.view(s, B).events.some((e) => e.kind === 'whisper' && e.who === A && e.to === C)).toBe(true);
@@ -1223,5 +1225,130 @@ describe('ラスト・サバイバル：段階③（傷んだ食材・設備の�
     for (let k = 0; k < 40000 && s.stage === 1 && !LS.done(s); k++) { const p = LS.pending(s)[0]; let m = LS.ai(LS.view(s, p), buildCtx(g, p, 'ls', rng)) as LsMove; if (!LS.validate(s, p, m)) m = LS.defaultMove(s, p); LS.submit(s, p, m); }
     expect(s.stage).toBe(2);
     expect(s.teams.map((x) => x.locks)).toEqual(want);
+  });
+});
+
+describe('バッグを見せ合う（2026-12-25）', () => {
+  /** A と B が小部屋から戻った所。B は水3本を手に入れ、前から乾パン1つと二重底の水1本を持っている */
+  function back() {
+    const s = formed(24);
+    meet(s);
+    enterAll(s);
+    const b = s.p[B];
+    b.room = 'water';
+    b.got = { ...emptyBag(), water: 3 };
+    b.bag = { ...emptyBag(), water: 4, bread: 1 };
+    b.hid = { secret: 1, thermos: 1 };
+    b.slot = 'water';
+    return s;
+  }
+  it('相手の中身が今回・前からに分かれて見える。二重底の1つと二重底そのものは見えない。3人目には中身が渡らない', () => {
+    const s = back();
+    expect(lsTalk(s, A, B, 'share')).toBe(true);
+    const e = LS.view(s, A).events.find((x) => x.kind === 'share')!;
+    expect(e.bag2).toMatchObject({ water: 3, bread: 1 });
+    expect(e.fresh2).toMatchObject({ water: 3, bread: 0 });
+    expect(e.hids2).toEqual(['thermos']);
+    expect(LS.view(s, C).events.some((x) => x.kind === 'share')).toBe(false);
+  });
+  it('見た数より少ない報告は、見せ合った人だけが気づける。NPC は嘘なら疑い、報告どおりなら疑わない', () => {
+    const asks = (water: number, share: boolean) => {
+      const s = back();
+      if (share) lsTalk(s, A, B, 'share');
+      for (const id of s.players) if (!s.p[id].decl) LS.submit(s, id, id === B ? { t: 'declare', n: { ...emptyBag(), water } } : LS.defaultMove(s, id));
+      expect(s.phase).toBe('talk');
+      expect(lsSeenShort(LS.view(s, A), B)?.water ?? null).toBe(share ? 3 - water : null);
+      expect(lsSeenShort(LS.view(s, C), B)).toBeNull();
+      let n = 0;
+      const g = freshState(3);
+      for (let k = 0; k < 80; k++) { const m = LS.ai(LS.view(s, A), buildCtx(g, A, 'ls', Rng.from(k + 1))) as LsMove; if (m.t === 'ask' && m.to === B) n++; }
+      return n;
+    };
+    expect(asks(3, true)).toBe(0);
+    expect(asks(1, true)).toBeGreaterThan(asks(1, false) + 10);
+  });
+  it('取ってきたばかりの物があっても、信じている相手とは見せ合う。前から隠している物がある人は断りやすい', () => {
+    const yes = (stash: number) => {
+      const s = back();
+      s.p[B].decl = null;
+      s.p[B].known = { ...emptyBag(), bread: 1 - stash };
+      s.p[B].hid = {};
+      s.p[B].bag.water = 3;
+      s.td[`${B}>${A}`] = 45;
+      let n = 0;
+      for (let k = 0; k < 100; k++) if (lsAcceptTalk(LS.view(s, B), buildCtx(freshState(3), B, 'ls', Rng.from(k + 1)), A, 'share')) n++;
+      return n;
+    };
+    expect(yes(0)).toBeGreaterThan(60);
+    expect(yes(1)).toBeLessThan(yes(0) - 20);
+  });
+  it('見せ合った後は、隠す人が減る', () => {
+    const hides = (share: boolean) => {
+      let n = 0;
+      for (let k = 0; k < 200; k++) {
+        const s = back();
+        if (share) lsTalk(s, A, B, 'share');
+        const c = buildCtx(freshState(3), B, 'ls', Rng.from(k + 1));
+        const m = LS.ai(LS.view(s, B), { ...c, personality: { ...c.personality, scheming: 90, greed: 90, honesty: 20, morality: 20 } }) as LsMove;
+        if (m.t === 'declare' && m.n.water < 3) n++;
+      }
+      return n;
+    };
+    const before = hides(false);
+    expect(before).toBeGreaterThan(0);
+    expect(hides(true)).toBeLessThan(before);
+  });
+});
+
+describe('隠しアイテムの使い方（2026-12-25 本人）', () => {
+  /** 会議を終えて小部屋の時間。A はマスターキーを持ち、給水所へ行く予定。食糧庫はロック */
+  function keyed(key = 1) {
+    const s = formed(24);
+    s.teams[0].locks = ['food'];
+    for (const id of s.players) { LS.submit(s, id, { t: 'plan', dest: id === A ? 'water' : 'stay' }); LS.submit(s, id, { t: 'ready' }); }
+    s.p[A].hid = { key };
+    return s;
+  }
+  it('マスターキーは、まだ動いていなくてもロックの扉で使える。持っていない人・ほかの扉には出ない', () => {
+    const s = keyed();
+    expect(lsKeyReady(s, A, 'food')).toBe(true);
+    expect(lsKeyReady(s, A, 'water')).toBe(false);
+    expect(lsKeyReady(s, B, 'food')).toBe(false);
+    expect(lsKeyReady(keyed(0), A, 'food')).toBe(false);
+    LS.submit(s, A, { t: 'enter', room: 'stay' });
+    LS.submit(s, A, { t: 'unlock', room: 'food' });
+    expect(s.p[A].room).toBe('food');
+    expect(s.p[A].inRoom).toBeTruthy();
+    expect(lsKeyReady(s, A, 'food')).toBe(false);
+  });
+  /** 黒焦げのキッチンと鍋2つ。A だけが固形燃料を持つ */
+  function burnt(vote: 'vol' | 'pass') {
+    const s = formed(24);
+    s.teams[0].locks = ['kitchen'];
+    s.p[A].hid = { fuel: 1 };
+    s.teams[0].pot = 2;
+    for (let k = 0; k < 400 && s.phase !== 'cook'; k++) { const p = LS.pending(s)[0]; LS.submit(s, p, LS.defaultMove(s, p)); }
+    expect(s.phase).toBe('cook');
+    s.teams[0].pot = Math.max(2, s.teams[0].pot);
+    expect(LS.pending(s).filter((id) => s.p[id].team === 0)).toEqual([A]);
+    expect(LS.validate(s, A, { t: 'cookVote', vote: B })).toBe(false);
+    LS.submit(s, A, { t: 'cookVote', vote });
+    for (let k = 0; k < 60 && s.phase !== 'meal' && s.stage === 1; k++) { const p = LS.pending(s)[0]; LS.submit(s, p, s.phase === 'kitchen' ? { t: 'cookDo', sabotage: false } : LS.defaultMove(s, p)); }
+    return s;
+  }
+  it('固形燃料は、持っている人が使うと決めた時だけ減って、作れる', () => {
+    const s = burnt('vol');
+    expect(s.events[0].some((e) => e.kind === 'fuel' && e.who === A)).toBe(true);
+    expect(s.p[A].hid!.fuel).toBe(0);
+  });
+  it('黙っておくと、鍋は次へ持ち越し。燃料は残り、持っている事は仲間に出ない', () => {
+    const s = burnt('pass');
+    expect(s.p[A].hid!.fuel).toBe(1);
+    expect(LS.view(s, B).events.some((e) => e.kind === 'fuel')).toBe(false);
+    expect(LS.view(s, B).events.some((e) => e.kind === 'noCook')).toBe(true);
+    expect(JSON.stringify(LS.view(s, B).members)).not.toContain('fuel');
+  });
+  it('隠しアイテムの出る確率は、どのステージも同じ', () => {
+    expect(typeof LS_CONF.provisional.hidden.chance).toBe('number');
   });
 });
