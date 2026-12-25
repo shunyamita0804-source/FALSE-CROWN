@@ -2,7 +2,8 @@
  * 英語版の訳の道具。日本語が正で、訳のずれと残りをここで数える（決まりは docs/english.md）。
  *   node scripts/locale/en.mjs status            残り（未訳・古くなった訳）を所ごとに出す
  *   node scripts/locale/en.mjs batch <所> [数]    次に訳す文を番号つきで出す
- *   node scripts/locale/en.mjs add <ファイル>     「番号|英語」の行を読み、確かめてから訳のファイルへ入れる（差し込み口をわざと省く時は「番号|!英語」）
+ *   node scripts/locale/en.mjs add <ファイル>     「番号|英語」の行を読み、確かめてから訳のファイルへ入れる（差し込み口をわざと省く時は「番号|!英語」。
+ *                                              code の所で、画面に出ない言葉は「番号|-」）
  *   node scripts/locale/en.mjs check             入っている訳の点検（差し込み口・日本語の残り・言葉の決まり）
  *   node scripts/locale/en.mjs seen <ファイル>      意味の変わらない直しだった古い印を、番号の一覧で消す
  * 訳の置き場所は 2 つ。鍵で引く文は src/locales/en/<ファイル>.json、データや台詞の文は src/locales/en/lines/<所>.json（原文 → 訳）。
@@ -13,10 +14,13 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { codeTexts } from './code.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const JA = join(ROOT, 'src/locales/ja'), EN = join(ROOT, 'src/locales/en'), DATA = join(ROOT, 'src/data');
 const SRC = join(ROOT, 'scripts/locale/en_src.json');
+/** プログラムの中の日本語のうち、画面に出ない物（比べるための言葉・日本語の時だけの文） */
+const NOT_SHOWN = join(ROOT, 'scripts/locale/en_not_shown.json');
 export const JP = /[\u3040-\u30ff\u4e00-\u9fff]/;
 const read = (f) => JSON.parse(readFileSync(f, 'utf8'));
 const hash = (s) => createHash('sha1').update(s).digest('hex').slice(0, 8);
@@ -24,7 +28,7 @@ const hash = (s) => createHash('sha1').update(s).digest('hex').slice(0, 8);
 /** 所：遊ぶ順。k＝鍵のファイル（ja/ の名前）、d＝データのファイル（src/data）、p＝人ごとの台詞（ja/ のデータ） */
 export const AREAS = {
   ui: { k: ['ui', 'slides', 'keys', 'notebook'] },
-  opening: { d: ['opening', 'announcer', 'introductions', 'match_intro', 'lineup', 'difficulty', 'hero_honest', 'life_morning'] },
+  opening: { d: ['achievements', 'puzzle_data', 'opening', 'announcer', 'introductions', 'match_intro', 'lineup', 'difficulty', 'hero_honest', 'life_morning'] },
   insight: { k: ['cin_call', 'lies'], d: ['cin', 'pm_tree', 'day1_proto'] },
   wing: { k: ['npc_life', 'room_look', 'recover'], d: ['wing_tour', 'wing', 'smalltalk', 'greet_close', 'wing_morning', 'match_talk', 'piece_share', 'pair_remarks', 'room_look', 'zukan', 'job_affinity', 'job_reactions'] },
   talk: { k: ['chat'], d: ['approach_talk', 'talk_judge', 'sell_unsure', 'life', 'gather_talk', 'market_lines'] },
@@ -42,6 +46,8 @@ export const AREAS = {
   day10: { k: ['fort'], d: ['fort_lines', 'fort'] },
   final: { k: ['fin'], d: ['fin', 'life_late', 'ending_hero', 'ending_true', 'ending_mates', 'endings'] },
   alt: { d: ['hero_alt', 'twin_alt'] },
+  // プログラムの中に書かれた文（code.mjs が集める）
+  code: {},
   company: { k: ['comp'], d: ['comp'], p: ['comp_lines', 'comp_news_lines'] },
   persona: { p: ['npc_lines', 'cbank_lines', 'cheer_lines', 'fin_lines', 'ls_lines', 'pair_lines', 'pm_lines', 'react_lines', 'tb_lines'], persona: true },
   // いまの日程に出ない競技（データは残してある）。最後でよい
@@ -127,8 +133,15 @@ function status(rows) {
   console.log(`必須の残り ${n} 文・${c} 字（persona＝人ごとの言い回しは、無い時に共通の文が出る。retired＝日程に出ない競技）`);
 }
 
-function main([cmd, a, b]) {
-  const { rows, src } = load();
+async function codeRows(lines) {
+  const skip = new Set(existsSync(NOT_SHOWN) ? read(NOT_SHOWN) : []), seen = new Set();
+  return (await codeTexts(ROOT) ?? []).filter((r) => !skip.has(r.ja) && !seen.has(r.ja) && seen.add(r.ja))
+    .map((r) => ({ area: 'code', file: r.file, path: `/${r.line}`, ja: r.ja, en: lines[r.ja], stale: false }));
+}
+
+async function main([cmd, a, b]) {
+  const { rows, src, lines } = load();
+  rows.push(...await codeRows(lines));
   if (cmd === 'status') return status(rows);
   if (cmd === 'batch') {
     const [area, file] = a.split('/');
@@ -143,13 +156,14 @@ function main([cmd, a, b]) {
     return undefined;
   }
   if (cmd === 'add') {
-    const todo = read(BATCH), bad = [], put = {};
+    const todo = read(BATCH), bad = [], put = {}, hide = [];
     let n = 0;
     for (const line of readFileSync(a, 'utf8').split('\n')) {
       const m = /^(\d+)\|(.*)$/.exec(line);
       if (!m) { if (line.trim() && !line.startsWith('#')) bad.push(`読めない行：${line.slice(0, 60)}`); continue; }
       const r = todo[Number(m[1])], sure = m[2].startsWith('!'), en = m[2].slice(sure ? 1 : 0).replace(/\\n/g, '\n').trim();
       if (!r) { bad.push(`番号が無い：${m[1]}`); continue; }
+      if (en === '-' && r.area === 'code') { hide.push(r.ja); continue; }
       const why = problem(r.ja, en);
       if (why && !(sure && why.endsWith('が無い'))) { bad.push(`${m[1]}｜${why}｜${r.ja}｜${en}`); continue; }
       const f = r.key ? join(EN, `${r.file}.json`) : join(EN, 'lines', `${r.area}.json`);
@@ -159,6 +173,7 @@ function main([cmd, a, b]) {
     }
     for (const [f, o] of Object.entries(put)) save(f, { ...(existsSync(f) ? read(f) : {}), ...o });
     writeFileSync(SRC, `${JSON.stringify(src, null, 1)}\n`);
+    if (hide.length) writeFileSync(NOT_SHOWN, `${JSON.stringify([...new Set([...(existsSync(NOT_SHOWN) ? read(NOT_SHOWN) : []), ...hide])].sort(), null, 1)}\n`);
     console.log(`${n} 文を入れました${bad.length ? `。入れなかった ${bad.length} 文：\n${bad.join('\n')}` : ''}`);
     return undefined;
   }

@@ -42,6 +42,7 @@ import type { GameState } from './core/types';
 import { installNativeResolution, portraitHold } from './display/viewport';
 import { installRenderGate, renderStats } from './display/renderGate';
 import { t } from './i18n/i18n';
+import { watchText } from './i18n/data';
 import { deleteSave, loadGame } from './save/save';
 import { BootScene } from './scenes/BootScene';
 import { FieldScene } from './scenes/FieldScene';
@@ -66,6 +67,7 @@ if (window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) 
 document.body.dataset.channel = CHANNEL;
 
 initStage();
+watchText(document.body);
 installMultiTap();
 installErrorScreen(__APP_VERSION__);
 installWatch();

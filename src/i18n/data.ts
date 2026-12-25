@@ -23,6 +23,8 @@ export function lineIf(ja: string): string | undefined {
 interface Shape { ja: string; re: RegExp | null; names: string[] }
 let shapes: { lang: string; head: Map<string, Shape[]>; tail: Map<string, Shape[]>; rest: Shape[]; memo: Map<string, string | undefined> } | null = null;
 const HOLE = /\{[^{}]+\}/;
+/** プログラムの中の `…${式}…` から作った原文の差し込み口（{1}・{2}…。scripts/locale/code.mjs）。式が空のこともある */
+const NUM = /^\d+$/;
 function filledLine(ja: string): string | undefined {
   if (shapes?.lang !== getLang()) {
     shapes = { lang: getLang(), head: new Map(), tail: new Map(), rest: [], memo: new Map() };
@@ -40,7 +42,7 @@ function filledLine(ja: string): string | undefined {
   if (memo.has(ja)) return memo.get(ja);
   let best: { shape: Shape; m: RegExpExecArray } | null = null;
   for (const shape of [...(head.get(ja.slice(0, 2)) ?? []), ...(tail.get(ja.slice(-2)) ?? []), ...rest]) {
-    shape.re ??= new RegExp(`^${shape.ja.split(HOLE).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)')}$`, 's');
+    shape.re ??= new RegExp(`^${shape.ja.split(HOLE).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).reduce((a, x, i) => `${a}${NUM.test(shape.names[i - 1]) ? '(.*?)' : '(.+?)'}${x}`)}$`, 's');
     const m = shape.re.exec(ja);
     // 決まった文字がいちばん多い（埋めた所がいちばん短い）原文を選ぶ
     if (m && fits(shape, m) && (!best || m.slice(1).join('').length < best.m.slice(1).join('').length)) best = { shape, m };
@@ -61,7 +63,7 @@ function fits(shape: Shape, m: RegExpExecArray): boolean {
   if (lit < 8 && vals.some((v) => /[。！？…、]/.test(v))) return false;
   return lit >= 4 || vals.every((v) => !JP.test(v) || lineOf(v) !== undefined);
 }
-const filledValue = (x: string): string => (JP.test(x) ? lineOf(x) ?? x : x);
+const filledValue = (x: string): string => (JP.test(x) ? lineIf(x) ?? x : x);
 export function lineText(ja: string): string {
   const out = lineIf(ja);
   const miss = (globalThis as { __fcMiss?: Set<string> }).__fcMiss;
@@ -76,6 +78,35 @@ export function plainMarks(text: string): string {
   if (getLang() === 'ja' || !/[「」『』（）、。：！？　]/.test(text) || JP.test(text)) return text;
   return text.replace(/[「」]/g, '"').replace(/[『』]/g, "'").replace(/ ?（/g, ' (').replace(/）/g, ')').replace(/、 ?/g, ', ').replace(/。 ?/g, '. ')
     .replace(/： ?/g, ': ').replace(/！/g, '!').replace(/？(?=.)/g, '?').replace(/　/g, ' ');
+}
+/**
+ * 画面へ出す直前の文を今の言語にする網（dom.ts・FieldScene と、下の watchText が通す）。
+ * プログラムの中に書いた日本語（lineText を通していない物）は、ここで訳を引く。訳が無ければそのまま出る。
+ * 「 · 」や全角の空白でつないだ文は、つなぎ目で分けて引く
+ */
+const JOINT = /(\s*[·／|]\s*|　+|\s\/\s|\n+)/;
+export function shownText(text: string): string {
+  if (getLang() === 'ja' || !JP.test(text)) return plainMarks(text);
+  const lead = /^\s*/.exec(text)![0], tail = /\s*$/.exec(text.slice(lead.length))![0], body = text.slice(lead.length, text.length - tail.length);
+  let out = lineIf(body);
+  if (out === undefined && JOINT.test(body)) out = body.split(JOINT).map((x, i) => (i % 2 ? x : lineIf(x) ?? x)).join('');
+  if (out === undefined) (globalThis as { __fcMiss?: Set<string> }).__fcMiss?.add(`line:${body}`);
+  return plainMarks(`${lead}${out ?? body}${tail}`);
+}
+/** textContent などで直に入れた文も拾う見張り。日本語の間は何もしない */
+export function watchText(root: Node): void {
+  const fix = (n: Node): void => {
+    if (n.nodeType === Node.TEXT_NODE) {
+      const now = n.nodeValue ?? '';
+      if (!JP.test(now)) return;
+      const en = shownText(now);
+      if (en !== now) n.nodeValue = en;
+    } else if (n.nodeType === Node.ELEMENT_NODE && !/^(SCRIPT|STYLE|TEXTAREA)$/.test((n as Element).tagName)) n.childNodes.forEach(fix);
+  };
+  new MutationObserver((list) => {
+    if (getLang() === 'ja') return;
+    for (const m of list) if (m.type === 'characterData') fix(m.target); else m.addedNodes.forEach(fix);
+  }).observe(root, { childList: true, subtree: true, characterData: true });
 }
 /** 順位の言い方（英語の文の中の {rank}）。1st・2nd・3rd・4th・11th */
 export const rankWord = (n: number): string => (getLang() === 'ja' ? String(n) : `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`);
