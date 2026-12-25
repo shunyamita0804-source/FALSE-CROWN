@@ -11,7 +11,7 @@ import { useNewDay1 } from '../src/core/day1proto';
 import { afterOf, aloneToday, applyReaction, hapBefore, metAfterAbyss, noteCoop, pastWing, reactionFor, reactionOpen, recordMainAftermath, walkLine } from '../src/core/aftermath';
 import { factMem } from '../src/core/matchFacts';
 import { IMPRESSIONS, takeImpression } from '../src/core/matchTalk';
-import { askedInKey, sawNightKey, visitGreet } from '../src/core/nightCircle';
+import { askedInKey, sawNightKey, visitGreet, visitReply } from '../src/core/nightCircle';
 import { candidateFor, doErrand, evLines, fillTalk, specialFor, talkOf } from '../src/core/talkEvents';
 import { placeTitle, roomTitle } from '../src/world/rooms';
 import { finishRipple, rippleDue } from '../src/core/ripple';
@@ -1219,5 +1219,20 @@ describe('下位どうしの誘い', () => {
     s.history = [{ day: 6, eliminated: [], prisonRanking: [], mainRanking: [a, b, c, mid, 'hero', d, e] }] as never;
     expect(candidateFor(s, 'calc_pact', mid)).toBeNull();
     expect(candidateFor(s, 'calc_pact', d)).not.toBeNull();
+  });
+});
+
+describe('夜の訪問の受け答え', () => {
+  it('去った人のことで落ち込んでいる夜は、「明日のこと」に「わくわくしてる」と答えない', () => {
+    const s = newGame({ gender: 'f', name: '試験 太郎', seed: 2, castMode: 'random' });
+    s.day = 5;
+    s.phase = 'night';
+    for (const id of (Object.keys(s.actors) as NpcId[]).filter((x) => x !== ('hero' as never))) {
+      const usual = visitReply(s, id, 'tomorrow');
+      s.flags['mournOut:5'] = id;
+      expect(visitReply(s, id, 'tomorrow')).not.toBe(usual);
+      expect(visitReply(s, id, 'tomorrow')).not.toMatch(/わくわく|楽しみ|俺が勝つ/);
+      delete s.flags['mournOut:5'];
+    }
   });
 });
