@@ -253,7 +253,6 @@
 .ls-st-dests .ls-dest { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .ls-st-dests .ls-dest b { font-size: 25px; }
 .ls-st-dests .ls-dest small { font-size: 17px; opacity: 0.85; white-space: nowrap; }
-.ls-st-red .fc-redbtn-label { top: 50%; transform: translateY(-50%); font-size: 27px; }
 /* 会話の画面 */
 .ls-board.ls-chatv { width: min(1568px, 100%); height: 100%; max-height: 720px; padding: 8px 20px 12px; gap: 10px; display: flex; flex-direction: column; overflow: hidden; }
 .ls-c-top { display: flex; align-items: center; gap: 16px; min-height: 70px; padding-bottom: 8px; border-bottom: 1px solid rgba(150, 170, 200, 0.25); }
@@ -462,7 +461,6 @@
 .ls-ck-side .ls-kit-opt { width: 210px; }
 .ls-ck-side .ls-kit-opt small { max-width: none; padding: 4px 10px; border-radius: 8px; background: rgba(7, 8, 15, 0.72); font-size: 17px; }
 .ls-ck.res-ok .ls-ck-side, .ls-ck.res-fail .ls-ck-side { opacity: 0.35; }
-.ls-kit-red .fc-redbtn-label { top: 62%; transform: none; font-size: 22px; }
 /* ==== 12-14 納品：バッグ（大）FALSE_CROWN_UI_ls_bag_big_v1（表示 1000×520・物 170×170・選択の光 190×190） ==== */
 
 /* 12-14 極寒：備品室（依頼ZIP UI 4 の ls_dest/plan/rep_supply。枠の切り方は他の部屋と同じ） */

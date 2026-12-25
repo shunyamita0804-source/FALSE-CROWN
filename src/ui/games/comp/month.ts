@@ -108,10 +108,10 @@ export function initMonth(): void {
     if (!r) {
       T.shake(me);
       se('over', 0.5);
-      await T.cut(me, v === 'b' ? tt('comp.month.43') : tt('comp.month.44'), 'pale', 1200, 'bl');
+      await T.cut(me, v === 'b' ? tt('comp.month.43') : tt('comp.month.44'), 'pale', 1200, 'navy');
     } else if (r === 2 && v === 'b') {
       se('jingle', 0.7);
-      await T.cut(me, tt('comp.month.45'), 'laugh', 1100, 'gr');
+      await T.cut(me, tt('comp.month.45'), 'laugh', 1100, 'gold');
     }
     await say(me, S.t[r], S.ex[r]);
     const s0 = T.snap();
@@ -133,7 +133,7 @@ export function initMonth(): void {
     else {
       se('over', 0.6);
       T.shake(p);
-      await T.cut(p, LINES[p.id].bl, 'pale', 1100, 'bl');
+      await T.cut(p, LINES[p.id].bl, 'pale', 1100, 'navy');
       await say(p, ln(p, k + 'B'), 'pale');
     }
   }
@@ -152,7 +152,7 @@ export function initMonth(): void {
       by = x !== pr && pr.i ? pr : jab;
     if (x === me || v.v === 2) {
       se(v.ok ? 'win' : 'over', 0.6);
-      await T.cut(x, `<small>${tt(v.b ? 'comp.vow.cutb' : 'comp.vow.cut', { n: v.n })}</small>${tt(v.ok ? 'comp.vow.ok' : 'comp.vow.ng')}`, v.ok ? 'smirk' : 'pale', 1300, v.ok ? 'gr gd9' : 'bl gd9');
+      await T.cut(x, `<small>${tt(v.b ? 'comp.vow.cutb' : 'comp.vow.cut', { n: v.n })}</small>${tt(v.ok ? 'comp.vow.ok' : 'comp.vow.ng')}`, v.ok ? 'smirk' : 'pale', 1300, v.ok ? 'gold' : 'navy');
     } else se(v.ok ? 'ok' : 'ng', 0.6);
     if (x.i) await say(x, line(x, v.ok ? 'vk' : 'vb', null, v.n), v.ok ? 'smile' : 'pale');
     if (by && by.i) await say(by, line(by, v.ok ? 'vP' : by === pr ? 'vM' : 'vj', x, v.n), v.ok ? 'smile' : 'wary');
@@ -297,7 +297,7 @@ export function initMonth(): void {
           T.badge(me, w, 1);
           T.mood(me, w === 'C' ? 'surprise' : MO[w]);
           se(w === 'A' ? 'jingle' : w === 'C' ? 'over' : 'ok', 0.6);
-          await T.cut(me, `<small>${tt('comp.stage.grade')}</small>${w}`, w === 'A' ? 'laugh' : w === 'C' ? 'pale' : 'normal', 1000, w === 'A' ? 'gr gd9' : w === 'C' ? 'bl gd9' : 'gd9');
+          await T.cut(me, `<small>${tt('comp.stage.grade')}</small>${w}`, w === 'A' ? 'laugh' : w === 'C' ? 'pale' : 'normal', 1000, w === 'A' ? 'gold' : w === 'C' ? 'navy' : 'blue');
           T.dark(false);
           continue;
         }
@@ -403,7 +403,7 @@ export function initMonth(): void {
     T.spot(x);
     T.shake(x);
     T.mood(x, 'pale');
-    await T.cut(x, `<small>${tt('comp.weak.cut', { name: nm(x) })}</small>${tt(`comp.weak.${r.t}`)}`, 'pale', 1500, 'bl gd9 lg9');
+    await T.cut(x, `<small>${tt('comp.weak.cut', { name: nm(x) })}</small>${tt(`comp.weak.${r.t}`)}`, 'pale', 1500, 'navy');
     if (r.b > 0) {
       await M8.spill(x, tt('comp.weak.bag', { name: nm(x), n: r.b }));
       U.top();
@@ -430,7 +430,7 @@ export function initMonth(): void {
     T.spot(me);
     T.shake(me);
     T.mood(me, 'pale');
-    await T.cut(x, `<small>${tt('comp.saw.vs', { name: x.name })}</small>${tt('comp.saw.cut', { n })}`, 'smirk', 1700, 'vs9 cp9', me);
+    await T.cut(x, `<small>${tt('comp.saw.vs', { name: x.name })}</small>${tt('comp.saw.cut', { n })}`, 'smirk', 1700, 'vs', me);
     T.dark(false);
     T.list().forEach((p: any) => p.i && p !== x && T.mood(p, p === pr ? 'wary' : p.sch > 0.6 ? 'smirk' : 'surprise'));
     T.mood(me, 'wary');
@@ -456,21 +456,21 @@ export function initMonth(): void {
     if (r.hit) {
       se('over', 0.7);
       T.shake(x);
-      await T.cut(me, `<small>${tt('comp.saw.hit.cut')}</small>${tt(`comp.weak.${kind}`)}`, 'resolve', 1600, 'vs9 cp9', x);
+      await T.cut(me, `<small>${tt('comp.saw.hit.cut')}</small>${tt(`comp.weak.${kind}`)}`, 'resolve', 1600, 'vs', x);
       if (r.hit.b > 0) await M8.spill(x, tt('comp.weak.bag', { name: x.name, n: r.hit.b }));
       await say(x, line(x, FACT.caughtKey(r.hit.t, r.hit.b)), 'pale');
       await T.react(s0);
       await say(null, tt('comp.saw.hit.end', { name: x.name }));
     } else if (r.ok) {
       se('jingle', 0.6);
-      await T.cut(me, `<small>${tt('comp.saw.deny')}</small>${tt('comp.saw.deny.ok')}`, 'smile', 1300, 'gr gd9');
+      await T.cut(me, `<small>${tt('comp.saw.deny')}</small>${tt('comp.saw.deny.ok')}`, 'smile', 1300, 'gold');
       await say(x, ln(x, 'xL', me), 'wary');
       await T.react(s0);
       await say(null, tt('comp.saw.deny.end'));
     } else {
       if (v === 'n') {
         se('over', 0.7);
-        await T.cut(me, `<small>${tt('comp.saw.deny')}</small>${tt('comp.saw.deny.ng')}`, 'pale', 1500, 'rd9 gd9 cp9');
+        await T.cut(me, `<small>${tt('comp.saw.deny')}</small>${tt('comp.saw.deny.ng')}`, 'pale', 1500, 'red');
       }
       await M8.spill(me, tt('comp.saw.back', { n: r.b }));
       T.mood(me, 'sad');
@@ -613,7 +613,7 @@ export function initMonth(): void {
         );
       if (h === 'w') return void (await bring(g, t, me, s0));
       se('warn', 0.5);
-      await T.cut(me, tt('comp.month.106', { name: nm(t) }), 'resolve', 1100, 'vs9', t);
+      await T.cut(me, tt('comp.month.106', { name: nm(t) }), 'resolve', 1100, 'vs', t);
       await say(me, h === 'n' ? tt('comp.month.107') : h === 'g' ? tt('comp.month.108') : tt('comp.month.109'), h === 'a' ? 'surprise' : 'smirk');
       await say(t, ln(t, 'df', me), 'anger');
       rel(t, me, -0.08);
@@ -910,7 +910,7 @@ export function initMonth(): void {
         T.shake(z);
         T.mood(z, 'pale');
         se('over', 0.6);
-        await T.cut(z, `<small>${tt('comp.stage.snitch')}</small>${nm(z)}`, 'pale', 1400, 'nm9');
+        await T.cut(z, `<small>${tt('comp.stage.snitch')}</small>${nm(z)}`, 'pale', 1400, 'name');
         T.dark(false);
         await say(null, tt('comp.month.181', { name: nm(z), n: n.n }));
         if (z.i) await say(z, LINES[z.id]['8ac'], 'pale');
