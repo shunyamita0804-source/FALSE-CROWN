@@ -3040,7 +3040,7 @@
   "rp.q.deal": "{name} offers to settle it for {n} medals.",
   "rp.pay": "Pay {n} medals",
   "rp.refuse": "Refuse",
-  "rp.resaleThink": "(That's what I told {name}. {name} is passing it around.)",
+  "rp.resaleThink": "(That's what I told {name}. {name} passed it around.)",
   "rp.resaleToast": "{name} passes stories on (noted)",
   "rp.resaleNote": "{a} passed what you told them on to {b}.",
   "rp.blabRumor": "{name} apparently tells the same story to anyone.",
