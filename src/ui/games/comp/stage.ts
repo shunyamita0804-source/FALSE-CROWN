@@ -115,7 +115,7 @@ export function initStage(): void {
     }
     return out;
   };
-  /** o：t 見出し・yes/no 札の字・need 通る数・shut 部屋の外にいる（だれの札かは分からない） */
+  /** o：t 見出し・yes/no 札の字・need 通る数・up 賛成の人が立ち上がる・shut 部屋の外にいる（だれの札かは分からない） */
   M8.reveal = async (V: Record<number, boolean>, o: any) => {
     const g = U.g,
       O = order(V, o.need),
@@ -150,7 +150,8 @@ export function initStage(): void {
         // 決まる1枚
         for (const v of [0.35, 0.5, 0.7]) {
           se('tick', v);
-          await U.sleep(430);
+          if (o.up) AU.beat();
+          await U.sleep(o.up ? 640 : 430);
         }
         await U.sleep(500);
       } else await U.sleep(open ? 760 : 180);
@@ -160,6 +161,8 @@ export function initStage(): void {
       else {
         TB.badge(p, [yes ? o.yes : o.no, yes ? 'vy' : 'vn']);
         if (p.i) TB.mood(p, yes ? 'wary' : 'normal');
+        // 信任決議：社長を下ろす側は、立ち上がる
+        if (o.up && yes) TB.rise(p, true);
       }
       se(last ? 'win' : 'vote', last ? 0.5 : 0.7);
       (o.shut ? e : $('#mp')).querySelector('.tly9').outerHTML = pips(y, n);

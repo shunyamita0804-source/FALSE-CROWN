@@ -216,6 +216,30 @@ describe('来月の約束と、会議で出す弱み', () => {
   });
 });
 
+describe('弱みの撃ち返し：お金を抜く所を見た同僚が、会議で主人公を暴く', () => {
+  const at = (seed: number) => {
+    const s = mk(seed); go(s, { t: 'role', role: null, bid: 0 }); const g = s.g!, me = g.people[0], q = g.people.find((p) => p.role === 'sales')!;
+    if (q !== me) { const r = me.role; me.role = 'sales'; q.role = r; }
+    RL.useRng(Rng.from(seed).next.bind(Rng.from(seed))); return { g, me, x: RL.staff(g).find((p) => !p.me && p.role !== 'sen')! };
+  };
+  it('覚えるのは同僚1人だけ。社長と専務は数えず、隠し金が無ければ何も言われない', () => {
+    const { g, me, x } = at(3); expect(RL.seer(g)).toBeNull(); RL.take(g, me, 20);
+    expect(RL.witness(g, RL.pres(g))).toBe(false); expect(RL.witness(g, RL.sen(g)!)).toBe(false); expect(RL.witness(g, x)).toBe(true); expect(RL.seer(g)).toBe(x);
+    expect(RL.witness(g, RL.staff(g).find((p) => !p.me && p !== x && p.role !== 'sen')!)).toBe(false); me.bag = 0; expect(RL.accuser(g)).toBeNull();
+  });
+  it('口止めすると、お金が動いて、もう言われない', () => {
+    const { g, me, x } = at(4); RL.take(g, me, 20); RL.witness(g, x); const a = me.gold, b = x.gold, n = RL.hushCost(g);
+    expect(RL.hush(g, x, me)).toBe(n); expect(me.gold).toBe(a - n); expect(x.gold).toBe(b + n); expect(RL.accuser(g)).toBeNull();
+  });
+  it('撃ち返す：相手の隠し金だけが会社に戻る。認めて返す：信頼の損はしらを切って失敗した時より小さい', () => {
+    const one = (a: 'hit' | 'deny' | 'own') => { const { g, me, x } = at(5); RL.take(g, me, 20); RL.witness(g, x); RL.addEv(g, x.i, 'steal'); x.bag = 9; me.t = 50; if (a === 'deny') RL.useRng(() => 0.99); const c = g.co.cash, r = RL.answer(g, x, a); return { me, x, r, d: g.co.cash - c, saw: g.saw }; };
+    const h = one('hit'); expect(h.r.ok).toBe(true); expect(h.me.bag).toBe(20); expect(h.x.bag).toBe(0); expect(h.d).toBe(9);
+    const o = one('own'), n = one('deny'); for (const z of [o, n]) { expect(z.me.bag).toBe(0); expect(z.d).toBe(20); expect(z.saw).toBeNull(); } expect(o.me.t).toBeGreaterThan(n.me.t + 8);
+  });
+  it('しらを切る見込みは、社長に信頼されているほど高い', () => { const { g, me } = at(6); RL.take(g, me, 10); me.t = 25; const lo = RL.denyP(g); me.t = 90; expect(RL.denyP(g)).toBeGreaterThan(lo); });
+  it('役員会議を越えると、見られた事も終わる', () => { const { g, me, x } = at(7); RL.take(g, me, 10); RL.witness(g, x); RL.keep(g); expect(g.saw).toBeNull(); });
+});
+
 describe('台詞', () => {
   const L = LINES as unknown as Record<string, Record<string, unknown>>;
   it('出る人の全員に、型と、同じだけの台詞がある', () => {
