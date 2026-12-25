@@ -1,5 +1,5 @@
 /* パンデミック・アーク：ゲームの決着・1 人ずつの開示・ゲームの間（2026-12-23） */
-.arkc-rv.layer {z-index:40;background:radial-gradient(circle at 50% 40%,#1a2036,#05070f 75%);display:flex;align-items:center;justify-content:center;color:#f3ead6;overflow:hidden;user-select:none;-webkit-user-select:none;}
+.arkc-rv.layer {z-index:40;background:#05070f url('/assets/ui/stage/ark.webp') 50% 55% / cover no-repeat;display:flex;align-items:center;justify-content:center;color:#f3ead6;overflow:hidden;user-select:none;-webkit-user-select:none;}
 .arkc-rv::before {content:"";position:absolute;inset:0;opacity:.55;background:radial-gradient(circle at 50% 110%,rgba(120,60,60,.0),transparent 60%);transition:background .4s;}
 .arkc-rv.win-white::before {background:radial-gradient(circle at 50% 0%,rgba(110,200,190,.5),transparent 65%);}
 .arkc-rv.win-black::before {background:radial-gradient(circle at 50% 0%,rgba(200,50,60,.55),transparent 65%);}
