@@ -478,6 +478,8 @@ const hapMatch = (s: GameState, h?: Hap): string => (h?.match && hapBefore(s, h)
 
 /** 「いま奈落棟にいる」言い方を、翌日に話す時の言い方（奈落棟だった）へ直す。長い形から順に見る */
 const WING_PAST: [string, string][] = [
+  // 救いの鍵の話を次の日にする時は「昨日」を付ける（2026-12-25 通し）
+  ['……救いの鍵で', '……昨日、救いの鍵で'],
   ['奈落棟なんですけど', '奈落棟だったんですけど'], ['奈落棟なんですよ', '奈落棟だったんですよ'], ['奈落棟なんだけど', '奈落棟だったんだけど'], ['奈落棟なんて', '奈落棟だったなんて'],
   ['奈落棟ってのは', '奈落棟だったってのは'], ['奈落棟とは', '奈落棟だったとは'], ['奈落棟なの', '奈落棟だったの'],
   ['奈落棟ですけど', '奈落棟でしたけど'], ['奈落棟ですが', '奈落棟でしたが'], ['奈落棟です', '奈落棟でした'],
@@ -1032,7 +1034,9 @@ export function practiceInviter(s: GameState): NpcId | null {
   // 配給の席で「今は話しかけないで」と断った人は、その午後に自分から練習へ誘わない（2026-12-21 DAY6 のワット）
   const cold = s.flags[`rationCold:${s.day}`];
   // もう練習して癖を見せ合った人は、次の日に同じ言葉で誘わない（2026-12-25 通し）
-  return prisonMates(s).filter((n) => rel(s, n, 'hero').hostility < 30 && n !== cold && !s.flags[`practiced:${n}`])
+  return prisonMates(s).filter((n) => rel(s, n, 'hero').hostility < 30 && n !== cold && !s.flags[`practiced:${n}`]
+    // 話しかけると身構える人（あいさつが「用があるなら、手短に」の人）は、自分から練習に誘わない（2026-12-25 通し）
+    && rel(s, n, 'hero').wary <= 60)
     .sort((a, b) => friendOf(s, b) + (per(b)?.warmth ?? 0) / 5 - (friendOf(s, a) + (per(a)?.warmth ?? 0) / 5))[0] ?? null;
 }
 

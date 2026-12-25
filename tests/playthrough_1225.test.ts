@@ -50,6 +50,7 @@ import { rumorsFor, tradeBack } from '../src/core/topics';
 import AFTER_JSON from '../src/data/life_after.json';
 import LIFE_1216 from '../src/data/life_scenes_1216.json';
 import { mealBeat } from '../src/core/mealScene';
+import { rel } from '../src/core/state';
 import { addFriend } from '../src/core/friendship';
 import type { CharId, GameState } from '../src/core/types';
 import { LIVING_TALK, linePool, say, type LineKey } from '../src/npc/lines';
@@ -1342,6 +1343,23 @@ describe('奈落棟で続けて過ごす日', () => {
     practice(s, id, '癖');
     s.day = 5;
     expect(practiceInviter(s)).toBeNull();
+  });
+  it('主人公に身構えている人は、練習に誘わない', () => {
+    const { s, id } = two();
+    rel(s, id, 'hero').wary = 80;
+    expect(practiceInviter(s)).toBeNull();
+  });
+  it('決勝の相手が、前夜に「応援してます」と慰めに来ない', () => {
+    const { s, id } = two();
+    for (const x of Object.keys(s.actors) as CharId[]) if (x !== 'hero' && x !== id) s.actors[x].alive = false;
+    s.day = 10;
+    s.phase = 'night';
+    s.today.mainRanking = [id, 'hero'];
+    (s.friend ??= {})[id] = 60;
+    for (let i = 0; i < 60; i++) expect(pickTopic(s, id)?.topic.id).not.toBe('hero_bad');
+  });
+  it('救いの鍵の話を次の日にする時は「昨日」を付ける', () => {
+    expect(pastWing('……救いの鍵でクロエさんを救ったら')).toBe('……昨日、救いの鍵でクロエさんを救ったら');
   });
   it('格子越しの夜話は、続けて同じ人と繰り返さない', () => {
     const { s, id } = two();

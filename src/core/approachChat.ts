@@ -358,6 +358,8 @@ export function pickTopic(s: GameState, npc: NpcId, dry = false): ChatPick | nul
     // 初めて奈落棟を見た驚きは、初めて来た日の奈落マッチの前だけ（一晩過ごした翌日の昼に「番組で見たまんまだ」と言っていた。2026-12-25 通し）
     if (tp.id === 'h_pr1' && FIRST_PIT.test(topicText(tp)) && (!prisonAhead(s) || s.history.some((d) => d.prisonRanking?.includes(npc)))) return false;
     // 奈落マッチを控えた奈落棟では、「負けた日は寝るのが一番」「飲み物を取ってくる」と慰めない（この後に勝負がある。2026-12-25 通し）
+    // 決勝の相手が、前夜に「応援してます」と慰めに来ない（2026-12-25 通し）
+    if (tp.id === 'hero_bad' && aliveIds(s).length <= 2) return false;
     if (tp.id === 'hero_bad' && wing === 'prison' && prisonAhead(s) && REST_TALK.test(topicText(tp))) return false;
     if (w.late !== undefined && w.late !== s.day >= 4) return false;
     if (w.minDay && s.day < w.minDay) return false;
