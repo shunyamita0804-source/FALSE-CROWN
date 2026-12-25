@@ -5,10 +5,9 @@ import { aliveIds } from '../src/core/state';
 import { placeIn } from '../src/world/sim';
 import { assignCell } from '../src/world/cells';
 import { freshState } from './helpers';
-import en from '../src/locales/en/data/lines.json';
+import { LINES as EN } from '../src/i18n/en';
 import opening from '../src/data/opening.json';
 
-const EN = (en as { lines: Record<string, string> }).lines;
 
 describe('初めて棟に入った時の館内の案内', () => {
   it('棟分けの後の自由時間に、自分の棟の入口の部屋に入った時だけ出す。棟ごとに一度', () => {

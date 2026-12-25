@@ -14,7 +14,8 @@ import { applyPicks, fitHitokoto, type HkAsk, type HkClip } from './hkFit';
 
 export { isTagHk };
 import { saysCurrentName } from '../data/characters';
-import { hasHeroAlt, heroAlt } from '../npc/heroAlt';
+import { hasHeroAlt, jaAlt } from '../npc/heroAlt';
+import { getLang, jaOf } from '../i18n/i18n';
 import { Sound } from './audio';
 import type { ExtraVoice, VoiceCategory } from './voicemap';
 
@@ -103,6 +104,13 @@ export function noteSource(shown: string, src: string): void {
   sources.set(shown, src);
 }
 export const sourceOf = (shown: string): string | undefined => sources.get(shown);
+const JP = /[\u3040-\u30ff\u4e00-\u9fff]/;
+/** 画面の台詞の、日本語の原文。声は日本語のままなので、英語の時も原文で声を選ぶ。英語で原文が分からない時は null */
+export function voiceSource(shown: string): string | null {
+  const src = sources.get(shown) ?? shown;
+  if (getLang() === 'ja' || JP.test(src)) return src;
+  return jaOf(src) ?? jaOf(shown) ?? null;
+}
 
 const clipUrl = (c: CharLines, clip: LineClip | undefined) => {
   if (!clip) return null;
@@ -121,7 +129,7 @@ export function lineClip(charId: string, src: string | undefined, any = false): 
   // いまの主人公には別の言い方に差し替えた文：元の文の声は鳴らさず、差し替えた文の声を録ってあればそれを鳴らす（npc/heroAlt.ts）。
   // 範囲は元の文で決める（差し替えた文は voiceScope の表に載らないため。12-17 個室の夜のランス・セリーヌ）
   if (hasHeroAlt(src)) {
-    const alt = c.lines[heroAlt(src)];
+    const alt = c.lines[jaAlt(src)];
     return alt && (any || isFullVoice(src)) ? clipUrl(c, alt) : null;
   }
   const hit = c.lines[src];
@@ -263,6 +271,9 @@ export function fitClips(charId: string, tier: HkAsk['tier'] = 'n', gender?: 'm'
  */
 export function playFit(charId: string, ask: HkAsk & { gender?: 'm' | 'f' }, o: PlayOpts = {}, now = performance.now()): string | null {
   if (!o.force && now - lastAny < MIN_GAP) return null;
+  const src = voiceSource(ask.text);
+  if (src === null) return null;
+  ask = { ...ask, text: src };
   const clips = fitClips(charId, ask.tier, ask.gender);
   const fit0 = fitHitokoto(ask, clips);
   const fit = fit0 && applyPicks(charId, ask, fit0, clips, hkPicks.picks);

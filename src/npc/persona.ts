@@ -13,6 +13,9 @@
  * - trouble：困りごとの相談の手がかり（鍵は困っている人の id）
  * - lines：口調の型の文言（会話の札・競技中の台詞）の言い回しの束。npc_lines.json と同じ形で、lineCtx.ts が一緒に読む
  */
+import { getLang } from '../i18n/i18n';
+import { lineIf } from '../i18n/data';
+
 type Text = string | string[];
 type PersonaFile = Partial<Record<'after' | 'talk' | 'job' | 'trouble', Record<string, Text>>> & {
   /** 口調の型の文言（ui.json などの `鍵@型`）の代わりの言い回しの束。形は npc_lines.json と同じ（族 → 台詞の配列、`族#札`）。lineCtx.ts が読む */
@@ -38,7 +41,10 @@ export const personaText = (npc: string, ns: keyof PersonaFile, key: string): Te
   const m = PERSONA[npc]?.[ns] as Record<string, Text> | undefined;
   if (!m) return undefined;
   const close = m[`${key}#close`];
-  return close !== undefined && closeFn?.(npc) ? close : m[key];
+  const v = close !== undefined && closeFn?.(npc) ? close : m[key];
+  // 英語の時、その人の行にまだ訳が無ければ「行が無い」ことにして、訳のある口調の型の文へ回す
+  if (v !== undefined && getLang() !== 'ja' && [v].flat().some((x) => lineIf(x) === undefined)) return undefined;
+  return v;
 };
 /** 1 行だけ欲しい所（配列なら最初の行） */
 export const personaOne = (npc: string, ns: keyof PersonaFile, key: string): string | undefined => {

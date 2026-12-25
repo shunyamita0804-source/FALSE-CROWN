@@ -8,6 +8,8 @@
  * - 全部の操作に SE（本人 12-12「臨場感・壮大感」）。音は tools/se/ark_chase_se.py の自作（仮）
  * 本体は matches/ark_chase.ts。今の ARK（arkdeductionhall.ts）は触らない。
  */
+import { getLang } from "../../i18n/i18n";
+import { lineText } from "../../i18n/data";
 import { chaseArt } from "./arkchaseart";
 import { installArkFieldArt, type ArkGadgetArt, arkDrawSeenSurfaces, arkFogSurfaceKey } from "./arkfieldart";
 import { arkSightPolygon } from "./arkvisibility";
@@ -97,7 +99,7 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   s.heroGender ??= game.hero.gender === "f" ? "f" : "m";
   const hero = () => arkcP(s, "hero");
   /** 「第1ゲーム 」（1 ゲームだけの古いセーブでは空） */
-  const gameName = () => (arkcGames(s) > 1 ? `第${arkcGameNo(s)}ゲーム ` : "");
+  const gameName = () => (arkcGames(s) > 1 ? `${lineText(`第${arkcGameNo(s)}ゲーム`)}${getLang() === "ja" ? " " : ", "}` : "");
   const ghost = () => !hero().alive;
   // ---------------------------------------------------------------- 幽霊の見る人（顔の一覧で選ぶ）
   let focus: CharId | null = null;

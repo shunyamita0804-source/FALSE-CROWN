@@ -120,6 +120,11 @@ export const shopLine = (item: ItemId, npc: NpcId): [string, string] | undefined
 const ITEM_BY_ID = Object.fromEntries(ITEMS.map((i) => [i.id, i])) as Record<ItemId, ItemDef>;
 export const itemDef = (id: ItemId): ItemDef => ITEM_BY_ID[id];
 export const itemName = (id: ItemId): string => lineText(ITEM_BY_ID[id]?.name ?? id);
+/** 台詞の {item} を品の名前にする。英語は文の途中なら小文字で始める */
+export const fillItem = (text: string, id: ItemId): string => text.replace('{item}', (_m, at: number) => {
+  const name = itemName(id);
+  return at > 0 && !/[.!?"(]\s*$/.test(text.slice(0, at)) && /^[A-Z][a-z]/.test(name) ? name[0].toLowerCase() + name.slice(1) : name;
+});
 export const eatText = (id: ItemId): string => lineText(DATA.eatText[id] ?? '');
 export const personOf = (npc: NpcId): Person | undefined => DATA.people[npc];
 export const mishapOf = (npc: NpcId): Mishap | undefined => DATA.mishap[npc];
@@ -299,7 +304,7 @@ export function eatHint(s: GameState, id: ItemId, here: NpcId[]): { npc: NpcId; 
   const who = here.find((n) => tasteOf(n, id) === 'love' && l.known[n]?.[id] !== 'love');
   if (!who) return null;
   learnTaste(s, who, id, 'love');
-  return { npc: who, text: lineText(DATA.people[who]!.hint).replace('{item}', itemName(id)) };
+  return { npc: who, text: fillItem(lineText(DATA.people[who]!.hint), id) };
 }
 
 // ---------------- 差し入れ ----------------
@@ -336,7 +341,7 @@ export function giveItem(s: GameState, npc: NpcId, id: ItemId): { taste: Taste; 
   let [text, expr] = shopLine(id, npc) ?? (ITEM_BY_ID[id]?.shop ? DATA.giftAny[npc]?.[taste] : undefined) ?? p.gift[taste];
   if (taste !== 'dislike' && ctx.why === 'down') [text, expr] = [aLine('gift.down', npc), 'smile'];
   else if (taste !== 'dislike' && ctx.why === 'again' && ctx.scale < 1) [text, expr] = [aLine('gift.again', npc, { item: itemName(id) }), 'normal'];
-  return { taste, text: lineText(text).replace('{item}', itemName(id)), expr, delta, kept };
+  return { taste, text: fillItem(lineText(text), id), expr, delta, kept };
 }
 
 // ---------------- 奈落棟の人への頼みごと ----------------

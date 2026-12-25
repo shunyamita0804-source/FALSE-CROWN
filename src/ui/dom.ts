@@ -6,6 +6,7 @@
  */
 import { notePick } from '../audio/turn';
 import { fitPageToScreen, onTypingEnd, portraitHold, typingNow } from '../display/viewport';
+import { shownText } from '../i18n/data';
 import { t } from '../i18n/i18n';
 import { LOADING_DELAY, fieldReady, hideLoading, holdBlack, isLoaded, isOpaqueScreen, loadImages, loadingIndicator, nextFrame, pendingScreens, showLoading, urlsIn } from './loading';
 import './closex.css';
@@ -40,7 +41,7 @@ export function append(el: Node, children: Child): void {
     return;
   }
   // 文字列は必ずテキストノードとして挿入する（プレイヤー名などのエスケープ）
-  el.appendChild(children instanceof Node ? children : document.createTextNode(String(children)));
+  el.appendChild(children instanceof Node ? children : document.createTextNode(shownText(String(children))));
 }
 
 export function clear(el: Element): void {
@@ -53,7 +54,7 @@ export function clear(el: Element): void {
  */
 export function setRichText(el: Element, text: string): void {
   clear(el);
-  const parts = text.split(/\[\[|\]\]/);
+  const parts = shownText(text).split(/\[\[|\]\]/);
   parts.forEach((p, i) => { if (p) el.append(i % 2 ? h('em', { class: 'hl' }, p) : p); });
 }
 
@@ -263,6 +264,9 @@ export function anyModal(): boolean {
 export function clockPaused(): boolean {
   return layers.some((l) => l.pausesClock);
 }
+
+/** 開いている画面の名前（下から順に、時計を止めている物には「*」）。画面の自動確認が、時計の止まる訳を書き残すために使う */
+export const layerHolds = (): string[] => layers.map((l) => `${l.name}${l.pausesClock ? '*' : ''}`);
 
 /** 会話（bases のどれか）と、その上に続けて重なった窓（names）。上に別の画面が開いていても、下に残っている物を手前から順に返す */
 export function buriedStack(bases: readonly string[], names: readonly string[]): Layer[] {

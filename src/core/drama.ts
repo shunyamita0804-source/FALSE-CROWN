@@ -11,7 +11,8 @@
  */
 import raw from '../data/drama_1223.json';
 import { NPC_BY_ID, type NpcId } from '../data/characters';
-import { lineText } from '../i18n/data';
+import { lineText, rankWord } from '../i18n/data';
+import { getLang } from '../i18n/i18n';
 import { ROOMS } from '../world/maps';
 import { homeOf, isPrivateRoom, roomTitle } from '../world/rooms';
 import { aloneToday } from './aftermath';
@@ -240,15 +241,18 @@ export const condsOk = (s: GameState, cs: string[] | undefined, x: DramaCtx): bo
 export function dramaText(s: GameState, t: string, x: DramaCtx): string {
   const ago = s.day - (x.since ?? s.day);
   const m = Math.floor(clockMinutes(s));
+  const en = getLang() !== 'ja', rank = heroRank(s)?.rank;
   const map: Record<string, string> = {
     room: roomTitle(s, x.room), place: roomTitle(s, x.room),
-    ago: ago <= 0 ? 'さっき' : ago === 1 ? '昨日' : 'この前', ago0: s.day <= 1 ? 'さっき' : '昨日',
-    clock: `${Math.floor(m / 60)}時${String(m % 60).padStart(2, '0')}分`, rank: String(heroRank(s)?.rank ?? ''), helped: String(helpedCount(s)),
+    ago: en ? (ago <= 0 ? 'earlier' : ago === 1 ? 'yesterday' : 'the other day') : ago <= 0 ? 'さっき' : ago === 1 ? '昨日' : 'この前',
+    ago0: en ? (s.day <= 1 ? 'earlier' : 'yesterday') : s.day <= 1 ? 'さっき' : '昨日',
+    clock: en ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}` : `${Math.floor(m / 60)}時${String(m % 60).padStart(2, '0')}分`, rank: rank ? rankWord(rank) : '', helped: String(helpedCount(s)),
   };
   return lineText(t)
     .replace(/\[([^\[\]|]*)\|([^\[\]|]*)\]/g, (_, a: string, b: string) => (s.hero.gender === 'f' ? b : a))
     .replace(/\{([A-Z][A-Z]?)\}/g, (all, r: string) => (x.vars[r] ? `{short:${x.vars[r]}}` : all))
-    .replace(/\{(room|place|ago0|ago|clock|rank|helped)\}/g, (_, k: string) => map[k]);
+    // 英語で文の頭に来た時は、大文字で始める
+    .replace(/(^["(]?|[.!?] )?\{(room|place|ago0|ago|clock|rank|helped)\}/g, (_, head: string | undefined, k: string) => (head === undefined ? map[k] : head + map[k].charAt(0).toUpperCase() + map[k].slice(1)));
 }
 
 /** 絵の無い表情の代わり（通常の顔に戻ると、泣く・笑う場面で気持ちが消えるため） */

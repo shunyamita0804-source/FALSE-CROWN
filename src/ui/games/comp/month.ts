@@ -737,7 +737,7 @@ export function initMonth(): void {
       });
       // 封筒が真ん中で開き、額の紙が出る。押すまで残し、押すとお金が右上の手持ちへ飛ぶ
       const sum = me.sal + (me.com || 0) + (me.vg || 0);
-      $('#cut').innerHTML = `<div class="slip9"><small>${me === pr ? '' : tt('comp.month.143', { v: g.gr[0] })}</small><p>${tt('comp.month.5')}<b>${tt('comp.month.pay', { n: sum })}</b></p>${me.com ? `<small>${tt('comp.month.payof', { sal: me.sal, com: me.com })}</small>` : ''}${me.vg ? `<small class="vy9">${tt('comp.vow.pay', { n: me.vg })}</small>` : ''}<i>${tt('comp.month.paytap')}</i></div>`;
+      $('#cut').innerHTML = `<div class="slip9"><small>${me === pr || !g.gr[0] ? '' : tt('comp.month.143', { v: g.gr[0] })}</small><p>${tt('comp.month.5')}<b>${tt('comp.month.pay', { n: sum })}</b></p>${me.com ? `<small>${tt('comp.month.payof', { sal: me.sal, com: me.com })}</small>` : ''}${me.vg ? `<small class="vy9">${tt('comp.vow.pay', { n: me.vg })}</small>` : ''}<i>${tt('comp.month.paytap')}</i></div>`;
       se('flip');
       se('win', 0.5);
       T.mood(me, g.gr[0] === 'A' || me === pr ? 'smirk' : g.gr[0] === 'C' ? 'surprise' : 'smile');
@@ -757,7 +757,7 @@ export function initMonth(): void {
       await say(
         null,
         tt('comp.month.147', {
-          v: me === pr ? tt('comp.month.1') : tt('comp.month.143', { v: g.gr[0] }),
+          v: me === pr || !g.gr[0] ? tt('comp.month.1') : tt('comp.month.143', { v: g.gr[0] }),
           v2: r.minus ? tt('comp.month.144', { sal: -me.sal }) : tt('comp.month.145', { sal: me.sal }),
           v3: me.com ? tt('comp.month.146', { com: me.com }) : '',
         }),

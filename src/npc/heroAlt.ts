@@ -8,6 +8,7 @@
 import table from '../data/hero_alt.json';
 import twinTable from '../data/twin_alt.json';
 import { heroGenderNow } from '../data/characters';
+import { lineText } from '../i18n/data';
 
 type Gender = 'm' | 'f';
 const ALT = table as unknown as Record<Gender, Record<string, string>>;
@@ -35,8 +36,11 @@ export function twinAlt(ja: string): string {
   return (gap === 'gone' ? TWIN_ALT.gone[ja] : undefined) ?? TWIN_ALT.away[ja] ?? ja;
 }
 
-/** いまの主人公に出す文（差し替えが無ければ元の文のまま） */
-export function heroAlt(ja: string, g: Gender | undefined = heroGenderNow()): string {
+/** 画面に出す文にする：いまの主人公に合わせた文（jaAlt）を、日本語以外では訳にして返す。差し込みの前の文を渡す */
+export const heroAlt = (ja: string): string => lineText(ja);
+
+/** いまの主人公に合わせた日本語の文（差し替えが無ければ元の文のまま）。声を引く時にも使う */
+export function jaAlt(ja: string, g: Gender | undefined = heroGenderNow()): string {
   const s = twinAlt(ja);
   return g ? ALT[g][s] ?? s : s;
 }

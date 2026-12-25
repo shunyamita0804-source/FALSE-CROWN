@@ -992,6 +992,10 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const openerDone = new Set<number>();
   const roomEvent = async () => {
     if (introFor === st().qi || !inMyRoom() || phase() !== 'answer' || openerDone.has(st().qi)) return;
+    // 開示で会議室に集められた時（休憩からずっと外にいた時）に始めると、振り返りの台詞が開示と相談の画面の下に残り、時計が止まったままになる。
+    // 前のお題の話なので、1 ラウンド目を過ぎたら出さない（2026-12-25 英語の通し）
+    if (flowBusy || flowOpen() || st().show) return;
+    if (st().stage > 1) { openerDone.add(st().qi); return; }
     const all = (cinTeamOf(st(), 'hero')?.members ?? []).filter((m): m is NpcId => m !== 'hero' && !!s.actors[m]?.alive);
     const here = all.filter((m) => s.actors[m].pos.room === s.actors.hero.pos.room && !s.actors[m].route.length);
     // 仲間が部屋に来た時か、主人公が先に座った時（相談の画面の中のチャットにも流す）

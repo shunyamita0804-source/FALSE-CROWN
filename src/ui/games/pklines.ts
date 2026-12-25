@@ -1,18 +1,15 @@
 /**
  * クラウン・ホールデム（pk）の卓の台詞：人 → 場面 → 候補（data/pk_lines.json）。字幕だけで、声は無い。
- * 英語は人ごとの訳がまだ無いので、訳の表（locales/en/data/pk_lines.json）の generic を先に見る。
+ * habit の言い回しは、訳でもほかの場面で使わない（英語は Leon の should、Coco の Hehe など）。
  * どの台詞が出るかは、勝負・段・人で決まる（同じ場面を開き直しても、賭け方の記録で読み返しても、同じ台詞になる）。
  */
 import LINES from '../../data/pk_lines.json';
-import LINES_EN from '../../locales/en/data/pk_lines.json';
 import type { CharId } from '../../data/characters';
-import { getLang } from '../../i18n/i18n';
-import { heroAlt } from '../../npc/heroAlt';
+import { lineText } from '../../i18n/data';
 import type { PkLog } from '../../matches/pk';
 
 type Table = Record<string, Partial<Record<string, string[]>>>;
 const TABLE = LINES as unknown as Table;
-const TR: Partial<Record<string, Table>> = { en: LINES_EN as unknown as Table };
 
 export const pkHash = (s: string): number => {
   let x = 2166136261;
@@ -21,9 +18,8 @@ export const pkHash = (s: string): number => {
   return Math.imul(x, 0x5bd1e995) >>> 1;
 };
 export function pkLine(who: CharId, key: string, seed: string): string {
-  const tr = getLang() === 'ja' ? null : TR[getLang()];
-  const list = tr?.[who]?.[key] ?? tr?.generic?.[key] ?? TABLE[who]?.[key] ?? TABLE.generic[key] ?? [''];
-  return heroAlt(list[pkHash(`${who}|${key}|${seed}`) % list.length] ?? '');
+  const list = TABLE[who]?.[key] ?? TABLE.generic[key] ?? [''];
+  return lineText(list[pkHash(`${who}|${key}|${seed}`) % list.length] ?? '');
 }
 /** 賭けた人への疑いの一言。「前の回も…」の台詞（doubtAgain）は、その人が前の回にも賭けていた時だけ */
 export function pkDoubt(who: CharId, l: PkLog, log: PkLog[]): string {

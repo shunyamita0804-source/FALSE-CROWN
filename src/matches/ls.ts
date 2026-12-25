@@ -2574,6 +2574,12 @@ export function lsPact(s: LsState, a: CharId, b: CharId) {
  */
 export function lsWeakSpeech(text: string, d: 'safe' | 'uneasy' | 'danger'): string {
   if (d === 'safe' || !text) return text;
+  if (!/[\u3040-\u30ff\u4e00-\u9fff]/.test(text)) {
+    // 英語の文：最初の一文だけ。頭の「...」は文の終わりに数えない
+    const one = /^\W*.*?[^.][.!?](?=[\s"]|$)/s.exec(text)?.[0] ?? text;
+    if (d === 'uneasy') return one.replace(/!+$/, '.');
+    return `...${one.replace(/^\.+/, '').replace(/[.!?,]+$/, '')}...`;
+  }
   const first = (text.match(/^[^。！？!?]*[。！？!?]?/)?.[0] ?? text).trim() || text;
   if (d === 'uneasy') return first.replace(/！/g, '。').replace(/!+/g, '.');
   let core = first.replace(/^[…\.]+/, '').replace(/[。！？!?…、,\.]+$/, '');

@@ -242,5 +242,5 @@ if __name__ == '__main__':
     'clues[段階][枠] は各チームのヒント（枠とチームの対応は試合と問題ごとに入れ替える。matches/cin.ts の slotOf）。全チーム共通は伏せ字の文字数だけ。'
     'cands は CPU の推理の母数（tags はその候補に当てはまるヒント、w はありそうさ）。fit は画面側でチームのヒントから計算する。'
     'genre が silhouette の問題は pic（public/assets/cin/sil/ の絵）と crops[段階][枠]（チームごとに別の部分。scripts/cin_sil_crops_team.json）を持つ。シルエットは 1 試合に 2 問まで。'
-    '英語は旧 12 問のまま（全チーム同じ公開ヒント、買うと次の段階のヒント）。level は目安で、出題には使わない。')
+    '英語は cin_questions_en.json。level は目安で、出題には使わない。')
   open(p, 'w', encoding='utf-8').write(json.dumps(d, ensure_ascii=False, indent=1) + '\n')

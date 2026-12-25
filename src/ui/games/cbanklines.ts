@@ -3,8 +3,8 @@ import LINES from '../../locales/ja/cbank_lines.json';
 import VOICE from '../../data/cbank_voice.json';
 import { agrees } from '../../audio/hkFit';
 import { isTagHk } from '../../audio/hkTag';
-import { clipText, playFit, playHitokoto } from '../../audio/voice';
-import { getLang } from '../../i18n/i18n';
+import { clipText, playFit, playHitokoto, voiceSource } from '../../audio/voice';
+import { lineText } from '../../i18n/data';
 import { NPC_BY_ID, type CharId, type NpcId } from '../../data/characters';
 import type { CbankCue, CbankRemark } from '../../matches/cbank';
 export { remarkKey, remarkN } from '../../matches/cbank';
@@ -18,18 +18,18 @@ const last = new Map<string, string>();
 
 /** 人ごとの台詞を1つ選ぶ（同じ人・同じ場面で、続けて同じ文にしない） */
 export function cbkLine(id: CharId, key: string, vars: Record<string, string | number> = {}): string {
-  if (key === 'dodge0') return DODGE[id] ?? '';
+  if (key === 'dodge0') return lineText(DODGE[id] ?? '');
   const pool = L[id]?.[key] ?? L.hero?.[key] ?? L.npc_02_kanzaki[key] ?? [];
   if (!pool.length) return '';
   const k = `${id}|${key}`, rest = pool.length > 1 ? pool.filter((x) => x !== last.get(k)) : pool, text = rest[Math.floor(Math.random() * rest.length)];
   last.set(k, text);
   // {self}＝話す人の名前（自分を名前で呼ぶ台詞）
-  return heroAlt(text).replace(/\{(\w+)\}/g, (m, q: string) => String(vars[q] ?? (q === 'self' ? NPC_BY_ID[id as NpcId]?.short : undefined) ?? m));
+  return lineText(heroAlt(text)).replace(/\{(\w+)\}/g, (m, q: string) => String(vars[q] ?? (q === 'self' ? NPC_BY_ID[id as NpcId]?.short : undefined) ?? m));
 }
 /** 話す人から見た、相手の呼び方（主人公は自分の言葉なので「さん」を付けない） */
 export const cbkCall = (by: CharId, name: string, me: string): string => (by === 'hero' ? name : callS(by, name, me));
 export const cbkBare = (by: CharId): boolean => BARE_CALLERS.has(by);
-export const cueWord = (c?: CbankCue): string => (c ? CUE[c] : '');
+export const cueWord = (c?: CbankCue): string => (c ? lineText(CUE[c]) : '');
 
 /** 会議の発言の顔 */
 export const REMARK_FACE: Record<CbankRemark['k'], string> = { missing: 'surprise', ok: 'normal', slow: 'think', late: 'wary', rich: 'think', gone: 'surprise', clean: 'smile', odd: 'wary', cue: 'wary', defend: 'smile', accuse: 'wary', cost: 'think', bcount: 'wary', early: 'normal', none: 'normal', dodge: 'think' };
@@ -37,9 +37,10 @@ export const REMARK_FACE: Record<CbankRemark['k'], string> = { missing: 'surpris
 const NEAR: Record<string, string> = { late: 'slow', rich: 'cost', cue: 'odd2', gone: 'missing', clean: 'a', okay: 'back', same: 'back', missOut: 'missing', seeB: 'missing', seeTake: 'missing', scream: 'fall' };
 /** 台詞の頭の一言。まず台詞と出だしが同じ声・同じ返事の声、無ければ場面ごとに選んだ声のうち、中身の無い短い声（うん・ふふ・えっ）で、台詞の出だしとぶつからない物だけ（2026-12-24） */
 export function cbkVoice(id: CharId, scene: string, text: string, expr?: string): void {
-  if (id === 'hero' || getLang() !== 'ja') return;
+  const src = id === 'hero' ? null : voiceSource(text);
+  if (src === null) return;
   if (playFit(id, { text, expr, reply: true, strict: true }, FORCE)) return;
-  const list = cbkVoiceKeys(id, scene).filter((k) => isTagHk(clipText(id, k)) && agrees(clipText(id, k), text));
+  const list = cbkVoiceKeys(id, scene).filter((k) => isTagHk(clipText(id, k)) && agrees(clipText(id, k), src));
   if (list.length) playHitokoto(id, list, undefined, performance.now(), FORCE);
 }
 /** 場面ごとに選んである声の鍵（人ごと → 全員の既定） */
