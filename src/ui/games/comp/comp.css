@@ -259,3 +259,5 @@
 /* 業種の絵（12-25）：入れる額を決めるボタンは右、値動きの枠は線の後ろにうすく */
 .comp-root .pcs button{background:var(--ic,none) right 12px center/62px 62px no-repeat #152046}.comp-root .pcs button.on{background:var(--ic,none) right 12px center/62px 62px no-repeat color-mix(in srgb,var(--c) 48%,#101836)}.comp-root .pcs button em{top:auto;right:78px;bottom:14px}
 .comp-root .rg::before{content:'';position:absolute;inset:26px 0 8px;background:var(--ic,none) center/contain no-repeat;opacity:.34}.comp-root .rg.no::before{opacity:.18}
+/* 英語は、メモの分野の札を縦に寝かせる（1文字ずつ積むと入らない） */
+html[lang="en"] .comp-root #cp_st .sid .memo u{writing-mode:vertical-rl;flex-direction:row;font-size:8px;letter-spacing:0;white-space:nowrap;transform:rotate(180deg)}

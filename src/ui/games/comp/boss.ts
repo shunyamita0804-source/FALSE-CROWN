@@ -1,4 +1,5 @@
-import { t as tt } from '../../../i18n/i18n';
+import { lineText } from '../../../i18n/data';
+import { getLang, monthWord, t as tt } from '../../../i18n/i18n';
 import NEWS from '../../../locales/ja/comp_news_lines.json';
 import { COMP_CONF } from '../../../matches/comp';
 import * as RL from '../../../matches/comp_rule';
@@ -18,7 +19,8 @@ export function initBoss(): void {
   // 新聞の記事（分野ごとに、上がる・下がる・うわさ）
   const { n: N, when: T, talk: TALK } = NEWS as any;
   BO.SEC = NEWS.sec;
-  BO.N = N;
+  // 英語は、文と文の間に空きを入れる
+  const gap = getLang() === 'ja' ? '' : ' ';
   const used: any = {};
   BO.world = (tier: any) => {
     const S = BO.SEC[tier],
@@ -31,14 +33,16 @@ export function initBoss(): void {
       };
     const A = S.map((s: any, i: any) => {
       const a: any = pk(s, k[i] > 0 ? N[s].u : k[i] < 0 ? N[s].d : N[s].x),
-        t = RL.pick(T[st[i] / 10]);
+        t = lineText(RL.pick(T[st[i] / 10]) as string);
       return {
-        h: a[0],
+        s: i, // 分野（office.ts の新聞の出来事が、この番号で記事を探す）
+        h: lineText(a[0]),
         b: [
-          a[1],
-          a[2].replace('{t}', t) +
+          lineText(a[1]) + gap,
+          lineText(a[2]).replace('{t}', t) +
             (peak[i]
-              ? RL.pick([tt('comp.boss.363'), tt('comp.boss.364'), tt('comp.boss.365')]).replace(
+              ? gap +
+                RL.pick([tt('comp.boss.363'), tt('comp.boss.364'), tt('comp.boss.365')]).replace(
                   '{u}',
                   en[i] < 13 ? tt('comp.boss.366') : en[i] < 18 ? tt('comp.boss.367') : en[i] < 23 ? tt('comp.boss.368') : tt('comp.boss.369'),
                 )
@@ -48,9 +52,9 @@ export function initBoss(): void {
     });
     for (let i = 0; i < 2; i++) {
       const a: any = pk('talk', TALK);
-      A.push({ h: a[0], b: [a[1], a[2]] });
+      A.push({ h: lineText(a[0]), b: [lineText(a[1]) + gap, lineText(a[2])] });
     }
-    return { S, k, st, d, tier, peak, en, A: RL.shuf(A) };
+    return { S: S.map((x: string) => lineText(x)), k, st, d, tier, peak, en, A: RL.shuf(A) };
   };
   const pan = (id: any) => {
     let e = $('#' + id);
@@ -64,11 +68,11 @@ export function initBoss(): void {
   };
   // メモ：h＝記事の見出し（自動で付く）、t＝なぞった文、s＝自分で貼った分野（null＝まだ）
   const memo = (m: any, i: any, S: any, at = 'data-m') =>
-    `<button class="memo${m.s == null ? '' : ' tg2'}" ${at}="${i}" ${m.s == null ? '' : `style="--c:${COL[m.s]}"`}><b>${S && m.s != null ? `<u>${[...S[m.s]].map((c: string) => `<i>${c}</i>`).join('')}</u>` : ''}${m.h}</b><span>${m.t}</span></button>`;
+    `<button class="memo${m.s == null ? '' : ' tg2'}" ${at}="${i}" ${m.s == null ? '' : `style="--c:${COL[m.s]}"`}><b>${S && m.s != null ? `<u>${gap ? S[m.s] : [...S[m.s]].map((c: string) => `<i>${c}</i>`).join('')}</u>` : ''}${m.h}</b><span>${m.t}</span></button>`;
   const memos = (del: any, t: any, extra = '', S?: any) =>
     `<div class="sid"><h3>${t}</h3>${Array.from({ length: 5 }, (_: any, i: any) => (BO.memo[i] ? memo(BO.memo[i], i, S, del ? 'data-del' : 'data-mm') : `<div class="memo e">${del ? tt('comp.boss.370', { v: i + 1 }) : ''}</div>`)).join('')}${extra}</div>`;
   /** メモ1つの文字数。手がかりの文（記事の2文目・いつまでの文）は、どれも1つに収まる（tests/comp.test.ts）。記事の全文は収まらない */
-  const CUT = COMP_CONF.memo;
+  const CUT = COMP_CONF.memo * (gap ? 3 : 1);
   /** メモは、どれも全文を見せる。5枚が枠に入るまで字を小さくする */
   const fit = (e: any) => {
     const s = e && (e.classList.contains('sid') ? e : e.querySelector('.sid'));
@@ -85,6 +89,7 @@ export function initBoss(): void {
     const e = (c: any) => tt('comp.boss.371').includes(c);
     while (a > 0 && !e(s[a - 1])) a--;
     while (b < s.length - 1 && !e(s[b])) b++;
+    while (a < b && s[a] === ' ') a++;
     return [a, b];
   };
 
@@ -100,7 +105,7 @@ export function initBoss(): void {
       const draw = () => {
         const L = w.A.slice(pg * 4, pg * 4 + 4),
           ch = (t: any, o: any) => [...t].map((c: any, i: any) => `<s data-c="${o + i}">${c}</s>`).join('');
-        e.innerHTML = `<div class="ppr"><h1>${tt('comp.boss.376')}<small>${tt('comp.boss.377', { v: RL.MON[U.g.k], v2: pg + 1 })}</small></h1>${L.map((a: any, i: any) => `<div class="art" data-a="${i}" style="left:${i % 2 ? 320 : 16}px;top:${i < 2 ? 38 : 194}px"><h4>${a.h}</h4><p>${ch(a.b[0], 0)}${ch(a.b[1], a.b[0].length)}</p></div>`).join('')}</div>${memos(1, tt('comp.boss.372'), `<div class="two2"><button class="c" data-pg="1">${pg ? tt('comp.boss.373') : tt('comp.boss.374')}</button><button class="c g" data-ok="1">${tt('comp.boss.375')}</button></div>`)}`;
+        e.innerHTML = `<div class="ppr"><h1>${tt('comp.boss.376')}<small>${tt('comp.boss.377', { v: monthWord(RL.MON[U.g.k]!), v2: pg + 1 })}</small></h1>${L.map((a: any, i: any) => `<div class="art" data-a="${i}" style="left:${i % 2 ? 320 : 16}px;top:${i < 2 ? 38 : 194}px"><h4>${a.h}</h4><p>${ch(a.b[0], 0)}${ch(a.b[1], a.b[0].length)}</p></div>`).join('')}</div>${memos(1, tt('comp.boss.372'), `<div class="two2"><button class="c" data-pg="1">${pg ? tt('comp.boss.373') : tt('comp.boss.374')}</button><button class="c g" data-ok="1">${tt('comp.boss.375')}</button></div>`)}`;
         fit(e);
       };
       draw();
@@ -172,7 +177,8 @@ export function initBoss(): void {
             [a, b] = snap(T0, Math.min(s.i, s.j), Math.max(s.i, s.j)),
             t = T0.slice(a, b + 1)
               .join('')
-              .replace(/、$/, ''),
+              .replace(/、$/, '')
+              .trim(),
             h = s.a.querySelector('h4').textContent,
             few = Math.abs(s.i - s.j) < 2;
           s = null;

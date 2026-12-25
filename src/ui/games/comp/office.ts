@@ -191,7 +191,7 @@ export function initOffice(): void {
       run: async (g: any, c: any) => {
         const pr = c.pr,
           w = BO.world(RL.tier(g)),
-          at = (i: any) => w.A.find((a: any) => BO.N[w.S[i]] && [...BO.N[w.S[i]].u, ...BO.N[w.S[i]].d, ...BO.N[w.S[i]].x].some((n: any) => n[0] === a.h)),
+          at = (i: any) => w.A.find((a: any) => a.s === i),
           up = RL.shuf([0, 1, 2, 3, 4, 5].filter((i: any) => w.k[i] > 0))[0],
           dn = RL.shuf([0, 1, 2, 3, 4, 5].filter((i: any) => w.k[i] <= 0)).slice(0, 2),
           O = RL.shuf([up, ...dn]);

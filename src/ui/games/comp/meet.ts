@@ -1,4 +1,4 @@
-import { t as tt } from '../../../i18n/i18n';
+import { monthWord, t as tt } from '../../../i18n/i18n';
 import * as RL from '../../../matches/comp_rule';
 import { $, AU, FX, M8, TB, U, WD, later, line, roleName, short } from './ctx';
 
@@ -119,8 +119,8 @@ export function initMeet(): void {
     U.skip(!!g.fired9);
     g.fired9 = 1;
     se('bell');
-    if (isOff()) await U.big(`<small>${tt('comp.meet.20', { v: RL.MON[g.k] })}</small>${tt('comp.meet.19')}<small>${tt('comp.meet.21')}</small>`, 2800);
-    else await U.big(`<small>${tt('comp.meet.20', { v: RL.MON[g.k] })}</small>${tt('comp.meet.19')}<small>${me.role ? tt('comp.meet.22') : tt('comp.meet.23')}</small>`, 3200);
+    if (isOff()) await U.big(`<small>${tt('comp.meet.20', { v: monthWord(RL.MON[g.k]!) })}</small>${tt('comp.meet.19')}<small>${tt('comp.meet.21')}</small>`, 2800);
+    else await U.big(`<small>${tt('comp.meet.20', { v: monthWord(RL.MON[g.k]!) })}</small>${tt('comp.meet.19')}<small>${me.role ? tt('comp.meet.22') : tt('comp.meet.23')}</small>`, 3200);
     // 社長を下ろす動き
     const sn = RL.sen(g);
     g.ev.forEach((e: any) => {

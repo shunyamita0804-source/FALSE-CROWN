@@ -1,10 +1,25 @@
 // クラウン・カンパニー（DAY5）：1試合を勝手に遊びながら、押す物が全部、ノッチと下の線の内側にあって、真ん中に指が届くかを見る。
 //   IPHONE=1 sh scripts/with-preview.sh node scripts/check-comp-tap.cjs [写真の保存先]   （IPHONE=852・付けない 844×390・SEED=数）
+// GAME_LANG=en で英語、ROLE=pres|sen|sales_h|dev_h|pr_h|sales|dev|pr で望む役。英語の時は、残った日本語と、枠からはみ出した字も書き出す（不合格には数えない）。
 // アップ絵の顔が横に伸びたり、頭やあごが枠で切れたりしていないかも見る。
 // compBot は要素を直に押すので、画面の外や別の物の下にあるボタンでも通ってしまう。それをここで見つける。
 const { chromium } = require('playwright');
 const { newPhoneContext } = require('./iphone.cjs');
 const { compBot } = require('./comp-bot.cjs');
+
+const EN = process.env.GAME_LANG === 'en';
+/** 英語の時だけ：日本語のまま残った字と、枠より長い字を集める */
+const texts = () => {
+  const res = (window.__txt = { ja: {}, over: {} });
+  setInterval(() => document.querySelectorAll('.comp-root *').forEach((e) => {
+    if (!e.offsetParent || !e.firstChild) return;
+    const at = `${e.closest('[id]')?.id ?? ''} ${e.tagName}.${String(e.className?.baseVal ?? e.className).slice(0, 24)}`;
+    const own = [...e.childNodes].filter((n) => n.nodeType === 3 && n.data.trim()).map((n) => n.data.trim()).join(' '); if (!own) return;
+    if (/[ぁ-んァ-ヶ一-龥]/.test(own)) res.ja[own.slice(0, 60)] ??= at;
+    const cs = getComputedStyle(e), g = document.createRange(); g.selectNodeContents(e); const a = g.getBoundingClientRect(), b = e.getBoundingClientRect(), k = e.offsetWidth ? b.width / e.offsetWidth : 1;
+    if (cs.display !== 'inline' && b.width > 8 && (a.width > b.width + 3 * k || a.height > b.height + 8 * k)) res.over[at] ??= `${own.slice(0, 50)}（横 ${Math.round((a.width - b.width) / k)}・縦 ${Math.round((a.height - b.height) / k)}）`;
+  }), 200);
+};
 
 /** 画面が動いている間は数えない。同じ所で3回（約0.25秒）続いた物だけ不合格にする */
 const watch = () => {
@@ -55,17 +70,19 @@ const watch = () => {
     }
     return null;
   }, seed0);
+  if (EN) await p.evaluate(() => { const k = 'fc.meta', m = JSON.parse(localStorage.getItem(k) || '{}'); m.settings = { ...(m.settings || {}), lang: 'en' }; localStorage.setItem(k, JSON.stringify(m)); });
   await p.reload();
   for (let i = 0; i < 60 && !(await p.evaluate(() => !!window.__comp)); i++) {
-    const b = p.getByRole('button', { name: 'つづきから', exact: true }); if (await b.count()) await b.tap({ timeout: 1500 }).catch(() => {}); else if (i % 3 === 2) await p.touchscreen.tap(400, 200);
+    const b = p.getByRole('button', { name: EN ? 'Continue' : 'つづきから', exact: true }); if (await b.count()) await b.tap({ timeout: 1500 }).catch(() => {}); else if (i % 3 === 2) await p.touchscreen.tap(400, 200);
     await p.waitForTimeout(400);
   }
   await p.waitForFunction(() => window.__comp && document.querySelector('.comp-root'), null, { timeout: 20000 });
-  await p.evaluate(watch); await p.evaluate(compBot, 3);
+  await p.evaluate(watch); if (EN) await p.evaluate(texts); await p.evaluate((r) => { window.__cbkRole = r; }, process.env.ROLE); await p.evaluate(compBot, 3);
   const t0 = Date.now(); let n = 0;
-  while (Date.now() - t0 < 420000 && await p.evaluate(() => !!document.querySelector('.comp-root'))) { if (out && n < 60) await p.screenshot({ path: `${out}/tap${String(n++).padStart(2, '0')}.jpg`, type: 'jpeg', quality: 80 }); await p.waitForTimeout(3000); }
+  while (Date.now() - t0 < 420000 && !err.length && await p.evaluate(() => !!document.querySelector('.comp-root'))) { if (out && n < +(process.env.SHOTS ?? 60)) await p.screenshot({ path: `${out}/tap${String(n++).padStart(3, '0')}.jpg`, type: 'jpeg', quality: 80 }); await p.waitForTimeout(+(process.env.EVERY ?? 3000)); }
   const done = !(await p.evaluate(() => !!document.querySelector('.comp-root'))), r = await p.evaluate(() => window.__tap), bad = Object.keys(r.bad);
   console.log(`種 ${seed}　${done ? '決算まで進んだ' : '時間切れ'}　見た所 ${Object.keys(r.seen).join(' ')}　顔 ${r.faces ?? 0}回`);
+  if (EN) { const x = await p.evaluate(() => window.__txt); for (const k in x.over) console.log('はみ出し', k, '｜', x.over[k]); for (const k in x.ja) console.log('日本語', x.ja[k], '｜', k); }
   bad.forEach((k) => console.log('NG', k)); err.forEach((e) => console.log('NG エラー', e));
   const ok = done && !bad.length && !err.length && Object.keys(r.seen).length > 4;
   console.log(ok ? 'ALL OK' : `NG ${bad.length + err.length}`); await br.close(); process.exit(ok ? 0 : 1);

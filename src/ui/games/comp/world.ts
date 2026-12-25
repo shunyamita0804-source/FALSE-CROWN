@@ -739,11 +739,12 @@ export function initWorld(): void {
       edge = (y: number, a = 30, b = 30) => Math.max(top + a, Math.min(low - b, y));
     // 上の帯の下に「＋11」が出ている間は、右上の名札を下へよける
     dodge += (($('#top').classList.contains('fly8') ? 1 : 0) - dodge) * 0.16;
-    const plate = ([x, y0, t]: any) => {
+    const plate = ([x0, y0, t]: any) => {
         const y1 = y0 < 80 || y0 > 600 ? edge(y0) : y0,
-          y = dodge > 0.01 && x > 850 && y1 > top - 20 ? Math.max(y1, top + 30 + (42 / K) * dodge) : y1;
+          y = dodge > 0.01 && x0 > 850 && y1 > top - 20 ? Math.max(y1, top + 30 + (42 / K) * dodge) : y1;
         cx.font = '700 23px "Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif';
-        const w = cx.measureText(t).width + 24;
+        const w = cx.measureText(t).width + 24,
+          x = Math.max(w / 2 + 6, Math.min(1274 - w / 2, x0)); // 長い名札（英語）が、部屋の端から出ないように
         WD.box(x - w / 2, y - 17, w, 34, 7, '#170d0ae0', '#d8b25a', 2);
         txt(t, x, y + 1, 23, '#ffe9b8', '', 0);
         // 売店が開くのは自由時間だけ。それ以外は、名札の下に札を下げる

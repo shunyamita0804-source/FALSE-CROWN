@@ -6,7 +6,7 @@
 import { Sound } from '../../../audio/audio';
 import { assetUrl } from '../../../assets/registry';
 import type { CharId } from '../../../data/characters';
-import { t } from '../../../i18n/i18n';
+import { monthWord, t } from '../../../i18n/i18n';
 import { COMP, compSeg, compMonth, type CompMove, type CompState, type CompView } from '../../../matches/comp';
 import * as RL from '../../../matches/comp_rule';
 import { faceUrl } from '../../art';
@@ -48,7 +48,7 @@ export function renderComp(v: CompView, ui: MatchUi): { main: Child } {
 /** 主人公が出ていない試合：いまの手持ちの順 */
 function watch(v: CompView, ui: MatchUi): HTMLElement {
   const P = [...(v.g?.people ?? [])].sort((a, b) => b.gold - a.gold);
-  return h('div', { class: 'comp-watch' }, h('h3', null, t('comp.watch.title', { m: RL.MON[Math.min(11, compMonth(v.at))], n: Math.round(v.g?.co.cash ?? 0) })),
+  return h('div', { class: 'comp-watch' }, h('h3', null, t('comp.watch.title', { m: monthWord(RL.MON[Math.min(11, compMonth(v.at))]!), n: Math.round(v.g?.co.cash ?? 0) })),
     h('ol', null, P.map((p) => h('li', null, h('img', { src: faceUrl(p.who), alt: '' }), h('span', null, ui.name(p.who)), h('small', null, roleName(p.role)), h('b', null, t('comp.watch.gold', { n: p.gold }))))));
 }
 

@@ -1,4 +1,4 @@
-import { t as tt } from '../../../i18n/i18n';
+import { monthWord, t as tt } from '../../../i18n/i18n';
 import { COMP_CONF, compMonth, compSeg, compSegOf, type CompRow, type CompState } from '../../../matches/comp';
 import * as RL from '../../../matches/comp_rule';
 import { $, AU, BO, E8, FR, FX, JOB, M8, TB, U, WD, alive, art, img, depName, line, roleName } from './ctx';
@@ -282,13 +282,13 @@ export function initFlow(): void {
   const SEG: Record<string, (g: any, io: any) => Promise<number | void>> = {
     open: async (g, io) => {
       const me = g.people[0],
-        m = RL.MON[g.k];
+        m = monthWord(RL.MON[g.k]!);
       hide();
       WD.show = false;
       hf = 0;
       if (!me.role) {
         U.top();
-        await flip(m + tt('comp.flow.83'), RL.isQ(g) ? tt('comp.flow.84') : '');
+        await flip(tt('comp.flow.105', { v: m }), RL.isQ(g) ? tt('comp.flow.84') : '');
         await left(g.k);
         if (await out(g)) return ffwd(io);
         RL.begin(g);
@@ -297,7 +297,7 @@ export function initFlow(): void {
       }
       RL.begin(g);
       U.top();
-      await flip(m + tt('comp.flow.83'), RL.isQ(g) ? tt('comp.flow.84') : g.k ? '' : tt('comp.flow.85'));
+      await flip(tt('comp.flow.105', { v: m }), RL.isQ(g) ? tt('comp.flow.84') : g.k ? '' : tt('comp.flow.85'));
       await left(g.k);
       if (g.carded !== RL.pres(g).i) await FX.CEO(g);
       floor(g);
@@ -388,7 +388,7 @@ export function initFlow(): void {
         f = g.people.find((p: any, i: any) => was[i] && !p.role);
       se('flip', 0.6);
       await U.big(
-        `<div class="cal"><i></i><b>${tt('comp.flow.105', { v: RL.MON[g.k - 1] })}</b></div><small>${tt('comp.flow.106', { v: f ? tt('comp.flow.103', { name: nm(f) }) : tt('comp.flow.104'), gold: g.people[0].gold })}</small>`,
+        `<div class="cal"><i></i><b>${tt('comp.flow.105', { v: monthWord(RL.MON[g.k - 1]!) })}</b></div><small>${tt('comp.flow.106', { v: f ? tt('comp.flow.103', { name: nm(f) }) : tt('comp.flow.104'), gold: g.people[0].gold })}</small>`,
         700,
       );
       if (g.people[0].role && g.k < 12) {
@@ -524,12 +524,12 @@ export function initFlow(): void {
     const g = U.g,
       r = (g && g.rec) || [];
     U.modal(
-      `<button class="x" aria-label="${tt('comp.close')}"></button><h2>${tt('comp.flow.210')}</h2>${r.length ? `<table class="rc"><tr><th>${tt('comp.flow.83')}</th><th>${tt('comp.flow.202')}</th><th>${tt('comp.flow.56')}</th><th>${tt('comp.flow.203')}</th><th>${tt('comp.flow.204')}</th><th>${tt('comp.flow.205')}</th><th>${tt('comp.flow.206')}</th></tr>${r.map((x: any) => `<tr><td>${tt('comp.flow.201', { m: x.m })}</td><td>${roleName(x.me.role)}</td><td>${x.me.a == null ? tt('comp.flow.25') : ri(x.me.a * 100) + '%'}</td><td>${U.dl(x.me.sal)}</td><td>${x.me.com || tt('comp.flow.25')}</td><td><b>${ri(x.cash)}</b></td><td>${x.blame == null ? tt('comp.flow.25') : nm(g.people[x.blame])}</td></tr>`).join('')}</table>` : ''}${
+      `<button class="x" aria-label="${tt('comp.close')}"></button><h2>${tt('comp.flow.210')}</h2>${r.length ? `<table class="rc"><tr><th>${tt('comp.flow.83')}</th><th>${tt('comp.flow.202')}</th><th>${tt('comp.flow.56')}</th><th>${tt('comp.flow.203')}</th><th>${tt('comp.flow.204')}</th><th>${tt('comp.flow.205')}</th><th>${tt('comp.flow.206')}</th></tr>${r.map((x: any) => `<tr><td>${tt('comp.flow.201', { m: monthWord(x.m) })}</td><td>${roleName(x.me.role)}</td><td>${x.me.a == null ? tt('comp.flow.25') : ri(x.me.a * 100) + '%'}</td><td>${U.dl(x.me.sal)}</td><td>${x.me.com || tt('comp.flow.25')}</td><td><b>${ri(x.cash)}</b></td><td>${x.blame == null ? tt('comp.flow.25') : nm(g.people[x.blame])}</td></tr>`).join('')}</table>` : ''}${
         U.notes.length
           ? `<ul style="margin-top:8px">${U.notes
               .slice()
               .reverse()
-              .map((n: any) => `<li><span style="color:var(--gold2)">${tt('comp.flow.207', { m: n.m, k: n.k })}</span>${tt('comp.flow.208', { t: n.t })}</li>`)
+              .map((n: any) => `<li><span style="color:var(--gold2)">${tt('comp.flow.207', { m: monthWord(n.m), k: n.k })}</span>${tt('comp.flow.208', { t: n.t })}</li>`)
               .join('')}</ul>`
           : `<p>${tt('comp.flow.209')}</p>`
       }`,

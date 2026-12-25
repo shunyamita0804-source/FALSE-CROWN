@@ -1,4 +1,4 @@
-import { t as tt } from '../../../i18n/i18n';
+import { monthWord, t as tt } from '../../../i18n/i18n';
 import { assetUrl } from '../../../assets/registry';
 import { swapFace } from '../../loading';
 import { splitSentences } from '../../../core/sentences';
@@ -401,7 +401,7 @@ export function initCore(): void {
   U.top = () => {
     const g = U.g,
       p = g.people[0];
-    $('#mon').textContent = RL.MON[g.k] + tt('comp.core.8');
+    $('#mon').textContent = tt('comp.flow.105', { v: monthWord(RL.MON[g.k]!) });
     $('#rol').textContent = short(p);
     U.trust();
     U.bag();
