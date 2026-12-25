@@ -32,8 +32,6 @@
 .hd-memo-c { height: 55px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 7px; border: 1.5px solid rgba(216,178,90,0.35); background: rgba(255,255,255,0.05); color: var(--ivory-dim); font: inherit; font-size: 1.2em; line-height: 1; }
 .hd-memo-c.yes { color: #9be7a6; border-color: #9be7a6; background: rgba(120,220,140,0.14); font-weight: 700; }
 .hd-memo-c.no { color: #ff9c94; background: rgba(0,0,0,0.25); }
-/* 記号の無い丸ボタンは、文字を円の真ん中に */
-.rs .rs-rev-foot .fc-redbtn-label { top: 50%; bottom: auto; transform: translateY(-50%); font-size: 1.5em; }
 .rs .rs-text { text-wrap: balance; }
 .match .hd-h01 .hd-clue { background: rgba(10,14,28,0.78); }
 .match .hd-h01 .hd-clue.on { background: rgba(28,66,44,0.86); }

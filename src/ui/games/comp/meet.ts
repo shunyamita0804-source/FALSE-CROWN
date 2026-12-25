@@ -64,7 +64,7 @@ export function initMeet(): void {
     T.mood(c, 'pale');
     await U.sleep(350);
     se('over', 0.6);
-    await T.cut(c, `<small>${tt('comp.stage.nom')}</small>${nm(c)}`, 'pale', 1800, 'nm9');
+    await T.cut(c, `<small>${tt('comp.stage.nom')}</small>${nm(c)}`, 'pale', 1800, 'name');
   };
   /** 1人目が残った後の、代わりの指名 */
   const second = async (g: any, c: any, t: string) => {
@@ -74,7 +74,7 @@ export function initMeet(): void {
     T.shake(c);
     T.mood(c, 'pale');
     se('warn', 0.6);
-    await T.cut(c, `<small>${t}</small>${nm(c)}`, 'pale', 1800, 'nm9');
+    await T.cut(c, `<small>${t}</small>${nm(c)}`, 'pale', 1800, 'name');
     if (c.i) await say(c, 'pl', 'sad');
   };
   // はい・いいえ：卓が開いていれば、卓の上で聞く
@@ -120,7 +120,7 @@ export function initMeet(): void {
       T.shake(sn);
       T.mood(sn, 'pale');
       se('over', 0.8);
-      await T.cut(pr, `<small>${tt('comp.meet.25')}</small>${tt('comp.stage.cok')}`, 'pale', 2400, 'vs9 cp9', sn);
+      await T.cut(pr, `<small>${tt('comp.meet.25')}</small>${tt('comp.stage.cok')}`, 'pale', 2400, 'vs', sn);
       T.dark(false);
       out = RL.drop(g, true);
     } else {

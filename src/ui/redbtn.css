@@ -11,16 +11,21 @@
 .fc-redbtn.on .fc-redbtn-glow { animation: fc-redbtn-pulse 0.8s ease-in-out infinite; }
 .fc-redbtn:disabled .fc-redbtn-glow { opacity: 0; animation: none; }
 @keyframes fc-redbtn-pulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.65; } }
-/* 記号は上 6 割（64/176）、文字は下 1/4 */
-.fc-redbtn-ic { left: 50%; top: 17%; width: 36.4%; height: 36.4%; transform: translateX(-50%); }
-.fc-redbtn:disabled .fc-redbtn-ic { filter: grayscale(1) brightness(0.6); }
-.fc-redbtn-label { position: absolute; left: 0; right: 0; top: 62%; text-align: center; color: #fff; font-size: calc(var(--rb) * 0.17); font-weight: 800; letter-spacing: 0.08em; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85); pointer-events: none; }
-.fc-redbtn:disabled .fc-redbtn-label { color: #b9b9b9; }
-/* 2行の文字（5文字以上）。記号の無いボタンは丸の真ん中、記号のあるボタンは記号の下 */
+/* 記号は上半分、文字はその下。文字の大きさは、いちばん長い行の字数（data-n、ui/actlabel.ts）で決める。輪の内側は直径の 78% */
 .fc-redbtn { flex: none; }
-.fc-redbtn .fc-redbtn-label:has(br) { top: 50%; transform: translateY(-50%); line-height: 1.12; letter-spacing: 0.02em; }
-.fc-redbtn:has(.fc-redbtn-label br) .fc-redbtn-ic { top: 12%; width: 30%; height: 30%; }
-.fc-redbtn:has(.fc-redbtn-ic) .fc-redbtn-label:has(br) { top: 44%; transform: none; font-size: calc(var(--rb) * 0.17); }
-.fc-redbtn:has(.fc-redbtn-ic) .fc-redbtn-label.long:has(br) { font-size: calc(var(--rb) * 0.145); }
-/* 記号の無い短い文字（着る・飲む・使う）も丸の真ん中へ */
-.fc-redbtn:not(:has(.fc-redbtn-ic)) .fc-redbtn-label { top: 50%; transform: translateY(-50%); }
+.fc-redbtn-ic { left: 50%; top: 18%; width: 34%; height: 34%; transform: translateX(-50%); }
+.fc-redbtn:disabled .fc-redbtn-ic { filter: grayscale(1) brightness(0.6); }
+.fc-redbtn-label { --f: 0.26; position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; white-space: nowrap; color: #fff3d2; font-family: var(--btn-serif); font-size: calc(var(--rb) * var(--f)); font-weight: 800; line-height: 1.12; text-shadow: 0 0 5px #3a0510, 0 2px 4px #1c0106, 0 3px 9px #1c0106; pointer-events: none; }
+.fc-redbtn:disabled .fc-redbtn-label { color: #b9b4a8; text-shadow: 0 2px 4px #000; }
+.fc-redbtn-label[data-n="3"] { --f: 0.225; }
+.fc-redbtn-label[data-n="3"]:has(br) { --f: 0.205; }
+.fc-redbtn-label[data-n="4"] { --f: 0.172; }
+.fc-redbtn-label[data-n="5"] { --f: 0.145; }
+.fc-redbtn-label[data-n="6"] { --f: 0.122; }
+/* 記号のあるボタン */
+.fc-redbtn:has(.fc-redbtn-ic) .fc-redbtn-label { --f: 0.19; top: 54%; transform: none; }
+.fc-redbtn:has(.fc-redbtn-ic) .fc-redbtn-label[data-n="4"] { --f: 0.155; }
+.fc-redbtn:has(.fc-redbtn-ic) .fc-redbtn-label:is([data-n="5"], [data-n="6"]) { --f: 0.12; }
+.fc-redbtn:has(.fc-redbtn-label br) .fc-redbtn-ic { top: 14%; width: 28%; height: 28%; }
+.fc-redbtn:has(.fc-redbtn-ic) .fc-redbtn-label:has(br) { --f: 0.155; top: 44%; }
+.fc-redbtn:has(.fc-redbtn-ic) .fc-redbtn-label:has(br):is([data-n="4"], [data-n="5"], [data-n="6"]) { --f: 0.125; }
