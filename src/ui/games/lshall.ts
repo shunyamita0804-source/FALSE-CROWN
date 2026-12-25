@@ -24,7 +24,7 @@ import { bubbleMs } from '../../core/sentences';
 import { t } from '../../i18n/i18n';
 import { Input } from '../../input/InputState';
 import { ccGroup } from '../../matches/cc';
-import { bagAll, bagSum, emptyBag, fixBag, LS, LS_ITEMS, lsFormFill, LS_CAP, LS_CARRY, LS_TODAY, LS_USE, lsItemGain, LS_CONF, lsTrust, lsFill, lsWeakSpeech, LS_NAME, LS_STAGES, lsAlive, lsCanSnack, lsCanTalk, lsCanToilet, lsDanger, lsPending, lsFormingMs, lsPhaseMs, lsSubmit, lsTalk, lsTeamOf, lsThird, lsTick, lsTimeout, lsInfoStay, lsValid, lsView, LS_LIGHT, lsGiveLight, LS_GOGGLES, lsGiveGoggles, lsCanUnlock, lsSlotOf, lsReservedBy, lsStashOpen, lsSeized, LS_HIDDEN, type LsHidden, type LsSlot, type Bag, type LsDest, type LsItem, type LsLockable, type LsEvent, type LsMove, type LsTell, type LsPhase, type LsRoom, type LsState, type LsTalkKind } from '../../matches/ls';
+import { bagAll, bagSum, emptyBag, fixBag, LS, LS_ITEMS, lsFormFill, LS_CAP, LS_CARRY, LS_TODAY, LS_USE, lsItemGain, LS_CONF, lsTrust, lsFill, lsWeakSpeech, LS_NAME, LS_STAGES, lsAlive, lsCanSnack, lsCanTalk, lsCanToilet, lsDanger, lsPending, lsFormingMs, lsPhaseMs, lsSubmit, lsTalk, lsTeamOf, lsThird, lsTick, lsTimeout, lsInfoStay, lsValid, lsView, LS_LIGHT, lsGiveLight, LS_GOGGLES, lsGiveGoggles, lsKeyReady, lsSlotOf, lsReservedBy, lsStashOpen, lsSeized, LS_HIDDEN, type LsHidden, type LsSlot, type Bag, type LsDest, type LsItem, type LsLockable, type LsEvent, type LsMove, type LsTell, type LsPhase, type LsRoom, type LsState, type LsTalkKind } from '../../matches/ls';
 import { lsAcceptTalk, lsToiletEat, lsTrustOf, lsWillYield, lsYieldDest } from '../../matches/ls_npc';
 import { tn } from '../../npc/speech';
 import { setFieldRules } from '../../world/fieldrules';
@@ -230,7 +230,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       const w = walk.get(id);
       if (id !== 'hero' && w?.state === 'inside') return false;
       // ロックの扉はマスターキーで開ける人の前だけ開く（12-15）
-      if (lk && !(id === 'hero' ? lsCanUnlock(s, 'hero', d as LsRoom) : w?.key && w.room === d)) return false;
+      if (lk && (id === 'hero' || !(w?.key && w.room === d))) return false;
       return Math.abs(a.pos.x - DOOR_X[d]) <= 0.6 && a.pos.y <= 4.2 && (id !== 'hero' || heroDoorOk(d));
     });
   }
@@ -242,8 +242,8 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (!heroAlive() || busy) return false;
     if (d === 'next') return gather === 'morning' && s.phase === 'meet';
     const p = s.p.hero;
-    // マスターキー（12-15）：「残る」で卓に戻った後、ロックの扉から入れる
-    if (lsCanUnlock(s, 'hero', d)) return true;
+    // マスターキー（12-15）：ロックの扉の前で「解除する」が出る（12-25：先に「残る」を選んでいなくてもよい）
+    if (lsKeyReady(s, 'hero', d)) return true;
     return s.phase === 'rooms' && !p.room && !p.out && !locked(d as LsLockable) && !heroTeam()?.used[d as LsRoom] && !lsReservedBy(s, 'hero', d);
   }
   /** 寝室の扉：夜（食事の後）に誰かが前に立つと開く */
@@ -460,6 +460,8 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       heroBack(room);
     },
     left: () => { const lim = lsPhaseMs(s, 'hero'); return lim ? lim - (s.t - s.phaseAt) : 1; },
+    bag: () => openBag(),
+    closeBag: () => closeBags(),
   });
   // ---- 変電室（端末。lsinfo.ts。12-14 段階②） ----
   const info = lsInfoRoom({
@@ -474,6 +476,8 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       heroBack('info');
     },
     left: () => { const lim = lsPhaseMs(s, 'hero'); return lim ? lim - (s.t - s.phaseAt) : 1; },
+    bag: () => openBag(),
+    closeBag: () => closeBags(),
     name,
     line: (key, id, vars) => tn(`ls.say.${key}`, id, vars),
     rel: (id, o) => rel(id, o),
@@ -545,9 +549,10 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (/^(ev\.(start\.need|end\.low)|react\.|share)/.test(key)) return lsDanger(s.p[id].g) === 'safe' ? text : text.replace(/！/g, '。').replace(/!+/g, '.');
     return lsWeakSpeech(text, lsDanger(s.p[id].g));
   };
-  /** 「本当の量を教え合う」で相手が言う数：いま持っている物そのもの（前は、誰でもいつも「乾パン、あと二つ」と言っていた。2026-12-25） */
+  /** 「バッグを見せ合う」で相手が言う数：見せた中身そのもの（二重底の1つは言わない。前は、誰でもいつも「乾パン、あと二つ」と言っていた。2026-12-25） */
   const shareLine = (id: CharId) => {
-    const bag = fixBag(s.p[id].bag);
+    const e = [...(s.events[s.p[id].team] ?? [])].reverse().find((x) => x.kind === 'share' && x.stage === s.stage && (x.who === id || x.to === id));
+    const bag = fixBag(e ? (e.who === id ? e.bag : e.bag2) : s.p[id].bag);
     return bagSum(bag) > 0 ? tl('share', id, { items: itemsText(bag) }) : tl('share.none', id);
   };
   /** 話し手から相手への間柄の札（lssay.ts） */
@@ -644,7 +649,8 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     else if (s.t - settleAt >= 250) { settleAt = s.t + 2000; fastForward(); }
   }
   /** 会話の窓が開いている（相手の返事を読み終える前に、報告の画面をかぶせない） */
-  const talkOpen = () => ['talk', 'choose', 'confirm'].includes(topLayer()?.name ?? '');
+  // バッグを見せ合う画面を見ている間も、話の途中（報告の画面を上に重ねない）
+  const talkOpen = () => !!shareClose || ['talk', 'choose', 'confirm'].includes(topLayer()?.name ?? '');
   /** 主人公を近い空いた椅子に座らせる（その椅子を主人公の席にして、仲間の割り当てを入れ替える） */
   function claimHeroSeat(maxD: number): boolean {
     const g = heroTeam();
@@ -768,7 +774,10 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
           if (sp && ((s.p[e.who].wc ?? 0) >= 2 || ((e.n ?? 0) > 0 && hashOf(sp, s.stage) % 2 === 0))) setTimeout(() => !dead && say(sp, tl((s.p[e.who!].wc ?? 0) >= 2 ? 'wcLong' : 'wcShrink', sp)), 2200);
           break;
         }
-        case 'share': if (e.who && e.who !== 'hero' && e.to === 'hero') say(e.who, shareLine(e.who)); break;
+        case 'share':
+          if (e.who && e.who !== 'hero' && e.to === 'hero') say(e.who, shareLine(e.who));
+          if (e.who === 'hero' || e.to === 'hero') showShare(e);
+          break;
         // 抗議の決着：3人目の一言・渡した人／通らなかった人の一言
         case 'sided': if (e.who && e.who !== 'hero' && e.to) say(e.who, tl(e.about && s.p[e.to]?.appeal?.to === e.about ? 'side.from' : 'side.to', e.who, { name: name(e.to) })); break;
         case 'protestWon': if (e.to && e.to !== 'hero') setTimeout(() => !dead && say(e.to!, tl('protest.give', e.to!, { item: itemName(e.item ?? 'water') })), 1200); break;
@@ -900,7 +909,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       case 'give': return t('ls.me.give');
       case 'appeal': return m.to ? t(`ls.me.protest.${m.reason ?? 'team'}`, { name: name(m.to), item: itemName(m.item ?? 'water') }) : t('ls.me.accept');
       case 'side': return t(m.pick === 'from' ? 'ls.me.sideFrom' : 'ls.me.sideTo', { name: name(m.pick === 'from' ? m.from : ((heroTeam()?.protests ?? []).find((x) => x.from === m.from)?.to ?? m.from)) });
-      case 'cookVote': return m.vote === 'vol' ? t('ls.me.cookVol') : m.vote === 'pass' ? t('ls.me.cookPass') : t('ls.me.cookRec', { name: name(m.vote) });
+      case 'cookVote': if (locked('kitchen')) return m.vote === 'vol' ? t('ls.me.fuel') : null; return m.vote === 'vol' ? t('ls.me.cookVol') : m.vote === 'pass' ? t('ls.me.cookPass') : t('ls.me.cookRec', { name: name(m.vote) });
       case 'cookReply': return t(m.yes ? 'ls.me.cookYes' : 'ls.me.cookNo');
       case 'snack': return null;
       default: return null;
@@ -1650,7 +1659,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         if (entering) return true;
         if (busy || inSide() || inWc || kitchenOpen || to.y >= 15) return false;
         // 主人公：いちばん上の段（扉の前）は、いま入れる扉の前だけ
-        if (id === 'hero' && to.y <= 4) { const d = DOOR_ORDER.find((x) => Math.abs(to.x - DOOR_X[x]) <= 1); return !!d && heroDoorOk(d); }
+        if (id === 'hero' && to.y <= 4) { const d = DOOR_ORDER.find((x) => Math.abs(to.x - DOOR_X[x]) <= 1); return !!d && heroDoorOk(d) && !(d !== 'next' && lsKeyReady(s, 'hero', d)); }
         return true;
       },
       // 見えるのは主人公のチームで、生きていて、小部屋の中にいない人だけ
@@ -1664,7 +1673,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (busy || inSide() || s.phase !== 'rooms') return;
     const g = heroTeam()!;
     const p = s.p.hero;
-    if (room !== 'stay' && room !== 'info' && lsCanUnlock(s, 'hero', room as LsRoom)) { await heroUnlock(room as LsSmallRoom); return; }
+    if (room !== 'stay' && room !== 'info' && lsKeyReady(s, 'hero', room as LsRoom)) { await heroUnlock(room as LsSmallRoom); return; }
     if (p.room || p.out) { toast(t('ls.rooms.done')); return; }
     if (room !== 'stay' && locked(room as LsLockable)) { toast(t('ls.rooms.lockedRoom')); Sound.se('lsMetal'); return; }
     if (room !== 'stay' && g.used[room as LsRoom]) { toast(tn('ls.say.locked', 'hero')); Sound.se('error'); return; }
@@ -1682,12 +1691,13 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   /** マスターキーで開けて入る（12-15）。聞いてから。やめたら扉の前から一歩下がる */
   async function heroUnlock(room: LsSmallRoom) {
     busy = true;
-    const yes = await choose<boolean>(t('ls.key.ask', { room: roomName(room) }), h('div', { class: 'col', style: 'gap:6px' }, hidIcon('key'), h('div', { class: 'dim small' }, t('ls.key.note'))), [
+    const yes = await choose<boolean>(t('ls.key.ask', { room: roomName(room) }), h('div', { class: 'col', style: 'gap:6px' }, hidIcon('key'), h('div', { class: 'dim small' }, s.p.hero.plan && s.p.hero.plan !== 'stay' ? t('ls.key.noteDefy', { room: roomName(s.p.hero.plan) }) : t('ls.key.note'))), [
       { label: t('ls.key.open'), value: true, kind: 'primary' },
       { label: t('ls.key.cancel'), value: false },
     ], { pauses: true, cancel: false });
     if (dead) return;
     const m: LsMove = { t: 'unlock', room };
+    if (yes && !s.p.hero.room && !s.p.hero.out && lsValid(s, 'hero', { t: 'enter', room: 'stay' })) { ui.submit({ t: 'enter', room: 'stay' }); afterMove(); }
     if (!yes || !lsValid(s, 'hero', m)) { game.actors.hero.pos.y = 5; busy = false; return; }
     Sound.se('arkcUnlock');
     ui.submit(m);
@@ -2153,8 +2163,11 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       if (s.phase === 'sleep') return bed.active() ? go(t('ls.room.bedroom'), () => void nightBack()) : null;
       return s.phase === 'next' ? go(t('ls.room.bedroom'), () => void goNext()) : null;
     }
-    const d = a.y <= 4.6 ? DOOR_ORDER.find((x) => Math.abs(a.x - DOOR_X[x]) <= 1.1) : undefined;
+    // ロックの扉は閉まったまま（1段手前で止まる）なので、そこで「解除する」を出す
+    const near = DOOR_ORDER.find((x) => Math.abs(a.x - DOOR_X[x]) <= 1.1);
+    const d = near && a.y <= (near !== 'next' && lsKeyReady(s, 'hero', near) ? 5.1 : 4.6) ? near : undefined;
     if (!d || !free('up') || !heroDoorOk(d)) return null;
+    if (d !== 'next' && lsKeyReady(s, 'hero', d)) return { act: t('ls.key.act'), prompt: t('ls.key.prompt', { room: roomName(d) }), icon: 'cmd_knock', run: () => void heroEnter(d) };
     return d === 'next' ? { act: t('ls.door.go'), prompt: t('ls.door.goNext'), icon: 'cmd_knock', run: () => void goMorning() } : go(roomName(d), () => void heroEnter(d));
   }
   /** 寝室の出口（横になる前だけ）。下を向いていれば「横になる」より先、ほかを向いていれば後 */
@@ -2464,7 +2477,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const tn3 = third ? name(third) : '';
     api.say(tl(o.kind === 'pact' ? 'pactAsk' : o.kind === 'share' ? 'shareAsk' : 'suspectAsk', npc, { name: tn3 }));
     const hint = o.kind === 'pact' ? t('ls.talkk.pactHint') : o.kind === 'share' ? t('ls.talkk.shareHint') : t('ls.talkk.suspectHint', { name: tn3 });
-    const yes = await choose<boolean>(`${t('ls.cmd.whisper')}：${o.kind === 'suspect' ? t('ls.talkk.suspect', { name: tn3 }) : t(`ls.talkk.${o.kind}`)}`, h('div', { class: 'dim small' }, hint), [{ label: o.kind === 'pact' ? tl('pactYes', 'hero') : t('ls.cook.yes'), value: true, kind: 'primary' }, { label: tl(o.kind === 'pact' ? 'pactNo' : 'talkNo', 'hero'), value: false }], { pauses: false, cancel: false });
+    const yes = await choose<boolean>(`${t('ls.cmd.whisper')}：${o.kind === 'suspect' ? t('ls.talkk.suspect', { name: tn3 }) : t(`ls.talkk.${o.kind}`)}`, h('div', { class: 'dim small' }, hint), [{ label: o.kind === 'pact' ? tl('pactYes', 'hero') : t(o.kind === 'share' ? 'ls.share.yes' : 'ls.cook.yes'), value: true, kind: 'primary' }, { label: tl(o.kind === 'pact' ? 'pactNo' : 'talkNo', 'hero'), value: false }], { pauses: false, cancel: false });
     if (dead || !lsValid(s, 'hero', { t: 'chatReply', from: npc, yes })) return;
     ui.submit({ t: 'chatReply', from: npc, yes });
     afterMove();
@@ -3169,6 +3182,9 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
    * 物を押すと右に名前・効き目・みんなが知っている数と赤い丸。水・乾パン・缶詰は「口にする」、カイロは「使う」、上着は「着る」（人前なので見える）。
    * 毛布・暖房はその夜だけの物でリュックの外（下の列）。
    */
+  /** 開いているバッグ・二重底の画面を閉じる（小部屋の時間切れで外へ出る時） */
+  const bagPanes = new Set<() => void>();
+  const closeBags = () => { for (const c of [...bagPanes]) c(); };
   function openBag() {
     Sound.se('select');
     let sel: LsItem | null = null;
@@ -3191,7 +3207,12 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         return h('button', { type: 'button', style: pos, class: `ls-bagv-slot ${it}${sel === it && !selH ? ' on' : ''}`, onclick: () => { sel = it; selH = null; Sound.se('click'); paint(); } }, h('img', { src: art, alt: itemName(it) }));
       });
       // 12-14 納品のリュック（大）：body（人ごとの色を乗算）→ inner → 空き・選択の光・物 → detail。6か所の中心は README の表示座標
-      const [c] = LS_BAG_COLORS.hero ?? ['#3a5f9e', '#ccc'];
+      // 12-25 本人：二重底を手に入れたらバッグが変わる。革の色と、底の帯（中の物と「底を開ける」）。見えるのは自分の画面だけ
+      const deep = (p.hid?.secret ?? 0) > 0;
+      const c = deep ? '#7a5136' : (LS_BAG_COLORS.hero ?? ['#3a5f9e'])[0];
+      const inDeep = deep ? lsSlotOf(p) : null;
+      const bottom = deep ? h('button', { type: 'button', class: 'ls-bagv-bottom', onclick: () => { close(); openSecret(true); } },
+        h('i', null, inDeep ? ((LS_ITEMS as string[]).includes(inDeep) ? itemIcon(inDeep as LsItem) : hidIcon(inDeep as LsHidden)) : null), h('span', null, inDeep ? t('ls.secret.in', { item: slotName(inDeep) }) : t('ls.secret.empty')), h('b', null, t(inDeep ? 'ls.bag.secretSwap' : 'ls.bag.secretPut'))) : null;
       const BAG = (n: string) => `url("${import.meta.env.BASE_URL}assets/ui/ls/bag/${n}.webp")`;
       const bag = h('div', { class: 'ls-bagv-bag', style: `--bag:${c};--body:${BAG('ls_inv_bag_body')}` },
         h('i', { class: 'ls-bagv-body-l' }), h('i', { class: 'ls-bagv-inner-l', style: `background-image:${BAG('ls_inv_bag_inner')}` }),
@@ -3215,8 +3236,21 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
           rb = redButton(t(it === 'kairo' ? 'ls.bag.useRed' : 'ls.bag.eatRed'), { size: 140, cls: 'ls-bagv-red' });
           // 夜中に寝室を抜けて共用部屋：みんな寝ているので、こっそり（見られない）
           const night = s.phase === 'sleep' && game.actors.hero.pos.room === LS_COMMON;
-          rb.setDisabled(night ? !lsValid(s, 'hero', { t: 'nightSnack', eat: one }) : !lsCanSnack(s, 'hero', one));
-          rb.el.onclick = () => { if (night ? nightSnack(one) : snack(one)) paint(); };
+          // 小部屋の中（12-25 本人：小部屋でもバッグを開ける）：1人なので、その場で口にできる
+          const room: LsMove = { t: 'roomEat', eat: one };
+          const inRoom = inSide();
+          rb.setDisabled(inRoom ? !lsValid(s, 'hero', room) : night ? !lsValid(s, 'hero', { t: 'nightSnack', eat: one }) : !lsCanSnack(s, 'hero', one));
+          rb.el.onclick = () => {
+            if (inRoom) {
+              if (dead || !lsValid(s, 'hero', room)) { Sound.se('error'); return; }
+              const before = lsG4(s.p.hero.g);
+              ui.submit(room);
+              afterMove();
+              Sound.se('lsEat');
+              void lsShowGain(t('ls.gain.room'), [{ id: 'hero', before, after: lsG4(s.p.hero.g) }]);
+              paint();
+            } else if (night ? nightSnack(one) : snack(one)) paint();
+          };
         } else if (coat) {
           const better = (p.wear ?? 0) < (it === 'coat2' ? 2 : 1);
           rb = redButton(t('ls.bag.wearRed'), { size: 140, cls: 'ls-bagv-red' });
@@ -3237,13 +3271,13 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
           h('div', { class: 'ls-bagv-eff' }, eff),
           it === 'spoiled' ? h('small', null, t('ls.bag.spoiledNote')) : it === 'cook' ? h('small', null, t('ls.bag.cookNote')) : LS_TODAY.includes(it) ? h('small', null, t('ls.bag.todayNote')) : h('small', { class: over ? 'ls-pane-warn' : '' }, h('i', { class: `ls-inv-mark${over ? ' hidden' : ''}` }), over ? t(coat ? 'ls.bag.hiddenCoat' : 'ls.bag.hidden') : t('ls.bag.known', { n: p.known[it] })),
           rb?.el ?? null,
-          usable && rb && !lsCanSnack(s, 'hero', one) && s.phase === 'rooms' && !s.p.hero.out ? h('small', { class: 'dim' }, t('ls.bag.noteRoom')) : null);
+          usable && rb && inSide() && !lsValid(s, 'hero', { t: 'roomEat', eat: one }) ? h('small', { class: 'dim' }, t('ls.bag.noteRoom')) : null);
       }
-      return [h('h2', null, t('ls.cmd.bag'), h('span', { class: 'ls-tm-stage' }, t('ls.bag.count', { n: items.length, max: LS_CAP })), button('×', close, { small: true, kind: 'ghost', cls: 'ls-x' })),
-        h('div', { class: 'ls-bagv-body' }, h('div', { class: 'ls-bagv-left' }, bag, hand, tonight, worn, pk), detail),
-        h('div', { class: 'ls-pane-note' }, t('ls.bag.note'))];
-    }, 'ls-pane-big ls-bagv');
-    if (lastPaneClose) peekPanes.add(lastPaneClose);
+      return [h('h2', null, t(deep ? 'ls.bag.deepName' : 'ls.cmd.bag'), h('span', { class: 'ls-tm-stage' }, t('ls.bag.count', { n: items.length, max: LS_CAP })), button('×', close, { small: true, kind: 'ghost', cls: 'ls-x' })),
+        h('div', { class: 'ls-bagv-body' }, h('div', { class: 'ls-bagv-left' }, bag, bottom, hand, tonight, worn, pk), detail),
+        h('div', { class: 'ls-pane-note' }, t(inSide() ? 'ls.bag.noteAlone' : 'ls.bag.note'))];
+    }, 'ls-pane-big ls-bagv', () => bagPanes.clear());
+    if (lastPaneClose) { peekPanes.add(lastPaneClose); bagPanes.add(lastPaneClose); }
   }
   /** ポケットの物の説明と、使う所（12-15 隠しアイテム。魔法瓶は飲む・分ける、二重底は底を開ける） */
   function pocketDetail(x: LsHidden | 'flashlight', close: () => void, paint: () => void): HTMLElement {
@@ -3266,7 +3300,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       const sl = lsSlotOf(p);
       out.append(h('small', null, sl ? t('ls.secret.in', { item: slotName(sl) }) : t('ls.secret.empty')));
       const rb = redButton(t('ls.bag.secretRed'), { size: 120, cls: 'ls-bagv-red' });
-      rb.el.onclick = () => { close(); openSecret(); };
+      rb.el.onclick = () => { close(); openSecret(true); };
       out.append(rb.el);
     }
     return out;
@@ -3287,14 +3321,14 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
    * 二重底（12-15 本人：リュックを開いた全画面で、何を隠すかを操作。リアルに）。
    * 底板（flap）を上へずらすと、隠し場所の枠が見える。右の一覧から1つ選んで入れる／出す。納品 U2 の原点 (0,0)・2000×1040 を共有
    */
-  function openSecret() {
+  function openSecret(startOpen = false) {
     const BAG = (n: string) => `url("${import.meta.env.BASE_URL}assets/ui/ls/bag/${n}.webp")`;
-    let open = false;
+    let open = startOpen;
     Sound.se('lsRustle');
     const paint = openPane((close) => {
       const p = s.p.hero;
       const sl = lsSlotOf(p);
-      const [c] = LS_BAG_COLORS.hero ?? ['#3a5f9e', '#ccc'];
+      const c = '#7a5136';
       const slotImg = sl ? ((LS_ITEMS as string[]).includes(sl) ? bigArt(sl as LsItem, 0) : hidArt(sl as LsHidden)) : null;
       const flap = h('i', { class: `ls-sec-flap${open ? ' open' : ''}`, style: `background-image:${BAG('ls_inv_secret_flap')}` });
       const bag = h('div', { class: 'ls-bagv-bag ls-sec-bag', style: `--bag:${c};--body:${BAG('ls_inv_bag_body')}` },
@@ -3323,16 +3357,21 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         open ? h('div', { class: 'ls-sec-list' }, h('small', { class: 'dim' }, t('ls.secret.pick')),
           ...cands.map((x) => h('button', { type: 'button', class: `ls-sec-cand${sl === x ? ' on' : ''}`, onclick: () => put(sl === x ? null : x) }, icon(x), h('span', null, slotName(x))))) : h('small', { class: 'dim' }, t('ls.secret.tap')),
         open && sl ? button(t('ls.secret.take'), () => put(null), { small: true }) : null,
-        button(t('ls.secret.done'), close, { kind: 'primary' }));
+        button(t('ls.secret.back'), () => { close(); openBag(); }, { kind: 'primary' }));
       return [h('h2', null, t('ls.secret.head'), button('×', close, { small: true, kind: 'ghost', cls: 'ls-x' })),
         h('div', { class: 'ls-bagv-body' }, h('div', { class: 'ls-bagv-left' }, bag), right)];
-    }, 'ls-pane-big ls-bagv ls-sec');
+    }, 'ls-pane-big ls-bagv ls-sec', () => bagPanes.clear());
+    if (lastPaneClose) bagPanes.add(lastPaneClose);
   }
   /** リュックの画面：報告の場面が終わったら（調理・夜・次のステージ）自動で閉じる */
   let shownClose: (() => void) | null = null;
   let shownStage = 0;
+  /** バッグを見せ合う画面：場面が替わったら閉じる（報告の画面の上に残さない） */
+  let shareClose: (() => void) | null = null;
+  let sharePhase = '';
   const SHOWN_PHASES: LsPhase[] = ['talk', 'answer', 'give', 'appeal', 'side'];
   function shownCheck() {
+    if (shareClose && sharePhase !== `${s.stage}:${s.phase}` && !(s.phase === 'declare' && backWalk)) shareClose();
     if (shownClose && (s.stage !== shownStage || !SHOWN_PHASES.includes(s.phase))) { const c = shownClose; shownClose = null; c(); }
   }
   /**
@@ -3351,18 +3390,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     shownStage = s.stage;
     openPane((close) => {
       shownClose = close;
-      const seen: Partial<Record<LsItem, number>> = {};
-      const slots = Array.from({ length: LS_CAP }, (_, k) => {
-        const x = items[k];
-        const pos = `left:${[25, 50, 75][k % 3]}%;top:${k < 3 ? 35.58 : 72.12}%`;
-        if (!x) return h('div', { class: 'ls-bagv-slot empty', style: pos });
-        return h('div', { style: pos, class: `ls-bagv-slot ${x.it}${x.tag === 'un' ? ' over' : ''}` }, h('img', { src: bigArt(x.it, (seen[x.it] = (seen[x.it] ?? 0) + 1) - 1), alt: itemName(x.it) }), tagEl(x.tag));
-      });
-      const [c] = LS_BAG_COLORS[id] ?? ['#3a5f9e', '#ccc'];
-      const BAG = (n: string) => `url("${import.meta.env.BASE_URL}assets/ui/ls/bag/${n}.webp")`;
-      const bag = h('div', { class: 'ls-bagv-bag', style: `--bag:${c};--body:${BAG('ls_inv_bag_body')}` },
-        h('i', { class: 'ls-bagv-body-l' }), h('i', { class: 'ls-bagv-inner-l', style: `background-image:${BAG('ls_inv_bag_inner')}` }),
-        ...slots, h('i', { class: 'ls-bagv-detail-l', style: `background-image:${BAG('ls_inv_bag_detail')}` }));
+      const bag = bagArtOf(id, items.map((x) => ({ it: x.it, tag: tagEl(x.tag), over: x.tag === 'un' })));
       const cells = (b: Bag, tag: Tag) => LS_ITEMS.filter((it) => b[it] > 0).map((it) => h('div', { class: `ls-shown-it ${tag}` }, itemIcon(it, b[it]), h('span', null, itemName(it)), tagEl(tag)));
       const rows = [...cells(un, 'un'), ...cells(open, 'open'), ...cells(put, 'put'), ...hids(e.hids)];
       const detail = h('div', { class: 'ls-bagv-detail ls-shown' },
@@ -3374,7 +3402,47 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         h('div', { class: 'ls-bagv-body' }, h('div', { class: 'ls-bagv-left' }, bag), detail)];
     }, 'ls-pane-big ls-bagv ls-shown-pane');
   }
-  /** 見せてで見えた隠しアイテム（鍵・魔法瓶など）。札は付けない */
+  /** 開いたバッグの絵。物ごとに札を付ける（見せて・見せ合う） */
+  function bagArtOf(id: CharId, items: { it: LsItem; tag: HTMLElement; over?: boolean }[]): HTMLElement {
+    const seen: Partial<Record<LsItem, number>> = {};
+    const slots = Array.from({ length: LS_CAP }, (_, k) => {
+      const x = items[k];
+      const pos = `left:${[25, 50, 75][k % 3]}%;top:${k < 3 ? 35.58 : 72.12}%`;
+      if (!x) return h('div', { class: 'ls-bagv-slot empty', style: pos });
+      return h('div', { style: pos, class: `ls-bagv-slot ${x.it}${x.over ? ' over' : ''}` }, h('img', { src: bigArt(x.it, (seen[x.it] = (seen[x.it] ?? 0) + 1) - 1), alt: itemName(x.it) }), x.tag);
+    });
+    const [c] = LS_BAG_COLORS[id] ?? ['#3a5f9e', '#ccc'];
+    const BAG = (n: string) => `url("${import.meta.env.BASE_URL}assets/ui/ls/bag/${n}.webp")`;
+    return h('div', { class: 'ls-bagv-bag', style: `--bag:${c};--body:${BAG('ls_inv_bag_body')}` },
+      h('i', { class: 'ls-bagv-body-l' }), h('i', { class: 'ls-bagv-inner-l', style: `background-image:${BAG('ls_inv_bag_inner')}` }),
+      ...slots, h('i', { class: 'ls-bagv-detail-l', style: `background-image:${BAG('ls_inv_bag_detail')}` }));
+  }
+  /** 12-25 バッグを見せ合う（密談）：2人のバッグを並べて開く。左が相手、右が自分（相手に見えている物）。物ごとに 今回・前から */
+  function showShare(e: LsEvent) {
+    const mate = (e.who === 'hero' ? e.to : e.who)!;
+    const side = (id: CharId) => {
+      const first = e.who === id;
+      const all = fixBag(first ? e.bag : e.bag2);
+      const fresh = fixBag(first ? e.fresh : e.fresh2);
+      const list = (n: (it: LsItem) => number, tag: 'new' | 'old') => LS_ITEMS.flatMap((it) => Array.from({ length: Math.max(0, n(it)) }, () => ({ it, tag: h('em', { class: `ls-shown-tag ${tag}` }, t(`ls.share.${tag}`)) })));
+      const items = [...list((it) => fresh[it], 'new'), ...list((it) => all[it] - fresh[it], 'old')];
+      const hid = hids(first ? e.hids : e.hids2);
+      return h('div', { class: 'ls-share-side' },
+        h('div', { class: 'ls-share-who' }, face(id, 'ls-face-s'), h('b', null, id === 'hero' ? t('ls.share.mine', { name: name(mate) }) : t('ls.share.theirs', { name: name(id) }))),
+        bagArtOf(id, items.slice(0, LS_CAP)),
+        h('div', { class: 'ls-share-hids' }, ...(hid.length ? hid : items.length ? [] : [h('span', { class: 'dim' }, t('ls.share.empty'))])));
+    };
+    Sound.se('lsRustle');
+    const st = `${s.stage}:${s.phase}`;
+    openPane((close) => {
+      shareClose = close;
+      sharePhase = st;
+      return [h('h2', { class: 'ls-shown-h' }, t('ls.share.head'), button('×', close, { small: true, kind: 'ghost', cls: 'ls-x' })),
+        h('div', { class: 'ls-share-body' }, side(mate), side('hero')),
+        h('div', { class: 'ls-share-foot' }, h('span', null, t('ls.share.note')), button(t('ls.shown.close'), close, { kind: 'primary' }))];
+    }, 'ls-pane-big ls-bagv ls-share-pane', () => { shareClose = null; });
+  }
+  /** 見せて・見せ合うで見えた隠しアイテム（鍵・魔法瓶など）。札は付けない */
   const hids = (xs: LsHidden[] = []) => xs.map((x) => h('div', { class: 'ls-shown-it' }, hidIcon(x), h('span', null, hidName(x))));
   /**
    * 12-16 本人：見せてで隠し持ちが出た時、見つけた主人公の手。12-25 本人：未報告の分は決まりで仲間へ回る（本人は受け取れない）。
@@ -3478,6 +3546,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __lsBed?: (bed: number) => void }).__lsBed = (b) => bed.devPick(b);
   if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __lsGather?: () => string }).__lsGather = () => gather;
   if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __lsShown?: typeof showBagOf }).__lsShown = showBagOf;
+  if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __lsShare?: typeof showShare }).__lsShare = showShare;
   if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __lsAlarm?: () => Promise<void> }).__lsAlarm = () => alarmBand();
   if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __lsNpc?: (id: CharId) => unknown }).__lsNpc = (id: CharId) => {
     const m = LS.ai(lsView(s, id), ctx(id)) as LsMove;

@@ -17,7 +17,7 @@ import { setFieldRules } from '../../world/fieldrules';
 import { ROOMS } from '../../world/maps';
 import { placeIn } from '../../world/sim';
 import { face } from '../art';
-import { closeLayer, fade, h, openLayer, type Layer } from '../dom';
+import { button, closeLayer, fade, h, openLayer, type Layer } from '../dom';
 import { redButton } from '../redbtn';
 import { setWorldCanvas } from '../worldcanvas';
 import { alarmIcon, hidArt, itemIcon, itemName, itemsText, roomName } from './ls';
@@ -46,6 +46,9 @@ export interface LsInfoHost {
   backToCommon: () => void;
   /** 主人公の持ち時間の残り（ミリ秒） */
   left: () => number;
+  /** バッグの画面（12-25 本人：変電室でも開ける。時計は止めない） */
+  bag: () => void;
+  closeBag: () => void;
   name: (id: CharId) => string;
   /** 人ごとの口調の台詞（ls.say.<key>） */
   line: (key: string, id: CharId, vars?: Record<string, string | number>) => string;
@@ -125,6 +128,7 @@ export function lsInfoRoom(host: LsInfoHost) {
     if (!inside || leaving) return;
     leaving = true;
     closeTerm(true);
+    host.closeBag();
     // 出る時、返事をしていない着信は断る（変電室にいないと受けられない）
     for (let inc = incoming(); inc; inc = incoming()) {
       const m: LsMove = { t: 'callReply', id: inc.id, yes: false };
@@ -181,7 +185,7 @@ export function lsInfoRoom(host: LsInfoHost) {
     inside.key = key;
     // 12-14 本人の試遊：説明と残り秒（上の帯にある）は出さない。着信だけ知らせる
     const info = inc ? h('div', { class: 'ls-rhud-info ls-rhud-min' }, h('div', { class: 'ls-rhud-status' }, t('ls.term.ringing', { name: host.name(inc.from) }))) : h('span');
-    const acts = h('div', { class: 'ls-rhud-acts' });
+    const acts = h('div', { class: 'ls-rhud-acts' }, button(t('ls.cmd.bag'), () => host.bag()));
     // 「部屋を出る」のボタンは置かない（12-14 本人）。扉まで歩いて、右下の丸い行動ボタン「外へ出る」（12-24 本人）
     inside.el.replaceChildren(info, acts);
   }
@@ -663,6 +667,7 @@ export function lsInfoRoom(host: LsInfoHost) {
   }
   function dispose() {
     closeTerm(true);
+    host.closeBag();
     if (inside) closeLayer(inside.layer);
     inside = null;
     setWorldCanvas('ls-info', null);
