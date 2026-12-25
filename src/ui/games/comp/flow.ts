@@ -427,7 +427,8 @@ export function initFlow(): void {
       U.pend = () => hf + (F.S?.on ? F.hfOf(F.S.fav) : 0);
       if (seg !== 'open') {
         U.top();
-        if (!up && g.people[0].role && (seg === 'work' || seg === 'free')) floor(g);
+        // 開き直した時は、どの場面でも先に会社の中を作る（社長の出来事・社長が降りる場面・退職の場面も、歩く人を使う）
+        if (!up && g.people[0].role) floor(g);
         up = true;
       }
       if ((await SEG[seg](g, io)) === -1) continue;

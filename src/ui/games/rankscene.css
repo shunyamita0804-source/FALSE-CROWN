@@ -1,6 +1,6 @@
 /* 競技の終わりの結果発表（rankscene.ts、2026-12-23） */
 .rks { position: fixed; inset: 0; box-sizing: border-box; overflow: hidden; color: #eef3f8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; transition: opacity .24s;
-  padding: calc(18px + var(--safe-top)) calc(30px + var(--safe-right)) calc(18px + var(--safe-bottom)) calc(30px + var(--safe-left)); background: radial-gradient(ellipse at 50% 20%, #26384c 0%, #0c131c 60%, #05080c 100%); }
+  padding: calc(18px + var(--safe-top)) calc(30px + var(--safe-right)) calc(18px + var(--safe-bottom)) calc(30px + var(--safe-left)); /* 台と王冠（絵の左から3割）を、1位の札の真うしろへ寄せる */ background: #05080c url('/assets/ui/stage/rank.webp') 78% 60% / 120% auto no-repeat; }
 .rks.out { opacity: 0; }
 .rks h2 { margin: 0; font-size: 38px; letter-spacing: .08em; color: #f3e3b0; }
 .rks-in { width: 100%; max-width: 1420px; flex: 1; min-height: 0; display: grid; grid-template-columns: 420px 1fr; gap: 26px; align-items: center; }

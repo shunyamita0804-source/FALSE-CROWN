@@ -1,6 +1,6 @@
 /* 奈落マッチのラウンド結果と最終結果の全画面（abyssscene.ts、2026-12-23） */
 .aby { position: fixed; inset: 0; box-sizing: border-box; overflow: hidden; color: #f3e9e2; display: flex; align-items: center; justify-content: center; transition: opacity .24s;
-  padding: calc(14px + var(--safe-top)) calc(28px + var(--safe-right)) calc(14px + var(--safe-bottom)) calc(28px + var(--safe-left)); background: radial-gradient(ellipse at 50% 30%, #3a2226 0%, #170d12 58%, #070406 100%); }
+  padding: calc(14px + var(--safe-top)) calc(28px + var(--safe-right)) calc(14px + var(--safe-bottom)) calc(28px + var(--safe-left)); background: #0d0709 url('/assets/ui/stage/abyss.webp') center / cover no-repeat; }
 .aby.out { opacity: 0; }
 .aby-stage { width: 100%; display: flex; justify-content: center; }
 .aby h2 { margin: 0; font-size: 38px; letter-spacing: .1em; text-align: center; color: #f0d9a4; }

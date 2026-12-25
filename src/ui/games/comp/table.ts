@@ -149,6 +149,8 @@ export function initTable(): void {
       };
       e.addEventListener('click', f);
     });
+  /** 席から立ち上がる・座る */
+  TB.rise = (p: any, on: boolean) => TB.has(p) && pic(p).classList.toggle('up9', on);
   TB.pic = pic;
   TB.card = card;
   TB.tap = tap;

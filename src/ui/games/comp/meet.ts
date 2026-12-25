@@ -129,10 +129,22 @@ export function initMeet(): void {
     let out: any = null;
     const both = me !== pr && RL.bothWant(g);
     if (both) {
-      se('warn');
+      // 2人とも落とす：部長が全員立ち、社長と専務をまとめて解任する
       const H = RL.on(g).filter((x: any) => RL.head(x) && x.i);
-      await U.big(`<small>${tt('comp.meet.24')}</small>${tt('comp.meet.25')}`, 3200);
-      await say(H[0], 'fa', 'anger');
+      await M8.coupOpen(g, sn, true);
+      for (const x of H) {
+        T.spot(x);
+        T.rise(x, true);
+        se('shut', 0.6);
+        await T.say(x, line(x, 'cY'), 'anger');
+      }
+      T.spot(pr);
+      T.shake(pr);
+      T.shake(sn);
+      T.mood(sn, 'pale');
+      se('over', 0.8);
+      await T.cut(pr, `<small>${tt('comp.meet.25')}</small>${tt('comp.stage.cok')}`, 'pale', 2400, 'vs9 cp9', sn);
+      T.dark(false);
       out = RL.drop(g, true);
     } else {
       let go = sn && sn.i && RL.coupWant(g),
@@ -147,24 +159,17 @@ export function initMeet(): void {
         mine = go = await yn(pr, tt('comp.meet.27', { n }), [tt('comp.meet.28'), tt('comp.meet.29')], [tt('comp.meet.30'), tt('comp.meet.31')]);
       }
       if (go) {
-        se('warn');
-        if (mine) await U.big(`<small>${tt('comp.meet.32')}</small>${tt('comp.meet.33')}`, 2600);
-        else await say(sn, 'cp', 'anger');
+        await M8.coupOpen(g, sn);
+        await M8.coupCharge(g, sn);
         let v = true;
-        if (isOff() && me !== sn && me !== pr) v = await yn(pr, tt('comp.meet.34', { name: pr.name }), [tt('comp.meet.35'), tt('comp.meet.36')], [tt('comp.meet.8'), tt('comp.meet.37')]);
+        if (isOff() && me !== sn && me !== pr) {
+          v = await yn(pr, tt('comp.meet.34', { name: pr.name }), [tt('comp.meet.35'), tt('comp.meet.36')], [tt('comp.meet.8'), tt('comp.meet.37')]);
+          await M8.coupSide(g, v);
+        }
         const c = RL.coupVotes(g, v);
-        const inn = isOff();
-        if (inn) {
-          T.dark(true);
-          T.shake(pr);
-          T.mood(pr, 'pale');
-        }
-        await M8.reveal(c.V, { t: pr.i ? tt('comp.stage.cv', { name: pr.name }) : tt('comp.stage.cvme'), yes: tt('comp.meet.39'), no: tt('comp.meet.40'), need: Math.max(2, Math.ceil(Object.keys(c.V).length * 0.7)), shut: !inn, who: pr });
-        await M8.verdict(pr, c.ok ? tt('comp.stage.cok') : tt('comp.stage.cng'), c.ok ? 'pale' : 'smirk', false);
-        if (inn) {
-          T.dark(false);
-          T.clear();
-        }
+        await M8.coupVoice(g, c);
+        await M8.reveal(c.V, { t: pr.i ? tt('comp.stage.cv', { name: pr.name }) : tt('comp.stage.cvme'), yes: tt('comp.meet.39'), no: tt('comp.meet.40'), need: Math.max(2, Math.ceil(Object.keys(c.V).length * 0.7)), up: 1 });
+        await M8.coupEnd(g, sn, c);
         if (c.ok) out = RL.drop(g);
         else {
           RL.coupFail(g);
@@ -174,6 +179,11 @@ export function initMeet(): void {
           } else if (pr.i) await U.big(`<div class="rep"><img src="${U.pic(pr, 'smirk')}" alt=""><div>${tt('comp.meet.44')}<small>${tt('comp.meet.45', { name: pr.name })}</small></div></div>`, 3000);
           if (mine && pr.i) {
             me.t = Math.max(3, me.t - 16);
+          }
+          if (isOff()) sit(g);
+          else {
+            T.close();
+            room('r_rules');
           }
         }
       }

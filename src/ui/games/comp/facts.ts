@@ -27,6 +27,20 @@ export function payGripe(L: CompPerson[], g: CompG): { x: CompPerson; k: string 
 /** 「このままだと奈落棟」と打ち明けるのは、いま落ちる順位の人だけ */
 export const sinking = (g: CompG, x: CompPerson, fall: number): boolean => g.people.slice().sort((a, b) => a.gold - b.gold).indexOf(x) < fall;
 
+/** しらを切って通る見込みの、言い表し方 */
+export const denyKey = (p: number): string => (p >= 0.6 ? 'comp.saw.p2' : p >= 0.38 ? 'comp.saw.p1' : 'comp.saw.p0');
+
+/** 信任決議で社長に突きつける物。本当に起きている事だけを、重い順に3つまで */
+export function charges(g: CompG): { k: string; ic: string; v: Record<string, number> }[] {
+  const pr = RL.pres(g), r = g.rec.at(-1), L: { k: string; ic: string; v: Record<string, number> }[] = [];
+  if (g.weak > 0) L.push({ k: 'weak', ic: 'p_bag', v: { n: g.weak } });
+  if (r?.minus) L.push({ k: 'minus', ic: 'p_env', v: {} });
+  if (g.inv < 0) L.push({ k: 'inv', ic: 'coin', v: { n: -g.inv } });
+  if (pr.vr && !pr.vr.ok) L.push({ k: 'vow', ic: 'sl_final', v: { n: pr.vr.n, a: pr.vr.a } });
+  if (g.S < 50) L.push({ k: 'faith', ic: 'sl_give_up', v: { n: Math.round(g.S) } });
+  return L.slice(0, 3);
+}
+
 export interface CompRumour { k: string; w: CompPerson; ev: CompEvKind | null }
 /** x が主人公に話すうわさ。k は台詞の鍵、ev は本当の話で弱みになる物。仲がいいほど本当の事を話す（嘘もある） */
 export function rumour(g: CompG, x: CompPerson, sure = false): CompRumour {

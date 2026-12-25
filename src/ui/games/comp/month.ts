@@ -417,6 +417,68 @@ export function initMonth(): void {
     await say(null, tt('comp.weak.end', { name: nm(win), v: g.gr[win.i], name2: nm(x), v2: g.gr[x.i] }));
     U.log(tt('comp.weak.log', { name: nm(x) }), tt('comp.month.4'));
   }
+  /** 弱みの撃ち返し：お金を抜く所を見た同僚が、会議で主人公を暴く。撃ち返す・しらを切る・認めて返す */
+  async function accused(g: any, x: any) {
+    const me = g.people[0],
+      pr = RL.pres(g),
+      n = me.bag,
+      s0 = T.snap();
+    se('warn');
+    T.dark(true);
+    T.spot(x);
+    await say(x, ln(x, 'xA', me), 'smirk');
+    T.spot(me);
+    T.shake(me);
+    T.mood(me, 'pale');
+    await T.cut(x, `<small>${tt('comp.saw.vs', { name: x.name })}</small>${tt('comp.saw.cut', { n })}`, 'smirk', 1700, 'vs9 cp9', me);
+    T.dark(false);
+    T.list().forEach((p: any) => p.i && p !== x && T.mood(p, p === pr ? 'wary' : p.sch > 0.6 ? 'smirk' : 'surprise'));
+    T.mood(me, 'wary');
+    const v = await T.ask(
+      tt('comp.saw.q'),
+      weak(g, x).replace(tt('comp.weak.act'), tt('comp.saw.hit')) +
+        act('n', 'truth_lie', tt('comp.saw.deny'), tt(FACT.denyKey(RL.denyP(g)))) +
+        act('y', 'give_up', tt('comp.saw.own'), tt('comp.saw.own.s', { n })),
+      pr,
+    );
+    await say(me, tt(v === 'w' ? 'comp.saw.hit.say' : v === 'n' ? 'comp.saw.deny.say' : 'comp.saw.own.say', { name: x.name }), v === 'w' ? 'smirk' : v === 'n' ? 'normal' : 'sad');
+    if (v === 'n') {
+      T.lit(pr, 'think');
+      T.mp(`<p class="say big3">${tt('comp.stage.judge', { name: pr.name })}</p>`);
+      for (const k of [0.3, 0.45, 0.6]) {
+        se('tick', k);
+        AU.beat();
+        await U.sleep(520);
+      }
+    }
+    const kind = v === 'w' ? g.ev[RL.evOf(g, x)].t : null,
+      r = RL.answer(g, x, v === 'w' ? 'hit' : v === 'n' ? 'deny' : 'own');
+    if (r.hit) {
+      se('over', 0.7);
+      T.shake(x);
+      await T.cut(me, `<small>${tt('comp.saw.hit.cut')}</small>${tt(`comp.weak.${kind}`)}`, 'resolve', 1600, 'vs9 cp9', x);
+      if (r.hit.b > 0) await M8.spill(x, tt('comp.weak.bag', { name: x.name, n: r.hit.b }));
+      await say(x, line(x, FACT.caughtKey(r.hit.t, r.hit.b)), 'pale');
+      await T.react(s0);
+      await say(null, tt('comp.saw.hit.end', { name: x.name }));
+    } else if (r.ok) {
+      se('jingle', 0.6);
+      await T.cut(me, `<small>${tt('comp.saw.deny')}</small>${tt('comp.saw.deny.ok')}`, 'smile', 1300, 'gr gd9');
+      await say(x, ln(x, 'xL', me), 'wary');
+      await T.react(s0);
+      await say(null, tt('comp.saw.deny.end'));
+    } else {
+      if (v === 'n') {
+        se('over', 0.7);
+        await T.cut(me, `<small>${tt('comp.saw.deny')}</small>${tt('comp.saw.deny.ng')}`, 'pale', 1500, 'rd9 gd9 cp9');
+      }
+      await M8.spill(me, tt('comp.saw.back', { n: r.b }));
+      T.mood(me, 'sad');
+      await T.react(s0);
+    }
+    U.top();
+    U.log(tt('comp.saw.log1', { name: x.name }), tt('comp.month.4'));
+  }
   async function talk(g: any) {
     T.step(tt('comp.month.4'));
     const me = g.people[0],
@@ -429,6 +491,11 @@ export function initMonth(): void {
           .filter((q: any) => q.up)
           .sort((a: any, b: any) => b.n - a.n);
     if (pr === me) return talkBoss(g, ot, top);
+    const ac = RL.accuser(g);
+    if (ac) {
+      await accused(g, ac);
+      return void (await opinion(g));
+    }
     const q = top()[0];
     if (q && q.n > 0.3) {
       const a = q.x,

@@ -1,7 +1,7 @@
 import { t as tt } from '../../../i18n/i18n';
 import NEWS from '../../../locales/ja/comp_news_lines.json';
 import * as RL from '../../../matches/comp_rule';
-import { $, AU, BO, U, WD, later, listen, unlisten } from './ctx';
+import { $, AU, BO, U, WD, art, later, listen, unlisten } from './ctx';
 
 /** 社長の仕事：新聞を読んで、文を指でなぞってメモ（5個まで）→ 反対側の PC で、6分野に入れる額を決める → 30日が動く */
 export function initBoss(): void {
@@ -9,6 +9,11 @@ export function initBoss(): void {
     ri = Math.round;
   Object.assign(BO, { memo: [] });
   const COL = ['#e8a33d', '#5fb36a', '#5b9be0', '#d86aa0', '#9a7be6', '#3fb8b0'];
+  /** 業種の絵（comp/i_<会社の段階>_<順番>）。まだ無い業種は字だけ */
+  const ic = (w: any, i: number) => {
+    const u = art(`i_${w.tier}_${i}`);
+    return u ? `;--ic:url('${u}')` : '';
+  };
   // 新聞の記事（分野ごとに、上がる・下がる・うわさ）
   const { n: N, when: T, talk: TALK } = NEWS as any;
   BO.SEC = NEWS.sec;
@@ -214,7 +219,7 @@ export function initBoss(): void {
       WD.show = false;
       const left = () => F - v.reduce((a: any, b: any) => a + b, 0);
       e.className = 'put';
-      e.innerHTML = `<div class="pbar"><small>${tt('comp.boss.406')}</small><b>${F}</b><small>${tt('comp.boss.407')}</small><b id="cp_pl"></b><i><u></u></i><small id="cp_ph"></small>${vowOf() ? `<small class="vt9">${tt('comp.vow.inv', { n: vowOf()!.n, g: Math.ceil((F * vowOf()!.n) / 100) })}</small>` : ''}</div><div class="pcs">${w.S.map((s: any, i: any) => `<button data-s="${i}" style="--c:${COL[i]}"><span>${s}</span><b></b><i></i><em></em></button>`).join('')}</div><div class="stp"><div class="sn"><small>${tt('comp.boss.408', { one })}</small><span id="cp_ps"></span></div><button data-h="-1">${tt('comp.boss.409')}</button><b id="cp_pv"></b><button data-h="1">▲</button><div class="sq"><button class="c" data-q="all">${tt('comp.boss.410')}</button><button class="c" data-q="zero">${tt('comp.boss.411')}</button></div></div><div id="cp_pms"></div>`;
+      e.innerHTML = `<div class="pbar"><small>${tt('comp.boss.406')}</small><b>${F}</b><small>${tt('comp.boss.407')}</small><b id="cp_pl"></b><i><u></u></i><small id="cp_ph"></small>${vowOf() ? `<small class="vt9">${tt('comp.vow.inv', { n: vowOf()!.n, g: Math.ceil((F * vowOf()!.n) / 100) })}</small>` : ''}</div><div class="pcs">${w.S.map((s: any, i: any) => `<button data-s="${i}" style="--c:${COL[i]}${ic(w, i)}"><span>${s}</span><b></b><i></i><em></em></button>`).join('')}</div><div class="stp"><div class="sn"><small>${tt('comp.boss.408', { one })}</small><span id="cp_ps"></span></div><button data-h="-1">${tt('comp.boss.409')}</button><b id="cp_pv"></b><button data-h="1">▲</button><div class="sq"><button class="c" data-q="all">${tt('comp.boss.410')}</button><button class="c" data-q="zero">${tt('comp.boss.411')}</button></div></div><div id="cp_pms"></div>`;
       const side = () => {
         $('#pms').innerHTML = memos(0, pm == null ? tt('comp.boss.412') : tt('comp.boss.413'), `<button class="c g" data-ok="1">${tt('comp.boss.414')}</button>`, w.S);
         if (pm != null) $('#pms').querySelector(`[data-mm="${pm}"]`).classList.add('on');
@@ -350,7 +355,7 @@ export function initBoss(): void {
       const need = (i: any, m: any) => Math.max(1, Math.ceil(now[i] * (m - 1) - dep[i]));
       e.className = 'run';
       $('#mc').querySelector('b').textContent = cash;
-      e.innerHTML = `<div class="rtop"><small>${tt('comp.boss.426')}</small><b id="cp_ra">${cash}</b><span id="cp_rd"></span><div class="rday"><i></i><span>${tt('comp.boss.427')}</span><span>${tt('comp.boss.428')}</span><span>${tt('comp.boss.429')}</span></div><small id="cp_rp"></small></div><div class="rgs">${w.S.map((s: any, i: any) => `<div class="rg${amt[i] ? '' : ' no'}" data-s="${i}" style="--c:${COL[i]}"><canvas width="406" height="284"></canvas><h4>${s}<small>${amt[i] ? `${tt('comp.boss.421')} ` + amt[i] : tt('comp.boss.422')}</small></h4><b></b>${amt[i] ? `<div class="lv"><button data-m="2">${tt('comp.boss.423')}<small></small></button><button data-m="3">${tt('comp.boss.424')}<small></small></button><button data-m="0">${tt('comp.boss.399')}</button></div>` : ''}</div>`).join('')}</div><div class="sid run">${BO.memo.map((m: any, i: any) => memo(m, i, w.S)).join('') || `<p>${tt('comp.boss.425')}</p>`}</div>`;
+      e.innerHTML = `<div class="rtop"><small>${tt('comp.boss.426')}</small><b id="cp_ra">${cash}</b><span id="cp_rd"></span><div class="rday"><i></i><span>${tt('comp.boss.427')}</span><span>${tt('comp.boss.428')}</span><span>${tt('comp.boss.429')}</span></div><small id="cp_rp"></small></div><div class="rgs">${w.S.map((s: any, i: any) => `<div class="rg${amt[i] ? '' : ' no'}" data-s="${i}" style="--c:${COL[i]}${ic(w, i)}"><canvas width="406" height="284"></canvas><h4>${s}<small>${amt[i] ? `${tt('comp.boss.421')} ` + amt[i] : tt('comp.boss.422')}</small></h4><b></b>${amt[i] ? `<div class="lv"><button data-m="2">${tt('comp.boss.423')}<small></small></button><button data-m="3">${tt('comp.boss.424')}<small></small></button><button data-m="0">${tt('comp.boss.399')}</button></div>` : ''}</div>`).join('')}</div><div class="sid run">${BO.memo.map((m: any, i: any) => memo(m, i, w.S)).join('') || `<p>${tt('comp.boss.425')}</p>`}</div>`;
       const G = [...e.querySelectorAll('.rg')],
         cx = G.map((g: any) => g.querySelector('canvas').getContext('2d')),
         idx = w.S.map(() => 1);

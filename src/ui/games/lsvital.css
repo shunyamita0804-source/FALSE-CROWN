@@ -1,7 +1,7 @@
 /* ラスト・サバイバル：ゲージの上がり下がりの大画面（lsvital.ts、2026-12-23） */
 .lsv { position: fixed; inset: 0; box-sizing: border-box; display: flex; align-items: center; justify-content: center; color: #e8eef4; overflow: hidden;
   padding: calc(16px + var(--safe-top)) calc(24px + var(--safe-right)) calc(34px + var(--safe-bottom)) calc(24px + var(--safe-left));
-  background: radial-gradient(ellipse at 50% 34%, #243447 0%, #101925 58%, #060a10 100%); transition: opacity .24s; animation: lsv-in .3s ease-out; }
+  background: linear-gradient(rgba(10, 18, 28, 0.55), rgba(6, 10, 16, 0.55)), #060a10 url('/assets/ui/stage/ls.webp') center / cover no-repeat; transition: opacity .24s; animation: lsv-in .3s ease-out; }
 .lsv::before, .lsv::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .7s; }
 /* 戻る時は下から暖かい明かり、減る時は四方から霜 */
 .lsv::before { background: radial-gradient(ellipse at 50% 108%, rgba(255, 176, 84, 0.42), rgba(255, 150, 60, 0.1) 46%, transparent 68%); }
