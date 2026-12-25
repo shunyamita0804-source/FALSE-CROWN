@@ -1236,3 +1236,9 @@ describe('夜の訪問の受け答え', () => {
     }
   });
 });
+
+describe('奈落棟の献立の知らせ', () => {
+  it('3人しかいない夜でも合う文にする（「何人かは黙ってうなずいていた」を出さない）', () => {
+    expect(readFileSync('src/data/wing.json', 'utf8')).not.toMatch(/何人か/);
+  });
+});
