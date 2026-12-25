@@ -24,7 +24,7 @@ import { bubbleMs } from '../../core/sentences';
 import { t } from '../../i18n/i18n';
 import { Input } from '../../input/InputState';
 import { ccGroup } from '../../matches/cc';
-import { bagAll, bagSum, emptyBag, fixBag, LS, LS_ITEMS, lsFormFill, LS_CAP, LS_CARRY, LS_TODAY, LS_USE, lsItemGain, LS_CONF, lsTrust, lsFill, lsWeakSpeech, LS_NAME, LS_STAGES, lsAlive, lsCanSnack, lsCanTalk, lsCanToilet, lsDanger, lsPending, lsFormingMs, lsPhaseMs, lsSubmit, lsTalk, lsTeamOf, lsThird, lsTick, lsTimeout, lsInfoStay, lsValid, lsView, LS_LIGHT, lsGiveLight, LS_GOGGLES, lsGiveGoggles, lsKeyReady, lsSlotOf, lsReservedBy, lsStashOpen, lsSeized, LS_HIDDEN, type LsHidden, type LsSlot, type Bag, type LsDest, type LsItem, type LsLockable, type LsEvent, type LsMove, type LsTell, type LsPhase, type LsRoom, type LsState, type LsTalkKind } from '../../matches/ls';
+import { bagAll, bagSum, emptyBag, fixBag, LS, LS_ITEMS, LS_OPEN, lsFormFill, LS_CAP, LS_CARRY, LS_TODAY, LS_USE, lsItemGain, LS_CONF, lsTrust, lsFill, lsWeakSpeech, LS_NAME, LS_STAGES, lsAlive, lsCanSnack, lsCanTalk, lsCanToilet, lsDanger, lsPending, lsFormingMs, lsPhaseMs, lsSubmit, lsTalk, lsTeamOf, lsThird, lsTick, lsTimeout, lsInfoStay, lsValid, lsView, LS_LIGHT, lsGiveLight, LS_GOGGLES, lsGiveGoggles, lsKeyReady, lsSlotOf, lsReservedBy, lsStashOpen, lsSeized, LS_HIDDEN, type LsHidden, type LsSlot, type Bag, type LsDest, type LsItem, type LsLockable, type LsEvent, type LsMove, type LsTell, type LsPhase, type LsRoom, type LsState, type LsTalkKind } from '../../matches/ls';
 import { lsAcceptTalk, lsToiletEat, lsTrustOf, lsWillYield, lsYieldDest } from '../../matches/ls_npc';
 import { tn } from '../../npc/speech';
 import { setFieldRules } from '../../world/fieldrules';
@@ -2813,7 +2813,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const takenBy = (not: CharId) => (heroTeam()?.ids ?? []).filter((x) => x !== not && s.p[x].alive).map((x) => s.p[x].plan).filter((x): x is LsDest => !!x);
   function yieldPick(room: LsDest, title: string) {
     const taken = takenBy('hero');
-    const opts = (['water', 'food', 'supply', 'stay'] as LsDest[]).filter((d) => d !== room && (d === 'stay' || !taken.includes(d)));
+    const opts = (['water', 'food', 'supply', 'stay'] as LsDest[]).filter((d) => d !== room && (d === 'stay' || (!taken.includes(d) && !locked(d as LsLockable))));
     setChoices({ title, ask: t('ls.dup.where'), items: opts.map((d) => ({ label: roomName(d), run: () => void heroYield(d) })) });
   }
   async function heroYield(dest: LsDest) {
@@ -2827,7 +2827,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   }
   /** NPC が譲るなら、空いている部屋へ札を替える */
   function npcYield(id: CharId, room: LsDest): boolean {
-    const dest = lsYieldDest(lsView(s, id), takenBy(id).concat(room));
+    const dest = lsYieldDest(lsView(s, id), takenBy(id).concat(room, LS_OPEN.filter((r) => locked(r as LsLockable))));
     if (!npcAct(id, { t: 'yield', dest })) return false;
     say(id, tl('dup.yield', id, { room: roomName(dest) }), 6000);
     return true;
