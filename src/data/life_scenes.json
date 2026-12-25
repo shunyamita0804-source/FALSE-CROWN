@@ -12189,6 +12189,7 @@
     "id": "pair_kanzaki_allen",
     "a": "npc_02_kanzaki",
     "b": "npc_17_allen",
+    "minDay": 4,
     "rooms": ["study"],
     "pre": [
       { "s": "npc_17_allen", "t": "{short:npc_02_kanzaki}さん、これ見てくれない？ 俺の作戦ノート。毎日の競技の読み、全部書いてんの。", "e": "ev_notebook" },

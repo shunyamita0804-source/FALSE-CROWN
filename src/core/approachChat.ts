@@ -344,6 +344,8 @@ export function pickTopic(s: GameState, npc: NpcId, dry = false): ChatPick | nul
     // 館の暮らしの話は、館の棟を見てから。DAY1 のクラウン・マッチ前は、館の話・前日の話の入らない身の上の話だけ
     if ((w.house || tp.kind === 'house') && !seenHouse(s)) return false;
     if (!seenHouse(s) && !firstDayFits(tp)) return false;
+    // DAY1 は棟が決まった後も「昨日」は無い。会ったその日に「君らしくない」とも言わない（2026-12-25 通し）
+    if (s.day < 2 && /昨日|昨夜|昨晩|君らしくな|毎日見て|いつも出口/.test(topicText(tp))) return false;
     // DAY1 はまだ館で夜を越していない：メインマッチの後も、前の日・前の夜の話はしない（2026-12-19 本人）
     if (s.day < 2 && PAST_NIGHT.test(topicText(tp))) return false;
     if (w.meal && !hadMeal(s)) return false;

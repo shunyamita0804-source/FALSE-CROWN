@@ -33,11 +33,12 @@ import { joinAlliance } from '../src/core/bonds';
 import { eliminate } from '../src/core/tournament';
 import { WING_SCENES } from '../src/core/wing';
 import { wingLines } from '../src/core/wingEvents';
-import { pickTopic } from '../src/core/approachChat';
+import { CHAT_DATA, pickTopic } from '../src/core/approachChat';
+import { gatherLine } from '../src/core/gathertalk';
 import { sceneAfterRow } from '../src/core/sceneAfter';
 import { noteSceneEnd, SCENE_BREATH, sceneBreath } from '../src/core/sceneHold';
 import { castScene, dramaOf, DRAMA_SCENES, stageOf, whenOk } from '../src/core/drama';
-import { pendingPairs, scenesOf, todaysPair, todaysTrouble } from '../src/core/lifeScenes';
+import { earliestDay, PAIR_SCENES, pendingPairs, scenesOf, timeFits, todaysPair, todaysTrouble, troubleOf } from '../src/core/lifeScenes';
 import { sameWingLastNight, sleptLiving } from '../src/core/lastNight';
 import { chooseProposal } from '../src/npc/brain';
 import { Rng } from '../src/core/rng';
@@ -1044,5 +1045,56 @@ describe('インサイト：段が替わって閉じた会話の続きで、次�
     expect(src).toMatch(/const offerDeal = async \([^\n]*\n\s*if \(gone\(api\)\) return;/);
     expect(src).toMatch(/if \(gone\(api\) \|\| !wantsDeal\(npc\)\) return;\n\s*const kind = pitchesNow/);
     expect(readFileSync('src/ui/talk.ts', 'utf8')).toMatch(/const hallApi = \{[^\n]*closed: \(\) => closed/);
+  });
+});
+
+describe('会ったその日に「昨日」「初日の」の話をしない（v0.258.1 の通し：DAY1 の夜に「それ、きのうの夜にもやってたよ」）', () => {
+  const said = (sc: (typeof PAIR_SCENES)[number], prison: boolean) => {
+    const p = prison ? sc.prison : undefined;
+    return [...(p?.pre ?? sc.pre), ...(p?.options ?? sc.options).flatMap((o) => [{ t: o.label }, ...o.lines])].map((l) => l.t).join();
+  };
+  it('棟で居合わせる出来事と困りごとは、台詞の日付に合う日からだけ起きる', () => {
+    const s = newGame({ castMode: 'classic' } as never);
+    let held = 0;
+    for (const sc of PAIR_SCENES) for (const wing of ['living', 'prison'] as const) {
+      if (wing === 'prison' && !sc.prison) continue;
+      const t = said(sc, wing === 'prison');
+      s.day = 1;
+      if (/昨日|きのう|昨夜|初日の/.test(t)) { held++; expect(timeFits(s, sc, wing), sc.id).toBe(false); }
+      s.day = 2;
+      if (/三日連続/.test(t)) expect(timeFits(s, sc, wing), sc.id).toBe(false);
+    }
+    expect(held).toBeGreaterThan(10);
+    expect(earliestDay(troubleOf('npc_07_tachibana')!.pre.map((l) => l.t).join())).toBe(2);
+    for (let seed = 1; seed <= 60; seed++) {
+      const g = newGame({ castMode: 'classic', seed } as never);
+      const npc = todaysTrouble(g, () => 'dining')?.npc;
+      if (npc) expect(earliestDay(troubleOf(npc)!.pre.map((l) => l.t).join()), npc).toBe(1);
+    }
+  });
+  it('「昨日の夜は◯◯って言ってた」は、前の夜に同じ棟にいた2人だけ', () => {
+    const sc = PAIR_SCENES.find((x) => x.id === 'pair_tachibana_asahina')!;
+    const s = newGame({ castMode: 'classic' } as never);
+    s.day = 3;
+    const down = (ids: string[]) => { s.history = [{ day: 2, prisonRanking: ids }] as never; return timeFits(s, sc, 'living'); };
+    expect(down([])).toBe(true);
+    expect(down([sc.a!])).toBe(false);
+    expect(down([sc.a!, sc.b!])).toBe(true);
+  });
+  it('相手から話しかけてくる話も、集合前の一言も、DAY1 には「昨日」と言わない', () => {
+    let n = 0;
+    for (const npc of IDS) for (let seed = 1; seed <= 6; seed++) {
+      const s = newGame({ gender: 'f', name: '試験 太郎', seed, castMode: 'random' });
+      if (!s.actors[npc]) continue;
+      expect(gatherLine(s, npc, 'observe', 'エマ'), npc).not.toMatch(/昨日/);
+      s.today.mainRanking = Object.keys(s.actors).reverse() as CharId[];
+      s.phase = 'night';
+      const tp = pickTopic(s, npc, true)?.topic;
+      if (!tp) continue;
+      n++;
+      expect(JSON.stringify([tp.lines, tp.replies]), `${npc} ${tp.id}`).not.toMatch(/昨日|昨夜|君らしくな/);
+    }
+    expect(n).toBeGreaterThan(20);
+    expect(Object.keys(CHAT_DATA.npcs).length).toBeGreaterThan(10);
   });
 });
