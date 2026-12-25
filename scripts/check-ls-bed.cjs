@@ -44,8 +44,8 @@ const { newPhoneContext } = require('./iphone.cjs');
       const G = window.__fc.G, m = G.state.match.state, g = m.teams[m.p.hero.team];
       if (stage) m.stage = stage;
       if (two) { const x = g.ids.filter((id) => id !== 'hero')[1]; m.p[x].alive = false; m.p[x].died = Math.max(1, m.stage - 1); }
-      for (const id of g.ids) { for (const q of ['w', 'f', 't', 'r']) m.p[id].g[q] = 90; m.p[id].next = false; }
-      if (low) for (const q of ['w', 'f', 't', 'r']) m.p[low === 'mate' ? g.ids.find((x) => x !== 'hero' && m.p[x].alive) : 'hero'].g[q] = 24;
+      for (const id of g.ids) { for (const q of ['w', 'f', 't']) m.p[id].g[q] = 90; m.p[id].next = false; }
+      if (low) for (const q of ['w', 'f', 't']) m.p[low === 'mate' ? g.ids.find((x) => x !== 'hero' && m.p[x].alive) : 'hero'].g[q] = 24;
       g.beds = beds.map((good) => ({ good, people: [] }));
       m.phase = 'rooms'; m.phaseAt = m.t; // 集合の印を、いつもの夜と同じ「済み」に
     }, { beds, two, low, cast, stage });

@@ -3228,19 +3228,23 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     run();
     void lsShowGain(head, [{ id: 'hero', before, after: lsGauges(s.p.hero.g) }]);
   }
+  /** カイロだけなら「使った」、食べ物や水なら「口にした」 */
+  const kairoOnly = (eat: Bag) => eat.kairo > 0 && !eat.water && !eat.bread && !eat.can;
+  const eatHead = (eat: Bag) => (kairoOnly(eat) ? t('ls.gain.use', { item: itemName('kairo') }) : t('ls.gain.eat'));
+  const eatSe = (eat: Bag) => Sound.se(eat.water > 0 ? 'lsDrink' : kairoOnly(eat) ? 'lsKairo' : eat.can > 0 ? 'lsCanOpen' : 'lsEat');
   function nightSnack(eat: Bag): boolean {
     const m: LsMove = { t: 'nightSnack', eat };
     if (dead || !lsValid(s, 'hero', m)) { Sound.se('error'); return false; }
-    gainAfter(t('ls.gain.eat'), () => ui.submit(m));
-    Sound.se(eat.water > 0 ? 'lsDrink' : eat.kairo > 0 && !eat.bread && !eat.can ? 'lsKairo' : eat.can > 0 ? 'lsCanOpen' : 'lsEat');
+    gainAfter(eatHead(eat), () => ui.submit(m));
+    eatSe(eat);
     afterMove();
     return true;
   }
   function snack(eat: Bag): boolean {
     const m: LsMove = { t: 'snack', eat };
     if (dead || !lsValid(s, 'hero', m)) { Sound.se('error'); return false; }
-    gainAfter(t('ls.gain.eat'), () => ui.submit(m));
-    Sound.se(eat.water > 0 ? 'lsDrink' : eat.kairo > 0 && !eat.bread && !eat.can ? 'lsKairo' : eat.can > 0 ? 'lsCanOpen' : 'lsEat');
+    gainAfter(eatHead(eat), () => ui.submit(m));
+    eatSe(eat);
     afterMove();
     paintBoard(true);
     return true;

@@ -588,6 +588,7 @@
   "ls.room.supply": "Supply room",
   "ls.gain.tap": "Tap to continue",
   "ls.gain.eat": "You ate",
+  "ls.gain.use": "You used the {item}",
   "ls.gain.meal": "Meal together",
   "ls.gain.mealNone": "Nothing to eat",
   "ls.gain.sleep": "Slept",

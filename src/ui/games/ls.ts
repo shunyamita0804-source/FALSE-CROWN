@@ -72,7 +72,7 @@ export const useText = (b: Bag | undefined, form: 'past' | 'plan' = 'past') => {
  * 品目の小さな絵（依頼ZIP「小部屋の大画面」v1 の小さい版。調理する物は肉の絵で代表）。
  * 12-14 極寒の缶詰・カイロ・上着・暖房は仮の絵（依頼ZIP「UI_1214_4 物の絵・体温・寒さの縁」の納品で同じ名前に差し替える）
  */
-const ITEM_ART: Record<LsItem, string> = { water: 'ls_item_water_s', bread: 'ls_item_bread_can_s', cook: 'ls_item_cook_meat_s', can: 'ls_item_can_s', kairo: 'ls_item_kairo_s', coat1: 'ls_item_coat_thin_s', coat2: 'ls_item_coat_thick_s', blanket: 'ls_item_blanket_s', heater: 'ls_item_heater_s', spoiled: 'ls_item_spoiled_s' };
+const ITEM_ART: Record<LsItem, string> = { water: 'ls_item_water_s', bread: 'ls_item_bread_bag_s', cook: 'ls_item_cook_meat_s', can: 'ls_item_can_s', kairo: 'ls_item_kairo_s', coat1: 'ls_item_coat_thin_s', coat2: 'ls_item_coat_thick_s', blanket: 'ls_item_blanket_s', heater: 'ls_item_heater_s', spoiled: 'ls_item_spoiled_s' };
 /** 大きい絵（バッグの中・見つけた時） */
 export const itemArtBig = (it: LsItem) => `${import.meta.env.BASE_URL}assets/ui/ls/${ITEM_ART[it].replace(/_s$/, '')}.webp`;
 export function itemIcon(it: LsItem, n?: number): HTMLElement {

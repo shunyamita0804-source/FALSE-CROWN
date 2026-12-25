@@ -15,8 +15,8 @@ import { LS_BAG_COLORS, thingName } from './ls';
 export const lsLayOf = (p: { lay?: LsCell[] }): LsCell[] => p.lay ?? [];
 
 const ART = (n: string) => `${import.meta.env.BASE_URL}assets/ui/ls/bag/${n}.webp`;
-/** 同じ物でも見た目が何通りかある（乾パンは缶と袋、食材は肉・魚・卵） */
-const LOOKS: Partial<Record<LsThing, string[]>> = { bread: ['bread_can', 'bread_bag'], cook: ['cook_meat', 'cook_fish', 'cook_egg'] };
+/** 同じ物でも見た目が何通りかある（食材は肉・魚・卵。乾パンは、缶詰と見分けられるように袋だけにした） */
+const LOOKS: Partial<Record<LsThing, string[]>> = { bread: ['bread_bag'], cook: ['cook_meat', 'cook_fish', 'cook_egg'] };
 export const lsThingArt = (k: LsThing, seen = 0): string => { const l = LOOKS[k]; return ART(`ls_cell_${l ? l[seen % l.length] : k}`); };
 
 /** 物に付ける札（報告する・黙る・未報告・前から など） */

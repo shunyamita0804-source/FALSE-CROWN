@@ -523,7 +523,7 @@ export function lsRooms(host: LsRoomHost) {
   const shelfY = (kind: string, i: number) => (SHELF_Y[kind] ?? [160, 374])[i < 3 ? 0 : 1];
   /** 見つけた物の絵（乾パン2種・調理する物3種は場所ごとに決まる） */
   const unitArt = (u: LsItem, seed: number) =>
-    u === 'bread' ? ART(['ls_item_bread_can', 'ls_item_bread_bag'][seed % 2]) : u === 'cook' ? ART(['ls_item_cook_meat', 'ls_item_cook_fish', 'ls_item_cook_egg'][seed % 3]) : itemArtBig(u);
+    u === 'bread' ? ART('ls_item_bread_bag') : u === 'cook' ? ART(['ls_item_cook_meat', 'ls_item_cook_fish', 'ls_item_cook_egg'][seed % 3]) : itemArtBig(u);
   function spotView(spot: number) {
     if (!inside || close) return;
     const ins = inside;
