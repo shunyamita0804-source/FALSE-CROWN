@@ -275,6 +275,26 @@ describe('ラスト・サバイバル：決まり', () => {
     LS.submit(s, A, { t: 'answer', from: B, yes: true });
     expect(s.events[0].find((e) => e.kind === 'shown')!.bag2!.water).toBe(1);
   });
+  it('12-25：変電室にいない人が、着信で物をもらっても報告できる（報告が出せずに試合が止まっていた）', () => {
+    for (const room of ['water', 'food', 'supply', 'stay'] as const) {
+      const s = formed(3);
+      const X = P9[3];
+      for (const id of s.players) { LS.submit(s, id, { t: 'plan', dest: id === A ? 'info' : id === X ? room : 'stay' }); LS.submit(s, id, { t: 'ready' }); }
+      s.teams.forEach((g) => { g.term = []; }); // 端末の故障は運なので外す
+      s.p[A].bag = { ...emptyBag(), kairo: 1, water: 1 };
+      LS.submit(s, X, { t: 'enter', room });
+      LS.submit(s, A, { t: 'enter', room: 'info' });
+      LS.submit(s, A, { t: 'call', to: X, kind: 'gift', item: 'kairo', n: 1 });
+      LS.submit(s, X, { t: 'callReply', id: s.calls![0].id, yes: true });
+      expect(s.p[X].got.kairo).toBe(1);
+      enterAll(s);
+      expect(s.phase).toBe('declare');
+      const m = LS.defaultMove(s, X);
+      expect(LS.validate(s, X, m), room).toBe(true);
+      LS.submit(s, X, m);
+      expect(s.p[X].decl!.kairo).toBe(1);
+    }
+  });
   it('12-25：仕掛けの嘘は、次に変電室へ行った仲間に記録でばれる。正直に話していれば何も起きない', () => {
     const run = (trick: 'tell' | 'quiet' | 'lie') => {
       const s = atInfo();
