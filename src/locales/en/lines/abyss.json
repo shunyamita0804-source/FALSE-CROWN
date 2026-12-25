@@ -871,5 +871,20 @@
   "……いいわよ、一晩くらい平気だもの。": "...It's fine. I can handle one night.",
   "せっかく一人で決めて使ったのに、消えちゃったわ。": "I decided all by myself to use it, and it's gone.",
   "おいおい、そんな鍵があったのか。": "Well, well, so there was a key like that?",
-  "格好つけて使ったんだが、俺の鍵は出番なしか。": "I made a show of using it, and now my key gets no part to play?"
+  "格好つけて使ったんだが、俺の鍵は出番なしか。": "I made a show of using it, and now my key gets no part to play?",
+  "終わっちゃいましたね。まだ実感がないです": "So it's over. It doesn't feel real yet",
+  "悔しいです。でも、やれることはやりました": "It stings. But I did all I could",
+  "{match}は{rank}位。あそこで一つ上に行けていれば、と思います": "I came {rank} in {match}. If I'd been one place higher there...",
+  "{match}で最下位。あれが全部の始まりでした": "Last place in {match}. That's where it all began",
+  "{target}が救われて、代わりに私。仕方ないけど、悔しいです": "{target} was saved, and I went instead. It can't be helped, but it stings",
+  "{above}とは{diff}点差。あと一歩でした": "{diff} points behind {above}. I was one step away",
+  "同点で決定戦。最後の最後で{above}に負けました": "It was a tiebreaker. I lost to {above} at the very end",
+  "{winner}が強かった。今日は完敗です": "{winner} was strong. I was beaten completely today",
+  "{w}、最後まで残ってください。応援してます": "{w}, stay in to the end. I'm cheering for you",
+  "{w}、あとは頼んだ。負けないで": "{w}, the rest is up to you. Don't lose",
+  "{w}。外で待ってる。だから、勝って": "{w}. I'll be waiting outside. So win",
+  "{w}には負けてほしい。……冗談です。半分は": "I hope {w} loses. ...I'm joking. Half joking",
+  "残った皆さん、最後まで頑張ってください": "Everyone who's left, do your best to the end",
+  "ありがとうございました。いい大会でした": "Thank you for everything. It was a good tournament",
+  "{w}、お疲れさま。一緒に過ごせてよかった": "{w}, well done. I'm glad I got to spend this time with you"
 }

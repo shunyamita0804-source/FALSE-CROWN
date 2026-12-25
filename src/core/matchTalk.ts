@@ -132,7 +132,7 @@ function take(s: GameState, npc: NpcId, cands: Cand[], salt: string, dry: boolea
 function fill(s: GameState, npc: CharId, text: string, v: { x?: CharId; n?: number; match?: string }): string {
   const me = shortName(s, 'hero');
   const x = v.x ? shortName(s, v.x) : '';
-  const vars: Record<string, string> = { you: me, youS: callS(npc, me), x, xS: x && callS(npc, x), n: String(v.n ?? ''), match: v.match ?? '' };
+  const vars: Record<string, string> = { you: me, youS: callS(npc, me), x, xS: x && callS(npc, x), n: String(v.n ?? ''), match: lineText(v.match ?? '') };
   return fillNames(fixCalls(npc, Object.entries(vars).reduce((t, [k, val]) => fillPerson(npc, t, k, val), heroAlt(lineText(text)))));
 }
 

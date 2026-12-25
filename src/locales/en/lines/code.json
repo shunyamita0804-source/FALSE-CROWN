@@ -737,7 +737,6 @@
   "黒の陣営 WIN": "VIRUS SIDE WINS",
   "あなたの推理の印：{1}人中{2}人が当たり": "Your guesses: {2} of {1} right",
   "記録": "Log",
-  "{1}が{2}{3}を感染{4}{5}": "{1} infected {2}{3}{4}{5}",
   "味方の": "their ally",
   "（誤爆）": "(by mistake)",
   "{1}の試作抗体が感染を防いだ": "{1}'s trial antibody blocked an infection",
@@ -1103,5 +1102,8 @@
   "東の連絡廊下": "East corridor",
   "探索会場": "Arena",
   "黒（感染者2・協力者1）と白（医師1・市民）。": "Virus side (2 Infected, 1 Accomplice) and healthy side (1 Doctor, Citizens).",
-  "役職はゲームが終わるまで秘密。": "Roles stay secret until the game ends."
+  "役職はゲームが終わるまで秘密。": "Roles stay secret until the game ends.",
+  "{1}が味方の{2}を感染（誤爆）": "{1} infected their own side's {2} (by mistake)",
+  "{1}が{2}を感染": "{1} infected {2}",
+  "第{1}ゲームの点": "Game {1} points"
 }

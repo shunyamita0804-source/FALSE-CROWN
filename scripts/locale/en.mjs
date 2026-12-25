@@ -54,7 +54,7 @@ export const AREAS = {
   retired: { k: ['cc', 'cq', 'ct', 'fh', 'quest', 'wp', 'ark'], d: ['achievements', 'puzzle_data', 'match_guide', 'ct_lines', 'quest', 'fh', 'wp', 'ct', 'cq'], p: ['ark_council'] },
 };
 /** データの中で画面に出ない所（メモ・道具の印・声だけの表） */
-const HIDDEN = /(^|\/)(_[^/]*|[a-zA-Z]*[nN]otes?|memo|why|comment|src|voice|style|tags?|sprite|file|art)(\/|$)|npc_08_dojima|npc_12_kuze/;
+const HIDDEN = /(^|\/)(_(?!default|common|cue|dodge)[^/]*|[a-zA-Z]*[nN]otes?|memo|why|comment|src|voice|style|tags?|sprite|file|art)(\/|$)|npc_08_dojima|npc_12_kuze/;
 
 function* strings(o, path = '') {
   if (typeof o === 'string') yield [path, o];

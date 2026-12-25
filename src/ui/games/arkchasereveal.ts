@@ -156,7 +156,7 @@ export async function arkcBetweenGames(s: ArkcState, name: (id: CharId) => strin
     await press<void>((done) =>
       st.show(
         h("div", { class: "arkc-rv-sum" },
-          h("small", null, `${GAME_NAME(r.game)}の点`),
+          h("small", null, `第${r.game}ゲームの点`),
           h("div", { class: "rows" }, order.map((id, i) => {
             const q = r.points[id]!, role = r.roles[id]!;
             return h("div", { class: `row${id === "hero" ? " you" : ""}${role.alive ? "" : " down"}`, style: `--role:${ARKC_ROLE[role.role].color};animation-delay:${i * 0.05}s` },

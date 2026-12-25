@@ -86,7 +86,7 @@ export function renderArkc(v: ArkcView, ui: MatchUi): { main: HTMLElement } {
         ? h("div", { class: "arkc-log" }, h("b", null, "記録"), rows.map((e) =>
             h("div", { class: `arkc-log-row ${e.kind}` }, h("small", null, `R${e.round}`),
               e.kind === "infect"
-                ? `${name(e.by)}が${roleOf(e.target!) === "accomplice" ? "味方の" : ""}${name(e.target!)}を感染${roleOf(e.target!) === "accomplice" ? "（誤爆）" : ""}${e.area ? ` · ${arkcRoomName(e.area)}` : ""}`
+                ? (roleOf(e.target!) === "accomplice" ? `${name(e.by)}が味方の${name(e.target!)}を感染（誤爆）` : `${name(e.by)}が${name(e.target!)}を感染`) + (e.area ? ` · ${arkcRoomName(e.area)}` : "")
                 : e.by === e.target ? `${name(e.by)}の試作抗体が感染を防いだ` : `${name(e.by)}のワクチンが${name(e.target!)}を守った`)))
         : null,
     );
