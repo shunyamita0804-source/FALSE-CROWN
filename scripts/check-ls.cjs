@@ -2,10 +2,29 @@
 // npm run build → IPHONE=1 sh scripts/with-preview.sh node scripts/check-ls.cjs /tmp/ls-check
 const { chromium } = require('playwright'), fs = require('node:fs');
 const { newPhoneContext, offscreen, untappable } = require('./iphone.cjs');
+// GAME_LANG=en：英語で確かめる（押すボタンの日本語を、訳の表で英語に読み替える）。DPR=2：2 倍の大きさで撮る（英語の説明の写真の元）
+const EN = process.env.GAME_LANG === 'en', TR = [];
+if (EN) for (const f of ['ls', 'ui', 'common', 'title']) {
+  const read = (l) => { try { return JSON.parse(fs.readFileSync(`${__dirname}/../src/locales/${l}/${f}.json`, 'utf8')); } catch { return {}; } }, ja = read('ja'), en = read('en');
+  for (const k of Object.keys(ja)) if (typeof en[k] === 'string') TR.push([ja[k], en[k]]);
+}
+/** 日本語の名前（文字か正規表現）に合う文の英語も通す正規表現 */
+const both = (name) => {
+  if (!EN || !name) return name;
+  const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\\{\w+\\\}/g, '.+'), re = name instanceof RegExp ? name : new RegExp(`^${esc(name)}$`);
+  const en = [...new Set(TR.filter(([j]) => re.test(j) || re.test(j.replace(/\{\w+\}/g, 'x'))).map(([, e]) => `^${esc(e)}`))];
+  return new RegExp([re.source, ...en].join('|'));
+};
+const same = (x, ja) => x?.trim() === ja || (EN && TR.some(([j, e]) => j === ja && e === x?.trim()));
+const english = async (page) => {
+  await page.addInitScript(() => { const k = 'fc.meta'; const m = JSON.parse(localStorage.getItem(k) ?? '{}'); m.settings = { ...m.settings, lang: 'en' }; localStorage.setItem(k, JSON.stringify(m)); });
+  const by = page.getByRole.bind(page); page.getByRole = (r, o) => by(r, o?.name ? { name: both(o.name) } : o);
+};
 (async () => {
   const out = process.argv[2] || '/tmp/ls-check'; fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch();
-  const page = await (await newPhoneContext(browser, { deviceScaleFactor: 1 })).newPage(), errors = [];
+  const page = await (await newPhoneContext(browser, { deviceScaleFactor: Number(process.env.DPR || 1) })).newPage(), errors = [];
+  if (EN) await english(page);
   page.on('pageerror', (e) => { errors.push(e.message); console.log('PAGEERROR', e.message, (e.stack || '').split('\n').slice(0, 6).join(' | ')); });
   const snap = () => page.evaluate(() => { const G = window.__fc.G, s = G.state?.match?.state; return { phase: G.state?.phase, id: G.state?.match?.id, ls: s ? { t: s.t, inv: s.formation?.invites?.length, groups: s.formation?.groups?.map((g) => g.length), phase: s.phase, stage: s.stage, teams: s.teams?.length, hero: s.p?.hero ? { alive: s.p.hero.alive, plan: s.p.hero.plan, out: s.p.hero.out, room: s.p.hero.room } : null } : null, pos: G.state?.actors.hero.pos, top: window.__fc.layer().top, hall: !!G.hall }; });
   const tick = async (n = 20) => { await page.evaluate((n) => { for (let k = 0; k < n; k++) window.__fc.G.tick(100); }, n); await page.waitForTimeout(40); };
@@ -41,7 +60,7 @@ const { newPhoneContext, offscreen, untappable } = require('./iphone.cjs');
   const walk = async (key, ms = 700) => { await page.keyboard.down(key); await page.waitForTimeout(ms); await page.keyboard.up(key); await page.waitForTimeout(300); };
   /** 右下の丸い行動ボタンが want になるのを待って押す（扉の出入り。12-24 本人：移動だけでは部屋を出入りしない） */
   const pressAct = async (want) => {
-    await page.waitForFunction((w) => document.querySelector('.touch-act .act-label')?.textContent === w, want, { timeout: 5000 }).catch(async () => { throw Error(`act button is not ${want}: ` + await page.evaluate(() => document.querySelector('.touch-act .act-label')?.textContent + ' ' + JSON.stringify(window.__fc.G.state.actors.hero.pos))); });
+    await page.waitForFunction((w) => { const x = document.querySelector('.touch-act .act-label')?.textContent?.trim(); return Array.isArray(w) ? w.includes(x) : x === w; }, EN ? TR.filter(([j]) => j === want).map(([, e]) => e) : want, { timeout: 5000 }).catch(async () => { throw Error(`act button is not ${want}: ` + await page.evaluate(() => document.querySelector('.touch-act .act-label')?.textContent + ' ' + JSON.stringify(window.__fc.G.state.actors.hero.pos))); });
     const b = await page.locator('.touch-act button').boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(150); await page.mouse.up();
   };
   /** 扉の前まで歩いて（それだけでは入らない事を確かめてから）「入る」 */
@@ -108,7 +127,7 @@ const { newPhoneContext, offscreen, untappable } = require('./iphone.cjs');
         if (tk === 0) {
           await page.evaluate(() => window.__lsRoom('at', 0)); await page.waitForTimeout(500);
           const actTxt = await page.locator('.touch-act .act-label').innerText();
-          if (actTxt.trim() !== '調べる') throw Error('action button does not say 調べる: ' + actTxt);
+          if (!same(actTxt, '調べる')) throw Error('action button does not say 調べる: ' + actTxt);
           if (await page.locator('.ls-rhud-acts').getByRole('button', { name: '調べる', exact: true }).count()) throw Error('調べる still on the side');
           await shot(`04-${stage}-act`);
           await (async () => { const b = await page.locator('.touch-act button').boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(150); await page.mouse.up(); })();
@@ -141,7 +160,7 @@ const { newPhoneContext, offscreen, untappable } = require('./iphone.cjs');
       // 12-14：棚の前では右下の丸い行動ボタンが「調べる」。押すと大きい画面
       await page.evaluate(() => window.__lsRoom('at', 0)); await page.waitForTimeout(500);
       const actTxt = (await page.locator('.touch-act .act-label').innerText()).trim();
-      if (actTxt !== '調べる') throw Error('action button does not say 調べる: ' + actTxt);
+      if (!same(actTxt, '調べる')) throw Error('action button does not say 調べる: ' + actTxt);
       if (await page.locator('.ls-rhud-acts').getByRole('button', { name: '調べる', exact: true }).count()) throw Error('調べる still on the side');
       if (!shots.has('act')) { shots.add('act'); await shot(`04-${stage}-act`); }
       await (async () => { const b = await page.locator('.touch-act button').boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(150); await page.mouse.up(); })(); await dig(`04-${stage}-shelf`);
@@ -262,9 +281,9 @@ const { newPhoneContext, offscreen, untappable } = require('./iphone.cjs');
   };
   try {
     await page.goto('http://localhost:4173/FALSE-CROWN/');
-    await page.getByText('開発者メニュー', { exact: true }).tap();
+    await page.getByText(EN ? both('開発者メニュー') : '開発者メニュー', { exact: true }).tap();
     await page.getByRole('button', { name: 'ラスト・サバイバル', exact: true }).tap();
-    for (let k = 0; k < 600; k++) { const s = await snap(); if (s.hall && s.id === 'ls') break; const dlg = page.locator('.dlg-box').first(); if (await dlg.isVisible().catch(() => false)) await dlg.tap(); else if ((await page.getByRole('button', { name: '2本と言う', exact: true }).isVisible().catch(() => false)) && !(await page.getByText('正解。', { exact: false }).count())) { await tap(/^2本と言う$/); await page.waitForTimeout(200); await shot('00-practice'); } else await tap(/^(次へ|OK|閉じる|始める|はじめる|本番へ)$/, false); await page.waitForTimeout(60); }
+    for (let k = 0; k < 600; k++) { const s = await snap(); if (s.hall && s.id === 'ls') break; const dlg = page.locator('.dlg-box').first(); if (await dlg.isVisible().catch(() => false)) await dlg.tap(); else if ((await page.getByRole('button', { name: '2本と言う', exact: true }).isVisible().catch(() => false)) && !(EN ? shots.has('practice') : await page.getByText('正解。', { exact: false }).count())) { shots.add('practice'); await tap(/^2本と言う$/); await page.waitForTimeout(200); await shot('00-practice'); } else await tap(/^(次へ|OK|閉じる|始める|はじめる|本番へ)$/, false); await page.waitForTimeout(60); }
     let s = await snap(); if (!s.hall || s.ls?.phase !== 'forming') throw Error('no formation ' + JSON.stringify(s));
     await shot('01-formation');
     // 12-14：結成中は NPC が歩きまわる。NPC どうしはすぐには組まない。主人公に誘いに来る人がいる
@@ -511,7 +530,7 @@ const { newPhoneContext, offscreen, untappable } = require('./iphone.cjs');
         shots.add('inforep'); await page.waitForTimeout(300); await shot('05-info-report');
         const says = () => page.locator('.ls-c-info-say').allTextContents(); const before = await says();
         const bad = [...await untappable(page, '.ls-c-info ~ .ls-c-btn'), ...await untappable(page, '.ls-c-info-btns .btn')]; if (bad.length) throw Error('info report buttons ' + bad);
-        await page.locator('.ls-c-info').first().getByRole('button', { name: '嘘をつく' }).tap(); await page.locator('.ls-c-info').last().getByRole('button', { name: '黙る' }).tap(); await page.waitForTimeout(250);
+        await page.locator('.ls-c-info').first().getByRole('button', { name: both('嘘をつく') }).tap(); await page.locator('.ls-c-info').last().getByRole('button', { name: both('黙る') }).tap(); await page.waitForTimeout(250);
         const after = await says(); console.log('info report', JSON.stringify(before), JSON.stringify(after)); if (after[0] === before[0] || after.at(-1) === before.at(-1)) throw Error('info report line did not change');
         await fits('info report'); await shot('05-info-report-lie'); await page.getByRole('button', { name: 'これで報告する' }).tap();
         for (let k = 0; k < 40 && (await snap()).ls.phase === 'declare'; k++) await tick(5); await page.waitForTimeout(500); await shot('05-info-report-out'); continue;
@@ -585,7 +604,7 @@ const { newPhoneContext, offscreen, untappable } = require('./iphone.cjs');
         if ((await snap()).top) await page.keyboard.press('Escape');
         await setPos(2, 6); await page.waitForTimeout(400);
         const act = await page.evaluate(() => window.__fc.G.hall.hooks.fieldAct?.()?.act ?? null);
-        if (act !== '調理する') throw Error('kitchen action missing ' + act);
+        if (!same(act, '調理する')) throw Error('kitchen action missing ' + act);
         await shot('05-kitchen-walk');
         await page.evaluate(() => window.__fc.G.hall.hooks.fieldAct?.()?.run());
         await page.locator('.ls-ck').waitFor({ state: 'visible', timeout: 5000 });

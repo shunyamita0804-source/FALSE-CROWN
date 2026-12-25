@@ -710,7 +710,7 @@
 .ls-term-fac .cell em { font-size: 13px; }
 .ls-term-fac .cell:not(.lock) em { display: none; }
 /* チームが決まった時の全画面（12-14 本人の試遊：組んだらチームが見えるように・右上に×） */
-.ls-pane.ls-formed { width: min(860px, calc(100vw - 80px)); display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.ls-pane.ls-formed { width: min(960px, calc(100vw - 80px)); display: flex; flex-direction: column; align-items: center; gap: 18px; }
 .ls-formed-head { position: relative; width: 100%; display: flex; justify-content: center; }
 .ls-formed-head h2 { margin: 0; font-size: 34px; color: #f1d58a; letter-spacing: 0.08em; }
 .ls-formed-head .ls-x { position: absolute; right: 0; top: -4px; }
