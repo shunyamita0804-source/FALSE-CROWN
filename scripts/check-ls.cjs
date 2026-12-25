@@ -518,8 +518,8 @@ const { newPhoneContext, offscreen, untappable } = require('./iphone.cjs');
       }
       // 12-14 本人：「疑わない」「◯◯を疑う」→ 小さい窓で「リュックの中身を見せてもらう」→ 見せたら今回の収穫を大きい画面で
       if (s.ls.phase === 'talk' && s.top === 'lsBoard' && !shots.has('shown') && !shots.has('doubt' + s.ls.stage) && (await page.getByRole('button', { name: /を疑う$/ }).count())) {
-        // 12-24 本人：画面で見えた隠し持ちと、記録が食い違わない。仲間に報告していない食料を2つ持たせてから見せてもらう
-        await page.evaluate(() => { const m = window.__fc.G.state.match.state; for (const id of m.teams[m.p.hero.team].ids) if (id !== 'hero' && m.p[id].alive) { const p = m.p[id]; p.put = { ...(p.put ?? p.decl) }; p.got.bread += 2; p.bag.bread += 2; p.hid = { ...(p.hid ?? {}), thermos: 1 }; p.hidGot = ['thermos']; } });
+        // 12-24 本人：画面で見えた隠し持ちと、記録が食い違わない。仲間に報告していない食料を2つ持たせてから見せてもらう（このステージに口にした分と、二重底で見えない1つは、別に足しておく）
+        await page.evaluate(() => { const m = window.__fc.G.state.match.state; for (const id of m.teams[m.p.hero.team].ids) if (id !== 'hero' && m.p[id].alive) { const p = m.p[id]; p.put = { ...(p.put ?? p.decl) }; p.got.bread += 2 + (p.eaten?.bread ?? 0); p.bag.bread += 3; p.hid = { ...(p.hid ?? {}), thermos: 1 }; p.hidGot = ['thermos']; } });
         // 相手が断る事もあるので、隠し持ちが見つかった画面の形は、記録をそろえて先に1度開いて見る（ボタン3つに指が届くか）→ 記録は戻す
         if (!shots.has('shownfit')) {
           shots.add('shownfit');
