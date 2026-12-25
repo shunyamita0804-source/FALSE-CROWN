@@ -152,15 +152,20 @@ node scripts/locale/en.mjs check           差し込み口・日本語の残り�
 
 ## まだ訳していない所（12-25）
 
-どれも英語の画面では日本語のまま出る。製品版では英語を隠してあるので、製品版の画面には出ない。
+必須の文は全部訳した（`en.mjs status` の必須の残りが 0）。残りは次の2つ。
 
-- カンパニーの1人ずつの会話（`src/locales/ja/comp_lines.json`）約 2,700 文。社長への口調の直しが終わってから訳す。
-- 社長へのおだてと、社長の返事（`comp.court.2`〜`comp.court.69` のうち 57 文）。上と同じ理由。
 - 人ごとの言い回し（所 `persona`）約 3.1 万文。訳が無くても、全員共通の英語が出る。
 - 英語の得意な人の読み合わせと、実機の確認。この2つが終わるまで `EN_READY` を true にしない。
 
 カンパニーだけを英語で流す時は、`GAME_LANG=en ROLE=dev SHOTS=80 sh scripts/with-preview.sh node scripts/check-comp-tap.cjs <出力先>`。
 残った日本語と、枠からはみ出した文を最後に書き出す。
+22人の台詞の全部を箱に入れて測るのは、`GAME_LANG=en sh scripts/with-preview.sh node scripts/check-comp-lines.cjs <出力先>`。
+
+カンパニーの台詞を足す時：
+
+- 1つの箱に1文なので、1文は 60 字くらいまで（いちばん長い名前 Sebastian を入れて測る）。
+- 相手の呼び方も数も入らない台詞をそのまま出す所は、`LINES[id][鍵]` ではなく `plain(id, 鍵)`（`src/ui/games/comp/ctx.ts`）で出す。1文ずつに切る前に訳を引かないと、日本語のまま出る。
+- 社長あての台詞（`comp_boss_lines.json`）は「Boss」と呼びかける。マレーネは「Boss dear」。印なしはていねいに、`~` は皮肉、`!` は敬語の崩れた文にする。
 
 ## まだ決まっていない事
 

@@ -2,7 +2,7 @@ import { t as tt } from '../../../i18n/i18n';
 import * as RL from '../../../matches/comp_rule';
 import { COMP_CONF } from '../../../matches/comp';
 import { sinking } from './facts';
-import { $, AU, E8, FR, FX, LINES, art, M8, U, WD, later, line, listen, unlisten } from './ctx';
+import { $, AU, E8, FR, FX, art, M8, U, WD, later, line, listen, plain, unlisten } from './ctx';
 
 /** 会社の出来事：四半期の会議が無い月に1つずつ起きる、短い遊び。社長で始まった時は、笑顔の中から裏切り者を見つける遊びになる */
 export function initEvent(): void {
@@ -462,7 +462,7 @@ export function initEvent(): void {
   };
   E8.plea = async (g: any, x: any) => {
     const me = g.people[0],
-      T = [0, 1, 2, 3, 4].map((i: number) => LINES[x.id][`pl${i}`]);
+      T = [0, 1, 2, 3, 4].map((i: number) => plain(x.id, `pl${i}`));
     x.told = 1;
     WD.lock = true;
     WD.show = false;

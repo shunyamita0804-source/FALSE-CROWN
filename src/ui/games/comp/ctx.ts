@@ -12,6 +12,7 @@ import BOSS_JA from '../../../locales/ja/comp_boss_lines.json';
 import LINES_JA from '../../../locales/ja/comp_lines.json';
 import { slip, type CompPerson, type CompRole } from '../../../matches/comp_rule';
 import { heroAlt } from '../../../npc/heroAlt';
+import { lineText } from '../../../i18n/data';
 import { callS } from '../../../npc/lineCtx';
 import { faceUrl, portraitUrl } from '../../art';
 
@@ -72,6 +73,8 @@ export const short = (p: CompPerson): string => roleName(p.role);
 export const label = (p: CompPerson): string => (p.role && ['sales', 'dev', 'pr'].includes(p.role) ? t('comp.role.staffOf', { dep: depName(p.role) }) : roleName(p.role));
 /** 人ごとの台詞（鍵は docs/comp.md の「台詞の鍵」） */
 export const LINES = LINES_JA as unknown as Record<string, Record<string, string>>;
+/** 相手の呼び方も数も入らない台詞を、そのまま出す時（今の言葉で返す） */
+export const plain = (id: string, k: string): string => lineText(LINES[id]?.[k] ?? '');
 
 /** 主人公が社長の時の、社員の台詞（docs/comp.md「社長への口調」）。印なし＝へりくだった文、~＝とげのある文、!＝敬語が崩れた文 */
 const BOSS = BOSS_JA as unknown as Record<string, Record<string, string>>;
