@@ -194,7 +194,8 @@ export function initFlow(): void {
       back(r, x, y);
     } else {
       await F.go(r, x, y, tt('comp.flow.53'), tt('comp.flow.57'));
-      const w = await M8.ask(
+      // 途中で閉じた仕事があれば、その部署の続きから
+      const w = U.io.state().job?.d ?? await M8.ask(
           tt('comp.flow.58'),
           `<p class="nb">${tt('comp.flow.60')}</p><div class="ch">${RL.DEP.map((z) => btn(z, tt('comp.flow.59', { z: depName(z) }), `Lv${g.co.lv[z]}`)).join('')}</div>`,
         ),

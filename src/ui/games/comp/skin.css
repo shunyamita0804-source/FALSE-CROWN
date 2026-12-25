@@ -6,7 +6,7 @@
 .comp-root #cp_st :is(.c,.ac,.op9 button,.shp8 button,.pk8 button,.ro8 button,.stp>button,.sp button):active{--bc:#142047;border-image-source:var(--sk-navy2);transform:translateY(2px);filter:brightness(1.18)}
 .comp-root #cp_st :is(.c.g,.ac.g){--bc:#e1ac41;border-image-source:var(--sk-gold);color:#2a1a04;text-shadow:0 1px 0 #ffe9ad88}.comp-root #cp_st :is(.c.g,.ac.g) small{color:#4a3208}.comp-root #cp_st :is(.c.g,.ac.g):active{--bc:#a67e31;border-image-source:var(--sk-gold2)}
 .comp-root #cp_st :is(.bigb,.c.rd,.ac.rd){--bc:#701b2d;border-image-source:var(--sk-red);color:#fff;text-shadow:0 2px 3px #000a}.comp-root #cp_st .bigb{border-image-width:20px;height:76px}.comp-root #cp_st :is(.bigb,.c.rd,.ac.rd):active{--bc:#531320;border-image-source:var(--sk-red2);transform:translateY(2px)}
-.comp-root #cp_st .c{padding:4px 16px}.comp-root #cp_st .jbt .c,.comp-root #cp_st .sq .c,.comp-root #cp_st .two2 .c{padding:2px 6px}.comp-root #cp_st :is(.jbt,.sq,.two2,.ln) .c{border-image-width:11px}
+.comp-root #cp_st .c{padding:4px 16px}.comp-root #cp_st .sq .c,.comp-root #cp_st .two2 .c{padding:2px 6px}.comp-root #cp_st :is(.sq,.two2,.ln) .c{border-image-width:11px}
 .comp-root #cp_st :is(.c,.ac,.op9 button,.shp8 button)[disabled]{--bc:#1e1e1e;border-image-source:var(--sk-off);opacity:.62}
 /* 右下の丸いボタン：館と同じ赤いボタン */
 .comp-root #cp_st #cp_act{right:6px;bottom:12px;width:108px;height:108px;border:0;background:var(--sk-rbtn) 50%/100% 100%;box-shadow:none;padding:0 0 2px;font-size:23px;filter:drop-shadow(0 6px 10px #000b)}.comp-root #cp_st #cp_act.hit{background-image:var(--sk-rbtn2)}.comp-root #cp_st #cp_act.dim8{background-image:var(--sk-rbtn0);filter:none}
@@ -78,7 +78,7 @@
 .comp-root #cp_st .say9:not(:empty){max-width:330px;word-break:keep-all;overflow-wrap:anywhere;line-height:1.35;text-align:center}
 /* 来月の約束：仕事の棒の目印と、名札の下の印 */
 .comp-root .vl9{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:#ff6a7a;box-shadow:0 0 4px #ff2a45}.comp-root .vk9 .vl9{background:#8dffb0;box-shadow:0 0 6px #2ee06a}
-.comp-root .jsd .vt9{margin:4px 0 0;font-size:14px;font-weight:700;color:#ffb3bb;text-align:center}.comp-root .jsd .vk9+.vt9{color:#a9ffc4}.comp-root .pbar .vt9{color:#ffd27a;font-weight:700}
+.comp-root .jsd .vt9{margin:4px 0 0;font-size:14px;font-weight:700;color:#ffb3bb;text-align:center}.comp-root .jsd .vk9+.vt9{color:#a9ffc4}.comp-root .sales .jsd{gap:3px}.comp-root .jsd .once9{font-size:13px;font-weight:700;color:#ffd27a;text-align:center}.comp-root .pbar .vt9{color:#ffd27a;font-weight:700}
 .comp-root .vm9{margin-left:4px;font-style:normal;font-size:12px}.comp-root .vy9{color:#9dffbd!important}.comp-root .vn9{color:#ff9aa5!important}
 .comp-root #cp_st .ac.lk9{--bc:#1e1e1e;border-image-source:var(--sk-off);opacity:.62}.comp-root #cp_cast.t9 .wt9.wk8{left:16px;right:16px;top:-4px;z-index:4;font-size:12px;line-height:20px;background:#8d1f33;box-shadow:0 0 0 1.5px #d8b25a}
 .comp-root .slip9 .vy9{color:#1d7a3e!important;font-weight:700}.comp-root .say .nw9{margin-left:12px;font-style:normal;font-size:14px;color:#ffd27a}.comp-root #cp_cast.t9 .ct.lg9 b{font-size:46px;white-space:nowrap}

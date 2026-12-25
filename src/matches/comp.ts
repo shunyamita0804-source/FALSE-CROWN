@@ -30,10 +30,13 @@ export type CompSeg = (typeof COMP_SEGS)[number];
 export type CompUi = Record<string, unknown>;
 /** 受付で1つの席を望んだ人と、出したメダル（＝くじの本数） */
 export interface CompLot { role: RL.CompRole; bids: { who: CharId; n: number }[]; win: CharId }
+/** いまの月の仕事の控え。盤（問題）と済んだ手を残し、閉じて開き直しても続きから始める（やり直しに使えない）。a は、終えた時の達成率 */
+export interface CompJob { d: RL.CompDep; m: Record<string, unknown>; l: number[][]; a?: number }
 export interface CompState {
   players: CharId[]; priority: CharId[]; phase: CompPhase; seed: number; level: Difficulty;
   /** 済んだ場面の数（月×6＋場面） */ at: number;
   /** 画面がいま開いている場面と、それを開き直した回数 */ open?: { at: number; n: number };
+  /** 仕事の途中（仕事の場面の間だけ） */ job?: CompJob;
   bank: Partial<Record<CharId, number>>; like: Partial<Record<CharId, Partial<Record<CharId, number>>>>;
   lots: CompLot[]; charges: { who: CharId; n: number; paid: boolean }[];
   g: RL.CompG | null; ui: CompUi;
@@ -42,6 +45,7 @@ export interface CompState {
 export type CompMove =
   | { t: 'role'; role: RL.CompRole | null; bid: number }
   | { t: 'open'; at: number }
+  | { t: 'job'; at: number; job: CompJob }
   | { t: 'step'; at: number; g: RL.CompG; ui: CompUi }
   | { t: 'auto' };
 export interface CompRow { who: CharId; gold: number; own: number; bonus: number; hid: number; from: RL.CompRole; to: RL.CompRole | null }
@@ -98,16 +102,20 @@ function order(s: Pick<CompState, 'g' | 'priority'>): CharId[] {
 function close(s: CompState): void { RL.final(s.g!); s.rk = order(s); s.phase = 'done'; }
 /** 画面なしで1か月。月の途中で開き直した時は、その月の残りだけ */
 function autoMonth(s: CompState): void {
-  const g = s.g!; compSeg(s);
+  const g = s.g!; compSeg(s); delete s.job;
   if (s.at % COMP_SEGS.length < 2) RL.auto(g, { a: 0.7, f: 4, take: 0.15, inv: 0.1, scat: 18, hunt: 5, speak: 0.5 }); else { RL.autoEnd(g); g.k++; }
   s.at = g.k * COMP_SEGS.length; if (g.k >= 12) close(s);
 }
 const isG = (s: CompState, g: RL.CompG | undefined) => !!g && Array.isArray(g.people) && g.people.length === s.players.length && g.people.every((x, i) => x.who === staff(s)[i] && Number.isFinite(x.gold) && x.gold >= 0) && Number.isFinite(g.co?.cash) && g.co.cash >= 0;
+/** 仕事の控え：同じ盤の手が増えるだけ。盤の取り替え・手の取り消し・終えた後の続きは受け付けない */
+const isJob = (s: CompState, j: CompJob | undefined): boolean => !!j && RL.DEP.includes(j.d) && !!j.m && Array.isArray(j.l) && j.l.every((x) => Array.isArray(x) && x.every(Number.isInteger)) && (j.a === undefined || (j.a >= 0 && j.a <= 1))
+  && (!s.job || (s.job.a === undefined && s.job.d === j.d && JSON.stringify(s.job.m) === JSON.stringify(j.m) && j.l.length >= s.job.l.length && s.job.l.every((x, i) => x.join() === j.l[i].join())));
 function validate(s: CompState, p: CharId, m: CompMove): boolean {
   if (!m || typeof m !== 'object' || s.phase === 'done' || p !== (heroIn(s) ? 'hero' : s.players[0])) return false;
   if (m.t === 'role') return s.phase === 'desk' && p === 'hero' && (m.role === null ? m.bid === 0 : RL.ROLES.includes(m.role) && Number.isInteger(m.bid) && m.bid >= 1 && m.bid <= DESK.max && m.bid <= (s.bank.hero ?? 0));
   if (m.t === 'auto') return s.phase === 'play';
   if (m.t === 'open') return s.phase === 'play' && p === 'hero' && m.at === s.at;
+  if (m.t === 'job') return s.phase === 'play' && p === 'hero' && m.at === s.at && compSegOf(s.at) === 'work' && isJob(s, m.job);
   return m.t === 'step' && s.phase === 'play' && p === 'hero' && Number.isInteger(m.at) && m.at > s.at && m.at <= 12 * COMP_SEGS.length && isG(s, m.g) && m.g.k === compMonth(m.at);
 }
 const rows = (s: CompState): CompRow[] => s.rk.map((who) => { const x = s.g!.people.find((q) => q.who === who)!; return { who, gold: x.gold, own: x.own ?? x.gold, bonus: x.bn ?? 0, hid: x.hidn ?? 0, from: x.role0, to: x.role }; });
@@ -146,7 +154,8 @@ export const COMP: MatchEngine<CompState, CompMove, CompView> = {
     else if (m.t === 'auto') autoMonth(s);
     else if (m.t === 'open') s.open = { at: m.at, n: s.open?.at === m.at ? s.open.n + 1 : 0 };
     // 画面と会社の状態を分けるため、写しを持つ
-    else { s.g = structuredClone(m.g); s.ui = structuredClone(m.ui); s.at = m.at; if (s.at >= 12 * COMP_SEGS.length) close(s); }
+    else if (m.t === 'job') s.job = structuredClone(m.job);
+    else { delete s.job; s.g = structuredClone(m.g); s.ui = structuredClone(m.ui); s.at = m.at; if (s.at >= 12 * COMP_SEGS.length) close(s); }
   },
   view(s, p) {
     const all = p === 'spectator' || p === 'hero' || s.phase === 'done' || !heroIn(s);
