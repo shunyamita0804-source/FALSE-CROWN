@@ -176,7 +176,7 @@ const leftJa = () => {
     if (E.WIN && st.phase === 'gatherPrison' && snapPrison?.day !== st.day) { snapPrison = { day: st.day, ls: await page.evaluate(() => { window.__fc.G.save(); return JSON.stringify(localStorage); }) }; prisonTry = 0; }
     if (E.UNTIL && st.day >= Number(E.UNTIL)) { end = `DAY${st.day} の朝で止めた`; break; }
     if (E.WIN && snapMorning && retry < 25) {
-      const lost = await page.evaluate(() => { const s = window.__fc.G.state; const r = s.today?.prisonRanking; if (s.phase === 'elimination' && r?.at(-1) === 'hero') return '脱落'; if (s.day >= 11 && s.phase === 'reward' && s.today?.mainRanking?.[0] !== 'hero') return '準優勝'; return ''; });
+      const lost = await page.evaluate(() => { const s = window.__fc?.G?.state; if (!s) return ''; const r = s.today?.prisonRanking; if (s.phase === 'elimination' && r?.at(-1) === 'hero') return '脱落'; if (s.day >= 11 && s.phase === 'reward' && s.today?.mainRanking?.[0] !== 'hero') return '準優勝'; return ''; }).catch((e) => { if (/navigation|Execution context/.test(String(e))) return ''; throw e; }); // 結末の後は、ゲームが読み込み直してタイトルへ戻る
       if (lost) { retry++; const back = lost === '脱落' && snapPrison?.day === st.day && prisonTry++ < 3 ? snapPrison : snapMorning; put(`#### DAY${st.day} ${lost} → ${back === snapPrison ? '奈落マッチの前' : '朝'}へ戻す（${retry} 回目）`); await page.evaluate((ls) => { localStorage.clear(); for (const [k, v] of Object.entries(JSON.parse(ls))) localStorage.setItem(k, v); window.__fc.G.save = () => {}; }, back.ls); if (back === snapMorning) snapPrison = null; await again(); last = null; key = ''; since = Date.now(); continue; }
     }
     // 手を進める
