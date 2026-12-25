@@ -139,3 +139,10 @@
 .comp-root .cut9 b{line-height:1.25;white-space:nowrap;background:var(--tx);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 0 #2a1402) drop-shadow(0 3px 5px #000d)}
 .comp-root .cut9.end{animation:cp_shut .12s ease-in forwards}
 @keyframes cp_fade{from{opacity:0}}@keyframes cp_run{from{clip-path:inset(-20px 100% -20px 0)}to{clip-path:inset(-20px 0 -20px 0)}}@keyframes cp_up{from{transform:translateY(var(--d))}}@keyframes cp_open{from{clip-path:inset(50% 0)}to{clip-path:inset(0)}}@keyframes cp_face{from{transform:translateX(var(--s,-70px));opacity:0}}@keyframes cp_word{from{transform:scale(1.35);opacity:0}}@keyframes cp_shut{to{transform:rotate(-2.2deg) scaleY(.04);opacity:0}}
+/* お金をつかみ取る大画面と、入口の帳簿 */
+.comp-root #cp_st .sn8 :is(.nm8,.ey8){border:2px solid #c69c4c;background:linear-gradient(#1a2446f2,#0a1026f2);box-shadow:0 5px 14px #000a;color:#fff3d2}
+.comp-root #cp_st .sn8 small{color:#e8d6a6}.comp-root #cp_st .sn8 .nm8 b{color:#ffe27a}
+.comp-root #cp_st .sn8 .ey8 i{border:1px solid #c69c4c;background:#04060f}.comp-root #cp_st .sn8 .ey8 u{background:linear-gradient(90deg,#e6b23c,#d8452e)}
+.comp-root #cp_st .sn8 .se8{background:radial-gradient(circle at 50% 45%,#0000 30%,#1a0206d9)}.comp-root #cp_st .sn8 .se8 b{border:2px solid #e2664e;background:linear-gradient(#5a1018,#2c0509);color:#ffe9dc}
+.comp-root #cp_st .ld8>div{background:var(--sk-ledger) center/100% 100% no-repeat;color:#3a2410}
+.comp-root #cp_st .ld8 :is(li,p,b){color:#3a2410}
