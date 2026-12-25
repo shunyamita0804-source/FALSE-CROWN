@@ -12,7 +12,7 @@ import { Sound } from '../../audio/audio';
 import { requestRender } from '../../display/renderGate';
 import { t } from '../../i18n/i18n';
 import type { CharId } from '../../data/characters';
-import { bagSum, emptyBag, lsAlive, lsDanger, lsValid, LS_CONF, LS_ITEMS, LS_STAGES, LS_LOCKABLE, LS_TERM_FNS, type LsLockable, type LsTermFn, type LsChillWhere, type Bag, type LsCall, type LsCallKind, type LsAskKind, type LsItem, type LsMemo, type LsMove, type LsScout, type LsState } from '../../matches/ls';
+import { bagSum, emptyBag, lsAlive, lsDanger, lsValid, LS_CELLS, LS_CONF, LS_ITEMS, LS_STAGES, lsUsed, LS_LOCKABLE, LS_TERM_FNS, type LsLockable, type LsTermFn, type LsChillWhere, type Bag, type LsCall, type LsCallKind, type LsAskKind, type LsItem, type LsMemo, type LsMove, type LsScout, type LsState } from '../../matches/ls';
 import { setFieldRules } from '../../world/fieldrules';
 import { ROOMS } from '../../world/maps';
 import { placeIn } from '../../world/sim';
@@ -135,7 +135,7 @@ export function lsInfoRoom(host: LsInfoHost) {
       if (!lsValid(s, 'hero', m)) break;
       host.submit(m);
     }
-    const m: LsMove = sabo ? { t: 'sabo', fn: sabo } : { t: 'leave', eat: emptyBag() };
+    const m: LsMove = sabo ? { t: 'sabo', fn: sabo } : { t: 'leave' };
     if (lsValid(s, 'hero', m)) { host.submit(m); host.after(); }
     if (sabo) { Sound.se('lsBreaker'); window.setTimeout(() => Sound.se('lsPowerOff'), 350); await new Promise((r) => window.setTimeout(r, 900)); }
     Sound.se('latch');
@@ -270,7 +270,7 @@ export function lsInfoRoom(host: LsInfoHost) {
     const p = hero();
     const bagTxt = LS_ITEMS.filter((it) => p.bag[it] > 0).map((it) => `${itemName(it)}×${p.bag[it]}`).join('　') || t('ls.term.bagEmpty');
     const foot = h('div', { class: 'ls-term-foot' },
-      h('span', null, `${t('ls.bag')} ${bagSum(p.bag)}/${LS_CONF.approved.bagCap}　${bagTxt}`), h('span', { class: 'sp' }),
+      h('span', null, `${t('ls.bag')} ${lsUsed(p.lay ?? [])}/${LS_CELLS}${t('ls.gb.unit')}　${bagTxt}`), h('span', { class: 'sp' }),
       h('span', null, t('ls.term.callsLeft', { n: callsLeft(), max: I.maxCalls })),
       tbtn(t('ls.term.power'), () => closeTerm(), { icon: 'term_ic_power', cls: 'power' }));
     const box = h('div', { class: 'ls-term' }, bar, head, main, foot);

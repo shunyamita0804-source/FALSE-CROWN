@@ -9,7 +9,8 @@ import type { CharId } from '../../data/characters';
 import { G } from '../../app/game';
 import { t } from '../../i18n/i18n';
 import { Sound } from '../../audio/audio';
-import { bagAll, emptyBag, fixBag, LS_CONF, LS_ITEMS, LS_NAME, LS_OPEN, LS_SHARE, LS_STAGES, LS_TODAY, LS_USE, lsHave, lsItemGain, lsDeclItems, lsInfoRep, lsOwnMax, lsSeenShort, lsSeized, lsUntold, type Bag, type LsAlarm, type LsDest, type LsEvent, type LsHidden, type LsInfoRep, type LsItem, type LsMove, type LsTell, type LsReason, type LsShare, type LsSlot, type LsView } from '../../matches/ls';
+import { bagAll, emptyBag, fixBag, LS_CONF, LS_ITEMS, LS_NAME, LS_OPEN, LS_SHARE, LS_STAGES, LS_TODAY, lsItemGain, lsDeclItems, lsInfoRep, lsOwnMax, lsSeenShort, lsSeized, lsUntold, type Bag, type LsAlarm, type LsDest, type LsEvent, type LsHidden, type LsInfoRep, type LsItem, type LsMemberView, type LsMove, type LsTell, type LsReason, type LsShare, type LsThing, type LsView } from '../../matches/ls';
+import { lsBagArt, type LsBagTag } from './lsbag';
 import { assetUrl } from '../../assets/registry';
 import { button, h } from '../dom';
 import { face } from '../art';
@@ -80,8 +81,8 @@ export function itemIcon(it: LsItem, n?: number): HTMLElement {
 
 // ---- 12-15 隠しアイテム・懐中電灯・異変（絵は依頼ZIP U2。二重底 secret は 12-21 の U4。絵の無い物だけ字の印） ----
 export const hidName = (x: LsHidden | 'flashlight') => t(`ls.hid.${x}`);
-/** 二重底に入っている物の名前（リュックの物か隠しアイテム） */
-export const slotName = (x: LsSlot) => ((LS_ITEMS as string[]).includes(x) ? itemName(x as LsItem) : hidName(x as LsHidden));
+/** バッグに入る物の名前（リュックの物か隠しアイテム） */
+export const thingName = (x: LsThing | LsItem | LsHidden | 'flashlight') => ((LS_ITEMS as string[]).includes(x) ? itemName(x as LsItem) : hidName(x as LsHidden));
 const HID_MARK: Record<LsHidden | 'flashlight', string> = { key: '鍵', fuse: '電', thermos: '瓶', medicine: '薬', fuel: '燃', goggles: '眼', secret: '底', flashlight: '灯' };
 /** 隠しアイテムの絵（大）の URL。まだ無ければ null */
 export const hidArt = (x: LsHidden | 'flashlight') => assetUrl(`ui/ls/ls_item_${x}`);
@@ -101,15 +102,14 @@ export const LS_HUD = (name: string) => `${import.meta.env.BASE_URL}assets/ui/ls
 /** 飾りを付ける所（納品の 128×128 の画素。リング＝飾りの絵の (20,4)） */
 const CHARM_AT: [number, number][] = [[44, 103], [43, 100], [42, 103], [41, 103]];
 
-/** リュックの絵（膨らみ 0〜3 段、人ごとの色と飾り。布は白い絵に色を乗算）。手に持っている物は横に並べる */
-export function bagIcon(id: CharId, fill: number, hand?: Bag): HTMLElement {
+/** リュックの絵（膨らみ 0〜3 段、人ごとの色と飾り。布は白い絵に色を乗算）。 */
+export function bagIcon(id: CharId, fill: number): HTMLElement {
   const [c, acc] = LS_BAG_COLORS[id] ?? ['#666', '#ccc'];
   const f = Math.max(0, Math.min(3, fill));
   const [cx, cy] = CHARM_AT[f];
   const el = h('span', { class: `ls-bag ls-fill-${f}`, title: t(`ls.fill.${f}`) },
     h('i', { class: 'ls-bag-art', style: `--bag:${c};--acc:${acc};--body:url("${LS_HUD(`ls_bag_${f}_body`)}");--detail:url("${LS_HUD(`ls_bag_${f}_detail`)}");--charm:url("${LS_HUD('ls_bag_charm')}")` },
       h('i', { class: 'ls-bag-charm', style: `left:${((cx - 20 * 0.4) / 128) * 100}%;top:${((cy - 4 * 0.4) / 128) * 100}%` })));
-  if (hand && bagAll(fixBag(hand)) > 0) el.append(h('span', { class: 'ls-hand' }, ...LS_ITEMS.filter((it) => (hand[it] ?? 0) > 0).map((it) => itemIcon(it, hand[it]))));
   return el;
 }
 
@@ -143,7 +143,6 @@ export function eventText(e: LsEvent, name: (id: CharId) => string): string | nu
     case 'defied': return t('ls.ev.defied', { name: nm, room: roomName(e.room ?? 'stay') });
     case 'lockedOut': return t('ls.ev.lockedOut', { name: nm, room: roomName(e.room ?? 'stay') });
     case 'short': return t('ls.ev.short', { name: nm, item: itemName(e.item ?? 'water'), n: e.n ?? 0 });
-    case 'underHand': return t('ls.ev.underHand', { name: nm, item: itemName(e.item ?? 'water') });
     case 'showAsk': return t('ls.ev.showAsk', { name: nm, to });
     case 'shown': return `${t('ls.ev.shown', { name: nm })}${e.hids?.length ? `　${t('ls.ev.shownHid', { items: e.hids.map((x) => hidName(x)).join('・') })}` : ''}`;
     case 'stash': { const out = lsSeized(fixBag(e.bag)); return `${t('ls.ev.stash', { name: nm, items: itemsText(e.bag) })}${bagAll(out) ? t('ls.ev.stashOut', { items: itemsText(out) }) : ''}`; }
@@ -174,7 +173,6 @@ export function eventText(e: LsEvent, name: (id: CharId) => string): string | nu
     case 'suspect': return t('ls.ev.suspect', { name: nm, to, about: e.about ? name(e.about) : '' });
     case 'talkNo': return t('ls.ev.talkNo', { name: nm, to });
     case 'hush': return t('ls.ev.hush', { name: nm, to });
-    case 'toilet': return t((e.n ?? 0) > 0 ? 'ls.ev.toiletShrink' : 'ls.ev.toilet', { name: nm });
     // 12-14：譲る・抗議の決着
     case 'yielded': return t('ls.ev.yielded', { name: nm, to, room: roomName(e.room ?? 'stay') });
     case 'sided': return t('ls.ev.sided', { name: nm, to });
@@ -302,7 +300,7 @@ function statusScreen(v: LsView, o: LsBoardOpts): HTMLElement {
     const dup = dups.some((d) => d.ids.includes(m.id));
     const line = o.line?.(m.id);
     return h('div', { class: `ls-st-seat${self ? ' me' : ''}${m.alive ? '' : ' gone'}` },
-      h('div', { class: 'ls-st-top' }, face(m.id, 'ls-face-m'), h('b', null, o.name(m.id)), h('span', { class: 'ls-sp' }), m.alive ? bagIcon(m.id, m.fill, m.hand) : null, self && v.bag ? h('small', { class: 'ls-mybag' }, itemsText(v.bag)) : null),
+      h('div', { class: 'ls-st-top' }, face(m.id, 'ls-face-m'), h('b', null, o.name(m.id)), h('span', { class: 'ls-sp' }), m.alive ? bagIcon(m.id, m.fill) : null, self && v.bag ? h('small', { class: 'ls-mybag' }, itemsText(v.bag)) : null),
       m.alive ? gaugeBars(m.g, self) : h('div', { class: 'ls-tag dead' }, t('ls.ev.died', { name: '' }).trim()),
       line ? h('div', { class: 'ls-st-say' }, line) : null,
       m.alive ? h('span', { class: `ls-st-plan ${m.plan ?? 'none'}${dup ? ' dup' : ''}` }, m.plan ? `${roomName(m.plan)}${dup ? `　${t('ls.meet.dup')}` : m.ready ? ' ✓' : ''}` : t('ls.meet.thinking')) : null);
@@ -346,7 +344,7 @@ function chatScreen(v: LsView, o: LsBoardOpts): HTMLElement {
     ...seatOrder(v).map((m) => h('span', { class: `ls-c-mem${m.id === v.me ? ' me' : ''}${m.alive ? '' : ' gone'}` },
       face(m.id, 'ls-face-s'),
       h('span', { class: 'ls-c-mem-g' }, h('b', null, o.name(m.id)), m.alive ? gaugeBars(m.g, m.id === v.me) : null),
-      m.alive ? bagIcon(m.id, m.fill, m.hand) : null)),
+      m.alive ? bagIcon(m.id, m.fill) : null)),
     o.time ? h('span', { class: 'ls-time' }, t('ls.time.left'), h('b', null, o.time)) : null,
     ...cmdBtns(o),
     o.close ? button('×', () => o.close!(), { small: true, kind: 'ghost', cls: 'ls-x' }) : null);
@@ -359,7 +357,7 @@ function chatScreen(v: LsView, o: LsBoardOpts): HTMLElement {
     if (o.choices.note) side.append(h('div', { class: 'ls-c-note' }, o.choices.note));
   } else if (me?.alive) buildAct(v, o, side);
   else side.append(h('div', { class: 'ls-c-note' }, t('ls.dead.note')));
-  const el = h('div', { class: `ls-board ls-chatv ph-${v.phase}${v.phase === 'declare' && v.members.find((m) => m.id === v.me)?.room === 'info' ? ' ls-inforep' : ''}` }, top, h('div', { class: 'ls-c-body' }, log, side));
+  const el = h('div', { class: `ls-board ls-chatv ph-${v.phase}${v.phase === 'declare' && v.members.find((m) => m.id === v.me)?.room === 'info' ? ' ls-inforep' : ''}${reporting(v, me) ? ' ls-bagrep' : ''}` }, top, h('div', { class: 'ls-c-body' }, reporting(v, me) ? h('div', { class: 'ls-rep-bag' }, reportBag(v, o)) : log, side));
   return el;
 }
 /** 変電室の報告の文（他チームの様子・仕掛けた事）。画面で選ぶ時の下見と、仲間に出る報告で同じ文を使う */
@@ -444,6 +442,46 @@ function eventsChat(v: LsView, name: (id: CharId) => string): LsChatLine[] {
   return v.events.filter((e) => e.stage === v.stage).map((e) => eventText(e, name)).filter((x): x is string => !!x).map((text) => ({ who: null, text, kind: 'sys' as const }));
 }
 
+/** 報告の時の、バッグの1つ1つの物：報告する・黙る・前から持っている・鍋に出す（前に隠した食材）・報告に出ない */
+type LsRepCell = 'tell' | 'quiet' | 'old' | 'pot' | 'oldCook' | 'none';
+/** 今回手に入れた物はふだん「報告する」、二重底の中だけ「黙る」から始まる。押すと入れ替わる（L.rep に、入れ替えた物を覚える） */
+function reportCells(v: LsView, L: Record<string, unknown>): LsRepCell[] {
+  const key = JSON.stringify(v.lay);
+  const rep = L.rep as { key: string; flip: number[] } | undefined;
+  const flip = rep?.key === key ? rep.flip : ((L.rep = { key, flip: [] }) as { flip: number[] }).flip;
+  const left = fixBag(v.got);
+  const out: LsRepCell[] = v.lay.map(() => 'old');
+  // 同じ物を前から持っている時は、後から入った方が今回の分
+  for (let i = v.lay.length - 1; i >= 0; i--) {
+    const c = v.lay[i];
+    const it = c.k as LsItem;
+    if (c.k === 'spoiled') out[i] = 'none';
+    else if ((left[it] ?? 0) > 0) { left[it]--; out[i] = !!c.b !== flip.includes(i) ? 'quiet' : 'tell'; }
+    else if (c.k === 'cook') out[i] = flip.includes(i) ? 'pot' : 'oldCook';
+  }
+  return out;
+}
+/** 報告の画面のバッグ：物を押すと「報告」と「黙る」が替わる（12-25 本人「報告のコマンドは分かりやすく操作しやすく」） */
+function reportBag(v: LsView, o: LsBoardOpts): HTMLElement {
+  const cells = reportCells(v, o.local);
+  const flip = (o.local.rep as { flip: number[] }).flip;
+  const tag: Record<LsRepCell, LsBagTag | null> = {
+    tell: { cls: 'tell', text: t('ls.report.t.tell') }, quiet: { cls: 'quiet', text: t('ls.report.t.quiet') }, pot: { cls: 'tell', text: t('ls.report.t.pot') },
+    oldCook: { cls: 'old', text: t('ls.report.t.old') }, old: { cls: 'old' }, none: { cls: 'old' },
+  };
+  return lsBagArt(v.me ?? 'hero', v.lay, {
+    c: 114, secret: (v.hid.secret ?? 0) > 0, tag: (_, i) => tag[cells[i]],
+    onTap: (i) => {
+      if (cells[i] === 'old' || cells[i] === 'none') { Sound.se('error'); return; }
+      Sound.se('click');
+      if (flip.includes(i)) flip.splice(flip.indexOf(i), 1); else flip.push(i);
+      o.rerender();
+    },
+  });
+}
+/** 自分の報告がまだの時は、発言の欄の代わりに自分のバッグを大きく出す */
+const reporting = (v: LsView, me: LsMemberView | null): boolean => v.phase === 'declare' && !!me?.alive && !me.declared && lsDeclItems(me.room, v.got, v.bag).length > 0;
+
 function buildAct(v: LsView, o: LsBoardOpts, el: HTMLElement) {
   const me = v.members.find((m) => m.id === v.me)!;
   const L = o.local;
@@ -466,21 +504,22 @@ function buildAct(v: LsView, o: LsBoardOpts, el: HTMLElement) {
     }
     case 'declare': {
       if (me.declared) { wait(); return; }
-      const all = lsDeclItems(me.room, v.got);
+      const all = lsDeclItems(me.room, v.got, v.bag);
       const info = me.room === 'info';
       if (!all.length && !info) { wait('ls.declare.nothing'); return; }
       const got = fixBag(v.got);
-      const n = (L.decl as Bag | undefined) ?? lsHave(v.got, v.bag, me.hand);
+      const cells = reportCells(v, L);
+      const sum = (st: LsRepCell[]) => { const b = emptyBag(); v.lay.forEach((c, i) => { if (st.includes(cells[i])) b[c.k as LsItem]++; }); return b; };
+      const n = sum(['tell', 'pot']);
       L.decl = n;
       ask(info ? 'ls.report.askInfo' : 'ls.report.ask');
       if (info && all.length) el.append(h('div', { class: 'ls-c-info-h' }, t('ls.info.got')));
-      // 毛布・暖房は隠せない（持ち帰った数がそのまま見える）。ほかは数を言う（手に入れた数は右に小さく）
-      const its = all.filter((it) => !LS_TODAY.includes(it) && (it === 'water' || it === 'bread' || it === 'kairo' || got[it] > 0 || n[it] > 0));
-      // 変電室：もらった物が何種類あっても1画面に入るように、2列に並べて数を名前の下に置く
-      const box = info ? h('div', { class: 'ls-c-info-items' }) : el;
-      for (const it of its) box.append(h('div', { class: 'ls-c-step' }, itemIcon(it), h('span', null, itemName(it)), stepper(n[it], 0, 9, (x) => { n[it] = x; o.rerender(); }, n[it] > got[it] ? 'out' : ''), h('small', null, t('ls.declare.got', { n: got[it] }))));
-      for (const it of all.filter((x) => LS_TODAY.includes(x) && got[x] > 0)) box.append(h('div', { class: 'ls-c-step' }, itemIcon(it, got[it]), h('span', null, itemName(it)), h('small', null, t('ls.declare.visibleOne'))));
-      if (info && box.childElementCount) el.append(box);
+      const today = LS_TODAY.filter((it) => got[it] > 0);
+      const quiet = sum(['quiet']);
+      if (all.length) el.append(h('div', { class: 'ls-rep-sum' },
+        h('div', { class: 'tell' }, h('b', null, t('ls.report.tell')), h('span', null, itemsText(n)), ...(today.length ? [h('small', null, t('ls.report.today', { items: today.map(itemName).join('・') }))] : [])),
+        h('div', { class: 'quiet' }, h('b', null, t('ls.report.quiet')), h('span', null, itemsText(quiet)))));
+      if (cells.some((x) => x === 'pot' || x === 'oldCook')) note('ls.report.oldCook');
       // 12-25 本人：変電室の報告。話題ごとに1行、話す・黙る・嘘をつくを押すだけ。仲間に伝わる文を下に出す
       const tell = info ? ((L.tell ??= { scout: 'tell', trick: 'tell' }) as Record<'scout' | 'trick', LsTell>) : undefined;
       if (tell) {
@@ -493,8 +532,8 @@ function buildAct(v: LsView, o: LsBoardOpts, el: HTMLElement) {
         if (st !== null && v.seen?.length) row('scout', st, true);
         row('trick', lsTrickText(v, rep), v.tricks.length > 0);
       }
-      pick(t('ls.report.ok'), () => { L.decl = undefined; L.tell = undefined; o.act({ t: 'declare', n: { ...n }, ...(tell ? { info: { ...tell } } : {}) }); }, { primary: true });
-      note(info ? 'ls.info.note' : 'ls.report.note');
+      pick(t('ls.report.ok'), () => { L.decl = undefined; L.tell = undefined; L.rep = undefined; o.act({ t: 'declare', n: { ...n }, ...(tell ? { info: { ...tell } } : {}) }); }, { primary: true });
+      note(info ? 'ls.info.note' : 'ls.report.note2');
       return;
     }
     case 'talk': {
@@ -634,12 +673,7 @@ function buildAct(v: LsView, o: LsBoardOpts, el: HTMLElement) {
           ? (v.pot > 0 ? t('ls.meal.carry', { n: v.pot }) : t('ls.meal.none'))
           : `${cookEv?.who ? `${t('ls.meal.by', { name: o.name(cookEv.who) })}　` : ''}${t('ls.meal.pot', { n })}　${t(v.meal === 'fail' ? 'ls.meal.fail' : 'ls.meal.ok', { n: Math.round((n * (v.meal === 'fail' ? V.cookFail : V.cook)) / alive) })}${v.sneak ? `　${t('ls.meal.sneak', { n: LS_CONF.provisional.sneak })}` : ''}`));
       if (me.ate) { wait(); return; }
-      const bag = fixBag(v.bag);
-      const eat = (L.eat as Bag | undefined) ?? { ...emptyBag() };
-      L.eat = eat;
-      ask('ls.meal.eatNote');
-      for (const it of LS_USE.filter((x) => bag[x] > 0)) el.append(h('div', { class: 'ls-c-step' }, itemIcon(it), h('span', null, itemName(it)), stepper(eat[it], 0, bag[it], (x) => { eat[it] = x; o.rerender(); }, eat[it] > me.known[it] ? 'out' : ''), eat[it] > me.known[it] ? h('small', { class: 'bad' }, t('ls.meal.over')) : h('small', null, `${t('ls.known')} ${me.known[it]}`)));
-      pick(t('ls.meal.ok2'), () => { L.eat = undefined; o.act({ t: 'eat', eat: { ...eat } }); }, { primary: true });
+      pick(t('ls.meal.end'), () => o.act({ t: 'eat' }), { primary: true });
       return;
     }
     case 'next': {

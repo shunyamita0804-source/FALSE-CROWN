@@ -6,23 +6,24 @@
  * - 食糧庫：奥の棚3・左の壁のロッカー2・右の壁の棚2・床の木箱2の9か所。「調べる」と大きい画面で、手で物をどけて探し、見つけた物をタップで取る。
  *   物は9か所に薄く散らばり、空の所も多い。取らなかった物・調べ残した所の物は消える。
  * - 備品室：奥の壁に布物の棚・鉄のロッカー・衣装ケースを3組（9か所）。カイロ・上着（薄手／厚手）・毛布・暖房。見つけた上着はその場で「着る」。
- * - どの部屋も1人。「口にする」でその場で飲み食い・カイロを使える（誰にも見られない）。手前の壁の扉の前で下へ歩くと共用部屋へ（「部屋を出る」のボタンはない、12-14 本人）。
+ * - どの部屋も1人。中では飲み食いできない（12-25 本人）。見つけた物はバッグの空いたマスへ適当に入り、入らない物は足元に残る。
+ *   「バッグ」を開いて片づければ入る物が増える。足元の物は、部屋を出ると置いて帰る。手前の壁の扉の前で下へ歩くと共用部屋へ（「部屋を出る」のボタンはない、12-14 本人）。
  * 部品は建物② B2 の寒い版（食糧庫の棚・ロッカー・木箱、給水タンク ふつう/空）と備品室の家具。
  */
 import { G } from '../../app/game';
 import { Sound } from '../../audio/audio';
 import { requestRender } from '../../display/renderGate';
 import { t } from '../../i18n/i18n';
-import { bagSum, emptyBag, lsFill, lsValid, LS_CAP, LS_CONF, LS_ITEMS, LS_USE, type Bag, type LsItem, type LsMove, type LsState } from '../../matches/ls';
+import { bagSum, emptyBag, lsFill, lsValid, LS_CARRY, LS_CELLS, LS_CONF, LS_ITEMS, lsSize, lsUsed, type Bag, type LsItem, type LsMove, type LsState, type LsThing } from '../../matches/ls';
 import { setFieldRules } from '../../world/fieldrules';
 import { ROOMS } from '../../world/maps';
 import { forgetCollision, placeIn } from '../../world/sim';
-import { button, cancelLayers, closeLayer, fade, h, openLayer, type Layer } from '../dom';
+import { button, closeLayer, fade, h, openLayer, toast, type Layer } from '../dom';
 import { redButton } from '../redbtn';
 import { setWorldCanvas } from '../worldcanvas';
 import { frontDoor, lsArt, lsExitAct, put, type LsFieldAct } from './lsart';
-import { bagIcon, hidArt, hidName, itemArtBig, itemIcon, itemName, lsG4, roomName, useText } from './ls';
-import { lsShowGain } from './lsvital';
+import { bagIcon, hidArt, hidName, itemArtBig, itemIcon, itemName, roomName, thingName } from './ls';
+import { lsLayOf } from './lsbag';
 
 export type LsSmallRoom = 'water' | 'food' | 'supply';
 export const LS_ROOM_ID: Record<LsSmallRoom, string> = { water: 'ls_water', food: 'ls_food', supply: 'ls_supply' };
@@ -115,7 +116,8 @@ interface Inside {
   /** 蛇口の下にボトルを置いているか・たまり具合（0〜1） */
   holding: boolean;
   fill: number;
-  eat: Bag;
+  /** この部屋で、入らない物が出てバッグを開いて見せたか */
+  told: boolean;
   layer: Layer;
   el: HTMLElement;
   key: string;
@@ -133,6 +135,19 @@ export function lsRooms(host: LsRoomHost) {
   let inside: Inside | null = null;
   let leaving = false;
   const hero = () => s.p.hero;
+  /** 足元の物（バッグに入らなかった・出した物） */
+  const floor = () => hero().inRoom?.floor ?? [];
+  const names = (ks: LsThing[]) => [...new Set(ks)].map((k) => { const n = ks.filter((x) => x === k).length; return n > 1 ? `${thingName(k)}${n}` : thingName(k); }).join('・');
+  /** このタンクの部屋で汲んだ本数（足元に置いた分も） */
+  const drawn = () => hero().got.water + floor().filter((x) => x.k === 'water' && x.n).length;
+  /** 入らない物が出た：最初の1回はバッグを開いて、片づけるか選ぶかを見せる */
+  function tellFull(before: number): boolean {
+    if (floor().length <= before) return false;
+    const k = floor()[floor().length - 1].k;
+    say(t('ls.gb.noFit', { item: thingName(k) }), 2200);
+    if (inside && !inside.told) { inside.told = true; window.setTimeout(() => { if (inside && !close && !leaving && floor().length) host.bag(); }, 500); }
+    return true;
+  }
   const near = (p: { x: number; y: number }) => {
     const a = game.actors.hero.pos;
     return Math.abs(a.x - p.x) + Math.abs(a.y - p.y) <= 1;
@@ -178,7 +193,7 @@ export function lsRooms(host: LsRoomHost) {
   function drawKey(room: LsSmallRoom): string {
     const r = hero().inRoom;
     if (!inside || inside.room !== room || !r) return `${room}:off`;
-    return `${room}:${layoutOf(room)}:${nearExit() ? 1 : 0}:${hero().got.water}:${inside.holding ? 1 : 0}:${r.dry ? 1 : 0}:${(r.tdry ?? []).map((x) => (x ? 1 : 0)).join('')}:${r.spots.map((x) => (x.done ? 1 : 0)).join('')}:${(r.lit ?? []).map((x) => (x ? 1 : 0)).join('')}`;
+    return `${room}:${layoutOf(room)}:${nearExit() ? 1 : 0}:${drawn()}:${inside.holding ? 1 : 0}:${r.dry ? 1 : 0}:${(r.tdry ?? []).map((x) => (x ? 1 : 0)).join('')}:${r.spots.map((x) => (x.done ? 1 : 0)).join('')}:${(r.lit ?? []).map((x) => (x ? 1 : 0)).join('')}`;
   }
 
   // ---- 部屋の絵（依頼ZIP「小部屋3つの中」v1、public/assets/ui/ls/field/<room>/） ----
@@ -199,7 +214,7 @@ export function lsRooms(host: LsRoomHost) {
   function drawWater(c: CanvasRenderingContext2D, tdry: boolean[]) {
     const rx = shapeOf('water').rackX, ry = FLOOR_Y - 60;
     put(c, lsArt('water', 'bottle_rack'), rx, ry, 150, 54);
-    const left = Math.max(0, RACK_BOTTLES - hero().got.water - (inside?.holding ? 1 : 0));
+    const left = Math.max(0, RACK_BOTTLES - drawn() - (inside?.holding ? 1 : 0));
     const bottle = lsArt('water', 'rack_bottle');
     for (let i = 0; i < Math.min(left, RACK_AT.length); i++) put(c, bottle, rx + RACK_AT[i][0], ry + RACK_AT[i][1], 16, 22);
     tapsOf().forEach((q, k) => {
@@ -285,7 +300,7 @@ export function lsRooms(host: LsRoomHost) {
     game.actors.hero.pos.dir = 'up';
     const el = h('div', { class: 'ls-rhud ls-rhud-room' });
     const layer = openLayer(el, { name: 'lsRoomHud', modal: false, pausesClock: false });
-    inside = { room, holding: false, fill: 0, eat: emptyBag(), layer, el, key: '' };
+    inside = { room, holding: false, fill: 0, told: false, layer, el, key: '' };
     setFieldRules({ room: LS_ROOM_ID[room], canStep: () => !!inside && !close && !leaving, visible: () => true });
     paint(true);
     requestRender();
@@ -296,16 +311,12 @@ export function lsRooms(host: LsRoomHost) {
     leaving = true;
     // 大きい画面を開いたまま時間切れ：そこまでに取った物は持って出る
     if (close) close.finish();
-    // 「口にする」の窓を開いたまま時間切れ：共用部屋に戻っても窓だけ残っていた
-    cancelLayers('lsEat');
     host.closeBag();
     const room = inside.room;
-    const eat = { ...inside.eat };
-    const m: LsMove = { t: 'leave', eat };
-    const before = lsG4(hero().g);
-    host.submit(lsValid(s, 'hero', m) ? m : { t: 'leave', eat: emptyBag() });
-    // 12-15 本人：部屋の中で口にした分のゲージの上がり方を大画面で（共用部屋に戻ってから）
-    if (bagSum(eat) > 0) { const after = lsG4(hero().g); window.setTimeout(() => void lsShowGain(t('ls.gain.room'), [{ id: 'hero', before, after }]), 700); }
+    // 足元の物は置いて帰る
+    const left = floor().map((x) => x.k);
+    host.submit({ t: 'leave' });
+    if (left.length) window.setTimeout(() => toast(t('ls.gb.leftRoom', { items: names(left) })), 700);
     host.after();
     Sound.se('latch');
     closeLayer(inside.layer);
@@ -337,8 +348,8 @@ export function lsRooms(host: LsRoomHost) {
   /** extra：棚の中で取ったが、まだリュックへ入れていない物（閉じた時に入る）。数に足して見せる（取ったのに 0/6 のままだった。2026-12-21） */
   const bagLine = (extra?: Bag) => {
     const p = hero();
-    const n = bagSum(p.bag) + (extra ? bagSum(extra) : 0);
-    return h('div', { class: 'ls-close-bag' }, bagIcon('hero', lsFill(p.bag), p.hand), h('span', null, `${t('ls.bag')} ${n}/${LS_CAP}`),
+    const n = lsUsed(lsLayOf(p)) + (extra ? LS_CARRY.reduce((x, it) => x + extra[it] * lsSize(it as LsThing), 0) : 0);
+    return h('div', { class: `ls-close-bag${n > LS_CELLS ? ' over' : ''}` }, bagIcon('hero', lsFill(p.bag)), h('span', null, `${t('ls.bag')} ${n}/${LS_CELLS}${t('ls.gb.unit')}`),
       ...LS_ITEMS.filter((it) => p.got[it] > 0).map((it) => h('span', { class: 'ls-rhud-got' }, itemIcon(it, p.got[it]))));
   };
 
@@ -383,7 +394,7 @@ export function lsRooms(host: LsRoomHost) {
       const top = 377 - 350 * Math.max(0, Math.min(1, f));
       water.style.clipPath = `inset(${((top / 392) * 100).toFixed(2)}% 0 ${(((392 - 377) / 392) * 100).toFixed(2)}% 0)`;
     };
-    const rackLeft = () => Math.max(0, RACK_BOTTLES - hero().got.water - (ins.holding ? 1 : 0));
+    const rackLeft = () => Math.max(0, RACK_BOTTLES - drawn() - (ins.holding ? 1 : 0));
     const headRow = () => head.replaceChildren(h('b', null, multi ? t('ls.rm.tankN', { n: tk + 1 }) : t('ls.rm.tank')), timeTag(), button('×', () => finish(), { small: true, kind: 'ghost', cls: 'ls-x' }));
     const render = () => {
       const r = hero().inRoom;
@@ -455,13 +466,14 @@ export function lsRooms(host: LsRoomHost) {
       ins.fill = Math.min(1, ins.fill + dt / fillMs);
       setLevel(ins.fill);
       if (ins.fill < 1) return;
-      const p = hero();
-      const before = p.got.water;
+      const before = drawn();
+      const fl = floor().length;
       host.submit(fillMove());
       host.after();
       stop();
-      if (p.got.water > before) {
+      if (drawn() > before) {
         Sound.se('lsCap');
+        if (floor().length > fl) toast(t('ls.gb.noFit', { item: thingName('water') }));
         // キャップを閉めてから 0.12 秒待ち、リュックへ
         bottle.classList.add('full');
         window.setTimeout(() => bottle.classList.add('go'), 120);
@@ -609,17 +621,18 @@ export function lsRooms(host: LsRoomHost) {
     function finish() {
       closeLayer(layer);
       close = null;
+      const fl = floor().length;
       if (lsValid(s, 'hero', { t: 'search', spot, take: taken })) {
         host.submit({ t: 'search', spot, take: { ...taken }, hid: hidTaken });
         host.after();
       }
       const got = LS_ITEMS.filter((it) => taken[it] > 0).map((it) => `${itemName(it)}+${taken[it]}`);
       // 原案500（食糧庫・備品室で見つけた時のつぶやき）：目立つ物か、何もなかった・満杯の時だけ。見つけた数は先に出す
-      const p = s.p.hero;
       const top = (['spoiled', 'heater', 'can', 'cook', 'blanket', 'coat2', 'coat1', 'kairo'] as LsItem[]).find((it) => taken[it] > 0);
-      const mono = !got.length ? `ls.mono.found.none.${spot % 3}` : bagSum(p.bag) + bagSum(p.hand) >= LS_CAP ? 'ls.mono.found.full' : top ? `ls.mono.found.${top}` : '';
-      say(got.length ? got.join(' ') : t(mono));
-      if (got.length && mono) window.setTimeout(() => say(t(mono), 1800), 1500);
+      const mono = !got.length ? `ls.mono.found.none.${spot % 3}` : top ? `ls.mono.found.${top}` : '';
+      const full = tellFull(fl);
+      if (!full) say(got.length ? got.join(' ') : t(mono));
+      if (!full && got.length && mono) window.setTimeout(() => say(t(mono), 1800), 1500);
       paint(true);
       requestRender();
     }
@@ -676,19 +689,17 @@ export function lsRooms(host: LsRoomHost) {
     if (!r) return;
     const sr = searchable();
     const sec = Math.max(0, Math.ceil(host.left() / 1000));
-    const key = `${sr ? 1 : 0}:${inside.holding}:${r.dry}:${bagSum(p.bag)}:${bagSum(p.hand)}:${p.bag.coat1}${p.bag.coat2}${p.wear ?? 0}:${JSON.stringify(inside.eat)}:${sec}:${r.spots.map((x) => (x.done ? 1 : 0)).join('')}:${p.hid?.goggles ?? '-'}:${r.lit ? 1 : 0}`;
+    const key = `${sr ? 1 : 0}:${inside.holding}:${r.dry}:${lsUsed(lsLayOf(p))}:${floor().length}:${bagSum(p.got)}:${p.bag.coat1}${p.bag.coat2}${p.wear ?? 0}:${sec}:${r.spots.map((x) => (x.done ? 1 : 0)).join('')}:${p.hid?.goggles ?? '-'}:${r.lit ? 1 : 0}`;
     if (!force && key === inside.key) return;
     inside.key = key;
-    const eatTxt = bagSum(inside.eat) > 0 ? useText(inside.eat, 'plan') : '';
-    // 12-14 本人の試遊：手順の説明と残り秒（上の帯にある）は出さない。必要な数（リュックの量・見つけた物・食べる予定）だけ
+    // 12-14 本人の試遊：手順の説明と残り秒（上の帯にある）は出さない。必要な数（バッグのマス・見つけた物・足元の物）だけ
     const info = h('div', { class: 'ls-rhud-info ls-rhud-min' },
-      h('div', { class: 'ls-rhud-bag' }, bagIcon('hero', lsFill(p.bag), p.hand), h('span', null, `${bagSum(p.bag)}/${LS_CAP}`),
+      h('div', { class: 'ls-rhud-bag' }, bagIcon('hero', lsFill(p.bag)), h('span', null, `${lsUsed(lsLayOf(p))}/${LS_CELLS}${t('ls.gb.unit')}`),
         ...LS_ITEMS.filter((it) => p.got[it] > 0).map((it) => h('span', { class: 'ls-rhud-got' }, itemIcon(it, p.got[it])))),
-      eatTxt ? h('div', { class: 'ls-rhud-eat' }, t('ls.rm.eatPlan', { items: eatTxt })) : null);
+      floor().length ? h('div', { class: 'ls-rhud-eat' }, t('ls.gb.floorHud', { items: names(floor().map((x) => x.k)) })) : null);
     const acts = h('div', { class: 'ls-rhud-acts' });
     acts.append(button(t('ls.cmd.bag'), () => host.bag()));
-    // 「調べる」は右下の丸い行動ボタン（fieldAct。2026-12-14 本人）。ここは口にする・着る・出るだけ
-    if (LS_USE.some((it) => p.bag[it] + p.hand[it] > 0)) acts.append(button(t('ls.rm.eat'), () => void eatPanel()));
+    // 「調べる」は右下の丸い行動ボタン（fieldAct。2026-12-14 本人）
     // 探知ゴーグル（受付でメダル 2 枚。12-15 本人）：物の入っている所が光る（部屋に入るたびに 1 回）
     if (inside.room !== 'water' && (p.hid?.goggles ?? 0) > 0 && !r.lit) {
       const m: LsMove = { t: 'light' };
@@ -701,50 +712,6 @@ export function lsRooms(host: LsRoomHost) {
     // 「部屋を出る」のボタンは置かない（12-14 本人）。手前の壁の扉まで歩いて、右下の丸い行動ボタン「外へ出る」（12-24 本人）
     inside.el.replaceChildren(info, acts);
   }
-  /** その場で口にする数（出る時にまとめて。小部屋の中は誰にも見えない） */
-  function eatPanel(): Promise<void> {
-    return new Promise((res) => {
-      if (!inside) { res(); return; }
-      const p = hero();
-      const eat = emptyBag();
-      const panel = h('div', { class: 'ls-room' });
-      const el = h('div', { class: 'ls-overlay' }, panel);
-      const layer = openLayer(el, { name: 'lsEat', pausesClock: false, onCancel: () => { closeLayer(layer); res(); } });
-      const render = () => {
-        // 食料は「口にする」、備品（カイロ）は「使う」で分ける（12-14 本人）
-        const row = (it: LsItem) => {
-          const max = p.bag[it] + p.hand[it];
-          return h('div', { class: 'ls-decl' }, itemIcon(it), h('span', null, itemName(it)),
-            button('－', () => { if (eat[it] > 0) { eat[it]--; render(); } }, { small: true, disabled: eat[it] <= 0, cls: 'ls-step-btn minus' }),
-            h('b', null, String(eat[it])),
-            button('＋', () => { if (eat[it] < max) { eat[it]++; render(); } }, { small: true, disabled: eat[it] >= max, cls: 'ls-step-btn plus' }));
-        };
-        const has = (it: LsItem) => p.bag[it] + p.hand[it] > 0;
-        const food = LS_USE.filter((it) => it !== 'kairo' && has(it));
-        const sup = LS_USE.filter((it) => it === 'kairo' && has(it));
-        const parts: HTMLElement[] = [h('h2', null, t('ls.rm.eat')), h('div', { class: 'ls-note' }, t('ls.room.eatNote'))];
-        if (food.length) parts.push(h('div', { class: 'ls-row' }, h('b', { class: 'ls-row-head' }, t('ls.rm.eatFood')), ...food.map(row)));
-        if (sup.length) parts.push(h('div', { class: 'ls-row' }, h('b', { class: 'ls-row-head' }, t('ls.rm.eatSup')), ...sup.map(row)));
-        panel.replaceChildren(...parts,
-          h('div', { class: 'ls-row' }, button(t('ls.rm.eatOk'), () => {
-            // 12-16 本人：中ですぐ口にする（ゲージはその場で上がる。部屋の時間はそのまま進む）
-            const m: LsMove = { t: 'roomEat', eat: { ...eat } };
-            closeLayer(layer);
-            if (inside && lsValid(s, 'hero', m)) {
-              const before = lsG4(hero().g);
-              host.submit(m);
-              host.after();
-              Sound.se('lsEat');
-              void lsShowGain(t('ls.gain.room'), [{ id: 'hero', before, after: lsG4(hero().g) }]);
-            }
-            paint(true);
-            res();
-          }, { kind: 'primary', disabled: bagSum(eat) <= 0 })));
-      };
-      render();
-    });
-  }
-
   /** 保存から再開した時：部屋の中にいたら、そのまま中から */
   function resume(): boolean {
     const p = hero();

@@ -4,7 +4,7 @@
  *
  * 1 つの画面の中で段（VitalStep）を続けて見せる。夜なら「眠って戻る」→「冷え込みで減る」と、同じ棒がそのまま動く。
  * ゲージは 1 本ずつ動き、上がる時と下がる時で音が違う。危ない値（20 未満）は赤く点滅して警告音、尽きた人はその場で暗くなる。
- * 数字は自分だけ（仲間は卓の表と同じで棒だけ。増えた数は出すが、減った数は出さない：小部屋に行った事が数で分かってしまうため）。
+ * 数字は自分だけ（仲間は卓の表と同じで棒だけ。朝の水分と満腹だけは、寝室で口にした手がかりとして減った数も出す。ほかは増えた数は出すが、減った数は出さない：小部屋に行った事が数で分かってしまうため）。
  * タップで早送り。口にした時のような小さな増減は短く終わる。
  */
 import { G } from '../../app/game';
@@ -19,6 +19,7 @@ import { LS_HUD, type LsG4 } from './ls';
 import './lsvital.css';
 
 const KEYS = ['w', 'f', 't', 'r'] as const;
+export const VITAL_KEYS = KEYS;
 type Key = (typeof KEYS)[number];
 /** この値を下回ると危ない（卓の表 gaugeBars の赤と同じ） */
 export const VITAL_LOW = 20;
@@ -29,20 +30,22 @@ export interface VitalStep {
   rows: VitalRow[];
   /** 減りが大きい・戻りが悪い理由など（1 行ずつ） */
   why?: string[];
+  /** 仲間も、減った数を出すゲージ（ふだんは ▼ だけ） */
+  lossOf?: Key[];
 }
 
-const shown = (v: number) => Math.max(0, Math.min(100, Math.round(v)));
-const moved = (r: VitalRow, k: Key) => shown(r.after[k]) !== shown(r.before[k]);
+export const vitalShown = (v: number) => Math.max(0, Math.min(100, Math.round(v)));
+const moved = (r: VitalRow, k: Key) => vitalShown(r.after[k]) !== vitalShown(r.before[k]);
 /** 動いた人が 1 人もいない段は出さない */
 const live = (st: VitalStep) => st.rows.some((r) => KEYS.some((k) => moved(r, k)));
 
 interface Cell { row: HTMLElement; fill: HTMLElement; trail: HTMLElement; num: HTMLElement; delta: HTMLElement; v: number }
-interface Card { el: HTMLElement; img: HTMLImageElement; note: HTMLElement; cells: Record<Key, Cell> }
+export interface VitalCard { el: HTMLElement; img: HTMLImageElement; note: HTMLElement; cells: Record<Key, Cell> }
 
-function makeCard(id: CharId, g: LsG4): Card {
+export function makeCard(id: CharId, g: LsG4): VitalCard {
   const cells = {} as Record<Key, Cell>;
   const rows = KEYS.map((k) => {
-    const v = shown(g[k]);
+    const v = vitalShown(g[k]);
     const trail = h('i', { class: 'lsv-trail', style: `width:${v}%` });
     const fill = h('i', { class: 'lsv-fill', style: `background-image:url("${LS_HUD(`ls_gauge_fill_${k}`)}");clip-path:inset(0 ${100 - v}% 0 0)` });
     const num = h('b', { class: 'lsv-num' }, id === 'hero' ? String(v) : '');
@@ -98,8 +101,8 @@ export function lsShowVitals(all: VitalStep[]): Promise<void> {
       for (const r of rows) {
         if (!moved(r, k)) continue;
         const c = cards.get(r.id)!.cells[k];
-        const a = shown(r.after[k]);
-        const b = shown(r.before[k]);
+        const a = vitalShown(r.after[k]);
+        const b = vitalShown(r.before[k]);
         const rise = a > b;
         up ||= rise;
         dn ||= !rise;
@@ -112,7 +115,7 @@ export function lsShowVitals(all: VitalStep[]): Promise<void> {
         c.row.classList.toggle('low', a < VITAL_LOW);
         c.row.classList.toggle('zero', a <= 0);
         if (r.id === 'hero') { if (fast) c.num.textContent = String(a); else count(c.num, b, a, ms); }
-        c.delta.textContent = rise ? `+${a - b}` : r.id === 'hero' ? `−${b - a}` : '▼';
+        c.delta.textContent = rise ? `+${a - b}` : r.id === 'hero' || st.lossOf?.includes(k) ? `−${b - a}` : '▼';
         c.v = a;
       }
       if (fast) return;
