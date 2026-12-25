@@ -48,3 +48,19 @@ export function lsRelTags(s: LsState, game: GameState, ctx: (id: CharId) => AiCt
   if (fr < 25) out.push('rival');
   return out;
 }
+
+/** 残り2人で1枚に寝た夜の話題。first＝2人になった最初の夜、last＝最後の夜 */
+export const LS_PILLOW = ['first', 'weakMe', 'weakYou', 'team', 'self', 'after', 'last'] as const;
+export type LsPillow = (typeof LS_PILLOW)[number];
+/** 今夜の話題：最後の夜 → 2人になった最初の夜 → 弱っている方 → 残り3つから。同じ試合で同じ話はしない（無ければ null＝つぶやきだけの夜） */
+export function lsPillowTopic(o: { last: boolean; mateWeak: boolean; heroWeak: boolean; said: readonly string[]; seed: string }): LsPillow | null {
+  const fresh = (x: LsPillow) => !o.said.includes(x);
+  if (o.last) return fresh('last') ? 'last' : null;
+  if (fresh('first')) return 'first';
+  if (o.mateWeak && fresh('weakMe')) return 'weakMe';
+  if (o.heroWeak && fresh('weakYou')) return 'weakYou';
+  const rest = (['team', 'self', 'after'] as const).filter(fresh);
+  let k = 0;
+  for (const c of o.seed) k = (k * 31 + c.charCodeAt(0)) >>> 0;
+  return rest.length ? rest[k % rest.length] : null;
+}

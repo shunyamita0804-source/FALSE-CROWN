@@ -634,7 +634,10 @@ const { newPhoneContext, offscreen, untappable } = require('./iphone.cjs');
         }, stage);
         if (!ok) continue;
         if (stage === 3) {
+          // 12-25：横になった後の一言は押すまで残る。読み終わってから、行くか聞かれる
+          for (let k = 0; k < 40 && !(await page.getByRole('button', { name: /^疑いをまく/ }).count()); k++) { await page.locator('.ls-night-veil').click({ timeout: 400 }).catch(() => {}); await page.waitForTimeout(250); }
           await page.getByRole('button', { name: /^疑いをまく/ }).first().waitFor({ timeout: 8000 });
+          await page.waitForTimeout(700); // 開いてすぐの押し間違いよけが切れるまで
           await shot('08-3-visit-ask');
           await tap(/^疑いをまく/, false);
           const seen = () => page.evaluate(() => { const m = window.__fc.G.state.match.state; return m.events[m.p.hero.team].some((e) => e.kind === 'visit' && e.who === 'hero' && e.n === 2); });
@@ -645,7 +648,7 @@ const { newPhoneContext, offscreen, untappable } = require('./iphone.cjs');
           if (!v) throw Error('hero visit not recorded');
         } else {
           let said = false;
-          for (let k = 0; k < 200 && !said; k++) { await page.waitForTimeout(150); said = await page.evaluate((st) => { const m = window.__fc.G.state.match.state; return m.events[m.p.hero.team].some((e) => e.kind === 'visit' && e.stage === st); }, stage); }
+          for (let k = 0; k < 200 && !said; k++) { await page.waitForTimeout(150); if (await page.locator('.ls-night-tip.on').count()) await page.locator('.ls-night-veil').click({ timeout: 400 }).catch(() => {}); said = await page.evaluate((st) => { const m = window.__fc.G.state.match.state; return m.events[m.p.hero.team].some((e) => e.kind === 'visit' && e.stage === st); }, stage); }
           await page.waitForTimeout(250);
           await shot('08-4-visit-npc');
           if (!said) throw Error('npc visit not recorded');

@@ -37,6 +37,8 @@ const ITEMS = process.env.ITEMS === '1';
     if (!t) return false;
     if (t === 'choose' || t === 'confirm') return click('.choose-dlg .choice-row .btn, .choose-dlg .btn');
     if (t === 'story') return click('.dlg-box');
+    if (t === 'lsNight') return click('.ls-night-veil');
+    if (t === 'lsWall') return click('.ls-wall-box .btn');
     for (const q of ['.lsv', '.lss-stage', '.lss-dead', '.ls-tour-skip', '.dlg-box']) if (await click(q)) return true;
     return false;
   };
