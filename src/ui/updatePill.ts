@@ -89,8 +89,10 @@ export function watchUpdates(): void {
   window.setInterval(() => void check(), 60_000);
 }
 
-/** Service Worker が新しい版に入れ替わった時：タイトルならすぐ読み込み直し、遊んでいる間はボタンだけ出す */
+/**
+ * Service Worker が新しい版に入れ替わった時：タイトルならすぐ読み込み直し、遊んでいる間はボタンだけ出す。
+ * 画面はいつもサーバーの新しい版で開くので、Service Worker だけが後から入れ替わる事がある。いまの画面が最新なら何もしない
+ */
 export function onServiceWorkerUpdated(): void {
-  if (onTitle) void reloadToLatest();
-  else showUpdatePill();
+  void check();
 }

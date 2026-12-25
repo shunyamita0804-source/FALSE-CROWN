@@ -15744,7 +15744,7 @@
      "kind": "hero",
      "lines": [
       [
-       "{you}、{when}の{match}、惜しかったな。",
+       "{you}、{when}の{match}、きつかったな。",
        "normal"
       ],
       [
@@ -25348,7 +25348,7 @@
      "kind": "hero",
      "lines": [
       [
-       "{when}の{match}、惜しかったわね。",
+       "{when}の{match}、思うようにいかなかったわね。",
        "normal"
       ],
       [
@@ -27761,7 +27761,7 @@
      "kind": "hero",
      "lines": [
       [
-       "{when}の{match}、惜しかったな。",
+       "{when}の{match}、きつかったな。",
        "normal"
       ],
       [

@@ -136,7 +136,7 @@
 ?= hg_proud | 2
 < 言うじゃん！ ノートに書いとく。「強い」って。 | smile
 # hero_bad hero hero=bad
-> {you}、{when}の{match}、惜しかったな。 | normal
+> {you}、{when}の{match}、きつかったな。 | normal
 > 番組だと、一回負けたやつが最後に勝つ展開、けっこうあるんだよ。
 ?= hb_back | 2
 < その意気！ 取り返すとこ、見せてくれよ。 | smile

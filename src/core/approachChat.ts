@@ -13,6 +13,7 @@
  */
 import { aloneToday } from './aftermath';
 import DATA from '../data/approach_talk.json';
+import { FINAL_DAY } from '../data/config';
 import HIDDEN_JSON from '../data/npc_hidden.json';
 import { NPC_BY_ID, fillNames, twinOf, type CharId, type NpcId } from '../data/characters';
 import { CLOCK, clockMinutes } from './clock';
@@ -277,6 +278,8 @@ export const hadMeal = (s: GameState): boolean => (s.today.mainRanking?.length ?
 const FIRST_PIT = /番組で見たまんま|鉄格子の内側に入るのは、初めて/;
 /** 一日の終わりの慰め方（寝る・飲む・温かい物） */
 const REST_TALK = /寝る|寝て|眠って|一杯|飲み物|お茶|缶コーヒー|温かい物/;
+/** この先の夜や、次の機会がある前提の話 */
+const LATER_TALK = /来てもいい|今夜|今晩|今度|明日|夜は/;
 /** 今日の奈落マッチがまだ先か（クラウン・マッチの後〜18:00） */
 export const prisonAhead = (s: GameState): boolean => !!s.today.mainRanking?.length && !s.today.prisonRanking?.length && clockMinutes(s) < CLOCK.prison;
 
@@ -343,6 +346,8 @@ export function pickTopic(s: GameState, npc: NpcId, dry = false): ChatPick | nul
   };
   const fits = (tp: Topic) => {
     const w = tp.when ?? {};
+    // 決勝の日は、もう来ない夜や「今度」へ誘わない（決勝の朝に「談話室、夜は静か。来てもいいよ」と言っていた。2026-12-25 通し）
+    if (s.day >= FINAL_DAY && (tp.kind === 'house' || tp.kind === 'self') && LATER_TALK.test(topicText(tp))) return false;
     if (w.time && !timeOk(s, w.time)) return false;
     if (w.time === 'morning' && !morningFits(s, npc, topicText(tp))) return false;
     // 館の暮らしの話は、館の棟を見てから。DAY1 のクラウン・マッチ前は、館の話・前日の話の入らない身の上の話だけ
@@ -417,7 +422,9 @@ export function pickTopic(s: GameState, npc: NpcId, dry = false): ChatPick | nul
     const res: string = survived ? 'prison' : resultOf(lm.ranking, npc, nPrison);
     // 下位だったが救いの鍵で助けられた人：負けの話は奈落棟が前提、真ん中の話は順位に合わない（7人中6位で「6位。……真ん中」。2026-12-25 通し）。順位の話はしない
     const saved = res === 'bad' && s.actors[npc].house !== 'prison';
-    const tp = saved ? undefined : ofKind('recap').find((x) => x.when?.res === res) ?? ofKind('recap').find((x) => x.when?.res === 'mid');
+    const found = saved ? undefined : ofKind('recap').find((x) => x.when?.res === res) ?? ofKind('recap').find((x) => x.when?.res === 'mid');
+    // 残り2人になったら、奈落マッチはもう無い：「次は上で会おう」と受ける返事を出さない（決勝の朝に言っていた。2026-12-25 通し）
+    const tp = found && survived && aliveIds(s).length <= 2 ? { ...found, replies: found.replies.filter((r) => r.id !== 'rc_next') } : found;
     if (tp && lm.ranking.includes(npc)) {
       if (!dry) m.used.push(`${npc}:recap${lm.day}`);
       // 順位の話（最初の 1 文）の続きは、その試合で本当に起きた事の感想（core/matchTalk.ts）。感想の無い競技は今までの文
@@ -428,7 +435,8 @@ export function pickTopic(s: GameState, npc: NpcId, dry = false): ChatPick | nul
   }
   // 4) 去った人（昨日の脱落者。好きだった人なら別の言い方）
   // 今夜また一人去った後は、前の日の人の話をしない（エミリーが去った夜に「ロザリーさん、いなくなりましたね」と言っていた。2026-12-25 通し）
-  const gone = s.today.prisonRanking?.length ? undefined : s.history.find((h) => h.day === s.day - 1)?.eliminated.find((g) => g !== 'hero' && g !== npc);
+  // 今日のクラウン・マッチの後も同じ（夕方になって「◯◯が脱落か」と、いま聞いたように話していた）
+  const gone = s.today.prisonRanking?.length || s.today.mainRanking?.length ? undefined : s.history.find((h) => h.day === s.day - 1)?.eliminated.find((g) => g !== 'hero' && g !== npc);
   if (gone && !day1Morning && fresh('d:gone') && !m.used.includes(`${npc}:gone:${gone}`)) {
     const liked = rel(s, npc, gone).like >= 35, said = `${npc}:goneSay:${liked}`;
     const tp = ofKind('gone').find((x) => x.when?.like === (liked ? 'like' : 'wary')) ?? ofKind('gone')[0];

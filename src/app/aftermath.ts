@@ -18,7 +18,7 @@ import { mealScene, soloMealScene } from './mealScene';
 import { mealKey, seatAtMeal } from './meal';
 import { Sound } from '../audio/audio';
 import { choose, fade, toast } from '../ui/dom';
-import { pledged, shortName } from '../core/state';
+import { pledged, rel, shortName } from '../core/state';
 import { notify, joinAlliance } from '../core/bonds';
 import { lifeFriend, lifeOf } from '../core/life';
 import { addRespect } from '../core/friendship';
@@ -291,7 +291,7 @@ async function pactScene(s: GameState, withNpc: NpcId | null): Promise<void> {
     return;
   }
   // 相手から：今夜の相手のうち、主人公と組んでもいいと思っている人
-  const from = prisonMates(s).filter((n) => pactAccepts(s, n) && !pledged(s, n, 'hero')).sort()[0];
+  const from = prisonMates(s).filter((n) => pactAccepts(s, n) && !pledged(s, n, 'hero') && rel(s, n, 'hero').wary <= 60).sort()[0]; // 話しかけると身構える人は、自分からは持ちかけない
   if (!from) return;
   Sound.se('notice', { volume: 0.5 });
   await G.ui.playStory([{ speaker: from, text: aLine('ra.pactAsk', from), expr: 'think' }]);
@@ -325,7 +325,7 @@ async function practiceScene(s: GameState): Promise<void> {
   await G.ui.playStory([
     { speaker: 'narrator', text: t('after.practiceDone') },
     ...(none ? [] : [{ speaker: npc, text: aLine('pr.done', npc), expr: 'smirk' }]),
-    { speaker: 'narrator', text: t(none ? 'after.practiceLearnedNone' : 'after.practiceLearned', { name: shortName(s, npc), theirs: r.theirs, mine: r.mine }) },
+    { speaker: 'narrator', text: t(none ? 'after.practiceLearnedNone' : r.again ? 'after.practiceLearnedAgain' : 'after.practiceLearned', { name: shortName(s, npc), theirs: r.theirs, mine: r.mine }) },
   ]);
 }
 
@@ -338,8 +338,10 @@ async function barsScene(s: GameState): Promise<void> {
     { speaker: 'narrator', text: t('after.barsNarr', { name: shortName(s, npc) }) },
     { speaker: npc, text: aLine('bars.npc', npc), expr: 'sad' },
   ]);
-  const pick = await choose<'share' | 'hide'>(t('after.barsTitle'), t('after.barsQ'), [
-    { label: t('after.barsShare'), value: 'share', kind: 'primary' },
+  // 救いの鍵の入れ替えで来た日は、負けて来たのではない（「何で負けたのか」と聞かせない。2026-12-25 通し）
+  const swapped = !!s.today.rescueDay?.uses.some((u) => u.swapped === 'hero');
+  const pick = await choose<'share' | 'hide'>(t('after.barsTitle'), t(swapped ? 'after.barsQSwap' : 'after.barsQ'), [
+    { label: t(swapped ? 'after.barsShareSwap' : 'after.barsShare'), value: 'share', kind: 'primary' },
     { label: t('after.barsHide'), value: 'hide' },
   ], { cancel: 'hide' });
   const r = finishBars(s, npc, pick);

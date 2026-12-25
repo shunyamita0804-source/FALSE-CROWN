@@ -18,7 +18,7 @@
 | ゲームエンジン | Phaser 4（npm 同梱。CDN 不使用） |
 | 描画 | 端末の実解像度で高精細に描画（ピクセル化・拡大フィルターなし）。フィールドと UI は別レイヤー |
 | 入力 | キーボード（PC）とタッチボタン（スマホ）を `src/input/InputState.ts` で共通化 |
-| オフライン | PWA（Service Worker で全ファイルをプリキャッシュ）。一度開けば通信なしで起動可 |
+| オフライン | PWA。開いた時に最初の画面の分（約 23MB）だけを保存し、ほかの絵と効果音は表示した時に貯める。通信なしでもタイトルと、前に見た場面は遊べる（声と BGM は鳴らない）。確認は `scripts/check-offline.cjs` |
 | iOS アプリ化 | Capacitor 用設定済み（`capacitor.config.json`） |
 | 公開 | `main` へ push すると GitHub Actions で GitHub Pages に自動デプロイ |
 
@@ -67,7 +67,7 @@ src/
   scenes/UIScene.ts       UI 描画レイヤー（現在は仮表示）
 ```
 
-`public/assets/` 以下に置いたファイルは Service Worker のプリキャッシュ対象になり、オフラインでも読み込めます。
+`public/assets/` 以下に置いた絵と効果音は、一度表示するとオフラインでも読み込めます。タイトル画面に要る絵を足した時は、`vite.config.ts` の `globPatterns` にも足してください。
 
 ## iPhone アプリ
 

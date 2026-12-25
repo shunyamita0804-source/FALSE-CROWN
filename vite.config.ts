@@ -103,17 +103,35 @@ export default defineConfig({
           { src: 'assets/ui/logo/app_icon.png', sizes: '1024x1024', type: 'image/png', purpose: 'maskable' },
         ],
       },
+      // アイコンは起動した後に要らない。足すと下の一覧と二重になり、Service Worker の用意が失敗する（2026-12-25 まで、これでオフライン用の保存が動いていなかった）
+      includeManifestIcons: false,
       workbox: {
-        // ゲーム素材（画像・音声・マップ・フォント）もすべてプリキャッシュしてオフライン動作させる
-        globPatterns: ['**/*.{js,css,html,png,jpg,webp,svg,json,tmj,tsj,xml,ttf,otf,woff,woff2,mp3,ogg,m4a,wav}'],
-        maximumFileSizeToCacheInBytes: 20 * 1024 * 1024,
+        // 開いた時にまとめて保存するのは、最初の画面（タイトル）に要る物だけ（約 23MB、ほとんどはプログラム。scripts/check-offline.cjs で量を見る）。
+        // ほかの絵と効果音は、遊んで表示した時に貯める（下の runtimeCaching）。声と BGM は貯めない（オフラインでは鳴らない）
+        globPatterns: [
+          'index.html', 'assets/*.{js,css}', 'assets/fonts/*.woff2',
+          'assets/ui/logo/title_logo.webp', 'assets/ui/background/title.webp', 'assets/ui/panel/{window,dialogue,hud,nameplate}.webp',
+          'assets/ui/{button,control,talk}/**/*.webp', 'assets/ui/icons/{map,nb_bell,notebook,piece_gold,settings,timer}.webp',
+          'assets/ui/v11/{common,field}/*.webp', 'assets/ui/v11/day12/{alliance_dot_*,companion}.webp',
+          'assets/characters/{guard,host_observer,reception_clerk}/*@2x.webp',
+        ],
+        // 英語の文章（約 7MB）は、英語を選んだ人だけが使う
+        globIgnores: ['**/assets/en-*.js'],
+        maximumFileSizeToCacheInBytes: 24 * 1024 * 1024,
+        // 名前に中身の印が入っているのは、プログラムと CSS だけ。絵は同じ名前で差し替わるので、中身の印を別に持たせる
+        dontCacheBustURLsMatching: /^assets\/[^/]+-[\w-]{8}\.(js|css)$/,
         cleanupOutdatedCaches: true,
-        // 初回読み込みを軽くするため、BGM と表情差分の立ち絵はプリキャッシュせず、使った時にキャッシュする。
-        // 職業別の主人公の絵（characters/hero_m_student など 22 人分）も、選んだ職業の分だけを使った時にキャッシュする
-        // （BGM はオフライン時は鳴らない。効果音・顔アイコン・歩行素材・通常立ち絵はオフラインでも使える）
-        // 英語の文章（約 7MB）と英語の絵も、英語を選んだ人だけが使うので、読み込んだ時に貯める（2026-12-25）
-        globIgnores: ['**/version.json', '**/assets/en-*.js', '**/assets/en/**', '**/assets/audio/bgm/**', '**/assets/characters/*/portrait_!(normal).{png,webp}', '**/assets/characters/hero_[mf]_*/**', '**/assets/maps/**', '**/assets/backgrounds/**', '**/assets/props/**', '**/assets/tilesets/**', '**/assets/ui/background/**', '**/assets/ui/games/**'],
+        skipWaiting: true,
+        clientsClaim: true,
+        // 画面を開く時は、いつもサーバーの新しい版を読む。つながらない時だけ、保存してある版で開く
+        navigateFallback: null,
+        directoryIndex: null,
         runtimeCaching: [
+          {
+            urlPattern: ({ request }) => request.mode === 'navigate',
+            handler: 'NetworkOnly',
+            options: { precacheFallback: { fallbackURL: 'index.html' } },
+          },
           {
             urlPattern: /\/assets\/en(-[\w-]+\.js|\/.*\.(png|webp))$/,
             handler: 'CacheFirst',
@@ -130,6 +148,12 @@ export default defineConfig({
             urlPattern: /\/assets\/characters\/.*\.(png|webp)$/,
             handler: 'CacheFirst',
             options: { cacheName: `fc-characters-${buildId}`, expiration: { maxEntries: 200 }, fetchOptions: { cache: 'no-cache' } },
+          },
+          {
+            // 残りの絵・効果音・文字の形。声と BGM は量が多いので貯めない
+            urlPattern: /\/assets\/(?!audio\/(voice|bgm)\/).*\.(png|webp|jpg|svg|woff2|m4a|ogg|mp3)$/,
+            handler: 'CacheFirst',
+            options: { cacheName: `fc-files-${buildId}`, expiration: { maxEntries: 1500, purgeOnQuotaError: true }, fetchOptions: { cache: 'no-cache' } },
           },
         ],
       },

@@ -152,7 +152,7 @@
 ?= hg_proud | 2
 < はははっ、それでいい！ 勝った奴は、胸を張るもんだ。 | smile
 # hero_bad hero hero=bad
-> {when}の{match}、惜しかったな。 | normal
+> {when}の{match}、きつかったな。 | normal
 > 解説はしないぞ。……負けた奴に解説する奴が、俺は一番嫌いだ。
 ?= hb_back | 2
 < よし、その顔だ。……俺も、見習うよ。 | smile
