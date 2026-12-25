@@ -15,6 +15,7 @@ import { FINAL_DAY } from '../data/config';
 import { cinOwnTalk, cinWantsApproach, doneMateRemark } from './cin_social';
 import { rippleWantsApproach } from './ripple';
 import afterJson from '../data/life_after.json';
+import { sleptLiving } from './lastNight';
 import { lineText } from '../i18n/data';
 import { getLang } from '../i18n/i18n';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
@@ -62,7 +63,7 @@ export const AFTER = {
 
 const DATA = afterJson as unknown as {
   lines: Record<string, [string, string, string, string, string]>;
-  people: Partial<Record<NpcId, { quote: string; habit: string; frags: string[]; walk: { prison: string; again: string; living: string } }>>;
+  people: Partial<Record<NpcId, { quote: string; habit: string; frags: string[]; walk: { prison: string; again: string; living: string; stay?: string } }>>;
 };
 const STYLE_INDEX: Record<string, number> = { casual: 0, polite: 1, stern: 2, lady: 3, elder: 4 };
 
@@ -1087,7 +1088,8 @@ export function endReasonFor(s: GameState, out: CharId): string {
 export function walkLine(s: GameState, npc: NpcId): string | null {
   const w = afterPerson(npc)?.walk;
   if (!w) return null;
-  if (s.actors[npc].house !== 'prison') return lineText(w.living);
+  // 前の夜も上で寝た人は、「今日はちゃんとしたベッドで」「上に戻れました」と言わない（2026-12-25 通し）
+  if (s.actors[npc].house !== 'prison') return lineText((s.day < 2 || sleptLiving(s, npc)) && w.stay ? w.stay : w.living);
   const before = s.history.some((d) => d.prisonRanking?.includes(npc));
   return lineText(before ? w.again : w.prison);
 }

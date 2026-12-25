@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { NPC_BY_ID, type NpcId } from '../src/data/characters';
 import { CLOCK } from '../src/core/clock';
 import { useNewDay1 } from '../src/core/day1proto';
-import { afterOf, aloneToday, applyReaction, hapBefore, metAfterAbyss, noteCoop, pastWing, reactionFor, reactionOpen, recordMainAftermath } from '../src/core/aftermath';
+import { afterOf, aloneToday, applyReaction, hapBefore, metAfterAbyss, noteCoop, pastWing, reactionFor, reactionOpen, recordMainAftermath, walkLine } from '../src/core/aftermath';
 import { factMem } from '../src/core/matchFacts';
 import { IMPRESSIONS, takeImpression } from '../src/core/matchTalk';
 import { askedInKey, sawNightKey, visitGreet } from '../src/core/nightCircle';
@@ -1190,5 +1190,20 @@ describe('救いの鍵で助けられた人の順位の話', () => {
       expect([...all].filter((x) => x.startsWith('d:recap')), npc).toEqual([]);
     }
     expect(seen).toBeGreaterThan(3);
+  });
+});
+
+describe('棟へ歩く時のつぶやき', () => {
+  it('前の夜も上で寝た人は「今日はちゃんとしたベッドで」「上に戻れました」と言わない', () => {
+    for (const id of ['npc_03_kurose', 'npc_05_shiraishi'] as NpcId[]) {
+      const s = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => newGame({ gender: 'f', name: '試験 太郎', seed, castMode: 'random' })).find((x) => x.actors[id])!;
+      s.day = 4;
+      s.phase = 'house';
+      s.actors[id].house = 'living';
+      s.history = [{ day: 3, eliminated: [], prisonRanking: [], mainRanking: [] }] as never;
+      expect(walkLine(s, id)).not.toMatch(/ちゃんとした|戻れ/);
+      s.history = [{ day: 3, eliminated: [], prisonRanking: [id], mainRanking: [] }] as never;
+      expect(walkLine(s, id)).toMatch(/ちゃんとした|戻れ/);
+    }
   });
 });
