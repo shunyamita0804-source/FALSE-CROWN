@@ -136,7 +136,7 @@ node scripts/locale/en.mjs check           差し込み口・日本語の残り�
 
 - 英語の時は `public/assets/en/<元と同じ場所>` の絵を先に探す（`src/assets/registry.ts` の `assetFile`）。無ければ元の絵が出る。
 - 看板・札 12 枚は `python3 scripts/gen-en-art.py` で作る（会議室の札 A〜C、水回りの札、奈落棟の看板、トラップ・ボックスの札）。
-- ラスト・サバイバルの説明の写真は、英語の画面を 2 倍で撮って切り抜いた物。撮り方：`DPR=2 FILM=ls GAME_LANG=en START=<DAY4 の朝のセーブ> UNTIL=5 WIN=1 node scripts/play-full.cjs <出力先>`（2 秒ごとの画面が `<出力先>/film/` に残る）。画面の文や形を変えたら撮り直す。
+- ラスト・サバイバルの説明の写真は、英語の画面を 2 倍で撮って切り抜いた物。撮り方：`DPR=2 GAME_LANG=en sh scripts/with-preview.sh node scripts/check-ls.cjs <出力先>`（扉の札だけなら `DOORS=1` を足す）。画面の文や形を変えたら撮り直す。
 
 ## 声とインサイトの問題
 

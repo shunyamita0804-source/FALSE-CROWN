@@ -283,7 +283,7 @@ const english = async (page) => {
     await page.goto('http://localhost:4173/FALSE-CROWN/');
     await page.getByText(EN ? both('開発者メニュー') : '開発者メニュー', { exact: true }).tap();
     await page.getByRole('button', { name: 'ラスト・サバイバル', exact: true }).tap();
-    for (let k = 0; k < 600; k++) { const s = await snap(); if (s.hall && s.id === 'ls') break; const dlg = page.locator('.dlg-box').first(); if (await dlg.isVisible().catch(() => false)) await dlg.tap(); else if ((await page.getByRole('button', { name: '2本と言う', exact: true }).isVisible().catch(() => false)) && !(EN ? shots.has('practice') : await page.getByText('正解。', { exact: false }).count())) { shots.add('practice'); await tap(/^2本と言う$/); await page.waitForTimeout(200); await shot('00-practice'); } else await tap(/^(次へ|OK|閉じる|始める|はじめる|本番へ)$/, false); await page.waitForTimeout(60); }
+    for (let k = 0; k < 600; k++) { const s = await snap(); if (s.hall && s.id === 'ls') break; const dlg = page.locator('.dlg-box').first(); if (await dlg.isVisible().catch(() => false)) await dlg.tap(); else if ((await page.getByRole('button', { name: '2本と言う', exact: true }).isVisible().catch(() => false)) && !(EN ? shots.has('practice') : await page.getByText('正解。', { exact: false }).count())) { shots.add('practice'); await tap(/^2本と言う$/); await page.waitForTimeout(200); await shot('00-practice'); } else { if (process.env.DOORS && (await page.locator('.ls-tut').count())) { await page.waitForTimeout(500); await shot(`00-slide-${String(k).padStart(3, '0')}`); } await tap(/^(次へ|OK|閉じる|始める|はじめる|本番へ)$/, false); } await page.waitForTimeout(60); }
     let s = await snap(); if (!s.hall || s.ls?.phase !== 'forming') throw Error('no formation ' + JSON.stringify(s));
     await shot('01-formation');
     // 12-14：結成中は NPC が歩きまわる。NPC どうしはすぐには組まない。主人公に誘いに来る人がいる
@@ -364,6 +364,12 @@ const english = async (page) => {
     await page.locator('.ls-tour-skip').click(); await page.waitForTimeout(600);
     if (await page.locator('.ls-tour').count()) throw Error('tour left');
     await shot('01j-minimap');
+    // DOORS=1：廊下の扉の札（ロック中・使用不可）だけを撮って終わる（英語の説明の写真の元）
+    if (process.env.DOORS) {
+      await page.evaluate(() => { const st = window.__fc.G.state.match.state; st.teams[st.p.hero.team].locks = ['food', 'kitchen', 'toilet']; });
+      for (let k = 0; k < 12 && (await snap()).top; k++) { if (await page.locator('.choose-dlg').count()) await page.locator('.choose-dlg .choice-row .btn').first().click(); else await page.locator('.dlg-box').click({ timeout: 1500 }).catch(() => {}); await page.waitForTimeout(300); }
+      await setPos(6, 5); await page.waitForTimeout(900); await shot('06-doors-locked'); await browser.close(); return;
+    }
     // 12-14：部屋に入るとまずアップ絵の会話（いつもの会話の画面→いつもの選択の窓で返事3つ→相手の返事・もう一人の一言）
     await page.locator('.dlg-screen').waitFor({ state: 'visible', timeout: 8000 });
     await page.waitForTimeout(500); await shot('02-up-start');

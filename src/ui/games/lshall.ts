@@ -364,7 +364,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       if (!put(c, lsArt('common', 'tag_closed'), 56, 674, 80, 28)) { c.fillStyle = '#c9a640'; c.fillRect(56, 674, 80, 28); }
       c.font = 'bold 15px sans-serif';
       c.fillStyle = '#3a2f12';
-      c.fillText(t('ls.rooms.tagOff'), 96, 689);
+      c.fillText(t('ls.rooms.tagOff'), 96, 689, 74);
     }
     drawBottomDoor(c);
     c.textBaseline = 'alphabetic';
