@@ -84,15 +84,17 @@ export function initFlow(): void {
     $('#mc').hidden = $('#mg').hidden = $('#blog').hidden = true;
     U.clk(tt('comp.flow.26', { n: bank }));
     await new Promise((ok: any) => {
-      WD.aim = { room: 'recep', x: 640, y: 420 };
+      // ▼は受付の人の頭の上。頭の上まで見えるよう、見る高さを決めておく
+      WD.eye = { x: 640, y: 400 };
+      WD.aim = { room: 'recep', x: 640, y: 420, mx: 640, my: 118 };
       WD.lock = false;
       WD.tick = () => {
         const h = WD.hero;
-        if (Math.hypot(h.x - 640, h.y - 410) < 100)
+        if ((WD.aim.off = Math.hypot(h.x - 640, h.y - 410) < 100))
           WD.btn(tt('comp.flow.27'), () => {
             WD.lock = true;
             WD.btn(null);
-            WD.tick = WD.aim = null;
+            WD.tick = WD.aim = WD.eye = null;
             ok();
           });
         else WD.btn(null);
@@ -118,7 +120,7 @@ export function initFlow(): void {
     U.g = io.load();
     await drawn(v === '?' ? null : v);
     WD.lock = true;
-    se('door');
+    se('bell');
     WD.clear();
     $('#top').hidden = true;
   }
@@ -170,7 +172,7 @@ export function initFlow(): void {
       const w = BO.world(RL.tier(g)),
         f = RL.fund(g);
       if (f < 6) {
-        await F.go('pres', 640, 490, tt('comp.flow.45'), tt('comp.flow.46'));
+        await F.go(r, x, y, tt('comp.flow.45'), tt('comp.flow.46'), F.deskPic(me));
         se('ng');
         await U.big(`<div class="rep"><img src="${U.pic(me, 'pale')}" alt=""><div>${tt('comp.flow.47')}<small>${tt('comp.flow.48')}</small></div></div>`, 3200);
         RL.invest(g, 0);
@@ -178,7 +180,7 @@ export function initFlow(): void {
         return;
       }
       BO.memo = [];
-      await F.go('pres', 640, 490, tt('comp.flow.49'), tt('comp.flow.46'));
+      await F.go(r, x, y, tt('comp.flow.49'), tt('comp.flow.46'), F.deskPic(me));
       await BO.news(w, !taught.boss);
       taught.boss = 1;
       const v = await BO.pc(w, f, g.co.cash),
@@ -186,14 +188,14 @@ export function initFlow(): void {
       U.log(tt('comp.flow.51', { f, v: n >= 0 ? tt('comp.flow.50') : '', n }), tt('comp.flow.52'));
       back(r, x, y);
     } else if (d) {
-      await F.go(r, x, y, tt('comp.flow.53'), tt('comp.flow.54', { d: depName(d) }));
+      await F.go(r, x, y, tt('comp.flow.53'), tt('comp.flow.54', { d: depName(d) }), F.deskPic(me));
       const a = await JOB.run(d, q, !taught[d] ? 'new' : !taught[d + q]);
       taught[d] = taught[d + q] = 1;
       RL.work(g, me, a);
       U.log(tt('comp.flow.55', { d: depName(d), v: ri(a * 100) }), tt('comp.flow.56'));
       back(r, x, y);
     } else {
-      await F.go(r, x, y, tt('comp.flow.53'), tt('comp.flow.57'));
+      await F.go(r, x, y, tt('comp.flow.53'), tt('comp.flow.57'), F.deskPic(me));
       // 途中で閉じた仕事があれば、その部署の続きから
       const w = U.io.state().job?.d ?? await M8.ask(
           tt('comp.flow.58'),

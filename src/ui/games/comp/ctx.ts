@@ -101,6 +101,8 @@ export const AU = {
   se: (n: string, volume = 0.7): void => Sound.se(SE[n] ?? SE[n.replace(/\d+$/, '')] ?? 'tick', { volume }),
   bgm: (n: string, _g?: number): void => Sound.bgm(BGM[n] ?? 'match_main', 900),
   tone: (f0: number, f1: number, dur: number, volume: number, type: OscillatorType = 'sine'): void => Sound.beep(f0, { dur, volume: volume * 1.6, type, slideTo: f1 }),
+  /** 始業のチャイム（4つの音）。朝のお辞儀が終わり、仕事が始まる合図 */
+  chime: (): void => [659, 523, 587, 392].forEach((f, i) => { Sound.beep(f, { dur: 0.62, volume: 0.42, type: 'sine', at: i * 0.27 }); Sound.beep(f * 2, { dur: 0.34, volume: 0.13, type: 'sine', at: i * 0.27 }); }),
   /** 心臓の音 */
   beat: (): void => { Sound.beep(130, { dur: 0.16, volume: 2.4, slideTo: 55 }); Sound.beep(112, { dur: 0.2, volume: 2, slideTo: 48, at: 0.23 }); },
 };

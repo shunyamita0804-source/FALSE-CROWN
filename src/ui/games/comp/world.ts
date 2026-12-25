@@ -1,6 +1,6 @@
 import { t as tt } from '../../../i18n/i18n';
 import { labelN } from '../../actlabel';
-import { $, AU, U, WD, img, listen } from './ctx';
+import { $, AU, FR, U, WD, img, listen } from './ctx';
 
 /** 歩く土台：部屋・人・扉・指の操作・手ごたえ（数字が飛ぶ・画面がゆれる） */
 export function initWorld(): void {
@@ -43,7 +43,7 @@ export function initWorld(): void {
         [460, 634, tt('comp.world.5')],
         [860, 634, tt('comp.world.6')],
         [660, 634, tt('comp.world.7')],
-        [1002, 64, tt('comp.world.8')],
+        [1140, 79, tt('comp.world.8')], // 棚の前に立つ人（と王冠）に重ならないよう、横に掛ける
       ],
       shop: [1002, 300],
     },
@@ -73,7 +73,7 @@ export function initWorld(): void {
       ext: [[20, 330, 80, 460]],
       lab: [
         [70, 296, tt('comp.world.1')],
-        [780, 304, tt('comp.world.10'), 331],
+        [838, 304, tt('comp.world.10'), 331],
       ],
     },
     dev: {
@@ -86,7 +86,7 @@ export function initWorld(): void {
       ext: [[1200, 330, 1260, 460]],
       lab: [
         [1210, 296, tt('comp.world.1')],
-        [640, 304, tt('comp.world.10'), 331],
+        [698, 304, tt('comp.world.10'), 331],
       ],
     },
     pr: {
@@ -100,7 +100,7 @@ export function initWorld(): void {
       ext: [[560, 190, 720, 300]],
       lab: [
         [640, 40, tt('comp.world.1')],
-        [980, 324, tt('comp.world.10'), 351],
+        [1038, 324, tt('comp.world.10'), 351],
       ],
     },
     sen: {
@@ -321,12 +321,17 @@ export function initWorld(): void {
     if (Math.abs(dx) > Math.abs(dy) * 0.9) a.dir = dx < 0 ? 2 : 3;
     else a.dir = dy < 0 ? 1 : 0;
   };
+  /** 歩き出したら、座った絵・寝た絵のままにしない（座ったままだと、足が動かず滑って見える） */
+  const stand = (a: any) => {
+    if (a.sit || a.nap) a.sit = a.nap = a.zy = 0;
+  };
   // まっすぐ近づく（付いて歩く人・小銭を拾う人）
   WD.walk = (a: any, x: any, y: any, dt: any, near = 4) => {
     const dx = x - a.x,
       dy = y - a.y,
       d = Math.hypot(dx, dy);
     if (d <= near) return true;
+    stand(a);
     const v = Math.min(d, a.sp * dt),
       nx = a.x + (dx / d) * v,
       ny = a.y + (dy / d) * v;
@@ -340,6 +345,7 @@ export function initWorld(): void {
   };
   const auto = (a: any, dt: any) => {
     let left = a.sp * dt;
+    if (a.path[0]) stand(a);
     while (a.path && left > 0) {
       const q = a.path[0];
       if (!q) {
@@ -699,6 +705,12 @@ export function initWorld(): void {
     OX = V.l - camX * K;
     OY = V.t + BAR - camY * K;
   };
+  /** 部屋の物の、いちばん上（▼を載せる所）。名前は RM の p の1つ目 */
+  WD.topOf = (room: any, id: string): [number, number] => {
+    const p = RM[room].p.concat((WD.extra && WD.extra[room]) || []).find((q: any) => q[0] === id),
+      i = img(id);
+    return [p[1], p[2] - (i.width ? (p[3] * i.height) / i.width : 130) - 8];
+  };
   /** 部屋の中の場所を、台紙の座標（844×390）へ直す */
   WD.at = (x: number, y: number) => ({ x: OX + x * K, y: OY + y * K });
   const coin = img('coin');
@@ -738,6 +750,11 @@ export function initWorld(): void {
         const w = cx.measureText(t).width + 24;
         WD.box(x - w / 2, y - 17, w, 34, 7, '#170d0ae0', '#d8b25a', 2);
         txt(t, x, y + 1, 23, '#ffe9b8', '', 0);
+        // 売店が開くのは自由時間だけ。それ以外は、名札の下に札を下げる
+        if (r === 'hub' && t === tt('comp.world.8') && !FR.S?.on) {
+          WD.box(x - 46, y + 20, 92, 30, 5, '#6d1420f0', '#d8b25a', 2);
+          txt(tt('comp.shop.shut'), x, y + 36, 20, '#ffdcd6', '', 0);
+        }
       },
       // 机の前に掛ける札（4つ目に、描く順の y がある物）は、机の後に描く
       labs = WD.nolab ? [] : rm.lab;
@@ -755,23 +772,43 @@ export function initWorld(): void {
     labs.forEach((q: any) => q[3] && L.push({ y: q[3], f: () => plate(q) }));
     WD.A.forEach((a: any) => a.room === r && !a.hide && L.push({ y: a.sit ? Math.max(a.y, 311) : a.zy || a.y, f: () => man(a) }));
     WD.dyn.forEach((d: any) => (!d.room || d.room === r) && L.push({ y: d.y, f: () => d.f(cx) }));
+    // 物でなく床の1か所へ案内する時は、立つ所を床に描く
+    if (WD.aim && WD.aim.room === r && WD.aim.floor && !WD.aim.off && !WD.lock) {
+      cx.beginPath();
+      cx.ellipse(WD.aim.x, WD.aim.y, 44, 16, 0, 0, 7);
+      cx.fillStyle = '#ffe27a3d';
+      cx.fill();
+      cx.strokeStyle = '#ffe27a';
+      cx.lineWidth = 3;
+      cx.stroke();
+    }
     L.sort((a: any, b: any) => a.y - b.y).forEach((o: any) => o.f());
     WD.over && WD.over(cx);
     BB = [];
     WD.A.forEach((a: any) => a.room === r && bubble(a));
-    if (WD.aim && WD.aim.room === r) {
-      const b = Math.sin(performance.now() / 160) * 7,
-        ay = edge(WD.aim.y, 100, 45);
+    // 行き先の▼：着いてボタンが出たら消す。人に重なる時は、左右へよける
+    const m = WD.aim;
+    if (m && m.room === r && !m.off && !WD.lock) {
+      const b = Math.abs(Math.sin(performance.now() / 260)) * 9,
+        my = edge(m.my, m.door ? 98 : 46, 57), // 扉の▼は、上の端へ寄せた名札の下に
+        hit = (dx: number) =>
+          WD.A.some((a: any) => a.room === r && !a.hide && Math.abs(a.x - m.mx - dx) < 52 && a.y > my - 40 && a.y - 138 < my);
+      const to = [0, 60, -60, 110, -110].find((dx) => !hit(dx)) ?? 0;
+      if (m.spot !== `${r}${m.mx}`) Object.assign(m, { spot: `${r}${m.mx}`, dx: to });
+      m.dx += (to - m.dx) * 0.35;
+      const ax = (WD.mark = { x: m.mx + m.dx, y: my, hit: hit(m.dx) }).x;
+      cx.globalAlpha = WD.mark.hit ? 0.2 : 1;
       cx.fillStyle = '#ffe27a';
       cx.strokeStyle = '#4a2a08';
       cx.lineWidth = 4;
       cx.beginPath();
-      cx.moveTo(WD.aim.x - 20, ay - 40 + b);
-      cx.lineTo(WD.aim.x + 20, ay - 40 + b);
-      cx.lineTo(WD.aim.x, ay - 12 + b);
+      cx.moveTo(ax - 20, my - 28 - b);
+      cx.lineTo(ax + 20, my - 28 - b);
+      cx.lineTo(ax, my - b);
       cx.closePath();
       cx.stroke();
       cx.fill();
+      cx.globalAlpha = 1;
     }
     // 金貨は、上の帯の「手持ち」へ飛ぶ
     const gx = (700 - OX) / K,
