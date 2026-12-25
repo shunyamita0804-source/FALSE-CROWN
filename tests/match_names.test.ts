@@ -1,4 +1,4 @@
-/** 全競技の名前と副題（2026-12-25 本人の決定、docs/decisions.md D-3254） */
+/** 全競技の名前と副題（2026-12-25 本人の決定、docs/decisions.md D-3256） */
 import { afterAll, describe, expect, it } from 'vitest';
 import { setLang, t } from '../src/i18n/i18n';
 import lineup from '../src/data/lineup.json';

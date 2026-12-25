@@ -1,6 +1,6 @@
 # ロックダウン・アーク（会議なしの追いかけっこ版）
 
-12-25 に「パンデミック・アーク」から改名（D-3254）。下の記録の PANDEMIC ARK は当時の名前。id は `ark` のまま。
+12-25 に「パンデミック・アーク」から改名（D-3256）。下の記録の PANDEMIC ARK は当時の名前。id は `ark` のまま。
 
 2026-12-12 本人の案。設計書（Claude Doc）：「PANDEMIC ARK 追いかけっこ版 設計書」https://claude.ai/artifact/QSXdt5q5xLtdEabatEBA3A
 
