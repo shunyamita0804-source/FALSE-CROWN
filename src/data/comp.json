@@ -1,6 +1,7 @@
 {
-  "_note": "クラウン・カンパニー（DAY5・8人、docs/comp.md）の数。すべて仮の決め。money＝お金の決まり、who＝人ごとの型（type：社長になった時に会社がどう変わるか、taste：社長として効くほめ方 look・deed・num・hum・gift・tell・care・ask、fall＝奈落棟へ行く人数。dog：社長の犬を希望しやすさ。無い人は希望しない）。ab は部署ごとの適性（交渉・論理・観察。npc_profiles.json と同じ値）",
+  "_note": "クラウン・カンパニー（DAY5・8人、docs/comp.md）の数。すべて仮の決め。money＝お金の決まり、who＝人ごとの型（type：社長になった時に会社がどう変わるか、taste：社長として効くほめ方 look・deed・num・hum・gift・tell・care・ask、fall＝奈落棟へ行く人数。dog：社長の犬を希望しやすさ。無い人は希望しない）。ab は部署ごとの適性（交渉・論理・観察。npc_profiles.json と同じ値）。memo＝新聞のメモ1つの文字数",
   "fall": 3,
+  "memo": 26,
   "money": {
     "_note": "base 仕事の稼ぎ、start 会社の資産の始まり、sea 四半期ごとの大きさ、lim・cap 投資に使える額、fix 毎月の費用、slump 景気の悪い月、pool・inte 給料に回す利益と資産の割合、wP・wS 社長と専務の取り分、abc 3部署の分け方、head 部長の取り分、grade 評価の倍率、dog 犬の上乗せ、com 歩合、hon 甘い蜜、need 社長が下ろされる線、bonus 最後のボーナス、bud・lev 部署の予算とレベル",
     "base": 100,

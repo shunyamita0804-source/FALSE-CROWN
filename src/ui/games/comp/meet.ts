@@ -204,15 +204,23 @@ export function initMeet(): void {
     }
     if (boss) {
       const L = RL.cands(g);
-      const v = await ask(
-        tt('comp.meet.46'),
-        `<div class="pk8">${L.map((x: any) => {
-          const n = x.a.filter((z: any) => z != null).slice(-3),
-            a = n.length ? ri((n.reduce((s: any, z: any) => s + z, 0) / n.length) * 100) : null;
-          return `<button data-v="${x.i}">${U.face(x)}<strong>${nm(x)}</strong><small>${short(x)}</small><em>${a == null ? tt('comp.meet.47') : tt('comp.meet.48', { a })}</em>${x.caught ? `<u>${tt('comp.meet.7')}</u>` : ''}${x.known8 != null ? `<u class="v">${tt('comp.meet.49')}</u>` : ''}</button>`;
-        }).join('')}</div><p class="nb">${tt('comp.meet.50')}</p>`,
-      );
-      c = g.people[+(v as string)];
+      // 押した1回で決めず、名指しの前にもう1度聞く。戻れば選び直せる
+      for (;;) {
+        const v = await ask(
+          tt('comp.meet.46'),
+          `<div class="pk8" style="grid-template-columns:repeat(${Math.max(6, L.length)},1fr)">${L.map((x: any) => {
+            const n = x.a.filter((z: any) => z != null).slice(-3),
+              a = n.length ? ri((n.reduce((s: any, z: any) => s + z, 0) / n.length) * 100) : null;
+            return `<button data-v="${x.i}">${U.face(x)}<strong>${nm(x)}</strong><small>${short(x)}</small><em>${a == null ? tt('comp.meet.47') : tt('comp.meet.48', { a })}</em>${x.caught ? `<u>${tt('comp.meet.7')}</u>` : ''}${x.known8 != null ? `<u class="v">${tt('comp.meet.49')}</u>` : ''}</button>`;
+          }).join('')}</div><p class="nb">${tt('comp.meet.50')}</p>`,
+        );
+        c = g.people[+(v as string)];
+        const y = await ask(
+          tt('comp.sure.fire', { name: c.name }),
+          `<div class="pk8 one"><div>${U.face(c)}<strong>${nm(c)}</strong><small>${short(c)}</small></div></div><div class="ch">${U.btn('b', tt('comp.sure.no'))}${U.btn('y', tt('comp.sure.go'), '', 1)}</div>`,
+        );
+        if (y === 'y') break;
+      }
     } else c = RL.nominate(g);
     // 主人公が指名された時は、早送りできない（弁明の手を選ぶため）
     if (c === me) U.skip(false);

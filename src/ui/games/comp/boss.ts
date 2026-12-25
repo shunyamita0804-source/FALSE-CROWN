@@ -1,5 +1,6 @@
 import { t as tt } from '../../../i18n/i18n';
 import NEWS from '../../../locales/ja/comp_news_lines.json';
+import { COMP_CONF } from '../../../matches/comp';
 import * as RL from '../../../matches/comp_rule';
 import { $, AU, BO, U, WD, art, later, listen, unlisten } from './ctx';
 
@@ -63,9 +64,22 @@ export function initBoss(): void {
   };
   // メモ：h＝記事の見出し（自動で付く）、t＝なぞった文、s＝自分で貼った分野（null＝まだ）
   const memo = (m: any, i: any, S: any, at = 'data-m') =>
-    `<button class="memo${m.s == null ? '' : ' tg2'}" ${at}="${i}" ${m.s == null ? '' : `style="--c:${COL[m.s]}"`}><b>${S && m.s != null ? `<u>${S[m.s]}</u>` : ''}${m.h}</b><span>${m.t}</span></button>`;
+    `<button class="memo${m.s == null ? '' : ' tg2'}" ${at}="${i}" ${m.s == null ? '' : `style="--c:${COL[m.s]}"`}><b>${S && m.s != null ? `<u>${[...S[m.s]].map((c: string) => `<i>${c}</i>`).join('')}</u>` : ''}${m.h}</b><span>${m.t}</span></button>`;
   const memos = (del: any, t: any, extra = '', S?: any) =>
     `<div class="sid"><h3>${t}</h3>${Array.from({ length: 5 }, (_: any, i: any) => (BO.memo[i] ? memo(BO.memo[i], i, S, del ? 'data-del' : 'data-mm') : `<div class="memo e">${del ? tt('comp.boss.370', { v: i + 1 }) : ''}</div>`)).join('')}${extra}</div>`;
+  /** メモ1つの文字数。手がかりの文（記事の2文目・いつまでの文）は、どれも1つに収まる（tests/comp.test.ts）。記事の全文は収まらない */
+  const CUT = COMP_CONF.memo;
+  /** メモは、どれも全文を見せる。5枚が枠に入るまで字を小さくする */
+  const fit = (e: any) => {
+    const s = e && (e.classList.contains('sid') ? e : e.querySelector('.sid'));
+    if (!s) return;
+    for (let f = 12.5; f >= 9.5; f -= 0.5) {
+      s.style.setProperty('--mf', `${f}px`);
+      const q = s.lastElementChild,
+        end = q ? q.offsetTop + q.offsetHeight : 0;
+      if (end <= s.clientHeight - (s.classList.contains('run') ? 9 : 6)) break;
+    }
+  };
   // なぞった所を、「、」「。」の区切りまで広げる（文の途中で切れたメモを作らない）
   const snap = (s: any, a: any, b: any) => {
     const e = (c: any) => tt('comp.boss.371').includes(c);
@@ -87,6 +101,7 @@ export function initBoss(): void {
         const L = w.A.slice(pg * 4, pg * 4 + 4),
           ch = (t: any, o: any) => [...t].map((c: any, i: any) => `<s data-c="${o + i}">${c}</s>`).join('');
         e.innerHTML = `<div class="ppr"><h1>${tt('comp.boss.376')}<small>${tt('comp.boss.377', { v: RL.MON[U.g.k], v2: pg + 1 })}</small></h1>${L.map((a: any, i: any) => `<div class="art" data-a="${i}" style="left:${i % 2 ? 320 : 16}px;top:${i < 2 ? 38 : 194}px"><h4>${a.h}</h4><p>${ch(a.b[0], 0)}${ch(a.b[1], a.b[0].length)}</p></div>`).join('')}</div>${memos(1, tt('comp.boss.372'), `<div class="two2"><button class="c" data-pg="1">${pg ? tt('comp.boss.373') : tt('comp.boss.374')}</button><button class="c g" data-ok="1">${tt('comp.boss.375')}</button></div>`)}`;
+        fit(e);
       };
       draw();
       const tele = () => {
@@ -105,7 +120,7 @@ export function initBoss(): void {
       };
       if (first)
         U.modal(
-          `<h2>${tt('comp.boss.386')}</h2><p style="font-size:17px;margin-bottom:10px">${tt('comp.boss.387')}</p><div class="how"><ol><li>${tt('comp.boss.388')}<b>${tt('comp.boss.389')}</b>${tt('comp.boss.390')}</li><li>${tt('comp.boss.391')}<b>${tt('comp.boss.392')}</b>${tt('comp.boss.393')}<b>${tt('comp.boss.394')}</b>${tt('comp.boss.395')}</li><li>${tt('comp.boss.396')}<b>${tt('comp.boss.397')}</b>${tt('comp.boss.398')}<b>${tt('comp.boss.399')}</b>${tt('comp.boss.400')}</li></ol><div class="tipb"><b>${tt('comp.boss.401')}</b>${tt('comp.boss.402')}<b style="margin-top:6px">${tt('comp.boss.403')}</b>${tt('comp.boss.404')}</div></div><div class="acts" style="margin-top:12px">${btn('ok', tt('comp.boss.385'), '', 1)}</div>`,
+          `<h2>${tt('comp.boss.386')}</h2><p style="font-size:17px;margin-bottom:10px">${tt('comp.boss.387')}</p><div class="how"><ol><li>${tt('comp.boss.388')}<b>${tt('comp.boss.389')}</b>${tt('comp.boss.390', { n: CUT })}</li><li>${tt('comp.boss.391')}<b>${tt('comp.boss.392')}</b>${tt('comp.boss.393')}<b>${tt('comp.boss.394')}</b>${tt('comp.boss.395')}</li><li>${tt('comp.boss.396')}<b>${tt('comp.boss.397')}</b>${tt('comp.boss.398')}<b>${tt('comp.boss.399')}</b>${tt('comp.boss.400')}</li></ol><div class="tipb"><b>${tt('comp.boss.401')}</b>${tt('comp.boss.402')}<b style="margin-top:6px">${tt('comp.boss.403')}</b>${tt('comp.boss.404')}</div></div><div class="acts" style="margin-top:12px">${btn('ok', tt('comp.boss.385'), '', 1)}</div>`,
         ).then(tele);
       else tele();
       const at = (v: any) => {
@@ -114,11 +129,26 @@ export function initBoss(): void {
         if (!c) return null;
         return { a: c.closest('.art') as HTMLElement, i: +(c as HTMLElement).dataset.c! };
       };
+      /** メモになる文字数（終わりの「、」は落ちる） */
+      const size = (T0: any, a: number, b: number) => b - a + 1 - (T0[b] === '、' ? 1 : 0);
       const mark = () => {
-        e.querySelectorAll('s.m').forEach((x: any) => x.classList.remove('m'));
+        e.querySelectorAll('s.m').forEach((x: any) => x.classList.remove('m', 'mx'));
+        const t3 = e.querySelector('.sid h3');
+        t3.className = '';
+        t3.textContent = tt('comp.boss.372');
         if (!s) return;
-        const [a, b] = snap([...s.a.querySelector('p').textContent], Math.min(s.i, s.j), Math.max(s.i, s.j));
-        s.a.querySelectorAll('s').forEach((x: any, i: any) => i >= a && i <= b && x.classList.add('m'));
+        const T0 = [...s.a.querySelector('p').textContent],
+          [a, b] = snap(T0, Math.min(s.i, s.j), Math.max(s.i, s.j)),
+          n = CUT - size(T0, a, b),
+          back = s.j < s.i;
+        // 長すぎる分は赤くする（なぞり始めた側から数える）
+        s.a.querySelectorAll('s').forEach((x: any, i: any) => {
+          if (i < a || i > b) return;
+          x.classList.add('m');
+          if (n < 0 && (back ? i < a - n : i > b + n)) x.classList.add('mx');
+        });
+        t3.className = n < 0 ? 'ov' : 'cn';
+        t3.textContent = n < 0 ? tt('comp.memo.over', { n: -n }) : tt('comp.memo.left', { n });
       };
       e.onpointerdown = (v: any) => {
         const p = at(v);
@@ -132,7 +162,7 @@ export function initBoss(): void {
           if (!s || v.pointerId !== s.id) return;
           const p = at(v);
           if (p && p.a === s.a && p.i !== s.j) {
-            s.j = Math.max(s.i - 25, Math.min(s.i + 25, p.i));
+            s.j = p.i;
             mark();
           }
         },
@@ -146,6 +176,12 @@ export function initBoss(): void {
             h = s.a.querySelector('h4').textContent,
             few = Math.abs(s.i - s.j) < 2;
           s = null;
+          if (!few && size(T0, a, b) > CUT) {
+            se('ng');
+            U.toast(tt('comp.memo.cut', { n: CUT }), 2200);
+            mark();
+            return;
+          }
           if (few || BO.memo.some((m: any) => m.t === t && m.h === h)) {
             mark();
             return;
@@ -222,6 +258,7 @@ export function initBoss(): void {
       e.innerHTML = `<div class="pbar"><small>${tt('comp.boss.406')}</small><b>${F}</b><small>${tt('comp.boss.407')}</small><b id="cp_pl"></b><i><u></u></i><small id="cp_ph"></small>${vowOf() ? `<small class="vt9">${tt('comp.vow.inv', { n: vowOf()!.n, g: Math.ceil((F * vowOf()!.n) / 100) })}</small>` : ''}</div><div class="pcs">${w.S.map((s: any, i: any) => `<button data-s="${i}" style="--c:${COL[i]}${ic(w, i)}"><span>${s}</span><b></b><i></i><em></em></button>`).join('')}</div><div class="stp"><div class="sn"><small>${tt('comp.boss.408', { one })}</small><span id="cp_ps"></span></div><button data-h="-1">${tt('comp.boss.409')}</button><b id="cp_pv"></b><button data-h="1">▲</button><div class="sq"><button class="c" data-q="all">${tt('comp.boss.410')}</button><button class="c" data-q="zero">${tt('comp.boss.411')}</button></div></div><div id="cp_pms"></div>`;
       const side = () => {
         $('#pms').innerHTML = memos(0, pm == null ? tt('comp.boss.412') : tt('comp.boss.413'), `<button class="c g" data-ok="1">${tt('comp.boss.414')}</button>`, w.S);
+        fit($('#pms'));
         if (pm != null) $('#pms').querySelector(`[data-mm="${pm}"]`).classList.add('on');
         e.classList.toggle('tagm', pm != null);
         $('#ph').textContent = pm == null ? '' : tt('comp.boss.415');
@@ -356,6 +393,7 @@ export function initBoss(): void {
       e.className = 'run';
       $('#mc').querySelector('b').textContent = cash;
       e.innerHTML = `<div class="rtop"><small>${tt('comp.boss.426')}</small><b id="cp_ra">${cash}</b><span id="cp_rd"></span><div class="rday"><i></i><span>${tt('comp.boss.427')}</span><span>${tt('comp.boss.428')}</span><span>${tt('comp.boss.429')}</span></div><small id="cp_rp"></small></div><div class="rgs">${w.S.map((s: any, i: any) => `<div class="rg${amt[i] ? '' : ' no'}" data-s="${i}" style="--c:${COL[i]}${ic(w, i)}"><canvas width="406" height="284"></canvas><h4>${s}<small>${amt[i] ? `${tt('comp.boss.421')} ` + amt[i] : tt('comp.boss.422')}</small></h4><b></b>${amt[i] ? `<div class="lv"><button data-m="2">${tt('comp.boss.423')}<small></small></button><button data-m="3">${tt('comp.boss.424')}<small></small></button><button data-m="0">${tt('comp.boss.399')}</button></div>` : ''}</div>`).join('')}</div><div class="sid run">${BO.memo.map((m: any, i: any) => memo(m, i, w.S)).join('') || `<p>${tt('comp.boss.425')}</p>`}</div>`;
+      fit(e);
       const G = [...e.querySelectorAll('.rg')],
         cx = G.map((g: any) => g.querySelector('canvas').getContext('2d')),
         idx = w.S.map(() => 1);

@@ -7,6 +7,7 @@ import { newGame } from '../src/core/state';
 import { ALL_IDS, NPCS, type CharId } from '../src/data/characters';
 import type { Difficulty } from '../src/data/config';
 import LINES from '../src/locales/ja/comp_lines.json';
+import JA from '../src/locales/ja/comp.json';
 import NEWS from '../src/locales/ja/comp_news_lines.json';
 import { COMP, COMP_CONF, COMP_SEGS, compSeg, type CompMove, type CompState } from '../src/matches/comp';
 import * as RL from '../src/matches/comp_rule';
@@ -259,6 +260,15 @@ describe('台詞', () => {
     for (const [k, ng] of Object.entries(NG)) for (const [key, t] of Object.entries(L[k])) expect(String(t), `${k}.${key}`).not.toMatch(ng);
     // {x} には呼び方（さん・くん など）が付いて入る
     for (const k of Object.keys(RL.WHO)) for (const [key, t] of Object.entries(L[k])) expect(String(t), `${k}.${key}`).not.toMatch(/\{x\}(さん|くん|ちゃん)/);
+  });
+  it('新聞の手がかりの文は、どれもメモ1つに収まる。記事の全文は、ほとんど収まらない', () => {
+    const N = NEWS as unknown as { when: string[][]; n: Record<string, Record<string, string[][]>>; talk: string[][] };
+    const when = N.when.flat(), size = (t: string): number => Math.max(...when.map((w) => [...t.replace('{t}', w)].length));
+    const all = Object.values(N.n).flatMap((v) => Object.values(v).flat());
+    for (const a of [...all, ...N.talk]) { expect(size(a[2]!), a[2]).toBeLessThanOrEqual(COMP_CONF.memo); expect([...a[0]!].length, a[0]).toBeLessThanOrEqual(15); }
+    // 上がるのがいつまでか、の文
+    for (const k of ['363', '364', '365']) for (const u of ['366', '367', '368', '369']) expect([...(JA as Record<string, string>)[`comp.boss.${k}`]!.replace('{u}', (JA as Record<string, string>)[`comp.boss.${u}`]!)].length).toBeLessThanOrEqual(COMP_CONF.memo);
+    expect(all.filter((a) => size(a[1]!) + size(a[2]!) <= COMP_CONF.memo).length).toBeLessThan(all.length * 0.05);
   });
   it('台詞に、使わない言葉・英語の切れ端・空の文が無い', () => {
     const all: string[] = []; const walk = (x: unknown): void => { if (typeof x === 'string') all.push(x); else if (x && typeof x === 'object') Object.entries(x).forEach(([k, v]) => { if (k !== '_note' && !(k === '9dw' && v === '')) walk(v); }); };
