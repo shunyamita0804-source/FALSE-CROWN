@@ -1656,6 +1656,9 @@
   "ls.say.cookYes": [
    "……うん。やる"
   ],
+  "ls.say.cookForce": [
+   "……もう、いい。私が作る"
+  ],
   "ls.say.mealFew": [
    "……足りない。全然"
   ],

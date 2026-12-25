@@ -227,13 +227,12 @@ export function initReign(): void {
       await pic(p, 'smile', `${tt('comp.reign.want2', { x: nm(x), n: v.n })}<small>${tt('comp.reign.want.s')}</small>`);
       U.log(tt('comp.reign.want.log', { x: nm(x), n: v.n }), tt('comp.reign.logk'));
     },
-    decode: async (g: any, p: any, v: any) => {
-      const x = g.people[v.x];
+    decode: async (_g: any, p: any, v: any) => {
+      const d = depName(v.d);
       se('paper');
       await U.say(p, tt('comp.reign.decode1'), 'think');
-      if (x.i) await U.say(x, LINES[x.id]['8ac'], 'pale');
-      await pic(p, 'think', `${tt('comp.reign.decode2', { x: nm(x), n: v.n })}<small>${tt('comp.reign.decode.s')}</small>`);
-      U.log(tt('comp.reign.decode.log', { x: nm(x), n: v.n }), tt('comp.reign.logk'));
+      await pic(p, 'think', `${tt('comp.reign.decode2', { d, n: v.n })}<small>${tt('comp.reign.decode.s')}</small>`);
+      U.log(tt('comp.reign.decode.log', { d, n: v.n }), tt('comp.reign.logk'));
     },
     clean: async (_g: any, p: any) => {
       se('paper');

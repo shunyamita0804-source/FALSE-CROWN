@@ -17,7 +17,6 @@ export function initFree(): void {
   F.deskPic = (p: any) => (p.role === 'pres' ? 'o_pdesk' : p.role === 'sen' ? 'o_sdesk' : RL.head(p) ? 'o_desk' : 'o_small');
   /** 自分の席で働く（部長は大きい机、社員は小さい机、専務は専務室の机） */
   F.toDesk = (a: any, now = false) => (a.p.role === 'sen' ? WD.desk(a, 'sen', 0, now) : WD.desk(a, DK[RL.dep(a.p)!][0], RL.head(a.p) ? 0 : 1, now));
-  F.grabAt = (p: any) => (p.role === 'pres' ? ['pres', 1090, 346] : F.desk(p)); // 甘い蜜のある所
   const L8 = (p: any, k: any) => (p.i ? LINES[p.id]['8' + k] : '');
   F.L8 = L8;
 
@@ -34,7 +33,6 @@ export function initFree(): void {
     cx.restore();
   };
   const ratio = (p: any) => p.bag / Math.max(1, RL.honey(U.g, p));
-  F.ratio = ratio;
   const isDog = (p: any) => U.g && U.g.dogI === p.i && p.role && p.role !== 'pres';
   const pre = (a: any) => (cx: any, x: any, y: any) => {
     if (isDog(a.p) && a.dir !== 1) FX.TAIL(cx, x, y, a);
@@ -51,7 +49,7 @@ export function initFree(): void {
         im = img('p_bag');
       if (im.width) cx.drawImage(im, x + s * 30 - 22, y - 48, 44, 40);
     }
-    if (p.i && p.bag > 0 && ratio(p) > 0.45) {
+    if (p.i && RL.shaky(g, p)) {
       const t = ((WD.t || 0) * 1.3 + p.i * 0.37) % 1;
       cx.globalAlpha = 1 - t;
       cx.fillStyle = '#9adcff';
@@ -194,7 +192,8 @@ export function initFree(): void {
     if (at('rest', 1110, 350)) return o('vend', 'comp.why.vend.b', 'comp.why.vend');
     if (boss ? at('pres', 640, 350, 84) || at('pres', 640, 396, 60) : at('pres', 640, 410, 90))
       return boss ? o('throne', 'comp.court.173', S ? 'comp.why.court' : 'comp.why.throne') : o('queue', 'comp.court.174', S ? 'comp.why.told' : 'comp.why.queue');
-    if (S && S.capped && at(...(F.grabAt(me) as [string, number, number]))) return o('cap', 'comp.court.177', 'comp.why.cap');
+    const bx = Object.keys(F.BX).find((d) => (d !== 'safe' || boss) && at(...(F.BX[d] as [string, number, number])));
+    if (bx) return !S ? o('box', 'comp.box.pay', 'comp.why.box') : bx === 'hub' ? o('hub', 'comp.box.put', 'comp.why.hub') : S.col[bx] ? o('cap', 'comp.court.177', 'comp.why.col') : RL.sealed(U.g) && !boss ? o('cap', 'comp.court.177', 'comp.why.seal') : o('cap', 'comp.court.177', 'comp.why.cap');
     // 人の横は通るだけの事が多いので、立ち止まった時だけ
     if (!(h.mv > 0) && WD.A.some((a: any) => a.i && a.room === h.room && !a.hide && H(a.x - h.x, a.y - h.y) < 90)) return o('talk', 'comp.court.186', S ? 'comp.why.done' : 'comp.why.talk');
     return null;

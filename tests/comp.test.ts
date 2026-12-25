@@ -223,22 +223,58 @@ describe('弱みの撃ち返し：お金を抜く所を見た同僚が、会議�
     if (q !== me) { const r = me.role; me.role = 'sales'; q.role = r; }
     RL.useRng(Rng.from(seed).next.bind(Rng.from(seed))); return { g, me, x: RL.staff(g).find((p) => !p.me && p.role !== 'sen')! };
   };
-  it('覚えるのは同僚1人だけ。社長と専務は数えず、隠し金が無ければ何も言われない', () => {
-    const { g, me, x } = at(3); expect(RL.seer(g)).toBeNull(); RL.take(g, me, 20);
-    expect(RL.witness(g, RL.pres(g))).toBe(false); expect(RL.witness(g, RL.sen(g)!)).toBe(false); expect(RL.witness(g, x)).toBe(true); expect(RL.seer(g)).toBe(x);
-    expect(RL.witness(g, RL.staff(g).find((p) => !p.me && p !== x && p.role !== 'sen')!)).toBe(false); me.bag = 0; expect(RL.accuser(g)).toBeNull();
+  /** 主人公が盗み、x が見て、次の月になった所 */
+  const next = (seed: number) => { const z = at(seed); RL.take(z.g, z.me, 20, 'dev'); RL.see(z.g, z.x, z.me, 'dev'); z.g.led = RL.ledger(z.g); z.g.k++; return z; };
+  it('見た人だけが知っている。隠し金が無ければ、もう言う事は無い', () => {
+    const { g, me, x } = at(3); expect(RL.seer(g)).toBeNull(); RL.take(g, me, 20, 'dev'); expect(RL.seer(g)).toBeNull();
+    expect(RL.see(g, x, me, 'dev')).toBe(true); expect(RL.see(g, x, me, 'dev')).toBe(false); expect(RL.seer(g)).toBe(x); RL.drain(g, me); expect(RL.seer(g)).toBeNull();
   });
   it('口止めすると、お金が動いて、もう言われない', () => {
-    const { g, me, x } = at(4); RL.take(g, me, 20); RL.witness(g, x); const a = me.gold, b = x.gold, n = RL.hushCost(g);
-    expect(RL.hush(g, x, me)).toBe(n); expect(me.gold).toBe(a - n); expect(x.gold).toBe(b + n); expect(RL.accuser(g)).toBeNull();
+    const { g, me, x } = next(4), a = me.gold, b = x.gold, n = RL.hushCost(g);
+    expect(RL.hush(g, x, me)).toBe(n); expect(me.gold).toBe(a - n); expect(x.gold).toBe(b + n); for (let i = 0; i < 40; i++) expect(RL.speaker(g, null)).toBeNull();
   });
   it('撃ち返す：相手の隠し金だけが会社に戻る。認めて返す：信頼の損はしらを切って失敗した時より小さい', () => {
-    const one = (a: 'hit' | 'deny' | 'own') => { const { g, me, x } = at(5); RL.take(g, me, 20); RL.witness(g, x); RL.addEv(g, x.i, 'steal'); x.bag = 9; me.t = 50; if (a === 'deny') RL.useRng(() => 0.99); const c = g.co.cash, r = RL.answer(g, x, a); return { me, x, r, d: g.co.cash - c, saw: g.saw }; };
+    const one = (a: 'hit' | 'deny' | 'own') => { const { g, me, x } = next(5); RL.addEv(g, x.i, 'steal'); x.bag = 9; me.t = 50; if (a === 'deny') RL.useRng(() => 0.99); const c = g.co.cash, r = RL.answer(g, x, a); return { me, x, r, d: g.co.cash - c }; };
     const h = one('hit'); expect(h.r.ok).toBe(true); expect(h.me.bag).toBe(20); expect(h.x.bag).toBe(0); expect(h.d).toBe(9);
-    const o = one('own'), n = one('deny'); for (const z of [o, n]) { expect(z.me.bag).toBe(0); expect(z.d).toBe(20); expect(z.saw).toBeNull(); } expect(o.me.t).toBeGreaterThan(n.me.t + 8);
+    const o = one('own'), n = one('deny'); for (const z of [o, n]) { expect(z.me.bag).toBe(0); expect(z.d).toBe(20); } expect(o.me.t).toBeGreaterThan(n.me.t + 8);
   });
-  it('しらを切る見込みは、社長に信頼されているほど高い', () => { const { g, me } = at(6); RL.take(g, me, 10); me.t = 25; const lo = RL.denyP(g); me.t = 90; expect(RL.denyP(g)).toBeGreaterThan(lo); });
-  it('役員会議を越えると、見られた事も終わる', () => { const { g, me, x } = at(7); RL.take(g, me, 10); RL.witness(g, x); RL.keep(g); expect(g.saw).toBeNull(); });
+  it('しらを切る見込みは、社長に信頼されているほど高い', () => { const { g, me, x } = next(6); me.t = 25; const lo = RL.denyP(g, x); me.t = 90; expect(RL.denyP(g, x)).toBeGreaterThan(lo); });
+});
+
+describe('上納箱と帳簿', () => {
+  const start = (seed: number, role: RL.CompRole = 'sen') => {
+    const s = mk(seed); go(s, { t: 'role', role: null, bid: 0 }); const g = s.g!, me = g.people[0], q = g.people.find((p) => p.role === role)!;
+    if (q !== me) { const r = me.role; me.role = role; q.role = r; }
+    RL.useRng(Rng.from(seed).next.bind(Rng.from(seed))); return { g, me };
+  };
+  const by = (g: RL.CompG, r: RL.CompRole) => RL.by(g, r)!;
+  it('盗んだお金は、次の月の定例会を越えるまで自分の物にならない。戻したお金は、もう責められない', () => {
+    const { g } = start(1), a = by(g, 'sales'), b = by(g, 'dev'), ga = a.gold; RL.allWork(g);
+    RL.take(g, a, 20, 'sales'); RL.take(g, b, 15, 'pr'); expect(RL.lost(g, 0)).toBe(35); expect(RL.settle(g)).toBe(0); expect(a.gold).toBe(ga);
+    g.led = RL.ledger(g); g.k = 1; expect(RL.due(g)).toBe(true); expect(RL.short(g)).toEqual(['sales', 'pr']);
+    expect(RL.drain(g, b)).toBe(15); expect(RL.lost(g, 0)).toBe(20); expect(RL.short(g)).toEqual(['sales']); expect(RL.guilty(g, b)).toBe(false);
+    RL.settle(g); expect(a.gold).toBe(ga + 20); expect(a.bag).toBe(0); expect(RL.guilty(g, a)).toBe(false);
+  });
+  it('帳簿は、足りない部屋だけ、稼ぎの合計より箱のお金が少ない', () => {
+    const { g } = start(2), a = by(g, 'sales'); RL.allWork(g); RL.take(g, a, 12, 'dev'); g.led = RL.ledger(g); g.k = 1;
+    for (const l of g.led) { expect(l.sum).toBe(l.L.reduce((n, x) => n + x.e, 0)); expect(l.sum - RL.boxed(g, l)).toBe(l.d === 'dev' ? 12 : 0); }
+  });
+  it('名指しされて信じられた人は、犯人でも無実でもお金を払う。無実の人が認める事はない。真犯人の隠し金はそのまま残る', () => {
+    for (let i = 0; i < 40; i++) {
+      const { g, me } = start(i), a = by(g, 'sales'), b = by(g, 'dev'); RL.take(g, a, 20, 'sales'); g.k = 1; b.gold = 100; const c = g.co.cash, r = RL.judge(g, me, b, true);
+      expect(r.own).toBe(false); expect(r.n).toBeGreaterThan(0); expect(g.co.cash).toBe(c + r.n); expect(a.bag).toBe(20); expect(RL.guilty(g, a)).toBe(true);
+      expect(RL.judge(g, me, a, true).n).toBe(20); expect(a.bag).toBe(0);
+    }
+  });
+  it('NPC の専務は、見た人がいるほど犯人を当てる。いつも当てるわけではなく、足りない部屋は間違えない', () => {
+    const rate = (saw: boolean) => { let n = 0; for (let i = 0; i < 300; i++) { const { g } = start(i, 'pr'), s = by(g, 'sen'), a = by(g, 'sales'); RL.take(g, a, 20, 'dev'); if (saw) RL.see(g, s, a, 'dev'); g.k = 1; const w = RL.npcWord(g); expect(w.d).toBe('dev'); if (w.x === a.i) n++; } return n / 300; };
+    const lo = rate(false), hi = rate(true); expect(hi).toBeGreaterThan(0.8); expect(lo).toBeLessThan(0.45);
+  });
+  it('盗む NPC は1か月に多くて2人。3月は、だれも盗めない', () => {
+    let two = 0, one = 0;
+    for (let i = 0; i < 30; i++) play(i, {}, (s) => { const g = s.g!, L = RL.lootOf(g).filter((l) => l.who && l.k === g.k - 1); expect(L.length).toBeLessThanOrEqual(2); if (g.k === 12) expect(L.length).toBe(0); else if (L.length === 2) two++; else if (L.length) one++; });
+    expect(two).toBeGreaterThan(60); expect(one).toBeGreaterThan(60);
+  });
 });
 
 describe('台詞', () => {

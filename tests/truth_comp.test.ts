@@ -25,7 +25,7 @@ describe('カンパニー：うわさ', () => {
       const me = g.people[0]!, pr = RL.pres(g), sn = RL.sen(g);
       if (!me.role) return;
       // 会議のすぐ後は隠し金が無いので、月の途中の形にする
-      for (const x of RL.on(g)) if (!x.me) RL.npcTake(g, x);
+      RL.npcSteal(g);
       for (const x of RL.on(g)) if (!x.me) for (const sure of [true, false]) {
         const r = rumour(g, x, sure);
         n[`${r.k}/${r.ev}`] = (n[`${r.k}/${r.ev}`] ?? 0) + 1;
