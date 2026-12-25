@@ -577,7 +577,7 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
           g.textAlign = "center";
           g.fillStyle = "#f3d8d8";
           g.font = "bold 64px sans-serif";
-          g.fillText("パンデミック・アーク", 500, 105);
+          g.fillText("ロックダウン・アーク", 500, 105);
           g.font = "24px sans-serif";
           g.fillText("会議なしの追いかけっこ", 500, 155);
           g.fillText(s.phase === "done" ? (s.winner === "white" ? "白の陣営の勝ち" : "黒の陣営の勝ち") : s.phase === "interval" ? `第${arkcGameNo(s)}ゲーム 決着` : `${gameName()}ラウンド ${s.round}/${ARKC_RULES.rounds}`, 500, 230);

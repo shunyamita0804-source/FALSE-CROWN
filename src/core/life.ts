@@ -397,7 +397,8 @@ export function nightVerdict(s: GameState, npc: NpcId, inside?: string): NightVe
   const p = DATA.people[npc];
   if (!p || friendOf(s, npc) < nightNeed(s, npc)) return { ok: false, why: 'friend' };
   const f = friendOf(s, npc);
-  const story = p.night.stories.find((x) => !s.seen.includes(x.id) && f >= x.min) ?? null;
+  // 「昨日、廊下で」「ここに来てから、毎晩」の話は、館で一晩過ごした後（DAY2 から）
+  const story = p.night.stories.find((x) => !s.seen.includes(x.id) && f >= x.min && (s.day >= 2 || !/昨日|この前|ここに来てから/.test(x.pre.map((l) => l.t).join('')))) ?? null;
   return { ok: true, story, fav: l.gifted[giftKey(s, npc)] === 'love' };
 }
 

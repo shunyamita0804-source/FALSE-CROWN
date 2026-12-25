@@ -1,4 +1,4 @@
-// パンデミック・アーク（2 ゲーム制・7 部屋の仕掛け・知らせる・推理の印・隠れる、2026-12-23）の実画面の確認。
+// ロックダウン・アーク（2 ゲーム制・7 部屋の仕掛け・知らせる・推理の印・隠れる、2026-12-23）の実画面の確認。
 // 開発メニューから入って探索まで進め、主人公の役職と位置を動かして 1 つずつ見る（手で通しで遊んだ確認ではない）。
 // 使い方：npm run build && IPHONE=1 sh scripts/with-preview.sh node scripts/check-ark-gadgets.cjs <写真の保存先> [見る組：props,ui,use,hide,body,black,team,end,resume]
 const { chromium } = require("playwright");
@@ -19,7 +19,7 @@ const fs = require("node:fs");
   const enter = async () => {
     await page.goto(process.env.ARK_PREVIEW_URL || "http://localhost:4173/FALSE-CROWN/");
     await page.getByText("開発者メニュー", { exact: true }).tap();
-    const b = page.getByRole("button", { name: /^パンデミック・アーク新/ });
+    const b = page.getByRole("button", { name: /^ロックダウン・アーク新/ });
     await b.waitFor({ state: "attached", timeout: 10000 });
     await b.tap();
     // 受付・役職・説明は check-ark-chase.cjs が見るので、ここは飛ばして会場へ

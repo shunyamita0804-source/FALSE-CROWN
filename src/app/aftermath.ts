@@ -195,7 +195,7 @@ function prisonTick(s: GameState): void {
     const left = total ? s.phaseLeft / total : 1;
     // 配給：棟に着いたら、奈落棟の顔ぶれで盆を囲む
     // もう自分で食べ終えていたら、配給は済んだ扱い（2 回食べない）
-    if (!prisonDone(s, 'ration') && s.flags[mealKey(s)]) markPrison(s, 'ration');
+    if (!prisonDone(s, 'ration') && (s.flags[mealKey(s)] || s.flags[`mealHouse:${s.day}`])) markPrison(s, 'ration');
     if (!prisonDone(s, 'ration') && s.actors.hero.pos.room === 'prison_cells' && !heroInCell(s)) { runWith(s, mates, () => rationScene(s, mates)); return; }
     // 練習の誘い：午後の半ばに、今夜の相手の一人から
     if (!prisonDone(s, 'practice') && left < 0.6) { runWith(s, mates, () => practiceScene(s)); return; }

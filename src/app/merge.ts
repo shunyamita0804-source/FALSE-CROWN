@@ -106,6 +106,8 @@ export function runMerge(): Promise<void> {
       ready.disabled = true;
       G.heroBusy = true;
       G.heroHoldUntil = performance.now() + 8000;
+      // 初めの場面の間は案内の板を隠す（「ひとかたまりになって」の人たちに板が重なっていた。2026-12-25 通し）
+      el.style.visibility = 'hidden';
       try {
         await wingScene(s, walkers);
         // 奈落組の様子をこっそり知らせに来る人（生活棟の主人公）。いなければ、別の棟の人が一言かけに来る（話した人数には数えない）
@@ -124,6 +126,7 @@ export function runMerge(): Promise<void> {
       } finally {
         opening = false;
         ready.disabled = false;
+        el.style.visibility = '';
         G.heroBusy = false;
         G.heroHoldUntil = 0;
       }

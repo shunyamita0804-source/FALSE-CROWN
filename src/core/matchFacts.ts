@@ -48,7 +48,7 @@ const FACTS: Record<string, Read> = {
     }
   }) as Read,
 
-  // DAY2 パンデミック・アーク（追いかけっこ版）：終わると役職と「誰が誰を感染させたか」が全員に開示される
+  // DAY2 ロックダウン・アーク（追いかけっこ版）：終わると役職と「誰が誰を感染させたか」が全員に開示される
   ark: ((s: ArkcState, players, add) => {
     if (!isArkChase(s)) return;
     const past = s.past ?? [], logs = arkcLogs(s);

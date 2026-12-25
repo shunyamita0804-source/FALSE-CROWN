@@ -65,14 +65,14 @@ async function play(): Promise<void> {
     // 参加者の顔は描いていない絵なので、立ち絵はふだんどおり重ねる
     const cg = assetUrl(`cg/wing/${sc.id}`);
     hideCg = cg ? G.ui.showCg(cg) : null;
-    await G.ui.playStory(toStory(wingLines(sc.pre, st)));
+    await G.ui.playStory(toStory(wingLines(sc.pre, st, s)));
     const pick = await choose(t('wing.title'), fillLine(wingLines([{ s: 'narrator', t: sc.q }], st)[0].t),
       sc.options.map((o, i) => ({
         label: fillLine(wingLines([{ s: 'narrator', t: o.label }], st)[0].t), value: i, kind: 'secondary' as const,
         hint: o.min ? t('life.pairMin', { min: o.min }) : undefined,
       })), {});
     const o = sc.options[pick];
-    await G.ui.playStory(toStory(wingLines(o.lines, st)));
+    await G.ui.playStory(toStory(wingLines(o.lines, st, s)));
     resolveWing(s, st, pick);
     if (o.min) {
       s.phaseLeft = Math.max(5000, s.phaseLeft - o.min * 1000);

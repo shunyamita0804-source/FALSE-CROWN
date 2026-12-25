@@ -52,7 +52,7 @@ export async function pkBriefing(slot: MatchSlot): Promise<void> {
 
   if (!g.flags[told]) {
     G.fieldVisible = true; G.camFocus = { x: 8, y: 4 }; setMatchFurniture(null); standAll(g, HALL);
-    const labels = mainZoomLabels(g.day), name = t('eng.pk.name');
+    const labels = mainZoomLabels(g.day, 'pk'), name = t('eng.pk.name');
     setScreenProvider(HALL, () => ({ key: 'pk-brief', build: () => mainScreenPreview(name, labels, t('pks.arr.tag')) }));
     try { await wait(700); await screenZoom(name, 'in', labels); releaseZoom(); await G.ui.rulesScreen('pk', { prison: false }); await screenZoom(name, 'out', labels); }
     finally { G.camFocus = null; setScreenProvider(HALL, null); }

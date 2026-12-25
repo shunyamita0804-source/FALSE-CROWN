@@ -50,7 +50,7 @@ export const AREAS = {
   alt: { d: ['hero_alt', 'twin_alt'] },
   // プログラムの中に書かれた文（code.mjs が集める）
   code: {},
-  company: { k: ['comp'], d: ['comp'], p: ['comp_lines', 'comp_news_lines'] },
+  company: { k: ['comp'], d: ['comp'], p: ['comp_lines', 'comp_boss_lines', 'comp_news_lines'] },
   persona: { p: ['npc_lines', 'cheer_lines', 'fin_lines', 'ls_lines', 'pair_lines', 'pm_lines', 'tb_lines'], persona: true },
   // いまの日程に出ない競技（データは残してある）。最後でよい
   retired: { k: ['cc', 'cq', 'ct', 'fh', 'quest', 'wp', 'ark'], d: ['achievements', 'puzzle_data', 'match_guide', 'ct_lines', 'quest', 'fh', 'wp', 'ct', 'cq'], p: ['ark_council'] },

@@ -1,4 +1,4 @@
-// M11（最後の王座）の確認。npm run build の後、sh scripts/with-preview.sh node scripts/check-m11.cjs [写真の保存先]
+// M11（ファイナル・クラウン）の確認。npm run build の後、sh scripts/with-preview.sh node scripts/check-m11.cjs [写真の保存先]
 // 種目 1〜4 は、元の競技の画面が決勝の中で動くこと（表示、最初の操作、補助と会話のボタンが出ないこと）を指の操作で確かめ、
 // 残りの手は開発版だけの自動進行（CPU と同じ考え方）で進める。各種目の操作そのものは、それぞれの check-<id>.cjs で確認済み。
 // 種目の間の画面と、カード対決は、最後まで指の操作で進める。
@@ -13,7 +13,7 @@ const { chromium } = require('playwright');
   const shots = new Set(); const shot = async (n) => { if (out && !shots.has(n)) { shots.add(n); await page.screenshot({ path: `${out}/m11_${n}.png` }); } };
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
   await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
-  await page.getByRole('button', { name: /M11 最後の王座/ }).tap(); await page.waitForTimeout(600);
+  await page.getByRole('button', { name: /M11 ファイナル・クラウン/ }).tap(); await page.waitForTimeout(600);
   let maxLen = 0;
   for (let i = 0; i < 4; i++) { maxLen = Math.max(maxLen, (await page.locator('.tut-text').innerText()).length); await shot(`tut${i + 1}`); await page.getByRole('button', { name: /次へ|練習へ/ }).tap(); await page.waitForTimeout(250); }
   check('説明は段階表示で、1 画面の文は 80 文字以内', maxLen > 0 && maxLen <= 80, String(maxLen));

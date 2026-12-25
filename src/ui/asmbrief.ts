@@ -10,6 +10,7 @@ import { G } from '../app/game';
 import { Sound } from '../audio/audio';
 import { t } from '../i18n/i18n';
 import { asmScreen } from './asmvoiced';
+import { matchSub } from './slidekit';
 import { closeLayer, h, openLayer, topLayer } from './dom';
 import { playStory } from './screens';
 import { VT_STEP_EVENT } from './voicetut';
@@ -94,10 +95,10 @@ export function releaseZoom(): void {
 
 /**
  * クラウン・マッチの題名の演出に添える 2 行（2026-12-16 本人「全部カタカナ。サブタイトルは～極寒の生存～の形。人数やラウンド数はいらない」）。
- * 上の行は「DAY n　クラウン・マッチ」、下の行は副題だけ（無い競技は出さない）。題名そのものは各競技の t('eng.<id>.name')。
+ * 上の行は「DAY n　クラウン・マッチ」（決勝は「DAY n　決勝」）、下の行は副題（matchSub。無い競技は出さない）。題名そのものは各競技の t('eng.<id>.name')。
  */
-export function mainZoomLabels(day: number, sub = ''): { order: string; sub: string } {
-  return { order: t('zoom.mainOrder', { day }), sub };
+export function mainZoomLabels(day: number, id?: string): { order: string; sub: string } {
+  return { order: t(id === 'fin' ? 'zoom.finalOrder' : 'zoom.mainOrder', { day }), sub: id ? matchSub(id) : '' };
 }
 
 /** 題名の演出の前にホールのスクリーンへ映す板（題名の演出と同じ 2 行＋カタカナの題名。tag は一言の煽り） */
@@ -173,8 +174,8 @@ export async function screenZoom(title: string, dir: 'in' | 'out', labels?: { or
       // ③ 題名を 1 文字ずつ。金の線と光が走る
       frame.classList.add('shown');
       Sound.se('gong');
-      // ④ 見せる（導入の声は台詞の画面で終わっているので、題名の長さだけ）
-      await wait(Math.max(1900, 600 + letters.length * 90));
+      // ④ 見せる（導入の声は台詞の画面で終わっているので、題名の長さだけ）。副題は 1.3 秒で出そろうので、読む間を約 1.2 秒残す
+      await wait(Math.max(subText ? 2500 : 1900, 600 + letters.length * 90));
       // 説明の画面へ切り替える：題名だけ消し、暗い幕は説明の画面が開くまで残す（間にフィールドが一瞬見えてちらつかないように。
       // 本人の指摘 2026-11-30「説明への切り替えがやや不安定」）。幕は releaseZoom() が説明の画面が開いたのを見てから消す
       frame.classList.add('leave');

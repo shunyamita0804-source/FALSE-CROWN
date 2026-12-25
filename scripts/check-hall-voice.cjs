@@ -26,7 +26,7 @@ const said = (id, url) => {
     await page.addInitScript((c) => localStorage.setItem('fc_dev_cast', c), cast);
     await page.goto(process.env.PREVIEW_URL || 'http://localhost:4173/FALSE-CROWN/');
     await page.getByText('開発者メニュー', { exact: true }).tap();
-    await page.getByRole('button', { name: /^パンデミック・アーク新/ }).tap();
+    await page.getByRole('button', { name: /^ロックダウン・アーク新/ }).tap();
     for (let i = 0; i < 400; i++) {
       if (await page.evaluate(() => { const G = window.__fc.G; return !!document.querySelector('.hall-hud, [class*=hall]') && G.state?.match?.id === 'ark' && G.state.phase === 'rules' && G.fieldActive; }).catch(() => false)) break;
       const skip = page.locator('.vt-skipall').first(), dlg = page.locator('.dlg-box').first(), b = page.getByRole('button', { name: /^(次へ|OK|閉じる|始める|はじめる|ルールを確認した)$/ }).first();

@@ -25,6 +25,7 @@ import { addInfo, adjustRel, aliveNpcs, allied, learn, matchAhead, noTeam, pledg
 import { LIFE, canGift, giveItem, lifeFriend, lifeOf, tasteOf } from './life';
 import { aloneToday, makePledge } from './aftermath';
 import { allianceOf, alliances } from './bonds';
+import { sameWingLastNight } from './lastNight';
 import { heroWing, pairTime, scenesOf, wingNpcs } from './lifeScenes';
 import { birthdayPlanToday, birthdayReplan } from './birthday';
 import type { GameState } from './types';
@@ -240,6 +241,8 @@ export function candidateFor(s: GameState, id: string, npc: NpcId): TalkCand | n
     case 'calc_top': {
       if (!n || heroTop) return null;
       const target = rk.find((x) => x !== npc && x !== 'hero' && others.includes(x as NpcId));
+      // 「このまま一人に走られたら」は、上にいる人の話。奈落棟では、同じ棟の中の一番が11位の人でも言っていた（2026-12-25 通し）
+      if (target && rk.indexOf(target) >= Math.max(3, Math.ceil(rk.length / 2))) return null;
       // 主人公の恋人・真同盟の相手を落とす話は、主人公には持ちかけない（2026-12-24）
       if (!target || isTrueAlly(s, target) || allied(s, npc, target) || like(target) >= 40) return null;
       const hr = rk.indexOf('hero');
@@ -253,7 +256,8 @@ export function candidateFor(s: GameState, id: string, npc: NpcId): TalkCand | n
       return { id, npc, w: 0.6 + (per(npc)!.followership + per(npc)!.ambition) / 150 };
     }
     case 'calc_warn': {
-      const aim = T.aims.find((a) => a.target === 'hero' && s.day - a.day <= 1 && !a.by.includes(npc) && a.by.some((b) => b !== 'hero' && s.actors[b]?.alive));
+      // 狙っている人と前の夜に同じ棟にいた人だけが耳にできる（2026-12-25 通し：奈落棟に主人公と2人きりだった人が、館の「今日落とそうという話」を知っていた）
+      const aim = T.aims.find((a) => a.target === 'hero' && s.day - a.day <= 1 && !a.by.includes(npc) && a.by.some((b) => b !== 'hero' && s.actors[b]?.alive && sameWingLastNight(s, [npc, b])));
       if (!aim) return null;
       return { id, npc, w: 1.5 };
     }
@@ -265,7 +269,8 @@ export function candidateFor(s: GameState, id: string, npc: NpcId): TalkCand | n
     }
     case 'calc_pact': {
       if (n < 4) return null;
-      const low = (x: CharId) => rk.indexOf(x) >= Math.floor(n * TALK.lowHalf);
+      // ちょうど真ん中の人は入れない（2026-12-25 通し：7人中4位の人が「俺ら、下の方に並んでた」の後で「真ん中」と言った）
+      const low = (x: CharId) => rk.indexOf(x) >= Math.ceil(n * TALK.lowHalf);
       if (!low('hero') || !low(npc) || Math.abs(rk.indexOf('hero') - rk.indexOf(npc)) > 2) return null;
       if (pledged(s, npc, 'hero') || allied(s, npc, 'hero')) return null;
       const third = others.find((x) => low(x) && rel(s, npc, x).like >= 0 && !allied(s, 'hero', x));
@@ -462,7 +467,9 @@ export function specialFor(s: GameState): TalkPlan | undefined {
   if (beg) return beg;
   const rk = latestRanking(s);
   const n = rk.length;
-  if (n >= 4) {
+  // 奈落マッチを控えた奈落棟では「明日、組もう」の話にしない（DAY9 の昼、今夜1対1で戦う相手に「明日、組もう」と言えた。2026-12-25 通し）
+  const pitWait = s.actors.hero.house === 'prison' && (s.phase === 'house' || s.phase === 'gatherPrison');
+  if (n >= 4 && !pitWait) {
     const bottom = (x: CharId) => rk.indexOf(x) >= n - 2;
     // 主人公が最下位：手を差し伸べる人（温かい人、または組みやすい相手と見る策士）
     // 「最下位、きついよな」は、本当に最下位だった時だけ（最下位の人が脱落した翌朝、6 人中 5 位の主人公に言っていた。12-25 の通し）

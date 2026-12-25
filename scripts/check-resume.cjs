@@ -61,7 +61,10 @@ const press = (page) => page.evaluate(async () => {
     if (Date.now() - t0 > 60000) { sessionStorage.removeItem('lsAt'); (await window.__fc.audit()).finishMatch(s); return; }
   }
   // ボタンの無い全画面の場面（開示・ゲージ・順位）は、人と同じように画面を押して進める
-  const scene = document.querySelector('.fhs, .rks, .aby, .lss, .lsv, .ls-night-veil'); if (scene) { scene.click(); return; }
+  // サバイバルの食事は「次へ」を押した時だけ進む（画面を押しても進まない）
+  const eat = topName === 'lsMeal' && document.querySelector('.lsm-next'); if (eat) { eat.click(); return; }
+  // 寝室の「一緒に寝ていい？」は暗い幕の上に選ぶ窓が出る。幕を押し続けると進まないので、窓を先に答える
+  const scene = topName !== 'choose' && document.querySelector('.fhs, .rks, .aby, .lss, .lsv, .ls-night-veil'); if (scene) { scene.click(); return; }
   // アークのゲームの間の開示は約 25 秒。早送りしないと、見終わる前に落とし続けて終わらない。止まる所は最後のボタン（第2ゲームへ・希望せず参加・始める）
   const rv = document.querySelector('.arkc-rv');
   if (rv) { const bs = [...rv.querySelectorAll('button:not([disabled])')].filter(vis); if (bs.length) bs.at(-1).click(); else rv.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return; }

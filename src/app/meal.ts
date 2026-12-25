@@ -69,6 +69,7 @@ export function acceptsMeal(s: GameState, id: CharId): boolean {
 export function haveMeal(s: GameState, invited: CharId[], agreed = false): { with: CharId[]; declined: CharId[] } {
   const hero = s.actors.hero;
   s.flags[mealKey(s)] = true;
+  if (s.phase === 'house') s.flags[`mealHouse:${s.day}`] = true; // 食事の回は 15:00 で切り替わる。競技の後すぐ食べた分も、午後の配給の前には「食べた」と数える（2026-12-25 通し：14:56 に食べて 15:02 にまた盆を囲んだ）
   const yes: CharId[] = [];
   const no: CharId[] = [];
   for (const id of invited.slice(0, MEAL_MAX)) {

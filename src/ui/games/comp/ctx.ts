@@ -8,8 +8,9 @@ import type { BgmId } from '../../../audio/audio';
 import { assetUrl, charFolder } from '../../../assets/registry';
 import type { CharId } from '../../../data/characters';
 import { t } from '../../../i18n/i18n';
+import BOSS_JA from '../../../locales/ja/comp_boss_lines.json';
 import LINES_JA from '../../../locales/ja/comp_lines.json';
-import type { CompPerson, CompRole } from '../../../matches/comp_rule';
+import { slip, type CompPerson, type CompRole } from '../../../matches/comp_rule';
 import { heroAlt } from '../../../npc/heroAlt';
 import { callS } from '../../../npc/lineCtx';
 import { faceUrl, portraitUrl } from '../../art';
@@ -72,10 +73,23 @@ export const label = (p: CompPerson): string => (p.role && ['sales', 'dev', 'pr'
 /** 人ごとの台詞（鍵は docs/comp.md の「台詞の鍵」） */
 export const LINES = LINES_JA as unknown as Record<string, Record<string, string>>;
 
+/** 主人公が社長の時の、社員の台詞（docs/comp.md「社長への口調」）。印なし＝へりくだった文、~＝とげのある文、!＝敬語が崩れた文 */
+const BOSS = BOSS_JA as unknown as Record<string, Record<string, string>>;
+/** 同じ月・同じ人・同じ鍵なら、開き直しても同じ数（0〜1） */
+const fate = (s: string): number => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.codePointAt(0)!, 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
+/** 人ごとの台詞（差し込み前）。主人公が社長なら、へりくだった文。不満がたまった人ほど、敬語が崩れる */
+export function raw(p: CompPerson, k: string): string {
+  const own = p.me ? '' : LINES[p.id]?.[k] ?? '', b = BOSS[p.id], g = U.g;
+  if (!own || !g || g.people[0].role !== 'pres' || !b || !(b[k] ?? b[`${k}!`])) return own;
+  const s = slip(g, p), low = b[k] ?? own;
+  if (fate(`${g.k}:${p.id}:${k}`) < (s < 0.2 ? 0 : s < 0.5 ? 0.34 : s < 0.8 ? 0.67 : 1)) return b[`${k}!`] ?? (k === '8fl' ? b['8fl~'] ?? own : own); // ほめ言葉は、崩れても素直にはほめない
+  return s < 0.2 ? low : b[`${k}~`] ?? low;
+}
+
 /** 話す人から見た、相手の呼び方（台詞の {x}。主人公も名前で呼ぶ） */
 export const called = (by: CompPerson, x: CompPerson | null | undefined): string => (x ? callS(by.who, x.name, '') : '');
 /** 人ごとの台詞を、相手の呼び方と数を入れて返す。主人公に台詞は無い */
-export const line = (p: CompPerson, k: string, x?: CompPerson | null, n?: number): string => heroAlt((p.me ? '' : LINES[p.id]?.[k] ?? '').replaceAll('{x}', called(p, x)).replaceAll('{n}', String(n ?? '')));
+export const line = (p: CompPerson, k: string, x?: CompPerson | null, n?: number): string => heroAlt(raw(p, k).replaceAll('{x}', called(p, x)).replaceAll('{n}', String(n ?? '')));
 
 // ---------- 絵 ----------
 /** 競技の絵（public/assets/comp）の場所 */

@@ -1,5 +1,5 @@
 {
-  "eng.cbank.name": "Crown Bank",
+  "eng.cbank.name": "Crown Bank", "eng.cbank.sub": "~ The Vault of Suspicion ~",
   "eng.cbank.summary": "A vault shared by seven. One at a time, players go behind the reception room and either deposit or quietly withdraw. If a withdrawal is broadcast, the floor opens and that player drops to the Abyss Wing.",
   "cbank.rules.0": "One at a time, players leave the table and enter the rooms behind reception. Door A: deposit 50 gold in the shared vault. Door B: withdraw from it. Everyone receives 50 gold each time their turn comes.",
   "cbank.rules.1": "Room B has three safes. The first gives a third of the vault, two give two thirds, all three give everything. Each safe keeps you inside longer.",

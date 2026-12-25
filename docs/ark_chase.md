@@ -1,4 +1,6 @@
-# PANDEMIC ARK 新（会議なしの追いかけっこ版）
+# ロックダウン・アーク（会議なしの追いかけっこ版）
+
+12-25 に「パンデミック・アーク」から改名（D-3256）。下の記録の PANDEMIC ARK は当時の名前。id は `ark` のまま。
 
 2026-12-12 本人の案。設計書（Claude Doc）：「PANDEMIC ARK 追いかけっこ版 設計書」https://claude.ai/artifact/QSXdt5q5xLtdEabatEBA3A
 
@@ -11,7 +13,7 @@
 
 - 新しい大会の DAY2 のメインはこの追いかけっこ版。`ARK_CURRENT.init` は `opts.chase === false` の時だけ会議ありの v2（`day1proto.ts` が `flags.arkChase !== false` を渡す）。
 - 進行中の v2・v1 のセーブは state の形（protocol）で振り分けるので、そのまま元のルールで終わる。
-- 開発者メニュー【DAY2】：「パンデミック・アーク新（本編）」と「PANDEMIC ARK 旧（会議あり・古いセーブ用）」（`flags.arkChase=false`）。
+- 開発者メニュー【DAY2】：「ロックダウン・アーク新（本編）」と「LOCKDOWN ARK 旧（会議あり・古いセーブ用）」（`flags.arkChase=false`）。
 - 説明スライド・役職の受け取り・BGM・結果・大会の順位と棟分け・奈落マッチへのつながりは、試作の時から本番の流れ（会場 `matchui.ts` の振り分け）を通っていた。通しの確認は `scripts/check-ark-chase-day2-end.cjs`（DAY2 の受付 → 3 ラウンド → 結果 → 棟分け → DAY3、11 項目）。
 - 競技の紹介文・ルールの一覧（`ARK_CURRENT.summary/rules`）は追いかけっこ版の物。
 

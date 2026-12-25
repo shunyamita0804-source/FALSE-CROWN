@@ -23,7 +23,7 @@ export function lsVoiced(): VoicedGuide {
     plainHead: true,
     bg: 'ls',
     steps: [
-      { id: 'title', title: t('eng.ls.name'), text: t('ls.intro'), build: () => ({ el: titleCard(t('eng.ls.name'), 'LAST SURVIVAL', h('span', { class: 'sl-sub' }, t('eng.ls.sub')), 'ls') }) },
+      { id: 'title', title: t('eng.ls.name'), text: t('ls.intro'), build: () => ({ el: titleCard(t('eng.ls.name'), 'LAST SURVIVAL', undefined, 'ls') }) },
       { id: 'team', title: t('ls.slide.team.title'), text: t('ls.slide.team.text'), build: () => ({ el: slide(shot('team')) }) },
       { id: 'gauge', title: t('ls.slide.gauge.title'), text: t('ls.slide.gauge.text'), build: () => ({ el: slide(shot('gauge')) }) },
       { id: 'meet', title: t('ls.slide.meet.title'), text: t('ls.slide.meet.text'), build: () => ({ el: slide(shot('meet')) }) },

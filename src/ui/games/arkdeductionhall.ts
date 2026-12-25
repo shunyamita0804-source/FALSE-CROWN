@@ -439,9 +439,9 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
           g.textAlign = "center";
           g.fillStyle = "#d4edf0";
           g.font = "bold 64px sans-serif";
-          g.fillText("パンデミック・アーク", 500, 105);
+          g.fillText("ロックダウン・アーク", 500, 105);
           g.font = "24px sans-serif";
-          g.fillText("パンデミック・アーク", 500, 155);
+          g.fillText("ロックダウン・アーク", 500, 155);
           g.fillText(
             `物資 ${s.collected}/${s.target} · ROUND ${s.round}/${ARK2_RULES.rounds}`,
             500,

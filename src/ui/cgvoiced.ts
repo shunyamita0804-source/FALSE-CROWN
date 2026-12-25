@@ -18,6 +18,7 @@ import { CG_CONF, GATES, capFor, capOf, durText, ptsOf, type Gate, type RoundCon
 import { day12, emblem, face } from './art';
 import { button, h } from './dom';
 import './games/cgreveal.css';
+import { matchSub } from './slidekit';
 import { focus as vtFocus, type TutCtx, type VoicedGuide } from './voicetut';
 
 /** 説明の段階で目立たせる（指の絵は出さない。指は操作を求める練習だけ） */
@@ -168,7 +169,7 @@ export function cgVoiced(ctx: TutCtx = {}): VoicedGuide {
     steps: [
       {
         id: 'title', title: t('vt.cg.title'),
-        build: () => ({ el: h('div', { class: 'vt-titlecard sl-title' }, emblem('cg', 'sl-title-emblem'), h('small', null, `DAY ${G.state?.day ?? 1}  MAIN MATCH`), h('b', null, t('eng.cg.name')), getLang() === 'ja' ? h('span', null, 'CROWN GATE') : null) }),
+        build: () => ({ el: h('div', { class: 'vt-titlecard sl-title' }, emblem('cg', 'sl-title-emblem'), h('small', null, `DAY ${G.state?.day ?? 1}  CROWN MATCH`), h('b', null, t('eng.cg.name')), getLang() === 'ja' ? h('span', null, 'CROWN GATE') : null, h('span', { class: 'sl-sub' }, matchSub('cg'))) }),
       },
       {
         // ① 門を 1 つ選び、得点を競う

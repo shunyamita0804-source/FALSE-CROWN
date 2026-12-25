@@ -6,13 +6,13 @@
 import { Sound } from '../../../audio/audio';
 import { assetUrl } from '../../../assets/registry';
 import type { CharId } from '../../../data/characters';
-import { t } from '../../../i18n/i18n';
+import { monthWord, t } from '../../../i18n/i18n';
 import { COMP, compSeg, compMonth, type CompMove, type CompState, type CompView } from '../../../matches/comp';
 import * as RL from '../../../matches/comp_rule';
 import { faceUrl } from '../../art';
 import { closeLayer, h, openLayer, topLayer, type Child, type Layer } from '../../dom';
 import type { MatchUi } from '../../matchui';
-import { art, closeCtx, openCtx, raf, roleName, U, WD, FR, JOB, BO, M8, E8, FX, TB, alive, $ } from './ctx';
+import { art, closeCtx, line, openCtx, raf, roleName, U, WD, FR, JOB, BO, M8, E8, FX, TB, alive, $ } from './ctx';
 import { initBoss } from './boss';
 import { initCore } from './core';
 import { initCoup } from './coup';
@@ -49,7 +49,7 @@ export function renderComp(v: CompView, ui: MatchUi): { main: Child } {
 /** 主人公が出ていない試合：いまの手持ちの順 */
 function watch(v: CompView, ui: MatchUi): HTMLElement {
   const P = [...(v.g?.people ?? [])].sort((a, b) => b.gold - a.gold);
-  return h('div', { class: 'comp-watch' }, h('h3', null, t('comp.watch.title', { m: RL.MON[Math.min(11, compMonth(v.at))], n: Math.round(v.g?.co.cash ?? 0) })),
+  return h('div', { class: 'comp-watch' }, h('h3', null, t('comp.watch.title', { m: monthWord(RL.MON[Math.min(11, compMonth(v.at))]!), n: Math.round(v.g?.co.cash ?? 0) })),
     h('ol', null, P.map((p) => h('li', null, h('img', { src: faceUrl(p.who), alt: '' }), h('span', null, ui.name(p.who)), h('small', null, roleName(p.role)), h('b', null, t('comp.watch.gold', { n: p.gold }))))));
 }
 
@@ -112,7 +112,7 @@ function director(ui: MatchUi): { under: HTMLElement } {
     // 競技の画面が閉じられたら（途中でやめる等）、一緒に閉じる
     const watchOff = () => { if (!under.isConnected) close(false); else raf(watchOff); };
     raf(watchOff);
-    if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __comp?: unknown }).__comp = { U, WD, FR, JOB, BO, M8, E8, FX, TB, RL, io, $, alive, compSeg };
+    if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __comp?: unknown }).__comp = { line, U, WD, FR, JOB, BO, M8, E8, FX, TB, RL, io, $, alive, compSeg };
     void (U.play(io) as Promise<void>).then(() => { if (alive()) close(true); });
   });
   return { under };

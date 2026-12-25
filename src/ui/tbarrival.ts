@@ -24,7 +24,7 @@ export async function tbBriefing(slot:MatchSlot):Promise<void>{
  const g=G.state!,key=`tbSeated:${g.day}`;
  if(g.flags[key]){setMatchFurniture('tb');return;}
  G.fieldVisible=true;G.camFocus={x:8,y:4};setMatchFurniture(null);standAll(g,'main_arena');
- const labels=mainZoomLabels(g.day),name=t('eng.tb.name');
+ const labels=mainZoomLabels(g.day, 'tb'),name=t('eng.tb.name');
  setScreenProvider('main_arena',()=>({key:'tb-brief',build:()=>mainScreenPreview(name,labels,t('tb.arr.tag'))}));
  try{await wait(700);await screenZoom(name,'in',labels);releaseZoom();await G.ui.rulesScreen('tb',{prison:false});await screenZoom(name,'out',labels);}
  finally{G.camFocus=null;setScreenProvider('main_arena',null);}

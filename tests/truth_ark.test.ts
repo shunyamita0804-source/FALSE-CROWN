@@ -1,5 +1,5 @@
 /**
- * 文と実際のつじつまの点検：DAY2 パンデミック・アーク（追いかけっこ版）。
+ * 文と実際のつじつまの点検：DAY2 ロックダウン・アーク（追いかけっこ版）。
  * 自動対戦を 0.2 秒ずつ進め、発表・自分だけのお知らせ・真相の開示の文が言っている事を、その瞬間の本体の状態と照らす。
  */
 import { describe, expect, it } from "vitest";
@@ -28,7 +28,7 @@ function play(s: ArkcState, on: (events: ArkcEvent[], cues: ArkcCue[]) => void, 
   end();
 }
 
-describe("パンデミック・アーク：文と実際のつじつま", () => {
+describe("ロックダウン・アーク：文と実際のつじつま", () => {
   it("発表・お知らせ・開示の文が、その時の状態と合う（16試合＝32ゲーム）", () => {
     const count: Record<string, number> = {};
     const hit = (k: string) => (count[k] = (count[k] ?? 0) + 1);

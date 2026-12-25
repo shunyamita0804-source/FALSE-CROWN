@@ -53,6 +53,9 @@ module.exports.compBot = (rate) => {
     if (!(h.path || h.nap || h.sit) && (h.room !== to[0] || Math.hypot(h.x - to[1], h.y - to[2]) > 40)) WD.go(h, ...to);
   }
   async function act() {
+    if (window.__cbkPause) return; // 画面を1つだけ撮る時に止める
+    // 望む役があれば、受付で1回だけそれを選ぶ（check-comp-tap.cjs の ROLE）
+    const seat = window.__cbkRole && document.querySelector(`.comp-root [data-v="${window.__cbkRole}"]`); if (seat) { window.__cbkRole = null; seat.click(); return; }
     let e = vis('#cp_modal'); if (e) { (choices(e).at(-1) ?? e.querySelector('.x'))?.click(); return; }
     e = vis('#cp_big'); if (e) {
       if (FR.rub) { FR.rub(140); return; }

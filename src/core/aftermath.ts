@@ -15,6 +15,7 @@ import { FINAL_DAY } from '../data/config';
 import { cinOwnTalk, cinWantsApproach, doneMateRemark } from './cin_social';
 import { rippleWantsApproach } from './ripple';
 import afterJson from '../data/life_after.json';
+import { sleptLiving } from './lastNight';
 import { lineText } from '../i18n/data';
 import { getLang } from '../i18n/i18n';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
@@ -62,7 +63,7 @@ export const AFTER = {
 
 const DATA = afterJson as unknown as {
   lines: Record<string, [string, string, string, string, string]>;
-  people: Partial<Record<NpcId, { quote: string; habit: string; frags: string[]; walk: { prison: string; again: string; living: string } }>>;
+  people: Partial<Record<NpcId, { quote: string; habit: string; frags: string[]; walk: { prison: string; again: string; living: string; stay?: string } }>>;
 };
 const STYLE_INDEX: Record<string, number> = { casual: 0, polite: 1, stern: 2, lady: 3, elder: 4 };
 
@@ -422,7 +423,8 @@ export function reactionFor(s: GameState, npc: NpcId): Reaction | null {
   }
   // 脱落した翌日、その人と親しかった人は一人で過ごす（話しかけると一言）
   const m = mournOf(s);
-  if (m?.npc === npc) add({ role: 'mourn', key: `mourn:${s.day}:${npc}`, gone: m.gone, prio: 8 });
+  // 一人で過ごすのは夜になるまで。夜に初めて話した時に「今日は一人でいたくて」と言って、すぐ笑って雑談していた（2026-12-25 通し）
+  if (m?.npc === npc && s.phase !== 'night') add({ role: 'mourn', key: `mourn:${s.day}:${npc}`, gone: m.gone, prio: 8 });
   // 脱落者を振り返る（1〜3 日後。1 日に 1 回だけ、誰か 1 人）
   // 今日脱落した人が出た夜は、前の日までの人を先に思い出さない（いなくなったばかりの人の話の前に、昨日の人の最初の日の言葉を引いた。12-25 通し）
   const justLeft = s.phase === 'night' && Object.values(s.actors).some((a) => !a.alive && a.eliminatedDay === s.day);
@@ -476,6 +478,8 @@ const hapMatch = (s: GameState, h?: Hap): string => (h?.match && hapBefore(s, h)
 
 /** 「いま奈落棟にいる」言い方を、翌日に話す時の言い方（奈落棟だった）へ直す。長い形から順に見る */
 const WING_PAST: [string, string][] = [
+  // 救いの鍵の話を次の日にする時は「昨日」を付ける（2026-12-25 通し）
+  ['……救いの鍵で', '……昨日、救いの鍵で'],
   ['奈落棟なんですけど', '奈落棟だったんですけど'], ['奈落棟なんですよ', '奈落棟だったんですよ'], ['奈落棟なんだけど', '奈落棟だったんだけど'], ['奈落棟なんて', '奈落棟だったなんて'],
   ['奈落棟ってのは', '奈落棟だったってのは'], ['奈落棟とは', '奈落棟だったとは'], ['奈落棟なの', '奈落棟だったの'],
   ['奈落棟ですけど', '奈落棟でしたけど'], ['奈落棟ですが', '奈落棟でしたが'], ['奈落棟です', '奈落棟でした'],
@@ -1029,7 +1033,10 @@ export function pactAccepts(s: GameState, npc: NpcId): boolean {
 export function practiceInviter(s: GameState): NpcId | null {
   // 配給の席で「今は話しかけないで」と断った人は、その午後に自分から練習へ誘わない（2026-12-21 DAY6 のワット）
   const cold = s.flags[`rationCold:${s.day}`];
-  return prisonMates(s).filter((n) => rel(s, n, 'hero').hostility < 30 && n !== cold)
+  // もう練習して癖を見せ合った人は、次の日に同じ言葉で誘わない（2026-12-25 通し）
+  return prisonMates(s).filter((n) => rel(s, n, 'hero').hostility < 30 && n !== cold && !s.flags[`practiced:${n}`]
+    // 話しかけると身構える人（あいさつが「用があるなら、手短に」の人）は、自分から練習に誘わない（2026-12-25 通し）
+    && rel(s, n, 'hero').wary <= 60)
     .sort((a, b) => friendOf(s, b) + (per(b)?.warmth ?? 0) / 5 - (friendOf(s, a) + (per(a)?.warmth ?? 0) / 5))[0] ?? null;
 }
 
@@ -1047,6 +1054,7 @@ export function heroHabit(s: GameState, tr: (k: string) => string): string {
 /** 練習：お互いの癖を知る（手帳の情報に残す。本番の問題や正解は分からない） */
 export function practice(s: GameState, npc: NpcId, heroHabitText: string): { mine: string; theirs: string } {
   markPrison(s, 'practice');
+  s.flags[`practiced:${npc}`] = true;
   const theirs = afterPerson(npc)?.habit ?? '';
   const i1 = addInfo(s, { kind: 'profile', text: `${shortName(s, npc)}の癖：${theirs}（奈落棟の練習で見た）`, truth: true, about: [npc], source: npc, value: 1, tags: ['habit'] });
   learn(s, 'hero', i1.id, npc, 0.9);
@@ -1059,12 +1067,14 @@ export function practice(s: GameState, npc: NpcId, heroHabitText: string): { min
 
 /** 格子越しの夜話の相手（隣の房の人。今夜を生き残って奈落棟にいる人のうち、いちばん仲のいい人） */
 export function barsPartner(s: GameState): NpcId | null {
-  return prisonMates(s).sort((a, b) => friendOf(s, b) - friendOf(s, a))[0] ?? null;
+  // 前の夜も同じ人と話したなら、次の夜に同じ話を繰り返さない（2026-12-25 通し）
+  return prisonMates(s).filter((n) => s.flags[`barsWith:${s.day - 1}`] !== n).sort((a, b) => friendOf(s, b) - friendOf(s, a))[0] ?? null;
 }
 
 /** 格子越しの夜話の結果：敗因を話すと打ち解け、相手は主人公の弱みを知る。伏せると、疑い深い人・合理的な人は一目置く */
 export function finishBars(s: GameState, npc: NpcId, pick: 'share' | 'hide'): 'share' | 'hideOk' | 'hideSad' {
   markPrison(s, 'bars');
+  s.flags[`barsWith:${s.day}`] = npc;
   if (pick === 'share') {
     lifeFriend(s, npc, 4, `bars:${s.day}`);
     adjustRel(s, npc, 'hero', { trust: 5 });
@@ -1086,7 +1096,8 @@ export function endReasonFor(s: GameState, out: CharId): string {
 export function walkLine(s: GameState, npc: NpcId): string | null {
   const w = afterPerson(npc)?.walk;
   if (!w) return null;
-  if (s.actors[npc].house !== 'prison') return lineText(w.living);
+  // 前の夜も上で寝た人は、「今日はちゃんとしたベッドで」「上に戻れました」と言わない（2026-12-25 通し）
+  if (s.actors[npc].house !== 'prison') return lineText((s.day < 2 || sleptLiving(s, npc)) && w.stay ? w.stay : w.living);
   const before = s.history.some((d) => d.prisonRanking?.includes(npc));
   return lineText(before ? w.again : w.prison);
 }

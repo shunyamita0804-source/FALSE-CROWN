@@ -11,7 +11,7 @@ def text(p,s,size=25,fill='#243548',anchor='mm',b=False):d.text(p,s,font=ImageFo
 def xy(x,y):return ox+x*T,oy+y*T
 def rect(r):x,y,X,Y=r;return (*xy(x,y),*xy(X+1,Y+1))
 text((80,45),'PANDEMIC ARK',42,anchor='lm',b=True)
-text((80,93),'パンデミック・アーク｜動線ラフ A案',28,anchor='lm')
+text((80,93),'ロックダウン・アーク｜動線ラフ A案',28,anchor='lm')
 text((1620,55),'配置相談用・未確定',24,anchor='rm')
 text((1620,94),'既存の仮マップを図解／正式背景ではありません',19,anchor='rm',fill='#627286')
 d.rounded_rectangle((60,145,1640,1170),20,fill='#d9e0e8')

@@ -28,7 +28,7 @@ import lsPools from '../locales/ja/ls_lines.json';
 import tbPools from '../locales/ja/tb_lines.json';
 // 決勝（DAY11）の人ごとの台詞（fin.say.*、2026-12-23）
 import finPools from '../locales/ja/fin_lines.json';
-// パンデミック・アークの「〇〇、怪しいかも」と言い返し（arkc.*、2026-12-23）
+// ロックダウン・アークの「〇〇、怪しいかも」と言い返し（arkc.*、2026-12-23）
 import arkcPools from '../locales/ja/arkc_lines.json';
 // 個室で 2 人で話す時の台詞（pt.*、2026-12-23）
 import pairPools from '../locales/ja/pair_lines.json';

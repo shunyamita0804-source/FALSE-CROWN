@@ -8,7 +8,7 @@ import { setScreenProvider } from './worldscreen';
 export async function lsBriefing(_slot: MatchSlot): Promise<void> {
   G.fieldVisible = true;
   G.camFocus = { x: 8, y: 4 };
-  const labels = mainZoomLabels(G.state!.day, t('eng.ls.sub'));
+  const labels = mainZoomLabels(G.state!.day, 'ls');
   const name = t('eng.ls.name');
   setScreenProvider('main_arena', () => ({
     key: 'ls-brief',

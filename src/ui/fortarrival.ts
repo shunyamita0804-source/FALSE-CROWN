@@ -30,7 +30,7 @@ export async function fortBriefing(slot: MatchSlot): Promise<void> {
   const g = G.state!, key = `fortStood:${g.day}`;
   if (g.flags[key]) { setMatchFurniture('fort'); return; }
   G.fieldVisible = true; G.camFocus = { x: 8, y: 4 }; setMatchFurniture(null); standAll(g, 'main_arena');
-  const labels = mainZoomLabels(g.day), name = t('eng.fort.name');
+  const labels = mainZoomLabels(g.day, 'fort'), name = t('eng.fort.name');
   setScreenProvider('main_arena', () => ({ key: 'fort-brief', build: () => mainScreenPreview(name, labels, t('fort.arr.tag')) }));
   try { await wait(700); await screenZoom(name, 'in', labels); releaseZoom(); await G.ui.rulesScreen('fort', { prison: false }); await screenZoom(name, 'out', labels); }
   finally { G.camFocus = null; setScreenProvider('main_arena', null); }

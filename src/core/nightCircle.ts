@@ -51,7 +51,7 @@ type Topic = { open: ByStyle; reply: ByStyle; choices: Choice[]; info: string };
 export const CIRCLE = data as unknown as {
   lounge: { intro: string; join: string; listen: string; pass: string; caught: string; joinLine: string; silent: string; topics: Record<TopicId, Topic> };
   cards: Record<string, string> & { invite: ByStyle; win: ByStyle; lose: ByStyle };
-  visit: { greet: ByStyle; people: Record<string, Record<VisitGreet, string>>; replyWarm: Record<VisitTopic, ByStyle>; byeWarm: ByStyle; q: string; topics: { id: VisitTopic; label: string }[]; hero: Record<VisitTopic, string>; reply: Record<VisitTopic, ByStyle>; /** 今日の試合で上位だった人の「今日の試合」 */ matchTop: ByStyle; /** 決勝前夜（残り 2 人）の「明日のこと」 */ eve: ByStyle; good: string; plain: string; bye: ByStyle; close: string };
+  visit: { greet: ByStyle; people: Record<string, Record<VisitGreet, string>>; replyWarm: Record<VisitTopic, ByStyle>; byeWarm: ByStyle; q: string; topics: { id: VisitTopic; label: string }[]; hero: Record<VisitTopic, string>; reply: Record<VisitTopic, ByStyle>; /** 今日の試合で上位だった人の「今日の試合」 */ matchTop: ByStyle; /** 決勝前夜（残り 2 人）の「明日のこと」 */ mourn: ByStyle; eve: ByStyle; good: string; plain: string; bye: ByStyle; close: string };
   prison: { intro: string; topics: Record<'rival' | 'gripe', Topic>; cards: string; play: string; watch: string; breadWin: string; breadLose: string };
 };
 export type VisitTopic = 'match' | 'tomorrow' | 'small';
@@ -359,6 +359,7 @@ export const visitWarm = (s: GameState, owner: NpcId): boolean => friendOf(s, ow
 export function visitReply(s: GameState, owner: NpcId, topic: VisitTopic): string {
   const V = CIRCLE.visit;
   if (topic === 'tomorrow' && aliveIds(s).length <= 2) return byStyle(s, V.eve, owner);
+  if (topic === 'tomorrow' && s.flags[`mournOut:${s.day}`] === owner) return byStyle(s, V.mourn, owner);
   const warm = visitWarm(s, owner);
   const rank = s.today.mainRanking ?? [];
   const won = rank.includes(owner) && rank.indexOf(owner) < rankEdge(rank.length);

@@ -231,11 +231,11 @@
 /* ---- アップ絵：元の絵は 768×1024（3:4）で、左右と下が切れている。幅は決めず高さだけで大きさを決め、切れ目はふだんの会話と同じようにぼかす ---- */
 .comp-root img[src*="portrait_"]{aspect-ratio:3/4;width:auto;object-fit:contain;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 12%,#000 88%,transparent 100%),linear-gradient(#000 74%,transparent 98%);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent 0,#000 12%,#000 88%,transparent 100%),linear-gradient(#000 74%,transparent 98%);mask-composite:intersect}
 /* ---- 上の帯：信頼のゲージ・隠し金・お金の動き ---- */
-.comp-root #cp_rnk{position:relative;display:grid;grid-template-columns:auto 68px 23px;align-items:center;gap:6px;height:26px;padding:0 5px 0 10px;border-radius:5px;background:#26305e;font-size:12.5px;font-weight:700}.comp-root #cp_rnk.one{background:#6a4c10;color:#ffe9a8}
+.comp-root #cp_rnk{position:relative;display:grid;grid-template-columns:auto 50px 21px;align-items:center;gap:5px;height:26px;padding:0 5px 0 7px;border-radius:5px;background:#26305e;font-size:12.5px;font-weight:700}.comp-root #cp_rnk.one{background:#6a4c10;color:#ffe9a8}
 .comp-root #cp_rnk i{position:relative;height:14px;border-radius:7px;background:#05070fcc;overflow:hidden;font-style:normal}.comp-root #cp_rnk u{position:absolute;left:0;top:0;bottom:0;border-radius:7px;background:linear-gradient(90deg,#d8567a,#ff9ab0);transition:width .7s .15s}.comp-root #cp_rnk.lo9 u{background:linear-gradient(90deg,#4a5b9c,#7f93dd)}.comp-root #cp_rnk s{position:absolute;inset:0;text-align:center;text-decoration:none;font:700 11px/14px sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 2px #000}.comp-root #cp_rnk b{font:700 16px/1 var(--serif);text-align:right}
 .comp-root #cp_rnk.hi9{animation:cp_ub .4s;box-shadow:0 0 0 2px #ff9ab0,0 0 16px #ff9ab0}.comp-root #cp_rnk.dw9{animation:cp_shk .45s;box-shadow:0 0 0 2px #7f93dd}
 .comp-root #cp_rnk.bs9{display:flex;padding-right:10px}.comp-root #cp_rnk.bs9 b{font:700 13px/1 sans-serif;color:#9adfae}.comp-root #cp_rnk.bs9[data-z="1"] b{color:#fff}.comp-root #cp_rnk.bs9[data-z="2"] b{color:#ffce7a}.comp-root #cp_rnk.bs9[data-z="3"] b{color:#ff9aa5}
-.comp-root #cp_mb{display:flex;align-items:center;gap:5px;height:26px;padding:0 8px;border-radius:5px;background:#4a1020;border:1px solid #ff9a8a;font-size:12px}.comp-root #cp_mb b{font:700 16px/1 var(--serif);color:#ffe27a}.comp-root #cp_mb small{font-size:11px;color:#ffd0c8}.comp-root #cp_mb.bp9 b{animation:cp_ub .25s}
+.comp-root #cp_mb{display:grid;grid-template-columns:auto auto;align-items:center;column-gap:6px;height:28px;padding:0 8px;line-height:13px;border-radius:5px;background:#4a1020;border:1px solid #ff9a8a;font-size:12px}.comp-root #cp_mb span{font-size:11px;font-weight:700}.comp-root #cp_mb b{grid-area:1/2/3/3;font:700 16px/1 var(--serif);color:#ffe27a}.comp-root #cp_mb small{margin:0;font-size:11px;line-height:13px;color:#ffd0c8}.comp-root #cp_mb.bp9 b{animation:cp_ub .25s}
 .comp-root #cp_top em{position:absolute;right:0;top:calc(100% + 7px);z-index:2;padding:2px 9px;border-radius:7px;background:#080d1ef5;font:800 21px/1.2 var(--serif)!important;animation:cp_em9 2s both}.comp-root #cp_rnk em{right:auto;left:50%}@keyframes cp_em9{0%{transform:translateY(-10px) scale(.6);opacity:0}15%{transform:scale(1.15);opacity:1}25%,85%{transform:none;opacity:1}100%{opacity:0}}
 .comp-root #cp_st:not(:has(#cp_big:not([hidden]))) #cp_top.fly8{z-index:16}
 .comp-root .cn9{position:absolute;z-index:17;width:26px;height:26px;margin:-13px 0 0 -13px;background:var(--cp-coin) center/100%;pointer-events:none}
@@ -256,6 +256,8 @@
 /* 業種の絵（12-25）：入れる額を決めるボタンは右、値動きの枠は線の後ろにうすく */
 .comp-root .pcs button{background:var(--ic,none) right 12px center/62px 62px no-repeat #152046}.comp-root .pcs button.on{background:var(--ic,none) right 12px center/62px 62px no-repeat color-mix(in srgb,var(--c) 48%,#101836)}.comp-root .pcs button em{top:auto;right:78px;bottom:14px}
 .comp-root .rg::before{content:'';position:absolute;inset:26px 0 8px;background:var(--ic,none) center/contain no-repeat;opacity:.34}.comp-root .rg.no::before{opacity:.18}
+/* 英語は、メモの分野の札を縦に寝かせる（1文字ずつ積むと入らない） */
+html[lang="en"] .comp-root #cp_st .sid .memo u{writing-mode:vertical-rl;flex-direction:row;font-size:8px;letter-spacing:0;white-space:nowrap;transform:rotate(180deg)}
 /* お金をつかみ取る大画面（box.ts）と、入口の帳簿 */
 .comp-root .sn8{position:relative;width:844px;height:390px;overflow:visible;touch-action:none}
 .comp-root .sn8 .bg8{position:absolute;left:calc(0px - var(--bl));top:calc(0px - var(--bt));width:calc(844px + var(--bl) + var(--br));height:calc(390px + var(--bt) + var(--bb));object-fit:cover;pointer-events:none}
@@ -276,3 +278,5 @@
 .comp-root .ld8>div{display:grid;grid-template-columns:1fr 1fr;box-sizing:border-box;width:466px;height:220px;margin:0 auto;padding:30px 42px 26px 40px;gap:52px}
 .comp-root .ld8 ul{margin:0;padding:0;list-style:none}.comp-root .ld8 li{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:17px;line-height:2.1}
 .comp-root .ld8 p{margin:0;text-align:center;font-size:15px}.comp-root .ld8 p b{display:block;margin-top:22px;font:700 34px/1.2 var(--serif)}
+html[lang="en"] .comp-root #cp_big .ro8 button{grid-template-columns:38px 1fr;column-gap:6px;padding:4px 6px}html[lang="en"] .comp-root #cp_big .ro8 img{width:38px}html[lang="en"] .comp-root #cp_big .ro8 b{font-size:14px;line-height:1.2}html[lang="en"] .comp-root #cp_big .ro8 small{font-size:11px;line-height:1.25}
+html[lang="en"] .comp-root #cp_top{gap:6px}html[lang="en"] .comp-root #cp_clk span{font-size:11.5px}
