@@ -1,5 +1,7 @@
+import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CAST_SIZE, POOL_IDS, TWINS } from '../src/data/characters';
+import opening from '../src/data/opening.json';
 import { HALL_BG, HALL_SPOTS, HERO_SPOT, hallOrder } from '../src/core/hallorder';
 
 /** 開会式の広間に並ぶ後ろ姿（2026-12-25） */
@@ -31,5 +33,13 @@ describe('開会式の並び順', () => {
       expect(p.x + q.x).toBe(HALL_BG.w);
       if (i) expect(p.x).toBeGreaterThan(HALL_SPOTS[i - 1].x);
     });
+  });
+  it('参加者の候補と、選べる主人公の職業の全員に、後ろ姿の絵がある', () => {
+    const jobs = opening.hero.jobs as { id: string; hidden?: boolean; art?: string }[];
+    const heroes = jobs.filter((j) => !j.hidden).flatMap((j) => ['m', 'f'].map((g) => (j.id === 'sales' ? `hero_${g}` : `hero_${g}_${j.art ?? j.id}`)));
+    expect(heroes.length).toBeGreaterThan(10);
+    const missing = [...POOL_IDS, ...heroes].filter((id) => !existsSync(`public/assets/characters/${id}/back_hall.webp`));
+    expect(missing).toEqual([]);
+    expect(existsSync('public/assets/backgrounds/opening_ceremony_empty.webp')).toBe(true);
   });
 });

@@ -12,8 +12,8 @@ from PIL import Image
 CW, CH, BODY, FOOT = 360, 470, 330, 340
 
 
-def matte(rgb, key):
-    """塗りつぶしの 1 色を抜く。ふちに残る抜き色も取る"""
+def matte(rgb, key, keep_tint=()):
+    """塗りつぶしの 1 色を抜く。ふちに残る抜き色も取る。keep_tint：もともと紫の物がある人の枠（赤紫のかぶりを引かない）の (左, 右)"""
     a = rgb.astype(np.float32)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
     spill = g - np.maximum(r, b) if key == 'green' else np.minimum(r, b) - g
@@ -21,13 +21,28 @@ def matte(rgb, key):
     # 緑の服や桃色の髪を欠けさせないよう、背景の強さに近い所だけを透かす
     alpha = np.clip((corner * 0.86 - spill) / (corner * 0.56), 0, 1)
     out = a.copy()
-    edge = cv2.dilate((alpha < 0.98).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
-    s = np.clip(spill, 0, None) * edge
-    if key == 'green':
-        out[..., 1] -= s
-    else:
+    if key == 'magenta':
+        # 背景の赤紫が人物全体に薄く映り込んでいる（灰色が藤色に見える）ので、かぶりの分を引く
+        s = np.clip(spill, 0, None) * .85
+        for x0, x1 in keep_tint:
+            s[:, x0:x1] = 0
         out[..., 0] -= s
         out[..., 2] -= s
+    # ふちの色みは、すぐ内側の色に合わせる（明るさはそのまま）。金髪の毛先の黄緑・茶髪の毛先の桃色が残らない
+    lab = cv2.cvtColor((np.clip(out, 0, 255) / 255).astype(np.float32), cv2.COLOR_RGB2LAB)
+    inner = cv2.erode((alpha > .98).astype(np.uint8), np.ones((3, 3), np.uint8), iterations=6).astype(np.float32)
+    blur = lambda v, r: cv2.GaussianBlur(v, (0, 0), r)
+    base, wsum = np.zeros_like(lab[..., 1:]), np.zeros_like(inner)
+    for r, k in ((5, 1.0), (14, .05), (40, .002)):
+        base += blur(lab[..., 1:] * inner[..., None], r) * k
+        wsum += blur(inner, r) * k
+    base /= np.maximum(wsum, 1e-6)[..., None]
+    t = blur((inner < .5).astype(np.float32), 1.5)[..., None]
+    # 襟・靴下・リボンなど、もともと色の違う物は残す：抜き色の側へ寄った画素だけを直す
+    toward = (base[..., 0] - lab[..., 1] if key == 'green' else lab[..., 1] - base[..., 0])
+    w = np.clip((toward - 2) / 5, 0, 1)[..., None] * t * (wsum[..., None] > 1e-6)
+    lab[..., 1:] = lab[..., 1:] * (1 - w) + base * w
+    out = cv2.cvtColor(lab, cv2.COLOR_LAB2RGB) * 255
     return np.dstack([np.clip(out, 0, 255), alpha * 255]).astype(np.uint8)
 
 
@@ -89,7 +104,9 @@ if __name__ == '__main__':
     p.add_argument('ids', nargs='+')
     p.add_argument('--out', default='public/assets/characters')
     a = p.parse_args()
-    rgba = matte(np.asarray(Image.open(a.sheet).convert('RGB')), a.key)
+    img = np.asarray(Image.open(a.sheet).convert('RGB'))
+    slot = img.shape[1] // len(a.ids)
+    rgba = matte(img, a.key, [(i * slot, (i + 1) * slot) for i, who in enumerate(a.ids) if who == 'hero_f_artist'])
     for who, one in zip(a.ids, split(rgba, len(a.ids))):
         os.makedirs(f'{a.out}/{who}', exist_ok=True)
         f = f'{a.out}/{who}/back_hall.webp'
