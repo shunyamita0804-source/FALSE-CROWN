@@ -7,6 +7,7 @@ import dialogue from '../data/dialogue.json';
 import type { NpcId } from '../data/characters';
 import { Rng } from '../core/rng';
 import { clockMinutes } from '../core/clock';
+import { sleptLiving } from '../core/lastNight';
 import type { GameState } from '../core/types';
 import { dataText } from '../i18n/data';
 import { getLang, t } from '../i18n/i18n';
@@ -521,6 +522,11 @@ export function say(state: GameState | null, id: NpcId, key: LineKey, vars: { na
   // 奈落棟にいる人は、生活棟の部屋・食事・窓の話をしない（2026-12-25 通し：共同牢のユリアが「月、きれいだったよ。夜、窓から見た」）
   if (state?.actors?.[id]?.house === 'prison') {
     const fit = pool.filter((e) => !LIVING_TALK.test(e.text));
+    if (fit.length) pool = fit;
+  }
+  // 前の夜を奈落棟で過ごした人は、「昨日の夜、廊下で十分も話してた」と生活棟の廊下の話をしない（2026-12-25 通し）
+  if (state?.history && !sleptLiving(state, id)) {
+    const fit = pool.filter((e) => !/昨日の夜、廊下/.test(e.text));
     if (fit.length) pool = fit;
   }
   let pick = pool[0];

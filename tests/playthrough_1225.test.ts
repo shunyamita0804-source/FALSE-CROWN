@@ -1146,10 +1146,25 @@ describe('狙われている話を耳にできる人', () => {
     const [a, b, c] = Object.keys(s.actors).filter((x) => x !== 'hero') as NpcId[];
     s.day = 6;
     s.phase = 'morning';
+    (s.friend ??= {})[c] = 60;
     talkOf(s).aims.push({ target: 'hero', by: [a, b], day: 5 } as never);
     s.history = [{ day: 5, eliminated: [], prisonRanking: ['hero', c], mainRanking: [a, b, 'hero', c] }] as never;
     expect(candidateFor(s, 'calc_warn', c)).toBeNull();
     s.history = [{ day: 5, eliminated: [], prisonRanking: ['hero', c, a], mainRanking: [b, 'hero', c, a] }] as never;
     expect(candidateFor(s, 'calc_warn', c)).not.toBeNull();
+  });
+});
+
+describe('昨日の夜の廊下の話', () => {
+  it('前の夜を奈落棟で過ごした人は「昨日の夜、廊下で…」と言わない', () => {
+    const s = newGame({ gender: 'f', name: '試験 太郎', seed: 3, castMode: 'random' });
+    s.day = 4;
+    s.phase = 'house';
+    const id = 'npc_26_monica' as NpcId;
+    const heard = () => Array.from({ length: 12 }, () => say(s, id, 'info_offer')).some((x) => x.includes('昨日の夜、廊下'));
+    s.history = [{ day: 3, eliminated: [], prisonRanking: [id], mainRanking: [] }] as never;
+    expect(heard()).toBe(false);
+    s.history = [{ day: 3, eliminated: [], prisonRanking: [], mainRanking: [] }] as never;
+    expect(heard()).toBe(true);
   });
 });
