@@ -110,3 +110,7 @@
 .lsm.n1 .lsv-card { grid-template-columns: 200px 1fr; }
 .lsm.n1 .lsv-face { width: 200px; height: 230px; }
 .lsm.n1 .lsv-row, .lsm.n1 .lsv-card:not(.me) .lsv-row { min-height: 54px; }
+/* 英語はゲージの名前が長い（Warmth）。棒の下に隠れないように名前の幅を広げる */
+html[lang="en"] .lsv-row { grid-template-columns: 36px 64px 1fr 40px 52px; }
+html[lang="en"] .lsv-card:not(.me) .lsv-row { grid-template-columns: 36px 64px 1fr 52px; }
+html[lang="en"] .lsv.n1 .lsv-row, html[lang="en"] .lsv.n1 .lsv-card:not(.me) .lsv-row { grid-template-columns: 52px 104px 1fr 66px 88px; }
