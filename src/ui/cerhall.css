@@ -1,0 +1,8 @@
+/* 開会式の広間に並ぶ後ろ姿（ui/cerhall.ts）。中の枠は背景の絵（16:9・cover・中央）と同じ大きさと位置になる */
+.cer-hall { position: absolute; inset: 0; overflow: hidden; container-type: size; pointer-events: none; }
+.cer-hall-in { position: absolute; left: 50%; top: 50%; width: max(100cqw, 177.778cqh); aspect-ratio: 16 / 9; transform: translate(-50%, -50%); }
+.cer-hall-in img { position: absolute; height: auto; }
+.cer-bg > .tut, .cer-bg > .rs { z-index: 1; }
+/* 支給品の受け取り：字を読みやすくする幕を画面いっぱいに広げる。前は中身の幅だけに掛かり、左右と下に四角い境目が見えた（2026-12-25） */
+.rs.ho { position: absolute; inset: 0; height: auto; padding: calc(18px + var(--safe-top)) calc(40px + var(--safe-right)) calc(18px + var(--safe-bottom)) calc(40px + var(--safe-left));
+  background: radial-gradient(ellipse 62% 78% at 50% 50%, rgba(6,8,16,0.64) 0%, rgba(6,8,16,0.36) 55%, rgba(6,8,16,0.04) 100%); }
