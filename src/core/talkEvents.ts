@@ -25,6 +25,7 @@ import { addInfo, adjustRel, aliveNpcs, allied, learn, matchAhead, noTeam, pledg
 import { LIFE, canGift, giveItem, lifeFriend, lifeOf, tasteOf } from './life';
 import { aloneToday, makePledge } from './aftermath';
 import { allianceOf, alliances } from './bonds';
+import { sameWingLastNight } from './lastNight';
 import { heroWing, pairTime, scenesOf, wingNpcs } from './lifeScenes';
 import { birthdayPlanToday, birthdayReplan } from './birthday';
 import type { GameState } from './types';
@@ -255,7 +256,8 @@ export function candidateFor(s: GameState, id: string, npc: NpcId): TalkCand | n
       return { id, npc, w: 0.6 + (per(npc)!.followership + per(npc)!.ambition) / 150 };
     }
     case 'calc_warn': {
-      const aim = T.aims.find((a) => a.target === 'hero' && s.day - a.day <= 1 && !a.by.includes(npc) && a.by.some((b) => b !== 'hero' && s.actors[b]?.alive));
+      // 狙っている人と前の夜に同じ棟にいた人だけが耳にできる（2026-12-25 通し：奈落棟に主人公と2人きりだった人が、館の「今日落とそうという話」を知っていた）
+      const aim = T.aims.find((a) => a.target === 'hero' && s.day - a.day <= 1 && !a.by.includes(npc) && a.by.some((b) => b !== 'hero' && s.actors[b]?.alive && sameWingLastNight(s, [npc, b])));
       if (!aim) return null;
       return { id, npc, w: 1.5 };
     }

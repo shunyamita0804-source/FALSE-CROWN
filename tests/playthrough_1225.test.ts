@@ -12,12 +12,12 @@ import { afterOf, aloneToday, applyReaction, hapBefore, metAfterAbyss, noteCoop,
 import { factMem } from '../src/core/matchFacts';
 import { IMPRESSIONS, takeImpression } from '../src/core/matchTalk';
 import { askedInKey, sawNightKey, visitGreet } from '../src/core/nightCircle';
-import { doErrand, evLines, fillTalk, specialFor, talkOf } from '../src/core/talkEvents';
+import { candidateFor, doErrand, evLines, fillTalk, specialFor, talkOf } from '../src/core/talkEvents';
 import { placeTitle, roomTitle } from '../src/world/rooms';
 import { finishRipple, rippleDue } from '../src/core/ripple';
 import { answerMourn, closeAbove } from '../src/core/prisonOut';
 import { swapFace } from '../src/ui/loading';
-import { canHaveMeal } from '../src/app/meal';
+import { canHaveMeal, haveMeal, mealKey } from '../src/app/meal';
 import { livingNpcs } from '../src/core/lifeScenes';
 import { takeCinRemark } from '../src/core/cin_social';
 import { justTalked, noteTalkedWith } from '../src/core/sceneHold';
@@ -550,6 +550,9 @@ describe('同じ言葉・同じ事の繰り返し', () => {
     s.actors.hero.house = 'prison'; s.actors.hero.pos.room = 'prison_cells';
     s.day = 7; s.phase = 'house'; s.phaseLeft = 60_000;
     expect(canHaveMeal(s)).toBe(true);
+    haveMeal(s, []);
+    expect(s.flags['mealHouse:7']).toBe(true); // 15:00 より前に食べても、午後の配給には「食べた」と伝わる
+    delete s.flags[mealKey(s)];
     s.flags['rationAte:7'] = true;
     expect(canHaveMeal(s)).toBe(false);
     s.phase = 'night';
@@ -1134,5 +1137,19 @@ describe('言葉と起きた事が合う（v0.258.1 の通し）', () => {
       expect(pickTopic(s, npc, true)?.key, npc).not.toBe('d:gone');
     }
     expect(before).toBeGreaterThan(5);
+  });
+});
+
+describe('狙われている話を耳にできる人', () => {
+  it('狙っている人と別の棟で寝た人は「今日キミを落とそうって話してた」と言わない', () => {
+    const s = newGame({ gender: 'f', name: '試験 太郎', seed: 3, castMode: 'random' });
+    const [a, b, c] = Object.keys(s.actors).filter((x) => x !== 'hero') as NpcId[];
+    s.day = 6;
+    s.phase = 'morning';
+    talkOf(s).aims.push({ target: 'hero', by: [a, b], day: 5 } as never);
+    s.history = [{ day: 5, eliminated: [], prisonRanking: ['hero', c], mainRanking: [a, b, 'hero', c] }] as never;
+    expect(candidateFor(s, 'calc_warn', c)).toBeNull();
+    s.history = [{ day: 5, eliminated: [], prisonRanking: ['hero', c, a], mainRanking: [b, 'hero', c, a] }] as never;
+    expect(candidateFor(s, 'calc_warn', c)).not.toBeNull();
   });
 });
