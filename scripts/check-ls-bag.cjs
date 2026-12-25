@@ -5,7 +5,7 @@ const { newPhoneContext, untappable } = require('./iphone.cjs');
 (async () => {
   const out = process.argv[2] || '/tmp/ls-bag'; fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch();
-  const page = await (await newPhoneContext(browser, { deviceScaleFactor: +(process.env.DSF || 1) })).newPage(), errors = [], bad = [];
+  const page = await (await newPhoneContext(browser, { deviceScaleFactor: +(process.env.DPR || 1) })).newPage(), errors = [], bad = [];
   page.on('pageerror', (e) => { errors.push(e.message); console.log('PAGEERROR', e.message); });
   const ok = (c, m) => { console.log(c ? 'ok  ' : 'NG  ', m); if (!c) bad.push(m); };
   const shot = (n) => page.screenshot({ path: `${out}/${n}.png` });

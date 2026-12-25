@@ -19,7 +19,7 @@ import { rngOf } from '../core/state';
 import type { Actor } from '../core/types';
 import { fillNames, type CharId, type NpcId } from '../data/characters';
 import { lineText } from '../i18n/data';
-import { getLang, t } from '../i18n/i18n';
+import { t } from '../i18n/i18n';
 import { canEnter } from '../world/access';
 import { ROOMS } from '../world/maps';
 import { collisionOf, dirTo, moveActor, placeIn, setPathTo, setRouteTo, speedOf } from '../world/sim';
@@ -194,7 +194,7 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
         if (vc) sayVoice(vc).start();
         // 台詞の声をまだ録っていない反応（2026-12-18 本人の通し：モニカの「えへへ、ありがとっ！……」が無音）は、
         // 台詞の場面（playStory）と同じく、表情に合う中身の無い一言（えへへ・あぁ!? など）だけを頭に鳴らす。「…………。」のような声の無い文は鳴らさない
-        const tag = !vc && beat.by !== 'hero' && beat.by in NPC_BY_ID && getLang() === 'ja' && /[^…。、！？!?〜ー・\s]/.test(beat.text)
+        const tag = !vc && beat.by !== 'hero' && beat.by in NPC_BY_ID && /[^…。、！？!?.,〜ー・\s]/.test(beat.text)
           && !!playFit(beat.by, { text: beat.src ?? beat.text, expr: beat.expr, reply: true, gender: s.hero.gender });
         card.append(tab, h('div', { class: 'intro-body' }, h('p', { class: 'intro-text react' }, beat.text)), h('div', { class: 'intro-next' }, vc || tag ? '♪' : '', ' ▼'));
         alignBust(); requestAnimationFrame(alignBust);

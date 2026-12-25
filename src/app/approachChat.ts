@@ -14,7 +14,7 @@ import { fixCalls } from '../npc/lineCtx';
 import { closeLine } from '../npc/closegreet';
 import { say } from '../npc/lines';
 import { voiceClip } from '../audio/voice';
-import { getLang } from '../i18n/i18n';
+import { lineText } from '../i18n/data';
 import { CONFIG } from '../data/config';
 import type { NpcId } from '../data/characters';
 import type { GameState } from '../core/types';
@@ -26,8 +26,8 @@ const toLines = (npc: NpcId, ls: LineT[], vars: Record<string, string>): StoryLi
 function callout(s: GameState, npc: NpcId): StoryLine {
   const cc = closeLine(s, npc, 'callout');
   if (cc) return { speaker: npc, text: cc.text, expr: 'smile' };
-  const clip = getLang() === 'ja' ? voiceClip(npc, 'callout') : null;
-  if (clip) return { speaker: npc, text: clip.text, voice: { url: clip.url, gain: clip.gain }, expr: 'normal' };
+  const clip = voiceClip(npc, 'callout');
+  if (clip) return { speaker: npc, text: lineText(clip.text), voice: { url: clip.url, gain: clip.gain }, expr: 'normal' };
   return { speaker: npc, text: say(s, npc, 'callout'), expr: 'normal' };
 }
 

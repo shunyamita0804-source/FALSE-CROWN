@@ -6043,3 +6043,16 @@ body.fc-hint-act-on .touch-act button { animation: arrivalPulse 1s ease-in-out i
 .skip-dlg .choices .btn { white-space: nowrap; }
 .sl-pt-l { display: inline-flex; align-items: baseline; gap: 6px; }
 .sl-pt-l small { color: var(--ivory-dim); font-size: 0.78em; font-weight: 400; }
+
+/* 英語の時だけの詰め方（2026-12-25）。日本語で 1 文字の所（「赤」の丸など）に、英語は単語が入る */
+html[lang="en"] .cin-ltab .cin-ltab-n { font-size: 0.66em; letter-spacing: -0.02em; }
+html[lang="en"] .cin-ltab .cin-ltab-st > span { white-space: pre; }
+html[lang="en"] .cin-qframe .cin-ltab .cin-mask .tile { width: 11px; height: 17px; font-size: 0.66em; border-radius: 3px; }
+html[lang="en"] .cin-ltab .cin-mask { gap: 1px; }
+html[lang="en"] .cin-side .cin-ctl > .cin-cmds > .cin-cmd-pair > .btn { font-size: 0.84em; letter-spacing: 0; }
+html[lang="en"] .cin-wall-lane b { width: 30px; font-size: 10px; }
+html[lang="en"] .cin-wall-lanes .cin-wall-title { width: 104px; flex-basis: 104px; }
+html[lang="en"] .cin-wall-lanes .cin-wall-title span { word-break: normal; }
+html[lang="en"] .cin-wall-lanes .cin-wall-lane .cin-wall-mask { gap: 1px; }
+html[lang="en"] .cin-wall-lanes .cin-wall-lane .cin-wall-mask i { width: 7px; font-size: 8px; }
+html[lang="en"] .cin-wall-lanes .cin-vd.head { font-size: 9px; }

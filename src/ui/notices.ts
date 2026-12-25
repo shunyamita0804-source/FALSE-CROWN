@@ -8,6 +8,7 @@ import { Sound } from '../audio/audio';
 import { noticeCounts, noticeMine, notices, type Notice } from '../core/bonds';
 import { fmtClock } from '../core/clock';
 import { shortName } from '../core/state';
+import { clipLine, lineText } from '../i18n/data';
 import { t } from '../i18n/i18n';
 import { day12, face, icon } from './art';
 import { nbIcon, type NbIcon } from './nbicons';
@@ -44,7 +45,7 @@ export function updateNoticeBadge(): void {
   if (seenCount >= 0 && list.length > seenCount && G.fieldVisible) {
     const fresh = list.slice(seenCount);
     const n = fresh[fresh.length - 1];
-    const text = fresh.length > 1 ? t('ntc.newMany', { n: fresh.length, title: n.title }) : brief(n);
+    const text = fresh.length > 1 ? t('ntc.newMany', { n: fresh.length, title: lineText(n.title) }) : brief(n);
     toast(text, fresh.some((x) => x.kind === 'loan') ? 'bad' : 'good', 2800);
     Sound.se('select');
   }
@@ -100,7 +101,7 @@ export function openNotices(): void {
   const row = (n: Notice) => h('button', { class: `ntc-row${n.read ? '' : ' unread'}${n.kind === 'seen' ? ' seen' : ''}`, type: 'button', onclick: () => { Sound.se('select'); detail(n, () => { render(); updateNoticeBadge(); }); } },
     h('i', { class: `ntc-dot${n.read || n.kind === 'seen' ? ' off' : ''}` }),
     h('b', { class: 'ntc-head' }, kindMark(n), h('span', null, n.kind === 'seen' ? `${n.title}（${n.lines?.reduce((a, l) => a + l.n, 0) ?? 0}）` : n.title)),
-    h('span', { class: 'ntc-sum' }, n.text.length > 34 ? `${n.text.slice(0, 34)}…` : n.text),
+    h('span', { class: 'ntc-sum' }, clipLine(n.text, 34)),
     h('small', { class: 'dim' }, n.at !== undefined && n.day === s.day ? fmtClock(n.at) : `DAY${n.day}`));
   const section = (title: string, items: Notice[]) => {
     if (!items.length) return;

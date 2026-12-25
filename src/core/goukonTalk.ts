@@ -18,6 +18,8 @@ import { partnersOf } from './dating';
 import { MARRIED, loverOf } from './lover';
 import { romanceOf } from './romance';
 import { hashString } from './rng';
+import { getLang } from '../i18n/i18n';
+import { lineText } from '../i18n/data';
 import { honorOf } from '../npc/lineCtx';
 import { attitudeOf, addHeat } from './tvshow';
 export type { GoukonMoment } from './tvshow';
@@ -86,6 +88,7 @@ export const married = (id: CharId): boolean => MARRIED.has(id);
 /** 話す人の、相手の呼び方（{b} を埋める。主人公も同じ） */
 export function callName(s: GameState, speaker: CharId, target: CharId): string {
   const base = target === 'hero' ? shortName(s, 'hero') : `{short:${target}}`;
+  if (getLang() !== 'ja') return base; // 英語に敬称は無い
   const g = genderOf(s, target);
   switch (speaker) {
     // 相手で「ちゃん」「くん」「さん」を使い分ける人の表は npc/lineCtx.ts に 1 つだけ置く
@@ -100,6 +103,7 @@ export function callName(s: GameState, speaker: CharId, target: CharId): string 
 }
 /** 台詞の中の「{b}くん」「{b}ちゃん」「{b}さん」は、呼び方を付けた名前に置き換える（二重にならないように） */
 export function fillB(s: GameState, speaker: CharId, text: string, b?: CharId): string {
+  if (getLang() !== 'ja') text = lineText(text); // 名前を埋める前の文で訳を引く
   if (!b) return text;
   const nm = callName(s, speaker, b);
   return text.replace(/\{b\}(くん|ちゃん|さん)?/g, nm);

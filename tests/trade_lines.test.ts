@@ -9,16 +9,16 @@ const KEYS: LineKey[] = ['info_bought', 'info_free', 'info_counter', 'info_pass'
 
 describe('取引の場面ごとの台詞', () => {
   afterEach(() => setLang('ja'));
-  it('全員が日本語・英語の専用の台詞を持ち、汎用の受諾の台詞（約束ですよ 等）を使わない', () => {
+  it('全員が日本語・英語の専用の台詞を持ち、汎用の受諾の台詞（約束ですよ 等）を使わない', async () => {
     for (const n of POOL_NPCS) {
       for (const k of KEYS) {
-        setLang('ja');
+        await setLang('ja');
         const ja = say(null, n.id, k, { x: '2メダル' });
         expect(ja, `${n.id} ${k}`).not.toMatch(/約束ですよ|任せて/);
         expect(ja).not.toBe(say(null, 'npc_02_kanzaki' === n.id ? 'npc_03_kurose' : 'npc_02_kanzaki', k, { x: '2メダル' }));
         if (k === 'info_counter') expect(ja).toContain('2メダル');
-        setLang('en');
-        expect(say(null, n.id, k, { x: '2 pieces' }), `${n.id} ${k} en`).toMatch(/^[\x20-\x7e…]+$/);
+        await setLang('en');
+        expect(say(null, n.id, k, { x: '2 medals' }), `${n.id} ${k} en`).toMatch(/^[\x20-\x7e…]+$/);
       }
     }
   });

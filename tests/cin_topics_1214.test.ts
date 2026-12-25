@@ -2,10 +2,12 @@
  * クラウン・インサイトのお題を増やした件（2026-12-14 本人「友達から同じ問題が結構出ると言われた。文字のお題とカテゴリを増やして」）。
  * お題の数・形と、前の遊びで出たお題を後回しにする選び方（matches/cin.ts の pickTopics・nextCinPast）。
  */
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import '../src/core/runner';
 import BANK from '../src/data/cin_questions.json';
-import { cinQuestion, nextCinPast, pickTopics, type CinTopic } from '../src/matches/cin';
+import BANK_EN from '../src/data/cin_questions_en.json';
+import { loadLang } from '../src/i18n/i18n';
+import { cinQuestion, clueFits, nextCinPast, pickTopics, type CinTopic } from '../src/matches/cin';
 import { Rng } from '../src/core/rng';
 
 const topics = (BANK as unknown as { topics: { ja: CinTopic[] } }).topics.ja;
@@ -68,5 +70,26 @@ describe('インサイトのお題（12-14 追加）', () => {
     let past: string[] = [];
     for (let g = 0; g < 60; g++) past = nextCinPast(past, pickTopics('ja', Rng.from(g), 3, past).map((x) => x.id));
     expect(past.length).toBeLessThanOrEqual(topics.length);
+  });
+});
+
+/** 英語の問題（2026-12-25。訳ではなく英単語から作り直した。scripts/cin_topics_en.txt・gen-cin-en.py） */
+describe('インサイトの英語のお題', () => {
+  const en = BANK_EN.topics as CinTopic[];
+  beforeAll(async () => { await loadLang('en'); });
+  it('お題は 40 以上、4・6・8 文字の答え 3 つで、同じ答えは無い', () => {
+    expect(en.length).toBeGreaterThanOrEqual(40);
+    for (const tp of en) expect(tp.qs.map((id) => cinQuestion('en', id).answer.length), tp.name).toEqual([4, 6, 8]);
+    const ans = en.flatMap((tp) => tp.qs.map((id) => cinQuestion('en', id).answer));
+    expect(new Set(ans).size).toBe(ans.length);
+  });
+  it('ヒントは 3 ラウンド × 3 チームで全部ちがい、どれも答えに当てはまる。日本語は残っていない', () => {
+    for (const tp of en) for (const id of tp.qs) {
+      const q = cinQuestion('en', id), a = q.cands.find((c) => c.t === q.answer)!;
+      const hs = (q.clues ?? []).flat().map((c) => c.h);
+      expect(new Set(hs).size, id).toBe(9);
+      for (const h of hs) expect(clueFits(a.t, a.tags, h), `${id} ${h}`).toBe(true);
+      expect(JSON.stringify([q.answer, q.aliases, hs, q.cands]), id).not.toMatch(/[ぁ-んァ-ヶ一-龠]/);
+    }
   });
 });

@@ -40,7 +40,7 @@ export const SPEECH_STYLE: Record<string, SpeechStyle> = {
 };
 
 /** 相手（主人公）の呼び方。台詞（dialogue.json）での使い方に合わせた */
-export const YOU: Record<string, string> = {
+const YOU_JA: Record<string, string> = {
   npc_02_kanzaki: 'あなた',
   npc_03_kurose: 'あなた',
   npc_04_mido: '君',
@@ -66,11 +66,16 @@ export const YOU: Record<string, string> = {
   npc_02_julius: '君',
   npc_23_sebastian: 'お前',
 };
+/** 今の言語での、相手（主人公）の呼び方 */
+export const YOU: Readonly<Record<string, string | undefined>> = new Proxy(YOU_JA, { get: (o, k: string) => (k in o && getLang() !== 'ja' ? t('cin.me') : o[k]) });
 
 /** 一人称（口調の型の行の {I}。12-14 本人：アレン＝俺、ココ＝私。「こっちは」は違和感。セリーヌは 12-09 の決めと録音済みの声に合わせて「わたし」（2026-12-18）） */
 const ORE = new Set<string>(['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance', 'npc_25_rex', 'npc_23_sebastian']);
 // ワット（2026-12-17）＝僕
-export const ME = (npc: string): string => (ORE.has(npc) ? '俺' : npc === 'npc_19_celine' ? 'わたし' : npc === 'npc_24_watt' ? '僕' : npc === 'npc_26_monica' ? 'モニカ' : '私');
+export const ME = (npc: string): string => (getLang() !== 'ja' ? 'I' : ORE.has(npc) ? '俺' : npc === 'npc_19_celine' ? 'わたし' : npc === 'npc_24_watt' ? '僕' : npc === 'npc_26_monica' ? 'モニカ' : '私');
+
+/** 英語：差し込んだ「You」が文の途中に来た時は小文字にする */
+const midYou = (x: string): string => (getLang() === 'en' ? x.replace(/([a-z0-9,;:] )You\b/g, '$1you') : x);
 
 /** 話し手 npc の口調で文言を引く */
 export function tn(key: string, npc: string, vars?: Record<string, string | number>): string {
@@ -79,14 +84,14 @@ export function tn(key: string, npc: string, vars?: Record<string, string | numb
   const me = getLang() === 'ja' ? String(YOU[npc] ?? t('cin.me')) : t('cin.me');
   for (const k of ['name', 'with', 'x']) if (all[k] === t('cin.me')) all[k] = me;
   // 人ごとの言い回し（npc_lines.json、lineCtx.ts）があればそれを。無ければ口調の型か元の文
-  if (getLang() === 'ja') { const p = personaLine(key, npc, all, me); if (p !== null) return p; }
+  { const p = personaLine(key, npc, all, me); if (p !== null) return midYou(p); }
   // 相手の性別などで分けた鍵（`tb.key.doubt#subjM`）に専用の文が無い時は、分ける前の鍵へ戻す。戻さないと鍵の文字がそのまま画面に出る
   const cut = key.indexOf('#');
   if (cut > 0 && !hasKey(key)) return tn(key.slice(0, cut), npc, vars);
   // 口調の型の文でも {nameS}（相手の名前＋さん。主人公なら「あなた」のまま）を使えるように
   const name = all.name === undefined ? undefined : String(all.name);
   const line = tStyled(key, SPEECH_STYLE[npc], { ...all, nameS: name === undefined ? '' : getLang() !== 'ja' ? name : callS(npc, name, me) });
-  return getLang() === 'ja' ? fixCalls(npc, line) : line;
+  return getLang() === 'ja' ? fixCalls(npc, line) : midYou(line);
 }
 
 /**

@@ -38,7 +38,7 @@
   "lnt.wait.anySay": "Either one. ...What I have to do is the same.",
   "lnt.waitEnd": "The crew member nodded and lowered the camera. \"I'll let them know.\"",
   "lnt.upGate": "After the evening roll call, the guard opened the bars and tipped his chin toward the corridor.",
-  "lnt.upCall": "From tonight until tomorrow's match, our two finalists will stay in the same living wing.",
+  "lnt.upCall": "From tonight until tomorrow's match, our two finalists will stay in the same Living Wing.",
   "lnt.upHero": "When you came up the stairs, {x} looked up from the living room.",
   "lnt.upRival": "The living room door opened, and {x} came up.",
   "lnt.seatsNarr": "Dinner on the eve of the final. You sat across from {x} at the end of the long table.",
@@ -52,9 +52,9 @@
   "lnt.dawnHero": "Yeah. ...Let's make it a good one.",
   "lnt.dawnEnd": "The final begins at 12:00 in the Game Hall.",
   "lnt.hold": "It is now {time}.",
-  "lnt.houseAlone": "You are the only one left in the living wing. Your place in the final is set. The other finalist will be decided in the Abyss Match at 18:00. You can follow it on the monitor in the 3F living room.",
-  "lnt.houseTwo": "You stayed in the living wing. Tonight it is just you and {x}. You can follow the 18:00 Abyss Match on the monitor in the 3F living room.",
+  "lnt.houseAlone": "You are the only one left in the Living Wing. Your place in the final is set. The other finalist will be decided in the Abyss Match at 18:00. You can follow it on the monitor in the 3F living room.",
+  "lnt.houseTwo": "You stayed in the Living Wing. Tonight it is just you and {x}. You can follow the 18:00 Abyss Match on the monitor in the 3F living room.",
   "lnt.housePrisonTwo": "You were sent to the Abyss. Your only opponent in the coming Abyss Match is {x}. Whoever loses is out, without exception.",
-  "lnt.curfewAlone": "You are back in your room. The doors are locked until 07:00. From a room in the living wing you can still go as far as the corridor. Sleep in the bed to move on to 07:00.",
+  "lnt.curfewAlone": "You are back in your room. The doors are locked until 07:00. From a room in the Living Wing you can still go as far as the corridor. Sleep in the bed to move on to 07:00.",
   "lnt.curfewCell": "You are back in your cell, alone in the Abyss tonight. The bars are locked until 07:00. Sleep in the bed to move on to 07:00."
 }

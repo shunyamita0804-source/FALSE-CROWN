@@ -20,6 +20,8 @@ const said = (id, url) => {
   const file = /hitokoto\/([^/?]+)\.mp3/.exec(url)?.[1], key = Object.entries(VL[id].hitokoto).find(([, e]) => file && e.file.includes(`/${file}.`))?.[0];
   return key ? HK[id][key].t : url ? '台詞の声' : '';
 };
+/** 自分から声をかける時の言い方 */
+const CALL = /^…*(ねえねえ|ねぇねぇ|ねえ、|なあ、|なあなあ|あのさ|あのね|あのですね|あの……|おい|えっとね|実は|す、すみません|ちょっと、|.*(いい[？?]|時間ある|いいですか))/;
 (async () => {
   const browser = await chromium.launch(); const res = []; const errs = [];
   const check = (n, ok, d = '') => { res.push(!!ok); console.log(`${ok ? 'OK  ' : 'FAIL'} ${n} ${d}`); };
@@ -94,6 +96,8 @@ const said = (id, url) => {
       }
       const voice = said(id, await page.evaluate(() => window.__v[0] ?? ''));
       check(`${name}：${id} の最初の声`, voice === null || voice, voice === null ? '録音なし' : `【${voice}】${boxes[0]?.text}`);
+      // 話しかけたのは主人公：返ってくる一言に、相手から声をかける時の言い方を付けない（2026-12-25 本人の指摘）
+      check(`${name}：${id} の声が、話しかけられた側の声`, !CALL.test(voice ?? ''), `【${voice}】`);
       const hits = boxes.filter((b) => known(id, b.text)).length; if (hits) opened++;
       check(`${name}：${id}`, boxes.length && boxes[boxes.length - 1].menu && !boxes.some((b) => b.out || b.rows > 2), `感想${hits}文 ${boxes.map((b) => `${b.text}${b.out ? '【はみ出し】' : ''}`).join(' / ')}`);
       await clear(4);

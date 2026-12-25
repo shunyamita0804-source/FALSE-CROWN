@@ -23,6 +23,8 @@ export function notePick(now = performance.now()): void {
   lastPick = now;
   noteTurn('hero', now);
 }
+/** 主人公から声をかけた。すぐ始まる反応や出来事の場面は、相手の「話し始め」（あのさ・なあなあ）にしない（2026-12-25 本人の指摘） */
+export function noteAsked(now = performance.now()): void { lastPick = now; }
 /** いま始まる場面が、主人公が選んだ事の続きか（場面の最初に一度だけ調べる） */
 export const answersPick = (now = performance.now()): boolean => now - lastPick < PICK_WINDOW;
 

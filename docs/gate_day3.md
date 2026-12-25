@@ -22,7 +22,7 @@
 - 受付と説明：`src/ui/cgarrival.ts`（`cgBriefing`）。`app/game.ts` の 'rules' からメインがゲートの日に呼ぶ。印 `cgDevice:<day>`・`cgTut:<day>` で最初の 1 回だけ。
 - 説明の人数：`src/ui/cgvoiced.ts`（`roundOne`・`example`）。録音済みの声の文は変えていない（数字は画面だけ）。
 - 組む・会議：`src/ui/games/cghall.ts`（`partners`・`knownBy`・`pool`・作戦ボードの `poolView`）。持ち寄りは主人公から組んだ相手への「askAbout」で、答えは `matches/cg.ts` の `answerAbout`（嘘・言わないもある）。同じ相手に同じ人を聞くのは 1 ラウンド 1 回の決まりのまま。NPC どうしは今までどおり仲間に askAbout する。
-- 台詞：`src/data/gate_lines.json`（人 → 場面 → 候補。候補はラウンドや話の番号で回る）。英語は generic だけ（`src/locales/en/data/gate_lines.json`）。
+- 台詞：`src/data/gate_lines.json`（人 → 場面 → 候補。候補はラウンドや話の番号で回る）。英語は generic だけ（[english.md](english.md)）。
 - SE：`tools/se/cg_reveal_se.py` で合成 → `public/assets/audio/se/cgx_*.ogg/.m4a`、`audio.ts` の cgxRoll・cgxLand・cgxFull・cgxSafe・cgxOver・cgxDevice・cgxPress。
 
 ## BGM（本人の判断待ち・変えていない）

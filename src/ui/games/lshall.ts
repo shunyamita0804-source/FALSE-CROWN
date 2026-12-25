@@ -21,7 +21,7 @@ import type { Dir, MatchSlot } from '../../core/types';
 import type { CharId, NpcId } from '../../data/characters';
 import { requestRender } from '../../display/renderGate';
 import { bubbleMs } from '../../core/sentences';
-import { t } from '../../i18n/i18n';
+import { getLang, t } from '../../i18n/i18n';
 import { Input } from '../../input/InputState';
 import { ccGroup } from '../../matches/cc';
 import { bagAll, bagSum, emptyBag, fixBag, LS, LS_ITEMS, LS_OPEN, lsFormFill, LS_CARRY, LS_TODAY, LS_USE, lsItemGain, LS_CONF, lsTrust, lsFill, lsWeakSpeech, LS_NAME, LS_STAGES, lsAlive, lsCanSnack, lsCanTalk, lsDanger, lsDecay, lsPending, lsFormingMs, lsPhaseMs, lsSubmit, lsTalk, lsTeamOf, lsThird, lsTick, lsTimeout, lsInfoStay, lsValid, lsView, LS_LIGHT, lsGiveLight, LS_GOGGLES, lsGiveGoggles, lsKeyReady, lsReservedBy, lsStashOpen, lsSeized, LS_CELLS, LS_THINGS, lsPack, lsSize, lsUsed, type LsCell, type LsThing, type LsHidden, type Bag, type LsDest, type LsItem, type LsLockable, type LsEvent, type LsMove, type LsTell, type LsPhase, type LsRoom, type LsState, type LsTalkKind } from '../../matches/ls';
@@ -794,7 +794,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       // 幅は撤去（12-14 極寒）。少ない・多いの感じ方だけ（水は2本以下、食料は0で「少ない」）。
       // 食糧庫は乾パン・缶詰・調理する物をまとめて「食料」（12-14 本人：「乾パン0？」より「食料0？」）
       const n = water ? p.decl.water : p.decl.bread + p.decl.can + p.decl.cook;
-      say(sp, tl(n <= (water ? 2 : 0) ? 'react.low' : 'react.good', sp, { n: `${name(id)}の${t(water ? 'ls.item.water' : 'ls.word.food')}${n}` }));
+      say(sp, tl(n <= (water ? 2 : 0) ? 'react.low' : 'react.good', sp, { n: getLang() === 'ja' ? `${name(id)}の${t(water ? 'ls.item.water' : 'ls.word.food')}${n}` : `${name(id)}'s ${t(water ? 'ls.item.water' : 'ls.word.food')} ${n}` }));
     }
   }
   /** 原案500（寝室への移動）：夕食の後、仲間の1人が寝室の話をする（眠い・寒い・言い合いの後） */
@@ -2821,14 +2821,14 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const cleared = find((e) => e.kind === 'clean' && e.who === 'hero' && mate(e.to));
     const cooked = find((e) => e.kind === 'meal' && e.who === 'hero' && e.reason !== 'gauge');
     if (sick) { topic = 'sick'; speaker = sick.who !== 'hero' ? sick.who! : speaker; vars.name = name(sick.who!); }
-    else if (took) { topic = 'grudge'; speaker = took.to!; vars.what = t('ls.what.protest', { item: itemName(took.item ?? 'water') }); }
+    else if (took) { topic = 'grudge'; speaker = took.to!; vars.what = t('ls.what.protest', { item: itemName(took.item ?? 'water').toLowerCase() }); }
     else if (held) { topic = 'grudge'; speaker = held.to!; vars.what = t(held.kind === 'withheld' ? 'ls.what.withheld' : 'ls.what.pact'); }
     else if (lost) { topic = 'took'; speaker = lost.who!; vars.item = itemName(lost.item ?? 'water'); }
     else if (defied && hashOf('defied', 3) % 2 === 0) { topic = 'defied'; vars.room = roomName(s.p.hero.plan ?? 'stay'); speaker = al.find((x) => rel(x, 'hero').includes('distrust')) ?? speaker; }
     else if (cleared) { topic = 'clean'; speaker = cleared.to!; }
     else if (backed) { topic = 'thanks'; speaker = backed.to!; vars.what = t('ls.what.side'); }
-    else if (gave) { topic = 'thanks'; speaker = gave.to!; vars.what = t('ls.what.gave', { item: itemName(gave.bag!.water ? 'water' : 'bread') }); }
-    else if (yielded) { topic = 'thanks'; speaker = yielded.to!; vars.what = t('ls.what.yield', { room: roomName(yielded.room ?? 'water') }); }
+    else if (gave) { topic = 'thanks'; speaker = gave.to!; vars.what = t('ls.what.gave', { item: itemName(gave.bag!.water ? 'water' : 'bread').toLowerCase() }); }
+    else if (yielded) { topic = 'thanks'; speaker = yielded.to!; vars.what = t('ls.what.yield', { room: roomName(yielded.room ?? 'water').toLowerCase() }); }
     else if (cooked) topic = 'cooked';
     else if (meal && mate(meal.who) && meal.who !== 'hero') { topic = 'mealFail'; speaker = al.find((x) => x !== meal.who) ?? speaker; vars.name = name(meal.who!); }
     else if (s.stage < LS_STAGES && needSaid.get(low) !== s.stage && (minNeed(low) < 12 || (needDanger(low) === 'danger' && needOk(low)) || (needDanger(low) !== 'safe' && needOk(low) && hashOf('low', s.stage) % 2 === 0))) { topic = 'low'; speaker = low; vars.room = roomName(needRoom(low)); plea.set(low, { stage: s.stage + 1, room: needRoom(low) }); needSaid.set(low, s.stage); }

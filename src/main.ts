@@ -42,11 +42,12 @@ import type { GameState } from './core/types';
 import { installNativeResolution, portraitHold } from './display/viewport';
 import { installRenderGate, renderStats } from './display/renderGate';
 import { t } from './i18n/i18n';
+import { watchText } from './i18n/data';
 import { deleteSave, loadGame } from './save/save';
 import { BootScene } from './scenes/BootScene';
 import { FieldScene } from './scenes/FieldScene';
 import { bust, face, setBust, setHeroGender } from './ui/art';
-import { alertDialog, anyModal, initStage, installErrorScreen, isCloseLabel, topLayer, uiKey, toast } from './ui/dom';
+import { alertDialog, anyModal, initStage, installErrorScreen, isCloseLabel, layerHolds, topLayer, uiKey, toast } from './ui/dom';
 import { playMatch } from './ui/matchui';
 import { playVoice, voiceClip } from './audio/voice';
 import { drainBetrayals } from './npc/negotiation';
@@ -61,11 +62,13 @@ import { makerSplash } from './ui/splash';
 import { bootCheck, installWatch, takeResume } from './app/recover';
 import { loadImages, pinImages, setFieldGate } from './ui/loading';
 import { castLockedNow, syncSecondCast, takeCastDue, unlockCastBy } from './app/castUnlock';
+import { loadLang } from './i18n/i18n';
 
 if (window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) document.body.classList.add('touch');
 document.body.dataset.channel = CHANNEL;
 
 initStage();
+watchText(document.body);
 installMultiTap();
 installErrorScreen(__APP_VERSION__);
 installWatch();
@@ -197,6 +200,7 @@ installRenderGate(game, {
 });
 
 async function boot(): Promise<void> {
+  await screens.langReady;
   for (;;) {
     // タイトルへ戻るたびに新しい版を確認し、あれば入れ替える（プレイ中には読み込み直さない）
     if (!isNative && (await applyUpdateIfAny())) return;
@@ -215,6 +219,8 @@ async function boot(): Promise<void> {
       }
       if (loaded.fromBackup) await alertDialog(t('title.backupTitle'), t('title.backup'));
       state = loaded.state;
+      // 英語で始めたインサイトの途中で日本語に替えて閉じていた時：問題の一式が英語なので、先に読み込む
+      if ((state.match?.state as { lang?: string } | undefined)?.lang === 'en') await loadLang('en').catch((e) => console.error('[lang] 読み込めない', e));
       // 朝の番組などの「見終わるまで留める」長い保留（ゲーム内で何十時間も先）は、場面の途中で閉じると解けないまま残る。
       // 読み込んだ時は解く（2026-12-21 通しの確認：番組の後の反応の間に閉じて続きから始めると、スクリーンの前の 4 人が昼まで立ったままだった）
       for (const a of Object.values(state.actors)) if (a.id !== 'hero' && (a.busyUntil ?? 0) > state.simTime + 600_000) a.busyUntil = state.simTime;
@@ -253,7 +259,7 @@ if (!isNative) {
   void purgeOldCaches();
   watchUpdates();
 }
-if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __fc?: unknown }).__fc = { G, renderStats, field: () => game.scene.getScene('Field'), Input, Sound, layer: () => ({ top: topLayer()?.name ?? null, modal: anyModal() }), sim: { placeIn, placeHome, setPathTo, setRouteTo, gatherAt, seatActor, assignCell, standAll, furnitureOf, nearbyAction, enterDoor, collisionOf }, rooms: ROOMS, marks: { inspectMark, inspectsOf }, art: { bust, setBust, face, setHeroGender }, voice: { clip: voiceClip, play: playVoice }, meeting: { walkToMeeting, settled: meetingSettled }, reception: { recState, reserveQueue, queueIndex, QUEUE_TILES, SERVICE_TILE }, core: { applyMainResult, endDay, issueMedal, applyRescue, forgoRescue, provisional, transfer, notify, brainEvent: onBrainEvent }, bonds: { joinAlliance }, learn, after: { afterOf, noteCoop, recordMainAftermath, recordPrisonAftermath, moveToHouses, wingWalk, mealAftermath }, toilet: { requestLeave }, fillLine, life: { prisonRequests, runMerge, chooseAlarm, eveScene, farewellScene, missScene, sneakCallScene, morningLeft, eliminate }, talk: talkTo, castUnlock: { unlockCastBy, castLockedNow, syncSecondCast, takeCastDue }, ui: { openNotices, hudTitle: fitHudTitle, openMenu: screens.openMenu, pieceFly, pieceDialog, allianceFx, dayCard: screens.dayCard, peopleFx }, audit: () => import('./dev/auditHooks') };
+if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __fc?: unknown }).__fc = { G, renderStats, field: () => game.scene.getScene('Field'), Input, Sound, layer: () => ({ top: topLayer()?.name ?? null, modal: anyModal(), all: layerHolds() }), sim: { placeIn, placeHome, setPathTo, setRouteTo, gatherAt, seatActor, assignCell, standAll, furnitureOf, nearbyAction, enterDoor, collisionOf }, rooms: ROOMS, marks: { inspectMark, inspectsOf }, art: { bust, setBust, face, setHeroGender }, voice: { clip: voiceClip, play: playVoice }, meeting: { walkToMeeting, settled: meetingSettled }, reception: { recState, reserveQueue, queueIndex, QUEUE_TILES, SERVICE_TILE }, core: { applyMainResult, endDay, issueMedal, applyRescue, forgoRescue, provisional, transfer, notify, brainEvent: onBrainEvent }, bonds: { joinAlliance }, learn, after: { afterOf, noteCoop, recordMainAftermath, recordPrisonAftermath, moveToHouses, wingWalk, mealAftermath }, toilet: { requestLeave }, fillLine, life: { prisonRequests, runMerge, chooseAlarm, eveScene, farewellScene, missScene, sneakCallScene, morningLeft, eliminate }, talk: talkTo, castUnlock: { unlockCastBy, castLockedNow, syncSecondCast, takeCastDue }, ui: { openNotices, hudTitle: fitHudTitle, openMenu: screens.openMenu, pieceFly, pieceDialog, allianceFx, dayCard: screens.dayCard, peopleFx }, audit: () => import('./dev/auditHooks') };
 void boot();
 
 if (!isNative && 'serviceWorker' in navigator) registerSW({ immediate: true, onNeedReload: onServiceWorkerUpdated });

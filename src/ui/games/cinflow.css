@@ -165,3 +165,5 @@ html .cnf .cnf-sp-chat .cin-msg.me .cin-bub { border: 0; border-image: none; bac
 .cin-candbox .cin-crows .cin-crow { flex-direction: column; align-items: stretch; gap: 1px; padding: 5px 10px; flex-shrink: 0; }
 .cin-candbox .cin-crow > b { white-space: normal; overflow: visible; overflow-wrap: anywhere; line-height: 1.25; }
 .cin-candbox .cin-crow-n { flex-wrap: wrap; row-gap: 0; }
+/* 英語は丸の中が「Green」などの単語になる（2026-12-25） */
+html[lang="en"] .cnf-lane > b { font-size: 0.8em; }

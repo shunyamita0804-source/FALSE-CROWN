@@ -1,5 +1,6 @@
 /**
  * 新クラウン・インサイトの自動対戦（CIN_SIM=1 で 1000 回。ふだんは 30 回で壊れていないかだけ）。
+ * CIN_LANG=en で英語の問題。
  * 結果は CIN_SIM_OUT に JSON で書く（docs/cin.md の表の元）。
  */
 import { writeFileSync } from 'node:fs';
@@ -7,13 +8,15 @@ import { describe, expect, it } from 'vitest';
 import { ALL_IDS, type CharId } from '../src/data/characters';
 import { newSlot, runToEnd } from '../src/core/runner';
 import { CIN_ENGINE, type CinState } from '../src/matches/cin';
+import { setLang } from '../src/i18n/i18n';
 import { Rng } from '../src/core/rng';
 import { freshState } from './helpers';
 
 const N = process.env.CIN_SIM ? Number(process.env.CIN_SIM) || 1000 : 30;
 
 describe('新クラウン・インサイト：自動対戦', () => {
-  it(`${N} 試合`, () => {
+  it(`${N} 試合`, async () => {
+    if (process.env.CIN_LANG === 'en') await setLang('en');
     const P = ALL_IDS.slice(0, 12) as CharId[];
     const sp = { n: 0, agreed: 0, fallback: 0, equal: 0, proposerMore: 0 };
     const lanes: Record<string, { at: number[]; wrong: number; final: number; n: number; retry: number }> = {};
