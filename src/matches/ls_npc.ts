@@ -35,10 +35,10 @@ export function lsTrustOf(v: LsView, ctx: AiCtx, o: CharId): number {
 const meOf = (v: LsView) => v.members.find((m) => m.id === v.me)!;
 const mates = (v: LsView) => v.members.filter((m) => m.alive);
 const gaugeKey = (d: LsDest): keyof Gauge | null => (d === 'water' ? 'w' : d === 'food' ? 'f' : d === 'supply' ? 't' : null);
-const destOf = (k: keyof Gauge): LsDest => (k === 'w' ? 'water' : k === 'f' ? 'food' : k === 't' ? 'supply' : 'stay');
+const destOf = (k: keyof Gauge): LsDest => (k === 'w' ? 'water' : k === 'f' ? 'food' : 'supply');
 const projOf = (v: LsView, m: LsMemberView) => lsProjected(m.g, m.room, v.stage, m.wear);
 const dangerOf = (v: LsView, m: LsMemberView) => lsDanger(m.g, m.room, v.stage, m.wear);
-const lowKey = (g: Gauge): keyof Gauge => (['w', 'f', 't', 'r'] as const).reduce((a, b) => (g[a] <= g[b] ? a : b));
+const lowKey = (g: Gauge): keyof Gauge => (['w', 'f', 't'] as const).reduce((a, b) => (g[a] <= g[b] ? a : b));
 /** リュックにあってチームが知らない物（隠し持ち） */
 const stashOf = (v: LsView, me: LsMemberView): Bag => {
   const bag = fixBag(v.bag);
@@ -131,7 +131,7 @@ function planMove(v: LsView, ctx: AiCtx): LsMove {
   // 自分が危ない時は、自分のいちばん低いゲージの部屋を取りに行く（主導性が高いほど言い出しやすい）
   const pr = projOf(v, me);
   const lk = lowKey(pr);
-  const mine: LsDest = lk === 'r' ? 'stay' : destOf(lk);
+  const mine: LsDest = destOf(lk);
   const d = dangerOf(v, me);
   const selfish = d === 'danger' || (d === 'uneasy' && ctx.rng.chance(c01((P2.greed + P2.initiative) / 250)));
   // 変電室（段階②）：自分も仲間も危なくない時だけ。策士・主導性の高い人ほど行きたがる（他チームの様子・通信・温度）。物を探す部屋を1つ空けるので多くはしない
@@ -140,6 +140,8 @@ function planMove(v: LsView, ctx: AiCtx): LsMove {
   if (!selfish && keyRoom(v) && ctx.rng.chance(c01(0.35 + (P2.greed + P2.scheming) / 300 - P2.morality / 500))) return { t: 'plan', dest: 'stay' };
   if (!selfish && d === 'safe' && allSafe && !taken.has('info') && ctx.rng.chance(c01(0.04 + (P2.scheming + P2.initiative) / 900))) return { t: 'plan', dest: 'info' };
   for (const x of selfish ? [mine, ideal] : [ideal, mine]) if (!taken.has(x) || x === 'stay') return { t: 'plan', dest: x };
+  // 体温が尽きそうで備品室が埋まっている時は、残る（体温の減りが半分）
+  if (lk === 't' && taken.has('supply') && pr.t < 0) return { t: 'plan', dest: 'stay' };
   const free = GATHER.find((r) => !taken.has(r));
   return { t: 'plan', dest: free ?? 'stay' };
 }
@@ -155,7 +157,7 @@ function enterMove(v: LsView, ctx: AiCtx): LsMove {
   // 背くか：危ないのに、決まった部屋が自分のいちばん低いゲージを戻さない時。欲・道徳・忠誠で揺れ方が変わる。外されている人はもう少し
   const pr = projOf(v, me);
   const lk = lowKey(pr);
-  const want: LsDest = lk === 'r' ? 'stay' : destOf(lk);
+  const want: LsDest = destOf(lk);
   const danger = dangerOf(v, me);
   const out = lsOutsider(v, ctx) ? 0.15 : 0;
   const tempt = c01((P2.greed + (100 - P2.morality) + (100 - P2.loyalty)) / 300 + out);
@@ -660,7 +662,7 @@ function nightMove(v: LsView): LsMove | null {
 // ---- 寝室（12-14 極寒） ----
 /**
  * 布団を選ぶ：空いている布団（良い方から）→ 無ければ、寝ている人に「一緒に」と頼む（信じている人・寒い時ほど）→ 畳。
- * 1人で寝る方が休養は多く、2人の方が体温は多い（data/ls.json approved.sleep）。体温が危ない人は、空いた布団があっても信じる人の布団に頼みに行く。
+ * 2人の方が体温はよく戻る（data/ls.json approved.sleep）。体温が危ない人は、空いた布団があっても信じる人の布団に頼みに行く。1人なら、隠した物を口にしても誰にも見られない。
  */
 function sleepMove(v: LsView, ctx: AiCtx): LsMove {
   const me = meOf(v);
@@ -669,7 +671,7 @@ function sleepMove(v: LsView, ctx: AiCtx): LsMove {
   if (v.canVisit) return { t: 'visit', tone: lsVisitTone(v, ctx) };
   if (me.bed !== undefined || v.bedAsking !== null) return { t: 'pulse' };
   const pr = projOf(v, me);
-  const cold = pr.t < pr.r - 10 && pr.t < 35;
+  const cold = pr.t < 20;
   const tried = new Set(v.events.filter((e) => e.stage === v.stage && e.kind === 'bedRefused' && e.to === me.id).map((e) => e.who));
   const shared = v.beds.map((b, i) => ({ b, i })).filter((x) => x.b.people.length === 1 && x.b.people[0] !== me.id && !tried.has(x.b.people[0]));
   const byTrust = shared.map((x) => ({ ...x, tr: lsTrustOf(v, ctx, x.b.people[0]) + (x.b.good ? 8 : 0) })).sort((a, b) => b.tr - a.tr);
@@ -682,14 +684,14 @@ function sleepMove(v: LsView, ctx: AiCtx): LsMove {
   if (free[0]) {
     // 良い布団が1枚しかない時、自分より弱っている信じる仲間がいれば譲る（面倒見のいい人）
     if (free[0].b.good && free.length === 1 && v.beds.length > 1) {
-      const weaker = mates(v).find((m) => m.id !== me.id && m.bed === undefined && Math.min(m.g.r, m.g.t) < Math.min(me.g.r, me.g.t) - 15 && lsTrustOf(v, ctx, m.id) >= 60);
+      const weaker = mates(v).find((m) => m.id !== me.id && m.bed === undefined && m.g.t < me.g.t - 15 && lsTrustOf(v, ctx, m.id) >= 60);
       // 譲ると決めたら、待たずにほかの寝る所へ（立って待つと、次の手番で気が変わって自分がその布団に入っていた）
       if (weaker && oncePerStage(v, ctx, 'yield', ctx.personality.warmth / 100 * 0.6)) return { t: 'bed', bed: byTrust[0] && byTrust[0].tr >= 35 ? byTrust[0].i : -1 };
     }
     return { t: 'bed', bed: free[0].i };
   }
   const best = byTrust[0];
-  // 畳（休養+18・体温0）か頼むか：頼むのは相手を嫌っていない時（断られても1回は食い下がる）
+  // 畳（体温は戻らない）か頼むか：頼むのは相手を嫌っていない時（断られても1回は食い下がる）
   if (best && best.tr >= 35) return { t: 'bed', bed: best.i };
   return { t: 'bed', bed: -1 };
 }
@@ -706,17 +708,15 @@ export function lsVisitTone(v: LsView, ctx: AiCtx): number {
   if (tr < 40 && ctx.rng.chance(0.25 + P2.scheming / 150)) return 2;
   return tr >= 70 ? 0 : 1;
 }
-/** 「一緒に寝ていい？」に答える：自分が1人の方が休養は多い。相手への信頼・自分の寒さ・温かさで決める */
+/** 「一緒に寝ていい？」に答える：2人の方が体温は戻るが、隠した物を口にしにくい。相手への信頼・自分の寒さ・温かさで決める */
 export function lsAcceptBed(v: LsView, ctx: AiCtx, from: CharId): boolean {
   if (ctx.trueAllies?.includes(from) || ctx.honestTo?.includes(from)) return true;
   const me = meOf(v);
   const P2 = ctx.personality;
   const pr = projOf(v, me);
   const bed = v.beds[me.bed ?? -1];
-  const one = lsSleepGain(bed?.good ?? false, false);
-  const two = lsSleepGain(bed?.good ?? false, true);
-  // 体温が足りない方が強ければ2人の方が得、休養が足りない方が強ければ1人の方が得
-  const gain = (pr.t < pr.r ? 1 : -1) * Math.abs(two[1] - one[1]) * 0.5 + (pr.r < pr.t ? -1 : 0) * Math.abs(one[0] - two[0]) * 0.5;
+  // 2人の方が体温は戻る（寒い時ほど大きい）。隠した物を口にするつもりの夜は、見られたくない
+  const gain = (lsSleepGain(bed?.good ?? false, true) - lsSleepGain(bed?.good ?? false, false)) * (pr.t < 35 ? 0.5 : 0.2) - (v.nightPlan ? 10 : 0);
   const tr = lsTrustOf(v, ctx, from);
   const u = (tr - 45) * 0.6 + gain + P2.warmth / 100 * 15 - P2.pride / 100 * 8 + lsBackedBy(v, me.id, from) * 5 + ctx.rng.gauss(0, ctx.noise * 6);
   return u > 0;
@@ -912,7 +912,7 @@ export function lsCookVote(v: LsView, ctx: AiCtx): 'vol' | 'pass' | CharId {
   const me = meOf(v);
   const P2 = ctx.personality;
   const others = mates(v).filter((m) => m.id !== me.id);
-  const hungry = lsDanger({ ...me.g, w: 100, r: 100, t: 100 }, me.room, v.stage) !== 'safe';
+  const hungry = lsDanger({ ...me.g, w: 100, t: 100 }, me.room, v.stage) !== 'safe';
   const kind = P2.warmth / 100 * 0.35 + P2.initiative / 100 * 0.25 + P2.loyalty / 100 * 0.1;
   const sly = (P2.greed / 100) * (P2.scheming / 100) * (hungry ? 0.9 : 0.45);
   // 黒焦げのキッチン（12-25）：固形燃料を出すか、黙っておくか。だれかが空腹なら出しやすい
@@ -983,7 +983,7 @@ export function lsSabotage(v: LsView, ctx: AiCtx): boolean {
   const loss = ((v.pot * (A.value.cook - A.value.cookFail)) / n) / 15; // 仲間1人あたりの損
   const others = mates(v).filter((m) => m.id !== me.id);
   const avg = others.length ? others.reduce((s, o) => s + lsTrustOf(v, ctx, o.id), 0) / others.length : 50;
-  const danger = lsDanger({ ...me.g, w: 100, r: 100, t: 100 }, me.room, v.stage);
+  const danger = lsDanger({ ...me.g, w: 100, t: 100 }, me.room, v.stage);
   const t = gain * 0.35 - loss * 0.1
     + (danger === 'danger' ? 0.35 : danger === 'uneasy' ? 0.12 : -0.05)
     + P2.greed / 100 * 0.25 + P2.scheming / 100 * 0.25

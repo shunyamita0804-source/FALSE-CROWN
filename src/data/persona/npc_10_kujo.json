@@ -944,9 +944,6 @@
   "ls.say.mur.hungry": [
    "……腹が減った"
   ],
-  "ls.say.mur.tired": [
-   "……眠い"
-  ],
   "ls.say.pactAsk": [
    "次の分配、互いに回さねえか。俺はお前に張る"
   ],
@@ -1097,9 +1094,6 @@
   ],
   "ls.say.night.hungry": [
    "……腹が減って、寝つけねえな"
-  ],
-  "ls.say.night.tired": [
-   "……今日は店じまいだ……"
   ],
   "ls.say.night.two": [
    "……温かいな。借りが、また一つ増えた"
@@ -1429,9 +1423,6 @@
   "ls.say.mur.cold.danger": [
    "……震えが、止まらねえ……"
   ],
-  "ls.say.mur.tired.danger": [
-   "……立ってるのも、つれえ……"
-  ],
   "ls.say.last.plain.team": [
    "……俺はここで降りる。残りの札は、お前らに預けた"
   ],
@@ -1443,9 +1434,6 @@
   ],
   "ls.say.tobed": [
    "寝室へ行くか。引き際も大事だ"
-  ],
-  "ls.say.tobed.tired": [
-   "……早く横になりてえ。さすがに、集中が切れた"
   ],
   "ls.say.tobed.cold": [
    "寝床が冷えてねえことを祈るぜ"

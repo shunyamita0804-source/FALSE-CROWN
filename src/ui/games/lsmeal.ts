@@ -11,7 +11,7 @@ import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { bagAll, fixBag, LS_CONF, LS_ITEMS, type Bag, type LsServe } from '../../matches/ls';
 import { button, closeLayer, h, openLayer } from '../dom';
-import { itemIcon, itemName, itemsText, lsG4, type LsG4 } from './ls';
+import { itemIcon, itemName, itemsText, lsGauges, type LsGauges } from './ls';
 import { makeCard, VITAL_KEYS, VITAL_LOW, vitalShown, type VitalCard } from './lsvital';
 
 const ORDER: LsServe['k'][] = ['water', 'dry', 'cook', 'bag'];
@@ -22,7 +22,7 @@ export interface LsMealOpts {
   /** 卓にいる人（自分が先頭） */
   ids: CharId[];
   /** 食べる前のゲージ */
-  start: (id: CharId) => LsG4;
+  start: (id: CharId) => LsGauges;
   name: (id: CharId) => string;
   /** 料理でおなかをこわした人 */
   sick?: CharId | null;
@@ -31,7 +31,7 @@ export interface LsMealOpts {
 export function lsMealScene(o: LsMealOpts): Promise<void> {
   if (!o.steps.length) return Promise.resolve();
   return new Promise((resolve) => {
-    const first = (id: CharId): LsG4 => { for (const st of o.steps) { const g = st.gauges.find((x) => x.id === id); if (g) return lsG4(g.b); } return o.start(id); };
+    const first = (id: CharId): LsGauges => { for (const st of o.steps) { const g = st.gauges.find((x) => x.id === id); if (g) return lsGauges(g.b); } return o.start(id); };
     const cards = new Map<CharId, VitalCard>(o.ids.map((id) => [id, makeCard(id, first(id))]));
     const uses = new Map(o.ids.map((id) => [id, h('div', { class: 'lsm-use' })]));
     for (const [id, c] of cards) c.note.replaceWith(uses.get(id)!);
@@ -53,7 +53,7 @@ export function lsMealScene(o: LsMealOpts): Promise<void> {
       for (const x of st.gauges) {
         const c = cards.get(x.id);
         if (!c) continue;
-        const b = lsG4(x.b), a = lsG4(x.a);
+        const b = lsGauges(x.b), a = lsGauges(x.a);
         for (const k of VITAL_KEYS) {
           const to = vitalShown(a[k]), from = vitalShown(b[k]);
           const cell = c.cells[k];

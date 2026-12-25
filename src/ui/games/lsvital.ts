@@ -15,16 +15,16 @@ import { t } from '../../i18n/i18n';
 import { portraitUrl } from '../art';
 import { h } from '../dom';
 import { playScene, sceneHint, type SceneStep } from './bigscene';
-import { LS_HUD, type LsG4 } from './ls';
+import { LS_HUD, type LsGauges } from './ls';
 import './lsvital.css';
 
-const KEYS = ['w', 'f', 't', 'r'] as const;
+const KEYS = ['w', 'f', 't'] as const;
 export const VITAL_KEYS = KEYS;
 type Key = (typeof KEYS)[number];
 /** この値を下回ると危ない（卓の表 gaugeBars の赤と同じ） */
 export const VITAL_LOW = 20;
 
-export interface VitalRow { id: CharId; before: LsG4; after: LsG4; note?: string }
+export interface VitalRow { id: CharId; before: LsGauges; after: LsGauges; note?: string }
 export interface VitalStep {
   head: string;
   rows: VitalRow[];
@@ -42,7 +42,7 @@ const live = (st: VitalStep) => st.rows.some((r) => KEYS.some((k) => moved(r, k)
 interface Cell { row: HTMLElement; fill: HTMLElement; trail: HTMLElement; num: HTMLElement; delta: HTMLElement; v: number }
 export interface VitalCard { el: HTMLElement; img: HTMLImageElement; note: HTMLElement; cells: Record<Key, Cell> }
 
-export function makeCard(id: CharId, g: LsG4): VitalCard {
+export function makeCard(id: CharId, g: LsGauges): VitalCard {
   const cells = {} as Record<Key, Cell>;
   const rows = KEYS.map((k) => {
     const v = vitalShown(g[k]);

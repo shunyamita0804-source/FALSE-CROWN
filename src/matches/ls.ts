@@ -16,7 +16,7 @@
  * 情報室は閉じている（段階③）。
  *
  * 12-14「～極寒の生存～」段階①（本人と ChatGPT の統合仕様・本人の決定）：
- * - ゲージは4本（水分・満腹・体温 t・休養）。体温は100から始まり、ステージごとの減りが大きくなる（data/ls.json approved.decay）。
+ * - ゲージは3本（水分・満腹・体温 t）。休養（疲れ）は 12-25 本人の決めで無くした。体温の減りはステージごとに大きくなる（data/ls.json approved.decay）。
  * - 仮眠室は無くなり「備品室」（supply）：カイロ・毛布（その夜だけ、寝た布団の人の体温+15）・防寒着（薄手/厚手、1人1着、着ると体温の減りが減る）・暖房器具（その夜だけ）。
  * - 探索は120秒。扉の前の幅（ranges の表示）と探し残しの出来事は撤去。申告より少なく出した時（short）だけがその場で分かる。
  * - 食事の後は夜（next：自由に過ごしてから寝室へ）→ 寝室（sleep：布団を選ぶ。1〜3枚、良い/粗末。2人で1枚・畳）→ 起きて回復 → 減り → 次のステージ。朝の場面は無い。
@@ -112,7 +112,7 @@ const LS_HID_ONCE: LsHidden[] = ['key', 'goggles', 'secret'];
 export type LsAlarm = 'storm' | 'blackout' | 'nowater';
 export const LS_ALARMS: LsAlarm[] = ['storm', 'blackout', 'nowater'];
 export type Bag = Record<LsItem, number>;
-export type Gauge = { w: number; f: number; r: number; t: number };
+export type Gauge = { w: number; f: number; t: number };
 export type LsPhase = 'forming' | 'meet' | 'rooms' | 'declare' | 'talk' | 'answer' | 'give' | 'appeal' | 'side' | 'cook' | 'cookAsk' | 'kitchen' | 'meal' | 'next' | 'sleep' | 'done';
 /** 密談の中身（段階②）：手を組む（次の分配で互いに優先）・本当の量を教え合う・3人目を疑う */
 export type LsTalkKind = 'pact' | 'share' | 'suspect';
@@ -370,7 +370,7 @@ export interface LsEvent {
     | 'decay';
   /** ゲージが動いた人の前後（decay・sick・thermos・共用部屋の chilled。大画面の演出用） */
   gauges?: { id: CharId; b: Gauge; a: Gauge }[];
-  /** decay：残って休んだ人（休養の減りが半分）。本人の画面だけで使う */
+  /** decay：部屋に残った人（体温の減りが半分）。本人の画面だけで使う */
   rested?: CharId[];
   /** 食事の流れ（serve） */
   serve?: LsServe[];
@@ -399,8 +399,8 @@ export interface LsEvent {
   room?: LsDest;
   reason?: LsReason;
   vis?: CharId[];
-  /** 起きた時：休養と体温の回復・寝た所 */
-  sleep?: { r: number; t: number; where: 'good' | 'poor' | 'tatami'; two: boolean; /** 寝る前の休養・体温（12-15 本人：上がり方を大画面で） */ r0?: number; t0?: number; /** 一緒に寝た人 */ mate?: CharId };
+  /** 起きた時：体温の回復・寝た所 */
+  sleep?: { t: number; where: 'good' | 'poor' | 'tatami'; two: boolean; /** 寝る前の体温（12-15 本人：上がり方を大画面で） */ t0?: number; /** 一緒に寝た人 */ mate?: CharId };
   /** 布団の番号 */
   bed?: number;
   /** 温度が下げられた所 */
@@ -693,18 +693,17 @@ const gaugeMoves = (s: LsState, ids: CharId[], act: (id: CharId) => void): NonNu
   return { id, b, a: { ...s.p[id].g } };
 });
 const atStage = (v: number | number[], stage: number) => (Array.isArray(v) ? v[Math.max(0, Math.min(v.length, Math.max(1, stage)) - 1)] : v);
-/** そのステージの終わりの減り（休養は「残る」で半分、体温は上着で減る） */
+/** そのステージの終わりの減り（体温は上着で減り、共用部屋に残れば半分。12-25 休養を無くした時の「残る」の得、仮） */
 export function lsDecay(stage: number, room: LsDest | null = null, wear: number = 0, storm = false): Gauge {
   const D = A.decay;
   const coat = wear === 2 ? A.coat.coat2 : wear === 1 ? A.coat.coat1 : 0;
   // 12-15 異変「吹雪」：体温の減りが大きい（上着の軽さはそのまま効く）
-  return { w: atStage(D.w, stage), f: atStage(D.f, stage), r: Math.round(atStage(D.r, stage) * (room === 'stay' ? D.stayR : 1)), t: Math.round(atStage(D.t, stage) * (storm ? P.alarm.storm : 1) * (1 - coat)) };
+  return { w: atStage(D.w, stage), f: atStage(D.f, stage), t: Math.round(atStage(D.t, stage) * (room === 'stay' ? D.stayT : 1) * (storm ? P.alarm.storm : 1) * (1 - coat)) };
 }
-/** 寝た所の回復 [休養, 体温] */
-export function lsSleepGain(good: boolean | null, two: boolean): [number, number] {
+/** 寝た所で戻る体温 */
+export function lsSleepGain(good: boolean | null, two: boolean): number {
   const S = A.sleep;
-  const v = good === null ? S.tatami : good ? (two ? S.good2 : S.good1) : two ? S.poor2 : S.poor1;
-  return [v[0], v[1]];
+  return good === null ? S.tatami : good ? (two ? S.good2 : S.good1) : two ? S.poor2 : S.poor1;
 }
 /**
  * 危なさの見積もり：次のステージの終わりの減りを引いた後（寝る前なら、粗末な布団に1人で寝た分の回復を見込む）。
@@ -712,13 +711,12 @@ export function lsSleepGain(good: boolean | null, two: boolean): [number, number
  */
 export function lsProjected(g: Gauge, room: LsDest | null = null, stage = 1, wear = 0, sleep = true): Gauge {
   const d = lsDecay(stage, room, wear);
-  const [sr, st] = sleep ? lsSleepGain(false, false) : [0, 0];
-  const t = g.t ?? 100;
-  return { w: g.w - d.w, f: g.f - d.f, r: Math.min(A.max, g.r + sr) - d.r, t: Math.min(A.max, t + st) - d.t };
+  const st = sleep ? lsSleepGain(false, false) : 0;
+  return { w: g.w - d.w, f: g.f - d.f, t: Math.min(A.max, g.t + st) - d.t };
 }
 export function lsDanger(g: Gauge, room: LsDest | null = null, stage = 1, wear = 0): 'safe' | 'uneasy' | 'danger' {
   const p = lsProjected(g, room, stage, wear);
-  const low = Math.min(p.w, p.f, p.r, p.t);
+  const low = Math.min(p.w, p.f, p.t);
   return low >= P.danger.safe ? 'safe' : low >= P.danger.uneasy ? 'uneasy' : 'danger';
 }
 /** その人の危なさ（ステージと上着を入れて） */
@@ -1479,7 +1477,7 @@ function serve(s: LsState, ti: number, g: LsTeam) {
     const gauges = gaugeMoves(s, alive, (id) => {
       const q = s.p[id].g;
       q.f = clamp(q.f + d.per);
-      if (id === v && !saved) { q.f = clamp(q.f - A.spoiled.f); q.r = clamp(q.r - A.spoiled.r); }
+      if (id === v && !saved) q.f = clamp(q.f - A.spoiled.f);
     });
     steps.push({ k: 'cook', use: {}, gauges, n: d.n, fail: d.fail });
     if (v && g.cook) {
@@ -1558,11 +1556,10 @@ function resolveSleep(s: LsState) {
     // 布団の中で口にする（NPC が先に決めておいた分）
     for (const id of alive) if (s.p[id].night) { const eat = fixBag(s.p[id].night); s.p[id].night = null; if (okUse(s.p[id], eat)) eatAtNight(s, id, eat); }
     const mates = (id: CharId) => { const i = where(id); return i >= 0 ? beds[i].people : [id]; };
-    const gain = new Map<CharId, { r: number; t: number }>();
+    const gain = new Map<CharId, { t: number }>();
     for (const id of alive) {
       const i = where(id);
-      const [r, t] = i >= 0 ? lsSleepGain(beds[i].good, beds[i].people.length >= 2) : lsSleepGain(null, false);
-      gain.set(id, { r, t });
+      gain.set(id, { t: i >= 0 ? lsSleepGain(beds[i].good, beds[i].people.length >= 2) : lsSleepGain(null, false) });
     }
     // 毛布：持っている人の寝た所（2人なら2人とも）。1つの寝床に2枚まで
     const blanketOn = new Map<string, number>();
@@ -1592,13 +1589,11 @@ function resolveSleep(s: LsState) {
     for (const id of alive) {
       const p = s.p[id];
       const x = gain.get(id)!;
-      const r0 = p.g.r;
       const t0 = p.g.t;
-      p.g.r = clamp(p.g.r + x.r);
       p.g.t = clamp(p.g.t + x.t);
       const i = where(id);
       const mate = i >= 0 ? beds[i].people.find((o) => o !== id) : undefined;
-      ev(s, ti, { kind: 'slept', who: id, sleep: { r: x.r, t: x.t, where: i < 0 ? 'tatami' : beds[i].good ? 'good' : 'poor', two: i >= 0 && beds[i].people.length >= 2, r0, t0, ...(mate ? { mate } : {}) } });
+      ev(s, ti, { kind: 'slept', who: id, sleep: { t: x.t, where: i < 0 ? 'tatami' : beds[i].good ? 'good' : 'poor', two: i >= 0 && beds[i].people.length >= 2, t0, ...(mate ? { mate } : {}) } });
       p.bag.blanket = 0;
       p.bag.heater = 0;
       p.known.blanket = 0;
@@ -1616,19 +1611,18 @@ function endStage(s: LsState) {
       const d = lsDecay(s.stage, p.room, p.wear ?? 0, s.alarm === 'storm');
       p.g.w = clamp(p.g.w - d.w);
       p.g.f = clamp(p.g.f - d.f);
-      p.g.r = clamp(p.g.r - d.r);
       p.g.t = clamp(p.g.t - d.t);
     });
     // 朝の変化は、寝室に入った時と比べる（夜のうちに口にした人だけ、減り方が小さく見える＝手がかり）
     for (const x of gauges) { const g0 = s.p[x.id].g0; if (g0) x.b = { ...x.b, w: g0.w, f: g0.f }; }
     if (alive.length) ev(s, ti, { kind: 'decay', gauges, rested: alive.filter((id) => s.p[id].room === 'stay') });
-    const low = (g: Gauge) => Math.min(g.w, g.f, g.r, g.t);
+    const low = (g: Gauge) => Math.min(g.w, g.f, g.t);
     const dead = alive.filter((id) => low(s.p[id].g) <= 0);
     for (const id of dead) {
       const p = s.p[id];
       p.alive = false;
       p.died = s.stage;
-      p.deficit = [p.g.w, p.g.f, p.g.r, p.g.t].reduce((n, v) => n + Math.max(0, -v), 0) + (low(p.g) === 0 ? 0.5 : 0);
+      p.deficit = [p.g.w, p.g.f, p.g.t].reduce((n, v) => n + Math.max(0, -v), 0) + (low(p.g) === 0 ? 0.5 : 0);
       ev(s, ti, { kind: 'died', who: id });
       scoutCaught(s, id);
     }
@@ -2744,7 +2738,7 @@ export function lsView(s: LsState, who: CharId | 'spectator'): LsView {
       id,
       alive: q.alive,
       died: q.died,
-      g: self ? { ...q.g } : { w: bar(q.g.w), f: bar(q.g.f), r: bar(q.g.r), t: bar(q.g.t) },
+      g: self ? { ...q.g } : { w: bar(q.g.w), f: bar(q.g.f), t: bar(q.g.t) },
       plan: q.plan,
       ready: q.ready,
       // 部屋は卓に戻ってから全員に見える（残った人は扉に入るところを見ている）
@@ -2828,7 +2822,7 @@ export function lsView(s: LsState, who: CharId | 'spectator'): LsView {
     ranking: s.phase === 'done' ? lsRanking(s).flat() : null,
     fell: s.phase === 'done' ? Object.fromEntries(s.players.map((id) => [id, s.p[id].alive ? 0 : s.p[id].died])) : null,
     // 生き残った人どうしの順位を決めた数（4つのゲージの合計。lsRanking と同じ）
-    left: s.phase === 'done' ? Object.fromEntries(s.players.filter((id) => s.p[id].alive).map((id) => { const q = s.p[id].g; return [id, Math.round(q.w + q.f + q.r + q.t)]; })) : null,
+    left: s.phase === 'done' ? Object.fromEntries(s.players.filter((id) => s.p[id].alive).map((id) => { const q = s.p[id].g; return [id, Math.round(q.w + q.f + q.t)]; })) : null,
   };
 }
 
@@ -2837,7 +2831,7 @@ export function lsRanking(s: LsState): CharId[][] {
   const key = (id: CharId) => {
     const p = s.p[id];
     const depth = p.alive ? LS_STAGES + 1 : p.died;
-    const sum = p.alive ? p.g.w + p.g.f + p.g.r + p.g.t : -p.deficit;
+    const sum = p.alive ? p.g.w + p.g.f + p.g.t : -p.deficit;
     return [depth, sum, -s.priority.indexOf(id)];
   };
   return [...s.players]
@@ -2855,10 +2849,11 @@ export const lsDepth = (s: LsState, id: CharId) => (s.p[id].alive && s.phase ===
 export function lsMigrate(s: LsState) {
   if (s.version >= 4) return;
   // 3（段階③）：品目に傷んだ食材が増えた。fixBag は何度かけても同じなので 2 の保存にもそのままかける
-  // 4（12-25）：マス目のバッグ。手に持っていた物・二重底の1つ・トイレを、新しい形へ
+  // 4（12-25）：マス目のバッグ。手に持っていた物・二重底の1つ・トイレを、新しい形へ。休養のゲージは無くした
   (s as { version: number }).version = 4;
   for (const p of Object.values(s.p)) {
     p.g.t ??= A.startT;
+    delete (p.g as { r?: number }).r;
     p.bag = fixBag(p.bag);
     p.known = fixBag(p.known);
     p.got = fixBag(p.got);
@@ -3010,7 +3005,7 @@ export const LS: MatchEngine<LsState, LsMove, LsView> = {
           id,
           {
             team: -1, alive: true, died: 0, deficit: 0,
-            g: { w: A.start, f: A.start, r: A.start, t: A.startT },
+            g: { w: A.start, f: A.start, t: A.startT },
             wear: 0,
             bag: emptyBag(), known: emptyBag(),
             plan: null, ready: false, room: null, out: false, got: emptyBag(), lockedOut: null,

@@ -1,7 +1,7 @@
 /**
  * ラスト・サバイバル「～極寒の生存～」の寝室（2026-12-14 段階①）。
  * - 食事の後、チームの3人が寝室へ。布団は 1〜3 枚（厚い・薄い）。空いた布団の前で「横になる」、1人寝ている布団には「一緒に寝たい」と頼める（断られたら1回だけ食い下がれる）。
- *   床の畳でも寝られる。2人で寝ると体温がよく戻り、1人だと休養がよく戻る。
+ *   床の畳でも寝られる。2人で寝ると体温がよく戻り、1人なら隠した物を口にしても見られない。
  * - 寝顔は顔の絵を枕に重ねる（人ごとの寝姿は描かない）。布団・暖房は依頼ZIP「建物② B・B2」の正式な絵（futon・pillow・cover_*_0/1/2・tatami_cloth・blanket・heater_on/glow、assets/ui/ls/field/bedroom/）。
  * - 先に横になると、まだ起きている2人の話し声が聞こえる（寝たふり。前の仮眠室の「壁ごしの声」をここへ移した）。
  * - 横になる時に1人1言つぶやく（寒い・喉・お腹・眠い・2人で温かい・畳・明日のこと。弱っていることが仲間に漏れる）。
@@ -254,8 +254,8 @@ export function lsBedroom(host: LsBedHost) {
   /** 横になる時のつぶやき：いちばん弱っているゲージ（30未満）→ 寝た所 → 明日のこと */
   function nightKey(id: CharId): string {
     const g = s.p[id].g;
-    const low = Math.min(g.t, g.w, g.f, g.r);
-    if (low < 30) return g.t === low ? 'cold' : g.w === low ? 'thirsty' : g.f === low ? 'hungry' : 'tired';
+    const low = Math.min(g.t, g.w, g.f);
+    if (low < 30) return g.t === low ? 'cold' : g.w === low ? 'thirsty' : 'hungry';
     const b = s.p[id].bed;
     if (b === -1) return 'tatami';
     if (b !== undefined && (bedsNow()[b]?.people.length ?? 0) >= 2) return 'two';
@@ -616,10 +616,10 @@ export function lsBedroom(host: LsBedHost) {
     if (i < 0) return null;
     const b = bedsNow()[i];
     // 布団の効き目は数で（12-14 本人：説明の文はいらないが、必要な数は出す）
-    const [r1, t1] = lsSleepGain(b.good, false);
-    const [r2, t2] = lsSleepGain(b.good, true);
-    if (!b.people.length) return { act: t('ls.sleep.lie'), prompt: t(b.good ? 'ls.sleep.promptGood' : 'ls.sleep.promptPoor', { r: r1, t: t1, r2, t2 }), run: () => pick(i) };
-    if (b.people.length === 1 && lsCanBed(s, 'hero', i)) return { act: t('ls.sleep.withBtn'), prompt: t('ls.sleep.promptWith', { name: host.name(b.people[0]), r: r2, t: t2 }), run: () => pick(i) };
+    const t1 = lsSleepGain(b.good, false);
+    const t2 = lsSleepGain(b.good, true);
+    if (!b.people.length) return { act: t('ls.sleep.lie'), prompt: t(b.good ? 'ls.sleep.promptGood' : 'ls.sleep.promptPoor', { t: t1, t2 }), run: () => pick(i) };
+    if (b.people.length === 1 && lsCanBed(s, 'hero', i)) return { act: t('ls.sleep.withBtn'), prompt: t('ls.sleep.promptWith', { name: host.name(b.people[0]), t: t2 }), run: () => pick(i) };
     return null;
   }
   const canTatami = () => on && heroHere() && s.phase === 'sleep' && !feign && s.p.hero.alive && s.p.hero.bed === undefined && !(team()?.bedAsks ?? []).some((x) => x.from === 'hero');
@@ -668,7 +668,7 @@ export function lsBedroom(host: LsBedHost) {
     if (!force && key === hud.key) return;
     hud.key = key;
     // 12-14 本人の試遊：左上の説明の札は頭の上の吹き出しを隠すので出さない。黒い余白に自分のゲージだけ（残り秒も出さない）
-    hud.el.replaceChildren(p.alive ? h('div', { class: 'ls-bed-me' }, gaugeBars(p.g, true), p.bed === undefined && !asking ? h('small', null, t('ls.sleep.floorGain', { r: lsSleepGain(null, false)[0] })) : null, asking ? h('small', null, t('ls.sleep.asking', { name: host.name(asking.to) })) : null) : h('span'));
+    hud.el.replaceChildren(p.alive ? h('div', { class: 'ls-bed-me' }, gaugeBars(p.g, true), p.bed === undefined && !asking ? h('small', null, t('ls.sleep.floorGain', { t: lsSleepGain(null, false) })) : null, asking ? h('small', null, t('ls.sleep.asking', { name: host.name(asking.to) })) : null) : h('span'));
   }
 
   function dispose() {

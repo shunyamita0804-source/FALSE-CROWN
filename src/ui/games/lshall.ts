@@ -44,7 +44,7 @@ import type { MatchUi } from '../matchui';
 import { releaseCanvasImages, setWorldCanvas } from '../worldcanvas';
 import { setScreenProvider } from '../worldscreen';
 import { hslice, lsArt, lsExitAct, put, tinted, type LsFieldAct } from './lsart';
-import { alarmIcon, hidArt, hidIcon, hidName, thingName, bagIcon, bagOpenIcon, eventText, lsG4, gaugeBars, itemIcon, itemName, itemsText, lsBoard, lsChatLog, lsMorph, lsOverlaps, roomName, type LsChatLine, type LsChoice } from './ls';
+import { alarmIcon, hidArt, hidIcon, hidName, thingName, bagIcon, bagOpenIcon, eventText, lsGauges, gaugeBars, itemIcon, itemName, itemsText, lsBoard, lsChatLog, lsMorph, lsOverlaps, roomName, type LsChatLine, type LsChoice } from './ls';
 import { lsBagArt, lsBagBoard, lsLayOf, type LsBagBoard, type LsBagSel } from './lsbag';
 import { lsMealScene } from './lsmeal';
 import { lsShowGain, lsShowVitals, type VitalStep } from './lsvital';
@@ -709,10 +709,10 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         case 'chilled':
           Sound.se('lsWind');
           // 共用部屋の温度が下げられた：全員の体温が落ちるのを大画面で（寝室の分は朝にまとめて）
-          if (e.stage === s.stage && e.gauges && heroAlive()) window.setTimeout(() => { if (!dead && !deathOpen) void lsShowVitals([{ head: t('ls.vital.chill'), why: [t('ls.vital.why.common')], rows: e.gauges!.map((x) => ({ id: x.id, before: lsG4(x.b), after: lsG4(x.a) })) }]); }, 700);
+          if (e.stage === s.stage && e.gauges && heroAlive()) window.setTimeout(() => { if (!dead && !deathOpen) void lsShowVitals([{ head: t('ls.vital.chill'), why: [t('ls.vital.why.common')], rows: e.gauges!.map((x) => ({ id: x.id, before: lsGauges(x.b), after: lsGauges(x.a) })) }]); }, 700);
           break;
         // 仲間に魔法瓶の温かい飲み物を分けてもらった
-        case 'thermos': if (e.to === 'hero' && e.who !== 'hero' && e.gauges) void lsShowGain(t('ls.ev.thermosTo', { name: name(e.who!), to: name('hero') }), e.gauges.map((x) => ({ id: x.id, before: lsG4(x.b), after: lsG4(x.a) }))); break;
+        case 'thermos': if (e.to === 'hero' && e.who !== 'hero' && e.gauges) void lsShowGain(t('ls.ev.thermosTo', { name: name(e.who!), to: name('hero') }), e.gauges.map((x) => ({ id: x.id, before: lsGauges(x.b), after: lsGauges(x.a) }))); break;
         // 段階③：食後に体調を崩した（誰が混ぜたかは出ない）。本人のつぶやきと、見ていた1人の一言
         case 'sick': {
           Sound.se('lsShiver');
@@ -804,7 +804,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (!sp) return;
     const p = s.p[sp];
     const fought = (s.events[s.p.hero.team] ?? []).some((e) => e.stage === s.stage && (e.kind === 'protestWon' || e.kind === 'withheld' || e.kind === 'pactBroken' || e.kind === 'stash'));
-    window.setTimeout(() => !dead && s.phase === 'next' && say(sp, tl(lsKey('tobed', p.g.r < 35 && 'tired', p.g.t < 35 && 'cold', fought && 'after', s.stage === LS_STAGES - 1 && 'late'), sp)), 2400);
+    window.setTimeout(() => !dead && s.phase === 'next' && say(sp, tl(lsKey('tobed', p.g.t < 35 && 'cold', fought && 'after', s.stage === LS_STAGES - 1 && 'late'), sp)), 2400);
   }
   /** 最後の一言（関係と直前の行動で変わる） */
   function lastWords(id: CharId): string {
@@ -1076,7 +1076,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const evs = (s.events[s.p.hero.team] ?? []).filter((x) => x.stage === s.stage);
     const steps = evs.find((x) => x.kind === 'serve')?.serve ?? [];
     const ids = lsAlive(s, heroTeam()!).sort((a, b) => Number(b === 'hero') - Number(a === 'hero'));
-    if (steps.length) await lsMealScene({ steps, ids, start: (id) => lsG4(s.p[id].g), name, sick: evs.find((x) => x.kind === 'sick')?.who ?? null });
+    if (steps.length) await lsMealScene({ steps, ids, start: (id) => lsGauges(s.p[id].g), name, sick: evs.find((x) => x.kind === 'sick')?.who ?? null });
     else { toast(t('ls.gain.mealNone')); await sleep(1600); }
     mealHold = false;
     if (dead) return;
@@ -1214,7 +1214,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const all = evs.find((e) => e.kind === 'decay')?.gauges ?? [];
     const mine = all.find((x) => x.id === 'hero');
     if (!mine) return [];
-    const fell = Math.min(mine.a.w, mine.a.f, mine.a.r, mine.a.t) <= 0;
+    const fell = Math.min(mine.a.w, mine.a.f, mine.a.t) <= 0;
     const list = fell ? [mine] : all;
     const has = (k: LsEvent['kind']) => evs.some((e) => e.kind === k);
     const slept = evs.filter((e) => e.kind === 'slept' && e.who && e.sleep);
@@ -1226,8 +1226,8 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       ],
       rows: list.flatMap((x) => {
         const z = slept.find((e) => e.who === x.id)?.sleep;
-        const after = lsG4(x.b);
-        return z ? [{ id: x.id, before: { ...after, r: z.r0 ?? after.r, t: z.t0 ?? after.t }, after, note: t(`ls.sleep.where.${z.where}${z.two ? '2' : ''}`) }] : [];
+        const after = lsGauges(x.b);
+        return z ? [{ id: x.id, before: { ...after, t: z.t0 ?? after.t }, after, note: t(`ls.sleep.where.${z.where}${z.two ? '2' : ''}`) }] : [];
       }),
     };
     const me = s.p.hero;
@@ -1243,7 +1243,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         ...(me.wear ? [t('ls.vital.why.coat')] : []),
       ].slice(0, 3),
       lossOf: ['w', 'f'],
-      rows: list.map((x) => ({ id: x.id, before: lsG4(x.b), after: lsG4(x.a) })),
+      rows: list.map((x) => ({ id: x.id, before: lsGauges(x.b), after: lsGauges(x.a) })),
     };
     return fell ? [down] : [up, down];
   }
@@ -2577,7 +2577,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     gather = 'talk';
     s.phaseAt = s.t;
     const title = t('ls.dup.title', { room: roomName(room) });
-    const k = room === 'water' ? 'w' : room === 'food' ? 'f' : 'r';
+    const k = room === 'water' ? 'w' : room === 'food' ? 'f' : 't';
     const byNeed = [...ids].sort((a, b) => s.p[a].g[k] - s.p[b].g[k]);
     const third = lsAlive(s, g).find((x) => !ids.includes(x)) ?? null;
     pushChat({ who: null, text: t('ls.dup.sys', { names: ids.map(name).join('と'), room: roomName(room) }), kind: 'sys' });
@@ -2656,7 +2656,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   async function thirdPicks(room: LsDest, ids: CharId[], pick: CharId | null, title: string) {
     pushChat({ who: 'hero', text: pick ? t('ls.me.letGo', { name: name(pick), room: roomName(room) }) : t('ls.me.noComment') });
     setChoices({ title, ask: '', items: [] });
-    const k = room === 'water' ? 'w' : room === 'food' ? 'f' : 'r';
+    const k = room === 'water' ? 'w' : room === 'food' ? 'f' : 't';
     // 頼まれた時は頼まれなかった方が、何も言わなければゲージに余裕のある方が考える
     const asked = pick ? ids.filter((x) => x !== pick) : [[...ids].sort((a, b) => s.p[b].g[k] - s.p[a].g[k])[0]];
     for (const id of asked) {
@@ -2724,9 +2724,8 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const needSaid = new Map<CharId, number>();
   /** 会話で「この部屋に行かせて」と頼んだ人の、会議での行き先（任せると答えたのに別の部屋を選んでいた。2026-12-24） */
   const plea = new Map<CharId, { stage: number; room: LsDest }>();
-  /** 部屋へ行けば戻せるゲージ（休養は入れない。休養だけが低い人が「給水所に行かないと持たない」と言っていた。2026-12-25） */
-  const minNeed = (id: CharId) => Math.min(s.p[id].g.w, s.p[id].g.f, s.p[id].g.t);
-  const needDanger = (id: CharId) => lsDanger({ ...s.p[id].g, r: 100 });
+    const minNeed = (id: CharId) => Math.min(s.p[id].g.w, s.p[id].g.f, s.p[id].g.t);
+  const needDanger = (id: CharId) => lsDanger(s.p[id].g);
   const needOk = (id: CharId) => minNeed(id) < 12 || (needSaid.get(id) ?? -9) < s.stage - 1;
   let confided = false;
   function dailyScript(al: CharId[], when: 'start' | 'end', force?: 'half' | 'deep'): UpScript | null {
@@ -3043,7 +3042,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (k === 'key' || k === 'fuse' || k === 'medicine' || k === 'fuel' || k === 'goggles' || k === 'flashlight') return t(`ls.gb.eff.${k}`);
     if (k === 'thermos') return t('ls.gb.eff.thermos', { t: H.thermos.t, w: H.thermos.w });
     const gain = lsItemGain(k, s.stage);
-    if (k === 'spoiled') return t('ls.gb.eff.spoiled', { f: LS_CONF.approved.spoiled.f, r: LS_CONF.approved.spoiled.r });
+    if (k === 'spoiled') return t('ls.gb.eff.spoiled', { f: LS_CONF.approved.spoiled.f });
     if (k === 'cook') return t('ls.gb.eff.cook', { n: gain.v });
     if (k === 'coat1' || k === 'coat2') return t('ls.gb.eff.coat', { n: Math.round(LS_CONF.approved.coat[k] * 100) });
     if (k === 'blanket' || k === 'heater') return t(`ls.gb.eff.${k}`, { n: gain.v });
@@ -3105,10 +3104,10 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const m: LsMove = to ? { t: 'use', item: 'thermos', to } : { t: 'use', item: 'thermos' };
     if (dead || !lsValid(s, 'hero', m)) { Sound.se('error'); return; }
     const who = to ?? 'hero';
-    const before = lsG4(s.p[who].g);
+    const before = lsGauges(s.p[who].g);
     ui.submit(m);
     Sound.se('lsDrink');
-    void lsShowGain(t('ls.gain.eat'), [{ id: who, before, after: lsG4(s.p[who].g) }]);
+    void lsShowGain(t('ls.gain.eat'), [{ id: who, before, after: lsGauges(s.p[who].g) }]);
     afterMove();
     paintBoard(true);
     paint();
@@ -3216,9 +3215,9 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   }
   /** 主人公が口にした時のゲージの上がり方（12-15 本人：大画面で） */
   function gainAfter(head: string, run: () => void) {
-    const before = lsG4(s.p.hero.g);
+    const before = lsGauges(s.p.hero.g);
     run();
-    void lsShowGain(head, [{ id: 'hero', before, after: lsG4(s.p.hero.g) }]);
+    void lsShowGain(head, [{ id: 'hero', before, after: lsGauges(s.p.hero.g) }]);
   }
   function nightSnack(eat: Bag): boolean {
     const m: LsMove = { t: 'nightSnack', eat };
@@ -3372,10 +3371,10 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       if (bed.active() || queued.has(id) || (lines.get(id)?.until ?? 0) > game.simTime) return null;
       const p = s.p[id];
       if (lsDanger(p.g) === 'safe') return null;
-      const m = Math.min(p.g.w, p.g.f, p.g.t, p.g.r);
-      const low = m === p.g.t ? 'cold' : m === p.g.w ? 'thirst' : m === p.g.f ? 'hungry' : 'tired';
+      const m = Math.min(p.g.w, p.g.f, p.g.t);
+      const low = m === p.g.t ? 'cold' : m === p.g.w ? 'thirst' : 'hungry';
       // 原案500（不足・危険の呟き）：2つ以上が弱っていれば「どれから」、危ない時は強い言い方
-      if ([p.g.w, p.g.f, p.g.t, p.g.r].filter((x) => x < 30).length >= 2 && hashOf(id, 13) % 2 === 0) return tl('mur.multi', id);
+      if ([p.g.w, p.g.f, p.g.t].filter((x) => x < 30).length >= 2 && hashOf(id, 13) % 2 === 0) return tl('mur.multi', id);
       return tl(lsKey(`mur.${low}`, lsDanger(p.g) === 'danger' && 'danger'), id);
     },
     extras: [

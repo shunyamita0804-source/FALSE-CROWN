@@ -119,20 +119,20 @@ export function bagOpenIcon(id: CharId): HTMLElement {
   return h('i', { class: 'ls-bag-art ls-bag-open', style: `--bag:${c};--body:url("${LS_HUD('ls_bag_open_body')}");--detail:url("${LS_HUD('ls_bag_open_detail')}")` });
 }
 
-/** ゲージ4本（自分は数字、仲間は棒だけ）。名前の代わりにアイコン（しずく・乾パン・温度計・三日月）。12-14 極寒で体温を足した */
-export function gaugeBars(g: { w: number; f: number; r: number; t?: number }, exact: boolean): HTMLElement {
-  return h('div', { class: 'ls-gauges g4' }, ...(['w', 'f', 't', 'r'] as const).map((k) => {
-    const v = Math.max(0, Math.min(100, g[k] ?? 100));
+/** ゲージ3本（自分は数字、仲間は棒だけ）。名前の代わりにアイコン（しずく・乾パン・温度計）。12-25 本人：休養（疲れ）は無くした */
+export function gaugeBars(g: LsGauges, exact: boolean): HTMLElement {
+  return h('div', { class: 'ls-gauges' }, ...(['w', 'f', 't'] as const).map((k) => {
+    const v = Math.max(0, Math.min(100, g[k]));
     return h('div', { class: `ls-g ls-g-${k}${v < 20 ? ' low' : ''}`, title: t(`ls.g.${k}`) },
       h('img', { class: 'ls-g-ic', src: LS_HUD(`ls_gauge_ic_${k}`), alt: t(`ls.g.${k}`) }),
       h('div', { class: 'ls-g-bar' }, h('i', { style: `background-image:url("${LS_HUD(`ls_gauge_fill_${k}`)}");clip-path:inset(0 ${100 - v}% 0 0)` })),
-      exact ? h('b', null, String(Math.round(g[k] ?? 100))) : null);
+      exact ? h('b', null, String(Math.round(g[k]))) : null);
   }));
 }
 
-/** ゲージ4本の値 */
-export type LsG4 = { w: number; f: number; t: number; r: number };
-export const lsG4 = (g: { w: number; f: number; r: number; t?: number }): LsG4 => ({ w: g.w, f: g.f, t: g.t ?? 100, r: g.r });
+/** ゲージ3本の値（写し） */
+export type LsGauges = { w: number; f: number; t: number };
+export const lsGauges = (g: LsGauges): LsGauges => ({ w: g.w, f: g.f, t: g.t });
 /** 出来事の一行（チームに見えた物だけ） */
 export function eventText(e: LsEvent, name: (id: CharId) => string): string | null {
   const nm = e.who ? name(e.who) : '';
@@ -190,7 +190,7 @@ export function eventText(e: LsEvent, name: (id: CharId) => string): string | nu
     case 'heater': return t('ls.ev.heater', { name: nm });
     case 'chilled': return t(e.where === 'common' ? 'ls.ev.chilledCommon' : 'ls.ev.chilledBed', { n: e.n ?? 0 });
     // 段階③
-    case 'sick': return t('ls.ev.sick', { name: nm, f: LS_CONF.approved.spoiled.f, r: LS_CONF.approved.spoiled.r });
+    case 'sick': return t('ls.ev.sick', { name: nm, f: LS_CONF.approved.spoiled.f });
     case 'locked': return e.fac ? t('ls.ev.locked', { fac: t(`ls.fac.${e.fac}`) }) : null;
     case 'tossed': return t('ls.ev.tossed', { name: nm });
     // 12-15：異変・明かり・隠しアイテム（使ったことが見えた物だけ）
@@ -200,7 +200,7 @@ export function eventText(e: LsEvent, name: (id: CharId) => string): string | nu
     case 'thermos': return e.to ? t('ls.ev.thermosTo', { name: nm, to }) : t('ls.ev.thermos', { name: nm });
     case 'fuel': return t('ls.ev.fuel', { name: nm });
     case 'medicine': return t('ls.ev.medicine');
-    case 'slept': return e.sleep ? t('ls.ev.slept', { r: e.sleep.r, t: `${e.sleep.t >= 0 ? '+' : ''}${e.sleep.t}`, where: t(`ls.sleep.where.${e.sleep.where}${e.sleep.two ? '2' : ''}`) }) : null;
+    case 'slept': return e.sleep ? t('ls.ev.slept', { t: `${e.sleep.t >= 0 ? '+' : ''}${e.sleep.t}`, where: t(`ls.sleep.where.${e.sleep.where}${e.sleep.two ? '2' : ''}`) }) : null;
     default: return null;
   }
 }

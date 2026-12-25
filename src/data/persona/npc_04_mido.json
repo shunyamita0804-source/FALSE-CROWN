@@ -942,9 +942,6 @@
   "ls.say.mur.hungry": [
    "……腹が減った"
   ],
-  "ls.say.mur.tired": [
-   "……眠い"
-  ],
   "ls.say.pactAsk": [
    "次の分配で、互いに回す。君にも損の無い話だ"
   ],
@@ -1093,9 +1090,6 @@
   ],
   "ls.say.night.hungry": [
    "……腹が減ったな。口にすると、余計にこたえる"
-  ],
-  "ls.say.night.tired": [
-   "……さすがに、眠い……"
   ],
   "ls.say.night.two": [
    "……悪くない。だが、寝返りは控えろよ"
@@ -1425,9 +1419,6 @@
   "ls.say.mur.cold.danger": [
    "……震えが、止まらん……"
   ],
-  "ls.say.mur.tired.danger": [
-   "……立っているのも、つらい……"
-  ],
   "ls.say.last.plain.team": [
    "……私はここまでだ。残った2人、負けることは許さんぞ"
   ],
@@ -1439,9 +1430,6 @@
   ],
   "ls.say.tobed": [
    "寝室へ行くぞ。明日も朝から動く"
-  ],
-  "ls.say.tobed.tired": [
-   "……横になる。これ以上は、判断を誤る"
   ],
   "ls.say.tobed.cold": [
    "寝室まで冷えていては、休む意味が無いぞ"

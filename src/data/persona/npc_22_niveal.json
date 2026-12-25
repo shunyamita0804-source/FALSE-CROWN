@@ -475,9 +475,6 @@
   "ls.say.mur.hungry": [
    "マカロン……"
   ],
-  "ls.say.mur.tired": [
-   "もう歩けなーい……"
-  ],
   "ls.say.pactAsk": [
    "ねえ、次の分配、二人で回しっこしない？"
   ],
@@ -626,9 +623,6 @@
   ],
   "ls.say.night.hungry": [
    "……お腹すいた。……マカロンの夢、見よ。"
-  ],
-  "ls.say.night.tired": [
-   "……もうだめ。おやすみ……。"
   ],
   "ls.say.night.two": [
    "……ふふっ、あったかい。"
@@ -957,9 +951,6 @@
   "ls.say.mur.cold.danger": [
    "……お姉様、寒いよ……"
   ],
-  "ls.say.mur.tired.danger": [
-   "……もう、立てない……"
-  ],
   "ls.say.last.plain.team": [
    "……私はここまでみたい。あとは、お願いね。"
   ],
@@ -971,9 +962,6 @@
   ],
   "ls.say.tobed": [
    "もう寝よ？ 寝室行こ？"
-  ],
-  "ls.say.tobed.tired": [
-   "……もう無理、寝る……"
   ],
   "ls.say.tobed.cold": [
    "お布団、冷たくないといいなぁ……"

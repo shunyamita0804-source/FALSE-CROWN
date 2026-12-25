@@ -475,9 +475,6 @@
   "ls.say.mur.hungry": [
    "……腹が、鳴った"
   ],
-  "ls.say.mur.tired": [
-   "……眠い"
-  ],
   "ls.say.pactAsk": [
    "次の分配で、お互いに回さないか。"
   ],
@@ -626,9 +623,6 @@
   ],
   "ls.say.night.hungry": [
    "……角砂糖が、三つほしい。"
-  ],
-  "ls.say.night.tired": [
-   "……眠い。今日は、夢を見ずに済みそうだ。"
   ],
   "ls.say.night.two": [
    "……人の息の音がする。悪くない。"
@@ -957,9 +951,6 @@
   "ls.say.mur.cold.danger": [
    "……寒い。……寒いな……"
   ],
-  "ls.say.mur.tired.danger": [
-   "……目を、閉じそうだ……"
-  ],
   "ls.say.last.plain.team": [
    "……私は、ここまでだ。あとを、頼む。"
   ],
@@ -971,9 +962,6 @@
   ],
   "ls.say.tobed": [
    "……寝室へ行こう。"
-  ],
-  "ls.say.tobed.tired": [
-   "……もう、横になりたい。"
   ],
   "ls.say.tobed.cold": [
    "……寝る場所は、少しは暖かいか。"

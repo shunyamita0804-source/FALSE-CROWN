@@ -316,14 +316,14 @@ export function lsInfoRoom(host: LsInfoHost) {
   }
   /** 偵察：入った時の他チームの4ゲージ（数字なし）・防寒着 */
   function scoutBody(snap: LsScout[]): HTMLElement[] {
-    const rows: HTMLElement[] = [h('div', { class: 'ls-term-th' }, h('span', null, t('ls.term.who')), ...(['w', 'f', 't', 'r'] as const).map((k) => h('span', null, t(`ls.g.${k}`))))];
+    const rows: HTMLElement[] = [h('div', { class: 'ls-term-th' }, h('span', null, t('ls.term.who')), ...(['w', 'f', 't'] as const).map((k) => h('span', null, t(`ls.g.${k}`))))];
     const teams = [...new Set(snap.map((x) => x.team))].sort();
     for (const ti of teams) {
       rows.push(h('div', { class: 'ls-term-team' }, teamLabel(ti)));
       for (const x of snap.filter((y) => y.team === ti)) {
         rows.push(h('div', { class: `ls-term-row${x.alive ? '' : ' dead'}` },
           h('span', { class: 'nm' }, face(x.id, 'ls-face-xs'), host.name(x.id), isAlly(x.id) ? h('i', { class: 'ally' }, t('ls.term.allyTag')) : null),
-          ...(x.alive ? (['w', 'f', 't', 'r'] as const).map((k) => h('span', { class: `bar g-${k}` }, h('i', { style: `width:${Math.max(0, Math.min(100, x.g[k]))}%` })))
+          ...(x.alive ? (['w', 'f', 't'] as const).map((k) => h('span', { class: `bar g-${k}` }, h('i', { style: `width:${Math.max(0, Math.min(100, x.g[k]))}%` })))
             : [h('span', { class: 'gone' }, t('ls.term.down'))]),
           x.alive && x.wear ? h('small', { class: 'coat' }, itemName(x.wear === 2 ? 'coat2' : 'coat1')) : null));
       }
