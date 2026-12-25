@@ -57,7 +57,7 @@ export const ARK_MAPS: Omit<RoomDef, "ambient">[] = [
   ARK2_MAP,
   {
     id: ARK_HUB,
-    name: "パンデミック・アーク",
+    name: "ロックダウン・アーク",
     floor: "1F",
     area: "ground",
     theme: "arena",

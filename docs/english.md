@@ -52,7 +52,7 @@ node scripts/locale/en.mjs check           差し込み口・日本語の残り�
 
 | 日本語 | 英語 |
 |---|---|
-| クラウン・インサイト／パンデミック・アーク／クラウン・ゲート | Crown Insight / Pandemic Ark / Crown Gate |
+| クラウン・インサイト／ロックダウン・アーク／クラウン・ゲート | Crown Insight / Lockdown Ark / Crown Gate |
 | ラスト・サバイバル／クラウン・カンパニー | Last Survival / Crown Company（仮の決め） |
 | クラウン・バンク／トラップ・ボックス／クラウン・パーク | Crown Bank / Trap Box / Crown Park |
 | クラウン・ホールデム／クラウン・フォート／決勝 | Crown Hold'em / Crown Fort / The Last Throne |

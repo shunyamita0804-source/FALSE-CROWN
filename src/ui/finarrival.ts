@@ -18,9 +18,9 @@ const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 export async function finBriefing(_slot: MatchSlot): Promise<void> {
   const g = G.state!, key = `finBriefed:${g.day}`;
   if (g.flags[key]) return;
-  const labels = mainZoomLabels(g.day, t('fin.tag')), name = t('eng.fin.name');
+  const labels = mainZoomLabels(g.day, 'fin'), name = t('eng.fin.name');
   G.fieldVisible = true; G.camFocus = { x: 8, y: 4 }; setMatchFurniture(null); standAll(g, 'main_arena');
-  setScreenProvider('main_arena', () => ({ key: 'fin-brief', build: () => mainScreenPreview(name, labels) }));
+  setScreenProvider('main_arena', () => ({ key: 'fin-brief', build: () => mainScreenPreview(name, labels, t('fin.tag')) }));
   try {
     await wait(700);
     await screenZoom(name, 'in', labels);

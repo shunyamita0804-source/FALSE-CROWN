@@ -172,7 +172,7 @@ export function renderArk(v: ArkView, ui: MatchUi): { main: HTMLElement } {
       h(
         "div",
         { class: "ark-head" },
-        h("b", null, "パンデミック・アーク"),
+        h("b", null, "ロックダウン・アーク"),
         h("span", null, `R${v.round}/3 · ${t(`ark.phase.${v.phase}`)}`),
         ui.hallBack
           ? closeX(t("common.close"), () => ui.hallBack?.(), "ark-x")
@@ -435,7 +435,7 @@ export function arkTabletMap(v: ArkView, ui: MatchUi): HTMLElement {
     viewBox: "0 0 40 28",
     class: "ark-minimap",
     role: "img",
-    "aria-label": "PANDEMIC ARK 施設マップ",
+    "aria-label": "ロックダウン・アーク 施設マップ",
   });
   svg.append(
     svgEl("rect", {

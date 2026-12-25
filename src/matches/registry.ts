@@ -185,7 +185,7 @@ export const CATALOG: CatalogEntry[] = [
   { id: 'm08', name: 'バリケード', group: 'main', players: '5人' },
   { id: 'm09', name: '四王の戦場・改', group: 'main', players: '4人' },
   { id: 'm10', name: 'トライアングル', group: 'main', players: '3人' },
-  { id: 'm11', name: '最後の王座', group: 'main', players: '2人' },
+  { id: 'm11', name: 'ファイナル・クラウン', group: 'main', players: '2人' },
   { id: 'p01', name: '数字の鎖', group: 'prison', players: '4人' },
   { id: 'p02', name: '瞬間記憶', group: 'prison', players: '4人' },
   { id: 'p03', name: 'スピードカード', group: 'prison', players: '4人' },
@@ -214,9 +214,9 @@ export const CATALOG: CatalogEntry[] = [
   { id: 's07', name: '嘘つきダイス', group: 'sub', players: '2〜4人' },
   { id: 's08', name: '腕立て勝負', group: 'sub', players: '2人' },
   // v11 の 35 競技の後に足した物（docs/lineup.md）。奈落版は元の競技と同じ大会には出ない
-  { id: 'q02', name: 'フラッグ・フラッシュ（奈落版）', group: 'prison', players: '2〜4人' },
-  { id: 'q03', name: 'ツイン・リンク（奈落版）', group: 'prison', players: '3〜4人' },
-  { id: 'q05', name: 'ナンバー・リレー（奈落版）', group: 'prison', players: '2・4人' },
+  { id: 'q02', name: 'フラッグ・フラッシュ', group: 'prison', players: '2〜4人' },
+  { id: 'q03', name: 'ツイン・リンク', group: 'prison', players: '3〜4人' },
+  { id: 'q05', name: 'ナンバー・リレー', group: 'prison', players: '2・4人' },
   // 新しいクラウン・マッチの試作（new_main_matches の設計案。仮名）。日程にはまだ入れない
   { id: 'mk', name: '市場予測（試作）', group: 'main', players: '3〜12人' },
 ];

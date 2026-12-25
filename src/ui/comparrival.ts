@@ -15,7 +15,7 @@ export async function compBriefing(_slot: MatchSlot): Promise<void> {
   const g = G.state!, key = `compRules:${g.day}`;
   if (g.flags[key]) return;
   G.fieldVisible = true; G.camFocus = { x: 8, y: 4 }; setMatchFurniture(null); standAll(g, 'main_arena');
-  const labels = mainZoomLabels(g.day), name = t('eng.comp.name');
+  const labels = mainZoomLabels(g.day, 'comp'), name = t('eng.comp.name');
   setScreenProvider('main_arena', () => ({ key: 'comp-brief', build: () => mainScreenPreview(name, labels, t('comp.arr.tag')) }));
   try {
     await new Promise<void>((r) => setTimeout(r, 700));

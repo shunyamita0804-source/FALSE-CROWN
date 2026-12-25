@@ -486,7 +486,7 @@ export function renderCouncil(s: CouncilState, ui: CouncilUi, rerender: () => vo
     h(
       'header',
       { class: 'akc-head' },
-      h('b', null, 'PANDEMIC ARK　会議'),
+      h('b', null, 'LOCKDOWN ARK　会議'),
       h('span', { class: 'akc-phase' }, (['situation', 'agenda', 'nemawashi', 'vote'] as const).map((p) => h('i', { class: p === s.phase ? 'on' : '' }, PHASE_NAME[p]))),
       h('span', { class: 'akc-clock', 'data-clock': '' }, s.phase === 'result' ? '' : fmt(cPhaseLeft(s))),
       h('span', { class: `akc-role r-${role}` }, `あなた：${ROLE_NAME[role]}`),

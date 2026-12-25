@@ -17,7 +17,7 @@ export const baseOf = (id: string) => BASE_OF[id] ?? id;
 export const Q02: MatchEngine = {
   ...M02,
   id: 'q02',
-  name: 'フラッグ・フラッシュ（奈落版）',
+  name: 'フラッグ・フラッシュ',
   kind: 'prison',
   minPlayers: 2,
   maxPlayers: 4,
@@ -36,7 +36,7 @@ export const Q02: MatchEngine = {
 const Q03_BASE: MatchEngine = {
   ...M03,
   id: 'q03',
-  name: 'ツイン・リンク（奈落版）',
+  name: 'ツイン・リンク',
   kind: 'prison',
   minPlayers: 3,
   maxPlayers: 4,
@@ -61,7 +61,7 @@ export const Q03: MatchEngine = withDraft(Q03_BASE, (s: { pairs: [CharId, CharId
 const Q05_BASE: MatchEngine = {
   ...M05,
   id: 'q05',
-  name: 'ナンバー・リレー（奈落版）',
+  name: 'ナンバー・リレー',
   kind: 'prison',
   minPlayers: 2,
   maxPlayers: 4,

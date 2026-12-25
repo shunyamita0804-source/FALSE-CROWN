@@ -110,7 +110,7 @@
  "fh.arr.got": "12枚の手札を受け取りました",
  "fh.arr.host": "進行役「参加者の皆さんは受付室でカードを受け取り、ホールへお戻りください」",
  "fh.arr.remind": "進行役「まだの方は、右奥の受付室でカードを」",
- "fh.zoom.order": "DAY {day} · MAIN MATCH",
+ "fh.zoom.order": "DAY {day} · CROWN MATCH",
  "fh.zoom.sub": "フォールス・ハンド · {n}人",
  "fh.zoom.tag": "手札を、誰よりも早く手放せ。",
  "sl.fh.title.t": "フォールス・ハンド",

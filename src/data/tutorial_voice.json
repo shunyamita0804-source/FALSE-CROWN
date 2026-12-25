@@ -1387,10 +1387,10 @@
       "textGuide": true,
       "steps": {
         "title": {
-          "file": "01_title.mp3",
-          "text": "フラッグ・フラッシュ、奈落版。",
-          "gain": 1.122,
-          "lufs": -20.0
+          "file": "01_title_v2.mp3",
+          "text": "フラッグ・フラッシュ。国旗を使った、記憶力の競技です。",
+          "gain": 1.035,
+          "lufs": -19.3
         },
         "p1": {
           "file": "02_p1.mp3",
@@ -1435,10 +1435,10 @@
       "textGuide": true,
       "steps": {
         "title": {
-          "file": "01_title.mp3",
-          "text": "ツイン・リンク、奈落版。",
-          "gain": 1.059,
-          "lufs": -19.5
+          "file": "01_title_v2.mp3",
+          "text": "ツイン・リンク。二人の情報共有が試される、経路パズルの競技です。",
+          "gain": 0.776,
+          "lufs": -16.8
         },
         "p1": {
           "file": "02_p1.mp3",
@@ -1476,10 +1476,10 @@
       "textGuide": true,
       "steps": {
         "title": {
-          "file": "01_title.mp3",
-          "text": "ナンバー・リレー、奈落版。",
-          "gain": 0.822,
-          "lufs": -17.3
+          "file": "01_title_v2.mp3",
+          "text": "ナンバー・リレー。数字カードを組み合わせ、目標の数を作る競技です。",
+          "gain": 0.902,
+          "lufs": -18.1
         },
         "p1": {
           "file": "02_p1.mp3",

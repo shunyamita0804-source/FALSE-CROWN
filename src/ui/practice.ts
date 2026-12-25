@@ -23,8 +23,8 @@ import { unlockCastBy } from '../app/castUnlock';
 /** 1 回の練習で進む時間（分） */
 export const PRACTICE_MINUTES = 30;
 
-/** いつでも練習できる競技（メインから移した奈落版と、試作中の競技） */
-const ALWAYS = ['q02', 'q03', 'q05', 'mk'];
+/** いつでも練習できる競技（メインから移した奈落版） */
+const ALWAYS = ['q02', 'q03', 'q05'];
 
 /** 練習の人数：奈落版は 4 人（Q05 は 4 人、Q03 も 4 人）、ほかは大会と同じ人数 */
 export function practicePlayers(id: string): number {

@@ -10,7 +10,7 @@ import { icon, v11Url } from './art';
 import { h, type Child } from './dom';
 import { img } from './games/fin_kit';
 import './games/fin_slides.css';
-import { arrow, big, card, col, row } from './slidekit';
+import { arrow, big, card, col, matchSub, row } from './slidekit';
 import { focus, type VoicedGuide } from './voicetut';
 
 const A = CONF.approved, P = CONF.provisional;
@@ -34,7 +34,7 @@ function rail(pos: number): HTMLElement {
 }
 
 const FIG: Record<string, () => HTMLElement> = {
-  title: () => h('div', { class: 'vt-titlecard sl-title fs-title' }, pic('em_final', 'fs-title-em'), h('small', null, 'FINAL MATCH'), h('b', null, t('fin.title')), getLang() === 'ja' ? h('span', null, 'THE LAST THRONE') : null),
+  title: () => h('div', { class: 'vt-titlecard sl-title fs-title' }, pic('em_final', 'fs-title-em'), h('small', null, 'FINAL MATCH'), h('b', null, t('fin.title')), getLang() === 'ja' ? h('span', null, 'FINAL CROWN') : null, h('span', { class: 'sl-sub' }, matchSub('fin'))),
   order: () => col('', row('', ...(['hb', 'mon', 'rush'] as const).map((g) => card('', g, pic(`em_final_${g}`, 'em'), cap(t(`fin.${g}.name`))))), row('', card('', 'lot', w('lot')), big(String(FIN_NEED), w('win'), 'gold'))),
   plain: () => row('', card('ng', 'medal', no(icon('piece_gold', 'fs-pic em')), cap(w('noMedal'))), card('ng', 'talk', no(h('img', { class: 'fs-pic em', src: v11Url('day12/info_kind_promise') ?? '', alt: '' })), cap(w('noTalk'))), card('gold', 'again', pic('em_final', 'em'), cap(w('again')))),
   hb1: () => col('', row('', digits(t('fin.you'), '5274'), pic('gate', 'gate'), digits(w('foe'), '????')), row('', card('', 'sec', w('sec', { n: P.hb.guessSec })))),

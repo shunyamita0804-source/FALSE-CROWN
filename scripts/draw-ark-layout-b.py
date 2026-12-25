@@ -27,7 +27,7 @@ def dashed(ps):
 def hide(p):
  x,y=pt(p);d.rounded_rectangle((x-19,y-16,x+19,y+16),4,fill='#36485b');txt((x,y-1),'隠',23,c='white',b=True)
 txt((80,47),'PANDEMIC ARK',42,anchor='lm',b=True)
-txt((80,97),'パンデミック・アーク｜動線ラフ B案',29,anchor='lm')
+txt((80,97),'ロックダウン・アーク｜動線ラフ B案',29,anchor='lm')
 txt((1620,54),'配置・数値は相談用',24,anchor='rm')
 txt((1620,99),'奥行き追加／大小の異形7室／秘密通路',22,anchor='rm',c='#627286')
 d.rounded_rectangle((55,155,1640,2430),22,fill='#e0e5ec')

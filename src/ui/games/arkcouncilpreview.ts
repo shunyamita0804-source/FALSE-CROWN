@@ -37,7 +37,7 @@ export function openArkCouncilPreview(): void {
         'section',
         { class: 'akc-setup', 'data-testid': 'ark-council-setup' },
         closeX('閉じる', quit),
-        h('b', { class: 'akc-setup-title' }, 'PANDEMIC ARK　新しい会議の試作'),
+        h('b', { class: 'akc-setup-title' }, 'LOCKDOWN ARK　新しい会議の試作'),
         h('small', null, '1議題を最後まで通す試作です。顔ぶれ・足取り・関係は毎回の乱数。本番の ARK にはまだつないでいません。'),
         opt('あなたの役職', [['citizen', '市民'], ['inspector', '検査官'], ['spreader', '感染者'], ['insider', '内通者']] as [CRole, string][], () => role, (v) => (role = v)),
         opt('場面', [['heroAccused', '自分が議題になる'], ['coverAsk', '庇ってと頼まれる'], ['free', 'おまかせ']] as [CScene, string][], () => scene, (v) => (scene = v)),

@@ -1,5 +1,5 @@
 {
-  "eng.fort.name": "クラウン・フォート",
+  "eng.fort.name": "クラウン・フォート", "eng.fort.sub": "～砦の争奪戦～",
   "eng.fort.summary": "隠して送った兵の数で、6つの砦を取り合う。",
   "fort.rules.0": "3人が同時に、24人の兵を6つの砦へ分けて送ります。",
   "fort.rules.1": "兵は覆いのある馬車で運ぶので、何人送ったかは相手に見えません。",
@@ -166,7 +166,7 @@
   "fort.stage.open": "第{n}の砦を開く",
   "fort.stage.talk": "相談",
   "fort.arr.ready": "準備ができたら、位置につく",
-  "fort.arr.tag": "3人の砦取り",
+  "fort.arr.tag": "隠した兵の数を、読み切れ。",
   "fort.arr.host": "操作盤の前へ、お進みください。",
   "fort.arr.title": "クラウン・フォート",
   "fort.arr.prompt": "手前の操作盤の前へ",

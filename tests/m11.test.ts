@@ -36,7 +36,7 @@ describe('カード対決', () => {
   });
 });
 
-describe('M11 最後の王座', () => {
+describe('M11 ファイナル・クラウン', () => {
   it('5 種目を順に行う。補助の手は受け付けない', () => {
     const s = M11.init(TWO, Rng.from(5)) as M11State;
     expect(EVENTS.map((e) => e.id)).toEqual(['m01', 'p02', 'm05', 'm07', 'duel']);

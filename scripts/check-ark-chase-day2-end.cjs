@@ -1,5 +1,5 @@
 // DAY2 の本編 PANDEMIC ARK（12-13 から追いかけっこ版）を本番の流れで最後まで。check-ark-day2-end.cjs（会議あり＝旧版）の追いかけっこ版。
-// 開発者メニューの「パンデミック・アーク新」（DAY1 は新 DAY1 を自動対戦）から、受付 → 説明 → 2ゲーム（それぞれ探索3ラウンド・間10秒、間に真相の開示と役職の引き直し）→ 結果 → 大会の結果・棟分け → DAY2 の奈落マッチか DAY3 の朝。
+// 開発者メニューの「ロックダウン・アーク新」（DAY1 は新 DAY1 を自動対戦）から、受付 → 説明 → 2ゲーム（それぞれ探索3ラウンド・間10秒、間に真相の開示と役職の引き直し）→ 結果 → 大会の結果・棟分け → DAY2 の奈落マッチか DAY3 の朝。
 // 主人公は動かない（感染されれば幽霊）。会場の時計は早送りする。手で遊んだ確認ではない。
 // npm run build の後に sh scripts/with-preview.sh node scripts/check-ark-chase-day2-end.cjs [写真の保存先]
 const { chromium } = require('playwright');
@@ -19,7 +19,7 @@ const fs = require('node:fs');
     await page.goto(process.env.ARK_PREVIEW_URL || 'http://localhost:4173/FALSE-CROWN/');
     await page.evaluate(() => localStorage.setItem('fc.devDayLimitOff', '0'));
     await page.getByText('開発者メニュー', { exact: true }).tap();
-    await page.getByRole('button', { name: /^パンデミック・アーク新/ }).tap();
+    await page.getByRole('button', { name: /^ロックダウン・アーク新/ }).tap();
     // 受付の前まで（DAY1 の自動対戦 → DAY2 の朝 → ゲームホール）
     for (let i = 0; i < 400; i++) {
       const ok = await page.evaluate(() => { const G = window.__fc.G; return !!(G.hall && G.state?.match?.id === 'ark' && G.state.phase === 'rules'); }).catch(() => false);
