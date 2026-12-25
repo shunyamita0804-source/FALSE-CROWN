@@ -565,7 +565,7 @@ export function initJobs(): void {
       c0 = U.g.co;
     J.L = c0.lv[role] - 1;
     J.mult = RL.jobM(U.g, p0, role);
-    J.vow = p0.vow && p0.vow.k === U.g.k - 1 && !p0.vow.b ? p0.vow : null;
+    J.vow = p0.vow && p0.vow.k === U.g.k - 1 && !p0.vow.b && !p0.vow.s ? p0.vow : null;
     const T = RL.tools(p0),
       hd = false;
     // 途中で閉じた仕事は、同じ盤の続きから。終えた後なら、その達成率のまま

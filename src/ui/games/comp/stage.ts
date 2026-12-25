@@ -377,7 +377,7 @@ export function initStage(): void {
           rise = !u.from || at(u.to) < at(u.from);
         se(u.i ? 'vote' : 'jingle', 0.7);
         await U.big(
-          `<div class="rep pro9 ${u.i ? '' : 'me'}"><img src="${U.pic(p, rise ? (u.i ? 'smile' : 'laugh') : 'surprise')}" alt=""><div><small>${tt(rise ? 'comp.stage.up' : 'comp.stage.mv')}</small>${nm(p)}<p>${u.from ? `<img src="${U.emblem(u.from)}" alt=""><i></i>` : ''}<img class="nw" src="${U.emblem(u.to)}" alt=""><b>${roleName(u.to)}</b></p></div></div>`,
+          `<div class="rep pro9 ${u.i ? '' : 'me'}"><img src="${U.pic(p, rise ? (u.i ? 'smile' : 'laugh') : 'surprise')}" alt=""><div><small>${tt(rise ? 'comp.stage.up' : u.from === 'sen' ? 'comp.stage.down' : 'comp.stage.mv')}</small>${nm(p)}<p>${u.from ? `<img src="${U.emblem(u.from)}" alt=""><i></i>` : ''}<img class="nw" src="${U.emblem(u.to)}" alt=""><b>${roleName(u.to)}</b></p></div></div>`,
           ms,
         );
       };
