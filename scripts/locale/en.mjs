@@ -39,7 +39,7 @@ export const AREAS = {
   day4: { k: ['ls'], d: ['ls'] },
   life: { k: [], d: ['meal_scenes', 'scene_after', 'drama_1223', 'talk_events', 'birthday', 'gossip_scenes', 'ripple', 'after_lines', 'life_after', 'life_scenes_1216', 'life_scenes', 'night_out', 'match_impressions', 'fame', 'dialogue'] },
   love: { k: [], d: ['lover', 'arrow_night', 'goukon_talk'] },
-  day6: { k: ['cbank'], d: ['cbank', 'cbank_voice'] },
+  day6: { k: ['cbank'], d: ['cbank', 'cbank_voice'], p: ['cbank_lines'] },
   day7: { k: ['tb'], d: ['tb'] },
   day8: { k: ['park'], d: ['park'] },
   day9: { k: ['pk', 'cheer'], d: ['pk', 'pk_lines'] },
@@ -49,7 +49,7 @@ export const AREAS = {
   // プログラムの中に書かれた文（code.mjs が集める）
   code: {},
   company: { k: ['comp'], d: ['comp'], p: ['comp_lines', 'comp_news_lines'] },
-  persona: { p: ['npc_lines', 'cbank_lines', 'cheer_lines', 'fin_lines', 'ls_lines', 'pair_lines', 'pm_lines', 'tb_lines'], persona: true },
+  persona: { p: ['npc_lines', 'cheer_lines', 'fin_lines', 'ls_lines', 'pair_lines', 'pm_lines', 'tb_lines'], persona: true },
   // いまの日程に出ない競技（データは残してある）。最後でよい
   retired: { k: ['cc', 'cq', 'ct', 'fh', 'quest', 'wp', 'ark'], d: ['achievements', 'puzzle_data', 'match_guide', 'ct_lines', 'quest', 'fh', 'wp', 'ct', 'cq'], p: ['ark_council'] },
 };

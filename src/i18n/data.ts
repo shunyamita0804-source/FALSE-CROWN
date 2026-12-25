@@ -13,7 +13,29 @@ export function lineIf(ja: string): string | undefined {
   // 主人公の性別で言い方を変える台詞（男の主人公にランスの「かわいいじゃん」など。npc/heroAlt.ts）
   const alt = jaAlt(ja);
   if (getLang() === 'ja' || !JP.test(alt)) return alt;
-  return lineOf(alt) ?? lineOf(ja) ?? filledLine(ja);
+  return lineOf(alt) ?? lineOf(ja) ?? filledLine(ja) ?? otherDay(ja);
+}
+
+/**
+ * 話す時刻に合わせて「明日」を「今日」「後で」に、「昨日」を「さっき」に直した台詞（core/talkEvents.ts の dayWord・fillTalk、
+ * core/state.ts の matchDayWord）は原文と合わなくなる。元の言い方に戻して引き、訳の方も同じように直す
+ */
+const DAY_BACK: [RegExp, string, (en: string) => string][] = [
+  [/今日/g, '明日', (en) => en.replace(/\b([Tt])omorrow\b/g, (_, c: string) => (c === 'T' ? 'Today' : 'today'))],
+  [/後で/g, '明日の朝', (en) => en.replace(/\b([Tt])omorrow morning\b/g, (_, c: string) => (c === 'T' ? 'Later' : 'later'))],
+  [/さっき/g, '昨日', (en) => en.replace(/\b([Yy])esterday\b/g, (_, c: string) => (c === 'Y' ? 'Earlier' : 'earlier'))],
+];
+function otherDay(ja: string): string | undefined {
+  for (const [now, back, fix] of DAY_BACK) {
+    const n = ja.match(now)?.length ?? 0;
+    // どの語を直したかは分からないので、組み合わせを順に試す（1 つの台詞に出るのは多くて 2、3 回）
+    for (let mask = 1; n && n <= 3 && mask < 1 << n; mask++) {
+      let i = 0;
+      const src = ja.replace(now, (w) => ((mask >> i++) & 1 ? back : w)), en = lineOf(src) ?? filledLine(src);
+      if (en !== undefined) return fix(en);
+    }
+  }
+  return undefined;
 }
 
 /**
@@ -100,13 +122,15 @@ export function plainMarks(text: string): string {
  * プログラムの中に書いた日本語（lineText を通していない物）は、ここで訳を引く。訳が無ければそのまま出る。
  * 「 · 」や全角の空白でつないだ文は、つなぎ目で分けて引く
  */
-const JOINT = /(\s*[·／|]\s*|\s*[▲▼◀▶]\s*|　+|\s\/\s|\n+|\u2028)/;
+const JOINT = /(\s*[·／|]\s*|\s*[▲▼◀▶]\s*|　+|\s\/\s|:\s|\n+|\u2028)/;
 export function shownText(text: string): string {
   if (getLang() === 'ja') return text;
   // 英語の文に「A・B」「AとB」の並びだけが入った物
   if (!JP.test(text.replace(/[・と]/g, ''))) return plainMarks(text.replace(/\s*[・、]\s*/g, ', ').replace(/と/g, ' and '));
   const lead = /^\s*/.exec(text)![0], tail = /\s*$/.exec(text.slice(lead.length))![0], body = text.slice(lead.length, text.length - tail.length);
-  let out = lineIf(body);
+  // 「約束: …」のように、見出しと文を「: 」でつないだお知らせ
+  const label = /^([^:]{1,12}): (?=.)/s.exec(body), named = label && lineOf(label[1]);
+  let out = named ? `${named}: ${shownText(body.slice(label[0].length))}` : lineIf(body);
   // 「。」の後でも分ける（字幕は一文ずつ出る）
   const cut = body.replace(/。(?=[^」』）\s])/g, '。\u2028');
   if (out === undefined && JOINT.test(cut)) out = cut.split(JOINT).map((x, i) => (i % 2 ? (x === '\u2028' ? ' ' : x) : lineIf(x) ?? (JP.test(x) ? listed(x) : undefined) ?? x)).join('');
