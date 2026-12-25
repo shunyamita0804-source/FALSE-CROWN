@@ -505,11 +505,13 @@ const { newPhoneContext, offscreen, untappable } = require('./iphone.cjs');
         continue;
       }
       // 変電室から戻った時は、卓に座って報告の画面が開くまで自動の手を出さない（先に報告されて、見る所が無くなる）
-      if (s.ls.phase === 'declare' && !s.top && !shots.has('inforep') && s.ls.hero.alive && (await page.evaluate(() => { const m = window.__fc.G.state.match.state; const b = m.p.hero; if (b.room !== 'info' || b.decl) return false; for (const it of ['water', 'bread']) if (!b.got[it]) { b.got[it] = 1; b.bag[it]++; } return true; }))) { await page.waitForTimeout(400); continue; }
+      if (s.ls.phase === 'declare' && !s.top && !shots.has('inforep') && s.ls.hero.alive && (await page.evaluate(() => { const m = window.__fc.G.state.match.state; const b = m.p.hero; if (b.room !== 'info' || b.decl) return false; for (const it of ['water', 'bread', 'can', 'kairo']) if (!b.got[it]) { b.got[it] = 1; b.bag[it]++; } return true; }))) { await page.waitForTimeout(400); continue; }
       // 12-25 本人：変電室から戻った人の報告。話題ごとに 話す・黙る・嘘をつく を押すだけ（全部に指が届くか・下の文が変わるか）
       if (s.ls.phase === 'declare' && s.top === 'lsBoard' && !shots.has('inforep') && (await page.locator('.ls-c-info').count())) {
         shots.add('inforep'); await page.waitForTimeout(300); await shot('05-info-report');
         const says = () => page.locator('.ls-c-info-say').allTextContents(); const before = await says();
+        const over = await page.evaluate(() => { const e = document.querySelector('.ls-c-side'); const side = e.getBoundingClientRect(); return { scroll: e.scrollHeight - e.clientHeight, hidden: [...e.querySelectorAll('.ls-c-step, .ls-c-info-btns, .ls-c-info-say, .ls-c-btn, .ls-c-note')].filter((x) => { const r = x.getBoundingClientRect(); return r.bottom > side.bottom + 1 || r.right > side.right + 1 || x.scrollWidth > x.clientWidth + 1; }).map((x) => x.className + ':' + x.textContent) }; });
+        console.log('info report fit', JSON.stringify(over)); if (over.scroll > 1 || over.hidden.length) throw Error('info report does not fit ' + JSON.stringify(over));
         const bad = [...await untappable(page, '.ls-c-info ~ .ls-c-btn'), ...await untappable(page, '.ls-c-info-btns .btn')]; if (bad.length) throw Error('info report buttons ' + bad);
         await page.locator('.ls-c-info').first().getByRole('button', { name: '嘘をつく' }).tap(); await page.locator('.ls-c-info').last().getByRole('button', { name: '黙る' }).tap(); await page.waitForTimeout(250);
         const after = await says(); console.log('info report', JSON.stringify(before), JSON.stringify(after)); if (after[0] === before[0] || after.at(-1) === before.at(-1)) throw Error('info report line did not change');

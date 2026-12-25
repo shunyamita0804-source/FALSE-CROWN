@@ -359,8 +359,12 @@ export interface LsEvent {
   rested?: CharId[];
   /** 異変の中身（alarm） */
   alarm?: LsAlarm;
-  /** 見せてで出た隠しアイテム（shown） */
+  /** 見せてで出た隠しアイテム（shown）。share では who の分（hids2＝to の分） */
   hids?: LsHidden[];
+  hids2?: LsHidden[];
+  /** バッグを見せ合う（share）：bag・bag2 のうち、今回手に入れた分（まだ報告していない）。前の版の記録には無い */
+  fresh?: Bag;
+  fresh2?: Bag;
   who?: CharId;
   to?: CharId;
   /** 密談の中身・疑われた人など */
@@ -719,6 +723,13 @@ export function lsCanUnlock(s: LsState, id: CharId, room: LsRoom): boolean {
   if (room !== 'water' && room !== 'food' && room !== 'supply') return false;
   if (room === 'water' && s.alarm === 'nowater') return false;
   return (g.locks ?? []).includes(room) && !g.used[room];
+}
+/** マスターキーを今この扉で使えるか。まだ動いていない人は、その場で「残る」にしてから開ける（12-25：先に「残る」を選ばないと扉に何も出ず、使えると気づけなかった） */
+export function lsKeyReady(s: LsState, id: CharId, room: LsRoom): boolean {
+  const p = s.p[id];
+  if (!p) return false;
+  if (p.room || p.out) return lsCanUnlock(s, id, room);
+  return lsCanUnlock({ ...s, p: { ...s.p, [id]: { ...p, room: 'stay', out: true } } }, id, room);
 }
 /** 異変を引く（ステージ3から。同じ異変は続けない） */
 function rollAlarm(r: ReturnType<typeof rng>, stage: number, prev: LsAlarm | null | undefined): LsAlarm | null {
@@ -1224,8 +1235,9 @@ function toCook(s: LsState) {
     const alive = lsAlive(s, g);
     // 段階③：キッチンがロックされている（黒焦げ）。鍋の物は次のステージへ持ち越し
     // 12-15：固形燃料を持っている人がいれば、黒焦げのキッチンでも作れる
-    const burnt = (g.locks ?? []).includes('kitchen') && !alive.some((id) => hidN(s.p[id], 'fuel') > 0);
-    for (const id of alive) s.p[id].cv = g.pot > 0 && !burnt ? undefined : null;
+    // 12-25 本人「いつ使うか」：燃料は勝手に使わない。持っている人だけに聞く（黙っていれば、持っている事は知られない）
+    const burnt = (g.locks ?? []).includes('kitchen');
+    for (const id of alive) s.p[id].cv = g.pot > 0 && (!burnt || hidN(s.p[id], 'fuel') > 0) ? undefined : null;
     g.cook = null;
     g.cookAsk = null;
     g.sneak = false;
@@ -1240,7 +1252,7 @@ function resolveCook(s: LsState) {
   for (const [ti, g] of s.teams.entries()) {
     const alive = lsAlive(s, g);
     if (!alive.length || g.pot <= 0) continue;
-    if ((g.locks ?? []).includes('kitchen') && !alive.some((id) => hidN(s.p[id], 'fuel') > 0)) { noCook(s, ti, g); continue; }
+    if ((g.locks ?? []).includes('kitchen') && !alive.some((id) => s.p[id].cv === 'vol')) { noCook(s, ti, g); continue; }
     const vols = alive.filter((id) => s.p[id].cv === 'vol');
     if (vols.length) {
       vols.sort((a, b) => s.p[a].g.f - s.p[b].g.f || (r.chance(0.5) ? 1 : -1));
@@ -1288,11 +1300,8 @@ function cookDone(s: LsState, id: CharId, sabotage: boolean, spoil: CharId | nul
   const alive = lsAlive(s, g);
   const fail = sabotage || rng(s).chance(P.cookFailRate);
   g.meal = fail ? 'fail' : 'ok';
-  // 黒焦げのキッチン：固形燃料で火を起こした（担当が持っていればその人、なければ持っている仲間が出す。全員に見える）
-  if ((g.locks ?? []).includes('kitchen')) {
-    const by = [id, ...alive].find((o) => hidN(s.p[o], 'fuel') > 0);
-    if (by) { hidUse(s.p[by], 'fuel'); ev(s, ti, { kind: 'fuel', who: by }); }
-  }
+  // 黒焦げのキッチン：名乗り出た担当が、自分の固形燃料で火を起こした（全員に見える）
+  if ((g.locks ?? []).includes('kitchen') && hidN(s.p[id], 'fuel') > 0) { hidUse(s.p[id], 'fuel'); ev(s, ti, { kind: 'fuel', who: id }); }
   g.sneak = sabotage;
   // 鍋は食べた人数（生きている全員）で等分
   const per = (g.pot * (fail ? A.value.cookFail : A.value.cook)) / alive.length;
@@ -1794,7 +1803,7 @@ export function lsValid(s: LsState, id: CharId, m0: LsMove): boolean {
     case 'toilet':
       return lsCanToilet(s, id, m.eat) && (s.phase !== 'next' || !p.next);
     case 'cookVote':
-      return s.phase === 'cook' && p.cv === undefined && (m.vote === 'vol' || m.vote === 'pass' || (m.vote !== id && mates.includes(m.vote as CharId)));
+      return s.phase === 'cook' && p.cv === undefined && (m.vote === 'vol' || m.vote === 'pass' || (!(g.locks ?? []).includes('kitchen') && m.vote !== id && mates.includes(m.vote as CharId)));
     case 'cookReply':
       return s.phase === 'cookAsk' && g.cookAsk === id && !p.cookAnswered && typeof m.yes === 'boolean';
     case 'cookDo':
@@ -2340,6 +2349,34 @@ export function lsThird(s: LsState, a: CharId, b: CharId): CharId | null {
   const g = lsTeamOf(s, a);
   return g ? lsAlive(s, g).find((x) => x !== a && x !== b) ?? null : null;
 }
+/** リュックを開けて見える中身。fresh＝今回手に入れて、まだ卓に出していない分。二重底の1つと二重底そのものは見えない */
+function bagSeen(p: LsPerson): { bag: Bag; fresh: Bag; hids: LsHidden[] } {
+  const sl = lsSlotOf(p);
+  const got = fixBag(p.got);
+  const put = fixBag(p.put);
+  const bag = emptyBag();
+  const fresh = emptyBag();
+  for (const it of LS_ITEMS) {
+    bag[it] = Math.max(0, p.bag[it] - (sl === it ? 1 : 0));
+    fresh[it] = Math.max(0, Math.min(got[it] - put[it] - (p.eaten?.[it] ?? 0), bag[it]));
+  }
+  return { bag, fresh, hids: LS_HIDDEN.filter((x) => x !== 'secret' && hidN(p, x) - (x === sl ? 1 : 0) > 0) };
+}
+/** このステージにバッグを見せ合った相手（id）の、今回手に入れていた分。見せ合っていなければ null */
+export function lsSeenFresh(v: Pick<LsView, 'events' | 'stage' | 'me'>, id: CharId): Bag | null {
+  const e = [...v.events].reverse().find((x) => x.stage === v.stage && x.kind === 'share' && ((x.who === id && x.to === v.me) || (x.who === v.me && x.to === id)));
+  const f = e && (e.who === id ? e.fresh : e.fresh2);
+  return f ? fixBag(f) : null;
+}
+/** 見せ合った時に見た数より、報告が少ない分（報告の後だけ。報告できない物は数えない）。見せ合っていなければ null */
+export function lsSeenShort(v: Pick<LsView, 'events' | 'stage' | 'me' | 'members'>, id: CharId): Bag | null {
+  const f = lsSeenFresh(v, id);
+  const m = v.members.find((x) => x.id === id);
+  if (!f || !m?.decl || !m.room) return null;
+  const out = emptyBag();
+  for (const it of lsDeclItems(m.room, f)) if (!LS_TODAY.includes(it)) out[it] = Math.max(0, f[it] - (m.decl[it] ?? 0));
+  return out;
+}
 /**
  * 密談が成立した（a が持ちかけ、b が受けた）。中身は2人だけ。
  * 3人目がその場（卓）にいれば、ひそひそ話していたことだけ見える（−2）。仮眠室で休んでいれば、壁ごしに気配だけ（戻ると話が止まる）。
@@ -2352,7 +2389,10 @@ export function lsTalk(s: LsState, a: CharId, b: CharId, kind: LsTalkKind = 'pac
   s.pacts.push({ stage: s.stage, a, b, kind, ...(kind === 'suspect' && third ? { about: third } : {}) });
   if (kind === 'pact') ev(s, ti, { kind: 'talk', who: a, to: b, kind2: 'pact', vis: [a, b] });
   else if (kind === 'share') {
-    ev(s, ti, { kind: 'share', who: a, to: b, bag: { ...s.p[a].bag }, bag2: { ...s.p[b].bag }, vis: [a, b] });
+    // 12-25 バッグを見せ合う：言葉ではなく中身そのもの。二重底の1つは「見せて」と同じで出ない
+    const x = bagSeen(s.p[a]);
+    const y = bagSeen(s.p[b]);
+    ev(s, ti, { kind: 'share', who: a, to: b, bag: x.bag, bag2: y.bag, fresh: x.fresh, fresh2: y.fresh, ...(x.hids.length ? { hids: x.hids } : {}), ...(y.hids.length ? { hids2: y.hids } : {}), vis: [a, b] });
     lsTrust(s, a, b, P.trust.share);
     lsTrust(s, b, a, P.trust.share);
   } else if (kind === 'suspect' && third) {

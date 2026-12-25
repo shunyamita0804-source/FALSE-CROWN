@@ -9,7 +9,7 @@ import type { CharId } from '../../data/characters';
 import { G } from '../../app/game';
 import { t } from '../../i18n/i18n';
 import { Sound } from '../../audio/audio';
-import { bagAll, emptyBag, fixBag, LS_CONF, LS_ITEMS, LS_NAME, LS_OPEN, LS_SHARE, LS_STAGES, LS_TODAY, LS_USE, lsHave, lsItemGain, lsDeclItems, lsInfoRep, lsOwnMax, lsSeized, lsUntold, type Bag, type LsAlarm, type LsDest, type LsEvent, type LsHidden, type LsInfoRep, type LsItem, type LsMove, type LsTell, type LsReason, type LsShare, type LsSlot, type LsView } from '../../matches/ls';
+import { bagAll, emptyBag, fixBag, LS_CONF, LS_ITEMS, LS_NAME, LS_OPEN, LS_SHARE, LS_STAGES, LS_TODAY, LS_USE, lsHave, lsItemGain, lsDeclItems, lsInfoRep, lsOwnMax, lsSeenShort, lsSeized, lsUntold, type Bag, type LsAlarm, type LsDest, type LsEvent, type LsHidden, type LsInfoRep, type LsItem, type LsMove, type LsTell, type LsReason, type LsShare, type LsSlot, type LsView } from '../../matches/ls';
 import { assetUrl } from '../../assets/registry';
 import { button, h } from '../dom';
 import { face } from '../art';
@@ -359,7 +359,7 @@ function chatScreen(v: LsView, o: LsBoardOpts): HTMLElement {
     if (o.choices.note) side.append(h('div', { class: 'ls-c-note' }, o.choices.note));
   } else if (me?.alive) buildAct(v, o, side);
   else side.append(h('div', { class: 'ls-c-note' }, t('ls.dead.note')));
-  const el = h('div', { class: `ls-board ls-chatv ph-${v.phase}` }, top, h('div', { class: 'ls-c-body' }, log, side));
+  const el = h('div', { class: `ls-board ls-chatv ph-${v.phase}${v.phase === 'declare' && v.members.find((m) => m.id === v.me)?.room === 'info' ? ' ls-inforep' : ''}` }, top, h('div', { class: 'ls-c-body' }, log, side));
   return el;
 }
 /** 変電室の報告の文（他チームの様子・仕掛けた事）。画面で選ぶ時の下見と、仲間に出る報告で同じ文を使う */
@@ -476,8 +476,11 @@ function buildAct(v: LsView, o: LsBoardOpts, el: HTMLElement) {
       if (info && all.length) el.append(h('div', { class: 'ls-c-info-h' }, t('ls.info.got')));
       // 毛布・暖房は隠せない（持ち帰った数がそのまま見える）。ほかは数を言う（手に入れた数は右に小さく）
       const its = all.filter((it) => !LS_TODAY.includes(it) && (it === 'water' || it === 'bread' || it === 'kairo' || got[it] > 0 || n[it] > 0));
-      for (const it of its) el.append(h('div', { class: 'ls-c-step' }, itemIcon(it), h('span', null, itemName(it)), stepper(n[it], 0, 9, (x) => { n[it] = x; o.rerender(); }, n[it] > got[it] ? 'out' : ''), h('small', null, t('ls.declare.got', { n: got[it] }))));
-      for (const it of all.filter((x) => LS_TODAY.includes(x) && got[x] > 0)) el.append(h('div', { class: 'ls-c-step' }, itemIcon(it, got[it]), h('span', null, itemName(it)), h('small', null, t('ls.declare.visibleOne'))));
+      // 変電室：もらった物が何種類あっても1画面に入るように、2列に並べて数を名前の下に置く
+      const box = info ? h('div', { class: 'ls-c-info-items' }) : el;
+      for (const it of its) box.append(h('div', { class: 'ls-c-step' }, itemIcon(it), h('span', null, itemName(it)), stepper(n[it], 0, 9, (x) => { n[it] = x; o.rerender(); }, n[it] > got[it] ? 'out' : ''), h('small', null, t('ls.declare.got', { n: got[it] }))));
+      for (const it of all.filter((x) => LS_TODAY.includes(x) && got[x] > 0)) box.append(h('div', { class: 'ls-c-step' }, itemIcon(it, got[it]), h('span', null, itemName(it)), h('small', null, t('ls.declare.visibleOne'))));
+      if (info && box.childElementCount) el.append(box);
       // 12-25 本人：変電室の報告。話題ごとに1行、話す・黙る・嘘をつくを押すだけ。仲間に伝わる文を下に出す
       const tell = info ? ((L.tell ??= { scout: 'tell', trick: 'tell' }) as Record<'scout' | 'trick', LsTell>) : undefined;
       if (tell) {
@@ -501,6 +504,8 @@ function buildAct(v: LsView, o: LsBoardOpts, el: HTMLElement) {
       ask('ls.report.trust');
       pick(t('ls.report.believe'), () => { L.doubt = undefined; o.act({ t: 'ask', to: null }); }, { primary: !D });
       for (const m of mates) pick(t('ls.report.doubt', { name: o.name(m.id) }), () => { L.doubt = D === m.id ? undefined : m.id; o.rerender(); }, { primary: D === m.id });
+      // 12-25：バッグを見せ合った相手の報告が、見た数より少ない（自分だけが気づける）
+      for (const m of mates) { const less = lsSeenShort(v, m.id); if (less && bagAll(less)) el.append(h('div', { class: 'ls-c-short' }, h('b', null, o.name(m.id)), t('ls.share.short', { items: itemsText(less) }))); }
       if (D) {
         el.append(h('div', { class: 'ls-c-pop' },
           h('div', { class: 'ls-c-pop-head' }, face(D, 'ls-face-xs'), h('b', null, o.name(D)), button('×', () => { L.doubt = undefined; o.rerender(); }, { small: true, kind: 'ghost', cls: 'ls-c-pop-x' })),
@@ -583,6 +588,14 @@ function buildAct(v: LsView, o: LsBoardOpts, el: HTMLElement) {
       if (me.cv !== undefined) { wait(); return; }
       const alive = Math.max(1, v.members.filter((m) => m.alive).length);
       const V = LS_CONF.approved.value;
+      if ((v.locks ?? []).includes('kitchen')) {
+        // 12-25 本人：固形燃料を使う時を自分で決める。持っているのを知っているのは自分だけ
+        ask('ls.fuel.head', { n: v.pot });
+        pick(t('ls.fuel.use'), () => o.act({ t: 'cookVote', vote: 'vol' }), { primary: true, sub: t('ls.fuel.useSub') });
+        pick(t('ls.fuel.keep'), () => o.act({ t: 'cookVote', vote: 'pass' }), { sub: t('ls.fuel.keepSub') });
+        note('ls.fuel.note', { ok: Math.round((v.pot * V.cook) / alive) });
+        return;
+      }
       ask('ls.cook.head', { n: v.pot });
       pick(t('ls.cook.vol'), () => o.act({ t: 'cookVote', vote: 'vol' }), { primary: true });
       for (const m of mates) pick(t('ls.cook.rec', { name: o.name(m.id) }), () => o.act({ t: 'cookVote', vote: m.id }));

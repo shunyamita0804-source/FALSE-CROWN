@@ -11,7 +11,7 @@ const people = Object.entries(PERSONA).filter(([, p]) => p.lines && Object.keys(
 const lines = (id: string, key: string) => (PERSONA as Record<string, { lines?: Record<string, string[]> }>)[id].lines?.[`ls.say.${key}`] ?? [];
 
 describe('ラスト・サバイバル：台詞と実際のつじつま', () => {
-  it('「本当の量を教え合う」の返事は、その時の持ち物をそのまま言う', () => {
+  it('「バッグを見せ合う」の返事は、その時の持ち物をそのまま言う', () => {
     expect(people.length).toBeGreaterThanOrEqual(22);
     for (const [id] of people) {
       expect(lines(id, 'share').length, id).toBeGreaterThan(0);
