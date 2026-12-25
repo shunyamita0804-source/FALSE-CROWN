@@ -7,6 +7,7 @@ import dialogue from '../data/dialogue.json';
 import type { NpcId } from '../data/characters';
 import { Rng } from '../core/rng';
 import { clockMinutes } from '../core/clock';
+import { sleptLiving } from '../core/lastNight';
 import type { GameState } from '../core/types';
 import { dataText } from '../i18n/data';
 import { getLang, t } from '../i18n/i18n';
@@ -523,6 +524,11 @@ export function say(state: GameState | null, id: NpcId, key: LineKey, vars: { na
     const fit = pool.filter((e) => !LIVING_TALK.test(e.text));
     if (fit.length) pool = fit;
   }
+  // 前の夜を奈落棟で過ごした人は、「昨日の夜、廊下で十分も話してた」と生活棟の廊下の話をしない（2026-12-25 通し）
+  if (state?.history && !sleptLiving(state, id)) {
+    const fit = pool.filter((e) => !/昨日の夜、廊下/.test(e.text));
+    if (fit.length) pool = fit;
+  }
   let pick = pool[0];
   if (state) {
     const hk = `${id}:${key}`;
@@ -561,7 +567,7 @@ export function stayFits(text: string, s: Pick<GameState, 'day' | 'phase' | 'pha
 
 /** 台詞の中の時刻の言葉が、いまの時刻（時）に合うか */
 export function timeFits(text: string, hour: number): boolean {
-  if (/おはよう/.test(text)) return hour < 11;
+  if (/おっ?はよ|早いのね/.test(text)) return hour < 11;
   if (/朝の書斎|朝は走らん/.test(text)) return hour >= 5 && hour < 12;
   if (/早く寝なさい|もう寝/.test(text)) return hour >= 19 || hour < 4;
   if (/こんにちは/.test(text)) return hour >= 10 && hour < 18;

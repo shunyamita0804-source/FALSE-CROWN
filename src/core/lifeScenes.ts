@@ -24,7 +24,7 @@ import { aliveNpcs } from './state';
 import { learnTaste, lifeFriend, lifeOf, tasteOf, type ItemId, type Taste } from './life';
 import type { GameState } from './types';
 import { RETIRED_ROOMS } from '../world/maps';
-import { sleptLiving } from './lastNight';
+import { sameWingLastNight, sleptLiving } from './lastNight';
 import { formLoverAccepted, loverOf, npcPartnerOf, setNpcLovers, splitNpcLovers } from './lover';
 import { canDate, endDating, startDating } from './dating';
 
@@ -249,7 +249,7 @@ export function todaysTrouble(s: GameState, homeOf: (npc: NpcId) => string): Sce
   if (loneLiving(s)) return undefined;
   // ニヴェールの困りごと（姉のコーヒー）は、姉が同じ棟にいる間だけ
   const left = Object.values(s.actors).filter((a) => a?.alive).length;
-  const cand = livingNpcs(s).filter((n) => DATA.troubles[n] && (DATA.troubles[n]!.minAlive ?? 0) <= left && !c.troubleDone.includes(n) && !(n === TWINS[1] && twinGap(s)) && n !== aloneToday(s));
+  const cand = livingNpcs(s).filter((n) => DATA.troubles[n] && (DATA.troubles[n]!.minAlive ?? 0) <= left && troubleFits(s, DATA.troubles[n]!) && !c.troubleDone.includes(n) && !(n === TWINS[1] && twinGap(s)) && n !== aloneToday(s));
   if (!cand.length) { c.trouble = undefined; return undefined; }
   const rng = Rng.derive(s.seed, `trouble:${s.day}`);
   const npc = rng.pick(cand.sort());
@@ -341,6 +341,26 @@ export const conditionSpeed = (s: GameState, npc: CharId): number => conditionOf
 /** 低い席（ソファ・長椅子）に座らない */
 export const avoidsLowSeat = (s: GameState, npc: CharId): boolean => !!conditionOf(s, npc)?.noLowSeat;
 
+/**
+ * 台詞の「昨日」「初日の」「三日連続」から決まる、その出来事が起きてよい最初の日。
+ * （DAY1 の夜に「それ、きのうの夜にもやってたよ」「初日のネタと、きのうの転んだやつ」と話していた。2026-12-25 通し）
+ * 後の日に出る文（echo・later・follow）は見ない
+ */
+export function earliestDay(text: string): number {
+  if (/三日連続|三日、同じ|おととい|一昨日/.test(text)) return 3;
+  return /昨日|きのう|昨夜|昨晩|ゆうべ|この前|初日の|一日目の/.test(text) ? 2 : 1;
+}
+/** 「昨日の夜、ここで」の話か（話す人が前の夜に別の棟にいたら成り立たない） */
+const LAST_NIGHT = /(昨日|きのう)の夜|昨夜|昨晩|ゆうべ/;
+const saidIn = (pre: Line[], options: PairOption[]): string => [...pre.map((l) => l.t), ...options.flatMap((o) => [o.label, ...o.lines.map((l) => l.t)])].join('\n');
+/** その出来事の台詞が、今日の日付と前の夜の棟に合うか */
+export function timeFits(s: GameState, sc: PairScene, wing: Wing): boolean {
+  const { pre, options } = sceneIn(sc, wing);
+  const text = saidIn(pre, options);
+  return s.day >= earliestDay(text) && (!LAST_NIGHT.test(text) || !!sc.slept || sameWingLastNight(s, sceneMembers(sc)));
+}
+const troubleFits = (s: GameState, t: Trouble): boolean => s.day >= earliestDay([...t.pre, ...t.together.talk, ...t.ok, ...t.decline].map((l) => l.t).join('\n'));
+
 const pairKey = (id: string, ...ids: NpcId[]) => `${id}:${[...ids].sort().join(':')}`;
 
 /** ランダムな型の 2 人組。その大会の間は同じ。どちらかが生活棟にいなくなったら組み直す */
@@ -383,7 +403,7 @@ export function pendingPairs(s: GameState): { scene: PairScene; a: NpcId; b: Npc
     if (sc.night && (wing === 'prison' || s.phase !== 'night')) continue;
     if (sc.hero && sc.hero !== s.hero.gender) continue;
     if ((sc.minDay && s.day < sc.minDay) || (sc.maxDay && s.day > sc.maxDay)) continue;
-    if (!flagsReady(s, sc)) continue;
+    if (!flagsReady(s, sc) || !timeFits(s, sc, wing)) continue;
     // 陰口は続けては起きない（中 1 日あける。言われている人は needs にも書いてある）
     if (sc.gossip && s.day - Number(s.flags.gossipDay ?? -9) < 2) continue;
     // 同じ fam は大会で 1 回。版が何本か起きられる時は、データの先の版だけ
@@ -633,7 +653,7 @@ export function mergeGreeter(s: GameState, friendOf: (n: NpcId) => number, reque
   const late = aliveNpcs(s).length + 1 <= MERGE_LATE;
   const textOf = (n: NpcId) => { const m = DATA.merge[n]!; return late ? m.late : heroPrison ? m.visit : m.merge; };
   // 前の日と同じ一言は言わない（「ここまで残ったか」を2日続けて言っていた。12-25 通し）
-  const others = mergeOthers(s).filter((n) => DATA.merge[n] && friendOf(n) >= 30 && !s.flags[mergeSaidKey(n, textOf(n))]);
+  const others = mergeOthers(s).filter((n) => DATA.merge[n] && friendOf(n) >= 30 && s.day >= earliestDay(textOf(n)) && !s.flags[mergeSaidKey(n, textOf(n))]);
   if (!others.length) return null;
   const npc = [...others].sort((a, b) => Number(requested(b)) - Number(requested(a)) || friendOf(b) - friendOf(a) || a.localeCompare(b))[0];
   return { npc, text: textOf(npc) };

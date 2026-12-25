@@ -63,7 +63,10 @@ export function gatherMood(state: GameState, g: Pick<GatherState, 'kind' | 'talk
  */
 export function gatherLine(state: GameState, npc: NpcId, mood: GatherMood, heroName: string, here = false): string {
   const atVenue = here ? T[npc]?.here?.[mood] ?? (T[npc] ? undefined : T.default.here?.[mood]) : undefined;
-  const lines = atVenue ?? T[npc]?.[mood] ?? T.default[mood] ?? T.default.again ?? [''];
+  const all = atVenue ?? T[npc]?.[mood] ?? T.default[mood] ?? T.default.again ?? [''];
+  // 会ったその日に「昨日と違いますね」とは言わない（2026-12-25 通し）
+  const today = state.day < 2 ? all.filter((x) => !/昨日/.test(x)) : all;
+  const lines = today.length ? today : T.default.again ?? all;
   const i = hashString(`${state.seed}:${state.day}:${npc}:${mood}:line`) % lines.length;
   return lineText(heroAlt(lines[i])).replace(/\{name\}/g, heroName);
 }

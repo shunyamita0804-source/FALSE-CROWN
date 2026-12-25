@@ -273,6 +273,10 @@ const timeOf = (s: GameState): string => { const m = clockMinutes(s); return m <
 export const seenHouse = (s: GameState): boolean => s.day >= 2 || !!s.today.mainRanking?.length;
 /** 今いる棟で、もう食事をしたか：棟が決まった日は夕食の後（入浴の時刻）から、翌朝からは前の晩に食べている */
 export const hadMeal = (s: GameState): boolean => (s.today.mainRanking?.length ? clockMinutes(s) >= CLOCK.bath : s.day >= 2);
+/** 奈落棟を初めて見た時の話 */
+const FIRST_PIT = /番組で見たまんま|鉄格子の内側に入るのは、初めて/;
+/** 一日の終わりの慰め方（寝る・飲む・温かい物） */
+const REST_TALK = /寝る|寝て|眠って|一杯|飲み物|お茶|缶コーヒー|温かい物/;
 /** 今日の奈落マッチがまだ先か（クラウン・マッチの後〜18:00） */
 export const prisonAhead = (s: GameState): boolean => !!s.today.mainRanking?.length && !s.today.prisonRanking?.length && clockMinutes(s) < CLOCK.prison;
 
@@ -344,11 +348,19 @@ export function pickTopic(s: GameState, npc: NpcId, dry = false): ChatPick | nul
     // 館の暮らしの話は、館の棟を見てから。DAY1 のクラウン・マッチ前は、館の話・前日の話の入らない身の上の話だけ
     if ((w.house || tp.kind === 'house') && !seenHouse(s)) return false;
     if (!seenHouse(s) && !firstDayFits(tp)) return false;
+    // DAY1 は棟が決まった後も「昨日」は無い。会ったその日に「君らしくない」とも言わない（2026-12-25 通し）
+    if (s.day < 2 && /昨日|昨夜|昨晩|君らしくな|毎日見て|いつも出口/.test(topicText(tp))) return false;
     // DAY1 はまだ館で夜を越していない：メインマッチの後も、前の日・前の夜の話はしない（2026-12-19 本人）
     if (s.day < 2 && PAST_NIGHT.test(topicText(tp))) return false;
     if (w.meal && !hadMeal(s)) return false;
     if (w.pm && !prisonAhead(s)) return false;
     if (w.wing && w.wing !== wing) return false;
+    // 初めて奈落棟を見た驚きは、初めて来た日の奈落マッチの前だけ（一晩過ごした翌日の昼に「番組で見たまんまだ」と言っていた。2026-12-25 通し）
+    if (tp.id === 'h_pr1' && FIRST_PIT.test(topicText(tp)) && (!prisonAhead(s) || s.history.some((d) => d.prisonRanking?.includes(npc)))) return false;
+    // 奈落マッチを控えた奈落棟では、「負けた日は寝るのが一番」「飲み物を取ってくる」と慰めない（この後に勝負がある。2026-12-25 通し）
+    // 決勝の相手が、前夜に「応援してます」と慰めに来ない（2026-12-25 通し）
+    if (tp.id === 'hero_bad' && aliveIds(s).length <= 2) return false;
+    if (tp.id === 'hero_bad' && wing === 'prison' && prisonAhead(s) && REST_TALK.test(topicText(tp))) return false;
     if (w.late !== undefined && w.late !== s.day >= 4) return false;
     if (w.minDay && s.day < w.minDay) return false;
     if (w.slept && !(sleptLiving(s, npc) && sleptLiving(s, 'hero'))) return false;
@@ -401,11 +413,11 @@ export function pickTopic(s: GameState, npc: NpcId, dry = false): ChatPick | nul
   // 3) 直近の競技（その人の結果ごと。競技ごとの一言を足す）
   if (lm && fresh(`d:recap${lm.day}`) && !m.used.includes(`${npc}:recap${lm.day}`)) {
     // 奈落マッチを越えた人（その夜と翌朝、まだ奈落棟にいる）は「越えた」の話。「今夜の試合で取り返す」（bad）は奈落マッチの前だけ。
-    // 救いの鍵で生活棟へ移った人は、奈落棟へ行く話をしない（mid）
     const survived = lm.today ? !!s.today.prisonRanking?.includes(npc) : lm.prison.includes(npc);
-    let res: string = survived ? 'prison' : resultOf(lm.ranking, npc, nPrison);
-    if (res === 'bad' && s.actors[npc].house !== 'prison') res = 'mid';
-    const tp = ofKind('recap').find((x) => x.when?.res === res) ?? ofKind('recap').find((x) => x.when?.res === 'mid');
+    const res: string = survived ? 'prison' : resultOf(lm.ranking, npc, nPrison);
+    // 下位だったが救いの鍵で助けられた人：負けの話は奈落棟が前提、真ん中の話は順位に合わない（7人中6位で「6位。……真ん中」。2026-12-25 通し）。順位の話はしない
+    const saved = res === 'bad' && s.actors[npc].house !== 'prison';
+    const tp = saved ? undefined : ofKind('recap').find((x) => x.when?.res === res) ?? ofKind('recap').find((x) => x.when?.res === 'mid');
     if (tp && lm.ranking.includes(npc)) {
       if (!dry) m.used.push(`${npc}:recap${lm.day}`);
       // 順位の話（最初の 1 文）の続きは、その試合で本当に起きた事の感想（core/matchTalk.ts）。感想の無い競技は今までの文
@@ -415,7 +427,8 @@ export function pickTopic(s: GameState, npc: NpcId, dry = false): ChatPick | nul
     }
   }
   // 4) 去った人（昨日の脱落者。好きだった人なら別の言い方）
-  const gone = s.history.find((h) => h.day === s.day - 1)?.eliminated.find((g) => g !== 'hero' && g !== npc);
+  // 今夜また一人去った後は、前の日の人の話をしない（エミリーが去った夜に「ロザリーさん、いなくなりましたね」と言っていた。2026-12-25 通し）
+  const gone = s.today.prisonRanking?.length ? undefined : s.history.find((h) => h.day === s.day - 1)?.eliminated.find((g) => g !== 'hero' && g !== npc);
   if (gone && !day1Morning && fresh('d:gone') && !m.used.includes(`${npc}:gone:${gone}`)) {
     const liked = rel(s, npc, gone).like >= 35, said = `${npc}:goneSay:${liked}`;
     const tp = ofKind('gone').find((x) => x.when?.like === (liked ? 'like' : 'wary')) ?? ofKind('gone')[0];

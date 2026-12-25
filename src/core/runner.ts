@@ -158,11 +158,13 @@ export async function resolveTies(
   onEvent?: (e: { players: CharId[]; result: CharId[]; lottery: boolean; sets: number }) => void,
 ): Promise<CharId[]> {
   const out: CharId[] = [];
+  delete state.today.broke;
   for (const g of groups) {
     if (g.length === 1) {
       out.push(g[0]);
       continue;
     }
+    (state.today.broke ??= []).push([...g]);
     let pending: { grp: CharId[]; sets: number }[] = [{ grp: g, sets: 0 }];
     while (pending.length) {
       const { grp, sets } = pending.shift()!;
