@@ -186,7 +186,9 @@ class FortScreen {
     this.bout = this.v.bout; this.leaveClose(); this.hideRecord();
     this.tent = Array<number | null>(FORT_N).fill(null); this.sel = 0; this.seenSent = 0; this.seenMoves = 0; this.shown = 0; this.pick = null; this.sure = false;
     this.board.look.fill('park'); this.board.parked.fill(0); this.board.setLamps(this.lamps()); this.board.draw();
-    void preloadOpen(0); this.start();
+    void preloadOpen(0);
+    // 場面の切り替わりの札（第2戦　兵の配置）が消えてから、大きな帯を出す
+    window.setTimeout(() => { if (this.alive() && this.bout === this.v.bout && this.v.phase === 'place') this.start(); }, 1900);
   }
   /** 1 戦の記録：だれがどの砦に何人置いたか・嘘・移し替え。戦いの間（end）と、第2戦の配置と相談の時（look）に出す */
   private showRecord(b: FortRecord, mode: 'end' | 'look'): void {
