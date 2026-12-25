@@ -57,7 +57,7 @@ export interface CompPerson {
   /** 画面が入れる表示名（計算には使わない） */
   name: string; call?: string;
 }
-export interface CompVow { k: number; v: number; n: number; b: boolean }
+export interface CompVow { k: number; v: number; n: number; b: boolean; /** 専務としての約束 */ s?: boolean }
 /** a 実際の数字（％）、d 動いた信頼（社長は社員からの信用） */
 export interface CompVowed { v: number; n: number; a: number; ok: boolean; d: number; b: boolean }
 export interface CompEv { who: number; t: CompEvKind; k: number }
@@ -78,13 +78,13 @@ export interface CompG {
   ev: CompEv[]; turned: Record<number, number>; helped: number; weak: number; rec: CompRec[]; ch: { k: number; a: number; b: number }[]; traitor: number | null;
   leak: number; slump: boolean; inv: number; scat: number; note: { t: 'expose'; x: number; z: number; n: number }[]; lazy: number; mood: CompMood;
   gr: Record<number, CompGrade> | null; dogI: number | null; plead: Partial<Record<CompDep, number>>; tip: number;
-  rp: number | null; rv: CompReign | null; spared: number[]; split?: number; thank?: number; spill?: number; sus?: number; myCut?: number;
+  rp: number | null; rv: CompReign | null; spared: number[]; split?: number; thank?: number; spill?: number; sus?: number; myCut?: number; /** 今月の定例会で、専務の発表で会社に戻ったお金 */ rcv?: number; /** いまの専務が席についた月（始まりからの人は −1） */ senK?: number;
   /** 盗みの記録・見た事の記録・先月の帳簿 */ loot?: CompLoot[]; seen?: CompSeen[]; led?: CompLedger[]; /** 主人公の専務が、帳簿を見て「足りない」と思った部屋 */ look?: Partial<Record<CompDep, boolean>>;
   /** 早送りで使う、主人公の代わりの動き方 */ h?: CompAuto;
   /** クビの後、会社の前で頭を下げた分（呼び戻されやすさ） */ beg?: number;
 }
 /** 自動で進める時の、主人公の代わりの動き方 */
-export interface CompAuto { a?: number; f?: number; take?: number; plot?: number; wise?: number; coup?: boolean; inv?: number; scat?: number; hunt?: number; just?: number; speak?: number; /** 専務の時の発表：true 本当の事、hide 自分の盗みは「分からない」、lie いつも人のせい、none 何も言わない */ word?: 'true' | 'hide' | 'lie' | 'none'; dog?: boolean; bud?: number; court?: number; quit?: number; /** 毎月の約束の段 */ vow?: number }
+export interface CompAuto { a?: number; f?: number; take?: number; plot?: number; wise?: number; coup?: boolean; inv?: number; scat?: number; hunt?: number; just?: number; speak?: number; /** 専務の時の発表：true 本当の事、hide 自分の盗みは「分からない」、lie いつも人のせい、none 何も言わない */ word?: 'true' | 'hide' | 'lie' | 'none'; dog?: boolean; /** 社長の時、専務の四半期の達成率がこれより低ければ降ろす */ demote?: number; bud?: number; court?: number; quit?: number; /** 毎月の約束の段 */ vow?: number }
 
 // ---------- 乱数と小さな計算 ----------
 let rnd: () => number = Math.random;
@@ -158,10 +158,10 @@ export function make(who: { who: CharId; traits?: Record<string, number>; ab?: R
   const twins = people.filter((x) => x.id === 'noir' || x.id === 'niveal');
   if (twins.length === 2) { twins[0].rel[twins[1].i] = 0.95; twins[1].rel[twins[0].i] = 0.95; }
   const g: CompG = { k: 0, level, people, co: { cash: P.start, lv: { sales: 1, dev: 1, pr: 1 } }, S: 58, W: 0, ally: false, ev: [], turned: {}, helped: 0, weak: 0, rec: [], ch: [], traitor: null, leak: 0, slump: false, inv: 0, scat: 0, note: [], lazy: 0, mood: 'good', gr: null, dogI: null, plead: {}, tip: 0, rp: null, rv: null, spared: [] };
-  crown(g, null);
+  crown(g, null); g.senK = -1;
   return g;
 }
-const newSen = (g: CompG) => { const p = pres(g), s = sen(g); g.W = s ? 12 + s.amb * 22 + (s.me ? 0 : (0.5 - s.rel[p.i]) * 20) : 0; g.ally = !!s && !p.me && !s.me && chance(0.32 * (0.4 + p.rel[s.i] + s.rel[p.i] * 0.6)); };
+const newSen = (g: CompG) => { const p = pres(g), s = sen(g); g.senK = g.k; g.W = s ? 12 + s.amb * 22 + (s.me ? 0 : (0.5 - s.rel[p.i]) * 20) : 0; g.ally = !!s && !p.me && !s.me && chance(0.32 * (0.4 + p.rel[s.i] + s.rel[p.i] * 0.6)); };
 /** 社長が決まった：信頼は、その社長の目で付け直し */
 export function crown(g: CompG, old: CompPerson | null): void {
   const p = pres(g); g.S = 60; g.turned = {}; if (old) g.ev = g.ev.filter((e) => e.who !== p.i);
@@ -173,7 +173,7 @@ export function crown(g: CompG, old: CompPerson | null): void {
 // ---------- 月の始まり ----------
 export function begin(g: CompG): void {
   g.seen = seenOf(g).filter((z) => z.k >= g.k - 1);
-  const p = pres(g), s = sen(g); g.leak = 0; g.slump = chance(P.slump); g.inv = 0; g.scat = 0; g.note = []; g.lazy = 0; g.gr = null; reign(g);
+  const p = pres(g), s = sen(g); g.leak = 0; g.slump = chance(P.slump); g.inv = 0; g.scat = 0; g.note = []; g.lazy = 0; g.gr = null; g.rcv = 0; reign(g);
   if (g.k % 3 === 0 || (g.traitor != null && !g.people[g.traitor].role)) { const L = order(on(g).filter((x) => !x.me && x !== p && x !== s), (x) => x.sch * 0.4 - x.rel[p.i] - rnd() * 0.3); g.traitor = L[0]?.i ?? null; }
   for (const x of g.people) {
     x.hd = null; if (!x.role) continue; x.act = null; x.d = 0; if (x.me || x === p) continue;
@@ -240,8 +240,8 @@ export function work(g: CompG, x: CompPerson, a: number): void { const d = dep(x
 export const npcWork = (g: CompG, x: CompPerson) => work(g, x, npcRate(g, x));
 /** 部署の NPC 全員の、今月の仕事 */
 export const allWork = (g: CompG) => on(g).forEach((x) => { if (!x.me && dep(x)) npcWork(g, x); });
-/** 専務が、部署の仕事を手伝う。稼ぎはその部署に足され、成果は自分の評価になる */
-export function help(g: CompG, x: CompPerson, d: CompDep, a: number): void { x.a[g.k] = a; x.hd = d; x.e[g.k] = ri(a * P.base * P.help * sea(g) * aptM(x, d) * depM(g, d)); }
+/** 専務が、部署の仕事を手伝う。稼ぎはその部署に足され、足りないお金の穴うめになる */
+export function help(g: CompG, x: CompPerson, d: CompDep, a: number): void { x.hd = d; x.e[g.k] = ri(a * P.base * P.help * sea(g) * aptM(x, d) * depM(g, d)); }
 const helpE = (g: CompG) => { const s = sen(g); return s?.hd ? ri((s.e[g.k] ?? 0) * (g.slump ? P.slumpX : 1)) : 0; };
 export const fund = (g: CompG) => ri(Math.min(P.cap[tier(g)], g.co.cash * P.lim) * (has(pres(g), 'card') ? 1.1 : 1));
 /** 1つの分野に入れられるのは、使えるお金の3分の1まで */
@@ -363,7 +363,7 @@ export const waited = (g: CompG, L: CompPerson[]) => { L.forEach((x) => like(x, 
 // ---------- 来月の約束（◯%以上） ----------
 /** 選べる3段。部署の人と専務は仕事の達成率、社長は投資の利益 */
 export const vowLv = (p: CompPerson): number[] => VOW[p.role === 'pres' ? 'pres' : dep(p) ?? 'sen'];
-export function vow(g: CompG, x: CompPerson, v: number | null): void { x.vow = v == null || !x.role ? null : { k: g.k, v, n: vowLv(x)[v], b: x.role === 'pres' }; }
+export function vow(g: CompG, x: CompPerson, v: number | null): void { x.vow = v == null || !x.role ? null : { k: g.k, v, n: vowLv(x)[v], b: x.role === 'pres', s: x.role === 'sen' }; }
 /** NPC が言う数字。いつもの成果から考える。思い切りのよい人ほど上を言う。専務は、帳簿を見る係なので言わない */
 export function npcVow(x: CompPerson): number | null {
   if (x.role === 'sen') return null;
@@ -371,14 +371,14 @@ export function npcVow(x: CompPerson): number | null {
   return v >= 0 ? v : chance(0.35 + x.prom * 0.4) ? 0 : null;
 }
 export const npcVows = (g: CompG) => on(g).forEach((x) => { if (!x.me) vow(g, x, npcVow(x)); });
-/** 先月の約束を確かめる。評価の前に呼ぶ。社長と部下が入れ替わった人の約束は、無かった事にする */
-export function vowed(g: CompG): void {
-  for (const x of g.people) {
-    const w = x.vow; x.vow = null; x.vr = null; if (!x.role || !w || w.k !== g.k - 1 || w.b !== (x.role === 'pres')) continue;
-    const f = fund(g), a = w.b ? (f < 6 ? null : g.inv / f) : x.a[g.k]; if (a == null) continue;
-    const ok = ri(a * 100) >= w.n, d = (ok ? VOW.up : VOW.dn)[w.v]; x.vr = { v: w.v, n: w.n, a: ri(a * 100), ok, d, b: w.b };
-    if (w.b) { faith(g, d); g.W -= d * 0.6; } else trust(x, d);
-  }
+/** 先月の約束を確かめる。評価の前に呼ぶ。専務の分は、達成率が決まる guard で確かめる */
+export function vowed(g: CompG): void { for (const x of g.people) if (x.role !== 'sen') kept(g, x); }
+/** 社長・専務・部署の間で席が変わった人の約束は、数字の意味が変わるので、無かった事にする */
+function kept(g: CompG, x: CompPerson): void {
+  const w = x.vow; x.vow = null; x.vr = null; if (!x.role || !w || w.k !== g.k - 1 || w.b !== (x.role === 'pres') || (w.s ?? x.role === 'sen') !== (x.role === 'sen')) return;
+  const f = fund(g), a = w.b ? (f < 6 ? null : g.inv / f) : x.a[g.k]; if (a == null) return;
+  const ok = ri(a * 100) >= w.n, d = (ok ? VOW.up : VOW.dn)[w.v]; x.vr = { v: w.v, n: w.n, a: ri(a * 100), ok, d, b: w.b };
+  if (w.b) { faith(g, d); g.W -= d * 0.6; } else trust(x, d);
 }
 /** 約束を守った人の言い分は通りやすく、外した人の言い分は通りにくい */
 const vowW = (x: CompPerson) => (x.vr ? (x.vr.ok ? VOW.w[x.vr.v] : VOW.wm) : 0);
@@ -423,8 +423,6 @@ export function ledger(g: CompG): CompLedger[] { const s = sen(g), r = g.slump ?
 export const boxed = (g: CompG, l: CompLedger) => Math.max(0, l.sum - lost(g, g.k - 1, l.d));
 /** 今月、専務が帳簿を調べる月か（先月のお金が足りない） */
 export const due = (g: CompG) => g.k > 0 && lost(g, g.k - 1) > 0;
-/** 主人公の専務が帳簿を調べた月の成果。正しく見分けた数で決まる */
-export const audited = (g: CompG, x: CompPerson, ok: number) => { x.a[g.k] = P.led[ok]; };
 /** 発表：d 足りない箱（null は、3つとも合っていた）、x 怪しい人（null は、分からない） */
 export interface CompWord { d: CompDep | null; x: number | null }
 /** by が会議で言える、x の怪しさ。自分で見た事と、仲のよい人から聞いた事 */
@@ -450,7 +448,7 @@ export const believe = (g: CompG, by: CompPerson, x: CompPerson) => { const p = 
 /** 社長が信じた／信じなかった後。信じられた人は、足りない分を払う。無実の人も払うので、だれが犯人だったかは、本人が認めない限り分からない */
 export function judge(g: CompG, by: CompPerson, x: CompPerson, ok: boolean): { n: number; own: boolean } {
   if (!ok) { trust(by, -4); like(x, by, -0.2); return { n: 0, own: false }; }
-  const was = guilty(g, x), n = was ? drain(g, x) : Math.min(ri(honey(g, x) * 0.8), Math.max(0, x.gold)); if (!was) { x.gold -= n; like(x, pres(g), -0.12); } g.co.cash += n; x.caught = 1; trust(x, -P.bust); trust(by, by.role === 'sen' ? 6 : 3); like(x, by, -0.35);
+  const was = guilty(g, x), n = was ? drain(g, x) : Math.min(ri(honey(g, x) * 0.8), Math.max(0, x.gold)); if (!was) { x.gold -= n; like(x, pres(g), -0.12); } g.co.cash += n; if (by.role === 'sen') g.rcv = (g.rcv ?? 0) + n; x.caught = 1; trust(x, -P.bust); trust(by, by.role === 'sen' ? 6 : 3); like(x, by, -0.35);
   return { n, own: was && !x.me && chance(0.3 + x.honest * 0.5) };
 }
 /** 社長に、箱は3つとも合っていたと知られた時：残るのは金庫だけ */
@@ -464,7 +462,7 @@ export function answer(g: CompG, x: CompPerson, a: 'hit' | 'deny' | 'own'): { ok
   const m = hero(g)!;
   if (a === 'hit') { const hit = bring(g, x, m); trust(m, -5); return { ok: true, b: 0, hit }; }
   if (a === 'deny') { const ok = chance(denyP(g, x)), b = judge(g, x, m, !ok).n; if (!ok) trust(m, -4); return { ok, b }; }
-  const b = drain(g, m); g.co.cash += b; trust(m, -6); trust(x, 3); return { ok: false, b };
+  const b = drain(g, m); g.co.cash += b; if (x.role === 'sen') g.rcv = (g.rcv ?? 0) + b; trust(m, -6); trust(x, 3); return { ok: false, b };
 }
 /** 画面を通さない発表 */
 function autoWord(g: CompG, h: CompAuto): void {
@@ -479,13 +477,21 @@ function autoWord(g: CompG, h: CompAuto): void {
 /** 部長に、社長の弱みを見せる。通れば、下ろす時に味方になる */
 export function show(g: CompG, x: CompPerson, me: CompPerson): boolean { const ok = chance(cl(0.35 + x.rel[me.i] * 0.5 + (55 - x.t) / 60 - (x.rel[pres(g).i] - 0.45) * 0.5, 0.1, 0.95)); g.turned[x.i] = ok ? 1 : -1; if (!ok) trust(me, -6); return ok; }
 
+// ---------- 専務の達成率 ----------
+/** 専務が守った会社のお金：無くなった額から、発表で取り戻した額と、手伝って稼いだ額を引く。全員に見えている額だけで決まる（金庫の分も分けない） */
+export function safeOf(g: CompG): { E: number; miss: number; a: number } { const E = rank(g).reduce((s, z) => s + z.e, 0) + helpE(g), miss = Math.max(0, lost(g, g.k) - (g.rcv ?? 0) - helpE(g)); return { E, miss, a: cl(1 - (P.sen * miss) / Math.max(1, E), 0, 1) }; }
+/** 発表の後に、専務の達成率を付ける。約束もここで確かめる */
+export function guard(g: CompG): number | null { const s = sen(g); if (!s) return null; const a = (s.a[g.k] = safeOf(g).a); if (a >= 0.72) trust(s, praise(g)); kept(g, s); return a; }
+
 // ---------- 信頼・部署の順位 ----------
+/** 仕事がよくできた月に、社長の信頼が上がる分 */
+const praise = (g: CompG) => { const T = type(g).work; return (1 + pres(g).read * 5) * (T > 1 ? 1.4 : T); };
 /** 月の信頼の動き。hf＝主人公が月に集めた分 */
 export function favour(g: CompG, hf = 0): void {
   const p = pres(g), T = type(g), rk = rank(g), L = staff(g), dogs = L.filter((x) => x.act === 'dog').length + (hf > 4 ? 1 : 0);
   for (const x of L) {
     const d = dep(x), i = d ? rk.findIndex((z) => z.d === d) : -1; let v = i < 0 ? 0 : [4, 0, -4][i] * (0.6 + p.read * 0.6) * T.work;
-    if (rk[0] && (x.a[g.k] ?? 0) >= 0.72) v += (1 + p.read * 5) * (T.work > 1 ? 1.4 : T.work);
+    if (rk[0] && (x.a[g.k] ?? 0) >= 0.72) v += praise(g);
     v += x.me ? hf : x.act === 'dog' ? (7.5 * T.dog) / Math.max(1, dogs * 0.62) + gs(1, 2.5) : x.act === 'work' ? gs(1, 2) : gs(-2, 2);
     x.d = v; trust(x, v + (50 - x.t) * 0.07);
   }
@@ -494,8 +500,8 @@ export interface CompRank { d: CompDep; L: CompPerson[]; e: number }
 export const rank = (g: CompG): CompRank[] => order(DEP.map((d) => { const L = [by(g, headOf(d)), by(g, d)].filter((x): x is CompPerson => !!x); return { d, L, e: ri(L.reduce((s, x) => s + (x.e[g.k] ?? 0), 0) * (g.slump ? P.slumpX : 1)) }; }).filter((z) => z.L.length), (z) => z.e + avg(z.L.map((x) => x.t)) * 0.5);
 
 // ---------- 評価 ----------
-/** 成果：部署の人は達成率。専務は、手伝った仕事か、読みの鋭さで決まる */
-export const perf = (g: CompG, x: CompPerson) => x.a[g.k] ?? (x.role === 'sen' ? 0.56 + x.read * 0.16 : 0.5);
+/** 成果：部署の人は仕事の達成率。専務は、会社のお金を守れた割合 */
+export const perf = (g: CompG, x: CompPerson) => x.a[g.k] ?? 0.5;
 /** A と C の人数 */
 export const gradeN = (n: number) => Math.max(1, Math.floor(n / 3));
 const deal = (L: CompPerson[]): Record<number, CompGrade> => { const n = gradeN(L.length); return Object.fromEntries(L.map((x, i) => [x.i, i < n ? 'A' : i >= L.length - n ? 'C' : 'B'])); };
@@ -564,7 +570,7 @@ export function pay(g: CompG): CompRec {
     const V = L0.map((x) => (x === p ? W[x.i] : W[x.i] / Math.pow(mul(g, x), 2))), sv = V.reduce((s, v) => s + v, 0) || 1;
     L0.forEach((x, i) => { x.sal = -ri((-lo * 0.5 * V[i]) / sv + (x === blame ? -lo * 0.5 : 0)); }); faith(g, -7); c.cash = Math.max(0, c.cash + ri(net));
   } else { L0.forEach((x) => { x.sal = ri(pool * W[x.i] * (x.back ? 0.7 : 1)); }); c.cash += ri(net * (1 - P.pool) - Math.max(0, c.cash) * P.inte * 0.5); faith(g, 1.5); }
-  L0.forEach((x) => { const e = x.e[g.k], a = x.a[g.k]; x.com = dep(x) && e && a != null ? ri((Math.max(0, a - P.com0) * P.com * e) / Math.max(0.2, a)) : 0; x.vg = x.vr?.ok ? ri(VOW.gold[x.vr.v] * sea(g)) : 0; x.gold = Math.max(0, x.gold + x.sal + x.com + x.vg); });
+  L0.forEach((x) => { const e = x.e[g.k], a = x.a[g.k]; x.com = x.role === 'sen' ? ri(Math.max(0, (a ?? 0) - P.com0) * P.comS * sea(g)) : dep(x) && e && a != null ? ri((Math.max(0, a - P.com0) * P.com * e) / Math.max(0.2, a)) : 0; x.vg = x.vr?.ok ? ri(VOW.gold[x.vr.v] * sea(g)) : 0; x.gold = Math.max(0, x.gold + x.sal + x.com + x.vg); });
   faith(g, -P.sag + (55 - g.S) * 0.05); const s = sen(g); if (s) g.W += (s.me ? 0 : 2 + s.amb * 4 + q(g) * 0.8 + type(g).W) + (g.traitor != null && g.people[g.traitor].act === 'plot' ? 9 : 0) - (s.t - 50) * 0.06;
   // クビの人：日雇いの稼ぎと、会社の人の告発
   for (const x of g.people) if (!x.role) {
@@ -607,6 +613,26 @@ export function drop(g: CompG, both = false): { p: number; s: number | null; up:
   }
   g.helped = 0; g.spared = both ? [p.i, s.i] : [p.i]; return { p: p.i, s: both ? s.i : null, up };
 }
+/** 社長が、専務を降ろして x を専務にする。票は要らない。降ろされた人は会社に残って一般社員になり、社長を恨む。よく守っていた専務を降ろすと、社員の信用も下がる */
+export function demote(g: CompG, x: CompPerson): CompMove[] {
+  const p = pres(g), s = sen(g)!, r = x.role!, d = depOf(r)!, y = head(x) ? by(g, d) : undefined, up: CompMove[] = [{ i: x.i, from: r, to: 'sen' }], good = guarded(g, s);
+  if (y) { up.push({ i: y.i, from: d, to: r }); y.role = r; }
+  x.role = 'sen'; s.role = y || isStaffRole(r) ? d : r; up.push({ i: s.i, from: 'sen', to: s.role }); s.dem = 1; s.t = Math.min(s.t, 34); like(s, p, -0.3); trust(x, 8); like(x, p, 0.12); faith(g, good >= 0.7 ? -8 : -2);
+  if (dog(g) === x) g.dogI = null; g.weak = 0; g.helped = 0; newSen(g); g.spared = [...g.spared, s.i]; return up;
+}
+const isStaffRole = (r: CompRole) => DEP.includes(r as CompDep);
+/** この四半期の、専務としての達成率の平均（まだ1か月も働いていなければ、ふつうと見る） */
+export const guarded = (g: CompG, s: CompPerson) => { const L = [g.k, g.k - 1, g.k - 2].filter((k) => k > (g.senK ?? -1)).map((k) => s.a[k]).filter((v): v is number => v != null); return L.length ? avg(L) : 0.7; };
+/** 専務に上げられる人 */
+export const heirs = (g: CompG) => staff(g).filter((x) => x.role !== 'sen');
+/** 専務を替えられるか。席についたばかりの人は降ろせない */
+export const canDemote = (g: CompG) => { const s = sen(g); return !!s && (g.senK ?? -1) < g.k && !g.spared.includes(s.i) && heirs(g).length > 0; };
+/** NPC の社長が、専務を替えるか。気に入らない・お金を守れない専務ほど替えられる。裏で組んでいる時は替えない */
+export function demoteWant(g: CompG): CompPerson | null {
+  const p = pres(g), s = sen(g); if (!s || g.ally || p.me || !canDemote(g)) return null;
+  const x = order(heirs(g), (y) => y.t + (head(y) ? 8 : 0) + gs(0, 3))[0]; if (!x) return null;
+  return chance(cl((0.65 - guarded(g, s)) * 1.3 + (45 - s.t) / 70 + (p.sus - 0.5) * 0.2, 0, 0.7)) && x.t > s.t ? x : null;
+}
 export function coupFail(g: CompG): void { const s = sen(g), me = hero(g); faith(g, 7); if (s) { trust(s, -16); g.W = 25; } if (g.helped && me) trust(me, -14); g.helped = 0; }
 /** 抜けた時の会社の損（成果の高い人ほど大きい） */
 export const loss = (g: CompG, x: CompPerson) => { const L = order(on(g).filter((y) => dep(y)), (y) => -avg([g.k, g.k - 1, g.k - 2].map((k) => y.a[k]).filter((v): v is number => v != null))), r = L.indexOf(x); return r < 0 ? 4 : (r / (L.length - 1 || 1) - 0.45) * 30; };
@@ -627,16 +653,16 @@ export function final(g: CompG): { rk: CompPerson[]; tot: number } { const L = o
 /** 画面を通さない役員会議 */
 export function autoBoard(g: CompG, h: CompAuto = {}, beg = 0): void {
   const me = hero(g), s = sen(g); if (bothWant(g)) drop(g, true); else if (s && (s.me ? h.coup : coupWant(g))) { const v = coupVotes(g, !!h.coup); if (v.ok) drop(g); else coupFail(g); }
+  { const z = sen(g), x = pres(g).me ? (h.demote && z && canDemote(g) && guarded(g, z) < h.demote ? order(heirs(g), (y) => y.rel[pres(g).i])[0] : null) : demoteWant(g); if (x) demote(g, x); }
   const quit = h.quit === g.k && !!me?.role && me.role !== 'pres'; let c = quit ? me! : nominate(g);
   if (c) { if (!fireVotes(g, c, chance(0.5)).ok && !quit) { g.S -= 8; c = second(g, c) ?? c; } fire(g, c); }
   if (g.k < 11) rehire(g, beg); keep(g);
 }
 /** 仕事の後から月の終わりまでを、画面なしで済ませる */
-export function autoEnd(g: CompG, h: CompAuto = {}, beg = g.beg ?? 0): void { g.h = h; favour(g, h.f ?? 0); vowed(g); autoWord(g, h); pay(g); settle(g); g.h = undefined; if (g.k < 11) { npcVows(g); const me = hero(g); if (me?.role && h.vow != null) vow(g, me, h.vow); } if (isQ(g)) { if (canBud(g)) giveBud(g, bestDep(g)); autoBoard(g, h, beg); } }
+export function autoEnd(g: CompG, h: CompAuto = {}, beg = g.beg ?? 0): void { g.h = h; favour(g, h.f ?? 0); vowed(g); autoWord(g, h); guard(g); pay(g); settle(g); g.h = undefined; if (g.k < 11) { npcVows(g); const me = hero(g); if (me?.role && h.vow != null) vow(g, me, h.vow); } if (isQ(g)) { if (canBud(g)) giveBud(g, bestDep(g)); autoBoard(g, h, beg); } }
 /** 1か月を、画面なしで進める。h＝主人公の代わりの動き方 */
 export function auto(g: CompG, h: CompAuto = {}): void {
   const me = hero(g); begin(g); const p = pres(g), s = sen(g);
-  if (me?.role === 'sen' && due(g)) audited(g, me, 3);
   for (const x of on(g)) if (dep(x)) { if (x.me) work(g, x, cl(gs(h.a ?? 0.64, 0.08), 0.1, 0.95)); else npcWork(g, x); }
   invest(g, p.me ? gs(h.inv ?? 0.1, 0.25) : npcRet(g, p));
   npcSteal(g); if (me?.role && h.take && !(sealed(g) && me !== p)) { const d = me === p ? 'safe' : pick(DEP); take(g, me, honey(g, me) * h.take * (0.7 + rnd() * 0.6), d); for (const y of on(g)) if (!y.me && chance(d === 'safe' ? P.eye * 0.3 : dep(y) === d ? P.eye : P.eye * 0.25)) see(g, y, me, d); }
