@@ -77,7 +77,7 @@ export function resolveWing(s: GameState, st: WingStaged, pick: number | null): 
 }
 
 /** 台詞の置き換え：a・b・c を人に、@rally・@grumble は wing.json、@thanks・@agree・@laugh は生活の出来事の声 */
-export function wingLines(lines: Line[], st: WingStaged): Line[] {
+export function wingLines(lines: Line[], st: WingStaged, state?: GameState): Line[] {
   const who = (k: string) => (k === 'a' ? st.a : k === 'b' ? st.b : k === 'c' ? st.c : k);
   return lines.map((l) => {
     const s = who(l.s);
@@ -86,7 +86,11 @@ export function wingLines(lines: Line[], st: WingStaged): Line[] {
     if (m) {
       const k = m[1];
       // 15:27 に「今ごろベッドで寝てんだろうな」と言った（12-25 通し）。昼の出来事では、黙っている地の文に替える
-      if (k === 'grumble' && st.scene.when === 'house' && nightGrumble(s as NpcId)) return { ...l, s: 'narrator', t: lineText(DATA.quiet).replace(/\{short:a\}/g, `{short:${s}}`) };
+      // 同じ人の同じ不満は大会で1回だけ（昼と夜の出来事で、同じ文を2回言っていた。12-25 通し）
+      const key = `wingGrumble:${s}`;
+      const again = k === 'grumble' && state?.flags[key] !== undefined && state.flags[key] !== st.key;
+      if (k === 'grumble' && state && !again) state.flags[key] = st.key;
+      if (again || (k === 'grumble' && st.scene.when === 'house' && nightGrumble(s as NpcId))) return { ...l, s: 'narrator', t: lineText(DATA.quiet).replace(/\{short:a\}/g, `{short:${s}}`) };
       t = k === 'rally' || k === 'grumble' ? DATA.voice[s as NpcId]?.[k] ?? '……。' : voiceOf(s as NpcId, k as 'thanks' | 'agree' | 'laugh') ?? '……。';
     }
     t = lineText(t).replace(/\{short:a\}/g, `{short:${st.a}}`).replace(/\{short:b\}/g, `{short:${st.b}}`).replace(/\{short:c\}/g, `{short:${st.c}}`);

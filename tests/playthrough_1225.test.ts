@@ -1110,4 +1110,13 @@ describe('言葉と起きた事が合う（v0.258.1 の通し）', () => {
     const src = readFileSync('src/core/talkEvents.ts', 'utf8');
     expect(src).toMatch(/rk\.indexOf\(target\) >= Math\.max\(3, Math\.ceil\(rk\.length \/ 2\)\)\) return null/);
   });
+  it('奈落棟の不満の一言は、同じ人が2つの出来事で繰り返さない', () => {
+    const s = newGame({ castMode: 'classic' } as never);
+    const sc = WING_SCENES.find((x) => x.when !== 'house')!;
+    const st = (key: string) => ({ key, a: 'npc_04_mido', b: 'npc_05_shiraishi', scene: sc }) as never;
+    const line = [{ s: 'a', t: '@grumble' }];
+    expect(wingLines(line, st('one'), s)[0].s).toBe('npc_04_mido');
+    expect(wingLines(line, st('one'), s)[0].s).toBe('npc_04_mido');
+    expect(wingLines(line, st('two'), s)[0].s).toBe('narrator');
+  });
 });
