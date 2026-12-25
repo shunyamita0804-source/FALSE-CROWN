@@ -108,7 +108,10 @@ export const UI_ASSETS: Record<string, AssetDef> = {
   'panel/progress_fill': { path: 'ui/panel/progress_fill' },
   ...Object.fromEntries(BUTTON_KINDS.flatMap((k) => BUTTON_STATES.map((st) => [`button/${k}_${st}`, { path: `ui/button/${k}_${st}`, slice: S(32) }]))),
   'control/dpad': { path: 'ui/control/dpad' },
-  'control/action': { path: 'ui/control/action' },
+  // 右下の丸いボタン（紅の宝飾、2026-12-25 本人が選んだ案A）。大画面の赤いボタン（ui/redbtn.ts）と同じ絵
+  'button/round': { path: 'ui/button/redbtn/ui_redbtn_idle' },
+  'button/round_on': { path: 'ui/button/redbtn/ui_redbtn_pressed' },
+  'button/round_off': { path: 'ui/button/redbtn/ui_redbtn_disabled' },
   'control/cursor': { path: 'ui/control/cursor' },
   'background/title': { path: 'ui/background/title' },
   'background/menu': { path: 'ui/background/menu' },

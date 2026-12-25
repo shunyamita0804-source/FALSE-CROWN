@@ -257,7 +257,6 @@
 .ls-st-dests .ls-dest { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .ls-st-dests .ls-dest b { font-size: 25px; }
 .ls-st-dests .ls-dest small { font-size: 17px; opacity: 0.85; white-space: nowrap; }
-.ls-st-red .fc-redbtn-label { top: 50%; transform: translateY(-50%); font-size: 27px; }
 /* 会話の画面 */
 .ls-board.ls-chatv { width: min(1568px, 100%); height: 100%; max-height: 720px; padding: 8px 20px 12px; gap: 10px; display: flex; flex-direction: column; overflow: hidden; }
 .ls-c-top { display: flex; align-items: center; gap: 16px; min-height: 70px; padding-bottom: 8px; border-bottom: 1px solid rgba(150, 170, 200, 0.25); }
@@ -360,7 +359,6 @@
 .ls-wc-out { width: 100%; min-height: 64px; font-size: 22px; }
 .ls-wc-pick { width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 14px 18px; border-radius: 14px; background: rgba(10, 14, 20, 0.88); color: #e8edf2; font-size: 20px; }
 .ls-wc-pick small { color: #9fb0c4; font-size: 16px; }
-.ls-wc-red .fc-redbtn-label { top: 50%; transform: translateY(-50%); font-size: 24px; }
 .ls-c-st { display: none; }
 .ls-c-mem-g { width: 118px; }
 .ls-c-mem-g .ls-g { grid-template-columns: 14px 1fr auto; }
@@ -516,7 +514,6 @@
 .ls-ck.res-ok .ls-ck-side, .ls-ck.res-fail .ls-ck-side { opacity: 0.35; }
 .ls-big-stage.ls-wc .ls-wc-lock { left: 1040px; top: 200px; width: 80px; height: 60px; z-index: 3; }
 .ls-big-stage.ls-wc .ls-wc-side { position: absolute; left: 600px; top: 24px; right: auto; bottom: auto; width: 400px; z-index: 4; }
-.ls-kit-red .fc-redbtn-label, .ls-big .ls-wc-red .fc-redbtn-label { top: 62%; transform: none; font-size: 22px; }
 /* ==== 12-14 納品：バッグ（大）FALSE_CROWN_UI_ls_bag_big_v1（表示 1000×520・物 170×170・選択の光 190×190） ==== */
 .ls-bagv .ls-bagv-left { justify-content: center; }
 .ls-bagv .ls-bagv-bag { flex: none; width: 100%; max-height: 100%; aspect-ratio: 1000 / 520; padding: 0; border-radius: 0; background: none; box-shadow: none; border: 0; }

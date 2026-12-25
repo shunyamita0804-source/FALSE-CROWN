@@ -1,4 +1,5 @@
 import { t as tt } from '../../../i18n/i18n';
+import { labelN } from '../../actlabel';
 import { $, AU, U, WD, img, listen } from './ctx';
 
 /** 歩く土台：部屋・人・扉・指の操作・手ごたえ（数字が飛ぶ・画面がゆれる） */
@@ -499,7 +500,10 @@ export function initWorld(): void {
       fn = null;
       return;
     }
-    if (btnEl.textContent !== t) btnEl.textContent = t;
+    if (btnEl.textContent !== t) {
+      btnEl.textContent = t;
+      btnEl.dataset.n = `${labelN(t)}${String(t).includes('\n') ? 'l' : ''}`;
+    }
     btnEl.hidden = false;
     btnEl.classList.toggle('dim8', !!dim);
     fn = f;
