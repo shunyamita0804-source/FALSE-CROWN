@@ -6,7 +6,7 @@ import { faceForTalk } from '../src/world/sim';
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { NPC_BY_ID, type NpcId } from '../src/data/characters';
-import { CLOCK } from '../src/core/clock';
+import { clockMinutes, CLOCK } from '../src/core/clock';
 import { useNewDay1 } from '../src/core/day1proto';
 import { afterOf, aloneToday, applyReaction, hapBefore, metAfterAbyss, noteCoop, pastWing, reactionFor, reactionOpen, recordMainAftermath, walkLine } from '../src/core/aftermath';
 import { factMem } from '../src/core/matchFacts';
@@ -1240,5 +1240,34 @@ describe('夜の訪問の受け答え', () => {
 describe('奈落棟の献立の知らせ', () => {
   it('3人しかいない夜でも合う文にする（「何人かは黙ってうなずいていた」を出さない）', () => {
     expect(readFileSync('src/data/wing.json', 'utf8')).not.toMatch(/何人か/);
+  });
+});
+
+describe('負けた日の慰め', () => {
+  it('奈落マッチを控えた奈落棟で「寝るのが一番」「飲み物を取ってくる」と慰めない。昼に「負けた夜」と言わない', () => {
+    expect(JSON.stringify(CHAT_DATA)).not.toMatch(/負けた夜は(しんどい|、無理|、一人)/);
+    let bad = 0;
+    for (let seed = 1; seed <= 25; seed++) {
+      const s = newGame({ gender: 'm', name: '試験 太郎', seed, castMode: 'random' });
+      s.day = 4;
+      s.phase = 'house';
+      s.phaseLeft = 100_000;
+      expect(clockMinutes(s)).toBeLessThan(CLOCK.prison);
+      const npcs = (Object.keys(s.actors) as CharId[]).filter((x) => x !== 'hero') as NpcId[];
+      s.today.mainRanking = [...npcs, 'hero'];
+      s.actors.hero.house = 'prison';
+      for (const id of npcs) {
+        s.actors[id].house = 'prison';
+        (s.friend ??= {})[id] = 60;
+        for (let i = 0; i < 40; i++) {
+          const p = pickTopic(s, id);
+          if (!p) break;
+          if (p.topic.id !== 'hero_bad') continue;
+          bad++;
+          expect(JSON.stringify(p.topic), id).not.toMatch(/寝る|眠って|一杯|飲み物|お茶|缶コーヒー/);
+        }
+      }
+    }
+    expect(bad).toBeGreaterThan(0);
   });
 });
