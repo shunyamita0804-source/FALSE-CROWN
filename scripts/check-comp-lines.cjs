@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
 const { newPhoneContext } = require('./iphone.cjs');
 const { compBot } = require('./comp-bot.cjs');
 const LINES = require('../src/locales/ja/comp_lines.json'), BOSS = require('../src/locales/ja/comp_boss_lines.json');
-const EN = process.env.GAME_LANG === 'en', EN_OF = EN ? require('../src/locales/en/lines/company.json') : {}, inLang = (t) => EN ? EN_OF[t] ?? t : t;
+const EN = process.env.GAME_LANG === 'en', EN_DIR = `${__dirname}/../src/locales/en/lines`, EN_OF = EN ? Object.assign({}, ...fs.readdirSync(EN_DIR).map((f) => require(`${EN_DIR}/${f}`))) : {}, inLang = (t) => EN ? EN_OF[t] ?? t : t;
 const out = process.argv[2]; if (out) fs.mkdirSync(out, { recursive: true });
 const SEED = Number(process.env.SEED ?? 3), SEC = Number(process.env.SEC ?? 90);
 (async () => {
