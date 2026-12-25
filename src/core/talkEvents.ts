@@ -240,6 +240,8 @@ export function candidateFor(s: GameState, id: string, npc: NpcId): TalkCand | n
     case 'calc_top': {
       if (!n || heroTop) return null;
       const target = rk.find((x) => x !== npc && x !== 'hero' && others.includes(x as NpcId));
+      // 「このまま一人に走られたら」は、上にいる人の話。奈落棟では、同じ棟の中の一番が11位の人でも言っていた（2026-12-25 通し）
+      if (target && rk.indexOf(target) >= Math.max(3, Math.ceil(rk.length / 2))) return null;
       // 主人公の恋人・真同盟の相手を落とす話は、主人公には持ちかけない（2026-12-24）
       if (!target || isTrueAlly(s, target) || allied(s, npc, target) || like(target) >= 40) return null;
       const hr = rk.indexOf('hero');

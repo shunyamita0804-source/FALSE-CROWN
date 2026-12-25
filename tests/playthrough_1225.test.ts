@@ -1098,3 +1098,16 @@ describe('会ったその日に「昨日」「初日の」の話をしない（v
     expect(Object.keys(CHAT_DATA.npcs).length).toBeGreaterThan(10);
   });
 });
+
+describe('言葉と起きた事が合う（v0.258.1 の通し）', () => {
+  it('「こ、この前は」を今日の言い方に直す時は、言いよどみの字もそろえる（「こ、さっきは」と言っていた）', () => {
+    expect(sameDayWords('こ、この前は、断られちゃいましたね。', 10)).toBe('さ、さっきは、断られちゃいましたね。');
+    expect(sameDayWords('こ、この前は、断られちゃいましたね。', 300)).toBe('き、今日は、断られちゃいましたね。');
+    const texts = JSON.stringify(AFTER_LINES).match(/([ぁ-ん])、(この前|先日)/g) ?? [];
+    for (const x of texts.filter((t) => t.startsWith('こ、') || t.startsWith('せ、'))) expect(sameDayWords(x, 10), x).not.toMatch(/^(こ、さ|せ、先ほど.*せ、こ)/);
+  });
+  it('「このまま一人に走られたら」と狙われるのは、順位が上の人だけ（奈落棟の11位の人が狙われていた）', () => {
+    const src = readFileSync('src/core/talkEvents.ts', 'utf8');
+    expect(src).toMatch(/rk\.indexOf\(target\) >= Math\.max\(3, Math\.ceil\(rk\.length \/ 2\)\)\) return null/);
+  });
+});

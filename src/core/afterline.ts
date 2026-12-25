@@ -63,7 +63,9 @@ function openLine(s: GameState, npc: CharId): AfterLine | undefined {
 const SOON = 120;
 export function sameDayWords(text: string, minutes: number): string {
   const soon = minutes <= SOON;
-  return text.replace(/先日/g, soon ? '先ほど' : '今日').replace(/この前/g, soon ? 'さっき' : '今日');
+  // 言いよどみ（「こ、この前は」）は、言い替えた言葉の頭の字に合わせる
+  const now = soon ? 'さ、さっき' : 'き、今日';
+  return text.replace(/こ、この前/g, now).replace(/先日/g, soon ? '先ほど' : '今日').replace(/この前/g, soon ? 'さっき' : '今日');
 }
 
 /** 今日この人に話しかけた時に出す一言があるか（重い出来事は 1 日 1 回） */

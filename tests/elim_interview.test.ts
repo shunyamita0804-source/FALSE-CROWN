@@ -53,6 +53,9 @@ describe('脱落者インタビュー', () => {
     const { s, out } = afterPrison(3);
     const above = s.today.prisonRanking![2];
     s.today.prisonScores![out] = s.today.prisonScores![above];
+    // 決定戦をせずに、細かい成績やパズルの順位で決まった同点は「決定戦」と言わない
+    expect(interviewFacts(s, out).prison).toMatchObject({ tie: false });
+    s.today.broke = [[above, out]];
     expect(interviewFacts(s, out).prison).toMatchObject({ tie: true });
     s.today.prisonScores![out] = s.today.prisonScores![above]! - 2;
     expect(interviewFacts(s, out).prison).toMatchObject({ tie: false, close: true, diff: 2 });
