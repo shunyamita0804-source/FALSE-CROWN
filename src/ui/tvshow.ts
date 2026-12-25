@@ -34,7 +34,7 @@ const PARTS: Record<string, string> = {
   '--tv-rk-ring': 'rk_face_ring', '--tv-rk-bar': 'rk_bar_frame', '--tv-rk-fill': 'rk_bar_fill', '--tv-rk-flash': 'rk_new_flash',
   '--tv-wipe': 'wipe_frame', '--tv-telop': 'telop_bar', '--tv-cf-telop': 'cf_telop', '--tv-rec-frame': 'rec_frame',
   '--tv-cm-panel': 'cm_panel', '--tv-cm-bubble': 'cm_bubble', '--tv-cm-hot': 'cm_bubble_hot',
-  '--tv-gk-board': 'gk_seat_board', '--tv-gk-slot': 'gk_seat_slot', '--tv-gk-slot-me': 'gk_seat_slot_me', '--tv-gk-slot-sel': 'gk_seat_slot_sel',
+  '--tv-gk-board': 'gk_table', '--tv-gk-slot': 'gk_seat_slot', '--tv-gk-slot-me': 'gk_seat_slot_me', '--tv-gk-slot-sel': 'gk_seat_slot_sel',
   '--tv-gk-card': 'gk_choice_card', '--tv-gk-card-on': 'gk_choice_card_pressed', '--tv-gk-card-off': 'gk_choice_card_disabled', '--tv-gk-spark': 'gk_toast_spark',
 };
 function applyParts(el: HTMLElement): void {
