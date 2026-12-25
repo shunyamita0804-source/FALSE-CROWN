@@ -137,6 +137,8 @@ export function shownText(text: string): string {
   // 「約束: …」のように、見出しと文を「: 」でつないだお知らせ
   const label = /^([^:]{1,12}): (?=.)/s.exec(body), named = label && lineOf(label[1]);
   let out = named ? `${named}: ${shownText(body.slice(label[0].length))}` : lineIf(body);
+  // 「…」でくくっただけの文は、中を引く
+  if (out === undefined && /^「.*」$/s.test(body)) { const inner = lineIf(body.slice(1, -1)); if (inner !== undefined) out = `"${inner}"`; }
   // 「。」の後でも分ける（字幕は一文ずつ出る）
   const cut = body.replace(/。(?=[^」』）\s])/g, '。\u2028');
   if (out === undefined && JOINT.test(cut)) out = cut.split(JOINT).map((x, i) => (i % 2 ? (x === '\u2028' ? ' ' : x) : lineIf(x) ?? (JP.test(x) ? listed(x) : undefined) ?? x)).join('');

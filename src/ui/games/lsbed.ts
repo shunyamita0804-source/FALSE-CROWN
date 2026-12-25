@@ -16,7 +16,7 @@ import { G } from '../../app/game';
 import { Sound } from '../../audio/audio';
 import type { CharId } from '../../data/characters';
 import { requestRender } from '../../display/renderGate';
-import { t } from '../../i18n/i18n';
+import { getLang, t } from '../../i18n/i18n';
 import { LS_STAGES, lsCanBed, lsCanVisit, lsSleepGain, lsTeamOf, lsValid, type LsEvent, type LsMove, type LsState } from '../../matches/ls';
 import { setFieldRules } from '../../world/fieldrules';
 import { ROOMS } from '../../world/maps';
@@ -203,9 +203,10 @@ export function lsBedroom(host: LsBedHost) {
     const maxW = 430;
     const lines: string[] = [];
     let cur = '';
-    for (const ch of text) {
+    // 英語は語の切れ目で折り返す
+    for (const ch of getLang() === 'ja' ? text : text.match(/\s*\S+\s*/g) ?? []) {
       // 行の頭に「……」や句読点を置かない
-      if (c.measureText(cur + ch).width > maxW && cur && !'…、。，．！？」』）ー'.includes(ch)) { lines.push(cur); cur = ch; } else cur += ch;
+      if (c.measureText(cur + ch.trimEnd()).width > maxW && cur && !'…、。，．！？」』）ー'.includes(ch)) { lines.push(cur); cur = ch; } else cur += ch;
     }
     if (cur) lines.push(cur);
     const bw = Math.max(...lines.map((l) => c.measureText(l).width)) + 20;

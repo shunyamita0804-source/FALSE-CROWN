@@ -470,7 +470,7 @@
   "{1}が{2}に{3}を告発（{4}）": "{1} told {2} on {3} ({4})",
   "虚偽": "false",
   "事実": "true",
-  "{1}は{2}と「奈落マッチで組もう」と約束したのに、組み決めで{3}を指名しなかった": "{1} promised {2} to \"team up in the Abyss Match,\" but did not name {3} when pairs were chosen",
+  "{1}は{2}と「奈落マッチで組もう」と約束したのに、組み決めで{3}を指名しなかった": "{1} promised {2} to team up in the Abyss Match, but did not name {3} when pairs were chosen",
   "{1}は組み決めで{2}に「組む」と答えたのに、別の人を指名した": "{1} said yes to teaming up with {2} when pairs were chosen, but named someone else",
   "データがありません": "There is no data",
   "FALSE CROWN のセーブデータではありません": "This is not FALSE CROWN save data",

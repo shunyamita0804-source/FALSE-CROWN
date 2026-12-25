@@ -96,7 +96,7 @@
   "fin.mon.n.slime": "Slime",
   "fin.mon.s.slime": "Whoever fights it always falls too",
   "fin.mon.n.witch": "Witch",
-  "fin.mon.s.witch": "Instead of moving, unmasks a neighbour",
+  "fin.mon.s.witch": "Can unmask a neighbor instead of moving",
   "fin.mon.step.1": "Choose five monsters ({n}/{max})",
   "fin.mon.step.2": "Choose who carries the crown",
   "fin.mon.step.3": "Drag pieces on the board, then lock in",

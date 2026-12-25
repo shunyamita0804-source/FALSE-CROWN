@@ -440,7 +440,7 @@
   "phase.gather": "Heading to the venue",
   "phase.gatherPrison": "Heading to the venue (abyss)",
   "gather.title": "Heading to the venue",
-  "gather.hud": "Heading to the venue (clock stopped)",
+  "gather.hud": "To the venue (paused)",
   "gather.noticeTitle": "Assembly call",
   "gather.noticePrisonTitle": "Assembly call (Abyss Match)",
   "gather.notice": "The Crown Match is about to begin. All participants, please gather at {room}.",

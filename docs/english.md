@@ -15,6 +15,9 @@
 - 鍵で引く文：`src/locales/ja/<ファイル>.json` と同じ鍵で `src/locales/en/<ファイル>.json`。`鍵@型`（口調の型）の訳が無い時は、元の鍵の訳が出る。
 - データや台詞の文：`src/locales/en/lines/<所>.json` に「日本語の原文 → 英語」。同じ原文は 1 つの訳になる。
 - 人ごとの言い回し（`src/data/persona`、`npc_lines.json`）は、訳が無ければ口調の型の共通の文が出る。後から足す「質の層」で、無くても日本語は出ない。
+- プログラム（`src/**.ts`）の中に日本語で書いた画面の文：所 `code`、`src/locales/en/lines/code.json`。`第${n}ゲーム` は「第{1}ゲーム」という原文になる。画面へ出る直前に `shownText`（`dom.ts`・`FieldScene`）と `watchText`（画面全体の見張り）が訳を引くので、`lineText` を通していなくても英語で出る。
+- 朝になると「明日」を「今日」へ直して出す台詞は、`otherDay`（`src/i18n/data.ts`）が元の文に戻して訳を引き、英語も today に直す。
+- 数が 1 の時の「1 medals」は `plainMarks` が「1 medal」に、名前の並びは「A, B and C」に直す。
 - 競技中や館で出す文は、名前や数を埋める前に `lineText(原文)` を通す。先に埋めた文も `filledLine` が拾うが、短い原文（決まった文字が 3 文字以下）は、埋めた所が人名など訳せる物の時だけ拾う。
 
 ## 道具
@@ -27,6 +30,7 @@ node scripts/locale/en.mjs seen ファイル    意味の変わらない直し�
 node scripts/locale/en.mjs check           差し込み口・日本語の残り・使わない言葉の点検
 ```
 
+- 所 `code` で画面に出ない文（内部の記録など）は、`番号|-` と書くと次から出てこない（`scripts/locale/en_not_shown.json`）。差し込み口をわざと使わない時は `番号|!英語`。
 - `batch` の番号は、`add` が終わるまで有効。間で `batch` をもう一度出すと番号がずれる。
 - 日本語を直した人は、訳を直さなくてよい。鍵の文は「古い訳」、データの文は「未訳」として `status` に出る。
 - 英語での通し：`GAME_LANG=en UNTIL=3 sh scripts/with-preview.sh node scripts/play-full.cjs 出力先`。画面に残った日本語は `出力先/japanese.txt`。
@@ -76,7 +80,19 @@ node scripts/locale/en.mjs check           差し込み口・日本語の残り�
 | 売店／ワゴン | canteen / wagon |
 | 部屋着／伊達メガネ／すっぴん | loungewear / fake glasses / without makeup |
 | 予報／要因／期（相場） | forecast / factor / term |
-| 社長（カンパニー） | the president |
+| 社長／クビ／社長の犬（カンパニー） | the boss / fired / the boss's dog |
+
+アークの言葉：
+
+| 日本語 | 英語 |
+|---|---|
+| 感染者／協力者／医師／市民／検査官 | Infected / Accomplice / Doctor / Citizen / Inspector |
+| 白／黒（陣営） | healthy side / virus side（人を White / Black と呼ばない） |
+| 誤爆／支援／狙う | by mistake / Support / Target |
+| 電磁波／配電盤／放送 | EMP / switchboard / PA |
+| 調合台／水晶／消毒装置／試作抗体 | mixing table / crystal ball / disinfector / trial antibody |
+| 封鎖／追いかけっこ | sealed off / the chase |
+| 部屋 | Storage / Library / Infirmary / Lab / Greenhouse / Lounge / Power room |
 
 番組の人：Howard（ハワード）、Mia（ミア）、Vivian（ヴィヴィアン）、Noah（ノア）。番組名は FALSE CROWN。
 
@@ -106,7 +122,7 @@ node scripts/locale/en.mjs check           差し込み口・日本語の残り�
 | Monica | 自分を名前で呼ぶ（`{short:npc_26_monica}`）。甘え、すねる |
 | Julius | 言葉が少なく、まっすぐ |
 | Noir | 静かで改まっている。チェスの言葉。縮めない言い方が多い |
-| Niveal | からかう。Noir を Sis と呼ぶ |
+| Niveal | からかう。Noir を my sister・Sister と呼ぶ |
 | Sebastian | 豪快。Ha ha ha、クイズの言葉 |
 
 笑い声：ふふ＝Heh（Niveal・Celine・Monica は Hehe）、えへへ＝Hehe、はははっ＝Ha ha ha。
