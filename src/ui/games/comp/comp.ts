@@ -58,6 +58,7 @@ const SKIN: Record<string, string> = {
   rbtn: 'ui/button/redbtn/ui_redbtn_idle', rbtn2: 'ui/button/redbtn/ui_redbtn_pressed', rbtn0: 'ui/button/redbtn/ui_redbtn_disabled', nbtn: 'ui/button/redbtn/ui_redbtn_navy', nbtn2: 'ui/button/redbtn/ui_redbtn_navy_pressed',
   win: 'ui/panel/window', plate: 'ui/panel/nameplate', talk: 'ui/talk/window', name: 'ui/talk/name_plate', chip: 'ui/v11/match/cg_round_chip', chip2: 'ui/v11/match/cg_round_chip_now',
   r1: 'ui/v11/common/rank_1', r2: 'ui/v11/common/rank_2', r3: 'ui/v11/common/rank_3', env: 'comp/p_env', crown: 'ui/icons/rank', tag: 'ui/v11/match/tag_gold', tag2: 'ui/v11/match/tag_red',
+  vgold: 'comp/cut_velvet_gold', vnavy: 'comp/cut_velvet_navy', vred: 'comp/cut_velvet_red',
 };
 const el = (id: string, hidden = false, tag: 'div' | 'canvas' | 'button' | 'span' | 'b' | 'p' | 'i' | 'img' = 'div', ...kids: Child[]): HTMLElement => {
   const e = h(tag, { id: `cp_${id}`, ...(tag === 'button' ? { type: 'button' } : tag === 'img' ? { alt: '' } : {}) }, ...kids) as HTMLElement; e.hidden = hidden; return e;

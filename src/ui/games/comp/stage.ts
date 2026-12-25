@@ -174,7 +174,7 @@ export function initStage(): void {
   /** 決まった事を、顔と帯で言い切る */
   M8.verdict = async (p: any, t: string, ex: string, good: boolean) => {
     se(good ? 'jingle' : 'over', 0.7);
-    if (TB.list().length) return TB.cut(p, t, ex, 1700, good ? 'gr sm9' : 'sm9');
+    if (TB.list().length) return TB.cut(p, t, ex, 1700, good ? 'gold' : 'red');
     await U.big(`<div class="rep"><img src="${U.pic(p, ex)}" alt=""><div>${t}</div></div>`, 2200);
   };
 

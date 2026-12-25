@@ -2,6 +2,11 @@ import { t as tt } from '../../../i18n/i18n';
 import { readMs } from './facts';
 import { $, $$, FX, TB, U, WD, hold, label, later, short } from './ctx';
 
+/** 帯の種類。gold＝良い、navy＝悪い、blue＝どちらでもない、red＝解任・クビ、name＝名指し、vs＝対決（相手の顔も出す） */
+type CutKind = 'gold' | 'navy' | 'blue' | 'red' | 'name' | 'vs';
+/** 字の幅（全角を1と数える） */
+const wide = (s: string): number => [...s].reduce((n, c) => n + (/[ -~]/.test(c) ? 0.6 : 1), 0);
+
 /** 会議の卓：出席者が並んで座り、1人ずつ話す。定例会と役員会議の両方で使う */
 export function initTable(): void {
   const { se, choose } = U,
@@ -115,10 +120,23 @@ export function initTable(): void {
     TB.lit(null);
     TB.mp(`<p class="say big3">${t}</p>`);
   };
-  TB.cut = async (p: any, t: any, ex: any, ms = 1200, c = '', foe: any = null) => {
-    $('#cut').innerHTML = `<div class="ct ${c}"><img src="${U.pic(p, ex)}" alt=""><b>${t}</b>${foe ? `<img class="fo9" src="${U.pic(foe, 'wary')}" alt="">` : ''}</div>`;
-    await U.sleep(readMs(String(t), ms));
-    if ($('#cut')) $('#cut').innerHTML = '';
+  /** 顔のアップの帯（緞帳）。t の頭の <small>…</small> は、上に小さく出す。字の大きさは、帯に入る幅から決める */
+  TB.cutHtml = (p: any, t: string, ex: any, kind: CutKind, foe: any = null) => {
+    const [, sm = '', big] = /^(?:<small>(.*?)<\/small>)?(.*)$/s.exec(t)!,
+      room = kind === 'vs' ? 340 : 480,
+      most = kind === 'vs' ? 46 : kind === 'name' ? 58 : sm ? 74 : 58;
+    return (
+      `<div class="cut9 k-${kind}"><div class="dm"></div><div class="v"><em></em>${kind === 'vs' ? '<em></em>' : ''}<img src="${U.pic(p, ex)}" alt="">${foe ? `<img class="fo9" src="${U.pic(foe, 'wary')}" alt="">` : ''}</div>` +
+      `<i class="ln9 a"></i><i class="ln9 z"></i><div class="tx">${sm ? `<small style="font-size:${Math.min(19, Math.floor(room / wide(sm) / 1.08))}px">${sm}</small>` : ''}<b style="font-size:${Math.min(most, Math.floor(room / wide(big)))}px">${big}</b></div></div>`
+    );
+  };
+  TB.cut = async (p: any, t: any, ex: any, ms: number, kind: CutKind, foe: any = null) => {
+    const e = $('#cut');
+    e.innerHTML = TB.cutHtml(p, String(t), ex, kind, foe);
+    await U.sleep(readMs(String(t), ms) + 350); // 350：線が走ってから字が出るまで
+    e.firstElementChild?.classList.add('end');
+    await U.sleep(120);
+    if ($('#cut') === e) e.innerHTML = '';
   };
   TB.act = (v: any, ic: any, t: any, s = '', dis = 0) => `<button class="ac" data-v="${v}" ${dis ? 'disabled' : ''}><i>${U.ic(ic)}</i>${t}<small>${s}</small></button>`;
   /** いまは選べない札。薄暗くしておき、押すと理由を出す */

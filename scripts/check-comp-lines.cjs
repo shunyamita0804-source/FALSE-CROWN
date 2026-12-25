@@ -70,14 +70,15 @@ const SEED = Number(process.env.SEED ?? 3), SEC = Number(process.env.SEC ?? 90);
     const P = c.querySelector('p'), B = c.querySelector('.bx'), O = c.querySelector('.op9');
     for (const [p, key, t] of all) { P.textContent = t; if (B.getBoundingClientRect().bottom > O.getBoundingClientRect().top + 1 || !fit(P, B)) o.push(`選ぶ ${p}.${key} ${t}`); }
     [c.className, c.innerHTML, c.hidden] = old;
-    document.querySelector('#cp_cut')?.remove(); const cut = document.createElement('div'); cut.id = 'cp_cut'; st.append(cut); cut.innerHTML = '<div class="ct bl" style="animation:none"><b></b></div>'; const cb = cut.querySelector('b');
-    for (const [p, key, t] of all) if (key === 'bl') { const w = document.createElement('span'); w.textContent = t; cb.replaceChildren(w); /* b は帯いっぱいの高さなので、文だけを測る */ const r = w.getBoundingClientRect(); if (r.right > st.getBoundingClientRect().right || w.offsetHeight > 150) o.push(`叫び ${p} ${t} 右${Math.round(r.right)}/${Math.round(st.getBoundingClientRect().right)} 高さ${w.offsetHeight}`); }
+    document.querySelector('#cp_cut')?.remove(); const cut = document.createElement('div'); cut.id = 'cp_cut'; st.append(cut); const { TB, U } = window.__comp;
+    for (const [p, key, t] of all) if (key === 'bl') { cut.innerHTML = TB.cutHtml(U.g.people[0], t, 'pale', 'navy'); const b = cut.querySelector('b'), x = cut.querySelector('.tx'); if (b.offsetWidth > x.offsetWidth || b.offsetHeight > 150) o.push(`叫び ${p} ${t} 幅${b.offsetWidth}/${x.offsetWidth} 高さ${b.offsetHeight}`); }
     cut.remove();
     return o;
   }, all);
   check(`全部の台詞 ${all.length} 文がはみ出さない`, !over.length, `${over.length}件\n  ${over.slice(0, 40).join('\n  ')}`);
   if (out) { // 失敗した時の叫びの帯
-    await page.evaluate((t) => { const e = document.createElement('div'); e.id = 'cp_cut'; e.style.zIndex = 99; e.innerHTML = `<div class="ct bl" style="animation:none"><b>${t}</b></div>`; document.querySelector('#cp_st').append(e); }, LINES.coco.bl);
+    await page.evaluate((t) => { const e = document.createElement('div'); e.id = 'cp_cut'; e.style.zIndex = 99; e.innerHTML = window.__comp.TB.cutHtml(window.__comp.U.g.people[0], t, 'pale', 'navy'); document.querySelector('#cp_st').append(e); }, LINES.coco.bl);
+    await page.waitForTimeout(700); // 帯が開いて字が出るまで
     await page.screenshot({ path: `${out}/shout.png` });
   }
   check('画面の誤りが無い', !errs.length, errs.slice(0, 3).join('\n'));

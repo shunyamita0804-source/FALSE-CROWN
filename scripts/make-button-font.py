@@ -20,6 +20,8 @@ for f in sorted((ROOT / 'src/locales/ja').glob('*.json')):
     for k, v in json.loads(f.read_text()).items():
         if isinstance(v, str) and len(v.replace('\n', '')) <= (20 if k.startswith('comp.') else 8):
             chars |= set(v)
+for v in json.loads((ROOT / 'src/locales/ja/comp_lines.json').read_text()).values():
+    chars |= set(v.get('bl', '')) if isinstance(v, dict) else set()  # 失敗した時の叫び（顔のアップの帯に出る）
 chars |= {chr(c) for c in range(0x3041, 0x30FF)} | set('0123456789０１２３４５６７８９％%　 、。・…ー〜「」（）＋−×')
 chars -= set('\n！？')
 
