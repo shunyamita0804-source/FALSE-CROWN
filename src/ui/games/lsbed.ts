@@ -540,7 +540,7 @@ export function lsBedroom(host: LsBedHost) {
     const last = (s.phase === 'done' ? s.stage : s.stage - 1) >= LS_STAGES;
     const gone = g.ids.filter((x) => x !== 'hero' && x !== id).map((x) => host.name(x))[0] ?? '';
     const said = (s.pillow ??= []);
-    const weak = (x: CharId) => Math.min(s.p[x].g.t, s.p[x].g.w, s.p[x].g.f, s.p[x].g.r) < 30;
+    const weak = (x: CharId) => Math.min(s.p[x].g.t, s.p[x].g.w, s.p[x].g.f) < 30;
     const topic = lsPillowTopic({ last, mateWeak: weak(id), heroWeak: weak('hero'), said, seed: `${id}:${s.stage}` });
     if (!topic) return;
     said.push(topic);
