@@ -104,3 +104,21 @@
 .comp-root #cp_st #cp_rnk{box-shadow:inset 0 0 0 1px #c69c4c99}.comp-root .chg9 span{border:1.5px solid #b98d3c;outline:1px solid #fff6dd;outline-offset:-4px}
 /* 大きな知らせのうち、帯にも場面にも載っていない物は、窓の板に載せる */
 .comp-root #cp_st #cp_big>div:has(>.lot,>.dgr,>.wk9,>.gag8,>.lin,>.lf9){--bc:#1d2432;box-sizing:border-box;max-width:800px;padding:24px 46px 28px;background:linear-gradient(var(--bc),var(--bc)) 50%/calc(100% - 12px) calc(100% - 12px) no-repeat;border:0 solid transparent;border-image:var(--sk-win) 96 fill/38px;filter:drop-shadow(0 14px 24px #000c)}
+/* ===== 実機の指摘（v0.257.1）：メモは全文、会議の文は枠から離す ===== */
+/* メモ：左の帯に分野の名前（縦書き）。字の大きさ --mf は boss.ts の fit が、5枚とも全文が入る所まで小さくする */
+.comp-root #cp_st .sid .memo:not(.e){height:auto;flex:none;padding:3px 4px 4px 24px;border-left:0}.comp-root #cp_st .sid .memo:not(.e)::before{content:"";position:absolute;left:0;top:0;bottom:0;width:19px;background:var(--c,#c9b45a)}
+.comp-root #cp_st .sid .memo b{font-size:calc(var(--mf,12.5px)*.92);line-height:1.25;white-space:normal;overflow:visible}.comp-root #cp_st .sid .memo span{display:block;-webkit-line-clamp:none;overflow:visible;font-size:var(--mf,12.5px);line-height:1.22}
+.comp-root #cp_st .sid .memo u{position:absolute;left:0;top:0;bottom:0;width:19px;margin:0;padding:0;border-radius:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 10.5px/1.05 sans-serif}.comp-root #cp_st .sid .memo u i{font-style:normal}
+.comp-root #cp_st .sid .memo.e{height:auto;flex:1 1 0;min-height:14px;max-height:49px}.comp-root #cp_st .sid :is(.two2,.c){flex:none}
+.comp-root .sid h3.cn{color:#fff3a8}.comp-root .sid h3.ov{color:#ff9a8c}.comp-root .art p s.mx{background:#ff8a7a;box-shadow:0 0 0 1px #ff8a7a}
+.comp-root .stp .sn small{white-space:nowrap;font-size:13px}
+/* 会議の文：金の枠の内側の線から離す */
+.comp-root #cp_st #cp_mp .say{padding:0 46px;text-wrap:pretty}
+/* 会議の段の札：字が内側の線に触れない高さ */
+.comp-root #cp_st #cp_cast .stps{top:34px;height:27px}.comp-root #cp_st .stps span{display:flex;align-items:center;font-size:12px!important;line-height:1;padding:1px 14px 0!important}
+/* 人を選ぶ前の確かめ：押した人だけ光らせ、ほかの人は落として見せる（押せば替えられる） */
+.comp-root #cp_st #cp_cast.sure9 .p.pk{animation:none;filter:brightness(.62)}.comp-root #cp_st #cp_cast.sure9 .p.pk.sl9{filter:brightness(1.14) drop-shadow(0 0 5px #fff3b0) drop-shadow(0 0 14px #ffc83c);z-index:2;animation:cp_sl9 .9s infinite alternate}@keyframes cp_sl9{to{filter:brightness(1.26) drop-shadow(0 0 7px #fff8d0) drop-shadow(0 0 20px #ffd75e)}}
+.comp-root #cp_st #cp_cast.sure9 .t.pk:not(.sl9){box-shadow:none;filter:brightness(.7)}.comp-root #cp_st #cp_cast.sure9 .t.sl9{box-shadow:0 0 0 2px #ffe27a,0 0 16px #ffc83c}
+.comp-root .pk8.one{display:flex;justify-content:center;margin-top:10px}.comp-root .pk8.one>div{text-align:center;color:#fff;font:600 16px/1.35 sans-serif}.comp-root #cp_big .pk8.one img{width:96px;height:96px;box-shadow:0 0 0 3px #ffe27a,0 0 20px #ffc83c}
+/* 灯りの当たった人：光が絵の四角い枠で切れて見えないようにする */
+.comp-root #cp_st #cp_cast.t9.drk .p.sp9{clip-path:inset(-22px -110px 0 -110px)}.comp-root #cp_st #cp_cast.drk .p.sp9 img{filter:none}

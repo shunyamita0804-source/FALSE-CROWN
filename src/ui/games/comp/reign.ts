@@ -215,7 +215,7 @@ export function initReign(): void {
       const o = { a: nm(g.people[v.a]), x: nm(g.people[v.x]), d: depName(v.d), e: depName(v.e) };
       await U.say(p, tt('comp.reign.move1', { ...o, a: call(p, g.people[v.a]), x: call(p, g.people[v.x]) }), 'normal');
       await U.say(p, tt('comp.reign.move2'), 'smirk');
-      se('door', 0.6);
+      se('paper');
       await pic(p, 'smirk', `${tt('comp.reign.move3', o)}<small>${tt('comp.reign.move.s')}</small>`);
       U.log(tt('comp.reign.move.log', o), tt('comp.reign.logk'));
     },

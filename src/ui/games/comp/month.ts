@@ -811,7 +811,7 @@ export function initMonth(): void {
     if (!C.length) {
       se('ng', 0.5);
       await say(null, tt('comp.month.160'));
-    } else if (pr === me) d = await T.pick(C, tt('comp.month.161'), tt('comp.month.162'));
+    } else if (pr === me) d = await T.pick(C, tt('comp.month.161'), tt('comp.month.162'), (x: any) => tt('comp.sure.dog', { name: x.name }));
     else {
       d = RL.pickDog(g, C);
       if (d && C.length > 1) {

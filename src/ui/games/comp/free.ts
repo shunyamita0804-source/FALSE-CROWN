@@ -1,6 +1,6 @@
 import { t as tt } from '../../../i18n/i18n';
 import * as RL from '../../../matches/comp_rule';
-import { $, art, FR, FX, LINES, U, WD, img, later, listen, unlisten } from './ctx';
+import { $, art, AU, FR, FX, LINES, U, WD, img, later, listen, unlisten } from './ctx';
 
 /** 会社の中を歩く時の部品：人の飾り・部屋の金色・売店・靴みがき・朝のお辞儀。仕事と会議の間の動きは court8.js */
 export function initFree(): void {
@@ -8,11 +8,13 @@ export function initFree(): void {
     R = Math.random,
     H = Math.hypot;
   const F = FR,
-    DK: any = { sales: ['sales', [780, 352], [420, 522]], dev: ['dev', [640, 352], [880, 522]], pr: ['pr', [980, 366], [420, 542]] };
+    DK: any = { sales: ['sales', [718, 352], [420, 522]], dev: ['dev', [578, 352], [880, 522]], pr: ['pr', [918, 366], [420, 542]] }; // 部長の机は、右に掛けた名札に重ならないよう左寄りに立つ
   F.desk = (p: any) => {
     const d = RL.dep(p);
     return d ? [DK[d][0], ...DK[d][RL.head(p) ? 1 : 2]] : p.role === 'sen' ? ['sen', 640, 502] : ['pres', 1010, 542];
   };
+  /** 自分の机の絵の名前（▼を載せる） */
+  F.deskPic = (p: any) => (p.role === 'pres' ? 'o_pdesk' : p.role === 'sen' ? 'o_sdesk' : RL.head(p) ? 'o_desk' : 'o_small');
   /** 自分の席で働く（部長は大きい机、社員は小さい机、専務は専務室の机） */
   F.toDesk = (a: any, now = false) => (a.p.role === 'sen' ? WD.desk(a, 'sen', 0, now) : WD.desk(a, DK[RL.dep(a.p)!][0], RL.head(a.p) ? 0 : 1, now));
   F.grabAt = (p: any) => (p.role === 'pres' ? ['pres', 1090, 346] : F.desk(p)); // 甘い蜜のある所
@@ -140,25 +142,35 @@ export function initFree(): void {
     return L;
   };
 
-  // 扉まで案内して、机でボタンを押す。進めるボタンをいつも優先する
-  F.aim = (room: any, x: any, y: any) => {
-    const h = WD.hero;
+  // 扉まで案内して、机でボタンを押す。進めるボタンをいつも優先する。
+  // x・y は立つ所、on は▼を載せる物（無ければ、立つ所の床）、off は着いた（▼を消す）
+  F.aim = (room: any, x: any, y: any, on?: string, off = false) => {
+    const h = WD.hero,
+      set = (v: any) => (WD.aim = Object.assign(WD.aim && WD.aim.room === v.room ? WD.aim : {}, { floor: false, off: false, door: false }, v));
     if (h.room === room) {
-      WD.aim = { room, x, y: y - 10 };
+      const [mx, my] = on ? WD.topOf(room, on) : [x, y - 14];
+      set({ room, x, y: y - 10, mx, my, floor: !on, off });
       return;
     }
     const q = WD.hop(h.room, room)[0];
-    WD.aim = q && { room: h.room, x: q[0] < 60 ? 100 : q[2] > 1230 ? 1180 : (q[0] + q[2]) / 2, y: q[1] < 200 ? 250 : q[1] > 600 ? 630 : 380 };
+    if (!q) {
+      WD.aim = null;
+      return;
+    }
+    const dx = q[0] < 60 ? 100 : q[2] > 1230 ? 1180 : (q[0] + q[2]) / 2,
+      dy = q[1] < 200 ? 250 : q[1] > 600 ? 630 : 380;
+    set({ room: h.room, x: dx, y: dy, mx: dx, my: dy === 250 ? 180 : dy - 12, door: true });
   };
-  F.go = (room: any, x: any, y: any, label: any, tip: any) =>
+  F.go = (room: any, x: any, y: any, label: any, tip: any, on: string) =>
     new Promise((ok: any) => {
       U.clk(tip);
       WD.lock = false;
       WD.tick = () => {
         const h = WD.hero;
         if (WD.lock) return WD.btn(null);
-        F.aim(room, x, y);
-        if (h.room === room && H(h.x - x, h.y - y) < 100)
+        const near = h.room === room && H(h.x - x, h.y - y) < 100;
+        F.aim(room, x, y, on, near);
+        if (near)
           WD.btn(label, () => {
             WD.lock = true;
             WD.btn(null);
@@ -166,9 +178,45 @@ export function initFree(): void {
             se('ok', 0.6);
             ok();
           });
-        else WD.btn(null);
+        else F.closed(F.why());
       };
     });
+
+  /** いまは使えない所に立った時の、暗いボタンと理由。黙って何も起きない所を作らない */
+  F.why = (S?: any): { id: string; t: string; why: string } | null => {
+    const h = WD.hero,
+      me = U.g.people[0],
+      boss = me.role === 'pres',
+      at = (r: string, x: number, y: number, d = 86) => h.room === r && H(h.x - x, h.y - y) < d,
+      o = (id: string, t: string, why: string) => ({ id, t: tt(t), why: tt(why) });
+    if (!S && at('hub', 1002, 300, 80)) return o('shop', 'comp.court.179', 'comp.why.shop');
+    if (!S && at('pres', 1090, 346)) return o('safe', 'comp.court.safe', 'comp.why.safe');
+    if (at('rest', 1110, 350)) return o('vend', 'comp.why.vend.b', 'comp.why.vend');
+    if (boss ? at('pres', 640, 350, 84) || at('pres', 640, 396, 60) : at('pres', 640, 410, 90))
+      return boss ? o('throne', 'comp.court.173', S ? 'comp.why.court' : 'comp.why.throne') : o('queue', 'comp.court.174', S ? 'comp.why.told' : 'comp.why.queue');
+    if (S && S.capped && at(...(F.grabAt(me) as [string, number, number]))) return o('cap', 'comp.court.177', 'comp.why.cap');
+    // 人の横は通るだけの事が多いので、立ち止まった時だけ
+    if (!(h.mv > 0) && WD.A.some((a: any) => a.i && a.room === h.room && !a.hide && H(a.x - h.x, a.y - h.y) < 90)) return o('talk', 'comp.court.186', S ? 'comp.why.done' : 'comp.why.talk');
+    return null;
+  };
+  let told = '';
+  F.closed = (w: ReturnType<typeof F.why>) => {
+    if (!w) {
+      told = '';
+      return WD.btn(null);
+    }
+    // 近づいた時に1回、押すたびにもう1回
+    if (told !== w.id && w.id !== 'talk') U.toast(w.why, 2200);
+    told = w.id;
+    WD.btn(
+      w.t,
+      () => {
+        se('ng', 0.5);
+        U.toast(w.why, 2200);
+      },
+      true,
+    );
+  };
 
   // ---- 売店：仕事の道具 ----
   /** 売店の品の絵 */
@@ -283,14 +331,14 @@ export function initFree(): void {
       WD.lock = false;
       WD.shut = 1;
       const row = [
-        [350, 330],
-        [350, 410],
-        [350, 490],
-        [350, 570],
-        [930, 330],
-        [930, 410],
-        [930, 490],
-        [930, 570],
+        [296, 330],
+        [296, 410],
+        [296, 490],
+        [296, 570],
+        [984, 330],
+        [984, 410],
+        [984, 490],
+        [984, 570],
       ];
       let n = 0;
       (boss ? L : [h, ...L.filter((a: any) => a !== h)]).forEach((a: any, i: any) => {
@@ -308,6 +356,9 @@ export function initFree(): void {
       P0.room = 'hub';
       P0.x = 640;
       P0.y = 236;
+      P0.dir = 0;
+      P0.sit = P0.nap = P0.bow = 0;
+      P0.dk = null;
       P0.sp = 78 + R() * 60;
       WD.hero.stun = 0;
       let t = -1.1,
@@ -322,23 +373,23 @@ export function initFree(): void {
       if (first) U.toast(boss ? tt('comp.free.115') : tt('comp.free.116'), 3600);
       const route = [
         [640, 250],
-        [430, 310],
-        [430, 540],
+        [424, 306],
+        [424, 548],
         [640, 560],
       ];
       let ri2 = 0;
-      se('door', 0.6);
+      se('bell', 0.5);
       let end = 0;
       WD.tick = (dt: any) => {
         if (!dt) return;
         t += dt;
         if (t > 0 && ri2 < route.length) {
           if (WD.walk(P0, route[ri2][0], route[ri2][1], dt, 6)) ri2++;
-          if (t > 9) ri2 = route.length;
+          if (t > 10) ri2 = route.length;
           if (ri2 >= route.length) {
             sat = t;
             P0.dir = 1;
-            se('shut', 0.5);
+            AU.chime();
             if (!boss) WD.bub(P0, tt('comp.free.117'), 1.4);
           }
         }

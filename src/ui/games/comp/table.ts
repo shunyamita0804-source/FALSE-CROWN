@@ -127,25 +127,49 @@ export function initTable(): void {
     TB.lit(p || null);
     return choose(TB.mp(`<p class="say q">${t}</p><div class="ch">${b}</div>`), '');
   };
-  // 顔を押して、人を選ぶ
-  TB.pick = (C: any, t: any, back: any) =>
+  /**
+   * 顔を押して、人を選ぶ。sure を渡すと、押した人を光らせて「この人にしますか？」と聞き、決めるまでは別の人へ替えられる
+   */
+  TB.pick = (C: any, t: any, back: any, sure?: any) =>
     new Promise((r: any) => {
       TB.lit(null);
-      const e = $('#cast');
-      TB.mp(`<p class="say q">${t}</p>${back ? `<div class="ch">${U.btn('x', back)}</div>` : ''}`);
+      const e = $('#cast'),
+        head = () => TB.mp(`<p class="say q">${t}</p>${back ? `<div class="ch">${U.btn('x', back)}</div>` : ''}`);
+      let on: any = null;
+      const mark = (p: any) => {
+        on = p;
+        L.forEach((q: any) => [pic(q), card(q)].forEach((z: any) => z.classList.toggle('sl9', q === p)));
+        e.classList.toggle('sure9', !!p);
+      };
+      head();
       C.forEach((p: any) => {
         pic(p).classList.add('pk');
         card(p).classList.add('pk');
       });
       L.forEach((p: any) => C.includes(p) || pic(p).classList.remove('on'));
-      const f = (v: any) => {
-        const b = v.target.closest('[data-v="x"],.pk');
-        if (!b) return;
+      const end = (p: any) => {
         e.removeEventListener('click', f);
-        se('sel');
+        mark(null);
         e.querySelectorAll('.pk').forEach((z: any) => z.classList.remove('pk'));
         TB.lit(null);
-        r(b.dataset.v === 'x' ? null : U.g.people[+b.dataset.i]);
+        r(p);
+      };
+      const f = (v: any) => {
+        const b = v.target.closest('[data-v="x"],[data-v="y"],[data-v="b"],.pk');
+        if (!b) return;
+        const k = b.dataset.v;
+        se(k === 'y' ? 'vote' : 'sel');
+        if (k === 'x') return end(null);
+        if (k === 'y') return end(on);
+        if (k === 'b') {
+          mark(null);
+          head();
+          return;
+        }
+        const p = U.g.people[+b.dataset.i];
+        if (!sure) return end(p);
+        mark(p);
+        TB.mp(`<p class="say q">${sure(p)}</p><div class="ch">${U.btn('b', tt('comp.sure.no'))}${U.btn('y', tt('comp.sure.yes'), '', 1)}</div>`);
       };
       e.addEventListener('click', f);
     });
