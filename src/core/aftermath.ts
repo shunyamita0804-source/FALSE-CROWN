@@ -1031,7 +1031,8 @@ export function pactAccepts(s: GameState, npc: NpcId): boolean {
 export function practiceInviter(s: GameState): NpcId | null {
   // 配給の席で「今は話しかけないで」と断った人は、その午後に自分から練習へ誘わない（2026-12-21 DAY6 のワット）
   const cold = s.flags[`rationCold:${s.day}`];
-  return prisonMates(s).filter((n) => rel(s, n, 'hero').hostility < 30 && n !== cold)
+  // もう練習して癖を見せ合った人は、次の日に同じ言葉で誘わない（2026-12-25 通し）
+  return prisonMates(s).filter((n) => rel(s, n, 'hero').hostility < 30 && n !== cold && !s.flags[`practiced:${n}`])
     .sort((a, b) => friendOf(s, b) + (per(b)?.warmth ?? 0) / 5 - (friendOf(s, a) + (per(a)?.warmth ?? 0) / 5))[0] ?? null;
 }
 
@@ -1049,6 +1050,7 @@ export function heroHabit(s: GameState, tr: (k: string) => string): string {
 /** 練習：お互いの癖を知る（手帳の情報に残す。本番の問題や正解は分からない） */
 export function practice(s: GameState, npc: NpcId, heroHabitText: string): { mine: string; theirs: string } {
   markPrison(s, 'practice');
+  s.flags[`practiced:${npc}`] = true;
   const theirs = afterPerson(npc)?.habit ?? '';
   const i1 = addInfo(s, { kind: 'profile', text: `${shortName(s, npc)}の癖：${theirs}（奈落棟の練習で見た）`, truth: true, about: [npc], source: npc, value: 1, tags: ['habit'] });
   learn(s, 'hero', i1.id, npc, 0.9);
@@ -1061,12 +1063,14 @@ export function practice(s: GameState, npc: NpcId, heroHabitText: string): { min
 
 /** 格子越しの夜話の相手（隣の房の人。今夜を生き残って奈落棟にいる人のうち、いちばん仲のいい人） */
 export function barsPartner(s: GameState): NpcId | null {
-  return prisonMates(s).sort((a, b) => friendOf(s, b) - friendOf(s, a))[0] ?? null;
+  // 前の夜も同じ人と話したなら、次の夜に同じ話を繰り返さない（2026-12-25 通し）
+  return prisonMates(s).filter((n) => s.flags[`barsWith:${s.day - 1}`] !== n).sort((a, b) => friendOf(s, b) - friendOf(s, a))[0] ?? null;
 }
 
 /** 格子越しの夜話の結果：敗因を話すと打ち解け、相手は主人公の弱みを知る。伏せると、疑い深い人・合理的な人は一目置く */
 export function finishBars(s: GameState, npc: NpcId, pick: 'share' | 'hide'): 'share' | 'hideOk' | 'hideSad' {
   markPrison(s, 'bars');
+  s.flags[`barsWith:${s.day}`] = npc;
   if (pick === 'share') {
     lifeFriend(s, npc, 4, `bars:${s.day}`);
     adjustRel(s, npc, 'hero', { trust: 5 });

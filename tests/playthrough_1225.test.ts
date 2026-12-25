@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { NPC_BY_ID, type NpcId } from '../src/data/characters';
 import { clockMinutes, CLOCK } from '../src/core/clock';
 import { useNewDay1 } from '../src/core/day1proto';
-import { afterOf, aloneToday, applyReaction, hapBefore, metAfterAbyss, noteCoop, pastWing, reactionFor, reactionOpen, recordMainAftermath, walkLine } from '../src/core/aftermath';
+import { afterOf, aloneToday, applyReaction, hapBefore, metAfterAbyss, noteCoop, pastWing, reactionFor, reactionOpen, recordMainAftermath, walkLine, practice, practiceInviter, barsPartner, finishBars } from '../src/core/aftermath';
 import { factMem } from '../src/core/matchFacts';
 import { IMPRESSIONS, takeImpression } from '../src/core/matchTalk';
 import { askedInKey, sawNightKey, visitGreet, visitReply } from '../src/core/nightCircle';
@@ -49,6 +49,7 @@ import { morningFits } from '../src/core/approachChat';
 import { rumorsFor, tradeBack } from '../src/core/topics';
 import AFTER_JSON from '../src/data/life_after.json';
 import LIFE_1216 from '../src/data/life_scenes_1216.json';
+import { mealBeat } from '../src/core/mealScene';
 import { addFriend } from '../src/core/friendship';
 import type { CharId, GameState } from '../src/core/types';
 import { LIVING_TALK, linePool, say, type LineKey } from '../src/npc/lines';
@@ -1321,6 +1322,45 @@ describe('夜のあいさつ', () => {
       s.phase = phase;
       s.phaseLeft = 60_000;
       for (const id of IDS) for (let i = 0; i < 12; i++) expect(say(s, id, 'greeting'), `${phase} ${id}`).not.toMatch(/おっ?はよ|早いのね/);
+    }
+  });
+});
+
+describe('奈落棟で続けて過ごす日', () => {
+  const two = (): { s: GameState; id: NpcId } => {
+    const s = newGame({ gender: 'f', name: '試験 太郎', seed: 2, castMode: 'random' });
+    const id = (Object.keys(s.actors) as CharId[]).find((x) => x !== 'hero') as NpcId;
+    s.day = 4;
+    s.phase = 'house';
+    s.actors.hero.house = 'prison';
+    for (const x of Object.keys(s.actors) as CharId[]) if (x !== 'hero') s.actors[x].house = x === id ? 'prison' : 'living';
+    return { s, id };
+  };
+  it('練習で癖を見せ合った人は、次の日に同じ言葉で誘わない', () => {
+    const { s, id } = two();
+    expect(practiceInviter(s)).toBe(id);
+    practice(s, id, '癖');
+    s.day = 5;
+    expect(practiceInviter(s)).toBeNull();
+  });
+  it('格子越しの夜話は、続けて同じ人と繰り返さない', () => {
+    const { s, id } = two();
+    expect(barsPartner(s)).toBe(id);
+    finishBars(s, id, 'share');
+    s.day = 5;
+    expect(barsPartner(s)).toBeNull();
+    s.day = 6;
+    expect(barsPartner(s)).toBe(id);
+  });
+  it('奈落棟の食事の場面に、苺・サラダ・おかわりが出ない', () => {
+    for (const id of IDS) for (let seed = 1; seed <= 6; seed++) {
+      const s = newGame({ gender: 'f', name: '試験 太郎', seed, castMode: 'random' });
+      if (!s.actors[id]) continue;
+      s.day = 6;
+      s.phase = 'night';
+      s.actors.hero.house = 'prison';
+      s.actors[id].house = 'prison';
+      for (let i = 0; i < 3; i++) expect(JSON.stringify(mealBeat(s, [id])?.scene ?? ''), id).not.toMatch(/苺|サラダ|おかわり/);
     }
   });
 });

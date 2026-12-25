@@ -58,6 +58,8 @@ function resultWord(s: GameState, npc: NpcId): 'good' | 'bad' | null {
   return i < Math.max(1, Math.round(rk.length * 0.3)) ? 'good' : null;
 }
 
+/** 奈落棟の配給（薄いスープと固いパン）に無い物が出てくる場面は、生活棟だけ（2026-12-25 通し） */
+const RICH_FOOD = /苺|サラダ|おかわり/;
 /** 食卓を囲んだ人から、この食事の出来事を 1 つ決める（決めた物は使ったことにする） */
 export function mealBeat(s: GameState, at: readonly NpcId[]): MealBeat | null {
   if (!at.length) return null;
@@ -66,6 +68,7 @@ export function mealBeat(s: GameState, at: readonly NpcId[]): MealBeat | null {
   const wing = wingOf(s);
   const fits = (n: NpcId): MealScene[] => (D.people[n]?.scenes ?? []).filter((c) =>
     !m.used.includes(`${n}:${c.id}`) && (!c.wing || c.wing === wing) && (!c.time || c.time === timeOf(s)) && (c.minDay ?? 1) <= s.day
+    && (wing === 'living' || !RICH_FOOD.test(JSON.stringify(c)))
     && (!c.absent || (!!s.actors[c.absent]?.alive && !at.includes(c.absent))));
   const withScene = at.filter((n) => fits(n).length);
   const npc = rng.pick(withScene.length ? withScene : [...at]);
