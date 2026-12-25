@@ -319,6 +319,17 @@ describe('ラスト・サバイバル：決まり', () => {
       expect(s.p[X].decl!.kairo).toBe(1);
     }
   });
+  it('12-25：部屋から戻って報告の前に上着を着ても、正直に報告した人は「出せない数を申告した」にならない（全自動の20試合）', () => {
+    let wore = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      play(seed, { onStage: (s) => {
+        const ev = s.events.flat().filter((e) => e.stage === s.stage - 1);
+        wore += ev.filter((e) => e.kind === 'wear').length;
+        expect(ev.filter((e) => e.kind === 'short').map((e) => `種${seed} ステージ${e.stage} ${e.who} ${e.item}`)).toEqual([]);
+      } });
+    }
+    expect(wore).toBeGreaterThan(0);
+  });
   it('12-25：行き先を譲る時も、ロックされた部屋は選べない。決まった部屋に入れない人は、時間切れで「残る」になる', () => {
     const s = formed(5);
     s.teams[0].locks = ['water'];
