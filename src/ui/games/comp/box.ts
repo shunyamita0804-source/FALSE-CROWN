@@ -23,10 +23,13 @@ export function initBox(): void {
     new Promise((ok) => {
       const e = $('#big'),
         N = 9,
-        sum = (N * (N + 1)) / 2,
-        kinds = ['i_coins', 'i_coins', 'i_bill', 'i_coins', 'i_bill', 'i_bar', 'i_bill', 'i_coins', 'i_bar'];
+        kinds = ['i_coins', 'i_bill', 'i_coins', 'i_bar', 'i_coins', 'i_bill', 'i_bar', 'i_coins', 'i_bill'],
+        val = RL.grabs(cap),
+        // 大きい物ほど、持ち上げるのに時間がかかる
+        slow: Record<string, number> = { i_coins: 0.2, i_bill: 0.4, i_bar: 0.7 },
+        worth = (kd: string) => (kd === 'i_bar' ? val.bar : kd === 'i_bill' ? val.bill : val.coin);
       e.innerHTML = `<div class="sn8"><img class="bg8" src="${art(safe ? 'g_safe' : 'g_box')}" alt="">${kinds
-        .map((k, i) => `<button class="it8" data-i="${i}" aria-label="${tt('comp.box.money')}" style="left:${250 + (i % 5) * 96 + (i > 4 ? 48 : 0) + R() * 22}px;top:${i > 4 ? 236 : 150 + R() * 18}px;--r:${(R() - 0.5) * 34}deg"><img src="${art(k)}" alt=""></button>`)
+        .map((k, i) => `<button class="it8" data-i="${i}" aria-label="${tt('comp.box.money')}" style="left:${250 + (i % 5) * 96 + (i > 4 ? 48 : 0) + R() * 22}px;top:${i > 4 ? 254 : 136 + R() * 12}px;--r:${(R() - 0.5) * 34}deg"><img src="${art(k)}" alt=""><small>${worth(k)} G</small></button>`)
         .join('')}<img class="hd8" src="${assetUrl('ui/ls/ls_hand_open') ?? ''}" alt=""><div class="nm8"><small>${tt('comp.box.got')}</small><b>0 G</b></div><div class="ey8"><small>${tt(eyes.length ? 'comp.box.eye' : 'comp.box.eye0')}</small><i><u></u></i></div><button class="c g cl8" data-v="x">${tt('comp.box.close')}</button></div>`;
       e.hidden = false;
       const root = e.querySelector('.sn8'),
@@ -62,7 +65,7 @@ export function initBox(): void {
           await U.sleep(1500);
         } else await U.sleep(250);
         e.hidden = true;
-        ok({ n: Math.floor(n + 0.001), by });
+        ok({ n, by });
       };
       const off = U.loop((d: number) => {
         t += d;
@@ -95,14 +98,15 @@ export function initBox(): void {
           p = U.pt({ clientX: q.left + q.width / 2, clientY: q.top + q.height / 2 });
         at(p.x, p.y);
         hand.src = grab;
-        cool = 0.34;
+        const kd = kinds[+b.dataset.i];
+        cool = slow[kd];
         k++;
-        n += (cap * k) / sum;
+        n = Math.min(cap, n + worth(kd));
         b.classList.add('go8');
         b.disabled = true;
         se(k % 3 ? 'coin' : 'coin2', 0.6);
         WD.chime(k - 1);
-        e.querySelector('.nm8 b').textContent = `${Math.floor(n + 0.001)} G`;
+        e.querySelector('.nm8 b').textContent = `${n} G`;
         if (k >= N) void fin(null);
       });
     });
@@ -138,12 +142,12 @@ export function initBox(): void {
         };
       });
       const v = await U.modal(
-        `<div class="ld8"><h2>${tt('comp.led.t', { d: depName(l.d), m: monthWord(RL.MON[g.k - 1]!) })}</h2><div><ul>${l.L.map((x) => `<li><span>${nm(x.i)}</span><b>${x.e} G</b></li>`).join('')}</ul><p><span>${tt('comp.led.box')}</span><b>${RL.boxed(g, l)} G</b></p></div><h3>${tt('comp.led.q')}</h3></div><div class="acts">${U.btn('y', tt('comp.led.y'))}${U.btn('n', tt('comp.led.n'))}</div>`,
+        `<div class="ld8"><h2>${tt('comp.led.t', { d: depName(l.d), m: monthWord(RL.MON[g.k - 1]!) })}</h2><div><ul>${RL.wrote(l).map((x) => `<li><span>${nm(x.i)}</span><b>${x.e} G</b></li>`).join('')}</ul><p><span>${tt('comp.led.box')}</span><b>${RL.boxed(g, l)} G</b></p></div><h3>${tt('comp.led.q')}</h3></div><div class="acts">${U.btn('y', tt('comp.led.y'))}${U.btn('n', tt('comp.led.n'))}</div>`,
       );
       look[l.d] = v === 'n';
       U.log(tt(v === 'n' ? 'comp.led.log.n' : 'comp.led.log.y', { d: depName(l.d), m: monthWord(RL.MON[g.k - 1]!) }), tt('comp.led.k'));
     }
     g.look = look;
-    return led.filter((l) => look[l.d] === RL.lost(g, g.k - 1, l.d) > 0).length;
+    return led.filter((l) => look[l.d] === RL.gone(g, g.k - 1, l.d) > 0).length;
   };
 }

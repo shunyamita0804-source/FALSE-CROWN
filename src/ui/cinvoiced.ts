@@ -29,8 +29,8 @@ const hl = (root: ParentNode, sel: string | null) => focus(root, sel, 'cgv-hl');
 /** 説明の例（日本語・英語で別の言葉）。lanes：答え 3 つの長さ。stages：①の答えの段階ごとの伏せ字と、その段階で増えるヒント */
 function example() {
   return getLang() === 'en'
-    ? { topic: 'Summer', lanes: [4, 6, 8], stages: [{ mask: '○○○○', hint: 'Fruit' }, { mask: '○○M○', hint: 'Green' }, { mask: 'L○M○', hint: 'Sour' }], answer: 'LIME', cands: ['LIME', 'PLUM', 'PEAR', 'KIWI'], leads: ['LIME', 'MELONS', null] }
-    : { topic: '夏', lanes: [4, 6, 8], stages: [{ mask: '○○○○', hint: '花' }, { mask: '○○わ○', hint: '黄色' }, { mask: 'ひ○わ○', hint: '背が高い' }], answer: 'ひまわり', cands: ['ひまわり', 'あさがお', 'たんぽぽ', 'コスモス'], leads: ['ひまわり', 'とうもろこし', null] };
+    ? { topic: 'Summer', lanes: [4, 6, 8], stages: [{ mask: '○○○○', hint: 'Fruit' }, { mask: '○○○○', hint: 'Green' }, { mask: '○○○○', hint: 'Citrus' }], answer: 'LIME', cands: ['LIME', 'PLUM', 'PEAR', 'KIWI'], leads: ['LIME', 'MELONS', null] }
+    : { topic: '夏', lanes: [4, 6, 8], stages: [{ mask: '○○○○', hint: '花' }, { mask: '○○○○', hint: '黄色' }, { mask: '○○○○', hint: '背が高い' }], answer: 'ひまわり', cands: ['ひまわり', 'あさがお', 'たんぽぽ', 'コスモス'], leads: ['ひまわり', 'とうもろこし', null] };
 }
 
 const maskEl = (mask: string) => h('div', { class: 'cin-mask sl-mask' }, [...mask].map((c) => h('span', { class: `tile${c === '○' ? '' : ' open'}` }, c === '○' ? '' : c)));
@@ -78,7 +78,7 @@ export function cinVoiced(ctx: TutCtx = {}): VoicedGuide {
         },
       },
       {
-        // お題 1 つに答え 3 つ（短い・中くらい・長い）。段階ごとに文字とヒントが増える。ヒントはチームごとに違う
+        // お題 1 つに答え 3 つ（短い・中くらい・長い）。ラウンドごとにヒントが増える（伏せ字は開かない。例も開けない）。ヒントはチームごとに違う
         id: 'puzzle', title: t('sl.cin.puzzle.t'), text: t('sl.cin.puzzle.v'),
         build: () => {
           const lanes = ex.lanes.map((len, l) => card('sl-lane', `l${l}`, laneHead(l, len), maskEl('○'.repeat(len))));
@@ -86,7 +86,7 @@ export function cinVoiced(ctx: TutCtx = {}): VoicedGuide {
           const el = col('sl-puzzle',
             row('', card('gold sl-topic', 'topic', slIcon('three_answers', 'participant_list'), h('b', null, t('sl.cin.puzzle.topic', { name: ex.topic }))), col('sl-lanes', ...lanes), card('', 'own', slIcon('teams', 'participant_list'), h('b', null, t('sl.cin.puzzle.own')), h('small', null, t('sl.cin.puzzle.ownNote')))),
             row('', ...stages.flatMap((c, i) => (i ? [arrow(), c] : [c]))));
-          return { el, cues: [{ at: 0.02, run: () => hl(el, '[data-f="topic"]') }, { at: 0.2, run: () => hl(el, '.sl-lane') }, { at: 0.5, run: () => hl(el, '.sl-stage') }, { at: 0.78, run: () => hl(el, '[data-f="own"]') }] };
+          return { el, cues: [{ at: 0.02, run: () => hl(el, '[data-f="topic"]') }, { at: 0.28, run: () => hl(el, '.sl-lane') }, { at: 0.72, run: () => hl(el, '.sl-stage') }, { at: 0.86, run: () => hl(el, '[data-f="own"]') }] };
         },
       },
       {

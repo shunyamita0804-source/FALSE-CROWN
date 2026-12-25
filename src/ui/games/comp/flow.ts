@@ -198,7 +198,7 @@ export function initFlow(): void {
       // 先月のお金が足りない月は、3つの部屋の帳簿を調べる
       if (!taught.led) {
         taught.led = 1;
-        await U.modal(`<h2>${tt('comp.led.k')}</h2><div class="how w1"><ol><li>${tt('comp.led.1', { n: RL.lost(g, g.k - 1) })}</li><li>${tt('comp.led.2')}</li><li>${tt('comp.led.3')}</li></ol></div><div class="acts">${btn('ok', tt('comp.flow.78'), '', 1)}</div>`);
+        await U.modal(`<h2>${tt('comp.led.k')}</h2><div class="how w1"><ol><li>${tt('comp.led.1', { n: RL.gone(g, g.k - 1) })}</li><li>${tt('comp.led.2')}</li><li>${tt('comp.led.3')}</li></ol></div><div class="acts">${btn('ok', tt('comp.flow.78'), '', 1)}</div>`);
       }
       const n = await F.audit(g);
       WD.lock = true;

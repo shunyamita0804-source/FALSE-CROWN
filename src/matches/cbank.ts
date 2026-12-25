@@ -566,7 +566,7 @@ export const CBANK: MatchEngine<CbankState, CbankMove, CbankView> = {
   minPlayers: 5,
   maxPlayers: 7,
   get summary() { return t('eng.cbank.summary'); },
-  get rules() { return Array.from({ length: 9 }, (_, i) => t(`cbank.rules.${i}`, { s: P.overSec, g: A.over })); },
+  get rules() { return Array.from({ length: 9 }, (_, i) => t(`cbank.rules.${i}`, { s: P.overSec, g: A.over, c: A.deskCost })); },
   init(players, rng, opts = {}) {
     if (players.length < 5 || players.length > 7 || new Set(players).size !== players.length) throw Error('cbank: players');
     const seed = rng.int(0, 0xffffffff), R = new Rng({ s: seed }), like = (opts.like ?? {}) as CbankState['like'];
