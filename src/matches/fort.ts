@@ -6,7 +6,9 @@
  * - 全員の配置が終わったら蓋が閉まり、1 つずつ開けて数を比べる。相談では嘘をついてよい。
  * - 兵の移し替えは 1 人 1 回。馬車の行き先は見えて、人数は見えない。
  * - 同じ数は打ち消し合い、残った 1 人の勝ち。最後の砦は一番多い人の勝ち。得点 1 位が決勝へ、残り 2 人は奈落棟。
- * 仮の決め：兵 24 人（全部送りきる）・点は 1〜6・勝ち方の順・0 人では勝てない・勝者なしの点は次の砦へ・配置の間は残りの兵を隠す・
+ * 本人の決定（2026-12-25）：2 戦して、合計点で決める（1 戦だけではあっさり終わるため）。2 戦とも同じ点で、1 戦の中の決まりは変えない。
+ * 仮の決め：第2戦も兵 24 人・移し替え 1 回・同じ勝ち方。第1戦の第6の砦で消えた点は、第2戦へ持ち越さない・
+ * 兵 24 人（全部送りきる）・点は 1〜6・勝ち方の順・0 人では勝てない・勝者なしの点は次の砦へ・配置の間は残りの兵を隠す・
  * 確定した砦は変えられない・相談は配置の後だけ・総合の同点はアセンブルパズルの順位・競技の中でメダルは使わない。
  *
  * NPC（fort_ai.ts）は自分の view（公開の情報・自分の兵・自分が聞いた話）だけで考える。
@@ -21,6 +23,8 @@ export const FORT_CONF = DATA;
 export const FORT_N = DATA.approved.forts;
 export const FORT_MEN = DATA.provisional.soldiers;
 export const FORT_POINTS = DATA.provisional.points;
+/** 何戦するか */
+export const FORT_BOUTS = DATA.approved.bouts;
 export type FortRule = 'most' | 'mid';
 export const FORT_RULES = DATA.provisional.rules as FortRule[];
 
@@ -41,6 +45,9 @@ export interface FortResult {
   /** 勝者なしの点が消えた（最後の砦） */
   lost: boolean;
 }
+
+/** 終わった戦いの記録（開いた砦・話・馬車） */
+export interface FortBout { results: FortResult[]; claims: FortClaim[]; pleas: FortPlea[]; moves: FortMoveLog[] }
 
 export type FortMove =
   | { t: 'send'; fort: number; n: number; plan?: number[] }
@@ -68,12 +75,17 @@ export interface FortState {
   /** 誰が誰に話しかけたか（中身は見えない）。相談ごとに消す */
   chats: { from: CharId; to: CharId }[];
   ready: Record<string, boolean>;
+  /** results・asks・claims・pleas・moves は、いまの戦いの分だけ。score は 2 戦の合計 */
   results: FortResult[]; score: Record<string, number>; carry: number;
+  /** 0＝第1戦、1＝第2戦。2 戦にする前のセーブには無い */
+  bout?: number; past?: FortBout[];
   /** 画面で主人公と遊ぶ時、NPC の手を 1 つずつ見せる。fast の間は待たせない */
   live: boolean; fast: boolean;
 }
 
-export interface FortView extends Omit<FortState, 'men' | 'plan' | 'priority' | 'moves' | 'claims'> {
+type SeenClaim = Omit<FortClaim, 'real'> & { real?: number };
+type SeenMove = Omit<FortMoveLog, 'n'>;
+export interface FortView extends Omit<FortState, 'men' | 'plan' | 'priority' | 'moves' | 'claims' | 'bout' | 'past'> {
   me: CharId | null;
   /** 自分の兵 */
   men: (number | null)[];
@@ -81,9 +93,12 @@ export interface FortView extends Omit<FortState, 'men' | 'plan' | 'priority' | 
   priority: CharId[];
   /** 誰がどの砦へ馬車を出したか */
   arrived: Record<string, boolean[]>;
-  moves: Omit<FortMoveLog, 'n'>[];
+  moves: SeenMove[];
   /** 自分が言った・言われた数だけ（言われた側に本当の人数は見えない） */
-  claims: (Omit<FortClaim, 'real'> & { real?: number })[];
+  claims: SeenClaim[];
+  bout: number;
+  /** 前の戦い：開いた砦の人数は全員に見える。話は自分が関わった分だけ */
+  past: { results: FortResult[]; claims: SeenClaim[]; moves: SeenMove[] }[];
   opened: number;
   /** 次に開く砦に懸かる点 */
   pot: number;
@@ -91,6 +106,8 @@ export interface FortView extends Omit<FortState, 'men' | 'plan' | 'priority' | 
   canMove: Record<string, boolean>;
 }
 
+/** 1 戦ごとの記録（いまの戦いも含む） */
+export const fortBouts = (s: FortState): FortBout[] => [...(s.past ?? []), s];
 const tick = (s: FortState) => { s.stage = String(++s.serial); };
 const sum = (xs: (number | null)[]) => xs.reduce<number>((a, x) => a + (x ?? 0), 0);
 
@@ -130,8 +147,20 @@ function openNext(s: FortState): void {
   s.phase = 'open'; s.ready = {}; tick(s);
 }
 
+/** 次の戦いへ：点の合計だけを残して、兵 24 人の配置からやり直す */
+function nextBout(s: FortState): void {
+  s.past = [...(s.past ?? []), { results: s.results, claims: s.claims, pleas: s.pleas, moves: s.moves }]; s.bout = (s.bout ?? 0) + 1;
+  s.results = []; s.asks = []; s.claims = []; s.pleas = []; s.moves = []; s.sent = []; s.chats = []; s.plan = {}; s.ready = {}; s.carry = 0; s.fast = false;
+  for (const p of s.players) s.men[p] = Array<number | null>(FORT_N).fill(null);
+  s.phase = 'place';
+}
+
 function afterOpen(s: FortState): void {
-  if (s.results.length === FORT_N) { s.phase = 'done'; for (const q of s.pleas) if (q.status === 'open') q.status = 'none'; tick(s); return; }
+  if (s.results.length === FORT_N) {
+    for (const q of s.pleas) if (q.status === 'open') q.status = 'none';
+    if ((s.bout ?? 0) + 1 < FORT_BOUTS) nextBout(s); else s.phase = 'done';
+    tick(s); return;
+  }
   // 移し替えができなくなった後は、話しても何も変えられない。相談をせず、すぐ次の砦を開く（2026-12-24 本人）
   if (s.results.length > DATA.provisional.moveAfter) { openNext(s); return; }
   s.phase = 'talk'; s.ready = {}; s.chats = []; s.fast = false; tick(s);
@@ -166,12 +195,12 @@ export const FORT: MatchEngine<FortState, FortMove, FortView> = {
   id: 'fort', kind: 'main', minPlayers: 3, maxPlayers: 3,
   get name() { return t('eng.fort.name'); },
   get summary() { return t('eng.fort.summary'); },
-  get rules() { return Array.from({ length: 10 }, (_, i) => t(`fort.rules.${i}`)); },
+  get rules() { return Array.from({ length: 11 }, (_, i) => t(`fort.rules.${i}`)); },
   init(players, _rng, opts = {}) {
     return {
       players: [...players], priority: [...((opts.priority as CharId[] | undefined) ?? players)], phase: 'place', stage: '0', serial: 0,
       men: Object.fromEntries(players.map((p) => [p, Array<number | null>(FORT_N).fill(null)])), plan: {}, sent: [], moves: [],
-      asks: [], claims: [], pleas: [], nextId: 1, chats: [], ready: {}, results: [], score: Object.fromEntries(players.map((p) => [p, 0])), carry: 0, live: false, fast: false,
+      asks: [], claims: [], pleas: [], nextId: 1, chats: [], ready: {}, results: [], score: Object.fromEntries(players.map((p) => [p, 0])), carry: 0, bout: 0, past: [], live: false, fast: false,
     };
   },
   live(s) { s.live = true; },
@@ -186,9 +215,9 @@ export const FORT: MatchEngine<FortState, FortMove, FortView> = {
   },
   stage(s) {
     const P = DATA.provisional, n = s.results.length;
-    if (s.phase === 'place') return { label: t('fort.stage.place'), time: P.placeSec * 1000, deadline: true };
-    if (s.phase === 'open') return { label: t('fort.stage.open', { n }) };
-    if (s.phase === 'talk') return { label: t('fort.stage.talk', { n: n + 1 }), time: P.talkSec * 1000, deadline: true };
+    if (s.phase === 'place') return { label: t('fort.stage.place', { b: (s.bout ?? 0) + 1 }), time: P.placeSec * 1000, deadline: true };
+    if (s.phase === 'open') return { label: t('fort.stage.open', { n, b: (s.bout ?? 0) + 1 }) };
+    if (s.phase === 'talk') return { label: t('fort.stage.talk', { n: n + 1, b: (s.bout ?? 0) + 1 }), time: P.talkSec * 1000, deadline: true };
     return { label: t('fort.stage.done') };
   },
   validate,
@@ -232,12 +261,14 @@ export const FORT: MatchEngine<FortState, FortMove, FortView> = {
   },
   view(s, p) {
     const me = p === 'spectator' ? null : p, at = s.results.length;
-    const { men, plan, moves, claims, asks, pleas, ...open } = s;
+    const { men, plan, moves, claims, asks, pleas, past, ...open } = s, bout = s.bout ?? 0;
+    const seenMoves = (ms: FortMoveLog[]) => ms.map(({ n: _n, ...m }) => m);
+    const heard = (cs: FortClaim[]) => cs.filter((c) => c.by === me || c.to === me).map(({ real, ...c }) => (c.by === me ? { ...c, real } : c));
     return structuredClone({
-      ...open, me, men: me ? men[me] : Array<number | null>(FORT_N).fill(null), plan: me ? plan[me] ?? null : null,
+      ...open, bout, past: (past ?? []).map((b) => ({ results: b.results, claims: heard(b.claims), moves: seenMoves(b.moves) })), me, men: me ? men[me] : Array<number | null>(FORT_N).fill(null), plan: me ? plan[me] ?? null : null,
       arrived: Object.fromEntries(s.players.map((q) => [q, men[q].map((x) => x !== null)])),
-      moves: moves.map(({ n: _n, ...m }) => m),
-      claims: claims.filter((c) => c.by === me || c.to === me).map(({ real, ...c }) => (c.by === me ? { ...c, real } : c)),
+      moves: seenMoves(moves),
+      claims: heard(claims),
       asks: asks.filter((a) => a.from === me || a.to === me), pleas: pleas.filter((q) => q.from === me || q.to === me),
       opened: at, pot: at < FORT_N ? FORT_POINTS[at] + s.carry : 0, canMove: Object.fromEntries(s.players.map((q) => [q, movable(s, q)])),
     });

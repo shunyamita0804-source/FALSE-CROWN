@@ -21,7 +21,7 @@ import type { CbankState } from '../matches/cbank';
 import type { TbState } from '../matches/tb';
 import type { ParkState } from '../matches/park';
 import type { PkState } from '../matches/pk';
-import { fortCaught, type FortState } from '../matches/fort';
+import { fortBouts, fortCaught, type FortState } from '../matches/fort';
 
 /** k＝何があったか（台詞の鍵）、x＝相手、n＝数 */
 export interface Fact { k: string; x?: CharId; n?: number }
@@ -195,15 +195,16 @@ const FACTS: Record<string, Read> = {
   // DAY10 クラウン・フォート：開けた砦の人数は全員に見える
   fort: ((s: FortState, players, add) => {
     // 開くまでに本当の数へ言い直していれば、嘘とは言わない（画面の一言と同じ。matches/fort.ts fortCaught）
-    const lied = (by: CharId, to: CharId) => s.results.some((r) => fortCaught(s.claims, by, r.fort, [to]).length > 0);
+    const bouts = fortBouts(s), all = bouts.flatMap((b) => b.results);
+    const lied = (by: CharId, to: CharId) => bouts.some((b) => b.results.some((r) => fortCaught(b.claims, by, r.fort, [to]).length > 0));
     for (const p of players) {
       if (p !== 'hero' && lied('hero', p)) add(p, 'heroLie', 'hero');
-      if (p !== 'hero' && s.results.some((r) => r.cancel.includes(p) && r.cancel.includes('hero'))) add(p, 'clashHero', 'hero');
-      const c = s.results.find((r) => r.cancel.includes(p) && r.cancel.some((x) => x !== p && x !== 'hero'));
+      if (p !== 'hero' && all.some((r) => r.cancel.includes(p) && r.cancel.includes('hero'))) add(p, 'clashHero', 'hero');
+      const c = all.find((r) => r.cancel.includes(p) && r.cancel.some((x) => x !== p && x !== 'hero'));
       if (c) add(p, 'clash', c.cancel.find((x) => x !== p && x !== 'hero'));
       const by = players.find((x) => x !== p && x !== 'hero' && lied(x, p));
       if (by) add(p, 'lied', by);
-      const n = s.results.filter((r) => r.winner === p).length;
+      const n = all.filter((r) => r.winner === p).length;
       if (n >= 2) add(p, 'took', undefined, n);
       else if (!n) add(p, 'none');
     }
