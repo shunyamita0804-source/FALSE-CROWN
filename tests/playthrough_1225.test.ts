@@ -1003,7 +1003,7 @@ describe('決勝前夜までの通し（6回目）', () => {
   it('サバイバルの寝室へ戻った時・一言を読む時は、出ている案内を片づける', () => {
     const src = readFileSync('src/ui/games/lsbed.ts', 'utf8');
     expect(src.match(/async function back\(\) \{[\s\S]*?\n  \}/)?.[0]).toContain('clearToasts()');
-    expect(src.match(/async function night\(\) \{[\s\S]*?\n  \}/)?.[0]).toContain('clearToasts()');
+    expect(src.match(/function openRead\(\) \{[\s\S]*?\n  \}/)?.[0]).toContain('clearToasts()');
   });
   // 決勝の題の出そろう前に進むと、相手の一言が消えないまま、駒を選ぶ窓の題と札にかぶさっていた
   it('決勝：消えない一言は、もう次の場面へ進んでいたら出さない', () => {

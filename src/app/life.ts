@@ -44,7 +44,7 @@ import { CLOCK, clockMinutes } from '../core/clock';
 import { playLoverEvent } from './lover';
 import { KNOCK, LINGER_MS, dareOut, knockLines, knockUi, knockWhoAt, priorMeet, trustAsk, markStageOne, resolveKnock, resolveToilet, toiletKind, toiletLines, type KnockPick, type ToiletPick } from '../core/wcKnock';
 import {
-  LIFE, ITEMS, canGift, lovedItem, mishapAnswer, mishapGather, mishapOpen, mishapWitness, lifeFriend, makeRequests, eatHint, eatText, finishNight, fridgeOf, giveItem, itemName, knownLovers, lifeOf, mishapTargets, nightLines, nightVerdict,
+  LIFE, ITEMS, canGift, lovedItem, mishapAnswer, mishapGather, mishapOpen, mishapWitness, lifeFriend, makeRequests, eatHint, eatText, finishNight, fridgeOf, fillItem, giveItem, itemName, knownLovers, lifeOf, mishapTargets, nightLines, nightVerdict,
   nightRomance, refuseNight, takeFromFridge, type GatherKind, type ItemId, type MishapPick,
   buyItem, itemDef, shopItems, shopOf, type ShopKind,
 } from '../core/life';
@@ -209,7 +209,7 @@ export async function prisonRequests(): Promise<void> {
   const s = G.state!;
   const asks = makeRequests(s);
   if (!asks.length) return;
-  const lines: StoryLine[] = asks.map((a) => ({ speaker: a.npc, text: fillLine(lineText(requestLines(a.npc)?.ask ?? '').replace('{item}', itemName(a.item))), expr: 'normal' }));
+  const lines: StoryLine[] = asks.map((a) => ({ speaker: a.npc, text: fillLine(fillItem(lineText(requestLines(a.npc)?.ask ?? ''), a.item)), expr: 'normal' }));
   await G.ui.playStory(lines);
   for (const a of asks) zukanSee(`request:${a.npc}`);
   for (const a of asks) notify(s, { kind: 'gift', title: t('life.requestTitle'), text: t('life.requestNote', { name: shortName(s, a.npc), item: itemName(a.item) }), from: a.npc, people: [a.npc] });

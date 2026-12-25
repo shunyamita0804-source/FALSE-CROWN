@@ -13,6 +13,7 @@ import Phaser from 'phaser';
 import { G } from '../app/game';
 import { arrivalName } from '../app/arrival';
 import { splitSentences, unquote } from '../ui/lineSeq';
+import { readLen } from '../core/sentences';
 import { ellipseHoles, screenClip, type Hole } from './screenHoles';
 import { placeBubble, wrapBubble, type Avoid } from './bubbleFit';
 import { isMeetingRoom } from '../world/meeting';
@@ -27,7 +28,7 @@ import { fitCameraToReference, type LogicalView } from '../display/viewport';
 import { getLang, t } from '../i18n/i18n';
 import { fixCalls, heroHonor } from '../npc/lineCtx';
 import { sourceOf } from '../audio/voice';
-import { dataText } from '../i18n/data';
+import { dataText, shownText } from '../i18n/data';
 import { Input } from '../input/InputState';
 import { anyModal, fading, layerNames } from '../ui/dom';
 import { ROOMS, isPendingLock, doorApproach, inspectsOf, inspectMark, doorDir, propVisible, type DoorDef, type InspectDef, type RoomDef } from '../world/maps';
@@ -168,7 +169,7 @@ const calledRight = <B extends { text: string }>(id: string, b: B): B => {
   if (!calledOnce.has(b)) { calledOnce.add(b); if (getLang() === 'ja') b.text = fixCalls(id, heroHonor(id, b.text, sourceOf(b.text))); }
   return b;
 };
-const bubbleNow = (b: { text: string; from?: number; until: number }, now: number): string => wrapBubble(bubbleSentence(b, now));
+const bubbleNow = (b: { text: string; from?: number; until: number }, now: number): string => wrapBubble(bubbleSentence({ ...b, text: shownText(b.text) }, now));
 function bubbleSentence(b: { text: string; from?: number; until: number }, now: number): string {
   if (b.text.startsWith('§')) return b.text;
   // 頭の上の吹き出しは、それだけで台詞と分かるので外側の「」は付けない（ほかの吹き出しと形をそろえる）
@@ -182,7 +183,7 @@ function bubbleSentence(b: { text: string; from?: number; until: number }, now: 
   const chars = parts.reduce((n, x) => n + x.length, 0);
   let t = now - start;
   for (let i = 0; i < parts.length - 1; i++) {
-    const ms = total > 60_000 ? Math.max(2200, parts[i].length * 140) : (total * parts[i].length) / chars;
+    const ms = total > 60_000 ? Math.max(2200, readLen(parts[i]) * 140) : (total * parts[i].length) / chars;
     if (t < ms) return parts[i];
     t -= ms;
   }
@@ -854,6 +855,7 @@ export class FieldScene extends Phaser.Scene {
         gy = y;
       }
     }
+    label = shownText(label);
     if (this.guide.text !== label) this.guide.setText(label);
     // 到着の間は家具より上に出す（画面の端に寄せた時に家具に隠れないように）
     // 行き先の案内（G.guide）は人の後ろに隠れないよう人より手前に（2026-12-11 ARK の受付室への矢印が NPC に隠れていた）
@@ -1276,7 +1278,7 @@ export class FieldScene extends Phaser.Scene {
       const fx = this.sneakFx!;
       let l = fx.labels.get(id);
       if (!l && on) {
-        l = this.add.text(x, y, text, { fontFamily: '"Noto Sans JP", "Hiragino Sans", sans-serif', fontSize: '18px', color: '#ffe9a8', stroke: '#0a0f24', strokeThickness: 4 }).setOrigin(0.5, 1).setDepth(8600).setResolution(res);
+        l = this.add.text(x, y, shownText(text), { fontFamily: '"Noto Sans JP", "Hiragino Sans", sans-serif', fontSize: '18px', color: '#ffe9a8', stroke: '#0a0f24', strokeThickness: 4 }).setOrigin(0.5, 1).setDepth(8600).setResolution(res);
         fx.labels.set(id, l);
       }
       l?.setVisible(on);
@@ -1767,9 +1769,9 @@ export class FieldScene extends Phaser.Scene {
       const plateKey = plate ? `door_name_${plate.owner === 'hero' ? 'self' : closed ? 'vacant' : 'away'}` : 'exit_sign';
       const art = this.textures.exists(`fld:${plateKey}`);
       const lab = d.plate
-        ? this.add.text(d.plate[0], d.plate[1], name, { fontFamily: '"Noto Sans JP", "Hiragino Sans", sans-serif', fontSize: '14px', color, ...(art ? { padding: { x: 14, y: 2 } } : { backgroundColor: 'rgba(22,14,6,0.88)', padding: { x: 6, y: 2 } }) })
+        ? this.add.text(d.plate[0], d.plate[1], shownText(name), { fontFamily: '"Noto Sans JP", "Hiragino Sans", sans-serif', fontSize: '14px', color, ...(art ? { padding: { x: 14, y: 2 } } : { backgroundColor: 'rgba(22,14,6,0.88)', padding: { x: 6, y: 2 } }) })
           .setOrigin(0.5, 0.5).setDepth(d.plate[2]).setResolution(Math.max(1, Math.ceil(this.view.zoom * 2) / 2))
-        : this.add.text(lx, ly, name, { fontFamily: '"Noto Sans JP", "Hiragino Sans", sans-serif', fontSize: plate ? '15px' : '17px', color, ...(art ? { padding: { x: plate ? 14 : 18, y: 3 } } : { backgroundColor: 'rgba(8,12,28,0.78)', padding: { x: 7, y: 3 } }) })
+        : this.add.text(lx, ly, shownText(name), { fontFamily: '"Noto Sans JP", "Hiragino Sans", sans-serif', fontSize: plate ? '15px' : '17px', color, ...(art ? { padding: { x: plate ? 14 : 18, y: 3 } } : { backgroundColor: 'rgba(8,12,28,0.78)', padding: { x: 7, y: 3 } }) })
           .setOrigin(d.dir === 'left' ? 0 : d.dir === 'right' ? 1 : 0.5, 0.5).setDepth(8592).setResolution(Math.max(1, Math.ceil(this.view.zoom * 2) / 2));
       const back = art ? this.fieldPlate(lab, plateKey) : null;
       if (back) this.marks.push(back);
@@ -2706,7 +2708,7 @@ export class FieldScene extends Phaser.Scene {
         pv.img.setPosition(x, y).setDisplaySize(sz, sz).setAlpha(k < 0.25 ? 1 : 1 - (k - 0.25) / 0.75);
       }
       if (p.text && !pv.txt)
-        pv.txt = this.add.text(x, y, p.text, { fontFamily: 'sans-serif', fontSize: '34px', fontStyle: 'bold', color: p.color ?? '#ffe9a6', stroke: '#2a1a05', strokeThickness: 6 }).setOrigin(0.5, 1).setDepth(8703).setResolution(2);
+        pv.txt = this.add.text(x, y, shownText(p.text), { fontFamily: 'sans-serif', fontSize: '34px', fontStyle: 'bold', color: p.color ?? '#ffe9a6', stroke: '#2a1a05', strokeThickness: 6 }).setOrigin(0.5, 1).setDepth(8703).setResolution(2);
       if (pv.txt) pv.txt.setPosition(x + 40, y - 10 - 30 * k).setAlpha(k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4);
     }
     if (fieldPops.length) requestRender();

@@ -1,6 +1,4 @@
 {
- "_note": "部屋の名前の英語。キーは日本語の部屋名（maps.ts の name）。",
- "lines": {
   "2F 共用廊下": "2F Shared Hallway",
   "ゲームホール": "Game Hall",
   "シャワー・トイレ": "Shower & Toilets",
@@ -25,7 +23,6 @@
   "旧書庫": "Old Archive",
   "書斎": "Study",
   "最深部": "Deepest Chamber",
-  "月下の賭場": "Moonlit Den",
   "玄関": "Entrance",
   "玄関ホール": "Entrance Hall",
   "生活棟 廊下": "Living Wing Hallway",
@@ -77,5 +74,4 @@
   "A ストーリー": "A Story",
   "B ルート": "B Route",
   "C ウェイト": "C Weight"
- }
 }

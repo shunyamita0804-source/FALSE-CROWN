@@ -7,6 +7,7 @@ import profilesJson from './npc_profiles.json';
 import hiddenJson from './npc_hidden.json';
 import namesJson from './npc_names.json';
 import { getLang } from '../i18n/i18n';
+import { lineText } from '../i18n/data';
 
 export type HeroId = 'hero';
 export type NpcId =
@@ -354,6 +355,8 @@ export function setHeroNameSource(fn: () => string[]): void { heroNamesOf = fn; 
 export const heroNamesNow = (): string[] => heroNamesOf();
 
 export function fillNames(text: string, lang: string = getLang()): string {
+  // 日本語以外：名前を差し込む前の文を訳にする（もう訳した文はそのまま）
+  if (lang !== 'ja' && lang === getLang()) text = lineText(text);
   // {chan}：主人公を「〇〇ちゃん／〇〇くん」と呼ぶ人（ランス）の敬称。英語では付けない
   if (text.includes('{chan}')) text = text.replace(/\{chan\}/g, lang === 'ja' ? (heroGenderOf() === 'f' ? 'ちゃん' : 'くん') : '');
   return text.replace(/\{(name|short|kana):([a-z0-9_]+)\}/g, (all, k: keyof DisplayName, id: string) => {

@@ -6,6 +6,9 @@
 //   GENDER=m|f  JOB=freeter|student|sales  LEVEL=0〜2（やさしい・ふつう・むずかしい）  IPHONE=1（932×430 ノッチ）  URL=…
 //   WIN=1（脱落・準優勝になったら、その日の朝のセーブへ戻してやり直す）  KILL=40（だいたい何秒ごとに突然落として開き直すか）
 //   START=…/morning_5.json（前の通しが残した、その日の朝の端末の中身から続ける）
+//   GAME_LANG=en（英語で遊ぶ。押すボタンは日本語の表と英語の表の対で見分け、画面に残った日本語を japanese.txt へ集める）
+//   FILM=ls（その競技の画面を 2 秒ごとに残す）  DPR=2（2 倍の大きさで撮る）
+//   VOICE=1（鳴った声の中身と、その時の画面の文字を並べて書く）
 //   SOCIAL=0（自分からはだれにも話しかけない）  LOVE=1（恋愛を進める。差し入れを買った事にする）  MAX=5400（秒）  UNTIL=3（その日の朝で止める）
 const { chromium } = require('playwright');
 const fs = require('node:fs');
@@ -31,6 +34,17 @@ const lifeSrc = cut('play-life.cjs', 'const install = ', ';\n(async () => {').re
 if (!/visibility !== 'hidden'/.test(lifeSrc)) throw Error('play-life.cjs の形が変わった');
 const cfg = { gender: E.GENDER ?? 'm', seed: Number(E.SEED ?? 1), gift: E.LOVE ? 1 : 0, love: !!E.LOVE, ally: false, win: true, target: null, speed: Number(E.SPEED ?? 30), prefer: '', answer: '', social: E.SOCIAL !== '0' };
 cfg.loves = Object.fromEntries(Object.entries(require('../src/data/life.json').people).map(([k, v]) => [k, v.love ?? []]));
+// 英語で遊ぶ時：ボタンの英語の文字を日本語へ引き戻してから、いつもの見分け方を使う
+const EN = E.GAME_LANG === 'en', JA_OF = {};
+if (EN) {
+  const dir = (l) => path.join(__dirname, `../src/locales/${l}`), read = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
+  const want = new Set(['入る', '進む', '座る', ...(pressSrc + lifeSrc).match(/[ぁ-んァ-ヶ一-龠ー（）]{2,}/g)]);
+  const add = (ja, en) => { if (typeof ja !== 'string' || typeof en !== 'string' || en.length > 48 || en.includes('{')) return; if (!JA_OF[en] || (!want.has(JA_OF[en]) && want.has(ja))) JA_OF[en] = ja; };
+  for (const f of fs.readdirSync(dir('ja')).filter((x) => x.endsWith('.json') && fs.existsSync(`${dir('en')}/${x}`))) { const a = read(`${dir('ja')}/${f}`), b = read(`${dir('en')}/${f}`); for (const k of Object.keys(a)) add(a[k], b[k]); }
+  for (const f of fs.readdirSync(`${dir('en')}/lines`)) for (const [ja, en] of Object.entries(read(`${dir('en')}/lines/${f}`))) add(ja, en);
+}
+// 「Skip」だけは外す（インサイトの「Skip to Blue」＝後回しを押し続けて、先へ進まなくなる）
+const inEn = (src) => (EN ? src.replace('|Skip|', '|').replaceAll('b.textContent.trim()', '__ja(b.textContent)').replace("const lab = (b) => b.textContent.replace(/\\s+/g, ' ').trim();", 'const lab = (b) => __ja(b.textContent);') : src);
 const LIFE = ['morning', 'house', 'watch', 'night', 'curfew', 'elimination', 'reward', 'ending', 'prologue'];
 
 /** 時計を丸ごと X 倍にする（時計・待ち・演出・声）。残り時間を削らないので、競技の中身は等倍で遊んだ時と同じになる */
@@ -83,20 +97,49 @@ const recorder = () => {
     void hall;
   }, 70);
 };
+/** 英語で遊ぶ時：見えている文字に残った日本語を集める */
+const leftJa = () => {
+  const JP = /[ぁ-んァ-ヶ一-龠]/, seen = new Set(); window.__jp = [];
+  const add = (where, x) => { x = x.replace(/\s+/g, ' ').trim(); const k = `${where}｜${x.replace(/\d+/g, '#')}`; if (!x || !JP.test(x) || seen.has(k)) return; seen.add(k); const s = window.__fc?.G?.state; window.__jp.push(`D${s?.day ?? 0} ${s?.phase ?? 'title'}${s?.match ? `/${s.match.id}` : ''}｜${where}｜${x.slice(0, 160)}`); };
+  (window.__realSI ?? setInterval)(() => {
+    if (!document.body) return;
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) if (JP.test(n.nodeValue)) { const p = n.parentElement; if (p?.getClientRects().length && getComputedStyle(p).visibility !== 'hidden' && !p.closest('script,style,[data-dev]')) add(`${p.closest('[class]')?.className ?? p.tagName}`.slice(0, 50), n.nodeValue); }
+    for (const o of window.__fc?.field?.()?.children?.list ?? []) if (o.type === 'Text' && o.visible && JP.test(o.text)) add('field', o.text);
+  }, 400);
+};
 (async () => {
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--enable-precise-memory-info'] });
-  const ctx = await newPhoneContext(browser, { deviceScaleFactor: 1 });
+  const ctx = await newPhoneContext(browser, { deviceScaleFactor: Number(E.DPR ?? 1) });
   const page = await ctx.newPage(); const log = fs.createWriteStream(`${out}/log.txt`), t0 = Date.now();
   const put = (x) => log.write(`${String(Math.round((Date.now() - t0) / 1000)).padStart(5)} ${x}\n`);
   let errs = 0; page.on('pageerror', (e) => { errs++; put(`!!ERR ${String(e.stack ?? e).slice(0, 900)}`); });
   page.on('console', (m) => { if (m.type() === 'error') { errs++; put(`!!console ${m.text().slice(0, 500)}`); } });
   page.on('response', (r) => { if (r.status() >= 400) put(`!!HTTP ${r.status()} ${r.url()}`); });
+  // VOICE=1：鳴った声と、その時の画面の文字を並べて書く（英語の時に、字幕と声の中身がずれていないかを見る。同じ声の2回目は出ない）
+  if (E.VOICE) {
+    const text = {}, VD = path.join(__dirname, '../src/data');
+    for (const [who, c] of Object.entries(JSON.parse(fs.readFileSync(path.join(VD, 'voice_lines.json'), 'utf8')).characters)) { for (const [ja, v] of Object.entries(c.lines ?? {})) text[`${who}/lines/${v.file}`] = ja; for (const v of Object.values(c.hitokoto ?? {})) text[`${who}/${v.file}`] = v.t; }
+    for (const [who, c] of Object.entries(JSON.parse(fs.readFileSync(path.join(VD, 'voice.json'), 'utf8')).characters)) for (const g of Object.values(c)) if (g && typeof g === 'object') for (const v of Object.values(g)) if (v?.file) text[`${who}/${v.file}`] = v.text;
+    page.on('request', (r) => { const m = /audio\/voice\/(.*)$/.exec(r.url()); if (!m) return; const k = decodeURIComponent(m[1]);
+      setTimeout(async () => { const shown = await page.evaluate(() => [...document.querySelectorAll('.dlg-text,.bubble,[class*="say"],[class*="subtitle"]')].filter((e) => e.offsetParent).map((e) => e.innerText).join(' / ').slice(0, 160)).catch(() => ''); put(`♪ ${k} ${text[k] ?? '?'} ｜${shown}`); }, 60); });
+  }
   const X = Number(E.TIME ?? 8); if (X !== 1) await page.addInitScript(`(${warp.toString()})(${X})`);
-  await page.addInitScript(`(${lifeSrc})(${JSON.stringify(cfg)});window.__press=${pressSrc};(${recorder.toString()})();`);
+  if (EN) {
+    await page.addInitScript(`(() => { const M = ${JSON.stringify(JA_OF)}; window.__ja = (x) => { x = String(x).replace(/\\s+/g, ' ').trim(); return M[x] ?? x; };
+      try { const k = 'fc.meta', m = JSON.parse(localStorage.getItem(k) || '{}'); m.settings = { ...(m.settings || {}), lang: 'en' }; localStorage.setItem(k, JSON.stringify(m)); } catch { /* 初回 */ } })()`);
+    await page.addInitScript(leftJa);
+  }
+  await page.addInitScript(`(${inEn(lifeSrc)})(${JSON.stringify(cfg)});window.__press=${inEn(pressSrc)};(${recorder.toString()})();`);
   if (E.KILL) await ctx.addInitScript(() => { window.addEventListener('pagehide', (e) => e.stopImmediatePropagation(), true); document.addEventListener('visibilitychange', (e) => e.stopImmediatePropagation(), true); });
+  // FILM=ls：その競技の間、2 秒ごとに画面を残す（説明の写真を選ぶ時など。DPR=2 で 2 倍の大きさ）
+  if (E.FILM) { fs.mkdirSync(`${out}/film`, { recursive: true }); let k = 0, on = false;
+    setInterval(async () => { if (on) return; on = true; const at = await page.evaluate(() => window.__fcSlot?.id ?? window.__fcSlot?.engine?.id ?? '').catch(() => ''); if (at === E.FILM) await page.screenshot({ path: `${out}/film/${String(++k).padStart(4, '0')}.jpg`, type: 'jpeg', quality: 92 }).catch(() => {}); on = false; }, 2000).unref(); }
   let n = 0; const shot = async (name) => { n++; await page.screenshot({ path: `${out}/shots/${String(n).padStart(4, '0')}_${name.replace(/[^\w:.-]/g, '_').replace(/:/g, '-').slice(0, 60)}.jpg`, type: 'jpeg', quality: 80 }).catch(() => {}); };
-  const drain = async () => { for (const x of await page.evaluate(() => window.__rec?.buf.splice(0) ?? []).catch(() => [])) put(x); };
-  const btn = async (re) => { const b = page.getByRole('button', { name: re }).last(); await b.waitFor({ timeout: 15000 }); await page.waitForTimeout(350); await b.tap(); };
+  const leftSeen = new Set(); if (EN) fs.writeFileSync(`${out}/japanese.txt`, '');
+  const drain = async () => { for (const x of await page.evaluate(() => window.__rec?.buf.splice(0) ?? []).catch(() => [])) put(x); if (EN) for (const x of await page.evaluate(() => window.__jp?.splice(0) ?? []).catch(() => [])) if (!leftSeen.has(x)) { leftSeen.add(x); fs.appendFileSync(`${out}/japanese.txt`, `${x}\n`); } };
+  const names = (re) => (EN ? new RegExp(Object.keys(JA_OF).filter((k) => re.test(JA_OF[k])).map((k) => `^${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`).join('|')) : re);
+  const btn = async (re) => { const b = page.getByRole('button', { name: names(re) }).last(); await b.waitFor({ timeout: 15000 }); await page.waitForTimeout(350); await b.tap(); };
   // ---- タイトル → 登録
   await page.goto(URL_); await page.waitForTimeout(1800); await shot('title');
   if (!E.START) {
@@ -114,8 +157,8 @@ const recorder = () => {
     let sig = 0; if (m) { const j = JSON.stringify(m.state); for (let i = 0; i < j.length; i += 3) sig = (sig * 31 + j.charCodeAt(i)) | 0; }
     return { day: s.day, phase: s.phase, room: s.actors.hero.pos.room, x: s.actors.hero.pos.x, y: s.actors.hero.pos.y, alive: s.actors.hero.alive, match: m?.id, sub: m ? `${m.state.phase ?? m.state.stage ?? m.state.step ?? ''}`.slice(0, 16) : '', sig, top: w.layer().top, hall: !!w.G.hall, arrival: !!w.G.arrival, pill: !!document.getElementById('stuck-pill'), fatal: document.querySelector('#fatal pre')?.textContent?.slice(0, 300), left: Math.round(s.phaseLeft), seen: s.seen.length + Object.keys(s.flags).length, intro: !!s.flags.introDone, asm: !!s.assembly?.done, text: document.querySelector('#ui')?.innerText.length ?? 0 };
   });
-  const cont = async () => { for (let i = 0; i < 80; i++) { const b = page.getByRole('button', { name: 'つづきから', exact: true }); if (await b.count() && await b.tap({ timeout: 2000 }).then(() => true, () => false)) return true; if (i % 3 === 2) await page.touchscreen.tap(400, 200).catch(() => {}); await page.waitForTimeout(300); } return false; };
-  const again = async () => { await page.reload(); await page.waitForTimeout(700); if (!(await cont())) put('!!「つづきから」が押せない'); for (let i = 0; i < 60; i++) { await page.waitForTimeout(100); const go = page.getByRole('button', { name: '続きから開く', exact: true }); if (await go.count().catch(() => 0)) await go.tap({ timeout: 1000 }).catch(() => {}); if (!(await live().catch(() => ({ gone: 1 }))).gone) break; } };
+  const cont = async () => { for (let i = 0; i < 80; i++) { const b = page.getByRole('button', { name: names(/^つづきから$/), exact: true }); if (await b.count() && await b.tap({ timeout: 2000 }).then(() => true, () => false)) return true; if (i % 3 === 2) await page.touchscreen.tap(400, 200).catch(() => {}); await page.waitForTimeout(300); } return false; };
+  const again = async () => { await page.reload(); await page.waitForTimeout(700); if (!(await cont())) put('!!「つづきから」が押せない'); for (let i = 0; i < 60; i++) { await page.waitForTimeout(100); const go = page.getByRole('button', { name: names(/^続きから開く$/), exact: true }); if (await go.count().catch(() => 0)) await go.tap({ timeout: 1000 }).catch(() => {}); if (!(await live().catch(() => ({ gone: 1 }))).gone) break; } };
   if (E.START) { await page.evaluate((ls) => { localStorage.clear(); for (const [k, v] of Object.entries(JSON.parse(ls))) localStorage.setItem(k, v); }, fs.readFileSync(E.START, 'utf8')); await again(); }
   let held = 0; const spots = new Set(), days = {}; let snapMorning = null, snapPrison = null, prisonTry = 0, retry = 0, key = '', since = Date.now(), poke = 0, told = 0, last = null, end = '時間切れ', spotAt = null, nextKill = Date.now() + 1e9, kills = 0, dayAt = Date.now();
   if (E.KILL) nextKill = Date.now() + Number(E.KILL) * 1000;
@@ -133,7 +176,7 @@ const recorder = () => {
     if (E.WIN && st.phase === 'gatherPrison' && snapPrison?.day !== st.day) { snapPrison = { day: st.day, ls: await page.evaluate(() => { window.__fc.G.save(); return JSON.stringify(localStorage); }) }; prisonTry = 0; }
     if (E.UNTIL && st.day >= Number(E.UNTIL)) { end = `DAY${st.day} の朝で止めた`; break; }
     if (E.WIN && snapMorning && retry < 25) {
-      const lost = await page.evaluate(() => { const s = window.__fc.G.state; const r = s.today?.prisonRanking; if (s.phase === 'elimination' && r?.at(-1) === 'hero') return '脱落'; if (s.day >= 11 && s.phase === 'reward' && s.today?.mainRanking?.[0] !== 'hero') return '準優勝'; return ''; });
+      const lost = await page.evaluate(() => { const s = window.__fc?.G?.state; if (!s) return ''; const r = s.today?.prisonRanking; if (s.phase === 'elimination' && r?.at(-1) === 'hero') return '脱落'; if (s.day >= 11 && s.phase === 'reward' && s.today?.mainRanking?.[0] !== 'hero') return '準優勝'; return ''; }).catch((e) => { if (/navigation|Execution context/.test(String(e))) return ''; throw e; }); // 結末の後は、ゲームが読み込み直してタイトルへ戻る
       if (lost) { retry++; const back = lost === '脱落' && snapPrison?.day === st.day && prisonTry++ < 3 ? snapPrison : snapMorning; put(`#### DAY${st.day} ${lost} → ${back === snapPrison ? '奈落マッチの前' : '朝'}へ戻す（${retry} 回目）`); await page.evaluate((ls) => { localStorage.clear(); for (const [k, v] of Object.entries(JSON.parse(ls))) localStorage.setItem(k, v); window.__fc.G.save = () => {}; }, back.ls); if (back === snapMorning) snapPrison = null; await again(); last = null; key = ''; since = Date.now(); continue; }
     }
     // 手を進める
@@ -154,7 +197,7 @@ const recorder = () => {
     const k = [st.day, st.phase, st.match, st.sig, st.seen, st.hall, st.top, LIFE.includes(st.phase) ? st.left : '', st.text, st.x, st.y].join('|');
     if (k !== key) { key = k; since = Date.now(); told = 0; }
     else if (Date.now() - since > 6000 && Date.now() > poke) {
-      poke = Date.now() + 1500; put(`..6 秒進まない ${JSON.stringify(st)} ${await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => b.offsetParent).map((b) => b.textContent.trim().slice(0, 14)).join('/').slice(0, 200)).catch(() => '')}`); if (Date.now() - since < 9000) await shot(`slow_${st.day}_${st.phase}`);
+      poke = Date.now() + 1500; put(`..6 秒進まない ${JSON.stringify(st)} ${await page.evaluate(() => { const m = window.__fcSlot; return JSON.stringify([window.__fc.layer().all, m && [m.id, m === window.__fc.G.state.match, m.stageLeft, m.state?.phase, m.state?.qi, m.state?.stage, m.state?.show]]); }).catch(() => '')} ${await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => b.offsetParent).map((b) => b.textContent.trim().slice(0, 14)).join('/').slice(0, 200)).catch(() => '')}`); if (Date.now() - since < 9000) await shot(`slow_${st.day}_${st.phase}`);
       await page.evaluate(() => { const ls = [...document.querySelectorAll('.layer:not(.layer-passive), .overlay')].filter((l) => l.offsetParent !== null || getComputedStyle(l).position === 'fixed'); const bs = [...(ls.at(-1) ?? document).querySelectorAll('button:not([disabled])')].filter((b) => b.offsetParent); (bs.at(-1) ?? ls.at(-1))?.click(); }).catch(() => {});
       if (Date.now() - since > 120000) { put(`!!120 秒進まない`); await shot('stuck'); end = '止まった'; break; }
     }
@@ -181,7 +224,7 @@ const recorder = () => {
       }
       if (m.phase === 'sleep' && h.pos.room === 'ls_bed') { if (m.p.hero.bed === undefined) { const g = m.teams[m.p.hero.team], i = g.beds.findIndex((b) => !b.people.length); window.__lsBed?.(i); } return { wait: 1 }; }
       // 場面（入口の案内・話・扉を抜ける間）の途中で手だけ出すと、場面を飛ばして先へ進んでしまうので待つ。歩く所は、案内のとおり歩く
-      const g = window.__lsGather?.(), common = h.pos.room === 'ls_common', act = document.querySelector('.touch-act .act-label')?.textContent ?? '';
+      const g = window.__lsGather?.(), common = h.pos.room === 'ls_common', act0 = document.querySelector('.touch-act .act-label')?.textContent ?? '', act = window.__ja?.(act0) ?? act0;
       if (common && m.phase === 'meet' && g === 'event') return { wait: 1 };
       if (common && act === '座る') return { act: 1 };
       const at = !common ? null : m.phase === 'next' ? [18, 7, 'right'] : m.phase === 'meet' && g === 'morning' ? [10, 4, 'up'] : (m.phase === 'meet' && g === 'walk') || (['rooms', 'declare', 'meal'].includes(m.phase) && !h.seat && (m.phase !== 'rooms' || m.p.hero.out)) ? [10, 10, 'up'] : null;
@@ -195,7 +238,7 @@ const recorder = () => {
     if (to.act) held = 0;
     if (to.act) {
       await page.waitForTimeout(120);
-      if (/^(入る|進む|座る)$/.test(await page.evaluate(() => document.querySelector('.touch-act .act-label')?.textContent ?? ''))) { const b = await page.locator('.touch-act button').boundingBox(); if (b) { await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(120); await page.mouse.up(); } }
+      if (/^(入る|進む|座る)$/.test(await page.evaluate(() => { const x = document.querySelector('.touch-act .act-label')?.textContent ?? ''; return window.__ja?.(x) ?? x; }))) { const b = await page.locator('.touch-act button').boundingBox(); if (b) { await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(120); await page.mouse.up(); } }
     }
     await page.waitForTimeout(120);
     return true;

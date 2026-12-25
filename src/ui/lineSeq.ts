@@ -5,7 +5,7 @@
  */
 import { Sound } from '../audio/audio';
 import { h } from './dom';
-import { splitSentences } from '../core/sentences';
+import { joinSentence, splitSentences } from '../core/sentences';
 
 export { splitSentences };
 
@@ -81,12 +81,12 @@ export function oneLineParts(text: string, el: HTMLElement, render: (el: HTMLEle
   let cur = '';
   for (const s of splitSentences(text)) {
     if (!cur) { cur = s; continue; }
-    render(el, cur + s);
-    if (lineCount(el) > 1) { parts.push(cur); cur = s; } else cur += s;
+    render(el, joinSentence(cur, s));
+    if (lineCount(el) > 1) { parts.push(cur); cur = s; } else cur = joinSentence(cur, s);
   }
   if (cur) parts.push(cur);
   // 色付けの印の閉じ・開き直しがつながった所（]][[）は消す
-  const out = parts.map((x) => x.replace(/\]\]\[\[/g, ''));
+  const out = parts.map((x) => x.replace(/\]\]( ?)\[\[/g, '$1'));
   render(el, out[0]);
   return out;
 }

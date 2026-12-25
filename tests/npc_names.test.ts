@@ -91,6 +91,8 @@ describe('名前の直書き', () => {
     const hits: string[] = [];
     for (const file of walk('src')) {
       const rel = file.replace(/\\/g, '/');
+      // 英語の台詞の表は、日本語の原文そのものが鍵（元の文が変わると訳も古くなった印が付く）。元の文の方をここで見ている
+      if (rel.startsWith('src/locales/en/lines/')) continue;
       if (ALLOWED.has(rel) || rel === 'src/data/characters.ts') continue;
       readFileSync(file, 'utf8')
         .split('\n')
@@ -98,7 +100,7 @@ describe('名前の直書き', () => {
           const tl = line.trim();
           if (tl.startsWith('//') || tl.startsWith('*') || tl.startsWith('/*')) return;
           // カタカナの語の一部（エントランス・フランス・バランス・T レックス など）は名前ではない
-          const w = words.find((x) => new RegExp(`(?<![ァ-ヴーA-Za-z])${x}(?![ァ-ヴー])`).test(line));
+          const w = words.find((x) => line.includes(x) && new RegExp(`(?<![ァ-ヴーA-Za-z])${x}(?![ァ-ヴー])`).test(line));
           if (w) hits.push(`${rel}:${i + 1} ${w}`);
         });
     }

@@ -394,6 +394,8 @@ export interface LsState {
   upSaid?: { start?: number; end?: number };
   /** 寝たふりの夜に、もう聞いた一言（人:鍵。同じ話を次の夜に繰り返さない。12-25 通し） */
   wallSaid?: string[];
+  /** 残り2人の夜の話で、もう使った話題（lsbed.ts の pillow） */
+  pillow?: string[];
   /** NPC の懐中電灯の貸し出しを済ませた（試合の始めに 1 回。2026-12-15） */
   lightDone?: boolean;
   /** 受付の時間（12-15 本人：チーム決定 → 受付で交換 → 締め切り → 受付台が片付いて奥の扉へ）。until は s.t */
@@ -2574,6 +2576,12 @@ export function lsPact(s: LsState, a: CharId, b: CharId) {
  */
 export function lsWeakSpeech(text: string, d: 'safe' | 'uneasy' | 'danger'): string {
   if (d === 'safe' || !text) return text;
+  if (!/[\u3040-\u30ff\u4e00-\u9fff]/.test(text)) {
+    // 英語の文：最初の一文だけ。頭の「...」は文の終わりに数えない
+    const one = /^\W*.*?[^.][.!?](?=[\s"]|$)/s.exec(text)?.[0] ?? text;
+    if (d === 'uneasy') return one.replace(/!+$/, '.');
+    return `...${one.replace(/^\.+/, '').replace(/[.!?,]+$/, '')}...`;
+  }
   const first = (text.match(/^[^。！？!?]*[。！？!?]?/)?.[0] ?? text).trim() || text;
   if (d === 'uneasy') return first.replace(/！/g, '。').replace(/!+/g, '.');
   let core = first.replace(/^[…\.]+/, '').replace(/[。！？!?…、,\.]+$/, '');

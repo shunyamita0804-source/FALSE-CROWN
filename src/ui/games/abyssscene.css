@@ -68,3 +68,4 @@
 html[data-ui-assets] .mq-frame > :is(.mq-board, .dq-board) { padding: 7px 5px; }
 /* 21の攻防：手札の「超過 −3」がカードの幅からはみ出さないように */
 .p05-card.bust small { white-space: nowrap; letter-spacing: -.05em; font-size: .7em; }
+html[lang="en"] .aby-card.bottom .aby-mark { font-size: 27px; letter-spacing: 0; }

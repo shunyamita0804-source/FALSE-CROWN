@@ -1,0 +1,299 @@
+# 新クラウン・インサイトの英語の問題（2026-12-25、英語版）。scripts/gen-cin-en.py が読む。
+# 日本語の問題の訳ではなく、英語のつづりで 4・6・8 文字になる言葉から作り直した物。作りの決まりは日本語と同じ（docs/cin.md、cin_topics2.py の頭）。
+# @お題の id お題の名前
+# =答え (別の書き方, …) | 種類:ヒント | …　　ヒントは前から a, b, c …。種類は k分類 p場所 t特徴 l見た目 a動き u使い道 s季節 m話題 f味 n自然
+# >候補:当てはまるヒントの記号, …　　候補（CPU の推理の母数）は答えと同じ文字数の実在の言葉。お題の言い換えはヒントにしない
+@winter Winter
+=Sled (sledge) | p:Used on snow | a:Goes downhill | a:You can sit on it | t:Kids love it | u:Can be pulled by dogs | l:No wheels | m:Santa has one | l:Often made of wood
+>Skis:abfh, Sofa:cfh, Coat:af, Boot:af, Puck:df, Luge:abcf, Bike:bcd, Logs:cfh, Tree:fh
+=Icicle | l:Clear | t:Melts in the sun | p:Hangs from a roof | l:Pointy | t:Cold to touch | l:Long and thin | t:Breaks easily | n:Made of frozen water
+>Gutter:cf, Window:aeg, Shovel:e, Skates:de, Needle:dfg, Candle:bfg, Dagger:def, Bottle:ag, Carrot:df
+=Snowball | l:Round | l:White | a:Made by hand | a:You throw it | t:Cold to touch | t:Melts in your hand | t:Used in a friendly fight | s:You can't make one in July
+>Popsicle:cef, Baseball:abd, Softball:abd, Dumpling:abc, Snowsuit:h, Football:d, Fireball:ad, Ornament:ac
+@sweets Sweets
+=Cake (cakes) | u:Served on birthdays | f:Often has cream | a:Baked in an oven | a:Cut into slices | l:Comes in layers | l:Can be very tall | l:Has frosting on top | u:Eaten with a fork
+>Tart:bcdh, Pies:bcdh, Buns:bcg, Loaf:cd, Roll:bcdg, Flan:cdh
+=Cookie (biscuit) | a:Baked in an oven | l:Round and flat | t:Crunchy | u:Dipped in milk | f:Often has chocolate chips | p:Kept in a jar | u:Left out for Santa | u:Eaten by hand
+>Waffle:beh, Muffin:aeh, Toffee:cfh, Eclair:ah, Sundae:e, Pastry:ach, Wafers:abcdh, Nougat:fh, Scones:aeh
+=Doughnut (donut) | l:Round | l:Has a hole in it | a:Fried in oil | l:Often has sprinkles | u:Goes well with coffee | l:Can be glazed | m:Police officers eat it on TV | p:Sold by the dozen
+>Macaroon:ae, Cupcakes:adeh, Pancakes:ae, Brownies:eh, Lollipop:a, Truffles:aeh, Beignets:aceh
+@park Theme park
+=Maze | t:Easy to get lost in | a:You look for the exit | l:Has many walls | t:Full of dead ends | t:You can also draw one | a:You walk through it | m:Good for mice in a lab | t:Takes time to finish
+>Ride:h, Shop:bcf, Line:efh, Cave:acdf, Gate:bf, Path:ef, Quiz:eh, Tour:fh, Trap:d, Race:h
+=Parade | t:Has music | a:People line the street to watch | t:Has dancers | t:Has costumes | l:Moves along a road | t:At a set time each day | l:Has big floats | a:You wave at it
+>Circus:acdf, Mascot:dh, Puppet:cdh, Ballet:acdf, Racing:be, Troupe:acd, Trains:eh, Dancer:bcd, Floats:g
+=Carousel (merry-go-round) | a:Spins slowly | l:Has horses | t:Plays music | t:Good for small children | l:Has lots of lights | l:Has a roof | a:Goes up and down | l:Has mirrors and gold
+>Funhouse:defh, Gondolas:afg, Showboat:cefg, Minigolf:d, Ballroom:cefh, Windmill:af, Puppetry:cd
+@ride Vehicles
+=Taxi (cab, taxicab) | a:You wave to stop it | t:You pay by distance | l:Has four wheels | t:Drives on roads | l:Often yellow | t:Has a driver | u:Takes you to your door | t:Shows if it is free
+>Limo:cdfg, Jeep:cdf, Vans:cdfg, Bike:dg, Tram:df, Cart:c, Auto:cdf
+=Subway (metro, underground) | t:Runs underground | l:Long | t:Needs a ticket | t:Runs on rails | t:Stops at stations | t:Crowded at rush hour | m:New York has a famous one | t:Never stuck in traffic
+>Trains:bcdefh, Tanker:bh, Planes:bch, Trucks:b, Yachts:h, Rocket:bh, Tunnel:ab
+=Sailboat (sailing boat) | p:Goes on water | n:Moved by the wind | t:Quiet | l:Has a tall mast | t:Needs no fuel | l:Has a big cloth | p:Kept in a harbor | u:Used in races
+>Rowboats:aceg, Tugboats:ag, Windsurf:abcefh, Tricycle:ceh, Airplane:h, Cruisers:ag, Balloons:bcef, Schooner:abcdefgh, Lifeboat:ag
+@school School
+=Desk | l:Has four legs | u:You write on it | l:Often made of wood | l:Flat on top | p:One per student | u:You put things inside | t:Heavy to carry | p:Also found in offices
+>Book:c, Door:cgh, Sink:dg, Bags:ef, Seat:aeh, Exam:e, Test:e, Lamp:h, File:h
+=Eraser (rubber) | u:Used with a pencil | u:Fixes mistakes | l:Small | l:Often white or pink | t:Gets smaller with use | t:Soft | p:Kept in a pencil case | a:Leaves crumbs behind
+>Crayon:ceg, Marker:cg, Chalks:cde, Pencil:cefg, Ribbon:cfg, Sponge:ef, Stylus:c
+=Backpack (rucksack) | u:Carries books | a:Worn with two straps | t:Gets heavy | l:Has pockets | u:Also used for hiking | l:Has a zipper | a:Hung on a hook | u:Keeps your hands free
+>Raincoat:defgh, Textbook:c, Suitcase:acdf, Trousers:df, Handbags:adfg, Overalls:bd, Satchels:abcdegh, Bookcase:ac
+@sky The sky
+=Kite | a:You hold a string | n:Needs wind | l:Often diamond-shaped | t:A toy | l:Has a long tail | t:Gets stuck in trees | t:Light | m:Charlie Brown can't fly one
+>Bird:g, Hawk:e, Wing:bg, Ball:dfg, Flag:bg, Leaf:bfg, Doll:dg
+=Sunset (sundown) | l:Orange and red | t:Lasts a short time | t:Happens every day | p:Pretty at the beach | t:Good for photos | m:A romantic time | t:Then it gets dark | p:Seen in the west
+>Aurora:bdef, Clouds:e, Meteor:be, Galaxy:e, Comets:be, Lights:e, Sunray:cd, Midday:bc
+=Airplane (aeroplane, plane) | l:Has wings | t:Carries many people | t:Very fast | t:Makes a loud noise | t:Leaves white trails | p:Has a runway | t:Has a pilot | t:Serves meals
+>Airships:bg, Seagulls:ad, Starship:bcdg, Biplanes:acdfg, Aircraft:acdfg, Parakeet:ad, Sunlight:c
+@space Space
+=Mars | l:Red | p:A neighbor of Earth | m:Robots drive on it | n:Has two moons | m:People want to live there | m:Named after a god of war | m:Where movie aliens come from | n:Dusty and cold
+>Moon:bceh, Nova:a, Rock:h, Dust:h, Lava:a, Ares:af, Star:, Sand:h
+=Saturn | l:Has bright rings | t:Very big | n:Made of gas | n:Has many moons | p:Far from the Sun | l:Pale yellow | m:Gave Saturday its name | l:Round
+>Uranus:acdeh, Planet:h, Galaxy:be, Nebula:bce, Sirius:bceh, Comets:e, Corona:c, Triton:eh
+=Asteroid | l:Made of rock | n:Goes around the Sun | l:Not a neat ball | t:Could hit Earth | m:May have ended the dinosaurs | t:There are millions | t:Too small to be a planet | m:Something to dodge in old video games
+>Starship:h, Galaxies:f, Moonrock:acfg, Moonbase:g, Spaceman:g, Fireball:cdg, Neutrons:fg, Wormhole:h, Fragment:acfg, Boulders:acfg
+@zoo The zoo
+=Lion (lions) | m:Called the king | l:Big cat | t:Roars | a:Sleeps a lot | p:Lives in Africa | t:Eats meat | t:Lives in a group | l:The male has a mane
+>Bear:cdf, Wolf:fg, Seal:fg, Puma:bdf, Kudu:eg, Ibex:g, Lynx:bdf, Deer:g, Gnus:eg, Boar:g
+=Monkey (monkeys) | a:Climbs trees | l:Long tail | t:Smart | t:Copies people | t:Lives in a group | f:Eats fruit | l:Has hands like ours | a:Swings from branches
+>Gibbon:acefgh, Koalas:ad, Jaguar:ab, Baboon:abcefg, Lemurs:abefh, Toucan:f, Ocelot:ab, Parrot:abcdef, Iguana:abf, Weasel:b, Ferret:b
+=Elephant (elephants) | l:Very big | l:Gray | l:Long nose | l:Big ears | t:Good memory | t:Eats plants | a:Showers itself | t:Lives in a group
+>Antelope:fh, Kangaroo:dfh, Reindeer:fh, Anteater:c, Aardvark:cd, Capybara:fh, Tortoise:f, Warthogs:bfh, Mongoose:bh, Mandrill:h
+@knight The Middle Ages
+=Moat | p:Around a castle | l:Full of water | l:Deep | u:Keeps enemies out | a:Crossed by a bridge | m:Crocodiles live there in cartoons | t:Has to be dug | l:Wide
+>Wall:ad, Gate:adh, Town:h, Lake:bceh, Well:bcg, Fort:dh, Tomb:cg, Pond:bg, Mine:cg
+=Knight | l:Wears armor | a:Rides a horse | u:Carries a sword | t:Loyal to a king | t:Called "Sir" | m:Fights dragons in stories | m:A chess piece | t:Brave
+>Bishop:dgh, Archer:dh, Prince:abcfh, Squire:bd, Bandit:bc, Hunter:bh, Jester:d, Lancer:abch, Viking:cdh, Wizard:f, Castle:g
+=Crossbow | k:A weapon | t:Works from far away | a:You pull a trigger | l:Made of wood and string | t:Slow to load | t:Easy to learn | u:Used from castle walls | u:Also used for hunting
+>Catapult:abdeg, Longbows:abdgh, Javelins:abfh, Claymore:a, Handguns:abcfgh, Scimitar:a, Halberds:a, Fishhook:h
+@insect Insects
+=Moth (moths) | t:Flies to lights | t:Out at night | l:Has wings | t:Its young eat wool | l:Dusty and brown | l:Looks like a butterfly | t:Starts as a caterpillar | t:Quiet
+>Wasp:c, Gnat:ac, Bees:c, Ants:h, Flea:h, Lice:h, Mite:h, Tick:h, Slug:bh, Grub:h, Worm:bh
+=Beetle (beetles) | l:Hard shell | l:Has six legs | t:Can fly | l:Shiny | m:Also a famous car | a:Hides under logs | k:Ladybugs are one | t:Some have horns
+>Spider:f, Cicada:bc, Earwig:bf, Locust:bc, Mantis:bc, Hornet:bc, Snails:af, Weevil:abcdg, Scarab:abcdfgh, Aphids:b
+=Mosquito (mosquitoes, mosquitos) | t:Bites people | a:Makes a whining sound | t:Leaves an itch | s:Comes out in summer | t:Only females bite | n:Lays eggs in water | t:Spreads disease | l:Tiny
+>Horsefly:acdeg, Honeybee:d, Lacewing:dh, Mayflies:dfh, Greenfly:dh, Ladybugs:dh, Ladybird:dh, Termites:h, Crickets:d, Fruitfly:dgh, Headlice:acgh, Housefly:dgh
+@music Music
+=Drum (drums) | a:You hit it | u:Keeps the beat | l:Round | t:Loud | u:Marches use it | u:Played with sticks | t:Neighbors complain about it | t:Plays no melody
+>Gong:acdfh, Bell:ad, Horn:de, Bass:bd, Tuba:de, Clap:abdh, Fife:e
+=Guitar | l:Has strings | l:Often made of wood | t:Can be electric | u:Rock bands use it | l:Has a long neck | a:Held in your arms | a:Played with a pick | u:Good around a campfire
+>Violin:abcef, Cellos:abe, Fiddle:abef, Organs:bc, Banjos:aefgh, Zither:abg, Singer:dh, Spinet:ab, Sitars:abef, Cymbal:d, Chorus:h, Pianos:abcd
+=Trombone | k:Brass | a:You blow into it | l:Has a slide | l:Long | t:Loud | u:Played in jazz bands | t:Makes a sad "wah-wah" sound | l:Shiny gold
+>Clarinet:bdf, Recorder:b, Bagpipes:be, Bassoons:bd, Trumpets:abefgh, Keyboard:df, Handbell:h, Melodica:b
+@xmas Christmas
+=Bell (bells) | t:Makes a sound | l:Made of metal | l:Often gold | p:Hung on a tree | p:Found on a sleigh | p:Found in churches | a:You shake it | m:There is a song about it
+>Star:cdh, Tree:h, Harp:abc, Bows:cd, Lamp:bf, Toys:g, Ball:cd, Drum:ah, Cane:d, Gong:abg, Coin:bc
+=Wreath | l:A ring shape | p:Hung on the door | l:Mostly green | l:Has a red bow | l:Made of branches | t:Smells like a forest | a:Made by hand | p:Not on the tree
+>Candle:gh, Ribbon:dg, Angels:g, Santas:h, Lights:h, Carols:h, Sleigh:h, Bauble:a, Turkey:h, Cookie:agh, Mitten:gh, Spruce:cefh
+=Reindeer | p:Lives in the cold north | l:Has antlers | m:One has a red nose | m:Works for one night | t:Has four legs | a:Pulls something heavy | t:Eats plants | m:Famous ones have names
+>Elephant:efg, Antelope:beg, Chipmunk:eg, Squirrel:eg, Hedgehog:e, Presents:d, Stocking:d
+@town Around town
+=Bank (banks) | u:You go there about money | t:Very safe | t:Closed on weekends | a:You wait in line | l:Has a vault | t:Robbed in movies | t:Workers wear suits | l:Has machines by the door
+>Shop:cdfh, Cafe:cd, Mall:h, Jail:bf, Mint:abce, Pool:d
+=Bakery | t:Smells good | t:Opens early | p:Sells bread | p:Sells cakes | l:Has a big oven | a:You use tongs and a tray | a:You wait in line | t:Best in the morning
+>Market:bcdgh, Museum:g, Cinema:g, School:b, Eatery:aeg, Diners:abdgh, Subway:bg, Grocer:bcdg
+=Pharmacy (drugstore, chemist) | p:Sells medicine | u:You go when you feel sick | l:Often has a cross sign | t:Workers wear white coats | a:You hand over a paper | p:Also sells shampoo | p:Often near a hospital | t:Quiet
+>Hospital:bcd, Bookshop:h, Dentists:bdh, Cemetery:h, Minimart:f, Medicine:b, Boutique:h
+@sport Sports
+=Golf | l:Small white ball | p:Played on grass | t:Quiet | a:You walk a lot | t:You count your shots | u:You hit with a stick | m:A business hobby | t:Lowest score wins
+>Polo:bf, Yoga:c, Pool:cef, Race:h, Luge:h, Hike:d, Bowl:e, Walk:cd
+=Tennis | l:Uses a net | l:Yellow ball | t:One against one | u:Uses a racket | t:Can also be two against two | m:Zero is called "love" | t:Tall referee's chair | t:Players may grunt
+>Soccer:a, Boxing:c, Squash:cde, Hockey:a, Karate:ch, Rowing:eh, Diving:e, Futsal:a, Pelota:cde, Discus:h
+=Baseball | t:Nine players a side | u:You hit with a bat | l:Players wear caps | t:Long games | a:You run around in a circle | m:Popular in Japan and America | u:You catch with a glove | a:Fans hope to catch the ball
+>Softball:abcdeg, Football:df, Kickball:e, Rounders:abeg, Marathon:df, Olympics:df, Handball:, Lacrosse:d
+@halloween Halloween
+=Mask (masks) | u:Covers your face | t:Hides who you are | l:Can be scary | p:Sold in party shops | a:You wear it | u:Also used by thieves | u:Used in plays | l:Has holes for eyes
+>Cape:bdefg, Wigs:bdeg, Fang:cde, Bats:c, Hats:deg, Veil:abeg, Hood:abefg, Tomb:c, Suit:e, Doll:c, Robe:eg
+=Zombie (zombies) | a:Walks slowly | t:Used to be human | m:Eats brains | t:Comes out of a grave | l:Torn clothes | t:Its bite is catching | t:Moves in crowds | t:Not very smart
+>Undead:bdg, Goblin:gh, Spirit:bd, Ghosts:b, Wizard:b, Demons:g, Corpse:bde, Pirate:be, Clowns:be, Ghouls:bcdeg, Maniac:be, Killer:b
+=Skeleton (skeletons) | l:Made of bones | l:White | l:You have one inside you | p:Found in science class | l:Has a skull | l:Very thin | a:Rattles when it moves | p:Found in a grave
+>Backbone:abcdf, Ribcages:abcdef, Phantoms:bf, Dinosaur:deh, Cadavers:ch, Spectres:bf, Werewolf:, Gargoyle:
+@sea Under the sea
+=Crab (crabs) | a:Walks sideways | l:Has claws | l:Hard shell | l:Turns red when cooked | p:Also seen on the beach | t:Tasty | l:Has ten legs | a:Blows bubbles
+>Clam:cef, Fish:f, Kelp:e, Seal:e, Tuna:f, Eels:f, Carp:f, Slug:e, Sole:f
+=Shrimp (prawn) | l:Small | l:Curved | l:Pink when cooked | l:Has whiskers | f:Good fried | u:Used in cocktails | l:Has a thin shell | m:Also means a small person
+>Salmon:c, Mussel:a, Urchin:a, Limpet:a, Squids:e, Cockle:a, Whelks:a, Minnow:ah, Plaice:e, Winkle:a, Nugget:ae, Oyster:e
+=Seahorse (seahorses, sea horse) | l:Has a curly tail | a:Swims standing up | l:Looks like a land animal | t:The father has the babies | l:Small | t:Not a fast swimmer | k:A fish | l:Has a long face
+>Starfish:ef, Pipefish:defgh, Goldfish:eg, Lionfish:cg, Barnacle:e, Plankton:ef, Mackerel:g, Sardines:eg, Flatfish:g, Manatees:f, Bluefish:g, Blobfish:fg, Seabream:g, Sturgeon:gh
+@kitchen Kitchen
+=Fork (forks) | l:Made of metal | l:Has sharp points | u:Eats spaghetti | p:Left side of the plate | l:Long and thin | p:Kept in a drawer | u:Used with a knife | t:One for each person
+>Bowl:h, Dish:h, Pans:a, Oven:a, Pots:a, Cups:h, Sink:a, Mugs:h, Lids:a, Foil:af, Rack:a, Pins:be, Pick:bef
+=Kettle | a:Heats water | a:Whistles | l:Has a handle | l:Has a spout | u:Used for tea | t:Gets very hot | p:Sits on the stove | t:Can be electric
+>Teapot:cde, Grater:c, Peeler:c, Cooker:afgh, Boiler:afh, Mixers:ch, Teacup:ce, Fryers:cfgh, Ladles:c, Frypan:cfg, Opener:c
+=Saucepan (sauce pan) | l:Has a long handle | l:Made of metal | p:Goes on the stove | t:Often has a lid | u:Used to boil eggs | l:Round | t:Gets very hot | u:Good for soup
+>Teaspoon:abf, Stockpot:bcdefgh, Colander:bf, Crockpot:dfgh, Strainer:abf, Ovenware:dgh, Spatulas:a, Griddles:abcg, Barbecue:bdg, Stovetop:bg
+@fruit Fruit and vegetables
+=Kiwi (kiwis, kiwifruit) | l:Fuzzy outside | l:Green inside | l:Tiny black seeds | l:Small | u:Eaten with a spoon | m:Shares its name with a bird | f:Sweet and sour | l:Brown outside
+>Plum:dg, Lime:bdg, Figs:cd, Yams:h, Leek:b, Date:dh, Peas:bd, Okra:bd, Kale:b, Bean:bd
+=Banana (bananas) | l:Yellow | l:Long and curved | a:You peel it | t:Good before sports | m:People slip on it | p:Grows where it is hot | l:Comes in a bunch | m:Monkeys like it
+>Grapes:g, Carrot:c, Papaya:f, Mangos:acf, Lemons:ac, Orange:c, Cherry:g, Celery:g, Squash:ab, Radish:g, Potato:c, Lychee:cf, Quince:a, Pepper:a, Ginger:cf
+=Broccoli (brocoli) | l:Green | l:Looks like a little tree | t:Many children hate it | u:Often boiled | l:You eat the flower | t:Very healthy | u:Good with cheese | t:Popular with bodybuilders
+>Zucchini:adf, Cucumber:acf, Eggplant:cd, Cabbages:acdf, Kohlrabi:adf, Beetroot:cdf, Avocados:afh, Potatoes:dg, Tomatoes:cfg, Mushroom:cdg, Lettuces:acfg, Cherries:f, Honeydew:af, Parsnips:cd, Rutabaga:cd, Pumpkins:df
+@drink Drinks
+=Milk | l:White | t:Good for bones | u:Goes with cereal | t:Comes from an animal | t:Goes bad quickly | u:Added to coffee | u:Used to make cheese | t:Babies need it
+>Sake:a, Soya:abcf, Whey:bdeg, Wine:a, Cola:, Beer:, Soda:
+=Coffee | t:Wakes you up | f:Bitter | l:Dark brown | t:Drunk hot or iced | u:Often with milk and sugar | t:Smells great | t:Made from beans | m:People have it at work
+>Mochas:abcdefgh, Lattes:adefgh, Cognac:c, Whisky:cf, Cocoas:cdfg, Brandy:cf, Scotch:cf, Matcha:abdefh, Porter:bc
+=Smoothie (smoothies) | t:Thick | u:Made in a blender | f:Has fruit in it | t:Cold | t:Healthy | u:Drunk through a big straw | t:Good for breakfast | l:Comes in bright colors
+>Lemonade:cd, Espresso:g, Cocktail:cdh, Daiquiri:bcdh, Slushies:adfh, Martinis:d, Limeades:cdh, Sherbets:cdh
+@job Jobs
+=Chef (cook) | u:Works with food | l:Wears a white hat | u:Uses knives | p:Works in a kitchen | t:Shouts orders | t:Hot work | t:Busy at dinner time | m:Some are on TV
+>Maid:d, Cops:eh, Poet:h, Star:h, Host:gh, Diva:eh, Boss:eh, Monk:
+=Barber | u:Uses scissors | p:Has a big mirror | t:Chats with you | a:You sit in a special chair | m:A red, white and blue pole | t:Mostly for men | u:Makes you look neat | u:Also shaves you
+>Tailor:abcg, Doctor:c, Waiter:c, Artist:a, Hatter:bcg, Butler:cg, Driver:c, Cabbie:cf
+=Magician | l:Wears a black hat | u:Uses cards | t:Fools your eyes | p:Works on a stage | t:Never tells how it works | u:Has a rabbit | t:Has an assistant | t:Says a special word
+>Musician:d, Comedian:d, Showgirl:dg, Gamblers:b, Escapist:cdeg, Director:g, Producer:g, Surgeons:g, Swindler:bce
+@weather Weather
+=Wind | l:You can't see it | n:Moves clouds | u:Turns big propellers | t:Messes up your hair | t:Strong near the sea | m:It "howls" | u:Good for kites | t:Slams doors
+>Rain:d, Heat:a, Cold:a, Gale:abcdefgh, Gust:abdegh, Damp:ad, Tide:e
+=Shower (rain shower) | t:Over quickly | t:Gets you wet | t:Hard to predict | m:Common in April | u:Good for plants | t:Often followed by a rainbow | m:Also found in the bathroom | t:You run for cover
+>Storms:bch, Floods:bh, Squall:abch, Deluge:bch, Breeze:a, Clouds:c, Frosts:
+=Blizzard | n:Heavy snow | n:Strong wind | t:Closes roads | t:You can't see ahead | s:Comes in winter | t:Dangerous for climbers | t:Schools close | m:Also a frozen dessert
+>Tornados:bcfg, Heatwave:g, Downpour:cd, Monsoons:bcdg, Snowfall:acefg, Typhoons:bcfg, Whiteout:abcdefg, Cyclones:bcfg
+@clothes Clothes
+=Belt (belts) | u:Holds something up | l:Often leather | l:Has a buckle | p:Around the waist | l:Long and thin | t:Loosened after a big meal | l:Has holes | m:Black is best in karate
+>Boot:b, Ties:e, Sash:de, Coat:b, Bras:a, Vest:b, Shoe:bcg, Bags:bc, Kilt:cd
+=Jacket (jackets) | a:Worn on top | l:Has pockets | l:Has a zipper or buttons | u:Keeps you warm | l:Can be leather | a:You take it off inside | s:For cool days | p:Part of a suit
+>Blouse:c, Hoodie:abcdg, Tuxedo:abch, Shorts:bc, Gloves:defg, Blazer:abcdfgh, Parkas:abcdfg, Fleece:abcdg, Skirts:bceh, Slacks:bch, Tights:dg, Jumper:adg, Poncho:adf, Shirts:bch, Anorak:abcdfg
+=Swimsuit (swimming suit, bathing suit) | p:Worn at the pool | t:Dries quickly | s:Packed for summer trips | t:Stretchy | l:Can be one piece or two | t:Small | t:Fine to get wet | t:Smells of the sea after
+>Raincoat:bg, Leggings:d, Cardigan:d, Leotards:dfg, Slippers:f, Necklace:f, Sundress:cg, Swimwear:abcdefgh, Knitwear:d, Rainwear:bg, Earrings:f
+@travel Travel
+=Tour (tours) | t:Has a guide | a:You follow a flag | t:Goes by bus | t:Shows famous places | t:Starts on time | u:Bands go on one too | t:Usually in a group | u:Easy for beginners
+>Trip:dg, Maps:dh, Hike:fg, Camp:fg, Trek:adg, Ship:eg, Ride:e, Walk:dh
+=Flight | p:Starts at an airport | t:Can be delayed | u:You choose a seat | u:Crosses oceans | t:Makes your ears pop | t:Serves meals | t:Can be long and boring | t:Has a number
+>Cruise:cdfg, Safari:g, Ticket:ch, Voyage:bdfg, Resort:f, Subway:be, Hotels:fh, Runway:ah, Trains:bcfgh, Tunnel:e, Museum:f, Planes:abcdefgh
+=Souvenir (souvenirs) | u:You take it home | u:A gift for friends | p:Sold near famous places | t:Costs too much | l:Often has the city's name | u:Helps you remember | l:Can be a magnet | p:Ends up on a shelf
+>Postcard:abcef, Passport:f, Keychain:abcdefg, Vacation:df, Seashell:abfh, Trinkets:abcfgh, Snapshot:af, Ornament:abh, Handbags:ad, Figurine:abcdh, Pictures:afh, Portrait:afh
+@money Money
+=Coin (coins) | l:Round and flat | l:Made of metal | l:Has two sides | u:Flipped to decide | u:Fits in a machine | a:Thrown into a fountain | l:Has a face on it | t:Makes a noise in your pocket
+>Bill:cdg, Cash:e, Note:cg, Card:ce, Gold:b, Safe:b, Cent:abcdefgh, Dime:abcdefgh, Chip:ace, Ring:bfh, Euro:abcefh, Keys:bh
+=Wallet (billfold) | p:Kept in your pocket | l:Often leather | a:You fold it | u:Holds cards | t:A disaster if you lose it | m:Pickpockets want it | u:Holds photos too | u:A Father's Day gift
+>Purses:bdefg, Dollar:cef, Pocket:d, Cheque:cef, Ticket:ace, Change:a, Checks:acef, Jewels:ef, Vaults:e, Pounds:aef, Clutch:bdef, Phones:adefg
+=Treasure (treasures) | p:Buried in the ground | m:Pirates want it | l:Full of gold | u:Found with a map | l:Kept in a chest | m:X marks it | m:Guarded by a dragon | t:Worth a fortune
+>Jackpots:h, Diamonds:abgh, Gemstone:abgh, Heirloom:h, Goldmine:adh, Millions:h, Antiques:h, Fortunes:h, Necklace:, Trinkets:
+@house Around the house
+=Sofa (couch) | t:Soft | p:In the living room | a:You sit on it | t:Fits a few people | a:Easy to nap on | l:Has cushions | t:Hard to move | m:Loose change hides in it
+>Beds:aeg, Seat:c, Lamp:b, Rugs:ab, Desk:g, Oven:g, Bath:g, Vase:b, Mats:ab, Pouf:abc, Tubs:g
+=Mirror | l:Made of glass | u:Shows your face | p:In the bathroom | m:Breaking it is bad luck | u:You need it to do your hair | l:Can be hung on a wall | m:A queen talks to one | l:Everything is backward in it
+>Window:af, Shower:ce, Toilet:c, Faucet:c, Clocks:af, Photos:abf, Basins:c, Towels:cef, Lights:acf, Frames:af, Bottle:ac
+=Doorbell (door bell) | t:Makes a sound | p:By the front door | u:Guests use it | a:You press it | t:Dogs bark at it | l:Small | t:Some have a camera | t:Kids ring it and run
+>Doorknob:bcf, Doormats:bc, Keyholes:bf, Intercom:abcdfg, Hallways:bc, Birdcage:ae, Computer:ag, Doorstep:bc, Handbell:af
+@phone On your phone
+=Text (texts, text message) | a:You type it | t:Shorter than a letter | u:Send it to friends | t:You wait for a reply | t:Dangerous while driving | t:Can be misread | m:Can end a relationship | t:Can have little faces in it
+>Call:cg, Mail:acdfgh, Game:e, Chat:acdefgh, Song:c, Memo:ab, Blog:a, Clip:c, Link:c, Note:ab
+=Selfie (selfies) | a:You take it yourself | l:Your face is in it | u:Put online | u:Some use a stick | t:Often taken many times | t:Better with good light | u:Taken at famous places | t:Often edited
+>Photos:cefgh, Emojis:c, Status:c, Videos:cefgh, Avatar:bch, Tweets:c, Stream:cf, Images:cfh, Dances:ce, Update:c
+=Password (passwords, passcode) | t:Secret | t:Easy to forget | a:You type it | u:Keeps others out | t:Better if it is long | m:"1234" is a bad one | t:Changed now and then | l:Shows as dots
+>Username:bc, Messages:c, Ringtone:g, Homepage:g, Hashtags:c, Security:d, Passkeys:ad, Nickname:bc, Firewall:d, Birthday:c
+@bird Birds
+=Swan (swans) | l:White | l:Long neck | p:Lives on lakes | t:Stays with one partner | m:Was an ugly duckling | m:Has a ballet | t:Graceful | t:Can be aggressive
+>Duck:c, Gull:ach, Dove:adg, Hawk:h, Ibis:bc, Hens:a, Emus:bh, Loon:cd, Teal:c, Coot:ch, Rhea:bh
+=Parrot (parrots) | t:Can talk | l:Bright colors | p:Lives in warm places | p:Sits on a pirate's shoulder | u:Kept as a pet | t:Smart | l:Curved beak | t:Lives a long time
+>Falcon:fg, Toucan:bcg, Canary:be, Magpie:f, Ravens:afh, Osprey:g, Budgie:abe, Condor:gh, Macaws:abcdefgh, Robins:b, Puffin:b, Eagles:g, Oriole:b, Conure:abcefg
+=Flamingo (flamingos, flamingoes) | l:Pink | a:Stands on one leg | l:Long neck | l:Long legs | p:Seen in shallow water | t:Lives in a big flock | m:A lawn decoration | t:Its food gives it its color
+>Pelicans:ef, Seagulls:ef, Starling:f, Cockatoo:f, Waterhen:e, Bitterns:cde, Wildfowl:ef, Lapwings:ef
+@pet Pets
+=Bone (bones) | m:Dogs love it | t:Hard | l:White | a:Gets buried in the garden | u:Something to chew | u:Good for soup | l:Long, wide at both ends | t:Everybody has many
+>Toys:ae, Food:a, Meat:aef, Bowl:b, Nose:h, Bell:b, Claw:bh, Cage:b, Fish:ef, Milk:c, Seed:bd, Tank:b, Twig:ab
+=Collar (collars) | a:Worn around the neck | l:Often has a name tag | l:Can be leather | u:A leash clips onto it | t:Has a buckle | p:Shirts have one too | t:Comes in sizes | l:Some have a bell
+>Basket:g, Kennel:g, Muzzle:ceg, Saddle:ceg, Bridle:ce, Jacket:cfg, Ribbon:ag, Poodle:g
+=Goldfish (gold fish) | p:Lives in a bowl | l:Orange | t:Quiet | m:Said to have a short memory | u:Won at fairs | t:Never needs a walk | a:Opens and closes its mouth | t:Easy to feed
+>Parakeet:f, Hamsters:cfh, Tortoise:cfh, Chipmunk:f, Terrapin:cfh, Cockatoo:f, Lovebird:f, Seahorse:cf, Hedgehog:cf, Tadpoles:acfgh, Ladybird:cf
+@party Party
+=Gift (present) | u:You give it | l:Wrapped in paper | l:Has a ribbon | t:A surprise | a:You open it | a:You say thank you for it | t:Sometimes returned to the shop | t:Fun to choose
+>Cake:cdf, Game:h, Card:aefh, Wine:aefh, Toys:adfgh, Rose:abcf, Vase:aefgh, Bows:c, Book:afgh, Tips:af
+=Candle (candles) | a:You light it | a:You blow it out | t:Melts | t:One for each year | a:You make a wish with it | p:Stands on a cake | u:Good in a blackout | m:Romantic at dinner
+>Lights:g, Icings:cf, Cheese:c, Butter:c, Flares:ag, Flower:fh, Topper:f, Cherry:f, Dinner:h
+=Confetti | l:Tiny pieces | l:Many colors | a:You throw it | t:A pain to clean up | l:Made of paper | u:Used at weddings | t:Falls from above | u:Shot from a cannon
+>Balloons:bfg, Streamer:bcefgh, Costumes:bf, Sprinkle:abd, Cocktail:b, Lanterns:bef, Cupcakes:b, Glitters:abdf, Speeches:f, Bouquets:bcf, Snowfall:ag, Placards:e, Giftwrap:be, Garlands:bef
+@love Love
+=Date (dates) | t:For two people | t:Makes you nervous | t:You dress up for it | u:Dinner and a movie | a:You ask someone out on one | t:The first one matters most | u:Good for getting to know someone | m:Also a sweet fruit
+>Kiss:abf, Ring:c, Vows:abc, Hugs:a, Poem:b, Talk:ag, Ball:bce, Prom:abce, Duet:ab, Love:bf, Meal:ag
+=Couple (couples) | t:Two people | a:They hold hands | t:They share secrets | t:They may fight and make up | u:They sit together | t:Friends tease them | m:Also means "a few" | m:Ends with a wedding or tears
+>Fiance:cd, Lovers:abcdefh, Spouse:cd, Family:cde, Rivals:ad, Affair:ach, Dating:abceh, Friend:cd, Flings:h, Cuddle:ae
+=Jealousy | k:A strong feeling | m:Called a green-eyed monster | t:Hurts | t:Can ruin a relationship | m:Triggers fights in dramas | t:Hard to admit | t:Comes with a rival | t:Makes you check their phone
+>Devotion:af, Passions:ae, Proposal:f, Breakups:cde, Betrayal:cdefgh, Distrust:acdeh, Cheating:cdefgh, Flirting:deg, Obsessed:adeh, Yearning:acf, Coldness:cde, Sympathy:a, Goodbyes:cef, Divorces:cde
+@camp Camping
+=Tent (tents) | u:You sleep in it | a:You fold it up | l:Made of cloth | l:Held up by poles | u:Keeps the rain off | t:Hard to set up in the wind | l:Has a zipper | u:Also used at a circus
+>Tarp:bcdef, Rope:b, Cots:abc, Maps:b, Mats:abc, Hats:ce, Sack:bc, Coat:bceg, Bags:acg, Cars:ae, Huts:ae
+=Hiking (hike) | a:You walk a lot | u:Needs good shoes | u:You carry water | t:Uphill and downhill | t:Great views | t:Tiring but healthy | t:Free | a:You say hello to strangers
+>Caving:bcd, Biking:cdef, Canoes:ce, Forest:eg, Trails:adeg, Travel:a, Skiing:bdef, Rowing:ef, Nature:eg, Safari:e, Jogger:abcf, Sunset:eg, Stroll:afg, Climbs:bcdef
+=Campfire (camp fire, bonfire) | t:Hot | u:You sit around it | u:You cook on it | l:Bright at night | t:Makes you smell of smoke | m:A place for ghost stories | u:Needs dry wood | t:Must be put out
+>Lanterns:dh, Barbecue:abceh, Firewood:e, Moonrise:d, Fireside:abcdefgh, Charcoal:aceh, Firepits:abcdefgh, Gaslight:adh, Cookouts:abcef
+@nature Nature
+=Cave (caves) | t:Dark inside | n:Home to bats | t:Echoes | t:Cool even in summer | p:Found in mountains | m:People lived there long ago | l:Made of rock | u:You need a light
+>Lake:de, Hill:e, Rock:g, Mine:acdegh, Tree:e, Dale:e, Well:acdg, Wood:be, Peak:deg, Glen:e, Hole:ac, Snow:e, Isle:f, Fall:de
+=Desert (deserts) | t:Hot in the day | t:Cold at night | l:Full of sand | n:Little rain | m:Camels cross it | n:Cactus grows there | l:Very wide | m:You think you see water
+>Forest:g, Jungle:a, Meadow:g, Canyon:abd, Island:c, Tundra:bdg, Valley:g, Steppe:bdg, Oceans:g, Sahara:abcdefgh, Plains:g, Shores:c, Crater:d, Galaxy:g, Coasts:c
+=Mountain (mountains) | l:Very tall | l:Snow on top | t:Cold at the top | u:People climb it | l:Can be seen from far away | l:Made of rock | u:Good for skiing | m:Everest is one
+>Volcanos:abcdef, Hillside:dg, Icebergs:bce, Redwoods:ade, Glaciers:bcg, Highland:bcdg, Sequoias:ae, Boulders:df, Crevasse:bc, Cascades:ef, Headland:ef, Monolith:adef, Pinnacle:abcdef
+@tale Fairy tales
+=Wolf (the wolf) | m:The bad guy | l:Sharp teeth | a:Howls | m:Dressed up as a grandmother | p:Lives in the forest | m:Blows houses down | t:Always hungry | t:Tricks children
+>Bear:beg, Hare:e, Ogre:abeg, Imps:ah, Lion:bg, Pigs:g, Crow:h, Boar:be, Hags:aeh, Hawk:g, Fawn:e, Bird:e, Mice:g
+=Dragon (dragons) | t:Breathes fire | l:Has wings | t:Guards gold | l:Has scales | l:Huge | p:Lives in a cave | m:Knights fight it | t:Never really existed
+>Giants:egh, Wizard:h, Kraken:eh, Castle:e, Goblin:cfh, Ogress:eh, Hydras:degh, Beasts:eg, Wyvern:bdegh, Python:de, Dwarfs:cf, Spirit:h, Knight:g, Iguana:d
+=Princess (princesses) | p:Lives in a castle | l:Wears a long dress | t:Her father is a king | m:Kisses a frog | m:Sleeps for years | m:Rescued by a knight | l:Wears a crown | m:Can feel a pea
+>Rapunzel:abcf, Servants:a, Emperors:abg, Countess:ab, Courtier:a, Monarchs:ag, Handmaid:ab, Milkmaid:b, Sorcerer:ab
+@bed Bedtime
+=Yawn (yawns) | a:You open your mouth wide | t:Catching | t:Hard to stop | t:Rude in a meeting | a:Makes your eyes water | t:Cats do it too | t:Happens when you are bored | a:You cover it with your hand
+>Naps:fg, Doze:cdfg, Rest:f, Sing:a, Roar:af, Burp:cdfh, Moan:cd, Sobs:ce
+=Pillow (pillows) | t:Soft | u:For your head | l:Filled with feathers | u:Kids fight with it | l:Has a cover | a:You can hug it | m:The tooth fairy looks under it | p:Two in a hotel room
+>Quilts:ace, Sheets:a, Duvets:ace, Covers:a, Curler:b, Kitten:af, Napkin:a, Beanie:ab, Futons:ae, Pyjama:a, Earbud:b
+=Slippers (slipper) | u:Worn on your feet | p:Worn indoors | t:Warm | t:Easy to put on | t:Sold in pairs | t:Dogs steal them | p:Left by the bed | m:Cinderella's were glass
+>Nightcap:bc, Bathrobe:bcdg, Bedsocks:abcdefg, Nighties:bd, Sleepers:bcd, Blankets:bcfg, Sneakers:adefh, Earplugs:bdefg, Stocking:abcef, Leggings:bcde, Hairband:bd
+@city Cities of the world
+=Rome (roma) | p:In Italy | t:Very old | t:Hot in summer | m:Not built in a day | m:Gladiators fought there | t:A capital | m:All roads lead there | p:Has a tiny country inside it
+>Lima:f, Oslo:f, Bern:f, Kyiv:bf, Bath:b, Pisa:abc, Lyon:b, Nice:c, Bonn:b, Doha:cf, Troy:bce, York:b, Riga:bf, Reno:c
+=London | t:Often rainy | l:Red buses | m:Has a famous clock | m:Sherlock Holmes lived there | p:On the River Thames | t:A capital | m:Afternoon tea | p:Has a palace with guards
+>Berlin:f, Dublin:afg, Moscow:cfh, Madrid:fh, Vienna:fh, Athens:fh, Prague:cfh, Lisbon:f, Oxford:aeg, Munich:c, Warsaw:f, Havana:f, Tehran:f, Ottawa:cfh, Bergen:a, Taipei:af
+=Honolulu | p:On an island | p:In Hawaii | t:Warm all year | u:Good for surfing | t:Popular for honeymoons | l:Has palm trees | p:In the middle of the Pacific | l:Has a famous beach
+>Brisbane:cdf, Auckland:ad, Salvador:cfh, Montreal:a, Valencia:fh, Marbella:fh, Kingston:acfh, Benidorm:fh, Acapulco:cdefh, Adelaide:f, Carlsbad:df
+@game Games
+=Dice (die) | a:You roll them | l:Has six sides | l:Has dots | t:Based on luck | u:Used in board games | u:Used in casinos | l:Small | l:Opposite sides add up to seven
+>Card:defg, Ball:a, Pawn:eg, Tile:ceg, Chip:fg, Move:e, Ludo:de, Jack:dfg, King:e, Bets:df, Cube:bg, Snap:d, Slot:df, Pins:g, Coin:dfg, Spin:df, Turn:e, Aces:dfg
+=Puzzle (jigsaw, puzzles) | l:Has many pieces | t:Takes patience | l:Makes a picture | t:Annoying if one is missing | u:Fun alone | t:Trains your brain | a:You start at the edges | p:Spread out on a table
+>Riddle:bef, Domino:adh, Sudoku:bef, Tetris:aef, Trivia:f, Mosaic:abcde, Bricks:abdeh, Bridge:fh, Memory:afh, Models:abdeh
+=Dominoes (domino, dominos) | l:Has dots | a:You line them up | t:Fun to knock down | l:Small rectangles | t:One falls, they all fall | t:Takes steady hands | t:Can be spoiled by a sneeze | m:Also a pizza chain's name
+>Skittles:bce, Buckaroo:cf, Kerplunk:cf, Ninepins:bce, Scrabble:d, Monopoly:, Roulette:, Checkers:, Charades:
+@spy Detective stories
+=Clue (clues, hint) | t:Helps solve the case | p:Left at the scene | a:You look for it | t:Can be tiny | t:Can be false | u:Found with a magnifying glass | t:The more, the better | m:Also a board game
+>Lies:e, Hair:abcdf, Lead:abceg, Gems:c, Body:b, Tips:aeg, Note:abcde, File:ac, Keys:abcd, Fact:ag, Code:c, Dust:bdf
+=Secret (secrets) | t:Only a few people know it | a:You whisper it | t:Hard to keep | t:Can be used for blackmail | t:Everyone has one | a:You promise not to tell | t:Comes out in the end | m:Agents have the word in their title
+>Murder:dg, Affair:abcdfg, Cipher:a, Threat:d, Rumors:beg, Gossip:bcdeg, Scheme:abfg, Truths:cg, Record:d, Letter:d, Bribes:adg, Crimes:adg
+=Evidence (proof) | t:Needed in court | t:Put in a plastic bag | a:Criminals try to destroy it | t:Can be a photo | t:Police collect it | t:Proves who did it | t:Without it, they go free | t:Can be planted
+>Suspects:e, Document:acdegh, Footages:acdefg, Recorder:be, Receipts:abcdegh, Password:e, Weaponry:abceh, Photofit:de
+@pirate Pirates
+=Ship (ships) | l:Big | l:Has a flag | p:Sails the sea | t:Has a captain | t:Can sink | l:Made of wood long ago | t:Called "she" | l:Has cannons
+>Gold:e, Boat:bcdef, Crew:cd, Mast:abcf, Sail:ac, Port:abh, Raft:cef, Navy:abcdeh, Coin:e, Deck:cf, Fort:abdh, Junk:abcdef, Dock:af, Hull:acef
+=Island (islands) | l:Water all around | p:Good for hiding things | l:Has palm trees | p:Shown on a map | t:Lonely if you are stuck there | l:Has beaches | t:You need a boat to get there | t:Can be a whole country
+>Harbor:bdf, Cavern:bd, Lagoon:cdfg, Coasts:cdf, Chests:b, Oceans:d, Prison:be, Shores:cdf, Jungle:bcde, Castle:bd, Atolls:abcdefg, Tavern:bd
+=Eyepatch (eye patch) | a:Worn on the face | l:Often black | l:Covers one side | u:Hides an injury | l:Has a string | m:Part of a cheap costume | u:Doctors give it out too | t:Makes you look tough
+>Skullcap:bf, Bandanna:abfh, Earrings:f, Bandages:cdg, Spyglass:be, Mustache:abfh, Necklace:e, Facemask:abdefg, Crutches:dg, Tricorne:bfh, Scarface:adh, Monocles:acef
+@body The body
+=Nose (noses) | l:In the middle of the face | t:Runs when you have a cold | u:You smell with it | m:Grows when a puppet lies | t:Turns red in the cold | u:Glasses rest on it | l:Has two holes | m:Clowns have a big one
+>Ears:efg, Hand:e, Foot:e, Eyes:be, Lips:e, Hair:e, Brow:a, Toes:e, Face:eh
+=Finger (fingers) | u:You point with it | l:Has a nail | u:You wear a ring on it | t:Everyone's print is different | l:You have several | t:Bends in a few places | u:You count with it | u:You can count on ten
+>Elbows:ef, Thumbs:abcdefg, Tongue:ad, Muscle:e, Ankles:e, Eyelid:e, Wrists:e, Thighs:e, Spines:f, Molars:e, Joints:ef, Temple:e, Tibias:e
+=Shoulder (shoulders) | l:You have two | t:Gets stiff | u:You carry a bag on it | a:You tap it to call someone | a:You shrug it | m:A friend offers one to cry on | t:Good to have massaged | p:Below the neck
+>Backbone:bgh, Eyebrows:a, Stomachs:h, Kneecaps:abh, Forearms:abgh, Tailbone:h, Earlobes:a, Knuckles:bh, Nostrils:a, Toenails:h, Clavicle:ah, Shinbone:ah, Eyeballs:a, Ribcages:h, Hipbones:abh, Sternums:h
+@farm The farm
+=Barn (barns) | l:Often red | l:Has big doors | t:Smells of hay | u:Animals sleep there | l:Made of wood | u:Keeps tools dry | l:Tall roof | p:Swallows and owls nest there
+>Coop:de, Pens:de, Gate:abe, Mill:begh, Shed:bdefh, Nest:d, Roof:ah, Cart:e, Silo:g, Loft:c
+=Donkey (donkeys, ass) | l:Long ears | t:Stubborn | u:Carries loads | l:Like a small horse | t:Very loud voice | l:Gray | l:Has hooves | m:A friend of a green ogre
+>Rabbit:af, Turkey:e, Cattle:g, Ponies:cdg, Horses:cg, Farmer:bc, Pigeon:f, Llamas:abcg, Piglet:e, Burros:abcdefg, Alpaca:abg, Rodent:f, Heifer:g, Badger:f
+=Sheepdog (sheep dog) | t:Has four legs | t:Smart | a:Runs in circles | t:Listens to a whistle | u:Chases animals into a pen | t:Works hard | t:Loyal | a:Barks
+>Farmhand:bf, Shepherd:bf, Bulldogs:afgh, Foxhound:abegh, Wildcats:a, Watchdog:abdfgh, Goatherd:bf, Stallion:af, Cowhands:bf
+@breakfast Breakfast
+=Eggs (egg) | u:Fried or boiled | l:Comes from a bird | t:Breaks easily | p:Sold by the dozen | l:Yellow inside | t:Slippery when peeled | u:Good with bacon | l:Has a shell
+>Rice:a, Nuts:h, Tofu:ac, Fish:a, Buns:dg, Crab:ah, Corn:ae, Bean:ag, Meat:a, Spam:ag, Roll:dg
+=Cereal (cereals) | u:You pour milk on it | t:Crunchy | l:Comes in a box | t:Goes soft if you wait | l:Has a cartoon animal on the pack | u:Eaten with a spoon | m:Toys came free with it | t:Ready in seconds
+>Yogurt:fh, Muesli:abcdfh, Cheese:h, Banana:h, Apples:bh, Fruits:h, Cookie:bcdh, Pastry:h, Donuts:ch, Muffin:h, Grains:bcf, Flakes:abcdefgh, Crisps:bdh
+=Pancakes (pancake) | l:Round and flat | l:Served in a stack | f:Good with syrup | a:You flip them | a:Cooked in a pan | t:Soft | f:Butter goes on top | u:Made from batter
+>Porridge:f, Sausages:e, Sandwich:b, Crumpets:abfg, Crackers:abg, Omelette:adef, Potatoes:eg, Baguette:g, Biscuits:abfg, Doughnut:afh, Tortilla:abdef, Macaroon:abf, Blintzes:defh, Flapjack:abcdefgh
+@beach The beach
+=Wave (waves) | l:White on top | a:You jump over it | t:Never stops | u:Surfers wait for it | t:Destroys sandcastles | t:Relaxing to listen to | l:Can be huge | m:Also a way to say hello
+>Tide:cef, Rock:g, Foam:ae, Surf:acdefg, Pier:g, Wind:cef, Sail:g, Rain:ef, Dune:g, Seas:cfg
+=Bucket (pail) | u:Carries water | l:Has a handle | u:Used with a shovel | t:Can be plastic | u:Good for washing floors | m:You put wishes on its list | u:You build towers with it | u:Kids collect things in it
+>Shovel:bdg, Paddle:bd, Sandal:d, Kayaks:d, Basket:bdh, Cooler:bdh, Bottle:ad, Spades:bg, Barrel:ad, Vessel:ad, Sieves:bdg, Shells:gh, Sponge:e
+=Seashell (seashells, sea shell) | t:You can hear the sea in it | u:Kids collect it | l:Can be shiny inside | l:Once somebody's home | u:Made into necklaces | p:Found in the sand | t:Hard | m:She sells them in a tongue twister
+>Starfish:bfg, Barnacle:dfg, Coconuts:g, Gemstone:beg, Trinkets:beg, Fishhook:f, Fishbone:fg, Sandworm:f, Mollusks:cdfg

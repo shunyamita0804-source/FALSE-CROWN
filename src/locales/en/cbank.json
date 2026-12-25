@@ -159,7 +159,7 @@
   "cbank.note.slow": "{by}: {name} took {n}s before",
   "cbank.note.late": "{by}: {name} is not back",
   "cbank.note.odd": "{by}: {name} acted oddly",
-  "cbank.note.cue": "{by}: noticed something about {name}",
+  "cbank.note.cue": "{by}: noticed {name}'s {c}",
   "cbank.note.accuse": "{by}: {name} is suspicious",
   "cbank.note.bcount": "{by}: B was used {n} times",
   "cbank.note.gone": "{by}: {n} is missing",

@@ -1,0 +1,9 @@
+{
+  "note": "三田さんが耳で聞いて選んだ声（12-25）。台詞の文から選んだ声（audio/hkFit.ts）を、最後に差し替える。who＝人、why＝選んだ段（feel＝表情で選ぶ短い声、start＝話し始めの呼びかけ）、feel＝その時の気持ち、quiet＝「！」の無い台詞だけ、from→to＝声の鍵、answer＝主人公か誰かに声をかけられて返す時だけ。only／not＝台詞の文で絞る（選んだ時に見えていた台詞と同じ調子の物だけに使う）。to が null なら鳴らさない",
+  "picks": [
+    { "who": "npc_16_yulia", "why": "feel", "feel": "smile", "from": "emo_smile1", "to": "emo_normal1", "answer": true, "not": "^…*(でしょ|分からない|まだ|おめでとう|お疲れ|おかえり|いってらっしゃい|いただきます)" },
+    { "who": "npc_26_monica", "why": "feel", "feel": "smile", "quiet": true, "from": "emo_smile1", "to": "emo_think1", "only": "だめな話|(また)?今度でいい|ううん|たいしたことじゃ|もういいの|^…*(今日は|でも、今のは|うそじゃ)|誰も、そう言って|本気にした|会えるよね|こわいな|難しいこと|やってみる|鈍いだけ|いいよいいよ|二番目|離れないで" },
+    { "who": "npc_24_watt", "why": "feel", "feel": "smile", "from": "emo_smile2", "to": "emo_smile1" },
+    { "who": "npc_06_kiryu", "why": "start", "from": "start_n3", "to": "call_n1" }
+  ]
+}

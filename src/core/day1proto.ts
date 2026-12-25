@@ -16,10 +16,10 @@ import { isLover } from './lover';
 import { sameAlliance } from './bonds';
 import { heroHonestNpc } from './rival';
 import LINES from '../data/gate_lines.json';
-import LINES_EN from '../locales/en/data/gate_lines.json';
 import type { CharId, NpcId } from '../data/characters';
 import { NPC_BY_ID } from '../data/characters';
 import { getLang, t } from '../i18n/i18n';
+import { lineIf, lineText, rankWord } from '../i18n/data';
 import { ASM_ENGINE, type AsmState } from '../matches/asm';
 import { CG_DEAL, dealOn, GATES, membersOf, payerOf, renewed, type CgState, type Gate } from '../matches/cg';
 import { drawDailyMains } from './lineup';
@@ -35,21 +35,21 @@ import { matchRel, matchTrust } from './wing';
 
 type LineKey = keyof (typeof LINES)['generic'];
 const TABLE = LINES as unknown as Record<string, Partial<Record<LineKey, string[]>>>;
-const LINES_TR: Partial<Record<string, Record<string, Partial<Record<LineKey, string[]>>>>> = { en: LINES_EN as unknown as Record<string, Partial<Record<LineKey, string[]>>> };
 
 export const isProto = (s: GameState | null | undefined) => s?.flags.proto === 'day1';
 
 export const gateName = (g: Gate) => t(`cg.gate.${g}`);
 
+/** 英語の台詞の中の門は「Red Gate」と呼ぶ（日本語の gateName は「赤の門」、英語の画面の札は「Red」だけ） */
+const gateWord = (v: string): string => { const g = getLang() === 'ja' ? undefined : GATES.find((x) => gateName(x) === v); return g ? t(`cgx.door.${g}`) : v; };
+
 /** 人物の台詞（無ければ共通）。{gate} などを埋める */
 export function gateLine(who: CharId, key: LineKey | string, vars: Record<string, string | number> = {}, pick = 0): string {
-  const k = key as LineKey;
-  // 英語などでは訳の表を先に見る（人物 → 共通）。訳が無い場面だけ日本語
-  const tr = getLang() === 'ja' ? null : LINES_TR[getLang()];
-  const list = tr?.[who]?.[k] ?? tr?.generic?.[k] ?? TABLE[who]?.[k] ?? TABLE.generic[k] ?? [''];
-  const raw = heroAlt(list[Math.abs(pick) % list.length]);
-  const all = vars.name ? { ...vars, nameS: getLang() === 'ja' ? callS(who, String(vars.name)) : vars.name } : vars;
-  const line = Object.entries(all).reduce((x, [key2, v]) => fillPerson(who, x, key2, String(v)), raw).replace(/\{\w+\}/g, '');
+  const k = key as LineKey, at = (list: string[] | undefined): string | undefined => list?.[Math.abs(pick) % list.length];
+  const own = at(TABLE[who]?.[k]), common = at(TABLE.generic[k]) ?? '';
+  const raw = heroAlt((own && lineIf(own)) ?? lineText(common));
+  const all: Record<string, string | number> = vars.name ? { ...vars, nameS: getLang() === 'ja' ? callS(who, String(vars.name)) : vars.name } : vars;
+  const line = Object.entries(all).reduce((x, [key2, v]) => fillPerson(who, x, key2, key2 === 'rank' ? rankWord(Number(v)) : gateWord(String(v))), raw).replace(/\{\w+\}/g, '');
   return fixCalls(who, line.split('あなたさん').join('あなた'));
 }
 
