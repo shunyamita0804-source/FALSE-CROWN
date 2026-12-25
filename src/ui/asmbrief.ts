@@ -174,8 +174,8 @@ export async function screenZoom(title: string, dir: 'in' | 'out', labels?: { or
       // ③ 題名を 1 文字ずつ。金の線と光が走る
       frame.classList.add('shown');
       Sound.se('gong');
-      // ④ 見せる（導入の声は台詞の画面で終わっているので、題名の長さだけ）
-      await wait(Math.max(1900, 600 + letters.length * 90));
+      // ④ 見せる（導入の声は台詞の画面で終わっているので、題名の長さだけ）。副題は 1.3 秒で出そろうので、読む間を約 1.2 秒残す
+      await wait(Math.max(subText ? 2500 : 1900, 600 + letters.length * 90));
       // 説明の画面へ切り替える：題名だけ消し、暗い幕は説明の画面が開くまで残す（間にフィールドが一瞬見えてちらつかないように。
       // 本人の指摘 2026-11-30「説明への切り替えがやや不安定」）。幕は releaseZoom() が説明の画面が開いたのを見てから消す
       frame.classList.add('leave');

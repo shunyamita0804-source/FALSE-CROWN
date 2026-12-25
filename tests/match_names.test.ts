@@ -6,7 +6,7 @@ import { MATCHES } from '../src/matches/registry';
 
 const daily = lineup.daily as unknown as Record<string, string[] | string>;
 const MAIN = Array.from({ length: 11 }, (_, i) => (daily[String(i + 1)] as string[])[0]);
-const SUBS = ['～言葉の解読～', '～見えない感染～', '～三つの門～', '～極寒の生存～', '～社長の犬～', '～疑惑の金庫～', '～偽りの鍵～', '～争奪の遊園地～', '～虚勢の卓～', '～砦の争奪戦～', '～最後の王座～'];
+const SUBS = ['～言葉の解読～', '～見えない感染～', '～三つの門～', '～極寒の生存～', '～社長の犬～', '～疑惑の金庫～', '～偽りの鍵～', '～集客の遊園地～', '～虚勢の卓～', '～砦の争奪戦～', '～最後の王座～'];
 
 afterAll(() => setLang('ja'));
 

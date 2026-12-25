@@ -16,6 +16,7 @@ import { face } from '../art';
 import { clear, clockPaused, h, type Child } from '../dom';
 import type { HallHooks } from '../hall';
 import type { MatchUi } from '../matchui';
+import { matchSub } from '../slidekit';
 import { HB_BG, hbPart } from './fin_hb_ui';
 import { BOX_H, BOX_W, art, at, btn, burst, flash, img, npcLine, pic, Seq, setPic, shake, type Host, type Part } from './fin_kit';
 import { MON_BG, monPart } from './fin_mon_ui';
@@ -191,7 +192,7 @@ class Shell implements Host {
     this.hall();
     Sound.preload(['fhxOpen', 'shuffle', 'fhxRoll', 'fhxFlip', 'finDrop']);
     const l = pic(this.who(0), 'resolve', 'fn-duel l'), r = pic(this.who(1), 'resolve', 'fn-duel r');
-    const title = h('div', { class: 'fn-title' }, h('small', null, 'FINAL'), h('b', null, t('fin.title')));
+    const title = h('div', { class: 'fn-title' }, h('small', null, 'FINAL'), h('b', null, t('fin.title')), h('span', { class: 'fn-sub' }, matchSub('fin')));
     const line = h('div', { class: 'fn-line', style: 'top:560px' });
     const cards = v.order.map((g, i) => h('div', { class: 'fn-lot', style: `left:${740 + (i - 1) * 270 - 115}px;top:190px;opacity:0` },
       h('div', { class: 'fn-lot-in' }, h('div', { class: 'fn-lot-b' }, img('em_final')), h('div', { class: 'fn-lot-f' }, h('small', null, t('fin.nth', { n: i + 1 })), img(`em_final_${g}`), h('b', null, t(`fin.${g}.name`))))));
