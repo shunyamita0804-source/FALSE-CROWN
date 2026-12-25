@@ -7,9 +7,10 @@ import { availableAssets } from '../assets/registry';
 import table from '../data/voice.json';
 import lineTable from '../data/voice_lines.json';
 import hitokotoTable from '../data/hitokoto.json';
+import hkPicks from '../data/hk_picks.json';
 import { isFullVoice } from './voiceScope';
 import { isTagHk } from './hkTag';
-import { fitHitokoto, type HkAsk, type HkClip } from './hkFit';
+import { applyPicks, fitHitokoto, type HkAsk, type HkClip } from './hkFit';
 
 export { isTagHk };
 import { saysCurrentName } from '../data/characters';
@@ -263,7 +264,8 @@ export function fitClips(charId: string, tier: HkAsk['tier'] = 'n', gender?: 'm'
 export function playFit(charId: string, ask: HkAsk & { gender?: 'm' | 'f' }, o: PlayOpts = {}, now = performance.now()): string | null {
   if (!o.force && now - lastAny < MIN_GAP) return null;
   const clips = fitClips(charId, ask.tier, ask.gender);
-  const fit = fitHitokoto(ask, clips);
+  const fit0 = fitHitokoto(ask, clips);
+  const fit = fit0 && applyPicks(charId, ask, fit0, clips, hkPicks.picks);
   if (!fit) return null;
   // 同じ声の連発を避ける（ほかに合う声があれば、そちらへ）
   const age = (code: string) => now - (last.get(`${charId}:fit:${code}`) ?? -1e9);

@@ -25,6 +25,8 @@ export interface HkAsk {
   first?: boolean;
   /** 直前に、この人以外の「人」が話した・選んだ（相づちを打ってよいか）。地の文の後は false */
   reply?: boolean;
+  /** 主人公から声をかけて返ってきた一言か（地の文の後でも、返事の声を使ってよい。相手から来た時は false） */
+  asked?: boolean;
   /** 主人公に向けた台詞と分かっているか。分からない時は「相棒」「お前にだけ」などを使わない */
   toHero?: boolean;
   /** 仲の良さの段（切り出しの声は、同じ段の言い方を先に選ぶ） */
@@ -341,6 +343,30 @@ export function fitHitokoto(ask: HkAsk, clips0: HkClip[]): HkFit | null {
 
   // 4. 気持ち
   return mood;
+}
+
+// ---------------- 本人が耳で選んだ声 ----------------
+
+export interface HkPick { who: string; why: string; feel?: string; quiet?: boolean; from: string; to: string | null; answer?: boolean; only?: string; not?: string }
+/**
+ * 三田さんが聞いて選んだ声への差し替え（data/hk_picks.json、2026-12-25）。選んだ声がその台詞と食い違う時
+ *（問いかけの頭に「うん。」、同じ言葉が二度出る など）は、差し替えずに元の声のまま。
+ * answer の付いた物は返事の声なので、相手から話し始めた台詞には使わない
+ */
+export function applyPicks(who: string, ask: HkAsk, fit: HkFit, clips: HkClip[], picks: HkPick[]): HkFit | null {
+  let codes = fit.codes;
+  for (const p of picks) {
+    if (p.who !== who || p.why !== fit.why || !codes.includes(p.from)) continue;
+    if (p.feel && feelOf(ask.expr) !== p.feel) continue;
+    if (p.quiet && /[！!]/.test(ask.text)) continue;
+    if ((p.only && !new RegExp(p.only).test(ask.text)) || (p.not && new RegExp(p.not).test(ask.text))) continue;
+    if (p.answer && !ask.reply && !ask.asked) continue;
+    if (p.to === null) { codes = codes.filter((c) => c !== p.from); continue; }
+    const to = clips.find((c) => c.code === p.to);
+    if (!to || !agrees(to.text, ask.text)) continue;
+    codes = [...new Set(codes.map((c) => (c === p.from ? to.code : c)))];
+  }
+  return codes.length ? { why: fit.why, codes } : null;
 }
 
 // ---------------- 合う声が無い時の、会話の最初の一言 ----------------

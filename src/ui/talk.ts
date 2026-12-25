@@ -17,6 +17,7 @@ import { categoryForLine, hitokotoCandidates, lineClip, playFit, playHitokoto, p
 import { hkEmo, hkGreet, hkSlot, hkTier } from '../npc/hitokotoTier';
 import { hkTimely } from '../npc/hkTimely';
 import { openingFallback } from '../audio/hkFit';
+import { noteAsked } from '../audio/turn';
 import { chanSlot, fixCalls, heroHonor } from '../npc/lineCtx';
 import { medalIssued, promiseRescue, promised } from '../core/rescue';
 import { G, eatMeal } from '../app/game';
@@ -176,6 +177,7 @@ export async function talkTo(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
   if (ark?.id === 'ark' && isArk2(ark.state) && (ark.state.phase !== 'meeting' || !ark2Player(ark.state, 'hero').alive || !ark2Player(ark.state, npc)?.alive)) { toast('会話は生存者の議論時間だけ行えます', 'info', 1500); return; }
   let spoke = false;
   if (G.state) faceForTalk(G.state, npc);
+  if (!opts.event) noteAsked();
   if (!opts.match && !G.hall && !G.strategy && !opts.pair && !opts.hallOpening) {
     const was = G.heroBusy;
     G.heroBusy = true;
@@ -264,13 +266,14 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
      * opening＝相手から話し始めた台詞（「あのさ」などの切り出しを使ってよい）。返事の時は false
      */
     const sayFit = (str: string, expr: string | undefined, opening: boolean, reply = !opening): boolean =>
-      getLang() === 'ja' && !!playFit(npc, { text: sourceOf(str) ?? str, expr, first: opening, reply, toHero: true, tier: hkTier(s, npc), gender: s.hero.gender }, FORCE);
+      getLang() === 'ja' && !!playFit(npc, { text: sourceOf(str) ?? str, expr, first: opening, reply, asked: !opts.event, toHero: true, tier: hkTier(s, npc), gender: s.hero.gender }, FORCE);
     /**
      * 会話を開いて最初に出す台詞の声（最初の一言は必ず声を出す）。台詞に合う一言 → その日初めてなら、ただのあいさつ（「こんばんは。」）
      * → 表情に合う中身の無い声。沈んだ・怒った台詞には、はしゃいだあいさつを重ねない。字幕は変えない（2026-12-24）
-     * calls＝相手が自分から切り出した台詞か。主人公が声を掛けて返ってきた一言（競技の会場など）は false にして、「あのね」「ねえ」を付けない
+     * calls＝相手が自分から切り出した台詞か。主人公が声を掛けて返ってきた一言は false にして、「あのね」「なあなあ、ちょっと」を付けない
+     *（相手から近づいて来た時だけ true。前は、館で話しかけた時の感想や職業の一言にも呼びかけが付いていた。2026-12-25 本人の指摘）
      */
-    const openVoice = (str: string, expr: string | undefined, greeted: boolean, calls = true): void => {
+    const openVoice = (str: string, expr: string | undefined, greeted: boolean, calls = !!opts.event): void => {
       if (getLang() !== 'ja' || sayFit(str, expr, calls, false)) return;
       const of = (pres: string[], tagOnly: boolean) => pres.flatMap((k) => hitokotoCandidates(npc, k, s.hero.gender, true, tagOnly));
       const keys = openingFallback(str, expr, greeted, of(hkGreet(s, npc), false), of(hkEmo(expr), true), of(['emo_think'], true));
@@ -1598,7 +1601,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
           // 職業を踏まえた一言は録音が無い：あいさつの一言（時間帯と段に合う声）を鳴らすが、字幕は職業の一言の1行だけ（2026-12-17 本人
           //「どうもとかはなくして、下の一文だけ。どうもって言うんだけど、下の1行が出てる方が良い」。12-12 の #409 から上にあいさつの行が出ていた）
           // その一言に合う声があれば、そちらを先に（2026-12-24）
-          if (getLang() === 'ja' && !opts.event) openVoice(jf.text, jf.e, wary, !wary);
+          if (getLang() === 'ja' && !opts.event) openVoice(jf.text, jf.e, wary);
           for (const [x, e] of im?.lines ?? []) follow(x, e);
         }
         // インサイトで主人公との間に起きた事は、あいさつを挟まずにその話から
