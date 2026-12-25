@@ -43,24 +43,11 @@ export function initGen(): void {
     for (let u = b; u !== a && u >= 0; u = m.D[a].pr[u]) o.push(u);
     return o.reverse();
   };
-  S.make = (lv: any, L = 0) => {
-    const m: any = { lv, load: S.LOAD, steps: (GN.ST || [35, 38, 38, 45])[lv] + [0, 2, 5, 8][L], shops: [], hill: new Set(), cut: new Set() },
-      n = S.W * S.H,
-      key = (a: any, b: any) => Math.min(a, b) + '_' + Math.max(a, b);
+  const key = (a: any, b: any) => Math.min(a, b) + '_' + Math.max(a, b);
+  /** 坂と川から、道のつながりと、どこからどこまで何歩かを作る */
+  S.road = (m: any) => {
     m.key = key;
-    if (lv >= 2)
-      for (let i = 0; i < 7; i++) {
-        const x = int(0, S.W - 2),
-          y = int(0, S.H - 1);
-        m.hill.add(key(id(x, y), id(x + 1, y)));
-      } // 坂は2歩ぶん
-    if (lv === 3) {
-      const c = int(0, 1) ? 2 : 6,
-        b = shuf([0, 1, 2, 3, 4]).slice(0, 2);
-      m.river = c;
-      for (let y = 0; y < 5; y++) if (!b.includes(y)) m.cut.add(key(id(c, y), id(c + 1, y)));
-    }
-    m.adj = Array.from({ length: n }, () => []);
+    m.adj = Array.from({ length: S.W * S.H }, () => []);
     for (let y = 0; y < S.H; y++)
       for (let x = 0; x < S.W; x++)
         for (const [dx, dy] of [
@@ -79,6 +66,23 @@ export function initGen(): void {
           m.adj[b].push([a, w]);
         }
     m.D = S.dist(m);
+  };
+  S.make = (lv: any, L = 0) => {
+    const m: any = { lv, load: S.LOAD, steps: (GN.ST || [35, 38, 38, 45])[lv] + [0, 2, 5, 8][L], shops: [], hill: new Set(), cut: new Set() },
+      n = S.W * S.H;
+    if (lv >= 2)
+      for (let i = 0; i < 7; i++) {
+        const x = int(0, S.W - 2),
+          y = int(0, S.H - 1);
+        m.hill.add(key(id(x, y), id(x + 1, y)));
+      } // 坂は2歩ぶん
+    if (lv === 3) {
+      const c = int(0, 1) ? 2 : 6,
+        b = shuf([0, 1, 2, 3, 4]).slice(0, 2);
+      m.river = c;
+      for (let y = 0; y < 5; y++) if (!b.includes(y)) m.cut.add(key(id(c, y), id(c + 1, y)));
+    }
+    S.road(m);
     const at = shuf([...Array(n).keys()].filter((i: any) => i !== S.HQ && m.D[S.HQ].d[i] > 1)),
       use: any = [];
     for (const p of at) {
@@ -322,7 +326,8 @@ export function initGen(): void {
 
   // ===== 広報「口コミ」：人のつながり。必要な人数の隣から聞くと信じて、次の人へ広がる =====
   const C: any = (GN.pr = { FAR: 3 });
-  C.make = (lv: any, L = 0) => {
+  // tl＝持っている道具の数。道具を持つほど、疑い深い人が増える（道具を2つ持つと、だれに話しても全員に広がっていたため）
+  C.make = (lv: any, L = 0, tl = 0) => {
     const m: any = { lv, k: (GN.PK || [3, 4, 4, 4])[lv] + (L > 1 ? 1 : 0), P: [], E: [] },
       N = [20, 22, 23, 25][lv] + L * 2;
     let t = 0;
@@ -368,7 +373,7 @@ export function initGen(): void {
         [0.2, 0.7],
         [0.2, 0.66],
       ])[lv];
-      p.need = Math.min(g, r < t[0] ? 1 : r < t[1] ? 2 : 3);
+      p.need = Math.min(g, r < t[0] - tl * 0.05 ? 1 : r < t[1] - tl * (L > 1 ? 0.2 : 0.14) ? 2 : 3);
       p.v = [1, 1, 2, 2, 3, 4][int(0, 5)] + (p.need > 1 ? 1 : 0);
     });
     if (lv >= 2)
@@ -464,9 +469,8 @@ export function initGen(): void {
   };
 
   const EZ: any = { sales: (m: any) => S.easy(m, 0.8).got, dev: (m: any) => D.easy(m, 1).got, pr: (m: any) => C.easy(m, 0.8).got };
-  // 一番うまい手で 80〜94%、ふつうの手で 56〜70% になる問題だけを使う（3つの部で同じ幅）
   // 店で買った道具。問題を作った後に効かせるので、道具の分だけ達成率が上がる
-  GN.tool = (k: any, m: any, T: any) => {
+  GN.tool = (m: any, T: any) => {
     if (T.includes('shoes')) m.steps += 4;
     if (T.includes('cart')) m.load += 2;
     if (T.includes('lens')) m.pair += 8;
@@ -487,10 +491,6 @@ export function initGen(): void {
         .forEach((p: any) => {
           p.need--;
         });
-    if (T.length) {
-      m.sol = GN[k].best(m);
-      m.top = m.sol.got / m.all;
-    }
     return m;
   };
   // 難しい月：同じ問題のまま、できる事だけが減る
@@ -513,13 +513,30 @@ export function initGen(): void {
     m.top = m.sol.got / m.all;
     return m;
   };
-  GN.get = (k: any, lv: any, L = 0, ms = 900) => {
-    const [lo, hi, t0lo, t0hi] = k === 'dev' ? [0.5, 0.64, 0.74, 0.88] : [0.56, 0.7, 0.8, 0.94];
+  // 盤の控え：保存できる形（Set や、作り直せる物を除く）と、元の形
+  GN.pack = (m: any) => {
+    const { key: _k, adj: _a, D: _d, ...r } = m;
+    for (const n of ['hill', 'cut', 'bad']) if (r[n]) r[n] = [...r[n]];
+    return structuredClone(r);
+  };
+  GN.unpack = (k: any, o: any) => {
+    const m = structuredClone(o);
+    for (const n of ['hill', 'cut', 'bad']) if (m[n]) m[n] = new Set(m[n]);
+    if (k === 'sales') S.road(m);
+    if (k === 'dev') D.W = m.W;
+    return m;
+  };
+  // 道具なしなら、一番うまい手で 80〜94%、ふつうの手（1回きり）で 56〜70% になる問題だけを使う（開発は少し低い）。
+  // 道具 1 つごとに幅を上げる。道具が2つあっても、一番うまい手で 96% まで＝何をしても 100% にはならない
+  GN.get = (k: any, lv: any, L = 0, T: any = [], ms = 900) => {
+    const n = T.length,
+      [a, b, c, d1] = k === 'dev' ? [0.5, 0.64, 0.74, 0.88] : [0.56, 0.7, 0.8, 0.94],
+      [lo, hi, t0lo, t0hi] = [a + n * 0.05, b + n * 0.06, c + n * 0.04, Math.min(0.96, d1 + n * 0.04)];
     const t0 = performance.now();
     let bst: any,
       bd = 9;
     for (let t = 0; t < 900; t++) {
-      const m = GN[k].make(lv, L);
+      const m = GN.tool(GN[k].make(lv, L, n), T);
       let e = 0;
       for (let i = 0; i < 5; i++) e += EZ[k](m) / m.all / 5;
       if (e < lo || e > hi) {
@@ -535,6 +552,17 @@ export function initGen(): void {
         bst = m;
       }
       if (!d || (bst && performance.now() - t0 > ms)) break;
+    }
+    // 時間内に幅に入らなかった時も、上限を超えた盤は少しだけ厳しくしてから出す
+    for (let i = 0; i < 12 && k !== 'dev' && bst.top > t0hi; i++) {
+      if (k === 'sales') bst.steps--;
+      else {
+        const p = shuf(bst.P.filter((x: any) => x.need < x.n.length))[0];
+        if (!p) break;
+        p.need++;
+      }
+      bst.sol = GN[k].best(bst);
+      bst.top = bst.sol.got / bst.all;
     }
     return bst;
   };
