@@ -13,7 +13,7 @@ import DATA from '../data/comp.json';
 import { deskPay } from '../core/desk';
 import { Rng } from '../core/rng';
 import type { GameState } from '../core/types';
-import { t } from '../i18n/i18n';
+import { monthWord, t } from '../i18n/i18n';
 import * as RL from './comp_rule';
 import type { MatchEngine, StageInfo } from './types';
 
@@ -145,7 +145,7 @@ export const COMP: MatchEngine<CompState, CompMove, CompView> = {
     } finally { game.match = previous; }
   },
   pending: (s) => (s.phase === 'done' ? [] : [heroIn(s) ? 'hero' : s.players[0]]),
-  stage(s): StageInfo { return { label: s.phase === 'desk' ? t('comp.stage.desk') : s.phase === 'done' ? t('comp.stage.done') : t('comp.stage.month', { n: RL.MON[Math.min(11, s.g!.k)] }) }; },
+  stage(s): StageInfo { return { label: s.phase === 'desk' ? t('comp.stage.desk') : s.phase === 'done' ? t('comp.stage.done') : t('comp.stage.month', { n: monthWord(RL.MON[Math.min(11, s.g!.k)]!) }) }; },
   validate,
   defaultMove: (s) => (s.phase === 'desk' ? { t: 'role', role: null, bid: 0 } : { t: 'auto' }),
   submit(s, p, m) {

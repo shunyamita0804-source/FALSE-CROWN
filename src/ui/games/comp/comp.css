@@ -256,6 +256,8 @@
 /* 業種の絵（12-25）：入れる額を決めるボタンは右、値動きの枠は線の後ろにうすく */
 .comp-root .pcs button{background:var(--ic,none) right 12px center/62px 62px no-repeat #152046}.comp-root .pcs button.on{background:var(--ic,none) right 12px center/62px 62px no-repeat color-mix(in srgb,var(--c) 48%,#101836)}.comp-root .pcs button em{top:auto;right:78px;bottom:14px}
 .comp-root .rg::before{content:'';position:absolute;inset:26px 0 8px;background:var(--ic,none) center/contain no-repeat;opacity:.34}.comp-root .rg.no::before{opacity:.18}
+/* 英語は、メモの分野の札を縦に寝かせる（1文字ずつ積むと入らない） */
+html[lang="en"] .comp-root #cp_st .sid .memo u{writing-mode:vertical-rl;flex-direction:row;font-size:8px;letter-spacing:0;white-space:nowrap;transform:rotate(180deg)}
 /* お金をつかみ取る大画面（box.ts）と、入口の帳簿 */
 .comp-root .sn8{position:relative;width:844px;height:390px;overflow:visible;touch-action:none}
 .comp-root .sn8 .bg8{position:absolute;left:calc(0px - var(--bl));top:calc(0px - var(--bt));width:calc(844px + var(--bl) + var(--br));height:calc(390px + var(--bt) + var(--bb));object-fit:cover;pointer-events:none}
@@ -276,3 +278,5 @@
 .comp-root .ld8>div{display:grid;grid-template-columns:1fr 1fr;box-sizing:border-box;width:466px;height:220px;margin:0 auto;padding:30px 42px 26px 40px;gap:52px}
 .comp-root .ld8 ul{margin:0;padding:0;list-style:none}.comp-root .ld8 li{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:17px;line-height:2.1}
 .comp-root .ld8 p{margin:0;text-align:center;font-size:15px}.comp-root .ld8 p b{display:block;margin-top:22px;font:700 34px/1.2 var(--serif)}
+html[lang="en"] .comp-root #cp_big .ro8 button{grid-template-columns:38px 1fr;column-gap:6px;padding:4px 6px}html[lang="en"] .comp-root #cp_big .ro8 img{width:38px}html[lang="en"] .comp-root #cp_big .ro8 b{font-size:14px;line-height:1.2}html[lang="en"] .comp-root #cp_big .ro8 small{font-size:11px;line-height:1.25}
+html[lang="en"] .comp-root #cp_top{gap:6px}html[lang="en"] .comp-root #cp_clk span{font-size:11.5px}

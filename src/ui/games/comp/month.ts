@@ -1,4 +1,4 @@
-import { t as tt } from '../../../i18n/i18n';
+import { monthWord, t as tt } from '../../../i18n/i18n';
 import * as RL from '../../../matches/comp_rule';
 import * as FACT from './facts';
 import { $, AU, FX, LINES, M8, TB, U, WD, art, depName, later, line, raf, rate } from './ctx';
@@ -47,7 +47,7 @@ export function initMonth(): void {
       },
       e = $('#big');
     AU.bgm('watch', 0.4);
-    e.innerHTML = `<div class="bd"><h2>${tt('comp.month.12', { m: b.m })}<small>${b.slump ? tt('comp.month.8') : ''}</small></h2><div class="bl"><small>${tt('comp.month.13')}</small><b id="cp_b1">0</b>${U.dl(b.cash - b.from)}<ul><li><span>${tt('comp.month.14')}</span>${U.dl(b.inv)}</li><li><span>${tt('comp.month.15')}</span>${U.dl(-b.fix)}</li>${rest > 8 ? `<li><span>${tt('comp.month.9')}</span>${U.dl(-rest)}</li>` : ''}${miss > 0 ? `<li class="hot"><span>${tt('comp.month.10')}</span>${U.dl(-miss)}</li>` : ''}</ul></div><div class="br"><small>${tt('comp.month.16')}</small><b id="cp_b2">0</b>${h ? U.dl(b.E - h.E) : ''}<div class="bars">${b.rk
+    e.innerHTML = `<div class="bd"><h2>${tt('comp.month.12', { m: monthWord(b.m) })}<small>${b.slump ? tt('comp.month.8') : ''}</small></h2><div class="bl"><small>${tt('comp.month.13')}</small><b id="cp_b1">0</b>${U.dl(b.cash - b.from)}<ul><li><span>${tt('comp.month.14')}</span>${U.dl(b.inv)}</li><li><span>${tt('comp.month.15')}</span>${U.dl(-b.fix)}</li>${rest > 8 ? `<li><span>${tt('comp.month.9')}</span>${U.dl(-rest)}</li>` : ''}${miss > 0 ? `<li class="hot"><span>${tt('comp.month.10')}</span>${U.dl(-miss)}</li>` : ''}</ul></div><div class="br"><small>${tt('comp.month.16')}</small><b id="cp_b2">0</b>${h ? U.dl(b.E - h.E) : ''}<div class="bars">${b.rk
       .map((z: any) => {
         const o = last(z.d);
         return `<div><span>${tt('comp.month.11', { d: depName(z.d) })}<small class="lvv">Lv${g.co.lv[z.d]}</small></span><i><u style="width:0" data-w="${(z.e / mx) * 100}"></u></i><b>${z.e}</b>${o == null ? '<em></em>' : U.dl(z.e - o)}</div>`;
