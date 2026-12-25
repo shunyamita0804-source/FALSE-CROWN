@@ -79,3 +79,38 @@
 @keyframes lsv-blink { from { background: rgba(200, 32, 24, 0.16); } to { background: rgba(220, 40, 28, 0.52); } }
 @keyframes lsv-stamp { from { opacity: 0; transform: rotate(-9deg) scale(2.4); } }
 @keyframes lsv-shake { 20% { transform: translate(-9px, 5px); } 40% { transform: translate(8px, -6px); } 60% { transform: translate(-6px, -3px); } 80% { transform: translate(4px, 3px); } }
+/* 食事（lsmeal.ts、2026-12-25）：上に順番の帯と「次へ」、3人の札に使った物とゲージ */
+.lsm .lsv-in { gap: 12px; }
+.lsm-bar { width: 100%; display: flex; align-items: center; gap: 18px; }
+.lsm-order { flex: 1; margin: 0; padding: 0; list-style: none; display: flex; gap: 10px; }
+.lsm-order li { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 7px 12px; border-radius: 12px; background: rgba(0, 0, 0, 0.42); border: 2px solid rgba(255, 255, 255, 0.22); font-size: 20px; line-height: 1.15; }
+.lsm-order li b { flex: none; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; background: rgba(255, 255, 255, 0.18); }
+.lsm-order li.on { background: #e2c57a; border-color: #fff1c8; color: #241c08; font-weight: 800; }
+.lsm-order li.on b { background: #241c08; color: #ffe9b0; }
+.lsm-order li.done { opacity: 0.75; }
+.lsm-order li.none { opacity: 0.4; text-decoration: line-through; }
+.lsm-next { flex: none; min-width: 170px; }
+.lsm-top { text-align: center; }
+.lsm .lsv-head { font-size: 34px; }
+.lsm-sub { margin: 4px 0 0; font-size: 21px; line-height: 1.35; }
+.lsm .lsv-card { grid-template-columns: 92px 1fr; row-gap: 8px; padding-bottom: 10px; }
+.lsm .lsv-face { width: 92px; height: 92px; }
+.lsm .lsv-row { min-height: 44px; }
+.lsm .lsv-rows { gap: 5px; }
+.lsm-use { display: flex; align-items: center; gap: 8px; min-height: 62px; }
+.lsm-it { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 62px; padding: 3px 6px; border-radius: 10px; background: rgba(255, 233, 176, 0.2); border: 2px solid rgba(255, 224, 150, 0.75); }
+.lsm-it small { font-size: 15px; line-height: 1.1; white-space: nowrap; }
+.lsm-it > img { width: 54px; height: 38px; object-fit: contain; }
+.lsm-use.bad .lsm-it { background: rgba(200, 40, 40, 0.4); border-color: #ff9184; }
+.lsm-full { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 15px; font-weight: 800; line-height: 1; color: #fff; text-shadow: 0 0 4px #000, 0 0 2px #000; }
+.lsm-none { font-size: 18px; opacity: 0.62; }
+.lsm.pop .lsm-it { animation: lsv-up .4s cubic-bezier(.2, 1.5, .4, 1); }
+.lsm .lsv-row.hit { box-shadow: inset 0 0 0 2px rgba(141, 240, 154, 0.8); }
+.lsm .lsv-row.down.hit { box-shadow: inset 0 0 0 2px rgba(255, 145, 132, 0.8); }
+.lsm.n1 .lsv-card { grid-template-columns: 200px 1fr; }
+.lsm.n1 .lsv-face { width: 200px; height: 230px; }
+.lsm.n1 .lsv-row, .lsm.n1 .lsv-card:not(.me) .lsv-row { min-height: 54px; }
+/* 英語はゲージの名前が長い（Warmth）。棒の下に隠れないように名前の幅を広げる */
+html[lang="en"] .lsv-row { grid-template-columns: 36px 64px 1fr 40px 52px; }
+html[lang="en"] .lsv-card:not(.me) .lsv-row { grid-template-columns: 36px 64px 1fr 52px; }
+html[lang="en"] .lsv.n1 .lsv-row, html[lang="en"] .lsv.n1 .lsv-card:not(.me) .lsv-row { grid-template-columns: 52px 104px 1fr 66px 88px; }

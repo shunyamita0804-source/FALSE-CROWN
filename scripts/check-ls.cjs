@@ -68,7 +68,7 @@ const english = async (page) => {
   const setPos = (x, y) => page.evaluate(({ x, y }) => { const a = window.__fc.G.state.actors.hero; a.seat = undefined; a.pos.x = x; a.pos.y = y; a.path = []; a.route = []; a.step = undefined; a.goal = undefined; }, { x, y });
   const auto = () => page.evaluate(() => (window.__fcAuto ? window.__fcAuto() : false));
   const shots = new Set();
-  const heroP = () => page.evaluate(() => { const p = window.__fc.G.state.match.state.p.hero; return { got: p.got, bag: p.bag, hand: p.hand, inRoom: p.inRoom, r: p.g.r, out: p.out, room: p.room, wear: p.wear }; });
+  const heroP = () => page.evaluate(() => { const p = window.__fc.G.state.match.state.p.hero; const got = { ...p.got }; /* 見つけた数＝バッグに入った分＋入らずに足元へ落ちた分 */ for (const f of p.inRoom?.floor ?? []) if (f.k in got) got[f.k] += f.n; return { got, bag: p.bag, lay: p.lay, inRoom: p.inRoom, out: p.out, room: p.room, wear: p.wear }; });
   const visited = new Set();
   const elapsed = () => page.evaluate(() => { const m = window.__fc.G.state.match.state; return m.t - m.phaseAt; });
   /** 小部屋に歩いて入り、中で探して出る（給水所は押している間だけ汲む・食糧庫は全部調べる・備品室は全部調べて上着を着る） */
@@ -108,6 +108,8 @@ const english = async (page) => {
         await page.evaluate(() => window.__lsRoom('supply:a')); await page.evaluate(() => window.__lsRoom('auto')); await page.waitForTimeout(400);
       }
     }
+    /** 入らない物が出ると、その部屋で1回だけバッグが自分で開く。撮って閉じる */
+    const closeBag = async () => { if (!(await page.locator('.ls-gbv').count())) return; await fits('bag auto'); await shot(`04-${stage}-bag-auto`); await page.locator('.ls-gbv .ls-x').click(); await page.waitForTimeout(300); };
     const dig = async (tag) => {
       await page.locator('.ls-cf-stage').waitFor({ state: 'visible', timeout: 5000 });
       if (tag) { await page.waitForTimeout(450); await shot(tag + '-open'); }
@@ -118,6 +120,7 @@ const english = async (page) => {
       await page.getByRole('button', { name: '終わる', exact: true }).click();
       await page.locator('.ls-close').waitFor({ state: 'detached', timeout: 5000 });
       await page.waitForTimeout(300);
+      await closeBag();
     };
     if (plan === 'water') {
       const tank = (await heroP()).inRoom.tank;
@@ -148,7 +151,7 @@ const english = async (page) => {
         }
         if (await page.locator('.ls-close-head .ls-x').isVisible().catch(() => false)) await page.locator('.ls-close-head .ls-x').click();
         await page.locator('.ls-close').waitFor({ state: 'detached', timeout: 5000 });
-        await page.waitForTimeout(300);
+        await page.waitForTimeout(300); await closeBag();
       }
       const h1 = await heroP();
       const late = (await elapsed()) > 78000;
@@ -386,7 +389,7 @@ const english = async (page) => {
       await page.locator('.dlg-box').click(); await page.waitForTimeout(300);
     }
     if (seenLines.includes(firstLine)) throw Error('up event repeated the first line ' + JSON.stringify({ firstLine, seenLines }));
-    // 共用部屋を歩ける（トイレだけ）。卓に着くと会議
+    // 共用部屋を歩ける。卓に着くと会議
     await tick(10); await shot('02-walk');
     // 停電（12-15）：主人公のまわりだけ見える→懐中電灯で前方
     await page.evaluate(() => { const m = window.__fc.G.state.match.state; m.teams[m.p.hero.team].dark = true; m.p.hero.light = 0; });
@@ -450,40 +453,22 @@ const english = async (page) => {
     // 12-14：中身の入ったバッグ（開いたリュックに物が並ぶ）。物を押すと右に詳しく
     if ((await snap()).top) await page.keyboard.press('Escape');
     if (await page.getByRole('button', { name: 'バッグ', exact: true }).count()) {
-      // 撮るだけ：中身を一時的に 水2・乾パン2・調理する物2 にして、閉じたら戻す
-      const keep = await page.evaluate(() => { const p = window.__fc.G.state.match.state.p.hero; const b = { ...p.bag }; p.bag = { water: 1, bread: 1, cook: 1, can: 1, kairo: 1, coat1: 0, coat2: 1, blanket: 1, heater: 1 }; return b; });
-      await tap(/^バッグ$/); await page.locator('.ls-bagv').waitFor({ state: 'visible', timeout: 3000 });
-      await page.waitForTimeout(300); await shot('04-bag-full');
-      const slot = page.locator('.ls-bagv-slot:not(.empty)').last(); if (await slot.count()) await slot.click();
-      await page.waitForTimeout(300); await fits('bagfull'); await shot('04-bag-full-coat');
-      const today = page.locator('.ls-bagv-today').first(); if (await today.count()) { await today.click(); await page.waitForTimeout(300); await shot('04-bag-tonight'); }
-      await page.keyboard.press('Escape');
-      await page.evaluate((b) => { window.__fc.G.state.match.state.p.hero.bag = b; }, keep);
-      // 12-15：ポケット（懐中電灯・隠しアイテム）と二重底の全画面
-      const keepHid = await page.evaluate(() => { const p = window.__fc.G.state.match.state.p.hero; const k = { hid: p.hid, light: p.light }; p.hid = { thermos: 1, secret: 1, key: 1, fuse: 1 }; p.light = 1; return k; });
-      await tap(/^バッグ$/); await page.locator('.ls-bagv').waitFor({ state: 'visible', timeout: 3000 });
-      const pk = page.locator('.ls-bagv-hand .ls-bagv-today');
-      console.log('pocket', await pk.count());
-      if ((await pk.count()) < 5) throw Error('pocket items missing');
-      // 「今夜だけ」に物があると並びが1つずれるので、番号でなく物で選ぶ
-      const pkt = (x) => page.locator('.ls-bagv-today').filter({ has: page.locator('.ls-hid-' + x) }).first();
-      await pkt('thermos').click(); await page.waitForTimeout(300); await fits('pocket'); await shot('04-bag-pocket-thermos');
-      await pkt('secret').click(); await page.waitForTimeout(300); await shot('04-bag-pocket-secret');
-      await page.locator('.ls-bagv-red').last().click(); await page.locator('.ls-sec').waitFor({ state: 'visible', timeout: 3000 });
-      await page.waitForTimeout(300); await shot('04-secret-closed');
-      await page.locator('.ls-sec-hit').click(); await page.waitForTimeout(400); await shot('04-secret-open');
-      const cand = page.locator('.ls-sec-cand'); if (await cand.count()) { await cand.first().click({ timeout: 3000 }).catch(() => console.log('secret pane covered by the board (phase moved on)')); await page.waitForTimeout(400); await shot('04-secret-put'); }
-      console.log('slot', await page.evaluate(() => window.__fc.G.state.match.state.p.hero.slot));
+      // 撮るだけ：中身を一時的に置き換えて、閉じたら戻す（9マス・二重底の2マス・バッグの外の物）
+      const keep = await page.evaluate(() => { const p = window.__fc.G.state.match.state.p.hero; const k = JSON.stringify({ bag: p.bag, hid: p.hid, light: p.light, lay: p.lay });
+        p.bag = { water: 1, bread: 1, cook: 1, can: 1, kairo: 1, spoiled: 0, coat1: 0, coat2: 1, blanket: 1, heater: 1 }; p.hid = { secret: 1, key: 1, fuse: 1 }; p.light = 1;
+        p.lay = [{ k: 'water', x: 0, y: 0 }, { k: 'coat2', x: 1, y: 0 }, { k: 'can', x: 0, y: 2 }, { k: 'cook', x: 1, y: 2 }, { k: 'key', x: 2, y: 2 }, { k: 'bread', x: 0, y: 0, b: 1 }, { k: 'kairo', x: 0, y: 1, b: 1 }]; return k; });
+      await tap(/^バッグ$/); await page.locator('.ls-gbv').waitFor({ state: 'visible', timeout: 3000 });
+      await page.waitForTimeout(300); await fits('bagfull'); await shot('04-bag-full');
+      for (const [i, name] of [[1, 'coat'], [4, 'key'], [6, 'bottom']]) { await page.locator(`.ls-gb-it[data-i="${i}"]`).click(); await page.waitForTimeout(300); await fits('bag ' + name); await shot('04-bag-' + name); }
       await page.keyboard.press('Escape'); await page.waitForTimeout(300);
-      if (await page.locator('.ls-pane').count()) await page.keyboard.press('Escape');
-      await page.evaluate((k) => { const p = window.__fc.G.state.match.state.p.hero; p.hid = k.hid; p.light = k.light; p.slot = undefined; }, keepHid);
+      await page.evaluate((k) => { const o = JSON.parse(k); Object.assign(window.__fc.G.state.match.state.p.hero, { bag: o.bag, hid: o.hid, light: o.light, lay: o.lay }); }, keep);
     }
     // 申告まで進める（ほかの人は早送り）
     let lastKey = ''; let storyN = 0;
     for (let k = 0; k < 1200; k++) {
       s = await snap(); if (!s.ls || s.ls.phase === 'done' || !s.ls.hero.alive) break;
       // LAST=1：ステージ5の夜を最後のステージの夜にして、寝室の一言を読み終わってから結果へ進むか確かめる
-      if (process.env.LAST && s.ls.stage === 5 && s.ls.phase === 'next') { await page.evaluate(() => { const st = window.__fc.G.state.match.state; st.stage = 10; for (const id of st.players) if (st.p[id].alive) for (const k of ['w', 'f', 't', 'r']) st.p[id].g[k] = Math.max(st.p[id].g[k], 70); }); continue; }
+      if (process.env.LAST && s.ls.stage === 5 && s.ls.phase === 'next') { await page.evaluate(() => { const st = window.__fc.G.state.match.state; st.stage = 10; for (const id of st.players) if (st.p[id].alive) for (const k of ['w', 'f', 't']) st.p[id].g[k] = Math.max(st.p[id].g[k], 70); }); continue; }
       const key = `${s.ls.stage}-${s.ls.phase}`;
       if (key !== lastKey) { lastKey = key; console.log('trace', k, key, s.top, s.pos.room); }
       if (s.ls.stage === 1 && !shots.has(key) && s.top) { shots.add(key); await page.waitForTimeout(500); await fits(key); await shot('05-' + key); }
@@ -504,12 +489,13 @@ const english = async (page) => {
       if (await scene(s.top)) continue;
       // 行き先・抗議のあとの分け方の確かめは、押して閉じる（閉じるまでゲームは時間を進めない）
       if (s.top === 'lsPane' && await page.locator('.ls-plan-go').count()) { await page.locator('.ls-plan-go').last().tap(); await page.waitForTimeout(300); continue; }
-      // 12-15 本人：食事は作った人が鍋を卓へ運び、全員が席に着いてから、水を何本飲むか決めて食べる
+      // 12-15 本人：食事は作った人が鍋を卓へ運び、全員が席に着いてから、水を何本飲むか決めて食べる → 12-25：分けた物はその場で使い切る
       if (s.ls.phase === 'meal' && s.ls.hero.alive) {
-        if (await page.locator('.ls-meal-pane').count()) {
-          if (!shots.has('mealpane')) { shots.add('mealpane'); await page.waitForTimeout(300); await fits('meal pane'); await shot('05-meal-pane'); }
-          const plus = page.locator('.ls-meal-pane .ls-step-btn.plus').first(); if (await plus.count() && !(await plus.isDisabled())) await plus.tap();
-          await page.locator('.ls-meal-go').tap(); await page.waitForTimeout(300); continue;
+        // 12-25：食事は 水→乾パン・缶詰→料理→残る物 の順に、3人分のゲージを見せる（押して進む）
+        if (await page.locator('.lsm').count()) {
+          await page.waitForTimeout(shots.has('mealpane') ? 300 : 1300);
+          if (!shots.has('mealpane')) { shots.add('mealpane'); await fits('meal pane'); await shot('05-meal-pane'); }
+          await page.locator('.lsm .btn').first().tap(); await page.waitForTimeout(300); continue;
         }
         const seated = await page.evaluate(() => !!window.__fc.G.state.actors.hero.seat);
         if (!seated && !s.top) {
@@ -562,12 +548,12 @@ const english = async (page) => {
           await page.keyboard.press('Escape'); await page.waitForTimeout(300);
         }
         shots.add('doubt' + s.ls.stage); await page.getByRole('button', { name: /を疑う$/ }).first().tap(); await page.waitForTimeout(300); await fits('doubt'); await shot('05-doubt-pop');
-        await tap(/^(リュックの中身|今回の収穫)を見せてもらう/);
+        await tap(/^バッグを見せてもらう/);
         for (let k = 0; k < 80 && !(await page.locator('.ls-shown').count()); k++) { await tick(5); if (!['talk', 'answer'].includes((await snap()).ls.phase)) { await page.waitForTimeout(1500); if (!(await page.locator('.ls-shown').count())) break; } }
         if (await page.locator('.ls-shown').count()) { shots.add('shown'); await page.waitForTimeout(600); await shot('05-shown');
-          const agree = await page.evaluate(() => { const m = window.__fc.G.state.match.state; const ev = m.events[m.p.hero.team].filter((e) => e.stage === m.stage); const who = ev.filter((e) => e.kind === 'shown' && e.to === 'hero').at(-1)?.who; return { red: !!document.querySelector('.ls-shown-verdict.bad'), items: document.querySelectorAll('.ls-bagv-slot.over').length, tags: document.querySelectorAll('.ls-bagv-slot .ls-shown-tag.un').length, stash: ev.some((e) => e.kind === 'stash' && e.who === who), clean: ev.some((e) => e.kind === 'clean' && e.who === who) }; });
+          const agree = await page.evaluate(() => { const m = window.__fc.G.state.match.state; const ev = m.events[m.p.hero.team].filter((e) => e.stage === m.stage); const who = ev.filter((e) => e.kind === 'shown' && e.to === 'hero').at(-1)?.who; return { red: !!document.querySelector('.ls-shown-verdict.bad'), items: document.querySelectorAll('.ls-shown-pane .ls-gb-it.un').length, tags: document.querySelectorAll('.ls-shown-pane .ls-shown-line.un').length, stash: ev.some((e) => e.kind === 'stash' && e.who === who), clean: ev.some((e) => e.kind === 'clean' && e.who === who) }; });
           console.log('shown', JSON.stringify(agree)); await fits('shown');
-          if (!agree.stash || !agree.red || agree.items < 2 || agree.items !== agree.tags || agree.clean) throw Error('backpack picture and log disagree ' + JSON.stringify(agree)); if (!(await tap(/^閉じる$/, false))) await page.locator('.ls-shown-acts .btn').last().tap(); }
+          if (!agree.stash || !agree.red || agree.items < 2 || agree.tags !== 1 || agree.clean) throw Error('backpack picture and log disagree ' + JSON.stringify(agree)); if (!(await tap(/^閉じる$/, false))) await page.locator('.ls-shown-acts .btn').last().tap(); }
         continue;
       }
       if (s.top === 'lsBoard' && !shots.has('chatfull') && (await page.locator('.ls-chatv .ls-c-log').count())) {
@@ -582,13 +568,13 @@ const english = async (page) => {
       const want = (process.env.INFO1 ? { 2: 'info' } : { 2: 'supply', 3: 'info', 4: 'food', 5: 'water' })[s.ls.stage];
       if (process.env.INFO1 && visited.has(2) && shots.has('inforep')) break;
       // 確認を最後まで（ステージ5の備品室まで）回すため、会議の間に主人公のゲージを戻しておく
-      if (s.ls.phase === 'meet' && s.ls.hero?.alive && s.ls.stage <= 5) await page.evaluate(() => { const g = window.__fc.G.state.match.state.p.hero.g; for (const k of ['w', 'f', 't', 'r']) g[k] = Math.max(g[k], 70); });
-      // 段階③：ステージ4は食糧庫・キッチン・トイレをロックして、扉の札・黒焦げのキッチン・使用不可の札を撮る
+      if (s.ls.phase === 'meet' && s.ls.hero?.alive && s.ls.stage <= 5) await page.evaluate(() => { const g = window.__fc.G.state.match.state.p.hero.g; for (const k of ['w', 'f', 't']) g[k] = Math.max(g[k], 70); });
+      // 段階③：ステージ4は食糧庫・キッチンをロックして、扉の札・黒焦げのキッチンを撮る
       if (!process.env.INFO1 && s.ls.stage === 4 && s.ls.phase === 'meet' && !shots.has('locks')) {
         // 朝の寝室から共用部屋に戻ってから撮る
         if (s.pos?.room !== 'ls_common' || s.top) { if (s.top) await page.keyboard.press('Escape'); await tick(5); continue; }
         shots.add('locks');
-        await page.evaluate(() => { const st = window.__fc.G.state.match.state; st.teams[st.p.hero.team].locks = ['food', 'kitchen', 'toilet']; });
+        await page.evaluate(() => { const st = window.__fc.G.state.match.state; st.teams[st.p.hero.team].locks = ['food', 'kitchen']; });
         await page.waitForTimeout(800); await shot('06-locks-room');
         if ((await page.evaluate(() => window.__lsGather?.())) === 'walk') { await setPos(10, 10); await walk('ArrowUp', 400); await page.locator('.ls-statusv').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {}); }
         await page.waitForTimeout(500); await shot('06-locks-board');
@@ -624,20 +610,6 @@ const english = async (page) => {
         await page.waitForTimeout(1300); await shot('05-kitchen-fail');
         const r = await page.evaluate(() => { const st = window.__fc.G.state.match.state; const g = st.teams[st.p.hero.team]; return { meal: g.meal, sneak: g.sneak, f: st.p.hero.g.f }; });
         if (r.meal !== 'fail' || !r.sneak || r.f <= f0) throw Error('kitchen sabotage did not apply ' + JSON.stringify({ f0, ...r }));
-        continue;
-      }
-      if (s.ls.phase === 'next' && !(await snap()).top && s.ls.stage <= 2 && !shots.has('wc' + s.ls.stage)) {
-        // トイレ：左の壁（キッチンの下）の入口で行動ボタン「入る」。入ったのは全員に見える
-        shots.add('wc' + s.ls.stage);
-        await enterDoor(2, 12, 'ArrowLeft', '.ls-wc-room');
-        await page.locator('.ls-wc-room').waitFor({ state: 'visible', timeout: 5000 });
-        await page.waitForTimeout(700); await fits('wc'); await shot('05-wc');
-        if (await page.locator('.ls-wc-red:enabled').count()) { await page.locator('.ls-wc-red').tap(); await page.waitForTimeout(200); await shot('05-wc-sneak'); }
-        await tap(/^出る$/);
-        await page.locator('.ls-wc-room').waitFor({ state: 'detached', timeout: 3000 });
-        await page.waitForTimeout(600);
-        const seen = await page.evaluate(() => { const st = window.__fc.G.state.match.state; return st.events[st.p.hero.team].some((e) => e.kind === 'toilet' && e.who === 'hero' && e.stage === st.stage); });
-        if (!seen) throw Error('toilet visit not recorded ' + JSON.stringify(await page.evaluate(() => { const st = window.__fc.G.state.match.state; const p = st.p.hero; return { next: p.next, wc: p.wc, phase: st.phase, stage: st.stage, ev: st.events[p.team].filter((e) => e.stage === st.stage).map((e) => e.kind + ':' + e.who) }; })));
         continue;
       }
       // 寝室：ステージ3は主人公が外されて足元へ（疑いをまく）、ステージ4は外された仲間が主人公たちの足元へ（状態を直接そろえる）
@@ -723,7 +695,7 @@ const english = async (page) => {
         }
         await tick(20); continue;
       }
-      // 次の部屋へは歩いて（自動の手で「次へ」を出すと、トイレの確認の前に進んでしまう）
+      // 次の部屋へは歩いて（自動の手では「次へ」を出さない）
       // 食事も自動の手では食べない：見てから押すまでの間に食事の画面が開くと、裏で食べ終えて画面だけが残り、そこで止まっていた（上の食事の所で押す）
       const moved = s.ls.phase === 'next' || (s.ls.phase === 'sleep' && s.ls.stage <= 2) ? false : await page.evaluate(() => (['meal', 'next'].includes(window.__fc.G.state.match?.state?.phase) || !window.__fcAuto ? false : window.__fcAuto()));
       if (!moved) await tick(30);
@@ -744,7 +716,7 @@ const english = async (page) => {
       if (s.top !== 'lsNight' || s.pos.room !== 'ls_bed') throw Error('LAST: the last night was cut ' + JSON.stringify(s));
       const n0 = nightTaps; for (let k = 0; k < 30 && (await snap()).top === 'lsNight'; k++) await scene('lsNight');
       console.log('last night lines read', nightTaps - n0); // 最後の夜は「明日はもっと寒いのか」の独り言を出さない（この夜を越えれば終わり）。弱っている人・2人で寝る人がいない夜は、言う事が無いので静かなまま進む
-      const quiet = await page.evaluate(() => { const m = window.__fc.G.state.match.state, g = m.teams[m.p.hero.team], mates = g.ids.filter((id) => id !== 'hero' && m.p[id].alive); return mates.every((id) => Math.min(m.p[id].g.w, m.p[id].g.f, m.p[id].g.t, m.p[id].g.r) >= 25) && !(g.lastNight?.beds ?? []).some((x) => x.people.length >= 2); });
+      const quiet = await page.evaluate(() => { const m = window.__fc.G.state.match.state, g = m.teams[m.p.hero.team], mates = g.ids.filter((id) => id !== 'hero' && m.p[id].alive); return mates.every((id) => Math.min(m.p[id].g.w, m.p[id].g.f, m.p[id].g.t) >= 25) && !(g.lastNight?.beds ?? []).some((x) => x.people.length >= 2); });
       if (nightTaps === n0 && !quiet) throw Error('LAST: no line was read on the last night');
       for (let k = 0; k < 6 && (await snap()).top === 'lsWall'; k++) await scene('lsWall');
       await page.waitForFunction(() => window.__scenes.lsGain || window.__scenes.lsFinale, null, { timeout: 15000 });
@@ -756,7 +728,7 @@ const english = async (page) => {
     await shot('09-end');
     if (s.ls && s.ls.phase !== 'done') throw Error('match did not finish ' + JSON.stringify(s.ls));
     if (errors.length) throw Error(errors.join('\n'));
-    for (const need of ['wc1', 'bedroom1', 'bedroom2']) if (!shots.has(need)) throw Error('stage-2 check skipped: ' + need);
+    for (const need of ['bedroom1', 'bedroom2']) if (!shots.has(need)) throw Error('stage-2 check skipped: ' + need);
     if (!nightTaps) throw Error('no bedroom line waited for a tap');
     console.log(JSON.stringify({ nightTaps, viewport: page.viewportSize(), stage: s.ls?.stage, heroAlive: s.ls?.hero?.alive, shots: [...shots], errors: errors.length }));
   } catch (e) {

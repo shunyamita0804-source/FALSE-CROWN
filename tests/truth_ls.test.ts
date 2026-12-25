@@ -25,7 +25,7 @@ describe('ラスト・サバイバル：台詞と実際のつじつま', () => {
     for (const k of Object.keys(JA).filter((x) => x.startsWith('ls.say.bedroom.few'))) expect(JA[k], k).toContain('{n}枚');
   });
   it('密談・調理・隠し持ちが見つかった時の返事も、全員に自分の言い方がある', () => {
-    for (const [id] of people) for (const k of ['cookVol', 'cookNo', 'cookYes', 'mealFew', 'wcLong', 'wcShrink', 'shareAsk', 'suspectAsk', 'suspectYes', 'talkNo', 'stash.table.close', 'stash.table.distrust', 'stash.blame.close', 'stash.blame.distrust', 'stash.pass.close', 'stash.pass.distrust', 'infoLie'])
+    for (const [id] of people) for (const k of ['cookVol', 'cookNo', 'cookYes', 'mealFew', 'shareAsk', 'suspectAsk', 'suspectYes', 'talkNo', 'stash.table.close', 'stash.table.distrust', 'stash.blame.close', 'stash.blame.distrust', 'stash.pass.close', 'stash.pass.distrust', 'infoLie'])
       expect(lines(id, k).length, `${id} ${k}`).toBeGreaterThan(0);
   });
 });

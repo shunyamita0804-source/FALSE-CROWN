@@ -7,7 +7,7 @@ import { expect, it } from 'vitest';
 import { Rng } from '../src/core/rng';
 import { buildCtx } from '../src/core/runner';
 import { ALL_IDS, type CharId } from '../src/data/characters';
-import { type Bag, emptyBag, LS, LS_ITEMS, type LsMove, type LsState } from '../src/matches/ls';
+import { type Bag, emptyBag, LS, LS_ITEMS, LS_THINGS, lsHas, lsSpots, lsTally, type LsCell, type LsMove, type LsState } from '../src/matches/ls';
 import { freshState } from './helpers';
 
 const P9 = ALL_IDS.slice(0, 9) as CharId[];
@@ -24,6 +24,13 @@ function wild(s: LsState, id: CharId, rng: Rng): LsMove {
     return b;
   };
   const me = s.p[id];
+  /** 足元の物も混ぜて、適当に並べ直す（入らない物は足元へ） */
+  const shuffled = (): LsCell[] => {
+    const all = [...(me.lay ?? []).map((c) => c.k), ...(me.inRoom?.floor ?? []).map((x) => x.k)].sort(() => rng.next() - 0.5);
+    let lay: LsCell[] = [];
+    for (const k of all) { const c = lsSpots(k, lay)[0]; if (c) lay = [...lay, c]; }
+    return lay;
+  };
   const to = pick(P9);
   const yes = rng.chance(0.7);
   const open = (s.calls ?? []).find((c) => c.to === id && c.stage === s.stage && !c.res);
@@ -34,11 +41,11 @@ function wild(s: LsState, id: CharId, rng: Rng): LsMove {
   return pick<() => LsMove>([
     () => ({ t: 'plan', dest: pick(ROOMS) }), () => ({ t: 'yield', dest: pick(ROOMS) }), () => ({ t: 'ready' }), () => ({ t: 'unready' }),
     () => ({ t: 'enter', room: me.plan ?? 'stay' }), () => ({ t: 'enter', room: pick(ROOMS) }), () => ({ t: 'unlock', room: pick(['water', 'food', 'supply'] as const) }),
-    () => ({ t: 'leave', eat: part(me.bag) }), () => ({ t: 'roomEat', eat: part(me.bag) }), () => ({ t: 'fill' }), () => ({ t: 'search', spot: int(9) }), () => ({ t: 'light' }), () => ({ t: 'nap' }),
-    () => ({ t: 'use', item: pick(['thermos', 'fuse'] as const), to }), () => ({ t: 'slot', item: pick([null, ...LS_ITEMS]) }), () => ({ t: 'wear', coat: pick(['coat1', 'coat2'] as const) }),
+    () => ({ t: 'leave' }), () => ({ t: 'lay', lay: shuffled() }), () => ({ t: 'fill' }), () => ({ t: 'search', spot: int(9) }), () => ({ t: 'light' }), () => ({ t: 'nap' }),
+    () => ({ t: 'use', item: pick(['thermos', 'fuse'] as const), to }), () => ({ t: 'wear', coat: pick(['coat1', 'coat2'] as const) }),
     () => ({ t: 'declare', n: part(me.got) }), () => ({ t: 'ask', to: pick([null, to]) }), () => ({ t: 'answer', from: to, yes }), () => ({ t: 'stash', target: to, act: pick(['table', 'blame', 'pass'] as const) }),
     () => ({ t: 'appeal', to: pick([null, to]), item: 'water', reason: pick(['gauge', 'debt', 'team'] as const) }), () => ({ t: 'side', from: to, pick: pick(['from', 'to'] as const) }),
-    () => ({ t: 'eat', eat: part(me.bag) }), () => ({ t: 'snack', eat: part(me.bag) }), () => ({ t: 'nightSnack', eat: part(me.bag) }), () => ({ t: 'toilet', eat: part(me.bag) }), () => ({ t: 'toss' }), () => ({ t: 'next' }),
+    () => ({ t: 'eat' }), () => ({ t: 'snack', eat: part(me.bag) }), () => ({ t: 'nightSnack', eat: part(me.bag), later: yes }), () => ({ t: 'toss' }), () => ({ t: 'next' }),
     () => ({ t: 'chat', to: pick([null, to]), kind: pick(['pact', 'share', 'suspect'] as const) }), () => ({ t: 'chatReply', from: to, yes }),
     () => ({ t: 'cookVote', vote: pick(['vol', 'pass', to] as const) }), () => ({ t: 'cookReply', yes }), () => ({ t: 'cookDo', sabotage: yes }),
     () => ({ t: 'bed', bed: int(4) - 1 }), () => ({ t: 'bedReply', from: to, yes }), () => ({ t: 'visit', tone: int(4) - 1 }), () => ({ t: 'chill', team: int(3) }),
@@ -71,6 +78,8 @@ it(`でたらめな手を混ぜても、どの場面も時間切れで進み、�
       if (!p) continue;
       const m = LS.ai(LS.view(s, p), buildCtx(g, p, 'ls', rng)) as LsMove;
       LS.submit(s, p, LS.validate(s, p, m) ? m : LS.defaultMove(s, p));
+      // マスの並びと、持っている数がいつも合っている
+      if (s.phase !== 'forming') for (const id of P9) { const n = lsTally(s.p[id].lay ?? []); const off = LS_THINGS.find((t) => n[t] !== lsHas(s.p[id], t)); if (off && s.p[id].alive) throw new Error(`並びと数が合わない：種${seed} ${s.phase} ${id} ${off}`); }
     }
     expect(LS.done(s), `終わらない：種${seed} ${s.phase}`).toBe(true);
     for (const id of P9) for (const it of LS_ITEMS) expect(s.p[id].bag[it]).toBeGreaterThanOrEqual(0);

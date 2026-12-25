@@ -954,9 +954,6 @@
   "ls.say.mur.hungry": [
    "お腹、空いた……"
   ],
-  "ls.say.mur.tired": [
-   "眠い……"
-  ],
   "ls.say.pactAsk": [
    "次の分配、お互いに回さない？ あなたなら、いい"
   ],
@@ -1052,9 +1049,6 @@
   "ls.say.wall.f.defied": [
    "{nameS}、違う部屋に入った。……わざと"
   ],
-  "ls.say.wall.f.wc": [
-   "{nameS}、トイレ多い。……食べてる、かも"
-  ],
   "ls.say.wall.f.none": [
    "{nameS}、よく寝てる。……今夜は、大丈夫そう"
   ],
@@ -1108,9 +1102,6 @@
   ],
   "ls.say.night.hungry": [
    "……お腹、すいた。……言うと、もっとすく"
-  ],
-  "ls.say.night.tired": [
-   "……眠い。……落ちる"
   ],
   "ls.say.night.two": [
    "……あったかい。安心する"
@@ -1440,9 +1431,6 @@
   "ls.say.mur.cold.danger": [
    "……震え、止まらない……"
   ],
-  "ls.say.mur.tired.danger": [
-   "……立ってるのも、つらい……"
-  ],
   "ls.say.last.plain.team": [
    "……ここまで。……二人は、大丈夫。そう思う"
   ],
@@ -1454,9 +1442,6 @@
   ],
   "ls.say.tobed": [
    "寝室、行こう。……今日は、もういい"
-  ],
-  "ls.say.tobed.tired": [
-   "……横になりたい。……もう、立てない"
   ],
   "ls.say.tobed.cold": [
    "寝る所、寒くないといい。……寒いの、苦手"
@@ -1544,9 +1529,6 @@
   ],
   "ls.say.ev.start.lock.kitchen": [
    "……キッチン、焦げてる。……今日は、作れない"
-  ],
-  "ls.say.ev.start.lock.toilet": [
-   "……トイレも、だめ。……困る"
   ],
   "ls.say.ev.start.lock.many": [
    "……ほとんど、閉まってる。……どこから、行く？"
@@ -1676,12 +1658,6 @@
   ],
   "ls.say.mealFew": [
    "……足りない。全然"
-  ],
-  "ls.say.wcLong": [
-   "トイレ、多い。……大丈夫？"
-  ],
-  "ls.say.wcShrink": [
-   "……リュック、軽くなってる"
   ],
   "ls.say.share": [
    "今あるのは、{items}。それだけ"
