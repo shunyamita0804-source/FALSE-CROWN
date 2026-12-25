@@ -464,12 +464,13 @@ const { newPhoneContext, offscreen, untappable } = require('./iphone.cjs');
       if (await scene(s.top)) continue;
       // 行き先・抗議のあとの分け方の確かめは、押して閉じる（閉じるまでゲームは時間を進めない）
       if (s.top === 'lsPane' && await page.locator('.ls-plan-go').count()) { await page.locator('.ls-plan-go').last().tap(); await page.waitForTimeout(300); continue; }
-      // 12-15 本人：食事は作った人が鍋を卓へ運び、全員が席に着いてから、水を何本飲むか決めて食べる
+      // 12-15 本人：食事は作った人が鍋を卓へ運び、全員が席に着いてから、水を何本飲むか決めて食べる → 12-25：分けた物はその場で使い切る
       if (s.ls.phase === 'meal' && s.ls.hero.alive) {
-        if (await page.locator('.ls-meal-pane').count()) {
-          if (!shots.has('mealpane')) { shots.add('mealpane'); await page.waitForTimeout(300); await fits('meal pane'); await shot('05-meal-pane'); }
-          const plus = page.locator('.ls-meal-pane .ls-step-btn.plus').first(); if (await plus.count() && !(await plus.isDisabled())) await plus.tap();
-          await page.locator('.ls-meal-go').tap(); await page.waitForTimeout(300); continue;
+        // 12-25：食事は 水→乾パン・缶詰→料理→残る物 の順に、3人分のゲージを見せる（押して進む）
+        if (await page.locator('.lsm').count()) {
+          await page.waitForTimeout(shots.has('mealpane') ? 300 : 1300);
+          if (!shots.has('mealpane')) { shots.add('mealpane'); await fits('meal pane'); await shot('05-meal-pane'); }
+          await page.locator('.lsm .btn').first().tap(); await page.waitForTimeout(300); continue;
         }
         const seated = await page.evaluate(() => !!window.__fc.G.state.actors.hero.seat);
         if (!seated && !s.top) {

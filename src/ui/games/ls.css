@@ -1000,4 +1000,7 @@ body:has(.dlg-screen, .ls-pane, .ls-board, .ls-dead) .ls-minimap { display: none
 .ls-rep-sum > .quiet { background: rgba(160, 40, 36, 0.4); border-color: #ff9184; }
 .ls-rep-sum b { display: block; font-size: 17px; }
 .ls-rep-sum small { display: block; font-size: 16px; color: #c9d4e2; }
+/* 変電室の報告は話題が2つ増えるので、見出しと物を1行に */
+.ls-inforep .ls-rep-sum { gap: 6px; }
+.ls-inforep .ls-rep-sum > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; padding: 6px 14px; }
 .ls-close-bag.over { color: #ffb08a; }

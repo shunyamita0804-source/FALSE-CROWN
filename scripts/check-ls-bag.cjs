@@ -74,6 +74,8 @@ const { newPhoneContext, untappable } = require('./iphone.cjs');
     const hero = () => page.evaluate(() => JSON.parse(JSON.stringify(window.__fc.G.state.match.state.p.hero)));
     const fit = async (sel, label) => { const no = await untappable(page, sel); ok(!no.length, `${label}：指が届く ${no}`); };
     const drag = async (from, to, n = '') => { await page.mouse.move(from.x, from.y); await page.mouse.down(); for (let k = 1; k <= 8; k++) { await page.mouse.move(from.x + ((to.x - from.x) * k) / 8, from.y + ((to.y - from.y) * k) / 8); await page.waitForTimeout(25); } if (n) await shot(n); await page.mouse.up(); await page.waitForTimeout(300); };
+    /** 「バッグ」を押して開く。食事や夜の画面が閉じた直後は、ボタンが出るまで少し待つ */
+    const openBag = async () => { for (let q = 0; q < 20 && !(await say(/^バッグ$/)); q++) await page.waitForTimeout(150); await page.locator('.ls-gbv').waitFor({ timeout: 4000 }); await page.waitForTimeout(500); };
     await toRooms(1);
     while (await top()) { if (!(await pass())) await page.keyboard.press('Escape'); await page.waitForTimeout(150); }
     // 散らかったバッグ：空きは5マスあるのに、縦に2つ続く所が無い形も混ぜる
@@ -117,7 +119,7 @@ const { newPhoneContext, untappable } = require('./iphone.cjs');
     h = await hero(); ok(h.out && !h.inRoom, '部屋を出た');
     // 共用部屋のバッグ
     for (let q = 0; q < 10 && (await top()); q++) { await pass(); await page.waitForTimeout(200); }
-    await say(/^バッグ$/); await page.waitForTimeout(500); await shot('b12-common'); await page.mouse.click((await item('bread')).x, (await item('bread')).y); await page.waitForTimeout(300); await shot('b13-bread');
+    await openBag(); await shot('b12-common'); await page.mouse.click((await item('bread')).x, (await item('bread')).y); await page.waitForTimeout(300); await shot('b13-bread');
     await click('.ls-gbv .ls-x'); await page.waitForTimeout(300);
     // 報告
     for (let q = 0; q < 900; q++) { x = await st(); if (x.phase === 'declare' && (await page.locator('.ls-bagrep').count())) break; if (x.phase === 'rooms') { await page.evaluate(() => { const m = window.__fc.G.state.match.state; for (const id of m.teams[m.p.hero.team].ids) { const w = id !== 'hero' && window.__lsNpc(id).walk; if (w && w.state === 'inside') w.until = 0; } }); await setPos(10, 10); await walk('ArrowUp', 200); if (/座/.test((await st()).label)) await pressAct(); } if (!(await pass())) await tick(5); }
@@ -136,11 +138,11 @@ const { newPhoneContext, untappable } = require('./iphone.cjs');
     // 共用部屋で口にする：全員に見える
     for (let q = 0; q < 10 && (await top()); q++) { await pass(); await page.waitForTimeout(200); }
     await page.evaluate(() => { const h = window.__fc.G.state.match.state.p.hero; Object.assign(h.g, { w: 50, f: 50, t: 50 }); });
-    await say(/^バッグ$/); await page.waitForTimeout(500); h = await hero(); await shot('n0-bag'); { const a = await item('water'); await page.mouse.click(a.x, a.y); } await page.waitForTimeout(300); await shot('n1-common'); await page.locator('.ls-gb-acts .btn').first().tap(); await page.waitForTimeout(900); await shot('n2-gain'); for (let q = 0; q < 12 && (await top()); q++) { if (!(await click('.lsv'))) await page.keyboard.press('Escape'); await page.waitForTimeout(300); }
+    await openBag(); h = await hero(); await shot('n0-bag'); { const a = await item('water'); await page.mouse.click(a.x, a.y); } await page.waitForTimeout(300); await shot('n1-common'); await page.locator('.ls-gb-acts .btn').first().tap(); await page.waitForTimeout(900); await shot('n2-gain'); for (let q = 0; q < 12 && (await top()); q++) { if (!(await click('.lsv'))) await page.keyboard.press('Escape'); await page.waitForTimeout(300); }
     ok((await hero()).bag.water === h.bag.water - 1, '共用部屋で水を口にできる');
     // 寝室：横になる前にバッグから使う
     for (let q = 0; q < 40 && (await st()).pos.room !== 'ls_bed'; q++) { if ((await st()).phase === 'next') { await setPos(17, 7); await walk('ArrowRight', 600); await pressAct(); await page.waitForTimeout(800); } else await tick(5); while (await pass()) await page.waitForTimeout(100); }
-    await page.waitForTimeout(500); await shot('n3-bed'); await say(/^バッグ$/); await page.waitForTimeout(500); h = await hero(); { const it = ['kairo', 'bread'].find((z) => h.bag[z]); const a = await item(it); await page.mouse.click(a.x, a.y); await page.waitForTimeout(300); await shot('n4-bedbag'); await page.locator('.ls-gb-acts .btn').first().tap(); await page.waitForTimeout(900); await shot('n5-bedgain'); ok((await hero()).bag[it] === h.bag[it] - 1, `寝室で${it}を使える`); }
+    await page.waitForTimeout(500); await shot('n3-bed'); await openBag(); h = await hero(); { const it = ['kairo', 'bread'].find((z) => h.bag[z]); const a = await item(it); await page.mouse.click(a.x, a.y); await page.waitForTimeout(300); await shot('n4-bedbag'); await page.locator('.ls-gb-acts .btn').first().tap(); await page.waitForTimeout(900); await shot('n5-bedgain'); ok((await hero()).bag[it] === h.bag[it] - 1, `寝室で${it}を使える`); }
     for (let q = 0; q < 12 && (await top()); q++) { if (!(await click('.lsv'))) await page.keyboard.press('Escape'); await page.waitForTimeout(300); }
     await page.evaluate(() => window.__lsBed(-1)); let g = 0;
     for (let q = 0; q < 600; q++) { const z = await top(); if ((await st()).stage === 2 && !z) break; if (z === 'lsNight') { await page.waitForTimeout(400); await click('.ls-night-veil'); } else if (z === 'lsWall') await say(/^目を閉じる$/); else if (z === 'lsGain') { await page.waitForTimeout(1500); await shot(`n6-morning-${g++}`); await click('.lsv'); } else if (!(await pass())) await tick(5); await page.waitForTimeout(100); }
