@@ -403,11 +403,11 @@ export function pickTopic(s: GameState, npc: NpcId, dry = false): ChatPick | nul
   // 3) 直近の競技（その人の結果ごと。競技ごとの一言を足す）
   if (lm && fresh(`d:recap${lm.day}`) && !m.used.includes(`${npc}:recap${lm.day}`)) {
     // 奈落マッチを越えた人（その夜と翌朝、まだ奈落棟にいる）は「越えた」の話。「今夜の試合で取り返す」（bad）は奈落マッチの前だけ。
-    // 救いの鍵で生活棟へ移った人は、奈落棟へ行く話をしない（mid）
     const survived = lm.today ? !!s.today.prisonRanking?.includes(npc) : lm.prison.includes(npc);
-    let res: string = survived ? 'prison' : resultOf(lm.ranking, npc, nPrison);
-    if (res === 'bad' && s.actors[npc].house !== 'prison') res = 'mid';
-    const tp = ofKind('recap').find((x) => x.when?.res === res) ?? ofKind('recap').find((x) => x.when?.res === 'mid');
+    const res: string = survived ? 'prison' : resultOf(lm.ranking, npc, nPrison);
+    // 下位だったが救いの鍵で助けられた人：負けの話は奈落棟が前提、真ん中の話は順位に合わない（7人中6位で「6位。……真ん中」。2026-12-25 通し）。順位の話はしない
+    const saved = res === 'bad' && s.actors[npc].house !== 'prison';
+    const tp = saved ? undefined : ofKind('recap').find((x) => x.when?.res === res) ?? ofKind('recap').find((x) => x.when?.res === 'mid');
     if (tp && lm.ranking.includes(npc)) {
       if (!dry) m.used.push(`${npc}:recap${lm.day}`);
       // 順位の話（最初の 1 文）の続きは、その試合で本当に起きた事の感想（core/matchTalk.ts）。感想の無い競技は今までの文

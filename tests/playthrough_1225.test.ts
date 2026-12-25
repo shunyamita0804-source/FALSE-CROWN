@@ -1170,3 +1170,25 @@ describe('昨日の夜の廊下の話', () => {
     expect(heard()).toBe(true);
   });
 });
+
+describe('救いの鍵で助けられた人の順位の話', () => {
+  it('下位だったのに「真ん中」と言わない', () => {
+    let seen = 0;
+    for (const npc of IDS) {
+      const s = newGame({ gender: 'f', name: '試験 太郎', seed: 5, castMode: 'random' });
+      if (!s.actors[npc]) continue;
+      const others = (Object.keys(s.actors) as CharId[]).filter((x) => x !== 'hero' && x !== npc);
+      s.day = 6;
+      s.phase = 'night';
+      for (const a of Object.values(s.actors)) a.house = [others[3], others[4]].includes(a.id) ? 'prison' : 'living';
+      s.today.mainMatch = 'cbank';
+      s.today.mainRanking = ['hero', ...others.slice(0, 4), npc, others[4]] as never;
+      for (const x of others.slice(5)) s.actors[x].alive = false;
+      const all = new Set<string>();
+      for (let i = 0; i < 6; i++) { const t = pickTopic(s, npc); if (!t) break; all.add(`${t.key} ${JSON.stringify(t)}`); }
+      if (all.size) seen++;
+      expect([...all].filter((x) => x.startsWith('d:recap')), npc).toEqual([]);
+    }
+    expect(seen).toBeGreaterThan(3);
+  });
+});
