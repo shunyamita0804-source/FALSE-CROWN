@@ -31,6 +31,8 @@ export const AREAS = {
   opening: { d: ['opening', 'announcer', 'introductions', 'match_intro', 'lineup', 'difficulty', 'hero_honest', 'life_morning'] },
   insight: { k: ['cin_call', 'lies'], d: ['cin', 'pm_tree', 'day1_proto'] },
   wing: { k: ['npc_life', 'room_look', 'recover'], d: ['wing_tour', 'wing', 'smalltalk', 'greet_close', 'wing_morning', 'match_talk', 'piece_share', 'pair_remarks', 'room_look', 'zukan', 'job_affinity', 'job_reactions'] },
+  // 一言の声：あいさつ・第一声・呼びかけ・別れ際は、鳴らした声の文を字幕に出す
+  hk: { d: ['hitokoto', 'voice'] },
   talk: { k: ['chat'], d: ['approach_talk', 'talk_judge', 'sell_unsure', 'life', 'gather_talk', 'market_lines'] },
   night: { k: ['late_nights'], d: ['late_nights', 'night_circle', 'night_events', 'wash_events', 'wash_react', 'wc_knock', 'story_events', 'safe_puzzles', 'tvshow', 'tv_confess', 'tv_viewers'], p: ['react_lines'] },
   abyss: { k: ['abyss', 'escape'], d: ['escape_lines', 'elim_interview', 'reversal_lines'] },
@@ -54,6 +56,8 @@ export const AREAS = {
   retired: { k: ['cc', 'cq', 'ct', 'fh', 'quest', 'wp', 'ark'], d: ['achievements', 'puzzle_data', 'match_guide', 'ct_lines', 'quest', 'fh', 'wp', 'ct', 'cq'], p: ['ark_council'] },
 };
 /** データの中で画面に出ない所（メモ・道具の印・声だけの表） */
+/** 一言の声のうち、字幕に出る所だけ（ほかは、台詞に合わせて鳴らすだけで文は出ない） */
+const ONLY = { hitokoto: /\/(greet|open|call|bye)_\w+\/t$/, voice: /\/(greeting|hello|callout|introduction|ceremony)\/text$/ };
 const HIDDEN = /(^|\/)(_(?!default|common|cue|dodge)[^/]*(?=\/|$)|([a-zA-Z]*[nN]otes?|memo|why|comment|src|voice|style|tags?|sprite|file|art)(\/\d+)*$)|npc_08_dojima|npc_12_kuze/;
 
 function* strings(o, path = '') {
@@ -88,7 +92,7 @@ export function load() {
     for (const f of files) {
       if (!existsSync(f)) continue;
       for (const [path, v] of strings(read(f))) {
-        if (!JP.test(v) || HIDDEN.test(path) || seen.has(v)) continue;
+        if (!JP.test(v) || HIDDEN.test(path) || (ONLY[basename(f, '.json')] && !ONLY[basename(f, '.json')].test(path)) || seen.has(v)) continue;
         seen.add(v);
         out.push({ area, file: basename(f, '.json'), path, ja: v, en: lines[v], stale: false });
       }

@@ -975,6 +975,8 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     knowLayer = undefined;
     if (knowTimer !== undefined) window.clearTimeout(knowTimer);
   };
+  /** 札の「〇〇は」。英語はすぐ後に色つきの言葉が続くので、終わりに空きを入れる */
+  const whoIs = (names: string[]): string => (getLang() === "ja" ? `${names.join("と")}は` : `${names.join(" and ")} ${names.length > 1 ? "are" : "is"} `);
   const showKnow = (ids: CharId[], color: string, title: (string | HTMLElement)[], sub: string, ms = 5000) => {
     closeKnow();
     knowLayer = openLayer(
@@ -1079,7 +1081,7 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         case "supported": helped = c.who ?? null; cut = c.cut; break;
         case "supportOk": { const t = c.who!; cut = c.cut; if (!s.cues.some((x) => x.kind === "know" && x.to === "hero" && x.who === t && x.at === c.at)) { Sound.se("arkcCheer"); toast(`${who}の${cutText(c.cut)}`, "good", 2400); } break; }
         case "supportMiss": Sound.se("arkcInfected"); showKnow([c.who!], "#e0525c", [`${who}は感染者ではなかった`], "あなたが協力者だと、この人に知られた。"); break;
-        case "exposed": Sound.se("arkcKnow"); showKnow([c.who!], "#e0525c", [`${who}は`, h("em", null, "協力者"), "（黒）"], "あなたを感染者と間違えて支援してきた。気づいたのは、あなただけ。"); break;
+        case "exposed": Sound.se("arkcKnow"); showKnow([c.who!], "#e0525c", [whoIs([who]), h("em", null, "協力者"), "（黒）"], "あなたを感染者と間違えて支援してきた。気づいたのは、あなただけ。"); break;
         case "misfire": Sound.se("arkcInfect"); showKnow([c.who!], "#e0525c", [h("em", null, "誤爆"), `：${who}は協力者だった`], "味方を感染させてしまった（個人点−4）。協力者は「支援」で名乗ってくれる。"); break;
         case "passage": Sound.se("arkcPassage", { volume: 0.7 }); toast(c.enter ? `${who}が秘密通路に入っていった` : `${who}が秘密通路から出てきた`, "bad", 2200); break;
         case "shieldOn": Sound.se("arkcShield"); pop(hero().role === "knight" ? `${who}にワクチン` : "ワクチンを受けた", "#bfe0ff"); break;
@@ -1103,7 +1105,7 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (met.length) {
       Sound.se("arkcKnow");
       const ids = [...new Set(met.map((m) => m.who))], role = arkcP(s, ids[0]).role, via = met.find((m) => m.by)?.by;
-      showKnow(ids, ARKC_ROLE[role].color, [`${ids.map((x) => ui.name(x)).join("と")}は`, h("em", null, ARKC_ROLE[role].name), "（仲間）"],
+      showKnow(ids, ARKC_ROLE[role].color, [whoIs(ids.map((x) => ui.name(x))), h("em", null, ARKC_ROLE[role].name), "（仲間）"],
         role === "accomplice" ? (helped ? `支援を受けた。${cutText(cut)}。もう誤爆しない。` : `${via ? ui.name(via) : "もう1人の感染者"}が支援を受けて分かった。もう誤爆しない。`) : `支援が伝わり、相手の${cutText(cut)}。「狙う」で合図もできる。`);
     } else if (helped) { Sound.se("arkcCheer"); toast(`${ui.name(helped)}の支援！ ${cutText(cut)}`, "good", 2600); }
   };

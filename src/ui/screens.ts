@@ -188,7 +188,8 @@ export function titleScreen(): Promise<TitleChoice> {
 }
 
 async function applyLang(l: Lang): Promise<void> {
-  await setLang(l);
+  // 英語の文章は選んだ時に読み込む。電波が無くて読めない時は、今の言語のまま知らせる
+  try { await setLang(l); } catch { toast(t('title.langFail')); return; }
   G.meta.settings.lang = l;
   saveMeta(G.meta);
 }
