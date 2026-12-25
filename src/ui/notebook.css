@@ -209,7 +209,8 @@ html[data-ui-assets~="panel/hud"] .hud-band .hud-menu .btn.ntc-btn { min-width: 
 html[data-ui-assets~="panel/hud"] .hud-band .hud-menu .btn.ntc-btn img.icon { flex: none; width: 58px; height: 58px; margin: 0; }
 html[data-ui-assets~="panel/hud"] .hud-band .hud-menu .btn.hud-book { padding-left: 4px; padding-right: 4px; }
 .hud-menu .hud-book .ic { width: 44px; height: 44px; margin: 0 2px 0 0; object-fit: contain; }
-html[data-ui-assets~="panel/hud"] .hud-band .hud-menu .btn.hud-book { box-sizing: border-box; min-height: 0; height: 60px; }
+/* 印（44px）は枠の内側（32px）より高い。ふつうの並びだと下へだけはみ出すので、枠の真ん中にそろえる（2026-12-26 本人の実機） */
+html[data-ui-assets~="panel/hud"] .hud-band .hud-menu .btn.hud-book { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 0; height: 60px; }
 /* 未読の数がベルの絵を隠していた。右上のふちに小さく出す */
 .hud-band .ntc-btn > span { position: static; display: grid; place-items: center; }
 /* 位置の基準はボタンの枠の内側（約 22px 四方）なので、大きめに外へ出す */

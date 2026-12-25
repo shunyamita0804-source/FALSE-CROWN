@@ -41,6 +41,9 @@ const TITLES = {
   // 未読の数は毎コマ書き直されるので、出すのと測るのを同じ1回で行う
   const bell = await page.evaluate(() => { const g = document.querySelector('.ntc-badge'); g.style.display = ''; g.textContent = '12'; const i = document.querySelector('.ntc-btn img').getBoundingClientRect(), b = document.querySelector('.ntc-badge').getBoundingClientRect(); const w = Math.max(0, Math.min(i.right, b.right) - Math.max(i.left, b.left)), h = Math.max(0, Math.min(i.bottom, b.bottom) - Math.max(i.top, b.top)); const n = document.querySelector('.hud-book .ic').getBoundingClientRect(); return { size: i.height, badge: b.width, inBand: i.top >= document.querySelector('.hud-band').getBoundingClientRect().top - 2 && i.bottom <= document.querySelector('.hud-band').getBoundingClientRect().bottom + 2, cover: (w * h) / (i.width * i.height), book: n.height }; });
   check('ベルは 26〜44px で帯に収まり、手帳の印は 22px 以上、未読の数がベルを隠さない', bell.size >= 26 && bell.size <= 44 && bell.inBand && bell.book >= 22 && bell.badge > 8 && bell.cover < 0.25, JSON.stringify(bell));
+  // 手帳の印と文字が、ボタンの枠の真ん中にある（印が枠の内側より高く、下へずれていた。2026-12-26 本人の実機）
+  const book = await page.evaluate(() => { const b = document.querySelector('.hud-book'), rg = document.createRange(); rg.selectNodeContents(b.querySelector('span').lastChild); const mid = (r) => [(r.left + r.right) / 2, (r.top + r.bottom) / 2]; const [bx, by] = mid(b.getBoundingClientRect()), ic = b.querySelector('.ic').getBoundingClientRect(), tx = rg.getBoundingClientRect(); return { icon: +(mid(ic)[1] - by).toFixed(2), text: +(mid(tx)[1] - by).toFixed(2), side: +((ic.left + tx.right) / 2 - bx).toFixed(2) }; });
+  check('手帳の印と文字は、ボタンの枠の真ん中（ずれ 1px まで）', Object.values(book).every((v) => Math.abs(v) <= 1), JSON.stringify(book));
   // 実際に出ている所も撮る（描き直しを止めて）
   await page.evaluate(() => { const g = document.querySelector('.ntc-badge'); const c = g.cloneNode(true); c.style.display = ''; c.textContent = '12'; g.after(c); });
   await shot('bell');
