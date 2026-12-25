@@ -20,14 +20,14 @@ const LABELS = [...new Set([...labels('ja'), ...labels('en')])];
   const page = await (await newPhoneContext(browser)).newPage();
   let total = 0, passed = 0;
   const check = (name, ok, d = '') => { total++; if (ok) passed++; console.log(`${ok ? 'OK  ' : 'FAIL'} ${name} ${d}`); };
-  // 輪の大きさを 1 とした、文字の中心のずれと、輪の中心からいちばん遠い角までの距離（輪の内側の縁は約 0.4）
+  // 輪の大きさを 1 とした、文字の中心のずれと、輪の中心からいちばん遠い角までの距離（輪の内側の縁は約 0.39。字の枠には少し余白がある）
   const measure = () => page.evaluate(() => {
     const b = document.querySelector('.touch-act button'), l = b.querySelector('.act-label'), a = b.getBoundingClientRect(), r = l.getBoundingClientRect();
     const g = document.createRange(); g.selectNodeContents(l); const lines = [...g.getClientRects()].filter((x) => x.width);
     const cx = a.x + a.width / 2, cy = a.y + a.height / 2;
     return { text: l.textContent, dx: (r.x + r.width / 2 - cx) / a.width, dy: (r.y + r.height / 2 - cy) / a.width, w: r.width / a.width, far: Math.max(...lines.map((x) => Math.hypot(Math.max(cx - x.left, x.right - cx), Math.max(cy - x.top - x.height * 0.12, x.bottom - x.height * 0.12 - cy)))) / a.width, lines: new Set(lines.map((x) => Math.round(x.top))).size, px: lines[0] ? parseFloat(getComputedStyle(l).fontSize) * a.width / b.offsetWidth : 0 };
   });
-  const judge = (m, want) => check(`「${want}」`, m.text.replace(/\s/g, '') === want.replace(/\s/g, '') && Math.abs(m.dx) < 0.015 && Math.abs(m.dy) < 0.015 && m.far <= 0.42, `ずれ ${(m.dx * 100).toFixed(1)}%/${(m.dy * 100).toFixed(1)}% 札の幅 ${(m.w * 100).toFixed(0)}% 角まで ${m.far.toFixed(2)} ${m.lines}行 ${m.px.toFixed(1)}px`);
+  const judge = (m, want) => check(`「${want}」`, m.text.replace(/\s/g, '') === want.replace(/\s/g, '') && Math.abs(m.dx) < 0.015 && Math.abs(m.dy) < 0.02 && m.far <= 0.4, `ずれ ${(m.dx * 100).toFixed(1)}%/${(m.dy * 100).toFixed(1)}% 札の幅 ${(m.w * 100).toFixed(0)}% 角まで ${m.far.toFixed(2)} ${m.lines}行 ${m.px.toFixed(1)}px`);
   try {
     await page.goto('http://localhost:4173/FALSE-CROWN/');
     await page.getByText('開発者メニュー', { exact: true }).tap();

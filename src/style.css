@@ -14,6 +14,7 @@
   --crimson2: #e0485c;
   --green: #5ac08a;
   --blue: #5aa0e0;
+  --btn-serif: "FC Mincho", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
   --serif: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", "Source Han Serif JP", serif;
   --sans: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", "Noto Sans JP", "Meiryo", system-ui, sans-serif;
   --text-scale: 1;
@@ -46,6 +47,10 @@ html, body {
 /* ロード画面（2026-12-04 本人の指定）：黒い画面の右下に、金色のエレガントな「Loading…」と、その左に回る印。待ちが長い時だけ出す（ui/loading.ts） */
 @font-face { font-family: "FC Loading"; font-style: normal; font-weight: 500; font-display: block; src: url("/assets/fonts/loading_cormorant_500.woff2") format("woff2"); }
 @font-face { font-family: "FC Loading"; font-style: italic; font-weight: 500; font-display: block; src: url("/assets/fonts/loading_cormorant_500_italic.woff2") format("woff2"); }
+/* 右下の丸いボタンなど、短い言葉の字。使う字だけを入れてある（作り直しは scripts/make-button-font.py）。入っていない字は端末の明朝で出る */
+@font-face { font-family: "FC Mincho"; font-weight: 800; font-display: swap; src: url("/assets/fonts/button_mincho.woff2") format("woff2"); unicode-range: U+3000-9FFF, U+FF01-FFEE, U+2010-22FF; }
+@font-face { font-family: "FC Mincho"; font-weight: 800; font-display: swap; src: url("/assets/fonts/button_mincho_latin.woff2") format("woff2"); unicode-range: U+20-7E; }
+@font-face { font-family: "FC Mincho"; font-weight: 800; font-display: swap; src: url("/assets/fonts/button_mincho_mark.woff2") format("woff2"); unicode-range: U+FF01, U+FF1F; }
 .ld { position: absolute; right: calc(max(22px, 3.4vw) + var(--sa-right)); bottom: calc(max(16px, 4.2vh) + var(--sa-bottom));
   display: flex; align-items: center; gap: 0.62em; font-size: clamp(19px, 5.2vh, 34px); line-height: 1; letter-spacing: 0.1em; opacity: 0; transition: opacity 320ms ease; pointer-events: none; }
 #fade.on.loading .ld { opacity: 1; }
@@ -440,8 +445,11 @@ html body.talking.talking:has(.pt-cards > *) #toasts { top: calc(84px + var(--sa
 html[data-ui-assets~="icons/piece_gold"] .piece::before { width: 1.5em; height: 1.5em; clip-path: none; background: var(--asset-icons-piece-gold) center / contain no-repeat; }
 
 /* 操作パッドと調べるボタン */
-html[data-ui-assets~="control/action"] .touch-act button { background: var(--asset-control-action) center / contain no-repeat; border: 0; border-radius: 50%; text-shadow: 0 2px 6px #000; }
-html[data-ui-assets~="control/action"] .touch-act button.pressed { background: radial-gradient(circle, rgba(255,236,170,0.42) 0%, rgba(255,236,170,0.12) 58%, rgba(255,236,170,0) 70%), var(--asset-control-action) center / contain no-repeat; }
+html[data-ui-assets~="button/round"] .touch-act { right: calc(10px + var(--safe-right)); bottom: calc(14px + var(--safe-bottom)); }
+html[data-ui-assets~="button/round"] .touch-act button { width: 172px; height: 172px; background: var(--asset-button-round) center / contain no-repeat; border: 0; border-radius: 50%; filter: drop-shadow(0 8px 10px rgba(0,0,0,0.6)); }
+html[data-ui-assets~="button/round"] .touch-act button.pressed { background-image: var(--asset-button-round-on); transform: translateY(2px) scale(0.97); }
+/* 近くに何も無い時：石の色にして引っ込める */
+html[data-ui-assets~="button/round"] .touch-act button.idle { background-image: var(--asset-button-round-off); filter: none; opacity: 0.5; }
 
 /* 背景（縦横比を保ったまま画面を覆う） */
 html[data-ui-assets~="background/title"] .title-screen { background: #05060c var(--asset-background-title) center / cover no-repeat; }
@@ -594,10 +602,13 @@ html[data-ui-assets~="panel/hud"] .hud-band .hud-timer { font-size: 1.2em; }
 /* 会話中は上部の帯と記録を隠し、立ち絵やコマンドと重ならないようにする */
 body.talking .hud, body.talking .hud-log, body.talking .prompt { visibility: hidden; }
 /* 行動ボタン：いまできることを 1 語で表示する。対象が無い時は薄くする */
-/* 文字は輪の真ん中。大きさと2行の分け方は ui/actlabel.ts が決める（輪の内側は約 108px） */
-.touch-act .act-label { flex: none; padding: 2px 6px; border-radius: 14px; background: rgba(6,9,20,0.72); font-size: 26px; line-height: 1.15; text-align: center; white-space: nowrap; }
-.touch-act .act-label.mid { font-size: 22px; }
-.touch-act .act-label.long { font-size: 17px; }
+/* 文字は輪の真ん中。2行の分け方と1行の字数（data-n）は ui/actlabel.ts が決める（輪の内側は約 134px） */
+.touch-act .act-label { flex: none; font-family: var(--btn-serif); font-weight: 800; font-size: 46px; line-height: 1.12; color: #fff3d2; text-align: center; white-space: nowrap; text-shadow: 0 0 5px #3a0510, 0 2px 4px #1c0106, 0 3px 9px #1c0106; }
+.touch-act .act-label[data-n="3"] { font-size: 39px; }
+.touch-act .act-label[data-n="3"]:has(br) { font-size: 36px; }
+.touch-act .act-label[data-n="4"] { font-size: 30px; }
+.touch-act .act-label[data-n="5"] { font-size: 25px; }
+.touch-act .act-label[data-n="6"] { font-size: 21px; }
 .touch-act .act-label:empty { display: none; }
 .touch-act button.idle { opacity: 0.55; }
 /* 選択肢が 4 つ以上ある時は 2 列に並べ、画面からはみ出さないようにする */
