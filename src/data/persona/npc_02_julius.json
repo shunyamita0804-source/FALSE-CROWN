@@ -1030,6 +1030,9 @@
   "ls.say.bed.ask.reason": [
    "{nameS}。二人の方が、暖かい。どうだ。"
   ],
+  "ls.say.bed.ask.again": [
+   "{nameS}。今夜も、隣を借りたい。……よく眠れた。"
+  ],
   "ls.say.ev.start.loss.close": [
    "……{nameS}が、いない。昨日は、声がしていたのに"
   ],

@@ -2183,6 +2183,9 @@
   "ls.say.bed.ask.reason": [
    "{nameS}、一緒に寝ませんか？ くっついた方が、絶対あったかいです！"
   ],
+  "ls.say.bed.ask.again": [
+   "{nameS}、今夜も一緒に寝ていいですか？ この前、すごくあったかかったので"
+  ],
   "ls.say.ev.start.loss.close": [
    "……{nameS}、ほんとにいないんだ。朝の「おはよう」、言いそうになっちゃいました"
   ],

@@ -1509,6 +1509,9 @@
   "ls.say.bed.ask.reason": [
    "{nameS}、一緒に寝るぞ。寒いのに、離れてる方がおかしいだろ"
   ],
+  "ls.say.bed.ask.again": [
+   "{nameS}、今夜も隣空けろ。……この前は、よく寝れた"
+  ],
   "ls.say.ev.start.loss.close": [
    "……{nameS}がいねえ。……調子出ねえな"
   ],

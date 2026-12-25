@@ -1492,6 +1492,9 @@
   "ls.say.bed.ask.reason": [
    "{nameS}、一緒に寝ましょう。くっついていれば、朝まで冷えないわ"
   ],
+  "ls.say.bed.ask.again": [
+   "{nameS}、今夜も一緒にどうかしら。この前は、久しぶりによく眠れたのよ"
+  ],
   "ls.say.ev.start.loss.close": [
    "……{nameS}がいないのね。つい、{nameS}の分のお水まで出しかけたわ"
   ],

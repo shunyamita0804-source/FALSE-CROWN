@@ -28,7 +28,7 @@ import { splitSentences } from '../../core/sentences';
 import { button, choose, clearToasts, closeLayer, fade, h, openLayer, type Layer } from '../dom';
 import { canvasImage, setWorldCanvas } from '../worldcanvas';
 import { lsArt, put } from './lsart';
-import { lsKey, lsPillowTopic } from './lssay';
+import { lsFresh, lsKeys, lsPillowTopic, lsStale, lsTold } from './lssay';
 import { gaugeBars } from './ls';
 
 export const LS_BED = 'ls_bed';
@@ -328,7 +328,9 @@ export function lsBedroom(host: LsBedHost) {
       const key = nightSaid.has(k) ? 'calm' : k;
       nightSaid.add(k);
       // 最後の夜に「明日はもっと寒いのか」とは言わない（この夜を越えれば終わり）
-      if (key !== 'calm' || s.stage < LS_STAGES) speak(id, host.tl(`night.${key}`, id));
+      // 毎晩同じつぶやきにしない：この前と同じなら明日のこと、それも言っていれば黙って眠る
+      const say = lsFresh(s, id, [...(key !== 'calm' ? [`night.${key}`] : []), ...(s.stage < LS_STAGES ? ['night.calm'] : [])]);
+      if (say) { lsTold(s, id, say); speak(id, host.tl(say, id)); }
     }
   }
   /** 寝床の前の立つ所（布団は区画の足元、畳は通路の左右） */
@@ -350,7 +352,12 @@ export function lsBedroom(host: LsBedHost) {
   function onVisit(e: LsEvent) {
     if (!on || !e.who || !e.to || !e.about || e.n === undefined || e.n < 0) return;
     const i = bedsNow().findIndex((b) => b.people.includes(e.to!));
-    const text = host.line(`visit.${VISIT_KEYS[e.n] ?? 'tease'}`, e.who, { a: host.name(e.to), b: host.name(e.about) });
+    // 毎晩見に来るので、この前と同じ一言になる夜は、外された時の言い方から選ぶ
+    const tone = VISIT_KEYS[e.n] ?? 'tease';
+    const keys = [`visit.${tone}`, ...(tone === 'doubt' ? ['bed.left.doubt', 'bed.left.cold'] : ['bed.left.calm', 'bed.left.cold'])];
+    const key = lsFresh(s, e.who, keys) ?? lsStale(s, e.who, keys);
+    lsTold(s, e.who, key);
+    const text = host.line(key, e.who, { a: host.name(e.to), b: host.name(e.about) });
     speak(e.who, text, 3800, i >= 0 ? { x: SLOT_X[i] * T + 64, y: SLOT_Y * T + 26 } : undefined);
     const w = away.get(e.who);
     // 読む時間の間は、押して読み終わるまで足元にいる
@@ -442,7 +449,9 @@ export function lsBedroom(host: LsBedHost) {
     if (look) {
       const beds = bedsNow();
       const k = !beds.length ? 'none' : beds.length < alive().length ? 'few' : beds.some((b) => b.good) ? 'good' : 'enough';
-      window.setTimeout(() => !disposed && on && speak(look, host.tl(`bedroom.${k}`, look, { n: alive().length - beds.length })), 1600);
+      const seen = lsFresh(s, look, [`bedroom.${k}`]);
+      if (seen) lsTold(s, look, seen);
+      if (seen) window.setTimeout(() => !disposed && on && speak(look, host.tl(seen, look, { n: alive().length - beds.length })), 1600);
     }
     paint(true);
     requestRender();
@@ -679,13 +688,18 @@ export function lsBedroom(host: LsBedHost) {
   async function askHero(from: CharId) {
     // 原案500（一緒に寝る誘い）：恋人・親しい・布団が足りない・凍えている・損得で、誘い方を変える
     const few = bedsNow().length < alive().length;
-    const line = host.tl(lsKey('bed.ask', ...host.rel(from, 'hero').filter((x) => x === 'lover' || x === 'close' || x === 'grown'), s.p[from].g.t < 35 && 'freeze', few && 'few', 'reason'), from, { name: host.name('hero') });
+    // 毎晩同じ誘い方をしない（その夜に当てはまる言い方の中から、まだ言っていない物）
+    const keys = lsKeys('bed.ask', ...host.rel(from, 'hero').filter((x) => x === 'lover' || x === 'close' || x === 'grown'), s.p[from].g.t < 35 && 'freeze', few && 'few', s.told?.[`${from}|bed.with`] !== undefined && 'again', 'reason');
+    const key = lsFresh(s, from, keys) ?? lsStale(s, from, keys);
+    lsTold(s, from, key);
+    const line = host.tl(key, from, { name: host.name('hero') });
     // 頼みの台詞は問いかけの窓の中に出す（吹き出しは窓の後ろに隠れて読めなかった。2026-12-24）
     const yes = await choose<boolean>(t('ls.sleep.asked', { name: host.name(from) }), h('div', null, h('p', null, `「${line}」`), h('div', { class: 'dim small' }, t('ls.sleep.askedNote'))), [
       { label: t('ls.sleep.yes'), value: true, kind: 'primary', hint: t('ls.sleep.yesSub') },
       { label: t('ls.sleep.no'), value: false, hint: t('ls.sleep.noSub') },
     ], { pauses: false, cancel: false });
     if (!on || !lsValid(s, 'hero', { t: 'bedReply', from, yes })) return;
+    if (yes) lsTold(s, from, 'bed.with');
     host.submit({ t: 'bedReply', from, yes });
     Sound.se(yes ? 'confirm' : 'chip');
     paint(true);

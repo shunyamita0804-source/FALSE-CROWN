@@ -1498,6 +1498,9 @@
   "ls.say.bed.ask.reason": [
    "{nameS}、一緒に寝るぞ。1人ずつ凍えるのは、策が無さすぎる"
   ],
+  "ls.say.bed.ask.again": [
+   "{nameS}、今夜も隣を空けろ。効果は、もう確かめただろう"
+  ],
   "ls.say.ev.start.loss.close": [
    "……{nameS}がいない。……静かすぎて、調子が狂う"
   ],

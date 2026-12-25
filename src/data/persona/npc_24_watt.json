@@ -1506,6 +1506,9 @@
   "ls.say.bed.ask.reason": [
    "{nameS}、い、一緒に寝ませんか。あ、その、寒さの話です、寒さの"
   ],
+  "ls.say.bed.ask.again": [
+   "{nameS}、こ、今夜も、隣いいですか……？ この前、ひ、久しぶりに眠れたんです"
+  ],
   "ls.say.ev.start.loss.close": [
    "……{nameS}、いないんですね。……と、隣、空いたままにしておきます"
   ],

@@ -1493,6 +1493,9 @@
   "ls.say.bed.ask.reason": [
    "{nameS}、一緒に寝ようぜ。ソロよりペアの方が、寒さに強いだろ"
   ],
+  "ls.say.bed.ask.again": [
+   "{nameS}、今夜も隣いいか？ この前の寝床、回復量やばかったんだよ"
+  ],
   "ls.say.ev.start.loss.close": [
    "……{nameS}、いねえんだな。さっき、名前呼びそうになった"
   ],

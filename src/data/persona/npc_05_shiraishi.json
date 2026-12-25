@@ -1508,6 +1508,9 @@
   "ls.say.bed.ask.reason": [
    "{nameS}、一緒に寝ませんか。さっきから、手をこすり合わせていますよね"
   ],
+  "ls.say.bed.ask.again": [
+   "{nameS}、今夜も隣に入れてもらえますか。一度知ってしまうと、一人は寒くて"
+  ],
   "ls.say.ev.start.loss.close": [
    "……{nameS}を、つい目で探してしまいます。癖に、なっていたんですね"
   ],

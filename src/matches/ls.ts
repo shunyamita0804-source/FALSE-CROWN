@@ -420,6 +420,8 @@ export interface LsState {
   wallSaid?: string[];
   /** 残り2人の夜の話で、もう使った話題（lsbed.ts の pillow） */
   pillow?: string[];
+  /** 仲間が主人公に言った台詞と、言ったステージ（`<人>|<台詞の鍵>`。同じ文を続けて言わないため。lssay.ts の lsFresh） */
+  told?: Record<string, number>;
   /** NPC の懐中電灯の貸し出しを済ませた（試合の始めに 1 回。2026-12-15） */
   lightDone?: boolean;
   /** 受付の時間（12-15 本人：チーム決定 → 受付で交換 → 締め切り → 受付台が片付いて奥の扉へ）。until は s.t */

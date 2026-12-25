@@ -1499,6 +1499,9 @@
   "ls.say.bed.ask.reason": [
    "{nameS}、一緒に寝よ？ 寒いの、きらいなの"
   ],
+  "ls.say.bed.ask.again": [
+   "{nameS}、今夜も隣いいよね？ この前、ちゃんといい子にしてたでしょ"
+  ],
   "ls.say.ev.start.loss.close": [
    "……{nameS}、いないんだ。……もう、からかう相手がいないじゃない"
   ],
