@@ -10,6 +10,7 @@
  *   → 点はチームで分ける（そろわなければ賛成の多い案）→ ヒントを先に買う → ほかのチームの人を呼び出す → 練習。
  *   声：題・くじ（端末の文を切った）・お題・点（「同時に発表」の文を切った）・分ける・ヒントは収録のまま。決める・後回し・回答・呼び出す・練習は録り直しまで字幕だけ（docs/voice/cin_slides_1218.md）。
  * 例の問題は説明だけの物（本番の問題集には無い組み合わせ）。数値は data/cin.json が正。
+ * 12-25：受付で買えるのは「ほかのチームのヒント」（正解の発表で照合）。前の「次のヒントを先に買う」の文と声を外した（録り直しまで字幕だけ）。
  */
 import { Sound } from '../audio/audio';
 import CONF from '../data/cin.json';
@@ -26,11 +27,11 @@ const TEAMS = ['A', 'B', 'C'] as const;
 const teamCls = (k: string) => `cin-${k.toLowerCase()}`;
 const hl = (root: ParentNode, sel: string | null) => focus(root, sel, 'cgv-hl');
 
-/** 説明の例（日本語・英語で別の言葉）。lanes：答え 3 つの長さ。stages：①の答えの段階ごとの伏せ字と、その段階で増えるヒント */
+/** 説明の例（日本語・英語で別の言葉）。lanes：答え 3 つの長さ。stages：①の答えの段階ごとの伏せ字と、その段階で増えるヒント。other：受付で買う、ほかのチームのヒント */
 function example() {
   return getLang() === 'en'
-    ? { topic: 'Summer', lanes: [4, 6, 8], stages: [{ mask: '○○○○', hint: 'Fruit' }, { mask: '○○○○', hint: 'Green' }, { mask: '○○○○', hint: 'Citrus' }], answer: 'LIME', cands: ['LIME', 'PLUM', 'PEAR', 'KIWI'], leads: ['LIME', 'MELONS', null] }
-    : { topic: '夏', lanes: [4, 6, 8], stages: [{ mask: '○○○○', hint: '花' }, { mask: '○○○○', hint: '黄色' }, { mask: '○○○○', hint: '背が高い' }], answer: 'ひまわり', cands: ['ひまわり', 'あさがお', 'たんぽぽ', 'コスモス'], leads: ['ひまわり', 'とうもろこし', null] };
+    ? { topic: 'Summer', lanes: [4, 6, 8], stages: [{ mask: '○○○○', hint: 'Fruit' }, { mask: '○○○○', hint: 'Green' }, { mask: '○○○○', hint: 'Citrus' }], other: 'Drinks', answer: 'LIME', cands: ['LIME', 'PLUM', 'PEAR', 'KIWI'], leads: ['LIME', 'MELONS', null] }
+    : { topic: '夏', lanes: [4, 6, 8], stages: [{ mask: '○○○○', hint: '花' }, { mask: '○○○○', hint: '黄色' }, { mask: '○○○○', hint: '背が高い' }], other: '種', answer: 'ひまわり', cands: ['ひまわり', 'あさがお', 'たんぽぽ', 'コスモス'], leads: ['ひまわり', 'とうもろこし', null] };
 }
 
 const maskEl = (mask: string) => h('div', { class: 'cin-mask sl-mask' }, [...mask].map((c) => h('span', { class: `tile${c === '○' ? '' : ' open'}` }, c === '○' ? '' : c)));
@@ -176,7 +177,7 @@ export function cinVoiced(ctx: TutCtx = {}): VoicedGuide {
         },
       },
       {
-        // 受付で 1 メダル → 次のヒントを自分だけ先に読む → 仲間に報告（本当でも嘘でも）→ 公開されたら照合・信用度
+        // 受付で 1 メダル → ほかのチームのヒントを 1 つ、自分だけ読む → 仲間に報告（本当でも嘘でも）→ 正解の発表で照合・信用度
         id: 'hint', title: t('sl.cin.hint.t'), text: t('sl.cin.hint.v'),
         build: () => {
           const credit = AP.credit.initial;
@@ -184,7 +185,7 @@ export function cinVoiced(ctx: TutCtx = {}): VoicedGuide {
             row('sl-flow',
               card('gold', 'buy', slIcon('hint', 'piece_gold'), h('b', null, t('sl.cin.hint.buy', { n: AP.hintCost }))),
               arrow(),
-              card('sl-secret', 'secret', slIcon('hint', 'secret'), h('b', null, t('sl.cin.hint.secret')), hintEl(3, ex.stages[2].hint)),
+              card('sl-secret', 'secret', slIcon('hint', 'secret'), h('b', null, t('sl.cin.hint.secret')), hintEl(1, ex.other)),
               arrow(),
               card('', 'report', slIcon('truth_lie', 'rumor'), h('b', null, t('sl.cin.hint.report')), h('span', { class: 'sl-bubble' }, t('sl.cin.hint.reportLine')), h('small', null, t('sl.cin.hint.trueLie')))),
             row('', card('', 'check', h('b', null, t('sl.cin.hint.check'))), arrow(),

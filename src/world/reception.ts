@@ -47,7 +47,7 @@ export const EXIT_TILES = (F?.service?.exitVia ?? []).map(([x, y]) => footTile(x
 export const SERVICE_MS = 6000;
 /** 順番が来た主人公が受付台へ来るまで待つ時間 */
 export const HERO_TURN_MS = 20_000;
-/** 営業の時間（暫定）：自由時間のうち 9:00〜21:00。奈落マッチの間（watch）は休止 */
+/** 営業の時間（暫定）：自由時間のうち 9:00〜20:30（入浴の始まりまで）。奈落マッチの間（watch）は休止 */
 const OPEN_PHASES = new Set(['morning', 'house', 'night']);
 export const OPEN_FROM = CLOCK.free;
 export const OPEN_TO = CLOCK.bath;
