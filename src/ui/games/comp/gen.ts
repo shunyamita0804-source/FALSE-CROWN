@@ -564,6 +564,13 @@ export function initGen(): void {
       bst.sol = GN[k].best(bst);
       bst.top = bst.sol.got / bst.all;
     }
+    // 開発は盤を削れないので、満点の目安（% の分母）の側を上げて、上限に収める（遅い端末では、1つ目の盤しか試せない事がある）
+    if (k === 'dev' && bst.top > t0hi) {
+      const old = bst.all;
+      bst.all = Math.ceil(bst.sol.got / t0hi);
+      bst.top = bst.sol.got / bst.all;
+      bst.easy *= old / bst.all;
+    }
     return bst;
   };
 }
