@@ -955,9 +955,6 @@
   "ls.say.mur.hungry": [
    "腹へった……"
   ],
-  "ls.say.mur.tired": [
-   "ねみい……"
-  ],
   "ls.say.pactAsk": [
    "次の分配、お互いに回すぞ。いいな"
   ],
@@ -1055,9 +1052,6 @@
   "ls.say.wall.f.defied": [
    "{nameS}、違う部屋に行きやがったな。なめてんのか"
   ],
-  "ls.say.wall.f.wc": [
-   "{name}、便所多くねえか"
-  ],
   "ls.say.wall.f.none": [
    "{nameS}はよく寝てんな。大したもんだ"
   ],
@@ -1111,9 +1105,6 @@
   ],
   "ls.say.night.hungry": [
    "……腹減って寝れねえ"
-  ],
-  "ls.say.night.tired": [
-   "……寝る。何があっても起きねえ……"
   ],
   "ls.say.night.two": [
    "……あったけえ。……寝相悪くても恨むなよ"
@@ -1443,9 +1434,6 @@
   "ls.say.mur.cold.danger": [
    "……震えが、止まらねえ……"
   ],
-  "ls.say.mur.tired.danger": [
-   "……立ってんのも、つれえ……"
-  ],
   "ls.say.last.plain.team": [
    "……俺はここまでだ。お前ら、倒れんなよ"
   ],
@@ -1457,9 +1445,6 @@
   ],
   "ls.say.tobed": [
    "寝室行くぞ。もう寝る"
-  ],
-  "ls.say.tobed.tired": [
-   "……早く寝かせろ。もう立ってられねえ"
   ],
   "ls.say.tobed.cold": [
    "寝る所くらい、あったかくしとけよな"
@@ -1547,9 +1532,6 @@
   ],
   "ls.say.ev.start.lock.kitchen": [
    "……キッチン、駄目だな。あったけえ飯は無しだ"
-  ],
-  "ls.say.ev.start.lock.toilet": [
-   "……トイレもかよ。ふざけやがって"
   ],
   "ls.say.ev.start.lock.many": [
    "……閉まりすぎだろ。考えてる暇はねえ、行くとこ決めるぞ"
@@ -1679,12 +1661,6 @@
   ],
   "ls.say.mealFew": [
    "あ？ これっぽっちか。なめてんのか"
-  ],
-  "ls.say.wcLong": [
-   "何回トイレ行ってんだ、お前"
-  ],
-  "ls.say.wcShrink": [
-   "おい。そのリュック、さっきよりしぼんでんぞ"
   ],
   "ls.say.share": [
    "俺が持ってんのは{items}だ。よそで言うなよ"

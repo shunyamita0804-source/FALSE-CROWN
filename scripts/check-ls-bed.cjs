@@ -44,8 +44,8 @@ const { newPhoneContext } = require('./iphone.cjs');
       const G = window.__fc.G, m = G.state.match.state, g = m.teams[m.p.hero.team];
       if (stage) m.stage = stage;
       if (two) { const x = g.ids.filter((id) => id !== 'hero')[1]; m.p[x].alive = false; m.p[x].died = Math.max(1, m.stage - 1); }
-      for (const id of g.ids) { for (const q of ['w', 'f', 't', 'r']) m.p[id].g[q] = 90; m.p[id].next = false; }
-      if (low) for (const q of ['w', 'f', 't', 'r']) m.p[low === 'mate' ? g.ids.find((x) => x !== 'hero' && m.p[x].alive) : 'hero'].g[q] = 24;
+      for (const id of g.ids) { for (const q of ['w', 'f', 't']) m.p[id].g[q] = 90; m.p[id].next = false; }
+      if (low) for (const q of ['w', 'f', 't']) m.p[low === 'mate' ? g.ids.find((x) => x !== 'hero' && m.p[x].alive) : 'hero'].g[q] = 24;
       g.beds = beds.map((good) => ({ good, people: [] }));
       m.phase = 'rooms'; m.phaseAt = m.t; // 集合の印を、いつもの夜と同じ「済み」に
     }, { beds, two, low, cast, stage });
@@ -115,7 +115,7 @@ const { newPhoneContext } = require('./iphone.cjs');
         await page.waitForTimeout(40);
       }
       console.log('    足元に着く', there, 'ms → 話す', said, 'ms', JSON.stringify(all));
-      ok(there > 0 && said > 0 && said - there < 1500, `見に来てから話すまで ${said - there}ms`);
+      ok(there > 0 && said > 0 && said - there < 2200 /* 前の一言を読んで押すまでの約0.6秒を含む */, `見に来てから話すまで ${said - there}ms`);
       await read('visit');
     }
     if (want('out')) {
@@ -134,7 +134,8 @@ const { newPhoneContext } = require('./iphone.cjs');
     }
     if (want('pair')) {
       console.log('— 残り2人で1枚に寝る夜');
-      for (const [k, o] of [{}, { low: 'mate' }, { stage: 10 }].entries()) {
+      // 最後のステージの夜は、終わると結果発表へ進むので、ほかの夜の後とは別に見る（ONLY=last）
+      for (const [k, o] of [{}, { low: 'mate' }].entries()) {
         await toBed({ beds: [true, true], two: k === 0, ...o }); await share(); await setPos(1, 5, 'up'); await page.waitForTimeout(300);
         await page.evaluate(() => { const m = window.__fc.G.state.match.state, g = m.teams[m.p.hero.team]; const a = g.beds[0].people[0]; g.bedAsks = [{ from: a, to: 'hero', bed: 1 }]; g.beds[0].people = []; m.p[a].bed = undefined; g.beds[1].people = ['hero']; m.p.hero.bed = 1; });
         await read(`pair${k + 1}`, k ? 0 : 4000);
@@ -150,6 +151,10 @@ const { newPhoneContext } = require('./iphone.cjs');
       await page.evaluate(() => { const m = window.__fc.G.state.match.state, g = m.teams[m.p.hero.team]; const two = g.ids.filter((x) => x !== 'hero'); g.beds[0].people = two; for (const x of two) m.p[x].bed = 0; m.p.hero.leftOut = true; });
       await page.waitForTimeout(3000); await page.evaluate(() => window.__lsBed(-1));
       const said = await read('hero'); ok(said.some((x) => x.startsWith('?')) && said.filter((x) => !x.startsWith('?')).length >= 2, '行くか聞かれて、足元で言った一言が出る');
+    }
+    if (ONLY === 'last') {
+      console.log('— 残り2人で1枚に寝る、最後のステージの夜');
+      await toBed({ beds: [true, true], two: true, stage: 10 }); await share(); await page.evaluate(() => window.__lsBed(-1)); await read('last', 0);
     }
     if (want('fell')) {
       console.log('— 主人公が夜に倒れる夜（出ている一言だけ読んで、倒れた場面へ）');

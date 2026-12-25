@@ -5,7 +5,7 @@ const { chromium } = require('playwright'), fs = require('node:fs');
 const { newPhoneContext, untappable } = require('./iphone.cjs');
 // SHARE=1：話の中身を「バッグを見せ合う」にして、受けると2人のバッグが並んで開くか・見た数より少ない報告に気づけるかも見る（2026-12-25）
 const SHARE = process.env.SHARE === '1';
-// ITEMS=1：隠しアイテムの操作だけを見る。ロックの扉の前で「解除する」→小部屋でバッグ→二重底の入れ替え→その場で口にする→黒焦げのキッチンで固形燃料を使うか聞かれる（2026-12-25）
+// ITEMS=1：隠しアイテムの操作だけを見る。ロックの扉の前で「解除する」→小部屋でバッグ（小部屋では口にできない）→黒焦げのキッチンで固形燃料を使うか聞かれる（2026-12-25）
 const ITEMS = process.env.ITEMS === '1';
 (async () => {
   const out = process.argv[2] || '/tmp/ls-gather'; fs.mkdirSync(out, { recursive: true });
@@ -48,7 +48,7 @@ const ITEMS = process.env.ITEMS === '1';
       const s = await st();
       if (!s.alive) throw Error('hero died');
       if (s.stage === stage && s.phase === 'rooms') return s;
-      await page.evaluate(() => { const m = window.__fc.G.state.match.state; for (const id of m.teams[m.p.hero.team].ids) for (const q of ['w', 'f', 't', 'r']) m.p[id].g[q] = Math.max(m.p[id].g[q], 70); });
+      await page.evaluate(() => { const m = window.__fc.G.state.match.state; for (const id of m.teams[m.p.hero.team].ids) for (const q of ['w', 'f', 't']) m.p[id].g[q] = Math.max(m.p[id].g[q], 70); });
       if (s.phase === 'meet' && s.gather === 'morning' && !(await top())) { await setPos(10, 5); await walk('ArrowUp', 900); await door('進む'); await page.waitForTimeout(1500); continue; }
       if (s.phase === 'meet' && s.gather === 'walk' && !(await top())) { await setPos(10, 10); await walk('ArrowUp', 300); continue; }
       if (s.phase === 'meet' && (s.gather === 'table' || s.gather === 'talk')) {
@@ -83,21 +83,19 @@ const ITEMS = process.env.ITEMS === '1';
       await toRooms(stage);
       while (await top()) { if (!(await pass())) await page.keyboard.press('Escape'); await page.waitForTimeout(150); }
       if (ITEMS) {
-        await page.evaluate(() => { const m = window.__fc.G.state.match.state, h = m.p.hero, g = m.teams[h.team]; g.locks = ['food', 'kitchen']; g.used = {}; g.pot = 2; h.plan = 'water'; h.hid = { key: 1, secret: 1, fuel: 1, thermos: 1 }; Object.assign(h.bag, { water: 2, bread: 2, kairo: 1 }); Object.assign(h.known, { water: 1 }); });
+        await page.evaluate(() => { const m = window.__fc.G.state.match.state, h = m.p.hero, g = m.teams[h.team]; g.locks = ['food', 'kitchen']; g.used = {}; g.pot = 2; h.plan = 'water'; h.hid = { key: 1, secret: 1, fuel: 1 }; Object.assign(h.bag, { water: 2, bread: 2, kairo: 1 }); h.lay = [{ k: 'water', x: 0, y: 0 }, { k: 'water', x: 1, y: 0 }, { k: 'bread', x: 2, y: 0 }, { k: 'bread', x: 2, y: 1 }, { k: 'kairo', x: 0, y: 2 }, { k: 'key', x: 1, y: 2 }, { k: 'fuel', x: 2, y: 2 }]; Object.assign(h.known, { water: 1 }); });
         await setPos(7, 7); await walk('ArrowUp', 1300); await page.waitForTimeout(500); await shot('i1-door'); let x = await st();
         ok(x.label.trim() === '解除する', `ロックの扉の前で「解除する」が出る（${x.label.trim() || '-'}、${x.pos.x.toFixed(1)},${x.pos.y.toFixed(1)}）`);
         await pressAct(); await page.locator('.choose-dlg').waitFor({ timeout: 4000 }); await page.waitForTimeout(800); await shot('i2-ask'); await page.locator('.choose-dlg .btn-primary').first().tap(); await page.waitForTimeout(1800);
         x = await st(); ok(x.room === 'food' && !x.out, `鍵で食糧庫に入った（${x.room}）`); await shot('i3-room');
         const fit = async (sel, label) => { const no = await untappable(page, sel); ok(!no.length, `${label}：指が届く ${no}`); };
-        await fit('.ls-rhud-acts .btn', '小部屋のボタン'); await page.locator('.ls-rhud-acts').getByRole('button', { name: 'バッグ' }).tap(); await page.locator('.ls-bagv-bottom').waitFor({ timeout: 4000 }); await page.waitForTimeout(400); await shot('i4-bag'); ok(await page.evaluate(() => { const l = [...document.querySelectorAll('.ls-bagv .ls-bagv-left > *')].map((e) => e.getBoundingClientRect().bottom), n = document.querySelector('.ls-bagv .ls-pane-note').getBoundingClientRect(); return Math.max(...l) <= n.top + 1; }), 'ポケットと下の説明が重ならない'); await fit('.ls-bagv .btn, .ls-bagv-bottom, .ls-bagv-today', 'バッグ');
-        await page.locator('.ls-bagv-bottom').tap(); await page.locator('.ls-sec-cand').first().waitFor({ timeout: 4000 }); await page.waitForTimeout(400); await shot('i5-bottom'); await fit('.ls-sec .btn', '二重底');
-        await page.locator('.ls-sec-cand').nth(1).tap(); await page.waitForTimeout(300); await page.locator('.ls-sec-cand').first().tap(); await page.waitForTimeout(300); const slot = await page.evaluate(() => window.__fc.G.state.match.state.p.hero.slot); ok(slot === 'water', `底の物を入れ替えられる（${slot}）`);
-        await page.getByRole('button', { name: 'バッグに戻る' }).tap(); await page.locator('.ls-bagv-bottom').waitFor({ timeout: 4000 }); await page.waitForTimeout(300); await shot('i6-swapped');
-        const n0 = await page.evaluate(() => window.__fc.G.state.match.state.p.hero.bag.bread); await page.locator('.ls-bagv-slot.bread').first().tap(); await page.waitForTimeout(300); await shot('i7-eat'); await page.locator('.ls-bagv-red').first().tap(); await page.waitForTimeout(500); const n1 = await page.evaluate(() => window.__fc.G.state.match.state.p.hero.bag.bread); ok(n1 === n0 - 1, `小部屋のバッグから口にできる（${n0}→${n1}）`);
-        for (let q = 0; q < 8 && !(await page.evaluate(() => !document.querySelector('.ls-bagv, .lsv'))); q++) { if (!(await click('.lsv'))) await page.keyboard.press('Escape'); await page.waitForTimeout(400); }
+        await fit('.ls-rhud-acts .btn', '小部屋のボタン'); await page.locator('.ls-rhud-acts').getByRole('button', { name: 'バッグ' }).tap(); await page.locator('.ls-gbv').waitFor({ timeout: 4000 }); await page.waitForTimeout(400); await shot('i4-bag'); await fit('.ls-gbv .btn, .ls-gbv .ls-gb-it', 'バッグ');
+        // 小部屋では口にできない（12-25 本人）：物を選んでも、飲み食いのボタンは出ない
+        await page.locator('.ls-gb-it.grab[data-i="2"]').tap(); await page.waitForTimeout(300); await shot('i7-noeat'); ok(!(await page.getByRole('button', { name: '口にする' }).count()), '小部屋のバッグからは口にできない');
+        await page.locator('.ls-gbv .ls-x').tap(); await page.waitForTimeout(400);
         // 開いたまま時間切れ：画面が残らず、共用部屋へ戻る
         await page.locator('.ls-rhud-acts').getByRole('button', { name: 'バッグ' }).tap(); await page.waitForTimeout(300); await page.evaluate(() => { const m = window.__fc.G.state.match.state; m.phaseAt = m.t - 89000; }); await tick(20); await page.waitForTimeout(1500); await tick(5); await page.waitForTimeout(600);
-        x = await st(); ok(x.out && x.pos.room === 'ls_common' && !(await page.locator('.ls-bagv').count()), `バッグを開いたまま時間切れでも、閉じて外へ出る（${x.pos.room}）`);
+        x = await st(); ok(x.out && x.pos.room === 'ls_common' && !(await page.locator('.ls-gbv').count()), `バッグを開いたまま時間切れでも、閉じて外へ出る（${x.pos.room}）`);
         for (let q = 0; q < 900; q++) { x = await st(); if (x.phase === 'cook') break; await page.evaluate(() => { const m = window.__fc.G.state.match.state; const g = m.teams[m.p.hero.team]; g.locks = ['food', 'kitchen']; g.pot = Math.max(2, g.pot); }); if (!(await pass())) { if (x.phase !== 'rooms') await page.evaluate(() => window.__fcAuto?.()); else await setPos(10, 10); } await tick(5); }
         for (let q = 0; q < 40 && !(await page.getByRole('button', { name: /固形燃料を使って作る/ }).count()); q++) { await pass(); await tick(1); await page.waitForTimeout(100); }
         await page.waitForTimeout(400); await shot('i8-fuel'); ok((await page.getByRole('button', { name: /固形燃料を使って作る/ }).count()) === 1 && (await page.getByRole('button', { name: /黙っておく/ }).count()) === 1, `固形燃料を使うか、自分に聞かれる（${(await st()).phase}）`); await fit('.ls-c-side .btn', '燃料');
@@ -116,7 +114,7 @@ const ITEMS = process.env.ITEMS === '1';
       const free = () => page.evaluate(() => { const m = window.__fc.G.state.match.state; const o = (m.offers ?? []).find((q) => q.to === 'hero' && m.p[q.from].team !== m.p.hero.team); if (o) window.__fcSubmit({ t: 'chatReply', from: o.from, yes: false }); });
       await hurry(); await tick(4);
       await hold();
-      await page.evaluate(() => window.__fcSubmit({ t: 'leave', eat: { water: 0, bread: 0, can: 0, cook: 0, spoiled: 0, coat: 0, thick: 0, kairo: 0, blanket: 0, heater: 0 } }));
+      await page.evaluate(() => window.__fcSubmit({ t: 'leave' }));
       await page.waitForTimeout(500);
       // 仲間2人が卓に戻るまで、主人公は離れて待つ
       for (let k = 0; k < 400; k++) { await hurry(); await hold(); const s = await st(); if (s.phase !== 'rooms') break; if (s.mates.every((m) => m.out && m.walk !== 'inside' && [8, 10, 12].includes(m.x) && [7, 9].includes(m.y))) break; if (await top()) await page.keyboard.press('Escape'); await setPos(5, 11); await tick(1); }
@@ -125,7 +123,7 @@ const ITEMS = process.env.ITEMS === '1';
       // 偶数のステージ（OFFER=1 なら全部、0 なら無し）：仲間の1人が主人公に話を持ちかける（録画：「ユリアが話したそう」の札が警報の帯に隠れ、返事をしないので始まらなかった）
       const offer = process.env.OFFER ? process.env.OFFER === '1' : stage % 2 === 0;
       if (offer) {
-        await page.evaluate((kind) => { const m = window.__fc.G.state.match.state; const from = m.teams[m.p.hero.team].ids.filter((x) => x !== 'hero').sort((a, b) => window.__fc.G.state.actors[b].pos.x - window.__fc.G.state.actors[a].pos.x)[0]; m.pacts = m.pacts.filter((x) => x.stage !== m.stage); m.offers = (m.offers ?? []).filter((o) => o.to !== 'hero' || m.p[o.from].team !== m.p.hero.team); m.offers.push({ from, to: 'hero', kind }); if (kind === 'share') { const p = m.p[from], h = m.p.hero; for (const k of Object.keys(p.bag)) p.bag[k] = p.got[k] = p.hand[k] = 0; Object.assign(p.bag, { water: 3, bread: 3 }); p.got.bread = 2; p.room = 'food'; p.hid = { thermos: 1 }; h.bag.water = 2; h.bag.bread = Math.max(1, h.bag.bread); window.__shareMate = from; } const ev = m.events[m.p.hero.team]; ev.push({ stage: m.stage, kind: 'alarm', alarm: 'blackout', n: 1 }); void window.__lsAlarm(); }, SHARE ? 'share' : 'pact');
+        await page.evaluate((kind) => { const m = window.__fc.G.state.match.state; const from = m.teams[m.p.hero.team].ids.filter((x) => x !== 'hero').sort((a, b) => window.__fc.G.state.actors[b].pos.x - window.__fc.G.state.actors[a].pos.x)[0]; m.pacts = m.pacts.filter((x) => x.stage !== m.stage); m.offers = (m.offers ?? []).filter((o) => o.to !== 'hero' || m.p[o.from].team !== m.p.hero.team); m.offers.push({ from, to: 'hero', kind }); if (kind === 'share') { const p = m.p[from], h = m.p.hero; for (const k of Object.keys(p.bag)) p.bag[k] = p.got[k] = 0; /* 9マスちょうど：水2・乾パン3・魔法瓶 */ Object.assign(p.bag, { water: 2, bread: 3 }); p.got.bread = 2; p.room = 'food'; p.hid = { thermos: 1 }; p.lay = [{ k: 'water', x: 0, y: 0 }, { k: 'water', x: 1, y: 0 }, { k: 'thermos', x: 2, y: 0 }, ...[0, 1, 2].map((x) => ({ k: 'bread', x, y: 2 }))]; for (const k of Object.keys(h.bag)) h.bag[k] = h.got[k] = 0; h.bag.water = 1; h.bag.bread = h.got.bread = 1; h.hid = {}; h.lay = [{ k: 'water', x: 0, y: 0 }, { k: 'bread', x: 1, y: 0 }]; window.__shareMate = from; } const ev = m.events[m.p.hero.team]; ev.push({ stage: m.stage, kind: 'alarm', alarm: 'blackout', n: 1 }); void window.__lsAlarm(); }, SHARE ? 'share' : 'pact');
         await page.waitForFunction(() => document.querySelector('.ls-alarm.mini') && document.querySelector('.hall-wait-chip'), null, { timeout: 12000 }).catch(() => {});
         await page.waitForTimeout(700); await shot('4-chip');
         const hit = await page.evaluate(() => { const c = document.querySelector('.hall-wait-chip')?.getBoundingClientRect(), a = document.querySelector('.ls-alarm')?.getBoundingClientRect(); return c && a ? { over: !(a.right <= c.left || a.left >= c.right || a.bottom <= c.top || a.top >= c.bottom), c: [c.left, c.top, c.right, c.bottom].map(Math.round), a: [a.left, a.top, a.right, a.bottom].map(Math.round) } : null; });
@@ -145,8 +143,8 @@ const ITEMS = process.env.ITEMS === '1';
         if (SHARE) {
           await page.waitForTimeout(800);
           await page.locator('.choose-dlg .btn-primary').first().tap(); await page.locator('.ls-share-pane').waitFor({ timeout: 4000 }); await page.waitForTimeout(400); await shot('7-share');
-          const sh = await page.evaluate(() => ({ tags: [...document.querySelectorAll('.ls-share-side')].map((e) => [...e.querySelectorAll('.ls-shown-tag')].map((x) => x.textContent).join(',')), fit: [...document.querySelectorAll('.ls-share-side, .ls-share-side .ls-shown-tag, .ls-share-foot')].every((e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }), over: [...document.querySelectorAll('.ls-share-pane')].map((e) => e.scrollHeight - e.clientHeight) }));
-          console.log('share', JSON.stringify(sh)); ok(sh.fit && sh.over[0] <= 1 && sh.tags[0].split(',').length === 6 && sh.tags[0].includes('今回') && sh.tags[0].includes('前から'), `stage ${stage}: 2人のバッグが並び、札が付いて、はみ出さない`);
+          const sh = await page.evaluate(() => ({ tags: [...document.querySelectorAll('.ls-share-side')].map((e) => [...e.querySelectorAll('.ls-gb-it > span')].map((x) => x.textContent).join(',')), fit: [...document.querySelectorAll('.ls-share-side, .ls-share-side .ls-gb-it, .ls-share-foot')].every((e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }), over: [...document.querySelectorAll('.ls-share-pane')].map((e) => e.scrollHeight - e.clientHeight) }));
+          console.log('share', JSON.stringify(sh)); ok(sh.fit && sh.over[0] <= 1 && sh.tags[0].split(',').length === 5 && sh.tags[0].includes('今回') && sh.tags[0].includes('前から'), `stage ${stage}: 2人のバッグが並び、札が付いて、はみ出さない`);
           const no = await untappable(page, '.ls-share-pane .btn'); ok(!no.length, `stage ${stage}: 閉じるボタンに指が届く ${no}`);
           await page.locator('.ls-share-foot .btn').tap(); await page.waitForTimeout(500); await shot('8-share-said');
           // 仲間は、見せた数より少なく報告する（自分だけが気づける）

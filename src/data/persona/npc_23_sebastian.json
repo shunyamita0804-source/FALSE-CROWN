@@ -479,9 +479,6 @@
   "ls.say.mur.hungry": [
    "……パンの耳でいい……"
   ],
-  "ls.say.mur.tired": [
-   "……腰にくるな"
-  ],
   "ls.say.pactAsk": [
    "次の分配、俺とお前で回し合わないか。"
   ],
@@ -577,9 +574,6 @@
   "ls.say.wall.f.defied": [
    "{nameS}は、決めたのと違う部屋に入ってたな"
   ],
-  "ls.say.wall.f.wc": [
-   "{nameS}の奴、便所が近いな"
-  ],
   "ls.say.wall.f.none": [
    "{nameS}は、いい寝息だな"
   ],
@@ -633,9 +627,6 @@
   ],
   "ls.say.night.hungry": [
    "……腹が減った。……ゆで卵……。"
-  ],
-  "ls.say.night.tired": [
-   "……くたくただ。おやすみ。"
   ],
   "ls.say.night.two": [
    "……隣に誰かいるってのは、いいもんだ。"
@@ -964,9 +955,6 @@
   "ls.say.mur.cold.danger": [
    "……凍る……"
   ],
-  "ls.say.mur.tired.danger": [
-   "……立ってるのが、やっとだ……"
-  ],
   "ls.say.last.plain.team": [
    "……俺はここまでだ。あとは任せたぞ。"
   ],
@@ -978,9 +966,6 @@
   ],
   "ls.say.tobed": [
    "そろそろ寝室に行くか。"
-  ],
-  "ls.say.tobed.tired": [
-   "……もう限界だ。寝かせてくれ。"
   ],
   "ls.say.tobed.cold": [
    "寝室が冷えてないことを祈ろう……"
@@ -1068,9 +1053,6 @@
   ],
   "ls.say.ev.start.lock.kitchen": [
    "キッチンが焦げてるぞ。……俺じゃない、念のため"
-  ],
-  "ls.say.ev.start.lock.toilet": [
-   "トイレもか。……それはまずいな"
   ],
   "ls.say.ev.start.lock.many": [
    "……開いてる所の方が少ないな。どこから行くか決めよう"
@@ -1200,12 +1182,6 @@
   ],
   "ls.say.mealFew": [
    "……おいおい、これで全部か。腹の虫が黙らんぞ"
-  ],
-  "ls.say.wcLong": [
-   "また便所か。腹を冷やしたな？"
-  ],
-  "ls.say.wcShrink": [
-   "おや、その荷物、さっきより細くないか"
   ],
   "ls.say.share": [
    "俺の手持ちは{items}だ。隠し玉は無い"
