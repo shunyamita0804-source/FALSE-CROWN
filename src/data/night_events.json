@@ -158,8 +158,8 @@
   },
   "claimQ": "{x}の言うことを、信じる？",
   "claim": {
-   "living": "このカードは、エースだ。",
-   "prison": "……今の目は、6 だ。"
+   "living": "このカードは、エース。",
+   "prison": "……今の目は、6。"
   },
   "claimStyle": {
    "casual": [

@@ -38,7 +38,7 @@ export const INTERVIEW = {
 } as const;
 
 export type LineKey =
-  | 'open' | 'mainLow' | 'mainLast' | 'swapped' | 'prisonClose' | 'prisonTie' | 'prisonFar'
+  | 'open' | 'mainLow' | 'mainLast' | 'swapped' | 'prisonClose' | 'prisonTie' | 'prisonEven' | 'prisonFar'
   | 'cheerHero' | 'cheerFriend' | 'cheerLover' | 'jab' | 'cheerNone' | 'close' | 'sendHero';
 
 type Entry = string | { t: string; e?: string };
@@ -63,7 +63,7 @@ export interface InterviewFacts {
   who: CharId;
   main?: { id: string; rank: number; n: number; last: boolean };
   swapped?: { holder: CharId; target: CharId };
-  prison?: { id: string; winner: CharId; above?: CharId; diff: number; tie: boolean; close: boolean };
+  prison?: { id: string; winner: CharId; above?: CharId; diff: number; tie: boolean; /** 点は同じで、決定戦なしに順位が決まった */ even: boolean; close: boolean };
   cheers: { to: CharId; kind: 'cheerLover' | 'cheerHero' | 'cheerFriend' }[];
   jab?: CharId;
 }
@@ -94,8 +94,10 @@ export function interviewFacts(s: GameState, who: CharId): InterviewFacts {
     const mine = sc[who] ?? 0;
     const theirs = sc[above] ?? mine;
     const diff = Math.max(0, Math.round(theirs - mine));
-    f.prison = { id: '', winner: pr[0], above, diff, // 同点でも、細かい成績やパズルの順位で決まった日は「決定戦」と言わない（2026-12-25 通し）
-      tie: diff === 0 && !!s.today.broke?.some((g) => g.includes(who) && g.includes(above)), close: diff > 0 && diff <= Math.max(INTERVIEW.closeMin, Math.abs(theirs) * INTERVIEW.closeRate) };
+    // 同点でも、細かい成績やパズルの順位で決まった日は「決定戦」とも「完敗」とも言わない（2026-12-25 通し）
+    const tie = diff === 0 && !!s.today.broke?.some((g) => g.includes(who) && g.includes(above));
+    const even = !tie && diff === 0 && sc[who] !== undefined && sc[above] !== undefined;
+    f.prison = { id: '', winner: pr[0], above, diff, tie, even, close: diff > 0 && diff <= Math.max(INTERVIEW.closeMin, Math.abs(theirs) * INTERVIEW.closeRate) };
   }
   // 応援：恋人 → 主人公 → いちばん仲のいい NPC（2 人まで）
   const others = aliveIds(s).filter((x) => x !== who);
@@ -105,9 +107,10 @@ export function interviewFacts(s: GameState, who: CharId): InterviewFacts {
   const npcs = others.filter((x) => x !== 'hero' && x !== lover);
   const liked = npcs.map((x) => ({ x, v: rel(s, who, x).like })).sort((a, b) => b.v - a.v || (a.x < b.x ? -1 : 1));
   if (f.cheers.length < 2 && liked[0] && liked[0].v >= INTERVIEW.npcLike) f.cheers.push({ to: liked[0].x, kind: 'cheerFriend' });
-  // 毒：いちばん嫌いな NPC（応援する人は除く）
+  // 毒：いちばん嫌いな NPC（応援する人は除く。奈落マッチの感想で褒めたばかりの相手も除く。2026-12-25 通し）
+  const praised = new Set<CharId>([f.prison?.winner, f.prison?.above].filter((x): x is CharId => !!x));
   const foe = npcs
-    .filter((x) => !f.cheers.some((c) => c.to === x))
+    .filter((x) => !f.cheers.some((c) => c.to === x) && !praised.has(x))
     .map((x) => { const q = rel(s, who, x); return { x, v: q.like - q.hostility }; })
     .sort((a, b) => a.v - b.v || (a.x < b.x ? -1 : 1))[0];
   if (foe) {
@@ -161,6 +164,7 @@ export function npcInterview(s: GameState, who: CharId, names: { main?: string; 
     const v = { pmatch, winner: call(f.prison.winner), above: call(f.prison.above), diff: f.prison.diff };
     const sv = { pmatch, winner: staffName(f.prison.winner), above: staffName(f.prison.above), diff: f.prison.diff };
     if (f.prison.tie) { staff('prisonTie', sv); say('prisonTie', v); }
+    else if (f.prison.even) { staff('prisonEven', sv); say('prisonEven', v); }
     else if (f.prison.close) { staff('prisonClose', sv); say('prisonClose', v); }
     else { staff('prisonFar', sv); say('prisonFar', v); }
   }

@@ -1046,13 +1046,13 @@ export function heroHabit(s: GameState, tr: (k: string) => string): string {
   const total = Object.values(g).reduce((x, y) => x + y, 0);
   if (total >= 3) {
     const top = Object.entries(g).sort((a, b) => b[1] - a[1])[0][0];
-    return tr(top === 'white' ? 'after.habit.white' : 'after.habit.bold');
+    return tr(top === 'white' || top === 'red' || top === 'blue' ? `after.habit.${top}` : 'after.habit.bold');
   }
   return tr('after.habit.none');
 }
 
 /** 練習：お互いの癖を知る（手帳の情報に残す。本番の問題や正解は分からない） */
-export function practice(s: GameState, npc: NpcId, heroHabitText: string): { mine: string; theirs: string } {
+export function practice(s: GameState, npc: NpcId, heroHabitText: string): { mine: string; theirs: string; /** 前の練習でも同じ癖を見られた */ again: boolean } {
   markPrison(s, 'practice');
   s.flags[`practiced:${npc}`] = true;
   const theirs = afterPerson(npc)?.habit ?? '';
@@ -1062,7 +1062,9 @@ export function practice(s: GameState, npc: NpcId, heroHabitText: string): { min
   learn(s, npc, i2.id, 'hero', 0.9);
   lifeFriend(s, npc, 2, `practice:${s.day}`);
   addRespect(s, npc, 2, `practice:${s.day}`);
-  return { mine: heroHabitText, theirs };
+  const again = s.flags.habitShown === heroHabitText;
+  s.flags.habitShown = heroHabitText;
+  return { mine: heroHabitText, theirs, again };
 }
 
 /** 格子越しの夜話の相手（隣の房の人。今夜を生き残って奈落棟にいる人のうち、いちばん仲のいい人） */

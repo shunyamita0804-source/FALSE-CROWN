@@ -45,6 +45,10 @@ const area = (a: Rect, b: Rect): number => Math.max(0, Math.min(a.right, b.right
 const UP = [0, 14, 28, 44, 60, 78];
 /** 左右は、話している人の頭の上から外れない所まで（吹き出しの幅の割合） */
 const SIDE = [0, 0.15, -0.15, 0.3, -0.3, 0.42, -0.42];
+/** 近い所がどこもほかの吹き出し・ボタンに掛かる時だけ使う、もう少し遠い所（混んだ集合場所で吹き出し 2 つが重なっていた。2026-12-25 通し） */
+const FAR_UP = [...UP, 96, 116, 138];
+const FAR_SIDE = [...SIDE, 0.55, -0.55, 0.7, -0.7];
+const HARD = 6;
 
 /**
  * 置き場所のずれ（dx, dy。dy は上が負）を決める。x が中心、y が下の辺。
@@ -62,11 +66,16 @@ export function placeBubble(x: number, y: number, w: number, h: number, avoid: r
   };
   let best = { dx: 0, dy: 0 };
   let bv = score(0, 0);
-  for (const up of UP) for (const side of SIDE) {
-    const dx = side * w;
-    const v = score(dx, -up);
-    if (v < bv - 1e-6) { bv = v; best = { dx, dy: -up }; }
-  }
+  const seek = (ups: readonly number[], sides: readonly number[]): void => {
+    for (const up of ups) for (const side of sides) {
+      const dx = side * w;
+      const v = score(dx, -up);
+      if (v < bv - 1e-6) { bv = v; best = { dx, dy: -up }; }
+    }
+  };
+  seek(UP, SIDE);
+  const at = { left: x + best.dx - w / 2, right: x + best.dx + w / 2, bottom: y + best.dy, top: y + best.dy - h };
+  if (avoid.some((o) => o.w >= HARD && area(at, o) > 0)) seek(FAR_UP, FAR_SIDE);
   if (prev && score(prev.dx, prev.dy) <= bv * 1.15 + 120) return prev;
   return best;
 }

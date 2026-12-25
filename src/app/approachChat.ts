@@ -7,6 +7,7 @@
 import { G, type StoryLine } from './game';
 import { choose } from '../ui/dom';
 import { CHAT_DATA, fillChat, noteTalkClosed, pickTopic, reactOf, replyLabel, type ChatPick, type LineT, type Reply } from '../core/approachChat';
+import { clockMinutes } from '../core/clock';
 import { addFriend } from '../core/friendship';
 import { adjustRel, shortName, allied } from '../core/state';
 import { observeAttitude } from '../npc/social';
@@ -85,7 +86,8 @@ export async function playApproachChat(npc: NpcId): Promise<boolean> {
     if (G.state === s) {
       a.busyUntil = s.simTime + 3000;
       a.talkCd.hero = s.simTime + CONFIG.npc.approachHeroCooldown;
-      s.flags[`heroTalk:${s.day}:${npc}`] = true;
+      // 時刻で残す（true だと、奈落マッチの後に会った事も、朝に話した事も「いつ」が消える。決勝の朝に「戻ってきたよ」と言い直していた。2026-12-25 通し）
+      s.flags[`heroTalk:${s.day}:${npc}`] = clockMinutes(s);
       s.flags[`heroMet_${npc}`] = true;
       noteTalkClosed(s);
     }
