@@ -212,6 +212,28 @@ describe('ラスト・サバイバル：決まり', () => {
     expect(lsHave({ ...emptyBag(), water: 3 }, { ...emptyBag(), water: 1 }, null).water).toBe(1);
     expect(lsHave({ ...emptyBag(), water: 3 }, { ...emptyBag(), water: 6 }, { ...emptyBag(), water: 1 }).water).toBe(3); // 前から持っている分は足さない
   });
+  it('12-25：良い布団を譲ると決めた人は、同じステージの間は気が変わらない（何度聞いても同じ手）', () => {
+    const g = freshState(5);
+    let yielded = 0;
+    for (let k = 1; k <= 40; k++) {
+      const s = formed(k);
+      s.stage = 1 + (k % 9);
+      s.phase = 'sleep';
+      const good = { good: true, people: [] as CharId[] };
+      s.teams[0].beds = [good, { good: false, people: [A] }];
+      s.p[A].bed = 1;
+      s.p[B].g = { w: 60, f: 60, r: 80, t: 80 };
+      s.p[C].g = { w: 60, f: 60, r: 20, t: 20 };
+      const ctx = (n: number) => { const c = buildCtx(g, B, 'ls', Rng.from(n)); return { ...c, relation: (o: CharId) => ({ ...c.relation(o), trust: 90, like: 90 }), personality: { ...c.personality, warmth: 100 } }; };
+      const moves = Array.from({ length: 12 }, (_, n) => LS.ai(LS.view(s, B), ctx(n)) as LsMove);
+      const took = moves.filter((m) => m.t === 'bed' && m.bed === 0).length;
+      expect([0, 12]).toContain(took);
+      expect(moves.some((m) => m.t === 'pulse')).toBe(false); // 立って待ち続けない
+      if (!took) yielded++;
+    }
+    expect(yielded).toBeGreaterThan(5);
+    expect(yielded).toBeLessThan(38);
+  });
   it('見せてを断ると2人から疑われ、何もなかったら疑った人が嫌われる', () => {
     const s = formed(6);
     meet(s);

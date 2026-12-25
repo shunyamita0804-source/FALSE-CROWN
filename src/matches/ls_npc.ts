@@ -10,6 +10,7 @@
  */
 import { CC, ccAi, ccValid, type CcState } from './cc';
 import { skill, type AiCtx } from './types';
+import { Rng } from '../core/rng';
 import type { CharId } from '../data/characters';
 import conf from '../data/ls.json';
 import { LS_LEVEL } from '../data/difficulty';
@@ -70,6 +71,9 @@ export function lsOutsider(v: LsView, ctx: AiCtx): boolean {
   return tied && (lsTrustOf(v, ctx, a) + lsTrustOf(v, ctx, b)) / 2 < 48;
 }
 
+/** この人がこのステージに一度だけ決める事。手番のたびに引き直すと、同じステージの中で言う事と動きが食い違う（試合ごとに違う目になるよう、顔ぶれも混ぜる） */
+const oncePerStage = (v: LsView, ctx: AiCtx, what: string, p: number): boolean => Rng.from(`ls:${what}|${ctx.self}|${v.stage}|${v.players.join(',')}|${v.others.map((o) => o.ids.join(',')).join('/')}`).chance(p);
+
 /**
  * 外された人の抜け道（12-14）：組んでいる2人のうち、自分をまだ信じている方（揺さぶれる方）。
  * この人に物を回す・耳打ちする・布団に誘うと、組が割れて組み替わる。外されていなければ null。
@@ -80,8 +84,9 @@ export function lsWedge(v: LsView, ctx: AiCtx): CharId | null {
   const o = mates(v).filter((m) => m.id !== me.id);
   // 相手から自分への気持ちは見えないので、自分の信頼と、前に味方してくれたかで選ぶ
   o.sort((a, b) => lsTrustOf(v, ctx, b.id) + lsBackedBy(v, me.id, b.id) * 6 - (lsTrustOf(v, ctx, a.id) + lsBackedBy(v, me.id, a.id) * 6));
-  // 抜け道を探すのは、主導性・腹黒さ（戦略）がある人。おとなしい人はそのまま外れている
-  return ctx.rng.chance(c01(0.1 + ctx.personality.initiative / 100 * 0.25 + ctx.personality.scheming / 100 * 0.15)) ? o[0].id : null;
+  // 抜け道を探すのは、主導性・腹黒さ（戦略）がある人。おとなしい人はそのまま外れている。
+  // ステージに一度だけ決める（引き直していた時と、手を組む回数・生き残りの数が同じくらいになる割合に合わせた）
+  return oncePerStage(v, ctx, 'wedge', c01(0.12 + ctx.personality.initiative / 100 * 0.3 + ctx.personality.scheming / 100 * 0.18)) ? o[0].id : null;
 }
 
 /** チームの理想の割り振り：足りない順に部屋を選び、その部屋のゲージがいちばん低い人へ */
@@ -569,7 +574,8 @@ function sleepMove(v: LsView, ctx: AiCtx): LsMove {
     // 良い布団が1枚しかない時、自分より弱っている信じる仲間がいれば譲る（面倒見のいい人）
     if (free[0].b.good && free.length === 1 && v.beds.length > 1) {
       const weaker = mates(v).find((m) => m.id !== me.id && m.bed === undefined && Math.min(m.g.r, m.g.t) < Math.min(me.g.r, me.g.t) - 15 && lsTrustOf(v, ctx, m.id) >= 60);
-      if (weaker && ctx.rng.chance(ctx.personality.warmth / 100 * 0.6)) return { t: 'pulse' };
+      // 譲ると決めたら、待たずにほかの寝る所へ（立って待つと、次の手番で気が変わって自分がその布団に入っていた）
+      if (weaker && oncePerStage(v, ctx, 'yield', ctx.personality.warmth / 100 * 0.6)) return { t: 'bed', bed: byTrust[0] && byTrust[0].tr >= 35 ? byTrust[0].i : -1 };
     }
     return { t: 'bed', bed: free[0].i };
   }
