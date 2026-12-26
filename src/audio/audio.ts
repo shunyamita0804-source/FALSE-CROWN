@@ -50,7 +50,8 @@ export const SE = {
   phase: ['maximize_003'],
   result: ['glass_001'],
   drop: ['drop_002'],
-  step: ['footstep00', 'footstep01', 'footstep02', 'footstep03', 'footstep04'],
+  // 足音。Kenney の足音は 1 つの中に「コツ・コツ」と 2 回入っていて歩数と合わないので、1 回だけを切り出した（tools/se/step_se.py、2026-12-26）
+  step: ['step_hit1', 'step_hit2', 'step_hit3', 'step_hit4', 'step_hit5'],
   doorOpen: ['doorOpen_1', 'doorOpen_2'],
   doorClose: ['doorClose_1', 'doorClose_2'],
   locked: ['metalLatch'],
@@ -261,7 +262,10 @@ const SE_GAIN: Partial<Record<SeName, number>> = { step: 0.35, click: 0.6, selec
  * 画面のボタンで鳴らす音。起動してすぐ中身を取り寄せ、最初に触った時に音にしておく（2026-12-05 本人「はじめからのボタンで SE 全部」）。
  * 前は初めて鳴らす時に取り寄せていたので、はじめから〜登録〜オープニングの最初の一押しが、実機の回線では遅れたり落ちたりしていた。
  */
-const UI_SE: SeName[] = ['click', 'select', 'confirm', 'back', 'page', 'open', 'close', 'error', 'toggle', 'notice', 'tick', 'bookOpen', 'bookClose', 'cardSlide', 'phase', 'result', 'gong'];
+const UI_SE: SeName[] = ['click', 'select', 'confirm', 'back', 'page', 'open', 'close', 'error', 'toggle', 'notice', 'tick', 'bookOpen', 'bookClose', 'cardSlide', 'phase', 'result', 'gong', 'step'];
+
+/** 動きの瞬間に合わせて鳴らす音。圧縮の都合で頭に無音が付く端末があるので、音にした後に頭の無音を飛ばして鳴らす */
+const ON_BEAT = new Set<SeName>(['step']);
 
 class AudioManager {
   private ctx: AudioContext | null = null;
@@ -549,6 +553,22 @@ class AudioManager {
     return p;
   }
 
+  private leads = new WeakMap<AudioBuffer, number>();
+  /** 音の頭の無音の長さ（秒）。2ms 手前から鳴らす */
+  private leadOf(b: AudioBuffer): number {
+    let v = this.leads.get(b);
+    if (v === undefined) {
+      const d = b.getChannelData(0);
+      let peak = 0;
+      for (let i = 0; i < d.length; i++) peak = Math.max(peak, Math.abs(d[i]));
+      let i = 0;
+      while (i < d.length && Math.abs(d[i]) < peak * 0.2) i++;
+      v = i < d.length ? Math.max(0, i / b.sampleRate - 0.002) : 0;
+      this.leads.set(b, v);
+    }
+    return v;
+  }
+
   /** 扉を叩く音。素材は使わず、短く低い打音を 3 回、その場で合成する */
   knock(volume = 1): void {
     if (!this.unlocked || !this.ctx || this.suspended || this.seVol <= 0) return;
@@ -725,7 +745,7 @@ class AudioManager {
       const g = this.ctx.createGain();
       g.gain.value = (opts.volume ?? 1) * (SE_GAIN[name] ?? 1);
       src.connect(g).connect(this.seGain!);
-      src.start();
+      src.start(0, ON_BEAT.has(name) ? this.leadOf(b) : 0);
       if (tok) tok.src = src;
     };
     const b = this.load(file);

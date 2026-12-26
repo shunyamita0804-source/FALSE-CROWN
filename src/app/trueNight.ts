@@ -109,17 +109,11 @@ async function walk(s: GameState): Promise<void> {
   document.body.append(veil);
   setScreenOverride(LOUNGE, () => ({ key: 'off', build: () => h('div', { class: 'end-screen-off' }) }));
 
-  let lastTile = '';
   let arrived = false;
   G.cutscene = (dt: number) => {
     // 本棚は開けたまま（world/studyshelf.ts は、書斎を出ると閉める）
     if (hero.pos.room === SHELF_ROOM || hero.pos.room === VAULT_ROOM) s.studyShelf = { mode: 'open', t: s.simTime, want: true };
     moveActor(s, hero, dt, speedOf('hero'));
-    const key = `${hero.pos.room}:${hero.pos.x},${hero.pos.y}`;
-    if (key !== lastTile) {
-      if (lastTile && G.fieldActive) Sound.se('step', { gap: 150 });
-      lastTile = key;
-    }
     if (hero.pos.room === VAULT_ROOM) arrived = true;
     G.guide = arrived || !G.fieldActive ? null : hero.pos.room === SHELF_ROOM ? { to: VAULT_ROOM, label: lineText(TRUE_END.ui.guideIn) } : { to: SHELF_ROOM, label: lineText(TRUE_END.ui.guide) };
     if (G.fieldActive) G.ui.hudUpdate();

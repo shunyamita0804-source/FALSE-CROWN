@@ -189,7 +189,7 @@ export async function heroWalk(env: WalkEnv): Promise<HeroVisit> {
   }
 
   // ---- 毎コマ：歩く・近い物・時計 ----
-  let foot = 0, lastTick = -1, lastOver = -1, kept = 0;
+  let lastTick = -1, lastOver = -1, kept = 0;
   const off = clock.onFrame((ms) => {
     const a = st.act;
     if (!a || env.dead()) return;
@@ -216,8 +216,8 @@ export async function heroWalk(env: WalkEnv): Promise<HeroVisit> {
     if (d) {
       const step = (SPEED * ms) / 1000, nx = a.x + d.x * step, ny = a.y + d.y * step, x0 = a.x, y0 = a.y;
       if (free(st.room, nx, ny)) { a.x = nx; a.y = ny; } else if (free(st.room, nx, a.y)) a.x = nx; else if (free(st.room, a.x, ny)) a.y = ny;
-      a.dir = face4(d, a.dir); a.walk = a.x !== x0 || a.y !== y0;
-      foot += Math.hypot(a.x - x0, a.y - y0); if (foot > 62) { foot = 0; se('step', 0.8); }
+      const go1 = !a.walk; a.dir = face4(d, a.dir); a.walk = a.x !== x0 || a.y !== y0;
+      if (a.walk) S.foot(a, Math.hypot(a.x - x0, a.y - y0), go1);
     } else a.walk = false;
     const c = st.cam, k = 1 - Math.exp(-ms / 170), z = ZOOM[st.room]; c.x += (a.x - c.x) * k; c.y += (a.y - 60 - c.y) * k; c.z += (z - c.z) * k;
     near = spots.filter((s) => (s.on?.() ?? true) && Math.hypot(s.x - a.x, (s.y - a.y) * 1.3) < s.r).sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y))[0] ?? null;
