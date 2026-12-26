@@ -15,6 +15,7 @@ wide → hair → tone → join → fit → sole → rest の順に効く。
 元の絵は resources/characters_original/walk_cycle_1226/ に取っておき、毎回そこから作り直す（重ねがけにならない）。
 待機（stand / stand_diag）の絵を変えたら流し直す。
 直した後に lock-walk-head.py を流す（頭を 4 コマとも同じ 1 枚にそろえる。流さないと顔の上下が別々に動く）。
+主人公の night_a を作り直した時は、その後に clean-night-fringe.py も流す（流さないと髪のふちの赤紫と緑が戻る）。
 使い方: python3 -I scripts/tools/fix-walk-cycle.py [--apply] [--out 確かめ用の保存先] [人物のフォルダ名の一部 ...]
 """
 import json
