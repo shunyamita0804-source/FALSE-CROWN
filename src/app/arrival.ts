@@ -178,7 +178,7 @@ export async function runArrival(): Promise<void> {
     moveActor(s, hero, dt, speedOf('hero'));
     const key = `${hero.pos.room}:${hero.pos.x},${hero.pos.y}`;
     if (key !== lastTile) {
-      if (lastTile && !auto) { walked++; Sound.se('step', { gap: 150 }); }
+      if (lastTile && !auto) walked++;
       lastTile = key;
     }
     if (hero.pos.room !== lastRoom) {

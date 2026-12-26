@@ -43,7 +43,7 @@ import { CLOCK, clockMinutes } from '../core/clock';
 import { releaseSeat, seatTile } from '../world/seats';
 import { DIRS, actorsIn, collisionOf, drainDoorPasses, facingTile, nearbyAction, rescueTrapped, stepToward } from '../world/sim';
 import { face4, keysVector, type Vec } from '../input/stick';
-import { WALK_LINGER_MS, walkFrame } from '../world/walk';
+import { footLanded, WALK_LINGER_MS, WALK_START_PX, walkFrame } from '../world/walk';
 import standAlign from '../data/stand_align.json';
 import { reviewIds } from '../dev/review';
 import { SPECIAL_WEAR, markWearSeen, nightPatternOf, nightWearPattern } from '../ui/art';
@@ -2212,7 +2212,7 @@ export class FieldScene extends Phaser.Scene {
     const label = this.add.text(0, 0, name, plated ? { ...style, strokeThickness: 2, padding: { x: 12, y: 3 } } : style).setOrigin(0.5, 1);
     // 頭の上の吹き出し（「…」など）。困りごと・話し込みに気づきやすいよう、明るい地の吹き出しにする（2026-11-30 本人の案）
     const bubble = this.add.text(0, 0, '', { ...style, fontSize: '24px', fontStyle: 'bold', color: '#3a2a10', strokeThickness: 0, backgroundColor: '#fff6df', align: 'center', padding: { left: 10, right: 10, top: 4, bottom: 4 } }).setOrigin(0.5, 1).setVisible(false);
-    const v: ActorView = { id: a.id, shadow, sprite, label, bubble, dist: 0, idle: 1e9, lastX: NaN, lastY: NaN };
+    const v: ActorView = { id: a.id, shadow, sprite, label, bubble, dist: WALK_START_PX, idle: 1e9, lastX: NaN, lastY: NaN };
     void s;
     this.setTextRes(v);
     return v;
@@ -2294,8 +2294,10 @@ export class FieldScene extends Phaser.Scene {
       v.shadow.setPosition(px, py - 2);
       // 歩行アニメーションは主人公と NPC で共通。進んだ距離でコマを送るので、移動速度と足の動きが常に一致する。
       // 1 マスと次の 1 マスの継ぎ目で一瞬だけ止まって見えないよう、止まってから少し経つまでは歩行のままにする。
-      const moved = Number.isNaN(v.lastX) ? 0 : Math.abs(px - v.lastX) + Math.abs(py - v.lastY);
+      // 斜めも実際に進んだ長さで数える（縦と横を足すと、斜めだけ足が 1.4 倍速く動き、歩幅も足音も合わない）
+      const moved = Number.isNaN(v.lastX) ? 0 : Math.hypot(px - v.lastX, py - v.lastY);
       const jumped = moved > TILE * 1.5;
+      const stepFrom = v.dist;
       v.lastX = px;
       v.lastY = py;
       // 会話や説明の画面で館の時間が止まった時は、マスの途中（a.step あり）でも進まない。その間は片足を上げたまま固まらず、立ち姿にする
@@ -2304,7 +2306,9 @@ export class FieldScene extends Phaser.Scene {
         v.idle = 0;
       } else v.idle += dt;
       const walking = v.idle < (a.step || pose?.moving ? WALK_LINGER_MS * 2 : WALK_LINGER_MS);
-      if (!walking || jumped) v.dist = 0;
+      if (!walking || jumped) v.dist = WALK_START_PX;
+      // 足音は、主人公の足が床に着いたコマに替わった時に鳴らす（どの場面で歩いても同じ。マスが替わった時に鳴らすと、斜めや歩き出しで足とずれる）
+      else if (a.id === 'hero' && G.fieldVisible && !fading() && footLanded(stepFrom, v.dist)) Sound.se('step');
       const folder = this.folderOf(a.id);
       const standKey = `stand:${folder}`;
       const walkKey = `char:${folder}`;

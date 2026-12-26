@@ -239,7 +239,6 @@ interface FieldLike {
 let freeEnd: (() => void) | null = null;
 /** 自由時間の締切の直前に主人公と同行していた人（集合移動で一緒に向かう） */
 let lastCompanions: CharId[] = [];
-let lastStepKey = '';
 let running = false;
 /** 前のコマの終わりの館の時刻（同じ大会・同じ日・同じ時間帯の間だけ使う） */
 let lastClock: { span: string; min: number } | null = null;
@@ -380,11 +379,6 @@ export const G = {
     if (s.phase === 'watch' && hero.pos.room === 'dining' && !s.flags[`watchChime:${s.day}`] && !anyModal()) { s.flags[`watchChime:${s.day}`] = true; Sound.chime(0.8); }
     // 主人公が見ている人（出来事に呼び寄せる人を選ぶ時、さっき見た人は使わない。world/presence.ts）
     noteSeen(s);
-    const key = `${hero.pos.room}:${hero.pos.x},${hero.pos.y}`;
-    if (key !== lastStepKey) {
-      if (lastStepKey && lastStepKey.split(':')[0] === hero.pos.room) Sound.se('step', { gap: 150 });
-      lastStepKey = key;
-    }
     // トイレ・シャワーの個室の中では、NPC から話しかけられない（主人公は手がふさがっている扱い）
     // 困りごと・NPC どうしの話し込み（app/lifeScenes.ts）：その日の人を部屋に留め、近づくと場面
     // 初めて自分の棟に入った時の館内の案内（app/wingTour.ts）が始まったコマは、ほかの出来事を始めない（配給の場面などは案内の後）
@@ -583,7 +577,6 @@ export const G = {
               if (from === RECEPTION) releaseReception(s, 'hero');
               // 他人の個室へ入るところは、廊下にいた人に見られることがある
               if (isBedroom(d.to) && ownerOfRoom(s, d.to) && ownerOfRoom(s, d.to) !== 'hero') witnessEntry(s, ownerOf(s, d.to), 'hero', from, rngOf(s));
-              lastStepKey = '';
               setFieldBgm();
             }
             await new Promise((r) => setTimeout(r, 260));
@@ -705,7 +698,6 @@ export const G = {
       await fade(true, 170, `${destName.startsWith(dest.floor) ? '' : dest.floor + '　'}${destName}`);
       placeIn(s, 'hero', room);
       if (dest.area === 'secret') s.flags[`visited_${room}`] = true;
-      lastStepKey = '';
       setFieldBgm();
       save();
       await new Promise((r) => setTimeout(r, 260));
@@ -1260,7 +1252,6 @@ function freePhase(): Promise<void> {
   const s = G.state!;
   G.fieldVisible = true;
   G.fieldActive = true;
-  lastStepKey = '';
   clampPhaseLeft(s);
   G.ui.hudShow(true);
   G.ui.hudUpdate();

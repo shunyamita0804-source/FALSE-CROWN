@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { freshState } from './helpers';
 import { moveActor, placeIn, speedOf, tryStep } from '../src/world/sim';
-import { WALK_FRAME_PX, walkFrame } from '../src/world/walk';
+import { footLanded, WALK_FRAME_PX, WALK_START_PX, walkFrame } from '../src/world/walk';
 const TILE = 64;
 
 /** 生活棟の廊下（横に長い床）で、主人公を右へ歩かせる */
@@ -63,5 +63,19 @@ describe('歩行', () => {
     expect(walkFrame(TILE)).toBe(2);
     expect(walkFrame(TILE * 1.5)).toBe(3);
     expect(walkFrame(TILE * 2)).toBe(0);
+  });
+
+  it('足音は足が床に着いたコマ（1・3 コマ目）に替わった時だけで、1 マスに 1 歩', () => {
+    let d = WALK_START_PX;
+    let n = 0;
+    expect(walkFrame(d)).toBe(1);
+    for (let k = 0; k < 1000; k++) {
+      const next = d + 6.4;
+      const landed = footLanded(d, next);
+      expect(landed).toBe(walkFrame(next) !== walkFrame(d) && walkFrame(next) % 2 === 0);
+      if (landed) n++;
+      d = next;
+    }
+    expect(n).toBe(Math.floor(d / TILE));
   });
 });

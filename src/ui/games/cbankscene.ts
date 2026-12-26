@@ -11,6 +11,7 @@ import { assetUrl, charFolder } from '../../assets/registry';
 import type { CharId } from '../../data/characters';
 import type { CbankLedger, CbankRec } from '../../matches/cbank';
 import { t } from '../../i18n/i18n';
+import { footLanded, WALK_START_PX, walkFrame } from '../../world/walk';
 import { h } from '../dom';
 import { faceUrl, portraitUrl } from '../art';
 import { swapFace } from '../loading';
@@ -102,7 +103,7 @@ export const STAND = { x: 640, y: 432 };
 const BODY = 0.65;
 
 export type Dir = 'down' | 'up' | 'left' | 'right';
-interface Actor { id: CharId; x: number; y: number; dir: Dir; walk: boolean; ph: number; s: number; oy: number; sink: boolean; fade: number }
+interface Actor { id: CharId; x: number; y: number; dir: Dir; walk: boolean; ph: number; /** 歩いた長さ（足の動きと足音） */ dist: number; s: number; oy: number; sink: boolean; fade: number }
 interface Coin { x0: number; y0: number; x: number; y: number; to: { x: number; y: number }; t: number; d: number; h: number }
 
 export interface CbkEnv {
@@ -146,7 +147,7 @@ export function createCbkScene(env: CbkEnv) {
     cx.save(); cx.globalAlpha = a.fade;
     if (!a.sink) { cx.fillStyle = 'rgba(8,6,16,.36)'; cx.beginPath(); cx.ellipse(a.x, a.y + 1, 34, 9, 0, 0, 7); cx.fill(); }
     cx.translate(a.x, a.y + a.oy); cx.scale(s, s * (a.walk ? 1 : 1 + Math.sin(a.ph * 2.4) * 0.006));
-    cx.drawImage(i, (a.walk ? Math.floor(a.ph * 7) % 4 : col) * 192, (a.walk ? col : 0) * 256, 192, 256, -96, -240, 192, 256);
+    cx.drawImage(i, (a.walk ? walkFrame(a.dist) : col) * 192, (a.walk ? col : 0) * 256, 192, 256, -96, -240, 192, 256);
     cx.restore();
   }
   /** 扉の奥の部屋と、床にこぼれる明かり */
@@ -249,9 +250,16 @@ export function createCbkScene(env: CbkEnv) {
     const a = S.act!, x0 = a.x, y0 = a.y, dx = x - x0, dy = y - y0, L = Math.hypot(dx, dy);
     if (L < 2) return;
     a.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down'; a.walk = true;
-    let st = 0;
-    await tween((L / sp) * 1000, (k) => { a.x = x0 + dx * k; a.y = y0 + dy * k; const n = Math.floor((L * k) / 62); if (n > st) { st = n; se('step', 0.8); } }, 'lin');
+    let at = 0;
+    foot(a, 0, true);
+    await tween((L / sp) * 1000, (k) => { a.x = x0 + dx * k; a.y = y0 + dy * k; foot(a, L * k - at); at = L * k; }, 'lin');
     a.walk = false;
+  }
+  /** 歩いた長さだけ足を動かし、足が床に着いたコマで足音を鳴らす。歩き出しは足を上げたコマから */
+  function foot(a: Actor, len: number, start = false): void {
+    const from = start ? WALK_START_PX : a.dist;
+    a.dist = from + len;
+    if (footLanded(from, a.dist)) se('step', 0.8);
   }
   const turn = (d: Dir) => { S.act!.dir = d; };
   const fade = (to: number, ms = 220) => { const f = S.dark; return tween(ms, (k) => { S.dark = f + (to - f) * k; }, 'lin'); };
@@ -323,7 +331,7 @@ export function createCbkScene(env: CbkEnv) {
   async function begin(id: CharId, cls: string, at?: { x: number; y: number; dir: Dir }): Promise<void> {
     await Promise.all([...Object.values(ROOM).map((r) => r.bg), ...Object.values(PROPS).flat(2), 'cbank/ledger', sheet(id, 'stand'), sheet(id, 'walk')].map(load));
     for (const e of ['smirk', 'smile', 'surprise']) new Image().src = portraitUrl(id, e);
-    Object.assign(S, { room: 'recep', door: [0, 0], safe: [0, 0, 0], pile: [1, 1, 1], trap: 0, dark: 1, coins: [], spot: 0, shake: 0, act: { id, x: 640, y: 560, dir: 'up', walk: false, ph: 0, s: 1, oy: 0, sink: false, fade: 1, ...at } });
+    Object.assign(S, { room: 'recep', door: [0, 0], safe: [0, 0, 0], pile: [1, 1, 1], trap: 0, dark: 1, coins: [], spot: 0, shake: 0, act: { id, x: 640, y: 560, dir: 'up', walk: false, ph: 0, dist: WALK_START_PX, s: 1, oy: 0, sink: false, fade: 1, ...at } });
     Object.assign(S.cam, { x: 640, y: 400, z: 1 }); clear(); clock.rate = 1; ff.classList.remove('on');
     el.className = `cbk-live ${cls}`; where.textContent = t('cbank.room.recep'); show(el, true); draw();
   }
@@ -403,7 +411,7 @@ export function createCbkScene(env: CbkEnv) {
 
   show(el, false); clear();
   return {
-    el, S, read, cam, walk, turn, room, openDoor, coinsTo, potTo, count, face, faceSay, faceOff, think, begin, end, fade, live, verdict, setObs, react, watching, clear, write, ledc, show, where, beat, se, say, potn, pocn, who, rec, pocket,
+    el, S, read, cam, walk, foot, turn, room, openDoor, coinsTo, potTo, count, face, faceSay, faceOff, think, begin, end, fade, live, verdict, setObs, react, watching, clear, write, ledc, show, where, beat, se, say, potn, pocn, who, rec, pocket,
     /** 描く大きさ（端末の画素に合わせる） */
     size(k: number, o = { l: 0, r: 0, y: 0 }) { Object.assign(out, o); cv.width = Math.round((CBK_W + o.l + o.r) * k); cv.height = Math.round((CBK_H + o.y * 2) * k); if (!el.hidden) draw(); },
   };
