@@ -2,6 +2,7 @@ import { t as tt } from '../../../i18n/i18n';
 import { gateCanvas } from '../../../display/canvasGate';
 import { labelN } from '../../actlabel';
 import { setText } from '../../dom';
+import { footLanded } from '../../../world/walk';
 import { $, AU, FR, U, WD, img, listen } from './ctx';
 
 /** 歩く土台：部屋・人・扉・指の操作・手ごたえ（数字が飛ぶ・画面がゆれる） */
@@ -326,8 +327,12 @@ export function initWorld(): void {
       dy = b.y - a.y;
     a.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 2 : 3) : dy < 0 ? 1 : 0;
   };
+  /** 歩く絵 1 コマで進む長さ。歩き出しは足を上げたコマから始め、足が床に着いたコマで主人公の足音を鳴らす（world/walk.ts と同じ） */
+  const FRAME = 34;
   const step = (a: any, dx: any, dy: any) => {
-    a.dist += Math.hypot(dx, dy);
+    const from = a.mv > 0 ? a.dist : FRAME;
+    a.dist = from + Math.hypot(dx, dy);
+    if (a === WD.hero && footLanded(from, a.dist, FRAME)) U.se('step', 0.22);
     a.mv = 0.1;
     if (Math.abs(dx) > Math.abs(dy) * 0.9) a.dir = dx < 0 ? 2 : 3;
     else a.dir = dy < 0 ? 1 : 0;
@@ -401,8 +406,7 @@ export function initWorld(): void {
       WD.onRoom && WD.onRoom(a.room);
     }
   };
-  let fade = 0,
-    stp = 0;
+  let fade = 0;
 
   // ---- 指とキー ----
   const J: any = { on: null, x: 0, y: 0, dx: 0, dy: 0 },
@@ -622,7 +626,7 @@ export function initWorld(): void {
     const im = img('w_' + a.w);
     if (!im.complete || !im.width) return;
     const m = a.mv > 0,
-      fr = m ? Math.floor(a.dist / 34) % 4 : a.dir,
+      fr = m ? Math.floor(a.dist / FRAME) % 4 : a.dir,
       row = m ? a.dir : 4,
       y = a.y + (a.hop || 0);
     if (!a.nap && !a.sit) {
@@ -907,11 +911,6 @@ export function initWorld(): void {
         else if (free(h.room, h.x, y)) h.y = y;
         step(h, dx * v, dy * v);
         if (h.x === x0 && h.y === y0) h.mv = 0;
-        stp += v;
-        if (stp > 66) {
-          stp = 0;
-          U.se('step' + ((R() * 4) | 0), 0.22);
-        }
         const D = !WD.shut && RM[h.room].d.find((q: any) => IN(q, h.x, h.y));
         if (D) {
           if (WD.gate && !WD.gate(D[4])) {

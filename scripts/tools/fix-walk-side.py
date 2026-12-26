@@ -13,6 +13,7 @@ walk@2x（4 列 × 4 行、1 コマ 192×256、行は 下・上・左・右、�
 元の絵は resources/characters_original/walk_side_1218/ に取っておき、毎回そこから作り直す（重ねがけにならない）。
 scripts/tools/align-sprite-heads.py（12-17、scale_1217 の元の絵から作り直す）を後で流すとこの直しが消えるので、
 流したら必ずこの道具も流し直す。
+12-26 に運びごと直した絵（docs/walk_cycle_1226_plan.json と、アレン＝fix-allen-walk.py）は対象から外す。
 使い方: python3 -I scripts/tools/fix-walk-side.py [--apply] [--only 部分一致]
 """
 import os, sys, shutil, json
@@ -154,10 +155,13 @@ def main():
     apply = '--apply' in sys.argv
     only = sys.argv[sys.argv.index('--only') + 1] if '--only' in sys.argv else ''
     report = {}
+    done = json.load(open(os.path.join(ROOT, 'docs/walk_cycle_1226_plan.json'), encoding='utf-8'))
     for d, _, files in sorted(os.walk(CH)):
         if 'walk@2x.webp' in files:
             rel = os.path.relpath(os.path.join(d, 'walk@2x.webp'), CH)
             if only and only not in rel:
+                continue
+            if rel[:-len('@2x.webp')] in done or rel.startswith('npc_17_allen'):
                 continue
             n = fix_sheet(rel, apply)
             if n:
