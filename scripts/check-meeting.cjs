@@ -100,7 +100,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
       await page.evaluate(() => { window.__fc.G.interact({ kind: 'stand' }); });
       await page.waitForTimeout(300);
       const stood = await page.evaluate(() => !window.__fc.G.state.actors.hero.seat);
-      check(`会議室 A ${sid}：入口から接近位置へ歩き、座って立てる（腰の位置、rear と foreground の間）`, p && p.room === room && p.x === t.x && p.y === t.y && near?.kind === 'sit' && sat === sid && v.d > v.rear && v.d < v.fg && Math.abs(v.x - v.hip[0]) <= (v.edge ? 20 : 0) && v.y === v.hip[1] && stood, JSON.stringify({ p, near, sat, v, stood }));
+      check(`会議室 A ${sid}：入口から接近位置へ歩き、座って立てる（腰の位置、rear と foreground の間）`, p && p.room === room && p.x === t.x && p.y === t.y && near?.kind === 'sit' && sat === sid && v.d > v.rear && v.d < v.fg && Math.abs(v.x - v.hip[0]) <= (v.edge ? 20 : 0) && v.y >= v.hip[1] && v.y - v.hip[1] <= (v.edge ? 13 : 0) && stood, JSON.stringify({ p, near, sat, v, stood }));
     }
     // NPC 6 人：4 人が座り、2 人が立ち位置へ（walkToMeeting）
     await page.evaluate(([room]) => {

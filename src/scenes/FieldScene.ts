@@ -80,8 +80,11 @@ function diagRow(dx: number, dy: number): number | undefined {
   if (!dx || !dy) return undefined;
   return dy > 0 ? (dx > 0 ? 0 : 1) : dx > 0 ? 2 : 3;
 }
-/** 横向きの席で、すねの後ろの縁を測る行（着席の絵 96×128 の中）、使う長さの範囲、座面の縁の内側へ隠す分 */
-const SHIN_BACK = { rows: [106, 108, 110, 112], normal: 10, min: 3, max: 22, under: 3 } as const;
+/** 横向きの席（Seat.edge あり）の座り位置。着席の絵 96×128 の px で、人ごとに絵を測って決める（seatAt）。
+ *  rows＝すねの後ろの縁を測る行、min・max＝腰からすねまでの長さの範囲、under＝座面の縁の内側へ隠す分（ワールドの px）、
+ *  back・deep＝背中の行と、背中からすねまでの最低の奥行き（長いコートの裾をすねと取り違えないため）、
+ *  thigh＝太ももの下の縁をそろえる行（リチャードの絵。本人の合格 2026-12-26）、inset＝その縁を測る列（すねから腰の側へ）、drop＝下げる上限 */
+const SIDE_SEAT = { rows: [106, 108, 110, 112], normal: 10, min: 3, max: 22, under: 3, back: 86, deep: 19, thigh: 99, inset: 5, drop: 9 } as const;
 const SEAT_DIR: Record<Facing, Dir> = { N: 'up', S: 'down', E: 'right', W: 'left', NE: 'right', SE: 'right', NW: 'left', SW: 'left' };
 /** 座っている人の名前の札・吹き出しの高さの基準（腰から上へ、セル内の px） */
 const SEAT_HIP_Y = 82;
@@ -648,36 +651,43 @@ export class FieldScene extends Phaser.Scene {
     return key;
   }
 
-  /** 横向きの着席の絵の、腰からすねの後ろの縁までの長さ（等倍の px、前向きが正）。絵の、ひざと足の間の行で測る */
-  private shinBack = new Map<string, number>();
-  private seatX(seat: Seat, sitKey: string, bk: number): number {
-    if (seat.edge === undefined || !this.textures.exists(sitKey)) return seat.hip[0];
+  /** 横向きの着席の絵の、腰からすねの後ろの縁までの長さ（shin、前向きが正）と、太ももの下の縁を座面の真ん中へ下げる分（drop）。等倍の px */
+  private sideSit = new Map<string, { shin: number; drop: number }>();
+  /** 席に座る人の腰の位置。横向きの席は、すねを座面の前の縁に、太ももを座面の手前と奥の真ん中に合わせる（腰の高さは絵ごとに違う） */
+  private seatAt(seat: Seat, sitKey: string, bk: number): { x: number; y: number } {
+    if (seat.edge === undefined || !this.textures.exists(sitKey)) return { x: seat.hip[0], y: seat.hip[1] };
     const east = seat.facing === 'E';
     const key = `${sitKey}:${east ? 'E' : 'W'}`;
-    let n = this.shinBack.get(key);
-    if (n === undefined) {
-      n = SHIN_BACK.normal;
+    let m = this.sideSit.get(key);
+    if (!m) {
+      m = { shin: SIDE_SEAT.normal, drop: 0 };
       const fr = this.textures.getFrame(sitKey, DIR_ROW[east ? 'right' : 'left']);
       const c = document.createElement('canvas');
       c.width = fr.cutWidth; c.height = fr.cutHeight;
       const g = c.getContext('2d', { willReadFrequently: true });
       if (g) {
         g.drawImage(fr.source.image as CanvasImageSource, fr.cutX, fr.cutY, fr.cutWidth, fr.cutHeight, 0, 0, c.width, c.height);
+        const d = g.getImageData(0, 0, c.width, c.height).data;
         const k = c.width / CHAR_W;
-        const at: number[] = [];
-        for (const row of SHIN_BACK.rows) {
-          const d = g.getImageData(0, Math.round(row * k), c.width, 1).data;
-          for (let i = 0; i < c.width; i++) {
-            const x = east ? i : c.width - 1 - i;
-            if (d[x * 4 + 3] > 128) { at.push(i / k - CHAR_W / 2); break; }
-          }
-        }
-        at.sort((a, b) => a - b);
-        if (at.length) n = Math.max(SHIN_BACK.min, Math.min(SHIN_BACK.max, at[Math.floor(at.length / 2)]));
+        /** 後ろ側から i 列目・上から r 行目（絵の px）が塗られているか */
+        const on = (i: number, r: number) => d[(r * c.width + (east ? i : c.width - 1 - i)) * 4 + 3]! > 128;
+        /** その行の、いちばん後ろの縁（腰から前向きに） */
+        const rear = (row: number): number | undefined => {
+          for (let i = 0; i < c.width; i++) if (on(i, Math.round(row * k))) return i / k - CHAR_W / 2;
+          return undefined;
+        };
+        const at = SIDE_SEAT.rows.map(rear).filter((q): q is number => q !== undefined).sort((a, b) => a - b);
+        const shin = at.length ? at[Math.floor(at.length / 2)]! : SIDE_SEAT.normal;
+        const back = rear(SIDE_SEAT.back) ?? -Infinity;
+        m.shin = Math.max(SIDE_SEAT.min, Math.min(SIDE_SEAT.max, Math.max(shin, back + SIDE_SEAT.deep)));
+        const col = Math.round((CHAR_W / 2 + m.shin - SIDE_SEAT.inset) * k);
+        let r = c.height - 1;
+        while (r >= 0 && !on(col, r)) r--;
+        if (r >= 0) m.drop = Math.max(0, Math.min(SIDE_SEAT.drop, SIDE_SEAT.thigh - (r + 1) / k));
       }
-      this.shinBack.set(key, n);
+      this.sideSit.set(key, m);
     }
-    return seat.edge + (east ? -1 : 1) * (n * CHAR_SCALE * bk + SHIN_BACK.under);
+    return { x: seat.edge + (east ? -1 : 1) * (m.shin * CHAR_SCALE * bk + SIDE_SEAT.under), y: seat.hip[1] + m.drop * CHAR_SCALE * bk };
   }
 
   /** 背を向けて座る席（N 向き）の、体を描いてよい下の端（ワールドの y）。前の絵（背もたれ・座面）の幅の広い所の下の縁。
@@ -2327,25 +2337,25 @@ export class FieldScene extends Phaser.Scene {
           if (v.sprite.isCropped) v.sprite.setCrop();
         }
         v.sprite.setDisplaySize(CHAR_W * CHAR_SCALE * bk, CHAR_H * CHAR_SCALE * bk);
-        const sx = this.seatX(seat, sitKey, bk);
-        v.sprite.setPosition(sx, seat.hip[1]).setDepth(seatDepth(this.roomId, seat));
+        const { x: sx, y: sy } = this.seatAt(seat, sitKey, bk);
+        v.sprite.setPosition(sx, sy).setDepth(seatDepth(this.roomId, seat));
         const clipY = this.seatClipY(this.roomId, seat);
         if (clipY !== null) {
-          const top = seat.hip[1] - v.sprite.originY * v.sprite.displayHeight;
+          const top = sy - v.sprite.originY * v.sprite.displayHeight;
           v.sprite.setCrop(0, 0, v.sprite.frame.width, Math.max(0, Math.min(v.sprite.frame.height, (clipY - top) / v.sprite.scaleY)));
         }
         if (seat.over) {
           // 上半身（seat.over.y より上）だけを、家具より手前にもう 1 枚重ねる（絵は加工しない。切り取りの範囲だけ）
           const o = (v.over ??= this.add.sprite(0, 0, v.sprite.texture.key));
           o.setTexture(v.sprite.texture.key, v.sprite.frame.name).setOrigin(v.sprite.originX, v.sprite.originY)
-            .setDisplaySize(v.sprite.displayWidth, v.sprite.displayHeight).setPosition(sx, seat.hip[1]).setDepth(seat.over.depth).setVisible(true);
-          const top = seat.hip[1] - v.sprite.originY * v.sprite.displayHeight;
+            .setDisplaySize(v.sprite.displayWidth, v.sprite.displayHeight).setPosition(sx, sy).setDepth(seat.over.depth).setVisible(true);
+          const top = sy - v.sprite.originY * v.sprite.displayHeight;
           const rows = Math.max(0, Math.min(v.sprite.frame.height, (seat.over.y - top) / v.sprite.scaleY));
           o.setCrop(0, 0, v.sprite.frame.width, rows);
         } else v.over?.setVisible(false);
         v.shadow.setVisible(false);
-        v.label.setPosition(sx, seat.hip[1] - (SEAT_HIP_Y - 8) * CHAR_SCALE * bk).setDepth(8700);
-        if (a.bubble && a.bubble.until > s.simTime && (a.bubble.from ?? 0) <= s.simTime) v.bubble.setText(bubbleNow(calledRight(a.id, a.bubble), s.simTime)).setPosition(sx, seat.hip[1] - (SEAT_HIP_Y + 4) * CHAR_SCALE * bk - 10).setDepth(8701).setVisible(true);
+        v.label.setPosition(sx, sy - (SEAT_HIP_Y - 8) * CHAR_SCALE * bk).setDepth(8700);
+        if (a.bubble && a.bubble.until > s.simTime && (a.bubble.from ?? 0) <= s.simTime) v.bubble.setText(bubbleNow(calledRight(a.id, a.bubble), s.simTime)).setPosition(sx, sy - (SEAT_HIP_Y + 4) * CHAR_SCALE * bk - 10).setDepth(8701).setVisible(true);
         else v.bubble.setVisible(false);
         v.lastX = NaN;
         continue;
