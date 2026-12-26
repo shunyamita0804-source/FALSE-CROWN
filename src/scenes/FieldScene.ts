@@ -38,7 +38,7 @@ import { doorGlowRect } from '../world/doorglow';
 import { LAYER, indicatorOf, isPrisonWcRoom, cubicleLocked, cubiclesOf, doorProgress, heroCanLeave, heroInToilet, hiddenInCubicle, requestLeave, isCubicleRoom, toiletDepth, toiletPose } from '../world/toilet';
 import { hallGateOpenness, leafMatrix } from '../world/hallgate';
 import { studyShelfOpenness } from '../world/studyshelf';
-import { furnitureOf, receptionCounterOn, fridgeImage, fridgeView, mealArt, mealImage, seatDepth, type Facing, type FurnitureProp, type Seat } from '../world/furniture';
+import { BACK_TOP, BENCH_BACK_CLIP, furnitureOf, receptionCounterOn, fridgeImage, fridgeView, mealArt, mealImage, seatDepth, type Facing, type FurnitureProp, type Seat } from '../world/furniture';
 import { CLOCK, clockMinutes } from '../core/clock';
 import { releaseSeat, seatTile } from '../world/seats';
 import { DIRS, actorsIn, collisionOf, drainDoorPasses, facingTile, nearbyAction, rescueTrapped, stepToward } from '../world/sim';
@@ -681,6 +681,8 @@ export class FieldScene extends Phaser.Scene {
         if (last >= 0) y = p.y + (last + 1) / (c.height / p.h);
       }
     }
+    // 背もたれの無い長椅子は、板の下のすき間から脚が見えて「板の前に立っている」ように見えた。お尻を板に付け、脚は板の向こう（2026-12-26 本人）
+    if (p && /bench/.test(p.id)) y = Math.min(y ?? Infinity, seat.hip[1] + BENCH_BACK_CLIP);
     // 腰より上で切ると上半身が欠けるので、腰より下の時だけ使う
     if (y !== null && y <= seat.hip[1]) y = null;
     this.seatClip.set(key, y);
@@ -991,6 +993,9 @@ export class FieldScene extends Phaser.Scene {
         this.mealProps.push({ prop: p, img: put(key, p, p.fg ? Math.min(p.depth, p.fg.depth - 2) : p.depth), key });
       } else put(p.img, p, p.fg ? Math.min(p.depth, p.fg.depth - 2) : p.depth);
       if (p.fg) put(p.fg.img, p, p.fg.depth);
+      // 背もたれの上の面は、座った人の手前（後ろの絵の下の部分を、前の絵と同じ奥行きでもう一度重ねる）
+      const lip = p.fg ? BACK_TOP[p.img] : undefined;
+      if (p.fg && lip) { const im = put(p.img, p, p.fg.depth - 0.01); im.setCrop(0, lip * (im.frame.height / p.h), im.frame.width, im.frame.height); }
     }
     // 受付係など、動かない係員（受付台の rear と foreground の間＝depth に立つ。待機の絵の正面 1 コマ。絵は加工しない）
     for (const st of f.staff ?? []) {
@@ -1980,6 +1985,29 @@ export class FieldScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * リビングで速報を見ている間・スクリーン向きのソファに座っている間の写し方（0＝ふだん、1＝引いた写し方）。
+   * スクリーンの上の端からソファの下の端までが、上の帯の下に収まるまで少し引く。前は座ると主人公が画面の下で切れ、
+   * 応援の札が得点に重なっていた（2026-12-26 本人の実機の画像）
+   */
+  private watchT = 0;
+  private watchK = 1;
+  /** 観戦の決まった構図へ寄せる強さ（会話の間は 0 へ戻す） */
+  private watchPull = 0;
+  private syncWatchView(on: boolean, dt: number): void {
+    const want = on ? 1 : 0;
+    if (this.watchT === want) return;
+    const sb = this.screenBoard;
+    if (on && sb && this.watchT === 0) {
+      const sofa = Math.max(...(furnitureOf(this.roomId)?.props.filter((p) => p.id.startsWith('sofa_')).map((p) => p.y + p.h) ?? [0]));
+      const need = sofa + 10 - (sb.y - 8);
+      this.watchK = Math.min(1, Math.max(0.8, (this.view.height * (1 - this.hudBandRatio())) / need));
+    }
+    this.watchT += (want - this.watchT) * Math.min(1, dt / 260);
+    if (Math.abs(want - this.watchT) < 0.004) this.watchT = want;
+    this.applyBounds();
+  }
+
   /** 会話の間だけ、部屋の下の端より下まで映す量（会話の窓の後ろに人が隠れない所まで上げる） */
   private talkLift = 0;
   private liftBounds(want: number, dt: number): void {
@@ -1994,6 +2022,7 @@ export class FieldScene extends Phaser.Scene {
 
   private applyBounds(): void {
     if (!this.roomId || !this.view) return;
+    if (this.roomId !== 'dining') this.watchT = this.watchPull = 0; // 観戦の引いた写し方を、次の部屋へ持ち越さない
     const room = ROOMS[this.roomId];
     const W = room.px?.[0] ?? room.w * TILE;
     const H = room.px?.[1] ?? room.ph ?? room.h * TILE;
@@ -2014,7 +2043,7 @@ export class FieldScene extends Phaser.Scene {
     // fitH：部屋の高さ＋帯が画面に収まるところまで引く（引きすぎないよう 0.8 倍まで）
     const kFit = room.fitH && k0 < 1 && H > vh * (1 - band) / k0 ? Math.max(k0 * 0.8, (vh * (1 - band)) / H * 0.999) : k0;
     const kFill = room.fillH && band > 0 ? Math.max(kFit, Math.min(1.6, ((vh * (1 - band)) / H) * 0.999)) : kFit;
-    const k = room.zoomIn ? kFill * room.zoomIn : kFill;
+    const k = (room.zoomIn ? kFill * room.zoomIn : kFill) * (1 - (1 - this.watchK) * this.watchT);
     if (cam.zoom !== this.view.zoom * k) cam.setZoom(this.view.zoom * k);
     if (room.zoomIn) {
       // 寄せて追う部屋：上の帯の分だけ上に余白（奥の壁の扉と名札が帯に隠れない）。横は部屋の幅の中で追う
@@ -2654,6 +2683,16 @@ export class FieldScene extends Phaser.Scene {
   /** 文字の吹き出しのしっぽ：吹き出しの下の辺から、話している人の頭へ（横へずらした時も、誰の台詞か分かる） */
   private syncTail(v: ActorView, on: boolean): void {
     const above = v.bubble.y < v.sprite.y - v.sprite.displayHeight * 0.5;
+    // 足元の下に出した吹き出し（スクリーンに掛かる時）は、上向きのしっぽで本人を指す
+    const top = v.bubble.y - v.bubble.displayHeight;
+    if (on && !above && top >= v.sprite.y - 4) {
+      v.tail ??= this.add.graphics();
+      const hw = Math.max(0, v.bubble.displayWidth / 2 - 14);
+      const tx = Math.min(Math.max(v.sprite.x, v.bubble.x - hw), v.bubble.x + hw);
+      v.tail.clear().fillStyle(0xfff6df, 1).fillTriangle(tx - 7, top + 1, tx + 7, top + 1, tx + Math.max(-10, Math.min(10, v.sprite.x - tx)), top - 10);
+      v.tail.setDepth(v.bubble.depth).setVisible(true);
+      return;
+    }
     if (!on || !above) { v.tail?.setVisible(false); return; }
     v.tail ??= this.add.graphics();
     const half = Math.max(0, v.bubble.displayWidth / 2 - 14);
@@ -3215,6 +3254,14 @@ export class FieldScene extends Phaser.Scene {
       let want = 0;
       // 会話の窓が開いている間は寄せない（主人公と話している人が、下の窓の後ろに隠れていた。12-25 通し）。競技中は、画面の説明が先
       const talking = G.state?.phase !== 'main' && layerNames().some((n) => n === 'story' || n === 'talk');
+      // リビングの観戦：速報の間、またはソファに座ってスクリーンを見ている間は、スクリーンとソファが両方入るまで引く
+      const st = G.state;
+      const sofa = !!st?.actors.hero.seat?.id.startsWith('sofa_');
+      // 構図の真ん中：スクリーンの中心より少し左（右端の応援の札がスクリーンの得点に、左下の移動の輪が左のソファに、できるだけ掛からない所）
+      const mid = sb ? sb.x + sb.w / 2 - 80 : 0;
+      const off = Math.abs(hv.sprite.x - mid);
+      const near = !!sb && off < 1100;
+      this.syncWatchView(this.roomId === 'dining' && near && screenShowing(this.roomId) && (sofa || (st?.phase === 'watch' && !!st.broadcast)), dt);
       // 同じ部屋でも、スクリーンが横に外れている所（リビングの食卓の側など）では寄せない
       const inView = !!sb && Math.abs(hv.sprite.x - (sb.x + sb.w / 2)) < (this.cameras.main.worldView.width + sb.w) / 2 - 2 * TILE;
       if (sb && !talking && inView && (this.roomId === 'main_arena' || screenShowing(this.roomId)) && hv.sprite.y < sb.y + sb.h + 7 * TILE) {
@@ -3227,7 +3274,12 @@ export class FieldScene extends Phaser.Scene {
       // 部屋の下の端で話す時：カメラが部屋の端で止まり、2人とも下の窓の後ろに隠れていた（ゲームホールの奈落棟の門の前など。12-25 通し）
       const cam = this.cameras.main, seen = cam.worldView.height, low = cam.getBounds().bottom - this.talkLift;
       this.liftBounds(talking && seen > 0 && low - seen < hv.sprite.y - 40 - seen / 2 ? Math.min(seen * TALK_LIFT_MAX, Math.max(0, hv.sprite.y - (low - seen * (1 - TALK_CLEAR)))) : 0, dt);
-      this.camTarget.set(hv.sprite.x, hv.sprite.y - 40 - this.screenBias);
+      const pullTo = talking ? 0 : this.watchT;
+      this.watchPull += (pullTo - this.watchPull) * Math.min(1, dt / 320);
+      if (Math.abs(pullTo - this.watchPull) < 0.004) this.watchPull = pullTo;
+      // 近くにいる間は構図を動かさず、離れるにつれて主人公を追うカメラへ戻す
+      const pull = sb ? (mid - hv.sprite.x) * Math.min(1, Math.max(0, (1100 - off) / 500)) * this.watchPull : 0;
+      this.camTarget.set(hv.sprite.x + pull, hv.sprite.y - 40 - this.screenBias);
       this.cameras.main.centerOn(this.camTarget.x, this.camTarget.y);
     }
     this.placeLabels();

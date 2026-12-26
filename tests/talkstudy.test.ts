@@ -44,9 +44,10 @@ describe('談話室・書斎（完成素材 v1）', () => {
     expect(seatsOf('study').map((q) => q.id)).toEqual(['reading_1', 'reading_2']);
   });
 
-  it('腰の位置：談話室は 1 人掛け 4 脚の座る所（納品の seat_point から背もたれ側へ 15px）、書斎の 2 席は背もたれの上に肩が出る高さ', () => {
+  // 談話室は納品の seat_point だと、足が座面の上で終わって見えた。すねが座面の縁の外に出る所まで前へ（2026-12-26 本人：お尻は座る所、足は地面）
+  it('腰の位置：談話室は 1 人掛け 4 脚の座面の前の方（足が椅子の前の床に付く）、書斎の 2 席は背もたれの上に肩が出る高さ', () => {
     const hip = Object.fromEntries([...seatsOf('talk_room'), ...seatsOf('study')].map((q) => [q.id, q.hip]));
-    expect(hip).toEqual({ talk_L1: [360, 360], talk_L2: [360, 495], talk_R1: [920, 360], talk_R2: [920, 495], reading_1: [800, 470], reading_2: [1010, 470] });
+    expect(hip).toEqual({ talk_L1: [400, 368], talk_L2: [400, 503], talk_R1: [880, 368], talk_R2: [880, 503], reading_1: [800, 470], reading_2: [1010, 470] });
     // 座った人は、椅子の後ろの絵より手前・前の絵より奥
     const f = furnitureOf('talk_room')!;
     for (const q of seatsOf('talk_room')) {

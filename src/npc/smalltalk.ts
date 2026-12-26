@@ -121,9 +121,15 @@ export function smallTopics(s: GameState, a: Actor, b: Actor, walked = false): S
   return out.filter(fresh);
 }
 
+/** 頭の上に出る物のうち、台詞でない印 */
+const MARKS = new Set(['…', '！', '🔍', '🤝', MEAL_MARK]);
+/** 速報を見ている間のリビングで、いま誰も話していないか。台詞は部屋で一度に 1 組だけ（何人も同時に出ると、誰の台詞か分からない。2026-12-26 本人） */
+export const watchQuiet = (s: GameState): boolean => !actorsIn(s, 'dining').some((o) => o.bubble && o.bubble.until > s.simTime && !MARKS.has(o.bubble.text));
+
 /** 2 人の頭の上に一言と返事を出す。話せる話題が無ければ false */
 export function smallTalk(s: GameState, a: Actor, b: Actor, walked = false): boolean {
   if (!LINES[a.id] || !LINES[b.id]) return false;
+  if (s.phase === 'watch' && s.broadcast && a.pos.room === 'dining' && !watchQuiet(s)) return false;
   const topics = smallTopics(s, a, b, walked);
   // 歩いて来た時の「隣、いい？」の後の話は、次の立ち話で
   const played = topics[0] === 'seat' ? [] : matchTopics(s, a, b);

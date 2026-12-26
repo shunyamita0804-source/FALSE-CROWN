@@ -137,6 +137,16 @@ export interface StudyShelfDef {
   fore?: string; foreW?: number;
 }
 
+/**
+ * 「後ろの絵」に、背もたれの上の面まで入っている家具：この行（絵の上からの px）より下を、座った人の手前にも重ねて描く（絵は加工しない）。
+ * リビングのソファは、納品の前の絵が背もたれの裏からしか無く、上の面（18px）が人の後ろになっていた。
+ * 座った人が背もたれの上に腰かけ、その縁で足が切れて見えた（2026-12-26 本人）
+ */
+export const BACK_TOP: Record<string, number> = { 'props/living/sofa_north_rear': 62 };
+
+/** 長椅子に後ろ向きで座った人を、腰の何 px 下で切るか（座った絵のお尻の下の縁。これより下は脚で、板の向こうに隠れる） */
+export const BENCH_BACK_CLIP = 13;
+
 export const FURNITURE = (table as unknown as { rooms: Record<string, RoomFurniture> }).rooms;
 /**
  * 競技の時だけ置く家具そのもの（data/match_furniture.json の props・colliders）。furniture.json は取り込みの道具が作り直すので、
@@ -364,7 +374,8 @@ export const seatKey = (roomId: string, seatId: string) => `${roomId}:${seatId}`
 /** 正面を向いて座ると膝と足が座面の前に出る家具（前の絵が座面の縁・肘掛けだけのもの） */
 // 個室の窓ぎわの一人がけ（斜め SE・SW 向き）も同じ。前の絵（手前の肘掛けと座面の縁）の奥に描くと、ひざが座面の縁で切れ、
 // すねと靴だけが椅子の下からのぞいて、椅子が体を突き抜けて見えた（2026-12-19 本人：自分の個室で座った主人公、NPC も）
-const FRONT_LEGS = /reading_chair|armchair|window_chair|sofa|couch|settee|^chair$|^r[lr]\d$/;
+// 共同牢の話し台の長椅子（talk_bench）も、前の絵は座面の板と脚だけ（2026-12-26 本人：足が地面に付くように）。食卓の長椅子は脚が食卓の奥なので入れない
+const FRONT_LEGS = /talk_bench|reading_chair|armchair|window_chair|sofa|couch|settee|^chair$|^r[lr]\d$/;
 
 /** 席の前後の描き順：前の絵があればその直前、無ければ席の値か家具の少し手前 */
 export function seatDepth(roomId: string, seat: Seat): number {

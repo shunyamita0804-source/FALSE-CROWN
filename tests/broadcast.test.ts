@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { autoAdvance } from '../src/core/autoplay';
-import { BC_TIME, broadcastAt, publicStandings, recordBroadcast, settleBroadcast, watchLine } from '../src/core/broadcast';
+import { BC_TIME, broadcastAt, publicStandings, isWatchSeat, recordBroadcast, settleBroadcast, WATCH_SEATED_MAX, WATCH_SPOTS, watchLine } from '../src/core/broadcast';
 import { CLOCK, clockMinutes, phaseDuration } from '../src/core/clock';
 import { applyRescue, boardTexts, provisional, startRescueDay, swapPrisonName } from '../src/core/rescue';
 import { engineOf, newSlot, resolveTies, runToEnd } from '../src/core/runner';
@@ -13,6 +13,7 @@ import { PRISON_POOL } from '../src/core/lineup';
 import type { GameState } from '../src/core/types';
 import { fastForward } from '../src/npc/brain';
 import { loadGame, saveGame, setStorage } from '../src/save/save';
+import { collisionOf } from '../src/world/sim';
 import { freshState } from './helpers';
 
 const mem = new Map<string, string>();
@@ -52,6 +53,11 @@ describe('奈落マッチ速報：記録と公開', () => {
     expect(publicStandings({ totals: { n01: 3, n02: 5 } }, ['n01', 'n02'])).toEqual([{ id: 'n02', v: 5 }, { id: 'n01', v: 3 }]);
     expect(publicStandings({ hands: { n01: [1] } }, ['n01', 'n02'])).toBeNull();
     expect(publicStandings({ totals: { n01: 3 } }, ['n01', 'n02'])).toBeNull();
+  });
+
+  it('立って見る所は、どれも床の上（家具の上だと、近くの別のマスに立って人が寄る）', () => {
+    const g = collisionOf(freshState(1), 'dining');
+    expect(WATCH_SPOTS.filter((p) => g[p.y][p.x])).toEqual([]);
   });
 
   it('途中経過は 18:05 から時刻どおりに増え、18:50 に最終結果、それより前は最終結果を出さない', async () => {
@@ -101,6 +107,17 @@ describe('奈落マッチ速報：生活棟の 18:00〜19:00', () => {
       fastForward(s, phaseDuration('watch') / 2);
       s.phaseLeft -= phaseDuration('watch') / 2;
       expect(clockMinutes(s)).toBeCloseTo(CLOCK.prison + 30, 0);
+      // 見ている人はソファと脇に散らばる（スクリーンのすぐ前に一列に並ばない）。ソファは 4 人までで、主人公の席を残す（2026-12-26 本人）
+      const see = aliveIds(s).map((p) => s.actors[p]).filter((a) => a.goal?.note === 'watching');
+      const sat = see.filter((a) => a.seat);
+      expect(sat.every((a) => isWatchSeat(a.seat!.id))).toBe(true);
+      expect(sat.length).toBeLessThanOrEqual(WATCH_SEATED_MAX);
+      if (see.length >= 3) expect(sat.length, '座って見る人がいる').toBeGreaterThan(0);
+      expect(see.filter((a) => !a.seat && a.pos.y <= 7 && a.pos.x >= 31 && a.pos.x <= 45).map((a) => `${a.id} ${a.pos.x},${a.pos.y}`)).toEqual([]);
+      expect(new Set(see.map((a) => `${a.pos.x},${a.pos.y}`)).size).toBe(see.length);
+      // 台詞は一度に 1 人（2 人の掛け合いは、1 人目が消えてから 2 人目）
+      const talking = see.filter((a) => a.bubble && a.bubble.until > s.simTime && (a.bubble.from ?? 0) <= s.simTime);
+      expect(talking.filter((a) => !['…', '！', '🔍', '🤝', '🍽'].includes(a.bubble!.text)).map((a) => `${a.id} ${a.bubble!.text}`).slice(1)).toEqual([]);
       expect(saveGame(s)).toBe(true);
       const t = loadGame()!.state;
       expect(t.broadcast?.ranking).toEqual(expected);
