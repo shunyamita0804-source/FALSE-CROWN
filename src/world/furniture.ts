@@ -64,6 +64,11 @@ export function mealImage(p: Pick<FurnitureProp, 'img' | 'meal'>, art: MealArt |
 export interface Seat {
   id: string; prop: string; hip: [number, number]; facing: Facing; a: [number, number];
   depth?: number; foot?: [number, number]; role?: 'player'; cell?: string;
+  /**
+   * 横向き（E・W）の席の、座面の前の縁の x。あれば、座る人のすねが縁のすぐ外に来るように左右の位置を人ごとに決める
+   * （腰からすねまでの長さが人によって 5〜28px と違い、同じ腰の位置では、浅く腰かける人と足が椅子の脚に重なる人が出る。会議室、2026-12-26 本人）
+   */
+  edge?: number;
   /** 離席の位置（足元。納品にある時だけ） */
   exit?: [number, number];
   /** 座った絵のうち y より上（上半身）を、depth で重ねて描く（奈落棟の食卓の奥の席：脚は食卓の奥、上半身は食卓の上に見える。納品の render_preview と同じ分け方） */

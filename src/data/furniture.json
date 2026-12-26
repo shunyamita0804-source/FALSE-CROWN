@@ -8541,10 +8541,10 @@
     },
     {
      "id": "chair_west",
-     "x": 365,
-     "y": 315,
-     "w": 95,
-     "h": 110,
+     "x": 388,
+     "y": 327,
+     "w": 62,
+     "h": 98,
      "img": "props/meeting/meeting_chair_e_rear",
      "depth": 404,
      "fg": {
@@ -8555,10 +8555,10 @@
     },
     {
      "id": "chair_east",
-     "x": 820,
-     "y": 315,
-     "w": 95,
-     "h": 110,
+     "x": 830,
+     "y": 327,
+     "w": 62,
+     "h": 98,
      "img": "props/meeting/meeting_chair_w_rear",
      "depth": 404,
      "fg": {
@@ -8607,9 +8607,10 @@
      "id": "seat_west",
      "prop": "chair_west",
      "hip": [
-      446,
-      375
+      430,
+      371
      ],
+     "edge": 450,
      "facing": "E",
      "a": [
       310,
@@ -8624,9 +8625,10 @@
      "id": "seat_east",
      "prop": "chair_east",
      "hip": [
-      834,
-      375
+      850,
+      371
      ],
+     "edge": 830,
      "facing": "W",
      "a": [
       970,
@@ -9075,10 +9077,10 @@
     },
     {
      "id": "chair_west",
-     "x": 365,
-     "y": 315,
-     "w": 95,
-     "h": 110,
+     "x": 388,
+     "y": 327,
+     "w": 62,
+     "h": 98,
      "img": "props/meeting/meeting_chair_e_rear",
      "depth": 404,
      "fg": {
@@ -9089,10 +9091,10 @@
     },
     {
      "id": "chair_east",
-     "x": 820,
-     "y": 315,
-     "w": 95,
-     "h": 110,
+     "x": 830,
+     "y": 327,
+     "w": 62,
+     "h": 98,
      "img": "props/meeting/meeting_chair_w_rear",
      "depth": 404,
      "fg": {
@@ -9141,9 +9143,10 @@
      "id": "seat_west",
      "prop": "chair_west",
      "hip": [
-      446,
-      375
+      430,
+      371
      ],
+     "edge": 450,
      "facing": "E",
      "a": [
       310,
@@ -9158,9 +9161,10 @@
      "id": "seat_east",
      "prop": "chair_east",
      "hip": [
-      834,
-      375
+      850,
+      371
      ],
+     "edge": 830,
      "facing": "W",
      "a": [
       970,
@@ -9630,10 +9634,10 @@
     },
     {
      "id": "chair_west",
-     "x": 365,
-     "y": 315,
-     "w": 95,
-     "h": 110,
+     "x": 388,
+     "y": 327,
+     "w": 62,
+     "h": 98,
      "img": "props/meeting/meeting_chair_e_rear",
      "depth": 404,
      "fg": {
@@ -9644,10 +9648,10 @@
     },
     {
      "id": "chair_east",
-     "x": 820,
-     "y": 315,
-     "w": 95,
-     "h": 110,
+     "x": 830,
+     "y": 327,
+     "w": 62,
+     "h": 98,
      "img": "props/meeting/meeting_chair_w_rear",
      "depth": 404,
      "fg": {
@@ -9696,9 +9700,10 @@
      "id": "seat_west",
      "prop": "chair_west",
      "hip": [
-      446,
-      375
+      430,
+      371
      ],
+     "edge": 450,
      "facing": "E",
      "a": [
       310,
@@ -9713,9 +9718,10 @@
      "id": "seat_east",
      "prop": "chair_east",
      "hip": [
-      834,
-      375
+      850,
+      371
      ],
+     "edge": 830,
      "facing": "W",
      "a": [
       970,
