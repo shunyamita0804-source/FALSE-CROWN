@@ -151,51 +151,6 @@
    ]
   },
   {
-   "file": "hero_f_artist/stand_diag@2x.webp",
-   "frames": [
-    {
-     "r": 0,
-     "c": 0,
-     "k": 1.0,
-     "neck": 97,
-     "dy": 3
-    }
-   ]
-  },
-  {
-   "file": "hero_f_artist/sit@2x.webp",
-   "frames": [
-    {
-     "r": 0,
-     "c": 0,
-     "k": 0.915,
-     "neck": 119,
-     "dy": 0
-    },
-    {
-     "r": 0,
-     "c": 1,
-     "k": 0.915,
-     "neck": 120,
-     "dy": 0
-    },
-    {
-     "r": 0,
-     "c": 2,
-     "k": 0.915,
-     "neck": 120,
-     "dy": 0
-    },
-    {
-     "r": 0,
-     "c": 3,
-     "k": 0.915,
-     "neck": 119,
-     "dy": 0
-    }
-   ]
-  },
-  {
    "file": "hero_f_exec/stand@2x.webp",
    "frames": [
     {
