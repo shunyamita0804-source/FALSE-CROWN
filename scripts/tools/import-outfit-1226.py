@@ -8,6 +8,7 @@
 3. 元の絵の同じ場所の色と比べて、赤紫かぶりを戻す
 4. 髪の先・裾の裏に染みた赤紫を、近くの普通の色へ寄せる
 元の絵と納品：resources/characters_original/outfit_1226/<人>/（ref_*.webp・delivered_*.png）。要 numpy・Pillow・scipy。
+入れた後に lock-walk-head.py で頭を 1 つにそろえる（4 枚の歩く絵）。
 使い方: python3 scripts/tools/import-outfit-1226.py [--apply]（付けなければ /tmp/outfit_1226 に書くだけ）
 """
 import os
@@ -148,13 +149,37 @@ def clean(p,no,k):
     A=np.where(gap,0,A)
     p[...,3]=np.where(A<10,0,A); return p
 
+# 石油王の娘の、奥の手のこぶしに残る赤と緑のむら（肌色にそろえる）：絵・行・列・範囲
+FIST = {('walk', 2, 2): (55, 121, 82, 148), ('walk', 3, 0): (114, 121, 137, 148),
+        ('walk_diag', 0, 0): (125, 133, 146, 158), ('walk_diag', 1, 0): (55, 133, 75, 158)}
+
+
+def finish(p, no, k, q):
+    """歩く絵に残った小さな色のむら。アイドルの髪先の赤紫と、石油王の娘のこぶし"""
+    L = rgb2lab(p[..., :3])
+    y, x = np.mgrid[0:p.shape[0], 0:p.shape[1]]
+    if no == 'W2' and k.startswith('walk'):
+        t = (y > 100) & (y < 165) & (L[..., 0] < 66) & (L[..., 1] > 9) & (L[..., 2] < L[..., 1] * 1.25)
+        L[..., 1] = np.where(t, 9.5, L[..., 1])
+        L[..., 2] = np.where(t, 14, L[..., 2])
+    elif no == 'W1' and (k, *q) in FIST:
+        x0, y0, x1, y1 = FIST[(k, *q)]
+        t = (x >= x0) & (x < x1) & (y >= y0) & (y < y1) & (L[..., 0] > 52) & (L[..., 1] > -7)
+        L[..., 1] = np.where(t, 8, L[..., 1])
+        L[..., 2] = np.where(t, 12, L[..., 2])
+    else:
+        return p
+    p[..., :3] = np.where(t[..., None], np.clip(lab2rgb(L), 0, 255), p[..., :3])
+    return p
+
+
 if __name__ == '__main__':
     root = OUT if '--apply' in sys.argv else '/tmp/outfit_1226/'
     for no, f in P.items():
         RAW[no] = sheets(no)
         for k in KINDS:
             g = fit(no, k)
-            cs = {q: clean(g(v), no, k) for q, v in cells(no, k).items()}
+            cs = {q: finish(clean(g(v), no, k), no, k, q) for q, v in cells(no, k).items()}
             rows = 1 + max(r for r, _ in cs)
             o = np.vstack([np.hstack([cs[r, c] for c in range(4)]) for r in range(rows)])
             os.makedirs(f'{root}{f}', exist_ok=True)
