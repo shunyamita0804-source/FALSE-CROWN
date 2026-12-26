@@ -64,6 +64,11 @@ export function mealImage(p: Pick<FurnitureProp, 'img' | 'meal'>, art: MealArt |
 export interface Seat {
   id: string; prop: string; hip: [number, number]; facing: Facing; a: [number, number];
   depth?: number; foot?: [number, number]; role?: 'player'; cell?: string;
+  /**
+   * 横向き（E・W）の席の、座面の前の縁の x。あれば、座る人のすねが縁のすぐ外に来るように左右の位置を人ごとに決める
+   * （腰からすねまでの長さが人によって 5〜28px と違い、同じ腰の位置では、浅く腰かける人と足が椅子の脚に重なる人が出る。会議室、2026-12-26 本人）
+   */
+  edge?: number;
   /** 離席の位置（足元。納品にある時だけ） */
   exit?: [number, number];
   /** 座った絵のうち y より上（上半身）を、depth で重ねて描く（奈落棟の食卓の奥の席：脚は食卓の奥、上半身は食卓の上に見える。納品の render_preview と同じ分け方） */
@@ -136,6 +141,16 @@ export interface StudyShelfDef {
   /** 開いた可動棚を隠す左の壁の前景（原点 (0,0)、幅 foreW、高さ h）。可動棚より後に描く */
   fore?: string; foreW?: number;
 }
+
+/**
+ * 「後ろの絵」に、背もたれの上の面まで入っている家具：この行（絵の上からの px）より下を、座った人の手前にも重ねて描く（絵は加工しない）。
+ * リビングのソファは、納品の前の絵が背もたれの裏からしか無く、上の面（18px）が人の後ろになっていた。
+ * 座った人が背もたれの上に腰かけ、その縁で足が切れて見えた（2026-12-26 本人）
+ */
+export const BACK_TOP: Record<string, number> = { 'props/living/sofa_north_rear': 62 };
+
+/** 長椅子に後ろ向きで座った人を、腰の何 px 下で切るか（座った絵のお尻の下の縁。これより下は脚で、板の向こうに隠れる） */
+export const BENCH_BACK_CLIP = 13;
 
 export const FURNITURE = (table as unknown as { rooms: Record<string, RoomFurniture> }).rooms;
 /**
@@ -364,7 +379,8 @@ export const seatKey = (roomId: string, seatId: string) => `${roomId}:${seatId}`
 /** 正面を向いて座ると膝と足が座面の前に出る家具（前の絵が座面の縁・肘掛けだけのもの） */
 // 個室の窓ぎわの一人がけ（斜め SE・SW 向き）も同じ。前の絵（手前の肘掛けと座面の縁）の奥に描くと、ひざが座面の縁で切れ、
 // すねと靴だけが椅子の下からのぞいて、椅子が体を突き抜けて見えた（2026-12-19 本人：自分の個室で座った主人公、NPC も）
-const FRONT_LEGS = /reading_chair|armchair|window_chair|sofa|couch|settee|^chair$|^r[lr]\d$/;
+// 共同牢の話し台の長椅子（talk_bench）も、前の絵は座面の板と脚だけ（2026-12-26 本人：足が地面に付くように）。食卓の長椅子は脚が食卓の奥なので入れない
+const FRONT_LEGS = /talk_bench|reading_chair|armchair|window_chair|sofa|couch|settee|^chair$|^r[lr]\d$/;
 
 /** 席の前後の描き順：前の絵があればその直前、無ければ席の値か家具の少し手前 */
 export function seatDepth(roomId: string, seat: Seat): number {

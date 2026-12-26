@@ -22,6 +22,7 @@ import type { Actor, GameState } from '../core/types';
 import { NPC_BY_ID, type NpcId } from '../data/characters';
 import { t } from '../i18n/i18n';
 import { lineText } from '../i18n/data';
+import { watchQuiet } from '../npc/smalltalk';
 import { addInvite, endInvite } from '../npc/social';
 import { choose, fade, toast } from '../ui/dom';
 import { canEnter } from '../world/access';
@@ -530,15 +531,16 @@ function barkTick(s: GameState, dt: number): void {
     if (!x) return;
     barkAt = s.simTime;
     barkBy.set(who, s.simTime);
-    pin(s, who, 5200);
-    if (!b.step) pin(s, to, 5200);
+    pin(s, who, 6200);
+    if (!b.step) pin(s, to, 6200);
     face(a, b.pos.x, b.pos.y);
     face(b, a.pos.x, a.pos.y);
     a.bubble = { text: fillLine(x.a), until: s.simTime + 3400 };
-    if (x.b) b.bubble = { text: fillLine(x.b), from: s.simTime + 2400, until: s.simTime + 5600 };
+    if (x.b) b.bubble = { text: fillLine(x.b), from: s.simTime + 3400, until: s.simTime + 6600 };
     return;
   }
   if (s.simTime < barkCheck || G.heroBusy || !heroAtHome(s) || otherHold()) return;
+  if (s.phase === 'watch' && hero.pos.room === 'dining' && !watchQuiet(s)) return; // 観戦中のリビングは、一度に 1 人だけ話す
   barkCheck = s.simTime + 1200;
   if (s.simTime - barkAt < BARK.gap / 2) return;
   const open = (id: NpcId) => { const a = s.actors[id]; return onStage(s, id) && free(s, id) && !held.has(id) && !(a.bubble && a.bubble.until > s.simTime) && !a.route.length; };

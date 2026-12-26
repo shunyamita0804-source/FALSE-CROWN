@@ -15,12 +15,18 @@ import { ROOMS } from '../world/maps';
 
 const introPlace = () => ROOMS[INTRO.venue.room]?.name ?? '';
 import { bgUrl, bust, emblemUrl, icon } from './art';
+import { ceremonyHall } from './cerhall';
 
-/** 開会式の背景：一枚絵（2026-11-28 受領）、無ければ従来の背景 */
-const bg2 = () => bgUrl('opening_ceremony') ?? bgUrl('opening');
 import { button, clear, closeLayer, h, openLayer, toast, type Child, type Layer } from './dom';
 import { oneLineParts } from './lineSeq';
 import { partsVoice, type PartsVoice } from './voiceParts';
+
+/** 開会式の全画面：広間に今回の参加者 12 人の後ろ姿を並べる（ui/cerhall.ts）。絵がそろっていなければ一枚絵（2026-11-28 受領）のまま */
+const hallScreen = (panel: HTMLElement) => {
+  const hall = ceremonyHall();
+  const bg = hall?.bg ?? bgUrl('opening_ceremony') ?? bgUrl('opening');
+  return h('div', { class: 'overlay solid cer-bg', style: bg ? `background-image:url("${bg}")` : '' }, hall?.people ?? null, panel);
+};
 
 /** voice：進行役の声（announcer.json のキー）。参加者の行は、その人の開会式の声（voice.json の extra.ceremony）があれば鳴らす */
 /** answer：直前に参加者の問いかけが出る時は、こちらの言い方に替える（問いに答える形で自然につなぐ） */
@@ -224,8 +230,7 @@ export function ceremonyScreen(opts: { review?: boolean; skippable?: boolean } =
     };
     if (!opts.review) opened = announce('opening');
     draw();
-    const bg = bgUrl('opening_ceremony') ?? bgUrl('opening');
-    layer = openLayer(h('div', { class: 'overlay solid cer-bg', style: bg ? `background-image:url("${bg}")` : '' }, h('div', { class: 'tut cer' }, head, fig, say, foot)), { pausesClock: true, name: 'ceremony' });
+    layer = openLayer(hallScreen(h('div', { class: 'tut cer' }, head, fig, say, foot)), { pausesClock: true, name: 'ceremony' });
   });
 }
 
@@ -259,6 +264,6 @@ export function handoutScreen(): Promise<void> {
     later(350, () => { row.append(piece); Sound.se('coins'); });
     later(1250, () => { row.append(key); Sound.se('latch'); });
     later(1900, () => foot.append(button(t('common.next'), toIntro, { kind: 'primary', autofocus: true })));
-    layer = openLayer(h('div', { class: 'overlay solid cer-bg', style: bg2() ? `background-image:url("${bg2()}")` : '' }, panel), { pausesClock: true, name: 'handout' });
+    layer = openLayer(hallScreen(panel), { pausesClock: true, name: 'handout' });
   });
 }

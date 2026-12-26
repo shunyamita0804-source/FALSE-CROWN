@@ -38,7 +38,7 @@ import { doorGlowRect } from '../world/doorglow';
 import { LAYER, indicatorOf, isPrisonWcRoom, cubicleLocked, cubiclesOf, doorProgress, heroCanLeave, heroInToilet, hiddenInCubicle, requestLeave, isCubicleRoom, toiletDepth, toiletPose } from '../world/toilet';
 import { hallGateOpenness, leafMatrix } from '../world/hallgate';
 import { studyShelfOpenness } from '../world/studyshelf';
-import { furnitureOf, receptionCounterOn, fridgeImage, fridgeView, mealArt, mealImage, seatDepth, type Facing, type FurnitureProp, type Seat } from '../world/furniture';
+import { BACK_TOP, BENCH_BACK_CLIP, furnitureOf, receptionCounterOn, fridgeImage, fridgeView, mealArt, mealImage, seatDepth, type Facing, type FurnitureProp, type Seat } from '../world/furniture';
 import { CLOCK, clockMinutes } from '../core/clock';
 import { releaseSeat, seatTile } from '../world/seats';
 import { DIRS, actorsIn, collisionOf, drainDoorPasses, facingTile, nearbyAction, rescueTrapped, stepToward } from '../world/sim';
@@ -80,6 +80,11 @@ function diagRow(dx: number, dy: number): number | undefined {
   if (!dx || !dy) return undefined;
   return dy > 0 ? (dx > 0 ? 0 : 1) : dx > 0 ? 2 : 3;
 }
+/** 横向きの席（Seat.edge あり）の座り位置。着席の絵 96×128 の px で、人ごとに絵を測って決める（seatAt）。
+ *  rows＝すねの後ろの縁を測る行、min・max＝腰からすねまでの長さの範囲、under＝座面の縁の内側へ隠す分（ワールドの px）、
+ *  back・deep＝背中の行と、背中からすねまでの最低の奥行き（長いコートの裾をすねと取り違えないため）、
+ *  thigh＝太ももの下の縁をそろえる行（リチャードの絵。本人の合格 2026-12-26）、inset＝その縁を測る列（すねから腰の側へ）、drop＝下げる上限 */
+const SIDE_SEAT = { rows: [106, 108, 110, 112], normal: 10, min: 3, max: 22, under: 3, back: 86, deep: 19, thigh: 99, inset: 5, drop: 9 } as const;
 const SEAT_DIR: Record<Facing, Dir> = { N: 'up', S: 'down', E: 'right', W: 'left', NE: 'right', SE: 'right', NW: 'left', SW: 'left' };
 /** 座っている人の名前の札・吹き出しの高さの基準（腰から上へ、セル内の px） */
 const SEAT_HIP_Y = 82;
@@ -646,6 +651,45 @@ export class FieldScene extends Phaser.Scene {
     return key;
   }
 
+  /** 横向きの着席の絵の、腰からすねの後ろの縁までの長さ（shin、前向きが正）と、太ももの下の縁を座面の真ん中へ下げる分（drop）。等倍の px */
+  private sideSit = new Map<string, { shin: number; drop: number }>();
+  /** 席に座る人の腰の位置。横向きの席は、すねを座面の前の縁に、太ももを座面の手前と奥の真ん中に合わせる（腰の高さは絵ごとに違う） */
+  private seatAt(seat: Seat, sitKey: string, bk: number): { x: number; y: number } {
+    if (seat.edge === undefined || !this.textures.exists(sitKey)) return { x: seat.hip[0], y: seat.hip[1] };
+    const east = seat.facing === 'E';
+    const key = `${sitKey}:${east ? 'E' : 'W'}`;
+    let m = this.sideSit.get(key);
+    if (!m) {
+      m = { shin: SIDE_SEAT.normal, drop: 0 };
+      const fr = this.textures.getFrame(sitKey, DIR_ROW[east ? 'right' : 'left']);
+      const c = document.createElement('canvas');
+      c.width = fr.cutWidth; c.height = fr.cutHeight;
+      const g = c.getContext('2d', { willReadFrequently: true });
+      if (g) {
+        g.drawImage(fr.source.image as CanvasImageSource, fr.cutX, fr.cutY, fr.cutWidth, fr.cutHeight, 0, 0, c.width, c.height);
+        const d = g.getImageData(0, 0, c.width, c.height).data;
+        const k = c.width / CHAR_W;
+        /** 後ろ側から i 列目・上から r 行目（絵の px）が塗られているか */
+        const on = (i: number, r: number) => d[(r * c.width + (east ? i : c.width - 1 - i)) * 4 + 3]! > 128;
+        /** その行の、いちばん後ろの縁（腰から前向きに） */
+        const rear = (row: number): number | undefined => {
+          for (let i = 0; i < c.width; i++) if (on(i, Math.round(row * k))) return i / k - CHAR_W / 2;
+          return undefined;
+        };
+        const at = SIDE_SEAT.rows.map(rear).filter((q): q is number => q !== undefined).sort((a, b) => a - b);
+        const shin = at.length ? at[Math.floor(at.length / 2)]! : SIDE_SEAT.normal;
+        const back = rear(SIDE_SEAT.back) ?? -Infinity;
+        m.shin = Math.max(SIDE_SEAT.min, Math.min(SIDE_SEAT.max, Math.max(shin, back + SIDE_SEAT.deep)));
+        const col = Math.round((CHAR_W / 2 + m.shin - SIDE_SEAT.inset) * k);
+        let r = c.height - 1;
+        while (r >= 0 && !on(col, r)) r--;
+        if (r >= 0) m.drop = Math.max(0, Math.min(SIDE_SEAT.drop, SIDE_SEAT.thigh - (r + 1) / k));
+      }
+      this.sideSit.set(key, m);
+    }
+    return { x: seat.edge + (east ? -1 : 1) * (m.shin * CHAR_SCALE * bk + SIDE_SEAT.under), y: seat.hip[1] + m.drop * CHAR_SCALE * bk };
+  }
+
   /** 背を向けて座る席（N 向き）の、体を描いてよい下の端（ワールドの y）。前の絵（背もたれ・座面）の幅の広い所の下の縁。
    *  後ろ向きの着席の絵は腰の下に足まで描いてあるので、そのままだと椅子の脚の間から足がのぞき、体が椅子を突き抜けて見えた
    *  （2026-11-30 本人の実機の画像、遊戯室）。背もたれの下の縁より下は描かない（絵は加工しない。切り取りの範囲だけ） */
@@ -678,9 +722,12 @@ export class FieldScene extends Phaser.Scene {
         }
         let last = -1;
         for (let r = 0; r < fill.length; r++) if (fill[r] >= 0.7) last = r;
-        if (last >= 0) y = p.y + (last + 1) / (c.height / p.h);
+        // 縁の行は半分透けているので、その1行上で切る（背もたれの下に服の線がはみ出さない）
+        if (last >= 0) y = p.y + last / (c.height / p.h);
       }
     }
+    // 背もたれの無い長椅子は、板の下のすき間から脚が見えて「板の前に立っている」ように見えた。お尻を板に付け、脚は板の向こう（2026-12-26 本人）
+    if (p && /bench/.test(p.id)) y = Math.min(y ?? Infinity, seat.hip[1] + BENCH_BACK_CLIP);
     // 腰より上で切ると上半身が欠けるので、腰より下の時だけ使う
     if (y !== null && y <= seat.hip[1]) y = null;
     this.seatClip.set(key, y);
@@ -991,6 +1038,9 @@ export class FieldScene extends Phaser.Scene {
         this.mealProps.push({ prop: p, img: put(key, p, p.fg ? Math.min(p.depth, p.fg.depth - 2) : p.depth), key });
       } else put(p.img, p, p.fg ? Math.min(p.depth, p.fg.depth - 2) : p.depth);
       if (p.fg) put(p.fg.img, p, p.fg.depth);
+      // 背もたれの上の面は、座った人の手前（後ろの絵の下の部分を、前の絵と同じ奥行きでもう一度重ねる）
+      const lip = p.fg ? BACK_TOP[p.img] : undefined;
+      if (p.fg && lip) { const im = put(p.img, p, p.fg.depth - 0.01); im.setCrop(0, lip * (im.frame.height / p.h), im.frame.width, im.frame.height); }
     }
     // 受付係など、動かない係員（受付台の rear と foreground の間＝depth に立つ。待機の絵の正面 1 コマ。絵は加工しない）
     for (const st of f.staff ?? []) {
@@ -1980,6 +2030,29 @@ export class FieldScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * リビングで速報を見ている間・スクリーン向きのソファに座っている間の写し方（0＝ふだん、1＝引いた写し方）。
+   * スクリーンの上の端からソファの下の端までが、上の帯の下に収まるまで少し引く。前は座ると主人公が画面の下で切れ、
+   * 応援の札が得点に重なっていた（2026-12-26 本人の実機の画像）
+   */
+  private watchT = 0;
+  private watchK = 1;
+  /** 観戦の決まった構図へ寄せる強さ（会話の間は 0 へ戻す） */
+  private watchPull = 0;
+  private syncWatchView(on: boolean, dt: number): void {
+    const want = on ? 1 : 0;
+    if (this.watchT === want) return;
+    const sb = this.screenBoard;
+    if (on && sb && this.watchT === 0) {
+      const sofa = Math.max(...(furnitureOf(this.roomId)?.props.filter((p) => p.id.startsWith('sofa_')).map((p) => p.y + p.h) ?? [0]));
+      const need = sofa + 10 - (sb.y - 8);
+      this.watchK = Math.min(1, Math.max(0.8, (this.view.height * (1 - this.hudBandRatio())) / need));
+    }
+    this.watchT += (want - this.watchT) * Math.min(1, dt / 260);
+    if (Math.abs(want - this.watchT) < 0.004) this.watchT = want;
+    this.applyBounds();
+  }
+
   /** 会話の間だけ、部屋の下の端より下まで映す量（会話の窓の後ろに人が隠れない所まで上げる） */
   private talkLift = 0;
   private liftBounds(want: number, dt: number): void {
@@ -1994,6 +2067,7 @@ export class FieldScene extends Phaser.Scene {
 
   private applyBounds(): void {
     if (!this.roomId || !this.view) return;
+    if (this.roomId !== 'dining') this.watchT = this.watchPull = 0; // 観戦の引いた写し方を、次の部屋へ持ち越さない
     const room = ROOMS[this.roomId];
     const W = room.px?.[0] ?? room.w * TILE;
     const H = room.px?.[1] ?? room.ph ?? room.h * TILE;
@@ -2014,7 +2088,7 @@ export class FieldScene extends Phaser.Scene {
     // fitH：部屋の高さ＋帯が画面に収まるところまで引く（引きすぎないよう 0.8 倍まで）
     const kFit = room.fitH && k0 < 1 && H > vh * (1 - band) / k0 ? Math.max(k0 * 0.8, (vh * (1 - band)) / H * 0.999) : k0;
     const kFill = room.fillH && band > 0 ? Math.max(kFit, Math.min(1.6, ((vh * (1 - band)) / H) * 0.999)) : kFit;
-    const k = room.zoomIn ? kFill * room.zoomIn : kFill;
+    const k = (room.zoomIn ? kFill * room.zoomIn : kFill) * (1 - (1 - this.watchK) * this.watchT);
     if (cam.zoom !== this.view.zoom * k) cam.setZoom(this.view.zoom * k);
     if (room.zoomIn) {
       // 寄せて追う部屋：上の帯の分だけ上に余白（奥の壁の扉と名札が帯に隠れない）。横は部屋の幅の中で追う
@@ -2263,24 +2337,25 @@ export class FieldScene extends Phaser.Scene {
           if (v.sprite.isCropped) v.sprite.setCrop();
         }
         v.sprite.setDisplaySize(CHAR_W * CHAR_SCALE * bk, CHAR_H * CHAR_SCALE * bk);
-        v.sprite.setPosition(seat.hip[0], seat.hip[1]).setDepth(seatDepth(this.roomId, seat));
+        const { x: sx, y: sy } = this.seatAt(seat, sitKey, bk);
+        v.sprite.setPosition(sx, sy).setDepth(seatDepth(this.roomId, seat));
         const clipY = this.seatClipY(this.roomId, seat);
         if (clipY !== null) {
-          const top = seat.hip[1] - v.sprite.originY * v.sprite.displayHeight;
+          const top = sy - v.sprite.originY * v.sprite.displayHeight;
           v.sprite.setCrop(0, 0, v.sprite.frame.width, Math.max(0, Math.min(v.sprite.frame.height, (clipY - top) / v.sprite.scaleY)));
         }
         if (seat.over) {
           // 上半身（seat.over.y より上）だけを、家具より手前にもう 1 枚重ねる（絵は加工しない。切り取りの範囲だけ）
           const o = (v.over ??= this.add.sprite(0, 0, v.sprite.texture.key));
           o.setTexture(v.sprite.texture.key, v.sprite.frame.name).setOrigin(v.sprite.originX, v.sprite.originY)
-            .setDisplaySize(v.sprite.displayWidth, v.sprite.displayHeight).setPosition(seat.hip[0], seat.hip[1]).setDepth(seat.over.depth).setVisible(true);
-          const top = seat.hip[1] - v.sprite.originY * v.sprite.displayHeight;
+            .setDisplaySize(v.sprite.displayWidth, v.sprite.displayHeight).setPosition(sx, sy).setDepth(seat.over.depth).setVisible(true);
+          const top = sy - v.sprite.originY * v.sprite.displayHeight;
           const rows = Math.max(0, Math.min(v.sprite.frame.height, (seat.over.y - top) / v.sprite.scaleY));
           o.setCrop(0, 0, v.sprite.frame.width, rows);
         } else v.over?.setVisible(false);
         v.shadow.setVisible(false);
-        v.label.setPosition(seat.hip[0], seat.hip[1] - (SEAT_HIP_Y - 8) * CHAR_SCALE * bk).setDepth(8700);
-        if (a.bubble && a.bubble.until > s.simTime && (a.bubble.from ?? 0) <= s.simTime) v.bubble.setText(bubbleNow(calledRight(a.id, a.bubble), s.simTime)).setPosition(seat.hip[0], seat.hip[1] - (SEAT_HIP_Y + 4) * CHAR_SCALE * bk - 10).setDepth(8701).setVisible(true);
+        v.label.setPosition(sx, sy - (SEAT_HIP_Y - 8) * CHAR_SCALE * bk).setDepth(8700);
+        if (a.bubble && a.bubble.until > s.simTime && (a.bubble.from ?? 0) <= s.simTime) v.bubble.setText(bubbleNow(calledRight(a.id, a.bubble), s.simTime)).setPosition(sx, sy - (SEAT_HIP_Y + 4) * CHAR_SCALE * bk - 10).setDepth(8701).setVisible(true);
         else v.bubble.setVisible(false);
         v.lastX = NaN;
         continue;
@@ -2658,6 +2733,16 @@ export class FieldScene extends Phaser.Scene {
   /** 文字の吹き出しのしっぽ：吹き出しの下の辺から、話している人の頭へ（横へずらした時も、誰の台詞か分かる） */
   private syncTail(v: ActorView, on: boolean): void {
     const above = v.bubble.y < v.sprite.y - v.sprite.displayHeight * 0.5;
+    // 足元の下に出した吹き出し（スクリーンに掛かる時）は、上向きのしっぽで本人を指す
+    const top = v.bubble.y - v.bubble.displayHeight;
+    if (on && !above && top >= v.sprite.y - 4) {
+      v.tail ??= this.add.graphics();
+      const hw = Math.max(0, v.bubble.displayWidth / 2 - 14);
+      const tx = Math.min(Math.max(v.sprite.x, v.bubble.x - hw), v.bubble.x + hw);
+      v.tail.clear().fillStyle(0xfff6df, 1).fillTriangle(tx - 7, top + 1, tx + 7, top + 1, tx + Math.max(-10, Math.min(10, v.sprite.x - tx)), top - 10);
+      v.tail.setDepth(v.bubble.depth).setVisible(true);
+      return;
+    }
     if (!on || !above) { v.tail?.setVisible(false); return; }
     v.tail ??= this.add.graphics();
     const half = Math.max(0, v.bubble.displayWidth / 2 - 14);
@@ -3219,6 +3304,14 @@ export class FieldScene extends Phaser.Scene {
       let want = 0;
       // 会話の窓が開いている間は寄せない（主人公と話している人が、下の窓の後ろに隠れていた。12-25 通し）。競技中は、画面の説明が先
       const talking = G.state?.phase !== 'main' && layerNames().some((n) => n === 'story' || n === 'talk');
+      // リビングの観戦：速報の間、またはソファに座ってスクリーンを見ている間は、スクリーンとソファが両方入るまで引く
+      const st = G.state;
+      const sofa = !!st?.actors.hero.seat?.id.startsWith('sofa_');
+      // 構図の真ん中：スクリーンの中心より少し左（右端の応援の札がスクリーンの得点に、左下の移動の輪が左のソファに、できるだけ掛からない所）
+      const mid = sb ? sb.x + sb.w / 2 - 80 : 0;
+      const off = Math.abs(hv.sprite.x - mid);
+      const near = !!sb && off < 1100;
+      this.syncWatchView(this.roomId === 'dining' && near && screenShowing(this.roomId) && (sofa || (st?.phase === 'watch' && !!st.broadcast)), dt);
       // 同じ部屋でも、スクリーンが横に外れている所（リビングの食卓の側など）では寄せない
       const inView = !!sb && Math.abs(hv.sprite.x - (sb.x + sb.w / 2)) < (this.cameras.main.worldView.width + sb.w) / 2 - 2 * TILE;
       if (sb && !talking && inView && (this.roomId === 'main_arena' || screenShowing(this.roomId)) && hv.sprite.y < sb.y + sb.h + 7 * TILE) {
@@ -3231,7 +3324,12 @@ export class FieldScene extends Phaser.Scene {
       // 部屋の下の端で話す時：カメラが部屋の端で止まり、2人とも下の窓の後ろに隠れていた（ゲームホールの奈落棟の門の前など。12-25 通し）
       const cam = this.cameras.main, seen = cam.worldView.height, low = cam.getBounds().bottom - this.talkLift;
       this.liftBounds(talking && seen > 0 && low - seen < hv.sprite.y - 40 - seen / 2 ? Math.min(seen * TALK_LIFT_MAX, Math.max(0, hv.sprite.y - (low - seen * (1 - TALK_CLEAR)))) : 0, dt);
-      this.camTarget.set(hv.sprite.x, hv.sprite.y - 40 - this.screenBias);
+      const pullTo = talking ? 0 : this.watchT;
+      this.watchPull += (pullTo - this.watchPull) * Math.min(1, dt / 320);
+      if (Math.abs(pullTo - this.watchPull) < 0.004) this.watchPull = pullTo;
+      // 近くにいる間は構図を動かさず、離れるにつれて主人公を追うカメラへ戻す
+      const pull = sb ? (mid - hv.sprite.x) * Math.min(1, Math.max(0, (1100 - off) / 500)) * this.watchPull : 0;
+      this.camTarget.set(hv.sprite.x + pull, hv.sprite.y - 40 - this.screenBias);
       this.cameras.main.centerOn(this.camTarget.x, this.camTarget.y);
     }
     this.placeLabels();
