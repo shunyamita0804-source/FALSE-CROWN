@@ -11,7 +11,7 @@ import { homeOf, isCell, isPrivateRoom, ownerOfRoom } from '../world/rooms';
 import { NPC_BY_ID, PROFILES, type CharId, type NpcId } from '../data/characters';
 import { CONFIG, FINAL_DAY } from '../data/config';
 import { CLOCK, clockMinutes, lifeSlot } from '../core/clock';
-import { WATCH_SPOTS, watchLine } from '../core/broadcast';
+import { isWatchSeat, WATCH_SEATED_MAX, WATCH_SPOTS, watchLine } from '../core/broadcast';
 import { watchCheerLine } from '../core/cheer';
 import { t } from '../i18n/i18n';
 import { Rng } from '../core/rng';
@@ -34,13 +34,13 @@ import { nightPeople } from '../core/nightOut';
 import { circleRoomFor, circleUtility, isCircleSeat } from '../core/nightCircle';
 import { MORNING_SHOWER, MORNING_SHOWER_TO, morningShowerAt, nightShowerAt, toiletLikely, toiletPerDay } from '../core/routine';
 import { chatLines, fakeWhisper, pledgeLines, sayLines, whisper } from './chatter';
-import { smallRoom, smallTalk, watchTogether, tickSmalltalk } from './smalltalk';
+import { smallRoom, smallTalk, watchQuiet, watchTogether, tickSmalltalk } from './smalltalk';
 import { tickMealAfter } from '../core/mealScene';
 import { HALL_ROOM, hallPickSpot, hallWanderSpots } from '../world/hallspots';
 import { hallWaiting } from '../core/hallwait';
 import { reserveSeat, seatOf, seatTile, sitDown, standUp, sweepSeats, freeSeats } from '../world/seats';
 import { testAppeal } from '../core/day1proto';
-import type { Seat } from '../world/furniture';
+import { seatsOf, type Seat } from '../world/furniture';
 import { absorb, accuse, commit, counterRounds, evaluate, perceivedStrength, type Proposal } from './negotiation';
 import { wantedPartners } from './group';
 import { addInvite, endInvite, invited, INVITE_TIME, inviteVerdict, isBedroom, isPrivate, othersPresent, ownerOf, visitVerdict, witnessEntry } from './social';
@@ -402,7 +402,7 @@ function think(state: GameState, a: Actor, rng: Rng): void {
     const u = habit === 'never' ? -Infinity
       : habit === 'rare' ? 3 + care * 0.5 - seen * 4
       : 40 + care + (def.personality.ambition - 50) / 20 - seen * 1.5;
-    if (u > -Infinity) cands.push({ u, run: () => { a.goal = { kind: 'goto', room: 'dining', spot: rng.pick([...WATCH_SPOTS]), note: 'watch', until: state.simTime + TRAVEL_MAX }; } });
+    if (u > -Infinity) cands.push({ u, run: () => { a.goal = { kind: 'goto', room: 'dining', spot: watchSpot(state, a), note: 'watch', until: state.simTime + TRAVEL_MAX }; } });
   }
   // 部屋着の時間（21:00〜消灯の 40 分前）：生活棟の人はリビングのソファか遊戯室、奈落棟の人は共同牢の食卓に集まって輪になる（core/nightCircle.ts）
   {
@@ -536,6 +536,7 @@ function takeSeat(state: GameState, a: Actor, rng: Rng): void {
   const g = a.goal;
   if (!g || g.seat !== undefined || a.step || a.pos.room !== g.room) return;
   const meal = g.note === 'meal';
+  if (g.note === 'watch') { takeWatchPlace(state, a, g, rng); return; }
   if (!meal && !(g.kind === 'wander' && g.note !== 'at')) return;
   g.seat = '-';
   if (!freeSeats(state, a.pos.room, 'free').length) return;
@@ -553,6 +554,32 @@ function takeSeat(state: GameState, a: Actor, rng: Rng): void {
   // 入口が人でふさがっていて今は道が無い時も、席は持ったまま、下の settleSeat で少し待って歩き直す
   else setPathTo(state, a, t.x, t.y);
 }
+
+/** ほかの観戦の人が取っていない、立って見る所（先に書いた所から）。全部埋まっていれば最後の所（近くの空いたマスに立つ） */
+function watchSpot(state: GameState, a: Actor): { x: number; y: number } {
+  const hero = state.actors.hero;
+  const taken = Object.values(state.actors).filter((o) => o.id !== a.id && o.alive && (o.goal?.note === 'watch' || o.goal?.note === 'watching') && o.goal.spot).map((o) => o.goal!.spot!);
+  if (hero.pos.room === 'dining') taken.push(hero.pos);
+  const p = WATCH_SPOTS.find((q) => !taken.some((t) => Math.abs(t.x - q.x) + Math.abs(t.y - q.y) <= 1)) ?? WATCH_SPOTS[WATCH_SPOTS.length - 1];
+  return { x: p.x, y: p.y };
+}
+
+/** 速報の観戦：リビングに着いたらソファの空席へ。座る人が多ければ、脇に立って見る（一列に並ばない。2026-12-26 本人） */
+function takeWatchPlace(state: GameState, a: Actor, g: NonNullable<Actor['goal']>, rng: Rng): void {
+  g.seat = '-';
+  const can = seatUsable(state, a.id, 'dining');
+  const seats = seatsOf('dining').filter((s) => isWatchSeat(s.id));
+  const free = freeSeats(state, 'dining', 'free').filter((s) => isWatchSeat(s.id) && can(s));
+  const seated = seats.length - freeSeats(state, 'dining', 'free').filter((s) => isWatchSeat(s.id)).length - (isWatchSeat(state.actors.hero.seat?.id ?? '') ? 1 : 0);
+  const seat = free.length && seated < WATCH_SEATED_MAX ? reserveSeat(state, a.id, 'dining', rng.pick(free).id) : null;
+  if (seat) { g.seat = seat.id; g.spot = seatTile(seat); } else g.spot = watchSpot(state, a);
+  a.route = [];
+  if (a.pos.x === g.spot.x && a.pos.y === g.spot.y) a.path = [];
+  else setPathTo(state, a, g.spot.x, g.spot.y);
+}
+
+/** 観戦している時の向き：座席と正面はスクリーン（上）、脇に立つ人は横向き */
+const watchDir = (a: Actor): Actor['pos']['dir'] => (a.seat ? 'up' : WATCH_SPOTS.find((p) => p.x === a.pos.x && p.y === a.pos.y)?.dir ?? 'up');
 
 /**
  * クラウン・マッチの後、各棟へ歩いて行く時の行き先（core/tournament.ts の moveToHouses）。
@@ -618,7 +645,7 @@ function walkIn(state: GameState, a: Actor): void {
     return;
   }
   // 席を使うかどうかがまだ決まっていない（takeSeat の前）時は待つ
-  if ((g.note === 'meal' || (g.kind === 'wander' && g.note !== 'at')) && g.seat === undefined) return;
+  if ((g.note === 'meal' || g.note === 'watch' || (g.kind === 'wander' && g.note !== 'at')) && g.seat === undefined) return;
   const occ = occupiedSet(state, a.pos.room, a.id);
   const grid = collisionOf(state, a.pos.room);
   const here = Math.abs(a.pos.x - g.spot.x) + Math.abs(a.pos.y - g.spot.y);
@@ -653,7 +680,7 @@ const walkedIn = (a: Actor): boolean => !a.goal?.spot || !!a.goal.inside;
 function settleSeat(state: GameState, a: Actor): boolean {
   const g = a.goal;
   // 席を使うかどうかがまだ決まっていない（部屋に入ったばかり）
-  if (g && g.seat === undefined && (g.note === 'meal' || (g.kind === 'wander' && g.note !== 'at'))) return false;
+  if (g && g.seat === undefined && (g.note === 'meal' || g.note === 'watch' || (g.kind === 'wander' && g.note !== 'at'))) return false;
   if (!g?.seat || g.seat === '-') return true;
   if (sitDown(state, a.id)) return true;
   const mine = seatOf(state, a.id);
@@ -955,6 +982,8 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
       if (seen.includes('hero')) events.push({ type: 'sight', npc: id, other: host });
     }
     const g = a.goal;
+    // 観戦している人は、速報が終わるまで同じ所で見続ける（途中で席を立って並び直さない。少し覗くだけの人は切り上げる）
+    if (g?.note === 'watching' && g.until < state.simTime && state.phase === 'watch' && state.broadcast && watchHabit(id) === 'always') g.until = state.simTime + 60_000;
     if (g && g.until < state.simTime) a.goal = undefined;
     // 主人公が水回り（前室・男女の中）に入ったら、話しかけに向かっていた人はやめる（中まで追って来ない。2026-12-06 本人の実機）
     if (a.goal?.kind === 'talk' && a.goal.target === 'hero' && isWashRoom(hero.pos.room)) {
@@ -1202,22 +1231,22 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
         // 持ちかけが無ければ、話題を持ってきた雑談として話す（core/approachChat.ts）
         events.push({ type: 'approach', npc: id, other: 'hero', proposal: p ?? undefined, chat: !p || undefined });
       }
-    } else if (a.goal?.note === 'watch' && a.pos.room === 'dining' && !a.step && !a.path.length && !a.route.length && walkedIn(a) && watchShift(state, a, rng)) {
+    } else if (a.goal?.note === 'watch' && a.pos.room === 'dining' && !a.step && !a.path.length && !a.route.length && walkedIn(a) && !a.goal.seat?.startsWith('sofa_') && watchShift(state, a, rng)) {
       // 主人公のすぐ下（手前）に着いてしまった：絵が主人公に重なるので、空いている観戦の場所へ移る（2026-12-21 DAY7 の速報でアレンが主人公を隠していた）
-    } else if (a.goal?.note === 'watch' && a.pos.room === 'dining' && !a.step && !a.path.length && !a.route.length && walkedIn(a)) {
+    } else if (a.goal?.note === 'watch' && a.pos.room === 'dining' && !a.step && !a.path.length && !a.route.length && walkedIn(a) && settleSeat(state, a)) {
       // モニターの前に着いた：しばらく観戦する（速報が終わる 19:00 には自由時間ごと終わる）
       const k = `bcw:${state.day}:${id}`;
       state.flags[k] = Number(state.flags[k] ?? 0) + 1;
       // 見に来た人は終わりまでほぼ見続ける（ロザリーは少し覗くだけ）
       const glance = watchHabit(id) === 'rare';
-      a.goal = { kind: 'goto', room: 'dining', spot: { x: a.pos.x, y: a.pos.y }, note: 'watching', inside: true, until: state.simTime + (glance ? rng.int(20_000, 40_000) : rng.int(90_000, 180_000)) };
-      a.pos.dir = 'up';
-      sayWatch(state, a, rng);
+      a.goal = { kind: 'goto', room: 'dining', spot: { x: a.pos.x, y: a.pos.y }, note: 'watching', seat: a.seat?.id ?? '-', inside: true, until: state.simTime + (glance ? rng.int(20_000, 40_000) : rng.int(90_000, 180_000)) };
+      a.pos.dir = watchDir(a);
+      if (watchQuiet(state)) sayWatch(state, a, rng);
     } else if (a.goal?.note === 'watching' && a.pos.room === 'dining' && !a.step && !a.path.length) {
       // 観戦中：モニターの方を向き、ときどき短く話す。一緒に見ている人と少し打ち解ける（1 日 1 度）
-      a.pos.dir = 'up';
+      a.pos.dir = watchDir(a);
       if (!state.broadcast || state.phase !== 'watch') a.goal = undefined;
-      else if (!a.bubble && rng.chance(dt / 11_000)) {
+      else if (!a.bubble && rng.chance(dt / 11_000) && watchQuiet(state)) {
         sayWatch(state, a, rng);
         for (const o of actorsIn(state, 'dining')) {
           if (o.id === id || o.id === 'hero' || o.goal?.note !== 'watching' || distance(a, o) > 4) continue;
@@ -1272,7 +1301,7 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
       a.goal.until = state.simTime + (circle ? rng.int(90_000, 170_000) : hallWaiting(state) && a.pos.room === HALL_ROOM ? rng.int(10_000, 24_000) : rng.int(STAY_MIN, STAY_MAX));
     }
     // 席に座っているのは、その場で過ごしている間だけ（用事ができたら立つ。食事中は上の busyUntil で止まっている）
-    if (a.seat && a.goal?.note !== 'at' && (a.busyUntil ?? 0) <= state.simTime) standUp(state, id);
+    if (a.seat && a.goal?.note !== 'at' && a.goal?.note !== 'watching' && (a.busyUntil ?? 0) <= state.simTime) standUp(state, id);
     // 用事もなく予約だけ残っている席は放す
     else if (!a.seat && (!a.goal?.seat || a.goal.seat === '-') && seatOf(state, id)) standUp(state, id);
     // 用事が済んだら、すぐ次へ動かずに少しその場で過ごす

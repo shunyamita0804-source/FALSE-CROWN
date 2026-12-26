@@ -829,7 +829,7 @@ describe('同じ夜の話・場所の食い違い（DAY4 の通し）', () => {
   it('試合の後、元チームの2人のやり取りは1組ずつ（何組もの吹き出しが同時に出て重ならない）', () => {
     const src = readFileSync('src/app/lifeScenes.ts', 'utf8');
     expect(src).toMatch(/if \(cinChatEnd > s\.simTime[^\n]*return;\n  const c = dueCinChat/);
-    expect(src).toMatch(/cinChatEnd = s\.simTime \+ 7600/);
+    expect(src).toMatch(/cinChatEnd = s\.simTime \+ CHAT_REPLY \+ 4600/);
   });
   it('約束の乗り換えが見えるのは、会場に着いてから', () => {
     const src = readFileSync('src/app/game.ts', 'utf8');
