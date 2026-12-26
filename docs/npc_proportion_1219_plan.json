@@ -204,17 +204,26 @@
   "npc_17_allen": {
    "head": 1.0,
    "body": 1.036,
-   "neck": 87
+   "neck": 87,
+   "skip": [
+    "walk"
+   ]
   },
   "npc_17_allen/night_a": {
    "head": 1.108,
    "body": 1.0,
-   "neck": 83
+   "neck": 83,
+   "skip": [
+    "walk"
+   ]
   },
   "npc_17_allen/night_b": {
    "head": 1.108,
    "body": 0.966,
-   "neck": 78
+   "neck": 78,
+   "skip": [
+    "walk"
+   ]
   },
   "npc_18_lance/night_b": {
    "head": 1.0,
