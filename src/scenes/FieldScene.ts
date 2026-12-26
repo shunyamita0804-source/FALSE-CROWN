@@ -712,7 +712,8 @@ export class FieldScene extends Phaser.Scene {
         }
         let last = -1;
         for (let r = 0; r < fill.length; r++) if (fill[r] >= 0.7) last = r;
-        if (last >= 0) y = p.y + (last + 1) / (c.height / p.h);
+        // 縁の行は半分透けているので、その1行上で切る（背もたれの下に服の線がはみ出さない）
+        if (last >= 0) y = p.y + last / (c.height / p.h);
       }
     }
     // 背もたれの無い長椅子は、板の下のすき間から脚が見えて「板の前に立っている」ように見えた。お尻を板に付け、脚は板の向こう（2026-12-26 本人）
