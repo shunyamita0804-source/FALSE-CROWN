@@ -102,6 +102,7 @@ const styleOf = (id: string): PortraitStyle | undefined => {
 /** 胸から上の新しい絵の人か */
 export const isBustArt = (id: string): boolean => styleOf(id)?.style === 'bust';
 let heroGender: 'm' | 'f' = 'm';
+export const heroGenderOf = (): 'm' | 'f' => heroGender;
 
 export function setHeroGender(g: 'm' | 'f'): void {
   heroGender = g;
