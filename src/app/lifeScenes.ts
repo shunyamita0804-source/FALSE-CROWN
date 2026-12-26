@@ -36,6 +36,7 @@ import { loverCallDue } from '../core/lover';
 import { clockMinutes } from '../core/clock';
 import type { GameState } from '../core/types';
 import { pairing } from '../ui/pairtalk';
+import { watchQuiet } from '../npc/smalltalk';
 
 const HOLD = 3000;
 /** 話し込む人たちを留めている長さ（core/sceneHold.ts） */
@@ -151,12 +152,15 @@ export function lifeSceneTick(): void {
   }
 }
 
+/** インサイトの仲間どうしのやり取りで、返事が出るまで */
+const CHAT_REPLY = 3400;
 /** 元チームの2人のやり取りが終わる時刻（simTime）。試合の後は同じ部屋に何組もいるので、1組が終わるまで次の組は話し始めない */
 let cinChatEnd = 0;
 /** 翌日のひとこと：きのうの出来事の続きを、近くに来た主人公に一言だけ言う（頭の上の吹き出し。場面は始めない） */
 function echoTick(s: GameState): void {
   if (G.heroBusy) return;
   const hero = s.actors.hero;
+  if (s.phase === 'watch' && hero.pos.room === 'dining' && !watchQuiet(s)) return; // 観戦中のリビングは、一度に 1 人だけ話す
   const e = dueEcho(s, (n) => {
     const a = s.actors[n];
     return distance(hero, a) <= ECHO_NEAR && !(a.bubble && a.bubble.until > s.simTime);
@@ -168,10 +172,10 @@ function echoTick(s: GameState): void {
   if (cinChatEnd > s.simTime && cinChatEnd < s.simTime + 9000) return;
   const c = dueCinChat(s, free);
   if (c) {
-    cinChatEnd = s.simTime + 7600;
-    s.actors[c.a].bubble = { text: c.lineA, until: s.simTime + 4600 };
-    const later = () => { const b = G.state?.actors[c.b]; if (b?.alive) b.bubble = { text: c.lineB, until: G.state!.simTime + 4600 }; };
-    window.setTimeout(later, 2600);
+    // 返事が出る時に、言った側の一言は消える（2 人の台詞が同時に出ない。2026-12-26）
+    cinChatEnd = s.simTime + CHAT_REPLY + 4600;
+    s.actors[c.a].bubble = { text: c.lineA, until: s.simTime + CHAT_REPLY };
+    s.actors[c.b].bubble = { text: c.lineB, from: s.simTime + CHAT_REPLY, until: cinChatEnd };
   }
 }
 

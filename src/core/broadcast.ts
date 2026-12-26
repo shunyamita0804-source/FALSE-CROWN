@@ -109,12 +109,17 @@ export function settleBroadcast(state: GameState): Broadcast | null {
 }
 
 /**
- * スクリーンの前で観戦する時に立つ所（dining のマス。スクリーンは上の壁の中央、横 31〜45 マス。2026-12-03 リビングを縮めた位置）。
- * ソファの前のローテーブルの間と、壁際の通路の一部。ソファの間の予約通路（横 35〜37、縦 9 から下）には立たない。
+ * 立って観戦する所（dining のマス。スクリーンは上の壁の中央、横 31〜45 マス）と、その時の向き。先に書いた所から埋まる。
+ * スクリーンのすぐ前（縦 6〜7）には立たない：頭が得点に重なり、一列に並んで誰の台詞か分からなかった（2026-12-26 本人）。
+ * 脇に立つ人は横顔が見える向き。ソファの間の予約通路（横 36〜37、縦 9 から下）には立たない。
  */
-export const WATCH_SPOTS: readonly { x: number; y: number }[] = [
-  { x: 35, y: 7 }, { x: 38, y: 7 }, { x: 35, y: 8 }, { x: 38, y: 8 }, { x: 30, y: 6 }, { x: 32, y: 6 }, { x: 34, y: 6 }, { x: 41, y: 6 }, { x: 43, y: 6 },
+export const WATCH_SPOTS: readonly { x: number; y: number; dir: 'up' | 'left' | 'right' }[] = [
+  { x: 38, y: 8, dir: 'up' }, { x: 47, y: 9, dir: 'left' }, { x: 29, y: 6, dir: 'right' }, { x: 27, y: 8, dir: 'right' }, { x: 49, y: 9, dir: 'left' }, { x: 26, y: 9, dir: 'right' },
 ];
+/** 観戦で NPC が座るソファの席（スクリーン向き）。左端の席は画面の移動の輪の下になり、台詞の持ち主が分かりにくいので使わない */
+export const isWatchSeat = (seatId: string): boolean => seatId.startsWith('sofa_') && seatId !== 'sofa_1_1';
+/** ソファに座って見る NPC はこの人数まで（6 席のうち 2 席は、主人公が座れるように空けておく） */
+export const WATCH_SEATED_MAX = 4;
 
 /**
  * 観戦している NPC の短い一言（吹き出し）。モニターに出ている公開の内容だけを話題にする（非公開の情報は使わない）。

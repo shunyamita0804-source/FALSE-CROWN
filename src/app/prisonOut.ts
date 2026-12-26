@@ -92,6 +92,9 @@ export async function nightOutScenes(): Promise<void> {
   G.save();
 }
 
+/** 最終結果の瞬間の一言を出しておく時間 */
+const LAST_SAY = 2400;
+
 /** 毎コマ：1（最終結果の瞬間の一言）と 3（落ち込む人の「…」） */
 export function outTick(): void {
   const s = G.state;
@@ -107,8 +110,9 @@ export function outTick(): void {
       if (a.id === 'hero' || (a.goal?.note !== 'watching' && a.goal?.note !== 'watch')) continue;
       const k = lastReaction(s, a.id, last);
       if (!k) continue;
-      a.bubble = { text: tn(`bco.${k}`, a.id, { x: shortName(s, last) }), from: s.simTime + delay, until: s.simTime + delay + 4200 };
-      delay += 1100;
+      a.bubble = { text: tn(`bco.${k}`, a.id, { x: shortName(s, last) }), from: s.simTime + delay, until: s.simTime + delay + LAST_SAY };
+      // 1 人ずつ順に（重ねて出すと、誰の台詞か分からない。2026-12-26 本人）
+      delay += LAST_SAY + 200;
     }
   }
   // 3. 落ち込む人：話しかけられるまで、頭の上に「…」

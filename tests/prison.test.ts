@@ -142,7 +142,9 @@ describe('奈落棟（4 房に縮めた v7）', () => {
       const d = seatDepth(R, q);
       expect(d).toBeGreaterThan(p.depth);
       // 前後に分けていない家具（運動と読書の一角の腰かけ）は、座った人が家具全体より手前
-      if (p.fg) expect(d).toBeLessThan(p.fg.depth);
+      // 話し台の奥の長椅子（正面向き）は、ひざから下が座面の前に出る（2026-12-26 本人：足が地面に付くように）
+      if (p.fg && p.id === 'talk_bench_upper') expect(d).toBeGreaterThan(p.fg.depth);
+      else if (p.fg) expect(d).toBeLessThan(p.fg.depth);
     }
     const table = f.props.find((p) => p.id === 'table')!;
     for (const q of f.seats.filter((x) => x.id.startsWith('dining_upper'))) expect(seatDepth(R, q)).toBeLessThan(table.depth);

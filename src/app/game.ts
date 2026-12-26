@@ -1958,8 +1958,15 @@ async function step(s: GameState): Promise<boolean> {
         for (const id of aliveIds(s)) {
           const a = s.actors[id];
           a.goal = undefined;
+          a.path = [];
+          a.route = [];
+          a.step = undefined;
           if (a.house === 'prison') placeIn(s, id, 'prison_cells');
-          else placeIn(s, id, id === 'hero' ? 'living_hallway' : 'dining');
+          // 生活棟は、発表をリビングのスクリーンで見ていた所から続ける。リビングにいた人は立っていた所・座っていた席のまま。
+          // 前は主人公だけ個室の前の廊下へ飛ばされていた（2026-12-26 本人「おかしい。リビングの、速報を見ている前に」）
+          else if (a.pos.room !== 'dining') {
+            if (id === 'hero') { placeIn(s, id, 'dining', MONITOR_SPOT); a.pos.dir = 'up'; } else placeIn(s, id, 'dining');
+          }
         }
         s.phaseLeft = phaseDuration('night');
       }
