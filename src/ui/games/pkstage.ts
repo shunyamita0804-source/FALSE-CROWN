@@ -821,7 +821,7 @@ export class PkStage {
     const num = h('span'), note = h('small'), go = h('span');
     // ＋−は押し続けると続けて変わる
     const bump = (label: string, d: number) => {
-      const b = h('button', { type: 'button', class: 's' }, label) as HTMLButtonElement;
+      const b = h('button', { type: 'button', class: `s ${label === '−' ? 'minus' : 'plus'}`, 'aria-label': label }, label) as HTMLButtonElement;
       let hold = 0;
       const stop = () => { clearInterval(hold); hold = 0; };
       b.addEventListener('pointerdown', () => { set(to + d); stop(); let k = 0; hold = window.setInterval(() => { if (!b.isConnected || b.disabled) stop(); else if (++k > 3) set(to + d); }, 95); });

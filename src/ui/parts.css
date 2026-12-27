@@ -119,3 +119,30 @@ html[data-ui-assets] body .pks-ex .btn.stp { width: 46px; min-width: 46px; heigh
 .pks-ex .numstep-range { font-size: 12px; gap: 6px; padding: 0 8px; }
 .pks-ex .numstep-range > i { height: 8px; border-image-width: 0 4px; }
 .pks-ex .numstep-range > i > u { clip-path: inset(1.5px 1px 1.5px 1px round 3px); }
+
+/*
+ * ---- 前の金色の平たいボタンの残り（12-27） ---- 前へ進むボタンは明るい青（.go）、そのほかは暗い紺（.sub）。板の下に敷く面の決まりは上の --under と同じ。
+ * ポーカーの下の行動の帯（.pks-btn、フォールド・コール・レイズ）は、本人の合格した絵なので触らない
+ */
+:root .pks-go, :root .pks-ex .q button, :root .pks-strip .q button, :root .pks-talk .pick button, :root .type-dock-no, :root .hall-panel.hall-v2 .hall-skip-btn { border: 0 solid transparent; box-shadow: none; color: #f6efdc; border-radius: 20px / 18px; background: linear-gradient(#1c2c55, #040b26 25%, #050d2c 75%, #0c1a45) var(--under); border-image: url('/assets/ui/button/secondary_normal.webp') 46 50 fill / 14px 16px stretch; }
+:root .pks-go.gold, :root .type-dock-ok.ready, :root .hall-panel.hall-v2 .hall-skip-btn.go, :root .update-pill { border: 0 solid transparent; box-shadow: none; color: #fbf0cf; text-shadow: 0 1px 3px #000a; opacity: 1; border-radius: 20px / 18px; background: linear-gradient(#1c47b0, #00114a 30%, #00185e 70%, #0b3cc0) var(--under); border-image: url('/assets/ui/button/primary_normal.webp') 46 50 fill / 14px 16px stretch; }
+:root .pks-go.gold:active, :root .hall-panel.hall-v2 .hall-skip-btn.go:active, :root .type-dock-ok.ready:active, :root .update-pill:active { border-image-source: url('/assets/ui/button/primary_pressed.webp'); }
+:root .pks-ex .q button, :root .pks-strip .q button, :root .pks-talk .pick button { border-image-width: 12px 13px; border-radius: 17px / 16px; }
+:root .pks-strip .q button.on, :root .pks-talk .pick button.on { border-image-source: url('/assets/ui/button/primary_normal.webp'); color: #ffe7a6; filter: drop-shadow(0 0 5px #f3d37ecc); }
+:root .pks-full .pks-go { border-radius: calc(20px * var(--k)) / calc(18px * var(--k)); border-image-width: calc(14px * var(--k)) calc(16px * var(--k)); }
+:root .type-dock-ok:not(.ready) { border: 0 solid transparent; opacity: 1; background: none; color: #a7a89f; border-image: url('/assets/ui/button/primary_disabled.webp') 46 50 fill / 14px 16px stretch; }
+:root .hall-panel.hall-v2 .hall-skip { border-radius: 26px; padding: 6px 10px 6px 20px; }
+:root .hall-panel.hall-v2 .hall-skip-btn { min-width: 110px; }
+:root .update-pill { filter: drop-shadow(0 4px 10px #000a); padding: 6px 24px; }
+/* 競技の会場の主なボタン（門を選ぶ・相談の画面を開く など）。金の光は角の丸みに沿うように filter で付ける */
+html:root[data-ui-assets] body .hall-panel .btn.hall-screen-btn.main { border: 0 solid transparent; color: #fbf0cf; font-weight: 700; text-shadow: 0 1px 3px #000a; box-shadow: none; filter: drop-shadow(0 0 7px rgba(255, 226, 150, 0.5)); border-radius: 26px / 24px; background: linear-gradient(#1c47b0, #00114a 30%, #00185e 70%, #0b3cc0) var(--under); border-image: url('/assets/ui/button/primary_normal.webp') 46 50 fill / 20px 22px stretch; }
+html:root[data-ui-assets] body .hall-panel .btn.hall-screen-btn.main:active { border-image-source: url('/assets/ui/button/primary_pressed.webp'); }
+html:root[data-ui-assets] body .hall-panel .btn.hall-screen-btn.main.decided { color: #f6e3a8; filter: drop-shadow(0 4px 8px #0008); background: linear-gradient(#1c2c55, #040b26 25%, #050d2c 75%, #0c1a45) var(--under); border-image-source: url('/assets/ui/button/secondary_normal.webp'); }
+/* ポーカーで賭ける額の － ＋（押し続けると進む） */
+:root .pks .s:is(.minus, .plus) { width: 48px; height: 48px; border: 0; border-radius: 50%; font-size: 0; color: transparent; filter: drop-shadow(0 3px 4px #0009); background: url('/assets/ui/v11/day12/stepper_minus_normal.webp') center / contain no-repeat; }
+:root .pks .s.plus { background-image: url('/assets/ui/v11/day12/stepper_plus_normal.webp'); }
+:root .pks .s.minus:active { background-image: url('/assets/ui/v11/day12/stepper_minus_pressed.webp'), url('/assets/ui/v11/day12/stepper_minus_normal.webp'); }
+:root .pks .s.plus:active { background-image: url('/assets/ui/v11/day12/stepper_plus_pressed.webp'), url('/assets/ui/v11/day12/stepper_plus_normal.webp'); }
+:root .pks .s:disabled { opacity: 1; }
+:root .pks .s.minus:disabled { background-image: url('/assets/ui/v11/day12/stepper_minus_disabled.webp'); }
+:root .pks .s.plus:disabled { background-image: url('/assets/ui/v11/day12/stepper_plus_disabled.webp'); }
