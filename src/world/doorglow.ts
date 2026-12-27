@@ -36,7 +36,7 @@ const GLOW: Record<string, [number, number, number]> = {
   // 共同牢の鉄格子の門は、門の絵の上の辺から（敷居の下の段は門の絵に隠れる）
   'prison_cells:to_hall': [950, 1130, 1056], 'prison_cells:to_arena': [1590, 1770, 1056],
   'prison_cells:to_toilet': [565, 675, 1090], 'prison_cells:to_shower': [2055, 2165, 1090],
-  'prison_arena:to_hall': [704, 832, 1040], 'cell_zero:from_cells': [512, 640, 800],
+  'prison_arena:to_hall': [696, 840, 1098], 'cell_zero:from_cells': [504, 648, 838],
 };
 
 export interface GlowRect {

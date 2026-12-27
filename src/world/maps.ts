@@ -270,7 +270,7 @@ function prisonWc(kind: 'toilet' | 'shower'): RoomSrc[] {
     { image: `${P}s_cubicle_side_foreground`, x: 370, y: 0, w: 541, h: 283, depth: 190 },
     { image: `${P}s_cubicle_front_foreground`, x: 0, y: 0, w: 1280, h: 288, depth: 200 },
     // タオル棚（タオル込み 1 枚）と返却かご（奈落 1201b）
-    { image: `${P}p_towel_shelf`, x: 1112, y: 71, w: 96, h: 290, depth: 300.36 },
+    { image: `${P}p_towel_shelf`, x: 1102, y: 125, w: 116, h: 236, depth: 300.36 },
     { image: `${P}p_return_basket`, x: 1120, y: 382, w: 80, h: 120, depth: 300.502 },
     ...rails(374, 739),
     ...lamps,

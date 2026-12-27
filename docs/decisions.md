@@ -1144,3 +1144,11 @@
 - 遊べる家具（inspects の glow）の光は、家具の絵の形をぼかして後ろに置く（FieldScene.propHalo）。家具の絵は床を残さず抜いた物を使う
 - 題名の画面（screenZoom）は、その競技の説明の画面と同じ backgrounds/tut_bg_<id> を暗くして敷く。新しい競技を足す時は mainZoomLabels に id を渡す。絵が無ければ紺の無地のまま
 - 納品の原本は resources/ui_original/art_1227/、取り込みは scripts/import-art-1227.py。アロー・ナイトの奈落棟の卓は scripts/tools/make-arrow-prison-table.py で作る
+
+## D-3266 12-27 奈落棟の部屋の絵と、影絵の見せ方（v0.261.17）
+
+- 奈落棟の水回り・奈落マッチ会場・第零牢は resources/ui_original/art_1227/A/ の絵から scripts/import-art-1227a.py で作る。部屋の大きさ・家具と扉の位置・当たりは変えず、絵の側を伸び縮みさせて合わせる
+- 前景の部品（灯り・低い壁・個室の中）は、背景の同じ場所から切り抜く。背景だけを替えると継ぎ目が出るので、必ず一緒に作り直す
+- 共同牢の床は scripts/tone-prison-floor.py で、ほかの部屋と同じ石の茶色へ寄せる。元の絵は art_1227/prison_floor_before/
+- 影絵は scripts/import-art-1227b.py、見せる所は scripts/gen-cin-sil-crops.py。1 段階目は形の一部だけで分かりにくく、2 段階目で見当がつく所を選ぶ。影絵を替えたら見せる所も作り直す
+- 鉄の扉が開く時の光は半分の強さにする（床が暗い部屋で白く飛んだ）

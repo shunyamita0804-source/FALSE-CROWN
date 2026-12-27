@@ -443,8 +443,8 @@ export class FieldScene extends Phaser.Scene {
     const iron = d.kind === 'iron' || d.kind === 'black';
     const img = this.add.image(gr.x, gr.y, 'doorglow').setOrigin(0.5, 0).setDisplaySize(gr.w / 0.75, len)
       .setAngle({ up: 0, right: 90, down: 180, left: 270 }[d.dir]).setDepth(0.8).setAlpha(0).setTint(iron ? 0xb8ccff : 0xffd596).setBlendMode(Phaser.BlendModes.ADD);
-    // 広い開口部（ゲームホールの奈落棟の門など）は明るくなりすぎないよう少し抑える
-    this.tweens.add({ targets: img, alpha: gr.w > 250 ? 0.7 : 1, duration: 180, ease: 'Sine.easeOut' });
+    // 広い開口部（ゲームホールの奈落棟の門など）は明るくなりすぎないよう少し抑える。鉄の扉は床が暗い所にあり、そのままだと白く飛ぶ
+    this.tweens.add({ targets: img, alpha: iron ? 0.5 : gr.w > 250 ? 0.7 : 1, duration: 180, ease: 'Sine.easeOut' });
     this.doorFx.set(d.id, { img, until: now + 650, iron, closing: false });
     if (who !== 'hero') Sound.se(iron ? 'latch' : 'doorOpen', { volume: 0.45 });
   }

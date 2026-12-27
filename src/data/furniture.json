@@ -501,9 +501,9 @@
      "id": "exit_gate_frame",
      "img": "props/cell_zero/exit_gate_frame",
      "x": 472,
-     "y": 604,
+     "y": 569,
      "w": 208,
-     "h": 248,
+     "h": 283,
      "depth": 840
     },
     {
@@ -10615,18 +10615,18 @@
     {
      "id": "arena_west",
      "img": "props/prison_arena/arena_west",
-     "x": 345,
+     "x": 353,
      "y": 269,
-     "w": 14,
+     "w": 20,
      "h": 698,
      "depth": 960
     },
     {
      "id": "arena_east",
      "img": "props/prison_arena/arena_east",
-     "x": 1177,
+     "x": 1163,
      "y": 269,
-     "w": 14,
+     "w": 20,
      "h": 698,
      "depth": 960
     },
@@ -10689,9 +10689,9 @@
      "id": "contest_gate_frame",
      "img": "props/prison_arena/contest_gate_frame",
      "x": 712,
-     "y": 724,
+     "y": 689,
      "w": 208,
-     "h": 248,
+     "h": 283,
      "depth": 960
     },
     {
@@ -10716,9 +10716,9 @@
      "id": "exit_gate_frame",
      "img": "props/prison_arena/exit_gate_frame",
      "x": 664,
-     "y": 864,
+     "y": 829,
      "w": 208,
-     "h": 248,
+     "h": 283,
      "depth": 1100
     },
     {

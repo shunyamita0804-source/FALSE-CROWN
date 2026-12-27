@@ -10,6 +10,7 @@ import { G } from './game';
 import { freezeCast } from '../world/presence';
 import { fillLine, toStory } from './life';
 import { choose, h, toast } from '../ui/dom';
+import { pkCard } from '../ui/games/pkstage';
 import { setSpecialWear } from '../ui/art';
 import { shortName } from '../core/state';
 import { greetFace } from '../npc/speech';
@@ -134,11 +135,11 @@ async function topicLines(kind: 'lounge' | 'prison', p: TalkPlan): Promise<void>
 // ---------------- ハイ＆ロー ----------------
 
 /** めくった札を大きく見せる（文字だけにしない） */
-function cardEl(n: number, note: string): HTMLElement {
-  const red = n % 2 === 1;
-  return h('div', { class: 'col', style: 'gap:10px;align-items:center' },
-    h('div', { style: `width:78px;height:108px;border-radius:10px;background:#fbf8f0;border:2px solid #c9a75a;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:700;color:${red ? '#b3263a' : '#1d2330'};box-shadow:0 4px 12px rgba(0,0,0,.35)` }, cardName(n)),
-    h('div', null, note));
+function cardEl(n: number, turn: number, note: string): HTMLElement {
+  // n は 1（A）〜13（K）。同じ数が続いても同じ札に見えないよう、マークは順番ごとに変える
+  const card = pkCard((n === 1 ? 12 : n - 2) * 4 + ((n + turn) % 4), 84);
+  card.style.position = 'relative';
+  return h('div', { class: 'col', style: 'gap:10px;align-items:center' }, card, h('div', null, note));
 }
 
 /** 3 回の読み（主人公）。null＝見ているだけ */
@@ -146,7 +147,7 @@ async function heroCalls(cards: number[]): Promise<boolean[]> {
   const C = CIRCLE.cards;
   const calls: boolean[] = [];
   for (let i = 0; i < 3; i++) {
-    const high = await choose<boolean>(`ハイ＆ロー ${i + 1}/3`, cardEl(cards[i], C.turnQ.replace('{card}', cardName(cards[i]))), [
+    const high = await choose<boolean>(`ハイ＆ロー ${i + 1}/3`, cardEl(cards[i], i, C.turnQ.replace('{card}', cardName(cards[i]))), [
       { label: C.high, value: true, kind: 'secondary' },
       { label: C.low, value: false, kind: 'secondary' },
     ], { cancel: false });
