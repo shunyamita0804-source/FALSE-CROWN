@@ -23,6 +23,7 @@ import { nightDue } from '../core/nightEvents';
 import { nightEventHolding } from './nightEvents';
 import type { CharId, NpcId } from '../data/characters';
 import { isPrivateRoom, ownerOfRoom } from '../world/rooms';
+import { withCg } from './sceneCg';
 
 type L = { s: string; t: string; e?: string };
 const DELAY = 2500;
@@ -71,7 +72,8 @@ async function play(kind: CircleKind, members: NpcId[]): Promise<void> {
   freezeCast(members, true);
   try {
     if (kind === 'cards') await cards(members);
-    else await talk(kind, members);
+    else if (kind === 'prison') await talk(kind, members);
+    else await withCg('circle_living', () => talk(kind, members));
     G.save();
   } finally {
     freezeCast(members, false);
@@ -116,7 +118,7 @@ async function talk(kind: 'lounge' | 'prison', members: NpcId[]): Promise<void> 
   const c = tp.choices.find((x) => x.id === pick);
   if (c) await story([{ s: 'hero', t: fillCircle(s, c.line, p) }, { s: 'narrator', t: fillCircle(s, c.react, p) }]);
   resolveTalk(s, kind, members, p, pick);
-  if (kind === 'prison') await prisonCards(members);
+  if (kind === 'prison') await withCg('cards_prison', () => prisonCards(members));
   else toast('聞いた話を、手帳の「情報」に記録した', 'info', 2800);
 }
 
