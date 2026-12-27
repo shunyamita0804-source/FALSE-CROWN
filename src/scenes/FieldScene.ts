@@ -267,7 +267,7 @@ export class FieldScene extends Phaser.Scene {
   /** ゲームホールの鉄格子の左右の扉（開き具合に合わせて絵を替える） */
   private hallGate: { left: Phaser.GameObjects.Image; right: Phaser.GameObjects.Image; step: number } | null = null;
   /** トイレの内部の個室の扉（開・閉）と空き・使用中の表示（world/toilet.ts） */
-  private toiletView: { id: string; open: Phaser.GameObjects.Image; closed: Phaser.GameObjects.Image; leaf?: Phaser.GameObjects.Image; leafAt?: { closed: [number, number]; slide: [number, number] }; vacant: Phaser.GameObjects.Image; occupied: Phaser.GameObjects.Image; state: string }[] = [];
+  private toiletView: { id: string; open: Phaser.GameObjects.Image; closed: Phaser.GameObjects.Image; leaf?: Phaser.GameObjects.Image; leafAt?: { closed: [number, number]; slide: [number, number] }; hung: boolean; vacant: Phaser.GameObjects.Image; occupied: Phaser.GameObjects.Image; state: string }[] = [];
   /** 奈落棟の房の格子の扉（開閉の途中の絵を順に見せる。idx は frames の何枚目か） */
   private cellDoors: { prop: FurnitureProp; img: Phaser.GameObjects.Image; shadow?: Phaser.GameObjects.Image; idx: number; at: number }[] = [];
   /** 旗で開く扉の、いま見えている絵の番号（部屋の描き直しをまたいで開く途中を続ける） */
@@ -2238,8 +2238,8 @@ export class FieldScene extends Phaser.Scene {
       const [dx, dy, dw, dh] = c.doorRect ?? [0, 0, 1280, 720];
       const full = (k: string) => this.add.image(dx, dy, `asset:${k}`).setOrigin(0).setDisplaySize(dw, dh).setDepth(LAYER.door);
       const ind = (k: string) => this.add.image(c.indicator[0], c.indicator[1], `asset:${k}`).setOrigin(0).setDisplaySize(INDICATOR.w, INDICATOR.h).setDepth(LAYER.indicator);
-      const leaf = c.leaf ? this.add.image(c.leaf.closed[0], c.leaf.closed[1], `asset:${c.leaf.image}`).setOrigin(0).setDisplaySize(c.leaf.w, c.leaf.h).setDepth(LAYER.door).setVisible(false) : undefined;
-      const v = { id: c.id, open: full(c.doorOpen), closed: full(c.doorClosed), leaf, leafAt: c.leaf ? { closed: c.leaf.closed, slide: c.leaf.slide } : undefined, vacant: ind(INDICATOR.vacant), occupied: ind(INDICATOR.occupied), state: '' };
+      const leaf = c.leaf ? this.add.image(c.leaf.closed[0], c.leaf.closed[1], `asset:${c.leaf.image}`).setOrigin(0).setDisplaySize(c.leaf.w, c.leaf.h).setDepth(c.hung ? LAYER.hung : LAYER.door).setVisible(false) : undefined;
+      const v = { id: c.id, open: full(c.doorOpen), closed: full(c.doorClosed), leaf, leafAt: c.leaf ? { closed: c.leaf.closed, slide: c.leaf.slide } : undefined, hung: !!c.hung, vacant: ind(INDICATOR.vacant), occupied: ind(INDICATOR.occupied), state: '' };
       this.roomObjects.push(v.open, v.closed, v.vacant, v.occupied, ...(leaf ? [leaf] : []));
       this.toiletView.push(v);
     }
@@ -2254,20 +2254,24 @@ export class FieldScene extends Phaser.Scene {
       const open = k > 0;
       const locked = cubicleLocked(G.state, this.roomId, v.id);
       const moving = k > 0 && k < 1 && !!v.leaf;
-      if (moving) {
+      // レールに吊った引き戸は、閉・開も同じ板 1 枚を動かした位置で見せる
+      const asLeaf = moving || v.hung;
+      if (asLeaf) {
         v.leaf!.setPosition(v.leafAt!.closed[0] + v.leafAt!.slide[0] * k, v.leafAt!.closed[1] + v.leafAt!.slide[1] * k);
       }
       const st = `${open ? 'o' : 'c'}${locked ? 'L' : ''}${moving ? 'm' : ''}`;
       if (st === v.state) continue;
       if (!first && v.state) {
-        if (open && v.state[0] === 'c') Sound.se('doorOpen', { volume: 0.4 });
+        // レールの引き戸は、転がる音が板の動きと重なるように、動き始めで鳴らす
+        if (v.hung) { if (moving && !v.state.endsWith('m')) Sound.se('railDoor', { volume: 0.45 }); }
+        else if (open && v.state[0] === 'c') Sound.se('doorOpen', { volume: 0.4 });
         else if (!open && v.state[0] === 'o') Sound.se('doorClose', { volume: 0.4 });
         if (locked && !v.state.includes('L')) Sound.se('latch', { volume: 0.35 });
       }
       v.state = st;
-      v.leaf?.setVisible(moving);
-      v.open.setVisible(open && !moving);
-      v.closed.setVisible(!open && !moving);
+      v.leaf?.setVisible(asLeaf);
+      v.open.setVisible(open && !asLeaf);
+      v.closed.setVisible(!open && !asLeaf);
       // 奈落棟の水回りは「空き」の印を出さず、施錠中だけ表示する（2026-12-01 本人の指摘「チェックマークは仮の UI」）
       v.vacant.setVisible(!locked && !isPrisonWcRoom(this.roomId));
       v.occupied.setVisible(locked);

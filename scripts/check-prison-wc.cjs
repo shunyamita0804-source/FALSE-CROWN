@@ -123,9 +123,9 @@ const { newPhoneContext } = require('./iphone.cjs');
       check(`${name}・${label}：背景は共通の絵 1 枚（不透過なので下敷きは無い）`, L2.filter((o) => o.key.startsWith('maps/')).map((o) => o.key).join() === `maps/b1/prison_${kind}_interior` && !L2.some((o) => o.key.startsWith('under:')), '');
       const dep = Object.fromEntries(L2.filter((o) => o.key.includes('prison_wc/')).map((o) => [o.key.split('/').pop(), o.depth]));
       const p1 = kind === 'toilet' ? 't' : 's';
-      check(`${name}・${label}：壁の前景は 190・200、出口の壁 500、灯り 3 つ（左の灯りは直し v2 の上の壁）300.282`, dep[`${p1}_cubicle_side_foreground`] === 190 && dep[`${p1}_cubicle_front_foreground`] === 200 && dep.t_exit_wall_foreground === 500 && dep.t_lamp_center_on === 300.282 && dep.t_lamp_left_on === 300.282, JSON.stringify(dep));
-      const doors = L2.filter((o) => /cubicle_\d_door_/.test(o.key));
-      check(`${name}・${label}：扉は 2 枚とも閉じた絵（層 150、納品の画布の位置）`, doors.length === 2 && doors.every((o) => o.key.includes('closed') && o.depth === 150 && o.y === 56), JSON.stringify(doors));
+      check(`${name}・${label}：壁の前景は 190・200、出口の壁 500、灯りは左右の 2 つ（まん中は引き戸が来るので外した）300.282`, dep[`${p1}_cubicle_side_foreground`] === 190 && dep[`${p1}_cubicle_front_foreground`] === 200 && dep.t_exit_wall_foreground === 500 && dep.t_lamp_right_on === 300.282 && !dep.t_lamp_center_on && dep.t_lamp_left_on === 300.282, JSON.stringify(dep));
+      const doors = L2.filter((o) => /_cubicle_door$/.test(o.key));
+      check(`${name}・${label}：扉は 2 枚とも閉じた位置（壁の手前の層 204）`, doors.length === 2 && doors.every((o) => o.depth === 204 && o.y === 32), JSON.stringify(doors));
       const ind = L2.filter((o) => o.key.includes('indicator')).map((o) => [o.key.split('_').pop(), o.x, o.y, o.depth]).sort((a, b) => a[1] - b[1]);
       const want = kind === 'toilet' ? [[324, 140], [674, 140]] : [[319, 140], [684, 140]];
       void want;
@@ -156,22 +156,23 @@ const { newPhoneContext } = require('./iphone.cjs');
       const t1 = await page.evaluate(() => { const a = window.__fc.G.field.target; return a ? { kind: a.kind, id: a.ins && a.ins.id } : null; });
       check(`${name}・${label}：個室の前で「調べる」が出る`, t1 && t1.kind === 'inspect' && /cubicle_1$/.test(t1.id), JSON.stringify(t1));
       await page.evaluate(() => { const { G } = window.__fc; G.interact(G.field.target); });
-      const x0 = kind === 'toilet' ? 201 : 204;
-      const sl = kind === 'toilet' ? 178 : 170;
+      const x0 = kind === 'toilet' ? 369 : 360; // 引き戸の板 1 枚（cubicle_door）の、閉じた時の絵の左端
+      const sl = kind === 'toilet' ? 166 : 168;
+      const leafAt = (v) => v.filter((o) => o.key.endsWith('_cubicle_door') && o.x <= x0 && o.x >= x0 - sl);
       let mid = null;
-      for (let i = 0; i < 120 && !mid; i++) { const v = await imgs(); const lf = v.filter((o) => o.key.endsWith('cubicle_1_door_closed') && o.x < x0 - 20 && o.x > x0 - sl + 20); if (lf.length === 1) mid = { v, lf: lf[0] }; else await W(15); }
+      for (let i = 0; i < 120 && !mid; i++) { const v = await imgs(); const lf = leafAt(v).filter((o) => o.x < x0 - 20 && o.x > x0 - sl + 20); if (lf.length === 1) mid = { v, lf: lf[0] }; else await W(15); }
       if (mid) { await freeze(true); await W(150); await shot(`${tg}_12_door_sliding`); await freeze(false); }
-      check(`${name}・${label}：引き戸は途中の位置を通る（閉じた板を左へ動かし、開いた絵は出さない、層 150）`, mid && mid.lf.depth === 150 && mid.lf.y === 56 && !mid.v.some((o) => o.key.endsWith('cubicle_1_door_open')), JSON.stringify(mid && mid.lf));
+      check(`${name}・${label}：引き戸は途中の位置を通る（板を左へ動かす、壁の手前の層 204）`, mid && mid.lf.depth === 204 && mid.lf.y === 32, JSON.stringify(mid && mid.lf));
       await waitPhase(IR, 'in');
       await freeze(true); await W(500);
       const v1 = await imgs();
       await shot(`${tg}_13_entering`);
       await freeze(false);
-      check(`${name}・${label}：入る間は開き切った絵だけ`, v1.some((o) => o.key.endsWith('cubicle_1_door_open') && o.x === x0) && !v1.some((o) => o.key.endsWith('cubicle_1_door_closed')), '');
+      check(`${name}・${label}：入る間は、開き切った板が壁の前に見えている`, leafAt(v1).length === 1 && leafAt(v1)[0].x === x0 - sl, '');
       await waitPhase(IR, 'use');
       await W(150);
       const v2 = await imgs(); const h2 = await heroView();
-      check(`${name}・${label}：閉めて施錠・使用中の表示`, v2.some((o) => o.key.endsWith('cubicle_1_door_closed') && o.x === x0) && v2.some((o) => o.key.endsWith('indicator_occupied')), '');
+      check(`${name}・${label}：閉めて施錠・使用中の表示`, leafAt(v2).some((o) => o.x === x0) && v2.some((o) => o.key.endsWith('indicator_occupied')), '');
       check(`${name}・${label}：中の人は扉より奥の層（100 台）、名札なし`, h2.depth >= 100 && h2.depth < 150 && !h2.label, JSON.stringify(h2));
       await shot(`${tg}_14_occupied`);
       if (kind === 'shower') {

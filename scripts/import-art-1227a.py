@@ -5,7 +5,7 @@
 """
 import json, os, sys
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 A = os.path.join(ROOT, 'public/assets')
@@ -25,6 +25,28 @@ def align(im, pts, wall=282):
     return Image.fromarray(c.round().astype('uint8'))
 TOI = align(TOI, [(0, 0), (240, 240), (382, 381), (552, 552), (622, 622), (658, 658), (732, 728), (902, 900), (975, 975), (1279, 1279)])
 SHO = align(SHO, [(0, 0), (240, 240), (377, 380), (539, 550), (622, 622), (658, 658), (742, 729), (904, 899), (975, 975), (1279, 1279)])
+def unlamp(im, x0, x1, wall=286, off=-385):
+    """まん中の灯りを消す（開いた引き戸がその場所に来るため）。明かりだまりを灯りの無い所の明るさまでならし、灯りの体は左の壁の石で埋める"""
+    c = np.asarray(im).astype(float); h = 480
+    ramp = lambda n, a, b, f: np.clip(np.minimum((np.arange(n) - a) / f, (b - np.arange(n)) / f), 0, 1)
+    f32 = lambda v, r: np.asarray(Image.fromarray(v.astype('uint8')).filter(ImageFilter.GaussianBlur(r))).astype(float)
+    def low(part, use, r=16):
+        """ならした明るさ。use が 0 の所（灯りの体）は数えない"""
+        p = lambda v: np.pad(v, ((50, 50), (50, 50)) + ((0, 0),) * (v.ndim - 2), 'edge')
+        return f32(p(part * use[..., None]), r)[50:-50, 50:-50] / np.maximum(f32(p(use * 255), r)[50:-50, 50:-50, None] / 255, .02)
+    tone = c[60:wall, 1050:1150].mean(axis=(0, 1)) * [1.14, 1.10, 1.05]
+    here = c[:wall, x0:x1]; use = np.ones(here.shape[:2]); use[138:244, 612 - x0:668 - x0] = 0
+    flat = here / np.maximum(low(here, use), 1) * tone
+    src = c[:wall, x0 + off:x1 + off]; patch = src / np.maximum(low(src, np.ones(src.shape[:2])), 1) * tone
+    body = (ramp(wall, 132, 250, 7)[:, None] * ramp(x1 - x0, 606 - x0, 674 - x0, 7)[None])[..., None]
+    edge = np.minimum(ramp(x1 - x0, -1, x1 - x0, 14)[None], np.minimum((wall - np.arange(wall)) / 8, 1)[:, None])[..., None]
+    c[:wall, x0:x1] = here * (1 - edge) + (flat * (1 - body) + patch * body) * edge
+    floor = c[wall + 1:h, 500:780]; n = len(floor)
+    want = low(c[wall + 1:h, 420:470], np.ones((n, 50))).mean(axis=1, keepdims=True)
+    k = np.minimum(want / np.maximum(low(floor, np.ones(floor.shape[:2])), 1), 1)
+    c[wall + 1:h, 500:780] = floor * (1 - (1 - k) * ramp(280, 0, 280, 40)[None, :, None] * np.clip((n - np.arange(n)) / 40, 0, 1)[:, None, None])
+    return Image.fromarray(c.round().clip(0, 255).astype('uint8'))
+TOI, SHO = unlamp(TOI, 555, 729), unlamp(SHO, 542, 739)
 ARENA = op('A4').resize((1536, 1152), LZ, box=(85, 0, 85 + 1536 * 8 / 9, 1024))
 ZERO = op('A5').resize((1152, 896), LZ, box=(110, 0, 110 + 1152 * 8 / 7, 1024))
 for im, n in ((VEST, 'prison_wc_vestibule'), (TOI, 'prison_toilet_interior'), (SHO, 'prison_shower_interior'), (ARENA, 'prison_arena_v1'), (ZERO, 'cell_zero_v1')):
@@ -39,7 +61,7 @@ def recut(bg, rel, x, y):
     im.putalpha(a); save(im, 'props/' + rel)
 W = 'prison_wc/'
 for n, x, y in (('v_lamp_left_on', 144, 148), ('v_lamp_right_on', 1104, 148)): recut(VEST, W + n, x, y)
-for n, x, y in (('t_lamp_left_on', 144, 148), ('t_lamp_center_on', 624, 148), ('t_lamp_right_on', 984, 148), ('t_exit_wall_foreground', 0, 632),
+for n, x, y in (('t_lamp_left_on', 144, 148), ('t_lamp_right_on', 984, 148), ('t_exit_wall_foreground', 0, 632),
                 ('t_toilet_1_shadow', 433, 186), ('t_toilet_2_shadow', 783, 186), ('t_toilet_1', 439, 78), ('t_toilet_2', 789, 78),
                 ('t_cubicle_side_foreground', 375, 0), ('t_cubicle_front_foreground', 0, 0)): recut(TOI, W + n, x, y)
 for n, x, y in (('s_splash_partition_1_shadow', 514, 199), ('s_splash_partition_2_shadow', 879, 199), ('s_changing_bench_1_shadow', 370, 259), ('s_changing_bench_2_shadow', 735, 259),
@@ -80,12 +102,48 @@ def fit(arr, w, h):
 k6 = key(op('A6')); cell = lambda n: trim(k6[n // 4 * 512:n // 4 * 512 + 512, n % 4 * 384:n % 4 * 384 + 384])
 shut, swung = fit(cell(0), 184, 230), fit(cell(1), 184, 230)
 for i in range(3): save(shut, f'props/{W}v_entry_{i}_closed'); save(swung, f'props/{W}v_entry_{i}_open')
-for k, n in (('t', 2), ('s', 3)):
-    leaf = fit(cell(n), 174, 228)
-    for c in (1, 2):
-        for st in ('closed', 'open'):
-            p = f'props/{W}{k}_cubicle_{c}_door_{st}'; o = Image.open(os.path.join(A, p + '.webp')).convert('RGBA')
-            b = o.getchannel('A').getbbox(); im = Image.new('RGBA', o.size); im.paste(leaf, b[:2]); save(im, p)
+# 個室の引き戸：壁の手前のレールに吊る。どれも表示の2倍の大きさで作る（tests/prison_wc.test.ts が大きさを見る）
+def bar(d, box, base, r=2):
+    """鉄の角材：上が明るく下が暗い帯に、細い光の線"""
+    x0, y0, x1, y1 = box
+    d.rounded_rectangle((x0 - 1, y0 - 1, x1 + 1, y1 + 1), r + 1, fill=(14, 12, 12, 255))
+    for y in range(y0, y1 + 1):
+        t = (y - y0) / max(1, y1 - y0); f = 1.35 - .8 * t
+        d.line((x0, y, x1, y), fill=tuple(int(min(255, v * f)) for v in base) + (255,))
+    d.line((x0 + 1, y0, x1 - 1, y0), fill=tuple(int(min(255, v * 1.9)) for v in base) + (255,))
+def bolt(d, x, y, r):
+    d.ellipse((x - r, y - r, x + r, y + r), fill=(18, 15, 14, 255)); d.ellipse((x - r + 1, y - r + 1, x + r - 1, y + r - 1), fill=(112, 96, 84, 255))
+    d.ellipse((x - r // 2 - 1, y - r // 2 - 1, x, y), fill=(178, 158, 140, 255))
+IRON = (104, 91, 82)
+def grain(im, seed):
+    a = np.asarray(im).astype(float); g = np.random.default_rng(seed).normal(0, 1, a.shape[:2])
+    g = np.asarray(Image.fromarray((g * 30 + 128).clip(0, 255).astype('uint8')).filter(ImageFilter.GaussianBlur(1.2))).astype(float) - 128
+    a[..., :3] += g[..., None] * .9; return Image.fromarray(a.clip(0, 255).astype('uint8'))
+def hung(n, S=4):
+    """扉の板（表示 180×226）と、滑車・吊り金具・厚み・壁への影。絵の大きさは表示 204×262、板の左上は (8, 26)"""
+    w, h = 204, 262; im = Image.new('RGBA', (w * S, h * S)); x, y, dw, dh = 8, 26, 180, 226
+    sh = Image.new('L', im.size); ImageDraw.Draw(sh).rectangle(((x + 6) * S, (y + 10) * S, (x + dw + 9) * S, (y + dh + 4) * S), fill=190)
+    im.putalpha(sh.filter(ImageFilter.GaussianBlur(5 * S)))
+    d = ImageDraw.Draw(im)
+    d.rectangle((x * S, y * S, (x + dw) * S, (y + dh) * S), fill=(12, 12, 14, 255))
+    d.rectangle((x * S + 2, y * S + 2, (x + dw) * S - 2, (y + 4) * S), fill=(104, 108, 120, 255))            # 上から見える板の厚み
+    d.rectangle(((x + dw - 5) * S, (y + 4) * S, (x + dw) * S - 2, (y + dh) * S - 2), fill=(38, 39, 46, 255))   # 右の厚み
+    face = fit(cell(n), (dw - 5) * S, (dh - 5) * S); im.alpha_composite(face, (x * S, (y + 5) * S))
+    for cx in (x + 34, x + dw - 39):
+        bar(d, ((cx - 6) * S, 12 * S, (cx + 6) * S, (y + 24) * S), IRON, S)                                    # 吊り金具
+        d.ellipse(((cx - 10) * S, 1 * S, (cx + 10) * S, 21 * S), fill=(14, 12, 12, 255)); d.ellipse(((cx - 9) * S, 2 * S, (cx + 9) * S, 20 * S), fill=(134, 118, 106, 255))
+        d.ellipse(((cx - 6) * S, 5 * S, (cx + 6) * S, 17 * S), fill=(66, 58, 53, 255)); bolt(d, cx * S, 11 * S, 3 * S)
+        for by in (y + 10, y + 19): bolt(d, cx * S, by * S, 2 * S + 2)
+    return im.resize((w * 2, h * 2), LZ)
+def rail(w, S=4):
+    im = Image.new('RGBA', (w * S, 22 * S)); sh = Image.new('L', im.size)
+    ImageDraw.Draw(sh).rectangle((6 * S, 9 * S, (w - 4) * S, 15 * S), fill=170); im.putalpha(sh.filter(ImageFilter.GaussianBlur(2 * S))); d = ImageDraw.Draw(im)
+    bar(d, (4 * S, 4 * S, (w - 5) * S, 12 * S), IRON, S)
+    for x in [round(3 + (w - 17) * i / 6) for i in range(7)]:
+        bar(d, (x * S, 2 * S, (x + 10) * S, 14 * S), (84, 73, 66), S); bolt(d, (x + 5) * S, 8 * S, 2 * S + 2)
+    return im.resize((w * 2, 44), LZ)
+for k, n in (('t', 2), ('s', 3)): save(hung(n), f'props/{W}{k}_cubicle_door')
+for k, w in (('t', 704), ('s', 722)): save(grain(rail(w), 3), f'props/{W}{k}_cubicle_door_rail')
 save(fit(iron(cell(4), 1.6, 1), 80, 120), f'props/{W}p_return_basket')
 for g in ('male', 'female', 'service'): save(fit(iron(cell(5), 1.3, 1), 108, 36), f'props/{W}v_sign_{g}_blank')
 save(fit(iron(cell(6), 1.2, 1), 100, 170), f'props/{W}p_washstand')
