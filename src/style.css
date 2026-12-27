@@ -451,6 +451,11 @@ html[data-ui-assets~="icons/piece_gold"] .piece::before { width: 1.5em; height: 
 html[data-ui-assets~="button/round"] .touch-act { right: calc(10px + var(--safe-right)); bottom: calc(14px + var(--safe-bottom)); }
 html[data-ui-assets~="button/round"] .touch-act button { width: 172px; height: 172px; background: var(--asset-button-round) center / contain no-repeat; border: 0; border-radius: 50%; filter: drop-shadow(0 8px 10px rgba(0,0,0,0.6)); }
 html[data-ui-assets~="button/round"] .touch-act button.pressed { background-image: var(--asset-button-round-on); transform: translateY(2px) scale(0.97); }
+/* 玉に映る物（ui/btnrefl.ts が場所で替える）。字の下・玉の上に重ねる */
+html[data-ui-assets~="button/round"] .touch-act button { position: relative; isolation: isolate; }
+html[data-ui-assets~="button/round"] .touch-act button::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--btn-refl) center / contain no-repeat; pointer-events: none; }
+html[data-ui-assets~="button/round"] .touch-act button.pressed::before { opacity: 0.35; }
+html[data-ui-assets~="button/round"] .touch-act button.idle::before { opacity: 0.15; }
 /* 近くに何も無い時：石の色にして引っ込める */
 html[data-ui-assets~="button/round"] .touch-act button.idle { background-image: var(--asset-button-round-off); filter: none; opacity: 0.5; }
 
@@ -606,7 +611,7 @@ html[data-ui-assets~="panel/hud"] .hud-band .hud-timer { font-size: 1.2em; }
 body.talking .hud, body.talking .hud-log, body.talking .prompt { visibility: hidden; }
 /* 行動ボタン：いまできることを 1 語で表示する。対象が無い時は薄くする */
 /* 文字は輪の真ん中。2行の分け方と1行の字数（data-n）は ui/actlabel.ts が決める（輪の内側は約 134px） */
-.touch-act .act-label { flex: none; font-family: var(--btn-serif); font-weight: 800; font-size: 46px; line-height: 1.12; color: #fff3d2; text-align: center; white-space: nowrap; text-shadow: 0 0 5px #3a0510, 0 2px 4px #1c0106, 0 3px 9px #1c0106; }
+.touch-act .act-label { flex: none; font-family: var(--btn-serif); font-weight: 800; font-size: 46px; line-height: 1.12; color: #fffaf0; text-align: center; white-space: nowrap; text-shadow: 0 1px 4px rgba(0,0,0,0.6); }
 .touch-act .act-label[data-n="3"] { font-size: 39px; }
 .touch-act .act-label[data-n="3"]:has(br) { font-size: 36px; }
 .touch-act .act-label[data-n="4"] { font-size: 30px; }
