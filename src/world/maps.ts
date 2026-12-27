@@ -118,10 +118,6 @@ export interface RoomDef {
   decals?: { image: string; x: number; y: number; w: number; h: number; depth: number; underlay?: true; blend?: 'add' }[];
   /** 案内板の文字（板の中心。文字は rooms の訳を通す。奈落棟の水回りの無地の板） */
   signs?: { text: string; x: number; y: number; depth: number; size?: number; color?: string }[];
-  /** 画面より狭い部屋の置き方（省略は真ん中）。right は画面の右の端に寄せる（左の壁の入口を左下のスティックから離す） */
-  viewAlign?: 'right';
-  /** 部屋の左右に足す、歩けない壁の続きの絵（横長の画面の左右の帯を埋める）。中央は背景と同じ画素で、左右に margin ずつ広い 1 枚。背景の後ろに置く */
-  side?: { image: string; margin: number };
   /** 上の帯（時刻・場所）の下に部屋全体を収める（帯の分だけ少し引いて写す。トイレの内部の奥の壁の上の表示が帯に隠れないように） */
   belowHud?: true;
   /** belowHud の部屋で、縦が画面に収まるように少し引いて写す（帯の下に部屋の上から下まで。ラスト・サバイバルの共用部屋：奥の扉の名札と手前の引き戸を同時に見せる） */
@@ -131,10 +127,12 @@ export interface RoomDef {
   /** belowHud の小さい部屋で、縦が帯の下いっぱいになるまで寄せて写す（12-25：サバイバルの寝室・変電室が画面の半分しかなく、周りが真っ暗だった）。1.6 倍まで */
   fillH?: true;
   /**
-   * 寄りで写す部屋（会議室。2026-12-03 本人「左右の部屋が見えるので、その分なくして部屋を大きく、集中できるように」）。
-   * 部屋の横幅を画面の横幅いっぱいに写し、左右の続きは見せない。縦は主人公に付いて動き、上の帯の下に壁の大画面を出せるよう、帯の分だけ上へ動ける
+   * 寄りで写す部屋。画面より狭い部屋は、横幅を画面いっぱいに写して、壁の外を見せない（会議室は 2026-12-03 本人「左右の部屋が見えるので、
+   * その分なくして部屋を大きく、集中できるように」。12-27 にトイレ・シャワーの「無理やり複製されて繋がれたみたい」「壁の中に壁がある」を受けて、
+   * 左右に続きの絵をつぎ足していた部屋を全部これに替えた）。縦は主人公に付いて動き、上の帯の分だけ上へ動ける。
+   * [左, 右] は写す横の範囲（px）。左右の壁の外に余白や余分な板張りがある絵で使う
    */
-  closeUp?: true;
+  closeUp?: true | [number, number];
   /** 男性用・女性用の部屋（トイレの内部）。その性別の人だけ入れる（world/access.ts） */
   gender?: 'm' | 'f';
   /** 人どうしがぶつからない部屋（クラウン・クエストの B 室：色と数字の床で順番待ちを起こさない。world/sim.ts の occupiedSet） */
@@ -194,7 +192,7 @@ type RoomSrc = Omit<RoomDef, 'props' | 'ambient'> & { props?: PlacedProp[] };
 
 function bedroom(owner: string, i: number): RoomSrc {
   return {
-    id: `bedroom_${owner}`, name: '個室', floor: '3F', area: 'living', theme: 'living', w: 20, h: 14, image: 'maps/3f/living_bedroom', side: { image: 'maps/3f/living_bedroom_wide', margin: 200 },
+    id: `bedroom_${owner}`, name: '個室', floor: '3F', area: 'living', theme: 'living', w: 20, h: 14, image: 'maps/3f/living_bedroom', closeUp: true,
     walk: [[1, 4, 18, 11], [9, 12, 10, 12]],
     // 家具（寝台・長椅子・机・椅子 6 脚・丸机）と、背景に残る小台・植木・棚・衣装棚の当たり判定は、
     // 家具を分けた納品（data/furniture.json の living_bedroom、2026-11-29）が受け持つ。ここでは塞がない
@@ -226,6 +224,8 @@ function prisonWc(kind: 'toilet' | 'shower'): RoomSrc[] {
   const P = 'props/prison_wc/';
   const name = kind === 'toilet' ? 'トイレ' : 'シャワー室';
   const vest = `prison_${kind}`;
+  // 左右のはしの、まっすぐな石の壁の帯（人は重ならない所なので、低い壁より手前に置く）
+  const sideWalls = [{ image: `${P}side_wall_l`, x: -8, y: 0, w: 32, h: 720, depth: 501 }, { image: `${P}side_wall_r`, x: 1256, y: 0, w: 32, h: 720, depth: 501 }];
   const glow = (x: number) => ({ image: `${P}lamp_glow`, x, y: 82, w: 200, h: 200, depth: 0.2, blend: 'add' as const });
   // 灯りは左右の 2 つ。まん中の灯りは、開いた引き戸が来る場所なので外した（背景の絵からも消した）
   const lamps = [
@@ -233,6 +233,7 @@ function prisonWc(kind: 'toilet' | 'shower'): RoomSrc[] {
     { image: `${P}t_lamp_left_on`, x: 144, y: 148, w: 32, h: 84, depth: 300.282 },
     { image: `${P}t_lamp_right_on`, x: 984, y: 148, w: 32, h: 84, depth: 300.282 },
     { image: `${P}t_exit_wall_foreground`, x: 0, y: 632, w: 1280, h: 52, depth: 500 },
+    ...sideWalls,
   ];
   // 個室の引き戸を吊るレール（2026-12-27 本人「レールがいいかも」）：2 枚の扉が動く範囲いっぱいの 1 本。前の壁（200）と扉（204）の間
   const rail = (x: number, w: number) => ({ image: `${P}${kind[0]}_cubicle_door_rail`, x, y: 37, w, h: 22, depth: 202 });
@@ -281,7 +282,7 @@ function prisonWc(kind: 'toilet' | 'shower'): RoomSrc[] {
     const pre = `p${kind[0]}_${g}`;
     return {
       id, name: `奈落棟 ${g === 'm' ? '男性用' : '女性用'}${kind === 'toilet' ? 'トイレ' : 'シャワー室'}`, floor: 'B1', area: 'prison', theme: 'prison', w: 20, h: 12, ph: 720,
-      image: `maps/b1/prison_${kind}_interior`, gender: g, belowHud: true, // 個室の扉を吊るレールと滑車が、上の帯に隠れないように
+      image: `maps/b1/prison_${kind}_interior`, closeUp: [-8, 1288], gender: g, belowHud: true, // 個室の扉を吊るレールと滑車が、上の帯に隠れないように
       walk: kind === 'toilet' ? [[1,4,18,9]] : [[1,4,16,7],[1,8,18,9]],
       block: [],
       doors: [D('to_vestibule','down',9,9,2,vest,door,'door',kind === 'toilet' ? 'トイレ前室' : 'シャワー前室')],
@@ -295,7 +296,7 @@ function prisonWc(kind: 'toilet' | 'shower'): RoomSrc[] {
       ] : [
         {id:`${pre}_cubicle_1`,x:7,y:4,mark:[460,110],text:'シャワーの個室。',event:'shower_cubicle_1',area:[7,3,7,3]},
         {id:`${pre}_cubicle_2`,x:12,y:4,mark:[825,110],text:'シャワーの個室。',event:'shower_cubicle_2',area:[12,3,12,3]},
-        {id:`${pre}_towel`,x:16,y:5,mark:[1155,150],text:'棚から乾いたタオルを一枚取った。',event:'shower_towel',area:[17,3,18,5]},
+        {id:`${pre}_towel`,x:16,y:5,mark:[1155,150],text:'棚から乾いたタオルを一枚取った。',event:'shower_towel',area:[17,3,18,3]},
         {id:`${pre}_basket`,x:17,y:8,mark:[1160,410],text:'使ったタオルを返却かごに入れた。',event:'shower_basket',area:[17,6,18,7]},
       ],
       // 待機：納品の待機候補 (224,534)・(352,534) に近い 2 点だけ（満員なら列を延ばさない＝world/toilet.ts）
@@ -304,7 +305,7 @@ function prisonWc(kind: 'toilet' | 'shower'): RoomSrc[] {
   };
   return [
     {
-      id: vest, name: `奈落棟 ${name}`, floor: 'B1', area: 'prison', theme: 'prison', w: 20, h: 12, ph: 720, image: 'maps/b1/prison_wc_vestibule',
+      id: vest, name: `奈落棟 ${name}`, floor: 'B1', area: 'prison', theme: 'prison', w: 20, h: 12, ph: 720, image: 'maps/b1/prison_wc_vestibule', closeUp: [-8, 1288],
       walk: [[1,4,18,9]],
       block: [],
       doors: [
@@ -319,6 +320,7 @@ function prisonWc(kind: 'toilet' | 'shower'): RoomSrc[] {
         { image: `${P}v_lamp_right_on`, x: 1104, y: 148, w: 32, h: 84, depth: 300.282 },
         { image: `${P}v_sign_male_blank`, x: 184, y: 126, w: 108, h: 36, depth: 20 },
         { image: `${P}v_sign_female_blank`, x: 988, y: 126, w: 108, h: 36, depth: 20 },
+        ...sideWalls,
       ],
       signs: [
         { text: '男性用', x: 238, y: 144, depth: 21 },
@@ -346,9 +348,8 @@ function meetingRoom(id: 'meeting_a' | 'meeting_b' | 'meeting_c', name: string, 
   const door = side === 'down' ? D('to_hall', 'down', 9, 8, 2, 'main_arena', hallDoor, 'double', 'ゲームホール') : D('to_hall', side, x, 5, 2, 'main_arena', hallDoor, 'open', 'ゲームホール');
   return {
     // 横長の画面の左右の続き（建物担当 v3、2026-12-01。中央 1280 は今の背景と同じ画素）
-    id, name, floor: '1F', area: 'ground', theme: 'arena', w: 20, h: 12, image, px: [1280, 720], side: { image: `${image}_wide`, margin: 200 },
+    id, name, floor: '1F', area: 'ground', theme: 'arena', w: 20, h: 12, image, px: [1280, 720], closeUp: true,
     // 寄りで写す（左右の部屋を見せない）。壁の大画面（クラウン・インサイトの判定）は、映した時にカメラが上へ寄って帯の下に出す
-    closeUp: true,
     walk: [[1, 2, 18, 9]],
     // 円卓の左右の端と横の椅子の間（縦 5・6）。足元は卓の縁の外だが、立つと体が卓の天板に重なって見えた（2026-12-01 本人「机を貫通する」）
     block: [[7, 5, 7, 6], [12, 5, 12, 6], ...(side === 'down' ? [[7, 9, 12, 9]] as Rect[] : [])],
@@ -365,7 +366,7 @@ const MEETING_SRC: RoomSrc[] = [
   meetingRoom('meeting_c', '会議室 C', 'maps/1f/meeting_bc', 'left', 'to_meeting_c'),
   {
     // 受付室（ゲームホールの上の壁の先）。下の中央の入口。受付台の奥に受付係（world/reception.ts）。左に待機 3 枠、中央に受付位置、右から退出
-    id: 'reception', name: '受付室', floor: '1F', area: 'ground', theme: 'arena', w: 20, h: 12, image: 'maps/1f/reception', px: [1280, 720], side: { image: 'maps/1f/reception_wide', margin: 200 },
+    id: 'reception', name: '受付室', floor: '1F', area: 'ground', theme: 'arena', w: 20, h: 12, image: 'maps/1f/reception', px: [1280, 720], closeUp: true,
     // 受付が休止中の間は照明を消す（床の光の筋は残る。会議室の消した絵 meeting_a_off・meeting_bc_off も素材だけある）
     lightsOff: 'maps/1f/reception_off',
     // 下の扉の枠は壁より上（y≈561）まで張り出している。接近点は枠の前の床（縦 8）、枠の前の縦 9 は歩けない（2026-11-29 建物全体の点検）
@@ -692,7 +693,7 @@ const ROOMS_SRC: RoomSrc[] = [
     // 談話室（リビングの下の扉の先）。本人納品の談話室・書斎 完成素材 v1（2026-11-29、docs/talk_study.md）：
     // 1280 × 720 の 1 画面（20 × 12 マス。最後の段は手前の壁）。ソファ 2・低い机・席 4 は data/furniture.json の talk_room（scripts/import-redesign.py --talkstudy）
     // 歩けるマス＝足元（マスの上から 54px）が納品の歩行範囲の中のマス。入口は上の中央だけ（手前の低い壁は断面の表現で出入口ではない）
-    id: 'talk_room', name: '談話室', floor: '3F', area: 'living', theme: 'common', w: 20, h: 12, ph: 720, image: 'maps/3f/talk_room', side: { image: 'maps/3f/talk_room_wide', margin: 200 },
+    id: 'talk_room', name: '談話室', floor: '3F', area: 'living', theme: 'common', w: 20, h: 12, ph: 720, image: 'maps/3f/talk_room', closeUp: true,
     night: { shade: 'maps/3f/talk_room_night_shade', glow: 'maps/3f/talk_room_night_glow' },
     walk: [[2,3,18,9]],
     block: [],
@@ -709,7 +710,7 @@ const ROOMS_SRC: RoomSrc[] = [
     // 書斎（リビングの下の扉の先）。本人納品の談話室・書斎 完成素材 v1（2026-11-29、docs/talk_study.md）、
     // 左右の壁は建物② 斜めの壁の直し v1（2026-12-02）で縦にまっすぐ。1280 × 720 の 1 画面（20 × 12 マス）。読書机・椅子 2・席 2・隠し本棚は data/furniture.json の study
     // 隠し本棚は奥の壁の左寄り（x 242〜440）。奥の通路（横 4〜6・縦 1〜2）は、本棚が開き切った時だけ歩ける（world/studyshelf.ts）
-    id: 'study', name: '書斎', floor: '3F', area: 'living', theme: 'living', w: 20, h: 12, ph: 720, image: 'maps/3f/study', side: { image: 'maps/3f/study_wide', margin: 200 },
+    id: 'study', name: '書斎', floor: '3F', area: 'living', theme: 'living', w: 20, h: 12, ph: 720, image: 'maps/3f/study', closeUp: [102, 1280],
     night: { shade: 'maps/3f/study_night_shade', glow: 'maps/3f/study_night_glow' },
     walk: [[3,3,18,9],[4,1,6,2]],
     block: [],
@@ -745,7 +746,7 @@ const ROOMS_SRC: RoomSrc[] = [
   {
     // 隠し金庫室（書斎の隠し本棚の奥）。建物担当 FALSE_CROWN_secret_vault_v1（2026-11-30、仮）：1280 × 720 の 1 画面（20 × 12 マス）。
     // 入口は右の壁の石の通路の口（書斎の to_vault と往復）。奥の壁の金庫で生活棟の裏ゲーム（賢者の金庫）に挑む。主人公だけが入れる（area secret）
-    id: 'secret_vault', name: '隠し金庫室', floor: '3F', area: 'secret', theme: 'living', w: 20, h: 12, ph: 720, image: 'maps/3f/secret_vault', side: { image: 'maps/3f/secret_vault_wide', margin: 200 },
+    id: 'secret_vault', name: '隠し金庫室', floor: '3F', area: 'secret', theme: 'living', w: 20, h: 12, ph: 720, image: 'maps/3f/secret_vault', closeUp: true,
     walk: [[3,4,16,9],[17,5,19,7]],
     block: [],
     // 机の前の肘掛け椅子の座面の上に立てた（2026-12-01 夜の機械点検）。座る時は椅子の右（7,9）から
@@ -779,23 +780,23 @@ const ROOMS_SRC: RoomSrc[] = [
     // トイレの共通前室（リビングの右の上の扉の先）。本人納品のトイレ共通前室 完成素材 v1（2026-11-29、docs/toilet.md）：
     // 1280 × 720 の 1 画面（20 × 12 マス。歩けるのは足元が納品の歩行範囲 walkable_foot_center_polygon の中のマス）。家具・席は無い。
     // 出入口：左の壁のリビングの扉と、上の男性用・女性用の扉（男女トイレの内部 完成素材 v1、2026-11-29。それぞれ下の中央の出口と往復）
-    id: 'toilet_vestibule', name: 'トイレ', floor: '3F', area: 'living', theme: 'common', w: 20, h: 12, ph: 720, image: 'maps/3f/toilet_vestibule', side: { image: 'maps/3f/toilet_vestibule_wide', margin: 140 }, viewAlign: 'right',
-    walk: [[2,5,17,8],[1,9,18,9]],
+    id: 'toilet_vestibule', name: 'トイレ', floor: '3F', area: 'living', theme: 'common', w: 20, h: 12, ph: 720, image: 'maps/3f/toilet_vestibule', closeUp: [16, 1264],
+    walk: [[1,5,18,9]],
     doors: [
-      D('to_living','left',2,6,2,'dining','to_toilet','door','リビング'),
+      D('to_living','left',1,5,2,'dining','to_toilet','door','リビング'),
       // 札と矢印は奥の壁の扉の絵の中央（男性用 x 382〜550、女性用 738〜907。2026-12-10 本人「札を中央に」）
       { ...D('to_male','up',6,5,2,'toilet_male','to_vestibule','door','男性用'), markX: 466 },
       { ...D('to_female','up',12,5,2,'toilet_female','to_vestibule','door','女性用'), markX: 822 },
     ],
     // 家具と小物（個人用 2、2026-12-01）：男女の扉の間の奥の壁に長椅子、その左に小さな鉢植え、右の奥に大きな鉢植え、扉の前に足ふきマット。
     // depth は足元の y（人物と同じ並び）。扉の前・扉の間の通り道・左下の移動の円の所はふさがない
-    block: [[8,5,10,5],[17,5,17,5]],
+    block: [[8,5,10,5],[17,5,18,5]],
     decals: [
       { image: 'props/toilet/sign_male', x: 412, y: 112, w: 112, h: 49, depth: 20 },
       { image: 'props/toilet/sign_female', x: 768, y: 112, w: 112, h: 49, depth: 20 },
       ...VESTIBULE_COMMON,
       { image: 'props/lifeprops/plant_small', x: 497, y: 272, w: 70, h: 100, depth: 372 },
-      { image: 'props/lifeprops/plant_large_02', x: 1095, y: 252, w: 90, h: 120, depth: 372 },
+      { image: 'props/lifeprops/plant_large_02', x: 1118, y: 252, w: 90, h: 120, depth: 372 },
     ],
     inspects: [],
     // たまり場：納品の待機候補 optional_wait_positions の 2 点（左下・右下）＋ 待機禁止の範囲 npc_no_wait_regions（扉の前・入口の前・部屋を横切る道）の外に 2 点。
@@ -804,52 +805,48 @@ const ROOMS_SRC: RoomSrc[] = [
   },
   {
     // 男性用トイレ（トイレ前室の上の左の扉の先）。本人納品の男女トイレの内部 完成素材 v1（2026-11-29、docs/toilet.md）。男女は同じ絵（placement.json は別）。
-    // 1280 × 720 の 1 画面。奥に個室 2（world/toilet.ts。中のマスは歩けるマスにしない）、右の壁に洗面台 2、下の中央が前室への出口。
-    // 歩けるマス＝足元が納品の common_foot_polygon の中で、洗面台の当たり判定の外。背景は前景を抜いた透過の絵なので、decals の前景を必ず重ねる
-    id: 'toilet_male', name: '男性用トイレ', floor: '3F', area: 'living', theme: 'common', w: 20, h: 12, ph: 720, image: 'maps/3f/toilet_interior', side: { image: 'maps/3f/toilet_interior_wide', margin: 200 }, gender: 'm', belowHud: true,
-    walk: [[2,4,16,7],[1,8,17,8],[8,9,11,9]],
+    // 1280 × 720 の 1 画面。奥に個室 2（world/toilet.ts。中のマスは歩けるマスにしない）、奥の壁の右に洗面台 2（背景に描いてある）、下の中央が前室への出口。
+    // 左右の壁は談話室と同じまっすぐな縦の帯（2026-12-27 本人「斜めだし」「壁の中に壁がある」。内側の線 x=64・1216）。背景と前景は同じ絵から切り出した物（scripts/import-washroom-1227.py）
+    id: 'toilet_male', name: '男性用トイレ', floor: '3F', area: 'living', theme: 'common', w: 20, h: 12, ph: 720, image: 'maps/3f/toilet_interior', closeUp: [16, 1264], gender: 'm', belowHud: true,
+    walk: [[1,4,18,8],[8,9,11,9]],
     block: [],
     doors: [D('to_vestibule','down',9,9,2,'toilet_vestibule','to_male','door','トイレ前室')],
-    // 前景（README の層）：個室の前の壁 200、洗面台は共用部の人と同じ 300 の中で sort_y の順、出口の壁 500。扉と空き・使用中の表示は FieldScene が状態で描く。
+    // 前景（README の層）：個室の前の壁 200、出口の壁 500。扉と空き・使用中の表示は FieldScene が状態で描く。
     // underlay：同じ前景を背景のすぐ上（人より奥）にも敷く。背景の透明の穴と前景の境目が、拡大の補間で細い線になって透けるため（同じ絵なので二重には見えない）
     decals: [
       { image: 'props/toilet/cubicle_wall_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 200, underlay: true },
-      { image: 'props/toilet/basin_1_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 300.411, underlay: true },
-      { image: 'props/toilet/basin_2_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 300.585, underlay: true },
       { image: 'props/toilet/exit_wall_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 500, underlay: true },
     ],
     inspects: [
       // 個室：扉の前（納品の接近位置のマス）で上を向いて使う。空いていれば入って閉め、使用中なら入れない（任意。必須の操作ではない）
-      {id:'male_cubicle_1',x:7,y:4,text:'個室。',event:'toilet_cubicle_1',area:[7,3,7,3]},
-      {id:'male_cubicle_2',x:13,y:4,text:'個室。',event:'toilet_cubicle_2',area:[13,3,13,3]},
-      {id:'male_basin_1',x:16,y:5,text:'手を洗った。',event:'toilet_basin',area:[17,4,17,5]},
-      {id:'male_basin_2',x:16,y:7,text:'手を洗った。',event:'toilet_basin',area:[17,6,17,7]},
+      {id:'male_cubicle_1',x:7,y:4,text:'個室。',event:'toilet_cubicle_1',mark:[467,208],area:[7,3,7,3]},
+      {id:'male_cubicle_2',x:13,y:4,text:'個室。',event:'toilet_cubicle_2',mark:[817,208],area:[13,3,13,3]},
+      {id:'male_basin_1',x:15,y:4,text:'手を洗った。',event:'toilet_basin',mark:[992,190],area:[15,3,16,3]},
+      {id:'male_basin_2',x:17,y:4,text:'手を洗った。',event:'toilet_basin',mark:[1120,190],area:[17,3,18,3]},
     ],
     // 待機：納品の待機候補 2 点だけ（左下寄り。満員なら列を延ばさない＝world/toilet.ts）
     spots: S([[3,8],[5,8]]),
   },
   {
     // 女性用トイレ（トイレ前室の上の右の扉の先）。本人納品の男女トイレの内部 完成素材 v1（2026-11-29、docs/toilet.md）。男女は同じ絵（placement.json は別）。
-    // 1280 × 720 の 1 画面。奥に個室 2（world/toilet.ts。中のマスは歩けるマスにしない）、右の壁に洗面台 2、下の中央が前室への出口。
-    // 歩けるマス＝足元が納品の common_foot_polygon の中で、洗面台の当たり判定の外。背景は前景を抜いた透過の絵なので、decals の前景を必ず重ねる
-    id: 'toilet_female', name: '女性用トイレ', floor: '3F', area: 'living', theme: 'common', w: 20, h: 12, ph: 720, image: 'maps/3f/toilet_interior', side: { image: 'maps/3f/toilet_interior_wide', margin: 200 }, gender: 'f', belowHud: true,
-    walk: [[2,4,16,7],[1,8,17,8],[8,9,11,9]],
+    // 1280 × 720 の 1 画面。奥に個室 2（world/toilet.ts。中のマスは歩けるマスにしない）、奥の壁の右に洗面台 2（背景に描いてある）、下の中央が前室への出口。
+    // 左右の壁は談話室と同じまっすぐな縦の帯（2026-12-27 本人「斜めだし」「壁の中に壁がある」。内側の線 x=64・1216）。背景と前景は同じ絵から切り出した物（scripts/import-washroom-1227.py）
+    id: 'toilet_female', name: '女性用トイレ', floor: '3F', area: 'living', theme: 'common', w: 20, h: 12, ph: 720, image: 'maps/3f/toilet_interior', closeUp: [16, 1264], gender: 'f', belowHud: true,
+    walk: [[1,4,18,8],[8,9,11,9]],
     block: [],
     doors: [D('to_vestibule','down',9,9,2,'toilet_vestibule','to_female','door','トイレ前室')],
-    // 前景（README の層）：個室の前の壁 200、洗面台は共用部の人と同じ 300 の中で sort_y の順、出口の壁 500。扉と空き・使用中の表示は FieldScene が状態で描く。
+    // 前景（README の層）：個室の前の壁 200、出口の壁 500。扉と空き・使用中の表示は FieldScene が状態で描く。
     // underlay：同じ前景を背景のすぐ上（人より奥）にも敷く。背景の透明の穴と前景の境目が、拡大の補間で細い線になって透けるため（同じ絵なので二重には見えない）
     decals: [
       { image: 'props/toilet/cubicle_wall_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 200, underlay: true },
-      { image: 'props/toilet/basin_1_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 300.411, underlay: true },
-      { image: 'props/toilet/basin_2_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 300.585, underlay: true },
       { image: 'props/toilet/exit_wall_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 500, underlay: true },
     ],
     inspects: [
       // 個室：扉の前（納品の接近位置のマス）で上を向いて使う。空いていれば入って閉め、使用中なら入れない（任意。必須の操作ではない）
-      {id:'female_cubicle_1',x:7,y:4,text:'個室。',event:'toilet_cubicle_1',area:[7,3,7,3]},
-      {id:'female_cubicle_2',x:13,y:4,text:'個室。',event:'toilet_cubicle_2',area:[13,3,13,3]},
-      {id:'female_basin_1',x:16,y:5,text:'手を洗った。',event:'toilet_basin',area:[17,4,17,5]},
-      {id:'female_basin_2',x:16,y:7,text:'手を洗った。',event:'toilet_basin',area:[17,6,17,7]},
+      {id:'female_cubicle_1',x:7,y:4,text:'個室。',event:'toilet_cubicle_1',mark:[467,208],area:[7,3,7,3]},
+      {id:'female_cubicle_2',x:13,y:4,text:'個室。',event:'toilet_cubicle_2',mark:[817,208],area:[13,3,13,3]},
+      {id:'female_basin_1',x:15,y:4,text:'手を洗った。',event:'toilet_basin',mark:[992,190],area:[15,3,16,3]},
+      {id:'female_basin_2',x:17,y:4,text:'手を洗った。',event:'toilet_basin',mark:[1120,190],area:[17,3,18,3]},
     ],
     // 待機：納品の待機候補 2 点だけ（左下寄り。満員なら列を延ばさない＝world/toilet.ts）
     spots: S([[3,8],[5,8]]),
@@ -858,78 +855,74 @@ const ROOMS_SRC: RoomSrc[] = [
     // シャワーの共通前室（リビングの右の下の扉の先）。本人納品のシャワー 完成素材 v1（2026-11-29、docs/shower.md）：
     // 背景は 2026-11-30 のシャワー前室の専用の絵（壁のタオル棚・掛け具・青緑の腰壁。docs/assets/shower_vestibule_1130/）。
     // 部屋の形・扉の位置はトイレ前室の絵のまま描いてもらったので、歩ける範囲・扉の位置もトイレ前室と同じ。案内板はシャワー用の部品。
-    id: 'shower_vestibule', name: 'シャワー室', floor: '3F', area: 'living', theme: 'common', w: 20, h: 12, ph: 720, image: 'maps/3f/shower_vestibule', side: { image: 'maps/3f/shower_vestibule_wide', margin: 140 }, viewAlign: 'right',
-    walk: [[2,5,17,8],[1,9,18,9]],
+    id: 'shower_vestibule', name: 'シャワー室', floor: '3F', area: 'living', theme: 'common', w: 20, h: 12, ph: 720, image: 'maps/3f/shower_vestibule', closeUp: [16, 1264],
+    walk: [[1,5,18,9]],
     doors: [
-      D('to_living','left',2,6,2,'dining','to_bath','door','リビング'),
+      D('to_living','left',1,5,2,'dining','to_bath','door','リビング'),
       // 札と矢印は奥の壁の扉の絵の中央（男性用 x 382〜550、女性用 738〜907。2026-12-10 本人「札を中央に」）
       { ...D('to_male','up',6,5,2,'shower_male','to_vestibule','door','男性用'), markX: 466 },
       { ...D('to_female','up',12,5,2,'shower_female','to_vestibule','door','女性用'), markX: 822 },
     ],
     // 家具と小物（個人用 2、2026-12-01）：トイレ前室と同じ長椅子と足ふきマット、長椅子の左に洗面かご、右の奥にタオルのワゴン
-    block: [[8,5,10,5],[17,5,17,5]],
+    block: [[8,5,10,5],[17,5,18,5]],
     decals: [
       { image: 'props/shower/sign_male_shower', x: 400, y: 112, w: 136, h: 51, depth: 20 },
       { image: 'props/shower/sign_female_shower', x: 756, y: 112, w: 136, h: 51, depth: 20 },
       ...VESTIBULE_COMMON,
       { image: 'props/lifeprops/laundry_basket', x: 503, y: 322, w: 58, h: 50, depth: 372 },
-      { image: 'props/lifeprops/towel_wagon', x: 1090, y: 245, w: 100, h: 127, depth: 372 },
+      { image: 'props/lifeprops/towel_wagon', x: 1112, y: 245, w: 100, h: 127, depth: 372 },
     ],
     // 生活棟の裏ゲームの手掛かり C（旧の浴室の鏡。浴室を外した時に取り残され、手に入らなくなっていた。2026-11-30 夜にここへ移した）
-    inspects: [{id:'shower_tile',x:16,y:5,text:'右の壁の青緑のタイルが、湯気で白く曇っている。指でなぞったような、左右が逆の文字が浮かんでいる。',event:'h03_mirror',area:[15,5,17,5],layout:'two_wing',mark:[1090,240]}],
+    inspects: [{id:'shower_tile',x:16,y:5,text:'右の壁の青緑のタイルが、湯気で白く曇っている。指でなぞったような、左右が逆の文字が浮かんでいる。',event:'h03_mirror',area:[15,5,17,5],layout:'two_wing',mark:[1112,240]}],
     // たまり場：トイレ前室と同じ（納品の待機候補 (290,630)・(1050,630) と、待機禁止の範囲の外の 2 点）
     spots: S([[4,9],[16,9],[10,9],[16,6]]),
   },
   {
     // 男性用シャワー室（シャワー前室の上の左の扉の先）。本人納品のシャワー 完成素材 v1（2026-11-29、docs/shower.md）。男女は同じ絵（placement.json は別）。
-    // 1280 × 720 の 1 画面。奥に引き戸の個室 2（world/toilet.ts の SHOWER_CUBICLES。中のマスは歩けるマスにしない）、右にタオル棚と返却かご、下の中央が前室への出口。
-    // 歩けるマス＝足元が納品の common_foot_center_polygon の中で、棚・かごの当たり判定 static_collisions の外。背景は前景を抜いた透過の絵なので、decals の前景を必ず重ねる
-    id: 'shower_male', name: '男性用シャワー室', floor: '3F', area: 'living', theme: 'common', w: 20, h: 12, ph: 720, image: 'maps/3f/shower_interior', side: { image: 'maps/3f/shower_interior_wide', margin: 200 }, gender: 'm', belowHud: true,
-    walk: [[2,4,15,4],[2,5,16,6],[1,7,17,7],[1,8,18,8],[8,9,11,9]],
+    // 1280 × 720 の 1 画面。奥に引き戸の個室 2（world/toilet.ts の SHOWER_CUBICLES。中のマスは歩けるマスにしない）、奥の壁の右にタオル棚・左に返却かご（背景に描いてある）、下の中央が前室への出口。
+    // 左右の壁はまっすぐ（トイレと同じ）。背景と前景は同じ絵から切り出した物（scripts/import-washroom-1227.py）
+    id: 'shower_male', name: '男性用シャワー室', floor: '3F', area: 'living', theme: 'common', w: 20, h: 12, ph: 720, image: 'maps/3f/shower_interior', closeUp: [16, 1264], gender: 'm', belowHud: true,
+    walk: [[1,4,18,8],[8,9,11,9]],
     block: [],
     doors: [D('to_vestibule','down',9,9,2,'shower_vestibule','to_male','door','シャワー前室')],
-    // 前景（README の層）：個室の前の壁 200、棚とかごは共用部の人と同じ 300 の中で sort_y（414・446）の順、出口の壁 500。扉・空き・使用中の表示は FieldScene が状態で描く
+    // 前景（README の層）：個室の前の壁 200、出口の壁 500。扉・空き・使用中の表示は FieldScene が状態で描く
     decals: [
       { image: 'props/shower/cubicle_wall_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 200, underlay: true },
       { image: 'props/shower/hung_rail', x: 195, y: 33, w: 357, h: 22, depth: 202 },
       { image: 'props/shower/hung_rail', x: 726, y: 33, w: 357, h: 22, depth: 202 },
-      { image: 'props/shower/towel_shelf_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 300.414, underlay: true },
-      { image: 'props/shower/basket_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 300.446, underlay: true },
       { image: 'props/shower/exit_wall_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 500, underlay: true },
     ],
     inspects: [
       // 個室：扉の前（納品の接近位置に近いマス）で上を向いて使う。空いていれば入って閉め、使用中なら入れない（任意。必須の操作ではない）
-      {id:'shower_male_cubicle_1',x:7,y:4,text:'シャワーの個室。',event:'shower_cubicle_1',area:[7,3,7,3]},
-      {id:'shower_male_cubicle_2',x:12,y:4,text:'シャワーの個室。',event:'shower_cubicle_2',area:[12,3,12,3]},
-      {id:'shower_male_towel',x:16,y:5,text:'棚から乾いたタオルを一枚取った。',event:'shower_towel',area:[17,3,18,5]},
-      {id:'shower_male_basket',x:17,y:7,text:'使ったタオルを返却かごに入れた。',event:'shower_basket',area:[17,6,18,6]},
+      {id:'shower_male_cubicle_1',x:7,y:4,text:'シャワーの個室。',event:'shower_cubicle_1',mark:[458,208],area:[7,3,7,3]},
+      {id:'shower_male_cubicle_2',x:12,y:4,text:'シャワーの個室。',event:'shower_cubicle_2',mark:[823,208],area:[12,3,12,3]},
+      {id:'shower_male_towel',x:17,y:4,text:'棚から乾いたタオルを一枚取った。',event:'shower_towel',mark:[1148,150],area:[17,3,18,3]},
+      {id:'shower_male_basket',x:2,y:4,text:'使ったタオルを返却かごに入れた。',event:'shower_basket',mark:[150,235],area:[1,3,2,3]},
     ],
     // 待機：納品の待機候補 (220,520)・(340,520) に近い 2 点だけ（満員なら列を延ばさない＝world/toilet.ts）
     spots: S([[3,7],[5,7]]),
   },
   {
     // 女性用シャワー室（シャワー前室の上の右の扉の先）。本人納品のシャワー 完成素材 v1（2026-11-29、docs/shower.md）。男女は同じ絵（placement.json は別）。
-    // 1280 × 720 の 1 画面。奥に引き戸の個室 2（world/toilet.ts の SHOWER_CUBICLES。中のマスは歩けるマスにしない）、右にタオル棚と返却かご、下の中央が前室への出口。
-    // 歩けるマス＝足元が納品の common_foot_center_polygon の中で、棚・かごの当たり判定 static_collisions の外。背景は前景を抜いた透過の絵なので、decals の前景を必ず重ねる
-    id: 'shower_female', name: '女性用シャワー室', floor: '3F', area: 'living', theme: 'common', w: 20, h: 12, ph: 720, image: 'maps/3f/shower_interior', side: { image: 'maps/3f/shower_interior_wide', margin: 200 }, gender: 'f', belowHud: true,
-    walk: [[2,4,15,4],[2,5,16,6],[1,7,17,7],[1,8,18,8],[8,9,11,9]],
+    // 1280 × 720 の 1 画面。奥に引き戸の個室 2（world/toilet.ts の SHOWER_CUBICLES。中のマスは歩けるマスにしない）、奥の壁の右にタオル棚・左に返却かご（背景に描いてある）、下の中央が前室への出口。
+    // 左右の壁はまっすぐ（トイレと同じ）。背景と前景は同じ絵から切り出した物（scripts/import-washroom-1227.py）
+    id: 'shower_female', name: '女性用シャワー室', floor: '3F', area: 'living', theme: 'common', w: 20, h: 12, ph: 720, image: 'maps/3f/shower_interior', closeUp: [16, 1264], gender: 'f', belowHud: true,
+    walk: [[1,4,18,8],[8,9,11,9]],
     block: [],
     doors: [D('to_vestibule','down',9,9,2,'shower_vestibule','to_female','door','シャワー前室')],
-    // 前景（README の層）：個室の前の壁 200、棚とかごは共用部の人と同じ 300 の中で sort_y（414・446）の順、出口の壁 500。扉・空き・使用中の表示は FieldScene が状態で描く
+    // 前景（README の層）：個室の前の壁 200、出口の壁 500。扉・空き・使用中の表示は FieldScene が状態で描く
     decals: [
       { image: 'props/shower/cubicle_wall_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 200, underlay: true },
       { image: 'props/shower/hung_rail', x: 195, y: 33, w: 357, h: 22, depth: 202 },
       { image: 'props/shower/hung_rail', x: 726, y: 33, w: 357, h: 22, depth: 202 },
-      { image: 'props/shower/towel_shelf_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 300.414, underlay: true },
-      { image: 'props/shower/basket_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 300.446, underlay: true },
       { image: 'props/shower/exit_wall_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 500, underlay: true },
     ],
     inspects: [
       // 個室：扉の前（納品の接近位置に近いマス）で上を向いて使う。空いていれば入って閉め、使用中なら入れない（任意。必須の操作ではない）
-      {id:'shower_female_cubicle_1',x:7,y:4,text:'シャワーの個室。',event:'shower_cubicle_1',area:[7,3,7,3]},
-      {id:'shower_female_cubicle_2',x:12,y:4,text:'シャワーの個室。',event:'shower_cubicle_2',area:[12,3,12,3]},
-      {id:'shower_female_towel',x:16,y:5,text:'棚から乾いたタオルを一枚取った。',event:'shower_towel',area:[17,3,18,5]},
-      {id:'shower_female_basket',x:17,y:7,text:'使ったタオルを返却かごに入れた。',event:'shower_basket',area:[17,6,18,6]},
+      {id:'shower_female_cubicle_1',x:7,y:4,text:'シャワーの個室。',event:'shower_cubicle_1',mark:[458,208],area:[7,3,7,3]},
+      {id:'shower_female_cubicle_2',x:12,y:4,text:'シャワーの個室。',event:'shower_cubicle_2',mark:[823,208],area:[12,3,12,3]},
+      {id:'shower_female_towel',x:17,y:4,text:'棚から乾いたタオルを一枚取った。',event:'shower_towel',mark:[1148,150],area:[17,3,18,3]},
+      {id:'shower_female_basket',x:2,y:4,text:'使ったタオルを返却かごに入れた。',event:'shower_basket',mark:[150,235],area:[1,3,2,3]},
     ],
     // 待機：納品の待機候補 (220,520)・(340,520) に近い 2 点だけ（満員なら列を延ばさない＝world/toilet.ts）
     spots: S([[3,7],[5,7]]),
@@ -1112,7 +1105,7 @@ const ROOMS_SRC: RoomSrc[] = [
   {
     // 奈落の残りの部屋 v1（2026-11-30）。家具・席・歩けるマスは data/furniture.json の prison_arena（scripts/import-prison-rooms.py）。
     // 中央の競技区画は鉄柵で囲まれ、下の柵の出入口（扉の板は 12-06 に外した）から入る。出口は下の壁の鉄の扉（人が通る時だけ開いた絵）
-    id: 'prison_arena', name: '奈落マッチ会場', floor: 'B1', area: 'prison', theme: 'prison', w: 24, h: 18, px: [1536, 1152], image: 'maps/b1/prison_arena_v1',
+    id: 'prison_arena', name: '奈落マッチ会場', floor: 'B1', area: 'prison', theme: 'prison', w: 24, h: 18, px: [1536, 1152], image: 'maps/b1/prison_arena_v1', closeUp: true,
     walk: [],
     block: [],
     // 卓の奥と手前の長椅子の上（縦 7・10）に立てた（2026-12-01 夜の機械点検）。座る時は奥が縦 6、手前が縦 11 から。調べる時も卓の手前（縦 11）に立つ
@@ -1165,7 +1158,7 @@ const ROOMS_SRC: RoomSrc[] = [
   {
     // 奈落の残りの部屋 v1（2026-11-30）。家具・席・歩けるマスは data/furniture.json の cell_zero（scripts/import-prison-rooms.py）。
     // 共同牢の隠し通路（下の壁 横 30〜31）から入り、下の壁の鉄の扉から出入りする
-    id: 'cell_zero', name: '第零牢', floor: 'B1', area: 'secret', theme: 'prison', w: 18, h: 14, px: [1152, 896], image: 'maps/b1/cell_zero_v1',
+    id: 'cell_zero', name: '第零牢', floor: 'B1', area: 'secret', theme: 'prison', w: 18, h: 14, px: [1152, 896], image: 'maps/b1/cell_zero_v1', closeUp: true,
     walk: [],
     block: [],
     doors: [D('from_cells','down',8,12,2,'prison_cells','secret','hidden','共同牢')],
@@ -1179,7 +1172,7 @@ const ROOMS_SRC: RoomSrc[] = [
     // 奈落棟は生活棟の真下にある（12-21 本人）ので、縦穴はまっすぐ生活棟の個室の床下へ通じる。
     // 絵は C1（2026-12-21 納品、原本 resources/ui_original/abyss_escape_1221/C1_esc_gap.png）。上の帯と下の帯は奥の 1 行が壁の面で、
     // 床は上の帯が縦 4〜5・下の帯が縦 11〜12、右端の配管の曲がり（横 21〜23）は歩かない
-    id: 'esc_gap', name: '建物の隙間', floor: 'B1', area: 'secret', theme: 'prison', floorStyle: 'concrete', w: 24, h: 16, px: [1536, 1024], image: 'maps/b1/esc_gap',
+    id: 'esc_gap', name: '建物の隙間', floor: 'B1', area: 'secret', theme: 'prison', floorStyle: 'concrete', w: 24, h: 16, px: [1536, 1024], image: 'maps/b1/esc_gap', closeUp: true,
     walk: [[2,11,20,12],[2,4,4,12],[2,4,17,5],[16,3,17,3],[12,13,12,14]],
     block: [],
     doors: [D('from_cell','down',12,14,1,'prison_cells','esc_hole','hidden','共同牢（1 番の房）'),D('shaft','up',16,3,2,'esc_under','shaft','stairs_up','古い配管の縦穴','escShaftWay')],
@@ -1195,7 +1188,7 @@ const ROOMS_SRC: RoomSrc[] = [
     // 各点検口の下で「メダルを盗む」（1 晩に合わせて 5 枚まで）。区画の並びは生活棟の個室の順（LIVING_ROOMS）。
     // 絵は C2（2026-12-21 納品、原本 resources/ui_original/abyss_escape_1221/C2_esc_under.png）。手前の点検口の踏み台が縦 10 にかかるので、
     // 床は縦 6〜9（縦穴の口の前の横 2〜3 だけ縦 10 まで）。手前の点検口は縦 9 から下を向いて調べる
-    id: 'esc_under', name: '生活棟の床下', floor: '3F', area: 'secret', theme: 'secret', floorStyle: 'wood', w: 24, h: 16, px: [1536, 1024], image: 'maps/b1/esc_under',
+    id: 'esc_under', name: '生活棟の床下', floor: '3F', area: 'secret', theme: 'secret', floorStyle: 'wood', w: 24, h: 16, px: [1536, 1024], image: 'maps/b1/esc_under', closeUp: true,
     walk: [[2,6,21,9],[2,10,3,10]],
     block: [],
     doors: [D('shaft','down',2,10,2,'esc_gap','shaft','stairs_down','古い配管の縦穴')],

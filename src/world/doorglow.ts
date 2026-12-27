@@ -20,8 +20,8 @@ const GLOW: Record<string, [number, number, number]> = {
   // 測っていない扉の控えめな値＝マス 4 枚の 85% で、戸口の 6 割ほどしかなかった）
   'dining:stairs': [1675, 1995, 1024], 'entrance_side:to_living': [922, 1312, 495],
   // トイレ・シャワーの前室（同じ扉の絵）
-  'toilet_vestibule:to_male': [384, 544, 286], 'toilet_vestibule:to_female': [738, 906, 286], 'toilet_vestibule:to_living': [384, 512, 100],
-  'shower_vestibule:to_male': [384, 544, 286], 'shower_vestibule:to_female': [738, 906, 286], 'shower_vestibule:to_living': [384, 512, 100],
+  'toilet_vestibule:to_male': [384, 544, 286], 'toilet_vestibule:to_female': [738, 906, 286], 'toilet_vestibule:to_living': [348, 452, 64],
+  'shower_vestibule:to_male': [384, 544, 286], 'shower_vestibule:to_female': [738, 906, 286], 'shower_vestibule:to_living': [348, 452, 64],
   // トイレ・シャワーの内部（下の柱の間）
   'toilet_male:to_vestibule': [520, 760, 690], 'toilet_female:to_vestibule': [520, 760, 690],
   'shower_male:to_vestibule': [520, 760, 690], 'shower_female:to_vestibule': [520, 760, 690],
