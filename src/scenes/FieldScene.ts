@@ -2224,8 +2224,7 @@ export class FieldScene extends Phaser.Scene {
 
   /**
    * トイレ・シャワーの内部：個室の扉 2 枚×開閉と、空き・使用中の表示。画像は加工せず、状態で片方だけ見せる。
-   * シャワーの引き戸は、開け閉めの途中だけ扉の板（leaf）を閉じた位置から横へ動かして、個室の前の壁の下（扉の層）に描く。
-   * 完成の開・閉の絵と板は同時には出さない（納品の README）
+   * レールに吊った引き戸（シャワー・奈落棟）は、板（leaf）1 枚を壁の手前で横へ動かし、閉・途中・開のすべてに使う
    */
   private addToiletView(room: RoomDef): void {
     if (!isCubicleRoom(room.id)) return;

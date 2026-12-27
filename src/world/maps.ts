@@ -891,6 +891,8 @@ const ROOMS_SRC: RoomSrc[] = [
     // 前景（README の層）：個室の前の壁 200、棚とかごは共用部の人と同じ 300 の中で sort_y（414・446）の順、出口の壁 500。扉・空き・使用中の表示は FieldScene が状態で描く
     decals: [
       { image: 'props/shower/cubicle_wall_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 200, underlay: true },
+      { image: 'props/shower/hung_rail', x: 195, y: 33, w: 357, h: 22, depth: 202 },
+      { image: 'props/shower/hung_rail', x: 726, y: 33, w: 357, h: 22, depth: 202 },
       { image: 'props/shower/towel_shelf_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 300.414, underlay: true },
       { image: 'props/shower/basket_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 300.446, underlay: true },
       { image: 'props/shower/exit_wall_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 500, underlay: true },
@@ -916,6 +918,8 @@ const ROOMS_SRC: RoomSrc[] = [
     // 前景（README の層）：個室の前の壁 200、棚とかごは共用部の人と同じ 300 の中で sort_y（414・446）の順、出口の壁 500。扉・空き・使用中の表示は FieldScene が状態で描く
     decals: [
       { image: 'props/shower/cubicle_wall_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 200, underlay: true },
+      { image: 'props/shower/hung_rail', x: 195, y: 33, w: 357, h: 22, depth: 202 },
+      { image: 'props/shower/hung_rail', x: 726, y: 33, w: 357, h: 22, depth: 202 },
       { image: 'props/shower/towel_shelf_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 300.414, underlay: true },
       { image: 'props/shower/basket_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 300.446, underlay: true },
       { image: 'props/shower/exit_wall_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 500, underlay: true },

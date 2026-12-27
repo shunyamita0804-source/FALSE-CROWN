@@ -116,13 +116,13 @@ const R = 'shower_vestibule';
     const v0 = await views();
     const dep = Object.fromEntries(v0.filter((o) => o.depth > 1).map((o) => [o.key, o.depth]));
     check(`${label}用：前景を README の層で重ねる（壁 200・棚 300.414・かご 300.446・出口の壁 500）`, dep.cubicle_wall_foreground === 200 && dep.towel_shelf_foreground === 300.414 && dep.basket_foreground === 300.446 && dep.exit_wall_foreground === 500, JSON.stringify(dep));
-    check(`${label}用：扉は 2 枚とも閉じた絵だけ（層 150、板は出さない）、表示は空き 2 つ（層 220）`, v0.filter((o) => o.key.includes('door_closed') && o.depth === 150).length === 2 && !v0.some((o) => o.key.includes('door_open') || o.key === 'pocket_door_leaf') && v0.filter((o) => o.key === 'indicator_vacant' && o.depth === 220).length === 2 && !v0.some((o) => o.key === 'indicator_occupied'), JSON.stringify(v0.map((o) => o.key)));
+    check(`${label}用：扉は 2 枚とも閉じた位置の板（壁の手前の層 204）、表示は空き 2 つ（層 220）`, v0.filter((o) => o.key.startsWith('hung_door_') && o.depth === 204).map((o) => o.x).sort((a, b) => a - b).join() === '360,725' && v0.filter((o) => o.key === 'indicator_vacant' && o.depth === 220).length === 2 && !v0.some((o) => o.key === 'indicator_occupied'), JSON.stringify(v0.map((o) => o.key)));
     const ind = v0.filter((o) => o.key === 'indicator_vacant').map((o) => [o.x, o.y]).sort((a, b) => a[0] - b[0]);
-    check(`${label}用：空き・使用中の表示は納品の位置 (434,35)・(799,35)`, JSON.stringify(ind) === '[[434,35],[799,35]]', JSON.stringify(ind));
+    check(`${label}用：空き・使用中の表示は扉の横の壁 (582,160)・(682,160)`, JSON.stringify(ind) === '[[582,160],[682,160]]', JSON.stringify(ind));
     const hs3 = await page.evaluate(() => { const v = window.__fc.G.field.actors.get('hero'); return { h: v.sprite.displayHeight, depth: v.sprite.depth }; });
     check(`${label}用：人物は 0.65 倍、共用部の層（300 台）`, Math.abs(hs3.h - 166.4) < 0.5 && hs3.depth > 300 && hs3.depth < 301, JSON.stringify(hs3));
     await shot(`10_${tg}_enter`);
-    const m3 = { 出口: [640, 670], 個室1の扉: [458, 170], 個室2の扉: [823, 170], 表示1: [458, 45], 表示2: [823, 45], タオル棚: [1130, 300], 返却かご: [1156, 400] };
+    const m3 = { 出口: [640, 670], 個室1の扉: [458, 170], 個室2の扉: [823, 170], 表示1: [606, 170], 表示2: [706, 170], タオル棚: [1130, 300], 返却かご: [1156, 400] };
     const cov3 = await covered(await toScreen(Object.values(m3)));
     Object.keys(m3).forEach((k, i) => check(`${label}用：${k}が操作の部品に隠れない`, !cov3[i].inStick && (!cov3[i].ui || cov3[i].ui === 'stick'), JSON.stringify(cov3[i])));
     const view3 = await page.evaluate(() => { const c = window.__fc.G.field.cameras.main; return { x: c.worldView.x, y: c.worldView.y, w: c.worldView.width, h: c.worldView.height }; });
@@ -152,26 +152,26 @@ const R = 'shower_vestibule';
     await page.evaluate(() => { const { G } = window.__fc; G.interact(G.field.target); });
     // 開く途中：板だけが閉じた位置と開いた位置の間に（完成の開・閉の絵は出さない）
     let mid = null;
-    for (let i = 0; i < 100 && !mid; i++) { const v = await views(); const lf = v.find((o) => o.key === 'pocket_door_leaf'); if (lf && lf.x < 370 && lf.x > 210) mid = { v, lf }; else await W(15); }
+    for (let i = 0; i < 100 && !mid; i++) { const v = await views(); const lf = v.find((o) => o.key === 'hung_door_1'); if (lf && lf.x < 350 && lf.x > 204) mid = { v, lf }; else await W(15); }
     if (mid) { await freeze(true); await W(150); await shot(`12_${tg}_door_sliding`); await freeze(false); }
-    check(`${label}用：引き戸は途中の位置を通る（板が壁の下の層 150、完成の開・閉の絵は出さない）`, mid && mid.lf.depth === 150 && mid.lf.y === 60 && !mid.v.some((o) => o.key === 'cubicle_1_door_open' || o.key === 'cubicle_1_door_closed'), JSON.stringify(mid && mid.lf));
+    check(`${label}用：引き戸は途中の位置を通る（板が壁の手前の層 204）`, mid && mid.lf.depth === 204 && mid.lf.y === 28, JSON.stringify(mid && mid.lf));
     await waitPhase(IR, 'in');
     await freeze(true); await W(500);
     const v1 = await views(); const h1 = await heroView();
     await shot(`13_${tg}_entering`);
     await freeze(false);
-    check(`${label}用：入る間は開き切った絵（板と閉じた絵は出さない）`, v1.some((o) => o.key === 'cubicle_1_door_open') && !v1.some((o) => o.key === 'cubicle_1_door_closed' || o.key === 'pocket_door_leaf'), JSON.stringify(v1.map((o) => o.key)));
+    check(`${label}用：入る間は開き切り、板は壁の手前に見えたまま残る`, v1.some((o) => o.key === 'hung_door_1' && o.x === 194), JSON.stringify(v1.map((o) => o.key)));
     void h1;
     await waitPhase(IR, 'use');
     await W(150);
     let v2 = await views(); let h2 = await heroView();
-    check(`${label}用：着替えの位置で扉が閉じて施錠・使用中の表示`, v2.some((o) => o.key === 'cubicle_1_door_closed') && v2.some((o) => o.key === 'indicator_occupied' && o.depth === 220) && !v2.some((o) => o.key === 'pocket_door_leaf'), JSON.stringify(v2.map((o) => o.key)));
+    check(`${label}用：着替えの位置で扉が閉じて施錠・使用中の表示`, v2.some((o) => o.key === 'hung_door_1' && o.x === 360) && v2.some((o) => o.key === 'indicator_occupied' && o.depth === 220), JSON.stringify(v2.map((o) => o.key)));
     check(`${label}用：中の人は着替えの位置 (460,240) で、扉より奥の層（100 台）、名札なし`, h2.x === 460 && h2.y === 240 && h2.depth >= 100 && h2.depth < 150 && !h2.label, JSON.stringify(h2));
     await shot(`14_${tg}_changing_closed`);
     let atShower = null;
     for (let i = 0; i < 200 && !atShower; i++) { const h = await heroView(); if (h.y === 174) atShower = h; else await W(20); }
     v2 = await views();
-    check(`${label}用：閉めた扉の奥でシャワーの位置 (460,174) へ。扉は閉じたまま・使用中、中の人は扉の奥`, atShower && atShower.x === 460 && atShower.depth < 150 && v2.some((o) => o.key === 'cubicle_1_door_closed') && v2.some((o) => o.key === 'indicator_occupied') && (await phaseOf(IR, 'cubicle_1')) === 'use', JSON.stringify(atShower));
+    check(`${label}用：閉めた扉の奥でシャワーの位置 (460,174) へ。扉は閉じたまま・使用中、中の人は扉の奥`, atShower && atShower.x === 460 && atShower.depth < 150 && v2.some((o) => o.key === 'hung_door_1' && o.x === 360) && v2.some((o) => o.key === 'indicator_occupied') && (await phaseOf(IR, 'cubicle_1')) === 'use', JSON.stringify(atShower));
     await shot(`15_${tg}_shower_closed`);
     // 主人公は「出る」を押すまで中にいる（2026-11-30）
     await page.evaluate(() => window.__fc.toilet.requestLeave(window.__fc.G.state));
@@ -180,11 +180,11 @@ const R = 'shower_vestibule';
     check(`${label}用：開ける前に着替えの位置へ戻っている（入口に立ったまま開け閉めしない）`, h2.x === 460 && h2.y === 240, JSON.stringify(h2));
     await waitPhase(IR, 'out');
     const v5 = await views();
-    check(`${label}用：使い終わると解錠して開き切る（開いた絵・空きの表示）`, v5.some((o) => o.key === 'cubicle_1_door_open') && v5.filter((o) => o.key === 'indicator_vacant').length === 2, JSON.stringify(v5.map((o) => o.key)));
+    check(`${label}用：使い終わると解錠して開き切る（開いた板・空きの表示）`, v5.some((o) => o.key === 'hung_door_1' && o.x === 194) && v5.filter((o) => o.key === 'indicator_vacant').length === 2, JSON.stringify(v5.map((o) => o.key)));
     await W(2200);
     const u3 = await tstate(); p = await hero();
     const v3 = await views();
-    check(`${label}用：出て扉を閉め、予約を外して空きに戻る`, !u3[`${IR}:cubicle_1`] && p.x === 7 && p.y === 4 && v3.some((o) => o.key === 'cubicle_1_door_closed') && v3.filter((o) => o.key === 'indicator_vacant').length === 2, JSON.stringify(u3) + JSON.stringify(p));
+    check(`${label}用：出て扉を閉め、予約を外して空きに戻る`, !u3[`${IR}:cubicle_1`] && p.x === 7 && p.y === 4 && v3.some((o) => o.key === 'hung_door_1' && o.x === 360) && v3.filter((o) => o.key === 'indicator_vacant').length === 2, JSON.stringify(u3) + JSON.stringify(p));
 
     // 個室 2 を NPC が使用中：主人公は入れない
     const nid = await page.evaluate(([IR, g]) => {
@@ -197,7 +197,7 @@ const R = 'shower_vestibule';
     }, [IR, g]);
     await W(500);
     const v4 = await views(); const n4 = await page.evaluate(([id]) => { const v = window.__fc.G.field.actors.get(id); return v ? { depth: v.sprite.depth, label: v.label.visible, x: Math.round(v.sprite.x), y: Math.round(v.sprite.y) } : null; }, [nid]);
-    check(`${label}用：使用中の個室 2 は閉じた扉と使用中の表示、中の NPC は扉の奥（名札なし）`, v4.some((o) => o.key === 'cubicle_2_door_closed') && v4.some((o) => o.key === 'indicator_occupied') && n4 && n4.depth < 150 && !n4.label, JSON.stringify(n4));
+    check(`${label}用：使用中の個室 2 は閉じた扉と使用中の表示、中の NPC は扉の奥（名札なし）`, v4.some((o) => o.key === 'hung_door_2' && o.x === 725) && v4.some((o) => o.key === 'indicator_occupied') && n4 && n4.depth < 150 && !n4.label, JSON.stringify(n4));
     await shot(`16_${tg}_npc_occupied`);
     p = await walkTo(12, 4);
     check(`${label}用：使用中の個室の前（と中）へは歩いて入れない`, p && !(p.x === 12 && p.y <= 4), JSON.stringify(p));

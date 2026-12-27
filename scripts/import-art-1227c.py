@@ -13,7 +13,8 @@ A = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public', 'as
 D = ['npc_03_kurose', 'npc_09_asahina', 'npc_05_shiraishi', 'npc_15_helena', 'npc_02_kanzaki', 'npc_06_kiryu', 'npc_07_tachibana', 'npc_10_kujo']
 E = ['npc_04_mido', 'npc_02_julius', 'npc_21_noir', 'npc_22_niveal', 'npc_23_sebastian']
 SKIP = {('npc_03_kurose', 'cry'), ('npc_03_kurose', 'laugh'), ('npc_03_kurose', 'resolve'), ('npc_06_kiryu', 'cry'), ('npc_06_kiryu', 'laugh'),
-        ('npc_06_kiryu', 'resolve'), ('npc_09_asahina', 'cry'), ('npc_21_noir', 'cry'), ('npc_09_asahina', 'resolve'), ('npc_04_mido', 'resolve')}
+        ('npc_06_kiryu', 'resolve'), ('npc_09_asahina', 'cry'), ('npc_21_noir', 'cry'), ('npc_09_asahina', 'resolve'), ('npc_04_mido', 'resolve'),
+        ('npc_02_julius', 'cry'), ('npc_02_julius', 'laugh'), ('npc_23_sebastian', 'cry'), ('npc_23_sebastian', 'laugh')}
 CG = {1: 'bluff_living', 2: 'bluff_prison', 3: 'petition', 4: 'cards_prison', 5: 'circle_living', 6: 'radio_living', 7: 'note_tray', 8: 'duel_prison', 9: 'radio_prison'}
 
 

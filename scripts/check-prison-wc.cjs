@@ -9,7 +9,7 @@
 // npm run build の後、sh scripts/with-preview.sh node scripts/check-prison-wc.cjs [写真の保存先]
 // IPHONE=1 でノッチのある iPhone の横画面
 const { chromium } = require('playwright');
-const { newPhoneContext } = require('./iphone.cjs');
+const { newPhoneContext, seeStories } = require('./iphone.cjs');
 (async () => {
   const out = process.argv[2] || null;
   const tag = process.env.IPHONE ? 'notch_' : '';
@@ -22,7 +22,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   const W = (ms) => page.waitForTimeout(ms);
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await W(1500);
   await page.getByText('開発者メニュー').tap(); await W(400);
-  await page.getByRole('button', { name: '生活棟 廊下', exact: true }).tap(); await W(900);
+  await page.getByRole('button', { name: '生活棟 廊下', exact: true }).tap(); await W(900); await seeStories(page);
   for (const n of ['断る', '会話を終える', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await W(300); } }
   await page.evaluate(() => {
     const { G, sim } = window.__fc; const s = G.state; s.phaseLeft = 1e9;
@@ -31,6 +31,8 @@ const { newPhoneContext } = require('./iphone.cjs');
     for (const id of Object.keys(s.actors)) if (id !== 'hero') sim.placeIn(s, id, `bedroom_${id}`);
     s.actors.hero.house = 'prison';
     s.flags.h04_open = false;
+    for (const k of ['toilet', 'shower']) s.flags[`wash:${k}:${s.day}`] = true; // 水回りの出来事（壊れたトイレなど）は確認をさえぎるので、済んだことにする
+    if (!s.claimed.includes('esc:soap')) s.claimed.push('esc:soap'); // 個室に入る前に出る、脱獄の石鹸の話も同じ
   });
   const hero = () => page.evaluate(() => { const a = window.__fc.G.state.actors.hero; return { room: a.pos.room, x: a.pos.x, y: a.pos.y, dir: a.pos.dir, moving: !!a.step || (a.path || []).length > 0 }; });
   const walkTo = async (tx, ty) => {
@@ -93,7 +95,7 @@ const { newPhoneContext } = require('./iphone.cjs');
     const doors = L.filter((o) => /v_entry_\d_closed$/.test(o.key)).map((o) => [o.x, o.y, o.w, o.h]);
     check(`${name}前室：入口の扉 3 枚が閉じた絵で納品の位置・原寸`, JSON.stringify(doors.sort((a, b) => a[0] - b[0])) === JSON.stringify([[304, 56, 184, 230], [548, 56, 184, 230], [792, 56, 184, 230]]), JSON.stringify(doors));
     const signs = L.filter((o) => o.key.includes('_sign_')).map((o) => [o.key.split('/').pop(), o.x, o.y, o.w, o.h]);
-    check(`${name}前室：案内板 2 枚が納品の位置・原寸`, JSON.stringify(signs.sort()) === JSON.stringify([['v_sign_female_blank', 1024, 126, 108, 36], ['v_sign_male_blank', 202, 126, 108, 36]]), JSON.stringify(signs));
+    check(`${name}前室：案内板 2 枚が納品の位置・原寸`, JSON.stringify(signs.sort()) === JSON.stringify([['v_sign_female_blank', 988, 126, 108, 36], ['v_sign_male_blank', 184, 126, 108, 36]]), JSON.stringify(signs));
     const tx = await texts();
     check(`${name}前室：案内板の文字（男性用・女性用）をゲームが描く`, tx.includes('男性用') && tx.includes('女性用'), JSON.stringify(tx.slice(0, 20)));
     const hv = await heroView();

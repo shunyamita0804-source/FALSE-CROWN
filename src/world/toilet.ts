@@ -11,7 +11,7 @@
  *   → 共用部の人と洗面台 300（足元 y と sort_y の順）→ 出口の壁 500。個室の中の層に入れるのは、
  *   その個室の利用者で、絵の上の足元が扉の線（y 286）より奥にいる時だけ（y が小さいだけでは入れない）。
  * シャワー室の男女の内部（本人納品のシャワー 完成素材 v1、2026-11-29、docs/shower.md）も同じ仕組みで動かす（種類 'shower'）。
- * 違いは：扉は引き戸で（生活棟は壁の中へ引き込む。奈落棟は壁の手前のレールに吊る）、開け閉めの途中は扉の板（leaf）を横へ動かして描く（doorProgress）。
+ * 違いは：扉は引き戸で（壁の手前のレールに吊る。奈落棟のトイレも同じ）、開け閉めの途中は扉の板（leaf）を横へ動かして描く（doorProgress）。
  * 使用中は閉めた扉の奥で、着替えの位置 → 奥のシャワーの位置 → 着替えの位置と動く（任意。絵の上だけ）。
  * 共用の設備はタオル棚（使う前）と返却かご（使った後）。
  * DOM にも Phaser にも依存しない。
@@ -62,9 +62,9 @@ export interface CubicleDef {
   indicator: [number, number];
   /** シャワー：着替えの位置から奥のシャワーの位置への経路（使用中に閉めた扉の奥で往復する） */
   shower?: [number, number][];
-  /** シャワー：引き戸の板（閉じた位置の左上と、開く向きの移動量。開け閉めの途中だけ、壁の下に描く） */
+  /** 引き戸の板（閉じた位置の左上と、開く向きの移動量） */
   leaf?: { image: string; closed: [number, number]; slide: [number, number]; w: number; h: number };
-  /** 引き戸を壁の手前のレールに吊る（奈落棟）。leaf の板 1 枚を閉・途中・開のすべてで使い、開いた板は壁の前に見えたまま残る */
+  /** 引き戸を壁の手前のレールに吊る。leaf の板 1 枚を閉・途中・開のすべてで使い、開いた板は壁の前に見えたまま残る */
   hung?: boolean;
 }
 
@@ -83,14 +83,18 @@ export const BASINS: BasinDef[] = [
  * シャワーの個室（納品の male/female placement.json の cubicles。男女で同じ）。扉の前のマスは納品の接近位置 (460,350)・(825,350) に近いマス。
  * route は entry・inside・changing（着替えの位置）、shower は route_to_shower。
  */
-const LEAF = 'props/shower/pocket_door_leaf';
+/** 扉は木の引き戸で、壁の手前の真鍮のレールに吊る（2026-12-27、奈落棟と同じ考え）。1 は左、2 は右へ動く（まん中の灯りにかぶらないように）。板は絵の左上から (8, 26) の 180×228 */
+const livingDoor = (n: 1 | 2, x: number, slide: number): Pick<CubicleDef, 'doorOpen' | 'doorClosed' | 'doorRect' | 'leaf' | 'hung'> => {
+  const image = `props/shower/hung_door_${n}`;
+  return { doorOpen: image, doorClosed: image, doorRect: [x - 8, 28, 204, 264], leaf: { image, closed: [x - 8, 28], slide: [slide, 0], w: 204, h: 264 }, hung: true };
+};
 export const SHOWER_CUBICLES: CubicleDef[] = [
-  { id: 'cubicle_1', front: { x: 7, y: 4 }, route: [[460, 299], [460, 265], [460, 240]], shower: [[460, 215], [460, 174]], aperture: [375, 541], doorOpen: 'props/shower/cubicle_1_door_open', doorClosed: 'props/shower/cubicle_1_door_closed', indicator: [434, 35], leaf: { image: LEAF, closed: [375, 60], slide: [-170, 0], w: 166, h: 222 } },
-  { id: 'cubicle_2', front: { x: 12, y: 4 }, route: [[825, 299], [825, 265], [825, 240]], shower: [[825, 215], [825, 174]], aperture: [740, 906], doorOpen: 'props/shower/cubicle_2_door_open', doorClosed: 'props/shower/cubicle_2_door_closed', indicator: [799, 35], leaf: { image: LEAF, closed: [740, 60], slide: [-170, 0], w: 166, h: 222 } },
+  { id: 'cubicle_1', front: { x: 7, y: 4 }, route: [[460, 299], [460, 265], [460, 240]], shower: [[460, 215], [460, 174]], aperture: [375, 541], indicator: [582, 160], ...livingDoor(1, 368, -166) },
+  { id: 'cubicle_2', front: { x: 12, y: 4 }, route: [[825, 299], [825, 265], [825, 240]], shower: [[825, 215], [825, 174]], aperture: [740, 906], indicator: [682, 160], ...livingDoor(2, 733, 166) },
 ];
 /**
  * 奈落棟のトイレ・シャワーの個室（本人納品の奈落 水回り v1、2026-11-30、docs/prison_wc.md）。
- * 経路・入口の左右・扉の前のマスは生活棟と同じ寸法。違いは、扉がどちらも壁の手前のレールに吊った引き戸で、
+ * 経路・入口の左右・扉の前のマスは生活棟と同じ寸法。扉はトイレもシャワーも壁の手前のレールに吊った引き戸で、
  * 開いた板が壁の前に見えたまま残ること（2026-12-27 本人「横にスライドして見えなくなるのもおかしい」「レールがいいかも」）。
  * 板の絵は滑車・吊り金具・影つきで 204×262、板そのものは絵の左上から (8, 26) の 180×226。2 枚とも左へ動く。
  * 空き・使用中の表示は 44×22（INDICATOR_PRISON）。
