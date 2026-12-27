@@ -43,7 +43,7 @@ import type { HallCommand, HallHooks, HallTalkApi } from '../hall';
 import type { MatchUi } from '../matchui';
 import { releaseCanvasImages, setWorldCanvas } from '../worldcanvas';
 import { setScreenProvider } from '../worldscreen';
-import { hslice, lsArt, lsExitAct, put, tinted, type LsFieldAct } from './lsart';
+import { hslice, lsArt, lsExitAct, put, slideDoors, tinted, type LsFieldAct } from './lsart';
 import { alarmIcon, hidArt, hidIcon, hidName, thingName, bagIcon, bagOpenIcon, eventText, lsGauges, gaugeBars, itemIcon, itemName, itemsText, lsBoard, lsChatLog, lsMorph, lsOverlaps, roomName, type LsChatLine, type LsChoice } from './ls';
 import { lsBagArt, lsBagBoard, lsLayOf, type LsBagBoard, type LsBagSel } from './lsbag';
 import { lsMealScene } from './lsmeal';
@@ -363,22 +363,15 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     c.fillStyle = '#2a2622';
     c.fillText(text, px + 48, py + 18);
   }
-  /** 手前の壁と、受付室から入ってくる引き戸（真ん中の 2 マス。開くと左右の壁の中へ滑る）。絵は ls_entry_doors_cold_v2 */
+  /** 手前の壁と、受付室から入ってくる引き戸（真ん中の 2 マス。壁の手前のレールに沿って左右へ開く）。絵は ls_entry_doors_cold_v2 */
   function drawBottomDoor(c: CanvasRenderingContext2D) {
     const y0 = COMMON_H - 34, y1 = COMMON_H, d0 = 568, d1 = 712, half = (d1 - d0) / 2;
     const band = lsArt('common', 'common_front_wall');
     const lf = lsArt('common', 'common_slide_left'), rt = lsArt('common', 'common_slide_right');
     if (band && lf && rt) {
       c.drawImage(band, 0, y0, 1280, y1 - y0);
-      c.save();
-      c.beginPath();
-      c.rect(d0, y0, d1 - d0, y1 - y0);
-      c.clip();
-      const off = bottomOpen * half;
-      c.drawImage(lf, d0 - off, y0, half, y1 - y0);
-      c.drawImage(rt, d0 + half + off, y0, half, y1 - y0);
-      c.restore();
       put(c, lsArt('common', 'common_slide_frame'), 560, 984, 160, 40);
+      slideDoors(c, lf, rt, d0, d1, y0, y1, bottomOpen);
       return;
     }
     const wall = c.createLinearGradient(0, y0, 0, y1);
@@ -394,10 +387,6 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     c.fillStyle = dark;
     c.fillRect(d0, y0, d1 - d0, y1 - y0);
     // 引き戸 2 枚（開き具合 bottomOpen）
-    c.save();
-    c.beginPath();
-    c.rect(d0, y0, d1 - d0, y1 - y0);
-    c.clip();
     const off = bottomOpen * half;
     for (const [x, sgn] of [[d0 - off, -1], [d0 + half + off, 1]] as const) {
       const g = c.createLinearGradient(0, y0, 0, y1);
@@ -411,7 +400,6 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       c.fillStyle = '#2f3840';
       c.fillRect(sgn < 0 ? x + half - 16 : x + 12, y0 + 12, 4, 14);
     }
-    c.restore();
     // 枠
     c.fillStyle = '#39434c';
     c.fillRect(d0 - 8, y0 - 4, 8, y1 - y0 + 4);

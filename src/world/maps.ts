@@ -227,15 +227,15 @@ function prisonWc(kind: 'toilet' | 'shower'): RoomSrc[] {
   const name = kind === 'toilet' ? 'トイレ' : 'シャワー室';
   const vest = `prison_${kind}`;
   const glow = (x: number) => ({ image: `${P}lamp_glow`, x, y: 82, w: 200, h: 200, depth: 0.2, blend: 'add' as const });
+  // 灯りは左右の 2 つ。まん中の灯りは、開いた引き戸が来る場所なので外した（背景の絵からも消した）
   const lamps = [
-    glow(60), glow(540), glow(900),
+    glow(60), glow(900),
     { image: `${P}t_lamp_left_on`, x: 144, y: 148, w: 32, h: 84, depth: 300.282 },
-    { image: `${P}t_lamp_center_on`, x: 624, y: 148, w: 32, h: 84, depth: 300.282 },
     { image: `${P}t_lamp_right_on`, x: 984, y: 148, w: 32, h: 84, depth: 300.282 },
     { image: `${P}t_exit_wall_foreground`, x: 0, y: 632, w: 1280, h: 52, depth: 500 },
   ];
-  // 引き戸の上のレール（奈落 1201b）：入口の上から左の壁の戸袋まで。閉じた板の左上から (−174, −10)。個室の前の壁（200）より手前
-  const rails = (...xs: number[]) => xs.map((x) => ({ image: `${P}cubicle_door_rail`, x: x - 174, y: 46, w: 350, h: 24, depth: 205 }));
+  // 個室の引き戸を吊るレール（2026-12-27 本人「レールがいいかも」）：2 枚の扉が動く範囲いっぱいの 1 本。前の壁（200）と扉（204）の間
+  const rail = (x: number, w: number) => ({ image: `${P}${kind[0]}_cubicle_door_rail`, x, y: 37, w, h: 22, depth: 202 });
   const toiletDecals = [
     { image: `${P}t_toilet_1_shadow`, x: 433, y: 186, w: 70, h: 28, depth: 0.3 },
     { image: `${P}t_toilet_2_shadow`, x: 783, y: 186, w: 70, h: 28, depth: 0.3 },
@@ -247,7 +247,7 @@ function prisonWc(kind: 'toilet' | 'shower'): RoomSrc[] {
     //（右の壁ぎわに置くと床の真ん中に立って見えた）。前のマス（横 16・18、縦 4）で上を向いて使う
     { image: `${P}p_washstand`, x: 1035, y: 121, w: 100, h: 170, depth: 300.29 },
     { image: `${P}p_washstand`, x: 1140, y: 121, w: 100, h: 170, depth: 300.29 },
-    ...rails(379, 729),
+    rail(207, 704),
     ...lamps,
   ];
   const showerDecals = [
@@ -270,9 +270,9 @@ function prisonWc(kind: 'toilet' | 'shower'): RoomSrc[] {
     { image: `${P}s_cubicle_side_foreground`, x: 370, y: 0, w: 541, h: 283, depth: 190 },
     { image: `${P}s_cubicle_front_foreground`, x: 0, y: 0, w: 1280, h: 288, depth: 200 },
     // タオル棚（タオル込み 1 枚）と返却かご（奈落 1201b）
-    { image: `${P}p_towel_shelf`, x: 1112, y: 71, w: 96, h: 290, depth: 300.36 },
+    { image: `${P}p_towel_shelf`, x: 1102, y: 125, w: 116, h: 236, depth: 300.36 },
     { image: `${P}p_return_basket`, x: 1120, y: 382, w: 80, h: 120, depth: 300.502 },
-    ...rails(374, 739),
+    rail(196, 722),
     ...lamps,
   ];
   const inner = (g: 'm' | 'f'): RoomSrc => {
@@ -891,6 +891,8 @@ const ROOMS_SRC: RoomSrc[] = [
     // 前景（README の層）：個室の前の壁 200、棚とかごは共用部の人と同じ 300 の中で sort_y（414・446）の順、出口の壁 500。扉・空き・使用中の表示は FieldScene が状態で描く
     decals: [
       { image: 'props/shower/cubicle_wall_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 200, underlay: true },
+      { image: 'props/shower/hung_rail', x: 195, y: 33, w: 357, h: 22, depth: 202 },
+      { image: 'props/shower/hung_rail', x: 726, y: 33, w: 357, h: 22, depth: 202 },
       { image: 'props/shower/towel_shelf_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 300.414, underlay: true },
       { image: 'props/shower/basket_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 300.446, underlay: true },
       { image: 'props/shower/exit_wall_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 500, underlay: true },
@@ -916,6 +918,8 @@ const ROOMS_SRC: RoomSrc[] = [
     // 前景（README の層）：個室の前の壁 200、棚とかごは共用部の人と同じ 300 の中で sort_y（414・446）の順、出口の壁 500。扉・空き・使用中の表示は FieldScene が状態で描く
     decals: [
       { image: 'props/shower/cubicle_wall_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 200, underlay: true },
+      { image: 'props/shower/hung_rail', x: 195, y: 33, w: 357, h: 22, depth: 202 },
+      { image: 'props/shower/hung_rail', x: 726, y: 33, w: 357, h: 22, depth: 202 },
       { image: 'props/shower/towel_shelf_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 300.414, underlay: true },
       { image: 'props/shower/basket_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 300.446, underlay: true },
       { image: 'props/shower/exit_wall_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 500, underlay: true },

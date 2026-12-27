@@ -76,6 +76,8 @@ export const SE = {
   shutter: ['shutter'],
   // 奈落マッチ会場へ入る時の、牢の鉄格子の扉が開く音。tools/se/cell_gate_se.sh で Kenney の CC0 素材を重ねて作った（2026-12-06）
   cellGate: ['cell_gate'],
+  // 奈落棟の個室の、レールに吊った鉄の引き戸。tools/se/rail_door_se.sh で作った自作の音（2026-12-27）
+  railDoor: ['rail_door'],
   // 番組の始まりの短いファンファーレ「バババンバン！」。tools/se/tv_jingle_se.py で作った自作の音（2026-12-11、仮）
   jingle: ['tv_jingle'],
   // 番組の人気ランキングで行が 1 つずつ出る時の「ジャン！」と、一位の「ジャジャーン！」。tools/se/tv_rank_se.py で作った自作の音（2026-12-11、仮）

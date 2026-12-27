@@ -61,7 +61,8 @@ describe('奈落棟のトイレ・シャワー：部屋と絵', () => {
       const q = P[id];
       const d = Object.fromEntries((ROOMS[id].decals ?? []).map((x) => [x.image.split('/').pop()!.slice(2), x]));
       // 洗面台・鏡・タオル棚・タオル・返却かごは奈落 1201b の描き直し（p_washstand・p_towel_shelf・p_return_basket）に置き換えた
-      const redrawn = /^(basin|mirror|towel_shelf|towel_stack|return_basket)/;
+      // まん中の灯りは、開いた引き戸が来る場所なので外した（2026-12-27）
+      const redrawn = /^(basin|mirror|towel_shelf|towel_stack|return_basket|lamp_center)/;
       const parts = [...q.objects, ...q.foreground].filter((o: { kind: string; id: string }) => !['door', 'indicator'].includes(o.kind) && o.id !== 'lamp_left' && !redrawn.test(o.id));
       for (const o of parts) {
         const imgs = o.layers ? Object.entries(o.layers).map(([k, v]) => [v, k === 'rear' ? o.rear_sort_y : o.foreground_sort_y]) : [[Object.values(o.images)[0], o.sort_y]];
@@ -80,14 +81,12 @@ describe('奈落棟のトイレ・シャワー：部屋と絵', () => {
     expect(ROOMS.prison_shower_female.gender).toBe('f');
   });
 
-  it('個室の扉（開・閉・動く板）と空き・使用中の表示は納品の位置。経路・入口の左右は納品の route_in・開口', () => {
+  it('個室の空き・使用中の表示は納品の位置。経路・入口の左右は納品の route_in・開口', () => {
     for (const id of ['prison_toilet_male', 'prison_shower_male']) {
       const q = P[id];
       for (const [i, c] of cubiclesOf(id).entries()) {
         const k = q.cubicles[i];
         expect(c.id).toBe(k.id);
-        expect(c.doorRect).toEqual([...k.door.canvas_position, ...k.door.canvas]);
-        expect(c.leaf!.slide).toEqual(k.door.slide_vector);
         expect(c.indicator).toEqual(k.indicator.position);
         expect(c.route).toEqual(k.route_in.slice(1));
         if (c.shower) expect(c.shower).toEqual(k.route_to_shower.slice(1));
@@ -95,6 +94,30 @@ describe('奈落棟のトイレ・シャワー：部屋と絵', () => {
         expect(inRect(k.no_wait_rect, ...foot(c.front))).toBe(true);
         expect(Math.abs(foot(c.front)[0] - k.approach_position[0])).toBeLessThan(32);
       }
+    }
+  });
+});
+
+describe('奈落棟のトイレ・シャワー：レールに吊った引き戸（2026-12-27 本人「スライドして見えなくなるのもおかしい」「レールがいいかも」）', () => {
+  it('閉じた板は入口を全部ふさぐ。開いた板は壁の手前に見えたまま残り、入口をほぼ空け、灯り・洗面台・棚・隣の扉に重ならない。レールは板が動く範囲いっぱい', () => {
+    for (const id of INNER) {
+      const cubs = cubiclesOf(id), decals = ROOMS[id].decals!;
+      const plate = (c: (typeof cubs)[number], k: number) => { const x = c.leaf!.closed[0] + 8 + c.leaf!.slide[0] * k; return [x, x + 180] as const; };
+      const things = decals.filter((d) => /lamp_(left|right)_on|p_washstand|p_towel_shelf/.test(d.image)).map((d) => [d.x, d.x + d.w] as const);
+      expect(things.length).toBeGreaterThanOrEqual(3);
+      for (const [i, c] of cubs.entries()) {
+        expect(c.hung).toBe(true);
+        expect(imageSize(c.leaf!.image)).toEqual([c.leaf!.w * 2, c.leaf!.h * 2]);
+        const [a, b] = c.aperture, shut = plate(c, 0), open = plate(c, 1);
+        expect(shut[0]).toBeLessThan(a); expect(shut[1]).toBeGreaterThan(b);
+        expect(open[1] - a, `${id} ${c.id}`).toBeLessThan(16);
+        for (const t of things) expect(open[1] <= t[0] || open[0] >= t[1], `${id} ${c.id} ${t}`).toBe(true);
+        for (const [j, o] of cubs.entries()) if (j !== i) for (const k of [0, 1]) expect(open[1] <= plate(o, k)[0] || open[0] >= plate(o, k)[1]).toBe(true);
+      }
+      const rail = decals.find((d) => d.image.endsWith('_cubicle_door_rail'))!;
+      expect(Math.abs(rail.x + 6 - plate(cubs[0], 1)[0])).toBeLessThanOrEqual(6);
+      expect(Math.abs(rail.x + rail.w - 5 - plate(cubs[1], 0)[1])).toBeLessThanOrEqual(6);
+      expect(LAYER.wall < rail.depth! && rail.depth! < LAYER.hung && LAYER.hung < LAYER.common).toBe(true);
     }
   });
 });

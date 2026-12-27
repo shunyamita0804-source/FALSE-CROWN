@@ -4,6 +4,7 @@
  * 手帳には「プレイヤーが知っていること」だけを表示する（NPC の内部値や未発見の情報は出さない）。
  */
 import { setActLabel } from './actlabel';
+import { reflScene, setRefl } from './btnrefl';
 import { ESC_ITEM_ORDER, escItemArt, escItemName } from '../story/escape';
 import { assetUrl } from '../assets/registry';
 import { setPowerSaver } from '../display/viewport';
@@ -542,6 +543,7 @@ export function hudUpdate(): void {
   const s = G.state;
   if (!s || !hudEls) return;
   const e = hudEls;
+  setRefl(reflScene(s));
   updateNoticeBadge();
   announceUnlocks();
   setText(e.day, `DAY ${s.day}`);

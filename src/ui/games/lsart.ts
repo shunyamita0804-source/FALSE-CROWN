@@ -60,6 +60,41 @@ export function tinted(im: HTMLImageElement | null, color: string): HTMLCanvasEl
 }
 
 /**
+ * 引き戸2枚を、壁の手前の鉄のレールに沿って左右へ動かして描く。開けた扉は壁の手前に残る
+ * （2026-12-27 本人「引き戸で横にスライドして見えなくなるのもおかしい」。壁の中へは消さない）
+ */
+export function slideDoors(c: CanvasRenderingContext2D, lf: CanvasImageSource, rt: CanvasImageSource, d0: number, d1: number, y0: number, y1: number, open: number) {
+  const half = (d1 - d0) / 2, o = Math.max(0, Math.min(1, open)) * half, h = y1 - y0;
+  const x0 = d0 - half - 4, w = (d1 - d0) * 2 + 8;
+  const at = [[lf, d0 - o], [rt, d0 + half + o]] as const;
+  for (const [im, x] of at) {
+    c.save();
+    c.shadowColor = 'rgba(4, 9, 14, 0.75)';
+    c.shadowBlur = 7;
+    c.shadowOffsetY = 2;
+    c.drawImage(im, x, y0, half, h);
+    c.restore();
+  }
+  // レール（動く長さちょうど）。床に見えないよう、鴨居の高さ（壁の上の端の内側）に付ける
+  c.fillStyle = '#12181d';
+  c.fillRect(x0, y0 + 1, w, 7);
+  c.fillStyle = '#7d8a94';
+  c.fillRect(x0 + 1, y0 + 2, w - 2, 4);
+  c.fillStyle = '#d5e0e7';
+  c.fillRect(x0 + 1, y0 + 2, w - 2, 1);
+  // 吊り金具（1枚に2つ）
+  for (const [, x] of at) for (const k of [0.22, 0.78]) {
+    const cx = Math.round(x + half * k);
+    c.fillStyle = '#12181d';
+    c.fillRect(cx - 5, y0, 10, 15);
+    c.fillStyle = '#93a0aa';
+    c.fillRect(cx - 4, y0 + 1, 8, 13);
+    c.fillStyle = '#2b343b';
+    c.fillRect(cx - 1, y0 + 4, 3, 3);
+  }
+}
+
+/**
  * 手前の壁の出口（引き戸2枚）。12-14 本人：出口が小さくて分からない・部屋の出入りは扉を歩いて。
  * cx は扉の真ん中、y0〜y1 は手前の壁の帯（論理 px）。open 0〜1 で左右に開く。足元に敷き板、右に行き先の札
  */
@@ -70,15 +105,8 @@ export function frontDoor(c: CanvasRenderingContext2D, cx: number, y0: number, y
   if (dk && lf && rt && fr) {
     put(c, lsArt('common', 'room_exit_mat'), d0, y0 - 30, w, 30);
     c.drawImage(dk, d0, y0, w, y1 - y0);
-    c.save();
-    c.beginPath();
-    c.rect(d0, y0, w, y1 - y0);
-    c.clip();
-    const o = Math.max(0, Math.min(1, open)) * half;
-    c.drawImage(lf, d0 - o, y0, half, y1 - y0);
-    c.drawImage(rt, d0 + half + o, y0, half, y1 - y0);
-    c.restore();
     c.drawImage(fr, d0 - 16, y0 - 8, w + 32, y1 - y0 + 8);
+    slideDoors(c, lf, rt, d0, d1, y0, y1, open);
     if (label) doorLabel(c, d1, y0, label);
     return;
   }
@@ -93,11 +121,7 @@ export function frontDoor(c: CanvasRenderingContext2D, cx: number, y0: number, y
   dark.addColorStop(1, '#030507');
   c.fillStyle = dark;
   c.fillRect(d0, y0, w, y1 - y0);
-  c.save();
-  c.beginPath();
-  c.rect(d0, y0, w, y1 - y0);
-  c.clip();
-  const off = Math.max(0, Math.min(1, open)) * (half - 6);
+  const off = Math.max(0, Math.min(1, open)) * half;
   for (const [x, sgn] of [[d0 - off, -1], [d0 + half + off, 1]] as const) {
     const g = c.createLinearGradient(0, y0, 0, y1);
     g.addColorStop(0, '#eef4f8');
@@ -110,7 +134,6 @@ export function frontDoor(c: CanvasRenderingContext2D, cx: number, y0: number, y
     c.fillStyle = '#28313a';
     c.fillRect(sgn < 0 ? x + half - 18 : x + 14, y0 + 16, 5, 20);
   }
-  c.restore();
   // 枠（太め・上に鴨居）
   c.fillStyle = '#2c353d';
   c.fillRect(d0 - 10, y0 - 6, 10, y1 - y0 + 6);
@@ -120,11 +143,11 @@ export function frontDoor(c: CanvasRenderingContext2D, cx: number, y0: number, y
   c.fillRect(d0 - 10, y0 - 6, w + 20, 2);
   if (label) doorLabel(c, d1, y0, label);
 }
-/** 行き先の札（扉の右の壁） */
+/** 行き先の札（扉の右の壁。開いた扉がかぶらない所） */
 function doorLabel(c: CanvasRenderingContext2D, d1: number, y0: number, label: string) {
   c.font = 'bold 18px sans-serif';
   const tw = c.measureText(label).width + 22;
-  const px = d1 + 22, py = y0 + 12;
+  const px = d1 + 100, py = y0 + 12;
   c.fillStyle = '#e9dfc4';
   c.fillRect(px, py, tw, 30);
   c.strokeStyle = '#6d5a35';

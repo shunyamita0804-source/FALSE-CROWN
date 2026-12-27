@@ -33,6 +33,7 @@ import { initTable } from './table';
 import { initWorld } from './world';
 import './comp.css';
 import './skin.css';
+import { setRefl } from '../../btnrefl';
 
 const W = 844, H = 390;
 const INIT = [initCore, initWorld, initGen, initJobs, initBoss, initDog, initFree, initBox, initCourt, initOffice, initTable, initMeet, initCoup, initMonth, initEvent, initReign, initStage, initFlow];
@@ -103,6 +104,7 @@ function director(ui: MatchUi): { under: HTMLElement } {
   }
   queueMicrotask(() => {
     for (const n of ['btn', 'btn1', 'table', 'coin', 'r_meet', 'r_ceo', 'r_out', 'x']) root.style.setProperty(`--cp-${n}`, `url("${art(n)}")`);
+    setRefl('comp');
     for (const [n, f] of Object.entries(SKIN)) root.style.setProperty(`--sk-${n}`, `url("${assetUrl(f) ?? ''}")`);
     openCtx(root, ui.state.hero.gender, () => !!layer && topLayer() !== layer);
     layer = openLayer(root, { pausesClock: false, name: 'comp', onKey: (k) => (k === 'a' ? U.key?.() === true : false) });

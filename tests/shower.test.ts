@@ -99,8 +99,8 @@ describe('男女シャワー室の内部', () => {
       expect(hasAsset(`${r.image}`)).toBe(true);
       const d = Object.fromEntries((r.decals ?? []).map((x) => [x.image.split('/').pop(), x.depth]));
       const sort = Object.fromEntries(P[id].furniture.map((f: { image: string; sort_y: number }) => [f.image.split('/').pop()!.replace('.png', ''), LAYER.common + f.sort_y / 1000]));
-      expect(d).toEqual({ cubicle_wall_foreground: 200, ...sort, exit_wall_foreground: 500 });
-      for (const x of r.decals ?? []) { expect([x.x, x.y, x.w, x.h]).toEqual([0, 0, 1280, 720]); expect(hasAsset(`${x.image}`)).toBe(true); }
+      expect(d).toEqual({ cubicle_wall_foreground: 200, hung_rail: 202, ...sort, exit_wall_foreground: 500 });
+      for (const x of (r.decals ?? []).filter((q) => !q.image.endsWith('hung_rail'))) { expect([x.x, x.y, x.w, x.h]).toEqual([0, 0, 1280, 720]); expect(hasAsset(`${x.image}`)).toBe(true); }
       expect(LAYER.inside < LAYER.door && LAYER.door < d.cubicle_wall_foreground && d.cubicle_wall_foreground < LAYER.indicator && LAYER.indicator < LAYER.common && LAYER.common < d.exit_wall_foreground).toBe(true);
       expect(cubiclesOf(id)).toBe(SHOWER_CUBICLES);
     }
@@ -108,15 +108,30 @@ describe('男女シャワー室の内部', () => {
     expect(ROOMS.shower_female.gender).toBe('f');
   });
 
-  it('個室の扉・表示・引き戸の板は納品の位置。利用の経路は納品の route_in と route_to_shower', () => {
+  it('扉は壁の手前のレールに吊った板1枚。閉じると入口を全部ふさぎ、開いた板は壁の手前に残って、灯り・棚・使用中の札・隣の扉に重ならない（2026-12-27 本人「スライドして見えなくなるのもおかしい」）', () => {
+    const plate = (c: (typeof SHOWER_CUBICLES)[number], k: number) => { const x = c.leaf!.closed[0] + 8 + c.leaf!.slide[0] * k; return [x, x + 180] as const; };
+    const LAMP = [622, 658] as const, SHELF = [1079, 1180] as const;
+    const tags = SHOWER_CUBICLES.map((c) => [c.indicator[0], c.indicator[0] + 48] as const);
+    const apart = (p: readonly [number, number], q: readonly [number, number]) => p[1] <= q[0] || p[0] >= q[1];
+    for (const [i, c] of SHOWER_CUBICLES.entries()) {
+      const [a, b] = c.aperture, shut = plate(c, 0), open = plate(c, 1);
+      expect(c.hung).toBe(true);
+      expect(shut[0]).toBeLessThan(a); expect(shut[1]).toBeGreaterThan(b);
+      expect(Math.max(0, Math.min(open[1], b) - Math.max(open[0], a))).toBeLessThan(16);
+      for (const q of [LAMP, SHELF, ...tags]) { expect(apart(shut, q), `${c.id} 閉 ${q}`).toBe(true); expect(apart(open, q), `${c.id} 開 ${q}`).toBe(true); }
+      expect(c.indicator[1]).toBeGreaterThan(135); // まん中の灯りの下
+      for (const [j, o] of SHOWER_CUBICLES.entries()) if (j !== i) for (const k of [0, 1]) expect(apart(open, plate(o, k))).toBe(true);
+      const rail = ROOMS.shower_male.decals!.filter((d) => d.image.endsWith('hung_rail'))[i];
+      expect(Math.abs(rail.x + 6 - Math.min(shut[0], open[0]))).toBeLessThanOrEqual(6);
+      expect(Math.abs(rail.x + rail.w - 5 - Math.max(shut[1], open[1]))).toBeLessThanOrEqual(6);
+    }
+  });
+
+  it('個室の入口の位置と利用の経路は納品の route_in と route_to_shower', () => {
     for (const [i, c] of SHOWER_CUBICLES.entries()) {
       const q = P.shower_male.cubicles[i];
       expect(c.id).toBe(q.id);
       for (const k of [c.doorOpen, c.doorClosed, c.leaf!.image]) expect(hasAsset(`${k}`)).toBe(true);
-      expect(c.indicator).toEqual(q.indicator.position);
-      expect(c.leaf!.closed).toEqual(q.door.closed_leaf_position);
-      expect([c.leaf!.closed[0] + c.leaf!.slide[0], c.leaf!.closed[1] + c.leaf!.slide[1]]).toEqual(q.door.open_leaf_position);
-      expect([c.leaf!.w, c.leaf!.h]).toEqual([166, 222]);
       expect(c.route).toEqual(q.route_in.slice(1));
       expect(c.shower).toEqual(q.route_to_shower.slice(1));
       expect(c.route[c.route.length - 1]).toEqual(q.changing_position);

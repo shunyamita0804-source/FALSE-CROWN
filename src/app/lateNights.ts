@@ -8,6 +8,7 @@ import { fillLine } from './life';
 import { eveScene } from './lifeLate';
 import { haveMeal, mealKey, mealState } from './meal';
 import { assemble, castReady, release } from './stage';
+import { withCg } from './sceneCg';
 import { walkUpToHero } from './tvshow';
 import { Sound } from '../audio/audio';
 import { notify } from '../core/bonds';
@@ -88,11 +89,11 @@ async function play(p: LatePlan): Promise<void> {
     if (G.state !== s) return;
     if (cast.length && ['duel', 'eve', 'dawn'].includes(p.kind)) await faceOff(s, cast[0], p.room);
     switch (p.kind) {
-      case 'duel': await duel(s, p.npc!); break;
+      case 'duel': await withCg('duel_prison', () => duel(s, p.npc!)); break;
       case 'wait': await wait(s); break;
       case 'table': await table(s, p.npc!, 'table'); break;
       case 'seats': await table(s, p.npc!, 'seats'); break;
-      case 'note': await note(s, p.npc!); break;
+      case 'note': await withCg('note_tray', () => note(s, p.npc!)); break;
       case 'eve': await eve(s, p.npc!); break;
       case 'dawn': await dawn(s, p.npc!); break;
     }
