@@ -66,7 +66,7 @@ import { aboutTarget, dismissGuest, personalState, isPrivate, observeAttitude } 
 import { actorsIn, distance, faceForTalk, holdForTalk } from '../world/sim';
 import { ROOMS } from '../world/maps';
 import { bgClueToTell, syncClues } from '../story/backgames';
-import { bust, day12, fieldArt, icon, setBust, stepButton } from './art';
+import { bust, day12, fieldArt, icon, setBust } from './art';
 import { assetUrl } from '../assets/registry';
 import { button, choose, clear, closeLayer, closeX, confirmDialog, h, openLayer, panel, talkCmdRow, toast, type Layer } from './dom';
 import { pieces, storyTail } from './screens';
@@ -75,6 +75,7 @@ import { gateLine, isProto, popularity, testTalk } from '../core/day1proto';
 import { knownAlliances } from '../core/relationview';
 import { BONDS, allianceOf, allianceVerdict, otherAlliance, twinPair, poachToHero, poachVerdict, dueText, hasOverdueWith, heroLoans, joinAlliance, leaveAlliance, makeRequest, notices, repayLoan, requestLabel, requestPrice, requestVerdict, requests, sameAlliance, type RequestKind } from '../core/bonds';
 import { allianceFx, pieceDialog, pieceFly } from './pieceflow';
+import { numStepper } from './stepper';
 import { ARC, invitePieceValue } from '../core/allianceArc';
 import { greetLineSrc } from '../core/morning';
 import { takeImpression } from '../core/matchTalk';
@@ -120,17 +121,17 @@ export function askNumber(title: string, text: string, min: number, max: number,
   return new Promise((resolve) => {
     let layer: Layer;
     let v = Math.max(min, Math.min(max, init));
-    const out = h('b', null, String(v));
     const set = (d: number) => {
       v = Math.max(min, Math.min(max, v + d));
-      out.textContent = String(v);
+      step.draw(v);
       Sound.se('chip');
     };
+    const step = numStepper({ min, max, value: v, onStep: set });
     const done = (r: number | null) => {
       closeLayer(layer);
       resolve(r);
     };
-    const body = h('div', { class: 'col', style: 'gap:12px;align-items:center' }, h('div', { class: 'text' }, text), h('div', { class: 'stepper' }, stepButton('minus', () => set(-1)), out, stepButton('plus', () => set(1))), h('div', { class: 'dim small' }, t('talk.range', { min, max })));
+    const body = h('div', { class: 'col', style: 'gap:12px;align-items:center' }, h('div', { class: 'text' }, text), step.el);
     layer = openLayer(h('div', { class: 'overlay' }, panel(title, body, { cls: 'dialog', footer: [button(t('common.cancel'), () => done(null), { kind: 'ghost' }), button(t('common.ok'), () => done(v), { kind: 'primary', autofocus: true })] })), { onCancel: () => done(null), name: 'number' });
   });
 }

@@ -685,133 +685,49 @@
   "furniture": [
     {
       "id": "towel_shelf",
-      "image": "../shared/towel_shelf_foreground.png",
-      "canvas": [
-        1280,
-        720
-      ],
-      "position": [
-        0,
-        0
-      ],
-      "approach_position": [
-        1010,
-        397
-      ],
       "use_position": [
-        1035,
-        360
+        1120,
+        310
       ],
-      "exit_position": [
-        1005,
-        415
-      ],
-      "facing": "right",
-      "collision_polygon": [
-        [
-          1080,
-          202
-        ],
-        [
-          1178,
-          202
-        ],
-        [
-          1182,
-          414
-        ],
-        [
-          1122,
-          414
-        ],
-        [
-          1080,
-          366
-        ]
-      ],
-      "sort_y": 414,
+      "facing": "up",
+      "sort_y": 296,
       "no_wait_rect": [
-        994,
-        319,
-        84,
-        96
-      ]
+        1088,
+        292,
+        64,
+        60
+      ],
+      "baked_in_background": true
     },
     {
       "id": "return_basket",
-      "image": "../shared/basket_foreground.png",
-      "canvas": [
-        1280,
-        720
-      ],
-      "position": [
-        0,
-        0
-      ],
-      "approach_position": [
-        1060,
-        498
-      ],
       "use_position": [
-        1090,
-        470
-      ],
-      "exit_position": [
-        1055,
-        505
+        160,
+        310
       ],
       "facing": "up",
-      "collision_polygon": [
-        [
-          1128,
-          347
-        ],
-        [
-          1188,
-          347
-        ],
-        [
-          1188,
-          440
-        ],
-        [
-          1144,
-          446
-        ],
-        [
-          1124,
-          408
-        ]
-      ],
-      "sort_y": 446,
+      "sort_y": 307,
       "no_wait_rect": [
-        1054,
-        443,
-        72,
-        73
-      ]
+        128,
+        292,
+        64,
+        60
+      ],
+      "baked_in_background": true
     }
   ],
   "navigation": {
     "common_foot_center_polygon": [
       [
-        159,
-        310
+        90,
+        300
       ],
       [
-        1040,
-        310
+        1190,
+        300
       ],
       [
-        1075,
-        420
-      ],
-      [
-        1170,
-        490
-      ],
-      [
-        1200,
+        1190,
         585
       ],
       [
@@ -831,7 +747,7 @@
         585
       ],
       [
-        68,
+        90,
         585
       ]
     ],
@@ -906,52 +822,7 @@
       ]
     ],
     "boundary_clearance_included": true,
-    "static_collisions": [
-      [
-        [
-          1080,
-          202
-        ],
-        [
-          1178,
-          202
-        ],
-        [
-          1182,
-          414
-        ],
-        [
-          1122,
-          414
-        ],
-        [
-          1080,
-          366
-        ]
-      ],
-      [
-        [
-          1128,
-          347
-        ],
-        [
-          1188,
-          347
-        ],
-        [
-          1188,
-          440
-        ],
-        [
-          1144,
-          446
-        ],
-        [
-          1124,
-          408
-        ]
-      ]
-    ],
+    "static_collisions": [],
     "dynamic_collisions": "each_door.closed_collision_rect_when_closed_or_moving",
     "inside_actor_layer_rule": "membership_in_cubicle_AND_foot_y_less_than282; never_y_alone",
     "no_wait_regions": [
@@ -981,18 +852,18 @@
       },
       {
         "rect": [
-          994,
-          319,
-          84,
-          96
+          1088,
+          292,
+          64,
+          60
         ]
       },
       {
         "rect": [
-          1054,
-          443,
-          72,
-          73
+          128,
+          292,
+          64,
+          60
         ]
       }
     ],
@@ -1044,5 +915,6 @@
     "latest_runtime_scale": "unverified",
     "bidirectional_portals": "unverified",
     "iphone_device": "unverified"
-  }
+  },
+  "revised": "2026-12-27: 左右の壁をまっすぐにした（docs/toilet.md「壁をまっすぐに」）。歩ける範囲・リビングの扉・洗面台・棚・かごの位置を今の形に書き直した"
 }

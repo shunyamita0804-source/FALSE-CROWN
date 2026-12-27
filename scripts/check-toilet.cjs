@@ -73,10 +73,9 @@ const R = 'toilet_vestibule';
   await W(800);
   const L = await layers();
   const bg = L.filter((o) => o.key.includes('maps/'));
-  // 背景は完成素材の 1 枚と、その後ろの左右の壁の続き（v0.50.1、建物② 1560×720。中央は背景と同じ画素）
+  // 背景は 1 枚だけ。左右の壁の外には何も足さない（2026-12-27 本人「壁の中に壁がある」）
   const main = bg.filter((o) => o.key === 'asset:maps/3f/toilet_vestibule');
-  const side = bg.filter((o) => o.key === 'asset:maps/3f/toilet_vestibule_wide');
-  check('背景は完成素材の 1 枚（1280×720）と、後ろの左右の続き（−140 から 1560×720 と、その外の横に伸ばした 1 枚）だけ', bg.length === 3 && main.length === 1 && main[0].w === 1280 && main[0].h === 720 && side.length === 2 && side.some((o) => o.x === -140 && o.w === 1560) && side.every((o) => o.depth < main[0].depth) , JSON.stringify(bg));
+  check('背景は 1 枚（1280×720）だけで、壁の外に続きや引き伸ばしの絵が無い', bg.length === 1 && main.length === 1 && main[0].w === 1280 && main[0].h === 720 && !L.some((o) => o.key.startsWith('edge:')), JSON.stringify(bg));
   const signs = L.filter((o) => o.key.includes('props/toilet/'));
   const want = { 'asset:props/toilet/sign_male': [412, 112], 'asset:props/toilet/sign_female': [768, 112] };
   check('案内板 2 枚が納品の位置・原寸（112×49）', signs.length === 2 && signs.every((o) => want[o.key] && o.x === want[o.key][0] && o.y === want[o.key][1] && o.w === 112 && o.h === 49), JSON.stringify(signs));
@@ -86,12 +85,11 @@ const R = 'toilet_vestibule';
   check('人物は案内板より手前に描く', hs.depth > 20, String(hs.depth));
   await shot('02_enter');
 
-  // 2. 1 画面に部屋全体。入口・男女の扉がスティックや帯に隠れない
+  // 2. 寄りで写す（maps.ts の closeUp）。入口・男女の扉がスティックや帯に隠れない
   const view = await page.evaluate(() => { const c = window.__fc.G.field.cameras.main; return { x: c.worldView.x, y: c.worldView.y, w: c.worldView.width, h: c.worldView.height, zoom: c.zoom }; });
-  check('カメラ：部屋全体（1280×720）が 1 画面に入る', view.x <= 0.5 && view.y <= 0.5 && view.x + view.w >= 1279.5 && view.y + view.h >= 719.5, JSON.stringify(view));
-  // 右に寄せる。左の余白が左の続き（140px）を超える時だけ、右の続きも見せて左右に分ける（どちらも続きの絵の中）
-  check('カメラ：部屋は右寄せ、左右の余白は壁の続き（各 140px）の中', view.x + view.w >= 1279.5 && view.x + view.w <= 1420.5 && view.x >= -140.5 && (view.x + view.w - 1280 < 0.5 || view.x <= -139.5), JSON.stringify(view));
-  const marks = { 左の入口: [135, 493], 左の入口の前: [190, 493], 男性の扉: [468, 230], 女性の扉: [824, 230], 男性の案内板: [468, 136], 女性の案内板: [824, 136] };
+  check('カメラ：左の壁から右の壁までを画面いっぱいに写し、壁の外は見えない', Math.abs(view.x - 16) < 1.5 && Math.abs(view.x + view.w - 1264) < 1.5, JSON.stringify(view));
+  check('カメラ：部屋は画面の真ん中', Math.abs(view.x + view.w / 2 - 640) < 1, JSON.stringify(view));
+  const marks = { 左の入口: [44, 330], 左の入口の前: [96, 374], 男性の扉: [468, 230], 女性の扉: [824, 230], 男性の案内板: [468, 136], 女性の案内板: [824, 136] };
   const scr = await toScreen(Object.values(marks));
   const cov = await covered(scr);
   Object.keys(marks).forEach((k, i) => check(`${k}が操作の部品に隠れない（スティックの円・ボタン・帯）`, !cov[i].inStick && (!cov[i].ui || cov[i].ui === 'stick'), JSON.stringify(cov[i])));
@@ -118,22 +116,24 @@ const R = 'toilet_vestibule';
     check(`${label}用の扉から上へ進むと${label}用トイレに入り、出口の前で上を向く`, p.room === IR && [9, 10].includes(p.x) && p.y === 9 && p.dir === 'up', JSON.stringify(p));
     await W(600);
     const L3 = await layers();
-    check(`${label}用トイレ：背景は透過の共通の絵 1 枚（と後ろの左右の続き）`, L3.filter((o) => o.key.includes('maps/')).map((o) => o.key).sort().join() === 'asset:maps/3f/toilet_interior,asset:maps/3f/toilet_interior_wide,asset:maps/3f/toilet_interior_wide', JSON.stringify(L3.filter((o) => o.key.includes('maps/'))));
+    check(`${label}用トイレ：背景は共通の絵 1 枚だけ`, L3.filter((o) => o.key.includes('maps/')).map((o) => o.key).sort().join() === 'asset:maps/3f/toilet_interior', JSON.stringify(L3.filter((o) => o.key.includes('maps/'))));
     const v0 = await views();
     const dep = Object.fromEntries(v0.filter((o) => o.depth > 1).map((o) => [o.key, o.depth]));
     const und = (await layers()).filter((o) => o.key.startsWith('under:'));
     check(`${label}用トイレ：下敷き（背景＋前景を原寸で重ねた 1 枚）を背景のすぐ上、人より奥に 1 枚`, und.length === 1 && und[0].depth === 0.05 && und[0].w === 1280 && und[0].h === 720, JSON.stringify(und));
-    check(`${label}用トイレ：前景を README の層で重ねる（壁 200・洗面台 300.411/300.585・出口の壁 500）`, dep.cubicle_wall_foreground === 200 && dep.basin_1_foreground === 300.411 && dep.basin_2_foreground === 300.585 && dep.exit_wall_foreground === 500, JSON.stringify(dep));
+    check(`${label}用トイレ：前景を README の層で重ねる（壁 200・出口の壁 500）`, dep.cubicle_wall_foreground === 200 && dep.exit_wall_foreground === 500, JSON.stringify(dep));
     check(`${label}用トイレ：個室の扉は 2 枚とも閉じた絵だけ（層 150）、表示は空き 2 つ（層 220）`, v0.filter((o) => o.key.includes('door_closed') && o.depth === 150).length === 2 && !v0.some((o) => o.key.includes('door_open')) && v0.filter((o) => o.key === 'indicator_vacant' && o.depth === 220).length === 2 && !v0.some((o) => o.key === 'indicator_occupied'), JSON.stringify(v0));
     const hs3 = await page.evaluate(() => { const v = window.__fc.G.field.actors.get('hero'); return { h: v.sprite.displayHeight, depth: v.sprite.depth }; });
     check(`${label}用トイレ：人物は 0.65 倍、共用部の層（300 台）`, Math.abs(hs3.h - 166.4) < 0.5 && hs3.depth > 300 && hs3.depth < 301, JSON.stringify(hs3));
     await shot(`10_${tg}_enter`);
     // 画面の重なり：出口・個室の扉・表示・洗面台が操作の部品に隠れない
-    const m3 = { 出口: [640, 670], 個室1の扉: [467, 170], 個室2の扉: [817, 170], 表示1: [467, 44], 表示2: [817, 44], 上の洗面台: [1140, 330], 下の洗面台: [1180, 500] };
-    const cov3 = await covered(await toScreen(Object.values(m3)));
+    const m3 = { 出口: [640, 670], 個室1の扉: [467, 170], 個室2の扉: [817, 170], 表示1: [467, 44], 表示2: [817, 44], 左の洗面台: [992, 185], 右の洗面台: [1120, 185] };
+    const exitAt = (await covered(await toScreen([m3.出口])))[0]; // 出口は手前に立った時、ほかは奥の壁に近づいた時に見る
+    p = await walkTo(9, 5); await W(500);
+    const cov3 = await covered(await toScreen(Object.values(m3))); cov3[0] = exitAt;
     Object.keys(m3).forEach((k, i) => check(`${label}用トイレ：${k}が操作の部品に隠れない`, !cov3[i].inStick && (!cov3[i].ui || cov3[i].ui === 'stick'), JSON.stringify(cov3[i])));
     const view3 = await page.evaluate(() => { const c = window.__fc.G.field.cameras.main; return { x: c.worldView.x, y: c.worldView.y, w: c.worldView.width, h: c.worldView.height }; });
-    check(`${label}用トイレ：部屋全体が 1 画面に入る`, view3.x <= 0.5 && view3.y <= 0.5 && view3.x + view3.w >= 1279.5 && view3.y + view3.h >= 719.5, JSON.stringify(view3));
+    check(`${label}用トイレ：左の壁から右の壁までを画面いっぱいに写す`, Math.abs(view3.x - 16) < 1.5 && Math.abs(view3.x + view3.w - 1264) < 1.5, JSON.stringify(view3));
 
     // 個室 1：扉の前で上を向いて「調べる」→ 自動で入って閉め、施錠・使用中 → 開けて出る
     p = await walkTo(7, 5);
@@ -196,7 +196,7 @@ const R = 'toilet_vestibule';
     await W(300);
     // 個室 2 の前のマスは NPC が占めている：歩いて入れない（隣から調べると「使用中」）
     p = await walkTo(13, 4);
-    check(`${label}用トイレ：使用中の個室の前（と中）へは歩いて入れない`, p && !(p.x === 13 && p.y <= 4), JSON.stringify(p));
+    check(`${label}用トイレ：使用中の個室の中へは歩いて入れない（扉の前には立てる。ノックできる）`, p && !(p.x === 13 && p.y < 4), JSON.stringify(p));
     await page.evaluate(([IR]) => { const { G, rooms } = window.__fc; const ins = rooms[IR].inspects.find((i) => i.event === 'toilet_cubicle_2'); G.interact({ kind: 'inspect', ins }); }, [IR]);
     await W(700);
     const t4 = await page.locator('body').innerText();
@@ -204,10 +204,10 @@ const R = 'toilet_vestibule';
     await closeText();
     await page.evaluate(([IR, id]) => { const { G, sim } = window.__fc; const s = G.state; delete s.toilets[`${IR}:cubicle_2`]; sim.placeIn(s, id, `bedroom_${id}`); s.actors[id].busyUntil = 0; }, [IR, nid]);
 
-    // 洗面台：上と下、前に立って右を向いて調べる → 手を洗った。下の洗面台は前景が人の手前に重なる
-    for (const [bx, by, bn] of [[16, 5, 1], [16, 7, 2]]) {
+    // 洗面台：奥の壁に 2 台、前に立って上を向いて調べる → 手を洗った
+    for (const [bx, by, bn] of [[15, 4, 1], [17, 4, 2]]) {
       p = await walkTo(bx, by);
-      await page.evaluate(() => { window.__fc.G.state.actors.hero.pos.dir = 'right'; });
+      await page.evaluate(() => { window.__fc.G.state.actors.hero.pos.dir = 'up'; });
       await W(400);
       const tb = await page.evaluate(() => { const a = window.__fc.G.field.target; return a ? { kind: a.kind, id: a.ins && a.ins.id } : null; });
       check(`${label}用トイレ：洗面台 ${bn} の前で「調べる」が出る`, p && p.x === bx && p.y === by && tb && tb.kind === 'inspect' && tb.id.endsWith(`basin_${bn}`), JSON.stringify(p) + JSON.stringify(tb));

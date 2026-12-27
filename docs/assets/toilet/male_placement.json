@@ -526,130 +526,70 @@
   "basins": [
     {
       "id": "basin_1",
-      "approach_position": [
-        1030,
-        385
-      ],
       "use_position": [
-        1052,
-        352
+        992,
+        310
       ],
-      "exit_position": [
-        1015,
-        390
-      ],
-      "facing": "right",
-      "collision_polygon": [
-        [
-          1094,
-          294
-        ],
-        [
-          1178,
-          294
-        ],
-        [
-          1184,
-          411
-        ],
-        [
-          1108,
-          411
-        ]
-      ],
-      "foreground_image": "../shared/basin_1_foreground.png",
-      "sort_y": 411,
+      "facing": "up",
+      "sort_y": 293,
       "no_wait_rect": [
-        998,
-        316,
-        86,
-        95
-      ]
+        960,
+        292,
+        64,
+        60
+      ],
+      "baked_in_background": true
     },
     {
       "id": "basin_2",
-      "approach_position": [
-        1040,
-        554
-      ],
       "use_position": [
-        1090,
-        510
+        1120,
+        310
       ],
-      "exit_position": [
-        1040,
-        568
-      ],
-      "facing": "right",
-      "collision_polygon": [
-        [
-          1134,
-          455
-        ],
-        [
-          1227,
-          455
-        ],
-        [
-          1231,
-          585
-        ],
-        [
-          1153,
-          585
-        ]
-      ],
-      "foreground_image": "../shared/basin_2_foreground.png",
-      "sort_y": 585,
+      "facing": "up",
+      "sort_y": 293,
       "no_wait_rect": [
-        1048,
-        452,
-        70,
-        110
-      ]
+        1088,
+        292,
+        64,
+        60
+      ],
+      "baked_in_background": true
     }
   ],
   "walkable": {
     "common_foot_polygon": [
       [
-        160,
-        310
-      ],
-      [
-        1060,
-        310
-      ],
-      [
-        1096,
-        420
-      ],
-      [
-        1103,
-        553
+        90,
+        300
       ],
       [
         1190,
-        610
+        300
       ],
       [
-        748,
-        610
+        1190,
+        585
       ],
       [
-        748,
-        685
+        758,
+        585
       ],
       [
-        532,
-        685
+        758,
+        684
       ],
       [
-        532,
-        610
+        522,
+        684
       ],
       [
-        65,
-        610
+        522,
+        585
+      ],
+      [
+        90,
+        585
       ]
     ],
     "cubicle_foot_polygons": [
@@ -691,44 +631,7 @@
       ]
     ],
     "policy": "union_of_polygons; foot-center boundaries already include wall clearance; do_not_erode_twice",
-    "static_collisions": [
-      [
-        [
-          1094,
-          294
-        ],
-        [
-          1178,
-          294
-        ],
-        [
-          1184,
-          411
-        ],
-        [
-          1108,
-          411
-        ]
-      ],
-      [
-        [
-          1134,
-          455
-        ],
-        [
-          1227,
-          455
-        ],
-        [
-          1231,
-          585
-        ],
-        [
-          1153,
-          585
-        ]
-      ]
-    ],
+    "static_collisions": [],
     "toilet_collision_rects": [
       [
         444,
@@ -786,18 +689,18 @@
       },
       {
         "rect": [
-          998,
-          316,
-          86,
-          95
+          960,
+          292,
+          64,
+          60
         ]
       },
       {
         "rect": [
-          1048,
-          452,
-          70,
-          110
+          1088,
+          292,
+          64,
+          60
         ]
       }
     ],
@@ -829,5 +732,6 @@
     "actual_transition": "unverified",
     "runtime_layer_integration": "unverified",
     "mobile_device": "unverified"
-  }
+  },
+  "revised": "2026-12-27: 左右の壁をまっすぐにした（docs/toilet.md「壁をまっすぐに」）。歩ける範囲・リビングの扉・洗面台・棚・かごの位置を今の形に書き直した"
 }

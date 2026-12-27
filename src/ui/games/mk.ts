@@ -9,7 +9,7 @@ import { transfer } from '../../core/state';
 import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { affordable, EXTRA_COST, FACTORS, GOODS, IMPACT_CAP, MAX_ORDER, PERIODS, PRICE_MAX, type Claim, type MkMove, type MkState, type MkView, type Offer } from '../../matches/mk';
-import { face } from '../art';
+import { face, stepButton } from '../art';
 import { button, h, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
 
@@ -69,7 +69,7 @@ function board(v: MkView, ui: MatchUi, L: Local): HTMLElement {
       h('span', { class: 'mk-net' }, v.last ? sgn(v.last.net[g]) : '—'),
       h('span', { class: 'mk-hold' }, String(v.holdings[g])),
       infoChips(v, g, ui),
-      ordering ? h('span', { class: 'mk-step' }, button('−', () => step(-1), { small: true, cls: 'mk-minus' }), h('b', { class: q[g] > 0 ? 'up' : q[g] < 0 ? 'down' : '' }, q[g] > 0 ? t('mk.buyN', { n: q[g] }) : q[g] < 0 ? t('mk.sellN', { n: -q[g] }) : t('mk.none')), button('+', () => step(1), { small: true, cls: 'mk-plus' })) : h('span', null, v.phase === 'order' && v.submitted ? (v.myOrder ? (v.myOrder[g] > 0 ? t('mk.buyN', { n: v.myOrder[g] }) : v.myOrder[g] < 0 ? t('mk.sellN', { n: -v.myOrder[g] }) : t('mk.none')) : t('mk.waiting')) : ''));
+      ordering ? h('span', { class: 'mk-step' }, stepButton('minus', () => step(-1), { cls: 'mk-minus' }), h('b', { class: q[g] > 0 ? 'up' : q[g] < 0 ? 'down' : '' }, q[g] > 0 ? t('mk.buyN', { n: q[g] }) : q[g] < 0 ? t('mk.sellN', { n: -q[g] }) : t('mk.none')), stepButton('plus', () => step(1), { cls: 'mk-plus' })) : h('span', null, v.phase === 'order' && v.submitted ? (v.myOrder ? (v.myOrder[g] > 0 ? t('mk.buyN', { n: v.myOrder[g] }) : v.myOrder[g] < 0 ? t('mk.sellN', { n: -v.myOrder[g] }) : t('mk.none')) : t('mk.waiting')) : ''));
   });
   return h('div', { class: 'mk-board' }, head, ...rows);
 }

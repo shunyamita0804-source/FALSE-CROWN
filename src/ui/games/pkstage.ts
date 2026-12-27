@@ -13,6 +13,7 @@ import { t } from '../../i18n/i18n';
 import { PK, PK_CONF, PK_HANDS, PK_ROUND, openAsk, raiseRange, type PkKind, type PkLog, type PkMove, type PkPromise, type PkResult, type PkState, type PkTell, type PkView } from '../../matches/pk';
 import { RANK_TEXT, SUIT_TEXT, catOf, handValue, madeBy, rankOf, suitOf, winChance, type PkCard } from '../../matches/pk_cards';
 import { face, portraitUrl } from '../art';
+import { numStepper } from '../stepper';
 import { append, clear, clockPaused, closeX, h, type Child } from '../dom';
 import { pkDoubt, pkHash, pkLine, pkSaid } from './pklines';
 import './pk.css';
@@ -820,7 +821,7 @@ export class PkStage {
     const num = h('span'), note = h('small'), go = h('span');
     // ＋−は押し続けると続けて変わる
     const bump = (label: string, d: number) => {
-      const b = h('button', { type: 'button', class: 's' }, label) as HTMLButtonElement;
+      const b = h('button', { type: 'button', class: `s ${label === '−' ? 'minus' : 'plus'}`, 'aria-label': label }, label) as HTMLButtonElement;
       let hold = 0;
       const stop = () => { clearInterval(hold); hold = 0; };
       b.addEventListener('pointerdown', () => { set(to + d); stop(); let k = 0; hold = window.setInterval(() => { if (!b.isConnected || b.disabled) stop(); else if (++k > 3) set(to + d); }, 95); });
@@ -919,9 +920,8 @@ export const pkCats = (now: number) => h('div', { class: 'pks-cats' }, [8, 7, 6,
 
 /** メダルをチップに替える札（受付と、受付を通らなかった時の卓で使う） */
 export function pkExchange(bank: number, n: number, set: (x: number) => void, ok: () => void): HTMLElement {
-  const step = (label: string, d: number) => h('button', { type: 'button', class: 's', disabled: n + d < 0 || n + d > bank, onclick: () => set(n + d) }, label);
   return h('div', { class: 'pks-ex' }, h('h3', null, t('pk.ex.title')), h('p', null, t('pk.ex.note')),
-    h('div', { class: 'flow' }, h('div', null, h('small', null, t('pks.ex.medal', { n: bank })), h('div', { class: 'r' }, step('−', -1), h('b', null, String(n)), step('＋', 1)), h('div', { class: 'q' }, h('button', { type: 'button', onclick: () => set(0) }, t('pk.ex.none')), h('button', { type: 'button', onclick: () => set(bank) }, t('pk.ex.all')))),
+    h('div', { class: 'flow' }, h('div', null, h('small', null, t('pks.ex.medal', { n: bank })), numStepper({ min: 0, max: bank, value: n, onStep: (d) => set(n + d) }).el, h('div', { class: 'q' }, h('button', { type: 'button', onclick: () => set(0) }, t('pk.ex.none')), h('button', { type: 'button', onclick: () => set(bank) }, t('pk.ex.all')))),
       h('i', null, '→'), h('div', { class: 'to' }, h('small', null, t('pks.ex.chips')), h('b', null, t('pk.chips', { n: PK_CONF.approved.chips + n * PK_CONF.approved.medalToChip })), h('small', null, t('pks.ex.sum', { a: PK_CONF.approved.chips, b: n })))),
     h('button', { type: 'button', class: 'pks-go gold', 'data-k': 'exGo', onclick: ok }, h('span', null, t('pk.ex.ok'))));
 }

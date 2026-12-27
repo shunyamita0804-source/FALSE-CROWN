@@ -16100,6 +16100,68 @@
      ]
     ]
    ]
+  },
+  "toilet_vestibule": {
+   "bg": "maps/3f/toilet_vestibule",
+   "px": [
+    1280,
+    720
+   ],
+   "props": [
+    {
+     "id": "door_living",
+     "x": 44,
+     "y": 130,
+     "w": 80,
+     "h": 330,
+     "img": "props/sidedoor/living_corridor_closed",
+     "depth": 452,
+     "door": {
+      "open": "props/sidedoor/living_corridor_open",
+      "closed": "props/sidedoor/living_corridor_closed",
+      "initial": "closed",
+      "closedPoly": [],
+      "pass": "to_living"
+     }
+    }
+   ],
+   "seats": [],
+   "colliders": [],
+   "cells": [],
+   "anchors": [],
+   "exits": [],
+   "walkable": []
+  },
+  "shower_vestibule": {
+   "bg": "maps/3f/shower_vestibule",
+   "px": [
+    1280,
+    720
+   ],
+   "props": [
+    {
+     "id": "door_living",
+     "x": 44,
+     "y": 130,
+     "w": 80,
+     "h": 330,
+     "img": "props/sidedoor/living_corridor_closed",
+     "depth": 452,
+     "door": {
+      "open": "props/sidedoor/living_corridor_open",
+      "closed": "props/sidedoor/living_corridor_closed",
+      "initial": "closed",
+      "closedPoly": [],
+      "pass": "to_living"
+     }
+    }
+   ],
+   "seats": [],
+   "colliders": [],
+   "cells": [],
+   "anchors": [],
+   "exits": [],
+   "walkable": []
   }
  }
 }

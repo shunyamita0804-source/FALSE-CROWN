@@ -77,3 +77,6 @@
 - 右奥の本棚の「壁一面の本棚」は (16,3) に移した（左の壁の本棚が無くなったため）。
 - リビング：living.png の x 3072〜4096 を living_right_v1 に差し替え、扉 4 枚と右の壁の照明 2 灯（wall_lamp_right_*）を入れ替え。出入りは横 61。手前の壁の前景（front_wall_foreground）は x 3798 から右を新しい背景の画素に合わせた。
 - 確認：自動テスト（talkstudy・building・living ほか）、ブラウザ（Playwright、iPhone 横画面相当）で閉じた本棚は通れず、開くと通路の奥まで歩けて「隠し金庫室へ」が出る。scripts/check-talkstudy.cjs は旧の左の壁の座標のまま（未更新）。実機は未確認。
+
+## 左右の続きを外した（2026-12-27、v0.263.4、D-3273）
+talk_room_wide・study_wide・living_bedroom_wide は外し、部屋を画面の横幅いっぱいに写す（`closeUp`）。書斎は左右の柱がそろって見えるよう、横 102〜1280 を写す。

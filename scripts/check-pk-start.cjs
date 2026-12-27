@@ -37,7 +37,7 @@ const dir = process.argv[2] || '/tmp/pk-start'; fs.mkdirSync(dir, { recursive: t
     for (let i = 0; i < 20 && !(await p.locator('.pk-desk').count()); i++) { await p.keyboard.press('Enter'); await p.waitForTimeout(250); }
     if (!(await p.locator('.pk-desk').count())) throw Error('受付の画面が開かない');
     await p.waitForTimeout(500); await shot('desk');
-    await p.locator('.pk-desk .s').first().tap(); await p.waitForTimeout(200); await shot('desk_minus');
+    await p.locator('.pk-desk .stp').first().tap(); await p.waitForTimeout(200); await shot('desk_minus');
     await p.locator('.pk-desk [data-k="exGo"]').tap(); await p.waitForTimeout(500); await shot('desk_done');
     await walk('main_arena', 18, 15, () => p.getByRole('button', { name: "座る" }).first().isVisible()); console.log('卓へ'); await p.waitForTimeout(1500); await shot('table');
     console.log('席', await tapText(/^(座る|替えずに席につく)$/));

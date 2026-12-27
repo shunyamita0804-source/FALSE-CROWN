@@ -125,8 +125,8 @@
 .hall-panel.hall-v2 .hall-side.stack .hall-side-sub { justify-content: stretch; }
 body .hall-panel.hall-v2 .hall-side.stack .btn { min-width: 0; width: 100%; box-sizing: border-box; }
 body .hall-panel.hall-v2 .hall-side.stack .btn.hall-info-btn { min-height: 76px; background: rgba(12, 18, 42, 0.9); border: 1.5px solid rgba(217, 184, 106, 0.75); color: #f2ecdc; letter-spacing: 0.08em; }
-body .hall-panel.hall-v2 .hall-side.stack .btn.hall-screen-btn.main { min-height: 104px; font-size: 1.3em; letter-spacing: 0.14em; box-shadow: 0 0 0 2px rgba(255, 226, 150, 0.55), 0 6px 22px rgba(214, 170, 70, 0.45); }
-body .hall-panel.hall-v2 .hall-side.stack .btn.hall-screen-btn.main.decided { min-height: 88px; font-size: 1.02em; letter-spacing: 0.04em; background: rgba(12, 18, 42, 0.92); color: #f6e3a8; border: 2px solid #d9b86a; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45); }
+body .hall-panel.hall-v2 .hall-side.stack .btn.hall-screen-btn.main { min-height: 104px; font-size: 1.3em; letter-spacing: 0.14em; }
+body .hall-panel.hall-v2 .hall-side.stack .btn.hall-screen-btn.main.decided { min-height: 88px; font-size: 1.02em; letter-spacing: 0.04em; }
 .hall-side-card { pointer-events: none !important; }
 /* 行動ボタンの左に横に置く並び（ゲート、2026-12-16）：幅は中身なり */
 .hall-panel.hall-v2 .hall-side.stack.bottom { width: auto; }

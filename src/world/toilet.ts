@@ -76,8 +76,8 @@ export const CUBICLES: CubicleDef[] = [
   { id: 'cubicle_2', front: { x: 13, y: 4 }, route: [[840, 298], [840, 264], [836, 238]], aperture: [730, 904], doorOpen: 'props/toilet/cubicle_2_door_open', doorClosed: 'props/toilet/cubicle_2_door_closed', indicator: [793, 34] },
 ];
 export const BASINS: BasinDef[] = [
-  { id: 'basin_1', at: { x: 16, y: 5 }, sortY: 411 },
-  { id: 'basin_2', at: { x: 16, y: 7 }, sortY: 585 },
+  { id: 'basin_1', at: { x: 15, y: 4 }, sortY: 293, dir: 'up' },
+  { id: 'basin_2', at: { x: 17, y: 4 }, sortY: 293, dir: 'up' },
 ];
 /**
  * シャワーの個室（納品の male/female placement.json の cubicles。男女で同じ）。扉の前のマスは納品の接近位置 (460,350)・(825,350) に近いマス。
@@ -124,17 +124,17 @@ export const PRISON_BASINS: BasinDef[] = [
 const P_TOWEL: BasinDef[] = [{ id: 'p_towel_shelf', at: { x: 16, y: 5 }, sortY: 360, dir: 'right' }, { id: 'p_towel_shelf_2', at: { x: 16, y: 4 }, sortY: 360, dir: 'right' }];
 const P_BASKET: BasinDef[] = [{ id: 'p_return_basket', at: { x: 17, y: 8 }, sortY: 502, dir: 'up' }, { id: 'p_return_basket_2', at: { x: 16, y: 7 }, sortY: 502, dir: 'right' }];
 
-/** タオル棚（使う前に 1 枚取る。納品の use_position (1035,360) のマスで右を向く）と返却かご（使った後。(1090,470) のマスで上を向く） */
-export const TOWEL_SHELF: BasinDef = { id: 'towel_shelf', at: { x: 16, y: 5 }, sortY: 414, dir: 'right' };
-export const RETURN_BASKET: BasinDef = { id: 'return_basket', at: { x: 17, y: 7 }, sortY: 446, dir: 'up' };
+/** タオル棚（使う前に 1 枚取る。奥の壁の右）と返却かご（使った後。奥の壁の左のすみ）。どちらも前のマスで上を向く（2026-12-27、壁をまっすぐにした時に右の壁から移した） */
+export const TOWEL_SHELF: BasinDef = { id: 'towel_shelf', at: { x: 17, y: 4 }, sortY: 296, dir: 'up' };
+export const RETURN_BASKET: BasinDef = { id: 'return_basket', at: { x: 2, y: 4 }, sortY: 307, dir: 'up' };
 
 /** その部屋の個室 */
 export const cubiclesOf = (roomId: string): CubicleDef[] =>
   isPrisonWcRoom(roomId) ? (isShowerRoom(roomId) ? PRISON_SHOWER_CUBICLES : PRISON_TOILET_CUBICLES) : isShowerRoom(roomId) ? SHOWER_CUBICLES : CUBICLES;
 /** 使う前・使った後に寄る共用の設備（トイレ：後に洗面台のどれか。シャワー：前にタオル棚、後に返却かご） */
-/** 2 人がそろって来た時のための、棚・かごの隣の立ち位置（納品の接近位置 (1010,397)・(1060,498) のそば。どちらも右を向く） */
-const TOWEL_SHELF_2: BasinDef = { id: 'towel_shelf_2', at: { x: 16, y: 6 }, sortY: 414, dir: 'right' };
-const RETURN_BASKET_2: BasinDef = { id: 'return_basket_2', at: { x: 16, y: 7 }, sortY: 446, dir: 'right' };
+/** 2 人がそろって来た時のための、棚・かごの隣の立ち位置 */
+const TOWEL_SHELF_2: BasinDef = { id: 'towel_shelf_2', at: { x: 18, y: 4 }, sortY: 296, dir: 'up' };
+const RETURN_BASKET_2: BasinDef = { id: 'return_basket_2', at: { x: 1, y: 4 }, sortY: 307, dir: 'up' };
 const BEFORE: Record<FacilityKind, BasinDef[]> = { toilet: [], shower: [TOWEL_SHELF, TOWEL_SHELF_2] };
 const AFTER: Record<FacilityKind, BasinDef[]> = { toilet: BASINS, shower: [RETURN_BASKET, RETURN_BASKET_2] };
 const P_BEFORE: Record<FacilityKind, BasinDef[]> = { toilet: [], shower: P_TOWEL };

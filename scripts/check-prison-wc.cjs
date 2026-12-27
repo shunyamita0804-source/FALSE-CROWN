@@ -101,7 +101,7 @@ const { newPhoneContext, seeStories } = require('./iphone.cjs');
     const hv = await heroView();
     check(`${name}前室：人物の大きさは 0.65 倍（約 125×166）`, Math.abs(hv.h - 166.4) < 0.5 && Math.abs(hv.w - 124.8) < 0.5, JSON.stringify(hv));
     const view = await page.evaluate(() => { const c = window.__fc.G.field.cameras.main; return { x: c.worldView.x, y: c.worldView.y, w: c.worldView.width, h: c.worldView.height }; });
-    check(`${name}前室：部屋全体が 1 画面に入る`, view.x <= 0.5 && view.y <= 0.5 && view.x + view.w >= 1279.5 && view.y + view.h >= 719.5, JSON.stringify(view));
+    check(`${name}前室：左の壁から右の壁までを画面いっぱいに写す（maps.ts の closeUp、D-3273。縦は主人公に付いて動く）`, view.w < 1300 && Math.abs(view.x + view.w / 2 - 640) < 1.5, JSON.stringify(view));
     const marks = { 男性の扉: [396, 230], 共同牢の扉: [640, 230], 女性の扉: [884, 230], 男性の案内板: [256, 144], 女性の案内板: [1078, 144] };
     const cov = await covered(await toScreen(Object.values(marks)));
     Object.keys(marks).forEach((k, i) => check(`${name}前室：${k}が操作の部品に隠れない`, !cov[i].inStick && (!cov[i].ui || cov[i].ui === 'stick'), JSON.stringify(cov[i])));
@@ -136,7 +136,13 @@ const { newPhoneContext, seeStories } = require('./iphone.cjs');
       check(`${name}・${label}：人物は 0.65 倍、共用部の層（300 台）`, Math.abs(hs.h - 166.4) < 0.5 && hs.depth > 300 && hs.depth < 301, JSON.stringify(hs));
       await shot(`${tg}_10_enter`);
       const m3 = kind === 'toilet' ? { 出口: [640, 660], 個室1の扉: [467, 170], 個室2の扉: [817, 170], 表示1: [346, 151], 表示2: [696, 151], 洗面台1: [1085, 250], 洗面台2: [1190, 250] } : { 出口: [640, 660], 個室1の扉: [458, 170], 個室2の扉: [823, 170], 表示1: [341, 151], 表示2: [706, 151], タオル棚: [1160, 250], 返却かご: [1160, 440] };
-      const cov3 = await covered(await toScreen(Object.values(m3)));
+      // 縦は主人公に付いて動く（closeUp）。出口は入ってすぐの所で、返却かごはその横で、ほかは奥の壁に近づいた所で見る
+      const near = new Set(['出口', '返却かご']);
+      const covIn = await covered(await toScreen(Object.values(m3)));
+      p = await walkTo(9, 5); await W(500);
+      const covUp = await covered(await toScreen(Object.values(m3)));
+      const cov3 = Object.keys(m3).map((k, i) => (near.has(k) ? covIn[i] : covUp[i]));
+      await shot(`${tg}_10b_near`);
       Object.keys(m3).forEach((k, i) => check(`${name}・${label}：${k}が操作の部品に隠れない`, !cov3[i].inStick && (!cov3[i].ui || cov3[i].ui === 'stick'), JSON.stringify(cov3[i])));
 
       // 使う前の設備（シャワー：タオル棚）

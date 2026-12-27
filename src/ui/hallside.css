@@ -67,8 +67,7 @@ body:has(.hall-panel.hall-v2 .hall-quick:not(:empty)) #toasts { right: calc(150p
 .hall-panel.hall-v2 .hall-skip-text { color: #f1e6c8; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .hall-panel.hall-v2 .hall-skip-btn { min-height: 76px; padding: 0 22px; border-radius: 999px; border: 1px solid rgba(214,182,110,0.6);
   background: rgba(40,34,20,0.9); color: #f6e7bf; font: inherit; white-space: nowrap; cursor: pointer; }
-.hall-panel.hall-v2 .hall-skip-btn.go { background: linear-gradient(#c9a457, #9c7a35); color: #1b1408; border-color: #e3c47e; font-weight: 600; }
-.hall-panel.hall-v2 .hall-skip-btn.hold { background: transparent; color: #cfc4a6; }
+.hall-panel.hall-v2 .hall-skip-btn.go { font-weight: 600; }
 .hall-panel.hall-v2 .hall-skip.held .hall-skip-btn.hold { display: none; }
 .has-modal .hall-panel.hall-v2 .hall-skip, body.talking .hall-panel.hall-v2 .hall-skip { display: none; }
 

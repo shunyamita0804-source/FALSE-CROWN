@@ -267,7 +267,8 @@ export function applyUiAssets(root: HTMLElement = document.documentElement): str
     const url = assetUrl(def.path);
     if (!url) continue;
     const name = `--asset-${id.replace(/[/_]/g, '-')}`;
-    root.style.setProperty(name, `url("${url}")`);
+    // 版の印を付ける：同じ名前で差し替えた枠やボタンが、公開の直後に前の絵のまま出るのを防ぐ（vite.config.ts の uiImageVersion と同じ印）
+    root.style.setProperty(name, `url("${url}?v=${__BUILD_ID__}")`);
     if (def.slice) root.style.setProperty(`${name}-slice`, `${def.slice.t} ${def.slice.r} ${def.slice.b} ${def.slice.l}`);
     applied.push(id);
   }
