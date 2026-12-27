@@ -193,9 +193,10 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
         const vc = beat.voice ? voiceClip(beat.by, beat.voice as ExtraVoice) : beat.by !== 'hero' ? lineClip(beat.by, beat.src ?? beat.text) : null;
         if (vc) sayVoice(vc).start();
         // 台詞の声をまだ録っていない反応（2026-12-18 本人の通し：モニカの「えへへ、ありがとっ！……」が無音）は、
-        // 台詞の場面（playStory）と同じく、表情に合う中身の無い一言（えへへ・あぁ!? など）だけを頭に鳴らす。「…………。」のような声の無い文は鳴らさない
+        // 表情に合う中身の無い一言（ふふっ・うおっ！ など）だけを頭に鳴らす。台詞の出だしを読む声は、続きが切れて聞こえるので鳴らさない
+        //（2026-12-25 本人「えへへまでしかボイスが鳴ってない」）。「…………。」のような声の無い文も鳴らさない
         const tag = !vc && beat.by !== 'hero' && beat.by in NPC_BY_ID && /[^…。、！？!?.,〜ー・\s]/.test(beat.text)
-          && !!playFit(beat.by, { text: beat.src ?? beat.text, expr: beat.expr, reply: true, gender: s.hero.gender });
+          && !!playFit(beat.by, { text: beat.src ?? beat.text, expr: beat.expr, reply: true, wordless: true, gender: s.hero.gender });
         card.append(tab, h('div', { class: 'intro-body' }, h('p', { class: 'intro-text react' }, beat.text)), h('div', { class: 'intro-next' }, vc || tag ? '♪' : '', ' ▼'));
         alignBust(); requestAnimationFrame(alignBust);
         splitParts();
