@@ -234,8 +234,7 @@ function prisonWc(kind: 'toilet' | 'shower'): RoomSrc[] {
     { image: `${P}t_lamp_right_on`, x: 984, y: 148, w: 32, h: 84, depth: 300.282 },
     { image: `${P}t_exit_wall_foreground`, x: 0, y: 632, w: 1280, h: 52, depth: 500 },
   ];
-  // 引き戸の上のレール（奈落 1201b）：入口の上から左の壁の戸袋まで。閉じた板の左上から (−174, −10)。個室の前の壁（200）より手前
-  const rails = (...xs: number[]) => xs.map((x) => ({ image: `${P}cubicle_door_rail`, x: x - 174, y: 46, w: 350, h: 24, depth: 205 }));
+  // 個室の引き戸は壁の中へ引き込む（扉の層 150 が前の壁 200 の奥）。壁の手前にレールは付けない（何の棒か分からない、2026-12-27 本人）
   const toiletDecals = [
     { image: `${P}t_toilet_1_shadow`, x: 433, y: 186, w: 70, h: 28, depth: 0.3 },
     { image: `${P}t_toilet_2_shadow`, x: 783, y: 186, w: 70, h: 28, depth: 0.3 },
@@ -247,7 +246,6 @@ function prisonWc(kind: 'toilet' | 'shower'): RoomSrc[] {
     //（右の壁ぎわに置くと床の真ん中に立って見えた）。前のマス（横 16・18、縦 4）で上を向いて使う
     { image: `${P}p_washstand`, x: 1035, y: 121, w: 100, h: 170, depth: 300.29 },
     { image: `${P}p_washstand`, x: 1140, y: 121, w: 100, h: 170, depth: 300.29 },
-    ...rails(379, 729),
     ...lamps,
   ];
   const showerDecals = [
@@ -272,7 +270,6 @@ function prisonWc(kind: 'toilet' | 'shower'): RoomSrc[] {
     // タオル棚（タオル込み 1 枚）と返却かご（奈落 1201b）
     { image: `${P}p_towel_shelf`, x: 1102, y: 125, w: 116, h: 236, depth: 300.36 },
     { image: `${P}p_return_basket`, x: 1120, y: 382, w: 80, h: 120, depth: 300.502 },
-    ...rails(374, 739),
     ...lamps,
   ];
   const inner = (g: 'm' | 'f'): RoomSrc => {

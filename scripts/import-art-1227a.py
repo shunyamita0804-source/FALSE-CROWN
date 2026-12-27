@@ -86,9 +86,6 @@ for k, n in (('t', 2), ('s', 3)):
         for st in ('closed', 'open'):
             p = f'props/{W}{k}_cubicle_{c}_door_{st}'; o = Image.open(os.path.join(A, p + '.webp')).convert('RGBA')
             b = o.getchannel('A').getbbox(); im = Image.new('RGBA', o.size); im.paste(leaf, b[:2]); save(im, p)
-rp = os.path.join(A, f'props/{W}cubicle_door_rail.webp'); rail = np.asarray(Image.open(rp).convert('RGBA')).astype(float)
-gray = rail[..., :3].mean(axis=2, keepdims=True); rail[..., :3] = np.clip(gray * np.array([.98, 1., 1.07]), 0, 255)  # 新しい扉と同じ青みの鉄に
-save(Image.fromarray(rail.round().astype('uint8')), f'props/{W}cubicle_door_rail')
 save(fit(iron(cell(4), 1.6, 1), 80, 120), f'props/{W}p_return_basket')
 for g in ('male', 'female', 'service'): save(fit(iron(cell(5), 1.3, 1), 108, 36), f'props/{W}v_sign_{g}_blank')
 save(fit(iron(cell(6), 1.2, 1), 100, 170), f'props/{W}p_washstand')
