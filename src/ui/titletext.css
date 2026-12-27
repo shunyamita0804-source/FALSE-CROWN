@@ -1,0 +1,65 @@
+/* 場面の山に出す字の形（2026-12-27 本人の好み：競技の題名の画面と「直感。」の、細めの明朝・広い字間・落ち着いた金）。
+   題名・日付・「第○回」・勝ちや脱落の発表だけに使う。台詞・説明・数字・残り時間・表・小さい札は、読みやすいゴシックのまま。
+   競技ごとの CSS は後から読まれるので、:root を付けて勝たせる。形はここ 1 か所で直す。
+   字は public/assets/fonts/title_mincho.woff2（使う字だけ。作り直しは scripts/make-title-font.py）。動く光は付けない（D-3262） */
+@font-face { font-family: "FC Title"; font-weight: 600; font-display: swap; src: url("/assets/fonts/title_mincho.woff2") format("woff2"); unicode-range: U+2010-22FF, U+3000-9FFF, U+FF01-FFEE; }
+@font-face { font-family: "FC Title"; font-weight: 600; font-display: swap; src: url("/assets/fonts/title_mincho_latin.woff2") format("woff2"); unicode-range: U+20-7E; }
+:root {
+  --title: "FC Title", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+  --title-gold: linear-gradient(180deg, #fff3cf 12%, #ecca82 54%, #b88d44 92%);
+  --title-red: linear-gradient(180deg, #ffeee6 12%, #f2a596 54%, #b4483f 92%);
+  --title-teal: linear-gradient(180deg, #f4fffb 12%, #a9e6da 54%, #5aa596 92%);
+  --title-line: linear-gradient(90deg, transparent, #d8b25a, transparent);
+}
+
+/* 大きな字 */
+:root :is(.scr-prev h1, .mi-card b, .elim-name, .banner, .cgv-name, .ws-title b, .ws-tvcm b, .ws-bc-text b,
+  .pks-full .t2, .pk-final h2, .lss-n span, .lss-n b, .lss-txt h2, .lsv .lsv-head, .ls-formed-head h2,
+  .ark2-death-overlay h2, .arkc-rv-win h1, .arkc-rv-one .tx h2, .arkc-rv-role.open h1,
+  .cnf-nx-round, .cnf-head b, .cgx-head b, .fort-banner b, .fort-fbox h2,
+  .fn-title b, .fn-in-name b, .fn-champ-name b, .hb-setwin, .mo-banner b, .ru-kind b, .ru-end,
+  .tb-rv-title h2, .rks h2, .aby h2, .lse h2, .end-years b, .end-title-text b) {
+  font-family: var(--title); font-weight: 600; letter-spacing: var(--tls, .14em); margin-right: calc(var(--tls, .14em) * -1);
+  color: #ecca82; background: var(--tt, var(--title-gold)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  text-shadow: none; filter: drop-shadow(0 2px 7px rgba(0, 0, 0, .8));
+}
+/* 中に入れた小さい札やアイコンは、自分の色で出す */
+:root :is(.pks-full .t2, .fort-banner b, .fort-fbox h2, .hb-setwin, .fn-in-name b, .cnf-head b) > * { -webkit-text-fill-color: currentcolor; }
+
+/* 意味のある色は残す：赤＝脱落・黒の陣営・最終、青緑＝白の陣営、役職と取った人はその色 */
+:root :is(.mi-prison b, .elim-name, .banner.red, .lss-stage.last .lss-n b, .lss-txt h2, .ark2-death-overlay.arkc-down h2, .win-black .arkc-rv-win h1, .cnf-nx.last .cnf-nx-round, .pks-full.breach .t2) { --tt: var(--title-red); color: #f2a596; }
+:root .win-white .arkc-rv-win h1 { --tt: var(--title-teal); color: #a9e6da; }
+:root :is(.arkc-rv-one .tx h2, .arkc-rv-role.open h1) { --tt: linear-gradient(180deg, #fffaf0 6%, var(--role) 78%); color: var(--role); }
+:root .fort-banner.win b { --tt: linear-gradient(180deg, #ffffff 20%, var(--pc) 96%); color: #fff; }
+:root .fort-banner.gray b { --tt: linear-gradient(180deg, #f3f5fb 12%, #b9bfd0 90%); color: #cfd3e2; }
+
+/* 上や下に添える短い行 */
+:root :is(.scr-prev small, .scr-prev .scr-prev-sub, .mi-card .mi-day, .pks-full .t1:not(.gap), .pk-final > small, .lss-in > small, .ark2-death-overlay > small:not(.dim),
+  .arkc-rv-win small, .arkc-rv-role > small, .arkc-rv-one.hush .tx small, .cnf-nx-cap, .cnf-nx-topic, .cgx-head small, .cnf-head small,
+  .fn-title small, .fn-title .fn-sub, .fn-in-name small, .fn-champ-name small, .mo-banner small, .ru-kind small) {
+  font-family: var(--title); font-weight: 600; color: #d9bf86; text-shadow: 0 1px 6px rgba(0, 0, 0, .8);
+}
+:root :is(.lss-in > small) { color: #cfd8e4; }
+:root .ark2-death-overlay > small:not(.dim) { font-size: 24px; letter-spacing: .22em; text-indent: .22em; }
+
+/* 題の下の細い線（1 本だけ）。上下いっぱいの 2 本線はやめる */
+:root :is(.pks-full .t2:not(.sm), .mi-card b, .ark2-death-overlay h2) { position: relative; padding-bottom: .22em; }
+:root :is(.pks-full .t2:not(.sm), .mi-card b, .ark2-death-overlay h2)::after { content: ''; position: absolute; left: -8%; right: -4%; bottom: 0; height: 2px; background: var(--title-line); }
+:root .pks-full:not(.end) .ln { display: none; }
+
+/* 大きさと間 */
+:root .pks-full .t2:not(.sm) { font-size: 4.1em; }
+:root .lss-n { gap: 34px; }
+:root :is(.lss-n span, .lss-n b, .lss-n b.word) { font-size: 118px; line-height: 1.15; }
+:root .ark2-death-overlay h2 { font-size: 54px; line-height: 1.25; margin: 10px 0 26px; }
+:root .arkc-break { background: radial-gradient(ellipse at 50% 38%, rgba(58, 15, 24, .97), rgba(10, 5, 8, .97) 75%) !important; }
+:root .arkc-break.none { background: radial-gradient(ellipse at 50% 38%, rgba(16, 34, 44, .97), rgba(4, 8, 12, .97) 75%) !important; }
+:root .scr-prev h1 { font-size: min(54px, calc(84cqw / (var(--n, 8) * 1.16))); }
+/* 決勝の題：2人の顔と、後ろの光る王座の間に置くので、少し小さくして、後ろをやわらかく暗くする */
+:root .fn-title:not(.small) b { font-size: 58px; letter-spacing: .08em; margin-right: -.08em; }
+:root .fn-title:not(.small) { padding: 18px 70px 22px; margin-top: -18px; background: radial-gradient(closest-side, rgba(5, 7, 16, .82), rgba(5, 7, 16, .6) 58%, transparent); }
+:root .ws-tvcm b { letter-spacing: .06em; margin-right: -.06em; }
+/* 英語は字数が多いので、字間をつめる（あふれ防止） */
+:root:lang(en) { --tls: .04em; }
+/* 結末の題：明るい絵の上にも出るので、後ろをやわらかく暗くする */
+:root .end-title-text { left: 14%; right: 14%; padding: 26px 0; background: radial-gradient(closest-side, rgba(5, 7, 16, .74), rgba(5, 7, 16, .5) 56%, transparent); }
