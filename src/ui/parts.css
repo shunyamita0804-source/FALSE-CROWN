@@ -53,7 +53,7 @@
 :root .cgr-btn.g-white { border-image: url('/assets/ui/v11/day12/gate_round_gray.webp') 95 fill / 48px stretch; }
 /* 板の継ぎ目に線が出ないよう、同じ色の面を下に敷く */
 :root .cgr-btn.g-red { background: linear-gradient(#34111a, #280c11 40%); } :root .cgr-btn.g-blue { background: linear-gradient(#0e1938, #0b1229 40%); } :root .cgr-btn.g-white { background: linear-gradient(#38373e, #28272c 40%); }
-:root .cgr-btn:is(.g-red, .g-blue, .g-white) { border-radius: 48px; }
+:root .cgr-btn:is(.g-red, .g-blue, .g-white) { border-radius: 52px; background-size: calc(100% - 3px) calc(100% - 3px); background-position: center; background-repeat: no-repeat; }
 :root .cgr-btn:active { box-shadow: none; }
 :root .cgr-btn.on { outline: 0; filter: drop-shadow(0 0 3px #f3d37e) drop-shadow(0 0 9px #f3d37ecc); }
 :root .cgr-btn i { width: 72px; height: 72px; background: center / 100% 100% no-repeat; box-shadow: 0 0 22px 2px color-mix(in srgb, var(--gc) 75%, transparent); }
@@ -76,21 +76,19 @@ html:root body .hall-panel.hall-v2 .hall-side.stack .btn.hall-info-btn { border:
 
 /*
  * 9-slice の継ぎ目：画面を縮めて出す所では、切れ目に細いすき間ができて、下の絵が線になって透ける（明るい札で目立った）。
- * 板の下に同じ色の面を敷いて、すき間から見える物を板と同じ色にする。角は border-radius で切る（border-image には効かない）
+ * 板の下に同じ色の面を敷いて、すき間から見える物を板と同じ色にする。角は border-radius で切る（border-image には効かない）。
+ * 角の丸みは、絵の角（border-image の幅）より少し大きくする。小さいと、丸い角の外に四角い地がはみ出す（12-27 本人の実機）。確認は scripts/check-btn-corner.cjs
  */
 :root { --under: center / calc(100% - 3px) calc(100% - 3px) no-repeat border-box; }
-html:root[data-ui-assets~="button/primary_normal"] .btn-primary, :root .park-st .c.g, :root .cbk-stage .cbk-btn.main:not(.face) { background: linear-gradient(#1c47b0, #00114a 30%, #00185e 70%, #0b3cc0) var(--under); border-radius: 14px; }
-html:root[data-ui-assets~="button/secondary_normal"] .btn-secondary, html:root[data-ui-assets~="v11/field/aux_button_normal"] .btn-ghost, :root .hall-quick-btn, :root .park-st .c:not(.g), :root .cbk-stage .cbk-btn:not(.face):not(.main) { background: linear-gradient(#1c2c55, #040b26 25%, #050d2c 75%, #0c1a45) var(--under); border-radius: 13px; }
-html:root[data-ui-assets~="button/danger_normal"] .btn-danger, html:root[data-ui-assets~="button/danger_normal"] .btn.btn-start, :root .cbk-stage .cbk-act { background: linear-gradient(#c81034, #5a0008 30%, #6a000b 70%, #c0001c) var(--under); border-radius: 15px; }
-html:root .btn[disabled]:is(.btn-primary, .btn-secondary, .btn-danger, .btn-ghost) { background: none; }
-html:root[data-ui-assets~="v11/field/toast_normal"] .toast { background: linear-gradient(#3a3f86, #101654 40%, #0c1250) var(--under); border-radius: 4px; }
+html:root[data-ui-assets~="button/primary_normal"] .btn-primary, :root .park-st .c.g, :root .cbk-stage .cbk-btn.main:not(.face) { background: linear-gradient(#1c47b0, #00114a 30%, #00185e 70%, #0b3cc0) var(--under); border-radius: 24px / 22px; }
+html:root[data-ui-assets~="button/secondary_normal"] .btn-secondary, html:root[data-ui-assets~="v11/field/aux_button_normal"] .btn-ghost, :root .hall-quick-btn, :root .park-st .c:not(.g), :root .cbk-stage .cbk-btn:not(.face):not(.main) { background: linear-gradient(#1c2c55, #040b26 25%, #050d2c 75%, #0c1a45) var(--under); border-radius: 24px / 22px; }
+html:root[data-ui-assets~="button/danger_normal"] .btn-danger, html:root[data-ui-assets~="button/danger_normal"] .btn.btn-start, :root .cbk-stage .cbk-act { background: linear-gradient(#c81034, #5a0008 30%, #6a000b 70%, #c0001c) var(--under); border-radius: 26px / 24px; }
+html:root .btn[disabled]:is(.btn-primary, .btn-secondary, .btn-danger, .btn-ghost):not(.stp) { background: none; }
+html:root[data-ui-assets~="v11/field/toast_normal"] .toast { background: linear-gradient(#3a3f86, #101654 40%, #0c1250) var(--under); border-radius: 6px; }
 :root .pks-tag.call { background: linear-gradient(#fdf3e6, #efdcc6) var(--under); border-radius: 12px; }
 :root .pks-tag.raise { background: linear-gradient(#f3dcae, #c9a672) var(--under); border-radius: 12px; }
 :root .pks-tag.check { background: linear-gradient(#2c6c52, #03301e 50%, #022414) var(--under); border-radius: 12px; }
 :root .pks-tag.fold { background: linear-gradient(#94979e, #555964) var(--under); border-radius: 12px; }
-:root .cgr-btn.g-red { background: linear-gradient(#7d1428, #3c0008 40%, #7a0312) var(--under); border-radius: 48px; }
-:root .cgr-btn.g-blue { background: linear-gradient(#12337e, #000d36 40%, #03267c) var(--under); border-radius: 48px; }
-:root .cgr-btn.g-white { background: linear-gradient(#6b6b70, #38383d) var(--under); border-radius: 48px; }
 :root :is(.park-st .px-top .t, .pks-pottag, .pks-now, .pks-list, .pks-rule, .hall-wait-chip:not(.urgent), .hall-toast, .fort-note span, .cheer-btn:not(.on)) { background: linear-gradient(#2c3569, #060c28 45%, #0a1236) var(--under); border-radius: 30px; }
 /* 手帳の窓は、本人が選んだ前の枠のまま（panel/window を替えたので、こちらで元の絵に留める） */
 html:root[data-ui-assets~="panel/window"] .panel.book { border-image: url('/assets/ui/panel/window_ornate.webp') 96 fill stretch; }
@@ -98,3 +96,53 @@ html:root[data-ui-assets~="panel/window"] .panel.book { border-image: url('/asse
 :root .comp-root #cp_st :is(.bar9, .tb8) { background: url('/assets/ui/v11/common/bar_tube.webp') center / 114% 118% no-repeat; }
 :root .comp-root .bar9 em { background: url('/assets/ui/panel/progress_fill_low.webp') center / 100% 100% no-repeat; }
 :root .comp-root .tb8 u { background: url('/assets/ui/panel/progress_fill.webp') center / 100% 100% no-repeat; }
+
+/* ---- 数を選ぶ所（－ 数 ＋ と、選べる幅）。スティックの紺の玉と同じ玉・細い金の縁（src/ui/stepper.ts。12-27 本人「派手じゃなくて良いが少しデザインしたい」） ---- */
+.numstep { display: inline-flex; flex-direction: column; align-items: center; gap: 8px; }
+.numstep .stepper { gap: 16px; }
+.numstep .stepper b { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-width: 148px; height: 64px; padding: 0 20px; font: 600 36px/1 var(--serif); font-variant-numeric: lining-nums tabular-nums; color: #f6e6b8; text-shadow: 0 2px 4px #000b;
+  background: linear-gradient(#060b1c, #0a1230) var(--under); border: 0 solid transparent; border-radius: 36px; border-image: url('/assets/ui/v11/common/num_well.webp') 62 fill / 32px stretch; }
+.numstep .stepper b img { width: 34px; height: 34px; flex: none; }
+.numstep .stepper b i { font-style: normal; min-width: 1.1em; text-align: center; }
+/* 選べる幅：両端に下限と上限、金の線が今の数 */
+.numstep-range { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 0 22px; font-size: 20px; font-variant-numeric: tabular-nums; color: #cfc7ae; }
+.numstep-range > span { min-width: 1.2em; text-align: center; }
+.numstep-range > i { position: relative; flex: 1; height: 12px; border-image: url('/assets/ui/v11/common/bar_tube.webp') 0 12 fill / 0 6px stretch; }
+.numstep-range > i > u { position: absolute; inset: 0 auto 0 0; background: url('/assets/ui/v11/common/bar_gold.webp') center / calc(100% + 20px) 100% no-repeat; clip-path: inset(2px 1px 2px 1px round 5px); transition: width 0.12s ease-out; }
+html[data-ui-assets] body .btn.stp { filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.55)); }
+/* ポーカーの両替の札は、画面の縮め方が違うので小さい寸法で */
+.pks-ex .numstep { gap: 5px; }
+.pks-ex .numstep .stepper { gap: 8px; }
+.pks-ex .numstep .stepper b { min-width: 86px; height: 38px; padding: 0 10px; gap: 6px; font-size: 23px; border-radius: 22px; border-image-width: 19px; }
+.pks-ex .numstep .stepper b img { width: 20px; height: 20px; }
+html[data-ui-assets] body .pks-ex .btn.stp { width: 46px; min-width: 46px; height: 46px; min-height: 46px; }
+.pks-ex .numstep-range { font-size: 12px; gap: 6px; padding: 0 8px; }
+.pks-ex .numstep-range > i { height: 8px; border-image-width: 0 4px; }
+.pks-ex .numstep-range > i > u { clip-path: inset(1.5px 1px 1.5px 1px round 3px); }
+
+/*
+ * ---- 前の金色の平たいボタンの残り（12-27） ---- 前へ進むボタンは明るい青（.go）、そのほかは暗い紺（.sub）。板の下に敷く面の決まりは上の --under と同じ。
+ * ポーカーの下の行動の帯（.pks-btn、フォールド・コール・レイズ）は、本人の合格した絵なので触らない
+ */
+:root .pks-go, :root .pks-ex .q button, :root .pks-strip .q button, :root .pks-talk .pick button, :root .type-dock-no, :root .hall-panel.hall-v2 .hall-skip-btn { border: 0 solid transparent; box-shadow: none; color: #f6efdc; border-radius: 20px / 18px; background: linear-gradient(#1c2c55, #040b26 25%, #050d2c 75%, #0c1a45) var(--under); border-image: url('/assets/ui/button/secondary_normal.webp') 46 50 fill / 14px 16px stretch; }
+:root .pks-go.gold, :root .type-dock-ok.ready, :root .hall-panel.hall-v2 .hall-skip-btn.go, :root .update-pill { border: 0 solid transparent; box-shadow: none; color: #fbf0cf; text-shadow: 0 1px 3px #000a; opacity: 1; border-radius: 20px / 18px; background: linear-gradient(#1c47b0, #00114a 30%, #00185e 70%, #0b3cc0) var(--under); border-image: url('/assets/ui/button/primary_normal.webp') 46 50 fill / 14px 16px stretch; }
+:root .pks-go.gold:active, :root .hall-panel.hall-v2 .hall-skip-btn.go:active, :root .type-dock-ok.ready:active, :root .update-pill:active { border-image-source: url('/assets/ui/button/primary_pressed.webp'); }
+:root .pks-ex .q button, :root .pks-strip .q button, :root .pks-talk .pick button { border-image-width: 12px 13px; border-radius: 17px / 16px; }
+:root .pks-strip .q button.on, :root .pks-talk .pick button.on { border-image-source: url('/assets/ui/button/primary_normal.webp'); color: #ffe7a6; filter: drop-shadow(0 0 5px #f3d37ecc); }
+:root .pks-full .pks-go { border-radius: calc(20px * var(--k)) / calc(18px * var(--k)); border-image-width: calc(14px * var(--k)) calc(16px * var(--k)); }
+:root .type-dock-ok:not(.ready) { border: 0 solid transparent; opacity: 1; background: none; color: #a7a89f; border-image: url('/assets/ui/button/primary_disabled.webp') 46 50 fill / 14px 16px stretch; }
+:root .hall-panel.hall-v2 .hall-skip { border-radius: 26px; padding: 6px 10px 6px 20px; }
+:root .hall-panel.hall-v2 .hall-skip-btn { min-width: 110px; }
+:root .update-pill { filter: drop-shadow(0 4px 10px #000a); padding: 6px 24px; }
+/* 競技の会場の主なボタン（門を選ぶ・相談の画面を開く など）。金の光は角の丸みに沿うように filter で付ける */
+html:root[data-ui-assets] body .hall-panel .btn.hall-screen-btn.main { border: 0 solid transparent; color: #fbf0cf; font-weight: 700; text-shadow: 0 1px 3px #000a; box-shadow: none; filter: drop-shadow(0 0 7px rgba(255, 226, 150, 0.5)); border-radius: 26px / 24px; background: linear-gradient(#1c47b0, #00114a 30%, #00185e 70%, #0b3cc0) var(--under); border-image: url('/assets/ui/button/primary_normal.webp') 46 50 fill / 20px 22px stretch; }
+html:root[data-ui-assets] body .hall-panel .btn.hall-screen-btn.main:active { border-image-source: url('/assets/ui/button/primary_pressed.webp'); }
+html:root[data-ui-assets] body .hall-panel .btn.hall-screen-btn.main.decided { color: #f6e3a8; filter: drop-shadow(0 4px 8px #0008); background: linear-gradient(#1c2c55, #040b26 25%, #050d2c 75%, #0c1a45) var(--under); border-image-source: url('/assets/ui/button/secondary_normal.webp'); }
+/* ポーカーで賭ける額の － ＋（押し続けると進む） */
+:root .pks .s:is(.minus, .plus) { width: 48px; height: 48px; border: 0; border-radius: 50%; font-size: 0; color: transparent; filter: drop-shadow(0 3px 4px #0009); background: url('/assets/ui/v11/day12/stepper_minus_normal.webp') center / contain no-repeat; }
+:root .pks .s.plus { background-image: url('/assets/ui/v11/day12/stepper_plus_normal.webp'); }
+:root .pks .s.minus:active { background-image: url('/assets/ui/v11/day12/stepper_minus_pressed.webp'), url('/assets/ui/v11/day12/stepper_minus_normal.webp'); }
+:root .pks .s.plus:active { background-image: url('/assets/ui/v11/day12/stepper_plus_pressed.webp'), url('/assets/ui/v11/day12/stepper_plus_normal.webp'); }
+:root .pks .s:disabled { opacity: 1; }
+:root .pks .s.minus:disabled { background-image: url('/assets/ui/v11/day12/stepper_minus_disabled.webp'); }
+:root .pks .s.plus:disabled { background-image: url('/assets/ui/v11/day12/stepper_plus_disabled.webp'); }

@@ -36,7 +36,8 @@ import { intelLine, intelView, myTotalText, openCgInfo } from './cginfo';
 import { collisionOf, dirTo, enterDoor, moveActor, occupiedSet, placeIn, setPathTo, setRouteTo, speedOf } from '../../world/sim';
 import { GATHER_HERO, GATHER_ROWS, HALL_SCREEN } from '../../world/hallspots';
 import { releaseZoom, screenZoom } from '../asmbrief';
-import { face, icon, portraitUrl, stepButton } from '../art';
+import { numStepper } from '../stepper';
+import { face, portraitUrl } from '../art';
 import { button, choose, clear, closeLayer, closeX, fade, h, openLayer, toast, topLayer, type Layer } from '../dom';
 import { setScreenProvider } from '../worldscreen';
 import { nearHero, type HallCommand, type HallHooks, type HallTalkApi } from '../hall';
@@ -66,10 +67,7 @@ function requestEditor(o: { who: CharId; name: string; round: number; have: numb
       body.append(h('div', { class: 'req-lbl' }, o.heroDoer ? t('req.inGate') : t('req.gate', { name: o.name })), h('div', { class: 'req-gates' }, GATES.map((g) => button(gateName(g), () => { if (o.fixedGate) return; gate = g; Sound.se('chip'); draw(); }, { small: true, disabled: o.fixedGate && g !== gate, cls: `cg-gbtn g-${g}${gate === g ? ' on' : ''}` }))));
       // 競技中の個人間のメダルのやり取りは無し（2026-12-01）：上限が 0 の間はメダルの段を出さない
       if (CG_DEAL.maxPieces > 0) body.append(h('div', { class: 'req-lbl' }, t('req.pieces'), h('span', { class: 'dim small' }, `　${t('req.have', { n: o.have })}`)),
-        h('div', { class: 'req-step' },
-          stepButton('minus', () => { if (n > min) { n--; Sound.se('chip'); draw(); } }, { disabled: n <= min }),
-          h('b', { class: 'req-n' }, icon('piece_gold', 'ci-ic'), n ? String(n) : t('req.none')),
-          stepButton('plus', () => { if (n < max) { n++; Sound.se('chip'); draw(); } }, { disabled: n >= max })));
+        h('div', { class: 'req-step' }, numStepper({ min, max, value: n, none: t('req.none'), onStep: (d) => { n = Math.max(min, Math.min(max, n + d)); Sound.se('chip'); draw(); } }).el));
       // 払う前の確かめ：相手・ラウンド・門・メダル
       body.append(h('div', { class: 'req-sum' },
         h('span', null, h('small', null, t('req.sumWho')), h('b', null, o.name)),

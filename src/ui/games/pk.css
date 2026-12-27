@@ -141,7 +141,6 @@
 .pks-btn.who:disabled { opacity: .5; }
 .pks-bar.three .pks-btn { padding: 0 6px; }
 .pks-go { height: 44px; min-width: 132px; padding: 0 18px; border: 0; border-image: none; border-radius: 9px; background: linear-gradient(#2a3668, #141b40); box-shadow: inset 0 0 0 1.5px rgba(216,178,90,.8); font-weight: 700; font-size: 15px; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; }
-.pks-go.gold, .pks button.pks-go.gold { background: linear-gradient(#f5cd6b, #c08227); color: #2a1603; box-shadow: inset 0 0 0 1.5px #ffe7a6, 0 3px 10px rgba(0,0,0,.4); }
 .pks-go:disabled { opacity: .45; }
 .pks-go.in { height: auto; }
 .pks-bar.talk .pks-go { flex: 1 1 0; }
@@ -269,9 +268,6 @@
 .pk-desk .pks-ex { zoom: 1.6; position: static; transform: none; width: auto; padding: 0; }
 .pk-desk .pks-ex button { font: inherit; font-size: 15px; color: inherit; }
 .pk-desk .pks-ex .q button { font-size: 12.5px; }
-.pk-desk .pks-ex .s { width: 46px; height: 44px; padding: 0; border-radius: 9px; border: 1.5px solid var(--gold); background: #1b2450; font-size: 24px; line-height: 1; }
-.pk-desk .pks-ex .s:disabled { opacity: .35; }
-.pk-desk .pks-ex .pks-go.gold { color: #2a1603; }
 
 /* 最終順位 */
 .pk-here { display: none; }

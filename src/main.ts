@@ -54,7 +54,7 @@ import { playMatch } from './ui/matchui';
 import { playVoice, voiceClip } from './audio/voice';
 import { drainBetrayals } from './npc/negotiation';
 import * as screens from './ui/screens';
-import { talkTo } from './ui/talk';
+import { askNumber, talkTo } from './ui/talk';
 import { openNotices } from './ui/notices';
 import { allianceFx, pieceDialog, pieceFly } from './ui/pieceflow';
 import { peopleFx } from './ui/peoplecard';
@@ -263,7 +263,7 @@ if (!isNative) {
   void purgeOldCaches();
   watchUpdates();
 }
-if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __fc?: unknown }).__fc = { G, renderStats, field: () => game.scene.getScene('Field'), Input, Sound, layer: () => ({ top: topLayer()?.name ?? null, modal: anyModal(), all: layerHolds() }), sim: { placeIn, placeHome, setPathTo, setRouteTo, gatherAt, seatActor, assignCell, standAll, furnitureOf, nearbyAction, enterDoor, collisionOf }, rooms: ROOMS, marks: { inspectMark, inspectsOf }, art: { bust, setBust, face, setHeroGender }, voice: { clip: voiceClip, play: playVoice }, meeting: { walkToMeeting, settled: meetingSettled }, reception: { recState, reserveQueue, queueIndex, QUEUE_TILES, SERVICE_TILE }, core: { applyMainResult, endDay, issueMedal, applyRescue, forgoRescue, provisional, transfer, notify, brainEvent: onBrainEvent }, bonds: { joinAlliance }, learn, after: { afterOf, noteCoop, recordMainAftermath, recordPrisonAftermath, moveToHouses, wingWalk, mealAftermath }, toilet: { requestLeave }, fillLine, life: { prisonRequests, runMerge, chooseAlarm, eveScene, farewellScene, missScene, sneakCallScene, morningLeft, eliminate }, talk: talkTo, castUnlock: { unlockCastBy, castLockedNow, syncSecondCast, takeCastDue }, ui: { openNotices, hudTitle: fitHudTitle, openMenu: screens.openMenu, pieceFly, pieceDialog, allianceFx, dayCard: screens.dayCard, peopleFx }, audit: () => import('./dev/auditHooks') };
+if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __fc?: unknown }).__fc = { G, renderStats, field: () => game.scene.getScene('Field'), Input, Sound, layer: () => ({ top: topLayer()?.name ?? null, modal: anyModal(), all: layerHolds() }), sim: { placeIn, placeHome, setPathTo, setRouteTo, gatherAt, seatActor, assignCell, standAll, furnitureOf, nearbyAction, enterDoor, collisionOf }, rooms: ROOMS, marks: { inspectMark, inspectsOf }, art: { bust, setBust, face, setHeroGender }, voice: { clip: voiceClip, play: playVoice }, meeting: { walkToMeeting, settled: meetingSettled }, reception: { recState, reserveQueue, queueIndex, QUEUE_TILES, SERVICE_TILE }, core: { applyMainResult, endDay, issueMedal, applyRescue, forgoRescue, provisional, transfer, notify, brainEvent: onBrainEvent }, bonds: { joinAlliance }, learn, after: { afterOf, noteCoop, recordMainAftermath, recordPrisonAftermath, moveToHouses, wingWalk, mealAftermath }, toilet: { requestLeave }, fillLine, life: { prisonRequests, runMerge, chooseAlarm, eveScene, farewellScene, missScene, sneakCallScene, morningLeft, eliminate }, talk: talkTo, castUnlock: { unlockCastBy, castLockedNow, syncSecondCast, takeCastDue }, ui: { openNotices, hudTitle: fitHudTitle, openMenu: screens.openMenu, pieceFly, pieceDialog, askNumber, allianceFx, dayCard: screens.dayCard, peopleFx }, audit: () => import('./dev/auditHooks') };
 void boot();
 
 if (!isNative && 'serviceWorker' in navigator) registerSW({ immediate: true, onNeedReload: onServiceWorkerUpdated });

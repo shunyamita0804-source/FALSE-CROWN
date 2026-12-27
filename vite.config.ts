@@ -56,6 +56,23 @@ function versionFile() {
   };
 }
 
+/**
+ * CSS に直に書いた画面の部品の絵にも、版の印を付ける（registry.ts の applyUiAssets と同じ印）。
+ * 公開の直後の1回目は Service Worker がまだ無く、端末の読み込みの控え（10分）から前の絵が出ることがある
+ * （12-27 本人の実機：窓だけ前の灰色のまま、の疑い）。Service Worker の中では印を無視して、保存した絵を使う
+ */
+function uiImageVersion() {
+  return {
+    name: 'fc-ui-image-version',
+    enforce: 'pre' as const,
+    apply: 'build' as const,
+    transform(code: string, id: string) {
+      if (!/\.css$/.test(id)) return null;
+      return { code: code.replace(/url\((['"]?)(\/assets\/ui\/[^'")?]+\.webp)\1\)/g, `url($1$2?v=${buildId}$1)`), map: null };
+    },
+  };
+}
+
 /** iOS のアプリでは、端末の保存先を用意してからゲームを読み込む入口に差し替える */
 function iosEntry() {
   return {
@@ -79,6 +96,7 @@ export default defineConfig({
   plugins: [
     assetList(),
     versionFile(),
+    uiImageVersion(),
     ...(ios ? [iosEntry()] : []),
     VitePWA({
       // アプリは素材を全部中に持つので、オフライン用の保存（Service Worker）は作らない
@@ -120,6 +138,8 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 24 * 1024 * 1024,
         // 名前に中身の印が入っているのは、プログラムと CSS だけ。絵は同じ名前で差し替わるので、中身の印を別に持たせる
         dontCacheBustURLsMatching: /^assets\/[^/]+-[\w-]{8}\.(js|css)$/,
+        // 版の印（?v=）が付いた絵も、保存した同じ絵で返す
+        ignoreURLParametersMatching: [/^v$/, /^utm_/, /^fbclid$/],
         cleanupOutdatedCaches: true,
         skipWaiting: true,
         clientsClaim: true,
@@ -139,7 +159,7 @@ export default defineConfig({
           },
           {
             // マップ背景とストーリー背景は容量が大きいので、表示した時にキャッシュする
-            urlPattern: /\/assets\/(maps|backgrounds|ui\/background|ui\/games)\/.*\.(png|webp)$/,
+            urlPattern: /\/assets\/(maps|backgrounds|ui\/background|ui\/games)\/.*\.(png|webp)(\?v=\d+)?$/,
             handler: 'CacheFirst',
             // 保存先の名前に版を含める：同じファイル名で絵が差し替わっても、新しい版では必ず取り直す（古い版の保存は起動時に消す。src/app/update.ts）
             options: { cacheName: `fc-maps-${buildId}`, expiration: { maxEntries: 60 }, fetchOptions: { cache: 'no-cache' } },
@@ -151,7 +171,7 @@ export default defineConfig({
           },
           {
             // 残りの絵・効果音・文字の形。声と BGM は量が多いので貯めない
-            urlPattern: /\/assets\/(?!audio\/(voice|bgm)\/).*\.(png|webp|jpg|svg|woff2|m4a|ogg|mp3)$/,
+            urlPattern: /\/assets\/(?!audio\/(voice|bgm)\/).*\.(png|webp|jpg|svg|woff2|m4a|ogg|mp3)(\?v=\d+)?$/,
             handler: 'CacheFirst',
             options: { cacheName: `fc-files-${buildId}`, expiration: { maxEntries: 1500, purgeOnQuotaError: true }, fetchOptions: { cache: 'no-cache' } },
           },

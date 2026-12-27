@@ -183,6 +183,18 @@ for st, s in [('normal', ''), ('pressed', '_on')]:
     o = np.zeros((212, 212, 4), np.float32)
     o[2:210, 2:210] = rs(sat(K['knob' + s], 0.72, 0.95), 208, 208)
     save(f'v11/field/move_knob_{st}', o)
+# 数を選ぶ所の － ＋（スティックの玉に、金の細い印）と、数の入るくぼみ
+def step_btn(ball, dim, lines, color):
+    o = np.zeros((192, 192, 4), np.float32)
+    o[4:188, 4:188] = rs(ball, 184, 184)
+    if dim:
+        o = sat(o, 0.12, 0.62)
+    return over(over(o, glyph(192, 192, [[(x, y + 3) for x, y in ln] for ln in lines], (2, 5, 16), 15), 0, 0), glyph(192, 192, lines, color, 11), 0, 0)
+BAR, UP = [(66, 96), (126, 96)], [(96, 66), (96, 126)]
+for n, lines in [('minus', [BAR]), ('plus', [BAR, UP])]:
+    for st, ball, dim, c in [('normal', K['knob'], 0, (244, 222, 160)), ('pressed', K['knob_on'], 0, (255, 240, 196)), ('disabled', K['knob'], 1, (128, 126, 120))]:
+        save(f'v11/day12/stepper_{n}_{st}', step_btn(ball, dim, lines, c))
+save('v11/common/num_well', fit(face(T['navy'], [0.42, 0.42, 0.5]), 360, 127, 62))
 # 行動の言葉の札：左の丸（中にゲームのアイコン）は台座の絵
 cap = fit(T['navy'], 480, 88, 62)
 save('v11/field/action_caption', over(cap, rs(K['base_on'], 60, 60), 18, 14))

@@ -11,8 +11,9 @@ import { G } from '../app/game';
 import { shortName } from '../core/state';
 import type { CharId } from '../data/characters';
 import { t } from '../i18n/i18n';
-import { day12, face, icon, stepButton } from './art';
+import { day12, face, icon } from './art';
 import { button, closeLayer, h, openLayer, panel, type Layer } from './dom';
+import { numStepper } from './stepper';
 
 export interface PieceAsk {
   title: string;
@@ -34,12 +35,12 @@ export function pieceDialog(o: PieceAsk): Promise<{ n: number; dueDay?: number }
     let layer: Layer;
     let n = Math.max(o.min, Math.min(o.max, o.init ?? o.min));
     let due = o.dueDays?.[0] ?? 0;
-    const num = h('b', { class: 'pf-n' });
+    const step = numStepper({ min: o.min, max: o.max, value: n, onStep: (d) => set(d), cls: 'pf-pm' });
     const balFrom = h('span', { class: 'pf-bal' });
     const balTo = h('span', { class: 'pf-bal' });
     const okBtn = button(o.okLabel, () => done({ n, dueDay: o.dueDays ? s.day + due : undefined }), { kind: 'primary', cls: 'btn-go mid' });
     const draw = () => {
-      num.textContent = String(n);
+      step.draw(n);
       const fa = s.actors[o.from].pieces, ta = s.actors[o.to].pieces;
       balFrom.textContent = t('pf.bal', { a: fa, b: fa - n });
       balTo.textContent = t('pf.bal', { a: ta, b: ta + n });
@@ -58,8 +59,7 @@ export function pieceDialog(o: PieceAsk): Promise<{ n: number; dueDay?: number }
         person(o.from, balFrom),
         h('div', { class: 'pf-mid' },
           h('div', { class: 'pf-arrow' }, day12('piece_particle', 'pf-piece') ?? icon('piece_gold', 'pf-piece'), h('i', null, '→')),
-          h('div', { class: 'stepper pf-step' }, stepButton('minus', () => set(-1), { cls: 'pf-pm' }), num, stepButton('plus', () => set(1), { cls: 'pf-pm' })),
-          h('small', { class: 'dim' }, t('pf.range', { min: o.min, max: o.max }))),
+          step.el),
         person(o.to, balTo)),
       o.dueDays?.length ? h('div', { class: 'pf-dueBox' }, h('small', null, t('pf.due')), dueRow) : null,
       o.note ? h('div', { class: 'small dim pf-note' }, o.note) : null);
