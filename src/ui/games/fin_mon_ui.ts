@@ -253,7 +253,7 @@ export function monPart(host: Host): Part<MonView> {
     clear(show); show.className = 'mo-show on';
     const F = ([0, 1] as Side[]).map((p) => {
       const s = S(p), cloth = img(`cloth_${COLOR[p]}`, 'mo-bcloth'), fig = img(`${s.m[0]}_battle`, 'mo-bfig'), pow = badge(s.m[1]), up = s.m[2] ? h('span', { class: 'mo-up' }, img(s.atk ? 'sk_atk' : 'sk_def'), h('b', null, `+${s.m[2]}`)) : null, nm = h('div', { class: 'mo-bname' }, h('b', null, mname(s.m[0])));
-      const e = h('div', { class: `mo-fighter ${p ? 'r' : 'l'}` }, h('div', { class: 'mo-bart' }, fig, cloth), nm, h('div', { class: 'mo-bpow' }, pow, up));
+      const e = h('div', { class: `mo-fighter ${p ? 'r' : 'l'}` }, h('div', { class: 'mo-bart' }, fig, cloth), h('div', { class: 'mo-bpow' }, pow, nm, up));
       fig.style.opacity = s.hidden ? '0' : '1'; cloth.style.opacity = s.hidden ? '1' : '0'; nm.style.opacity = '0'; pow.style.opacity = '0'; if (up) up.style.opacity = '0';
       return { p, s, e, cloth, fig, pow, up, nm };
     });
@@ -282,7 +282,7 @@ export function monPart(host: Host): Part<MonView> {
     if (melt) { line.textContent = t('fin.mon.b.melt'); await q.play(line, [{ opacity: 0 }, { opacity: 1 }], 160); await q.wait(500); }
     // ぶつかる
     await Promise.all(F.map((f) => q.play(f.e, [{ transform: 'none' }, { transform: `translateX(${f.p ? 70 : -70}px)`, offset: 0.55 }, { transform: `translateX(${f.p ? -250 : 250}px) scale(1.08)` }], { duration: 480, easing: 'cubic-bezier(.7,0,1,.5)' })));
-    q.se('finClash'); flash(q, show, '#ffffff', 360, 1); shake(q, host.root, 16, 460); burst(q, show, 740, 330, { n: 34, r: 460, size: 12, ms: 900 });
+    q.se('finClash'); flash(q, show, '#ffffff', 360, 1); shake(q, host.root, 16, 460); burst(q, show, 740, 400, { n: 34, r: 460, size: 12, ms: 900 });
     void Promise.all(F.map((f) => q.play(f.e, [{ transform: `translateX(${f.p ? -250 : 250}px) scale(1.08)` }, { transform: 'none' }], 420)));
     await q.wait(240);
     const dead = F.filter((f) => f.s.dead);
@@ -300,7 +300,7 @@ export function monPart(host: Host): Part<MonView> {
         const c = img('crown_fallen', 'mo-bcrown', `left:${f.p ? 1110 : 370}px`);
         show.append(c);
         await q.play(c, [{ opacity: 0, transform: 'translate(-50%,-420px) rotate(-120deg)' }, { opacity: 1, transform: 'translate(-50%,0) rotate(0deg)' }], { duration: 520, easing: 'cubic-bezier(.6,0,1,.7)' });
-        q.se('finCrown'); flash(q, show, '#ffd36a', 700, 0.95); shake(q, host.root, 14, 560); burst(q, show, f.p ? 1110 : 370, 520, { n: 30, r: 380, ms: 1200 });
+        q.se('finCrown'); flash(q, show, '#ffd36a', 700, 0.95); shake(q, host.root, 14, 560); burst(q, show, f.p ? 1110 : 370, 430, { n: 30, r: 380, ms: 1200 });
         line.classList.add('big'); line.textContent = t('fin.mon.b.crown');
         await q.wait(1700);
       } else { q.se('fhxSame'); line.textContent = t('fin.mon.b.none'); await q.wait(900); }
@@ -313,7 +313,7 @@ export function monPart(host: Host): Part<MonView> {
     clear(show); show.className = 'mo-show on';
     const cloth = img(`cloth_${COLOR[p]}`, 'mo-bcloth'), fig = img(`${s.t}_battle`, 'mo-bfig'), nm = h('div', { class: 'mo-bname' }, h('b', null, mname(s.t))), pw = badge(MON_POWER[s.t]), glass = img('sk_mirror', 'mo-glass'), line = h('div', { class: 'mo-bline' });
     fig.style.opacity = nm.style.opacity = pw.style.opacity = line.style.opacity = '0';
-    show.append(h('div', { class: 'mo-bbg' }), h('div', { class: 'mo-fighter mid' }, h('div', { class: 'mo-bart' }, fig, cloth), nm, h('div', { class: 'mo-bpow' }, pw)), glass, line);
+    show.append(h('div', { class: 'mo-bbg' }), h('div', { class: 'mo-fighter mid' }, h('div', { class: 'mo-bart' }, fig, cloth), h('div', { class: 'mo-bpow' }, pw, nm)), glass, line);
     q.se('finMirror');
     void q.play(show, [{ opacity: 0 }, { opacity: 1 }], 160);
     await q.play(glass, [{ transform: 'translate(-50%,-50%) translate(-420px,60px) rotate(-30deg) scale(.7)' }, { transform: 'translate(-50%,-50%) translate(-300px,0) rotate(0deg) scale(1)' }], 520);
