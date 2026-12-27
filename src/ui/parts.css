@@ -146,3 +146,11 @@ html:root[data-ui-assets] body .hall-panel .btn.hall-screen-btn.main.decided { c
 :root .pks .s:disabled { opacity: 1; }
 :root .pks .s.minus:disabled { background-image: url('/assets/ui/v11/day12/stepper_minus_disabled.webp'); }
 :root .pks .s.plus:disabled { background-image: url('/assets/ui/v11/day12/stepper_plus_disabled.webp'); }
+
+/*
+ * ---- 会話の窓の継ぎ目（12-27） ---- 枠の絵は9つに分けて伸ばすので、境目が画面の点の途中に来ると、後ろの部屋の絵が細い線になって透ける。
+ * 絵の地と同じ色を下に敷いて消す。角は絵が欠けているので、縦長と横長の2枚に分けて、角の外へ出さない
+ */
+:root { --talk-under: linear-gradient(#001336, #001336) center / calc(100% - 10px) calc(100% - 28px) no-repeat border-box, linear-gradient(#001336, #001336) center / calc(100% - 40px) calc(100% - 10px) no-repeat border-box; }
+html:root[data-ui-assets~="talk/window"] .dlg-box, html:root[data-ui-assets~="talk/window"] .intro-card, html:root[data-ui-assets~="talk/window"] .gm-box { background: var(--talk-under); }
+html:root[data-ui-assets~="talk/name_plate"] .dlg-name, html:root[data-ui-assets~="talk/name_plate"] .intro-tab.on { background: linear-gradient(#031d42, #072359 13%, #031840 33%, #020f37 65%, #020f3b) var(--under); border-radius: 4px; }
