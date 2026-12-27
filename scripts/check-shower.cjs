@@ -282,7 +282,13 @@ const R = 'shower_vestibule';
     const spots = rooms.shower_vestibule.spots;
     ids.forEach((id, i) => {
       sim.placeIn(s, id, 'dining', { x: 56 + (i % 4), y: 11 + Math.floor(i / 4) });
+      // 前の確認の途中で個室へ移した人の順番待ち・用事の記録を消し、NPC どうしの「個室で話そう」の誘いと朝のシャワーも止める
+      //（どれもふだんの動きだが、8 人が入口を通れるかを見る前に、数人が別の部屋へ向かってしまう。2026-12-27）
+      if (s.washLines) delete s.washLines[id];
+      if (s.toiletVisits) delete s.toiletVisits[id];
       const a = s.actors[id]; a.busyUntil = 0; a.nextThink = s.simTime + 1e9;
+      for (const o of ids) a.talkCd[o] = 1e15;
+      s.flags[`shm:${s.day}:${id}`] = true; // 朝のシャワーは浴びた事にする（時刻になると、朝も浴びる人が集まるのをやめて浴びに行く）
       a.goal = { kind: 'wander', room: 'shower_vestibule', spot: spots[i % spots.length], until: s.simTime + 1e9, seat: '-' };
       sim.setRouteTo(s, a, 'shower_vestibule');
     });
