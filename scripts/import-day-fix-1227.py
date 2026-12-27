@@ -8,6 +8,7 @@ import os
 import sys
 import numpy as np
 from PIL import Image
+from scipy import ndimage as nd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location('night1227b', f'{HERE}/import-night-1227b.py')
@@ -21,6 +22,23 @@ SHEETS = {
 }
 
 
+def keep_ribbon(c, al, raw):
+    """セリーヌの深い緑のリボンは背景と一緒に抜けるので、納品の色のまま残す（背景の緑は明るさ 250、リボンは 150 以下）"""
+    r, g, b = (raw[..., i] for i in range(3))
+    box = np.zeros(al.shape, bool)
+    box[270:570, 560:740] = True
+    dark = box & (g < 165) & (g > r + 6) & (g - np.maximum(r, b) < 75)
+    lab, n = nd.label(nd.binary_opening(dark, iterations=2))
+    size = nd.sum(np.ones_like(al), lab, range(n + 1))
+    core = nd.binary_fill_holes(np.isin(lab, [i for i in range(1, n + 1) if size[i] > 300]))
+    dist, (iy, ix) = nd.distance_transform_edt(~core, return_indices=True)
+    # ふち 3px は、いちばん近いリボンの色にし、背景の混ざりぐあいで透けを決める
+    edge = (dist > 0) & (dist < 4) & (g > r + 25)
+    over = np.clip((250 - g) / np.maximum(250 - raw[iy, ix, 1], 1), 0, 1)
+    c = np.where(core[..., None], raw, np.where(edge[..., None], raw[iy, ix], c))
+    return c, np.where(core, 1, np.where(edge, over, al)), core | edge
+
+
 def main(src):
     for name, faces in SHEETS.items():
         file = f'{src}/{name}.png'
@@ -30,9 +48,18 @@ def main(src):
         sheet = Image.open(file).convert('RGB').resize((768 * len(faces), 1024), Image.LANCZOS)
         for s, (who, mood) in enumerate(faces):
             print(name, who, mood)
-            c, al = night.art.cut(sheet.crop((768 * s, 0, 768 * s + 768, 1024)))
+            part = sheet.crop((768 * s, 0, 768 * s + 768, 1024))
+            c, al = night.art.cut(part)
+            ribbon = np.zeros(al.shape, bool)
+            if who == 'npc_19_celine':
+                c, al, ribbon = keep_ribbon(c, al, np.asarray(part).astype(np.float32))
             al = night.drop_scraps(al)
-            c = night.tone(c, al, night.load(f'{night.ART}/{who}/portrait_normal.webp'))
+            kept = c
+            base = night.load(f'{night.ART}/{who}/portrait_normal.webp')
+            c = night.tone(c, al, base)
+            if ribbon.any():  # リボンの色も、ふだんの絵のリボンにそろえる
+                both = ribbon & (al == 1) & (base[..., 1] > base[..., 0] + 15)
+                c = np.where(ribbon[..., None], np.clip(kept + np.median(base[both][:, :3] - kept[both], axis=0), 0, 255), c)
             Image.fromarray(np.dstack([c, al * 255]).round().astype(np.uint8), 'RGBA').save(f'{night.ART}/{who}/portrait_{mood}.webp', quality=90, method=6)
 
 
