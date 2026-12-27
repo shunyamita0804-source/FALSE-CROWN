@@ -33,6 +33,11 @@ export interface HkAsk {
   tier?: 'l' | 'c' | 'n' | 'w';
   /** 出だしが同じ声・同じ返事の声だけ（場面ごとに手で選んだ声がある所で、先に試す） */
   strict?: boolean;
+  /**
+   * 台詞の言葉を読む声（出だし・返事）は使わず、中身の無い短い声だけ。ほかの台詞が全文の声で鳴る場面（自己紹介）で使う。
+   * 出だしだけ読むと、声が途中で切れたように聞こえる（2026-12-25 本人「えへへまでしかボイスが鳴ってない」）
+   */
+  wordless?: boolean;
 }
 export type FitWhy = 'head' | 'act' | 'start' | 'feel';
 export interface HkFit { codes: string[]; why: FitWhy }
@@ -297,6 +302,7 @@ export function fitHitokoto(ask: HkAsk, clips0: HkClip[]): HkFit | null {
   }
   // 気持ちの合う方を先に（「そうか」の普通の声と沈んだ声が両方ある時）
   const tone = (cs: HkClip[]) => { const m = cs.filter((c) => clipFeel(c.code, c.text) === feel); return m.length ? m : cs; };
+  if (ask.wordless) return same.length || family(text) ? null : moodFit();
   if (same.length) return pick('head', tone(same));
   const tf = family(text);
   if (tf) {

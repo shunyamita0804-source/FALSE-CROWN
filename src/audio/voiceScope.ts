@@ -10,6 +10,7 @@
  * 音にも画面にも依存しない（テストから使う）。
  */
 import introductions from '../data/introductions.json';
+import jobReactions from '../data/job_reactions.json';
 import fame from '../data/fame.json';
 import life from '../data/life.json';
 import lover from '../data/lover.json';
@@ -35,6 +36,8 @@ collect(nightEvents);
 collect(lover);
 const F = fame as unknown as Record<string, J>;
 for (const k of ['reactions', 'generic', 'scenes']) collect(F[k]);
+// 主人公の職業への反応も、自己紹介の周りの反応と同じ場面
+collect((jobReactions as unknown as { intro: J }).intro);
 for (const p of Object.values((life as unknown as { people: Record<string, { night?: J }> }).people)) collect(p.night);
 for (const [id, ev] of Object.entries((talkEvents as unknown as { events: Record<string, J> }).events)) if (id.startsWith('spec_')) collect(ev);
 

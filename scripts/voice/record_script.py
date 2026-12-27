@@ -384,6 +384,11 @@ def full_scope():
         for st in sc['steps']:
             for sp, l in st['lines'].items():
                 put('toCast2' if subj in SECOND else 'full', subj if sp == '$subject' else sp, f'{NAMES[subj]}の自己紹介の後の掛け合い', l['text'], f'fame scenes.{subj}')
+    # 主人公の職業への反応（自己紹介の時に毎回出る）
+    for job, lst in J('job_reactions')['intro'].items():
+        for x in lst:
+            if x['by'] in SPEAKER:
+                put('full', x['by'], '主人公の職業への反応', x['text'], f'job_reactions intro.{job}')
     AN = J('arrow_night')
     for who, s in AN['styles'].items():
         for k, v in s['lines'].items():
@@ -467,6 +472,7 @@ def full_texts():
         elif isinstance(o, dict): [eat(v) for v in o.values()]
     for n in ('introductions', 'arrow_night', 'story_events', 'birthday', 'night_events', 'lover'): eat(J(n))
     for k in ('reactions', 'generic', 'scenes'): eat(J('fame')[k])
+    eat(J('job_reactions')['intro'])
     for p in J('life')['people'].values(): eat(p.get('night'))
     for i, e in J('talk_events')['events'].items():
         if i.startswith('spec_'): eat(e)
