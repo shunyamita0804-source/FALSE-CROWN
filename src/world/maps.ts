@@ -970,7 +970,7 @@ const ROOMS_SRC: RoomSrc[] = [
     decals: [
       { image: 'props/hall/front_wall_foreground', x: 0, y: 896, w: 2240, h: 256, depth: 1149.5 },
       { image: 'props/hall/screen_frame', x: 160, y: 82, w: 704, h: 219, depth: 1 },
-      { image: 'props/hall/screen_crown', x: 430, y: 0, w: 165, h: 82, depth: 1 },
+      { image: 'props/hall/screen_crown', x: 449, y: 19, w: 126, h: 65, depth: 1 },
       { image: 'props/hall/stage_shadow', x: 128, y: 400, w: 772, h: 20, depth: 0.9 },
       { image: 'props/hall/stage', x: 128, y: 320, w: 772, h: 90, depth: 1 },
     ],

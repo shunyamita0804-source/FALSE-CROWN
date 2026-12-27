@@ -21,6 +21,7 @@ import { registerSW } from 'virtual:pwa-register';
 import { fitHudTitle } from './ui/hudsub';
 import './style.css';
 import './ui/titletext.css';
+import './ui/parts.css';
 import { CHANNEL } from './app/entitlement';
 import { applyUpdateIfAny, purgeOldCaches } from './app/update';
 import { onServiceWorkerUpdated, watchUpdates } from './ui/updatePill';

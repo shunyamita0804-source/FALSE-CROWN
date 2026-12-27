@@ -92,7 +92,7 @@ const HEAD = { l: 160, r: 80, t: 40, b: 40 };
 const BUTTON_KINDS = ['primary', 'secondary', 'danger'] as const;
 const BUTTON_STATES = ['normal', 'pressed', 'disabled'] as const;
 export const UI_ASSETS: Record<string, AssetDef> = {
-  'panel/window': { path: 'ui/panel/window', slice: S(96) },
+  'panel/window': { path: 'ui/panel/window', slice: S(46) },
   'panel/dialogue': { path: 'ui/panel/dialogue', slice: S(56) },
   'panel/nameplate': { path: 'ui/panel/nameplate', slice: S(44, 40) },
   // 会話の台詞の枠と名札（全画面共通。制作者の別作品「ミストラルモンスターズ バトルカード オンライン」から流用。加工なし）
@@ -104,9 +104,10 @@ export const UI_ASSETS: Record<string, AssetDef> = {
   'panel/card': { path: 'ui/panel/card' },
   'panel/card_back': { path: 'ui/panel/card_back' },
   'panel/tab': { path: 'ui/panel/tab', slice: S(36) },
-  'panel/progress_track': { path: 'ui/panel/progress_track', slice: S(0, 16) },
+  'panel/progress_track': { path: 'ui/panel/progress_track', slice: S(0, 22) },
   'panel/progress_fill': { path: 'ui/panel/progress_fill' },
-  ...Object.fromEntries(BUTTON_KINDS.flatMap((k) => BUTTON_STATES.map((st) => [`button/${k}_${st}`, { path: `ui/button/${k}_${st}`, slice: S(32) }]))),
+  'panel/progress_fill_low': { path: 'ui/panel/progress_fill_low' },
+  ...Object.fromEntries(BUTTON_KINDS.flatMap((k) => BUTTON_STATES.map((st) => [`button/${k}_${st}`, { path: `ui/button/${k}_${st}`, slice: S(46, 50) }]))),
   'control/dpad': { path: 'ui/control/dpad' },
   // 右下の丸いボタン（紅の宝飾、2026-12-25 本人が選んだ案A）。大画面の赤いボタン（ui/redbtn.ts）と同じ絵
   'button/round': { path: 'ui/button/redbtn/ui_redbtn_idle' },
@@ -144,7 +145,7 @@ export const UI_ASSETS: Record<string, AssetDef> = {
   ...Object.fromEntries(['meter_track', 'meter_fill_friend', 'meter_fill_respect'].map((n) => [`v11/day12/${n}`, { path: `ui/v11/day12/${n}`, slice: S(12) }])),
   ...Object.fromEntries(['info_card', 'info_card_changed', 'info_card_done', 'alliance_group_mine', 'alliance_group_other'].map((n) => [`v11/day12/${n}`, { path: `ui/v11/day12/${n}`, slice: S(24) }])),
   ...Object.fromEntries(['rescue_tile', 'rescue_tile_selected', 'rescue_tile_swapped'].map((n) => [`v11/day12/${n}`, { path: `ui/v11/day12/${n}`, slice: S(20) }])),
-  ...Object.fromEntries(['red', 'blue', 'white'].flatMap((g) => ['normal', 'selected'].map((st) => [`v11/day12/gate_pick_${g}_${st}`, { path: `ui/v11/day12/gate_pick_${g}_${st}` }]))),
+  ...Object.fromEntries(['red', 'blue', 'white', 'plate'].flatMap((g) => ['normal', 'selected'].map((st) => { const n = g === 'plate' ? `gate_plate_${st}` : `gate_ball_${g}_${st}`; return [`v11/day12/${n}`, { path: `ui/v11/day12/${n}` }]; }))),
   ...Object.fromEntries(['minus', 'plus'].flatMap((d) => ['normal', 'pressed', 'disabled'].map((st) => [`v11/day12/stepper_${d}_${st}`, { path: `ui/v11/day12/stepper_${d}_${st}` }]))),
   // DAY1〜2 の選んでいるボタン（第4便）。ハイストの提案カードの選んだ欄に使う
   'v11/day12/button_selected': { path: 'ui/v11/day12/button_selected' },
@@ -183,9 +184,10 @@ export const UI_ASSETS: Record<string, AssetDef> = {
   'v11/meeting/cgb_seat': { path: 'ui/v11/meeting/cgb_seat' },
   'v11/meeting/cgb_divider': { path: 'ui/v11/meeting/cgb_divider' },
   // UI 第5便（フィールドと小さなボタン、2026-12-01）。切れ目は表示の 2 倍の絵の画素（components.csv の値 ×2）
-  'v11/field/action_caption': { path: 'ui/v11/field/action_caption', slice: { l: 104, r: 32, t: 22, b: 22 } },
-  ...Object.fromEntries(['toast_normal', 'toast_good', 'toast_bad'].map((n) => [`v11/field/${n}`, { path: `ui/v11/field/${n}`, slice: S(28, 40) }])),
-  ...Object.fromEntries(['aux_button_normal', 'aux_button_pressed', 'aux_button_disabled'].map((n) => [`v11/field/${n}`, { path: `ui/v11/field/${n}`, slice: S(24, 28) }])),
+  'v11/field/action_caption': { path: 'ui/v11/field/action_caption', slice: { l: 104, r: 44, t: 43, b: 43 } },
+  ...Object.fromEntries(['toast_normal'].map((n) => [`v11/field/${n}`, { path: `ui/v11/field/${n}`, slice: S(30) }])),
+  ...Object.fromEntries(['gem_normal', 'gem_good', 'gem_bad'].map((n) => [`v11/field/${n}`, { path: `ui/v11/field/${n}` }])),
+  ...Object.fromEntries(['aux_button_normal', 'aux_button_pressed', 'aux_button_disabled'].map((n) => [`v11/field/${n}`, { path: `ui/v11/field/${n}`, slice: S(30, 32) }])),
   'v11/field/event_title_band': { path: 'ui/v11/field/event_title_band', slice: S(24, 56) },
   // UI order17（2026-12-03）右上の丸い閉じるボタン。160×160、丸は約 140px（影を含む）
   ...Object.fromEntries(['close_round_normal', 'close_round_pressed'].map((n) => [`v11/common/${n}`, { path: `ui/v11/common/${n}` }])),

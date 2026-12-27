@@ -1,0 +1,96 @@
+/*
+ * 2026-12-27 納品の部品（J 共通の部品・K 競技の部品）を、CSS の塗りだけで作っていた所に張る（D-3270）。
+ * 絵は scripts/import-parts-1227.py が作る。大きさ・位置・字の大きさは元の CSS のままで、見た目だけを替える。
+ * 先に読む CSS（競技ごとの CSS は後から読まれる）に勝つよう、:root を付ける。
+ * 触らない物：手帳の窓、会話の窓、ポーカーの下の行動ボタン、砦の下の帯、カンパニーの会議と緞帳の帯、競技の題名の画面
+ */
+
+/* ---- 横長のボタン（丸いボタンと同じ艶の、角の丸い板） ---- */
+:root .park-st .c { border: 0 solid transparent; border-radius: 0; background: none; box-shadow: none; border-image: url('/assets/ui/button/secondary_normal.webp') 46 50 fill / 16px 18px stretch; }
+:root .park-st .c.g { border-width: 0; padding: 0 18px; border-image: url('/assets/ui/button/primary_normal.webp') 46 50 fill / 16px 18px stretch; }
+:root .cbk-stage .cbk-btn:not(.face) { border: 0 solid transparent; border-radius: 0; background: none; border-image: url('/assets/ui/button/secondary_normal.webp') 46 50 fill / 14px 16px stretch; }
+:root .cbk-stage .cbk-btn.main:not(.face) { border-image-source: url('/assets/ui/button/primary_normal.webp'); }
+:root .cbk-stage .cbk-act { border: 0 solid transparent; border-radius: 0; background: none; box-shadow: none; filter: drop-shadow(0 4px 8px #000a); border-image: url('/assets/ui/button/danger_normal.webp') 46 50 fill / 20px 22px stretch; }
+:root .cbk-stage .cbk-act:active { border-image-source: url('/assets/ui/button/danger_pressed.webp'); }
+
+:root .hall-quick-btn { border: 0 solid transparent; border-radius: 0; background: none; box-shadow: none; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.5)); border-image: url('/assets/ui/v11/field/aux_button_normal.webp') 30 32 fill / 18px 19px stretch; }
+:root .hall-quick-btn:active { border-image-source: url('/assets/ui/v11/field/aux_button_pressed.webp'); }
+
+/* ---- 移動の円（クラウン・バンク） ---- */
+:root .cbk-stick .b { border: 0; background: url('/assets/ui/v11/field/move_base_normal.webp') center / 100% 100% no-repeat; }
+:root .cbk-stick .k { border: 0; background: url('/assets/ui/v11/field/move_knob_normal.webp') center / 100% 100% no-repeat; }
+
+/* ---- 小さい札（上の段のラウンド・残り時間・所持金、待っている人） ---- */
+:root .park-st .px-top .t { border: 0 solid transparent; border-radius: 0; background: none; border-image: url('/assets/ui/v11/common/pill_navy.webp') 31 fill / 16px stretch; padding: 0 11px; }
+:root .park-st .px-top .m { border-radius: 0; background: none; border-image: url('/assets/ui/v11/common/pill_gold.webp') 31 fill / 9.5px stretch; }
+:root :is(.pks-pottag, .pks-now, .pks-list, .pks-rule) { border: 0 solid transparent; border-radius: 0; background: none; border-image: url('/assets/ui/v11/common/pill_navy.webp') 31 fill / 12px stretch; }
+:root .hall-wait-chip:not(.urgent) { border: 0 solid transparent; border-radius: 0; background: none; border-image: url('/assets/ui/v11/common/pill_navy.webp') 31 fill / 31px stretch; }
+:root :is(.hall-toast, .fort-note span) { border: 0 solid transparent; border-radius: 0; background: none; border-image: url('/assets/ui/v11/common/pill_navy.webp') 31 fill / 24px stretch; }
+:root .cheer-btn:not(.on) { border: 0 solid transparent; border-radius: 0; background: none; box-shadow: none; border-image: url('/assets/ui/v11/common/pill_navy.webp') 31 fill / 25px stretch; }
+
+/* ---- 吹き出しと、した事の札 ---- */
+:root .pks-tag:is(.call, .raise, .fold, .check) { border-radius: 0; background: none; border: 0 solid transparent; box-shadow: none; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.5)); border-image: url('/assets/ui/v11/common/say_cream.webp') 34 fill / 13px stretch; }
+:root .pks-tag.raise { border-image-source: url('/assets/ui/v11/common/say_gold.webp'); background: none; }
+:root .pks-tag.check { border-image-source: url('/assets/ui/v11/common/say_green.webp'); background: none; color: #e6f6ea; }
+:root .pks-tag.fold { border-image-source: url('/assets/ui/v11/common/say_gray.webp'); background: none; color: #fff; }
+:root .pks-tag.call { background: none; }
+/* 砦の吹き出しは、ふちの色が話している人の色なので、面だけを紙の絵にする */
+:root .fort-bubble { background: #fbeedd url('/assets/ui/v11/common/say_cream.webp') center / 112% 130% no-repeat; }
+
+/* ---- 窓の板と順位表 ---- */
+:root .park-st .px-bs { border-radius: 0; border: 0 solid transparent; padding: 16px 28px; background: none; box-shadow: 0 0 46px #3f6bff33; border-image: url('/assets/ui/panel/window.webp') 46 fill / 18px stretch; }
+:root .park-st .rk.me_ { background: none; border-image: url('/assets/ui/v11/match/rank_row_me.webp') 0 32 fill / 0 16px / 0 9px stretch; border-top-color: transparent; }
+
+/* ---- 棒のゲージ ---- */
+:root .park-st .bar, :root .aby-bar { overflow: visible; background: none; border-radius: 0; border-image: url('/assets/ui/v11/common/bar_tube.webp') 0 12 fill / 0 9px stretch; }
+:root .park-st .bar i, :root .aby-bar i { box-sizing: border-box; border-radius: 0; background: none; border: solid transparent; border-width: 0; border-image: url('/assets/ui/v11/common/bar_teal.webp') 0 12 fill / 0 8px stretch; clip-path: inset(2px 2px 2px 2px round 8px); }
+:root .park-st .me_ .bar i, :root .aby-bar i { border-image-source: url('/assets/ui/v11/common/bar_gold.webp'); background: none; }
+
+/* ---- ゲートの赤・青・白の玉（K1） ---- */
+:root .cgr-btn { border: 0 solid transparent; border-radius: 0; background: none; box-shadow: none; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.55)); }
+:root .cgr-btn.g-red { border-image: url('/assets/ui/v11/day12/gate_round_red.webp') 95 fill / 48px stretch; }
+:root .cgr-btn.g-blue { border-image: url('/assets/ui/v11/day12/gate_round_navy.webp') 95 fill / 48px stretch; }
+:root .cgr-btn.g-white { border-image: url('/assets/ui/v11/day12/gate_round_gray.webp') 95 fill / 48px stretch; }
+:root .cgr-btn:active { box-shadow: none; }
+:root .cgr-btn.on { outline: 0; filter: drop-shadow(0 0 3px #f3d37e) drop-shadow(0 0 9px #f3d37ecc); }
+:root .cgr-btn i { width: 66px; height: 66px; background: center / 100% 100% no-repeat; box-shadow: none; }
+:root .cgr-btn.g-red i { background-image: url('/assets/ui/v11/day12/gate_ball_red_normal.webp'); }
+:root .cgr-btn.g-blue i { background-image: url('/assets/ui/v11/day12/gate_ball_blue_normal.webp'); }
+:root .cgr-btn.g-white i { background-image: url('/assets/ui/v11/day12/gate_ball_white_normal.webp'); }
+:root .cgr-btn.g-red:is(.on, :active) i { background-image: url('/assets/ui/v11/day12/gate_ball_red_selected.webp'); }
+:root .cgr-btn.g-blue:is(.on, :active) i { background-image: url('/assets/ui/v11/day12/gate_ball_blue_selected.webp'); }
+:root .cgr-btn.g-white:is(.on, :active) i { background-image: url('/assets/ui/v11/day12/gate_ball_white_selected.webp'); }
+
+/* ---- アークの感染の印（K2 の封蝋）。顔・名前・秒数はそのまま、赤い × だけを替える ---- */
+:root .ark2-dead-person:after { content: ''; inset: auto; left: 50%; top: 66px; width: 128px; height: 127px; margin-left: 2px; background: url('/assets/ui/v11/common/seal_infected.webp') center / contain no-repeat; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.7)); }
+:root .ark2-dead-person .face { filter: brightness(0.62) saturate(0.5); }
+
+/* DAY7 の配り直し：一面の紺の無地だったので、卓の絵（K4）を敷く */
+:root .tb-transfer { background: linear-gradient(#050a1cb8, #050a1cb8), #0a1433 url('/assets/ui/tb/tb_table_screen.webp') center / 100% 100% no-repeat; }
+/* ゲートの「情報・約束」：無地の四角だった */
+html:root body .hall-panel.hall-v2 .hall-side.stack .btn.hall-info-btn { border: 0 solid transparent; background: none; border-image: url('/assets/ui/v11/field/aux_button_normal.webp') 30 32 fill / 18px 19px stretch; }
+
+/*
+ * 9-slice の継ぎ目：画面を縮めて出す所では、切れ目に細いすき間ができて、下の絵が線になって透ける（明るい札で目立った）。
+ * 板の下に同じ色の面を敷いて、すき間から見える物を板と同じ色にする。角は border-radius で切る（border-image には効かない）
+ */
+:root { --under: center / calc(100% - 3px) calc(100% - 3px) no-repeat border-box; }
+html:root[data-ui-assets~="button/primary_normal"] .btn-primary, :root .park-st .c.g, :root .cbk-stage .cbk-btn.main:not(.face) { background: linear-gradient(#1c47b0, #00114a 30%, #00185e 70%, #0b3cc0) var(--under); border-radius: 14px; }
+html:root[data-ui-assets~="button/secondary_normal"] .btn-secondary, html:root[data-ui-assets~="v11/field/aux_button_normal"] .btn-ghost, :root .hall-quick-btn, :root .park-st .c:not(.g), :root .cbk-stage .cbk-btn:not(.face):not(.main) { background: linear-gradient(#1c2c55, #040b26 25%, #050d2c 75%, #0c1a45) var(--under); border-radius: 13px; }
+html:root[data-ui-assets~="button/danger_normal"] .btn-danger, html:root[data-ui-assets~="button/danger_normal"] .btn.btn-start, :root .cbk-stage .cbk-act { background: linear-gradient(#c81034, #5a0008 30%, #6a000b 70%, #c0001c) var(--under); border-radius: 15px; }
+html:root .btn[disabled]:is(.btn-primary, .btn-secondary, .btn-danger, .btn-ghost) { background: none; }
+html:root[data-ui-assets~="v11/field/toast_normal"] .toast { background: linear-gradient(#3a3f86, #101654 40%, #0c1250) var(--under); border-radius: 4px; }
+:root .pks-tag.call { background: linear-gradient(#fdf3e6, #efdcc6) var(--under); border-radius: 12px; }
+:root .pks-tag.raise { background: linear-gradient(#f3dcae, #c9a672) var(--under); border-radius: 12px; }
+:root .pks-tag.check { background: linear-gradient(#2c6c52, #03301e 50%, #022414) var(--under); border-radius: 12px; }
+:root .pks-tag.fold { background: linear-gradient(#94979e, #555964) var(--under); border-radius: 12px; }
+:root .cgr-btn.g-red { background: linear-gradient(#7d1428, #3c0008 40%, #7a0312) var(--under); border-radius: 48px; }
+:root .cgr-btn.g-blue { background: linear-gradient(#12337e, #000d36 40%, #03267c) var(--under); border-radius: 48px; }
+:root .cgr-btn.g-white { background: linear-gradient(#6b6b70, #38383d) var(--under); border-radius: 48px; }
+:root :is(.park-st .px-top .t, .pks-pottag, .pks-now, .pks-list, .pks-rule, .hall-wait-chip:not(.urgent), .hall-toast, .fort-note span, .cheer-btn:not(.on)) { background: linear-gradient(#2c3569, #060c28 45%, #0a1236) var(--under); border-radius: 30px; }
+/* 手帳の窓は、本人が選んだ前の枠のまま（panel/window を替えたので、こちらで元の絵に留める） */
+html:root[data-ui-assets~="panel/window"] .panel.book { border-image: url('/assets/ui/panel/window_ornate.webp') 96 fill stretch; }
+/* カンパニーの宴会芸・土下座の判定の棒：塗りだけだった面に、同じ艶の絵を張る（長さと動きはそのまま） */
+:root .comp-root #cp_st :is(.bar9, .tb8) { background: url('/assets/ui/v11/common/bar_tube.webp') center / 114% 118% no-repeat; }
+:root .comp-root .bar9 em { background: url('/assets/ui/panel/progress_fill_low.webp') center / 100% 100% no-repeat; }
+:root .comp-root .tb8 u { background: url('/assets/ui/panel/progress_fill.webp') center / 100% 100% no-repeat; }

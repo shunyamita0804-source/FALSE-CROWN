@@ -110,6 +110,8 @@ interface ActorView {
   plate?: Phaser.GameObjects.NineSlice;
   /** 「…」の吹き出しの正式素材（UI 第5便 v2 conversation_bubble_light）。文字の吹き出しの代わりに出す */
   bubbleImg?: Phaser.GameObjects.Image;
+  /** 文字の吹き出しの板（2026-12-27 納品 J7、9-slice）。無ければ文字の下地の色で出す */
+  bubblePlate?: Phaser.GameObjects.NineSlice;
   /** 文字の吹き出しの、話している人を指すしっぽ */
   tail?: Phaser.GameObjects.Graphics;
   /** 吹き出しをほかの人からずらした量（同じ文の間は動かしすぎない。scenes/bubbleFit.ts） */
@@ -957,7 +959,7 @@ export class FieldScene extends Phaser.Scene {
     for (const k of this.roomTextures) if (this.textures.exists(k)) this.textures.remove(k);
     this.roomTextures = [];
     for (const v of this.actors.values()) {
-      v.shadow.destroy(); v.sprite.destroy(); v.over?.destroy(); v.label.destroy(); v.plate?.destroy(); v.bubbleImg?.destroy(); v.tail?.destroy(); v.bubble.destroy(); v.comp?.destroy(); v.ally?.destroy(); v.allyImg?.destroy(); v.foeImg?.destroy();
+      v.shadow.destroy(); v.sprite.destroy(); v.over?.destroy(); v.label.destroy(); v.plate?.destroy(); v.bubblePlate?.destroy(); v.bubbleImg?.destroy(); v.tail?.destroy(); v.bubble.destroy(); v.comp?.destroy(); v.ally?.destroy(); v.allyImg?.destroy(); v.foeImg?.destroy();
     }
     this.actors.clear();
   }
@@ -2288,7 +2290,7 @@ export class FieldScene extends Phaser.Scene {
     const plated = this.textures.exists('fld:person_name_normal');
     const label = this.add.text(0, 0, name, plated ? { ...style, strokeThickness: 2, padding: { x: 12, y: 3 } } : style).setOrigin(0.5, 1);
     // 頭の上の吹き出し（「…」など）。困りごと・話し込みに気づきやすいよう、明るい地の吹き出しにする（2026-11-30 本人の案）
-    const bubble = this.add.text(0, 0, '', { ...style, fontSize: '24px', fontStyle: 'bold', color: '#3a2a10', strokeThickness: 0, backgroundColor: '#fff6df', align: 'center', padding: { left: 10, right: 10, top: 4, bottom: 4 } }).setOrigin(0.5, 1).setVisible(false);
+    const bubble = this.add.text(0, 0, '', { ...style, fontSize: '24px', fontStyle: 'bold', color: '#3a2a10', strokeThickness: 0, backgroundColor: this.textures.exists('fld:bubble_cream') ? undefined : '#fff6df', align: 'center', padding: { left: 10, right: 10, top: 4, bottom: 4 } }).setOrigin(0.5, 1).setVisible(false);
     const v: ActorView = { id: a.id, shadow, sprite, label, bubble, dist: WALK_START_PX, idle: 1e9, lastX: NaN, lastY: NaN };
     void s;
     this.setTextRes(v);
@@ -2456,7 +2458,7 @@ export class FieldScene extends Phaser.Scene {
     }
     for (const [id, v] of this.actors) {
       if (!here.has(id)) {
-        v.shadow.destroy(); v.sprite.destroy(); v.over?.destroy(); v.label.destroy(); v.plate?.destroy(); v.bubbleImg?.destroy(); v.tail?.destroy(); v.bubble.destroy(); v.comp?.destroy(); v.ally?.destroy(); v.allyImg?.destroy(); v.foeImg?.destroy();
+        v.shadow.destroy(); v.sprite.destroy(); v.over?.destroy(); v.label.destroy(); v.plate?.destroy(); v.bubblePlate?.destroy(); v.bubbleImg?.destroy(); v.tail?.destroy(); v.bubble.destroy(); v.comp?.destroy(); v.ally?.destroy(); v.allyImg?.destroy(); v.foeImg?.destroy();
         this.actors.delete(id);
       }
     }
@@ -2725,13 +2727,25 @@ export class FieldScene extends Phaser.Scene {
       const stamp = v.bubble.visible && v.bubble.text.startsWith('§stamp:') ? this.stampTexture(v.bubble.text.slice(7)) : null;
       const dots = v.bubble.visible && v.bubble.text === '…' && this.textures.exists(tex);
       v.bubble.setAlpha(dots || v.bubble.text.startsWith('§') ? 0 : 1);
-      this.syncTail(v, !dots && !stamp && v.bubble.visible && !!v.bubble.text && !v.bubble.text.startsWith('§'));
+      const said = !dots && !stamp && v.bubble.visible && !!v.bubble.text && !v.bubble.text.startsWith('§');
+      this.syncBubblePlate(v, said);
+      this.syncTail(v, said);
       if (!dots && !stamp) { v.bubbleImg?.setVisible(false); continue; }
       v.bubbleImg ??= this.add.image(0, 0, tex).setOrigin(0.5, 1);
       if (stamp) v.bubbleImg.setTexture(stamp).setDisplaySize(64, 72);
       else v.bubbleImg.setTexture(tex).setDisplaySize(44, 36);
       v.bubbleImg.setPosition(v.bubble.x, v.bubble.y + 4).setDepth(v.bubble.depth).setVisible(true);
     }
+  }
+  /** 文字の吹き出しの板：文字（余白込み）に合わせて伸ばす。絵は表示の 2 倍 */
+  private syncBubblePlate(v: ActorView, on: boolean): void {
+    const tex = 'fld:bubble_cream';
+    if (!on || !this.textures.exists(tex)) { v.bubblePlate?.setVisible(false); return; }
+    const b = v.bubble;
+    const w = Math.max(40, Math.round(b.displayWidth) + 4) * 2, hgt = Math.max(36, Math.round(b.displayHeight) + 2) * 2;
+    v.bubblePlate ??= this.add.nineslice(0, 0, tex, undefined, w, hgt, 34, 34, 34, 34).setOrigin(0.5, 1).setScale(0.5);
+    if (Math.abs(v.bubblePlate.width - w) > 0.5 || Math.abs(v.bubblePlate.height - hgt) > 0.5) v.bubblePlate.setSize(w, hgt);
+    v.bubblePlate.setPosition(b.x, b.y + 1).setDepth(b.depth - 0.01).setVisible(true);
   }
   /** 文字の吹き出しのしっぽ：吹き出しの下の辺から、話している人の頭へ（横へずらした時も、誰の台詞か分かる） */
   private syncTail(v: ActorView, on: boolean): void {
@@ -2742,7 +2756,7 @@ export class FieldScene extends Phaser.Scene {
       v.tail ??= this.add.graphics();
       const hw = Math.max(0, v.bubble.displayWidth / 2 - 14);
       const tx = Math.min(Math.max(v.sprite.x, v.bubble.x - hw), v.bubble.x + hw);
-      v.tail.clear().fillStyle(0xfff6df, 1).fillTriangle(tx - 7, top + 1, tx + 7, top + 1, tx + Math.max(-10, Math.min(10, v.sprite.x - tx)), top - 10);
+      v.tail.clear().fillStyle(0xfbeedd, 1).fillTriangle(tx - 7, top + 1, tx + 7, top + 1, tx + Math.max(-10, Math.min(10, v.sprite.x - tx)), top - 10);
       v.tail.setDepth(v.bubble.depth).setVisible(true);
       return;
     }
@@ -2752,7 +2766,7 @@ export class FieldScene extends Phaser.Scene {
     const x = Math.min(Math.max(v.sprite.x, v.bubble.x - half), v.bubble.x + half);
     const y = v.bubble.y - 1;
     const len = Math.min(26, Math.max(9, v.label.y - v.label.displayHeight - 2 - y));
-    v.tail.clear().fillStyle(0xfff6df, 1).fillTriangle(x - 7, y, x + 7, y, x + Math.max(-10, Math.min(10, v.sprite.x - x)), y + len);
+    v.tail.clear().fillStyle(0xf0dcc6, 1).fillTriangle(x - 7, y, x + 7, y, x + Math.max(-10, Math.min(10, v.sprite.x - x)), y + len);
     v.tail.setDepth(v.bubble.depth).setVisible(true);
   }
   /** スタンプの吹き出しの絵（吹き出し＋スタンプを1枚に重ねる）。絵が読めるまでは null */
