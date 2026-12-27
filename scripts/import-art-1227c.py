@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """12-27 の納品 C（夜の場面9枚）・D/E2（表情）を取り込む。
-使い方: python3 -I scripts/import-art-1227c.py <展開したフォルダ（C_night・D_faces・E2_faces・R2_faces_fix が入る）> [--fix] [人物 ...]
+使い方: python3 -I scripts/import-art-1227c.py <展開したフォルダ（C_night・D_faces・E2_faces・R2_faces_fix・W_twins_fix が入る）> [--fix] [人物 または 人物:表情 ...]
 - 表情: 緑の背景を抜き、ふちの色は内側の色に合わせ、全体の色味をふだんの絵（portrait_normal）にそろえる
-- 描き直した 14 個（FIXED）は R2_faces_fix の絵を使う
+- 描き直した 16 個（FIXED）は R2_faces_fix と W_twins_fix の絵を使う
 """
 import os, sys
 import numpy as np
@@ -18,6 +18,9 @@ FIX = [(('npc_03_kurose', 'cry'), ('npc_03_kurose', 'laugh')), (('npc_06_kiryu',
        (('npc_09_asahina', 'resolve'), ('npc_04_mido', 'resolve')), (('npc_02_julius', 'cry'), ('npc_02_julius', 'laugh')),
        (('npc_23_sebastian', 'cry'), ('npc_23_sebastian', 'laugh'))]
 FIXED = {k: (f'R2_faces_fix/R{i + 1}.png', s) for i, pair in enumerate(FIX) for s, k in enumerate(pair)}
+# 12-27 夜の描き直し（双子の決意）：目鼻口が上へ寄って顔が小さく見えたため、ふだんの絵を土台に描いた物
+FIXED[('npc_21_noir', 'resolve')] = ('W_twins_fix/W1.png', 0)
+FIXED[('npc_22_niveal', 'resolve')] = ('W_twins_fix/W1.png', 1)
 CG = {1: 'bluff_living', 2: 'bluff_prison', 3: 'petition', 4: 'cards_prison', 5: 'circle_living', 6: 'radio_living', 7: 'note_tray', 8: 'duel_prison', 9: 'radio_prison'}
 
 
@@ -66,9 +69,9 @@ def faces(src, only, fix_only):
     for folder, who in (('D_faces', D), ('E2_faces', E)):
         n = len(who)
         for i, w in enumerate(who):
-            if only and w not in only:
-                continue
             for m, f, s in (('cry', i + 1, 0), ('laugh', i + 1, 1), ('resolve', n + 1 + i // 2, i % 2)):
+                if only and w not in only and f'{w}:{m}' not in only:
+                    continue
                 if fix_only and (w, m) not in FIXED:
                     continue
                 file, s = FIXED.get((w, m), (f'{folder}/{folder[0]}{f}.png', s))
@@ -110,7 +113,7 @@ def pencil(im):
 
 if __name__ == '__main__':
     src, only = sys.argv[1], sys.argv[2:]
-    fix_only = '--fix' in only  # 描き直しの 14 個だけ
+    fix_only = '--fix' in only  # 描き直しの 16 個だけ
     only = [w for w in only if w != '--fix']
     faces(src, only, fix_only)
     if not only and not fix_only:
