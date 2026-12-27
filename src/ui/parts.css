@@ -51,15 +51,19 @@
 :root .cgr-btn.g-red { border-image: url('/assets/ui/v11/day12/gate_round_red.webp') 95 fill / 48px stretch; }
 :root .cgr-btn.g-blue { border-image: url('/assets/ui/v11/day12/gate_round_navy.webp') 95 fill / 48px stretch; }
 :root .cgr-btn.g-white { border-image: url('/assets/ui/v11/day12/gate_round_gray.webp') 95 fill / 48px stretch; }
+/* 板の継ぎ目に線が出ないよう、同じ色の面を下に敷く */
+:root .cgr-btn.g-red { background: linear-gradient(#34111a, #280c11 40%); } :root .cgr-btn.g-blue { background: linear-gradient(#0e1938, #0b1229 40%); } :root .cgr-btn.g-white { background: linear-gradient(#38373e, #28272c 40%); }
+:root .cgr-btn:is(.g-red, .g-blue, .g-white) { border-radius: 48px; }
 :root .cgr-btn:active { box-shadow: none; }
 :root .cgr-btn.on { outline: 0; filter: drop-shadow(0 0 3px #f3d37e) drop-shadow(0 0 9px #f3d37ecc); }
-:root .cgr-btn i { width: 66px; height: 66px; background: center / 100% 100% no-repeat; box-shadow: none; }
+:root .cgr-btn i { width: 72px; height: 72px; background: center / 100% 100% no-repeat; box-shadow: 0 0 22px 2px color-mix(in srgb, var(--gc) 75%, transparent); }
 :root .cgr-btn.g-red i { background-image: url('/assets/ui/v11/day12/gate_ball_red_normal.webp'); }
 :root .cgr-btn.g-blue i { background-image: url('/assets/ui/v11/day12/gate_ball_blue_normal.webp'); }
 :root .cgr-btn.g-white i { background-image: url('/assets/ui/v11/day12/gate_ball_white_normal.webp'); }
-:root .cgr-btn.g-red:is(.on, :active) i { background-image: url('/assets/ui/v11/day12/gate_ball_red_selected.webp'); }
-:root .cgr-btn.g-blue:is(.on, :active) i { background-image: url('/assets/ui/v11/day12/gate_ball_blue_selected.webp'); }
-:root .cgr-btn.g-white:is(.on, :active) i { background-image: url('/assets/ui/v11/day12/gate_ball_white_selected.webp'); }
+/* 押した絵が届くまでの間に玉が消えないよう、ふだんの玉を下に重ねておく */
+:root .cgr-btn.g-red:is(.on, :active) i { background-image: url('/assets/ui/v11/day12/gate_ball_red_selected.webp'), url('/assets/ui/v11/day12/gate_ball_red_normal.webp'); }
+:root .cgr-btn.g-blue:is(.on, :active) i { background-image: url('/assets/ui/v11/day12/gate_ball_blue_selected.webp'), url('/assets/ui/v11/day12/gate_ball_blue_normal.webp'); }
+:root .cgr-btn.g-white:is(.on, :active) i { background-image: url('/assets/ui/v11/day12/gate_ball_white_selected.webp'), url('/assets/ui/v11/day12/gate_ball_white_normal.webp'); }
 
 /* ---- アークの感染の印（K2 の封蝋）。顔・名前・秒数はそのまま、赤い × だけを替える ---- */
 :root .ark2-dead-person:after { content: ''; inset: auto; left: 50%; top: 66px; width: 128px; height: 127px; margin-left: 2px; background: url('/assets/ui/v11/common/seal_infected.webp') center / contain no-repeat; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.7)); }

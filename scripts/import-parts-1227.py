@@ -301,10 +301,12 @@ for st, o in [('', R['normal']), ('_sel', face(R['normal'], [1.8, 1.8, 1.8])), (
 a = png('K1')
 for i, (c, st) in enumerate([(c, st) for st in ('normal', 'selected') for c in ('red', 'blue', 'white')]):
     o = key(a[i // 3 * 512 + 3:i // 3 * 512 + 509, i % 3 * 512 + 3:i % 3 * 512 + 509])
+    if c != 'white':  # 描かれた玉は深い色なので、小さく出しても色が分かる明るさにする
+        o = face(o, {'red': [1.7, 1.9, 1.7], 'blue': [2.2, 1.75, 1.45]}[c] if st == 'normal' else [1.25, 1.25, 1.2])
     save(f'v11/day12/gate_ball_{c}_{st}', rs(o, 128, 128))
-for n, s, h in [('round_red', 'crimson', 96), ('round_navy', 'blue', 96), ('round_gray', 'gray', 96)]:
-    # ゲートで色を決める大きなボタン（玉の下の板）。字と玉が主役なので、板は暗くする
-    save('v11/day12/gate_' + n, fit(face(sat(T[s], 0.85, 1), [0.5, 0.5, 0.5] if n != 'round_gray' else [0.6, 0.6, 0.6]), 440, h * 2, 62))
+for n, mul in [('red', [0.42, 0.13, 0.17]), ('navy', [0.12, 0.2, 0.42]), ('gray', [0.42, 0.42, 0.44])]:
+    # ゲートで色を決める大きなボタン（玉の下の板）。玉が沈まないよう、板は同じ灰から作った暗い色にする
+    save('v11/day12/gate_round_' + n, fit(face(T['gray'], mul), 440, 192, 62))
 save('v11/day12/gate_plate_normal', btn('quiet_on', 300, 108, 1))
 save('v11/day12/gate_plate_selected', btn('navy', 300, 108, 1))
 # ---------- K2 封蝋の印 ----------
