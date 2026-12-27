@@ -20,11 +20,12 @@ SHEETS = {1: ('a', 'a_smile'), 2: ('b', 'b_smile'), 3: ('d', 'd_smile'), 4: ('a_
 
 
 def hair_only(raw, fixed):
-    """昼に合わせた色は、頭と髪だけに使う。首から下で緑みの無い所（服）は、納品の色のまま"""
+    """昼に合わせた色は、頭と髪だけに使う。首から下で緑みの無い所（服）と、黒い所（まつ毛・黒い服）は、納品の色のまま"""
     green = nd.gaussian_filter(raw[..., 1] - (raw[..., 0] + raw[..., 2]) / 2, 3)
     hair = np.clip(green / 3, 0, 1)
     above = np.clip((640 - np.arange(raw.shape[0])) / 80, 0, 1)[:, None]
-    k = np.maximum(hair, above)[..., None]
+    light = np.clip((raw @ np.array([.3, .59, .11], np.float32) - 70) / 60, 0, 1)
+    k = (np.maximum(hair, above) * light)[..., None]
     return fixed * k + raw * (1 - k)
 
 
