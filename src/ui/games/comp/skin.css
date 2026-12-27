@@ -9,10 +9,13 @@
 .comp-root #cp_st .c{padding:4px 16px}.comp-root #cp_st .sq .c,.comp-root #cp_st .two2 .c{padding:2px 6px}.comp-root #cp_st :is(.sq,.two2,.ln) .c{border-image-width:11px}
 .comp-root #cp_st :is(.c,.ac,.op9 button,.shp8 button)[disabled]{--bc:#1e1e1e;border-image-source:var(--sk-off);opacity:.62}
 /* 右下の丸いボタン：館と同じ絵（紅の宝飾、12-25 本人が選んだ案A）。青い方は「話す」 */
-.comp-root #cp_st :is(#cp_act,#cp_act2){border:0;background:var(--sk-rbtn) 50%/100% 100%;box-shadow:none;padding:0;color:#fff3d2;font:800 24px/1.12 var(--btn-serif);text-shadow:0 0 3px #3a0510,0 1px 2px #1c0106,0 2px 5px #1c0106;filter:drop-shadow(0 6px 8px #000b)}
+.comp-root #cp_st :is(#cp_act,#cp_act2){border:0;background:var(--sk-rbtn) 50%/100% 100%;box-shadow:none;padding:0;color:#fffaf0;font:800 24px/1.12 var(--btn-serif);text-shadow:0 1px 3px #0009;filter:drop-shadow(0 6px 8px #0009);isolation:isolate}
+/* 玉に映る物（ui/btnrefl.ts）。字の下・玉の上 */
+.comp-root #cp_st :is(#cp_act,#cp_act2)::after{content:"";position:absolute;inset:0;z-index:-1;background:var(--btn-refl) 50%/100% 100%;pointer-events:none}
+.comp-root #cp_st :is(#cp_act,#cp_act2):active::after{opacity:.35}.comp-root #cp_st #cp_act.dim8::after{opacity:.15}
 .comp-root #cp_st #cp_act{right:4px;bottom:8px;width:116px;height:116px}.comp-root #cp_st #cp_act:active{background-image:var(--sk-rbtn2)}.comp-root #cp_st #cp_act.dim8{background-image:var(--sk-rbtn0);filter:none;color:#b9b4a8}
 .comp-root #cp_st #cp_act[data-n="2"]{font-size:31px}.comp-root #cp_st #cp_act[data-n="3"]{font-size:27px}.comp-root #cp_st #cp_act:is([data-n="4"],[data-n="4l"]){font-size:20px}.comp-root #cp_st #cp_act:is([data-n="5"],[data-n="5l"]){font-size:17px}.comp-root #cp_st #cp_act:is([data-n="6"],[data-n="6l"]){font-size:14px}
-.comp-root #cp_st #cp_act2{right:122px;bottom:14px;width:92px;height:92px;background-image:var(--sk-nbtn);text-shadow:0 0 3px #0a1540,0 1px 2px #02040e,0 2px 5px #02040e}.comp-root #cp_st #cp_act2:active{background-image:var(--sk-nbtn2)}
+.comp-root #cp_st #cp_act2{right:122px;bottom:14px;width:92px;height:92px;background-image:var(--sk-nbtn)}.comp-root #cp_st #cp_act2:active{background-image:var(--sk-nbtn2)}
 /* 板：窓・横の説明・上の段 */
 .comp-root #cp_st :is(.crd8,.bd,.bd2,#cp_sh){--bc:#1d2432;background:linear-gradient(var(--bc),var(--bc)) 50%/calc(100% - 12px) calc(100% - 12px) no-repeat;border:0 solid transparent;border-radius:10px;border-image:var(--sk-win) 96 fill/38px;box-shadow:0 14px 40px #000c}
 .comp-root #cp_st :is(.jsd,.sid,.stp,.rtop,.pbar){--bc:#202531;background:linear-gradient(var(--bc),var(--bc)) 50%/calc(100% - 8px) calc(100% - 8px) no-repeat;border:0 solid transparent;border-radius:8px;border-image:var(--sk-plate) 44 40 fill/14px;box-shadow:0 4px 14px #0009}

@@ -1134,7 +1134,7 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const r = s.results.at(-1);
     const deaths = r?.deaths ?? [];
     overlay = openLayer(
-      h("div", { class: "overlay ark2-death-overlay arkc-break", "data-testid": "arkc-break" },
+      h("div", { class: `overlay ark2-death-overlay arkc-break${deaths.length ? "" : " none"}`, "data-testid": "arkc-break" },
         h("small", null, `${gameName()}ラウンド${s.round} 終了`),
         h("h2", null, deaths.length ? `このラウンドで感染 ${deaths.length}人` : "このラウンドの感染なし"),
         h("div", { class: "ark2-deaths" }, deaths.map((id) => h("div", { class: "ark2-dead-person" }, face(id), h("b", null, ui.name(id))))),

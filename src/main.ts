@@ -20,6 +20,7 @@ import Phaser from 'phaser';
 import { registerSW } from 'virtual:pwa-register';
 import { fitHudTitle } from './ui/hudsub';
 import './style.css';
+import './ui/titletext.css';
 import { CHANNEL } from './app/entitlement';
 import { applyUpdateIfAny, purgeOldCaches } from './app/update';
 import { onServiceWorkerUpdated, watchUpdates } from './ui/updatePill';
@@ -88,6 +89,8 @@ void loadImages(fieldUi).then(() => { fieldUiReady = true; });
 setFieldGate(() => !G.state || !G.fieldVisible || !G.field || (G.field.viewReady() && fieldUiReady));
 // ロード画面の書体（「Loading…」の字だけの 2KB の版）を先に読んでおく。初めて出した時に別の書体で出ないように
 void document.fonts?.load('italic 500 24px "FC Loading"', 'Loading.').catch(() => undefined);
+// 題名の字も先に読む（読み終わる前に題名が出ると、途中で字の形が変わって見える）
+for (const c of ['題', 'A']) void document.fonts?.load('600 24px "FC Title"', c).catch(() => undefined);
 Sound.init(G.meta.settings.bgm, G.meta.settings.se, G.meta.settings.voice);
 screens.initSettings();
 // 追加ボイス：主人公に裏切られたことに本人が気づいた時だけ、その人の声を鳴らす
