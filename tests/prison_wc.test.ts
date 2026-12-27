@@ -304,4 +304,11 @@ describe('奈落棟のトイレ・シャワー：個室と NPC', () => {
       expect(ROOMS[R].decals!.some((d) => d.blend === 'add' && d.x === 60 && d.y === 82)).toBe(true);
     }
   });
+
+  // 2026-12-27：歩いている間、レールと滑車が上の帯（時刻・場所）に隠れていた
+  it('扉を吊るレールのある部屋は、上の帯の下に部屋の上の端から写す', () => {
+    const rooms = Object.values(ROOMS).filter((r) => r.decals?.some((d) => /(_door_rail|hung_rail)$/.test(d.image)));
+    expect(rooms.map((r) => r.id).sort()).toEqual([...INNER, 'shower_female', 'shower_male'].sort());
+    for (const r of rooms) expect(r.belowHud, r.id).toBe(true);
+  });
 });

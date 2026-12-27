@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """12-27 の納品 C（夜の場面9枚）・D/E2（表情）を取り込む。
-使い方: python3 -I scripts/import-art-1227c.py <展開したフォルダ（C_night・D_faces・E2_faces が入る）> [人物 ...]
+使い方: python3 -I scripts/import-art-1227c.py <展開したフォルダ（C_night・D_faces・E2_faces・R2_faces_fix が入る）> [--fix] [人物 ...]
 - 表情: 緑の背景を抜き、ふちの色は内側の色に合わせ、全体の色味をふだんの絵（portrait_normal）にそろえる
-- 不合格の絵（SKIP）は入れない。描き直しが届いたら SKIP から外す
+- 描き直した 14 個（FIXED）は R2_faces_fix の絵を使う
 """
 import os, sys
 import numpy as np
@@ -12,9 +12,12 @@ from scipy import ndimage as nd
 A = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public', 'assets')
 D = ['npc_03_kurose', 'npc_09_asahina', 'npc_05_shiraishi', 'npc_15_helena', 'npc_02_kanzaki', 'npc_06_kiryu', 'npc_07_tachibana', 'npc_10_kujo']
 E = ['npc_04_mido', 'npc_02_julius', 'npc_21_noir', 'npc_22_niveal', 'npc_23_sebastian']
-SKIP = {('npc_03_kurose', 'cry'), ('npc_03_kurose', 'laugh'), ('npc_03_kurose', 'resolve'), ('npc_06_kiryu', 'cry'), ('npc_06_kiryu', 'laugh'),
-        ('npc_06_kiryu', 'resolve'), ('npc_09_asahina', 'cry'), ('npc_21_noir', 'cry'), ('npc_09_asahina', 'resolve'), ('npc_04_mido', 'resolve'),
-        ('npc_02_julius', 'cry'), ('npc_02_julius', 'laugh'), ('npc_23_sebastian', 'cry'), ('npc_23_sebastian', 'laugh')}
+# 12-27 夕方の描き直し（R2_faces_fix/R1.png〜R7.png の 左, 右）。D・E2 の同じ顔の代わりに使う
+FIX = [(('npc_03_kurose', 'cry'), ('npc_03_kurose', 'laugh')), (('npc_06_kiryu', 'cry'), ('npc_06_kiryu', 'laugh')),
+       (('npc_09_asahina', 'cry'), ('npc_21_noir', 'cry')), (('npc_03_kurose', 'resolve'), ('npc_06_kiryu', 'resolve')),
+       (('npc_09_asahina', 'resolve'), ('npc_04_mido', 'resolve')), (('npc_02_julius', 'cry'), ('npc_02_julius', 'laugh')),
+       (('npc_23_sebastian', 'cry'), ('npc_23_sebastian', 'laugh'))]
+FIXED = {k: (f'R2_faces_fix/R{i + 1}.png', s) for i, pair in enumerate(FIX) for s, k in enumerate(pair)}
 CG = {1: 'bluff_living', 2: 'bluff_prison', 3: 'petition', 4: 'cards_prison', 5: 'circle_living', 6: 'radio_living', 7: 'note_tray', 8: 'duel_prison', 9: 'radio_prison'}
 
 
@@ -59,16 +62,17 @@ def match(c, al, cur):
     return out
 
 
-def faces(src, only):
+def faces(src, only, fix_only):
     for folder, who in (('D_faces', D), ('E2_faces', E)):
         n = len(who)
         for i, w in enumerate(who):
             if only and w not in only:
                 continue
             for m, f, s in (('cry', i + 1, 0), ('laugh', i + 1, 1), ('resolve', n + 1 + i // 2, i % 2)):
-                if (w, m) in SKIP:
+                if fix_only and (w, m) not in FIXED:
                     continue
-                im = Image.open(f'{src}/{folder}/{folder[0]}{f}.png').crop((768 * s, 0, 768 * s + 768, 1024))
+                file, s = FIXED.get((w, m), (f'{folder}/{folder[0]}{f}.png', s))
+                im = Image.open(f'{src}/{file}').crop((768 * s, 0, 768 * s + 768, 1024))
                 c, al = cut(im)
                 print(w, m)
                 c = match(c, al, Image.open(f'{A}/characters/{w}/portrait_normal.webp').convert('RGBA'))
@@ -106,6 +110,8 @@ def pencil(im):
 
 if __name__ == '__main__':
     src, only = sys.argv[1], sys.argv[2:]
-    faces(src, only)
-    if not only:
+    fix_only = '--fix' in only  # 描き直しの 14 個だけ
+    only = [w for w in only if w != '--fix']
+    faces(src, only, fix_only)
+    if not only and not fix_only:
         night(src)

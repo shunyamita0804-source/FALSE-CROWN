@@ -281,7 +281,7 @@ function prisonWc(kind: 'toilet' | 'shower'): RoomSrc[] {
     const pre = `p${kind[0]}_${g}`;
     return {
       id, name: `奈落棟 ${g === 'm' ? '男性用' : '女性用'}${kind === 'toilet' ? 'トイレ' : 'シャワー室'}`, floor: 'B1', area: 'prison', theme: 'prison', w: 20, h: 12, ph: 720,
-      image: `maps/b1/prison_${kind}_interior`, gender: g,
+      image: `maps/b1/prison_${kind}_interior`, gender: g, belowHud: true, // 個室の扉を吊るレールと滑車が、上の帯に隠れないように
       walk: kind === 'toilet' ? [[1,4,18,9]] : [[1,4,16,7],[1,8,18,9]],
       block: [],
       doors: [D('to_vestibule','down',9,9,2,vest,door,'door',kind === 'toilet' ? 'トイレ前室' : 'シャワー前室')],

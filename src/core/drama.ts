@@ -257,10 +257,9 @@ export function dramaText(s: GameState, t: string, x: DramaCtx): string {
 
 /** 絵の無い表情の代わり（通常の顔に戻ると、泣く・笑う場面で気持ちが消えるため） */
 const FACE_ALT: Partial<Record<string, string[]>> = {
-  npc_03_kurose: ['resolve', 'sp_flustered'], npc_05_shiraishi: ['sp_flustered'], npc_06_kiryu: ['cry', 'laugh', 'resolve'],
-  npc_07_tachibana: ['cry', 'laugh', 'resolve'], npc_09_asahina: ['laugh', 'resolve'],
+  npc_03_kurose: ['sp_flustered'], npc_05_shiraishi: ['sp_flustered'],
 };
-const ALT: Record<string, string> = { cry: 'sad', laugh: 'smile', resolve: 'normal', sp_flustered: 'surprise' };
+const ALT: Record<string, string> = { sp_flustered: 'surprise' };
 const faceOf = (who: string, e?: string): string | undefined => (e && FACE_ALT[who]?.includes(e) ? ALT[e] : e);
 
 export interface PlayLine { s: string; t: string; e?: string }
