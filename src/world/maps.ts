@@ -281,7 +281,7 @@ function prisonWc(kind: 'toilet' | 'shower'): RoomSrc[] {
     const pre = `p${kind[0]}_${g}`;
     return {
       id, name: `奈落棟 ${g === 'm' ? '男性用' : '女性用'}${kind === 'toilet' ? 'トイレ' : 'シャワー室'}`, floor: 'B1', area: 'prison', theme: 'prison', w: 20, h: 12, ph: 720,
-      image: `maps/b1/prison_${kind}_interior`, gender: g,
+      image: `maps/b1/prison_${kind}_interior`, gender: g, belowHud: true, // 個室の扉を吊るレールと滑車が、上の帯に隠れないように
       walk: kind === 'toilet' ? [[1,4,18,9]] : [[1,4,16,7],[1,8,18,9]],
       block: [],
       doors: [D('to_vestibule','down',9,9,2,vest,door,'door',kind === 'toilet' ? 'トイレ前室' : 'シャワー前室')],
@@ -970,7 +970,7 @@ const ROOMS_SRC: RoomSrc[] = [
     decals: [
       { image: 'props/hall/front_wall_foreground', x: 0, y: 896, w: 2240, h: 256, depth: 1149.5 },
       { image: 'props/hall/screen_frame', x: 160, y: 82, w: 704, h: 219, depth: 1 },
-      { image: 'props/hall/screen_crown', x: 430, y: 0, w: 165, h: 82, depth: 1 },
+      { image: 'props/hall/screen_crown', x: 449, y: 19, w: 126, h: 65, depth: 1 },
       { image: 'props/hall/stage_shadow', x: 128, y: 400, w: 772, h: 20, depth: 0.9 },
       { image: 'props/hall/stage', x: 128, y: 320, w: 772, h: 90, depth: 1 },
     ],

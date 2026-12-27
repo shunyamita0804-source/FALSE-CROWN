@@ -56,7 +56,7 @@ function voidWhy(c: InfoCard): 'funds' | 'taken' | undefined {
 
 function gateChip(g: Gate | null | 'secret'): HTMLElement {
   if (!g || g === 'secret') return h('span', { class: 'ci-gate none' }, t(g === 'secret' ? 'cg.secret' : 'cg.undecided'));
-  return h('span', { class: `ci-gate g-${g}` }, (day12(`gate_chip_${g}`, 'ci-gimg') ?? day12(`gate_${g}_closed`, 'ci-gimg')), h('b', null, gateName(g)));
+  return h('span', { class: `ci-gate g-${g}` }, (day12(`gate_ball_${g}_normal`, 'ci-gimg') ?? day12(`gate_${g}_closed`, 'ci-gimg')), h('b', null, gateName(g)));
 }
 
 /** カードの右の札：門。ただし「当てにならない」と「組まないで」は門ではなく、その中身を短く出す */

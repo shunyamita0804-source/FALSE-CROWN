@@ -42,7 +42,7 @@ export class BootScene extends Phaser.Scene {
     }
     // UI 第5便（フィールドの札・印、2026-12-01）：名前の札・扉の名札・出口の札と矢印・調べる印。表示の 2 倍の絵
     for (const f of files) {
-      const m = /^ui\/v11\/field\/((?:person_name|door_name|exit_|inspect_marker|conversation_bubble_light)[a-z_]*)\.(?:png|webp|jpg)$/.exec(f);
+      const m = /^ui\/v11\/field\/((?:person_name|door_name|exit_|inspect_marker|conversation_bubble_light|bubble_cream)[a-z_]*)\.(?:png|webp|jpg)$/.exec(f);
       if (m) this.load.image(`fld:${m[1]}`, `assets/${f}`);
     }
     const has2x = new Set(files.map((f) => f.replace(/\.(png|webp|jpg)$/i, '')).filter((p) => p.endsWith('@2x')));

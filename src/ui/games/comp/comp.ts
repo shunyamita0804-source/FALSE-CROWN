@@ -58,7 +58,7 @@ function watch(v: CompView, ui: MatchUi): HTMLElement {
 const SKIN: Record<string, string> = {
   navy: 'ui/pk/btn_navy', navy2: 'ui/pk/btn_navy_on', gold: 'ui/pk/btn_gold', gold2: 'ui/pk/btn_gold_on', red: 'ui/pk/btn_red', red2: 'ui/pk/btn_red_on', off: 'ui/pk/btn_off',
   rbtn: 'ui/button/redbtn/ui_redbtn_idle', rbtn2: 'ui/button/redbtn/ui_redbtn_pressed', rbtn0: 'ui/button/redbtn/ui_redbtn_disabled', nbtn: 'ui/button/redbtn/ui_redbtn_navy', nbtn2: 'ui/button/redbtn/ui_redbtn_navy_pressed',
-  win: 'ui/panel/window', plate: 'ui/panel/nameplate', talk: 'ui/talk/window', name: 'ui/talk/name_plate', chip: 'ui/v11/match/cg_round_chip', chip2: 'ui/v11/match/cg_round_chip_now',
+  win: 'ui/panel/window_ornate', plate: 'ui/panel/nameplate', talk: 'ui/talk/window', name: 'ui/talk/name_plate', chip: 'ui/v11/match/cg_round_chip', chip2: 'ui/v11/match/cg_round_chip_now',
   r1: 'ui/v11/common/rank_1', r2: 'ui/v11/common/rank_2', r3: 'ui/v11/common/rank_3', env: 'comp/p_env', ledger: 'cbank/ledger', crown: 'ui/icons/rank', tag: 'ui/v11/match/tag_gold', tag2: 'ui/v11/match/tag_red',
   vgold: 'comp/cut_velvet_gold', vnavy: 'comp/cut_velvet_navy', vred: 'comp/cut_velvet_red',
 };
