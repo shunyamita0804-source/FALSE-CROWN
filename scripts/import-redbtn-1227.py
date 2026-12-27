@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """丸いボタンの絵（依頼 F・H、2026-12-27）を取り込む。
 
-  python3 scripts/import-redbtn-1227.py F1.png [H1.png]
+  python3 scripts/import-redbtn-1227.py F1.png [H2.png]   （F1 を - にすると、映りこみだけ作る）
 
 F1（緑の背景、512 四方が横3×縦2：上が赤・下が紺、左から ふだん・押した時・押せない時）を切り抜き、
 玉と、上のほうの映りこみ（昼の窓）を分ける。玉は映りこみを外した絵、映りこみは半透明の別の絵にする
-（いる場所で映りこみだけ替える。src/ui/btnrefl.ts）。H1（黒い背景、同じ並び）があれば、ほかの場所の映りこみも作る。
+（いる場所で映りこみだけ替える。src/ui/btnrefl.ts）。H2（黒い背景、同じ並び。届いた2枚のうち、実寸で形が見分けられるほう）があれば、ほかの場所の映りこみも作る。
 """
 import sys
 from pathlib import Path
@@ -15,7 +15,9 @@ from PIL import Image
 OUT = Path(__file__).resolve().parent.parent / 'public/assets/ui/button/redbtn'
 S = 352
 NAMES = {(0, 0): 'idle', (0, 1): 'pressed', (0, 2): 'disabled', (1, 0): 'navy', (1, 1): 'navy_pressed', (1, 2): 'navy_disabled'}
-SCENES = ['night', 'abyss', 'arena', 'ark', 'ls', 'comp']  # H1 の並び
+SCENES = ['night', 'abyss', 'arena', 'ark', 'ls', 'comp']  # H の並び
+# 昼の窓と同じくらいの見え方になるように、場所ごとに明るさを足す
+GAIN = {'comp': 1.8, 'abyss': 1.5}
 
 y4, x4 = np.mgrid[0:S * 4, 0:S * 4]
 DISC = np.asarray(Image.fromarray(((np.hypot(x4 - S * 2 + .5, y4 - S * 2 + .5) < S * 2 - 3) * 255).astype(np.uint8)).resize((S, S), Image.BOX)) / 255
@@ -54,8 +56,8 @@ def without_window(b):
 
 
 def main():
-    sheet = Image.open(sys.argv[1]).convert('RGB')
-    for (row, col), name in NAMES.items():
+    sheet = None if sys.argv[1] == '-' else Image.open(sys.argv[1]).convert('RGB')
+    for (row, col), name in (NAMES.items() if sheet else []):
         b = ball(sheet, row, col)
         f = without_window(b)
         save(name, f, DISC)
@@ -68,9 +70,9 @@ def main():
         for i, name in enumerate(SCENES):
             x, y = i % 3 * 512 + 37, i // 3 * 512 + 36
             c = np.asarray(sheet.resize((S, S), Image.LANCZOS, box=(x, y, x + 437, y + 441))).astype(float)
-            a = np.clip(c.max(2) / 255 - .02, 0, 1)
+            a = np.clip((c.max(2) / 255 - .02) * GAIN.get(name, 1.35), 0, 1)
             a = np.where(RAD < .474, a, 0)
-            save(f'refl_{name}', np.where((a > 0)[..., None], c / np.maximum(a, .02)[..., None], 255), a)
+            save(f'refl_{name}', np.where((a > 0)[..., None], c / np.maximum(c.max(2), 1)[..., None] * 255, 255), a)
 
 
 main()

@@ -226,7 +226,7 @@ export function cgVoiced(ctx: TutCtx = {}): VoicedGuide {
               act('coop', 'cmd_gate_coop', t('vt.cg.aTeam'), t('vt.cg.aTeamNote')),
               act('meet', 'cmd_gate_request', t('vt.cg.aMeet'), t('vt.cg.aMeetNote')),
               // 門は受付室の大画面で押す（2026-12-16 本人：最初の端末の受け取りは無くした）
-              act('pick', 'gate_chip_red', t('vt.cg.aPick'), t('vt.cg.aPickNote'))),
+              act('pick', 'gate_ball_red_normal', t('vt.cg.aPick'), t('vt.cg.aPickNote'))),
             h('div', { class: 'cgv-warn', 'data-f': 'promise' }, h('b', null, t('vt.cg.fPromise')), h('span', null, t('vt.cg.fSelf'))));
           return { el, cues: [{ at: 0.02, run: () => focus(el, '[data-f="talk"]') }, { at: 0.18, run: () => focus(el, '[data-f="ask"], [data-f="coop"], [data-f="meet"]') }, { at: 0.42, run: () => focus(el, '[data-f="pick"]') }, { at: 0.55, run: () => focus(el, '[data-f="promise"]') }] };
         },
