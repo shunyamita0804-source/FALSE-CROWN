@@ -96,6 +96,8 @@ export const DOOR_X = [467, 822];
 export const SAFE_X = [496, 768, 1040];
 /** A の部屋の、大きな金庫の扉の前と、右の柱にある投入口 */
 export const VAULT = { x: 830, y: 316 };
+/** A の部屋の、丸い扉の横の中央 */
+export const VAULT_DOOR_X = 775;
 export const SLOT = { x: 960, y: 193 };
 /** 受付室の床の落とし穴（扉の正面）。b＝穴の手前のふち */
 const HOLE = { x: 545, y: 346, w: 190, h: 162, b: 502 };

@@ -24,8 +24,8 @@ const b64 = (f) => fs.readFileSync(path.join(SRC, f)).toString('base64');
 function html(w, h) {
   // 王冠はスクリーンの高さの 92%。左右に FALSE / CROWN を、王冠をはさんで振り分ける（中央の壇に向いた左右対称の画面）
   const crown = Math.round(h * 0.94);
-  // 文字は左右の端に余白が残る大きさ（FALSE・CROWN と王冠で画面の幅の 8 割ほど）
-  const fs1 = Math.round(Math.min(h * 0.27, (w * 0.8 - crown) / 2 / 3.9));
+  // 文字は左右の端に余白が残る大きさ。王冠を画面の真ん中に置くので、長い方の CROWN で決まる
+  const fs1 = Math.round(Math.min(h * 0.27, (w * 0.76 - crown) / 2 / 3.9));
   return `<!doctype html><html><head><style>
 @font-face { font-family: Cinzel; src: url(data:font/ttf;base64,${b64('Cinzel-VariableFont_wght.ttf')}) format('truetype'); font-weight: 400 900; }
 html, body { margin: 0; background: #000; }
@@ -38,11 +38,12 @@ html, body { margin: 0; background: #000; }
               radial-gradient(ellipse 120% 140% at 50% 50%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.55) 100%); }
 .glow { position: absolute; left: 50%; top: 50%; width: ${Math.round(crown * 1.6)}px; height: ${Math.round(crown * 1.1)}px; transform: translate(-50%, -50%);
   background: radial-gradient(ellipse at center, rgba(255,196,90,0.22), rgba(255,196,90,0) 65%); }
-.row { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: ${Math.round(h * 0.04)}px; }
+/* 王冠は画面の真ん中（2026-12-27。前は文字を含めた全体を中央にしていたので、FALSE が短い分だけ王冠が左へ約 4% ずれていた） */
+.row { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: ${Math.round(h * 0.04)}px; }
 .crown { width: ${crown}px; height: ${crown}px; flex: none; background: url(data:image/png;base64,${b64('crown_hex_cut.png')}) center / contain no-repeat;
   filter: drop-shadow(0 0 ${Math.round(h * 0.05)}px rgba(255,190,80,0.45)); }
 .word { position: relative; font-family: Cinzel; font-weight: 700; font-size: ${fs1}px; letter-spacing: 0.12em; line-height: 1; white-space: nowrap; }
-.word.l { text-align: right; margin-right: -0.12em; }
+.word.l { justify-self: end; margin-right: -0.12em; } .word.r { justify-self: start; }
 .word .fill { position: relative; display: block;
   background: linear-gradient(180deg, #fff6d2 0%, #f3d27f 28%, #c99436 52%, #8a5a17 60%, #d6a84c 78%, #fbe39a 100%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
@@ -53,7 +54,8 @@ html, body { margin: 0; background: #000; }
 .word .rule { position: absolute; left: 0; right: 0.12em; height: ${Math.max(1, Math.round(h * 0.012))}px;
   background: linear-gradient(90deg, rgba(214,168,76,0), rgba(214,168,76,0.95) 30%, rgba(255,230,160,1) 50%, rgba(214,168,76,0.95) 70%, rgba(214,168,76,0)); }
 .word .rule.t { top: -0.42em; } .word .rule.b { bottom: -0.42em; }
-.word.l .rule { background: linear-gradient(90deg, rgba(214,168,76,0), rgba(214,168,76,0.9) 45%, rgba(255,230,160,1)); }
+/* 左の細線は、右と同じ長さ（--rw＝CROWN の幅） */
+.word.l .rule { left: auto; right: 0.12em; width: var(--rw); background: linear-gradient(90deg, rgba(214,168,76,0), rgba(214,168,76,0.9) 45%, rgba(255,230,160,1)); }
 .word.r .rule { left: 0.12em; right: 0; background: linear-gradient(90deg, rgba(255,230,160,1), rgba(214,168,76,0.9) 55%, rgba(214,168,76,0)); }
 .word .gem { position: absolute; width: ${Math.round(h * 0.05)}px; height: ${Math.round(h * 0.05)}px; transform: translate(-50%, -50%) rotate(45deg);
   background: linear-gradient(135deg, #fff2c0, #c9973a); box-shadow: 0 0 ${Math.round(h * 0.03)}px rgba(255,200,100,0.8); }
@@ -106,6 +108,7 @@ html, body { margin: 0; background: transparent; }
     const page = await browser.newPage({ viewport: { width: s.w, height: s.h }, deviceScaleFactor: s.k });
     await page.setContent(html(s.w, s.h));
     await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(() => { const em = parseFloat(getComputedStyle(document.querySelector('.word.r')).fontSize); document.querySelector('.word.l').style.setProperty('--rw', `${document.querySelector('.word.r').offsetWidth - em * 0.12}px`); });
     await page.waitForTimeout(200);
     const png = path.join(require('os').tmpdir(), `idle_${s.name}.png`);
     const webp = path.join(OUT, `idle_${s.name}.webp`);
