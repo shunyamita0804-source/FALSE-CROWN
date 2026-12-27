@@ -1137,3 +1137,10 @@
 - 録音の無い反応には、台詞の言葉と重ならない短い声（笑い・驚き）だけを頭に鳴らす（hkFit.ts の wordless）。合う物が無ければ無音で、♪ も出さない。ほかの場面の選び方は変えない
 - モニカの返し（npc_26_monica/lines/073.mp3）は、一言集の ans_glad1 と lines/005 をつないだ仮の声。1/2 に元の台詞「えへへ、ありがとっ！ ……今の、カメラ撮ってたよね？」を録り、声と一緒に字幕も戻す（scripts/voice/record_plan.json の rerecord）
 - 主人公の職業への反応（job_reactions.json の intro）も、自己紹介の反応と同じフルボイスの範囲にし、録音の台本に入れる
+
+## D-3265 12-27 仮の絵を置き換える時の決まり（v0.261.16）
+
+- 本人「仮になっているところ全てデザインする。クオリティが低い物は全てデザインする」。全部の絵と実際の画面を見て、描き手でないと直らない物は依頼、ほかはこちらで直す
+- 遊べる家具（inspects の glow）の光は、家具の絵の形をぼかして後ろに置く（FieldScene.propHalo）。家具の絵は床を残さず抜いた物を使う
+- 題名の画面（screenZoom）は、その競技の説明の画面と同じ backgrounds/tut_bg_<id> を暗くして敷く。新しい競技を足す時は mainZoomLabels に id を渡す。絵が無ければ紺の無地のまま
+- 納品の原本は resources/ui_original/art_1227/、取り込みは scripts/import-art-1227.py。アロー・ナイトの奈落棟の卓は scripts/tools/make-arrow-prison-table.py で作る

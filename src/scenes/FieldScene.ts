@@ -169,6 +169,8 @@ interface SneakArt {
  */
 const bubbleSeen = new WeakMap<object, number>();
 /** 吹き出しの「〇〇さん」を、話す人の呼び方にそろえる（1つの吹き出しにつき1回だけ。npc/lineCtx.ts） */
+/** 遊べる家具の光（propHalo）が、絵のまわりへ広がる幅 */
+const HALO_PAD = 32;
 const calledOnce = new WeakSet<object>();
 const calledRight = <B extends { text: string }>(id: string, b: B): B => {
   if (!calledOnce.has(b)) { calledOnce.add(b); if (getLang() === 'ja') b.text = fixCalls(id, heroHonor(id, b.text, sourceOf(b.text))); }
@@ -1910,14 +1912,12 @@ export class FieldScene extends Phaser.Scene {
     for (const ins of inspectsOf(room, s.flags)) {
       const prop = ins.glow ? furnitureOf(room.id)?.props.find((p) => p.id === ins.glow) : undefined;
       if (!prop) continue;
-      const g = this.add.graphics().setDepth(prop.depth + 6).setBlendMode(Phaser.BlendModes.ADD);
-      for (let i = 0; i < 4; i++) {
-        g.lineStyle(10 - i * 2, 0xf1c86a, 0.16 + i * 0.12);
-        g.strokeRoundedRect(prop.x + 4 - i * 3, prop.y + 4 - i * 3, prop.w - 8 + i * 6, prop.h - 8 + i * 6, 18);
-      }
-      g.fillStyle(0xf1c86a, 0.1);
-      g.fillRoundedRect(prop.x + 6, prop.y + 6, prop.w - 12, prop.h - 12, 14);
-      this.tweens.add({ targets: g, alpha: 0.35, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      // 物の形にそった光を、物のすぐ後ろに置く（前は四角い枠の線で、床ごと光って見えた。2026-12-27 に卓の絵を抜き直した）
+      const halo = this.propHalo(prop.img);
+      if (!halo) continue;
+      const m = HALO_PAD * (prop.w / halo.w);
+      const g = this.add.image(prop.x - m, prop.y - m, halo.key).setOrigin(0).setDisplaySize(prop.w + m * 2, prop.h + m * 2).setDepth(prop.depth - 0.5);
+      this.tweens.add({ targets: g, alpha: 0.4, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       this.marks.push(g);
     }
     // 背景に描かれた物を光らせる所（オープニングの芳名帳。印が立っている間だけ）
@@ -2822,6 +2822,24 @@ export class FieldScene extends Phaser.Scene {
     g.drawImage(icon, (S - M) / 2, (S - M) / 2, M, M);
     this.textures.addCanvas(key, c);
     return key;
+  }
+
+  /** 遊べる家具の後ろの光：家具の絵の形を金色にぼかした絵（まわりに HALO_PAD の余白）。家具の絵がまだ無ければ null */
+  private propHalo(img: string): { key: string; w: number } | null {
+    const src = `asset:${img}`, key = `halo:${img}`;
+    if (!this.textures.exists(src)) return null;
+    const art = this.textures.get(src).getSourceImage() as HTMLImageElement;
+    if (!this.textures.exists(key)) {
+      const c = document.createElement('canvas');
+      c.width = art.width + HALO_PAD * 2; c.height = art.height + HALO_PAD * 2;
+      const g = c.getContext('2d')!;
+      for (const [blur, color] of [[24, 'rgba(255,214,110,0.9)'], [12, 'rgba(255,228,150,1)'], [5, 'rgba(255,244,200,1)']] as const) {
+        g.shadowBlur = blur; g.shadowColor = color;
+        g.drawImage(art, HALO_PAD, HALO_PAD);
+      }
+      this.textures.addCanvas(key, c);
+    }
+    return { key, w: art.width };
   }
 
   /** 調べる印：行動ボタンの対象になっている所だけ光る絵にする */
