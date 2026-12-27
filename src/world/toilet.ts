@@ -11,7 +11,7 @@
  *   → 共用部の人と洗面台 300（足元 y と sort_y の順）→ 出口の壁 500。個室の中の層に入れるのは、
  *   その個室の利用者で、絵の上の足元が扉の線（y 286）より奥にいる時だけ（y が小さいだけでは入れない）。
  * シャワー室の男女の内部（本人納品のシャワー 完成素材 v1、2026-11-29、docs/shower.md）も同じ仕組みで動かす（種類 'shower'）。
- * 違いは：扉は壁の中へ引き込む引き戸で、開け閉めの途中は扉の板（leaf）を横へ動かして描く（doorProgress）。
+ * 違いは：扉は引き戸で（壁の手前のレールに吊る。奈落棟のトイレも同じ）、開け閉めの途中は扉の板（leaf）を横へ動かして描く（doorProgress）。
  * 使用中は閉めた扉の奥で、着替えの位置 → 奥のシャワーの位置 → 着替えの位置と動く（任意。絵の上だけ）。
  * 共用の設備はタオル棚（使う前）と返却かご（使った後）。
  * DOM にも Phaser にも依存しない。
@@ -62,8 +62,10 @@ export interface CubicleDef {
   indicator: [number, number];
   /** シャワー：着替えの位置から奥のシャワーの位置への経路（使用中に閉めた扉の奥で往復する） */
   shower?: [number, number][];
-  /** シャワー：引き戸の板（閉じた位置の左上と、開く向きの移動量。開け閉めの途中だけ、壁の下に描く） */
+  /** 引き戸の板（閉じた位置の左上と、開く向きの移動量） */
   leaf?: { image: string; closed: [number, number]; slide: [number, number]; w: number; h: number };
+  /** 引き戸を壁の手前のレールに吊る。leaf の板 1 枚を閉・途中・開のすべてで使い、開いた板は壁の前に見えたまま残る */
+  hung?: boolean;
 }
 
 /** 共用の設備（洗面台・タオル棚・返却かご）。at は使う時に立つマス、dir はその時の向き、sortY は前景の重なりの基準 */
@@ -81,29 +83,34 @@ export const BASINS: BasinDef[] = [
  * シャワーの個室（納品の male/female placement.json の cubicles。男女で同じ）。扉の前のマスは納品の接近位置 (460,350)・(825,350) に近いマス。
  * route は entry・inside・changing（着替えの位置）、shower は route_to_shower。
  */
-const LEAF = 'props/shower/pocket_door_leaf';
+/** 扉は木の引き戸で、壁の手前の真鍮のレールに吊る（2026-12-27、奈落棟と同じ考え）。1 は左、2 は右へ動く（まん中の灯りにかぶらないように）。板は絵の左上から (8, 26) の 180×228 */
+const livingDoor = (n: 1 | 2, x: number, slide: number): Pick<CubicleDef, 'doorOpen' | 'doorClosed' | 'doorRect' | 'leaf' | 'hung'> => {
+  const image = `props/shower/hung_door_${n}`;
+  return { doorOpen: image, doorClosed: image, doorRect: [x - 8, 28, 204, 264], leaf: { image, closed: [x - 8, 28], slide: [slide, 0], w: 204, h: 264 }, hung: true };
+};
 export const SHOWER_CUBICLES: CubicleDef[] = [
-  { id: 'cubicle_1', front: { x: 7, y: 4 }, route: [[460, 299], [460, 265], [460, 240]], shower: [[460, 215], [460, 174]], aperture: [375, 541], doorOpen: 'props/shower/cubicle_1_door_open', doorClosed: 'props/shower/cubicle_1_door_closed', indicator: [434, 35], leaf: { image: LEAF, closed: [375, 60], slide: [-170, 0], w: 166, h: 222 } },
-  { id: 'cubicle_2', front: { x: 12, y: 4 }, route: [[825, 299], [825, 265], [825, 240]], shower: [[825, 215], [825, 174]], aperture: [740, 906], doorOpen: 'props/shower/cubicle_2_door_open', doorClosed: 'props/shower/cubicle_2_door_closed', indicator: [799, 35], leaf: { image: LEAF, closed: [740, 60], slide: [-170, 0], w: 166, h: 222 } },
+  { id: 'cubicle_1', front: { x: 7, y: 4 }, route: [[460, 299], [460, 265], [460, 240]], shower: [[460, 215], [460, 174]], aperture: [375, 541], indicator: [582, 160], ...livingDoor(1, 368, -166) },
+  { id: 'cubicle_2', front: { x: 12, y: 4 }, route: [[825, 299], [825, 265], [825, 240]], shower: [[825, 215], [825, 174]], aperture: [740, 906], indicator: [682, 160], ...livingDoor(2, 733, 166) },
 ];
 /**
  * 奈落棟のトイレ・シャワーの個室（本人納品の奈落 水回り v1、2026-11-30、docs/prison_wc.md）。
- * 経路・入口の左右・扉の前のマスは生活棟と同じ寸法。違いは、扉がどちらも壁の中へ引き込む引き戸で、
- * 開・閉の絵が物の大きさに切った画布（doorRect）であること。開け閉めの途中は閉じた絵をそのまま横へ動かす（板だけの絵なので）。
+ * 経路・入口の左右・扉の前のマスは生活棟と同じ寸法。扉はトイレもシャワーも壁の手前のレールに吊った引き戸で、
+ * 開いた板が壁の前に見えたまま残ること（2026-12-27 本人「横にスライドして見えなくなるのもおかしい」「レールがいいかも」）。
+ * 板の絵は滑車・吊り金具・影つきで 204×262、板そのものは絵の左上から (8, 26) の 180×226。2 枚とも左へ動く。
  * 空き・使用中の表示は 44×22（INDICATOR_PRISON）。
  */
 const PW = 'props/prison_wc/';
-const prisonDoor = (p: string, c: 1 | 2, x: number, w: number, slide: number): Pick<CubicleDef, 'doorOpen' | 'doorClosed' | 'doorRect' | 'leaf'> => ({
-  doorOpen: `${PW}${p}_cubicle_${c}_door_open`, doorClosed: `${PW}${p}_cubicle_${c}_door_closed`, doorRect: [x, 56, w, 230],
-  leaf: { image: `${PW}${p}_cubicle_${c}_door_closed`, closed: [x, 56], slide: [slide, 0], w, h: 230 },
-});
+const prisonDoor = (p: string, x: number, slide: number): Pick<CubicleDef, 'doorOpen' | 'doorClosed' | 'doorRect' | 'leaf' | 'hung'> => {
+  const image = `${PW}${p}_cubicle_door`;
+  return { doorOpen: image, doorClosed: image, doorRect: [x - 8, 32, 204, 262], leaf: { image, closed: [x - 8, 32], slide: [slide, 0], w: 204, h: 262 }, hung: true };
+};
 export const PRISON_TOILET_CUBICLES: CubicleDef[] = [
-  { id: 'cubicle_1', front: { x: 7, y: 4 }, route: [[490, 298], [490, 264], [486, 238]], aperture: [380, 554], indicator: [324, 140], ...prisonDoor('t', 1, 201, 354, -178) },
-  { id: 'cubicle_2', front: { x: 13, y: 4 }, route: [[840, 298], [840, 264], [836, 238]], aperture: [730, 904], indicator: [674, 140], ...prisonDoor('t', 2, 551, 354, -178) },
+  { id: 'cubicle_1', front: { x: 7, y: 4 }, route: [[490, 298], [490, 264], [486, 238]], aperture: [380, 554], indicator: [324, 140], ...prisonDoor('t', 377, -166) },
+  { id: 'cubicle_2', front: { x: 13, y: 4 }, route: [[840, 298], [840, 264], [836, 238]], aperture: [730, 904], indicator: [674, 140], ...prisonDoor('t', 727, -166) },
 ];
 export const PRISON_SHOWER_CUBICLES: CubicleDef[] = [
-  { id: 'cubicle_1', front: { x: 7, y: 4 }, route: [[460, 299], [460, 265], [460, 240]], shower: [[460, 215], [460, 174]], aperture: [375, 541], indicator: [319, 140], ...prisonDoor('s', 1, 204, 338, -170) },
-  { id: 'cubicle_2', front: { x: 12, y: 4 }, route: [[825, 299], [825, 265], [825, 240]], shower: [[825, 215], [825, 174]], aperture: [740, 906], indicator: [684, 140], ...prisonDoor('s', 2, 569, 338, -170) },
+  { id: 'cubicle_1', front: { x: 7, y: 4 }, route: [[460, 299], [460, 265], [460, 240]], shower: [[460, 215], [460, 174]], aperture: [375, 541], indicator: [319, 140], ...prisonDoor('s', 368, -168) },
+  { id: 'cubicle_2', front: { x: 12, y: 4 }, route: [[825, 299], [825, 265], [825, 240]], shower: [[825, 215], [825, 174]], aperture: [740, 906], indicator: [684, 140], ...prisonDoor('s', 733, -168) },
 ];
 /** 奈落棟の洗面台（奈落 1201b で奥の壁の右寄りに 2 台。前のマスで上を向く。sortY は絵の下の端） */
 export const PRISON_BASINS: BasinDef[] = [
@@ -141,7 +148,7 @@ export const indicatorOf = (roomId: string) => (isPrisonWcRoom(roomId) ? INDICAT
 /** 扉の線（足元がこれより奥なら個室の中の層） */
 export const DOOR_LINE_Y = 286;
 /** 描き順（README の層） */
-export const LAYER = { inside: 100, door: 150, wall: 200, indicator: 220, common: 300, exit: 500 };
+export const LAYER = { inside: 100, door: 150, wall: 200, hung: 204, indicator: 220, common: 300, exit: 500 };
 
 export type CubiclePhase = 'walk' | 'open1' | 'in' | 'close1' | 'use' | 'open2' | 'out' | 'close2';
 export interface CubicleUse { who: CharId; phase: CubiclePhase; t: number; useMs: number; /** 主人公が「出る」を押した（主人公は押すまで中にいる） */ exit?: boolean; /** 扉の前をふさがれて待ち始めた時刻と、中から声をかけた印 */ blocked?: number; asked?: boolean; /** 扉の前がふさがっているので、代わりに出る隣のマス */ side?: { x: number; y: number } }

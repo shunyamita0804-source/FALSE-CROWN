@@ -33,6 +33,10 @@ const { newPhoneContext, seeStories } = require('./iphone.cjs');
     for (const k of Object.keys(s.flags)) if (/^(sneak|night|big:|circle:)/.test(k)) delete s.flags[k];
     for (const a of Object.values(s.actors)) { a.goal = undefined; a.path = []; a.route = []; a.step = undefined; a.talkCd = { hero: 0 }; a.alive = true; a.house = 'living'; a.busyUntil = s.simTime + 1e9; }
     s.actors.hero.busyUntil = 0;
+    // 告白部屋の呼び出しは今夜は断ったことにする（奈落棟の夜の輪とぶつかる）
+    s.tv = { votes: {}, shown: [], heat: {}, conf: {}, confCalled: [], confSkipped: [2], confNpc: {} };
+    // 誕生日会とほかの大きな出来事も、今夜は起きないことにする
+    s.flags.birthday = JSON.stringify({ who: 'npc_04_mido', day: 1, done: true }); s.flags['big:2'] = 'x';
     // NPC どうしの小さな出来事（話し込む・集まる）は済んだことにする（同じ部屋で人を留めて、輪の確認とぶつかる）
     if (s.life) { s.life.scenes ??= { troubleDone: [], pairsDone: [], rnd: {}, rndGen: {} }; s.life.scenes.staged = { day: 2, done: true, key: 'x', id: 'x', a: 'npc_02_kanzaki', b: 'npc_03_kurose', wing: prison ? 'prison' : 'living', room: 'talk_room' }; }
     if (prison) { s.actors.hero.house = 'prison'; s.wing = { ...(s.wing || {}), unity: 40 }; }
@@ -137,7 +141,7 @@ const { newPhoneContext, seeStories } = require('./iphone.cjs');
 
   // 4. 奈落棟の夜
   await boot(); await reset(true);
-  const P = ['npc_04_mido', 'npc_07_tachibana', 'npc_12_kuze'];
+  const P = ['npc_04_mido', 'npc_07_tachibana', 'npc_10_kujo'];
   await circle('prison_cells', ['dining_upper_3', 'dining_upper_4', 'dining_lower_3'], P, true);
   const t4 = await waitChoose(20000, /奈落棟の夜/);
   check('奈落棟の夜：共同牢の食卓の輪に声がかかる', /奈落棟の夜/.test(t4), t4.slice(0, 60));

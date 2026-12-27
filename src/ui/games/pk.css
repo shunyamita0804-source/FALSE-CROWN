@@ -204,11 +204,11 @@
 .pks-ex small { font-size: 12px; color: #d3d9ec; }
 
 /* 全画面の幕 */
-.pks-full { position: absolute; inset: 0; display: none; overflow: hidden; background: radial-gradient(ellipse at 50% 50%, #1c2656, #070a1c 75%); }
+.pks-full { position: absolute; inset: 0; display: none; overflow: hidden; background: #070a1c url('/assets/ui/stage/pk.webp') center / cover no-repeat; }
 .pks-full.on { display: block; }
 .pks-full.breach { background: radial-gradient(ellipse at 50% 50%, #6a1426, #16040a 78%); }
 .pks-full.broke { background: radial-gradient(ellipse at 50% 50%, #3a3a46, #08080e 78%); }
-.pks-full.talk { background: radial-gradient(ellipse at 50% 50%, #17503f, #04120e 78%); }
+.pks-full.talk { background: #04120e url('/assets/ui/stage/pk_talk.webp') center / cover no-repeat; }
 .pks-full .ln { position: absolute; left: -10%; right: -10%; height: calc(2px * var(--k)); background: linear-gradient(90deg, transparent, var(--gold), transparent); }
 .pks-full .ln.a { top: 22%; } .pks-full .ln.b { top: 80%; }
 .pks-full.end .ln.a { top: 7%; } .pks-full.end .ln.b { top: 95%; }

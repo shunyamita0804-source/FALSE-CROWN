@@ -169,6 +169,8 @@ interface SneakArt {
  */
 const bubbleSeen = new WeakMap<object, number>();
 /** 吹き出しの「〇〇さん」を、話す人の呼び方にそろえる（1つの吹き出しにつき1回だけ。npc/lineCtx.ts） */
+/** 遊べる家具の光（propHalo）が、絵のまわりへ広がる幅 */
+const HALO_PAD = 32;
 const calledOnce = new WeakSet<object>();
 const calledRight = <B extends { text: string }>(id: string, b: B): B => {
   if (!calledOnce.has(b)) { calledOnce.add(b); if (getLang() === 'ja') b.text = fixCalls(id, heroHonor(id, b.text, sourceOf(b.text))); }
@@ -265,7 +267,7 @@ export class FieldScene extends Phaser.Scene {
   /** ゲームホールの鉄格子の左右の扉（開き具合に合わせて絵を替える） */
   private hallGate: { left: Phaser.GameObjects.Image; right: Phaser.GameObjects.Image; step: number } | null = null;
   /** トイレの内部の個室の扉（開・閉）と空き・使用中の表示（world/toilet.ts） */
-  private toiletView: { id: string; open: Phaser.GameObjects.Image; closed: Phaser.GameObjects.Image; leaf?: Phaser.GameObjects.Image; leafAt?: { closed: [number, number]; slide: [number, number] }; vacant: Phaser.GameObjects.Image; occupied: Phaser.GameObjects.Image; state: string }[] = [];
+  private toiletView: { id: string; open: Phaser.GameObjects.Image; closed: Phaser.GameObjects.Image; leaf?: Phaser.GameObjects.Image; leafAt?: { closed: [number, number]; slide: [number, number] }; hung: boolean; vacant: Phaser.GameObjects.Image; occupied: Phaser.GameObjects.Image; state: string }[] = [];
   /** 奈落棟の房の格子の扉（開閉の途中の絵を順に見せる。idx は frames の何枚目か） */
   private cellDoors: { prop: FurnitureProp; img: Phaser.GameObjects.Image; shadow?: Phaser.GameObjects.Image; idx: number; at: number }[] = [];
   /** 旗で開く扉の、いま見えている絵の番号（部屋の描き直しをまたいで開く途中を続ける） */
@@ -441,8 +443,8 @@ export class FieldScene extends Phaser.Scene {
     const iron = d.kind === 'iron' || d.kind === 'black';
     const img = this.add.image(gr.x, gr.y, 'doorglow').setOrigin(0.5, 0).setDisplaySize(gr.w / 0.75, len)
       .setAngle({ up: 0, right: 90, down: 180, left: 270 }[d.dir]).setDepth(0.8).setAlpha(0).setTint(iron ? 0xb8ccff : 0xffd596).setBlendMode(Phaser.BlendModes.ADD);
-    // 広い開口部（ゲームホールの奈落棟の門など）は明るくなりすぎないよう少し抑える
-    this.tweens.add({ targets: img, alpha: gr.w > 250 ? 0.7 : 1, duration: 180, ease: 'Sine.easeOut' });
+    // 広い開口部（ゲームホールの奈落棟の門など）は明るくなりすぎないよう少し抑える。鉄の扉は床が暗い所にあり、そのままだと白く飛ぶ
+    this.tweens.add({ targets: img, alpha: iron ? 0.5 : gr.w > 250 ? 0.7 : 1, duration: 180, ease: 'Sine.easeOut' });
     this.doorFx.set(d.id, { img, until: now + 650, iron, closing: false });
     if (who !== 'hero') Sound.se(iron ? 'latch' : 'doorOpen', { volume: 0.45 });
   }
@@ -1910,14 +1912,12 @@ export class FieldScene extends Phaser.Scene {
     for (const ins of inspectsOf(room, s.flags)) {
       const prop = ins.glow ? furnitureOf(room.id)?.props.find((p) => p.id === ins.glow) : undefined;
       if (!prop) continue;
-      const g = this.add.graphics().setDepth(prop.depth + 6).setBlendMode(Phaser.BlendModes.ADD);
-      for (let i = 0; i < 4; i++) {
-        g.lineStyle(10 - i * 2, 0xf1c86a, 0.16 + i * 0.12);
-        g.strokeRoundedRect(prop.x + 4 - i * 3, prop.y + 4 - i * 3, prop.w - 8 + i * 6, prop.h - 8 + i * 6, 18);
-      }
-      g.fillStyle(0xf1c86a, 0.1);
-      g.fillRoundedRect(prop.x + 6, prop.y + 6, prop.w - 12, prop.h - 12, 14);
-      this.tweens.add({ targets: g, alpha: 0.35, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      // 物の形にそった光を、物のすぐ後ろに置く（前は四角い枠の線で、床ごと光って見えた。2026-12-27 に卓の絵を抜き直した）
+      const halo = this.propHalo(prop.img);
+      if (!halo) continue;
+      const m = HALO_PAD * (prop.w / halo.w);
+      const g = this.add.image(prop.x - m, prop.y - m, halo.key).setOrigin(0).setDisplaySize(prop.w + m * 2, prop.h + m * 2).setDepth(prop.depth - 0.5);
+      this.tweens.add({ targets: g, alpha: 0.4, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       this.marks.push(g);
     }
     // 背景に描かれた物を光らせる所（オープニングの芳名帳。印が立っている間だけ）
@@ -2224,8 +2224,7 @@ export class FieldScene extends Phaser.Scene {
 
   /**
    * トイレ・シャワーの内部：個室の扉 2 枚×開閉と、空き・使用中の表示。画像は加工せず、状態で片方だけ見せる。
-   * シャワーの引き戸は、開け閉めの途中だけ扉の板（leaf）を閉じた位置から横へ動かして、個室の前の壁の下（扉の層）に描く。
-   * 完成の開・閉の絵と板は同時には出さない（納品の README）
+   * レールに吊った引き戸（シャワー・奈落棟）は、板（leaf）1 枚を壁の手前で横へ動かし、閉・途中・開のすべてに使う
    */
   private addToiletView(room: RoomDef): void {
     if (!isCubicleRoom(room.id)) return;
@@ -2238,8 +2237,8 @@ export class FieldScene extends Phaser.Scene {
       const [dx, dy, dw, dh] = c.doorRect ?? [0, 0, 1280, 720];
       const full = (k: string) => this.add.image(dx, dy, `asset:${k}`).setOrigin(0).setDisplaySize(dw, dh).setDepth(LAYER.door);
       const ind = (k: string) => this.add.image(c.indicator[0], c.indicator[1], `asset:${k}`).setOrigin(0).setDisplaySize(INDICATOR.w, INDICATOR.h).setDepth(LAYER.indicator);
-      const leaf = c.leaf ? this.add.image(c.leaf.closed[0], c.leaf.closed[1], `asset:${c.leaf.image}`).setOrigin(0).setDisplaySize(c.leaf.w, c.leaf.h).setDepth(LAYER.door).setVisible(false) : undefined;
-      const v = { id: c.id, open: full(c.doorOpen), closed: full(c.doorClosed), leaf, leafAt: c.leaf ? { closed: c.leaf.closed, slide: c.leaf.slide } : undefined, vacant: ind(INDICATOR.vacant), occupied: ind(INDICATOR.occupied), state: '' };
+      const leaf = c.leaf ? this.add.image(c.leaf.closed[0], c.leaf.closed[1], `asset:${c.leaf.image}`).setOrigin(0).setDisplaySize(c.leaf.w, c.leaf.h).setDepth(c.hung ? LAYER.hung : LAYER.door).setVisible(false) : undefined;
+      const v = { id: c.id, open: full(c.doorOpen), closed: full(c.doorClosed), leaf, leafAt: c.leaf ? { closed: c.leaf.closed, slide: c.leaf.slide } : undefined, hung: !!c.hung, vacant: ind(INDICATOR.vacant), occupied: ind(INDICATOR.occupied), state: '' };
       this.roomObjects.push(v.open, v.closed, v.vacant, v.occupied, ...(leaf ? [leaf] : []));
       this.toiletView.push(v);
     }
@@ -2254,20 +2253,24 @@ export class FieldScene extends Phaser.Scene {
       const open = k > 0;
       const locked = cubicleLocked(G.state, this.roomId, v.id);
       const moving = k > 0 && k < 1 && !!v.leaf;
-      if (moving) {
+      // レールに吊った引き戸は、閉・開も同じ板 1 枚を動かした位置で見せる
+      const asLeaf = moving || v.hung;
+      if (asLeaf) {
         v.leaf!.setPosition(v.leafAt!.closed[0] + v.leafAt!.slide[0] * k, v.leafAt!.closed[1] + v.leafAt!.slide[1] * k);
       }
       const st = `${open ? 'o' : 'c'}${locked ? 'L' : ''}${moving ? 'm' : ''}`;
       if (st === v.state) continue;
       if (!first && v.state) {
-        if (open && v.state[0] === 'c') Sound.se('doorOpen', { volume: 0.4 });
+        // レールの引き戸は、転がる音が板の動きと重なるように、動き始めで鳴らす
+        if (v.hung) { if (moving && !v.state.endsWith('m')) Sound.se('railDoor', { volume: 0.45 }); }
+        else if (open && v.state[0] === 'c') Sound.se('doorOpen', { volume: 0.4 });
         else if (!open && v.state[0] === 'o') Sound.se('doorClose', { volume: 0.4 });
         if (locked && !v.state.includes('L')) Sound.se('latch', { volume: 0.35 });
       }
       v.state = st;
-      v.leaf?.setVisible(moving);
-      v.open.setVisible(open && !moving);
-      v.closed.setVisible(!open && !moving);
+      v.leaf?.setVisible(asLeaf);
+      v.open.setVisible(open && !asLeaf);
+      v.closed.setVisible(!open && !asLeaf);
       // 奈落棟の水回りは「空き」の印を出さず、施錠中だけ表示する（2026-12-01 本人の指摘「チェックマークは仮の UI」）
       v.vacant.setVisible(!locked && !isPrisonWcRoom(this.roomId));
       v.occupied.setVisible(locked);
@@ -2822,6 +2825,24 @@ export class FieldScene extends Phaser.Scene {
     g.drawImage(icon, (S - M) / 2, (S - M) / 2, M, M);
     this.textures.addCanvas(key, c);
     return key;
+  }
+
+  /** 遊べる家具の後ろの光：家具の絵の形を金色にぼかした絵（まわりに HALO_PAD の余白）。家具の絵がまだ無ければ null */
+  private propHalo(img: string): { key: string; w: number } | null {
+    const src = `asset:${img}`, key = `halo:${img}`;
+    if (!this.textures.exists(src)) return null;
+    const art = this.textures.get(src).getSourceImage() as HTMLImageElement;
+    if (!this.textures.exists(key)) {
+      const c = document.createElement('canvas');
+      c.width = art.width + HALO_PAD * 2; c.height = art.height + HALO_PAD * 2;
+      const g = c.getContext('2d')!;
+      for (const [blur, color] of [[24, 'rgba(255,214,110,0.9)'], [12, 'rgba(255,228,150,1)'], [5, 'rgba(255,244,200,1)']] as const) {
+        g.shadowBlur = blur; g.shadowColor = color;
+        g.drawImage(art, HALO_PAD, HALO_PAD);
+      }
+      this.textures.addCanvas(key, c);
+    }
+    return { key, w: art.width };
   }
 
   /** 調べる印：行動ボタンの対象になっている所だけ光る絵にする */

@@ -6,7 +6,8 @@ describe('個室の私物（2026-12-15）', () => {
   it('主人公の私物は職業の一式 → base の職業の一式 → 男女共通の順に選ぶ', () => {
     expect(heroBelongingsOwner('m', ['otaku'])).toBe('hero_m_otaku');
     expect(heroBelongingsOwner('f', ['haijin', 'otaku'])).toBe('hero_f_otaku');
-    expect(heroBelongingsOwner('m', ['exec', 'sales'])).toBe('hero_m');
+    expect(heroBelongingsOwner('m', ['exec', 'sales'])).toBe('hero_m_exec');
+    expect(heroBelongingsOwner('m', ['sales'])).toBe('hero_m');
     expect(heroBelongingsOwner('f', [])).toBe('hero_f');
   });
   it('主人公の部屋は、渡された職業の私物になる', () => {

@@ -15,7 +15,7 @@ import { closeLayer, h, openLayer, topLayer } from './dom';
 import { playStory } from './screens';
 import { VT_STEP_EVENT } from './voicetut';
 import { screenRect, setScreenProvider } from './worldscreen';
-import { availableAssets } from '../assets/registry';
+import { assetUrl, availableAssets } from '../assets/registry';
 import PROTO from '../data/day1_proto.json';
 
 /** ホールの大型スクリーンの位置（マス。world/maps.ts の main_arena の arena_screen） */
@@ -97,8 +97,8 @@ export function releaseZoom(): void {
  * クラウン・マッチの題名の演出に添える 2 行（2026-12-16 本人「全部カタカナ。サブタイトルは～極寒の生存～の形。人数やラウンド数はいらない」）。
  * 上の行は「DAY n　クラウン・マッチ」（決勝は「DAY n　決勝」）、下の行は副題（matchSub。無い競技は出さない）。題名そのものは各競技の t('eng.<id>.name')。
  */
-export function mainZoomLabels(day: number, id?: string): { order: string; sub: string } {
-  return { order: t(id === 'fin' ? 'zoom.finalOrder' : 'zoom.mainOrder', { day }), sub: id ? matchSub(id) : '' };
+export function mainZoomLabels(day: number, id?: string): { order: string; sub: string; bg?: string } {
+  return { order: t(id === 'fin' ? 'zoom.finalOrder' : 'zoom.mainOrder', { day }), sub: id ? matchSub(id) : '', bg: id };
 }
 
 /** 題名の演出の前にホールのスクリーンへ映す板（題名の演出と同じ 2 行＋カタカナの題名。tag は一言の煽り） */
@@ -116,7 +116,7 @@ export function mainScreenPreview(name: string, labels: { order: string; sub: st
  * out：題名が縮みながら、枠がスクリーンへ戻る。
  * 枠は UI の倍率に関係なく画面の座標で動かすため、body に直に置く（操作は層で止める）。
  */
-export async function screenZoom(title: string, dir: 'in' | 'out', labels?: { order: string; sub: string }): Promise<void> {
+export async function screenZoom(title: string, dir: 'in' | 'out', labels?: { order: string; sub: string; bg?: string }): Promise<void> {
   // 広がる前に、ホールのスクリーンが写って位置が落ち着くのを待つ（説明の直前にスクリーンの中身を差し替えると、まだ写っておらず
   // 画面の上の真ん中から枠が出ていた。12-14 本人「チュートリアルがフルスクリーンから飛び出さず変な所から出る」）
   if (dir === 'in') {
@@ -140,7 +140,12 @@ export async function screenZoom(title: string, dir: 'in' | 'out', labels?: { or
     // 長い題名でも枠からはみ出さないよう、文字数で大きさを決める（CSS の --n）
     const titleEl = h('div', { class: 'scr-zoom-title', style: `--n:${letters.length}` }, ...letters);
     const subText = labels ? labels.sub : t('asm.zoomSub');
+    // 題名の後ろに、その競技の説明の画面と同じ会場の絵を暗くして敷く（12-27 本人「仮になっているところ全てデザインする」。前は紺の無地）
+    const bg = assetUrl(`backgrounds/tut_bg_${labels ? labels.bg ?? '' : 'asm'}`);
+    const art = bg ? h('div', { class: 'scr-zoom-art' }) : null;
+    if (art && bg) { const img = new Image(); img.onload = () => { art.style.backgroundImage = `url("${bg}")`; art.classList.add('on'); }; img.src = bg; }
     const frame = h('div', { class: `scr-zoom-frame ${dir}` },
+      art,
       h('div', { class: 'scr-zoom-sweep' }),
       h('div', { class: 'scr-zoom-body' },
         h('div', { class: 'scr-zoom-order' }, labels?.order ?? t('asm.zoomOrder')),
