@@ -35,7 +35,7 @@ import { ROOMS, isPendingLock, doorApproach, inspectsOf, inspectMark, doorDir, p
 import { routeFor } from '../core/gather';
 import { PROPS } from '../world/props';
 import { doorGlowRect } from '../world/doorglow';
-import { LAYER, indicatorOf, isPrisonWcRoom, cubicleLocked, cubiclesOf, doorProgress, heroCanLeave, heroInToilet, hiddenInCubicle, requestLeave, isCubicleRoom, toiletDepth, toiletPose } from '../world/toilet';
+import { LAYER, indicatorOf, isPrisonWcRoom, cubicleLocked, cubiclesOf, doorProgress, heroCanLeave, heroInToilet, hiddenInCubicle, requestLeave, isCubicleRoom, toiletDepth, toiletPose, isWashRoom } from '../world/toilet';
 import { hallGateOpenness, leafMatrix } from '../world/hallgate';
 import { studyShelfOpenness } from '../world/studyshelf';
 import { BACK_TOP, BENCH_BACK_CLIP, furnitureOf, receptionCounterOn, fridgeImage, fridgeView, mealArt, mealImage, seatDepth, type Facing, type FurnitureProp, type Seat } from '../world/furniture';
@@ -779,7 +779,7 @@ export class FieldScene extends Phaser.Scene {
     const s = G.state;
     const room = ROOMS[roomId];
     if (!s || !room || !assetFile(room.image)) return [];
-    const files = [room.image, room.side?.image, room.lightsOff, room.overlay && s.flags[room.overlay.flag] ? room.overlay.image : null, ...(room.decals ?? []).map((d) => d.image)];
+    const files = [room.image, room.lightsOff, room.overlay && s.flags[room.overlay.flag] ? room.overlay.image : null, ...(room.decals ?? []).map((d) => d.image)];
     const keys = files.filter((x): x is string => !!x).map((x) => `asset:${x}`);
     // 正面玄関の開いた扉と朝の光（オープニングの到着だけで使う小さな絵）
     if (roomId === 'entrance_side') keys.push(...Object.values(FieldScene.FRONT_DOOR_KEYS));
@@ -1346,11 +1346,6 @@ export class FieldScene extends Phaser.Scene {
           this.add.image(0, 0, keys[0]).setOrigin(0).setDisplaySize(W, H).setDepth(8400).setBlendMode(Phaser.BlendModes.MULTIPLY),
           this.add.image(0, 0, keys[1]).setOrigin(0).setDisplaySize(W, H).setDepth(8401).setBlendMode(Phaser.BlendModes.ADD),
         ];
-        // 広い画面で左右に続く壁（談話室・書斎の side の絵）は、影の絵の外なので、影の端と同じ色で乗算して暗くする
-        if (room.side) {
-          const m = room.side.margin;
-          for (const x of [-m, W]) fx0.night.push(this.add.rectangle(x, 0, m, H, 0x2a3048, 1).setOrigin(0).setDepth(8400).setBlendMode(Phaser.BlendModes.MULTIPLY));
-        }
         fx0.dark.setVisible(false);
       } else this.requestAssets(keys);
     }
@@ -1719,28 +1714,17 @@ export class FieldScene extends Phaser.Scene {
       // 正式背景（家具込みの一枚絵）。画像は加工せず等倍の縦横比で表示し、衝突・扉・調査地点はデータ側で持つ
       const key = `asset:${room.image}`;
       const ovKey = room.overlay && s.flags[room.overlay.flag] ? `asset:${room.overlay.image}` : null;
-      const need = [key, ovKey, room.side ? `asset:${room.side.image}` : null, room.lightsOff ? `asset:${room.lightsOff}` : null].filter((k): k is string => !!k && !this.textures.exists(k));
+      const need = [key, ovKey, room.lightsOff ? `asset:${room.lightsOff}` : null].filter((k): k is string => !!k && !this.textures.exists(k));
       if (need.length) {
         this.requestAssets(need);
         this.cameras.main.setBackgroundColor('#05060c');
       }
       if (this.textures.exists(key)) {
         this.roomObjects.push(this.add.image(0, 0, key).setOrigin(0).setDisplaySize(W, H).setDepth(0));
-        // 左右の壁の続き（横長の画面で部屋の外が帯にならないように。maps.ts の side。背景と一緒に読み込む）
-        if (room.side) {
-          const sk = `asset:${room.side.image}`;
-          const m = room.side.margin;
-          if (this.textures.exists(sk)) {
-            this.roomObjects.push(this.add.image(-m, 0, sk).setOrigin(0).setDisplaySize(W + 2 * m, H).setDepth(-0.1));
-            // さらに外側：帯の下に収める部屋は少し引いて写すので、続きの絵の外がまだ少し見える。同じ絵を横にだけ 1.2 倍に伸ばして後ろに敷く（見えるのは画面の端の数十 px の壁だけ）
-            const sw = (W + 2 * m) * 1.2;
-            this.roomObjects.push(this.add.image(W / 2 - sw / 2, 0, sk).setOrigin(0).setDisplaySize(sw, H).setDepth(-0.2));
-          }
-        }
-        // 左右の壁の続きの絵が無く、横長の画面より狭い部屋（奈落棟のトイレ・シャワー、第零牢、奈落マッチ会場）：
-        // 絵の外が真っ黒な帯になる（2026-12-01 本人の指摘「マップの外の黒い領域が見える」）。背景の左右の端の列を外へ引き伸ばし、
-        // 外へ行くほど暗く落とした帯を敷く（壁が暗がりへ続いて見える。絵そのものは加工しない。続きの絵が届いたら maps.ts の side に替える）
-        else this.addEdgeFade(room.id, key, W, H);
+        // 画面より狭い部屋は、横幅いっぱいに寄せて壁の外を見せない（maps.ts の closeUp）。寄せない狭い部屋（サバイバルの小部屋）だけ、
+        // 絵の外が真っ黒な帯になる（2026-12-01 本人の指摘「マップの外の黒い領域が見える」）ので、背景の左右の端の列を外へ引き伸ばし、
+        // 外へ行くほど暗く落とした帯を敷く（壁が暗がりへ続いて見える。絵そのものは加工しない）
+        if (!room.closeUp) this.addEdgeFade(room.id, key, W, H);
         // 照明を消した背景：背景のすぐ上に重ね、消している間だけ見せる（updateLights）
         this.lightsOffImg = null;
         if (room.lightsOff && this.textures.exists(`asset:${room.lightsOff}`)) {
@@ -1970,7 +1954,8 @@ export class FieldScene extends Phaser.Scene {
       this.cameras.main.centerOn(this.camTarget.x, this.camTarget.y);
     } else if (hero) {
       this.camRelease = 0;
-      this.camTarget.set(hero.sprite.x, hero.sprite.y - 40);
+      this.screenBias = this.washLift();
+      this.camTarget.set(hero.sprite.x, hero.sprite.y - 40 - this.screenBias);
       this.cameras.main.centerOn(this.camTarget.x, this.camTarget.y);
     }
     this.placeLabels();
@@ -2067,6 +2052,12 @@ export class FieldScene extends Phaser.Scene {
     cam.setBounds(b.x, b.y, b.width, b.height + this.talkLift);
   }
 
+  /** 寄りで写すトイレ・シャワー：主人公を画面の下寄りに置き、奥の壁の「空き・使用中」の表示や男女の札を帯の下に見せる */
+  private washLift(): number {
+    const room = this.roomId ? ROOMS[this.roomId] : null;
+    return room?.closeUp && isWashRoom(room.id) && this.cameras.main.zoom > this.view.zoom ? (this.view.height * this.view.zoom / this.cameras.main.zoom) * 0.22 : 0;
+  }
+
   private applyBounds(): void {
     if (!this.roomId || !this.view) return;
     if (this.roomId !== 'dining') this.watchT = this.watchPull = 0; // 観戦の引いた写し方を、次の部屋へ持ち越さない
@@ -2078,12 +2069,15 @@ export class FieldScene extends Phaser.Scene {
     const cam = this.cameras.main;
     // 上の帯（時刻・場所）の下に部屋全体を収める部屋（トイレの内部：奥の壁の上の空き・使用中の表示が帯に隠れないように）。
     // 帯の高さの分だけ少し引いて写す（人物と部屋の大きさの比は変わらない）
-    if (room.closeUp && vw > W) {
-      const kc = vw / W;
-      if (cam.zoom !== this.view.zoom * kc) cam.setZoom(this.view.zoom * kc);
-      const top = this.hudBandRatio() * (vh / kc);
-      cam.setBounds(0, -top, W, Math.max(H + top, vh / kc));
-      return;
+    if (room.closeUp) {
+      const [x0, x1] = room.closeUp === true ? [0, W] : room.closeUp;
+      const kc = vw / (x1 - x0);
+      if (kc > 1) {
+        if (cam.zoom !== this.view.zoom * kc) cam.setZoom(this.view.zoom * kc);
+        const top = this.hudBandRatio() * (vh / kc);
+        cam.setBounds(x0, -top, x1 - x0, Math.max(H + top, vh / kc));
+        return;
+      }
     }
     const band = room.belowHud ? this.hudBandRatio() : 0;
     const k0 = band > 0 && band < 0.4 ? 1 - band : 1;
@@ -2101,15 +2095,12 @@ export class FieldScene extends Phaser.Scene {
     }
     const bw = Math.max(W, vw / k);
     const bh = Math.max(H, vh / k);
-    // 画面より狭い部屋は真ん中に置く。左の壁に入口がある部屋（トイレ前室）は右に寄せ、左下のスティックが入口に重ならないようにする
-    // 左右の壁の続き（side）がある部屋：右に寄せる部屋でも、左の余白が続きの幅を超える時は、右の続きも見せて左右に分ける
-    const m = room.side?.margin ?? 0;
-    const right = W - bw + Math.min(m, Math.max(0, bw - W - m));
+    // 画面より狭い部屋は真ん中に置く
     // 画面より縦に長い部屋：帯の分だけ上に余白を足す（奥の壁の扉の名札が帯に隠れない。ラスト・サバイバルの共用部屋、12-14 本人の試遊）
     // 縦に収まる部屋でも、帯の下から部屋の上の端が始まるように（12-14 本人の実機：名札がまだ帯に隠れる。実機は縦に収まり、下の端そろえで上が帯の下に入っていた）
     const top = room.belowHud && (k < 1 || room.fillH) ? band * (vh / k) : 0;
     const fitTall = top && H + top <= vh / k;
-    cam.setBounds(room.viewAlign === 'right' ? right : (W - bw) / 2, top ? -top : k < 1 ? H - bh : (H - bh) / 2, bw, fitTall ? bh : top ? Math.max(bh, H + top) : bh);
+    cam.setBounds((W - bw) / 2, top ? -top : k < 1 ? H - bh : (H - bh) / 2, bw, fitTall ? bh : top ? Math.max(bh, H + top) : bh);
   }
 
   /** 背景の上の小さな絵（トイレ前室の案内板など。maps.ts の decals）。原寸の位置に置き、絵は加工しない */
@@ -3354,6 +3345,7 @@ export class FieldScene extends Phaser.Scene {
         const top = sb.y - (this.hudBottom() - wv.y) - 8;
         want = Math.max(0, (hv.sprite.y - 40) - (top + wv.height / 2));
       }
+      if (!talking) want = Math.max(want, this.washLift());
       this.screenBias += (want - this.screenBias) * Math.min(1, dt / 250);
       if (Math.abs(want - this.screenBias) < 0.5) this.screenBias = want;
       // 部屋の下の端で話す時：カメラが部屋の端で止まり、2人とも下の窓の後ろに隠れていた（ゲームホールの奈落棟の門の前など。12-25 通し）

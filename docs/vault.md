@@ -9,3 +9,5 @@
 - 調べる所：金庫 vault_safe（賢者の金庫の挑戦 bg_live_play。今までの書斎の study_passage は外した）、机のメモ vault_memo、書棚 vault_shelf。
 - 確認：tests/talkstudy.test.ts・tests/world.test.ts、scripts/check-talkstudy.cjs 61/61（入る・金庫の前・挑戦の確認・戻る）。実機は未確認。
 - 残り：左右の続きの右側が、入口の壁の外にも床が続いて見える（直し依頼）。金庫の開いた絵（解いた後に開ける演出）は未使用。scripts/check-backgames.cjs は main でも手前の手順（遊戯室の空箱）で止まる（この変更とは別）。
+
+2026-12-27（v0.263.4、D-3273）：左右の続き（background_wide）は外し、部屋を画面の横幅いっぱいに写す（`closeUp`）。上の「入口の壁の外にも床が続いて見える」は、これで見えなくなった。

@@ -44,7 +44,7 @@ const { newPhoneContext } = require('./iphone.cjs');
     await push('ArrowUp', 700); await inRoom('doors');
     await put(467, 306); await act(); await inRoom('vault'); await shot('vault-in');
     await push('ArrowDown', 350); await page.waitForTimeout(300); check('金庫室：0.35秒下へ動いても戻らない', (await at()).room === 'vault', JSON.stringify(await at()));
-    await put(830, 330); await act(); await main(); await page.waitForTimeout(3500);
+    await put(830, 420); await page.waitForTimeout(1200); await shot('vault-door'); await put(830, 330); await act(); await main(); await page.waitForTimeout(3500);
     await put(773, 900); await push('ArrowDown', 230); await inRoom('doors'); check('金庫室：貯めた後は待たずに出られる', true, JSON.stringify(await at()));
     await put(640, 404); await act(); await main(); await page.waitForTimeout(3500);
     await put(640, 640); await push('ArrowDown', 230); await inRoom('recep'); check('扉の部屋：書いた後は待たずに戻れる', true, JSON.stringify(await at()));

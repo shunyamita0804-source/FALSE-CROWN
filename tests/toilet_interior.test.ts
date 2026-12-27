@@ -49,7 +49,7 @@ describe('男女トイレの内部', () => {
       expect(r.image).toBe('maps/3f/toilet_interior');
       expect(hasAsset(`${r.image}`)).toBe(true);
       const d = Object.fromEntries((r.decals ?? []).map((x) => [x.image.split('/').pop(), x.depth]));
-      expect(d).toEqual({ cubicle_wall_foreground: 200, basin_1_foreground: 300.411, basin_2_foreground: 300.585, exit_wall_foreground: 500 });
+      expect(d).toEqual({ cubicle_wall_foreground: 200, exit_wall_foreground: 500 });
       for (const x of r.decals ?? []) { expect([x.x, x.y, x.w, x.h]).toEqual([0, 0, 1280, 720]); expect(hasAsset(`${x.image}`)).toBe(true); }
       // 層：個室の中 100 < 扉 150 < 個室の前の壁 200 < 表示 220 < 共用部 300 < 出口の壁 500
       expect(LAYER.inside < LAYER.door && LAYER.door < d.cubicle_wall_foreground && d.cubicle_wall_foreground < LAYER.indicator && LAYER.indicator < LAYER.common && LAYER.common < d.exit_wall_foreground).toBe(true);

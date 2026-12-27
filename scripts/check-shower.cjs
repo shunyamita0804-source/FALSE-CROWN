@@ -26,6 +26,7 @@ const R = 'shower_vestibule';
   for (const n of ['断る', '会話を終える', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await W(300); } }
   await page.evaluate(() => {
     const { G, sim } = window.__fc; const s = G.state; s.phaseLeft = 1e9;
+    for (const k of ['toilet', 'shower']) s.flags[`wash:${k}:${s.day}`] = true; // 部屋着の人の問いかけ（roomLook）を出さない
     for (const a of Object.values(s.actors)) { a.goal = undefined; a.path = []; a.route = []; a.step = undefined; a.busyUntil = 1e15; a.nextThink = 1e15; a.talkCd = { hero: 1e15 }; }
     sim.standAll(s);
     for (const id of Object.keys(s.actors)) if (id !== 'hero') sim.placeIn(s, id, `bedroom_${id}`);
@@ -70,21 +71,20 @@ const R = 'shower_vestibule';
   await W(800);
   const L = await layers();
   const bg = L.filter((o) => o.key.includes('maps/'));
-  // 背景はシャワー前室の専用の絵 1 枚（2026-11-30）と、その後ろの左右の壁の続き（1560×720）
+  // 背景は 1 枚だけ。左右の壁の外には何も足さない（2026-12-27）
   const main = bg.filter((o) => o.key === 'asset:maps/3f/shower_vestibule');
-  const side = bg.filter((o) => o.key === 'asset:maps/3f/shower_vestibule_wide');
-  check('背景は 1 枚（シャワー前室の専用の絵、1280×720）と、後ろの左右の続き（1560×720 と、その外の横に伸ばした 1 枚）だけ', bg.length === 3 && main.length === 1 && main[0].w === 1280 && main[0].h === 720 && side.length === 2 && side.some((o) => o.x === -140 && o.w === 1560) && side.every((o) => o.depth < main[0].depth), JSON.stringify(bg));
-  const signs = L.filter((o) => o.key.includes('props/'));
+  check('背景は 1 枚（1280×720）だけで、壁の外に続きや引き伸ばしの絵が無い', bg.length === 1 && main.length === 1 && main[0].w === 1280 && main[0].h === 720 && !L.some((o) => o.key.startsWith('edge:')), JSON.stringify(bg));
+  const signs = L.filter((o) => o.key.includes('/sign_'));
   const want = { 'asset:props/shower/sign_male_shower': [400, 112], 'asset:props/shower/sign_female_shower': [756, 112] };
   check('シャワーの案内板 2 枚が納品の位置・原寸（136×51）、トイレの案内板は出さない', signs.length === 2 && signs.every((o) => want[o.key] && o.x === want[o.key][0] && o.y === want[o.key][1] && o.w === 136 && o.h === 51), JSON.stringify(signs));
   const hs = await page.evaluate(() => { const v = window.__fc.G.field.actors.get('hero'); return { h: v.sprite.displayHeight, w: v.sprite.displayWidth, depth: v.sprite.depth }; });
   check('人物の大きさ：主人公の表示は 0.65 倍（セル 124.8×166.4）', Math.abs(hs.h - 166.4) < 0.5 && Math.abs(hs.w - 124.8) < 0.5, JSON.stringify(hs));
   await shot('02_enter');
 
-  // 2. 1 画面に部屋全体。入口・男女の扉がスティックや帯に隠れない
+  // 2. 寄りで写す（maps.ts の closeUp）。入口・男女の扉がスティックや帯に隠れない
   const view = await page.evaluate(() => { const c = window.__fc.G.field.cameras.main; return { x: c.worldView.x, y: c.worldView.y, w: c.worldView.width, h: c.worldView.height, zoom: c.zoom }; });
-  check('カメラ：部屋全体（1280×720）が 1 画面に入る', view.x <= 0.5 && view.y <= 0.5 && view.x + view.w >= 1279.5 && view.y + view.h >= 719.5, JSON.stringify(view));
-  const marks = { 左の入口: [135, 493], 左の入口の前: [190, 493], 男性の扉: [468, 230], 女性の扉: [824, 230], 男性の案内板: [468, 137], 女性の案内板: [824, 137] };
+  check('カメラ：左の壁から右の壁までを画面いっぱいに写し、壁の外は見えない', Math.abs(view.x - 16) < 1.5 && Math.abs(view.x + view.w - 1264) < 1.5, JSON.stringify(view));
+  const marks = { 左の入口: [44, 330], 左の入口の前: [96, 374], 男性の扉: [468, 230], 女性の扉: [824, 230], 男性の案内板: [468, 137], 女性の案内板: [824, 137] };
   const cov = await covered(await toScreen(Object.values(marks)));
   Object.keys(marks).forEach((k, i) => check(`${k}が操作の部品に隠れない（スティックの円・ボタン・帯）`, !cov[i].inStick && (!cov[i].ui || cov[i].ui === 'stick'), JSON.stringify(cov[i])));
 
@@ -110,30 +110,32 @@ const R = 'shower_vestibule';
     check(`${label}用の扉から上へ進むと${label}用シャワー室に入り、出口の前で上を向く`, p.room === IR && [9, 10].includes(p.x) && p.y === 9 && p.dir === 'up', JSON.stringify(p));
     await W(600);
     const L3 = await layers();
-    check(`${label}用：背景は透過の共通の絵 1 枚`, L3.filter((o) => o.key.includes('maps/')).map((o) => o.key).sort().join() === 'asset:maps/3f/shower_interior,asset:maps/3f/shower_interior_wide,asset:maps/3f/shower_interior_wide', '');
+    check(`${label}用：背景は共通の絵 1 枚だけ`, L3.filter((o) => o.key.includes('maps/')).map((o) => o.key).sort().join() === 'asset:maps/3f/shower_interior', '');
     const und = L3.filter((o) => o.key.startsWith('under:'));
     check(`${label}用：下敷き（背景＋前景を原寸で重ねた 1 枚）を背景のすぐ上に 1 枚`, und.length === 1 && und[0].depth === 0.05 && und[0].w === 1280, JSON.stringify(und));
     const v0 = await views();
     const dep = Object.fromEntries(v0.filter((o) => o.depth > 1).map((o) => [o.key, o.depth]));
-    check(`${label}用：前景を README の層で重ねる（壁 200・棚 300.414・かご 300.446・出口の壁 500）`, dep.cubicle_wall_foreground === 200 && dep.towel_shelf_foreground === 300.414 && dep.basket_foreground === 300.446 && dep.exit_wall_foreground === 500, JSON.stringify(dep));
+    check(`${label}用：前景を README の層で重ねる（壁 200・出口の壁 500）`, dep.cubicle_wall_foreground === 200 && dep.exit_wall_foreground === 500, JSON.stringify(dep));
     check(`${label}用：扉は 2 枚とも閉じた位置の板（壁の手前の層 204）、表示は空き 2 つ（層 220）`, v0.filter((o) => o.key.startsWith('hung_door_') && o.depth === 204).map((o) => o.x).sort((a, b) => a - b).join() === '360,725' && v0.filter((o) => o.key === 'indicator_vacant' && o.depth === 220).length === 2 && !v0.some((o) => o.key === 'indicator_occupied'), JSON.stringify(v0.map((o) => o.key)));
     const ind = v0.filter((o) => o.key === 'indicator_vacant').map((o) => [o.x, o.y]).sort((a, b) => a[0] - b[0]);
     check(`${label}用：空き・使用中の表示は扉の横の壁 (582,160)・(682,160)`, JSON.stringify(ind) === '[[582,160],[682,160]]', JSON.stringify(ind));
     const hs3 = await page.evaluate(() => { const v = window.__fc.G.field.actors.get('hero'); return { h: v.sprite.displayHeight, depth: v.sprite.depth }; });
     check(`${label}用：人物は 0.65 倍、共用部の層（300 台）`, Math.abs(hs3.h - 166.4) < 0.5 && hs3.depth > 300 && hs3.depth < 301, JSON.stringify(hs3));
     await shot(`10_${tg}_enter`);
-    const m3 = { 出口: [640, 670], 個室1の扉: [458, 170], 個室2の扉: [823, 170], 表示1: [606, 170], 表示2: [706, 170], タオル棚: [1130, 300], 返却かご: [1156, 400] };
-    const cov3 = await covered(await toScreen(Object.values(m3)));
+    const m3 = { 出口: [640, 670], 個室1の扉: [458, 170], 個室2の扉: [823, 170], 表示1: [606, 170], 表示2: [706, 170], タオル棚: [1148, 170], 返却かご: [150, 220] };
+    const exitAt = (await covered(await toScreen([m3.出口])))[0]; // 出口は手前に立った時、ほかは奥の壁に近づいた時に見る
+    p = await walkTo(9, 5); await W(500);
+    const cov3 = await covered(await toScreen(Object.values(m3))); cov3[0] = exitAt;
     Object.keys(m3).forEach((k, i) => check(`${label}用：${k}が操作の部品に隠れない`, !cov3[i].inStick && (!cov3[i].ui || cov3[i].ui === 'stick'), JSON.stringify(cov3[i])));
     const view3 = await page.evaluate(() => { const c = window.__fc.G.field.cameras.main; return { x: c.worldView.x, y: c.worldView.y, w: c.worldView.width, h: c.worldView.height }; });
-    check(`${label}用：部屋全体が 1 画面に入る`, view3.x <= 0.5 && view3.y <= 0.5 && view3.x + view3.w >= 1279.5 && view3.y + view3.h >= 719.5, JSON.stringify(view3));
+    check(`${label}用：左の壁から右の壁までを画面いっぱいに写す`, Math.abs(view3.x - 16) < 1.5 && Math.abs(view3.x + view3.w - 1264) < 1.5, JSON.stringify(view3));
 
-    // タオル棚（使う前）：前に立って右を向いて調べる。足元が棚の sort_y より奥なので、棚の前景が人に重なる
-    p = await walkTo(16, 5);
-    await page.evaluate(() => { window.__fc.G.state.actors.hero.pos.dir = 'right'; });
+    // タオル棚（使う前）：前に立って上を向いて調べる
+    p = await walkTo(17, 4);
+    await page.evaluate(() => { window.__fc.G.state.actors.hero.pos.dir = 'up'; });
     await W(400);
     let tb = await page.evaluate(() => { const a = window.__fc.G.field.target; return a ? { kind: a.kind, id: a.ins && a.ins.id } : null; });
-    check(`${label}用：タオル棚の前へ歩けて「調べる」が出る`, p && p.x === 16 && p.y === 5 && tb && tb.kind === 'inspect' && tb.id.endsWith('_towel'), JSON.stringify(p) + JSON.stringify(tb));
+    check(`${label}用：タオル棚の前へ歩けて「調べる」が出る`, p && p.x === 17 && p.y === 4 && tb && tb.kind === 'inspect' && tb.id.endsWith('_towel'), JSON.stringify(p) + JSON.stringify(tb));
     await page.evaluate(() => { const { G } = window.__fc; G.interact(G.field.target); });
     await W(700);
     check(`${label}用：タオル棚：「棚から乾いたタオルを一枚取った。」`, (await page.locator('body').innerText()).includes('棚から乾いたタオルを一枚取った。'), '');
@@ -200,26 +202,26 @@ const R = 'shower_vestibule';
     check(`${label}用：使用中の個室 2 は閉じた扉と使用中の表示、中の NPC は扉の奥（名札なし）`, v4.some((o) => o.key === 'hung_door_2' && o.x === 725) && v4.some((o) => o.key === 'indicator_occupied') && n4 && n4.depth < 150 && !n4.label, JSON.stringify(n4));
     await shot(`16_${tg}_npc_occupied`);
     p = await walkTo(12, 4);
-    check(`${label}用：使用中の個室の前（と中）へは歩いて入れない`, p && !(p.x === 12 && p.y <= 4), JSON.stringify(p));
+    check(`${label}用：使用中の個室の中へは歩いて入れない（扉の前には立てる。ノックできる）`, p && !(p.x === 12 && p.y < 4), JSON.stringify(p));
     await page.evaluate(([IR]) => { const { G, rooms } = window.__fc; const ins = rooms[IR].inspects.find((i) => i.event === 'shower_cubicle_2'); G.interact({ kind: 'inspect', ins }); }, [IR]);
     await W(700);
     check(`${label}用：使用中の個室を調べると「使用中だ。鍵がかかっている。」`, (await page.locator('body').innerText()).includes('使用中だ。鍵がかかっている。'), '');
     await closeText();
     await page.evaluate(([IR, id]) => { const { G, sim } = window.__fc; const s = G.state; delete s.toilets[`${IR}:cubicle_2`]; sim.placeIn(s, id, `bedroom_${id}`); s.actors[id].busyUntil = 0; }, [IR, nid]);
 
-    // 返却かご（使った後）：前に立って上を向いて調べる。足元がかごの sort_y より手前なので、人がかごの前に描かれる
-    p = await walkTo(17, 7);
+    // 返却かご（使った後）：前に立って上を向いて調べる
+    p = await walkTo(2, 4);
     await page.evaluate(() => { window.__fc.G.state.actors.hero.pos.dir = 'up'; });
     await W(400);
     tb = await page.evaluate(() => { const a = window.__fc.G.field.target; return a ? { kind: a.kind, id: a.ins && a.ins.id } : null; });
-    check(`${label}用：返却かごの前へ歩けて「調べる」が出る`, p && p.x === 17 && p.y === 7 && tb && tb.kind === 'inspect' && tb.id.endsWith('_basket'), JSON.stringify(p) + JSON.stringify(tb));
+    check(`${label}用：返却かごの前へ歩けて「調べる」が出る`, p && p.x === 2 && p.y === 4 && tb && tb.kind === 'inspect' && tb.id.endsWith('_basket'), JSON.stringify(p) + JSON.stringify(tb));
     await page.evaluate(() => { const { G } = window.__fc; G.interact(G.field.target); });
     await W(700);
     check(`${label}用：返却かご：「使ったタオルを返却かごに入れた。」`, (await page.locator('body').innerText()).includes('使ったタオルを返却かごに入れた。'), '');
     await shot(`17_${tg}_basket`);
     await closeText();
     hb = (await heroView()).depth;
-    check(`${label}用：返却かごの前の人は、かごの前景（sort_y 446）より手前、出口の壁より奥に描く`, hb > 300.446 && hb < 500, String(hb));
+    check(`${label}用：返却かごの前の人は、背景のかごより手前、出口の壁より奥に描く`, hb > 300 && hb < 500, String(hb));
 
     // NPC 4 人がシャワーの用事でそろって来る（頭の動きは本物）：入口・個室の前・棚とかごの前で止まらない
     if (g === 'm') {
@@ -249,7 +251,7 @@ const R = 'shower_vestibule';
           if (a.room !== IR || a.step || a.ph || a.wash) { delete still[a.id]; continue; }
           if (still[a.id]?.k !== k) still[a.id] = { k, n: 0 }; else still[a.id].n++;
           // 入口（出口の前 縦 9 段）・個室の前（縦 4 段の横 7・12）・棚とかごの前で 5 秒以上止まっている
-          const bad = a.y === 9 || (a.y === 4 && (a.x === 7 || a.x === 12)) || (a.x >= 16 && a.y >= 5 && a.y <= 7);
+          const bad = a.y === 9 || (a.y === 4 && (a.x === 7 || a.x === 12)) || (a.y === 4 && (a.x <= 2 || a.x >= 17));
           if (bad && still[a.id].n >= 20) seen.stuck.push(k);
         }
         if (i === 30) await shot('18_npcs_showering');

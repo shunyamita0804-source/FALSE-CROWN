@@ -67,3 +67,6 @@ README と 6 室の `placement.json` は `docs/assets/prison_wc/` に写した�
 - 内部 4 室の左の灯り：上の壁 (144,148)、層 300.282、光 (60,82)（加算）。絵は v1 の lamp_left_on（`t_lamp_left_on`）。
 - 隣の部屋の `door.pass` の扉の絵を、背景と一緒に先読みする（`FieldScene.preloadNeighbours`）。最初に入った時も、通った扉が開いて見える。
 - 確認：`tests/prison_wc.test.ts`（9 件）、`check-prison-wc.cjs` 151/151、`check-prison-rooms.cjs` 25/25、`check-living.cjs` 120/120。実機 iPhone は未確認。
+
+## 左右のはし（2026-12-27、v0.263.4、D-3273）
+端を引き伸ばした絵をやめ、手前の低い壁と同じ石の、まっすぐな壁の帯を左右に1本ずつ置いた（`side_wall_l`・`side_wall_r`）。横幅いっぱいに写し、壁の外は見せない。

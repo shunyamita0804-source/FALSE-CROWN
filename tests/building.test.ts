@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ROOMS, ROOM_IDS, buildCollision, isPendingLock, isRetired } from '../src/world/maps';
+import { inspectMark, ROOMS, ROOM_IDS, buildCollision, isPendingLock, isRetired } from '../src/world/maps';
 import { canEnter, denyReason, passFn } from '../src/world/access';
 import { roomRoute } from '../src/world/path';
 import { enterDoor, placeIn, relocateStranded, rescueTrapped } from '../src/world/sim';
@@ -164,8 +164,8 @@ describe('実機の指摘（2026-11-29 夜）', () => {
     expect(Math.abs((d.markX ?? 0) - (2568 + 2753) / 2)).toBeLessThan(10);
   });
   it('談話室・書斎の調べる目印は、物の絵の上（床に浮かせない）', () => {
-    for (const id of ['talk_clock', 'talk_cabinet']) expect(ROOMS.talk_room.inspects.find((i) => i.id === id)!.mark![1]).toBeLessThan(192);
-    for (const id of ['study_desk_books', 'study_desk_clock']) { const m = ROOMS.study.inspects.find((i) => i.id === id)!.mark!; expect(m[0]).toBeGreaterThan(680); expect(m[0]).toBeLessThan(1110); expect(m[1]).toBeLessThan(400); }
+    for (const id of ['talk_clock', 'talk_cabinet']) expect(inspectMark(ROOMS.talk_room, ROOMS.talk_room.inspects.find((i) => i.id === id)!)[1]).toBeLessThan(192);
+    for (const id of ['study_desk_books', 'study_desk_clock']) { const m = inspectMark(ROOMS.study, ROOMS.study.inspects.find((i) => i.id === id)!); expect(m[0]).toBeGreaterThan(680); expect(m[0]).toBeLessThan(1110); expect(m[1]).toBeLessThan(400); }
   });
 });
 
