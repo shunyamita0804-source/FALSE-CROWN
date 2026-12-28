@@ -26,6 +26,7 @@ import { aloneToday, noteApproach, wantsApproach } from '../core/aftermath';
 import { talkWants } from '../core/talkEvents';
 import { HANGOUT_ODDS, LIVING_HANGOUT_ROOMS, PASS_THROUGH_ROOMS, PRISON_SPOTS, hangoutOf, watchHabit } from '../data/hangouts';
 import { remarkPair } from './pairRemarks';
+import { GIFT_MARK, carrying, noteErrand, npcBuy, npcHandOver, wantsErrand } from '../core/npcGift';
 import { APPROACH, approachedRecently, noteAnyApproach, INVITES_PER_DAY, chatHazard, chatUrge, chatSeeks, inviteOdds, mayInvite, noteSeek, sociability, chatWants, heroStill, noteChat, noteHeroMotion } from '../core/approachChat';
 import { actorsIn, collisionOf, distance, homeSpot, moveActor, occupiedSet, seatUsable, setPathTo, setRouteTo, speedOf } from '../world/sim';
 import { justEntered } from '../world/presence';
@@ -47,7 +48,7 @@ import { addInvite, endInvite, invited, INVITE_TIME, inviteVerdict, isBedroom, i
 import { canQueue, goingToReception, recState, RECEPTION, reserveQueue, tickReception } from '../world/reception';
 
 export interface BrainEvent {
-  type: 'approach' | 'talk' | 'deal' | 'found' | 'rumor' | 'invite' | 'sight' | 'followEnd' | 'knock';
+  type: 'approach' | 'talk' | 'deal' | 'found' | 'rumor' | 'invite' | 'sight' | 'followEnd' | 'knock' | 'gift';
   /** 提案も出来事も無く、雑談の話題で話しかけてきた（core/approachChat.ts） */
   chat?: boolean;
   npc: NpcId;
@@ -241,7 +242,9 @@ function think(state: GameState, a: Actor, rng: Rng): void {
     const urge = o === 'hero' && (wantsApproach(state, id) || talkWants(state, id)) ? 8 : 0;
     // パズル後のホール待機は、ほかにすることが無いので立ち話をしやすい（本人の指摘 2026-12-03）
     const waitTalk = waiting && o !== 'hero' ? 3 : 0;
-    cands.push({ u: u + urge + waitTalk, run: () => { a.goal = { kind: 'talk', target: o, until: state.simTime + 60_000 }; } });
+    // 渡したい品を持っている相手には、会いに行きたくなる（core/npcGift.ts。主人公へは下の雑談の枠で行く）
+    const gift = o !== 'hero' && !waiting && carrying(state, id, o) ? 18 : 0;
+    cands.push({ u: u + urge + waitTalk + gift, run: () => { a.goal = { kind: 'talk', target: o, until: state.simTime + 60_000 }; } });
   }
   // 「ちょっといい？」の雑談：同じ部屋にいる主人公へ、話題を持って話しかけに行く（性格と友好度で来やすさが変わる。core/approachChat.ts）
   if ((a.talkCd.hero ?? 0) <= state.simTime && chatWants(state, id) && distance(a, state.actors.hero) <= APPROACH.maxDist) {
@@ -289,6 +292,11 @@ function think(state: GameState, a: Actor, rng: Rng): void {
         remarkPair(state, id, o, actorsIn(state, a.pos.room).map((x) => x.id), rng);
       } });
     }
+  }
+  // 贈り物の買い物：冷蔵庫・ワゴン（奈落棟は看守の窓口）の前まで歩いて行く（core/npcGift.ts）
+  if (wantsErrand(state, id)) {
+    const at = shopSpot(state, id);
+    if (at && canEnter(state, id, at.room) && reachable(state, a, at.room) !== null) cands.push({ u: 14, run: () => { a.goal = { kind: 'goto', room: at.room, spot: at.spot, note: 'shop', until: state.simTime + TRAVEL_MAX }; } });
   }
   // 探索
   const spots = unsearched(state, a);
@@ -622,6 +630,8 @@ function settleWing(state: GameState, a: Actor): void {
 
 /** 個室で着替えを用意する時間（シャワーの前） */
 const CLOTHES_TIME = 5000;
+/** 冷蔵庫・ワゴン・看守の窓口の前で品を選ぶ時間 */
+const SHOP_TIME = 4000;
 /** 部屋に入ってから、人にふさがれても席や地点へ歩き直し続ける時間と、歩き直す間隔 */
 const WALK_IN_PATIENCE = 25_000;
 const WALK_IN_WAIT = 400;
@@ -835,6 +845,15 @@ function interact(state: GameState, a: Actor, b: Actor, rng: Rng, events: BrainE
       state.flags.npcRefusals = Number(state.flags.npcRefusals ?? 0) + 1;
     }
   }
+  // 贈り物を渡す：両方の頭の上に同じ印。どちらが渡したかは、見た目にも記録にも残さない（2026-12-28 本人）。約束も交わした時は、約束は記録で分かるので、印は贈り物の方を出す
+  const gave = a.pos.room !== HALL_ROOM && !!(npcHandOver(state, ida, idb) ?? npcHandOver(state, idb, ida));
+  if (gave) {
+    for (const x of [a, b]) x.bubble = { text: GIFT_MARK, until: state.simTime + TALK_TIME };
+    if (witnesses.includes('hero')) {
+      const [x, y] = [ida, idb].sort();
+      events.push({ type: 'gift', npc: x, other: y });
+    }
+  }
   gossip(state, ida, idb, rng);
   if (rng.chance(0.5)) gossip(state, idb, ida, rng);
   // 情報の波紋：同じ話を聞いていた・内緒の話が回っていた・自分の話が回っていた、に気づく（core/ripple.ts）
@@ -847,10 +866,20 @@ function interact(state: GameState, a: Actor, b: Actor, rng: Rng, events: BrainE
     if (dealt === 'pledge') sayLines(state, ida, idb, pledgeLines(ida, idb));
     else if (dealt || fakeWhisper(state, ida, r2)) whisper(state, ida, idb, TALK_TIME);
     else sayLines(state, ida, idb, chatLines(state, ida, idb, r2));
-  } else if (!priv && !dealt && state.actors.hero.pos.room === a.pos.room && smallRoom(state, a.pos.room)) {
+  } else if (!priv && !dealt && !gave && state.actors.hero.pos.room === a.pos.room && smallRoom(state, a.pos.room)) {
     // 生活の部屋でも、ただの話なら一言ずつ聞こえる。内緒話は「…」のまま（取引をした 2 人と、見た目では区別しきれない）
     if (!fakeWhisper(state, ida, Rng.derive(state.seed, `chat:${state.simTime}:${ida}:${idb}`))) smallTalk(state, a, b);
   }
+}
+
+/** 贈り物を買う所の前：冷蔵庫とワゴンの間（生活棟）・看守の窓口の前（奈落棟）。通れるマスに寄せる */
+function shopSpot(state: GameState, id: NpcId): { room: string; spot: { x: number; y: number } } | null {
+  const room = state.actors[id].house === 'prison' ? 'prison_cells' : 'dining';
+  const rng = Rng.derive(state.seed, `shopSpot:${state.day}:${id}`);
+  const names = room === 'dining' ? [rng.chance(0.5) ? 'living_fridge' : 'living_wagon'] : ['cells_canteen'];
+  const at = ROOMS[room]?.inspects.find((i) => names.includes(i.id));
+  if (!at) return null;
+  return { room, spot: nearestFree(collisionOf(state, room), { x: at.x, y: at.y }, occupiedSet(state, room, id)) };
 }
 
 function searchSpot(state: GameState, a: Actor, events: BrainEvent[]): void {
@@ -902,6 +931,18 @@ function showerDue(state: GameState, id: NpcId): { night: boolean; morn: boolean
   const night = state.phase === 'night' && !state.flags[`bathed:${state.day}:${id}`] && m >= nightShowerAt(state, id);
   const morn = state.phase === 'morning' && MORNING_SHOWER.has(id) && !state.flags[`shm:${state.day}:${id}`] && m >= morningShowerAt(state, id) && m < MORNING_SHOWER_TO;
   return { night, morn };
+}
+
+/** 渡したい相手が同じ部屋にいる時、渡しに行くまでの平均の間（ミリ秒） */
+const GIFT_WAIT = 20_000;
+/** 同じ部屋にいて、いま渡しに行ける相手（水回り・ゲームホール・受付・食事中・寝に戻る途中は除く） */
+function giftNear(state: GameState, a: Actor): NpcId | null {
+  if (a.pos.room === HALL_ROOM || a.pos.room === RECEPTION || isWashRoom(a.pos.room)) return null;
+  for (const o of actorsIn(state, a.pos.room)) {
+    if (o.id === a.id || o.id === 'hero' || o.step || (o.busyUntil ?? 0) > state.simTime || o.goal?.kind === 'follow' || !lazyGoal(o)) continue;
+    if (carrying(state, a.id as NpcId, o.id)) return o.id as NpcId;
+  }
+  return null;
 }
 
 /** 割り込んでよい過ごし方（その場で過ごす・好きな部屋へ・探索・休みに戻る途中・ただの移動・何もしていない）。通りがかりにも声をかける */
@@ -997,6 +1038,17 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
       a.goal = { kind: 'talk', target: 'hero', note: 'chat', until: state.simTime + 25_000 };
       a.path = [];
       a.route = [];
+    }
+    // 渡したい品を持っていて、相手が同じ部屋で手すきなら、のんびりしている途中でも渡しに行く（core/npcGift.ts）
+    if (lazyGoal(a) && !bedtime(state, id)) {
+      const to = giftNear(state, a);
+      if (to && rng.chance(dt / GIFT_WAIT)) {
+        // 歩いて行くのは、半分は受け取る側（呼ばれて来る）。いつも渡す側が歩くと、どちらからの贈り物か分かってしまう
+        const [go, stay] = rng.chance(0.5) ? [a, state.actors[to]] : [state.actors[to], a];
+        go.goal = { kind: 'talk', target: stay.id, until: state.simTime + 40_000 };
+        go.path = [];
+        go.route = [];
+      }
     }
     // 就寝の支度：消灯の 40 分前に用事を切り上げ、20 分前にはどんな用事でも個室へ向かう
     if (bedtime(state, id) && a.goal?.note !== 'bed' && a.pos.room !== homeOf(state, id)) {
@@ -1276,6 +1328,14 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
       // 着替えを取った（少し支度をしてからシャワーへ。2026-12-05 本人）
       state.flags[`shp:${state.day}:${id}`] = state.simTime;
       a.busyUntil = state.simTime + CLOTHES_TIME;
+      a.goal = undefined;
+    } else if (a.goal?.note === 'shop' && a.pos.room === a.goal.room && !a.step && !a.path.length && !a.route.length && walkedIn(a)) {
+      // 冷蔵庫・ワゴン・窓口の前に着いた：贈る品を 1 つ買う（人にふさがれて近くまで行けなかった時は、その回はやめる）
+      const near = !a.goal.spot || Math.abs(a.pos.x - a.goal.spot.x) + Math.abs(a.pos.y - a.goal.spot.y) <= 3;
+      if (near) npcBuy(state, id);
+      else noteErrand(state, id);
+      a.pos.dir = 'up';
+      a.busyUntil = state.simTime + SHOP_TIME;
       a.goal = undefined;
     } else if (a.goal?.note === 'bath' && a.pos.room === homeOf(state, id) && !a.step && !a.path.length && !a.route.length) {
       // 入浴は個室の中（画面には出さない）
