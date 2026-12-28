@@ -46,9 +46,9 @@ import { CLOCK, clockMinutes } from '../core/clock';
 import { playLoverEvent } from './lover';
 import { KNOCK, LINGER_MS, dareOut, knockLines, knockUi, knockWhoAt, priorMeet, trustAsk, markStageOne, resolveKnock, resolveToilet, toiletKind, toiletLines, type KnockPick, type ToiletPick } from '../core/wcKnock';
 import {
-  LIFE, ITEMS, canGift, lovedItem, mishapAnswer, mishapGather, mishapOpen, mishapWitness, lifeFriend, makeRequests, eatHint, eatText, finishNight, fridgeOf, fillItem, giveItem, itemName, knownLovers, lifeOf, mishapTargets, nightLines, nightVerdict,
+  LIFE, ITEMS, canGift, lovedItem, mishapAnswer, mishapGather, mishapOpen, mishapWitness, lifeFriend, makeRequests, eatHint, eatText, finishNight, fridgeOf, fillItem, giveItem, itemName, knownLovers, knownTaste, lifeOf, mishapTargets, nightLines, nightVerdict,
   nightRomance, refuseNight, takeFromFridge, type GatherKind, type ItemId, type MishapPick,
-  buyItem, itemDef, shopItems, shopOf, type ShopKind,
+  buyItem, itemDef, shopItems, shopOf, type ShopKind, type Taste,
 } from '../core/life';
 
 type Line = { s: string; t: string; e?: string };
@@ -179,24 +179,26 @@ export async function openShop(kind: ShopKind): Promise<void> {
 // ---------------- 差し入れ ----------------
 
 /** 会話の中で差し入れを渡す。返すのは相手の台詞と表情（渡さなかったら null） */
-export async function giftMenu(npc: NpcId): Promise<{ text: string; expr: string; item: ItemId } | null> {
+export async function giftMenu(npc: NpcId): Promise<{ text: string; expr: string; item: ItemId; taste: Taste } | null> {
   const s = G.state!;
   const l = lifeOf(s);
   if (!l.bag.length) return null;
-  // 渡せる物が 1 つだけなら、そのまま渡す（ボタンに品の名前が出ている。giftLabel）。2 つ以上なら選ぶ
-  const pick = l.bag.length === 1 ? l.bag[0].id as ItemId : await choose<ItemId | null>(t('life.giftTitle'), t('life.giftText', { name: shortName(s, npc) }), [
-    ...l.bag.map((b) => ({ label: itemName(b.id), value: b.id as ItemId | null, icon: itemIcon(b.id) ?? undefined })),
+  // 知っている好みは、品の横に出す（苦手な物は友好度が下がるので、分かっていて選べるように）
+  const hint = (id: ItemId) => { const k = knownTaste(s, npc, id); return k && k !== 'normal' ? t(`life.giftKnown.${k}`) : undefined; };
+  // 渡せる物が 1 つだけなら、そのまま渡す（ボタンに品の名前が出ている。giftLabel）。2 つ以上か、苦手だと知っている物なら選ぶ
+  const pick = l.bag.length === 1 && knownTaste(s, npc, l.bag[0].id as ItemId) !== 'dislike' ? l.bag[0].id as ItemId : await choose<ItemId | null>(t('life.giftTitle'), t('life.giftText', { name: shortName(s, npc) }), [
+    ...l.bag.map((b) => ({ label: itemName(b.id), value: b.id as ItemId | null, icon: itemIcon(b.id) ?? undefined, hint: hint(b.id as ItemId) })),
     { label: t('common.cancel'), value: null },
   ], { cancel: null, pauses: false });
   if (!pick) return null;
   const r = giveItem(s, npc, pick);
   if (!r) return null;
-  Sound.se(r.taste === 'love' || r.kept ? 'confirm' : 'select');
+  Sound.se(r.taste === 'love' || r.kept ? 'confirm' : r.taste === 'dislike' ? 'back' : 'select');
   G.save();
   // 奈落棟へ移る時に頼まれた品を届けた：お礼の台詞
   const thanks = r.kept ? requestLines(npc)?.thanks : undefined;
-  if (thanks) return { text: fillLine(thanks), expr: 'smile', item: pick };
-  return { text: fillLine(r.text), expr: r.expr, item: pick };
+  if (thanks) return { text: fillLine(thanks), expr: 'smile', item: pick, taste: r.taste };
+  return { text: fillLine(r.text), expr: r.expr, item: pick, taste: r.taste };
 }
 /** 「差し入れを渡す」のボタンの文字。渡せる物が 1 つだけなら、その名前を添える */
 export function giftLabel(): string {

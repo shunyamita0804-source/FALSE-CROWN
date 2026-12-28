@@ -34,10 +34,10 @@ export const LIFE = {
   bagMax: 2,
   /** 冷蔵庫に毎朝並ぶ品の種類 */
   stockKinds: 8,
-  /** 差し入れの友好度：大好き・好き・ふつう・苦手（2026-12-06：メダルで買う品になったので 6/3/1 → 8/4/2） */
-  gift: { love: 8, like: 4, normal: 2, dislike: 0 },
+  /** 差し入れの友好度：大好き・好き・ふつう・苦手（2026-12-06：メダルで買う品になったので 6/3/1 → 8/4/2。2026-12-28 本人：苦手は 0 → −2） */
+  gift: { love: 8, like: 4, normal: 2, dislike: -2 },
   /** ワゴンの特別な品（2〜3 メダル）を渡した時（2026-12-06 本人了承の設計案：大好き +12） */
-  giftSpecial: { love: 12, like: 6, normal: 3, dislike: 0 },
+  giftSpecial: { love: 12, like: 6, normal: 3, dislike: -2 },
   /** ワゴン・売店に毎朝並ぶ品の種類（どちらも 1 つずつ。棚は 2 段なので 8 まで） */
   wagonKinds: 6,
   canteenKinds: 6,
@@ -201,6 +201,9 @@ export function learnTaste(s: GameState, npc: NpcId, item: ItemId, taste = taste
   (l.known[npc] ??= {})[item] = taste;
 }
 
+/** 主人公が知っている、その人のその品の好み（まだ渡していない・聞いていない品は undefined） */
+export const knownTaste = (s: GameState, npc: NpcId, item: ItemId): Taste | undefined => (lifeOf(s).known[npc]?.[item] ? tasteOf(npc, item) : undefined);
+
 /** 主人公が知っている、その品を大好きな人（冷蔵庫の一覧に出す） */
 export function knownLovers(s: GameState, item: ItemId): NpcId[] {
   const l = lifeOf(s);
@@ -268,16 +271,31 @@ export function takeFromFridge(s: GameState, id: ItemId, keep: boolean): TakeRes
 
 // ---------------- ワゴン・奈落棟の売店（2026-12-06 本人「メダルで交換できる物を他にも。奈落棟にも奈落らしい物を」） ----------------
 
+/**
+ * その日のワゴンの品。まだ並んでいない品、次に長く並んでいない品の順に出す（同じ長さの中は乱数）。
+ * 14 品・1 日 6 品なので、続く 3 日のどこを取っても全部の品が 1 度は並ぶ（2026-12-28 本人）。
+ * 大会の種と日付だけで決まる（DAY1 から数え直す）ので、ワゴンを見なかった日や途中のセーブがあっても変わらない
+ */
+export function wagonLineup(seed: GameState['seed'], day: number): ItemId[] {
+  const all = shopItems('wagon').map((i) => i.id);
+  const last: Partial<Record<ItemId, number>> = {};
+  let out: ItemId[] = [];
+  for (let d = 1; d <= Math.max(1, day); d++) {
+    out = Rng.derive(seed, `wagon:${d}`).shuffle([...all]).sort((a, b) => (last[a] ?? 0) - (last[b] ?? 0)).slice(0, LIFE.wagonKinds);
+    for (const id of out) last[id] = d;
+  }
+  return out;
+}
+
 /** その日のワゴン・売店（毎朝入れ替わる。品は 1 つずつ。乱数は大会の種と日付で決まる） */
 export function shopOf(s: GameState, kind: ShopKind): NonNullable<NonNullable<LifeState['shops']>[ShopKind]> {
   const l = lifeOf(s);
   l.shops ??= {};
   const cur = l.shops[kind];
   if (cur && cur.day === s.day) return cur;
-  const rng = Rng.derive(s.seed, `${kind}:${s.day}`);
-  const ids = rng.shuffle(shopItems(kind).map((i) => i.id));
+  const ids = kind === 'wagon' ? wagonLineup(s.seed, s.day) : Rng.derive(s.seed, `${kind}:${s.day}`).shuffle(shopItems(kind).map((i) => i.id)).slice(0, LIFE.canteenKinds);
   const stock: Partial<Record<ItemId, number>> = {};
-  for (const id of ids.slice(0, kind === 'wagon' ? LIFE.wagonKinds : LIFE.canteenKinds)) stock[id] = 1;
+  for (const id of ids) stock[id] = 1;
   const fresh = { day: s.day, stock, taken: 0 };
   l.shops[kind] = fresh;
   return fresh;
@@ -329,7 +347,9 @@ export function giveItem(s: GameState, npc: NpcId, id: ItemId): { taste: Taste; 
   // 同じ品を同じ人に何度も渡すと効きが落ちる（作業にしない）。落ち込んでいる日に届けると少し足す（core/aftermath.ts）
   const ctx = giftContext(s, npc, id);
   const table = ITEM_BY_ID[id]?.special ? LIFE.giftSpecial : LIFE.gift;
-  let delta = lifeFriend(s, npc, Math.round(table[taste] * (prison ? LIFE.prisonGift : 1) * ctx.scale), `lifeGift:d${s.day}`);
+  // 苦手な物で下がる分は、奈落棟でも・何度目でも同じ（続けて渡すと損が消える、にはしない）
+  const base = taste === 'dislike' ? table.dislike : Math.round(table[taste] * (prison ? LIFE.prisonGift : 1) * ctx.scale);
+  let delta = lifeFriend(s, npc, base, `lifeGift:d${s.day}`);
   if (ctx.bonus && taste !== 'dislike') delta += lifeFriend(s, npc, ctx.bonus, `giftDown:d${s.day}`);
   // 頼まれた品を届けた（約束を守った）
   const req = l.requests?.[npc];
@@ -339,7 +359,7 @@ export function giveItem(s: GameState, npc: NpcId, id: ItemId): { taste: Taste; 
     if (!(l.keptFor ??= []).includes(npc)) l.keptFor.push(npc);
     delta += lifeFriend(s, npc, LIFE.requestKept, `lifeRequest:${req!.day}`);
   }
-  // ワゴン・売店の品は、その人だけの一言 → 品を選ばない言い方（giftAny）。冷蔵庫の品の返事は品の名前を言うものがあるので使わない
+  // その品だけの一言（ワゴン・売店の品と、苦手の理由が品ごとに違う物） → 品を選ばない言い方（giftAny）。冷蔵庫の品の返事は品の名前を言うものがあるので使わない
   let [text, expr] = shopLine(id, npc) ?? (ITEM_BY_ID[id]?.shop ? DATA.giftAny[npc]?.[taste] : undefined) ?? p.gift[taste];
   if (taste !== 'dislike' && ctx.why === 'down') [text, expr] = [aLine('gift.down', npc), 'smile'];
   else if (taste !== 'dislike' && ctx.why === 'again' && ctx.scale < 1) [text, expr] = [aLine('gift.again', npc, { item: itemName(id) }), 'normal'];

@@ -1,5 +1,8 @@
 {
  "life.giftOne": "差し入れを渡す（{item}）",
+ "life.giftKnown.love": "大好物",
+ "life.giftKnown.like": "好きな物",
+ "life.giftKnown.dislike": "苦手な物。友好度が下がる",
  "tp.count": "話題を出せる回数",
  "tp.free": "回数は減らない",
  "tp.new": "NEW",

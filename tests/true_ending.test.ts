@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { isStoryEnding, planFromId, TRUE_IDS } from '../src/core/ending';
+import { isStoryEnding, planEnding, planFromId, TRUE_IDS } from '../src/core/ending';
 import { loverStore } from '../src/core/lover';
 import { recordEnding, recordSecret, recordWin, winsOn } from '../src/core/records';
 import { countJa, GATE_FRIEND, gatePeople, loverPromised, promiseCount, TRUE_END, trueFacts, trueReady, type TrueLine, type TrueText } from '../src/core/trueEnding';
@@ -22,7 +22,7 @@ const lonely = () => {
 describe('トゥルーエンドの台本', () => {
   it('どの行も、文・条件・置き換えの語が正しい', () => {
     const bad: string[] = [];
-    const parts: [string, TrueLine[]][] = [['living', TRUE_END.omen.living], ['prison', TRUE_END.omen.prison], ['night', TRUE_END.night.lines], ['after', TRUE_END.night.after],
+    const parts: [string, TrueLine[]][] = [['living', TRUE_END.omen.living], ['prison', TRUE_END.omen.prison], ['night', TRUE_END.night.lines], ['after', TRUE_END.night.after], ['leave', TRUE_END.night.leave],
       ...(['room', 'decline', 'accept', 'morning', 'card', 'year'] as const).map((k): [string, TrueLine[]] => [k, TRUE_END[k]])];
     for (const [at, ls] of parts) for (const l of ls) {
       for (const c of (l.if ?? '').split(',').filter(Boolean)) if (!FACTS.includes(c.replace('!', ''))) bad.push(`${at} 条件 ${c}`);
@@ -76,6 +76,19 @@ describe('トゥルーエンドの決まり', () => {
     expect(winsOn(m, s.difficulty)).toBe(1);
     expect(m.endings).toEqual(TRUE_IDS);
     expect(ZUKAN_ENDINGS.rows.map((r) => r[0])).toEqual(TRUE_IDS);
+  });
+
+  it('館を出た時は、相方に合ったふだんの優勝の結末になり、優勝は二重に数えない', () => {
+    const m = loadMeta(); const s = lonely();
+    recordWin(m, s);
+    expect(planEnding(s, true).id).toBe('E_WIN');
+    s.trueAllies = [NPC_IDS[0]];
+    const p = planEnding(s, true);
+    expect(p.id).toBe('E_WIN_MATE');
+    // 館を出た後に選び直して、トゥルーも見た
+    for (const id of [p.id, 'E_TRUE']) recordEnding(m, s, id);
+    expect(m.endings).toEqual(['E_WIN_MATE', 'E_TRUE']);
+    expect([m.clears, winsOn(m, s.difficulty)]).toEqual([1, 1]);
   });
 
   it('門で待つ人：相方 → 友好度の高い 3 人 → 決勝の相手', () => {
