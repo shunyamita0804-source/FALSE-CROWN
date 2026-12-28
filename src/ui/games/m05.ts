@@ -14,7 +14,7 @@ import { button, choose, confirmDialog, h, type Child } from '../dom';
 import { composeCard } from '../talkcard';
 import { ExprPad, exprEl } from '../exprpad';
 import type { MatchUi } from '../matchui';
-import { rankNo } from './memcommon';
+import { atBottom, prisonLastNote, rankNo } from './memcommon';
 import { draftScreen } from './pairdraft';
 import { abyssStand } from './abyssscene';
 
@@ -86,7 +86,7 @@ function prepTalk(v: M05View, ui: MatchUi): Child[] {
 function standings(v: M05View, ui: MatchUi, limit = 8): HTMLElement {
   const order = [...v.players].sort((a, b) => v.totals[b] - v.totals[a]);
   const mates = v.teams[v.team] ?? [];
-  return h('div', { class: 'm01-rank' }, order.slice(0, limit).map((p, i) => h('div', { class: `m01-rankrow${p === v.self ? ' me' : ''}${p !== v.self && mates.includes(p) ? ' mate' : ''}` },
+  return h('div', { class: 'm01-rank' }, order.slice(0, limit).map((p, i) => h('div', { class: `m01-rankrow${p === v.self ? ' me' : ''}${p !== v.self && mates.includes(p) ? ' mate' : ''}${ui.slot.kind === 'prison' && atBottom(order, (q) => v.totals[q], i) ? ' last' : ''}` },
     h('span', { class: 'no' }, rankNo(order, (q) => v.totals[q], i)), face(p), h('span', { class: 'nm' }, ui.name(p)), h('b', null, String(v.totals[p])))));
 }
 
@@ -130,7 +130,7 @@ export function renderM05(v: M05View, ui: MatchUi): { main: Child; side: Child }
   const me = v.self as CharId;
   const L = ui.local as Local;
   const watching = v.self === 'spectator';
-  const rank = h('div', { class: 'box scroll grow' }, h('h4', null, t('m01.rank')), standings(v, ui));
+  const rank = h('div', { class: 'box scroll grow' }, h('h4', null, t('m01.rank')), standings(v, ui), prisonLastNote(ui));
   const prev = v.round > 0 || v.phase === 'done' ? v.results[me]?.[v.phase === 'done' ? v.rounds - 1 : v.round - 1] : undefined;
 
   if (v.phase === 'done' || watching) {
@@ -210,7 +210,7 @@ export function renderM05(v: M05View, ui: MatchUi): { main: Child; side: Child }
   }
   const side = [
     (v.teams[v.team] ?? []).length < 2 ? null : h('div', { class: 'box fin-hide' }, h('h4', null, t('m05.team')), teamRow(v, ui), h('div', { class: 'small dim', style: 'margin-top:4px' }, t('m05.teamNote', { b: TEAM_BONUS }))),
-    h('div', { class: 'box scroll grow' }, h('h4', null, t('m01.rank')), standings(v, ui, 8)),
+    h('div', { class: 'box scroll grow' }, h('h4', null, t('m01.rank')), standings(v, ui, 8), prisonLastNote(ui)),
   ];
   return { main: [h('div', { class: 'm05-play' }, L.pad.el)], side };
 }

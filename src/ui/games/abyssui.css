@@ -1,0 +1,106 @@
+/*
+ * 奈落マッチの画面の部品の張り忘れと、読みにくい所の直し（2026-12-28 本人「奈落棟の競技はすべて問題ないか、UIはすべて入っているか確認して」、D-3280）。
+ * 絵は前から有る物だけ。style.css の素材の指定に勝つよう、最後に読み、:root を付ける。
+ */
+
+/* ---- 見出しの帯：題名と段の名前が、背景の灯りと赤い幕に重なって読みにくかった ---- */
+.match.prison { isolation: isolate; }
+.match.prison::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: calc(var(--safe-top) + 104px); background: linear-gradient(180deg, rgba(5, 7, 16, 0.94) 0 62%, rgba(5, 7, 16, 0)); pointer-events: none; }
+
+/* ---- 右の小さい箱（得点・同じ組・ゲーム 1 / 2・手番の順）：順位表と同じ紺の板と金の細い縁 ---- */
+.match.prison .match-side .box:not(.grow) { border: 1.5px solid rgba(214, 182, 110, 0.75); border-radius: 12px; background: linear-gradient(180deg, #14203f, #070c1e); box-shadow: inset 0 0 0 3px #070c1e, inset 0 0 0 4px rgba(214, 182, 110, 0.28); padding: 10px 14px; }
+.p10-gamerow { word-break: keep-all; }
+.p01-setter { display: block; line-height: 1.1; }
+
+/* ---- 準備・選ぶ・結果の板：ほかの奈落マッチと同じ、見出しつきの板 ---- */
+:root[data-ui-assets~="v11/match/result_board"] .match.prison .match-main > :is(.m02-pick, .m02-prep, .m05-pick, .m01-break) { min-width: 460px; border: 0 solid transparent; border-width: 14px 30px 24px; border-image: var(--asset-v11-match-result-board) 170 80 80 fill / 85px 40px 40px stretch; border-radius: 0; background: none; padding: 0 8px 4px; }
+:root[data-ui-assets~="v11/match/result_board"] .match.prison .match-main > :is(.m02-pick, .m02-prep, .m05-pick, .m01-break) > .m01-big:first-child { min-height: 56px; display: flex; align-items: center; justify-content: center; margin-bottom: 6px; }
+:root[data-ui-assets~="panel/window"] .match.prison .match-main > :is(.m03-prep, .pd-wrap) { border: 0 solid transparent; border-image: var(--asset-panel-window) 48 fill / 26px stretch; border-radius: 0; background: none; padding: 12px 26px 14px; }
+
+/* ---- 選ぶカード（出題の候補・組む相手・数の候補・記憶の答え） ---- */
+.match.prison :is(.m02-cand, .pd-card, .m02-tellbtn) { border: 1.5px solid rgba(214, 182, 110, 0.6); background: linear-gradient(180deg, #1c2a52, #0c1430); }
+.match.prison .m02-cand { width: 286px; }
+.match.prison .m02-cand.sel { border-color: var(--gold2); box-shadow: 0 0 0 2px var(--gold2), 0 0 16px rgba(242, 200, 110, 0.45); background: linear-gradient(180deg, #4a3d1c, #1d1a14); }
+.match.prison .m02-cand.tip { border: 2px dashed #7ec8ff; }
+.match.prison .pd-card.said-yes { border-color: var(--green); }
+.match.prison .pd-card.said-no { border-color: var(--crimson); }
+.match.prison .m02-tellbtn.s1 { border-color: #7ed48a; }
+.match.prison .m02-tellbtn.s2 { border-color: var(--crimson2); border-style: dashed; }
+:root[data-ui-assets~="button/secondary_normal"] :is(.m05-cand, .mq-opt) { border: 0 solid transparent; border-radius: 0; background: none; border-image: url('/assets/ui/button/secondary_normal.webp') 46 50 fill / 22px 24px stretch; }
+:root[data-ui-assets~="button/primary_normal"] .m05-cand.sel { border-image-source: url('/assets/ui/button/primary_normal.webp'); color: #fff; box-shadow: none; filter: drop-shadow(0 0 8px rgba(90, 150, 255, 0.7)); }
+.mq-opt.ok { border-radius: 14px; box-shadow: 0 0 0 3px #7ed48a; }
+.mq-opt.ng { border-radius: 14px; box-shadow: 0 0 0 3px var(--crimson2); }
+
+/* ---- 数字カード：ナンバー・リレーも、スピードカード・21の攻防と同じ絵 ---- */
+:root[data-ui-assets~="v11/match/num_card"] .xp-card { border: 0; border-radius: 0; background: var(--asset-v11-match-num-card) center / 100% 100% no-repeat; }
+:root[data-ui-assets~="v11/match/num_card"] .xp-card:not(.mini) { width: 92px; height: 126px; }
+:root[data-ui-assets~="v11/match/num_card"] .xp-card.mini { width: 50px; height: 68px; }
+:root[data-ui-assets~="v11/match/num_card_selected"] .xp-card.extra { background-image: var(--asset-v11-match-num-card-selected); }
+:root[data-ui-assets~="button/secondary_normal"] .xp-op { border: 0; border-radius: 0; background: none; border-image: url('/assets/ui/button/secondary_normal.webp') 46 50 fill / 20px 22px stretch; }
+/* 左上の小さい数字が、カードの絵の内側の線に重なっていた */
+.sc-card i { top: 13px; left: 17px; line-height: 1; }
+.sc-stack .sc-card i, .sc.readonly .sc-card i { top: 11px; left: 13px; }
+
+/* ---- 数字の天秤：タイルは皿の上に積み、固定の重りは皿の下につるす（前は皿の上の空中に浮いていた） ---- */
+.sb-pan { height: 446px; }
+.sb-pan.l { left: 24px; }
+.sb-pan.r { right: 25px; }
+.sb-load { display: block; margin: 0; }
+.sb-slots { position: absolute; left: 0; right: 0; bottom: 108px; display: flex; flex-wrap: wrap-reverse; justify-content: center; gap: 3px; width: 149px; margin: 0 auto; }
+.sb-slots > * { width: 72px; height: 72px; box-sizing: border-box; }
+.sb-pan .sb-slot { display: none; }
+.sb-pan.want .sb-slot { display: block; }
+.sb-pan .sb-fix { position: absolute; left: 0; right: 0; margin: 0 auto; bottom: -10px; }
+:root[data-ui-assets~="v11/p08/weight"] .sb-pan .sb-fix { width: 104px; height: 104px; padding-top: 35px; justify-content: flex-start; }
+.sb-pan .sb-fix b { font-size: 1.5em; }
+.sb-pan .sb-fix small { font-size: 0.6em; line-height: 1.1; }
+.sb-tile { font: inherit; }
+.sb.ro .sb-tile i { font-size: 1.15em; top: -14px; right: -10px; }
+
+/* ---- 鏡の決闘：道具の名前 ---- */
+.mb-tool { font: inherit; }
+.mb-left > h4 { align-self: flex-start; margin: 0; padding: 1px 12px; border-radius: 9px; background: rgba(8, 10, 22, 0.8); }
+.prac .mb-left { width: 270px; }
+
+/* ---- 一筆の迷宮：入口の S と王冠の G（録音ずみの説明の言い方に合わせる） ---- */
+.pb2-tag { text-anchor: middle; dominant-baseline: central; font-weight: 800; fill: #fff; paint-order: stroke; stroke: #0b0f20; stroke-width: 5px; pointer-events: none; }
+
+/* ---- 腕立て勝負の「押す」：ほかの決めるボタンと同じ絵 ---- */
+:root[data-ui-assets~="button/primary_normal"] .pu-press { border: 0; border-radius: 0; background: none; color: #fff; font-weight: 700; border-image: url('/assets/ui/button/primary_normal.webp') 46 50 fill / 26px 28px stretch; }
+:root[data-ui-assets~="button/primary_pressed"] .pu-press:active { border-image-source: url('/assets/ui/button/primary_pressed.webp'); }
+
+/* ---- 全画面のラウンド結果：「いま最下位」の札 ---- */
+:root[data-ui-assets~="v11/match/tag_red"] .aby-tag:not(.even) { border-radius: 0; background: none; border: 0 solid transparent; border-image: var(--asset-v11-match-tag-red) 0 24 fill / 0 22px stretch; }
+
+/* ---- 休憩と準備の画面を 1 画面に収める（話しかけられた行が増えると、「ラウンド N へ」「始める」が画面の下へ出ていた） ---- */
+.match.prison .match-head { padding-bottom: 4px; }
+.match.prison .match-body { padding-top: 6px; }
+.match.prison .m02-break.tight { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 4px 26px; }
+.match.prison .m02-break.tight .m02-next { display: contents; }
+.match.prison .m02-break.tight > :not(.mq-review), .match.prison .m02-break.tight .m02-next > .small.gold { grid-column: 1 / -1; justify-self: center; }
+.match.prison .m02-break.tight > .m02-foot { justify-self: stretch; }
+.match.prison .m02-break.tight > .mq-review { grid-column: 1; grid-row: 4; }
+.match.prison .m02-break.tight .m02-next .m02-cands { grid-column: 2; grid-row: 4; }
+.match.prison .m02-break.tight .m02-next > .small.gold { grid-row: 3; }
+.match.prison .m02-break.tight > .m02-foot { grid-row: 5; }
+.match.prison .m02-break.tight .m02-next .m02-cands { flex-direction: column; gap: 5px; }
+.match.prison .m02-break.tight .m02-next .m02-cand { width: 390px; display: grid; grid-template-columns: auto auto 1fr; gap: 0 10px; align-items: baseline; text-align: left; padding: 3px 12px; }
+.match.prison .m02-break.tight .m02-next .m02-cand .ds { grid-column: 1 / -1; grid-row: 2; }
+.match.prison .m02-break.tight .m02-next .m02-cand .nm { text-align: right; font-size: 0.86em; }
+.match.prison .m02-break.tight .m02-foot { gap: 5px 28px; }
+.match.prison .m02-break.tight :is(.p07-inbox, .p07-saids) { gap: 4px; margin: 0; }
+.match.prison .p07-in { padding: 3px 8px; }
+.match.prison .m03-prep .m03-next { gap: 6px; }
+.match.prison .m03-prep .p07-saids { gap: 2px; }
+.match.prison .m03-prep .p07-inbox { margin: 0; gap: 4px; }
+.match.prison .m03-prep .p07-saids { margin: 0; }
+.match.prison .m03-prep:has(.m03-prev) { gap: 20px; }
+.match.prison .m03-prep .m03-prev { zoom: 0.84; padding-right: 22px; }
+.match.prison .m03-prep:is(.m05-prep, :has(.m03-prev)) .m03-next { max-width: 580px; }
+.match.prison .m03-prep:has(.m03-prev) .m03-hold { max-width: 580px; padding: 8px 12px; }
+.match.prison .m03-prep:has(.m03-prev) .m03-hold > .col { flex: 1; min-width: 300px; }
+.match.prison .m03-prep:has(.m03-prev) .m03-hold .small.dim { display: none; }
+.match.prison .m02-break.tight .mq-rv-row .dim { white-space: nowrap; font-size: 0.8em; }
+/* 932×430 で「カードを選ぶ」が 2 行に割れていた */
+.match.prison .p05-go { margin-left: 4px; min-width: 136px; }
+.match.prison .p05 .btn-primary { white-space: nowrap; padding-left: 12px; padding-right: 12px; letter-spacing: 0; }
