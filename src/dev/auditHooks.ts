@@ -19,6 +19,8 @@ export { DRAMA_SCENES, dramaOf, stageOf } from '../core/drama';
 export { devCast, devDrama, dramaHolding } from '../app/drama';
 export { CALL_LIST, callHolding, devCall, lastDrop } from '../app/callon';
 export { CALLON_DATA, callOf } from '../core/callon';
+export { chanceHolding, chanceInteract, devChance } from '../app/chance';
+export { chanceOf, CHANCE, CHANCE_DATA } from '../core/chanceEvents';
 import { addInfo, learn, rel, shortName, transfer } from '../core/state';
 import { joinAlliance, leaveAlliance, makeRequest, sameAlliance } from '../core/bonds';
 import { NPC_IDS as CAST } from '../data/characters';

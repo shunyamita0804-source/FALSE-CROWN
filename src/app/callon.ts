@@ -57,13 +57,13 @@ const ui = (k: string, v: Vars = {}): string => fillLine(fillChat(lineText(CALL_
 // ---------------- 歩く ----------------
 
 /** この間は、考え事もほかの出来事への呼び出しも受けない */
-function hold(s: GameState, npc: NpcId): void {
+export function hold(s: GameState, npc: NpcId): void {
   const a = s.actors[npc];
   a.busyUntil = s.simTime + 700;
   a.sceneUntil = s.simTime + 700;
   a.goal = undefined;
 }
-function letGo(s: GameState, npc: NpcId, rest = 2500): void {
+export function letGo(s: GameState, npc: NpcId, rest = 2500): void {
   const a = s.actors[npc];
   if (!a) return;
   a.sceneUntil = undefined;
@@ -72,12 +72,12 @@ function letGo(s: GameState, npc: NpcId, rest = 2500): void {
   a.route = [];
   if (a.bubble?.text === '！') a.bubble = undefined;
 }
-function face(s: GameState, npc: NpcId): void {
+export function face(s: GameState, npc: NpcId): void {
   const a = s.actors[npc], h = s.actors.hero;
   if (!a.step && a.pos.room === h.pos.room && (a.pos.x !== h.pos.x || a.pos.y !== h.pos.y)) a.pos.dir = dirTo(a.pos.x, a.pos.y, h.pos.x, h.pos.y);
 }
 /** 部屋（とマス）へ歩く。着いて立ち止まっていれば true。行けない時は null */
-function goTo(s: GameState, npc: NpcId, room: string, to: { x: number; y: number } | null, stop: number, dt: number): boolean | null {
+export function goTo(s: GameState, npc: NpcId, room: string, to: { x: number; y: number } | null, stop: number, dt: number): boolean | null {
   const a = s.actors[npc];
   if (a.pos.room !== room) {
     if (!a.step && a.route[a.route.length - 1] !== room) { a.path = []; if (!setRouteTo(s, a, room)) return null; }
