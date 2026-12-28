@@ -3,6 +3,7 @@ import * as RL from '../../../matches/comp_rule';
 import { COMP_CONF } from '../../../matches/comp';
 import { sinking } from './facts';
 import { $, AU, E8, FR, FX, art, M8, U, WD, later, line, listen, plain, unlisten } from './ctx';
+import { speak } from './voice';
 
 /** 会社の出来事：四半期の会議が無い月に1つずつ起きる、短い遊び。社長で始まった時は、笑顔の中から裏切り者を見つける遊びになる */
 export function initEvent(): void {
@@ -387,8 +388,10 @@ export function initEvent(): void {
       x = dg && dg.role && R() < 0.6 ? dg : R() < 0.5 ? me : low,
       [n, s] = RL.pick(GAG);
     se('warn', 0.6);
+    const go = pr.i ? line(pr, 'go', x, n as any) : '';
+    speak(pr, go, 'smirk');
     await U.big(
-      `<div class="rep"><img src="${U.pic(pr, 'smirk')}" alt=""><div><small>${tt('comp.event.127')}</small>${pr.i ? tt('comp.event.quote', { t: line(pr, 'go', x, n as any) }) : tt('comp.event.124', { name: nm(x), n })}<small>${x === dg ? tt('comp.event.125') : tt('comp.event.126')}</small></div></div>`,
+      `<div class="rep"><img src="${U.pic(pr, 'smirk')}" alt=""><div><small>${tt('comp.event.127')}</small>${pr.i ? tt('comp.event.quote', { t: go }) : tt('comp.event.124', { name: nm(x), n })}<small>${x === dg ? tt('comp.event.125') : tt('comp.event.126')}</small></div></div>`,
       4200,
     );
     if (x !== me) {
@@ -444,7 +447,9 @@ export function initEvent(): void {
     me.gold += tip;
     U.top();
     se(sc > 1 ? 'win' : 'over');
-    await shot(pr, sc > 1 ? 'smile' : 'wary', pr.i ? line(pr, sc > 1 ? 'gr0' : 'gr1') : '', tt('comp.event.139', { tip }));
+    const gr = pr.i ? line(pr, sc > 1 ? 'gr0' : 'gr1') : '';
+    speak(pr, gr, sc > 1 ? 'smile' : 'wary');
+    await shot(pr, sc > 1 ? 'smile' : 'wary', gr, tt('comp.event.139', { tip }));
     if (x !== me) await U.say(x, line(x, '9jt'), 'sad');
     U.log(x === me ? tt('comp.event.142', { n }) : tt('comp.event.143', { name: x.name, n }), tt('comp.event.144'));
     return x === me ? [-1, 1, 3, 5][Math.min(3, sc)] : 0;

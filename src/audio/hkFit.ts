@@ -38,6 +38,8 @@ export interface HkAsk {
    * 出だしだけ読むと、声が途中で切れたように聞こえる（2026-12-25 本人「えへへまでしかボイスが鳴ってない」）
    */
   wordless?: boolean;
+  /** クラウン・カンパニーの中か。会社の声（comp_*：命ごい・去りぎわなど）は、同じ言葉でもほかの場面では使わない */
+  comp?: boolean;
 }
 export type FitWhy = 'head' | 'act' | 'start' | 'feel';
 export interface HkFit { codes: string[]; why: FitWhy }
@@ -113,7 +115,7 @@ export function agrees(clip: string, text: string): boolean {
 export type HkFeel = 'normal' | 'smile' | 'anger' | 'sad' | 'surprise' | 'think' | 'wary' | 'smirk' | 'laugh' | 'greet' | 'call' | 'any';
 const FEEL_OF: [RegExp, HkFeel][] = [
   [/^emo_(normal|smile|anger|sad|surprise|think|wary|smirk)/, 'any'], [/^ans_(accept|thanks|glad)|^crowd_cheer/, 'smile'], [/^ans_down|^crowd_sigh|^cue_cry/, 'sad'], [/^cue_shy/, 'smile'], [/^ans_learn/, 'normal'], [/^ans_refuse/, 'normal'],
-  [/^crowd_surprise/, 'surprise'], [/^crowd_laugh/, 'laugh'], [/^crowd_tease/, 'smirk'], [/^greet_wary|^open_w/, 'wary'], [/^(greet|bye)_/, 'greet'], [/^(call|start|open|tag)_/, 'call'],
+  [/^comp_beg/, 'sad'], [/^crowd_surprise/, 'surprise'], [/^crowd_laugh/, 'laugh'], [/^crowd_tease/, 'smirk'], [/^greet_wary|^open_w/, 'wary'], [/^(greet|bye)_/, 'greet'], [/^(call|start|open|tag)_/, 'call'],
 ];
 export function clipFeel(code: string, text = ''): HkFeel {
   // 甘えた言い方・はしゃいだ言い方は、鍵の頭が何でも笑顔の声
@@ -163,7 +165,7 @@ export function actOf(text: string): Act | null {
   if (!ask && !NEG.test(s) && /^(いい(です)?(よ|わ|ぜ|わよ|だろう|でしょう|とも)([、。！…]|$)|ええ、[^。]*いいです|乗(った|る)[、。！よわぜ…]?$|乗った|任せ(て|ろ|とけ)([。、！…]|って[。！]|$)|決まり(だ|ね|[、。！])|よし、(乗|成立|決まり)|よかろう|引き受け|受けよう|やろう(ぜ)?[。！])/.test(s)) return 'accept';
   if (!ask && /^(いいこと聞|いい(情報|話|ネタ)(だ|じゃん|ですね|ね|よ|[。！])|興味深い(です|話|わ|[。！])|なるほど)/.test(s)) return 'learn';
   if (!NEG.test(s) && /！/.test(s) && /^(やった|よっしゃ|勝った|最高)/.test(s)) return 'glad';
-  if (!ask && /残念(だ|です|ね|[。…])|負け(た|ちゃった|ました)[。…]|外れ(た(?!ら)|だ)|当てが外れ|だめだった/.test(s) && !/でした？/.test(s)) return 'down';
+  if (!ask && /残念(だ(?!が|けど)|です(?!が|けど)|ね|[。…])|負け(た|ちゃった|ました)[。…]|外れ(た(?!ら)|だ)|当てが外れ|だめだった/.test(s) && !/でした？/.test(s)) return 'down';
   return null;
 }
 /** 出だしの言葉が、返事の意味と同じ物 */
@@ -246,7 +248,7 @@ export function fitHitokoto(ask: HkAsk, clips0: HkClip[]): HkFit | null {
   const text = ask.text.trim();
   if (!text || /^[（(]/.test(text) || !/[^…。、！？!?〜ー・\s]/.test(text)) return null;
   const feel = feelOf(ask.expr);
-  const clips = clips0.filter((c) => !NEVER.test(c.code) && (ask.toHero || !HERO_ONLY.test(c.text)));
+  const clips = clips0.filter((c) => !NEVER.test(c.code) && (ask.comp || !c.code.startsWith('comp_')) && (ask.toHero || !HERO_ONLY.test(c.text)));
   const pick = (why: FitWhy, xs: HkClip[]): HkFit | null => (xs.length ? { why, codes: [...new Map(xs.map((c) => [bare(c.text) + /[？?]/.test(c.text), c.code])).values()] } : null);
 
   // 台詞が「……」で静かに始まる時は、張った声・甘えた声を重ねない（笑顔と驚きは別）

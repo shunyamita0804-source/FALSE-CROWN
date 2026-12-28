@@ -2,6 +2,7 @@ import { monthWord, t as tt } from '../../../i18n/i18n';
 import * as RL from '../../../matches/comp_rule';
 import * as FACT from './facts';
 import { $, AU, FX, M8, TB, U, WD, art, depName, later, line, plain, raf, rate } from './ctx';
+import { speak } from './voice';
 
 /** 毎月の定例会：全員で卓を囲む。大きな数字 → 1人ずつ報告 → 社長の評価（A・B・C）→ 話し合い → 給料 → 社長の犬・部署の予算 */
 export function initMonth(): void {
@@ -136,7 +137,9 @@ export function initMonth(): void {
     else {
       se('over', 0.6);
       T.shake(p);
-      await T.cut(p, plain(p.id, 'bl'), 'pale', 1100, 'navy');
+      const bl = plain(p.id, 'bl');
+      speak(p, bl, 'pale');
+      await T.cut(p, bl, 'pale', 1100, 'navy');
       await say(p, ln(p, k + 'B'), 'pale');
     }
   }
