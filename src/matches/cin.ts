@@ -57,7 +57,7 @@ const bankOf = (lang: Lang): CinBank => (lang === 'en' ? dataOf<CinBank>('en', '
 const bank = (lang: Lang): CinQuestion[] => bankOf(lang).qs;
 export const cinQuestion = (lang: Lang, id: string): CinQuestion => bank(lang).find((q) => q.id === id) ?? bank(lang)[0];
 /**
- * お題（2026-12-04 本人「お題 3 回、1 回に答え 3 つ同時。文字数は 4・6・8」）。qs は答え（lane）ごとの問題 id（4・6・8 文字の順）。
+ * お題（2026-12-04 本人「お題 3 回、1 回に答え 3 つ同時。文字数は 4・6・8」。2026-12-28 にお題は 2 回へ）。qs は答え（lane）ごとの問題 id（4・6・8 文字の順）。
  * 1 試合の s.qs は、お題ごとに 3 つずつ並べた問題 id（qs[お題 × 3 + lane]）。s.qi はお題の番号
  */
 export interface CinTopic { id: string; name: string; qs: string[] }
@@ -2123,7 +2123,7 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
   },
   init(players, rg: Rng, opts) {
     const lang: Lang = getLang() === 'en' ? 'en' : 'ja';
-    // お題 3 つ（2026-12-04 本人「お題 3 回、1 回に答え 3 つ同時」）。毎回違う組み合わせ。お題どうしで答えは重ならない（問題の生成で確かめる）
+    // お題は questions 回（2026-12-28 本人が 3 → 2 回に）、1 回に答え 3 つ同時（2026-12-04 本人）。毎回違う組み合わせ。お題どうしで答えは重ならない（問題の生成で確かめる）
     // 前の遊びまでに出たお題は後回し（opts.past＝save の Meta.cinPast。2026-12-14）
     const past = Array.isArray(opts?.past) ? (opts!.past as unknown[]).filter((x): x is string => typeof x === 'string') : [];
     const topics = pickTopics(lang, rg, A.questions, past);
