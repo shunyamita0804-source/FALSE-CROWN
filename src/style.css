@@ -2415,16 +2415,21 @@ button.cg-gate { cursor: pointer; min-height: 220px; }
 .scr-zoom-shade.go.in, .scr-zoom-shade.out { background: rgba(4,6,14,0.88); }
 .scr-zoom-shade.go.out { background: rgba(4,6,14,0); transition-duration: 0.9s; }
 /* 導入の題名の演出（ui/asmbrief.ts の screenZoom）。charge：スクリーンが脈打つ → go：ゆっくり広がる → shown：題名 → leave：消える */
-.scr-zoom-frame { position: fixed; z-index: 41; pointer-events: none; box-sizing: border-box; overflow: hidden; border: 2px solid var(--gold2); border-radius: 10px; background: radial-gradient(ellipse at center, rgba(40,56,108,0.97), rgba(8,11,24,0.99) 70%); box-shadow: 0 0 30px rgba(240,210,140,0.7), inset 0 0 40px rgba(240,210,140,0.15); display: flex; align-items: center; justify-content: center; transition: left 1.5s cubic-bezier(.65,0,.25,1), top 1.5s cubic-bezier(.65,0,.25,1), width 1.5s cubic-bezier(.65,0,.25,1), height 1.5s cubic-bezier(.65,0,.25,1), opacity 0.35s, box-shadow 1.5s; opacity: 0.95; }
+.scr-zoom-frame { position: fixed; z-index: 41; pointer-events: none; box-sizing: border-box; overflow: hidden; border: 2px solid var(--gold2); border-radius: 10px; background: radial-gradient(ellipse at center, rgba(40,56,108,0.97), rgba(8,11,24,0.99) 70%); box-shadow: 0 0 30px rgba(240,210,140,0.7), inset 0 0 40px rgba(240,210,140,0.15); display: flex; align-items: center; justify-content: center; transform-origin: 0 0; will-change: transform; transition: transform 1.5s cubic-bezier(.65,0,.25,1), opacity 0.35s; opacity: 0.95; }
 .scr-zoom-art { position: absolute; inset: 0; background: center 38% / cover no-repeat; opacity: 0; transition: opacity 0.6s; }
 .scr-zoom-art.on { opacity: 1; }
 .scr-zoom-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6,9,22,0.25), rgba(6,9,22,0.6) 30%, rgba(6,9,22,0.6) 68%, rgba(6,9,22,0.25)); }
 .scr-zoom-frame.charge:not(.go) { animation: scr-charge 0.35s ease-in-out 2 alternate; }
 @keyframes scr-charge { from { box-shadow: 0 0 10px rgba(240,210,140,0.4); filter: brightness(1); } to { box-shadow: 0 0 60px rgba(255,225,150,1), 0 0 120px rgba(255,200,120,0.6); filter: brightness(1.6); } }
 .scr-zoom-frame.in.go { box-shadow: 0 0 60px rgba(240,210,140,0.55), inset 0 0 80px rgba(240,210,140,0.18); }
+/* 縮めて見せている間は枠の線も細くなるので、太い線を重ねて、小さい時も同じ太さに見せる */
+.scr-zoom-frame::after { content: ''; position: absolute; inset: -2px; box-sizing: border-box; border: solid var(--gold2); border-width: 13px 8px; border-radius: 10px; opacity: 0; }
+.scr-zoom-frame.in.go::after { animation: scr-edge 0.6s linear; }
+.scr-zoom-frame.out.go::after { animation: scr-edge 0.35s linear 0.53s reverse both; }
+@keyframes scr-edge { from, 55% { opacity: 1; } to { opacity: 0; } }
 .scr-zoom-frame.leave { opacity: 0; }
 .scr-zoom-frame.out { transition-duration: 0.9s; }
-.scr-zoom-frame.out.go { opacity: 0; transition: left 0.9s cubic-bezier(.65,0,.25,1), top 0.9s cubic-bezier(.65,0,.25,1), width 0.9s cubic-bezier(.65,0,.25,1), height 0.9s cubic-bezier(.65,0,.25,1), opacity 0.35s ease 0.6s; }
+.scr-zoom-frame.out.go { opacity: 0; transition: transform 0.9s cubic-bezier(.65,0,.25,1), opacity 0.35s ease 0.6s; }
 .scr-zoom-body { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .scr-zoom-title { font-family: var(--serif); color: var(--gold2); letter-spacing: 0.24em; font-size: min(46px, calc(82vw / (var(--n, 8) * 1.3))); white-space: nowrap; text-shadow: 0 0 18px rgba(240,210,140,0.75), 0 2px 0 rgba(0,0,0,0.6); }
 .scr-zoom-ch { display: inline-block; opacity: 0; transform: translateY(10px) scale(1.5); filter: blur(8px); }
@@ -2442,8 +2447,8 @@ button.cg-gate { cursor: pointer; min-height: 220px; }
 .scr-zoom-frame.out .scr-zoom-ch { opacity: 1; transform: none; filter: none; }
 .scr-zoom-frame.out .scr-zoom-order, .scr-zoom-frame.out .scr-zoom-sub, .scr-zoom-frame.out .scr-zoom-line { display: none; }
 /* スクリーンの板にも同じ題名があるので、縮みきる前に消す（題名が 2 つ、ずれて重なって見えていた。2026-12-22 の実機の写真） */
-.scr-zoom-frame.out .scr-zoom-title { transition: font-size 0.9s, opacity 0.3s ease 0.15s; }
-.scr-zoom-frame.out.go .scr-zoom-title { font-size: 14px; opacity: 0; }
+.scr-zoom-frame.out .scr-zoom-title { transition: opacity 0.3s ease 0.15s; }
+.scr-zoom-frame.out.go .scr-zoom-title { opacity: 0; }
 /* ホールのスクリーンに映す題名の板（mainScreenPreview）。カタカナの題名が板からはみ出さないよう文字数で縮める。
    板の高さは 190 で、4 行（DAY・題名・副題・一言）の合計が必ず収まるように行の高さと間を決めておく（2026-12-22 本人の実機：一番上の行が枠で切れた） */
 .scr-prev { container-type: inline-size; box-sizing: border-box; padding: 12px 20px; gap: 12px; line-height: 1.2; }

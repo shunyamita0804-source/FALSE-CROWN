@@ -19,6 +19,8 @@ export interface WorldCanvasDef {
   depth: number;
   /** 描き直しを確かめる間隔（ms、既定 200）。動いている間だけ 0 にする（扉の開け閉めなど） */
   interval?: number;
+  /** 描く細かさを決めておく（base の何倍か）。無ければ、画面に出る大きさから決める */
+  res?: number;
   get: () => WorldCanvasContent | null;
 }
 
@@ -35,6 +37,12 @@ export const worldCanvasDefVer = () => defVer;
 const imgs = new Map<string, HTMLImageElement>();
 let imgVer = 0;
 export const canvasImageVer = () => imgVer;
+/**
+ * まだ届いていない絵を使おうとした回数。描いている間にこれが増えた板だけ、絵が届いた時に描き直す（FieldScene の syncWorldCanvases）。
+ * 前は、どれか1枚が届くたびに館内の板を全部描き直していた（アークに入った直後は 100 枚以上の板を何十回も。2026-12-28 友達の iPhone「アークで4回くらい落ちた」）
+ */
+let imgMisses = 0;
+export const canvasImageMisses = () => imgMisses;
 export function canvasImage(url: string | null): HTMLImageElement | null {
   if (!url) return null;
   let im = imgs.get(url);
@@ -44,7 +52,9 @@ export function canvasImage(url: string | null): HTMLImageElement | null {
     im.src = url;
     imgs.set(url, im);
   }
-  return im.complete && im.naturalWidth > 0 ? im : null;
+  if (im.complete && im.naturalWidth > 0) return im;
+  imgMisses++;
+  return null;
 }
 
 /**

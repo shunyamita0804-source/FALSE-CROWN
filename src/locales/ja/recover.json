@@ -18,5 +18,11 @@
   "rec.errTitle": "問題が発生しました",
   "rec.errText": "セーブは残っています。読み込み直すと、最後に保存した所から続きます。",
   "rec.toTitle": "タイトルへ",
-  "rec.saveFail": "セーブできませんでした。端末の空き容量を確かめてください。"
+  "rec.saveFail": "セーブできませんでした。端末の空き容量を確かめてください。",
+  "rec.crashTitle": "前回、途中で画面が落ちたようです",
+  "rec.crashText": "この画面の写真を送ってもらえると、直す手がかりになります。",
+  "rec.crashSave": "セーブは残っているので、「つづきから」で続けられます。",
+  "rec.crashTitleScreen": "タイトル",
+  "rec.crashUp": "開いて{min}分",
+  "rec.crashCount": "これまでに落ちた回数：{n}"
 }
