@@ -1,7 +1,7 @@
 import { fieldActorVisible } from '../world/fieldrules';
 import { foeMark } from '../core/talkEvents';
 import { hideWorldScreen, screenShowing, syncWorldPanels, clipWorldScreen, syncWorldScreen } from '../ui/worldscreen';
-import { canvasImage, canvasImageVer, worldCanvasDefs } from '../ui/worldcanvas';
+import { canvasImage, canvasImageMisses, canvasImageVer, worldCanvasDefs } from '../ui/worldcanvas';
 import { fieldPops } from '../ui/fieldpop';
 import { darkness } from '../ui/darkfx';
 import { requestRender } from '../display/renderGate';
@@ -2957,10 +2957,18 @@ export class FieldScene extends Phaser.Scene {
   }
 
   /** 机の上に描く絵（ui/worldcanvas.ts）。家具と同じ奥行きで描くので、手前に立つ人に覆われる */
-  private worldCanvases = new Map<string, { img: Phaser.GameObjects.Image; tex: Phaser.Textures.CanvasTexture; key: string; room: string; at: number }>();
+  private worldCanvases = new Map<string, { img: Phaser.GameObjects.Image; tex: Phaser.Textures.CanvasTexture; key: string; room: string; at: number; /** 足りない絵があった時の、絵の届き具合（無ければ -1） */ ver: number; /** 最後に描いた時刻。控えを手放した後は 0 */ drawn: number }>();
+  /** 描き終えた板の控え（2D キャンバス）を手放すまでの時間（ミリ秒）。動いている扉や霧は、続けて描く間は持ったままにする */
+  private static readonly WCANVAS_KEEP = 1500;
+  private wcanvasHooked = false;
   private syncWorldCanvases(): void {
     const now = performance.now();
     const defs = worldCanvasDefs();
+    if (!this.wcanvasHooked) {
+      // GPU 側の絵が消えて戻った時：控えは手放しているので、全部描き直す
+      this.wcanvasHooked = true;
+      (this.renderer as unknown as Phaser.Events.EventEmitter).on(Phaser.Renderer.Events.RESTORE_WEBGL, () => { for (const c of this.worldCanvases.values()) { c.key = ''; c.at = 0; } });
+    }
     for (const [id, c] of this.worldCanvases) {
       const def = defs.get(id);
       if (!def || def.room !== this.roomId || c.room !== this.roomId) { c.img.destroy(); this.worldCanvases.delete(id); this.textures.remove(`wcanvas:${id}`); }
@@ -2968,37 +2976,43 @@ export class FieldScene extends Phaser.Scene {
     for (const [id, def] of defs) {
       if (def.room !== this.roomId) continue;
       let c = this.worldCanvases.get(id);
+      // GPU に送った後の控えは要らない。持ったままだと、館内の絵と同じ量をもう一度使う（アークで 60〜130MB。2026-12-28）
+      if (c?.drawn && now - c.drawn > FieldScene.WCANVAS_KEEP) { c.tex.canvas.width = c.tex.canvas.height = 0; c.drawn = 0; }
       if (c && now - c.at < (def.interval ?? 200)) continue;
       const content = def.get();
       if (!content) { if (c) { c.img.destroy(); this.worldCanvases.delete(id); this.textures.remove(`wcanvas:${id}`); } continue; }
-      const key = `${content.key}|${canvasImageVer()}`;
+      const { key } = content;
       if (!c) {
         const texKey = `wcanvas:${id}`;
         // 描く細かさ：base の 2 倍まで・2048px まで、そして画面に出る大きさ（ワールドの px × 館内の倍率、0.5 刻みで切り上げ）まで。
         // 2026-12-14 本人の実機「ARK で 2 回落ちた」：扉の板・枠は base をワールドの 2 倍にしたうえで 2 倍で描いていて（画面に要る細かさの約 2.5 倍）、
         // 板と枠だけでキャンバスが約 22M 画素あった。iPhone の Safari のメモリ切れを減らすため、見た目が変わらない所まで下げる
         const onScreen = Math.max(1, Math.ceil(Math.max(this.view?.zoom ?? 2, this.cameras.main.zoom) * 2) / 2) * Math.min(def.rect.w / def.base.w, def.rect.h / def.base.h);
-        const RES = Math.min(2, 2048 / Math.max(def.base.w, def.base.h), onScreen);
+        const RES = def.res ?? Math.min(2, 2048 / Math.max(def.base.w, def.base.h), onScreen);
         let tex = this.textures.exists(texKey) ? (this.textures.get(texKey) as Phaser.Textures.CanvasTexture) : null;
         if (!tex || tex.width !== Math.floor(def.base.w * RES) || tex.height !== Math.floor(def.base.h * RES)) {
           if (tex) this.textures.remove(texKey);
           tex = this.textures.createCanvas(texKey, Math.floor(def.base.w * RES), Math.floor(def.base.h * RES))!;
         }
         const img = this.add.image(def.rect.x, def.rect.y, texKey).setOrigin(0).setDisplaySize(def.rect.w, def.rect.h).setDepth(def.depth);
-        c = { img, tex, key: '', room: this.roomId, at: 0 };
+        c = { img, tex, key: '', room: this.roomId, at: 0, ver: -1, drawn: 0 };
         this.worldCanvases.set(id, c);
       }
       c.at = now;
       c.img.setPosition(def.rect.x, def.rect.y).setDisplaySize(def.rect.w, def.rect.h).setDepth(def.depth);
-      if (c.key === key) continue;
+      if (c.key === key && (c.ver < 0 || c.ver === canvasImageVer())) continue;
       c.key = key;
       const g = c.tex.getContext();
+      if (c.tex.canvas.width !== c.tex.width) { c.tex.canvas.width = c.tex.width; c.tex.canvas.height = c.tex.height; }
+      const misses = canvasImageMisses(), ver = canvasImageVer();
       const RES = c.tex.width / def.base.w;
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.clearRect(0, 0, c.tex.width, c.tex.height);
       g.setTransform(RES, 0, 0, RES, 0, 0);
       content.draw(g, def.base.w, def.base.h);
       g.setTransform(1, 0, 0, 1, 0, 0);
+      c.ver = canvasImageMisses() > misses ? ver : -1;
+      c.drawn = now;
       c.tex.refresh();
     }
   }

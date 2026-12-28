@@ -1,0 +1,93 @@
+/*
+ * 終盤の1対1の場面だけの絵（2026-12-28 納品の T1〜T9。D-3297）。切り出しは scripts/import-duel-1228.py。
+ * 置き場所と動きは latevolume.css・duoroom.css。ここは見た目と、絵に合わせた寸法。
+ */
+
+/* ---- 二人の勝負：札と台（T1・T2） ---- */
+:root .lvl-cards { left: 50%; right: auto; top: 30.5%; width: 920px; height: 409px; margin-left: -240px; gap: 0; background: url('/assets/ui/duel/tray.webp') center / 100% 100% no-repeat; filter: drop-shadow(0 16px 22px rgba(0, 0, 0, .6)); }
+:root .lvl-card { position: absolute; top: 57px; margin-left: -100px; }
+:root .lvl-card:nth-child(1) { left: 19.44%; } :root .lvl-card:nth-child(2) { left: 50%; } :root .lvl-card:nth-child(3) { left: 80.56%; }
+:root .lvl-card-in { width: 200px; height: 280px; border-radius: 0; }
+:root .lvl-card i, :root .lvl-card.crown i.f, :root .lvl-card i.b { border: 0; border-radius: 13px; background: url('/assets/ui/duel/card_back.webp') center / 100% 100% no-repeat; box-shadow: 0 8px 16px rgba(0, 0, 0, .6); }
+:root .lvl-card i.f { transform: rotateY(180deg); background-image: url('/assets/ui/duel/card_empty.webp'); }
+:root .lvl-card.crown i.f { background-image: url('/assets/ui/duel/card_crown.webp'); }
+:root .lvl-card.mine i.b { background-image: url('/assets/ui/duel/card_on.webp'); }
+:root .lvl-duo.pick .lvl-card i.b { box-shadow: 0 0 22px rgba(255, 214, 120, .6), 0 8px 16px rgba(0, 0, 0, .6); }
+:root .lvl-card small { position: absolute; left: -20px; right: -20px; top: 304px; margin: 0; font-size: 24px; line-height: 1.2; }
+:root .lvl-duo-h, :root .lvl-duo-say, :root .lvl-duo-o { left: 50%; right: auto; width: 1040px; margin-left: -300px; }
+:root .lvl-duo-h { top: 23%; } :root .lvl-duo-say { top: 15%; }
+:root .lvl-duo-c { left: 50%; right: auto; width: 400px; margin-left: 20px; }
+
+/* ---- 点の札・応援の札（T6）：左の丸いくぼみに顔 ---- */
+:root :is(.lvl-duo-p, .lvl-side) { height: 72px; box-sizing: border-box; padding: 0 32px 0 9px; gap: 18px; border: 0 solid transparent; border-radius: 0; background: none; border-image: url('/assets/ui/duel/point.webp') 0 70 0 125 fill / 0 37px 0 66px stretch; filter: drop-shadow(0 4px 7px rgba(0, 0, 0, .55)); }
+:root .lvl-side { border-image-source: url('/assets/ui/duel/cheer.webp'); }
+:root :is(.lvl-duo-p, .lvl-side) .face { flex: none; width: 50px; height: 50px; }
+:root .lvl-duo-p.up { filter: drop-shadow(0 0 10px #f3d37e); }
+
+/* ---- 思い出の札（T6）：題・顔2つ・名前と順位 ---- */
+:root .lvl-tag { right: calc(26px + var(--safe-right)); top: calc(84px + var(--safe-top)); min-width: 0; width: 372px; height: 378px; padding: 0; border: 0; border-radius: 0; background: url('/assets/ui/duel/memory.webp') center / 100% 100% no-repeat; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .6)); }
+:root .lvl-tag-h { display: block; }
+:root .lvl-tag-h b { position: absolute; left: 20px; width: 332px; top: 21px; height: 66px; display: flex; align-items: center; justify-content: center; font-size: 28px; letter-spacing: -.01em; }
+:root .lvl-tag-h small { position: absolute; left: 28px; top: 93px; font-size: 23px; line-height: 30px; }
+:root .lvl-tag-h i { position: absolute; right: 24px; top: 92px; margin: 0; padding: 0 14px; font-size: 20px; line-height: 31px; border: 0 solid transparent; background: none; border-image: url('/assets/ui/v11/common/pill_teal.webp') 31 fill / 15px stretch; }
+:root .lvl-tag-h i.foe { background: none; border-image: url('/assets/ui/v11/match/tag_red.webp') 23 fill / 15px stretch; }
+:root .lvl-tag-h i.both { background: none; border-image-source: url('/assets/ui/v11/common/pill_gray.webp'); }
+:root .lvl-tag-r { display: block; margin: 0; }
+:root .lvl-tag-r span { position: absolute; top: 131px; left: 38px; width: 148px; height: 224px; display: block; text-align: center; }
+:root .lvl-tag-r span + span { left: 186px; }
+:root .lvl-tag-r .face { position: absolute; left: 14px; top: 0; width: 120px; height: 120px; }
+:root .lvl-tag-r b { position: absolute; left: 0; right: 0; bottom: 34px; font-size: 21px; line-height: 28px; }
+:root .lvl-tag-r em { position: absolute; left: 0; right: 0; bottom: 5px; font-size: 24px; line-height: 30px; }
+
+/* ---- 決勝の中継（T3・T4） ---- */
+:root .lvl-screen { background: #0a1030 url('/assets/ui/duel/live_bg.webp') center / 100% 100% no-repeat; }
+:root .lvl-on img { top: calc(53% - var(--hy) * var(--hs) * 132%); }
+:root .lvl-on.l { left: 1%; } :root .lvl-on.r { right: 1%; }
+:root .lvl-score { left: 50%; right: auto; top: 3%; width: 262px; height: 91px; margin-left: -131px; gap: 0; justify-content: space-between; align-items: center; padding: 0 14px; box-sizing: border-box; font-size: 52px; line-height: 1; background: url('/assets/ui/duel/score.webp') center / 100% 100% no-repeat; }
+:root .lvl-score b { width: 92px; text-align: center; font-variant-numeric: tabular-nums; } :root .lvl-score i { display: none; }
+:root .lvl-on b { left: 50%; right: auto; width: 292px; margin-left: -146px; bottom: 3%; height: 63px; display: flex; align-items: center; justify-content: center; font-size: 28px; background: url('/assets/ui/duel/name_navy.webp') center / 100% 100% no-repeat; }
+:root .lvl-on.r b { background-image: url('/assets/ui/duel/name_red.webp'); }
+:root .lvl-live { left: 1.6%; top: 3%; width: 204px; height: 55px; box-sizing: border-box; padding-left: 52px; font-size: 20px; line-height: 1; background: url('/assets/ui/duel/live.webp') center / 100% 100% no-repeat; }
+:root .lvl-live i { position: absolute; left: 12px; top: 10px; width: 35px; height: 35px; border-radius: 50%; background: #0009; animation: lvl-lamp 1.4s infinite; }
+@keyframes lvl-lamp { 0%, 45% { opacity: 0; } 70% { opacity: .75; } 100% { opacity: 0; } }
+/* 勝った人が出る時だけ、金の板にのせる */
+html:root body .lvl-cheer .lvl-wide .lvl-head.win { left: 50%; right: auto; transform: translateX(-50%); width: max-content; min-width: 560px; bottom: calc(20px + var(--safe-bottom)); padding: 11px 56px 12px; box-sizing: border-box; border: 0 solid transparent; border-image: url('/assets/ui/duel/win_gold.webp') 40 60 fill / 24px 36px stretch; color: #2a1a06; -webkit-text-fill-color: #2a1a06; -webkit-background-clip: border-box; background: linear-gradient(#f3dfae, #d3a75d) center / calc(100% - 6px) calc(100% - 6px) no-repeat border-box; border-radius: 26px; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, .55)); font-size: 34px; white-space: nowrap; }
+
+/* ---- 応援の吹き出し（T6） ---- */
+:root .lvl-words { border: 0 solid transparent; border-radius: 38px; background: #fcefdd var(--under); filter: drop-shadow(0 10px 16px rgba(0, 0, 0, .5)); border-image: url('/assets/ui/duel/speech.webp') 50 fill / 36px stretch; }
+:root .lvl-words::after { top: 54%; width: 40px; height: 58px; border: 0; background: url('/assets/ui/duel/speech_tail.webp') center / 100% 100% no-repeat; }
+:root .lvl-shout.l .lvl-words::after { left: -36px; border: 0; } :root .lvl-shout.r .lvl-words::after { right: -36px; border: 0; transform: scaleX(-1); }
+
+/* ---- 看守の取引：紙と封筒（T9） ---- */
+.lvl-papers { position: absolute; inset: 0; pointer-events: none; }
+.lvl-papers figure { position: absolute; margin: 0; top: 15%; width: 330px; transition: opacity .4s, transform .5s cubic-bezier(.2, .8, .3, 1); }
+.lvl-papers figure:nth-child(1) { left: 50%; margin-left: -480px; } .lvl-papers figure:nth-child(2) { left: 50%; margin-left: 150px; }
+.lvl-papers img { display: block; width: 100%; filter: drop-shadow(0 14px 16px rgba(0, 0, 0, .65)); }
+.lvl-papers img.pa { width: 86%; margin: 0 7%; }
+.lvl-papers figcaption { margin-top: 10px; text-align: center; font-size: 26px; color: #fff3d6; text-shadow: 0 2px 6px #000; }
+.lvl-papers .in { animation: lvl-paper .55s cubic-bezier(.2, .9, .3, 1.1) both; }
+@keyframes lvl-paper { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+.lvl-pickp { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; background: rgba(5, 4, 10, .62); color: #f8f0df; padding-top: calc(26px + var(--safe-top)); }
+.lvl-pickp h2 { margin: 0; font-size: 36px; line-height: 1.4; }
+.lvl-pickp > p { margin: 6px 0 16px; font-size: 28px; line-height: 1.4; }
+.lvl-pickp > div { display: flex; gap: 70px; }
+.lvl-paper { appearance: none; width: 520px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; transition: transform .15s; }
+.lvl-paper:active { transform: scale(.97); }
+.lvl-paper img { width: 400px; filter: drop-shadow(0 14px 18px rgba(0, 0, 0, .7)); }
+.lvl-paper b { margin-top: 16px; min-width: 300px; padding: 11px 30px 12px; font-size: 30px; line-height: 1.35; border: 0 solid transparent; border-image: url('/assets/ui/button/secondary_normal.webp') 46 50 fill / 26px 28px stretch; }
+.lvl-paper small { margin-top: 10px; font-size: 24px; line-height: 1.45; color: #e4dac4; }
+
+/* ---- 差し向かい・会議室（T5〜T8） ---- */
+:root .duo-bg { inset: 0; background-position: 50% 82%; filter: none; }
+:root .duo-shade { background: linear-gradient(90deg, transparent 0 28%, rgba(6, 5, 12, .5) 46%, rgba(6, 5, 12, .58) 100%); }
+:root .duo-title { height: 32px; min-height: 32px; box-sizing: border-box; padding: 0 3px 0 14px; border: 0 solid transparent; border-image: url('/assets/ui/duel/title_bar.webp') 12 14 fill / 5px 6px stretch; }
+:root .duo-title b { height: 26px; min-width: 104px; box-sizing: border-box; padding: 0 12px 0 28px; font-size: 14.5px; line-height: 26px; text-align: center; border: 0 solid transparent; border-image: url('/assets/ui/duel/time.webp') 0 70 0 125 fill / 0 13px 0 24px stretch; }
+:root .duo-title b:empty { visibility: hidden; }
+:root .duo-card { background: linear-gradient(rgba(7, 6, 13, .8), rgba(7, 6, 13, .9)); }
+:root .duo-card .ci { width: 186px; height: 246px; overflow: visible; border: 0; transform: none; background: url('/assets/ui/duel/vs_left.webp') center / 100% 100% no-repeat; }
+:root .duo-card .ci.r { background-image: url('/assets/ui/duel/vs_right.webp'); }
+:root .duo-card .ci span { position: absolute; inset: 0; overflow: hidden; clip-path: polygon(14.6% .8%, 99% .8%, 85.4% 99%, 1% 99%); }
+:root .duo-card .ci img { left: 51%; top: calc(108px - var(--hy) * var(--hs) * 318px); height: calc(318px * var(--hs)); transform: translateX(calc(var(--hx) * -100%)); }
+:root .duo-card .ci::after { content: ''; position: absolute; inset: 0; background: url('/assets/ui/duel/vs_left_frame.webp') center / 100% 100% no-repeat; }
+:root .duo-card .ci.r::after { background-image: url('/assets/ui/duel/vs_right_frame.webp'); }
+:root .duo-card .ci b { z-index: 1; left: 2%; right: 14%; bottom: 0; height: 34px; padding: 0; line-height: 34px; background: none; transform: none; }

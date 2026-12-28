@@ -83,6 +83,11 @@ import { arkcBetweenGames, arkcFinale } from "./arkchasereveal";
 import { assetUrl, charFolder } from "../../assets/registry";
 
 // 確認の台本（scripts/check-ark-chase.cjs）が使う入口
+/** 霧の板の半分の大きさ（マス）。視界 9 マス（携帯ライトで少し広がる）と、その端に見える一番大きい家具まで入る */
+const SIGHT_VIEW = { x: 22, y: 18 };
+const SIGHT_SIDES = ["up", "down", "left", "right"] as const;
+/** 印の板の半分の大きさ（マス）。館の端で写す人が画面の端に寄っても、写る所が全部入る */
+const MARK_VIEW = { x: 29, y: 15 };
 (window as unknown as { __arkc?: unknown }).__arkc = { ARKC_HIDES, ARKC_DOORS, ARKC_GADGETS, ARK2_PASSAGES, ARKC_TOTAL, arkcAct, arkcPhaseLeft, arkcTick, arkcValid, ark2Floor, worldCanvasDefs, canvasImage };
 const PHASE: Record<ArkcPhase, string> = { entry: "探索会場へ", explore: "追いかけっこ", break: "休憩", interval: "結果発表", done: "決着" };
 /** 仕掛けの置物の絵と幅（2026-12-23 会社の絵の納品。停電の盤は前からある動力室の端末） */
@@ -446,10 +451,13 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     for (const id of [...bodyIds]) if (!want.has(id)) { bodyIds.delete(id); setWorldCanvas(id, null); }
   };
   // 電磁波で光っている間の感染者の印・黒の仲間の向き（霧の上に描く）
+  // 館全体（85×127 マス）の大きさで描くと 1 枚 11MB になり、1 マス歩くたびに送り直していた。写る所だけの板を、写す人に付けて動かす
+  const markBox = { x: 0, y: 0, w: (MARK_VIEW.x * 2 + 1) * 64, h: (MARK_VIEW.y * 2 + 1) * 64 };
   setWorldCanvas("arkc_marks", {
     room: ARK2_ROOM,
-    rect: { x: 0, y: 0, w: ARK2_SIZE.w * 64, h: ARK2_SIZE.h * 64 },
-    base: { w: ARK2_SIZE.w * 32, h: ARK2_SIZE.h * 32 },
+    rect: markBox,
+    base: { w: markBox.w / 2, h: markBox.h / 2 },
+    res: 0.5,
     depth: 8600,
     get: () => {
       const me = focusPos();
@@ -462,10 +470,14 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
           marks.push({ pos: arkcP(s, k).pos!, color: "#ff4040", label: "!", arrow: true });
       // 黒の仲間の向きは画面の端の顔と矢印（arkchasehud.ts）
       if (!marks.length) return null;
+      markBox.x = (me.x - MARK_VIEW.x) * 64;
+      markBox.y = (me.y - MARK_VIEW.y) * 64;
       return {
         key: `${marks.map((m) => `${m.pos.x},${m.pos.y}`).join("|")}:${me.x},${me.y}:${Math.floor(s.t / 300) % 2}`,
         draw(g) {
           const blink = Math.floor(s.t / 300) % 2 === 0;
+          g.save();
+          g.translate(-markBox.x / 2, -markBox.y / 2);
           for (const m of marks) {
             const x = (m.pos.x + 0.5) * 32, y = (m.pos.y + 0.5) * 32;
             if (m.label) {
@@ -502,6 +514,7 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
               g.restore();
             }
           }
+          g.restore();
         },
       };
     },
@@ -517,22 +530,54 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     }
     return sightEdges;
   };
+  // 霧は、見える所（視界 9 マス＋その端に掛かる大きな家具）を覆う板だけを描き直し、その外は真っ黒の板 4 枚で覆う。
+  // 前は館全体の 1 枚（11MB）を 1 マス歩くたびに描いて送り直していて、18 分歩き続けるアークで iPhone が落ちた（2026-12-28 友達の実機）
+  const sightBox = { x: 0, y: 0, w: (SIGHT_VIEW.x * 2 + 1) * 64, h: (SIGHT_VIEW.y * 2 + 1) * 64 };
+  const mapW = ARK2_SIZE.w * 64, mapH = ARK2_SIZE.h * 64;
+  const foggy = () => {
+    const a = game.actors.hero;
+    if (ghost() || a.pos.room !== ARK2_ROOM || s.phase === "done") return false;
+    // 点検用（開発版だけ）：館全体を撮る時に霧を外す（scripts/check-ark-walls.cjs）
+    if (import.meta.env.VITE_CHANNEL !== "product" && (window as unknown as { __arkcNoFog?: boolean }).__arkcNoFog) return false;
+    sightBox.x = (a.pos.x - SIGHT_VIEW.x) * 64;
+    sightBox.y = (a.pos.y - SIGHT_VIEW.y) * 64;
+    return true;
+  };
+  for (const side of SIGHT_SIDES) {
+    const rect = { x: 0, y: 0, w: 0, h: 0 };
+    setWorldCanvas(`arkc_sight_${side}`, {
+      room: ARK2_ROOM,
+      rect,
+      base: { w: 4, h: 4 },
+      res: 1,
+      depth: 8500,
+      get: () => {
+        if (!foggy()) return null;
+        // 継ぎ目が透けないように 8px 重ねる（板の縁は必ず真っ黒）
+        const l = sightBox.x + 8, r = sightBox.x + sightBox.w - 8, u = sightBox.y + 8, d = sightBox.y + sightBox.h - 8;
+        if (side === "up" || side === "down") Object.assign(rect, { x: -mapW, w: mapW * 3, y: side === "up" ? u - mapH : d, h: mapH });
+        else Object.assign(rect, { y: u, h: d - u, x: side === "left" ? l - mapW : r, w: mapW });
+        return { key: "fog", draw(g, w, hh) { g.fillStyle = "#000"; g.fillRect(0, 0, w, hh); } };
+      },
+    });
+  }
   setWorldCanvas("arkc_sight", {
     room: ARK2_ROOM,
-    rect: { x: 0, y: 0, w: ARK2_SIZE.w * 64, h: ARK2_SIZE.h * 64 },
-    base: { w: ARK2_SIZE.w * 16, h: ARK2_SIZE.h * 16 },
+    rect: sightBox,
+    base: { w: sightBox.w / 4, h: sightBox.h / 4 },
+    res: 1,
     depth: 8500,
     get: () => {
+      if (!foggy()) return null;
       const a = game.actors.hero;
-      if (ghost() || a.pos.room !== ARK2_ROOM || s.phase === "done") return null;
-      // 点検用（開発版だけ）：館全体を撮る時に霧を外す（scripts/check-ark-walls.cjs）
-      if (import.meta.env.VITE_CHANNEL !== "product" && (window as unknown as { __arkcNoFog?: boolean }).__arkcNoFog) return null;
       const seen = s.players.filter((id) => s.p[id]?.alive && (id === "hero" || arkcVisible(s, "hero", id)));
       return {
         key: `${a.pos.x}:${a.pos.y}:${arkcSightOf(s, "hero")}:${seen.map((id) => `${id}:${game.actors[id].pos.x},${game.actors[id].pos.y}`).join("|")}:${arkFogSurfaceKey(artState)}:${hero().transit ? 1 : 0}:${(s.sealed ?? []).join()}`,
         draw(g, w, hh) {
           g.fillStyle = "#000";
           g.fillRect(0, 0, w, hh);
+          g.save();
+          g.translate(-sightBox.x / 4, -sightBox.y / 4);
           g.globalCompositeOperation = "destination-out";
           g.beginPath();
           const polygon = arkSightPolygon({ x: (a.pos.x + 0.5) * 64, y: (a.pos.y + 0.5) * 64 }, (hero().transit ? 2 : arkcSightOf(s, "hero")) * 64, edgesNow());
@@ -557,6 +602,7 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
             g.fillStyle = q;
             g.fillRect(cx - R * 3, cy - R * 3, R * 6, R * 6);
           }
+          g.restore();
         },
       };
     },
@@ -1367,7 +1413,7 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     closeTalkLayers();
     setFieldRules(null);
     G.camFocus = null;
-    for (const id of ["arkc_marks", "arkc_sight", "arkc_wall_screen"]) setWorldCanvas(id, null);
+    for (const id of ["arkc_marks", "arkc_sight", ...SIGHT_SIDES.map((d) => `arkc_sight_${d}`), "arkc_wall_screen"]) setWorldCanvas(id, null);
     clearFieldArt();
     // ARK の家具・扉・壁の絵（assets/ui/ark/）は会場を出たら使わないので手放す
     releaseCanvasImages((u) => u.includes("/assets/ui/ark/"));

@@ -27,6 +27,8 @@ import { canGift, itemName, lifeOf, mishapPending, sorryMishap } from '../core/l
 import { itemIcon } from './fridge';
 import { fillLine, giftLabel, giftMenu } from '../app/life';
 import { playReaction } from '../app/aftermath';
+import { askMediate, medCommand } from '../app/mediate';
+import { mediatedToday, noteHeroRefused, noteRefused } from '../core/mediate';
 import { playTalkEvent } from '../app/talkEvents';
 import { playApproachChat, playChatTopic } from '../app/approachChat';
 import { playLateTalk } from '../app/lateTalks';
@@ -804,8 +806,9 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       } else if (pick === 'pledge') {
         if (pledged(s, 'hero', npc)) return raw(t('talk.already'));
         // DAY1 の交流時間：声のかかっている人ほど慎重（旧「パズルの話」の誘いをここへ移した）
-        if (puzzleTime() && popularity(s, npc) >= 3 && rel(s, npc, 'hero').trust < 60) return raw(gateLine(npc, 'test_busy'), 'think');
+        if (puzzleTime() && popularity(s, npc) >= 3 && rel(s, npc, 'hero').trust < 60) { refusedBy('pledge'); return raw(gateLine(npc, 'test_busy'), 'think'); }
         if (await negotiate({ kind: 'pledge', from: 'hero', to: npc, payNow: 0, payOnSuccess: 0, untilDay: Math.min(s.day + 2, FINAL_DAY) })) line('pledge_ok');
+        else refusedBy('pledge');
       }
     };
 
@@ -899,12 +902,15 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       const done = (k: string, label: string) => (s.flags[topicKey(k)] ? `${label}${t('topic.doneMark')}` : label);
       const met = `met_${s.day}_${['hero', npc].sort().join('_')}`;
       const cause = apologyCause();
-      const opts2: { label: string; value: string | null; icon?: HTMLElement }[] = [
+      // 誘いを断った人への口利き（同盟の仲間・真同盟・恋人だけ。app/mediate.ts）
+      const med = !inMatch && !strat ? medCommand(npc) : null;
+      const opts2: { label: string; value: string | null; icon?: HTMLElement; disabled?: boolean; hint?: string }[] = [
         { label: s.flags[met] ? `${t('topic.chat')}${t('topic.doneMark')}` : t('topic.chat'), value: 'chat', icon: topicIc('topic_smalltalk') },
         ...(hadBadDay() ? [{ label: done('cheer', t('topic.cheer')), value: 'cheer', icon: topicIc('topic_cheer') }] : []),
         ...(cause && !s.flags[`sorry:${npc}:${cause}`] ? [{ label: t('topic.sorry'), value: 'sorry', icon: topicIc('topic_apology') }] : []),
         // 決勝の前夜・奈落マッチで1対1の相手：次に組める競技がもう無い（core/state.ts の noTeam）
         ...(noTeam(s, 'hero', npc) ? [] : [{ label: t('topic.coop'), value: 'coop', icon: topicIc('topic_cooperation') }]),
+        ...(med ? [{ label: t('med.cmd'), value: 'mediate', icon: topicIc('topic_cooperation'), disabled: !!med.why, hint: med.why }] : []),
         { label: t('topic.rumor'), value: 'rumor', icon: topicIc('topic_rumor') },
         // リビングで、まだ食事をしていない時：この人を食事に誘う（配膳台から誘うのと同じ。2026-11-30）
         ...(!inMatch && !G.strategy && mealOpen() ? [{ label: t('mealp.talk'), value: 'meal', icon: mealIc() }] : []),
@@ -920,6 +926,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       else if (pick === 'cheer') await encourage();
       else if (pick === 'sorry') await apologize();
       else if (pick === 'coop') await treatyMenu();
+      else if (pick === 'mediate') await mediate();
       else if (pick === 'rumor') await rumor();
       else if (pick === 'bcc') await cheerTopic(npc, cheerApi);
       else if (pick === 'meal') await mealFlow();
@@ -1102,6 +1109,15 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       } finally { el.style.visibility = ''; }
     };
 
+    /** 組む誘いを断られた：同盟の仲間・真同盟・恋人に仲介を頼めるようになる（core/mediate.ts、2026-12-28 本人）。頼める人がいれば 1 日 1 回だけ知らせる */
+    const refusedBy = (kind: 'ally' | 'pledge') => {
+      const can = noteRefused(s, npc, kind).slice(0, 3);
+      if (!can.length || s.flags[`medHint:${s.day}`]) return;
+      s.flags[`medHint:${s.day}`] = true;
+      toast(t('med.hint', { names: can.map((x) => shortName(s, x)).join(t('eng.listSep')), x: def.short }), 'info', 4200);
+    };
+    const mediate = () => askMediate(npc, { play, next: hallApi.next, closed: () => closed, close: () => close() });
+
     /** 同盟を提案する（生活中の同盟。結んでも協力や約束の履行は強制されない） */
     const allianceOffer = async () => {
       secretBgm();
@@ -1118,6 +1134,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         peopleFx(t('ally.refusedFx'), slots('failed'), 'alliance');
         observeAttitude(s, npc, v.reason === 'hostile' ? -4 : -1);
         raw(tn(`ally.no.${v.reason}`, npc), v.reason === 'hostile' ? 'wary' : 'think');
+        refusedBy('ally');
         // 断られた時だけ、メダルを添えてもう一度頼める（1 人 1 日 1 回。受けてもらえた時だけ渡す。core/allianceArc.ts）
         const key = `sweeten:${s.day}:${npc}`;
         if (v.reason === 'hostile' || otherAlliance(s, npc) || s.flags[key] || hero.pieces <= 0) return;
@@ -1160,6 +1177,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         peopleFx(t('ally.poachFail'), slots('failed'), 'alliance');
         observeAttitude(s, npc, v.reason === 'hostile' ? -4 : -1);
         adjustRel(s, npc, 'hero', { wary: 3 });
+        refusedBy('ally');
         return raw(tn(`ally.poachNo.${v.reason}`, npc), v.reason === 'never' || v.reason === 'hostile' ? 'wary' : 'think');
       }
       const a = poachToHero(s, npc, pay);
@@ -1211,7 +1229,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         { label: t('req.intro'), value: 'intro', icon: reqIc('intro') }, { label: t('req.recruit'), value: 'recruit', icon: reqIc('recruit') }, { label: t('common.cancel'), value: null },
       ], { cancel: null, pauses: false });
       if (!kind) return;
-      const targets = aliveIds(s).filter((x) => x !== 'hero' && x !== npc && !(kind === 'recruit' && sameAlliance(s, 'hero', x)));
+      const targets = aliveIds(s).filter((x) => x !== 'hero' && x !== npc && !(kind === 'recruit' && (sameAlliance(s, 'hero', x) || mediatedToday(s, x))));
       const target = await choose<CharId | null>(t('req.target'), t(`req.targetText.${kind}`), [...targets.map((x) => ({ label: nameOf(s, x), value: x as CharId | null })), { label: t('common.cancel'), value: null }], { cancel: null, pauses: false });
       if (!target) return;
       const pay = requestPrice(s, npc, 'hero', kind);
@@ -1400,8 +1418,9 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       ],
       // 使えないものは並べない（同盟に誘う＝友好度 40〜、真同盟＝100）
       team: () => {
-        const poach = !!knownOtherAlliance();
+        const poach = !!knownOtherAlliance(), med = medCommand(npc);
         return [
+          ...(med ? [{ id: 'mediate', label: t('med.cmd'), ic: 'topic_cooperation_normal', run: () => (med.why ? toast(med.why, 'info', 2600) : mediate()) }] : []),
           ...(noTeam(s, 'hero', npc) ? [] : [{ id: 'coop', label: t('topic.coop'), ic: 'topic_cooperation_normal', run: treatyMenu }]),
           ...(!sameAlliance(s, 'hero', npc) && !noTeam(s, 'hero', npc) && friendOf(s, npc) >= FRIEND.unlock.pieces ? [{ id: 'ally', label: t(poach ? 'ally.poach' : 'ally.propose'), ic: poach ? 'cmd_poach' : 'cmd_ally_propose', run: poach ? poachOffer : allianceOffer }] : []),
           ...(canTrueAlly(s, npc) ? [{ id: 'true', label: t('ta.cmd'), ic: 'cmd_true_ally', run: trueAllyOffer }]
@@ -1525,6 +1544,8 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
           refreshInfo();
         } else line('refuse');
       } else {
+        // 後で、その人と仲の良い人が頼みに来る事がある（core/mediate.ts）
+        if (!inMatch && !strat && (p.kind === 'pledge' || p.kind === 'alliance')) noteHeroRefused(s, npc, p.kind === 'pledge' ? 'pledge' : 'ally');
         // 断ったら相手は別れを言って立ち去る：押したら会話を閉じる（2026-12-21 通し：アレンの「じゃあな。また後で。」の後もコマンドが残っていた）
         line('exit');
         menu.classList.add('beat-wait');

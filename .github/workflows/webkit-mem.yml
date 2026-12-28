@@ -1,0 +1,94 @@
+# iPhone と同じ中身のブラウザ（WebKit）で、大会を続けて遊んだ時のメモリを測る（実機ではない）。
+# 測る台本を変えた時と、Actions の画面から手で動かした時だけ走る。
+name: WebKit memory
+
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['scripts/webkit-mem.cjs', 'scripts/audit-ark-walk.cjs', '.github/workflows/webkit-mem.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: webkit-mem-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # アークを歩き続ける（main と、この枝の比べ）
+  ark:
+    name: アークを歩く（${{ matrix.ref || 'この枝' }}）
+    runs-on: macos-15
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: ['main', '']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - uses: actions/checkout@v4
+        with:
+          path: tools-now
+          sparse-checkout: scripts
+      - run: cp tools-now/scripts/*.cjs scripts/ && rm -rf tools-now
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci && npm i --no-save playwright && npx playwright install webkit
+      - run: npx vite build
+      - name: 歩きながら測る
+        env:
+          SECS: 60
+          GC: 1
+        run: |
+          npx vite preview --port 4173 --strictPort >/dev/null 2>&1 &
+          sleep 4
+          perl -e 'alarm shift; exec @ARGV' 600 node scripts/webkit-mem.cjs scripts/audit-ark-walk.cjs || true
+
+  soak:
+    name: DAY${{ matrix.day }} から（${{ matrix.ref || 'この枝' }}）
+    runs-on: macos-15
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        day: [1]
+        ref: ['']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - uses: actions/checkout@v4
+        with:
+          path: tools-now
+          sparse-checkout: scripts
+      - run: cp tools-now/scripts/*.cjs scripts/ && rm -rf tools-now
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm i --no-save playwright && npx playwright install webkit
+      - run: npx vite build
+      - name: 遊びながら測る
+        env:
+          DAYS: ${{ matrix.day }}
+          SPAN: 3
+          GC: 1
+          SNAP: 1
+          SEED: 5
+          EVERY: 99999
+        run: |
+          npx vite preview --port 4173 --strictPort >/dev/null 2>&1 &
+          sleep 4
+          perl -e 'alarm shift; exec @ARGV' 1500 node scripts/webkit-mem.cjs scripts/check-resume.cjs mem.json || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: webkit-mem-${{ matrix.day }}-${{ matrix.ref || 'branch' }}
+          path: mem.json
+          if-no-files-found: ignore
