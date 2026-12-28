@@ -144,7 +144,7 @@ export function initOffice(): void {
             ['a', tt('comp.office.42', { name: a.name })],
             ['b', tt('comp.office.42', { name: b.name })],
             ['s', tt('comp.office.43')],
-          ]);
+          ], '', true);
           if (v === 's') {
             tr(g, a, -2);
             tr(g, b, -2);
@@ -256,7 +256,7 @@ export function initOffice(): void {
           ['b', tt('comp.office.65')],
           ['w', tt('comp.office.66'), tt('comp.office.67')],
           ['l', tt('comp.office.68'), tt('comp.office.69')],
-        ]);
+        ], '', true);
         if (v === 'b') {
           c.fav(1.5);
           se('paper', 0.5);
