@@ -15,6 +15,7 @@ import type { LineKey } from './lines';
 import { HALL_ROOM } from '../world/hallspots';
 import { matchRel } from '../core/wing';
 import { pairMatchPlayers } from '../core/lineup';
+import { mediatedBreak } from '../core/mediatePact';
 
 /** 「奈落マッチで組もう」の約束の印（Deal.note） */
 export const PAIR_PLEDGE = 'pair';
@@ -423,6 +424,8 @@ export function recordBetrayal(state: GameState, traitor: CharId, victim: CharId
   if (traitor === 'hero' && tag === 'lie' && observers.includes(victim)) heroLieFound(state, victim);
   if (tag === 'betrayal') betrayalLog.push({ traitor, victim, aware: observers.includes(victim) });
   if (betrayalLog.length > 20) betrayalLog.shift();
+  // 仲介で組んだ約束なら、間に入った人にも響く（core/mediatePact.ts）
+  if (tag === 'betrayal' && observers.includes(victim)) mediatedBreak(state, traitor, victim);
   return info;
 }
 

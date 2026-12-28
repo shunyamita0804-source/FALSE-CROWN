@@ -27,6 +27,7 @@ import { addFriend, addRespect, FRIEND, friendOf, isTrueAlly } from './friendshi
 import { addInfo, adjustRel, aliveIds, aliveNpcs, learn, rel, shortName, transfer, uid } from './state';
 import { allianceOf, allianceVerdict, sameAlliance } from './bonds';
 import { lifeFriend, lifeOf, tasteOf, type ItemId } from './life';
+import { mediatedBreak } from './mediatePact';
 import type { Deal, GameState } from './types';
 
 type Line = { s: string; t: string; e?: string };
@@ -152,6 +153,7 @@ export function noteCoop(s: GameState, rec: Omit<CoopRec, 'day'>): void {
   const a = afterOf(s);
   if (a.coop.some((c) => c.key === rec.key)) return;
   a.coop.push({ ...rec, day: s.day });
+  if (rec.kind === 'broke' && rec.breaker) mediatedBreak(s, rec.breaker, rec.breaker === rec.a ? rec.b : rec.a);
 }
 
 const MATE_WEIGHT: Record<MateHow, number> = { mate: 0, thanks: 1, call: 2 };
