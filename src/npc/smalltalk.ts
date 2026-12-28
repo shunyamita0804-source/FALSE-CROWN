@@ -13,6 +13,7 @@ import { fillNames, type CharId, type NpcId } from '../data/characters';
 import { lineText } from '../i18n/data';
 import { CLOCK, clockMinutes } from '../core/clock';
 import { lifeOf } from '../core/life';
+import { GIFT_MARK } from '../core/npcGift';
 import { prisonAhead } from '../core/approachChat';
 import { pairImpressions, pairLine, watchPairOpen } from '../core/matchTalk';
 import { Rng } from '../core/rng';
@@ -122,7 +123,7 @@ export function smallTopics(s: GameState, a: Actor, b: Actor, walked = false): S
 }
 
 /** 頭の上に出る物のうち、台詞でない印 */
-const MARKS = new Set(['…', '！', '🔍', '🤝', MEAL_MARK]);
+const MARKS = new Set(['…', '！', '🔍', '🤝', GIFT_MARK, MEAL_MARK]);
 /** 速報を見ている間のリビングで、いま誰も話していないか。台詞は部屋で一度に 1 組だけ（何人も同時に出ると、誰の台詞か分からない。2026-12-26 本人） */
 export const watchQuiet = (s: GameState): boolean => !actorsIn(s, 'dining').some((o) => o.bubble && o.bubble.until > s.simTime && !MARKS.has(o.bubble.text));
 

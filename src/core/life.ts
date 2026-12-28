@@ -121,17 +121,23 @@ const ITEM_BY_ID = Object.fromEntries(ITEMS.map((i) => [i.id, i])) as Record<Ite
 export const itemDef = (id: ItemId): ItemDef => ITEM_BY_ID[id];
 export const itemName = (id: ItemId): string => lineText(ITEM_BY_ID[id]?.name ?? id);
 /** 台詞の {item} を品の名前にする。英語は文の途中なら小文字で始める */
-export const fillItem = (text: string, id: ItemId): string => text.replace('{item}', (_m, at: number) => {
-  const name = itemName(id);
+export const fillItem = (text: string, id: ItemId, spoken = false): string => text.replace('{item}', (_m, at: number) => {
+  // spoken＝口に出す言葉。品の名前の後のかっこ書き（小瓶・中身）は言わない
+  const name = spoken ? itemName(id).replace(/\s*[（(].*?[）)]/g, '') : itemName(id);
   return at > 0 && !/[.!?"(]\s*$/.test(text.slice(0, at)) && /^[A-Z][a-z]/.test(name) ? name[0].toLowerCase() + name.slice(1) : name;
 });
 export const eatText = (id: ItemId): string => lineText(DATA.eatText[id] ?? '');
 export const personOf = (npc: NpcId): Person | undefined => DATA.people[npc];
 export const mishapOf = (npc: NpcId): Mishap | undefined => DATA.mishap[npc];
 
+/** NPC が渡すために買って、持っている品（core/npcGift.ts） */
+export interface NpcBagItem { id: ItemId; day: number; to: CharId }
+
 export interface LifeState {
   /** 持っている品（取った日。傷む品はその日のうち） */
   bag: { id: ItemId; day: number }[];
+  /** NPC の袋（1 人 LIFE.bagMax まで。主人公と同じ） */
+  npcBag?: Partial<Record<NpcId, NpcBagItem[]>>;
   /** 冷蔵庫：その日の在庫と、主人公がその日に取った数 */
   fridge?: { day: number; stock: Partial<Record<ItemId, number>>; taken: number; npcTook: string[] };
   /** ワゴン・売店：その日の在庫と、主人公がその日に買った数 */

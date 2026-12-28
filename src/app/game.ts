@@ -935,6 +935,8 @@ export function onBrainEvent(e: BrainEvent): void {
     G.ui.hudLog(t('log.sawTalk', { a: shortName(s, e.npc), b: shortName(s, e.other) }));
   } else if (e.type === 'deal' && e.other) {
     G.ui.hudLog(t('log.sawDeal', { a: shortName(s, e.npc), b: shortName(s, e.other) }));
+  } else if (e.type === 'gift' && e.other) {
+    G.ui.hudLog(t('log.sawGift', { a: shortName(s, e.npc), b: shortName(s, e.other) }));
   } else if (e.type === 'found' && s.actors[e.npc].pos.room === s.actors.hero.pos.room) {
     G.ui.hudLog(t('log.sawSearch', { a: shortName(s, e.npc) }));
   }
