@@ -1,6 +1,7 @@
 /** クラウン・ホールデム（pk）の NPC。自分の view と性格・能力だけで決める（docs/pk.md「NPC の癖」） */
 import DATA from '../data/pk.json';
 import type { CharId } from '../data/characters';
+import { pkTopics } from './pk';
 import type { PkAsk, PkKind, PkMove, PkPromise, PkTell, PkView } from './pk';
 import { catOf, handValue, winChance } from './pk_cards';
 import { readRival, staysWith, trials, worth } from './pk_read';
@@ -83,17 +84,45 @@ function keeps(v: PkView, ctx: AiCtx, q: PkPromise, tempt: number): boolean {
   return ctx.rng.chance(clamp(p, 0.02, 0.98));
 }
 
+/** 約束の値打ち：出す側が損・もらう側が得。「ブラフで賭ける」は、相手には読みの手がかり、自分には誘いの種 */
+function gainOf(v: PkView, ctx: AiCtx, give: PkKind | null, want: PkKind | null, q: CharId): number {
+  const r = reliability(v, ctx, q), sly = clamp((ctx.personality.scheming - 50) / 100, 0, 0.5);
+  return (want === 'fold' ? N.wantFold * r : want === 'bluff' ? N.wantBluff * r : 0) - (give === 'fold' ? N.giveFold : give === 'bluff' ? N.giveBluff : 0) + (give ? sly * 0.3 : 0);
+}
+const warmTo = (ctx: AiCtx, q: CharId) => (ctx.relation(q).like * 0.002) + (ctx.allies.includes(q) || ctx.trueAllies?.includes(q) ? 0.2 : 0) + (ctx.personality.followership - 50) * 0.002;
+
+/** 差し向かい（8 回目の後）：気になった手を1つ聞く・組まないかと持ちかける。聞かれた事には、人柄しだいで嘘もつく */
+function faceMove(v: PkView, ctx: AiCtx): PkMove {
+  const F = N.face, me = ctx.self, Q = ctx.personality, q = v.mate;
+  const ask = v.faces.find((f) => f.to === me && !f.say);
+  if (ask) {
+    const real = ask.strong ? 'strong' as const : 'weak' as const;
+    if (ctx.trueAllies?.includes(ask.from) || ctx.honestTo?.includes(ask.from)) return { t: 'say', id: ask.id, say: real };
+    if (ctx.rng.chance(clamp(F.hide - (ctx.relation(ask.from).like - 20) * 0.002, 0.02, 0.4))) return { t: 'say', id: ask.id, say: 'hide' };
+    // 賭けで降ろした手は、強かったと言いたい。降りた手は、弱かったと言っておく方が無難
+    const vain = ask.kind === 'steal' && !ask.strong ? 0.12 : ask.kind === 'fold' && ask.strong ? 0.05 : -0.1;
+    const lie = ctx.rng.chance(clamp(F.lie + vain + (Q.scheming - 50) * F.lieScheming - (Q.honesty - 50) * F.lieHonesty - (ctx.relation(ask.from).trust - 50) * 0.003, 0.03, 0.85));
+    return { t: 'say', id: ask.id, say: lie ? (real === 'strong' ? 'weak' : 'strong') : real };
+  }
+  const pact = v.pacts.find((x) => x.to === me && x.reply === 'pending');
+  if (pact) return { t: 'pactAnswer', id: pact.id, yes: !v.pacts.some((x) => x.reply === 'yes') && gainOf(v, ctx, 'fold', 'fold', pact.from) + warmTo(ctx, pact.from) + ctx.rng.gauss(0, 0.08) > F.pact };
+  if (!q || v.ready[me]) return { t: 'ready' };
+  const topics = pkTopics(v, q);
+  if (topics.length && !v.faces.some((f) => f.from === me && f.to === q) && ctx.rng.chance(F.ask)) return { t: 'question', hand: topics[0].hand };
+  // 組む話は、残っている中でいちばん信じている人にだけ
+  const free = !v.pacts.some((x) => x.reply === 'yes' || [x.from, x.to].includes(q)), rest = v.players.filter((p) => p !== me && !v.out[p]);
+  const best = [...rest].sort((a, b) => ctx.relation(b).trust + ctx.relation(b).like - ctx.relation(a).trust - ctx.relation(a).like)[0];
+  if (free && rest.length > 1 && best === q && ctx.rng.chance(clamp(F.offer + Q.initiative * 0.003, 0, 0.7)) && gainOf(v, ctx, 'fold', 'fold', q) + warmTo(ctx, q) > F.pact) return { t: 'pact' };
+  return { t: 'ready' };
+}
+
 function talk(v: PkView, ctx: AiCtx): PkMove {
   const me = ctx.self, P = ctx.personality;
-  // 出す側が損・もらう側が得。「ブラフで賭ける」は、相手には読みの手がかり、自分には誘いの種
-  const gain = (give: PkKind | null, want: PkKind | null, q: CharId) => {
-    const r = reliability(v, ctx, q), sly = clamp((P.scheming - 50) / 100, 0, 0.5);
-    return (want === 'fold' ? N.wantFold * r : want === 'bluff' ? N.wantBluff * r : 0) - (give === 'fold' ? N.giveFold : give === 'bluff' ? N.giveBluff : 0) + (give ? sly * 0.3 : 0);
-  };
+  const gain = (give: PkKind | null, want: PkKind | null, q: CharId) => gainOf(v, ctx, give, want, q);
   const ask = v.offers.find((o) => o.to === me && o.reply === 'pending');
   if (ask) {
     const q = ask.from;
-    const warm = (ctx.relation(q).like * 0.002) + (ctx.allies.includes(q) || ctx.trueAllies?.includes(q) ? 0.2 : 0) + (P.followership - 50) * 0.002;
+    const warm = warmTo(ctx, q);
     return { t: 'answer', id: ask.id, yes: !v.partner && gain(ask.want, ask.give, q) + warm + ctx.rng.gauss(0, 0.08) > N.accept };
   }
   // 破られた話は、口の重くない人が残りの人へ広める
@@ -119,6 +148,7 @@ export function pkAi(v: PkView, ctx: AiCtx): PkMove {
   const me = ctx.self;
   if (v.phase === 'exchange') return { t: 'exchange', n: v.bank };
   if (v.phase === 'show') return { t: 'ready' };
+  if (v.phase === 'face') return faceMove(v, ctx);
   if (v.phase === 'talk') return talk(v, ctx);
 
   const S = pkStyle(v, ctx), L = level(ctx), need = v.toMatch - v.bet[me], big = v.blinds[1], stack = v.chips[me];
@@ -143,7 +173,8 @@ export function pkAi(v: PkView, ctx: AiCtx): PkMove {
       lean -= S.timid * size;
       if (v.hand % ROUND === 0 && toMe.some((q) => q.kind === 'bluff' && q.by === p)) lean += N.readBluff * reliability(v, ctx, p);
     }
-    return readRival(v, p, ctx.rng, lean, size);
+    // 差し向かいで聞いた話は、信用の分だけ、相手の打ち方の見方に入れる
+    return readRival(v, p, ctx.rng, lean, size, v.faces?.length ? clamp(reliability(v, ctx, p), 0, 1) : 0);
   });
   const runs = trials(v, seen, ctx.rng, N.trials);
   // 見積もりのぶれ（腕と難易度）。1 回の判断のあいだは、同じ向きにずれる

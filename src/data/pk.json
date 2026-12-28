@@ -1,9 +1,9 @@
 {
-  "approved": { "players": 4, "chips": 100, "medalToChip": 1, "promiseHands": 4 },
+  "approved": { "players": 4, "chips": 100, "medalToChip": 1, "promiseHands": 4, "faceAfter": 8 },
   "provisional": {
     "hands": 16,
     "blinds": [[1, 2], [2, 4], [4, 8], [6, 12]],
-    "talkSec": 55, "turnSec": 40, "showSec": 10,
+    "faceSec": 60, "strongPre": 0.3, "talkSec": 55, "turnSec": 40, "showSec": 10,
     "npcActMs": 850, "npcTalkMs": 2400, "npcFirstOfferMs": 6000, "npcShowMs": 1800
   },
   "npc": {
@@ -33,6 +33,6 @@
     "leak": 0.4, "leakActing": 0.4, "leakStreet": 0.06, "leakEarly": 0.4, "tellWeak0": -0.06, "tellStrong": 0.2, "tellWeak": 0.04, "fakeScheming": 65, "fakeActing": 7, "fake": 0.3, "readTell": 0.6,
     "misfire": 0.03, "ask": 0.1, "credit": 0.6,
     "keep": 0.62, "keepHonesty": 0.004, "keepLoyalty": 0.003, "keepScheming": -0.005, "keepTrust": 0.004, "keepTempt": 1.4, "keepLast": -0.15,
-    "wantFold": 0.5, "wantBluff": 0.26, "giveFold": 0.18, "giveBluff": 0.08, "accept": 0.06
+    "wantFold": 0.5, "wantBluff": 0.26, "giveFold": 0.18, "giveBluff": 0.08, "accept": 0.06, "face": { "ask": 0.8, "lie": 0.36, "lieScheming": 0.006, "lieHonesty": 0.006, "hide": 0.12, "offer": 0.3, "pact": 0.12, "weak": 0.1, "fold": 0.08 }
   }
 }

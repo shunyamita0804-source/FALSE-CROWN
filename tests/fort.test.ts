@@ -16,6 +16,8 @@ const ctx = (self: CharId, rng: Rng, over: Partial<AiCtx> = {}, strat = 6): AiCt
 const start = () => FORT.init(IDS, Rng.from(1), { priority: [C, A, B] }) as FortState;
 const place = (s: FortState, p: CharId, xs: number[]) => xs.forEach((n, fort) => FORT.submit(s, p, { t: 'send', fort, n }));
 const ready = (s: FortState) => { for (const p of FORT.pending(s)) FORT.submit(s, p, { t: 'ready' }); };
+/** 幕間の会議室を、何も話さずに終える */
+const passRoom = (s: FortState) => { for (let i = 0; i < 5 && s.phase === 'room'; i++) ready(s); };
 function run(s: FortState, seed: number, strat: Partial<Record<CharId, number>> = {}) {
   const rng = Rng.from(seed); let guard = 0;
   while (!FORT.done(s)) {
@@ -59,7 +61,7 @@ describe('クラウン・フォートの決まり', () => {
     expect(s.results[5]).toMatchObject({ winner: null, lost: true });
     expect(s.score).toEqual({ [A]: 0, [B]: 0, [C]: 3 + 12 });
     // 消えた点は第2戦へ持ち越さない
-    ready(s); expect([s.bout, s.phase, s.carry]).toEqual([1, 'place', 0]);
+    ready(s); expect([s.bout, s.phase, s.carry]).toEqual([1, 'room', 0]); passRoom(s); expect(s.phase).toBe('place');
     // 同点はアセンブルパズルの順位
     expect(FORT.ranking(s)).toEqual([[C], [A], [B]]);
   });
@@ -108,7 +110,7 @@ describe('クラウン・フォートの決まり', () => {
     ready(s); FORT.submit(s, B, { t: 'tell', to: A, fort: 1, n: 9 }); FORT.submit(s, B, { t: 'move', from: 5, to: 1, n: 2 });
     open(); const first = { ...s.score }; expect(FORT.done(s)).toBe(false);
     ready(s);
-    expect([s.bout, s.phase, s.results.length, s.score]).toEqual([1, 'place', 0, first]);
+    expect([s.bout, s.phase, s.results.length, s.score]).toEqual([1, 'room', 0, first]); passRoom(s); expect(s.phase).toBe('place');
     expect(s.men[A]).toEqual([null, null, null, null, null, null]);
     const v = FORT.view(s, A), w = FORT.view(s, C);
     expect(v.past[0].results.map((r) => r.n[B])).toEqual([4, 6, 4, 4, 4, 2]);
@@ -128,7 +130,7 @@ describe('クラウン・フォートの決まり', () => {
       ready(s); if (!b) FORT.submit(s, p[0], { t: 'tell', to: p[1], fort: 1, n: 9 });
       for (let i = 0; i < 12 && s.results.length < 6; i++) ready(s);
       if (!b) { applyFortSocial(g, s); expect(g.flags[`fortSocial:${g.day}`]).toBeUndefined(); }
-      ready(s);
+      ready(s); passRoom(s);
     }
     const before = JSON.stringify(g.actors[p[1]]);
     applyFortSocial(g, s); expect(g.flags[`fortSocial:${g.day}`]).toBe(true); expect(JSON.stringify(g.actors[p[1]])).not.toBe(before);
@@ -138,7 +140,21 @@ describe('クラウン・フォートの決まり', () => {
     delete s.bout; delete s.past;
     expect(FORT.view(s, A)).toMatchObject({ bout: 0, past: [] });
     for (let i = 0; i < 12 && !s.bout; i++) ready(s);
-    expect([s.bout, s.phase, s.past!.length]).toEqual([1, 'place', 1]);
+    expect([s.bout, s.phase, s.past!.length]).toEqual([1, 'room', 1]);
+  });
+  it('幕間の会議室：2人ずつ3回。話は話した2人だけに見え、ゆずる約束は第2戦の砦が開くと決まる', () => {
+    const s = start(); for (const p of IDS) place(s, p, [1, 3, 2, 6, 3, 9]);
+    for (let i = 0; i < 12 && !s.bout; i++) ready(s);
+    expect(s.meets).toEqual([[[A, B]], [[A, C]], [[B, C]]]); expect(FORT.pending(s)).toEqual([A, B]); expect(FORT.view(s, C).mate).toBeNull();
+    FORT.submit(s, A, { t: 'aim' }); expect(FORT.pending(s)).toEqual([B]);
+    FORT.submit(s, B, { t: 'aimSay', id: s.aims![0].id, fort: 3 });
+    expect(FORT.validate(s, A, { t: 'aim' })).toBe(false); expect(FORT.validate(s, A, { t: 'deal', give: 3, want: 3 })).toBe(false);
+    FORT.submit(s, A, { t: 'deal', give: 1, want: 3 }); FORT.submit(s, B, { t: 'dealAnswer', id: s.deals![0].id, yes: true });
+    expect(FORT.view(s, B).vows).toHaveLength(2); expect(FORT.view(s, C).vows).toEqual([]); expect(FORT.view(s, C).aims).toEqual([]);
+    passRoom(s); expect(s.phase).toBe('place');
+    place(s, A, [2, 0, 4, 6, 4, 8]); place(s, B, [1, 2, 3, 9, 3, 6]); place(s, C, [3, 3, 5, 5, 5, 3]);
+    for (let i = 0; i < 20 && !FORT.done(s); i++) ready(s);
+    expect(s.vows!.map((q) => q.status)).toEqual(['kept', 'broken']); expect(s.aims![0].verdict).toBe('true'); expect(FORT.view(s, C).vows).toHaveLength(2);
   });
   it('NPC だけで必ず最後まで進み、点の合計が合う', () => {
     for (let i = 0; i < 40; i++) {

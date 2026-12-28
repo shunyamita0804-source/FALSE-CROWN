@@ -61,14 +61,19 @@ export function playReunion(list: Returner[]): Promise<void> {
     hold: 'tap',
   }], { name: 'reunion' });
 }
-/** 再会の間、朝のリビングを後ろに出し、いま話している人がどちらを応援しているかを右上に出す */
-export function reunionBack(): { cheer(side: { id: CharId; name: string; text: string } | null): void; close(): void } {
+/**
+ * 再会の間、帰ってきた人たちのいる朝のリビングを後ろに出す。いま話している人は前へ出て（立ち絵）、どちらを応援しているかを上に出す
+ */
+export function reunionBack(list: Returner[]): { cheer(side: { who: CharId; id: CharId; text: string } | null): void; close(): void } {
   const chip = h('div', { class: 'lvl-side' });
-  const el = h('div', { class: 'overlay solid story-bg lvl-morning', style: cover(back('reunion_morning')) }, chip);
+  const man = (x: Returner) => h('img', { src: portraitUrl(x.id, 'smile'), alt: '', 'data-id': x.id }), half = Math.floor(list.length / 2);
+  const crowd = h('div', { class: 'lvl-crowd' }, h('p', { class: 'far' }, ...list.slice(0, half).map(man)), h('p', null, ...list.slice(half).map(man)));
+  const el = h('div', { class: 'overlay solid story-bg lvl-morning', style: cover(back('reunion_morning')) }, crowd, chip);
   const layer = openLayer(el, { modal: false, name: 'cg' });
   return {
     cheer(side) {
       chip.classList.toggle('in', !!side);
+      crowd.querySelectorAll('img').forEach((i) => i.classList.toggle('talk', i.dataset.id === side?.who));
       if (side) chip.replaceChildren(face(side.id), h('b', null, side.text));
     },
     close: () => closeLayer(layer),
@@ -133,7 +138,7 @@ export async function playDuo(v: DuoView): Promise<void> {
   const tapNext = (label: string): Promise<void> => new Promise((ok) => { opts.replaceChildren(h('button', { type: 'button', class: 'btn primary', onclick: () => { opts.replaceChildren(); ok(); } }, label)); });
   const clear = () => cards.forEach((c) => c.classList.remove('open', 'crown', 'mine', 'claim', 'dim'));
   for (let no = 0; no < v.turns; no++) {
-    if (no) await v.between(no);
+    if (no) { root.classList.add('talk'); await v.between(no); root.classList.remove('talk'); }
     clear();
     count.textContent = t('lvl.duo.no', { n: no + 1, max: v.turns });
     const heroHides = v.heroHides(no);

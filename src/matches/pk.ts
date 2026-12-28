@@ -4,6 +4,8 @@
  * 本人の決定（2026-12-22）：
  * - テキサスホールデムが元。チップを賭ける。最初は全員 100 枚。競技の前にメダル 1 枚をチップ 1 枚に替えられる。
  * - 手札は見せない。代わりに「あなたが賭けたら降りる」「次はブラフで賭ける」の口約束。約束は次の相談まで（4 回の勝負の間）効く。
+ * - 8 回目の後に、残っている全員と1人ずつ差し向かいで話す（2026-12-28。回数は増やさない）。
+ * 仮の決め：差し向かいで聞けるのは1人に1つ・組む相手は1人・聞いた話の札は第12回の後に聞いた人だけが確かめられる。
  * 仮の決め：16 回勝負・4 回ごとに相談・必ず出すチップの上がり方・約束の相手は 1 周に 1 人・尽きた人はそこで順位が決まる。
  *
  * NPC は自分の view（公開の情報・自分の札・自分が入っている約束・聞いた話）だけで考える。
@@ -15,6 +17,8 @@ import type { Rng } from '../core/rng';
 import { t } from '../i18n/i18n';
 import { catOf, handValue, type PkCard } from './pk_cards';
 import { pkAi } from './pk_ai';
+import { mateIn, pairRounds, type Pair } from './pairs';
+import { preRank } from './pk_read';
 import type { MatchEngine } from './types';
 
 export const PK_CONF = DATA;
@@ -45,7 +49,20 @@ export interface PkRecord { hands: number; raised: number; shown: number; weak: 
 /** 賭けられた人が、賭けた人に「ブラフでしょう？」と声をかける（1 回の勝負に 1 人 1 度）。reply は答えた時の様子 */
 export interface PkAsk { hand: number; from: CharId; to: CharId; reply?: PkTell }
 
+/** 差し向かいで聞ける事：steal＝誰も付いてこなかった賭け・fold＝降りた手 */
+export interface PkTopic { hand: number; kind: 'steal' | 'fold' }
+export type PkSay = 'strong' | 'weak' | 'hide';
+/** 差し向かいで聞いた話（聞いた人と答えた人だけが知る）。strong は本当の札の良さ。shown の後だけ、聞いた人に見える */
+export interface PkFace extends PkTopic { id: number; from: CharId; to: CharId; say?: PkSay; strong: boolean; cards: PkCard[]; board: PkCard[]; shown?: boolean }
+export type PkSeenFace = Omit<PkFace, 'strong' | 'cards' | 'board'> & Partial<Pick<PkFace, 'strong' | 'cards' | 'board'>>;
+/** 残りの勝負で組む約束（相手が賭けたら降りる、を互いに。残りの2周とも） */
+export interface PkPact { id: number; from: CharId; to: CharId; reply: 'pending' | 'yes' | 'no' }
+
 export type PkMove =
+  | { t: 'question'; hand: number }
+  | { t: 'say'; id: number; say: PkSay }
+  | { t: 'pact' }
+  | { t: 'pactAnswer'; id: number; yes: boolean }
   | { t: 'exchange'; n: number }
   | { t: 'offer'; to: CharId; give: PkKind | null; want: PkKind | null }
   | { t: 'answer'; id: number; yes: boolean }
@@ -59,7 +76,7 @@ export type PkMove =
 
 export interface PkState {
   players: CharId[]; priority: CharId[];
-  phase: 'exchange' | 'talk' | 'bet' | 'show' | 'done';
+  phase: 'exchange' | 'face' | 'talk' | 'bet' | 'show' | 'done';
   /** 画面の時計の区切り（手番ごとに変わる） */
   stage: string; serial: number;
   hand: number; rng: { s: number };
@@ -81,6 +98,8 @@ export interface PkState {
   offers: PkOffer[]; promises: PkPromise[]; nextId: number;
   /** 声をかけた記録（古いセーブには無い） */
   asks?: PkAsk[];
+  /** 差し向かい（8 回目の後）：回ごとの組と、いま何回目か。faces は聞いた話、pacts は組む約束。past は終わった勝負の手札（古いセーブには無い） */
+  meets?: Pair[][]; meet?: number; faces?: PkFace[]; pacts?: PkPact[]; past?: Record<number, Record<string, PkCard[]>>;
   /** 練習用：配る順を決めた山（後ろから取る）。本番では使わない */
   rig?: PkCard[];
   tells: Partial<Record<CharId, PkTell>>;
@@ -90,11 +109,13 @@ export interface PkState {
   live: boolean; fast: boolean;
 }
 
-export interface PkView extends Omit<PkState, 'rig' | 'deck' | 'hole' | 'rng' | 'offers' | 'promises' | 'bank' | 'exchanged' | 'paid' | 'priority'> {
+export interface PkView extends Omit<PkState, 'rig' | 'deck' | 'hole' | 'rng' | 'offers' | 'promises' | 'bank' | 'exchanged' | 'paid' | 'priority' | 'faces' | 'pacts' | 'past'> {
   me: CharId | null;
   hole: PkCard[];
   bank: number;
-  offers: PkOffer[]; promises: PkPromise[];
+  offers: PkOffer[]; promises: PkPromise[]; faces: PkSeenFace[]; pacts: PkPact[];
+  /** 差し向かいで、いま向き合っている人 */
+  mate: CharId | null;
   partner: CharId | null;
   /** いま約束を持ちかけられる人（話し中・約束済みの人は外れる。誰が誰と話しているかは見えるが、中身は見えない） */
   askable: CharId[];
@@ -136,9 +157,48 @@ function pay(s: PkState, p: CharId, n: number): number {
   return x;
 }
 
+/** 差し向かいを置く所：この回の後 */
+export const PK_FACE_AT = DATA.approved.faceAfter;
+/** その人に聞ける事（公開の記録だけから）：最後まで見せずに終わった、新しい順に2つまで */
+export function pkTopics(s: Pick<PkState, 'log' | 'results'>, p: CharId, max = 2): PkTopic[] {
+  const out: PkTopic[] = [];
+  for (const r of [...s.results].reverse()) {
+    if (r.shown[p]) continue;
+    const mine = s.log.filter((l) => l.hand === r.hand && l.who === p && l.act !== 'small' && l.act !== 'big');
+    const paid = mine.some((l) => l.act === 'raise' || l.act === 'call');
+    if (mine.some((l) => l.act === 'raise') && r.winners.length === 1 && r.winners[0] === p) out.push({ hand: r.hand, kind: 'steal' });
+    else if (paid && mine.some((l) => l.act === 'fold')) out.push({ hand: r.hand, kind: 'fold' });
+  }
+  // 賭けで全員を降ろした回を先に。1つも無い人には、最後に降りた手の事を聞く
+  if (!out.length) { const l = [...s.log].reverse().find((x) => x.who === p && x.act === 'fold'); if (l) out.push({ hand: l.hand, kind: 'fold' }); }
+  return [...out.filter((x) => x.kind === 'steal'), ...out.filter((x) => x.kind === 'fold')].slice(0, max);
+}
+/** その時の札の良さ（降りた手は、降りた時に見えていた場の札まで） */
+function truthOf(s: PkState, p: CharId, q: PkTopic): Pick<PkFace, 'strong' | 'cards' | 'board'> {
+  const cards = s.past?.[q.hand]?.[p] ?? [], all = s.results.find((x) => x.hand === q.hand)?.board ?? [];
+  const last = [...s.log].reverse().find((l) => l.hand === q.hand && l.who === p)?.street ?? 0;
+  const board = q.kind === 'fold' ? all.slice(0, [0, 3, 4, 5][last]) : all;
+  return { cards, board, strong: cards.length === 2 && (board.length ? !weakHand(cards, board) : preRank(cards) < DATA.provisional.strongPre) };
+}
+function startFace(s: PkState): void {
+  s.phase = 'face'; s.meets = pairRounds(pkAlive(s)); s.meet = 0; s.faces = []; s.pacts = []; s.ready = {}; s.turn = null; s.fast &&= !!s.out.hero;
+  tick(s);
+}
+const pairNow = (s: PkState): Pair[] => (s.phase === 'face' ? s.meets?.[s.meet ?? 0] ?? [] : []);
+const sitting = (s: PkState): CharId[] => pairNow(s).flat();
+const pactOf = (s: Pick<PkState, 'pacts'>, p: CharId) => s.pacts?.find((x) => x.reply === 'yes' && (x.from === p || x.to === p));
+
 function startTalk(s: PkState): void {
   s.phase = 'talk'; s.ready = {}; s.turn = null; s.fast &&= !!s.out.hero; s.board = []; s.hole = {}; s.tells = {}; s.raisers = []; s.folded = {}; s.put = {}; s.bet = {};
   for (const p of s.players) { s.put[p] = 0; s.bet[p] = 0; }
+  const round = roundOf(s.hand);
+  // 差し向かいで組んだ2人：残りの周とも、互いに「相手が賭けたら降りる」。どちらかが破ったら、そこで終わり
+  for (const x of s.pacts ?? []) {
+    if (x.reply !== 'yes' || s.out[x.from] || s.out[x.to] || s.promises.some((q) => q.round >= PK_FACE_AT / PK_ROUND && q.status === 'broken' && [x.from, x.to].includes(q.by) && [x.from, x.to].includes(q.to))) continue;
+    s.promises.push({ id: s.nextId++, round, by: x.from, to: x.to, kind: 'fold', status: 'open', heard: [] }, { id: s.nextId++, round, by: x.to, to: x.from, kind: 'fold', status: 'open', heard: [] });
+  }
+  // 最後の相談の前に、差し向かいで聞いた手の札を、聞いた人だけが確かめられる
+  if (round === PK_ROUNDS - 1) for (const f of s.faces ?? []) if (f.say) f.shown = true;
   tick(s);
 }
 
@@ -219,6 +279,7 @@ function endHand(s: PkState): void {
   const bust = s.order.filter((p) => s.chips[p] === 0);
   for (const p of bust) s.out[p] = { hand: s.hand, before: s.before[p] };
   const delta = Object.fromEntries(s.order.map((p) => [p, s.chips[p] - s.before[p]]));
+  if (s.hand < PK_FACE_AT) (s.past ??= {})[s.hand] = Object.fromEntries(s.order.map((p) => [p, [...s.hole[p]]]));
   s.results.push({ hand: s.hand, board: [...s.board], shown, gains, delta, winners: s.order.filter((p) => (delta[p] ?? 0) > 0), bust });
   // 「次はブラフで賭ける」は、その周の 1 回目で賭けたかどうかで決まる
   if (s.hand % PK_ROUND === 0) for (const q of s.promises) if (q.kind === 'bluff' && q.status === 'open' && q.round === roundOf(s.hand)) {
@@ -234,7 +295,7 @@ function afterShow(s: PkState): void {
   if (last || endRound) for (const q of s.promises) if (q.status === 'open') q.status = s.log.some((l) => l.who === q.by && l.act === 'fold' && l.hand === q.hand) ? 'kept' : 'none';
   if (last) { s.phase = 'done'; s.turn = null; tick(s); return; }
   s.hand++;
-  if (endRound) startTalk(s); else startHand(s);
+  if (endRound && s.hand === PK_FACE_AT) startFace(s); else if (endRound) startTalk(s); else startHand(s);
 }
 
 const canAsk = (s: PkState, p: CharId, to: CharId) => p !== to && !s.out[to] && !s.ready[to] && !partnerOf(s, p) && !partnerOf(s, to) && !s.offers.some((o) => o.round === roundOf(s.hand) && o.reply === 'pending' && ((o.from === p) || (o.from === to && o.to === p)));
@@ -250,6 +311,19 @@ function validate(s: PkState, p: CharId, m: PkMove): boolean {
     if (m.t === 'offer') return canAsk(s, p, m.to) && (m.give !== null || m.want !== null) && [m.give, m.want].every((k) => k === null || k === 'fold' || k === 'bluff') && !s.offers.some((o) => o.round === roundOf(s.hand) && o.from === p && o.to === m.to && o.give === m.give && o.want === m.want);
     if (m.t === 'tell') { const q = s.promises.find((x) => x.id === m.id); return !!q && q.to === p && q.status === 'broken' && m.to !== p && m.to !== q.by && s.players.includes(m.to) && !s.out[m.to] && !q.heard.includes(m.to); }
     return false;
+  }
+  if (s.phase === 'face') {
+    const q = mateIn(pairNow(s), p);
+    if (!q) return false;
+    if (m.t === 'say') return !!s.faces?.some((f) => f.id === m.id && f.to === p && !f.say) && ['strong', 'weak', 'hide'].includes(m.say);
+    if (m.t === 'pactAnswer') return !!s.pacts?.some((x) => x.id === m.id && x.to === p && x.reply === 'pending') && (!m.yes || (!pactOf(s, p) && !pactOf(s, q)));
+    if (s.ready[p]) return false;
+    if (m.t === 'ready') return true;
+    // 聞けるのは1人に1つ。返事を待つ間は、次の話をしない
+    if (s.faces?.some((f) => !f.say && f.from === p) || s.pacts?.some((x) => x.reply === 'pending' && [x.from, x.to].includes(p))) return false;
+    if (m.t === 'question') return !s.faces?.some((f) => f.from === p && f.to === q) && pkTopics(s, q).some((x) => x.hand === m.hand);
+    // 相手がもう誰かと組んでいるかは見えない（持ちかけて、断られる）
+    return m.t === 'pact' && !pactOf(s, p) && !s.pacts?.some((x) => [x.from, x.to].includes(p) && [x.from, x.to].includes(q));
   }
   if (s.phase === 'show') return m.t === 'ready' && !s.ready[p];
   if (s.phase !== 'bet') return false;
@@ -315,20 +389,23 @@ export const PK: MatchEngine<PkState, PkMove, PkView> = {
   live(s) { s.live = true; },
   held(s, p) {
     if (!s.live || s.fast || p === 'hero') return false;
-    return s.phase === 'bet' || s.phase === 'talk' || (s.phase === 'show' && !!s.out.hero);
+    return s.phase === 'bet' || s.phase === 'talk' || (s.phase === 'face' && !s.out.hero) || (s.phase === 'show' && !!s.out.hero);
   },
   /** 相談の締切：残りの NPC は待たせずに終える（手番の時間切れでは、ほかの人の手は今までどおり 1 つずつ見せる） */
-  unhold(s) { if (s.phase === 'talk') s.fast = true; },
+  unhold(s) { if (s.phase === 'talk' || s.phase === 'face') s.fast = true; },
   pending(s) {
     if (s.phase === 'exchange') return s.players.filter((p) => s.exchanged[p] === undefined);
     if (s.phase === 'bet') { const a = openAsk(s); return a ? [a.to] : s.turn ? [s.turn] : []; }
     if (s.phase === 'talk') return pkAlive(s).filter((p) => !s.ready[p] || s.offers.some((o) => o.to === p && o.reply === 'pending'));
+    // 返事を待っている人は、返事が来るまで動かない
+    if (s.phase === 'face') return sitting(s).filter((p) => (!s.ready[p] && !s.faces!.some((f) => f.from === p && !f.say) && !s.pacts!.some((x) => x.from === p && x.reply === 'pending')) || s.faces!.some((f) => f.to === p && !f.say) || s.pacts!.some((x) => x.to === p && x.reply === 'pending'));
     if (s.phase === 'show') return pkAlive(s).filter((p) => !s.ready[p]);
     return [];
   },
   stage(s) {
     const P = DATA.provisional, n = s.hand + 1;
     if (s.phase === 'exchange') return { label: t('pk.stage.exchange') };
+    if (s.phase === 'face') return { label: t('pk.stage.face', { n: (s.meet ?? 0) + 1, max: s.meets?.length ?? 1 }), time: P.faceSec * 1000, deadline: true };
     if (s.phase === 'talk') return { label: t('pk.stage.talk', { n: roundOf(s.hand) + 1 }), time: P.talkSec * 1000, deadline: true };
     if (s.phase === 'bet') return { label: t('pk.stage.bet', { n, max: PK_HANDS }), time: P.turnSec * 1000 };
     if (s.phase === 'show') return { label: t('pk.stage.show', { n, max: PK_HANDS }), time: P.showSec * 1000, deadline: true };
@@ -338,6 +415,10 @@ export const PK: MatchEngine<PkState, PkMove, PkView> = {
   defaultMove(s, p) {
     if (s.phase === 'exchange') return { t: 'exchange', n: 0 };
     if (s.phase === 'talk') { const o = s.offers.find((x) => x.to === p && x.reply === 'pending'); return o ? { t: 'answer', id: o.id, yes: false } : { t: 'ready' }; }
+    if (s.phase === 'face') {
+      const f = s.faces?.find((x) => x.to === p && !x.say), x = s.pacts?.find((y) => y.to === p && y.reply === 'pending');
+      return f ? { t: 'say', id: f.id, say: 'hide' } : x ? { t: 'pactAnswer', id: x.id, yes: false } : { t: 'ready' };
+    }
     if (s.phase === 'show') return { t: 'ready' };
     if (openAsk(s)) return { t: 'reply', tell: 'calm' };
     return { t: 'act', a: s.toMatch > s.bet[p] ? 'fold' : 'check' };
@@ -359,20 +440,30 @@ export const PK: MatchEngine<PkState, PkMove, PkView> = {
         for (const x of s.offers) if (x.reply === 'pending' && [x.from, x.to].some((q) => q === o.from || q === o.to)) x.reply = 'gone';
       }
     } else if (m.t === 'tell') s.promises.find((q) => q.id === m.id)!.heard.push(m.to);
+    else if (m.t === 'question') { const to = mateIn(pairNow(s), p)!, q = pkTopics(s, to).find((x) => x.hand === m.hand)!; s.faces!.push({ id: s.nextId++, from: p, to, ...q, ...truthOf(s, to, q) }); }
+    else if (m.t === 'say') s.faces!.find((f) => f.id === m.id)!.say = m.say;
+    else if (m.t === 'pact') s.pacts!.push({ id: s.nextId++, from: p, to: mateIn(pairNow(s), p)!, reply: 'pending' });
+    else if (m.t === 'pactAnswer') s.pacts!.find((x) => x.id === m.id)!.reply = m.yes ? 'yes' : 'no';
     else if (m.t === 'act') act(s, p, m);
     else if (m.t === 'ask') { (s.asks ??= []).push({ hand: s.hand, from: p, to: m.to }); tick(s); }
     else if (m.t === 'reply') { openAsk(s)!.reply = m.tell; s.tells[p] = m.tell; tick(s); }
     else s.ready[p] = true;
     if (s.phase === 'talk' && m.t !== 'exchange' && !PK.pending(s).length) startHand(s);
+    else if (s.phase === 'face' && !PK.pending(s).length) {
+      if (s.meet! + 1 < s.meets!.length) { s.meet!++; s.ready = {}; s.fast &&= !!s.out.hero; tick(s); } else startTalk(s);
+    }
     else if (s.phase === 'show' && m.t === 'ready' && !PK.pending(s).length) afterShow(s);
   },
   view(s, p) {
     const me = p === 'spectator' ? null : p;
-    const { rig: _g, deck: _d, rng: _r, hole, offers, promises, bank, exchanged: _e, paid: _p, priority: _q, ...open } = s;
+    const { rig: _g, deck: _d, rng: _r, hole, offers, promises, faces, pacts, past: _h, bank, exchanged: _e, paid: _p, priority: _q, ...open } = s;
     return structuredClone({
       ...open, me, hole: me ? hole[me] ?? [] : [], bank: me ? bank[me] ?? 0 : 0,
       offers: offers.filter((o) => o.from === me || o.to === me),
       promises: promises.filter((q) => me && (q.by === me || q.to === me || q.heard.includes(me))),
+      // 差し向かいの話は、話した2人だけが知る。本当の札は、確かめた後に、聞いた人だけ
+      faces: (faces ?? []).filter((f) => f.from === me || f.to === me).map(({ strong, cards, board, ...f }) => (f.to === me || f.shown ? { ...f, strong, cards, board } : f)),
+      pacts: (pacts ?? []).filter((x) => x.from === me || x.to === me), mate: me ? mateIn(pairNow(s), me) : null,
       partner: me ? partnerOf(s, me) : null, askable: me && s.phase === 'talk' ? s.players.filter((q) => canAsk(s, me, q)) : [], blinds: pkBlinds(s.hand), round: roundOf(s.hand), pot: potOf(s),
     });
   },

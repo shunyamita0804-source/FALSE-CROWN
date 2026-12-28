@@ -73,7 +73,8 @@ export async function duoScene(s: GameState, npc: NpcId): Promise<void> {
     await playDuo({
       rival: { id: npc, name: x }, turns: LATE_VOL.duoRounds,
       heroHides: (no) => no % 2 === 1,
-      hide: () => { const h = duoHide(s, npc, turns); return { ...h, line: volSay(s, npc, 'card', { p: t(`lvl.duo.p${h.claim}`) }).join('') }; },
+      hide: () => { const h = duoHide(s, npc, turns); return { ...h, // 同じ言い回しをくり返さない：2回目からは、場所だけを短く言う
+          line: turns.length < 2 ? volSay(s, npc, 'card', { p: t(`lvl.duo.p${h.claim}`) }).join('') : t(turns.length < 4 ? 'lvl.duo.short1' : 'lvl.duo.short2', { p: t(`lvl.duo.p${h.claim}`) }) }; },
       guess: (claim) => duoGuess(s, npc, claim, turns),
       done: (_no, r) => { turns.push(r); return { hero: duoScore(turns, 'hero'), rival: duoScore(turns, npc) }; },
       between: async (no) => {
@@ -142,14 +143,15 @@ export async function reunionScene(s: GameState): Promise<void> {
   if (!p || !p.talks.length) return;
   const r = shortName(s, p.rival);
   await G.ui.playStory([nar('re.open')]);
-  await playReunion([...p.talks].map((x) => ({ id: x.npc, name: shortName(s, x.npc) })));
+  const all = p.talks.map((x) => ({ id: x.npc, name: shortName(s, x.npc) }));
+  await playReunion(all);
   if (G.state !== s) return;
-  const back = reunionBack();
+  const back = reunionBack(all);
   try {
     await G.ui.playStory([nar('re.count', { n: p.talks.length, x: r }), { speaker: 'host_observer', text: t('lvl.re.obs') }]);
     for (const x of p.talks) {
       const forHero = x.side === 'hero';
-      back.cheer({ id: x.side, name: '', text: forHero ? t('lvl.re.forHero') : t('lvl.re.forRival', { x: r }) });
+      back.cheer({ who: x.npc, id: x.side, text: forHero ? t('lvl.re.forHero') : t('lvl.re.forRival', { x: r }) });
       await G.ui.playStory(says(x.npc, x.lines, 'smile').map((l, i) => (x.moment && i < 2 ? { ...l, expr: FACE[x.moment.kind] } : l)));
     }
     back.cheer(null);
