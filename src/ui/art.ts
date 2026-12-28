@@ -223,12 +223,34 @@ export function nightWearPattern(id: string): string | null {
   if (room && inOwnRoom(id) && assetUrl(`characters/${folder}/portrait_night_${room}`)) return room;
   return nightPatternOf(id, nd);
 }
-/** 昼の表情を部屋着の絵の表情に寄せる（部屋着は通常・笑顔・悲しい顔の 3 枚。ほかは近い顔で代用） */
-export function nightExprFor(expr: string): '' | '_smile' | '_sad' {
+/**
+ * 部屋着のふだんの絵が笑っている人。怒る・驚く・警戒などの台詞が笑顔で出ないよう、この人たちは悲しい顔へ寄せる（2026-12-27）
+ */
+const NIGHT_SMILY: ReadonlySet<string> = new Set(['npc_03_kurose', 'npc_07_tachibana', 'npc_24_watt', 'npc_26_monica']);
+const NOT_SMILING: ReadonlySet<string> = new Set(['anger', 'surprise', 'wary', 'resolve', 'sp_dark', 'sp_rage', 'sp_flustered']);
+/**
+ * 通常・笑顔・悲しい顔のほかに描いた、部屋着の表情（2026-12-27 納品。portrait_night_<服>_<表情>）。絵がある服だけで使う。
+ * ココ cry（a〜c）・sp_crysmile（d）／ワット・モニカ cry・sp_rage（a・b）／レックス anger（a・b）
+ */
+export const NIGHT_EXTRA = ['cry', 'anger', 'sp_rage', 'sp_crysmile'] as const;
+/** 描いた表情がそのまま使えない時に、代わりに見る描いた表情（すがって泣く→泣く） */
+const NIGHT_EXTRA_ALT: Readonly<Record<string, string>> = { sp_cling: 'cry' };
+/** 昼の表情を部屋着の絵の表情に寄せる（描いた表情が無い時。通常・笑顔・悲しい顔のうち近い顔） */
+export function nightExprFor(expr: string, folder = ''): '' | '_smile' | '_sad' {
+  if (NIGHT_SMILY.has(folder) && NOT_SMILING.has(expr)) return '_sad';
   if (['smile', 'smirk', 'laugh', 'blush', 'night_smile', 'sp_shy', 'sp_crysmile', 'sp_sweet', 'sp_devil', 'sp_dreamy', 'sp_smitten',
     'sp_softsmile', 'sp_sparkle', 'sp_beckon', 'sp_gentle', 'sp_tender', 'sp_charm', 'sp_puppy', 'sp_fawn', 'sp_sneer', 'sp_dere', 'ev_coffee', 'ev_medal', 'ev_medal_trap', 'ev_notebook', 'ev_scissors', 'ev_plate'].includes(expr)) return '_smile';
   if (['sad', 'cry', 'pale', 'tired', 'sp_hurt', 'sp_fear', 'sp_cling'].includes(expr)) return '_sad';
   return '';
+}
+/** その服に、この表情の絵が描いてあるか（NIGHT_EXTRA）。あればその表情名 */
+function nightExtra(folder: string, p: string, expr: string): string | null {
+  return [expr, NIGHT_EXTRA_ALT[expr]].find((e) => !!e && (NIGHT_EXTRA as readonly string[]).includes(e) && !!assetUrl(`characters/${folder}/portrait_night_${p}_${e}`)) ?? null;
+}
+/** 今の部屋着に、この表情の絵がそのままあるか（app/washReact.ts が、困った顔へ寄せる前に見る） */
+export function nightHasExpr(id: string, expr: string): boolean {
+  const p = nightWearPattern(id);
+  return !!p && nightExtra(charFolder(id, heroGender), p, expr) !== null;
 }
 /** 部屋着で出す時の表情名（portrait_<これ>）。部屋着で出さない時・絵が無い時は null */
 export function nightWearExpr(id: string, expr: string, day: number): string | null {
@@ -236,7 +258,9 @@ export function nightWearExpr(id: string, expr: string, day: number): string | n
   const room = NIGHT_ROOM_ONLY[folder];
   const p = specialWearOf(id) ?? (room && inOwnRoom(id) && assetUrl(`characters/${folder}/portrait_night_${room}`) ? room : nightPatternOf(id, day));
   if (!p) return null;
-  const want = `night_${p}${nightExprFor(expr)}`;
+  const own = nightExtra(folder, p, expr);
+  if (own) return `night_${p}_${own}`;
+  const want = `night_${p}${nightExprFor(expr, folder)}`;
   return assetUrl(`characters/${folder}/portrait_${want}`) ? want : `night_${p}`;
 }
 
@@ -281,7 +305,7 @@ export function portraitUrl(id: string, expr = 'normal'): string {
 }
 
 /** 図鑑で見せる服と表情（2026-12-06 本人「表情のコマンドと、部屋着 A〜D のコマンド」）。
- *  day はいつもの服（届いている表情だけ、同じ絵になる表情は 1 つにまとめる）、a〜d は部屋着（通常・笑顔・悲しい顔のうち届いている物）。
+ *  day はいつもの服（届いている表情だけ、同じ絵になる表情は 1 つにまとめる）、a〜d は部屋着（通常・笑顔・悲しい顔と、描き足した表情のうち届いている物）。
  *  部屋着は夜のフィールドの決まり（今が夜か）に関係なく、その服の絵を直接出す。reserved は日替わりに入れない専用イベントの服 */
 export interface ZukanLook { wear: 'day' | (typeof NIGHT_PATTERNS)[number]; reserved: boolean; exprs: { expr: string; url: string }[] }
 export function zukanLooks(id: string): ZukanLook[] {
@@ -297,9 +321,9 @@ export function zukanLooks(id: string): ZukanLook[] {
   if (!day.length) day.push({ expr: 'normal', url: portraitUrl(id, 'normal') });
   const out: ZukanLook[] = [{ wear: 'day', reserved: false, exprs: day }];
   for (const p of NIGHT_PATTERNS) {
-    const exprs = ([['normal', ''], ['smile', '_smile'], ['sad', '_sad']] as const)
+    const exprs = ([['normal', ''], ['smile', '_smile'], ['sad', '_sad'], ...NIGHT_EXTRA.map((e) => [e, `_${e}`] as const)] as const)
       .map(([expr, suf]) => ({ expr, url: assetUrl(`characters/${folder}/portrait_night_${p}${suf}`) }))
-      .filter((x): x is { expr: 'normal' | 'smile' | 'sad'; url: string } => !!x.url);
+      .filter((x): x is { expr: typeof x.expr; url: string } => !!x.url);
     if (exprs.length) out.push({ wear: p, reserved: nightReserved(folder, p), exprs });
   }
   return out;
@@ -447,12 +471,12 @@ const preloaded = new Set<string>();
 /** 表情を切り替えた瞬間に絵が抜けたり前の顔が残って見えたりしないよう、その人の全表情を先に読み込んでおく */
 function preloadExpressions(id: string): void {
   const folder = charFolder(id === 'host' ? 'host_observer' : id, heroGender);
-  // 部屋着で出す夜は、その日のパターンの 3 枚も先に読む
+  // 部屋着で出す夜は、その日のパターンの絵（3 枚と描き足した表情）も先に読む
   const nd = id.startsWith('npc_') ? nightWearDay(id) : null;
   const np = nd === null ? null : nightPatternOf(id, nd);
   if (np && !preloaded.has(`${folder}:night_${np}`)) {
     preloaded.add(`${folder}:night_${np}`);
-    for (const e of ['', '_smile', '_sad']) {
+    for (const e of ['', '_smile', '_sad', ...NIGHT_EXTRA.map((x) => `_${x}`)]) {
       const u = assetUrl(`characters/${folder}/portrait_night_${np}${e}`);
       if (u) { const img = new Image(); img.src = u; }
     }
