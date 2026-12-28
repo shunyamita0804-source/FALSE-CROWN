@@ -201,7 +201,7 @@ class FortScreen {
   private roomMeet = 0;
   private room(first: boolean): void {
     this.duo ??= new DuoRoom({
-      name: (p) => this.name(p), title: t('fort.room.title'), bg: 'confession_room', rules: [1, 2, 3].map((i) => t(`fort.room.rule${i}`)),
+      name: (p) => this.name(p), title: t('fort.room.title'), bg: 'duo_fort', rules: [1, 2, 3].map((i) => t(`fort.room.rule${i}`)),
       left: () => (this.ui.finished ? 0 : this.ui.slot.stageLeft), hold: (ms) => { this.ui.slot.stageLeft = ms ?? FORT.stage(this.ui.slot.state as FortState).time ?? 0; },
       seen: (no, [a, b]) => {
         const d = (this.ui.slot.state as FortState).deals?.find((x) => x.reply === 'yes' && [x.from, x.to].includes(a) && [x.from, x.to].includes(b)), dice = pkHash(`${no}|${a}|${b}|seen`) % 100;

@@ -697,7 +697,7 @@ export class PkStage {
     this.idle(''); this.sub('');
     if (this.full.classList.contains('on')) void this.lift();
     this.duo ??= new DuoRoom({
-      name: (p) => this.nm(p), title: t('pks.face.title'), bg: 'tut_bg_pk', rules: [1, 2, 3].map((i) => t(`pks.face.rule${i}`)),
+      name: (p) => this.nm(p), title: t('pks.face.title'), bg: 'duo_pk', rules: [1, 2, 3].map((i) => t(`pks.face.rule${i}`)),
       left: () => (this.host.over() ? 0 : this.left()), hold: (ms) => this.host.resetClock(ms ?? undefined),
       seen: (no, [a, b]) => {
         const s = this.host.state(), with2 = (x: { from: CharId; to: CharId }) => [x.from, x.to].includes(a) && [x.from, x.to].includes(b), dice = pkHash(`${no}|${a}|${b}|seen`) % 100;

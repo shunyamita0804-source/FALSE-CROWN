@@ -23,7 +23,7 @@ import type { CharId, NpcId } from '../data/characters';
 import { t } from '../i18n/i18n';
 import { bgUrl } from '../ui/art';
 import { choose } from '../ui/dom';
-import { playDuo, playReunion, recallBack, reunionBack } from '../ui/latevolume';
+import { dealPapers, pickPaper, playDuo, playReunion, recallBack, reunionBack } from '../ui/latevolume';
 
 const nar = (key: string, v: Record<string, string | number> = {}): StoryLine => ({ speaker: 'narrator', text: t(`lvl.${key}`, v) });
 const says = (who: CharId, lines: string[], expr = 'normal'): StoryLine[] => lines.map((text) => ({ speaker: who, text, expr }));
@@ -168,6 +168,12 @@ export async function reunionClose(): Promise<void> {
 
 // ---------------- 看守の取引 ----------------
 
+type Sheet = Parameters<typeof dealPapers>[0][number]['paper'];
+/** 卓の上に2人の紙（封筒）を出したまま、地の文を流す */
+async function withPapers(x: string, mine: Sheet, his: Sheet, lines: StoryLine[]): Promise<void> {
+  const off = dealPapers([{ name: t('lvl.deal.mySide'), paper: mine }, { name: x, paper: his }]);
+  try { await G.ui.playStory(lines); } finally { off(); }
+}
 export async function dealScene(s: GameState, npc: NpcId): Promise<void> {
   const x = shortName(s, npc);
   await withCg('guard_deal', async () => {
@@ -176,13 +182,13 @@ export async function dealScene(s: GameState, npc: NpcId): Promise<void> {
     const open = await choose<DealOpen>(t('lvl.deal.talkTitle'), t('lvl.deal.talkText', { x }), (['promise', 'ask', 'quiet'] as const).map((v) => ({ label: t(`lvl.deal.${v}`), value: v })));
     const mind = dealMind(s, npc, open);
     await G.ui.playStory([open === 'quiet' ? nar('deal.quietSay', { x }) : me(t(`lvl.deal.${open}Say`)), ...(mind.says ? says(npc, volSay(s, npc, mind.says), mind.says === 'say' ? 'normal' : 'think') : [])]);
-    const write = await choose<boolean>(t('lvl.deal.pickTitle'), t('lvl.deal.pickText', { x }), [
-      { label: t('lvl.deal.blank'), value: false, hint: t('lvl.deal.blankHint') },
-      { label: t('lvl.deal.write'), value: true, hint: t('lvl.deal.writeHint') },
-    ]);
+    const write = await pickPaper({
+      title: t('lvl.deal.pickTitle'), text: t('lvl.deal.pickText', { x }),
+      blank: { label: t('lvl.deal.blank'), hint: t('lvl.deal.blankHint') }, write: { label: t('lvl.deal.write'), hint: t('lvl.deal.writeHint') },
+    });
     sealDeal(s, npc, open, write, mind);
     Sound.se('page');
-    await G.ui.playStory([nar('deal.sealed')]);
+    await withPapers(x, 'env_sealed', 'env_sealed', [nar('deal.sealed')]);
   });
 }
 export async function dealMorningScene(): Promise<void> {
@@ -192,8 +198,11 @@ export async function dealMorningScene(): Promise<void> {
   await withCg('guard_deal', async () => {
     const item = settleDeal(s, d);
     Sound.se('page');
-    await G.ui.playStory([nar('deal.morning'), nar(`deal.${d.end}`, { x }), ...(item ? [nar('deal.item', { item: itemName(item) })] : []),
-      ...says(d.npc, volSay(s, d.npc, d.end), d.end === 'both' ? 'smile' : 'sad'), ...(d.end === 'both' ? [] : [nar('deal.rumor')])]);
+    await withPapers(x, 'env_open', 'env_open', [nar('deal.morning')]);
+    Sound.se('page');
+    const sheet = (wrote: boolean) => (wrote ? 'paper_written' as const : 'paper_blank' as const);
+    await withPapers(x, sheet(d.end === 'mine' || d.end === 'all'), sheet(d.end === 'his' || d.end === 'all'), [nar(`deal.${d.end}`, { x }), ...(item ? [nar('deal.item', { item: itemName(item) })] : [])]);
+    await G.ui.playStory([...says(d.npc, volSay(s, d.npc, d.end), d.end === 'both' ? 'smile' : 'sad'), ...(d.end === 'both' ? [] : [nar('deal.rumor')])]);
     if (item) notify(s, { kind: 'gift', title: itemName(item), text: t('lvl.deal.item', { item: itemName(item) }), people: [] });
   });
   G.save();
