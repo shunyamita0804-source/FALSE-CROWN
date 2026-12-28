@@ -34,7 +34,7 @@ export const AREAS = {
   // 一言の声：あいさつ・第一声・呼びかけ・別れ際は、鳴らした声の文を字幕に出す
   hk: { d: ['hitokoto', 'voice'] },
   talk: { k: ['chat'], d: ['approach_talk', 'talk_judge', 'sell_unsure', 'life', 'gather_talk', 'market_lines'] },
-  night: { k: ['late_nights'], d: ['late_nights', 'late_talks', 'night_circle', 'night_events', 'wash_events', 'wash_react', 'wc_knock', 'story_events', 'safe_puzzles', 'tvshow', 'tv_confess', 'tv_viewers'], p: ['react_lines'] },
+  night: { k: ['late_nights', 'gathering'], d: ['late_nights', 'late_talks', 'gathering', 'night_circle', 'night_events', 'wash_events', 'wash_react', 'wc_knock', 'story_events', 'safe_puzzles', 'tvshow', 'tv_confess', 'tv_viewers'], p: ['react_lines'] },
   abyss: { k: ['abyss', 'escape'], d: ['escape_lines', 'elim_interview', 'reversal_lines'] },
   day2: { k: ['arkc'], p: ['arkc_lines'] },
   day3: { k: ['gate', 'pair'], d: ['gate_lines', 'pair_draft'] },

@@ -223,8 +223,9 @@ function speakerName(s: GameState | null, sp: string): string {
  * 一枚絵（イベント CG）を、会話の窓や選択肢の後ろに出し続ける（2026-12-02 個室の夜の一枚絵）。
  * 返す関数を呼ぶと消える。会話の窓は playStory の opts.cg で、立ち絵を出さずに重ねる。
  */
-export function showCg(url: string): () => void {
-  const el = h('div', { class: 'overlay solid story-bg cg-back', style: `background-image:url("${url}")` });
+/** over＝絵の上（会話の窓の後ろ）に重ねて出しておく物 */
+export function showCg(url: string, over?: HTMLElement): () => void {
+  const el = h('div', { class: 'overlay solid story-bg cg-back', style: `background-image:url("${url}")` }, over ?? null);
   const layer = openLayer(el, { modal: false, name: 'cg' });
   return () => closeLayer(layer);
 }

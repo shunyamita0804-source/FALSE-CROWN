@@ -2,8 +2,8 @@
 import { assetUrl } from '../assets/registry';
 import { G } from './game';
 
-export async function withCg<T>(name: string, run: () => Promise<T>): Promise<T> {
+export async function withCg<T>(name: string, run: () => Promise<T>, over?: HTMLElement): Promise<T> {
   const url = assetUrl(`cg/night/${name}`);
-  const hide = url ? G.ui.showCg(url) : null;
+  const hide = url ? G.ui.showCg(url, over) : null;
   try { return await run(); } finally { hide?.(); }
 }

@@ -27,10 +27,11 @@ import { zukanScreen } from '../ui/zukan';
 import { devOpenCinChatFull } from '../ui/games/cin';
 import { nightLines } from '../core/life';
 import { nightMood } from '../core/aftermath';
-import { friendOf } from '../core/friendship';
+import { addFriend, friendOf } from '../core/friendship';
 import { DEFAULT_HERO_NAMES, NPC_BY_ID, NPC_IDS, POOL_IDS, SECOND_IDS, isSecondCast, type CharId, type NpcId } from '../data/characters';
 import { ARROW, arrowSetup } from '../core/arrowNight';
 import { ORGANIZERS, birthdayOf, chooseRole, devBirthdayToday, saveBirthday } from '../core/birthday';
+import { GATHER, makePlan, type GatherWhy } from '../core/gathering';
 import { NIGHT, NIGHT_DATA, nightPlan, nightRoom, type NightKind } from '../core/nightEvents';
 import { talkOf, todaysTalk } from '../core/talkEvents';
 import { tourKey } from '../core/tour';
@@ -605,6 +606,37 @@ export function devMenu(): Promise<GameState | null> {
       await alertDialog('開始できません', 'DAY2 の夜まで進められませんでした。もう一度試してください。');
     };
     /**
+     * NPC が開く集会（core/gathering.ts）の確認：DAY4 の夜、始まる直前に主人公をリビングに置く。
+     * onHero＝主人公が対象。why＝きっかけ。その夜に伝えに来る人は、みんなと少し親しくしてあるので名前まで教える
+     */
+    const gatherCase = async (why: GatherWhy, onHero: boolean) => {
+      for (let i = 0; i < 12; i++) {
+        const s = useNewDay1(fresh());
+        s.phase = 'morning';
+        if (!(await autoAdvance(s, 4, 'night', { free: true, keepHero: true }))) continue;
+        const npcs = NPC_IDS.filter((id) => s.actors[id]?.alive), members = npcs.slice(0, 5);
+        for (const id of npcs) { s.actors[id].house = members.includes(id) ? 'living' : 'prison'; if (!members.includes(id)) placeHome(s, id); }
+        s.actors.hero.house = 'living';
+        for (const id of members) placeIn(s, id, 'dining');
+        placeIn(s, 'hero', 'dining');
+        const c = members[0], target = onHero ? 'hero' as const : members[1], v = members[2], nm = (x: typeof target) => shortName(s, x);
+        for (const id of members) addFriend(s, 'hero', id, 25);
+        const fact = why === 'siege' ? t('gth.fact.top', { a: nm(target), n: 2 }) : why === 'swap' ? t('gth.fact.swap', { a: nm(target), b: nm(v), c: nm(members[3]) }) : why === 'steal' ? t('gth.fact.steal', { a: nm(target), n: 3 }) : t('gth.fact.broke', { a: nm(target), b: nm(v) });
+        for (const k of Object.keys(s.flags)) if (k.startsWith('big:') || k.startsWith('gather:')) delete s.flags[k];
+        s.gathering = { held: [], plan: makePlan(s, { kind: why === 'siege' ? 's' : 'g', why, c, t: target, v, fact, motive: 1 }) };
+        s.flags[`big:${s.day}`] = 'gathering';
+        s.flags[tourKey('living')] = true;
+        talkOf(s).plan = { day: s.day, id: '', npc: members[0], done: true };
+        s.phase = 'night';
+        s.flags.phaseKey = `${s.day}:night`;
+        s.phaseLeft = (CLOCK.curfew - GATHER.from - 2) * 1000;
+        s.flags.devSwap = true;
+        done(s);
+        return;
+      }
+      await alertDialog('開始できません', 'DAY4 の夜まで進められませんでした。もう一度試してください。');
+    };
+    /**
      * 12-06 の新しい内容の確認用（2026-12-06 本人「開発メニューからも」）。DAY1 は自動対戦で済ませ、DAY2 の指定の時間に、主人公を指定の棟に置く。
      * 主人公の棟は検証用に反対の棟の人と入れ替える。初めての館内の案内は済んだことにする
      */
@@ -1049,6 +1081,7 @@ export function devMenu(): Promise<GameState | null> {
               ...(sc.kind === 'visit' || sc.rooms.L ? [go('living')] : []), ...(sc.rooms.P ? [go('prison')] : []), b('▶', () => { dramaPick++; render(); }));
           })(),
           row(tag('仮'), h('small', { class: 'dim' }, '夜'), b('ナイト・ブラフ', () => void nightCase('bluff')), b('直談判（奈落棟）', () => void nightCase('petition')), b('深夜ラジオ', () => void nightCase('radio')), b('ナイト・ブラフ・代わりの人', () => void nightCase('bluff', true)), b('直談判・代わりの人', () => void nightCase('petition', true)), b('深夜ラジオ・代わりの人', () => void nightCase('radio', true)))),
+          row(tag('仮'), h('small', { class: 'dim' }, '集会'), b('糾弾集会・自分が対象', () => void gatherCase('swap', true)), b('包囲網・自分が対象', () => void gatherCase('siege', true)), b('糾弾集会・NPCが対象', () => void gatherCase('broke', false)), b('包囲網・NPCが対象', () => void gatherCase('siege', false))),
         // DAY4 ラスト・サバイバルは 2026-12-13、DAY5 クラウン・カンパニーは 2026-12-24 の本人の指示で本編入り（docs/ls.md・docs/comp.md）
         sec('【DAY4】', '9人・3チーム（DAY1〜3は自動対戦）', row(tag('正式'), b('ラスト・サバイバル', () => void mainAt(4, 'ls')), h('small', { class: 'dim' }, '旧'), b('四択の回廊（仮）', () => void mainAt(4, 'cq'))),
           row(h('small', { class: 'dim' }, '本編の流れ'), b('DAY4 の朝から（生活棟）', () => void startAt(4, 'morning', 'living', undefined, true)), b('DAY4 の朝から（奈落棟）', () => void startAt(4, 'morning', 'prison', undefined, true)), b('DAY4 の夜（生活棟）', () => void startAt(4, 'night', 'living', undefined, true)))),
