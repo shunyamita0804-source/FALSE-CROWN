@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { freshState } from './helpers';
 import { addFriend, formTrueAlliance, friendOf } from '../src/core/friendship';
-import { FRIDGE_ITEMS, ITEMS, LIFE, buyItem, fridgeOf, giveItem, itemDef, lifeOf, personOf, shopItems, shopLine, shopOf, tasteOf, type ItemId } from '../src/core/life';
+import { FRIDGE_ITEMS, ITEMS, LIFE, buyItem, fridgeOf, giveItem, itemDef, lifeOf, personOf, shopItems, shopLine, shopOf, tasteOf, wagonLineup, type ItemId } from '../src/core/life';
 import { SHARE, askShare, shareLines, shareVerdict, spontaneousShare, takeSpontaneous } from '../src/core/pieceShare';
 import { POOL_IDS, type NpcId } from '../src/data/characters';
 import lifeJson from '../src/data/life.json';
@@ -35,6 +35,21 @@ describe('ワゴン・奈落棟の売店', () => {
     expect(Object.keys(shopOf(s, 'canteen').stock).length).toBe(LIFE.canteenKinds);
     s.day = 3;
     expect(shopOf(s, 'wagon').day).toBe(3);
+  });
+
+  it('ワゴンは、続く 3 日のどこを取っても 14 品が全部並ぶ。見なかった日があっても同じ品（2026-12-28 本人）', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const days = Array.from({ length: 11 }, (_, i) => wagonLineup(seed, i + 1));
+      for (const d of days) expect(new Set(d).size).toBe(LIFE.wagonKinds);
+      for (let i = 0; i + 3 <= days.length; i++) expect(new Set(days.slice(i, i + 3).flat()).size, `${seed}:${i}`).toBe(shopItems('wagon').length);
+    }
+    const s = freshState(5);
+    s.day = 7;
+    expect(Object.keys(shopOf(s, 'wagon').stock).sort()).toEqual([...wagonLineup(s.seed, 7)].sort());
+    // 前の版で並んだその日の品は、続きから始めても変わらない
+    const old = { day: 7, stock: { rose: 1, chess: 0 }, taken: 1 };
+    lifeOf(s).shops = { wagon: old };
+    expect(shopOf(s, 'wagon')).toBe(old);
   });
 
   it('買うと値段のメダルが減って袋に入る。足りない・袋がいっぱい・売り切れ・売店は 1 日 3 つまで', () => {
