@@ -14,7 +14,7 @@ import { button, choose as chooseDialog, confirmDialog, h, type Child } from '..
 import { composeCard } from '../talkcard';
 import { LinkBoard } from '../linkboard';
 import type { MatchUi } from '../matchui';
-import { rankNo } from './memcommon';
+import { atBottom, prisonLastNote, rankNo } from './memcommon';
 import { draftScreen } from './pairdraft';
 import { abyssStand } from './abyssscene';
 import { m03BonusKey } from './abyssfacts';
@@ -98,7 +98,7 @@ function prepTalk(v: M03View, ui: MatchUi): Child[] {
 function standings(v: M03View, ui: MatchUi, limit = 12): HTMLElement {
   const order = [...v.players].sort((a, b) => v.totals[b] - v.totals[a]);
   const me = v.self as CharId;
-  return h('div', { class: 'm01-rank' }, order.slice(0, limit).map((p, i) => h('div', { class: `m01-rankrow${p === me ? ' me' : ''}${p === v.partner ? ' mate' : ''}` },
+  return h('div', { class: 'm01-rank' }, order.slice(0, limit).map((p, i) => h('div', { class: `m01-rankrow${p === me ? ' me' : ''}${p === v.partner ? ' mate' : ''}${ui.slot.kind === 'prison' && atBottom(order, (q) => v.totals[q], i) ? ' last' : ''}` },
     h('span', { class: 'no' }, rankNo(order, (q) => v.totals[q], i)), face(p), h('span', { class: 'nm' }, ui.name(p)), h('b', null, String(v.totals[p])))));
 }
 
@@ -129,7 +129,7 @@ export function renderM03(v: M03View, ui: MatchUi): { main: Child; side: Child }
   const me = v.self as CharId;
   const L = ui.local as Local;
   const watching = v.self === 'spectator';
-  const rank = h('div', { class: 'box scroll grow' }, h('h4', null, t('m01.rank')), standings(v, ui));
+  const rank = h('div', { class: 'box scroll grow' }, h('h4', null, t('m01.rank')), standings(v, ui), prisonLastNote(ui));
 
   if (v.phase === 'done' || watching) {
     const last = v.results[me]?.[v.rounds - 1];
@@ -245,7 +245,7 @@ export function renderM03(v: M03View, ui: MatchUi): { main: Child; side: Child }
       v.partner ? h('div', { class: `small ${v.clue ? 'gold' : 'dim'}` }, v.clue ? t('m03.clueGot', { q: v.clue.puzzle + 1 }) : t('m03.clueNone')) : null,
       // 補助の細かい説明は、押した時の確認の窓にある。ここに書くと順位の欄が見出しだけになる
       v.aidUsed ? h('div', { class: 'small dim' }, t('m01.hintUsed')) : aidBtn),
-    h('div', { class: 'box scroll grow' }, h('h4', null, t('m01.rank')), standings(v, ui, 4)),
+    h('div', { class: 'box scroll grow' }, h('h4', null, t('m01.rank')), standings(v, ui, 4), prisonLastNote(ui)),
   ];
   return { main: [h('div', { class: 'm03-play' }, tabs, boards[cur].el)], side };
 }

@@ -20,12 +20,15 @@ export const atBottom = (order: readonly CharId[], score: (p: CharId) => number,
   return score(order[0]) > low && score(order[i]) === low;
 };
 
+/** 順位表の下の「最下位の 1 人が脱落します」。ふだんの卓と共用の画面で、奈落マッチの時だけ出す */
+export const prisonLastNote = (ui: MatchUi): Child => (ui.slot.kind === 'prison' ? h('div', { class: 'small dim', style: 'margin-top:6px' }, t('p01.lastNote')) : null);
+
 /** 順位表（合計点の高い順）。直前のラウンドの正解数も添える */
 export function memTable(players: CharId[], totals: Record<string, number>, last: Record<string, RoundResult> | null, questions: number, me: CharId | 'spectator', ui: MatchUi, opts: { markLast?: boolean; setter?: CharId } = {}): HTMLElement {
   const order = [...players].sort((a, b) => totals[b] - totals[a]);
   return h('div', { class: 'p01-table' }, order.map((p, i) => h('div', { class: `p01-row${p === me ? ' me' : ''}${opts.markLast && atBottom(order, (q) => totals[q], i) ? ' last' : ''}` },
-    h('span', { class: 'no' }, rankNo(order, (q) => totals[q], i)), face(p), h('span', { class: 'nm' }, ui.name(p), opts.setter === p ? h('small', { class: 'gold' }, ` ${t('mq.setterMark')}`) : null),
-    last?.[p] ? h('span', { class: `p01-ans ${last[p].correct === questions ? 'ok' : ''}` }, `${last[p].correct}/${questions}`) : null, h('b', { class: 'tot' }, String(totals[p])))));
+    h('span', { class: 'no' }, rankNo(order, (q) => totals[q], i)), face(p), h('span', { class: 'nm' }, ui.name(p), opts.setter === p && !last?.[p] ? h('small', { class: 'gold p01-setter' }, t('mq.setterMark')) : null),
+    last?.[p] ? h('span', { class: `p01-ans ${last[p].correct === questions ? 'ok' : ''}` }, `${last[p].correct}/${questions}`, opts.setter === p ? h('span', { class: 'gold' }, `　${t('mq.setterMark')}`) : null) : null, h('b', { class: 'tot' }, String(totals[p])))));
 }
 
 /** 直前のラウンドの振り返り：盤面を開いて見せ、各問題の正誤を示す */

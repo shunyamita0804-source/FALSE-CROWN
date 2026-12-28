@@ -91,6 +91,8 @@ export function chanceTick(otherHold: boolean): void {
   const x = chanceToday(s);
   if (!x || x.done) return;
   const id = x.id, at = PLACE[id];
+  // ここで流すのは組み込みの物だけ（ほかの場所で作った物は、そちらが chanceIs を見て始める）
+  if (!at && !['dark', 'lost', 'letter'].includes(id)) return;
   if (x.told && at) { wait(s, id, at, dt, otherHold); return; }
   if (otherHold || !chanceIs(s, id) || !free(s) || !heroStill(s) || (asking(s) && (id === 'lost' || id === 'letter'))) return;
   // その場で起きる物は、個室の中では起きない。奈落棟の出来事は、共同牢にいる時だけ
