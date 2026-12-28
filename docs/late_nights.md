@@ -15,6 +15,8 @@
 | DAY8・9 の夜 22:15 | 奈落棟に1人 | `guardNight` 見回りの看守 |
 | DAY11 の朝 9:15 | 生活棟に2人 | `dawn` 番組のあとの一言 |
 
+12-28 に足した場面（看守の取引・振り返り・二人の勝負・朝の再会）と、作り直した決勝前夜の `eve` は [late_volume.md](late_volume.md)。
+
 - 決まり：`src/core/lateNights.ts`（人数・時刻の窓・効き目）。流れ：`src/app/lateNights.ts`。台詞：`src/data/late_nights.json`（22人。2周目の4人を含む）。地の文：`src/locales/*/late_nights.json`。全画面の場面：`src/ui/lateseats.ts`。
 - 済みの印は `flags['late:<kind>:<日>']`。場面の最後に付けるので、途中で落ちたら場面の頭からやり直す。
 - 「時間を進める」は `lateSkipHold` が場面の時刻で1回だけ止める。主人公が別の部屋で過ごしていて窓が終わりかけたら、1回だけ知らせる。決勝前夜の話だけは、消灯の前に `finalEveClose` が必ず流す。

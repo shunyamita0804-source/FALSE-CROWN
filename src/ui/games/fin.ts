@@ -4,6 +4,7 @@
  * matchui の描き直しの中には目印だけを返し、舞台は .match の上に重ねる。
  */
 import { BGM, Sound, type BgmId } from '../../audio/audio';
+import { cheerCut } from '../../core/lateVolume';
 import { buildCtx } from '../../core/runner';
 import { rngOf } from '../../core/state';
 import type { MatchSlot } from '../../core/types';
@@ -13,6 +14,7 @@ import { FIN, FIN_NEED, finLive, finWinKey, type FinGame, type FinState, type Fi
 import { rushRedeal, type RushState } from '../../matches/fin_rush';
 import { foe, type Side } from '../../matches/fin_util';
 import { face } from '../art';
+import { playCheer } from '../latevolume';
 import { clear, clockPaused, h, type Child } from '../dom';
 import type { HallHooks } from '../hall';
 import type { MatchUi } from '../matchui';
@@ -110,6 +112,25 @@ class Shell implements Host {
   }
   async ready(): Promise<void> { while (clockPaused() || document.hidden) await new Promise((r) => setTimeout(r, 200)); }
   next(): void { if (!this.ui.finished) this.ui.submit({ t: 'next' }); }
+  /** 競技の合間：リビングの大画面で見ている人たちの応援を挟んでから、次へ（12-28 本人。D-3290）。競技の状態は触らない */
+  private cheering = false;
+  private async cheerNext(v: FinView, winner: Side | null): Promise<void> {
+    if (this.cheering) return;
+    const s = this.ui.state, no = v.results.length;
+    const cut = v.me === null ? [] : cheerCut(s, no, winner === null ? null : this.who(winner));
+    if (cut.length) {
+      this.cheering = true;
+      this.seq?.kill();
+      this.says.forEach((e, p) => { clearTimeout(this.sayT[p]); e.classList.remove('on'); });
+      await playCheer({
+        title: winner === null ? t('lvl.cheer.first') : t('lvl.cheer.after', { game: t(`fin.${v.results[no - 1].game}.name`), name: this.name(winner) }),
+        screen: ([0, 1] as Side[]).map((p) => ({ id: this.who(p), name: this.name(p), wins: v.wins[p], expr: winner === null ? 'resolve' : p === winner ? 'smile' : 'sad' })),
+        rows: cut.map((x) => ({ id: x.npc, text: x.text, expr: x.mood === 'go' ? 'resolve' : x.mood === 'win' ? 'smile' : 'surprise', sideId: x.side, side: t('lvl.cheer.side', { x: x.side === 'hero' ? t('fin.you') : this.ui.name(x.side) }) })),
+      });
+      this.cheering = false;
+    }
+    if (this.root.isConnected) this.next();
+  }
   think(p: Side): unknown {
     const st = this.state(), id = this.who(p), m = FIN.ai(FIN.view(st, id), buildCtx(this.ui.state, id, 'fin', rngOf(this.ui.state)));
     return FIN.validate(st, id, m) ? m : FIN.defaultMove(st, id);
@@ -196,7 +217,7 @@ class Shell implements Host {
     const line = h('div', { class: 'fn-line', style: 'top:560px' });
     const cards = v.order.map((g, i) => h('div', { class: 'fn-lot', style: `left:${740 + (i - 1) * 270 - 115}px;top:190px;opacity:0` },
       h('div', { class: 'fn-lot-in' }, h('div', { class: 'fn-lot-b' }, img('em_final')), h('div', { class: 'fn-lot-f' }, h('small', null, t('fin.nth', { n: i + 1 })), img(`em_final_${g}`), h('b', null, t(`fin.${g}.name`))))));
-    const go = btn(t('fin.toFirst'), () => this.next(), { cls: 'fn-go', style: 'opacity:0;pointer-events:none' });
+    const go = btn(t('fin.toFirst'), () => void this.cheerNext(v, null), { cls: 'fn-go', style: 'opacity:0;pointer-events:none' });
     this.stage.append(l, r, title, ...cards, line, go);
     this.run(async (q) => {
       q.se('fhxOpen');
@@ -277,7 +298,7 @@ class Shell implements Host {
     const tally = h('div', { class: 'fn-tally' }, h('b', null, String(before[0])), h('i', null, '−'), h('b', null, String(before[1])));
     const res = h('div', { class: `fn-winner ${w ? 'r' : 'l'}`, style: 'opacity:0' }, h('small', null, t('fin.winner')), h('b', null, this.name(w)));
     const line = h('div', { class: 'fn-line', style: 'top:560px;opacity:0' }, over ? '' : v.wins[0] === v.wins[1] ? t('fin.tied') : t('fin.reach', { name: this.name(w) }));
-    const go = btn(t(over ? 'fin.toEnd' : 'fin.toNext'), () => this.next(), { cls: 'fn-go', style: 'opacity:0;pointer-events:none' });
+    const go = btn(t(over ? 'fin.toEnd' : 'fin.toNext'), () => (over ? this.next() : void this.cheerNext(v, w)), { cls: 'fn-go', style: 'opacity:0;pointer-events:none' });
     this.stage.append(...P, head, tally, res, line, go);
     this.run(async (q) => {
       q.se('finDrop');

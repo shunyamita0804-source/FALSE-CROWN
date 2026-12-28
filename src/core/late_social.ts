@@ -20,6 +20,14 @@ export function applyFortSocial(g: GameState, s: FortState): void {
     lied.add(k);
     adjustRel(g, c.to, c.by, MATCH_SOCIAL.caught);
   }
+  // 幕間の会議室：聞いた「いちばん多く送る砦」が嘘だった（1人に1回分）・砦をゆずる約束を守った／破った
+  for (const a of s.aims ?? []) {
+    const k = `${a.from}>${a.to}`;
+    if (a.verdict !== 'lie' || lied.has(k) || !g.actors[a.from] || !g.actors[a.to]) continue;
+    lied.add(k);
+    adjustRel(g, a.from, a.to, MATCH_SOCIAL.caught);
+  }
+  for (const q of s.vows ?? []) if (q.status !== 'open' && g.actors[q.by] && g.actors[q.to]) adjustRel(g, q.to, q.by, q.status === 'kept' ? MATCH_SOCIAL.kept : MATCH_SOCIAL.broke);
   for (const p of fortBouts(s).flatMap((b) => b.pleas)) {
     if (!g.actors[p.from] || !g.actors[p.to]) continue;
     if (p.status === 'kept') adjustRel(g, p.from, p.to, MATCH_SOCIAL.kept);

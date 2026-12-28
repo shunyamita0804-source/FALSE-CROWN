@@ -113,8 +113,10 @@ import { nightOutScenes } from './prisonOut';
 import { callHolding, callInteract, callTick } from './callon';
 import { chanceHolding, chanceInteract, chanceTick } from './chance';
 import { dramaHolding } from './drama';
+import { dealMorningScene, flowMorning, reunionClose } from './lateVolume';
+import { dealOffscreen, flowRate } from '../core/lateVolume';
 import { finalEveClose, finalEveOpen, lateHolding, lateSkipHold, lateTick } from './lateNights';
-import { wingMates } from '../core/lateNights';
+import { wingMates, reserveLate } from '../core/lateNights';
 import { farewellScene, missScene, nightMeetScene, sneakCallScene, sneakScene, sneakTick } from './lifeLate';
 import { SNEAK, sneakOf } from '../core/sneak';
 import { aftermathTick, mealAftermath, wingWalk } from './aftermath';
@@ -371,7 +373,7 @@ export const G = {
     const span = `${s.seed}:${s.day}:${s.phase}`;
     const before = lastClock?.span === span ? Math.min(lastClock.min, clockMinutes(s)) : clockMinutes(s);
     // 開発版のみ：自由時間の残りを早く減らせる（NPC の行動速度や競技には影響しない）。消灯後は時計を進めない
-    if (!curfew) s.phaseLeft = Math.max(0, s.phaseLeft - dt * CLOCK.realRate * (CHANNEL === 'dev' ? G.meta.settings.timeScale || 1 : 1));
+    if (!curfew) s.phaseLeft = Math.max(0, s.phaseLeft - dt * CLOCK.realRate * flowRate(s, clockMinutes(s)) * (CHANNEL === 'dev' ? G.meta.settings.timeScale || 1 : 1));
     if (!curfew) clockEvents(s, before, clockMinutes(s));
     lastClock = { span, min: clockMinutes(s) };
     const hero = s.actors.hero;
@@ -1562,12 +1564,14 @@ async function step(s: GameState): Promise<boolean> {
       if (hallWaiting(s) && !s.seen.includes('S01A')) s.seen.push('S01A');
       await story(`S${dd(s.day)}A`);
       // 起きた時刻と、脱落の翌朝の空いた部屋（app/morning.ts、app/lifeLate.ts）
-      if (!s.seen.includes(`wake@${s.day}`)) { s.seen.push(`wake@${s.day}`); wakeToast(); await missScene(); }
+      if (!s.seen.includes(`wake@${s.day}`)) { s.seen.push(`wake@${s.day}`); wakeToast(); await missScene(); await dealMorningScene(); await flowMorning(); }
       const closeWait = hallWaiting(s) ? openWaitPanel(() => freeEnd?.()) : null;
       const ended = await freeOrEnd();
       closeWait?.();
       if (hallWaiting(s)) { delete s.flags.hallWait; delete s.flags.hallWaitPlaced; }
       if (ended) return false;
+      // 決勝の朝：帰ってきた人たちとの再会は、見ないまま会場へ向かわせない（app/lateVolume.ts）
+      if (isFinalDay(s.day)) await reunionClose();
       enter('gather');
       return true;
     }
@@ -1986,6 +1990,9 @@ async function step(s: GameState): Promise<boolean> {
           }
         }
         s.phaseLeft = phaseDuration('night');
+        // 奈落棟に NPC が2人だけの夜は、看守の取引が裏でも起きる（core/lateVolume.ts）
+        dealOffscreen(s);
+        reserveLate(s);
         // 今夜 NPC が集会を開くか（1 夜に大きな出来事は 1 つなので、ほかの夜の出来事より先に決める。core/gathering.ts）
         planGathering(s);
       }
