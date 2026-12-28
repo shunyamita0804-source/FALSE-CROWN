@@ -19,20 +19,21 @@ const { newPhoneContext } = require('./iphone.cjs');
   const fits = () => page.evaluate(() => { const m = document.querySelector('.match-main'); return m ? m.scrollHeight <= m.clientHeight + 2 && m.scrollWidth <= m.clientWidth + 2 : false; });
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await W(1500);
   await page.getByText('開発者メニュー').tap(); await W(400);
-  await page.getByRole('button', { name: '遊戯室', exact: true }).tap(); await W(2500);
+  await page.evaluate(() => document.querySelectorAll('details.dev-sec').forEach((d) => { d.open = true; }));
+  await page.locator('details.dev-sec').getByRole('button', { name: /^DAY1 朝・遊戯室/ }).first().tap(); await W(2500);
   const A = 'npc_06_kiryu', B = 'npc_03_kurose';
   await page.evaluate(([A, B]) => {
     const { G, sim } = window.__fc; const s = G.state; s.phaseLeft = 300000;
     for (const [id, a] of Object.entries(s.actors)) { if (id === 'hero') continue; a.talkCd = { hero: 1e15 }; a.goal = undefined; a.path = []; a.route = []; a.step = undefined; a.nextThink = 1e15; a.busyUntil = 1e15; }
     for (const id of ['hero', A, B]) { s.actors[id].house = 'prison'; }
-    sim.placeIn(s, 'hero', 'prison_cells', { x: 22, y: 12 }); s.actors.hero.pos.dir = 'left';
+    sim.placeIn(s, 'hero', 'prison_cells', { x: 20, y: 12 }); s.actors.hero.pos.dir = 'left';
     sim.placeIn(s, A, 'prison_cells', { x: 24, y: 11 }); sim.placeIn(s, B, 'prison_cells', { x: 25, y: 13 });
     for (const [id, a] of Object.entries(s.actors)) if (id !== 'hero' && id !== A && id !== B && a.pos.room === 'prison_cells') sim.placeIn(s, id, 'dining');
   }, [A, B]);
   await W(2500);
   await shot('01_table');
   const tgt = await page.evaluate(() => { const a = window.__fc.G.field.findTarget(); return a ? { kind: a.kind, id: a.ins?.id } : null; });
-  check('食卓の右端（横 22・縦 12）で左を向くと「調べる」の対象が嘘つきダイス', tgt && tgt.id === 'cells_dice', JSON.stringify(tgt));
+  check('食卓の右端（横 20・縦 12）で左を向くと「調べる」の対象が嘘つきダイス', tgt && tgt.id === 'cells_dice', JSON.stringify(tgt));
   await page.evaluate(() => { const { G, rooms } = window.__fc; const ins = rooms.prison_cells.inspects.find((i) => i.id === 'cells_dice'); G.interact({ kind: 'inspect', ins }); });
   await W(700);
   await shot('02_invite');
@@ -107,7 +108,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   await W(600);
   const f2 = await st();
   await shot('15_show');
-  check('本番：20 秒で終わり、両方の回数が出る（主人公は画面の操作の回数）', f2 && f2.phase !== 'go' && f2.reps.every((x) => typeof x === 'number') && f2.reps[f2.players.indexOf('hero')] >= 3, JSON.stringify(f2 && f2.reps));
+  check('本番：20 秒で終わり、両方の回数が出る（主人公は画面の操作の回数）', f2 && f2.phase !== 'go' && f2.reps.every((x) => typeof x === 'number') && f2.reps[f2.players.indexOf('hero')] >= 3 && f2.reps[f2.players.indexOf('hero')] <= 20, JSON.stringify(f2 && f2.reps));
   check('本番：画面がスクロールなしで収まる', fit2);
   await M('.sg-ok').tap().catch(() => {}); await W(600);
   await page.getByRole('button', { name: /結果へ|結果を見る|次へ/ }).last().tap().catch(() => {}); await W(700);

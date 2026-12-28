@@ -423,7 +423,20 @@ export function playMatch(slot: MatchSlot): Promise<void> {
         else main.append(h('div', { class: 'row', style: 'justify-content:center;padding:8px' }, go));
       }
       if (quitBtn) quitBtn.style.display = done ? 'none' : '';
+      fitAbyssPanel();
       updateTimer();
+    };
+
+    /** 奈落マッチの準備・休憩の板：話しかけられた行が増えて画面より高くなった時は、板ごと少し縮めて、下のボタンまで見せる（2 割まで。それより高ければ送る） */
+    const fitAbyssPanel = () => {
+      if (slot.kind !== 'prison') return;
+      const p = main.querySelector<HTMLElement>(':scope > :is(.m02-pick, .m02-prep, .m02-break, .m05-pick, .m03-prep, .p01-break, .m01-break)');
+      if (!p) return;
+      let z = 1;
+      for (let i = 0; i < 3 && main.clientHeight > 0 && main.scrollHeight > main.clientHeight + 1 && z > 0.8; i++) {
+        z = Math.max(0.8, z * ((main.clientHeight - 4) / main.scrollHeight));
+        p.style.zoom = String(z);
+      }
     };
 
     const updateTimer = () => {

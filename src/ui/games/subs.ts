@@ -403,6 +403,7 @@ export function renderS07(v: S07View, ui: MatchUi): Out {
 
 /**
  * 腕立ての計器：印が上下に動き、下の枠に入った時に「押す」と 1 回。外すと 0.5 秒ふらつく。
+ * 1 回下りるごとに数えるのは 1 回だけ（枠の中の連打で何回も増え、上限 40 回を超えると記録が受け付けられず 0 回で負けていた。2026-12-28）
  * sec 秒たつか、stop を呼ぶと止まる。止まった時に onEnd（回数）
  */
 export function pushupGauge(sec: number, onRep: (reps: number) => void, onEnd: (reps: number) => void): { el: HTMLElement; stop: () => void } {
@@ -418,6 +419,8 @@ export function pushupGauge(sec: number, onRep: (reps: number) => void, onEnd: (
   let t0 = 0;
   let phase0 = 0;
   let ended = false;
+  /** 今の 1 往復で、もう数えた（印が上半分へ戻るまで、続けて押しても数えない。ふらつきもしない） */
+  let counted = false;
   const pos = (now: number) => {
     // 0（上）→ 1（下）→ 0（上）を、疲れに合わせた周期で
     const per = s08Period(reps);
@@ -435,8 +438,13 @@ export function pushupGauge(sec: number, onRep: (reps: number) => void, onEnd: (
     const now = performance.now();
     if (now < lockUntil) return;
     const z = s08Zone(reps);
+    if (counted) return;
     if (pos(now) >= 1 - z) {
+      // 疲れで周期が延びても印が飛ばないように、今の位置から続ける
+      const at = (now - phase0) / s08Period(reps) % 1;
       reps += 1;
+      phase0 = now - at * s08Period(reps);
+      counted = true;
       count.textContent = String(reps);
       Sound.se('chip');
       bar.classList.remove('miss'); bar.classList.add('hit'); setTimeout(() => bar.classList.remove('hit'), 160);
@@ -457,6 +465,7 @@ export function pushupGauge(sec: number, onRep: (reps: number) => void, onEnd: (
     if (!t0) { t0 = now; phase0 = now; }
     const p = pos(now);
     const z = s08Zone(reps);
+    if (p < 0.5) counted = false;
     zone.style.height = `${Math.round(z * (H - 24))}px`;
     mark.style.top = `${Math.round(p * (H - 24))}px`;
     const rest = Math.max(0, sec - (now - t0) / 1000);

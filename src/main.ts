@@ -22,6 +22,7 @@ import { fitHudTitle } from './ui/hudsub';
 import './style.css';
 import './ui/titletext.css';
 import './ui/parts.css';
+import './ui/games/abyssui.css';
 import { CHANNEL } from './app/entitlement';
 import { applyUpdateIfAny, purgeOldCaches } from './app/update';
 import { onServiceWorkerUpdated, watchUpdates } from './ui/updatePill';
