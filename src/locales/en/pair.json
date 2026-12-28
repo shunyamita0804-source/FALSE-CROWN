@@ -1,5 +1,8 @@
 {
   "life.giftOne": "Give the snack ({item})",
+  "life.giftKnown.love": "Favorite",
+  "life.giftKnown.like": "Likes it",
+  "life.giftKnown.dislike": "Dislikes it. Friendship drops",
   "tp.count": "Topics left",
   "tp.free": "Does not use up a topic",
   "tp.new": "NEW",

@@ -935,9 +935,10 @@ export function applyTalk(s: GameState, p: TalkPlan, choice: string): TalkResult
       const order: Record<string, number> = LIFE.gift;
       const bag = [...lifeOf(s).bag].sort((a, b) => order[tasteOf(n, b.id)] - order[tasteOf(n, a.id)]);
       const g = bag[0] ? giveItem(s, n, bag[0].id) : null;
-      reply('gift', 'smile');
+      // 苦手な物だった時は、お礼を言わず、わだかまりも解けない
+      if (g?.taste !== 'dislike') reply('gift', 'smile');
       if (g) out.lines.push(say(n, g.text, g.expr));
-      adjustRel(s, n, 'hero', { hostility: -5 });
+      if (g?.taste !== 'dislike') adjustRel(s, n, 'hero', { hostility: -5 });
       break;
     }
     // ---- 二人きりの夜 ----
