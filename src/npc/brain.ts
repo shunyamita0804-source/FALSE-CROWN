@@ -1349,7 +1349,7 @@ function sidestep(state: GameState, a: Actor, x: number, y: number): boolean {
 }
 
 /** 主人公の左右の隣で、歩いて行ける空いたマス（近い方から）。無ければ null（12-21：真下に立つと絵が重なる） */
-function heroSideTile(state: GameState, a: Actor, hero: Actor): { x: number; y: number } | null {
+export function heroSideTile(state: GameState, a: Actor, hero: Actor): { x: number; y: number } | null {
   const grid = collisionOf(state, hero.pos.room);
   const occ = occupiedSet(state, hero.pos.room, a.id);
   const cands = [{ x: hero.pos.x - 1, y: hero.pos.y }, { x: hero.pos.x + 1, y: hero.pos.y }]
