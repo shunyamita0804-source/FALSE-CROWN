@@ -30,7 +30,7 @@ export async function previewEnding(make: (cast: NpcId[]) => GameState, kind: En
 }
 
 export const TRUE_GATE_NAMES = { mate: '相方', friend: '仲のいい3人', rival: '決勝の相手' } as const;
-export const TRUE_FROM_NAMES = { award: '授賞から', walk: '館を歩く', choice: '選ぶところから' } as const;
+export const TRUE_FROM_NAMES = { award: '授賞から', walk: '封筒を選ぶところから', choice: '選ぶところから' } as const;
 /** 優勝の夜の確認：その段から始まるセーブを作る（続きは本編と同じ流れ） */
 export function trueNightCase(make: (cast: NpcId[]) => GameState, from: keyof typeof TRUE_FROM_NAMES, gate: keyof typeof TRUE_GATE_NAMES, mate: { npc: NpcId; as: MateKind }): GameState {
   const cast = [mate.npc, ...POOL.filter((x) => x !== mate.npc)].slice(0, 11);

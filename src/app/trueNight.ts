@@ -1,12 +1,14 @@
 /**
  * 優勝の夜（トゥルーエンドの道。決まりは core/trueEnding.ts、台詞は data/ending_true.json、2026-12-22 本人 OK の台本）。
- * 授賞 → 自分の個室に届いた黒い封筒 → 誰もいない生活棟を自分で歩いて書斎の奥へ → オブザーバーの部屋（ui/ending.ts）→ 結末。
+ * 授賞 → 自分の個室に届いた黒い封筒 → 誘いに乗るか選ぶ → 誰もいない生活棟を自分で歩いて書斎の奥へ → オブザーバーの部屋（ui/ending.ts）→ 結末。
+ * - 誘いに乗らず「このまま館を出る」なら、ふだんの優勝の結末（E_WIN・E_WIN_MATE）。授賞はもう見たので、館を出る朝から（2026-12-28 本人）
  * - 時計は動かない。上の帯・手帳は出さない（オープニングの到着 app/arrival.ts と同じ仕組み）。迷わないように行き先の矢印を出す
  * - どの段で閉じても、つづきからその段の始めに戻る（s.flags.trueNight）
  */
 import { G, type StoryLine } from './game';
 import { Sound } from '../audio/audio';
-import { recordEnding, recordWin } from '../core/records';
+import { endingMark, planEnding, TRUE_IDS } from '../core/ending';
+import { markEnding, recordEnding, recordWin } from '../core/records';
 import { shortName } from '../core/state';
 import { finalRival, TRUE_END, trueFacts, trueStep, type TrueLine, type TrueStep } from '../core/trueEnding';
 import type { GameState } from '../core/types';
@@ -15,7 +17,7 @@ import { lineText } from '../i18n/data';
 import { saveMeta } from '../save/save';
 import type { Target } from '../scenes/FieldScene';
 import { fade, h, toast } from '../ui/dom';
-import { observerRoom, trueAward } from '../ui/ending';
+import { letterChoice, observerRoom, trueAward } from '../ui/ending';
 import { setScreenOverride } from '../ui/worldscreen';
 import { livingRoomOf } from '../world/rooms';
 import { moveActor, placeIn, speedOf } from '../world/sim';
@@ -57,9 +59,10 @@ export async function runTrueNight(s: GameState): Promise<void> {
     if (G.state !== s) return;
     const step = trueStep(s);
     if (step === 'walk') {
-      await walk(s);
+      const to = await walk(s);
       if (G.state !== s) return;
-      go(s, 'room');
+      if (to === 'leave') leaveHouse(s);
+      else go(s, 'room');
       continue;
     }
     G.fieldVisible = false;
@@ -75,12 +78,24 @@ export async function runTrueNight(s: GameState): Promise<void> {
       go(s, 'done');
     } else {
       if (await G.ui.endingScreen(s.ending ?? 'E_TRUE') !== 'again') return;
-      go(s, 'choice');
+      if (TRUE_IDS.includes(s.ending ?? 'E_TRUE')) go(s, 'choice');
+      else { delete s.flags.trueGo; go(s, 'walk'); }
     }
   }
 }
 
-async function walk(s: GameState): Promise<void> {
+/** 誘いに乗らずに館を出た：ふだんの優勝の結末として記録する（優勝の回数は優勝の夜の始まりで数えてある） */
+function leaveHouse(s: GameState): void {
+  const plan = planEnding(s, true);
+  s.ending = plan.id;
+  markEnding(G.meta, endingMark(plan));
+  recordEnding(G.meta, s, plan.id);
+  saveMeta(G.meta);
+  go(s, 'done');
+}
+
+/** 封筒を読んで、書斎へ行くか選び、行くなら奥の部屋まで歩く */
+async function walk(s: GameState): Promise<'room' | 'leave'> {
   const N = TRUE_END.night;
   const hero = s.actors.hero;
   const home = livingRoomOf('hero');
@@ -152,11 +167,23 @@ async function walk(s: GameState): Promise<void> {
       s.flags.trueLetter = true;
       G.save();
     }
+    // 選ぶ途中で閉じた時は、もう一度ここで選ぶ。書斎へ行くと決めた後は聞き直さない
+    if (!s.flags.trueGo) {
+      const visit = await letterChoice();
+      if (G.state !== s) return 'leave';
+      if (!visit) {
+        await G.ui.playStory(story(N.leave));
+        await fade(true, 1200, '');
+        return 'leave';
+      }
+      s.flags.trueGo = true;
+      G.save();
+    }
     G.heroBusy = false;
     G.fieldActive = true;
     G.ui.hudShow(true);
     while (!arrived && G.state === s) await pause(80);
-    if (G.state !== s) return;
+    if (G.state !== s) return 'leave';
     G.fieldActive = false;
     G.ui.hudShow(false);
     // 扉を抜けた後の明転を待ってから、奥の部屋へ
@@ -164,6 +191,7 @@ async function walk(s: GameState): Promise<void> {
     await pause(500);
     Sound.se('doorOpen', { volume: 0.6 });
     await fade(true, 900, '');
+    return 'room';
   } finally {
     G.cutscene = null;
     G.walkGuard = null;
