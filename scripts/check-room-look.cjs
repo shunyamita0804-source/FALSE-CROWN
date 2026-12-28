@@ -64,8 +64,9 @@ const { newPhoneContext, offscreen, seeStories } = require('./iphone.cjs');
     await setup({ day: 3, min: 20 * 60 + 40, keep: true, put: [['hero', 'living_hallway', 15, 6]] }); await W(700); const g4 = await guide(); await shot('6_guide_short');
     check(`${tag} 次の夜は短い 1 行`, /着替えを取って/.test(g4) && g4.length < 20, g4);
     // B. 消灯後の訪問：部屋を歩いて物を調べる
-    const home = await page.evaluate((n) => { const { G } = window.__fc; return G.state.actors[n].pos.room; }, N);
     await setup({ phase: 'curfew', n: N, friend: 62, put: [['hero', 'living_hallway', 15, 6]] });
+    // 部屋は、全員を自分の部屋へ戻した後に読む（前は食堂にいる間に読むことがあり、たまに落ちた）
+    const home = await page.evaluate((n) => { const { G } = window.__fc; return G.state.actors[n].pos.room; }, N);
     const f0 = await page.evaluate((n) => window.__fc.G.state.friend[n], N);
     await W(500); await page.evaluate((to) => { const { G, rooms } = window.__fc; G.interact({ kind: 'door', door: rooms.living_hallway.doors.find((x) => x.to === to) }); }, home);
     await W(1500); await drain(); await W(1500);
