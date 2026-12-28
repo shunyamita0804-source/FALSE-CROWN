@@ -321,6 +321,7 @@ export function devCall(s: GameState, npc: NpcId, id: string): void {
   a.goal = undefined;
   a.sceneUntil = undefined;
   c.next = s.simTime;
+  c.n = 99; // 確かめる間は、ほかの人の誘いを始めない
   c.cur = { kind, npc, id: id.replace('game:', ''), phase: 'seek', until: s.simTime + CALLON.seek, day: s.day, dayPhase: s.phase, ...(at === 'here' ? { room: 'here' } : SPOTS[at]) };
 }
 export const CALL_LIST: { npc: NpcId; id: string; wing: 'living' | 'prison'; time?: string; hero?: 'm' | 'f' }[] =

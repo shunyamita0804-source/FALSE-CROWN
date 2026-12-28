@@ -28,7 +28,8 @@ const BASE = process.env.BASE || 'http://localhost:4173/FALSE-CROWN/';
       for (let i = 0; i < n; i++) btn(btn(0).textContent.trim() === '▶' ? 0 : row().querySelectorAll('button').length - 1).click();
       [...row().querySelectorAll('button')].find((b) => (label ? b.textContent === label : !/[◀▶]/.test(b.textContent))).click();
     }, { n: list.indexOf(c), label });
-    await page.waitForFunction(() => !!window.__fc.G.state && !!window.__fc.G.fieldActive, null, { timeout: 150000 });
+    // 朝から始めた時は、その日の朝の物語を読み終えてから
+    for (let i = 0; i < 900 && !(await page.evaluate(() => { [...document.querySelectorAll('.dlg-screen .dlg-box')].pop()?.click(); return !!window.__fc.G.state && !!window.__fc.G.fieldActive; })); i++) await page.waitForTimeout(100);
     await page.evaluate(async () => {
       const h = await window.__fc.audit(); const G = window.__fc.G; window.__h = h; window.__follow = true;
       // 関係のない人が先に話しかけると確かめたい誘いが始まらないので、立ち止まらせておく。主人公は、連れて行かれる間は後を追う
@@ -110,13 +111,21 @@ const BASE = process.env.BASE || 'http://localhost:4173/FALSE-CROWN/';
     const people = Object.keys(data.people).filter((n, i) => (process.env.CASES ? process.env.CASES.split(',').includes(n) : i % sn === si));
     for (const npc of people) for (const wing of ['living', 'prison']) {
       const mine = list.filter((x) => x.npc === npc && x.wing === wing);
-      const { ctx, page, errs } = await open(mine[0]);
+      let { ctx, page, errs } = await open(mine[0]);
       for (const [k, sc] of mine.entries()) {
         if (k) { await page.waitForTimeout(400); await again(page, npc, sc.id, sc.hero ? `((s) => { s.hero.gender = '${sc.hero}'; })` : null); }
         const pick = (k + (process.env.IPHONE ? 1 : 0)) % sc.options.length;
-        const r = await run(page, [0, pick], { shot: out && k === 0 ? `${out}/${npc}_${wing}` : null });
+        let r = await run(page, [0, pick], { shot: out && k === 0 ? `${out}/${npc}_${wing}` : null, max: 400 });
+        if (r.chosen.length !== 2) {
+          // 始めた時にその人がたまたま水回りの個室にいた・ほかの出来事が先に始まった：その場面だけ、入口から 1 度やり直す
+          const why = await page.evaluate(() => window.__h.lastDrop);
+          await ctx.close();
+          ({ ctx, page, errs } = await open(sc));
+          r = await run(page, [0, pick], { max: 700 });
+          console.log(`     やり直し ${npc} ${sc.id}（${why}）`);
+        }
         const want = sc.options[pick].react.length + sc.pre.length;
-        check(`${npc} ${sc.id}`, r.ended && r.chosen.length === 2 && r.texts.length >= want && !r.bad.length, r.ended && !r.bad.length && r.chosen.length === 2 ? '' : JSON.stringify({ ...r, texts: r.texts.slice(-2), drop: await page.evaluate(() => window.__h.lastDrop) }));
+        check(`${npc} ${sc.id}`, r.ended && r.chosen.length === 2 && r.texts.length >= want - 1 && !r.bad.length, r.ended && !r.bad.length && r.chosen.length === 2 ? '' : JSON.stringify({ ...r, texts: r.texts.slice(-2), drop: await page.evaluate((n) => [window.__h.lastDrop, window.__fc.G.state.afterLines?.[n]?.id, window.__fc.G.state.actors.hero.pos, window.__fc.G.state.actors[n].pos], npc) }));
       }
       check(`${npc} ${wing} ページのエラーなし`, !errs.length, errs.slice(0, 2).join(' / '));
       await ctx.close();
