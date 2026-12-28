@@ -19,6 +19,7 @@ import { NPC_BY_ID, fillNames, twinOf, type CharId, type NpcId } from '../data/c
 import { CLOCK, clockMinutes } from './clock';
 import { FRIEND, friendOf, isTrueAlly } from './friendship';
 import { hallWaiting } from './hallwait';
+import { lateFew, lateTalkDue } from './lateTalks';
 import { sleptLiving } from './lastNight';
 import { lifeOf } from './life';
 import { lastMain, recapImpression } from './matchTalk';
@@ -56,6 +57,9 @@ export const APPROACH = {
   waitMs: 6000,
   /** 1 人 1 日の上限の最大 */
   maxPerDay: 4,
+  /** 残り4人以下の日は、同じ棟に1〜2人しかいない。1日の上限を増やし、同じ人の間を縮める（2026-12-28、仮の値） */
+  lateMore: 2,
+  lateGap: 0.5,
   /** 話しかけに向かう相手との距離の上限（同じ部屋の中で、マス） */
   maxDist: 60,
 } as const;
@@ -73,17 +77,18 @@ function wallFactor(s: GameState, npc: NpcId): number {
   return s.hero?.gender === 'm' && friendOf(s, npc) < FRIEND.tier.open ? 0.35 : 1;
 }
 
-/** 1 人 1 日に話しかけてくる上限（性格と友好度で 0〜4） */
+/** 1 人 1 日に話しかけてくる上限（性格と友好度で 0〜4。残り4人以下の日は +2） */
 export function dailyCap(s: GameState, npc: NpcId): number {
   const f = friendOf(s, npc);
   const soc = sociability(npc) * wallFactor(s, npc);
-  return Math.max(0, Math.min(APPROACH.maxPerDay, Math.floor(0.9 + soc * 2 + f / 35)));
+  const n = Math.max(0, Math.min(APPROACH.maxPerDay, Math.floor(0.9 + soc * 2 + f / 35)));
+  return lateFew(s) ? n + APPROACH.lateMore : n;
 }
 
 /** 同じ人が次に来るまでの間（ミリ秒） */
 export function npcGap(s: GameState, npc: NpcId): number {
   const f = friendOf(s, npc);
-  return Math.round(APPROACH.perNpc * Math.max(0.55, 1.6 - sociability(npc) * 0.6 - (f / 100) * 0.5));
+  return Math.round(APPROACH.perNpc * Math.max(0.55, 1.6 - sociability(npc) * 0.6 - (f / 100) * 0.5) * (lateFew(s) ? APPROACH.lateGap : 1));
 }
 
 /** 選ぶ時の重み（話しかけに行く気の強さ）。ほかの過ごし方（その場で過ごす 7、好きな部屋 4.5）と比べる */
@@ -167,7 +172,7 @@ export function chatWants(s: GameState, npc: NpcId, anyRoom = false): boolean {
     const g = s.actors[id].goal;
     if (g?.kind === 'talk' && g.target === 'hero' && g.note === 'chat') return false;
   }
-  return !!pickTopic(s, npc, true);
+  return !!lateTalkDue(s, npc) || !!pickTopic(s, npc, true);
 }
 
 /** 別の部屋にいる主人公を探して話しに来るか（話し好きか、少し仲の良い人。1 人 1 日 1 回） */

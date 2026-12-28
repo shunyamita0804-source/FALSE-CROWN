@@ -84,7 +84,7 @@ const fs = require("node:fs");
     await door("reception", "to_hall");
     await page.locator(".vt-next").waitFor({ state: "visible", timeout: 20000 });
     await shot("03-guide");
-    check("guide is the chase guide", await page.getByText(/会議のない追いかけっこ/).first().isVisible().catch(() => false));
+    check("guide is the chase guide", await page.getByText(/黒（感染者2・協力者1）/).first().isVisible().catch(() => false));
     for (let i = 0; i < 10; i++) {
       const b = page.locator(".vt-next");
       if (!(await b.isVisible().catch(() => false))) break;
@@ -249,7 +249,20 @@ const fs = require("node:fs");
     });
     await page.waitForTimeout(1200);
     await shot("07-down");
-    await page.locator(".arkc-down").tap().catch(() => {});
+    const downBad = await offscreen(page, ".arkc-down-acts .btn, .arkc-down h2");
+    check("choice after being infected stays on screen", downBad.length === 0, JSON.stringify(downBad));
+    check("choice says how many rounds are left", /残り2ラウンド/.test(await page.locator(".arkc-down-skip").textContent()));
+    // 選ばずにいても消えない（前は 5 秒で消えた）
+    await page.waitForTimeout(5500);
+    check("choice waits until the player picks", await page.locator(".arkc-down-skip").isVisible());
+    // 選ぶ前にラウンドが終わったら、次のラウンドの始めにもう一度出る
+    await page.evaluate(() => { const m = window.__fc.G.state.match, A = window.__arkc; m.stageLeft -= A.arkcPhaseLeft(m.state) - 200; });
+    await page.waitForFunction(() => window.__fc.G.state.match.state.phase === "break", null, { timeout: 30000 }).catch(() => {});
+    await page.waitForFunction(() => window.__fc.G.state.match.state.phase === "explore", null, { timeout: 20000 }).catch(() => {});
+    await page.waitForTimeout(1200);
+    check("choice comes back in the next round", /残り1ラウンド/.test(await page.locator(".arkc-down-skip").textContent().catch(() => "")));
+    await shot("07b-down-again");
+    await page.locator(".arkc-down-watch").tap();
     await page.waitForTimeout(600);
     check("ghost panel appears with faces", await page.locator(".arkc-ghost-face").first().isVisible().catch(() => false));
     await page.locator(".arkc-ghost-face:not(.down)").nth(2).tap();

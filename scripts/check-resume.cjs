@@ -73,7 +73,7 @@ const press = (page) => page.evaluate(async () => {
   const dlg = document.querySelector('.dlg-screen, .dlg-box');
   if (top) {
     const bs = [...top.querySelectorAll('button:not([disabled])')].filter(vis), tx = (b) => b.textContent.trim();
-    const pick = (topName === 'lsPane' && bs.find((b) => tx(b) === '×')) || bs.find((b) => /受け取る$/.test(tx(b))) || bs.find((b) => /^(次へ|閉じる|OK|決定|飛ばす|説明を飛ばす|ルールを確認した|本番へ|すぐ進む|始める|はじめる|スタート|確定する|見届ける|進む|続ける|移動する|会場へ向かう|結果へ進む|競技を始める|準備完了|作戦時間を始める|見ない（自由に過ごす）|使わない|断る|辞退する|スキップ|タイトルへ)$/.test(tx(b))) || bs.find((b) => /次へ|閉じる|やめる|立ち去る|用はない|Skip|会話を終える|飛ばす/.test(tx(b)));
+    const pick = (topName === 'lsPane' && bs.find((b) => tx(b) === '×')) || bs.find((b) => /受け取る$/.test(tx(b))) || bs.find((b) => /^(次へ|閉じる|OK|決定|飛ばす|説明を飛ばす|ルールを確認した|本番へ|すぐ進む|始める|はじめる|スタート|確定する|見届ける|進む|続ける|移動する|会場へ向かう|結果へ進む|競技を始める|準備完了|作戦時間を始める|見ない（自由に過ごす）|見守る・応援する|使わない|断る|辞退する|スキップ|タイトルへ)$/.test(tx(b))) || bs.find((b) => /次へ|閉じる|やめる|立ち去る|用はない|Skip|会話を終える|飛ばす/.test(tx(b)));
     if (m?.id === 'ls' && topName !== 'story' && !bs.some((b) => /^(疑わない|交換を終える)$/.test(tx(b))) && Math.random() < 0.4) { const b = bs[Math.floor(Math.random() * bs.length)]; b?.click(); return; }
     const free = bs.find((b) => /^(疑わない|交換を終える)$/.test(tx(b))); if (free) { free.click(); return; }
     if (pick) { pick.click(); return; }
