@@ -140,12 +140,62 @@ function drawPlan(ctx: AiCtx): number[] {
  */
 function nextPlan(v: FortView, ctx: AiCtx): number[] {
   const mine = lastTime(v, ctx.self), L = level(ctx);
-  if (mine && ctx.rng.chance(clamp(L.habit * (1.5 - skill(ctx.stats.strategy)), 0, 0.8))) return nudge(mine, ctx.rng.int(1, 3), ctx);
-  const g = known(v, ctx.self), foe = (q: CharId) => { const b = lastTime(v, q); return b && ctx.rng.chance(N.again) ? nudge(b, 2, ctx) : ctx.rng.pick(POOL); };
-  const foes = Array.from({ length: N.plans.foes }, () => [foe(g.y), foe(g.z)] as [number[], number[]]), plans = Array.from({ length: N.plans.draw }, () => drawPlan(ctx));
+  // 会議室の約束：守る気の人は、ゆずった砦へは送らない。破る気の人は、いつもどおりに選ぶ
+  const empty = new Set(v.vows.filter((q) => q.by === ctx.self && keepsVow(ctx, q.to)).map((q) => q.fort));
+  const fit = (a: number[]) => (empty.size ? vacate(a, empty, ctx) : a);
+  if (mine && ctx.rng.chance(clamp(L.habit * (1.5 - skill(ctx.stats.strategy)), 0, 0.8))) return fit(nudge(mine, ctx.rng.int(1, 3), ctx));
+  const g = known(v, ctx.self), foe = (q: CharId) => { const b = lastTime(v, q); return heard(v, ctx, q, b && ctx.rng.chance(N.again) ? nudge(b, 2, ctx) : ctx.rng.pick(POOL)); };
+  const foes = Array.from({ length: N.plans.foes }, () => [foe(g.y), foe(g.z)] as [number[], number[]]), plans = Array.from({ length: N.plans.draw }, () => fit(drawPlan(ctx)));
   const worth = plans.map((a) => Math.exp((chanceOf(g, a, foes) * L.look) / N.plans.heat));
   let x = ctx.rng.next() * worth.reduce((a, b) => a + b, 0);
   return plans.find((_, i) => (x -= worth[i]) <= 0) ?? plans[0];
+}
+
+/** ゆずった砦を 0 人にして、その分をほかへ回す */
+function vacate(a: number[], empty: Set<number>, ctx: AiCtx): number[] {
+  const o = a.map((x, k) => (empty.has(k) ? 0 : x));
+  return rescale(o, 0, P.soldiers, ctx, empty);
+}
+/** 会議室で聞いた話を、信じる度合いの分だけ相手の配置の想像に入れる */
+function heard(v: FortView, ctx: AiCtx, q: CharId, plan: number[]): number[] {
+  if (!v.aims.length && !v.vows.length) return plan;
+  const trust = credence(v, ctx, q);
+  let o = plan;
+  const aim = v.aims.find((a) => a.from === ctx.self && a.to === q && typeof a.fort === 'number');
+  if (aim && ctx.rng.chance(trust)) for (let i = 0; i < 6 && Math.max(...o) !== o[aim.fort!]; i++) o = ctx.rng.pick(POOL);
+  const gone = new Set(v.vows.filter((x) => x.by === q && x.to === ctx.self).map((x) => x.fort));
+  return gone.size && ctx.rng.chance(trust) ? vacate(o, gone, ctx) : o;
+}
+/** ゆずる約束を守るか：人柄と、相手への信用から（同じ約束には、いつも同じ答え） */
+function keepsVow(ctx: AiCtx, to: CharId): boolean {
+  if (ctx.trueAllies?.includes(to) || ctx.honestTo?.includes(to)) return true;
+  const R = N.room, Q = ctx.personality;
+  return ctx.rng.chance(clamp(R.keep + (Q.honesty - 50) * R.keepHonesty + (Q.loyalty - 50) * R.keepLoyalty - (Q.scheming - 50) * R.keepScheming + (ctx.relation(to).trust - 50) * R.keepTrust, 0.05, 0.96));
+}
+/** 幕間の会議室：いちばん多く送る砦を聞く・砦のゆずり合いを持ちかける。答えには嘘も混ざる */
+function roomMove(v: FortView, ctx: AiCtx): FortMove {
+  const R = N.room, me = ctx.self, Q = ctx.personality, q = v.mate;
+  const aim = v.aims.find((a) => a.to === me && a.fort === undefined);
+  if (aim) {
+    if (ctx.rng.chance(clamp(R.hide - (ctx.relation(aim.from).like - 20) * 0.002, 0.02, 0.4))) return { t: 'aimSay', id: aim.id, fort: null };
+    // まだ配置は決めていない：本当に言う人は、点の高い一番多い人の砦を中心に、前の戦いの重い砦も考える。嘘の人は、別の砦を言う
+    const was = lastTime(v, me), main = was && ctx.rng.chance(0.4) ? was.indexOf(Math.max(...was)) : ctx.rng.pick([3, 5, 5]);
+    const honest = ctx.trueAllies?.includes(aim.from) || ctx.honestTo?.includes(aim.from);
+    const lie = !honest && ctx.rng.chance(clamp(R.lie + (Q.scheming - 50) * N.lieScheming - (Q.honesty - 50) * N.lieHonesty - (ctx.relation(aim.from).trust - 50) * 0.003, 0.03, 0.9));
+    return { t: 'aimSay', id: aim.id, fort: lie ? ctx.rng.pick([1, 3, 5].filter((k) => k !== main)) : main };
+  }
+  const deal = v.deals.find((d) => d.to === me && d.reply === 'pending');
+  // もらう砦の点と、ゆずる砦の点を比べる。腹黒い人は、守る気が無くても引き受ける
+  if (deal) return { t: 'dealAnswer', id: deal.id, yes: ctx.rng.chance(clamp(R.accept + (P.points[deal.give] - P.points[deal.want]) * 0.16 + (ctx.relation(deal.from).like - 20) * 0.004 + (Q.scheming - 50) * 0.004, 0.04, 0.95)) };
+  if (!q || v.ready[me]) return { t: 'ready' };
+  if (!v.aims.some((a) => a.from === me && a.to === q) && ctx.rng.chance(R.aim)) return { t: 'aim' };
+  if (!v.deals.some((d) => (d.from === me && d.to === q) || (d.reply === 'yes' && (d.from === q || d.to === q))) && ctx.rng.chance(clamp(R.deal + Q.initiative * 0.002, 0, 0.9))) {
+    // もう別の人と約束した砦は使わない
+    const mine = new Set(v.vows.filter((x) => x.by === me).map((x) => x.fort)), free = [1, 2, 3, 4, 5].filter((k) => !mine.has(k));
+    const want = ctx.rng.pick([5, 5, 3, 4].filter((k) => free.includes(k)).concat(free.length > 1 ? [] : [1])), give = ctx.rng.pick(free.filter((k) => k !== want && Math.abs(k - want) <= 2));
+    if (give !== undefined && give !== want) return { t: 'deal', give, want };
+  }
+  return { t: 'ready' };
 }
 
 /** 引き受けた頼みは守る人（素直で、腹黒くない） */
@@ -158,7 +208,9 @@ function bestMove(v: FortView, ctx: AiCtx): { m: Extract<FortMove, { t: 'move' }
   const L = level(ctx), seen = Array.from({ length: Math.round(N.samples * L.look) }, () => [guess(v, ctx, g.y), guess(v, ctx, g.z)] as [number[], number[]]);
   const base = chanceOf(g, mine, seen), word = keepsWord(ctx);
   let out: { m: Extract<FortMove, { t: 'move' }>; gain: number } | null = null;
-  for (let from = at; from < K; from++) for (let to = at; to < K; to++) if (from !== to) for (let n = 1; n <= mine[from]; n += mine[from] > 6 ? 2 : 1) {
+  // 会議室でゆずって、いまも空けている砦へは移さない（守ると決めた約束を、馬車で台無しにしない）
+  const given = new Set(v.vows.filter((q) => q.by === ctx.self && q.status === 'open' && mine[q.fort] === 0).map((q) => q.fort));
+  for (let from = at; from < K; from++) for (let to = at; to < K; to++) if (from !== to && !given.has(to)) for (let n = 1; n <= mine[from]; n += mine[from] > 6 ? 2 : 1) {
     const a = [...mine]; a[from] -= n; a[to] += n;
     // 引き受けた頼みを破る手は、素直な人ほど避ける
     const broke = v.pleas.some((q) => q.to === ctx.self && q.reply === 'yes' && q.status === 'open' && (q.kind === 'stay' ? to === q.fort : from !== q.fort));
@@ -241,6 +293,7 @@ export function fortAi(v: FortView, ctx: AiCtx): FortMove {
     return { t: 'send', fort, n: left.length === 1 ? P.soldiers - used : Math.min(plan[fort], P.soldiers - used), plan };
   }
   if (v.phase === 'talk') return talk(v, ctx);
+  if (v.phase === 'room') return roomMove(v, ctx);
   return { t: 'ready' };
 }
 /** 観察力は、聞いた数の食い違いに気づく力として使う（合計が残りの兵を超える・馬車が動いた後の古い話） */

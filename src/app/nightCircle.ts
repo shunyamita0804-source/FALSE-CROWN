@@ -21,6 +21,7 @@ import {
 } from '../core/nightCircle';
 import { nightDue } from '../core/nightEvents';
 import { nightEventHolding } from './nightEvents';
+import { gatheringHolding } from './gathering';
 import type { CharId, NpcId } from '../data/characters';
 import { isPrivateRoom, ownerOfRoom } from '../world/rooms';
 import { withCg } from './sceneCg';
@@ -36,7 +37,7 @@ export const nightCircleHolding = (): boolean => busy || armed !== null;
 
 export function nightCircleTick(): void {
   const s = G.state;
-  if (!s || busy || G.heroBusy || nightEventHolding()) { armed = null; return; }
+  if (!s || busy || G.heroBusy || nightEventHolding() || gatheringHolding()) { armed = null; return; }
   // 部屋着の姿をもう見た人を覚える（個室の訪問の出だしが変わる）
   const room = s.actors.hero.pos.room;
   // 個室の中は数えない（訪ねた相手は、出だしの台詞の前に「もう見た」にならないように）

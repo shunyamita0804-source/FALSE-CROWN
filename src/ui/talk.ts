@@ -33,6 +33,7 @@ import { playTalkEvent } from '../app/talkEvents';
 import { playApproachChat, playChatTopic } from '../app/approachChat';
 import { playLateTalk } from '../app/lateTalks';
 import { playSpontaneousShare } from '../app/pieceShare';
+import { playNpcGift } from '../app/npcGift';
 import { aloneToday, backGreeted } from '../core/aftermath';
 import { hardToday } from '../core/ripple';
 import { playRipple } from '../app/ripple';
@@ -215,8 +216,11 @@ export async function talkTo(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       // 話題を持って話しかけてきた（ちょっといい？）：その話だけして終わる。会話の画面は開かない（core/approachChat.ts）。話題が無ければいつもの会話へ
       // 仲の良い人・同盟の仲間が、手持ちの少ない主人公に自分からメダルを渡しに来た（2026-12-06、app/pieceShare.ts）
       if (opts.event?.chat && !after && !reacted && !rippled && !teased && !evented && await playSpontaneousShare(npc)) return;
+      // 贈り物を渡しに来た（こちらから話しかけた時も、渡す品を持っていればその場で渡す。app/npcGift.ts）
+      const gifted = !after && !reacted && !rippled && !teased && !evented && (!opts.event || !!opts.event.chat) && await playNpcGift(npc);
+      if (gifted && opts.event?.chat) return;
       // 残り4人以下の日：同じ棟に残った人との話（core/lateTalks.ts）。こちらから話しかけた時は、その日の2回目から（最初は試合の感想やあいさつ）。一人で過ごしている人は最初から
-      const late = !after && !reacted && !rippled && !teased && !evented && !hard && !opts.event?.proposal && lateTalkDue(G.state!, npc);
+      const late = !after && !reacted && !rippled && !teased && !evented && !gifted && !hard && !opts.event?.proposal && lateTalkDue(G.state!, npc);
       if (late && opts.event?.chat) { if (await playLateTalk(npc, true)) return; }
       const retold = !!late && !opts.event && (aloneToday(G.state!) === npc || (!!G.state!.flags[`heroTalk:${G.state!.day}:${npc}`] && !takeImpression(G.state!, npc, true))) && await playLateTalk(npc, false);
       if (opts.event?.chat && !after && !reacted && !evented && await playApproachChat(npc)) return;
@@ -228,9 +232,9 @@ export async function talkTo(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         await G.ui.playStory([{ speaker: npc, text: fillLine(cond.line), expr: 'sad' }]);
         spoke = true;
       }
-      spoke ||= reacted || rippled || teased || evented || retold;
+      spoke ||= reacted || rippled || teased || evented || gifted || retold;
       // 会話イベントを流した直後は、初対面のような職業の一言や呼びかけを挟まない（2026-12-21 DAY6 奈落棟：リチャードの持ちかけを断った直後に「フリーターか。」と始まっていた）
-      if (evented) opts = { ...opts, afterEvent: true };
+      if (evented || gifted) opts = { ...opts, afterEvent: true };
     } finally { G.heroBusy = was; }
   }
   return talkInner(npc, spoke ? { ...opts, spoke } : opts);

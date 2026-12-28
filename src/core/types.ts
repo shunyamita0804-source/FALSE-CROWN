@@ -323,6 +323,8 @@ export interface GameState {
   drama?: import('./drama').DramaState;
   /** 出来事の後、最初に話しかけた時の一言（core/afterline.ts）。古いセーブには無い */
   afterLines?: Partial<Record<import('../data/characters').NpcId, import('./afterline').AfterLine>>;
+  /** NPC が開く集会（core/gathering.ts）。古いセーブには無い */
+  gathering?: import('./gathering').GatherState;
   /** 恋人（core/lover.ts）。古いセーブには無い */
   lover?: import('./lover').LoverState;
   /** 表の付き合い・二股・一途（core/dating.ts）。古いセーブには無い */

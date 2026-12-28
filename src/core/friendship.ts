@@ -29,9 +29,10 @@ export const FRIEND = {
    * 友好度を大きく上げてよい出来事の鍵の頭（2026-12-06 本人）。これ以外の出来事で上がる分は event の幅に収める（2026-12-23 本人）。
    * mate＝競技で組んだ・助け合った相手と、2 人とも生活棟に残った（2026-12-24 本人）。
    * rescue＝救いの鍵、lifeGift/giftDown/lifeRequest＝メダルで買った品を渡す、pieceGift＝メダルを渡す、trust＝競技の信用度。
+   * leakStay・leakTalk＝水漏れの夜に泊めてもらった・その夜の受け答え（2026-12-28 本人「泊めてくれた人とは少し友好度上がるように」。core/leakNight.ts）。
    * mishapSorry はハプニングで下がった分を謝って半分戻すだけ（新しく上がるのではない）
    */
-  gainHeads: ['rescue', 'rescueSwapped', 'lifeGift', 'giftDown', 'lifeRequest', 'shopGift', 'pieceGift', 'begGift', 'trust', 'mate', 'mishapSorry'],
+  gainHeads: ['rescue', 'rescueSwapped', 'lifeGift', 'giftDown', 'lifeRequest', 'shopGift', 'pieceGift', 'begGift', 'trust', 'mate', 'mishapSorry', 'leakStay', 'leakTalk'],
   /**
    * 会話や出来事（gainHeads 以外）で動く幅（2026-12-23 本人「イベントは 1〜2 増減」）。
    * max＝1 回に上がる上限、dayMax＝1 人 1 日に出来事で上がる上限（仮の値）、min＝答え方で下がる下限（downHeads の出来事だけ。裏切り・覗きなどは今まで通り）

@@ -36,6 +36,7 @@ import { G, type StoryLine } from './game';
 import { fillLine } from './life';
 import { nightCircleHolding } from './nightCircle';
 import { nightEventHolding } from './nightEvents';
+import { gatheringHolding } from './gathering';
 import { assemble, castCallable, release } from './stage';
 import { tvHolding } from './tvshow';
 import { washHolding } from './washEvents';
@@ -57,7 +58,7 @@ let lastSim = -1;
 /** 場面の最中か */
 export const dramaHolding = (): boolean => busy;
 
-const otherHold = (): boolean => nightEventHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || tvHolding() || washHolding();
+const otherHold = (): boolean => nightEventHolding() || gatheringHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || tvHolding() || washHolding();
 const areaOf = (s: GameState): string | undefined => ROOMS[s.actors.hero.pos.room]?.area;
 const heroAtHome = (s: GameState): boolean => areaOf(s) === (heroWing(s) === 'prison' ? 'prison' : 'living');
 const free = (s: GameState, id: NpcId): boolean => !inCubicle(s, id) && !engaged(id, s) && s.actors[id].goal?.target !== 'hero' && !awaitsHero(s.actors[id]);

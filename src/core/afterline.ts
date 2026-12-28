@@ -26,6 +26,8 @@ export interface AfterLine {
   shownDay?: number;
   /** 起きた時刻（分）。その日のうちに出す時の言い方に使う（古いセーブには無い） */
   at?: number;
+  /** 主人公がこの一言を聞いた後に、ほかの人が切り出す一言（水漏れの夜：漏れた話を聞いてから、漏らした人が認める。core/leakNight.ts） */
+  next?: { npc: CharId; id: string; tone: AfterTone; lines: AfterText[] };
   /** この後に戻る、続きの重い出来事 */
   under?: AfterLine;
 }
@@ -33,12 +35,12 @@ export interface AfterLine {
 /** 残しておく日数（起きた日を 0 として、この日まで） */
 export const AFTER_DAYS: Record<AfterTone, number> = { light: 1, awkward: 2, heavy: 2 };
 
-export function noteAfter(s: GameState, npc: CharId, a: { id: string; tone: AfterTone; lines: AfterText[] }): void {
+export function noteAfter(s: GameState, npc: CharId, a: { id: string; tone: AfterTone; lines: AfterText[]; next?: AfterLine['next'] }): void {
   const lines = a.lines.filter((x) => x[0]?.trim());
   if (npc === 'hero' || !s.actors[npc] || !lines.length) return;
   const box = (s.afterLines ??= {});
   const prev = openLine(s, npc);
-  const next: AfterLine = { id: a.id, tone: a.tone, day: s.day, lines, used: 0, at: clockMinutes(s) };
+  const next: AfterLine = { id: a.id, tone: a.tone, day: s.day, lines, used: 0, at: clockMinutes(s), ...(a.next ? { next: a.next } : {}) };
   if (a.tone === 'light' && prev?.tone === 'heavy') next.under = prev;
   else if (a.tone === 'light' && prev?.under) next.under = prev.under;
   box[npc as NpcId] = next;
@@ -82,5 +84,6 @@ export function takeAfter(s: GameState, npc: CharId): { text: string; expr: stri
   x.used++;
   x.shownDay = s.day;
   openLine(s, npc);
+  if (x.next) noteAfter(s, x.next.npc, x.next);
   return { text, expr, tone: x.tone, id: x.id, ...(x.day === s.day ? { sameDay: Math.max(0, clockMinutes(s) - (x.at ?? 0)) } : {}) };
 }

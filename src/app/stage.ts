@@ -46,8 +46,8 @@ export function castCallable(s: GameState, ids: readonly (CharId | null | undefi
   return true;
 }
 
-/** まだ部屋にいない人を、短い暗転の間にその部屋へ（主人公の近く）。出る人は話の間その場に留める。戻り値：留めた人（終わったら release に渡す） */
-export async function assemble(s: GameState, ids: readonly (CharId | null | undefined)[], room: string): Promise<NpcId[]> {
+/** まだ部屋にいない人を、短い暗転の間にその部屋へ（主人公の近く）。出る人は話の間その場に留める。戻り値：留めた人（終わったら release に渡す）。at＝主人公から見て呼ぶ場所 */
+export async function assemble(s: GameState, ids: readonly (CharId | null | undefined)[], room: string, at: { x: number; y: number } = { x: 0, y: 1 }): Promise<NpcId[]> {
   const cast = npcs(ids).filter((id) => s.actors[id]?.alive);
   const away = cast.filter((id) => s.actors[id].pos.room !== room);
   freezeCast(cast, true);
@@ -57,7 +57,7 @@ export async function assemble(s: GameState, ids: readonly (CharId | null | unde
     const h = s.actors.hero;
     for (const id of away) {
       standUp(s, id);
-      placeIn(s, id, room, h.pos.room === room ? { x: h.pos.x, y: h.pos.y + 1 } : undefined);
+      placeIn(s, id, room, h.pos.room === room ? { x: h.pos.x + at.x, y: h.pos.y + at.y } : undefined);
     }
     await fade(false, 260);
   }

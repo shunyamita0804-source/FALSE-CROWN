@@ -5,6 +5,9 @@
  * - 奈落マッチ・脱落の検証（開発用の配置変更であることを明示）
  * ここでの操作は検証専用で、通常のプレイには影響しない。
  */
+import { lifeOf } from '../core/life';
+import { chanceOf } from '../core/chanceEvents';
+import { leakHosts, leakPossible } from '../core/leakNight';
 import { draftOpts } from '../matches/pairdraft';
 import { TALK_PROTO } from './talkproto';
 import { strategyEnabled } from '../core/strategy';
@@ -35,6 +38,7 @@ import { BOAST } from '../core/mediate';
 import { DEFAULT_HERO_NAMES, NPC_BY_ID, NPC_IDS, POOL_IDS, SECOND_IDS, isSecondCast, type CharId, type NpcId } from '../data/characters';
 import { ARROW, arrowSetup } from '../core/arrowNight';
 import { ORGANIZERS, birthdayOf, chooseRole, devBirthdayToday, saveBirthday } from '../core/birthday';
+import { GATHER, makePlan, type GatherWhy } from '../core/gathering';
 import { NIGHT, NIGHT_DATA, nightPlan, nightRoom, takeBig, type NightKind } from '../core/nightEvents';
 import { talkOf, todaysTalk } from '../core/talkEvents';
 import { tourKey } from '../core/tour';
@@ -617,6 +621,37 @@ export function devMenu(): Promise<GameState | null> {
       await alertDialog('開始できません', 'DAY2 の夜まで進められませんでした。もう一度試してください。');
     };
     /**
+     * NPC が開く集会（core/gathering.ts）の確認：DAY4 の夜、始まる直前に主人公をリビングに置く。
+     * onHero＝主人公が対象。why＝きっかけ。その夜に伝えに来る人は、みんなと少し親しくしてあるので名前まで教える
+     */
+    const gatherCase = async (why: GatherWhy, onHero: boolean) => {
+      for (let i = 0; i < 12; i++) {
+        const s = useNewDay1(fresh());
+        s.phase = 'morning';
+        if (!(await autoAdvance(s, 4, 'night', { free: true, keepHero: true }))) continue;
+        const npcs = NPC_IDS.filter((id) => s.actors[id]?.alive), members = npcs.slice(0, 5);
+        for (const id of npcs) { s.actors[id].house = members.includes(id) ? 'living' : 'prison'; if (!members.includes(id)) placeHome(s, id); }
+        s.actors.hero.house = 'living';
+        for (const id of members) placeIn(s, id, 'dining');
+        placeIn(s, 'hero', 'dining');
+        const c = members[0], target = onHero ? 'hero' as const : members[1], v = members[2], nm = (x: typeof target) => shortName(s, x);
+        for (const id of members) addFriend(s, 'hero', id, 25);
+        const fact = why === 'siege' ? t('gth.fact.top', { a: nm(target), n: 2 }) : why === 'swap' ? t('gth.fact.swap', { a: nm(target), b: nm(v), c: nm(members[3]) }) : why === 'steal' ? t('gth.fact.steal', { a: nm(target), n: 3 }) : t('gth.fact.broke', { a: nm(target), b: nm(v) });
+        for (const k of Object.keys(s.flags)) if (k.startsWith('big:') || k.startsWith('gather:')) delete s.flags[k];
+        s.gathering = { held: [], plan: makePlan(s, { kind: why === 'siege' ? 's' : 'g', why, c, t: target, v, fact, motive: 1 }) };
+        s.flags[`big:${s.day}`] = 'gathering';
+        s.flags[tourKey('living')] = true;
+        talkOf(s).plan = { day: s.day, id: '', npc: members[0], done: true };
+        s.phase = 'night';
+        s.flags.phaseKey = `${s.day}:night`;
+        s.phaseLeft = (CLOCK.curfew - GATHER.from - 2) * 1000;
+        s.flags.devSwap = true;
+        done(s);
+        return;
+      }
+      await alertDialog('開始できません', 'DAY4 の夜まで進められませんでした。もう一度試してください。');
+    };
+    /**
      * 12-06 の新しい内容の確認用（2026-12-06 本人「開発メニューからも」）。DAY1 は自動対戦で済ませ、DAY2 の指定の時間に、主人公を指定の棟に置く。
      * 主人公の棟は検証用に反対の棟の人と入れ替える。初めての館内の案内は済んだことにする
      */
@@ -967,6 +1002,19 @@ export function devMenu(): Promise<GameState | null> {
       }
       await alertDialog('開始できません', `${NPC_BY_ID.npc_07_tachibana.short}が DAY2 の夜まで残る大会が作れませんでした。もう一度試してください。`);
     };
+    /** 水漏れの夜（app/leakNight.ts）：消灯の始まりから。close＝同性の全員と打ち解けている／他人のまま（断られやすい） */
+    const leakCase = async (close: boolean) => {
+      const s = await wingDay2('night', 'living');
+      if (!s) return;
+      s.phase = 'curfew';
+      s.phaseLeft = phaseDuration('curfew');
+      s.flags[`outNight:${s.day}`] = true;
+      delete lifeOf(s).leak;
+      chanceOf(s).today = { day: s.day, id: 'leak' };
+      for (const n of leakHosts(s)) s.friend = { ...(s.friend ?? {}), [n]: close ? 55 : 0 };
+      if (!leakPossible(s)) { await alertDialog('開始できません', '生活棟に同性の参加者がいない大会でした。もう一度試してください。'); return; }
+      done(s);
+    };
     /** 参加者のカスタマイズ（v0.157.0、PR #326）：製品版の鍵を外して参加者登録を開く（2 画面目に「おまかせ／自分で選ぶ」）。選んだ顔ぶれでオープニングから */
     const castCase = async () => {
       const prev = devLocks();
@@ -1177,7 +1225,8 @@ export function devMenu(): Promise<GameState | null> {
               go('ask', '断られた後'), go('ask', '断られた後・奈落棟', 'prison'), go('open', '話がついた後'), go('plea', '頼みに来る'), go('plea', '頼みに来る・奈落棟', 'prison'), ...(loverPerson(med) ? [go('ask', '恋人に頼む', 'living', true)] : []), b('▶', () => { medPick++; render(); }));
           })(),
           row(tag('仮'), h('small', { class: 'dim' }, '確率で起きる'), ...([['lost', '落とし物'], ['letter', '手紙'], ['lots', 'くじ'], ['bell', '非常ベル'], ['dark', '停電'], ['hat', '看守の帽子'], ['search', '抜き打ち点検'], ['cold', '冷える夜']] as [ChanceId, string][]).map(([id, label]) => b(label, () => void chanceCase(id)))),
-          row(tag('仮'), h('small', { class: 'dim' }, '夜'), b('ナイト・ブラフ', () => void nightCase('bluff')), b('直談判（奈落棟）', () => void nightCase('petition')), b('深夜ラジオ', () => void nightCase('radio')), b('ナイト・ブラフ・代わりの人', () => void nightCase('bluff', true)), b('直談判・代わりの人', () => void nightCase('petition', true)), b('深夜ラジオ・代わりの人', () => void nightCase('radio', true)))),
+          row(tag('仮'), h('small', { class: 'dim' }, '夜'), b('水漏れの夜', () => void leakCase(true)), b('水漏れの夜・他人のまま', () => void leakCase(false)), b('ナイト・ブラフ', () => void nightCase('bluff')), b('直談判（奈落棟）', () => void nightCase('petition')), b('深夜ラジオ', () => void nightCase('radio')), b('ナイト・ブラフ・代わりの人', () => void nightCase('bluff', true)), b('直談判・代わりの人', () => void nightCase('petition', true)), b('深夜ラジオ・代わりの人', () => void nightCase('radio', true)))),
+          row(tag('仮'), h('small', { class: 'dim' }, '集会'), b('糾弾集会・自分が対象', () => void gatherCase('swap', true)), b('包囲網・自分が対象', () => void gatherCase('siege', true)), b('糾弾集会・NPCが対象', () => void gatherCase('broke', false)), b('包囲網・NPCが対象', () => void gatherCase('siege', false))),
         // DAY4 ラスト・サバイバルは 2026-12-13、DAY5 クラウン・カンパニーは 2026-12-24 の本人の指示で本編入り（docs/ls.md・docs/comp.md）
         sec('【DAY4】', '9人・3チーム（DAY1〜3は自動対戦）', row(tag('正式'), b('ラスト・サバイバル', () => void mainAt(4, 'ls')), h('small', { class: 'dim' }, '旧'), b('四択の回廊（仮）', () => void mainAt(4, 'cq'))),
           row(h('small', { class: 'dim' }, '本編の流れ'), b('DAY4 の朝から（生活棟）', () => void startAt(4, 'morning', 'living', undefined, true)), b('DAY4 の朝から（奈落棟）', () => void startAt(4, 'morning', 'prison', undefined, true)), b('DAY4 の夜（生活棟）', () => void startAt(4, 'night', 'living', undefined, true)))),
@@ -1187,10 +1236,10 @@ export function devMenu(): Promise<GameState | null> {
         // DAY6 クラウン・バンク（docs/cbank.md）。2026-12-23 本人の指示でテリトリーと入れ替え（テリトリーは「旧」から遊べる）
         sec('【DAY6】', '7 人（DAY1〜5 は自動対戦）',
           row(tag('正式'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('クラウン・バンク（7 人・説明から全2ラウンド）', () => void mainAt(6, 'cbank'))),
-          row(h('small', { class: 'dim' }, '確認用'), b('DAY6 の夜（生活棟）', () => void startAt(6, 'night', 'living', undefined, true)))),
+          row(h('small', { class: 'dim' }, '確認用'), b('DAY6 の夜（生活棟）', () => void startAt(6, 'night', 'living', undefined, true)), b('DAY6 の夜（奈落棟）', () => void startAt(6, 'night', 'prison', undefined, true)))),
         sec('【DAY7】', '6 人・トラップ・ボックスの検収用',
           row(tag('正式'), b('トラップ・ボックス（説明 → 着席 → 全6試合）', () => void mainAt(7, 'tb'))),
-          row(h('small', { class: 'dim' }, '確認用'), b('DAY7 の夜（生活棟）', () => void startAt(7, 'night', 'living', undefined, true)))),
+          row(h('small', { class: 'dim' }, '確認用'), b('DAY7 の夜（生活棟）', () => void startAt(7, 'night', 'living', undefined, true)), b('DAY7 の夜（奈落棟）', () => void startAt(7, 'night', 'prison', undefined, true)))),
         // クラウン・パーク（DAY8・5 人、docs/park.md）。2026-12-23 本人の指示でワード・ファントムと入れ替え
         sec('【DAY8】', '5 人（DAY1〜7 は自動対戦）',
           row(tag('正式'), b('クラウン・パーク（説明 → 演台 → 全12ラウンド）', () => void mainAt(8, 'park'))),

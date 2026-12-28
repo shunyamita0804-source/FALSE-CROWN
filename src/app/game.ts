@@ -83,6 +83,8 @@ import { bindWearSeen, fxPop, setConditionFaceResolver, setInOwnRoomResolver, se
 import { zukanSeeWear } from './zukan';
 import { NIGHT_HALL, canEnter, denyReason, genderOf, heroMayTrespass, wingBlocked } from '../world/access';
 import { gateBefore, gateDenied, gateLeft, washLater, washLaterDue } from './washReact';
+import { leakFuton, leakOpening, leakSofa, leakWake, leakWakeDue } from './leakNight';
+import { leakActive, leakDue, leakStage } from '../core/leakNight';
 import { inspectBedroom, nightVisitLeave, nightVisitTalk, nightVisiting, roomLookGuide, roomLookTick } from './roomLook';
 import { checkMishap, talkBlockedInside, cubicleKnockWho, knockScene, nightKnock, nightOutAllowed, openFridge, openShop, prisonRequests } from './life';
 import { expireRequests } from '../core/life';
@@ -93,6 +95,8 @@ import { unlockCastBy } from './castUnlock';
 import { arrowHolding, arrowTick } from './arrowNight';
 import { birthdayHolding, birthdayTick } from './birthday';
 import { nightEventHolding, nightEventTick } from './nightEvents';
+import { gatheringHolding, gatheringTick, gatherNightClose } from './gathering';
+import { planGathering } from '../core/gathering';
 import { askedInKey, circleDone, visitDue, wearingNight } from '../core/nightCircle';
 import { nightCircleHolding, nightCircleTick } from './nightCircle';
 import { isLover, loverCallDue, loverCallKey, loverPerson } from '../core/lover';
@@ -101,7 +105,7 @@ import { inCubicle, noteSeen } from '../world/presence';
 import { afterShow, confessionTick, goukonTick, showHoldAt, showTalk, showTalkDue, showTick, tvHolding } from './tvshow';
 
 /** 夜の大きなイベントが始まる直前か最中。この間は NPC から主人公へ話しかけない */
-const bigEventHold = (): boolean => nightEventHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || washHolding() || tvHolding() || lateHolding() || callHolding() || chanceHolding() || medHolding();
+const bigEventHold = (): boolean => nightEventHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || washHolding() || tvHolding() || lateHolding() || callHolding() || chanceHolding() || gatheringHolding() || medHolding();
 import { dramaInviteToday } from '../core/drama';
 import { laterTalk, laterTalkDue, lifeSceneTick, troubleScene } from './lifeScenes';
 import { chooseAlarm, knockSleeper, morningTick, wakeToast } from './morning';
@@ -110,8 +114,10 @@ import { callHolding, callInteract, callTick } from './callon';
 import { medComing, medHolding, medInteract, medTick } from './mediate';
 import { chanceHolding, chanceInteract, chanceTick } from './chance';
 import { dramaHolding } from './drama';
+import { dealMorningScene, flowMorning, reunionClose } from './lateVolume';
+import { dealOffscreen, flowRate } from '../core/lateVolume';
 import { finalEveClose, finalEveOpen, lateHolding, lateSkipHold, lateTick } from './lateNights';
-import { wingMates } from '../core/lateNights';
+import { wingMates, reserveLate } from '../core/lateNights';
 import { farewellScene, missScene, nightMeetScene, sneakCallScene, sneakScene, sneakTick } from './lifeLate';
 import { SNEAK, sneakOf } from '../core/sneak';
 import { aftermathTick, mealAftermath, wingWalk } from './aftermath';
@@ -166,7 +172,7 @@ export const ENDINGS = (endingsJson as { endings: { id: string; title: string; l
 export interface Screens {
   playStory(lines: StoryLine[], opts?: { bg?: string; cg?: boolean; noBust?: boolean; keepBust?: boolean | string; onSkip?: () => void; plainHk?: boolean; over?: boolean }): Promise<void>;
   /** 一枚絵を会話の後ろに出す。返す関数で消す（ui/screens.ts の showCg） */
-  showCg(url: string): () => void;
+  showCg(url: string, over?: HTMLElement): () => void;
   hudShow(v: boolean): void;
   hudUpdate(): void;
   /** 競技中、上の帯の「次の予定」の欄に競技の時計を出す（null で元へ） */
@@ -368,7 +374,7 @@ export const G = {
     const span = `${s.seed}:${s.day}:${s.phase}`;
     const before = lastClock?.span === span ? Math.min(lastClock.min, clockMinutes(s)) : clockMinutes(s);
     // 開発版のみ：自由時間の残りを早く減らせる（NPC の行動速度や競技には影響しない）。消灯後は時計を進めない
-    if (!curfew) s.phaseLeft = Math.max(0, s.phaseLeft - dt * CLOCK.realRate * (CHANNEL === 'dev' ? G.meta.settings.timeScale || 1 : 1));
+    if (!curfew) s.phaseLeft = Math.max(0, s.phaseLeft - dt * CLOCK.realRate * flowRate(s, clockMinutes(s)) * (CHANNEL === 'dev' ? G.meta.settings.timeScale || 1 : 1));
     if (!curfew) clockEvents(s, before, clockMinutes(s));
     lastClock = { span, min: clockMinutes(s) };
     const hero = s.actors.hero;
@@ -387,14 +393,14 @@ export const G = {
     // 困りごと・NPC どうしの話し込み（app/lifeScenes.ts）：その日の人を部屋に留め、近づくと場面
     // 初めて自分の棟に入った時の館内の案内（app/wingTour.ts）が始まったコマは、ほかの出来事を始めない（配給の場面などは案内の後）
     // 暗転の間は、どの出来事も始めない（続きの場面と重なる）
-    if (!anyModal() && !fading() && !G.timeUp() && !tourTick()) { lifeSceneTick(); morningTick(); aftermathTick(); wingTick(); soroeTick(); birthdayTick(); arrowTick(); nightEventTick(); nightCircleTick(); loverCallTick(); washTick(nightEventHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || tvHolding() || lateHolding());
+    if (!anyModal() && !fading() && !G.timeUp() && !tourTick()) { lifeSceneTick(); morningTick(); aftermathTick(); wingTick(); soroeTick(); birthdayTick(); arrowTick(); nightEventTick(); gatheringTick(nightEventHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || washHolding() || tvHolding() || lateHolding() || callHolding() || chanceHolding() || leakActive(s)); nightCircleTick(); loverCallTick(); washTick(nightEventHolding() || gatheringHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || tvHolding() || lateHolding());
       // リアリティ番組（app/tvshow.ts）：朝の番組・夕食の合コン・夜の告白部屋。ほかの夜の出来事の最中や水回りの中では始めない
-      const otherHold = nightEventHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || washHolding() || heroInToilet(s) || heroInWash(s);
+      const otherHold = nightEventHolding() || gatheringHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || washHolding() || heroInToilet(s) || heroInWash(s);
       showTick(); goukonTick(otherHold || lateHolding()); confessionTick(otherHold || lateHolding());
       // 終盤（残り4人以下）の1対1の場面（app/lateNights.ts）
       lateTick(otherHold || tvHolding());
       // 日の範囲の中で確率で起きる出来事（app/chance.ts）・NPC の方から誘いに来る（app/callon.ts、どちらも 2026-12-28 本人）
-      const hold = otherHold || tvHolding() || lateHolding() || dramaHolding() || nightVisiting() || !!sneakOf(s) || G.merge || !!G.gather;
+      const hold = otherHold || tvHolding() || lateHolding() || dramaHolding() || nightVisiting() || !!sneakOf(s) || G.merge || !!G.gather || leakActive(s);
       chanceTick(hold || callHolding() || medHolding());
       callTick(hold || chanceHolding() || medComing());
       // 組む誘いを断られた・断った後の仲介（app/mediate.ts、2026-12-28 本人）
@@ -620,7 +626,11 @@ export const G = {
           s.flags.trespassAt = s.simTime;
           G.interact({ kind: 'door', door: d }, true);
         })();
-      } else if (!quiet && s.phase === 'curfew' && s.actors.hero.pos.room === NIGHT_HALL && d.to === SNEAK.room && sneakAllowed(s) && !G.heroBusy) {
+      } else if (!quiet && leakStage(s) === 'search' && s.actors.hero.pos.room === NIGHT_HALL && d.to === SNEAK.room && !G.heroBusy) {
+        // 水漏れの夜：リビングのソファで寝る（app/leakNight.ts）
+        G.heroBusy = true;
+        void leakSofa().finally(() => { G.heroBusy = false; });
+      } else if (!quiet && s.phase === 'curfew' && s.actors.hero.pos.room === NIGHT_HALL && d.to === SNEAK.room && !leakActive(s) && sneakAllowed(s) && !G.heroBusy) {
         // 消灯後、廊下からリビングへ：こっそり抜け出す（決まりを伝えたら、そのまま扉を通って自分で歩く。app/lifeLate.ts）
         G.heroBusy = true;
         void sneakScene().then((go) => { G.heroBusy = false; if (go && G.state === s) G.interact({ kind: 'door', door: d }, true); }, () => { G.heroBusy = false; });
@@ -951,6 +961,8 @@ export function onBrainEvent(e: BrainEvent): void {
     G.ui.hudLog(t('log.sawTalk', { a: shortName(s, e.npc), b: shortName(s, e.other) }));
   } else if (e.type === 'deal' && e.other) {
     G.ui.hudLog(t('log.sawDeal', { a: shortName(s, e.npc), b: shortName(s, e.other) }));
+  } else if (e.type === 'gift' && e.other) {
+    G.ui.hudLog(t('log.sawGift', { a: shortName(s, e.npc), b: shortName(s, e.other) }));
   } else if (e.type === 'found' && s.actors[e.npc].pos.room === s.actors.hero.pos.room) {
     G.ui.hudLog(t('log.sawSearch', { a: shortName(s, e.npc) }));
   }
@@ -1119,6 +1131,9 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
     else await G.ui.showInspect(lineText(text));
     return;
   }
+  // 水漏れの夜：敷いてもらった布団と、水びたしの自分の寝台（app/leakNight.ts）
+  if (event === 'leak_futon') { if (await leakFuton()) await nightVisitTalk(); return; }
+  if (event === 'rest_bed' && leakActive(s) && ownerOfRoom(s, hero.pos.room) === 'hero') { await G.ui.showInspect(t('leak.bed')); return; }
   // 個室の荷物・机・寝台・クローゼット（人の部屋の物と、自分の着替え。app/roomLook.ts）
   if (await inspectBedroom(id)) return;
   // 寝台と机の出来事は、自分に割り当てられた個室でだけ起きる（他人の部屋では眺めるだけ）
@@ -1536,6 +1551,8 @@ async function step(s: GameState): Promise<boolean> {
         s.phaseLeft = morningLeft(s.day > 1 ? heroWake(s) : undefined);
         log(s, t('log.morning', { day: s.day }), 'day');
       }
+      // 水漏れの夜の翌朝：泊めてもらった部屋で目を覚ましてから、自分の部屋へ（app/leakNight.ts）
+      if (leakWakeDue()) { showField(false); await fade(false); await leakWake(); await fade(true); }
       showField(true);
       await fade(false);
       if (escNews) { const r = escNews; escNews = null; await escMorningScene(r); }
@@ -1552,12 +1569,14 @@ async function step(s: GameState): Promise<boolean> {
       if (hallWaiting(s) && !s.seen.includes('S01A')) s.seen.push('S01A');
       await story(`S${dd(s.day)}A`);
       // 起きた時刻と、脱落の翌朝の空いた部屋（app/morning.ts、app/lifeLate.ts）
-      if (!s.seen.includes(`wake@${s.day}`)) { s.seen.push(`wake@${s.day}`); wakeToast(); await missScene(); }
+      if (!s.seen.includes(`wake@${s.day}`)) { s.seen.push(`wake@${s.day}`); wakeToast(); await missScene(); await dealMorningScene(); await flowMorning(); }
       const closeWait = hallWaiting(s) ? openWaitPanel(() => freeEnd?.()) : null;
       const ended = await freeOrEnd();
       closeWait?.();
       if (hallWaiting(s)) { delete s.flags.hallWait; delete s.flags.hallWaitPlaced; }
       if (ended) return false;
+      // 決勝の朝：帰ってきた人たちとの再会は、見ないまま会場へ向かわせない（app/lateVolume.ts）
+      if (isFinalDay(s.day)) await reunionClose();
       enter('gather');
       return true;
     }
@@ -1976,6 +1995,11 @@ async function step(s: GameState): Promise<boolean> {
           }
         }
         s.phaseLeft = phaseDuration('night');
+        // 奈落棟に NPC が2人だけの夜は、看守の取引が裏でも起きる（core/lateVolume.ts）
+        dealOffscreen(s);
+        reserveLate(s);
+        // 今夜 NPC が集会を開くか（1 夜に大きな出来事は 1 つなので、ほかの夜の出来事より先に決める。core/gathering.ts）
+        planGathering(s);
       }
       showField(true);
       await fade(false);
@@ -1985,6 +2009,8 @@ async function step(s: GameState): Promise<boolean> {
       await finalEveOpen();
       if (await freeOrEnd()) return false;
       await finalEveClose();
+      // 集会の中身を伝えに来る人が、まだ来ていなければ消灯の前に（app/gathering.ts）
+      await gatherNightClose();
       await fade(true);
       enter('curfew');
       return true;
@@ -2016,9 +2042,11 @@ async function step(s: GameState): Promise<boolean> {
         const inCell = isCell(homeOf(s, 'hero'));
         const alone = !wingMates(s).length;
         const ctext = inCell ? t(alone ? 'lnt.curfewCell' : 'curfew.textPrison') : t(alone ? 'lnt.curfewAlone' : 'curfew.text');
-        await alertDialog(t('curfew.title'), !inCell && sneakAllowed(s) && nightOutAllowed() ? `${ctext}\n${t('curfew.sneakHint', { n: LATE.sneakFine })}` : ctext, t('common.next'));
+        // 水漏れの夜は、抜け出しの案内と誘いを出さない（すぐ下で始まる。app/leakNight.ts）
+        const leak = leakDue(s);
+        await alertDialog(t('curfew.title'), !leak && !inCell && sneakAllowed(s) && nightOutAllowed() ? `${ctext}\n${t('curfew.sneakHint', { n: LATE.sneakFine })}` : ctext, t('common.next'));
         // 仲のいい人が、こっそり抜け出しに誘いに来る夜もある（app/lifeLate.ts）
-        if (nightOutAllowed()) await sneakCallScene();
+        if (!leak && nightOutAllowed()) await sneakCallScene();
         // 脱獄犯の主人公：奈落棟に落ちた夜の独り言（2026-12-04 本人OK）
         const cage = prisonNightLine(s);
         if (cage) await G.ui.playStory([{ speaker: 'hero', text: cage, expr: 'sad' }]);
@@ -2026,7 +2054,9 @@ async function step(s: GameState): Promise<boolean> {
         await escCurfew();
       }
       escSync(s);
-      if (await freeOrEnd()) return false;
+      await leakOpening();
+      // 水漏れの夜の話を終えた直後に閉じて開き直した時は、そのまま朝へ
+      if (leakStage(s) !== 'done' && await freeOrEnd()) return false;
       await fade(true);
       // 遊べる日の上限（config/playLimit.ts、2026-12-10 本人）：眠って翌朝へ移る前に止め、タイトルへ。
       // セーブは消灯の時点のまま残す。上限を外せば、同じセーブで眠ったところから翌朝へ進む

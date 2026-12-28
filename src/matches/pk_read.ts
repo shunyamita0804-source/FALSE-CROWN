@@ -35,7 +35,7 @@ export interface PkHabit {
   /** 賭けられて降りる率 */ fold: number;
   /** 賭けて見せた札が弱かった率 */ weak: number;
 }
-export function habitOf(v: PkView, p: CharId, depth: number): PkHabit {
+export function habitOf(v: PkView, p: CharId, depth: number, believe = 0): PkHabit {
   let hands = 0, raised = 0, shoved = 0, posts = 0, bets = 0, faced = 0, folds = 0;
   let hand = -1, live = false, h = { act: false, raise: false, shove: false };
   const flush = () => { if (h.act) { hands++; raised += +h.raise; shoved += +h.shove; } h = { act: false, raise: false, shove: false }; };
@@ -51,9 +51,16 @@ export function habitOf(v: PkView, p: CharId, depth: number): PkHabit {
   }
   flush();
   const r = v.record[p], first = clamp(R.shoveDeep + (R.shoveShort - R.shoveDeep) * clamp((R.deepAt - depth) / (R.deepAt - R.shortAt), 0, 1), 0, 1);
+  // 差し向かいで聞いた話：札を確かめた後は本当の方、それまでは信用の分だけ
+  let weakTold = 0, foldTold = 0;
+  for (const f of v.faces ?? []) {
+    if (f.from !== v.me || f.to !== p || !f.say || (f.say === 'hide' && f.strong === undefined)) continue;
+    const strong = f.strong ?? f.say === 'strong', w = f.strong === undefined ? believe : 1;
+    if (f.kind === 'steal') weakTold += (strong ? -0.5 : 1) * w * DATA.npc.face.weak; else if (strong) foldTold += w * DATA.npc.face.fold;
+  }
   return {
     raise: (raised + R.raise * R.seen) / (hands + R.seen), shove: (shoved + first * R.seenShove) / (hands + R.seenShove),
-    bet: (bets + R.bet * R.seen) / (posts + R.seen), fold: (folds + R.fold * R.seen) / (faced + R.seen), weak: ((r?.weak ?? 0) + R.weak * 3) / ((r?.shown ?? 0) + 3),
+    bet: (bets + R.bet * R.seen) / (posts + R.seen), fold: clamp((folds + R.fold * R.seen) / (faced + R.seen) + foldTold, 0, 0.95), weak: clamp(((r?.weak ?? 0) + R.weak * 3) / ((r?.shown ?? 0) + 3) + weakTold, 0, 0.95),
   };
 }
 
@@ -79,8 +86,8 @@ export interface PkRival {
 export interface PkTrial { mine: number; vals: number[]; q: number[] }
 
 /** 相手 1 人の、ありえる手札を重みつきで作る。lean は様子や約束からの読み（＋で弱い札が多いと見る、−で強いと見る） */
-export function readRival(v: PkView, p: CharId, rng: Rng, lean: number, size: number): PkRival {
-  const known = new Set([...v.hole, ...v.board]), depth = Math.max(v.chips[p] + v.put[p], 1) / v.blinds[1], habit = habitOf(v, p, depth);
+export function readRival(v: PkView, p: CharId, rng: Rng, lean: number, size: number, believe = 0): PkRival {
+  const known = new Set([...v.hole, ...v.board]), depth = Math.max(v.chips[p] + v.put[p], 1) / v.blinds[1], habit = habitOf(v, p, depth, believe);
   const cards: PkCard[][] = [];
   for (let k = 0; k < R.cands; k++) {
     let a = rng.int(0, 51); while (known.has(a)) a = rng.int(0, 51);

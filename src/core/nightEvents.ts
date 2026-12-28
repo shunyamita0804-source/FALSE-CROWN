@@ -56,8 +56,8 @@ export interface NightPlan {
 }
 
 const bigKey = (s: GameState) => `big:${s.day}`;
-/** 今夜、大きな出来事がもう決まっている（誕生日会を含む） */
-export const bigTaken = (s: GameState): boolean => !!s.flags[bigKey(s)] || !!partyTonight(s);
+/** 今夜、大きな出来事がもう決まっている（誕生日会を含む）。mine を渡すと、自分で取っておいた枠は空いている扱い */
+export const bigTaken = (s: GameState, mine?: string): boolean => (!!s.flags[bigKey(s)] && s.flags[bigKey(s)] !== mine) || !!partyTonight(s);
 export const takeBig = (s: GameState, what: string): void => { s.flags[bigKey(s)] = what; };
 
 /** 言い出し役が誰もいない時に代わる人の決め方（その出来事に一番合う性格） */

@@ -3,6 +3,7 @@
  * ここは表示と入力だけを担当し、勝敗や関係の計算はしない。
  * 手帳には「プレイヤーが知っていること」だけを表示する（NPC の内部値や未発見の情報は出さない）。
  */
+import { leakActive } from '../core/leakNight';
 import { setActLabel } from './actlabel';
 import { reflScene, setRefl } from './btnrefl';
 import { ESC_ITEM_ORDER, escItemArt, escItemName } from '../story/escape';
@@ -223,8 +224,9 @@ function speakerName(s: GameState | null, sp: string): string {
  * 一枚絵（イベント CG）を、会話の窓や選択肢の後ろに出し続ける（2026-12-02 個室の夜の一枚絵）。
  * 返す関数を呼ぶと消える。会話の窓は playStory の opts.cg で、立ち絵を出さずに重ねる。
  */
-export function showCg(url: string): () => void {
-  const el = h('div', { class: 'overlay solid story-bg cg-back', style: `background-image:url("${url}")` });
+/** over＝絵の上（会話の窓の後ろ）に重ねて出しておく物 */
+export function showCg(url: string, over?: HTMLElement): () => void {
+  const el = h('div', { class: 'overlay solid story-bg cg-back', style: `background-image:url("${url}")` }, over ?? null);
   const layer = openLayer(el, { modal: false, name: 'cg' });
   return () => closeLayer(layer);
 }
@@ -553,7 +555,7 @@ export function hudUpdate(): void {
   setText(e.timer, fmtClock(clockMinutes(s)));
   const next = curfew ? null : nextSchedule(s);
   // 集合移動中：時計は止まっている。次の予定の代わりに集合中と出す
-  setText(e.phase, G.gather ? t('gather.hud') : curfew ? t('sched.sleepHint') : next ? t('hud.next', { what: t(`sched.${next.item.key}`), at: fmtClock(next.item.at), n: next.inMin }) : '');
+  setText(e.phase, G.gather ? t('gather.hud') : curfew ? t(leakActive(G.state) ? 'leak.hud' : 'sched.sleepHint') : next ? t('hud.next', { what: t(`sched.${next.item.key}`), at: fmtClock(next.item.at), n: next.inMin }) : '');
   const low = free && !curfew && !!next?.item.hard && next.inMin <= 10;
   e.timer.classList.toggle('low', low);
   e.phase.classList.toggle('low', low);
