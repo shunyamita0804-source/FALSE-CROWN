@@ -14,6 +14,7 @@ import { closeLayer, h, openLayer } from './dom';
 import { headImg } from './headfit';
 import { playScene, sceneHint } from './games/bigscene';
 import './latevolume.css';
+import './duel.css';
 
 const back = (name: string) => assetUrl(`cg/night/${name}`) ?? bgUrl('living_night') ?? '';
 const cover = (url: string) => (url ? `background-image:url("${url}")` : '');
@@ -90,7 +91,7 @@ export function playCheer(c: CheerCut): Promise<void> {
   const screen = h('div', { class: 'lvl-screen' }, h('div', { class: 'lvl-live' }, h('i'), t('lvl.cheer.live')),
     ...c.screen.map((p, i) => h('div', { class: `lvl-on ${i ? 'r' : 'l'}` }, headImg(p.id, p.expr), h('b', null, p.name))),
     h('div', { class: 'lvl-score' }, h('b', null, String(c.screen[0].wins)), h('i', null, '−'), h('b', null, String(c.screen[1].wins))));
-  const wide = h('div', { class: 'lvl-wide' }, h('div', { class: 'lvl-room', style: cover(back('final_screen')) }, screen), h('div', { class: 'lvl-where' }, t('lvl.cheer.place')), h('div', { class: 'lvl-head' }, c.title));
+  const wide = h('div', { class: 'lvl-wide' }, h('div', { class: 'lvl-room', style: cover(back('final_screen')) }, screen), h('div', { class: 'lvl-where' }, t('lvl.cheer.place')), h('div', { class: `lvl-head${c.screen.some((p) => p.wins) ? ' win' : ''}` }, c.title));
   const seats = h('div', { class: 'lvl-seats', style: cover(back('final_seats')) });
   const root = h('div', { class: 'lvl-cheer' }, wide, seats, sceneHint(t('lvl.cheer.tap')));
   const cut = (r: CheerCut['rows'][number], i: number) => () => {
@@ -190,4 +191,22 @@ export async function playDuo(v: DuoView): Promise<void> {
     await tapNext(t('lvl.duo.next'));
   }
   closeLayer(layer);
+}
+
+// ---------------- 看守の取引 ----------------
+
+const paper = (name: string) => h('img', { src: assetUrl(`ui/duel/${name}`) ?? '', alt: '', draggable: false });
+/** 白紙で出すか、弱みを書くかを、2枚の紙から選ぶ（true＝書く） */
+export function pickPaper(x: { title: string; text: string; blank: { label: string; hint: string }; write: { label: string; hint: string } }): Promise<boolean> {
+  return new Promise((ok) => {
+    const one = (o: { label: string; hint: string }, img: string, v: boolean) => h('button', { type: 'button', class: 'lvl-paper', onclick: () => { Sound.se('page'); closeLayer(layer); ok(v); } }, paper(img), h('b', null, o.label), h('small', null, o.hint));
+    const root = h('div', { class: 'lvl-pickp' }, h('h2', null, x.title), h('p', null, x.text), h('div', null, one(x.blank, 'paper_blank', false), one(x.write, 'paper_written', true)));
+    const layer = openLayer(root, { modal: true, pausesClock: true, name: 'dealPick' });
+  });
+}
+/** 会話の間、卓の上に出しておく紙と封筒。左が主人公、右が相手 */
+export function dealPapers(sides: { name: string; paper: 'env_sealed' | 'env_open' | 'paper_blank' | 'paper_written' }[]): () => void {
+  const el = h('div', { class: 'lvl-papers' }, ...sides.map((s) => h('figure', { class: 'in' }, paper(s.paper), h('figcaption', null, s.name))));
+  const layer = openLayer(el, { modal: false, name: 'cg' });
+  return () => closeLayer(layer);
 }

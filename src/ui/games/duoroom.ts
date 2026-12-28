@@ -14,6 +14,7 @@ import { bgUrl, face, portraitUrl } from '../art';
 import { append, clear, clockPaused, h, type Child } from '../dom';
 import { headImg } from '../headfit';
 import './duoroom.css';
+import '../duel.css';
 
 export interface DuoLine { id: string; who: CharId; text: string; expr?: string; mark?: { text: string; cls: string } }
 export interface DuoOpt { k: string; label: Child; sub?: Child; cls?: string; on?: boolean; disabled?: boolean; run(): void }
@@ -155,7 +156,7 @@ export class DuoRoom {
       if (before < 0 && v.no === 0 && !resume) await this.cardOf(h('h2', null, this.host.title), h('div', { class: 'rules' }, this.host.rules.map((r) => h('p', null, r))), 'rule', true);
       if (this.dead) return;
       const mine = v.meets[v.no].find((p) => p.includes(v.me)) ?? v.meets[v.no][0], rest = v.meets[v.no].filter((p) => p !== mine), a = v.mate ? v.me : mine[0], b = v.mate ?? mine[1];
-      const big = (p: CharId, cls: string) => h('div', { class: `ci ${cls}` }, headImg(p, 'normal'), h('b', null, this.host.name(p)));
+      const big = (p: CharId, cls: string) => h('div', { class: `ci ${cls}` }, h('span', null, headImg(p, 'normal')), h('b', null, this.host.name(p)));
       const was = before >= 0 ? v.meets[before]?.filter((p) => !p.includes(v.me)) ?? [] : [];
       const body = [h('div', { class: 'vs' }, big(a, 'l'), h('div', { class: 'mid' }, h('small', null, `${v.no + 1}／${v.meets.length}`), h('h2', null, this.host.title), v.mate ? null : h('p', null, t('duo.outside'))), big(b, 'r')),
         h('div', { class: 'under' }, rest.map((p) => h('p', { class: 'seen' }, h('span', { class: 'fs' }, face(p[0]), face(p[1])), t('duo.rest', { a: this.host.name(p[0]), b: this.host.name(p[1]) }))), was.length ? this.leaving(was) : null)];
