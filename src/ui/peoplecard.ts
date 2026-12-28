@@ -37,6 +37,9 @@ export function peopleRow(people: PersonSlot[], link: 'alliance' | 'companion'):
   return row;
 }
 
+/** その場にいる人の顔を、上に小さく並べておく（NPC が開く集会。app/gathering.ts） */
+export const seatedRow = (ids: readonly CharId[]): HTMLElement => h('div', { class: 'pc-seated' }, ids.map((id) => slotEl({ id })));
+
 /** 返事の結果を短く見せる（同盟を断られた時など）。1.6 秒で消える */
 export function peopleFx(title: string, people: PersonSlot[], link: 'alliance' | 'companion'): void {
   const el = h('div', { class: 'pc-fx' }, h('div', { class: 'pc-fx-title' }, title), peopleRow(people, link));

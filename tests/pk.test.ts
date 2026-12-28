@@ -198,8 +198,10 @@ describe('見える情報と通し', () => {
         // 主人公は、4 回に 1 回だけ手札を見ずにオールインし、ほかは降りる
         if (p === 'hero' && s.phase === 'bet') {
           const r = raiseRange(s, 'hero');
-          if (hand % 4 === 1 && mine !== hand && r) { m = { t: 'act', a: 'raise', to: r.max }; mine = hand; shove++; } else if (mine !== hand) m = PK.validate(s, p, { t: 'act', a: 'check' }) ? { t: 'act', a: 'check' } : { t: 'act', a: 'fold' };
+          if (hand % 4 === 1 && mine !== hand && r && PK.validate(s, p, { t: 'act', a: 'raise', to: r.max })) { m = { t: 'act', a: 'raise', to: r.max }; mine = hand; shove++; } else if (mine !== hand) m = PK.validate(s, p, { t: 'act', a: 'check' }) ? { t: 'act', a: 'check' } : { t: 'act', a: 'fold' };
         }
+        // 差し向かいでは何も話さない
+        if (p === 'hero' && s.phase === 'face') m = PK.defaultMove(s, p) as PkMove;
         PK.submit(s, p, m);
         if (s.results.length > hand && mine === hand && !Object.keys(s.results[hand].shown).length && s.results[hand].winners.includes('hero')) won++;
       }
@@ -208,6 +210,31 @@ describe('見える情報と通し', () => {
     expect(shove).toBeGreaterThan(80);
     expect(won / shove).toBeLessThan(0.72);
     expect(won / shove).toBeGreaterThan(0.25);
+  }, 60_000);
+  it('差し向かい（8 回目の後）：全員が1人ずつ会い、聞いた話の本当の札は、第12回の後に聞いた人だけが見られる', () => {
+    let asked = 0, lies = 0, pacts = 0;
+    for (let k = 0; k < 12; k++) {
+      const g = freshState(900 + k), ids = ['hero', ...Rng.from(k).shuffle(aliveIds(g).filter((x) => x !== 'hero')).slice(0, 3)] as CharId[], slot = newSlot(g, 'pk', ids, 'free', {}), s = slot.state as PkState;
+      const met = new Set<string>();
+      for (let i = 0; i < 5000 && !PK.done(s); i++) {
+        const p = PK.pending(s)[0], m = PK.ai(PK.view(s, p), buildCtx(g, p, 'pk', Rng.from(k * 777 + i))) as PkMove;
+        if (s.phase === 'face') { expect(s.hand).toBe(8); for (const q of s.meets![s.meet!]) met.add([...q].sort().join()); }
+        expect(PK.validate(s, p, m), JSON.stringify(m)).toBe(true);
+        PK.submit(s, p, m);
+        for (const f of s.faces ?? []) for (const q of ids) {
+          const seen = PK.view(s, q).faces.find((x) => x.id === f.id);
+          expect(!!seen, `${f.from}→${f.to} が ${q} に見えるか`).toBe(q === f.from || q === f.to);
+          if (seen && q === f.from && !f.shown) expect([seen.strong, seen.cards]).toEqual([undefined, undefined]);
+        }
+      }
+      if (s.meets) { const n = s.meets.flat(2).filter((x, i, a) => a.indexOf(x) === i).length; expect(met.size).toBe((n * (n - 1)) / 2); }
+      for (const f of s.faces ?? []) { asked++; if (f.say && f.say !== 'hide' && (f.say === 'strong') !== f.strong) lies++; if (s.results.length > 12) expect(f.shown).toBe(true); }
+      pacts += (s.pacts ?? []).filter((x) => x.reply === 'yes').length;
+      // 組んだ2人は、残りの周とも「相手が賭けたら降りる」を互いに持つ
+      for (const x of (s.pacts ?? []).filter((y) => y.reply === 'yes')) if (!s.out[x.from] && !s.out[x.to]) expect(s.promises.filter((q) => q.round === 2 && [q.by, q.to].includes(x.from) && [q.by, q.to].includes(x.to) && q.kind === 'fold').length).toBe(2);
+    }
+    console.log(`pk 差し向かい：質問 ${asked}、うち嘘 ${lies}、組んだ ${pacts}`);
+    expect(asked).toBeGreaterThan(12); expect(lies).toBeGreaterThan(2); expect(lies / asked).toBeLessThan(0.6);
   }, 60_000);
   it('画面で遊ぶ時は NPC を 1 手ずつ待たせ、早送りで主人公の番か次の勝負まで進む', () => {
     const g = freshState(8), slot = newSlot(g, 'pk', P4, 'free', {}), s = slot.state as PkState;

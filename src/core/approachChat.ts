@@ -22,6 +22,7 @@ import { hallWaiting } from './hallwait';
 import { lateFew, lateTalkDue } from './lateTalks';
 import { sleptLiving } from './lastNight';
 import { lifeOf } from './life';
+import { giftForHero } from './npcGift';
 import { lastMain, recapImpression } from './matchTalk';
 import { Rng } from './rng';
 import { aliveIds, allied, rel, shortName } from './state';
@@ -93,7 +94,7 @@ export function npcGap(s: GameState, npc: NpcId): number {
 
 /** 選ぶ時の重み（話しかけに行く気の強さ）。ほかの過ごし方（その場で過ごす 7、好きな部屋 4.5）と比べる */
 export function chatUrge(s: GameState, npc: NpcId): number {
-  return 6 + sociability(npc) * wallFactor(s, npc) * 4 + friendOf(s, npc) / 25;
+  return 6 + sociability(npc) * wallFactor(s, npc) * 4 + friendOf(s, npc) / 25 + (giftForHero(s, npc) ? 12 : 0);
 }
 
 /**
@@ -172,13 +173,13 @@ export function chatWants(s: GameState, npc: NpcId, anyRoom = false): boolean {
     const g = s.actors[id].goal;
     if (g?.kind === 'talk' && g.target === 'hero' && g.note === 'chat') return false;
   }
-  return !!lateTalkDue(s, npc) || !!pickTopic(s, npc, true);
+  return !!giftForHero(s, npc) || !!lateTalkDue(s, npc) || !!pickTopic(s, npc, true);
 }
 
 /** 別の部屋にいる主人公を探して話しに来るか（話し好きか、少し仲の良い人。1 人 1 日 1 回） */
 export function chatSeeks(s: GameState, npc: NpcId): boolean {
   if (s.actors[npc].pos.room === s.actors.hero.pos.room || s.flags[`seek:${s.day}:${npc}`]) return false;
-  if (sociability(npc) * wallFactor(s, npc) < 0.6 && friendOf(s, npc) < FRIEND.tier.known) return false;
+  if (sociability(npc) * wallFactor(s, npc) < 0.6 && friendOf(s, npc) < FRIEND.tier.known && !giftForHero(s, npc)) return false;
   return chatWants(s, npc, true);
 }
 export function noteSeek(s: GameState, npc: NpcId): void {

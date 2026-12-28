@@ -2,8 +2,9 @@
 import { Sound } from '../audio/audio';
 import type { CharId } from '../data/characters';
 import { t } from '../i18n/i18n';
-import { bgUrl, face, portraitUrl } from './art';
+import { bgUrl, face } from './art';
 import { h } from './dom';
+import { headImg } from './headfit';
 import { playScene, sceneHint } from './games/bigscene';
 import './lateseats.css';
 
@@ -14,7 +15,7 @@ export function playSeats(rows: SeatRow[]): Promise<void> {
   const title = h('h2', null, t('lnt.seatsAll', { n: rows.length }));
   const last = rows.filter((r) => r.day === null).sort((a) => (a.id === 'hero' ? -1 : 1));
   // 最後の2人：向かい合って大きく出す（主人公が左）
-  const duo = h('div', { class: 'lse-duo' }, ...last.map((r, i) => h('div', { class: `lse-one ${i ? 'r' : 'l'}` }, h('img', { src: portraitUrl(r.id, 'resolve'), alt: '' }), h('b', null, r.name))), h('span', { class: 'lse-vs' }, t('lnt.seatsVs')));
+  const duo = h('div', { class: 'lse-duo' }, ...last.map((r, i) => h('div', { class: `lse-one ${i ? 'r' : 'l'}` }, headImg(r.id, 'resolve'), h('b', null, r.name))), h('span', { class: 'lse-vs' }, t('lnt.seatsVs')));
   const bg = bgUrl('living_night');
   const root = h('div', { class: 'lse' }, h('div', { class: 'lse-bg', style: bg ? `background-image:url("${bg}")` : '' }), title,
     h('div', { class: 'lse-in', style: `--cols:${Math.ceil(rows.length / 2)}` }, ...seats), duo, sceneHint(t('scene.tap')));

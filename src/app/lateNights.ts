@@ -6,6 +6,9 @@
 import { G, setFieldBgm, type StoryLine } from './game';
 import { fillLine } from './life';
 import { eveScene } from './lifeLate';
+import { crownScene, dealScene, duoScene, praiseScene, recallScene, reunionScene } from './lateVolume';
+import { volLines } from '../core/lateVolume';
+import { takeBig } from '../core/nightEvents';
 import { haveMeal, mealKey, mealState } from './meal';
 import { assemble, castReady, release } from './stage';
 import { withCg } from './sceneCg';
@@ -50,7 +53,7 @@ export function lateTick(hold: boolean): void {
   if (!s || busy || G.heroBusy) return;
   const p = lateDue(s, clockMinutes(s));
   // 決勝の朝の一言は、番組のあと（番組の前に話しかけてこない）
-  if (!p || (p.kind === 'dawn' && !tvOf(s).shown.includes(s.day))) { armed = null; return; }
+  if (!p || (['dawn', 'praise', 'reunion'].includes(p.kind) && !tvOf(s).shown.includes(s.day))) { armed = null; return; }
   const go = called === p.key;
   if (s.actors.hero.pos.room !== p.room && !go) {
     armed = null;
@@ -88,7 +91,7 @@ async function play(p: LatePlan): Promise<void> {
     G.heroBusy = true;
     if (p.npc && p.kind !== 'note') cast = await assemble(s, [p.npc], p.room);
     if (G.state !== s) return;
-    if (cast.length && ['duel', 'eve', 'dawn'].includes(p.kind)) await faceOff(s, cast[0], p.room);
+    if (cast.length && ['duel', 'dawn'].includes(p.kind)) await faceOff(s, cast[0], p.room);
     switch (p.kind) {
       case 'duel': await withCg('duel_prison', () => duel(s, p.npc!)); break;
       case 'wait': await wait(s); break;
@@ -97,6 +100,11 @@ async function play(p: LatePlan): Promise<void> {
       case 'note': await withCg('note_tray', () => note(s, p.npc!)); break;
       case 'eve': await eve(s, p.npc!); break;
       case 'dawn': await dawn(s, p.npc!); break;
+      case 'deal': takeBig(s, 'deal'); await dealScene(s, p.npc!); lateDone(s, 'deal'); break;
+      case 'recall': takeBig(s, 'recall'); await recallScene(s, p.npc!); lateDone(s, 'recall'); break;
+      case 'duo': takeBig(s, 'duo'); await duoScene(s, p.npc!); lateDone(s, 'duo'); break;
+      case 'praise': await praiseScene(s); lateDone(s, 'praise'); break;
+      case 'reunion': await reunionScene(s); lateDone(s, 'reunion'); break;
       case 'guard': await guard(s); break;
       case 'guardNight': await guardNight(s); break;
       case 'cells': await traces(s, 'cell'); break;
@@ -204,7 +212,8 @@ async function wait(s: GameState): Promise<void> {
 
 /** 消灯前の最後の話（握手か、宣言か）と、別れぎわの一言 */
 async function eve(s: GameState, npc: NpcId): Promise<void> {
-  await eveScene();
+  // 決勝前夜は、明日の会場に2人で立つ場面（2026-12-28 本人「最後の決勝だけはまた特別な2人で話すようなイベント」。app/lateVolume.ts）
+  if (volLines(npc)) await crownScene(s, npc); else await eveScene();
   if (G.state !== s) return;
   const l = lateLines(npc);
   if (l) await G.ui.playStory([say(npc, l.night[lateBand(s, npc)], 'smile'), nar('nightEnd', { x: shortName(s, npc) })]);

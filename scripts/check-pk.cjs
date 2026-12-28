@@ -6,6 +6,7 @@
 // PK_CALL=1 で主人公はいつもコールする（約束破り・チップ切れの画面を出しやすくする）。
 const { chromium } = require('playwright');
 const { newPhoneContext } = require('./iphone.cjs');
+const { duoStep } = require('./duo-step.cjs');
 const fs = require('fs');
 const dir = process.argv[2] || '/tmp/pk-shots', real = process.argv[3] === 'real', think = Number(process.env.PK_THINK || 4) * 1000;
 const film = Number(process.env.PK_SHOTS || 0), stop = Number(process.env.PK_STOP || 16), auditOnly = !film;
@@ -32,7 +33,8 @@ const audit = (page) => page.evaluate(() => {
   const once = async (name) => { if (seen.has(name)) return; seen.add(name); for (const x of await audit(p)) issues.set(x.replace(/[0-9]+x[0-9]+$/, ''), name); await shot(name); };
   const tap = (k) => p.locator(`.pks [data-k="${k}"]`).first().tap({ timeout: 1500 }).then(() => true).catch(() => false);
   const st = () => p.evaluate(() => { const s = window.__fcSlot?.state, r = document.querySelector('.pks'); return s && { phase: s.phase, hand: s.hand, street: s.street, turn: s.turn, busy: !!r?.dataset.busy, on: !!r, out: !!s.out.hero, fold: !!s.folded.hero, say: !!document.querySelector('.pks-say'), full: document.querySelector('.pks-full.on')?.className ?? '', keys: [...document.querySelectorAll('.pks [data-k]:not(:disabled)')].filter((e) => e.offsetParent).map((e) => e.dataset.k) }; });
-  if (process.env.CAST) await p.addInitScript((c) => localStorage.setItem('fc_dev_cast', c), process.env.CAST);
+  // 既定は今の顔ぶれ（開発メニューの既定には、もう出ないヴィクターとアルバートがいる）
+  await p.addInitScript((c) => localStorage.setItem('fc_dev_cast', c), process.env.CAST || 'npc_02_kanzaki,npc_06_kiryu,npc_10_kujo,npc_17_allen,npc_24_watt,npc_25_rex,npc_03_kurose,npc_11_kisaragi,npc_15_helena,npc_19_celine,npc_26_monica');
   try {
     await p.goto(process.env.PK_URL || 'http://localhost:4173/FALSE-CROWN/');
     await p.getByText('開発者メニュー', { exact: true }).tap({ timeout: 60000 });
@@ -49,6 +51,7 @@ const audit = (page) => page.evaluate(() => {
     for (let i = 0; i < 60000; i++) {
       const s = await st();
       if (!s || s.phase === 'done' || s.hand >= stop) break;
+      if (s.phase === 'face' || await p.locator('.duo').count()) { const bad = []; await duoStep(p, shot, seen, bad); for (const x of bad) issues.set(x, 'duo'); if (await p.locator('.duo').count()) continue; }
       if (film && (!process.env.PK_ONLY || (s.busy && new RegExp(process.env.PK_ONLY).test(`${s.phase} ${s.full} ${s.keys}`))) && s.hand < Number(process.env.PK_HANDS || 1) && Date.now() - lastFilm > film) { lastFilm = Date.now(); await shot(`h${s.hand}_${s.phase}${s.street}`); }
       if (s.say) await once(`say_${s.phase}`);
       if (s.full && auditOnly) await p.waitForTimeout(500).then(() => once(`full_${s.full.split(' ').at(-1)}`));

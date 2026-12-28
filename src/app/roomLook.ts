@@ -23,6 +23,8 @@ import { fxPop } from '../ui/art';
 import { Sound } from '../audio/audio';
 import { fillLine, nightTalk } from './life';
 import { faceEach, wearFace } from './washReact';
+import { leakGuide, leakNightTalk } from './leakNight';
+import { leakActive, leakStage } from '../core/leakNight';
 
 /** 調べた物の id（world/maps.ts の bedroom）→ 種類。机は上の物を選ぶ */
 const kindOf = (id: string): 'bag' | 'desk' | 'bed' | 'closet' | null => (/^(bag|desk|bed|closet)_/.exec(id)?.[1] as 'bag' | 'desk' | 'bed' | 'closet' | undefined) ?? null;
@@ -181,7 +183,7 @@ export async function nightVisitTalk(): Promise<void> {
   G.heroBusy = true;
   faceEach(s, owner);
   try {
-    await nightTalk(owner);
+    if (leakStage(s) === 'in') await leakNightTalk(); else await nightTalk(owner);
   } finally {
     if (!nightGuestOf(G.state)) hold(null);
     G.heroBusy = false;
@@ -193,6 +195,8 @@ export async function nightVisitLeave(d: DoorDef): Promise<void> {
   const s = G.state!;
   const owner = nightGuestOf(s);
   if (!owner || G.heroBusy) return;
+  // 水漏れの夜は、ほかに寝る所がない
+  if (leakStage(s) === 'in') { G.doorHold = true; toast(t('leak.stayIn'), 'info', 2600); return; }
   G.heroBusy = true;
   G.doorHold = true;
   try {
@@ -222,6 +226,7 @@ let shown = '';
 function guideText(): string {
   const s = G.state;
   if (!s || !G.inFreePhase() || !G.fieldVisible || G.hall || G.strategy || G.gather || G.merge || G.cutscene || anyModal()) return '';
+  if (leakActive(s)) return leakGuide();
   const guest = nightGuestOf(s);
   if (guest) return s.actors.hero.pos.room === homeOf(s, guest) ? t('look.guide.visit', { name: shortName(s, guest) }) : '';
   const step = bathStep(s);

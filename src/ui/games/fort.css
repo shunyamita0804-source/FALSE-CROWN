@@ -207,3 +207,17 @@
 .fort:has(.fort-banner.on:not(.mini)) .fort-labels { opacity: 0; }
 /* 日本語は、読点・句点のところで折る（1文字だけ次の行に残さない） */
 .fort-asker, .fort-q, .fort-sure, .fort-wait, .fort-bubble { word-break: keep-all; overflow-wrap: anywhere; }
+/* 会議室で聞いた事・約束（第2戦の間、砦の札の上）と、最後の答え合わせ */
+.fort-vtags { position: absolute; left: 50%; bottom: calc(100% - 2px); transform: translateX(-50%); display: flex; gap: 4px; }
+.fort-vtags em { display: inline-flex; align-items: center; gap: 5px; height: 36px; padding: 0 10px; border-radius: 18px; font-size: 24px; line-height: 1; font-weight: 700; white-space: nowrap; background: rgba(8, 11, 24, .93); color: #fff; border: 2px solid var(--pc, #ffe08a); }
+.fort-vtags em.mine { background: #ffe9b0; color: #5a1e12; border-color: #c4574a; }
+.fort-vtags .face { width: 28px; height: 28px; border-width: 1px; }
+.fort > .duo { z-index: 45; }
+.match:has(.fort > .duo) > .match-head { visibility: hidden; }
+.fort-sure strong { display: block; color: #ffb09f; }
+.fort .fort-secbtn { display: block; margin: 0 auto 10px; height: 60px; padding: 0 30px; border-radius: 30px; border: 2px solid #c9a24c; background: rgba(8, 11, 24, .92); color: #ffe2a0; font-size: 26px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity .3s; }
+.fort-fbox:has(.fort-doneslot.on) .fort-secbtn { opacity: 1; pointer-events: auto; }
+.fort-secret { position: absolute; inset: 0; z-index: 3; display: none; align-items: center; justify-content: center; background: rgba(5, 6, 12, .82); } .fort-secret.on { display: flex; }
+.fort-secret .fort-fbox { width: 1120px; }
+.fort-secret .rows { display: flex; flex-direction: column; gap: 8px; max-height: 440px; overflow-y: auto; }
+.fort-secret .rows > div { display: flex; align-items: center; gap: 16px; padding: 7px 18px; border-radius: 12px; background: rgba(20, 28, 58, .9); } .fort-secret .rows .face { width: 48px; height: 48px; flex: none; } .fort-secret .rows div > span:not(.face) { flex: 1; font-size: 26px; } .fort-secret .rows b { font-size: 28px; } .fort-secret .ok b { color: #8fe3b1; } .fort-secret .ng b { color: #ff9384; }
