@@ -8,7 +8,7 @@
 .duo-w { position: absolute; left: 0; top: 0; width: 844px; height: 390px; transform-origin: 0 0; }
 
 .duo-man { position: absolute; left: calc(var(--sl, 0px) - 4px); bottom: -6px; width: 292px; height: 372px; }
-.duo-man > img { position: absolute; left: 50%; bottom: 0; height: 100%; transform: translateX(-50%); filter: drop-shadow(0 6px 18px rgba(0, 0, 0, .7)); -webkit-mask-image: linear-gradient(#000 86%, transparent 99%); mask-image: linear-gradient(#000 86%, transparent 99%); }
+.duo-man > img { position: absolute; left: 50%; bottom: 0; height: 100%; transform: translateX(-50%); filter: drop-shadow(0 6px 18px rgba(0, 0, 0, .7)); -webkit-mask-image: linear-gradient(#000 86%, transparent 99%), linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(#000 86%, transparent 99%), linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; }
 .duo-side { position: absolute; left: calc(300px + var(--sl, 0px)); right: calc(14px + var(--sr, 0px)); top: 11px; bottom: calc(10px + var(--sb, 0px)); display: flex; flex-direction: column; }
 .duo-title { flex: none; display: flex; align-items: center; gap: 9px; border-bottom: 1px solid rgba(214, 178, 98, .55); padding-bottom: 5px; min-height: 24px; white-space: nowrap; }
 .duo-title span { font-size: 17px; font-weight: 700; color: #ffe2a0; letter-spacing: .06em; }
