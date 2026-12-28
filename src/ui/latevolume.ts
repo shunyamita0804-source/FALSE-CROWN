@@ -135,7 +135,7 @@ export async function playDuo(v: DuoView): Promise<void> {
     root.classList.add('pick');
     cards.forEach((c, i) => { c.onclick = () => { cards.forEach((x) => { x.onclick = null; }); root.classList.remove('pick'); Sound.se('cardSlide'); ok(i); }; });
   });
-  const tapNext = (label: string): Promise<void> => new Promise((ok) => { opts.replaceChildren(h('button', { type: 'button', class: 'btn primary', onclick: () => { opts.replaceChildren(); ok(); } }, label)); });
+  const tapNext = (label: string): Promise<void> => new Promise((ok) => { opts.replaceChildren(h('button', { type: 'button', class: 'btn btn-primary', onclick: () => { opts.replaceChildren(); ok(); } }, label)); });
   const clear = () => cards.forEach((c) => c.classList.remove('open', 'crown', 'mine', 'claim', 'dim'));
   for (let no = 0; no < v.turns; no++) {
     if (no) { root.classList.add('talk'); await v.between(no); root.classList.remove('talk'); }

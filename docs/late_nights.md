@@ -13,6 +13,7 @@
 | DAY9・10 の朝 9:50 | 奈落棟に1人 | `cells` 空いた房を見て回る（親しかった順に3人、いつでもやめられる） |
 | DAY10 の夕方 17:00 | 生活棟に1人 | `rooms` 空いた席を見て回る |
 | DAY8・9 の夜 22:15 | 奈落棟に1人 | `guardNight` 見回りの看守 |
+| DAY10 の夜の `eve` は、12-28 に作り直した | | 中身と、ほかの新しい場面（取引・振り返り・二人の勝負・朝の再会）は [late_volume.md](late_volume.md) |
 | DAY11 の朝 9:15 | 生活棟に2人 | `dawn` 番組のあとの一言 |
 
 - 決まり：`src/core/lateNights.ts`（人数・時刻の窓・効き目）。流れ：`src/app/lateNights.ts`。台詞：`src/data/late_nights.json`（22人。2周目の4人を含む）。地の文：`src/locales/*/late_nights.json`。全画面の場面：`src/ui/lateseats.ts`。
