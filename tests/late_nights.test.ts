@@ -46,8 +46,8 @@ describe('終盤の1対1：台詞', () => {
 describe('終盤の1対1：人数と時刻', () => {
   it('DAY9・10 のどちらの棟でも、午後か夜に何か1つは起きる', async () => {
     for (const [day, phase, house, kinds] of [
-      [9, 'house', 'prison', ['duel']], [10, 'house', 'prison', ['duel']], [10, 'house', 'living', ['wait']],
-      [9, 'night', 'living', ['table']], [9, 'night', 'prison', ['note']],
+      [9, 'house', 'prison', ['duel']], [10, 'house', 'prison', ['duel']], [10, 'house', 'living', ['wait', 'rooms']],
+      [9, 'night', 'living', ['table']], [9, 'night', 'prison', ['note', 'guardNight']], [10, 'morning', 'prison', ['guard', 'cells']],
     ] as const) {
       const s = await at(day, phase, house);
       const plan = plans(s).map((p) => p.kind);
@@ -58,7 +58,9 @@ describe('終盤の1対1：人数と時刻', () => {
       expect(lateHold(s, w.from - 60)?.at).toBe(w.from);
       lateHeld(s, kinds[0]);
       expect(lateHold(s, w.from - 60)).toBeNull();
-      lateDone(s, kinds[0]);
+      // 2つ目からの1人の場面は、時刻が離れていて、「時間を進める」を止めない
+      for (const k of kinds.slice(1)) { expect(LATE_WINDOW[k].from).toBeGreaterThanOrEqual(w.from + 60); expect(lateDue(s, LATE_WINDOW[k].from)?.kind).toBe(k); }
+      kinds.forEach((k) => lateDone(s, k));
       expect(plans(s)).toEqual([]);
     }
   }, 120_000);

@@ -5,6 +5,8 @@
  * - table：生活棟に2人だけの夜の食卓
  * - note：奈落棟に1人の夜。夕食の盆の下に、生活棟の人からの紙。返事を書くと、翌日の合流で一言返ってくる
  * - wait：先に決勝を決めた人が、生活棟に1人で待つ午後。番組のスタッフに、誰に上がってきてほしいかを聞かれる
+ * - guard・cells・guardNight：奈落棟に1人の朝と夜。看守との短いやり取りと、空いた房（2026-12-28）
+ * - rooms：生活棟に1人の夕方。空いた席
  * - 決勝前夜：2人とも生活棟で過ごす（shareFinal）。上がってくる → seats（食卓と、席が空いていった順）→ eve（消灯前の話、app/lifeLate.ts）→ 翌朝の dawn
  * 主人公への補正は無い。動くのは友好度・尊敬・好感だけで、競技の勝ち負けには効かない。
  */
@@ -46,7 +48,7 @@ const PEOPLE = (data as unknown as { people: Partial<Record<string, LateLines>> 
 export const lateLines = (npc: NpcId): LateLines | undefined => PEOPLE[npc];
 export const lateBand = (s: GameState, npc: NpcId): 'lo' | 'hi' => (friendOf(s, npc) >= LATE_NIGHTS.hi ? 'hi' : 'lo');
 
-export type LateKind = 'duel' | 'table' | 'note' | 'wait' | 'seats' | 'eve' | 'dawn';
+export type LateKind = 'duel' | 'table' | 'note' | 'wait' | 'seats' | 'eve' | 'dawn' | 'guard' | 'cells' | 'guardNight' | 'rooms';
 /** 場面の時刻の窓（分）と場所。窓の始まりは「時間を進める」もここで止まる */
 export const LATE_WINDOW: Record<LateKind, { phase: GameState['phase']; from: number; to: number; room: string }> = {
   duel: { phase: 'house', from: 15 * 60 + 30, to: 17 * 60, room: 'prison_cells' },
@@ -56,8 +58,15 @@ export const LATE_WINDOW: Record<LateKind, { phase: GameState['phase']; from: nu
   seats: { phase: 'night', from: 19 * 60 + 35, to: 21 * 60, room: 'dining' },
   eve: { phase: 'night', from: 22 * 60 + 45, to: 24 * 60, room: 'dining' },
   dawn: { phase: 'morning', from: 9 * 60 + 15, to: 11 * 60 + 45, room: 'dining' },
+  // 1人で残った時間の場面。1つの場面の後、次まで1時間以上あける
+  guard: { phase: 'morning', from: 8 * 60 + 40, to: 9 * 60 + 40, room: 'prison_cells' },
+  cells: { phase: 'morning', from: 9 * 60 + 50, to: 10 * 60 + 50, room: 'prison_cells' },
+  guardNight: { phase: 'night', from: 22 * 60 + 15, to: 23 * 60 + 15, room: 'prison_cells' },
+  rooms: { phase: 'house', from: 17 * 60, to: 17 * 60 + 45, room: 'dining' },
 };
-const ORDER: LateKind[] = ['duel', 'wait', 'table', 'note', 'seats', 'eve', 'dawn'];
+const ORDER: LateKind[] = ['duel', 'wait', 'table', 'note', 'seats', 'eve', 'dawn', 'guard', 'cells', 'guardNight', 'rooms'];
+/** 「時間を進める」を止めない場面（その場で過ごしている時だけ起きる。相手がいないので、飛ばしても失う物は無い） */
+const PASSING: ReadonlySet<LateKind> = new Set(['cells', 'guardNight', 'rooms']);
 export interface LatePlan { kind: LateKind; npc: NpcId | null; room: string; key: string }
 
 const doneKey = (kind: LateKind, day: number) => `late:${kind}:${day}`;
@@ -86,6 +95,10 @@ export function latePlan(s: GameState, kind: LateKind): LatePlan | null {
     // 消灯前の話は、上がってきた夜だけ（台詞は life_late.json。相手の決まりは core/lifeLate.ts の eveRival）
     case 'eve': return !prison && mates.length === 1 && eve && !s.flags[`eve:${s.day}`] ? plan(mates[0]) : null;
     case 'dawn': return !prison && one && s.day === FINAL_DAY ? plan(one) : null;
+    case 'guard': return prison && !mates.length && s.day >= ALONE_DAY ? plan(null) : null;
+    case 'cells': return prison && !mates.length && s.day >= ALONE_DAY && traceList(s, 'cell').length ? plan(null) : null;
+    case 'guardNight': return prison && !mates.length && s.day >= ALONE_DAY - 1 ? plan(null) : null;
+    case 'rooms': return !prison && !mates.length && eve && traceList(s, 'seat').length ? plan(null) : null;
   }
 }
 
@@ -109,7 +122,7 @@ export function lateReserved(s: GameState, minutes: number): boolean {
 export function lateHold(s: GameState, minutes: number): { kind: LateKind; at: number } | null {
   for (const kind of ORDER) {
     const w = LATE_WINDOW[kind];
-    if (minutes >= w.to || s.flags[`late:held:${kind}:${s.day}`] || !latePlan(s, kind)) continue;
+    if (PASSING.has(kind) || minutes >= w.to || s.flags[`late:held:${kind}:${s.day}`] || !latePlan(s, kind)) continue;
     return { kind, at: Math.max(minutes, w.from) };
   }
   return null;
@@ -177,6 +190,26 @@ export function noteGreeter(s: GameState): { npc: NpcId; text: string } | null {
   const l = lateLines(npc);
   return l && s.actors[npc]?.alive ? { npc, text: l.note[a as NoteAnswer] } : null;
 }
+
+// ---------------- 1人で残った時間 ----------------
+
+/** 朝の場面はこの日から（奈落マッチを1人で越えた翌朝。夜の見回りは前の日の夜から） */
+const ALONE_DAY = 9;
+export type GuardAsk = 'gone' | 'up' | 'past' | 'side' | 'quiet';
+export type GuardNightAsk = 'sleep' | 'food' | 'up' | 'when' | 'lie';
+/** 看守と前にも話したか（言い方と選ぶ文が変わる） */
+export const guardMet = (s: GameState, kind: 'guard' | 'guardNight'): boolean => Object.keys(s.flags).some((k) => k.startsWith(`late:${kind}:`) && k !== doneKey(kind, s.day));
+export const guardAsks = (s: GameState): GuardAsk[] => (guardMet(s, 'guard') ? ['past', 'side', 'quiet'] : ['gone', 'up', 'quiet']);
+export const guardNightAsks = (s: GameState): GuardNightAsk[] => (guardMet(s, 'guardNight') ? ['up', 'when', 'lie'] : ['sleep', 'food', 'lie']);
+
+/** 空いた房・席を見に行ける人（もう見た人は出さない。親しかった順に3人） */
+export function traceList(s: GameState, kind: 'cell' | 'seat'): NpcId[] {
+  const seen = traceSeen(s, kind);
+  const gone = Object.values(s.actors).filter((a) => a.id !== 'hero' && !a.alive && !!lateLines(a.id as NpcId) && !seen.includes(a.id)).map((a) => a.id as NpcId);
+  return gone.sort((a, b) => friendOf(s, b) - friendOf(s, a) || a.localeCompare(b)).slice(0, 3);
+}
+const traceSeen = (s: GameState, kind: 'cell' | 'seat'): string[] => String(s.flags[`late:trace:${kind}`] ?? '').split(',').filter(Boolean);
+export const noteTrace = (s: GameState, kind: 'cell' | 'seat', npc: NpcId): void => { s.flags[`late:trace:${kind}`] = [...traceSeen(s, kind), npc].join(','); };
 
 // ---------------- 決勝前夜 ----------------
 

@@ -10,9 +10,9 @@ const CAST = process.env.CAST || 'npc_02_kanzaki,npc_06_kiryu,npc_10_kujo,npc_17
 // want：出るはずの文の一部、until：ここまで進んだら終わり、ban：その棟の人数では出てはいけない文
 const CASES = {
   duel: { btn: 'DAY9 の午後（奈落棟）', until: '9:gatherPrison', want: ['共同牢に残っているのは', '一人です。負けると', '何と言う？'], ban: ['競技で組む'], flag: 'late:duel:9' },
-  wait: { btn: 'DAY10 の午後（生活棟）', until: '10:watch', want: ['生活棟に残ったのは、あなた一人', '決勝の席は、もう一つ空いている', '誰に上がってきてほしい'], flag: 'late:wait:10' },
+  wait: { btn: 'DAY10 の午後（生活棟）', until: '10:watch', want: ['生活棟に残ったのは、あなた一人', '決勝の席は、もう一つ空いている', '誰に上がってきてほしい', '長い食卓の端まで', '誰の席を見る？'], flag: 'late:wait:10' },
   table: { btn: 'DAY9 の夜（生活棟）', until: '10:gather', want: ['二人分だけだった', '残り三人！', '三位'], ban: ['下の半分'], flag: 'late:table:9' },
-  note: { btn: 'DAY9 の夜（奈落棟）', until: '10:gather', want: ['夕食の盆を差し入れた', 'の字だ。', 'カメラ', '残り三人！'], ban: ['下の半分'], flag: 'late:note:9' },
+  note: { btn: 'DAY9 の夜（奈落棟）', until: '10:gather', want: ['夕食の盆を差し入れた', 'の字だ。', 'カメラ', '見回りの看守が', '残り三人！', '朝食の盆を', '一人分だ', '誰の房を見る？'], ban: ['下の半分'], flag: 'late:note:9' },
   evel: { btn: 'DAY10 の夜（生活棟）', until: '11:gather', want: ['同じ生活棟でお過ごし', 'が上がってきた', '明日 12:00', '明日の決勝の相手は', '足を止めた', '決勝の朝です', '最後の人気ランキング', 'こちらへ歩いてきた'], ban: ['下の半分', '協力の打診', '明日の競技で組む', '下の方かー'], flag: 'late:seats:10', reload: '決勝前夜の夕食' },
   evep: { btn: 'DAY10 の夜（奈落棟）', until: '11:gather', want: ['看守が鉄格子を開けて', 'が顔を上げた', '明日 12:00', '足を止めた', 'こちらへ歩いてきた'], ban: ['下の半分', '協力の打診', '明日の競技で組む'], flag: 'late:eve:10' },
 };
