@@ -18,5 +18,10 @@
   "rec.errTitle": "Something went wrong",
   "rec.errText": "Your save is safe. Reload to continue from the last save.",
   "rec.toTitle": "Title",
-  "rec.saveFail": "Couldn't save. Please check your device's free storage."
+  "rec.saveFail": "Couldn't save. Please check your device's free storage.",
+  "rec.crashTitle": "The game seems to have closed unexpectedly",
+  "rec.crashText": "Your save is safe, so you can press Continue. A screenshot of this message would help us fix the problem.",
+  "rec.crashTitleScreen": "Title",
+  "rec.crashUp": "{min} min after opening",
+  "rec.crashCount": "Times closed unexpectedly: {n}"
 }

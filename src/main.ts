@@ -63,6 +63,7 @@ import { joinAlliance, notify } from './core/bonds';
 import { canEnterStrategyRoom, heroLeftStrategyRoom, openStrategyRoom, reopenStrategyMenu, runStrategy } from './ui/strategy';
 import { makerSplash } from './ui/splash';
 import { bootCheck, installWatch, takeResume } from './app/recover';
+import { crashNotice, installCrashLog } from './app/crashlog';
 import { loadImages, pinImages, setFieldGate } from './ui/loading';
 import { castLockedNow, syncSecondCast, takeCastDue, unlockCastBy } from './app/castUnlock';
 import { loadLang } from './i18n/i18n';
@@ -190,6 +191,7 @@ const game = new Phaser.Game({
   scene: [BootScene, FieldScene],
 });
 installNativeResolution(game);
+installCrashLog(() => game.canvas);
 // 見た目が変わらないコマは描き直さない（電池・発熱対策。display/renderGate.ts）
 installRenderGate(game, {
   motionKey: () => (game.scene.getScene('Field') as FieldScene | null)?.motionKey?.() ?? 0,
@@ -214,7 +216,10 @@ async function boot(): Promise<void> {
     if (!resume) await makerSplash();
     // 優勝した難易度の 2 周目の人を解放して知らせる（大会が終わると読み込み直してここへ来る。前の版で優勝していた・結末の画面で閉じた時も）
     syncSecondCast();
-    const choice = resume ? 'continue' : await screens.titleScreen();
+    const title = resume ? null : screens.titleScreen();
+    // 前回落ちていたら、どの場面だったかを知らせる（試遊版だけ。app/crashlog.ts）
+    if (title) void crashNotice();
+    const choice = title ? await title : 'continue';
     let state: GameState | null = null;
     if (choice === 'continue') {
       const loaded = loadGame();
