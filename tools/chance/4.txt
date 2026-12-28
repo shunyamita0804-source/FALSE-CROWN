@@ -1,0 +1,44 @@
+@npc_02_kanzaki
+bellA ベルの後、財布の置き場所を枕元に変えました。計算用紙の隣です。|normal
+@npc_03_kurose
+bellA ベルの時、誰も笑わないでくれたの、ちょっと感動しました。|smile
+@npc_04_mido
+bellA かばんは今、空ではない。……あの後、飴玉を一つ入れておいた。|smile
+@npc_05_shiraishi
+bellA ベルの夜の記録、一番いい驚き顔はあなたでした。おめでとうございます。|smile
+@npc_06_kiryu
+bellA コントローラーの件、忘れたよな？　……その顔は忘れてねえな。|sad
+@npc_07_tachibana
+bellA あれから枕、入口のそばに置いてるんだ。次は二秒速いよ。|smile
+@npc_09_asahina
+bellA 歯ブラシ、新しいのにしたの。前のは、走った時に落としちゃって。|sad
+@npc_10_kujo
+bellA ベルの夜は、逃げるより酒を守った。……人に言えた話じゃないな。|smirk
+@npc_11_kisaragi
+bellA 手鏡を、口紅の隣に置くことにしたわ。次は抜かりないわよ。|smirk
+@npc_15_helena
+bellA 次は、全員が懐中電灯を持って集まること。……抜き打ちでやるわよ。|normal
+@npc_16_yulia
+bellA あの時のパン、半分こにすればよかった。……次は、そうする。|smile
+@npc_17_allen
+bellA 俺、ベルが鳴ったら放送されてるつもりで走ることにした。寝ぐせも直した！|smile
+@npc_18_lance
+bellA ベルの時の寝ぐせ、一番すごかったのは誰か、聞きたい？　……キミ。|smile
+@npc_19_celine
+bellA あの時のすっぴん、もう忘れて。……覚えてるなら、褒めてからにして。|wary
+@npc_20_marlene
+bellA あなたの上着、また廊下に掛けっぱなしよ。次も持って出てあげるけどね。|smile
+@npc_24_watt
+bellA あの右腕に、やっと体が付きました。……今度は、体ごと持って逃げます。|smile
+@npc_25_rex
+bellA スリッパの話をしたら、次はお前のスリッパを隠すからな。|anger
+@npc_26_monica
+bellA 十九通くれる子ね、毎回便箋が違うのっ。……大好きなの、その子っ。|smile
+@npc_21_noir
+bellA あれから考えたの。次に持って出る物。……まだ、一つも決まらないわ。|think
+@npc_22_niveal
+bellA チョコレートの箱、詰め直したの。今度こそ、非常の時まで待つわ。……たぶん。|smile
+@npc_02_julius
+bellA あの手紙だが、封に指を掛けるところまでは行った。……そこまでだ。|normal
+@npc_23_sebastian
+bellA 次のために図鑑を紐で縛っておいた！　重さは変わらなかった！|smile

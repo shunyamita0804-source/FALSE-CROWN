@@ -242,6 +242,11 @@ export function troubleRoom(t: Trouble, home: string): string {
   return t.place === 'own' ? home : t.place;
 }
 
+/**
+ * 相談ごとの無い日（2026-12-28 本人「〇〇が困っているとかもいいけど、こういうイベントのほうが楽しい」→ 毎日だったのを、初めて出る DAY2 の後は 2 日に 1 度にした。仮の決め）。
+ * 空いた日は、日の範囲の中で起きる出来事（core/chanceEvents.ts）や誘い（core/callon.ts）が主役になる
+ */
+export const restDay = (s: Pick<GameState, 'day'>): boolean => s.day > 2 && s.day % 2 === 1;
 /** その日の困りごと（まだ決まっていなければ決める。候補がいなければ undefined） */
 export function todaysTrouble(s: GameState, homeOf: (npc: NpcId) => string): SceneState['trouble'] {
   const c = scenesOf(s);
@@ -250,7 +255,7 @@ export function todaysTrouble(s: GameState, homeOf: (npc: NpcId) => string): Sce
   // ニヴェールの困りごと（姉のコーヒー）は、姉が同じ棟にいる間だけ
   const left = Object.values(s.actors).filter((a) => a?.alive).length;
   const cand = livingNpcs(s).filter((n) => DATA.troubles[n] && (DATA.troubles[n]!.minAlive ?? 0) <= left && troubleFits(s, DATA.troubles[n]!) && !c.troubleDone.includes(n) && !(n === TWINS[1] && twinGap(s)) && n !== aloneToday(s));
-  if (!cand.length) { c.trouble = undefined; return undefined; }
+  if (!cand.length || restDay(s)) { c.trouble = undefined; return undefined; }
   const rng = Rng.derive(s.seed, `trouble:${s.day}`);
   const npc = rng.pick(cand.sort());
   c.trouble = { day: s.day, npc, room: liveRoom(troubleRoom(DATA.troubles[npc]!, homeOf(npc))) };

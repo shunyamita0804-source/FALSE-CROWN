@@ -103,12 +103,13 @@ import { inCubicle, noteSeen } from '../world/presence';
 import { afterShow, confessionTick, goukonTick, showHoldAt, showTalk, showTalkDue, showTick, tvHolding } from './tvshow';
 
 /** 夜の大きなイベントが始まる直前か最中。この間は NPC から主人公へ話しかけない */
-const bigEventHold = (): boolean => nightEventHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || washHolding() || tvHolding() || lateHolding() || callHolding();
+const bigEventHold = (): boolean => nightEventHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || washHolding() || tvHolding() || lateHolding() || callHolding() || chanceHolding();
 import { dramaInviteToday } from '../core/drama';
 import { laterTalk, laterTalkDue, lifeSceneTick, troubleScene } from './lifeScenes';
 import { chooseAlarm, knockSleeper, morningTick, wakeToast } from './morning';
 import { nightOutScenes } from './prisonOut';
 import { callHolding, callInteract, callTick } from './callon';
+import { chanceHolding, chanceInteract, chanceTick } from './chance';
 import { dramaHolding } from './drama';
 import { finalEveClose, finalEveOpen, lateHolding, lateSkipHold, lateTick } from './lateNights';
 import { wingMates } from '../core/lateNights';
@@ -393,8 +394,10 @@ export const G = {
       showTick(); goukonTick(otherHold || lateHolding()); confessionTick(otherHold || lateHolding());
       // 終盤（残り4人以下）の1対1の場面（app/lateNights.ts）
       lateTick(otherHold || tvHolding());
-      // NPC の方から誘いに来る（app/callon.ts、2026-12-28 本人）
-      callTick(otherHold || tvHolding() || lateHolding() || dramaHolding() || nightVisiting() || !!sneakOf(s) || G.merge || !!G.gather); }
+      // 日の範囲の中で確率で起きる出来事（app/chance.ts）・NPC の方から誘いに来る（app/callon.ts、どちらも 2026-12-28 本人）
+      const hold = otherHold || tvHolding() || lateHolding() || dramaHolding() || nightVisiting() || !!sneakOf(s) || G.merge || !!G.gather || leakActive(s);
+      chanceTick(hold || callHolding());
+      callTick(hold || chanceHolding()); }
     sneakTick(dt);
     // 奈落棟の脱獄の抜け道：相方が追いついたら縦穴を登れる（app/escape.ts）
     escTick(s);
@@ -474,6 +477,8 @@ export const G = {
       void mergeTalk(target.id as NpcId);
     } else if (target.kind === 'npc' && !G.hall && callInteract(target.id as NpcId)) {
       // 誘いに来ている人・行き先で待っている人（app/callon.ts）：ふつうの会話ではなく、その誘いの話になる
+    } else if (target.kind === 'npc' && !G.hall && chanceInteract(target.id as NpcId)) {
+      // 落とし物の持ち主・手紙の差出人を聞いて回っている間（app/chance.ts）
     } else if (target.kind === 'npc' && !G.hall && laterTalkDue(target.id as NpcId)) {
       // 出来事の後、その人に話しかけた時の一言（app/lifeScenes.ts、2026-12-16 本人「後でユリアに話しかけた時に」）
       void laterTalk(target.id as NpcId);

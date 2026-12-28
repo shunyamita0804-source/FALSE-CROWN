@@ -44,10 +44,13 @@ import { EXTRA_SCENES, sceneMembers, scenesOf } from '../core/lifeScenes';
 import { DRAMA_SCENES, dramaOf } from '../core/drama';
 import { devCast as dramaCast, devDrama } from '../app/drama';
 import { CALL_LIST, devCall } from '../app/callon';
+import { devChance } from '../app/chance';
+import { callOf } from '../core/callon';
+import { chanceDef, type ChanceId } from '../core/chanceEvents';
 import { CLOCK } from '../core/clock';
 import { CONFIG, scheduleFor } from '../data/config';
 import { t } from '../i18n/i18n';
-import { morningLeft, phaseDuration } from '../core/clock';
+import { clockMinutes, morningLeft, phaseDuration } from '../core/clock';
 import { CATALOG, isImplemented, MATCHES } from '../matches/registry';
 import { deleteSave, hasSave, loadGame, saveMeta } from '../save/save';
 import { NIGHT_PATTERNS, setHeroGender } from '../ui/art';
@@ -710,7 +713,8 @@ export function devMenu(): Promise<GameState | null> {
       castForce = [npc, ...POOL_IDS.filter((n) => n !== npc)].slice(0, 11);
       genderForce = hero ?? null;
       let s: GameState | null = null;
-      try { s = await wingDay2(time === 'am' ? 'morning' : 'night', wing); } finally { castForce = null; genderForce = null; }
+      // DAY1 の自動対戦でその人が脱落したら、もう一度作り直す
+      try { for (let i = 0; i < 6 && !s?.actors[npc]?.alive; i++) s = await wingDay2(time === 'am' ? 'morning' : 'night', wing); } finally { castForce = null; genderForce = null; }
       if (!s) return;
       if (hero) { s.hero.gender = hero; setHeroGender(hero); }
       if (s.actors[npc].house !== wing) {
@@ -735,6 +739,34 @@ export function devMenu(): Promise<GameState | null> {
       placeIn(s, 'hero', room, wing === 'prison' ? { x: 16, y: 11 } : { x: 10, y: 7 });
       placeIn(s, npc, wing === 'prison' ? room : 'dining', wing === 'prison' ? { x: 30, y: 14 } : undefined);
       devCall(s, npc, id);
+      done(s);
+    };
+    /** 2026-12-28 の確率で起きる出来事（core/chanceEvents.ts）：DAY2〜4 のその時間帯で、すぐ起きる */
+    const chanceCase = async (id: ChanceId) => {
+      const d = chanceDef(id), wing = d.wing === 'prison' ? 'prison' : 'living';
+      castForce = [...POOL_IDS].sort(() => Math.random() - 0.5).slice(0, 11);
+      let s: GameState | null = null;
+      try { s = await wingDay2(d.phase, wing); } finally { castForce = null; }
+      if (!s) return;
+      s.phaseLeft = 0;
+      s.phaseLeft = (clockMinutes(s) - d.at[0] - 2) * 1000; // 残り 0 の時刻＝その時間帯の終わり
+      s.flags[`arrow:${wing}`] = s.flags[`outNight:${s.day}`] = true;
+      takeBig(s, 'dev');
+      const c = scenesOf(s), other = NPC_IDS.find((n) => s.actors[n]?.alive)!;
+      c.trouble = { day: s.day, npc: other, room: 'dining', done: true, told: true };
+      c.staged = { day: s.day, key: 'dev', id: 'dev', a: other, b: other, wing, room: 'dining', done: true, told: true };
+      dramaOf(s).slotDay = s.day;
+      if (!tvOf(s).confCalled.includes(s.day)) tvOf(s).confSkipped.push(s.day);
+      for (const k of ['lounge', 'cards', 'prison'] as const) markCircle(s, k);
+      for (const k of ['bars', 'curfew', 'pact', 'practice', 'ration']) markPrison(s, k);
+      const w = wingPending(s);
+      if (w) resolveWing(s, w, null);
+      const alive = NPC_IDS.filter((n) => s.actors[n]?.alive && s.actors[n].house === wing);
+      // 奈落棟は人が少ないので、足りなければ 1 人移す
+      if (alive.length < d.min) { const n = NPC_IDS.find((x) => s.actors[x]?.alive && s.actors[x].house !== wing)!; s.actors[n].house = wing; placeIn(s, n, wing === 'prison' ? 'prison_cells' : 'dining'); }
+      placeIn(s, 'hero', wing === 'prison' ? 'prison_cells' : 'living_hallway', wing === 'prison' ? { x: 16, y: 11 } : { x: 10, y: 7 });
+      callOf(s).n = 99;
+      devChance(s, id);
       done(s);
     };
     /** 2026-12-23 の揉め事と良い出来事（data/drama_1223.json。app/drama.ts devDrama）：DAY2 の夜、その場面をすぐ始める */
@@ -1107,6 +1139,7 @@ export function devMenu(): Promise<GameState | null> {
             return row(tag('仮'), h('small', { class: 'dim' }, `誘いに来る ${i + 1}/${n}`), b('◀', () => { callPick--; render(); }),
               go(c.id, `${NPC_BY_ID[c.npc].short} ${c.id}${c.wing === 'prison' ? '・奈落棟' : ''}`), go('meal', '食事', c.wing, 'night'), go(c.wing === 'prison' ? 'game:s07' : 'game:s02', '遊び', c.wing, 'night'), b('▶', () => { callPick++; render(); }));
           })(),
+          row(tag('仮'), h('small', { class: 'dim' }, '確率で起きる'), ...([['lost', '落とし物'], ['letter', '手紙'], ['lots', 'くじ'], ['bell', '非常ベル'], ['dark', '停電'], ['hat', '看守の帽子'], ['search', '抜き打ち点検'], ['cold', '冷える夜']] as [ChanceId, string][]).map(([id, label]) => b(label, () => void chanceCase(id)))),
           row(tag('仮'), h('small', { class: 'dim' }, '夜'), b('水漏れの夜', () => void leakCase(true)), b('水漏れの夜・他人のまま', () => void leakCase(false)), b('ナイト・ブラフ', () => void nightCase('bluff')), b('直談判（奈落棟）', () => void nightCase('petition')), b('深夜ラジオ', () => void nightCase('radio')), b('ナイト・ブラフ・代わりの人', () => void nightCase('bluff', true)), b('直談判・代わりの人', () => void nightCase('petition', true)), b('深夜ラジオ・代わりの人', () => void nightCase('radio', true)))),
         // DAY4 ラスト・サバイバルは 2026-12-13、DAY5 クラウン・カンパニーは 2026-12-24 の本人の指示で本編入り（docs/ls.md・docs/comp.md）
         sec('【DAY4】', '9人・3チーム（DAY1〜3は自動対戦）', row(tag('正式'), b('ラスト・サバイバル', () => void mainAt(4, 'ls')), h('small', { class: 'dim' }, '旧'), b('四択の回廊（仮）', () => void mainAt(4, 'cq'))),
