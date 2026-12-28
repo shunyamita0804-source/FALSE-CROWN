@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { freshState } from './helpers';
 import { friendOf, respectOf } from '../src/core/friendship';
-import { LIFE, ITEMS, applyMishap, mishapAnswer, mishapGather, mishapOpen, finishNight, nightRomance, fridgeOf, giveItem, lifeOf, lifeFriend, mishapPending, nightNeed, nightVerdict, personOf, sorryMishap, takeFromFridge, tasteOf } from '../src/core/life';
+import { LIFE, ITEMS, applyMishap, mishapAnswer, mishapGather, mishapOpen, finishNight, nightRomance, fridgeOf, giveItem, knownTaste, lifeOf, lifeFriend, mishapPending, nightNeed, nightVerdict, personOf, sorryMishap, takeFromFridge, tasteOf } from '../src/core/life';
 import { NPC_IDS, NPC_BY_ID, POOL_IDS } from '../src/data/characters';
 import { canEnter } from '../src/world/access';
 import { homeOf, knockable, livingRoomOf } from '../src/world/rooms';
@@ -50,6 +50,7 @@ describe('データ', () => {
   it('エミリー（19歳）は酒が苦手、ユリウスも酒が苦手、ヴィクターはビールが大好き', () => {
     expect(tasteOf(E, 'beer')).toBe('dislike');
     expect(tasteOf('npc_02_kanzaki', 'whisky')).toBe('dislike');
+    for (const id of [E, 'npc_16_yulia', 'npc_02_kanzaki'] as const) for (const it of ['beer', 'wine', 'whisky', 'vintage_wine', 'vintage_whisky'] as const) expect(tasteOf(id, it), `${id}:${it}`).toBe('dislike');
     expect(tasteOf(V, 'beer')).toBe('love');
   });
 });
@@ -97,7 +98,7 @@ describe('冷蔵庫', () => {
 });
 
 describe('差し入れ', () => {
-  it('大好き +8・苦手 0。1 人に 1 日 1 回', () => {
+  it('大好き +8・苦手 −2。1 人に 1 日 1 回', () => {
     const s = freshState(6);
     setFriend(s, V, 30);
     lifeOf(s).bag.push({ id: 'beer', day: s.day }, { id: 'cake', day: s.day });
@@ -112,7 +113,31 @@ describe('差し入れ', () => {
     lifeOf(s).bag.push({ id: 'wine', day: s.day });
     const r2 = giveItem(s, E, 'wine')!;
     expect(r2.taste).toBe('dislike');
-    expect(friendOf(s, E)).toBe(30);
+    expect(friendOf(s, E)).toBe(28);
+  });
+
+  it('苦手な物は、誰に・奈落棟で・続けて渡しても、友好度が 2 下がる。喜ぶ顔はしない（2026-12-28 本人）', () => {
+    for (const id of POOL_IDS) {
+      for (const item of personOf(id)!.dislike) {
+        const s = freshState(6);
+        // この回の抽選にいない人は、いる人の体を借りて確かめる
+        s.actors[id] ??= { ...structuredClone(s.actors[V]), id };
+        s.actors[id].house = 'prison';
+        for (const day of [2, 3]) {
+          s.day = day;
+          setFriend(s, id, 30);
+          lifeOf(s).bag.push({ id: item, day });
+          const r = giveItem(s, id, item)!;
+          expect(r.delta, `${id}:${item}`).toBe(-2);
+          expect(['smile', 'smirk', 'blush'], `${id}:${item}`).not.toContain(r.expr);
+          expect(knownTaste(s, id, item)).toBe('dislike');
+        }
+      }
+    }
+  });
+
+  it('苦手な物が無いのはダニーだけ', () => {
+    expect(POOL_IDS.filter((id) => !personOf(id)!.dislike.length)).toEqual(['npc_07_tachibana']);
   });
 
   it('生活で上がる友好度は 1 人 1 日 20 まで（品を渡す分）。会話や夜の話の分は 1 回 2 まで', () => {

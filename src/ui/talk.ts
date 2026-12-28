@@ -920,11 +920,11 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       else if (pick === 'bcc') await cheerTopic(npc, cheerApi);
       else if (pick === 'meal') await mealFlow();
     };
-    /** 差し入れを渡す（1 人に 1 日 1 回。渡した後は、その日は話しやすくなる） */
+    /** 差し入れを渡す（1 人に 1 日 1 回。渡した後は、その日は話しやすくなる。苦手な物の時はならない） */
     const giftFlow = async () => {
       const r = await giftMenu(npc);
       if (!r) return;
-      loosen(s, npc);
+      if (r.taste !== 'dislike') loosen(s, npc);
       void raw(own(r.text), r.expr);
     };
     const mealFlow = async () => {
