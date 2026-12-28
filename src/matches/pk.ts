@@ -367,7 +367,7 @@ export const PK: MatchEngine<PkState, PkMove, PkView> = {
   id: 'pk', kind: 'main', minPlayers: 2, maxPlayers: 4,
   get name() { return t('eng.pk.name'); },
   get summary() { return t('eng.pk.summary'); },
-  get rules() { return Array.from({ length: 9 }, (_, i) => t(`pk.rules.${i}`)); },
+  get rules() { return Array.from({ length: 10 }, (_, i) => t(`pk.rules.${i}`)); },
   init(players, rng: Rng, opts = {}) {
     const seats = rng.shuffle([...players]);
     return {

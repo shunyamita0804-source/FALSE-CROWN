@@ -308,3 +308,12 @@
 .pk-sl-flow .cer-box { min-height: 190px; padding: 14px 12px; display: flex; flex-direction: column; justify-content: center; }
 .pk-sl-blinds { display: flex; gap: 22px; justify-content: center; margin-top: 6px; }
 .pk-sl-blinds b { font-size: 32px; color: #ffd873; }
+/* 差し向かいで聞いた答えの答え合わせ（最後の相談の前） */
+.pks-full .tru { display: flex; flex-direction: column; gap: .7em; }
+.pks-full .tru > div { display: flex; align-items: center; gap: .9em; padding: .5em 1.1em; border-radius: .6em; background: rgba(12, 14, 30, .72); border: 1px solid rgba(227, 201, 135, .45); font-size: .92em; }
+.pks-full .tru .face { width: 2.9em; height: 2.9em; }
+.pks-full .tru span { display: flex; flex-direction: column; width: 17em; text-align: left; line-height: 1.35; }
+.pks-full .tru small { font-size: .82em; color: #cfc4a4; }
+.pks-full .tru .cs { display: flex; gap: .2em; } .pks-full .tru .cs .pks-card { position: relative; }
+.pks-full .tru em { font-style: normal; width: 7.4em; text-align: center; } .pks-full .tru em.weak { color: #a8c4ff; } .pks-full .tru em.strong { color: #ffcf74; }
+.pks-full .tru i { font-style: normal; font-weight: 800; width: 3.6em; text-align: center; } .pks-full .tru i.true { color: #8fe3b1; } .pks-full .tru i.lie { color: #ff9384; }

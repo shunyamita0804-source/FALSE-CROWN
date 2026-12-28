@@ -6,6 +6,7 @@
 // PK_CALL=1 で主人公はいつもコールする（約束破り・チップ切れの画面を出しやすくする）。
 const { chromium } = require('playwright');
 const { newPhoneContext } = require('./iphone.cjs');
+const { duoStep } = require('./duo-step.cjs');
 const fs = require('fs');
 const dir = process.argv[2] || '/tmp/pk-shots', real = process.argv[3] === 'real', think = Number(process.env.PK_THINK || 4) * 1000;
 const film = Number(process.env.PK_SHOTS || 0), stop = Number(process.env.PK_STOP || 16), auditOnly = !film;
@@ -49,6 +50,7 @@ const audit = (page) => page.evaluate(() => {
     for (let i = 0; i < 60000; i++) {
       const s = await st();
       if (!s || s.phase === 'done' || s.hand >= stop) break;
+      if (s.phase === 'face' || await p.locator('.duo').count()) { const bad = []; await duoStep(p, shot, seen, bad); for (const x of bad) issues.set(x, 'duo'); if (await p.locator('.duo').count()) continue; }
       if (film && (!process.env.PK_ONLY || (s.busy && new RegExp(process.env.PK_ONLY).test(`${s.phase} ${s.full} ${s.keys}`))) && s.hand < Number(process.env.PK_HANDS || 1) && Date.now() - lastFilm > film) { lastFilm = Date.now(); await shot(`h${s.hand}_${s.phase}${s.street}`); }
       if (s.say) await once(`say_${s.phase}`);
       if (s.full && auditOnly) await p.waitForTimeout(500).then(() => once(`full_${s.full.split(' ').at(-1)}`));

@@ -4,6 +4,7 @@
 const { chromium } = require('playwright');
 const fs = require('node:fs');
 const { newPhoneContext, offscreen } = require('./iphone.cjs');
+const { duoStep } = require('./duo-step.cjs');
 const out = process.argv[2], until = process.argv[3] || 'all';
 if (out) fs.mkdirSync(out, { recursive: true });
 let total = 0, passed = 0, n = 0;
@@ -123,6 +124,9 @@ const pre = () => {
     check('第1戦の結果が出る', await wait(() => on('.fort-record .fort-recgo button'), 8000)); await page.waitForTimeout(300); await shot('第1戦の結果'); await inside('第1戦の結果');
     check('第1戦の後は、まだ終わらない', !(await on('.fort-doneslot.on button')));
     await tap('.fort-recgo button');
+    // 幕間の会議室：2人ずつ3回
+    check('幕間の会議室へ入る', await wait(() => page.evaluate(() => !!document.querySelector('.duo')), 8000));
+    { const bad = [], seen = new Set(), t0 = Date.now(); while (Date.now() - t0 < 150_000 && await duoStep(page, shot, seen, bad)); check('会議室が3回で終わる', (await st()).phase === 'place', `${((Date.now() - t0) / 1000).toFixed(0)}秒`); check('会議室：はみ出し・小さい字が無い', !bad.length, bad.join(' | ')); }
     check('第2戦の配置になる', await wait(async () => { const s = await st(); return s.bout === 1 && s.phase === 'place' && s.sent === 0; }, 8000)); await page.waitForTimeout(700); await shot('第2戦_始め');
     await page.waitForTimeout(2600); await shot('第2戦_配置'); await inside('第2戦の配置');
     check('点が持ち越されている', await page.evaluate(() => { const s = window.__fcSlot.state; return [...document.querySelectorAll('.fort-riv .rest')].reduce((n, e) => n + parseInt(e.textContent, 10), 0) === Object.values(s.score).reduce((a, x) => a + x, 0); }));
@@ -131,6 +135,7 @@ const pre = () => {
     check('第2戦も24人を送りきる', (await st()).sent === 6);
     await bout(1);
     check('最終結果が出る', await wait(() => on('.fort-doneslot.on button'), 20_000)); await page.waitForTimeout(500); await shot('最終結果'); await inside('最終結果');
+    if (await on('.fort-secbtn')) { await tap('.fort-secbtn'); await page.waitForTimeout(300); await shot('会議室の答え合わせ'); await inside('答え合わせ'); await tap('.fort-secret .fort-go'); }
     await tap('.fort-doneslot button'); check('競技が閉じる', await wait(async () => !(await on('.fort')), 8000)); await page.waitForTimeout(800); await shot('結果の後');
   }
   check('エラーなし', !errors.length, errors.slice(0, 3).join(' | '));

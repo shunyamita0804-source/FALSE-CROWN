@@ -1,6 +1,7 @@
 {
   "eng.fort.name": "Crown Fort", "eng.fort.sub": "~ Battle for the Forts ~",
   "eng.fort.summary": "Fight over six forts with soldiers sent in secret. Two rounds, one total.",
+  "fort.rules.11": "Between the two battles, players enter the meeting room in pairs for 90 seconds. Ask which fort gets the most soldiers, or agree to give up one fort each. Whether the promise is kept is up to each player.",
   "fort.rules.0": "All three players split 24 soldiers among six forts at the same time.",
   "fort.rules.1": "Soldiers travel in covered wagons, so nobody sees how many you sent.",
   "fort.rules.2": "You must send all 24. Sending 0 to a fort is allowed.",

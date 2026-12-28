@@ -109,7 +109,7 @@ import { nightOutScenes } from './prisonOut';
 import { dealMorningScene, flowMorning, reunionClose } from './lateVolume';
 import { dealOffscreen, flowRate } from '../core/lateVolume';
 import { finalEveClose, finalEveOpen, lateHolding, lateSkipHold, lateTick } from './lateNights';
-import { wingMates } from '../core/lateNights';
+import { wingMates, reserveLate } from '../core/lateNights';
 import { farewellScene, missScene, nightMeetScene, sneakCallScene, sneakScene, sneakTick } from './lifeLate';
 import { SNEAK, sneakOf } from '../core/sneak';
 import { aftermathTick, mealAftermath, wingWalk } from './aftermath';
@@ -1966,6 +1966,7 @@ async function step(s: GameState): Promise<boolean> {
         s.phaseLeft = phaseDuration('night');
         // 奈落棟に NPC が2人だけの夜は、看守の取引が裏でも起きる（core/lateVolume.ts）
         dealOffscreen(s);
+        reserveLate(s);
       }
       showField(true);
       await fade(false);

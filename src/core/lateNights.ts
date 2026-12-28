@@ -14,7 +14,7 @@ import data from '../data/late_nights.json';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { FINAL_DAY } from '../data/config';
 import { addRespect, friendOf } from './friendship';
-import { bigTaken } from './nightEvents';
+import { bigTaken, takeBig } from './nightEvents';
 import { lifeFriend } from './life';
 import { DEAL_DAYS, duoPraise, finalRival, recallMate, volLines } from './lateVolume';
 import { adjustRel, aliveIds, aliveNpcs } from './state';
@@ -103,9 +103,9 @@ export function latePlan(s: GameState, kind: LateKind): LatePlan | null {
     // 消灯前の話は、上がってきた夜だけ（台詞は life_late.json。相手の決まりは core/lifeLate.ts の eveRival）
     case 'eve': return !prison && mates.length === 1 && eve && !s.flags[`eve:${s.day}`] ? plan(mates[0]) : null;
     case 'dawn': return !prison && one && s.day === FINAL_DAY ? plan(one) : null;
-    case 'deal': return prison && one && volLines(one) && !s.flags.deal && s.day >= DEAL_DAYS.from && s.day <= DEAL_DAYS.to && !bigTaken(s) ? plan(one) : null;
-    case 'recall': { const m = !prison && s.day === FINAL_DAY - 3 && !bigTaken(s) ? recallMate(s, mates) : null; return m ? plan(m) : null; }
-    case 'duo': return !prison && one && volLines(one) && s.day === FINAL_DAY - 2 && !bigTaken(s) ? plan(one) : null;
+    case 'deal': return prison && one && volLines(one) && !s.flags.deal && s.day >= DEAL_DAYS.from && s.day <= DEAL_DAYS.to && !bigTaken(s, 'deal') ? plan(one) : null;
+    case 'recall': { const m = !prison && s.day === FINAL_DAY - 3 && !bigTaken(s, 'recall') ? recallMate(s, mates) : null; return m ? plan(m) : null; }
+    case 'duo': return !prison && one && volLines(one) && s.day === FINAL_DAY - 2 && !bigTaken(s, 'duo') ? plan(one) : null;
     case 'praise': { const d = !prison ? duoPraise(s) : null; return d && mates.includes(d.npc) ? plan(d.npc) : null; }
     case 'reunion': return !prison && s.day === FINAL_DAY && !s.flags.reunion && finalRival(s) ? plan(finalRival(s)) : null;
     case 'guard': return prison && !mates.length && s.day >= ALONE_DAY ? plan(null) : null;
@@ -113,6 +113,12 @@ export function latePlan(s: GameState, kind: LateKind): LatePlan | null {
     case 'guardNight': return prison && !mates.length && s.day >= ALONE_DAY - 1 ? plan(null) : null;
     case 'rooms': return !prison && !mates.length && eve && traceList(s, 'seat').length ? plan(null) : null;
   }
+}
+
+/** 夜の始め：今夜の顔ぶれで起きる大きな場面の枠を、先に取っておく（確率で起きる出来事に先を越されて、大会に1度の場面が消えないように） */
+export function reserveLate(s: GameState): void {
+  const kind = (['deal', 'recall', 'duo'] as const).find((k) => latePlan(s, k));
+  if (kind) takeBig(s, kind);
 }
 
 /** いまの時刻に始まる場面 */

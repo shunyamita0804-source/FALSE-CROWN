@@ -234,7 +234,7 @@ export const FORT: MatchEngine<FortState, FortMove, FortView> = {
   id: 'fort', kind: 'main', minPlayers: 3, maxPlayers: 3,
   get name() { return t('eng.fort.name'); },
   get summary() { return t('eng.fort.summary'); },
-  get rules() { return Array.from({ length: 11 }, (_, i) => t(`fort.rules.${i}`)); },
+  get rules() { return Array.from({ length: 12 }, (_, i) => t(`fort.rules.${i}`)); },
   init(players, _rng, opts = {}) {
     return {
       players: [...players], priority: [...((opts.priority as CharId[] | undefined) ?? players)], phase: 'place', stage: '0', serial: 0,
