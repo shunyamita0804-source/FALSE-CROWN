@@ -106,7 +106,7 @@
 
 - `matches/comp_rule.ts` 会社の決まりと NPC の考え（1 か月を画面なしで進める `auto` もここ）／`matches/comp.ts` 大会へのつなぎ（受付・保存・順位）／`data/comp.json` 数と、人ごとの型（`who`）
 - 主人公のいる試合は、1 か月を 6 つの場面（始まり・仕事・自由時間・出来事・定例会・役員会議）に分け、場面が終わるたびに会社の状態を保存する。途中で閉じて開き直すと、その場面の始めから。乱数は場面ごとに種から作り直す。同じ場面を開き直すと、相場や相手の答えは前と替わる（結果を見てから落として、知ったままやり直せないように）。**仕事だけは別で、盤と決めた手を 1 手ごとに控え（`CompState.job`）、開き直すと同じ盤の続きから始まる。報告した後なら、その達成率のまま。**
-- `ui/games/comp/`：`comp.ts` 台紙（844×390 を拡大）と始まり・終わり、`flow.ts` 流れ、`world.ts` 社内を歩く、`jobs.ts` 営業・開発・広報の仕事、`boss.ts` 社長と専務の仕事（投資）、`box.ts` 上納箱と帳簿、`free.ts`・`court.ts` 自由時間と社長の前の列、`office.ts` 売店など、`dog.ts` 犬、`table.ts`・`meet.ts` 定例会と役員会議、`month.ts` 給料と報告、`stage.ts` 年に数回の場面、`event.ts` 出来事、`reign.ts` 社長の人柄ごとの出来事、`ctx.ts` 共通の入れ物
+- `ui/games/comp/`：`comp.ts` 台紙（844×390 を拡大）と始まり・終わり、`flow.ts` 流れ、`world.ts` 社内を歩く、`jobs.ts` 営業・開発・広報の仕事、`boss.ts` 社長と専務の仕事（投資）、`box.ts` 上納箱と帳簿、`free.ts`・`court.ts` 自由時間と社長の前の列、`office.ts` 売店など、`dog.ts` 犬、`table.ts`・`meet.ts` 定例会と役員会議、`month.ts` 給料と報告、`stage.ts` 年に数回の場面、`event.ts` 出来事、`reign.ts` 社長の人柄ごとの出来事、`voice.ts`・`voicekeys.ts` 台詞の頭の声、`ctx.ts` 共通の入れ物
 - クラス名は本編の CSS とぶつかりやすい（`fin`・`cl`・`tb` など）。新しく足す時は、ほかの CSS に無い名前にする。
 - `ui/comparrival.ts` 始まり、`ui/compvoiced.ts` 説明のスライド（`sl.comp.*`）、`core/match_social.ts` の `applyCompSocial` 試合の後の関係
 - 絵は `public/assets/comp/`（2026-12-24 納品の 21 枚と、12-25 の 3 枚＝上納箱・お金・箱と金庫の中、から切り出し）。`r_*` 部屋、`p_*` 小物、`t_*` 営業、`b_*` 開発、`f_*` 広報、`o_*` 社内の家具、`x_*` 社長室のぜいたく品（甘い蜜を取るほど増える）。
