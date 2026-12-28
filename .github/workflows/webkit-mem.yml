@@ -1,0 +1,51 @@
+# iPhone と同じ中身のブラウザ（WebKit）で、大会を続けて遊んだ時のメモリを測る（実機ではない）。
+# 測る台本を変えた時と、Actions の画面から手で動かした時だけ走る。
+name: WebKit memory
+
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['scripts/webkit-mem.cjs', '.github/workflows/webkit-mem.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: webkit-mem-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  soak:
+    name: DAY${{ matrix.day }} から
+    runs-on: macos-15
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        day: [1, 4, 7, 9]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm i --no-save playwright && npx playwright install webkit
+      - run: npx vite build
+      - name: 遊びながら測る
+        env:
+          DAYS: ${{ matrix.day }}
+          SPAN: 3
+          SEED: 5
+          EVERY: 99999
+        run: |
+          npx vite preview --port 4173 --strictPort >/dev/null 2>&1 &
+          sleep 4
+          perl -e 'alarm shift; exec @ARGV' 1500 node scripts/webkit-mem.cjs scripts/check-resume.cjs mem.json || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: webkit-mem-${{ matrix.day }}
+          path: mem.json
+          if-no-files-found: ignore

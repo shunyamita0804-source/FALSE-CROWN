@@ -1,0 +1,52 @@
+// iPhone と同じ中身のブラウザ（WebKit）で、使っているメモリを測る。Mac でだけ動く（.github/workflows/webkit-mem.yml が GitHub の Mac で走らせる）。
+// 実機ではないが、iPhone の Safari が落ちるのは「ページの処理（WebContent）」か「絵の処理（GPU）」のメモリが上限を超えた時なので、その2つを footprint で見る。
+//   node scripts/webkit-mem.cjs scripts/check-resume.cjs [結果の JSON]
+// ほかの確認の台本をそのまま走らせ、3 秒ごとに記録する。一番多かった時は vmmap の内訳も残す
+const fs = require('fs');
+const path = require('path');
+const { execFile } = require('child_process');
+const pw = require('playwright');
+const target = process.argv[2], outFile = process.argv[3] || null;
+process.argv.splice(2, 2);
+const sh = (cmd, ...a) => new Promise((r) => execFile(cmd, a, { maxBuffer: 1 << 26, timeout: 60000 }, (_e, so) => r(String(so ?? ''))));
+const pids = async (name) => (await sh('pgrep', '-f', name)).split('\n').filter(Boolean);
+const mb = (t) => { const m = /Footprint: ([\d.]+) ([KMG])B/.exec(t); return m ? +m[1] * { K: 1 / 1024, M: 1, G: 1024 }[m[2]] : 0; };
+const top = async (name) => { let best = { mb: 0, pid: null }; for (const p of await pids(name)) { const v = mb(await sh('sudo', 'footprint', '-p', p)); if (v > best.mb) best = { mb: v, pid: p }; } return best; };
+const where = (page) => page.evaluate(() => {
+  const w = window.__fc, s = w?.G?.state; let tex = 0;
+  for (const t of Object.values(w?.field?.()?.textures?.list ?? {})) for (const x of t.source ?? []) tex += (x.width || 0) * (x.height || 0) * 4 / 1048576;
+  let cv = 0; for (const c of document.querySelectorAll('canvas')) cv += c.width * c.height * 4 / 1048576;
+  return { at: s ? `D${s.day} ${s.phase} ${s.match?.id ?? s.actors.hero.pos.room} ${w.layer().top ?? ''}` : 'title', tex: Math.round(tex), cv: Math.round(cv), dom: document.querySelectorAll('*').length };
+});
+const rows = []; let peak = 0; const t0 = Date.now();
+const detail = async (pid, title) => { const t = await sh('sudo', 'vmmap', '-summary', pid); console.log(`[vmmap] ${title}\n` + t.split('\n').filter((l) => /WebKit Malloc|JS |Gigacage|IOSurface|IOAccel|CG |Image|MALLOC|CoreAnim|VM_ALLOCATE|mapped file|TOTAL|Physical footprint/i.test(l)).map((l) => l.slice(0, 140)).join('\n')); };
+pw.chromium.launch = async () => {
+  const b = await pw.webkit.launch(), ctx0 = b.newContext.bind(b);
+  b.newContext = async (o) => {
+    const ctx = await ctx0({ ...o, deviceScaleFactor: +(process.env.DPR ?? 3) }), page0 = ctx.newPage.bind(ctx);
+    ctx.newPage = async () => {
+      const page = await page0(); let live = true;
+      page.on('close', () => { live = false; }); page.on('crash', () => console.log(`[crash] ページが落ちた ${JSON.stringify(rows.at(-1))}`));
+      (async () => {
+        while (live) {
+          const [w, c, g] = [await where(page).catch(() => null), await top('WebKit.WebContent'), await top('WebKit.GPU')];
+          if (w) {
+            const r = { s: Math.round((Date.now() - t0) / 1000), ...w, content: Math.round(c.mb), gpu: Math.round(g.mb) }; rows.push(r);
+            console.log(`[wk] ${r.s}s 中身${r.content} 絵${r.gpu} 計${r.content + r.gpu}MB｜館内の絵${r.tex} canvas${r.cv} 部品${r.dom}｜${r.at}`);
+            if (r.content + r.gpu > peak + 60) { peak = r.content + r.gpu; await detail(c.pid, `中身 ${r.at}`); await detail(g.pid, `絵 ${r.at}`); }
+          }
+          await new Promise((r) => setTimeout(r, 3000));
+        }
+      })();
+      return page;
+    };
+    return ctx;
+  };
+  return b;
+};
+process.on('exit', () => {
+  const by = new Map(); for (const r of rows) { const k = r.at.split(' ').slice(0, 3).join(' '), o = by.get(k) ?? { c: 0, g: 0, t: 0, x: 0 }; by.set(k, { c: Math.max(o.c, r.content), g: Math.max(o.g, r.gpu), t: Math.max(o.t, r.content + r.gpu), x: Math.max(o.x, r.tex) }); }
+  for (const [k, v] of by) console.log(`[場面] ${k}：中身 ${v.c} 絵 ${v.g} 計 ${v.t}MB（館内の絵 ${v.x}）`);
+  if (outFile) fs.writeFileSync(outFile, JSON.stringify(rows));
+});
+require(path.resolve(target));
