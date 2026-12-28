@@ -135,6 +135,9 @@ export async function screenZoom(title: string, dir: 'in' | 'out', labels?: { or
     const small = r ?? { left: vw * 0.39, top: 70, width: vw * 0.22, height: vh * 0.12 };
     const big = { left: vw * 0.04, top: vh * 0.05, width: vw * 0.92, height: vh * 0.88 };
     const place = (el: HTMLElement, q: { left: number; top: number; width: number; height: number }) => Object.assign(el.style, { left: `${q.left}px`, top: `${q.top}px`, width: `${q.width}px`, height: `${q.height}px` });
+    // 枠を動かす間は大きさ（width・height）を変えず、広がり切った大きさのまま transform で縮めて見せる。大きさを毎コマ変えると、
+    // iPhone のブラウザは画面いっぱいの絵を毎コマ新しく作り、この演出の一瞬だけ絵のメモリが 1.5GB を超えていた（12-28 友達の iPhone で落ちる件）
+    const asSmall = `translate(${small.left - big.left}px, ${small.top - big.top}px) scale(${small.width / big.width}, ${small.height / big.height})`;
     // 空白は文字の札にすると詰まって消える（「LASTSURVIVAL」になっていた）ので、詰まらない空白にする
     const letters = [...title].map((c, i) => h('span', { class: 'scr-zoom-ch', style: `--i:${i}` }, c === ' ' ? '\u00a0' : c));
     // 長い題名でも枠からはみ出さないよう、文字数で大きさを決める（CSS の --n）
@@ -161,7 +164,7 @@ export async function screenZoom(title: string, dir: 'in' | 'out', labels?: { or
     if (dir === 'out') {
       Sound.se('select');
       frame.classList.add('shown');
-      requestAnimationFrame(() => requestAnimationFrame(() => { place(frame, small); frame.classList.add('go'); shade.classList.add('go'); }));
+      requestAnimationFrame(() => requestAnimationFrame(() => { frame.style.transform = asSmall; frame.classList.add('go'); shade.classList.add('go'); }));
       setTimeout(finish, 1000);
       return;
     }
@@ -172,8 +175,13 @@ export async function screenZoom(title: string, dir: 'in' | 'out', labels?: { or
       await wait(700);
       // ② ゆっくり広がる
       Sound.se('confirm');
+      frame.style.transition = 'none';
       place(frame, big);
+      frame.style.transform = asSmall;
       frame.classList.add('go');
+      void frame.offsetWidth;
+      frame.style.transition = '';
+      frame.style.transform = 'none';
       shade.classList.add('go');
       await wait(1500);
       // ③ 題名を 1 文字ずつ。金の線と光が走る
