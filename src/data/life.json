@@ -195,7 +195,7 @@
       }
     },
     "npc_02_kanzaki": {
-      "love": ["coffee", "chess"], "like": ["chocolate", "coffee_mill", "soup", "orange", "sugar", "ration_choco", "real_coffee"], "dislike": ["beer", "wine", "whisky"],
+      "love": ["coffee", "chess"], "like": ["chocolate", "coffee_mill", "soup", "orange", "sugar", "ration_choco", "real_coffee"], "dislike": ["beer", "wine", "whisky", "vintage_wine", "vintage_whisky"],
       "gift": {
         "love": ["……缶コーヒー。思考の燃料ですね。ありがたくいただきます。", "smirk"],
         "like": ["糖分ですか。合理的な差し入れですね。", "normal"],
@@ -558,7 +558,7 @@
       }
     },
     "npc_09_asahina": {
-      "love": ["chips", "choco_box"], "like": ["chocolate", "pudding", "jar_pudding", "game_console", "soup", "orange", "sugar", "ration_choco", "soap"], "dislike": ["beer", "wine", "whisky"],
+      "love": ["chips", "choco_box"], "like": ["chocolate", "pudding", "jar_pudding", "game_console", "soup", "orange", "sugar", "ration_choco", "soap"], "dislike": ["beer", "wine", "whisky", "vintage_wine", "vintage_whisky"],
       "gift": {
         "love": ["ポテチ！ やったー、夜食決定！ ありがとう！", "smile"],
         "like": ["えっ、いいの？ ありがとう、うれしい！", "smile"],
@@ -1188,7 +1188,7 @@
     "npc_16_yulia": {
       "love": ["chocolate", "blanket"],
       "like": ["coffee", "herb_tea", "orange", "fruit", "soup", "ration_choco", "candle", "sugar"],
-      "dislike": ["beer", "wine", "whisky"],
+      "dislike": ["beer", "wine", "whisky", "vintage_wine", "vintage_whisky"],
       "gift": {
         "love": ["これ、好きなの。なんで分かったの？ ……ありがとう。", "surprise"],
         "like": ["ありがとう。もらっておくね。", "smile"],

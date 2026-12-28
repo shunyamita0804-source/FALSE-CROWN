@@ -50,6 +50,7 @@ describe('データ', () => {
   it('エミリー（19歳）は酒が苦手、ユリウスも酒が苦手、ヴィクターはビールが大好き', () => {
     expect(tasteOf(E, 'beer')).toBe('dislike');
     expect(tasteOf('npc_02_kanzaki', 'whisky')).toBe('dislike');
+    for (const id of [E, 'npc_16_yulia', 'npc_02_kanzaki'] as const) for (const it of ['beer', 'wine', 'whisky', 'vintage_wine', 'vintage_whisky'] as const) expect(tasteOf(id, it), `${id}:${it}`).toBe('dislike');
     expect(tasteOf(V, 'beer')).toBe('love');
   });
 });
