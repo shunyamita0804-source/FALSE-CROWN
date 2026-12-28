@@ -11,6 +11,7 @@ import type { CharId, NpcId } from '../data/characters';
 import { lineText } from '../i18n/data';
 import { denyLine, gateLine, gateOutLine, gateSpeakers, laterDue, queueLater } from '../core/washReact';
 import { wearingNight } from '../core/nightCircle';
+import { nightHasExpr } from '../ui/art';
 import { actorsIn, dirTo } from '../world/sim';
 import { ROOMS } from '../world/maps';
 import { genderOf } from '../world/access';
@@ -34,9 +35,9 @@ export function faceEach(s: GameState, n: NpcId): void {
   turn(s, 'hero', n);
 }
 
-/** 部屋着のアップ絵は通常・笑顔・悲しい顔だけ。怒り・驚きの行が通常（笑って見える人がいる）で出ないように、困った顔へ寄せる */
+/** 部屋着のアップ絵はほとんどの人が通常・笑顔・悲しい顔だけ（描いてある表情はそのまま使う）。怒り・驚きの行が通常（笑って見える人がいる）で出ないように、困った顔へ寄せる */
 export const wearFace = (s: GameState, n: NpcId, e?: string): string | undefined =>
-  (e && wearingNight(s, n) && ['anger', 'wary', 'surprise', 'sp_dark', 'sp_rage'].includes(e) ? 'sad' : e);
+  (e && wearingNight(s, n) && !nightHasExpr(n, e) && ['anger', 'wary', 'surprise', 'sp_dark', 'sp_rage'].includes(e) ? 'sad' : e);
 
 /** 主人公と同じ部屋（前室）にいて、今すぐ一言言える人 */
 const bystanders = (s: GameState): NpcId[] =>
