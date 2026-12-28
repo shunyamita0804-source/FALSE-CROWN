@@ -26,18 +26,21 @@ import { zukanAllKeys } from '../core/zukan';
 import { zukanScreen } from '../ui/zukan';
 import { devOpenCinChatFull } from '../ui/games/cin';
 import { nightLines } from '../core/life';
-import { nightMood } from '../core/aftermath';
+import { markPrison, nightMood } from '../core/aftermath';
+import { markCircle } from '../core/nightCircle';
+import { resolveWing, wingPending } from '../core/wingEvents';
 import { friendOf } from '../core/friendship';
 import { DEFAULT_HERO_NAMES, NPC_BY_ID, NPC_IDS, POOL_IDS, SECOND_IDS, isSecondCast, type CharId, type NpcId } from '../data/characters';
 import { ARROW, arrowSetup } from '../core/arrowNight';
 import { ORGANIZERS, birthdayOf, chooseRole, devBirthdayToday, saveBirthday } from '../core/birthday';
-import { NIGHT, NIGHT_DATA, nightPlan, nightRoom, type NightKind } from '../core/nightEvents';
+import { NIGHT, NIGHT_DATA, nightPlan, nightRoom, takeBig, type NightKind } from '../core/nightEvents';
 import { talkOf, todaysTalk } from '../core/talkEvents';
 import { tourKey } from '../core/tour';
 import { tvOf } from '../core/tvshow';
 import { EXTRA_SCENES, sceneMembers, scenesOf } from '../core/lifeScenes';
-import { DRAMA_SCENES } from '../core/drama';
+import { DRAMA_SCENES, dramaOf } from '../core/drama';
 import { devCast as dramaCast, devDrama } from '../app/drama';
+import { CALL_LIST, devCall } from '../app/callon';
 import { CLOCK } from '../core/clock';
 import { CONFIG, scheduleFor } from '../data/config';
 import { t } from '../i18n/i18n';
@@ -68,6 +71,7 @@ let genderForce: 'm' | 'f' | null = null;
 /** 2026-12-16 の色恋と共同生活の出来事：開発メニューで選んでいる番号 */
 let pairPick = 0;
 let dramaPick = 0;
+let callPick = 0;
 /** 結末の確認で選んでいる相方と、途中で脱落した形で見るか */
 const endPick = { mate: 0, out: false };
 const endMate = () => ENDING_MATES[((endPick.mate % ENDING_MATES.length) + ENDING_MATES.length) % ENDING_MATES.length];
@@ -698,6 +702,38 @@ export function devMenu(): Promise<GameState | null> {
       placeIn(s, 'hero', room);
       done(s);
     };
+    /** 2026-12-28 の誘いに来る出来事（data/callon.json。app/callon.ts devCall）：DAY2 で、その人が別の所から主人公を誘いに来る */
+    const callCase = async (npc: NpcId, id: string, wing: 'living' | 'prison', time?: string, hero?: 'm' | 'f') => {
+      castForce = [npc, ...POOL_IDS.filter((n) => n !== npc)].slice(0, 11);
+      genderForce = hero ?? null;
+      let s: GameState | null = null;
+      try { s = await wingDay2(time === 'am' ? 'morning' : 'night', wing); } finally { castForce = null; genderForce = null; }
+      if (!s) return;
+      if (hero) { s.hero.gender = hero; setHeroGender(hero); }
+      if (s.actors[npc].house !== wing) {
+        const swap = NPC_IDS.find((n) => n !== npc && s.actors[n]?.alive && s.actors[n].house === wing)!;
+        s.actors[swap].house = s.actors[npc].house;
+        s.actors[npc].house = wing;
+      }
+      s.phaseLeft = ((time === 'am' ? CLOCK.prep - CLOCK.free : CLOCK.curfew - (id === 'meal' ? CLOCK.dinner + 5 : CLOCK.nightwear + 5))) * 1000;
+      s.flags[`arrow:${wing}`] = s.flags[`outNight:${s.day}`] = true;
+      // 同じ時間のほかの出来事は済んだ事にして、誘いだけを見る
+      takeBig(s, 'dev');
+      const c = scenesOf(s), other = NPC_IDS.find((n) => n !== npc && s.actors[n]?.alive)!;
+      c.trouble = { day: s.day, npc: other, room: 'dining', done: true, told: true };
+      c.staged = { day: s.day, key: 'dev', id: 'dev', a: other, b: other, wing, room: 'dining', done: true, told: true };
+      dramaOf(s).slotDay = s.day;
+      if (!tvOf(s).confCalled.includes(s.day)) tvOf(s).confSkipped.push(s.day);
+      for (const k of ['lounge', 'cards', 'prison'] as const) markCircle(s, k);
+      for (const k of ['bars', 'curfew', 'pact', 'practice', 'ration']) markPrison(s, k);
+      const w = wingPending(s);
+      if (w) resolveWing(s, w, null);
+      const room = wing === 'prison' ? 'prison_cells' : 'living_hallway';
+      placeIn(s, 'hero', room, wing === 'prison' ? { x: 16, y: 11 } : { x: 10, y: 7 });
+      placeIn(s, npc, wing === 'prison' ? room : 'dining', wing === 'prison' ? { x: 30, y: 14 } : undefined);
+      devCall(s, npc, id);
+      done(s);
+    };
     /** 2026-12-23 の揉め事と良い出来事（data/drama_1223.json。app/drama.ts devDrama）：DAY2 の夜、その場面をすぐ始める */
     const dramaCase = async (id: string, wing: 'living' | 'prison', pick = 0) => {
       const { sc, need } = dramaCast(id, pick);
@@ -1047,6 +1083,13 @@ export function devMenu(): Promise<GameState | null> {
             const go = (w: 'living' | 'prison') => b(`${sc.id} ${sc.title}${sc.when?.hero ? `（主人公${sc.when.hero === 'm' ? '男' : '女'}）` : ''}${w === 'prison' ? '・奈落棟' : ''}を始める`, () => void dramaCase(sc.id, w));
             return row(tag('仮'), h('small', { class: 'dim' }, `揉め事と良い出来事 ${i + 1}/${n}`), b('◀', () => { dramaPick--; render(); }),
               ...(sc.kind === 'visit' || sc.rooms.L ? [go('living')] : []), ...(sc.rooms.P ? [go('prison')] : []), b('▶', () => { dramaPick++; render(); }));
+          })(),
+          // 2026-12-28 の誘いに来る出来事。◀ ▶ で人と場面を選ぶ
+          (() => {
+            const n = CALL_LIST.length, i = ((callPick % n) + n) % n, c = CALL_LIST[i];
+            const go = (id: string, label: string, wing = c.wing, time = c.time) => b(label, () => void callCase(c.npc, id, wing, time, id === c.id ? c.hero : undefined));
+            return row(tag('仮'), h('small', { class: 'dim' }, `誘いに来る ${i + 1}/${n}`), b('◀', () => { callPick--; render(); }),
+              go(c.id, `${NPC_BY_ID[c.npc].short} ${c.id}${c.wing === 'prison' ? '・奈落棟' : ''}`), go('meal', '食事', c.wing, 'night'), go(c.wing === 'prison' ? 'game:s07' : 'game:s02', '遊び', c.wing, 'night'), b('▶', () => { callPick++; render(); }));
           })(),
           row(tag('仮'), h('small', { class: 'dim' }, '夜'), b('ナイト・ブラフ', () => void nightCase('bluff')), b('直談判（奈落棟）', () => void nightCase('petition')), b('深夜ラジオ', () => void nightCase('radio')), b('ナイト・ブラフ・代わりの人', () => void nightCase('bluff', true)), b('直談判・代わりの人', () => void nightCase('petition', true)), b('深夜ラジオ・代わりの人', () => void nightCase('radio', true)))),
         // DAY4 ラスト・サバイバルは 2026-12-13、DAY5 クラウン・カンパニーは 2026-12-24 の本人の指示で本編入り（docs/ls.md・docs/comp.md）

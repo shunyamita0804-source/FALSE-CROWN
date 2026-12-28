@@ -86,7 +86,7 @@ function settle(id: string, opp: NpcId | null, heroRank: 'win' | 'lose' | 'draw'
   return lines;
 }
 
-async function playOne(id: string, opp: NpcId | null): Promise<void> {
+export async function playOne(id: string, opp: NpcId | null): Promise<void> {
   const s = G.state!;
   const eng = engineOf(id);
   if (!G.meta.matchesPlayed.includes(id)) {
@@ -159,13 +159,50 @@ export function subGamesScreen(): Promise<void> {
   });
 }
 
+/** 嘘つきダイスを、決まった相手と遊ぶ */
+export async function playDice(opps: NpcId[]): Promise<void> {
+  const s = G.state!;
+  const ID = 's07';
+  const eng = engineOf(ID);
+  if (!G.meta.matchesPlayed.includes(ID)) {
+    await tutorialScreen(ID);
+    G.meta.matchesPlayed.push(ID);
+    saveMeta(G.meta);
+  }
+  // 最初に宣言する人は、日ごとに回す（主人公が毎回先にならない）
+  const ring: CharId[] = ['hero', ...opps];
+  const k = s.day % ring.length;
+  const players = [...ring.slice(k), ...ring.slice(0, k)];
+  const slot = newSlot(s, ID, players, 'sub');
+  s.match = slot;
+  await playMatch(slot);
+  s.match = null;
+  const rank = eng.ranking(slot.state);
+  const heroRank: 'win' | 'lose' = !slot.quit && rank[0].includes('hero') ? 'win' : 'lose';
+  const lines: string[] = [];
+  const key = rewardKey(ID, s.day);
+  if (s.flags[key]) lines.push(t('cells.dice.noMore'));
+  else if (slot.quit) {
+    // 途中でやめた：その日のごほうび（打ち解ける）は無し。誘った相手は少し物足りない
+    s.flags[key] = true;
+    lines.push(t('cells.dice.quit', { names: opps.map((o) => shortName(s, o)).join(t('eng.listSep')) }));
+  } else {
+    s.flags[key] = true;
+    for (const o of opps) { adjustRel(s, o, 'hero', { like: 2, trust: 1 }); adjustRel(s, 'hero', o, { like: 2, trust: 1 }); }
+    lines.push(t('cells.dice.rw', { names: opps.map((o) => shortName(s, o)).join(t('eng.listSep')) }));
+  }
+  s.phaseLeft = Math.max(5000, s.phaseLeft - (slot.quit ? QUIT_MINUTES : SUB_MINUTES) * 1000);
+  log(s, t('subhub.log', { game: eng.name, opp: opps.map((o) => shortName(s, o)).join(t('eng.listSep')), res: t(`subhub.res.${heroRank}`) }));
+  await alertDialog(t('subhub.resultTitle', { game: eng.name }), h('div', { class: 'col', style: 'gap:6px' },
+    h('b', { class: 'gold' }, t(`subhub.res.${heroRank}`)), ...lines.map((l) => h('div', null, l))), t('common.next'));
+}
+
 /**
  * 奈落棟の食卓の「嘘つきダイス」（S07、2026-12-01）。共同牢にいる参加者を 1〜3 人誘って遊ぶ。
  * 仲の悪い相手（敵意が強い、好意が大きくマイナス）は断る。報酬はメダルではなく、1 日 1 回だけ少し打ち解ける（勝ち負けで差を付けない）。
  */
 export function diceTableScreen(): Promise<void> {
   const s = G.state!;
-  const ID = 's07';
   return new Promise((resolve) => {
     let layer: Layer;
     const picked = new Set<NpcId>();
@@ -195,43 +232,44 @@ export function diceTableScreen(): Promise<void> {
           void playDice([...picked]).then(resolve);
         }, { kind: 'primary', disabled: !picked.size, why: t(here.length ? 'cells.dice.pick' : 'cells.dice.nobody'), cls: 'dice-start' }))]);
     };
-    const playDice = async (opps: NpcId[]): Promise<void> => {
-      const eng = engineOf(ID);
-      if (!G.meta.matchesPlayed.includes(ID)) {
-        await tutorialScreen(ID);
-        G.meta.matchesPlayed.push(ID);
-        saveMeta(G.meta);
-      }
-      // 最初に宣言する人は、日ごとに回す（主人公が毎回先にならない）
-      const ring: CharId[] = ['hero', ...opps];
-      const k = s.day % ring.length;
-      const players = [...ring.slice(k), ...ring.slice(0, k)];
-      const slot = newSlot(s, ID, players, 'sub');
-      s.match = slot;
-      await playMatch(slot);
-      s.match = null;
-      const rank = eng.ranking(slot.state);
-      const heroRank: 'win' | 'lose' = !slot.quit && rank[0].includes('hero') ? 'win' : 'lose';
-      const lines: string[] = [];
-      const key = rewardKey(ID, s.day);
-      if (s.flags[key]) lines.push(t('cells.dice.noMore'));
-      else if (slot.quit) {
-        // 途中でやめた：その日のごほうび（打ち解ける）は無し。誘った相手は少し物足りない
-        s.flags[key] = true;
-        lines.push(t('cells.dice.quit', { names: opps.map((o) => shortName(s, o)).join(t('eng.listSep')) }));
-      } else {
-        s.flags[key] = true;
-        for (const o of opps) { adjustRel(s, o, 'hero', { like: 2, trust: 1 }); adjustRel(s, 'hero', o, { like: 2, trust: 1 }); }
-        lines.push(t('cells.dice.rw', { names: opps.map((o) => shortName(s, o)).join(t('eng.listSep')) }));
-      }
-      s.phaseLeft = Math.max(5000, s.phaseLeft - (slot.quit ? QUIT_MINUTES : SUB_MINUTES) * 1000);
-      log(s, t('subhub.log', { game: eng.name, opp: opps.map((o) => shortName(s, o)).join(t('eng.listSep')), res: t(`subhub.res.${heroRank}`) }));
-      await alertDialog(t('subhub.resultTitle', { game: eng.name }), h('div', { class: 'col', style: 'gap:6px' },
-        h('b', { class: 'gold' }, t(`subhub.res.${heroRank}`)), ...lines.map((l) => h('div', null, l))), t('common.next'));
-    };
     render();
     layer = openLayer(closablePanel(t('cells.dice.title'), body, close), { pausesClock: true, onCancel: close, name: 'dicetable' });
   });
+}
+
+/** 腕立て勝負を、決まった相手と */
+export async function playPushup(opp: NpcId): Promise<void> {
+  const s = G.state!;
+  const ID = 's08';
+  const eng = engineOf(ID);
+  if (!G.meta.matchesPlayed.includes(ID)) {
+    await tutorialScreen(ID);
+    G.meta.matchesPlayed.push(ID);
+    saveMeta(G.meta);
+  }
+  const slot = newSlot(s, ID, ['hero', opp], 'sub');
+  s.match = slot;
+  await playMatch(slot);
+  s.match = null;
+  const rank = eng.ranking(slot.state);
+  const heroRank: 'win' | 'lose' | 'draw' = slot.quit ? 'lose' : rank.length === 1 ? 'draw' : rank[0].includes('hero') ? 'win' : 'lose';
+  const lines: string[] = [];
+  const key = rewardKey(ID, s.day);
+  if (s.flags[key]) lines.push(t('cells.dice.noMore'));
+  else if (slot.quit) {
+    s.flags[key] = true;
+    lines.push(t('cells.dice.quit', { names: shortName(s, opp) }));
+  } else {
+    s.flags[key] = true;
+    adjustRel(s, opp, 'hero', { like: 2, trust: 1 });
+    adjustRel(s, 'hero', opp, { like: 2, trust: 1 });
+    lines.push(t('cells.pu.rw', { name: shortName(s, opp) }));
+    if (heroRank === 'win') { addRespect(s, opp, 3, 'pushup'); lines.push(t('cells.pu.rwWin', { name: shortName(s, opp) })); }
+  }
+  s.phaseLeft = Math.max(5000, s.phaseLeft - (slot.quit ? QUIT_MINUTES : SUB_MINUTES) * 1000);
+  log(s, t('subhub.log', { game: eng.name, opp: shortName(s, opp), res: t(`subhub.res.${heroRank}`) }));
+  await alertDialog(t('subhub.resultTitle', { game: eng.name }), h('div', { class: 'col', style: 'gap:6px' },
+    h('b', { class: 'gold' }, t(`subhub.res.${heroRank}`)), ...lines.map((l) => h('div', null, l))), t('common.next'));
 }
 
 /**
@@ -240,43 +278,11 @@ export function diceTableScreen(): Promise<void> {
  */
 export function pushupScreen(): Promise<void> {
   const s = G.state!;
-  const ID = 's08';
   return new Promise((resolve) => {
     let layer: Layer;
     const body = h('div', { class: 'col subhub', style: 'gap:10px' });
     const close = () => { closeLayer(layer); resolve(); };
     const declines = (x: NpcId) => { const r = rel(s, x, 'hero'); return r.hostility > 50 || r.like < -20; };
-    const play = async (opp: NpcId): Promise<void> => {
-      const eng = engineOf(ID);
-      if (!G.meta.matchesPlayed.includes(ID)) {
-        await tutorialScreen(ID);
-        G.meta.matchesPlayed.push(ID);
-        saveMeta(G.meta);
-      }
-      const slot = newSlot(s, ID, ['hero', opp], 'sub');
-      s.match = slot;
-      await playMatch(slot);
-      s.match = null;
-      const rank = eng.ranking(slot.state);
-      const heroRank: 'win' | 'lose' | 'draw' = slot.quit ? 'lose' : rank.length === 1 ? 'draw' : rank[0].includes('hero') ? 'win' : 'lose';
-      const lines: string[] = [];
-      const key = rewardKey(ID, s.day);
-      if (s.flags[key]) lines.push(t('cells.dice.noMore'));
-      else if (slot.quit) {
-        s.flags[key] = true;
-        lines.push(t('cells.dice.quit', { names: shortName(s, opp) }));
-      } else {
-        s.flags[key] = true;
-        adjustRel(s, opp, 'hero', { like: 2, trust: 1 });
-        adjustRel(s, 'hero', opp, { like: 2, trust: 1 });
-        lines.push(t('cells.pu.rw', { name: shortName(s, opp) }));
-        if (heroRank === 'win') { addRespect(s, opp, 3, 'pushup'); lines.push(t('cells.pu.rwWin', { name: shortName(s, opp) })); }
-      }
-      s.phaseLeft = Math.max(5000, s.phaseLeft - (slot.quit ? QUIT_MINUTES : SUB_MINUTES) * 1000);
-      log(s, t('subhub.log', { game: eng.name, opp: shortName(s, opp), res: t(`subhub.res.${heroRank}`) }));
-      await alertDialog(t('subhub.resultTitle', { game: eng.name }), h('div', { class: 'col', style: 'gap:6px' },
-        h('b', { class: 'gold' }, t(`subhub.res.${heroRank}`)), ...lines.map((l) => h('div', null, l))), t('common.next'));
-    };
     const here = aliveIds(s).filter((x): x is NpcId => x !== 'hero' && s.actors[x].pos.room === s.actors.hero.pos.room);
     append(body, [h('div', null, t('cells.pu.lead', { n: SUB_MINUTES })),
       here.length ? h('div', { class: 'small dim' }, t('cells.pu.pick')) : h('div', { class: 'note-box' }, t('cells.dice.nobody')),
@@ -286,7 +292,7 @@ export function pushupScreen(): Promise<void> {
           if (declines(x)) { Sound.se('back'); void alertDialog(t('cells.pu.title'), t('cells.dice.decline', { name: shortName(s, x) })); return; }
           Sound.se('confirm');
           closeLayer(layer);
-          void play(x).then(resolve);
+          void playPushup(x).then(resolve);
         });
         return b;
       }))]);

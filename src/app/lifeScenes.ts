@@ -34,6 +34,7 @@ import { afterOf, afterPairLines, aLine, finishAfterPair, mournOf, mournRoom } f
 import { claimed, justTalked, mayHold, newHoldSpell, noteSceneEnd, sceneBreath } from '../core/sceneHold';
 import { loverCallDue } from '../core/lover';
 import { clockMinutes } from '../core/clock';
+import { callFetching } from '../core/callon';
 import type { GameState } from '../core/types';
 import { pairing } from '../ui/pairtalk';
 import { watchQuiet } from '../npc/smalltalk';
@@ -135,7 +136,7 @@ export function lifeSceneTick(): void {
     const ids = membersOf(st);
     // 全員を留める（一人でも留められなければ、その時は始めない。先に全員を確かめ、一人だけ部屋へ移すことはしない）
     // 恋人が誘いに来る時間は、恋人をここで待たせない
-    const may = mayHold(pairSpell, `${s.seed}:${s.day}:${st.id}`, s.simTime, s.actors.hero.pos.room === st.room) && !claimed(ids, s.simTime) && !ids.includes(loverCallDue(s, clockMinutes(s)) as NpcId);
+    const may = mayHold(pairSpell, `${s.seed}:${s.day}:${st.id}`, s.simTime, s.actors.hero.pos.room === st.room || callFetching(s, st.room)) && !claimed(ids, s.simTime) && !ids.includes(loverCallDue(s, clockMinutes(s)) as NpcId);
     const held = may && ids.every((n) => holdIn(s, n, st.room, true)) && ids.map((n, i) => holdIn(s, n, st.room, false, i ? '…' : '！')).every(Boolean);
     if (held) seatCast(s, st, ids);
     if (held && !st.told && inOwnWing(s) && s.actors.hero.pos.room !== st.room) {

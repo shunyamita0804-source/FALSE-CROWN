@@ -40,6 +40,7 @@ import { assemble, castCallable, release } from './stage';
 import { tvHolding } from './tvshow';
 import { washHolding } from './washEvents';
 import { lateReserved } from '../core/lateNights';
+import { callFetching } from '../core/callon';
 import { loverCallDue } from '../core/lover';
 import { claimed, mayHold, newHoldSpell, noteSceneEnd, sceneBreath } from '../core/sceneHold';
 import { zukanSee } from './zukan';
@@ -174,7 +175,7 @@ function stageTick(s: GameState, dt: number): void {
   if (!st || !sc || st.done || !hourOk(s, sc) || lateReserved(s, clockMinutes(s))) { if (held.size) letGo(s); return; }
   const ids = stageOf(sc, st.vars);
   // 主人公が来ないまま長く待たせない。恋人が誘いに来る時間は、恋人をここで待たせない
-  if (!mayHold(spell, `${s.seed}:${s.day}:${st.id}`, s.simTime, s.actors.hero.pos.room === st.room) || claimed(ids, s.simTime) || ids.includes(loverCallDue(s, clockMinutes(s)) as NpcId)) { if (held.size) letGo(s); return; }
+  if (!mayHold(spell, `${s.seed}:${s.day}:${st.id}`, s.simTime, s.actors.hero.pos.room === st.room || callFetching(s, st.room)) || claimed(ids, s.simTime) || ids.includes(loverCallDue(s, clockMinutes(s)) as NpcId)) { if (held.size) letGo(s); return; }
   // 扉ごしに話す人（付きまとわれている人）は、自分の個室にいる
   let spot: { x: number; y: number } | undefined;
   for (const [r, how] of Object.entries(sc.with ?? {})) {
