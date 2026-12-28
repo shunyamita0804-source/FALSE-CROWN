@@ -11,13 +11,14 @@
  * - big の出来事は、夜の大きな出来事の枠（core/nightEvents.ts の takeBig）を取る。もう埋まっている夜は選ばない
  */
 import { clockMinutes } from './clock';
+import { leakPossible } from './leakNight';
 import { lifeOf } from './life';
 import { heroWing, wingNpcs } from './lifeScenes';
 import { bigTaken, takeBig } from './nightEvents';
 import { Rng } from './rng';
 import type { GameState } from './types';
 
-export type ChanceId = 'bell' | 'dark' | 'lost' | 'letter' | 'lots' | 'search' | 'cold' | 'hat';
+export type ChanceId = 'bell' | 'dark' | 'lost' | 'letter' | 'lots' | 'search' | 'cold' | 'hat' | 'leak';
 export type ChancePhase = 'morning' | 'house' | 'night';
 export interface ChanceDef {
   id: ChanceId;
@@ -47,6 +48,8 @@ export const CHANCE: ChanceDef[] = [
   { id: 'dark', from: 4, to: 8, phase: 'night', wing: 'living', min: 3, big: true, at: [h(21, 10), h(22, 50)] },
   { id: 'search', from: 2, to: 7, phase: 'night', wing: 'prison', min: 2, big: true, at: [h(20, 40), h(22, 40)] },
   { id: 'cold', from: 3, to: 8, phase: 'night', wing: 'prison', min: 2, big: true, at: [h(21), h(22, 50)] },
+  // 水漏れの夜（app/leakNight.ts）：始まるのは消灯の時。ここでは、その夜に起きるかだけを決める
+  { id: 'leak', from: 3, to: 6, phase: 'night', wing: 'living', min: 1, weight: 1.5, big: true, at: [h(23, 45), h(24)], when: (s) => leakPossible(s) },
 ];
 export const chanceDef = (id: ChanceId): ChanceDef => CHANCE.find((x) => x.id === id)!;
 

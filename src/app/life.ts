@@ -7,6 +7,8 @@
  * イベントの間は画面の層が時計を止める（playStory・choose はどちらも時計を止める層）。
  */
 import { beginNightVisit, settleIn } from './roomLook';
+import { leakKnock } from './leakNight';
+import { leakStage } from '../core/leakNight';
 import { nightGuestStory, setNightGuest } from '../core/roomLook';
 import { recordCam } from '../core/tvshow';
 import { zukanSee } from './zukan';
@@ -224,6 +226,7 @@ export async function prisonRequests(): Promise<void> {
  */
 export async function nightKnock(owner: NpcId, room: string, back = false): Promise<void> {
   const s = G.state!;
+  if (leakStage(s) === 'search') { await leakKnock(owner, room); return; }
   // back：抜け出しから 2 人で戻ってきて、そのまま相手の部屋で話す（ノックも扉の前のやり取りも無い。app/lifeLate.ts）
   if (!back) {
     Sound.knock();

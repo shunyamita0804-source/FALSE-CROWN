@@ -83,6 +83,8 @@ import { bindWearSeen, fxPop, setConditionFaceResolver, setInOwnRoomResolver, se
 import { zukanSeeWear } from './zukan';
 import { NIGHT_HALL, canEnter, denyReason, genderOf, heroMayTrespass, wingBlocked } from '../world/access';
 import { gateBefore, gateDenied, gateLeft, washLater, washLaterDue } from './washReact';
+import { leakFuton, leakOpening, leakSofa, leakWake, leakWakeDue } from './leakNight';
+import { leakActive, leakDue, leakStage } from '../core/leakNight';
 import { inspectBedroom, nightVisitLeave, nightVisitTalk, nightVisiting, roomLookGuide, roomLookTick } from './roomLook';
 import { checkMishap, talkBlockedInside, cubicleKnockWho, knockScene, nightKnock, nightOutAllowed, openFridge, openShop, prisonRequests } from './life';
 import { expireRequests } from '../core/life';
@@ -610,7 +612,11 @@ export const G = {
           s.flags.trespassAt = s.simTime;
           G.interact({ kind: 'door', door: d }, true);
         })();
-      } else if (!quiet && s.phase === 'curfew' && s.actors.hero.pos.room === NIGHT_HALL && d.to === SNEAK.room && sneakAllowed(s) && !G.heroBusy) {
+      } else if (!quiet && leakStage(s) === 'search' && s.actors.hero.pos.room === NIGHT_HALL && d.to === SNEAK.room && !G.heroBusy) {
+        // 水漏れの夜：リビングのソファで寝る（app/leakNight.ts）
+        G.heroBusy = true;
+        void leakSofa().finally(() => { G.heroBusy = false; });
+      } else if (!quiet && s.phase === 'curfew' && s.actors.hero.pos.room === NIGHT_HALL && d.to === SNEAK.room && !leakActive(s) && sneakAllowed(s) && !G.heroBusy) {
         // 消灯後、廊下からリビングへ：こっそり抜け出す（決まりを伝えたら、そのまま扉を通って自分で歩く。app/lifeLate.ts）
         G.heroBusy = true;
         void sneakScene().then((go) => { G.heroBusy = false; if (go && G.state === s) G.interact({ kind: 'door', door: d }, true); }, () => { G.heroBusy = false; });
@@ -1109,6 +1115,9 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
     else await G.ui.showInspect(lineText(text));
     return;
   }
+  // 水漏れの夜：敷いてもらった布団と、水びたしの自分の寝台（app/leakNight.ts）
+  if (event === 'leak_futon') { if (await leakFuton()) await nightVisitTalk(); return; }
+  if (event === 'rest_bed' && leakActive(s) && ownerOfRoom(s, hero.pos.room) === 'hero') { await G.ui.showInspect(t('leak.bed')); return; }
   // 個室の荷物・机・寝台・クローゼット（人の部屋の物と、自分の着替え。app/roomLook.ts）
   if (await inspectBedroom(id)) return;
   // 寝台と机の出来事は、自分に割り当てられた個室でだけ起きる（他人の部屋では眺めるだけ）
@@ -1526,6 +1535,8 @@ async function step(s: GameState): Promise<boolean> {
         s.phaseLeft = morningLeft(s.day > 1 ? heroWake(s) : undefined);
         log(s, t('log.morning', { day: s.day }), 'day');
       }
+      // 水漏れの夜の翌朝：泊めてもらった部屋で目を覚ましてから、自分の部屋へ（app/leakNight.ts）
+      if (leakWakeDue()) { showField(false); await fade(false); await leakWake(); await fade(true); }
       showField(true);
       await fade(false);
       if (escNews) { const r = escNews; escNews = null; await escMorningScene(r); }
@@ -2006,9 +2017,11 @@ async function step(s: GameState): Promise<boolean> {
         const inCell = isCell(homeOf(s, 'hero'));
         const alone = !wingMates(s).length;
         const ctext = inCell ? t(alone ? 'lnt.curfewCell' : 'curfew.textPrison') : t(alone ? 'lnt.curfewAlone' : 'curfew.text');
-        await alertDialog(t('curfew.title'), !inCell && sneakAllowed(s) && nightOutAllowed() ? `${ctext}\n${t('curfew.sneakHint', { n: LATE.sneakFine })}` : ctext, t('common.next'));
+        // 水漏れの夜は、抜け出しの案内と誘いを出さない（すぐ下で始まる。app/leakNight.ts）
+        const leak = leakDue(s);
+        await alertDialog(t('curfew.title'), !leak && !inCell && sneakAllowed(s) && nightOutAllowed() ? `${ctext}\n${t('curfew.sneakHint', { n: LATE.sneakFine })}` : ctext, t('common.next'));
         // 仲のいい人が、こっそり抜け出しに誘いに来る夜もある（app/lifeLate.ts）
-        if (nightOutAllowed()) await sneakCallScene();
+        if (!leak && nightOutAllowed()) await sneakCallScene();
         // 脱獄犯の主人公：奈落棟に落ちた夜の独り言（2026-12-04 本人OK）
         const cage = prisonNightLine(s);
         if (cage) await G.ui.playStory([{ speaker: 'hero', text: cage, expr: 'sad' }]);
@@ -2016,7 +2029,9 @@ async function step(s: GameState): Promise<boolean> {
         await escCurfew();
       }
       escSync(s);
-      if (await freeOrEnd()) return false;
+      await leakOpening();
+      // 水漏れの夜の話を終えた直後に閉じて開き直した時は、そのまま朝へ
+      if (leakStage(s) !== 'done' && await freeOrEnd()) return false;
       await fade(true);
       // 遊べる日の上限（config/playLimit.ts、2026-12-10 本人）：眠って翌朝へ移る前に止め、タイトルへ。
       // セーブは消灯の時点のまま残す。上限を外せば、同じセーブで眠ったところから翌朝へ進む

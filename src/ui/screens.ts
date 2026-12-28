@@ -3,6 +3,7 @@
  * ここは表示と入力だけを担当し、勝敗や関係の計算はしない。
  * 手帳には「プレイヤーが知っていること」だけを表示する（NPC の内部値や未発見の情報は出さない）。
  */
+import { leakActive } from '../core/leakNight';
 import { setActLabel } from './actlabel';
 import { reflScene, setRefl } from './btnrefl';
 import { ESC_ITEM_ORDER, escItemArt, escItemName } from '../story/escape';
@@ -553,7 +554,7 @@ export function hudUpdate(): void {
   setText(e.timer, fmtClock(clockMinutes(s)));
   const next = curfew ? null : nextSchedule(s);
   // 集合移動中：時計は止まっている。次の予定の代わりに集合中と出す
-  setText(e.phase, G.gather ? t('gather.hud') : curfew ? t('sched.sleepHint') : next ? t('hud.next', { what: t(`sched.${next.item.key}`), at: fmtClock(next.item.at), n: next.inMin }) : '');
+  setText(e.phase, G.gather ? t('gather.hud') : curfew ? t(leakActive(G.state) ? 'leak.hud' : 'sched.sleepHint') : next ? t('hud.next', { what: t(`sched.${next.item.key}`), at: fmtClock(next.item.at), n: next.inMin }) : '');
   const low = free && !curfew && !!next?.item.hard && next.inMin <= 10;
   e.timer.classList.toggle('low', low);
   e.phase.classList.toggle('low', low);
