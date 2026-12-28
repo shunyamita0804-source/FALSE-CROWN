@@ -11,7 +11,7 @@ import { announceClip } from '../audio/announce';
 import { Sound, type BgmId } from '../audio/audio';
 import { daysLeft, END_HERO, END_MATES, endingFacts, jobScenes, lineOk, mateScene, planFromId, TRUE_IDS, type EndLine, type EndingPlan, type HeroScene } from '../core/ending';
 import { shortName } from '../core/state';
-import { countJa, gatePeople, loverPromised, promiseCount, TRUE_END, trueFacts, type TrueText } from '../core/trueEnding';
+import { countJa, gatePeople, loverPromised, promiseCount, TRUE_END, trueFacts, trueStep, type TrueText } from '../core/trueEnding';
 import type { GameState } from '../core/types';
 import { fillNames, type NpcId } from '../data/characters';
 import { lineText } from '../i18n/data';
@@ -195,7 +195,7 @@ async function futurePart(x: Stage): Promise<void> {
   await x.scene(last, 1900);
 }
 
-/** 結末を流す。'again' は「選ぶ前に戻る」（トゥルー・アナザーだけ） */
+/** 結末を流す。'again' は「選ぶ前に戻る」（トゥルー・アナザーと、優勝の夜に館を出た時） */
 export async function storyEnding(id: string): Promise<'title' | 'again'> {
   const s = G.state!;
   const plan = planFromId(s, id);
@@ -208,8 +208,10 @@ export async function storyEnding(id: string): Promise<'title' | 'again'> {
     const lost = plan.kind === 'mateWon' ? job.mate : job.lost;
     const last = mateScene(plan);
     await load([picOf(won ? B.award : B.car), picOf(B.leave), picOf(won ? job.win : lost), picOf(job.mate), last ? picOf(last) : ''], ['phone', 'news', 'notice', 'bubble_you', 'bubble_me', 'years', titleArt(plan)]);
+    // 優勝の夜（app/trueNight.ts）から館を出た時は、授賞をもう見ている。封筒の誘いを選ぶ所へ戻れる
+    const night = won && trueStep(s) !== null;
     if (won) {
-      await awardPart(x);
+      if (!night) await awardPart(x);
       Sound.bgm('end_leave', 1600);
       await scene(B.leave);
       await futurePart(x);
@@ -228,7 +230,7 @@ export async function storyEnding(id: string): Promise<'title' | 'again'> {
       if (last) await scene({ bg: picOf(plan.kind === 'bothLost' ? B.leave : job.mate), lines: last.lines }, 900);
     }
     const kind = won ? T.happy : plan.kind === 'bad' ? T.bad : T.bitter;
-    return await titleCard(x, titleArt(plan), kind, x.fill(last?.title ?? B.titles[plan.kind === 'happy' ? 'happy' : 'bad']));
+    return await titleCard(x, titleArt(plan), kind, x.fill(last?.title ?? B.titles[plan.kind === 'happy' ? 'happy' : 'bad']), night);
   } finally { x.close(); }
 }
 
@@ -263,14 +265,24 @@ export async function observerRoom(fromChoice = false): Promise<'E_TRUE' | 'E_AN
   } finally { x.close(); }
 }
 
-/** 断る・引き受ける。時間の制限は無い */
-function trueChoice(x: Stage): Promise<boolean> {
+/** 2 つから選ぶ。時間の制限は無い */
+function choiceOf(box: HTMLElement, text: string, yes: string, no: string): Promise<boolean> {
   return new Promise((resolve) => {
-    const pick = (v: boolean) => { Sound.se('confirm'); clear(x.front); resolve(v); };
-    clear(x.front);
-    x.front.append(h('div', { class: 'end-choice' }, h('p', null, x.fill(TRUE_END.choice)),
-      h('div', null, button(lineText(TRUE_END.ui.decline), () => pick(true)), button(lineText(TRUE_END.ui.accept), () => pick(false)))));
+    const pick = (v: boolean) => { Sound.se('confirm'); clear(box); resolve(v); };
+    clear(box);
+    box.append(h('div', { class: 'end-choice' }, h('p', null, text),
+      h('div', null, button(lineText(yes), () => pick(true)), button(lineText(no), () => pick(false)))));
   });
+}
+/** 断る・引き受ける */
+const trueChoice = (x: Stage): Promise<boolean> => choiceOf(x.front, x.fill(TRUE_END.choice), TRUE_END.ui.decline, TRUE_END.ui.accept);
+
+/** 黒い封筒を読んだ後、夜の自分の部屋の上で選ぶ。書斎へ行くなら true */
+export async function letterChoice(): Promise<boolean> {
+  const box = h('div', { class: 'overlay clear end-letter-choice' });
+  const done = choiceOf(box, lineText(TRUE_END.night.choice), TRUE_END.ui.visit, TRUE_END.ui.leave);
+  const layer = openLayer(box, { pausesClock: true, name: 'ending' });
+  try { return await done; } finally { closeLayer(layer); }
 }
 
 /** 断る＝館を出る朝・門で待つ人・五年後・絵はがき。引き受ける＝一年後 */

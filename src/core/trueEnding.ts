@@ -1,8 +1,9 @@
 /**
  * トゥルーエンドとアナザーエンドの決まり（2026-12-22 本人 OK の台本。台詞は data/ending_true.json、歩く場面は app/trueNight.ts、画面は ui/ending.ts）。
  * - 条件：生活棟と奈落棟の謎を両方解いた端末で優勝する（謎は別々の大会でもよい。core/records.ts bothSecrets）。難易度は問わない
- * - 流れ：授賞 → 優勝の夜（無人の館を歩いて書斎の奥へ）→ オブザーバーとの話と選択 → 断る＝E_TRUE／引き受ける＝E_ANOTHER
- * - 途中で閉じても続きから：flags.trueNight が今の段（award → walk → room → done。「選ぶ前に戻る」と choice）
+ * - 流れ：授賞 → 優勝の夜（封筒の誘いに乗るか選ぶ。乗らなければ、ふだんの優勝の結末）→ 無人の館を歩いて書斎の奥へ → オブザーバーとの話と選択 → 断る＝E_TRUE／引き受ける＝E_ANOTHER
+ * - 途中で閉じても続きから：flags.trueNight が今の段（award → walk → room → done。「選ぶ前に戻る」と choice、館を出た結末からは walk）。
+ *   歩く段の中は flags.trueLetter（封筒を読んだ）と flags.trueGo（書斎へ行くと決めた）
  */
 import trueJson from '../data/ending_true.json';
 import { NPC_IDS, type NpcId } from '../data/characters';
@@ -19,9 +20,9 @@ export type TrueText = string | { t: string; f: string };
 export interface GateLines { hi: TrueText; left: TrueText; lover?: TrueText }
 export type TrueLine = EndLine & { v?: string };
 export const TRUE_END = trueJson as unknown as {
-  ui: Record<'year' | 'true' | 'trueSub' | 'another' | 'anotherSub' | 'back' | 'decline' | 'accept' | 'guide' | 'guideIn' | 'notNow' | 'gotKey' | 'gotMedals', string>;
+  ui: Record<'year' | 'true' | 'trueSub' | 'another' | 'anotherSub' | 'back' | 'decline' | 'accept' | 'guide' | 'guideIn' | 'notNow' | 'gotKey' | 'gotMedals' | 'visit' | 'leave', string>;
   omen: { living: TrueLine[]; prison: TrueLine[] };
-  night: { lines: TrueLine[]; letter: string; after: TrueLine[]; look: { table: string; screen: string; door: string } };
+  night: { lines: TrueLine[]; letter: string; after: TrueLine[]; choice: string; leave: TrueLine[]; look: { table: string; screen: string; door: string } };
   room: TrueLine[]; choice: string; decline: TrueLine[]; accept: TrueLine[]; morning: TrueLine[];
   gateLine: string; gateRival: string; gateSay: string;
   gate: Partial<Record<NpcId, GateLines>>; rival: Partial<Record<NpcId, GateLines>>;

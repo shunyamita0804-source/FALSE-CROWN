@@ -949,7 +949,7 @@ export function nightMood(s: GameState, npc: NpcId): NightMood {
   const today = (h: Hap) => h.day === s.day;
   const helped = A.haps.some((h) => today(h) && ((h.kind === 'rescued' && h.a === 'hero' && h.b === npc) || (h.kind === 'coopSplit' && h.a === npc && h.b === 'hero')))
     || (A.trouble?.[npc]?.day === s.day && ['together', 'asked', 'followed'].includes(A.trouble[npc]!.how))
-    || (lifeOf(s).gifted[`${s.day}:${npc}`] !== undefined && feelingDown(s, npc));
+    || (!['dislike', undefined].includes(lifeOf(s).gifted[`${s.day}:${npc}`]) && feelingDown(s, npc));
   if (helped) return { kind: 'thanks' };
   if (A.haps.some((h) => recent(s, h) && h.kind === 'broke' && h.a === npc && h.b === 'hero')) return { kind: 'askWhy' };
   const left = aliveIds(s).length;

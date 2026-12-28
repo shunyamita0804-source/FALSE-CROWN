@@ -78,7 +78,7 @@
 .end-choice { position: absolute; left: 0; right: 0; bottom: calc(34px + var(--safe-bottom)); display: flex; flex-direction: column; align-items: center; gap: 16px; animation: end-in 700ms ease both; }
 .end-choice p { margin: 0; padding: 10px 26px; font-size: 27px; line-height: 1.4; color: #f3ecdc; background: rgba(6, 8, 18, 0.72); border-radius: 8px; }
 .end-choice div { display: flex; gap: 34px; }
-.end-choice .btn { min-width: 240px; }
+.end-choice .btn { min-width: 260px; }
 .end-gate { position: absolute; inset: 0; animation: end-in 900ms ease both; }
 .end-gate img { position: absolute; left: 50%; bottom: 120px; height: 84%; transform: translateX(-50%); }
 .end-gate img.left, .end-gate img.right { height: 74%; filter: brightness(0.86); }

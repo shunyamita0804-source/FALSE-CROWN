@@ -1,11 +1,12 @@
 // トゥルーエンド・アナザーエンド（core/trueEnding.ts・app/trueNight.ts・ui/ending.ts、2026-12-23）：決勝の優勝 → 授賞 → 館を歩く → オブザーバーの部屋 → 選ぶ → 題字 → 選ぶ前に戻る。
+// 封筒を読んだ後に「このまま館を出る」を選ぶと、ふだんの優勝の結末になり、選ぶ前に戻って書斎へも行けるか（5 つ目の値が、その結末の id と題）。
 // 途中で落として開き直しても、その段から続くか。npm run build の後に sh scripts/with-preview.sh node scripts/check-true-ending.cjs [写真の保存先]（IPHONE=1 で 932×430、CASES=番号 で絞る、LOG=1 で全部の文）
 const { chromium, devices } = require('playwright');
 // [名前, 主人公の性別, 門で待つ人を決める式, 途中で落とすか]
 const CASES = [
-  ['相方（恋人・脱落済み）', 'm', "s.lover={id:n[1],day:3,missed:{},solved:[],seen:[]};s.actors[n[1]].alive=false;", true],
+  ['相方（恋人・脱落済み）', 'm', "s.lover={id:n[1],day:3,missed:{},solved:[],seen:[]};s.actors[n[1]].alive=false;", true, 'E_WIN_MATE'],
   ['友だち3人・約束を破った', 'f', "s.friend=Object.fromEntries(n.map((x,i)=>[x,i<4?90-i*5:0]));s.flags.betrayals_hero=2;", false],
-  ['決勝の相手', 'm', "s.friend=Object.fromEntries(n.map((x)=>[x,0]));", false],
+  ['決勝の相手', 'm', "s.friend=Object.fromEntries(n.map((x)=>[x,0]));", false, 'E_WIN'],
 ];
 (async () => {
   const out = process.argv[2] || null;
@@ -14,7 +15,7 @@ const CASES = [
   let bad = 0; const check = (n, ok, d = '') => { if (!ok) bad++; console.log(`${ok ? 'OK  ' : 'FAIL'} ${n} ${d}`); };
   const pick = process.env.CASES ? process.env.CASES.split(',').map(Number) : CASES.map((_, i) => i);
   const run = async (ci) => {
-    const [name, g, patch, restart] = CASES[ci];
+    const [name, g, patch, restart, home] = CASES[ci];
     const ctx = await browser.newContext({ ...dev, deviceScaleFactor: Number(process.env.DPR || 1) });
     const page = await ctx.newPage();
     const errs = []; page.on('pageerror', (e) => errs.push(String(e))); page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
@@ -44,6 +45,7 @@ const CASES = [
         const r = await page.evaluate(() => {
           const G = window.__fc.G; const q = (x) => document.querySelector(x); const vis = (e) => !!e && e.offsetParent !== null;
           if (q('.end-title-foot')) return { at: 'title', text: q('.end-title-text').innerText.replace(/\n/g, ' ') };
+          if (q('.end-letter-choice .end-choice')) return { at: 'letter', text: q('.end-choice p').innerText };
           if (q('.end-choice')) return { at: 'choice', text: q('.end-choice p').innerText };
           if (G.state?.flags.trueNight === 'walk' && G.fieldActive) return { at: 'walk', text: '' };
           const d = q('.dlg-screen .dlg-text'); const pic = q('.end-img')?.style.backgroundImage.match(/end_\w+|op_\w+|ending\w+/)?.[0] ?? '';
@@ -77,11 +79,30 @@ const CASES = [
       await page.waitForTimeout(700);
       return page.evaluate(() => window.__fc.G.state.actors.hero.pos.room);
     };
-    let r = await until('walk');
-    check(`${name}：授賞の後、自分の部屋から歩ける`, !r.wrong && await step() === 'walk', r.wrong ? `${r.at} ${r.text}` : '');
+    const st = () => page.evaluate(() => { const G = window.__fc.G; return { e: G.state?.ending, all: G.meta.endings, w: G.meta.wins, c: G.meta.clears }; });
+    const awards = () => texts.filter((x) => x.includes('もう一度、ホールに響いた')).length;
+    let r = await until('letter');
+    check(`${name}：封筒を読んだ後、行くかどうかを選べる`, !r.wrong, r.wrong ? `${r.at} ${r.text}` : '');
+    if (r.wrong) { await ctx.close(); return; }
+    if (restart) { await resume(); r = await until('letter'); check(`${name}：選ぶ途中で落としても、同じ所で選べる（封筒は読み直さない）`, !r.wrong && texts.filter((x) => x.includes('黒い封筒が差し込まれて')).length === 1, r.text); }
+    if (home) {
+      await page.getByRole('button', { name: 'このまま館を出る' }).tap();
+      r = await until('title');
+      const w = await st();
+      check(`${name}：館を出る → ハッピーエンド`, !r.wrong && r.text.includes('ハッピーエンド') && w.e === home && w.all.join() === home && w.c === 1, `${r.text} ${JSON.stringify(w)}`);
+      check(`${name}：授賞は 1 回だけ`, awards() === 1, String(awards()));
+      await page.waitForTimeout(700); await shot('title_home');
+      if (restart) { await resume(); r = await until('title'); check(`${name}：館を出た後に落としても、同じ結末（授賞は出ない）`, !r.wrong && r.text.includes('ハッピーエンド') && awards() === 1, r.text); }
+      await page.getByRole('button', { name: '選ぶ前に戻る' }).tap(); await page.waitForTimeout(1800);
+      r = await until('letter');
+      check(`${name}：館を出た結末から、選ぶ前に戻る`, !r.wrong, r.wrong ? `${r.at} ${r.text}` : '');
+    }
+    await page.getByRole('button', { name: '書斎へ行く' }).tap();
+    r = await until('walk');
+    check(`${name}：書斎へ行くと決めたら、自分の部屋から歩ける`, !r.wrong && await step() === 'walk', r.wrong ? `${r.at} ${r.text}` : '');
     if (r.wrong) { await ctx.close(); return; }
     await shot('walk_room');
-    if (restart) { await resume(); r = await until('walk'); check(`${name}：歩く段で落としても、部屋から歩ける（封筒は読み直さない）`, !r.wrong && texts.filter((x) => x.includes('黒い封筒')).length === 1); }
+    if (restart) { await resume(); r = await until('walk'); check(`${name}：歩く段で落としても、部屋から歩ける（選び直しも出ない）`, !r.wrong, r.at); }
     const at = [await door('out')];
     await page.evaluate(() => { const { G, rooms } = window.__fc; G.interact({ kind: 'door', door: rooms.living_hallway.doors.find((x) => x.id === 'room3') }); });
     await page.waitForTimeout(900); await shot('hall_door');
@@ -97,7 +118,6 @@ const CASES = [
     check(`${name}：選ぶところまで`, !r.wrong, r.wrong ? `${r.at} ${r.text}` : '');
     await page.getByRole('button', { name: '断る' }).tap();
     r = await until('title');
-    const st = () => page.evaluate(() => { const G = window.__fc.G; return { e: G.state?.ending, all: G.meta.endings, w: G.meta.wins, c: G.meta.clears }; });
     let v = await st();
     check(`${name}：断る → トゥルーエンド`, !r.wrong && r.text.includes('トゥルーエンド') && v.e === 'E_TRUE' && v.c === 1, `${r.text} ${JSON.stringify(v)}`);
     await page.waitForTimeout(700); await shot('title_true');
