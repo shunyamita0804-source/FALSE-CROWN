@@ -100,3 +100,7 @@
 .match.prison .m03-prep:has(.m03-prev) .m03-hold { max-width: 580px; padding: 8px 12px; }
 .match.prison .m03-prep:has(.m03-prev) .m03-hold > .col { flex: 1; min-width: 300px; }
 .match.prison .m03-prep:has(.m03-prev) .m03-hold .small.dim { display: none; }
+.match.prison .m02-break.tight .mq-rv-row .dim { white-space: nowrap; font-size: 0.8em; }
+/* 932×430 で「カードを選ぶ」が 2 行に割れていた */
+.match.prison .p05-go { margin-left: 4px; min-width: 136px; }
+.match.prison .p05 .btn-primary { white-space: nowrap; padding-left: 12px; padding-right: 12px; letter-spacing: 0; }

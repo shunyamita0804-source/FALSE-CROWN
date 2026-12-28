@@ -242,3 +242,4 @@ README・placement.json・制作側の検査結果は `docs/assets/prison/` に�
 - ボタンを `h('button')` で作る時は `btn btn-primary`。`btn primary` だと絵が張られない（`tests/abyss_ui.test.ts`）。
 - 使っていない v11 の絵（gap_plaque、mirror_axis、bar_red など）は、別の部品に替えたか、線を画面側で描いている物。入れ忘れではない。
 - 確認：`scripts/check-abyss.cjs`（844×390 と `IPHONE=1` の 932×430）、`check-s07.cjs`（開発者メニューの名前が変わって入れなくなっていたのを直した）、会話の札の `check-p05-talk` ほか6本、`check-pair-draft.cjs`。
+- 腕立て勝負：枠の中の連打で40回を超えると0回の負けになっていたのを直した（`pushupGauge` の counted）。回数が増えて周期が延びる時に、印の位置が飛ばないようにした。
