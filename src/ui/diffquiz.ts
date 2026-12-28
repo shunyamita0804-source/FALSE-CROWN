@@ -109,7 +109,7 @@ export class DiffQuiz {
   private drawPanel(): void {
     clear(this.panel);
     const n = this.picked.size;
-    const ok = h('button', { class: 'btn primary dq-ok', type: 'button' }, t('dq.confirm', { n, k: this.set.k }));
+    const ok = h('button', { class: 'btn btn-primary dq-ok', type: 'button' }, t('dq.confirm', { n, k: this.set.k }));
     ok.addEventListener('click', () => this.finish());
     this.panel.append(
       h('div', { class: 'mq-prompt' }, t('dq.ask', { k: this.set.k })),

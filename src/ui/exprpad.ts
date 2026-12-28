@@ -106,6 +106,6 @@ export class ExprPad {
     const tb = this.opts.timeBonus?.();
     this.foot.append(
       h('span', { class: 'xp-pts' }, this.sent ? t('xp.sent') : ok ? t(tb === undefined ? 'xp.ptsNoTime' : 'xp.pts', { c: CORRECT, k: Math.min(CARD_MAX, n * PER_CARD), n, tb: tb ?? 0 }) : t('xp.hint')),
-      h('button', { class: 'btn primary xp-ok', type: 'button', 'data-k': 'ok', disabled: this.sent || !ok }, t('xp.ok')));
+      h('button', { class: 'btn btn-primary xp-ok', type: 'button', 'data-k': 'ok', disabled: this.sent || !ok }, t('xp.ok')));
   }
 }

@@ -158,7 +158,7 @@ export function renderP10(v: P10View, ui: MatchUi): { main: Child; side: Child }
   const side = [
     h('div', { class: 'box scroll grow' }, h('h4', null, t('m01.rank')), table, h('div', { class: 'small dim', style: 'margin-top:6px' }, t(K('p10.tableNote'), { c: CAP_PTS, m: CENTER_PTS }))),
     v.games === 1 ? h('div', { class: 'box' }, h('div', { class: 'small' }, t('h06.sideNote'))) : h('div', { class: 'box' }, h('h4', null, t('p10.gameTitle', { n: shownGame + 1 })), h('div', { class: 'small' }, t('p10.firstNote', { name: ui.name(v.players[(shownGame) % 2]) })),
-      p10GamePts(v.gamePts, points, shownGame).map(([a, b], g) => h('div', { class: 'small dim' }, t('p10.gameRow', { n: g + 1, na: ui.name(v.players[0]), a, b, nb: ui.name(v.players[1]) })))),
+      p10GamePts(v.gamePts, points, shownGame).map(([a, b], g) => h('div', { class: 'small dim p10-gamerow' }, t('p10.gameRow', { n: g + 1, na: ui.name(v.players[0]), a, b, nb: ui.name(v.players[1]) })))),
   ];
 
   const marks: Record<number, string> = {};
@@ -240,6 +240,6 @@ export function renderP10(v: P10View, ui: MatchUi): { main: Child; side: Child }
     }
   }
   const main = h('div', { class: `hx7 pz7${v.games === 1 ? ' h06' : ''}` }, h('div', { class: 'hx7-left' }, board),
-    h('div', { class: 'hx7-panel' }, head, body, talkNow(v, ui), h('div', { class: 'small fb-note pz-note' }, note), h('div', { class: 'hx7-foot' }, foot), done ? null : h('div', { class: 'small dim' }, t(K('p10.legend')))));
+    h('div', { class: 'hx7-panel' }, head, body, talkNow(v, ui), h('div', { class: 'small fb-note pz-note' }, note), h('div', { class: 'hx7-foot', ...(done ? { 'data-done-slot': '' } : {}) }, foot), done ? null : h('div', { class: 'small dim' }, t(K('p10.legend')))));
   return { main, side };
 }
