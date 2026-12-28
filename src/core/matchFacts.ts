@@ -10,6 +10,7 @@
  */
 import type { CharId } from '../data/characters';
 import { lifeOf } from './life';
+import { noteMoments } from './moments';
 import type { GameState, MatchSlot } from './types';
 import { arkcBlack, arkcLogs, isArkChase, type ArkcState } from '../matches/ark_chase';
 import { parkDist } from '../matches/park_ai';
@@ -230,6 +231,8 @@ export function noteMatchFacts(s: GameState, slot: MatchSlot): void {
   // 感想のための読み取りで、大会の進行を止めない
   try { FACTS[slot.id]?.(slot.state as never, slot.players, add); } catch (e) { console.warn('matchFacts', slot.id, e); }
   factMem(s)[slot.kind] = { day: s.day, match: slot.id, of };
+  // 大会を通して残す分（終盤の振り返りと決勝の朝）
+  noteMoments(s, slot);
 }
 
 /** その日の、その人の事実（無ければ空） */
