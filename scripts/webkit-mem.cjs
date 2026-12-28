@@ -18,7 +18,7 @@ const where = (page) => page.evaluate(() => {
   let cv = 0; for (const c of document.querySelectorAll('canvas')) cv += c.width * c.height * 4 / 1048576;
   return { at: s ? `D${s.day} ${s.phase} ${s.match?.id ?? s.actors.hero.pos.room} ${w.layer().top ?? ''}` : 'title', tex: Math.round(tex), cv: Math.round(cv), dom: document.querySelectorAll('*').length };
 });
-const rows = []; let peak = 0; const t0 = Date.now();
+const rows = [], floor = []; let peak = 0, squeezed = Date.now(); const t0 = Date.now();
 const detail = async (pid, title) => { const t = await sh('sudo', 'vmmap', '-summary', pid); console.log(`[vmmap] ${title}\n` + t.split('\n').filter((l) => /WebKit Malloc|JS |Gigacage|IOSurface|IOAccel|CG |Image|MALLOC|CoreAnim|VM_ALLOCATE|mapped file|TOTAL|Physical footprint/i.test(l)).map((l) => l.slice(0, 140)).join('\n')); };
 pw.chromium.launch = async () => {
   const b = await pw.webkit.launch(), ctx0 = b.newContext.bind(b);
@@ -33,6 +33,14 @@ pw.chromium.launch = async () => {
           if (w) {
             const r = { s: Math.round((Date.now() - t0) / 1000), ...w, content: Math.round(c.mb), gpu: Math.round(g.mb) }; rows.push(r);
             console.log(`[wk] ${r.s}s 中身${r.content} 絵${r.gpu} 計${r.content + r.gpu}MB｜館内の絵${r.tex} canvas${r.cv} 部品${r.dom}｜${r.at}`);
+            // GC=1：15 秒ごとに、ごみ集めと「メモリが足りない」の知らせ（iPhone が落とす前に出すのと同じ物）を送り、それでも残る量を見る
+            if (process.env.GC && Date.now() - squeezed > 15000 && c.pid) {
+              squeezed = Date.now();
+              await page.requestGC().catch(() => {}); await sh('notifyutil', '-p', 'org.WebKit.lowMemory'); await new Promise((q) => setTimeout(q, 1500));
+              const c2 = await top('WebKit.WebContent'), g2 = await top('WebKit.GPU'); floor.push({ at: r.at, c: c2.mb, g: g2.mb });
+              console.log(`[しぼる] ${r.s}s 中身${r.content}→${Math.round(c2.mb)} 絵${r.gpu}→${Math.round(g2.mb)}｜${r.at}`);
+              if (floor.length % 4 === 1) await detail(c.pid, `しぼった後の中身 ${r.at}`);
+            }
             if (r.content + r.gpu > peak + 60) { peak = r.content + r.gpu; await detail(c.pid, `中身 ${r.at}`); await detail(g.pid, `絵 ${r.at}`); }
           }
           await new Promise((r) => setTimeout(r, 3000));

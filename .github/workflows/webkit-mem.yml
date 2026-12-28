@@ -42,22 +42,31 @@ jobs:
       - run: npx vite build
       - name: 歩きながら測る
         env:
-          SECS: 240
+          SECS: 90
+          GC: 1
         run: |
           npx vite preview --port 4173 --strictPort >/dev/null 2>&1 &
           sleep 4
           perl -e 'alarm shift; exec @ARGV' 600 node scripts/webkit-mem.cjs scripts/audit-ark-walk.cjs || true
 
   soak:
-    name: DAY${{ matrix.day }} から
+    name: DAY${{ matrix.day }} から（${{ matrix.ref || 'この枝' }}）
     runs-on: macos-15
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        day: [1, 4, 7, 9]
+        day: [1]
+        ref: ['main', '']
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - uses: actions/checkout@v4
+        with:
+          path: tools-now
+          sparse-checkout: scripts
+      - run: cp tools-now/scripts/*.cjs scripts/ && rm -rf tools-now
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -69,6 +78,7 @@ jobs:
         env:
           DAYS: ${{ matrix.day }}
           SPAN: 3
+          GC: 1
           SEED: 5
           EVERY: 99999
         run: |
@@ -78,6 +88,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: webkit-mem-${{ matrix.day }}
+          name: webkit-mem-${{ matrix.day }}-${{ matrix.ref || 'branch' }}
           path: mem.json
           if-no-files-found: ignore
