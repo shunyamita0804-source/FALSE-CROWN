@@ -123,7 +123,7 @@ export interface RoomDef {
   /** 照明を消した背景（背景と同じ大きさ。照明の器具とにじみだけが違う。個人用 3、2026-12-01）。いつ消すかは FieldScene の lightsOffNow */
   lightsOff?: string;
   /** 背景の上に原寸で置く小さな絵（トイレ前室の案内板など。当たり判定なし。x, y は左上のピクセル） */
-  decals?: { image: string; x: number; y: number; w: number; h: number; depth: number; underlay?: true; blend?: 'add' }[];
+  decals?: { image: string; x: number; y: number; w: number; h: number; depth: number; underlay?: true; blend?: 'add'; /** このフラグが立っている間だけ描く（水漏れの夜の水たまり・布団） */ showIf?: string }[];
   /** 案内板の文字（板の中心。文字は rooms の訳を通す。奈落棟の水回りの無地の板） */
   signs?: { text: string; x: number; y: number; depth: number; size?: number; color?: string }[];
   /** 上の帯（時刻・場所）の下に部屋全体を収める（帯の分だけ少し引いて写す。トイレの内部の奥の壁の上の表示が帯に隠れないように） */
@@ -198,6 +198,19 @@ const BEDROOM_PLATE: [number, number, number][] = [160, 385, 608, 1439, 1664, 18
 
 type RoomSrc = Omit<RoomDef, 'props' | 'ambient'> & { props?: PlacedProp[] };
 
+/** 水漏れの夜（core/leakNight.ts）：主人公の部屋の水たまりとバケツ・洗面器、泊めてくれた人の部屋の布団 */
+function leakDecals(room: string): RoomDef['decals'] {
+  const P = 'props/leak/', wet = `leakWet:${room}`, futon = `leakFuton:${room}`, fold = `leakFold:${room}`;
+  return [
+    { image: `${P}puddle_l`, x: 372, y: 452, w: 230, h: 154, depth: 0.3, showIf: wet },
+    { image: `${P}puddle_s`, x: 330, y: 606, w: 130, h: 84, depth: 0.3, showIf: wet },
+    { image: `${P}bucket`, x: 170, y: 372, w: 76, h: 100, depth: 585, showIf: wet },
+    { image: `${P}basin`, x: 432, y: 464, w: 96, h: 87, depth: 540, showIf: wet },
+    { image: `${P}futon`, x: 400, y: 405, w: 250, h: 112, depth: 0.4, showIf: futon },
+    { image: `${P}futon_folded`, x: 1002, y: 268, w: 120, h: 77, depth: 338, showIf: fold },
+  ];
+}
+
 function bedroom(owner: string, i: number): RoomSrc {
   return {
     id: `bedroom_${owner}`, name: '個室', floor: '3F', area: 'living', theme: 'living', w: 20, h: 14, image: 'maps/3f/living_bedroom', closeUp: true,
@@ -213,8 +226,11 @@ function bedroom(owner: string, i: number): RoomSrc {
       // 右奥の衣装棚と、その前に置いた荷物（2026-12-23 本人。app/roomLook.ts）
       { id: `bag_${owner}`, x: 16, y: 5, area: [16, 4, 17, 4], text: '持ってきた荷物だ。' },
       { id: `closet_${owner}`, x: 15, y: 4, area: [14, 2, 18, 3], on: [1014, 40, 181, 190], markY: 100, text: 'クローゼットだ。' },
+      // 水漏れの夜に敷いてもらった布団（app/leakNight.ts）
+      { id: `futon_${owner}`, x: 8, y: 9, area: [6, 6, 9, 8], on: [400, 405, 250, 112], text: '敷いてもらった布団だ。', event: 'leak_futon', showIf: `leakFuton:bedroom_${owner}` },
     ],
     spots: S([[10, 7], [8, 10], [12, 10]]),
+    decals: leakDecals(`bedroom_${owner}`),
   };
 }
 

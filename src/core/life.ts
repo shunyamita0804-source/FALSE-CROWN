@@ -130,6 +130,8 @@ export const personOf = (npc: NpcId): Person | undefined => DATA.people[npc];
 export const mishapOf = (npc: NpcId): Mishap | undefined => DATA.mishap[npc];
 
 export interface LifeState {
+  /** 水漏れの夜（core/leakNight.ts） */
+  leak?: import('./leakNight').LeakState;
   /** 持っている品（取った日。傷む品はその日のうち） */
   bag: { id: ItemId; day: number }[];
   /** 冷蔵庫：その日の在庫と、主人公がその日に取った数 */

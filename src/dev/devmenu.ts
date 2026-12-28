@@ -5,6 +5,9 @@
  * - 奈落マッチ・脱落の検証（開発用の配置変更であることを明示）
  * ここでの操作は検証専用で、通常のプレイには影響しない。
  */
+import { lifeOf } from '../core/life';
+import { chanceOf } from '../core/chanceEvents';
+import { leakHosts, leakPossible } from '../core/leakNight';
 import { draftOpts } from '../matches/pairdraft';
 import { TALK_PROTO } from './talkproto';
 import { strategyEnabled } from '../core/strategy';
@@ -921,6 +924,19 @@ export function devMenu(): Promise<GameState | null> {
       }
       await alertDialog('開始できません', `${NPC_BY_ID.npc_07_tachibana.short}が DAY2 の夜まで残る大会が作れませんでした。もう一度試してください。`);
     };
+    /** 水漏れの夜（app/leakNight.ts）：消灯の始まりから。close＝同性の全員と打ち解けている／他人のまま（断られやすい） */
+    const leakCase = async (close: boolean) => {
+      const s = await wingDay2('night', 'living');
+      if (!s) return;
+      s.phase = 'curfew';
+      s.phaseLeft = phaseDuration('curfew');
+      s.flags[`outNight:${s.day}`] = true;
+      delete lifeOf(s).leak;
+      chanceOf(s).today = { day: s.day, id: 'leak' };
+      for (const n of leakHosts(s)) s.friend = { ...(s.friend ?? {}), [n]: close ? 55 : 0 };
+      if (!leakPossible(s)) { await alertDialog('開始できません', '生活棟に同性の参加者がいない大会でした。もう一度試してください。'); return; }
+      done(s);
+    };
     /** 参加者のカスタマイズ（v0.157.0、PR #326）：製品版の鍵を外して参加者登録を開く（2 画面目に「おまかせ／自分で選ぶ」）。選んだ顔ぶれでオープニングから */
     const castCase = async () => {
       const prev = devLocks();
@@ -1124,7 +1140,7 @@ export function devMenu(): Promise<GameState | null> {
               go(c.id, `${NPC_BY_ID[c.npc].short} ${c.id}${c.wing === 'prison' ? '・奈落棟' : ''}`), go('meal', '食事', c.wing, 'night'), go(c.wing === 'prison' ? 'game:s07' : 'game:s02', '遊び', c.wing, 'night'), b('▶', () => { callPick++; render(); }));
           })(),
           row(tag('仮'), h('small', { class: 'dim' }, '確率で起きる'), ...([['lost', '落とし物'], ['letter', '手紙'], ['lots', 'くじ'], ['bell', '非常ベル'], ['dark', '停電'], ['hat', '看守の帽子'], ['search', '抜き打ち点検'], ['cold', '冷える夜']] as [ChanceId, string][]).map(([id, label]) => b(label, () => void chanceCase(id)))),
-          row(tag('仮'), h('small', { class: 'dim' }, '夜'), b('ナイト・ブラフ', () => void nightCase('bluff')), b('直談判（奈落棟）', () => void nightCase('petition')), b('深夜ラジオ', () => void nightCase('radio')), b('ナイト・ブラフ・代わりの人', () => void nightCase('bluff', true)), b('直談判・代わりの人', () => void nightCase('petition', true)), b('深夜ラジオ・代わりの人', () => void nightCase('radio', true)))),
+          row(tag('仮'), h('small', { class: 'dim' }, '夜'), b('水漏れの夜', () => void leakCase(true)), b('水漏れの夜・他人のまま', () => void leakCase(false)), b('ナイト・ブラフ', () => void nightCase('bluff')), b('直談判（奈落棟）', () => void nightCase('petition')), b('深夜ラジオ', () => void nightCase('radio')), b('ナイト・ブラフ・代わりの人', () => void nightCase('bluff', true)), b('直談判・代わりの人', () => void nightCase('petition', true)), b('深夜ラジオ・代わりの人', () => void nightCase('radio', true)))),
         // DAY4 ラスト・サバイバルは 2026-12-13、DAY5 クラウン・カンパニーは 2026-12-24 の本人の指示で本編入り（docs/ls.md・docs/comp.md）
         sec('【DAY4】', '9人・3チーム（DAY1〜3は自動対戦）', row(tag('正式'), b('ラスト・サバイバル', () => void mainAt(4, 'ls')), h('small', { class: 'dim' }, '旧'), b('四択の回廊（仮）', () => void mainAt(4, 'cq'))),
           row(h('small', { class: 'dim' }, '本編の流れ'), b('DAY4 の朝から（生活棟）', () => void startAt(4, 'morning', 'living', undefined, true)), b('DAY4 の朝から（奈落棟）', () => void startAt(4, 'morning', 'prison', undefined, true)), b('DAY4 の夜（生活棟）', () => void startAt(4, 'night', 'living', undefined, true)))),
