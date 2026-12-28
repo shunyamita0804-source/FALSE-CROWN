@@ -64,7 +64,7 @@ import { ROOMS } from "../../world/maps";
 import { requestRender, requestSmooth } from "../../display/renderGate";
 import { Sound, type SeName } from "../../audio/audio";
 import { closeTalkLayers, type HallHooks } from "../hall";
-import { cancelLayers, h, closeLayer, openLayer, toast, choose, fade, setHidden, type Layer } from "../dom";
+import { button, cancelLayers, h, closeLayer, openLayer, toast, choose, fade, setHidden, type Layer } from "../dom";
 import { face, portraitUrl } from "../art";
 import { setReceptionCounter } from "../../world/furniture";
 import { canvasImage, releaseCanvasImages, setWorldCanvas, worldCanvasDefs } from "../worldcanvas";
@@ -83,7 +83,7 @@ import { arkcBetweenGames, arkcFinale } from "./arkchasereveal";
 import { assetUrl, charFolder } from "../../assets/registry";
 
 // 確認の台本（scripts/check-ark-chase.cjs）が使う入口
-(window as unknown as { __arkc?: unknown }).__arkc = { ARKC_HIDES, ARKC_DOORS, ARKC_GADGETS, ARK2_PASSAGES, ARKC_TOTAL, arkcAct, arkcTick, arkcValid, ark2Floor, worldCanvasDefs, canvasImage };
+(window as unknown as { __arkc?: unknown }).__arkc = { ARKC_HIDES, ARKC_DOORS, ARKC_GADGETS, ARK2_PASSAGES, ARKC_TOTAL, arkcAct, arkcPhaseLeft, arkcTick, arkcValid, ark2Floor, worldCanvasDefs, canvasImage };
 const PHASE: Record<ArkcPhase, string> = { entry: "探索会場へ", explore: "追いかけっこ", break: "休憩", interval: "結果発表", done: "決着" };
 /** 仕掛けの置物の絵と幅（2026-12-23 会社の絵の納品。停電の盤は前からある動力室の端末） */
 const GADGET_ART: Record<ArkcGadget, [string, number]> = {
@@ -948,11 +948,12 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     skipBtn.textContent = restRounds > 1 ? `${skipTo}（残り${restRounds}ラウンド）` : skipTo;
     cheerNote.textContent = me.cheerReadyAt > s.t ? `次の応援まで ${sec(me.cheerReadyAt - s.t)}秒` : focus && arkcBlack(arkcP(s, focus).role) !== black ? "ちがう陣営の人は応援できません" : focus && !arkcP(s, focus).alive ? "倒れた人は見るだけ" : !can ? "今は応援できません（同時に2人まで・同じ人は少し間をあける）" : "足が4秒だけ1.2倍になります";
   };
-  const skipToEnd = async () => {
+  /** sure：倒れた時の画面の大きいボタンから（残りラウンドも書いてあるので、もう一度は聞かない） */
+  const skipToEnd = async (sure = false) => {
     if (!ghost() || s.phase === "done") return;
     const asked = arkcGameNo(s);
     const rest = s.round < ARKC_RULES.rounds ? `ラウンド${s.round}〜${ARKC_RULES.rounds}` : `ラウンド${s.round}`;
-    const ok = await choose(arkcGames(s) > 1 ? "このゲームの結果まで" : "結果まで早送り", `残りの追いかけっこ（${rest}）を自動で進めて、${arkcGameNo(s) < arkcGames(s) ? "第1ゲームの結果を出します。第2ゲームは復活して、もう一度遊べます。" : "結果を出します。"}`, [{ label: "早送りする", value: true }], { pauses: false, cancel: false });
+    const ok = sure || await choose(arkcGames(s) > 1 ? "このゲームの結果まで" : "結果まで早送り", `残りの追いかけっこ（${rest}）を自動で進めて、${arkcGameNo(s) < arkcGames(s) ? "第1ゲームの結果を出します。第2ゲームは復活して、もう一度遊べます。" : "結果を出します。"}`, [{ label: "早送りする", value: true }], { pauses: false, cancel: false });
     // 選んでいる間に場面が進んでいたら、次のゲームまで飛ばさない
     if (!ok || disposed || !ghost() || arkcGameNo(s) !== asked || (s.phase !== "explore" && s.phase !== "break")) return;
     positions();
@@ -1145,24 +1146,34 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       { pausesClock: false, name: "arkcBreak" },
     );
   };
+  /** 倒れた後にどうするかを、まだ選んでいない（選ぶ前にラウンドが終わったら、次のラウンドの始めにもう一度出す） */
+  let downOpen = false;
+  /** 倒れた時：結果まで進むか、残って見守るかを選ぶ（2026-12-28 本人。前は 5 秒で消え、飛ばすのは下の小さいボタンだけだった） */
   const showDown = () => {
     closeOverlay();
     closeKnow();
+    downOpen = true;
+    const answer = (skip: boolean) => { downOpen = false; closeOverlay(); if (skip) void skipToEnd(true); };
+    const restRounds = ARKC_RULES.rounds - s.round + 1;
+    const acts = [
+      button("見守る・応援する", () => answer(false), { cls: "arkc-down-watch" }),
+      button(`${arkcGames(s) > 1 ? "このゲームの結果まで進む" : "結果まで進む"}（残り${restRounds}ラウンド）`, () => answer(true), { kind: "primary", cls: "arkc-down-skip" }),
+    ];
+    // 感染・ワクチンのボタンを押していた指が、そのまま当たらないように
+    for (const b of acts) b.disabled = true;
+    window.setTimeout(() => { for (const b of acts) b.disabled = false; }, 700);
     const by = hero().by, misfire = arkcBlack(hero().role);
     overlay = openLayer(
-      h("div", { class: "overlay ark2-death-overlay arkc-down", "data-testid": "arkc-down", onclick: () => closeOverlay() },
+      h("div", { class: "overlay ark2-death-overlay arkc-down", "data-testid": "arkc-down" },
         h("small", null, "INFECTED"),
         h("h2", null, "あなたは感染した"),
         misfire ? h("p", { class: "arkc-misfire" }, "誤爆：味方の感染者は、あなたが協力者だと知らなかった") : null,
         by ? h("div", { class: "ark2-deaths" }, h("div", { class: "ark2-dead-person" }, face(by), h("b", null, `${ui.name(by)}に襲われた`))) : null,
         h("p", null, "ここからは幽霊です。顔を選んで見守り、同じ陣営の仲間を応援できます（陣営の点はまだ入ります）。", arkcGameNo(s) < arkcGames(s) ? "第2ゲームでは復活します。" : ""),
-        h("small", { class: "dim" }, "タップで閉じる"),
+        h("div", { class: "arkc-down-acts" }, acts),
       ),
       { pausesClock: false, name: "arkcDown" },
     );
-    const mine = overlay;
-    // 5 秒の間にラウンドが終わっていたら、休憩の画面の方は閉じない
-    window.setTimeout(() => { if (overlay === mine) closeOverlay(); }, 5000);
   };
 
   // ---------------------------------------------------------------- 毎フレーム
@@ -1224,8 +1235,10 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       clearFieldArt = installArt();
     }
     if (s.phase === "break") { for (const id of s.players) clear(id); showBreak(); Sound.se("arkcAnnounce"); }
-    if (s.phase === "interval") { closeOverlay(); closeNotice(); gather(); void between(); }
+    if (s.phase === "explore" && downOpen && ghost()) showDown();
+    if (s.phase === "interval") { downOpen = false; closeOverlay(); closeNotice(); gather(); void between(); }
     if (s.phase === "done") {
+      downOpen = false;
       closeOverlay();
       closeNotice();
       gather();

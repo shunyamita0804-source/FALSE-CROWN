@@ -24,7 +24,7 @@ const toLines = (npc: NpcId, ls: LineT[], vars: Record<string, string>): StoryLi
   ls.map(([text, expr]) => ({ speaker: text.startsWith('（') ? 'narrator' : npc, text: fillChat(text, vars, npc), expr: expr || 'normal' }));
 
 /** 呼びかけの一言（仲良し段の言い方 → 録音済みの呼びかけ → 台詞の表） */
-function callout(s: GameState, npc: NpcId): StoryLine {
+export function callout(s: GameState, npc: NpcId): StoryLine {
   const cc = closeLine(s, npc, 'callout');
   if (cc) return { speaker: npc, text: cc.text, expr: 'smile' };
   const clip = voiceClip(npc, 'callout');
@@ -74,23 +74,26 @@ export async function playChatTopic(npc: NpcId, called: boolean, pick?: ChatPick
   return last;
 }
 
+/** 相手から来た話を終えた印（少し間をおいて次の人が来る） */
+export function closeApproach(s: GameState, npc: NpcId): void {
+  const a = s.actors[npc];
+  a.busyUntil = s.simTime + 3000;
+  a.talkCd.hero = s.simTime + CONFIG.npc.approachHeroCooldown;
+  // 時刻で残す（true だと、奈落マッチの後に会った事も、朝に話した事も「いつ」が消える。決勝の朝に「戻ってきたよ」と言い直していた。2026-12-25 通し）
+  s.flags[`heroTalk:${s.day}:${npc}`] = clockMinutes(s);
+  s.flags[`heroMet_${npc}`] = true;
+  noteTalkClosed(s);
+}
+
 /** 相手から話しかけてきた雑談（会話の画面は開かない）。済んだら少し間をおいて次の人が来る */
 export async function playApproachChat(npc: NpcId): Promise<boolean> {
   const s = G.state;
   if (!s) return false;
-  const a = s.actors[npc];
   const was = G.heroBusy;
   G.heroBusy = true;
   try {
     const ok = (await playChatTopic(npc, true)) !== null;
-    if (G.state === s) {
-      a.busyUntil = s.simTime + 3000;
-      a.talkCd.hero = s.simTime + CONFIG.npc.approachHeroCooldown;
-      // 時刻で残す（true だと、奈落マッチの後に会った事も、朝に話した事も「いつ」が消える。決勝の朝に「戻ってきたよ」と言い直していた。2026-12-25 通し）
-      s.flags[`heroTalk:${s.day}:${npc}`] = clockMinutes(s);
-      s.flags[`heroMet_${npc}`] = true;
-      noteTalkClosed(s);
-    }
+    if (G.state === s) closeApproach(s, npc);
     return ok;
   } finally { G.heroBusy = was; }
 }

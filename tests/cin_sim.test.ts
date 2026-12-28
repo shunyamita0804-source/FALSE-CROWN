@@ -7,7 +7,7 @@ import { writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ALL_IDS, type CharId } from '../src/data/characters';
 import { newSlot, runToEnd } from '../src/core/runner';
-import { CIN_ENGINE, type CinState } from '../src/matches/cin';
+import { CIN, CIN_ENGINE, type CinState } from '../src/matches/cin';
 import { setLang } from '../src/i18n/i18n';
 import { Rng } from '../src/core/rng';
 import { freshState } from './helpers';
@@ -54,7 +54,7 @@ describe('新クラウン・インサイト：自動対戦', () => {
         if (r.ok) e.at[r.stage - 1]++; else e.wrong++;
         if (r.final) e.final++;
       }
-      expect((s.results ?? []).filter((r) => !r.retry).length).toBe(3 * 3 * 3);
+      expect((s.results ?? []).filter((r) => !r.retry).length).toBe(CIN.approved.questions * 3 * 3);
       for (const tm of s.teams) for (const a of tm.adopted) void a;
       st.buys += s.buys.filter((b) => !b.void).length;
       st.reports += s.reports.length;
