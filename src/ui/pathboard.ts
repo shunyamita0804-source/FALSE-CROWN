@@ -213,17 +213,17 @@ export class PathBoard {
       if (b - a === 1) out.push(wallV ? img(wallV, ((a % n) + 1) * S - th / 2, Math.floor(a / n) * S, th, S, 'pb2-wall art') : `<line class="pb2-wall" x1="${((a % n) + 1) * S}" y1="${Math.floor(a / n) * S + 2}" x2="${((a % n) + 1) * S}" y2="${(Math.floor(a / n) + 1) * S - 2}"/>`);
       else out.push(wallH ? img(wallH, (a % n) * S, (Math.floor(a / n) + 1) * S - th / 2, S, th, 'pb2-wall art') : `<line class="pb2-wall" x1="${(a % n) * S + 2}" y1="${(Math.floor(a / n) + 1) * S}" x2="${((a % n) + 1) * S - 2}" y2="${(Math.floor(a / n) + 1) * S}"/>`);
     }
-    // 印：始点（扉）・終点（王冠）は文字なしの絵、チェック点は丸の絵に番号を重ねる（通過済みは印だけ）
-    const mark = (c: number, label: string, cls: string, href: string | null) => {
+    // 印：始点（扉）・終点（王冠）は絵。録音ずみの説明が「S から G まで」と言うので、マスの隅に S と G も小さく出す。チェック点は丸の絵に番号を重ねる（通過済みは印だけ）
+    const mark = (c: number, label: string, cls: string, href: string | null, tag = '') => {
       const r = S * 0.36;
       out.push(href
-        ? `<g class="pb2-mark art ${cls}">${img(href, cx(c) - r, cy(c) - r, r * 2, r * 2)}${label ? `<text x="${cx(c)}" y="${cy(c)}" font-size="${S * 0.32}">${label}</text>` : ''}</g>`
+        ? `<g class="pb2-mark art ${cls}">${img(href, cx(c) - r, cy(c) - r, r * 2, r * 2)}${label ? `<text x="${cx(c)}" y="${cy(c)}" font-size="${S * 0.32}">${label}</text>` : ''}${tag ? `<text class="pb2-tag" x="${cx(c) - S * 0.36}" y="${cy(c) - S * 0.32}" font-size="${S * 0.24}">${tag}</text>` : ''}</g>`
         : `<g class="pb2-mark ${cls}"><circle cx="${cx(c)}" cy="${cy(c)}" r="${S * 0.33}"/><text x="${cx(c)}" y="${cy(c)}" font-size="${S * 0.36}">${label}</text></g>`);
     };
     const startArt = art('maze_start');
-    mark(m.start, startArt ? '' : 'S', 'start', startArt);
+    mark(m.start, startArt ? '' : 'S', 'start', startArt, 'S');
     const goalArt = art('maze_goal');
-    mark(m.goal, goalArt ? '' : 'G', `goal${passed === m.checks.length ? ' open' : ''}`, goalArt);
+    mark(m.goal, goalArt ? '' : 'G', `goal${passed === m.checks.length ? ' open' : ''}`, goalArt, 'G');
     m.checks.forEach((c, i) => {
       const done = i < passed;
       const href = art(done ? 'maze_check_done' : 'maze_check');
