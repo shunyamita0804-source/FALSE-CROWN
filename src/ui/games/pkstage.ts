@@ -10,11 +10,12 @@ import type { SeName } from '../../audio/audio';
 import { assetUrl, charFolder } from '../../assets/registry';
 import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
-import { PK, PK_CONF, PK_HANDS, PK_ROUND, openAsk, raiseRange, type PkKind, type PkLog, type PkMove, type PkPromise, type PkResult, type PkState, type PkTell, type PkView } from '../../matches/pk';
+import { PK, PK_CONF, PK_HANDS, PK_ROUND, openAsk, pkTopics, raiseRange, type PkKind, type PkLog, type PkMove, type PkPromise, type PkResult, type PkSeenFace, type PkState, type PkTell, type PkView } from '../../matches/pk';
 import { RANK_TEXT, SUIT_TEXT, catOf, handValue, madeBy, rankOf, suitOf, winChance, type PkCard } from '../../matches/pk_cards';
 import { face, portraitUrl } from '../art';
 import { numStepper } from '../stepper';
 import { append, clear, clockPaused, closeX, h, type Child } from '../dom';
+import { DuoRoom, duoHero, duoSay, type DuoLine, type DuoOpt } from './duoroom';
 import { pkDoubt, pkHash, pkLine, pkSaid } from './pklines';
 import './pk.css';
 
@@ -30,7 +31,7 @@ export interface PkHost {
   /** NPC の考えた手 */
   think(p: CharId): PkMove;
   /** 演出の間、手番の時計を止めておく */
-  resetClock(): void;
+  resetClock(ms?: number): void;
   over(): boolean;
   /** やさしい難しさの時：場の札が開く前に、手札の強さの目安を出す */
   hint?: boolean;
@@ -164,6 +165,7 @@ export class PkStage {
   private S!: Shown;
   private me: CharId = 'hero';
   private L: { panel?: 'raise' | 'allin'; raise?: number; to?: CharId; give?: PkKind | null; want?: PkKind | null; n?: number } = {};
+  private duo: DuoRoom | null = null;
   private keep: ReturnType<typeof setInterval>;
   private obs: ResizeObserver | null = null;
 
@@ -191,7 +193,7 @@ export class PkStage {
       this.gainEl, this.say, this.panel, this.subEl, this.bar]);
     // 見せている間に画面を押すと、その場面を早送りする
     this.root.addEventListener('pointerdown', (e) => { if (!(e.target as HTMLElement).closest('button')) this.hurry(); });
-    this.keep = setInterval(() => { if (this.running) this.host.resetClock(); this.tickClock(); }, 200);
+    this.keep = setInterval(() => { if (this.running && !this.duo) this.host.resetClock(); this.tickClock(); }, 200);
   }
   private at<T extends HTMLElement>(el: T, k: string): T { const q = POS[k]; el.style.left = px(q[0] / 2); el.style.top = px(q[1] / 2); el.style.width = px((q[2] - q[0]) / 2); return el; }
 
@@ -203,7 +205,7 @@ export class PkStage {
     this.obs?.observe(this.root);
     this.fit();
   }
-  destroy(): void { this.dead = true; this.token++; clearInterval(this.keep); this.obs?.disconnect(); this.root.remove(); }
+  destroy(): void { this.dead = true; this.duo?.destroy(); this.token++; clearInterval(this.keep); this.obs?.disconnect(); this.root.remove(); }
   private fit(): void {
     const W = this.root.clientWidth, H = this.root.clientHeight;
     if (!W || !H) return;
@@ -282,7 +284,7 @@ export class PkStage {
     }
     this.running = false; this.rush = false; delete this.root.dataset.busy;
     if (this.dead || !this.cur) return;
-    this.host.resetClock();
+    if (this.cur.phase !== 'face') this.host.resetClock();
     this.settle();
   }
   private setup(v: PkView): void {
@@ -397,6 +399,8 @@ export class PkStage {
     clear(this.panel); clear(this.askBtn); this.askBtn.style.display = 'none'; this.askBtn.classList.remove('guide');
     this.L = {};
     if (v.phase === 'exchange') { this.idle(''); return; }
+    if (v.phase === 'face') { await this.playFace(from, v); return; }
+    if (from?.phase === 'face' && this.duo) { const last = from.meets?.[from.meet ?? 0] ?? []; const d = this.duo; this.duo = null; await d.close(last.filter((p) => !p.includes(this.me))); }
     // 途中から開いた時・何回も先へ飛んだ時は、今の形に合わせるだけ
     const fresh = v.log.filter((l) => l.hand === v.hand).length <= 2 && v.phase === 'bet';
     if (!from && v.phase === 'show') { this.idle(''); await this.endCard(v, false); return; }
@@ -666,6 +670,7 @@ export class PkStage {
       this.idle(''); this.sub('');
       void this.sleep(430).then(() => { this.dim.classList.remove('on'); this.exact(v); });
       await this.curtain('talk', [h('div', { class: 't1' }, t('pks.talkNo', { n: v.round + 1 })), h('div', { class: 't2' }, t('pks.talkTitle')), h('div', { class: 't3' }, h('span', null, t('pks.talkNote', { n: PK_ROUND })))], 1900, 'pkxRound');
+      await this.playTruth(v);
       if (v.hand === 0) for (const p of v.players.filter((x) => x !== this.me)) await this.speak(p, 'open', 'open', true);
       return;
     }
@@ -685,6 +690,63 @@ export class PkStage {
     // ほかの 2 人がまとまったのは見える（中身は分からない）
     const pair = (s: PkView) => v.players.filter((p) => p !== this.me && !v.out[p] && this.busy(s, p)).sort().join();
     if (!v.partner && pair(from) !== pair(v) && this.pairs().length) { const [a, b] = this.pairs().at(-1)!; this.sub(t('pks.others', { a: this.nm(a), b: this.nm(b) })); this.se('notice', 0.6); await this.sleep(1900); }
+  }
+  // ---------------- 差し向かい（8 回目の後。画面は duoroom.ts） ----------------
+  private topicKey(f: Pick<PkSeenFace, 'kind' | 'say'>): string { return f.say === 'hide' ? 'h' : `${f.kind === 'steal' ? 's' : 'f'}${f.say === 'strong' ? 's' : 'w'}`; }
+  private async playFace(from: PkView | null, v: PkView): Promise<void> {
+    this.idle(''); this.sub('');
+    if (this.full.classList.contains('on')) void this.lift();
+    this.duo ??= new DuoRoom({
+      name: (p) => this.nm(p), title: t('pks.face.title'), bg: 'tut_bg_pk', rules: [1, 2, 3].map((i) => t(`pks.face.rule${i}`)),
+      left: () => (this.host.over() ? 0 : this.left()), hold: (ms) => this.host.resetClock(ms ?? undefined),
+      seen: (no, [a, b]) => {
+        const s = this.host.state(), with2 = (x: { from: CharId; to: CharId }) => [x.from, x.to].includes(a) && [x.from, x.to].includes(b), dice = pkHash(`${no}|${a}|${b}|seen`) % 100;
+        const how = s.pacts?.some((x) => with2(x) && x.reply === 'yes') ? (dice < 65 ? 'shake' : 'nod') : dice < 45 ? 'nod' : 'apart';
+        return t(`duo.seen.${how}`, { a: this.nm(a), b: this.nm(b) });
+      },
+    });
+    this.duo.mount(this.root);
+    await this.duo.show(this.faceView(v), !from);
+  }
+  private faceView(v: PkView) {
+    const me = this.me, q = v.mate, ours = <T extends { from: CharId; to: CharId }>(x: T) => x.from === q || x.to === q;
+    const say = (p: CharId, key: string, vars: Record<string, number> = {}) => (p === me ? duoHero(key, vars) : duoSay(p, key, vars));
+    const lines: (DuoLine & { at: number })[] = [], opts: DuoOpt[] = [];
+    for (const f of v.faces.filter(ours)) {
+      lines.push({ at: f.id, id: `q${f.id}`, who: f.from, text: say(f.from, f.kind === 'steal' ? 'qs' : 'qf', { n: f.hand + 1 }), expr: 'think' });
+      if (f.say) lines.push({ at: f.id, id: `a${f.id}`, who: f.to, text: say(f.to, this.topicKey(f)), expr: f.say === 'hide' ? 'think' : 'normal', mark: f.to === me && f.say !== 'hide' ? this.truth(f) : undefined });
+    }
+    for (const x of v.pacts.filter(ours)) {
+      lines.push({ at: x.id, id: `p${x.id}`, who: x.from, text: say(x.from, 'po'), expr: 'smile' });
+      if (x.reply !== 'pending') lines.push({ at: x.id, id: `r${x.id}`, who: x.to, text: say(x.to, x.reply === 'yes' ? 'py' : 'pn'), expr: x.reply === 'yes' ? 'smile' : 'think' });
+    }
+    lines.sort((a, b) => a.at - b.at);
+    const base = { no: v.meet ?? 0, meets: v.meets ?? [], me, mate: q, lines };
+    if (!q) return { ...base, prompt: t('duo.noHear'), opts: [{ k: 'skip', label: t('duo.skip'), cls: 'plain', run: () => this.skip() }] };
+    const ask = v.faces.find((f) => f.to === me && !f.say), pact = v.pacts.find((x) => x.to === me && x.reply === 'pending'), name = this.nm(q);
+    if (ask) {
+      // 本当の答えには印を付ける（嘘をつくかどうかは、分かって選ぶ）
+      for (const k of ['strong', 'weak'] as const) opts.push({ k: `say_${k}`, label: t(`pks.face.${k}.${ask.kind}`), sub: t(ask.strong === (k === 'strong') ? 'duo.true' : 'duo.lie'), run: () => this.send({ t: 'say', id: ask.id, say: k }) });
+      opts.push({ k: 'say_hide', label: t('duo.sayNo'), cls: 'plain', run: () => this.send({ t: 'say', id: ask.id, say: 'hide' }) });
+      return { ...base, prompt: t('pks.face.asked', { name }), opts, extra: h('div', { class: 'duo-cards' }, h('div', null, h('small', null, t('pks.face.cards', { n: ask.hand + 1 })), (ask.cards ?? []).map((c) => pkCard(c, 42))), ask.board?.length ? h('div', null, h('small', null, t('pks.face.board')), ask.board.map((c) => pkCard(c, 42))) : null) };
+    }
+    if (pact) return { ...base, prompt: t('pks.face.pacted', { name }), opts: [{ k: 'pact_no', label: t('pks.face.pactNo'), cls: 'plain', run: () => this.send({ t: 'pactAnswer', id: pact.id, yes: false }) }, { k: 'pact_yes', label: t('pks.face.pactYes'), cls: 'gold', disabled: !PK.validate(this.host.state(), me, { t: 'pactAnswer', id: pact.id, yes: true }), run: () => this.send({ t: 'pactAnswer', id: pact.id, yes: true }) }] };
+    if (v.ready[me]) return { ...base, wait: true, prompt: t('duo.doneWait', { name }), opts };
+    if (v.faces.some((f) => f.from === me && !f.say) || v.pacts.some((x) => x.from === me && x.reply === 'pending')) return { ...base, wait: true, prompt: t('duo.wait', { name }), opts };
+    const s = this.host.state();
+    for (const x of pkTopics(v, q)) { const m: PkMove = { t: 'question', hand: x.hand }; if (PK.validate(s, me, m)) opts.push({ k: `ask_${x.hand}`, label: t(x.kind === 'steal' ? 'pks.face.askSteal' : 'pks.face.askFold', { n: x.hand + 1 }), sub: t(x.kind === 'steal' ? 'pks.face.askStealNote' : 'pks.face.askFoldNote'), run: () => this.send(m) }); }
+    if (PK.validate(s, me, { t: 'pact' })) opts.push({ k: 'pact', label: t('pks.face.pact'), sub: t('pks.face.pactNote'), run: () => this.send({ t: 'pact' }) });
+    opts.push({ k: 'done', label: t('duo.done'), cls: opts.length ? 'plain' : 'gold', run: () => this.send({ t: 'ready' }) });
+    return { ...base, prompt: t(opts.some((o) => o.k.startsWith('ask_')) ? 'pks.face.pick' : 'duo.pick'), opts };
+  }
+  /** 言った事と、札の食い違い */
+  private truth(f: PkSeenFace): { text: string; cls: string } { const ok = (f.say === 'strong') === f.strong; return { text: t(ok ? 'duo.true' : 'duo.lie'), cls: ok ? 'true' : 'lie' }; }
+  /** 最後の相談の前：差し向かいで聞いた手の札を、聞いた人だけが確かめる */
+  private async playTruth(v: PkView): Promise<void> {
+    const list = v.faces.filter((f) => f.from === this.me && f.shown);
+    if (!list.length) return;
+    const w = 36 * (parseFloat(this.root.style.getPropertyValue('--k')) || 1);
+    await this.curtain('truth', [h('div', { class: 't2 sm' }, t('pks.truth.title')), h('div', { class: 'tru' }, list.map((f) => { const tr = this.truth(f); return h('div', null, face(f.to), h('span', null, h('small', null, t('pks.truth.said', { name: this.nm(f.to), n: f.hand + 1 })), h('b', null, f.say === 'hide' ? t('pks.truth.none') : `「${duoSay(f.to, this.topicKey(f))}」`)), h('div', { class: 'cs' }, (f.cards ?? []).map((c) => pkCard(c, w))), h('em', { class: f.strong ? 'strong' : 'weak' }, t(`pks.face.${f.strong ? 'strong' : 'weak'}.${f.kind}`)), h('i', { class: f.say === 'hide' ? '' : tr.cls }, f.say === 'hide' ? '' : tr.text)); }))], 2600, list.some((f) => f.say !== 'hide' && this.truth(f).cls === 'lie') ? 'akcBetray' : 'pkxFlip', true);
   }
   /** 手札だけの強さの目安（人数なりの並と比べて 3 段）。同じ手札にはいつも同じ答え */
   private power(hole: PkCard[], foes: number): 'high' | 'mid' | 'low' {
@@ -749,12 +811,15 @@ export class PkStage {
     const wait = PK.pending(s).filter((p) => PK.held!(s, p));
     // 相談：主人公への返事 → ほかの返事 → 席の順に持ちかける人
     const asked = (p: CharId, by?: CharId) => s.offers.some((o) => o.to === p && o.reply === 'pending' && (!by || o.from === by));
-    const who = v.phase === 'talk' ? wait.find((p) => asked(p, 'hero')) ?? wait.find((p) => asked(p)) ?? wait.find((p) => !s.ready[p] && !s.offers.some((o) => o.from === p && o.reply === 'pending')) : wait[0];
+    const mate = v.phase === 'face' ? v.mate : null, owesFace = (p: CharId) => !!s.faces?.some((f) => f.to === p && !f.say) || !!s.pacts?.some((x) => x.to === p && x.reply === 'pending');
+    // 差し向かい：目の前の人 → ほかの席の2人
+    const who = v.phase === 'face' ? wait.find((p) => p === mate) ?? wait.find(owesFace) ?? wait[0] : v.phase === 'talk' ? wait.find((p) => asked(p, 'hero')) ?? wait.find((p) => asked(p)) ?? wait.find((p) => !s.ready[p] && !s.offers.some((o) => o.from === p && o.reply === 'pending')) : wait[0];
     if (!who) return;
     const token = this.token, firstTalk = v.phase === 'talk' && !s.offers.some((o) => o.round === v.round);
     const need = v.toMatch - (v.bet[who] ?? 0), gone = !!s.out.hero || !!s.folded.hero;
     let ms = v.phase === 'talk' ? (asked(who, 'hero') ? 900 : firstTalk ? P.npcFirstOfferMs : P.npcTalkMs) : v.phase === 'show' ? P.npcShowMs : P.npcActMs + (need > s.chips[who] * 0.35 ? 900 : 0);
     if (gone && v.phase === 'bet') ms *= 0.7;
+    if (v.phase === 'face') ms = who === mate ? Math.max(this.duo?.hush() ?? 0, owesFace(who) ? 1000 : P.npcTalkMs) : mate ? 500 : 1300;
     void this.sleep(ms).then(() => {
       const now = this.host.state();
       if (this.dead || this.running || token !== this.token || this.host.over() || !PK.pending(now).includes(who)) return;
@@ -910,7 +975,8 @@ export class PkStage {
     });
     // いま効いている約束の中身も、名札から見直せるように
     const deals = v.promises.filter((q) => q.round === v.round && q.status === 'open' && (q.by === p && q.to === this.me || q.to === p && q.by === this.me));
-    return [deals.length ? h('div', { class: 'recdeal' }, deals.map((q) => h('p', null, h('small', null, t('pks.promiseOf', { name: this.nm(q.by) })), kindText(q.kind, this.nm(q.by), this.nm(q.to))))) : null, h('p', null, t('pk.rec.raised', { n: raised, max: r.hands }), ...(r.shown ? ['　', t('pk.rec.weak', { n: r.weak, max: r.shown })] : [])), h('div', { class: 'recrows' }, rows.length ? rows.reverse() : raised ? null : h('div', null, t('pk.rec.none')))];
+    const told = v.faces.filter((f) => f.from === this.me && f.to === p && f.say).map((f) => h('div', null, h('i', null, t('pks.no', { n: f.hand + 1 })), h('span', null, `${t('pks.face.title')}「${duoSay(p, this.topicKey(f))}」`), h('b', { class: f.shown ? (f.strong ? 'strong' : 'weak') : '' }, f.shown ? t(`pks.face.${f.strong ? 'strong' : 'weak'}.${f.kind}`) : t('pk.rec.unknown'))));
+    return [deals.length ? h('div', { class: 'recdeal' }, deals.map((q) => h('p', null, h('small', null, t('pks.promiseOf', { name: this.nm(q.by) })), kindText(q.kind, this.nm(q.by), this.nm(q.to))))) : null, h('p', null, t('pk.rec.raised', { n: raised, max: r.hands }), ...(r.shown ? ['　', t('pk.rec.weak', { n: r.weak, max: r.shown })] : [])), h('div', { class: 'recrows' }, rows.length || told.length ? [told, rows.reverse()] : raised ? null : h('div', null, t('pk.rec.none')))];
   }
 }
 

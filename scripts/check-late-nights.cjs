@@ -13,8 +13,8 @@ const CASES = {
   wait: { btn: 'DAY10 の午後（生活棟）', until: '10:watch', want: ['生活棟に残ったのは、あなた一人', '決勝の席は、もう一つ空いている', '誰に上がってきてほしい', '長い食卓の端まで', '誰の席を見る？'], flag: 'late:wait:10' },
   table: { btn: 'DAY9 の夜（生活棟）', until: '10:gather', want: ['二人分だけだった', '残り三人！', '三位'], ban: ['下の半分'], flag: 'late:table:9' },
   note: { btn: 'DAY9 の夜（奈落棟）', until: '10:gather', want: ['夕食の盆を差し入れた', 'の字だ。', 'カメラ', '見回りの看守が', '残り三人！', '朝食の盆を', '一人分だ', '誰の房を見る？'], ban: ['下の半分'], flag: 'late:note:9' },
-  evel: { btn: 'DAY10 の夜（生活棟）', until: '11:gather', want: ['同じ生活棟でお過ごし', 'が上がってきた', '明日 12:00', '明日の決勝の相手は', '足を止めた', '決勝の朝です', '最後の人気ランキング', 'こちらへ歩いてきた'], ban: ['下の半分', '協力の打診', '明日の競技で組む', '下の方かー'], flag: 'late:seats:10', reload: '決勝前夜の夕食' },
-  evep: { btn: 'DAY10 の夜（奈落棟）', until: '11:gather', want: ['看守が鉄格子を開けて', 'が顔を上げた', '明日 12:00', '足を止めた', 'こちらへ歩いてきた'], ban: ['下の半分', '協力の打診', '明日の競技で組む'], flag: 'late:eve:10' },
+  evel: { btn: 'DAY10 の夜（生活棟）', until: '11:gather', want: ['同じ生活棟でお過ごし', 'が上がってきた', '明日 12:00', '明日の決勝の相手は', '向かい合う二つの台', '決勝の朝です', '最後の人気ランキング', 'こちらへ歩いてきた'], ban: ['下の半分', '協力の打診', '明日の競技で組む', '下の方かー'], flag: 'late:seats:10', reload: '決勝前夜の夕食' },
+  evep: { btn: 'DAY10 の夜（奈落棟）', until: '11:gather', want: ['看守が鉄格子を開けて', 'が顔を上げた', '明日 12:00', '向かい合う二つの台', 'こちらへ歩いてきた'], ban: ['下の半分', '協力の打診', '明日の競技で組む'], flag: 'late:eve:10' },
 };
 const only = (process.argv[3] || Object.keys(CASES).join(',')).split(',');
 let total = 0, passed = 0;
@@ -28,8 +28,15 @@ const step = (keep = []) => {
   document.querySelectorAll('.toast, .dlg-screen, .dlg-box, .layer:not(.layer-passive)').forEach((e) => { if (e.getClientRects().length) seen.push(e.innerText.replace(/\s+/g, ' ')); });
   const r = { at: `${s.day}:${s.phase}`, seen };
   if (keep.some((w) => seen.some((x) => x.includes(w)))) return r; // まだ写真を撮っていない見せ場は、押さずに待つ
-  const layers = [...document.querySelectorAll('.layer:not(.layer-passive)')].filter((l) => l.getClientRects().length);
+  const layers = [...document.querySelectorAll('.layer:not(.layer-passive)')].filter((l) => l.getClientRects().length && !l.matches('.lvl-recall, .lvl-morning'));
   const top = layers[layers.length - 1];
+  // 二人の勝負（DAY9 の夜。確認は check-late-volume.cjs）は、適当に選んで先へ進む
+  const duo = top?.matches('.lvl-duo') ? top : top?.querySelector('.lvl-duo');
+  if (duo) {
+    const cards = [...duo.querySelectorAll('.lvl-card')], o = [...duo.querySelectorAll('.lvl-duo-o .btn')];
+    if (duo.classList.contains('pick')) cards[Math.floor(Math.random() * 3)].click(); else if (o.length) o[Math.floor(Math.random() * o.length)].click();
+    return r;
+  }
   if (top) {
     const bs = [...top.querySelectorAll('button:not([disabled])')].filter((b) => b.offsetParent);
     const x = top.querySelector('.talk-x');
@@ -61,7 +68,7 @@ async function play(browser, key) {
   await page.getByRole('button', { name: c.btn, exact: true }).tap();
   const t0 = Date.now();
   let end = false, reloaded = !c.reload;
-  while (Date.now() - t0 < 150_000) {
+  while (Date.now() - t0 < 280_000) {
     await page.waitForTimeout(50);
     if (out) {
       // 見せ場は、進める前に 1 枚ずつ残す

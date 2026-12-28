@@ -42,6 +42,8 @@ html, body {
 #ui { position: fixed; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; z-index: 5;
   font-size: calc(18px * var(--text-scale)); line-height: 1.55; }
 #ui > * { pointer-events: auto; }
+.chance-dark { position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: 0; background: #02030a; transition: opacity .12s linear; }
+.chance-dark.on { opacity: 1; }
 #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 50; transition: opacity 350ms ease; display: flex; align-items: center; justify-content: center; color: #e9cf8a; font-family: var(--serif); font-size: max(18px, 6vh); letter-spacing: 0.18em; }
 #fade.on { opacity: 1; pointer-events: auto; }
 /* ロード画面（2026-12-04 本人の指定）：黒い画面の右下に、金色のエレガントな「Loading…」と、その左に回る印。待ちが長い時だけ出す（ui/loading.ts） */
@@ -2809,6 +2811,10 @@ img.pb-hand { width: 40px; height: 40px; flex: none; }
 .pc-fw .pc-face { width: 94px; height: 94px; border-radius: 50%; object-fit: cover; background-color: var(--navy2); }
 img.pc-ring { position: absolute; inset: 0; width: 104px; height: 104px; pointer-events: none; }
 .pc-name { font-size: 1.05em; }
+.pc-seated { position: absolute; top: 22px; left: 0; right: 0; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
+.pc-seated .pc-slot { min-width: 96px; gap: 2px; text-shadow: 0 1px 4px #000; }
+.pc-seated .pc-fw, .pc-seated img.pc-ring { width: 76px; height: 76px; }
+.pc-seated .pc-fw .pc-face { width: 68px; height: 68px; }
 .pc-st { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 4px; border-radius: 999px; background: rgba(10, 14, 28, 0.7); border: 1px solid #3a4468; font-size: .92em; white-space: nowrap; }
 .st-pending .pc-st { border-color: var(--gold-dim); color: var(--gold2); }
 .st-success .pc-st { border-color: var(--green); color: #bfe8cf; }

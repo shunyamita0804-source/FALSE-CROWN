@@ -14,7 +14,9 @@ import data from '../data/late_nights.json';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { FINAL_DAY } from '../data/config';
 import { addRespect, friendOf } from './friendship';
+import { bigTaken, takeBig } from './nightEvents';
 import { lifeFriend } from './life';
+import { DEAL_DAYS, duoPraise, finalRival, recallMate, volLines } from './lateVolume';
 import { adjustRel, aliveIds, aliveNpcs } from './state';
 import { hashString } from './rng';
 import type { GameState } from './types';
@@ -48,7 +50,7 @@ const PEOPLE = (data as unknown as { people: Partial<Record<string, LateLines>> 
 export const lateLines = (npc: NpcId): LateLines | undefined => PEOPLE[npc];
 export const lateBand = (s: GameState, npc: NpcId): 'lo' | 'hi' => (friendOf(s, npc) >= LATE_NIGHTS.hi ? 'hi' : 'lo');
 
-export type LateKind = 'duel' | 'table' | 'note' | 'wait' | 'seats' | 'eve' | 'dawn' | 'guard' | 'cells' | 'guardNight' | 'rooms';
+export type LateKind = 'duel' | 'table' | 'note' | 'wait' | 'seats' | 'eve' | 'dawn' | 'guard' | 'cells' | 'guardNight' | 'rooms' | 'deal' | 'recall' | 'duo' | 'praise' | 'reunion';
 /** 場面の時刻の窓（分）と場所。窓の始まりは「時間を進める」もここで止まる */
 export const LATE_WINDOW: Record<LateKind, { phase: GameState['phase']; from: number; to: number; room: string }> = {
   duel: { phase: 'house', from: 15 * 60 + 30, to: 17 * 60, room: 'prison_cells' },
@@ -58,13 +60,19 @@ export const LATE_WINDOW: Record<LateKind, { phase: GameState['phase']; from: nu
   seats: { phase: 'night', from: 19 * 60 + 35, to: 21 * 60, room: 'dining' },
   eve: { phase: 'night', from: 22 * 60 + 45, to: 24 * 60, room: 'dining' },
   dawn: { phase: 'morning', from: 9 * 60 + 15, to: 11 * 60 + 45, room: 'dining' },
+  // 2026-12-28 終盤を濃くする場面（core/lateVolume.ts、docs/late_volume.md）
+  deal: { phase: 'night', from: 20 * 60 + 40, to: 22 * 60 + 40, room: 'prison_cells' },
+  recall: { phase: 'night', from: 21 * 60 + 15, to: 23 * 60, room: 'dining' },
+  duo: { phase: 'night', from: 21 * 60 + 15, to: 23 * 60, room: 'dining' },
+  praise: { phase: 'morning', from: 8 * 60, to: 11 * 60 + 30, room: 'dining' },
+  reunion: { phase: 'morning', from: 10 * 60, to: 11 * 60 + 50, room: 'dining' },
   // 1人で残った時間の場面。1つの場面の後、次まで1時間以上あける
   guard: { phase: 'morning', from: 8 * 60 + 40, to: 9 * 60 + 40, room: 'prison_cells' },
   cells: { phase: 'morning', from: 9 * 60 + 50, to: 10 * 60 + 50, room: 'prison_cells' },
   guardNight: { phase: 'night', from: 22 * 60 + 15, to: 23 * 60 + 15, room: 'prison_cells' },
   rooms: { phase: 'house', from: 17 * 60, to: 17 * 60 + 45, room: 'dining' },
 };
-const ORDER: LateKind[] = ['duel', 'wait', 'table', 'note', 'seats', 'eve', 'dawn', 'guard', 'cells', 'guardNight', 'rooms'];
+const ORDER: LateKind[] = ['duel', 'wait', 'table', 'note', 'deal', 'recall', 'duo', 'seats', 'eve', 'praise', 'dawn', 'reunion', 'guard', 'cells', 'guardNight', 'rooms'];
 /** 「時間を進める」を止めない場面（その場で過ごしている時だけ起きる。相手がいないので、飛ばしても失う物は無い） */
 const PASSING: ReadonlySet<LateKind> = new Set(['cells', 'guardNight', 'rooms']);
 export interface LatePlan { kind: LateKind; npc: NpcId | null; room: string; key: string }
@@ -95,11 +103,22 @@ export function latePlan(s: GameState, kind: LateKind): LatePlan | null {
     // 消灯前の話は、上がってきた夜だけ（台詞は life_late.json。相手の決まりは core/lifeLate.ts の eveRival）
     case 'eve': return !prison && mates.length === 1 && eve && !s.flags[`eve:${s.day}`] ? plan(mates[0]) : null;
     case 'dawn': return !prison && one && s.day === FINAL_DAY ? plan(one) : null;
+    case 'deal': return prison && one && volLines(one) && !s.flags.deal && s.day >= DEAL_DAYS.from && s.day <= DEAL_DAYS.to && !bigTaken(s, 'deal') ? plan(one) : null;
+    case 'recall': { const m = !prison && s.day === FINAL_DAY - 3 && !bigTaken(s, 'recall') ? recallMate(s, mates) : null; return m ? plan(m) : null; }
+    case 'duo': return !prison && one && volLines(one) && s.day === FINAL_DAY - 2 && !bigTaken(s, 'duo') ? plan(one) : null;
+    case 'praise': { const d = !prison ? duoPraise(s) : null; return d && mates.includes(d.npc) ? plan(d.npc) : null; }
+    case 'reunion': return !prison && s.day === FINAL_DAY && !s.flags.reunion && finalRival(s) ? plan(finalRival(s)) : null;
     case 'guard': return prison && !mates.length && s.day >= ALONE_DAY ? plan(null) : null;
     case 'cells': return prison && !mates.length && s.day >= ALONE_DAY && traceList(s, 'cell').length ? plan(null) : null;
     case 'guardNight': return prison && !mates.length && s.day >= ALONE_DAY - 1 ? plan(null) : null;
     case 'rooms': return !prison && !mates.length && eve && traceList(s, 'seat').length ? plan(null) : null;
   }
+}
+
+/** 夜の始め：今夜の顔ぶれで起きる大きな場面の枠を、先に取っておく（確率で起きる出来事に先を越されて、大会に1度の場面が消えないように） */
+export function reserveLate(s: GameState): void {
+  const kind = (['deal', 'recall', 'duo'] as const).find((k) => latePlan(s, k));
+  if (kind) takeBig(s, kind);
 }
 
 /** いまの時刻に始まる場面 */

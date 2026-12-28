@@ -33,6 +33,7 @@ const OPPOSITE_ONLY: [RegExp, string][] = [
   [/^after_lines\.json\/[^/]+\/mishap/, '異性の部屋に入った後の一言'],
   [/^job_reactions\.json\/mishap/, '異性の部屋に入った時（職業）'],
   [/^wash_events\.json\/x_/, '異性の水回りの出来事'],
+  [/^leak_night\.json\/people\/[^/]+\/lines\/x[LC]\//, '水漏れの夜の翌日、好きだと名前を出された本人の一言（異性だけ）'],
   [/\/romance\//, '個室の夜の色恋の続き（異性だけ）'],
   [/^goukon_talk\.json/, '合コンの答え（性別で出し分け済み：tM・tF・honestSame など）'],
   [/^tvshow\.json\/(confession|goukon\/matchHero)/, '告白部屋・合コンの相手（異性だけ）'],

@@ -65,6 +65,8 @@ const TALK_LIFT_MAX = 0.25;
 
 /** 仮素材テクスチャの解像度倍率（論理 64px/タイル に対して） */
 const TEX = 1.5;
+/** 今の状態で描く小さな絵（showIf の印が立っていない物は除く） */
+const decalsOf = (room: RoomDef): NonNullable<RoomDef['decals']> => (room.decals ?? []).filter((d) => !d.showIf || !!G.state?.flags[d.showIf]);
 /** 映す部屋：ふだんは主人公のいる部屋。館内の案内（app/wingTour.ts）の間だけ、案内している部屋 */
 const shownRoom = (): string => (G.viewRoom && ROOMS[G.viewRoom] ? G.viewRoom : G.state!.actors.hero.pos.room);
 const DIR_ROW: Record<Dir, number> = { down: 0, up: 1, left: 2, right: 3 };
@@ -779,7 +781,7 @@ export class FieldScene extends Phaser.Scene {
     const s = G.state;
     const room = ROOMS[roomId];
     if (!s || !room || !assetFile(room.image)) return [];
-    const files = [room.image, room.lightsOff, room.overlay && s.flags[room.overlay.flag] ? room.overlay.image : null, ...(room.decals ?? []).map((d) => d.image)];
+    const files = [room.image, room.lightsOff, room.overlay && s.flags[room.overlay.flag] ? room.overlay.image : null, ...decalsOf(room).map((d) => d.image)];
     const keys = files.filter((x): x is string => !!x).map((x) => `asset:${x}`);
     // 正面玄関の開いた扉と朝の光（オープニングの到着だけで使う小さな絵）
     if (roomId === 'entrance_side') keys.push(...Object.values(FieldScene.FRONT_DOOR_KEYS));
@@ -970,6 +972,7 @@ export class FieldScene extends Phaser.Scene {
     for (const p of room.props) { if (p.showIf) keys.add(p.showIf); if (p.hideIf) keys.add(p.hideIf); }
     for (const d of room.doors) if (d.lock) keys.add(d.lock);
     for (const i of room.inspects) { if (i.showIf) keys.add(i.showIf); if (i.hideIf) keys.add(i.hideIf); if (i.glowIf) keys.add(i.glowIf); if (i.markIf) keys.add(i.markIf); }
+    for (const d of room.decals ?? []) if (d.showIf) keys.add(d.showIf);
     if (room.overlay) keys.add(room.overlay.flag);
     // 個室の名札（持ち主、空室、閉鎖中）が変わった時も描き直す
     const plates = room.doors.filter((d) => isPrivateRoom(d.to)).map((d) => { const p = plateOf(s, d.to)!; return `${p.owner ?? ''}/${p.away ?? ''}`; }).join(',');
@@ -2105,11 +2108,12 @@ export class FieldScene extends Phaser.Scene {
 
   /** 背景の上の小さな絵（トイレ前室の案内板など。maps.ts の decals）。原寸の位置に置き、絵は加工しない */
   private addDecals(room: RoomDef): void {
-    if (!room.decals?.length && !room.signs?.length) return;
+    const decals = decalsOf(room);
+    if (!decals.length && !room.signs?.length) return;
     // 読めなかった絵は飛ばして、ほかの絵は描く（前は 1 枚でも読めないと、全部を描かずに戻っていた。2026-12-18）
-    const need = (room.decals ?? []).map((d) => `asset:${d.image}`).filter((k) => !this.textures.exists(k) && !this.failed.has(k));
+    const need = decals.map((d) => `asset:${d.image}`).filter((k) => !this.textures.exists(k) && !this.failed.has(k));
     if (need.length) { this.requestAssets(need); return; }
-    for (const d of room.decals ?? []) {
+    for (const d of decals) {
       if (!this.textures.exists(`asset:${d.image}`)) continue;
       const im = this.add.image(d.x, d.y, `asset:${d.image}`).setOrigin(0).setDisplaySize(d.w, d.h).setDepth(d.depth);
       if (d.blend === 'add') im.setBlendMode(Phaser.BlendModes.ADD);
