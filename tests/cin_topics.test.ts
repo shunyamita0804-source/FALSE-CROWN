@@ -10,7 +10,7 @@ const start = (seed: number) => {
 };
 const topics = (s: CinState) => new Set((s.results ?? []).map((r) => r.q)).size;
 
-describe('インサイトの題数（D-3276）', () => {
+describe('インサイトの題数（D-3277）', () => {
   it('新しい試合は2題で終わる', () => {
     const { state, slot } = start(51);
     runToEnd(state, slot);
