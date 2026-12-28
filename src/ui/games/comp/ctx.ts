@@ -11,6 +11,7 @@ import { t } from '../../../i18n/i18n';
 import BOSS_JA from '../../../locales/ja/comp_boss_lines.json';
 import LINES_JA from '../../../locales/ja/comp_lines.json';
 import { slip, type CompPerson, type CompRole } from '../../../matches/comp_rule';
+import { splitSentences } from '../../../core/sentences';
 import { heroAlt } from '../../../npc/heroAlt';
 import { lineText } from '../../../i18n/data';
 import { callS } from '../../../npc/lineCtx';
@@ -73,8 +74,16 @@ export const short = (p: CompPerson): string => roleName(p.role);
 export const label = (p: CompPerson): string => (p.role && ['sales', 'dev', 'pr'].includes(p.role) ? t('comp.role.staffOf', { dep: depName(p.role) }) : roleName(p.role));
 /** 人ごとの台詞（鍵は docs/comp.md の「台詞の鍵」） */
 export const LINES = LINES_JA as unknown as Record<string, Record<string, string>>;
+/** 出した台詞の1文目 → 台詞の鍵（主人公が社長の時は後ろに ^）。声を選ぶ時に、どの場面の台詞かを引く（voice.ts） */
+const KEY_OF = new Map<string, string>();
+const note = (k: string, text: string): string => {
+  if (KEY_OF.size > 300) KEY_OF.clear();
+  if (text) KEY_OF.set(splitSentences(text)[0] ?? text, U.g?.people[0].role === 'pres' ? `${k}^` : k);
+  return text;
+};
+export const keyOf = (sentence: string): string => KEY_OF.get(sentence) ?? '';
 /** 相手の呼び方も数も入らない台詞を、そのまま出す時（今の言葉で返す） */
-export const plain = (id: string, k: string): string => lineText(LINES[id]?.[k] ?? '');
+export const plain = (id: string, k: string): string => note(k, lineText(LINES[id]?.[k] ?? ''));
 
 /** 主人公が社長の時の、社員の台詞（docs/comp.md「社長への口調」）。印なし＝へりくだった文、~＝とげのある文、!＝敬語が崩れた文 */
 const BOSS = BOSS_JA as unknown as Record<string, Record<string, string>>;
@@ -92,7 +101,7 @@ export function raw(p: CompPerson, k: string): string {
 /** 話す人から見た、相手の呼び方（台詞の {x}。主人公も名前で呼ぶ） */
 export const called = (by: CompPerson, x: CompPerson | null | undefined): string => (x ? callS(by.who, x.name, '') : '');
 /** 人ごとの台詞を、相手の呼び方と数を入れて返す。主人公に台詞は無い */
-export const line = (p: CompPerson, k: string, x?: CompPerson | null, n?: number): string => heroAlt(raw(p, k).replaceAll('{x}', called(p, x)).replaceAll('{n}', String(n ?? '')));
+export const line = (p: CompPerson, k: string, x?: CompPerson | null, n?: number): string => note(k, heroAlt(raw(p, k).replaceAll('{x}', called(p, x)).replaceAll('{n}', String(n ?? ''))));
 
 // ---------- 絵 ----------
 /** 競技の絵（public/assets/comp）の場所 */

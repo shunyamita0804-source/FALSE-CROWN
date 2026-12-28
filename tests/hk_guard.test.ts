@@ -36,6 +36,7 @@ const SITES: Record<string, [number, string]> = {
   'src/ui/arrownight.ts': [2, '同じ文：その台詞の録音'],
   'src/ui/ceremony.ts': [2, '同じ文：開会式の録音'],
   'src/ui/games/cbanklines.ts': [2, '照合：playFit。無い時は、中身の無い短い声だけ'],
+  'src/ui/games/comp/voice.ts': [1, '照合：playFit。出だし・返事が合う声だけ。中身の無い短い声は voicekeys.ts の場面だけ'],
   'src/ui/introduction.ts': [5, '同じ文：自己紹介の録音／照合：録音の無い反応'],
   'src/ui/matchintro.ts': [1, '同じ文：競技の案内の録音'],
   'src/ui/rescue.ts': [2, '台詞なし：救いの鍵を断る・受ける'],

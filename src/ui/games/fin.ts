@@ -112,7 +112,7 @@ class Shell implements Host {
   }
   async ready(): Promise<void> { while (clockPaused() || document.hidden) await new Promise((r) => setTimeout(r, 200)); }
   next(): void { if (!this.ui.finished) this.ui.submit({ t: 'next' }); }
-  /** 競技の合間：リビングの大画面で見ている人たちの応援を挟んでから、次へ（12-28 本人。D-3284）。競技の状態は触らない */
+  /** 競技の合間：リビングの大画面で見ている人たちの応援を挟んでから、次へ（12-28 本人。D-3285）。競技の状態は触らない */
   private cheering = false;
   private async cheerNext(v: FinView, winner: Side | null): Promise<void> {
     if (this.cheering) return;

@@ -9,6 +9,10 @@
 | DAY9 の夜 19:35 | 生活棟に2人 | `table` 2人だけの夕食 |
 | DAY8・9 の夜 19:45 | 奈落棟に1人 | `note` 夕食の盆の紙（翌日の合流で `noteGreeter`） |
 | DAY10 の夜 | 2人とも生活棟（`shareFinal`） | 上がってくる → `seats` 空いた席と夕食 → 告白部屋 → `eve` 消灯前の話 |
+| DAY9・10 の朝 8:40 | 奈落棟に1人 | `guard` 朝食を持ってきた看守との短いやり取り |
+| DAY9・10 の朝 9:50 | 奈落棟に1人 | `cells` 空いた房を見て回る（親しかった順に3人、いつでもやめられる） |
+| DAY10 の夕方 17:00 | 生活棟に1人 | `rooms` 空いた席を見て回る |
+| DAY8・9 の夜 22:15 | 奈落棟に1人 | `guardNight` 見回りの看守 |
 | DAY11 の朝 9:15 | 生活棟に2人 | `dawn` 番組のあとの一言 |
 
 - 決まり：`src/core/lateNights.ts`（人数・時刻の窓・効き目）。流れ：`src/app/lateNights.ts`。台詞：`src/data/late_nights.json`（22人。2周目の4人を含む）。地の文：`src/locales/*/late_nights.json`。全画面の場面：`src/ui/lateseats.ts`。
@@ -18,7 +22,21 @@
 - 番組と告白部屋：`TV_DATA.show.few`（残り4・3・2人の朝）、`rankEdge`（上位・下位の人数）、`confQuestions`（`miss`・`day`・`eve`）。
 - 組めない相手には協力を持ちかけない：`core/state.ts` の `teamsOver`・`noTeam`。
 
+## 残った人との会話（2026-12-28、D-3276）
+
+少人数の日は同じ人に何度も話しかけるので、その日の2回目からの話しかけと、相手から来る「ちょっといい？」で、終盤だけの話をする。
+
+- いつ・何を：`src/core/lateTalks.ts`（DAY9 から、残り4人以下）。流れ：`src/app/lateTalks.ts`。台詞：`tools/late_talks/*.txt` を直して `python3 tools/late_talks/build.py`（`src/data/late_talks.json` は直接書き換えない）。鍵の意味は build.py の頭。
+- その日の最初の1回は、今までどおり出来事への反応・試合の感想・あいさつが先。同じ話は大会で1回だけ、1つ話したら 25 分あける。
+- 脱落の翌日に一人で過ごしている人は、話しかけると話し始め、その後はその日ふだんどおりに戻る（`griefKey`）。5人以上いる日は今までどおり。
+- 警戒・敵意の強い相手は打ち明け話をせず、突き放す一言が1回だけ。
+- 効き目は友好度 +2 だけ（生活の1日の上限の中）。競技の勝ち負けには効かない。声は無い（字幕だけ）。
+- 相手から来る回数の上限は +2、同じ人の間は半分（`APPROACH.lateMore`・`lateGap`）。
+- 1人の場面のうち `cells`・`rooms`・`guardNight` は「時間を進める」を止めない。
+
 ## 確かめ方
+
+- `npx vitest run tests/late_talks.test.ts`、画面は `IPHONE=1 sh scripts/with-preview.sh node scripts/check-late-talks.cjs <写真の保存先>`
 
 - `npx vitest run tests/late_nights.test.ts`
 - `npm run build` の後 `IPHONE=1 sh scripts/with-preview.sh node scripts/check-late-nights.cjs <写真の保存先> [duel,wait,table,note,evel,evep]`

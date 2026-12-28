@@ -2,6 +2,7 @@ import { t as tt } from '../../../i18n/i18n';
 import * as RL from '../../../matches/comp_rule';
 import * as FACT from './facts';
 import { $, img, FR, FX, OF, U, WD, called, depName, line, raw, short } from './ctx';
+import { speak } from './voice';
 
 /** 自由時間：社内を歩き、人と話し、社長室に入ると出来事が起きる。会議室の机で、定例会を始める */
 export function initCourt(): void {
@@ -28,11 +29,13 @@ export function initCourt(): void {
     });
 
   // ---- 台詞の枠と選択 ----
-  const panel = (FX.TK = (p: any, text: any, ex: any, opts: any, foot = '') => {
+  /** hush＝text が台詞ではなく様子の説明の時（声を付けない） */
+  const panel = (FX.TK = (p: any, text: any, ex: any, opts: any, foot = '', hush = false) => {
     const e = $('#cmd');
     e.className = 'tk9';
     e.innerHTML = `<img class="pt" src="${U.pic(p, ex)}" alt=""><div class="bx"><b>${nm(p)}${p.role ? `<small>${short(p)}</small>` : ''}</b><p>${text}</p></div><div class="op9">${opts.map((o: any) => `<button data-v="${o[0]}" ${o[3] ? 'disabled' : ''}>${o[1]}${o[2] ? `<small>${o[2]}</small>` : ''}</button>`).join('')}</div>${foot ? `<i class="ft">${foot}</i>` : ''}`;
     e.hidden = false;
+    speak(hush ? null : p, U.cut1(text)[0] ?? '', ex);
     return U.choose(e).then((v: any) => {
       e.hidden = true;
       return v;

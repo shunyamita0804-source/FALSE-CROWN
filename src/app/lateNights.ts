@@ -17,9 +17,10 @@ import { Sound } from '../audio/audio';
 import { notify } from '../core/bonds';
 import { clockMinutes } from '../core/clock';
 import {
-  LATE_WINDOW, answerDuel, answerNote, answerTable, answerWait, arriveLine, ateBefore, lateBand, lateDone, lateDue, lateHeld, lateHold, lateLines, seatOrder, shareFinal, tableAsks, worstGame,
-  type DuelAnswer, type LatePlan, type NoteAnswer, type TableAsk,
+  LATE_WINDOW, answerDuel, answerNote, answerTable, answerWait, arriveLine, ateBefore, guardAsks, guardMet, guardNightAsks, lateBand, lateDone, lateDue, lateHeld, lateHold, lateLines, noteTrace, seatOrder, shareFinal, tableAsks, traceList, worstGame,
+  type DuelAnswer, type GuardAsk, type GuardNightAsk, type LatePlan, type NoteAnswer, type TableAsk,
 } from '../core/lateNights';
+import { lateTrace } from '../core/lateTalks';
 import { aliveNpcs, shortName } from '../core/state';
 import { tvOf } from '../core/tvshow';
 import { FINAL_DAY } from '../data/config';
@@ -104,6 +105,10 @@ async function play(p: LatePlan): Promise<void> {
       case 'duo': takeBig(s, 'duo'); await duoScene(s, p.npc!); lateDone(s, 'duo'); break;
       case 'praise': await praiseScene(s); lateDone(s, 'praise'); break;
       case 'reunion': await reunionScene(s); lateDone(s, 'reunion'); break;
+      case 'guard': await guard(s); break;
+      case 'guardNight': await guardNight(s); break;
+      case 'cells': await traces(s, 'cell'); break;
+      case 'rooms': await traces(s, 'seat'); break;
     }
     G.save();
   } finally {
@@ -219,6 +224,48 @@ async function dawn(s: GameState, npc: NpcId): Promise<void> {
   const l = lateLines(npc)!;
   await G.ui.playStory([nar('dawnNarr', { x: shortName(s, npc) }), say(npc, l.dawn[lateBand(s, npc)]), { speaker: 'hero', text: t('lnt.dawnHero'), expr: 'resolve' }, nar('dawnEnd')]);
   lateDone(s, 'dawn');
+}
+
+/** 地の文を、「/」で箱に分けて出す */
+const nars = (key: string): StoryLine[] => t(`lnt.${key}`).split('/').map((text) => ({ speaker: 'narrator', text }));
+
+/** 奈落棟に1人の朝：看守が朝食を持ってくる */
+async function guard(s: GameState): Promise<void> {
+  Sound.se('locked', { volume: 0.4 });
+  await G.ui.playStory([nar('guardNarr'), nar(guardMet(s, 'guard') ? 'guardAgain' : 'guardFirst')]);
+  const a = await choose<GuardAsk>(t('lnt.guardTitle'), t('lnt.guardText'), guardAsks(s).map((v) => ({ label: t(`lnt.guard.${v}`), value: v })), { cancel: 'quiet' });
+  await G.ui.playStory([...nars(`guardSay.${a}`), nar('guardEnd')]);
+  lateDone(s, 'guard');
+}
+
+/** 奈落棟に1人の夜：見回りの看守 */
+async function guardNight(s: GameState): Promise<void> {
+  await G.ui.playStory([nar('gnightNarr'), nar(guardMet(s, 'guardNight') ? 'gnightAgain' : 'gnightFirst')]);
+  const a = await choose<GuardNightAsk>(t('lnt.gnightTitle'), t('lnt.gnightText'), guardNightAsks(s).map((v) => ({ label: t(`lnt.gnight.${v}`), value: v })), { cancel: 'lie' });
+  await G.ui.playStory([...nars(`gnightSay.${a}`), nar('gnightEnd')]);
+  lateDone(s, 'guardNight');
+}
+
+/** 1人で残った時間：もういない人の房（朝の奈落棟）・席（夕方のリビング）を見て回る。いつでもやめられる */
+async function traces(s: GameState, kind: 'cell' | 'seat'): Promise<void> {
+  const key = kind === 'cell' ? 'cells' : 'rooms';
+  await G.ui.playStory(nars(kind === 'cell' && s.flags[`late:cells:${s.day - 1}`] ? 'cellsMore' : `${key}Narr`));
+  const who = traceList(s, kind);
+  let seen = 0;
+  while (who.length) {
+    const a = await choose<NpcId | 'stop'>(t(`lnt.${key}Title`), t(`lnt.${key}Text`), [
+      ...who.map((id) => ({ label: t(`lnt.${key}.of`, { x: shortName(s, id) }), value: id as NpcId | 'stop' })),
+      { label: t('lnt.traceStop'), value: 'stop' as const },
+    ], { cancel: 'stop' });
+    if (a === 'stop' || G.state !== s) break;
+    who.splice(who.indexOf(a), 1);
+    noteTrace(s, kind, a);
+    seen++;
+    await G.ui.playStory(lateTrace(a, kind === 'cell' ? 'trC' : 'trD').map((x) => ({ speaker: 'narrator', text: fillLine(x) })));
+  }
+  if (G.state !== s) return;
+  await G.ui.playStory([nar(`${key}${seen ? 'End' : 'Skip'}`)]);
+  lateDone(s, kind === 'cell' ? 'cells' : 'rooms');
 }
 
 /** 個室へ歩いて帰る（途中で寄り道しない） */
