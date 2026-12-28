@@ -16,7 +16,7 @@ import { autoAdvance } from '../core/autoplay';
 import { engineOf, newSlot, resolveTies, runToEnd } from '../core/runner';
 import { addInfo, learn, newGame, rel, shortName, transfer } from '../core/state';
 import { assemblySlot, cinPast, finishAssembly, rememberCinTopics, useNewDay1 } from '../core/day1proto';
-import { joinAlliance, leaveAlliance, makeRequest, sameAlliance } from '../core/bonds';
+import { allianceOf, joinAlliance, leaveAlliance, makeRequest, sameAlliance } from '../core/bonds';
 import { BG_DEFS, CLUE_KEYS, openLock, recOf, syncClues, type BgWing } from '../story/backgames';
 import { CLUES, activeClue } from '../story/clues';
 import type { GameState, Phase } from '../core/types';
@@ -29,7 +29,9 @@ import { nightLines } from '../core/life';
 import { markPrison, nightMood } from '../core/aftermath';
 import { markCircle } from '../core/nightCircle';
 import { resolveWing, wingPending } from '../core/wingEvents';
-import { friendOf } from '../core/friendship';
+import { addFriend, friendOf } from '../core/friendship';
+import { loverPerson, loverStore } from '../core/lover';
+import { BOAST } from '../core/mediate';
 import { DEFAULT_HERO_NAMES, NPC_BY_ID, NPC_IDS, POOL_IDS, SECOND_IDS, isSecondCast, type CharId, type NpcId } from '../data/characters';
 import { ARROW, arrowSetup } from '../core/arrowNight';
 import { ORGANIZERS, birthdayOf, chooseRole, devBirthdayToday, saveBirthday } from '../core/birthday';
@@ -42,7 +44,9 @@ import { DRAMA_SCENES, dramaOf } from '../core/drama';
 import { devCast as dramaCast, devDrama } from '../app/drama';
 import { CALL_LIST, devCall } from '../app/callon';
 import { devChance } from '../app/chance';
+import { devPlea } from '../app/mediate';
 import { callOf } from '../core/callon';
+import { medOf } from '../core/mediatePact';
 import { chanceDef, type ChanceId } from '../core/chanceEvents';
 import { CLOCK } from '../core/clock';
 import { CONFIG, scheduleFor } from '../data/config';
@@ -75,6 +79,7 @@ let genderForce: 'm' | 'f' | null = null;
 let pairPick = 0;
 let dramaPick = 0;
 let callPick = 0;
+let medPick = 0;
 /** 結末の確認で選んでいる相方と、途中で脱落した形で見るか */
 const endPick = { mate: 0, out: false };
 const endMate = () => ENDING_MATES[((endPick.mate % ENDING_MATES.length) + ENDING_MATES.length) % ENDING_MATES.length];
@@ -738,6 +743,47 @@ export function devMenu(): Promise<GameState | null> {
       devCall(s, npc, id);
       done(s);
     };
+    /** 2026-12-28 の仲介（app/mediate.ts）：同盟の仲間 med が近くにいて、who に誘いを断られた後（ask）・話がついた後（open）・主人公が who の誘いを断った後（plea） */
+    const medCase = async (med: NpcId, who: NpcId, mode: 'ask' | 'open' | 'plea', wing: 'living' | 'prison', lover = false) => {
+      castForce = [med, who, ...POOL_IDS.filter((n) => n !== med && n !== who)].slice(0, 11);
+      genderForce = lover ? (NPC_BY_ID[med].gender === 'm' ? 'f' : 'm') : null;
+      let s: GameState | null = null;
+      try { for (let i = 0; i < 30 && !(s?.actors[med]?.alive && s.actors[who]?.alive); i++) s = await wingDay2('night', wing); } finally { castForce = null; genderForce = null; }
+      if (!s) return;
+      for (const n of [med, who]) if (s.actors[n].house !== wing) {
+        const swap = NPC_IDS.find((x) => x !== med && x !== who && s!.actors[x]?.alive && s!.actors[x].house === wing);
+        if (swap) s.actors[swap].house = s.actors[n].house;
+        s.actors[n].house = wing;
+      }
+      s.phaseLeft = (CLOCK.curfew - CLOCK.nightwear - 5) * 1000;
+      s.flags[`arrow:${wing}`] = s.flags[`outNight:${s.day}`] = true;
+      takeBig(s, 'dev');
+      const c = scenesOf(s), other = NPC_IDS.find((n) => n !== med && n !== who && s!.actors[n]?.alive)!;
+      c.trouble = { day: s.day, npc: other, room: 'dining', done: true, told: true };
+      c.staged = { day: s.day, key: 'dev', id: 'dev', a: other, b: other, wing, room: 'dining', done: true, told: true };
+      dramaOf(s).slotDay = s.day;
+      if (!tvOf(s).confCalled.includes(s.day)) tvOf(s).confSkipped.push(s.day);
+      for (const k of ['lounge', 'cards', 'prison'] as const) markCircle(s, k);
+      for (const k of ['bars', 'curfew', 'pact', 'practice', 'ration']) markPrison(s, k);
+      const w = wingPending(s);
+      if (w) resolveWing(s, w, null);
+      callOf(s).next = s.simTime + 9e8;
+      // 自動対戦の間に 3 人が組んでいる事があるので、ほどいてから始める
+      for (const n of ['hero', med, who] as const) if (allianceOf(s, n)) leaveAlliance(s, n, 'leave');
+      if (lover) { addFriend(s, 'hero', med, 100); Object.assign(loverStore(s), { id: med, day: s.day }); } else if (!sameAlliance(s, 'hero', med)) joinAlliance(s, 'hero', med);
+      Object.assign(rel(s, who, med), { trust: 62, like: 45, hostility: 0, wary: 10 });
+      Object.assign(rel(s, med, who), { trust: 55, like: 40, hostility: 0, wary: 10 });
+      const prison = wing === 'prison', room = prison ? 'prison_cells' : 'living_hallway';
+      placeIn(s, 'hero', room, prison ? { x: 16, y: 11 } : { x: 10, y: 7 });
+      placeIn(s, med, room, prison ? { x: 19, y: 11 } : { x: 13, y: 7 });
+      placeIn(s, who, prison ? room : 'dining', prison ? { x: 30, y: 14 } : undefined);
+      const m = medOf(s);
+      m.asked = 0; m.cur = undefined;
+      if (mode === 'ask') m.refused = [{ who, day: s.day, kind: 'ally' }];
+      else if (mode === 'open') { m.open = [{ who, med, kind: 'ally', day: s.day, score: 0.4, boast: BOAST.includes(med) }]; placeIn(s, who, room, prison ? { x: 14, y: 11 } : { x: 8, y: 7 }); }
+      else devPlea(s, med, who);
+      done(s);
+    };
     /** 2026-12-28 の確率で起きる出来事（core/chanceEvents.ts）：DAY2〜4 のその時間帯で、すぐ起きる */
     const chanceCase = async (id: ChanceId) => {
       const d = chanceDef(id), wing = d.wing === 'prison' ? 'prison' : 'living';
@@ -1122,6 +1168,13 @@ export function devMenu(): Promise<GameState | null> {
             const go = (id: string, label: string, wing = c.wing, time = c.time) => b(label, () => void callCase(c.npc, id, wing, time, id === c.id ? c.hero : undefined));
             return row(tag('仮'), h('small', { class: 'dim' }, `誘いに来る ${i + 1}/${n}`), b('◀', () => { callPick--; render(); }),
               go(c.id, `${NPC_BY_ID[c.npc].short} ${c.id}${c.wing === 'prison' ? '・奈落棟' : ''}`), go('meal', '食事', c.wing, 'night'), go(c.wing === 'prison' ? 'game:s07' : 'game:s02', '遊び', c.wing, 'night'), b('▶', () => { callPick++; render(); }));
+          })(),
+          // 2026-12-28 の仲介。◀ ▶ で仲介役を選ぶ（相手は次の人）
+          (() => {
+            const n = POOL_IDS.length, i = ((medPick % n) + n) % n, med = POOL_IDS[i], who = POOL_IDS[(i + 1) % n];
+            const go = (mode: 'ask' | 'open' | 'plea', label: string, wing: 'living' | 'prison' = 'living', lover = false) => b(label, () => void medCase(med, who, mode, wing, lover));
+            return row(tag('仮'), h('small', { class: 'dim' }, `仲介 ${NPC_BY_ID[med].short}が${NPC_BY_ID[who].short}へ`), b('◀', () => { medPick--; render(); }),
+              go('ask', '断られた後'), go('ask', '断られた後・奈落棟', 'prison'), go('open', '話がついた後'), go('plea', '頼みに来る'), go('plea', '頼みに来る・奈落棟', 'prison'), ...(loverPerson(med) ? [go('ask', '恋人に頼む', 'living', true)] : []), b('▶', () => { medPick++; render(); }));
           })(),
           row(tag('仮'), h('small', { class: 'dim' }, '確率で起きる'), ...([['lost', '落とし物'], ['letter', '手紙'], ['lots', 'くじ'], ['bell', '非常ベル'], ['dark', '停電'], ['hat', '看守の帽子'], ['search', '抜き打ち点検'], ['cold', '冷える夜']] as [ChanceId, string][]).map(([id, label]) => b(label, () => void chanceCase(id)))),
           row(tag('仮'), h('small', { class: 'dim' }, '夜'), b('ナイト・ブラフ', () => void nightCase('bluff')), b('直談判（奈落棟）', () => void nightCase('petition')), b('深夜ラジオ', () => void nightCase('radio')), b('ナイト・ブラフ・代わりの人', () => void nightCase('bluff', true)), b('直談判・代わりの人', () => void nightCase('petition', true)), b('深夜ラジオ・代わりの人', () => void nightCase('radio', true)))),
