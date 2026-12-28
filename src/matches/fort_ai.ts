@@ -192,7 +192,7 @@ function roomMove(v: FortView, ctx: AiCtx): FortMove {
   if (!v.deals.some((d) => (d.from === me && d.to === q) || (d.reply === 'yes' && (d.from === q || d.to === q))) && ctx.rng.chance(clamp(R.deal + Q.initiative * 0.002, 0, 0.9))) {
     // もう別の人と約束した砦は使わない
     const mine = new Set(v.vows.filter((x) => x.by === me).map((x) => x.fort)), free = [1, 2, 3, 4, 5].filter((k) => !mine.has(k));
-    const want = ctx.rng.pick([5, 5, 3, 4].filter((k) => free.includes(k)).concat(free.length > 1 ? [] : [1])), give = ctx.rng.pick(free.filter((k) => k !== want && k <= want + 1));
+    const want = ctx.rng.pick([5, 5, 3, 4].filter((k) => free.includes(k)).concat(free.length > 1 ? [] : [1])), give = ctx.rng.pick(free.filter((k) => k !== want && Math.abs(k - want) <= 2));
     if (give !== undefined && give !== want) return { t: 'deal', give, want };
   }
   return { t: 'ready' };
@@ -208,7 +208,9 @@ function bestMove(v: FortView, ctx: AiCtx): { m: Extract<FortMove, { t: 'move' }
   const L = level(ctx), seen = Array.from({ length: Math.round(N.samples * L.look) }, () => [guess(v, ctx, g.y), guess(v, ctx, g.z)] as [number[], number[]]);
   const base = chanceOf(g, mine, seen), word = keepsWord(ctx);
   let out: { m: Extract<FortMove, { t: 'move' }>; gain: number } | null = null;
-  for (let from = at; from < K; from++) for (let to = at; to < K; to++) if (from !== to) for (let n = 1; n <= mine[from]; n += mine[from] > 6 ? 2 : 1) {
+  // 会議室でゆずって、いまも空けている砦へは移さない（守ると決めた約束を、馬車で台無しにしない）
+  const given = new Set(v.vows.filter((q) => q.by === ctx.self && q.status === 'open' && mine[q.fort] === 0).map((q) => q.fort));
+  for (let from = at; from < K; from++) for (let to = at; to < K; to++) if (from !== to && !given.has(to)) for (let n = 1; n <= mine[from]; n += mine[from] > 6 ? 2 : 1) {
     const a = [...mine]; a[from] -= n; a[to] += n;
     // 引き受けた頼みを破る手は、素直な人ほど避ける
     const broke = v.pleas.some((q) => q.to === ctx.self && q.reply === 'yes' && q.status === 'open' && (q.kind === 'stay' ? to === q.fort : from !== q.fort));

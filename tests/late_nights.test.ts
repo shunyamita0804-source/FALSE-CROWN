@@ -47,7 +47,7 @@ describe('終盤の1対1：人数と時刻', () => {
   it('DAY9・10 のどちらの棟でも、午後か夜に何か1つは起きる', async () => {
     for (const [day, phase, house, kinds] of [
       [9, 'house', 'prison', ['duel']], [10, 'house', 'prison', ['duel']], [10, 'house', 'living', ['wait', 'rooms']],
-      [9, 'night', 'living', ['table']], [9, 'night', 'prison', ['note', 'guardNight']], [10, 'morning', 'prison', ['guard', 'cells']],
+      [9, 'night', 'living', ['table', 'duo']], [9, 'night', 'prison', ['note', 'guardNight']], [10, 'morning', 'prison', ['guard', 'cells']],
     ] as const) {
       const s = await at(day, phase, house);
       const plan = plans(s).map((p) => p.kind);
@@ -57,7 +57,9 @@ describe('終盤の1対1：人数と時刻', () => {
       expect(lateDue(s, w.from - 5)).toBeNull();
       expect(lateHold(s, w.from - 60)?.at).toBe(w.from);
       lateHeld(s, kinds[0]);
-      expect(lateHold(s, w.from - 60)).toBeNull();
+      // 2つ目が相手のいる場面（二人の勝負）なら、そこでも1回止まる
+      const next = (kinds as readonly LateKind[]).find((k) => k === 'duo');
+      expect(lateHold(s, w.from - 60)?.kind).toBe(next);
       // 2つ目からの1人の場面は、時刻が離れていて、「時間を進める」を止めない
       for (const k of kinds.slice(1)) { expect(LATE_WINDOW[k].from).toBeGreaterThanOrEqual(w.from + 60); expect(lateDue(s, LATE_WINDOW[k].from)?.kind).toBe(k); }
       kinds.forEach((k) => lateDone(s, k));
@@ -112,7 +114,7 @@ describe('終盤の1対1：効き目', () => {
     // 前夜にもう聞いた話は、決勝前夜には出ない
     expect(tableAsks(s, npc)).not.toContain('rest');
     expect(['lo', 'hi']).toContain(lateBand(s, npc));
-    expect(plans(s)).toEqual([]);
+    expect(plans(s).map((p) => p.kind)).toEqual(['duo']); // 夕食は済んで、夜の二人の勝負だけが残る
   }, 60_000);
   it('紙をくれた人は、翌日の合流で一度だけ先に声をかけてくる', async () => {
     const s = await at(9, 'night', 'prison');

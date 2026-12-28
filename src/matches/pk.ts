@@ -323,7 +323,8 @@ function validate(s: PkState, p: CharId, m: PkMove): boolean {
     if (s.faces?.some((f) => !f.say && f.from === p) || s.pacts?.some((x) => x.reply === 'pending' && [x.from, x.to].includes(p))) return false;
     if (m.t === 'question') return !s.faces?.some((f) => f.from === p && f.to === q) && pkTopics(s, q).some((x) => x.hand === m.hand);
     // 相手がもう誰かと組んでいるかは見えない（持ちかけて、断られる）
-    return m.t === 'pact' && !pactOf(s, p) && !s.pacts?.some((x) => [x.from, x.to].includes(p) && [x.from, x.to].includes(q));
+    // 残り2人では、組む意味が無い
+    return m.t === 'pact' && pkAlive(s).length > 2 && !pactOf(s, p) && !s.pacts?.some((x) => [x.from, x.to].includes(p) && [x.from, x.to].includes(q));
   }
   if (s.phase === 'show') return m.t === 'ready' && !s.ready[p];
   if (s.phase !== 'bet') return false;

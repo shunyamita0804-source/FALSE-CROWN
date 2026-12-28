@@ -316,4 +316,4 @@
 .pks-full .tru small { font-size: .82em; color: #cfc4a4; }
 .pks-full .tru .cs { display: flex; gap: .2em; } .pks-full .tru .cs .pks-card { position: relative; }
 .pks-full .tru em { font-style: normal; width: 7.4em; text-align: center; } .pks-full .tru em.weak { color: #a8c4ff; } .pks-full .tru em.strong { color: #ffcf74; }
-.pks-full .tru i { font-style: normal; font-weight: 800; width: 3.6em; text-align: center; } .pks-full .tru i.true { color: #8fe3b1; } .pks-full .tru i.lie { color: #ff9384; }
+.pks-full .tru i { font-style: normal; font-weight: 800; width: 4.6em; text-align: center; white-space: nowrap; } .pks-full .tru i.true { color: #8fe3b1; } .pks-full .tru i.lie { color: #ff9384; }

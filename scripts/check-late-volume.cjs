@@ -7,7 +7,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
 const out = process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : null;
 const CAST = process.env.CAST || 'npc_02_kanzaki,npc_06_kiryu,npc_10_kujo,npc_17_allen,npc_24_watt,npc_25_rex,npc_03_kurose,npc_11_kisaragi,npc_15_helena,npc_19_celine,npc_26_monica';
 const CASES = {
-  deal: { btn: 'DAY7 の夜（奈落棟）', until: '8:gather', want: ['二つの封筒', '封筒をどうする', '白紙のまま出す'], flag: 'late:deal:7' },
+  deal: { btn: 'DAY7 の夜（奈落棟）', until: '8:gather', want: ['板のついたて', '何か言う', '白紙で出す', '二通の封筒を卓に並べて'], flag: 'late:deal:7' },
   recall: { btn: 'DAY8 の夜（生活棟）', until: '9:gather', want: ['の思い出', '何と返す', '位'], flag: 'late:recall:8' },
   duo: { btn: 'DAY9 の夜（生活棟）', until: '10:gather', want: ['三枚のカードのうち', '王冠はどれ？', 'どこに王冠を置く？', '灯りを一つ消した'], flag: 'late:duo:9' },
   eve: { btn: 'DAY10 の夜（生活棟）', until: '11:gather', want: ['廊下の灯りが', '向かい合う二つの台', '何を聞く', '帰ってきた', 'それから何人かが'], flag: 'reunion' },
