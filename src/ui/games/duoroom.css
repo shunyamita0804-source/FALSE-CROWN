@@ -8,7 +8,7 @@
 .duo-w { position: absolute; left: 0; top: 0; width: 844px; height: 390px; transform-origin: 0 0; }
 
 .duo-man { position: absolute; left: calc(var(--sl, 0px) - 4px); bottom: -6px; width: 292px; height: 372px; }
-.duo-man > img { position: absolute; left: 50%; bottom: 0; height: 100%; transform: translateX(-50%); filter: drop-shadow(0 6px 18px rgba(0, 0, 0, .7)); -webkit-mask-image: linear-gradient(#000 86%, transparent 99%), linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(#000 86%, transparent 99%), linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; }
+.duo-man > img { position: absolute; left: 50%; bottom: 0; height: calc(106% * var(--hs)); transform: translateX(calc(var(--hx) * -100%)); filter: drop-shadow(0 6px 18px rgba(0, 0, 0, .7)); -webkit-mask-image: linear-gradient(#000 86%, transparent 99%), linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(#000 86%, transparent 99%), linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; }
 .duo-side { position: absolute; left: calc(300px + var(--sl, 0px)); right: calc(14px + var(--sr, 0px)); top: 11px; bottom: calc(10px + var(--sb, 0px)); display: flex; flex-direction: column; }
 .duo-title { flex: none; display: flex; align-items: center; gap: 9px; border-bottom: 1px solid rgba(214, 178, 98, .55); padding-bottom: 5px; min-height: 24px; white-space: nowrap; }
 .duo-title span { font-size: 17px; font-weight: 700; color: #ffe2a0; letter-spacing: .06em; }
@@ -69,7 +69,7 @@
 .duo.outside .duo-man { left: 50%; width: 460px; margin-left: -230px; top: 52px; bottom: 92px; height: auto; }
 .duo-glass { position: absolute; inset: 0; overflow: hidden; border: 5px solid #6d5226; border-radius: 6px; background: linear-gradient(rgba(255, 226, 165, .5), rgba(150, 106, 52, .45)); box-shadow: 0 8px 30px rgba(0, 0, 0, .8), inset 0 0 0 2px #d6b262; }
 .duo-glass::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, rgba(255, 255, 255, .2) 0 12%, transparent 12% 30%, rgba(255, 255, 255, .13) 30% 36%, transparent 36%), linear-gradient(90deg, transparent calc(50% - 3px), #6d5226 0 calc(50% + 3px), transparent 0); }
-.duo-glass img { position: absolute; bottom: -34%; height: 125%; filter: brightness(.16) blur(2.2px); }
+.duo-glass img { position: absolute; bottom: -34%; height: calc(130% * var(--hs)); filter: brightness(.16) blur(2.2px); }
 .duo-glass img.l { left: -4%; animation: duo-nod 3.1s ease-in-out infinite; }
 .duo-glass img.r { right: -4%; transform: scaleX(-1); animation: duo-nod2 3.7s .8s ease-in-out infinite; }
 @keyframes duo-nod { 0%, 60%, 100% { transform: none; } 72% { transform: translateY(5px) rotate(1deg); } 84% { transform: translateY(1px); } }
@@ -89,7 +89,7 @@
 .duo-card .rules p::before { content: ''; position: absolute; left: 0; top: .62em; width: 7px; height: 7px; background: #d6b262; transform: rotate(45deg); }
 .duo-card .vs { display: flex; align-items: center; justify-content: center; gap: 22px; }
 .duo-card .ci { position: relative; width: 176px; height: 214px; overflow: hidden; border: 2px solid #d6b262; background: linear-gradient(#2a2f55, #14101f); transform: skewX(-6deg); }
-.duo-card .ci img { position: absolute; left: 50%; top: 2px; height: 300px; transform: translateX(-50%) skewX(6deg); }
+.duo-card .ci img { position: absolute; left: 50%; top: calc(103px - var(--hy) * var(--hs) * 300px); height: calc(300px * var(--hs)); transform: translateX(calc(var(--hx) * -100%)) skewX(6deg); }
 .duo-card .ci b { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 0 4px; text-align: center; font-size: 17px; background: rgba(7, 6, 13, .8); transform: skewX(6deg) scaleX(1.12); }
 .duo-card .mid { width: 300px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
 .duo-card .mid > small { font-size: 20px; color: #d9c08a; }
