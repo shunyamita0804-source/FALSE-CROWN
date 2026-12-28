@@ -74,6 +74,25 @@
 /* ゲートの「情報・約束」：無地の四角だった */
 html:root body .hall-panel.hall-v2 .hall-side.stack .btn.hall-info-btn { border: 0 solid transparent; background: none; border-image: url('/assets/ui/v11/field/aux_button_normal.webp') 30 32 fill / 18px 19px stretch; }
 
+/* ---- 終盤の1対1の場面（latevolume.css・duoroom.css。D-3296）。残りの仮の物は依頼 T の絵が届いてから替える ---- */
+:root .duo .duo-opt, :root .duo .duo-row button { border: 0 solid transparent; border-radius: 0; background: none; box-shadow: none; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.55)); border-image: url('/assets/ui/button/secondary_normal.webp') 46 50 fill / 14px 16px stretch; }
+:root .duo .duo-opt.gold, :root .duo .duo-row button.on { color: #fff; border-image-source: url('/assets/ui/button/primary_normal.webp'); }
+:root .duo .duo-opt.gold small, :root .duo .duo-row button.on small { color: #e6dcc0; }
+:root .duo .duo-opt:active:not(:disabled) { border-image-source: url('/assets/ui/button/secondary_pressed.webp'); }
+:root .duo .duo-opt.gold:active:not(:disabled) { border-image-source: url('/assets/ui/button/primary_pressed.webp'); }
+:root .duo .duo-opt.plain { border-image: url('/assets/ui/v11/field/aux_button_normal.webp') 30 32 fill / 16px 17px stretch; }
+:root .duo-line p { border: 0 solid transparent; background: none; box-shadow: none; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.5)); border-image: url('/assets/ui/v11/common/say_cream.webp') 34 fill / 14px stretch; }
+:root .duo-line.mine p { background: none; border-image-source: url('/assets/ui/v11/common/say_navy.webp'); }
+:root :is(.lvl-duo-p, .lvl-side) { border: 0 solid transparent; background: none; border-image: url('/assets/ui/v11/common/pill_navy.webp') 31 fill / 33px stretch; filter: drop-shadow(0 4px 7px rgba(0, 0, 0, 0.5)); }
+:root .lvl-duo-p.up { filter: drop-shadow(0 0 9px #f3d37ecc); }
+:root .lvl-tag { border: 0 solid transparent; background: none; border-image: url('/assets/ui/panel/window.webp') 46 fill / 22px stretch; }
+:root .lvl-tag-h i { padding: 3px 16px; background: none; border: 0 solid transparent; border-image: url('/assets/ui/v11/common/pill_teal.webp') 31 fill / 18px stretch; }
+:root .lvl-tag-h i.foe { background: none; border-image: url('/assets/ui/v11/match/tag_red.webp') 23 fill / 18px stretch; }
+:root .lvl-tag-h i.both { background: none; border-image-source: url('/assets/ui/v11/common/pill_gray.webp'); }
+:root .lvl-words { border: 0 solid transparent; background: none; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.45)); border-image: url('/assets/ui/v11/common/say_cream.webp') 34 fill / 34px stretch; }
+:root .lvl-live i { width: 22px; height: 22px; border-radius: 0; background: url('/assets/ui/v11/tv/rec_dot_on.webp') center / contain no-repeat; }
+:root .lvl-where { border: 0 solid transparent; padding: 6px 24px; background: none; border-image: url('/assets/ui/v11/common/pill_navy.webp') 31 fill / 24px stretch; }
+
 /*
  * 9-slice の継ぎ目：画面を縮めて出す所では、切れ目に細いすき間ができて、下の絵が線になって透ける（明るい札で目立った）。
  * 板の下に同じ色の面を敷いて、すき間から見える物を板と同じ色にする。角は border-radius で切る（border-image には効かない）。
@@ -154,3 +173,10 @@ html:root[data-ui-assets] body .hall-panel .btn.hall-screen-btn.main.decided { c
 :root { --talk-under: linear-gradient(#001336, #001336) center / calc(100% - 10px) calc(100% - 28px) no-repeat border-box, linear-gradient(#001336, #001336) center / calc(100% - 40px) calc(100% - 10px) no-repeat border-box; }
 html:root[data-ui-assets~="talk/window"] .dlg-box, html:root[data-ui-assets~="talk/window"] .intro-card, html:root[data-ui-assets~="talk/window"] .gm-box { background: var(--talk-under); }
 html:root[data-ui-assets~="talk/name_plate"] .dlg-name, html:root[data-ui-assets~="talk/name_plate"] .intro-tab.on { background: linear-gradient(#031d42, #072359 13%, #031840 33%, #020f37 65%, #020f3b) var(--under); border-radius: 4px; }
+/* 終盤の1対1の場面も、継ぎ目の下に同じ色の面を敷く（D-3296） */
+:root .lvl-words { background: linear-gradient(#f8eee0, #f1e2cb) var(--under); border-radius: 36px; }
+:root .duo-line p { background: linear-gradient(#f8eee0, #f1e2cb) var(--under); border-radius: 15px; }
+:root .duo-line.mine p { background: linear-gradient(#152a6b, #0a1546 45%, #0a1546) var(--under); }
+:root :is(.duo-line p::before, .lvl-shout.l .lvl-words::after) { border-right-color: #f4e8d5; }
+:root .lvl-shout.r .lvl-words::after { border-left-color: #f4e8d5; }
+:root .duo-line.mine p::before { border-left-color: #10205a; border-right-color: transparent; }

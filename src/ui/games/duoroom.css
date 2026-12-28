@@ -55,7 +55,7 @@
 .duo-row { display: flex; align-items: center; gap: 6px; }
 .duo-row > small { width: 176px; font-size: 13.5px; line-height: 1.25; color: #f0dfb6; }
 .duo .duo-row button { flex: 1 1 0; height: 44px; border-radius: 8px; border: 1.5px solid rgba(214, 178, 98, .6); background: rgba(24, 28, 48, .94); font-size: 18px; font-weight: 700; padding: 0; }
-.duo .duo-row button small { display: block; margin-top: -3px; font-size: 11.5px; font-weight: 500; color: #cfc7b0; }
+.duo .duo-row button small { display: block; margin-top: -3px; font-size: 12.5px; font-weight: 500; color: #cfc7b0; }
 .duo .duo-row button.on { background: linear-gradient(#e9c866, #b68a2c); border-color: #fff0b8; color: #241806; }
 .duo .duo-row button.on small { color: #4a3510; }
 .duo .duo-row button:disabled { opacity: .3; }
