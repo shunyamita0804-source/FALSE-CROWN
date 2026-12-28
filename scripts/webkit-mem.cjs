@@ -45,8 +45,9 @@ pw.chromium.launch = async () => {
   return b;
 };
 process.on('exit', () => {
-  const by = new Map(); for (const r of rows) { const k = r.at.split(' ').slice(0, 3).join(' '), o = by.get(k) ?? { c: 0, g: 0, t: 0, x: 0 }; by.set(k, { c: Math.max(o.c, r.content), g: Math.max(o.g, r.gpu), t: Math.max(o.t, r.content + r.gpu), x: Math.max(o.x, r.tex) }); }
-  for (const [k, v] of by) console.log(`[場面] ${k}：中身 ${v.c} 絵 ${v.g} 計 ${v.t}MB（館内の絵 ${v.x}）`);
+  const by = new Map(); for (const r of rows) { const k = r.at.split(' ').slice(0, 3).join(' '), o = by.get(k) ?? { c: 0, g: 0, t: 0, x: 0, all: [] }; o.all.push([r.content, r.gpu]); by.set(k, { all: o.all, c: Math.max(o.c, r.content), g: Math.max(o.g, r.gpu), t: Math.max(o.t, r.content + r.gpu), x: Math.max(o.x, r.tex) }); }
+  const mid = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
+  for (const [k, v] of by) console.log(`[場面] ${k}：最大 中身 ${v.c} 絵 ${v.g} 計 ${v.t}MB／ふだん（中央の値） 中身 ${mid(v.all.map((x) => x[0]))} 絵 ${mid(v.all.map((x) => x[1]))} 計 ${mid(v.all.map((x) => x[0] + x[1]))}MB（館内の絵 ${v.x}）`);
   if (outFile) fs.writeFileSync(outFile, JSON.stringify(rows));
 });
 require(path.resolve(target));

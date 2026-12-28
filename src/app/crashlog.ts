@@ -5,6 +5,7 @@
  * 次に開いた時に残っていれば落ちたとみなし、タイトルで 1 回だけ知らせる（写真で送ってもらう）。試遊版だけ。どこにも送信しない。
  */
 import { t } from '../i18n/i18n';
+import { hasSave } from '../save/save';
 import { alertDialog } from '../ui/dom';
 import { CHANNEL } from './entitlement';
 import { G, phaseName } from './game';
@@ -63,5 +64,5 @@ export async function crashNotice(): Promise<void> {
   const c = found;
   found = null;
   const n = (read<CrashMark[]>(LOG) ?? []).length;
-  await alertDialog(t('rec.crashTitle'), `${t('rec.crashText')}\n\n${crashText(c)}${n > 1 ? `\n${t('rec.crashCount', { n })}` : ''}`);
+  await alertDialog(t('rec.crashTitle'), `${c.day && hasSave() ? `${t('rec.crashSave')}\n` : ''}${t('rec.crashText')}\n\n${crashText(c)}${n > 1 ? `\n${t('rec.crashCount', { n })}` : ''}`);
 }
