@@ -6,6 +6,7 @@ import { splitSentences } from '../../../core/sentences';
 import * as RL from '../../../matches/comp_rule';
 import { readMs } from './facts';
 import { $, LIVE, alive, AU, FX, TB, U, WD, art, face, hold, later, line, portrait, raf, rate, short } from './ctx';
+import { heard, speak } from './voice';
 
 /** 共通の部品：画面の合わせ方・時計・台詞・選択 */
 export function initCore(): void {
@@ -105,6 +106,7 @@ export function initCore(): void {
             return void U.toast(b.dataset.why, 2600);
           }
           U.se('sel');
+          heard('hero');
           end(b.dataset.v);
         };
       el.addEventListener('click', on);
@@ -164,6 +166,7 @@ export function initCore(): void {
         const b = x.target.closest('[data-v],.x');
         if (b) {
           U.se('sel');
+          heard('hero');
           e.onclick = null;
           r(b.dataset.v);
         }
@@ -202,6 +205,7 @@ export function initCore(): void {
       $('#nm').textContent = p.name;
     }
     $('#tx').textContent = text;
+    speak(p, text, ex);
     d.hidden = false;
     await new Promise((r: any) => {
       const end = () => {

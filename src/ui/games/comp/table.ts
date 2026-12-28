@@ -1,6 +1,7 @@
 import { t as tt } from '../../../i18n/i18n';
 import { readMs } from './facts';
 import { $, $$, FX, TB, U, WD, hold, label, later, short } from './ctx';
+import { heard, speak } from './voice';
 
 /** 帯の種類。gold＝良い、navy＝悪い、blue＝どちらでもない、red＝解任・クビ、name＝名指し、vs＝対決（相手の顔も出す） */
 type CutKind = 'gold' | 'navy' | 'blue' | 'red' | 'name' | 'vs';
@@ -39,6 +40,7 @@ export function initTable(): void {
       '<div id="cp_mp"></div><div id="cp_cut"></div>';
     e.hidden = false;
     U.meeting = true;
+    heard(null);
     TB.ears();
     TB.steps = o.steps || [];
   };
@@ -109,9 +111,10 @@ export function initTable(): void {
     });
   TB.say = async (p: any, t: any, ex: any) => {
     TB.lit(p, ex);
-    for (const x of U.cut1(String(t))) await say1(p, x);
+    for (const x of U.cut1(String(t))) await say1(p, x, ex);
   };
-  const say1 = async (p: any, t: string) => {
+  const say1 = async (p: any, t: string, ex?: string) => {
+    speak(p, t, ex);
     TB.mp(`<p class="say">${p ? `<b>${tt('comp.table.3', { v: p.role ? label(p) : tt('comp.table.2'), name: nm(p) })}</b>` : ''}${t}</p><i class="nx">${tt('comp.table.4')}</i>`);
     se('tick', 0.3);
     await tap();
@@ -185,6 +188,7 @@ export function initTable(): void {
           return;
         }
         const p = U.g.people[+b.dataset.i];
+        heard('hero');
         if (!sure) return end(p);
         mark(p);
         TB.mp(`<p class="say q">${sure(p)}</p><div class="ch">${U.btn('b', tt('comp.sure.no'))}${U.btn('y', tt('comp.sure.yes'), '', 1)}</div>`);
