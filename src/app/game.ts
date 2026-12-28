@@ -95,6 +95,8 @@ import { unlockCastBy } from './castUnlock';
 import { arrowHolding, arrowTick } from './arrowNight';
 import { birthdayHolding, birthdayTick } from './birthday';
 import { nightEventHolding, nightEventTick } from './nightEvents';
+import { gatheringHolding, gatheringTick, gatherNightClose } from './gathering';
+import { planGathering } from '../core/gathering';
 import { askedInKey, circleDone, visitDue, wearingNight } from '../core/nightCircle';
 import { nightCircleHolding, nightCircleTick } from './nightCircle';
 import { isLover, loverCallDue, loverCallKey, loverPerson } from '../core/lover';
@@ -103,7 +105,7 @@ import { inCubicle, noteSeen } from '../world/presence';
 import { afterShow, confessionTick, goukonTick, showHoldAt, showTalk, showTalkDue, showTick, tvHolding } from './tvshow';
 
 /** 夜の大きなイベントが始まる直前か最中。この間は NPC から主人公へ話しかけない */
-const bigEventHold = (): boolean => nightEventHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || washHolding() || tvHolding() || lateHolding() || callHolding() || chanceHolding();
+const bigEventHold = (): boolean => nightEventHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || washHolding() || tvHolding() || lateHolding() || callHolding() || chanceHolding() || gatheringHolding();
 import { dramaInviteToday } from '../core/drama';
 import { laterTalk, laterTalkDue, lifeSceneTick, troubleScene } from './lifeScenes';
 import { chooseAlarm, knockSleeper, morningTick, wakeToast } from './morning';
@@ -167,7 +169,7 @@ export const ENDINGS = (endingsJson as { endings: { id: string; title: string; l
 export interface Screens {
   playStory(lines: StoryLine[], opts?: { bg?: string; cg?: boolean; noBust?: boolean; keepBust?: boolean | string; onSkip?: () => void; plainHk?: boolean; over?: boolean }): Promise<void>;
   /** 一枚絵を会話の後ろに出す。返す関数で消す（ui/screens.ts の showCg） */
-  showCg(url: string): () => void;
+  showCg(url: string, over?: HTMLElement): () => void;
   hudShow(v: boolean): void;
   hudUpdate(): void;
   /** 競技中、上の帯の「次の予定」の欄に競技の時計を出す（null で元へ） */
@@ -388,9 +390,9 @@ export const G = {
     // 困りごと・NPC どうしの話し込み（app/lifeScenes.ts）：その日の人を部屋に留め、近づくと場面
     // 初めて自分の棟に入った時の館内の案内（app/wingTour.ts）が始まったコマは、ほかの出来事を始めない（配給の場面などは案内の後）
     // 暗転の間は、どの出来事も始めない（続きの場面と重なる）
-    if (!anyModal() && !fading() && !G.timeUp() && !tourTick()) { lifeSceneTick(); morningTick(); aftermathTick(); wingTick(); soroeTick(); birthdayTick(); arrowTick(); nightEventTick(); nightCircleTick(); loverCallTick(); washTick(nightEventHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || tvHolding() || lateHolding());
+    if (!anyModal() && !fading() && !G.timeUp() && !tourTick()) { lifeSceneTick(); morningTick(); aftermathTick(); wingTick(); soroeTick(); birthdayTick(); arrowTick(); nightEventTick(); gatheringTick(nightEventHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || washHolding() || tvHolding() || lateHolding() || callHolding() || chanceHolding() || leakActive(s)); nightCircleTick(); loverCallTick(); washTick(nightEventHolding() || gatheringHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || tvHolding() || lateHolding());
       // リアリティ番組（app/tvshow.ts）：朝の番組・夕食の合コン・夜の告白部屋。ほかの夜の出来事の最中や水回りの中では始めない
-      const otherHold = nightEventHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || washHolding() || heroInToilet(s) || heroInWash(s);
+      const otherHold = nightEventHolding() || gatheringHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || washHolding() || heroInToilet(s) || heroInWash(s);
       showTick(); goukonTick(otherHold || lateHolding()); confessionTick(otherHold || lateHolding());
       // 終盤（残り4人以下）の1対1の場面（app/lateNights.ts）
       lateTick(otherHold || tvHolding());
@@ -1984,6 +1986,8 @@ async function step(s: GameState): Promise<boolean> {
           }
         }
         s.phaseLeft = phaseDuration('night');
+        // 今夜 NPC が集会を開くか（1 夜に大きな出来事は 1 つなので、ほかの夜の出来事より先に決める。core/gathering.ts）
+        planGathering(s);
       }
       showField(true);
       await fade(false);
@@ -1993,6 +1997,8 @@ async function step(s: GameState): Promise<boolean> {
       await finalEveOpen();
       if (await freeOrEnd()) return false;
       await finalEveClose();
+      // 集会の中身を伝えに来る人が、まだ来ていなければ消灯の前に（app/gathering.ts）
+      await gatherNightClose();
       await fade(true);
       enter('curfew');
       return true;
