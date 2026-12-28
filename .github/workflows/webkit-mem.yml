@@ -42,7 +42,7 @@ jobs:
       - run: npx vite build
       - name: 歩きながら測る
         env:
-          SECS: 90
+          SECS: 60
           GC: 1
         run: |
           npx vite preview --port 4173 --strictPort >/dev/null 2>&1 &
@@ -57,7 +57,7 @@ jobs:
       fail-fast: false
       matrix:
         day: [1]
-        ref: ['main', '']
+        ref: ['']
     steps:
       - uses: actions/checkout@v4
         with:
@@ -79,6 +79,7 @@ jobs:
           DAYS: ${{ matrix.day }}
           SPAN: 3
           GC: 1
+          SNAP: 1
           SEED: 5
           EVERY: 99999
         run: |

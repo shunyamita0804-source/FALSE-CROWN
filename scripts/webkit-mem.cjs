@@ -20,6 +20,16 @@ const where = (page) => page.evaluate(() => {
 });
 const rows = [], floor = []; let peak = 0, squeezed = Date.now(); const t0 = Date.now();
 const detail = async (pid, title) => { const t = await sh('sudo', 'vmmap', '-summary', pid); console.log(`[vmmap] ${title}\n` + t.split('\n').filter((l) => /WebKit Malloc|JS |Gigacage|IOSurface|IOAccel|CG |Image|MALLOC|CoreAnim|VM_ALLOCATE|mapped file|TOTAL|Physical footprint/i.test(l)).map((l) => l.slice(0, 140)).join('\n')); };
+// SNAP=1：ごみ集めの後に JS の側で残っている物を、種類ごとに数える（WebKit の中の口を借りるので、Playwright の版が変わると動かないことがある）
+const snapshot = async (page, title) => {
+  try {
+    const s = page._connection.toImpl(page).delegate._session;
+    const d = JSON.parse((await s.send('Heap.snapshot')).snapshotData), by = new Map(), w = d.type === 'GCDebugging' ? 7 : 4; let total = 0;
+    for (let i = 0; i < d.nodes.length; i += w) { const k = d.nodeClassNames[d.nodes[i + 2]], o = by.get(k) ?? [0, 0]; o[0]++; o[1] += d.nodes[i + 1]; by.set(k, o); total += d.nodes[i + 1]; }
+    console.log(`[残る物] ${title}：JS の側 ${Math.round(total / 1048576)}MB　` + [...by].sort((a, b) => b[1][1] - a[1][1]).slice(0, 14).map(([k, [n, v]]) => `${k} ${(v / 1048576).toFixed(1)}MB(${n})`).join('・')
+      + '｜部品 ' + [...by].filter(([k]) => /^(HTML|SVG|Text$|CSS|Image|Web|Audio|Canvas|Blob|ArrayBuffer|Event)/.test(k)).sort((a, b) => b[1][0] - a[1][0]).slice(0, 14).map(([k, [n]]) => `${k} ${n}`).join('・'));
+  } catch (e) { console.log(`[残る物] 数えられなかった ${String(e).slice(0, 300)}`); }
+};
 pw.chromium.launch = async () => {
   const b = await pw.webkit.launch(), ctx0 = b.newContext.bind(b);
   b.newContext = async (o) => {
@@ -39,6 +49,7 @@ pw.chromium.launch = async () => {
               await page.requestGC().catch(() => {}); await sh('notifyutil', '-p', 'org.WebKit.lowMemory'); await new Promise((q) => setTimeout(q, 1500));
               const c2 = await top('WebKit.WebContent'), g2 = await top('WebKit.GPU'); floor.push({ at: r.at, c: c2.mb, g: g2.mb });
               console.log(`[しぼる] ${r.s}s 中身${r.content}→${Math.round(c2.mb)} 絵${r.gpu}→${Math.round(g2.mb)}｜${r.at}`);
+              if (process.env.SNAP && floor.length % 4 === 1) await snapshot(page, r.at);
               if (floor.length % 4 === 1) await detail(c.pid, `しぼった後の中身 ${r.at}`);
             }
             if (r.content + r.gpu > peak + 60) { peak = r.content + r.gpu; await detail(c.pid, `中身 ${r.at}`); await detail(g.pid, `絵 ${r.at}`); }
