@@ -39,7 +39,7 @@ export async function recallScene(s: GameState, npc: NpcId): Promise<void> {
   const back = recallBack();
   try {
     await G.ui.playStory([nar('recall.open', { x }), ...says(npc, volSay(s, npc, isClosePal(s, npc) ? 'openC' : 'open'), 'normal')]);
-    const used = new Set<RecallReply>();
+    const used: Record<RecallReply, number> = { th: 0, re: 0, jo: 0 };
     for (const m of list) {
       const side = sideOf(s, m.day, 'hero', npc);
       back.show({
@@ -50,10 +50,9 @@ export async function recallScene(s: GameState, npc: NpcId): Promise<void> {
       await G.ui.playStory(says(npc, volSay(s, npc, m.m + m.kind), FACE[m.kind]));
       const base = m.kind === '1' ? 'r.1' : `r.${m.m}${m.kind}`;
       const a = await choose<RecallReply>(t('lvl.recall.title', { m: MATCH_CALL[m.m] ?? engineOf(m.m).name }), t('lvl.recall.text', { x }), (['th', 're', 'jo'] as const).map((v) => ({ label: t(`lvl.${base}.${v}`, { x }), value: v })), { cls: 'lvl-pick' });
-      const again = used.has(a);
-      used.add(a);
+      const again = used[a]++;
       // 同じ返し方の2回目からは、台詞をくり返さず、様子で受ける
-      await G.ui.playStory([me(t(`lvl.${base}.${a}`, { x }), a === 'jo' ? 'smile' : 'normal'), ...(again ? [nar(`recall.again.${a}`, { x })] : says(npc, volSay(s, npc, a), 'smile'))]);
+      await G.ui.playStory([me(t(`lvl.${base}.${a}`, { x }), a === 'jo' ? 'smile' : 'normal'), ...(again ? [nar(`recall.again.${a}${again}`, { x })] : says(npc, volSay(s, npc, a), 'smile'))]);
       answerRecall(s, npc, m, a);
     }
     back.show(null);
