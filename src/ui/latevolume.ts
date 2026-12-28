@@ -30,7 +30,8 @@ export function recallBack(): RecallBack {
     show(x) {
       el.classList.toggle('on', !!x);
       if (!x) return;
-      memory.setAttribute('style', cover(bgUrl(`tut_bg_${x.game}`) ?? ''));
+      // カンパニーの説明の背景は真ん中が真っ暗なので、会議室の絵にする
+      memory.setAttribute('style', cover((x.game === 'comp' ? assetUrl('comp/r_meet') : bgUrl(`tut_bg_${x.game}`)) ?? ''));
       tag.replaceChildren(
         h('div', { class: 'lvl-tag-h' }, h('small', null, t('lvl.recall.day', { d: x.day })), h('b', null, x.name), h('i', { class: x.side }, t(`lvl.recall.${x.side}`))),
         h('div', { class: 'lvl-tag-r' }, ...x.rows.map((r) => h('span', { class: r.place === 1 ? 'top' : '' }, face(r.id), h('b', null, r.name), h('em', null, t('lvl.recall.place', { n: r.place }))))),

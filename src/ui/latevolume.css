@@ -70,7 +70,7 @@ body:has(.lvl-reunion, .lvl-cheer, .lvl-duo) #toasts { visibility: hidden; }
 .lvl-where { position: absolute; left: calc(26px + var(--safe-left)); top: calc(20px + var(--safe-top)); padding: 6px 18px; border-left: 4px solid #d8b566; background: rgba(8, 6, 14, .72); color: #fff3d6; font-size: 25px; }
 .lvl-head { position: absolute; left: 0; right: 0; bottom: calc(26px + var(--safe-bottom)); text-align: center; font-size: 35px; line-height: 1.4; color: #fff3d6; text-shadow: 0 2px 8px #000, 0 0 20px #000; }
 .lvl-shout { position: absolute; inset: 0; }
-.lvl-shout img { position: absolute; bottom: 0; height: 104%; opacity: 0; transition: transform .45s cubic-bezier(.2, 1.3, .4, 1), opacity .25s; }
+.lvl-shout img { position: absolute; bottom: 0; height: 104%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); opacity: 0; transition: transform .45s cubic-bezier(.2, 1.3, .4, 1), opacity .25s; }
 .lvl-shout.l img { left: calc(5% + var(--safe-left)); transform: translateX(-50px) scale(.95); }
 .lvl-shout.r img { right: calc(5% + var(--safe-right)); transform: translateX(50px) scale(.95); }
 .lvl-shout.in img { opacity: 1; transform: none; }
