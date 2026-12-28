@@ -20,7 +20,7 @@ body:has(.lse) #toasts { visibility: hidden; }
 .lse-one { position: absolute; bottom: 0; width: 44%; height: 92%; opacity: 0; transition: transform .7s cubic-bezier(.2, .8, .3, 1), opacity .5s; }
 .lse-one.l { left: calc(2% + var(--safe-left)); transform: translateX(-60px); }
 .lse-one.r { right: calc(2% + var(--safe-right)); transform: translateX(60px); }
-.lse-one img { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; -webkit-mask-image: linear-gradient(90deg, transparent 21%, #000 36%, #000 64%, transparent 79%); mask-image: linear-gradient(90deg, transparent 21%, #000 36%, #000 64%, transparent 79%); }
+.lse-one img { position: absolute; left: 50%; bottom: 0; height: calc(104% * var(--hs)); transform: translateX(calc(var(--hx) * -100%)); -webkit-mask-image: linear-gradient(90deg, transparent 6%, #000 26%, #000 74%, transparent 94%); mask-image: linear-gradient(90deg, transparent 6%, #000 26%, #000 74%, transparent 94%); }
 .lse-duo::after { content: ''; position: absolute; inset: auto 0 0; height: 32%; background: linear-gradient(transparent, #0c0911 82%); opacity: 0; transition: opacity .5s; }
 .lse.duo .lse-duo::after { opacity: 1; }
 .lse-one { z-index: auto; }

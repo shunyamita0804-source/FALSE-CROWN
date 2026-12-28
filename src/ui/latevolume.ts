@@ -11,6 +11,7 @@ import { t } from '../i18n/i18n';
 import { assetUrl } from '../assets/registry';
 import { bgUrl, face, portraitUrl } from './art';
 import { closeLayer, h, openLayer } from './dom';
+import { headImg } from './headfit';
 import { playScene, sceneHint } from './games/bigscene';
 import './latevolume.css';
 
@@ -46,7 +47,7 @@ export function recallBack(): RecallBack {
 
 export interface Returner { id: CharId; name: string }
 export function playReunion(list: Returner[]): Promise<void> {
-  const row = (xs: Returner[], cls: string) => h('div', { class: `lvl-row ${cls}` }, ...xs.map((x) => h('div', { class: 'lvl-man' }, h('img', { src: portraitUrl(x.id, 'smile'), alt: '' }), h('b', null, x.name))));
+  const row = (xs: Returner[], cls: string) => h('div', { class: `lvl-row ${cls}` }, ...xs.map((x) => h('div', { class: 'lvl-man' }, headImg(x.id, 'smile'), h('b', null, x.name))));
   // 奥に半分、手前に半分。手前は間を通して奥の顔が見えるよう、半人分ずらす
   const half = Math.floor(list.length / 2);
   const rows = [row(list.slice(0, half), 'far'), row(list.slice(half), 'near')];
@@ -67,7 +68,7 @@ export function playReunion(list: Returner[]): Promise<void> {
  */
 export function reunionBack(list: Returner[]): { cheer(side: { who: CharId; id: CharId; text: string } | null): void; close(): void } {
   const chip = h('div', { class: 'lvl-side' });
-  const man = (x: Returner) => h('img', { src: portraitUrl(x.id, 'smile'), alt: '', 'data-id': x.id }), half = Math.floor(list.length / 2);
+  const man = (x: Returner) => headImg(x.id, 'smile', { 'data-id': x.id }), half = Math.floor(list.length / 2);
   const crowd = h('div', { class: 'lvl-crowd' }, h('p', { class: 'far' }, ...list.slice(0, half).map(man)), h('p', null, ...list.slice(half).map(man)));
   const el = h('div', { class: 'overlay solid story-bg lvl-morning', style: cover(back('reunion_morning')) }, crowd, chip);
   const layer = openLayer(el, { modal: false, name: 'cg' });
@@ -87,14 +88,14 @@ export interface CheerCut { screen: { id: CharId; name: string; wins: number; ex
 export function playCheer(c: CheerCut): Promise<void> {
   // 大画面の中：決勝の2人と、いまの勝ち数。絵の中の画面の四角（1536×1024 の 339〜1200・136〜616）に合わせる
   const screen = h('div', { class: 'lvl-screen' }, h('div', { class: 'lvl-live' }, h('i'), t('lvl.cheer.live')),
-    ...c.screen.map((p, i) => h('div', { class: `lvl-on ${i ? 'r' : 'l'}` }, h('img', { src: portraitUrl(p.id, p.expr), alt: '' }), h('b', null, p.name))),
+    ...c.screen.map((p, i) => h('div', { class: `lvl-on ${i ? 'r' : 'l'}` }, headImg(p.id, p.expr), h('b', null, p.name))),
     h('div', { class: 'lvl-score' }, h('b', null, String(c.screen[0].wins)), h('i', null, '−'), h('b', null, String(c.screen[1].wins))));
   const wide = h('div', { class: 'lvl-wide' }, h('div', { class: 'lvl-room', style: cover(back('final_screen')) }, screen), h('div', { class: 'lvl-where' }, t('lvl.cheer.place')), h('div', { class: 'lvl-head' }, c.title));
   const seats = h('div', { class: 'lvl-seats', style: cover(back('final_seats')) });
   const root = h('div', { class: 'lvl-cheer' }, wide, seats, sceneHint(t('lvl.cheer.tap')));
   const cut = (r: CheerCut['rows'][number], i: number) => () => {
     root.classList.add('seats');
-    const el = h('div', { class: `lvl-shout ${i % 2 ? 'r' : 'l'}` }, h('img', { src: portraitUrl(r.id, r.expr), alt: '' }), h('div', { class: 'lvl-words' }, h('small', null, face(r.sideId), r.side), h('p', null, r.text)));
+    const el = h('div', { class: `lvl-shout ${i % 2 ? 'r' : 'l'}` }, headImg(r.id, r.expr), h('div', { class: 'lvl-words' }, h('small', null, face(r.sideId), r.side), h('p', null, r.text)));
     seats.replaceChildren(el);
     void el.offsetWidth;
     el.classList.add('in');
@@ -127,11 +128,11 @@ export async function playDuo(v: DuoView): Promise<void> {
   const head = h('div', { class: 'lvl-duo-h' }), say = h('div', { class: 'lvl-duo-say' }), opts = h('div', { class: 'lvl-duo-o' });
   const score = (id: CharId, name: string, cls: string) => { const n = h('b', { class: 'n' }, '0'); return { n, el: h('div', { class: `lvl-duo-p ${cls}` }, face(id), h('span', null, name), n) }; };
   const me = score('hero', t('lvl.duo.you'), 'l'), it = score(v.rival.id, v.rival.name, 'r');
-  const man = h('img', { class: 'lvl-duo-man', src: portraitUrl(v.rival.id, 'think'), alt: '' });
+  const man = headImg(v.rival.id, 'think', { class: 'lvl-duo-man' });
   const count = h('div', { class: 'lvl-duo-c' });
   const root = h('div', { class: 'lvl-duo' }, h('div', { class: 'lvl-bg', style: cover(back('recall_table')) }), man, me.el, it.el, count, head, say, h('div', { class: 'lvl-cards' }, ...cards), opts);
   const layer = openLayer(root, { modal: true, pausesClock: true, name: 'duo' });
-  const mood = (e: string) => { (man as HTMLImageElement).src = portraitUrl(v.rival.id, e); };
+  const mood = (e: string) => { man.src = portraitUrl(v.rival.id, e); };
   const tapCard = (): Promise<number> => new Promise((ok) => {
     root.classList.add('pick');
     cards.forEach((c, i) => { c.onclick = () => { cards.forEach((x) => { x.onclick = null; }); root.classList.remove('pick'); Sound.se('cardSlide'); ok(i); }; });

@@ -23,7 +23,8 @@ const pre = () => {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader'] });
   const page = await (await newPhoneContext(browser)).newPage();
   // CAST=人の id をカンマ区切り で、顔ぶれを決める
-  if (process.env.CAST) await page.addInitScript((c) => localStorage.setItem('fc_dev_cast', c), process.env.CAST);
+  // 既定は今の顔ぶれ（開発メニューの既定には、もう出ないヴィクターとアルバートがいる）
+  await page.addInitScript((c) => localStorage.setItem('fc_dev_cast', c), process.env.CAST || 'npc_02_kanzaki,npc_06_kiryu,npc_10_kujo,npc_17_allen,npc_24_watt,npc_25_rex,npc_03_kurose,npc_11_kisaragi,npc_15_helena,npc_19_celine,npc_26_monica');
   // 見せ場の台詞（▼）は押すまで残るので、確認の間は自動で進める
   await page.addInitScript(() => { window.__fcReadAuto = true; });
   const errors = [];
