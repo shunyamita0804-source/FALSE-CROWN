@@ -20,7 +20,7 @@ export function renderTiebreak(v: TbView, ui: MatchUi): { main: Child; side: Chi
         ui.submit({ t: 'answer', choice: i, time: ui.elapsed() } satisfies TbMove);
       }, { kind: 'secondary' }))),
       h('div', { class: 'dim small' }, t('tb.note')));
-  } else if (v.stage === 'done') q = h('div', { class: 'box' }, t('tb.finished'));
+  } else if (v.stage === 'done') q = h('div', { class: 'box row', style: 'justify-content:space-between;align-items:center', 'data-done-slot': '' }, t('tb.finished'));
   const side = h('div', { class: 'box' }, h('h4', null, t('tb.players')), h('div', { class: 'plist' }, v.players.map((p) => h('div', { class: `prow${p === me ? ' me' : ''}` }, face(p), h('span', { class: 'nm' }, ui.name(p))))));
   return { main: [h('div', { class: 'box' }, t('tb.lead')), q, ...results.reverse()], side };
 }
