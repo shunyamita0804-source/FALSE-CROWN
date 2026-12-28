@@ -36,7 +36,12 @@ const IP = !!process.env.IPHONE;
           if (!e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
           const b = e.getBoundingClientRect(); if (!b.width) continue;
           let p = e.parentElement, scroll = false; while (p && p !== top) { const o = getComputedStyle(p).overflowY; if (o === 'auto' || o === 'scroll') scroll = true; p = p.parentElement; }
-          if (scroll) continue;
+          // 送れる欄の中は見ない。ただし決めるボタンは、送らないと押せない所に出てはいけない（P10 の「結果へ進む」が画面の下で切れていた。2026-12-28）
+          if (scroll) {
+            const m = e.matches('.btn-primary') ? e.closest('.match-main') : null;
+            if (m && b.bottom > m.getBoundingClientRect().bottom + 1) res.push(`切れたボタン「${(e.textContent || '').slice(0, 12)}」${Math.round(b.bottom)}`);
+            continue;
+          }
           if (b.left < L - 1 || b.top < -1 || b.right > R + 1 || b.bottom > B + 1) res.push(`${e.tagName}.${e.className.baseVal ?? e.className}「${(e.textContent || '').slice(0, 12)}」${[b.left, b.top, b.right, b.bottom].map(Math.round)}`);
         }
         return res.slice(0, 4);

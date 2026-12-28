@@ -19,7 +19,8 @@ const { newPhoneContext } = require('./iphone.cjs');
   const fits = () => page.evaluate(() => { const m = document.querySelector('.match-main'); return m ? m.scrollHeight <= m.clientHeight + 2 && m.scrollWidth <= m.clientWidth + 2 : false; });
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await W(1500);
   await page.getByText('開発者メニュー').tap(); await W(400);
-  await page.getByRole('button', { name: '遊戯室', exact: true }).tap(); await W(2500);
+  await page.evaluate(() => document.querySelectorAll('details.dev-sec').forEach((d) => { d.open = true; }));
+  await page.locator('details.dev-sec').getByRole('button', { name: /^DAY1 朝・遊戯室/ }).first().tap(); await W(2500);
   const A = 'npc_06_kiryu', B = 'npc_03_kurose';
   await page.evaluate(([A, B]) => {
     const { G, sim } = window.__fc; const s = G.state; s.phaseLeft = 300000;
