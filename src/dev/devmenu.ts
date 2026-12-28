@@ -710,7 +710,8 @@ export function devMenu(): Promise<GameState | null> {
       castForce = [npc, ...POOL_IDS.filter((n) => n !== npc)].slice(0, 11);
       genderForce = hero ?? null;
       let s: GameState | null = null;
-      try { s = await wingDay2(time === 'am' ? 'morning' : 'night', wing); } finally { castForce = null; genderForce = null; }
+      // DAY1 の自動対戦でその人が脱落したら、もう一度作り直す
+      try { for (let i = 0; i < 6 && !s?.actors[npc]?.alive; i++) s = await wingDay2(time === 'am' ? 'morning' : 'night', wing); } finally { castForce = null; genderForce = null; }
       if (!s) return;
       if (hero) { s.hero.gender = hero; setHeroGender(hero); }
       if (s.actors[npc].house !== wing) {

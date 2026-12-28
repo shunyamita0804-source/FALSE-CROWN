@@ -120,7 +120,7 @@ export function callTick(otherHold: boolean): void {
     nearAt = 0;
   }
   const npc = cur.npc, a = s.actors[npc], hero = s.actors.hero;
-  if (!a?.alive || a.house !== hero.house || cur.day !== s.day || otherHold || inCubicle(s, npc) || (cur.phase === 'seek' && !callTime(s))) { drop(s, cur, otherHold ? 'other' : 'state'); return; }
+  if (!a?.alive || a.house !== hero.house || cur.day !== s.day || otherHold || inCubicle(s, npc) || (cur.phase === 'seek' && !callTime(s))) { drop(s, cur, otherHold ? 'other' : !a?.alive || a.house !== hero.house ? 'house' : inCubicle(s, npc) ? 'cubicle' : 'time'); return; }
   hold(s, npc);
   noteAnyApproach(s);
   if (cur.phase === 'seek') seek(s, cur, dt);
