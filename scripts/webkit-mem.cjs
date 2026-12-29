@@ -8,7 +8,7 @@ const { execFile } = require('child_process');
 const pw = require('playwright');
 const target = process.argv[2], outFile = process.argv[3] || null;
 process.argv.splice(2, 2);
-const sh = (cmd, ...a) => new Promise((r) => execFile(cmd, a, { maxBuffer: 1 << 26, timeout: 60000 }, (_e, so) => r(String(so ?? ''))));
+const sh = (cmd, ...a) => new Promise((r) => execFile(cmd, a, { maxBuffer: 1 << 29, timeout: 120000 }, (_e, so) => r(String(so ?? ''))));
 const pids = async (name) => (await sh('pgrep', '-f', name)).split('\n').filter(Boolean);
 const mb = (t) => { const m = /Footprint: ([\d.]+) ([KMG])B/.exec(t); return m ? +m[1] * { K: 1 / 1024, M: 1, G: 1024 }[m[2]] : 0; };
 const top = async (name) => { let best = { mb: 0, pid: null }; for (const p of await pids(name)) { const v = mb(await sh('sudo', 'footprint', '-p', p)); if (v > best.mb) best = { mb: v, pid: p }; } return best; };
@@ -20,6 +20,20 @@ const where = (page) => page.evaluate(() => {
 });
 const rows = [], floor = []; let peak = 0, squeezed = Date.now(); const t0 = Date.now();
 const detail = async (pid, title) => { const t = await sh('sudo', 'vmmap', '-summary', pid); console.log(`[vmmap] ${title}\n` + t.split('\n').filter((l) => /WebKit Malloc|JS |Gigacage|IOSurface|IOAccel|CG |Image|MALLOC|CoreAnim|VM_ALLOCATE|mapped file|TOTAL|Physical footprint/i.test(l)).map((l) => l.slice(0, 140)).join('\n')); };
+// HEAP=1：WebKit のメモリをシステムの malloc に替えて動かし、残っている物の大きさごとの数と、確保した所（呼び出しの並び）を出す。
+// 絶対の量は普段と変わるので、場面どうしの差だけを見る
+if (process.env.HEAP) Object.assign(process.env, { Malloc: '1', __XPC_Malloc: '1', MallocStackLogging: 'lite', __XPC_MallocStackLogging: 'lite' });
+const heapOf = async (pid, title) => {
+  const h = await sh('sudo', 'heap', '-s', '-showSizes', pid), rows = h.split('\n').filter((l) => /^\s*\d+\s+\d+\s/.test(l));
+  console.log(`[heap] ${title}\n` + (h.split('\n').filter((l) => /All zones|nodes malloced/.test(l)).slice(0, 3).concat(rows.slice(0, 22).map((l) => l.trim().slice(0, 110)))).join('\n'));
+  const m = await sh('sudo', 'malloc_history', pid, '-allBySize'), by = new Map();
+  for (const l of m.split('\n')) {
+    const k = /^(\d+) calls? for (\d+) bytes: (.*)$/.exec(l); if (!k) continue;
+    const f = k[3].split(' | ').map((x) => x.replace(/^0x\S+ /, '').replace(/\s*\((in|at) .*$/, '').replace(/\(.*$/, '').slice(0, 70)).filter((x) => !/^(start|thread|malloc|_malloc|bmalloc|WTF::(fast|tryFast)|pas_|\?\?\?)/i.test(x)).slice(-9).reverse().join(' < ');
+    const o = by.get(f) ?? [0, 0]; o[0] += +k[1]; o[1] += +k[2]; by.set(f, o);
+  }
+  console.log(`[確保した所] ${title} ${m.length}字 ${m.length < 400 ? m : ''}\n` + [...by].sort((a, b) => b[1][1] - a[1][1]).slice(0, 28).map(([f, [n, v]]) => `${(v / 1048576).toFixed(1)}MB(${n}) ${f}`).join('\n'));
+};
 // SNAP=1：ごみ集めの後に JS の側で残っている物を、種類ごとに数える（WebKit の中の口を借りるので、Playwright の版が変わると動かないことがある）
 const snapshot = async (page, title) => {
   try {
@@ -50,6 +64,7 @@ pw.chromium.launch = async () => {
               const c2 = await top('WebKit.WebContent'), g2 = await top('WebKit.GPU'); floor.push({ at: r.at, c: c2.mb, g: g2.mb });
               console.log(`[しぼる] ${r.s}s 中身${r.content}→${Math.round(c2.mb)} 絵${r.gpu}→${Math.round(g2.mb)}｜${r.at}`);
               if (process.env.SNAP && floor.length % 4 === 1) await snapshot(page, r.at);
+              if (process.env.HEAP && floor.length % 4 === 1) await heapOf(c2.pid, r.at);
               if (floor.length % 4 === 1) await detail(c.pid, `しぼった後の中身 ${r.at}`);
             }
             if (r.content + r.gpu > peak + 60) { peak = r.content + r.gpu; await detail(c.pid, `中身 ${r.at}`); await detail(g.pid, `絵 ${r.at}`); }

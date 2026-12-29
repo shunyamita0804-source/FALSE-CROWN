@@ -18,6 +18,7 @@ concurrency:
 jobs:
   # アークを歩き続ける（main と、この枝の比べ）
   ark:
+    if: github.event_name == 'workflow_dispatch'
     name: アークを歩く（${{ matrix.ref || 'この枝' }}）
     runs-on: macos-15
     timeout-minutes: 25
@@ -79,7 +80,7 @@ jobs:
           DAYS: ${{ matrix.day }}
           SPAN: 3
           GC: 1
-          SNAP: 1
+          HEAP: 1
           SEED: 5
           EVERY: 99999
         run: |
