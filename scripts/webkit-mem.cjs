@@ -20,19 +20,16 @@ const where = (page) => page.evaluate(() => {
 });
 const rows = [], floor = []; let peak = 0, squeezed = Date.now(); const t0 = Date.now();
 const detail = async (pid, title) => { const t = await sh('sudo', 'vmmap', '-summary', pid); console.log(`[vmmap] ${title}\n` + t.split('\n').filter((l) => /WebKit Malloc|JS |Gigacage|IOSurface|IOAccel|CG |Image|MALLOC|CoreAnim|VM_ALLOCATE|mapped file|TOTAL|Physical footprint/i.test(l)).map((l) => l.slice(0, 140)).join('\n')); };
-// HEAP=1：WebKit のメモリをシステムの malloc に替えて動かし、残っている物の大きさごとの数と、確保した所（呼び出しの並び）を出す。
+// HEAP=1：WebKit のメモリをシステムの malloc に替えて動かし、残っている物を、確保した所ごとに足して出す。
 // 絶対の量は普段と変わるので、場面どうしの差だけを見る
 if (process.env.HEAP) Object.assign(process.env, { Malloc: '1', __XPC_Malloc: '1', MallocStackLogging: 'lite', __XPC_MallocStackLogging: 'lite' });
 const heapOf = async (pid, title) => {
-  const h = await sh('sudo', 'heap', '-s', '-showSizes', pid), rows = h.split('\n').filter((l) => /^\s*\d+\s+\d+\s/.test(l));
-  console.log(`[heap] ${title}\n` + (h.split('\n').filter((l) => /All zones|nodes malloced/.test(l)).slice(0, 3).concat(rows.slice(0, 22).map((l) => l.trim().slice(0, 110)))).join('\n'));
-  const m = await sh('sudo', 'malloc_history', pid, '-allBySize'), by = new Map();
-  for (const l of m.split('\n')) {
-    const k = /^(\d+) calls? for (\d+) bytes: (.*)$/.exec(l); if (!k) continue;
-    const f = k[3].split(' | ').map((x) => x.replace(/^0x\S+ /, '').replace(/\s*\((in|at) .*$/, '').replace(/\(.*$/, '').slice(0, 70)).filter((x) => !/^(start|thread|malloc|_malloc|bmalloc|WTF::(fast|tryFast)|pas_|\?\?\?)/i.test(x)).slice(-9).reverse().join(' < ');
-    const o = by.get(f) ?? [0, 0]; o[0] += +k[1]; o[1] += +k[2]; by.set(f, o);
+  const h = await sh('sudo', 'heap', '-s', '-showSizes', pid), by = new Map();
+  for (const l of h.split('\n')) {
+    const k = /^\s*(\d+)\s+(\d+)\s+[\d.]+\s+(.*?)(?:\s{2,}.*)?$/.exec(l); if (!k) continue;
+    const f = k[3].slice(0, 150), o = by.get(f) ?? [0, 0]; o[0] += +k[1]; o[1] += +k[2]; by.set(f, o);
   }
-  console.log(`[確保した所] ${title} ${m.length}字 ${m.length < 400 ? m : ''}\n` + [...by].sort((a, b) => b[1][1] - a[1][1]).slice(0, 28).map(([f, [n, v]]) => `${(v / 1048576).toFixed(1)}MB(${n}) ${f}`).join('\n'));
+  console.log(`[heap] ${title} ${/All zones: \d+ nodes \(.*/.exec(h)?.[0] ?? h.slice(0, 200)}\n` + [...by].sort((x, y) => y[1][1] - x[1][1]).slice(0, 26).map(([f, [n, v]]) => `${(v / 1048576).toFixed(1)}MB(${n}) ${f}`).join('\n'));
 };
 // SNAP=1：ごみ集めの後に JS の側で残っている物を、種類ごとに数える（WebKit の中の口を借りるので、Playwright の版が変わると動かないことがある）
 const snapshot = async (page, title) => {

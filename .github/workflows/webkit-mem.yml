@@ -51,13 +51,14 @@ jobs:
           perl -e 'alarm shift; exec @ARGV' 600 node scripts/webkit-mem.cjs scripts/audit-ark-walk.cjs || true
 
   soak:
-    name: DAY${{ matrix.day }} から（${{ matrix.ref || 'この枝' }}）
+    name: DAY${{ matrix.day }} から 種${{ matrix.seed }}（${{ matrix.ref || 'この枝' }}）
     runs-on: macos-15
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
         day: [1]
+        seed: [8, 3]
         ref: ['']
     steps:
       - uses: actions/checkout@v4
@@ -81,7 +82,7 @@ jobs:
           SPAN: 3
           GC: 1
           HEAP: 1
-          SEED: 5
+          SEED: ${{ matrix.seed }}
           EVERY: 99999
         run: |
           npx vite preview --port 4173 --strictPort >/dev/null 2>&1 &
@@ -90,6 +91,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: webkit-mem-${{ matrix.day }}-${{ matrix.ref || 'branch' }}
+          name: webkit-mem-${{ matrix.day }}-${{ matrix.seed }}-${{ matrix.ref || 'branch' }}
           path: mem.json
           if-no-files-found: ignore
