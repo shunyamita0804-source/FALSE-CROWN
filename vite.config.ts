@@ -92,6 +92,7 @@ export default defineConfig({
     target: 'es2022',
     assetsInlineLimit: 0,
     chunkSizeWarningLimit: 2000,
+    rolldownOptions: { output: { strictExecutionOrder: true } },
   },
   plugins: [
     assetList(),
