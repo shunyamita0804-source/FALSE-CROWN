@@ -413,10 +413,11 @@ function learn(s: CbankState, i: CharId, e: CbankRec, missIn: number): void {
 // ---------- NPC の考え（自分の view から） ----------
 /**
  * いまのまま貯めるだけだと、下に入りそうな度合い（−0.5〜1）。自分の手持ち・みんなに見えていること・同点の順だけから見積もる。
+ * だれかが盗んだと分かった時（発表で消えていた・自分の番に金庫が帳簿より少なかった）は、その人が上にいると見る。
  * 貯めただけの人どうしは手持ちが同じになるので、同点の順（アセンブルパズルの順位）が低い人ほど危なく、高い人は手を出さなくても残れる。
  */
 export function peril(v: CbankView, ctx: AiCtx): number {
-  const m = v.mind!, me = ctx.self, plain = m.stole ? 0 : v.opens.some((o) => o.gone > 0) ? 1 : 0;
+  const m = v.mind!, me = ctx.self, plain = m.stole ? 0 : v.opens.some((o) => o.gone > 0) ? 1 : (v.seen?.miss ?? 0) >= P.noticeGap ? 0.6 : 0;
   const base = P.start + A.allow + v.opens.reduce((n, o) => n + o.share, 0), mine = v.gold - base, need = v.falls - v.fallen.length;
   // お詫びをもらった人は、貯めただけの人より多い。だれが盗んだかは分からないので、消えた額があれば1人は上にいると見る
   const paid = new Set(v.log.filter((l) => l.watched && !v.fallen.includes(l.who)).map((l) => l.who));
@@ -431,14 +432,19 @@ function plan(v: CbankView, ctx: AiCtx): CbankMove {
   if (v.bcount === null && v.bank >= A.deskCost + 1 && ctx.pieces >= A.deskCost + 1 && T.suspicion >= 7 && v.log.length >= 7 && R() < N.deskAsk) return { t: 'desk' };
   // いまのまま貯めるだけだと下の3人に入りそうな人ほど、金庫 B に引かれる
   const danger = peril(v, ctx), heat = m.heat + (R() - 0.5) * 14 * sway;
+  // 2ラウンド目の2周目からは、いつ終わってもおかしくない。貯めるだけでは落ちる人ほど、ここで勝負に出る
+  // とても素直な人は、落ちそうでも盗みに踏み切りにくい
+  const push = danger > 0 ? (v.round >= P.sets && v.lap > 1 ? N.lastPush : 1) * (1 - Math.max(0, T.honesty - 7) * N.scruple) : 1;
   let want = Math.min(m.est, 500) * N.potPull + N.nature * ((T.greed - 5) * 3 + (T.scheming - 5) * 3.2 - (T.honesty - 5) * 3.4 + (T.risk - 5) * 2.4)
-    + danger * (16 + T.ambition) - Math.max(0, heat - 26) * N.fear * lv.fear * care + lv.want + (R() - 0.5) * 38 + N.byLap[Math.min(v.round, N.byLap.length) - 1][Math.min(v.lap, 3) - 1];
+    + danger * push * (16 + T.ambition) - Math.max(0, heat - 26) * N.fear * lv.fear * care + lv.want + (R() - 0.5) * 38 + N.byLap[Math.min(v.round, N.byLap.length) - 1][Math.min(v.lap, 3) - 1];
   if (m.stole) want -= 16;            // 一度うまくいったら、少し様子を見る
   if (m.est < 80) want -= 40;
-  // 同盟の相手がいる間は盗みにくい。真同盟の相手がいる間は盗まない
+  // ここまで1ゴールドも消えず、だれも落ちていない：みんなが気をゆるめていて、いま盗めば1人だけ上に出られる
+  else if (v.round >= P.sets && v.lap > 1 && !v.fallen.length && !v.opens.some((o) => o.gone > 0) && (v.seen?.miss ?? 0) < P.noticeGap) want += N.ripe * (1 - Math.max(0, T.honesty - 7) * N.scruple);
+  // 同盟の相手がいる間は盗みにくい（約束を守る人ほど。DAY6 では、ほとんどの人がだれかと組んでいるので、重くすると誰も盗まなくなる）。真同盟の相手がいる間は盗まない
   // （双子どうしは、2 人とも盗まないと分かりきってしまうので、同盟の相手と同じ重さ）
   if (ctx.trueAllies?.some((p) => (p === 'hero' || ctx.self === 'hero') && v.alive.includes(p))) want -= 90;
-  else if ([...ctx.allies, ...(ctx.trueAllies ?? [])].some((p) => v.alive.includes(p))) want -= N.friendWant;
+  else if ([...ctx.allies, ...(ctx.trueAllies ?? [])].some((p) => v.alive.includes(p))) want -= N.friendWant * (ctx.personality.loyalty / 50);
   const feint = R() < 0.5;
   const style = (k: CbankStyle) => (DATA.style[k] as string[]).includes(ctx.self);
   // わざと長くいる：延長料を払っても、外れの中継のお詫び（金庫がたまっているほど大きい）で取り返せそうな時だけ。長居に慣れられた人は、もう映してもらえない
