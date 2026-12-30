@@ -102,9 +102,10 @@ export type PlanReason = 'need' | 'give' | 'crowd' | 'guess';
 /**
  * 相方の案：その人から見て、自分と主人公（と、もう 1 人の仲間）をどの門に置くのがいいか。
  * 自分の取り分をいちばん重く見るが、主人公との仲と今の点差（主人公が下なら気前よく）で主人公の重みが変わる。
- * agree は、その案に本人が乗れるか（ほかの人との約束など。自分で出した案を自分で断らないように）
+ * agree は、その案に本人が乗れるか（ほかの人との約束など。自分で出した案を自分で断らないように）。
+ * 仲間が前の案に乗らなかった後は、全員が乗れるかを渡す。agreed は、agree に合う案が 1 つでもあったか
  */
-export function planFor(ctx: AiCtx, m: CharId, team: CharId[], c: RoundConf, tbl: Table, totals: Record<string, number>, levels?: Levels, agree: (t: Terms) => boolean = () => true): { terms: Terms; reason: PlanReason; risky: boolean } | null {
+export function planFor(ctx: AiCtx, m: CharId, team: CharId[], c: RoundConf, tbl: Table, totals: Record<string, number>, levels?: Levels, agree: (t: Terms) => boolean = () => true): { terms: Terms; reason: PlanReason; risky: boolean; agreed: boolean } | null {
   const P = ctx.personality;
   const fr = Math.max(0, ((ctx.friendship?.('hero') ?? 40) - 40) / 60);
   const wHero = 0.45 + fr * 0.5 + (P.warmth - 50) / 200 + (totals[m] < totals.hero ? -0.15 : 0.2);
@@ -116,7 +117,8 @@ export function planFor(ctx: AiCtx, m: CharId, team: CharId[], c: RoundConf, tbl
   };
   walk(0, {});
   all.sort((a, b) => b.v - a.v);
-  const terms = (all.find((x) => agree(x.t)) ?? all[0])?.t;
+  const fit = all.find((x) => agree(x.t));
+  const terms = (fit ?? all[0])?.t;
   if (!terms) return null;
   const pm = ptsOf(c, terms[m]);
   const ph = ptsOf(c, terms.hero);
@@ -125,7 +127,7 @@ export function planFor(ctx: AiCtx, m: CharId, team: CharId[], c: RoundConf, tbl
   const risky = evOfPlan(c, terms, tbl, levels)[m].level !== 'ok';
   // 「点が足りない」は、本当に足りない時だけ言う（第 1 ラウンドは全員 0 点）。「数えたらあふれない」は、材料があって危なくない時だけ
   const reason: PlanReason = pm > ph && short ? 'need' : pm < ph && evOfPlan(c, terms, tbl, levels).hero.level !== 'over' ? 'give' : risky || (!levels && !tbl.rows.some((r) => r.by.length)) ? 'guess' : 'crowd';
-  return { terms, reason, risky };
+  return { terms, reason, risky, agreed: !!fit };
 }
 
 /** 卓の人が入る門から、外してほしい人（行き先が分かっていて、その門の見込みが危ない時だけ） */

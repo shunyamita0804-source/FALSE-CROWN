@@ -21,7 +21,7 @@ import { ALL_IDS, NPC_BY_ID, type CharId, type NpcId } from '../../data/characte
 import { cgReactions } from '../../matches/cginfo';
 import { isCold } from '../../matches/talkcore';
 import { t } from '../../i18n/i18n';
-import { boardOf, boardVerdict, canOffer, CAPPED, capOf, factsOf, membersOf, ptsOf, CG, CG_DEAL, CG_DESK, CG_ROUNDS, DEFAULT_GATE, GATES, paidDealOf, shunsOf, whysOf, type CgMove, type CgOffer, type CgState, type CgView, type CgWhy, type Gate } from '../../matches/cg';
+import { boardOf, boardVerdict, canOffer, CAPPED, capOf, factsOf, matesOf, membersOf, ptsOf, CG, CG_DEAL, CG_DESK, CG_ROUNDS, DEFAULT_GATE, GATES, paidDealOf, refusesTeam, shunsOf, whysOf, type CgMove, type CgOffer, type CgState, type CgView, type CgWhy, type Gate } from '../../matches/cg';
 import { willGoDesk, type Claim } from '../../matches/cgmeet';
 import { newMemory, openGateMeeting, type MeetHelp, type MeetResult } from './cgmeet';
 import { moodOf, murmurKey } from '../../matches/talkcore';
@@ -195,7 +195,8 @@ export async function gatherForReveal(v: CgView): Promise<void> {
   await fade(false, 300);
   await new Promise((r) => setTimeout(r, 1100));
   try {
-    await screenZoom(t('eng.cg.name'), 'in', { order: t('cgw.round', { n: v.round + 1, max: v.rounds }), sub: t('cgw.reveal') });
+    // 題名は競技名でなく「結果発表」（12-30 本人：競技名が出ると、説明が始まるのかと思う）
+    await screenZoom(t('cgw.reveal'), 'in', { order: t('cgw.round', { n: v.round + 1, max: v.rounds }), sub: '' });
   } finally {
     G.camFocus = null;
     G.fieldVisible = false;
@@ -562,15 +563,7 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
    * 「会議を行う」は、この人たちとだけ（2026-12-11 本人：組んだら会議を行う）
    */
   const partners = (): Set<NpcId> => {
-    const out = new Set<NpcId>((st().heroTeam?.[round] ?? []) as NpcId[]);
-    for (const o of offersNow()) {
-      if (o.kind !== 'propose') continue;
-      const mem = membersOf(o);
-      const inn = (m: CharId) => m === o.from || o.replies[m] === 'yes';
-      if (!mem.includes('hero') || !inn('hero')) continue;
-      for (const m of mem) if (m !== 'hero' && inn(m)) out.add(m as NpcId);
-    }
-    return out;
+    return new Set(matesOf(st()) as NpcId[]);
   };
   /**
    * 会議で持ち寄る話：その人がこのラウンドに聞いた相手（本人から・又聞き）。
@@ -779,6 +772,15 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
           if (to !== 'hero') dirty.add(to as NpcId);
         },
         verdict: (m, terms) => boardVerdict(view(m), buildCtx(s, m, 'cg', rngOf(s)), 'hero', terms),
+        part: (m) => {
+          const S = st();
+          (S.heroSplit ??= {})[round] = [...(S.heroSplit[round] ?? []).filter((x) => x !== m), m];
+          if (S.heroTeam?.[round]) S.heroTeam[round] = S.heroTeam[round].filter((x) => x !== m);
+          refused.add(m);
+          if (room) room.members = room.members.filter((x) => x !== m);
+          mem.helps = mem.helps.filter((d) => d.m !== m);
+          dirty.add(m);
+        },
         propose: (terms) => {
           const to = Object.keys(terms).filter((m) => m !== 'hero') as CharId[];
           const cur = boardNow();
@@ -837,6 +839,9 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (!live() || !CG.validate(st(), 'hero', { t: 'reply', offer: o.id, yes: ok })) return;
     submit({ t: 'reply', offer: o.id, yes: ok });
     dirty.add(o.from as NpcId);
+    // 会議で別々に動くと決めた相手でも、後からの提案に乗れば、また仲間になる
+    const sp = st().heroSplit;
+    if (ok && sp?.[round]) sp[round] = sp[round].filter((m) => !membersOf(o).includes(m));
     if (r !== 'push' || !origin) { api.say(gateLine(o.from, ok ? 'propose_yes' : 'heard', {}, o.id)); return; }
     // 押し返す：最初の案をもう一度（相手の性格で、飲む・突っぱねる）
     const before = st().offers.length;
@@ -1107,8 +1112,11 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
           const rec = view(npc).record.hero;
           const broke = rec ? rec.said - rec.matched : 0;
           const yes = isTrueAlly(s, npc) || !(rl.hostility >= 40 || rl.wary >= 65 || consultScore(s, slot, npc, 'hero') - broke * 4 + rngOf(s).gauss(0, 4) < -2);
+          // 「あの人とは組むな」と先に頼まれている人は、その約束を守るなら、ここで断る（組んだ後の会議で全部の案を断らない。12-30）
+          if (yes && refusesTeam(view(npc), buildCtx(s, npc, 'cg', rngOf(s)), 'hero')) { refused.add(npc); Sound.se('chip'); api.say(gateLine(npc, 'shun_refuse', {}, round + hashOf(npc))); return; }
           if (!yes) { refused.add(npc); Sound.se('chip'); api.say(gateLine(npc, broke ? 'team_distrust' : 'team_no', {}, round + hashOf(npc))); return; }
           const S = st();
+          if (S.heroSplit?.[round]) S.heroSplit[round] = S.heroSplit[round].filter((x) => x !== npc);
           (S.heroTeam ??= {})[round] = [...(S.heroTeam[round] ?? []), npc];
           dirty.add(npc);
           Sound.se('confirm');

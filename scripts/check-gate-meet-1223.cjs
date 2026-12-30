@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
 const { newPhoneContext, offscreen } = require('./iphone.cjs');
 const OUT = process.argv[2] || '/tmp/check-gate-meet';
 require('fs').mkdirSync(OUT, { recursive: true });
-const ONLY = (process.env.ONLY || 'full,none,lazy,desk,split,waver').split(',');
+const ONLY = (process.env.ONLY || 'full,three,shun,odd,none,lazy,desk,split,waver').split(',');
 const fails = [];
 const check = (ok, what) => { console.log(ok ? 'OK ' : 'NG ', what); if (!ok) fails.push(what); };
 (async () => {
@@ -126,6 +126,38 @@ const check = (ok, what) => { console.log(ok ? 'OK ' : 'NG ', what); if (!ok) fa
     await tapCmd(r, /自分の案を出す/); await snap(r, 'three_2own'); await inside(r, '.gm-low button', '3 人の案の段が画面に収まる'); await tapCmd(r, /この案を見せる/); s = await go(r, 'three');
     for (let i = 0; i < 6 && !s.sheet; i++) { console.log(s.said.join('\n'), JSON.stringify(s.cmd)); await tapCmd(r, /その案でいこう|それでいい|考えを聞く/); s = await go(r, 'three'); }
     console.log(s.said.join('\n'), s.sheet); await snap(r, 'three_3sheet'); await r.ctx.close();
+  }
+  // 2人を誘った会議が必ずまとまる（12-30 本人の指摘）。shun＝組んだ後に「主人公と組むな」の約束が残っている人、odd＝どの案にも乗らない人
+  for (const kind of ['shun', 'odd']) {
+    if (!ONLY.includes(kind)) continue;
+    for (let n = 0; n < Number(process.env.N || 3); n++) {
+      const r = await start(kind, { second: true, setup: { info: true } });
+      await r.ev(({ m2, rest, kind }) => {
+        const st = window.__fcSlot.state;
+        if (kind === 'shun') st.offers.push({ id: 9900, round: st.round, from: rest[5], kind: 'shun', to: [m2], about: 'hero', replies: { [m2]: 'yes' }, tone: { [m2]: 'shun_yes' }, delivered: true });
+        else { const a = window.__fc.G.state.actors[m2]; Object.assign(a.rel.hero || (a.rel.hero = {}), { like: -10, trust: 20, wary: 80, hostility: 20 }); }
+      }, { m2: r.m2, rest: r.rest, kind });
+      await seat(r); let s = await go(r, kind); if (s.low.length) { await tapCmd(r, /全部出す/); s = await asis(r, await go(r, kind), kind); }
+      const log = []; let own = 0, parted = false, taps = 0;
+      for (; taps < 12 && s.open && !s.sheet; taps++) {
+        log.push(...s.said, `  ［${s.cmd.join('／')}］`);
+        await inside(r, '.gm-cmd button', `${kind} 選ぶボタンが画面に収まる`);
+        const part = s.cmd.find((x) => /抜きで決める/.test(x));
+        if (part) { parted = true; await snap(r, `${kind}_${n}_part`); }
+        if (!own && s.cmd.some((x) => /自分の案/.test(x))) { own = 1; await tapCmd(r, /自分の案を出す/); await tapCmd(r, /この案を見せる/); } // 本人の動画と同じ：自分の案も出してみる
+        else await tapCmd(r, part ? /抜きで決める/ : s.cmd.some((x) => /考えを聞く/.test(x)) ? /考えを聞く/ : /その案でいこう/);
+        s = await go(r, kind);
+      }
+      console.log(`--- ${kind} ${n} ${r.m} ${r.m2}\n${[...log, ...s.said].join('\n')}\n${s.sheet}`);
+      check(/決定/.test(s.sheet), `${kind}${n}：2人を誘った会議がまとまる（${taps}手）`);
+      if (kind === 'shun') check(!log.some((x) => /事情があって乗れない/.test(x)), `shun${n}：組んだ人が、理由の分からない断り方をしない`);
+      if (kind === 'odd' && parted) {
+        await r.page.waitForTimeout(700); await snap(r, `odd_${n}_sheet`); await tapCmd(r, /会議室を出る/);
+        let out = ''; for (let i = 0; i < 40; i++) { out = await r.ev((m) => window.__fc.G.state.actors[m].pos.room, r.m2); if (out === 'main_arena') break; await r.page.waitForTimeout(500); }
+        check(out === 'main_arena', `odd${n}：外れた人が会議室から戻る（${out}）`);
+      }
+      await r.ctx.close();
+    }
   }
   if (ONLY.includes('none')) {
     const r = await start('none', { mate: ['npc_02', 'npc_04', 'npc_13', 'npc_06'], setup: { rich: true } });

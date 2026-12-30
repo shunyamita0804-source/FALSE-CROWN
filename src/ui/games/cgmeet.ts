@@ -66,6 +66,8 @@ export interface GateMeetCtx {
   shareDesk: (from: CharId, to: CharId) => void;
   verdict: (m: NpcId, terms: Terms) => BoardVerdict;
   propose: (terms: Terms) => boolean;
+  /** 話がまとまらない仲間とは、このラウンドは別々に動く（席を立って戻る） */
+  part: (m: NpcId) => void;
   decided: () => Terms | null;
   free: (m: NpcId, x: CharId) => boolean;
   askHelp: (m: NpcId, x: CharId, to: Gate) => boolean;
@@ -482,12 +484,38 @@ export function openGateMeeting(c: GateMeetCtx): Promise<MeetResult> {
     const full = (): Terms => Object.fromEntries(team.map((m) => [m, terms[m] ?? 'white'])) as Terms;
     const setTerms = (n: Terms) => { terms = { ...n }; for (const m of team) order.delete(m); place(); for (const m of team) jump(m); Sound.se('chip'); };
 
+    /** 案への返事。会議の間、同じ話の上なら同じ案には同じ返事（相方の考えと、聞いた時の返事が食い違わないように） */
+    const said = new Map<string, BoardVerdict>();
+    const answer = (q: NpcId, T: Terms): BoardVerdict => {
+      const k = `${q}|${team.map((p) => `${p}:${T[p]}`).join(',')}|${mem.shown.length}|${mem.levels ? 1 : 0}`;
+      let v = said.get(k);
+      if (!v) said.set(k, (v = c.verdict(q, T)));
+      return v;
+    };
+    /** 仲間の全員が乗れる案の中で、m がいちばん良いと思う案。1 つも無ければ null */
+    const common = (m: NpcId) => {
+      const pl = planFor(c.ctxOf(m), m, team, conf, tbl, c.view().totals, mem.levels, (T) => mates().every((q) => answer(q, T).verdict === 'yes'));
+      return pl?.agreed ? pl : null;
+    };
+    /** 仲間が案に乗らなかった後か。乗らなかった後の相方は、全員が乗れる案を探す（前は同じ案を何度でも出し、話が進まなかった。12-30 本人の指摘） */
+    let balked = false;
+    const part = async (q: NpcId) => {
+      await me('cgm.me.part', { name: c.nm(q) });
+      c.part(q);
+      team = team.filter((p) => p !== q);
+      delete terms[q];
+      order.delete(q);
+      mem.spoke.delete(q);
+      place();
+    };
+
     /** 決まった：約束として残し、作戦の紙に「決定」の印 */
     const decide = async (m: NpcId, quiet = false) => {
       const T = full();
       step(3);
       if (!quiet) {
-        if (!c.propose(T)) { keep(); return false; }
+        // 決められないのは、相談の時間が終わった時だけ。会議を閉じる（同じ所を回り続けない）
+        if (!c.propose(T)) { finish('cancel'); throw new Closed(); }
         Sound.se('confirm');
         await say(m, 'mt_ok', {}, 'smile');
       }
@@ -503,31 +531,45 @@ export function openGateMeeting(c: GateMeetCtx): Promise<MeetResult> {
     };
 
     /** 案を仲間に諮る。by は案を出した仲間（自分の案には乗る） */
-    let asks = 0;
     const consult = async (m: NpcId, by: NpcId | null): Promise<'again' | 'edit'> => {
       for (;;) {
         const T = full();
         let no: { q: NpcId; v: BoardVerdict } | null = null;
         for (const q of mates()) {
           if (q === by) continue;
-          const v = c.verdict(q, T);
+          const v = answer(q, T);
           light([q], T[q]);
           await sayText(q, c.verdictLine(q, v).replace(/^「|」$/g, '').replace(/([^。！？!?…♪.])$/u, '$1。'), v.verdict === 'yes' ? 'smile' : v.verdict === 'alt' ? 'think' : 'wary');
           light();
           if (v.verdict !== 'yes') { no = { q, v }; break; }
         }
-        if (!no) { await decide(m); return 'again'; }
-        asks++;
+        if (!no) { await decide(mates().includes(m) ? m : mates()[0]); return 'again'; }
+        balked = true;
         keep();
         const alt = no.v.alt;
-        const drop = alt ? team.find((p) => !(p in alt)) : undefined;
+        const drop = alt ? mates().find((p) => !(p in alt)) : undefined;
+        // 全員が乗れる案があるか。無ければ、まとまらない人を外して決められるようにする（どの案にも乗らない人がいれば、その人）
+        const lead = mates()[0];
+        const fits = !!common(lead);
+        const many = mates().length > 1;
+        const odd = many && !fits ? mates().find((q) => !planFor(c.ctxOf(q), q, team, conf, tbl, c.view().totals, mem.levels, (x) => answer(q, x).verdict === 'yes')?.agreed) ?? no.q : undefined;
+        const out = many ? drop ?? odd : undefined;
         const chg = alt && !drop ? team.find((p) => alt[p] !== T[p]) : undefined;
-        type V = 'take' | 'edit' | 'back';
+        type V = 'take' | 'part' | 'edit' | 'back';
         const v = await menu<V>([
           ...(alt && chg ? [{ v: 'take' as const, text: t('cgm.opt.take', { name: c.nm(chg), gate: gateName(alt[chg]) }), gold: true }] : []),
-          ...(asks < 3 ? [{ v: 'edit' as const, text: t('cgm.opt.fix') }] : []),
-          { v: 'back', text: t('cgm.opt.plan', { name: c.nm(m) }) },
+          ...(out ? [{ v: 'part' as const, text: t('cgm.opt.part', { name: c.nm(out) }), gold: !fits }] : []),
+          { v: 'edit', text: t('cgm.opt.fix') },
+          ...(fits || !many ? [{ v: 'back' as const, text: t('cgm.opt.plan', { name: c.nm(lead) }), gold: fits && !(alt && chg) }] : []),
         ]);
+        if (v === 'part' && out) {
+          await part(out);
+          // 「あの人を外すなら乗る」と言った人の案は、そのまま決める。それ以外は、残った人で考え直す
+          if (out !== drop) return 'again';
+          setTerms(alt as Terms);
+          by = no.q;
+          continue;
+        }
         if (v === 'take') { setTerms(alt as Terms); by = no.q; continue; }
         return v === 'edit' ? 'edit' : 'again';
       }
@@ -561,13 +603,17 @@ export function openGateMeeting(c: GateMeetCtx): Promise<MeetResult> {
     };
 
     /** 作戦：相方の案 → 選ぶ。情報が増えたら考え直す */
-    const plan = async (m: NpcId): Promise<void> => {
+    const plan = async (): Promise<void> => {
       let again = false;
+      let before: Partial<Terms> = {};
       for (;;) {
         step(2);
         const v = c.view();
-        const pl = planFor(c.ctxOf(m), m, team, conf, tbl, v.totals, mem.levels, (q) => c.verdict(m, q).verdict === 'yes');
+        const m = mates()[0];
+        const pl = (balked ? common(m) : null) ?? planFor(c.ctxOf(m), m, team, conf, tbl, v.totals, mem.levels, (q) => answer(m, q).verdict === 'yes');
         if (!pl) return;
+        if (balked && team.some((p) => before[p] && before[p] !== pl.terms[p])) again = true;
+        before = pl.terms;
         if (again) await say(m, 'mt_change', {}, 'think');
         // 危ないと見ていて、混み具合がまだ分からない：受付の話を持ちかける（1 ラウンド 1 回）
         if (!again && pl.risky && !mem.levels && !mem.deskAsked && depthOf(m) !== 'shallow' && !easygoing(m) && c.left() > 110_000) {
@@ -679,7 +725,7 @@ export function openGateMeeting(c: GateMeetCtx): Promise<MeetResult> {
         if (easygoing(m)) await say(m, 'mt_lazy', {}, 'smirk');
         else { await say(m, 'mt_none', {}, 'think'); keep(); await collect(m, true); }
       } else if (first || news) { step(1); await reading(m); }
-      await plan(m);
+      await plan();
     };
 
     st.addEventListener('click', () => next?.());
