@@ -48,7 +48,7 @@ import { alarmIcon, hidArt, hidIcon, hidName, thingName, bagIcon, bagOpenIcon, e
 import { lsBagArt, lsBagBoard, lsLayOf, type LsBagBoard, type LsBagSel } from './lsbag';
 import { lsMealScene } from './lsmeal';
 import { lsShowGain, lsShowVitals, type VitalStep } from './lsvital';
-import { lsDeathScene, lsFinale, lsPureScene, lsStageSplash } from './lsscene';
+import { lsBreadScene, lsDeathScene, lsFinale, lsPureScene, lsStageSplash } from './lsscene';
 import { lsRooms, LS_ROOM_ID, type LsSmallRoom } from './lsroom';
 import { lsInfoRoom, LS_INFO_ROOM } from './lsinfo';
 import { setDarkness } from '../darkfx';
@@ -87,7 +87,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const game = G.state!;
   const s = slot.state as LsState;
   // 前の版の途中の保存は、画面を作る前に今の形へ直す（時計が動く前に出来事の画面が開くと、直す前の中身のまま選べてしまう）
-  if (s.version !== 4) lsMigrate(s);
+  if (s.version !== 5) lsMigrate(s);
   const npcs = s.players.filter((x): x is NpcId => x !== 'hero');
   const name = (id: CharId) => shortName(game, id);
   const ctx = (id: CharId) => buildCtx(game, id, 'ls', rngOf(game));
@@ -1215,6 +1215,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     await fade(false, 260);
     if (dead) return;
     busy = false;
+    await breadScene();
     await alarmBand();
     await upEvent('start');
   }
@@ -1244,6 +1245,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     enterHidden.clear();
     applyRules();
     busy = false;
+    await breadScene();
     await alarmBand();
     await upEvent('start');
   }
@@ -1315,7 +1317,6 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         return { id, name: name(id), text: tl('pure', id), gift: Math.max(0, friendOf(game, id) - from) };
       });
       await lsPureScene(mates);
-      if (dead) return;
     }
     const v = lsView(s, 'hero');
     if (v.ranking?.length && v.fell) await lsFinale(v.ranking, v.fell, name, v.left ?? {});
@@ -1556,7 +1557,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     sceneKey = '';
     if (s.phase === 'meet') gather = 'event';
     onScene();
-    if (s.phase === 'meet') { if (s.stage === 1) await commonTour(); await alarmBand(); await upEvent('start'); }
+    if (s.phase === 'meet') { if (s.stage === 1) await commonTour(); await breadScene(); await alarmBand(); await upEvent('start'); }
   }
   /** 引き戸が開き、一人ずつ上へ歩いて入ってくる → 全員入ったら閉まる */
   async function walkIn(team: CharId[]) {
@@ -1797,8 +1798,19 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     busy = false;
   }
 
+  /** 3ステージごとの朝のかご（12-30 本人：人狼のパン屋のように）：パンが届いたか、空か */
+  let breadShown = 0;
+  async function breadScene() {
+    const box = heroTeam()?.box;
+    if (dead || !heroAlive() || !box || s.phase !== 'meet' || breadShown === s.stage) return;
+    breadShown = s.stage;
+    busy = true;
+    await lsBreadScene(box === 'full', LS_CONF.provisional.bread.f);
+    busy = false;
+  }
+
   // ---- 毎フレーム ----
-  // ---- 寒さの縁（UI 4 の ls_cold_edge_1〜3）：10ステージでは 1〜3＝1・4〜6＝2・7〜10＝3（全体の3割・6割で上がる）、主人公の体温が低いと 1 段濃く ----
+  // ---- 寒さの縁（UI 4 の ls_cold_edge_1〜3）：12ステージでは 1〜4＝1・5〜7＝2・8〜12＝3（全体の3割・6割で上がる）、主人公の体温が低いと 1 段濃く ----
   let coldEl: HTMLElement | null = null;
   let coldLv = -1;
   function coldEdge() {
@@ -2851,8 +2863,8 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     else if (pairMate && hashOf(pairMate, 16) % 2 === 0 && sayStart('slept', pairMate)) { topic = 'slept'; speaker = pairMate; vars.name = name('hero'); sub = rel(speaker, 'hero'); }
     else if (leftMate && hashOf(leftMate, 17) % 2 === 0 && sayStart('left', leftMate)) { topic = 'left'; speaker = leftMate; vars.name = name(pairMate ?? 'hero'); sub = rel(speaker, 'hero'); }
     else if (chilled) topic = 'chilled';
-    else if (g.box === 'empty' && hashOf('box', s.stage) % 2 === 0) topic = 'boxEmpty';
-    else if (g.box === 'full' && hashOf('box', s.stage) % 3 === 0) topic = 'box';
+    else if (g.box === 'empty') topic = 'boxEmpty';
+    else if (g.box === 'full') topic = 'box';
     else if (lsAlive(s, g).length === 2 && hashOf('two', s.stage) % 2 === 0) topic = 'two';
     if (topic === 'fine') { const d = dailyScript(al, 'start'); if (d) return d; }
     const key = ((topic === 'slept' || topic === 'left') && sayStart(topic, speaker)) || lsKey(`ev.start.${topic}`, ...sub);

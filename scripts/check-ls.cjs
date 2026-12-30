@@ -468,7 +468,7 @@ const english = async (page) => {
     for (let k = 0; k < 1200; k++) {
       s = await snap(); if (!s.ls || s.ls.phase === 'done' || !s.ls.hero.alive) break;
       // LAST=1：ステージ5の夜を最後のステージの夜にして、寝室の一言を読み終わってから結果へ進むか確かめる
-      if (process.env.LAST && s.ls.stage === 5 && s.ls.phase === 'next') { await page.evaluate(() => { const st = window.__fc.G.state.match.state; st.stage = 10; for (const id of st.players) if (st.p[id].alive) for (const k of ['w', 'f', 't']) st.p[id].g[k] = Math.max(st.p[id].g[k], 70); }); continue; }
+      if (process.env.LAST && s.ls.stage === 5 && s.ls.phase === 'next') { await page.evaluate(() => { const st = window.__fc.G.state.match.state; st.stage = 12; for (const id of st.players) if (st.p[id].alive) for (const k of ['w', 'f', 't']) st.p[id].g[k] = Math.max(st.p[id].g[k], 70); }); continue; }
       const key = `${s.ls.stage}-${s.ls.phase}`;
       if (key !== lastKey) { lastKey = key; console.log('trace', k, key, s.top, s.pos.room); }
       if (s.ls.stage === 1 && !shots.has(key) && s.top) { shots.add(key); await page.waitForTimeout(500); await fits(key); await shot('05-' + key); }

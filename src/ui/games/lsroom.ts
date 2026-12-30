@@ -182,6 +182,10 @@ export function lsRooms(host: LsRoomHost) {
       // 奥の壁ぎわ・通路の奥の物（床より上の段）は、札を物の下端の上に
       const back = sp.y <= 3;
       shadow(c, sp, bottom, cx);
+      // 横向きの絵（棚・ロッカー・布物の棚・衣装ケース）は、描かれた側と反対の壁に置く時は左右を返す（扉と棚板が部屋の側を向く）
+      const wall = sp.stand2 || sp.y <= 3 ? '' : sp.stand.x > sp.x ? 'l' : 'r';
+      const flip = !!wall && ((sp.kind === 'rack' || sp.kind === 'case') === (wall === 'l'));
+      if (flip) { c.save(); c.translate(2 * left + 64, 0); c.scale(-1, 1); }
       switch (sp.kind) {
         case 'shelf': put(c, lsArt('food', done ? 'shelf_done' : 'shelf_full'), cx - 64, bottom - 120 - 4, 128, 120); break;
         case 'locker': put(c, lsArt('food', done ? 'locker_open' : 'locker_closed'), left, bottom - 120, 64, 120); break;
@@ -191,6 +195,7 @@ export function lsRooms(host: LsRoomHost) {
         case 'cloth': put(c, lsArt('supply', done ? 'cloth_done' : 'cloth_full'), left, bottom - 128 - 4, 64, 128); break;
         case 'case': put(c, lsArt('supply', done ? 'case_open' : 'case_closed'), left, bottom - 112 - 4, 64, 112); break;
       }
+      if (flip) c.restore();
       if (done) tag(c, t('ls.rm.tagDone'), sp.kind === 'slocker' ? left + 64 : cx, back ? bottom - 14 : bottom + 6);
       // 懐中電灯で照らした：物の入っている所に、黄色い光の輪と札（中身と数は出ない。2026-12-15）
       else if (lit?.[i]) {

@@ -465,8 +465,8 @@ function declareItems(v: LsView, ctx: AiCtx): LsMove {
   let t = c01(P2.scheming / 100 * 0.45 + P2.greed / 100 * 0.25 + (danger === 'danger' ? 0.35 : danger === 'uneasy' ? 0.12 : -0.05) - P2.honesty / 100 * 0.35 - (avgTrust - 50) / 100 * 0.5 - P2.morality / 100 * 0.15 + (v.box === 'empty' ? 0.08 : 0) + (lsOutsider(v, ctx) ? 0.15 : 0));
   // バッグを見せ合った仲間がいると、隠した分はその人にばれる
   if (others.some((o) => lsSeenFresh(v, o.id))) t = c01(t - P.share.known);
-  // 全員の報告が本当ならパンが届く（12-30）：誰でも少しは気にする。難易度では、黙る率だけが変わる
-  t = c01(t - P.bread.care) * LS_LEVEL[ctx.level ?? 'normal'].hide;
+  // 全員の報告が本当ならパンが届く（12-30）：誰でも少しは気にする
+  t = c01(t - P.bread.care);
   for (const it of items) {
     const hideable = Math.max(0, Math.min(2, got[it]));
     for (let k = 0; k < hideable; k++) if (ctx.rng.chance(t)) n[it]--;

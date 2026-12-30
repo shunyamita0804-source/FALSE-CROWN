@@ -18,7 +18,7 @@ DAY4（9人）のクラウン・マッチ。四択の回廊（cq）と置き換�
 - **トイレは無い**（`LsRoom` にも扉にも残っていない）。ロックの回数は候補が減った分 4/5 にした。
 - 画面：バッグは `src/ui/games/lsbag.ts`（指で動かす部分とバッグの絵）、`lshall.ts` の `openBag`・`showBagOf`・`showShare`。絵は `public/assets/ui/ls/bag/`。盤の上で押せる物は必ず `<button>` にする（`lsMorph` は button 以外の古い要素を残すので、押せなくなる）。
 - 全画面の場面（ゲージの上がり下がり）を出す前に、開いたバッグを閉じる（`openPanes`。閉じないとバッグが手前に残って、上がったゲージが見えない）。
-- 自動対戦（200試合）：9人中 2.5人が最後まで残る。倒れた原因は 水分19%・満腹44%・体温37%。
+- 自動対戦（200試合、10ステージの時）：9人中 2.5人が最後まで残る。倒れた原因は 水分19%・満腹44%・体温37%。
 - 確認：`IPHONE=1 sh scripts/with-preview.sh node scripts/check-ls-bag.cjs /tmp/ls-bag`（IPHONE なしで 844×390）。
 
 ## 2026-12-14 ～極寒の生存～ 段階①（v0.202.0）
@@ -276,3 +276,18 @@ DAY4（9人）のクラウン・マッチ。四択の回廊（cq）と置き換�
 - 報告を開くのは、主人公が共用部屋で実際に座った後（`lshall.ts` の `backWalk`）。
 - 自動対戦（400試合）：最後まで残る人 2.91 → 3.48人/9。倒れた原因 水分619・満腹719・体温872。
 - 確認：`scripts/check-ls-judge.cjs`（ONLY=last,find,found,refuse,third,ev,bed,mini,save）。
+
+## 12ステージ・全室の仕掛け・パン・部屋の並び（2026-12-30〜31 本人、D-3312）
+
+**上の節の「補給箱」「10ステージ」「氷の塊」「出来事12%」「部屋の形 A・B・C の固定の置き場所」は、もう無い。**
+
+- **12ステージ**：`approved.stages`。ステージごとの表は12個。減りは 水22・満腹18・体温22→38。
+- **出来事**：`LsRoomEvKind` の10種（給水所 tap・poly・pipe、食糧庫 rat・shelf・soup、備品室 stove・pry、変電室 coil・desk）。入った時に `inRoom.ev` が決まり、`roomEv` の手で1回だけ選ぶ。選べるかは `lsEvOk`、窓は `src/ui/games/lsevent.ts`（変電室も同じ）、文は `ls.rev.<種類>.*`。
+- **凍った蛇口**：カイロが要る。使った事は出来事の記録に出さない。
+- **ポリタンク** `poly`：`LsItem` の1つ、2×2マス。報告（`resolveDeclare`）で必ず出て、卓では水 `polyWater` 本に替わる。
+- **パン**：`beginStage` で3ステージごとに `g.box`（full／empty）。嘘は `lied(g)`（報告の嘘・変電室の報告の嘘）だけで数え、`g.honest` は3ステージごとに戻る。`g.lied` は戻らない。朝の場面は `lsBreadScene`。
+- **特典**：`lsPure` が真で主人公が生きている時、`ending()` で `lsPureScene` を出してから結果へ。ここで会場は片づいている事があるので、`dead` で止めない。
+- **部屋の並び**：`src/ui/games/lslayout.ts` の `lsRoomPlan(room, seed)`。調べる所は必ず9か所で、最後の1つが通路の奥（エンジンの「奥の棚」）。置き方を変えたら `tests/ls_layout.test.ts`（全部の所へ歩けるか・重ならないか）。横向きの絵は、描かれた側と反対の壁では左右を返す。
+- **保存**：版5。版4の途中のセーブは `lsMigrate` で物の表に `poly` を足し、氷の塊の出来事を消す。残りは12ステージまで続く。
+- **絵**：`public/assets/ui/ls/event/<種類>.webp` を置くと、その出来事の窓の絵になる（無い物は今ある物の絵）。`bread`・`bread_empty`・ポリタンクは仮の絵で、同じ名前で差し替える。
+- 確認：`scripts/check-ls-judge.cjs`（ONLY=ev,look,bread,pure,poly。EV=tap などで1種だけ、SEEDS=1,2,3 で並びの種）。

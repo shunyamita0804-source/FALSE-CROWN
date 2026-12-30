@@ -54,6 +54,18 @@ export function lsDeathScene(d: LsDeathInfo): Promise<void> {
   return playScene(root, steps, { name: 'lsDead' });
 }
 
+/** 3ステージごとの朝のかご。パンがあれば嘘は無かった、空なら誰かが嘘をついた（誰なのかは出さない） */
+export function lsBreadScene(full: boolean, n: number): Promise<void> {
+  const art = assetUrl(`ui/ls/event/${full ? 'bread' : 'bread_empty'}`) ?? `${import.meta.env.BASE_URL}assets/ui/ls/${full ? 'ls_item_bread_bag' : 'ls_cf_nothing'}.webp`;
+  const root = h('div', { class: `lss lss-bread${full ? '' : ' empty'}` },
+    h('small', null, t('ls.bread.sub')),
+    h('img', { src: art, alt: '' }),
+    h('h2', null, t(full ? 'ls.bread.full' : 'ls.bread.empty')),
+    h('p', null, t(full ? 'ls.bread.fullText' : 'ls.bread.emptyText', { n })),
+    sceneHint(t('scene.tap')));
+  return playScene(root, [{ beats: [[250, () => { root.classList.add('open'); Sound.se('lsRustle'); }], [700, () => { root.classList.add('told'); Sound.se(full ? 'phase' : 'error'); }]], hold: 'tap' }], { name: 'lsBread' });
+}
+
 /**
  * 最後まで、チームの誰も一度も嘘をつかなかった時の特典（12-30 本人のカード）：手紙と焼きたてのパン、生き残った仲間の一言。
  * gifts は上がった友好度（0 なら書かない。仮の決め）

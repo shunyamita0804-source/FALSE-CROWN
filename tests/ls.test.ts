@@ -294,6 +294,20 @@ describe('ラスト・サバイバル：決まり', () => {
     s.p[A].inRoom!.ev = { k: 'rat', ok: false };
     expect(LS.view(s, A).inRoom!.ev!.ok).toBeUndefined();
   });
+  it('10ステージの頃の途中のセーブ（版4）を開いても壊れず、最後まで進む', () => {
+    for (const seed of [3, 8]) {
+      const s0 = formed(seed);
+      meet(s0);
+      LS.submit(s0, A, { t: 'enter', room: 'water' });
+      s0.p[A].inRoom!.ev = { k: 'ice', item: 'can' } as unknown as LsRoomEv;
+      const s = JSON.parse(JSON.stringify({ ...s0, version: 4 }, (k, v) => (k === 'poly' ? undefined : v))) as LsState;
+      lsMigrate(s);
+      expect([s.version, s.p[A].inRoom!.ev, s.p[A].bag.poly]).toEqual([5, undefined, 0]);
+      for (let k = 0; k < 4000 && !LS.done(s); k++) lsTimeout(s);
+      expect(LS.done(s)).toBe(true);
+      expect(JSON.stringify(s)).not.toContain('"poly":null');
+    }
+  });
   it('12-30 本人：ポリタンクは4マス。隠せず、報告すると水3本として卓に出る', () => {
     const s = formed(5);
     meet(s);
@@ -1678,7 +1692,7 @@ describe('前の版のセーブ（12-25：6個のリュック・手に持つ・�
     p.slot = 'can';
     for (const id of P9) delete (s.p[id] as { lay?: unknown }).lay;
     lsMigrate(s);
-    expect(s.version).toBe(4);
+    expect(s.version).toBe(5);
     expect('r' in s.p[A].g).toBe(false);
     for (const id of P9) for (const k of LS_THINGS) expect(lsTally(s.p[id].lay!)[k], `${id} ${k}`).toBe(lsHas(s.p[id], k));
     expect(s.p[A].lay!.filter((c) => c.b).map((c) => c.k)).toContain('can');

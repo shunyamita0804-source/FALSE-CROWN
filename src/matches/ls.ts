@@ -457,7 +457,7 @@ export interface LsState {
   /** 受付の時間（12-15 本人：チーム決定 → 受付で交換 → 締め切り → 受付台が片付いて奥の扉へ）。until は s.t */
   rcp?: { until: number; done: boolean };
   /** 2＝12-14 極寒（4ゲージ・備品室・寝室）。1 は前の版の保存（lsMigrate で直す） */
-  version: 1 | 2 | 3 | 4;
+  version: 1 | 2 | 3 | 4 | 5;
   phase: LsPhase;
   stage: number;
   players: CharId[];
@@ -3069,7 +3069,23 @@ export const lsDepth = (s: LsState, id: CharId) => (s.p[id].alive && s.phase ===
 
 /** 前の版（3ゲージ・仮眠室）の保存を、極寒の形に直す（12-14） */
 export function lsMigrate(s: LsState) {
-  if (s.version >= 4) return;
+  if (s.version < 4) migrate4(s);
+  if (s.version >= 5) return;
+  // 5（12-30）：ポリタンクが増えた・氷の塊は無くなった・補給箱はパンになった（途中のステージ数は今の12まで続く）
+  s.version = 5;
+  const seen = new Set<object>();
+  const walk = (x: unknown) => {
+    if (!x || typeof x !== 'object' || seen.has(x)) return;
+    seen.add(x);
+    const o = x as Record<string, unknown>;
+    // 物の数の表（バッグ・部屋の在庫・卓・調べる所の中身）
+    if (!Array.isArray(o) && typeof o.water === 'number' && typeof o.bread === 'number' && typeof o.spoiled === 'number') o.poly ??= 0;
+    for (const v of Object.values(o)) walk(v);
+  };
+  walk(s);
+  for (const p of Object.values(s.p)) if (p.inRoom?.ev && !(p.inRoom.ev.k in LS_EV_PICKS)) delete p.inRoom.ev;
+}
+function migrate4(s: LsState) {
   // 3（段階③）：品目に傷んだ食材が増えた。fixBag は何度かけても同じなので 2 の保存にもそのままかける
   // 4（12-25）：マス目のバッグ。手に持っていた物・二重底の1つ・トイレを、新しい形へ。休養のゲージは無くした
   (s as { version: number }).version = 4;
@@ -3116,7 +3132,7 @@ export function lsMigrate(s: LsState) {
   }
 }
 export function lsTick(s: LsState, dt: number) {
-  if (s.version !== 4) lsMigrate(s);
+  if (s.version !== 5) lsMigrate(s);
   s.t += Math.max(0, dt);
   if (s.phase === 'forming' && s.formation.phase === 'forming') {
     ccTick(s.formation, dt);
@@ -3208,7 +3224,7 @@ export const LS: MatchEngine<LsState, LsMove, LsView> = {
     if (players.length !== 9) throw new Error('ラスト・サバイバルは9人専用です');
     const f = CC.init(players, r, opts);
     return {
-      version: 4,
+      version: 5,
       phase: 'forming',
       stage: 0,
       players: [...players],

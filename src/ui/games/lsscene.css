@@ -59,3 +59,15 @@
 .lss-dead.lss-mate::before { display: none; }
 .lss-mate .lss-txt > small { color: #ffd9a0; font-size: 34px; }
 .lss-mate .lss-say { border-left-color: #d8a860; }
+/* 3ステージごとの朝のかご */
+.lss.lss-bread { flex-direction: column; gap: 14px; background: radial-gradient(ellipse at 50% 45%, #4a351c, #120c08 70%); }
+.lss.lss-bread.empty { background: radial-gradient(ellipse at 50% 45%, #1e2a35, #06090d 70%); }
+.lss-bread > small { font-size: 26px; letter-spacing: .12em; color: #d9c6a0; }
+.lss-bread.empty > small { color: #a9bccb; }
+.lss-bread > img { height: 190px; max-width: 60%; object-fit: contain; opacity: 0; transform: translateY(18px); transition: opacity .5s, transform .5s; filter: drop-shadow(0 0 26px rgba(255, 190, 90, .6)); }
+.lss-bread.empty > img { filter: grayscale(.6) brightness(.8); }
+.lss-bread.open > img { opacity: 1; transform: none; }
+.lss-bread > h2 { margin: 0; font-size: 54px; color: #ffe3b0; opacity: 0; transition: opacity .4s; }
+.lss-bread.empty > h2 { color: #d7e4ee; }
+.lss-bread > p { margin: 0; font-size: 27px; line-height: 1.5; text-align: center; opacity: 0; transition: opacity .4s .15s; }
+.lss-bread.told > h2, .lss-bread.told > p { opacity: 1; }
