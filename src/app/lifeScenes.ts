@@ -8,7 +8,7 @@
  */
 import { zukanSee } from './zukan';
 import { tvHolding } from './tvshow';
-import { dramaHolding, dramaTick } from './drama';
+import { dramaHolding, dramaInteract, dramaTick, hushInteract, walkTo } from './drama';
 import { noteSceneAfter } from '../core/sceneAfter';
 import { dueCinChat } from '../core/cin_social';
 import { G } from './game';
@@ -34,6 +34,7 @@ import { afterOf, afterPairLines, aLine, finishAfterPair, mournOf, mournRoom } f
 import { claimed, justTalked, mayHold, newHoldSpell, noteSceneEnd, sceneBreath } from '../core/sceneHold';
 import { loverCallDue } from '../core/lover';
 import { clockMinutes } from '../core/clock';
+import { asleep } from '../core/morning';
 import { callFetching } from '../core/callon';
 import type { GameState } from '../core/types';
 import { pairing } from '../ui/pairtalk';
@@ -44,10 +45,21 @@ const HOLD = 3000;
 const pairSpell = newHoldSpell();
 /** 話し込む 2 人に、これだけ近づくと場面が始まる（マス） */
 const NEAR = 5;
+/** 話し込む人どうしは、このマス数より離れていたら歩いて集まる（離れた席どうしで「話し込んでいる」形にしない） */
+const APART = 3;
+/** 集まるのを待つ長さ（道がふさがっていて寄れない時は、その場で始める） */
+const GATHER_MAX = 12_000;
+/** 目の前にいて、ほかに何も起きていないのに始まらない時、これだけ経ったら始める（固まったままにしない） */
+const STALL = 5_000;
 let busy = false;
+let lastSim = -1;
+/** 今日の話し込みを留め始めた時刻と、主人公が目の前で待っている長さ */
+let talk = { key: '', since: 0, near: 0 };
+/** いま留めている話し込みの人 */
+let talking: NpcId[] = [];
 
 /** その人を部屋に留める（「！」の吹き出しつき。2人目からは「…」）。まだ部屋にいなければ、主人公から見えない時だけ移す */
-function holdIn(s: GameState, npc: NpcId, room: string, dry = false, mark = '！'): boolean {
+function holdIn(s: GameState, npc: NpcId, room: string, dry = false, mark: string | null = '！', by?: { x: number; y: number }): boolean {
   const a = s.actors[npc];
   const hero = s.actors.hero;
   if (!a?.alive) return false;
@@ -57,10 +69,10 @@ function holdIn(s: GameState, npc: NpcId, room: string, dry = false, mark = '！
     // トイレの出来事に出ている最中の人を、話し込む部屋へ連れて行ってしまっていた）
     if (!summonable(s, npc, room)) return false;
     if (dry) return true;
-    placeIn(s, npc, room);
+    placeIn(s, npc, room, by);
   // 「2人で話す」に応じて主人公の後ろを歩き出した人・話しに来る途中の人は留めない（応じてくれた直後に「やめになった」と出て、
   // 話し込む場面が始まっていた。2026-12-25）
-  } else if (inCubicle(s, npc) || engaged(npc) || awaitsHero(a) || a.goal?.target === 'hero') return false;
+  } else if (asleep(s, npc) || inCubicle(s, npc) || engaged(npc) || awaitsHero(a) || a.goal?.target === 'hero') return false;
   if (dry) return true;
   a.busyUntil = s.simTime + HOLD;
   // この部屋の出来事に出ている間は、ほかの出来事（トイレの「出られない」など）に呼ばない（2026-12-19 本人の指摘：
@@ -70,8 +82,30 @@ function holdIn(s: GameState, npc: NpcId, room: string, dry = false, mark = '！
   a.path = [];
   a.route = [];
   // 話しかける・近づくと場面が始まる人は「！」（ただの立ち話の「…」と見分けがつかなかった。2026-12-25）
-  a.bubble = { text: mark, until: s.simTime + HOLD };
+  a.bubble = mark ? { text: mark, until: s.simTime + HOLD } : a.bubble?.text === '！' || a.bubble?.text === '…' ? undefined : a.bubble;
   return true;
+}
+
+const apart = (s: GameState, a: NpcId, b: NpcId): number => Math.abs(s.actors[a].pos.x - s.actors[b].pos.x) + Math.abs(s.actors[a].pos.y - s.actors[b].pos.y);
+
+/**
+ * 話し込む人たちを留めて、離れていれば先頭の人の所へ歩いて集まらせる。そろって立ち止まっていれば true。
+ * 前は、同じ部屋の端と端にいるまま留めていて、2 人とも動かず、話しているようにも見えなかった（2026-12-30 本人の実機、ロザリーとアレン）
+ */
+function gatherPair(s: GameState, ids: readonly NpcId[], room: string, dt: number, sat: boolean): boolean {
+  const lead = ids[0];
+  const late = s.simTime - talk.since > GATHER_MAX;
+  const far = sat || late ? [] : ids.slice(1).filter((n) => s.actors[n].pos.room === room && (s.actors[n].step || apart(s, lead, n) > APART));
+  for (const [i, n] of ids.entries()) {
+    if (far.includes(n)) {
+      s.actors[n].sceneUntil = s.simTime + HOLD;
+      if (walkTo(s, n, s.actors[lead].pos, 2, dt)) far.splice(far.indexOf(n), 1);
+      continue;
+    }
+    const by = i ? { x: s.actors[lead].pos.x + (i % 2 ? 1 : -1), y: s.actors[lead].pos.y } : undefined;
+    holdIn(s, n, room, false, far.length ? null : i ? '…' : '！', by);
+  }
+  return !far.length;
 }
 
 /** 座って話す出来事：主人公が見ていない間に、決めた席へ座らせる。全員の席が空いている時だけ（一人だけ立っている形にしない） */
@@ -115,6 +149,16 @@ const namesOf = (s: GameState, ids: NpcId[]) => (ids.length === 2 ? t('life.pair
 export function lifeSceneTick(): void {
   const s = G.state;
   if (!s || busy) return;
+  const dt = lastSim < 0 || s.simTime < lastSim ? 0 : Math.min(100, s.simTime - lastSim);
+  lastSim = s.simTime;
+  const was = talking;
+  talking = [];
+  pairTick(s, dt);
+  // 留めるのをやめた人は、「！」を消してふだんの行動へ戻す
+  for (const n of was) if (!talking.includes(n) && !busy && s.actors[n]?.alive && !s.actors[n].goal && !engaged(n)) release(s, n);
+}
+
+function pairTick(s: GameState, dt: number): void {
   // 揉め事と良い出来事（専用の枠）・ワットの付きまとい・普段の一言（app/drama.ts）
   dramaTick();
   if (dramaHolding()) return;
@@ -137,19 +181,30 @@ export function lifeSceneTick(): void {
     // 全員を留める（一人でも留められなければ、その時は始めない。先に全員を確かめ、一人だけ部屋へ移すことはしない）
     // 恋人が誘いに来る時間は、恋人をここで待たせない
     const may = mayHold(pairSpell, `${s.seed}:${s.day}:${st.id}`, s.simTime, s.actors.hero.pos.room === st.room || callFetching(s, st.room)) && !claimed(ids, s.simTime) && !ids.includes(loverCallDue(s, clockMinutes(s)) as NpcId);
-    const held = may && ids.every((n) => holdIn(s, n, st.room, true)) && ids.map((n, i) => holdIn(s, n, st.room, false, i ? '…' : '！')).every(Boolean);
-    if (held) seatCast(s, st, ids);
-    if (held && !st.told && inOwnWing(s) && s.actors.hero.pos.room !== st.room) {
+    const hero = s.actors.hero;
+    // 陰口は、言われている本人がその部屋にいる間は始めない（「！」を出したまま待たせることもしない）
+    const about = sceneById(st.id)?.gossip?.about;
+    const held = may && !(about && s.actors[about]?.alive && s.actors[about].pos.room === st.room) && ids.every((n) => holdIn(s, n, st.room, true));
+    if (!held) { talk = { key: '', since: 0, near: 0 }; return; }
+    const key = `${s.seed}:${s.day}:${st.id}`;
+    if (talk.key !== key || s.simTime < talk.since) talk = { key, since: s.simTime, near: 0 };
+    talking = ids;
+    const seats = sceneById(st.id)?.sit?.[st.room];
+    const sat = !!seats && ids.every((n, i) => s.actors[n].seat?.id === seats[i]);
+    const ready = gatherPair(s, ids, st.room, dt, sat);
+    seatCast(s, st, ids);
+    if (!st.told && inOwnWing(s) && hero.pos.room !== st.room) {
       st.told = true;
       toast(ids.length === 2
         ? t('life.pairRumor', { a: shortName(s, st.a), b: shortName(s, st.b), room: placeTitle(s, st.room) })
         : t('life.groupRumor', { names: namesOf(s, ids), room: placeTitle(s, st.room) }), 'info', 4200);
     }
-    const hero = s.actors.hero;
-    // 話し込む全員が、その部屋で立ち止まっている時だけ（歩きかけ・扉を通った直後は待つ）
-    // 陰口は、言われている本人がその部屋にいる間は始めない
-    const about = sceneById(st.id)?.gossip?.about;
-    if (held && hero.pos.room === st.room && !G.heroBusy && !sceneBreath(s) && !pairing() && !tvHolding() && !(about && s.actors[about]?.pos.room === st.room) && ids.every((n) => onStage(s, n, st.room)) && ids.some((n) => distance(hero, s.actors[n]) <= NEAR)) void pairScene();
+    const idle = hero.pos.room === st.room && !G.heroBusy && !sceneBreath(s) && !pairing() && !tvHolding();
+    if (!idle || !ready || !ids.some((n) => distance(hero, s.actors[n]) <= NEAR)) { talk.near = 0; return; }
+    talk.near += dt;
+    // 話し込む全員が、その部屋で立ち止まっている時だけ（歩きかけ・扉を通った直後は待つ）。
+    // 目の前で待っているのに始まらない時は、待ち続けずに始める
+    if (ids.every((n) => onStage(s, n, st.room)) || talk.near > STALL) void pairScene();
   }
 }
 
@@ -279,6 +334,17 @@ async function afterPairScene(st: NonNullable<ReturnType<typeof todaysPair>>): P
   st.done = true;
 }
 
+/** 「！」の付いた話し込みの人に、こちらから話しかけた：ふつうの会話ではなく、その場面を始める（app/game.ts） */
+export function sceneInteract(npc: NpcId): boolean {
+  const s = G.state;
+  if (!s || busy) return false;
+  if (dramaInteract(npc) || hushInteract(npc)) return true;
+  const st = todaysPair(s);
+  if (!talking.includes(npc) || !st || st.done || s.actors.hero.pos.room !== st.room) return false;
+  void pairScene();
+  return true;
+}
+
 /** 話し込んでいる 2 人に近づいた */
 async function pairScene(): Promise<void> {
   const s = G.state!;
@@ -286,11 +352,13 @@ async function pairScene(): Promise<void> {
   if (st?.id.startsWith('after:') && !st.done && !busy) {
     busy = true;
     G.heroBusy = true;
+    freezeCast([st.a, st.b], true);
     try {
       await afterPairScene(st);
       release(s, st.a, st.b);
       G.save();
     } finally {
+      freezeCast([st.a, st.b], false);
       busy = false;
       G.heroBusy = false;
       noteSceneEnd(s);

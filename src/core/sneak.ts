@@ -21,6 +21,7 @@ import type { P } from '../world/path';
 import { lifeOf } from './life';
 import { sneakBuddyLines } from './lifeLate';
 import { NIGHT, nightPlan, type NightPlan } from './nightOut';
+import { noteRoam } from './nightRoam';
 
 /** リビングの中のゴール */
 export const SNEAK_PLACES = ['fridge', 'study'] as const;
@@ -141,6 +142,7 @@ export const sneakOf = (s: GameState): SneakState | undefined => {
 export function startSneak(s: GameState, buddy: NpcId | null): SneakState {
   const st: SneakState = { day: s.day, cams: freshCams(s), buddy, found: [], plan: nightPlan(s, buddy), meter: 0, peak: 0, saved: false, t: 0, inRoom: 0 };
   s.sneak = st;
+  noteRoam(s, st.plan); // その夜に起きている人は、翌朝の番組の廊下のカメラに映る
   return st;
 }
 

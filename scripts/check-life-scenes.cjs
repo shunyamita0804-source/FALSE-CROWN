@@ -69,7 +69,8 @@ const { newPhoneContext, seeStories } = require('./iphone.cjs');
 
   // 話し込み：遊戯室で近づく
   await page.evaluate((MI) => { const { G, sim } = window.__fc; const s = G.state; sim.placeIn(s, 'hero', 'game_room', { x: s.actors[MI].pos.x + 1, y: s.actors[MI].pos.y }); }, MI);
-  await W(1200);
+  // 前の出来事が終わってから 12 秒は、次の出来事を始めない（core/sceneHold.ts の間）
+  await page.waitForFunction(() => !!document.querySelector('.dlg-screen .dlg-box'), null, { timeout: 17000 }).catch(() => {}); await W(400);
   const t3 = await body();
   await shot('scenes_05_pair_story');
   check('近づくと 2 人の場面が始まる', /チェックメイト/.test(t3), t3.slice(0, 120));

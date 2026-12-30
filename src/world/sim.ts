@@ -224,7 +224,6 @@ function nextDoor(a: Actor): DoorDef | undefined {
   return ROOMS[a.pos.room].doors.find((d) => d.to === next);
 }
 
-/** アクターの移動を dt ミリ秒進める */
 /**
  * 主人公と話している相手（会話の窓が開いている間）。どの場面の動かし方でも、いま踏み出している 1 マスで立ち止まる
  * （2026-12-04 本人の実機：ゲームホールで話しかけているのに、ロザリーが歩いて行ってしまった。ほかの NPC も同じ）
@@ -261,7 +260,27 @@ export function holdForCast(id: string, on: boolean): void {
 const enteredAt = new Map<string, number>();
 export const enteredTime = (id: string): number | undefined => enteredAt.get(id);
 
+/** 最後に歩かせた時刻（simTime。保存しない） */
+const movedAt = new Map<string, number>();
+/**
+ * 留められている人（busyUntil）の、踏み出したままの 1 マスを歩き切らせる（npc/brain.ts の tickNpcs）。
+ * 出来事の側が自分で歩かせている間（直前に moveActor を呼んでいる間）は、二重に動かさない。
+ * 前は、歩いている途中に話し込みへ留められると、足を上げたまま永久に止まり、「！」が出ているのに場面も始まらなかった
+ * （2026-12-30 本人の実機：DAY4 のリビングのロザリーとアレン）
+ */
+export function finishStep(state: GameState, a: Actor, dt: number, speed: number): void {
+  if (!a.step) return;
+  const at = movedAt.get(a.id);
+  if (at !== undefined && at <= state.simTime && state.simTime - at < 250) return;
+  moveActor(state, a, dt, speed, true);
+  movedAt.delete(a.id);
+}
+/** ふだんの行動（npc/brain.ts）で歩かせた分は、数えない（留められた瞬間から、間を置かずに歩き切る） */
+export const ownStep = (id: string): void => { movedAt.delete(id); };
+
+/** アクターの移動を dt ミリ秒進める */
 export function moveActor(state: GameState, a: Actor, dt: number, speed: number, halt = false): void {
+  movedAt.set(a.id, state.simTime);
   if (heldForTalk(a.id)) halt = true;
   // 座っている人が動く時は、先に立つ（席を空ける）
   if (a.seat && (a.step || a.path.length || a.route.length)) releaseSeat(state, a.id);

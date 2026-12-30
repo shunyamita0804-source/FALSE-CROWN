@@ -186,7 +186,9 @@ describe('朝の番組の名場面（12-10：競技・裏切り・館のカメ�
     const hl = highlightsFor(s);
     expect(hl.filter((x) => x.kind.startsWith('conf')).length).toBe(3);
     // NPC の告白は数に入れない（告白部屋のコーナーとして全部流す。2026-12-23 本人）
-    expect(hl.filter((x) => !isConfClip(x)).length).toBeLessThanOrEqual(4);
+    // 館のカメラに映った NPC も別の枠（主人公も映った朝は 1 つ。2026-12-30 本人「他の NPC の夜徘徊してたやつとかも」）
+    expect(hl.filter((x) => !isConfClip(x) && x.kind !== 'camNightNpc').length).toBeLessThanOrEqual(4);
+    expect(hl.some((x) => x.kind === 'camNightNpc' && x.a === 'npc_17_allen' && x.b === 'npc_16_yulia')).toBe(true);
     expect(hl.some((x) => x.kind === 'camVisit' && x.a === 'npc_19_celine')).toBe(true);
     expect(hl.some((x) => x.kind === 'betray' && x.a === 'npc_04_mido')).toBe(true);
     const before = rel(s, 'npc_09_asahina', 'npc_04_mido').trust;

@@ -7,7 +7,8 @@
  * - 普段の一言：レックスが女性に命令する、モニカが言いふらす、ワットが知りすぎている。頭の上の吹き出しだけで、場面は止めない
  */
 import { Sound } from '../audio/audio';
-import { afterDue, noteAfter } from '../core/afterline';
+import { afterDue, noteAfter, sameDayWords, takeAfter } from '../core/afterline';
+import { asleep } from '../core/morning';
 import { CLOCK, clockMinutes } from '../core/clock';
 import {
   lastFallen, applyCall, applyDrama, BARK, callables, COCO, ctxOf, DRAMA, DRAMA_DATA, DRAMA_UI, dramaById, dramaOf, dramaSay, dramaText, fadeAccuse, finishDrama, hourOk,
@@ -22,6 +23,7 @@ import type { Actor, GameState } from '../core/types';
 import { NPC_BY_ID, type NpcId } from '../data/characters';
 import { t } from '../i18n/i18n';
 import { lineText } from '../i18n/data';
+import { getLang } from '../i18n/i18n';
 import { watchQuiet } from '../npc/smalltalk';
 import { addInvite, endInvite } from '../npc/social';
 import { choose, fade, toast } from '../ui/dom';
@@ -81,7 +83,7 @@ function face(a: Actor, x: number, y: number): void {
 }
 
 /** 相手の stop マス手前まで歩く。着いたら true（着いたら相手の方を向く） */
-function walkTo(s: GameState, id: NpcId, to: { x: number; y: number }, stop: number, dt: number): boolean {
+export function walkTo(s: GameState, id: NpcId, to: { x: number; y: number }, stop: number, dt: number): boolean {
   const a = s.actors[id];
   const d = Math.abs(a.pos.x - to.x) + Math.abs(a.pos.y - to.y);
   a.busyUntil = Math.max(a.busyUntil ?? 0, s.simTime + 400);
@@ -183,6 +185,7 @@ function stageTick(s: GameState, dt: number): void {
     if (how !== 'home') continue;
     const v = whoIs(r, st.vars)!;
     const home = homeOf(s, v);
+    if (asleep(s, v)) return; // 扉ごしに話す人が、まだ眠っている
     if (s.actors[v].pos.room !== home) { if (!summonable(s, v, home) || seenRecently(s, v)) return; placeIn(s, v, home); }
     pin(s, v, HOLD, true);
     held.add(v);
@@ -201,6 +204,19 @@ function stageTick(s: GameState, dt: number): void {
   }
   if (G.heroBusy || sceneBreath(s) || pairing() || otherHold() || hero.pos.room !== st.room) return;
   if (ids.every((n) => onStage(s, n, st.room)) && ids.some((n) => distance(hero, s.actors[n]) <= NEAR)) void playDrama(st);
+}
+
+/** 「！」を出して待っている場面の人に、こちらから話しかけた：ふつうの会話ではなく、その場面を始める（app/game.ts） */
+export function dramaInteract(npc: NpcId): boolean {
+  const s = G.state;
+  if (!s || busy || !held.has(npc)) return false;
+  const st = todaysDrama(s);
+  const sc = st && dramaById(st.id);
+  if (!st || !sc || st.done || s.actors.hero.pos.room !== st.room) return false;
+  const ids = stageOf(sc, st.vars);
+  if (!ids.includes(npc) || !ids.every((n) => s.actors[n].pos.room === st.room && !inCubicle(s, n))) return false;
+  void playDrama(st);
+  return true;
 }
 
 // ---------------- 場面を流す ----------------
@@ -254,6 +270,7 @@ export async function playDrama(st: DramaStage): Promise<void> {
   if (!sc || busy) return;
   busy = true;
   G.heroBusy = true;
+  dramaOf(s).hush = undefined;
   const main = sc.kind === 'visit' ? [st.vars.HO] : stageOf(sc, st.vars);
   const room = s.actors.hero.pos.room;
   const x = ctxOf(st, [...new Set([...main, ...wingNpcs(s).filter((n) => onStage(s, n, room))])]);
@@ -284,6 +301,7 @@ export async function playDrama(st: DramaStage): Promise<void> {
     noteSceneEnd(s);
   }
   if (G.state !== s) return;
+  if (sc.kind === 'visit') disperse(s, st.vars.HO, came);
   if (visit) startVisit(s, visit, main[0], st);
   G.save();
 }
@@ -305,10 +323,11 @@ async function answer(s: GameState, sc: DramaScene, st: DramaStage, x: DramaCtx,
     if (G.state !== s) return undefined;
     opt = sc.options[i];
   }
+  const cut = opt ? opt.lines.findIndex((l) => l.s === '>') : -1;
   const fx = [...(sc.fx ?? []), ...(opt?.fx ?? [])];
   if (opt) {
     prepareOption(s, opt, x);
-    await runLines(s, opt.lines, x, main, came);
+    await runLines(s, cut < 0 ? opt.lines : opt.lines.slice(0, cut), x, main, came);
     for (const f of opt.fx ?? []) if (f[0] === 'call') await callScene(s, f as [string, string, string, number], x, main, came);
   }
   if (G.state !== s) return undefined;
@@ -318,7 +337,15 @@ async function answer(s: GameState, sc: DramaScene, st: DramaStage, x: DramaCtx,
   noteDramaAfter(s, [...(sc.after ?? []), ...(opt?.after ?? [])], x);
   for (const f of opt?.fx ?? []) if (f[0] === 'call' && x.vars[f[1] as string]) applyCall(s, f[2] as string, x.vars[f[1] as string], x);
   if (r.min) { s.phaseLeft = Math.max(5000, s.phaseLeft - r.min * 1000); toast(t('life.troubleTime', { min: r.min }), 'info', 2400); }
-  if (sc.kind === 'visit') await leaveRoom(s, main[0], came);
+  if (sc.kind === 'visit') {
+    await leaveRoom(s, main[0], came);
+    // 廊下に出てからの続き：駆けつけた人の反応と、この話がどうなるかまで見せてから終わる（2026-12-30 本人
+    // 「モニカのイベントも意味わからないまま終わった」。前は、外へ出た所でいきなりふつうの操作に戻っていた）
+    if (opt && cut >= 0 && G.state === s) {
+      x.here = [...came];
+      await runLines(s, opt.lines.slice(cut + 1), x, main, came);
+    }
+  }
   return r.visit;
 }
 
@@ -349,10 +376,53 @@ async function leaveRoom(s: GameState, host: NpcId, came: Set<NpcId>): Promise<v
   if (G.state === s) {
     Sound.se('doorOpen', { volume: 0.5 });
     enterDoor(s, s.actors.hero, door);
-    for (const n of came) if (s.actors[n]?.alive) placeIn(s, n, door.to, s.actors.hero.pos);
+    // 個室の中を映していたカメラを主人公へ戻す（廊下の別の所を映したまま、駆けつけた人が誰も見えていなかった）
+    G.camFocus = null;
+    for (const n of came) if (s.actors[n]?.alive) { placeIn(s, n, door.to, s.actors.hero.pos); s.actors[n].bubble = undefined; }
     endInvite(s, host, 'hero');
+    await new Promise((r) => setTimeout(r, 300)); // カメラが着くまで、暗いまま待つ
   }
   await fade(false, 260);
+}
+
+/** 個室の場面の後、その人たちがふつうの用件に応じない長さ（館の時計で 30 分） */
+const HUSH = 30_000;
+/**
+ * 個室の場面が終わった後：部屋の主は部屋に残り、駆けつけた人は歩いて離れていく。
+ * しばらくは誰も自分から声をかけてこず、話しかけてもいつものコマンドは開かない（何事もなかったように「〇〇について教えて」にならない）
+ */
+function disperse(s: GameState, host: NpcId, came: ReadonlySet<NpcId>): void {
+  const box = (dramaOf(s).hush = {} as Partial<Record<NpcId, number>>);
+  const public_ = heroWing(s) === 'prison' ? 'prison_cells' : 'dining';
+  for (const [i, n] of [host, ...came].entries()) {
+    const a = s.actors[n];
+    if (!a?.alive) continue;
+    box[n] = s.simTime + HUSH;
+    a.talkCd.hero = Math.max(a.talkCd.hero ?? 0, s.simTime + HUSH * 2);
+    s.flags[`distance:${n}`] = Math.max(Number(s.flags[`distance:${n}`] ?? -9), s.day);
+    const room = n === host || i % 2 ? homeOf(s, n) : public_;
+    a.path = [];
+    a.route = [];
+    a.goal = { kind: 'goto', room, note: 'at', until: s.simTime + HUSH };
+    if (a.pos.room !== room) setRouteTo(s, a, room);
+  }
+}
+/** 個室の場面の直後で、まだふつうに話せない人か */
+export function hushed(s: GameState, npc: NpcId): boolean {
+  const until = s.drama?.hush?.[npc];
+  return until !== undefined && until > s.simTime && until - s.simTime <= HUSH;
+}
+/** その人に話しかけた：出来事を受けた一言だけで終わる（2 度目からは、話してくれないという知らせだけ） */
+export function hushInteract(npc: NpcId): boolean {
+  const s = G.state;
+  if (!s || busy || !hushed(s, npc)) return false;
+  const af = takeAfter(s, npc);
+  if (!af) { toast(t('knock.hushTalk', { name: shortName(s, npc) }), 'info', 2600); return true; }
+  busy = true;
+  G.heroBusy = true;
+  const words = fillLine(af.text);
+  void G.ui.playStory([{ speaker: npc, text: getLang() === 'ja' && af.sameDay !== undefined ? sameDayWords(words, af.sameDay) : words, expr: af.expr }]).finally(() => { busy = false; G.heroBusy = false; });
+  return true;
 }
 
 // ---------------- 個室へ行く約束 ----------------
