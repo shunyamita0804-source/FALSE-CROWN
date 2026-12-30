@@ -3,6 +3,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import boxes from '../src/data/mark_boxes.json';
 import { ROOMS, inspectBox, inspectMark, isRetired, type RoomDef } from '../src/world/maps';
+import { ark2Floor } from '../src/matches/ark_deduction_layout';
 import { furnitureOf } from '../src/world/furniture';
 
 const TABLE = boxes as Record<string, number[]>;
@@ -27,6 +28,12 @@ describe('印の位置', () => {
       return Math.abs(mx - (x + w / 2)) <= 1 && my >= y - 24 && my <= y + h + 28 ? [] : [`${name} 印 ${mx},${my} 物 ${[x, y, w, h].map(Math.round)}`];
     });
     expect(bad).toEqual([]);
+  });
+
+  it('アークの受付室への出口は、通路の中央', () => {
+    const room = ROOMS.ark_exploration, d = room.doors[0], y = d.tiles[0].y, xs: number[] = [];
+    for (let x = d.tiles[0].x - 3; x <= d.tiles[0].x + 5; x++) if (ark2Floor({ x, y })) xs.push(x);
+    expect(d.markX).toBe(((Math.min(...xs) + Math.max(...xs) + 1) / 2) * 64);
   });
 
   it('生活棟の廊下は、花の台の中央', () => {

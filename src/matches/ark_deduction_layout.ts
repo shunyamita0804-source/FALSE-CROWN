@@ -669,6 +669,8 @@ export const ARK2_MAP: Omit<RoomDef, "ambient"> = {
       toDoor: "to_ark2",
       kind: "iron",
       label: "受付室",
+      // 通路は3マス幅（42〜44）。扉のマスは2つなので、矢印と札は通路の中央に出す
+      markX: 43.5 * 64,
     },
   ],
 };

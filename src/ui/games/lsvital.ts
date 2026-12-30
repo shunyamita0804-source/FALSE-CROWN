@@ -12,7 +12,7 @@ import { Sound } from '../../audio/audio';
 import type { CharId } from '../../data/characters';
 import { shortName } from '../../core/state';
 import { t } from '../../i18n/i18n';
-import { portraitUrl } from '../art';
+import { headCrop, setHeadCrop } from '../art';
 import { h } from '../dom';
 import { playScene, sceneHint, type SceneStep } from './bigscene';
 import { LS_HUD, type LsGauges } from './ls';
@@ -40,9 +40,10 @@ const moved = (r: VitalRow, k: Key) => vitalShown(r.after[k]) !== vitalShown(r.b
 const live = (st: VitalStep) => st.rows.some((r) => KEYS.some((k) => moved(r, k)));
 
 interface Cell { row: HTMLElement; fill: HTMLElement; trail: HTMLElement; num: HTMLElement; delta: HTMLElement; v: number }
-export interface VitalCard { el: HTMLElement; img: HTMLImageElement; note: HTMLElement; cells: Record<Key, Cell> }
+/** aspect は顔の枠の 縦÷横（1人だけの画面は縦長の大きい枠） */
+export interface VitalCard { aspect: number; el: HTMLElement; img: HTMLImageElement; note: HTMLElement; cells: Record<Key, Cell> }
 
-export function makeCard(id: CharId, g: LsGauges): VitalCard {
+export function makeCard(id: CharId, g: LsGauges, aspect = 1): VitalCard {
   const cells = {} as Record<Key, Cell>;
   const rows = KEYS.map((k) => {
     const v = vitalShown(g[k]);
@@ -56,13 +57,13 @@ export function makeCard(id: CharId, g: LsGauges): VitalCard {
     cells[k] = { row, fill, trail, num, delta, v };
     return row;
   });
-  const img = h('img', { src: portraitUrl(id, 'normal'), alt: '' }) as HTMLImageElement;
+  const img = headCrop(id, 'normal', aspect);
   const note = h('small', { class: 'lsv-note' });
   const el = h('div', { class: `lsv-card${id === 'hero' ? ' me' : ''}` },
     h('div', { class: 'lsv-face' }, img, h('span', { class: 'lsv-out' }, t('ls.vital.out'))),
     h('div', { class: 'lsv-who' }, h('b', null, shortName(G.state!, id)), note),
     h('div', { class: 'lsv-rows' }, ...rows));
-  return { el, img, note, cells };
+  return { aspect, el, img, note, cells };
 }
 
 /** 数字を前の値から次の値へ数える（棒の動きと同じ長さ） */
@@ -133,7 +134,7 @@ export function lsShowVitals(all: VitalStep[]): Promise<void> {
         low ||= min < VITAL_LOW;
         c.el.classList.toggle('danger', min < VITAL_LOW && !dead);
         c.el.classList.toggle('dead', dead);
-        c.img.src = portraitUrl(r.id, dead ? 'sad' : min < VITAL_LOW ? 'wary' : down ? 'normal' : 'smile');
+        setHeadCrop(c.img, r.id, dead ? 'sad' : min < VITAL_LOW ? 'wary' : down ? 'normal' : 'smile', c.aspect);
       }
       if (fast) { if (out) Sound.se('lsCollapse'); return; }
       if (out) { root.classList.add('shake'); Sound.se('lsCollapse'); }

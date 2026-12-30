@@ -42,7 +42,7 @@
 /* その人の札 */
 .arkc-card {position:absolute;right:calc(185px + var(--safe-right,0px));top:calc(81px + var(--safe-top,0px));width:474px;box-sizing:border-box;padding:13px;background:rgba(13,20,40,.97);border:3px solid #d8b25a;border-radius:14px;box-shadow:0 11px 33px rgba(0,0,0,.6);color:#f3ead6;pointer-events:auto;animation:arkc-pop-in .14s ease-out;}
 .arkc-card .hd {display:flex;gap:15px;align-items:center;min-height:104px;margin-bottom:11px;}
-.arkc-card .hd .pic {flex:none;width:104px;height:104px;box-sizing:border-box;border-radius:9px;border:2px solid #b89a55;background:#28335c center 12% / 165% auto no-repeat;}
+.arkc-card .hd .pic {flex:none;width:104px;height:104px;box-sizing:border-box;border-radius:9px;border:2px solid #b89a55;background-color:#28335c;}
 .arkc-card .hd > div {flex:1;min-width:0;}
 .arkc-card .hd b {display:block;font-size:30px;line-height:1.25;}
 .arkc-card .hd small {display:flex;align-items:center;gap:7px;font-size:20px;line-height:1.35;color:#ffe3a0;}

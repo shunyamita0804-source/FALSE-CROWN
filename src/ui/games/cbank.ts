@@ -8,7 +8,7 @@ import { assetUrl } from '../../assets/registry';
 import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { CBANK, CBANK_CONF, cbankBook, cbankCostGuess, type CbankLedger, type CbankMove, type CbankOpen, type CbankRec, type CbankRecView, type CbankRemark, type CbankState, type CbankView } from '../../matches/cbank';
-import { faceUrl } from '../art';
+import { faceImg } from '../art';
 import { closeLayer, closeX, h, openLayer, topLayer, uiScale, type Child, type Layer } from '../dom';
 import type { MatchUi } from '../matchui';
 import { createCbkHall, type SeatState } from './cbankhall';
@@ -77,7 +77,7 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
       if (ms) off = clock.onFrame((d) => { left -= d / clock.rate; if (bar) bar.style.width = `${Math.max(0, (left / ms) * 100)}%`; if (left <= 0) end(over); });
     });
   }
-  const btn = (o: Opt) => h('button', { type: 'button', class: `cbk-btn${o.main ? ' main' : ''}${o.face ? ' face' : ''}`, 'data-v': o.v, disabled: !!o.off, ...(o.main ? { 'data-autofocus': '1' } : {}) }, o.face ? h('img', { src: faceUrl(o.face), alt: '' }) : null, o.label, (o.off && o.why) || o.sub ? h('small', null, (o.off && o.why) || o.sub) : null);
+  const btn = (o: Opt) => h('button', { type: 'button', class: `cbk-btn${o.main ? ' main' : ''}${o.face ? ' face' : ''}`, 'data-v': o.v, disabled: !!o.off, ...(o.main ? { 'data-autofocus': '1' } : {}) }, o.face ? faceImg(o.face) : null, o.label, (o.off && o.why) || o.sub ? h('small', null, (o.off && o.why) || o.sub) : null);
   async function ask(text: string, opts: Opt[], o: { ms?: number; over?: string; grid?: boolean } = {}): Promise<string | null> {
     cmd.replaceChildren(h('p', null, text), ...(o.ms ? [h('div', { class: 'bar' }, h('i'))] : []), h('div', { class: o.grid ? 'grid' : 'list' }, opts.map(btn))); cmd.hidden = false;
     const v = await pick(cmd, o.ms, o.over ?? null); cmd.hidden = true; return v;
@@ -122,7 +122,7 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
     const v = V(), x = showing ?? v.cur, out: HTMLElement[] = [];
     if (x && v.phase !== 'open' && v.phase !== 'done') {
       const mineLog = v.log.filter((l) => l.who === x && !(hideTime && l === v.log.at(-1)));
-      out.push(h('div', { class: 'who' }, h('img', { src: faceUrl(x), alt: '' }), h('b', null, name(x))));
+      out.push(h('div', { class: 'who' }, faceImg(x), h('b', null, name(x))));
       out.push(h('small', null, t('cbank.side.times')), h('div', { class: 'ts' }, mineLog.length ? mineLog.slice(-5).map((l) => h('i', { class: l.watched ? 'seen' : '' }, t('cbank.sec', { n: l.time }))) : h('i', null, t('cbank.side.none'))));
     }
     if (heroIn) out.push(h('div', { class: 'my' }, h('span', null, t('cbank.side.gold')), h('b', null, String(v.gold)), ...(v.seen ? [h('span', null, t('cbank.side.seen')), h('b', null, String(v.seen.pot), v.seen.miss ? h('em', null, t('cbank.side.miss', { n: v.seen.miss })) : null)] : [])));
@@ -298,7 +298,7 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
     const alive = players.filter((p) => !V().fallen.includes(p)), u = (p: string) => assetUrl(p) ?? '';
     const safe = h('img', { class: 'safe', src: u('cbank/safe3_closed'), alt: '' }) as HTMLImageElement, pile = h('div', { class: 'pile' });
     const cell = (label: string, cls = '') => { const b = h('b', null, '？'); return { el: h('div', { class: `cell ${cls}` }, h('small', null, label), b), b }; };
-    const book = cell(t('cbank.open.book')), pot = cell(t('cbank.open.pot')), live = h('p', { class: 'live' }), msg = h('div', { class: 'msg' }), row = h('div', { class: 'faces' }, alive.map((p) => h('div', { 'data-i': p }, h('img', { src: faceUrl(p), alt: '' }), h('span', null, name(p)), h('b'))));
+    const book = cell(t('cbank.open.book')), pot = cell(t('cbank.open.pot')), live = h('p', { class: 'live' }), msg = h('div', { class: 'msg' }), row = h('div', { class: 'faces' }, alive.map((p) => h('div', { 'data-i': p }, faceImg(p), h('span', null, name(p)), h('b'))));
     const el = h('div', { class: 'cbk-vault', style: `--bg:url("${u('cbank/r_a')}")` }, h('h2', null, t('cbank.open.title', { n: o.round })), h('div', { class: 'mid' }, book.el, h('div', { class: 'box' }, safe, pile), pot.el), live, msg, row), nx = h('div', { class: 'cbk-nx live' }, '▼'); nx.hidden = true; el.append(nx);
     el.addEventListener('pointerdown', () => clock.hurry()); stage.append(el);
     const num = async (b: HTMLElement, from: number, to: number, ms: number, tick = true) => { let q = -1; await clock.tween(ms, (k) => { b.textContent = String(Math.round(from + (to - from) * k)); const n = Math.floor(k * 14); if (tick && n !== q) { q = n; se('tick', 0.45); } }, 'out'); };
@@ -332,7 +332,7 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
     const cell = (p: CharId, k: string) => { const l = v.log.find((x) => x.who === p && `${x.round}|${x.lap}` === k && !(hideTime && x === v.log.at(-1))); return h('td', { class: l?.watched ? `w${l.open?.fell ? ' b' : ''}` : '' }, l ? t('cbank.sec', { n: l.time }) : '', l?.watched ? h('small', null, t(l.open?.act.door === 'B' ? 'cbank.rec.fell' : 'cbank.rec.clean')) : l?.cue ? h('small', null, cueWord(l.cue)) : l?.go ? h('small', null, cueWord(l.go)) : null); };
     const notes = v.notes.slice(-14).reverse().map((n) => h('li', null, h('b', null, t('cbank.hud.round', { n: n.round, m: n.lap })), noteText(n)));
     sheet(h('h2', null, t('cbank.rec.title')), closeX(t('common.close'), () => { modal.hidden = true; recording = false; }, 'cbk-x'),
-      h('table', null, h('tr', null, h('th', null, t('cbank.rec.head')), laps.map((k) => h('th', null, t('cbank.hud.round', { n: k.split('|')[0], m: k.split('|')[1] })))), v.players.map((p) => h('tr', null, h('td', null, h('img', { src: faceUrl(p), alt: '' }), name(p)), laps.map((k) => cell(p, k))))),
+      h('table', null, h('tr', null, h('th', null, t('cbank.rec.head')), laps.map((k) => h('th', null, t('cbank.hud.round', { n: k.split('|')[0], m: k.split('|')[1] })))), v.players.map((p) => h('tr', null, h('td', null, faceImg(p), name(p)), laps.map((k) => cell(p, k))))),
       v.opens.length ? h('p', { class: 'op' }, v.opens.map((o) => t('cbank.rec.open', { n: o.round, a: o.gone, s: o.share })).join('　')) : null,
       h('ul', null, notes.length ? notes : h('li', null, t('cbank.rec.none'))));
   }
@@ -346,7 +346,7 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
     const R = v.result!; fast = false; stopClock(); await hall.coming; hall.reset(); toHall(); showing = null; away = null; tokens();
     if (v.fallen.length >= v.falls) await big(2200, t('cbank.end.title'), h('small', null, t('cbank.end.falls', { n: v.falls }))); else await big(2000, t('cbank.end.title'), h('small', null, t('cbank.end.laps')));
     await vault(R.open, true);
-    const mx = Math.max(1, ...R.rows.map((r) => r.sum)), row = (r: (typeof R.rows)[number]) => h('div', { class: `rw${r.who === 'hero' ? ' me' : ''}`, 'data-i': r.who }, h('i', null, String(r.rank)), h('img', { src: faceUrl(r.who), alt: '' }), h('span', null, name(r.who)), r.fell ? h('u', null, t('cbank.res.fell')) : h('div', { class: 'br' }, h('s', { style: `width:${(r.gold / mx) * 100}%` }), h('s', { class: 'g', style: `width:${(r.pay / mx) * 100}%` })), h('b', null, r.fell ? '0' : String(r.sum)), h('em', null, t(r.out ? 'cbank.res.out' : 'cbank.res.in')));
+    const mx = Math.max(1, ...R.rows.map((r) => r.sum)), row = (r: (typeof R.rows)[number]) => h('div', { class: `rw${r.who === 'hero' ? ' me' : ''}`, 'data-i': r.who }, h('i', null, String(r.rank)), faceImg(r.who), h('span', null, name(r.who)), r.fell ? h('u', null, t('cbank.res.fell')) : h('div', { class: 'br' }, h('s', { style: `width:${(r.gold / mx) * 100}%` }), h('s', { class: 'g', style: `width:${(r.pay / mx) * 100}%` })), h('b', null, r.fell ? '0' : String(r.sum)), h('em', null, t(r.out ? 'cbank.res.out' : 'cbank.res.in')));
     const go = h('button', { type: 'button', class: 'cbk-btn main', 'data-v': 'a' }, t('cbank.res.answers')); go.style.visibility = 'hidden';
     // 奈落棟行きの境目が同じ額：何で決まったかを書く
     const tied = R.rows.find((r) => r.out && !r.fell && R.rows.some((q) => !q.out && q.sum === r.sum));
@@ -365,7 +365,7 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
       };
       sheet(h('div', { class: 'hd' }, h('h2', null, t('cbank.ans.title')), h('small', { class: 'op' }, t('cbank.ans.note')), h('button', { type: 'button', class: 'cbk-btn main', 'data-v': 'end', 'data-autofocus': '1' }, t('cbank.ans.end'))),
         best.length ? h('div', { class: 'acts rp' }, best.map((l) => btn({ v: `p${l.i}`, label: t('cbank.ans.replay', { name: name(l.who) }), sub: t('cbank.ans.replaySub', { r: l.round, m: l.lap, n: l.took }) }))) : null,
-        h('table', null, h('tr', null, h('th', null, ''), laps.map((k) => h('th', null, t('cbank.hud.round', { n: k.split('|')[0], m: k.split('|')[1] })))), v.players.map((p) => h('tr', null, h('td', null, h('img', { src: faceUrl(p), alt: '' }), name(p)), laps.map((k) => cell(p, k))))));
+        h('table', null, h('tr', null, h('th', null, ''), laps.map((k) => h('th', null, t('cbank.hud.round', { n: k.split('|')[0], m: k.split('|')[1] })))), v.players.map((p) => h('tr', null, h('td', null, faceImg(p), name(p)), laps.map((k) => cell(p, k))))));
       const a = await pick(modal); modal.hidden = true;
       if (a === null || a === 'end' || dead) return;
       hall.el.hidden = true; const l = all.find((x) => x.i === Number(a.slice(1)))!; await scene.live(l, [], true); mainBgm(); toHall();

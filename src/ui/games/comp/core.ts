@@ -181,7 +181,7 @@ export function initCore(): void {
     (await U.modal(`<p style="font-size:20px;text-align:center;margin:14px 0 20px">${t}</p><div class="acts">${U.btn('', n)}${U.btn('y', y, '', 1)}</div>`)) === 'y';
   // ---- 人 ----
   U.pic = (p: any, ex = 'normal') => portrait(p.who, ex);
-  U.face = (p: any) => `<img src="${face(p.who)}" alt="">`;
+  U.face = (p: any) => face(p.who);
   U.dface = (g: any, p: any) => (g.dogI === p.i && p.role && p.role !== 'pres' ? `<span class="dg8">${U.face(p)}${FX.EARS}</span>` : U.face(p));
   U.line = (p: any, k: any, o: any = {}) => line(p, k, o.x, o.n);
   U.shut = () => {

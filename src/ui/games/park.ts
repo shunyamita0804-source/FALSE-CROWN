@@ -8,7 +8,7 @@
  * - 会場の時間（開園前・会話）は games/parkhall.ts。地図・記録・物を選ぶ板はそちらからも使う。
  */
 import { Sound, type SeName } from '../../audio/audio';
-import type { CharId, NpcId } from '../../data/characters';
+import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import {
   PARK_CELLS, PARK_CONF, PARK_GROUPS, PARK_ITEM, PARK_ITEMS, PARK_LOTS,
@@ -16,7 +16,7 @@ import {
   type ParkCombo, type ParkGroup, type ParkHint, type ParkItemId, type ParkMove, type ParkPair, type ParkSay, type ParkView, type ParkZone,
 } from '../../matches/park';
 import { tn } from '../../npc/speech';
-import { face, portraitUrl } from '../art';
+import { face, headCrop, setHeadCrop } from '../art';
 import { alertDialog, clockPaused, closeLayer, closeX, fmtTime, h, openLayer, type Child, type Layer } from '../dom';
 import { loadImages } from '../loading';
 import type { MatchUi } from '../matchui';
@@ -559,14 +559,14 @@ function resultScreen(ui: MatchUi, get: () => ParkView): HTMLElement {
     const w = worst();
     if (!w) return;
     const { a, n } = w;
-    st.innerHTML = `<div class="px-fin"><div class="pbx bare"><div class="pic"><img src="${portraitUrl(a.by as NpcId, 'normal')}" alt=""></div><div><h3>${esc(t('park.bare.title', { n: nm(a.by) }))}</h3><p>${esc(t('park.bare.said', { s: sayText(a) }))}</p><p class="tr" style="visibility:hidden">${esc(t('park.bare.truth', { i: itemName(a.it!), c: res.truth.best[a.it!], n: res.truth.peak[a.it!] }))}${n > 0 ? `<br>${esc(t('park.bare.loss', { n }))}` : ''}</p><p class="q" style="visibility:hidden">${esc(tn('park.say.cl', a.by, { i: itemShort(a.it!) }))}</p><button class="c g" style="visibility:hidden">${t('park.end.answers')}</button></div></div></div>`;
+    st.innerHTML = `<div class="px-fin"><div class="pbx bare"><div class="pic">${headCrop(a.by, 'normal', 190 / 150).outerHTML}</div><div><h3>${esc(t('park.bare.title', { n: nm(a.by) }))}</h3><p>${esc(t('park.bare.said', { s: sayText(a) }))}</p><p class="tr" style="visibility:hidden">${esc(t('park.bare.truth', { i: itemName(a.it!), c: res.truth.best[a.it!], n: res.truth.peak[a.it!] }))}${n > 0 ? `<br>${esc(t('park.bare.loss', { n }))}` : ''}</p><p class="q" style="visibility:hidden">${esc(tn('park.say.cl', a.by, { i: itemShort(a.it!) }))}</p><button class="c g" style="visibility:hidden">${t('park.end.answers')}</button></div></div></div>`;
     Sound.se('phase');
     await pause(1700);
     $(st, '.tr').style.visibility = '';
     Sound.se('akcBetray');
     await pause(1600);
     $(st, '.q').style.visibility = '';
-    ($(st, '.pic img') as HTMLImageElement).src = portraitUrl(a.by as NpcId, 'smirk');
+    setHeadCrop($(st, '.pic img') as HTMLImageElement, a.by, 'smirk', 190 / 150);
     await pause(700);
     const b = $(st, '.bare .c');
     b.style.visibility = '';

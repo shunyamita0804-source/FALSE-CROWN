@@ -37,7 +37,7 @@ import { releaseSeat, reserveSeat, sitDown } from '../../world/seats';
 import { button, choose, clearToasts, closeLayer, fade, fmtTime, h, openLayer, setText, toast, topLayer, type Layer } from '../dom';
 import { deskBlock, deskPay, npcWantsDesk } from '../../core/desk';
 import { assetUrl } from '../../assets/registry';
-import { face, faceUrl, portraitUrl } from '../art';
+import { face, faceImg, headCrop } from '../art';
 import { redButton } from '../redbtn';
 import type { HallCommand, HallHooks, HallTalkApi } from '../hall';
 import type { MatchUi } from '../matchui';
@@ -1350,7 +1350,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const mateIds = (formedIds().filter((id) => id !== 'hero') as NpcId[]);
     mateIds.forEach((id, k) => setTimeout(() => {
       if (!rcpEl || !rcpOn()) return;
-      const row = h('div', { class: 'ls-rcp-mate' }, h('img', { src: faceUrl(id), alt: '' }), h('b', null, name(id)), h('span', null, `「${rcpLine(id)}」`));
+      const row = h('div', { class: 'ls-rcp-mate' }, faceImg(id), h('b', null, name(id)), h('span', null, `「${rcpLine(id)}」`));
       mates.append(row);
       Sound.se('select');
       setTimeout(() => { row.classList.add('gone'); setTimeout(() => row.remove(), 450); }, 7000);
@@ -1441,7 +1441,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     closeTalk();
     openPane((close) => [
       h('div', { class: 'ls-formed-head' }, h('h2', null, t('ls.formed.title')), button('×', close, { small: true, kind: 'ghost', cls: 'ls-x' })),
-      h('div', { class: 'ls-formed-row' }, ...formedIds().map((id) => h('div', { class: `ls-formed-card${id === 'hero' ? ' me' : ''}` }, h('img', { src: portraitUrl(id, 'normal'), alt: '' }), h('b', null, name(id))))),
+      h('div', { class: 'ls-formed-row' }, ...formedIds().map((id) => h('div', { class: `ls-formed-card${id === 'hero' ? ' me' : ''}` }, headCrop(id, 'normal', 220 / 180), h('b', null, name(id))))),
       h('p', { class: 'ls-formed-go' }, t(s.rcp?.done ? 'ls.formed.go' : 'ls.formed.rcp')),
     ], 'ls-formed');
   }
@@ -2529,7 +2529,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       h('div', { class: 'ls-formed-head' }, h('h2', null, t('ls.alloc.title')), button('×', close, { small: true, kind: 'ghost', cls: 'ls-x' })),
       ...moved.map((x) => h('div', { class: 'ls-pane-note' }, x)),
       h('div', { class: 'ls-plan-row' }, ...[...got.entries()].map(([id, b]) => h('div', { class: `ls-plan-card${id === 'hero' ? ' me' : ''}` },
-        h('img', { src: portraitUrl(id, 'normal'), alt: '' }), h('b', null, name(id)),
+        headCrop(id, 'normal', 170 / 150), h('b', null, name(id)),
         h('div', { class: 'ls-alloc-items' }, ...(bagSum(b) ? LS_ITEMS.filter((it) => b[it] > 0).map((it) => itemIcon(it, b[it])) : [h('span', { class: 'dim' }, t('ls.none'))]))))),
       button(t('ls.plan.go'), close, { kind: 'primary', cls: 'ls-plan-go' }),
     ], 'ls-formed ls-plan', () => { allocHold = false; s.phaseAt = s.t; });
@@ -2548,7 +2548,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         h('div', { class: 'ls-formed-head' }, h('h2', null, t('ls.plan.title', { n: s.stage })), button('×', close, { small: true, kind: 'ghost', cls: 'ls-x' })),
         h('div', { class: 'ls-plan-row' }, ...g.ids.filter((id) => s.p[id]?.alive).map((id) => {
           const d = s.p[id].plan ?? 'stay';
-          return h('div', { class: `ls-plan-card${id === 'hero' ? ' me' : ''} ${d}` }, h('img', { src: portraitUrl(id, 'normal'), alt: '' }), h('b', null, name(id)), h('span', { class: `ls-plan-dest ${d}` }, roomName(d)));
+          return h('div', { class: `ls-plan-card${id === 'hero' ? ' me' : ''} ${d}` }, headCrop(id, 'normal', 170 / 150), h('b', null, name(id)), h('span', { class: `ls-plan-dest ${d}` }, roomName(d)));
         })),
         h('p', { class: 'ls-pane-note' }, t('ls.plan.note')),
         button(t('ls.plan.go'), close, { kind: 'primary', cls: 'ls-plan-go' }),
@@ -3007,7 +3007,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         ].filter(Boolean);
         const known = (['water', 'bread', 'cook'] as const).filter((it) => p.known[it] > 0).map((it) => itemIcon(it, p.known[it]));
         return h('div', { class: `ls-tm-row${me ? ' me' : ''}${p.alive ? '' : ' gone'}` },
-          h('div', { class: 'ls-tm-who' }, h('img', { class: 'ls-tm-face', src: portraitUrl(id, p.alive ? (lsDanger(p.g) === 'danger' ? 'pale' : 'normal') : 'normal'), alt: '' }), h('div', null, h('b', null, name(id)), h('small', null, where(id)))),
+          h('div', { class: 'ls-tm-who' }, headCrop(id, p.alive && lsDanger(p.g) === 'danger' ? 'pale' : 'normal', 1, 'ls-tm-face'), h('div', null, h('b', null, name(id)), h('small', null, where(id)))),
           p.alive ? gaugeBars(p.g, me) : h('div', { class: 'ls-tm-gone' }, t('ls.team.goneNote')),
           h('div', { class: 'ls-tm-bag' }, p.alive ? bagIcon(id, lsFill(p.bag)) : null,
             h('div', null, h('small', null, t('ls.team.known')), h('div', { class: 'ls-tm-known' }, ...(known.length ? known : [h('span', { class: 'dim' }, t('ls.team.none'))])))),
