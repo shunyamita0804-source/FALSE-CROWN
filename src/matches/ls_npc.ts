@@ -14,7 +14,7 @@ import { Rng } from '../core/rng';
 import type { CharId } from '../data/characters';
 import conf from '../data/ls.json';
 import { LS_LEVEL } from '../data/difficulty';
-import { bagAll, bagSum, emptyBag, fixBag, itemsOf, LS_CARRY, LS_ITEMS, LS_OPEN, LS_SHARE, LS_STAGES, LS_TODAY, LS_USE, lsCookRecord, lsDanger, lsDecay, lsEvCost, lsDeclItems, lsOldCook, lsFill, lsItemGain, lsNeedEat, lsOwnMax, lsProjected, lsSeenFresh, lsSeenShort, lsSleepGain, lsUntold, type Bag, type Gauge, type LsDest, type LsMemberView, type LsMove, type LsReason, type LsRoom, type LsShare, type LsTalkKind, type LsView, type LsCall, type LsItem, type LsAskKind, type LsCell, type LsThing, lsPack, lsSize, lsSpots, type LsTell } from './ls';
+import { bagAll, bagSum, emptyBag, fixBag, itemsOf, LS_CARRY, LS_ITEMS, LS_OPEN, LS_SHARE, LS_STAGES, LS_TODAY, LS_USE, lsCookRecord, lsDanger, lsDecay, lsEvCost, lsEvOk, LS_EV_PICKS, lsDeclItems, lsOldCook, lsFill, lsItemGain, lsNeedEat, lsOwnMax, lsProjected, lsSeenFresh, lsSeenShort, lsSleepGain, lsUntold, type Bag, type Gauge, type LsDest, type LsMemberView, type LsMove, type LsReason, type LsRoom, type LsShare, type LsTalkKind, type LsView, type LsCall, type LsItem, type LsAskKind, type LsCell, type LsThing, lsPack, lsSize, lsSpots, type LsTell } from './ls';
 
 const A = conf.approved;
 const P = conf.provisional;
@@ -189,18 +189,27 @@ function roomEvMove(v: LsView, ctx: AiCtx): LsMove {
   const me = meOf(v);
   const e = v.inRoom!.ev!;
   const P2 = ctx.personality;
-  const warm = me.g.t - lsEvCost(e.k) > 30;
-  let go: boolean;
-  if (e.k === 'pipe') go = me.g.t < me.g.w; // 低い方を戻す
-  else if (e.k === 'shelf') go = ctx.rng.chance(c01(0.45 + (P2.greed - P2.warmth) / 160 + (me.g.f < 30 ? 0.2 : 0))); // 乾パンは隠せる・食材は鍋でみんなの分
-  else go = warm && ctx.rng.chance(0.85);
-  const p = go && me.g.t > lsEvCost(e.k) ? 0 : 1;
-  return { t: 'roomEv', pick: p };
+  const g = me.g;
+  const warm = (n: number) => g.t - lsEvCost(e.k, n) > 30;
+  const self = (low: number) => c01(0.4 + (P2.greed - P2.warmth) / 160 + (low < 30 ? 0.3 : low > 60 ? -0.2 : 0));
+  const ok = (n: number) => lsEvOk({ g, bag: fixBag(v.bag) }, e.k, n);
+  let n = 1;
+  switch (e.k) {
+    case 'tap': n = ok(0) && g.w < g.t ? 0 : warm(1) && ok(1) ? 1 : 2; break;
+    case 'poly': n = 0; break;
+    case 'pipe': n = g.t < g.w ? 0 : 1; break; // 低い方を戻す
+    case 'shelf': n = ctx.rng.chance(self(g.f)) ? 0 : 1; break; // 乾パンは隠せる・食材は鍋でみんなの分
+    case 'soup': n = ctx.rng.chance(self(g.f)) ? 0 : 1; break;
+    case 'stove': n = ctx.rng.chance(self(g.t)) ? 0 : 1; break;
+    case 'coil': n = g.t < 50 ? 0 : 1; break;
+    default: n = warm(0) && ctx.rng.chance(0.85) ? 0 : 1;
+  }
+  return { t: 'roomEv', pick: ok(n) ? n : LS_EV_PICKS[e.k] - 1 };
 }
 function insideMove(v: LsView, ctx: AiCtx): LsMove {
   const me = meOf(v);
   const r = v.inRoom;
-  if (r && me.room === 'info') return infoMove(v, ctx);
+  if (r && me.room === 'info') return r.ev && r.ev.pick === undefined ? roomEvMove(v, ctx) : infoMove(v, ctx);
   if (r) {
     if (r.ev && r.ev.pick === undefined) return roomEvMove(v, ctx);
     if (me.room === 'water' && !r.dry) {
@@ -376,7 +385,7 @@ function repack(v: LsView): LsCell[] | null {
   const pr = projOf(v, me);
   const secret = (v.hid.secret ?? 0) > 0;
   // 足りないゲージの物ほど大事。傷んだ食材はいちばん後
-  const need = (k: LsThing) => (k === 'spoiled' ? 999 : k === 'water' || k === 'mini' ? pr.w : k === 'kairo' || k === 'coat1' || k === 'coat2' || k === 'thermos' ? pr.t : k === 'bread' || k === 'can' || k === 'cook' ? pr.f - (k === 'bread' ? 0 : 10) : 0);
+  const need = (k: LsThing) => (k === 'spoiled' ? 999 : k === 'water' || k === 'mini' || k === 'poly' ? pr.w : k === 'kairo' || k === 'coat1' || k === 'coat2' || k === 'thermos' ? pr.t : k === 'bread' || k === 'can' || k === 'cook' ? pr.f - (k === 'bread' ? 0 : 10) : 0);
   let lay = v.lay;
   let done = false;
   for (const k of [...v.floor].sort((a, b) => need(a) - need(b))) {
@@ -441,7 +450,7 @@ function declareItems(v: LsView, ctx: AiCtx): LsMove {
   const got = fixBag(v.got);
   // 傷んだ食材は申告しない（申告できるのはその部屋の物だけ）
   const n: Bag = { ...got, spoiled: 0 };
-  const items = lsDeclItems(me.room, got).filter((it) => !LS_TODAY.includes(it));
+  const items = lsDeclItems(me.room, got).filter((it) => !LS_TODAY.includes(it) && it !== 'poly');
   // 前に隠した食材は生では食べられないので、今回の分として鍋へ出す
   const old = lsOldCook(got, v.bag);
   if (!lsDeclItems(me.room, got).length) return { t: 'declare', n: { ...emptyBag(), cook: old } };
@@ -456,6 +465,8 @@ function declareItems(v: LsView, ctx: AiCtx): LsMove {
   let t = c01(P2.scheming / 100 * 0.45 + P2.greed / 100 * 0.25 + (danger === 'danger' ? 0.35 : danger === 'uneasy' ? 0.12 : -0.05) - P2.honesty / 100 * 0.35 - (avgTrust - 50) / 100 * 0.5 - P2.morality / 100 * 0.15 + (v.box === 'empty' ? 0.08 : 0) + (lsOutsider(v, ctx) ? 0.15 : 0));
   // バッグを見せ合った仲間がいると、隠した分はその人にばれる
   if (others.some((o) => lsSeenFresh(v, o.id))) t = c01(t - P.share.known);
+  // 全員の報告が本当ならパンが届く（12-30）：誰でも少しは気にする。難易度では、黙る率だけが変わる
+  t = c01(t - P.bread.care) * LS_LEVEL[ctx.level ?? 'normal'].hide;
   for (const it of items) {
     const hideable = Math.max(0, Math.min(2, got[it]));
     for (let k = 0; k < hideable; k++) if (ctx.rng.chance(t)) n[it]--;
@@ -672,7 +683,7 @@ export function lsGiveAlloc(v: LsView, ctx: AiCtx): Record<string, Bag> {
 }
 
 /**
- * 食事の後（12-25：分けた物はもう使い切っている）：次の減りで危ない人は、仲間も知っている手持ち（カイロ・補給箱の水）を人前で使う。
+ * 食事の後（12-25：分けた物はもう使い切っている）：次の減りで危ない人は、仲間も知っている手持ち（カイロ・非常用の水）を人前で使う。
  * 隠し持ちは、寝室で口にする（nightMove）
  */
 function eatMove(v: LsView): LsMove {

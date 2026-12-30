@@ -15,7 +15,7 @@ import { wallPlan, type WallFact } from '../../core/lsWall';
 import { G, save } from '../../app/game';
 import { Sound } from '../../audio/audio';
 import { buildCtx } from '../../core/runner';
-import { friendOf } from '../../core/friendship';
+import { addFriend, friendOf } from '../../core/friendship';
 import { rngOf, shortName } from '../../core/state';
 import type { Dir, MatchSlot } from '../../core/types';
 import type { CharId, NpcId } from '../../data/characters';
@@ -24,7 +24,7 @@ import { bubbleMs } from '../../core/sentences';
 import { getLang, t } from '../../i18n/i18n';
 import { Input } from '../../input/InputState';
 import { ccGroup } from '../../matches/cc';
-import { bagAll, bagSum, emptyBag, fixBag, LS, LS_ITEMS, LS_STASH_ACTS, type LsStashAct, LS_OPEN, lsMigrate, lsFormFill, LS_CARRY, LS_TODAY, LS_USE, lsItemGain, LS_CONF, lsTrust, lsFill, lsWeakSpeech, LS_NAME, LS_STAGES, lsAlive, lsCanSnack, lsCanTalk, lsDanger, lsDecay, lsPending, lsFormingMs, lsPhaseMs, lsSubmit, lsTalk, lsTeamOf, lsThird, lsTick, lsTimeout, lsInfoStay, lsValid, lsView, LS_LIGHT, lsGiveLight, LS_GOGGLES, lsGiveGoggles, lsKeyReady, lsReservedBy, lsStashOpen, lsSeized, LS_CELLS, LS_THINGS, lsPack, lsSize, lsUsed, type LsCell, type LsThing, type LsHidden, type Bag, type LsDest, type LsItem, type LsLockable, type LsEvent, type LsMove, type LsTell, type LsPhase, type LsRoom, type LsState, type LsTalkKind } from '../../matches/ls';
+import { bagAll, bagSum, emptyBag, fixBag, LS, LS_ITEMS, lsPure, LS_STASH_ACTS, type LsStashAct, LS_OPEN, lsMigrate, lsFormFill, LS_CARRY, LS_TODAY, LS_USE, lsItemGain, LS_CONF, lsTrust, lsFill, lsWeakSpeech, LS_NAME, LS_STAGES, lsAlive, lsCanSnack, lsCanTalk, lsDanger, lsDecay, lsPending, lsFormingMs, lsPhaseMs, lsSubmit, lsTalk, lsTeamOf, lsThird, lsTick, lsTimeout, lsInfoStay, lsValid, lsView, LS_LIGHT, lsGiveLight, LS_GOGGLES, lsGiveGoggles, lsKeyReady, lsReservedBy, lsStashOpen, lsSeized, LS_CELLS, LS_THINGS, lsPack, lsSize, lsUsed, type LsCell, type LsThing, type LsHidden, type Bag, type LsDest, type LsItem, type LsLockable, type LsEvent, type LsMove, type LsTell, type LsPhase, type LsRoom, type LsState, type LsTalkKind } from '../../matches/ls';
 import { lsAcceptTalk, lsTrustOf, lsWillYield, lsYieldDest } from '../../matches/ls_npc';
 import { tn } from '../../npc/speech';
 import { setFieldRules } from '../../world/fieldrules';
@@ -48,7 +48,7 @@ import { alarmIcon, hidArt, hidIcon, hidName, thingName, bagIcon, bagOpenIcon, e
 import { lsBagArt, lsBagBoard, lsLayOf, type LsBagBoard, type LsBagSel } from './lsbag';
 import { lsMealScene } from './lsmeal';
 import { lsShowGain, lsShowVitals, type VitalStep } from './lsvital';
-import { lsDeathScene, lsFinale, lsStageSplash } from './lsscene';
+import { lsDeathScene, lsFinale, lsPureScene, lsStageSplash } from './lsscene';
 import { lsRooms, LS_ROOM_ID, type LsSmallRoom } from './lsroom';
 import { lsInfoRoom, LS_INFO_ROOM } from './lsinfo';
 import { setDarkness } from '../darkfx';
@@ -1307,6 +1307,16 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (nightWait) { await nightWait; nightWait = null; }
     if (dead) return;
     if (fromNight) await nightScenes(s.stage);
+    // 特典（12-30 本人）：主人公のチームが、最後まで一度も嘘をつかずに生き残った。仲間との友好度は仮の数
+    if (heroAlive() && lsPure(s, s.p.hero.team)) {
+      const mates = lsAlive(s, heroTeam()!).filter((id) => id !== 'hero').map((id) => {
+        const from = friendOf(game, id);
+        addFriend(game, 'hero', id, 2, `lspure:${game.day}`);
+        return { id, name: name(id), text: tl('pure', id), gift: Math.max(0, friendOf(game, id) - from) };
+      });
+      await lsPureScene(mates);
+      if (dead) return;
+    }
     const v = lsView(s, 'hero');
     if (v.ranking?.length && v.fell) await lsFinale(v.ranking, v.fell, name, v.left ?? {});
   }

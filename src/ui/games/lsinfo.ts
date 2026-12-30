@@ -17,10 +17,11 @@ import { setFieldRules } from '../../world/fieldrules';
 import { ROOMS } from '../../world/maps';
 import { placeIn } from '../../world/sim';
 import { face } from '../art';
-import { button, closeLayer, fade, h, openLayer, type Layer } from '../dom';
+import { button, closeLayer, fade, h, openLayer, toast, type Layer } from '../dom';
 import { redButton } from '../redbtn';
 import { setWorldCanvas } from '../worldcanvas';
-import { alarmIcon, hidArt, itemIcon, itemName, itemsText, roomName } from './ls';
+import { lsHasEvent, lsOpenEvent } from './lsevent';
+import { alarmIcon, hidArt, itemIcon, itemName, itemsText, roomName, thingName } from './ls';
 import { canvasImage } from '../worldcanvas';
 import { frontDoor, lsExitAct, put, type LsFieldAct } from './lsart';
 import { lsKey } from './lssay';
@@ -69,6 +70,8 @@ export function lsInfoRoom(host: LsInfoHost) {
   /** 出口のそば（扉が開く） */
   const nearExit = () => { const a = game.actors.hero?.pos; return !!inside && !!a && a.y >= EXIT.y - 1.2 && Math.abs(a.x - EXIT.x) <= 1.6; };
   let leaving = false;
+  /** 部屋の出来事の窓（12-30。端末より先に気づく） */
+  let evWin: { finish: () => void; tick: () => void } | null = null;
   let term: { layer: Layer; el: HTMLElement; screen: Screen; draft: Draft; key: string; memo: Layer | null; memoStage: number } | null = null;
   /** 通信の返事を見せるまでの間（呼び出し中…）。call.id → 見せてよい時刻 */
   const reveal = new Map<number, number>();
@@ -117,7 +120,7 @@ export function lsInfoRoom(host: LsInfoHost) {
     const layer = openLayer(el, { name: 'lsRoomHud', modal: false, pausesClock: false });
     inside = { layer, el, key: '' };
     visitLog = [];
-    setFieldRules({ room: LS_INFO_ROOM, canStep: () => !!inside && !term && !leaving, visible: () => true });
+    setFieldRules({ room: LS_INFO_ROOM, canStep: () => !!inside && !term && !evWin && !leaving, visible: () => true });
     remember();
     paint(true);
     requestRender();
@@ -127,6 +130,7 @@ export function lsInfoRoom(host: LsInfoHost) {
   async function leave(sabo?: LsTermFn) {
     if (!inside || leaving) return;
     leaving = true;
+    evWin?.finish();
     closeTerm(true);
     host.closeBag();
     // 出る時、返事をしていない着信は断る（変電室にいないと受けられない）
@@ -136,7 +140,9 @@ export function lsInfoRoom(host: LsInfoHost) {
       host.submit(m);
     }
     const m: LsMove = sabo ? { t: 'sabo', fn: sabo } : { t: 'leave' };
+    const left = (hero().inRoom?.floor ?? []).map((x) => thingName(x.k));
     if (lsValid(s, 'hero', m)) { host.submit(m); host.after(); }
+    if (left.length) window.setTimeout(() => toast(t('ls.gb.leftRoom', { items: [...new Set(left)].join('・') })), 700);
     if (sabo) { Sound.se('lsBreaker'); window.setTimeout(() => Sound.se('lsPowerOff'), 350); await new Promise((r) => window.setTimeout(r, 900)); }
     Sound.se('latch');
     closeLayer(inside.layer);
@@ -165,16 +171,32 @@ export function lsInfoRoom(host: LsInfoHost) {
     // 着信の音（端末の前にいなくても鳴る。2.4 秒ごと）
     const inc = incoming();
     if (inc && performance.now() - ringAt > 2400) { ringAt = performance.now(); Sound.se('lsRing'); requestRender(); }
+    evWin?.tick();
     paint();
     if (term) paintTerm();
   }
   const nearDesk = () => { const a = game.actors.hero.pos; return Math.abs(a.x - DESK.x) <= 1.1 && a.y <= DESK.y + 0.6; };
   function fieldAct(): LsFieldAct | null {
-    if (!inside || leaving || term || !hero().inRoom) return null;
+    if (!inside || leaving || term || evWin || !hero().inRoom) return null;
     const a = game.actors.hero.pos;
     if (a.y >= EXIT.y && Math.abs(a.x - EXIT.x) <= 1) return lsExitAct(() => void leave());
     if (!nearDesk()) return null;
-    return { act: t('ls.term.use'), prompt: t('ls.term.prompt'), run: () => openTerm() };
+    return { act: t('ls.term.use'), prompt: t('ls.term.prompt'), run: () => (lsHasEvent(s) ? openEvent() : openTerm()) };
+  }
+  function openEvent() {
+    if (!inside || evWin) return;
+    evWin = lsOpenEvent({
+      s, submit: (m) => { host.submit(m); host.after(); },
+      timeTag: () => { const sec = Math.max(0, Math.ceil(host.left() / 1000)); return h('span', { class: `ls-rhud-time${sec <= 10 ? ' low' : ''}` }, t('ls.rm.left', { n: sec })); },
+      closed: () => { evWin = null; },
+      // 入らない物は足元に残る（ほかの部屋と同じ）：バッグを開いて、片づけるか選ぶかを見せる
+      done: (fl) => {
+        const f = hero().inRoom?.floor ?? [];
+        if (f.length > fl) { toast(t('ls.gb.noFit', { item: thingName(f[f.length - 1].k) })); window.setTimeout(() => { if (inside && !leaving && !term) host.bag(); }, 500); }
+        paint(true);
+        requestRender();
+      },
+    });
   }
   function paint(force = false) {
     if (!inside) return;
