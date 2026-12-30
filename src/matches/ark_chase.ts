@@ -516,12 +516,14 @@ export function arkcBlocked(s: ArkcState, id: CharId, p: Ark2Point): boolean {
   if (arkcSealed(s, room)) return true;
   return arkcLocked(s, room) && !arkcBlack(arkcP(s, id).role);
 }
+// 道探しの作業場は使い回す（1回ごとに館まるごとの表を2枚作ると、使い捨てのデータが増えて iPhone のメモリを圧迫する）
+const pathParents = new Int32Array(W * H), pathQueue = new Int32Array(W * H);
+const PATH_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 export function arkcPath(s: ArkcState, id: CharId, a: Ark2Point, b: Ark2Point): Ark2Point[] {
   const st = Math.round(a.y) * W + Math.round(a.x), tg = Math.round(b.y) * W + Math.round(b.x);
   if (!ark2Floor(a) || !ark2Floor(b) || arkcBlocked(s, id, b)) return [];
-  const parents = new Int32Array(W * H).fill(-2);
+  const parents = pathParents.fill(-2), q = pathQueue;
   parents[st] = -1;
-  const q = new Int32Array(W * H);
   q[0] = st;
   let len = 1;
   for (let i = 0; i < len; i++) {
@@ -531,14 +533,14 @@ export function arkcPath(s: ArkcState, id: CharId, a: Ark2Point, b: Ark2Point): 
       for (let c = tg; c !== st; c = parents[c]) out.push({ x: c % W, y: Math.floor(c / W) });
       return out.reverse();
     }
-    const nx = n % W, ny = Math.floor(n / W);
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const nx = n % W, ny = Math.floor(n / W), here = { x: nx, y: ny };
+    for (const [dx, dy] of PATH_DIRS) {
       const mx = nx + dx, my = ny + dy;
       if (mx < 0 || my < 0 || mx >= W || my >= H) continue;
       const m = my * W + mx;
       if (parents[m] !== -2) continue;
       const to = { x: mx, y: my };
-      if (!ark2Floor(to) || !ark2ArtStep({ x: nx, y: ny }, to) || arkcBlocked(s, id, to)) continue;
+      if (!ark2Floor(to) || !ark2ArtStep(here, to) || arkcBlocked(s, id, to)) continue;
       parents[m] = n;
       q[len++] = m;
     }
