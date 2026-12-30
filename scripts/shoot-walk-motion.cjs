@@ -1,4 +1,4 @@
-// 人物の絵を主人公の枠に入れて、廊下を右・左・下・上に歩かせ、ゲームの画面をコマごとに写す（2026-12-30、D-3298）。実機ではない。
+// 人物の絵を主人公の枠に入れて、廊下を右・左・下・上に歩かせ、ゲームの画面をコマごとに写す（2026-12-30、D-3302）。実機ではない。
 // 新しい歩く絵は check-walk-passing.py・check-head-rigid.py の後に、これで動きを目で見る。
 // npm run build の後：sh scripts/with-preview.sh node scripts/shoot-walk-motion.cjs 保存先 絵の場所（- は public） npc_09_asahina npc_09_asahina/night_a …
 // 1 着ずつ JSON（向きごとに {t 時刻, f コマ, k 絵の名前, d 画像} の列）で残す。一度に 8 着まで（多いと時間切れになる）
