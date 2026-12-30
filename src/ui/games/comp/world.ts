@@ -637,22 +637,28 @@ export function initWorld(): void {
     }
     cx.globalAlpha = a.al ?? 1;
     a.pre && a.pre(cx, a.x, y);
-    const bw = a.bow || 0,
+    const bw = a.bv || 0,
       hat = a.hat && (() => a.hat(cx, a.w, row, fr, a));
     if (a.nap) {
       cx.drawImage(im, 0, 768, 144, 92, a.x - 54, y - 200, 108, 69);
     } else if (a.sit) {
       cx.drawImage(im, 0, 768, 144, 128, a.x - 54, y - 146, 108, 96);
       cx.drawImage(im, 0, 896, 144, 64, a.x - 54, y - 50, 108, 36);
-    } else if (bw > 0.01) {
+    } else if (bw > 0.01 && a.dir > 1) {
+      // 横向き：腰から上を回す
       cx.drawImage(im, fr * 144, row * 192 + 124, 144, 68, a.x - 54, y - 41, 108, 51);
       cx.save();
       cx.translate(a.x, y - 38);
-      if (a.dir > 1) cx.rotate((a.dir === 2 ? -1 : 1) * bw * 1.35);
-      else {
-        cx.translate(0, bw * 14);
-        cx.scale(1 + bw * 0.06, 1 - bw * 0.5);
-      }
+      cx.rotate((a.dir === 2 ? -1 : 1) * bw * 1.35);
+      cx.drawImage(im, fr * 144, row * 192, 144, 130, -54, -96, 108, 97.5);
+      hat && hat();
+      cx.restore();
+    } else if (bw > 0.01) {
+      // 手前・奥向き：腰から上を、ほぼ形を変えずに沈める（大きく縮めると頭がつぶれ、首で切ると切れ目が見える）
+      cx.drawImage(im, fr * 144, row * 192 + 124, 144, 68, a.x - 54, y - 41, 108, 51);
+      cx.save();
+      cx.translate(a.x, y - 38 + bw * 17);
+      cx.scale(1, 1 - bw * 0.1);
       cx.drawImage(im, fr * 144, row * 192, 144, 130, -54, -96, 108, 97.5);
       hat && hat();
       cx.restore();
@@ -711,7 +717,7 @@ export function initWorld(): void {
       vw = V.w / K,
       vh = hh / K,
       throne = talk && WD.room === 'pres' && h && Math.abs(h.x - 640) < 230 && h.y < 500 && !h.nap,
-      fy = throne ? 330 : (h?.y ?? 400) - 60,
+      fy = throne ? 346 : (h?.y ?? 400) - 60,
       y = Math.max(0, Math.min(720 - vh + (talk ? 90 : 0), fy - vis / 2)),
       x = Math.max(0, Math.min(1280 - vw, (h?.x ?? 640) - vw / 2));
     const u = camY === null || fade > 0.9 ? 1 : Math.min(1, dt * 5);
@@ -891,6 +897,8 @@ export function initWorld(): void {
       if (a.bs > 0) a.bs -= dt;
       if (a.path) auto(a, dt);
       a.upd && a.upd(dt);
+      // 頭は、なめらかに下げて上げる（bv＝いま見えている深さ）
+      a.bv = (a.bv || 0) + Math.max(-dt * 7, Math.min(dt * 7, (a.bow || 0) - (a.bv || 0)));
     }
     if (h && !h.path && !WD.lock && !(h.stun > 0)) {
       let dx = J.dx + (KY.r ? 1 : 0) - (KY.l ? 1 : 0),
