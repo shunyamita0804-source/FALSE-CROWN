@@ -144,7 +144,7 @@ const { newPhoneContext, untappable } = require('./iphone.cjs');
     for (let q = 0; q < 40 && (await st()).pos.room !== 'ls_bed'; q++) { if ((await st()).phase === 'next') { await setPos(17, 7); await walk('ArrowRight', 600); await pressAct(); await page.waitForTimeout(800); } else await tick(5); while (await pass()) await page.waitForTimeout(100); }
     await page.waitForTimeout(500); await shot('n3-bed'); await openBag(); h = await hero(); { const it = ['kairo', 'bread'].find((z) => h.bag[z]); const a = await item(it); await page.mouse.click(a.x, a.y); await page.waitForTimeout(300); await shot('n4-bedbag'); await page.locator('.ls-gb-acts .btn').first().tap(); await page.waitForTimeout(900); await shot('n5-bedgain'); ok((await hero()).bag[it] === h.bag[it] - 1, `寝室で${it}を使える`); }
     for (let q = 0; q < 12 && (await top()); q++) { if (!(await click('.lsv'))) await page.keyboard.press('Escape'); await page.waitForTimeout(300); }
-    await page.evaluate(() => window.__lsBed(-1)); let g = 0;
+    await page.evaluate(() => { const m = window.__fc.G.state.match.state, b = m.teams[m.p.hero.team].beds; window.__lsBed(b.length < 3 ? -1 : b.findIndex((x) => !x.people.length)); }); let g = 0;
     for (let q = 0; q < 600; q++) { const z = await top(); if ((await st()).stage === 2 && !z) break; if (z === 'lsNight') { await page.waitForTimeout(400); await click('.ls-night-veil'); } else if (z === 'lsWall') await say(/^目を閉じる$/); else if (z === 'lsGain') { await page.waitForTimeout(1500); await shot(`n6-morning-${g++}`); await click('.lsv'); } else if (!(await pass())) await tick(5); await page.waitForTimeout(100); }
     ok(g > 0, `朝のゲージを ${g} 回見た`);
     // 見せて・見せ合う・変電室の報告の見た目

@@ -24,7 +24,7 @@ import { bubbleMs } from '../../core/sentences';
 import { getLang, t } from '../../i18n/i18n';
 import { Input } from '../../input/InputState';
 import { ccGroup } from '../../matches/cc';
-import { bagAll, bagSum, emptyBag, fixBag, LS, LS_ITEMS, LS_OPEN, lsMigrate, lsFormFill, LS_CARRY, LS_TODAY, LS_USE, lsItemGain, LS_CONF, lsTrust, lsFill, lsWeakSpeech, LS_NAME, LS_STAGES, lsAlive, lsCanSnack, lsCanTalk, lsDanger, lsDecay, lsPending, lsFormingMs, lsPhaseMs, lsSubmit, lsTalk, lsTeamOf, lsThird, lsTick, lsTimeout, lsInfoStay, lsValid, lsView, LS_LIGHT, lsGiveLight, LS_GOGGLES, lsGiveGoggles, lsKeyReady, lsReservedBy, lsStashOpen, lsSeized, LS_CELLS, LS_THINGS, lsPack, lsSize, lsUsed, type LsCell, type LsThing, type LsHidden, type Bag, type LsDest, type LsItem, type LsLockable, type LsEvent, type LsMove, type LsTell, type LsPhase, type LsRoom, type LsState, type LsTalkKind } from '../../matches/ls';
+import { bagAll, bagSum, emptyBag, fixBag, LS, LS_ITEMS, LS_STASH_ACTS, type LsStashAct, LS_OPEN, lsMigrate, lsFormFill, LS_CARRY, LS_TODAY, LS_USE, lsItemGain, LS_CONF, lsTrust, lsFill, lsWeakSpeech, LS_NAME, LS_STAGES, lsAlive, lsCanSnack, lsCanTalk, lsDanger, lsDecay, lsPending, lsFormingMs, lsPhaseMs, lsSubmit, lsTalk, lsTeamOf, lsThird, lsTick, lsTimeout, lsInfoStay, lsValid, lsView, LS_LIGHT, lsGiveLight, LS_GOGGLES, lsGiveGoggles, lsKeyReady, lsReservedBy, lsStashOpen, lsSeized, LS_CELLS, LS_THINGS, lsPack, lsSize, lsUsed, type LsCell, type LsThing, type LsHidden, type Bag, type LsDest, type LsItem, type LsLockable, type LsEvent, type LsMove, type LsTell, type LsPhase, type LsRoom, type LsState, type LsTalkKind } from '../../matches/ls';
 import { lsAcceptTalk, lsTrustOf, lsWillYield, lsYieldDest } from '../../matches/ls_npc';
 import { tn } from '../../npc/speech';
 import { setFieldRules } from '../../world/fieldrules';
@@ -70,7 +70,7 @@ const SEATS = [{ x: 8, y: 7 }, { x: 10, y: 9 }, { x: 12, y: 7 }];
 const BOWLS: [number, number][] = [[590, 458], [654, 466], [718, 458]];
 /** 食後（次の部屋の前）に過ごす所。席の順に、離れた所（固まらない） */
 const IDLE_SPOTS = [{ x: 5, y: 8 }, { x: 10, y: 10 }, { x: 15, y: 8 }];
-const TABLE_PHASES = ['meet', 'declare', 'talk', 'answer', 'give', 'appeal', 'side', 'cook', 'cookAsk', 'kitchen', 'meal'];
+const TABLE_PHASES = ['meet', 'declare', 'talk', 'answer', 'judge', 'give', 'appeal', 'side', 'cook', 'cookAsk', 'kitchen', 'meal'];
 /** 卓の真ん中（主人公がここに近づくと会議が始まる） */
 const TABLE_C = { x: 10, y: 7.5 };
 /** 会話の画面に帯として出す出来事 */
@@ -678,6 +678,20 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         case 'refused': if (e.who) say(e.who, tl('refuse', e.who)); break;
         case 'infoLie': if (e.to && e.to !== 'hero' && e.who && !e.n) say(e.to, tl('infoLie', e.to, { name: name(e.who) })); Sound.se('error'); break;
         case 'stash': { const sp = e.to && e.to !== 'hero' ? e.to : other([e.who!]); if (sp) say(sp, tl('stash', sp)); Sound.se('error'); break; }
+        // 出てきた物をどうするか、残りの2人が1人ずつ言う（12-30）。2人目は、1人目が言い終わってから
+        case 'stashSay': {
+          for (const id of lsAlive(s, g)) if (id !== e.who) nextAt.set(id, Math.max(nextAt.get(id) ?? 0, s.t + 2600));
+          if (!e.who || e.who === 'hero') break;
+          const first = evs.find((x) => x.stage === e.stage && x.kind === 'stashSay' && x.to === e.to);
+          say(e.who, tl(`judge.${first && first !== e && first.n === e.n ? 'agree' : LS_STASH_ACTS[e.n ?? 0]}`, e.who));
+          break;
+        }
+        case 'stashAct': {
+          const id = e.to;
+          if (!id || id === 'hero' || e.who === 'hero') break; // 主人公が決めた時の返事は stashReply
+          window.setTimeout(() => stashReply(id, LS_STASH_ACTS[e.n ?? 0], e.who!), 1800);
+          break;
+        }
         case 'clean': if (e.to) say(e.to, tl('clean', e.to)); if (e.who) setTimeout(() => !dead && say(e.who!, tl('suspected', e.who!)), 1600); break;
         case 'appeal': if (e.who) say(e.who, tl(`appeal.${e.reason ?? 'team'}`, e.who, { item: t(`ls.item.${e.item ?? 'water'}`) })); break;
         case 'gave': if (e.to) say(e.to, tl(lsKey('thanks', ...(e.who ? rel(e.to, e.who) : [])), e.to)); break;
@@ -885,11 +899,19 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   }
   function act(m: LsMove) {
     if (dead || !lsValid(s, 'hero', m)) { Sound.se('error'); return; }
+    const alone = m.t === 'stash' && (heroTeam()?.judges ?? []).every((j) => j.target !== m.target || j.by.length < 2);
     ui.submit(m);
     const said = heroLine(m);
     if (said) pushChat({ who: 'hero', text: said });
     Sound.se(m.t === 'ready' || m.t === 'declare' || m.t === 'give' ? 'confirm' : 'select');
     afterMove();
+    if (m.t === 'stash' && alone) window.setTimeout(() => stashReply(m.target, m.act, 'hero'), 700);
+    paintBoard(true);
+  }
+  /** 隠し持ちを見つけられた仲間の返事 */
+  function stashReply(id: CharId, a: LsStashAct, by: CharId) {
+    if (dead || !s.p[id]?.alive) return;
+    say(id, tl(lsKey(`stash.${a}`, ...rel(id, by).filter((x) => x === 'close' || x === 'lover' || x === 'distrust')), id));
     paintBoard(true);
   }
   /** 主人公の選んだことを、会話の画面に自分の発言として残す */
@@ -897,6 +919,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     switch (m.t) {
       case 'ask': return m.to ? t('ls.me.show', { name: name(m.to) }) : t('ls.me.believe');
       case 'answer': return t(m.yes ? 'ls.me.showYes' : 'ls.me.showNo');
+      case 'stash': return t(`ls.me.stash.${m.act}`, { name: name(m.target) });
       case 'give': return t('ls.me.give');
       case 'appeal': return m.to ? t(`ls.me.protest.${m.reason ?? 'team'}`, { name: name(m.to), item: itemName(m.item ?? 'water') }) : t('ls.me.accept');
       case 'side': return t(m.pick === 'from' ? 'ls.me.sideFrom' : 'ls.me.sideTo', { name: name(m.pick === 'from' ? m.from : ((heroTeam()?.protests ?? []).find((x) => x.from === m.from)?.to ?? m.from)) });
@@ -1159,6 +1182,8 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     for (const id of g.ids) {
       if (!s.p[id].alive) continue;
       const a = game.actors[id];
+      // 部屋を出る途中の主人公を、いきなり椅子に座らせない（最後に出た時、座る前に報告が始まっていた。12-30 本人）
+      if (id === 'hero' && !teleport && s.phase === 'declare') continue;
       if (teleport || a.pos.room !== LS_COMMON) placeIn(game, id, LS_COMMON, SEATS[seatI(id)]);
       else if (id !== 'hero' && (a.pos.x !== SEATS[seatI(id)].x || a.pos.y !== SEATS[seatI(id)].y)) setPathTo(game, a, SEATS[seatI(id)].x, SEATS[seatI(id)].y);
       a.goal = undefined;
@@ -1824,6 +1849,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     drainLines();
     if (s.phase === 'declare' && backWalk) {
       if (!heroAlive()) backWalk = 0;
+      else if (game.actors.hero.pos.room !== LS_COMMON) { s.phaseAt = s.t; backAt = s.t; } // まだ小部屋から出てくる途中
       else {
         s.phaseAt = s.t;
         for (const id of mates()) nextAt.set(id, Math.max(nextAt.get(id) ?? 0, s.t + 900 + (hashOf(id, 5) % 4) * 300));
@@ -1833,11 +1859,13 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         if (backWalk === 1 && game.actors.hero.seat) { backWalk = 2; backAt = s.t; }
         else if (backWalk === 1 && s.t - backAt >= gms) { backWalk = 2; backAt = s.t; walkHeroToSeat(); }
         else if (backWalk === 2 && !game.actors.hero.seat && !game.actors.hero.step && !game.actors.hero.path.length) claimHeroSeat(0.6);
-        const seated = mates().every((id) => !s.p[id]?.alive || !!game.actors[id]?.seat) && (!!game.actors.hero.seat || heroPushing());
+        // 座った後にまた歩き出したら、座り直すまで待つ
+        if (backWalk === 2 && !game.actors.hero.seat && heroPushing()) { backWalk = 1; backAt = s.t; }
+        const seated = mates().every((id) => !s.p[id]?.alive || !!game.actors[id]?.seat) && !!game.actors.hero.seat;
         if (!seated) seatedAt = 0;
         else if (!seatedAt) seatedAt = s.t;
         // 全員が座った所を一瞬見せてから開く。まだ会話の窓を読んでいる間は待つ（最長20秒）
-        if (backWalk === 2 && ((seated && s.t - seatedAt >= 350) || s.t - backAt >= 12_000) && (!talkOpen() || s.t - backAt >= 20_000)) { backWalk = 0; s.phaseAt = s.t; maybeBoard(); }
+        if (backWalk === 2 && ((seated && s.t - seatedAt >= 350) || (s.t - backAt >= 12_000 && (!!game.actors.hero.seat || s.t - backAt >= 30_000))) && (!talkOpen() || s.t - backAt >= 20_000)) { backWalk = 0; s.phaseAt = s.t; maybeBoard(); }
       }
     }
     if (s.phase === 'meal' && mealHold && heroAlive()) s.phaseAt = s.t;
@@ -1848,7 +1876,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (limit && s.t - s.phaseAt >= limit && s.phase !== 'next') {
       if (rooms.active() && s.phase === 'rooms') void rooms.leave();
       else if (info.active() && s.phase === 'rooms') void info.leave();
-      else if ((s.phase === 'sleep' || (s.phase === 'give' && !s.p.hero.gave)) && heroAlive()) {
+      else if ((s.phase === 'sleep' || (s.phase === 'give' && !s.p.hero.gave) || (s.phase === 'judge' && lsPending(s).includes('hero'))) && heroAlive()) {
         // 寝室：主人公が寝る（行動する）まで夜は終わらない。ほかの人だけ締める（12-14 本人：残り秒はいらない）
         const before = s.seq;
         // 同じチームの仲間も、寝室では急がせない（外にいる間に時間が過ぎると、戻って寝た瞬間に全員が決まり、見に来る場面も飛んで朝になっていた。2026-12-25 本人）
@@ -3155,7 +3183,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   /** バッグを見せ合う画面：場面が替わったら閉じる（報告の画面の上に残さない） */
   let shareClose: (() => void) | null = null;
   let sharePhase = '';
-  const SHOWN_PHASES: LsPhase[] = ['talk', 'answer', 'give', 'appeal', 'side'];
+  const SHOWN_PHASES: LsPhase[] = ['talk', 'answer', 'judge', 'give', 'appeal', 'side'];
   function shownCheck() {
     if (shareClose && sharePhase !== `${s.stage}:${s.phase}` && !(s.phase === 'declare' && backWalk)) shareClose();
     if (shownClose && (s.stage !== shownStage || !SHOWN_PHASES.includes(s.phase))) { const c = shownClose; shownClose = null; c(); }
@@ -3238,17 +3266,14 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       const m: LsMove = { t: 'stash', target: id, act: a };
       if (dead || !lsValid(s, 'hero', m)) { Sound.se('error'); return; }
       close();
-      pushChat({ who: 'hero', text: t(`ls.me.stash.${a}`, { name: name(id) }) });
-      ui.submit(m);
-      afterMove();
-      window.setTimeout(() => { if (!dead && s.p[id]?.alive) say(id, tl(lsKey(`stash.${a}`, ...rel(id, 'hero').filter((x) => x === 'close' || x === 'lover' || x === 'distrust')), id)); paintBoard(true); }, 700);
+      act(m);
     };
     const passOk = lsValid(s, 'hero', { t: 'stash', target: id, act: 'pass' });
-    const act = (a: 'table' | 'blame' | 'pass', sub: string, primary = false, off = false) =>
+    const row = (a: 'table' | 'blame' | 'pass', sub: string, primary = false, off = false) =>
       button(h('span', { class: 'ls-choice' }, h('b', null, t(`ls.shown.act.${a}`)), h('small', null, t(sub))), () => go(a), { ...(primary ? { kind: 'primary' as const } : {}), disabled: off });
     return [h('div', { class: 'ls-shown-acts' },
-      act('table', 'ls.shown.act.tableSub', true), act('blame', 'ls.shown.act.blameSub'),
-      act('pass', passOk ? 'ls.shown.act.passSub' : 'ls.shown.act.passNo', false, !passOk))];
+      row('table', 'ls.shown.act.tableSub', true), row('blame', 'ls.shown.act.blameSub'),
+      row('pass', passOk ? 'ls.shown.act.passSub' : 'ls.shown.act.passNo', false, !passOk))];
   }
   /** 主人公が口にした時のゲージの上がり方（12-15 本人：大画面で） */
   function gainAfter(head: string, run: () => void) {
@@ -3259,9 +3284,9 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     void lsShowGain(head, [{ id: 'hero', before, after: lsGauges(s.p.hero.g) }]);
   }
   /** カイロだけなら「使った」、食べ物や水なら「口にした」 */
-  const kairoOnly = (eat: Bag) => eat.kairo > 0 && !eat.water && !eat.bread && !eat.can;
+  const kairoOnly = (eat: Bag) => eat.kairo > 0 && !eat.water && !eat.mini && !eat.bread && !eat.can;
   const eatHead = (eat: Bag) => (kairoOnly(eat) ? t('ls.gain.use', { item: itemName('kairo') }) : t('ls.gain.eat'));
-  const eatSe = (eat: Bag) => Sound.se(eat.water > 0 ? 'lsDrink' : kairoOnly(eat) ? 'lsKairo' : eat.can > 0 ? 'lsCanOpen' : 'lsEat');
+  const eatSe = (eat: Bag) => Sound.se(eat.water + eat.mini > 0 ? 'lsDrink' : kairoOnly(eat) ? 'lsKairo' : eat.can > 0 ? 'lsCanOpen' : 'lsEat');
   function nightSnack(eat: Bag): boolean {
     const m: LsMove = { t: 'nightSnack', eat };
     if (dead || !lsValid(s, 'hero', m)) { Sound.se('error'); return false; }

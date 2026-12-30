@@ -416,6 +416,18 @@
   "ls.say.refuse": [
    "やだ、見せない。"
   ],
+  "ls.say.judge.table": [
+    "……2人で、はんぶんこ。足りない方からね。"
+  ],
+  "ls.say.judge.blame": [
+    "……黙ってたんだ。……ひどい。"
+  ],
+  "ls.say.judge.pass": [
+    "……返してあげる。……かわいそうだもの。"
+  ],
+  "ls.say.judge.agree": [
+    "……うん、いいよ。"
+  ],
   "ls.say.stash": [
    "……隠してたんだ。"
   ],

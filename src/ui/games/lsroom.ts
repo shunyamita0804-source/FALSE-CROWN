@@ -14,7 +14,7 @@ import { G } from '../../app/game';
 import { Sound } from '../../audio/audio';
 import { requestRender } from '../../display/renderGate';
 import { t } from '../../i18n/i18n';
-import { bagSum, emptyBag, lsFill, lsValid, LS_CARRY, LS_CELLS, LS_CONF, LS_ITEMS, lsSize, lsUsed, type Bag, type LsItem, type LsMove, type LsState, type LsThing } from '../../matches/ls';
+import { bagSum, emptyBag, lsEvCost, lsFill, lsValid, LS_CARRY, LS_CELLS, LS_CONF, LS_ITEMS, lsSize, lsUsed, type Bag, type LsItem, type LsMove, type LsState, type LsThing } from '../../matches/ls';
 import { setFieldRules } from '../../world/fieldrules';
 import { ROOMS } from '../../world/maps';
 import { forgetCollision, placeIn } from '../../world/sim';
@@ -502,6 +502,50 @@ export function lsRooms(host: LsRoomHost) {
     render();
   }
 
+  /** たまに起きる出来事（12-30 本人。中身は仮の決め）：初めて調べる時に気づく。選ぶまでは、次に調べる時にまた出る */
+  function eventView() {
+    const e = hero().inRoom?.ev;
+    if (!inside || close || !e || e.pick !== undefined) return;
+    const E = LS_CONF.provisional.roomEv;
+    const item = e.item ? itemName(e.item) : '';
+    const vars = { item, t: lsEvCost(e.k), w: E.pipeT, n: e.k === 'shelf' ? E.shelfCook : 1, b: E.shelfBread };
+    const go = (n: number) => {
+      const before = { t: hero().g.t, got: { ...hero().got }, fl: floor().length };
+      const m: LsMove = { t: 'roomEv', pick: n };
+      if (!lsValid(s, 'hero', m)) { Sound.se('error'); return; }
+      finish();
+      host.submit(m);
+      host.after();
+      Sound.se(e.k === 'ice' && n === 0 ? 'lsMetal' : e.k === 'pipe' ? 'lsFill' : e.k === 'rat' ? 'lsRustle' : 'lsCrate');
+      const p = hero();
+      const dt = p.g.t - before.t;
+      const gain = [...(dt ? [t('ls.rev.warm', { n: `${dt > 0 ? '+' : ''}${dt}` })] : []), ...LS_ITEMS.filter((it) => p.got[it] > before.got[it]).map((it) => `${itemName(it)}+${p.got[it] - before.got[it]}`)];
+      const res = n === 1 && (e.k === 'ice' || e.k === 'rat') ? 'no' : e.k === 'rat' && !p.inRoom?.ev?.ok ? 'miss' : n === 0 ? 'a' : 'b';
+      toast([t(`ls.rev.${e.k}.${res}`, vars), gain.join('　')].filter((x) => x).join('　'), 'info', 3600);
+      tellFull(before.fl);
+      paint(true);
+      requestRender();
+    };
+    const opt = (n: number) => {
+      const ok = lsValid(s, 'hero', { t: 'roomEv', pick: n });
+      return button(h('span', { class: 'ls-choice' }, h('b', null, t(`ls.rev.${e.k}.pick${n}`, vars)), h('small', null, t(ok ? `ls.rev.${e.k}.sub${n}` : 'ls.rev.cold', vars))), () => go(n), { ...(n === 0 ? { kind: 'primary' as const } : {}), disabled: !ok });
+    };
+    const head = h('div', { class: 'ls-close-head' });
+    const headRow = () => head.replaceChildren(h('b', null, t(`ls.rev.${e.k}.title`)), timeTag(), button('×', () => finish(), { small: true, kind: 'ghost', cls: 'ls-x' }));
+    const icon = e.item ?? (e.k === 'rat' ? 'bread' : e.k === 'shelf' ? 'cook' : null);
+    const el = h('div', { class: 'ls-overlay' }, h('div', { class: 'ls-close ls-rev' }, head,
+      h('div', { class: 'ls-rev-body' }, icon ? h('img', { src: icon === 'bread' ? ART('ls_item_bread_bag') : icon === 'cook' ? ART('ls_item_cook_meat') : itemArtBig(icon), alt: '' }) : art('ls_pet_spare'), h('p', null, t(`ls.rev.${e.k}.text`, vars))),
+      h('div', { class: 'ls-shown-acts' }, opt(0), opt(1))));
+    const layer = openLayer(el, { name: 'lsClose', pausesClock: false, onCancel: () => finish() });
+    Sound.se('notice');
+    function finish() { closeLayer(layer); close = null; }
+    let lastSec = -1;
+    close = { finish, tick: () => { const sec = Math.ceil(host.left() / 1000); if (sec !== lastSec) { lastSec = sec; headRow(); } } };
+    headRow();
+  }
+  /** 調べる：まだ選んでいない出来事があれば、先にそれを見せる */
+  const orEvent = (run: () => void) => () => { const e = hero().inRoom?.ev; if (e && e.pick === undefined) eventView(); else run(); };
+
   /** 棚・箱・押し入れの中：手で物をどけて探し、見つけた物をタップで取る */
   /** どける物（場所ごとに違う） */
   const CLUTTER: Record<string, string[]> = {
@@ -630,7 +674,7 @@ export function lsRooms(host: LsRoomHost) {
       }
       const got = LS_ITEMS.filter((it) => taken[it] > 0).map((it) => `${itemName(it)}+${taken[it]}`);
       // 原案500（食糧庫・備品室で見つけた時のつぶやき）：目立つ物か、何もなかった・満杯の時だけ。見つけた数は先に出す
-      const top = (['spoiled', 'heater', 'can', 'cook', 'blanket', 'coat2', 'coat1', 'kairo'] as LsItem[]).find((it) => taken[it] > 0);
+      const top = (['spoiled', 'heater', 'can', 'mini', 'cook', 'blanket', 'coat2', 'coat1', 'kairo'] as LsItem[]).find((it) => taken[it] > 0);
       const mono = !got.length ? `ls.mono.found.none.${spot % 3}` : top ? `ls.mono.found.${top}` : '';
       const full = tellFull(fl);
       if (!full) say(got.length ? got.join(' ') : t(mono));
@@ -663,14 +707,14 @@ export function lsRooms(host: LsRoomHost) {
     if (!r) return null;
     if (inside.room === 'water') {
       const k = nearest(tapsOf().map((q, i) => ({ q, ok: !(r.tdry?.[i]) || !r.tanks })));
-      if (k >= 0) return { label: t('ls.rm.search'), run: () => waterView(k) };
+      if (k >= 0) return { label: t('ls.rm.search'), run: orEvent(() => waterView(k)) };
     }
     if (inside.room === 'food' || inside.room === 'supply') {
       const sps = spotsOf(inside.room);
       const list = sps.flatMap((sp, k) => [sp.stand, ...(sp.stand2 ? [sp.stand2] : [])].map((q) => ({ q, k, ok: !!r.spots[k] && !r.spots[k].done })));
       const j = nearest(list);
       const i = j >= 0 ? list[j].k : -1;
-      if (i >= 0) return { label: t('ls.rm.search'), run: () => spotView(i) };
+      if (i >= 0) return { label: t('ls.rm.search'), run: orEvent(() => spotView(i)) };
     }
     return null;
   }

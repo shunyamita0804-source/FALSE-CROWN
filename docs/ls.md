@@ -265,3 +265,14 @@ DAY4（9人）のクラウン・マッチ。四択の回廊（cq）と置き換�
 - 寝室に入って明るくなってから0.5秒は行動ボタンがきかない（`ENTER_GUARD`）。外へ出るのは「外へ出る」を押した時だけ。
 - 残り2人で1枚に寝た夜は2人で話す（`pillow`）：相手が話し出す → 主人公が2つから返す → 相手の返事。話題は 最初の夜・相手が弱っている・自分が弱っている・組んだ感想・昔の話・出たらしたい事・最後の夜の7つ（`lssay.ts` の `lsPillowTopic`）。同じ試合で同じ話はしない（`s.pillow`）。台詞は `data/persona/<id>.json` の `ls.say.pillow.*`、22人分。別々に寝た夜は今までどおり独り言。
 - 確認：`npm run build` → `IPHONE=1 sh scripts/with-preview.sh node scripts/check-ls-bed.cjs`（`ONLY=visit,out,pair,alone,hero,fell` で場面を選べる）。
+
+## 未報告の話し合い・断れるのは1回・部屋の出来事（2026-12-30 本人、D-3311）
+
+- 場面 `judge`（answer と give の間）。`g.judges` に {target, by, votes}。主人公が見つけた時は `by=['hero']` で、選ぶまで時間切れでも進まない。それ以外は見つけた人→もう1人の順に言い、割れたら見つけた人（`settleStash`・`splitOut`）。NPC の考えは `ls_npc.ts` の `judgeMove`。
+- 断れるのは1試合1回：`lsRefused`。答えの画面の「断る」は、使った後は理由つきで押せない。
+- 部屋の出来事：`p.inRoom.ev`、数は `ls.json` の `provisional.roomEv`。最初の「調べる」で窓が出る（`lsroom.ts` の `eventView`）。選ばずに閉じたら、次に調べる時にまた出る。
+- 品目 `mini`＝500mlの水（1マス、水分+10）。絵は `ls_cell_water` から作った（`ls_cell_mini`・`ls_item_mini`）。
+- 布団の無い寝床：`lsbed.ts` の `bareSlots`・`bareOf`。`bed === -1` がこの寝床。
+- 報告を開くのは、主人公が共用部屋で実際に座った後（`lshall.ts` の `backWalk`）。
+- 自動対戦（400試合）：最後まで残る人 2.91 → 3.48人/9。倒れた原因 水分619・満腹719・体温872。
+- 確認：`scripts/check-ls-judge.cjs`（ONLY=last,find,found,refuse,third,ev,bed,mini,save）。

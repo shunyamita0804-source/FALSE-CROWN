@@ -6,7 +6,7 @@ import { Rng } from '../src/core/rng';
 import { buildCtx, newSlot, runToEndWatched } from '../src/core/runner';
 import { aliveIds, newGame } from '../src/core/state';
 import { ALL_IDS, type CharId } from '../src/data/characters';
-import { bagSum, emptyBag, LS, LS_CONF, LS_ITEMS, lsHave, LS_SHARE, LS_THINGS, lsDecay, lsHas, lsMigrate, lsTally, lsPack, lsUsed, lsAlive, lsDepth, lsTalk, lsTick, lsTimeout, lsPhaseMs, lsSeenShort, lsKeyReady, lsInfoStay, lsWeakSpeech, LS_STAGES, type LsMove, type LsState, type LsView } from '../src/matches/ls';
+import { bagSum, emptyBag, LS, LS_CONF, LS_ITEMS, lsHave, LS_SHARE, LS_THINGS, lsDecay, lsHas, lsMigrate, lsTally, lsPack, lsUsed, lsAlive, lsDepth, lsTalk, lsTick, lsTimeout, lsPhaseMs, lsSeenShort, lsKeyReady, lsInfoStay, lsWeakSpeech, LS_STAGES, type LsMove, type LsState, type LsView , type LsRoomEv } from '../src/matches/ls';
 import { lsAcceptTalk } from '../src/matches/ls_npc';
 import { freshState } from './helpers';
 
@@ -164,23 +164,112 @@ describe('ラスト・サバイバル：決まり', () => {
     expect(s.events[0].some((e) => e.kind === 'stash' && e.who === A)).toBe(true);
     expect(s.td[`${B}>${A}`]).toBeLessThan(0);
   });
-  it('12-16 本人：見せてで隠し持ちを見つけた人は、卓に出させる・責める・見逃すを選べる（卓に出させると分ける物に入る）', () => {
+  const HP = ['hero', ...P9.filter((x) => x !== 'hero').slice(0, 8)] as CharId[];
+  const [H, N1, N2] = HP;
+  /** 主人公のいるチームで、target が水を1本隠したのを by が見つけた所まで */
+  function foundOn(target: CharId, by: CharId) {
+    const s = formed(5, HP);
+    s.teams[0].stock.water = { ...emptyBag(), water: 2 };
+    const rest = [H, N1, N2].filter((x) => x !== target);
+    meet(s, { [target]: 'water', [rest[0]]: 'food', [rest[1]]: 'supply' });
+    enterAll(s);
+    for (const id of s.players) if (!s.p[id].decl) LS.submit(s, id, { t: 'declare', n: id === target ? { ...emptyBag(), water: 1 } : { ...s.p[id].got } });
+    LS.submit(s, by, { t: 'ask', to: target });
+    for (const id of s.players) if (s.p[id].ask === undefined) LS.submit(s, id, { t: 'ask', to: null });
+    LS.submit(s, target, { t: 'answer', from: by, yes: true });
+    return s;
+  }
+  it('12-30 本人：主人公が見つけた時、選ぶまで分け方へ進まない（押せなかった）。時間がたっても3つとも選べる', () => {
+    const s = foundOn(N1, H);
+    expect(s.phase).toBe('judge');
+    expect(LS.pending(s)).toEqual([H]);
+    lsTimeout(s, (id) => id === H);
+    expect(s.phase).toBe('judge');
+    for (const act of ['table', 'blame', 'pass'] as const) expect(LS.validate(s, H, { t: 'stash', target: N1, act })).toBe(true);
+    expect(LS.validate(s, N2, { t: 'stash', target: N1, act: 'pass' })).toBe(false);
+    LS.submit(s, H, { t: 'stash', target: N1, act: 'table' });
+    expect(s.phase).toBe('give');
+    expect(s.teams[0].table.find((x) => x.from === N1)).toMatchObject({ bag: { water: 2 }, out: { water: 1 } }); // 分けるのは出した本人（自分の分にはできない）
+    expect(LS.validate(s, H, { t: 'stash', target: N1, act: 'blame' })).toBe(false);
+  });
+  it('12-30 本人：主人公の未報告が見つかったら、残りの2人が話し合って取り分を決める。割れたら見つけた人', () => {
+    const run = (v1: 'table' | 'blame' | 'pass', v2: 'table' | 'blame' | 'pass') => {
+      const s = foundOn(H, N1);
+      expect(s.phase).toBe('judge');
+      expect(LS.pending(s)).toEqual([N1]);
+      LS.submit(s, N1, { t: 'stash', target: H, act: v1 });
+      expect(LS.pending(s)).toEqual([N2]);
+      LS.submit(s, N2, { t: 'stash', target: H, act: v2 });
+      expect(s.phase).toBe('give');
+      return s;
+    };
+    const a = run('table', 'pass');
+    const e = a.events[0].find((x) => x.kind === 'stashAct')!;
+    expect([e.who, e.to, e.n]).toEqual([N1, H, 0]);
+    expect(Object.keys(e.split!).sort()).toEqual([N1, N2].sort());
+    expect((a.p[N1].share?.water ?? 0) + (a.p[N2].share?.water ?? 0)).toBe(1);
+    expect(a.teams[0].table.find((x) => x.from === H)).toMatchObject({ bag: { water: 1 } });
+    expect(a.p[H].bag.water).toBe(0);
+    const b = run('pass', 'blame');
+    expect(b.p[H].bag.water).toBe(1);
+    expect(b.p[H].known.water).toBe(1);
+    expect(b.teams[0].table.find((x) => x.from === H)!.bag.water).toBe(1);
+    const c = run('blame', 'blame');
+    expect(c.td[`${N1}>${H}`]).toBeLessThan(a.td[`${N1}>${H}`]);
+  });
+  it('12-30 本人：見せるのを断れるのは1回目だけ。2回目は断れない（NPC も同じ）', () => {
+    const s = formed(6, HP);
+    const ask = (from: CharId, to: CharId) => { LS.submit(s, from, { t: 'ask', to }); for (const id of s.players) if (s.p[id].ask === undefined) LS.submit(s, id, { t: 'ask', to: null }); };
+    meet(s); enterAll(s);
+    for (const id of s.players) if (!s.p[id].decl) LS.submit(s, id, { t: 'declare', n: { ...s.p[id].got } });
+    LS.submit(s, N1, { t: 'ask', to: H });
+    ask(N2, H);
+    expect(LS.validate(s, H, { t: 'answer', from: N1, yes: false })).toBe(true);
+    LS.submit(s, H, { t: 'answer', from: N1, yes: false });
+    expect(s.td[`${N1}>${H}`]).toBeLessThan(0);
+    expect(LS.validate(s, H, { t: 'answer', from: N2, yes: false })).toBe(false);
+    expect(LS.view(s, N2).mustShow).toEqual([H]);
+    expect(LS.validate(s, H, { t: 'answer', from: N2, yes: true })).toBe(true);
+  });
+  it('12-30 本人：備品室の缶詰。報告しなくても「出せない数」にはならず、報告すれば卓に出る', () => {
     const s = formed(5);
-    s.teams[0].stock.water = { ...emptyBag(), water: 4 };
+    s.teams[0].stock.supply = { ...emptyBag(), can: 1 };
     meet(s);
     enterAll(s);
-    for (const id of s.players) if (!s.p[id].decl) LS.submit(s, id, { t: 'declare', n: id === A ? { ...emptyBag(), water: 3 } : { ...s.p[id].got } });
-    LS.submit(s, B, { t: 'ask', to: A });
-    for (const id of s.players) if (s.p[id].ask === undefined) LS.submit(s, id, { t: 'ask', to: null });
-    expect(LS.validate(s, B, { t: 'stash', target: A, act: 'table' })).toBe(false); // まだ見ていない
-    LS.submit(s, A, { t: 'answer', from: B, yes: true });
-    expect(LS.validate(s, C, { t: 'stash', target: A, act: 'pass' })).toBe(false); // 見つけたのは B
-    expect(LS.validate(s, B, { t: 'stash', target: A, act: 'table' })).toBe(true);
-    const before = s.p[A].bag.water;
-    LS.submit(s, B, { t: 'stash', target: A, act: 'table' });
-    expect(before).toBe(0); // 見つかった時にもう卓へ出ている（12-25）
-    expect(s.teams[0].table.find((x) => x.from === A)?.bag.water).toBe(4);
-    expect(LS.validate(s, B, { t: 'stash', target: A, act: 'blame' })).toBe(false); // 1回だけ
+    expect(s.p[C].got.can).toBe(1);
+    const own = structuredClone(s);
+    for (const id of s.players) if (!s.p[id].decl) LS.submit(s, id, { t: 'declare', n: { ...s.p[id].got } });
+    expect(s.teams[0].table.find((x) => x.from === C)?.bag.can).toBe(1);
+    for (const id of own.players) if (!own.p[id].decl) LS.submit(own, id, { t: 'declare', n: id === C ? emptyBag() : { ...own.p[id].got } });
+    expect(own.p[C].bag.can).toBe(1);
+    expect(own.events[0].some((e) => e.kind === 'short')).toBe(false);
+  });
+  it('12-30 本人：給水所・食糧庫の出来事は1回だけ選べて、選んだ結果どおりに体温と持ち物が動く', () => {
+    const at = (room: 'water' | 'food', ev: LsRoomEv) => {
+      const s = formed(5);
+      meet(s, { [A]: room, [B]: room === 'water' ? 'food' : 'water', [C]: 'supply' });
+      LS.submit(s, A, { t: 'enter', room });
+      s.p[A].inRoom!.ev = ev;
+      return s;
+    };
+    const ice = at('water', { k: 'ice', item: 'can' });
+    const t0 = ice.p[A].g.t;
+    LS.submit(ice, A, { t: 'roomEv', pick: 0 });
+    expect([ice.p[A].got.can, ice.p[A].g.t]).toEqual([1, t0 - LS_CONF.provisional.roomEv.iceT]);
+    expect(LS.validate(ice, A, { t: 'roomEv', pick: 1 })).toBe(false);
+    const cold = at('water', { k: 'ice', item: 'can' });
+    cold.p[A].g.t = LS_CONF.provisional.roomEv.iceT; // 割ると倒れる時は割れない
+    expect(LS.validate(cold, A, { t: 'roomEv', pick: 0 })).toBe(false);
+    const pipe = at('water', { k: 'pipe' });
+    LS.submit(pipe, A, { t: 'roomEv', pick: 1 });
+    expect(pipe.p[A].got.water).toBe(1);
+    const miss = at('food', { k: 'rat', ok: false });
+    expect(LS.view(miss, A).inRoom!.ev!.ok).toBeUndefined(); // 捕まえられるかは、追うまで分からない
+    LS.submit(miss, A, { t: 'roomEv', pick: 0 });
+    expect(miss.p[A].got.bread).toBe(0);
+    const shelf = at('food', { k: 'shelf' });
+    LS.submit(shelf, A, { t: 'roomEv', pick: 1 });
+    expect(shelf.p[A].got.cook).toBe(LS_CONF.provisional.roomEv.shelfCook);
   });
   /** A が水を4本取り、3本と報告して1本を隠した所まで。asks は「見せて」を頼む人 */
   function hidOne(asks: CharId[]) {
@@ -235,17 +324,23 @@ describe('ラスト・サバイバル：決まり', () => {
   it('12-25 本人：未報告を見破られた分は、本人は受け取れず、ほかの仲間へ回る。見逃すと本人に戻る', () => {
     const s = hidOne([B]);
     LS.submit(s, A, { t: 'answer', from: B, yes: true });
-    expect(s.phase).toBe('give');
+    // 主人公が見つけた時の決まり（分けるのは出した本人）を見る
+    s.teams[0].judges = [];
+    s.phase = 'give';
+    for (const id of s.players) if (!s.teams[s.p[id].team].table.some((x) => x.from === id)) s.p[id].gave = true;
     const give = (a: number, b: number) => ({ t: 'give' as const, alloc: { [A]: { ...emptyBag(), water: a }, [B]: { ...emptyBag(), water: b }, [C]: emptyBag() } });
     expect(LS.validate(s, A, give(4, 0))).toBe(false);
     expect(LS.validate(s, A, give(3, 1))).toBe(true);
     expect((LS.defaultMove(s, A) as { alloc: Record<string, { water: number }> }).alloc[A].water).toBeLessThanOrEqual(3);
     const g = freshState(5);
     for (let k = 1; k <= 30; k++) expect(LS.validate(s, A, LS.ai(LS.view(s, A), buildCtx(g, A, 'ls', Rng.from(k))) as LsMove)).toBe(true);
-    LS.submit(s, B, { t: 'stash', target: A, act: 'pass' });
-    expect(s.p[A].bag.water).toBe(1);
-    expect(s.p[A].known.water).toBe(1);
-    expect(LS.validate(s, A, give(3, 0))).toBe(true);
+    const q = hidOne([B]);
+    LS.submit(q, A, { t: 'answer', from: B, yes: true });
+    for (const id of [B, C]) LS.submit(q, id, { t: 'stash', target: A, act: 'pass' });
+    expect(q.phase).toBe('give');
+    expect(q.p[A].bag.water).toBe(1);
+    expect(q.p[A].known.water).toBe(1);
+    expect(LS.validate(q, A, give(3, 0))).toBe(true);
   });
   it('12-25 本人：疑って報告どおりだったら、そのステージはその人の分け方に抗議できず、0でも不満がたまらない', () => {
     const run = (ask: boolean) => {
@@ -537,7 +632,7 @@ describe('ラスト・サバイバル：CPU だけの対戦', () => {
       } });
       for (const id of s.players) if (!s.p[id].alive) {
         const g0 = s.p[id].g;
-        const k = (['w', 'f', 't', 'r'] as const).reduce((a, b) => (g0[a] <= g0[b] ? a : b));
+        const k = (['w', 'f', 't'] as const).reduce((a, b) => (g0[a] <= g0[b] ? a : b));
         cause[k]++;
       }
       for (const evs of s.events) for (const e of evs) if (e.kind in k3) k3[e.kind]++;
@@ -1102,7 +1197,7 @@ describe('ラスト・サバイバル：12-14 の作り直し（抗議の決着�
     expect(t.events[0].some((e) => e.kind === 'protestLost' && e.who === C)).toBe(true);
   });
   it('2人が同じ人に抗議したら、それだけで2対1', () => {
-    const t = greedy(34);
+    const t = greedy(31);
     const a0 = t.p[A].share!.water;
     LS.submit(t, B, { t: 'appeal', to: A, item: 'water', reason: 'team' });
     LS.submit(t, C, { t: 'appeal', to: A, item: 'water', reason: 'gauge' });
