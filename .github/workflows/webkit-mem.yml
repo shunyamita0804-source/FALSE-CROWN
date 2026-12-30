@@ -58,8 +58,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { day: 1, seed: 8, span: 3, heap: '1', ref: '' }
-          - { day: 1, seed: 8, span: 8, heap: '', ref: '' }
+          - { day: 1, seed: 8, span: 3, heap: '', ref: main }
+          - { day: 1, seed: 8, span: 3, heap: '', ref: '' }
     steps:
       - uses: actions/checkout@v4
         with:
