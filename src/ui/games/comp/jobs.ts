@@ -1,6 +1,7 @@
 import { t as tt } from '../../../i18n/i18n';
 import { compSegOf } from '../../../matches/comp';
 import * as RL from '../../../matches/comp_rule';
+import { trayBoxes } from './devtray';
 import { $, art, AU, GN, JOB, U, WD, depName, later, listen, unlisten } from './ctx';
 
 /** 社員のタスク3つの画面。時間の制限はなく、手数の中でどこまで取れるかを考える */
@@ -274,14 +275,8 @@ export function initJobs(): void {
       e.className = 'dev';
       e.innerHTML = `<div class="jbd"><div class="brd" style="--hole:url(${art('b_hole')});--lid:url(${art('b_lid')});--cs:${CS}px;left:${BX}px;top:${BY}px;width:${CS * W}px;height:${CS * 5}px">${Array.from({ length: W * 5 }, (_: any, i: any) => `<i class="${m.bad.has(i) ? 'bad8' : ''}" style="left:${(i % W) * CS}px;top:${((i / W) | 0) * CS}px"></i>`).join('')}<div class="gh"></div></div><p class="tray">${tt('comp.jobs.62')}</p>${m.parts.map((p: any, i: any) => `<div class="pt${p.hot ? ' hot' : ''}" data-p="${i}" style="--cs:${CS}px;--im:url(${art(`b_${i % 8}`)})"></div>`).join('')}</div>${side('dev', lv, n, tt('comp.jobs.61'))}${once('dev')}<button class="c g fin8" data-f="1">${tt('comp.jobs.64')}</button></div>`;
       e.hidden = false;
-      // 部品箱：基板の右と下に、半分の大きさで並べる
-      const slot = (() => {
-          const L: any = [];
-          for (let y = 0; y < 4; y++) for (let x = 0; x < 2; x++) L.push([BX + 329 + 24 + x * 116, 24 + y * 82]);
-          for (let x = 0; x < 4; x++) L.push([BX - 4 + x * 88, BY + 253]);
-          for (let x = 0; x < 6; x++) L.push([BX + 338 + x * 40, 6 + 334]);
-          return L;
-        })(),
+      // 部品箱：基板の右と下に、小さくして並べる
+      const slot = trayBoxes(n, BY + CS * 5),
         el = (i: any) => e.querySelector(`[data-p="${i}"]`);
       const shape = (i: any) => {
         const p = m.parts[i],
@@ -305,9 +300,9 @@ export function initJobs(): void {
           x.style.transform = `translate(${BX + pos[i].x * CS}px,${BY + pos[i].y * CS}px)`;
           x.classList.add('in');
         } else {
-          const k = Math.min(0.62, (i < 8 ? 106 : 80) / (w * CS), 72 / (h * CS)),
-            [a, b] = slot[i];
-          x.style.transform = `translate(${a}px,${b}px) scale(${k})`;
+          const b = slot[i]!,
+            k = Math.min(0.62, b.w / (w * CS), b.h / (h * CS));
+          x.style.transform = `translate(${b.x + (b.w - w * CS * k) / 2}px,${b.y + (b.h - h * CS * k) / 2}px) scale(${k})`;
           x.classList.remove('in');
         }
       };
@@ -365,11 +360,14 @@ export function initJobs(): void {
           return [p.x - 6, p.y - 38];
         };
       e.onpointerdown = (v: any) => {
-        const b = v.target.closest('[data-p]');
+        const [px, py] = loc(v),
+          hit = v.target.closest('[data-p]'),
+          // 部品は小さいので、絵のすき間を押しても、その置き場所の部品をつかむ
+          i = hit ? +hit.dataset.p : slot.findIndex((q, j) => !pos[j] && px >= q.x && px <= q.x + q.w && py >= q.y && py <= q.y + q.h);
         // 置いた部品は、もう動かせない。2本目の指も受けない
-        if (!b || dr || pos[+b.dataset.p]) return;
-        const [px, py] = loc(v);
-        dr = { i: +b.dataset.p, sx: px, sy: py, mv: false, ox: parseInt(b.style.width) / 2, oy: parseInt(b.style.height) / 2 + 22, id: v.pointerId };
+        if (i < 0 || dr || pos[i]) return;
+        const b = el(i);
+        dr = { i, sx: px, sy: py, mv: false, ox: parseInt(b.style.width) / 2, oy: parseInt(b.style.height) / 2 + 22, id: v.pointerId };
       };
       const mv = (v: any) => {
         if (!dr || v.pointerId !== dr.id) return;
