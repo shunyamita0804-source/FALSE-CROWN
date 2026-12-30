@@ -134,7 +134,7 @@ export function washPlan(s: GameState, room: string, present: NpcId[]): WashPlan
   const free = (n: NpcId) => !inCubicle(s, n) && !engaged(n, s) && !s.actors[n].step && !s.actors[n].goal?.target;
   present = present.filter(free);
   const same = (list: NpcId[]) => list.filter((n) => genderOf(s, n) === hg);
-  const callable = (n: NpcId) => free(n) && summonable(s, n, heroRoom);
+  const callable = (n: NpcId) => free(n) && summonable(s, n, heroRoom, true);
   const pool = (list: NpcId[]) => (list.length ? list : wing.filter(callable));
   const rng = Rng.derive(s.seed, `wash:${kind}:${s.day}`);
   const pick = (list: NpcId[]) => (list.length ? [...list].sort()[rng.int(0, list.length - 1)] : undefined);
@@ -193,7 +193,7 @@ export function washPlan(s: GameState, room: string, present: NpcId[]): WashPlan
     // 異性用の中の個室にもうこもっている人がいれば、その人。いなければ見えない所の人（2026-12-18）
     const stuckIn = all.filter((n) => genderOf(s, n) !== hg && WASH.x_stuck.people[n] && inCubicle(s, n) && !engaged(n, s));
     // 呼ぶ人は異性用の中へ移すので、主人公の目の前（前室）にいる人は使わない（目の前から消えるため）
-    const inside = (n: NpcId) => s.actors[n].pos.room !== heroRoom && free(n) && summonable(s, n, toiletRoomFor(s, n, genderOf(s, n)));
+    const inside = (n: NpcId) => s.actors[n].pos.room !== heroRoom && free(n) && summonable(s, n, toiletRoomFor(s, n, genderOf(s, n)), true);
     const x = pick(stuckIn.length ? stuckIn : wing.filter((n) => genderOf(s, n) !== hg && WASH.x_stuck.people[n] && inside(n)));
     if (x) cands.push({ id: 'x_stuck', kind, room, a: x });
   }

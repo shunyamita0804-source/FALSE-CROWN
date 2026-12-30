@@ -91,7 +91,7 @@ describe('台本', () => {
           return { s, x };
         };
         const say = (s: GameState, x: DramaCtx, lines: DramaScene['pre'], tag: string) => {
-          const out = lines.flatMap((l) => (l.s === '+' ? [] : l.s === '*' ? voices(s, l.k!, l.n ?? 3, x, main) : dramaSay(s, l, x)));
+          const out = lines.flatMap((l) => (l.s === '+' || l.s === '>' ? [] : l.s === '*' ? voices(s, l.k!, l.n ?? 3, x, main) : dramaSay(s, l, x)));
           check(out, tag);
           return out;
         };

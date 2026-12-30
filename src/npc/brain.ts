@@ -5,7 +5,8 @@
  * で評価し、人格ごとの重みを掛ける。プレイヤーも他の NPC と同じ「相手候補」の 1 人として扱う。
  */
 import { hardToday, passOnOk, rippleMeet } from '../core/ripple';
-import { asleep } from '../core/morning';
+import { asleep, noteAwake } from '../core/morning';
+import { sceneBreath } from '../core/sceneHold';
 import { hiddenInCubicle, isCubicleRoom, isWashRoom, showerRoomFor, tickToilets, toiletRoomFor, washFull } from '../world/toilet';
 import { homeOf, isCell, isPrivateRoom, ownerOfRoom } from '../world/rooms';
 import { NPC_BY_ID, PROFILES, type CharId, type NpcId } from '../data/characters';
@@ -28,7 +29,7 @@ import { HANGOUT_ODDS, LIVING_HANGOUT_ROOMS, PASS_THROUGH_ROOMS, PRISON_SPOTS, h
 import { remarkPair } from './pairRemarks';
 import { GIFT_MARK, carrying, noteErrand, npcBuy, npcHandOver, wantsErrand } from '../core/npcGift';
 import { APPROACH, approachedRecently, noteAnyApproach, INVITES_PER_DAY, chatHazard, chatUrge, chatSeeks, inviteOdds, mayInvite, noteSeek, sociability, chatWants, heroStill, noteChat, noteHeroMotion } from '../core/approachChat';
-import { actorsIn, collisionOf, distance, homeSpot, moveActor, occupiedSet, seatUsable, setPathTo, setRouteTo, speedOf } from '../world/sim';
+import { actorsIn, collisionOf, distance, finishStep, homeSpot, moveActor, occupiedSet, ownStep, seatUsable, setPathTo, setRouteTo, speedOf } from '../world/sim';
 import { justEntered } from '../world/presence';
 import { conditionSpeed } from '../core/lifeScenes';
 import { nightPeople } from '../core/nightOut';
@@ -974,11 +975,13 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
     if (nightUp.includes(id as NpcId)) continue;
     const a = state.actors[id];
     if (a.bubble && a.bubble.until <= state.simTime) a.bubble = undefined;
+    noteAwake(state, id);
     // 受付室で待っている・受付中・退出中の人は、受付の進行（world/reception.ts）が動かす
     if (a.pos.room === RECEPTION && (goingToReception(a) || recState(state).leaving[id] !== undefined)) continue;
     // 奈落マッチの間（生活棟側の 18:00〜19:00）、奈落棟の参加者は試合中なので動かない
     if (state.phase === 'watch' && state.broadcast?.players.includes(id)) continue;
-    if ((a.busyUntil ?? 0) > state.simTime) continue;
+    // 留められている間も、踏み出した 1 マスは歩き切る（足を上げたまま止まらない）
+    if ((a.busyUntil ?? 0) > state.simTime) { finishStep(state, a, dt, speedOf(id)); continue; }
     const roomBefore = a.pos.room;
     const hadGoal = !!a.goal;
     // 主人公が話しかけようと近づいてきたら、立ち止まって待つ（待ち続けはしない。自分から主人公へ向かっている時と同行中は対象外）
@@ -996,6 +999,7 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
     takeSeat(state, a, rng);
     // 同行中は、相手に置いていかれないよう相手と同じ速さで歩く
     moveActor(state, a, dt, a.goal?.kind === 'follow' && a.goal.target ? Math.max(speedOf(id), speedOf(a.goal.target)) : speedOf(id) * conditionSpeed(state, id), halt);
+    ownStep(id);
     // 扉をくぐって目当ての部屋に入ったら、入口で止まらずに席か部屋の中の地点へ向かう
     if (!halt) {
       settleWing(state, a);
@@ -1034,7 +1038,7 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
       a.talkCd.hero = Math.max(a.talkCd.hero ?? 0, state.simTime + 20_000);
     }
     // 同じ部屋でのんびり過ごしている人が、ふと主人公に話しかけに来る（考え直しの順番を待たない。core/approachChat.ts）
-    if (!heroBusy && a.pos.room === hero.pos.room && (a.talkCd.hero ?? 0) <= state.simTime && lazyGoal(a) && rng.chance(chatHazard(state, id as NpcId, dt)) && distance(a, hero) <= APPROACH.maxDist && chatWants(state, id as NpcId)) {
+    if (!heroBusy && !sceneBreath(state) && a.pos.room === hero.pos.room && (a.talkCd.hero ?? 0) <= state.simTime && lazyGoal(a) && rng.chance(chatHazard(state, id as NpcId, dt)) && distance(a, hero) <= APPROACH.maxDist && chatWants(state, id as NpcId)) {
       a.goal = { kind: 'talk', target: 'hero', note: 'chat', until: state.simTime + 25_000 };
       a.path = [];
       a.route = [];
@@ -1145,7 +1149,7 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
                 const ok = v.accept && addInvite(state, b.id, id);
                 a.talkCd[b.id] = state.simTime + CONFIG.npc.talkCooldown;
                 a.busyUntil = state.simTime + 1200;
-                fact(state, 'invite', [id, b.id], `${nameOf(state, id)}が${nameOf(state, b.id)}の個室を訪ねた（${ok ? '入室' : '断られた'}）`);
+                fact(state, 'invite', [id, b.id], `${nameOf(state, id)}が${nameOf(state, b.id)}の個室を訪ねた（${ok ? '入室' : '断られた'}）`, { min: clockMinutes(state) });
                 if (state.actors.hero.pos.room === corridor) events.push({ type: 'knock', npc: id, other: b.id });
                 if (!ok) a.goal = undefined;
               }
@@ -1165,7 +1169,13 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
           if (b.id === 'hero') {
             // 雑談で来た人は、主人公が歩いている間は声をかけない（立ち止まるまで少し待ち、待ちきれなければやめる。歩けなくならないように）
             const chatOnly = a.goal.note === 'chat';
-            if (chatOnly && !heroStill(state)) {
+            if (sceneBreath(state) && !isPrivateRoom(a.pos.room)) {
+              // 出来事が終わったばかり：何事もなかったように、ふつうの用件で声をかけない（2026-12-30 本人の実機：
+              // モニカの悲鳴の場面の直後に、駆けつけたココのいつもの会話が始まった）
+              a.goal = undefined;
+              a.chatWait = undefined;
+              a.talkCd.hero = state.simTime + 30_000;
+            } else if (chatOnly && !heroStill(state)) {
               a.chatWait ??= state.simTime;
               if (state.simTime - a.chatWait > APPROACH.waitMs) { a.goal = undefined; a.chatWait = undefined; a.talkCd.hero = state.simTime + 40_000; }
             } else if (!heroBusy && !a.step && chatOnly && !justEntered(state, id)) {

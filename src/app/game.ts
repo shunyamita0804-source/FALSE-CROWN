@@ -107,19 +107,20 @@ import { afterShow, confessionTick, goukonTick, showHoldAt, showTalk, showTalkDu
 /** 夜の大きなイベントが始まる直前か最中。この間は NPC から主人公へ話しかけない */
 const bigEventHold = (): boolean => nightEventHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || washHolding() || tvHolding() || lateHolding() || callHolding() || chanceHolding() || gatheringHolding() || medHolding();
 import { dramaInviteToday } from '../core/drama';
-import { laterTalk, laterTalkDue, lifeSceneTick, troubleScene } from './lifeScenes';
+import { laterTalk, laterTalkDue, lifeSceneTick, sceneInteract, troubleScene } from './lifeScenes';
 import { chooseAlarm, knockSleeper, morningTick, wakeToast } from './morning';
 import { nightOutScenes } from './prisonOut';
 import { callHolding, callInteract, callTick } from './callon';
 import { medComing, medHolding, medInteract, medTick } from './mediate';
 import { chanceHolding, chanceInteract, chanceTick } from './chance';
-import { dramaHolding } from './drama';
+import { dramaHolding, hushed } from './drama';
 import { dealMorningScene, flowMorning, reunionClose } from './lateVolume';
 import { dealOffscreen, flowRate } from '../core/lateVolume';
 import { finalEveClose, finalEveOpen, lateHolding, lateSkipHold, lateTick } from './lateNights';
 import { wingMates, reserveLate } from '../core/lateNights';
 import { farewellScene, missScene, nightMeetScene, sneakCallScene, sneakScene, sneakTick } from './lifeLate';
 import { SNEAK, sneakOf } from '../core/sneak';
+import { noteRoam } from '../core/nightRoam';
 import { aftermathTick, mealAftermath, wingWalk } from './aftermath';
 import { recordMainAftermath, recordPrisonAftermath } from '../core/aftermath';
 import { heroWake } from '../core/morning';
@@ -488,6 +489,8 @@ export const G = {
       // 落とし物の持ち主・手紙の差出人を聞いて回っている間（app/chance.ts）
     } else if (target.kind === 'npc' && !G.hall && medInteract(target.id as NpcId)) {
       // 仲介に動いている人・仲介で話がついた相手（app/mediate.ts）
+    } else if (target.kind === 'npc' && !G.hall && sceneInteract(target.id as NpcId)) {
+      // 「！」を出して話し込んでいる人：ふつうの会話ではなく、その場面を始める（app/lifeScenes.ts・app/drama.ts）
     } else if (target.kind === 'npc' && !G.hall && laterTalkDue(target.id as NpcId)) {
       // 出来事の後、その人に話しかけた時の一言（app/lifeScenes.ts、2026-12-16 本人「後でユリアに話しかけた時に」）
       void laterTalk(target.id as NpcId);
@@ -832,6 +835,8 @@ async function knockAt(d: DoorDef): Promise<void> {
     await new Promise((r) => setTimeout(r, 900));
     if (G.state !== s) return;
     const o = s.actors[owner];
+    // 個室の場面（モニカの悲鳴など）の直後：部屋にはいるが、開けてくれない（app/drama.ts）
+    if (o.pos.room === d.to && hushed(s, owner as NpcId)) { toast(t('knock.hush', { name }), 'info', 2800); return; }
     // 朝、まだ眠っている人（起きてくるか、返事がないか。app/morning.ts）
     if (await knockSleeper(owner as NpcId)) return;
     if (o.pos.room !== d.to) {
@@ -2066,6 +2071,7 @@ async function step(s: GameState): Promise<boolean> {
         await G.ui.playLimitScreen(s.day);
         return false;
       }
+      noteRoam(s); // 消灯後に歩いていた NPC（翌朝の番組の、廊下のカメラ）
       const notes = endDay(s);
       // 日付を進めたら、すぐ朝にして保存する（「DAY n　朝」の画面の間に閉じると、翌日の消灯から始まって 1 日飛んだ。2026-12-23）
       enter('morning');

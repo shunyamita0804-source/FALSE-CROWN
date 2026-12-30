@@ -181,6 +181,7 @@ for fn in sorted(glob.glob('[0-9]_*.txt')):
             if l.startswith('!'): cur['fx']=fx(l[1:]);continue
             if l.startswith('=') or re.match(r'\[[^\]]+\]=',l): tgt.setdefault('after',[]).append(after(l));continue
             L=tgt['lines'] if opt else cur['pre']
+            if l=='---': L.append({'s':'>'});continue   # 個室の場面：ここで廊下へ出る（続きは廊下で流れる）
             m=re.match(r'([*+])(\w+) (\d)$',l)
             if m: L.append({'s':m.group(1),'k':m.group(2),'n':int(m.group(3))});continue
             L.append(line(l))

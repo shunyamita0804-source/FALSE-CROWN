@@ -223,8 +223,9 @@ function bedroom(owner: string, i: number): RoomSrc {
       // 寝台は長椅子の右（休む位置 (385,565) のマス）から、机は机の椅子の後ろ（(1023,441) のマス）から調べる
       { id: `bed_${owner}`, x: 5, y: 8, area: [1, 5, 4, 9], on: [56, 317, 240, 250], text: '上質な寝台。シーツはきれいに整えられている。', event: 'rest_bed' },
       { id: `desk_${owner}`, x: 15, y: 6, area: [14, 7, 17, 9], markY: 548, text: '机の引き出しには、施設の簡易な見取り図が入っていた。', event: 'desk_map' },
-      // 右奥の衣装棚と、その前に置いた荷物（2026-12-23 本人。app/roomLook.ts）
-      { id: `bag_${owner}`, x: 16, y: 5, area: [16, 4, 17, 4], text: '持ってきた荷物だ。' },
+      // 左の奥の植木の左下に置いた荷物と、右奥の衣装棚（2026-12-23 本人。app/roomLook.ts）。
+      // 荷物は衣装棚の前にあって、衣装棚を調べにくかった（2026-12-30 本人「クローゼットが調べることが難しいので、リュックは丸1のところに」）。12 室とも同じ
+      { id: `bag_${owner}`, x: 5, y: 5, area: [5, 4, 5, 4], text: '持ってきた荷物だ。' },
       { id: `closet_${owner}`, x: 15, y: 4, area: [14, 2, 18, 3], on: [1014, 40, 181, 190], markY: 100, text: 'クローゼットだ。' },
       // 水漏れの夜に敷いてもらった布団（app/leakNight.ts）
       { id: `futon_${owner}`, x: 8, y: 9, area: [6, 6, 9, 8], on: [400, 405, 250, 112], text: '敷いてもらった布団だ。', event: 'leak_futon', showIf: `leakFuton:bedroom_${owner}` },

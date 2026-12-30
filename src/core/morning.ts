@@ -68,6 +68,18 @@ export function asleep(s: GameState, npc: CharId): boolean {
   return clockMinutes(s) < wakeAt(s, npc);
 }
 
+/**
+ * 朝、自分の部屋の外にいる人は、もう起きている（番組を見た・出来事に出た・悲鳴で駆けつけた）。毎コマ見て、印を付ける（npc/brain.ts）。
+ * 前は、起きる時刻より早く部屋の外で話していた人が、部屋へ戻ると「寝ているみたい」に戻っていた（2026-12-30 本人の実機、モニカ）
+ */
+export function noteAwake(s: GameState, npc: CharId): void {
+  if (s.phase !== 'morning' || s.day <= 1 || npc === 'hero') return;
+  const a = s.actors[npc];
+  if (!a?.alive || a.pos.room === homeOf(s, npc)) return;
+  const k = `woke:${s.day}:${npc}`;
+  if (!s.flags[k] && clockMinutes(s) < wakeAt(s, npc)) s.flags[k] = true;
+}
+
 /** 扉を叩いた時、起きてくるか（眠りの浅い人は起きる。深い人は日と人で決まる見込みで）。起きたら、その日はもう眠らない */
 export function knockWake(s: GameState, npc: NpcId): boolean {
   const p = morningOf(npc);

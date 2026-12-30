@@ -12,6 +12,7 @@ import DATA from '../data/callon.json';
 import { FINAL_DAY } from '../data/config';
 import { NPC_BY_ID, type NpcId } from '../data/characters';
 import { inCubicle, awaitsHero, engaged } from '../world/presence';
+import { asleep } from './morning';
 import { isWashRoom } from '../world/toilet';
 import { homeOf, isPrivateRoom } from '../world/rooms';
 import { ROOMS } from '../world/maps';
@@ -142,7 +143,7 @@ export function canCall(s: GameState, npc: NpcId): boolean {
   const a = s.actors[npc];
   if (!a?.alive || !CALLON_DATA.people[npc] || a.house !== s.actors.hero.house) return false;
   if (callOf(s).last[npc] === s.day || aloneToday(s) === npc || mournOf(s)?.npc === npc || Number(s.flags[`distance:${npc}`] ?? -9) >= s.day) return false;
-  if (inCubicle(s, npc) || isWashRoom(a.pos.room) || engaged(npc, s) || awaitsHero(a) || a.goal?.target === 'hero' || (a.goal?.note && BUSY.has(a.goal.note))) return false;
+  if (asleep(s, npc) || inCubicle(s, npc) || isWashRoom(a.pos.room) || engaged(npc, s) || awaitsHero(a) || a.goal?.target === 'hero' || (a.goal?.note && BUSY.has(a.goal.note))) return false;
   const r = rel(s, npc, 'hero');
   if (r.hostility >= 45 || r.wary >= 65) return false;
   return !stagedNpcs(s).includes(npc) && loverCallDue(s, clockMinutes(s)) !== npc;
