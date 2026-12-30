@@ -36,10 +36,16 @@ const inside=(x:number,y:number,poly:readonly (readonly number[])[])=>{
  }return hit;
 };
 export const arkEntryLane=(p:TerrainPoint)=>ARK_ENTRY_LANES.some(([x,y,X,Y])=>p.x>=x&&p.x<X+1&&p.y>=y&&p.y<Y+1);
+// 1マスごとに何万回も呼ばれる。毎回 Object.entries で一覧を作ると、アークの使い捨てのデータの3分の1がここから出ていた（12-30 iPhone で落ちる件）
+const TERRAIN_ROOMS=Object.entries(contract).map(([id,c])=>{
+ const poly:readonly (readonly number[])[]=c.floor_polygon_px,xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]);
+ return {ox:c.world_origin_px[0],oy:c.world_origin_px[1],poly,floor:ARK_ROOM_FLOORS[id as keyof typeof contract] as readonly (readonly number[])[],x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)};
+});
 export function arkTerrain(p:TerrainPoint):'floor'|'wall'|'outside'{
  const x=(p.x+.5)*64,y=(p.y+1)*64-10;
- for(const [id,c] of Object.entries(contract)){
-  const lx=x-c.world_origin_px[0],ly=y-c.world_origin_px[1];
-  if(inside(lx,ly,c.floor_polygon_px))return inside(lx,ly,ARK_ROOM_FLOORS[id as keyof typeof contract])?'floor':'wall';
+ for(const r of TERRAIN_ROOMS){
+  const lx=x-r.ox,ly=y-r.oy;
+  if(lx<r.x0||lx>r.x1||ly<r.y0||ly>r.y1)continue;
+  if(inside(lx,ly,r.poly))return inside(lx,ly,r.floor)?'floor':'wall';
  }return 'outside';
 }

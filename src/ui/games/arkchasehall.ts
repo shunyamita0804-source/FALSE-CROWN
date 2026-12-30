@@ -118,15 +118,26 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     return body?.pos ?? null;
   };
   // 今の ARK の絵（arkfieldart）は「主人公の位置から見える物だけ描く」。幽霊の時は見ている人の位置を主人公の位置として渡す
+  // 絵の側へは、主人公の場所だけ見ている人の場所に替えて見せる。1コマに何百回も読まれるので、入れ物は作り直さない
+  let heroOf: unknown = null, heroView: unknown = null, pOf: unknown = null, pView: unknown = null;
   const artState = new Proxy(s, {
     get(t, k) {
-      if (k === "p")
-        return new Proxy(t.p, {
-          get(pp, id) {
-            if (id === "hero") return { ...pp.hero, pos: focusPos() };
-            return (pp as Record<string | symbol, unknown>)[id];
-          },
-        });
+      if (k === "p") {
+        if (pOf !== t.p) {
+          pOf = t.p;
+          pView = new Proxy(t.p, {
+            get(pp, id) {
+              if (id !== "hero") return (pp as Record<string | symbol, unknown>)[id];
+              if (heroOf !== pp.hero) {
+                heroOf = pp.hero;
+                heroView = new Proxy(pp.hero!, { get: (h, q) => (q === "pos" ? focusPos() : (h as unknown as Record<string | symbol, unknown>)[q]) });
+              }
+              return heroView;
+            },
+          });
+        }
+        return pView;
+      }
       return (t as unknown as Record<string | symbol, unknown>)[k];
     },
   }) as unknown as Ark2State;
