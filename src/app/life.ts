@@ -24,7 +24,7 @@ import { Sound } from '../audio/audio';
 import { choose, fade, toast } from '../ui/dom';
 import { fridgeWindow, hasFridgeArt, itemIcon } from '../ui/fridge';
 import { fridgeView } from '../world/furniture';
-import { NPC_BY_ID, fillNames, type NpcId } from '../data/characters';
+import { NPC_BY_ID, fillNames, heroMarks, type NpcId } from '../data/characters';
 import { matchDayWord, shortName } from '../core/state';
 import { notify } from '../core/bonds';
 import { actorsIn, placeIn } from '../world/sim';
@@ -54,7 +54,7 @@ import {
 type Line = { s: string; t: string; e?: string };
 
 export const fillLine = (str: string): string => {
-  const raw = fillNames(lineText(str)).replace(/\{player\}/g, G.state?.hero.name ?? '');
+  const raw = heroMarks(fillNames(lineText(str)), G.state?.hero.name ?? '');
   const out = G.state ? matchDayWord(G.state, raw) : raw;
   noteSource(out, str);
   return out;
@@ -406,7 +406,7 @@ export async function knockScene(n: NpcId, room: string): Promise<void> {
     Sound.knock();
     if (TL) { await toiletKnock(n, room, TL, U); return; }
     const L = knockLines(s, n, shower, prior);
-    await G.ui.playStory([{ speaker: 'narrator', text: U.knocked }, { speaker: n, text: shower ? L.open_s : L.open, expr: 'surprise' }], { plainHk: true });
+    await G.ui.playStory([{ speaker: 'narrator', text: U.knocked }, { speaker: n, text: fillWash(s, shower ? L.open_s : L.open, {}, n), expr: 'surprise' }], { plainHk: true });
     const pick = await choose<KnockPick>(nm, U.afterQ, [
       { label: U.sorry, value: 'sorry', kind: 'secondary' },
       { label: U.talk, value: 'talk', kind: 'secondary' },
