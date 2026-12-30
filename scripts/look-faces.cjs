@@ -44,7 +44,7 @@ const INIT=(HEADS)=>{
     try{
     for(const e of document.querySelectorAll('body *')){
       let url=e.tagName==='IMG'?e.currentSrc||e.src:'' , bg=false; const cs=getComputedStyle(e);
-      if(!url&&cs.backgroundImage.includes('portrait_')){url=(cs.backgroundImage.match(/url\("?([^")]+)/)||[])[1]||'';bg=true;}
+      if((!url||url.startsWith('data:'))&&cs.backgroundImage.includes('portrait_')){url=(cs.backgroundImage.match(/url\("?([^")]+)/)||[])[1]||'';bg=true;}
       const m=url&&decodeURIComponent(url).match(/portrait_[a-z0-9_]+/); if(!m||/_ring|day12/.test(url))continue;
       const H0=window.__lookHead(url); if(!H0)continue;
       const r=e.getBoundingClientRect(); if(r.width<8||r.height<8)continue;

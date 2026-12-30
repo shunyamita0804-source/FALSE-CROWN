@@ -6,6 +6,7 @@ import { drawEmblem, drawFace, drawPortrait } from '../assets/placeholders';
 import { HERO_PALETTES, NPC_BY_ID, type NpcId } from '../data/characters';
 import { hashString } from '../core/rng';
 import portraitsJson from '../data/portraits.json';
+import { faceIconBox, FACE_ICON_SIZE as ICON, headCropBox, PORTRAIT_H as PH, PORTRAIT_W as PW } from '../data/headfit';
 import { button, h } from './dom';
 import { isLoaded, loadImage } from './loading';
 import { setBedroomHero } from '../world/furniture';
@@ -337,7 +338,7 @@ export function faceCropCss(b: FaceBox): string {
 }
 
 /** 丸い顔アイコン専用の絵（characters/<人>/face_icon、512 角・背景つき。納品 v1 2026-11-30）。届いている人はこれを丸く出す。
- *  絵は頭と肩まで入っていて小さい丸では顔が小さいので、目の少し上（縦 42%）を中心に 1.2 倍で出す（頭の上・あごは丸に残る） */
+ *  絵ごとに頭の大きさと位置が違うので、faceIconBox の範囲だけを見せて全員そろえる */
 function faceIconUrl(id: string): string | null {
   return assetUrl(`characters/${charFolder(id === 'host' ? 'host_observer' : id, heroGender)}/face_icon`);
 }
@@ -347,10 +348,42 @@ export function sleepFaceUrl(id: string): string | null {
   return assetUrl(`characters/${charFolder(id === 'host' ? 'host_observer' : id, heroGender)}/face_sleep`);
 }
 
+// ---------------- 顔の大きさと位置をそろえる（D-3298） ----------------
+// 頭の大きさは人で違うので、枠に出す範囲を data/headfit.ts の表（頭の倍率・目の高さ・頭の中心）から決める。
+const pct2 = (n: number) => Math.round(n * 100) / 100;
+function faceIconCss(id: string, url: string): string {
+  const { x, y, size } = faceIconBox(charFolder(id === 'host' ? 'host_observer' : id, heroGender));
+  const at = (v: number) => (ICON - size < 1 ? 50 : pct2((v / (ICON - size)) * 100));
+  return `background-image:url("${url}");background-repeat:no-repeat;background-size:${pct2((ICON / size) * 100)}% auto;background-position:${at(x)}% ${at(y)}%`;
+}
+/** アップ絵から、頭の大きさをそろえて切り抜いて見せる背景の指定。aspect は枠の 縦÷横。
+ *  背景の指定なので、枠の大きさを CSS で変えても（縦横の比が同じなら）同じ切り抜きになる */
+export function headCropCss(id: string, expr = 'normal', aspect = 1): string {
+  const { x, y, w, h: hh } = headCropBox(charFolder(id, heroGender), aspect);
+  return `background-image:url("${portraitUrl(id, expr)}");background-repeat:no-repeat;background-size:${pct2((PW / w) * 100)}% auto;background-position:${PW - w < 1 ? 50 : pct2((x / (PW - w)) * 100)}% ${pct2((y / (PH - hh)) * 100)}%`;
+}
+/** 透明な 1px の絵。<img> の大きさ・枠・丸みの CSS をそのまま使い、中身は背景で切り抜いて見せる */
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+/** 小さい枠に出す、頭の大きさをそろえたアップ絵（表情つき）。<img src=portraitUrl()> を枠で切ると、人によって顔の大きさが変わる */
+export const headCrop = (id: string, expr = 'normal', aspect = 1, cls = ''): HTMLImageElement =>
+  h('img', { class: cls, src: BLANK, alt: '', draggable: false, style: headCropCss(id, expr, aspect) }) as HTMLImageElement;
+/** headCrop の表情を替える。絵が読めてから替えるので、替わる時に消えない */
+export function setHeadCrop(el: HTMLImageElement, id: string, expr: string, aspect = 1): void {
+  const url = portraitUrl(id, expr), css = headCropCss(id, expr, aspect);
+  el.dataset.want = url;
+  void loadImage(url).then(() => { if (el.dataset.want === url) el.style.cssText = css; });
+}
+/** face() と同じ顔を <img> で出す（枠の CSS が img に書いてある画面用） */
+export function faceImg(id: string, cls = '', alt = ''): HTMLImageElement {
+  const icon = faceIconUrl(id), box = styleOf(id)?.face;
+  const css = icon ? faceIconCss(id, icon) : box ? `background-image:url("${faceUrl(id)}");background-repeat:no-repeat;${faceCropCss(box)}` : '';
+  return h('img', { class: cls, src: css ? BLANK : faceUrl(id), alt, draggable: false, ...(css ? { style: css } : {}) }) as HTMLImageElement;
+}
+
 /** キャンバスに丸い顔を描く元の絵と、その中の正方形（左上・一辺、元の画素）。顔アイコンの絵は顔だけを大きく（小さい丸で背景や肩が目立たないように） */
 export function faceSource(id: string): { url: string; box: ((w: number, h: number) => { x: number; y: number; size: number }) } {
   const icon = faceIconUrl(id);
-  if (icon) return { url: icon, box: (w, h) => { const size = Math.min(w, h) * 0.5; return { x: (w - size) / 2, y: h * 0.45 - size / 2, size }; } };
+  if (icon) return { url: icon, box: (w) => { const k = w / ICON, b = faceIconBox(charFolder(id === 'host' ? 'host_observer' : id, heroGender)), size = b.size * 0.62; return { x: (b.x + (b.size - size) / 2) * k, y: (b.y + (b.size - size) * 0.45) * k, size: size * k }; } };
   const b = styleOf(id)?.face;
   if (b) return { url: faceUrl(id), box: () => ({ x: b.x - b.size / 2, y: b.y - b.size / 2, size: b.size }) };
   return { url: faceUrl(id), box: (w, h) => { const size = Math.min(w, h); return { x: (w - size) / 2, y: 0, size }; } };
@@ -358,7 +391,7 @@ export function faceSource(id: string): { url: string; box: ((w: number, h: numb
 
 export function face(id: string, cls = ''): HTMLElement {
   const icon = faceIconUrl(id);
-  if (icon) return h('span', { class: `face face-icon ${cls}`, style: `background-image:url("${icon}")`, role: 'img' });
+  if (icon) return h('span', { class: `face face-icon ${cls}`, style: faceIconCss(id, icon), role: 'img' });
   // 専用の絵が無い人で、切り抜きの決まっている人は、顔の部分を丸い枠いっぱいに拡大して見せる（画像は加工しない。枠の大きさに関係なく同じ切り抜き）
   const box = styleOf(id)?.face;
   if (box) return h('span', { class: `face face-crop ${cls}`, style: `background-image:url("${faceUrl(id)}");${faceCropCss(box)}`, role: 'img' });

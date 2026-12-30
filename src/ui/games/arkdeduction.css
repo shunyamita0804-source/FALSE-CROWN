@@ -373,6 +373,7 @@
   width: 140px;
   height: 170px;
   border-radius: 8px;
+  background-color: #141c3a;
   filter: brightness(0.4) saturate(0.4);
 }
 .ark2-dead-person:after {

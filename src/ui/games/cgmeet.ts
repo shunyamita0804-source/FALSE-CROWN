@@ -15,7 +15,7 @@ import { t } from '../../i18n/i18n';
 import { capOf, GATES, ptsOf, type BoardVerdict, type CgView, type Gate } from '../../matches/cg';
 import { deskLine, depthOf, easygoing, planFor, readingOf, tableOf, targetOf, type Claim, type Levels, type Table, type Terms } from '../../matches/cgmeet';
 import type { AiCtx } from '../../matches/types';
-import { faceUrl, portraitUrl } from '../art';
+import { faceImg, portraitUrl } from '../art';
 import { closeLayer, closeX, h, openLayer, type Child, type Layer } from '../dom';
 import './cgmeet.css';
 
@@ -179,7 +179,7 @@ export function openGateMeeting(c: GateMeetCtx): Promise<MeetResult> {
     const nap = (ms: number) => hold<void>((done) => window.setTimeout(() => done(), ms));
 
     // ---- 台詞 ----
-    const face = (id: CharId, cls = '') => h('img', { class: cls, src: faceUrl(id), alt: c.nm(id) });
+    const face = (id: CharId, cls = '') => faceImg(id, cls, c.nm(id));
     const talkOn = (on: boolean) => { for (const e of [box, name, nx]) e.hidden = !on; };
     const show = (id: NpcId, mood: string) => {
       const src = meetImg(id, mood);

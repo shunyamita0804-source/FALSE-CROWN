@@ -8,7 +8,7 @@ import { Sound } from '../../audio/audio';
 import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { standRows } from '../../matches/stand_rows';
-import { portraitUrl } from '../art';
+import { headCrop, setHeadCrop } from '../art';
 import { h } from '../dom';
 import type { MatchUi } from '../matchui';
 import { playScene, sceneHint, type SceneStep } from './bigscene';
@@ -28,7 +28,7 @@ function roundStep(ui: MatchUi, rows: ReturnType<typeof standRows>, title: strin
     const bar = h('i', { style: wide(r.before) });
     const sum = h('b', { class: 'aby-sum' }, String(r.before));
     const tag = r.after === low && lows.length < rows.length ? h('span', { class: 'aby-tag' }, t(lows.length > 1 ? 'abyss.tie' : 'abyss.last')) : null;
-    const el = h('div', { class: `aby-row${r.id === 'hero' ? ' me' : ''}`, style: `--at:${r.at}` }, no, h('img', { src: portraitUrl(r.id, 'normal'), alt: '' }),
+    const el = h('div', { class: `aby-row${r.id === 'hero' ? ' me' : ''}`, style: `--at:${r.at}` }, no, headCrop(r.id),
       h('b', { class: 'aby-name' }, nameOf(ui, r.id)), h('span', { class: 'aby-bar' }, bar), h('b', { class: `aby-gain${r.after === r.before ? ' none' : r.after < r.before ? ' down' : ''}` }, signed(r.after - r.before)), sum, tag);
     return { r, el, no, bar, sum };
   });
@@ -75,7 +75,7 @@ function finalStep(ui: MatchUi, groups: CharId[][], score: Record<string, number
   const lastGroup = groups[groups.length - 1];
   const even = lastGroup.length > 1;
   const card = order.map((id) => {
-    const img = h('img', { src: portraitUrl(id, 'normal'), alt: '' });
+    const img = headCrop(id, 'normal', 330 / 270);
     const at = groups.findIndex((g) => g.includes(id));
     const bottom = at === groups.length - 1;
     const no = 1 + groups.slice(0, at).reduce((n, g) => n + g.length, 0);
@@ -88,7 +88,7 @@ function finalStep(ui: MatchUi, groups: CharId[][], score: Record<string, number
   const late = card.slice(card.length - keep);
   const show = (c: (typeof card)[number]) => {
     c.el.classList.add('on', c.bottom ? (even ? 'even' : 'bottom') : 'safe');
-    c.img.src = portraitUrl(c.id, c.bottom ? (even ? 'wary' : 'sad') : 'smile');
+    setHeadCrop(c.img, c.id, c.bottom ? (even ? 'wary' : 'sad') : 'smile', 330 / 270);
   };
   // 顔は並び順で決まりが分からないように、参加順で置く
   // 点が同じなのに「1位」と「最下位」に分かれた時は、何で決まったかを書く（同点の次の基準は、競技ごとの ranking）

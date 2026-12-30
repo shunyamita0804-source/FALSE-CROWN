@@ -66,7 +66,7 @@
 :root .cgr-btn.g-white:is(.on, :active) i { background-image: url('/assets/ui/v11/day12/gate_ball_white_selected.webp'), url('/assets/ui/v11/day12/gate_ball_white_normal.webp'); }
 
 /* ---- アークの感染の印（K2 の封蝋）。顔・名前・秒数はそのまま、赤い × だけを替える ---- */
-:root .ark2-dead-person:after { content: ''; inset: auto; left: 50%; top: 66px; width: 128px; height: 127px; margin-left: 2px; background: url('/assets/ui/v11/common/seal_infected.webp') center / contain no-repeat; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.7)); }
+:root .ark2-dead-person:after { content: ''; inset: auto; left: 50%; top: 104px; width: 62px; height: 62px; margin-left: -31px; background: url('/assets/ui/v11/common/seal_infected.webp') center / contain no-repeat; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.7)); }
 :root .ark2-dead-person .face { filter: brightness(0.62) saturate(0.5); }
 
 /* DAY7 の配り直し：一面の紺の無地だったので、卓の絵（K4）を敷く */

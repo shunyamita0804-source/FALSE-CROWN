@@ -2,6 +2,7 @@ import { t as tt } from '../../../i18n/i18n';
 import { readMs } from './facts';
 import { $, $$, FX, TB, U, WD, hold, label, later, short } from './ctx';
 import { heard, speak } from './voice';
+import { headVars } from '../../headfit';
 
 /** 帯の種類。gold＝良い、navy＝悪い、blue＝どちらでもない、red＝解任・クビ、name＝名指し、vs＝対決（相手の顔も出す） */
 type CutKind = 'gold' | 'navy' | 'blue' | 'red' | 'name' | 'vs';
@@ -31,7 +32,7 @@ export function initTable(): void {
     $('#cmd').hidden = $('#dlg').hidden = true;
     e.innerHTML =
       '<div class="stps"></div>' +
-      L.map((p: any) => `<div class="p" data-i="${p.i}" style="left:${X(p) + pit / 2 - w / 2}px;width:${w}px"><img src="${U.pic(p)}" alt=""></div>`).join('') +
+      L.map((p: any) => `<div class="p" data-i="${p.i}" style="left:${X(p) + pit / 2 - w / 2}px;width:${w}px"><img src="${U.pic(p)}" alt="" style="${headVars(p.who)}"></div>`).join('') +
       '<div class="tbl8"></div>' +
       L.map(
         (p: any) =>
