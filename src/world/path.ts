@@ -5,6 +5,9 @@ export interface P {
   y: number;
 }
 
+const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+let cameBuf = new Int32Array(0), gBuf = new Float64Array(0);
+
 /** 4方向 A*。blocked は衝突グリッド、occupied は一時的に避けたいマス */
 export function findPath(grid: boolean[][], from: P, to: P, occupied?: Set<string>, maxIter = 4000): P[] | null {
   const h = grid.length;
@@ -13,8 +16,10 @@ export function findPath(grid: boolean[][], from: P, to: P, occupied?: Set<strin
   if (to.x < 0 || to.y < 0 || to.x >= w || to.y >= h) return null;
   if (grid[to.y][to.x]) return null;
   const open: { x: number; y: number; f: number; g: number }[] = [{ x: from.x, y: from.y, f: 0, g: 0 }];
-  const came = new Map<number, number>();
-  const gScore = new Map<number, number>([[key(from.x, from.y), 0]]);
+  // 作業場は使い回す（1回ごとに Map を2つ作ると、歩いている間ずっと使い捨てのデータが出る）
+  if (cameBuf.length < w * h) { cameBuf = new Int32Array(w * h); gBuf = new Float64Array(w * h); }
+  const came = cameBuf.fill(-1, 0, w * h), gScore = gBuf.fill(Infinity, 0, w * h);
+  gScore[key(from.x, from.y)] = 0;
   let iter = 0;
   while (open.length && iter++ < maxIter) {
     let bi = 0;
@@ -25,13 +30,13 @@ export function findPath(grid: boolean[][], from: P, to: P, occupied?: Set<strin
       let k = key(cur.x, cur.y);
       while (k !== key(from.x, from.y)) {
         path.push({ x: k % w, y: Math.floor(k / w) });
-        const prev = came.get(k);
-        if (prev === undefined) break;
+        const prev = came[k];
+        if (prev === undefined || prev < 0) break;
         k = prev;
       }
       return path.reverse();
     }
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    for (const [dx, dy] of DIRS) {
       const nx = cur.x + dx;
       const ny = cur.y + dy;
       if (nx < 0 || ny < 0 || nx >= w || ny >= h || grid[ny][nx]) continue;
@@ -39,9 +44,9 @@ export function findPath(grid: boolean[][], from: P, to: P, occupied?: Set<strin
       const extra = !isGoal && occupied?.has(`${nx},${ny}`) ? 6 : 0;
       const ng = cur.g + 1 + extra;
       const nk = key(nx, ny);
-      if (ng < (gScore.get(nk) ?? Infinity)) {
-        gScore.set(nk, ng);
-        came.set(nk, key(cur.x, cur.y));
+      if (ng < gScore[nk]) {
+        gScore[nk] = ng;
+        came[nk] = key(cur.x, cur.y);
         open.push({ x: nx, y: ny, g: ng, f: ng + Math.abs(nx - to.x) + Math.abs(ny - to.y) });
       }
     }

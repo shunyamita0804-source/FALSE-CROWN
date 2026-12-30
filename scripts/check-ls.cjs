@@ -684,7 +684,7 @@ const english = async (page) => {
             await shot('08-1-lying');
           } else if (shots.has('bedask' + s.ls.stage)) {
             // 12-14：夜は主人公が寝るまで終わらない。断られた後は床で寝る
-            await page.evaluate(() => window.__lsBed(-1)); await page.waitForTimeout(400);
+            await page.evaluate(() => { const m = window.__fc.G.state.match.state, b = m.teams[m.p.hero.team].beds; window.__lsBed(b.length < 3 ? -1 : b.findIndex((x) => !x.people.length)); }); await page.waitForTimeout(400);
           } else {
             const occ = st.beds.findIndex((p) => p.length === 1);
             if (occ < 0) { await tick(20); if ((await snap()).ls.phase === 'sleep' && st.beds.every((p) => p.length === 0)) continue; }

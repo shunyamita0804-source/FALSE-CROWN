@@ -26,7 +26,7 @@ import {
 import { CAM_KINDS, GOUKON_DECLINE, type GoukonMoment } from '../core/tvshow';
 import { assetUrl } from '../assets/registry';
 import { MATCHES } from '../matches/registry';
-import { clockMinutes } from '../core/clock';
+import { clockMinutes, fmtClock } from '../core/clock';
 import { adjustRel, aliveIds, rel, shortName } from '../core/state';
 import { hashString } from '../core/rng';
 import { MARRIED } from '../core/lover';
@@ -41,10 +41,10 @@ import { awaitsHero, inCubicle, onStage } from '../world/presence';
 import { npcConfessLines } from '../core/tvConfess';
 import { VIEWERS, flowFor, lettersFor } from '../core/tvViewers';
 import { popBubble, reactLine } from '../npc/reactBubble';
-import { homeOf } from '../world/rooms';
+import { homeOf, placeTitle } from '../world/rooms';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { fixCalls } from '../npc/lineCtx';
-import { getLang } from '../i18n/i18n';
+import { getLang, t as ui } from '../i18n/i18n';
 import { lineText } from '../i18n/data';
 import type { GameState } from '../core/types';
 
@@ -69,10 +69,10 @@ function ready(s: GameState, key: string, onArm?: () => void): boolean {
 const pickOf = <T,>(s: GameState, arr: readonly T[], key: string): T => arr[hashString(`${s.seed}:${key}`) % arr.length];
 const nameOf = (s: GameState, id: string): string =>
   id === 'narrator' ? '' : id === 'hero' ? s.hero.name : id.startsWith('studio_') ? studioName(id) : id in NPC_BY_ID ? shortName(s, id as NpcId) : '';
-type V = { a?: CharId; b?: CharId; votes?: string; m?: CharId; text?: string; game?: string; cam?: string; day?: number };
+type V = { a?: CharId; b?: CharId; votes?: string; m?: CharId; text?: string; game?: string; cam?: string; day?: number; to?: string; to2?: string };
 /** {a} の代わりに文（合コンの組の並び）を入れる時は v.text。{game} は競技の名前、{cam} はカメラの番号 */
 const fillT = (s: GameState, t: string, v: V = {}): string =>
-  fillLine(fillTv(s, v.text ? t.replace(/\{a\}/g, v.text) : t, v)).replace(/\{game\}/g, v.game ?? '').replace(/\{cam\}/g, v.cam ?? '').replace(/\{day\}/g, String(v.day ?? ''));
+  fillLine(fillTv(s, v.text ? t.replace(/\{a\}/g, v.text) : t, v)).replace(/\{game\}/g, v.game ?? '').replace(/\{cam\}/g, v.cam ?? '').replace(/\{day\}/g, String(v.day ?? '')).replace(/\{to\}/g, v.to ?? '').replace(/\{to2\}/g, v.to2 ?? '');
 const who = (l: TvLine, v: V): string => (l.s === '{a}' ? v.a ?? 'narrator' : l.s === '{b}' ? v.b ?? 'narrator' : l.s === '{m}' ? v.m ?? 'narrator' : l.s);
 const lines = (s: GameState, ls: readonly TvLine[], v: V = {}): Line[] => ls.map((l) => { const w = who(l, v); return { who: w, name: nameOf(s, w), text: fillT(s, l.t, v), expr: l.e }; });
 const story = (s: GameState, ls: readonly TvLine[], v: V = {}) => toStory(ls.map((l) => ({ s: who(l, v), t: fillTv(s, v.text ? l.t.replace(/\{a\}/g, v.text) : l.t, v), e: l.e })));
@@ -257,11 +257,20 @@ const CAM_ROOM_BG: Record<string, { img: string; pos: string }> = {
   living_hallway: { img: 'maps/3f/living_hallway', pos: '50% 30%' },
 };
 
+/** 映像の時刻。消灯（24:00）の後に起きた事なので 0 時台。歩き回っていた人は、もっと遅い 1 時台（前は「消灯後」と言いながら 23 時台が出ていた） */
+function camTime(s: GameState, hl: Highlight): string {
+  if (hl.at !== undefined) return fmtClock(hl.at % 1440);
+  const n = hashString(`${s.seed}:${s.day}:t`);
+  const roam = hl.kind === 'camRoam' || hl.kind === 'camRoamTwo' || hl.kind === 'camRoamPair';
+  return roam ? `01:${String(5 + (n % 50)).padStart(2, '0')}` : `00:${String(10 + (n % 49)).padStart(2, '0')}`;
+}
+
 /** 名場面の映像の中身 */
 function clipOf(s: GameState, hl: Highlight): { view: ClipView; v: V } {
   const H = hlTexts(s, hl);
   const g = tvOf(s).goukon;
-  let v: V = { a: hl.a, b: hl.b, game: gameName(hl.game), cam: hl.cam, day: hl.day };
+  const goal = (k?: string): string => (!k ? '' : k === 'fridge' ? ui('tv.toFridge') : placeTitle(s, k));
+  let v: V = { a: hl.a, b: hl.b, game: gameName(hl.game), cam: hl.cam, day: hl.day, to: goal(hl.to), to2: goal(hl.to2) };
   let bg = 'confession_room';
   let bgSrc: string | undefined;
   let bgPos: string | undefined;
@@ -305,9 +314,14 @@ function clipOf(s: GameState, hl: Highlight): { view: ClipView; v: V } {
     case 'camCaught': cast = [{ id: 'hero', expr: 'surprise' }]; break;
     case 'camCaughtDuo': cast = [{ id: 'hero', expr: 'surprise' }, { id: hl.b!, expr: 'surprise' }]; break;
     case 'camShadow': cast = []; break;
-    case 'camVisit': cast = [{ id: 'hero', expr: 'normal' }]; break;
-    case 'camVisitNpc': cast = [{ id: hl.a!, expr: 'normal' }]; break;
-    case 'camNightNpc': cast = [{ id: hl.a!, expr: 'normal' }]; break;
+    // 訪ねた人と、扉を開けた人の 2 人を映す（前は訪ねた方だけで、主人公しか映っていなかった。2026-12-30 本人）
+    case 'camVisit': cast = [{ id: 'hero', expr: 'normal' }, { id: hl.a!, expr: 'surprise' }]; break;
+    case 'camVisitNpc': cast = [{ id: hl.a!, expr: 'normal' }, { id: 'hero', expr: 'surprise' }]; break;
+    case 'camNightNpc': cast = [{ id: hl.a!, expr: 'normal' }, { id: hl.b!, expr: 'surprise' }]; break;
+    // 消灯後に廊下を歩いていた人（core/nightRoam.ts）
+    case 'camRoam': cast = [{ id: hl.a!, expr: 'wary' }]; break;
+    case 'camRoamTwo': cast = [{ id: hl.a!, expr: 'normal' }, { id: hl.b!, expr: 'wary' }]; break;
+    case 'camRoamPair': cast = [{ id: hl.a!, expr: 'wary' }, { id: hl.b!, expr: 'normal' }]; break;
     // 奈落棟の脱獄：盗まれた人（生活棟の夜の絵）
     case 'escTheft': bg = 'living_night'; cast = [{ id: hl.a!, expr: 'surprise' }]; break;
     default: bg = 'studio_wide'; break;
@@ -318,7 +332,7 @@ function clipOf(s: GameState, hl: Highlight): { view: ClipView; v: V } {
     const room = CAM_ROOM_BG[hl.place ?? 'dining'] ?? CAM_ROOM_BG.dining;
     bgSrc = assetUrl(room.img) ?? undefined;
     bgPos = room.pos;
-    cam = { id: hl.cam ?? '01', time: hl.kind === 'camVisit' || hl.kind === 'camVisitNpc' || hl.kind === 'camNightNpc' ? '23:4' + (hashString(`${s.seed}:${s.day}:t`) % 10) : '00:' + String(10 + (hashString(`${s.seed}:${s.day}:t`) % 49)).padStart(2, '0'), shadow: hl.kind === 'camShadow' };
+    cam = { id: hl.cam ?? '01', time: camTime(s, hl), shadow: hl.kind === 'camShadow' };
     v.cam = cam.id;
   }
   // 視聴者の声：4 件（日と場面で並びが変わる）。1 件は盛り上がり。カメラの映像は出演者の頭の上の吹き出しに出す

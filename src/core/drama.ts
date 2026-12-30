@@ -63,6 +63,7 @@ export const DRAMA = {
 
 // ---------------- 台本の形 ----------------
 
+/** s：話す人。'+' は駆けつける、'*' はその場の人の声、'>' は個室の場面でここから廊下へ出る */
 export interface DramaLine { s: string; t?: string; e?: string; k?: string; n?: number; if?: string[] }
 export type DramaFx = (string | number)[];
 export interface DramaAfter { who: string; tone?: AfterTone; lines?: AfterText[]; k?: string; if?: string[] }
@@ -145,6 +146,8 @@ export interface DramaState {
   guess?: { kind: string; day: number; n: number };
   /** 部屋で待っている人 */
   visit?: { id: string; npc: NpcId; vars: Vars; until: number; day: number };
+  /** 個室の場面の直後、まだふつうに話せない人（simTime。app/drama.ts の disperse） */
+  hush?: Partial<Record<NpcId, number>>;
   /** ワットが付きまとわない日（この日まで）・もう付きまとわない */
   rest?: number;
   stopped?: boolean;

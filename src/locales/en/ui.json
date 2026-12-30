@@ -1107,7 +1107,7 @@
   "act.stand": "Stand",
   "act.table": "Plan",
   "act.bed": "Rest",
-  "knock.away": "No answer. {name} seems to be out.",
+  "knock.away": "No answer. {name} seems to be out.", "tv.toFridge": "the fridge in the living room", "knock.hush": "No answer. {name} is in there, but the door stays shut.", "knock.hushTalk": "{name} avoids your eyes and says nothing.",
   "knock.yes": "{name} opened the door.",
   "knock.no.busy": "{name} can't talk right now.",
   "knock.no.distrust": "{name} didn't open the door. They seem wary of you.",

@@ -158,9 +158,10 @@ export interface TvState {
 /**
  * 館の固定カメラ（廊下・リビング・ホール・受付・会議室。個室・シャワー・トイレには無い）に映ったこと。
  * caught＝抜け出しで見つかった（a＝主人公、b＝一緒に来た人）、shadow＝見つからなかったが影が映った、
- * visit＝夜に a が b の部屋を訪ねた（廊下のカメラ）
+ * visit＝夜に a が b の部屋を訪ねた（廊下のカメラ）、
+ * roam＝消灯後に a（と、別々に b）が廊下を歩いて place（place2）へ行った、roamPair＝a と b が並んで place へ行った（core/nightRoam.ts）
  */
-export interface CamClip { kind: 'caught' | 'shadow' | 'visit'; a: CharId; b?: CharId; cam?: string; place?: string }
+export interface CamClip { kind: 'caught' | 'shadow' | 'visit' | 'roam' | 'roamPair'; a: CharId; b?: CharId; cam?: string; place?: string; place2?: string }
 
 /** カメラに映ったことを、その夜の分として残す（同じ組は 1 回） */
 export function recordCam(s: GameState, c: CamClip): void {
@@ -305,15 +306,17 @@ export function heroBand(rows: RankRow[]): 'top' | 'mid' | 'low' {
 // ---------------- 昨夜の名場面 ----------------
 
 export type HighlightKind = 'confTrust' | 'confWary' | 'confRival' | 'confLove' | 'confLoveRival' | 'confStrong' | 'confHumble' | 'confSilent' | 'npcConfTrust' | 'npcConfWary' | 'npcConfLove' | 'confMiss' | 'confDay' | 'confEve' | 'npcConfFinal' | 'confSkip' | 'goukon' | 'goukonNone' | 'goukonHands' | 'dating' | 'elim' | 'quiet'
-  | 'mainTop' | 'mainFlop' | 'prisonTop' | 'betray' | 'camCaught' | 'camCaughtDuo' | 'camShadow' | 'camVisit' | 'camVisitNpc' | 'camNightNpc' | 'escTheft';
+  | 'mainTop' | 'mainFlop' | 'prisonTop' | 'betray' | 'camCaught' | 'camCaughtDuo' | 'camShadow' | 'camVisit' | 'camVisitNpc' | 'camNightNpc' | 'camRoam' | 'camRoamTwo' | 'camRoamPair' | 'escTheft';
 /** game＝その競技の名前の鍵（メインマッチ・奈落マッチ）、cam＝カメラの番号、place＝映った場所（館の部屋の名前の鍵） */
 const NPC_CONF_KIND: Record<NpcClip['kind'], HighlightKind> = { trust: 'npcConfTrust', wary: 'npcConfWary', love: 'npcConfLove', final: 'npcConfFinal' };
 /** 告白部屋の名場面か（主人公・NPC・来なかった夜） */
 export const isConfClip = (hl: Highlight): boolean => hl.kind.startsWith('conf') || hl.kind.startsWith('npcConf');
-export interface Highlight { kind: HighlightKind; a?: CharId; b?: CharId; pairs?: [CharId, CharId][]; game?: string; cam?: string; place?: string; /** 告白部屋を撮った棟 */ wing?: 'living' | 'prison'; /** 忘れられない日 */ day?: number; /** 決勝の相手への言葉 */ stance?: 'strong' | 'humble' | 'silent' }
+export interface Highlight { kind: HighlightKind; a?: CharId; b?: CharId; pairs?: [CharId, CharId][]; game?: string; cam?: string; place?: string; /** 歩いて行った先（core/nightRoam.ts の RoamPlace） */ to?: string; to2?: string; /** 映った時刻（分。無ければ消灯の後） */ at?: number; /** 告白部屋を撮った棟 */ wing?: 'living' | 'prison'; /** 忘れられない日 */ day?: number; /** 決勝の相手への言葉 */ stance?: 'strong' | 'humble' | 'silent' }
 
 /** カメラの映像として流す名場面（暗視の画面・頭の上の吹き出しのコメント） */
-export const CAM_KINDS: ReadonlySet<HighlightKind> = new Set(['camCaught', 'camCaughtDuo', 'camShadow', 'camVisit', 'camVisitNpc', 'camNightNpc']);
+export const CAM_KINDS: ReadonlySet<HighlightKind> = new Set(['camCaught', 'camCaughtDuo', 'camShadow', 'camVisit', 'camVisitNpc', 'camNightNpc', 'camRoam', 'camRoamTwo', 'camRoamPair']);
+/** NPC だけが映った夜の映像（ほかの名場面とは別の枠で流す） */
+const NIGHT_NPC: ReadonlySet<HighlightKind> = new Set(['camNightNpc', 'camRoam', 'camRoamTwo', 'camRoamPair']);
 
 /** 二人きりの映像の、映っている二人（主人公を含む） */
 function duoOf(hl: Highlight): [CharId, CharId] | null {
@@ -358,7 +361,8 @@ export function hlTexts(s: GameState, hl: Highlight): { telop: string; lines: Tv
 
 /**
  * 昨夜（前の日）の名場面。主人公の告白は全部、ほかは TV.clipsMax まで。
- * 並び：合コン → 館のカメラ（主人公）→ 競技（メインマッチの一番か、やらかし）→ 裏切り → 脱落 → 付き合い始め → 館のカメラ（NPC）→ NPC の本音
+ * 館のカメラに映った NPC は別の枠（主人公も映った朝は 1 つ、映らなかった朝は 2 つまで）。
+ * 並び：合コン → 館のカメラ（主人公）→ 館のカメラ（NPC）→ 競技（メインマッチの一番か、やらかし）→ 裏切り → 脱落 → 付き合い始め。告白部屋は頭の 1 つの次
  */
 export function highlightsFor(s: GameState): Highlight[] {
   const tv = tvOf(s);
@@ -410,9 +414,21 @@ export function highlightsFor(s: GameState): Highlight[] {
   if (h?.prisonGame && h.prisonRanking.length && !(h.eliminated ?? []).length && live(s, h.prisonRanking[0])) out.push({ kind: 'prisonTop', a: h.prisonRanking[0], game: h.prisonGame });
   const dated = (s.dating?.pairs ?? []).filter((p) => p.day === y && p.a !== 'hero' && p.b !== 'hero' && !(g?.day === y && g.dated.some(([a, b]) => (a === p.a && b === p.b) || (a === p.b && b === p.a))));
   for (const p of dated.slice(0, 1)) out.push({ kind: 'dating', a: p.a, b: p.b });
-  // 館のカメラ：NPC が夜に別の人の部屋を訪ねた（廊下のカメラ）
-  const nv = s.facts.find((f) => f.type === 'invite' && f.day === y && f.actors.length === 2 && !f.actors.includes('hero') && /訪ねた（入室）/.test(f.text) && f.actors.every((x) => live(s, x)));
-  if (nv) out.push({ kind: 'camNightNpc', a: nv.actors[0], b: nv.actors[1], cam: 'H2', place: 'living_hallway' });
+  // 館のカメラ：NPC が夜に別の人の部屋を訪ねた（廊下のカメラ）。昼に訪ねた物は「昨夜」と言わない
+  const lateAt = (f: { phase: string; data?: Record<string, unknown> }): boolean => f.phase === 'curfew' || (f.phase === 'night' && Number(f.data?.min ?? 0) >= CLOCK.nightwear);
+  const nv = s.facts.find((f) => f.type === 'invite' && f.day === y && lateAt(f) && f.actors.length === 2 && !f.actors.includes('hero') && /訪ねた（入室）/.test(f.text) && f.actors.every((x) => live(s, x)));
+  const nights: Highlight[] = [];
+  if (nv) nights.push({ kind: 'camNightNpc', a: nv.actors[0], b: nv.actors[1], cam: 'H2', place: 'living_hallway', ...(nv.data?.min !== undefined ? { at: Number(nv.data.min) } : {}) });
+  // 館のカメラ：消灯後に歩いていた NPC（その夜に本当に起きていた人だけ。core/nightRoam.ts）。もう館にいない人は映さない
+  for (const c of cams) {
+    if (c.kind === 'roamPair' && c.b && live(s, c.a) && live(s, c.b)) nights.push({ kind: 'camRoamPair', a: c.a, b: c.b, cam: c.cam, place: 'living_hallway', to: c.place });
+    else if (c.kind === 'roam') {
+      const two = [{ id: c.a, to: c.place }, ...(c.b ? [{ id: c.b, to: c.place2 }] : [])].filter((p) => live(s, p.id));
+      if (two.length > 1) nights.push({ kind: 'camRoamTwo', a: two[0].id, b: two[1].id, cam: c.cam, place: 'living_hallway', to: two[0].to, to2: two[1].to });
+      else if (two.length) nights.push({ kind: 'camRoam', a: two[0].id, cam: c.cam, place: 'living_hallway', to: two[0].to });
+    }
+  }
+  if (nights.length > 1) nights.push(...nights.splice(0, roll(s, `hlNight:${y}`) < 0.5 ? 0 : 1)); // 日によって順を替える
   // 告白部屋のコーナー：主人公と NPC の告白は、どちらも全部流す（2026-12-23 本人「他の NPC も告白部屋に行って、番組にちゃんと出るように」。
   // 前は並びの最後に 1 人分だけ足していて、ほかの名場面が多い朝は上限で落ちていた）。ほかは合わせて TV.clipsMax まで
   const wing = tv.confWing?.[y];
@@ -421,6 +437,9 @@ export function highlightsFor(s: GameState): Highlight[] {
   const npcs: Highlight[] = npcConfessions(s, y).filter((c) => live(s, c.by) && live(s, c.who)).map((c) => ({ kind: NPC_CONF_KIND[c.kind], a: c.by, b: c.who, wing: c.wing }));
   const rest = out.filter((x) => !x.kind.startsWith('conf'));
   const pick = [...rest.slice(0, 1), ...mine, ...npcs, ...rest.slice(1, TV.clipsMax)];
+  // 夜に歩いていた NPC の映像は、主人公のカメラの映像のすぐ後（無ければ頭の 1 つと告白の後）
+  const own = pick.findIndex((x) => CAM_KINDS.has(x.kind));
+  pick.splice(own >= 0 ? own + 1 : Math.min(pick.length, 1 + mine.length + npcs.length), 0, ...nights.slice(0, own >= 0 ? 1 : 2));
   return pick.length ? pick : [{ kind: 'quiet' }];
 }
 
@@ -467,7 +486,7 @@ export function applyAired(s: GameState): void {
       addHeat(s, hl.a, 0.6);
       // 夜に異性の部屋を行き来したのが流れた：その人と付き合っている人は妬く
       if (genderOf(s, hl.a) !== genderOf(s, 'hero')) for (const p of partnersOf(s, hl.a)) if (p !== 'hero' && live(s, p)) adjustRel(s, p, 'hero', { like: TV.visitJealousLike, hostility: TV.visitJealousHostility });
-    } else if (hl.kind === 'camNightNpc' && hl.a && hl.b) { addHeat(s, hl.a, 0.6); addHeat(s, hl.b, 0.4); }
+    } else if (NIGHT_NPC.has(hl.kind) && hl.a) { addHeat(s, hl.a, 0.6); if (hl.b) addHeat(s, hl.b, 0.4); }
     else if (hl.kind === 'betray' && hl.a && hl.b) {
       addHeat(s, hl.a, 1.2);
       addHeat(s, hl.b, 0.6);

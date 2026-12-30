@@ -9,7 +9,7 @@ import { Sound } from '../../audio/audio';
 import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { LS_STAGES } from '../../matches/ls';
-import { bust, portraitUrl } from '../art';
+import { bust, headCrop } from '../art';
 import { h } from '../dom';
 import { playScene, sceneHint, type SceneStep } from './bigscene';
 import { playRanking } from './rankscene';
@@ -24,7 +24,7 @@ export function lsStageSplash(stage: number, team: CharId[]): Promise<void> {
       h('small', null, t(last ? 'ls.stage.lastSub' : 'ls.stage.sub')),
       h('div', { class: 'lss-n' }, last ? h('b', { class: 'word' }, t('ls.stage.last')) : [h('span', null, t('ls.stage.word')), h('b', null, String(stage))]),
       h('div', { class: 'lss-pips' }, ...pips),
-      h('div', { class: 'lss-team' }, ...team.map((id) => h('span', { class: id === 'hero' ? 'me' : '' }, h('img', { src: portraitUrl(id, 'normal'), alt: '' }))))));
+      h('div', { class: 'lss-team' }, ...team.map((id) => h('span', { class: id === 'hero' ? 'me' : '' }, headCrop(id))))));
   return playScene(root, [{
     beats: last ? [[250, () => Sound.se('gong')], [700, () => root.classList.add('pop')]] : [[120, () => { root.classList.add('pop'); Sound.se('phase'); }]],
     hold: last ? 1700 : 1000,

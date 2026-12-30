@@ -65,7 +65,7 @@ import { requestRender, requestSmooth } from "../../display/renderGate";
 import { Sound, type SeName } from "../../audio/audio";
 import { closeTalkLayers, type HallHooks } from "../hall";
 import { button, cancelLayers, h, closeLayer, openLayer, toast, choose, fade, setHidden, type Layer } from "../dom";
-import { face, portraitUrl } from "../art";
+import { face, headCrop, headCropCss } from "../art";
 import { setReceptionCounter } from "../../world/furniture";
 import { canvasImage, releaseCanvasImages, setWorldCanvas, worldCanvasDefs } from "../worldcanvas";
 import { setScreenProvider } from "../worldscreen";
@@ -118,15 +118,26 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     return body?.pos ?? null;
   };
   // 今の ARK の絵（arkfieldart）は「主人公の位置から見える物だけ描く」。幽霊の時は見ている人の位置を主人公の位置として渡す
+  // 絵の側へは、主人公の場所だけ見ている人の場所に替えて見せる。1コマに何百回も読まれるので、入れ物は作り直さない
+  let heroOf: unknown = null, heroView: unknown = null, pOf: unknown = null, pView: unknown = null;
   const artState = new Proxy(s, {
     get(t, k) {
-      if (k === "p")
-        return new Proxy(t.p, {
-          get(pp, id) {
-            if (id === "hero") return { ...pp.hero, pos: focusPos() };
-            return (pp as Record<string | symbol, unknown>)[id];
-          },
-        });
+      if (k === "p") {
+        if (pOf !== t.p) {
+          pOf = t.p;
+          pView = new Proxy(t.p, {
+            get(pp, id) {
+              if (id !== "hero") return (pp as Record<string | symbol, unknown>)[id];
+              if (heroOf !== pp.hero) {
+                heroOf = pp.hero;
+                heroView = new Proxy(pp.hero!, { get: (h, q) => (q === "pos" ? focusPos() : (h as unknown as Record<string | symbol, unknown>)[q]) });
+              }
+              return heroView;
+            },
+          });
+        }
+        return pView;
+      }
       return (t as unknown as Record<string | symbol, unknown>)[k];
     },
   }) as unknown as Ark2State;
@@ -1096,7 +1107,7 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const q = hero().reads?.[id];
     if (!q) return;
     Sound.se("arkgCrystal");
-    const box = h("div", { class: `arkc-read ${q.side}` }, h("i", { class: "orb", style: `background-image:url("${portraitUrl(id)}")` }), h("small", null, ui.name(id)), h("b", null, q.role ? ARKC_ROLE[q.role].name : q.side === "black" ? "黒" : "白"));
+    const box = h("div", { class: `arkc-read ${q.side}` }, h("i", { class: "orb", style: headCropCss(id) }), h("small", null, ui.name(id)), h("b", null, q.role ? ARKC_ROLE[q.role].name : q.side === "black" ? "黒" : "白"));
     const l = openLayer(h("div", { class: "arkc-read-layer", "data-testid": "arkc-read" }, box), { name: "arkcRead", modal: false, pausesClock: false });
     window.setTimeout(() => Sound.se(q.side === "black" ? "arkgBlack" : "arkgFlip", { volume: 0.8 }), 900);
     window.setTimeout(() => closeLayer(l), 3300);
@@ -1184,7 +1195,7 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       h("div", { class: `overlay ark2-death-overlay arkc-break${deaths.length ? "" : " none"}`, "data-testid": "arkc-break" },
         h("small", null, `${gameName()}ラウンド${s.round} 終了`),
         h("h2", null, deaths.length ? `このラウンドで感染 ${deaths.length}人` : "このラウンドの感染なし"),
-        h("div", { class: "ark2-deaths" }, deaths.map((id) => h("div", { class: "ark2-dead-person" }, face(id), h("b", null, ui.name(id))))),
+        h("div", { class: "ark2-deaths" }, deaths.map((id) => h("div", { class: "ark2-dead-person" }, headCrop(id, "normal", 170 / 140, "face"), h("b", null, ui.name(id))))),
         h("p", null, `生き残り ${arkcAlive(s).length}人 · 役職はまだ公開されません。`),
         s.nextSeal ? h("p", { class: "arkc-next-seal" }, `次のラウンドで「${arkcRoomName(s.nextSeal)}」が封鎖されます`) : null,
         breakCount,
@@ -1214,7 +1225,7 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         h("small", null, "INFECTED"),
         h("h2", null, "あなたは感染した"),
         misfire ? h("p", { class: "arkc-misfire" }, "誤爆：味方の感染者は、あなたが協力者だと知らなかった") : null,
-        by ? h("div", { class: "ark2-deaths" }, h("div", { class: "ark2-dead-person" }, face(by), h("b", null, `${ui.name(by)}に襲われた`))) : null,
+        by ? h("div", { class: "ark2-deaths" }, h("div", { class: "ark2-dead-person" }, headCrop(by, "normal", 170 / 140, "face"), h("b", null, `${ui.name(by)}に襲われた`))) : null,
         h("p", null, "ここからは幽霊です。顔を選んで見守り、同じ陣営の仲間を応援できます（陣営の点はまだ入ります）。", arkcGameNo(s) < arkcGames(s) ? "第2ゲームでは復活します。" : ""),
         h("div", { class: "arkc-down-acts" }, acts),
       ),

@@ -177,7 +177,7 @@ html.arkc-field .akx-btn,html.arkc-field .akx-stamp {touch-action:none;}
 .arkc-read-layer.layer {inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:4;}
 .arkc-read-layer.layer * {pointer-events:none;}
 .arkc-read {position:relative;display:flex;flex-direction:column;align-items:center;animation:arkc-read-out .3s ease-in 3s both;}
-.arkc-read .orb {width:260px;height:260px;border-radius:50%;background:#182347 center 10% / 150% auto no-repeat;border:5px solid #cfe6ff;box-shadow:0 0 50px rgba(150,200,255,.7),inset 0 0 60px rgba(180,215,255,.75);animation:arkc-orb .9s ease-out both;}
+.arkc-read .orb {width:260px;height:260px;border-radius:50%;background-color:#182347;border:5px solid #cfe6ff;box-shadow:0 0 50px rgba(150,200,255,.7),inset 0 0 60px rgba(180,215,255,.75);animation:arkc-orb .9s ease-out both;}
 .arkc-read small {margin-top:10px;font-size:26px;font-weight:700;color:#fff;text-shadow:0 2px 6px #000,0 0 3px #000;}
 .arkc-read b {margin-top:2px;padding:4px 34px;border-radius:12px;font-size:50px;line-height:1.2;color:#10162a;background:#f6f0dc;animation:arkc-read-in .35s cubic-bezier(.2,1.3,.3,1) .9s both;}
 .arkc-read.black b {background:#b8303c;color:#fff;}

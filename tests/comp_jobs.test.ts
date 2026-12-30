@@ -4,6 +4,7 @@ import { COMP, type CompJob, type CompState } from '../src/matches/comp';
 import type { CharId } from '../src/data/characters';
 vi.mock('../src/ui/games/comp/ctx', () => ({ GN: {} }));
 import { GN } from '../src/ui/games/comp/ctx';
+import { TRAY_LOW, trayBoxes } from '../src/ui/games/comp/devtray';
 import { initGen } from '../src/ui/games/comp/gen';
 
 /** 社員の仕事3つ：決めた手は戻せない。閉じて開き直しても、同じ盤の続き */
@@ -23,6 +24,21 @@ describe('仕事の盤', () => {
   it.each(['sales', 'dev', 'pr'])('%s：道具が2つあっても、100%にはならない', (k) => {
     for (let i = 0; i < 6; i++) { const m = GN.get(k, i % 4, i % 4, TOOLS[k]); expect(m.top).toBeLessThan(0.99); expect(m.top).toBeGreaterThan(0.75); }
   }, 60000);
+});
+
+describe('開発の部品箱', () => {
+  it('部品は何個でも、画面の下端から離れた所に、重ならずに並ぶ', () => {
+    for (let L = 0; L < 4; L++) for (let i = 0; i < 40; i++) {
+      const m = GN.dev.make(i % 4, L); GN.tool(m, ['box']);
+      const n = m.parts.length, low = 16 + Math.floor(329 / m.W) * 5, B = trayBoxes(n, low);
+      expect(B).toHaveLength(n);
+      B.forEach((a, j) => {
+        expect(a.y + a.h).toBeLessThanOrEqual(TRAY_LOW); expect(a.x + a.w).toBeLessThanOrEqual(600); expect(Math.min(a.w, a.h)).toBeGreaterThan(60);
+        if (a.x < 350) expect(a.y).toBeGreaterThan(low + 7); // 基板の枠にも重ならない
+        B.slice(j + 1).forEach((b) => expect(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y).toBe(true));
+      });
+    }
+  });
 });
 
 describe('仕事の控え', () => {

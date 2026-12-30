@@ -265,6 +265,31 @@ describe('NPC', () => {
   it('主人公がいなくても、5〜7人で終わりまで進む', () => {
     for (const n of [5, 6, 7]) for (let seed = 1; seed <= 20; seed++) expect(CBANK.ranking(play(seed, undefined, POOL.slice(seed % 8, (seed % 8) + n))).flat().length).toBe(n);
   });
+  it('館で同盟を組んだ相手がいても、NPC がだれも B へ行かない試合はまれ（2026-12-30 本人の指摘）。とても素直な人は、ほとんど盗まない', () => {
+    const honest: CharId = 'npc_09_asahina', N = 80;
+    for (const difficulty of ['easy', 'normal', 'hard'] as const) {
+      let none = 0, thefts = 0, hers = 0, first = 0;
+      for (let seed = 1; seed <= N; seed++) {
+        // 本人が遊んだ時の顔ぶれ。DAY6 では、ほとんどの人がだれかと組んでいる
+        const ids = Rng.from(seed * 31 + 7).shuffle<CharId>(['hero', 'npc_04_mido', honest, 'npc_16_yulia', 'npc_17_allen', 'npc_20_marlene', 'npc_26_monica']);
+        const mate = (p: CharId) => { const i = ids.indexOf(p); return ids.filter((q, j) => q !== p && i < 6 && j < 6 && Math.floor(i / 3) === Math.floor(j / 3)); };
+        const s = mk(seed, ids), rng = Rng.from(seed * 13 + 1), game = { ...g, difficulty };
+        for (let n = 0; n < 2000 && !CBANK.done(s); n++) {
+          const p = CBANK.pending(s)[0];
+          CBANK.submit(s, p, p === 'hero' && s.phase === 'plan' ? { t: 'act', door: 'A' } : CBANK.ai(CBANK.view(s, p), { ...buildCtx(game, p, 'cbank', rng), allies: mate(p) }));
+        }
+        const b = s.log.filter((l) => l.who !== 'hero' && l.act.door === 'B');
+        if (!b.length) none++;
+        thefts += b.length; first += b.filter((l) => l.round === 1 && l.lap === 1).length;
+        if (b.some((l) => l.who === honest)) hers++;
+      }
+      expect(none / N, `${difficulty} だれも盗まない試合`).toBeLessThan(0.1);
+      expect(thefts / N, `${difficulty} 盗む回数`).toBeGreaterThan(1.8);
+      expect(thefts / N, `${difficulty} 盗む回数`).toBeLessThan(4);
+      expect(hers / N, `${difficulty} エミリー`).toBeLessThan(0.15);
+      expect(first).toBe(0);
+    }
+  }, 60000);
   it('自動対戦：正直に貯めるだけでも、盗むだけでも、長居だけでも勝ち続けられない', () => {
     const N = Number(process.env.CBANK_SIM ?? 60);
     const all: Record<string, Strat> = {

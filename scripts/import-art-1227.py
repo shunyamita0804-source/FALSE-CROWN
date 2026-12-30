@@ -6,6 +6,7 @@
 """
 import json, os, sys
 import numpy as np
+FX, FY = 356, 290  # 荷物の足元の中心（import-belongings.py の FOOT と同じ）
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -119,11 +120,11 @@ for (f, job), rows in SETS.items():
             a = trim(arr[y0:y0 + 512, cut[i]:cut[i + 1]])
             k = min(bw / a.shape[1], bh / a.shape[0]); w, h = round(a.shape[1] * k), round(a.shape[0] * k)
             if i == 0:
-                pid, x, y, dep = f'baggage_{tail}', round(1080 - w / 2), 270 - h, 270
+                pid, x, y, dep = f'baggage_{tail}', round(FX - w / 2), FY - h, FY
                 sw = w - 6; sh = f'baggage_{tail}_shadow'
                 save(shadow(None, sw), f'props/belongings/{owner}/{sh}')
-                items.append({'id': sh, 'x': round(1080 - sw / 2), 'y': 258, 'w': sw, 'h': 18, 'depth': 10, 'img': f'props/belongings/{owner}/{sh}'})
-                col = [[1080 - w / 2 + 6, 256], [1080 + w / 2 - 6, 256], [1080 + w / 2 - 6, 270], [1080 - w / 2 + 6, 270]]
+                items.append({'id': sh, 'x': round(FX - sw / 2), 'y': FY - 12, 'w': sw, 'h': 18, 'depth': 10, 'img': f'props/belongings/{owner}/{sh}'})
+                col = [[FX - w / 2 + 6, FY - 14], [FX + w / 2 - 6, FY - 14], [FX + w / 2 - 6, FY], [FX - w / 2 + 6, FY]]
             elif i < 4:
                 pid, (x, y), dep = f'desk_{name}_{tail}', DESK[i - 1], 635
             else:

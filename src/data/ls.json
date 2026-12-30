@@ -46,6 +46,7 @@
     },
     "value": {
       "water": 20,
+      "mini": 10,
       "bread": 10,
       "can": 30,
       "cook": 25,
@@ -345,6 +346,8 @@
     },
     "rare": {
       "can": 0.15,
+      "supplyCan": 0.05,
+      "supplyMini": 0.1,
       "heater": 0.1,
       "coat": [
         0.5,
@@ -387,6 +390,18 @@
   },
   "provisional": {
     "cookFailRate": 0.15,
+    "roomEv": {
+      "_": "12-30 給水所・食糧庫でたまに起きる出来事（仮）：from＝起き始めるステージ、chance＝部屋に入るたびの割合、iceT・ratT＝減る体温、iceCan＝氷の中が缶詰の割合（ほかはカイロ）、pipeT＝温まる体温、ratCatch＝捕まえられる割合、shelfBread・shelfCook＝棚の乾パンと食材の数",
+      "from": 2,
+      "chance": 0.12,
+      "iceT": 8,
+      "iceCan": 0.2,
+      "pipeT": 8,
+      "ratT": 4,
+      "ratCatch": 0.5,
+      "shelfBread": 1,
+      "shelfCook": 1
+    },
     "cookWorry": 0.45,
     "_sore": "疑いが外れた人への分け前を減らす強さ（12-25、仮）",
     "sore": 16,
@@ -443,6 +458,7 @@
       "declare": 15000,
       "declareInfo": 30000,
       "talk": 20000,
+      "judge": 20000,
       "appeal": 20000,
       "give": 25000,
       "cook": 20000,

@@ -32,7 +32,7 @@ export function lsMealScene(o: LsMealOpts): Promise<void> {
   if (!o.steps.length) return Promise.resolve();
   return new Promise((resolve) => {
     const first = (id: CharId): LsGauges => { for (const st of o.steps) { const g = st.gauges.find((x) => x.id === id); if (g) return lsGauges(g.b); } return o.start(id); };
-    const cards = new Map<CharId, VitalCard>(o.ids.map((id) => [id, makeCard(id, first(id))]));
+    const cards = new Map<CharId, VitalCard>(o.ids.map((id) => [id, makeCard(id, first(id), o.ids.length === 1 ? 230 / 200 : 1)]));
     const uses = new Map(o.ids.map((id) => [id, h('div', { class: 'lsm-use' })]));
     for (const [id, c] of cards) c.note.replaceWith(uses.get(id)!);
     const chips = ORDER.map((k, i) => h('li', null, h('b', null, String(i + 1)), t(`ls.meal.s.${k}`)));
@@ -71,7 +71,7 @@ export function lsMealScene(o: LsMealOpts): Promise<void> {
     }
     function text(st: LsServe): string {
       const V = LS_CONF.approved.value;
-      if (st.k === 'water') return t('ls.meal.t.water', { n: V.water });
+      if (st.k === 'water') return t('ls.meal.t.water', { n: V.water, m: V.mini });
       if (st.k === 'dry') return t('ls.meal.t.dry', { b: V.bread, c: V.can });
       if (st.k === 'cook') return t(st.fail ? 'ls.meal.t.cookFail' : 'ls.meal.t.cook', { n: st.n ?? 0, p: o.ids.length, v: Math.round(((st.n ?? 0) * (st.fail ? V.cookFail : V.cook)) / Math.max(1, o.ids.length)) });
       const left = Object.entries(st.left ?? {}).filter(([, b]) => bagAll(fixBag(b)) > 0);

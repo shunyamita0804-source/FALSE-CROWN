@@ -5,8 +5,8 @@
  */
 
 /** マスに入る物（その夜だけの毛布・暖房、頭に着ける探知ゴーグル、腰に下げる懐中電灯、二重底そのものは入らない） */
-export type LsThing = 'water' | 'bread' | 'cook' | 'can' | 'kairo' | 'coat1' | 'coat2' | 'spoiled' | 'key' | 'fuse' | 'thermos' | 'medicine' | 'fuel';
-export const LS_THINGS: LsThing[] = ['water', 'bread', 'cook', 'can', 'kairo', 'coat1', 'coat2', 'spoiled', 'key', 'fuse', 'thermos', 'medicine', 'fuel'];
+export type LsThing = 'water' | 'mini' | 'bread' | 'cook' | 'can' | 'kairo' | 'coat1' | 'coat2' | 'spoiled' | 'key' | 'fuse' | 'thermos' | 'medicine' | 'fuel';
+export const LS_THINGS: LsThing[] = ['water', 'mini', 'bread', 'cook', 'can', 'kairo', 'coat1', 'coat2', 'spoiled', 'key', 'fuse', 'thermos', 'medicine', 'fuel'];
 /** 1つの物の置き場所。r＝横に倒している（縦2マスの物だけ）、b＝二重底の中 */
 export interface LsCell { k: LsThing; x: number; y: number; r?: 1; b?: 1 }
 

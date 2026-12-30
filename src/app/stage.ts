@@ -13,7 +13,7 @@ import { enterDoor, placeHome, placeIn } from '../world/sim';
 import { ROOMS, doorApproach, type DoorDef } from '../world/maps';
 import { canEnter } from '../world/access';
 import { standUp } from '../world/seats';
-import { claimCast } from '../core/sceneHold';
+import { claimCast, noteSceneEnd } from '../core/sceneHold';
 import { engaged, freezeCast, inCubicle, onStage, summonable } from '../world/presence';
 
 const npcs = (ids: readonly (CharId | null | undefined)[]): NpcId[] => [...new Set(ids.filter((x): x is NpcId => !!x && x !== 'hero'))];
@@ -69,6 +69,8 @@ export async function assemble(s: GameState, ids: readonly (CharId | null | unde
 /** 出来事が終わった：留めていた人を、すぐふだんの行動へ戻す */
 export function release(s: GameState, cast: readonly NpcId[]): void {
   freezeCast(cast, false);
+  // 終わってすぐ、別の出来事やふつうの用件の声かけを始めない（core/sceneHold.ts の間。2026-12-30）
+  if (cast.length) noteSceneEnd(s);
   for (const id of cast) {
     const a = s.actors[id];
     if (!a?.alive) continue;

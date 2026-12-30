@@ -9,7 +9,7 @@ import type { CharId } from '../../../data/characters';
 import { monthWord, t } from '../../../i18n/i18n';
 import { COMP, compSeg, compMonth, type CompMove, type CompState, type CompView } from '../../../matches/comp';
 import * as RL from '../../../matches/comp_rule';
-import { faceUrl } from '../../art';
+import { faceImg } from '../../art';
 import { closeLayer, h, openLayer, topLayer, type Child, type Layer } from '../../dom';
 import type { MatchUi } from '../../matchui';
 import { art, closeCtx, line, openCtx, raf, roleName, U, WD, FR, JOB, BO, M8, E8, FX, TB, alive, $ } from './ctx';
@@ -51,7 +51,7 @@ export function renderComp(v: CompView, ui: MatchUi): { main: Child } {
 function watch(v: CompView, ui: MatchUi): HTMLElement {
   const P = [...(v.g?.people ?? [])].sort((a, b) => b.gold - a.gold);
   return h('div', { class: 'comp-watch' }, h('h3', null, t('comp.watch.title', { m: monthWord(RL.MON[Math.min(11, compMonth(v.at))]!), n: Math.round(v.g?.co.cash ?? 0) })),
-    h('ol', null, P.map((p) => h('li', null, h('img', { src: faceUrl(p.who), alt: '' }), h('span', null, ui.name(p.who)), h('small', null, roleName(p.role)), h('b', null, t('comp.watch.gold', { n: p.gold }))))));
+    h('ol', null, P.map((p) => h('li', null, faceImg(p.who), h('span', null, ui.name(p.who)), h('small', null, roleName(p.role)), h('b', null, t('comp.watch.gold', { n: p.gold }))))));
 }
 
 /** skin.css が張る絵。どれも本編のほかの画面で使っている物 */

@@ -416,6 +416,18 @@
   "ls.say.refuse": [
    "悪いが、断る。"
   ],
+  "ls.say.judge.table": [
+    "……2人で分けよう。足りない方からだ。"
+  ],
+  "ls.say.judge.blame": [
+    "……黙っていたのか。見損なったぞ。"
+  ],
+  "ls.say.judge.pass": [
+    "……返してやろう。今回だけだ。"
+  ],
+  "ls.say.judge.agree": [
+    "……ああ、それでいこう。"
+  ],
   "ls.say.stash": [
    "……ずっと隠してたのか。"
   ],
@@ -1233,6 +1245,9 @@
   ],
   "cg.board.v.flaw": [
    "「乗るよ。だが{gate}は、この卓だけで定員オーバーだぞ」"
+  ],
+  "cg.board.out.wary": [
+   "「悪いが、今のお前の案には乗れん。」"
   ],
   "cg.board.alt.booked": [
    "「{gate}は先約があるんだ。そこは変えられん」"

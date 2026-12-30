@@ -55,7 +55,7 @@ export function initOffice(): void {
               .sort((a: any, b: any) => (a.a[g.k] ?? 0.5) - (b.a[g.k] ?? 0.5))[0] || pick(RL.on(g).filter((z: any) => z.i && z !== pr)),
           a = c.ac(x);
         await U.say(null, tt('comp.office.in1', { name: x.name }));
-        await walk(a, 640, 396);
+        await walk(a, 640, 416);
         a.bow = 0.7;
         await U.say(pr, L0(pr, 's0', x), 'anger');
         await U.say(x, L9(x, 'tired'), 'sad');
@@ -301,7 +301,7 @@ export function initOffice(): void {
             .sort((a: any, b: any) => b.gold * (0.5 + b.sch) - a.gold * (0.5 + a.sch))[0],
           a = c.ac(x),
           n = ri(12 * sea(g));
-        await walk(a, 640, 400);
+        await walk(a, 640, 416);
         a.bow = 0.6;
         await U.say(x, L8(x, 'fl'), 'smirk');
         await U.say(null, tt('comp.office.76', { name: x.name }));
@@ -343,7 +343,7 @@ export function initOffice(): void {
             .sort((a: any, b: any) => a.gold - b.gold)[0],
           a = c.ac(x),
           n = ri(18 * sea(g));
-        await walk(a, 640, 400);
+        await walk(a, 640, 416);
         a.bow = 0.85;
         await U.say(x, L9(x, 'pay'), 'sad');
         await U.say(null, tt('comp.office.85', { name: x.name, gold: x.gold }));
@@ -381,7 +381,7 @@ export function initOffice(): void {
       run: async (g: any, c: any) => {
         const x = RL.sen(g),
           a = c.ac(x);
-        await walk(a, 640, 400);
+        await walk(a, 640, 416);
         await U.say(x, L9(x, 'idea'), 'smirk');
         const v = await FX.TK(x, tt('comp.office.91'), 'normal', [
           ['y', tt('comp.office.92'), tt('comp.office.93')],

@@ -8,7 +8,7 @@ import { assetUrl, charFolder } from '../../assets/registry';
 import type { CharId } from '../../data/characters';
 import type { CbankBackCue, CbankGoCue } from '../../matches/cbank';
 import { t } from '../../i18n/i18n';
-import { faceUrl, portraitUrl } from '../art';
+import { headCrop } from '../art';
 import { h } from '../dom';
 import type { CbkClock } from './cbankscene';
 
@@ -68,7 +68,7 @@ export function createCbkHall(env: { clock: CbkClock; gender: 'm' | 'f'; players
     for (const e of seats.values()) e.classList.remove('talk');
     if (who === null) chat.append(h('div', { class: 'sys' }, text));
     else {
-      chat.append(h('div', { class: `msg${who === 'hero' ? ' me' : ''}` }, h('i', null, h('img', { src: who === 'hero' ? faceUrl('hero') : portraitUrl(who, ex), class: who === 'hero' ? 'fc' : '', alt: '' })), h('div', null, h('b', null, env.name(who)), h('p', null, text))));
+      chat.append(h('div', { class: `msg${who === 'hero' ? ' me' : ''}` }, h('i', null, headCrop(who, ex, 1, 'fc')), h('div', null, h('b', null, env.name(who)), h('p', null, text))));
       const s = seats.get(who); if (s && !s.classList.contains('away')) { void s.offsetWidth; s.classList.add('talk'); }
     }
     while (chat.children.length > 30) chat.firstChild!.remove();

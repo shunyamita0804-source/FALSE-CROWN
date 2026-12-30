@@ -44,12 +44,8 @@ export const LS_BED_EXIT = EXIT;
 const BUBBLE_LEFT = 92;
 const SLOT_X = [1, 5, 9];
 const SLOT_Y = 2;
-/** 畳で寝る人が歩いて行く所（手前の通路の左右） */
-const TATAMI = [{ x: 2, y: 6 }, { x: 9, y: 6 }, { x: 3, y: 6 }];
-/** 畳で寝る人の布（手前の通路の左右に横向き、枕が左。論理 px の左上と大きさ） */
-const FLOOR = [{ x: 84, y: 352 }, { x: 540, y: 352 }];
-const FLOOR_W = 144;
-const FLOOR_H = 87;
+/** 布団の無い寝床に敷く薄い布（区画の左上からの位置と大きさ。枕が上） */
+const CLOTH = { x: 18, y: 14, w: 92, h: 152 };
 /** 暖房の置き場（左下・右下。12-14 本人のスケッチの丸）。絵の左上（論理 px） */
 const HEATER_AT = [{ x: 28, y: 370 }, { x: 700, y: 370 }];
 /** 寝室に入って明るくなってから、行動ボタンがきくまで（ミリ秒） */
@@ -95,6 +91,8 @@ export function lsBedroom(host: LsBedHost) {
   const lastSpot = new Map<CharId, { x: number; y: number }>();
   /** NPC が寝る所を決めてよい時刻（部屋に入って見回す間・寝たふりの話の間） */
   const readyAt = new Map<CharId, number>();
+  /** 布団の無い寝床で寝る人の区画（12-30 本人：右の寝床が空いているのに、手前の床で寝ていた） */
+  const bare = new Map<CharId, number>();
   let holdUntil = 0;
   let whispered = false;
   let feign: { layer: Layer } | null = null;
@@ -144,12 +142,27 @@ export function lsBedroom(host: LsBedHost) {
   /** 朝へ切り替わった後（最後のつぶやきを聞く間）は、前の夜の布団と暖房のまま見せる（ls.ts の lastNight） */
   const night0 = () => (s.phase !== 'sleep' ? team()?.lastNight : undefined);
   const bedsNow = () => night0()?.beds ?? team()?.beds ?? [];
-  /** 寝ている所（布団の番号、-1＝板の床、undefined＝まだ）。次のステージに切り替わると p.bed は消えるので、前の夜の布団から出す */
+  /** 寝ている所（布団の番号、-1＝布団の無い寝床、undefined＝まだ）。次のステージに切り替わると p.bed は消えるので、前の夜の布団から出す */
   function bedOf(id: CharId): number | undefined {
     const ln = night0();
     if (!ln) return s.p[id].bed;
     return ln.beds.findIndex((b) => b.people.includes(id));
   }
+  /** 布団の無い寝床の番号（寝床は3つ、布団は左から） */
+  const bareSlots = () => SLOT_X.map((_, i) => i).filter((i) => i >= bedsNow().length);
+  /** その人が寝る、布団の無い寝床。まだ誰もいない所から（足りなければ最後の所に2人で） */
+  function bareOf(id: CharId): number {
+    const has = bare.get(id);
+    if (has !== undefined) return has;
+    const all = bareSlots();
+    const used = [...bare.values()];
+    const i = all.find((x) => !used.includes(x)) ?? all[all.length - 1] ?? SLOT_X.length - 1;
+    bare.set(id, i);
+    return i;
+  }
+  /** 同じ寝床の、寝ている順 */
+  const bareMates = (i: number) => [...bare].filter(([, x]) => x === i).map(([id]) => id);
+  const bareSpot = (id: CharId) => { const i = bareOf(id); return { x: SLOT_X[i] + Math.max(0, bareMates(i).indexOf(id)), y: 5 }; };
   const heatNow = () => night0()?.heat ?? alive().filter((id) => s.p[id].bag.heater > 0).length;
   function drawKey(): string {
     if (!on) return 'off';
@@ -164,7 +177,18 @@ export function lsBedroom(host: LsBedHost) {
       const b = beds[i];
       const x = SLOT_X[i] * T;
       const y = SLOT_Y * T;
-      if (!b) continue;
+      if (!b) {
+        // 布団の無い寝床：薄い布1枚で寝る
+        const ids = alive().filter((id) => lying.has(id) && bedOf(id) === -1 && bareOf(id) === i).slice(0, 2);
+        const m = ids.length;
+        if (m) {
+          put(c, art(`tatami_cloth_${m}`), x + CLOTH.x, y + CLOTH.y, CLOTH.w, CLOTH.h);
+          const spots = m >= 2 ? [x + 44, x + 84] : [x + 64];
+          ids.forEach((id, k) => { if (!drawSleepFace(c, id, spots[k], y + 46, m >= 2 ? 17 : 20)) drawFace(c, id, spots[k], y + 46, m >= 2 ? 17 : 20); heads.set(id, { x: spots[k], y: y + 46 }); });
+        }
+        tag(c, t('ls.sleep.tagNone'), x + 64, y + 180);
+        continue;
+      }
       const q = b.good ? 'good' : 'poor';
       put(c, art(`futon_${q}`), x, y, 128, 192);
       const inBed = owners(i).filter((id) => lying.has(id));
@@ -186,21 +210,6 @@ export function lsBedroom(host: LsBedHost) {
       // 札（厚い・薄い）
       tag(c, t(b.good ? 'ls.sleep.tagGood' : 'ls.sleep.tagPoor'), x + 64, y + 180);
     }
-    // 畳で寝ている人（薄い布1枚）：左右の空いた所。3人目は左の布に2人で
-    const floor = alive().filter((id) => lying.has(id) && bedOf(id) === -1);
-    const sides: CharId[][] = [[], []];
-    floor.forEach((id, k) => sides[k === 1 ? 1 : 0].push(id));
-    sides.forEach((ids, k) => {
-      if (!ids.length) return;
-      const { x, y } = FLOOR[k];
-      const m = Math.min(2, ids.length);
-      const im = art(`tatami_cloth_${m}`);
-      // 縦長の布を横に寝かせる（絵の上＝枕が左）
-      if (im) { c.save(); c.translate(x, y + FLOOR_H); c.rotate(-Math.PI / 2); c.drawImage(im, 0, 0, FLOOR_H, FLOOR_W); c.restore(); }
-      const spots = m >= 2 ? [y + FLOOR_H / 2 - 20, y + FLOOR_H / 2 + 20] : [y + FLOOR_H / 2];
-      // 頭が左・体が右へ寝かせた形なので、寝顔は左へ90度倒して（あごが右）
-      ids.slice(0, 2).forEach((id, j) => { if (!drawSleepFace(c, id, x + 30, spots[j], m >= 2 ? 17 : 20, true)) drawFace(c, id, x + 30, spots[j], m >= 2 ? 17 : 20); heads.set(id, { x: x + 30, y: spots[j] }); });
-    });
     // 暖房：チームの誰かが持っていれば置き場に（2つ目は右の置き場。温かさは全員に同じで1つ分）
     const nHeat = Math.min(2, heatNow());
     for (let k = 0; k < nHeat; k++) drawHeater(c, HEATER_AT[k].x, HEATER_AT[k].y);
@@ -333,15 +342,14 @@ export function lsBedroom(host: LsBedHost) {
       if (say) { lsTold(s, id, say); speak(id, host.tl(say, id)); }
     }
   }
-  /** 寝床の前の立つ所（布団は区画の足元、畳は通路の左右） */
+  /** 寝床の前の立つ所（どの寝床も区画の足元） */
   function spotOf(id: CharId): { x: number; y: number } | null {
     const p = s.p[id];
     const asking = (team()?.bedAsks ?? []).find((x) => x.from === id);
     const bi = p.bed !== undefined ? p.bed : asking ? asking.bed : null;
     if (bi === null) return null;
     if (bi >= 0) return { x: SLOT_X[bi] + Math.max(0, (bedsNow()[bi]?.people ?? []).indexOf(id)), y: 5 };
-    const floor = alive().filter((x) => s.p[x].bed === -1);
-    return TATAMI[Math.max(0, floor.indexOf(id)) % TATAMI.length];
+    return bareSpot(id);
   }
   /** 2人で寝ている布団（外された人から見て） */
   function pairBed(id: CharId): number {
@@ -373,14 +381,13 @@ export function lsBedroom(host: LsBedHost) {
     if (!put(c, art('heater_on'), x, y - 4, 40, 60)) { c.fillStyle = '#3c3f44'; c.fillRect(x, y, 36, 46); }
   }
   /** 寝顔の絵（頭と髪だけ）を描く。絵が無い・まだ読めていなければ false（丸い顔で代わりに） */
-  function drawSleepFace(c: CanvasRenderingContext2D, id: CharId, cx: number, cy: number, r: number, side = false): boolean {
+  function drawSleepFace(c: CanvasRenderingContext2D, id: CharId, cx: number, cy: number, r: number): boolean {
     const url = sleepFaceUrl(id);
     const im = url ? canvasImage(url) : null;
     if (!im) return false;
     const S = r * (r >= 22 ? 3.2 : 2.9); // 1人の布団は少し大きく（2人の時は顔が並ぶので詰める）
     c.save();
     c.translate(cx, cy);
-    if (side) c.rotate(-Math.PI / 2);
     c.drawImage(im, -S / 2, -S / 2, S, S);
     c.restore();
     return true;
@@ -418,6 +425,7 @@ export function lsBedroom(host: LsBedHost) {
     actFrom = performance.now() + 60_000; // 明るくなってから（下の fade の後）
     lying.clear();
     lastSpot.clear();
+    bare.clear();
     prompted.clear();
     whispered = false;
     holdUntil = 0;
@@ -488,6 +496,7 @@ export function lsBedroom(host: LsBedHost) {
     hud = null;
     lying.clear();
     lastSpot.clear();
+    bare.clear();
     readyAt.clear();
     away.clear();
     notes = [];
@@ -504,11 +513,10 @@ export function lsBedroom(host: LsBedHost) {
     let t0 = performance.now();
     // 最後に決めた人は、決めた瞬間に朝になっていることがある：前の夜の寝床（lastNight）から立つ所を出す
     const ln = team()?.lastNight;
-    const floor = alive().filter((id) => bedOf(id) === -1);
     for (const id of alive()) {
       if (id === 'hero' || lastSpot.has(id) || lying.has(id) || !ln) continue;
       const bi = bedOf(id)!;
-      lastSpot.set(id, bi >= 0 ? { x: SLOT_X[bi] + Math.max(0, ln.beds[bi].people.indexOf(id)), y: 5 } : TATAMI[Math.max(0, floor.indexOf(id)) % TATAMI.length]);
+      lastSpot.set(id, bi >= 0 ? { x: SLOT_X[bi] + Math.max(0, ln.beds[bi].people.indexOf(id)), y: 5 } : bareSpot(id));
     }
     for (;;) {
       const rest = alive().filter((id) => id !== 'hero' && game.actors[id]?.pos.room === LS_BED && !lying.has(id) && lastSpot.has(id));
@@ -715,7 +723,10 @@ export function lsBedroom(host: LsBedHost) {
     if (!p.alive || p.bed !== undefined || !g || (g.bedAsks ?? []).some((x) => x.from === 'hero')) return null;
     const a = game.actors.hero.pos;
     const i = bedsNow().findIndex((_, k) => Math.abs(a.x - (SLOT_X[k] + 0.5)) <= 1.1 && a.y >= 4.5);
-    if (i < 0) return null;
+    if (i < 0) {
+      const k = bareSlots().find((x) => Math.abs(a.x - (SLOT_X[x] + 0.5)) <= 1.1 && a.y >= 4.5 && !bareMates(x).length);
+      return k === undefined ? null : { act: t('ls.sleep.lie'), prompt: t('ls.sleep.promptNone'), run: () => { if (!lsCanBed(s, 'hero', -1)) return; bare.set('hero', k); pick(-1); } };
+    }
     const b = bedsNow()[i];
     // 布団の効き目は数で（12-14 本人：説明の文はいらないが、必要な数は出す）
     const t1 = lsSleepGain(b.good, false);
@@ -724,7 +735,7 @@ export function lsBedroom(host: LsBedHost) {
     if (b.people.length === 1 && lsCanBed(s, 'hero', i)) return { act: t('ls.sleep.withBtn'), prompt: t('ls.sleep.promptWith', { name: host.name(b.people[0]), t: t2 }), run: () => pick(i) };
     return null;
   }
-  const canTatami = () => on && heroHere() && s.phase === 'sleep' && !feign && s.p.hero.alive && s.p.hero.bed === undefined && !(team()?.bedAsks ?? []).some((x) => x.from === 'hero');
+  const canTatami = () => on && lsCanBed(s, 'hero', -1) && heroHere() && s.phase === 'sleep' && !feign && s.p.hero.alive && s.p.hero.bed === undefined && !(team()?.bedAsks ?? []).some((x) => x.from === 'hero');
 
   // ---- 寝たふり（まだ起きている2人の話） ----
   function startFeign(a: CharId, b: CharId, done?: () => void): boolean {
@@ -779,7 +790,7 @@ export function lsBedroom(host: LsBedHost) {
     setWorldCanvas('ls-bed', null);
     delete ROOMS[LS_BED];
   }
-  /** 開発版の自動確認用：布団の前へ飛んで決める（-1 は畳） */
+  /** 開発版の自動確認用：布団の前へ飛んで決める（-1 は布団の無い寝床） */
   function devPick(bed: number) {
     if (!on) return;
     const a = game.actors.hero;

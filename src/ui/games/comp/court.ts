@@ -154,7 +154,7 @@ export function initCourt(): void {
         SK = OF.pick(g, boss),
         LN = Q.map((p: any) => F.ac(p)),
         /** 列の立つ所：縦に重なって頭しか見えなくならないよう、左右に互い違いに並ぶ */
-        spot = (i: any) => [i % 2 ? 704 : 640, 396 + i * 58];
+        spot = (i: any) => [i % 2 ? 704 : 640, 416 + i * 54];
       S.line = LN;
       LN.forEach((a: any, i: any) => {
         a.busy = 1;
@@ -541,7 +541,6 @@ export function initCourt(): void {
         }
         await wait(() => !h.path, 2);
         h.dir = 1;
-        h.bow = 0.3;
         const nO = g.ev.findIndex((e: any) => e.who !== pr.i),
           tip = nO < 0 ? RL.tips(g)[0] : undefined,
           A = RL.woo3(g, me, prev);

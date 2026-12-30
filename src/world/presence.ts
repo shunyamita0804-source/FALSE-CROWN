@@ -8,6 +8,7 @@
  */
 import type { CharId } from '../data/characters';
 import type { Actor, GameState } from '../core/types';
+import { asleep } from '../core/morning';
 import { cubicleOf } from './toilet';
 import { enteredTime, heldForTalk, holdForCast } from './sim';
 
@@ -57,7 +58,7 @@ export const awaitsHero = (a: Pick<Actor, 'goal'> | undefined): boolean => a?.go
  * 主人公と同じ部屋にいる人・ついさっきまで主人公が見ていた人（目の前から消える／別の所にいたのに先回りして見える）・
  * 個室の中の人・主人公と話している人・主人公の所へ向かっている人・違う棟の人は呼ばない
  */
-export function summonable(s: GameState, id: CharId, to?: string): boolean {
+export function summonable(s: GameState, id: CharId, to?: string, rouse = false): boolean {
   const a = s.actors[id];
   const h = s.actors.hero;
   if (!a?.alive || id === 'hero') return false;
@@ -66,6 +67,9 @@ export function summonable(s: GameState, id: CharId, to?: string): boolean {
   // もうその場所にいる人（主人公からは見えている。動かさずに使う）
   if (to && a.pos.room === to) return true;
   if (a.pos.room === h.pos.room || seenRecently(s, id)) return false;
+  // 朝、まだ自分の部屋で眠っている人は連れ出さない（話し終えて部屋へ戻ると、また「寝ているみたい」になっていた。2026-12-30）。
+  // rouse：早く起きて身支度に来ている人（朝の洗面の出来事）。部屋の外に出た時点で「起きた」印が付く（core/morning.ts の noteAwake）
+  if (!rouse && asleep(s, id)) return false;
   return true;
 }
 

@@ -15,7 +15,7 @@ import { splitSentences } from '../../../core/sentences';
 import { heroAlt } from '../../../npc/heroAlt';
 import { lineText } from '../../../i18n/data';
 import { callS } from '../../../npc/lineCtx';
-import { faceUrl, portraitUrl } from '../../art';
+import { faceImg, portraitUrl } from '../../art';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Bag = Record<string, any>;
@@ -106,7 +106,8 @@ export const line = (p: CompPerson, k: string, x?: CompPerson | null, n?: number
 // ---------- 絵 ----------
 /** 競技の絵（public/assets/comp）の場所 */
 export const art = (n: string): string => assetUrl(n === 'r_rules' ? 'backgrounds/tut_bg_comp' : n === 'm_recep' ? 'cbank/r_recep' : n === 'm_out' ? 'comp/r_out' : `comp/${n}`) ?? '';
-export const face = (who: CharId): string => assetUrl(`characters/${charFolder(who, LIVE.gender)}/face_icon`) ?? faceUrl(who);
+/** 丸い顔（HTML の文字）。大きさと位置は art.ts がそろえる */
+export const face = (who: CharId): string => faceImg(who).outerHTML;
 export const portrait = (who: CharId, ex = 'normal'): string => portraitUrl(who, ex);
 const ART = new Map<string, any>();
 const image = (src: string) => Object.assign(new Image(), { src });

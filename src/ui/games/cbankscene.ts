@@ -13,7 +13,7 @@ import type { CbankLedger, CbankRec } from '../../matches/cbank';
 import { t } from '../../i18n/i18n';
 import { footLanded, WALK_START_PX, walkFrame } from '../../world/walk';
 import { h } from '../dom';
-import { faceUrl, portraitUrl } from '../art';
+import { faceImg, portraitUrl } from '../art';
 import { swapFace } from '../loading';
 
 export const CBK_W = 844, CBK_H = 390;
@@ -292,7 +292,7 @@ export function createCbkScene(env: CbkEnv) {
   const faceHold = async (text: string) => { say(''); cutsay.textContent = text; show(cutsay, true); await read(950 + text.length * 84); };
   const faceOff = () => { show(cut, false); show(cutsay, false); };
   /** 下に並ぶ、見ている人の顔。react＝1〜2人が、その場で思わず言う一言 */
-  function setObs(ids: CharId[]): void { obs.replaceChildren(...ids.map((p) => h('div', { 'data-i': p }, h('img', { src: faceUrl(p), alt: '' })))); show(obs, ids.length > 0); }
+  function setObs(ids: CharId[]): void { obs.replaceChildren(...ids.map((p) => h('div', { 'data-i': p }, faceImg(p)))); show(obs, ids.length > 0); }
   let reactN = 0;
   function react(key: string, n = 1): void {
     const me = ++reactN, all = [...obs.children] as HTMLElement[], used: number[] = [];

@@ -2,7 +2,7 @@
 import { Sound } from '../../audio/audio';
 import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
-import { portraitUrl } from '../art';
+import { headCrop } from '../art';
 import { h } from '../dom';
 import { playScene, sceneHint } from './bigscene';
 import './rankscene.css';
@@ -13,7 +13,7 @@ export interface RankCard { id: CharId; name: string; sub: string; dim?: boolean
 export function playRanking(title: string, list: RankCard[], layerName: string): Promise<void> {
   if (!list.length) return Promise.resolve();
   const cards = list.map((r, i) => h('div', { class: `rks-card${i === 0 ? ' top' : ''}${r.id === 'hero' ? ' me' : ''}${r.dim ? ' dim' : ''}` },
-    h('b', { class: 'rks-n' }, String(i + 1)), h('img', { src: portraitUrl(r.id, i === 0 ? 'smile' : r.dim ? 'sad' : 'normal'), alt: '' }),
+    h('b', { class: 'rks-n' }, String(i + 1)), headCrop(r.id, i === 0 ? 'smile' : r.dim ? 'sad' : 'normal'),
     h('span', { class: 'rks-w' }, h('b', null, r.name), h('small', null, r.sub))));
   const root = h('div', { class: `rks${cards.length > 9 ? ' many' : ''}` }, h('h2', null, title),
     h('div', { class: 'rks-in' }, cards[0], h('div', { class: 'rks-rest', style: `--rows:${Math.max(1, Math.ceil((cards.length - 1) / 2))}` }, ...cards.slice(1))), sceneHint(t('scene.tap')));

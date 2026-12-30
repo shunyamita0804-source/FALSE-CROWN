@@ -16,7 +16,7 @@ import { ARK2_ROOM } from "../../matches/ark_deduction_layout";
 import { personaLine } from "../../npc/lineCtx";
 import { Sound } from "../../audio/audio";
 import { h, openLayer, closeLayer, setHidden, uiScale } from "../dom";
-import { face, portraitUrl } from "../art";
+import { face, faceImg } from "../art";
 import { worldToClient } from "../worldscreen";
 import "./arkchasetell.css";
 
@@ -244,7 +244,7 @@ export function installArkcTell(ctx: ArkcTellCtx): ArkcTell {
     const can = arkcValid(s, "hero", { t: "tell", target: id });
     cardEl.replaceChildren(
       h("div", { class: "hd" },
-        h("i", { class: "pic", style: `background-image:url("${portraitUrl(id)}")` }),
+        faceImg(id, "pic"),
         h("div", null,
           h("b", null, ctx.name(id)),
           h("small", null, mate ? `黒の仲間（${ARKC_ROLE[arkcP(s, id).role].name}）` : dead ? "倒れています" : m ? [arkcMarkIcon(m), ARKC_MARK_NAME[m]] : h("span", { class: "none" }, "印なし")),

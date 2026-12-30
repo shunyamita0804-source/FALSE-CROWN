@@ -39,12 +39,19 @@ require('fs').mkdirSync(OUT, { recursive: true });
   console.log('left', await ev(() => window.__fcSlot.stageLeft), await ev(() => window.__fc.G.state.actors.hero.pos.room));
   await page.screenshot({ path: OUT + '/c1_countdown.png' });
   const t0 = Date.now();
-  for (let i = 0; i < 16; i++) {
+  // 結果公開の題名の演出に、競技名を出さない（12-30 本人：説明が始まるのかと思う）
+  await ev(() => { window.__titles = new Set(); setInterval(() => { const q = (x) => document.querySelector(x)?.textContent?.trim(); for (const x of ['.scr-zoom-order', '.scr-zoom-title', '.scr-zoom-sub', '.cgx-head']) if (q(x)) window.__titles.add(`${x} ${q(x)}`); if (document.querySelector('.scr-zoom-frame.shown') && !window.__zoomAt) window.__zoomAt = performance.now(); }, 60); });
+  for (let i = 0; i < 24; i++) {
     await page.waitForTimeout(1000);
     const info = await ev(() => ({ ph: window.__fcSlot.state.phase, left: window.__fcSlot.stageLeft, top: window.__fc.layer().top, room: window.__fc.G.state.actors.hero.pos.room, fv: window.__fc.G.fieldVisible }));
     console.log(Math.round((Date.now() - t0) / 1000), JSON.stringify(info));
     if (i >= 8) await page.screenshot({ path: `${OUT}/c_${i}.png` });
   }
   console.log('ready after', JSON.stringify(await ev(() => window.__fcSlot.state.ready)), await ev(() => window.__fcSlot.state.history.length));
+  const titles = await ev(() => [...window.__titles]);
+  console.log(titles.join('\n'));
+  const ok = titles.some((x) => /結果発表/.test(x)) && !titles.some((x) => /クラウン・ゲート/.test(x));
+  console.log(ok ? 'OK 結果公開の題名は「結果発表」で、競技名は出ない' : 'NG 結果公開の題名');
   await browser.close();
+  process.exit(ok ? 0 : 1);
 })();

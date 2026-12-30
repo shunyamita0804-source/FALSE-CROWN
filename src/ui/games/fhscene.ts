@@ -12,7 +12,7 @@ import { t } from '../../i18n/i18n';
 import { FH_MAX_VS, FH_TOTAL, agreedColor, type FhBout, type FhColor, type FhRound, type FhView } from '../../matches/fh';
 import { leftBefore, rankMoves, type FhRankRow } from '../../matches/fh_rank';
 import { tn } from '../../npc/speech';
-import { portraitUrl } from '../art';
+import { headCrop, setHeadCrop } from '../art';
 import { h } from '../dom';
 import { playScene, sceneHint, type SceneStep } from './bigscene';
 import { FH_ART, fhCard, fhIcon } from './fh';
@@ -23,8 +23,8 @@ const cn = (c: FhColor) => t(`fh.color.${c}`);
 /** 1 回の勝ちで上がれる残り枚数 */
 const REACH = 2;
 
-const pic = (id: CharId, expr = 'normal', cls = '') => h('span', { class: `fhs-pic${cls ? ` ${cls}` : ''}` }, h('img', { src: portraitUrl(id, expr), alt: '' }));
-const setPic = (el: HTMLElement, id: CharId, expr: string) => { (el.querySelector('img') as HTMLImageElement).src = portraitUrl(id, expr); };
+const pic = (id: CharId, expr = 'normal', cls = '') => h('span', { class: `fhs-pic${cls ? ` ${cls}` : ''}` }, headCrop(id, expr));
+const setPic = (el: HTMLElement, id: CharId, expr: string) => { setHeadCrop(el.querySelector('img') as HTMLImageElement, id, expr); };
 
 /** ラウンドの始まり */
 export function fhRoundScene(v: FhView, name: Name): Promise<void> {
