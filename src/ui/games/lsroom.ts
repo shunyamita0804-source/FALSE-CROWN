@@ -674,7 +674,7 @@ export function lsRooms(host: LsRoomHost) {
       }
       const got = LS_ITEMS.filter((it) => taken[it] > 0).map((it) => `${itemName(it)}+${taken[it]}`);
       // 原案500（食糧庫・備品室で見つけた時のつぶやき）：目立つ物か、何もなかった・満杯の時だけ。見つけた数は先に出す
-      const top = (['spoiled', 'heater', 'can', 'cook', 'blanket', 'coat2', 'coat1', 'kairo'] as LsItem[]).find((it) => taken[it] > 0);
+      const top = (['spoiled', 'heater', 'can', 'mini', 'cook', 'blanket', 'coat2', 'coat1', 'kairo'] as LsItem[]).find((it) => taken[it] > 0);
       const mono = !got.length ? `ls.mono.found.none.${spot % 3}` : top ? `ls.mono.found.${top}` : '';
       const full = tellFull(fl);
       if (!full) say(got.length ? got.join(' ') : t(mono));

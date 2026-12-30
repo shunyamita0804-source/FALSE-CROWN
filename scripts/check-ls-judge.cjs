@@ -1,6 +1,6 @@
 // ラスト・サバイバル：未報告が見つかった後の話し合い・断れるのは1回・布団の無い寝床・部屋の出来事・最後に帰った時の報告（2026-12-30 本人）。
 // 「3つのコマンドが押せない」「卓に座る前に会議が始まる」「右の寝床が空いているのに床で寝る」が起きないかを、画面を動かして見る。実機ではない。
-// npm run build → IPHONE=1 sh scripts/with-preview.sh node scripts/check-ls-judge.cjs /tmp/ls-judge（ONLY=last,find,found,refuse,third,ev,bed,save）
+// npm run build → IPHONE=1 sh scripts/with-preview.sh node scripts/check-ls-judge.cjs /tmp/ls-judge（ONLY=last,find,found,refuse,third,ev,bed,mini,save）
 const { chromium } = require('playwright'), fs = require('node:fs');
 const { newPhoneContext, untappable } = require('./iphone.cjs');
 (async () => {
@@ -167,6 +167,14 @@ const { newPhoneContext, untappable } = require('./iphone.cjs');
       const w = await page.evaluate(() => ({ bed: window.__fc.G.state.match.state.p.hero.bed, last: window.__fc.G.state.match.state.teams[window.__fc.G.state.match.state.p.hero.team].lastNight?.beds?.map((b) => b.people) })); console.log('    ', JSON.stringify(w)); await shot(`bed${n}-2`); await page.waitForTimeout(2500); await shot(`bed${n}-3`);
       for (let k = 0; k < 80 && (await st()).pos.room === 'ls_bed'; k++) { await clear(); await page.locator('.ls-night-veil').click({ timeout: 300 }).catch(() => {}); await tick(3); await page.waitForTimeout(150); }
       ok((await st()).pos.room !== 'ls_bed', '読み終えて朝へ');
+    }
+    if (want('mini')) {
+      console.log('— 備品室の500mlの水');
+      await clear(); await page.evaluate(() => { const m = window.__fc.G.state.match.state, h = m.p.hero; for (const x of m.players) Object.assign(m.p[x], { room: undefined, inRoom: undefined }); h.out = false; h.plan = 'supply'; Object.assign(m.teams[h.team], { locks: [], dark: false, used: {} }); for (const x of m.teams[h.team].ids) m.p[x].plan = x === 'hero' ? 'supply' : 'food'; Object.assign(h.bag, { water: 2, mini: 1 }); h.lay = [{ k: 'water', x: 0, y: 0 }, { k: 'water', x: 1, y: 0 }, { k: 'mini', x: 2, y: 0 }]; m.phase = 'rooms'; m.phaseAt = m.t; });
+      await page.waitForTimeout(400); await setPos(13, 4); await walk('ArrowUp', 600); await door('入る'); await page.waitForTimeout(1200); ok((await st()).room === 'supply', '備品室に入る');
+      await page.evaluate(() => { const r = window.__fc.G.state.match.state.p.hero.inRoom; r.spots[0].done = false; r.spots[0].bag = { ...Object.fromEntries(Object.keys(window.__fc.G.state.match.state.p.hero.bag).map((k) => [k, 0])), mini: 1 }; window.__lsRoom('open', 0); }); await page.waitForTimeout(700); await shot('mini-1-spot');
+      await page.evaluate(() => { for (const e of document.querySelectorAll('.ls-close img')) console.log(e.src); }); await page.keyboard.press('Escape'); await page.waitForTimeout(500);
+      await page.locator('.ls-rhud-acts').getByRole('button', { name: 'バッグ' }).tap(); await page.waitForTimeout(500); await page.locator('.ls-gb-it.grab[data-i="2"]').tap(); await page.waitForTimeout(400); await shot('mini-2-bag'); ok(await page.evaluate(() => [...document.querySelectorAll('.ls-gb-it img')].every((e) => e.naturalWidth > 0)), 'バッグの絵がすべて出る');
     }
     if (want('save')) {
       console.log('— 話し合いの途中で落として、「つづきから」で開き直す');

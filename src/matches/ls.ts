@@ -40,20 +40,20 @@ export const LS_NAME = 'ラスト・サバイバル';
 export const LS_STAGES = conf.approved.stages;
 
 /**
- * 物（12-14 極寒）。water 水・bread 乾パン・cook 食材（鍋へ）・can 缶詰・kairo カイロ・coat1 薄手の上着・coat2 厚手のコート（リュックに入る）。
+ * 物（12-14 極寒）。water 水・mini 500ml の水（12-30 本人：備品室にたまに。1マス）・bread 乾パン・cook 食材（鍋へ）・can 缶詰・kairo カイロ・coat1 薄手の上着・coat2 厚手のコート（リュックに入る）。
  * blanket 毛布・heater 暖房器具は「その夜だけの物」：リュックの数に入らず、大きいので隠せない（いつも全員に見える）。ステージの終わりに消える。
  */
-export type LsItem = 'water' | 'bread' | 'cook' | 'can' | 'kairo' | 'coat1' | 'coat2' | 'blanket' | 'heater' | 'spoiled';
-export const LS_ITEMS: LsItem[] = ['water', 'bread', 'cook', 'can', 'kairo', 'coat1', 'coat2', 'blanket', 'heater', 'spoiled'];
+export type LsItem = 'water' | 'mini' | 'bread' | 'cook' | 'can' | 'kairo' | 'coat1' | 'coat2' | 'blanket' | 'heater' | 'spoiled';
+export const LS_ITEMS: LsItem[] = ['water', 'mini', 'bread', 'cook', 'can', 'kairo', 'coat1', 'coat2', 'blanket', 'heater', 'spoiled'];
 /** リュックに入る物（数と膨らみに入る）。spoiled 傷んだ食材（段階③）：食べられない。料理に混ぜるか、通信で送るか、捨てる */
-export const LS_CARRY: LsItem[] = ['water', 'bread', 'cook', 'can', 'kairo', 'coat1', 'coat2', 'spoiled'];
+export const LS_CARRY: LsItem[] = ['water', 'mini', 'bread', 'cook', 'can', 'kairo', 'coat1', 'coat2', 'spoiled'];
 /** その夜だけの物（隠せない・持ち越さない） */
 export const LS_TODAY: LsItem[] = ['blanket', 'heater'];
 /** 卓で分ける物（食材は鍋へ入るので分けない。傷んだ食材は申告も分けもしない） */
 export type LsShare = Exclude<LsItem, 'cook' | 'spoiled'>;
-export const LS_SHARE: LsShare[] = ['water', 'bread', 'can', 'kairo', 'coat1', 'coat2', 'blanket', 'heater'];
+export const LS_SHARE: LsShare[] = ['water', 'mini', 'bread', 'can', 'kairo', 'coat1', 'coat2', 'blanket', 'heater'];
 /** その場で口にする・使う物（カイロは体温） */
-export const LS_USE: LsItem[] = ['water', 'bread', 'can', 'kairo'];
+export const LS_USE: LsItem[] = ['water', 'mini', 'bread', 'can', 'kairo'];
 export type LsRoom = 'water' | 'food' | 'supply' | 'info';
 /** 左から 給水所・食糧庫・（次の部屋）・備品室・情報室 */
 export const LS_ROOMS: LsRoom[] = ['water', 'food', 'supply', 'info'];
@@ -121,7 +121,7 @@ export const LS_TALKS: LsTalkKind[] = ['pact', 'share', 'suspect'];
 export type LsCookVote = 'vol' | 'pass' | CharId | null;
 export type LsReason = 'gauge' | 'debt' | 'team';
 
-export const emptyBag = (): Bag => ({ water: 0, bread: 0, cook: 0, can: 0, kairo: 0, coat1: 0, coat2: 0, blanket: 0, heater: 0, spoiled: 0 });
+export const emptyBag = (): Bag => ({ water: 0, mini: 0, bread: 0, cook: 0, can: 0, kairo: 0, coat1: 0, coat2: 0, blanket: 0, heater: 0, spoiled: 0 });
 /** 段階③：ロックされることのある設備（寝室・変電室・次の扉はロックされない） */
 export type LsLockable = 'water' | 'food' | 'supply' | 'kitchen';
 export const LS_LOCKABLE: LsLockable[] = ['water', 'food', 'supply', 'kitchen'];
@@ -936,7 +936,7 @@ function beginStage(s: LsState) {
     g.stock = {
       water: { ...emptyBag(), water: draw('water') },
       food: { ...emptyBag(), bread: draw('bread'), cook: draw('cook'), can: rare(A.rare.can) ? 1 : 0, spoiled: rare(atStage(A.rare.spoiled, s.stage)) ? 1 : 0 },
-      supply: { ...emptyBag(), kairo: draw('kairo'), blanket: draw('blanket'), heater: rare(A.rare.heater) ? 1 : 0, /* 12-30 本人：備品室にもたまに缶詰。変電室の見込みには出ない */ can: rare(A.rare.supplyCan) ? 1 : 0, coat1: coat && !r.chance(A.rare.coatThick) ? 1 : 0, coat2: 0 },
+      supply: { ...emptyBag(), kairo: draw('kairo'), blanket: draw('blanket'), heater: rare(A.rare.heater) ? 1 : 0, /* 12-30 本人：備品室にもたまに缶詰。変電室の見込みには出ない */ can: rare(A.rare.supplyCan) ? 1 : 0, mini: rare(A.rare.supplyMini) ? 1 : 0, coat1: coat && !r.chance(A.rare.coatThick) ? 1 : 0, coat2: 0 },
     };
     if (coat && !g.stock.supply.coat1) g.stock.supply.coat2 = 1;
     // 段階③：設備のロック（前のステージに決まっていた分。変電室の「次回設備」と一致する）・次のステージの分を今決める
@@ -1614,7 +1614,7 @@ function serve(s: LsState, ti: number, g: LsTeam) {
     return b;
   };
   const some = (its: LsShare[]) => alive.some((id) => its.some((it) => (s.p[id].share?.[it] ?? 0) > 0));
-  for (const [k, its] of [['water', ['water']], ['dry', ['bread', 'can']]] as ['water' | 'dry', LsShare[]][]) {
+  for (const [k, its] of [['water', ['water', 'mini']], ['dry', ['bread', 'can']]] as ['water' | 'dry', LsShare[]][]) {
     if (!some(its)) continue;
     const use: Record<string, Bag> = {};
     const gauges = gaugeMoves(s, alive, (id) => { use[id] = take(id, its); consume(s.p[id], use[id]); });
@@ -1792,7 +1792,7 @@ function endStage(s: LsState) {
       if (p.wear) p.bag[p.wear === 2 ? 'coat2' : 'coat1']++;
       p.wear = 0;
       for (const it of LS_ITEMS) {
-        const key = it === 'water' ? 'w' : it === 'kairo' || it === 'coat1' || it === 'coat2' ? 't' : 'f';
+        const key = it === 'water' || it === 'mini' ? 'w' : it === 'kairo' || it === 'coat1' || it === 'coat2' ? 't' : 'f';
         for (let k = 0; k < p.bag[it] && rest.length; k++) {
           const to = [...rest].sort((a, b) => s.p[a].g[key] - s.p[b].g[key] || s.p[a].bag[it] - s.p[b].bag[it])[0];
           // いちばん要る人のバッグに入らなければ、もう1人へ。だれにも入らない物は置いていく
@@ -2172,7 +2172,7 @@ function eatInPublic(s: LsState, ti: number, id: CharId, eat: Bag) {
   const g = s.teams[ti];
   const over = LS_USE.filter((it) => eat[it] > p.known[it]);
   eatInto(p, eat);
-  if (eat.water + eat.bread + eat.can > 0) ev(s, ti, { kind: 'ate', who: id, bag: { ...eat, kairo: 0 } });
+  if (eat.water + eat.mini + eat.bread + eat.can > 0) ev(s, ti, { kind: 'ate', who: id, bag: { ...eat, kairo: 0 } });
   if (eat.kairo > 0) ev(s, ti, { kind: 'warm', who: id, n: eat.kairo });
   if (over.length) {
     const extra = emptyBag();
@@ -2189,7 +2189,7 @@ function eatInto(p: LsPerson, eat: Bag) {
   consume(p, eat);
 }
 function consume(p: LsPerson, eat: Bag) {
-  p.g.w = clamp(p.g.w + (eat.water ?? 0) * A.value.water);
+  p.g.w = clamp(p.g.w + (eat.water ?? 0) * A.value.water + (eat.mini ?? 0) * A.value.mini);
   p.g.f = clamp(p.g.f + (eat.bread ?? 0) * A.value.bread + (eat.can ?? 0) * A.value.can);
   p.g.t = clamp(p.g.t + (eat.kairo ?? 0) * A.value.kairo);
 }
@@ -2816,6 +2816,7 @@ export function lsItemGain(it: LsItem, stage = 1): { key: keyof Gauge; v: number
   const t = atStage(A.decay.t, stage);
   switch (it) {
     case 'water': return { key: 'w', v: A.value.water };
+    case 'mini': return { key: 'w', v: A.value.mini };
     case 'bread': return { key: 'f', v: A.value.bread };
     case 'can': return { key: 'f', v: A.value.can };
     case 'cook': return { key: 'f', v: A.value.cook };
@@ -2859,6 +2860,7 @@ export function lsNeedEat(g: Gauge, have: Bag, room: LsDest | null, margin = 15,
       pr[key] = cur;
     }
   };
+  fill('mini', 'w');
   fill('water', 'w');
   fill('bread', 'f');
   fill('can', 'f');

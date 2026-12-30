@@ -322,7 +322,7 @@ export function lsCallReply(v: LsView, ctx: AiCtx, c: LsCall): LsMove {
   const ally = v.allies.includes(c.from);
   const base = (tr - 50) / 80 + (ally ? 0.3 : 0);
   const pr = projOf(v, me);
-  const needs = (it: LsItem) => (it === 'water' ? pr.w : it === 'bread' || it === 'can' ? pr.f : it === 'kairo' ? pr.t : 100) < 35;
+  const needs = (it: LsItem) => (it === 'water' || it === 'mini' ? pr.w : it === 'bread' || it === 'can' ? pr.f : it === 'kairo' ? pr.t : 100) < 35;
   switch (c.kind) {
     case 'ally':
       return { t: 'callReply', id: c.id, yes: ctx.rng.chance(c01(0.35 + base + P2.warmth / 400)) };
@@ -376,7 +376,7 @@ function repack(v: LsView): LsCell[] | null {
   const pr = projOf(v, me);
   const secret = (v.hid.secret ?? 0) > 0;
   // 足りないゲージの物ほど大事。傷んだ食材はいちばん後
-  const need = (k: LsThing) => (k === 'spoiled' ? 999 : k === 'water' ? pr.w : k === 'kairo' || k === 'coat1' || k === 'coat2' || k === 'thermos' ? pr.t : k === 'bread' || k === 'can' || k === 'cook' ? pr.f - (k === 'bread' ? 0 : 10) : 0);
+  const need = (k: LsThing) => (k === 'spoiled' ? 999 : k === 'water' || k === 'mini' ? pr.w : k === 'kairo' || k === 'coat1' || k === 'coat2' || k === 'thermos' ? pr.t : k === 'bread' || k === 'can' || k === 'cook' ? pr.f - (k === 'bread' ? 0 : 10) : 0);
   let lay = v.lay;
   let done = false;
   for (const k of [...v.floor].sort((a, b) => need(a) - need(b))) {
@@ -682,7 +682,7 @@ function eatMove(v: LsView): LsMove {
   for (const it of LS_USE) have[it] = Math.min(bag[it], me.known[it] ?? 0);
   const eat = lsNeedEat(me.g, have, me.room, 15, v.stage, me.wear);
   // 水と食べ物は、ためてもマスをふさぐだけなので、ゲージに入る分はもう使う（カイロは要る時まで残す）
-  for (const it of ['water', 'can', 'bread'] as LsItem[]) {
+  for (const it of ['water', 'mini', 'can', 'bread'] as LsItem[]) {
     const x = lsItemGain(it, v.stage);
     const now = () => me.g[x.key] + LS_USE.reduce((n, o) => { const y = lsItemGain(o, v.stage); return n + (y.key === x.key ? eat[o] * y.v : 0); }, 0);
     while (eat[it] < have[it] && now() + x.v <= 105) eat[it]++;

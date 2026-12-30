@@ -46,6 +46,7 @@
     },
     "value": {
       "water": 20,
+      "mini": 10,
       "bread": 10,
       "can": 30,
       "cook": 25,
@@ -346,6 +347,7 @@
     "rare": {
       "can": 0.15,
       "supplyCan": 0.05,
+      "supplyMini": 0.1,
       "heater": 0.1,
       "coat": [
         0.5,

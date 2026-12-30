@@ -71,7 +71,7 @@ export function lsMealScene(o: LsMealOpts): Promise<void> {
     }
     function text(st: LsServe): string {
       const V = LS_CONF.approved.value;
-      if (st.k === 'water') return t('ls.meal.t.water', { n: V.water });
+      if (st.k === 'water') return t('ls.meal.t.water', { n: V.water, m: V.mini });
       if (st.k === 'dry') return t('ls.meal.t.dry', { b: V.bread, c: V.can });
       if (st.k === 'cook') return t(st.fail ? 'ls.meal.t.cookFail' : 'ls.meal.t.cook', { n: st.n ?? 0, p: o.ids.length, v: Math.round(((st.n ?? 0) * (st.fail ? V.cookFail : V.cook)) / Math.max(1, o.ids.length)) });
       const left = Object.entries(st.left ?? {}).filter(([, b]) => bagAll(fixBag(b)) > 0);
