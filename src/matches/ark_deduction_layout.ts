@@ -517,11 +517,13 @@ for (let y = 0; y < ARK2_SIZE.h; y++)
   }
 let artCollision: ((p: Ark2Point) => boolean) | null = null;
 export function ark2SetArtCollision(test: ((p: Ark2Point) => boolean) | null): void { artCollision = test; }
+const stepAt = { x: 0, y: 0 };
 export function ark2ArtStep(from: Ark2Point, to: Ark2Point): boolean {
   if(!ark2PartitionStep(from,to))return false;
   if (artCollision?.(from)) return !artCollision?.(to);
   const steps=Math.max(1,Math.ceil(Math.hypot(to.x-from.x,to.y-from.y)*16));
-  for(let i=1;i<=steps;i++) if(artCollision?.({x:from.x+(to.x-from.x)*i/steps,y:from.y+(to.y-from.y)*i/steps}))return false;
+  if(!artCollision)return true;
+  for(let i=1;i<=steps;i++){stepAt.x=from.x+(to.x-from.x)*i/steps;stepAt.y=from.y+(to.y-from.y)*i/steps;if(artCollision(stepAt))return false;}
   return true;
 }
 export const ark2Floor = (p: Ark2Point): boolean =>
