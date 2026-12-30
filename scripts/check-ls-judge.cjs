@@ -146,16 +146,40 @@ const { newPhoneContext, untappable } = require('./iphone.cjs');
       await page.waitForTimeout(700); await shot('third-1'); console.log('    ', JSON.stringify(await js()), JSON.stringify(await texts('.ls-c-side .btn'))); await fit('.ls-c-side .btn', '主人公の意見');
       await page.locator('.ls-c-side .btn').first().tap(); await page.waitForTimeout(900); await tick(2); await shot('third-2'); const j = await js(); ok(j.phase !== 'judge', `主人公が言うと決まる ${JSON.stringify(j)}`); await clear();
     }
-    if (want('ev')) for (const [room, ev] of [['water', { k: 'ice', item: 'can' }], ['water', { k: 'pipe' }], ['food', { k: 'rat', ok: true }], ['food', { k: 'shelf' }]]) {
-      console.log(`— 出来事 ${ev.k}`);
-      await clear(); await page.evaluate((room) => { const m = window.__fc.G.state.match.state, h = m.p.hero; m.stage = 2; for (const x of m.players) Object.assign(m.p[x], { room: undefined, inRoom: undefined, out: x !== 'hero' && m.p[x].team === h.team ? false : m.p[x].out }); h.out = false; for (const x of m.teams[h.team].ids) m.p[x].plan = 'supply'; h.plan = room; h.lay = []; for (const it of Object.keys(h.bag)) { h.bag[it] = 0; h.got[it] = 0; } for (const q of ['w', 'f', 't']) h.g[q] = 70; Object.assign(m.teams[h.team], { locks: [], dark: false, used: {} }); h.plan = room; m.phase = 'rooms'; m.phaseAt = m.t; }, room);
-      await page.waitForTimeout(500); await clear(); await setPos({ water: 3, food: 7 }[room], 4); await walk('ArrowUp', 600); await door('入る'); await page.waitForTimeout(1200);
+    if (want('ev')) for (const [room, ev, n = 0] of [['water', { k: 'tap' }], ['water', { k: 'tap' }, 1], ['water', { k: 'poly' }], ['water', { k: 'pipe' }], ['food', { k: 'rat', ok: true }], ['food', { k: 'shelf' }], ['food', { k: 'soup' }, 1], ['supply', { k: 'stove' }, 1], ['supply', { k: 'pry', item: 'coat1' }], ['info', { k: 'coil' }, 1], ['info', { k: 'desk', item: 'medicine' }]].filter((x) => !process.env.EV || process.env.EV.split(',').includes(x[1].k))) {
+      console.log(`— 出来事 ${ev.k} ${n}`);
+      await clear(); await page.evaluate((room) => { const m = window.__fc.G.state.match.state, h = m.p.hero; m.stage = 2; for (const x of m.players) Object.assign(m.p[x], { room: undefined, inRoom: undefined, out: x !== 'hero' && m.p[x].team === h.team ? false : m.p[x].out }); h.out = false; for (const x of m.teams[h.team].ids) m.p[x].plan = 'supply'; h.plan = room; h.lay = []; for (const it of Object.keys(h.bag)) { h.bag[it] = 0; h.got[it] = 0; } for (const q of ['w', 'f', 't']) h.g[q] = 70; Object.assign(m.teams[h.team], { locks: [], dark: false, used: {} }); h.plan = room; m.alarm = null; m.phase = 'rooms'; m.phaseAt = m.t; }, room);
+      if (ev.k === 'tap' && !n) await page.evaluate(() => { const h = window.__fc.G.state.match.state.p.hero; h.bag.kairo = 1; h.lay = [{ k: 'kairo', x: 2, y: 2 }]; });
+      await page.waitForTimeout(500); await clear(); await setPos({ water: 3, food: 7, supply: 13, info: 17 }[room], 4); await walk('ArrowUp', 600); await door('入る'); await page.waitForTimeout(1200);
       const s = await st(); if (s.room !== room) { ok(false, `部屋に入れない ${JSON.stringify(s)}`); continue; }
-      await page.evaluate((ev) => { window.__fc.G.state.match.state.p.hero.inRoom.ev = ev; window.__lsRoom('stand', 0); }, ev); await page.waitForTimeout(500); await pressAct(); await page.waitForTimeout(700); await shot(`ev-${ev.k}-1`);
+      await page.evaluate((ev) => { const m0 = window.__fc.G.state.match.state; m0.p.hero.inRoom.ev = ev; if (m0.p.hero.room === 'info') { const a = window.__fc.G.state.actors.hero; Object.assign(a.pos, { x: 6, y: 4 }); a.path = []; } else window.__lsRoom('stand', 0); }, ev); await page.waitForTimeout(500); await pressAct(); await page.waitForTimeout(700); await shot(`ev-${ev.k}${n}-1`);
       console.log('    ', JSON.stringify(await texts('.ls-rev'))); await fit('.ls-rev .btn', '選ぶボタン'); const g0 = await page.evaluate(() => window.__fc.G.state.match.state.p.hero.g.t);
-      await page.locator('.ls-rev .ls-shown-acts .btn').first().tap(); await page.waitForTimeout(500); await shot(`ev-${ev.k}-2`);
-      const r = await page.evaluate(() => { const p = window.__fc.G.state.match.state.p.hero; return { t: p.g.t, got: Object.entries(p.got).filter((x) => x[1]) }; }); console.log('    ', g0, '→', JSON.stringify(r)); ok(!(await page.locator('.ls-rev').count()) && (r.got.length || r.t > g0), '選ぶと閉じて、物か体温が動く');
-      await pressAct(); await page.waitForTimeout(500); ok(!(await page.locator('.ls-rev').count()), '2回目は出ない'); await clear(); await page.evaluate(() => window.__fcSubmit({ t: 'leave' })); await page.waitForTimeout(900);
+      await page.locator('.ls-rev .ls-shown-acts .btn').nth(n).tap(); await page.waitForTimeout(500); await shot(`ev-${ev.k}${n}-2`);
+      const r = await page.evaluate(() => { const p = window.__fc.G.state.match.state.p.hero; return { t: p.g.t, got: [...Object.entries(p.got), ...Object.entries(p.hid ?? {})].filter((x) => x[1]), kairo: p.bag.kairo, fl: p.inRoom.floor?.length ?? 0 }; }); console.log('    ', g0, '→', JSON.stringify(r)); ok(!(await page.locator('.ls-rev').count()) && (r.got.length || r.t > g0), '選ぶと閉じて、物か体温が動く');
+      await pressAct(); await page.waitForTimeout(500); ok(!(await page.locator('.ls-rev').count()), '2回目は出ない'); await page.keyboard.press('Escape'); await page.waitForTimeout(300); await clear(); await page.evaluate(() => window.__fcSubmit({ t: 'leave' })); await page.waitForTimeout(900);
+    }
+    if (want('look')) {
+      console.log('— 部屋の並び（3部屋 × 形3つ × 種）');
+      await clear(); await page.evaluate(() => { const m = window.__fc.G.state.match.state, h = m.p.hero; for (const x of m.players) Object.assign(m.p[x], { room: undefined, inRoom: undefined }); h.out = false; Object.assign(m.teams[h.team], { locks: [], dark: false, used: {} }); for (const x of m.teams[h.team].ids) m.p[x].plan = x === 'hero' ? 'food' : 'stay'; m.alarm = null; m.phase = 'rooms'; m.phaseAt = m.t; });
+      await page.waitForTimeout(400); await setPos(7, 4); await walk('ArrowUp', 600); await door('入る'); await page.waitForTimeout(1200); ok((await st()).room === 'food', '食糧庫に入る');
+      for (const room of ['water', 'food', 'supply']) for (const lay of ['a', 'b', 'c']) for (const k of (process.env.SEEDS ?? '1,2').split(',')) {
+        await page.evaluate((x) => { const m = window.__fc.G.state.match.state; m.phaseAt = m.t; window.__lsRoom(x); }, `${room}:${lay}:${k}`); await page.waitForTimeout(450); await shot(`look-${room}-${lay}-${k}`);
+      }
+    }
+    if (want('bread')) for (const kind of ['full', 'empty']) {
+      console.log(`— パン ${kind}`);
+      await clear(); await page.evaluate((kind) => { const m = window.__fc.G.state.match.state, g = m.teams[m.p.hero.team]; m.stage = 3; for (const id of m.players) { const p = m.p[id]; Object.assign(p, { alive: true, bed: undefined, next: true, died: undefined }); for (const q of ['w', 'f', 't']) p.g[q] = 70; } g.honest = kind === 'full'; g.box = null; m.phase = 'next'; m.phaseAt = m.t - 9e5; m.p.hero.next = false; }, kind);
+      for (let k = 0; k < 60 && (await st()).stage !== 4; k++) { await page.evaluate(() => { const m = window.__fc.G.state.match.state; m.phaseAt = m.t - 9e5; }); await tick(2); await page.waitForTimeout(150); }
+      const r = await page.evaluate(() => { const m = window.__fc.G.state.match.state, g = m.teams[m.p.hero.team]; return { stage: m.stage, box: g.box, ev: m.events[m.p.hero.team].filter((e) => e.stage === 4 && /box/.test(e.kind)) }; }); ok(r.box === kind, `4ステージ目の朝 ${JSON.stringify(r)}`);
+      const seen = new Set(); for (let k = 0; k < 40; k++) { for (const x of await page.evaluate(() => [...document.querySelectorAll('.ls-box, .ls-chat, .toast, .bubble, .lsv, .dlg-box')].map((e) => e.textContent).filter((x) => /パン/.test(x)))) if (!seen.has(x)) { seen.add(x); await shot(`bread-${kind}-${seen.size}`); } await page.waitForTimeout(250); if (k % 6 === 5) await click('.dlg-box'); }
+      console.log('    ', JSON.stringify([...seen]).slice(0, 700)); ok(seen.size > 0, 'パンの知らせが見える');
+    }
+    if (want('pure')) {
+      console.log('— 嘘なしで生き残った時の特典');
+      await clear(); await page.evaluate(() => { const m = window.__fc.G.state.match.state, g = m.teams[m.p.hero.team]; m.stage = 12; g.lied = false; for (const id of m.players) { const p = m.p[id]; const mine = p.team === m.p.hero.team; Object.assign(p, { alive: mine, died: mine ? undefined : 9 }); for (const q of ['w', 'f', 't']) p.g[q] = mine ? 40 : 0; } m.phase = 'done'; });
+      for (let k = 0; k < 100 && !(await page.locator('.lss-pure').count()); k++) await page.waitForTimeout(150); await page.waitForTimeout(1900); await shot('pure-1'); ok(await page.locator('.lss-pure').count() === 1, '手紙の場面が出る');
+      for (let k = 2; k < 4; k++) { await page.mouse.click(420, 200); await page.waitForTimeout(1400); await shot(`pure-${k}`); console.log('    ', JSON.stringify(await texts('.lss-say'))); ok(await page.locator('.lss-mate').count() === 1, `仲間の一言 ${k - 1}`); await page.waitForTimeout(300); }
+      await page.mouse.click(420, 200); await page.waitForTimeout(1500); await shot('pure-4'); ok(await page.locator('.rks').count() === 1, '続けて結果発表');
     }
     if (want('bed')) for (const n of [1, 2]) {
       console.log(`— 布団${n}枚の夜に、入れなかった人の寝る所`);
