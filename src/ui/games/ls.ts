@@ -147,7 +147,13 @@ export function eventText(e: LsEvent, name: (id: CharId) => string): string | nu
     case 'shown': return `${t('ls.ev.shown', { name: nm })}${e.hids?.length ? `　${t('ls.ev.shownHid', { items: e.hids.map((x) => hidName(x)).join('・') })}` : ''}`;
     case 'stash': { const out = lsSeized(fixBag(e.bag)); return `${t('ls.ev.stash', { name: nm, items: itemsText(e.bag) })}${bagAll(out) ? t('ls.ev.stashOut', { items: itemsText(out) }) : ''}`; }
     case 'clean': return t('ls.ev.clean', { name: nm });
-    case 'stashAct': return t(`ls.ev.stashAct${e.n ?? 1}`, { name: nm, to, items: itemsText(e.bag) });
+    case 'stashAct': if (e.split || (e.n === 2 && e.who !== 'hero')) {
+      // 残りの2人の話し合いで決まった（12-30）
+      const tie = e.tie ? t('ls.ev.judgeTie', { name: nm }) : '';
+      if (e.n === 2) return tie + t('ls.ev.judge2', { to });
+      const who = Object.entries(e.split ?? {}).filter(([, b]) => bagAll(fixBag(b))).map(([id, b]) => t('ls.ev.judgeTo', { name: name(id as CharId), items: itemsText(b) })).join(t('ls.ev.judgeSep'));
+      return tie + (e.n === 1 ? t('ls.ev.judge1', { name: nm, to }) : '') + (who ? t('ls.ev.judge0', { to, who }) : t('ls.ev.judgePot', { to }));
+    } return t(`ls.ev.stashAct${e.n ?? 1}`, { name: nm, to, items: itemsText(e.bag) });
     case 'infoLie': return t(`ls.ev.infoLie${e.n ?? 0}`, { name: nm });
     case 'scoutLie': return t('ls.ev.scoutLie', { name: nm, about: e.about ? name(e.about) : '' });
     case 'refused': return t('ls.ev.refused', { name: nm, to });
@@ -549,7 +555,7 @@ function buildAct(v: LsView, o: LsBoardOpts, el: HTMLElement) {
       if (D) {
         el.append(h('div', { class: 'ls-c-pop' },
           h('div', { class: 'ls-c-pop-head' }, face(D, 'ls-face-xs'), h('b', null, o.name(D)), button('×', () => { L.doubt = undefined; o.rerender(); }, { small: true, kind: 'ghost', cls: 'ls-c-pop-x' })),
-          choiceBtn({ label: t('ls.report.showBag'), sub: t('ls.talk.askNote'), primary: true, run: () => { L.doubt = undefined; o.act({ t: 'ask', to: D }); } })));
+          choiceBtn({ label: t('ls.report.showBag'), sub: t(v.mustShow.includes(D) ? 'ls.talk.askMust' : 'ls.talk.askNote'), primary: true, run: () => { L.doubt = undefined; o.act({ t: 'ask', to: D }); } })));
       }
       return;
     }
@@ -558,10 +564,32 @@ function buildAct(v: LsView, o: LsBoardOpts, el: HTMLElement) {
       if (!from) { wait(); return; }
       ask('ls.answer.head', { name: o.name(from) });
       pick(t('ls.answer.yes'), () => o.act({ t: 'answer', from, yes: true }), { primary: true });
-      pick(t('ls.answer.no'), () => o.act({ t: 'answer', from, yes: false }));
+      // 断れるのは1試合に1回だけ（12-30 本人）
+      const must = !!v.me && v.mustShow.includes(v.me);
+      pick(t('ls.answer.no'), () => o.act({ t: 'answer', from, yes: false }), { sub: t(must ? 'ls.answer.noUsed' : 'ls.answer.noOnce'), disabled: must });
       note('ls.answer.note');
       const mine = lsUntold(v);
       if (bagAll(mine)) note('ls.answer.mine', { items: itemsText(mine) });
+      return;
+    }
+    case 'judge': {
+      const target = v.judgeMe[0];
+      if (!target) {
+        const j = v.judges.find((x) => x.votes.length < x.by.length);
+        if (j) wait('ls.judge.wait', { name: o.name(j.by[j.votes.length]), to: o.name(j.target) });
+        else wait('ls.give.wait');
+        return;
+      }
+      // 見つかった未報告の分をどうするか（中身の画面を閉じても、ここで選べる。12-30 本人「押せなかった」）
+      const e = [...v.events].reverse().find((x) => x.stage === v.stage && x.kind === 'stash' && x.who === target);
+      const un = fixBag(e?.bag);
+      const j = v.judges.find((x) => x.target === target);
+      ask('ls.judge.head', { name: o.name(target), items: itemsText(un) });
+      if (j && j.by.length > 1 && j.votes.length) note('ls.judge.lead', { name: o.name(j.by[0]), act: t(`ls.shown.act.${j.votes[0]}`) });
+      const passOk = LS_ITEMS.some((it) => it !== 'spoiled' && un[it] > 0);
+      pick(t('ls.shown.act.table'), () => o.act({ t: 'stash', target, act: 'table' }), { primary: true, sub: t(j && j.by[0] !== v.me ? 'ls.judge.tableSub' : 'ls.shown.act.tableSub') });
+      pick(t('ls.shown.act.blame'), () => o.act({ t: 'stash', target, act: 'blame' }), { sub: t('ls.shown.act.blameSub') });
+      pick(t('ls.shown.act.pass'), () => o.act({ t: 'stash', target, act: 'pass' }), { sub: t(passOk ? 'ls.shown.act.passSub' : 'ls.shown.act.passNo'), disabled: !passOk });
       return;
     }
     case 'give': {

@@ -416,6 +416,18 @@
   "ls.say.refuse": [
    "お断りするわ。"
   ],
+  "ls.say.judge.table": [
+    "……2人で分けましょう。足りない方から。"
+  ],
+  "ls.say.judge.blame": [
+    "……黙っていたのね。……残念だわ。"
+  ],
+  "ls.say.judge.pass": [
+    "……返してあげましょう。……今回だけ。"
+  ],
+  "ls.say.judge.agree": [
+    "……ええ、それでいいわ。"
+  ],
   "ls.say.stash": [
    "……持っていたのね、ずっと。"
   ],

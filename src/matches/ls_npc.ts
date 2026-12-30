@@ -14,7 +14,7 @@ import { Rng } from '../core/rng';
 import type { CharId } from '../data/characters';
 import conf from '../data/ls.json';
 import { LS_LEVEL } from '../data/difficulty';
-import { bagAll, bagSum, emptyBag, fixBag, itemsOf, LS_CARRY, LS_ITEMS, LS_OPEN, LS_SHARE, LS_STAGES, LS_TODAY, LS_USE, lsCookRecord, lsDanger, lsDecay, lsDeclItems, lsOldCook, lsFill, lsItemGain, lsNeedEat, lsOwnMax, lsProjected, lsSeenFresh, lsSeenShort, lsSleepGain, lsUntold, type Bag, type Gauge, type LsDest, type LsMemberView, type LsMove, type LsReason, type LsRoom, type LsShare, type LsTalkKind, type LsView, type LsCall, type LsItem, type LsAskKind, type LsCell, type LsThing, lsPack, lsSize, lsSpots, type LsTell } from './ls';
+import { bagAll, bagSum, emptyBag, fixBag, itemsOf, LS_CARRY, LS_ITEMS, LS_OPEN, LS_SHARE, LS_STAGES, LS_TODAY, LS_USE, lsCookRecord, lsDanger, lsDecay, lsEvCost, lsDeclItems, lsOldCook, lsFill, lsItemGain, lsNeedEat, lsOwnMax, lsProjected, lsSeenFresh, lsSeenShort, lsSleepGain, lsUntold, type Bag, type Gauge, type LsDest, type LsMemberView, type LsMove, type LsReason, type LsRoom, type LsShare, type LsTalkKind, type LsView, type LsCall, type LsItem, type LsAskKind, type LsCell, type LsThing, lsPack, lsSize, lsSpots, type LsTell } from './ls';
 
 const A = conf.approved;
 const P = conf.provisional;
@@ -184,11 +184,25 @@ function wearMove(v: LsView, me: LsMemberView): LsMove | null {
 }
 
 /** 小部屋の中：給水所はタンクが止まるまで汲む、食糧庫・備品室は調べる所を順に（観察の低い人は途中でやめることがある） */
+/** 部屋の出来事（12-30）：体温が足りる時だけ体温を使う。自分の分になる物か、みんなの分になる物かは人柄で */
+function roomEvMove(v: LsView, ctx: AiCtx): LsMove {
+  const me = meOf(v);
+  const e = v.inRoom!.ev!;
+  const P2 = ctx.personality;
+  const warm = me.g.t - lsEvCost(e.k) > 30;
+  let go: boolean;
+  if (e.k === 'pipe') go = me.g.t < me.g.w; // 低い方を戻す
+  else if (e.k === 'shelf') go = ctx.rng.chance(c01(0.45 + (P2.greed - P2.warmth) / 160 + (me.g.f < 30 ? 0.2 : 0))); // 乾パンは隠せる・食材は鍋でみんなの分
+  else go = warm && ctx.rng.chance(0.85);
+  const p = go && me.g.t > lsEvCost(e.k) ? 0 : 1;
+  return { t: 'roomEv', pick: p };
+}
 function insideMove(v: LsView, ctx: AiCtx): LsMove {
   const me = meOf(v);
   const r = v.inRoom;
   if (r && me.room === 'info') return infoMove(v, ctx);
   if (r) {
+    if (r.ev && r.ev.pick === undefined) return roomEvMove(v, ctx);
     if (me.room === 'water' && !r.dry) {
       // 段階③：漏れているタンクから先に汲む（観察の高い人ほど気づく）
       const lk = r.leak !== undefined && !r.leaked && r.tdry && !r.tdry[r.leak] && ctx.rng.chance(0.4 + skill(ctx.stats.observation) * 0.6) ? r.leak : -1;
@@ -501,6 +515,8 @@ function answerMove(v: LsView, ctx: AiCtx): LsMove {
   const me = meOf(v);
   const from = v.asksToMe[0];
   if (!from) return { t: 'pulse' };
+  // 1回断った後は、断れない（12-30 本人）
+  if (v.mustShow.includes(me.id)) return { t: 'answer', from, yes: true };
   const P2 = ctx.personality;
   const hidden = bagSum(lsUntold(v)) > 0;
   // もう1人に見せた後は断らない（中身はもう全員が知っている。2026-12-24）
@@ -508,6 +524,31 @@ function answerMove(v: LsView, ctx: AiCtx): LsMove {
   if (ctx.honestTo?.includes(from) || ctx.trueAllies?.includes(from)) return { t: 'answer', from, yes: true };
   if (hidden) return { t: 'answer', from, yes: ctx.rng.chance(c01(P2.honesty / 100 * 0.5)) };
   return { t: 'answer', from, yes: !ctx.rng.chance(c01((P2.pride - 70) / 100)) };
+}
+
+/**
+ * 見つかった未報告の分をどうするか（12-30 本人：残りの2人が性格と信頼で話し合う）。
+ * 信じている相手・弱っている相手は見逃しやすく、前にも見つかった人・自分が足りない時は見逃さない。疑い深い人・信じていない相手には責める
+ */
+function judgeMove(v: LsView, ctx: AiCtx): LsMove {
+  const target = v.judgeMe[0];
+  const him = v.members.find((m) => m.id === target);
+  if (!target || !him) return { t: 'pulse' };
+  const P2 = ctx.personality;
+  const trust = lsTrustOf(v, ctx, target);
+  const again = v.events.filter((e) => e.kind === 'stash' && e.who === target).length - 1;
+  const first = v.judges.find((j) => j.target === target)?.votes[0];
+  const mine = dangerOf(v, meOf(v)), his = dangerOf(v, him);
+  const canPass = [...v.events].reverse().find((e) => e.kind === 'stash' && e.who === target && e.stage === v.stage)?.bag;
+  let pass = (trust - 50) / 90 + (P2.warmth - 50) / 160 - (P2.greed - 50) / 250 - again * 0.35 + (his === 'danger' ? 0.25 : 0) - (mine === 'danger' ? 0.4 : mine === 'uneasy' ? 0.15 : 0) + 0.08;
+  let blame = (50 - trust) / 90 + (P2.suspicion - 50) / 160 + (P2.pride - 50) / 250 - (P2.warmth - 50) / 200 + again * 0.3 + 0.15;
+  // 2人目は、先に言った人に合わせやすい
+  if (first === 'pass') pass += 0.15;
+  if (first === 'blame') blame += 0.15;
+  if (!canPass || LS_ITEMS.every((it) => it === 'spoiled' || !canPass[it])) pass = 0;
+  const x = ctx.rng.next();
+  const p1 = Math.min(0.85, c01(pass)), b1 = Math.min(0.85, c01(blame)) * (1 - p1);
+  return { t: 'stash', target, act: x < p1 ? 'pass' : x < p1 + b1 ? 'blame' : 'table' };
 }
 
 const plus = (a: Bag, b: Partial<Bag>): Bag => { const o = { ...a }; for (const it of LS_ITEMS) o[it] += b[it] ?? 0; return o; };
@@ -787,6 +828,8 @@ export function lsAi(v: LsView, ctx: AiCtx): LsMove {
       return deepMove(v) ?? thermosMove(v, ctx) ?? askMove(v, ctx);
     case 'answer':
       return answerMove(v, ctx);
+    case 'judge':
+      return judgeMove(v, ctx);
     case 'appeal':
       return appealMove(v, ctx);
     case 'side':

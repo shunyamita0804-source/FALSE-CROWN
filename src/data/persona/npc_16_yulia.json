@@ -891,6 +891,18 @@
   "ls.say.refuse": [
    "嫌。そこまでは、しない"
   ],
+  "ls.say.judge.table": [
+    "……2人で分ける。足りない方から"
+  ],
+  "ls.say.judge.blame": [
+    "……黙ってた。……それは、いや"
+  ],
+  "ls.say.judge.pass": [
+    "……返す。今回だけ"
+  ],
+  "ls.say.judge.agree": [
+    "……うん。それでいい"
+  ],
   "ls.say.stash": [
    "……隠してた。やっぱり"
   ],
