@@ -354,6 +354,9 @@ let heroNamesOf: () => string[] = () => [];
 export function setHeroNameSource(fn: () => string[]): void { heroNamesOf = fn; }
 export const heroNamesNow = (): string[] => heroNamesOf();
 
+/** {player}・{you} を主人公の名前にする。話し手ごとの「あなた・お前」は、ここへ来る前に各場面が埋めている */
+export const heroMarks = (text: string, hero: string): string => text.replace(/\{(?:player|you)\}/g, () => hero);
+
 export function fillNames(text: string, lang: string = getLang()): string {
   // 日本語以外：名前を差し込む前の文を訳にする（もう訳した文はそのまま）
   if (lang !== 'ja' && lang === getLang()) text = lineText(text);

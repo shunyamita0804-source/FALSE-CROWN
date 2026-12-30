@@ -31,7 +31,7 @@ import { dayResults } from '../core/selfrecord';
 import { isRankingLine, logByDay, logRows, logText } from '../core/logview';
 import { renderFloorPlan, resetFloorPlan } from './floorplan';
 import type { GameState } from '../core/types';
-import { NPC_BY_ID, NPC_IDS, twinOf, type CharId, type NpcId } from '../data/characters';
+import { heroMarks, NPC_BY_ID, NPC_IDS, twinOf, type CharId, type NpcId } from '../data/characters';
 import { scheduleFor } from '../data/config';
 import { mainOf, prisonOf } from '../core/lineup';
 import guideJson from '../data/match_guide.json';
@@ -239,6 +239,8 @@ export const storyTail = new Map<string, { text: string; expr?: string; at: numb
 
 export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string; cg?: boolean; noBust?: boolean; keepBust?: boolean | string; onSkip?: () => void; plainHk?: boolean; over?: boolean } = {}): Promise<void> {
   if (!lines.length) return Promise.resolve();
+  // 名前の埋め忘れの最後の受け皿（2026-12-29 本人の写真：「{you}さんのせいですよ」がそのまま出ていた）
+  lines = lines.map((l) => (/\{(?:player|you)\}/.test(l.text) ? { ...l, text: heroMarks(l.text, G.state?.hero.name ?? '') } : l));
   // 文に入った「〇〇さん」を、話す人の呼び方（双子どうしの「お姉様」・マレーネとモニカの「ちゃん」「くん」）に直して出す
   if (getLang() === 'ja') lines = lines.map((l) => {
     const src = sourceOf(l.text), hero = heroHonor(l.speaker, l.text, src);
