@@ -57,6 +57,8 @@ pw.chromium.launch = async () => {
             // GC=1：15 秒ごとに、ごみ集めと「メモリが足りない」の知らせ（iPhone が落とす前に出すのと同じ物）を送り、それでも残る量を見る
             if (process.env.GC && Date.now() - squeezed > 15000 && c.pid) {
               squeezed = Date.now();
+              // Playwright は、読んだ絵や音をページの処理の中に base64 で最大 200MB まで控える（調べる道具の都合で、本物の Safari には無い）。測る前に止めて捨てる
+              await page._connection.toImpl(page).delegate._session.send('Network.disable').catch((e) => console.log(`[控え] 止められない ${String(e).slice(0, 120)}`));
               await page.requestGC().catch(() => {}); await sh('notifyutil', '-p', 'org.WebKit.lowMemory'); await new Promise((q) => setTimeout(q, 1500));
               const c2 = await top('WebKit.WebContent'), g2 = await top('WebKit.GPU'); floor.push({ at: r.at, c: c2.mb, g: g2.mb });
               console.log(`[しぼる] ${r.s}s 中身${r.content}→${Math.round(c2.mb)} 絵${r.gpu}→${Math.round(g2.mb)}｜${r.at}`);

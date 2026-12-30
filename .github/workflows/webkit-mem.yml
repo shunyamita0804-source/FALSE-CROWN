@@ -59,7 +59,7 @@ jobs:
       matrix:
         day: [1]
         seed: [8, 3]
-        ref: ['']
+        ref: ['main', '']
     steps:
       - uses: actions/checkout@v4
         with:
@@ -81,7 +81,6 @@ jobs:
           DAYS: ${{ matrix.day }}
           SPAN: 3
           GC: 1
-          HEAP: 1
           SEED: ${{ matrix.seed }}
           EVERY: 99999
         run: |
