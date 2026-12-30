@@ -72,7 +72,7 @@ export const useText = (b: Bag | undefined, form: 'past' | 'plan' = 'past') => {
  * 品目の小さな絵（依頼ZIP「小部屋の大画面」v1 の小さい版。調理する物は肉の絵で代表）。
  * 12-14 極寒の缶詰・カイロ・上着・暖房は仮の絵（依頼ZIP「UI_1214_4 物の絵・体温・寒さの縁」の納品で同じ名前に差し替える）
  */
-const ITEM_ART: Record<LsItem, string> = { water: 'ls_item_water_s', mini: 'ls_item_mini_s', bread: 'ls_item_bread_bag_s', cook: 'ls_item_cook_meat_s', can: 'ls_item_can_s', kairo: 'ls_item_kairo_s', coat1: 'ls_item_coat_thin_s', coat2: 'ls_item_coat_thick_s', blanket: 'ls_item_blanket_s', heater: 'ls_item_heater_s', spoiled: 'ls_item_spoiled_s' };
+const ITEM_ART: Record<LsItem, string> = { water: 'ls_item_water_s', mini: 'ls_item_mini_s', poly: 'ls_item_poly_s', bread: 'ls_item_bread_bag_s', cook: 'ls_item_cook_meat_s', can: 'ls_item_can_s', kairo: 'ls_item_kairo_s', coat1: 'ls_item_coat_thin_s', coat2: 'ls_item_coat_thick_s', blanket: 'ls_item_blanket_s', heater: 'ls_item_heater_s', spoiled: 'ls_item_spoiled_s' };
 /** 大きい絵（バッグの中・見つけた時） */
 export const itemArtBig = (it: LsItem) => `${import.meta.env.BASE_URL}assets/ui/ls/${ITEM_ART[it].replace(/_s$/, '')}.webp`;
 export function itemIcon(it: LsItem, n?: number): HTMLElement {
@@ -86,6 +86,8 @@ export const thingName = (x: LsThing | LsItem | LsHidden | 'flashlight') => ((LS
 const HID_MARK: Record<LsHidden | 'flashlight', string> = { key: '鍵', fuse: '電', thermos: '瓶', medicine: '薬', fuel: '燃', goggles: '眼', secret: '底', flashlight: '灯' };
 /** 隠しアイテムの絵（大）の URL。まだ無ければ null */
 export const hidArt = (x: LsHidden | 'flashlight') => assetUrl(`ui/ls/ls_item_${x}`);
+/** バッグに入る物の大きい絵（リュックの物か隠しアイテム） */
+export const thingArtBig = (x: LsThing) => ((LS_ITEMS as string[]).includes(x) ? itemArtBig(x as LsItem) : hidArt(x as LsHidden));
 /** 隠しアイテムの小さな印（絵が届くまでは丸の中に1字） */
 export function hidIcon(x: LsHidden | 'flashlight', n?: number): HTMLElement {
   const url = assetUrl(`ui/ls/ls_item_${x}_s`) ?? hidArt(x);
@@ -138,7 +140,7 @@ export function eventText(e: LsEvent, name: (id: CharId) => string): string | nu
   const nm = e.who ? name(e.who) : '';
   const to = e.to ? name(e.to) : '';
   switch (e.kind) {
-    case 'box': return t('ls.box.full', { name: to });
+    case 'box': return t('ls.box.full', { n: e.n ?? 0 });
     case 'boxEmpty': return t('ls.box.empty');
     case 'defied': return t('ls.ev.defied', { name: nm, room: roomName(e.room ?? 'stay') });
     case 'lockedOut': return t('ls.ev.lockedOut', { name: nm, room: roomName(e.room ?? 'stay') });
@@ -297,7 +299,7 @@ function statusScreen(v: LsView, o: LsBoardOpts): HTMLElement {
   const head = h('div', { class: 'ls-head' },
     h('b', null, `${t('eng.ls.stage', { n: v.stage })} / ${LS_STAGES}`),
     h('span', { class: 'ls-ph' }, t('ls.ph.meet')),
-    v.box ? h('span', { class: `ls-box ${v.box}` }, v.box === 'full' ? t('ls.box.full', { name: o.name(v.boxTo ?? v.members[0].id) }) : t('ls.box.empty')) : null,
+    v.box ? h('span', { class: `ls-box ${v.box}` }, v.box === 'full' ? t('ls.box.full', { n: LS_CONF.provisional.bread.f }) : t('ls.box.empty')) : null,
     h('span', { class: 'ls-sp' }),
     o.time ? h('span', { class: 'ls-time' }, t('ls.time.left'), h('b', null, o.time)) : null,
     ...cmdBtns(o),
@@ -463,6 +465,8 @@ function reportCells(v: LsView, L: Record<string, unknown>): LsRepCell[] {
     const c = v.lay[i];
     const it = c.k as LsItem;
     if (c.k === 'spoiled') out[i] = 'none';
+    // ポリタンクは大きくて隠せない（いつも報告する）
+    else if (c.k === 'poly') { out[i] = left.poly > 0 ? 'tell' : 'old'; left.poly--; }
     else if ((left[it] ?? 0) > 0) { left[it]--; out[i] = !!c.b !== flip.includes(i) ? 'quiet' : 'tell'; }
     else if (c.k === 'cook') out[i] = flip.includes(i) ? 'pot' : 'oldCook';
   }
@@ -479,7 +483,7 @@ function reportBag(v: LsView, o: LsBoardOpts): HTMLElement {
   return lsBagArt(v.me ?? 'hero', v.lay, {
     c: 114, secret: (v.hid.secret ?? 0) > 0, tag: (_, i) => tag[cells[i]],
     onTap: (i) => {
-      if (cells[i] === 'old' || cells[i] === 'none') { Sound.se('error'); return; }
+      if (cells[i] === 'old' || cells[i] === 'none' || v.lay[i].k === 'poly') { Sound.se('error'); return; }
       Sound.se('click');
       if (flip.includes(i)) flip.splice(flip.indexOf(i), 1); else flip.push(i);
       o.rerender();

@@ -5,14 +5,14 @@
  */
 
 /** マスに入る物（その夜だけの毛布・暖房、頭に着ける探知ゴーグル、腰に下げる懐中電灯、二重底そのものは入らない） */
-export type LsThing = 'water' | 'mini' | 'bread' | 'cook' | 'can' | 'kairo' | 'coat1' | 'coat2' | 'spoiled' | 'key' | 'fuse' | 'thermos' | 'medicine' | 'fuel';
-export const LS_THINGS: LsThing[] = ['water', 'mini', 'bread', 'cook', 'can', 'kairo', 'coat1', 'coat2', 'spoiled', 'key', 'fuse', 'thermos', 'medicine', 'fuel'];
+export type LsThing = 'water' | 'mini' | 'bread' | 'cook' | 'can' | 'kairo' | 'coat1' | 'coat2' | 'spoiled' | 'key' | 'fuse' | 'thermos' | 'medicine' | 'fuel' | 'poly';
+export const LS_THINGS: LsThing[] = ['water', 'mini', 'bread', 'cook', 'can', 'kairo', 'coat1', 'coat2', 'spoiled', 'key', 'fuse', 'thermos', 'medicine', 'fuel', 'poly'];
 /** 1つの物の置き場所。r＝横に倒している（縦2マスの物だけ）、b＝二重底の中 */
 export interface LsCell { k: LsThing; x: number; y: number; r?: 1; b?: 1 }
 
 const TALL: LsThing[] = ['water', 'thermos', 'coat1'];
 /** 縦横のマスの数 */
-export const lsDim = (k: LsThing, r?: 1): [number, number] => (k === 'coat2' ? [2, 2] : TALL.includes(k) ? (r ? [2, 1] : [1, 2]) : [1, 1]);
+export const lsDim = (k: LsThing, r?: 1): [number, number] => (k === 'coat2' || k === 'poly' ? [2, 2] : TALL.includes(k) ? (r ? [2, 1] : [1, 2]) : [1, 1]);
 /** その物が使うマスの数 */
 export const lsSize = (k: LsThing): number => { const [w, h] = lsDim(k); return w * h; };
 /** 入れ物の大きさ（通常・二重底） */
