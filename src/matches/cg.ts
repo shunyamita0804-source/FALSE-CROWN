@@ -15,7 +15,7 @@
  * 得点はこの競技の中だけのもの。所持メダルとは別。
  */
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
-import type { Rng } from '../core/rng';
+import { Rng } from '../core/rng';
 import PROTO from '../data/day1_proto.json';
 import { skill, sortGroups, type AiCtx, type MatchEngine } from './types';
 import { catchLie, mannerDelta, noteManner, noteTj, pickManner, settleTalkJudge, type Manner, type TjHolder } from '../core/talkjudge';
@@ -157,6 +157,8 @@ export interface CgState extends TjHolder {
   players: CharId[];
   /** 主人公がそのラウンドに「組む」で仲間にした人（ラウンド → 顔ぶれ。2026-12-12：組む＝仲間になるだけ、門は会議で決める） */
   heroTeam?: Record<number, CharId[]>;
+  /** 会議で話がまとまらず、このラウンドは別々に動くことにした人（ラウンドごと） */
+  heroSplit?: Record<number, CharId[]>;
   /** 主人公の「組もう」を断った人（ラウンドごと）。開き直してもう一度は頼めない */
   heroRefused?: Record<number, CharId[]>;
   /**
@@ -275,6 +277,8 @@ export interface CgView {
   intel: CgIntel[];
   /** 自分が当事者の、第三者を狙う相談（steer・shun。全ラウンド）。古い view には無い */
   plots?: CgOffer[];
+  /** このラウンドに主人公と組んだ仲間のうち、自分以外（自分がその顔ぶれにいる時だけ）。古い view には無い */
+  mates?: CharId[];
 }
 
 /** 第三者についての札（about がある話） */
@@ -337,12 +341,15 @@ function esteem(ctx: AiCtx, from: CharId, per: number, rational: number): number
 }
 
 /**
- * 会議室の作戦ボード（試作）：卓の案（terms）に、v の人がどう答えるか。乱数は使わない（同じ案には同じ答え）。
+ * 会議室の作戦ボード（試作）：卓の案（terms）に、v の人がどう答えるか。乱数は使わない（同じ案には同じ答え。steadyRng）。
+ * - 組むと答えて卓に着いた人は、「あの人とは組むな」と頼まれていたことを理由に降りない（断るなら、組もうと誘われた時に断る。refusesTeam）。
+ *   前は、組むと答えた人が会議でどの案にも「事情があって乗れない」と言い続け、何を選んでも決まらなかった（12-30 本人の指摘）
  * - 卓の人それぞれの「言った通りに来る」見込みを、その人への信用で重み付けして、自分のあての門の得を読む（judge）。
  * - 割に合わなければ、1 か所だけ変えた案を探す。探す広さは戦略の能力で変わる（低い人は自分の門だけ、高い人はほかの人の門も）。
  * - 信用できない人がいて、その人を外せば乗れるなら、「外してくれ」と言う。
  */
-export function boardVerdict(v: CgView, ctx: AiCtx, from: CharId, terms: Record<string, Gate>, offerId = -1): BoardVerdict {
+export function boardVerdict(v: CgView, ctx0: AiCtx, from: CharId, terms: Record<string, Gate>, offerId = -1): BoardVerdict {
+  const ctx = { ...ctx0, rng: steadyRng(v) };
   const me = v.self as CharId;
   const P = ctx.personality;
   const r = ctx.relation(from);
@@ -350,7 +357,7 @@ export function boardVerdict(v: CgView, ctx: AiCtx, from: CharId, terms: Record<
   const mine = terms[me];
   const swornNow = !!ctx.trueAllies?.includes(from);
   if (!swornNow && (r.hostility >= 40 || r.wary >= 65)) return { verdict: 'out', reason: 'wary' };
-  if (!swornNow && keepsShun(v, ctx, from)) return { verdict: 'out', reason: 'shun' };
+  if (!swornNow && !v.mates?.includes(from) && keepsShun(v, ctx, from)) return { verdict: 'out', reason: 'shun' };
   // もう別の門を約束している：素直な人は、その門なら乗ると言う
   const said = committed(v, me, offerId)[0];
   if (!swornNow && said && said !== mine && !doubleBooks(v, ctx, mine, offerId)) return { verdict: 'alt', reason: 'booked', gate: said, alt: { ...terms, [me]: said } };
@@ -359,8 +366,10 @@ export function boardVerdict(v: CgView, ctx: AiCtx, from: CharId, terms: Record<
     return judge(v, ctx, extra, false).ev;
   };
   const lossOf = (t: Record<string, Gate>) => { const ev = evOf(t); return Math.max(...GATES.map((g) => ev[g])) - ev[t[me]]; };
-  const tol = 0.25 + Math.max(0, ((ctx.friendship?.(from) ?? 40) - 40) / 100) * pct(P.warmth) * 2 + esteem(ctx, from, 150, 0.7)
-    + Math.max(0, r.like) / 120 + (r.trust - 40) / 160 * (1.3 - pct(P.suspicion) * 0.6) + P.loyalty / 300 + (ctx.allies.includes(from) ? 0.5 : 0) + (ctx.pledged?.includes(from) ? 0.3 : 0) + (P.followership - 50) / 150;
+  // 自分にとっていちばん得な門の案なら、相手をよく思っていなくても乗る（0 を下回らせない）。前は、人に従わない人（レオン・リチャード・マイク）が
+  // 信頼の低い相手の案を、自分の得になる案まで全部「割に合わない」と断っていた（12-30）
+  const tol = Math.max(0, 0.25 + Math.max(0, ((ctx.friendship?.(from) ?? 40) - 40) / 100) * pct(P.warmth) * 2 + esteem(ctx, from, 150, 0.7)
+    + Math.max(0, r.like) / 120 + (r.trust - 40) / 160 * (1.3 - pct(P.suspicion) * 0.6) + P.loyalty / 300 + (ctx.allies.includes(from) ? 0.5 : 0) + (ctx.pledged?.includes(from) ? 0.3 : 0) + (P.followership - 50) / 150);
   const st = skill(ctx.stats.strategy);
   const c = v.conf[Math.min(v.round, v.conf.length - 1)];
   const capOf = (g: Gate) => (g === 'white' ? Infinity : c[g].cap);
@@ -389,14 +398,41 @@ export function boardVerdict(v: CgView, ctx: AiCtx, from: CharId, terms: Record<
   let bestLoss = Infinity;
   for (const t of cands) {
     const e = evOf(t);
-    const l = Math.max(...GATES.map((g) => e[g])) - e[t[me]] - e[t[me]] * 0.05; // 同じなら、自分の得が大きい案
-    if (l < bestLoss) { bestLoss = l; best = t; }
+    const raw = Math.max(...GATES.map((g) => e[g])) - e[t[me]];
+    const l = raw - e[t[me]] * 0.05; // 同じなら、自分の得が大きい案
+    if (raw <= tol && l < bestLoss) { bestLoss = l; best = t; }
   }
-  if (best && lossOf(best) <= tol) return { verdict: 'alt', reason, gate: mine, alt: best };
+  // 自分の門をいちばん得な門に変える案には必ず乗れるので、ここで降りることは無い（下の out は念のため）
+  if (best) return { verdict: 'alt', reason, gate: mine, alt: best };
   return { verdict: 'out', reason, gate: mine };
 }
 
+/** 会議の間、同じ人が同じ事には同じ答えを返すための乱数（ラウンド・人・その人が交わした約束の数で決まる） */
+function steadyRng(v: CgView): Rng {
+  return Rng.from(`board:${v.round}:${v.self}:${v.promises.map((p) => p.offer).join(',')}:${(v.plots ?? []).map((o) => o.id).join(',')}`);
+}
+
+/** 組もうと誘われた時、「あの人とは組むな」と先に頼まれていた約束を守って断るか（引き受けたら、会議ではそれを理由に降りない） */
+export const refusesTeam = (v: CgView, ctx: AiCtx, from: CharId): boolean => !ctx.trueAllies?.includes(from) && keepsShun(v, ctx, from);
+
 export const membersOf = (o: CgOffer): CharId[] => [o.from, ...o.to];
+
+/**
+ * このラウンドに主人公と組んでいる人（主人公の「組む」に乗った人・主人公が乗った相手の提案の顔ぶれ。会議で別々に動くと決めた人は除く）。
+ * me が主人公なら仲間の全員、仲間なら主人公とほかの仲間、それ以外の人には空
+ */
+export function matesOf(s: Pick<CgState, 'offers' | 'round' | 'heroTeam' | 'heroSplit'>, me: CharId = 'hero'): CharId[] {
+  const out = new Set<CharId>(s.heroTeam?.[s.round] ?? []);
+  for (const o of s.offers) {
+    if (o.round !== s.round || o.kind !== 'propose') continue;
+    const inn = (m: CharId) => m === o.from || o.replies[m] === 'yes';
+    const mem = membersOf(o);
+    if (mem.includes('hero') && inn('hero')) for (const m of mem) if (m !== 'hero' && inn(m)) out.add(m);
+  }
+  for (const m of s.heroSplit?.[s.round] ?? []) out.delete(m);
+  if (me === 'hero') return [...out];
+  return out.has(me) ? ['hero', ...[...out].filter((x) => x !== me)] : [];
+}
 
 /** そのラウンドに a と b が会議室で決めた割り振り（決め直したら最後の物）。無ければ undefined */
 export const boardOf = (offers: CgOffer[], round: number, a: CharId, b: CharId = a): CgOffer | undefined =>
@@ -455,7 +491,8 @@ export function canOffer(s: CgState, from: CharId, r: CgReq): boolean {
   }
   // 会議室で決めた相手に、後から別の行き先を持ちかけない（決め直しは、もう一度会議で）
   if (from !== 'hero' && (r.kind === 'suggest' || r.kind === 'request' || (r.kind === 'propose' && !r.board)) && to.some((x) => boardOf(s.offers, s.round, from, x))) return false;
-  const lim = r.kind === 'propose' ? (r.board ? 6 : 2) : r.kind === 'request' ? CG_DEAL.perPairPerRound : 1;
+  // 会議室での決め直しに回数の上限は置かない（上限に当たると、会議で何を選んでも決まらなくなる）
+  const lim = r.kind === 'propose' ? (r.board ? Infinity : 2) : r.kind === 'request' ? CG_DEAL.perPairPerRound : 1;
   for (const x of to) {
     const n = s.offers.filter((o) => o.round === s.round && o.from === from && o.kind === r.kind && o.to.includes(x)).length;
     if (n >= lim) return false;
@@ -1230,7 +1267,8 @@ function answerShun(v: CgView, ctx: AiCtx, o: CgOffer): { yes: boolean; tone: st
   const rx = ctx.relation(x);
   const sworn = ctx.trueAllies?.includes(o.from);
   if (ctx.trueAllies?.includes(x) || (ctx.friendship?.(x) ?? 40) >= 60) return { yes: false, tone: 'shun_no' };
-  // もう x と約束している
+  // もう x と組んでいる・約束している
+  if (v.mates?.includes(x)) return { yes: false, tone: 'shun_no' };
   if (v.promises.some((pr) => pr.round === v.round && me in pr.terms && x in pr.terms && (pr.from === me || pr.replies[me] === 'yes') && (pr.from === x || pr.replies[x] === 'yes'))) return { yes: false, tone: 'shun_no' };
   if (!sworn && (r.hostility >= 40 || r.wary >= 65)) return { yes: false, tone: 'propose_wary' };
   const score = mdOf(v, ctx, o) + 0.15 + Math.max(0, r.like) / 120 + (r.trust - 40) / 160 + (ctx.allies.includes(o.from) ? 0.3 : 0) + (sworn ? 2 : 0)
@@ -1467,6 +1505,7 @@ function viewOf(s: CgState, p: CharId | 'spectator'): CgView {
       // 自分から「私は赤へ行く」と伝えた門も、言ったことに数える
       ...s.offers.filter((o) => o.kind === 'tell' && o.from === me && o.about === me && !renewed(s.offers, o)).map((o) => ({ round: o.round, to: o.to[0], gate: o.gate! })),
     ] : [],
+    mates: me ? matesOf(s, me) : [],
     plots: me ? s.offers.filter((o) => (o.kind === 'steer' || o.kind === 'shun') && (o.from === me || (o.to.includes(me) && o.delivered))).map((o) => structuredClone(o)) : [],
     // 門の依頼：自分が言い出したもの（届く前も）と、自分に届いたもの
     requests: me ? s.offers.filter((o) => o.kind === 'request' && (o.from === me || (o.to.includes(me) && o.delivered))).map((o) => structuredClone(o)) : [],
