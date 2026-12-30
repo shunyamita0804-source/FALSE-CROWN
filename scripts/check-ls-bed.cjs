@@ -252,7 +252,7 @@ const { newPhoneContext } = require('./iphone.cjs');
     }
     if (ONLY === 'last') {
       console.log('— 残り2人で1枚に寝る、最後のステージの夜');
-      await toBed({ beds: [true, true], two: true, stage: 10 }); await share(); await page.evaluate(() => window.__lsBed(-1)); await read('last', 0);
+      await toBed({ beds: [true, true], two: true, stage: 12 }); await share(); await page.evaluate(() => window.__lsBed(-1)); await read('last', 0);
     }
     if (want('fell')) {
       console.log('— 主人公が夜に倒れる夜（出ている一言だけ読んで、倒れた場面へ）');

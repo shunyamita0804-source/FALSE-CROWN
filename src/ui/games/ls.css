@@ -1014,3 +1014,4 @@ body:has(.dlg-screen, .ls-pane, .ls-board, .ls-dead) .ls-minimap { display: none
 .ls-rev-body p { margin: 0; }
 .ls-rev .ls-shown-acts { gap: 10px; }
 .ls-rev .ls-shown-acts .btn { padding: 8px 14px; }
+.ls-rev .ls-shown-acts.n3 .btn { padding: 5px 14px; flex: none; }

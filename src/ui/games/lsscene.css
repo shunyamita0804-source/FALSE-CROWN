@@ -42,3 +42,32 @@
 .lss-dead.opened .lss-bag { opacity: 1; transition: opacity .4s; }
 @keyframes lss-pop { from { opacity: 0; transform: scale(1.35); } }
 @keyframes lss-slam { from { opacity: 0; transform: scale(1.9); } }
+
+/* 嘘なしの特典（12-30）：手紙とパン、仲間の一言 */
+.lss.lss-pure { flex-direction: column; gap: 26px; background: radial-gradient(ellipse at 50% 40%, #3a2a18, #120c08 72%); }
+.lss-letter { width: 860px; max-width: 92%; padding: 30px 46px; background: #f0e4c8; color: #35281a; border-radius: 4px; box-shadow: 0 14px 44px rgba(0, 0, 0, .55); transform: translateY(30px) rotate(-1deg); opacity: 0; transition: transform .5s, opacity .5s; }
+.lss-pure.open .lss-letter { transform: rotate(-1deg); opacity: 1; }
+.lss-letter h2 { margin: 0 0 12px; font-size: 32px; color: #6a4a24; }
+.lss-letter p { margin: 0 0 10px; font-size: 26px; line-height: 1.55; }
+.lss-letter small { display: block; text-align: right; font-size: 22px; color: #6a4a24; }
+.lss-breads { display: flex; align-items: center; justify-content: center; gap: 18px; opacity: 0; transition: opacity .6s; }
+.lss-pure.gift .lss-breads { opacity: 1; }
+.lss-breads img { width: 96px; height: 96px; object-fit: contain; filter: drop-shadow(0 0 18px rgba(255, 190, 90, .55)); }
+.lss-breads img.big { width: auto; height: 150px; }
+.lss-breads b { font-size: 26px; color: #ffe0a8; }
+.lss-dead.lss-mate { background: radial-gradient(ellipse at 40% 40%, #33261a, #100b08 72%); }
+.lss-dead.lss-mate::before { display: none; }
+.lss-mate .lss-txt > small { color: #ffd9a0; font-size: 34px; }
+.lss-mate .lss-say { border-left-color: #d8a860; }
+/* 3ステージごとの朝のかご */
+.lss.lss-bread { flex-direction: column; gap: 14px; background: radial-gradient(ellipse at 50% 45%, #4a351c, #120c08 70%); }
+.lss.lss-bread.empty { background: radial-gradient(ellipse at 50% 45%, #1e2a35, #06090d 70%); }
+.lss-bread > small { font-size: 26px; letter-spacing: .12em; color: #d9c6a0; }
+.lss-bread.empty > small { color: #a9bccb; }
+.lss-bread > img { height: 190px; max-width: 60%; object-fit: contain; opacity: 0; transform: translateY(18px); transition: opacity .5s, transform .5s; filter: drop-shadow(0 0 26px rgba(255, 190, 90, .6)); }
+.lss-bread.empty > img { filter: grayscale(.6) brightness(.8); }
+.lss-bread.open > img { opacity: 1; transform: none; }
+.lss-bread > h2 { margin: 0; font-size: 54px; color: #ffe3b0; opacity: 0; transition: opacity .4s; }
+.lss-bread.empty > h2 { color: #d7e4ee; }
+.lss-bread > p { margin: 0; font-size: 27px; line-height: 1.5; text-align: center; opacity: 0; transition: opacity .4s .15s; }
+.lss-bread.told > h2, .lss-bread.told > p { opacity: 1; }
