@@ -18,7 +18,7 @@ concurrency:
 jobs:
   # アークを歩き続ける（main と、この枝の比べ）
   ark:
-    if: github.event_name == 'workflow_dispatch'
+    # 続けて遊ぶ計測（soak）と一緒に、直した版だけ歩いて測る
     name: アークを歩く（${{ matrix.ref || 'この枝' }}）
     runs-on: macos-15
     timeout-minutes: 25
