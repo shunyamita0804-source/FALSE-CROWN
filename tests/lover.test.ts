@@ -4,7 +4,9 @@
 import { describe, expect, it } from 'vitest';
 import { freshState } from './helpers';
 import { addFriend, canTrueAlly, isTrueAlly } from '../src/core/friendship';
-import { answerOrder, answerWorry, canAskLover, formLover, isLover, loverEventDue, loverOf, loverOpen, loverPerson, loverReaction, loverTold, loverType, tellLove, markLoverEvent, markLoverReaction, worryReady, worrySolved } from '../src/core/lover';
+import { acceptRivals, answerOrder, answerWorry, canAskLover, dropLover, formLover, heroLovers, isLover, knownRival, loverCallDue, loverEventDue, loverOf, loverOpen, loverPerson, loverReaction, loverTold, loverType, tellLove, markLoverEvent, markLoverReaction, worryReady, worrySolved } from '../src/core/lover';
+import { datingDaily } from '../src/core/dating';
+import { applyTalk } from '../src/core/talkEvents';
 import { washPlan } from '../src/core/washEvents';
 import { CLOCK } from '../src/core/clock';
 import loverJson from '../src/data/lover.json';
@@ -85,7 +87,7 @@ describe('悩みと返事', () => {
     expect(pos.size).toBeGreaterThan(1);
   });
 
-  it('恋人になると真同盟の効き目も持ち、恋人は 1 人まで。噂は同じ棟の人が聞く', () => {
+  it('恋人になると真同盟の効き目も持つ。噂は同じ棟の人が聞く', () => {
     const s = game('m');
     full(s, COCO); full(s, ROSA);
     for (const id of Object.keys(s.actors)) if (id !== 'hero') s.actors[id as NpcId].house = 'living';
@@ -93,9 +95,78 @@ describe('悩みと返事', () => {
     expect(loverOf(s)).toBe(COCO);
     expect(isTrueAlly(s, COCO)).toBe(true);
     expect(isLover(s, COCO)).toBe(true);
-    expect(canAskLover(s, ROSA)).toBe(false);
+    expect(canAskLover(s, COCO)).toBe(false);
+    expect(canAskLover(s, ROSA)).toBe(true);
     expect(s.actors[ROSA].knows[`lover_${COCO}`]).toBeTruthy();
     expect(s.actors[COCO].knows[`lover_${COCO}`]).toBeFalsy();
+  });
+});
+
+describe('恋人は何人でも（2027-01-01 本人。前は 1 人まで）', () => {
+  const YULIA = 'npc_16_yulia' as NpcId;
+  /** 本人のセーブと同じ形：2 人に気持ちを伝えて、ユリアと付き合った後（前の版のセーブなので more・okWith が無い） */
+  function saved(): GameState {
+    const s = game('m');
+    for (const id of [COCO, YULIA]) { s.actors[id] ??= structuredClone(s.actors[COCO]); s.actors[id].alive = true; }
+    for (const id of Object.keys(s.actors)) if (id !== 'hero') s.actors[id as NpcId].house = 'living';
+    s.actors.hero.house = 'living';
+    s.day = 4;
+    full(s, COCO); full(s, YULIA);
+    s.lover = { missed: {}, solved: [YULIA], seen: [], told: { [COCO]: 3, [YULIA]: 3 } };
+    formLover(s, YULIA);
+    delete s.lover.more;
+    return JSON.parse(JSON.stringify(s)) as GameState;
+  }
+
+  it('ユリアと付き合った後のセーブでも、ココに返事を聞けて、2 人とも恋人になる', () => {
+    const s = saved();
+    expect(canAskLover(s, COCO)).toBe(true);
+    expect(loverTold(s, COCO)).toBe(true);
+    // ココは噂で知っているので、先にたずねる。承知の上なら、もうたずねない
+    expect(knownRival(s, COCO)).toBe(YULIA);
+    acceptRivals(s, COCO);
+    expect(knownRival(s, COCO)).toBeNull();
+    expect(answerWorry(s, COCO, 0)).toBe(true);
+    expect(formLover(s, COCO)).toBe(true);
+    expect(heroLovers(s)).toEqual([YULIA, COCO]);
+    expect([YULIA, COCO].every((n) => isLover(s, n) && isTrueAlly(s, n))).toBe(true);
+    // 恋人のユリアには、噂では入らない
+    expect(s.actors[YULIA].knows[`lover_${COCO}`]).toBeFalsy();
+    expect(loverReaction(s, YULIA)).toBeNull();
+    // 恋人の場面は 1 人ずつ
+    markLoverEvent(s, 'room', YULIA);
+    expect(loverEventDue(s, 'room', YULIA)).toBe(false);
+    expect(loverEventDue(s, 'room', COCO)).toBe(true);
+  });
+
+  it('同じ棟の恋人どうしは、いつかばれる。問い詰めに来るのは知らなかった方で、別れると言えば相手は恋人でも真同盟でもなくなる', () => {
+    const s = saved();
+    acceptRivals(s, COCO);
+    formLover(s, COCO);
+    for (let d = 5; d < 60 && !s.dating?.clash.length; d++) { s.day = d; datingDaily(s); }
+    expect(s.dating!.clash[0]).toMatchObject({ by: YULIA, target: COCO, cheater: 'hero' });
+    const r = applyTalk(s, { day: s.day, id: 'spec_clashHero', npc: YULIA, target: COCO }, 'drop');
+    expect(r.notes).toContain(`unlover:${COCO}`);
+    expect(heroLovers(s)).toEqual([YULIA]);
+    expect(isTrueAlly(s, COCO)).toBe(false);
+    expect(loverOpen(s, COCO)).toBe(false);
+  });
+
+  it('先に付き合った恋人と別れても、残りの恋人はそのまま', () => {
+    const s = saved();
+    formLover(s, COCO);
+    expect(dropLover(s, YULIA)).toBe(true);
+    expect(heroLovers(s)).toEqual([COCO]);
+    expect(loverOf(s)).toBe(COCO);
+  });
+
+  it('消灯前に誘いに来るのは 1 晩に 1 人。日ごとに順番', () => {
+    const s = saved();
+    formLover(s, COCO);
+    s.phase = 'night';
+    const who = [10, 11, 12, 13].map((d) => { s.day = d; return loverCallDue(s, CLOCK.nightwear + 30); });
+    expect(new Set(who)).toEqual(new Set([YULIA, COCO]));
+    expect(who[0]).not.toBe(who[1]);
   });
 });
 
@@ -111,7 +182,7 @@ describe('周りの反応と恋人の場面', () => {
     expect(loverReaction(s, ROSA)?.kind).toBe('jealous');
     expect(loverReaction(s, LEON)).toBeNull(); // 友好度 0：わざわざ言いに来ない
     expect(loverReaction(s, COCO)).toBeNull();
-    markLoverReaction(s, DANNY);
+    markLoverReaction(s, DANNY, COCO);
     expect(loverReaction(s, DANNY)).toBeNull();
   });
 
@@ -123,12 +194,12 @@ describe('周りの反応と恋人の場面', () => {
     formLover(s, COCO);
     s.phase = 'house';
     s.phaseLeft = 1e7;
-    expect(loverEventDue(s, 'toilet')).toBe(true);
+    expect(loverEventDue(s, 'toilet', COCO)).toBe(true);
     expect(washPlan(s, 'toilet_vestibule', [])).toMatchObject({ id: 'lv_toilet', a: COCO });
     // 男女の内部では起きない（異性なので）
     expect(washPlan(s, 'toilet_male', [])?.id).not.toBe('lv_toilet');
-    markLoverEvent(s, 'toilet');
-    expect(loverEventDue(s, 'toilet')).toBe(false);
+    markLoverEvent(s, 'toilet', COCO);
+    expect(loverEventDue(s, 'toilet', COCO)).toBe(false);
     expect(CLOCK.curfew).toBeGreaterThan(0);
   });
 });
@@ -143,7 +214,7 @@ describe('台詞', () => {
       const p = loverPerson(id as NpcId)!;
       expect(p.answers.length, id).toBe(3);
       expect(p.worry.length, id).toBeGreaterThan(1);
-      for (const l of [...p.worry, ...p.wait, p.wait2, p.wrong, p.wrong2!, p.again!, p.right, p.ask, p.yes, p.tease, p.jealous]) { expect(l.t.length).toBeGreaterThan(0); expect(ex).toContain(l.e); }
+      for (const l of [...p.worry, ...p.wait, p.wait2, p.wrong, p.wrong2!, p.again!, p.right, p.taken, p.ask, p.yes, p.tease, p.jealous]) { expect(l.t.length).toBeGreaterThan(0); expect(ex).toContain(l.e); }
       for (const pl of ['shower', 'toilet', 'room'] as const) {
         const e = p.events[pl];
         expect(e.intro && e.a && e.b && e.aRe.t && e.bRe.t, `${id}.${pl}`).toBeTruthy();
