@@ -61,6 +61,9 @@ export const SE = {
   bookClose: ['bookClose'],
   coins: ['handleCoins', 'handleCoins2'],
   creak: ['creak1'],
+  // 椅子から立つ・座る（2027-01-01、tools/se/chair_se.py で作った自作の音、仮）。creak は扉のきしみなので、席には使わない
+  chairUp: ['chair_up1', 'chair_up2'],
+  chairSit: ['chair_sit1', 'chair_sit2'],
   card: ['card-place-1', 'card-place-2', 'card-place-3'],
   cardSlide: ['card-slide-1', 'card-slide-2'],
   shuffle: ['card-shuffle'],

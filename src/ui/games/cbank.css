@@ -66,9 +66,13 @@
 .cbk-seat { position: absolute; filter: drop-shadow(0 3px 3px #0008); }
 .cbk-seat.r { transform: scaleX(-1); }
 .cbk-seat img { position: absolute; left: 0; width: 100%; }
-.cbk-seat .ch { top: 35%; left: -6%; width: 114%; }
-.cbk-seat .ps { top: 0; transition: opacity .15s; }
-.cbk-seat .cb { top: 66%; left: -8%; width: 116%; }
+/* 椅子と人の足元の影。椅子は脚の先まで、人は靴の先まで描いた絵なので、床に置いて見えるようにする */
+.cbk-seat::before { content: ""; position: absolute; left: -4%; top: 84%; width: 108%; height: 18%; border-radius: 50%; background: radial-gradient(closest-side, #05060fb0, #05060f00); }
+.cbk-seat.me::before { top: 104%; }
+.cbk-seat .ch, .cbk-seat .cn { top: 20%; left: -3%; width: 98%; }
+.cbk-seat .ps { top: -6.9%; left: -7.3%; width: 115.2%; transition: opacity .15s; }
+.cbk-seat.me .ps { top: 0; left: 0; width: 100%; }
+.cbk-seat.me .ch, .cbk-seat.me .cn { top: 59%; left: -10%; width: 120%; }
 .cbk-seat.away .ps { opacity: 0; }
 .cbk-seat.talk .ps { animation: cbktk .3s 2; }
 @keyframes cbktk { 50% { transform: translateY(-4px); } }
