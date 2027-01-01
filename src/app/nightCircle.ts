@@ -233,7 +233,7 @@ export async function nightVisitScene(owner: NpcId): Promise<void> {
   if (special) setSpecialWear(owner, true);
   try {
     // 恋人の部屋：はじめての訪問は恋人の場面（各 1 パターン。app/lover.ts）
-    if (isLover(s, owner) && loverEventDue(s, 'room')) {
+    if (loverEventDue(s, 'room', owner)) {
       await playLoverEvent('room', owner);
       s.flags[sawNightKey(s, owner)] = 1;
       // この夜の訪問は済み（印が無いと、恋人の場面のすぐ後にふつうの訪問の「入れ」が続いていた）

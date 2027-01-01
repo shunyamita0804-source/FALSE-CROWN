@@ -12,7 +12,7 @@ import { t } from '../i18n/i18n';
 import { log, shortName } from '../core/state';
 import { CLOCK } from '../core/clock';
 import {
-  LOVER, answerOrder, answerWorry, canAskLover, formLover, loverPerson, loverReaction, markLoverEvent, markLoverReaction, worryHeard, worryReady, worrySolved,
+  LOVER, answerOrder, answerWorry, canAskLover, formLover, loverPerson, loverReaction, markLoverEvent, markLoverReaction, acceptRivals, knownRival, worryHeard, worryReady, worrySolved,
   type LoverLine, type LoverPlace,
   loverOpen, loverRefusal, loverTold, notePromise, tellLove,
 } from '../core/lover';
@@ -20,15 +20,16 @@ import { choose } from '../ui/dom';
 import { peopleFx } from '../ui/peoplecard';
 import { Sound } from '../audio/audio';
 
-function fill(npc: NpcId, text: string): string {
+/** lover＝台詞に出す主人公の恋人（冷やかし・嫉妬・「ほかに恋人がいるのに」） */
+function fill(npc: NpcId, text: string, lover?: NpcId): string {
   const s = G.state!;
-  return fillNames(lineText(text)).replace(/\{short\}/g, shortName(s, npc)).replace(/\{you\}/g, shortName(s, 'hero')).replace(/\{lover\}/g, s.lover?.id ? shortName(s, s.lover.id) : '');
+  return fillNames(lineText(text)).replace(/\{short\}/g, shortName(s, npc)).replace(/\{you\}/g, shortName(s, 'hero')).replace(/\{lover\}/g, lover ? shortName(s, lover) : '');
 }
 /** 台詞を流す形に。s が voice（電話の相手の声）と narrator は地の文 */
-function lines(npc: NpcId, ls: LoverLine[]): StoryLine[] {
-  return ls.map((l) => ({ speaker: !l.s ? npc : l.s === 'voice' ? 'narrator' : l.s, text: fill(npc, l.t), expr: l.e }));
+function lines(npc: NpcId, ls: LoverLine[], lover?: NpcId): StoryLine[] {
+  return ls.map((l) => ({ speaker: !l.s ? npc : l.s === 'voice' ? 'narrator' : l.s, text: fill(npc, l.t, lover), expr: l.e }));
 }
-const play = (npc: NpcId, ls: (LoverLine | undefined)[]) => G.ui.playStory(lines(npc, ls.filter(Boolean) as LoverLine[]));
+const play = (npc: NpcId, ls: (LoverLine | undefined)[], lover?: NpcId) => G.ui.playStory(lines(npc, ls.filter(Boolean) as LoverLine[], lover));
 
 /** 気持ちを伝える・返事を聞く。戻った会話の画面に残す最後の一言を返す（無ければ null）。解放のお知らせは、場面の邪魔をしないように終わってから出す */
 export async function askLover(npc: NpcId): Promise<{ text: string; e: string } | null> {
@@ -47,6 +48,23 @@ async function askLoverScene(npc: NpcId): Promise<LoverLine | null> {
   const name = shortName(s, npc);
   // 初めて切り出す時は、主人公から気持ちを伝える
   if (!loverTold(s, npc)) await G.ui.playStory([{ speaker: 'hero', text: t(s.hero.gender === 'f' ? 'lv.say.f' : 'lv.say.m') }]);
+  // ほかに恋人がいると知っている人は、先にそれをたずねる（1 回だけ。2027-01-01 本人「何人でも付き合える」）
+  const rival = knownRival(s, npc);
+  if (rival) {
+    await play(npc, [P.taken], rival);
+    const go = await choose<boolean>(name, t('lv.takenQ', { name, lover: shortName(s, rival) }), [
+      { label: t(s.hero.gender === 'f' ? 'lv.takenYes.f' : 'lv.takenYes.m'), value: true, kind: 'primary' },
+      { label: t('lv.takenNo'), value: false },
+    ], { cancel: false, pauses: false });
+    if (G.state !== s) return null;
+    const said = go ? (s.hero.gender === 'f' ? 'lv.takenYes.f' : 'lv.takenYes.m') : 'lv.takenNo';
+    await G.ui.playStory([{ speaker: 'hero', text: t(said) }]);
+    if (!go) {
+      await G.ui.playStory([{ speaker: 'narrator', text: t('lv.takenNarr', { name }) }]);
+      return null;
+    }
+    acceptRivals(s, npc);
+  }
   if (!loverOpen(s, npc)) {
     // 友好度 80 までは「まだ待って」（2026-12-24 本人）。その日はもう聞けない
     const ls = tellLove(s, npc) ? P.wait : [P.wait2];
@@ -115,7 +133,7 @@ export async function playLoverEvent(place: LoverPlace, npc: NpcId): Promise<voi
   const s = G.state;
   const E = loverPerson(npc)?.events[place];
   if (!s || !E) return;
-  markLoverEvent(s, place);
+  markLoverEvent(s, place, npc);
   zukanSee(`lover:${npc}:${place}`);
   await G.ui.playStory([{ speaker: 'narrator', text: fill(npc, E.intro) }, ...lines(npc, E.lines)]);
   if (G.state !== s) return;
@@ -143,8 +161,8 @@ export async function playLoverReaction(npc: NpcId): Promise<boolean> {
   if (!s) return false;
   const r = loverReaction(s, npc);
   if (!r) return false;
-  markLoverReaction(s, npc);
-  await play(npc, [r.line]);
+  markLoverReaction(s, npc, r.lover);
+  await play(npc, [r.line], r.lover);
   G.save();
   return true;
 }

@@ -9,7 +9,7 @@
  * 台詞は data/wash_events.json（声なし）、流れは app/washEvents.ts。
  */
 import { noteWashOutcome } from './afterEvents';
-import { loverEventDue, loverOf } from './lover';
+import { heroLovers, loverEventDue } from './lover';
 import data from '../data/wash_events.json';
 import type { CharId, NpcId } from '../data/characters';
 import { SPEECH_STYLE, YOU } from '../npc/speech';
@@ -148,11 +148,11 @@ export function washPlan(s: GameState, room: string, present: NpcId[]): WashPlan
   // 主人公が個室を使っている間は始めない（個室の中で隣に人が立つことになる）
   if (cubicleOf(s, 'hero')) return null;
   // 恋人の場面（各 1 パターン。core/lover.ts）：同じ棟にいて、まだ見ていなければ先に起こす
-  const lv = loverOf(s);
   // 異性なので、男女の内部ではなく前室にいる時だけ
-  if (lv && inVest && wing.includes(lv) && (present.includes(lv) || callable(lv))) {
-    if (kind === 'shower' && night && m >= CLOCK.nightwear && m < CLOCK.curfew - 40 && loverEventDue(s, 'shower')) return { id: 'lv_shower', kind, room, a: lv };
-    if (kind === 'toilet' && loverEventDue(s, 'toilet')) return { id: 'lv_toilet', kind, room, a: lv };
+  for (const lv of inVest ? heroLovers(s) : []) {
+    if (!wing.includes(lv) || !(present.includes(lv) || callable(lv))) continue;
+    if (kind === 'shower' && night && m >= CLOCK.nightwear && m < CLOCK.curfew - 40 && loverEventDue(s, 'shower', lv)) return { id: 'lv_shower', kind, room, a: lv };
+    if (kind === 'toilet' && loverEventDue(s, 'toilet', lv)) return { id: 'lv_toilet', kind, room, a: lv };
   }
   const cands: WashPlan[] = [];
   if (kind === 'shower') {

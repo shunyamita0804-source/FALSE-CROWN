@@ -11,7 +11,7 @@
  */
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { friendOf } from './friendship';
-import { isLover, loverOf, MARRIED } from './lover';
+import { acceptedRival, heroLovers, isLover, MARRIED } from './lover';
 import { Rng } from './rng';
 import { addInfo, adjustRel, aliveNpcs, learn, rel, shortName, transfer } from './state';
 import { ROMANCE } from './washEvents';
@@ -127,8 +127,7 @@ const npcPairsCount = (s: GameState) => (s.dating?.pairs ?? []).filter((p) => p.
 
 /** 主人公の相手（恋人と表の相手） */
 export function heroPartners(s: GameState): CharId[] {
-  const l = loverOf(s);
-  return [...new Set([...(l && s.actors[l]?.alive ? [l] : []), ...partnersOf(s, 'hero')])];
+  return [...new Set([...heroLovers(s).filter((l) => s.actors[l]?.alive), ...partnersOf(s, 'hero')])];
 }
 
 /**
@@ -166,8 +165,7 @@ export function datingDaily(s: GameState): void {
   // NPC の男性もセリーヌにメダルを貢ぐ（2026-12-09 本人 C6。1 大会 TRIBUTE.max 枚まで）
   tribute(s, rng);
   // 主人公の恋人になった人（本気の夜）は一途：ほかの表の相手と別れる
-  const lv = loverOf(s);
-  if (lv && partnersOf(s, lv).some((x) => x !== 'hero')) becomeDevoted(s, lv, 'hero');
+  for (const lv of heroLovers(s)) if (partnersOf(s, lv).some((x) => x !== 'hero')) becomeDevoted(s, lv, 'hero');
   // 二股の鉢合わせ
   const people: CharId[] = ['hero', ...aliveNpcs(s)];
   for (const c of people) {
@@ -203,6 +201,11 @@ function tribute(s: GameState, rng: Rng): void {
 /** 二股がばれた：相手どうしが険悪に、二股をした人への好意が下がる。主人公が当事者なら問い詰めの場面を積む */
 function caught(s: GameState, cheater: CharId, q: CharId, r: CharId): void {
   const d = datingStore(s);
+  // 主人公の相手で、もう 1 人の事をまだ承知していない人（先に付き合った恋人から）。2 人とも承知なら、もめない
+  const order = heroLovers(s);
+  const rank = (x: CharId) => (order.includes(x as NpcId) ? order.indexOf(x as NpcId) : order.length);
+  const angry = cheater === 'hero' ? ([[q, r], [r, q]] as [CharId, CharId][]).filter(([x, y]) => !acceptedRival(s, x, y)).map(([x]) => x as NpcId).sort((x, y) => rank(x) - rank(y)) : [];
+  if (cheater === 'hero' && !angry.length) return;
   for (const [x, y] of [[q, r], [r, q]] as [CharId, CharId][]) {
     if (x !== 'hero') {
       adjustRel(s, x, y, { hostility: DATING.jealousHostility, like: -10 });
@@ -210,10 +213,10 @@ function caught(s: GameState, cheater: CharId, q: CharId, r: CharId): void {
     }
   }
   if (cheater === 'hero') {
-    // 主人公の二股：相手の 1 人（恋人がいれば恋人）が問い詰めに来る。もう 1 人は表の相手
-    const l = loverOf(s);
-    const by = (l === q || l === r ? l : q) as NpcId;
+    // 主人公の二股：相手の 1 人（恋人がいれば恋人。恋人どうしなら先に付き合った方）が問い詰めに来る
+    const by = angry[0];
     const target = by === q ? r : q;
+    if (isLover(s, target)) learn(s, by, `lover_${target}`, 'self', 1);
     adjustRel(s, by, 'hero', { like: -10, wary: 8 });
     d.clash.push({ day: s.day, by, target, cheater: 'hero' });
   } else if (q === 'hero' || r === 'hero') {

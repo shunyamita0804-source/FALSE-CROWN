@@ -15,7 +15,7 @@ import matesJson from '../data/ending_mates.json';
 import { bondDepth } from './friendship';
 import { heroJob, heroJobDef } from './heroJob';
 import { mainOf, prisonOf } from './lineup';
-import { hasPromise, loverOf } from './lover';
+import { hasPromise, heroLovers } from './lover';
 import { Rng } from './rng';
 import { aliveNpcs } from './state';
 import type { GameState } from './types';
@@ -83,11 +83,11 @@ export function endWinner(s: GameState): CharId {
 
 /** 一緒に結末を迎える人（いなければ null） */
 export function endingMate(s: GameState): EndingPlan['mate'] {
-  const lover = loverOf(s);
-  const ids = [...new Set([...(lover ? [lover] : []), ...(s.trueAllies ?? [])])];
-  const since = (id: NpcId) => (id === lover ? -1 : Number(s.flags[`trueAllyDay_${id}`] ?? 99));
+  const lovers = heroLovers(s);
+  const ids = [...new Set([...lovers, ...(s.trueAllies ?? [])])];
+  const since = (id: NpcId) => (lovers.includes(id) ? -1 : Number(s.flags[`trueAllyDay_${id}`] ?? 99));
   const top = ids
-    .map((npc) => ({ npc, as: (npc === lover ? 'lover' : 'ally') as MateKind }))
+    .map((npc) => ({ npc, as: (lovers.includes(npc) ? 'lover' : 'ally') as MateKind }))
     .filter((m) => !!END_MATES[m.npc]?.[m.as])
     .sort((a, b) => bondDepth(s, b.npc) - bondDepth(s, a.npc) || since(a.npc) - since(b.npc))[0];
   return top ?? null;
@@ -98,8 +98,9 @@ export function planEnding(s: GameState, won: boolean): EndingPlan {
   const mate = endingMate(s);
   const winner: CharId = won ? 'hero' : endWinner(s);
   const kind: EndingKind = won ? (mate ? 'happyMate' : 'happy') : !mate ? 'bad' : winner === mate.npc ? 'mateWon' : 'bothLost';
-  const lv = loverOf(s);
-  return { id: ENDING_IDS[kind], kind, winner, mate, lover: mate?.as === 'ally' && lv && END_MATES[lv]?.lover ? lv : null };
+  // 相方が真同盟の人の時に、場面の中で連絡をくれる恋人（何人かいれば、いちばん仲の深い人）
+  const lv = heroLovers(s).filter((x) => END_MATES[x]?.lover).sort((a, b) => bondDepth(s, b) - bondDepth(s, a))[0];
+  return { id: ENDING_IDS[kind], kind, winner, mate, lover: mate?.as === 'ally' && lv ? lv : null };
 }
 
 /** 記録した id から、同じ結末を組み直す（開き直した時） */

@@ -3,7 +3,9 @@
  *
  * - 友好度 100 で、異性なら「真同盟を結ぶ」か「恋人になる」を選べる。どちらも自動では結ばず、主人公から切り出す（2 人で話す時）。
  * - 恋人を選べる人：異性・色恋の度合い 1 以上・既婚でない（ダニーとアルバートは既婚なので真同盟だけ）。
- *   ヴィクターは夜の話「写真立て」を聞いた後だけ。台詞の無い人（ノーラ・マルタ）は選べない。恋人は 1 人まで。
+ *   ヴィクターは夜の話「写真立て」を聞いた後だけ。台詞の無い人（ノーラ・マルタ）は選べない。
+ * - 恋人は何人でも持てる（2026-12-18 本人「複数OK」・2027-01-01 本人。前は 1 人まで）。ほかの恋人を知っている人は、返事の前に一度たずねる（P.taken）。
+ *   恋人どうしが同じ棟にいると、ばれて問い詰められることがある（core/dating.ts の二股の鉢合わせ）。
  * - 「恋人になる」を選ぶと、相手が悩みを打ち明ける。答えを 3 つから選び、悩みを解く答えなら次へ。外すとその日は終わり（翌日以降にもう一度）。
  * - 今の恋人がいる人（ココ・リチャード・フェリックス）は電話で別れる。主人公は廊下で 5 分（ゲームの時間）待つ。扉を少し開けると電話が見える。
  * - 恋人は真同盟の効き目（嘘をつかない・裏切らない）を全部持つ（trueAllies に入る）。トイレ・シャワー・個室の場面が 1 つずつ増え、
@@ -37,6 +39,8 @@ export interface LoverPerson {
   wrong: LoverLine; wrong2?: LoverLine; again?: LoverLine; right: LoverLine;
   phoneAsk?: LoverLine; call?: LoverLine[]; after?: LoverLine; afterPeek?: LoverLine;
   warn?: LoverLine; photo?: LoverLine[];
+  /** 主人公にほかの恋人がいると知っている人が、返事の前にたずねる一言（{lover}＝その恋人） */
+  taken: LoverLine;
   ask: LoverLine; yes: LoverLine;
   events: Record<LoverPlace, LoverEvent>;
   /** 消灯前に、恋人の方から部屋へ誘う言葉 */
@@ -74,8 +78,10 @@ export const LOVER = {
 } as const;
 
 export interface LoverState {
-  /** 恋人（1 人まで） */
+  /** いちばん先に付き合った恋人 */
   id?: NpcId;
+  /** 2 人目からの恋人（付き合った順。2027-01-01 より前のセーブには無い） */
+  more?: NpcId[];
   day?: number;
   /** 悩みの答えを外した日（その日はもう聞けない） */
   missed: Partial<Record<NpcId, number>>;
@@ -87,6 +93,8 @@ export interface LoverState {
   solved: NpcId[];
   /** 見た場面（恋人の場面・冷やかし・嫉妬） */
   seen: string[];
+  /** 主人公のほかの恋人の事を、承知の上だと話した人（その人 → 承知した恋人） */
+  okWith?: Partial<Record<NpcId, NpcId[]>>;
 }
 
 export function loverStore(s: GameState): LoverState {
@@ -94,8 +102,40 @@ export function loverStore(s: GameState): LoverState {
 }
 
 export const loverPerson = (npc: CharId): LoverPerson | undefined => DATA.people[npc as NpcId];
+/** いちばん先に付き合った恋人（いなければ null）。「恋人がいるか」を見る時だけ使う。だれが恋人かは isLover・heroLovers で見る */
 export const loverOf = (s: GameState): NpcId | null => s.lover?.id ?? null;
-export const isLover = (s: GameState, npc: CharId): boolean => !!s.lover?.id && s.lover.id === npc;
+/** 主人公の恋人（付き合った順。脱落した人も入る） */
+export const heroLovers = (s: GameState): NpcId[] => (s.lover?.id ? [...new Set([s.lover.id, ...(s.lover.more ?? [])])] : []);
+export const isLover = (s: GameState, npc: CharId): boolean => heroLovers(s).includes(npc as NpcId);
+
+function joinLover(s: GameState, npc: NpcId): void {
+  const L = loverStore(s);
+  if (!L.id) { L.id = npc; L.day = s.day; } else if (!isLover(s, npc)) (L.more ??= []).push(npc);
+  // 噂は同じ棟の人から広まる。ほかの恋人の耳には、主人公の前でばれるまで入れない（core/dating.ts の鉢合わせ）
+  const info = addInfo(s, { id: `lover_${npc}`, kind: 'rumor', text: t('lv.rumor', { a: shortName(s, 'hero'), b: shortName(s, npc) }), truth: true, about: ['hero', npc], source: npc, value: 1, tags: ['lover'] });
+  const house = s.actors[npc].house;
+  for (const id of aliveIds(s)) if (id !== 'hero' && !isLover(s, id) && s.actors[id].house === house) learn(s, id, info.id, npc, LOVER.rumorConf);
+}
+
+/** 恋人と別れる。真同盟の約束も無くなる（友好度の下がりは、呼ぶ側で決める） */
+export function dropLover(s: GameState, npc: NpcId): boolean {
+  if (!s.lover || !isLover(s, npc)) return false;
+  const rest = heroLovers(s).filter((x) => x !== npc);
+  s.lover.id = rest[0];
+  s.lover.more = rest.slice(1);
+  if (s.trueAllies) s.trueAllies = s.trueAllies.filter((x) => x !== npc);
+  return true;
+}
+
+const knownLovers = (s: GameState, npc: NpcId): NpcId[] => heroLovers(s).filter((x) => x !== npc && !!s.actors[npc]?.knows[`lover_${x}`]);
+/** その恋人の事を、承知の上だと話した人か */
+export const acceptedRival = (s: GameState, npc: CharId, rival: CharId): boolean => !!s.lover?.okWith?.[npc as NpcId]?.includes(rival as NpcId);
+/** この人が知っている、主人公のほかの恋人（承知の上だと話した相手は除く） */
+export const knownRival = (s: GameState, npc: NpcId): NpcId | null => knownLovers(s, npc).find((x) => !acceptedRival(s, npc, x)) ?? null;
+/** いま知っている恋人の事を、承知の上とする */
+export function acceptRivals(s: GameState, npc: NpcId): void {
+  (loverStore(s).okWith ??= {})[npc] = [...new Set([...(s.lover!.okWith![npc] ?? []), ...knownLovers(s, npc)])];
+}
 
 /** その人が恋人の候補になる人か（異性・色恋 1 以上・既婚でない・台詞がある）。友好度と条件の場面は見ない */
 export function loverType(s: GameState, npc: NpcId): boolean {
@@ -106,7 +146,7 @@ export function loverType(s: GameState, npc: NpcId): boolean {
 
 /** 気持ちを伝えられる相手か（友好度 50 から。2026-12-24 本人）。返事が「まだ待って」だった日は、もう聞けない */
 export function canAskLover(s: GameState, npc: NpcId): boolean {
-  if (!loverType(s, npc) || loverOf(s) || !s.actors[npc]?.alive || !s.actors.hero.alive || npcPartnerOf(s, npc)) return false;
+  if (!loverType(s, npc) || isLover(s, npc) || !s.actors[npc]?.alive || !s.actors.hero.alive || npcPartnerOf(s, npc)) return false;
   if (friendOf(s, npc) < FRIEND.unlock.confess && !isTrueAlly(s, npc)) return false;
   return loverOpen(s, npc) || s.lover?.told?.[npc] !== s.day;
 }
@@ -151,15 +191,11 @@ export function splitNpcLovers(s: GameState, a: NpcId): void {
 
 /** 向こうから迫られた・告白された時に「分かった」を選んで恋人になる（友好度 100 も悩みの答えも要らない。真同盟の効き目は持つ） */
 export function formLoverAccepted(s: GameState, npc: NpcId): boolean {
-  if (!loverType(s, npc) || loverOf(s) || !s.actors[npc]?.alive || !s.actors.hero.alive || npcPartnerOf(s, npc)) return false;
+  if (!loverType(s, npc) || isLover(s, npc) || !s.actors[npc]?.alive || !s.actors.hero.alive || npcPartnerOf(s, npc)) return false;
   if (!(s.trueAllies ??= []).includes(npc)) s.trueAllies.push(npc);
   const L = loverStore(s);
-  L.id = npc;
-  L.day = s.day;
   if (!L.solved.includes(npc)) L.solved.push(npc);
-  const info = addInfo(s, { id: `lover_${npc}`, kind: 'rumor', text: t('lv.rumor', { a: shortName(s, 'hero'), b: shortName(s, npc) }), truth: true, about: ['hero', npc], source: npc, value: 1, tags: ['lover'] });
-  const house = s.actors[npc].house;
-  for (const id of aliveIds(s)) if (id !== 'hero' && id !== npc && s.actors[id].house === house) learn(s, id, info.id, npc, LOVER.rumorConf);
+  joinLover(s, npc);
   return true;
 }
 
@@ -188,48 +224,40 @@ export function answerWorry(s: GameState, npc: NpcId, idx: number): boolean {
 export function formLover(s: GameState, npc: NpcId): boolean {
   if (!canAskLover(s, npc) || !loverOpen(s, npc)) return false;
   if (!isTrueAlly(s, npc) && !formTrueAlliance(s, npc, FRIEND.unlock.lover)) return false;
-  const L = loverStore(s);
-  L.id = npc;
-  L.day = s.day;
-  const info = addInfo(s, { id: `lover_${npc}`, kind: 'rumor', text: t('lv.rumor', { a: shortName(s, 'hero'), b: shortName(s, npc) }), truth: true, about: ['hero', npc], source: npc, value: 1, tags: ['lover'] });
-  const house = s.actors[npc].house;
-  for (const id of aliveIds(s)) if (id !== 'hero' && id !== npc && s.actors[id].house === house) learn(s, id, info.id, npc, LOVER.rumorConf);
+  joinLover(s, npc);
   noteOutcome(s, npc, 'lover', 'lover');
   return true;
 }
 
 /**
  * 消灯前、恋人の方から部屋へ誘いに来るか（2026-12-24）。前は主人公が自分で訪ねない限り、恋人のいる夜も何も起きなかった。1 晩に 1 回、同じ生活棟にいる時だけ。
- * 引数の minute は今の時刻（分）。来てもらう間と、部屋での時間が残るように、着替えの少し後から消灯の 50 分前まで
+ * 恋人が何人かいれば、日ごとに順番に来る。引数の minute は今の時刻（分）。来てもらう間と、部屋での時間が残るように、着替えの少し後から消灯の 50 分前まで
  */
 export function loverCallDue(s: GameState, minute: number): NpcId | null {
-  const lv = loverOf(s);
-  if (!lv || s.phase !== 'night' || !s.actors[lv]?.alive || !s.actors.hero.alive || s.actors[lv].house !== 'living' || s.actors.hero.house !== 'living') return null;
+  if (s.phase !== 'night' || !s.actors.hero.alive || s.actors.hero.house !== 'living') return null;
   if (minute < CLOCK.nightwear + 25 || minute > CLOCK.curfew - 50 || s.flags[loverCallKey(s)]) return null;
-  return lv;
+  const lvs = heroLovers(s).filter((x) => s.actors[x]?.alive && s.actors[x].house === 'living');
+  return lvs.length ? lvs[s.day % lvs.length] : null;
 }
 export const loverCallKey = (s: GameState): string => `loverCall:${s.day}`;
 
 /** 恋人の場面がまだか（各場所 1 回） */
-export const loverEventDue = (s: GameState, place: LoverPlace): boolean => !!loverOf(s) && !s.lover!.seen.includes(`${place}:${s.lover!.id}`);
-export function markLoverEvent(s: GameState, place: LoverPlace): void {
-  const L = loverStore(s);
-  if (L.id) L.seen.push(`${place}:${L.id}`);
+export const loverEventDue = (s: GameState, place: LoverPlace, npc: NpcId): boolean => isLover(s, npc) && !s.lover!.seen.includes(`${place}:${npc}`);
+export function markLoverEvent(s: GameState, place: LoverPlace, npc: NpcId): void {
+  if (isLover(s, npc)) loverStore(s).seen.push(`${place}:${npc}`);
 }
 
-/** 恋人の噂を聞いた人の反応（冷やかし・嫉妬。1 人 1 回）。無ければ null */
-export function loverReaction(s: GameState, npc: NpcId): { kind: 'tease' | 'jealous'; line: LoverLine } | null {
-  const lv = loverOf(s);
-  if (!lv || lv === npc || !s.actors[npc]?.knows[`lover_${lv}`]) return null;
-  const key = `react:${lv}:${npc}`;
-  if (s.lover!.seen.includes(key)) return null;
+/** 恋人の噂を聞いた人の反応（冷やかし・嫉妬。1 人 1 回。2 人目の恋人の時に、もう一度お祝いは言わない）。無ければ null。恋人どうしの事は core/dating.ts の鉢合わせ */
+export function loverReaction(s: GameState, npc: NpcId): { kind: 'tease' | 'jealous'; line: LoverLine; lover: NpcId } | null {
+  if (isLover(s, npc)) return null;
+  const lv = heroLovers(s).find((x) => !!s.actors[npc]?.knows[`lover_${x}`]);
+  if (!lv || s.lover!.seen.some((k) => k.startsWith('react:') && k.endsWith(`:${npc}`))) return null;
   const f = friendOf(s, npc);
   const p = loverPerson(npc);
-  if (p && loverType(s, npc) && f >= LOVER.jealousFriend) return { kind: 'jealous', line: p.jealous };
+  if (p && loverType(s, npc) && f >= LOVER.jealousFriend) return { kind: 'jealous', line: p.jealous, lover: lv };
   if (f < LOVER.teaseFriend) return null;
-  return { kind: 'tease', line: p?.tease ?? DATA.tease[npc] ?? DATA.generic.tease };
+  return { kind: 'tease', line: p?.tease ?? DATA.tease[npc] ?? DATA.generic.tease, lover: lv };
 }
-export function markLoverReaction(s: GameState, npc: NpcId): void {
-  const lv = loverOf(s);
-  if (lv) loverStore(s).seen.push(`react:${lv}:${npc}`);
+export function markLoverReaction(s: GameState, npc: NpcId, lv: NpcId): void {
+  if (isLover(s, lv)) loverStore(s).seen.push(`react:${lv}:${npc}`);
 }

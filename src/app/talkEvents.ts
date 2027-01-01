@@ -9,7 +9,8 @@ import { G } from './game';
 import { fillLine, toStory } from './life';
 import { choose, toast } from '../ui/dom';
 import { notify } from '../core/bonds';
-import { shortName } from '../core/state';
+import { log, shortName } from '../core/state';
+import { t } from '../i18n/i18n';
 import { TALK_EVENTS, applyTalk, dayWord, choicesOf, currentTalk, doErrand, errandFor, evLines, fillTalk, prisonBackHit, rumorHit, type TalkResult } from '../core/talkEvents';
 import type { NpcId } from '../data/characters';
 import { playBirthdayAsk } from './birthday';
@@ -64,6 +65,10 @@ function tell(r: TalkResult, npc: NpcId): void {
       const text = dayWord(s, `${shortName(s, who)}と、明日の競技で組む約束をした（手帳に記録）`);
       toast(text, 'good', 3000);
       notify(s, { kind: 'report', title: '約束', text, from: who, people: [who] });
+    } else if (n.startsWith('unlover:')) {
+      const text = t('lv.broke', { name: shortName(s, n.slice(8) as NpcId) });
+      toast(text, 'info', 3000);
+      log(s, text, 'deal');
     } else if (n === 'foes') {
       toast('あなたを敵視している人を、手帳に記録した', 'info', 3000);
     } else if (n.startsWith('lend:')) {

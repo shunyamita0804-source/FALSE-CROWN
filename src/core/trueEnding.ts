@@ -11,7 +11,7 @@ import { recOf } from '../story/backgames';
 import { bothSecrets } from './records';
 import { endingMate, type EndLine } from './ending';
 import { friendOf } from './friendship';
-import { loverOf } from './lover';
+import { isLover } from './lover';
 import type { Meta } from '../save/save';
 import type { GameState } from './types';
 
@@ -54,7 +54,7 @@ export function gatePeople(s: GameState): { who: NpcId[]; as: 'mate' | 'friend' 
 }
 
 /** 最後の 1 行を足すか：脱落者インタビューで「待ってる」と約束した恋人（決勝の相手だった恋人は約束していない） */
-export const loverPromised = (s: GameState, npc: NpcId): boolean => loverOf(s) === npc && !s.actors[npc]?.alive;
+export const loverPromised = (s: GameState, npc: NpcId): boolean => isLover(s, npc) && !s.actors[npc]?.alive;
 
 /** 主人公の約束の数（守った・破った） */
 export function promiseCount(s: GameState): { kept: number; broken: number } {

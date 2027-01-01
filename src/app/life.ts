@@ -41,7 +41,7 @@ import { fillWash } from '../core/washEvents';
 import { REACT, aloneLine, backLine, forgetLater, insideOpen, noteLater, reactTier, reactorOf } from '../core/washReact';
 import { faceEach, gateReturn, wearFace } from './washReact';
 import { addFriend } from '../core/friendship';
-import { isLover, loverEventDue } from '../core/lover';
+import { loverEventDue } from '../core/lover';
 import { CLOCK, clockMinutes } from '../core/clock';
 import { playLoverEvent } from './lover';
 import { KNOCK, LINGER_MS, dareOut, knockLines, knockUi, knockWhoAt, priorMeet, trustAsk, markStageOne, resolveKnock, resolveToilet, toiletKind, toiletLines, type KnockPick, type ToiletPick } from '../core/wcKnock';
@@ -512,7 +512,7 @@ export function checkMishap(): boolean {
         mishapOpen(s, room, n, shower);
         await G.ui.playStory([say(alone)], { plainHk: true });
         const place = shower ? 'shower' : 'toilet';
-        const due = isLover(s, n) && loverEventDue(s, place) && (!shower || (s.phase === 'night' && clockMinutes(s) >= CLOCK.nightwear));
+        const due = loverEventDue(s, place, n) && (!shower || (s.phase === 'night' && clockMinutes(s) >= CLOCK.nightwear));
         const out = def.doors[0]?.to;
         if (!due || !out) { await stepOut(room); G.save(); return; }
         await fade(true, 260, '');
