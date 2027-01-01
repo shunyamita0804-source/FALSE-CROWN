@@ -21,6 +21,8 @@ const SEATS: Seat[] = [
 ];
 /** 5〜7人の座り方（人数が少ない時は、左右の奥から詰める） */
 const PLACE: Record<number, number[]> = { 7: [0, 1, 2, 3, 6, 5, 4], 6: [0, 1, 2, 3, 6, 5], 5: [0, 2, 3, 6, 5] };
+/** 座り絵の縦と横の比（頭から靴の先まで入る）と、立った時の足元の高さ（どちらも席の幅を 1 とする） */
+const SIT_H = 1.76, FOOT = 1.66;
 const DOOR = { x: 722, y: 172 };
 const SPEED = 165;
 
@@ -40,9 +42,10 @@ export function createCbkHall(env: { clock: CbkClock; gender: 'm' | 'f'; players
   const seats = new Map<CharId, HTMLElement>(), plates = new Map<CharId, HTMLElement>(), votes = new Map<CharId, HTMLElement>();
   const nodes: HTMLElement[] = [];
   for (const p of players) {
-    const s = seatOf.get(p)!, me = p === 'hero', H = s.w * (400 / 264);
+    const s = seatOf.get(p)!, me = p === 'hero', H = s.w * (me ? 400 / 264 : SIT_H);
+    // 椅子は1脚まるごと（脚まで）を人の後ろに、手前の側だけをもう1枚、人の前に重ねる
     const el = h('div', { class: `cbk-seat${s.r ? ' r' : ''}${me ? ' me' : ''}`, style: `left:${s.x}px;top:${s.y}px;width:${s.w}px;height:${H}px;z-index:${me ? 40 : 10 + Math.round((s.y + H) / 20)}` },
-      me ? null : h('img', { class: 'ch', src: url('cbank/ch_l'), alt: '' }), h('img', { class: 'ps', src: url(`cbank/seat/${charFolder(p, env.gender)}`) || url('cbank/seat/hero_m'), alt: '' }), me ? h('img', { class: 'cb', src: url('cbank/ch_b'), alt: '' }) : null);
+      h('img', { class: 'ch', src: url(me ? 'cbank/ch_b' : 'cbank/ch_l'), alt: '' }), h('img', { class: 'ps', src: url(`cbank/seat/${charFolder(p, env.gender)}`) || url('cbank/seat/hero_m'), alt: '' }), h('img', { class: 'cn', src: url(me ? 'cbank/ch_b_near' : 'cbank/ch_l_near'), alt: '' }));
     const plate = h('div', { class: `cbk-plate${me ? ' me' : ''}`, style: `left:${s.px}px;top:${s.py}px` });
     // 票の札：頭の上だと奥の席（レオン・マレーネの場所）で大画面の文を隠していたので、名札の横の卓の上に出す
     const v = h('u', { class: 'cbk-vote', style: me ? `left:${s.x + s.w / 2}px;top:${s.y - 4}px` : `left:${s.px}px;top:${s.py - 11}px` }); v.hidden = true;
@@ -97,7 +100,7 @@ export function createCbkHall(env: { clock: CbkClock; gender: 'm' | 'f'; players
     if (me === job) { at.step = null; put(); }
   }
   function route(p: CharId): P[] {
-    const s = seatOf.get(p)!, foot = { x: s.x + s.w / 2, y: s.y + s.w * 1.32 };
+    const s = seatOf.get(p)!, foot = { x: s.x + s.w / 2, y: s.y + s.w * FOOT };
     if (p === 'hero') return [{ x: 470, y: 388 }, { x: 812, y: 388 }, { x: 812, y: 214 }, { x: DOOR.x, y: 188 }];
     if (s.r) return [{ x: s.x + s.w + 6, y: foot.y }, { x: Math.min(822, s.x + s.w + 14), y: 206 }, { x: DOOR.x, y: 188 }];
     return [{ x: s.x - 4, y: foot.y }, { x: Math.max(26, s.x - 12), y: 196 }, { x: 250, y: 190 }, { x: DOOR.x, y: 188 }];
@@ -117,7 +120,7 @@ export function createCbkHall(env: { clock: CbkClock; gender: 'm' | 'f'; players
   async function leave(p: CharId, cue?: CbankGoCue | null): Promise<void> {
     await coming;
     const me = ++job, R = route(p); await dress(p); effect('');
-    Object.assign(at, R[0], { dir: 'down', step: null, hop: 0 }); put(); walker.hidden = false; seats.get(p)!.classList.add('away'); se('creak', 0.35);
+    Object.assign(at, R[0], { dir: 'down', step: null, hop: 0 }); put(); walker.hidden = false; seats.get(p)!.classList.add('away'); se('chairUp', 0.5);
     if (cue === 'hesitate') { await wait(700, false); at.dir = 'up'; put(); await wait(520, false); at.dir = 'down'; put(); await wait(620, false); } else await wait(260, false);
     clearWay(p, true);
     const sp = cue === 'hurry' ? SPEED * 1.75 : SPEED;
@@ -144,7 +147,7 @@ export function createCbkHall(env: { clock: CbkClock; gender: 'm' | 'f'; players
         if (cue === 'pocket' && i === 0) { effect('pocket'); await wait(620, false); effect(''); }
       }
       if (me !== job) return;
-      walker.hidden = true; effect(''); clearWay(p, false); seats.get(p)!.classList.remove('away'); se('creak', 0.3);
+      walker.hidden = true; effect(''); clearWay(p, false); seats.get(p)!.classList.remove('away'); se('chairSit', 0.5);
     })();
     return coming;
   }
@@ -165,7 +168,7 @@ export function createCbkHall(env: { clock: CbkClock; gender: 'm' | 'f'; players
       const k = Math.max(0, Math.min(1, (now - w.late) / w.ms)), x = w.from.x + (w.to.x - w.from.x) * k, y = w.from.y + (w.to.y - w.from.y) * k;
       w.node.style.transform = `translate(${x}px,${y}px) scale(${0.36 + Math.max(0, w.to.y - DOOR.y) / 200 * 0.24})`; w.node.style.zIndex = String(w.p === 'hero' ? 41 : 9 + Math.round(w.to.y / 20));
       w.body.style.backgroundPosition = `${-(Math.floor(now / 135) % 4) * 192}px ${-w.row * 256}px`;
-      if (k >= 1 && !w.done) { w.done = true; w.node.remove(); seats.get(w.p)!.classList.remove('away'); se('creak', 0.25); }
+      if (k >= 1 && !w.done) { w.done = true; w.node.remove(); seats.get(w.p)!.classList.remove('away'); se('chairSit', 0.35); }
     };
     for (const w of list) { draw(w, 0); el.append(w.node); }
     const all = Math.max(...list.map((w) => w.late + w.ms)); let st = -1;
