@@ -15,7 +15,7 @@ import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { adjustRel, rel, shortName } from './state';
 import { friendOf } from './friendship';
 import { partnersOf } from './dating';
-import { MARRIED, loverOf } from './lover';
+import { MARRIED, heroLovers, isLover } from './lover';
 import { romanceOf } from './romance';
 import { hashString } from './rng';
 import { getLang } from '../i18n/i18n';
@@ -195,8 +195,8 @@ export function glanceOf(s: GameState, seats: CharId[], card: CardId, by: NpcId)
 /** b の恋人・付き合っている相手で、席にいて、who ではない人（妬く人） */
 export function rivalOf(s: GameState, seats: CharId[], b: CharId, who: CharId): CharId | undefined {
   const ps: CharId[] = [...partnersOf(s, b)];
-  if (b === 'hero') { const l = loverOf(s); if (l) ps.push(l); }
-  else if (loverOf(s) === b) ps.push('hero');
+  if (b === 'hero') ps.push(...heroLovers(s));
+  else if (isLover(s, b)) ps.push('hero');
   return ps.find((p) => p !== who && seats.includes(p));
 }
 

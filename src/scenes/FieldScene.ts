@@ -40,6 +40,7 @@ import { hallGateOpenness, leafMatrix } from '../world/hallgate';
 import { studyShelfOpenness } from '../world/studyshelf';
 import { BACK_TOP, BENCH_BACK_CLIP, furnitureOf, receptionCounterOn, fridgeImage, fridgeView, mealArt, mealImage, seatDepth, type Facing, type FurnitureProp, type Seat } from '../world/furniture';
 import { CLOCK, clockMinutes } from '../core/clock';
+import { heroLovers } from '../core/lover';
 import { releaseSeat, seatTile } from '../world/seats';
 import { DIRS, actorsIn, collisionOf, drainDoorPasses, facingTile, nearbyAction, rescueTrapped, stepToward } from '../world/sim';
 import { face4, keysVector, type Vec } from '../input/stick';
@@ -603,8 +604,7 @@ export class FieldScene extends Phaser.Scene {
       if (!this.nightSheets.has(nf)) this.loadSheets(nf, this.nightSheets);
     }
     // 恋人の特別な一着（night_d/）：恋人の部屋の場面で着るので、恋人が生活棟にいる夜は先に読んでおく
-    const lover = s.lover?.id;
-    if (lover && s.actors[lover]?.house !== 'prison' && assetFile(`characters/${charFolder(lover, s.hero.gender)}/night_${SPECIAL_WEAR}/stand@2x`)) {
+    for (const lover of heroLovers(s)) if (s.actors[lover]?.house !== 'prison' && assetFile(`characters/${charFolder(lover, s.hero.gender)}/night_${SPECIAL_WEAR}/stand@2x`)) {
       const nf = `${charFolder(lover, s.hero.gender)}/night_${SPECIAL_WEAR}`;
       tonight.add(nf);
       if (!this.nightSheets.has(nf)) this.loadSheets(nf, this.nightSheets);

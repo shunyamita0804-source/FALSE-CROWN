@@ -1423,9 +1423,10 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
           ...(med ? [{ id: 'mediate', label: t('med.cmd'), ic: 'topic_cooperation_normal', run: () => (med.why ? toast(med.why, 'info', 2600) : mediate()) }] : []),
           ...(noTeam(s, 'hero', npc) ? [] : [{ id: 'coop', label: t('topic.coop'), ic: 'topic_cooperation_normal', run: treatyMenu }]),
           ...(!sameAlliance(s, 'hero', npc) && !noTeam(s, 'hero', npc) && friendOf(s, npc) >= FRIEND.unlock.pieces ? [{ id: 'ally', label: t(poach ? 'ally.poach' : 'ally.propose'), ic: poach ? 'cmd_poach' : 'cmd_ally_propose', run: poach ? poachOffer : allianceOffer }] : []),
-          ...(canTrueAlly(s, npc) ? [{ id: 'true', label: t('ta.cmd'), ic: 'cmd_true_ally', run: trueAllyOffer }]
-            // 友好度 50 から気持ちを伝えられる。先に真同盟を結んだ相手にも、後から切り出せる
-            : canAskLover(s, npc) ? [{ id: 'lover', label: t(loverTold(s, npc) ? 'lv.cmdAgain' : 'lv.cmd'), ic: 'cmd_true_ally', run: loverOffer }] : []),
+          ...(canTrueAlly(s, npc) ? [{ id: 'true', label: t('ta.cmd'), ic: 'cmd_true_ally', run: trueAllyOffer }] : []),
+          // 友好度 50 から気持ちを伝えられる。先に真同盟を結んだ相手にも、後から切り出せる。
+          // 気持ちを伝えた相手の「返事を聞く」は、真同盟を結べる友好度 100 になっても消さない（2027-01-01）
+          ...(canAskLover(s, npc) && (!canTrueAlly(s, npc) || loverTold(s, npc)) ? [{ id: 'lover', label: t(loverTold(s, npc) ? 'lv.cmdAgain' : 'lv.cmd'), ic: 'cmd_true_ally', run: loverOffer }] : []),
           ...(hasPromises() ? [{ id: 'check', label: t('strat.cmdPromise'), ic: 'cmd_promise_check', run: promiseCheck }] : []),
         ];
       },

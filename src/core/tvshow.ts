@@ -16,7 +16,7 @@ import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { adjustRel, aliveIds, rel } from './state';
 import { addFriend } from './friendship';
 import { canDate, DATING, datingStore, isDating, partnersOf, startDating } from './dating';
-import { MARRIED, loverOf } from './lover';
+import { MARRIED, heroLovers, isLover } from './lover';
 import { NO_NPC_DATING, romanceOf } from './romance';
 import { fameOf } from './fame';
 import { heroFameLevel } from './heroJob';
@@ -214,7 +214,7 @@ function settleHeat(s: GameState): void {
   // 付き合っている人・恋人
   const d = s.dating;
   if (d) for (const p of d.pairs) if (!p.ended) { addHeat(s, p.a, 0.6); addHeat(s, p.b, 0.6); }
-  for (const id of aliveIds(s)) if (id !== 'hero' && loverOf(s) === id) { addHeat(s, id, 0.8); addHeat(s, 'hero', 0.8); }
+  for (const id of aliveIds(s)) if (id !== 'hero' && isLover(s, id)) { addHeat(s, id, 0.8); addHeat(s, 'hero', 0.8); }
 }
 
 /** その朝の票（主人公を含む、残っている全員）。同じ朝は同じ数字 */
@@ -334,8 +334,7 @@ function duoOf(hl: Highlight): [CharId, CharId] | null {
 export function loveFrame(s: GameState, a: CharId, b: CharId): boolean {
   if (genderOf(s, a) !== genderOf(s, b)) return true;
   if (isDating(s, a, b)) return true;
-  const lv = loverOf(s);
-  return !!lv && ((a === 'hero' && b === lv) || (b === 'hero' && a === lv));
+  return (a === 'hero' && isLover(s, b)) || (b === 'hero' && isLover(s, a));
 }
 /** 色恋の目で見ない二人の映像か（pal の台詞・コメントに替える） */
 export function palFrame(s: GameState, hl: Highlight): boolean {
@@ -517,9 +516,7 @@ export function falloutsFor(s: GameState): Fallout[] {
   const conf = tv.conf[y] ?? [];
   const love = conf.find((c) => c.kind === 'love')?.who as NpcId | undefined;
   if (love) {
-    const partners: CharId[] = [...partnersOf(s, 'hero')];
-    const lv = loverOf(s);
-    if (lv) partners.push(lv);
+    const partners: CharId[] = [...partnersOf(s, 'hero'), ...heroLovers(s)];
     const j = partners.find((p) => p !== love && here(p) && F.jealous[p]);
     if (j) out.push({ kind: 'jealous', who: j as NpcId, b: love });
   }
@@ -676,7 +673,7 @@ export function npcGoukonPick(s: GameState, seats: CharId[], npc: NpcId, near?: 
   if (MARRIED.has(npc) || romanceOf(npc) <= 0) return null;
   const ts = goukonTargets(s, seats, npc).filter((x) => !MARRIED.has(x));
   if (!ts.length) return null;
-  const devotedTo = s.dating?.devoted[npc] ?? (loverOf(s) === npc ? 'hero' : undefined);
+  const devotedTo = s.dating?.devoted[npc] ?? (isLover(s, npc) ? 'hero' : undefined);
   const score = (x: CharId): number => {
     if (devotedTo) return x === devotedTo ? 100 : -100;
     const r = rel(s, npc, x);

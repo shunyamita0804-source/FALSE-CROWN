@@ -12,7 +12,7 @@ import data from '../data/wash_react.json';
 import type { CharId, NpcId } from '../data/characters';
 import { distTier } from './friendship';
 import { partnersOf } from './dating';
-import { loverOf } from './lover';
+import { isLover } from './lover';
 import type { GameState } from './types';
 
 export type Said = [text: string, expr: string];
@@ -31,7 +31,7 @@ const isShower = (room: string): boolean => /shower/.test(room);
 const num = (s: GameState, k: string): number => Number(s.flags[k] ?? 0);
 
 /** 主人公の恋人・付き合っている人か */
-export const heroPartner = (s: GameState, n: CharId): boolean => loverOf(s) === n || partnersOf(s, 'hero').includes(n);
+export const heroPartner = (s: GameState, n: CharId): boolean => isLover(s, n) || partnersOf(s, 'hero').includes(n);
 
 /** 恋人が先、あとは主人公に近い順 */
 function partnerThenNear(s: GameState, ids: NpcId[]): NpcId[] {

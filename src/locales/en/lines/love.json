@@ -1405,5 +1405,19 @@
   "くじが回収された。……笑い声の中に、さっきの命令の余韻が残っている。": "The lots were collected. ...Even through the laughter, that last order still lingers.",
   "{b}のいいところを一つ。どう言う？": "One good thing about {b}. How do you say it?",
   "命令：{cmd}（相手は{b}）": "Order: {cmd} (with {b})",
-  "……{a}と{b}。胸のどこかが、ちくりとした。": "...{a} and {b}. You felt a little sting, somewhere in your chest."
+  "……{a}と{b}。胸のどこかが、ちくりとした。": "...{a} and {b}. You felt a little sting, somewhere in your chest.",
+  "……でも、{lover}さんと付き合ってるんだよね。……それでも、私なの？": "...But you're going out with {lover}, aren't you? ...And you still want me?",
+  "{lover}がいるのに、私にも手を伸ばすの？ ……欲張りね。いいわ、言い訳くらいは聞いてあげる。": "You have {lover}, and you're reaching for me, too? ...Greedy. Fine, I'll at least hear your excuse.",
+  "{lover}さんと付き合っているのに、ですか。……どういう気持ちなのか、聞いてもいいですか？": "Even though you're going out with {lover}? ...May I ask what you're feeling right now?",
+  "{lover}がいるだろう。……私も褒められた男ではないが、先に聞いておく。本気か。": "You have {lover}. ...I'm no saint myself, but I'll ask you first. Are you serious?",
+  "お前には、{lover}がいるだろ。……両方ってのは、高くつくぞ。それでもか。": "You've got {lover}, don't you? ...Having both will cost you. Still want to?",
+  "……いや、待てよ。お前、{lover}と付き合ってんだろ。……俺は、どうすりゃいいんだよ。": "...No, wait. You're going out with {lover}, right? ...What am I supposed to do?",
+  "{lover}がいるだろう。……それを承知で、言ってるのか。": "You have {lover}. ...You're saying this knowing that?",
+  "{lover}と付き合ってるの、知ってる。……それでも、私？": "I know you're going out with {lover}. ...And still, me?",
+  "……ちょっと待て。お前、{lover}と付き合ってんだろ。……俺、そういうの、笑って流せねえぞ。": "...Hold on. You're going out with {lover}, right? ...I can't just laugh that off.",
+  "え、{lover}がいるじゃん。……俺がそれを聞く側になるとはね。……キミ、本気で言ってる？": "Huh, but you've got {lover}. ...Never thought I'd be the one asking this. ...Are you serious?",
+  "……{lover}がいるのに？ わたし、二番目は嫌なんだけど。……ほんとに、わたしがいいの？": "...Even though you have {lover}? I don't want to be second. ...Do you really want me?",
+  "あ、あの……{lover}さんと、付き合ってますよね。見てたので、知ってます。……それでも、僕なんですか？": "U-um... you're going out with {lover}, aren't you? I was watching, so I know. ...And still, me?",
+  "お前、{lover}がいんだろ。……俺を二番目にする気か？ あ？": "You've got {lover}, don't you? ...You planning to make me your number two? Huh?",
+  "……{lover}さんと付き合ってるよね？ モニカ、知ってるよ。……それでも、モニカがいいって言える？": "...You're going out with {lover}, right? Monica knows. ...Can you still say you want Monica?"
 }

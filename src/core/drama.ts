@@ -23,7 +23,7 @@ import { lifeFriend } from './life';
 import { sameWingLastNight, sleptLiving } from './lastNight';
 import { heroWing, pairTime, PREDICT_KINDS, scenesOf, troubledNpc, wingNpcs, type Wing } from './lifeScenes';
 import { mainOf } from './lineup';
-import { loverOf } from './lover';
+import { dropLover, heroLovers, isLover, loverOf } from './lover';
 import { Rng } from './rng';
 import { adjustRel, rel, transfer } from './state';
 import type { GameState } from './types';
@@ -230,7 +230,7 @@ export function dramaCond(s: GameState, c: string, x: DramaCtx): boolean {
       const ok = !!n && rel(s, n, 'hero').trust >= 38 && !(dramaOf(s).accuse && !dramaOf(s).accuse!.cleared);
       return op === 'trusted' ? ok : !ok;
     }
-    case 'lover': { const n = whoIs(a, x.vars); return !!n && loverOf(s) === n; }
+    case 'lover': { const n = whoIs(a, x.vars); return !!n && isLover(s, n); }
     case 'has': return wingNpcs(s).includes(a as NpcId);
     case 'is': return b ? whoIs(a, x.vars) === x.vars[b] : x.here.includes(a as NpcId);
     case 'role': { const n = whoIs(a, x.vars); return !!n && b.split('|').includes(n); }
@@ -319,8 +319,7 @@ function rexPool(s: GameState, not: readonly NpcId[] = []): NpcId[] {
   const here = inWing(s);
   const last = d.victims[d.victims.length - 1];
   const known = new Set(d.victims);
-  const lv = loverOf(s);
-  return REX_TARGETS.filter((n) => here.has(n) && !not.includes(n) && n !== last && n !== lv && (known.size < DRAMA.maxVictims || known.has(n)));
+  return REX_TARGETS.filter((n) => here.has(n) && !not.includes(n) && n !== last && !isLover(s, n) && (known.size < DRAMA.maxVictims || known.has(n)));
 }
 
 /**
@@ -333,7 +332,9 @@ export function castScene(s: GameState, sc: DramaScene, given: Vars, rng: Rng): 
   const w = sc.when ?? {};
   const busy = taken(s, !!w.fallen);
   const vars: Vars = { ...given };
-  const lv = loverOf(s);
+  // 恋人が何人かいれば、いま同じ棟で手の空いている人
+  const lvs = heroLovers(s);
+  const lv = lvs.find((n) => here.has(n) && !busy.has(n)) ?? lvs[0] ?? null;
   const used = new Set<NpcId>();
   for (const r of w.from ?? []) if (r.length > 2) used.add(r as NpcId);
   for (const [k, def] of Object.entries(sc.roles ?? {})) {
@@ -396,7 +397,7 @@ export function whenOk(s: GameState, sc: DramaScene): boolean {
   if (w.hero && w.hero !== s.hero.gender) return false;
   if (w.wing && w.wing !== wing) return false;
   if (w.noFlag?.some((f) => s.flags[f] !== undefined)) return false;
-  if (w.notlover && loverOf(s) === w.notlover) return false;
+  if (w.notlover && isLover(s, w.notlover)) return false;
   if (w.soft && loverOf(s)) return false;
   if (w.heroFree && loverOf(s)) return false;
   if (w.lover && !loverOf(s)) return false;
@@ -686,9 +687,7 @@ export function queueDrama(s: GameState, id: string, when: string, vars: Vars): 
 
 /** 恋人との別れ（ワットの品を一緒に盛り上がった事が、恋人のココ・モニカに知れた時） */
 function loseLover(s: GameState, id: NpcId | undefined): void {
-  if (!id || loverOf(s) !== id || !s.lover) return;
-  s.lover.id = undefined;
-  if (s.trueAllies) s.trueAllies = s.trueAllies.filter((n) => n !== id);
+  if (!id || !dropLover(s, id)) return;
   lifeFriend(s, id, -40, `dramaLose:${s.day}:${id}`);
 }
 
@@ -698,9 +697,9 @@ function caught(s: GameState, x: DramaCtx): void {
   if (!host) return;
   const T = D.after.caught;
   const here = wingNpcs(s).filter((n) => n !== host && T[n]);
-  const lv = loverOf(s);
+  const lv = heroLovers(s).find((n) => here.includes(n));
   const rng = Rng.derive(s.seed, `dcaught:${x.id}:${s.day}`);
-  const who = lv && here.includes(lv) ? lv : rng.next() < 0.5 && here.length ? rng.shuffle([...here]).sort((a, b) => friendOf(s, b) - friendOf(s, a))[0] : null;
+  const who = lv ? lv : rng.next() < 0.5 && here.length ? rng.shuffle([...here]).sort((a, b) => friendOf(s, b) - friendOf(s, a))[0] : null;
   if (!who) return;
   const row = T[who];
   noteAfter(s, who, { id: `drama:caught`, tone: row.tone ?? 'awkward', lines: row.lines.map(([t, e]) => [dramaText(s, t, { ...x, vars: { ...x.vars, HO: host } }), e] as AfterText) });
@@ -717,7 +716,7 @@ function accuse(s: GameState, k: number): void {
     if (n === MONICA) continue;
     const r = rel(s, n, 'hero');
     const [t0, w0] = [r.trust, r.wary];
-    const sway = loverOf(s) === n ? 0.4 : 1;
+    const sway = isLover(s, n) ? 0.4 : 1;
     adjustRel(s, n, 'hero', { trust: -Math.round((women(n) ? DRAMA.accuseTrust.f : DRAMA.accuseTrust.m) * k * sway), wary: Math.round(DRAMA.accuseWary * k * sway) });
     const cur = A.by[n] ?? [0, 0];
     A.by[n] = [cur[0] + r.trust - t0, cur[1] + r.wary - w0];
@@ -830,7 +829,7 @@ export function wattStalks(s: GameState): NpcId | null {
   const d = dramaOf(s);
   if (d.stopped || s.flags.dr_w7 !== undefined || (d.rest ?? 0) >= s.day) return null;
   if (typeof s.flags.watt_stopfollow === 'number' && s.day - (s.flags.watt_stopfollow as number) <= 1) return null;
-  if (!inWing(s).has(WATT) || loverOf(s) === WATT) return null;
+  if (!inWing(s).has(WATT) || isLover(s, WATT)) return null;
   return wattTarget(s);
 }
 /** 個室の前で待っている時に話しかけられた時の一言（日ごとに変わる） */

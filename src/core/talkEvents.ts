@@ -18,7 +18,7 @@ import { ME, SPEECH_STYLE, YOU } from '../npc/speech';
 import { personaOne, personaText } from '../npc/persona';
 import { Rng } from './rng';
 import { FRIEND, addFriend, addRespect, friendOf, isTrueAlly, pieceGiftGain } from './friendship';
-import { isLover, loverType, worryHeard, worrySolved } from './lover';
+import { dropLover, isLover, loverType, worryHeard, worrySolved } from './lover';
 import { heroHonestNpc, rivalDay } from './rival';
 import { DATING, clashFor, dateAskFor, datingDaily, datingStore, endDating, isDevoted, startDating } from './dating';
 import { addInfo, adjustRel, aliveNpcs, allied, learn, matchAhead, noTeam, pledged, rel, shortName, transfer, markTell } from './state';
@@ -670,7 +670,12 @@ export function applyTalk(s: GameState, p: TalkPlan, choice: string): TalkResult
       reply('leave', 'surprise');
       break;
     case 'spec_clashHero.drop':
-      if (tg) { endDating(s, 'hero', tg); if (tg !== ('hero' as NpcId)) adjustRel(s, tg, 'hero', { like: -10 }); }
+      if (tg) {
+        endDating(s, 'hero', tg);
+        if (tg !== ('hero' as NpcId)) adjustRel(s, tg, 'hero', { like: -10 });
+        // 相手が恋人なら、恋人も真同盟も終わる（友好度も下がる）。黙って元の仲には戻らない
+        if (dropLover(s, tg)) { lifeFriend(s, tg, -40, `clashDrop:${s.day}:${tg}`); out.notes.push(`unlover:${tg}`); }
+      }
       adjustRel(s, n, 'hero', { like: 3 });
       reply('drop', 'sad');
       break;
