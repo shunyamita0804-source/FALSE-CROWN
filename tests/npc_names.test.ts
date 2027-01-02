@@ -72,9 +72,10 @@ describe('表示名の表', () => {
  * - npc_names.json：表そのもの
  * - voice.json：音声と字幕を一致させる台詞（録り直しと一緒に書き換える。spokenName で古い声は止まる）
  * - voice_lock.json：録音済みの台本の写し（確定後に台詞を変えないための照合用。画面には出ない）
+ * - host_voice.json：オブザーバーの声の表。鍵は録音で読んだ文そのもの（「本日の脱落者は…」は名前ごとに録音。画面には出ず、改名すると合わなくなって古い声は止まる）
  * - npc_profiles.json、puzzle_data.json：仕様書の写し（画面には出ない）
  */
-const ALLOWED = new Set(['src/data/npc_names.json', 'src/data/voice.json', 'src/data/voice_lock.json', 'src/data/npc_profiles.json', 'src/data/puzzle_data.json']);
+const ALLOWED = new Set(['src/data/npc_names.json', 'src/data/voice.json', 'src/data/voice_lock.json', 'src/data/host_voice.json', 'src/data/npc_profiles.json', 'src/data/puzzle_data.json']);
 
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {
