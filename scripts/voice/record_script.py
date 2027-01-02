@@ -6,7 +6,8 @@
 
 台本の文は手で直さない。字幕（src/data・src/locales・説明の画面）を直して build し直す。
 字幕からは決められないこと（録り直す音源、読み方、録らない物、録る順番）だけ record_plan.json に書く。
-決まり：競技中・小さな出来事は一言集、向き合う大きな場面はフルボイス（src/audio/voiceScope.ts）。
+決まり（2027-01-02 本人）：フルボイスは個室の場面だけ。ほかは一言集の種類を増やして、合う物を鳴らす。
+オープニング・エンディング・テレビの番組は、クレジットが残れば最後に録る。どの場面をどの区分に入れるか・外すかは record_plan.json の scope。
 """
 import csv, hashlib, json, os, re, subprocess, sys, tempfile
 from collections import Counter, OrderedDict, defaultdict
@@ -33,7 +34,7 @@ def src(path):
 
 NAMES = {k: v['ja']['short'] for k, v in J('npc_names')['characters'].items()}
 HOST = 'host_observer'
-SPEAKER = {**NAMES, HOST: 'オブザーバー'}
+SPEAKER = {**NAMES, HOST: 'オブザーバー', **PLAN['studio']}
 CAST = [c for c in NAMES if c not in PLAN['outCast']]
 SECOND = PLAN['secondCast']
 YOU = dict(re.findall(r"\n  (npc_\w+): '([^']*)',", src('src/npc/speech.ts').split('const YOU')[1].split('};')[0]))
@@ -76,7 +77,7 @@ REC = recorded_index()
 
 
 def is_recorded(who, t):
-    keys, tp = REC[who]
+    keys, tp = REC.get(who, ((), ()))
     return (plain(t) if who == HOST else t) in keys or any(r.match(t) for r in tp)
 
 
@@ -188,6 +189,18 @@ def speakable(t):
 # ---------------- 台本に入れる行 ----------------
 
 rows, sub_only, seen = [], [], set()
+dropped = Counter()                       # 録らないと決めた場面（scope の区分が空）の本数
+
+
+def scoped(sec, who, where):
+    """場面の名前から、録る区分を決める。録らない場面は None"""
+    if who == HOST or sec not in PLAN['scopeFrom']:
+        return sec
+    for pat, to in PLAN['scope']:
+        if re.search(pat, where):
+            return to or None
+    PROBLEMS.append(f'録る区分が決まっていない場面：{where}（record_plan.json の scope に足す）')
+    return None
 
 
 def add(sec, who, where, text, at, key='', file='', force=False, read=None, note=''):
@@ -200,6 +213,11 @@ def add(sec, who, where, text, at, key='', file='', force=False, read=None, note
             dup['also'].append(file)      # 同じ文は 1 回だけ録り、両方の場所に入れる
         return
     if not force and is_recorded(who, text):
+        return
+    sec = scoped(sec, who, where)
+    if not sec:
+        dropped[where] += 1
+        seen.add((who, text))
         return
     if read is None and SUBTITLE_ONLY.search(fixed_names(text)) and text not in PLAN['reading']:
         seen.add((who, text))
@@ -452,24 +470,39 @@ def full_scope():
     for c in CAST:
         for t in REC[c][0]:
             known[t].add(c)
+    origin = {(r['who'], r['text']): r['where'] for r in rows}
+    def scene(w, t):
+        return origin.get((w, t)) or ('個室の夜' if t in ROOM_TEXTS else '自己紹介' if t in OPENING_TEXTS else 'イベント')
     for g, label in (('m', '（男の主人公の時）'), ('f', '（女の主人公の時）')):
         for a, b in J('hero_alt')[g].items():
             for w in known.get(a, ()):
                 if (w, a) in scope or a in FULL_TEXTS:
-                    put('full', w, 'フルボイスの場面' + label, b, f'hero_alt {g}')
+                    put('full', w, scene(w, a) + label, b, f'hero_alt {g}')
     for g, label in (('away', '（双子の片方がいない時）'), ('gone', '（双子の片方が脱落した後）')):
         for a, b in J('twin_alt')[g].items():
             for w in known.get(a, ()):
                 if (w, a) in scope:
-                    put('full', w, 'フルボイスの場面' + label, b, f'twin_alt {g}')
+                    put('full', w, scene(w, a) + label, b, f'twin_alt {g}')
 
 
-def full_texts():
+def texts_in(*os_):
     out = set()
     def eat(o):
         if isinstance(o, str): out.add(o)
         elif isinstance(o, list): [eat(v) for v in o]
         elif isinstance(o, dict): [eat(v) for v in o.values()]
+    eat(list(os_))
+    return out
+
+
+ROOM_TEXTS = texts_in([p.get('night') for p in J('life')['people'].values()], J('lover')['people'])
+OPENING_TEXTS = texts_in(J('introductions'), [J('fame')[k] for k in ('reactions', 'generic', 'scenes')], J('job_reactions')['intro'])
+
+
+def full_texts():
+    out = set()
+    def eat(o):
+        out.update(texts_in(o))
     for n in ('introductions', 'arrow_night', 'story_events', 'birthday', 'night_events', 'lover'): eat(J(n))
     for k in ('reactions', 'generic', 'scenes'): eat(J('fame')[k])
     eat(J('job_reactions')['intro'])
@@ -480,6 +513,10 @@ def full_texts():
 
 
 FULL_TEXTS = full_texts()
+
+
+# 2027-01-02 に足した一言（tools/hitokoto_0102/build.py）
+MORE = {w: set(ks) for w, ks in json.load(open(os.path.join(REPO, 'tools/hitokoto_0102/added.json'), encoding='utf-8')).items()}
 
 
 def hitokoto():
@@ -495,7 +532,7 @@ def hitokoto():
             r = PLAN['hitokotoLabel'].get(re.sub(r'(_[ncl])?\d*$', '', k), k)
             # 涙声・照れ声は、読み方の指定を付けて録る（文だけだと平らに読まれる）
             tone = {'cue_cry': '[crying] ', 'cue_shy': '[shy] '}.get(k[:7], '')
-            add('cue' if k.startswith('cue_') else 'comp' if k.startswith('comp_') else 'hk2' if who in SECOND else 'fixHk', who, f'一言集 {r}{who_g}', e['t'], f'hitokoto {k}', key=k, file=f'{who}/hitokoto/{k}.mp3', force=True, read=tone + e['t'] if tone else None)
+            add('hkMore' if k in MORE.get(who, ()) else 'cue' if k.startswith('cue_') else 'comp' if k.startswith('comp_') else 'hk2' if who in SECOND else 'fixHk', who, f'一言集 {r}{who_g}', e['t'], f'hitokoto {k}', key=k, file=f'{who}/hitokoto/{k}.mp3', force=True, read=tone + e['t'] if tone else None)
 
 
 # ---- これから声を付ける大きな場面（voiceScope にはまだ無い。組み込む時に足す） ----
@@ -546,6 +583,14 @@ def new_scenes():
                         add('drama', sp, '揉め事・良い出来事の返事', v, f'drama_1223 tables.{name}')
 
 
+# ---- テレビの番組：名前や票数が入らない、毎朝くり返し出る進行の台詞だけ（show）。名場面へのコメントは字幕だけ ----
+def tv():
+    def hit(who, t, at, o):
+        if who in PLAN['studio'] and '{' not in t:
+            add('tv', who, '朝の番組の進行', t, f'tvshow {at}')
+    walk(J('tvshow')['show'], 'show', hit)
+
+
 # ---- 声を作り直す人：録音があっても、いま鳴る声を全部 ----
 def recast():
     for who in PLAN['recast']:
@@ -588,6 +633,7 @@ def collect():
     full_scope()
     hitokoto()
     new_scenes()
+    tv()
     for r in rows:
         r['id'] = rid(r)
         r['pending'] = PLAN['pending'].get(r['at'], '') if r['who'] == HOST else ''
@@ -610,4 +656,4 @@ if __name__ == '__main__':
         sys.exit(__doc__)
     collect()
     import record_write
-    sys.exit(getattr(record_write, sys.argv[1])(sys.argv[2], rows, sub_only, PROBLEMS, SPEAKER, PLAN, credits))
+    sys.exit(getattr(record_write, sys.argv[1])(sys.argv[2], rows, sub_only, PROBLEMS, SPEAKER, PLAN, credits, dropped))
