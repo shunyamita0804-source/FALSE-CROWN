@@ -43,6 +43,7 @@ import { hasGuide, reviewVoiced, tutorialScreen } from './tutorial';
 import { sceneFor } from './scene';
 import { VOICED } from './voiceguides';
 import { announce } from '../audio/announce';
+import { hostClip } from '../audio/hostVoice';
 import { describeDeal } from '../npc/negotiation';
 import { askRedo, canRedoNow, savedRedo } from '../app/recover';
 import { deleteSave, exportSave, hasSave, importSave, saveMeta, wipeAllData } from '../save/save';
@@ -322,7 +323,7 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
     };
     const speak = (l0: StoryLine) => {
       // 台詞ごとの声（イベント）。無ければ、表情に合わせた短い声を頭に鳴らすだけ（自動では進めない）
-      const own = !l0.voice && l0.speaker in NPC_BY_ID ? lineClip(l0.speaker, voiceSource(l0.text) ?? l0.text) : null;
+      const own = l0.voice ? null : l0.speaker in NPC_BY_ID ? lineClip(l0.speaker, voiceSource(l0.text) ?? l0.text) : l0.speaker === 'host_observer' ? hostClip(l0.text) : null;
       const l = own ? { ...l0, voice: own } : l0;
       if (!l.voice) {
         if (hitokoto(l0)) voiced = true;

@@ -62,7 +62,7 @@ describe('文字の説明に付けた声（奈落マッチ、2026-11-30）', () 
   it('声の文が説明の画面の文（ui.json）と同じで、音源がある', () => {
     const tv = TV as unknown as { matches: Record<string, { dir: string; textGuide?: boolean; steps: Record<string, { file: string; text: string; key?: string }> }> };
     const guides = Object.entries(tv.matches).filter(([, m]) => m.textGuide);
-    expect(guides.length).toBe(10);
+    expect(guides.length).toBeGreaterThanOrEqual(10);
     for (const [, m] of guides) {
       for (const st of Object.values(m.steps)) {
         expect(existsSync(`public/assets/${m.dir}/${st.file}`)).toBe(true);

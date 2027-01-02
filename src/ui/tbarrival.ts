@@ -3,6 +3,7 @@ import { G, save } from '../app/game';
 import type { MatchSlot } from '../core/types';
 import type { NpcId } from '../data/characters';
 import { getLang, t } from '../i18n/i18n';
+import { sayHost } from '../audio/hostVoice';
 import { tn } from '../npc/speech';
 import { requestRender } from '../display/renderGate';
 import { setMatchFurniture } from '../world/furniture';
@@ -31,7 +32,7 @@ export async function tbBriefing(slot:MatchSlot):Promise<void>{
  standAll(g,'main_arena');for(const p of slot.players){const a=g.actors[p];a.goal=undefined;a.route=[];a.path=[];a.step=undefined;}
  G.gather=null;G.heroBusy=false;
  const restoreTables=clearTbSideTables();
- await prepareTable();toast(t('tb.arr.host'),'info',4200);
+ await prepareTable();sayHost(t('tb.arr.host')); toast(t('tb.arr.host'),'info',4200);
  const parked=new Set<NpcId>();
  const begin=()=>{if(!tbCanStart(g))return;clearToasts();g.flags[key]=true;save();};
  const hooks:HallHooks={title:()=>t('tb.arr.title'),timeText:()=>'',noReady:true,ready:()=>{},screenHidden:()=>true,approach:()=>null,talk:()=>[],

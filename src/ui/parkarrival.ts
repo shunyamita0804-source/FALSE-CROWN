@@ -6,6 +6,7 @@ import { G, save } from '../app/game';
 import type { MatchSlot } from '../core/types';
 import type { NpcId } from '../data/characters';
 import { t } from '../i18n/i18n';
+import { sayHost } from '../audio/hostVoice';
 import { tn } from '../npc/speech';
 import { requestRender } from '../display/renderGate';
 import { setMatchFurniture } from '../world/furniture';
@@ -35,7 +36,7 @@ export async function parkBriefing(slot: MatchSlot): Promise<void> {
   G.gather = null; G.heroBusy = false;
   await fade(true, 200); G.fieldVisible = false; requestRender(3); await frames();
   setMatchFurniture('park'); G.fieldVisible = true; requestRender(3); await frames(); await fade(false, 200);
-  toast(t('park.arr.host'), 'info', 4200);
+  sayHost(t('park.arr.host')); toast(t('park.arr.host'), 'info', 4200);
   const parked = new Set<NpcId>();
   const retry = new Map<NpcId, number>();
   const npcs = slot.players.filter((p): p is NpcId => p !== 'hero');

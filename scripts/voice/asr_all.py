@@ -6,6 +6,7 @@
 
 - 要る物：ffmpeg、pip の sherpa-onnx・numpy、上の型（k2-fsa/sherpa-onnx の配布物）。
 - 前の JSON を渡すと、そこに無い声と、音源が新しくなった声だけを調べ直す。
+- `asr_all.py <出力> --new [基準の版。省くと HEAD]` は、git で足した・差し替えた声だけを調べる。build_cues.py は、JSON に無い声の秒を前の表から引き継ぐ。
 - 出力：{ "audio/voice/…mp3": { dur, segs: [[始まり, 終わり, 最大dB]…], full: [文, 文字の並び, 時刻の並び], parts: [区間ごとの文] } }
 - scripts/voice/build_cues.py（文の切れ目の秒）が読む。
 """
@@ -62,8 +63,13 @@ def one(p):
 
 if __name__ == '__main__':
     out = Path(sys.argv[1])
-    old = json.loads(Path(sys.argv[2]).read_text(encoding='utf-8')) if len(sys.argv) > 2 else {}
+    new = sys.argv[2:3] == ['--new']
+    old = json.loads(Path(sys.argv[2]).read_text(encoding='utf-8')) if len(sys.argv) > 2 and not new else {}
     all_ = sorted(str(p.relative_to(ASSETS)) for p in (ASSETS / 'audio/voice').rglob('*.mp3'))
+    if new:
+        st = subprocess.run(['git', '-c', 'core.quotepath=off', 'diff', '--name-only', '--diff-filter=d', sys.argv[3] if len(sys.argv) > 3 else 'HEAD', '--', 'public/assets/audio/voice'], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+        st += subprocess.run(['git', '-c', 'core.quotepath=off', 'ls-files', '-o', '--exclude-standard', 'public/assets/audio/voice'], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+        all_ = sorted({x[len('public/assets/'):] for x in st.split('\n') if x.endswith('.mp3')})
     todo = [p for p in all_ if p not in old or old[p].get('mtime', 0) < (ASSETS / p).stat().st_mtime]
     got = {p: old[p] for p in all_ if p in old}
     print(len(all_), 'clips, to read', len(todo))

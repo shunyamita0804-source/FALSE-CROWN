@@ -9,7 +9,7 @@ import { ARKC_POINTS, ARKC_ROLE, ARKC_ROLES, arkcGames, isArkChase } from "../ma
 import { chaseArt } from "./games/arkchaseart";
 import { arkcRoleCard } from "./games/arkchase";
 
-/** PANDEMIC ARK 新（追いかけっこ版、2026-12-12。2 ゲーム制と部屋の仕掛けは 12-23）の説明。声は無く字幕と図だけ（段階 ID は chase_ で始め、今の ARK の録音と混ぜない） */
+/** PANDEMIC ARK 新（追いかけっこ版、2026-12-12。2 ゲーム制と部屋の仕掛けは 12-23）の説明。声は 2027-01-02 に収録（段階 ID は chase_ で始め、今の ARK の録音と混ぜない） */
 function arkChaseGuide(): VoicedGuide {
   const slot = G.state?.match, two = !slot || !isArkChase(slot.state) || arkcGames(slot.state) > 1;
   const act = (n: string) => chaseArt(`act_${n}_idle`);

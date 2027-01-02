@@ -1,5 +1,5 @@
 /**
- * クラウン・カンパニー（docs/comp.md）の説明のスライド。字幕だけ（声は後で録る。sl.comp.*.v は算用数字を使わない）。
+ * クラウン・カンパニー（docs/comp.md）の説明のスライド。声は 2027-01-02 に収録（tutorial_voice.json）。sl.comp.*.v は算用数字を使わない。
  */
 import { assetUrl } from '../assets/registry';
 import { t } from '../i18n/i18n';

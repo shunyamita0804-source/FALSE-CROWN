@@ -26,6 +26,12 @@ python3 scripts/voice/record_script.py check <出力フォルダ>   # 前に作�
 - `dump_observer.mjs`：競技の説明（`ui/voiceguides.ts`）の字幕を取り出す。日程（`data/lineup.json`）に新しい競技が入ると、その説明も自動で台本に入る。本編から外した DAY5 のフォールス・ハンド（fh）は `skipGuides` で外してある。
 - 新しい場面のファイルを足して声を付ける時は、`record_script.py` の集め方にも足す（フルボイスの範囲は `src/audio/voiceScope.ts`）。
 
+## 届いた音声をゲームに入れる（2027-01-02〜）
+1. 照合と切り分け：`ASR_MODEL=… python3 scripts/voice/paste_cut.py <届いた mp3> <本人に渡した文.txt> <まとめ/控え_照合用.json> <出力フォルダ>`。行ごとに台本と書き起こしを比べ、合わない行だけ出す。0.3秒の無音で区切って読む（長くつなぐと認識が文を落とし、抜けに見える）。同じ音の別の字（卓／宅、札／ふだ）は読みが合っていれば合格。
+2. オブザーバー：`python3 scripts/voice/install_observer.py <出力フォルダ> <控え_照合用.json>`。説明・放送・奈落マッチの表（announcer・match_intro・tutorial_voice・host_voice）と音声を書き換える。何度流してもよい。
+3. 文の切れ目：`python3 scripts/voice/asr_all.py /tmp/asr.json --new` → `python3 scripts/voice/build_cues.py /tmp/asr.json`（新しい声だけ調べ、ほかは前の秒を残す）。
+4. 確認：`npx vitest run tests/voice tests/voicetut tests/slides`。
+
 ## 声の点検と、文の切れ目の秒
 
 - `asr_all.py`：本編の声を全部、手元の書き起こし（sherpa-onnx と ReazonSpeech の型。外へは送らない）にかけて JSON に書く。

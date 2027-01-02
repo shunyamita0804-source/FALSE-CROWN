@@ -44,6 +44,8 @@ def split_sub(text):
 
 def clips():
     for c in load('announcer.json')['lines'].values(): yield f"audio/voice/host_observer/{c['file']}", c['text'], split_line
+    hv = load('host_voice.json')
+    for t, c in hv['lines'].items(): yield f"{hv['dir']}/{c['file']}", t, split_line
     tv = load('tutorial_voice.json')
     for m in tv['matches'].values():
         for c in m['steps'].values(): yield f"{m['dir']}/{c['file']}", c['text'], split_sub
@@ -130,12 +132,13 @@ def cues(parts, a):
 
 if __name__ == '__main__':
     asr = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))
-    out, miss = {}, []
+    out, miss, before = {}, [], load('voice_cues.json')['cues']
     for path, text, split in clips():
         parts = split(text)
         if len(parts) < 2: continue
         a = asr.get(path)
         c = FIXED.get(path) or (cues(parts, a) if a else None)
+        if c is None and not a and len(before.get(path, [])) == len(parts) - 1: c = before[path]      # 調べ直していない声は前の秒のまま
         if c is None: miss.append(path); continue
         out[path] = c
     body = ',\n'.join(f'  {json.dumps(k)}: {json.dumps(v)}' for k, v in sorted(out.items()))
