@@ -63,6 +63,8 @@ for w in who:
             if kind != 'hitokoto' and src: C['lines'][t] = dict(src)
         for f in files:
             put(r, f)
+            k2 = f.rsplit('/', 1)[1][:-4]      # 同じ文を一言集のほかの鍵でも使う（「……そうか。」の普通の声と沈んだ声）。表に無い鍵も載せる
+            if f == f'{w}/hitokoto/{k2}.mp3' and k2 not in C['hitokoto'] and HK['characters'][w].get(k2, {}).get('t') == r['text']: C['hitokoto'][k2] = {'file': f'hitokoto/{k2}.mp3', 'gain': g, 't': r['text']}; n['一言集（同じ文の鍵）'] += 1
             for e, basic in entries(f): e.update({'gain': g, 'lufs': m['lufs']} if basic else {'gain': g})
     if reset:
         for t in ('lines', 'expr', 'hitokoto'):
