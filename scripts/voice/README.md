@@ -32,6 +32,7 @@ python3 scripts/voice/record_script.py check <出力フォルダ>   # 前に作�
    - **切り口の点検（毎回）**：`python3 scripts/voice/cut_check.py <出力フォルダ> <元の音声のフォルダ>`。前や次の台詞の音が混ざっていないか、頭と尻が欠けていないかを1本ずつ見る。残ってよいのは「よかった」の「た」（自分の音）と、認識の字の違いだけ。
    - 新しい声は、録り進める前に `scripts/voice/reverb.py` で響きの長さをほかの人と比べる。
 2. オブザーバー：`python3 scripts/voice/install_observer.py <出力フォルダ> <控え_照合用.json>`。説明・放送・奈落マッチの表（announcer・match_intro・tutorial_voice・host_voice）と音声を書き換える。何度流してもよい。
+   参加者：`python3 scripts/voice/install_cast.py <出力フォルダ> <控え_照合用.json> <人の id …>`。声を新しく作り直した人（レオン）は、全部届いてから `--reset` を付ける（録っていない古い声を外す）。
 3. 文の切れ目：`python3 scripts/voice/asr_all.py /tmp/asr.json --new` → `python3 scripts/voice/build_cues.py /tmp/asr.json`（新しい声だけ調べ、ほかは前の秒を残す）。
 4. 確認：`npx vitest run tests/voice tests/voicetut tests/slides`。
 
