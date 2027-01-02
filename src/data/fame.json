@@ -729,7 +729,7 @@
     ],
     "npc_20_marlene": [
       { "by": "npc_07_tachibana", "e": "smile", "text": "お母さん！ ……あ、ごめん、なんか実家の匂いがする！", "reply": "あら、誰がお母さんよ。……でも、うれしいわ。", "re": "smile" },
-      { "by": "npc_10_kujo", "e": "smirk", "text": "……こういう人が、一番票を持ってる。", "reply": "あら、何のことかしら。", "re": "smile" },
+      { "by": "npc_10_kujo", "e": "smirk", "text": "……こういう人が、一番手ごわい。", "reply": "あら、何のことかしら。", "re": "smile" },
       { "by": "npc_02_kanzaki", "e": "normal", "text": "……どうも。", "reply": "あら、ちゃんと挨拶なさい。目を見て「よろしくお願いします」、でしょ？", "re": "anger" },
       { "by": "npc_17_allen", "e": "smile", "text": "お母さんって感じだ。……なんか、ほっとするな。", "reply": "あら、うれしいこと言ってくれるのね。", "re": "smile" },
       { "by": "npc_16_yulia", "e": "normal", "text": "なんか、お母さんみたいな人。" },
