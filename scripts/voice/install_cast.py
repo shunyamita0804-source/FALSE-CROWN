@@ -23,7 +23,7 @@ load = lambda n: json.loads((ROOT / f'src/data/{n}.json').read_text(encoding='ut
 def save(n, o):      # 字下げは今のファイルのまま（差分を変えた行だけにする）
     p = ROOT / f'src/data/{n}.json'; old = p.read_text(encoding='utf-8'); ind = len(re.match(r'\{\n( *)', old).group(1))
     p.write_text(json.dumps(o, ensure_ascii=False, indent=ind) + ('\n' if old.endswith('\n') else ''), encoding='utf-8')
-VL, VO, HK = load('voice_lines'), load('voice'), load('hitokoto')
+VL, VO, HK, LOCK = load('voice_lines'), load('voice'), load('hitokoto'), load('voice_lock')      # voice_lock：録音した台詞の控え。文を変えるとテストが止まる
 MAXG = 4.0      # 息だけの小さい声（「……っ。」）を、ふつうの声と同じ大きさまでは上げない
 
 
@@ -76,8 +76,12 @@ for w in who:
         for p in list((A / w).rglob('*.mp3')):
             f = str(p.relative_to(A))
             if f not in fresh and ('/lines/' in f or '/hitokoto/' in f): p.unlink(); n['消したファイル'] += 1
+    lk = LOCK['lines'].setdefault(w, []); had = set(lk)
+    if reset: lk[:] = [t for t in lk if t in C['lines']]
+    lk += [t for t in C['lines'] if t not in had]
+    if not lk: del LOCK['lines'][w]
     for k in ('lines', 'expr', 'hitokoto'):
         if not C[k]: del C[k]
     C['source'] = '2027-01 の収録（共有フォルダ voice_0102_record/今日の録音/音声/）' if reset or not C['source'] else C['source']
     print(w, dict(n), '未着', len(rows) - len(got))
-save('voice_lines', VL); save('voice', VO)
+save('voice_lines', VL); save('voice', VO); save('voice_lock', LOCK)
