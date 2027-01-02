@@ -830,8 +830,8 @@
         "understand": {
           "file": "03_understand.mp3",
           "text": "あっ、そっか！",
-          "gain": 1.396,
-          "lufs": -21.9
+          "gain": 0.759,
+          "lufs": -16.6
         },
         "accept": {
           "file": "04_accept.mp3",
@@ -842,8 +842,8 @@
         "refuse": {
           "file": "05_refuse.mp3",
           "text": "ごめん、それはちょっと……。",
-          "gain": 1.549,
-          "lufs": -22.8
+          "gain": 2.951,
+          "lufs": -28.4
         },
         "thinking": {
           "file": "06_thinking.mp3",
@@ -860,8 +860,8 @@
         "happy": {
           "file": "08_happy.mp3",
           "text": "やったー！ うれしい！",
-          "gain": 0.575,
-          "lufs": -14.2
+          "gain": 0.543,
+          "lufs": -13.7
         },
         "disappointed": {
           "file": "09_disappointed.mp3",
