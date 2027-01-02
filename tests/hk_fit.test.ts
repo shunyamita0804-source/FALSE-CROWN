@@ -194,7 +194,7 @@ describe('会話の最初の一言（試合の感想から始まる時）', () =
     expect(first('npc_19_celine', '{nameS}、{with}と組んでるよね。わたしに内緒で')).not.toMatch(/ここだけ|あなたにだけ/);
     expect(first('npc_26_monica', 'ねえ{nameS}、{with}さんと組んでるって聞いたんだけど。ほんと？')).not.toMatch(/見ちゃった|聞いた？/);
     expect(first('npc_24_watt', 'そ、それ、暖かそうですね。似合ってます、たぶん')).not.toMatch(/見ちゃった/);
-    expect(first('npc_17_allen', '悪かった。もっと早く、お前の味方って言えばよかった。')).toBe('');
+    expect(first('npc_17_allen', '悪かった。もっと早く、お前の味方って言えばよかった。')).toBe('悪かった。');      // 2027-01-02 に同じ言葉の声を録った
     expect(first('npc_26_monica', '……ねえ。{target}さんと付き合ってるって、ほんと？')).not.toMatch(/ねえねえ/);
   });
 });
