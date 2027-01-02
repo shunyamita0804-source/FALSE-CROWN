@@ -9,7 +9,7 @@
 - 台本の also（同じ文で使い回す別のファイル）・same（声は同じで字幕だけ違う文）も一緒に入れる
 - --reset：その人の声を新しい声に作り直した時に使う。今回録っていない古い声は、表からもファイルからも外す（前の声と混ざらないように）。その台詞は字幕と一言集になる。
 """
-import json, re, shutil, sys
+import json, re, shutil, subprocess, sys
 from collections import Counter
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
@@ -25,6 +25,13 @@ def save(n, o):      # 字下げは今のファイルのまま（差分を変え
     p.write_text(json.dumps(o, ensure_ascii=False, indent=ind) + ('\n' if old.endswith('\n') else ''), encoding='utf-8')
 VL, VO, HK, LOCK = load('voice_lines'), load('voice'), load('hitokoto'), load('voice_lock')      # voice_lock：録音した台詞の控え。文を変えるとテストが止まる
 MAXG = 4.0      # 息だけの小さい声（「……っ。」）を、ふつうの声と同じ大きさまでは上げない
+
+
+def gain_of(r, m):      # 言葉のある小声（「……そっか。」）は聞こえる大きさまで上げる（8倍まで、音が割れない所まで）
+    if m['gain'] <= MAXG or len(re.sub(r'\[[a-z]+\]|\W', '', r['text'])) < 3: return round(min(MAXG, m['gain']), 3)
+    o = subprocess.run(['ffmpeg', '-i', str(cut / f"{r['id']}.mp3"), '-af', 'volumedetect', '-f', 'null', '-'], capture_output=True, text=True).stderr
+    top = 10 ** (-float(re.search(r'max_volume: (-?[\d.]+)', o).group(1)) / 20) * 0.95
+    return round(max(MAXG, min(8.0, m['gain'], top)), 3)
 
 
 for w in who:
@@ -46,7 +53,7 @@ for w in who:
     def put(r, f):
         (A / f).parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(cut / f"{r['id']}.mp3", A / f); fresh.add(f)
     for r in got:
-        m = MAN[r['id']]; g = round(min(MAXG, m['gain']), 3)
+        m = MAN[r['id']]; g = gain_of(r, m)
         if m['text'] != r['text']: n['台本と文が違う'] += 1; continue
         kind, _, key = r['at'].partition(' '); files = ([r['file']] if r['file'] else []) + r['also']
         if kind == 'hitokoto':
