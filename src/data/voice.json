@@ -2005,6 +2005,66 @@
           "lufs": -18.1
         }
       }
+    },
+    "npc_22_niveal": {
+      "dir": "audio/voice/npc_22_niveal",
+      "partial": "一言集（voice_lines.json の hitokoto）とフルボイスで足りるので、汎用の10分類と勝敗・脱落などの追加ボイスは録っていない。持っているのは自己紹介と開会式だけ",
+      "clips": {},
+      "extra": {
+        "introduction": {
+          "file": "11_introduction.mp3",
+          "text": "ニヴェールです。お姉様と一緒に来たの。ふふっ、どっちが強いか、当ててみて？",
+          "gain": 1.084,
+          "lufs": -19.7,
+          "spokenName": "ニヴェール"
+        },
+        "ceremony": {
+          "file": "16_ceremony.mp3",
+          "text": "お姉様と、別の棟になる日もあるの……？",
+          "gain": 1.109,
+          "lufs": -19.9
+        }
+      }
+    },
+    "npc_02_julius": {
+      "dir": "audio/voice/npc_02_julius",
+      "partial": "一言集（voice_lines.json の hitokoto）とフルボイスで足りるので、汎用の10分類と勝敗・脱落などの追加ボイスは録っていない。持っているのは自己紹介と開会式だけ",
+      "clips": {},
+      "extra": {
+        "introduction": {
+          "file": "11_introduction.mp3",
+          "text": "ユリウスだ。以前は、ある機関で暗号を解いていた。根拠のない話には乗らない。以上だ。",
+          "gain": 0.822,
+          "lufs": -17.3,
+          "spokenName": "ユリウス"
+        },
+        "ceremony": {
+          "file": "16_ceremony.mp3",
+          "text": "人を入れ替える鍵か。……代わりに落ちる人の顔も、見ておくことになるな。",
+          "gain": 0.989,
+          "lufs": -18.9
+        }
+      }
+    },
+    "npc_23_sebastian": {
+      "dir": "audio/voice/npc_23_sebastian",
+      "partial": "一言集（voice_lines.json の hitokoto）とフルボイスで足りるので、汎用の10分類と勝敗・脱落などの追加ボイスは録っていない。持っているのは自己紹介と開会式だけ",
+      "clips": {},
+      "extra": {
+        "introduction": {
+          "file": "11_introduction.mp3",
+          "text": "セバスチャンだ。クイズで負けたことがない。……そろそろ負けてみたくてな。誰か、頼むぞ。",
+          "gain": 1.059,
+          "lufs": -19.5,
+          "spokenName": "セバスチャン"
+        },
+        "ceremony": {
+          "file": "16_ceremony.mp3",
+          "text": "十億円か、いい看板だな。……俺は賞金より、誰が勝ちに来たのかが気になる。",
+          "gain": 0.955,
+          "lufs": -18.6
+        }
+      }
     }
   },
   "loudness": {
