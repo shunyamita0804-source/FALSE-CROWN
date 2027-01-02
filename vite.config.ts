@@ -1,8 +1,12 @@
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import { readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { readdirSync, rmSync, statSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
 import pkg from './package.json' with { type: 'json' };
+import { unshipped } from './scripts/ship/unshipped';
+
+/** 公開データに入れない素材（鳴らない声・使っていない絵）。元のファイルは public/assets/ に残る（scripts/ship/unshipped.ts） */
+const SKIP = unshipped();
 
 /**
  * public/assets/ にある画像の一覧を `virtual:asset-list` として公開する。
@@ -21,7 +25,10 @@ function assetList() {
     for (const n of names) {
       const p = join(dir, n);
       if (statSync(p).isDirectory()) out = out.concat(walk(p));
-      else if (/\.(png|webp|jpg)$/i.test(n) || /audio[\\/]voice[\\/].*\.mp3$/i.test(p)) out.push(relative(root, p).split('\\').join('/'));
+      else if (/\.(png|webp|jpg)$/i.test(n) || /audio[\\/]voice[\\/].*\.mp3$/i.test(p)) {
+        const rel = relative(root, p).split('\\').join('/');
+        if (!SKIP.has(rel)) out.push(rel);
+      }
     }
     return out;
   };
@@ -73,6 +80,20 @@ function uiImageVersion() {
   };
 }
 
+/** ビルドの最後に、公開データに入れない素材を出力先（dist）から外す。public/assets/ の元のファイルには触らない */
+function dropUnshipped() {
+  let out = '';
+  return {
+    name: 'fc-drop-unshipped',
+    apply: 'build' as const,
+    configResolved(c: { root: string; build: { outDir: string } }) { out = resolve(c.root, c.build.outDir, 'assets'); },
+    closeBundle() {
+      if (out === resolve('public', 'assets')) throw new Error('出力先が public になっています');
+      for (const p of SKIP) rmSync(join(out, p), { force: true });
+    },
+  };
+}
+
 /** iOS のアプリでは、端末の保存先を用意してからゲームを読み込む入口に差し替える */
 function iosEntry() {
   return {
@@ -98,6 +119,7 @@ export default defineConfig({
     assetList(),
     versionFile(),
     uiImageVersion(),
+    dropUnshipped(),
     ...(ios ? [iosEntry()] : []),
     VitePWA({
       // アプリは素材を全部中に持つので、オフライン用の保存（Service Worker）は作らない

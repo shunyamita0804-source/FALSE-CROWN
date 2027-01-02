@@ -63,3 +63,8 @@ python3 scripts/voice/build_cues.py /tmp/asr.json
 - クラウン・バンクの場面ごとの声は `src/data/cbank_voice.json`。台詞の出だしとぶつかる声は、鳴らす時に外れる。
 - あいさつ・別れ際は字幕が声の文になるので、文どうしは必ず合う。場面と合うか（初日に「今日も」など）は `src/npc/hkTimely.ts` で見る。あいさつの文を足したら、ここの決まりに当たらないか確かめる。
 - `cue_*` は、合う声が無い台詞のための中身の無い短い声。録って `voice_lines.json` に入れれば、そのまま使われる。涙声（`cue_cry`）と照れ声（`cue_shy`）は、その顔の時だけ鳴る。
+
+## 公開データに入れない声（2027-01-02）
+
+フルボイスの範囲の外の台詞の声は鳴らないので、ビルドの時に公開データ（dist）から外す（`scripts/ship/unshipped.ts`）。元の音声は `public/assets/audio/voice/` に残り、表（`voice_lines.json`）もそのまま。
+範囲（`src/audio/voiceScope.ts`）に場面を足せば、次のビルドから自動で公開データに戻る。会話の入口・出口で鳴らすように変えた時は、`unshipped.ts` の `QUIET` からその表を外す。
