@@ -1905,915 +1905,1165 @@
   },
   "npc_02_kanzaki": {
    "dir": "audio/voice/npc_02_kanzaki/lines",
-   "source": "resources/voice_original/npc_02_kanzaki_lines.mp3",
+   "source": "2027-01 の収録（共有フォルダ voice_0102_record/今日の録音/音声/）",
    "lines": {
     "反射神経を競う遊びと、ここの競技は別物です。……ただ、判断の速さは数字に出ます。警戒しておきましょう。": {
      "file": "001.mp3",
-     "gain": 2.213
+     "gain": 1.148
     },
     "……失礼。画面の中の人が、そのまま歩いているようで。": {
      "file": "002.mp3",
-     "gain": 2.213
+     "gain": 1.175
     },
     "経済誌で拝見しました。買収の判断は速いのに、手を引くのは遅い。……記事の数字からは、そう読めました。": {
      "file": "003.mp3",
-     "gain": 2.213
+     "gain": 1.047
     },
     "……十一ページです。付録を除けば。": {
      "file": "004.mp3",
-     "gain": 2.213
+     "gain": 1.059
     },
     "観察はご自由に。ただ、データはお渡ししませんよ。": {
      "file": "005.mp3",
-     "gain": 2.213
+     "gain": 1.096
     },
     "……九九は数学ではありません。暗記です。でも、お教えしますよ。": {
      "file": "006.mp3",
-     "gain": 1.884
+     "gain": 1.175
     },
     "賭けはしません。期待値が負の遊びには、興味がないので。": {
      "file": "007.mp3",
-     "gain": 2.213
+     "gain": 1.161
     },
     "金額で解ける問題には、興味がありません。": {
      "file": "008.mp3",
-     "gain": 2.213
+     "gain": 1.023
     },
     "光栄です。……短めにします。": {
      "file": "009.mp3",
-     "gain": 2.213
+     "gain": 1.012
     },
     "先生の講義録は、学生の頃に読みました。分かりやすい本でした。": {
      "file": "010.mp3",
-     "gain": 2.213
+     "gain": 1.084
     },
     "データのない相手は、計算に入れにくいですね。……少し、厄介です。": {
      "file": "011.mp3",
-     "gain": 2.213
+     "gain": 1.189
     },
     "理科の方ですか。測定の誤差について、あとで意見を伺えれば。": {
      "file": "012.mp3",
-     "gain": 2.213
-    },
-    "{who}さんですね。お名前くらいは、私でも存じています。": {
-     "file": "013.mp3",
-     "gain": 2.213
+     "gain": 1.059
     },
     "お名前は、どこかで拝見しました。": {
      "file": "014.mp3",
-     "gain": 2.213
+     "gain": 1.084
     },
     "……本物、ですね。": {
      "file": "015.mp3",
-     "gain": 2.213
-    },
-    "……缶コーヒー。思考の燃料ですね。ありがたくいただきます。": {
-     "file": "016.mp3",
-     "gain": 2.213
-    },
-    "糖分ですか。合理的な差し入れですね。": {
-     "file": "017.mp3",
-     "gain": 2.213
+     "gain": 1.531
     },
     "……ありがとうございます。": {
      "file": "018.mp3",
-     "gain": 2.213
-    },
-    "お酒は判断を鈍らせるので。遠慮しておきます。": {
-     "file": "019.mp3",
-     "gain": 2.213
-    },
-    "{item}ですか。……実は私も、それは悪くないと思っています。": {
-     "file": "020.mp3",
-     "gain": 2.213
+     "gain": 1.122
     },
     "……寝ます。": {
      "file": "021.mp3",
-     "gain": 2.213
+     "gain": 1.758
     },
     "……五分だけですよ。": {
      "file": "022.mp3",
-     "gain": 2.213
+     "gain": 0.891
     },
     "缶コーヒー……。よく分かっていますね。五分を、十分にしましょう。": {
      "file": "023.mp3",
-     "gain": 1.884
+     "gain": 1.072
     },
     "……何の用ですか。夜の訪問に、合理的な理由があるとは思えませんが。": {
      "file": "024.mp3",
-     "gain": 2.213
+     "gain": 0.923
     },
     "まあ、いいでしょう。ちょうど一つ解けたところです。五分だけなら、お話を聞きます。": {
      "file": "025.mp3",
-     "gain": 2.213
+     "gain": 1.096
     },
     "この大会の点のつけ方です。誰がどう動けば、誰が得をするか。": {
      "file": "026.mp3",
-     "gain": 2.213
+     "gain": 0.977
     },
     "人は感情で動く、とよく言います。でも、感情にも癖がある。癖があるなら、式にできます。": {
      "file": "027.mp3",
-     "gain": 2.213
+     "gain": 1.0
     },
     "……とっくに書いてありますよ。まだ、項が足りませんが。": {
      "file": "028.mp3",
-     "gain": 2.213
+     "gain": 1.084
     },
     "反例があるなら、見せてください。……見つかったら、私の負けを認めます。": {
      "file": "029.mp3",
-     "gain": 2.213
+     "gain": 0.977
     },
     "五分経ちました。今夜はここまでです。": {
      "file": "030.mp3",
-     "gain": 2.213
+     "gain": 0.891
     },
     "どうぞ、座ってください。……前から一つ、聞いてみたかったんです。あなたは賞金の10億を、何に使いますか？": {
      "file": "031.mp3",
-     "gain": 2.213
+     "gain": 1.109
     },
     "研究所を作ります。誰にも頭を下げず、解きたい問題だけを解く場所です。助成金の書類も、結果を急かす上司もいない。": {
      "file": "032.mp3",
-     "gain": 2.213
+     "gain": 0.966
     },
     "計算では、10億あれば一生分の静けさが買えます。": {
      "file": "033.mp3",
-     "gain": 2.213
+     "gain": 0.989
     },
     "……そのつもりでした。人がいると、計算が乱れるので。": {
      "file": "034.mp3",
-     "gain": 2.213
+     "gain": 1.072
     },
     "でも、乱れた所から新しい式が出てくることも、ないわけではありません。": {
      "file": "035.mp3",
-     "gain": 2.213
+     "gain": 1.122
     },
     "効率の話をするなら、その通りです。……反論できないのは、少し悔しいですね。": {
      "file": "036.mp3",
-     "gain": 2.213
+     "gain": 1.161
     },
     "もう遅いですね。今夜の話は、計算に入れておきます。": {
      "file": "037.mp3",
-     "gain": 2.213
+     "gain": 0.933
     },
     "……あなたのような問いを投げてくれる人が一人いるなら、研究所も悪くない。……今のは計算違いです。忘れてください。": {
      "file": "038.mp3",
-     "gain": 2.213
+     "gain": 1.059
     },
     "父のノートです。父も数学者でした。ある予想の証明に二十年をかけて、最後の一行が書けなかった。": {
      "file": "039.mp3",
-     "gain": 2.213
+     "gain": 0.966
     },
     "書けないまま、数学をやめました。それからは、ほとんど口をきかなくなりました。": {
      "file": "040.mp3",
-     "gain": 2.213
+     "gain": 1.161
     },
     "私が解きたいのは、その最後の一行です。父のためか、自分のためかは……まだ証明できていません。": {
      "file": "041.mp3",
-     "gain": 2.213
+     "gain": 1.084
     },
     "……根拠はありませんね。でも、否定する根拠もない。": {
      "file": "042.mp3",
-     "gain": 2.213
+     "gain": 1.148
     },
     "そうですか。……そう言われると、少し肩が軽くなります。妙なものですね。": {
      "file": "043.mp3",
-     "gain": 2.213
+     "gain": 1.334
     },
     "家族のことを人に話したのは、初めてです。": {
      "file": "044.mp3",
-     "gain": 2.213
+     "gain": 1.365
     },
     "していません。恋愛は、証明よりずっと難しいので。": {
      "file": "045.mp3",
-     "gain": 2.213
+     "gain": 1.035
     },
     "……証明の途中で、黙って隣に座っていてくれる人なら、いてもいいとは思います。それが誰かは、まだ式にしていませんが。": {
      "file": "046.mp3",
-     "gain": 2.213
-    },
-    "……表示の確認を怠りました。それだけのことです。": {
-     "file": "047.mp3",
-     "gain": 2.213
-    },
-    "先に来たのは私です。時間差は〇・三秒。": {
-     "file": "048.mp3",
-     "gain": 2.213
-    },
-    "……助かります。ありがとうございます。": {
-     "file": "049.mp3",
-     "gain": 2.213
-    },
-    "合理的ですね。異論はありません。": {
-     "file": "050.mp3",
-     "gain": 2.213
-    },
-    "……ふふ。今のは、少し面白かったです。": {
-     "file": "051.mp3",
-     "gain": 2.213
-    },
-    "……一つ、頼みがあります。明日、{item}を持ってきてもらえますか。向こうでは、頭が回らなくなりそうで。": {
-     "file": "052.mp3",
-     "gain": 2.213
-    },
-    "……覚えていてくれたんですね。助かります。これで、今日の計算は保証されました。": {
-     "file": "053.mp3",
-     "gain": 2.213
-    },
-    "……生活棟の空気は、少し計算しやすそうですね。向こうは、時計の音がうるさくて。": {
-     "file": "054.mp3",
-     "gain": 2.213
-    },
-    "残りの人数で、生き残る確率を計算しました。……あなたの分は、四捨五入で残っていますよ。": {
-     "file": "055.mp3",
-     "gain": 2.213
-    },
-    "向こうで、眠れていますか。判断の精度に響きますから。……それだけです。": {
-     "file": "056.mp3",
-     "gain": 2.213
-    },
-    "困ってはいませんよ。ただ、紙を動かすと順番が崩れるので、出られないだけです。": {
-     "file": "057.mp3",
-     "gain": 2.213
-    },
-    "……誘ってもらえて、助かりました。今のは独り言です。": {
-     "file": "058.mp3",
-     "gain": 2.213
-    },
-    "……食事ですか。血糖値が下がると、計算の精度も落ちます。合理的な提案ですね。": {
-     "file": "059.mp3",
-     "gain": 2.213
-    },
-    "……来てほしいと頼んだ覚えはありませんよ": {
-     "file": "060.mp3",
-     "gain": 2.213
-    },
-    "紙の件ですか。お腹が空いて、結局自分で出ました。……わざわざ気にかけてくれたんですか。非合理的ですね": {
-     "file": "061.mp3",
-     "gain": 2.213
-    },
-    "……最後の二人ですね。確率で言えば、どちらが勝ってもおかしくありません。": {
-     "file": "062.mp3",
-     "gain": 2.213
-    },
-    "最後の二人ですね。……あなたでよかった、と言うのは、計算の外の話です。": {
-     "file": "063.mp3",
-     "gain": 2.213
-    },
-    "……握手ですか。非合理ですが、悪くありませんね。": {
-     "file": "064.mp3",
-     "gain": 2.213
-    },
-    "それでいいんです。手加減された勝ちに、意味はありませんから。": {
-     "file": "065.mp3",
-     "gain": 2.213
-    },
-    "……{gone}さんの席が空きました。計算は合っています。合っているのに、落ち着きませんね。": {
-     "file": "066.mp3",
-     "gain": 2.213
+     "gain": 1.122
     },
     "……おはようございます。朝は計算が遅いので、話は手短にお願いします。": {
      "file": "067.mp3",
-     "gain": 2.213
+     "gain": 0.955
     },
     "朝食のコーヒーは、三杯目からが本番です。": {
      "file": "068.mp3",
-     "gain": 2.213
+     "gain": 0.966
     },
     "昨夜、寝る前に一問解きました。気分は悪くありません。": {
      "file": "069.mp3",
-     "gain": 2.213
-    },
-    "……まだ起床予定の時刻の前です。……五分、待ってください。": {
-     "file": "070.mp3",
-     "gain": 2.213
+     "gain": 0.944
     },
     "感情を切り捨てれば正解が出る、とは限りません。感情もまた、計算に入れるべき変数です。": {
      "file": "071.mp3",
-     "gain": 2.213
+     "gain": 1.035
     },
     "私の署名が残っていましたか。あのモデルが、こんな形で使われるとは思いませんでした。": {
      "file": "072.mp3",
-     "gain": 2.213
-    },
-    "……表示は、扉の右上です。": {
-     "file": "073.mp3",
-     "gain": 2.213
-    },
-    "2 回目です。確率的に、偶然とは考えにくい。": {
-     "file": "074.mp3",
-     "gain": 2.213
-    },
-    "……私に用があるのなら、外で伺います。": {
-     "file": "075.mp3",
-     "gain": 2.213
-    },
-    "……っ!?": {
-     "file": "076.mp3",
-     "gain": 2.213
-    },
-    "す、すみません、眼鏡がなくて何も見えていません。……ですので、あなたも、何も見なかったことに。": {
-     "file": "077.mp3",
-     "gain": 2.213
-    },
-    "……またですか。今度は、眼鏡をかけています。": {
-     "file": "078.mp3",
-     "gain": 2.213
-    },
-    "つまり、見えています。お互いのために、3 秒以内に出てください。": {
-     "file": "079.mp3",
-     "gain": 2.213
-    },
-    "……いえ。謝罪は受け取りました。扉は、あちらです。": {
-     "file": "080.mp3",
-     "gain": 2.213
-    },
-    "謝罪は 2 回目です。……再発防止策を、考えていただけると助かります。": {
-     "file": "081.mp3",
-     "gain": 2.213
-    },
-    "……いい所、の定義を伺っても？ ……いえ、結構です。出てください。": {
-     "file": "082.mp3",
-     "gain": 2.213
-    },
-    "……あなたの冗談は、毎回、解が出ません。困ります。": {
-     "file": "083.mp3",
-     "gain": 2.213
-    },
-    "合理的な抗議ですが、対象が広すぎます。": {
-     "file": "084.mp3",
-     "gain": 2.213
-    },
-    "明日は、ここにいる全員の得点が最大になる手を組みましょう。向こうに勝つ見込みは、十分にあります。": {
-     "file": "093.mp3",
-     "gain": 2.213
-    },
-    "向こうは柔らかい寝台で、明日の計算をしているわけですね。……不公平な条件は、結果で正します。": {
-     "file": "094.mp3",
-     "gain": 2.213
+     "gain": 1.216
     },
     "おはようございます。今日も、あなたの意見から聞かせてください。": {
      "file": "095.mp3",
-     "gain": 2.113
+     "gain": 0.923
     },
     "ちょうどよかった。あなたと検算したいことがあったんです。": {
      "file": "096.mp3",
-     "gain": 2.113
+     "gain": 0.902
     },
     "ああ、ちょうど探していました。少しいいですか。": {
      "file": "097.mp3",
-     "gain": 2.113
+     "gain": 0.989
     },
     "また会えましたね。続きを話しましょう。": {
      "file": "098.mp3",
-     "gain": 2.113
+     "gain": 0.944
     },
     "では、また。……次も、あなたと話せるといいのですが。": {
      "file": "099.mp3",
-     "gain": 2.113
-    },
-    "また会いましたね。続きの話ですか？": {
-     "file": "100.mp3",
-     "gain": 2.113
-    },
-    "先ほどの話の続きでしょうか。": {
-     "file": "101.mp3",
-     "gain": 2.113
-    },
-    "では、また。": {
-     "file": "102.mp3",
-     "gain": 2.113
-    },
-    "あなたと話す期待値は低いですね。手短にお願いします。": {
-     "file": "103.mp3",
-     "gain": 2.113
+     "gain": 1.429
     },
     "選択の結果が全員に公開される遊び、ですか。……興味深い。参加します。": {
      "file": "104.mp3",
-     "gain": 2.113
+     "gain": 1.084
     },
     "合理的に考えると、ここですね。": {
      "file": "105.mp3",
-     "gain": 2.113
+     "gain": 1.035
     },
     "……この問いに、合理的な答えはありません。だから、押します。": {
      "file": "106.mp3",
-     "gain": 2.113
+     "gain": 1.135
     },
     "僕に、ですか。……理由は、あとで聞かせてください。": {
      "file": "107.mp3",
-     "gain": 2.113
+     "gain": 1.334
     },
     "双方向の一致……。確率で言えば、偶然ではありませんね。": {
      "file": "108.mp3",
-     "gain": 2.113
+     "gain": 1.202
     },
     "ゼロ、ですか。……データとして受け止めておきます。": {
      "file": "109.mp3",
-     "gain": 2.113
-    },
-    "抜け出す……？ 見回りの巡回は、たぶん周期的です。確かめてみる価値はありますね。行きましょう。": {
-     "file": "110.mp3",
-     "gain": 2.113
-    },
-    "規則を破る期待値が、どう計算しても負です。お断りします。": {
-     "file": "111.mp3",
-     "gain": 2.113
-    },
-    "……見つからない確率は、思ったより高かったですね。今夜のことは、記録しないでおきます。": {
-     "file": "112.mp3",
-     "gain": 2.113
-    },
-    "……消灯後です。あなたがここにいる合理的な理由が、思いつきません。": {
-     "file": "113.mp3",
-     "gain": 2.113
-    },
-    "眠れない時は、盤の上で詰みを探すんです。答えのある問題は、落ち着きます。": {
-     "file": "114.mp3",
-     "gain": 2.113
-    },
-    "……あなたも一手、指してみますか。悪くない手でした。": {
-     "file": "115.mp3",
-     "gain": 2.113
-    },
-    "あなたですか。……ちょうど、話し相手が欲しいと計算していたところです。": {
-     "file": "116.mp3",
-     "gain": 2.113
-    },
-    "この大会は、盤の上より人の方がずっと難しい。それでも、式はあります。": {
-     "file": "117.mp3",
-     "gain": 2.113
-    },
-    "あなたにだけ、途中の計算を見せましょう。": {
-     "file": "118.mp3",
-     "gain": 2.113
-    },
-    "……聞いていましたね。いいでしょう。あなたなら、知っていても式は崩れません。": {
-     "file": "119.mp3",
-     "gain": 2.113
+     "gain": 1.303
     },
     "……え？ 僕の、誕生日を……？ 驚きました。……こういう時、どんな顔をすればいいんでしょう。": {
      "file": "120.mp3",
-     "gain": 1.799
+     "gain": 1.462
     },
     "……実は、少し前から気づいていました。それでも、うれしいものですね。": {
      "file": "121.mp3",
-     "gain": 1.799
+     "gain": 1.023
     },
     "ありがとうございます。……この夜のことは、覚えておきます。": {
      "file": "122.mp3",
-     "gain": 1.799
+     "gain": 1.0
     },
     "……結構です。": {
      "file": "123.mp3",
-     "gain": 1.799
+     "gain": 1.514
     },
     "……栄養は、計算して摂っています。": {
      "file": "124.mp3",
-     "gain": 1.799
+     "gain": 0.977
     },
     "この番組を、全部見ている……。研究熱心ですね。": {
      "file": "125.mp3",
-     "gain": 1.799
+     "gain": 1.012
     },
     "……どうも。": {
      "file": "126.mp3",
-     "gain": 1.799
-    }
-   },
-   "expr": {
-    "normal": {
-     "file": "085.mp3",
-     "gain": 2.213
-    },
-    "smile": {
-     "file": "086.mp3",
-     "gain": 2.213
-    },
-    "anger": {
-     "file": "087.mp3",
-     "gain": 2.213
-    },
-    "sad": {
-     "file": "088.mp3",
-     "gain": 2.213
-    },
-    "surprise": {
-     "file": "089.mp3",
-     "gain": 2.213
-    },
-    "think": {
-     "file": "090.mp3",
-     "gain": 2.213
-    },
-    "wary": {
-     "file": "091.mp3",
-     "gain": 2.213
-    },
-    "smirk": {
-     "file": "092.mp3",
-     "gain": 2.213
+     "gain": 1.23
     }
    },
    "hitokoto": {
     "greet_morning_n1": {
      "file": "hitokoto/greet_morning_n1.mp3",
-     "gain": 2.089,
+     "gain": 0.871,
      "t": "おはようございます。"
     },
     "greet_morning_n2": {
      "file": "hitokoto/greet_morning_n2.mp3",
-     "gain": 2.089,
+     "gain": 1.0,
      "t": "おはようございます。早いですね。"
     },
     "greet_morning_c1": {
      "file": "hitokoto/greet_morning_c1.mp3",
-     "gain": 2.089,
+     "gain": 0.923,
      "t": "おはようございます。待っていましたよ。"
     },
     "greet_morning_c2": {
      "file": "hitokoto/greet_morning_c2.mp3",
-     "gain": 2.089,
+     "gain": 0.933,
      "t": "ああ、おはようございます。"
     },
     "greet_day_n1": {
      "file": "hitokoto/greet_day_n1.mp3",
-     "gain": 2.089,
+     "gain": 0.813,
      "t": "こんにちは。"
     },
     "greet_day_n2": {
      "file": "hitokoto/greet_day_n2.mp3",
-     "gain": 2.089,
+     "gain": 0.989,
      "t": "どうも。"
     },
     "greet_day_c1": {
      "file": "hitokoto/greet_day_c1.mp3",
-     "gain": 2.089,
+     "gain": 1.023,
      "t": "ああ、あなたでしたか。"
     },
     "greet_day_c2": {
      "file": "hitokoto/greet_day_c2.mp3",
-     "gain": 2.089,
+     "gain": 1.216,
      "t": "ちょうどよかった。"
     },
     "greet_night_n1": {
      "file": "hitokoto/greet_night_n1.mp3",
-     "gain": 2.089,
+     "gain": 0.871,
      "t": "こんばんは。"
     },
     "greet_night_n2": {
      "file": "hitokoto/greet_night_n2.mp3",
-     "gain": 2.089,
+     "gain": 1.084,
      "t": "お疲れさまです。"
     },
     "greet_night_c1": {
      "file": "hitokoto/greet_night_c1.mp3",
-     "gain": 2.089,
+     "gain": 1.023,
      "t": "今日もお疲れさまでした。"
     },
     "greet_night_c2": {
      "file": "hitokoto/greet_night_c2.mp3",
-     "gain": 2.089,
+     "gain": 1.175,
      "t": "こんばんは。少し話しますか。"
     },
     "greet_sleep_n1": {
      "file": "hitokoto/greet_sleep_n1.mp3",
-     "gain": 2.089,
+     "gain": 1.135,
      "t": "そろそろ休む時間ですね。"
     },
     "greet_sleep_c1": {
      "file": "hitokoto/greet_sleep_c1.mp3",
-     "gain": 2.089,
+     "gain": 1.334,
      "t": "まだ起きていたんですか。"
     },
     "greet_wary1": {
      "file": "hitokoto/greet_wary1.mp3",
-     "gain": 2.089,
+     "gain": 1.318,
      "t": "……何か。"
     },
     "greet_wary2": {
      "file": "hitokoto/greet_wary2.mp3",
-     "gain": 2.089,
+     "gain": 1.122,
      "t": "……用件は、手短に。"
     },
     "open_w1": {
      "file": "hitokoto/open_w1.mp3",
-     "gain": 2.089,
+     "gain": 1.245,
      "t": "……何ですか。"
     },
     "open_w2": {
      "file": "hitokoto/open_w2.mp3",
-     "gain": 2.089,
+     "gain": 1.429,
      "t": "まだ、何か？"
     },
     "open_n1": {
      "file": "hitokoto/open_n1.mp3",
-     "gain": 2.089,
+     "gain": 1.096,
      "t": "はい、何でしょう。"
     },
     "open_n2": {
      "file": "hitokoto/open_n2.mp3",
-     "gain": 2.089,
+     "gain": 1.161,
      "t": "どうかしましたか。"
     },
     "open_n3": {
      "file": "hitokoto/open_n3.mp3",
-     "gain": 2.089,
+     "gain": 1.072,
      "t": "聞きましょう。"
     },
     "open_c1": {
      "file": "hitokoto/open_c1.mp3",
-     "gain": 2.089,
+     "gain": 1.274,
      "t": "ええ、どうぞ。"
     },
     "open_c2": {
      "file": "hitokoto/open_c2.mp3",
-     "gain": 2.089,
+     "gain": 1.318,
      "t": "何です？"
     },
     "open_c3": {
      "file": "hitokoto/open_c3.mp3",
-     "gain": 2.089,
+     "gain": 1.245,
      "t": "聞かせてください。"
     },
     "call_n1": {
      "file": "hitokoto/call_n1.mp3",
-     "gain": 2.089,
+     "gain": 1.462,
      "t": "少し、いいですか。"
     },
     "call_n2": {
      "file": "hitokoto/call_n2.mp3",
-     "gain": 2.089,
+     "gain": 1.148,
      "t": "すみません、今いいですか。"
     },
     "call_n3": {
      "file": "hitokoto/call_n3.mp3",
-     "gain": 2.089,
+     "gain": 1.161,
      "t": "ちょっと、よろしいでしょうか。"
     },
     "call_c1": {
      "file": "hitokoto/call_c1.mp3",
-     "gain": 2.089,
+     "gain": 0.912,
      "t": "ああ、探していました。"
     },
     "call_c2": {
      "file": "hitokoto/call_c2.mp3",
-     "gain": 2.089,
+     "gain": 1.514,
      "t": "あなたに、聞きたいことが。"
     },
     "call_c3": {
      "file": "hitokoto/call_c3.mp3",
-     "gain": 2.089,
+     "gain": 1.462,
      "t": "少し、付き合ってください。"
     },
     "start_n1": {
      "file": "hitokoto/start_n1.mp3",
-     "gain": 2.089,
+     "gain": 2.042,
      "t": "実は、ですね。"
     },
     "start_n2": {
      "file": "hitokoto/start_n2.mp3",
-     "gain": 2.089,
+     "gain": 1.122,
      "t": "一つ、気になることが。"
     },
     "start_n3": {
      "file": "hitokoto/start_n3.mp3",
-     "gain": 2.089,
+     "gain": 1.012,
      "t": "聞いてもらえますか。"
     },
     "start_c1": {
      "file": "hitokoto/start_c1.mp3",
-     "gain": 2.089,
+     "gain": 1.445,
      "t": "あなたにだけ、話しておきます。"
     },
     "start_c2": {
      "file": "hitokoto/start_c2.mp3",
-     "gain": 2.089,
+     "gain": 1.202,
      "t": "少し、相談があります。"
     },
     "emo_normal1": {
      "file": "hitokoto/emo_normal1.mp3",
-     "gain": 2.089,
+     "gain": 1.334,
      "t": "ええ。"
     },
     "emo_normal2": {
      "file": "hitokoto/emo_normal2.mp3",
-     "gain": 2.089,
+     "gain": 1.462,
      "t": "はい。"
     },
     "emo_normal3": {
      "file": "hitokoto/emo_normal3.mp3",
-     "gain": 2.089,
+     "gain": 1.799,
      "t": "そうですか。"
     },
     "emo_smile1": {
      "file": "hitokoto/emo_smile1.mp3",
-     "gain": 2.089,
+     "gain": 1.698,
      "t": "ふっ。"
     },
     "emo_smile2": {
      "file": "hitokoto/emo_smile2.mp3",
-     "gain": 2.089,
+     "gain": 1.38,
      "t": "ははっ。"
     },
     "emo_smile3": {
      "file": "hitokoto/emo_smile3.mp3",
-     "gain": 2.089,
+     "gain": 0.861,
      "t": "悪くないですね。"
     },
     "emo_anger1": {
      "file": "hitokoto/emo_anger1.mp3",
-     "gain": 2.089,
+     "gain": 4.0,
      "t": "……っ。"
     },
     "emo_anger2": {
      "file": "hitokoto/emo_anger2.mp3",
-     "gain": 2.089,
+     "gain": 3.548,
      "t": "まったく。"
     },
     "emo_anger3": {
      "file": "hitokoto/emo_anger3.mp3",
-     "gain": 2.089,
+     "gain": 1.365,
      "t": "……冗談でしょう。"
     },
     "emo_sad1": {
      "file": "hitokoto/emo_sad1.mp3",
-     "gain": 2.089,
+     "gain": 2.371,
      "t": "……はあ。"
     },
     "emo_sad2": {
      "file": "hitokoto/emo_sad2.mp3",
-     "gain": 2.089,
+     "gain": 2.692,
      "t": "そう、ですか。"
     },
     "emo_sad3": {
      "file": "hitokoto/emo_sad3.mp3",
-     "gain": 2.089,
+     "gain": 1.047,
      "t": "……参りましたね。"
     },
     "emo_surprise1": {
      "file": "hitokoto/emo_surprise1.mp3",
-     "gain": 2.089,
+     "gain": 1.072,
      "t": "えっ。"
     },
     "emo_surprise2": {
      "file": "hitokoto/emo_surprise2.mp3",
-     "gain": 2.089,
+     "gain": 1.82,
      "t": "まさか。"
     },
     "emo_surprise3": {
      "file": "hitokoto/emo_surprise3.mp3",
-     "gain": 2.089,
+     "gain": 1.288,
      "t": "……本当ですか。"
     },
     "emo_think1": {
      "file": "hitokoto/emo_think1.mp3",
-     "gain": 2.089,
+     "gain": 1.95,
      "t": "ふむ。"
     },
     "emo_think2": {
      "file": "hitokoto/emo_think2.mp3",
-     "gain": 2.089,
+     "gain": 2.188,
      "t": "そうですね……。"
     },
     "emo_think3": {
      "file": "hitokoto/emo_think3.mp3",
-     "gain": 2.089,
+     "gain": 1.245,
      "t": "少し、待ってください。"
     },
     "emo_wary1": {
      "file": "hitokoto/emo_wary1.mp3",
-     "gain": 2.089,
+     "gain": 2.818,
      "t": "……ほう。"
     },
     "emo_wary2": {
      "file": "hitokoto/emo_wary2.mp3",
-     "gain": 2.089,
+     "gain": 2.512,
      "t": "……それで？"
     },
     "emo_wary3": {
      "file": "hitokoto/emo_wary3.mp3",
-     "gain": 2.089,
+     "gain": 1.365,
      "t": "……どうでしょうね。"
     },
     "emo_smirk1": {
      "file": "hitokoto/emo_smirk1.mp3",
-     "gain": 2.089,
+     "gain": 2.483,
      "t": "なるほど、ね。"
     },
     "emo_smirk2": {
      "file": "hitokoto/emo_smirk2.mp3",
-     "gain": 2.089,
+     "gain": 1.531,
      "t": "ふふ。"
     },
     "emo_smirk3": {
      "file": "hitokoto/emo_smirk3.mp3",
-     "gain": 2.089,
+     "gain": 1.202,
      "t": "面白い。"
     },
     "ans_accept1": {
      "file": "hitokoto/ans_accept1.mp3",
-     "gain": 2.089,
+     "gain": 1.0,
      "t": "いいでしょう。"
     },
     "ans_accept2": {
      "file": "hitokoto/ans_accept2.mp3",
-     "gain": 2.089,
+     "gain": 0.832,
      "t": "分かりました。"
     },
     "ans_refuse1": {
      "file": "hitokoto/ans_refuse1.mp3",
-     "gain": 2.089,
+     "gain": 1.047,
      "t": "お断りします。"
     },
     "ans_refuse2": {
      "file": "hitokoto/ans_refuse2.mp3",
-     "gain": 2.089,
+     "gain": 1.23,
      "t": "それは、できません。"
     },
     "ans_thanks1": {
      "file": "hitokoto/ans_thanks1.mp3",
-     "gain": 2.089,
+     "gain": 0.891,
      "t": "ありがとうございます。"
     },
     "ans_thanks2": {
      "file": "hitokoto/ans_thanks2.mp3",
-     "gain": 2.089,
+     "gain": 1.035,
      "t": "助かりました。"
     },
     "ans_learn1": {
      "file": "hitokoto/ans_learn1.mp3",
-     "gain": 2.089,
+     "gain": 0.944,
      "t": "興味深いですね。"
     },
     "ans_learn2": {
      "file": "hitokoto/ans_learn2.mp3",
-     "gain": 2.089,
+     "gain": 1.072,
      "t": "覚えておきます。"
     },
     "ans_glad1": {
      "file": "hitokoto/ans_glad1.mp3",
-     "gain": 2.089,
+     "gain": 0.759,
      "t": "それは良かった。"
     },
     "ans_glad2": {
      "file": "hitokoto/ans_glad2.mp3",
-     "gain": 2.089,
+     "gain": 0.944,
      "t": "いい知らせです。"
     },
     "ans_down1": {
      "file": "hitokoto/ans_down1.mp3",
-     "gain": 2.089,
+     "gain": 1.429,
      "t": "残念です。"
     },
     "ans_down2": {
      "file": "hitokoto/ans_down2.mp3",
-     "gain": 2.089,
+     "gain": 1.479,
      "t": "計算違い、ですね。"
     },
     "bye_n1": {
      "file": "hitokoto/bye_n1.mp3",
-     "gain": 2.089,
+     "gain": 0.955,
      "t": "では。"
     },
     "bye_n2": {
      "file": "hitokoto/bye_n2.mp3",
-     "gain": 2.089,
+     "gain": 1.245,
      "t": "失礼します。"
     },
     "bye_c1": {
      "file": "hitokoto/bye_c1.mp3",
-     "gain": 2.089,
+     "gain": 1.245,
      "t": "では、また。"
     },
     "bye_c2": {
      "file": "hitokoto/bye_c2.mp3",
-     "gain": 2.089,
+     "gain": 0.822,
      "t": "また話しましょう。"
     },
     "crowd_surprise": {
      "file": "hitokoto/crowd_surprise.mp3",
-     "gain": 2.089,
+     "gain": 1.072,
      "t": "えっ。"
     },
     "crowd_cheer": {
      "file": "hitokoto/crowd_cheer.mp3",
-     "gain": 2.089,
+     "gain": 2.951,
      "t": "おお……。"
     },
     "crowd_laugh": {
      "file": "hitokoto/crowd_laugh.mp3",
-     "gain": 2.089,
+     "gain": 1.38,
      "t": "ははっ。"
     },
     "crowd_tease": {
      "file": "hitokoto/crowd_tease.mp3",
-     "gain": 2.089,
+     "gain": 3.589,
      "t": "ほう。"
     },
     "crowd_sigh": {
      "file": "hitokoto/crowd_sigh.mp3",
-     "gain": 2.089,
+     "gain": 2.213,
      "t": "……やれやれ。"
+    },
+    "greet_morning_n3": {
+     "file": "hitokoto/greet_morning_n3.mp3",
+     "gain": 0.767,
+     "t": "おはようございます。いい朝ですね。"
+    },
+    "greet_morning_c3": {
+     "file": "hitokoto/greet_morning_c3.mp3",
+     "gain": 0.813,
+     "t": "おはようございます。お会いできてよかった。"
+    },
+    "greet_day_n3": {
+     "file": "hitokoto/greet_day_n3.mp3",
+     "gain": 0.841,
+     "t": "ああ、こんにちは。"
+    },
+    "greet_day_c3": {
+     "file": "hitokoto/greet_day_c3.mp3",
+     "gain": 0.944,
+     "t": "ああ、来てくれましたか。"
+    },
+    "greet_night_n3": {
+     "file": "hitokoto/greet_night_n3.mp3",
+     "gain": 1.334,
+     "t": "こんばんは。静かですね。"
+    },
+    "greet_night_c3": {
+     "file": "hitokoto/greet_night_c3.mp3",
+     "gain": 0.977,
+     "t": "お疲れさまです。顔が見られてよかった。"
+    },
+    "open_n4": {
+     "file": "hitokoto/open_n4.mp3",
+     "gain": 1.109,
+     "t": "はい、どうぞ。"
+    },
+    "open_n5": {
+     "file": "hitokoto/open_n5.mp3",
+     "gain": 1.245,
+     "t": "何か、ありましたか。"
+    },
+    "open_c4": {
+     "file": "hitokoto/open_c4.mp3",
+     "gain": 1.303,
+     "t": "ええ。時間なら、あります。"
+    },
+    "call_n4": {
+     "file": "hitokoto/call_n4.mp3",
+     "gain": 1.23,
+     "t": "お時間、よろしいですか。"
+    },
+    "call_c4": {
+     "file": "hitokoto/call_c4.mp3",
+     "gain": 1.365,
+     "t": "あなたに、話したいことがありまして。"
+    },
+    "bye_n3": {
+     "file": "hitokoto/bye_n3.mp3",
+     "gain": 1.035,
+     "t": "それでは、また。"
+    },
+    "bye_n4": {
+     "file": "hitokoto/bye_n4.mp3",
+     "gain": 1.318,
+     "t": "では、これで。"
+    },
+    "bye_c3": {
+     "file": "hitokoto/bye_c3.mp3",
+     "gain": 1.161,
+     "t": "いい時間でした。また。"
+    },
+    "ans_accept3": {
+     "file": "hitokoto/ans_accept3.mp3",
+     "gain": 1.135,
+     "t": "ええ、そうしましょう。"
+    },
+    "ans_refuse3": {
+     "file": "hitokoto/ans_refuse3.mp3",
+     "gain": 0.933,
+     "t": "遠慮しておきます。"
+    },
+    "ans_thanks3": {
+     "file": "hitokoto/ans_thanks3.mp3",
+     "gain": 1.161,
+     "t": "感謝します。"
+    },
+    "ans_learn3": {
+     "file": "hitokoto/ans_learn3.mp3",
+     "gain": 2.065,
+     "t": "なるほど。そういうことですか。"
+    },
+    "ans_glad3": {
+     "file": "hitokoto/ans_glad3.mp3",
+     "gain": 1.012,
+     "t": "安心しました。"
+    },
+    "ans_down3": {
+     "file": "hitokoto/ans_down3.mp3",
+     "gain": 1.718,
+     "t": "そうですか……。惜しいですね。"
+    },
+    "cue_call1": {
+     "file": "hitokoto/cue_call1.mp3",
+     "gain": 1.758,
+     "t": "……一つ。"
+    },
+    "cue_call2": {
+     "file": "hitokoto/cue_call2.mp3",
+     "gain": 1.531,
+     "t": "少し、話を。"
+    },
+    "cue_shy1": {
+     "file": "hitokoto/cue_shy1.mp3",
+     "gain": 4.0,
+     "t": "……その。"
+    },
+    "cue_cry1": {
+     "file": "hitokoto/cue_cry1.mp3",
+     "gain": 1.905,
+     "t": "……くっ……。"
+    },
+    "cue_w1": {
+     "file": "hitokoto/cue_w1.mp3",
+     "gain": 4.0,
+     "t": "あ。"
+    },
+    "cue_w2": {
+     "file": "hitokoto/cue_w2.mp3",
+     "gain": 1.928,
+     "t": "いえ。"
+    },
+    "cue_w3": {
+     "file": "hitokoto/cue_w3.mp3",
+     "gain": 0.977,
+     "t": "すみません。"
+    },
+    "cue_w4": {
+     "file": "hitokoto/cue_w4.mp3",
+     "gain": 1.084,
+     "t": "どうぞ。"
+    },
+    "cue_w6": {
+     "file": "hitokoto/cue_w6.mp3",
+     "gain": 1.202,
+     "t": "確かに。"
+    },
+    "cue_w7": {
+     "file": "hitokoto/cue_w7.mp3",
+     "gain": 2.661,
+     "t": "え？"
+    },
+    "cue_w8": {
+     "file": "hitokoto/cue_w8.mp3",
+     "gain": 1.429,
+     "t": "そうでしょうね。"
+    },
+    "cue_w9": {
+     "file": "hitokoto/cue_w9.mp3",
+     "gain": 2.213,
+     "t": "ええ、まあ。"
+    },
+    "cue_w10": {
+     "file": "hitokoto/cue_w10.mp3",
+     "gain": 2.065,
+     "t": "それは。"
+    },
+    "cue_w11": {
+     "file": "hitokoto/cue_w11.mp3",
+     "gain": 1.462,
+     "t": "失礼。"
+    },
+    "cue_w12": {
+     "file": "hitokoto/cue_w12.mp3",
+     "gain": 2.951,
+     "t": "……あの。"
+    },
+    "comp_yes": {
+     "file": "hitokoto/comp_yes.mp3",
+     "gain": 0.822,
+     "t": "賛成します。"
+    },
+    "comp_no": {
+     "file": "hitokoto/comp_no.mp3",
+     "gain": 0.871,
+     "t": "反対です。"
+    },
+    "comp_boss": {
+     "file": "hitokoto/comp_boss.mp3",
+     "gain": 0.933,
+     "t": "社長。"
+    },
+    "comp_open": {
+     "file": "hitokoto/comp_open.mp3",
+     "gain": 1.012,
+     "t": "評価を発表します。"
+    },
+    "comp_beg": {
+     "file": "hitokoto/comp_beg.mp3",
+     "gain": 0.776,
+     "t": "もう1か月だけください。"
+    },
+    "comp_ceo": {
+     "file": "hitokoto/comp_ceo.mp3",
+     "gain": 0.851,
+     "t": "今日から、私が社長です。"
+    },
+    "comp_out": {
+     "file": "hitokoto/comp_out.mp3",
+     "gain": 0.75,
+     "t": "お世話になりました。"
+    },
+    "cue_w13": {
+     "file": "hitokoto/cue_w13.mp3",
+     "gain": 1.084,
+     "t": "……いいんですか。"
+    },
+    "cue_w14": {
+     "file": "hitokoto/cue_w14.mp3",
+     "gain": 0.923,
+     "t": "念のため伝えておきます。"
+    },
+    "cue_w15": {
+     "file": "hitokoto/cue_w15.mp3",
+     "gain": 1.161,
+     "t": "いいですね。"
+    },
+    "cue_w16": {
+     "file": "hitokoto/cue_w16.mp3",
+     "gain": 1.303,
+     "t": "……続けてください。"
+    },
+    "cue_w17": {
+     "file": "hitokoto/cue_w17.mp3",
+     "gain": 1.023,
+     "t": "見ていたんですか。"
+    },
+    "cue_w18": {
+     "file": "hitokoto/cue_w18.mp3",
+     "gain": 1.161,
+     "t": "そうかもしれません。"
+    },
+    "cue_w19": {
+     "file": "hitokoto/cue_w19.mp3",
+     "gain": 0.832,
+     "t": "合理的な判断です。"
+    },
+    "cue_w20": {
+     "file": "hitokoto/cue_w20.mp3",
+     "gain": 0.944,
+     "t": "先ほどの話ですが。"
+    },
+    "cue_w21": {
+     "file": "hitokoto/cue_w21.mp3",
+     "gain": 1.413,
+     "t": "……そうでしたか。"
+    },
+    "cue_w22": {
+     "file": "hitokoto/cue_w22.mp3",
+     "gain": 0.923,
+     "t": "正解です。"
+    },
+    "cue_w23": {
+     "file": "hitokoto/cue_w23.mp3",
+     "gain": 1.82,
+     "t": "よかった。"
+    },
+    "cue_w24": {
+     "file": "hitokoto/cue_w24.mp3",
+     "gain": 0.804,
+     "t": "おかえりなさい。"
+    },
+    "cue_w25": {
+     "file": "hitokoto/cue_w25.mp3",
+     "gain": 0.891,
+     "t": "待ってください。"
+    },
+    "cue_w26": {
+     "file": "hitokoto/cue_w26.mp3",
+     "gain": 1.245,
+     "t": "ずるいですね。"
+    },
+    "cue_w27": {
+     "file": "hitokoto/cue_w27.mp3",
+     "gain": 0.977,
+     "t": "分かりません。"
+    },
+    "cue_w28": {
+     "file": "hitokoto/cue_w28.mp3",
+     "gain": 0.944,
+     "t": "私もです。"
+    },
+    "cue_w29": {
+     "file": "hitokoto/cue_w29.mp3",
+     "gain": 1.95,
+     "t": "やはり。"
+    },
+    "cue_w30": {
+     "file": "hitokoto/cue_w30.mp3",
+     "gain": 0.851,
+     "t": "約束は覚えています。"
+    },
+    "cue_w31": {
+     "file": "hitokoto/cue_w31.mp3",
+     "gain": 1.135,
+     "t": "どうしました。"
+    },
+    "cue_w32": {
+     "file": "hitokoto/cue_w32.mp3",
+     "gain": 1.698,
+     "t": "少し。"
+    },
+    "cue_w33": {
+     "file": "hitokoto/cue_w33.mp3",
+     "gain": 0.902,
+     "t": "賛成です。"
+    },
+    "cue_w34": {
+     "file": "hitokoto/cue_w34.mp3",
+     "gain": 1.084,
+     "t": "……おやすみなさい。"
+    },
+    "cue_w35": {
+     "file": "hitokoto/cue_w35.mp3",
+     "gain": 1.799,
+     "t": "……静かですね。"
+    },
+    "cue_w36": {
+     "file": "hitokoto/cue_w36.mp3",
+     "gain": 0.684,
+     "t": "戻りました。"
+    },
+    "cue_w37": {
+     "file": "hitokoto/cue_w37.mp3",
+     "gain": 0.785,
+     "t": "ここまでにしましょう。"
+    },
+    "cue_w38": {
+     "file": "hitokoto/cue_w38.mp3",
+     "gain": 1.0,
+     "t": "約束どおりですね。"
+    },
+    "cue_w39": {
+     "file": "hitokoto/cue_w39.mp3",
+     "gain": 0.684,
+     "t": "組みませんか。"
+    },
+    "cue_w40": {
+     "file": "hitokoto/cue_w40.mp3",
+     "gain": 1.514,
+     "t": "勝負だから、ですか。"
+    },
+    "cue_w41": {
+     "file": "hitokoto/cue_w41.mp3",
+     "gain": 0.933,
+     "t": "決まりですね。"
+    },
+    "cue_w42": {
+     "file": "hitokoto/cue_w42.mp3",
+     "gain": 1.0,
+     "t": "……戻ってこられました。"
+    },
+    "cue_w43": {
+     "file": "hitokoto/cue_w43.mp3",
+     "gain": 1.718,
+     "t": "……強いですね。"
+    },
+    "cue_w44": {
+     "file": "hitokoto/cue_w44.mp3",
+     "gain": 0.841,
+     "t": "それは言えません。"
+    },
+    "cue_w45": {
+     "file": "hitokoto/cue_w45.mp3",
+     "gain": 1.778,
+     "t": "ですよね。"
+    },
+    "cue_w46": {
+     "file": "hitokoto/cue_w46.mp3",
+     "gain": 0.944,
+     "t": "どうでしょう？"
+    },
+    "cue_w47": {
+     "file": "hitokoto/cue_w47.mp3",
+     "gain": 0.966,
+     "t": "……ここまでです。"
+    },
+    "cue_w48": {
+     "file": "hitokoto/cue_w48.mp3",
+     "gain": 1.603,
+     "t": "……空腹です。"
+    },
+    "cue_w49": {
+     "file": "hitokoto/cue_w49.mp3",
+     "gain": 1.202,
+     "t": "座ってください。"
+    },
+    "cue_w50": {
+     "file": "hitokoto/cue_w50.mp3",
+     "gain": 0.989,
+     "t": "……出します。"
+    },
+    "cue_w51": {
+     "file": "hitokoto/cue_w51.mp3",
+     "gain": 0.851,
+     "t": "責めるのは構いません。"
+    },
+    "cue_w53": {
+     "file": "hitokoto/cue_w53.mp3",
+     "gain": 1.023,
+     "t": "同感です。"
+    },
+    "cue_w54": {
+     "file": "hitokoto/cue_w54.mp3",
+     "gain": 1.109,
+     "t": "合理的ですね。"
+    },
+    "cue_w55": {
+     "file": "hitokoto/cue_w55.mp3",
+     "gain": 0.902,
+     "t": "正直に言います。"
+    },
+    "cue_w56": {
+     "file": "hitokoto/cue_w56.mp3",
+     "gain": 1.413,
+     "t": "……そうなんですか。"
+    },
+    "cue_w57": {
+     "file": "hitokoto/cue_w57.mp3",
+     "gain": 1.109,
+     "t": "何も言わないんですね。"
+    },
+    "cue_w58": {
+     "file": "hitokoto/cue_w58.mp3",
+     "gain": 0.741,
+     "t": "異論はありません。"
+    },
+    "cue_w59": {
+     "file": "hitokoto/cue_w59.mp3",
+     "gain": 0.923,
+     "t": "訂正します。"
+    },
+    "cue_w60": {
+     "file": "hitokoto/cue_w60.mp3",
+     "gain": 1.66,
+     "t": "……何でしょう。"
+    },
+    "cue_w61": {
+     "file": "hitokoto/cue_w61.mp3",
+     "gain": 0.767,
+     "t": "……戻りましたか。"
+    },
+    "cue_w62": {
+     "file": "hitokoto/cue_w62.mp3",
+     "gain": 0.832,
+     "t": "よろしくお願いします。"
+    },
+    "cue_w63": {
+     "file": "hitokoto/cue_w63.mp3",
+     "gain": 1.189,
+     "t": "隠しても仕方ありません。"
+    },
+    "cue_w64": {
+     "file": "hitokoto/cue_w64.mp3",
+     "gain": 1.059,
+     "t": "その話は、さっきしましたよ。"
+    },
+    "cue_w65": {
+     "file": "hitokoto/cue_w65.mp3",
+     "gain": 1.334,
+     "t": "私ですか。"
+    },
+    "cue_w66": {
+     "file": "hitokoto/cue_w66.mp3",
+     "gain": 2.113,
+     "t": "さあ。"
+    },
+    "cue_w67": {
+     "file": "hitokoto/cue_w67.mp3",
+     "gain": 1.38,
+     "t": "それなら……"
+    },
+    "cue_w68": {
+     "file": "hitokoto/cue_w68.mp3",
+     "gain": 2.399,
+     "t": "でも……"
+    },
+    "cue_w69": {
+     "file": "hitokoto/cue_w69.mp3",
+     "gain": 1.641,
+     "t": "なら……"
+    },
+    "cue_w70": {
+     "file": "hitokoto/cue_w70.mp3",
+     "gain": 2.57,
+     "t": "まあ……"
+    },
+    "cue_w71": {
+     "file": "hitokoto/cue_w71.mp3",
+     "gain": 1.799,
+     "t": "正直……"
     }
    }
   },
