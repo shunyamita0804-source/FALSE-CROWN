@@ -21,6 +21,7 @@ const CASES = [
     const tag = `${ci} ${kind} ${mate ?? ''} ${job} ${g}${outEarly ? ' 脱落' : ''}`;
     const ctx = await browser.newContext({ ...dev, deviceScaleFactor: Number(process.env.DPR || 1) });
     const page = await ctx.newPage();
+    const voiced = new Set(); page.on('response', (r) => { const m = r.url().match(/audio\/voice\/(\w+\/\w+\/\w+)\.mp3/); if (m && r.ok()) voiced.add(m[1]); });
     const errs = []; page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); }); page.on('pageerror', (e) => errs.push(String(e)));
     await page.goto('http://localhost:4173/FALSE-CROWN/');
     await page.evaluate(([j, gg]) => { if (j) localStorage.setItem('fc.devJob', j); localStorage.setItem('fc.devGender', gg); }, [job, g]);
@@ -61,7 +62,7 @@ const CASES = [
       }
       if (!st.t) await page.touchscreen.tap(dev.viewport.width * 0.5, dev.viewport.height * 0.5);
     }
-    check(tag, !!title && !issues.size && !errs.length, `${title}｜文 ${lines}｜${[...kinds].join('・')} ${[...issues].join(' / ')} ${errs.slice(0, 2).join(' / ')}`);
+    check(tag, !!title && !issues.size && !errs.length, `${title}｜文 ${lines}・声 ${voiced.size}｜${[...kinds].join('・')} ${[...issues].join(' / ')} ${errs.slice(0, 2).join(' / ')}`);
     if (title) { await page.locator('.end-title-btn').tap(); await page.waitForTimeout(1200); await page.waitForFunction(() => !!window.__fc && !document.querySelector('.end-stage'), null, { timeout: 20000 }).catch(() => {}); await page.waitForTimeout(400); check(`${ci} 題字の後に閉じる`, await page.evaluate(() => !document.querySelector('.end-stage'))); }
     await ctx.close();
   };
