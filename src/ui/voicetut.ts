@@ -12,7 +12,7 @@ import { dataText, lineText } from '../i18n/data';
 import { availableAssets } from '../assets/registry';
 import { Sound } from '../audio/audio';
 import { fitsScene } from '../audio/voicefit';
-import { t } from '../i18n/i18n';
+import { getLang, t } from '../i18n/i18n';
 import { bgUrl, bust, emblem, setBust, v11Url } from './art';
 import { append, button, clear, closeLayer, autoFit, h, openLayer, plainText, setRichText, type Child, type Layer } from './dom';
 import { sentenceTimes } from '../audio/voiceCue';
@@ -135,6 +135,8 @@ export function stepAudio(matchId: string, step: VoicedStep): StepAudio {
     const url = urlOf(`${m.dir}/${v.file}`);
     const parts: VoicePart[] = url ? [{ url, gain: v.gain }] : [];
     let text = dataText('tutorial', `${matchId}.${step.id}`, v.text);
+    // 声の文の訳がまだ無い言語では、説明の画面の文（訳がある）を出す。声は日本語のまま
+    if (getLang() !== 'ja' && text === v.text && step.text) text = step.text;
     for (const t2 of v.then ?? []) {
       const c = (TV.slots[t2.slot] as Record<string, Clip> | undefined)?.[t2.key];
       if (!c) continue;

@@ -1,5 +1,5 @@
 /**
- * DAY11 決勝（docs/fin.md）の説明のスライド。字幕だけ（声は後で録る。sl.fin.*.v は算用数字を使わない）。
+ * DAY11 決勝（docs/fin.md）の説明のスライド。声は 2027-01-02 に収録（tutorial_voice.json）。sl.fin.*.v は算用数字を使わない。
  * 数字（勝数・秒・手数・目盛り）は図に出す（data/fin.json から）。絵は競技の画面と同じ物を使う。
  */
 import CONF from '../data/fin.json';

@@ -43,6 +43,7 @@ const SITES: Record<string, [number, string]> = {
   'src/ui/screens.ts': [9, '照合：playStory／同じ文：録音・自己紹介の聞き直し／台詞なし：設定の見本・順位の1位と最下位'],
   'src/ui/talk.ts': [19, '照合：sayFit・openVoice／同じ文：録音、あいさつ・別れ際・呼びかけは字幕を声の文にする'],
   'src/ui/tutorial.ts': [1, '同じ文：説明の録音'],
+  'src/ui/tvshow.ts': [2, '同じ文：スタジオの進行の台詞の録音'],
   'src/ui/voiceParts.ts': [3, '同じ文：録音を文ごとに鳴らす部品'],
   'src/ui/voicetut.ts': [2, '同じ文：説明の録音'],
 };
@@ -112,10 +113,9 @@ describe('ゲームの全台詞と一言の声', () => {
 });
 
 describe('台詞の文', () => {
-  it('「待と？」「勝と。」のように、字が抜けて見える誘いの形が無い（録音してあるランスの3つは、文を固定してあるので残す）', () => {
-    const RECORDED = ['それさっき聞いた。始まるまで待と。', '今日はみんなで勝と。下向いてる子、いないよね？', '明日はみんなで勝と。下の方が団結力あるって、見せつけよ。'];
+  it('「待と？」「勝と。」のように、字が抜けて見える誘いの形が無い', () => {
     const bad = [...(collectLines() as Map<string, { who: string; text: string }>).values()].map((l) => l.text)
-      .filter((t) => /(待|持|勝|打|撮|保|育)と[。？！…〜]/.test(t) && !RECORDED.includes(t));
+      .filter((t) => /(待|持|勝|打|撮|保|育)と[。？！…〜]/.test(t));
     expect(bad).toEqual([]);
   });
 });

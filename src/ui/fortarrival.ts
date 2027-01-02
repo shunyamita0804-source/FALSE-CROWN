@@ -9,6 +9,7 @@ import type { Dir, MatchSlot } from '../core/types';
 import type { CharId, NpcId } from '../data/characters';
 import { requestRender } from '../display/renderGate';
 import { t } from '../i18n/i18n';
+import { sayHost } from '../audio/hostVoice';
 import { setMatchFurniture } from '../world/furniture';
 import { standAll } from '../world/seats';
 import { moveActor, setPathTo, speedOf } from '../world/sim';
@@ -46,7 +47,7 @@ export async function fortBriefing(slot: MatchSlot): Promise<void> {
     a.pos = { ...a.pos, room: 'main_arena', x: at.x, y: at.y, dir: at.dir };
   }
   G.fieldVisible = true; requestRender(3); await frames(); await fade(false, 260);
-  Sound.se('gong'); toast(t('fort.arr.host'), 'info', 4200);
+  Sound.se('gong'); sayHost(t('fort.arr.host')); toast(t('fort.arr.host'), 'info', 4200);
   const parked = new Set<NpcId>(), landed = new Set<NpcId>(), retry = new Map<NpcId, number>();
   const at = (p: CharId, sp: Spot) => { const a = g.actors[p]; return a.pos.x === sp.x && a.pos.y === sp.y && !a.step; };
   // 操作盤の台の横まで入り込んでも、「位置につく」が消えないようにする

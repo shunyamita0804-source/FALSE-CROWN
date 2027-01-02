@@ -12,6 +12,7 @@
     "npc_04_mido": { "take": ["emo_smile3", "emo_smirk3"], "fall": ["emo_surprise1"] },
     "npc_19_celine": { "a": ["emo_smile2"], "odd": ["emo_smile1"], "yes": ["emo_normal1"], "odd2": ["emo_wary1"], "take": ["emo_smirk2", "emo_smirk3"], "fall": ["emo_surprise1", "emo_surprise2"] },
     "npc_26_monica": { "odd2": ["emo_wary1"], "take": ["emo_smile2", "emo_smile3"], "cost": ["emo_think1"], "door": ["emo_think1"], "fall": ["emo_surprise3", "crowd_surprise"] },
+    "npc_02_julius": { "missing": ["cue_w2"], "slow": ["emo_normal1"], "fall": ["cue_w2", "cue_w1"], "take": ["emo_smile1"] },
     "npc_18_lance": { "take": ["emo_smirk1", "emo_smile1"], "b": ["emo_smile3"] },
     "npc_06_kiryu": { "take": ["emo_smile2", "emo_smirk2"], "fall": ["emo_surprise2", "emo_surprise3"] },
     "npc_09_asahina": { "odd2": ["emo_wary2"], "b": ["emo_think2"], "take": ["emo_surprise2", "emo_surprise3"] },

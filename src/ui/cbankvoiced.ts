@@ -1,5 +1,5 @@
 /**
- * クラウン・バンク（docs/cbank.md）の説明のスライド。字幕だけ（声は後で録る。sl.cbank.*.v は算用数字を使わない）。
+ * クラウン・バンク（docs/cbank.md）の説明のスライド。声は 2027-01-02 に収録（tutorial_voice.json）。sl.cbank.*.v は算用数字を使わない。
  * 数字（ゴールド・人数・倍率）は図に出す（data/cbank.json から）。
  */
 import { t } from '../i18n/i18n';

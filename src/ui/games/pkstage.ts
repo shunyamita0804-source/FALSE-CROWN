@@ -10,6 +10,7 @@ import type { SeName } from '../../audio/audio';
 import { assetUrl, charFolder } from '../../assets/registry';
 import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
+import { sayHost } from '../../audio/hostVoice';
 import { PK, PK_CONF, PK_HANDS, PK_ROUND, openAsk, pkTopics, raiseRange, type PkKind, type PkLog, type PkMove, type PkPromise, type PkResult, type PkSeenFace, type PkState, type PkTell, type PkView } from '../../matches/pk';
 import { RANK_TEXT, SUIT_TEXT, catOf, handValue, madeBy, rankOf, suitOf, winChance, type PkCard } from '../../matches/pk_cards';
 import { face, portraitUrl } from '../art';
@@ -835,11 +836,14 @@ export class PkStage {
     const g = this.host.practice?.guide(this.cur!), lock = !!g && g.allow !== k;
     return h('button', { type: 'button', 'data-k': k, class: `pks-btn ${!run ? 'off' : cls}${g && !lock ? ' guide' : ''}${lock ? ' lock' : ''}`, disabled: !run || lock, onclick: () => run?.() }, pic(ic, 'ic'), h('span', null, h('b', null, name), h('small', null, note)));
   }
+  /** 練習の案内で、いま読み上げた文（描き直しのたびに鳴らさない） */
+  private said = '';
   private controls(): void {
     const v = this.cur!, me = this.me;
     clear(this.panel); clear(this.askBtn); this.askBtn.style.display = 'none'; this.askBtn.classList.remove('guide');
     if (this.host.over()) { this.idle(''); return; }
     const g = this.host.practice?.guide(v);
+    if (g && g.text !== this.said) { this.said = g.text; sayHost(g.text); }
     if (g) this.panel.append(h('div', { class: 'pks-tut' }, face('host_observer'), h('div', null, h('small', null, g.title), h('p', null, g.text))));
     if (v.phase === 'exchange') { this.exchange(v); return; }
     if (v.phase === 'talk') { this.talk(v); return; }

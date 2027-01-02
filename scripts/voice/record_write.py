@@ -51,14 +51,16 @@ def plan_rows(rows, PLAN, SPEAKER, credits):
     return out
 
 
-def build(out, rows, sub_only, problems, SPEAKER, PLAN, credits):
+def build(out, rows, sub_only, problems, SPEAKER, PLAN, credits, dropped):
     os.makedirs(out, exist_ok=True)
     for d in MINE:
         shutil.rmtree(os.path.join(out, d), ignore_errors=True)
     secs = plan_rows(rows, PLAN, SPEAKER, credits)
-    order = {w: i for i, w in enumerate([HOST] + [w for w in SPEAKER if w != HOST])}
+    # 録る順：オブザーバー → 新しく声を作る人 → ほかの人
+    order = {w: i for i, w in enumerate([HOST] + PLAN['newVoice'] + [w for w in SPEAKER if w != HOST and w not in PLAN['newVoice']])}
     of = {s['id']: s for s in secs}
-    kind = lambda r: '_確認待ち' if r['pending'] else '_一言' if r['at'].startswith('hitokoto ') else ''
+    # 一言と個室の場面は別の貼り付けにする（短い声の後に続けて長い台詞を読ませると、調子が引っぱられる）
+    kind = lambda r: '_確認待ち' if r['pending'] else '_個室' if r['sec'] == 'room' else ''
     batches = defaultdict(lambda: defaultdict(list))      # 便 → （人、貼り付けの分け方）
     for s in secs:
         for r in s['rows']:
@@ -68,13 +70,10 @@ def build(out, rows, sub_only, problems, SPEAKER, PLAN, credits):
         folder = f'第{b}便'
         os.makedirs(os.path.join(out, '貼り付け', folder))
         groups = batches[b]
-        for who in {w for w, _ in groups}:                # 一言が数本だけの人は、フルボイスの貼り付けにまとめる
-            if 0 < chars(groups.get((who, '_一言'), [])) < 60 and (who, '') in groups:
-                groups[(who, '')] = groups.pop((who, '_一言')) + groups[(who, '')]
-        for who, tail in sorted((k for k in groups if groups[k]), key=lambda k: (order[k[0]], ('_一言', '', '_確認待ち').index(k[1]))):
-            parts = chunks(groups[(who, tail)], PLAN['pasteLimit'])
+        for who, tail in sorted((k for k in groups if groups[k]), key=lambda k: (order[k[0]], ('', '_個室', '_確認待ち').index(k[1]))):
+            parts = chunks(groups[(who, tail)], PLAN['pasteLimit'] if who == HOST else PLAN['pasteLimitCast'])
             for i, part in enumerate(parts, 1):
-                name = SPEAKER[who] + tail + (f'_{i}' if len(parts) > 1 else '') + '.txt'
+                name = f"{order[who] + 1:02d}_" + SPEAKER[who] + tail + (f'_{i}' if len(parts) > 1 else '') + '.txt'
                 files.append((folder, name))
                 with open(os.path.join(out, '貼り付け', folder, name), 'w', encoding='utf-8') as f:
                     f.write('\n\n'.join(r['say'] for r in part) + '\n')
@@ -93,7 +92,7 @@ def build(out, rows, sub_only, problems, SPEAKER, PLAN, credits):
     table([[SPEAKER[r['who']], r['where'], r['text'], r['at']] for r in sub_only], ['人', '鳴る所', '字幕', '字幕の場所'], os.path.join(out, '04_字幕だけ_名前が入れ替わる文.csv'))
     keep = [{k: r[k] for k in ('id', 'sec', 'who', 'text', 'say', 'at', 'file', 'also', 'same')} for r in rows]
     json.dump(keep, open(os.path.join(out, CTRL), 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
-    readme(out, rows, secs, pr, files, sub_only, PLAN, credits)
+    readme(out, rows, secs, pr, files, sub_only, PLAN, credits, dropped)
     for s in secs:
         print(f"{s['no']:2d} {s['name']}  {s['n']}本 {s['chars']}字 {s['credit']} → {s['total']}")
     print(f'合計 {len(rows)}本 {chars(rows)}字 / 字幕だけ {len(sub_only)}本')
@@ -104,28 +103,29 @@ def md(head, body):
     return '\n'.join('| ' + ' | '.join(str(c) for c in r) + ' |' for r in [head, ['---'] * len(head)] + body)
 
 
-def readme(out, rows, secs, people, files, sub_only, PLAN, credits):
+def readme(out, rows, secs, people, files, sub_only, PLAN, credits, dropped):
     """説明書。数字と表は、いまの台本から入れる（文は record_readme.md）"""
     t = open(os.path.join(HERE, 'record_readme.md'), encoding='utf-8').read()
     k = lambda n: f'{n:,}'
     batch, before = [], 0
     for b in sorted({s['batch'] for s in secs}):
         ss = [s for s in secs if s['batch'] == b]
-        batch.append([f'第{b}便', k(sum(s['n'] for s in ss)), k(sum(s['chars'] for s in ss)), sum(1 for f, _ in files if f == f'第{b}便'), k(ss[-1]['total'] - before), k(ss[-1]['total'])])
+        batch.append([f'第{b}便', PLAN['batchName'][str(b)], k(sum(s['n'] for s in ss)), k(sum(s['chars'] for s in ss)), sum(1 for f, _ in files if f == f'第{b}便'), k(ss[-1]['total'] - before), k(ss[-1]['total'])])
         before = ss[-1]['total']
     total = secs[-1]['total']
-    cut = [s for s in reversed(secs) if s['batch'] > 1][:5]
-    drama = next(s for s in secs if s['id'] == 'drama')
-    wait = [r for r in rows if r['pending']]
     over = next((s for s in secs if s['total'] > PLAN['budget']), None)
+    wait = [r for r in rows if r['pending']]
+    off = defaultdict(int)
+    for w, n in dropped.items():
+        off[re.split(r'[「（]', w)[0]] += n
     fill = {
-        'CUT': ' → '.join(str(s['no']) for s in cut), 'FIRST': sum(1 for s in secs if s['batch'] == 1), 'DRAMA': k(round(drama['credit'] * (1 + PLAN['retake']))), 'DRAMA_NO': drama['no'],
-        'LINE': f"枠を超えます。録れるのは {over['no'] - 1} までです。" if over else '全部録っても枠に収まります。やり直しが2割を超えた時は、下から削ります。',
-        'WAIT_N': len(wait), 'WAIT': md(['所', '読み上げ文', '待っている事'], [[r['where'], r['say'], r['pending']] for r in wait]) if wait else 'ありません。',
+        'LINE': f"枠を超えます。録れるのは {over['no'] - 1} までです。" if over else '全部録っても枠に収まります。やり直しが2割を超えた時は、第3便を下から削ります。',
+        'WAIT': md(['所', '読み上げ文', '待っている事'], [[r['where'], r['say'], r['pending']] for r in wait]) if wait else 'ありません。',
         'N': k(len(rows)), 'CHARS': k(chars(rows)), 'FILES': len(files), 'TOTAL': k(total), 'BUDGET': k(PLAN['budget']), 'LEFT': k(PLAN['budget'] - total), 'SUBONLY': len(sub_only),
-        'BATCHES': md(['便', '本数', '字数', '貼り付けの数', 'クレジット（やり直し2割込み）', 'ここまでの合計'], batch),
+        'BATCHES': md(['便', '中身', '本数', '字数', '貼り付けの数', 'クレジット（やり直し2割込み）', 'ここまでの合計'], batch),
         'SECTIONS': md(['順', '便', '区分', '本数', '字数', 'クレジット', 'ここまでの合計（2割込み）', 'なぜこの順か'], [[s['no'], s['batch'], s['name'], k(s['n']), k(s['chars']), k(s['credit']), k(s['total']), s['why']] for s in secs]),
         'PEOPLE': md(['人', '声', '本数', '字数', 'クレジット（やり直しは別）'], [[p[0], p[1], k(p[2]), k(p[3]), k(p[4])] for p in people]),
+        'OFF': md(['場面', '録らない本数'], sorted(off.items(), key=lambda x: -x[1])),
     }
     for a, v in fill.items():
         t = t.replace('{{' + a + '}}', str(v))
@@ -140,7 +140,7 @@ def report(problems):
     return 1 if problems else 0
 
 
-def check(out, rows, sub_only, problems, SPEAKER, PLAN, credits):
+def check(out, rows, sub_only, problems, SPEAKER, PLAN, credits, dropped):
     old = {r['id']: r for r in json.load(open(os.path.join(out, CTRL), encoding='utf-8'))}
     now = {r['id']: r for r in rows}
     same = [i for i in old if i in now and all(old[i][k] == now[i][k] for k in ('say', 'file', 'also', 'same'))]

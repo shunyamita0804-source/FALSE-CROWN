@@ -1549,7 +1549,7 @@
   "cer.save1": "Save one person headed to the Abyss Wing",
   "cer.swap1": "Swap with the lowest-ranked in the Living Wing",
   "cer.n6": "Usable only on the day you receive it; it expires if unused. Not on yourself.",
-  "cer.h6": "First place in the Crown Match receives the Rescue Key. It swaps one person headed to the Abyss Wing with the lowest-ranked in the Living Wing.",
+  "cer.h6": "First place in the Crown Match receives the Rescue Key. It can only be used that same day. It swaps one person headed to the Abyss Wing with the lowest-ranked in the Living Wing.",
   "cer.r6a": "If you save someone, someone else goes down.",
   "cer.r6b": "Whether to use it is up to first place. An interesting device.",
   "cer.t7": "Shared life and schedule",

@@ -8,6 +8,7 @@ import { G, save } from '../app/game';
 import type { MatchSlot } from '../core/types';
 import type { CharId, NpcId } from '../data/characters';
 import { t } from '../i18n/i18n';
+import { sayHost } from '../audio/hostVoice';
 import { requestRender } from '../display/renderGate';
 import { PK, type PkState } from '../matches/pk';
 import { PK_STANDS, pkCanSit } from '../matches/pk_table';
@@ -66,7 +67,7 @@ export async function pkBriefing(slot: MatchSlot): Promise<void> {
     await fade(true, 200); G.fieldVisible = false; requestRender(3); await frames();
     setMatchFurniture('pk'); G.fieldVisible = true; requestRender(3); await frames(); await fade(false, 200);
     Sound.se('pkxSlam');
-    toast(t('pks.arr.host'), 'info', 4600);
+    sayHost(t('pks.arr.host')); toast(t('pks.arr.host'), 'info', 4600);
     const bank = () => state().bank.hero ?? 0;
     const exchange = async () => {
       if (swapped()) { toast(t('pks.arr.done', { n: state().chips.hero }), 'info', 2600); return; }

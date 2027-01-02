@@ -54,14 +54,14 @@
     "prison_transfer": {
       "file": "09_prison_transfer.mp3",
       "text": "対象の参加者は、奈落棟へ移動してください。",
-      "gain": 0.923,
-      "lufs": -18.3
+      "gain": 0.966,
+      "lufs": -18.7
     },
     "prison_start": {
       "file": "10_prison_start.mp3",
       "text": "これより、奈落マッチを開始いたします。",
-      "gain": 0.881,
-      "lufs": -17.9
+      "gain": 0.944,
+      "lufs": -18.5
     },
     "elimination": {
       "file": "11_elimination.mp3",
@@ -72,8 +72,8 @@
     "rescue_medal": {
       "file": "12_rescue_medal.mp3",
       "text": "救いの鍵を使用しますか？",
-      "gain": 0.767,
-      "lufs": -16.7
+      "gain": 0.977,
+      "lufs": -18.8
     },
     "curfew": {
       "file": "13_curfew.mp3",
@@ -108,8 +108,8 @@
     "cer_h3": {
       "file": "A03_cer_h3.mp3",
       "text": "正午に、全員でクラウン・マッチを行います。下位の方は奈落棟へ移り、夕方の奈落マッチに挑みます。",
-      "gain": 0.902,
-      "lufs": -18.1
+      "gain": 0.955,
+      "lufs": -18.6
     },
     "cer_h3b": {
       "file": "A04_cer_h3b.mp3",
@@ -120,8 +120,8 @@
     "cer_h4": {
       "file": "A05_cer_h4.mp3",
       "text": "クラウン・マッチの上位の方は生活棟、下位の方は奈落棟で過ごします。人数は、日ごとに変わります。",
-      "gain": 1.0,
-      "lufs": -19.0
+      "gain": 1.072,
+      "lufs": -19.6
     },
     "cer_h4b": {
       "file": "A06_cer_h4b.mp3",
@@ -132,26 +132,26 @@
     "cer_h5": {
       "file": "A07_cer_h5.mp3",
       "text": "全員に、3メダルを配ります。競技の補助や、取引に使えます。0になっても、脱落はしません。",
-      "gain": 1.109,
-      "lufs": -19.9
+      "gain": 1.047,
+      "lufs": -19.4
     },
     "cer_h5b": {
       "file": "A08_cer_h5b.mp3",
       "text": "ただし、得点も、勝利も、脱落の免除も、メダルでは手に入りません。",
-      "gain": 1.189,
-      "lufs": -20.5
+      "gain": 1.096,
+      "lufs": -19.8
     },
     "cer_h5b_reply": {
       "file": "A08b_cer_h5b_reply.mp3",
       "text": "いいえ。得点も、勝利も、脱落の免除も、メダルでは手に入りません。",
-      "gain": 0.933,
-      "lufs": -18.4
+      "gain": 1.084,
+      "lufs": -19.7
     },
     "cer_h6": {
       "file": "A09_cer_h6.mp3",
-      "text": "クラウン・マッチの1位には、救いの鍵を差し上げます。奈落棟へ行く一人を、生活棟の最下位の方と入れ替えられます。",
-      "gain": 0.966,
-      "lufs": -18.7
+      "text": "クラウン・マッチの1位には、救いの鍵を差し上げます。使えるのは、受け取ったその日だけです。奈落棟へ行く一人を、生活棟の最下位の方と入れ替えられます。",
+      "gain": 1.072,
+      "lufs": -19.6
     },
     "cer_h7": {
       "file": "A10_cer_h7.mp3",
@@ -180,14 +180,14 @@
     "free_time": {
       "file": "A27_free_time.mp3",
       "text": "クラウン・マッチまで、自由時間です。館内で、ご自由にお過ごしください。",
-      "gain": 0.977,
-      "lufs": -18.8
+      "gain": 1.072,
+      "lufs": -19.6
     },
     "gather_main": {
       "file": "A28_gather_main.mp3",
       "text": "まもなく、クラウン・マッチを始めます。参加者の皆様は、ゲームホールへお集まりください。",
-      "gain": 0.933,
-      "lufs": -18.4
+      "gain": 0.923,
+      "lufs": -18.3
     },
     "cg_round": {
       "file": "A29_cg_round.mp3",
@@ -216,14 +216,14 @@
     "gather_prison": {
       "file": "B01_gather_prison.mp3",
       "text": "まもなく、奈落マッチを始めます。奈落棟の参加者は、奈落マッチ会場へお集まりください。",
-      "gain": 1.109,
-      "lufs": -19.9
+      "gain": 0.955,
+      "lufs": -18.6
     },
     "prison_result": {
       "file": "B02_prison_result.mp3",
       "text": "奈落マッチの結果が確定しました。",
-      "gain": 1.109,
-      "lufs": -19.9
+      "gain": 1.023,
+      "lufs": -19.2
     },
     "prison_farewell": {
       "file": "B03_prison_farewell.mp3",

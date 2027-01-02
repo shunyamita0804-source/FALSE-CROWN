@@ -12,6 +12,7 @@ const { chromium, devices } = require('playwright');
   for (const [label, tag] of cases) {
     const ctx = await browser.newContext({ ...dev, deviceScaleFactor: 1 });
     const page = await ctx.newPage();
+    const voiced = new Set(); page.on('response', (r) => { const m = r.url().match(/voice\/(studio_\w+)\/lines\/(\w+)/); if (m && r.ok()) voiced.add(`${m[1]}/${m[2]}`); });
     const errs = []; page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); }); page.on('pageerror', (e) => errs.push(String(e)));
     // 顔ぶれは追加の 5 人を入れた 11 人（合コンにはセリーヌかランスが要る）
     await page.goto('http://localhost:4173/FALSE-CROWN/');
@@ -90,6 +91,7 @@ const { chromium, devices } = require('playwright');
     if (tag.startsWith('show')) {
       check(`${label}：引き・名場面・ランキングが出た`, seen.has('wide') && seen.has('clip') && seen.has('rank'));
       if (tag === 'show') check(`${label}：館のカメラの映像（頭の上の吹き出し）が出た`, seen.has('camclip'));
+      check(`${label}：スタジオの進行の台詞で声を読み込んだ`, voiced.size >= 3, [...voiced].join(' '));
       check(`${label}：票が決まった`, !!fin.votes && Object.keys(fin.votes).length >= 8, String(JSON.stringify(fin.votes)).slice(0, 120));
       check(`${label}：スクリーンの部屋にいる`, fin.room === (tag === 'show' ? 'dining' : 'prison_cells'), fin.room);
     }

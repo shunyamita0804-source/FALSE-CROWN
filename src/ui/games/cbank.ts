@@ -7,6 +7,7 @@ import { Sound, type SeName } from '../../audio/audio';
 import { assetUrl } from '../../assets/registry';
 import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
+import { sayHost } from '../../audio/hostVoice';
 import { CBANK, CBANK_CONF, cbankBook, cbankCostGuess, type CbankLedger, type CbankMove, type CbankOpen, type CbankRec, type CbankRecView, type CbankRemark, type CbankState, type CbankView } from '../../matches/cbank';
 import { faceImg } from '../art';
 import { closeLayer, closeX, h, openLayer, topLayer, uiScale, type Child, type Layer } from '../dom';
@@ -91,6 +92,7 @@ function director(ui: MatchUi): { under: HTMLElement; poke: () => void } {
   async function say(who: CharId | null, text: string, ex = 'normal', o: { auto?: boolean; free?: boolean } = {}): Promise<void> {
     if (fast || dead || !text) return;
     hall.post(who, text, ex); se('tick', 0.35);
+    if (!who) sayHost(text);
     if (o.free) return;
     hall.nx.hidden = false;
     await new Promise<void>((r) => {

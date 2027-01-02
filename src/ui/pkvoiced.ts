@@ -1,5 +1,5 @@
 /**
- * クラウン・ホールデム（docs/pk.md）の説明のスライド。字幕だけ（声は後で録る。sl.pk.*.v は算用数字を使わない）。
+ * クラウン・ホールデム（docs/pk.md）の説明のスライド。声は 2027-01-02 に収録（tutorial_voice.json）。sl.pk.*.v は算用数字を使わない。
  * 数字（枚数・回数）は図に出す（data/pk.json から）。札・ボタンは卓の画面と同じ絵を使う。
  */
 import { assetUrl } from '../assets/registry';
