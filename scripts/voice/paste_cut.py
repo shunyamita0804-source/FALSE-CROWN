@@ -66,7 +66,7 @@ for i,(h,j) in enumerate(A):
     gap=min([seg[q+1][0]-seg[q][1] for q in range(h,j-1)] or [0])
     if s<.93: print(f"{i+1} {s:.2f} [{seg[h][0]/100:.1f}-{seg[j-1][1]/100:.1f}]\n  台本 {L[i]}\n  認識 {t[0]}\n       {t[1]}")
 d=[(o['b']-o['a'])/max(1,len(k)) for o,k in zip(out,K)]
-print(len(L),'行',S,'区切り 行間の無音',min(out[i+1]['a']-out[i]['b'] for i in range(len(out)-1)),'1字の秒',round(min(d),3),round(max(d),3))
+print(len(L),'行',S,'区切り 行間の無音',min((out[i+1]['a']-out[i]['b'] for i in range(len(out)-1)),default=0),'1字の秒',round(min(d),3),round(max(d),3))
 
 # ---- 切り分け ----
 R={}
