@@ -23908,6 +23908,1076 @@
      "t": "でも……"
     }
    }
+  },
+  "npc_22_niveal": {
+   "dir": "audio/voice/npc_22_niveal/lines",
+   "source": "2027-01 の収録（共有フォルダ voice_0102_record/今日の録音/音声/）",
+   "lines": {
+    "あら、夜のお客様？ ふふっ、いい度胸ね。": {
+     "file": "47a80bd.mp3",
+     "gain": 1.148
+    },
+    "お姉様なら、もう寝たわよ。……用があるのは、私の方？": {
+     "file": "f675ecf.mp3",
+     "gain": 1.072
+    },
+    "止めてるの。時間を気にせず指せるでしょ？": {
+     "file": "5ee441a.mp3",
+     "gain": 0.912
+    },
+    "それ、私の嫌いな色。助かったわ。": {
+     "file": "38f5ce0.mp3",
+     "gain": 1.514
+    },
+    "……怒った？ ごめんね、本当は一番好きな色よ。": {
+     "file": "4c2fa32.mp3",
+     "gain": 1.175
+    },
+    "……どうして？": {
+     "file": "2530483.mp3",
+     "gain": 2.371
+    },
+    "別に。夜は静かすぎて、もったいないだけよ。": {
+     "file": "6a3de5d.mp3",
+     "gain": 1.318
+    },
+    "じゃあね。……ねえ、次は、もう少し早く来て？ 待つのは嫌いなの。": {
+     "file": "c901262.mp3",
+     "gain": 1.288
+    },
+    "しーっ。息、しないでね？": {
+     "file": "4bee305.mp3",
+     "gain": 1.82
+    },
+    "ねえ。10億円あったら、私が何をすると思う？": {
+     "file": "ed96131.mp3",
+     "gain": 1.23
+    },
+    "外れ。……家を、二つ買うの。隣どうしで、別々の。": {
+     "file": "c0c3097.mp3",
+     "gain": 1.462
+    },
+    "私、一人の部屋って持ったことがないのよ。ここに来て、初めて。": {
+     "file": "0ae8622.mp3",
+     "gain": 1.549
+    },
+    "初めての夜、広すぎて眠れなかった。……笑うところよ、ここ。": {
+     "file": "1b38240.mp3",
+     "gain": 1.396
+    },
+    "……そうなの。壁をたたいたら、聞こえるくらいがいいの。": {
+     "file": "fb14bea.mp3",
+     "gain": 1.059
+    },
+    "やだ、どうして分かっちゃうの？": {
+     "file": "3935f87.mp3",
+     "gain": 1.084
+    },
+    "なりたいのか、試したいのか。……どっちかしら。": {
+     "file": "209de45.mp3",
+     "gain": 1.603
+    },
+    "お姉様がいない所で、私が何になるのか、見てみたいの。": {
+     "file": "76db3f8.mp3",
+     "gain": 1.148
+    },
+    "あーあ。……いいの。もう一回作るから。": {
+     "file": "5bd252f.mp3",
+     "gain": 1.23
+    },
+    "あら。……見つかっちゃった。": {
+     "file": "98d9efe.mp3",
+     "gain": 1.479
+    },
+    "世界一を決めた一局よ。お姉様が勝った日の。": {
+     "file": "fa0c7de.mp3",
+     "gain": 1.122
+    },
+    "ここに置いたら、七手で負けるの。": {
+     "file": "0e61907.mp3",
+     "gain": 1.109
+    },
+    "……私、知ってて置いたのよ。": {
+     "file": "656ed16.mp3",
+     "gain": 1.641
+    },
+    "だって、勝ったら。……お姉様、もう私と指してくれない気がしたの。": {
+     "file": "83f4a6f.mp3",
+     "gain": 1.778
+    },
+    "……分かってる。分かってるの。": {
+     "file": "90f20a8.mp3",
+     "gain": 1.365
+    },
+    "でも、どんな顔をして言えばいいの？ 練習しても、笑っちゃうのよ。": {
+     "file": "a029cf8.mp3",
+     "gain": 1.216
+    },
+    "……怒らないの？ ずるいって、言わないの？": {
+     "file": "3df3257.mp3",
+     "gain": 1.396
+    },
+    "……もう。そういう顔されると、こっちが困るじゃない。": {
+     "file": "d510f7c.mp3",
+     "gain": 1.303
+    },
+    "言わないでね。言ったら、嫌いになるから。": {
+     "file": "ee3e3a7.mp3",
+     "gain": 1.303
+    },
+    "……半分だけ、本気よ。": {
+     "file": "b4be9b5.mp3",
+     "gain": 1.245
+    },
+    "やーよ。もうパジャマだもの。また明日ね？": {
+     "file": "0af8732.mp3",
+     "gain": 0.989
+    },
+    "あら、また来ちゃったの？ ……少しだけよ。": {
+     "file": "59769da.mp3",
+     "gain": 1.38
+    },
+    "ケーキを持って夜に来るなんて、悪い人ね。……フォーク、二本ある？": {
+     "file": "3153dab.mp3",
+     "gain": 1.216
+    },
+    "おはよう。ねえ、一番に私のところに来た？": {
+     "file": "4ae1952.mp3",
+     "gain": 1.096
+    },
+    "来てくれたの？ 今日は何もたくらんでないわよ。": {
+     "file": "ddaaa28.mp3",
+     "gain": 1.135
+    },
+    "ねえ、ちょっと。……あなたと話したい気分なの。": {
+     "file": "543f670.mp3",
+     "gain": 1.698
+    },
+    "あら、もう寂しくなったの？ ……私もよ。": {
+     "file": "6b98005.mp3",
+     "gain": 1.778
+    },
+    "もう行くの？ ……次は、もっと長くいてね。": {
+     "file": "ef79d76.mp3",
+     "gain": 1.603
+    },
+    "おはよう。ねえ、昨日より顔色いいじゃない。": {
+     "file": "aba750b.mp3",
+     "gain": 1.023
+    },
+    "おはよう。寝ぐせ、ついてるわよ？ ……ふふっ、嘘。": {
+     "file": "787ca66.mp3",
+     "gain": 1.429
+    },
+    "おはよう。お姉様、もう起きてた？": {
+     "file": "6857163.mp3",
+     "gain": 1.012
+    },
+    "じゃあね。……また来れば？": {
+     "file": "75eece5.mp3",
+     "gain": 1.109
+    },
+    "お姉様なら、ここにはいないわよ。……用があるのは、私の方？": {
+     "file": "8d6f32a.mp3",
+     "gain": 1.189
+    },
+    "おはよう。ねえ、もうみんな起きてた？": {
+     "file": "8ad7f9b.mp3",
+     "gain": 1.023
+    }
+   },
+   "hitokoto": {
+    "greet_morning_n1": {
+     "file": "hitokoto/greet_morning_n1.mp3",
+     "gain": 0.653,
+     "t": "おはよう。"
+    },
+    "greet_morning_n2": {
+     "file": "hitokoto/greet_morning_n2.mp3",
+     "gain": 1.135,
+     "t": "おはよう。ねえ、髪、変じゃない？"
+    },
+    "greet_morning_c1": {
+     "file": "hitokoto/greet_morning_c1.mp3",
+     "gain": 0.923,
+     "t": "おはよう。ふふっ、一番に会えたわね。"
+    },
+    "greet_morning_c2": {
+     "file": "hitokoto/greet_morning_c2.mp3",
+     "gain": 0.989,
+     "t": "おはよう。ねえ、こっち来て。"
+    },
+    "greet_day_n1": {
+     "file": "hitokoto/greet_day_n1.mp3",
+     "gain": 1.148,
+     "t": "あら、どうも。"
+    },
+    "greet_day_n2": {
+     "file": "hitokoto/greet_day_n2.mp3",
+     "gain": 1.012,
+     "t": "ふふっ、ごきげんよう。"
+    },
+    "greet_day_c1": {
+     "file": "hitokoto/greet_day_c1.mp3",
+     "gain": 1.216,
+     "t": "待ってたの。遅いわよ？"
+    },
+    "greet_day_c2": {
+     "file": "hitokoto/greet_day_c2.mp3",
+     "gain": 1.259,
+     "t": "ちょうど退屈してたの。"
+    },
+    "greet_night_n1": {
+     "file": "hitokoto/greet_night_n1.mp3",
+     "gain": 0.776,
+     "t": "こんばんは。"
+    },
+    "greet_night_n2": {
+     "file": "hitokoto/greet_night_n2.mp3",
+     "gain": 1.349,
+     "t": "お疲れさま。もうくたくた。"
+    },
+    "greet_night_c1": {
+     "file": "hitokoto/greet_night_c1.mp3",
+     "gain": 1.135,
+     "t": "お疲れさま。ねえ、少しだけおしゃべりしよ？"
+    },
+    "greet_night_c2": {
+     "file": "hitokoto/greet_night_c2.mp3",
+     "gain": 1.365,
+     "t": "夜は苦手なの。……一緒にいて？"
+    },
+    "greet_sleep_n1": {
+     "file": "hitokoto/greet_sleep_n1.mp3",
+     "gain": 0.955,
+     "t": "もう寝る時間よ？"
+    },
+    "greet_sleep_c1": {
+     "file": "hitokoto/greet_sleep_c1.mp3",
+     "gain": 1.148,
+     "t": "まだ起きてたの？ よかったぁ。"
+    },
+    "greet_wary1": {
+     "file": "hitokoto/greet_wary1.mp3",
+     "gain": 1.274,
+     "t": "……なあに。"
+    },
+    "greet_wary2": {
+     "file": "hitokoto/greet_wary2.mp3",
+     "gain": 1.531,
+     "t": "私、今そういう気分じゃないの。"
+    },
+    "open_w1": {
+     "file": "hitokoto/open_w1.mp3",
+     "gain": 1.496,
+     "t": "……で、なに？"
+    },
+    "open_w2": {
+     "file": "hitokoto/open_w2.mp3",
+     "gain": 0.966,
+     "t": "まだあるの？"
+    },
+    "open_n1": {
+     "file": "hitokoto/open_n1.mp3",
+     "gain": 1.109,
+     "t": "なあに？"
+    },
+    "open_n2": {
+     "file": "hitokoto/open_n2.mp3",
+     "gain": 1.462,
+     "t": "どうしたの？"
+    },
+    "open_n3": {
+     "file": "hitokoto/open_n3.mp3",
+     "gain": 1.175,
+     "t": "聞いてあげる。"
+    },
+    "open_c1": {
+     "file": "hitokoto/open_c1.mp3",
+     "gain": 0.759,
+     "t": "なあに、なあに？"
+    },
+    "open_c2": {
+     "file": "hitokoto/open_c2.mp3",
+     "gain": 1.462,
+     "t": "ねえ、何かあった？"
+    },
+    "open_c3": {
+     "file": "hitokoto/open_c3.mp3",
+     "gain": 1.445,
+     "t": "私にだけ教えて？"
+    },
+    "call_n1": {
+     "file": "hitokoto/call_n1.mp3",
+     "gain": 1.161,
+     "t": "ねえ、ちょっといい？"
+    },
+    "call_n2": {
+     "file": "hitokoto/call_n2.mp3",
+     "gain": 0.891,
+     "t": "ねえねえ、こっち。"
+    },
+    "call_n3": {
+     "file": "hitokoto/call_n3.mp3",
+     "gain": 0.977,
+     "t": "お話ししたいことがあるの。"
+    },
+    "call_c1": {
+     "file": "hitokoto/call_c1.mp3",
+     "gain": 1.084,
+     "t": "やっと見つけた。"
+    },
+    "call_c2": {
+     "file": "hitokoto/call_c2.mp3",
+     "gain": 1.396,
+     "t": "ねえ、一緒にいて？"
+    },
+    "call_c3": {
+     "file": "hitokoto/call_c3.mp3",
+     "gain": 1.38,
+     "t": "あなたじゃないと、だめなの。"
+    },
+    "start_n1": {
+     "file": "hitokoto/start_n1.mp3",
+     "gain": 1.122,
+     "t": "ねえ、聞いて？"
+    },
+    "start_n2": {
+     "file": "hitokoto/start_n2.mp3",
+     "gain": 1.109,
+     "t": "あのね。"
+    },
+    "start_n3": {
+     "file": "hitokoto/start_n3.mp3",
+     "gain": 1.567,
+     "t": "これ、知ってた？"
+    },
+    "start_c1": {
+     "file": "hitokoto/start_c1.mp3",
+     "gain": 1.245,
+     "t": "あなただけに教えてあげる。"
+    },
+    "start_c2": {
+     "file": "hitokoto/start_c2.mp3",
+     "gain": 1.245,
+     "t": "お姉様には内緒よ？"
+    },
+    "emo_normal1": {
+     "file": "hitokoto/emo_normal1.mp3",
+     "gain": 1.567,
+     "t": "うん。"
+    },
+    "emo_normal2": {
+     "file": "hitokoto/emo_normal2.mp3",
+     "gain": 1.175,
+     "t": "そうなの。"
+    },
+    "emo_normal3": {
+     "file": "hitokoto/emo_normal3.mp3",
+     "gain": 1.549,
+     "t": "ふうん。"
+    },
+    "emo_smile1": {
+     "file": "hitokoto/emo_smile1.mp3",
+     "gain": 2.661,
+     "t": "ふふっ。"
+    },
+    "emo_smile2": {
+     "file": "hitokoto/emo_smile2.mp3",
+     "gain": 0.881,
+     "t": "やったぁ。"
+    },
+    "emo_smile3": {
+     "file": "hitokoto/emo_smile3.mp3",
+     "gain": 1.084,
+     "t": "ふふっ、楽しい。"
+    },
+    "emo_anger1": {
+     "file": "hitokoto/emo_anger1.mp3",
+     "gain": 0.902,
+     "t": "もう！"
+    },
+    "emo_anger2": {
+     "file": "hitokoto/emo_anger2.mp3",
+     "gain": 1.012,
+     "t": "ひどいじゃない。"
+    },
+    "emo_anger3": {
+     "file": "hitokoto/emo_anger3.mp3",
+     "gain": 0.822,
+     "t": "許さないんだから。"
+    },
+    "emo_sad1": {
+     "file": "hitokoto/emo_sad1.mp3",
+     "gain": 2.239,
+     "t": "……そんな。"
+    },
+    "emo_sad2": {
+     "file": "hitokoto/emo_sad2.mp3",
+     "gain": 1.175,
+     "t": "やだぁ……。"
+    },
+    "emo_sad3": {
+     "file": "hitokoto/emo_sad3.mp3",
+     "gain": 1.135,
+     "t": "……泣いてないもの。"
+    },
+    "emo_surprise1": {
+     "file": "hitokoto/emo_surprise1.mp3",
+     "gain": 1.738,
+     "t": "えっ？"
+    },
+    "emo_surprise2": {
+     "file": "hitokoto/emo_surprise2.mp3",
+     "gain": 1.259,
+     "t": "うそでしょ？"
+    },
+    "emo_surprise3": {
+     "file": "hitokoto/emo_surprise3.mp3",
+     "gain": 1.202,
+     "t": "きゃっ。"
+    },
+    "emo_think1": {
+     "file": "hitokoto/emo_think1.mp3",
+     "gain": 1.905,
+     "t": "うーん……。"
+    },
+    "emo_think2": {
+     "file": "hitokoto/emo_think2.mp3",
+     "gain": 1.349,
+     "t": "えっとね……。"
+    },
+    "emo_think3": {
+     "file": "hitokoto/emo_think3.mp3",
+     "gain": 2.163,
+     "t": "どうしようかな。"
+    },
+    "emo_wary1": {
+     "file": "hitokoto/emo_wary1.mp3",
+     "gain": 1.862,
+     "t": "ふうん……？"
+    },
+    "emo_wary2": {
+     "file": "hitokoto/emo_wary2.mp3",
+     "gain": 1.799,
+     "t": "なんか怪しい。"
+    },
+    "emo_wary3": {
+     "file": "hitokoto/emo_wary3.mp3",
+     "gain": 1.175,
+     "t": "ほんとに、ほんと？"
+    },
+    "emo_smirk1": {
+     "file": "hitokoto/emo_smirk1.mp3",
+     "gain": 1.928,
+     "t": "ふふん。"
+    },
+    "emo_smirk2": {
+     "file": "hitokoto/emo_smirk2.mp3",
+     "gain": 1.259,
+     "t": "見ちゃった。"
+    },
+    "emo_smirk3": {
+     "file": "hitokoto/emo_smirk3.mp3",
+     "gain": 1.023,
+     "t": "ふふっ、かわいい。"
+    },
+    "ans_accept1": {
+     "file": "hitokoto/ans_accept1.mp3",
+     "gain": 0.923,
+     "t": "いいわよ！"
+    },
+    "ans_accept2": {
+     "file": "hitokoto/ans_accept2.mp3",
+     "gain": 1.135,
+     "t": "うん、決まりね。"
+    },
+    "ans_refuse1": {
+     "file": "hitokoto/ans_refuse1.mp3",
+     "gain": 1.585,
+     "t": "ごめんね、やだ。"
+    },
+    "ans_refuse2": {
+     "file": "hitokoto/ans_refuse2.mp3",
+     "gain": 1.288,
+     "t": "気が乗らないの。"
+    },
+    "ans_thanks1": {
+     "file": "hitokoto/ans_thanks1.mp3",
+     "gain": 0.832,
+     "t": "ありがと！"
+    },
+    "ans_thanks2": {
+     "file": "hitokoto/ans_thanks2.mp3",
+     "gain": 0.794,
+     "t": "嬉しい、ありがとう。"
+    },
+    "ans_learn1": {
+     "file": "hitokoto/ans_learn1.mp3",
+     "gain": 0.785,
+     "t": "そうなんだ！"
+    },
+    "ans_learn2": {
+     "file": "hitokoto/ans_learn2.mp3",
+     "gain": 1.035,
+     "t": "いいこと聞いちゃった。"
+    },
+    "ans_glad1": {
+     "file": "hitokoto/ans_glad1.mp3",
+     "gain": 0.708,
+     "t": "やった、やった！"
+    },
+    "ans_glad2": {
+     "file": "hitokoto/ans_glad2.mp3",
+     "gain": 0.977,
+     "t": "ねえ、すごくない？"
+    },
+    "ans_down1": {
+     "file": "hitokoto/ans_down1.mp3",
+     "gain": 1.972,
+     "t": "あーあ……。"
+    },
+    "ans_down2": {
+     "file": "hitokoto/ans_down2.mp3",
+     "gain": 2.265,
+     "t": "こんなはずじゃなかったのに。"
+    },
+    "bye_n1": {
+     "file": "hitokoto/bye_n1.mp3",
+     "gain": 0.902,
+     "t": "じゃあね。"
+    },
+    "bye_n2": {
+     "file": "hitokoto/bye_n2.mp3",
+     "gain": 0.977,
+     "t": "またね。"
+    },
+    "bye_c1": {
+     "file": "hitokoto/bye_c1.mp3",
+     "gain": 1.148,
+     "t": "またすぐ来てね？"
+    },
+    "bye_c2": {
+     "file": "hitokoto/bye_c2.mp3",
+     "gain": 1.334,
+     "t": "えー、もう行っちゃうの？"
+    },
+    "crowd_surprise": {
+     "file": "hitokoto/crowd_surprise.mp3",
+     "gain": 0.881,
+     "t": "えーっ！"
+    },
+    "crowd_cheer": {
+     "file": "hitokoto/crowd_cheer.mp3",
+     "gain": 0.582,
+     "t": "きゃー！"
+    },
+    "crowd_laugh": {
+     "file": "hitokoto/crowd_laugh.mp3",
+     "gain": 1.161,
+     "t": "あははっ！"
+    },
+    "crowd_tease": {
+     "file": "hitokoto/crowd_tease.mp3",
+     "gain": 0.776,
+     "t": "きゃー、やるじゃない。"
+    },
+    "crowd_sigh": {
+     "file": "hitokoto/crowd_sigh.mp3",
+     "gain": 1.884,
+     "t": "あーあ。"
+    },
+    "cue_call1": {
+     "file": "hitokoto/cue_call1.mp3",
+     "gain": 1.622,
+     "t": "ねえ。"
+    },
+    "cue_call2": {
+     "file": "hitokoto/cue_call2.mp3",
+     "gain": 1.023,
+     "t": "ねえねえ。"
+    },
+    "cue_shy1": {
+     "file": "hitokoto/cue_shy1.mp3",
+     "gain": 4.0,
+     "t": "え、えっと……。"
+    },
+    "cue_cry1": {
+     "file": "hitokoto/cue_cry1.mp3",
+     "gain": 2.239,
+     "t": "……ぐすっ……。"
+    },
+    "cue_w1": {
+     "file": "hitokoto/cue_w1.mp3",
+     "gain": 3.981,
+     "t": "あ。"
+    },
+    "cue_w2": {
+     "file": "hitokoto/cue_w2.mp3",
+     "gain": 2.317,
+     "t": "え？"
+    },
+    "cue_w3": {
+     "file": "hitokoto/cue_w3.mp3",
+     "gain": 2.018,
+     "t": "わあ。"
+    },
+    "cue_w4": {
+     "file": "hitokoto/cue_w4.mp3",
+     "gain": 3.126,
+     "t": "もう。"
+    },
+    "cue_w5": {
+     "file": "hitokoto/cue_w5.mp3",
+     "gain": 1.396,
+     "t": "ごめんね。"
+    },
+    "cue_w6": {
+     "file": "hitokoto/cue_w6.mp3",
+     "gain": 1.462,
+     "t": "ううん。"
+    },
+    "cue_w7": {
+     "file": "hitokoto/cue_w7.mp3",
+     "gain": 4.0,
+     "t": "そっか。"
+    },
+    "cue_w8": {
+     "file": "hitokoto/cue_w8.mp3",
+     "gain": 2.239,
+     "t": "だめ。"
+    },
+    "cue_w9": {
+     "file": "hitokoto/cue_w9.mp3",
+     "gain": 1.549,
+     "t": "ありがと。"
+    },
+    "cue_w10": {
+     "file": "hitokoto/cue_w10.mp3",
+     "gain": 1.496,
+     "t": "ほら。"
+    },
+    "cue_w11": {
+     "file": "hitokoto/cue_w11.mp3",
+     "gain": 1.23,
+     "t": "じゃあ。"
+    },
+    "cue_w12": {
+     "file": "hitokoto/cue_w12.mp3",
+     "gain": 4.0,
+     "t": "はあ……。"
+    },
+    "comp_yes": {
+     "file": "hitokoto/comp_yes.mp3",
+     "gain": 1.135,
+     "t": "賛成よ。"
+    },
+    "comp_no": {
+     "file": "hitokoto/comp_no.mp3",
+     "gain": 1.445,
+     "t": "反対。"
+    },
+    "comp_boss": {
+     "file": "hitokoto/comp_boss.mp3",
+     "gain": 1.023,
+     "t": "社長。"
+    },
+    "comp_open": {
+     "file": "hitokoto/comp_open.mp3",
+     "gain": 1.023,
+     "t": "発表するわよ。"
+    },
+    "comp_beg": {
+     "file": "hitokoto/comp_beg.mp3",
+     "gain": 0.871,
+     "t": "待って……！"
+    },
+    "comp_ceo": {
+     "file": "hitokoto/comp_ceo.mp3",
+     "gain": 1.122,
+     "t": "今日から、私が社長よ。"
+    },
+    "greet_morning_n3": {
+     "file": "hitokoto/greet_morning_n3.mp3",
+     "gain": 0.881,
+     "t": "おはよう！ いい朝ね。"
+    },
+    "greet_morning_c3": {
+     "file": "hitokoto/greet_morning_c3.mp3",
+     "gain": 0.841,
+     "t": "おはよう。会えてうれしいわ！"
+    },
+    "greet_day_n3": {
+     "file": "hitokoto/greet_day_n3.mp3",
+     "gain": 0.977,
+     "t": "あら、こんにちは。"
+    },
+    "greet_day_c3": {
+     "file": "hitokoto/greet_day_c3.mp3",
+     "gain": 1.0,
+     "t": "やっと来てくれた！"
+    },
+    "greet_night_n3": {
+     "file": "hitokoto/greet_night_n3.mp3",
+     "gain": 1.047,
+     "t": "こんばんは。もう夜なのね。"
+    },
+    "greet_night_c3": {
+     "file": "hitokoto/greet_night_c3.mp3",
+     "gain": 1.122,
+     "t": "お疲れさま。ほら、隣に座って？"
+    },
+    "open_n4": {
+     "file": "hitokoto/open_n4.mp3",
+     "gain": 1.396,
+     "t": "うん、なに？"
+    },
+    "open_n5": {
+     "file": "hitokoto/open_n5.mp3",
+     "gain": 1.567,
+     "t": "あら、私に用？"
+    },
+    "open_c4": {
+     "file": "hitokoto/open_c4.mp3",
+     "gain": 1.059,
+     "t": "いいわよ、なんでも話して？"
+    },
+    "call_n4": {
+     "file": "hitokoto/call_n4.mp3",
+     "gain": 1.202,
+     "t": "ねえ、今いい？"
+    },
+    "call_c4": {
+     "file": "hitokoto/call_c4.mp3",
+     "gain": 1.445,
+     "t": "ねえ、聞いてほしいの。"
+    },
+    "bye_n3": {
+     "file": "hitokoto/bye_n3.mp3",
+     "gain": 1.0,
+     "t": "ええ、またね！"
+    },
+    "bye_c3": {
+     "file": "hitokoto/bye_c3.mp3",
+     "gain": 1.012,
+     "t": "楽しかった！ また来てね？"
+    },
+    "ans_accept3": {
+     "file": "hitokoto/ans_accept3.mp3",
+     "gain": 0.955,
+     "t": "ええ、やりましょ！"
+    },
+    "ans_refuse3": {
+     "file": "hitokoto/ans_refuse3.mp3",
+     "gain": 1.928,
+     "t": "今回はやめておくわ。"
+    },
+    "ans_thanks3": {
+     "file": "hitokoto/ans_thanks3.mp3",
+     "gain": 1.072,
+     "t": "ふふっ、ありがとう！"
+    },
+    "ans_learn3": {
+     "file": "hitokoto/ans_learn3.mp3",
+     "gain": 1.603,
+     "t": "へえ、知らなかったわ。"
+    },
+    "ans_glad3": {
+     "file": "hitokoto/ans_glad3.mp3",
+     "gain": 0.767,
+     "t": "やったわね！"
+    },
+    "ans_down3": {
+     "file": "hitokoto/ans_down3.mp3",
+     "gain": 2.089,
+     "t": "そんな……残念だわ。"
+    },
+    "cue_w13": {
+     "file": "hitokoto/cue_w13.mp3",
+     "gain": 1.549,
+     "t": "ほんと？"
+    },
+    "cue_w14": {
+     "file": "hitokoto/cue_w14.mp3",
+     "gain": 0.733,
+     "t": "ただいま。"
+    },
+    "cue_w15": {
+     "file": "hitokoto/cue_w15.mp3",
+     "gain": 3.981,
+     "t": "……ひどい。"
+    },
+    "cue_w16": {
+     "file": "hitokoto/cue_w16.mp3",
+     "gain": 1.396,
+     "t": "やだ。"
+    },
+    "cue_w17": {
+     "file": "hitokoto/cue_w17.mp3",
+     "gain": 0.653,
+     "t": "はーい。"
+    },
+    "cue_w18": {
+     "file": "hitokoto/cue_w18.mp3",
+     "gain": 1.862,
+     "t": "ええ。"
+    },
+    "cue_w19": {
+     "file": "hitokoto/cue_w19.mp3",
+     "gain": 4.0,
+     "t": "ずるい。"
+    },
+    "cue_w20": {
+     "file": "hitokoto/cue_w20.mp3",
+     "gain": 3.236,
+     "t": "……よかった。"
+    },
+    "cue_w21": {
+     "file": "hitokoto/cue_w21.mp3",
+     "gain": 0.661,
+     "t": "おかえり！"
+    },
+    "cue_w22": {
+     "file": "hitokoto/cue_w22.mp3",
+     "gain": 1.096,
+     "t": "来てくれたの？"
+    },
+    "cue_w23": {
+     "file": "hitokoto/cue_w23.mp3",
+     "gain": 2.399,
+     "t": "……あら。"
+    },
+    "cue_w24": {
+     "file": "hitokoto/cue_w24.mp3",
+     "gain": 1.059,
+     "t": "やだ、見てたの？"
+    },
+    "cue_w25": {
+     "file": "hitokoto/cue_w25.mp3",
+     "gain": 0.902,
+     "t": "いやよ。"
+    },
+    "cue_w26": {
+     "file": "hitokoto/cue_w26.mp3",
+     "gain": 1.758,
+     "t": "いいの？"
+    },
+    "cue_w27": {
+     "file": "hitokoto/cue_w27.mp3",
+     "gain": 3.273,
+     "t": "……ばれちゃった。"
+    },
+    "cue_w28": {
+     "file": "hitokoto/cue_w28.mp3",
+     "gain": 1.462,
+     "t": "へえ、そうなの？"
+    },
+    "cue_w29": {
+     "file": "hitokoto/cue_w29.mp3",
+     "gain": 1.135,
+     "t": "行ってきます。"
+    },
+    "cue_w30": {
+     "file": "hitokoto/cue_w30.mp3",
+     "gain": 1.758,
+     "t": "そう？"
+    },
+    "cue_w31": {
+     "file": "hitokoto/cue_w31.mp3",
+     "gain": 1.216,
+     "t": "でしょ？"
+    },
+    "cue_w32": {
+     "file": "hitokoto/cue_w32.mp3",
+     "gain": 1.259,
+     "t": "分かってるわよ。"
+    },
+    "cue_w33": {
+     "file": "hitokoto/cue_w33.mp3",
+     "gain": 1.23,
+     "t": "そうね。"
+    },
+    "cue_w34": {
+     "file": "hitokoto/cue_w34.mp3",
+     "gain": 2.786,
+     "t": "しーっ。"
+    },
+    "cue_w35": {
+     "file": "hitokoto/cue_w35.mp3",
+     "gain": 1.698,
+     "t": "平気よ。"
+    },
+    "cue_w36": {
+     "file": "hitokoto/cue_w36.mp3",
+     "gain": 1.429,
+     "t": "優しいのね。"
+    },
+    "cue_w37": {
+     "file": "hitokoto/cue_w37.mp3",
+     "gain": 1.445,
+     "t": "怒らないで、ね？"
+    },
+    "cue_w38": {
+     "file": "hitokoto/cue_w38.mp3",
+     "gain": 0.804,
+     "t": "おかえりなさい！"
+    },
+    "cue_w39": {
+     "file": "hitokoto/cue_w39.mp3",
+     "gain": 0.785,
+     "t": "あったかーい。"
+    },
+    "cue_w40": {
+     "file": "hitokoto/cue_w40.mp3",
+     "gain": 1.603,
+     "t": "見た？"
+    },
+    "cue_w41": {
+     "file": "hitokoto/cue_w41.mp3",
+     "gain": 1.202,
+     "t": "なーに？"
+    },
+    "cue_w42": {
+     "file": "hitokoto/cue_w42.mp3",
+     "gain": 1.303,
+     "t": "おやすみ。"
+    },
+    "cue_w43": {
+     "file": "hitokoto/cue_w43.mp3",
+     "gain": 2.818,
+     "t": "やっぱり？"
+    },
+    "cue_w44": {
+     "file": "hitokoto/cue_w44.mp3",
+     "gain": 3.162,
+     "t": "……ごめんなさい。"
+    },
+    "cue_w45": {
+     "file": "hitokoto/cue_w45.mp3",
+     "gain": 3.273,
+     "t": "寒い……"
+    },
+    "cue_w46": {
+     "file": "hitokoto/cue_w46.mp3",
+     "gain": 1.084,
+     "t": "教えなーい。"
+    },
+    "cue_w47": {
+     "file": "hitokoto/cue_w47.mp3",
+     "gain": 1.778,
+     "t": "条件？"
+    },
+    "cue_w48": {
+     "file": "hitokoto/cue_w48.mp3",
+     "gain": 1.396,
+     "t": "しりとり？"
+    },
+    "cue_w49": {
+     "file": "hitokoto/cue_w49.mp3",
+     "gain": 1.135,
+     "t": "あーあ、ばれちゃった。"
+    },
+    "cue_w50": {
+     "file": "hitokoto/cue_w50.mp3",
+     "gain": 1.365,
+     "t": "あら、見つかっちゃった。"
+    },
+    "cue_w51": {
+     "file": "hitokoto/cue_w51.mp3",
+     "gain": 1.698,
+     "t": "ひみつ。"
+    },
+    "cue_w52": {
+     "file": "hitokoto/cue_w52.mp3",
+     "gain": 1.072,
+     "t": "あら、素直。"
+    },
+    "cue_w53": {
+     "file": "hitokoto/cue_w53.mp3",
+     "gain": 0.966,
+     "t": "やーよ。"
+    },
+    "cue_w54": {
+     "file": "hitokoto/cue_w54.mp3",
+     "gain": 2.754,
+     "t": "……もういい。"
+    },
+    "cue_w55": {
+     "file": "hitokoto/cue_w55.mp3",
+     "gain": 1.259,
+     "t": "まあ。"
+    },
+    "cue_w56": {
+     "file": "hitokoto/cue_w56.mp3",
+     "gain": 1.66,
+     "t": "なんで分かったの？"
+    },
+    "cue_w57": {
+     "file": "hitokoto/cue_w57.mp3",
+     "gain": 1.059,
+     "t": "組みましょ？"
+    },
+    "cue_w58": {
+     "file": "hitokoto/cue_w58.mp3",
+     "gain": 2.985,
+     "t": "あれ？"
+    },
+    "cue_w59": {
+     "file": "hitokoto/cue_w59.mp3",
+     "gain": 1.161,
+     "t": "嘘つき！"
+    },
+    "cue_w60": {
+     "file": "hitokoto/cue_w60.mp3",
+     "gain": 0.902,
+     "t": "かわいい。"
+    },
+    "cue_w61": {
+     "file": "hitokoto/cue_w61.mp3",
+     "gain": 1.072,
+     "t": "いいのいいの。"
+    },
+    "cue_w62": {
+     "file": "hitokoto/cue_w62.mp3",
+     "gain": 1.479,
+     "t": "内緒。"
+    },
+    "cue_w63": {
+     "file": "hitokoto/cue_w63.mp3",
+     "gain": 3.199,
+     "t": "これ……"
+    },
+    "cue_w64": {
+     "file": "hitokoto/cue_w64.mp3",
+     "gain": 1.148,
+     "t": "さあ。"
+    },
+    "cue_w65": {
+     "file": "hitokoto/cue_w65.mp3",
+     "gain": 3.236,
+     "t": "それ……"
+    },
+    "cue_w66": {
+     "file": "hitokoto/cue_w66.mp3",
+     "gain": 1.549,
+     "t": "だから……"
+    },
+    "cue_w67": {
+     "file": "hitokoto/cue_w67.mp3",
+     "gain": 1.862,
+     "t": "だって……"
+    },
+    "cue_w68": {
+     "file": "hitokoto/cue_w68.mp3",
+     "gain": 2.951,
+     "t": "ちょっと……"
+    },
+    "cue_w69": {
+     "file": "hitokoto/cue_w69.mp3",
+     "gain": 1.95,
+     "t": "でも……"
+    }
+   }
   }
  }
 }

@@ -20,7 +20,10 @@ def kana(s):
     return ''.join(i['hira'] for i in kk.convert(s)).replace('ー','')
 L=open(txt,encoding='utf-8').read().strip().split('\n\n'); K=[kana(l) for l in L]
 x=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',mp3,'-ac','1','-ar','16000','-f','f32le','-'],capture_output=True,check=True).stdout,dtype=np.float32); n=len(x)//160
-db=20*np.log10(np.sqrt(np.mean(x[:n*160].reshape(n,160)**2,axis=1))+1e-9); v=db>-40
+db=20*np.log10(np.sqrt(np.mean(x[:n*160].reshape(n,160)**2,axis=1))+1e-9)
+for t in os.environ.get('DROP','').split(','):      # どちらの台詞の物でもない雑音・息は、この秒の間を無音として捨てる（例 59.3-59.9）
+    if t: a,z=(int(float(q)*100) for q in t.split('-')); db[a:z]=-99; x=x.copy(); x[a*160:z*160]=0
+v=db>-40
 SPL=[float(t) for t in os.environ.get('SPLIT','').split(',') if t]      # 間が無いまま続いた2つの台詞を、この秒で分ける（いちばん静かな所へ寄せる）
 JOIN=[int(float(t)*100) for t in os.environ.get('JOIN','').split(',') if t]      # 「っ」の無音で割れる言葉は、この秒の間をつなぐ
 SPL=[int(t*100)-8+int(np.argmin(db[int(t*100)-8:int(t*100)+8])) for t in SPL]
