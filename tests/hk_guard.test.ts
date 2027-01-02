@@ -43,6 +43,7 @@ const SITES: Record<string, [number, string]> = {
   'src/ui/screens.ts': [9, '照合：playStory／同じ文：録音・自己紹介の聞き直し／台詞なし：設定の見本・順位の1位と最下位'],
   'src/ui/talk.ts': [19, '照合：sayFit・openVoice／同じ文：録音、あいさつ・別れ際・呼びかけは字幕を声の文にする'],
   'src/ui/tutorial.ts': [1, '同じ文：説明の録音'],
+  'src/ui/tvshow.ts': [2, '同じ文：スタジオの進行の台詞の録音'],
   'src/ui/voiceParts.ts': [3, '同じ文：録音を文ごとに鳴らす部品'],
   'src/ui/voicetut.ts': [2, '同じ文：説明の録音'],
 };

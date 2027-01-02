@@ -20,6 +20,8 @@ import { assetUrl } from '../assets/registry';
 import { Sound } from '../audio/audio';
 import { screenRect } from './worldscreen';
 import { oneLineParts } from './lineSeq';
+import { lineClip, voiceSource } from '../audio/voice';
+import { partsVoice } from './voiceParts';
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const STAGE_W = 1560;
@@ -296,11 +298,20 @@ export async function openStudio(opts: { onair: string; skip: string; fromScreen
       // 1 行に収まらない台詞は、文の区切りで 1 行ずつ（2026-12-21 通しの確認：「…発表しま／す！」と 2 行に折れていた。台詞は 1 つの箱に 1 文の決まり）
       await new Promise((r) => requestAnimationFrame(r));
       const parts = oneLineParts(l.text, telText);
-      for (let k = 0; k < parts.length; k++) {
-        if (k) telText.textContent = parts[k];
+      // 録ってある進行の台詞は声も鳴らす（2027-01-02 本人「テレビのいくつかのセリフも」）。押せばその文の声へ、待てば声に合わせて字幕が替わる
+      const clip = isStudio(l.who) ? lineClip(l.who, voiceSource(l.text) ?? l.text) : null;
+      let k = 0;
+      const pv = clip && partsVoice(clip, { parts: () => parts, index: () => k, show: (i) => { k = i; telText.textContent = parts[i]; } });
+      pv?.start();
+      for (;;) {
         await W.tap();
-        if (W.skipped) return;
+        if (W.skipped || k + 1 >= parts.length) break;
+        telText.textContent = parts[++k];
+        if (pv) { Sound.stopVoice(); pv.jump(); }
       }
+      pv?.end();
+      if (clip) Sound.stopVoice();
+      if (W.skipped) return;
     }
   };
 
