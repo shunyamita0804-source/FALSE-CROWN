@@ -35,10 +35,15 @@ describe('自己紹介の反応の声', () => {
       expect(lineClip(id, l.text), `${id} ${l.text}`).not.toBeNull();
     }
   });
+  it('自己紹介の反応と返しは、名前の入る文と無言のほかは全部が録音で鳴る（2027-01-02 の収録）', () => {
+    const OUT = ['npc_08_dojima', 'npc_12_kuze'];      // もう大会に出ない人
+    expect(all.filter((l) => !l.v && !OUT.includes(l.by) && !l.text.includes('{who}') && bare(l.text) && l.by !== 'hero' && !lineClip(l.by, l.text)).map((l) => `${l.by}「${l.text}」`)).toEqual([]);
+  });
+  // 今は全部録音があるので、録音が無かった時の選び方を全部の台詞で確かめる（文を直して録り直すまでの間に使われる）
   it('録音の無い反応に、出だしだけを読む声を重ねない', () => {
     let n = 0;
     for (const l of all) {
-      if (l.v || l.by === 'hero' || lineClip(l.by, l.text)) continue;
+      if (l.v || l.by === 'hero') continue;
       for (const gender of ['m', 'f'] as const) {
         const clips = fitClips(l.by, 'n', gender);
         const fit = fitHitokoto({ text: l.text, expr: l.e, reply: true, wordless: true }, clips);

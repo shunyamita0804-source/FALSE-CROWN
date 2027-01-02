@@ -314,8 +314,8 @@
         "disappointed": {
           "file": "09_disappointed.mp3",
           "text": "まったく、参ったな。",
-          "gain": 2.239,
-          "lufs": -26.0
+          "gain": 1.641,
+          "lufs": -23.3
         },
         "thanks": {
           "file": "10_thanks.mp3",
@@ -359,8 +359,8 @@
         "ceremony": {
           "file": "16_ceremony.mp3",
           "text": "一人だけ、か。分かりやすくていい。",
-          "gain": 0.813,
-          "lufs": -17.2
+          "gain": 1.023,
+          "lufs": -19.2
         },
         "callout": {
           "file": "17_callout.mp3",
