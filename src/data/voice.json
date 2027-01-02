@@ -1985,6 +1985,26 @@
           "lufs": -19.8
         }
       }
+    },
+    "npc_21_noir": {
+      "dir": "audio/voice/npc_21_noir",
+      "partial": "一言集（voice_lines.json の hitokoto）とフルボイスで足りるので、汎用の10分類と勝敗・脱落などの追加ボイスは録っていない。持っているのは自己紹介と開会式だけ",
+      "clips": {},
+      "extra": {
+        "introduction": {
+          "file": "11_introduction.mp3",
+          "text": "ノワールよ。チェスをしているわ。……隣は妹。決着をつけに来たの。",
+          "gain": 1.023,
+          "lufs": -19.2,
+          "spokenName": "ノワール"
+        },
+        "ceremony": {
+          "file": "16_ceremony.mp3",
+          "text": "上と下が、毎日決まるのね。……その並べられ方なら、慣れているわ。",
+          "gain": 0.902,
+          "lufs": -18.1
+        }
+      }
     }
   },
   "loudness": {

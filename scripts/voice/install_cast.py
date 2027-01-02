@@ -5,6 +5,7 @@
 
 - 一言集（hitokoto <鍵>）→ audio/voice/<人>/hitokoto/<鍵>.mp3 と voice_lines.json の hitokoto
 - 基本の声（voice <区分>）→ 今のファイルを差し替え、voice.json の gain
+- 自己紹介・開会式の一言（introductions・cer.r…）→ voice.json の extra（周回で増えた人は新しく作る）
 - 台詞ごとの声 → 今のファイルがあれば差し替え、無ければ lines/<台本の ID>.mp3 を足して voice_lines.json の lines
 - 台本の also（同じ文で使い回す別のファイル）・same（声は同じで字幕だけ違う文）も一緒に入れる
 - --reset：その人の声を新しい声に作り直した時に使う。今回録っていない古い声は、表からもファイルからも外す（前の声と混ざらないように）。その台詞は字幕と一言集になる。
@@ -55,7 +56,14 @@ for w in who:
     for r in got:
         m = MAN[r['id']]; g = gain_of(r, m)
         if m['text'] != r['text']: n['台本と文が違う'] += 1; continue
-        kind, _, key = r['at'].partition(' '); files = ([r['file']] if r['file'] else []) + r['also']
+        kind, _, key = r['at'].partition(' ')
+        ex = {'introductions': ('introduction', '11_introduction.mp3')}.get(kind) or (('ceremony', '16_ceremony.mp3') if kind.startswith('cer.r') else None)
+        if ex:      # 自己紹介と開会式の一言は voice.json の extra（声は種類で引く）
+            if not B: B = VO['characters'][w] = {'dir': f'audio/voice/{w}', 'partial': '一言集（voice_lines.json の hitokoto）とフルボイスで足りるので、汎用の10分類と勝敗・脱落などの追加ボイスは録っていない。持っているのは自己紹介と開会式だけ', 'clips': {}, 'extra': {}}
+            e = {'file': ex[1], 'text': r['text'], 'gain': g, 'lufs': m['lufs']}
+            if kind == 'introductions': nm = re.match(r'(.+?)(だ。|よ。|です。)', r['say']).group(1); e.update(text=re.sub(r'\{name:\w+\}', nm, r['text']), spokenName=nm)
+            B['extra'][ex[0]] = e; put(r, f'{w}/{ex[1]}'); n['自己紹介・開会式'] += 1; continue
+        files = ([r['file']] if r['file'] else []) + r['also']
         if kind == 'hitokoto':
             e = HK['characters'][w].get(key)
             if not e or e['t'] != r['text']: n['一言集の文が変わった'] += 1; continue
